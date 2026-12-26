@@ -101,11 +101,11 @@ extension CampaignIntegrationTestSupport {
         )
     }
 
-    /// 建立各頁投影與來源一致的根狀態，讓測試只觀察這次操作造成的差異
+    /// 建立訂單與開團兩頁的副本都與來源一致的根狀態，讓測試只觀察這次操作造成的差異
     ///
     /// - Parameters:
     ///   - campaigns: 開團來源及三份副本
-    ///   - orders: 訂單來源及四份投影
+    ///   - orders: 訂單來源與開團頁的副本
     /// - Returns: 各頁資料一致且尚未載入的根狀態
     static func makeRootState(campaigns: [Campaign], orders: [LedgerOrder]) -> RootFeature.State {
         var state = RootFeature.State()
@@ -115,19 +115,12 @@ extension CampaignIntegrationTestSupport {
         state.campaigns.$orders.withLock {
             $0 = orders
         }
-        state.more.$orders.withLock {
-            $0 = orders
-        }
         state.orders.$orders.withLock {
             $0 = orders
         }
-        state.dashboard.orders = orders
-        state.insights.orders = orders
         state.orders.$campaigns.withLock {
             $0 = campaigns
         }
-        state.dashboard.campaigns = campaigns
-        state.insights.campaigns = campaigns
         return state
     }
 }

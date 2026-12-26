@@ -308,6 +308,23 @@ extension ViewLayoutMeasurementSupport {
             innerContentFrame: sample.innerContentFrame
         )
     }
+
+    /// 在真實 `UIWindowScene` 上顯示視圖，讓 `.task` 等生命週期照實執行
+    ///
+    /// - Parameter view: 要顯示的視圖
+    /// - Returns: 顯示中的視窗，呼叫端結束時要隱藏它並清掉 `rootViewController`
+    /// - Throws: 無連線視窗場景時 `#require` 丟出錯誤；等待期間被取消時丟出 `CancellationError`
+    static func show<Content: View>(_ view: Content) async throws -> UIWindow {
+        let windowScene = try #require(
+            try await Self.waitForConnectedWindowScene(),
+            "等待 20 次後仍無已連線的 UIWindowScene"
+        )
+        let window = UIWindow(windowScene: windowScene)
+        window.rootViewController = UIHostingController(rootView: view)
+        window.isHidden = false
+        window.layoutIfNeeded()
+        return window
+    }
 }
 
 // MARK: - Private Method

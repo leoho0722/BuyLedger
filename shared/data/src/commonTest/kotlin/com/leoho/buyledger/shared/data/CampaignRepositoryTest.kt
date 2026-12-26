@@ -16,7 +16,7 @@ class CampaignRepositoryTest {
     fun renameCampaign與removeCampaign_訂單的開團名稱是另一種寫法_也會更新() = runTest {
         // Given：「が」的兩種寫法
         val ledger = makeMemoryLedger()
-        val repository = CampaignRepository(ledger.handle)
+        val repository = makeCampaignRepository(ledger.handle)
         val order = makeOrder("A0001").copy(campaignNames = listOf("other", "\u304B\u3099"))
         ledger.handle.write { database -> OrderRecords(database).insert(order) }.valueOrFail()
 
@@ -37,7 +37,7 @@ class CampaignRepositoryTest {
     fun renameCampaign_新名稱只是另一種寫法_開團照送出的保存且訂單不變() = runTest {
         // Given：「が」的兩種寫法
         val ledger = makeMemoryLedger()
-        val repository = CampaignRepository(ledger.handle)
+        val repository = makeCampaignRepository(ledger.handle)
         val order = makeOrder("A0001").copy(campaignNames = listOf("\u304C"))
         ledger.handle.write { database -> OrderRecords(database).insert(order) }.valueOrFail()
         repository.saveCampaign(makeCampaign("C1", name = "\u304C")).valueOrFail()
@@ -55,7 +55,7 @@ class CampaignRepositoryTest {
     fun saveReminderLink與removeCampaign_同一個開團有兩筆提醒_更新最早的一筆並全部刪除() = runTest {
         // Given
         val ledger = makeMemoryLedger()
-        val repository = CampaignRepository(ledger.handle)
+        val repository = makeCampaignRepository(ledger.handle)
         val links = listOf("E1", "E2").map(::makeLink)
         ledger.handle.write { links.forEach(CampaignRecords(it)::insert) }.valueOrFail()
 
@@ -78,7 +78,7 @@ class CampaignRepositoryTest {
      * @return 那筆訂單的開團名稱
      */
     private suspend fun MemoryLedger.fetchCampaignNames(): List<String> =
-        OrderRepository(handle).fetchOrders().valueOrFail().single().campaignNames
+        makeOrderRepository(handle).fetchOrders().valueOrFail().single().campaignNames
 
     /**
      * 建立開團 `C1` 的提醒，提醒時間固定

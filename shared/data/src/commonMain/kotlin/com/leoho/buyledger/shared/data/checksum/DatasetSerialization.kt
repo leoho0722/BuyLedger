@@ -11,7 +11,7 @@ import com.leoho.buyledger.shared.coremodel.LedgerOrderItem
 import com.leoho.buyledger.shared.coremodel.OrderFeeEntry
 import com.leoho.buyledger.shared.coremodel.OrderSourceInfo
 import com.leoho.buyledger.shared.coremodel.PaymentMethodInfo
-import com.leoho.buyledger.shared.coremodel.RawValueEnum
+import com.leoho.buyledger.shared.coremodel.StoredValueEnum
 import com.leoho.buyledger.shared.coremodel.compareCodePoints
 import com.leoho.buyledger.shared.data.sha256
 import kotlin.time.Instant
@@ -175,7 +175,7 @@ private fun LedgerOrder.datasetFields() = DatasetFields(
     "customerInitials" to customer.initials,
     "customerTier" to customer.tier,
     "status" to status,
-    "currency" to currency.rawValue,
+    "currency" to currency.storedValue,
     "date" to date,
     "items" to items.map { it.datasetFields() },
     "itemCost" to itemCost,
@@ -238,7 +238,7 @@ private fun StringBuilder.appendJson(value: Any?) {
         is String -> appendJsonString(value)
         is BigDecimal -> appendJsonString(CanonicalDecimal.format(value))
         is Instant -> append(value.toEpochMilliseconds())
-        is RawValueEnum -> appendJsonString(value.rawValue)
+        is StoredValueEnum -> appendJsonString(value.storedValue)
         is List<*> -> appendJoined(value, "[", "]") { appendJson(it) }
         is DatasetFields -> appendJoined(value.fields.asList(), "{", "}") { (name, fieldValue) ->
             appendJsonString(name)

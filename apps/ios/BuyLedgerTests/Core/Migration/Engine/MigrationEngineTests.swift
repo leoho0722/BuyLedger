@@ -187,6 +187,36 @@ struct MigrationEngineTests {
         #expect(engine.status.gate == .blocked(LaunchBlock(reason: secondReason)))
     }
 
+    // spectra-scenario: legacy-store-import / A comparison is requested while a blocking screen is shown
+    /// 驗證阻擋畫面顯示時只讀出狀態頁的內容，匯入、比對、公式對照與重新檢查都不執行
+    @Test("阻擋畫面顯示時只執行讀出內容的工作", .timeLimit(.minutes(1)))
+    func send_阻擋畫面顯示時_只讀出內容() async {
+        // Given
+        let probe = MigrationEngineProbe()
+        let gate = MigrationStatus.LaunchGate.blocked(
+            LaunchBlock(reason: .switchAborted(.switchAborted))
+        )
+        let engine = MigrationEngine(initialGate: gate) { request, _ in
+            await probe.perform(request)
+        }
+        await probe.open()
+        let requests: [MigrationRequest] = [
+            .compareStores, .compareStoresDaily, .checkFormulas, .importLegacyStore, .recheck,
+            .refreshReport,
+        ]
+
+        // When
+        for request in requests {
+            engine.send(request)
+        }
+        await engine.waitUntilIdle()
+
+        // Then
+        let performed = await probe.performedRequests
+        #expect(performed == [.refreshReport])
+        #expect(engine.status.gate == gate)
+    }
+
     /// 驗證佇列清空後再送入的工作仍會執行
     @Test
     func send_佇列清空之後_繼續執行新的工作() async {

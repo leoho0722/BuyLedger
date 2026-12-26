@@ -65,11 +65,14 @@ struct LaunchOptions {
     /// UI 測試資料庫的儲存方式
     var persistenceMode: PersistenceMode = .inMemory
 
-    /// 是否清除本機測試資料庫 (`-BLUITestResetPersistentStore`)；僅在 `.persistent` 模式有效
+    /// 是否清除本機測試資料庫 (`-BLUITestResetPersistentStore`)；只在使用本機資料庫時有效
     var shouldResetPersistentStore = false
 
     /// 是否保留 UIView 動畫 (`-BLUITestKeepViewAnimations`)；只給驗證關閉後接著呈現提示或確認框的測試使用
     var shouldKeepViewAnimations = false
+
+    /// 是否以合成訂單清單取代主內容 (`-BLUITestSyntheticOrderList`)；只給驗證共用 Store 輸入的測試使用
+    var shouldShowSyntheticOrderList = false
 
     /// 訂單或匯率讀取失敗前等待的秒數
     var readDelaySeconds: Int = 8
@@ -184,7 +187,7 @@ extension LaunchOptions {
         /// 訂單載入每次都失敗
         case orders
 
-        /// 訂單只有第一次讀取失敗
+        /// 訂單只有第一次讀取先延遲再失敗，重試即成功
         case ordersFirstReadOnly
 
         /// 訂單每次讀取都先延遲再失敗，用來驗證讀取中離開畫面
@@ -206,11 +209,8 @@ extension LaunchOptions {
         /// 啟動時匯入完成，並改以共用資料庫為主
         case switched
 
-        /// 啟動時匯入完成，仍以 SwiftData 為主
+        /// 使用檔案資料庫並回報沒有可用空間，切換中止而顯示阻擋畫面
         case notSwitched
-
-        /// 不匯入
-        case disabled
     }
 }
 
@@ -235,7 +235,7 @@ extension LaunchOptions {
         }
         arguments += ["-BLUITestCalendarAccess", calendarAccess.rawValue]
         arguments += ["-BLUITestLoadFailure", loadFailure.rawValue]
-        if loadFailure == .ordersDelayed || loadFailure == .exchangeRatesDelayed {
+        if [.ordersDelayed, .ordersFirstReadOnly, .exchangeRatesDelayed].contains(loadFailure) {
             arguments += ["-BLUITestReadDelaySeconds", String(readDelaySeconds)]
         }
         if shouldFailLookupWrites {
@@ -271,6 +271,9 @@ extension LaunchOptions {
         }
         if shouldKeepViewAnimations {
             arguments.append("-BLUITestKeepViewAnimations")
+        }
+        if shouldShowSyntheticOrderList {
+            arguments.append("-BLUITestSyntheticOrderList")
         }
         if migration != .switched {
             arguments += ["-BLUITestMigration", migration.rawValue]

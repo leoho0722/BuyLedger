@@ -12,6 +12,7 @@ import Testing
 @testable import BuyLedger
 
 /// `OrdersFeature.State` 的單元測試，涵蓋日期脈絡刷新與深連結對目前詳情的影響
+@Suite(.dependencies(LedgerChangeClient.keepUnchanged))
 struct OrdersFeatureDateRefreshTests {
 
     // MARK: - Properties
@@ -39,11 +40,48 @@ struct OrdersFeatureDateRefreshTests {
         #expect(state.selectedOrderID == nil)
     }
 
-    /// 驗證本月篩選在同月內跨日時，目前詳情與路徑元素識別值都保留
+    /// 驗證詳情因刷新而清空時，放棄等待寫入回應的請求，稍後不會跳出那筆訂單的表單
+    @Test
+    func refreshDateContext_詳情被清空_放棄等待回應的請求() {
+        // Given
+        var state = makeState(datePeriod: .thisMonth)
+        state.pendingRequest = .edit("BL-2604-017")
+
+        // When
+        state.refreshDateContext(now: Self.mayFirst, calendar: TestEnvironment.fixedCalendar())
+
+        // Then
+        #expect(state.pendingRequest == nil)
+    }
+
+    /// 驗證從其他畫面帶著篩選回到訂單頁時，不論詳情有沒有保留都放棄等待寫入回應的請求
+    ///
+    /// - Parameter searchText: 帶過來的搜尋文字，空字串會保留目前詳情
+    @Test(arguments: ["", "沒有這位客戶"])
+    func applyFilterNavigation_等待寫入回應_放棄請求(searchText: String) {
+        // Given
+        var state = makeState(datePeriod: .all)
+        state.pendingRequest = .edit("BL-2604-017")
+
+        // When
+        state.applyFilterNavigation(
+            searchText: searchText,
+            category: nil,
+            now: Self.aprilThirtieth,
+            calendar: TestEnvironment.fixedCalendar()
+        )
+
+        // Then
+        #expect(state.pendingRequest == nil)
+        #expect(state.detail.path.isEmpty == !searchText.isEmpty)
+    }
+
+    /// 驗證本月篩選在同月內跨日時，目前詳情、路徑元素識別值與等待回應的請求都保留
     @Test
     func refreshDateContext_本月篩選同月跨日_保留目前詳情與識別值() {
         // Given
         var state = makeState(datePeriod: .thisMonth)
+        state.pendingRequest = .edit("BL-2604-017")
         let originalIDs = Array(state.detail.path.ids)
 
         // When
@@ -55,6 +93,7 @@ struct OrdersFeatureDateRefreshTests {
         // Then
         #expect(state.selectedOrderID == "BL-2604-017")
         #expect(Array(state.detail.path.ids) == originalIDs)
+        #expect(state.pendingRequest == .edit("BL-2604-017"))
     }
 
     /// 驗證全部時間篩選不以月份界定範圍，跨到下月時目前詳情仍符合篩選而保留

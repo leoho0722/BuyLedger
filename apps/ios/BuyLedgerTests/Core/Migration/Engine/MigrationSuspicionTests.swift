@@ -14,15 +14,14 @@ import Testing
 /// 上次啟動留下疑點時，在主內容出現之前取快照比對的單元測試，使用真正的兩個資料庫與狀態檔
 struct MigrationSuspicionTests {
 
-    // spectra-scenario: shadow-dual-write / The app is terminated before a shared write
-    /// 驗證存檔後還沒重做就終止，下次啟動不等隔天就比對，算佇列遺失而不算不符
+    /// 驗證以 SwiftData 為主時存檔只進到 SwiftData，下次啟動不等隔天就比對並重新匯入，算佇列遺失而不算不符
     ///
     /// - Throws: 建立裝置、讀寫任何一個資料庫或刪除目錄失敗時丟出錯誤
     @Test
-    func perform_重做之前終止_啟動時比對並算佇列遺失() async throws {
+    func perform_上次只寫SwiftData_啟動時比對並重新匯入() async throws {
         // Given
         let device = try MigrationTestDevice(inserting: [MigrationTestDevice.makeOrderRecord()])
-        try await terminateBeforeSharedWrite(on: device)
+        try await saveOnlyToSwiftData(on: device)
 
         // When
         let launch = await device.launch(device.makeAssembly())
@@ -50,7 +49,6 @@ struct MigrationSuspicionTests {
         try device.remove()
     }
 
-    // spectra-scenario: shadow-dual-write / The app is terminated before a shared write
     /// 驗證啟動時的比對在讀完 SwiftData 的快照之後、比對結束之前就讓主內容出現
     ///
     /// - Throws: 建立裝置、讀寫任何一個資料庫或刪除目錄失敗時丟出錯誤
@@ -58,7 +56,7 @@ struct MigrationSuspicionTests {
     func perform_啟動時有疑點_比對中就讓主內容出現() async throws {
         // Given
         let device = try MigrationTestDevice(inserting: [MigrationTestDevice.makeOrderRecord()])
-        try await terminateBeforeSharedWrite(on: device)
+        try await saveOnlyToSwiftData(on: device)
 
         // When
         let launch = await device.launch(device.makeAssembly())
@@ -72,7 +70,6 @@ struct MigrationSuspicionTests {
         try device.remove()
     }
 
-    // spectra-scenario: shadow-dual-write / A lost write is followed by an applied write
     /// 驗證遺失的寫入之後又有一筆重做成功，比對結束之前再次終止，下次啟動仍然比對並算佇列遺失
     ///
     /// - Throws: 建立裝置、讀寫任何一個資料庫或刪除目錄失敗時丟出錯誤
@@ -80,12 +77,13 @@ struct MigrationSuspicionTests {
     func perform_遺失之後有寫入重做成功_仍然比對() async throws {
         // Given
         let device = try MigrationTestDevice(inserting: [MigrationTestDevice.makeOrderRecord()])
-        try await terminateBeforeSharedWrite(on: device)
+        try await saveOnlyToSwiftData(on: device)
         // 取代比對：還沒結清就開始重做，再寫入一筆後終止
         let operations = device.makeAssembly().makeOperations()
         _ = await operations.ledger.open()
         await operations.coordinator.resume(settlingThrough: nil)
-        await operations.coordinator.write(primary: {}, secondary: { .same }, onUnknownOutcome: {})
+        await KotlinReference(operations.ledger.environment.object.ledgerWriter())
+            .recordWrite(through: operations.coordinator, replaying: .same)
         await operations.coordinator.waitUntilIdle()
         try await operations.ledger.environment.object.close()
 
@@ -114,12 +112,7 @@ struct MigrationSuspicionTests {
             sharedCode: "succeeded",
             fieldNames: ["name"]
         )
-        await firstLaunch.operations.coordinator.write(
-            primary: {},
-            secondary: { .different(difference) },
-            onUnknownOutcome: {}
-        )
-        await firstLaunch.operations.coordinator.waitUntilIdle()
+        await firstLaunch.recordWrite(replaying: .different(difference))
         try await firstLaunch.terminate()
 
         // When
@@ -132,38 +125,6 @@ struct MigrationSuspicionTests {
         #expect(shadow.lastCheckOutcome == .resultMismatched)
         #expect(launch.operations.coordinator.suspicion == nil)
         #expect(device.summaries.count == 1)
-        try await launch.terminate()
-        try device.remove()
-    }
-
-    // spectra-scenario: shadow-dual-write / The SwiftData write fails before a termination
-    /// 驗證 SwiftData 寫入失敗不算疑點，下次啟動直接開始重做，不因此比對
-    ///
-    /// - Throws: 建立裝置、讀取共用資料庫或刪除目錄失敗時丟出錯誤
-    @Test
-    func perform_SwiftData寫入失敗後終止_啟動時不比對() async throws {
-        // Given
-        let device = try MigrationTestDevice(inserting: [MigrationTestDevice.makeOrderRecord()])
-        let firstLaunch = await device.launchAfterImport()
-        await #expect(throws: PersistenceError.self) {
-            try await firstLaunch.operations.coordinator.write(
-                primary: { () async throws(PersistenceError) in
-                    throw .saveFailed(underlying: TestErrors.makeUnderlyingError(message: "失敗"))
-                },
-                secondary: { .same },
-                onUnknownOutcome: {}
-            )
-        }
-        await firstLaunch.operations.coordinator.waitUntilIdle()
-        try await firstLaunch.terminate()
-
-        // When
-        let launch = await device.launch(device.makeAssembly())
-
-        // Then
-        #expect(launch.modes == [.notImported, .imported])
-        #expect(launch.operations.coordinator.permission == .shadow)
-        #expect(try await launch.sharedStatus().shadow.checkCount == 0)
         try await launch.terminate()
         try device.remove()
     }
@@ -232,21 +193,18 @@ struct MigrationSuspicionTests {
 
 private extension MigrationSuspicionTests {
 
-    /// 匯入並比對過一次，再存一筆訂單，在共用資料庫重做之前終止
+    /// 匯入並比對過一次，再以只寫 SwiftData 的版本新增一筆訂單後終止
     ///
     /// - Parameter device: 還沒匯入的裝置
     /// - Throws: 寫入 SwiftData 或關閉共用資料庫失敗時丟出錯誤
-    func terminateBeforeSharedWrite(on device: MigrationTestDevice) async throws {
+    func saveOnlyToSwiftData(on device: MigrationTestDevice) async throws {
         let launch = await device.launchAfterImport()
         _ = await launch.perform(.compareStoresDaily)
-        // 停在快照時，之後的寫入都不會重做
-        _ = await launch.operations.coordinator.takeSnapshot {}
-        let orders = OrderMirror(
-            database: device.makeDatabase(),
-            mirroring: launch.mirroring,
-            makeUUID: { UUID() }
-        )
-        try await orders.service.saveOrder(.fixture(id: "A0002"))
+        try await launch.saveToLegacyStore(device.makeDatabase()) { orders in
+            try await orders.createOrder(.fixture(id: "A0002"))
+        }
+        #expect(launch.operations.coordinator.suspicion == .lostWrites)
+        #expect(try await launch.sharedStatus().recordCounts[.order] == 1)
         try await launch.terminate()
     }
 }

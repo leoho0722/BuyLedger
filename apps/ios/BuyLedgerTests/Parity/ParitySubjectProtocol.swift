@@ -22,6 +22,11 @@ protocol ParitySubjectProtocol {
     /// - Note: 只有結果不受語系影響的主題可以開啟；數字的規則仍然適用
     var allowsAnyText: Bool { get }
 
+    /// 是否以 `ParityInputRules` 檢查案例輸入，預設為是
+    ///
+    /// - Note: 平台案例表要收偏好儲存的原始值與服務回應的原文，所以關閉；案例名稱重複仍會檢查
+    var appliesInputRules: Bool { get }
+
     /// 依序寫進對照檔的案例
     var cases: [ParityCase<Input>] { get }
 
@@ -41,5 +46,10 @@ extension ParitySubjectProtocol {
     /// 公式主題會依名稱排序，名稱的字元要受限制
     var allowsAnyText: Bool {
         false
+    }
+
+    /// 公式主題的輸入要讓兩個平台逐位相同，所以要檢查
+    var appliesInputRules: Bool {
+        true
     }
 }

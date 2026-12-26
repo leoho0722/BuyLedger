@@ -5,6 +5,7 @@
 //  Created by Leo Ho on 2026/5/1.
 //
 
+import BuyLedgerSharedPresentation
 import ComposableArchitecture
 import SwiftUI
 
@@ -118,11 +119,9 @@ private extension MoreView {
     var detailContent: some View {
         if let pathID = store.path.ids.last,
            let toolStore = store.scope(\.path[id: pathID], action: \.path[id: pathID]) {
-            NavigationStack {
-                toolContent(for: toolStore)
-            }
-            // 切換工具時重建堆疊，清掉前一個工具推入的子頁；同一工具重選 ID 不變
-            .id(pathID)
+            toolNavigation(for: toolStore)
+                // 切換工具時重建堆疊，清掉前一個工具推入的子頁；同一工具重選 ID 不變
+                .id(pathID)
         } else {
             ContentUnavailableView(
                 "common.navigation.detailEmptyState",
@@ -136,6 +135,48 @@ private extension MoreView {
         }
     }
 
+    /// 目前工具的導覽堆疊；設定頁由父層推入資料遷移狀態頁，有自己的堆疊
+    ///
+    /// - Parameter destinationStore: 目前工具的導覽元素 store
+    /// - Returns: 目前工具與它推入的子頁
+    @ViewBuilder
+    func toolNavigation(for destinationStore: StoreOf<MoreFeature.Path>) -> some View {
+        switch destinationStore.case {
+        case .settings(let settingsStore):
+            settingsNavigation(for: settingsStore)
+
+        case .customers, .feeItemManagement, .fx, .lookupManagement, .orderSourceManagement,
+            .paymentMethodManagement, .quote:
+            NavigationStack {
+                toolContent(for: destinationStore)
+            }
+        }
+    }
+
+    /// 設定頁與資料遷移狀態頁的導覽堆疊
+    ///
+    /// 訂閱共用 Store 的容器在堆疊之外，推入子頁時設定頁仍收得到輸出
+    ///
+    /// - Parameter settingsStore: 設定頁的導覽元素 store
+    /// - Returns: 設定頁與它推入的子頁
+    func settingsNavigation(
+        for settingsStore: StoreOf<MoreFeature.SettingsElement>
+    ) -> some View {
+        SharedStoreElementView(store: settingsStore) { host, send in
+            NavigationStack(path: settingsPath(send: send)) {
+                SettingsView(host: host, send: send)
+                    .navigationDestination(for: SettingsView.Route.self) { route in
+                        switch route {
+                        case .migrationStatus:
+                            MigrationStatusView(
+                                store: store.scope(\.migrationStatus, action: \.migrationStatus)
+                            )
+                        }
+                    }
+            }
+        }
+    }
+
     /// 依目前工具的種類呈現對應畫面
     ///
     /// - Parameter destinationStore: 目前工具的導覽元素 store
@@ -144,10 +185,14 @@ private extension MoreView {
     func toolContent(for destinationStore: StoreOf<MoreFeature.Path>) -> some View {
         switch destinationStore.case {
         case .customers(let customersStore):
-            CustomersView(store: customersStore)
+            SharedStoreElementView(store: customersStore) { host, send in
+                CustomersView(viewState: host.viewState, send: send)
+            }
 
         case .fx(let fxStore):
-            FxView(store: fxStore)
+            SharedStoreElementView(store: fxStore) { host, send in
+                FxView(host: host, send: send)
+            }
 
         case .lookupManagement(let managementStore):
             LookupManagementView(store: managementStore)
@@ -162,10 +207,13 @@ private extension MoreView {
             FeeItemManagementView(store: feeItemStore)
 
         case .quote(let quoteStore):
-            QuoteView(store: quoteStore)
+            SharedStoreElementView(store: quoteStore) { host, send in
+                QuoteView(host: host, send: send)
+            }
 
-        case .settings(let settingsStore):
-            SettingsView(store: settingsStore)
+        case .settings:
+            // 設定頁有自己的導覽堆疊，由 `settingsNavigation(for:)` 呈現
+            EmptyView()
         }
     }
 
@@ -197,6 +245,29 @@ private extension MoreView {
 // MARK: - Private Method
 
 private extension MoreView {
+
+    /// 設定頁堆疊的綁定：推入子頁時把意圖交給共用 Store，由它的輸出決定推入；返回時通知父層
+    ///
+    /// - Parameter send: 把意圖交給設定頁的共用 Store，並立即交出新的輸出
+    /// - Returns: 設定頁之上的子頁
+    func settingsPath(
+        send: @escaping @MainActor (
+            _ intent: any SharedPresentation.settings.SettingsIntent
+        ) -> Void
+    ) -> Binding<[SettingsView.Route]> {
+        Binding {
+            store.isMigrationStatusPresented ? [.migrationStatus] : []
+        } set: { path in
+            guard path.isEmpty == store.isMigrationStatusPresented else {
+                return
+            }
+            if path.isEmpty {
+                store.send(.view(.migrationStatusDismissed))
+            } else {
+                send(SharedPresentation.settings.SettingsIntent.MigrationStatusTapped.shared)
+            }
+        }
+    }
 
     /// 目前工具對應的目的地 key，未開啟工具時為空字串
     var selectedRowKey: String {

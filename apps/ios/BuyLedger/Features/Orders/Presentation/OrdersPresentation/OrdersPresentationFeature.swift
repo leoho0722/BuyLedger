@@ -27,6 +27,23 @@ struct OrdersPresentationFeature {
         /// sheet 關閉與合併轉場期間的一次性通知佇列
         var queue = OrdersPresentationQueue()
 
+        /// 是否沒有任何呈現，也不在合併轉場中
+        var isIdle: Bool {
+            destination == nil && notice == nil && !queue.isAwaitingMergeConfirmation
+        }
+
+        /// 呈現中與等待呈現的目的地持有的共用 Store，依呈現順序
+        ///
+        /// - Parameter embed: 把呈現子層的事件包成父層事件
+        /// - Returns: 目前持有的共用 Store
+        func sharedStores<ParentAction: SendableMetatype>(
+            embed: @escaping @MainActor (_ action: Action) -> ParentAction
+        ) -> [SharedStoreEntry<ParentAction>] {
+            [destination, queue.pendingMergeConfirmation].compactMap { destination in
+                destination?.sharedStore(embed: embed)
+            }
+        }
+
         /// 同一次更新內直接呈現表單或 alert，不經佇列
         ///
         /// - Parameter destination: 要呈現的目的地
@@ -101,6 +118,9 @@ struct OrdersPresentationFeature {
         /// - Parameter action: 要交給容器的意圖
         case delegate(Delegate)
 
+        /// AI 摘要要求關閉，已經關閉或改成其他呈現時沒有作用
+        case aiSummaryCloseRequested
+
         /// 表單與 alert 的呈現、關閉與目的地內部事件
         ///
         /// - Parameter action: 目的地內部事件或關閉事件
@@ -115,8 +135,13 @@ struct OrdersPresentationFeature {
         ///
         /// - Parameters:
         ///   - merged: 合併後的訂單
+        ///   - sources: 計算 `merged` 時的來源訂單，主訂單在前
         ///   - keptPhotos: 保留的照片資料
-        case mergeCandidateCompleted(merged: LedgerOrder, keptPhotos: [Data])
+        case mergeCandidateCompleted(
+            merged: LedgerOrder,
+            sources: [LedgerOrder],
+            keptPhotos: [Data]
+        )
 
         /// 寫入失敗等一次性通知，等目前目的地關閉後才呈現
         ///
@@ -157,8 +182,13 @@ struct OrdersPresentationFeature {
             ///
             /// - Parameters:
             ///   - merged: 合併後的訂單
+            ///   - sources: 計算 `merged` 時的來源訂單，主訂單在前
             ///   - keptPhotos: 保留的照片資料
-            case mergeConfirmationDue(merged: LedgerOrder, keptPhotos: [Data])
+            case mergeConfirmationDue(
+                merged: LedgerOrder,
+                sources: [LedgerOrder],
+                keptPhotos: [Data]
+            )
         }
     }
 
@@ -214,9 +244,21 @@ private extension OrdersPresentationFeature {
         case .delegate:
             return .none
 
+        case .aiSummaryCloseRequested:
+            // 移除元素時補送的要求到達時，摘要已經關閉，也可能已經改成其他呈現
+            guard case .aiSummary? = state.destination else {
+                return .none
+            }
+            state.queue.markFormClosing(dismissing: state.destination)
+            state.destination = nil
+            return .none
+
         case .destination(.dismiss):
             state.queue.markFormClosing(dismissing: state.destination)
             return .none
+
+        case .destination(.presented(.aiSummary(.delegate(let output)))):
+            return .send(Self.action(forAISummary: output))
 
         case .destination(.presented(.edit(.delegate(.saveRequested)))):
             guard let edit = state.destination?.edit else {
@@ -268,7 +310,7 @@ private extension OrdersPresentationFeature {
         case .notice:
             return .none
 
-        case .mergeCandidateCompleted(let merged, let keptPhotos):
+        case .mergeCandidateCompleted(let merged, let sources, let keptPhotos):
             state.destination = nil
             state.queue.beginMergeTransition()
             return .run { [clock] send in
@@ -277,7 +319,15 @@ private extension OrdersPresentationFeature {
                 } catch {
                     return
                 }
-                await send(.delegate(.mergeConfirmationDue(merged: merged, keptPhotos: keptPhotos)))
+                await send(
+                    .delegate(
+                        .mergeConfirmationDue(
+                            merged: merged,
+                            sources: sources,
+                            keptPhotos: keptPhotos
+                        )
+                    )
+                )
             }
 
         case .noticeRequested(let notice):

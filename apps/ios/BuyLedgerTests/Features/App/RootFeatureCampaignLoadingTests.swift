@@ -13,10 +13,13 @@ import Testing
 
 /// `RootFeature` 的單元測試，以 TestStore 驗證啟動與訂單分頁同時載入時，過期開團只自動結單一次
 @MainActor
-@Suite(.dependencies(TestEnvironment.fixDateEnvironment))
+@Suite(
+    .dependencies(TestEnvironment.fixDateEnvironment),
+    .dependencies(LedgerChangeClient.keepUnchanged)
+)
 struct RootFeatureCampaignLoadingTests {
 
-    /// 驗證啟動載入與訂單分頁載入同時進行時，開團只讀取一次，過期的開團自動結單並寫回一次
+    /// 驗證啟動載入與訂單分頁載入同時進行時，開團只載入一次，過期的開團自動結單並寫回一次，寫完後重讀
     @Test
     func orders_啟動與訂單分頁同時載入_過期開團只結單一次() async {
         // Given
@@ -39,18 +42,21 @@ struct RootFeatureCampaignLoadingTests {
             catalog: LookupCatalog(),
             failedKinds: Set(LookupCatalogKind.allCases)
         )
-        let store = TestStore(initialState: RootFeatureTestSupport.makeIsolatedRootState()) {
+        var initial = RootFeatureTestSupport.makeIsolatedRootState()
+        RootFeatureTestSupport.placeTabStores(in: &initial)
+        let store = TestStore(initialState: initial) {
             RootFeature()
         } withDependencies: {
-            $0.campaignService.fetchCampaigns = {
+            $0.campaignService.fetchCampaigns = { [closed] in
                 let call = reads.withValue {
                     $0 += 1
                     return $0
                 }
-                if call == 1 {
-                    var iterator = campaignRelease.stream.makeAsyncIterator()
-                    _ = await iterator.next()
+                guard call == 1 else {
+                    return [closed]
                 }
+                var iterator = campaignRelease.stream.makeAsyncIterator()
+                _ = await iterator.next()
                 return [overdue]
             }
             $0.campaignService.saveCampaign = { campaign in
@@ -97,9 +103,13 @@ struct RootFeatureCampaignLoadingTests {
                 $0 = true
             }
         }
-        await RootFeatureTestSupport.receiveLaunchCatalogRequests(in: store)
+        await RootFeatureTestSupport.receiveLaunchCatalogRequests(
+            in: store,
+            shouldLoadCampaigns: true
+        )
         catalogRelease.continuation.finish()
-        await store.receive(\.more.catalog.catalogResponse, failedLookups) {
+        let failedOutcome = LookupCatalogFeature.Outcome(result: failedLookups, sequence: 0)
+        await store.receive(\.more.catalog.catalogResponse, failedOutcome) {
             $0.more.catalog.isLoading = false
             $0.orders.load.$isLoading.withLock {
                 $0 = true
@@ -122,12 +132,12 @@ struct RootFeatureCampaignLoadingTests {
         await store.receive(\.more.catalog.loadRequested) {
             $0.more.catalog.isLoading = true
         }
-        await store.receive(\.more.catalog.catalogResponse, failedLookups) {
+        await store.receive(\.more.catalog.catalogResponse, failedOutcome) {
             $0.more.catalog.isLoading = false
         }
-        await RootFeatureTestSupport.receiveCatalogFinished(in: store)
+        await RootFeatureTestSupport.receiveCatalogFinished(in: store, shouldLoadOrders: false)
         campaignRelease.continuation.finish()
-        await store.receive(\.campaigns.load.campaignsResponse.success) {
+        await store.receive(\.campaigns.load.campaignsResponse) {
             $0.campaigns.load.$isLoading.withLock {
                 $0 = false
             }
@@ -140,10 +150,14 @@ struct RootFeatureCampaignLoadingTests {
             $0.orders.$campaigns.withLock {
                 $0 = [closed]
             }
-            $0.dashboard.campaigns = [closed]
-            $0.insights.campaigns = [closed]
+            $0.campaigns.load.refreshGate.isHoldingRefreshes = true
         }
-        await store.receive(\.campaigns.load.autoCloseResponse)
+        await store.receive(\.campaigns.load.delegate.contentApplied)
+        await store.receive(\.campaigns.load.autoCloseResponse) {
+            $0.campaigns.load.refreshGate.isHoldingRefreshes = false
+        }
+        await store.receive(\.campaigns.load.campaignsResponse)
+        await store.receive(\.campaigns.load.delegate.contentApplied)
         orderRelease.continuation.finish()
         await store.receive(\.orders.load.loadResponse) {
             $0.orders.load.$isLoading.withLock {
@@ -152,21 +166,15 @@ struct RootFeatureCampaignLoadingTests {
             $0.orders.load.$hasLoaded.withLock {
                 $0 = true
             }
-            $0.more.$ordersLoadState.withLock {
-                $0 = .loaded
-            }
-            $0.dashboard.loadState = .loaded
-            $0.insights.loadState = .loaded
         }
+        await store.receive(\.orders.load.delegate.contentApplied)
         currencyRelease.continuation.finish()
         await store.receive(\.launch.currencyCodesResponse.success, [])
         await store.finish()
-        #expect(reads.value == 1)
+        #expect(reads.value == 2)
         #expect(lookupReads.value == 2)
         #expect(saved.value.count == 1)
         #expect(saved.value == [closed])
         #expect(store.state.orders.campaigns == [closed])
-        #expect(store.state.dashboard.campaigns == [closed])
-        #expect(store.state.insights.campaigns == [closed])
     }
 }

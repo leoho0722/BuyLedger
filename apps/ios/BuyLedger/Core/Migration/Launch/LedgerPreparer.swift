@@ -168,6 +168,29 @@ extension LedgerPreparer {
         return await ledger.open()
     }
 
+    /// 不開啟共用資料庫就把它移開並建立空的；整個移開做完才把中斷的次數歸零
+    ///
+    /// - Returns: 是否全部完成；沒有時下次以同一個目錄名接著做
+    func moveAsideWithoutOpening() async -> Bool {
+        guard let directoryName = recordMoveAside() else {
+            return false
+        }
+
+        await coordinator.stop()
+        guard await ledger.moveAsideWithoutOpening(to: directoryName) else {
+            return false
+        }
+        let isFinished = updateState { store throws(MigrationStateError) in
+            try store.finishMoveAside()
+        }
+        guard isFinished else {
+            return false
+        }
+        setKeepsLedgerOnRebuild(false)
+        clearUnfinishedLaunches()
+        return true
+    }
+
     /// 使用者要求重新檢查時再準備一次；開著的資料庫可能有畫面在使用，只記下來由下次啟動移開
     ///
     /// - Parameter countLegacyOrders: 計算 SwiftData 的訂單，讀不到時為 `nil`

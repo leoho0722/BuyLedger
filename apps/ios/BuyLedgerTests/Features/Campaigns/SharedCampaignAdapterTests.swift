@@ -61,7 +61,7 @@ struct SharedCampaignAdapterTests {
             let service = SharedCampaignAdapter(environment: environment).service
             let orders = SharedOrderAdapter(environment: environment, makeUUID: { UUID() }).service
             try await service.saveCampaign(Campaign.fixture(id: "C1", name: "四月團"))
-            try await orders.saveOrder(
+            try await orders.upsertOrder(
                 OrderServiceTestSupport.makeOrder(id: "A1", campaignNames: ["四月團", "其他團"])
             )
 
@@ -92,7 +92,7 @@ struct SharedCampaignAdapterTests {
             try await service.saveCampaign(Campaign.fixture(id: "C1", name: "四月團"))
             try await service.saveCampaign(Campaign.fixture(id: "C2", name: "五月團"))
             try await service.saveReminderLink("C1", link)
-            try await orders.saveOrder(
+            try await orders.upsertOrder(
                 OrderServiceTestSupport.makeOrder(id: "A1", campaignNames: ["四月團", "五月團"])
             )
 
@@ -144,14 +144,35 @@ struct SharedCampaignAdapterTests {
         }
     }
 
+    /// 驗證所在的工作被取消時照樣寫完並回報成功
+    ///
+    /// - Throws: 建立或使用共用資料庫失敗時丟出錯誤
+    @Test
+    func saveCampaign_所在的工作被取消_照樣寫完() async throws {
+        try await SharedLedgerTestSupport.withLedger { environment in
+            // Given
+            let service = SharedCampaignAdapter(environment: environment).service
+
+            // When
+            let task = Task {
+                withUnsafeCurrentTask { $0?.cancel() }
+                try await service.saveCampaign(.fixture(id: "C1", name: "四月團"))
+            }
+            try await task.value
+
+            // Then
+            #expect(try await service.fetchCampaigns().map(\.id) == ["C1"])
+        }
+    }
+
     /// 驗證資料庫沒有開啟時讀取與寫入都失敗，錯誤的種類和 SwiftData 相同
     ///
     /// - Throws: 建立或刪除暫存目錄失敗時丟出錯誤
     @Test
     func service_資料庫沒有開啟_回報無法使用() async throws {
-        try await SharedLedgerTestSupport.withMirroring { mirroring, _ in
+        try await SharedLedgerTestSupport.withMirroring { _, environment in
             // Given
-            let service = SharedCampaignAdapter(environment: mirroring.environment).service
+            let service = SharedCampaignAdapter(environment: environment).service
 
             // When
             let errors = [

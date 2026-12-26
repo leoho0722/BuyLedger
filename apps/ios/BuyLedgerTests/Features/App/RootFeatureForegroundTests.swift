@@ -11,9 +11,12 @@ import Testing
 
 @testable import BuyLedger
 
-/// `RootFeature` 的單元測試，以 TestStore 驗證回到前景、跨午夜與系統時間變更時，各頁的辨識類型與日期脈絡同步更新
+/// `RootFeature` 的單元測試，以 TestStore 驗證回到前景、跨午夜與系統時間變更時，App 鎖定的辨識類型，以及開團與訂單的日期脈絡同步更新
 @MainActor
-@Suite(.dependencies(TestEnvironment.fixDateEnvironment))
+@Suite(
+    .dependencies(TestEnvironment.fixDateEnvironment),
+    .dependencies(LedgerChangeClient.keepUnchanged)
+)
 struct RootFeatureForegroundTests {
 
     // MARK: - Properties
@@ -21,20 +24,21 @@ struct RootFeatureForegroundTests {
     /// 跨入下月的時間 (2026-05-01 00:00 UTC)
     private static let mayFirst = Date(timeIntervalSince1970: 1_777_593_600)
 
-    /// 驗證回到前景時，更多頁的生物辨識類型更新為裝置回報的類型，已開啟的設定頁仍保留開啟當時的類型
+    /// 驗證回到前景時，App 鎖定的生物辨識類型更新為裝置回報的類型，已開啟的設定頁沿用同一個共用 Store
     @Test
-    func appLock_回到前景_更多頁辨識類型同步() async {
+    func appLock_回到前景_辨識類型同步而且設定頁不重建() async {
         // Given
+        let factory = MockSettingsStoreFactory()
         // 只差週起點的舊行事曆，刷新後應換回注入的行事曆
         var staleCalendar = TestEnvironment.fixedCalendar()
         staleCalendar.firstWeekday = 2
         var initial = RootFeature.State(appVersion: "1.7.0 (312)")
-        initial.more.showSettings()
-        initial.dashboard.dateContext = DashboardDateContext(
+        initial.more.path.append(factory.makeElement())
+        initial.campaigns.list.dateContext = CampaignDateContext(
             now: Date(timeIntervalSince1970: 1_777_420_800), // 2026-04-29 00:00 UTC
             calendar: staleCalendar
         )
-        initial.insights.dateContext = InsightsDateContext(
+        initial.orders.list.dateContext = OrderDateContext(
             now: Date(timeIntervalSince1970: 1_777_420_800), // 2026-04-29 00:00 UTC
             calendar: staleCalendar
         )
@@ -50,7 +54,6 @@ struct RootFeatureForegroundTests {
         // When
         await store.send(.appLock(.view(.scenePhaseChanged(.active)))) {
             $0.appLock.biometryType = .faceID
-            $0.more.biometryType = .faceID
         }
 
         // Then
@@ -63,19 +66,12 @@ struct RootFeatureForegroundTests {
                 now: TestEnvironment.fixedNow,
                 calendar: TestEnvironment.fixedCalendar()
             )
-            $0.dashboard.dateContext = DashboardDateContext(
-                now: TestEnvironment.fixedNow,
-                calendar: TestEnvironment.fixedCalendar()
-            )
-            $0.insights.dateContext = InsightsDateContext(
-                now: TestEnvironment.fixedNow,
-                calendar: TestEnvironment.fixedCalendar()
-            )
         }
         await store.receive(\.launch.dailyComparisonRequested)
         await store.finish()
-        #expect(store.state.more.biometryType == .faceID)
-        #expect(store.state.more.path[id: 0]?.settings?.biometryType == .unavailable)
+        #expect(store.state.appLock.biometryType == .faceID)
+        #expect(store.state.more.path == initial.more.path)
+        #expect(factory.closeCounts == [0])
         #expect(store.state.preferences == initial.preferences)
     }
 
@@ -120,8 +116,6 @@ struct RootFeatureForegroundTests {
         await store.receive(\.appLock.delegate.didBecomeActive) {
             $0.campaigns.list.dateContext = CampaignDateContext(now: nextDay, calendar: calendar)
             $0.orders.list.dateContext = OrderDateContext(now: nextDay, calendar: calendar)
-            $0.dashboard.dateContext = DashboardDateContext(now: nextDay, calendar: calendar)
-            $0.insights.dateContext = InsightsDateContext(now: nextDay, calendar: calendar)
         }
         await store.receive(\.launch.dailyComparisonRequested)
         await store.finish()
@@ -136,7 +130,7 @@ struct RootFeatureForegroundTests {
         #expect(store.state.campaigns.campaigns == campaigns)
     }
 
-    /// 驗證停在前景跨午夜時，收到系統的重大時間變更通知後，根畫面就更新各頁的日期脈絡，不必等開團列表重新出現
+    /// 驗證停在前景跨午夜時，收到系統的重大時間變更通知後，根畫面就更新開團與訂單的日期脈絡，不必等開團列表重新出現
     ///
     /// - Throws: 開團列表的日期資訊不存在時由 `try #require` 丟出
     @Test
@@ -152,6 +146,7 @@ struct RootFeatureForegroundTests {
             recordedDate: Date(timeIntervalSince1970: 1_778_629_800), // 2026-05-12 23:50 UTC
             calendar: calendar
         )
+        RootFeatureTestSupport.placeTabStores(in: &initial)
         initial.selectedTab = .campaigns
         initial.orders.load.$hasLoaded.withLock {
             $0 = true
@@ -188,8 +183,6 @@ struct RootFeatureForegroundTests {
         await store.receive(\.launch.delegate.significantTimeChanged) {
             $0.campaigns.list.dateContext = CampaignDateContext(now: midnight, calendar: calendar)
             $0.orders.list.dateContext = OrderDateContext(now: midnight, calendar: calendar)
-            $0.dashboard.dateContext = DashboardDateContext(now: midnight, calendar: calendar)
-            $0.insights.dateContext = InsightsDateContext(now: midnight, calendar: calendar)
         }
         await store.finish()
         let context = try #require(store.state.campaigns.list.dateContext)
@@ -229,8 +222,6 @@ struct RootFeatureForegroundTests {
                 calendar: calendar
             )
             $0.orders.list.dateContext = OrderDateContext(now: Self.mayFirst, calendar: calendar)
-            $0.dashboard.dateContext = DashboardDateContext(now: Self.mayFirst, calendar: calendar)
-            $0.insights.dateContext = InsightsDateContext(now: Self.mayFirst, calendar: calendar)
             $0.orders.detail.path.removeAll()
         }
         await store.receive(\.launch.dailyComparisonRequested)
@@ -257,8 +248,6 @@ struct RootFeatureForegroundTests {
                 calendar: calendar
             )
             $0.orders.list.dateContext = OrderDateContext(now: Self.mayFirst, calendar: calendar)
-            $0.dashboard.dateContext = DashboardDateContext(now: Self.mayFirst, calendar: calendar)
-            $0.insights.dateContext = InsightsDateContext(now: Self.mayFirst, calendar: calendar)
             $0.orders.detail.path.removeAll()
         }
 
@@ -272,12 +261,12 @@ struct RootFeatureForegroundTests {
 
 private extension RootFeatureForegroundTests {
 
-    /// 建立已載入開團的根狀態，並記下指定的日期與行事曆，總覽與分析也記下同一組日期，供日期刷新測試使用
+    /// 建立已載入開團的根狀態，開團列表記下指定的日期與行事曆，供日期刷新測試使用
     ///
     /// - Parameters:
     ///   - campaigns: 列表已載入的開團
-    ///   - recordedDate: 各頁先前記錄的現在時間
-    ///   - calendar: 各頁先前記錄的行事曆
+    ///   - recordedDate: 開團列表先前記錄的現在時間
+    ///   - calendar: 開團列表先前記錄的行事曆
     /// - Returns: 帶有開團與日期資訊的根狀態
     func makeCampaignDateState(
         campaigns: [Campaign],
@@ -293,8 +282,6 @@ private extension RootFeatureForegroundTests {
             now: recordedDate,
             calendar: calendar
         )
-        state.dashboard.dateContext = DashboardDateContext(now: recordedDate, calendar: calendar)
-        state.insights.dateContext = InsightsDateContext(now: recordedDate, calendar: calendar)
         return state
     }
 

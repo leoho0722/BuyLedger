@@ -18,6 +18,7 @@ import Testing
 struct SnapshotOrdersTests {
 
     /// 驗證 iPhone 寬度的訂單清單載入全部範例訂單後，畫面符合基準圖
+    // spectra-scenario: leokit-adoption / A component that other screens still use
     @Test
     func ordersCompactView_一般訂單清單_符合基準圖() {
         // Given

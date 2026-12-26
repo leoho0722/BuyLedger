@@ -111,17 +111,23 @@ extension CampaignService {
 
 extension CampaignService: DependencyKey {
 
-    /// 正式 App 讀寫主要來源的資料庫，寫入另外在另一個資料庫重做一次
+    /// 正式 App 讀寫共用資料庫，寫入由寫入器的掛勾在 SwiftData 重做
     ///
     /// - Note: 必須是 computed property，測試才能用 `withDependencies` 換掉資料庫相依
     static var liveValue: Self {
-        @Dependency(\.buyLedgerDatabase) var database
+        @Dependency(\.sharedEnvironment) var environment
         @Dependency(\.ledgerMirroring) var mirroring
-        guard let mirroring else {
-            // 只讀寫 SwiftData 時，寫入會在下次對齊時被共用資料庫的內容取代
-            fatalError("ledgerMirroring must be injected before CampaignService.liveValue is used.")
+        guard let environment, let mirroring else {
+            // 不改用 SwiftData：寫入會在下次對齊時被共用資料庫的內容取代
+            fatalError(
+                "sharedEnvironment and ledgerMirroring must be injected "
+                    + "before CampaignService.liveValue is used."
+            )
         }
-        return CampaignMirror(database: database, mirroring: mirroring).service
+        return SharedCampaignAdapter(
+            environment: environment,
+            writeRunner: mirroring.writeRunner
+        ).service
     }
 
     #if DEBUG

@@ -1,8 +1,10 @@
 # 財務公式與寫入結果的對照檔
 
-這個目錄的 JSON 是同一組財務公式與資料寫入規則在兩個平台的共同基準。每個檔案記錄一個主題的多個案例：輸入，以及 Swift 現行實作的結果。Swift 端的測試以它確認行為沒有被無意改動；Kotlin 端讀同一份檔案，確認移植後逐位相同。
+這個目錄的 JSON 是同一組財務公式與資料寫入規則在兩個平台的共同基準。每個檔案記錄一個主題的多個案例：輸入，以及 Swift 實作的結果。Swift 端的測試以它確認行為沒有被無意改動；Kotlin 端讀同一份檔案，確認移植後逐位相同。Swift 實作已移除的主題只剩 Kotlin 端驗證，檔案保留為基準。
 
-檔案由測試產生，**不要手改**：案例的輸入寫在 Swift 測試內，只改 JSON 會讓測試失敗。
+檔案由測試產生，**不要手改**：案例的輸入寫在 Swift 測試內，只改 JSON 會讓測試失敗。Swift 實作已移除的主題不再重錄，修改方式見「修改公式或案例」。
+
+例外是 Swift 實作已經隨畫面移除的主題 (下表的 Swift 實作寫「已移除」)：期望值是移除當下的 Swift 結果，之後由 Kotlin 驗證，案例與期望值直接在 JSON 修改。其中 `customer-rows` 與 `insights-stats` 另由 iOS 端的 `CustomersStoreParityTests`、`InsightsStoreParityTests` 經共用 Store 讀出同一批案例；`dashboard-stats` 與 `quote-pricing` 只由 Kotlin 驗證。案例數登記在 `shared/build-logic/` 的 `ParityFixtures`，不符時 `./gradlew check` 失敗，案例才不會無意間變少。
 
 ## 主題
 
@@ -13,10 +15,10 @@
 | `fee-entry-resolution.json` | 新訂單、換訂單來源、換付款方式與新增費用時帶入的費用 | `OrderFeeEntryResolver` |
 | `revenue-attribution.json` | 哪些訂單計入營收與類別，以及合併後的欄位 | `LedgerOrder` |
 | `campaign-summary.json` | 開團的分貨、收款與到貨進度 | `CampaignSummary` |
-| `dashboard-stats.json` | 本月統計、與上月的比較、月目標與近期訂單 | `DashboardStats` |
-| `insights-stats.json` | 走勢、類別、成本結構、下單熱力圖與開團毛利排行 | `InsightsStats`、`InsightsHeatmap` |
-| `quote-pricing.json` | 外幣換算、建議售價與預估獲利 | `QuoteFeature.State` |
-| `customer-rows.json` | 客戶名單的彙總與排序 | `CustomerRow` |
+| `dashboard-stats.json` | 本月統計、與上月的比較、月目標與近期訂單 | 已移除，由 Kotlin 的 `DashboardStats` 計算 |
+| `insights-stats.json` | 走勢、類別、成本結構、下單熱力圖與開團毛利排行 | 已移除，由 Kotlin 的 `InsightsStats` 與 `InsightsHeatmap` 計算 |
+| `quote-pricing.json` | 外幣換算、建議售價與預估獲利 | 已移除，由 Kotlin 的 `QuotePricing` 計算 |
+| `customer-rows.json` | 客戶名單的彙總與排序 | 已移除，由 Kotlin 的 `CustomerRow` 計算 |
 | `campaign-auto-close.json` | 結單日隔天自動轉為已收單 | `Campaign` |
 | `order-mutation.json` | 訂單合併、覆寫欄位、各種改名、移除開團與套用付款方式旗標 | `LedgerOrder`、`OrderFeeEntry` |
 | `fee-entry-editing.json` | 兩筆費用合併、輸入百分比、夾在有效範圍與金額取整 | `OrderFeeEntry`、`FeeRounding` |
@@ -117,7 +119,7 @@ mobilebuildmcp simulator test \
   --extra-args -only-testing:BuyLedgerTests/ParityFixtureTests
 ```
 
-重錄 (先重寫全部檔案，再比對一次)：
+重錄 (先重寫 Swift 仍有實作的檔案，再比對一次)：
 
 ```bash
 mobilebuildmcp simulator test \
@@ -139,5 +141,6 @@ cd shared && ./gradlew :core-model:allTests :domain:allTests :data:allTests
 ## 修改公式或案例
 
 - **改了 Swift 公式，就在同一個 PR 重錄**，並在 PR 說明列出哪些期望值改變、為什麼。沒有預期的改變表示公式被無意改動。
-- **新增案例**寫在 `apps/ios/BuyLedgerTests/Parity/Subjects/` 對應主題的 `cases`，再重錄；`repository-scenarios` 的案例在 `Parity/RepositoryScenarios/`。
-- **新增主題**：Swift 端新增一個 `ParitySubjectProtocol` 的實作，並在 `ParityFixtureTests` 加一個測試；Kotlin 端在 `ParityFixtures` 的對應表加上它，並在負責的模組寫 `<主題>Parity`。最後更新上面的表格。
+- **Swift 實作已移除的主題** (`customer-rows`、`dashboard-stats`、`insights-stats`、`quote-pricing`)：公式的決定有紀錄時才改期望值，Kotlin 實作與 JSON 在同一個 PR 一起改；案例數登記在 `ParityFixtures`，增減案例時一起改。
+- **新增案例** (Swift 仍有實作的主題) 寫在 `apps/ios/BuyLedgerTests/Parity/Subjects/` 對應主題的 `cases`，再重錄；`repository-scenarios` 的案例在 `Parity/RepositoryScenarios/`。
+- **新增主題** (Swift 有實作時)：Swift 端新增一個 `ParitySubjectProtocol` 的實作，並在 `ParityFixtureTests` 加一個測試；Kotlin 端在 `ParityFixtures` 的對應表加上它，並在負責的模組寫 `<主題>Parity`。最後更新上面的表格。

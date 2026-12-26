@@ -33,6 +33,9 @@ extension BLAccessibilityID {
         /// 總覽頁標題的日期副標
         static let currentDateSubtitle = "dashboard.currentDateSubtitle"
 
+        /// 本月摘要卡的目標進度文字
+        static let monthlyGoalProgress = "dashboard.monthlyGoalProgress"
+
         /// 近期訂單區塊的查看全部按鈕
         static let recentOrdersSeeAllButton = "dashboard.recentOrders.seeAllButton"
 

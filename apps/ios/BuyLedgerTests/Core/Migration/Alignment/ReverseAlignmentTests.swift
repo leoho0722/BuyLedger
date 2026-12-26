@@ -732,7 +732,7 @@ struct ReverseAlignmentTests {
             let sharedOrders = SharedOrderAdapter(environment: environment, makeUUID: { UUID() })
             try await sharedOrders.service.mergeOrders(
                 .fixture(id: "M1", photos: [firstPhoto], mergedSourceIDs: ["A1", "A2"]),
-                ["A1", "A2"]
+                sourceOrders
             )
             let snapshot = try await AlignmentTestSupport.takeSnapshot(of: environment)
             let recorder = OrderWriteRecordingDatabase(database)

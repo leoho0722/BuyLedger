@@ -98,9 +98,9 @@ internal data class TestImport(
             source = ImportSource(
                 checksum = assertNotNull(report.checksum),
                 entities = report.entities.map {
-                    ImportSourceEntity(it.entity.rawValue, it.recordCount, assertNotNull(it.checksum))
+                    ImportSourceEntity(it.entity.storedValue, it.recordCount, assertNotNull(it.checksum))
                 },
-                records = report.records.map { ImportSourceRecord(it.entity.rawValue, it.key, it.sha256) },
+                records = report.records.map { ImportSourceRecord(it.entity.storedValue, it.key, it.sha256) },
             )
         }
         return source

@@ -24,12 +24,6 @@ enum ProjectionWriteBoundaryScanner {
             properties: ["campaigns", "defaultCurrency", "aiSummarySettings"]
         ),
         ProjectionOwner(
-            name: "MoreFeature",
-            rootStateKey: "more",
-            homeFileRelativePath: "Features/More/Presentation/Root/MoreFeature.swift",
-            properties: ["orders", "ordersLoadState", "preferences", "biometryType"]
-        ),
-        ProjectionOwner(
             name: "AppLockFeature",
             rootStateKey: "appLock",
             homeFileRelativePath: "Features/App/Presentation/AppLock/AppLockFeature.swift",
@@ -40,24 +34,6 @@ enum ProjectionWriteBoundaryScanner {
             rootStateKey: "campaigns",
             homeFileRelativePath: "Features/Campaigns/Presentation/Root/CampaignFeature.swift",
             properties: ["orders"]
-        ),
-        ProjectionOwner(
-            name: "CustomersFeature",
-            rootStateKey: "customers",
-            homeFileRelativePath: "Features/Customers/Presentation/Root/CustomersFeature.swift",
-            properties: ["orders", "loadState"]
-        ),
-        ProjectionOwner(
-            name: "DashboardFeature",
-            rootStateKey: "dashboard",
-            homeFileRelativePath: "Features/Dashboard/Presentation/Root/DashboardFeature.swift",
-            properties: ["orders", "campaigns", "monthlyProfitGoalTWD", "loadState"]
-        ),
-        ProjectionOwner(
-            name: "InsightsFeature",
-            rootStateKey: "insights",
-            homeFileRelativePath: "Features/Insights/Presentation/Root/InsightsFeature.swift",
-            properties: ["orders", "campaigns", "loadState"]
         ),
     ]
 
@@ -70,12 +46,7 @@ enum ProjectionWriteBoundaryScanner {
                 "Features/Orders/Presentation/OrdersLoad/OrdersLoadFeature.swift",
                 "Features/Orders/Presentation/OrderWrites/OrderWritesFeature.swift",
             ],
-            readerOnlyDirectories: ["Features/Campaigns/", "Features/More/"]
-        ),
-        SharedProjection(
-            name: "ordersLoadState",
-            writerPaths: [rootFeatureRelativePath],
-            readerOnlyDirectories: ["Features/More/"]
+            readerOnlyDirectories: ["Features/Campaigns/"]
         ),
     ]
 }

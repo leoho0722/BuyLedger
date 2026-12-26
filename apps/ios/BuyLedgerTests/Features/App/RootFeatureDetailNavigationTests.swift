@@ -12,14 +12,17 @@ import Testing
 
 /// `RootFeature` 的單元測試，以 `TestStore` 驗證詳情已顯示訂單時，從分析頁開啟類別深連結的導覽行為
 @MainActor
-@Suite(.dependencies(TestEnvironment.fixDateEnvironment))
+@Suite(
+    .dependencies(TestEnvironment.fixDateEnvironment),
+    .dependencies(LedgerChangeClient.keepUnchanged)
+)
 struct RootFeatureDetailNavigationTests {
 
     /// 驗證分析頁點選類別時，切到訂單分頁並清空不符類別的 A 詳情路徑，不改開 B
     ///
     /// - Throws: 初始詳情不是訂單 A 時由 `try #require` 丟出
     @Test
-    func insights_詳情已有訂單時開類別深連結_清空路徑而不改開其他訂單() async throws {
+    func insightsOutput_詳情已有訂單時開類別深連結_清空路徑而不改開其他訂單() async throws {
         // Given
         var initial = RootFeatureTestSupport.makeIsolatedRootState()
         initial.orders.$orders.withLock {
@@ -35,7 +38,7 @@ struct RootFeatureDetailNavigationTests {
         }
 
         // When
-        await store.send(.insights(.delegate(.categoryTapped("美妝")))) {
+        await store.send(.insightsOutput(.navigate(.ordersOfCategory(categoryName: "美妝")))) {
             $0.selectedTab = .orders
             $0.orders.list.dateContext = OrderDateContext(
                 now: TestEnvironment.fixedNow,
@@ -53,7 +56,7 @@ struct RootFeatureDetailNavigationTests {
     ///
     /// - Throws: 初始詳情路徑不符時由 `#require` 丟出
     @Test
-    func insights_類別導覽命中目前詳情_保留路徑識別值() async throws {
+    func insightsOutput_類別導覽命中目前詳情_保留路徑識別值() async throws {
         // Given
         var initial = RootFeatureTestSupport.makeIsolatedRootState()
         initial.orders.$orders.withLock {
@@ -71,7 +74,7 @@ struct RootFeatureDetailNavigationTests {
         }
 
         // When
-        await store.send(.insights(.delegate(.categoryTapped("美妝")))) {
+        await store.send(.insightsOutput(.navigate(.ordersOfCategory(categoryName: "美妝")))) {
             $0.selectedTab = .orders
             $0.orders.list.dateContext = OrderDateContext(
                 now: TestEnvironment.fixedNow,
@@ -91,7 +94,7 @@ struct RootFeatureDetailNavigationTests {
     ///
     /// - Throws: 初始詳情路徑不符時由 `#require` 丟出
     @Test
-    func insights_類別導覽排除仍存在詳情_清空路徑() async throws {
+    func insightsOutput_類別導覽排除仍存在詳情_清空路徑() async throws {
         // Given
         var initial = RootFeatureTestSupport.makeIsolatedRootState()
         initial.orders.$orders.withLock {
@@ -109,7 +112,7 @@ struct RootFeatureDetailNavigationTests {
         }
 
         // When
-        await store.send(.insights(.delegate(.categoryTapped("美妝")))) {
+        await store.send(.insightsOutput(.navigate(.ordersOfCategory(categoryName: "美妝")))) {
             $0.selectedTab = .orders
             $0.orders.list.dateContext = OrderDateContext(
                 now: TestEnvironment.fixedNow,

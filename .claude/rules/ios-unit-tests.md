@@ -5,7 +5,7 @@ paths:
 
 # iOS 單元測試
 
-- **單元測試依 kit 鏡像正式程式碼到 Feature 層** (`Core/<能力>/`、`Shared/<模組>/`、`App/Testing/` 同樣鏡像)：原始碼掃描與守門測試放 `Guards/`，snapshot 測試放 `SnapshotTests/`，財務公式、寫入結果與帳本 checksum 的跨平台對照測試與其支援型別放 `Parity/`，從 Swift 呼叫共用 Kotlin 模組的測試放 `SharedBridge/`。
+- **單元測試依 kit 鏡像正式程式碼到 Feature 層** (`Core/<能力>/`、`Shared/<模組>/`、`App/Testing/` 同樣鏡像)：原始碼掃描與守門測試放 `Guards/`，snapshot 測試放 `SnapshotTests/`，財務公式、寫入結果與帳本 checksum 的跨平台對照測試與其支援型別放 `Parity/` (匯率、幣別清單、偏好與 AI 供應商目錄的案例放 `Parity/Platform/`)，從 Swift 呼叫共用 Kotlin 模組的測試放 `SharedBridge/`。
 - **Guards 子資料夾之間共用的掃描型別放 `Guards/Scanning/`**：Guards 的掃描 helper 被多個型別使用時才依職責獨立成型別 (如 `LayerBoundaryScanner`)，只給一個測試型別用的寫成該測試型別的 `private` 成員 (kit `static` 的判斷順序)；都不併進 TestSupport。
 - **讀原始碼或設定檔的測試以 `TestPaths.iosRoot` 取得 `apps/ios`**，不以 `#filePath` 往上退固定層數：測試檔搬到其他層級時，固定層數會指錯目錄。
     - 多個測試共用一次掃描結果時依 kit 的 `static let` 例外寫法，目錄讀到 0 個檔也包成自有錯誤 (參考 `AccessibilityIdentifierScanTests` 的 `ProductionScanError`)。
@@ -25,6 +25,7 @@ paths:
 
 - **會拋錯的 typed throws 測試替身一律明確標註 `throws(E)`，即使區域 `let` 已指定 Service 函式型別**：不同 Swift 工具鏈的推斷結果可能不同，單一 `throw` 敘述也可能受影響；省略時 CI 可能將 closure 推成 `throws(any Error)`，讓 `.fetchFailed` 等錯誤 case 無法編譯。
 - **不在另一個 `withDependencies` 的準備 closure 內取 Service 的 `.liveValue`**：`@Dependency` 在 `liveValue` 建立時擷取當下的 `_current`，不是正在準備的 `$0`，會拿到 live 依賴 (正確寫法參考 `OrderServiceTestSupport.makeService(database:)`)。
+- **測試 target 要明確連結 `Clocks` product**：測試以 `TestClock` 推進 reducer 的 `continuousClock`，只靠 `ComposableArchitecture` 轉出可能在連結階段失敗。
 - **驗證「寫入失敗不落盤」用 `MockBuyLedgerDatabase` 的 `.saveFailureAfterBody` 搭磁碟 store，不用直接拋錯的替身**：拋錯替身不碰資料庫，「沒留下半套資料」恆真。
     - `.saveFailureAfterBody` 要求容器 schema 含 `ResidueProbeModels` 的探測 model，磁碟 store 以 `ResidueProbeModels.makeDiskFixture` 建立 (參考 `OrderServiceTestSupport.makeSaveFailingService(orders:)`)。
 - **固定時間、行事曆與時區依 kit 經 `TestEnvironment.fixDateEnvironment` trait 注入 (三者同為 UTC)**：受測路徑 (含經 helper 建立的 `TestStore`、Service) 會讀 `\.date`、`\.calendar` 或 `\.timeZone` 就要標；swift-dependencies 的 `calendar`、`timeZone` 只有 `liveValue`，未注入時存取會記錄 issue。
@@ -44,6 +45,8 @@ paths:
     - 觸發的 `send` 之後整條鏈只有 `.send` (沒有 `.run` 或替身閘門) 時，`Effect.send` 是同步送出，鏈中的共享寫入在該 `send` 的 closure 就看得到，寫在那裡 (參考 `RootFeatureLoadCancellationTests`)；鏈中出現 `.run` 時才延到之後的 `receive`。
     - 鏈中有測試閘門 (替身等待 `continuation.yield`、`finish()` 才回傳) 時，TestStore 只處理到閘門前；閘門釋放後的共享寫入寫在承接回應的那個 `receive` (參考 `OrdersLoadStateTests` 的重讀測試)。
     - 非共享欄位維持在各自的步驟斷言。
+- **會載入訂單、主檔目錄或開團的 reducer 測試標 `.dependencies(LedgerChangeClient.keepUnchanged)`**：載入時會讀取帳本的變更序號，`LedgerChangeClient` 沒有測試用的預設值，沒有覆寫就以問題回報而失敗。
+    - 驗證「帳本改變後重讀」時改用 `FakeLedgerChanges`，以 `advance()` 推進序號，再送出 `refresh(sequence:)` 或等待它的通知。
 - **`StackState` 的 id 由測試用的 `StackElementID` 產生器從 0 起依序配發**：`send` 的預期 closure 可直接 `append`；`receive` 的預期 closure 取號時 reducer 已配過號，`append` 會多算一號，要以 `path[id: N] = …` 明指 id。
     - 初始 State 裡先 `showDetail` 或 `append` 的元素也佔號，N 要把它們算進去。
     - 參數化測試 (`@Test(arguments:)`) 的各案例共用同一個產生器 (依賴 `testValue` 以測試為單位快取)，後面案例的 id 不從 0 起；會推入堆疊的測試拆成多個測試方法並共用 helper，不要參數化。
@@ -53,10 +56,6 @@ paths:
     - `$store.draft.name` 這類巢狀欄位綁定送出的是整個 `draft`，測試也送 `store.send(\.binding.draft, 改好的草稿)`，不送 `.set(\.draft.name, …)`：`BindingAction` 要 key path 完全相等才比對得上 (見 `apps/ios/CLAUDE.md`)。
     - 同時寫一條「改其他欄位不觸發該反應」的測試，才分得出正確與錯誤實作。
 - **純 `AlertState` 的 `.ifLet` 收到 `.presented` 動作後會自動清空該呈現**：清空發生在 `base._reduce` 之後，父層 reducer 仍讀得到該次呈現的值；窮舉測試依實際行為核對 `$0.xxx = nil`，不憑直覺增減。
-- **`AISummaryFeature` 串流測試一律注入同一個 `TestClock`**：測試環境的 `\.continuousClock` 可能是 `ImmediateClock`，逾時計時器會搶在串流前結束。
-    - `$0.continuousClock` 與串流替身共用該 clock 的 `sleep(for:)`，以 `advance(by:)` 推進；替身內不用 `ContinuousClock` 或 `Task.sleep`。
-    - 測試 target 要明確連結 `Clocks` product，只靠 `ComposableArchitecture` 轉出可能在連結階段失敗。
-    - 以字面值 30 秒推進時鐘到 `AISummaryFeature` 的串流上限，不新增 `DependencyValues` keyPath 當測試旋鈕。
 
 ## 跨測試共用狀態
 
@@ -81,11 +80,12 @@ paths:
 - **`BuyLedger.xctestplan` 的 `BuyLedgerTests` 關閉平行執行 (`"parallelizable" : false`)，不得改回平行**：同一 process 內並行使用多個版本化 schema 的容器 (`SchemaMigrationTests` 與 `FeeBackfillRecords*Tests` 的舊版 schema 與其他 SwiftData 測試) 時，SwiftData `save` 會從 `KeyedEncodingContainer.encodeNil` 丟出 Objective-C 例外，整個測試 process 崩潰。
     - 再出現 `Crash: BuyLedger` 時，先查 test plan 是否被改回平行、`BuyLedgerDatabase` 的 context 是否仍關閉自動存檔 (見 `ios-data-layer.md`「訂單寫入」)，以及崩潰報告 `~/Library/Logs/DiagnosticReports/BuyLedger-*.ips` 的崩潰執行緒。
 
-## 效能測試 (`OrdersFeaturePerformanceTests`、`OrdersFeatureFilterSheetPerformanceTests`、`SharedLedgerPerformanceTests`)
+## 效能測試 (`AISummaryStorePerformanceTests`、`OrdersFeaturePerformanceTests`、`OrdersFeatureFilterSheetPerformanceTests`、`QuoteTypingPerformanceTests`、`SharedLedgerPerformanceTests`、`SharedStoreHostPerformanceTests`)
 
 - **用 `ContinuousClock` 計時加顯式上限斷言，不用 `measure { }`**：MobileBuildMCP 拆成 `build-for-testing` + `test-without-building` 執行，`.xctestrun` 讀不到 baseline，`measure` 恆為通過。
     - 門檻抓數量級退化 (約正常耗時的 6 倍)；過寬的門檻在此工具鏈下等同恆真。
-    - `SharedLedgerPerformanceTests` 的門檻只適用最佳化的建置，Debug 建置超過門檻不代表退化；執行步驟見 `apps/ios/README.md` 的「效能測試」。
+    - `AISummaryStorePerformanceTests` 例外，只記錄時間、不設上限：測試通過不代表沒有退化，要看 log 的數字。
+    - `QuoteTypingPerformanceTests`、`SharedLedgerPerformanceTests`、`SharedStoreHostPerformanceTests` 的門檻只適用最佳化的建置，Debug 建置超過門檻不代表退化；執行步驟見 `apps/ios/README.md` 的「效能測試」。
     - 效能測試類別都列在 `BuyLedger.xctestplan` 的 `skippedTests`，`-only-testing:BuyLedgerTests/<類別>` 不會覆寫它 (執行數為 0)；單獨跑時暫時把它移出 `skippedTests`，跑完還原。
     - 新增效能測試類別時同步加進 `skippedTests` 與 `.github/workflows/ci.yml` 的 `-skip-testing`：兩邊都依類別名列舉，漏加會讓完整回歸與 CI 跑到效能測試。
 
@@ -96,7 +96,8 @@ paths:
     - CI 紅時，失敗名稱看 `Collect test result bundle for upload` 步驟印出的摘要或上傳的結果檔：測試步驟 JSON 的 `testFailures` 可能是空的。
     - 本機綠時，用 CI log 的 `simulatorId` 那台裝置和同一組 `-only-testing`／`-skip-testing` 重現。
 - **snapshot 測試型別用到會讀時間依賴的 reducer 時標 `@Suite(.dependencies(TestEnvironment.fixDateEnvironment))`**，測試內不直接呼叫 `Date()`；`Store` 只用 `EmptyReducer`、畫面不讀時間依賴的型別不標 (實跑兩次都通過才算不需要)。
-    - 畫面不讀時間時 (如開團列表)，改在建構 State 時帶入固定的 `dateContext`，不靠 trait 提供「現在」；型別內有讀時間的 reducer 時仍要標 trait (如首頁、分析頁的 snapshot)。
+    - 畫面不讀時間時 (如開團列表)，改在建構 State 時帶入固定的 `dateContext`，不靠 trait 提供「現在」；型別內有讀時間的 reducer 時仍要標 trait (如 `SnapshotOrdersTests` 的 `OrdersFeature`)。
+    - 接共用 Store 的畫面以固定的畫面值拍攝 (直接傳入 `viewState`，需要宿主時用 `<Feature>StoreFactory.Handle(fixed:)`)，不建立共用 Store，也不標 trait：月份、期間與金額都已經算在畫面值裡。
     - baseline 在 `BuyLedgerTests/SnapshotTests/__Snapshots__/<測試檔名>/`：目錄跟著呼叫 `assertSnapshot` 的測試檔名 (如 `SnapshotOrdersTests.swift` 對應 `SnapshotOrdersTests/`)；拆檔或搬移測試時基準圖要連同目錄一起搬、不重錄，沒跟著搬會被當成缺少基準圖。record 流程見 `apps/ios/README.md`。
     - 新增 `Snapshot<X>Tests` 時在 `.github/workflows/ci.yml` 補一條 `-skip-testing:BuyLedgerTests/Snapshot<X>Tests`：CI 逐一列名略過快照，漏加的類別會在 CI 執行。
     - 輔助字級的元件快照以頁面實際內容寬度渲染 (393 扣左右頁面邊距為 361)：元件以整個 393 寬渲染會比實機寬，抓不到金額斷字 (參考 `SnapshotOrderDetailTests` 的 361 寬案例)；長頁快照的高度要確認待驗的列真的入鏡。

@@ -73,38 +73,8 @@ struct ProjectionWriteBoundaryGuardsTests {
             expectedCount: 0
         ),
         ProjectionWriteBoundaryScenario(
-            relativePath: "Features/More/Presentation/Root/MoreFeature.swift",
-            source: "state.$orders.withLock { $0 = [] }",
-            expectedCount: 2
-        ),
-        ProjectionWriteBoundaryScenario(
-            relativePath: "Features/More/Presentation/Root/MoreFeature.swift",
-            source: "CustomersFeature.State(orders: state.$orders)",
-            expectedCount: 1
-        ),
-        ProjectionWriteBoundaryScenario(
-            relativePath: "Features/More/Presentation/Root/MoreFeature.swift",
-            source: "let leakedOrders = state.$orders",
-            expectedCount: 1
-        ),
-        ProjectionWriteBoundaryScenario(
-            relativePath: "Features/More/Presentation/Root/MoreFeature.swift",
-            source: "CustomersFeature.State(orders: SharedReader(\n    state.more.$orders\n))",
-            expectedCount: 0
-        ),
-        ProjectionWriteBoundaryScenario(
-            relativePath: "Features/App/Presentation/Root/RootFeature.swift",
-            source: "state.more.$orders.withLock { $0 = orders }",
-            expectedCount: 0
-        ),
-        ProjectionWriteBoundaryScenario(
             relativePath: "Features/Orders/Presentation/OrderWrites/OrderWriteOperations.swift",
             source: "state.campaigns.$orders.withLock { $0 = orders }",
-            expectedCount: 1
-        ),
-        ProjectionWriteBoundaryScenario(
-            relativePath: "Features/Orders/Presentation/OrderWrites/OrderWriteOperations.swift",
-            source: "state.more.$orders.withLock { $0 = orders }",
             expectedCount: 1
         ),
         ProjectionWriteBoundaryScenario(
@@ -228,80 +198,25 @@ struct ProjectionWriteBoundaryGuardsTests {
         ),
     ]
 
-    /// 訂單載入狀態投影的合法寫入者、唯讀轉換與可寫參考外傳案例
-    private static let sharedLoadStateScenarios: [ProjectionWriteBoundaryScenario] = [
-        ProjectionWriteBoundaryScenario(
-            relativePath: "Features/More/Presentation/Root/MoreFeature.swift",
-            source: "state.$ordersLoadState.withLock { $0 = .loaded }",
-            expectedCount: 2
-        ),
-        ProjectionWriteBoundaryScenario(
-            relativePath: "Features/More/Presentation/Root/MoreFeature.swift",
-            source: "let leaked = state.$ordersLoadState",
-            expectedCount: 1
-        ),
-        ProjectionWriteBoundaryScenario(
-            relativePath: "Features/More/Presentation/Root/MoreFeature.swift",
-            source: "SharedReader(state.$ordersLoadState)",
-            expectedCount: 0
-        ),
-        ProjectionWriteBoundaryScenario(
-            relativePath: "Features/More/Presentation/Root/MoreFeature.swift",
-            source: "SharedReader(\n    state.more.$ordersLoadState\n)",
-            expectedCount: 0
-        ),
-        ProjectionWriteBoundaryScenario(
-            relativePath: "Features/App/Presentation/Root/RootFeature.swift",
-            source: "state.more.$ordersLoadState.withLock { $0 = .loaded }",
-            expectedCount: 0
-        ),
-        ProjectionWriteBoundaryScenario(
-            relativePath: "Features/Orders/Presentation/OrderWrites/OrderWritesFeature.swift",
-            source: "state.$ordersLoadState.withLock { $0 = .loaded }",
-            expectedCount: 1
-        ),
-    ]
-
-    /// 訂單投影與載入狀態投影同時出現時的可寫參考與唯讀轉換案例
-    private static let sharedProjectionCombinationScenarios: [ProjectionWriteBoundaryScenario] = [
-        ProjectionWriteBoundaryScenario(
-            relativePath: "Features/More/Presentation/Root/MoreFeature.swift",
-            source: """
-                CustomersFeature.State(orders: state.$orders, \
-                loadState: SharedReader(state.$ordersLoadState))
-                """,
-            expectedCount: 1
-        ),
-        ProjectionWriteBoundaryScenario(
-            relativePath: "Features/More/Presentation/Root/MoreFeature.swift",
-            source: """
-                CustomersFeature.State(orders: SharedReader(
-                    state.more.$orders
-                ), loadState: SharedReader(state.more.$ordersLoadState))
-                """,
-            expectedCount: 0
-        ),
-    ]
-
     /// 投影直接賦值的非法寫入與合法初始化案例
     private static let directProjectionScenarios: [ProjectionWriteBoundaryScenario] = [
         ProjectionWriteBoundaryScenario(
-            relativePath: "Features/More/Presentation/Root/MoreFeature.swift",
+            relativePath: "Features/Orders/Presentation/Root/OrdersFeature.swift",
             source: """
-                struct MoreFeature {
+                struct OrdersFeature {
                     func update(state: inout State) {
-                        state.ordersLoadState = .loaded
+                        state.defaultCurrency = .usd
                     }
                 }
                 """,
             expectedCount: 1
         ),
         ProjectionWriteBoundaryScenario(
-            relativePath: "Features/More/Presentation/Root/MoreFeature.swift",
+            relativePath: "Features/App/Presentation/AppLock/AppLockFeature.swift",
             source: """
-                struct MoreFeature {
+                struct AppLockFeature {
                     func update(state: inout State) {
-                        state.orders = []
+                        state.isBiometricUnlockEnabled = true
                     }
                 }
                 """,
@@ -309,17 +224,16 @@ struct ProjectionWriteBoundaryGuardsTests {
         ),
         ProjectionWriteBoundaryScenario(
             relativePath: "Features/Orders/Presentation/Root/OrdersFeature.swift",
-            source: "state.more.ordersLoadState = .loaded",
+            source: "state.appLock.isBiometricUnlockEnabled = true",
             expectedCount: 1
         ),
         ProjectionWriteBoundaryScenario(
-            relativePath: "Features/More/Presentation/Root/MoreFeature.swift",
+            relativePath: "Features/Campaigns/Presentation/Root/CampaignFeature.swift",
             source: """
-                struct MoreFeature {
+                struct CampaignFeature {
                     struct State {
                         init() {
                             _orders = Shared<[LedgerOrder]>(value: [])
-                            _ordersLoadState = Shared<OrdersLoadState>(value: .loading)
                         }
                     }
                 }
@@ -328,7 +242,7 @@ struct ProjectionWriteBoundaryGuardsTests {
         ),
         ProjectionWriteBoundaryScenario(
             relativePath: "Features/App/Presentation/Root/RootFeature.swift",
-            source: "state.more.ordersLoadState = .loaded",
+            source: "state.appLock.isBiometricUnlockEnabled = true",
             expectedCount: 0
         ),
     ]
@@ -431,14 +345,11 @@ struct ProjectionWriteBoundaryGuardsTests {
         )
     }
 
-    /// 驗證訂單投影與載入狀態投影的原始碼片段違規筆數符合預期，兩種投影共用寫入邊界與唯讀轉換規則
+    /// 驗證訂單投影的原始碼片段違規筆數符合預期，涵蓋寫入邊界與唯讀轉換規則
     ///
     /// - Parameter scenario: 檔案路徑、原始碼與預期違規筆數
     /// - Throws: 規則建立失敗時丟出錯誤
-    @Test(
-        arguments: Self.sharedOrderScenarios + Self.sharedOrderWriterScenarios
-            + Self.sharedLoadStateScenarios + Self.sharedProjectionCombinationScenarios
-    )
+    @Test(arguments: Self.sharedOrderScenarios + Self.sharedOrderWriterScenarios)
     func sharedProjectionViolations_套用路徑與原始碼_符合預期違規筆數(
         scenario: ProjectionWriteBoundaryScenario
     ) throws {
@@ -456,7 +367,7 @@ struct ProjectionWriteBoundaryGuardsTests {
         #expect(violations.count == scenario.expectedCount)
     }
 
-    /// 驗證投影直接賦值只允許在根功能處理，更多頁初始化共享來源時不會被誤判
+    /// 驗證投影直接賦值只允許在根功能處理，開團功能初始化共享來源時不會被誤判
     ///
     /// - Parameter scenario: 直接賦值或初始化的原始碼片段與預期違規筆數
     /// - Throws: 規則建立失敗時丟出錯誤

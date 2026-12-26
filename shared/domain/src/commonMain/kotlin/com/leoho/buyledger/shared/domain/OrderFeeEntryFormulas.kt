@@ -6,6 +6,17 @@ import com.leoho.buyledger.shared.coremodel.FeeRounding
 import com.leoho.buyledger.shared.coremodel.LedgerDecimal
 import com.leoho.buyledger.shared.coremodel.OrderFeeEntry
 
+/** 比例費用的數值換成百分比，0.05 是 5；只給比例費用使用 */
+public val OrderFeeEntry.ratePercentage: BigDecimal
+    get() = LedgerDecimal.percentFromFraction(value)
+
+/** 數值欄顯示與輸入使用的數值：比例費用是百分比，固定金額是新台幣金額 */
+public val OrderFeeEntry.inputValue: BigDecimal
+    get() = when (calculation) {
+        FeeCalculation.FIXED_AMOUNT -> value
+        FeeCalculation.RATE -> ratePercentage
+    }
+
 /**
  * 這筆費用的金額：固定金額是數值本身，比例是基準乘以數值，最後套用尾數處理
  *
@@ -52,6 +63,19 @@ public fun OrderFeeEntry.combined(merged: OrderFeeEntry, bases: FeeBaseAmounts):
  */
 public fun OrderFeeEntry.replacingValueWithPercentage(percentage: BigDecimal): OrderFeeEntry =
     copy(value = LedgerDecimal.rateFromPercent(percentage))
+
+/**
+ * 以數值欄輸入的值換掉數值，不限制範圍
+ *
+ * 比例費用輸入百分比並捨入到小數兩位 (中點遠離零)，固定金額輸入新台幣金額並原樣保存
+ *
+ * @param input 比例費用是百分比 (4.56 是 4.56%)，固定金額是新台幣金額
+ * @return 換過數值的費用
+ */
+public fun OrderFeeEntry.replacingInputValue(input: BigDecimal): OrderFeeEntry = when (calculation) {
+    FeeCalculation.FIXED_AMOUNT -> copy(value = input)
+    FeeCalculation.RATE -> replacingValueWithPercentage(input)
+}
 
 /**
  * 把數值限制在有效範圍：比例是 0 到 1，固定金額不小於 0

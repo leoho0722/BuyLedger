@@ -13,7 +13,10 @@ import Testing
 
 /// `RootFeature` 的單元測試，以 `TestStore` 驗證啟動與首次載入失敗後重試時，訂單載入請求如何送出，以及各頁如何同步
 @MainActor
-@Suite(.dependencies(TestEnvironment.fixDateEnvironment))
+@Suite(
+    .dependencies(TestEnvironment.fixDateEnvironment),
+    .dependencies(LedgerChangeClient.keepUnchanged)
+)
 struct RootFeatureLoadRequestsTests {
 
     /// 驗證啟動時，訂單與開團各只收到一次載入請求，啟動後停在總覽分頁
@@ -21,6 +24,7 @@ struct RootFeatureLoadRequestsTests {
     func task_啟動根功能_送訂單與開團載入請求各一次() async {
         // Given
         var initial = RootFeatureTestSupport.makeIsolatedRootState()
+        RootFeatureTestSupport.placeTabStores(in: &initial)
         initial.more.catalog.hasLoaded = true
         initial.orders.load.$hasLoaded.withLock {
             $0 = true
@@ -76,9 +80,9 @@ struct RootFeatureLoadRequestsTests {
         #expect(store.state.selectedTab == .dashboard)
     }
 
-    /// 驗證總覽頁按下重試時，首次載入失敗後，根功能只向訂單功能送出一次載入請求，成功後同步所有頁面的訂單
+    /// 驗證首次載入失敗後收到總覽頁的重新整理輸出時，根功能只向訂單功能送出一次載入請求，成功後同步訂單與開團頁的訂單
     @Test
-    func dashboard_首次載入失敗後重試_轉送一次載入並同步所有頁面() async {
+    func dashboardOutput_首次載入失敗後重試_轉送一次載入並同步訂單() async {
         // Given
         let loaded = LedgerOrder.fixture(id: "RETRY-ORDER", date: TestEnvironment.fixedNow)
         let initial = makeOrdersLoadFailedState()
@@ -98,15 +102,9 @@ struct RootFeatureLoadRequestsTests {
         }
 
         // When
-        await store.send(.dashboard(.view(.retryTapped))) {
-            $0.dashboard.dateContext = DashboardDateContext(
-                now: TestEnvironment.fixedNow,
-                calendar: TestEnvironment.fixedCalendar()
-            )
-        }
+        await store.send(.dashboardOutput(.refreshRequested))
 
         // Then
-        await store.receive(\.dashboard.delegate.refresh)
         await receiveOrdersReload(
             in: store,
             loaded: loaded,
@@ -117,14 +115,11 @@ struct RootFeatureLoadRequestsTests {
         #expect(reads.value == 1)
         #expect(store.state.orders.orders == [loaded])
         #expect(store.state.campaigns.orders == [loaded])
-        #expect(store.state.more.orders == [loaded])
-        #expect(store.state.dashboard.orders == [loaded])
-        #expect(store.state.insights.orders == [loaded])
     }
 
-    /// 驗證分析頁按下重試時，首次載入失敗後，根功能只向訂單功能送出一次載入請求，成功後同步所有頁面的訂單
+    /// 驗證首次載入失敗後收到分析頁的重新整理輸出時，根功能只向訂單功能送出一次載入請求，成功後同步訂單與開團頁的訂單
     @Test
-    func insights_首次載入失敗後重試_轉送一次載入並同步所有頁面() async {
+    func insightsOutput_首次載入失敗後重試_轉送一次載入並同步訂單() async {
         // Given
         let loaded = LedgerOrder.fixture(id: "RETRY-ORDER", date: TestEnvironment.fixedNow)
         let initial = makeOrdersLoadFailedState()
@@ -144,15 +139,9 @@ struct RootFeatureLoadRequestsTests {
         }
 
         // When
-        await store.send(.insights(.view(.retryTapped))) {
-            $0.insights.dateContext = InsightsDateContext(
-                now: TestEnvironment.fixedNow,
-                calendar: TestEnvironment.fixedCalendar()
-            )
-        }
+        await store.send(.insightsOutput(.refreshRequested))
 
         // Then
-        await store.receive(\.insights.delegate.refresh)
         await receiveOrdersReload(
             in: store,
             loaded: loaded,
@@ -163,63 +152,6 @@ struct RootFeatureLoadRequestsTests {
         #expect(reads.value == 1)
         #expect(store.state.orders.orders == [loaded])
         #expect(store.state.campaigns.orders == [loaded])
-        #expect(store.state.more.orders == [loaded])
-        #expect(store.state.dashboard.orders == [loaded])
-        #expect(store.state.insights.orders == [loaded])
-    }
-
-    /// 驗證經「更多」推入的客戶頁首次載入失敗後按下重試，根功能只向訂單功能送出一次載入請求，成功後同步所有頁面的訂單
-    ///
-    /// - Throws: 客戶頁沒有推入「更多」路徑時由 `try #require` 丟出
-    @Test
-    func more_客戶頁首次載入失敗後重試_轉送一次載入並同步所有頁面() async throws {
-        // Given
-        let loaded = LedgerOrder.fixture(id: "RETRY-ORDER", date: TestEnvironment.fixedNow)
-        var initial = makeOrdersLoadFailedState()
-        initial.selectedTab = .more
-        initial.more.path.append(
-            .customers(
-                CustomersFeature.State(
-                    orders: SharedReader(initial.more.$orders),
-                    loadState: SharedReader(initial.more.$ordersLoadState)
-                )
-            )
-        )
-        let id = try #require(initial.more.path.ids.first)
-        let reads = LockIsolated(0)
-        let release = AsyncStream<Void>.makeStream()
-        let catalogRelease = AsyncStream<Void>.makeStream()
-        let store = TestStore(initialState: initial) {
-            RootFeature()
-        } withDependencies: {
-            stubOrdersReload(
-                &$0,
-                loaded: loaded,
-                reads: reads,
-                release: release.stream,
-                catalogRelease: catalogRelease.stream
-            )
-        }
-
-        // When
-        await store.send(.more(.path(.element(id: id, action: .customers(.view(.task))))))
-
-        // Then
-        await store.receive(\.more.path[id: id].customers.delegate.ordersLoadRequested)
-        await store.receive(\.more.delegate.ordersLoadRequested)
-        await receiveOrdersReload(
-            in: store,
-            loaded: loaded,
-            release: release.continuation,
-            catalogRelease: catalogRelease.continuation
-        )
-        await store.finish()
-        #expect(reads.value == 1)
-        #expect(store.state.orders.orders == [loaded])
-        #expect(store.state.campaigns.orders == [loaded])
-        #expect(store.state.more.orders == [loaded])
-        #expect(store.state.dashboard.orders == [loaded])
-        #expect(store.state.insights.orders == [loaded])
     }
 }
 
@@ -227,19 +159,14 @@ struct RootFeatureLoadRequestsTests {
 
 private extension RootFeatureLoadRequestsTests {
 
-    /// 建立訂單首次載入失敗的根狀態，總覽與分析頁都停在失敗畫面
+    /// 建立訂單首次載入失敗的根狀態
     ///
     /// - Returns: 訂單載入失敗的根狀態
     func makeOrdersLoadFailedState() -> RootFeature.State {
-        var initial = RootFeatureTestSupport.makeIsolatedRootState()
+        let initial = RootFeatureTestSupport.makeIsolatedRootState()
         initial.orders.load.$errorMessage.withLock {
             $0 = "orders.general.message.ordersLoadedTry"
         }
-        initial.more.$ordersLoadState.withLock {
-            $0 = .failed("orders.general.message.ordersLoadedTry")
-        }
-        initial.dashboard.loadState = .failed("orders.general.message.ordersLoadedTry")
-        initial.insights.loadState = .failed("orders.general.message.ordersLoadedTry")
         return initial
     }
 
@@ -274,7 +201,7 @@ private extension RootFeatureLoadRequestsTests {
         dependencies.lookupService.fetchCatalog = fetchCatalog
     }
 
-    /// 接收根功能送出的訂單重新載入，確認總覽與分析頁回到載入中，釋放後接收載入成功的同步結果
+    /// 接收根功能送出的訂單重新載入，確認訂單回到載入中，釋放後接收載入成功的同步結果
     ///
     /// - Parameters:
     ///   - store: 已送出重試事件的測試 `store`
@@ -290,19 +217,21 @@ private extension RootFeatureLoadRequestsTests {
         await store.receive(\.more.catalogLoadRequested)
         await store.receive(\.more.catalog.loadRequested) {
             $0.more.catalog.isLoading = true
+            $0.more.catalog.refreshGate.beginRead(sequence: 0)
         }
         catalogRelease.finish()
+        let catalogResult = LookupCatalogReadResult(
+            catalog: LookupCatalog(
+                orderSourceInfos: [],
+                categories: [],
+                paymentMethods: [],
+                reconciliationStatuses: []
+            ),
+            failedKinds: []
+        )
         await store.receive(
             \.more.catalog.catalogResponse,
-            LookupCatalogReadResult(
-                catalog: LookupCatalog(
-                    orderSourceInfos: [],
-                    categories: [],
-                    paymentMethods: [],
-                    reconciliationStatuses: []
-                ),
-                failedKinds: []
-            )
+            LookupCatalogFeature.Outcome(result: catalogResult, sequence: 0)
         ) {
             $0.more.catalog.isLoading = false
             $0.more.catalog.hasLoaded = true
@@ -312,16 +241,12 @@ private extension RootFeatureLoadRequestsTests {
             $0.orders.load.$errorMessage.withLock {
                 $0 = nil
             }
-            $0.more.$ordersLoadState.withLock {
-                $0 = .loading
-            }
         }
         await store.receive(\.more.catalog.delegate.loadFinished)
         await store.receive(\.more.delegate.catalogLoadFinished)
         await store.receive(\.orders.rootRequest.load)
         await store.receive(\.orders.load.loadRequested) {
-            $0.dashboard.loadState = .loading
-            $0.insights.loadState = .loading
+            $0.orders.load.refreshGate.beginRead(sequence: 0)
         }
         release.finish()
         await store.receive(\.orders.load.loadResponse) {
@@ -337,16 +262,7 @@ private extension RootFeatureLoadRequestsTests {
             $0.campaigns.$orders.withLock {
                 $0 = [loaded]
             }
-            $0.more.$orders.withLock {
-                $0 = [loaded]
-            }
-            $0.dashboard.orders = [loaded]
-            $0.more.$ordersLoadState.withLock {
-                $0 = .loaded
-            }
-            $0.dashboard.loadState = .loaded
-            $0.insights.orders = [loaded]
-            $0.insights.loadState = .loaded
         }
+        await store.receive(\.orders.load.delegate.contentApplied)
     }
 }

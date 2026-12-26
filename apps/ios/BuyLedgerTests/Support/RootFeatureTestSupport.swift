@@ -57,7 +57,9 @@ extension RootFeatureTestSupport {
             currentDate: TestEnvironment.fixedNow,
             prefill: OrderEditFeature.State.Prefill(
                 draft: OrderDraft(original: original, currentDate: TestEnvironment.fixedNow),
-                mergeSourceIDs: isMerge ? ["A", "B"] : [],
+                mergeSources: isMerge
+                    ? [LedgerOrder.fixture(id: "A"), LedgerOrder.fixture(id: "B")]
+                    : [],
                 keptPhotos: []
             )
         )
@@ -85,6 +87,19 @@ extension RootFeatureTestSupport {
             }
             return state
         }
+    }
+
+    /// 放入總覽與分析的元素，讓送出啟動事件的測試不必替換 Store 工廠
+    ///
+    /// - Parameter state: 要放入元素的根狀態，兩個元素都停在載入中
+    @MainActor
+    static func placeTabStores(in state: inout RootFeature.State) {
+        state.dashboard = RootFeature.DashboardElement.State(
+            handle: MockDashboardStoreFactory().makeHandle()
+        )
+        state.insights = RootFeature.InsightsElement.State(
+            handle: MockInsightsStoreFactory().makeHandle()
+        )
     }
 
     /// 依主檔種類建立更多頁堆疊的管理畫面元素，訂單來源與付款方式各使用自己的管理畫面
@@ -375,30 +390,29 @@ extension RootFeatureTestSupport {
         }
     }
 
-    /// 先接收啟動與開團的四筆載入請求，再核對主檔開始讀取；讀取由呼叫端的串流阻擋
+    /// 依序接收啟動與開團的四筆載入請求，再核對主檔開始讀取；讀取由呼叫端的串流阻擋
     ///
-    /// - Parameter store: 已送出啟動事件且尚未釋放主檔讀取的測試 `store`
+    /// - Parameters:
+    ///   - store: 已送出啟動事件且尚未釋放主檔讀取的測試 `store`
+    ///   - shouldLoadCampaigns: 是否開始新的開團讀取，已載入的開團不重讀
     @MainActor
-    static func receiveLaunchCatalogRequests(in store: TestStoreOf<RootFeature>) async {
-        for _ in 0..<4 {
-            await store.receive { action in
-                if case .campaigns(.loadRequested) = action {
-                    return true
-                }
-                if case .campaigns(.load(.loadRequested)) = action {
-                    return true
-                }
-                if case .launch(.loadRequested) = action {
-                    return true
-                }
-                if case .more(.catalogLoadRequested) = action {
-                    return true
-                }
-                return false
+    static func receiveLaunchCatalogRequests(
+        in store: TestStoreOf<RootFeature>,
+        shouldLoadCampaigns: Bool
+    ) async {
+        await store.receive(\.campaigns.loadRequested)
+        await store.receive(\.more.catalogLoadRequested)
+        await store.receive(\.launch.loadRequested)
+        if shouldLoadCampaigns {
+            await store.receive(\.campaigns.load.loadRequested) {
+                $0.campaigns.load.refreshGate.beginRead(sequence: 0)
             }
+        } else {
+            await store.receive(\.campaigns.load.loadRequested)
         }
         await store.receive(\.more.catalog.loadRequested) {
             $0.more.catalog.isLoading = true
+            $0.more.catalog.refreshGate.beginRead(sequence: 0)
         }
     }
 
@@ -410,6 +424,7 @@ extension RootFeatureTestSupport {
         await store.receive(\.more.catalogLoadRequested)
         await store.receive(\.more.catalog.loadRequested) {
             $0.more.catalog.isLoading = true
+            $0.more.catalog.refreshGate.beginRead(sequence: 0)
         }
     }
 
@@ -429,7 +444,8 @@ extension RootFeatureTestSupport {
         hasLoaded: Bool,
         shouldLoadOrders: Bool = true
     ) async {
-        await store.receive(\.more.catalog.catalogResponse, result) {
+        let outcome = LookupCatalogFeature.Outcome(result: result, sequence: 0)
+        await store.receive(\.more.catalog.catalogResponse, outcome) {
             $0.more.catalog.isLoading = false
             $0.more.catalog.hasLoaded = hasLoaded
             $0.more.catalog.$catalog.withLock {
@@ -442,26 +458,34 @@ extension RootFeatureTestSupport {
                 $0.orders.load.$errorMessage.withLock {
                     $0 = nil
                 }
-                $0.more.$ordersLoadState.withLock {
-                    $0 = .loading
-                }
             }
         }
-        await Self.receiveCatalogFinished(in: store)
+        await Self.receiveCatalogFinished(in: store, shouldLoadOrders: shouldLoadOrders)
     }
 
     /// 依序接收目錄載入完成的兩筆 `delegate`，以及隨後的兩筆訂單載入請求
     ///
-    /// - Parameter store: 已接收主檔讀取結果的測試 `store`
+    /// - Parameters:
+    ///   - store: 已接收主檔讀取結果的測試 `store`
+    ///   - shouldLoadOrders: 是否開始新的訂單讀取，已載入的訂單不重讀
     @MainActor
-    static func receiveCatalogFinished(in store: TestStoreOf<RootFeature>) async {
+    static func receiveCatalogFinished(
+        in store: TestStoreOf<RootFeature>,
+        shouldLoadOrders: Bool = true
+    ) async {
         await store.receive(\.more.catalog.delegate.loadFinished)
         await store.receive(\.more.delegate.catalogLoadFinished)
         await store.receive(\.orders.rootRequest.load)
-        await store.receive(\.orders.load.loadRequested)
+        if shouldLoadOrders {
+            await store.receive(\.orders.load.loadRequested) {
+                $0.orders.load.refreshGate.beginRead(sequence: 0)
+            }
+        } else {
+            await store.receive(\.orders.load.loadRequested)
+        }
     }
 
-    /// 釋放訂單讀取，核對成功時清單為空、失敗時標示載入失敗，並核對首頁與分析頁的投影
+    /// 釋放訂單讀取，核對成功時清單為空、失敗時標示載入失敗
     ///
     /// - Parameters:
     ///   - store: 訂單正在讀取中的測試 `store`
@@ -482,11 +506,6 @@ extension RootFeatureTestSupport {
                 $0.orders.load.$errorMessage.withLock {
                     $0 = "orders.general.message.ordersLoadedTry"
                 }
-                $0.more.$ordersLoadState.withLock {
-                    $0 = .failed("orders.general.message.ordersLoadedTry")
-                }
-                $0.dashboard.loadState = .failed("orders.general.message.ordersLoadedTry")
-                $0.insights.loadState = .failed("orders.general.message.ordersLoadedTry")
             } else {
                 $0.orders.$orders.withLock {
                     $0 = []
@@ -494,23 +513,15 @@ extension RootFeatureTestSupport {
                 $0.campaigns.$orders.withLock {
                     $0 = []
                 }
-                $0.more.$orders.withLock {
-                    $0 = []
-                }
-                $0.dashboard.orders = []
-                $0.insights.orders = []
                 $0.orders.load.$hasLoaded.withLock {
                     $0 = true
                 }
-                $0.more.$ordersLoadState.withLock {
-                    $0 = .loaded
-                }
-                $0.dashboard.loadState = .loaded
-                $0.insights.loadState = .loaded
             }
         }
         if shouldFail {
             await store.receive(\.orders.load.delegate.loadFailed)
+        } else {
+            await store.receive(\.orders.load.delegate.contentApplied)
         }
     }
 

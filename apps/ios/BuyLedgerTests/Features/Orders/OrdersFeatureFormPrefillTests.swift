@@ -13,6 +13,7 @@ import Testing
 @testable import BuyLedger
 
 /// `OrdersFeature` 的單元測試，涵蓋新增與合併確認表單的預填內容，以及合併候選完成後由容器組出的合併草稿
+@Suite(.dependencies(LedgerChangeClient.keepUnchanged))
 struct OrdersFeatureFormPrefillTests {
 
     /// 驗證新增表單帶入傳入的識別值與現在時間，幣別沿用狀態的 `defaultCurrency`，且沒有合併來源
@@ -119,7 +120,7 @@ struct OrdersFeatureFormPrefillTests {
         let expectedConfirmation = makeExpectedConfirmation(
             draft: expectedDraft,
             options: OrderEditOptions(calendar: TestEnvironment.fixedCalendar()),
-            mergeSourceIDs: ["P", "S"]
+            mergeSources: [primary, secondary]
         )
         let clock = TestClock()
         let store = makeStore(initial: OrdersFeatureTestSupport.makeState(orders: []), clock: clock)
@@ -183,7 +184,7 @@ struct OrdersFeatureFormPrefillTests {
                 paymentMethods: [cardlessMethod],
                 calendar: TestEnvironment.fixedCalendar()
             ),
-            mergeSourceIDs: ["P", "S"]
+            mergeSources: [primary, secondary]
         )
         let clock = TestClock()
         let store = makeStore(initial: state, clock: clock)
@@ -223,12 +224,12 @@ private extension OrdersFeatureFormPrefillTests {
     /// - Parameters:
     ///   - draft: 預期的合併草稿，以字面值逐欄位設定
     ///   - options: 預期的表單選項
-    ///   - mergeSourceIDs: 預期的合併來源編號
+    ///   - mergeSources: 預期的合併來源訂單，主訂單在前
     /// - Returns: 預期的合併確認表單狀態
     func makeExpectedConfirmation(
         draft: OrderDraft,
         options: OrderEditOptions,
-        mergeSourceIDs: [String]
+        mergeSources: [LedgerOrder]
     ) -> OrderEditFeature.State {
         OrderEditFeature.State(
             id: UUID(0),
@@ -236,7 +237,7 @@ private extension OrdersFeatureFormPrefillTests {
             currentDate: OrdersFeatureTestSupport.now,
             prefill: OrderEditFeature.State.Prefill(
                 draft: draft,
-                mergeSourceIDs: mergeSourceIDs,
+                mergeSources: mergeSources,
                 keptPhotos: []
             )
         )

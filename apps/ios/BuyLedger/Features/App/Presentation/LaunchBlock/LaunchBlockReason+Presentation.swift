@@ -14,16 +14,17 @@ extension LaunchBlockReason {
     /// 阻擋畫面的圖示
     var iconName: String {
         switch self {
-        case .newerState, .sharedUnavailable(.newerSchema):
+        case .newerState, .sharedUnavailable(.newerSchema), .switchAborted(.newerStateFile):
             "arrow.down.app"
 
-        case .insufficientSpace:
+        case .insufficientSpace, .switchAborted(.insufficientSpace):
             "internaldrive"
 
-        case .landingFailed(.photosMissing, _):
+        case .landingFailed(.photosMissing, _), .switchAborted(.photosMissing):
             "photo.badge.exclamationmark"
 
-        case .stateFileUnavailable, .sharedUnavailable, .landingFailed, .legacyStoreEmpty:
+        case .stateFileUnavailable, .sharedUnavailable, .landingFailed, .legacyStoreEmpty,
+             .switchAborted:
             "externaldrive.badge.exclamationmark"
         }
     }
@@ -48,6 +49,9 @@ extension LaunchBlockReason {
 
         case .legacyStoreEmpty:
             "launch.block.label.noOrders"
+
+        case .switchAborted:
+            "launch.block.label.migrationUnfinished"
         }
     }
 
@@ -57,11 +61,24 @@ extension LaunchBlockReason {
         case .legacyStoreEmpty:
             "launch.block.label.currentOrders"
 
-        case .stateFileUnavailable, .insufficientSpace, .landingFailed(.photosMissing, _):
+        case .stateFileUnavailable, .insufficientSpace, .landingFailed(.photosMissing, _),
+             .switchAborted:
             "launch.block.label.deviceOrders"
 
         case .newerState, .sharedUnavailable, .landingFailed:
             "launch.block.label.legacyOrders"
+        }
+    }
+
+    /// 共用資料庫訂單筆數的標籤；切換沒有完成時，使用者還沒看過它的資料
+    var sharedOrdersTitle: LocalizedStringResource {
+        switch self {
+        case .switchAborted:
+            "launch.block.label.migratedOrders"
+
+        case .newerState, .stateFileUnavailable, .insufficientSpace, .sharedUnavailable,
+             .landingFailed, .legacyStoreEmpty:
+            "launch.block.label.sharedOrders"
         }
     }
 
@@ -76,6 +93,9 @@ extension LaunchBlockReason {
 
         case .landingFailed:
             "launch.block.message.newerVersionHint"
+
+        case .switchAborted:
+            "launch.block.message.migrationDataKept"
         }
     }
 
@@ -104,7 +124,7 @@ extension LaunchBlockReason {
         case .stateFileUnavailable:
             "launch.block.message.confirmDeviceData"
 
-        case .newerState, .insufficientSpace, .sharedUnavailable:
+        case .newerState, .insufficientSpace, .sharedUnavailable, .switchAborted:
             "launch.block.message.confirmLegacyData"
 
         case .legacyStoreEmpty:
@@ -119,39 +139,8 @@ extension LaunchBlockReason {
             "launch.block.button.eraseAndContinue"
 
         case .newerState, .stateFileUnavailable, .insufficientSpace, .sharedUnavailable,
-             .landingFailed:
+             .landingFailed, .switchAborted:
             "launch.block.button.confirmContinue"
-        }
-    }
-
-    /// 說明發生了什麼事
-    ///
-    /// - Parameter locale: App 語言的 `locale`，用來格式化容量
-    /// - Returns: 阻擋畫面的說明
-    func message(locale: Locale) -> LocalizedStringResource {
-        switch self {
-        case .newerState:
-            "launch.block.message.newerState"
-
-        case .stateFileUnavailable:
-            "launch.block.message.stateFileUnavailable"
-
-        case .insufficientSpace(let byteCount):
-            LocalizedStringResource(
-                "launch.block.message.insufficientSpace",
-                defaultValue: "\(byteCount.formatted(.byteCount(style: .file).locale(locale)))"
-            )
-
-        case .sharedUnavailable(let cause):
-            cause.message
-
-        case .landingFailed(let failure, _):
-            failure.message
-
-        case .legacyStoreEmpty(let canRestore):
-            canRestore
-                ? "launch.block.message.emptyWithRestorableOrders"
-                : "launch.block.message.emptyWithIncompleteOrders"
         }
     }
 
@@ -183,57 +172,6 @@ extension LaunchBlockReason {
 
         case (.continueEmpty, _):
             "launch.block.button.continueEmpty"
-        }
-    }
-}
-
-// MARK: - Private Properties
-
-private extension SharedUnavailableCause {
-
-    /// 不能使用共用資料庫的說明
-    var message: LocalizedStringResource {
-        switch self {
-        case .fileMissing:
-            "launch.block.message.sharedFileMissing"
-
-        case .newerSchema:
-            "launch.block.message.sharedNewerSchema"
-
-        case .unreadable:
-            "launch.block.message.sharedUnreadable"
-
-        case .damaged:
-            "launch.block.message.sharedDamaged"
-
-        case .importNotCompleted:
-            "launch.block.message.sharedImportNotCompleted"
-
-        case .ordersMissing:
-            "launch.block.message.sharedOrdersMissing"
-
-        case .repeatedInterruptions:
-            "launch.block.message.sharedRepeatedInterruptions"
-        }
-    }
-}
-
-private extension LandingFailure {
-
-    /// 資料沒有更新完成的說明
-    var message: LocalizedStringResource {
-        switch self {
-        case .interrupted:
-            "launch.block.message.updateInterrupted"
-
-        case .notEqual:
-            "launch.block.message.updateNotEqual"
-
-        case .photosMissing:
-            "launch.block.message.photosMissing"
-
-        case .failed:
-            "launch.block.message.updateFailed"
         }
     }
 }

@@ -13,7 +13,10 @@ import Testing
 
 /// `RootFeature` 的端到端測試，驗證費用項目管理改寫訂單後，委派經更多頁轉到根畫面並替換記憶體內的訂單
 @MainActor
-@Suite(.dependencies(TestEnvironment.fixDateEnvironment))
+@Suite(
+    .dependencies(TestEnvironment.fixDateEnvironment),
+    .dependencies(LedgerChangeClient.keepUnchanged)
+)
 struct RootFeatureFeeItemManagementTests {
 
     /// 驗證費用項目管理的改寫委派經更多頁轉到根畫面後，根畫面送出替換請求，記憶體內對應的訂單換成交易回傳的版本
@@ -64,18 +67,12 @@ struct RootFeatureFeeItemManagementTests {
             $0.campaigns.$orders.withLock {
                 $0 = [rewrittenA, orderB]
             }
-            $0.more.$orders.withLock {
-                $0 = [rewrittenA, orderB]
-            }
         }
 
         // Then
         await store.receive(\.more.delegate.feeItemOrdersRewritten, [rewrittenA])
         await store.receive(\.orders.rootRequest.storedOrdersApply, [rewrittenA])
-        await store.receive(\.orders.writes.storedOrdersApplyRequested, [rewrittenA]) {
-            $0.dashboard.orders = [rewrittenA, orderB]
-            $0.insights.orders = [rewrittenA, orderB]
-        }
+        await store.receive(\.orders.writes.storedOrdersApplyRequested, [rewrittenA])
         await store.finish()
         #expect(store.state.orders.orders == [rewrittenA, orderB])
     }

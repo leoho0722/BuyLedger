@@ -13,12 +13,15 @@ import Testing
 
 /// `RootFeature` 的單元測試，以 TestStore 驗證主檔已載入時略過讀取、主檔完成後才讀取訂單，以及新增選項的請求如何處理
 @MainActor
-@Suite(.dependencies(TestEnvironment.fixDateEnvironment))
+@Suite(
+    .dependencies(TestEnvironment.fixDateEnvironment),
+    .dependencies(LedgerChangeClient.keepUnchanged)
+)
 struct RootFeatureLookupCatalogRequestsTests {
 
     /// 驗證主檔都已載入時，重新整理略過主檔讀取，原目錄保持不變，並直接繼續載入訂單
     @Test
-    func dashboard_重新整理時主檔已載入_略過主檔讀取並保留原目錄() async {
+    func dashboardOutput_重新整理時主檔已載入_略過主檔讀取並保留原目錄() async {
         // Given
         var initial = RootFeatureTestSupport.makeIsolatedRootState()
         initial.more.catalog.hasLoaded = true
@@ -42,7 +45,7 @@ struct RootFeatureLookupCatalogRequestsTests {
         }
 
         // When
-        await store.send(.dashboard(.delegate(.refresh))) {
+        await store.send(.dashboardOutput(.refreshRequested)) {
             $0.orders.load.$isLoading.withLock {
                 $0 = true
             }

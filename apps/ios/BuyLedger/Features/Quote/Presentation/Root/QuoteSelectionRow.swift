@@ -5,6 +5,7 @@
 //  Created by Leo Ho on 2026/12/16.
 //
 
+import LeoKit
 import SwiftUI
 
 /// 報價試算的選擇列：左側是選項名稱，右側是目前選定的值與前進箭頭，點擊後開啟選擇器
@@ -76,34 +77,34 @@ private extension QuoteSelectionRow {
         layout {
             Text(title)
                 .fixedSize(horizontal: false, vertical: true)
-                .font(BLTypographyStyle.subhead.font.weight(.semibold))
-                .foregroundStyle(.blSecondaryLabel)
+                .font(LKFont.label)
+                .foregroundStyle(LKColor.textSecondary)
 
-            Spacer(minLength: BLSpacing.small)
+            Spacer(minLength: LKSpacing.spacing8)
 
             valueLabel
         }
         .fixedSize(horizontal: false, vertical: dynamicTypeSize.isAccessibilitySize)
+        .padding(.vertical, LKSpacing.spacing8)
+        .padding(.horizontal, LKSpacing.spacing12)
         // 上下排列時沒有 Spacer 撐開寬度，灰底要填滿整列
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .padding(.vertical, BLSpacing.small)
-        .padding(.horizontal, BLSpacing.medium)
-        .background(.blFillTertiary)
-        .clipShape(RoundedRectangle(cornerRadius: BLRadius.small, style: .continuous))
+        .frame(maxWidth: .infinity, minHeight: LKSize.tapMinIos, alignment: .leading)
+        .background(LKColor.bgSubtle)
+        .clipShape(LKShape.md)
         .contentShape(Rectangle())
     }
 
     /// 目前值與前進箭頭
     var valueLabel: some View {
-        HStack(spacing: BLSpacing.small) {
+        HStack(spacing: LKSpacing.spacing8) {
             value
                 .lineLimit(dynamicTypeSize.isAccessibilitySize ? nil : 1)
-                .font(BLTypographyStyle.subhead.font.weight(.semibold))
-                .foregroundStyle(.blLabel)
+                .font(LKFont.label)
+                .foregroundStyle(LKColor.textPrimary)
 
             Image(systemName: "chevron.right")
-                .font(BLTypographyStyle.caption.font.weight(.semibold))
-                .foregroundStyle(.blTertiaryLabel)
+                .font(LKFont.labelSm)
+                .foregroundStyle(LKColor.textSecondary)
                 .accessibilityHidden(true)
         }
     }
@@ -116,15 +117,15 @@ private extension QuoteSelectionRow {
     /// 一般字級時名稱與目前值橫排，無障礙字級時上下堆疊
     var layout: AnyLayout {
         dynamicTypeSize.isAccessibilitySize
-            ? AnyLayout(VStackLayout(alignment: .leading, spacing: BLSpacing.extraSmall))
-            : AnyLayout(HStackLayout(spacing: BLSpacing.small))
+            ? AnyLayout(VStackLayout(alignment: .leading, spacing: LKSpacing.spacing4))
+            : AnyLayout(HStackLayout(spacing: LKSpacing.spacing8))
     }
 }
 
 // MARK: - Preview
 
 #Preview("選擇列") {
-    VStack(spacing: BLSpacing.medium) {
+    VStack(spacing: LKSpacing.spacing12) {
         QuoteSelectionRow(
             title: "orders.detail.label.orderSource",
             identifier: BLAccessibilityID.Quote.orderSourceRow,

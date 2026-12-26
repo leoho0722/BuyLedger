@@ -13,7 +13,10 @@ import Testing
 
 /// `RootFeature` 的單元測試，以 TestStore 驗證訂單來源、商品類別與對帳狀態改名後，引用舊名的訂單如何改寫
 @MainActor
-@Suite(.dependencies(TestEnvironment.fixDateEnvironment))
+@Suite(
+    .dependencies(TestEnvironment.fixDateEnvironment),
+    .dependencies(LedgerChangeClient.keepUnchanged)
+)
 struct RootFeatureLookupRenameTests {
 
     // spectra-scenario: lookup-management / Configure a platform fee and an accepted payment method
@@ -88,9 +91,6 @@ struct RootFeatureLookupRenameTests {
             $0.campaigns.$orders.withLock {
                 $0 = [renamedOrder]
             }
-            $0.more.$orders.withLock {
-                $0 = [renamedOrder]
-            }
             $0.orders.$orders.withLock {
                 $0 = [renamedOrder]
             }
@@ -98,10 +98,7 @@ struct RootFeatureLookupRenameTests {
         await store.receive(\.more.path[id: 0].orderSourceManagement.delegate.itemRenamed, rename)
         await store.receive(\.more.delegate, .lookupItemRenamed(kind: .orderSource, rename: rename))
         await store.receive(\.orders.rootRequest.cascade, cascade)
-        await store.receive(\.orders.writes.cascadeRequested, cascade) {
-            $0.dashboard.orders = [renamedOrder]
-            $0.insights.orders = [renamedOrder]
-        }
+        await store.receive(\.orders.writes.cascadeRequested, cascade)
         #expect(updatedNames.value == ["舊來源"])
         #expect(submittedInfos.value == [.fixture(name: "新來源", fees: [fee])])
         #expect(store.state.more.path[id: 0, case: \.orderSourceManagement]?.items == ["新來源"])
@@ -179,9 +176,6 @@ struct RootFeatureLookupRenameTests {
             $0.campaigns.$orders.withLock {
                 $0 = [renamedOrder]
             }
-            $0.more.$orders.withLock {
-                $0 = [renamedOrder]
-            }
             $0.orders.$orders.withLock {
                 $0 = [renamedOrder]
             }
@@ -193,10 +187,7 @@ struct RootFeatureLookupRenameTests {
         await store.receive(\.more.path[id: 0].lookupManagement.delegate.itemRenamed, rename)
         await store.receive(\.more.delegate, .lookupItemRenamed(kind: .category, rename: rename))
         await store.receive(\.orders.rootRequest.cascade, cascade)
-        await store.receive(\.orders.writes.cascadeRequested, cascade) {
-            $0.dashboard.orders = [renamedOrder]
-            $0.insights.orders = [renamedOrder]
-        }
+        await store.receive(\.orders.writes.cascadeRequested, cascade)
         #expect(renameKinds.value == [.category])
         #expect(store.state.more.path[id: 0, case: \.lookupManagement]?.items == ["新類別"])
         #expect(store.state.orders.list.availableCategories.contains("新類別"))
@@ -268,9 +259,6 @@ struct RootFeatureLookupRenameTests {
             $0.campaigns.$orders.withLock {
                 $0 = [renamedOrder]
             }
-            $0.more.$orders.withLock {
-                $0 = [renamedOrder]
-            }
             $0.orders.$orders.withLock {
                 $0 = [renamedOrder]
             }
@@ -285,10 +273,7 @@ struct RootFeatureLookupRenameTests {
             .lookupItemRenamed(kind: .reconciliationStatus, rename: rename)
         )
         await store.receive(\.orders.rootRequest.cascade, cascade)
-        await store.receive(\.orders.writes.cascadeRequested, cascade) {
-            $0.dashboard.orders = [renamedOrder]
-            $0.insights.orders = [renamedOrder]
-        }
+        await store.receive(\.orders.writes.cascadeRequested, cascade)
         #expect(renameKinds.value == [.reconciliationStatus])
         #expect(store.state.more.path[id: 0, case: \.lookupManagement]?.items == ["已對帳"])
         let options = store.state.orders.makeEditOptions(

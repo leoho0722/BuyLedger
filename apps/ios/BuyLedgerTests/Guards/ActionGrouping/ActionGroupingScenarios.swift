@@ -78,9 +78,30 @@ extension ActionGroupingScenarios {
             ),
             ScanScenario(
                 name: "View 送 delegate action",
-                source: "store.send(.delegate(.customerSelected(name)))",
+                source: "store.send(.delegate(.loadFinished))",
                 rule: .viewStoreSend,
                 shouldPass: false
+            ),
+            ScanScenario(
+                name: "共用 Store 元素 View 送 delegate action",
+                source: "store.send(.delegate(output))",
+                rule: .viewStoreSend,
+                shouldPass: true,
+                relativePath: "Shared/SharedStore/TCA/SharedStoreElementView.swift"
+            ),
+            ScanScenario(
+                name: "共用 Store 元素 View 送 binding action",
+                source: #"store.send(.binding(.set(\.isFocused, false)))"#,
+                rule: .viewStoreSend,
+                shouldPass: false,
+                relativePath: "Shared/SharedStore/TCA/SharedStoreElementView.swift"
+            ),
+            ScanScenario(
+                name: "共用 Store 容器 View 送 delegate action",
+                source: "store.send(.delegate(output))",
+                rule: .viewStoreSend,
+                shouldPass: false,
+                relativePath: "Shared/SharedStore/SharedStoreContainerView.swift"
             ),
             ScanScenario(
                 name: "View 註解中的送出點",
@@ -102,13 +123,13 @@ extension ActionGroupingScenarios {
             ),
             ScanScenario(
                 name: "Reducer 送子層 view action",
-                source: ".send(.settings(.view(.task)))",
+                source: ".send(.campaigns(.view(.task)))",
                 rule: .reducerChildView,
                 shouldPass: false
             ),
             ScanScenario(
                 name: "Reducer 攔截子層 view action",
-                source: "case .customers(.view(.task)):",
+                source: "case .campaigns(.view(.task)):",
                 rule: .reducerChildView,
                 shouldPass: false
             ),
@@ -137,6 +158,9 @@ extension ActionGroupingScenarios {
 
         /// 是否預期通過掃描
         let shouldPass: Bool
+
+        /// 片段所在的合成路徑，部分規則依檔案放行
+        var relativePath = "Synthetic/View.swift"
 
         /// 掃描規則為 View 送出點的案例
         static var viewStoreSendCases: [ScanScenario] {

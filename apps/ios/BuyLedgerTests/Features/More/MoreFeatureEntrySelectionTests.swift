@@ -13,36 +13,40 @@ import Testing
 
 /// `MoreFeature` 的入口選取單元測試，以 TestStore 與狀態推導驗證同工具保留、不同工具替換、返回清空與目前入口
 @MainActor
+@Suite(.dependencies(LedgerChangeClient.keepUnchanged))
 struct MoreFeatureEntrySelectionTests {
 
     /// 驗證已開啟匯率頁時選取報價頁，根目的地替換為報價頁且不殘留匯率頁
     @Test
     func entrySelected_已開啟其他工具_替換根目的地() async {
         // Given
+        let fxFactory = MockFxStoreFactory()
+        let quoteFactory = MockQuoteStoreFactory()
         var initial = MoreFeature.State(appVersion: "1.7.0")
-        initial.path.append(.fx(FxFeature.State()))
-        let store = Self.makeStore(initial: initial)
+        initial.path.append(.fx(MoreFeature.FxElement.State(handle: fxFactory.makeHandle())))
+        let store = Self.makeStore(initial: initial, quoteStoreFactory: quoteFactory)
 
         // When
         await store.send(.view(.entrySelected(.quote))) {
+            let handle = try #require(quoteFactory.handles.first)
             $0.path.removeAll()
-            $0.path.append(.quote(QuoteFeature.State()))
+            $0.path.append(.quote(MoreFeature.QuoteElement.State(handle: handle)))
         }
 
         // Then
         #expect(store.state.path.count == 1)
     }
 
-    /// 驗證匯率頁已輸入金額時再次選取匯率頁，保留既有輸入與堆疊元素識別值而不重建
+    /// 驗證再次選取已開啟的匯率頁時，沿用同一個共用 Store 與堆疊元素識別值而不重建，輸入因此保留
     @Test
     func entrySelected_匯率頁已開啟_保留既有狀態不重建() async {
         // Given
+        let factory = MockFxStoreFactory()
+        let handle = factory.makeHandle()
         var initial = MoreFeature.State(appVersion: "1.7.0")
-        var fx = FxFeature.State()
-        fx.amount = 12_000
-        initial.path.append(.fx(fx))
+        initial.path.append(.fx(MoreFeature.FxElement.State(handle: handle)))
         let pathIDs = initial.path.ids
-        let store = Self.makeStore(initial: initial)
+        let store = Self.makeStore(initial: initial, fxStoreFactory: factory)
 
         // When
         await store.send(.view(.entrySelected(.fx)))
@@ -50,21 +54,17 @@ struct MoreFeatureEntrySelectionTests {
         // Then
         #expect(store.state.path.ids == pathIDs)
         #expect(store.state.path.count == 1)
-        #expect(store.state.path[id: 0, case: \.fx]?.amount == 12_000)
+        #expect(store.state.path[id: 0, case: \.fx]?.handle == handle)
+        #expect(factory.handles.count == 1)
     }
 
-    /// 驗證設定頁已修改月目標時再次選取設定，保留既有設定頁、其欄位與堆疊元素識別值而不重建
+    /// 驗證設定頁已開啟時再次選取設定，保留既有設定頁的共用 Store 與堆疊元素識別值而不重建
     @Test
     func entrySelected_設定頁已開啟_保留既有設定頁不重建() async {
         // Given
+        let factory = MockSettingsStoreFactory()
         var initial = MoreFeature.State(appVersion: "1.7.0")
-        var settings = SettingsFeature.State(
-            snapshot: .default,
-            appVersion: "1.7.0",
-            biometryType: .unavailable
-        )
-        settings.monthlyProfitGoalTWD = 12_345
-        initial.path.append(.settings(settings))
+        initial.path.append(factory.makeElement())
         let pathIDs = initial.path.ids
         let store = Self.makeStore(initial: initial)
 
@@ -74,15 +74,18 @@ struct MoreFeatureEntrySelectionTests {
         // Then
         #expect(store.state.path.ids == pathIDs)
         #expect(store.state.path.count == 1)
-        #expect(store.state.path[id: 0, case: \.settings]?.monthlyProfitGoalTWD == 12_345)
+        #expect(store.state.path[id: 0, case: \.settings]?.handle == factory.handles.first)
+        #expect(factory.handles.count == 1)
+        #expect(factory.closeCounts == [0])
     }
 
     /// 驗證收合後以原生返回離開匯率頁時，`nil` 選取清空根目的地並回到入口清單
     @Test
     func entrySelected_傳入nil_清空根目的地() async {
         // Given
+        let factory = MockFxStoreFactory()
         var initial = MoreFeature.State(appVersion: "1.7.0")
-        initial.path.append(.fx(FxFeature.State()))
+        initial.path.append(.fx(MoreFeature.FxElement.State(handle: factory.makeHandle())))
         let store = Self.makeStore(initial: initial)
 
         // When
@@ -119,15 +122,7 @@ struct MoreFeatureEntrySelectionTests {
     func currentEntry_路徑推入設定頁_回傳設定() {
         // Given
         var state = MoreFeature.State(appVersion: "1.7.0")
-        state.path.append(
-            .settings(
-                SettingsFeature.State(
-                    snapshot: .default,
-                    appVersion: "1.7.0",
-                    biometryType: .unavailable
-                )
-            )
-        )
+        state.path.append(MockSettingsStoreFactory().makeElement())
 
         // When
         let entry = state.currentEntry
@@ -189,15 +184,26 @@ private extension MoreFeatureEntrySelectionTests {
 
     /// 建立隔離主檔目錄的更多頁 `TestStore`
     ///
-    /// - Parameter initial: 要驗證的初始狀態
+    /// - Parameters:
+    ///   - initial: 要驗證的初始狀態
+    ///   - fxStoreFactory: 建立匯率頁 Store 的替身；沒有傳入時取用工廠會讓測試失敗
+    ///   - quoteStoreFactory: 建立報價頁 Store 的替身；沒有傳入時取用工廠會讓測試失敗
     /// - Returns: 不會污染其他測試主檔的 store
     static func makeStore(
-        initial: MoreFeature.State = MoreFeature.State(appVersion: "1.7.0")
+        initial: MoreFeature.State = MoreFeature.State(appVersion: "1.7.0"),
+        fxStoreFactory: MockFxStoreFactory? = nil,
+        quoteStoreFactory: MockQuoteStoreFactory? = nil
     ) -> TestStoreOf<MoreFeature> {
         TestStore(initialState: initial) {
             MoreFeature()
         } withDependencies: {
             $0.defaultInMemoryStorage = InMemoryStorage()
+            if let fxStoreFactory {
+                $0.fxStoreFactory = fxStoreFactory.factory
+            }
+            if let quoteStoreFactory {
+                $0.quoteStoreFactory = quoteStoreFactory.factory
+            }
         }
     }
 }

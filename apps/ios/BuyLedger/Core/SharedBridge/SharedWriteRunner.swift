@@ -1,0 +1,48 @@
+//
+//  SharedWriteRunner.swift
+//  BuyLedger
+//
+//  Created by Leo Ho on 2026/12/25.
+//
+
+/// 執行寫入共用資料庫的操作，三個 Service 的轉接都經過這裡
+struct SharedWriteRunner: Sendable {
+
+    // MARK: - Properties
+
+    /// 還沒結束的寫入，包含進入寫入器之前的準備，以及讀不懂結果之後的確認
+    let pendingWrites: PendingWorkCounter
+
+    /// 已經寫入，卻讀不懂結果時執行，之後才會確認兩個資料庫相同
+    let onUnreadableResult: @Sendable () async -> Void
+}
+
+// MARK: - Internal Method
+
+extension SharedWriteRunner {
+
+    /// 執行一次寫入；呼叫端被取消時照樣做完，並收到真正的結果
+    ///
+    /// - Parameter operation: 寫入共用資料庫的操作，要包含暫存檔的建立與刪除
+    /// - Returns: 操作的結果
+    /// - Throws: 操作的錯誤
+    func run<Value: Sendable, Failure: MirroredOperationError>(
+        _ operation: @escaping @Sendable () async throws(Failure) -> Value
+    ) async throws(Failure) -> Value {
+        LedgerExclusiveWork.requireOutside("寫入帳本")
+        pendingWrites.begin()
+        // 另起 `Task` 不繼承取消：在已取消的 `Task` 呼叫 Kotlin 時，分不出有沒有寫入
+        let task = Task { () async -> Result<Value, Failure> in
+            defer { pendingWrites.end() }
+            do throws(Failure) {
+                return .success(try await operation())
+            } catch {
+                if error.isOutcomeUnknown {
+                    await onUnreadableResult()
+                }
+                return .failure(error)
+            }
+        }
+        return try await task.value.get()
+    }
+}

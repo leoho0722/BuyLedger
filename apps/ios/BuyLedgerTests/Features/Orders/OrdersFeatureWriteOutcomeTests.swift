@@ -142,7 +142,7 @@ extension OrdersFeatureWriteOutcomeTests {
     /// 寫入失敗的測試案例，對應失敗原因、是否移除已不存在的詳情與通知訊息
     struct WriteFailureCase: Sendable {
 
-        /// 合併失敗要移除詳情、刪除失敗不移除的兩種案例
+        /// 合併失敗與內容衝突要移除詳情、刪除失敗不移除的案例
         static let allCases = [
             Self(
                 failure: .merge,
@@ -153,6 +153,16 @@ extension OrdersFeatureWriteOutcomeTests {
                 failure: .delete,
                 shouldPopUnavailableDetails: false,
                 message: "orders.general.message.orderDeletedTry"
+            ),
+            Self(
+                failure: .conflict(isDeleted: false),
+                shouldPopUnavailableDetails: true,
+                message: "orders.general.message.orderChangedElsewhere"
+            ),
+            Self(
+                failure: .conflict(isDeleted: true),
+                shouldPopUnavailableDetails: true,
+                message: "orders.general.message.orderNoLongerExists"
             ),
         ]
 

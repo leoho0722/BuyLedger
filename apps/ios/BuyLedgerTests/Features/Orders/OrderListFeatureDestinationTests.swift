@@ -12,6 +12,7 @@ import Testing
 @testable import BuyLedger
 
 /// `OrderListFeature` 的單元測試，涵蓋篩選面板的開啟與狀態同步
+@Suite(.dependencies(LedgerChangeClient.keepUnchanged))
 struct OrderListFeatureDestinationTests {
 
     /// 驗證清單尚未記錄日期脈絡時按下篩選，以注入的時間補上日期脈絡，並把同一份脈絡交給篩選面板
@@ -86,14 +87,6 @@ struct OrderListFeatureDestinationTests {
             $0.orders.list.destination?.modify(\.filterSheet) {
                 $0.dateContext = context
             }
-            $0.dashboard.dateContext = DashboardDateContext(
-                now: TestEnvironment.fixedNow,
-                calendar: TestEnvironment.fixedCalendar()
-            )
-            $0.insights.dateContext = InsightsDateContext(
-                now: TestEnvironment.fixedNow,
-                calendar: TestEnvironment.fixedCalendar()
-            )
         }
 
         // Then
@@ -164,7 +157,11 @@ struct OrderListFeatureDestinationTests {
         )
 
         // When
-        await store.send(.campaigns(.load(.campaignsResponse(.success([updated]))))) {
+        let outcome = CampaignLoadFeature.Outcome(
+            campaigns: .success([updated]),
+            sequence: 0
+        )
+        await store.send(.campaigns(.load(.campaignsResponse(outcome)))) {
             $0.campaigns.$campaigns.withLock {
                 $0 = [updated]
             }
@@ -174,11 +171,10 @@ struct OrderListFeatureDestinationTests {
             $0.orders.$campaigns.withLock {
                 $0 = [updated]
             }
-            $0.dashboard.campaigns = [updated]
-            $0.insights.campaigns = [updated]
         }
 
         // Then
+        await store.receive(\.campaigns.load.delegate.contentApplied)
         await store.finish()
         #expect(store.state.orders.list.campaigns == [updated])
         #expect(store.state.orders.list.destination?.filterSheet?.campaigns == [updated])

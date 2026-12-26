@@ -36,14 +36,20 @@ final class DashboardLaunchLoadingUITests: BLUITestCase {
         )
     }
 
+    // spectra-scenario: ui-test-launch-harness / Retry after injected failure
     /// 驗證首次讀取訂單失敗時，首頁顯示載入失敗，按下重試成功後失敗畫面消失，並出現種子中的近期訂單
     ///
     /// - Throws: App 啟動、載入失敗前置、重試操作或近期訂單捲入可見範圍未完成時丟出測試錯誤
     func testRetryTapped_首次訂單讀取失敗_重試後顯示訂單資料() throws {
         // Given
-        let app = try launch(LaunchOptions(seed: .minimalOrders, loadFailure: .ordersFirstReadOnly))
+        let options = LaunchOptions(seed: .minimalOrders, loadFailure: .ordersFirstReadOnly)
+        let app = try launch(options)
         let dashboard = DashboardScreen(app: app)
-        try requireCondition(dashboard.waitForLoadFailure(), in: app, "首次訂單讀取失敗後首頁未顯示載入失敗")
+        try requireCondition(
+            dashboard.waitForLoadFailure(timeout: options.delayedReadFailureTimeout),
+            in: app,
+            "首次訂單讀取失敗後首頁未顯示載入失敗"
+        )
 
         // When
         try dashboard.tapRetry()

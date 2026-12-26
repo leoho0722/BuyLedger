@@ -31,6 +31,9 @@ public class DatabaseHandle(
     private val dispatcher: CoroutineDispatcher,
 ) {
 
+    /** 帳本內容的變更序號，換成另一個資料庫時也會前進 */
+    public val changes: LedgerChanges = LedgerChanges()
+
     /** 讓讀寫與開關連線依序執行的鎖 */
     private val mutex = Mutex()
 
@@ -161,6 +164,24 @@ public class DatabaseHandle(
         }
 
     /**
+     * 在一個交易內執行一筆帳本寫入；沒有新增、改寫或刪除任何資料列時，改成沒有寫入的結果
+     *
+     * 以相同內容改寫資料列也算有改變，讀取端只會多讀一次
+     *
+     * @param T 寫入的回傳值型別
+     * @param block 在交易內執行的寫入
+     * @return [block] 的結果，或失敗原因
+     */
+    internal suspend fun <T> commit(
+        block: (LedgerDatabase) -> LedgerCommit<T>,
+    ): PersistenceResult<LedgerCommit<T>> = write { database ->
+        val queries = database.changeCountQueries
+        val initialCount = queries.totalChanges().executeAsOne()
+        val commit = block(database)
+        if (queries.totalChanges().executeAsOne() == initialCount) LedgerCommit.unchanged(commit.value) else commit
+    }
+
+    /**
      * 寫入照片檔與資料；交易由 [PhotoFiles.write] 開始，因為照片檔要在交易之外放好與刪除
      *
      * @param T [block] 回傳值的型別
@@ -222,9 +243,10 @@ public class DatabaseHandle(
 
     /** 關閉並捨棄目前的連線，沒有連線時什麼都不做；只在持有 [mutex] 時呼叫 */
     private fun closeConnection() {
-        val closing = connection
+        val closing = connection ?: return
         connection = null
-        closing?.driver?.closeQuietly()
+        closing.driver.closeQuietly()
+        changes.advance()
     }
 
     /**
@@ -299,6 +321,7 @@ public class DatabaseHandle(
             val database = LedgerDatabase(driver)
             database.ledgerOrderQueries.countOrders().executeAsOne()
             connection = Connection(driver, database, PhotoFiles(location, database))
+            changes.advance()
             Result.success(Unit)
         } catch (error: Exception) {
             driver?.closeQuietly()

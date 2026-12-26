@@ -5,12 +5,20 @@
 //  Created by Leo Ho on 2026/10/9.
 //
 
+import BuyLedgerSharedPresentation
 import ComposableArchitecture
 import Foundation
 
 // MARK: - Nested Types
 
 extension OrdersPresentationFeature {
+
+    /// AI 商品明細摘要的呈現元素
+    typealias AISummaryElement = SharedStoreElementFeature<
+        AISummaryViewState,
+        any SharedPresentation.aisummary.AiSummaryIntent,
+        AISummaryViewOutput
+    >
 
     /// 訂單呈現子 Feature 可呈現的三種 sheet 與共用 alert，同一時間只有一個目的地
     @Reducer
@@ -28,8 +36,8 @@ extension OrdersPresentationFeature {
 
         /// AI 商品明細摘要
         ///
-        /// - Parameter feature: 摘要串流與結果呈現的 Feature
-        case aiSummary(AISummaryFeature)
+        /// - Parameter feature: 持有 AI 摘要共用 Store 的元素
+        case aiSummary(AISummaryElement)
 
         /// 確認刪除或 AI 摘要未啟用的 alert
         ///
@@ -52,8 +60,8 @@ extension OrdersPresentationFeature {
 
             /// AI 摘要事件
             ///
-            /// - Parameter action: 摘要串流與關閉的事件
-            case aiSummary(AISummaryFeature.Action)
+            /// - Parameter action: 摘要共用 Store 的輸出
+            case aiSummary(AISummaryElement.Action)
 
             /// 共用 alert 的按鈕事件
             ///
@@ -78,7 +86,41 @@ extension OrdersPresentationFeature {
 
 // MARK: - Internal Method
 
+extension OrdersPresentationFeature {
+
+    /// 把 AI 摘要的輸出轉成呈現子層的事件，收到 `.delegate` 與移除元素時補送都經過這裡
+    ///
+    /// - Parameter output: AI 摘要共用 Store 的輸出
+    /// - Returns: 呈現子層的事件
+    static func action(forAISummary output: AISummaryViewOutput) -> Action {
+        switch output {
+        case .closeRequested:
+            .aiSummaryCloseRequested
+        }
+    }
+}
+
 extension OrdersPresentationFeature.Destination.State {
+
+    /// 這個目的地持有的共用 Store，沒有持有時是 `nil`
+    ///
+    /// 逐一列出每種目的地，新增目的地時編譯器要求在此決定
+    ///
+    /// - Parameter embed: 把呈現子層的事件包成父層事件
+    /// - Returns: 目的地持有的共用 Store
+    func sharedStore<ParentAction: SendableMetatype>(
+        embed: @escaping @MainActor (_ action: OrdersPresentationFeature.Action) -> ParentAction
+    ) -> SharedStoreEntry<ParentAction>? {
+        switch self {
+        case .aiSummary(let element):
+            SharedStoreEntry(element.handle) { output in
+                embed(OrdersPresentationFeature.action(forAISummary: output))
+            }
+
+        case .alert, .edit, .merge:
+            nil
+        }
+    }
 
     /// 建立 AI 商品明細摘要未啟用的說明與設定入口
     ///

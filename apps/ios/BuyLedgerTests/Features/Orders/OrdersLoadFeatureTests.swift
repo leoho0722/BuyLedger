@@ -13,7 +13,10 @@ import Testing
 
 /// `OrdersLoadFeature` 的單元測試，以 TestStore 逐步驗證讀取結果寫入共用訂單與載入狀態的情形
 @MainActor
-@Suite(.dependencies(TestEnvironment.fixDateEnvironment))
+@Suite(
+    .dependencies(TestEnvironment.fixDateEnvironment),
+    .dependencies(LedgerChangeClient.keepUnchanged)
+)
 struct OrdersLoadFeatureTests {
 
     /// 驗證讀取成功時，共用的訂單換成讀回的結果，`isLoading` 回到 `false`、`hasLoaded` 變為 `true`，`errorMessage` 維持 `nil`
@@ -38,6 +41,7 @@ struct OrdersLoadFeatureTests {
             $0.$isLoading.withLock {
                 $0 = true
             }
+            $0.refreshGate.beginRead(sequence: 0)
         }
 
         // Then
@@ -52,6 +56,7 @@ struct OrdersLoadFeatureTests {
                 $0 = [order]
             }
         }
+        await store.receive(\.delegate.contentApplied)
         await store.finish()
         #expect(ordersReader.wrappedValue == [order])
         #expect(loadingReader.wrappedValue == false)
@@ -79,6 +84,7 @@ struct OrdersLoadFeatureTests {
             $0.$isLoading.withLock {
                 $0 = true
             }
+            $0.refreshGate.beginRead(sequence: 0)
         }
 
         // Then

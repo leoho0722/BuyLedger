@@ -15,7 +15,13 @@ struct TestSuiteIntegrityTests {
 
     /// 建立 `Store` 的呼叫樣式：`Store(`、`Store<…>(`、`StoreOf<…>(`，前面不可緊接識別字字元或 `.`，泛型參數內可再含一層 `<…>`
     private let storeConstructionPattern =
-        #"(?<![A-Za-z0-9_.])(?:StoreOf|Store)(?:<(?:[^<>\n]|<[^<>\n]*>)*>)?\("#
+        #"(?<![\w.])(?:StoreOf|Store)(?:<(?:[^<>\n]|<[^<>\n]*>)*>)?\("#
+
+    /// 快照測試以外允許建立 `Store` 的具名清單：測試目錄的相對路徑與理由
+    private let allowedStoreFiles = [
+        "Shared/SharedStore/SharedStoreLifetimeTests.swift":
+            "以執行中的 Store 與 scope 確認移除元素時共用 Store 只關閉一次、輸出送達父層"
+    ]
 
     /// 驗證移除整行註解後的測試目錄全文中，關閉 `TestStore` 窮舉檢查的處數不超過 `exhaustivityOffUpperBound`
     ///
@@ -76,7 +82,7 @@ struct TestSuiteIntegrityTests {
         #expect(scan.matchCount == 0, "\(root.lastPathComponent) 的憑證識別字內插命中 \(scan.matchCount) 處")
     }
 
-    /// 驗證 `SnapshotTests/` 以外的測試檔不建立 `Store`，只比對移除整行註解後的 `Store(`、`Store<…>(`、`StoreOf<…>(` 呼叫
+    /// 驗證 `SnapshotTests/` 與具名清單以外的測試檔不建立 `Store`，只比對移除整行註解後的 `Store(`、`Store<…>(`、`StoreOf<…>(` 呼叫
     ///
     /// - Throws: 目錄無法列舉 (`#require` 失敗) 或原始碼讀取失敗時丟出錯誤
     /// - Note: 命中時列出每處的相對路徑與行號
@@ -87,8 +93,8 @@ struct TestSuiteIntegrityTests {
 
         // When
         let scan = try storeConstructionFindings(under: root, excludingPrefix: "SnapshotTests/")
-
-        let failures = storeScanFailures(fileCount: scan.fileCount, findings: scan.findings)
+        let findings = findingsOutsideAllowlist(scan.findings, allowedFiles: allowedStoreFiles)
+        let failures = storeScanFailures(fileCount: scan.fileCount, findings: findings)
 
         // Then
         #expect(failures.isEmpty, "Store 建立守門失敗：\(failures.joined(separator: "、"))")
@@ -112,6 +118,43 @@ struct TestSuiteIntegrityTests {
 
         // Then
         #expect(findings == sample.expectedFindings, "\(sample.name) 命中位置不符，實際為 \(findings)")
+    }
+
+    /// 驗證具名清單只放行列出的檔案，同一目錄沒列出的檔案仍回報
+    // spectra-scenario: test-guard-effectiveness / The listed lifetime tests keep their Store
+    @Test
+    func findingsOutsideAllowlist_列出的檔案旁另有建立Store_只回報沒列出的() {
+        // Given
+        let source = "let store = Store\u{28}initialState: State()) { Feature() }"
+        let listedPath = "Shared/SharedStore/SharedStoreLifetimeTests.swift"
+        let unlistedPath = "Shared/SharedStore/SharedStoreHostTests.swift"
+        let findings = [listedPath, unlistedPath].flatMap { relativePath in
+            storeConstructionFindings(
+                in: source,
+                relativePath: relativePath,
+                excludingPrefix: "SnapshotTests/"
+            )
+        }
+
+        // When
+        let failures = findingsOutsideAllowlist(findings, allowedFiles: allowedStoreFiles)
+
+        // Then
+        #expect(failures == ["\(unlistedPath):1"])
+    }
+
+    /// 驗證列在具名清單卻沒有建立 `Store` 的檔案會回報，清單不會留下沒用到的豁免
+    @Test
+    func findingsOutsideAllowlist_清單中的檔案沒有建立Store_回報沒用到() {
+        // Given
+        let findings: [String] = []
+
+        // When
+        let failures = findingsOutsideAllowlist(findings, allowedFiles: allowedStoreFiles)
+
+        // Then
+        #expect(failures.count == allowedStoreFiles.count)
+        #expect(failures.first?.contains("SharedStoreLifetimeTests.swift") == true)
     }
 
     /// 驗證沒有可掃描的 Swift 檔時，即使命中清單為空仍回報失敗
@@ -242,6 +285,25 @@ private extension TestSuiteIntegrityTests {
             }
         }
         return findings
+    }
+
+    /// 從命中位置扣掉具名清單的檔案，清單中沒有任何命中的檔案另外列出
+    ///
+    /// - Parameters:
+    ///   - findings: 每個 Store 建立的「相對路徑:行號」
+    ///   - allowedFiles: 具名清單的相對路徑與理由
+    /// - Returns: 不在清單內的命中位置，接著是沒用到的清單項目
+    func findingsOutsideAllowlist(
+        _ findings: [String],
+        allowedFiles: [String: String]
+    ) -> [String] {
+        let unlisted = findings.filter { finding in
+            !allowedFiles.keys.contains { finding.hasPrefix("\($0):") }
+        }
+        let unused = allowedFiles.keys.sorted().filter { path in
+            !findings.contains { $0.hasPrefix("\(path):") }
+        }
+        return unlisted + unused.map { "\($0) 列在具名清單但沒有建立 Store" }
     }
 
     /// 組合 Store 掃描失敗，沒有檔案時先回報掃描範圍失效，再附上所有命中位置

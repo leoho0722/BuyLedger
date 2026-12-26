@@ -1,7 +1,7 @@
 -- 訂單
 --
 -- 類別、付款方式、訂單來源、對帳狀態與開團都以名稱參照，不設外鍵：主檔已經沒有的名稱，訂單照樣保留。
--- 金額是 `CanonicalDecimal` 的字串，時間是 epoch 毫秒，列舉是 `RawValueEnum` 的字串
+-- 金額是 `CanonicalDecimal` 的字串，時間是 epoch 毫秒，列舉是 `StoredValueEnum` 的字串
 CREATE TABLE LedgerOrder (
     id TEXT NOT NULL PRIMARY KEY,
     customerName TEXT NOT NULL,

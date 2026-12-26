@@ -13,7 +13,10 @@ import Testing
 
 /// `OrdersFeature` 的單元測試，以 TestStore 逐步驗證合併確認與失敗通知在表單轉場中的呈現順序
 @MainActor
-@Suite(.dependencies(TestEnvironment.fixDateEnvironment))
+@Suite(
+    .dependencies(TestEnvironment.fixDateEnvironment),
+    .dependencies(LedgerChangeClient.keepUnchanged)
+)
 struct OrdersFeatureMergeTimingTests {
 
     /// 驗證合併轉場中到達的失敗通知先暫存在 `pendingNotice`，`destination` 維持 `nil`，不論候選表單是否仍在關閉動畫中
@@ -257,6 +260,114 @@ struct OrdersFeatureMergeTimingTests {
         #expect(store.state.presentation.destination == .edit(fixture.confirmation))
         #expect(store.state.presentation.queue.pendingNotice == notice)
     }
+
+    // spectra-scenario: shared-presentation-store / A change during a merge
+    /// 驗證合併等待回應期間收到的變更不重新讀取，成功或失敗回應後只讀取一次
+    ///
+    /// - Parameter isMergeFailing: 合併寫入是否失敗
+    @Test("合併等待回應期間收到變更時，回應套用後才重讀一次", .timeLimit(.minutes(1)), arguments: [false, true])
+    func refreshRequested_合併等待回應期間收到變更_回應後重讀一次(isMergeFailing: Bool) async {
+        // Given
+        let primary = LedgerOrder.fixture(id: "A0001", chargedAmount: 1_200)
+        let secondary = LedgerOrder.fixture(id: "A0002", chargedAmount: 300)
+        let other = LedgerOrder.fixture(id: "A0003")
+        let changedOther = LedgerOrder.fixture(id: "A0003", status: .arrived)
+        let edit = makeMergeEdit(primary: primary, secondary: secondary)
+        let plan = OrderMergeSavePlan(edit: edit, orders: [primary, secondary, other]) {
+            UUID(0).uuidString
+        }
+        let stored = (isMergeFailing ? [primary, secondary, other] : plan.updatedOrders)
+            .map { $0.id == changedOther.id ? changedOther : $0 }
+        let notice = OrdersPresentationFeatureTestSupport.failureNotice(
+            "orders.general.message.mergedOrderSaved"
+        )
+        let gate = WriteGate()
+        let release = Signal()
+        let reads = LockIsolated(0)
+        let changes = FakeLedgerChanges()
+        var state = OrdersFeatureTestSupport.makeState(orders: [primary, secondary, other])
+        state.refreshDateContext(
+            now: TestEnvironment.fixedNow,
+            calendar: TestEnvironment.fixedCalendar()
+        )
+        state.load.$hasLoaded.withLock {
+            $0 = true
+        }
+        let store = TestStore(initialState: state) {
+            OrdersFeature()
+        } withDependencies: {
+            $0.uuid = .constant(UUID(0))
+            $0.ledgerChangeClient = changes.client
+            $0.orderService.mergeOrders = { _, _ throws(OrderError) in
+                await gate.wait()
+                guard !isMergeFailing else {
+                    throw .storage(
+                        .saveFailed(underlying: TestErrors.makeUnderlyingError(message: "merge"))
+                    )
+                }
+            }
+            $0.orderService.fetchOrders = {
+                reads.withValue {
+                    $0 += 1
+                }
+                await release.wait()
+                return stored
+            }
+        }
+        await store.send(.presentation(.delegate(.saveRequested(edit)))) {
+            $0.$orders.withLock {
+                $0 = plan.updatedOrders
+            }
+        }
+        await store.receive(\.writes.saveRequested) {
+            $0.writes.pendingWriteCounts = [plan.order.id: 1, "A0001": 1, "A0002": 1]
+            $0.writes.pendingMergeCount = 1
+            $0.load.refreshGate.isHoldingRefreshes = true
+        }
+        await store.receive(\.writes.delegate, .merged(id: plan.order.id))
+
+        // When
+        changes.advance()
+        await store.send(.rootRequest(.refresh(sequence: 1)))
+        await store.receive(\.load.refreshRequested) {
+            _ = $0.load.refreshGate.requestRefresh(
+                sequence: 1,
+                currentSequence: 1,
+                hasLoaded: true,
+                isLoading: false
+            )
+        }
+        #expect(reads.value == 0)
+        gate.open()
+
+        // Then
+        await store.receive(\.writes.mergeResponse) {
+            $0.writes.pendingWriteCounts = [:]
+            $0.writes.pendingMergeCount = 0
+            $0.load.refreshGate.isHoldingRefreshes = false
+            $0.load.refreshGate.beginRead(sequence: 1)
+            if isMergeFailing {
+                $0.$orders.withLock {
+                    $0 = [primary, secondary, other]
+                }
+            }
+        }
+        if isMergeFailing {
+            await store.receive(\.writes.delegate, .failed(.merge))
+            await store.receive(\.presentation.noticeRequested, notice) {
+                $0.presentation.notice = notice
+            }
+        }
+        release.send()
+        await store.receive(\.load.loadResponse) {
+            $0.$orders.withLock {
+                $0 = stored
+            }
+        }
+        await store.receive(\.load.delegate.contentApplied)
+        await store.finish()
+        #expect(reads.value == 1)
+    }
 }
 
 // MARK: - Nested Types
@@ -370,7 +481,7 @@ private extension OrdersFeatureMergeTimingTests {
             currentDate: TestEnvironment.fixedNow,
             prefill: OrderEditFeature.State.Prefill(
                 draft: draft,
-                mergeSourceIDs: ["A", "B"],
+                mergeSources: [primary, secondary],
                 keptPhotos: []
             )
         )
@@ -379,6 +490,25 @@ private extension OrdersFeatureMergeTimingTests {
             primary: primary,
             secondary: secondary,
             confirmation: confirmation
+        )
+    }
+
+    /// 建立合併確認表單
+    ///
+    /// - Parameters:
+    ///   - primary: 主訂單
+    ///   - secondary: 副訂單
+    /// - Returns: 以兩筆來源計算的表單狀態
+    func makeMergeEdit(primary: LedgerOrder, secondary: LedgerOrder) -> OrderEditFeature.State {
+        let merged = primary.merged(with: secondary, now: TestEnvironment.fixedNow) { _ in false }
+        return OrderEditFeature.State(
+            id: UUID(1),
+            currentDate: TestEnvironment.fixedNow,
+            prefill: OrderEditFeature.State.Prefill(
+                draft: OrderDraft(original: merged, currentDate: TestEnvironment.fixedNow),
+                mergeSources: [primary, secondary],
+                keptPhotos: []
+            )
         )
     }
 

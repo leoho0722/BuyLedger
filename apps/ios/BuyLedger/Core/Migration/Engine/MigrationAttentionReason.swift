@@ -8,7 +8,7 @@
 import Foundation
 
 /// 遷移無法繼續的原因
-enum MigrationAttentionReason: Sendable {
+enum MigrationAttentionReason: CaseIterable, Sendable {
 
     /// 狀態檔由較新版本的 App 寫入
     case newerStateFile

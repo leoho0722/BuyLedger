@@ -13,7 +13,10 @@ import Testing
 
 /// `OrdersFeature` 的單元測試，以 TestStore 逐步驗證既有訂單與合併確認兩個入口的開團選項
 @MainActor
-@Suite(.dependencies(TestEnvironment.fixDateEnvironment))
+@Suite(
+    .dependencies(TestEnvironment.fixDateEnvironment),
+    .dependencies(LedgerChangeClient.keepUnchanged)
+)
 struct OrderEditCampaignOptionsTests {
 
     /// 驗證從訂單列表進入編輯時，開團選項只列進行中開團與本訂單已歸屬的已收單開團，草稿保留既有歸屬，且非合併編輯
@@ -138,7 +141,7 @@ struct OrderEditCampaignOptionsTests {
             currentDate: TestEnvironment.fixedNow,
             prefill: OrderEditFeature.State.Prefill(
                 draft: prefillDraft,
-                mergeSourceIDs: ["PRIMARY", "SECONDARY"],
+                mergeSources: [primary, secondary],
                 keptPhotos: []
             )
         )
@@ -150,7 +153,15 @@ struct OrderEditCampaignOptionsTests {
 
         // When
         await store.send(
-            .presentation(.delegate(.mergeConfirmationDue(merged: merged, keptPhotos: [])))
+            .presentation(
+                .delegate(
+                    .mergeConfirmationDue(
+                        merged: merged,
+                        sources: [primary, secondary],
+                        keptPhotos: []
+                    )
+                )
+            )
         ) {
             $0.presentation.destination = .edit(expected)
         }

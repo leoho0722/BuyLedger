@@ -12,6 +12,7 @@ import Testing
 @testable import BuyLedger
 
 /// `RootFeature` 的單元測試：分頁切換、跨頁跳轉與跨功能資料同步
+@Suite(.dependencies(LedgerChangeClient.keepUnchanged))
 struct RootFeatureTests {
 
     // spectra-scenario: persistence-failure-recovery / Failure state is decided before first render
@@ -41,18 +42,37 @@ struct RootFeatureTests {
         #expect(state.persistenceFailure == nil)
     }
 
+    // spectra-scenario: app-layer-boundaries / Creating the root state
+    /// 驗證沒有覆寫任何畫面的 Store 工廠時建立根狀態，不會取用工廠，也沒有任何共用 Store
+    ///
+    /// - Note: 取用沒有覆寫的工廠會回報問題，讓本測試失敗
+    @Test
+    func init_建立根狀態_任何共用Store都沒有建立() {
+        // Given
+
+        // When
+        let state = RootFeatureTestSupport.makeIsolatedRootState()
+
+        // Then
+        #expect(state.sharedStores.entries.isEmpty)
+    }
+
     /// 驗證主內容出現之前的空白畫面出現時，準備資料遷移，完成後才放行主內容
     @Test
     @MainActor
     func launchGateAppeared_空白畫面出現_準備資料遷移後放行() async {
         // Given
         let preparationCount = LockIsolated(0)
+        let dashboardFactory = MockDashboardStoreFactory()
+        let insightsFactory = MockInsightsStoreFactory()
         let initial = RootFeatureTestSupport.makeIsolatedRootState {
             RootFeature.State(launchGate: .checking)
         }
         let store = TestStore(initialState: initial) {
             RootFeature()
         } withDependencies: {
+            $0.dashboardStoreFactory = dashboardFactory.factory
+            $0.insightsStoreFactory = insightsFactory.factory
             $0.migrationService.prepare = {
                 preparationCount.withValue {
                     $0 += 1
@@ -70,7 +90,12 @@ struct RootFeatureTests {
         // Then
         await store.receive(\.launch.preparationRequested)
         await store.receive(\.launch.gateChanged) {
+            let dashboardHandle = try #require(dashboardFactory.handles.first)
+            let insightsHandle = try #require(insightsFactory.handles.first)
             $0.launch.updateGate(to: .ready)
+            $0.launch.isObservingLedgerChanges = true
+            $0.dashboard = RootFeature.DashboardElement.State(handle: dashboardHandle)
+            $0.insights = RootFeature.InsightsElement.State(handle: insightsHandle)
         }
         await store.finish()
         #expect(initial.launch.gate == .checking)
@@ -95,9 +120,9 @@ struct RootFeatureTests {
         #expect(state.appLock.isBiometricUnlockEnabled == scenario.isBiometricUnlockEnabled)
     }
 
-    /// 驗證建立根狀態時，已保存的設定與 App 版本同時帶入根偏好與更多頁
+    /// 驗證建立根狀態時，已保存的設定帶入根偏好，App 版本帶入更多頁
     @Test
-    func init_注入已保存設定_殼層與更多頁持有偏好與版本() {
+    func init_注入已保存設定_殼層持有偏好而且更多頁持有版本() {
         // Given
         var snapshot = SettingsSnapshot.default
         snapshot.language = .english
@@ -109,25 +134,7 @@ struct RootFeatureTests {
 
         // Then
         #expect(state.preferences == snapshot)
-        #expect(state.more.preferences.language == .english)
-        #expect(state.more.preferences.defaultCurrency == .usd)
-        #expect(state.more.preferences.monthlyProfitGoalTWD == 120_000)
         #expect(state.more.appVersion == "1.7.0 (312)")
-    }
-
-    /// 驗證建立根狀態時，總覽頁首幀就使用已保存的月目標 (50,000 元)，不必等設定頁改值
-    @Test
-    func init_已保存月目標_總覽首幀使用該目標() {
-        // Given
-        var preferences = SettingsSnapshot.default
-        preferences.monthlyProfitGoalTWD = 50_000
-
-        // When
-        let state = RootFeature.State(preferences: preferences)
-
-        // Then
-        #expect(state.preferences.monthlyProfitGoalTWD == 50_000)
-        #expect(state.dashboard.monthlyProfitGoalTWD == 50_000)
     }
 
     /// 驗證以預設參數建立根狀態時，選取的分頁是總覽
@@ -149,6 +156,7 @@ struct RootFeatureTests {
         // Given
         let refreshTTLs = LockIsolated<[TimeInterval]>([])
         var initial = RootFeatureTestSupport.makeIsolatedRootState()
+        RootFeatureTestSupport.placeTabStores(in: &initial)
         initial.campaigns.load.$hasLoaded.withLock {
             $0 = true
         }

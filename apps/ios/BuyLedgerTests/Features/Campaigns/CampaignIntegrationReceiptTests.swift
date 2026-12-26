@@ -13,7 +13,10 @@ import Testing
 
 /// `RootFeature` 的單元測試，涵蓋從開團詳情切換收款狀態後，同步各頁投影且只寫入目標訂單
 @MainActor
-@Suite(.dependencies(TestEnvironment.fixDateEnvironment))
+@Suite(
+    .dependencies(TestEnvironment.fixDateEnvironment),
+    .dependencies(LedgerChangeClient.keepUnchanged)
+)
 struct CampaignIntegrationReceiptTests {
 
     /// 驗證未收款訂單從詳情改為已收款時，全部投影同步，且只寫入該訂單一次，其他訂單保持不變
@@ -31,7 +34,7 @@ struct CampaignIntegrationReceiptTests {
 
         // Then
         await assertReceiptToggleSynced(context)
-        #expect(context.saved.value.map(\.paymentReceiptStatus) == [.received])
+        #expect(context.requestedStatuses.value == [.received])
     }
 
     /// 驗證已收款訂單從詳情改回未收款時，全部投影同步，且只寫入該訂單一次，其他訂單保持不變
@@ -49,7 +52,7 @@ struct CampaignIntegrationReceiptTests {
 
         // Then
         await assertReceiptToggleSynced(context)
-        #expect(context.saved.value.map(\.paymentReceiptStatus) == [.pending])
+        #expect(context.requestedStatuses.value == [.pending])
     }
 }
 
@@ -66,8 +69,11 @@ private extension CampaignIntegrationReceiptTests {
         /// 目前詳情的堆疊識別值
         let detailID: StackElementID
 
-        /// 替身收到的訂單寫入紀錄
-        let saved: LockIsolated<[LedgerOrder]>
+        /// 替身收到的畫面上訂單
+        let requestedOrders: LockIsolated<[SeenOrder]>
+
+        /// 替身收到的目標收款狀態
+        let requestedStatuses: LockIsolated<[PaymentReceiptStatus]>
 
         /// 切換後只改收款欄位的目標訂單
         let expected: LedgerOrder
@@ -164,7 +170,8 @@ private extension CampaignIntegrationReceiptTests {
             mergedSourceIDs: []
         )
         let expectedOrders = [expected, other]
-        let saved = LockIsolated<[LedgerOrder]>([])
+        let requestedOrders = LockIsolated<[SeenOrder]>([])
+        let requestedStatuses = LockIsolated<[PaymentReceiptStatus]>([])
         var initial = CampaignIntegrationTestSupport.makeRootState(
             campaigns: [campaign],
             orders: [original, other]
@@ -174,17 +181,22 @@ private extension CampaignIntegrationReceiptTests {
         let store = TestStore(initialState: initial) {
             RootFeature()
         } withDependencies: {
-            $0.orderService.saveOrder = { order in
-                saved.withValue {
+            $0.orderService.updateReceiptStatus = { order, status in
+                requestedOrders.withValue {
                     $0.append(order)
                 }
+                requestedStatuses.withValue {
+                    $0.append(status)
+                }
+                return [expected]
             }
         }
 
         return ReceiptToggleContext(
             store: store,
             detailID: detailID,
-            saved: saved,
+            requestedOrders: requestedOrders,
+            requestedStatuses: requestedStatuses,
             expected: expected,
             other: other,
             expectedOrders: expectedOrders
@@ -204,24 +216,19 @@ private extension CampaignIntegrationReceiptTests {
             $0.campaigns.$orders.withLock {
                 $0 = context.expectedOrders
             }
-            $0.more.$orders.withLock {
-                $0 = context.expectedOrders
-            }
         }
         await store.receive(\.campaigns.delegate.receiptStatusToggled)
         await store.receive(\.orders.rootRequest.receiptStatusChange)
-        await store.receive(\.orders.writes.receiptToggleRequested)
+        await store.receive(\.orders.writes.receiptToggleRequested) {
+            $0.orders.writes.pendingWriteCounts = ["O1": 1]
+        }
         await store.receive(\.orders.writes.receiptResponse) {
-            $0.dashboard.orders = context.expectedOrders
-            $0.insights.orders = context.expectedOrders
+            $0.orders.writes.pendingWriteCounts = [:]
         }
         await store.finish()
-        #expect(context.saved.value == [context.expected])
+        #expect(context.requestedOrders.value == [SeenOrder(id: "O1", status: .confirmed)])
         #expect(context.store.state.orders.orders == context.expectedOrders)
-        #expect(context.store.state.more.orders == context.expectedOrders)
         #expect(context.store.state.campaigns.orders == context.expectedOrders)
-        #expect(context.store.state.dashboard.orders == context.expectedOrders)
-        #expect(context.store.state.insights.orders == context.expectedOrders)
         #expect(context.store.state.orders.orders[1] == context.other)
     }
 }

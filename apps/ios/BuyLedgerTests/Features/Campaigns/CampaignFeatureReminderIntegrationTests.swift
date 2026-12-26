@@ -13,7 +13,10 @@ import Testing
 
 /// `CampaignFeature` 的單元測試，涵蓋載入提醒連結，以及儲存開團後交給提醒流程的請求內容
 @MainActor
-@Suite(.dependencies(TestEnvironment.fixDateEnvironment))
+@Suite(
+    .dependencies(TestEnvironment.fixDateEnvironment),
+    .dependencies(LedgerChangeClient.keepUnchanged)
+)
 struct CampaignFeatureReminderIntegrationTests {
 
     /// 驗證開團功能出現時，提醒流程載入連結，共用連結與已載入旗標同步更新

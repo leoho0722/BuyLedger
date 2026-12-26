@@ -78,6 +78,9 @@ extension MigrationEngine {
         /// - Returns: 可以執行時為 `true`
         func accepts(_ request: MigrationRequest) -> Bool {
             switch (request.acceptance, status.gate) {
+            case (.readOnly, _):
+                true
+
             case (.whileBlocked(let reason), .blocked(let block)):
                 block.reason == reason
 
@@ -176,7 +179,7 @@ extension MigrationEngine {
         }
 
         // 不保留 Task：遷移做到一半不取消
-        Task {
+        LedgerExclusiveWork.startOutside { [self] in
             await runPendingRequests()
         }
     }

@@ -136,7 +136,7 @@ private extension SerialWorkQueue {
             return
         }
 
-        Task(priority: priority) {
+        LedgerExclusiveWork.startOutside(priority: priority) { [self] in
             while let work = takeNextWork() {
                 await work()
             }

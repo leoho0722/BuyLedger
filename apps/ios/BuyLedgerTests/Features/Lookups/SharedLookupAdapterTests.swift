@@ -61,7 +61,7 @@ struct SharedLookupAdapterTests {
             let flags = PaymentMethodFlags(isCardless: true, isBankTransfer: false)
             _ = try await service.addItem(.category, addition("衣服"))
             _ = try await service.addItem(.paymentMethod, addition("轉帳"))
-            try await orders.saveOrder(
+            try await orders.upsertOrder(
                 OrderServiceTestSupport.makeOrder(
                     id: "A1",
                     categories: ["衣服"],
@@ -192,14 +192,35 @@ struct SharedLookupAdapterTests {
         }
     }
 
+    /// 驗證所在的工作被取消時照樣寫完，並收到寫入後的目錄
+    ///
+    /// - Throws: 建立或使用共用資料庫失敗時丟出錯誤
+    @Test
+    func addItem_所在的工作被取消_照樣寫完並交回目錄() async throws {
+        try await SharedLedgerTestSupport.withLedger { environment in
+            // Given
+            let service = SharedLookupAdapter(environment: environment).service
+
+            // When
+            let task = Task {
+                withUnsafeCurrentTask { $0?.cancel() }
+                return try await service.addItem(.category, addition("零食"))
+            }
+            let catalog = try await task.value
+
+            // Then
+            #expect(catalog.categories == ["零食"])
+        }
+    }
+
     /// 驗證資料庫沒有開啟時讀取與寫入都失敗，讀取目錄時每一種主檔都算失敗
     ///
     /// - Throws: 建立或刪除暫存目錄失敗時丟出錯誤
     @Test
     func service_資料庫沒有開啟_回報無法使用() async throws {
-        try await SharedLedgerTestSupport.withMirroring { mirroring, _ in
+        try await SharedLedgerTestSupport.withMirroring { _, environment in
             // Given
-            let service = SharedLookupAdapter(environment: mirroring.environment).service
+            let service = SharedLookupAdapter(environment: environment).service
 
             // When
             let read = await service.fetchCatalog()
