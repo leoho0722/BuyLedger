@@ -56,6 +56,9 @@ struct MigrationAssembly {
     var makeStateStore: @Sendable (URL, String) -> MigrationStateStore = { directory, writerBuild in
         MigrationStateStore(directory: directory, writerBuild: writerBuild)
     }
+
+    /// 在第二個資料庫重做寫入的優先權；預設讓畫面與使用者的操作先執行
+    var writeBackPriority = TaskPriority.utility
 }
 
 // MARK: - Internal Method
@@ -145,7 +148,8 @@ extension MigrationAssembly {
         let stateStore = makeStateStore(locations.rootDirectory, appVersion)
         let coordinator = LedgerWriteCoordinator(
             stateStore: stateStore,
-            writer: KotlinReference(environment.ledgerWriter())
+            writer: KotlinReference(environment.ledgerWriter()),
+            writeBackPriority: writeBackPriority
         )
         let preparer = LedgerPreparer(
             stateStore: stateStore,

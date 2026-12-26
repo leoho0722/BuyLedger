@@ -54,7 +54,8 @@ struct MirroredRepositoryScenarioTests {
             calendar: TestEnvironment.fixedCalendar(),
             now: { MigrationTestDevice.launchTime },
             makeUUID: { UUID() },
-            recordSummary: { _ in }
+            recordSummary: { _ in },
+            writeBackPriority: .userInitiated
         ).makeRuntime()
         await runtime.service.finishPreparing()
         #expect(await runtime.service.currentStatus().mode == .sharedPrimary)

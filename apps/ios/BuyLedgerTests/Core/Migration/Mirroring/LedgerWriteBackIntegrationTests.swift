@@ -189,7 +189,8 @@ struct LedgerWriteBackIntegrationTests {
             stateStore: MigrationStateStoreTestSupport.makeStore(
                 in: directory.locations.rootDirectory
             ),
-            writer: writer
+            writer: writer,
+            writeBackPriority: .userInitiated
         )
         let log = EventLog()
         let writeDuringComparison = OneTimeAction()
