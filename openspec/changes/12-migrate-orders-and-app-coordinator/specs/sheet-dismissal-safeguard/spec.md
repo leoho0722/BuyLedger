@@ -2,13 +2,13 @@
 
 ### Requirement: Guard edit sheets against silent data loss on dismissal
 
-Each sheet that holds user input which is not yet committed — the order editor, the campaign editor, the payment method editor, the orders filter sheet, and the iPadOS orders category picker sheet — SHALL track whether that input differs from the values it was opened with (a dirty state). While the sheet is dirty, it SHALL prevent interactive swipe-to-dismiss so that uncommitted input cannot be lost silently. The dirty state SHALL be derived from all uncommitted fields of that sheet, not a partial subset.
+Each sheet that holds user input which is not yet committed (the order editor, the campaign editor, the payment method editor, the orders filter sheet, and the iPadOS orders category picker sheet) SHALL track whether that input differs from the values it was opened with (a dirty state). While the sheet is dirty, it SHALL prevent interactive swipe-to-dismiss so that uncommitted input cannot be lost silently. The dirty state SHALL be derived from all uncommitted fields of that sheet, not a partial subset.
 
 For sheets whose input is held by a store, the dirty state SHALL be derived from the state of that store rather than from view-local state, so that it is observable and assertable outside the view layer.
 
 Coverage of all uncommitted fields SHALL be guaranteed structurally rather than by maintaining a parallel list of fields. Where a sheet's uncommitted input is grouped into a single value, the dirty state SHALL be that value compared against the value captured when the sheet opened, so that adding a field cannot omit it from the comparison. A separate fingerprint enumerating the fields SHALL NOT be maintained, because it duplicates the field list and can silently fall out of step with it.
 
-Values that are presentation state rather than user input — focus, navigation route within the sheet, in-flight picker selections, search text, and the expansion of category groups — SHALL NOT contribute to the dirty state.
+Values that are presentation state rather than user input (focus, navigation route within the sheet, in-flight picker selections, search text, and the expansion of category groups) SHALL NOT contribute to the dirty state.
 
 #### Scenario: Dirty edit sheet resists swipe-to-dismiss
 

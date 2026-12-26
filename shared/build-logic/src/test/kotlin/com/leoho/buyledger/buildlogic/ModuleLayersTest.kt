@@ -8,6 +8,7 @@ import kotlin.test.assertFailsWith
 class ModuleLayersTest {
 
     // spectra-scenario: kmp-shared-module / A module depends on a higher layer / shared module table
+    // spectra-scenario: kmp-shared-module / Inspecting module dependencies
     /** 驗證每個模組允許的依賴和分層規則的列表完全相同，表外的組合都不允許 */
     @Test
     fun violations_所有模組的組合_只允許列出的依賴() {

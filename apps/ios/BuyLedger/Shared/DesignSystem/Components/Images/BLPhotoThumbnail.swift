@@ -17,6 +17,9 @@ struct BLPhotoThumbnail: View {
     /// 縮圖本體按鈕的 accessibility identifier (UI 測試定位用)；`nil` 代表不指定
     var accessibilityID: String? = nil
 
+    /// 刪除鈕的 accessibility identifier (UI 測試定位用)；`nil` 代表不指定
+    var deleteAccessibilityID: String? = nil
+
     /// 縮圖要顯示的影像 data
     let imageData: Data
 
@@ -46,8 +49,9 @@ struct BLPhotoThumbnail: View {
 private extension BLPhotoThumbnail {
 
     /// 右上角刪除按鈕
+    @ViewBuilder
     var deleteButton: some View {
-        Button(action: onDelete) {
+        let button = Button(action: onDelete) {
             Image(systemName: "xmark.circle.fill")
                 .frame(width: BLHitTarget.minimum, height: BLHitTarget.minimum)
                 .symbolRenderingMode(.palette)
@@ -59,6 +63,12 @@ private extension BLPhotoThumbnail {
         // 位移套在按鈕樣式之後，把含命中區的整個按鈕推回角落
         .offset(x: Layout.deleteButtonInset, y: -Layout.deleteButtonInset)
         .accessibilityLabel("common.ui.label.deletePhoto")
+
+        if let deleteAccessibilityID {
+            button.accessibilityIdentifier(deleteAccessibilityID)
+        } else {
+            button
+        }
     }
 
     /// 縮圖本體：提供 `onTap` 時以按鈕呈現，否則維持不可互動的靜態內容

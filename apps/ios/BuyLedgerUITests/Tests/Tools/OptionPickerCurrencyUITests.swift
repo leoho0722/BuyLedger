@@ -39,7 +39,7 @@ final class OptionPickerCurrencyUITests: BLUITestCase {
             "推入的幣別選擇器應有系統返回鍵"
         )
         XCTAssertFalse(
-            picker.hasCancelButton(inNavigationBarTitled: pickerTitle),
+            picker.cancelButton.exists,
             "推入的幣別選擇器不應有 sheet 的取消鍵"
         )
 

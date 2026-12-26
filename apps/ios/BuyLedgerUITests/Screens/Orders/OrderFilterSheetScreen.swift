@@ -21,6 +21,11 @@ struct OrderFilterSheetScreen {
 
 extension OrderFilterSheetScreen {
 
+    /// 類別搜尋欄的清除鈕，搜尋欄有文字時才存在
+    var filterSearchClearButton: XCUIElement {
+        app.buttons[BLAccessibilityID.Orders.filterSearchClearButton].firstMatch
+    }
+
     /// 篩選 sheet 的類別搜尋欄
     var filterSearchField: XCUIElement {
         app.textFields[BLAccessibilityID.Orders.filterSearchField].firstMatch
@@ -33,7 +38,7 @@ extension OrderFilterSheetScreen {
 
     /// 類別搜尋欄是否仍有文字，以清除鈕是否存在判斷
     var hasFilterSearchText: Bool {
-        app.buttons[BLAccessibilityID.Orders.filterSearchClearButton].firstMatch.exists
+        filterSearchClearButton.exists
     }
 
     /// 類別搜尋欄目前的輸入值，空欄時回傳空字串
@@ -224,12 +229,10 @@ extension OrderFilterSheetScreen {
     ) throws(UITestError) {
         let field = filterSearchField
         try ensureFilterSheetExpanded(for: field, file: file, line: line)
-        let clearID = BLAccessibilityID.Orders.filterSearchClearButton
-        let clearButton = app.buttons[clearID].firstMatch
         try app.typeSearchText(
             text,
             into: field,
-            clearButton: clearButton,
+            clearButton: filterSearchClearButton,
             file: file,
             line: line
         )
@@ -245,9 +248,7 @@ extension OrderFilterSheetScreen {
         file: StaticString = #filePath,
         line: UInt = #line
     ) throws(UITestError) {
-        let buttonID = BLAccessibilityID.Orders.filterSearchClearButton
-        let button = app.buttons[buttonID].firstMatch
-        try button.tapAfterWaiting(in: app, file: file, line: line)
+        try filterSearchClearButton.tapAfterWaiting(in: app, file: file, line: line)
     }
 
     /// 點篩選 sheet 的「清除篩選」

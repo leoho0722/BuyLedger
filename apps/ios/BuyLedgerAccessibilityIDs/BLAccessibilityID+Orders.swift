@@ -333,6 +333,14 @@ extension BLAccessibilityID {
             indexed("orderEdit.photoThumbnail", index: index)
         }
 
+        /// 取得照片刪除鈕的識別碼，以序位 (0 起算) 識別
+        ///
+        /// - Parameter index: 照片序位
+        /// - Returns: 對應照片刪除鈕的 accessibility identifier
+        static func photoDeleteButton(index: Int) -> String {
+            indexed("orderEdit.photoDeleteButton", index: index)
+        }
+
         /// 取得費用列的識別碼，以費用名稱識別
         ///
         /// - Parameter name: 費用名稱

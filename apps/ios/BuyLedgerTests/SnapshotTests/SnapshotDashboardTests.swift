@@ -18,7 +18,6 @@ import UIKit
 @MainActor
 struct SnapshotDashboardTests {
 
-    // spectra-scenario: control-interaction-feedback / Disabled button is visually distinct
     /// 驗證儀表板有訂單時顯示統計畫面，畫面符合基準圖
     ///
     /// - Note: 水平 `.compact`、垂直 `.regular` 模擬 iPhone 直向，不依賴 snapshot host 的尺寸分類

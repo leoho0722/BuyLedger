@@ -10,7 +10,7 @@ The trigger button SHALL occupy the full available horizontal width of the order
 
 The trigger button label SHALL be composed of, in order:
 1. A leading tag icon, which SHALL be omitted at accessibility text sizes so that the text keeps the width.
-2. A text segment of the form `類別：<current>`, where `<current>` is `全部` when the selected set is empty, the category name when exactly one category is selected, and `<N> 項` when N ≥ 2 categories are selected. The text segment SHALL support multi-line wrapping when the category name exceeds the available single-line width — the button SHALL grow vertically to fit the wrapped text rather than truncating it.
+2. A text segment of the form `類別：<current>`, where `<current>` is `全部` when the selected set is empty, the category name when exactly one category is selected, and `<N> 項` when N ≥ 2 categories are selected. The text segment SHALL support multi-line wrapping when the category name exceeds the available single-line width: the button SHALL grow vertically to fit the wrapped text rather than truncating it.
 3. A trailing chevron-down indicator that communicates the control opens a picker sheet.
 
 When the label wraps to multiple lines, the leading tag icon and the trailing chevron-down icon SHALL align to the first text baseline rather than the vertical center of the button.

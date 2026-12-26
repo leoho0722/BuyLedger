@@ -78,6 +78,24 @@ struct LayerBoundaryTests {
         #expect(violations.isEmpty, "核心與共用層不得引用功能層：\(LayerBoundaryFileScan.describe(violations))")
     }
 
+    // spectra-scenario: app-layer-boundaries / The UI test harness lives outside Core
+    /// 驗證以測試替身組出平台物件的 UI 測試組裝只宣告在 App 層
+    ///
+    /// - Throws: 目錄或原始檔讀取失敗時丟出錯誤
+    @Test
+    func strippedSources_UI測試的組裝_宣告在App層() throws {
+        // Given
+        let root = TestPaths.iosRoot.appending(path: "BuyLedger")
+
+        // When
+        let files = try SwiftSourceFiles.strippedSources(under: root)
+            .filter { $0.value.contains(/(?:struct|class|enum|actor)\s+BLUITestHarness\b/) }
+            .keys
+
+        // Then
+        #expect(Array(files) == ["App/Testing/BLUITestHarness.swift"])
+    }
+
     // spectra-scenario: app-layer-boundaries / Symbol references in documentation are not violations
     /// 驗證只在文件註解提到候選型別名的檔案不回報，程式碼引用同一個名稱時回報所在的行號
     ///

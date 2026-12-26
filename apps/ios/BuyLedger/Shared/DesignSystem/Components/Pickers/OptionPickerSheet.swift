@@ -187,6 +187,7 @@ private extension OptionPickerSheet {
                 Image(systemName: "xmark")
             }
             .accessibilityLabel(Text("common.action.cancel"))
+            .accessibilityIdentifier(BLAccessibilityID.OptionPicker.cancelButton)
         }
     }
 }

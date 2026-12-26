@@ -714,6 +714,14 @@ extension OrderEditScreen {
         app.descendants(matching: .any)[BLAccessibilityID.OrderEdit.photoThumbnail(index: index)]
     }
 
+    /// 取得指定序位照片縮圖右上角的刪除鈕
+    ///
+    /// - Parameter index: 照片的序位
+    /// - Returns: 對應的刪除鈕
+    func photoDeleteButton(index: Int) -> XCUIElement {
+        app.buttons[BLAccessibilityID.OrderEdit.photoDeleteButton(index: index)].firstMatch
+    }
+
     /// 以慢速拖曳把指定序位的照片縮圖捲進表單可見範圍，不點擊
     ///
     /// - Parameters:
@@ -746,10 +754,7 @@ extension OrderEditScreen {
         file: StaticString = #filePath,
         line: UInt = #line
     ) throws(UITestError) {
-        // 刪除鈕沒有 identifier，依標籤查詢，順序即照片順序
-        let button = app.buttons
-            .matching(NSPredicate(format: "label == %@", "刪除照片"))
-            .element(boundBy: index)
+        let button = photoDeleteButton(index: index)
         guard button.waitUntilHittable(timeout: 10) else {
             try app.stopWithDiagnostics("找不到可點的照片刪除鈕", file: file, line: line)
         }

@@ -17,6 +17,16 @@ struct OptionPickerScreen {
     let app: XCUIApplication
 }
 
+// MARK: - Computed Properties
+
+extension OptionPickerScreen {
+
+    /// 獨立 sheet 的取消鍵，推入導覽堆疊的選擇器沒有
+    var cancelButton: XCUIElement {
+        app.buttons[BLAccessibilityID.OptionPicker.cancelButton].firstMatch
+    }
+}
+
 // MARK: - Internal Method
 
 extension OptionPickerScreen {
@@ -180,15 +190,6 @@ extension OptionPickerScreen {
             .buttons[SystemAccessibilityID.backButton]
             .firstMatch
             .exists
-    }
-
-    /// 判定指定標題的導覽列是否有取消鍵
-    ///
-    /// - Parameter title: 導覽列標題
-    /// - Returns: 該導覽列內是否有取消鍵
-    func hasCancelButton(inNavigationBarTitled title: String) -> Bool {
-        // 取消鍵沒有 identifier，依標籤查詢
-        app.navigationBar(containingTitle: title).buttons["取消"].firstMatch.exists
     }
 
     /// 點可互動的 Back 鍵，返回推入選擇器的表單，不選取任何選項

@@ -123,7 +123,6 @@ final class BLUITestConfigurationUITests: BLUITestCase {
     }
 
     // spectra-scenario: app-settings / The first frame uses the persisted language
-    // spectra-scenario: app-localization / Relaunch restores English
     // spectra-scenario: ui-test-launch-harness / Settings do not leak between launches
     /// 驗證英文啟動後終止，不帶語言參數重新啟動時，語言不跨啟動外洩
     ///

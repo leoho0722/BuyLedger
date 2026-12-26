@@ -1,6 +1,6 @@
 # 規格盤點 (1.3 補做)
 
-以 `08` 至 `12` 的 delta 都套用之後的主規格為準，逐條判斷描述 Swift 端實作方式的需求是否仍成立。共 350 條，分布在 80 份規格：273 條不受影響，71 條改寫，2 條移除，4 條複查後不改；寫條文時另外發現 1 條也要改寫。改寫與移除都寫在本 change 的 delta。
+以 `08` 至 `12` 的 delta 都套用之後的主規格為準，逐條判斷描述 Swift 端實作方式的需求是否仍成立。共 350 條，分布在 80 份規格：272 條不受影響，72 條改寫，2 條移除，4 條複查後不改。改寫與移除都寫在本 change 的 delta。
 
 判斷由唯讀的子代理分批查程式碼，需要改的每一條再由另一個子代理核對；改寫的文字由主對話逐條檢查後寫入。「更多」的根畫面 (`MoreView.swift`) 只有前往其他頁面的列，沒有需要載入或保存的狀態，不需要 Store。
 
@@ -31,15 +31,15 @@
 | `honest-state-feedback` | Load failure is surfaced with a reason and a recovery path | 改寫 | 總覽與分析的失敗狀態不帶底層錯誤文字，一律顯示固定的訂單讀取失敗訊息；共用的訂單狀態已改為各 Store 訂閱同一個訂單查詢，而且清單是切到訂單分頁時才回到載入中，所以改寫三句，情境標題不變 |
 | `honest-state-feedback` | Total data-layer failure is surfaced at launch rather than silently absorbed | 改寫 | 切換後 SwiftData 打不開時照常顯示主內容，和原文「退回記憶體容器就阻擋」相反；把 SwiftData 為主與共用資料庫為主的阻擋方式分開寫，因為只有前者的畫面要求不要輸入資料 |
 | `interface-consistency` | Status colors match the meaning of the status | 改寫 | 已採購現在對應品牌色調，色調中沒有 informational；「six values」雖然和 LeoKit 的列舉數量相同，但其中一個是未讀數量用的，訂單狀態只用五個，所以刪掉數字避免誤導 |
-| `keyboard-dismissal-paths` | Keyboard dismissal does not intercept touches globally | 改寫 | 原文說兩個情境各有回歸測試，但專案裡已經沒有；另外開啟選擇器、儲存或關閉表單、移除聚焦的欄位時 iOS 會刻意清除焦點，情境要排除這些控制項。措辭比照 15 的「clear the focus by their own action」。15 的 delta 也修改這一條，仍保留舊的測試句，情境也只排除 Android 的控制項，套用後要一起更新，否則 15 會把這次的修正蓋掉 |
+| `keyboard-dismissal-paths` | Keyboard dismissal does not intercept touches globally | 改寫 | 開啟選擇器、儲存或關閉表單、移除聚焦的欄位時 iOS 會刻意清除焦點，情境排除這些控制項；另外寫明審查要確認沒有加上視窗層級或背景層的手勢。兩個情境的回歸測試都在 `OrderEditKeyboardDismissUITests`，保留原文的測試句。`15` 的 delta 有同一條，已改成相同的文字 |
 | `kmp-migration-governance` | Each phase starts only after its entry gate is met | 不改 | 這句說的是目的：移除 TCA 正是讓它成立，條件本身沒有變 |
 | `kmp-shared-module` | Domain values and formulas live in separate modules | 改寫 | 介面摘要已匯出 `:core-model` 的八個列舉，都和 App 型別同名，`swift-export-interop` 也允許；只保留「帶小數的型別不可匯出、也不可被提到」的限制 |
 | `kmp-shared-module` | Shared formulas take calendar and time zone as input | 改寫 | Swift 的熱力圖公式已移除，原句以「Swift 對應實作」為條件已無從判斷；直接寫明熱力圖固定從週一開始，`:domain` 中固定每週第一天的公式只有這一個，註解也已寫明 |
-| `leokit-adoption` | Each feature moves to the shared store before it adopts LeoKit | 移除 | 條文只約束 Phase 4 各 feature 遷移時的提交切法，09 至 12 都已完成，不再有對象；11 與 12 實際上在同一個提交換 Store、套 LeoKit 並更新基準圖。移除時要一併刪去 leokit-adoption 的 Purpose 裡「每個 feature 的兩步驟改寫」，14 與 15 的 delta Purpose 也有同一句；12 的偏離已記在 D18 與 D85，11 的偏離還要補記 |
+| `leokit-adoption` | Each feature moves to the shared store before it adopts LeoKit | 移除 | 條文只約束 Phase 4 各 feature 遷移時的提交切法，09 至 12 都已完成，不再有對象；11 與 12 實際上在同一個提交換 Store、套 LeoKit 並更新基準圖。leokit-adoption 的 Purpose 與 `14`、`15` 的 delta 裡「每個 feature 的兩步驟改寫」一併刪去；兩個步驟放在同一個提交，`11` 記在它的 D11，`12` 記在 D18 與 D85 |
 | `leokit-adoption` | Components without a LeoKit counterpart use LeoKit tokens | 改寫 | 圖表與照片元件在畫面套用 LeoKit 之後仍用 App 設計系統的調色盤與 token，改寫第一句並更名；補上照片縮圖刪除鈕的白與黑，以及熱度圖色階的具名資源 |
 | `lookup-management` | Payment method editing via the editor sheet | 改寫 | 寫入成功後管理畫面只收到成功，不再用寫入結果替換記憶體中的訂單，改由各畫面在寫入後重新讀取；開著的訂單表單只更新選項，保留使用者的輸入 |
 | `navigation-path-integrity` | Order filtering preserves only a matching destination | 改寫 | 日期脈絡只剩清單的共用 Store 一份，不論由什麼觸發，都只收合這次才被排除的詳情，所以刪除原本的例外並改寫情境 (舊情境標題：A list-initiated date update waits for the next filter update，沒有測試標記引用)。範例表內容不變，移到篩選的情境之下；三筆 edit 要依序套用 |
-| `option-picker` | Add-option flows are preserved across platforms | 改寫 | 以名稱 sheet 新增的方式已不存在，刪除該分支與它的情境；付款方式送出後關閉編輯頁並回到選擇器。句子沿用 `15` 的 iOS 寫法。沒有新增處理時不顯示新增鍵，刪去維持 alert 的那一句，`15` 的 delta 也一併刪除 |
+| `option-picker` | Add-option flows are preserved across platforms | 改寫 | 以名稱 sheet 新增的方式已不存在，刪除該分支與它的情境；付款方式送出後關閉編輯頁並回到選擇器。句子沿用 `15` 的 iOS 寫法。沒有新增處理時不顯示新增鍵；維持 alert 的那一句已刪去，`15` 的 delta 也相同 |
 | `order-campaign-assignment` | The order editor selects from existing campaigns only | 改寫 | 入口不再提供開團清單，改由表單的共用 Store 讀取開團，每次讀到時才判斷自動結單；原句也和 order-editor-options 的「SHALL NOT supply option lists of its own」矛盾。補上還沒讀到與讀不到開團時的現況：合併的多選清單沒有未歸團這一列，所以寫成只列出表單已帶的開團；讀不到開團的狀態目前沒有測試 |
 | `order-category-assignment` | Renaming a category cascades into order category lists | 改寫 | App 不再同時改寫記憶體裡的訂單：類別與訂單在同一個交易寫入，畫面由寫入後的讀取更新 |
 | `order-category-filter` | Category filter is presented as a trigger button with a searchable picker sheet | 改寫 | 觸發鈕改用 LeoKit 的 tonal 與 secondary 按鈕樣式，外形是圓角矩形而不是膠囊，輔助使用字級時不顯示標籤圖示；情境用到的 active 與 inactive 樣式名稱保留並對應到這兩種樣式 |
@@ -52,8 +52,8 @@
 | `order-photo-attachments` | Existing stores migrate with empty photo lists | 移除 | 保留的 V16 至 V19 都已有照片欄位，「由前一版新增照片欄位、每筆訂單沒有照片」的遷移不存在；資料保留由 schema-migration-plan 的需求規定 |
 | `order-photo-attachments` | View attached photos full screen | 改寫 | 檢視器是推入訂單表單的導覽堆疊，用返回鍵離開，不是另一個 sheet，也沒有關閉鈕；文字沿用 `15` 的 iOS 部分，不提前寫 Android |
 | `order-reconciliation-status` | Selecting and adding a reconciliation status during order editing | 改寫 | 新增對帳狀態現在以 alert 輸入名稱，中等高度的 sheet 已不存在，情境跟著改名 |
-| `order-row-summary` | Optional charged-amount trailing variant | 改寫 | 右欄變體是必填、沒有預設值，狀態改以標記呈現，合併候選清單也不顯示日期。需求標題從「Optional charged-amount trailing variant」改名，寫進 delta 時要列在 RENAMED；情境舊標題「Default variant unchanged」改成「Status variant」，OrderListViewStateTests.swift 的標記「order-row-summary / Default variant unchanged」要一起改 |
-| `order-write-integrity` | Concurrent writes to the same entity are serialized through one database | 改寫 | OrderPersistenceError 已不存在，實際型別是 OrderError；舊名稱就在 `12` 自己的 delta 裡，要直接改那份檔案，`13` 之後會把整個範例換成 OrderRepository.createOrder |
+| `order-row-summary` | Optional charged-amount trailing variant | 改寫 | 右欄變體是必填、沒有預設值，狀態改以標記呈現，合併候選清單也不顯示日期。需求標題從「Optional charged-amount trailing variant」改名，列在 delta 的 RENAMED；情境舊標題「Default variant unchanged」改成「Status variant」，`OrderListViewStateTests` 的標記一起改了 |
+| `order-write-integrity` | Concurrent writes to the same entity are serialized through one database | 改寫 | OrderPersistenceError 已不存在，實際型別是 OrderError，`12` 自己的 delta 已改正；`13` 之後會把整個範例換成 OrderRepository.createOrder |
 | `order-write-integrity` | A failed write leaves nothing behind for later writes | 改寫 | 範例表的 renameOrderCampaign 已不存在，改寫訂單開團名稱的操作現在是 CampaignService.renameCampaign，在同一次寫入裡完成 |
 | `persistence-error-contract` | Domain persistence errors preserve semantic failures | 改寫 | OrderService 只重做已提交的寫入，不比對內容，也不丟三種衝突錯誤。兩個衝突情境保留，改以 OrderRepository 描述，和 `13` 的寫法相同 |
 | `persistence-error-contract` | Currency metadata preserves cache and API error categories | 改寫 | App 只讀寫共用資料庫的幣別快取，原文的二選一與 SwiftData 失敗範例都過時。`13` 的 delta 對同一條已有現在就成立的句子，所以四處都照它的寫法；只有 Preview 仍用 SwiftData 的快取。範例內容和已標記的 CurrencyMetadataServiceSaveFailureTests 相符 |
@@ -75,10 +75,10 @@
 | `swift-export-interop` | Long-lived shared work ends through an explicit call | 改寫 | Store 由 Coordinator 在移除元素、資料不能使用或視窗關閉時關閉，持有單一 Store 的型別在釋放時關閉只是保底。範圍限定為 Coordinator 的元素持有的物件，因為 App 層級的啟動 Store 活到 App 結束。舊的情境標題會誤指切換分頁或被蓋住的畫面，那時 Store 不關閉，所以改名 |
 | `swift-export-interop` | Values from shared calls update UI state on the main actor | 改寫 | 串流的元素現在只當成通知，畫面的值一律由重讀目前狀態得到，而且對映結果相等時不指派；原句的「把元素指派給屬性」和現況與 shared-presentation-store 相反 |
 | `system-component-preference` | Replaced components restore the behaviors their hand-built versions lacked | 改寫 | 全 App 唯一的系統搜尋欄設定為常駐顯示，不會隨捲動收合；採用 `15` iOS 情境的同一句 |
-| `system-component-preference` | Deliberately retained hand-built structures provide the behaviors they forgo | 改寫 | 訂單清單已是系統 List，同一張卡片的列也會延後建立，卡片完整是因為每一列依位置畫出自己那一段；只改理由，結果不變。查證時另外發現程式的缺陷：相鄰兩列的交界處，卡片左右外框各內縮約 1.3 pt，要修程式，不是改規格 |
+| `system-component-preference` | Deliberately retained hand-built structures provide the behaviors they forgo | 改寫 | 訂單清單已是系統 List，同一張卡片的列也會延後建立，卡片完整是因為每一列依位置畫出自己那一段；只改理由，結果不變。查證時另外發現程式的缺陷：相鄰兩列的交界處，卡片左右外框各內縮約 1.3 pt，已在 D93 修正 |
 | `test-guard-effectiveness` | Editor form snapshots exclude system date pickers and compare one reference image | 改寫 | 補上深色與最大字級的快照會合併多個區段，以及對照表漏列的其他成本區段；開團與原始訂單區段在一般外觀不只一張，所以寫成至少一張 |
 | `ui-test-element-identity` | Identifiers for dynamic collections | 改寫 | 照片縮圖的 identifier 實際是 orderEdit.photoThumbnail.index.N，條文的例子多拆了一段 |
-| `ui-test-element-identity` | Identifier coverage categories | 改寫 | 只有含輸入框的 alert 與名稱編輯表單的捨棄確認在按鈕掛了 identifier，讀取指示也只有六個畫面有，改成實際的範圍。訂單來源費用列的刪除鈕與部分合併列沒有 identifier，屬於既有的落差 |
+| `ui-test-element-identity` | Identifier coverage categories | 改寫 | 只有含輸入框的 alert 與名稱編輯表單的捨棄確認在按鈕掛了 identifier，讀取指示也只有六個畫面有，改成實際的範圍。原本有四個只有圖示的按鈕沒有 identifier (選項選擇器與付款方式表單的取消鈕、訂單來源費用列與照片縮圖的刪除鈕)，都已補上；部分合併列沒有 identifier，屬於既有的落差 |
 | `ui-test-element-identity` | Accessibility identifier is the sole locator for UI tests | 改寫 | 和「Identifier coverage categories」一起改，否則兩條對 alert 按鈕的要求互相矛盾 (寫條文時另外發現) |
 | `ui-test-launch-harness` | UI test mode activation | 改寫 | 正式版沒有恆為 false 的編譯期常數，啟用判斷與測試程式都只在除錯版編譯，所以改寫成可觀察的結果：帶不帶啟動參數行為都相同 |
 | `ui-test-launch-harness` | Deterministic data seeding by profile | 改寫 | 種子預設直接寫進共用資料庫，只有指定遷移情境時才寫進 UI 測試的 SwiftData，而且檔案式資料庫已有上次的資料時不會重新放種子 |
@@ -346,7 +346,6 @@
 | `text-input-ergonomics` | Text fields place the caret at the end when focus arrives | BLTextField 取得焦點時仍把游標移到結尾 |
 | `text-input-ergonomics` | Numeric fields clear their text when focus arrives | BLNumberField 取得焦點時清空、未輸入則還原，行為不變 |
 | `text-input-ergonomics` | Numeric entry keeps its parsing and write-back behavior | 解析與寫回由 BLNumberFieldDraft 處理，和 `12` 改寫後的內容一致 |
-| `ui-test-element-identity` | Accessibility identifier is the sole locator for UI tests | 12 的 delta 已對齊，例外查詢都集中在共用 helper 與畫面物件 |
 | `ui-test-element-identity` | Identifier naming scheme | 命名形狀與宣告位置和共用命名空間、守門測試一致 |
 | `ui-test-element-identity` | Single source of identifier constants | App 的 identifier 只在共用命名空間宣告，系統的只在 UI 測試支援層宣告 |
 | `ui-test-element-identity` | Selection state is exposed to assistive technology | 狀態 chip 改用 LKChip 並傳入選取狀態，篩選鈕有 isSelected 特徵 |

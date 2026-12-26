@@ -104,7 +104,7 @@ KMP 遷移第 12 個 change (Phase 4 最後一段)，在 `kmp/phase-4-shared-pre
     - VoiceOver (可略過，略過時寫進紀錄)：開團的存檔連續失敗兩次時有沒有再唸一次原因 (`11`)。
   - 驗證：紀錄寫明每項合併條件的結果、兩個回退目標的到期日、備份日期、兩個資料庫的訂單筆數與狀態檔的主要來源；上傳腳本以 0 結束，遠端看得到 tag，TestFlight 顯示可以安裝；PR 的 CI 通過；上列項目逐項有使用者的回報；封存前 `spectra validate` 不再警告找不到目標需求；`git branch -r` 不再有 `kmp/phase-4-` 開頭的分支。
 - [x] 7.6 [after: 7.3] (2.8.0 是切換後唯一的回退目標，出 build 前先確認可以裝回；和 7.4 用同一台模擬器，依序執行) 在 iPhone 17 模擬器演練：以 2.8.0 的 build tag (`ios-v2.8.0-b<build>`) 建出的 build 建立資料 → 覆蓋安裝候選 build，經 Kotlin 的畫面寫入新增、修改 (含照片)、合併、刪除、開團與主檔各至少一筆 → 覆蓋安裝回 2.8.0，確認內容相同並再新增一筆 → 再覆蓋安裝候選 build，確認內容相同而且狀態頁沒有不符。只用模擬器。驗證：每一步的筆數、控制總額與照片雜湊寫進紀錄；任何一步失敗時先修本 change，不合併，也不出 build。合併前 2.8.0 又出了新的 build 時，以新的 tag 重做一次。
-- [ ] 7.7 [after: 7.3] (審查指出 1.3 的盤點沒有逐條清單，補做後才知道哪些條文過時) 依 design「規格盤點以需求標題逐份檢查」逐條判斷描述 Swift 端實作方式的需求，寫成 `spec-inventory.md`；過時的條文在本 change 的 delta 改寫或移除，`13` 至 `15` 的 delta 有同一條時一起改；每個情境對到驗證它的測試並加上標記，沒有測試的補上，不屬於測試範圍的列在下面。驗證：暫存目錄依序封存 `09` 至 `12` 都成功；`spectra validate 12-migrate-orders-and-app-coordinator` 通過；`spectra coverage` 沒有缺口，D94 的一項除外；補上的測試與受影響的 snapshot 0 失敗。
+- [ ] 7.7 [after: 7.3] (審查指出 1.3 的盤點沒有逐條清單，補做後才知道哪些條文過時) 依 design「規格盤點以需求標題逐份檢查」逐條判斷描述 Swift 端實作方式的需求，寫成 `spec-inventory.md`；過時的條文在本 change 的 delta 改寫或移除，`13` 至 `15` 的 delta 有同一條時一起改；每個情境對到驗證它的測試並加上標記，沒有測試的補上，不屬於測試範圍的列在下面。驗證：暫存目錄依序封存 `09` 至 `14` 都成功；`spectra validate 12-migrate-orders-and-app-coordinator` 通過；`spectra coverage` 沒有缺口，D94 的一項除外；補上的測試與受影響的 snapshot 0 失敗。
   - 改寫的需求：
     - `app-layer-boundaries`：「A store-bound view only receives its own feature's store」、「Core and Shared do not reference Feature types」、「The iOS app does not depend on TCA」
     - `app-localization`：「Date section titles follow the time zone that grouped them and the order timestamp follows the environment's time zone」、「Language preference persistence」、「Language selection in Settings」、「Root navigation titles follow the selected App language」
@@ -145,11 +145,8 @@ KMP 遷移第 12 個 change (Phase 4 最後一段)，在 `kmp/phase-4-shared-pre
     - `ui-test-launch-harness`：「Deterministic data seeding by profile」、「Environment injection for time, locale, and identifiers」、「External dependency doubles in UI test mode」、「Test isolation between launches」、「UI test mode activation」
     - `ui-test-support-layer`：「Page object contract」
   - 移除的需求：`leokit-adoption`「Each feature moves to the shared store before it adopts LeoKit」、`order-photo-attachments`「Existing stores migrate with empty photo lists」
-  - spectra-exclude: app-layer-boundaries / The UI test harness lives outside Core | 檔案放在哪個目錄是程式碼結構，執行時觀察不到
   - spectra-exclude: color-system-foundation / System components keep the default accent behavior | 不套用全域 tint 是根畫面沒有寫 tint 修飾、強調色資源檔沒有色值的固定設定，沒有輸入或分支決定它，執行時也只是系統元件的預設外觀，屬於固定樣式與程式碼結構
   - spectra-exclude: control-interaction-feedback / Enabled button is unaffected | 啟用與按下的外觀都是 LeoKit 套件內的固定樣式，App 沒有自己的實作或分支
-  - spectra-exclude: control-touch-target / Photo thumbnail delete control is reachable | 刪除鈕的命中區是 label 上寫死的 44 x 44 框線，圖示大小也是固定值，沒有輸入或分支決定，而且只有訂單表單使用，屬於單一畫面的固定尺寸
-  - spectra-exclude: control-touch-target / Search field clear control is reachable | sheet 內搜尋列的清除鈕以固定的最小尺寸 44 x 44 設在 label 上，沒有輸入或分支決定，屬於固定尺寸
   - spectra-exclude: control-touch-target / Enlarged hit region does not alter layout | 情境比較的是放大命中區之前與之後的版面，放大之前的版面已不存在，測試執行時沒有可以對照的一方
   - spectra-exclude: design-system-color-contrast / Status pill draws text and dot from different tracks | 固定樣式：BLStatusPill 直接寫明文字用 onSurface、圓點用 indicator、底色用 background，沒有分支決定用哪一軌，單元測試也讀不到 SwiftUI 畫面各部分用的顏色
   - spectra-exclude: design-system-color-contrast / Text on a filled background uses the on-indicator track | 撰寫規則：目前正式程式沒有任何地方在 indicator 實心底色上畫文字，執行時沒有可觀察的對象
@@ -157,9 +154,6 @@ KMP 遷移第 12 個 change (Phase 4 最後一段)，在 `kmp/phase-4-shared-pre
   - spectra-exclude: financial-formula-parity / Reviewing fixture coverage | 人工覆核規則：對照檔的案例是否涵蓋清單上的每個邊界，要由審查者比對案例內容與條文，程式執行時沒有這個輸出
   - spectra-exclude: interface-consistency / The status color has a single source | 規定的是呼叫端不可以自己寫狀態與顏色的對應，屬於程式碼結構，執行時只看得到顏色、分不出由哪裡取得，由審查確認
   - spectra-exclude: interface-consistency / Adding a status forces the track to be updated | 由沒有 default 的完整 switch 在編譯期保證，漏掉新狀態時 App 無法編譯，測試沒有機會執行
-  - spectra-exclude: keyboard-dismissal-paths / No non-public identifier matching remains | 對原始碼的檢查：沒有視窗層級手勢，也不比對非公開型別名稱
-  - spectra-exclude: keyboard-dismissal-paths / No background-layer dismissal remains | 對原始碼的檢查：背景層沒有掛收鍵盤手勢
-  - spectra-exclude: kmp-shared-module / Inspecting module dependencies | 情境是執行 Gradle 的依賴清單，屬於建置設定
   - spectra-exclude: kmp-shared-module / Searching for system time zone access | 情境是搜尋 `:core-model` 與 `:domain` 的原始碼，屬於程式碼結構，執行時觀察不到
   - spectra-exclude: leokit-adoption / A color used only by an adopted feature | 驗的是顏色的宣告與資源已從原始碼刪除：仍有引用時編譯就會失敗，沒有引用時執行期沒有任何輸出可以觀察，09 的 task 10.2 也以搜尋結果確認並排除
   - spectra-exclude: order-write-integrity / Reintroducing a shared context is caught | 這是變異檢查：要先把正式程式改成共用同一個 context，再看守護測試是否失敗，一般的測試執行觀察不到

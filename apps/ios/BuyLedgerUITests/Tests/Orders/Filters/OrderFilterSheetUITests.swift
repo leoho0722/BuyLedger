@@ -248,6 +248,7 @@ final class OrderFilterSheetUITests: BLUITestCase {
         XCTAssertFalse(orders.filterCategoryCell("美妝").exists, "搜尋後不應顯示美妝")
     }
 
+    // spectra-scenario: control-touch-target / Search field clear control is reachable
     // spectra-scenario: order-filter-sheet / The clear button empties the search
     /// 驗證篩選 sheet 輸入「食」後清除搜尋，被篩掉的「美妝」恢復顯示，且搜尋欄為空
     ///
@@ -259,12 +260,15 @@ final class OrderFilterSheetUITests: BLUITestCase {
         try XCTSkipUnless(try ordersLayout(in: app) == .compact, "regular 版面由類別選擇器測試覆蓋")
         let filterSheet = try orders.openFilterSheet()
         try filterSheet.typeFilterSearch("食")
+        try requireCondition(filterSheet.hasFilterSearchText, in: app, "輸入後應出現清除鈕")
+        let clearButtonFrame = filterSheet.filterSearchClearButton.frame
 
         // When
         try filterSheet.tapFilterClearSearch()
         try orders.revealFilterCategory("美妝")
 
         // Then
+        XCTAssertTrue(clearButtonFrame.isMinimumHitTarget, "清除鈕至少 44 x 44：\(clearButtonFrame)")
         XCTAssertTrue(orders.filterCategoryCell("美妝").exists, "清除搜尋後應恢復美妝")
         XCTAssertFalse(filterSheet.hasFilterSearchText, "清除搜尋後搜尋欄應為空")
     }
