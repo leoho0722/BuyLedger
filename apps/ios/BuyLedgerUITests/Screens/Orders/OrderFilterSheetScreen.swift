@@ -215,6 +215,15 @@ extension OrderFilterSheetScreen {
         )
     }
 
+    /// 量測元素排版時的大小；sheet 沒有展開到全高時，系統會把整個 sheet 縮小後顯示
+    ///
+    /// - Parameter element: sheet 內的元素
+    /// - Returns: 還原縮小比例的框線，只能用來判斷大小，不能用來比較位置
+    func layoutFrame(of element: XCUIElement) -> CGRect {
+        let scale = filterSheet.frame.width / app.windows.firstMatch.frame.width
+        return element.frame.applying(CGAffineTransform(scaleX: 1 / scale, y: 1 / scale))
+    }
+
     /// 在類別搜尋欄輸入文字
     ///
     /// - Parameters:

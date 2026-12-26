@@ -261,7 +261,7 @@ final class OrderFilterSheetUITests: BLUITestCase {
         let filterSheet = try orders.openFilterSheet()
         try filterSheet.typeFilterSearch("食")
         try requireCondition(filterSheet.hasFilterSearchText, in: app, "輸入後應出現清除鈕")
-        let clearButtonFrame = filterSheet.filterSearchClearButton.frame
+        let clearButtonFrame = filterSheet.layoutFrame(of: filterSheet.filterSearchClearButton)
 
         // When
         try filterSheet.tapFilterClearSearch()
