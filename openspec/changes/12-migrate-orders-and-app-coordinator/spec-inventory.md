@@ -78,7 +78,7 @@
 | `system-component-preference` | Deliberately retained hand-built structures provide the behaviors they forgo | 改寫 | 訂單清單已是系統 List，同一張卡片的列也會延後建立，卡片完整是因為每一列依位置畫出自己那一段；只改理由，結果不變。查證時另外發現程式的缺陷：相鄰兩列的交界處，卡片左右外框各內縮約 1.3 pt，已在 D93 修正 |
 | `test-guard-effectiveness` | Editor form snapshots exclude system date pickers and compare one reference image | 改寫 | 補上深色與最大字級的快照會合併多個區段，以及對照表漏列的其他成本區段；開團與原始訂單區段在一般外觀不只一張，所以寫成至少一張 |
 | `ui-test-element-identity` | Identifiers for dynamic collections | 改寫 | 照片縮圖的 identifier 實際是 orderEdit.photoThumbnail.index.N，條文的例子多拆了一段 |
-| `ui-test-element-identity` | Identifier coverage categories | 改寫 | 只有含輸入框的 alert 與名稱編輯表單的捨棄確認在按鈕掛了 identifier，讀取指示也只有六個畫面有，改成實際的範圍。原本有四個只有圖示的按鈕沒有 identifier (選項選擇器與付款方式表單的取消鈕、訂單來源費用列與照片縮圖的刪除鈕)，都已補上；部分合併列沒有 identifier，屬於既有的落差 |
+| `ui-test-element-identity` | Identifier coverage categories | 改寫 | 只有含輸入框的 alert 與名稱編輯表單的捨棄確認在按鈕掛了 identifier，讀取指示也只有七個畫面有 (開團清單的在審查後補上)，改成實際的範圍。原本有四個只有圖示的按鈕沒有 identifier (選項選擇器與付款方式表單的取消鈕、訂單來源費用列與照片縮圖的刪除鈕)，都已補上；部分合併列沒有 identifier，屬於既有的落差 |
 | `ui-test-element-identity` | Accessibility identifier is the sole locator for UI tests | 改寫 | 和「Identifier coverage categories」一起改，否則兩條對 alert 按鈕的要求互相矛盾 (寫條文時另外發現) |
 | `ui-test-launch-harness` | UI test mode activation | 改寫 | 正式版沒有恆為 false 的編譯期常數，啟用判斷與測試程式都只在除錯版編譯，所以改寫成可觀察的結果：帶不帶啟動參數行為都相同 |
 | `ui-test-launch-harness` | Deterministic data seeding by profile | 改寫 | 種子預設直接寫進共用資料庫，只有指定遷移情境時才寫進 UI 測試的 SwiftData，而且檔案式資料庫已有上次的資料時不會重新放種子 |

@@ -115,7 +115,11 @@ final class FxUITests: BLUITestCase {
         let app = try launch(LaunchOptions(seed: .empty))
         let fx = try FxScreen(app: app).open()
         let dismissedPicker = try fx.openCurrencyPicker()
-        try requireCondition(dismissedPicker.cancelButton.exists, in: app, "獨立 sheet 應有取消鍵")
+        try requireCondition(
+            dismissedPicker.cancelButton.waitForExistence(timeout: 5),
+            in: app,
+            "獨立 sheet 應有取消鍵"
+        )
 
         // When
         try app.dismissSheetBySwipe(dismissedPicker.rootElement)

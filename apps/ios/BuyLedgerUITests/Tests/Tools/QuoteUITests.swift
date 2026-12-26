@@ -111,7 +111,11 @@ final class QuoteUITests: BLUITestCase {
         let quote = try QuoteScreen(app: app).open()
         let currencyCode = try requireValue(quote.sourceCurrencyCode(), in: app, "報價頁來源幣別元素不存在")
         let currencyPicker = try quote.openCurrencyPicker()
-        try requireCondition(currencyPicker.cancelButton.exists, in: app, "獨立 sheet 應有取消鍵")
+        try requireCondition(
+            currencyPicker.cancelButton.waitForExistence(timeout: 5),
+            in: app,
+            "獨立 sheet 應有取消鍵"
+        )
 
         // When
         try app.dismissSheetBySwipe(currencyPicker.rootElement)

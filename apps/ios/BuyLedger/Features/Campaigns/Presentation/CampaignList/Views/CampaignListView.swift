@@ -62,6 +62,7 @@ private extension CampaignListView {
         switch host.viewState.content {
         case .loading:
             ProgressView()
+                .accessibilityIdentifier(BLAccessibilityID.Campaigns.listLoading)
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
 
         case .failed:

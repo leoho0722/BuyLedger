@@ -154,7 +154,6 @@ KMP 遷移第 12 個 change (Phase 4 最後一段)，在 `kmp/phase-4-shared-pre
   - spectra-exclude: financial-formula-parity / Reviewing fixture coverage | 人工覆核規則：對照檔的案例是否涵蓋清單上的每個邊界，要由審查者比對案例內容與條文，程式執行時沒有這個輸出
   - spectra-exclude: interface-consistency / The status color has a single source | 規定的是呼叫端不可以自己寫狀態與顏色的對應，屬於程式碼結構，執行時只看得到顏色、分不出由哪裡取得，由審查確認
   - spectra-exclude: interface-consistency / Adding a status forces the track to be updated | 由沒有 default 的完整 switch 在編譯期保證，漏掉新狀態時 App 無法編譯，測試沒有機會執行
-  - spectra-exclude: kmp-shared-module / Searching for system time zone access | 情境是搜尋 `:core-model` 與 `:domain` 的原始碼，屬於程式碼結構，執行時觀察不到
   - spectra-exclude: leokit-adoption / A color used only by an adopted feature | 驗的是顏色的宣告與資源已從原始碼刪除：仍有引用時編譯就會失敗，沒有引用時執行期沒有任何輸出可以觀察，09 的 task 10.2 也以搜尋結果確認並排除
   - spectra-exclude: order-write-integrity / Reintroducing a shared context is caught | 這是變異檢查：要先把正式程式改成共用同一個 context，再看守護測試是否失敗，一般的測試執行觀察不到
   - spectra-exclude: persistence-error-contract / A persistence-only service exposes the persistence error type | THEN 說的是函式簽名宣告的錯誤型別，由編譯器在編譯期檢查

@@ -23,7 +23,7 @@ cd shared
 ./gradlew check                        # 所有測試、模組分層、KDoc 與 Swift 介面檢查
 ./gradlew testAndroidHostTest          # 只跑 JVM 上的測試，最快
 ./gradlew iosSimulatorArm64Test        # 在 iOS 模擬器上跑
-./gradlew checkModuleLayers            # 只檢查模組依賴、函式庫歸屬、帳本的建立與寫入入口、畫面層引用的型別
+./gradlew checkModuleLayers            # 只檢查模組依賴、函式庫歸屬、帳本的建立與寫入入口、畫面層引用的型別、計算有沒有讀取系統時間
 ./gradlew checkParityFixtures          # 只檢查每個對照檔都有模組負責，以及案例數
 ./gradlew checkKDoc                    # 只檢查每個宣告都有完整的 KDoc
 ./gradlew :bridge:checkSwiftInterface  # 只檢查 Swift 介面
@@ -311,6 +311,7 @@ JDK 的版本只寫在 `gradle/gradle-daemon-jvm.properties`，CI 與 Xcode 的�
 | `checkModuleLayers` 顯示「直接寫入資料庫」 | 帳本的寫入包在 `LedgerWriter.write` 內，並把檔案登記到 `build-logic` 的 `LedgerWriteCallers` |
 | `checkModuleLayers` 顯示 `:presentation`「不可使用」某個型別或「不可用萬用字元匯入」 | 逐一匯入介面與值型別；顯示用的內容以 `LedgerQuerySource` 訂閱，修改改用 `CampaignEdits`、`LookupEdits` 這類介面 |
 | `checkModuleLayers` 顯示「不可 opt in @LedgerAssemblyApi」 | 帳本的物件與 `StoreRuntime` 由 `:bridge` 建立，改以參數接收 |
+| `checkModuleLayers` 顯示「不可讀取系統的時鐘或時區」 | `:core-model` 與 `:domain` 的計算以參數接收 `Instant` 與 `LedgerCalendar` |
 | `checkKDoc` 顯示「缺少…」、「多了…」或「…沒有說明」 | 補上或刪除訊息指出的 KDoc、標籤或標籤後的說明，要寫哪些標籤見 `shared/CLAUDE.md` 的「KDoc」 |
 | `checkKDoc` 顯示「無法檢查…」 | 檢查看不懂那一行的寫法：縮排有誤就修正縮排；是新的語法就在 `build-logic` 的 `KotlinDeclarations.kt` 加上讀法與測試 |
 | 出現數百個 `could not open '…(libkotlin….a.o)'` 警告 | 可以忽略：Kotlin 標準函式庫預先編好的物件檔沒有 `dsymutil` 讀得到的除錯資訊，不影響執行，也不影響自己程式碼的除錯。只在 Debug 重新連結時出現，Release 沒有 |
