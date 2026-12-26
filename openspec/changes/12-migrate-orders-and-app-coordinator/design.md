@@ -1,7 +1,7 @@
 ## Context
 
-- KMP 遷移第 12 個 change，Phase 4 最後一段。工作分支 `kmp/phase-4-shared-presentation-12`，自 `11` 的 PR 分支頂端切出；PR 目標是 `features/kmp-3.0.0`，描述寫明要先合併 `11` 的 PR。合併後 Phase 4 結束 (刪除 `09` 至 `12` 的 phase branch)，出下一個 3.0.0 TestFlight build。
-- 閘門只擋合併與出 build，不擋開工：`11` 的合併與使用者實機確認是合併本 change 的條件 (見「收尾順序與 Phase 4 結束」)；`09` 至 `11` 之後的修正都要併入本分支。
+- KMP 遷移第 12 個 change，Phase 4 最後一段。工作分支 `kmp/phase-4-shared-presentation-12`，自 `11` 的 PR 分支頂端切出；PR 目標是 `features/kmp-3.0.0`，描述寫明要先合併 `11` 的 PR。合併後 Phase 4 結束 (刪除 `09` 至 `12` 的 phase branch)，出 3.0.0 的第一個 TestFlight build，`09` 至 `12` 都在這個 build 確認 (`09` 的 G8)。
+- 閘門只擋合併與出 build，不擋開工：`11` 的合併是合併本 change 的條件 (見「收尾順序與 Phase 4 結束」)；`09` 至 `11` 之後的修正都要併入本分支。
 - 本 change 出的 build 是 Phase 6 進場條件所說「含最後一個 Phase 4 change 的 build」，要走完一輪完整代購 (含照片與合併)、期間每天比對相同 (使用者決定 (2026-12-22))。
 - `09` 至 `11` 完成後的狀態：
   - Kotlin Store：客戶、匯率、報價、總覽、分析、AI 摘要、設定、主檔管理、開團清單、詳情與編輯表單。所有帳本寫入經 `09` 的 Kotlin 提交佇列 (`LedgerWriter`)；反向寫回由 Swift 的 `LedgerWriteCoordinator` 經掛勾執行，序號也由它保存。
@@ -225,10 +225,11 @@
 
 ### 收尾順序與 Phase 4 結束
 
-- 開工條件只有 `11` 的 PR 已開，而且 CI 與獨立審查都通過；實作、測試與審查不必等 `11` 合併。合併本 change 之前，`11` 要已合併並封存，它的 build 使用者已實機確認，狀態頁沒有不符。
-- 依 `kmp-migration-governance`「Each phase closes in a fixed order」：以凍結的 2.7.0 (build 425 以後的 tag，424 缺修正不可使用) 在模擬器演練一次回退 → PR 帶實作與版號、build 號改動 → 合併進 feature branch → 使用者先做 Finder 本機備份 → 從 feature branch 出 build、上傳、標 tag → 使用者實機確認五個分頁 → 才 archive (短命分支經 PR 合併)，之後刪除 `kmp/phase-4-shared-presentation` 與 `-10`、`-11`、`-12`。
+- 開工條件只有 `11` 的 PR 已開，而且 CI 與獨立審查都通過；實作、測試與審查不必等 `11` 合併。合併本 change 之前，`11` 要已合併；`09` 至 `12` 都在本 change 的 build 確認之後才封存。
+- 依 `kmp-migration-governance`「Each phase closes in a fixed order」的共用 build 規則：以凍結的 2.7.0 (build 425 以後的 tag，424 缺修正不可使用) 與 2.8.0 的 tag 在模擬器各演練一次回退 → `09` 至 `12` 的 PR 都只差「前一個 PR 已合併」時依序合併，本 change 的 PR 另外帶版號 3.0.0 與 build 號 → 使用者先做 Finder 本機備份 → 從 feature branch 出 build、上傳、標 tag → 使用者一次確認四個 change 的項目 → `09` 至 `12` 依序 archive (短命分支經 PR 合併)，之後刪除 `kmp/phase-4-shared-presentation` 與 `-10`、`-11`、`-12`。
+- 2.8.0 是切換後唯一的回退目標，而且使用者會從它直接升級到本 change 的 build，所以要另外演練：從 2.8.0 升級、寫入、裝回 2.8.0、再升級，資料都要相同。
 - 這個 build 之後要走完一輪完整代購 (含照片與合併)、期間每天比對相同，才能開始 `13` (使用者決定 (2026-12-22))。
-- 決策來源：依 `01` 的收尾順序與治理規格的 Phase 6 進場條件。
+- 決策來源：依 `01` 的收尾順序與治理規格的 Phase 6 進場條件；四個 change 共用一個 build 是使用者的決定 (`09` 的 G8)。
 
 ## Implementation Contract
 
@@ -259,5 +260,5 @@
 
 ## Migration Plan
 
-- 依「收尾順序與 Phase 4 結束」：使用者先做 Finder 本機備份，再出 3.0.0 的下一個 build；確認後 archive 並刪除 `09` 至 `12` 的 phase branch。
-- 回退：revert 本 change 的 PR (TCA 會隨之回來)；或裝回前一個 3.0.0 build 或 2.8.0。
+- 依「收尾順序與 Phase 4 結束」：使用者先做 Finder 本機備份，再出 3.0.0 的第一個 build；確認後 `09` 至 `12` 依序 archive，並刪除它們的 phase branch。
+- 回退：revert 本 change 的 PR (TCA 會隨之回來)；或裝回 2.8.0。
