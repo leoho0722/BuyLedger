@@ -1,7 +1,7 @@
 ## Context
 
-- KMP 遷移第 11 個 change，Phase 4 第三段。工作分支 `kmp/phase-4-shared-presentation-11`，自 `10` 的 PR 分支頂端切出；PR 目標是 `features/kmp-3.0.0`，描述寫明要先合併 `10` 的 PR，合併後出下一個 3.0.0 TestFlight build。
-- 閘門只擋合併與出 build，不擋開工：`09` 的觀察期與 `10` 的合併都是合併本 change 的條件 (見「開工、合併與收尾順序」)；`09`、`10` 之後的修正都要併入本分支。
+- KMP 遷移第 11 個 change，Phase 4 第三段。工作分支 `kmp/phase-4-shared-presentation-11`，自 `10` 的 PR 分支頂端切出；PR 目標是 `features/kmp-3.0.0`，描述寫明要先合併 `10` 的 PR。和 `09`、`10`、`12` 共用 `12` 的 TestFlight build，不單獨出 build (`09` 的 G8)。
+- 閘門只擋合併與出 build，不擋開工：`10` 的合併是合併本 change 的條件 (見「開工、合併與收尾順序」)；`09`、`10` 之後的修正都要併入本分支。
 - `08` 起共用資料庫是主要來源。`09` 起 TCA 的 Service 與 Kotlin Store 的寫入都經同一個 Kotlin 提交佇列 (`LedgerWriter`)；每筆提交前後以掛勾通知 Swift 的 `LedgerWriteCoordinator`，由它在背景寫回 SwiftData 並保存序號。repository 自己不寫回。
 - `09` 的資料同步：帳本每次寫入後變更序號前進，TCA 的訂單 (`OrdersLoadFeature`)、主檔目錄 (`LookupCatalogFeature`) 與開團 (`CampaignLoadFeature`) 各自收到 `refreshRequested(sequence:)` 後重新載入；序號不說明改了什麼，也不分來源。訂單的整筆存檔帶基底，和資料庫不同時不寫入並回報衝突。
 - `10` 建立 `:capabilities`、環境訊號 (`AppEnvironmentEvents`、`LedgerCalendarSource`)、畫面內選擇器與 alert 放在 Store 狀態的寫法，以及主檔目錄與開團的查詢來源 (`LedgerQueries` 的 `lookups`、`campaigns` 屬性) 和它們的載入故障入口。
@@ -171,11 +171,11 @@
 
 ### 開工、合併與收尾順序
 
-- 開工條件只有 `10` 的 PR 已開，而且 CI 與獨立審查都通過。實作、測試與審查不必等 `09` 的觀察期。
-- 合併與出 build 之前確認 `09` 的 Kotlin 提交佇列觀察：`09` 的 build 使用至少三天、期間每天比對相同，而且改過訂單、開團 (含行事曆提醒) 與主檔各至少一筆，狀態頁的寫入次數隨之增加。不符時停止合併並以 `/spectra-debug` 追查。
-- 收尾依 `kmp-migration-governance`「Each phase closes in a fixed order」：PR 帶實作與版號、build 號改動 → 合併進 feature branch → 裝置備份 → 從 feature branch 出 build、上傳、標 tag → 使用者實機確認主檔與開團 → 才 archive (短命分支經 PR 合併)。
-- 出 build 前要有裝置備份：`09`、`10` 的寫入仍由 Swift 端的畫面發起，本 change 是第一次由 Kotlin Store 直接寫入帳本，屬於治理規格所說「改變寫入方式的 build」。
-- 決策來源：依 `09` 的觀察期設計與 `01` 的收尾順序。
+- 開工條件只有 `10` 的 PR 已開，而且 CI 與獨立審查都通過。
+- Kotlin 提交佇列的觀察併入 `12` 的實機確認：期間改過訂單、開團 (含行事曆提醒) 與主檔各至少一筆，寫入次數隨之增加，每一次比對都沒有不符。合併本 change 之前不必等。
+- 收尾依 `kmp-migration-governance`「Each phase closes in a fixed order」的共用 build 規則：`09` 至 `12` 的 PR 都只差「前一個 PR 已合併」時依序合併，版號與 build 號由 `12` 的 PR 改 → 裝置備份 → 從 feature branch 出 `12` 的 build → 使用者在那個 build 確認主檔與開團 → 四個 change 依序 archive (短命分支經 PR 合併)。
+- 出 `12` 的 build 前要有裝置備份：`09`、`10` 的寫入仍由 Swift 端的畫面發起，本 change 起由 Kotlin Store 直接寫入帳本，屬於治理規格所說「改變寫入方式的 build」。
+- 決策來源：依 `01` 的收尾順序；四個 change 共用一個 build 是使用者的決定 (`09` 的 G8)。
 
 ## Implementation Contract
 
@@ -202,5 +202,5 @@
 
 ## Migration Plan
 
-- 依「開工、合併與收尾順序」：合併後從 feature branch 出 3.0.0 的下一個 build，使用者實機確認後才 archive。
-- 回退：revert 本 change 的 PR；或裝回前一個 3.0.0 build 或 2.8.0 (SwiftData 因寫回而完整)。
+- 依「開工、合併與收尾順序」：合併後不單獨出 build，使用者在 `12` 的 build 確認後才 archive。
+- 回退：revert 本 change 的 PR；或裝回 2.8.0 (SwiftData 因寫回而完整)。
