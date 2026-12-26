@@ -43,7 +43,7 @@ KMP 遷移第 10 個 change (Phase 4 第二段)，在 `kmp/phase-4-shared-presen
   - 依「Swift 公式退場」刪除報價的 Swift 計算與 `quote-pricing` 的 Swift 對照測試，讓 spec「A fixture outlives the Swift implementation of its subject」對 `quote-pricing` 成立。
   - 驗證：依本檔開頭「每組的固定步驟」；`QuoteStoreTest` 涵蓋併入的匯率子層與四個選擇器；`FxStoreTest` 含 33 日圓以 4.4 換算為 7.5 (`quote-pricing-formula`)；`quote-pricing` 的 Kotlin 對照測試通過；對照表中每個被刪的焦點測試都對到宿主或畫面的測試；`resolvedFocus` 的測試涵蓋聚焦的欄位消失、不變與換欄；使用這兩個故障入口的 UI 測試結果不變；同一個容器同時取用訂單與主檔兩個查詢來源時，各自讀到正確的內容。
   - 量測輸入時的重算 (`09` 整體審查交接)：以 `SharedStoreHostPerformanceTests` 的方法，在報價畫面連續輸入金額與利潤率，記錄每按一鍵主執行緒忙碌的時間，並和 2.8.0 的 TCA 畫面以同一個操作比較。變慢或超過 100 毫秒時，把畫面拆成只收自己欄位值的子 view 再量一次；採用的寫法寫進 `apps/ios/CLAUDE.md`，數字寫進 `shared/README.md`。
-- [ ] 3.2 [after: 3.1] (試點驗收在換 Store 之後、其餘各組之前) 依 design「搬移的組別、宿主形狀與 Root 流程的改接」的第二個試點條件驗收：使用者在實機 (iPhone 12) 的報價各金額欄連續輸入數字，包含「12.5」、清空、沒有輸入就離開與換欄。驗證：游標不跳，清空與還原的行為與 2.8.0 相同 (使用者回報)；不通過時停止並 `/spectra-ingest` 調整 `09` 的 Store 或宿主，不開始 3.3。
+- [ ] 3.2 [after: 3.1] (按鍵量測通過才請使用者確認) 依 design「搬移的組別、宿主形狀與 Root 流程的改接」的第二個試點條件驗收：使用者在 `12` 的 build 於報價各金額欄連續輸入數字，包含「12.5」、清空、沒有輸入就離開與換欄。和 `12` 的 7.5 同一次進行 (`09` 的 G8)。驗證：游標不跳，清空與還原的行為與 2.8.0 相同 (使用者回報)；不通過時以 `kmp/phase-4-fix-<m>` 修正 Store 或宿主，重出 build 後再確認。
 - [x] 3.3 [after: 3.2] (同一組畫面，接上共用 Store 之後才套) 套 LeoKit：匯率與報價畫面。讓 spec `dynamic-type-adaptation`「大金額維持一行」的情境對匯率結果與建議售價成立 (S10)。驗證：依「每組的固定步驟」；最大字級的 snapshot 以六位數以上的金額確認維持一行、沒有截斷；UI automation 實測匯率查詢、幣別切換、報價輸入與建議售價 (截圖紀錄)。
 
 ## 4. 第二組：總覽與分析
@@ -66,9 +66,10 @@ KMP 遷移第 10 個 change (Phase 4 第二段)，在 `kmp/phase-4-shared-presen
 - [x] 7.1 [after: 6.2] (文件寫最終狀態) 更新 `apps/ios/README.md`、`apps/ios/CLAUDE.md`、`shared/CLAUDE.md` (平台能力一覽與形狀、留在 Swift 的匯率與幣別清單規則逐條列出、依 design「命名」寫 `Store` 後綴的例外、平台能力只經 `IosPlatformBindings`，寫回不在其中；輸入文字與焦點的分界；新增查詢來源與故障入口的位置；Swift 公式退場後 fixture 由 Kotlin 維護)、`shared/fixtures/parity/README.md` (哪些主題已只剩 Kotlin) 與 `shared/fixtures/platform/` 的說明。依 root `CLAUDE.md`「文件同步」逐列檢查 `git status --short`。驗證：主對話內容審查；紀錄寫明結論。
   - spectra-exclude: kmp-migration-governance / Opening Phase 3 too early | 合併與出 build 的流程，由人與 GitHub 執行，App 的測試觀察不到；`08` 的 4.6、4.7 核對並記錄
   - spectra-exclude: kmp-migration-governance / The shadow phase covers every listed operation within a few days | 同上；`08` 的 4.6 以資料遷移狀態頁的回報記錄
+  - spectra-exclude: kmp-migration-governance / The primary-store build covers every listed operation within a few days | 同上；`09` 的 11.9 以資料遷移狀態頁的回報記錄
   - spectra-exclude: kmp-migration-governance / The shadow phase finds a problem while a later change is in development | 同上；觀察期出現不符時才會發生
   - spectra-exclude: kmp-migration-governance / Starting Android before the iOS release change | 開工與合併的順序，由 `14` 的 1.1、`13` 的合併紀錄核對
   - spectra-exclude: kmp-migration-governance / A finding contradicts a later design | 規劃的流程，發現時以 ingest 改後面 change 的文件，提交紀錄即為證據
 - [x] 7.2 [after: 7.1] (驗收在文件完成後的最終狀態上跑) 主對話跑全部 iOS 單元測試、snapshot、受影響的 UI 測試類別 (六個畫面、匯率與主檔目錄的載入失敗、Root 導覽，類別名稱列在紀錄) 與 `cd shared && ./gradlew check`。驗證：全部 0 失敗且執行數大於 0。
 - [x] 7.3 [after: 7.2] (每個提交的閘門只看一個提交，開 PR 前還要審過整體) 審查本 change 的整體 diff：未參與實作的子代理執行 `/code-review`，`fable-arch-reviewer` 另外審架構 (新增 `:capabilities` 模組與平台能力介面)，讓 `kmp-migration-governance` 的「Every pull request of a phase branch is reviewed independently before it opens」成立。驗證：審查者、每項發現與取捨寫進紀錄；必修項目修正並重跑受影響的測試。
-- [ ] 7.4 [after: 7.3] (審查後才能合併與出 build) 依 design「收尾順序」：開 PR (實作與版號、build 號改動，描述寫明要先合併 `09` 的 PR) → 核對合併條件：`09` 已合併並封存，它的 build 使用者已實機確認；在 App Store Connect 查 2.7.0 與前一個 3.0.0 build 的 TestFlight 到期日，早於本 change 預定出 build 日加 14 天的，依 `kmp-migration-governance`「Every rollback target build stays installable」先重新上傳 → CI 通過後由主對話合併進 feature branch → 從 feature branch 出 3.0.0 的下一個 build，使用者確認後上傳並標 tag → 使用者實機逐畫面確認 → 在短命分支 archive 並開 PR，由主對話合併。驗證：紀錄寫明每項合併條件的結果與兩個回退目標的到期日；PR 的 CI 通過；使用者實機確認 (使用者回報)；archive 的 PR 合併。
+- [ ] 7.4 [after: 7.3] (審查後才能合併) 依 design「收尾順序」：開 PR (描述寫明要先合併 `09` 的 PR) → 核對合併條件：`09` 已合併，`11`、`12` 的 PR 也都只差「前一個 PR 已合併」→ CI 通過後由主對話合併進 feature branch → 使用者在 `12` 的 build 逐畫面確認 (和 `12` 的 7.5 同一次) → 和 `09`、`11`、`12` 依序在短命分支 archive 並開 PR，由主對話合併。本 change 不單獨出 build，版號、備份與回退目標的到期日都在 `12` 的 7.5。驗證：紀錄寫明每項合併條件的結果；PR 的 CI 通過；使用者實機確認 (使用者回報)；archive 的 PR 合併。
