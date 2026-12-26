@@ -243,6 +243,27 @@ App 不再使用 `EXCHANGE_RATE_API_KEY`，保留空值即可：匯率供應商�
 
 同目錄的 `GoogleService-Info.example.plist` 是只給 CI 用的佔位範本，**本機開發請勿拿它覆蓋真實的 `GoogleService-Info.plist`**。產品組合與隱私清單的規則見 [`.claude/rules/ios-firebase-privacy.md`](../../.claude/rules/ios-firebase-privacy.md)。
 
+#### App Check debug token (模擬器連後端)
+
+模擬器不支援 App Attest，Debug 建置改用 debug token 向後端證明身分，沒有在 Firebase 登記過的 token 會被拒絕，匯率工具顯示「無法完成 App 驗證」。每台模擬器預設各自產生一個，清除模擬器後就會換新，所以固定使用同一個，存放在 macOS 鑰匙圈：
+
+1. 在 Firebase Console → Security → App Check → Apps → BuyLedger 的 iOS App → ⋮ → Manage debug tokens 新增一個 token，由主控台產生內容並複製。
+2. 存進鑰匙圈，執行後貼上 token (輸入時不會顯示)：
+
+   ```bash
+   security add-generic-password -U -a simulator -s com.leoho.BuyLedger.app-check-debug-token -w
+   ```
+
+3. 以正式模式啟動已安裝的 App，腳本會把 token 放進環境變數 `AppCheckDebugToken`：
+
+   ```bash
+   BL_SIM=<模擬器識別碼> BL_OUT=<暫存資料夾> .claude/skills/verify/scripts/sim-ui.sh launch
+   ```
+
+- `build-and-run` 與直接點 App 圖示都不會帶入 token，建置後要再以第 3 步啟動一次。從 Xcode 執行時，在自己複製的 scheme 加上同名的環境變數，並取消勾選 Shared；**不要加在 repo 內共用的 scheme，那會把 token 提交出去**。
+- **debug token 等同通行證，也能通過正式環境的驗證**：不寫進檔案、log、對話、issue 或 PR，外流時在同一個主控台畫面刪除並換新。
+- 換來的 App Check token 會保留 1 小時，剛成功連線過的模擬器換成錯的 debug token 也不會立刻失敗。
+
 ### 3. Build & Run
 
 日常 build / run / test 用 `mobilebuildmcp` CLI；結構化測試結果與需要中斷長時間操作的情境改用它的 MCP server (`mobilebuildmcp mcp`)。UI 自動化走 CLI 的 `ui-automation` 子指令 (MCP server 預設未啟用這個 workflow)。下列指令一律從 repo 根目錄執行：
