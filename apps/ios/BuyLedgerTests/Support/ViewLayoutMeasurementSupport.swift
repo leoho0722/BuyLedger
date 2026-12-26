@@ -143,12 +143,12 @@ extension ViewLayoutMeasurementSupport {
         ///
         /// - Parameters:
         ///   - quietDuration: 連續無新樣本湧入的安靜區間門檻 (預設 50 毫秒)
-        ///   - timeout: 總逾時上限 (預設 1 秒)
+        ///   - timeout: 總逾時上限 (預設 10 秒)；收斂後立刻返回，上限只在機器忙碌時用到
         /// - Returns: 在總期限內且安靜區間未越過期限之收斂快照樣本；若逾時、未收斂或無樣本則回傳 `nil`
         /// - Throws: 等待過程中任務被取消時丟出 `CancellationError`
         func waitForStable(
             quietDuration: Duration = .milliseconds(50),
-            timeout: Duration = .seconds(1)
+            timeout: Duration = .seconds(10)
         ) async throws -> Sample? {
             let clock = ContinuousClock()
             let deadline = clock.now + timeout
