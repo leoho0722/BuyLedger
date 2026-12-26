@@ -889,16 +889,16 @@ code:
 -->
 
 ---
-### Requirement: Campaign-to-event link with timestamp is stored in local SwiftData
+### Requirement: Campaign-to-event link with timestamp is stored apart from the campaign
 
-The system SHALL persist, per campaign, the calendar event identifier together with the user-chosen reminder timestamp in a dedicated local SwiftData record, separate from the Campaign domain type. The Campaign domain type MUST NOT carry the calendar event identifier or the reminder timestamp, because both are device-local data.
+The system SHALL persist, per campaign, the calendar event identifier together with the user-chosen reminder timestamp in a dedicated record of the primary ledger store on the device, separate from the Campaign domain type. While writes are written back to the other store, the record SHALL be written back in the same way. The Campaign domain type MUST NOT carry the calendar event identifier or the reminder timestamp, because both are device-local data.
 
 The link record SHALL NOT outlive its campaign: deleting a campaign SHALL remove its link record in the same persistence operation that removes the campaign. A link record SHALL NOT be left pointing at an event identifier that has already been deleted; when a reminder is rebuilt, the new event SHALL be created and the link updated before the previous event is removed, so that an interruption leaves at worst a duplicate calendar entry rather than a link pointing at nothing.
 
-#### Scenario: Link and timestamp persist across launches in SwiftData
+#### Scenario: Link and timestamp persist across launches
 
 - **WHEN** a reminder is created for a campaign
-- **THEN** the campaign's event identifier and reminder timestamp are stored in their own SwiftData record and are available after relaunch, without adding any field to the Campaign domain type
+- **THEN** the campaign's event identifier and reminder timestamp are stored in their own record and are available after relaunch, without adding any field to the Campaign domain type
 
 #### Scenario: Deleting the campaign removes its link
 
@@ -909,116 +909,6 @@ The link record SHALL NOT outlive its campaign: deleting a campaign SHALL remove
 
 - **WHEN** a reminder is rebuilt and removal of the previous event fails after the new event has been created
 - **THEN** the link record refers to the newly created event and the failure is reported
-
-
-<!-- @trace
-source: remove-data-model-codegen
-updated: 2026-11-15
-code:
-  - apps/ios/BuyLedgerTests/Guards/ActionGrouping/ActionGroupingScanTests.swift
-  - apps/ios/BuyLedger/Core/Domain/Generated/CampaignStatus.generated.swift
-  - shared/data-model/schema/CustomerTier.yaml
-  - apps/ios/BuyLedger/Core/Domain/LedgerOrder.swift
-  - shared/data-model/README.md
-  - shared/data-model/fixtures/expected/swift/SampleGrade.generated.swift
-  - shared/data-model/generator/bun.lock
-  - shared/data-model/fixtures/expected/swift/SampleSequence.generated.swift
-  - CLAUDE.md
-  - shared/data-model/fixtures/expected/swift/SampleMetadata.generated.swift
-  - shared/data-model/fixtures/expected/typescript/SampleProfile.ts
-  - shared/data-model/fixtures/expected/kotlin/SamplePreference.kt
-  - shared/data-model/schema/OrderStatus.yaml
-  - shared/data-model/generator/tsconfig.json
-  - apps/ios/BuyLedger/Core/Domain/CurrencyCode.swift
-  - apps/ios/BuyLedger/Features/Insights/Domain/InsightsStats+Trend.swift
-  - .github/workflows/ci.yml
-  - apps/ios/BuyLedgerTests/Guards/TaskFinishConventionScanTests.swift
-  - shared/data-model/fixtures/expected/typescript/SampleTag.ts
-  - shared/data-model/generator/package.json
-  - shared/data-model/schema/PaymentReceiptStatus.yaml
-  - apps/ios/BuyLedgerTests/Guards/LayerBoundary/LayerBoundaryScanner.swift
-  - shared/data-model/fixtures/expected/kotlin/SampleQuote.kt
-  - apps/ios/BuyLedgerTests/Core/Persistence/PersistedValueShapeTests.swift
-  - shared/data-model/fixtures/expected/swift/SampleQuote.generated.swift
-  - apps/ios/BuyLedger/Core/Domain/Generated/CurrencyCode.generated.swift
-  - apps/ios/BuyLedger/Core/Domain/PaymentMethodInfo.swift
-  - shared/data-model/fixtures/expected/typescript/SampleQuote.ts
-  - shared/data-model/schema/LedgerCustomer.yaml
-  - shared/data-model/fixtures/codegen.yaml
-  - shared/data-model/fixtures/expected/typescript/SamplePreference.ts
-  - shared/data-model/schema/LedgerOrderItem.yaml
-  - AGENTS.md
-  - apps/ios/BuyLedger/Core/Domain/FxRateSnapshot.swift
-  - apps/ios/BuyLedgerTests/Guards/BottomBarPlacementScanTests.swift
-  - shared/data-model/fixtures/expected/swift/SamplePreference.generated.swift
-  - shared/data-model/fixtures/expected/swift/SampleStatus.generated.swift
-  - shared/data-model/fixtures/expected/typescript/SampleStatus.ts
-  - apps/ios/README.md
-  - apps/ios/BuyLedger/Core/Domain/Generated/LedgerOrderItem.generated.swift
-  - shared/data-model/fixtures/expected/kotlin/SampleSequence.kt
-  - shared/data-model/fixtures/schema/sample-enums.yaml
-  - apps/ios/BuyLedgerTests/Guards/AccessibilityConventionScanTests.swift
-  - README.md
-  - apps/ios/BuyLedger/Core/Domain/CustomerTier.swift
-  - shared/data-model/fixtures/expected/typescript/SampleMetadata.ts
-  - apps/ios/BuyLedger/Features/Insights/Domain/InsightsTrend.swift
-  - apps/ios/BuyLedgerTests/Guards/Scanning/SwiftSourceFiles.swift
-  - shared/data-model/fixtures/expected/swift/SampleReceipt.generated.swift
-  - apps/ios/CLAUDE.md
-  - apps/ios/BuyLedger/Core/Domain/Generated/LedgerCustomer.generated.swift
-  - apps/ios/BuyLedger/Core/Domain/LedgerOrderItem.swift
-  - apps/ios/BuyLedgerTests/Guards/NumericInputGroupingScanTests.swift
-  - apps/ios/BuyLedger/Core/Domain/Generated/FxRateSnapshot.generated.swift
-  - shared/data-model/fixtures/schema/sample-orders.yaml
-  - shared/data-model/schema/CurrencyCode.yaml
-  - apps/ios/BuyLedger/Core/Domain/CampaignStatus.swift
-  - apps/ios/BuyLedger/Core/Domain/Generated/PaymentReceiptStatus.generated.swift
-  - shared/data-model/fixtures/expected/typescript/SampleOrder.ts
-  - shared/data-model/fixtures/expected/typescript/SampleReceipt.ts
-  - shared/data-model/schema/Money.yaml
-  - shared/data-model/schema/PaymentMethodInfo.yaml
-  - shared/data-model/CLAUDE.md
-  - shared/data-model/fixtures/expected/kotlin/SampleMetadata.kt
-  - apps/ios/BuyLedger/Core/Domain/Generated/PaymentMethodInfo.generated.swift
-  - shared/data-model/fixtures/expected/kotlin/SampleTag.kt
-  - shared/data-model/fixtures/schema/sample-trait-matrix.yaml
-  - .archify/architecture-buyledger-20261115-181531/candidate.json
-  - apps/ios/BuyLedger/Core/Domain/Generated/LedgerOrder.generated.swift
-  - shared/data-model/codegen.yaml
-  - shared/data-model/fixtures/expected/kotlin/SampleProfile.kt
-  - shared/data-model/fixtures/expected/kotlin/SampleReceipt.kt
-  - shared/data-model/fixtures/expected/kotlin/SampleStatus.kt
-  - apps/ios/BuyLedger/Features/Insights/Domain/InsightsStats.swift
-  - .archify/architecture-buyledger-20261115-181531/buyledger.html
-  - .archify/architecture-buyledger-20261024-115559/candidate.json
-  - apps/ios/BuyLedger/Core/Domain/Generated/OrderStatus.generated.swift
-  - shared/data-model/fixtures/expected/swift/SampleProfile.generated.swift
-  - shared/data-model/fixtures/expected/kotlin/SampleGrade.kt
-  - shared/data-model/generator/src/datamodel-gen.ts
-  - .archify/architecture-buyledger-20261024-115559/buyledger.html
-  - apps/ios/BuyLedger/Core/Domain/Generated/Money.generated.swift
-  - shared/data-model/fixtures/expected/swift/SampleTag.generated.swift
-  - shared/data-model/fixtures/expected/typescript/SampleSequence.ts
-  - shared/data-model/schema/FxRateSnapshot.yaml
-  - apps/ios/BuyLedger/Core/Domain/LedgerCustomer.swift
-  - apps/ios/BuyLedger/Core/Domain/OrderStatus.swift
-  - apps/ios/BuyLedger/Core/Domain/Campaign.swift
-  - shared/data-model/schema/Campaign.yaml
-  - shared/data-model/schema/LedgerOrder.yaml
-  - apps/ios/BuyLedgerTests/Guards/ViewAnimationSwitchScanTests.swift
-  - apps/ios/BuyLedger/Core/Domain/Generated/CustomerTier.generated.swift
-  - shared/data-model/fixtures/expected/kotlin/SampleOrder.kt
-  - apps/ios/BuyLedgerTests/Guards/ActionGrouping/ActionGroupingScanner.swift
-  - apps/ios/BuyLedgerTests/Guards/AccessibilityIdentifier/AccessibilityIdentifierScanTests.swift
-  - shared/data-model/schema/CampaignStatus.yaml
-  - apps/ios/BuyLedger/Core/Domain/Generated/Campaign.generated.swift
-  - shared/data-model/fixtures/expected/typescript/SampleGrade.ts
-  - apps/ios/BuyLedgerTests/Guards/LayerBoundary/LayerBoundaryTests.swift
-  - shared/data-model/fixtures/expected/swift/SampleOrder.generated.swift
-  - apps/ios/BuyLedger/Core/Domain/PaymentReceiptStatus.swift
-tests:
-  - shared/data-model/generator/test/datamodel-gen.test.ts
--->
 
 ---
 ### Requirement: Reminder creation failure is reported distinctly from permission denial
