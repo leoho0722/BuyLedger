@@ -184,6 +184,7 @@ Resources:
       RetentionInDays: 30
 
   # 只能讀已存的匯率，以及取得交給 Anthropic 的身分 token；不能讀取任何 secret
+  # Anthropic 的規則比對這個角色的完整 ARN：改名之後每次換發都會被拒絕，要先建立新的規則並更新 ANTHROPIC_FEDERATION_RULE_ID
   ApiRole:
     Type: AWS::IAM::Role
     Properties:

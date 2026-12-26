@@ -150,7 +150,9 @@ func TestExchangeFailuresAreCategorized(t *testing.T) {
 		"種類不是 Bearer":       {200, providertest.TokenBody(token, map[string]any{"token_type": "DPoP"}), "malformed-token"},
 		"沒有剩餘時間":            {200, providertest.TokenBody(token, map[string]any{"expires_in": nil}), "malformed-token"},
 		"剩餘時間不是整數":          {200, providertest.TokenBody(token, map[string]any{"expires_in": "3600"}), "malformed-token"},
-		"剩餘時間不到 300 秒":      {200, providertest.TokenBody(token, map[string]any{"expires_in": 299}), "malformed-token"},
+		"剩餘時間不到 300 秒":      {200, providertest.TokenBody(token, map[string]any{"expires_in": 299}), "short-lifetime"},
+		"剩餘時間是 0":           {200, providertest.TokenBody(token, map[string]any{"expires_in": 0}), "malformed-token"},
+		"剩餘時間是負數":           {200, providertest.TokenBody(token, map[string]any{"expires_in": -1}), "malformed-token"},
 		"沒有權限欄位":            {200, providertest.TokenBody(token, map[string]any{"scope": nil}), "malformed-token"},
 		"權限太大":              {200, providertest.TokenBody(token, map[string]any{"scope": "workspace:developer"}), "wrong-scope"},
 		"除了呼叫模型還有其他權限":      {200, providertest.TokenBody(token, map[string]any{"scope": "workspace:inference workspace:developer"}), "wrong-scope"},
@@ -180,7 +182,7 @@ func TestLifetimeIsJudgedWhenTheExchangeEnds(t *testing.T) {
 			t.Fatalf("%d 秒的 token 花 2 秒換到，還剩 300 秒，應該可以使用：%v", seconds, err)
 		}
 		if !usable {
-			requireCategory(t, err, "malformed-token")
+			requireCategory(t, err, "short-lifetime")
 		}
 	}
 }

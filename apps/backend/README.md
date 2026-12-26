@@ -121,6 +121,8 @@ Secret 的內容就是 Key 本身，不是 JSON，不含空白與換行。
 | `unusable rates skipped` | 供應商給了不能用的匯率，`currencies` 是略過的幣別 |
 | `malformed stored data ignored` | 已存的資料損壞，這次執行會查詢並覆寫 |
 
+`errorCode` 是 `credential_unavailable` 時，`category` 是 `no-token` (沒有 token 可以發放) 或 `token-expiring` (記憶體內的剩不到 5 分鐘)。換不到新 token 的原因在同一個執行個體、30 秒內較早的那筆 `access token exchange failed`。
+
 `errorCode` 是 `app_check_invalid` 時，`category` 說明 token 為什麼沒有通過：
 
 | 分類 | 意義 |
@@ -239,8 +241,8 @@ Secret 的內容就是 Key 本身，不是 JSON，不含空白與換行。
 
 6. **Anthropic (尚未演練)**：需要組織的 admin 角色。每個環境各做一次，issuer 兩個環境共用，只登記一次。
    1. 建立只給這個環境使用的工作區，並確認三件事，發放期間都要一直成立：**工作區沒有其他用途、設好每月花費上限與通知、選單以外的模型群組速率上限是 0**。token 會發給 App，也就可能被取出，能用掉多少由這三件事限制。速率上限約 1 小時後才生效。
-   2. 在 Workload identity 頁面選 Connect workload → AWS，登記上一步的 issuer 網址，並建立這個環境專用的 service account。它只加入這個環境的工作區。
-   3. 建立規則。畫面預填的權限與期限不是我們要的，每一欄都照下表改：
+   2. 在 Workload identity 頁面選 Connect workload → AWS。精靈會一次建立 issuer (上一步的網址)、這個環境專用的 service account 與規則。service account 只加入這個環境的工作區。
+   3. 規則的每一欄都照下表填，畫面預填的權限與期限不是我們要的：
 
       | 欄位 | 值 |
       | --- | --- |
@@ -248,10 +250,12 @@ Secret 的內容就是 Key 本身，不是 JSON，不含空白與換行。
       | 身分 (`subject_prefix`) | `arn:aws:iam::<AccountId>:role/buyledger-backend-<環境>-api`，結尾不加 `*`，加了會變成只比對開頭 |
       | 權限 (`oauth_scope`) | `workspace:inference` |
       | 期限 (`token_lifetime_seconds`) | `3600` |
-      | 工作區 | 這個環境的工作區，只選一個 |
+      | 工作區 | 這個環境的工作區，只選一個。不可以選組織的預設工作區：每個 service account 都自動屬於它，暫停會沒有作用 |
       | service account | 上面建立的那一個 |
 
-   4. 建立之後再逐項核對一次，尤其是工作區：綁錯工作區時照樣換得到 token，部署的檢查看不出來，但花費上限不會生效。
+   4. 精靈最後會等待第一次換發，最多 15 分鐘。還沒部署時一定等不到，可以直接離開，建立的東西都會保留。
+   5. 記下規則的識別碼 (`fdrl_` 開頭)，下一步要輸入。
+   6. 再逐項核對一次規則，尤其是工作區：綁錯工作區時照樣換得到 token，部署的檢查看不出來，但花費上限不會生效。
 7. **secret**：在每個 environment 的 Environment secrets 輸入。不要放在 repository secrets，那裡任何 workflow 都讀得到，也不受核准限制。
 
    | 名稱 | `backend-test` | `backend-production` | 內容 |
@@ -387,7 +391,7 @@ iOS App 目前也內建 ExchangeRate-API 的 Key，可能和後端用的是同�
 
 | 情況 | 做法 | 恢復 |
 | --- | --- | --- |
-| 暫停 | 在 Anthropic 把這個環境的 service account 移出工作區 | 確認三件事都成立後加回工作區，不必部署 |
+| 暫停 | 在 Anthropic 把這個環境的 service account 移出工作區 | 確認三件事都成立後加回工作區，不必部署。暫停期間部署過時，另外重新執行最後那一次，它成功之後才能回復到那個版本 |
 | 永久停用 | 在 Anthropic 封存這個環境的規則 | 建立新的規則，更新 `ANTHROPIC_FEDERATION_RULE_ID`，再重新部署 |
 
 - 已發出的 token 最多 1 小時後才全部失效。要更快停止時，把工作區的花費上限降到已使用的金額以下。
@@ -405,12 +409,12 @@ iOS App 目前也內建 ExchangeRate-API 的 Key，可能和後端用的是同�
 
 | 分類 | 處理 |
 | --- | --- |
-| `exchange-rejected` | 刻意暫停時屬於正常，不要改設定。其他情況到 Anthropic 的 Workload identity 頁面查看 authentication history：`match_subject_prefix` 是規則的身分和函式的角色不符；完全沒有紀錄時，通常是 `ANTHROPIC_FEDERATION_RULE_ID` 或 `ANTHROPIC_ORGANIZATION_ID` 填錯 |
-| `wrong-scope`、`short-lifetime` | 規則的權限或期限和第一次設定第 6 步的表不同 |
+| `exchange-rejected` | 刻意暫停時屬於正常，不要改設定。其他情況到 Anthropic 的 Workload identity 頁面查看 authentication history：`match_subject_prefix` 是規則的身分和函式的角色不符，改過 `ApiRole` 的名稱時要建立新的規則；完全沒有紀錄時，通常是 `ANTHROPIC_FEDERATION_RULE_ID` 或 `ANTHROPIC_ORGANIZATION_ID` 填錯 |
+| `wrong-scope`、`short-lifetime` | 規則的權限或期限和第一次設定第 6 步的表不同。規則已經設成 3600 仍出現 `short-lifetime` 時，是 JWT 的期限太短，從程式查起 |
 | `credential-rejected` | 換得到 token，但 Anthropic 不接受它。確認規則的工作區，以及 service account 還在這個工作區 |
 | `federation-disabled` | 執行第一次設定的第 5 步 |
 | `access-denied` | 函式的角色不能簽發 JWT。確認 `bootstrap.yaml` 已部署最新的版本 |
-| `session-too-short` | 函式的 AWS 憑證剩不到 30 分鐘，重新執行一次。一再發生時要縮短 JWT 的期限 |
+| `session-too-short` | 函式的 AWS 憑證剩不到 30 分鐘，重新執行一次。一再發生時要縮短 JWT 的期限：程式與 `ApiRole` 一起改，`FunctionBoundary` 維持原值，它也套用在執行中的舊版 |
 | `malformed-token`、`aws-…`、`panic`、`unknown`、`internal` | 程式的問題或 Anthropic 改了格式，從 log 與程式查起 |
 | `無法判斷` | 函式逾時或沒有正常回應，看 `api` 函式的 log |
 | `cloud-unavailable`、`exchange-unavailable`、`provider-unavailable`、`timeout`、`unreachable` | AWS 或 Anthropic 暫時不能用，部署照常成功，摘要寫明**還沒有驗證**。之後重新執行一次來確認 |
@@ -478,7 +482,7 @@ aws cloudformation wait stack-delete-complete --region ap-northeast-1 --stack-na
 | 訊息 | 處理 |
 | --- | --- |
 | `查不到 environment …`、`沒有核准者`、`允許管理員略過核准`、`沒有以名稱限制可以部署的分支`、`允許了不該部署的分支或標籤` | 補上第 1 步的設定後重新執行 |
-| `這些設定沒有值，或含有空白` | 重新輸入列出的 secret |
+| `這些設定沒有值，或格式不對` | 重新輸入列出的 secret。常見原因是填到別的欄位，或複製時帶到看不見的空白 |
 | `AI 供應商的憑證檢查失敗` | 見「AI 供應商的憑證檢查失敗」 |
 | 停在 Assume the deployment role | `AWS_DEPLOY_ROLE_ARN` 不對，或 repo 改過名稱。改名後重新部署兩個環境的 `bootstrap.yaml` |
 | `… 是舊的版本`、`… 沒有 …`，並請你重新部署 `infra/bootstrap.yaml` | 依「修改 `bootstrap.yaml`」重新部署 |

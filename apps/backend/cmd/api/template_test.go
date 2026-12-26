@@ -3,6 +3,7 @@ package main
 import (
 	"maps"
 	"slices"
+	"strconv"
 	"testing"
 	"time"
 
@@ -85,10 +86,19 @@ func TestAlarmsCountTheLogOfTheProgram(t *testing.T) {
 	requireCounts("讀取資料表失敗", 0, 0, 0)
 }
 
-// 權限只允許一個對象與最長的期限，程式要求的不同時，每次換發都會被拒絕
+// 權限只允許一個對象與最長的期限，程式要求的超出時，每次換發都會被拒絕
+//
+// 角色和程式一起部署，期限要相同；權限上限由使用者另外部署，也套用在執行中的舊版，所以縮短期限時它維持原值
 func TestTemplateAllowsTheIdentityTokenOfTheProgram(t *testing.T) {
 	f := newFixture(t)
 	f.requestToken(t)
+	seconds := func(value any) int {
+		number, err := strconv.Atoi(value.(string))
+		if err != nil {
+			t.Fatal(err)
+		}
+		return number
+	}
 	calls := f.aws.Calls("GetWebIdentityToken")
 	if len(calls) != 1 {
 		t.Fatalf("取得身分 token %d 次", len(calls))
@@ -106,9 +116,10 @@ func TestTemplateAllowsTheIdentityTokenOfTheProgram(t *testing.T) {
 		}
 		condition := statements[index].Condition
 		audience := condition["ForAllValues:StringEquals"].(map[string]any)["sts:IdentityTokenAudience"]
-		seconds := condition["NumericLessThanEquals"].(map[string]any)["sts:DurationSeconds"]
-		if calls[0].Input["Audience.member.1"] != audience || calls[0].Input["DurationSeconds"] != seconds {
-			t.Errorf("%s 允許 %v 與 %v 秒，程式要求的是 %v", owner, audience, seconds, calls[0].Input)
+		longest := seconds(condition["NumericLessThanEquals"].(map[string]any)["sts:DurationSeconds"])
+		requested := seconds(calls[0].Input["DurationSeconds"])
+		if calls[0].Input["Audience.member.1"] != audience || requested > longest || owner == "ApiRole" && requested != longest {
+			t.Errorf("%s 允許 %v 與 %d 秒，程式要求的是 %v", owner, audience, longest, calls[0].Input)
 		}
 	}
 }

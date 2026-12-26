@@ -54,7 +54,7 @@ func (c credentialCheck) attempt(ctx context.Context) (err error) {
 		return err
 	}
 	if token.ExpiresAt.Sub(c.now()) < minimumRuleLifetime {
-		return failure.New("short-lifetime", nil)
+		return failure.New(failure.ShortLifetime, nil)
 	}
 	return c.confirm(ctx, token.Value)
 }

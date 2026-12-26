@@ -15,6 +15,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/leoho0722/BuyLedger/apps/backend/internal/failure"
 	"github.com/leoho0722/BuyLedger/apps/backend/internal/providertest"
 	"github.com/leoho0722/BuyLedger/apps/backend/internal/templatetest"
 )
@@ -280,11 +281,11 @@ func TestCredentialCheckDecidesTheDeployment(t *testing.T) {
 		}, failed, []string{"無法判斷", "Sandbox.Timedout"}},
 		"函式的錯誤沒有種類": {func(r *run) { r.invoke(true, `{"errorMessage":"example-detail"}`) }, failed, []string{"無法判斷"}},
 	}
-	for _, name := range []string{"cloud-unavailable", "exchange-unavailable", "provider-unavailable", "timeout", "unreachable"} {
+	for _, name := range failure.TemporaryCategories {
 		cases[name] = outcome{category(name), unavailable, []string{name, "還沒有驗證"}}
 	}
 	for _, name := range []string{
-		"federation-disabled", "session-too-short", "aws-ValidationError", "malformed-token", "wrong-scope", "short-lifetime", "credential-rejected", "panic", "unknown",
+		"federation-disabled", "session-too-short", "aws-ValidationError", "malformed-token", "wrong-scope", failure.ShortLifetime, "credential-rejected", "panic", "unknown",
 	} {
 		cases[name] = outcome{category(name), failed, []string{name}}
 	}
@@ -559,6 +560,49 @@ func TestAppIDsMustMatchTheirPlatform(t *testing.T) {
 }
 
 // ---- require-settings.sh ----
+
+// 填錯欄位的識別碼要在這裡就擋下：到了換發才失敗時，新版已經上線
+//
+// U+00A0 從網頁複製時常常混進來，看起來和空白一樣，函式會因此無法啟動
+func TestSettingInTheWrongFormatIsNamed(t *testing.T) {
+	const (
+		rule         = "ANTHROPIC_FEDERATION_RULE_ID"
+		organization = "ANTHROPIC_ORGANIZATION_ID"
+		other        = "FIREBASE_PROJECT_ID"
+	)
+	for name, test := range map[string]struct {
+		setting, value string
+		allowed        bool
+	}{
+		"規則":             {rule, "fdrl_example", true},
+		"規則欄位填了組織":       {rule, "00000000-0000-0000-0000-000000000000", false},
+		"規則欄位填了服務帳號":     {rule, "svac_example", false},
+		"規則只有開頭":         {rule, "fdrl_", false},
+		"規則前面多了文字":       {rule, "ID:fdrl_example", false},
+		"規則結尾有 U+00A0":   {rule, "fdrl_example\u00a0", false},
+		"組織":             {organization, "00000000-0000-0000-0000-00000000abCD", true},
+		"組織欄位填了規則":       {organization, "fdrl_example", false},
+		"組織少了一段":         {organization, "00000000-0000-0000-000000000000", false},
+		"組織結尾多了文字":       {organization, "00000000-0000-0000-0000-000000000000/", false},
+		"其他設定":           {other, "example-project", true},
+		"其他設定中間有 U+00A0": {other, "example\u00a0project", false},
+		"其他設定有全形字元":      {other, "example－project", false},
+		"其他設定有控制字元":      {other, "example\x01", false},
+	} {
+		t.Run(name, func(t *testing.T) {
+			t.Parallel()
+			r := newRun(t)
+			r.env = map[string]string{test.setting: test.value, "LC_ALL": "en_US.UTF-8"}
+			output, succeeded := r.script("require-settings.sh", test.setting)
+			if succeeded != test.allowed || strings.Contains(output, test.setting) == test.allowed {
+				t.Fatalf("得到 %v：%s", succeeded, output)
+			}
+			if strings.Contains(output, test.value) {
+				t.Errorf("印出了設定的值：%s", output)
+			}
+		})
+	}
+}
 
 func TestMissingSettingIsNamed(t *testing.T) {
 	r := newRun(t)

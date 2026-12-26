@@ -79,11 +79,14 @@ func TestEveryRouteHasItsOwnLimit(t *testing.T) {
 	}
 }
 
-// identityTokenLimits 是取得身分 token 的三個條件，函式的角色與權限上限要相同
+// identityTokenLimits 是取得身分 token 的三個條件，seconds 是最長的期限
 //
+// 日後縮短期限時只改函式的角色：權限上限也套用在執行中的舊版，縮小它會讓舊版立刻換不到 token。
 // 用 ForAnyValue 時，同時指定另一個服務也會通過；少了 Null，沒有指定對象也會通過；加上 IfExists，沒有指定期限也會通過
-const identityTokenLimits = "map[ForAllValues:StringEquals:map[sts:IdentityTokenAudience:https://api.anthropic.com] " +
-	"Null:map[sts:IdentityTokenAudience:false] NumericLessThanEquals:map[sts:DurationSeconds:1800]]"
+func identityTokenLimits(seconds int) string {
+	return fmt.Sprintf("map[ForAllValues:StringEquals:map[sts:IdentityTokenAudience:https://api.anthropic.com] "+
+		"Null:map[sts:IdentityTokenAudience:false] NumericLessThanEquals:map[sts:DurationSeconds:%d]]", seconds)
+}
 
 // 接受外部請求的函式就算有漏洞，也只拿得到自己需要的：已存的匯率，以及交給 AI 供應商的身分
 func TestTheRequestFunctionHasNothingItDoesNotNeed(t *testing.T) {
@@ -95,7 +98,7 @@ func TestTheRequestFunctionHasNothingItDoesNotNeed(t *testing.T) {
 	for _, statement := range template.Statements(t, "ApiRole") {
 		if identity := slices.Contains(statement.Actions, "sts:GetWebIdentityToken"); identity != slices.Contains(statement.Resources, "*") {
 			t.Errorf("%v 的資源是 %v", statement.Actions, statement.Resources)
-		} else if identity && (len(statement.Actions) != 1 || fmt.Sprint(statement.Condition) != identityTokenLimits) {
+		} else if identity && (len(statement.Actions) != 1 || fmt.Sprint(statement.Condition) != identityTokenLimits(1800)) {
 			t.Errorf("取得身分 token 的條件是 %v", statement.Condition)
 		}
 	}
@@ -107,6 +110,18 @@ func TestProviderIdentifiersAreHidden(t *testing.T) {
 	for _, name := range []string{"AnthropicFederationRuleId", "AnthropicOrganizationId"} {
 		if parameters[name]["NoEcho"] != true {
 			t.Errorf("%s 沒有設定 NoEcho", name)
+		}
+	}
+}
+
+// 兩個識別碼交換時，部署會成功，但每次換發都被拒絕
+func TestProviderIdentifiersReachTheRightSetting(t *testing.T) {
+	template := Load(t)
+	for variable, parameter := range map[string]string{
+		"ANTHROPIC_FEDERATION_RULE_ID": "AnthropicFederationRuleId", "ANTHROPIC_ORGANIZATION_ID": "AnthropicOrganizationId",
+	} {
+		if value := template.Property(t, "ApiFunction", "Environment", "Variables", variable); value != parameter {
+			t.Errorf("%s 的值來自 %v，應為 %s", variable, value, parameter)
 		}
 	}
 }
@@ -269,7 +284,7 @@ func TestPermissionsStayInsideTheEnvironment(t *testing.T) {
 		"DeployRole iam:PassRole":                 "map[StringEquals:map[iam:PassedToService:cloudformation.amazonaws.com]]",
 		"ExecutionRole cloudwatch:PutMetricAlarm": "map[ForAllValues:StringEquals:map[cloudwatch:AlarmActions:AlarmTopic]]",
 		// 這個動作沒有資源可以指定，由條件限制對象與期限
-		"FunctionBoundary sts:GetWebIdentityToken": identityTokenLimits,
+		"FunctionBoundary sts:GetWebIdentityToken": identityTokenLimits(1800),
 	}
 	forbidden := []string{
 		"cloudwatch:PutCompositeAlarm", "cloudwatch:PutLogAlarm", "iam:AttachRolePolicy", "iam:DeleteRolePermissionsBoundary",

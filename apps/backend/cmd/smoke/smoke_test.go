@@ -212,6 +212,13 @@ func TestProductionChecksOnlyRejection(t *testing.T) {
 	if !strings.HasSuffix(output.String(), "- 冒煙測試 (沒有 token)：通過\n") {
 		t.Errorf("摘要是 %q", output)
 	}
+
+	b.openRoute = "GET /v1/currencies"
+	err := s.run(context.Background())
+	if err == nil {
+		t.Fatal("沒有拒絕請求時應該失敗")
+	}
+	requireFailureInSummary(t, output, "沒有 token", err)
 }
 
 // 供應商停擺時不擋下不相關的修正，但要寫明還沒有驗證；設定錯誤則一定要失敗
@@ -246,6 +253,7 @@ func TestCredentialIsConfirmedWithTheProvider(t *testing.T) {
 				if err == nil || !strings.Contains(err.Error(), "AI 摘要的憑證") || !strings.Contains(err.Error(), test.failure) {
 					t.Fatalf("得到 %v，應該指出 %q", err, test.failure)
 				}
+				requireFailureInSummary(t, output, "有 token", err)
 			} else if err != nil {
 				t.Fatal(err)
 			}
@@ -263,7 +271,7 @@ func TestCredentialIsConfirmedWithTheProvider(t *testing.T) {
 }
 
 func TestUnansweredConfirmationIsNotAFailure(t *testing.T) {
-	for _, category := range []string{"timeout", "unreachable"} {
+	for _, category := range failure.TemporaryCategories {
 		s, output, _ := newSmoke(t, &backend{})
 		s.confirm = func(context.Context, string) error { return failure.New(category, nil) }
 		if err := s.run(context.Background()); err != nil {
@@ -272,6 +280,14 @@ func TestUnansweredConfirmationIsNotAFailure(t *testing.T) {
 		if !strings.Contains(output.String(), "還沒有驗證** ("+category+")") {
 			t.Errorf("摘要沒有寫明 %s：%s", category, output)
 		}
+	}
+}
+
+// requireFailureInSummary 確認摘要的最後一行寫出失敗與原因，它和前一項檢查的結果分開判斷
+func requireFailureInSummary(t *testing.T, output *bytes.Buffer, kind string, err error) {
+	t.Helper()
+	if want := "- **冒煙測試 (" + kind + ")：失敗**，" + err.Error() + "\n"; !strings.HasSuffix(output.String(), want) {
+		t.Fatalf("摘要沒有 %q：%s", want, output)
 	}
 }
 
@@ -298,6 +314,7 @@ func TestFailuresNameTheStep(t *testing.T) {
 			if err == nil || !strings.Contains(err.Error(), test.step) {
 				t.Fatalf("得到 %v，應該指出 %q", err, test.step)
 			}
+			requireFailureInSummary(t, output, "有 token", err)
 			requireNoSecrets(t, s, output.String(), err)
 		})
 	}
@@ -310,6 +327,7 @@ func TestUnreachableBackendIsReportedWithoutItsAddress(t *testing.T) {
 	if err == nil {
 		t.Fatal("連不上時應該失敗")
 	}
+	requireFailureInSummary(t, output, "有 token", err)
 	requireNoSecrets(t, s, output.String(), err)
 }
 

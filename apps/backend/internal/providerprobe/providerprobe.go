@@ -19,11 +19,8 @@ const (
 	apiVersion = "2026-10-21"
 )
 
-// 確認失敗的分類，連線失敗的分類由 internal/failure 決定
-const (
-	categoryUnavailable = "provider-unavailable"
-	categoryRejected    = "credential-rejected"
-)
+// categoryRejected 代表供應商不接受 token，其餘的分類由 internal/failure 決定
+const categoryRejected = "credential-rejected"
 
 // Prober 確認 access token 能不能使用
 type Prober struct {
@@ -61,7 +58,7 @@ func (p *Prober) Confirm(ctx context.Context, token string) error {
 	defer response.Body.Close()
 	switch status := response.StatusCode; {
 	case failure.IsTemporary(status):
-		return failure.New(categoryUnavailable, nil)
+		return failure.New(failure.ProviderUnavailable, nil)
 	case status < http.StatusOK || status >= http.StatusMultipleChoices:
 		return failure.New(categoryRejected, nil)
 	}

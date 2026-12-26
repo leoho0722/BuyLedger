@@ -32,9 +32,6 @@ const (
 	maxResponseBytes = 1 << 20
 )
 
-// temporaryCategories 是供應商暫時不能用的分類，這時不能判斷設定對不對
-var temporaryCategories = []string{"provider-unavailable", "timeout", "unreachable"}
-
 // errNoCredential 代表後端回報目前沒有可以發放的憑證
 var errNoCredential = errors.New("狀態碼是 503，後端沒有可以發放的憑證")
 
@@ -106,32 +103,43 @@ var routes = []struct{ method, path string }{
 	{http.MethodPost, "/v1/ai-credentials"},
 }
 
+// run 執行所有檢查並把結果寫進 job 摘要；失敗也要寫，才能和前一個步驟的憑證檢查分開判斷
 func (s *smoke) run(ctx context.Context) error {
-	if err := s.checkRejection(ctx); err != nil {
-		return err
+	name := "冒煙測試 (沒有 token)"
+	if s.authenticated {
+		name = "冒煙測試 (有 token)"
 	}
-	if !s.authenticated {
-		return s.summarize("- 冒煙測試 (沒有 token)：通過")
+	unconfirmed, err := s.check(ctx)
+	switch {
+	case err != nil:
+		// 摘要也寫不進去時，仍回報原本的失敗
+		_ = s.summarize("- **" + name + "：失敗**，" + err.Error())
+		return err
+	case unconfirmed != "":
+		return s.summarize("- **" + name + "：其餘通過，AI 摘要的憑證還沒有驗證** (" + unconfirmed + ")")
+	default:
+		return s.summarize("- " + name + "：通過")
+	}
+}
+
+// check 依序執行每一項檢查，在第一個失敗停下；unconfirmed 是憑證還沒有驗證的原因
+func (s *smoke) check(ctx context.Context) (unconfirmed string, err error) {
+	if err := s.checkRejection(ctx); err != nil || !s.authenticated {
+		return "", err
 	}
 	token, err := s.exchangeToken(ctx, false)
 	if err != nil {
-		return fmt.Errorf("換取 App Check token：%w", err)
+		return "", fmt.Errorf("換取 App Check token：%w", err)
 	}
 	s.passed("換取 App Check token")
 	if err := s.checkData(ctx, token); err != nil {
-		return err
+		return "", err
 	}
-	unconfirmed, err := s.checkCredential(ctx)
+	unconfirmed, err = s.checkCredential(ctx)
 	if err != nil {
-		return fmt.Errorf("AI 摘要的憑證：%w", err)
+		return "", fmt.Errorf("AI 摘要的憑證：%w", err)
 	}
-	if err := s.repeatCredentials(ctx); err != nil {
-		return err
-	}
-	if unconfirmed != "" {
-		return s.summarize("- **冒煙測試 (有 token)：其餘通過，AI 摘要的憑證還沒有驗證** (" + unconfirmed + ")")
-	}
-	return s.summarize("- 冒煙測試 (有 token)：通過")
+	return unconfirmed, s.repeatCredentials(ctx)
 }
 
 func (s *smoke) passed(step string) { fmt.Fprintf(s.output, "通過：%s\n", step) }
@@ -246,7 +254,7 @@ func (s *smoke) checkCredential(ctx context.Context) (unconfirmed string, err er
 	default:
 		if err := s.confirm(ctx, token); err != nil {
 			category := failure.CategoryOf(err)
-			if !slices.Contains(temporaryCategories, category) {
+			if !slices.Contains(failure.TemporaryCategories, category) {
 				return "", fmt.Errorf("供應商不接受 (%s)", category)
 			}
 			unconfirmed = category

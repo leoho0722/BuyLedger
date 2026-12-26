@@ -40,13 +40,12 @@ const (
 	maxResponseBytes = 64 << 10
 )
 
-// 換發的失敗分類，部署流程以它分辨供應商暫時不能用與我們自己的設定錯誤
+// 換發的失敗分類，其餘的由 internal/failure 決定
 const (
-	categoryUnavailable = "exchange-unavailable"
-	categoryRejected    = "exchange-rejected"
-	categoryMalformed   = "malformed-token"
-	categoryWrongScope  = "wrong-scope"
-	categoryInternal    = "internal"
+	categoryRejected   = "exchange-rejected"
+	categoryMalformed  = "malformed-token"
+	categoryWrongScope = "wrong-scope"
+	categoryInternal   = "internal"
 )
 
 // Token 是一個 access token 與它的到期時間
@@ -132,7 +131,7 @@ func (e *Exchanger) send(ctx context.Context, assertion string) ([]byte, error) 
 	defer response.Body.Close()
 	switch status := response.StatusCode; {
 	case failure.IsTemporary(status):
-		return nil, failure.New(categoryUnavailable, nil)
+		return nil, failure.New(failure.ExchangeUnavailable, nil)
 	case status < http.StatusOK || status >= http.StatusMultipleChoices:
 		return nil, failure.New(categoryRejected, nil)
 	}
@@ -159,12 +158,15 @@ func (e *Exchanger) parse(body []byte, start time.Time) (Token, error) {
 	token := Token{Value: response.AccessToken, ExpiresAt: start.Add(time.Duration(response.ExpiresIn) * time.Second)}
 	unprintable := func(c rune) bool { return c <= ' ' || c > '~' }
 	if token.Value == "" || strings.ContainsFunc(token.Value, unprintable) || !strings.EqualFold(response.TokenType, "Bearer") ||
-		response.Scope == "" || token.ExpiresAt.Sub(e.now()) < minimumLifetime {
+		response.Scope == "" || response.ExpiresIn <= 0 {
 		return Token{}, failure.New(categoryMalformed, nil)
 	}
 	// 規則設錯時，權限過大的 token 不可以送到手機
 	if response.Scope != inferenceScope {
 		return Token{}, failure.New(categoryWrongScope, nil)
+	}
+	if token.ExpiresAt.Sub(e.now()) < minimumLifetime {
+		return Token{}, failure.New(failure.ShortLifetime, nil)
 	}
 	return token, nil
 }

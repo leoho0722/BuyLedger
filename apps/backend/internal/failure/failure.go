@@ -5,6 +5,21 @@ package failure
 
 import "errors"
 
+// 服務暫時不能用的分類，這時不能判斷設定對不對
+const (
+	CloudUnavailable    = "cloud-unavailable"
+	ExchangeUnavailable = "exchange-unavailable"
+	ProviderUnavailable = "provider-unavailable"
+	Timeout             = "timeout"
+	Unreachable         = "unreachable"
+)
+
+// TemporaryCategories 是上面的每一種，部署時遇到它們只警告；scripts/check-ai-credential.sh 寫了同一份
+var TemporaryCategories = []string{CloudUnavailable, ExchangeUnavailable, ProviderUnavailable, Timeout, Unreachable}
+
+// ShortLifetime 代表換到的 token 有效時間太短，要修正規則的期限
+const ShortLifetime = "short-lifetime"
+
 // Error 是帶有分類的失敗
 type Error struct {
 	category string

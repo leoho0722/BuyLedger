@@ -16,11 +16,8 @@ var awsCategories = map[string]string{
 	"ResourceNotFound":                      "not-found",
 	"OutboundWebIdentityFederationDisabled": "federation-disabled",
 	"SessionDurationEscalation":             "session-too-short",
-	"RegionalSignerUnavailable":             categoryCloudUnavailable,
+	"RegionalSignerUnavailable":             CloudUnavailable,
 }
-
-// categoryCloudUnavailable 代表 AWS 暫時不能處理請求，不是我們的設定錯誤
-const categoryCloudUnavailable = "cloud-unavailable"
 
 // FromAWS 把 AWS SDK 的錯誤轉成分類；AWS 的錯誤代碼是固定的名稱，可以記錄，訊息則帶有資源名稱
 func FromAWS(err error) *Error {
@@ -35,7 +32,7 @@ func FromAWS(err error) *Error {
 	case known != "":
 		return New(known, err)
 	case throttled, errors.As(err, &response) && response.HTTPStatusCode() >= http.StatusInternalServerError:
-		return New(categoryCloudUnavailable, err)
+		return New(CloudUnavailable, err)
 	case code != "":
 		return New("aws-"+code, err)
 	default:

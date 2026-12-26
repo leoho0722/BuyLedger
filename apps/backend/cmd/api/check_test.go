@@ -4,6 +4,8 @@ import (
 	"bytes"
 	"context"
 	"encoding/json"
+	"os"
+	"regexp"
 	"strings"
 	"testing"
 	"time"
@@ -28,6 +30,21 @@ func (f *fixture) requireCheck(t *testing.T, want string) {
 	t.Helper()
 	if got := strings.TrimSpace(string(f.invoke(t, []byte(checkEvent)))); got != want {
 		t.Fatalf("檢查的結果是 %s，應為 %s", got, want)
+	}
+}
+
+// 名稱只改了一邊時，函式會把它當成沒有 App Check token 的請求，部署要到真的執行才會發現
+func TestTheDeploymentScriptSendsTheCheckEvent(t *testing.T) {
+	script, err := os.ReadFile("../../scripts/check-ai-credential.sh")
+	if err != nil {
+		t.Fatal(err)
+	}
+	payload := regexp.MustCompile(`--payload '([^']+)'`).FindSubmatch(script)
+	if payload == nil {
+		t.Fatal("腳本沒有送出事件")
+	}
+	if got := strings.TrimSpace(string(newFixture(t).invoke(t, payload[1]))); got != checkPassed {
+		t.Fatalf("檢查的結果是 %s", got)
 	}
 }
 
@@ -73,7 +90,7 @@ func TestCheckReportsWhyItFailed(t *testing.T) {
 		"其他 AWS 錯誤":    {identity(400, "ValidationError"), "aws-ValidationError"},
 		"供應商暫時不能換發":    {exchange(503, nil), "exchange-unavailable"},
 		"供應商拒絕換發":      {exchange(401, nil), "exchange-rejected"},
-		"剩餘時間不到 300 秒": {exchange(200, map[string]any{"expires_in": 299}), "malformed-token"},
+		"剩餘時間不到 300 秒": {exchange(200, map[string]any{"expires_in": 299}), "short-lifetime"},
 		"權限不對":         {exchange(200, map[string]any{"scope": "workspace:developer"}), "wrong-scope"},
 		"規則的期限是 600 秒": {exchange(200, map[string]any{"expires_in": 600}), "short-lifetime"},
 		"規則的期限差一點":     {exchange(200, map[string]any{"expires_in": 3499}), "short-lifetime"},
