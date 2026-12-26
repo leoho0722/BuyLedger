@@ -65,7 +65,7 @@ Secret 的內容就是 Key 本身，不是 JSON，不含空白與換行。
 
 ## 更新匯率的執行方式與結果
 
-排程以 `{}` 執行：資料還沒到期就不查詢供應商。以 `{"force": true}` 執行時一定查詢供應商，並重新讀取 Key，用來確認剛換上的 Key 能用。
+排程以 `{}` 執行：資料還沒到期就不查詢供應商。以 `{"force": true}` 執行時一定查詢供應商，用來確認剛換上的 Key 能用。每次要查詢供應商時都重新讀取 Key，不在記憶體保留；讀不到時這次執行以失敗結束。
 
 成功時回傳結果的 JSON：
 
@@ -116,7 +116,6 @@ Secret 的內容就是 Key 本身，不是 JSON，不含空白與換行。
 | `startup failed` | 設定不完整所以沒有啟動，`reason` 指出原因 |
 | `access token exchange failed` | 換不到新的 AI 摘要 token，`category` 是原因。記憶體內的還能用時請求仍是 200，**只有這裡看得出來** |
 | `ai credential check failed` | 部署流程的檢查失敗，`category` 是原因。不計入警報，部署會自己失敗 |
-| `secret reload failed, using previous value` | `refresh-rates` 讀不到新的 Key，仍使用舊的 |
 | `app check key reload failed, using previous keys` | 下載不到新的驗證公鑰。Firebase 剛好更換簽章金鑰時，真的 App 也會被拒絕 |
 | `unusable rates skipped` | 供應商給了不能用的匯率，`currencies` 是略過的幣別 |
 | `malformed stored data ignored` | 已存的資料損壞，這次執行會查詢並覆寫 |
@@ -339,7 +338,7 @@ aws cloudformation describe-stacks --region ap-northeast-1 \
 
 ### 操作
 
-標題寫著「尚未演練」的步驟是依設計寫成的，還沒有實際執行過。其餘的只在測試環境執行過，正式環境特有的核准與祖先檢查、停用舊的 Key 都還沒有實際做過。
+寫著「尚未演練」的步驟是依設計寫成的，還沒有實際執行過。其餘的只在測試環境執行過，正式環境特有的核准與祖先檢查、停用舊的 Key 都還沒有實際做過。
 
 **同一時間只有一個正式部署在等待核准**：它會擋住較新的部署與回復，所以要部署別的版本時，先拒絕 (Reject) 或取消舊的那一個。沒有處理的核准在 30 天後失敗。
 
@@ -385,7 +384,7 @@ iOS App 目前也內建 ExchangeRate-API 的 Key，可能和後端用的是同�
 
 #### AI 摘要的 token 疑似外洩
 
-單一 token 不必處理：它最多 1 小時後失效，而且只能呼叫模型，用量受工作區的花費與速率上限限制。
+單一 token 不必處理：它最多 1 小時後失效，過期後 Anthropic 一律回 401；而且它只能呼叫模型，用量受工作區的花費與速率上限限制。
 
 懷疑有人不經過 App 持續取得 token 時，暫停發放。
 
@@ -395,14 +394,14 @@ iOS App 目前也內建 ExchangeRate-API 的 Key，可能和後端用的是同�
 
 | 情況 | 做法 | 恢復 |
 | --- | --- | --- |
-| 暫停 | 在 Anthropic 主控台的 Service accounts 頁面 (`platform.claude.com/keys/service-accounts`) 點選這個環境的帳戶，在工作區清單那一列的選單選「從工作區移除」 | 確認三件事都成立後，在同一頁選「新增至工作區」，角色選 Workspace Developer，不必部署。暫停期間部署過時，另外重新執行最後那一次，它成功之後才能回復到那個版本 |
+| 暫停 | 在 Anthropic 主控台的 Service accounts 頁面 (`platform.claude.com/keys/service-accounts`) 點選這個環境的帳戶，在工作區清單那一列的選單選「從工作區移除」 | 確認三件事都成立後，在同一頁選「新增至工作區」，角色選 Workspace Developer，不必部署。暫停期間部署過時 (尚未演練)，另外重新執行最後那一次，它成功之後才能回復到那個版本 |
 | 永久停用 (尚未演練) | 在 Anthropic 封存這個環境的規則 | 建立新的規則，更新 `ANTHROPIC_FEDERATION_RULE_ID`，再重新部署 |
 
 - 移出工作區後，已發出的 token 約 1 至 2 分鐘內就會被 Anthropic 以 403 拒絕；加回後約 1 分鐘恢復，還沒到期的 token 也能繼續使用。主控台的說明寫已發出的 token 在到期前仍有效，所以確定全部失效的時間以移出後 1 小時為準。
-- 後端最慢約 30 分鐘後才會發現：在那之前它照常發放記憶體內的 token，App 從 Anthropic 得到 403。之後每次換發都以 `exchange-rejected` 失敗，1 小時內第三次失敗時寄出警報，屬於正常；記憶體內的 token 剩不到 5 分鐘時改回 503。
+- 後端最慢約 30 分鐘後才會發現：在那之前它照常發放記憶體內的 token，App 從 Anthropic 得到 403。之後每次換發都以 `exchange-rejected` 失敗，1 小時內第三次失敗時寄出警報，屬於正常；記憶體內的 token 剩不到 5 分鐘時改回 503，之後 5 分鐘內有 5 次以上時，後端錯誤的警報也會寄出，同樣屬於正常。
 - 期間 AI 摘要會失敗，匯率與帳本不受影響。
-- 花費上限不當成停用方式：它只接受整數，最低 US$1，達到上限的回應與多久生效還沒有實測。
-- 期間部署的結果如下，部署最後失敗不代表新版沒有上線：
+- 花費上限涵蓋這種 token，但不當成停用方式：它只接受整數，最低 US$1，達到上限的回應與多久生效還沒有實測。
+- 期間部署的結果如下，部署最後失敗不代表新版沒有上線。還沒有在暫停期間實際部署過，測試環境的結果是以填錯規則識別碼的部署確認的：
 
 | 暫停的環境 | 測試環境的部署 | 正式環境的部署 |
 | --- | --- | --- |
@@ -420,7 +419,7 @@ iOS App 目前也內建 ExchangeRate-API 的 Key，可能和後端用的是同�
 | `credential-rejected` | 換得到 token，但 Anthropic 不接受它。確認規則的工作區，以及 service account 還在這個工作區 |
 | `federation-disabled` | 執行第一次設定的第 5 步 |
 | `access-denied` | 函式的角色不能簽發 JWT。確認 `bootstrap.yaml` 已部署最新的版本 |
-| `session-too-short` | 函式的 AWS 憑證剩不到 30 分鐘，重新執行一次。一再發生時要縮短 JWT 的期限：token 的期限最多是它的兩倍，所以規則的期限、更新的門檻與檢查要求的 3,500 秒也要一起縮短，先修改規格再改程式與 `ApiRole`。`FunctionBoundary` 維持原值，它也套用在執行中的舊版 |
+| `session-too-short` | 函式的 AWS 憑證剩不到 30 分鐘，重新執行一次。實測時剛啟動的執行個體約有 12 小時，之後等速遞減，正常情況不會發生。一再發生時要縮短 JWT 的期限：token 的期限最多是它的兩倍，所以規則的期限、更新的門檻與檢查要求的 3,500 秒也要一起縮短，先修改規格再改程式與 `ApiRole`。`FunctionBoundary` 維持原值，它也套用在執行中的舊版 |
 | `malformed-token`、`aws-…`、`panic`、`unknown`、`internal` | 程式的問題或 Anthropic 改了格式，從 log 與程式查起 |
 | `無法判斷` | 函式逾時或沒有正常回應，看 `api` 函式的 log |
 | `cloud-unavailable`、`exchange-unavailable`、`provider-unavailable`、`timeout`、`unreachable` | AWS 或 Anthropic 暫時不能用，部署照常成功，摘要寫明**還沒有驗證**。之後重新執行一次來確認 |

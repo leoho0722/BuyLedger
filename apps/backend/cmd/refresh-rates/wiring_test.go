@@ -108,6 +108,14 @@ func (f *fixture) requireCleanLog(t *testing.T) {
 	}
 }
 
+// requireCause 確認 log 寫出內部失敗的原因：分類是 internal 時，操作手冊要靠它排查
+func (f *fixture) requireCause(t *testing.T, cause string) {
+	t.Helper()
+	if !strings.Contains(f.log.String(), `"cause":"`+cause+`"`) {
+		t.Fatalf("log 沒有原因 %s：%s", cause, f.log.String())
+	}
+}
+
 // 部署流程寫入新的 Key 後強制執行，結果要能證明用的是剛寫入的版本
 func TestForcedRunUsesTheNewestKeyAndReportsItsVersion(t *testing.T) {
 	f := newFixture(t)
@@ -142,11 +150,18 @@ func TestEveryRunReadsTheKeyAgain(t *testing.T) {
 			t.Fatalf("得到成功 %v %+v，應使用 %s", succeeded, report, value.VersionID)
 		}
 	}
-	// 讀不到時以失敗結束，不使用上一次的 Key
-	f.aws.Fail("AccessDeniedException")
-	if report, succeeded := f.invoke(t, `{}`); succeeded || report.KeyVersionID != "" {
+	// 只有 Key 讀不到、資料表正常時以失敗結束，不使用上一次的 Key
+	sent := len(f.upstream.headers)
+	f.aws.Fail("AccessDeniedException", "GetSecretValue")
+	report, succeeded := f.invoke(t, `{}`)
+	want := rates.ItemReport{ID: "rates#TWD", Outcome: rates.OutcomeFailed, Category: "internal", HasStoredData: true}
+	if succeeded || report.KeyVersionID != "" || len(report.Items) == 0 || report.Items[0] != want {
 		t.Fatalf("讀不到 Key 時得到成功 %v %+v", succeeded, report)
 	}
+	if reads := len(f.aws.Calls("GetSecretValue")); reads != 3 || len(f.upstream.headers) != sent {
+		t.Fatalf("讀取 Key %d 次，讀不到之後查詢了 %d 次", reads, len(f.upstream.headers)-sent)
+	}
+	f.requireCause(t, "access-denied")
 	f.requireCleanLog(t)
 }
 
@@ -170,11 +185,12 @@ func TestFailedRunReportsEveryItem(t *testing.T) {
 
 func TestDeniedSecretIsReportedWithoutItsName(t *testing.T) {
 	f := newFixture(t)
-	f.aws.Fail("AccessDeniedException")
+	f.aws.Fail("AccessDeniedException", "GetSecretValue")
 	report, succeeded := f.invoke(t, `{"force":true}`)
 	if succeeded || len(report.Items) != 2 || report.Items[0].Category != "internal" {
 		t.Fatalf("得到成功 %v %+v", succeeded, report)
 	}
+	f.requireCause(t, "access-denied")
 	f.requireCleanLog(t)
 }
 
@@ -190,7 +206,7 @@ func TestStartupRejectsIncompleteConfiguration(t *testing.T) {
 	}
 }
 
-// 只讀取自己需要的環境變數，另一把 Key 的位置不在其中
+// 只讀取自己需要的環境變數
 func TestOnlyOwnSettingsAreRead(t *testing.T) {
 	values := environment()
 	read := map[string]string{}
