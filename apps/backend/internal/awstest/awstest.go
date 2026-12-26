@@ -6,6 +6,7 @@ import (
 	"io"
 	"net/http"
 	"net/http/httptest"
+	"slices"
 	"strings"
 	"sync"
 	"testing"
@@ -20,7 +21,7 @@ type Call struct {
 	Input     map[string]any
 }
 
-// Server 是假端點：DynamoDB 的資料放在記憶體，Secrets Manager 回傳設定的內容
+// Server 是假端點：DynamoDB 的資料放在記憶體，Secrets Manager 回傳設定的內容，STS 每次簽發不同的 JWT
 type Server struct {
 	URL string
 
@@ -29,7 +30,11 @@ type Server struct {
 	tables  map[string]map[string]json.RawMessage
 	secrets map[string]Secret
 	failure string
+	failing []string
 	hang    chan struct{}
+
+	identityTokens  int
+	identityFailure *identityFailure
 }
 
 // Secret 是一個 secret 目前的內容與版本
@@ -67,11 +72,11 @@ func (s *Server) SetSecret(id string, secret Secret) {
 	s.secrets[id] = secret
 }
 
-// Fail 讓之後的呼叫都回傳指定的錯誤代碼，空字串代表恢復正常
-func (s *Server) Fail(code string) {
+// Fail 讓之後的呼叫回傳指定的錯誤代碼，空字串代表恢復正常；列出操作時只有它們失敗，沒有列出時全部失敗
+func (s *Server) Fail(code string, operations ...string) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
-	s.failure = code
+	s.failure, s.failing = code, operations
 }
 
 // Hang 讓之後的呼叫都不回應，直到恢復或呼叫端放棄
@@ -103,22 +108,32 @@ func (s *Server) Calls(operation string) []Call {
 // ServeHTTP 處理 SDK 的請求
 func (s *Server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	body, _ := io.ReadAll(r.Body)
+	query := strings.HasPrefix(r.Header.Get("Content-Type"), "application/x-www-form-urlencoded")
 	_, operation, _ := strings.Cut(r.Header.Get("X-Amz-Target"), ".")
 	var input map[string]any
-	if err := json.Unmarshal(body, &input); err != nil {
-		http.Error(w, "只支援 JSON 協定："+r.Header.Get("Content-Type"), http.StatusBadRequest)
+	if query {
+		operation, input = queryInput(string(body))
+	} else if err := json.Unmarshal(body, &input); err != nil {
+		http.Error(w, "只支援 JSON 與 Query 協定："+r.Header.Get("Content-Type"), http.StatusBadRequest)
 		return
 	}
 
 	s.mu.Lock()
 	s.calls = append(s.calls, Call{operation, input})
 	hang, failure := s.hang, s.failure
+	if len(s.failing) > 0 && !slices.Contains(s.failing, operation) {
+		failure = ""
+	}
 	s.mu.Unlock()
 	if hang != nil {
 		select {
 		case <-hang:
 		case <-r.Context().Done():
 		}
+		return
+	}
+	if query {
+		s.serveQuery(w, operation, failure)
 		return
 	}
 	w.Header().Set("Content-Type", "application/x-amz-json-1.0")

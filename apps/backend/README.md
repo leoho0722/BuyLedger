@@ -1,12 +1,12 @@
 # BuyLedger 後端
 
-App 使用的後端服務，以 Go 撰寫，在 AWS Lambda 執行。它提供匯率、幣別清單、AI 摘要的模型選單，以及加密後的 AI 摘要 Key；帳本資料不經過這裡。
+App 使用的後端服務，以 Go 撰寫，在 AWS Lambda 執行。它提供匯率、幣別清單、AI 摘要的模型選單，以及加密後的 AI 摘要憑證；帳本資料不經過這裡。
 
 和 App 之間的路由、欄位、錯誤代碼與加密方式見 [`shared/backend-contract/README.md`](../../shared/backend-contract/README.md)，AI 協作的硬規則見 [`CLAUDE.md`](CLAUDE.md)。
 
 ## 開發與測試
 
-只需要 Go，版本見 `go.mod`；本機的 Go 版本較舊時，`go` 指令會自動下載指定的版本。所有測試都在本機執行，AWS、Firebase 與匯率供應商以假端點取代，不需要任何帳號或 Key。
+只需要 Go，版本見 `go.mod`；本機的 Go 版本較舊時，`go` 指令會自動下載指定的版本。所有測試都在本機執行，AWS、Firebase、匯率與 AI 供應商以假端點取代，不需要任何帳號或 Key。
 
 ```bash
 cd apps/backend
@@ -37,11 +37,13 @@ apps/backend/
     ├── appcheck/            # 驗證 Firebase App Check token
     ├── rates/               # 查詢匯率供應商、判斷要不要更新、讀寫資料表
     ├── aimodels/            # AI 摘要的模型選單，內容在 models.json
-    ├── credential/          # 把 Key 加密給提出請求的 App
-    ├── secret/              # 讀取 Secrets Manager 的 Key，並在記憶體保留 5 分鐘
+    ├── accesstoken/         # 以函式的 AWS 身分向 Anthropic 換取短效 token，並保留在記憶體
+    ├── providerprobe/       # 以 token 讀取 AI 供應商的模型清單，確認供應商接受它
+    ├── credential/          # 把憑證加密給提出請求的 App
+    ├── secret/              # 讀取 Secrets Manager 的匯率 Key
     ├── failure/             # 可以寫進 log 的失敗分類
     ├── lambdaenv/           # 兩個函式共用的啟動設定：環境變數與 log 格式
-    └── contracttest/、appchecktest/、awstest/、templatetest/   # 只給測試使用：契約樣本、假的公鑰端點、假的 AWS 端點、部署模板
+    └── contracttest/、appchecktest/、awstest/、providertest/、templatetest/   # 只給測試使用：契約樣本、假的公鑰端點、假的 AWS 端點、假的 AI 供應商、部署模板
 ```
 
 功能套件互不引用，由 `cmd/` 內的 `wiring.go` 組裝。
@@ -53,7 +55,8 @@ apps/backend/
 | 名稱 | `api` | `refresh-rates` | 內容 |
 | --- | --- | --- | --- |
 | `RATES_TABLE` | 必要 | 必要 | 存匯率與幣別清單的 DynamoDB 資料表名稱，分割鍵是字串 `id` |
-| `ANTHROPIC_SECRET_ID` | 必要 | 不使用 | Anthropic Key 在 Secrets Manager 的名稱或 ARN |
+| `ANTHROPIC_FEDERATION_RULE_ID` | 必要 | 不使用 | 換取 token 時使用的 federation rule 識別碼 |
+| `ANTHROPIC_ORGANIZATION_ID` | 必要 | 不使用 | Anthropic 的組織識別碼 |
 | `FIREBASE_PROJECT_ID` | 必要 | 不使用 | 驗證 App Check token 的 Firebase 專案 ID |
 | `FIREBASE_APP_IDS` | 必要 | 不使用 | 允許的 Firebase App ID，以逗號分隔，不留空白 |
 | `EXCHANGE_RATE_SECRET_ID` | 不使用 | 必要 | ExchangeRate-API Key 在 Secrets Manager 的名稱或 ARN |
@@ -62,7 +65,7 @@ Secret 的內容就是 Key 本身，不是 JSON，不含空白與換行。
 
 ## 更新匯率的執行方式與結果
 
-排程以 `{}` 執行：資料還沒到期就不查詢供應商。以 `{"force": true}` 執行時一定查詢供應商，並重新讀取 Key，用來確認剛換上的 Key 能用。
+排程以 `{}` 執行：資料還沒到期就不查詢供應商。以 `{"force": true}` 執行時一定查詢供應商，用來確認剛換上的 Key 能用。每次要查詢供應商時都重新讀取 Key，不在記憶體保留；讀不到時這次執行以失敗結束。
 
 成功時回傳結果的 JSON：
 
@@ -92,6 +95,16 @@ Secret 的內容就是 Key 本身，不是 JSON，不含空白與換行。
 | `unusable-response` | 回應不完整、格式和預期不同，或公布時間在未來 |
 | `internal` | 我們自己的問題，例如讀不到 Key 或資料表；log 的 `cause` 有進一步的分類 |
 
+## 發給 App 的 AI 摘要憑證
+
+後端沒有 Anthropic 的 Key。`api` 函式以自己的 AWS 身分取得一張 30 分鐘的 JWT，向 Anthropic 換取 1 小時的 token，加密後發給 App：
+
+- token 保留在函式的記憶體，剩不到 30 分鐘時才換新的，所以多台裝置會收到同一個。
+- 換不到新的時繼續發放目前的，直到剩不到 5 分鐘，之後回 503。失敗後 30 秒內不再嘗試。
+- Anthropic 以 federation rule 決定哪個 AWS 角色可以換 token、token 屬於哪個工作區。
+
+直接以 `{"check":"ai-credential"}` 執行 `api` 函式時，它重新換一個 token 並確認 Anthropic 接受，不影響正在發放的那一個。App 的請求經過 API Gateway，碰不到這項檢查。結果是 `{"status":"ok"}`，或 `{"status":"failed","category":"<分類>"}`，分類與處理方式見「AI 供應商的憑證檢查失敗」。
+
 ## Log
 
 每行一筆 JSON。執行期間的每一筆都有 `requestId`，和 Lambda 平台自己的紀錄 (例如逾時) 相同。
@@ -101,10 +114,13 @@ Secret 的內容就是 Key 本身，不是 JSON，不含空白與換行。
 | `request` | App 的一個請求：`gatewayRequestId` (和 App 收到的 `apigw-requestid` 標頭相同)、`route`、`status`、`durationMs`，通過驗證時有 `platform`，失敗時有 `errorCode` 與 `category` |
 | `refresh` | 匯率更新的一項資料：`item`、`forced`、`outcome`、`updatedAt` (目前資料的時間)，失敗時有 `category` 與 `cause` |
 | `startup failed` | 設定不完整所以沒有啟動，`reason` 指出原因 |
-| `secret reload failed, using previous value` | 讀不到新的 Key，仍在發放舊的。**請求都是 200，只有這裡看得出來** |
+| `access token exchange failed` | 換不到新的 AI 摘要 token，`category` 是原因。記憶體內的還能用時請求仍是 200，**只有這裡看得出來** |
+| `ai credential check failed` | 部署流程的檢查失敗，`category` 是原因。不計入警報，部署會自己失敗 |
 | `app check key reload failed, using previous keys` | 下載不到新的驗證公鑰。Firebase 剛好更換簽章金鑰時，真的 App 也會被拒絕 |
 | `unusable rates skipped` | 供應商給了不能用的匯率，`currencies` 是略過的幣別 |
 | `malformed stored data ignored` | 已存的資料損壞，這次執行會查詢並覆寫 |
+
+`errorCode` 是 `credential_unavailable` 時，`category` 是 `no-token` (沒有 token 可以發放) 或 `token-expiring` (記憶體內的剩不到 5 分鐘)。換不到新 token 的原因在同一個執行個體、30 秒內較早的那筆 `access token exchange failed`。
 
 `errorCode` 是 `app_check_invalid` 時，`category` 說明 token 為什麼沒有通過：
 
@@ -121,9 +137,9 @@ Secret 的內容就是 Key 本身，不是 JSON，不含空白與換行。
 
 | 項目 | `api` | `refresh-rates` |
 | --- | --- | --- |
-| 觸發 | HTTP API，payload 格式 2.0，四條路由的寫法見 `internal/httpapi/handler.go` 的 `route` | 排程，內容是 `{}` |
-| 逾時 | 至少 12 秒，並小於 App 的 15 秒：下載公鑰與讀取 Key 各最多 5 秒 | 至少 50 秒：每個基準幣別最多 20 秒，讀取 Key 5 秒，幣別清單 20 秒 |
-| AWS 權限 | `dynamodb:GetItem`、讀取 Anthropic 的 secret | `dynamodb:GetItem`、`dynamodb:PutItem`、讀取 ExchangeRate-API 的 secret |
+| 觸發 | HTTP API，payload 格式 2.0，四條路由的寫法見 `internal/httpapi/handler.go` 的 `route`；部署流程另外直接執行，內容是 `{"check":"ai-credential"}` | 排程，內容是 `{}` |
+| 逾時 | 至少 12 秒，並小於 App 的 15 秒：下載公鑰與換取 token 各最多 5 秒 | 至少 50 秒：每個基準幣別最多 20 秒，讀取 Key 5 秒，幣別清單 20 秒 |
+| AWS 權限 | `dynamodb:GetItem`、`sts:GetWebIdentityToken` (只限 Anthropic 一個對象，期限最長 1,800 秒)，不能讀取任何 secret | `dynamodb:GetItem`、`dynamodb:PutItem`、讀取 ExchangeRate-API 的 secret |
 
 逾時設得太短時，函式會直接被終止：App 收不到契約格式的錯誤，更新匯率也不會留下失敗的報告。
 
@@ -132,10 +148,10 @@ Secret 的內容就是 Key 本身，不是 JSON，不含空白與換行。
 `.github/workflows/backend-deploy.yml` 在 `main`、`features/kmp-3.0.0` 與 `features/backend-*` 有後端的改動時執行，改動只有 Markdown 時不執行：
 
 1. 確認兩個 GitHub environment 的保護還在，編譯一次，兩個環境使用同一份執行檔。
-2. 部署測試環境，寫入 Key、更新一次匯率，再實測四條路由，並確認發放的是這次寫入的 Key。
+2. 部署測試環境，寫入匯率的 Key 並更新一次匯率，確認換得到 AI 供應商的 token，再實測四條路由。
 3. `main` 與 `features/kmp-3.0.0` 接著等待開發者在 GitHub 核准，核准後才部署正式環境。
 
-任何一步失敗就停止。更新 stack 之前先檢查設定、兩把 Key、bootstrap 的版本、警報的收件人與正式環境目前的提交，這些檢查失敗時環境完全沒有改變。log 是公開的，所以只寫出步驟、資源的名稱與錯誤代碼；stack 更新失敗的原因要到 AWS 主控台的 CloudFormation 查看那個 stack 的事件與變更集。
+任何一步失敗，整個部署就失敗。AI 供應商的憑證檢查失敗時仍會執行冒煙測試，摘要分別寫出兩者的結果；其他步驟失敗時停在那裡。更新 stack 之前先檢查設定、匯率的 Key、bootstrap 的版本、警報的收件人與正式環境目前的提交，這些檢查失敗時環境完全沒有改變。log 是公開的，所以只寫出步驟、資源的名稱與錯誤代碼；stack 更新失敗的原因要到 AWS 主控台的 CloudFormation 查看那個 stack 的事件與變更集。
 
 每個環境有兩個 stack：
 
@@ -153,7 +169,7 @@ Secret 的內容就是 Key 本身，不是 JSON，不含空白與換行。
 | 使用者 | 部署驗證、Debug build | TestFlight 與 App Store 的 build | App 的建置設定 |
 | 部署 | 推送後自動 | 測試環境通過，並由開發者核准 | workflow 與 GitHub 的 environment |
 | 可以部署的分支 | 加上 `features/backend-*` | `main`、`features/kmp-3.0.0` | GitHub 的 environment，由 `scripts/check-environment-protection.sh` 檢查 |
-| Anthropic Key | 測試專用的 Key | 正式工作區專用的 Key | environment secrets |
+| Anthropic 的工作區、service account 與規則 | 測試專用 | 正式專用 | Anthropic 主控台，規則的識別碼在 environment secrets |
 | 接受的 App | App 本身與部署測試專用的 App | 只有 App 本身 | environment secrets |
 | 匯率更新 | 每 12 小時 | 每小時 | `infra/service.yaml` 的 `Mappings` |
 | 停擺警報 | 36 小時沒有執行 | 3 小時沒有執行 | 同上，固定是 3 個排程週期 |
@@ -215,12 +231,41 @@ Secret 的內容就是 Key 本身，不是 JSON，不含空白與換行。
    ```
 
 4. **警報的收件人**：在 AWS 主控台的 SNS → Topics 為 `buyledger-backend-test-alarms` 與 `buyledger-backend-production-alarms` 各建立一個 Email 訂閱，再點選確認信裡的連結。沒有已確認的收件人時，部署會失敗。
-5. **secret**：在每個 environment 的 Environment secrets 輸入。不要放在 repository secrets，那裡任何 workflow 都讀得到，也不受核准限制。
+5. **AWS 的對外身分**：允許這個帳戶簽發 JWT，並查出帳戶專屬的 issuer 網址。它對整個帳戶生效，只需要做一次；網址不要貼到公開的地方：
+
+   ```bash
+   aws iam enable-outbound-web-identity-federation
+   aws iam get-outbound-web-identity-federation-info
+   ```
+
+6. **Anthropic**：需要組織的 admin 角色。每個環境各做一次。測試環境已經做過；issuer 兩個環境共用，名稱在組織內不能重複，正式環境要沿用已登記的那一個，怎麼在精靈選取還沒有確認過。
+   1. 建立只給這個環境使用的工作區，並確認三件事，發放期間都要一直成立：**工作區沒有其他用途、設好每月花費上限與通知、選單以外的模型群組速率上限是 0**。token 會發給 App，也就可能被取出，能用掉多少由這三件事限制。速率上限約 1 小時後才生效。
+   2. 在 Workload identity 頁面選 Connect workload → AWS。精靈會一次建立 issuer (上一步的網址)、這個環境專用的 service account 與規則。
+      - 精靈要求確認的兩件事都勾選：帳戶已啟用對外身分 (第 5 步)、角色已附加設定指南的政策 (`bootstrap.yaml` 與 `service.yaml` 已包含)。
+      - 規則與 service account 的名稱都用 `buyledger-backend-<環境>`；service account 選新增，只加入這個環境的工作區，角色是 Workspace Developer。
+      - 權限與對象在進階選項裡，要展開才看得到。
+   3. 規則的每一欄都照下表填，畫面預填的權限與期限不是我們要的：
+
+      | 欄位 | 值 |
+      | --- | --- |
+      | 對象 (`audience`) | `https://api.anthropic.com` |
+      | 身分 (`subject_prefix`) | `arn:aws:iam::<AccountId>:role/buyledger-backend-<環境>-api`，結尾不加 `*`，加了會變成只比對開頭 |
+      | 權限 (`oauth_scope`) | `workspace:inference` |
+      | 期限 (`token_lifetime_seconds`) | `3600` |
+      | 工作區 | 這個環境的工作區，只選一個。不可以選組織的預設工作區：每個 service account 都自動屬於它，暫停會沒有作用 |
+      | service account | 上面建立的那一個 |
+
+   4. 精靈最後會等待第一次換發，最多 15 分鐘。還沒部署時一定等不到，可以直接離開，建立的東西都會保留。
+   5. 記下規則的識別碼 (`fdrl_` 開頭)，下一步要輸入。
+   6. 再逐項核對一次規則，尤其是工作區：綁錯工作區時照樣換得到 token，部署的檢查看不出來，但花費上限不會生效。
+   7. 確認 service account 已加入這個環境的工作區，沒有時手動加入，否則換不到 token。
+7. **secret**：在每個 environment 的 Environment secrets 輸入。不要放在 repository secrets，那裡任何 workflow 都讀得到，也不受核准限制。
 
    | 名稱 | `backend-test` | `backend-production` | 內容 |
    | --- | --- | --- | --- |
    | `AWS_DEPLOY_ROLE_ARN` | 必要 | 必要 | 第 3 步的輸出值 `DeployRoleArn`，兩個環境不同 |
-   | `ANTHROPIC_API_KEY` | 必要 | 必要 | 兩個環境使用不同的 Key，正式環境的來自專用的工作區 |
+   | `ANTHROPIC_FEDERATION_RULE_ID` | 必要 | 必要 | 第 6 步的規則識別碼，開頭是 `fdrl_`，兩個環境不同 |
+   | `ANTHROPIC_ORGANIZATION_ID` | 必要 | 必要 | Anthropic 主控台 Organization 頁面的組織識別碼 |
    | `EXCHANGE_RATE_API_KEY` | 必要 | 必要 | 兩個環境可以相同 |
    | `FIREBASE_PROJECT_ID` | 必要 | 必要 | Firebase 專案 ID |
    | `FIREBASE_IOS_APP_ID` | 必要 | 必要 | iOS App 的 App ID，含有 `:ios:` |
@@ -229,7 +274,8 @@ Secret 的內容就是 Key 本身，不是 JSON，不含空白與換行。
    | `SMOKE_DEBUG_TOKEN` | 必要 | 不使用 | 上面那個 App 的 debug token |
    | `SMOKE_FIREBASE_API_KEY` | 必要 | 不使用 | Firebase 的 Web API Key，換取 token 時使用 |
 
-   - secret 的名稱只增不減，值可以更新：30 天內的舊部署仍可能重新執行，它需要原本的名稱。
+   - secret 的名稱只增不減，值可以更新：30 天內的舊部署仍可能重新執行，它需要原本的名稱。唯一的例外是 `ANTHROPIC_API_KEY`：後端已經不使用 Anthropic 的 Key，留著只會多一把可能外洩的 Key。需要它的舊部署重新執行時，會在更新 stack 之前失敗。
+   - Anthropic 的識別碼不是密碼，但會指出是哪個組織，不要貼到公開的地方。
    - `DeployRoleArn` 帶有帳號 ID，不要貼到公開的地方：
 
      ```bash
@@ -239,7 +285,6 @@ Secret 的內容就是 Key 本身，不是 JSON，不含空白與換行。
      ```
 
    - 部署測試專用的 App 在 Firebase 主控台另外新增，不可以和真正的 App 共用：Firebase 分不出 token 是不是用 debug token 換來的，共用時外流的 debug token 也能用在正式環境。debug token 在 Security → App Check → Apps → ⋮ → Manage debug tokens 建立。
-   - **正式的 `ANTHROPIC_API_KEY` 會發給 App，也就可能被取出**。輸入之前先在 Anthropic 確認三件事，發放期間都要一直成立：工作區只給正式環境使用、設好每月花費上限與通知、選單以外的模型群組速率上限是 0。
 
 正式環境的 `api` 函式保留 20 個並行數，帳戶的 Lambda 並行上限要先提高到 1,000，否則部署會失敗。
 
@@ -293,7 +338,7 @@ aws cloudformation describe-stacks --region ap-northeast-1 \
 
 ### 操作
 
-標題寫著「尚未演練」的步驟是依設計寫成的，還沒有實際執行過。其餘的只在測試環境執行過，正式環境特有的核准與祖先檢查、停用舊的 Key 都還沒有實際做過。
+寫著「尚未演練」的步驟是依設計寫成的，還沒有實際執行過。其餘的只在測試環境執行過，正式環境特有的核准與祖先檢查、停用舊的 Key 都還沒有實際做過。
 
 **同一時間只有一個正式部署在等待核准**：它會擋住較新的部署與回復，所以要部署別的版本時，先拒絕 (Reject) 或取消舊的那一個。沒有處理的核准在 30 天後失敗。
 
@@ -315,40 +360,69 @@ aws cloudformation describe-stacks --region ap-northeast-1 \
 
 #### 停用舊的 Key 之前
 
-iOS App 目前也內建 Anthropic 與 ExchangeRate-API 的 Key，可能和後端用的是同一把。停用之後，已安裝的 App 會立刻失去 AI 摘要，或匯率與幣別清單。
+iOS App 目前也內建 ExchangeRate-API 的 Key，可能和後端用的是同一把。停用之後，已安裝的 App 會立刻失去匯率與幣別清單。
 
 要停用的 Key 也在 App 內時，依 [`apps/ios/README.md`](../ios/README.md) 的「撤換金鑰」同時換掉 App 內的，使用中的裝置都裝了新的 build，才停用舊的。只有疑似外洩時不等這一步。
 
-#### 撤換 Anthropic Key
+#### 撤換 ExchangeRate-API Key (尚未演練)
 
-兩個環境使用不同的 Key，以下只處理要換 Key 的那個環境：
-
-1. 在 Anthropic 建立新的 Key，更新那個環境的 `ANTHROPIC_API_KEY`，並確認更新時間是剛才：
+1. 更新兩個環境的 `EXCHANGE_RATE_API_KEY`，並確認更新時間是剛才：
 
    ```bash
    gh api "repos/<擁有者>/<repo>/environments/backend-production/secrets" \
      --jq '.secrets[] | [.name, .updated_at] | @tsv'
    ```
 
-2. 重新執行那個環境的部署。
-3. 確認**那個環境的 job 成功**，而且它自己的摘要同時寫明「供應商已接受」與「兩把 Key 已寫入這個環境」。「供應商已接受」在寫入之前就會出現，另一個環境的摘要也不算數。寫的是還沒有驗證時，先不要停用舊的 Key，之後再重新執行一次。
-4. 24 小時後停用舊的 Key，因為 App 每天向後端更新一次。先確認「停用舊的 Key 之前」的條件。
-
-#### 撤換 ExchangeRate-API Key (尚未演練)
-
-更新兩個環境的 `EXCHANGE_RATE_API_KEY`，再重新執行兩個環境的部署。兩個 job 都成功，而且摘要都寫明「Key 已驗證」之後，才停用舊的 Key。先確認「停用舊的 Key 之前」的條件。
+2. 重新執行兩個環境的部署。
+3. 兩個 job 都成功，而且各自的摘要都寫明「Key 已寫入這個環境」與「Key 已驗證」之後，才停用舊的 Key。寫的是還沒有驗證時，先不要停用，之後再重新執行一次。先確認「停用舊的 Key 之前」的條件。
 
 還沒有確認 ExchangeRate-API 的後台能不能同時保留兩把 Key。產生新的就會撤銷舊的時，更換後立刻更新兩個環境並重新部署；期間後端仍以已存的匯率回應，直接查詢供應商的舊版 App 會失敗。
 
-#### Key 疑似外洩 (尚未演練)
+#### ExchangeRate-API Key 疑似外洩 (尚未演練)
 
-先停用舊的 Key，再依上面的步驟換新，不必等 24 小時。期間 AI 摘要會失敗，換好之後 App 會自動重新取一次；匯率則沿用已存的資料。App 內建同一把 Key 時，已安裝的 App 要換成新的 build 才會恢復。
+先停用舊的 Key，再依上面的步驟換新，不必等新的通過驗證。期間後端沿用已存的匯率。App 內建同一把 Key 時，已安裝的 App 要換成新的 build 才會恢復。
 
-#### 停止發放 Anthropic Key (尚未演練)
+#### AI 摘要的 token 疑似外洩
 
-在 Anthropic 停用正式的 Key，對已經在裝置上的 Key 也有效。刪除 AWS 的 secret 沒有立即的效果，執行中的後端會沿用記憶體內的 Key。
+單一 token 不必處理：它最多 1 小時後失效，過期後 Anthropic 一律回 401；而且它只能呼叫模型，用量受工作區的花費與速率上限限制。
 
-停用期間正式環境不能部署也不能回復，因為部署會先確認供應商接受 Key。先恢復可以發放的條件 (第 5 步的三件事)，再啟用原本的 Key 或換上新的。
+懷疑有人不經過 App 持續取得 token 時，暫停發放。
+
+#### 暫停或停用 AI 摘要的憑證
+
+第一次設定第 6 步的三件事有任何一件不成立時，也要立刻暫停。
+
+| 情況 | 做法 | 恢復 |
+| --- | --- | --- |
+| 暫停 | 在 Anthropic 主控台的 Service accounts 頁面 (`platform.claude.com/keys/service-accounts`) 點選這個環境的帳戶，在工作區清單那一列的選單選「從工作區移除」 | 確認三件事都成立後，在同一頁選「新增至工作區」，角色選 Workspace Developer，不必部署。暫停期間部署過時 (尚未演練)，另外重新執行最後那一次，它成功之後才能回復到那個版本 |
+| 永久停用 (尚未演練) | 在 Anthropic 封存這個環境的規則 | 建立新的規則，更新 `ANTHROPIC_FEDERATION_RULE_ID`，再重新部署 |
+
+- 移出工作區後，已發出的 token 約 1 至 2 分鐘內就會被 Anthropic 以 403 拒絕；加回後約 1 分鐘恢復，還沒到期的 token 也能繼續使用。主控台的說明寫已發出的 token 在到期前仍有效，所以確定全部失效的時間以移出後 1 小時為準。
+- 後端最慢約 30 分鐘後才會發現：在那之前它照常發放記憶體內的 token，App 從 Anthropic 得到 403。之後每次換發都以 `exchange-rejected` 失敗，1 小時內第三次失敗時寄出警報，屬於正常；記憶體內的 token 剩不到 5 分鐘時改回 503，之後 5 分鐘內有 5 次以上時，後端錯誤的警報也會寄出，同樣屬於正常。
+- 期間 AI 摘要會失敗，匯率與帳本不受影響。
+- 花費上限涵蓋這種 token，但不當成停用方式：它只接受整數，最低 US$1，達到上限的回應與多久生效還沒有實測。
+- 期間部署的結果如下，部署最後失敗不代表新版沒有上線。還沒有在暫停期間實際部署過，測試環境的結果是以填錯規則識別碼的部署確認的：
+
+| 暫停的環境 | 測試環境的部署 | 正式環境的部署 |
+| --- | --- | --- |
+| 正式 | 不受影響 | 新版會上線，匯率也會更新，最後以 `exchange-rejected` 失敗 |
+| 測試 | 新版會上線，最後失敗 | 不會出現核准，要先恢復測試環境 |
+
+#### AI 供應商的憑證檢查失敗
+
+部署的摘要與 `api` 函式的 log 都有分類。這時新版已經上線，重新執行舊的部署讀的是同一份設定，救不回來：修正原因之後，重新執行這次的部署。
+
+| 分類 | 處理 |
+| --- | --- |
+| `exchange-rejected` | 刻意暫停時屬於正常，不要改設定。其他情況到 Anthropic 的 Workload identity 頁面查看 authentication history：`match_subject_prefix` 是規則的身分和函式的角色不符，改過 `ApiRole` 的名稱時要建立新的規則；service account 沒有加入規則的工作區時也換不到；完全沒有紀錄時，通常是 `ANTHROPIC_FEDERATION_RULE_ID` 或 `ANTHROPIC_ORGANIZATION_ID` 填錯 |
+| `wrong-scope`、`short-lifetime` | 規則的權限或期限和第一次設定第 6 步的表不同。規則已經設成 3600 仍出現 `short-lifetime` 時，是 JWT 的期限太短，從程式查起 |
+| `credential-rejected` | 換得到 token，但 Anthropic 不接受它。確認規則的工作區，以及 service account 還在這個工作區 |
+| `federation-disabled` | 執行第一次設定的第 5 步 |
+| `access-denied` | 函式的角色不能簽發 JWT。確認 `bootstrap.yaml` 已部署最新的版本 |
+| `session-too-short` | 函式的 AWS 憑證剩不到 30 分鐘，重新執行一次。實測時剛啟動的執行個體約有 12 小時，之後等速遞減，正常情況不會發生。一再發生時要縮短 JWT 的期限：token 的期限最多是它的兩倍，所以規則的期限、更新的門檻與檢查要求的 3,500 秒也要一起縮短，先修改規格再改程式與 `ApiRole`。`FunctionBoundary` 維持原值，它也套用在執行中的舊版 |
+| `malformed-token`、`aws-…`、`panic`、`unknown`、`internal` | 程式的問題或 Anthropic 改了格式，從 log 與程式查起 |
+| `無法判斷` | 函式逾時或沒有正常回應，看 `api` 函式的 log |
+| `cloud-unavailable`、`exchange-unavailable`、`provider-unavailable`、`timeout`、`unreachable` | AWS 或 Anthropic 暫時不能用，部署照常成功，摘要寫明**還沒有驗證**。之後重新執行一次來確認 |
 
 #### 停用整個後端
 
@@ -406,13 +480,15 @@ aws cloudformation wait stack-delete-complete --region ap-northeast-1 --stack-na
 
 以已安裝的 App 開啟「更多」分頁的「匯率」，確認顯示更新時間。正式環境的實測不帶 token，看不出 App 的請求能不能通過驗證。
 
+第一次產生 AI 摘要之後，在 Anthropic 確認用量記在正式環境的工作區。
+
 ### 常見的失敗
 
 | 訊息 | 處理 |
 | --- | --- |
 | `查不到 environment …`、`沒有核准者`、`允許管理員略過核准`、`沒有以名稱限制可以部署的分支`、`允許了不該部署的分支或標籤` | 補上第 1 步的設定後重新執行 |
-| `這些設定沒有值，或含有空白` | 重新輸入列出的 secret |
-| `Anthropic 不接受 ANTHROPIC_API_KEY` | Key 打錯或已停用，重新輸入後重新執行。刻意停用時不要重新輸入，見「停止發放 Anthropic Key」 |
+| `這些設定沒有值，或格式不對` | 重新輸入列出的 secret。常見原因是填到別的欄位，或複製時帶到看不見的空白 |
+| `AI 供應商的憑證檢查失敗` | 見「AI 供應商的憑證檢查失敗」 |
 | 停在 Assume the deployment role | `AWS_DEPLOY_ROLE_ARN` 不對，或 repo 改過名稱。改名後重新部署兩個環境的 `bootstrap.yaml` |
 | `… 是舊的版本`、`… 沒有 …`，並請你重新部署 `infra/bootstrap.yaml` | 依「修改 `bootstrap.yaml`」重新部署 |
 | `… 環境的警報沒有人收到` | 執行第 4 步 |

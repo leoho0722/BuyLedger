@@ -4,10 +4,11 @@
 
 ## 安全
 
-- **每條路由都先驗證 App Check，通過後才做事**：被拒絕的請求不讀 secret、不讀資料表，回應也不說明哪一項檢查沒過。
+- **每條路由都先驗證 App Check，通過後才做事**：被拒絕的請求不換 token、不讀資料表，回應也不說明哪一項檢查沒過。
 - **錯誤回應與 log 不含 Key、token、公鑰、請求或回應內容、IP、雲端資源名稱與底層錯誤的文字**：AWS 的錯誤訊息會帶帳號 ID 與 secret 的 ARN，所以只記分類 (`internal/failure`)，不可把 `err.Error()` 直接寫進 log。例外是 `main.go` 的 `startup failed`：那裡的錯誤都由我們自己寫成。
-- **`cmd/api` 不讀 ExchangeRate-API 的 Key，`cmd/refresh-rates` 不讀 Anthropic 的 Key**：接受外部請求的程式就算有漏洞，也只拿得到自己需要的那一把。
-- **帳號 ID、含帳號 ID 的 ARN、API 主機名稱、Firebase 專案與 App ID 不進 repo**：這個 repo 是公開的，文件以 `<AccountId>`、`<API 主機>` 表示。
+- **`cmd/api` 的角色不能讀取任何 secret，只能取得交給 Anthropic 的 JWT；ExchangeRate-API 的 Key 只有 `cmd/refresh-rates` 能讀**：接受外部請求的程式就算有漏洞，也拿不到長期有效的 Key。
+- **後端不保存也不發放 Anthropic 的 API Key**：發給 App 的憑證可能被取出，只發 1 小時內失效、只能呼叫模型的 token。契約保留的 `api_key` 是供應商停用這種 token 時的退路，要啟用時由使用者決定並先修改規格。
+- **帳號 ID、含帳號 ID 的 ARN、API 主機名稱、JWT 的 issuer 網址、Firebase 專案與 App ID，以及 Anthropic 的組織、工作區、service account 與規則識別碼不進 repo**：這個 repo 是公開的，文件以 `<AccountId>`、`<API 主機>` 表示。
 - **設定缺少或不合理時拒絕啟動**，並指出環境變數的名稱，不補預設值。
 
 ## 部署
@@ -42,4 +43,4 @@
 - **`internal/httpapi` 只依賴自己宣告的介面，其他功能套件互不引用**，由 `cmd/*` 組裝；共用的只有 `internal/failure`。
 - **時間一律由參數傳入** (`func() time.Time`)，測試不等待真實時間；正式程式傳入 `lambdaenv.Now`，不用 `time.Now`：後者的單調時鐘在 Lambda 暫停時可能不前進，保存期限會算錯。
 - **加密用的隨機數直接用 `crypto/rand`**，不做成可以注入的參數，避免被換成可預測的來源。
-- **測試不連外部服務**：AWS、Firebase 與匯率供應商都以本機的假端點取代。
+- **測試不連外部服務**：AWS、Firebase、匯率與 AI 供應商都以本機的假端點取代。
