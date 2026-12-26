@@ -13,6 +13,7 @@ import Testing
 
 /// `CampaignFeature` 的單元測試，涵蓋表單關閉、捨棄確認與提醒失敗時通知的呈現時機與文案
 @MainActor
+@Suite(.dependencies(LedgerChangeClient.keepUnchanged))
 struct CampaignFeaturePresentationTests {
 
     /// 驗證取消沒有變更的表單後，`destination` 清空並標記 `isFormClosing`，原先暫存的開團狀態自動更新失敗提示保留而不顯示

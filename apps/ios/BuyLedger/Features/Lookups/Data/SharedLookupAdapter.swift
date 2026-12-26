@@ -20,13 +20,22 @@ struct SharedLookupAdapter: Sendable {
     /// 兩邊型別的轉換
     private let converter = SharedLookupConverter()
 
+    /// 執行寫入的方式
+    private let writeRunner: SharedWriteRunner
+
     // MARK: - Init
 
     /// 以共用模組的物件建立
     ///
-    /// - Parameter environment: 共用模組的物件
-    init(environment: KotlinReference<SharedEnvironment>) {
+    /// - Parameters:
+    ///   - environment: 共用模組的物件
+    ///   - writeRunner: 執行寫入的方式
+    init(
+        environment: KotlinReference<SharedEnvironment>,
+        writeRunner: SharedWriteRunner
+    ) {
         ledger = KotlinReference(environment.object.lookupLedger())
+        self.writeRunner = writeRunner
     }
 }
 
@@ -62,16 +71,67 @@ extension SharedLookupAdapter {
     var service: LookupService {
         LookupService(
             fetchCatalog: fetchCatalog,
-            addItem: addItem,
-            removeItem: removeItem,
-            renameItem: renameItem,
+            addItem: { kind, addition throws(PersistenceError) in
+                try await writeRunner.run { () async throws(PersistenceError) in
+                    try await addItem(kind, addition)
+                }
+            },
+            removeItem: { kind, name throws(PersistenceError) in
+                try await writeRunner.run { () async throws(PersistenceError) in
+                    try await removeItem(kind, name)
+                }
+            },
+            renameItem: { kind, rename throws(PersistenceError) in
+                try await writeRunner.run { () async throws(PersistenceError) in
+                    try await renameItem(kind, rename)
+                }
+            },
             countOrders: countOrders,
-            applyPaymentMethodEdit: applyPaymentMethodEdit,
-            addFeeItem: addFeeItem,
-            removeFeeItem: removeFeeItem,
-            updateFeeItem: updateFeeItem,
-            updateOrderSource: updateOrderSource,
-            addAcceptedPaymentMethod: addAcceptedPaymentMethod
+            applyPaymentMethodEdit: { originalName, newName, flags throws(PersistenceError) in
+                try await writeRunner.run { () async throws(PersistenceError) in
+                    try await applyPaymentMethodEdit(
+                        originalName: originalName,
+                        newName: newName,
+                        flags: flags
+                    )
+                }
+            },
+            addFeeItem: { feeItem throws(PersistenceError) in
+                try await writeRunner.run { () async throws(PersistenceError) in
+                    try await addFeeItem(feeItem)
+                }
+            },
+            removeFeeItem: { name throws(PersistenceError) in
+                try await writeRunner.run { () async throws(PersistenceError) in
+                    try await removeFeeItem(name)
+                }
+            },
+            updateFeeItem: { originalName, edited, onCollision throws(PersistenceError) in
+                try await writeRunner.run { () async throws(PersistenceError) in
+                    try await updateFeeItem(
+                        originalName: originalName,
+                        edited: edited,
+                        onCollision: onCollision
+                    )
+                }
+            },
+            updateOrderSource: { originalName, edited, onCollision throws(PersistenceError) in
+                try await writeRunner.run { () async throws(PersistenceError) in
+                    try await updateOrderSource(
+                        originalName: originalName,
+                        edited: edited,
+                        onCollision: onCollision
+                    )
+                }
+            },
+            addAcceptedPaymentMethod: { orderSourceName, addition throws(PersistenceError) in
+                try await writeRunner.run { () async throws(PersistenceError) in
+                    try await addAcceptedPaymentMethod(
+                        orderSourceName: orderSourceName,
+                        addition: addition
+                    )
+                }
+            }
         )
     }
 }

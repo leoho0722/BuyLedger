@@ -162,9 +162,9 @@ private extension MigrationInterruptionTests {
             }
         )
         try await device.switchToSharedStore { orders in
-            try await orders.saveOrderPersistingPhotos(.fixture(id: "A0002", photos: [newPhoto]))
+            try await orders.upsertOrderPersistingPhotos(.fixture(id: "A0002", photos: [newPhoto]))
             try await orders.removeOrder("A0003")
-            try await orders.saveOrder(.fixture(id: "A0004"))
+            try await orders.upsertOrder(.fixture(id: "A0004"))
         }
         try device.removeSharedPhotoFile(of: sharedPhoto)
         return device

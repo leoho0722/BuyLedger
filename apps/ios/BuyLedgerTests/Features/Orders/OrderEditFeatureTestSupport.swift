@@ -98,7 +98,10 @@ extension OrderEditFeatureTestSupport {
                 currentDate: TestEnvironment.fixedNow,
                 prefill: OrderEditFeature.State.Prefill(
                     draft: OrderDraft(original: nil, currentDate: TestEnvironment.fixedNow),
-                    mergeSourceIDs: ["BL-A", "BL-B"],
+                    mergeSources: [
+                        LedgerOrder.fixture(id: "BL-A"),
+                        LedgerOrder.fixture(id: "BL-B"),
+                    ],
                     keptPhotos: []
                 )
             )

@@ -41,7 +41,6 @@ struct BLUITestConfigurationTests {
         #expect(configuration.shouldFailCampaignWrites == false)
     }
 
-    // spectra-scenario: ui-test-launch-harness / A launch without migration does not import
     /// 驗證兩種資料庫的遷移檔案都不在正式位置，而且彼此不同
     @Test
     func migrationFileLocations_各資料庫模式_不使用正式位置() {
@@ -84,6 +83,32 @@ struct BLUITestConfigurationTests {
         #expect(configuration.shouldKeepViewAnimations == false)
     }
 
+    /// 驗證帶入合成訂單清單旗標時，設定要求顯示合成訂單清單
+    @Test
+    func init_帶合成訂單清單旗標_顯示合成訂單清單() {
+        // Given
+        let arguments = ["-BLUITest", "-BLUITestSyntheticOrderList"]
+
+        // When
+        let configuration = BLUITestConfiguration(arguments: arguments)
+
+        // Then
+        #expect(configuration.shouldShowSyntheticOrderList == true)
+    }
+
+    /// 驗證只帶測試旗標時，設定不要求顯示合成訂單清單
+    @Test
+    func init_未帶合成訂單清單旗標_不顯示合成訂單清單() {
+        // Given
+        let arguments = ["-BLUITest"]
+
+        // When
+        let configuration = BLUITestConfiguration(arguments: arguments)
+
+        // Then
+        #expect(configuration.shouldShowSyntheticOrderList == false)
+    }
+
     /// 驗證沒有任何啟動參數時，UI 測試停用，其餘設定皆為預設值
     @Test
     func init_空啟動參數_停用測試並保留預設值() {
@@ -113,6 +138,7 @@ struct BLUITestConfigurationTests {
         #expect(configuration.shouldResetPersistentStore == false)
         #expect(configuration.migration == .switched)
         #expect(configuration.shouldKeepViewAnimations == false)
+        #expect(configuration.shouldShowSyntheticOrderList == false)
     }
 
     /// 驗證啟動參數含執行檔路徑與 `-BLUITest` 時，啟用 UI 測試設定
@@ -165,6 +191,7 @@ struct BLUITestConfigurationTests {
             "-BLUITestMigration",
             "notSwitched",
             "-BLUITestKeepViewAnimations",
+            "-BLUITestSyntheticOrderList",
         ]
         let expectedReferenceDate = Date(timeIntervalSince1970: 1_768_465_800)
 
@@ -182,10 +209,44 @@ struct BLUITestConfigurationTests {
         #expect(configuration.defaultCurrencyCode == "JPY")
         #expect(configuration.monthlyProfitGoalTWD == 80_000)
         #expect(configuration.migration == .notSwitched)
+        #expect(configuration.persistenceMode == .persistent)
         #expect(configuration.shouldKeepViewAnimations)
+        #expect(configuration.shouldShowSyntheticOrderList)
     }
 
-    /// 驗證只有沒有要求重設也沒有關閉遷移的重新啟動，才沿用上一次啟動留下的遷移檔案
+    /// 驗證切換要中止時一律使用檔案資料庫，其他啟動照參數指定
+    ///
+    /// - Parameters:
+    ///   - arguments: 接在測試旗標之後的啟動參數
+    ///   - expected: 預期的儲存方式
+    @Test(
+        "切換要中止時一律使用檔案資料庫",
+        arguments: [
+            ([], .inMemory),
+            (["-BLUITestPersistence", "persistent"], .persistent),
+            (["-BLUITestMigration", "switched"], .inMemory),
+            (["-BLUITestMigration", "notSwitched"], .persistent),
+            (
+                ["-BLUITestPersistence", "inMemory", "-BLUITestMigration", "notSwitched"],
+                .persistent
+            ),
+        ] as [([String], BLUITestPersistenceMode)]
+    )
+    func persistenceMode_各種啟動_切換要中止時一律是檔案(
+        arguments: [String],
+        expected: BLUITestPersistenceMode
+    ) {
+        // Given
+        let configuration = BLUITestConfiguration(arguments: ["-BLUITest"] + arguments)
+
+        // When
+        let persistenceMode = configuration.persistenceMode
+
+        // Then
+        #expect(persistenceMode == expected)
+    }
+
+    /// 驗證只有沒有要求重設也沒有要求切換中止的重新啟動，才沿用上一次啟動留下的遷移檔案
     ///
     /// - Parameters:
     ///   - arguments: App 啟動參數
@@ -206,18 +267,11 @@ struct BLUITestConfigurationTests {
                     "-BLUITest", "-BLUITestPersistence", "persistent",
                     "-BLUITestMigration", "notSwitched",
                 ],
-                false
-            ),
-            (
-                [
-                    "-BLUITest", "-BLUITestPersistence", "persistent",
-                    "-BLUITestMigration", "disabled",
-                ],
                 true
             ),
         ] as [([String], Bool)]
     )
-    func shouldRemoveMigrationFiles_各種啟動_只在沒有重設或關閉時沿用(
+    func shouldRemoveMigrationFiles_各種啟動_只在沒有重設或中止時沿用(
         arguments: [String],
         isRemoved: Bool
     ) {

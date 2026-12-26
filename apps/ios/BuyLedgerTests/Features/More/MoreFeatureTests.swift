@@ -11,8 +11,9 @@ import Testing
 
 @testable import BuyLedger
 
-/// `MoreFeature` 的單元測試，以 TestStore 驗證更多頁推入各目的地時，建立的狀態與帶入的建構資料
+/// `MoreFeature` 的單元測試，以 TestStore 驗證更多頁推入各目的地時建立的狀態與建構資料，以及客戶頁共用 Store 的壽命
 @MainActor
+@Suite(.dependencies(LedgerChangeClient.keepUnchanged))
 struct MoreFeatureTests {
 
     /// 驗證匯率頁返回後再進入時建立新狀態，來源幣別與金額回到預設值，且不保留載入中的旗標
@@ -44,45 +45,76 @@ struct MoreFeatureTests {
         await store.finish()
     }
 
-    /// 驗證推入客戶頁時讀到相同訂單，推入後來源載入狀態改變也立即反映到客戶頁
+    /// 驗證推入客戶頁時以工廠建立一個共用 Store，元素持有它的 handle
     @Test
-    func entrySelected_推入客戶頁_讀取同一份訂單投影() async {
+    func entrySelected_推入客戶頁_工廠建立Store一次() async {
         // Given
-        let initial = MoreFeature.State(appVersion: "1.7.0")
-        let orders = [LedgerOrder.fixture(id: "CUSTOMER-1")]
-        initial.$orders.withLock {
-            $0 = orders
-        }
-        let store = makeStore(initial: initial)
+        let factory = MockCustomersStoreFactory()
+        let store = makeStore(customersStoreFactory: factory)
 
         // When
         await store.send(.view(.entrySelected(.customers))) {
-            $0.path.append(
-                .customers(
-                    CustomersFeature.State(
-                        orders: SharedReader(initial.$orders),
-                        loadState: SharedReader(initial.$ordersLoadState)
-                    )
-                )
-            )
+            let handle = try #require(factory.handles.first)
+            $0.path.append(.customers(MoreFeature.CustomersElement.State(handle: handle)))
         }
 
         // Then
-        store.state.$ordersLoadState.withLock {
-            $0 = .failed("orders.general.message.ordersLoadedTry")
-        }
-        store.assert {
-            $0.$ordersLoadState.withLock {
-                $0 = .failed("orders.general.message.ordersLoadedTry")
-            }
-        }
-        #expect(store.state.path[id: 0, case: \.customers]?.orders == orders)
-        #expect(
-            store.state.path[id: 0, case: \.customers]?.loadState
-                == .failed("orders.general.message.ordersLoadedTry")
-        )
-        #expect(store.state.path.count == 1)
+        #expect(factory.handles.count == 1)
         await store.finish()
+    }
+
+    // spectra-scenario: shared-presentation-store / Switching tabs and back
+    // spectra-scenario: shared-presentation-store / Selecting the tool that is already open
+    // spectra-scenario: shared-presentation-store / Popping the customers screen
+    /// 驗證客戶頁在切換分頁與重選時沿用同一個 Store，換工具與返回清單時各關閉一次
+    ///
+    /// - Note: Store 由根功能最外層的比對關閉，所以經根功能送出更多頁的操作
+    @Test
+    func toolSelected_換工具與返回_客戶頁Store各關閉一次() async {
+        // Given
+        let factory = MockCustomersStoreFactory()
+        let initial = RootFeatureTestSupport.makeIsolatedRootState {
+            var state = RootFeature.State()
+            state.selectedTab = .more
+            return state
+        }
+        let store = TestStore(initialState: initial) {
+            RootFeature()
+        } withDependencies: {
+            $0.customersStoreFactory = factory.factory
+        }
+        await store.send(.more(.view(.entrySelected(.customers)))) {
+            let handle = try #require(factory.handles.first)
+            $0.more.path.append(.customers(MoreFeature.CustomersElement.State(handle: handle)))
+        }
+        await store.send(.view(.tabSelected(.orders))) {
+            $0.selectedTab = .orders
+        }
+        await store.send(.view(.tabSelected(.more))) {
+            $0.selectedTab = .more
+        }
+        await store.send(.more(.view(.entrySelected(.customers))))
+        let closeCountsBeforeLeaving = factory.closeCounts
+
+        // When
+        await store.send(.more(.view(.entrySelected(.fx)))) {
+            $0.more.path.removeAll()
+            $0.more.path.append(.fx(FxFeature.State()))
+        }
+        await store.send(.more(.view(.entrySelected(.customers)))) {
+            let handle = try #require(factory.handles.last)
+            $0.more.path.removeAll()
+            $0.more.path.append(.customers(MoreFeature.CustomersElement.State(handle: handle)))
+        }
+        await store.send(.more(.view(.entrySelected(nil)))) {
+            $0.more.path.removeAll()
+        }
+
+        // Then
+        await store.finish()
+        #expect(closeCountsBeforeLeaving == [0])
+        #expect(factory.handles.count == 2)
+        #expect(factory.closeCounts == [1, 1])
     }
 
     /// 驗證點選訂單來源列時，推入的主檔頁種類為訂單來源，且路徑只有這一頁
@@ -231,15 +263,21 @@ private extension MoreFeatureTests {
 
     /// 建立隔離主檔目錄的更多頁 `TestStore`
     ///
-    /// - Parameter initial: 要驗證的初始狀態
+    /// - Parameters:
+    ///   - initial: 要驗證的初始狀態
+    ///   - customersStoreFactory: 建立客戶頁 Store 的替身；沒有傳入時取用工廠會讓測試失敗
     /// - Returns: 不會污染其他測試主檔的 store
     func makeStore(
-        initial: MoreFeature.State = MoreFeature.State(appVersion: "1.7.0")
+        initial: MoreFeature.State = MoreFeature.State(appVersion: "1.7.0"),
+        customersStoreFactory: MockCustomersStoreFactory? = nil
     ) -> TestStoreOf<MoreFeature> {
         TestStore(initialState: initial) {
             MoreFeature()
         } withDependencies: {
             $0.defaultInMemoryStorage = InMemoryStorage()
+            if let customersStoreFactory {
+                $0.customersStoreFactory = customersStoreFactory.factory
+            }
         }
     }
 

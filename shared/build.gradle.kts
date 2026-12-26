@@ -13,7 +13,7 @@ plugins {
 
 val checkModuleLayers = tasks.register<CheckModuleLayers>("checkModuleLayers") {
     group = LifecycleBasePlugin.VERIFICATION_GROUP
-    description = "檢查共用模組的依賴方向、第三方函式庫的歸屬，以及誰可以使用會清空帳本的操作"
+    description = "檢查共用模組的依賴方向、第三方函式庫的歸屬，以及誰可以清空帳本、誰可以直接寫入資料庫"
     // 延後到所有模組設定完才讀取，模組在 afterEvaluate 加入的依賴也會檢查
     moduleDependencies = provider { subprojects.associate { it.path to it.declaredModules() } }
     libraryDependencies = provider { subprojects.associate { it.path to it.declaredLibraries() } }
@@ -47,7 +47,7 @@ fun Project.declaredLibraries(): Set<String> = declaredDependencies()
 
 val checkParityFixtures = tasks.register<CheckParityFixtures>("checkParityFixtures") {
     group = LifecycleBasePlugin.VERIFICATION_GROUP
-    description = "檢查每個對照檔都剛好由一個模組驗證"
+    description = "檢查每個對照檔都剛好由一個模組驗證，以及登記的案例數"
     fixturesDirectory = layout.projectDirectory.dir("fixtures")
 }
 

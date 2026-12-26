@@ -12,7 +12,10 @@ import Testing
 
 /// `RootFeature` 的單元測試，以 TestStore 驗證開團刪除或改名、類別改名如何同步到訂單與各頁投影
 @MainActor
-@Suite(.dependencies(TestEnvironment.fixDateEnvironment))
+@Suite(
+    .dependencies(TestEnvironment.fixDateEnvironment),
+    .dependencies(LedgerChangeClient.keepUnchanged)
+)
 struct RootFeatureCascadeTests {
 
     /// 驗證開團刪除或改名後，Root 只送出訂單調整請求，訂單資料要等訂單寫入功能處理時才真正更新
@@ -50,7 +53,7 @@ struct RootFeatureCascadeTests {
             CombineReducers {
                 RootFeature()
                 Reduce { state, _ in
-                    let snapshot = [state.orders.orders, state.campaigns.orders, state.more.orders]
+                    let snapshot = [state.orders.orders, state.campaigns.orders]
                     observations.withValue {
                         $0.append(snapshot)
                     }
@@ -67,9 +70,6 @@ struct RootFeatureCascadeTests {
             $0.campaigns.$orders.withLock {
                 $0 = [expected]
             }
-            $0.more.$orders.withLock {
-                $0 = [expected]
-            }
         }
 
         // Then
@@ -81,14 +81,13 @@ struct RootFeatureCascadeTests {
         await store.finish()
         #expect(
             observations.value == [
-                [[original], [original], [original]],
-                [[original], [original], [original]],
-                [[expected], [expected], [expected]],
+                [[original], [original]],
+                [[original], [original]],
+                [[expected], [expected]],
             ]
         )
         #expect(initial.orders.orders == [expected])
         #expect(initial.campaigns.orders == [expected])
-        #expect(initial.more.orders == [expected])
     }
 
     /// 驗證類別改名後，Root 只送出訂單調整請求，訂單資料要等訂單寫入功能處理時才真正更新
@@ -116,7 +115,7 @@ struct RootFeatureCascadeTests {
             CombineReducers {
                 RootFeature()
                 Reduce { state, _ in
-                    let snapshot = [state.orders.orders, state.campaigns.orders, state.more.orders]
+                    let snapshot = [state.orders.orders, state.campaigns.orders]
                     observations.withValue {
                         $0.append(snapshot)
                     }
@@ -133,9 +132,6 @@ struct RootFeatureCascadeTests {
             $0.campaigns.$orders.withLock {
                 $0 = [expected]
             }
-            $0.more.$orders.withLock {
-                $0 = [expected]
-            }
         }
 
         // Then
@@ -147,17 +143,16 @@ struct RootFeatureCascadeTests {
         await store.finish()
         #expect(
             observations.value == [
-                [[original], [original], [original]],
-                [[original], [original], [original]],
-                [[expected], [expected], [expected]],
+                [[original], [original]],
+                [[original], [original]],
+                [[expected], [expected]],
             ]
         )
         #expect(initial.orders.orders == [expected])
         #expect(initial.campaigns.orders == [expected])
-        #expect(initial.more.orders == [expected])
     }
 
-    /// 驗證直接送出訂單寫入功能的調整請求時，單次送出就同步更新開團、更多頁、總覽與分析頁的訂單
+    /// 驗證直接送出訂單寫入功能的調整請求時，單次送出就同步更新開團、總覽與分析頁的訂單
     ///
     /// - Parameter request: 三種訂單調整請求
     @Test(arguments: [
@@ -168,7 +163,7 @@ struct RootFeatureCascadeTests {
             rename: LookupItemRename(oldName: "舊類別", newName: "新類別")
         ),
     ])
-    func orders_寫入子層處理三種調整_同次更新開團與更多投影(request: OrdersCascadeRequest) async {
+    func orders_寫入子層處理三種調整_同次更新開團與總覽分析投影(request: OrdersCascadeRequest) async {
         // Given
         let original = LedgerOrder.fixture(
             id: "O1",
@@ -191,9 +186,6 @@ struct RootFeatureCascadeTests {
             $0.campaigns.$orders.withLock {
                 $0 = [expected]
             }
-            $0.more.$orders.withLock {
-                $0 = [expected]
-            }
             $0.dashboard.orders = [expected]
             $0.insights.orders = [expected]
         }
@@ -202,7 +194,6 @@ struct RootFeatureCascadeTests {
         await store.finish()
         #expect(initial.orders.orders == [expected])
         #expect(initial.campaigns.orders == [expected])
-        #expect(initial.more.orders == [expected])
     }
 }
 

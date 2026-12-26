@@ -13,7 +13,10 @@ import Testing
 
 /// `RootFeature` 的單元測試，以 TestStore 驗證總覽、分析與訂單頁的深連結，如何切換分頁、推入詳情、開啟表單與套用篩選
 @MainActor
-@Suite(.dependencies(TestEnvironment.fixDateEnvironment))
+@Suite(
+    .dependencies(TestEnvironment.fixDateEnvironment),
+    .dependencies(LedgerChangeClient.keepUnchanged)
+)
 struct RootFeatureDeepLinksTests {
 
     /// 驗證總覽點選已載入的開團時，切到開團分頁並推入該團詳情，詳情與各頁的訂單內容一致
@@ -347,7 +350,6 @@ private extension RootFeatureDeepLinksTests {
         #expect(store.state.campaigns.path.first?.detail?.campaignID == "C1")
         #expect(store.state.campaigns.path.first?.detail?.orders == [order])
         #expect(store.state.orders.orders == [order])
-        #expect(store.state.more.orders == [order])
         #expect(store.state.campaigns.orders == [order])
         #expect(store.state.dashboard.orders == [order])
         #expect(store.state.insights.orders == [order])

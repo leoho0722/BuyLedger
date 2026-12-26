@@ -9,7 +9,7 @@
 
 extension LaunchBlockReason {
 
-    /// 每一種阻擋原因各一個例子，落地沒有完成的每一種次數也各一個
+    /// 每一種阻擋原因各一個例子，落地沒有完成的每一種次數與每一種沒有切換的原因也各一個
     static var testCases: [Self] {
         let failures: [LandingFailure] = [
             .interrupted,
@@ -24,5 +24,6 @@ extension LaunchBlockReason {
                 [1, 2, nil].map { .landingFailed(failure, attemptCount: $0) }
             }
             + [true, false].map { .legacyStoreEmpty(canRestore: $0) }
+            + MigrationAttentionReason.allCases.map { .switchAborted($0) }
     }
 }

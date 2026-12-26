@@ -10,6 +10,7 @@ kotlin {
             api(libs.bignum)
             // `LedgerCalendar` 的公開介面使用 `TimeZone`
             api(libs.kotlinx.datetime)
+            implementation(libs.kotlinx.coroutines.core)
         }
     }
 }

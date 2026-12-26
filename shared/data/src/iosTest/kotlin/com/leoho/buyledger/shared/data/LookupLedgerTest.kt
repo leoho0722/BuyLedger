@@ -21,10 +21,10 @@ class LookupLedgerTest {
     private val handle = DatabaseHandle(fileDriverFactory(), Clock.System, Dispatchers.Default)
 
     /** 被測試的主檔讀寫 */
-    private val lookups = makeLookupLedger(handle, NaturalAsciiCollator())
+    private val lookups = makeLookupLedger(makeLookupRepository(handle, NaturalAsciiCollator()))
 
     /** 用來建立與讀回訂單，確認主檔的寫入有改寫訂單 */
-    private val orders = makeOrderLedger(handle, temporary.location)
+    private val orders = makeOrderLedger(makeOrderRepository(handle), temporary.location)
 
     /** 沒有任何項目的主檔，用來比對寫入與讀取的結果 */
     private val emptyCatalog = RawLookupCatalog(emptyList(), emptyList(), emptyList(), emptyList(), emptyList())
@@ -131,7 +131,7 @@ class LookupLedgerTest {
         handle.create(temporary.location)
         lookups.addItem(LedgerLookupKind.PAYMENT_METHOD, "old", isCardless = true, isBankTransfer = false)
         listOf("A2" to "old", "A1" to "old", "A3" to "other").forEach { (id, paymentMethod) ->
-            orders.saveOrder(StagedOrder(rawOrder(id).copy(paymentMethod = paymentMethod), emptyList()))
+            orders.createOrder(StagedOrder(rawOrder(id).copy(paymentMethod = paymentMethod), emptyList()))
         }
 
         // When
@@ -156,7 +156,7 @@ class LookupLedgerTest {
     fun 費用項目_新增改名與刪除_回傳目錄與跟著改名的訂單() = runTest {
         // Given
         handle.create(temporary.location)
-        orders.saveOrder(StagedOrder(rawOrder("A1").copy(feeEntries = listOf(rawFeeEntry("old"))), emptyList()))
+        orders.createOrder(StagedOrder(rawOrder("A1").copy(feeEntries = listOf(rawFeeEntry("old"))), emptyList()))
 
         // When
         val added = lookups.addFeeItem(rawFeeItem("old"))
@@ -230,7 +230,7 @@ class LookupLedgerTest {
         handle.create(temporary.location)
         lookups.addItem(LedgerLookupKind.ORDER_SOURCE, "a", isCardless = false, isBankTransfer = false)
         lookups.addItem(LedgerLookupKind.ORDER_SOURCE, "b", isCardless = false, isBankTransfer = false)
-        orders.saveOrder(StagedOrder(rawOrder("A1").copy(orderSource = "a"), emptyList()))
+        orders.createOrder(StagedOrder(rawOrder("A1").copy(orderSource = "a"), emptyList()))
         val edited = RawOrderSource("b", emptyList(), emptyList())
 
         // When

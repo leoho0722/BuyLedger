@@ -1,0 +1,3 @@
+-- 目前連線開啟以來新增、更新與刪除的資料列總數，包含外鍵連帶刪除的
+totalChanges:
+SELECT total_changes();

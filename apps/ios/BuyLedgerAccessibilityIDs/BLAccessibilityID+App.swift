@@ -55,6 +55,12 @@ extension BLAccessibilityID {
 
         /// 上一次選的動作沒有做完的提示文字
         static let failedMessage = "launchBlock.failedMessage"
+
+        /// 打開資料遷移狀態頁的按鈕
+        static let migrationStatusButton = "launchBlock.migrationStatusButton"
+
+        /// 關閉資料遷移狀態頁的按鈕
+        static let migrationStatusCloseButton = "launchBlock.migrationStatusCloseButton"
     }
 
     /// 主內容出現之前更新資料時顯示的畫面
@@ -62,6 +68,25 @@ extension BLAccessibilityID {
 
         /// 準備中畫面的根 accessibility identifier
         static let root = "launchPreparing.root"
+    }
+
+    /// 只給 Debug 使用、驗證共用 Store 輸入的合成訂單清單
+    enum SyntheticOrderList {
+
+        /// 清單的根 accessibility identifier
+        static let root = "syntheticOrderList.root"
+
+        /// 自由文字欄
+        static let noteField = "syntheticOrderList.noteField"
+
+        /// 金額欄
+        static let amountField = "syntheticOrderList.amountField"
+
+        /// 儲存按鈕
+        static let saveButton = "syntheticOrderList.saveButton"
+
+        /// 最近一次儲存的自由文字
+        static let savedNote = "syntheticOrderList.savedNote"
     }
 
     /// 根導覽 (iPhone 分頁列與 iPad 側邊欄)

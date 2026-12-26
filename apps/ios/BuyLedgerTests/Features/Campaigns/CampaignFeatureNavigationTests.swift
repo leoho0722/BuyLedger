@@ -11,6 +11,7 @@ import Testing
 @testable import BuyLedger
 
 /// `CampaignFeature` 的單元測試，涵蓋開團詳情推入堆疊與刪除後移除對應詳情
+@Suite(.dependencies(LedgerChangeClient.keepUnchanged))
 struct CampaignFeatureNavigationTests {
 
     /// 驗證指定開團存在時，堆疊只推入一筆指向該團的詳情，內容取自共用的開團資料

@@ -15,7 +15,10 @@ import Testing
 /// - Note: 測試固定 TCA 1.26.2 的行為，TCA 改變取消語意時會轉紅，
 ///   屆時重審 `.claude/rules/ios-navigation.md` 的 `.task` 規則
 @MainActor
-@Suite(.dependencies(TestEnvironment.fixDateEnvironment))
+@Suite(
+    .dependencies(TestEnvironment.fixDateEnvironment),
+    .dependencies(LedgerChangeClient.keepUnchanged)
+)
 struct MoreFeatureToolLoadCancellationTests {
 
     /// 驗證匯率頁讀取中返回入口清單時，移除元素會取消讀取，放行替身後也沒有匯率回應

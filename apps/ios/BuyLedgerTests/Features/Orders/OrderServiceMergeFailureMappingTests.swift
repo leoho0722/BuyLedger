@@ -35,7 +35,7 @@ struct OrderServiceMergeFailureMappingTests {
         do {
             try await service.mergeOrders(
                 OrderServiceTestSupport.makeOrder(id: "ORDER-MERGE-FAIL-RESULT"),
-                [source.id]
+                [source]
             )
         } catch {
             actualError = error
@@ -48,7 +48,8 @@ struct OrderServiceMergeFailureMappingTests {
         case .storage(.fetchFailed(let underlying)):
             actualFailureDescription = underlying.localizedDescription
 
-        case .identifierCollision, .storage(.saveFailed), .storage(.containerCreationFailed):
+        case .identifierCollision, .conflict, .statusConflict, .mergeSourcesChanged,
+            .storage(.saveFailed), .storage(.containerCreationFailed):
             actualFailureDescription = nil
         }
         let failureDescription = try #require(actualFailureDescription)

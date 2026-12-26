@@ -13,7 +13,10 @@ import Testing
 
 /// `RootFeature` 的單元測試，涵蓋開團改名後改寫目標訂單歸屬，並同步各頁投影
 @MainActor
-@Suite(.dependencies(TestEnvironment.fixDateEnvironment))
+@Suite(
+    .dependencies(TestEnvironment.fixDateEnvironment),
+    .dependencies(LedgerChangeClient.keepUnchanged)
+)
 struct CampaignIntegrationRenameTests {
 
     /// 驗證列表編輯開團並儲存新名稱後，由根功能改寫目標訂單的歸屬，其他訂單的歸屬保持不變，各頁投影同步
@@ -152,9 +155,6 @@ struct CampaignIntegrationRenameTests {
             $0.campaigns.$orders.withLock {
                 $0 = expectedOrders
             }
-            $0.more.$orders.withLock {
-                $0 = expectedOrders
-            }
             $0.orders.$orders.withLock {
                 $0 = expectedOrders
             }
@@ -180,7 +180,6 @@ struct CampaignIntegrationRenameTests {
         #expect(calls.value == ["rename", "舊團", "新團"])
         #expect(saved.value == [expectedCampaign])
         #expect(store.state.orders.orders == expectedOrders)
-        #expect(store.state.more.orders == expectedOrders)
         #expect(store.state.campaigns.orders == expectedOrders)
         #expect(store.state.dashboard.orders == expectedOrders)
         #expect(store.state.insights.orders == expectedOrders)

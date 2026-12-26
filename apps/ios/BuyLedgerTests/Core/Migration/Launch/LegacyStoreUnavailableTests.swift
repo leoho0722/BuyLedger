@@ -31,7 +31,7 @@ struct LegacyStoreUnavailableTests {
         let orders = launch.makeOrderService(for: database)
 
         // When
-        try await orders.saveOrder(.fixture(id: "B0001"))
+        try await orders.upsertOrder(.fixture(id: "B0001"))
         await launch.operations.coordinator.waitUntilIdle()
         let requests: [MigrationRequest] = [
             .importLegacyStore, .compareStoresDaily, .compareStores, .checkFormulas, .recheck,
@@ -69,7 +69,7 @@ struct LegacyStoreUnavailableTests {
         )
         if savesOrder {
             try await degradedLaunch.makeOrderService(for: database)
-                .saveOrder(.fixture(id: "B0001"))
+                .upsertOrder(.fixture(id: "B0001"))
         }
         try await degradedLaunch.terminate()
 
@@ -175,7 +175,7 @@ struct LegacyStoreUnavailableTests {
         let gate = degradedLaunch.status.gate
         let permission = degradedLaunch.operations.coordinator.permission
         try await degradedLaunch.makeOrderService(for: database)
-            .saveOrder(.fixture(id: "B0001"))
+            .upsertOrder(.fixture(id: "B0001"))
         try await degradedLaunch.terminate()
         let launch = await device.launchSharedBuild(
             at: MigrationTestDevice.landingTime.addingTimeInterval(60)
@@ -272,6 +272,7 @@ struct LegacyStoreUnavailableTests {
         try device.remove()
     }
 
+    // spectra-scenario: primary-store-switch / SwiftData cannot be opened before the switch
     /// 驗證還沒切換而 SwiftData 打不開時，要求先復原它，不匯入也不顯示主內容
     ///
     /// - Parameter hasLaunchedBefore: 之前是否啟動過，狀態檔已經記著以 SwiftData 為主

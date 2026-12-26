@@ -116,9 +116,9 @@ internal class LookupRecords(database: LedgerDatabase) {
         val values = RecordValues("FeeItem", row.name)
         FeeItemInfo(
             name = row.name,
-            calculation = values.rawValue("calculation", row.calculation),
-            rateBase = values.rawValue("rateBase", row.rateBase),
-            rounding = values.rawValue("rounding", row.rounding),
+            calculation = values.storedValue("calculation", row.calculation),
+            rateBase = values.storedValue("rateBase", row.rateBase),
+            rounding = values.storedValue("rounding", row.rounding),
             defaultValue = values.decimal("defaultValue", row.defaultValue),
             appliesToNewOrders = row.appliesToNewOrders,
         )
@@ -141,9 +141,9 @@ internal class LookupRecords(database: LedgerDatabase) {
         queries.insertFeeItem(
             FeeItem(
                 name = feeItem.name,
-                calculation = feeItem.calculation.rawValue,
-                rateBase = feeItem.rateBase.rawValue,
-                rounding = feeItem.rounding.rawValue,
+                calculation = feeItem.calculation.storedValue,
+                rateBase = feeItem.rateBase.storedValue,
+                rounding = feeItem.rounding.storedValue,
                 defaultValue = RecordValues("FeeItem", feeItem.name).storedDecimal("defaultValue", feeItem.defaultValue),
                 appliesToNewOrders = feeItem.appliesToNewOrders,
             ),

@@ -7,6 +7,7 @@ BuyLedger 的 Apple 平台實作。產品介紹與 monorepo 結構見 repo 根�
 - **Swift 6 + SwiftUI**：strict concurrency
 - **TCA ([Swift Composable Architecture](https://github.com/pointfreeco/swift-composable-architecture))**：feature 狀態、商業邏輯、副作用與依賴注入
 - **SwiftData**：切換到共用資料庫之前的主要資料庫；切換之後由 App 在背景寫回，供裝回 2.7.0 使用。CloudKit 同步介面 (`PersistenceContainer.CloudKitOption`) 已預留，待 Apple Developer 帳號 provision 後接上
+- **[LeoKit](https://github.com/leoho0722/LeoKit)**：設計系統的 tokens 與元件，畫面改用共用 Store 之後逐一套用；還沒套用的畫面使用 `Shared/DesignSystem/`
 - **Swift Charts**：Insights 頁的趨勢、類別與成本結構視覺化
 - **EventKit**：開團訂購提醒寫入／移除系統行事曆 (`CalendarReminderService`)；因需移除既有事件而請求 full access
 - **[LKAIKit](https://github.com/leoho0722/LKAIKit)**：訂單 AI 商品明細總結 (chat streaming，`AISummaryService` 經 LKAIKit 呼叫 Anthropic)
@@ -24,12 +25,13 @@ Xcode project 使用 file system synchronized groups，新增或搬移檔案請�
 apps/ios/
 ├── BuyLedger.xcodeproj/          # Xcode 專案；project.xcproj (JSON 格式) 提交、xcuserdata/ 不提交
 ├── BuyLedger/                    # App source root
-│   ├── App/                      # 進入點：BuyLedgerApp、AppDelegate、AppLaunchConfigurator、LaunchPersistence
-│   │   ├── Migration/            # MigrationAssembly (組裝資料遷移引擎)、PrimaryLedgerStore (這個版本以哪一個資料庫為主)
+│   ├── App/                      # 進入點：BuyLedgerApp、AppDelegate、AppLaunchConfigurator、LaunchPersistence、LedgerBackgroundTime (進入背景時把寫入與遷移做完)
+│   │   ├── Migration/            # MigrationAssembly (組裝資料遷移引擎)、MigrationRuntime、LedgerWriteBack (寫回的掛勾)、PrimaryLedgerStore (這個版本以哪一個資料庫為主)
 │   │   └── Testing/              # UI 測試啟動 harness (#if DEBUG，進入點 BLUITestHarness)
 │   │       ├── Configuration/    # 啟動參數解析 (BLUITestConfiguration 與各參數列舉)
 │   │       ├── Seed/             # 種子資料組合 (BLUITestSeedProfile) 與各情境資料
-│   │       ├── TestDoubles/      # 幣別 API、設定、照片快取等依賴替身
+│   │       ├── SyntheticOrderList/ # 合成的訂單清單：量測共用 Store 的宿主，並以 UI 測試驗證文字輸入
+│   │       ├── TestDoubles/      # 幣別 API、設定、照片快取等依賴替身，與共用 Store 的訂單讀取失敗
 │   │       └── Overrides/        # 依啟動設定換上替身的 DependencyValues extension
 │   ├── Core/
 │   │   ├── Domain/               # LedgerOrder、Campaign、FxRateSnapshot、CurrencyCode 等領域 model
@@ -46,13 +48,14 @@ apps/ios/
 │   │   ├── Environment/          # RuntimeEnvironment (判斷 Preview／UI 測試／單元測試)
 │   │   ├── Diagnostics/          # CrashDiagnosticsClient (啟動診斷的可替換介面)
 │   │   ├── Telemetry/            # TelemetryService (開啟 Firebase 遙測收集、送出資料遷移的摘要)
-│   │   ├── SharedBridge/         # 從 Swift 使用共用 Kotlin 模組：KotlinReference、命名空間別名，以及金額與時間的交換格式
+│   │   ├── SharedBridge/         # 從 Swift 使用共用 Kotlin 模組：KotlinReference、命名空間別名、金額與時間的交換格式、資料變更通知與寫入的執行入口
+│   │   ├── Platform/             # 由 Swift 實作、交給共用模組使用的平台功能，不引用 Feature 型別
 │   │   ├── Migration/            # 匯入並切換到共用資料庫，並讓兩邊保持相同 (見「架構速覽 › 資料遷移」)
 │   │   │   ├── Engine/           # MigrationEngine：唯一執行遷移操作的地方，與遷移模式
 │   │   │   ├── Launch/           # 啟動時決定匯入、切換、寫回 SwiftData、放行或阻擋主內容
 │   │   │   ├── State/            # MigrationStateStore：遷移狀態檔與序號檔
 │   │   │   ├── Import/           # 讀取、掃描與匯入
-│   │   │   ├── Mirroring/        # 保存寫入的方向，把主要來源的寫入依序在另一個資料庫重做
+│   │   │   ├── Mirroring/        # 記住每筆寫入的序號，把共用資料庫的寫入依序寫回 SwiftData
 │   │   │   ├── Comparison/       # 比對兩個資料庫
 │   │   │   ├── Alignment/        # 以共用資料庫為準改寫 SwiftData 與補照片
 │   │   │   ├── Formula/          # 對照兩邊的計算公式
@@ -95,8 +98,8 @@ apps/ios/
 │   │   │   └── Data/             # CampaignService、CalendarReminderService、OpenSettingsService
 │   │   ├── Customers/            # 客戶名單
 │   │   │   └── Presentation/
-│   │   │       ├── Root/         # CustomersFeature + CustomersView
-│   │   │       └── Formatting/   # CustomerTierTitleFormatStyle 與名次徽章樣式
+│   │   │       ├── Root/         # CustomersView、畫面狀態與共用 Store 工廠 (資料來自 shared/ 的客戶 Store)
+│   │   │       └── Formatting/   # CustomerTierTitleFormatStyle
 │   │   ├── Dashboard/            # 總覽頁
 │   │   │   ├── Presentation/
 │   │   │   │   ├── Root/         # DashboardFeature
@@ -166,6 +169,7 @@ apps/ios/
 │   │       ├── Domain/           # SettingsSnapshot
 │   │       └── Data/             # SettingsService
 │   ├── Shared/
+│   │   ├── SharedStore/          # 畫面接 shared/ 的 Store 用的宿主與 handle，TCA/ 是父 Feature 持有元素用的 Feature 與 View
 │   │   ├── Localization/         # AppLanguage、CurrencyDisplayName (幣別查表與選擇器設定)
 │   │   └── DesignSystem/
 │   │       ├── Foundations/      # 色彩、字級、間距等 token 與 ViewModifiers/
@@ -175,7 +179,7 @@ apps/ios/
 ├── BuyLedgerTests/               # 單元測試，鏡像正式程式碼目錄
 │   ├── Features/<Feature>/、Core/、Shared/、App/Testing/ # 對應正式程式碼同名目錄的測試
 │   ├── AccessibilityIDs/         # BLAccessibilityID 測試
-│   ├── Guards/                   # 原始碼掃描與守門測試；多檔的守門分 AccessibilityIdentifier、ActionGrouping、DependencyConvention、DesignSystemSourceScan、LayerBoundary、LocalizationCatalog、ProjectionWriteBoundary、ServiceOwnership、UITestConvention，共用掃描器在 Scanning/
+│   ├── Guards/                   # 原始碼掃描與守門測試；多檔的守門分 AccessibilityIdentifier、ActionGrouping、DependencyConvention、DesignSystemSourceScan、LayerBoundary、LocalizationCatalog、ProjectionWriteBoundary、ServiceOwnership、UITestConvention、VisualTokenScan，共用掃描器在 Scanning/
 │   ├── SnapshotTests/            # snapshot 測試；baseline 在 __Snapshots__/<測試檔名>/
 │   ├── Parity/                   # 公式、寫入結果與帳本 checksum 對照資料的錄製與比對 (資料在 shared/fixtures/)，各主題的輸入與計算在 Subjects/，帳本的序列化在 Dataset/，寫入情境在 RepositoryScenarios/
 │   ├── SharedBridge/             # 從 Swift 呼叫共用 Kotlin 模組的測試
@@ -311,7 +315,7 @@ mobilebuildmcp simulator test \
   --extra-args -skip-testing:BuyLedgerUITests/LaunchPerformanceTests
 ```
 
-UI 測試以啟動參數宣告前置條件：測試端用 `LaunchOptions` 組出、App 端由 `BLUITestConfiguration` 解析，常用旗標為 `-BLUITest` (開啟測試模式)、`-BLUITestSeed <profile>` (種子資料)、`-BLUITestNow <ISO8601>` (固定時間)、`-BLUITestLanguage <traditionalChinese|english>`、`-BLUITestLoadFailure <orders|...>`、`-BLUITestReadDelaySeconds <秒數>` (只在延遲的載入失敗情境帶入，預設 8 秒)、`-BLUITestMigration <switched|notSwitched|disabled>` (資料遷移做到哪裡；不帶時為 `switched`，顯示第一個畫面之前先把種子資料匯入並改以共用資料庫為主，`notSwitched` 匯入後仍以 SwiftData 為主，`disabled` 不匯入並清掉上一次啟動留下的遷移檔案)。整套 harness 以 `#if DEBUG` 圈住、不進 Release。UI 測試模式會關閉 UIView 動畫，驗證呈現競態的測試以 `-BLUITestKeepViewAnimations` 保留。硬規則 (一律用 identifier 定位、測試前必 seed、找不到元素不得 skip 掩蓋) 見 [`.claude/rules/ios-ui-tests.md`](../../.claude/rules/ios-ui-tests.md)。
+UI 測試以啟動參數宣告前置條件：測試端用 `LaunchOptions` 組出、App 端由 `BLUITestConfiguration` 解析，常用旗標為 `-BLUITest` (開啟測試模式)、`-BLUITestSeed <profile>` (種子資料)、`-BLUITestNow <ISO8601>` (固定時間)、`-BLUITestLanguage <traditionalChinese|english>`、`-BLUITestLoadFailure <orders|...>` (模擬載入失敗；訂單的情境同時作用於 TCA 畫面與共用 Store 的查詢，不影響匯入、切換與比對)、`-BLUITestReadDelaySeconds <秒數>` (只在延遲的載入失敗情境帶入，預設 8 秒)、`-BLUITestMigration <switched|notSwitched>` (資料遷移做到哪裡；不帶時為 `switched`，顯示第一個畫面之前先把種子資料匯入並改以共用資料庫為主，`notSwitched` 改用檔案資料庫並回報沒有可用空間，切換中止而顯示阻擋畫面，用來驗證沒有完成切換時的畫面)。整套 harness 以 `#if DEBUG` 圈住、不進 Release。UI 測試模式會關閉 UIView 動畫，驗證呈現競態的測試以 `-BLUITestKeepViewAnimations` 保留。`-BLUITestSyntheticOrderList` 以合成訂單清單取代主內容，用來在真的鍵盤上驗證文字與數值由共用 Store 保存時的輸入。硬規則 (一律用 identifier 定位、測試前必 seed、找不到元素不得 skip 掩蓋) 見 [`.claude/rules/ios-ui-tests.md`](../../.claude/rules/ios-ui-tests.md)。
 
 > 💡 CLI 端篩選測試一律用 `-only-testing:`／`-skip-testing:` 旗標，不要用 `-testPlan`：`mobilebuildmcp` 的 `test` 子命令不理會經 `--extra-args` 傳入的 `-testPlan`。
 
@@ -523,12 +527,12 @@ App 沒有出現資料庫無法開啟的畫面，而且訂單清單有資料，�
 - **訂單**：`OrdersView` 以 `NavigationSplitView` 呈現清單欄與詳情欄，目前詳情只存在 `OrdersDetailNavigationFeature` 的 `StackState`；寬度不足時由系統收合為堆疊並提供原生返回。清單欄依自身環境選呈現：水平 compact 用窄版清單，水平 regular 用寬版清單欄，垂直 compact 時寬版清單欄改用精簡篩選。編輯、合併與 AI 摘要 sheet 綁定 `OrdersPresentationFeature` 的單一 `destination`，掛在 `OrdersView` 外層。
 - **開團**：`CampaignView` 以 `NavigationSplitView` 呈現開團清單與目前詳情，詳情只存在 `CampaignFeature` 的 `StackState`；清單選取由該路徑投影，未選取時詳情欄顯示提示。
 - **總覽與分析**：所有寬度都依同一順序垂直排列 (總覽為日期、本月摘要、含成本的四項 KPI、進行中開團、近期訂單；分析為期間、走勢、類別、成本、有資料才出現的開團毛利、熱力圖)，KPI 標準字級兩欄、輔助字級單欄；捲動內容以閱讀寬度限寬置中。
-- **更多**：`MoreView` 以 `NavigationSplitView` 呈現入口清單與目前工具 (匯率工具、客戶名單、報價試算、五種主檔管理與設定)，目前工具是 `MoreFeature` 的 `StackState` 根元素；重選同一工具保留狀態，改選其他工具才替換。工具的子畫面由詳情欄的 `NavigationStack` 承載；切分頁時保留，回到「更多」時仍在原目的地。
+- **更多**：`MoreView` 以 `NavigationSplitView` 呈現入口清單與目前工具 (匯率工具、客戶名單、報價試算、五種主檔管理與設定)，目前工具是 `MoreFeature` 的 `StackState` 根元素；重選同一工具保留狀態，改選其他工具才替換。工具的子畫面由詳情欄的 `NavigationStack` 承載；切分頁時保留，回到「更多」時仍在原目的地。客戶名單的元素持有一個 `shared/` 的 Store，元素移出堆疊 (改選工具或返回) 時由 `RootFeature` 關閉。
 
 ### 資料層
 
-- **Service 層**：`OrderService`、`LookupService`、`CampaignService` 等以資料庫為下層的 Service 放在各 Feature 的 `Data/`，各有讀寫共用資料庫與 SwiftData 的版本，由 `LedgerMirroring` 依主要來源選用，寫入再由另一個版本在背景重做；SwiftData 經 `BuyLedgerDatabase` 操作，每次讀寫使用一次性 context。跨 Feature 共用的 Service 放 `Core/` (依能力分資料夾)。production 唯一的 `ModelContainer` 由 `LaunchPersistence` 建立並注入，沒有注入時 `BuyLedgerDatabaseKey.liveValue` 直接中止，Feature 以 `@Dependency(\.xxxService)` 取用 Service。
-- **訂單資料**：`OrdersFeature` 持有無鍵 `@Shared` 訂單，只有 `OrdersLoadFeature` 與 `OrderWritesFeature` 在 reducer 內更新，清單與詳情只拿 `SharedReader`。Root 在來源改動的同一次 action 把訂單投影給開團、「更多」、首頁與分析，並把開團、預設幣別與 AI 摘要設定投影給 Orders。
+- **Service 層**：`OrderService`、`LookupService`、`CampaignService` 等以資料庫為下層的 Service 放在各 Feature 的 `Data/`，`liveValue` 由 `Shared<Feature>Adapter` 組成，只讀寫共用資料庫，寫入再於背景寫回 SwiftData；另有讀寫 SwiftData 的 `.swiftData(database:)`，只給寫回、比對、Preview 與測試使用。SwiftData 經 `BuyLedgerDatabase` 操作，每次讀寫使用一次性 context。跨 Feature 共用的 Service 放 `Core/` (依能力分資料夾)。production 唯一的 `ModelContainer` 由 `LaunchPersistence` 建立並注入，沒有注入時 `BuyLedgerDatabaseKey.liveValue` 直接中止，Feature 以 `@Dependency(\.xxxService)` 取用 Service。
+- **訂單資料**：`OrdersFeature` 持有無鍵 `@Shared` 訂單，只有 `OrdersLoadFeature` 與 `OrderWritesFeature` 在 reducer 內更新，清單與詳情只拿 `SharedReader`。Root 在來源改動的同一次 action 把訂單投影給開團、首頁與分析，並把開團、預設幣別與 AI 摘要設定投影給 Orders。客戶名單不用這份投影，由 `shared/` 的客戶 Store 自行查詢共用資料庫。
 - **主檔資料** (訂單來源／商品類別／付款方式／對帳狀態／費用項目)：以 `@Shared(.lookupCatalog)` 的 `LookupCatalog` 為單一來源，讀寫經 `LookupService`；寫入者只有 `Features/Lookups/` 內的 Feature (`LookupCatalogFeature` 負責載入與表單新增選項，四個管理 Feature 負責管理頁 CRUD，`PaymentMethodCorrectionFeature` 負責付款方式更正)，其他功能唯讀；目錄單次讀取，每筆寫入回傳交易內讀出的完整目錄並整份採用。商品類別與對帳狀態改名由 `LookupService.renameItem` 在同一筆交易內改主檔與引用訂單；訂單來源、付款方式與費用項目以整筆寫入 (`updateOrderSource`、`applyPaymentMethodEdit`、`updateFeeItem`) 在同一交易內完成。Root 依結果同步共用訂單：名稱替換 (含訂單來源) 送 `.orders(.rootRequest(.cascade(...)))`；付款方式與費用項目的整筆寫入回傳改寫後的訂單，送 `.orders(.rootRequest(.storedOrdersApply(...)))`。
 - **啟動順序**：Root 先讀主檔目錄，讀取結束後才載入訂單；開團載入與自動結單由 `CampaignLoadFeature` 負責，幣別快取載入到 `@Shared(.currencyCodes)`。訂單表單的選項 (主檔、開團、幣別與行事曆) 一律由容器建立 `OrderEditOptions` 交入，表單不自行讀取。
 - **範例資料**：正式資料只在本機、**不自動 seed**，首次啟動是真正的空狀態；`BuyLedgerDatabaseKey.previewValue` 是 seed 過 `LedgerOrder.sampleOrders` 與 `CurrencyCode.defaults` 的記憶體資料庫，以資料庫為下層的 Service 的 `previewValue` 共用它，只能在 Preview 與測試使用。`LedgerOrder.sampleOrders` 與 `FxRateSnapshot.fallback` runtime 不讀取。
@@ -549,29 +553,29 @@ App 沒有出現資料庫無法開啟的畫面，而且訂單清單有資料，�
 | `BuyLedger-migration-state.json` | 哪一個資料庫是正式資料，以及還沒做完的移開 |
 | `BuyLedger-migration-state-unreadable-<時間>.json` | 使用者選擇以這台裝置上的資料繼續時，原本讀不到內容的狀態檔 |
 | `BuyLedger-migration-sequence.json` | 兩個資料庫各自的寫入序號、開啟共用資料庫時連續終止的次數，以及重建前是否要先保留共用資料庫 |
-| `BuyLedger-shared-retired-<時間>/` | 移開保留的共用資料庫：打不開或切換前已經毀損 (最多自動移開三份)、使用者選擇以 SwiftData 的資料繼續，或它可能是唯一有訂單的一份而需要重建 |
+| `BuyLedger-shared-retired-<時間>/` | 移開保留的共用資料庫：打不開或切換前已經毀損 (最多自動移開三份)、使用者選擇以 SwiftData 的資料繼續、連續中斷三次後按「重試」，或它可能是唯一有訂單的一份而需要重建 |
 | `MigrationBackups/` | SwiftData 的冷備份：`original-<時間>` 在第一次匯入前；`alignment-<時間>` 在以共用資料庫更新 SwiftData 之前，`landing-<時間>` 在裝回 2.7.0 寫回或選擇以舊資料繼續之前，兩者合計只留最新兩份。2.7.0 只認得 `landing-`，在它執行期間 `alignment-` 不會移除，也不計入份數 |
 
 - **`MigrationEngine`** 依序執行匯入、比對、更新 SwiftData、重新檢查與移開，同一時間只做一件；畫面與啟動流程只送請求給它。
-- **先寫主要來源，再重做**：`LedgerWriteCoordinator` 保存寫入的方向與許可。使用者的存檔只等主要來源寫完；另一邊在背景依相同順序重做，失敗時停止並等下一次比對。
+- **先寫共用資料庫，再寫回**：使用者的存檔只等共用資料庫寫完；`LedgerWriteCoordinator` 在背景依相同順序寫回 SwiftData，失敗時停止並等下一次比對。
 - **匯入前先檢查**：SwiftData 正常、可用空間足夠、冷備份已驗證。不成立時不會建立共用資料庫。
 - **匯入以一次讀出的快照為準**：SwiftData 的紀錄與照片全部讀出之後才清空共用資料庫並寫入，兩邊的 checksum 相同才算完成。發現編號重複、未知狀態等資料時中止並記錄，不自行修改。
-- **比對期間仍可存檔**：存檔只等 App 讀出主要來源的快照；以共用資料庫為主時還要等照片檔檢查完，因為存檔換掉照片會刪除舊檔。之後的寫入先存進主要來源，比對完才在另一邊重做。
+- **比對期間仍可存檔**：存檔只等 App 讀出共用資料庫的快照。照片檔在存檔恢復之後才檢查，檢查途中換掉或刪除的照片不算遺失。之後的寫入先存進共用資料庫，比對完才寫回 SwiftData。
 - **切換之後不清空也不重建共用資料庫**：它是唯一最新的一份。它沒有訂單而 SwiftData 有、差異記不下來、空間不足或讀不出來時，都不更新 SwiftData，只停止寫回並顯示需要處理。
 - **每次比對後對照公式**：以同一份訂單分別用 Swift 與 Kotlin 的公式計算每筆訂單與每個月的合計，不同時記下訂單編號或月份，以及項目名稱。
 - **遠端只收到摘要**：匯入、切換、比對與寫回結束時各送一次，內容是結果與筆數，再依工作加上耗時、比對次數或問題代碼的數量；都不含名稱、編號與金額。
 
 #### 切換到共用資料庫
 
-在「正在更新資料」畫面依序執行，任何一步失敗或中斷都維持以 SwiftData 為主，下次啟動再試：
+在「正在更新資料」畫面依序執行，任何一步失敗或中斷都維持以 SwiftData 為主，並顯示「資料遷移沒有完成」而不是帳本，按「重試」或下次啟動時再試：
 
-1. 已經有共用資料庫時先檢查檔案是否完整。毀損時移開保留，再當成還沒匯入過處理；已經保留三份時不再自動移開，由使用者在狀態頁按「重新檢查」，下次啟動才移開並切換。
+1. 已經有共用資料庫時先檢查檔案是否完整。毀損時移開保留，再當成還沒匯入過處理；已經保留三份時不再自動移開，由使用者按「重試」才再移開一份並切換。
 2. 還沒匯入過時先匯入；匯入過時沿用 2.7.0 已經寫好的共用資料庫。
-3. 讀過每張照片的內容，比對兩邊。資料不同時從 SwiftData 重新匯入一次再比對；仍然不同就不切換。SwiftData 的內容和上次中止時相同，就不再重新匯入。
+3. 讀過每張照片的內容，比對兩邊。資料不同時從 SwiftData 重新匯入一次再比對；仍然不同就不切換。SwiftData 的內容和上次中止時相同，就不再重新匯入，由使用者按「重試」才再匯入一次。
 4. 複製幣別清單的快取，離線時才有幣別可選。
 5. 狀態檔改以共用資料庫為主。寫完這一步才算切換。
 
-匯入連續失敗三次，或連續五次沒有做完就中斷，就不再自動執行，App 照常以 SwiftData 使用，由使用者在狀態頁按「重新檢查」。
+匯入連續失敗三次，或連續五次沒有做完就中斷，就不再自動執行，由使用者在「資料遷移沒有完成」畫面按「重試」再做一次。
 
 #### 更新 SwiftData
 
@@ -616,11 +620,12 @@ SwiftData 打不開時，切換後的 App 照常使用，只是不再寫回也�
 | 資料無法開啟 | 共用資料庫為主，但檔案不見、讀不到、毀損、內容不完整、沒有訂單而舊資料有，或開啟時連續中斷三次 | 重試、以舊資料繼續 |
 | 儲存空間不足 | 空間不夠寫冷備份；選擇「不還原並繼續」時，還要放得下照片 | 重試 |
 | 這台裝置上沒有訂單 | SwiftData 為主而沒有訂單，共用資料庫卻有 | 用共用資料庫的資料還原 (曾經完整匯入過才有)、不還原並繼續 |
+| 資料遷移沒有完成 | 還沒切換到共用資料庫，而這次的匯入、比對或切換沒有做完；畫面說明原因 | 重試、查看資料遷移狀態 |
 | 資料更新沒有完成、有照片找不到 | 只在以 SwiftData 為主的版本出現，見「換回 2.7.0」 | 重試、以舊資料繼續，或略過找不到的照片並繼續 |
 
 每個動作的後果：
 
-- **以舊資料繼續** (「以這台裝置上的資料繼續」相同)：備份 SwiftData，移開共用資料庫，再以 SwiftData 現有的資料重新匯入並切換。最後一次寫回之後的變更不會出現，但檔案保留在 `BuyLedger-shared-retired-<時間>/`。原因是連續中斷三次時，這次先顯示 SwiftData 的資料，下次啟動才移開、重新匯入並切換。
+- **以舊資料繼續** (「以這台裝置上的資料繼續」相同)：備份 SwiftData，移開共用資料庫，再以 SwiftData 現有的資料重新匯入並切換。最後一次寫回之後的變更不會出現，但檔案保留在 `BuyLedger-shared-retired-<時間>/`。原因是連續中斷三次時不開啟舊檔就移開，所以新的共用資料庫沒有之前的遷移紀錄。
 - **用共用資料庫的資料還原**：改以共用資料庫為主，再以它更新 SwiftData。
 - **不還原並繼續**：以沒有訂單的 SwiftData 重新匯入，共用資料庫裡的訂單會清除，無法復原。
 
@@ -628,7 +633,9 @@ SwiftData 打不開時，切換後的 App 照常使用，只是不再寫回也�
 
 #### 換回 2.7.0
 
-切換之後只能裝回 2.7.0，不能裝回更早的版本：它們不知道資料庫已經切換，會繼續使用 SwiftData，在那裡新增的資料之後會被共用資料庫覆寫。
+3.0.0 有問題時先裝回 2.8.0：它同樣以共用資料庫為主，沒有切換成功時也能以 SwiftData 顯示帳本。共用資料庫本身不能使用時才換回 2.7.0。
+
+切換之後最早只能裝回 2.7.0，不能裝回更早的版本：它們不知道資料庫已經切換，會繼續使用 SwiftData，在那裡新增的資料之後會被共用資料庫覆寫。
 
 TestFlight 的 build 上傳 90 天後過期，過期就不能安裝。需要能換回的期間，2.7.0 快過期時要先續期，做法見「[6. 發佈 TestFlight](#6-發佈-testflight)」。
 
@@ -648,9 +655,14 @@ TestFlight 的 build 上傳 90 天後過期，過期就不能安裝。需要能�
 
 #### 效能測試
 
-`SharedLedgerPerformanceTests` 以 1,000 筆訂單與 960 張照片量測整批讀取、切換與對齊，不在預設的測試計畫與 CI 內。門檻只適用最佳化的建置；Release 不能執行單元測試，所以在 Debug 開啟最佳化：
+下列類別不在預設的測試計畫與 CI 內：
 
-1. 暫時從 `BuyLedger.xctestplan` 的 `skippedTests` 移除 `SharedLedgerPerformanceTests`；`-only-testing` 不會略過這份清單。
+- `SharedLedgerPerformanceTests`：以 1,000 筆訂單與 960 張照片量測整批讀取、切換與對齊。
+- `SharedStoreHostPerformanceTests`：在合成訂單清單每 100 毫秒輸入一個字，量測共用 Store 的宿主送出意圖的時間、對映次數與記憶體；另外量測開啟客戶頁到第一份內容，以及寫入訂單後更新的時間。結果與門檻見 [`shared/README.md`](../../shared/README.md) 的「畫面與寫入的量測」。
+
+門檻只適用最佳化的建置；Release 不能執行單元測試，所以在 Debug 開啟最佳化：
+
+1. 暫時從 `BuyLedger.xctestplan` 的 `skippedTests` 移除要執行的類別；`-only-testing` 不會略過這份清單。
 2. 執行測試，產物放在另一個目錄，不影響平常的 Debug 建置：
 
    ```bash
@@ -659,12 +671,12 @@ TestFlight 的 build 上傳 90 天後過期，過期就不能安裝。需要能�
      --extra-args 'SWIFT_OPTIMIZATION_LEVEL=$(OPTIMIZATION_$(TARGET_NAME):default=-Onone)' \
      --extra-args OPTIMIZATION_BuyLedger=-O \
      --extra-args KOTLIN_FRAMEWORK_BUILD_TYPE=Release \
-     --extra-args -only-testing:BuyLedgerTests/SharedLedgerPerformanceTests
+     --extra-args -only-testing:BuyLedgerTests/<類別>
    ```
 
    只最佳化 `BuyLedger` target：全部套件都開啟時，Swift 編譯器會在 `swift-issue-reporting` 當掉。
 
-3. 在 log 以 `[Performance]` 找出時間與記憶體，再還原測試計畫並刪除暫存目錄。
+3. 在 log 以 `[Performance]` 找出時間與記憶體 (`SharedStoreHostPerformanceTests` 每個測試印出一行 JSON，時間的單位是毫秒)，再還原測試計畫並刪除暫存目錄。
 
 完整規則見 `openspec/` 的 `primary-store-switch`、`legacy-store-import`、`shadow-dual-write` 與 `migration-diagnostics` 規格。
 
@@ -683,7 +695,7 @@ TestFlight 的 build 上傳 90 天後過期，過期就不能安裝。需要能�
 
 ### 外部 API
 
-- **ExchangeRate-API v6**：`latest/{base}` (匯率) 與 `codes` (幣別清單) 兩個 endpoint，請求組裝、解碼與服務錯誤分類集中在 `ExchangeRateEndpoint`。`ExchangeRateService.fetchLatest(.twd)` 取最新匯率；App 啟動時經 `CurrencyMetadataService.refreshIfStale` 打 `/codes` 載入幣別主檔並 cache 7 天。
+- **ExchangeRate-API v6**：`latest/{base}` (匯率) 與 `codes` (幣別清單) 兩個 endpoint，請求組裝、解碼與服務錯誤分類集中在 `ExchangeRateEndpoint`。`ExchangeRateService.fetchLatest(.twd)` 取最新匯率；App 啟動時經 `CurrencyMetadataService.refreshIfStale` 打 `/codes` 載入幣別主檔，在共用資料庫快取 7 天。
 - **Anthropic (經 LKAIKit)**：`AISummaryService` 依 `AISummaryProvider` 建立 LKAIKit 的 chat client (Anthropic 為 `LKAnthropicClient`)，串流 `POST https://api.anthropic.com/v1/messages`，從「訂單」分頁清單的工具列開啟，依目前篩選結果串流產生 Markdown 商品明細總結 (預設模型 `claude-haiku-5-5`，Debug 設定頁可改選候選模型或自訂)；缺金鑰或服務錯誤時進入失敗狀態並提供重試，面板關閉時取消串流。
 
 **Fallback 原則**：遵循 root [README.md › 產品政策](../../README.md#產品政策)，匯率與分析 UI 顯示「—」、「尚無可用匯率資料」、「尚未有足夠可用於分析的資料」等空狀態，避免使用者誤信過期或內建匯率。

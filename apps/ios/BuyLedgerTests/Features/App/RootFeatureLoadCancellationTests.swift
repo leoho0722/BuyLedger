@@ -15,10 +15,14 @@ import Testing
 ///
 /// - Note: 測試固定 TCA 1.26.2 的行為，TCA 改變取消語意時會轉紅，屆時重審 `.claude/rules/ios-navigation.md` 的 `.task` 規則
 @MainActor
-@Suite(.dependencies(TestEnvironment.fixDateEnvironment))
+@Suite(
+    .dependencies(TestEnvironment.fixDateEnvironment),
+    .dependencies(LedgerChangeClient.keepUnchanged)
+)
 struct RootFeatureLoadCancellationTests {
 
     /// 驗證分析頁發起的共用訂單讀取被取消後，載入旗標仍為載入中，之後再次重新整理也不會再發起讀取
+    // spectra-scenario: app-layer-boundaries / A child asks its parent through a delegate / insights screen appears
     @Test
     func insights_發起讀取的工作被取消_載入旗標卡住且之後請求不再讀取() async {
         // Given
@@ -26,9 +30,6 @@ struct RootFeatureLoadCancellationTests {
         initial.more.catalog.hasLoaded = true
         initial.orders.load.$errorMessage.withLock {
             $0 = "orders.general.message.ordersLoadedTry"
-        }
-        initial.more.$ordersLoadState.withLock {
-            $0 = .failed("orders.general.message.ordersLoadedTry")
         }
         initial.dashboard.loadState = .failed("orders.general.message.ordersLoadedTry")
         initial.insights.loadState = .failed("orders.general.message.ordersLoadedTry")
@@ -58,9 +59,6 @@ struct RootFeatureLoadCancellationTests {
             $0.orders.load.$errorMessage.withLock {
                 $0 = nil
             }
-            $0.more.$ordersLoadState.withLock {
-                $0 = .loading
-            }
         }
         await store.receive(\.insights.delegate.refresh)
         await store.receive(\.more.catalogLoadRequested)
@@ -69,6 +67,7 @@ struct RootFeatureLoadCancellationTests {
         await store.receive(\.more.delegate.catalogLoadFinished)
         await store.receive(\.orders.rootRequest.load)
         await store.receive(\.orders.load.loadRequested) {
+            $0.orders.load.refreshGate.beginRead(sequence: 0)
             $0.dashboard.loadState = .loading
             $0.insights.loadState = .loading
         }

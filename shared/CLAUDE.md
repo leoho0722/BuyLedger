@@ -17,6 +17,7 @@
 Swift 與 Kotlin 的公式並存期間，兩邊的結果要逐位相同。
 
 - **改公式時兩邊一起改**：改了 Swift 公式就在同一個 PR 重錄 `fixtures/parity/`，並讓 Kotlin 的對照測試通過；公式要改成什麼由使用者決定。
+  - Swift 實作已經刪除的主題 (`ParityFixtures` 裡有 `caseCount` 的) 只由 Kotlin 驗證，不能重錄：公式改變時直接改 JSON 的期望值，增減案例時一起改 `caseCount`。
   - 新的公式主題要加進 `build-logic` 的 `ParityFixtures`，負責的模組要套用 `buyledger.parity-fixtures` 並寫 `<主題>Parity`。沒有套用外掛時檢查與編譯都會通過，那份對照檔就沒有人驗證。
 - **除法與捨入只經 `LedgerDecimal`**，不用 `/`、`divide`，也不自己建立 `DecimalMode`：`BigDecimal` 會記住 `DecimalMode`，之後的加法與乘法也會跟著捨入。
   - 除法的結果還要再捨入時用 `quotient`，不用 `ratio`：先捨入到小數 10 位再捨入一次，剛好一半的值會多進一位。
@@ -36,6 +37,10 @@ Swift 與 Kotlin 的公式並存期間，兩邊的結果要逐位相同。
 - **連線只由 `DatabaseHandle` 擁有**，repository 每次操作都向它取用，不保存連線或查詢物件：資料庫會在 App 執行中關閉再開啟，保存的連線會寫進已經搬走的檔案。
   - 標註 `@LedgerLifecycleApi` 的操作 (建立資料庫、整份寫入、清空帳本、移開目錄) 只給 `:migration` 使用，其他模組的正式原始碼或建置設定 opt in 時 `checkModuleLayers` 失敗。
   - `:data` 不提供刪除資料庫檔案的操作。
+- **帳本的寫入一律包在 `LedgerWriter.write` 內**，不在外面呼叫 `DatabaseHandle` 的寫入函式：繞過它的寫入不排隊、不寫回平台資料庫，畫面也不會重新讀取。
+  - 執行期間不可以有新寫入的工作 (比對、對齊、切換) 放進 `LedgerWriter.runExclusive`，裡面不可以再寫入帳本或再呼叫它：兩者等同一個鎖，會永遠等不到。
+  - 會寫資料庫的檔案都要登記在 `build-logic` 的 `LedgerWriteCallers`，否則 `checkModuleLayers` 失敗；帳本的 repository 與不屬於帳本的內容 (例如快取) 分開列。
+  - 新增帳本的 repository 時，另外加進 `WriteFunctionTable` 與 `WriteFunctionRegistrationTest`：這兩處漏加時沒有檢查會提醒。
 - **清空或移開帳本一律經 `:migration` 的 `LedgerReset`**，不另寫刪除資料表或檔案的程式：它會擋下仍是主要來源、還沒寫回平台資料庫的帳本，清掉後資料救不回來。
   - 移開時先把目標目錄名稱寫進平台的遷移狀態檔，再搬檔案：順序相反時，App 中斷後不知道要接著做，會把新的空資料庫當成原本的帳本。
   - `LedgerReset` 的每一步都要能以同一個目標名稱重做，新增步驟時一起補中斷後重做的測試。
@@ -51,11 +56,32 @@ Swift 與 Kotlin 的公式並存期間，兩邊的結果要逐位相同。
 - **還會寫回 SwiftData 的期間，不新增持久化列舉的 case、欄位或值的格式，也不升資料庫版本**：回退用的 2.7.0 讀的是同一個檔案，讀不懂時使用者就換不回去。
 - **改了寫入規則就在同一個 PR 重錄 `repository-scenarios`，改了 checksum 的序列化就重錄 `fixtures/dataset/`**：iOS 與共用模組並存期間，兩邊的結果要相同。
 
+## 畫面的 Store (`:presentation`)
+
+- **有自己的 `Destination`、會從不只一處開啟，或壽命和父層不同的畫面，才是獨立的 Store**。只改父層狀態或由父層寫入的 sheet、選擇器與提示，是父層狀態的欄位：拆開後條件要經平台的 Coordinator 來回傳遞，iOS 與 Android 各寫一份。
+  - 多個畫面共用的子狀態寫成 data class 加純函式，副作用由宿主的 reducer 產生，放在不屬於任何一個畫面的套件。
+- **狀態、意圖與輸出宣告在 `commonMain`**，頂層狀態是 data class。給畫面的內容放 `content` 等公開屬性，只給 reducer 用的工作資料 (讀到的帳本、上次的設定) 宣告 `internal`。
+  - 副作用回報用的意圖宣告 `internal`，Swift 才看不到也送不出。
+  - 整份帳本內容放進狀態時，包成以實例比較的類別，不直接放清單：每次改變狀態都會逐欄比對，`toString()` 也會印出客戶資料。
+- **會影響顯示哪些項目、順序、分組與可否操作的推導放在狀態**，平台只做格式化與版面：放在平台時，iOS 與 Android 各寫一次也各測一次。
+- **reducer 是純函式**：現在的時間、設定與識別碼在副作用裡讀取，經意圖帶回。
+- **只依賴介面**：讀取用 `LedgerQuerySource`，寫入與平台能力用各自的介面，不引用 repository 與 `DatabaseHandle`。
+- **會改變資料的副作用用 `Effect.Commit`，其他用 `Effect.Run`**：`Run` 在畫面關閉時取消，寫到一半會留下不完整的結果。
+  - 同一個 Store 的多個 `Commit` 之間，只有一開始就寫入的才保證依送出順序；先讀再寫的可能被後送出的超車。
+- **帳本的訂閱與重新讀取用 `observeLedger` 與 `reloadLedger`**，不自己收集 `results`。訂閱與之後的計算是兩個副作用：寫在一起時，計算失敗會連訂閱一起結束，之後的變更畫面都收不到。
+- **費時的計算包在 `compute`**：副作用的其他部分在主執行緒執行。
+- **表單存檔成功後停在不能再送出的狀態，直到畫面關閉**：回到可編輯時，第二次送出會以舊的內容當基底，和自己剛才的存檔衝突。
+- **失敗的紀錄只寫種類與欄位名稱**，不寫例外的訊息，它可能帶有客戶名稱與金額。副作用鍵帶參數時，log 只寫型別名稱。
+- **每個 Store 都以 `testStore` 測試**：每個意圖造成的狀態變化、副作用回報的意圖、輸出與錯誤都要說明，漏掉時測試失敗。
+- **Store 在 `commonMain` 的 `make<Feature>Store` 建立**，依賴由 `:bridge` 的 `Koin.build<Feature>Store()` 取出，並在 `:bridge` 的 `<Feature>StoreBindingTest` 執行一次；Koin 以去掉泛型的類別當鍵，不登記 `Store` 與個別的查詢。
+- **給 Swift 的 `<Feature>StoreFacade` 只轉呼叫 `Store`**，不加邏輯。
+
 ## 對 Swift 公開的介面
 
 - **只有 `:bridge` 決定 Swift 看得到什麼**：它的公開宣告，加上這些宣告提到的其他模組型別。
   - `:bridge` 以 `implementation` 依賴其他模組；改成 `api` 會把整個模組匯出。
   - `commonMain` 與 `iosMain` 中不給 Swift 用的宣告寫 `internal`，包含只給 `androidMain` 或測試用的。
+  - `data class` 的屬性寫 `internal` 只隱藏屬性：建構式與 `copy` 仍會把參數的型別匯出，只給 Kotlin 用的內容放進狀態時要看介面摘要確認。
 - **`:bridge` 只放 Koin 定義、轉呼叫的入口與組態值型別**：跨平台介面、值型別與對映放在擁有該概念的模組，不為了讓 Swift 測試比對結果而新增入口，兩端的一致性以 `fixtures/` 的對照資料各自驗證。
 - **公開介面不可出現 `BigDecimal`、`StateFlow`、`SharedFlow`、Kotlin 陣列、泛型、`Any`、Koin 或其他第三方型別**，不論宣告在哪個模組；`checkSwiftInterface` 會擋下。
   - 金額、費率與比例以 `CanonicalDecimal` 的字串交給 Swift，由 Swift 轉成 `Decimal`；`BigDecimal` 到 Swift 是無法使用的空型別。
@@ -71,6 +97,7 @@ Swift 與 Kotlin 的公式並存期間，兩邊的結果要逐位相同。
 - **給 Swift 的 `suspend` 函式不回傳要由呼叫端釋放的物件**：取消和回傳同時發生時，Swift 可能只收到取消，物件就沒有人釋放。
 - **只給 Debug 使用的入口放 `:bridge` 的 `src/iosDebugMain/kotlin`**，不放進 `iosMain`：Release 不編譯這個目錄。
   - `./gradlew check` 也不編譯它，改完要加上 `-Pbuyledger.debugBridge=true` 編譯一次。
+  - 新增入口函式時，把名稱加進 `apps/ios/scripts/embed-kotlin-shared.sh` 最後的名單：Release 建置只檢查名單上的入口。
 
 ## 非同步、串流與檔案
 
@@ -79,8 +106,8 @@ Swift 與 Kotlin 的公式並存期間，兩邊的結果要逐位相同。
   - Swift 端在實作內接住錯誤並回傳失敗結果，只有自己的 `Task` 被取消時可以拋出 `CancellationError`。
   - Swift 端收到取消後要盡快返回：Kotlin 會等實作結束才繼續。
 - **Kotlin 呼叫平台的 `suspend` 成員，取得結果後要寫入前先 `ensureActive()`**：取消之後仍會收到 Swift 回傳的值。
-  - 例外由同一個輔助函式轉成失敗結果；自己沒有被取消卻收到取消例外時也算失敗。
-  - 結果一定要記錄的呼叫 (例如建立行事曆事件後要存識別碼)，連同記錄放進同一個 `NonCancellable`，裡面不呼叫 `ensureActive()`：分開放時，取消會讓事件已建立、識別碼卻沒有存。
+  - 例外由 `:core-model` 的 `callPlatform` 轉成失敗結果，不另寫 `try`：自己沒有被取消卻收到取消例外時也算失敗。
+  - 結果一定要記錄的呼叫 (例如建立行事曆事件後要存識別碼)，連同記錄放進同一個 `Effect.Commit`，不呼叫 `ensureActive()`：分開放時，取消會讓事件已建立、識別碼卻沒有存。
 - **Swift 要送一串值時，介面宣告一個 `suspend` 成員，參數是 Kotlin 提供、只有 `emit` 的物件**，Swift 送完就返回；Swift 建不出 Kotlin 的 `Flow`。
   - `emit` 在函式返回之前可以從任何執行緒呼叫，返回之後不可再呼叫。
 - **給 Swift 的狀態宣告成 `Flow`，並另給一個讀取目前值的函式**，畫面第一次顯示才不必等第一個值。
@@ -92,6 +119,7 @@ Swift 與 Kotlin 的公式並存期間，兩邊的結果要逐位相同。
 
 ## 從 Swift 使用
 
+- **匯出的列舉不可以有名為 `rawValue` 的屬性，保存用的代碼叫 `storedValue`**：Swift Export 替每個列舉產生 `rawValue: Int32`，同名時 App 無法編譯，而 Kotlin 的建置不會發現。
 - **長期存在的 Kotlin 物件要經 `KotlinReference` 才能跨 `Task` 或 actor**：匯出的型別都不是 `Sendable`；data class 與列舉先轉成 App 的型別，不替 Kotlin 型別加 `@unchecked Sendable`。
   - 只包裝設計成可以在任何執行緒使用的物件 (例如 repository)；畫面的 Store 由 `@MainActor` 型別直接持有，不包裝，所以只提供同步函式與 `Flow`：直接持有的物件呼叫 `suspend` 函式時編譯失敗。
   - 函式的參數也收 `KotlinReference`，每次使用時才取 `.object`：以 Kotlin 型別當參數，函式內呼叫它的 `suspend` 函式會編譯失敗。
@@ -105,7 +133,7 @@ Swift 與 Kotlin 的公式並存期間，兩邊的結果要逐位相同。
 
 - **Koin 只出現在 `:bridge`**：其他模組以建構子接收依賴，module 定義都放在 `:bridge`。
   - module 寫成函式，不寫成 `val`：Koin 的單例存在 `Module` 物件裡，重複使用同一個 `Module` 會讓測試環境和全域容器共用單例。
-- **Swift 只透過 `SharedEnvironment` 不帶泛型的函式取用物件**：App 用 `initKoin(configuration:)` 建立一次全域容器，再以 `appSharedEnvironment()` 取用；測試用 `makeSharedEnvironment(configuration:)` 建立自己的環境，不重設全域容器。
+- **Swift 只透過 `SharedEnvironment` 不帶泛型的函式取用物件**：App 用 `initKoin(configuration:bindings:)` 建立一次全域容器，再以 `appSharedEnvironment()` 取用；測試用 `makeSharedEnvironment(configuration:bindings:requiresWriteBack:)` 建立自己的環境，不重設全域容器。
   - 儲存位置與固定時間由 `SharedConfiguration` 傳入，共用模組不自行決定檔案放在哪裡。
   - 測試刪除暫存目錄之前先 `close()`，否則連線還開著。
 - **對外提供的型別都要加進 `CoreModuleVerifyTest` 的 `ExposedTypes`**：Koin 的 `verify()` 只檢查建構子參數，沒有列進去的型別漏註冊時測試不會失敗。

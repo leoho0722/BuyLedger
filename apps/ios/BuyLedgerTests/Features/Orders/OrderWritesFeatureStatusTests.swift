@@ -22,7 +22,9 @@ struct OrderWritesFeatureStatusTests {
     /// 不參與操作的另一筆訂單
     private let other = OrderWritesFeatureTestSupport.other()
 
-    /// 驗證狀態變更寫入成功後，回應只更新目標訂單的狀態，其他訂單保留
+    // spectra-scenario: order-write-ordering / Successful write updates the list
+    /// 驗證狀態變更只把畫面上的訂單狀態與目標狀態交給寫入服務；寫入成功的回應以回傳的訂單更新目標訂單，
+    /// 其他訂單保留
     @Test
     func statusChangeRequested_寫入成功_成功後更新共用訂單() async {
         // Given
@@ -30,68 +32,88 @@ struct OrderWritesFeatureStatusTests {
         let expected = LedgerOrder.fixture(id: "O1", status: .arrived, categories: ["美妝"])
         let sharedOrders = initial.$orders
         let observedOrders = LockIsolated<[[LedgerOrder]]>([])
-        let calls = LockIsolated<[LedgerOrder]>([])
+        let requestedOrders = LockIsolated<[[SeenOrder]]>([])
+        let requestedStatuses = LockIsolated<[OrderStatus]>([])
         let store = TestStore(initialState: initial) {
             OrderWritesFeature()
         } withDependencies: {
-            $0.orderService.saveOrder = { order in
+            $0.orderService.updateStatus = { orders, status in
                 observedOrders.withValue {
                     $0.append(sharedOrders.wrappedValue)
                 }
-                calls.withValue {
-                    $0.append(order)
+                requestedOrders.withValue {
+                    $0.append(orders)
                 }
+                requestedStatuses.withValue {
+                    $0.append(status)
+                }
+                return [expected]
             }
         }
 
         // When
-        await store.send(.statusChangeRequested(id: "O1", status: .arrived))
+        await store.send(.statusChangeRequested(id: "O1", status: .arrived)) {
+            $0.pendingWriteCounts = ["O1": 1]
+        }
 
         // Then
-        await store.receive(\.statusResponse.success, expected) {
+        await store.receive(\.statusResponse) {
+            $0.pendingWriteCounts = [:]
             $0.$orders.withLock {
                 $0 = [expected, other]
             }
         }
         await store.finish()
         #expect(observedOrders.value == [[original, other]])
-        #expect(calls.value == [expected])
+        #expect(requestedOrders.value == [[SeenOrder(id: "O1", status: .confirmed)]])
+        #expect(requestedStatuses.value == [.arrived])
         #expect(initial.orders == [expected, other])
     }
 
+    // spectra-scenario: order-write-ordering / Failed single status change leaves the order untouched
     /// 驗證狀態變更寫入失敗時，共用清單不套用目標狀態，且只回報一次狀態寫入失敗
     @Test
     func statusChangeRequested_寫入失敗_資料不變並回報失敗() async {
         // Given
         let initial = OrderWritesFeatureTestSupport.makeState()
-        let expected = LedgerOrder.fixture(id: "O1", status: .arrived, categories: ["美妝"])
         let sharedOrders = initial.$orders
         let observedOrders = LockIsolated<[[LedgerOrder]]>([])
-        let calls = LockIsolated<[LedgerOrder]>([])
-        let failingSave: OrderService.SaveOrder = { order throws(PersistenceError) in
+        let requestedOrders = LockIsolated<[[SeenOrder]]>([])
+        let requestedStatuses = LockIsolated<[OrderStatus]>([])
+        let failingUpdate: OrderService.UpdateStatus = { orders, status throws(OrderError) in
             observedOrders.withValue {
                 $0.append(sharedOrders.wrappedValue)
             }
-            calls.withValue {
-                $0.append(order)
+            requestedOrders.withValue {
+                $0.append(orders)
             }
-            throw .saveFailed(underlying: TestErrors.makeUnderlyingError(message: "status"))
+            requestedStatuses.withValue {
+                $0.append(status)
+            }
+            throw .storage(
+                .saveFailed(underlying: TestErrors.makeUnderlyingError(message: "status"))
+            )
         }
         let store = TestStore(initialState: initial) {
             OrderWritesFeature()
         } withDependencies: {
-            $0.orderService.saveOrder = failingSave
+            $0.orderService.updateStatus = failingUpdate
         }
 
         // When
-        await store.send(.statusChangeRequested(id: "O1", status: .arrived))
+        await store.send(.statusChangeRequested(id: "O1", status: .arrived)) {
+            $0.pendingWriteCounts = ["O1": 1]
+        }
 
         // Then
-        await store.receive(\.statusResponse.failure)
+        await store.receive(\.statusResponse) {
+            $0.pendingWriteCounts = [:]
+        }
         await store.receive(\.delegate, .failed(.status))
         await store.finish()
         #expect(observedOrders.value == [[original, other]])
-        #expect(calls.value == [expected])
+        #expect(requestedOrders.value == [[SeenOrder(id: "O1", status: .confirmed)]])
+        #expect(requestedStatuses.value == [.arrived])
         #expect(initial.orders == [original, other])
     }
 }

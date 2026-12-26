@@ -69,8 +69,8 @@ extension OrderRequestPlan {
             }
             return .present(.deleteConfirmation(for: order))
 
-        case .batchStatusChange(let changed):
-            return .write(.batchStatusChangeRequested(changed))
+        case .batchStatusChange(let orders, let status):
+            return .write(.batchStatusChangeRequested(orders: orders, status: status))
 
         case .changeStatus(let id, let status):
             return .write(.statusChangeRequested(id: id, status: status))

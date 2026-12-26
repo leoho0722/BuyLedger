@@ -13,6 +13,7 @@ import Testing
 
 /// `OrdersFeature` 的單元測試，以 TestStore 逐步驗證訂單編輯的金額、費用清單與成本欄位寫入
 @MainActor
+@Suite(.dependencies(LedgerChangeClient.keepUnchanged))
 struct OrdersFeatureEditAmountsTests {
 
     /// 驗證修改訂單狀態、幣別與實收金額後儲存，三個欄位都寫回清單
@@ -38,12 +39,16 @@ struct OrdersFeatureEditAmountsTests {
         state.presentation.destination = .edit(draft)
 
         let savedOrders = LockIsolated<[LedgerOrder]>([])
+        let savedBases = LockIsolated<[LedgerOrder]>([])
         let store = TestStore(initialState: state) {
             OrdersFeature()
         } withDependencies: {
-            $0.orderService.saveOrder = { order in
+            $0.orderService.saveOrder = { order, base in
                 savedOrders.withValue {
                     $0.append(order)
+                }
+                savedBases.withValue {
+                    $0.append(base)
                 }
             }
         }
@@ -65,14 +70,19 @@ struct OrdersFeatureEditAmountsTests {
             }
         }
         await store.receive(\.presentation.delegate.saveRequested, draft)
-        await store.receive(\.writes.saveRequested)
+        await store.receive(\.writes.saveRequested) {
+            $0.writes.pendingWriteCounts = [original.id: 1]
+        }
         await store.receive(\.presentation.destination.dismiss) {
             $0.presentation.destination = nil
             $0.presentation.queue.isFormClosing = true
         }
-        await store.receive(\.writes.saveResponse)
+        await store.receive(\.writes.saveResponse) {
+            $0.writes.pendingWriteCounts = [:]
+        }
         await store.receive(\.writes.delegate.saved)
         #expect(savedOrders.value == [expectedOrder])
+        #expect(savedBases.value == [original])
     }
 
     /// 驗證修改成本明細與費用清單後儲存，各欄位照輸入值寫回清單
@@ -107,12 +117,16 @@ struct OrdersFeatureEditAmountsTests {
         state.presentation.destination = .edit(draft)
 
         let savedOrders = LockIsolated<[LedgerOrder]>([])
+        let savedBases = LockIsolated<[LedgerOrder]>([])
         let store = TestStore(initialState: state) {
             OrdersFeature()
         } withDependencies: {
-            $0.orderService.saveOrder = { order in
+            $0.orderService.saveOrder = { order, base in
                 savedOrders.withValue {
                     $0.append(order)
+                }
+                savedBases.withValue {
+                    $0.append(base)
                 }
             }
         }
@@ -135,14 +149,19 @@ struct OrdersFeatureEditAmountsTests {
             }
         }
         await store.receive(\.presentation.delegate.saveRequested, draft)
-        await store.receive(\.writes.saveRequested)
+        await store.receive(\.writes.saveRequested) {
+            $0.writes.pendingWriteCounts = [original.id: 1]
+        }
         await store.receive(\.presentation.destination.dismiss) {
             $0.presentation.destination = nil
             $0.presentation.queue.isFormClosing = true
         }
-        await store.receive(\.writes.saveResponse)
+        await store.receive(\.writes.saveResponse) {
+            $0.writes.pendingWriteCounts = [:]
+        }
         await store.receive(\.writes.delegate.saved)
         #expect(savedOrders.value == [expectedOrder])
+        #expect(savedBases.value == [original])
     }
 
     /// 驗證比例費用輸入小於 0 或大於 1 時，儲存前分別調成 0 與 1，固定金額不調整
@@ -179,12 +198,16 @@ struct OrdersFeatureEditAmountsTests {
         state.presentation.destination = .edit(draft)
 
         let savedOrders = LockIsolated<[LedgerOrder]>([])
+        let savedBases = LockIsolated<[LedgerOrder]>([])
         let store = TestStore(initialState: state) {
             OrdersFeature()
         } withDependencies: {
-            $0.orderService.saveOrder = { order in
+            $0.orderService.saveOrder = { order, base in
                 savedOrders.withValue {
                     $0.append(order)
+                }
+                savedBases.withValue {
+                    $0.append(base)
                 }
             }
         }
@@ -213,14 +236,19 @@ struct OrdersFeatureEditAmountsTests {
             }
         }
         await store.receive(\.presentation.delegate.saveRequested, draft)
-        await store.receive(\.writes.saveRequested)
+        await store.receive(\.writes.saveRequested) {
+            $0.writes.pendingWriteCounts = [original.id: 1]
+        }
         await store.receive(\.presentation.destination.dismiss) {
             $0.presentation.destination = nil
             $0.presentation.queue.isFormClosing = true
         }
-        await store.receive(\.writes.saveResponse)
+        await store.receive(\.writes.saveResponse) {
+            $0.writes.pendingWriteCounts = [:]
+        }
         await store.receive(\.writes.delegate.saved)
         #expect(savedOrders.value == [expectedOrder])
+        #expect(savedBases.value == [original])
     }
 
     /// 驗證實收金額輸入負數時，儲存前調成 0
@@ -244,12 +272,16 @@ struct OrdersFeatureEditAmountsTests {
         state.presentation.destination = .edit(draft)
 
         let savedOrders = LockIsolated<[LedgerOrder]>([])
+        let savedBases = LockIsolated<[LedgerOrder]>([])
         let store = TestStore(initialState: state) {
             OrdersFeature()
         } withDependencies: {
-            $0.orderService.saveOrder = { order in
+            $0.orderService.saveOrder = { order, base in
                 savedOrders.withValue {
                     $0.append(order)
+                }
+                savedBases.withValue {
+                    $0.append(base)
                 }
             }
         }
@@ -265,13 +297,18 @@ struct OrdersFeatureEditAmountsTests {
             }
         }
         await store.receive(\.presentation.delegate.saveRequested, draft)
-        await store.receive(\.writes.saveRequested)
+        await store.receive(\.writes.saveRequested) {
+            $0.writes.pendingWriteCounts = [original.id: 1]
+        }
         await store.receive(\.presentation.destination.dismiss) {
             $0.presentation.destination = nil
             $0.presentation.queue.isFormClosing = true
         }
-        await store.receive(\.writes.saveResponse)
+        await store.receive(\.writes.saveResponse) {
+            $0.writes.pendingWriteCounts = [:]
+        }
         await store.receive(\.writes.delegate.saved)
         #expect(savedOrders.value == [expectedOrder])
+        #expect(savedBases.value == [original])
     }
 }

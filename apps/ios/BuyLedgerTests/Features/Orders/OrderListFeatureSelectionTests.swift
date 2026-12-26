@@ -262,7 +262,6 @@ struct OrderListFeatureSelectionTests {
         initial.list.isSelecting = true
         // B 已達目標狀態，C 未選取；兩者都不應更新
         initial.list.selectedOrderIDs = ["A", "B"]
-        let expectedChanged = OrdersFeatureTestSupport.withStatus(orders[0], status: .delivered)
         let store = TestStore(initialState: initial.list) {
             OrderListFeature()
         }
@@ -274,7 +273,13 @@ struct OrderListFeatureSelectionTests {
         }
 
         // Then
-        await store.receive(\.delegate.requested, .batchStatusChange([expectedChanged]))
+        await store.receive(
+            \.delegate.requested,
+            .batchStatusChange(
+                orders: [SeenOrder(id: "A", status: .quoting)],
+                status: .delivered
+            )
+        )
     }
 
     /// 驗證批次目標狀態與現況相同時，不請求寫入，仍離開多選模式並清空已選的訂單

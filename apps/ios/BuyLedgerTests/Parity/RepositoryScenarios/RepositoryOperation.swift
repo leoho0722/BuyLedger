@@ -18,22 +18,31 @@ enum RepositoryOperation: Codable, Sendable {
     /// - Parameter order: 要新增的訂單
     case createOrder(order: ParityOrder)
 
-    /// 新增或更新一筆訂單，更新時保留已存的照片
+    /// 以目前保存的內容為基底更新一筆訂單，照片維持原樣
     ///
     /// - Parameter order: 要儲存的訂單
     case saveOrder(order: ParityOrder)
 
-    /// 新增或更新多筆訂單，更新時保留已存的照片
+    /// 在一次寫入內更新多筆訂單的狀態，看到的狀態是目前保存的狀態
     ///
-    /// - Parameter orders: 要儲存的訂單
-    case saveOrders(orders: [ParityOrder])
+    /// - Parameters:
+    ///   - ids: 要更新的訂單編號，都要是既有的訂單
+    ///   - status: 新的狀態
+    case updateStatus(ids: [String], status: OrderStatus)
+
+    /// 更新一筆訂單的收款狀態，看到的狀態是目前保存的狀態
+    ///
+    /// - Parameters:
+    ///   - id: 訂單編號
+    ///   - status: 新的收款狀態
+    case updateReceiptStatus(id: String, status: PaymentReceiptStatus)
 
     /// 讀取一筆訂單的照片
     ///
     /// - Parameter id: 訂單編號
     case fetchOrderPhotos(id: String)
 
-    /// 新增或更新一筆訂單，照片也一併取代
+    /// 以目前保存的內容為基底更新一筆訂單，並以傳入的照片取代原本的照片
     ///
     /// - Parameter order: 要儲存的訂單
     case saveOrderPersistingPhotos(order: ParityOrder)
@@ -43,11 +52,11 @@ enum RepositoryOperation: Codable, Sendable {
     /// - Parameter id: 訂單編號
     case removeOrder(id: String)
 
-    /// 新增合併後的訂單，並把來源改為已合併
+    /// 以目前保存的來源訂單合併，新增合併後的訂單並把來源改為已合併
     ///
     /// - Parameters:
     ///   - newOrder: 合併後的訂單
-    ///   - consumedIDs: 來源訂單的編號
+    ///   - consumedIDs: 來源訂單的編號，都要是既有的訂單
     case mergeOrders(newOrder: ParityOrder, consumedIDs: [String])
 
     /// 讀取全部開團

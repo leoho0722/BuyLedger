@@ -17,13 +17,22 @@ struct SharedCampaignAdapter: Sendable {
     /// 共用模組的開團讀寫
     private let ledger: KotlinReference<SharedData.CampaignLedger>
 
+    /// 執行寫入的方式
+    private let writeRunner: SharedWriteRunner
+
     // MARK: - Init
 
     /// 以共用模組的物件建立
     ///
-    /// - Parameter environment: 共用模組的物件
-    init(environment: KotlinReference<SharedEnvironment>) {
+    /// - Parameters:
+    ///   - environment: 共用模組的物件
+    ///   - writeRunner: 執行寫入的方式
+    init(
+        environment: KotlinReference<SharedEnvironment>,
+        writeRunner: SharedWriteRunner
+    ) {
         ledger = KotlinReference(environment.object.campaignLedger())
+        self.writeRunner = writeRunner
     }
 }
 
@@ -35,12 +44,32 @@ extension SharedCampaignAdapter {
     var service: CampaignService {
         CampaignService(
             fetchCampaigns: fetchCampaigns,
-            saveCampaign: saveCampaign,
-            removeCampaign: removeCampaign,
-            renameCampaign: renameCampaign,
+            saveCampaign: { campaign throws(PersistenceError) in
+                try await writeRunner.run { () async throws(PersistenceError) in
+                    try await saveCampaign(campaign)
+                }
+            },
+            removeCampaign: { id, name throws(PersistenceError) in
+                try await writeRunner.run { () async throws(PersistenceError) in
+                    try await removeCampaign(id: id, name: name)
+                }
+            },
+            renameCampaign: { campaign, previousName throws(PersistenceError) in
+                try await writeRunner.run { () async throws(PersistenceError) in
+                    try await renameCampaign(campaign, previousName: previousName)
+                }
+            },
             fetchReminderLinks: fetchReminderLinks,
-            saveReminderLink: saveReminderLink,
-            removeReminderLink: removeReminderLink
+            saveReminderLink: { campaignID, link throws(PersistenceError) in
+                try await writeRunner.run { () async throws(PersistenceError) in
+                    try await saveReminderLink(campaignID: campaignID, link: link)
+                }
+            },
+            removeReminderLink: { campaignID throws(PersistenceError) in
+                try await writeRunner.run { () async throws(PersistenceError) in
+                    try await removeReminderLink(campaignID: campaignID)
+                }
+            }
         )
     }
 }
@@ -136,10 +165,7 @@ private extension SharedCampaignAdapter {
             switch result.sealedType() {
             case .loaded(let result):
                 return result.value.links.reduce(into: [:]) { links, link in
-                    links[link.campaignId] = CampaignReminderLink(
-                        eventIdentifier: link.eventIdentifier,
-                        reminderTimestamp: EpochMilliseconds(link.reminderEpochMillis).date
-                    )
+                    links[link.campaignId] = SharedRecordDecoder().decode(link)
                 }
 
             case .failed(let result):

@@ -62,45 +62,6 @@ struct MigrationAssemblyTests {
         try device.remove()
     }
 
-    /// 驗證重做的寫入結果不同時不用另外要求就比對，記下寫入的名稱並重建共用資料庫
-    ///
-    /// - Throws: 建立裝置、讀寫任何一個資料庫或刪除目錄失敗時丟出錯誤
-    @Test(.timeLimit(.minutes(1)))
-    func makeRuntime_重做的結果不同_自動比對並重建() async throws {
-        // Given
-        let device = try MigrationTestDevice(inserting: [MigrationTestDevice.makeOrderRecord()])
-        let assembly = device.makeAssembly()
-        let runtime = assembly.makeRuntime()
-        await runtime.service.finishPreparing()
-        runtime.service.send(.importLegacyStore)
-        await runtime.service.waitUntilIdle()
-        // 只有共用資料庫已經有這筆訂單，同一個編號的新增會被拒絕
-        try await AlignmentTestSupport.saveSharedOrders(
-            [.fixture(id: "A0002")],
-            in: runtime.mirroring.environment
-        )
-        let orders = OrderMirror(
-            database: device.makeDatabase(),
-            mirroring: runtime.mirroring,
-            makeUUID: { UUID() }
-        )
-
-        // When
-        try await orders.service.createOrder(.fixture(id: "A0002", notes: "只在 SwiftData"))
-        await runtime.service.waitUntilIdle()
-
-        // Then
-        let status = try #require(await runtime.service.refreshedStatus().report?.ledger.status)
-        #expect(runtime.mirroring.coordinator.permission == .shadow)
-        #expect(status.shadow.checkCount == 1)
-        #expect(status.shadow.mismatchCount == 1)
-        #expect(status.issues.first?.code == "shadowResultMismatch")
-        #expect(status.issues.first?.detail.hasPrefix("createOrder ") == true)
-        #expect(device.summaries.count == 2)
-        try await assembly.environment.close()
-        try device.remove()
-    }
-
     /// 驗證從主執行緒要求匯入時，讀取 SwiftData 仍在背景執行
     ///
     /// - Throws: 建立裝置、關閉共用資料庫或刪除目錄失敗時丟出錯誤
@@ -134,7 +95,7 @@ struct MigrationAssemblyTests {
     func readAvailableCapacity_預設的讀取方式_讀得到剩餘空間() async throws {
         // Given
         let directory = try TemporaryLedgerDirectory()
-        let environment = makeSharedEnvironment(configuration: directory.configuration())
+        let environment = SharedLedgerTestSupport.makeEnvironment(in: directory)
         let container = TestContainerCreationLock.withLock {
             PersistenceContainer.makeInMemory(for: .testing)
         }

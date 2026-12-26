@@ -5,8 +5,10 @@
 //  Created by Leo Ho on 2026/9/30.
 //
 
-import CoreData
-import SwiftData
+import BuyLedgerShared
+import BuyLedgerSharedMigration
+import Foundation
+import SQLite3
 import Testing
 
 @testable import BuyLedger
@@ -16,49 +18,38 @@ struct CurrencyMetadataServiceSaveFailureTests {
 
     // spectra-scenario: persistence-error-contract / A cache failure is not classified as an API failure
     // spectra-scenario: persistence-error-contract / A cache failure is not classified as an API failure / Cache save failure
-    /// 驗證快取過期後寫入失敗時，丟出持久化儲存錯誤而非 API 錯誤，底層錯誤為 `NSCocoaErrorDomain` 的關聯數量超過上限，且舊快取原樣保留
+    /// 驗證快取過期後寫入失敗時，丟出持久化儲存錯誤而非 API 錯誤，底層錯誤是共用資料庫確定沒有寫入的失敗，且舊快取原樣保留
     ///
-    /// - Throws: 建立磁碟資料庫或快取失敗時丟出持久化錯誤；未取得預期的儲存錯誤時丟出測試斷言錯誤；讀回快取失敗時丟出讀取錯誤
+    /// - Throws: 建立共用資料庫或快取失敗時丟出持久化錯誤；未取得預期的儲存錯誤時丟出測試斷言錯誤；讀回快取失敗時丟出讀取錯誤
     @Test
     func refreshIfStale_快取寫入失敗_丟出持久化儲存錯誤並保留舊快取() async throws {
         // Given
-        let fixture = try Self.makeCacheDiskFixture()
-        defer {
-            BuyLedgerDatabaseTestSupport.removeTemporaryDirectory(at: fixture.directoryURL)
-        }
-        let database = BuyLedgerDatabaseTestSupport.makeDatabase(with: fixture)
-        let cachedAt = Date(timeIntervalSince1970: 1_700_000_000)
-        let now = Date(timeIntervalSince1970: 1_700_000_100)
-        try await CurrencyMetadataServiceTestSupport.seedCache(
+        let directory = try TemporaryLedgerDirectory()
+        let environment = KotlinReference(SharedLedgerTestSupport.makeEnvironment(in: directory))
+        _ = try await environment.object.makeLegacyImportSession().begin()
+        let cache = SharedCurrencyCache(environment: environment)
+        try await cache.replaceAll(
             ["TWD", "USD"],
-            at: cachedAt,
-            in: database
+            updatedAt: Date(timeIntervalSince1970: 1_700_000_000)
         )
+        try rejectCurrencies(in: directory)
         let responseJSON = #"{"result":"success","supported_codes":[["JPY","Japanese Yen"]]}"#
         let responseBody = Data(responseJSON.utf8)
         let httpClient = MockHTTPClient()
         httpClient.dataResult = .success(
             try CurrencyMetadataServiceTestSupport.makeHTTPResponse(body: responseBody)
         )
-        let mock = MockBuyLedgerDatabase(database: database)
-        mock.mode = .saveFailureAfterBody
-        let failingService = CurrencyMetadataServiceTestSupport.makeService(
-            database: mock,
+        let service = CurrencyMetadataServiceTestSupport.makeService(
+            environment: environment,
             httpClient: httpClient,
             apiKey: "network-test-key",
-            now: now
-        )
-        let readService = CurrencyMetadataServiceTestSupport.makeService(
-            database: database,
-            httpClient: httpClient,
-            apiKey: "network-test-key",
-            now: now
+            now: Date(timeIntervalSince1970: 1_700_000_100)
         )
         var actualError: CurrencyMetadataServiceError?
 
         // When
         do throws(CurrencyMetadataServiceError) {
-            _ = try await failingService.refreshIfStale(0)
+            _ = try await service.refreshIfStale(0)
         } catch {
             actualError = error
         }
@@ -74,11 +65,13 @@ struct CurrencyMetadataServiceSaveFailureTests {
                 .persistence(.storage(.containerCreationFailed)):
             actualUnderlying = nil
         }
-        let underlying = try #require(actualUnderlying) as NSError
-        let remainingCodes = try await readService.fetchCodes()
-        #expect(underlying.domain == NSCocoaErrorDomain)
-        #expect(underlying.code == NSValidationRelationshipExceedsMaximumCountError)
+        let underlying = try #require(actualUnderlying as? SharedLedgerError)
+        let remainingCodes = try await service.fetchCodes()
+        #expect(!underlying.isOutcomeUnknown)
+        #expect(httpClient.dataCallCount == 1)
         #expect(remainingCodes == [CurrencyCode(rawValue: "TWD"), .usd])
+        try await environment.object.close()
+        try directory.remove()
     }
 }
 
@@ -86,29 +79,18 @@ struct CurrencyMetadataServiceSaveFailureTests {
 
 private extension CurrencyMetadataServiceSaveFailureTests {
 
-    /// 建立含幣別快取與探測模型的暫存磁碟 store，供 `.saveFailureAfterBody` 觸發真的儲存失敗
+    /// 讓共用資料庫不能新增幣別，刪除既有的幣別照常
     ///
-    /// - Returns: 含暫存容器與目錄的 fixture
-    /// - Throws: 暫存目錄或 `ModelContainer` 建立失敗時丟出底層 API 錯誤
-    static func makeCacheDiskFixture() throws -> ResidueProbeModels.DiskFixture {
-        let directoryURL = FileManager.default.temporaryDirectory
-            .appendingPathComponent(
-                "BuyLedgerCurrencyCacheProbe-\(UUID().uuidString)",
-                isDirectory: true
-            )
-        try FileManager.default.createDirectory(at: directoryURL, withIntermediateDirectories: true)
-        let schema = Schema([
-            CurrencyMetadataRecord.self,
-            ResidueProbeModels.ResidueProbeParent.self,
-            ResidueProbeModels.ResidueProbeChild.self,
-        ])
-        let configuration = ModelConfiguration(
-            url: ResidueProbeModels.storeURL(in: directoryURL),
-            cloudKitDatabase: .none
+    /// - Parameter directory: 共用資料庫所在的暫存目錄
+    /// - Throws: 開啟資料庫或寫入失敗時丟出錯誤
+    func rejectCurrencies(in directory: TemporaryLedgerDirectory) throws {
+        _ = try SQLiteTestDatabase.firstColumnValues(
+            of: """
+            CREATE TRIGGER rejectCurrencies BEFORE INSERT ON CurrencyMetadata
+            BEGIN SELECT RAISE(ABORT, 'rejected'); END
+            """,
+            at: directory.locations.sharedDatabaseDirectory.appending(path: "BuyLedger-shared.db"),
+            flags: SQLITE_OPEN_READWRITE
         )
-        let container = try TestContainerCreationLock.withLock {
-            try ModelContainer(for: schema, configurations: [configuration])
-        }
-        return ResidueProbeModels.DiskFixture(container: container, directoryURL: directoryURL)
     }
 }

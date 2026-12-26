@@ -13,6 +13,7 @@ import Testing
 
 /// `MoreFeature` 的入口選取單元測試，以 TestStore 與狀態推導驗證同工具保留、不同工具替換、返回清空與目前入口
 @MainActor
+@Suite(.dependencies(LedgerChangeClient.keepUnchanged))
 struct MoreFeatureEntrySelectionTests {
 
     /// 驗證已開啟匯率頁時選取報價頁，根目的地替換為報價頁且不殘留匯率頁

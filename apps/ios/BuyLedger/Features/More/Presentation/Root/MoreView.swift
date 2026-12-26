@@ -144,7 +144,9 @@ private extension MoreView {
     func toolContent(for destinationStore: StoreOf<MoreFeature.Path>) -> some View {
         switch destinationStore.case {
         case .customers(let customersStore):
-            CustomersView(store: customersStore)
+            SharedStoreElementView(store: customersStore) { host, send in
+                CustomersView(viewState: host.viewState, send: send)
+            }
 
         case .fx(let fxStore):
             FxView(store: fxStore)

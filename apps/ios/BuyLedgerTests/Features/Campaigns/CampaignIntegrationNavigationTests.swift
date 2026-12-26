@@ -13,8 +13,39 @@ import Testing
 
 /// `RootFeature` 的單元測試，涵蓋總覽開團卡深連結推入詳情，以及之後的收款切換與返回列表
 @MainActor
-@Suite(.dependencies(TestEnvironment.fixDateEnvironment))
+@Suite(
+    .dependencies(TestEnvironment.fixDateEnvironment),
+    .dependencies(LedgerChangeClient.keepUnchanged)
+)
 struct CampaignIntegrationNavigationTests {
+
+    // MARK: - Properties
+
+    /// 乙團訂單 O1 改為已收款後的內容
+    private let receivedOrder = LedgerOrder.fixture(
+        id: "O1",
+        customer: LedgerCustomer(name: "測試客戶", initials: "TC", tier: .regular),
+        status: .confirmed,
+        currency: .twd,
+        date: Date(timeIntervalSince1970: 0),
+        items: [],
+        itemCost: 0,
+        domesticShipping: 0,
+        internationalShipping: 0,
+        foreignDomesticShipping: 0,
+        chargedAmount: 0,
+        cardlessDeductionAmount: 0,
+        cardlessSupplementAmount: 0,
+        orderSource: "測試來源",
+        categories: [],
+        paymentMethod: "測試付款方式",
+        notes: "",
+        reconciliationStatus: "",
+        campaignNames: ["乙團"],
+        paymentReceiptStatus: .received,
+        photos: [],
+        mergedSourceIDs: []
+    )
 
     /// 驗證開團已載入時，點選總覽的開團卡會切到開團分頁並推入對應詳情，各頁的訂單資料都一致
     @Test
@@ -93,7 +124,6 @@ struct CampaignIntegrationNavigationTests {
         #expect(store.state.campaigns.path.first?.detail?.campaignID == "C1")
         #expect(store.state.campaigns.path.first?.detail?.orders == [order])
         #expect(store.state.orders.orders == [order])
-        #expect(store.state.more.orders == [order])
         #expect(store.state.dashboard.orders == [order])
         #expect(store.state.insights.orders == [order])
     }
@@ -128,10 +158,12 @@ struct CampaignIntegrationNavigationTests {
     func campaigns_深連結後在詳情切換收款_轉送委派並同步訂單() async throws {
         // Given
         let initial = Self.makeDeepLinkState(detailCampaignID: "B", selectedTab: .campaigns)
+        let updatedOrder = receivedOrder
         let store = TestStore(initialState: initial) {
             RootFeature()
         } withDependencies: {
-            $0.orderService.saveOrder = { _ in
+            $0.orderService.updateReceiptStatus = { _, _ in
+                [updatedOrder]
             }
         }
         let detailID = try #require(store.state.campaigns.path.ids.first)
@@ -192,9 +224,6 @@ private extension CampaignIntegrationNavigationTests {
         state.campaigns.$orders.withLock {
             $0 = [order]
         }
-        state.more.$orders.withLock {
-            $0 = [order]
-        }
         state.orders.$orders.withLock {
             $0 = [order]
         }
@@ -216,35 +245,8 @@ private extension CampaignIntegrationNavigationTests {
     ///   - store: 根功能測試 `TestStore`
     ///   - detailID: 乙團詳情在堆疊中的識別值
     func receiveReceiptToggle(_ store: TestStoreOf<RootFeature>, detailID: StackElementID) async {
-        let receivedOrder = LedgerOrder.fixture(
-            id: "O1",
-            customer: LedgerCustomer(name: "測試客戶", initials: "TC", tier: .regular),
-            status: .confirmed,
-            currency: .twd,
-            date: Date(timeIntervalSince1970: 0),
-            items: [],
-            itemCost: 0,
-            domesticShipping: 0,
-            internationalShipping: 0,
-            foreignDomesticShipping: 0,
-            chargedAmount: 0,
-            cardlessDeductionAmount: 0,
-            cardlessSupplementAmount: 0,
-            orderSource: "測試來源",
-            categories: [],
-            paymentMethod: "測試付款方式",
-            notes: "",
-            reconciliationStatus: "",
-            campaignNames: ["乙團"],
-            paymentReceiptStatus: .received,
-            photos: [],
-            mergedSourceIDs: []
-        )
         await store.receive(\.campaigns.path[id: detailID].detail.delegate.requested) {
             $0.campaigns.$orders.withLock {
-                $0 = [receivedOrder]
-            }
-            $0.more.$orders.withLock {
                 $0 = [receivedOrder]
             }
             $0.orders.$orders.withLock {
@@ -253,8 +255,11 @@ private extension CampaignIntegrationNavigationTests {
         }
         await store.receive(\.campaigns.delegate.receiptStatusToggled)
         await store.receive(\.orders.rootRequest.receiptStatusChange)
-        await store.receive(\.orders.writes.receiptToggleRequested)
+        await store.receive(\.orders.writes.receiptToggleRequested) {
+            $0.orders.writes.pendingWriteCounts = ["O1": 1]
+        }
         await store.receive(\.orders.writes.receiptResponse) {
+            $0.orders.writes.pendingWriteCounts = [:]
             $0.dashboard.orders = [receivedOrder]
             $0.insights.orders = [receivedOrder]
         }

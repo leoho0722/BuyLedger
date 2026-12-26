@@ -13,7 +13,10 @@ import Testing
 
 /// `OrdersFeature` 的單元測試，以 `TestStore` 逐步驗證主檔選項的新增請求、寫入結果、來源表單改用主檔目錄與新編輯器讀到的目錄
 @MainActor
-@Suite(.dependencies(TestEnvironment.fixDateEnvironment))
+@Suite(
+    .dependencies(TestEnvironment.fixDateEnvironment),
+    .dependencies(LedgerChangeClient.keepUnchanged)
+)
 struct OrdersFeatureOptionWritesTests {
 
     /// 驗證編輯表單的選擇器按下新增類別時，名稱去除頭尾空白後，連同來源表單識別值交給根功能，主檔與草稿都不變

@@ -5,6 +5,7 @@
 //  Created by Leo Ho on 2026/10/3.
 //
 
+import BuyLedgerSharedPresentation
 import ComposableArchitecture
 
 /// 更多分頁的殼層導覽，建立子畫面並轉送跨功能委派
@@ -22,12 +23,6 @@ struct MoreFeature {
 
         /// 主檔目錄的載入與新增流程，沒有自己的畫面
         var catalog = LookupCatalogFeature.State()
-
-        /// 客戶頁的訂單投影來源，只由根功能寫入
-        @Shared var orders: [LedgerOrder]
-
-        /// 客戶頁讀取的訂單載入狀態投影，只由根功能寫入
-        @Shared var ordersLoadState: OrdersLoadState
 
         /// 建立設定頁使用的偏好投影，只由根功能同步
         var preferences: SettingsSnapshot = .default
@@ -76,12 +71,10 @@ struct MoreFeature {
             }
         }
 
-        /// 建立此分頁獨立的訂單投影來源
+        /// 建立沒有開啟任何工具的分頁
         ///
         /// - Parameter appVersion: 設定頁要呈現的 App 版本
         init(appVersion: String) {
-            _orders = Shared<[LedgerOrder]>(value: [])
-            _ordersLoadState = Shared<OrdersLoadState>(value: .loading)
             self.appVersion = appVersion
         }
 
@@ -89,18 +82,27 @@ struct MoreFeature {
         ///
         /// - Note: 根功能透過 `settingsRequested` 請求開啟，讓堆疊變更經過更多頁的 reducer
         mutating func showSettings() {
-            open(.settings)
+            guard currentEntry != .settings else {
+                return
+            }
+            replaceDestination(with: makeSettingsElement())
         }
 
         /// 開啟入口對應的工具：同一工具保留既有狀態，不同工具替換根目的地
         ///
-        /// - Parameter entry: 被選取的入口
-        mutating func open(_ entry: Entry) {
+        /// - Parameters:
+        ///   - entry: 被選取的入口
+        ///   - makeCustomersHandle: 建立客戶頁的共用 Store，只在放入客戶頁元素時呼叫
+        mutating func open(
+            _ entry: Entry,
+            makeCustomersHandle: () -> CustomersStoreFactory.Handle
+        ) {
             guard currentEntry != entry else {
                 return
             }
-            path.removeAll()
-            path.append(makeElement(for: entry))
+            replaceDestination(
+                with: makeElement(for: entry, makeCustomersHandle: makeCustomersHandle)
+            )
         }
 
         /// 清空根目的地，回到入口清單
@@ -108,22 +110,30 @@ struct MoreFeature {
             path.removeAll()
         }
 
+        /// 以新的元素取代目前的根目的地
+        ///
+        /// - Parameter element: 要放入的導覽元素
+        private mutating func replaceDestination(with element: Path.State) {
+            path.removeAll()
+            path.append(element)
+        }
+
         /// 依入口建立唯一導覽元素，工具狀態在每次開啟時重新建立
         ///
-        /// - Parameter entry: 要建立的入口
+        /// - Parameters:
+        ///   - entry: 要建立的入口
+        ///   - makeCustomersHandle: 建立客戶頁的共用 Store
         /// - Returns: 對應入口的導覽元素
-        private func makeElement(for entry: Entry) -> Path.State {
+        private func makeElement(
+            for entry: Entry,
+            makeCustomersHandle: () -> CustomersStoreFactory.Handle
+        ) -> Path.State {
             switch entry {
             case .fx:
                 .fx(FxFeature.State())
 
             case .customers:
-                .customers(
-                    CustomersFeature.State(
-                        orders: SharedReader($orders),
-                        loadState: SharedReader($ordersLoadState)
-                    )
-                )
+                .customers(CustomersElement.State(handle: makeCustomersHandle()))
 
             case .quote:
                 .quote(QuoteFeature.State())
@@ -144,14 +154,21 @@ struct MoreFeature {
                 .lookupManagement(LookupManagementFeature.State(kind: .reconciliationStatus))
 
             case .settings:
-                .settings(
-                    SettingsFeature.State(
-                        snapshot: preferences,
-                        appVersion: appVersion,
-                        biometryType: biometryType
-                    )
-                )
+                makeSettingsElement()
             }
+        }
+
+        /// 以目前的偏好與裝置資料建立設定頁元素
+        ///
+        /// - Returns: 設定頁的導覽元素
+        private func makeSettingsElement() -> Path.State {
+            .settings(
+                SettingsFeature.State(
+                    snapshot: preferences,
+                    appVersion: appVersion,
+                    biometryType: biometryType
+                )
+            )
         }
     }
 
@@ -182,6 +199,11 @@ struct MoreFeature {
 
         /// 根功能要求先確認主檔目錄已讀取，再載入訂單
         case catalogLoadRequested
+
+        /// 根功能轉來的帳本變更通知，由主檔目錄決定要不要重新讀取
+        ///
+        /// - Parameter sequence: 通知帶來的變更序號
+        case catalogRefreshRequested(sequence: Int64)
 
         /// 根功能要求新增訂單表單的主檔選項
         ///
@@ -215,9 +237,6 @@ struct MoreFeature {
             ///   - isStored: 是否寫入成功
             case optionAdditionCompleted(request: LookupAdditionRequest, isStored: Bool)
 
-            /// 客戶頁要求載入訂單
-            case ordersLoadRequested
-
             /// 客戶頁選定要查看的客戶
             ///
             /// - Parameter name: 客戶名稱
@@ -247,6 +266,11 @@ struct MoreFeature {
         }
     }
 
+    // MARK: - Dependencies
+
+    /// 放入客戶頁元素時建立它的共用 Store
+    @Dependency(\.customersStoreFactory) private var customersStoreFactory
+
     // MARK: - Body
 
     /// 組合分頁邏輯與堆疊子畫面，元素移除時由 TCA 取消子畫面的 effect
@@ -264,14 +288,21 @@ struct MoreFeature {
 
 extension MoreFeature {
 
+    /// 客戶頁的導覽元素
+    typealias CustomersElement = SharedStoreElementFeature<
+        CustomersViewState,
+        any SharedPresentation.customers.CustomersIntent,
+        CustomersViewOutput
+    >
+
     /// 更多頁可以推入的八種子畫面
     @Reducer
     enum Path {
 
         /// 客戶名單
         ///
-        /// - Parameter feature: 讀取訂單投影的客戶功能
-        case customers(CustomersFeature)
+        /// - Parameter feature: 持有客戶頁共用 Store 的元素
+        case customers(CustomersElement)
 
         /// 費用項目的管理畫面
         ///
@@ -345,6 +376,46 @@ extension MoreFeature {
 
 extension MoreFeature.Path.State: Equatable {}
 
+// MARK: - Internal Method
+
+extension MoreFeature {
+
+    /// 把客戶頁的輸出轉成更多頁事件，收到 `.delegate` 與移除元素時補送都經過這裡
+    ///
+    /// - Parameter output: 客戶頁共用 Store 的輸出
+    /// - Returns: 更多頁事件
+    static func action(forCustomers output: CustomersViewOutput) -> Action {
+        switch output {
+        case .navigate(.ordersOfCustomer(let customerName)):
+            .delegate(.customerSelected(customerName))
+        }
+    }
+}
+
+extension MoreFeature.Path.State {
+
+    /// 這個元素持有的共用 Store，沒有持有時是 `nil`
+    ///
+    /// 逐一列出每種工具，新增工具時編譯器要求在此決定
+    ///
+    /// - Parameter embed: 把更多頁事件包成父層事件
+    /// - Returns: 元素持有的共用 Store
+    func sharedStore<ParentAction: SendableMetatype>(
+        embed: @escaping @MainActor (_ action: MoreFeature.Action) -> ParentAction
+    ) -> SharedStoreEntry<ParentAction>? {
+        switch self {
+        case .customers(let element):
+            SharedStoreEntry(element.handle) { output in
+                embed(MoreFeature.action(forCustomers: output))
+            }
+
+        case .feeItemManagement, .fx, .lookupManagement, .orderSourceManagement,
+            .paymentMethodManagement, .quote, .settings:
+            nil
+        }
+    }
+}
+
 // MARK: - Private Method
 
 private extension MoreFeature {
@@ -359,7 +430,10 @@ private extension MoreFeature {
         switch action {
         case .view(.entrySelected(let entry)):
             if let entry {
-                state.open(entry)
+                // 只有真的建立客戶頁時才取用工廠
+                state.open(entry) {
+                    customersStoreFactory.make()
+                }
             } else {
                 state.clearDestination()
             }
@@ -368,11 +442,8 @@ private extension MoreFeature {
         case .delegate:
             return .none
 
-        case .path(.element(id: _, action: .customers(.delegate(.ordersLoadRequested)))):
-            return .send(.delegate(.ordersLoadRequested))
-
-        case .path(.element(id: _, action: .customers(.delegate(.customerSelected(let name))))):
-            return .send(.delegate(.customerSelected(name)))
+        case .path(.element(id: _, action: .customers(.delegate(let output)))):
+            return .send(Self.action(forCustomers: output))
 
         case .path(
             .element(id: let id, action: .lookupManagement(.delegate(.itemRenamed(let rename))))
@@ -425,6 +496,9 @@ private extension MoreFeature {
 
         case .catalogLoadRequested:
             return .send(.catalog(.loadRequested))
+
+        case .catalogRefreshRequested(let sequence):
+            return .send(.catalog(.refreshRequested(sequence: sequence)))
 
         case .optionAdditionRequested(let request):
             return .send(.catalog(.additionRequested(request)))

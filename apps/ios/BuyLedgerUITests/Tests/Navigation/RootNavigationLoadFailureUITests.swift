@@ -95,43 +95,4 @@ final class RootNavigationLoadFailureUITests: BLUITestCase {
             firstAppearanceTimeout: options.delayedReadFailureTimeout
         )
     }
-
-    /// 驗證客戶頁發起延遲讀取後，在載入中切到訂單清單仍能收到失敗結果且不再載入
-    ///
-    /// - Throws: 訂單未先顯示失敗、客戶頁未進入載入中，或離開後的清單狀態不符預期時丟出測試錯誤
-    /// - Note: 時間窗情境，載入中未出現或離開時清單已不在載入中，都視為時間窗不存在而失敗
-    func testTabSelected_訂單延遲讀取中離開客戶頁_清單仍收到失敗結果() throws {
-        // Given
-        let options = LaunchOptions(loadFailure: .ordersDelayed)
-        let app = try launch(options)
-        let navigator = AppNavigator(app: app)
-        try navigator.selectTab(.orders)
-        let orders = OrdersScreen(app: app)
-        try requireCondition(
-            orders.waitForLoadFailure(timeout: options.delayedReadFailureTimeout),
-            in: app,
-            "啟動後訂單清單未顯示第一次延遲讀取失敗"
-        )
-
-        // When
-        let customers = try CustomersScreen(app: app).open()
-        // 剛進入時可能先顯示上一次的失敗，等 Root 讀完主檔目錄、請求訂單後才轉為載入中，5 秒為估計值
-        try requireCondition(
-            customers.waitForLoading(timeout: 5),
-            in: app,
-            "客戶頁未顯示載入中，無法確認已進入發起讀取的畫面"
-        )
-        try navigator.selectTab(.orders)
-
-        // Then
-        try requireCondition(orders.waitForLoading(timeout: 1), in: app, "離開時訂單清單不在載入中，時間窗不存在")
-        try assertLoadStateStaysStable(
-            in: app,
-            waitingFor: BLAccessibilityID.Orders.listLoadFailure,
-            present: [BLAccessibilityID.Orders.listLoadFailureRetryButton],
-            absent: [BLAccessibilityID.Orders.listLoading],
-            context: "離開客戶頁後的訂單清單",
-            firstAppearanceTimeout: options.delayedReadFailureTimeout
-        )
-    }
 }

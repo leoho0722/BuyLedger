@@ -1,5 +1,7 @@
 package com.leoho.buyledger.buildlogic
 
+import groovy.json.JsonException
+import groovy.json.JsonSlurper
 import java.io.File
 
 /**
@@ -7,8 +9,9 @@ import java.io.File
  *
  * @property directory 所在的目錄，例如 `parity`
  * @property subject 主題，例如 `order-summary`
+ * @property caseCount 應有的案例數；沒有 Swift 對照的主題才填，`null` 時不檢查
  */
-internal data class FixtureFile(val directory: String, val subject: String) {
+internal data class FixtureFile(val directory: String, val subject: String, val caseCount: Int? = null) {
 
     /** 相對於 `shared/fixtures/` 的路徑，例如 `parity/order-summary.json` */
     val path: String
@@ -52,10 +55,10 @@ internal object ParityFixtures {
     private val fixturesByModule = mapOf(
         ":core-model" to ModuleFixtures(verified = parity("decimal-arithmetic")),
         ":domain" to ModuleFixtures(
-            verified = parity(
+            // `customer-rows` 沒有 Swift 版本可重錄，以案例數擋住案例無聲消失
+            verified = listOf(FixtureFile("parity", "customer-rows", caseCount = 9)) + parity(
                 "campaign-auto-close",
                 "campaign-summary",
-                "customer-rows",
                 "dashboard-stats",
                 "fee-entry-editing",
                 "fee-entry-resolution",
@@ -110,4 +113,38 @@ internal object ParityFixtures {
             .map { (name, files) -> "$name 在多個目錄同名：${files.sorted().joinToString("、")}" }
         return (unverified + missing + repeated + ambiguous).sorted()
     }
+
+    /**
+     * 比對有填案例數的對照檔
+     *
+     * @param assignment 各模組使用的對照檔
+     * @param contents 依相對於 `shared/fixtures/` 的路徑讀出檔案內容，沒有這個檔案時回傳 `null`
+     * @return 每個問題一則說明，案例數不同時包含主題、預期與實際的筆數；沒有問題時是空清單
+     */
+    fun caseCountViolations(
+        assignment: Map<String, ModuleFixtures> = fixturesByModule,
+        contents: (String) -> String?,
+    ): List<String> = assignment.values
+        .flatMap { it.verified }
+        .mapNotNull { fixture ->
+            val expected = fixture.caseCount ?: return@mapNotNull null
+            // 缺少的檔案由 [violations] 列出
+            val json = contents(fixture.path) ?: return@mapNotNull null
+            if (json.isBlank()) return@mapNotNull "${fixture.path} 沒有內容"
+            val content = try {
+                JsonSlurper().parseText(json)
+            } catch (_: JsonException) {
+                return@mapNotNull "${fixture.path} 不是有效的 JSON"
+            } catch (_: IllegalArgumentException) {
+                // 過大或格式錯誤的數字不會丟出 JsonException
+                return@mapNotNull "${fixture.path} 不是有效的 JSON"
+            }
+            val cases = (content as? Map<*, *>)?.get("cases") as? List<*>
+            when {
+                cases == null -> "${fixture.path} 讀不出案例清單"
+                cases.size != expected -> "${fixture.subject} 的案例數不符：預期 $expected 筆，實際 ${cases.size} 筆"
+                else -> null
+            }
+        }
+        .sorted()
 }

@@ -13,7 +13,10 @@ import Testing
 
 /// `CampaignFeature` 的單元測試，涵蓋開團儲存、狀態變更與結算寫入失敗後，重新載入的清單與資料庫一致
 @MainActor
-@Suite(.dependencies(TestEnvironment.fixDateEnvironment))
+@Suite(
+    .dependencies(TestEnvironment.fixDateEnvironment),
+    .dependencies(LedgerChangeClient.keepUnchanged)
+)
 struct CampaignFeatureReloadTests {
 
     /// 驗證表單儲存開團失敗後重新載入，清單與唯讀資料庫中的開團一致
@@ -94,8 +97,11 @@ struct CampaignFeatureReloadTests {
                 $0 = [existing]
             }
         }
-        await store.receive(\.load.loadRequested)
-        await store.receive(\.load.campaignsResponse.success)
+        await store.receive(\.load.loadRequested) {
+            $0.load.refreshGate.beginRead(sequence: 0)
+        }
+        await store.receive(\.load.campaignsResponse)
+        await store.receive(\.load.delegate.contentApplied)
     }
 
     /// 驗證從詳情頁變更開團狀態寫入失敗後重新載入，清單與唯讀資料庫中的開團一致
@@ -166,8 +172,11 @@ struct CampaignFeatureReloadTests {
                 $0 = [campaign]
             }
         }
-        await store.receive(\.load.loadRequested)
-        await store.receive(\.load.campaignsResponse.success)
+        await store.receive(\.load.loadRequested) {
+            $0.load.refreshGate.beginRead(sequence: 0)
+        }
+        await store.receive(\.load.campaignsResponse)
+        await store.receive(\.load.delegate.contentApplied)
     }
 
     /// 驗證從詳情頁結算開團失敗後重新載入，清單與唯讀資料庫中的開團一致
@@ -243,7 +252,10 @@ struct CampaignFeatureReloadTests {
                 $0 = [campaign]
             }
         }
-        await store.receive(\.load.loadRequested)
-        await store.receive(\.load.campaignsResponse.success)
+        await store.receive(\.load.loadRequested) {
+            $0.load.refreshGate.beginRead(sequence: 0)
+        }
+        await store.receive(\.load.campaignsResponse)
+        await store.receive(\.load.delegate.contentApplied)
     }
 }

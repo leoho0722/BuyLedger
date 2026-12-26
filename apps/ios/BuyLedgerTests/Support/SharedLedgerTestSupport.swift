@@ -6,8 +6,10 @@
 //
 
 import BuyLedgerShared
+import BuyLedgerSharedData
 import BuyLedgerSharedMigration
 import Foundation
+import Testing
 
 @testable import BuyLedger
 
@@ -20,17 +22,53 @@ enum SharedLedgerTestSupport {
 
 extension SharedLedgerTestSupport {
 
+    /// 建立一組獨立的共用物件，測試都由這裡建立
+    ///
+    /// - Parameters:
+    ///   - directory: 放共用資料庫與照片的暫存目錄
+    ///   - clockEpochMillis: 固定的現在時間；`nil` 時使用系統時間
+    ///   - requiresWriteBack: 是否要先接上寫回掛勾才能寫入
+    ///   - reporter: 收畫面 Store 錯誤回報的物件
+    /// - Returns: 有自己容器的共用物件
+    static func makeEnvironment(
+        in directory: TemporaryLedgerDirectory,
+        clockEpochMillis: Int64? = nil,
+        requiresWriteBack: Bool = false,
+        reporter: RecordingStoreFaultReporter = RecordingStoreFaultReporter()
+    ) -> SharedEnvironment {
+        makeSharedEnvironment(
+            configuration: directory.configuration(clockEpochMillis: clockEpochMillis),
+            bindings: makeBindings(reporter: reporter),
+            requiresWriteBack: requiresWriteBack
+        )
+    }
+
+    /// 建立測試用的平台功能
+    ///
+    /// - Parameter reporter: 收畫面 Store 錯誤回報的物件
+    /// - Returns: 以 `reporter` 組成的平台功能
+    static func makeBindings(
+        reporter: RecordingStoreFaultReporter = RecordingStoreFaultReporter()
+    ) -> IosPlatformBindings {
+        IosPlatformBindings(storeFaultReporter: reporter)
+    }
+
     /// 建立空的共用資料庫後執行測試，結束時關閉並刪除
     ///
-    /// - Parameter body: 使用共用物件的測試
+    /// - Parameters:
+    ///   - requiresWriteBack: 是否要先接上寫回掛勾才能寫入
+    ///   - body: 使用共用物件的測試
     /// - Throws: 建立資料庫、`body` 或刪除目錄失敗時丟出錯誤
     static func withLedger(
+        requiresWriteBack: Bool = false,
         _ body: (KotlinReference<SharedEnvironment>) async throws -> Void
     ) async throws {
         let directory = try TemporaryLedgerDirectory()
         let environment = KotlinReference(
-            makeSharedEnvironment(
-                configuration: directory.configuration(clockEpochMillis: 1_700_000_000_000)
+            makeEnvironment(
+                in: directory,
+                clockEpochMillis: 1_700_000_000_000,
+                requiresWriteBack: requiresWriteBack
             )
         )
         // 開始匯入會建立空的資料庫，放棄後資料庫仍然開啟
@@ -40,41 +78,49 @@ extension SharedLedgerTestSupport {
         try directory.remove()
     }
 
-    /// 準備好已經開始重做寫入的協調者後執行測試，共用資料庫沒有開啟
+    /// 建立空的共用資料庫並接上只記錄的寫回掛勾後執行測試，結束時關閉並刪除
+    ///
+    /// - Parameter body: 使用共用物件的測試，另外收到掛勾的紀錄
+    /// - Throws: 建立資料庫、`body` 或刪除目錄失敗時丟出錯誤
+    static func withWriteBackRecorder(
+        _ body: (KotlinReference<SharedEnvironment>, WriteBackRecorder) async throws -> Void
+    ) async throws {
+        try await withLedger(requiresWriteBack: true) { environment in
+            let recorder = WriteBackRecorder()
+            #expect(environment.object.ledgerWriter().attachWriteBack(writeBack: recorder))
+            try await body(environment, recorder)
+        }
+    }
+
+    /// 準備好沒有疑點、允許重做的協調者後執行測試，共用資料庫沒有開啟，也沒有接上寫回掛勾
     ///
     /// - Parameters:
-    ///   - direction: 雙寫的方向
-    ///   - requestPhotoRepair: 收到補回照片的要求時執行的動作
-    ///   - body: 使用協調者的測試，另外收到每一次重做的紀錄
+    ///   - direction: 以哪一個資料庫為主
+    ///   - body: 使用協調者的測試，另外收到共用物件
     /// - Throws: 建立或刪除暫存目錄、或 `body` 失敗時丟出錯誤
     static func withMirroring(
         direction: MirrorDirection = .beforeSwitch,
-        requestPhotoRepair: @escaping LedgerMirroring.RequestPhotoRepair = { _ in },
-        _ body: (LedgerMirroring, MirroredWriteLog) async throws -> Void
+        _ body: (LedgerMirroring, KotlinReference<SharedEnvironment>) async throws -> Void
     ) async throws {
         let directory = try TemporaryLedgerDirectory()
-        let log = MirroredWriteLog()
+        let environment = KotlinReference(makeEnvironment(in: directory))
         let mirroring = LedgerMirroring(
             coordinator: LedgerWriteCoordinator(
                 stateStore: MigrationStateStoreTestSupport.makeStore(
                     in: directory.locations.rootDirectory
-                )
+                ),
+                writer: KotlinReference(environment.object.ledgerWriter())
             ),
-            environment: KotlinReference(
-                makeSharedEnvironment(configuration: directory.configuration())
-            ),
-            recordWrite: { operationName, outcome in
-                log.append(MirroredWriteLog.Entry(operationName: operationName, outcome: outcome))
-            },
-            requestPhotoRepair: requestPhotoRepair
+            requestComparison: {},
+            requestPhotoRepair: { _ in }
         )
         await mirroring.coordinator.use(direction.primaryStore)
         // 沒有序號檔時當成兩邊可能不同，要先結清才會開始重做
         let snapshot = await mirroring.coordinator.takeSnapshot {}
         await mirroring.coordinator.resume(settlingThrough: snapshot.baseline)
-        try await body(mirroring, log)
+        try await body(mirroring, environment)
         await mirroring.coordinator.waitUntilIdle()
-        try await mirroring.environment.object.close()
+        try await environment.object.close()
         try directory.remove()
     }
 }

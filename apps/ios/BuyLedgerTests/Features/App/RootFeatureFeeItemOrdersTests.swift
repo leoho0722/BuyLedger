@@ -13,7 +13,10 @@ import Testing
 
 /// `RootFeature` 的單元測試，以 TestStore 驗證費用項目改名或合併後，交易回傳的訂單如何原樣替換記憶體內的訂單
 @MainActor
-@Suite(.dependencies(TestEnvironment.fixDateEnvironment))
+@Suite(
+    .dependencies(TestEnvironment.fixDateEnvironment),
+    .dependencies(LedgerChangeClient.keepUnchanged)
+)
 struct RootFeatureFeeItemOrdersTests {
 
     /// 驗證收到費用項目改名的委派後，Root 只替換記憶體內對應的訂單，其他訂單與寫入服務不受影響
@@ -50,9 +53,6 @@ struct RootFeatureFeeItemOrdersTests {
                 $0 = [rewrittenA, orderB]
             }
             $0.campaigns.$orders.withLock {
-                $0 = [rewrittenA, orderB]
-            }
-            $0.more.$orders.withLock {
                 $0 = [rewrittenA, orderB]
             }
         }
@@ -98,9 +98,6 @@ struct RootFeatureFeeItemOrdersTests {
                 $0 = [rewrittenA]
             }
             $0.campaigns.$orders.withLock {
-                $0 = [rewrittenA]
-            }
-            $0.more.$orders.withLock {
                 $0 = [rewrittenA]
             }
         }

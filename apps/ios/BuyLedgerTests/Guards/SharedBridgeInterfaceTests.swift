@@ -36,6 +36,7 @@ struct SharedBridgeInterfaceTests {
     /// - Throws: 介面摘要或原始碼讀取失敗時丟出錯誤
     /// - Note: 提到隱藏套件的函式可以編譯，呼叫時才終止行程
     /// - Note: 方法只比對名稱，不分辨屬於哪個型別；屬性不檢查
+    /// - Note: Kotlin 介面的方法由 `SharedBridge/` 的型別實作也算，這時由共用模組呼叫
     @Test
     func entryFunctions_每個函式_都有測試呼叫() throws {
         // Given
@@ -44,7 +45,11 @@ struct SharedBridgeInterfaceTests {
 
         // When
         let functions = entryFunctions(in: summary)
-        let untestedFunctions = untestedFunctions(functions, in: testSources)
+        let untestedFunctions = untestedFunctions(
+            functions,
+            interfaceMethods: interfaceMethods(in: summary),
+            in: testSources
+        )
 
         // Then
         #expect(functions.contains { !$0.hasPrefix(".") }, "介面摘要沒有讀到進入點")
@@ -167,6 +172,39 @@ struct SharedBridgeInterfaceTests {
         // Then
         #expect(untestedFunctions == [])
     }
+
+    // spectra-scenario: swift-export-interop / A Swift type implements an exported interface
+    /// 驗證 Kotlin 介面的方法有 Swift 型別實作時算有測試，類別的方法只宣告同名函式仍算沒有
+    @Test
+    func untestedFunctions_Swift實作Kotlin介面_只有介面的方法不必呼叫() {
+        // Given
+        let summary = """
+            ## BuyLedgerSharedData
+
+            extension ExportedKotlinPackages.io.Hook where Self : ExportedKotlinPackages.io.__Hook {
+                public func beginWrite() -> Swift.Int64
+            }
+            extension ExportedKotlinPackages.io {
+                public protocol Hook: KotlinBase, ExportedKotlinPackages.io._Hook {
+                    func beginWrite() -> Swift.Int64
+                }
+                public final class Ledger: KotlinRuntime.KotlinBase {
+                    public func close() -> Swift.Void
+                }
+            }
+            """
+        let testSources = ["func beginWrite() -> Int64 { 1 }\nfunc close() {}"]
+
+        // When
+        let untestedFunctions = untestedFunctions(
+            entryFunctions(in: summary),
+            interfaceMethods: interfaceMethods(in: summary),
+            in: testSources
+        )
+
+        // Then
+        #expect(untestedFunctions == [".close"])
+    }
 }
 
 // MARK: - Private Method
@@ -252,22 +290,39 @@ private extension SharedBridgeInterfaceTests {
             .filter { !generatedMethods.contains($0) }
     }
 
+    /// 找出 Kotlin 介面要求實作的方法，產生的摘要裡只有它們沒有寫存取層級
+    ///
+    /// - Parameter summary: 介面摘要
+    /// - Returns: 以 `.` 開頭的方法名稱
+    func interfaceMethods(in summary: String) -> Set<String> {
+        let requirement = /^ +func `?(\w+)`?\(/.anchorsMatchLineEndings()
+        return Set(summary.matches(of: requirement).map { ".\($0.output.1)" })
+    }
+
     /// 找出沒有任何測試呼叫的函式
     ///
     /// - Parameters:
     ///   - functions: 要檢查的函式名稱；方法以 `.` 開頭
+    ///   - interfaceMethods: 測試的型別有實作就不必呼叫的方法
     ///   - sources: 測試的原始碼
     /// - Returns: 沒有呼叫的函式名稱，維持原本的順序
-    func untestedFunctions(_ functions: [String], in sources: [String]) -> [String] {
-        let calledNames = Set(
-            sources
-                .map(DependencyConventionLexing.blankedCommentsAndStrings(in:))
-                .map { $0.replacing("BuyLedgerShared.", with: "") }
-                .flatMap { $0.matches(of: /(func )?(\.?)`?(\w+)`?\(/) }
-                .filter { $0.output.1 == nil }
-                .map { "\($0.output.2)\($0.output.3)" }
-        )
-        return functions.filter { !calledNames.contains($0) }
+    func untestedFunctions(
+        _ functions: [String],
+        interfaceMethods: Set<String> = [],
+        in sources: [String]
+    ) -> [String] {
+        let mentions = sources
+            .map(DependencyConventionLexing.blankedCommentsAndStrings(in:))
+            .map { $0.replacing("BuyLedgerShared.", with: "") }
+            .flatMap { $0.matches(of: /(func )?(\.?)`?(\w+)`?\(/) }
+        let calledNames = mentions
+            .filter { $0.output.1 == nil }
+            .map { "\($0.output.2)\($0.output.3)" }
+        let implementedMethods = mentions
+            .filter { $0.output.1 != nil }
+            .map { ".\($0.output.3)" }
+        let testedNames = Set(calledNames).union(interfaceMethods.intersection(implementedMethods))
+        return functions.filter { !testedNames.contains($0) }
     }
 
     /// 把介面摘要拆成各模組的宣告

@@ -13,6 +13,7 @@ import Testing
 
 /// `OrdersFeature` 的單元測試，以 TestStore 逐步驗證 AI 摘要設定投影對摘要目的地與模型的影響
 @MainActor
+@Suite(.dependencies(LedgerChangeClient.keepUnchanged))
 struct OrdersFeatureAISummaryProjectionTests {
 
     /// 驗證 AI 摘要已開啟時，直接使用狀態中記下的模型呈現摘要，不另外讀取設定

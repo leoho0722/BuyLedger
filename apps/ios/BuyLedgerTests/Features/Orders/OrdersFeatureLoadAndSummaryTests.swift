@@ -13,7 +13,10 @@ import Testing
 
 /// `OrdersFeature` 的單元測試，以 `TestStore` 逐步驗證訂單載入、開團投影與 AI 摘要的目的地
 @MainActor
-@Suite(.dependencies(TestEnvironment.fixDateEnvironment))
+@Suite(
+    .dependencies(TestEnvironment.fixDateEnvironment),
+    .dependencies(LedgerChangeClient.keepUnchanged)
+)
 struct OrdersFeatureLoadAndSummaryTests {
 
     /// 驗證根功能要求載入時清除舊錯誤訊息，讀回訂單後不自動開啟詳情
@@ -58,8 +61,10 @@ struct OrdersFeatureLoadAndSummaryTests {
             $0.$orders.withLock {
                 $0 = orders
             }
+            $0.load.refreshGate.beginRead(sequence: 0)
         }
         await store.receive(\.load.loadResponse)
+        await store.receive(\.load.delegate.contentApplied)
         #expect(store.state.detail.path.isEmpty)
         await store.finish()
     }
@@ -104,8 +109,10 @@ struct OrdersFeatureLoadAndSummaryTests {
             $0.load.$hasLoaded.withLock {
                 $0 = true
             }
+            $0.load.refreshGate.beginRead(sequence: 0)
         }
         await store.receive(\.load.loadResponse)
+        await store.receive(\.load.delegate.contentApplied)
         await store.finish()
         #expect(store.state.campaigns == [campaign])
     }
