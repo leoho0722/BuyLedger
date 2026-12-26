@@ -36,10 +36,9 @@ func newRun(awsConfig aws.Config, endpoint string, getenv func(string) string, l
 	refresher := rates.Refresher{
 		Provider: rates.NewProvider(endpoint),
 		Store:    rates.NewDynamoStore(dynamodb.NewFromConfig(awsConfig), environment["RATES_TABLE"]),
-		Keys: keyReader{secret.NewReader(
-			secretsmanager.NewFromConfig(awsConfig), environment["EXCHANGE_RATE_SECRET_ID"], logger, now)},
-		Logger: logger,
-		Now:    now,
+		Keys:     keyReader{secret.NewReader(secretsmanager.NewFromConfig(awsConfig), environment["EXCHANGE_RATE_SECRET_ID"])},
+		Logger:   logger,
+		Now:      now,
 	}
 	return func(ctx context.Context, input runInput) (rates.Report, error) {
 		report := refresher.Run(ctx, input.Force)
@@ -64,11 +63,7 @@ type keyReader struct {
 	reader *secret.Reader
 }
 
-func (k keyReader) Key(ctx context.Context, fresh bool) (string, string, error) {
-	read := k.reader.Get
-	if fresh {
-		read = k.reader.Refresh
-	}
-	value, err := read(ctx)
+func (k keyReader) Key(ctx context.Context) (string, string, error) {
+	value, err := k.reader.Read(ctx)
 	return value.Key, value.VersionID, err
 }

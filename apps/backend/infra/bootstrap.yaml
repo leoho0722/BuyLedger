@@ -137,10 +137,13 @@ Resources:
                 Effect: Allow
                 Action: secretsmanager:PutSecretValue
                 Resource: !Sub arn:${AWS::Partition}:secretsmanager:${AWS::Region}:${AWS::AccountId}:secret:buyledger/backend/${Environment}/*
-              - Sid: RunRateRefresh
+              # 部署後更新匯率，並請 api 函式確認自己換得到 AI 供應商的 token
+              - Sid: RunRateRefreshAndCredentialCheck
                 Effect: Allow
                 Action: lambda:InvokeFunction
-                Resource: !Sub arn:${AWS::Partition}:lambda:${AWS::Region}:${AWS::AccountId}:function:buyledger-backend-${Environment}-refresh-rates
+                Resource:
+                  - !Sub arn:${AWS::Partition}:lambda:${AWS::Region}:${AWS::AccountId}:function:buyledger-backend-${Environment}-api
+                  - !Sub arn:${AWS::Partition}:lambda:${AWS::Region}:${AWS::AccountId}:function:buyledger-backend-${Environment}-refresh-rates
 
   # 函式角色的權限上限：即使部署的模板給了更大的權限，實際能做的事也不會超過這裡
   FunctionBoundary:
@@ -167,6 +170,20 @@ Resources:
           - Effect: Allow
             Action: lambda:InvokeFunction
             Resource: !Sub arn:${AWS::Partition}:lambda:${AWS::Region}:${AWS::AccountId}:function:buyledger-backend-${Environment}-*
+          # 交給 Anthropic 的身分 token；這個動作沒有資源可以指定，由條件限制對象與期限，部署流程不能改成別的服務
+          - Effect: Allow
+            Action: sts:GetWebIdentityToken
+            Resource: "*"
+            Condition:
+              # 每一個對象都要是 Anthropic；用 ForAnyValue 時，同時指定另一個服務也會通過
+              ForAllValues:StringEquals:
+                sts:IdentityTokenAudience: https://api.anthropic.com
+              # 沒有指定對象時上一條也會通過，所以另外拒絕
+              "Null":
+                sts:IdentityTokenAudience: "false"
+              # 沒有指定期限時也拒絕，不可以加上 IfExists
+              NumericLessThanEquals:
+                sts:DurationSeconds: "1800"
 
   # CloudFormation 更新 stack 時使用的角色，只有 CloudFormation 能擔任
   # 動作清單取自各資源類型公開的 schema，沒有用到的功能 (例如 KMS、VPC) 不列入
@@ -403,7 +420,7 @@ Outputs:
   # 部署腳本需要這份模板的新內容時，把這裡與 scripts/bootstrap-outputs.sh 的版本一起加 1
   Version:
     Description: Version of this template, compared by the deployment workflow
-    Value: "1"
+    Value: "2"
   ApiId:
     Value: !Ref Api
   ApiEndpoint:

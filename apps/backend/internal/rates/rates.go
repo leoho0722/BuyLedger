@@ -39,7 +39,7 @@ type Store interface {
 	SaveCurrencies(ctx context.Context, currencies Currencies) error
 }
 
-// KeyReader 讀取供應商的 Key 與它的版本識別碼；fresh 是 true 時不使用快取
+// KeyReader 讀取供應商的 Key 與它的版本識別碼
 type KeyReader interface {
-	Key(ctx context.Context, fresh bool) (key string, versionID string, err error)
+	Key(ctx context.Context) (key string, versionID string, err error)
 }

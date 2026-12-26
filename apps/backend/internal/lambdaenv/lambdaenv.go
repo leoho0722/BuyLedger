@@ -34,7 +34,7 @@ func Require(getenv func(string) string, names ...string) (map[string]string, er
 
 // Now 回傳目前的時間，不帶單調時鐘的讀數
 //
-// Lambda 閒置時程式是暫停的，單調時鐘可能不前進；用它計算保存期限，舊的 Key 會比規定的時間更久才換掉
+// Lambda 閒置時程式是暫停的，單調時鐘可能不前進；用它計算期限，過期的 token 會被當成還能用
 func Now() time.Time { return time.Now().Round(0) }
 
 // NewLogger 建立每筆一行 JSON 的 logger，欄位名稱符合 Lambda 的 JSON log 格式

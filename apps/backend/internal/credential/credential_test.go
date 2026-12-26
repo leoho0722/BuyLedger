@@ -35,25 +35,25 @@ func seal(t *testing.T, key hpke.PrivateKey) []byte {
 	if err != nil {
 		t.Fatal(err)
 	}
-	sealed, err := recipient.Seal("anthropic", "test-key-not-real")
+	sealed, err := recipient.Seal("anthropic", "test-token-not-real")
 	if err != nil {
 		t.Fatal(err)
 	}
 	return sealed
 }
 
-// spectra-scenario: backend-ai-service / An app instance obtains the key
+// spectra-scenario: backend-ai-service / An app instance obtains the credential
 func TestOwnerOfPublicKeyOpensSealedKey(t *testing.T) {
 	key := newPrivateKey(t)
 	sealed := seal(t, key)
-	if plaintext, err := open(key, info, sealed); err != nil || plaintext != "test-key-not-real" {
+	if plaintext, err := open(key, info, sealed); err != nil || plaintext != "test-token-not-real" {
 		t.Fatalf("解開的內容是 %q，錯誤 %v", plaintext, err)
 	}
 	// 32 bytes 封裝金鑰、明文，以及 16 bytes 的驗證標籤
-	if expected := 32 + len("test-key-not-real") + 16; len(sealed) != expected {
+	if expected := 32 + len("test-token-not-real") + 16; len(sealed) != expected {
 		t.Fatalf("長度是 %d，應為 %d", len(sealed), expected)
 	}
-	if bytes.Contains(sealed, []byte("test-key-not-real")) {
+	if bytes.Contains(sealed, []byte("test-token-not-real")) {
 		t.Fatal("封裝後的內容含有明文")
 	}
 }
@@ -130,15 +130,19 @@ func TestSharedSampleIsConsistent(t *testing.T) {
 	}
 	// 請求與回應的樣本使用同一組資料，用戶端可以拿這把私鑰走完整個流程
 	var request struct{ PublicKey string }
-	var response struct{ SealedKey string }
 	if err := json.Unmarshal(contracttest.Load(t, "ai-credentials-request.json"), &request); err != nil {
 		t.Fatal(err)
 	}
-	if err := json.Unmarshal(contracttest.Load(t, "ai-credentials.json"), &response); err != nil {
-		t.Fatal(err)
+	if request.PublicKey != base64.StdEncoding.EncodeToString(sample.PublicKey) {
+		t.Error("請求的樣本和 sealed-key.json 不一致")
 	}
-	if request.PublicKey != base64.StdEncoding.EncodeToString(sample.PublicKey) ||
-		response.SealedKey != base64.StdEncoding.EncodeToString(sample.SealedKey) {
-		t.Error("請求或回應的樣本和 sealed-key.json 不一致")
+	for _, name := range []string{"ai-credentials.json", "ai-credentials-api-key.json", "ai-credentials-unknown-type.json"} {
+		var response struct{ SealedKey string }
+		if err := json.Unmarshal(contracttest.Load(t, name), &response); err != nil {
+			t.Fatal(err)
+		}
+		if response.SealedKey != base64.StdEncoding.EncodeToString(sample.SealedKey) {
+			t.Errorf("%s 和 sealed-key.json 不一致", name)
+		}
 	}
 }
