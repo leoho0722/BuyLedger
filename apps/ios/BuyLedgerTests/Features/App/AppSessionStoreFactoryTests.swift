@@ -16,7 +16,7 @@ import Testing
 ///
 /// - Note: 畫面的值沒有到達預期時不會停止等待，以時間上限讓測試失敗
 @MainActor
-@Suite(.timeLimit(.minutes(1)))
+@Suite(.timeLimit(.hangLimit))
 struct AppSessionStoreFactoryTests {
 
     /// 驗證建立後只要求準備一次，準備完成之前不能顯示主內容

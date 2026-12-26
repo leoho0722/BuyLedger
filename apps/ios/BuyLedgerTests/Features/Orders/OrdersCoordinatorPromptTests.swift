@@ -12,7 +12,7 @@ import Testing
 
 /// `OrdersCoordinator` 確認框、通知與 AI 摘要何時呈現的單元測試
 @MainActor
-@Suite(.timeLimit(.minutes(1)))
+@Suite(.timeLimit(.hangLimit))
 struct OrdersCoordinatorPromptTests {
 
     /// 資料可以使用的訂單分頁

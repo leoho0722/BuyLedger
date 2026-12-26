@@ -419,7 +419,7 @@ struct LaunchPreparationTests {
     /// 驗證 SwiftData 沒有訂單而重試開啟共用資料庫的途中終止，下次啟動仍阻擋，資料庫不變
     ///
     /// - Throws: 建立裝置、讀寫任何一個資料庫或刪除目錄失敗時丟出錯誤
-    @Test("沒有訂單時重試途中終止，下次啟動仍不開啟共用資料庫", .timeLimit(.minutes(1)))
+    @Test("沒有訂單時重試途中終止，下次啟動仍不開啟共用資料庫", .timeLimit(.hangLimit))
     func perform_沒有訂單時重試途中終止_下次啟動仍阻擋() async throws {
         // Given
         let device = try MigrationTestDevice(inserting: [MigrationTestDevice.makeOrderRecord()])

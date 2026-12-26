@@ -14,7 +14,7 @@ import Testing
 
 /// `CampaignsCoordinator` 開啟詳情與返回清單的單元測試
 @MainActor
-@Suite(.timeLimit(.minutes(1)))
+@Suite(.timeLimit(.hangLimit))
 struct CampaignsCoordinatorTests {
 
     /// 各畫面的 Store 工廠替身

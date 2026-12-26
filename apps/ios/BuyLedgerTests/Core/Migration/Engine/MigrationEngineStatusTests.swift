@@ -109,7 +109,7 @@ struct MigrationEngineStatusTests {
 
     // spectra-scenario: shadow-dual-write / The app is closed after every use
     /// 驗證主內容可以出現時關卡的串流就結束，不等正在執行的工作結束
-    @Test(.timeLimit(.minutes(1)))
+    @Test(.timeLimit(.hangLimit))
     func launchGates_工作還在執行_主內容可以出現就結束() async {
         // Given
         let probe = MigrationEngineProbe()
@@ -128,7 +128,7 @@ struct MigrationEngineStatusTests {
     }
 
     /// 驗證主內容已經可以出現時，關卡的串流只送出一次就結束
-    @Test(.timeLimit(.minutes(1)))
+    @Test(.timeLimit(.hangLimit))
     func launchGates_主內容已經可以出現_送出後立刻結束() async {
         // Given
         let probe = MigrationEngineProbe()
@@ -145,7 +145,7 @@ struct MigrationEngineStatusTests {
     }
 
     /// 驗證要先復原 SwiftData 時關卡的串流就結束，因為這次啟動不會再放行
-    @Test(.timeLimit(.minutes(1)))
+    @Test(.timeLimit(.hangLimit))
     func launchGates_要先復原SwiftData_送出後結束() async {
         // Given
         let engine = MigrationEngine { _, update in
@@ -162,7 +162,7 @@ struct MigrationEngineStatusTests {
     }
 
     /// 驗證阻擋時關卡的串流不結束，使用者選的動作做完後接著收到新的關卡
-    @Test(.timeLimit(.minutes(1)))
+    @Test(.timeLimit(.hangLimit))
     func launchGates_先阻擋再放行_收到每次改變() async {
         // Given
         let block = LaunchBlock(reason: .stateFileUnavailable)

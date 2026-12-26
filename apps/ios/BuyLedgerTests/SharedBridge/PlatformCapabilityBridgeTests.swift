@@ -17,7 +17,7 @@ import Testing
 /// 共用的畫面 Store 經由 Swift 的平台能力實作運作
 ///
 /// - Note: 狀態沒有到達預期的值時串流不會結束，以時間上限讓測試失敗
-@Suite(.timeLimit(.minutes(1)))
+@Suite(.timeLimit(.hangLimit))
 struct PlatformCapabilityBridgeTests {
 
     // spectra-scenario: shared-presentation-store / Cancelling an AI summary

@@ -12,7 +12,7 @@ import Testing
 @testable import BuyLedger
 
 /// `SharedCalendarReminderScheduler` 轉換權限、提醒內容與失敗種類的單元測試
-@Suite(.timeLimit(.minutes(1)))
+@Suite(.timeLimit(.hangLimit))
 struct SharedCalendarReminderSchedulerTests {
 
     /// 驗證服務回報的目前權限逐一對應，還沒決定時是尚未詢問

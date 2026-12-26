@@ -12,7 +12,7 @@ import Testing
 
 /// `OrdersCoordinator` 呈現佇列與 sheet 關閉順序的單元測試
 @MainActor
-@Suite(.timeLimit(.minutes(1)))
+@Suite(.timeLimit(.hangLimit))
 struct OrdersCoordinatorSheetTests {
 
     /// 資料可以使用的訂單分頁

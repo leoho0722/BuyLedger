@@ -245,7 +245,7 @@ struct SnapshotOrderEditSectionsTests {
     ///
     /// - Throws: 沒有可用的視窗場景或畫面畫不出來時丟出錯誤
     /// - Note: 讀取照片是非同步的，要顯示在視窗上，等載入器被呼叫後再擷取
-    @Test(.timeLimit(.minutes(1)))
+    @Test(.timeLimit(.hangLimit))
     func orderEditPhotoThumbnail_照片讀不到_顯示無法顯示與刪除鈕() async throws {
         // Given
         let loadRequested = Signal()

@@ -13,7 +13,7 @@ import Testing
 /// `MigrationLaunchPreparer` 的單元測試，以替身引擎驗證送出的結果、交給引擎的工作與復原 SwiftData
 ///
 /// - Note: 等待的結果一直沒有送出時不會停止等待，以時間上限讓測試失敗
-@Suite(.timeLimit(.minutes(1)))
+@Suite(.timeLimit(.hangLimit))
 struct MigrationLaunchPreparerTests {
 
     /// 驗證第一個畫面依建立時的關卡決定，這時還沒開始準備

@@ -12,7 +12,7 @@ import Testing
 @testable import BuyLedger
 
 /// `SharedCurrencyCatalogProvider` 讀取與刷新幣別清單的單元測試
-@Suite(.timeLimit(.minutes(1)))
+@Suite(.timeLimit(.hangLimit))
 struct SharedCurrencyCatalogProviderTests {
 
     /// 驗證快取的代碼依服務回傳的順序交出

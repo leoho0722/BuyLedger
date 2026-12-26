@@ -17,7 +17,7 @@ import Testing
 ///
 /// - Note: 狀態沒有送出時串流不會結束，以時間上限讓測試失敗
 @MainActor
-@Suite(.timeLimit(.minutes(1)))
+@Suite(.timeLimit(.hangLimit))
 struct CampaignEditFormStoreBridgeTests {
 
     /// 驗證編輯既有開團時先讀取，讀好後帶入資料庫的內容與提醒時間

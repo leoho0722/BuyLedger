@@ -18,7 +18,7 @@ import Testing
 ///
 /// - Note: 狀態或輸出沒有出現時以時間上限讓測試失敗
 @MainActor
-@Suite(.timeLimit(.minutes(1)))
+@Suite(.timeLimit(.hangLimit))
 struct OrderListStoreFactoryTests {
 
     /// 驗證正式工廠建立的 handle 一開始是載入中，不顯示空清單的其他內容

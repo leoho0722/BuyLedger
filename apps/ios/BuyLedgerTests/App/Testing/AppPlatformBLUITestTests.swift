@@ -15,7 +15,7 @@ import Testing
 #if DEBUG
 
 /// UI 測試使用的 `AppPlatform` 依啟動參數替換系統功能的單元測試
-@Suite(.timeLimit(.minutes(1)))
+@Suite(.timeLimit(.hangLimit))
 struct AppPlatformBLUITestTests {
 
     // MARK: - Properties

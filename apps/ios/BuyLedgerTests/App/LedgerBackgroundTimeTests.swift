@@ -20,7 +20,7 @@ struct LedgerBackgroundTimeTests {
     private let system = SystemSpy()
 
     /// 驗證還有工作時只要一段時間，工作都結束後才歸還
-    @Test("還有工作時要兩次，只要一段時間並在結束後歸還", .timeLimit(.minutes(1)))
+    @Test("還有工作時要兩次，只要一段時間並在結束後歸還", .timeLimit(.hangLimit))
     func request_還有工作時要兩次_只要一段並在結束後歸還() async {
         // Given
         let idle = Signal()
@@ -41,7 +41,7 @@ struct LedgerBackgroundTimeTests {
     }
 
     /// 驗證時間用完時立刻歸還，下次進入背景再要的時間不會被前一次的等待歸還
-    @Test("時間用完後再要，前一次的等待不歸還新的時間", .timeLimit(.minutes(1)))
+    @Test("時間用完後再要，前一次的等待不歸還新的時間", .timeLimit(.hangLimit))
     func request_時間用完後再要_前一次的等待不歸還新的時間() async {
         // Given
         let firstIdle = Signal()
@@ -96,7 +96,7 @@ struct LedgerBackgroundTimeTests {
     }
 
     /// 驗證背景時間涵蓋畫面啟動的寫入：寫入還沒結束時不等資料遷移也不歸還
-    @Test("寫入還沒結束時不等資料遷移，也不歸還時間", .timeLimit(.minutes(1)))
+    @Test("寫入還沒結束時不等資料遷移，也不歸還時間", .timeLimit(.hangLimit))
     func request_寫入還沒結束_不等遷移也不歸還() async {
         // Given
         let commits = Signal()
@@ -128,7 +128,7 @@ struct LedgerBackgroundTimeTests {
     }
 
     /// 驗證等資料遷移期間回到前景啟動新的寫入，再進入背景時，等這筆寫入結束才歸還
-    @Test("等資料遷移期間啟動新的寫入再進入背景，等它結束才歸還", .timeLimit(.minutes(1)))
+    @Test("等資料遷移期間啟動新的寫入再進入背景，等它結束才歸還", .timeLimit(.hangLimit))
     func request_等遷移期間又有新的寫入_再等一輪才歸還() async {
         // Given
         let migration = Signal()
@@ -173,7 +173,7 @@ struct LedgerBackgroundTimeTests {
     }
 
     /// 驗證沒有遷移物件時仍等畫面啟動的寫入結束才歸還
-    @Test("沒有遷移物件時仍等寫入結束才歸還", .timeLimit(.minutes(1)))
+    @Test("沒有遷移物件時仍等寫入結束才歸還", .timeLimit(.hangLimit))
     func request_沒有遷移物件_寫入結束後才歸還() async {
         // Given
         let commits = Signal()

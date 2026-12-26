@@ -353,7 +353,7 @@ struct MigrationImportFlowTests {
         let hadSavedDuringBackup = LockedValue(false)
         let storeFile = try makeStoreFile(on: device) {
             backupStarted.send()
-            hadSavedDuringBackup.setValue(waitBriefly { hasSaved.value })
+            hadSavedDuringBackup.setValue(BoundedPolling.blockThread { hasSaved.value })
         }
         let launch = await MigrationTestLaunch(
             device.makeAssembly().makeOperations().replacing(storeFile: storeFile)
@@ -405,18 +405,6 @@ private extension MigrationImportFlowTests {
             ),
             readAvailableCapacity: { _ in 1_000_000_000 }
         )
-    }
-
-    /// 停住目前的執行緒等條件成立，最多五秒；冷備份是同步的操作，不能用 `await` 等
-    ///
-    /// - Parameter condition: 要等的條件
-    /// - Returns: 結束時條件是否成立
-    func waitBriefly(until condition: () -> Bool) -> Bool {
-        let deadline = ContinuousClock.now.advanced(by: .seconds(5))
-        while !condition(), ContinuousClock.now < deadline {
-            Thread.sleep(forTimeInterval: 0.01)
-        }
-        return condition()
     }
 
     /// 早於清理期限的修改時間：啟動時間的 8 天前

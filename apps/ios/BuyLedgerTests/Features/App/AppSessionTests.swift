@@ -15,7 +15,7 @@ import Testing
 ///
 /// - Note: 等待的事一直沒有發生時不會停止等待，以時間上限讓測試失敗
 @MainActor
-@Suite(.timeLimit(.minutes(1)))
+@Suite(.timeLimit(.hangLimit))
 struct AppSessionTests {
 
     /// 驗證建立時只建立一個 Store，並立刻送出目前的場景階段

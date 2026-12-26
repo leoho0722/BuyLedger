@@ -26,7 +26,7 @@ struct SharedPrimaryWriteBackTests {
     /// 驗證新增、換照片與改狀態都寫回 SwiftData，照片相同而且改狀態不影響照片
     ///
     /// - Throws: 建立裝置、讀寫任何一個資料庫或刪除目錄失敗時丟出錯誤
-    @Test(.timeLimit(.minutes(1)))
+    @Test(.timeLimit(.hangLimit))
     func makeRuntime_切換後寫入訂單_照片與內容都寫回() async throws {
         // Given
         let device = try MigrationTestDevice(inserting: [])
@@ -117,7 +117,7 @@ struct SharedPrimaryWriteBackTests {
     /// 驗證寫回失敗時記下寫入的名稱，不用另外要求就比對並對齊，之後兩邊相同而且共用資料庫不變
     ///
     /// - Throws: 建立裝置、讀寫任何一個資料庫或刪除目錄失敗時丟出錯誤
-    @Test(.timeLimit(.minutes(1)))
+    @Test(.timeLimit(.hangLimit))
     func makeRuntime_寫回失敗_自動對齊() async throws {
         // Given
         let device = try MigrationTestDevice(
@@ -155,7 +155,7 @@ struct SharedPrimaryWriteBackTests {
     ///
     /// - Parameter damage: 照片檔毀損的方式
     /// - Throws: 建立裝置、讀寫任何一個資料庫或刪除目錄失敗時丟出錯誤
-    @Test(.timeLimit(.minutes(1)), arguments: PhotoDamage.allCases)
+    @Test(.timeLimit(.hangLimit), arguments: PhotoDamage.allCases)
     func makeRuntime_讀到毀損的照片_補回之後讀得到(damage: PhotoDamage) async throws {
         // Given
         let device = try MigrationTestDevice(
@@ -187,7 +187,7 @@ struct SharedPrimaryWriteBackTests {
     /// 驗證兩邊都沒有的照片只要求比對一次，之後再讀同一筆訂單不會重讀全部照片
     ///
     /// - Throws: 建立裝置、讀寫任何一個資料庫或刪除目錄失敗時丟出錯誤
-    @Test(.timeLimit(.minutes(1)))
+    @Test(.timeLimit(.hangLimit))
     func makeRuntime_讀到兩邊都沒有的照片_只比對一次() async throws {
         // Given
         let device = try MigrationTestDevice(

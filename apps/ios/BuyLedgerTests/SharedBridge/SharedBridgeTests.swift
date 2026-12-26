@@ -109,7 +109,7 @@ struct SharedBridgeTests {
     /// 驗證沒有寫入中的副作用時，等待寫入直接返回
     ///
     /// - Throws: 暫存目錄建立、關閉環境或刪除目錄失敗時丟出錯誤
-    @Test("沒有寫入中的副作用時，waitForCommits 直接返回", .timeLimit(.minutes(1)))
+    @Test("沒有寫入中的副作用時，waitForCommits 直接返回", .timeLimit(.hangLimit))
     func waitForCommits_沒有寫入中的副作用_直接返回() async throws {
         // Given
         let directory = try TemporaryLedgerDirectory()

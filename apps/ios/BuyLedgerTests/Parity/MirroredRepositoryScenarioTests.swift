@@ -31,7 +31,7 @@ struct MirroredRepositoryScenarioTests {
     ///   - scenarioName: 情境的名稱
     ///   - alternatesPaths: 操作是否輪流從 Service 與共用模組送出，否則都從 Service 送出
     /// - Throws: 建立或使用任何一個資料庫失敗時丟出錯誤
-    @Test(.timeLimit(.minutes(1)), arguments: scenarioNames, [false, true])
+    @Test(.timeLimit(.hangLimit), arguments: scenarioNames, [false, true])
     func run_切換後執行情境的操作_兩個資料庫相同(
         scenarioName: String,
         alternatesPaths: Bool

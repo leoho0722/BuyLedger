@@ -17,7 +17,7 @@ import Testing
 ///
 /// - Note: 交錯失敗的等待沒有結束時，以時間上限讓測試失敗
 @MainActor
-@Suite(.timeLimit(.minutes(1)))
+@Suite(.timeLimit(.hangLimit))
 struct LedgerWriteFaultTests {
 
     /// 驗證注入之後，各啟動參數只讓對應的寫入失敗

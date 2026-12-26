@@ -18,7 +18,7 @@ import Testing
 ///
 /// - Note: 結果記錄在 `shared/README.md` 的「Swift Export 互通實測」；取消沒有傳到 Swift 時，
 ///   測試在時間上限記錄失敗，但不會結束，要手動停止或等 CI 的時限
-@Suite(.timeLimit(.minutes(1)))
+@Suite(.timeLimit(.hangLimit))
 struct SwiftExportPlatformTests {
 
     /// 驗證 Kotlin 可以在背景執行緒呼叫 Swift 實作的同步介面，並收到結果與 `nil`

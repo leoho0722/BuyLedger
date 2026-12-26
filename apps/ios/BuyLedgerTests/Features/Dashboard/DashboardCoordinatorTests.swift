@@ -11,7 +11,7 @@ import Testing
 
 /// `DashboardCoordinator` 的單元測試，涵蓋共用 Store 的壽命、輸出與訂單分頁的徽章
 @MainActor
-@Suite(.timeLimit(.minutes(1)))
+@Suite(.timeLimit(.hangLimit))
 struct DashboardCoordinatorTests {
 
     /// 各畫面的 Store 工廠替身

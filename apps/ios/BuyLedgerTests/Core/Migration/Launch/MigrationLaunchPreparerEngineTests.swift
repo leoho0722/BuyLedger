@@ -14,7 +14,7 @@ import Testing
 /// `MigrationLaunchPreparer` 接上正式遷移引擎的測試，使用真正的兩個資料庫與狀態檔
 ///
 /// - Note: 等待的結果一直沒有送出時不會停止等待，以時間上限讓測試失敗
-@Suite(.timeLimit(.minutes(1)))
+@Suite(.timeLimit(.hangLimit))
 struct MigrationLaunchPreparerEngineTests {
 
     /// 驗證已經切換的裝置在準備完成後回報資料可用，而且舊資料已經匯入

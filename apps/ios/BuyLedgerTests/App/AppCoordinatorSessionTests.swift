@@ -12,7 +12,7 @@ import Testing
 
 /// `AppCoordinator` 依啟動階段建立與關閉 Store，以及多個視窗共用一份啟動狀態的單元測試
 @MainActor
-@Suite(.timeLimit(.minutes(1)))
+@Suite(.timeLimit(.hangLimit))
 struct AppCoordinatorSessionTests {
 
     // spectra-scenario: shared-presentation-store / The gate is not ready yet

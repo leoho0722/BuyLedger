@@ -10,7 +10,7 @@ import Testing
 @testable import BuyLedger
 
 /// 資料遷移的準備等啟動設定執行完才開始的單元測試
-@Suite(.timeLimit(.minutes(1)))
+@Suite(.timeLimit(.hangLimit))
 struct AppLaunchConfiguratorPreparationTests {
 
     /// 驗證啟動設定執行完之前不會要求準備，執行完之後才開始，並依序送出每個關卡

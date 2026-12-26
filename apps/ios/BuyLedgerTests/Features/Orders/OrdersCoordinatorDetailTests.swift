@@ -13,7 +13,7 @@ import Testing
 
 /// `OrdersCoordinator` 開啟、保留與收合詳情的單元測試
 @MainActor
-@Suite(.timeLimit(.minutes(1)))
+@Suite(.timeLimit(.hangLimit))
 struct OrdersCoordinatorDetailTests {
 
     /// 資料可以使用的訂單分頁

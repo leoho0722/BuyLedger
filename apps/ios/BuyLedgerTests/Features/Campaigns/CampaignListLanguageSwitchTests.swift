@@ -21,7 +21,7 @@ struct CampaignListLanguageSwitchTests {
     /// 驗證換語言後看到的內容與一開始就以英文開啟相同，換回正體中文時標題跟著換回
     ///
     /// - Throws: 沒有可用的視窗場景或畫面畫不出來時丟出錯誤
-    @Test("開著的開團清單顯示失敗畫面時換語言，標題與畫面文字跟著換", .timeLimit(.minutes(1)))
+    @Test("開著的開團清單顯示失敗畫面時換語言，標題與畫面文字跟著換", .timeLimit(.hangLimit))
     func preferencesChanged_清單停在失敗畫面_標題與文字換成新的語言() async throws {
         // Given
         let englishHost = CampaignStoreFactory.Handle(fixed: .makeSample(content: .failed)).host

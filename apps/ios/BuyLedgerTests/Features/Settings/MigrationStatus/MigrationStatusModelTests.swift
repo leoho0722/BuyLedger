@@ -15,7 +15,7 @@ import Testing
 ///
 /// - Note: 等待的狀態或工作一直沒有出現時不會停止等待，以時間上限讓測試失敗
 @MainActor
-@Suite(.timeLimit(.minutes(1)))
+@Suite(.timeLimit(.hangLimit))
 struct MigrationStatusModelTests {
 
     /// 驗證開始接收後要求重新讀出內容一次，並依序顯示引擎的每個狀態

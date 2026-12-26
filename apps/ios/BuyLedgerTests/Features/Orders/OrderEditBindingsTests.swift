@@ -17,7 +17,7 @@ import Testing
 ///
 /// - Note: 狀態沒有出現時以時間上限讓測試失敗
 @MainActor
-@Suite(.timeLimit(.minutes(1)))
+@Suite(.timeLimit(.hangLimit))
 struct OrderEditBindingsTests {
 
     /// 驗證文字與選單寫入後立即讀回新值，未歸團以空字串表示，改回未歸團時清空開團

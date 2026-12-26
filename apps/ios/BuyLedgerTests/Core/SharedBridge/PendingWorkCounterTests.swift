@@ -13,7 +13,7 @@ import Testing
 struct PendingWorkCounterTests {
 
     /// 驗證沒有還沒結束的工作時立刻返回
-    @Test(.timeLimit(.minutes(1)))
+    @Test(.timeLimit(.hangLimit))
     func waitUntilIdle_沒有工作_立刻返回() async {
         // Given
         let counter = PendingWorkCounter()
@@ -27,7 +27,7 @@ struct PendingWorkCounterTests {
     /// 驗證兩個呼叫端都等到最後一件工作結束才繼續
     ///
     /// - Throws: 等待被取消時丟出錯誤
-    @Test(.timeLimit(.minutes(1)))
+    @Test(.timeLimit(.hangLimit))
     func waitUntilIdle_還有工作_等到最後一件結束() async throws {
         // Given
         let counter = PendingWorkCounter()

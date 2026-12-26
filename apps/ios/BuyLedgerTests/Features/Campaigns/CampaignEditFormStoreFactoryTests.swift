@@ -16,7 +16,7 @@ import Testing
 ///
 /// - Note: 狀態或輸出沒有出現時以時間上限讓測試失敗
 @MainActor
-@Suite(.timeLimit(.minutes(1)))
+@Suite(.timeLimit(.hangLimit))
 struct CampaignEditFormStoreFactoryTests {
 
     /// 驗證連續輸入名稱時宿主立即是新值而且焦點不動，關閉時先詢問，確認捨棄後交出關閉的要求

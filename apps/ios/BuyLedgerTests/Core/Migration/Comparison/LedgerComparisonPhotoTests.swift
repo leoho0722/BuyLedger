@@ -16,7 +16,7 @@ struct LedgerComparisonPhotoTests {
     /// 驗證共用資料庫的照片不同時記下訂單編號與欄位名稱
     ///
     /// - Throws: 建立裝置、讀寫任何一個資料庫或刪除目錄失敗時丟出錯誤
-    @Test(.timeLimit(.minutes(1)))
+    @Test(.timeLimit(.hangLimit))
     func compare_共用資料庫的照片不同_記下訂單編號() async throws {
         // Given
         let device = try MigrationTestDevice(

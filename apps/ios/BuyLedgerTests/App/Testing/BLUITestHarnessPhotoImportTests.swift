@@ -21,7 +21,7 @@ import UIKit
 ///
 /// - Note: 狀態沒有出現時以時間上限讓測試失敗
 @MainActor
-@Suite(.timeLimit(.minutes(1)))
+@Suite(.timeLimit(.hangLimit))
 struct BLUITestHarnessPhotoImportTests {
 
     // spectra-scenario: ui-test-launch-harness / Photo import does not read the picked items

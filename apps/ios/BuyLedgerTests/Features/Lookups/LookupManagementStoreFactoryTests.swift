@@ -14,7 +14,7 @@ import Testing
 
 /// `LookupManagementStoreFactory` 的單元測試，涵蓋依種類建立的 handle 與 Preview 的固定資料
 @MainActor
-@Suite(.timeLimit(.minutes(1)))
+@Suite(.timeLimit(.hangLimit))
 struct LookupManagementStoreFactoryTests {
 
     /// 驗證兩種主檔各自建立只列出自己項目的 Store

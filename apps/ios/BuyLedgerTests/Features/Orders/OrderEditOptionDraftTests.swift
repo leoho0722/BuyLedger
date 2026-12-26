@@ -16,7 +16,7 @@ import Testing
 ///
 /// - Note: 狀態沒有出現時以時間上限讓測試失敗
 @MainActor
-@Suite(.timeLimit(.minutes(1)))
+@Suite(.timeLimit(.hangLimit))
 struct OrderEditOptionDraftTests {
 
     // spectra-scenario: order-reconciliation-status / Add a reconciliation status via the alert

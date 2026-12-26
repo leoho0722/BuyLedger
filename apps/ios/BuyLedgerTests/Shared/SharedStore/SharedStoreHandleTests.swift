@@ -92,7 +92,7 @@ struct SharedStoreHandleTests {
     }
 
     /// 驗證沒有關閉就釋放時由 `isolated deinit` 關閉一次
-    @Test("沒有關閉就釋放時在釋放時關閉一次", .timeLimit(.minutes(1)))
+    @Test("沒有關閉就釋放時在釋放時關閉一次", .timeLimit(.hangLimit))
     func deinit_沒有關閉就釋放_關閉一次() async {
         // Given
         let mock = MockSharedStore()

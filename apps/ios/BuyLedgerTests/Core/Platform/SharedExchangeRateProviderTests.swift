@@ -12,7 +12,7 @@ import Testing
 @testable import BuyLedger
 
 /// `SharedExchangeRateProvider` 轉換匯率表與失敗類別的單元測試
-@Suite(.timeLimit(.minutes(1)))
+@Suite(.timeLimit(.hangLimit))
 struct SharedExchangeRateProviderTests {
 
     /// 驗證匯率以正規化十進位字串交出，時間換成毫秒，基準幣別原樣傳給服務

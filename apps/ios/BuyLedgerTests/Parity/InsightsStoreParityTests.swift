@@ -16,7 +16,7 @@ import Testing
 ///
 /// - Note: 讀取沒有結果時串流不會結束，以時間上限讓測試失敗
 @MainActor
-@Suite(.timeLimit(.minutes(2)))
+@Suite(.timeLimit(.hangLimit))
 struct InsightsStoreParityTests {
 
     /// 驗證對照檔每個案例經共用資料庫算出的走勢、排行、成本與熱力圖，順序與金額都和對照檔相同
