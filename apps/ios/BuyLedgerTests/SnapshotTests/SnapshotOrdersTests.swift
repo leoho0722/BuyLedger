@@ -18,6 +18,7 @@ import UIKit
 @MainActor
 struct SnapshotOrdersTests {
 
+    // spectra-scenario: order-category-filter / Dedicated category trigger is not rendered on iOS Compact
     /// 驗證 iPhone 寬度的訂單清單載入全部範例訂單後，畫面符合基準圖
     // spectra-scenario: leokit-adoption / A component that other screens still use
     @Test
@@ -238,6 +239,7 @@ struct SnapshotOrdersTests {
         assertSnapshot(of: view, as: .image)
     }
 
+    // spectra-scenario: control-interaction-feedback / Disabled button is visually distinct
     /// 驗證寬版清單欄選取一筆訂單時，那一列沒有底色，外觀和其他列相同，畫面符合基準圖
     ///
     /// - Note: 選取特徵由 `OrdersRegularColumnScopeUITests` 守

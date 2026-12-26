@@ -83,6 +83,7 @@ class AppSessionResolutionTest {
         assertEquals(1, fixture.preparer.resolutions.size)
     }
 
+    // spectra-scenario: honest-state-feedback / Recovery instruction is actionable
     /** 驗證需要確認的處置只顯示確認訊息，什麼都不執行 */
     // spectra-scenario: persistence-failure-recovery / Activating the action only asks for confirmation
     @Test

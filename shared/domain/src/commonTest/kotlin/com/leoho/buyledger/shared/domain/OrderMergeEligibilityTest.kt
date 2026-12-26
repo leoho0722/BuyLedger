@@ -9,6 +9,8 @@ import kotlin.test.assertEquals
 class OrderMergeEligibilityTest {
 
     // spectra-scenario: order-merge / Candidate eligibility filtering
+    // spectra-scenario: condition-readability / Merge eligibility is evaluated by a named predicate
+    // spectra-scenario: condition-readability / Targeted rules agree with the truth table
     /** 驗證只有同幣別、同客戶而且狀態可合併的另一筆訂單可以併入 */
     @Test
     fun canMergeInto_各種候選訂單_只接受同幣別同客戶且可合併的() {

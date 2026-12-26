@@ -54,6 +54,8 @@ final class OrderFilterSheetUITests: BLUITestCase {
         assertCategorySelected("美妝", isSelected: true, filterSheet)
     }
 
+    // spectra-scenario: order-category-filter / Dedicated category trigger is not rendered on iOS Compact
+    // spectra-scenario: ui-test-launch-harness / Date-dependent grouping is stable
     /// 驗證選本月、信用卡與兩類別後套用，篩選入口顯示兩項且清單列出四筆
     ///
     /// - Throws: 版面不符時由 `XCTSkip` 宣告適用版面

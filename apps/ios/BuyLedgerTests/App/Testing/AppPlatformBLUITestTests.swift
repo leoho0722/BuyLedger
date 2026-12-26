@@ -24,6 +24,7 @@ struct AppPlatformBLUITestTests {
     private let referenceTime = Date(timeIntervalSince1970: 1_784_343_600)
 
     // spectra-scenario: app-layer-boundaries / A UI test launches with a fixed time
+    // spectra-scenario: ui-test-launch-harness / Date-dependent grouping is stable
     /// 驗證啟動參數指定的時間同時交給目前時間、共用模組的時鐘、匯率日期與幣別清單的更新時間
     ///
     /// - Throws: 讀取匯率或刷新幣別清單失敗時丟出錯誤

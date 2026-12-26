@@ -22,6 +22,7 @@ struct CustomersStoreBridgeTests {
 
     // spectra-scenario: customer-summary / Aggregate orders by customer
     // spectra-scenario: customer-summary / Aggregate orders by customer / three customers ranked by spend
+    // spectra-scenario: swift-export-interop / Exposing a generic store
     /// 驗證建立後是載入中，讀到訂單後的狀態依客戶彙總並依累計消費排列
     ///
     /// - Throws: 建立資料庫、寫入訂單或讀取串流失敗時丟出錯誤

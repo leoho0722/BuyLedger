@@ -106,6 +106,7 @@ final class FxUITests: BLUITestCase {
         }
     }
 
+    // spectra-scenario: sheet-nested-presentation / Quote and exchange-rate pickers are self-contained sheets
     /// 驗證幣別選擇器不選就下滑關閉後，還能再開啟一次
     ///
     /// - Throws: 選擇器沒有關閉，或關閉後開不了第二次時丟出 UITestError.stopped

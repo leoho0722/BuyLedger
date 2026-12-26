@@ -246,6 +246,7 @@ class OrderEditStoreSaveTest {
         assertEquals(listOf<OrderEditOutput>(OrderEditOutput.OrderCreated("BL-DRAFT-ID2")), outputs())
     }
 
+    // spectra-scenario: order-photo-attachments / Saving before the photo load completes keeps stored photos
     /** 驗證沒改照片時以開啟表單時的訂單當基底，只寫訂單欄位 */
     @Test
     fun save_沒改照片_以開啟時內容為基底不寫照片() = existingTest(photoHashes = listOf("a")) {

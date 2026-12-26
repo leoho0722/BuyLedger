@@ -133,6 +133,7 @@ struct DesignSystemSourceScanTests {
         #expect(lineNumbers == scenario.expectedLineNumbers, "原始碼片段：\(scenario.source)")
     }
 
+    // spectra-scenario: design-system-hygiene / Matching text in comments and strings is not reported
     /// 驗證規則十一的分類結果與規格範例表各列相符：註解或字串結束之後的引用，以及帶豁免標記的引用都回報，註解與字串內容不回報
     ///
     /// - Parameter scenario: 原始碼片段與獨立指定的預期違規行號
@@ -224,6 +225,7 @@ struct DesignSystemSourceScanTests {
     }
 
     // spectra-scenario: color-system-foundation / Named system colors are not used in place of palette colors
+    // spectra-scenario: color-system-foundation / Custom components take accent from LeoKit or the palette
     /// 驗證規則二沒有直接使用系統強調色，應改用色盤的 `.blAccent`
     ///
     /// - Throws: 原始檔掃描失敗時丟出錯誤
@@ -246,6 +248,7 @@ struct DesignSystemSourceScanTests {
     }
 
     // spectra-scenario: color-system-foundation / Named system colors are not used in place of palette colors
+    // spectra-scenario: color-system-foundation / Custom components take accent from LeoKit or the palette
     /// 驗證規則三沒有直接使用具名系統色相字面值，應改用對應的 `bl` 前綴色盤成員
     ///
     /// - Throws: 原始檔掃描失敗時丟出錯誤
@@ -269,6 +272,7 @@ struct DesignSystemSourceScanTests {
 
     // spectra-scenario: color-system-foundation / System color APIs appear only in the palette
     // spectra-scenario: color-system-foundation / A screen that has adopted LeoKit
+    // spectra-scenario: color-system-foundation / Custom components take accent from LeoKit or the palette
     /// 驗證規則四的系統取色介面只出現在色盤檔 `Color+Semantic.swift`，其他檔案不呼叫
     ///
     /// - Throws: 原始檔掃描失敗時丟出錯誤
@@ -292,6 +296,7 @@ struct DesignSystemSourceScanTests {
     }
 
     // spectra-scenario: color-system-foundation / Raw color construction does not exist outside its two homes
+    // spectra-scenario: color-system-foundation / Custom components take accent from LeoKit or the palette
     /// 驗證規則五只有色盤檔與 `BLAvatar` 從原始分量建構色彩，其他檔案不得這麼做
     ///
     /// - Throws: 原始檔掃描失敗時丟出錯誤

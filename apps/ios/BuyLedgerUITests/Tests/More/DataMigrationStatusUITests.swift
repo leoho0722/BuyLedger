@@ -130,6 +130,7 @@ final class DataMigrationStatusUITests: BLUITestCase {
     }
 
     // spectra-scenario: ui-test-launch-harness / Migration files do not survive a relaunch
+    // spectra-scenario: ui-test-launch-harness / Data created in one launch does not survive
     /// 驗證新增過訂單的啟動，以相同種子重新啟動後只剩種子訂單，寫入次數也重新計算
     ///
     /// - Throws: 啟動、導覽、填寫表單或儲存失敗時丟出測試錯誤

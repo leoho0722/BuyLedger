@@ -70,6 +70,7 @@ class OrderListCategoryRulesTest {
         assertEquals(listOf(ongoing("3C", "美妝", "零食"), closed("保健", "書籍", "精品", "食品")), result)
     }
 
+    // spectra-scenario: order-category-filter / No ongoing category shows only the archived group expanded
     /** 驗證結單日期過了界線後，原本進行中的類別改歸其他 */
     @Test
     fun orderCategoryLists_日期跨過結單界線_全部歸入其他() {
@@ -191,6 +192,9 @@ class OrderListCategoryRulesTest {
     }
 
     // spectra-scenario: order-filter-sheet / Search narrows the category groups and expands them
+    // spectra-scenario: order-category-filter / Search in the picker narrows cells and keeps selections
+    // spectra-scenario: order-category-filter / A selected archived category expands its group
+    // spectra-scenario: order-category-filter / Selected count includes hidden selections
     /** 驗證搜尋時兩組都展開，只顯示符合的類別，已選數包含被藏起來的 */
     @Test
     fun displayCategoryGroups_搜尋食_展開兩組只顯示符合() {
@@ -228,6 +232,8 @@ class OrderListCategoryRulesTest {
         assertEquals(emptyList(), none)
     }
 
+    // spectra-scenario: order-category-filter / Toggling a header collapses and expands a group
+    // spectra-scenario: order-category-filter / Whitespace is not a search
     /** 驗證只有空白的搜尋視為沒有搜尋，收合的分組不列出類別但保留數量 */
     @Test
     fun displayCategoryGroups_搜尋只有空白_保留收合狀態() {

@@ -56,6 +56,8 @@ struct LayerBoundaryTests {
         #expect(names.count >= Self.minimumFeatureDeclarationNameCount, "功能層頂層宣告掃描數量不足")
     }
 
+    // spectra-scenario: app-layer-boundaries / A Core service does not name a feature type
+    // spectra-scenario: app-layer-boundaries / A Core domain type does not read a feature-owned table
     /// 驗證核心與共用目錄不引用功能層的頂層宣告，也不使用功能層格式樣式的便利存取子
     ///
     /// - Throws: 目錄、原始檔讀取或正規表示式建立失敗時丟出錯誤

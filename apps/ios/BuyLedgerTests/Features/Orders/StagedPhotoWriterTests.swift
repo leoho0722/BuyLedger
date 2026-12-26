@@ -17,6 +17,7 @@ import UIKit
 @MainActor
 struct StagedPhotoWriterTests {
 
+    // spectra-scenario: order-photo-attachments / Oversized photo is downscaled
     /// 驗證照片縮到最長邊 1,600 像素並存成 JPEG，順序和選取時相同，檔名帶識別碼與內容的雜湊
     ///
     /// - Throws: 建立暫存目錄、產生影像或讀取暫存檔失敗時丟出錯誤
@@ -52,6 +53,7 @@ struct StagedPhotoWriterTests {
         #expect(contents.allSatisfy { $0.starts(with: [0xFF, 0xD8, 0xFF]) })
     }
 
+    // spectra-scenario: order-photo-attachments / Normalization failure counts as skipped
     /// 驗證沒有內容、載入失敗與不是影像的項目各算一張失敗，其他張照樣寫入
     ///
     /// - Throws: 建立暫存目錄或產生影像失敗時丟出錯誤
@@ -141,6 +143,7 @@ struct StagedPhotoWriterTests {
         #expect(remaining == [true, false, true])
     }
 
+    // spectra-scenario: order-photo-attachments / Oversized photo is downscaled
     /// 驗證正式使用的規格與暫存目錄都來自共用模組
     ///
     /// - Throws: 建立或關閉資料庫失敗時丟出錯誤

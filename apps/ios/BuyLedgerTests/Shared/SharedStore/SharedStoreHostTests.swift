@@ -113,6 +113,7 @@ struct SharedStoreHostTests {
         #expect(host.focusedField == nil)
     }
 
+    // spectra-scenario: swift-export-interop / A stream element arrives
     /// 驗證狀態串流的通知到達後對映新的狀態
     @Test("狀態通知到達時對映新的狀態", .timeLimit(.minutes(1)))
     func observe_狀態通知到達_對映新狀態() async {
@@ -153,6 +154,7 @@ struct SharedStoreHostTests {
         await observation.value
     }
 
+    // spectra-scenario: swift-export-interop / A stream element arrives
     /// 驗證新的狀態物件對映出相等的值時不指派
     // spectra-scenario: shared-presentation-store / A state that maps to an equal value
     @Test("新狀態對映出相等的值時不指派")

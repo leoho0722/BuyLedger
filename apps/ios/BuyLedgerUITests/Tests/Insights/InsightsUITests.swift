@@ -47,6 +47,7 @@ final class InsightsUITests: BLUITestCase {
         }
     }
 
+    // spectra-scenario: ui-test-element-identity / Merged row exposes its key value
     /// 驗證合併訂單後，總覽與趨勢的總獲利皆為 6,155，美妝與服飾類別的獲利分別為 3,570 與 2,585，兩個開團也分別為 3,570 與 2,585，合計都等於 6,155
     ///
     /// - Throws: 必要的 accessibility value 不存在或無法解析時丟出測試錯誤

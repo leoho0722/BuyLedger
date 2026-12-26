@@ -309,6 +309,7 @@ struct SnapshotOrderEditSectionsTests {
         assertSnapshot(of: view, as: .image(drawHierarchyInKeyWindow: true))
     }
 
+    // spectra-scenario: test-guard-effectiveness / Long order identifiers are shown in their short form
     /// 驗證訂單編號很長時，原始訂單區段只顯示依規則截短的短識別碼 (`displayID`)，且其值為 `BL-DRAFT-000000`，畫面符合基準圖
     @Test
     func orderEditOriginalSection_長訂單識別碼_顯示短識別碼() {
@@ -475,6 +476,7 @@ struct SnapshotOrderEditSectionsTests {
         assertSnapshot(of: image, as: .image, named: variant.rawValue)
     }
 
+    // spectra-scenario: sheet-nested-presentation / Quote and exchange-rate pickers are self-contained sheets
     /// 驗證深色外觀與最大字級時，訂單表單推入的類別選擇器的清除列、選項與新增按鈕都看得到，畫面符合基準圖
     ///
     /// - Parameter variant: 要驗證的外觀與字級

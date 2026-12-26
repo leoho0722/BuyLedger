@@ -174,6 +174,8 @@ struct LocalizationCatalogSourceGuardsTests {
 
     // spectra-scenario: condition-readability / Existing invalid and boundary inputs remain unchanged
     // spectra-scenario: condition-readability / Existing invalid and boundary inputs remain unchanged / Boundary outputs
+    // spectra-scenario: condition-readability / Localization forbidden patterns are data-driven
+    // spectra-scenario: condition-readability / Targeted rules agree with the truth table
     /// 驗證禁止寫法掃描器命中每個禁止的寫法，且不誤判不含禁止寫法的原始碼
     ///
     /// - Parameter scenario: 原始碼片段與是否應命中的固定預期

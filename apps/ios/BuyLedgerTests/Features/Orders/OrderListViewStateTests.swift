@@ -27,6 +27,7 @@ struct OrderListViewStateTests {
     /// 2026-04-30 00:00 (台北)
     private let todayStart = Date(timeIntervalSince1970: 1_777_478_400)
 
+    // spectra-scenario: app-localization / An order near midnight is titled with the day it is grouped under
     /// 驗證訂單以台北時間的日期分組，午夜前一秒算昨天、午夜當下算今天，區段與訂單都由新到舊
     ///
     /// - Throws: 建立資料庫、寫入資料或關閉資料庫失敗時丟出錯誤
@@ -80,7 +81,7 @@ struct OrderListViewStateTests {
         }
     }
 
-    // spectra-scenario: order-row-summary / Default variant unchanged
+    // spectra-scenario: order-row-summary / Status variant
     // spectra-scenario: order-row-summary / Item summary rendering
     /// 驗證訂單列的客戶、日期、商品摘要、類別、狀態、實際收款與獲利都對映，金額由字串換算成 `Decimal`
     ///
@@ -288,6 +289,7 @@ struct OrderListViewStateTests {
         }
     }
 
+    // spectra-scenario: order-category-assignment / Cascade rename inside a multi-category order
     /// 驗證訂單在別處存檔後，清單顯示新的內容，不沿用之前對映的列
     ///
     /// - Throws: 建立資料庫、寫入資料或關閉資料庫失敗時丟出錯誤

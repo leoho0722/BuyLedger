@@ -38,6 +38,7 @@ struct LaunchPersistenceTests {
         #expect(persistence.legacyStore == .file(storeURL))
     }
 
+    // spectra-scenario: honest-state-feedback / Volatile fallback is never presented as normal operation
     /// 驗證資料庫打不開時狀態帶著原因，而且沒有可以匯入的資料庫
     ///
     /// - Throws: 暫存目錄或檔案建立失敗時丟出錯誤

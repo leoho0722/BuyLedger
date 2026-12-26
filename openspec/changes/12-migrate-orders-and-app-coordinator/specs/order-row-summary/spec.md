@@ -9,6 +9,9 @@ TO: ### Requirement: Row shows item details below the customer
 FROM: ### Requirement: Row third line shows product category as a tag
 TO: ### Requirement: Row shows the product categories as one tag
 
+- FROM: `### Requirement: Optional charged-amount trailing variant`
+- TO: `### Requirement: The order row has a status variant and a charged-amount variant`
+
 ## MODIFIED Requirements
 
 ### Requirement: Row starts with the customer and shows the order date where rows are not grouped by day
@@ -60,3 +63,22 @@ The order list row SHALL display the order's categories below the item summary a
 | ["服飾", "美妝"] | tag icon and "服飾、美妝" |
 | [] | not rendered |
 | ["   "] | not rendered |
+
+### Requirement: The order row has a status variant and a charged-amount variant
+
+The order row component SHALL offer two trailing-column variants, and every host SHALL state which one it uses: the status badge with the revenue and the profit for the order list and the dashboard, and the order's charged amount with a charged-amount caption label for the merge candidate list. The variant SHALL NOT change the leading column (avatar, customer name, the date when the host shows it, item summary, category tag).
+
+#### Scenario: Charged-amount variant
+
+- **WHEN** a host renders the order row with the charged-amount trailing variant
+- **THEN** the trailing column shows the order's charged amount and the charged-amount label, and the leading column renders identically to the status variant with the same date setting
+
+#### Scenario: Status variant
+
+- **WHEN** a host renders the order row with the status variant
+- **THEN** the trailing column shows the status badge, the revenue, and the profit
+
+
+
+
+---

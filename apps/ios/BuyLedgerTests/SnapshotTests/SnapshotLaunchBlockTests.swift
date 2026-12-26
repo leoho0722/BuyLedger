@@ -136,6 +136,8 @@ struct SnapshotLaunchBlockTests {
     }
 
     // spectra-scenario: persistence-failure-recovery / Degraded launch shows only the failure screen
+    // spectra-scenario: honest-state-feedback / Volatile fallback is never presented as normal operation
+    // spectra-scenario: honest-state-feedback / Recovery instruction is actionable
     /// 驗證 SwiftData 要先復原時，根畫面只顯示持久層失敗畫面，不顯示主內容
     @Test
     func rootView_SwiftData打不開_只顯示失敗畫面() {

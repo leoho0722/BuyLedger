@@ -57,6 +57,7 @@ final class OrdersRegularColumnWidthUITests: BLUITestCase {
         try requireCondition(windowFrame.contains(moreFrame), in: app, "詳情更多操作超出視窗")
     }
 
+    // spectra-scenario: ui-test-element-identity / Enumeration-backed chip
     /// 驗證 regular 狀態膠囊選取後仍保留符合條件的 path
     ///
     /// - Throws: Orders 欄位、膠囊操作或 path 保留不符時丟出測試錯誤

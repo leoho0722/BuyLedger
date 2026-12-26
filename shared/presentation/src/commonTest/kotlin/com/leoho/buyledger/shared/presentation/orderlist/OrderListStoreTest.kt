@@ -656,6 +656,7 @@ class OrderListStoreTest {
         testScope.testScheduler.runCurrent()
     }
 
+    // spectra-scenario: navigation-path-integrity / Date context refresh clears an order excluded by a date filter
     /** 驗證篩選沿用記錄的時間，跨月後回到前景才更新，多排除的訂單通知父層 */
     @Test
     fun events_跨月回到前景_送出排除的訂單() = testList {

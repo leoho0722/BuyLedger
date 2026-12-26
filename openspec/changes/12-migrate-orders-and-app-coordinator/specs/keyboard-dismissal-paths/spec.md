@@ -13,3 +13,34 @@ The focused field SHALL be held on the platform, by the view that shows the fiel
 
 - **WHEN** a reusable picker or editor component that communicates through closures declares its focus state
 - **THEN** the state resides in the component itself
+
+### Requirement: Keyboard dismissal does not intercept touches globally
+
+Keyboard dismissal SHALL NOT be implemented by attaching a gesture at the window level and excluding the touches that must not trigger it. Such an implementation requires enumerating every interface that must be excluded, which cannot account for interfaces the system introduces later, and whose failure is silent.
+
+Dismissal SHALL instead be provided by the per-screen paths named above. Attaching dismissal to a screen's background layer is a rejected approach: testing showed that Form, List, and ScrollView consume blank-area touches and do not forward them, so a background layer never receives the tap. The implementation SHALL NOT depend on matching non-public type names. A review of a change to keyboard dismissal SHALL confirm that no window-level gesture and no gesture on a background layer was added, because such a gesture is what would break the two scenarios below in which a touch must not dismiss the keyboard.
+
+#### Scenario: System text menu does not dismiss the keyboard
+
+- **WHEN** the user selects text and taps an item in the system text menu, such as paste
+- **THEN** the keyboard remains presented and the menu action is performed
+
+#### Scenario: Interactive controls are unaffected
+
+- **WHEN** the user taps a button, toggle, or picker while a keyboard is presented, and the control is not one that clears the focus by its own action, such as opening a picker screen, saving or closing the form, or removing the focused field
+- **THEN** that control performs its normal action and the keyboard remains presented
+
+#### Scenario: No non-public identifier matching remains
+
+- **WHEN** the codebase is inspected for keyboard dismissal logic
+- **THEN** no window-level gesture and no matching against non-public type names remain
+
+#### Scenario: No background-layer dismissal remains
+
+- **WHEN** the codebase is inspected for keyboard dismissal logic
+- **THEN** no dismissal gesture is attached to a screen's background layer
+
+
+
+
+---

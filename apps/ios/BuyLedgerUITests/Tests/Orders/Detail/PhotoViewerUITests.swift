@@ -13,6 +13,10 @@ final class PhotoViewerUITests: BLUITestCase {
 
     // MARK: - Properties
 
+    // spectra-scenario: order-photo-attachments / Tapping a thumbnail opens the viewer at that photo
+    // spectra-scenario: order-photo-attachments / Swiping navigates between photos in stored order
+    // spectra-scenario: sheet-nested-presentation / Photo viewer opens without a second sheet on iOS
+    // spectra-scenario: ui-test-element-identity / Ordinal collection uses position
     /// 驗證點第三張縮圖時從 3/5 開始看，左滑至 4/5 後仍能返回原編輯表單
     ///
     /// - Throws: 必要的 UI 操作或第三張照片前置不成立時丟出 UITestError.stopped

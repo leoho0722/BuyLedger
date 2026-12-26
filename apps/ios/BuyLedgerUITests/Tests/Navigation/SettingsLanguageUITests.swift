@@ -13,6 +13,7 @@ import XCTest
 @MainActor
 final class SettingsLanguageUITests: BLUITestCase {
 
+    // spectra-scenario: app-localization / User selects English
     /// 驗證在設定頁切換 App 語言後返回再進入設定，返回鈕標籤顯示目前語言的「更多」，而不是切換前快取的標題
     ///
     /// - Throws: 版面不是收合、語言選單無法操作、返回鈕不唯一或標籤未在逾時前變成 More 時丟出測試錯誤

@@ -40,7 +40,7 @@ Because the data tables deliberately carry no uniqueness constraint, two concurr
 - **GIVEN** an empty store
 - **WHEN** 20 tasks call `OrderService.createOrder` concurrently with orders that all use identifier `order-001`
 - **THEN** exactly one row with identifier `order-001` exists
-- **AND** 19 of the calls throw `OrderPersistenceError.identifierCollision(id: "order-001")`
+- **AND** 19 of the calls throw `OrderError.identifierCollision(id: "order-001")`
 
 #### Scenario: Database instance is reused
 
@@ -52,3 +52,31 @@ Because the data tables deliberately carry no uniqueness constraint, two concurr
 - **WHEN** two write transactions run one after the other
 - **THEN** each receives its own data context
 - **AND** the second transaction's context holds no object state left by the first
+
+### Requirement: A failed write leaves nothing behind for later writes
+
+When a database write fails, either inside its transaction body or when saving, none of its changes SHALL reach the store, including through any later successful write that touches the same row. A deletion that failed SHALL NOT be treated as done by a later operation, and field changes that failed SHALL NOT be persisted by a later write that changes other fields of the same row. The test suite SHALL include a guard that injects a real save failure into the failing transaction's own context, and that guard SHALL fail when transactions are changed to share a long-lived context.
+
+#### Scenario: A later operation on the same row does not persist a failed change
+
+- **GIVEN** a stored order and a write to that order that fails during save
+- **WHEN** a later write to the same order succeeds
+- **THEN** the store reflects only the later write applied to the state before the failed write
+
+##### Example: Follow-up operations after a failed write
+
+| Failed write | Later operation on the same order | Required stored outcome |
+| ------------ | --------------------------------- | ----------------------- |
+| `removeOrder` of `order-001` | `removeOrder` of `order-001` | no row with identifier `order-001` remains |
+| `removeOrder` of `order-001` | `createOrder` with identifier `order-001` | the create throws `identifierCollision(id: "order-001")` and exactly one row remains |
+| `removeOrder` of `order-001` | `saveOrder` of `order-001` | exactly one row with identifier `order-001` remains |
+| `saveOrder` changing notes, payment method, and charged amount of `order-001` | `CampaignService.renameCampaign` renaming a campaign that `order-001` belongs to | the row keeps its notes, payment method, and charged amount from before the failed save and carries the new campaign name |
+
+#### Scenario: Reintroducing a shared context is caught
+
+- **WHEN** the database is changed so that write transactions reuse one long-lived context
+- **THEN** at least one follow-up scenario in the guard fails
+
+
+
+---

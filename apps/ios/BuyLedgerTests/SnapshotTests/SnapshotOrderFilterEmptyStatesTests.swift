@@ -87,6 +87,7 @@ struct SnapshotOrderFilterEmptyStatesTests {
         assertSnapshot(of: view, as: .image(drawHierarchyInKeyWindow: true))
     }
 
+    // spectra-scenario: order-category-filter / Search in the picker narrows cells and keeps selections
     /// 驗證 iPad 類別選擇器搜尋不命中任何類別時，只剩「全部」列與沒有符合的類別空狀態列，畫面符合基準圖
     @Test
     func orderCategoryPickerSheet_搜尋無符合類別_符合基準圖() {

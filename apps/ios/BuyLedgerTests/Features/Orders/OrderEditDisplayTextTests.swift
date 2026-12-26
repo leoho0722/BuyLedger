@@ -111,6 +111,7 @@ struct OrderEditDisplayTextTests {
         #expect(AppLanguage.resolve(resource, locale: locale) == testCase.expected)
     }
 
+    // spectra-scenario: app-localization / The order editor shows the timestamp in the environment's time zone
     /// 驗證訂購日期說明使用畫面的時區，兩種語言都帶入東十四區的 2026/04/26 14:30:00
     ///
     /// - Parameters:

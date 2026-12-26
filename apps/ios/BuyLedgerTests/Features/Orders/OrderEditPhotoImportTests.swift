@@ -21,6 +21,7 @@ import Testing
 @Suite(.timeLimit(.minutes(1)))
 struct OrderEditPhotoImportTests {
 
+    // spectra-scenario: order-photo-attachments / Normalization failure counts as skipped
     /// 驗證匯入的照片依選取順序接在最後並記下失敗張數，儲存後照片存進訂單，顯示用的檔案位置都讀得到
     ///
     /// - Throws: 建立資料庫、寫入照片、讀寫訂單或關閉資料庫失敗時丟出錯誤

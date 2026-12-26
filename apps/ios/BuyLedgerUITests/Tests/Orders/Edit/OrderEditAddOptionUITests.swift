@@ -11,6 +11,7 @@ import XCTest
 @MainActor
 final class OrderEditAddOptionUITests: BLUITestCase {
 
+    // spectra-scenario: option-picker / Add via the general alert
     /// 驗證從訂單來源選擇器新增 Pinkoi 後，選擇器關閉且表單選取新增的來源
     ///
     /// - Throws: 必要的 UI 操作或新增來源前置不成立時丟出 UITestError.stopped

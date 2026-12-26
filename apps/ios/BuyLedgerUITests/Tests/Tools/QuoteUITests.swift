@@ -101,6 +101,7 @@ final class QuoteUITests: BLUITestCase {
         }
     }
 
+    // spectra-scenario: sheet-nested-presentation / Quote and exchange-rate pickers are self-contained sheets
     /// 驗證幣別選擇器不選就下滑關閉後，來源幣別不變，而且還能開啟其他選擇器
     ///
     /// - Throws: 選擇器沒有關閉，或關閉後開不了訂單來源選擇器時丟出 UITestError.stopped

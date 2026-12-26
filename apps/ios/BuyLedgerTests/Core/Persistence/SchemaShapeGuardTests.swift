@@ -789,6 +789,7 @@ struct SchemaShapeGuardTests {
 
     // spectra-scenario: schema-migration-plan / A frozen shadow that omits an index fails the test
     // spectra-scenario: schema-migration-plan / Changing an attribute of a retained version fails the test
+    // spectra-scenario: persistence-error-contract / Successful persistence behavior remains unchanged
     /// 驗證每個保留版本與凍結前的字面值相同，差異包含版本與實體名稱
     ///
     /// - Parameter scenario: 版本型別與該版本凍結前擷取的實體形狀

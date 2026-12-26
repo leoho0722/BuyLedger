@@ -88,3 +88,54 @@ A check in the shared build, which runs without Xcode, SHALL fail when any Swift
 
 - **WHEN** a pull request raises the pinned Kotlin version, and the declarations generated for a shared module or the types generated for the Kotlin standard library change
 - **THEN** the committed interface summary differs from the regenerated one and the check fails until the pull request commits the new summary
+
+### Requirement: Domain values and formulas live in separate modules
+
+Shared value types and enumerations SHALL live in the `:core-model` module, and shared formulas and value transformations SHALL live in the `:domain` module, which SHALL depend only on `:core-model` among the shared modules. No declaration of `:domain` SHALL be visible to Swift, and no declaration of `:core-model` that carries a decimal value SHALL be visible to Swift: `:bridge` SHALL depend on both as implementation dependencies, SHALL configure `:domain` as hidden, and no visible declaration SHALL mention a `:core-model` declaration that carries a decimal value. Any other declaration of `:core-model` that a visible declaration mentions, such as the `OrderStatus` enumeration, SHALL be visible in the Swift module `BuyLedgerSharedCoreModel` and MAY repeat the name of an app type, as defined by `swift-export-interop`. Enumerations SHALL serialize to the same raw values as the corresponding Swift enumerations, and parsing an unknown raw value SHALL produce a failure that the caller handles, not a default case. A value type whose Swift counterpart accepts any string, such as `CurrencyCode`, SHALL be an open value type that keeps any value as given and SHALL NOT be an enumeration. Type and function names SHALL follow the names of the Swift implementation, adapted to Kotlin conventions.
+
+#### Scenario: Inspecting module dependencies
+
+- **WHEN** `./gradlew :domain:dependencies` runs inside `shared/`
+- **THEN** the only shared module it lists is `:core-model`
+
+#### Scenario: Parsing an unknown order status
+
+- **WHEN** the raw value `archived` is parsed as an `OrderStatus`
+- **THEN** the parse returns a failure that carries the raw value
+
+#### Scenario: A currency outside the default candidates
+
+- **WHEN** the raw value `HKD` is read as a `CurrencyCode`
+- **THEN** the result is a currency code whose value is `HKD`, and no failure is reported
+
+#### Scenario: The Swift interface after adding the domain module
+
+- **GIVEN** `:bridge` depends on `:domain`
+- **WHEN** the Swift interface check of `:bridge` runs
+- **THEN** it passes, and the committed Swift interface summary contains no declaration of `:domain` and no declaration of `:core-model` that carries a decimal value
+
+
+
+
+---
+
+### Requirement: Shared formulas take calendar and time zone as input
+
+Shared formulas that group or filter by day, week or month, or that compare an instant with a calendar date such as a campaign's close date, SHALL receive the time zone, the first weekday and the current instant as input values, and SHALL NOT read the system time zone or the system clock. The first weekday SHALL use the Swift numbering, where 1 is Sunday and 2 is Monday. The order heatmap SHALL start every week on Monday regardless of the given first weekday. A formula that fixes the first weekday in this way SHALL ignore the given first weekday and SHALL state the fixed day in a code comment.
+
+#### Scenario: The same instant in two time zones
+
+- **GIVEN** an order at `2026-11-30T17:30:00Z`
+- **WHEN** the dashboard statistics are computed with `nowEpochMillis` in early December for the time zones `Asia/Taipei` and `America/Los_Angeles`
+- **THEN** the order counts toward the current month in `Asia/Taipei` and toward the previous month in `America/Los_Angeles`
+
+#### Scenario: A campaign on the day after its close date
+
+- **GIVEN** an ongoing campaign whose close date is `2026-12-01T04:00:00Z`
+- **WHEN** its automatic close is evaluated in the time zone `Asia/Taipei` at `2026-12-01T15:59:59Z` and again at `2026-12-01T16:00:00Z`
+- **THEN** the campaign is still ongoing at the first instant and is closed at the second
+
+#### Scenario: Searching for system time zone access
+
+- **WHEN** the `commonMain` sources of `:core-model` and `:domain` are searched for `currentTimeZone`, `currentSystemDefault` and `Clock.System`
+- **THEN** no match is found, because dependency registration lives only in `:bridge`

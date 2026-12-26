@@ -107,6 +107,7 @@ struct AppCoordinatorSessionTests {
         #expect(support.stores.settings.requests.isEmpty)
     }
 
+    // spectra-scenario: swift-export-interop / A window is closed
     /// 驗證視窗關閉後關閉每個分頁的 Store 並處理還沒取走的輸出：照片要刪除，目的地沒有視窗可以前往
     @Test("視窗關閉後關閉所有 Store，並處理還沒取走的輸出")
     func deinit_表單有還沒取走的輸出_關閉所有Store並刪除照片() async throws {
@@ -197,6 +198,8 @@ struct AppCoordinatorSessionTests {
     }
 
     // spectra-scenario: shared-presentation-store / One unlock serves every window
+    // spectra-scenario: app-lock / Switching between the lock screen and the content keeps a load in progress
+    // spectra-scenario: app-lock / Locking in the background and unlocking keeps a load in progress
     /// 驗證解鎖一次後兩個視窗都回到一般介面，鎖定期間兩邊的 Store 都沒有關閉
     @Test("解鎖一次後兩個視窗都回到一般介面")
     func session_兩個視窗鎖定後解鎖一次_都回到一般介面() async {

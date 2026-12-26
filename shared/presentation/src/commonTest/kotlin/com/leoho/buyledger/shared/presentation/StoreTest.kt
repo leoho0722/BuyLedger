@@ -768,6 +768,7 @@ class StoreTest {
     }
 
     // spectra-scenario: shared-presentation-store / Closing a store with a running effect
+    // spectra-scenario: swift-export-interop / An element with a shared store is removed
     /** 驗證關閉時取消讀取中的副作用，之後沒有新的狀態與輸出，串流也不結束 */
     @Test
     fun close_副作用讀取中_取消而且沒有新的值() = runTest {

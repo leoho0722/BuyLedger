@@ -20,6 +20,8 @@ internal object CampaignSummaryParity :
         Expected.serializer(),
     ) {
 
+    // spectra-scenario: condition-readability / Delivery status membership is centralized
+    // spectra-scenario: condition-readability / Targeted rules agree with the truth table
     /**
      * 以 [CampaignSummary.of] 彙總開團的分貨與結算
      *

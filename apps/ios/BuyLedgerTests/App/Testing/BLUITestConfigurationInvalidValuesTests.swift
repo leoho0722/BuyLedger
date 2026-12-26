@@ -30,6 +30,7 @@ struct BLUITestConfigurationInvalidValuesTests {
         #expect(configuration.isEnabled)
     }
 
+    // spectra-scenario: ui-test-launch-harness / Unparsable reference time falls back
     /// 驗證參考時間無法解析時，退回 2026 年 4 月 30 日 UTC 午夜的預設時間
     @Test
     func init_參考時間無法解析_退回預設時間() {

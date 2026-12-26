@@ -13,6 +13,7 @@ import Testing
 /// `OrderService` 的單元測試，以磁碟 store 讓寫入失敗後重試，涵蓋失敗不污染後續交易
 struct OrderServiceResidueTests {
 
+    // spectra-scenario: order-write-integrity / A later operation on the same row does not persist a failed change
     /// 驗證 `removeOrder` 首次存檔失敗後重試，第二次刪除成功，磁碟 store 中不再有該訂單
     ///
     /// - Throws: 建立 fixture 或開啟獨立 store 失敗時丟出 SwiftData 底層錯誤；
@@ -46,6 +47,7 @@ struct OrderServiceResidueTests {
         #expect(storedOrders.isEmpty)
     }
 
+    // spectra-scenario: order-write-integrity / A later operation on the same row does not persist a failed change
     /// 驗證刪除存檔失敗後，同編號的 `createOrder` 丟出撞號錯誤，磁碟 store 只剩原訂單且狀態不變
     ///
     /// - Throws: 建立 fixture 或開啟獨立 store 失敗時丟出 SwiftData 底層錯誤；
@@ -103,6 +105,7 @@ struct OrderServiceResidueTests {
         #expect(storedOrder.status == .confirmed)
     }
 
+    // spectra-scenario: order-write-integrity / A later operation on the same row does not persist a failed change
     /// 驗證刪除存檔失敗後，同編號的 `saveOrder` 只留下一筆，欄位改為新值，既有照片保留
     ///
     /// - Throws: 建立 fixture 或開啟獨立 store 失敗時丟出 SwiftData 底層錯誤；

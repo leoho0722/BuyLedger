@@ -338,6 +338,7 @@ struct AppSessionStoreFactoryTests {
     }
 
     // spectra-scenario: primary-store-switch / Neither store can be opened
+    // spectra-scenario: honest-state-feedback / Recovery instruction is actionable
     /// 驗證確認復原之後一直停在失敗畫面，搬移檔案一次，完成後要求重新啟動
     ///
     /// - Throws: 建立或關閉共用物件失敗時丟出錯誤

@@ -108,6 +108,7 @@ class SwiftInterfaceTest {
     }
 
     // spectra-scenario: kmp-shared-module / A declaration exposes a Kotlin array or a shared flow
+    // spectra-scenario: swift-export-interop / Exposing a generic store
     /** 驗證 `StateFlow`、`SharedFlow` 與失去型別的泛型列為違規；`Flow` 與列舉的遵循宣告不算 */
     @Test
     fun violations_狀態流與泛型_列為違規() {

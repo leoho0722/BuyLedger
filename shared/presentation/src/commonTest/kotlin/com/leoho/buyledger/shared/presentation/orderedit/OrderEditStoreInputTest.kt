@@ -529,6 +529,7 @@ class OrderEditStoreInputTest {
         assertFalse(flags.showsReconciliationStatus)
     }
 
+    // spectra-scenario: order-reconciliation-status / Select an existing reconciliation status
     /** 驗證主檔沒有的對帳狀態仍列在選項裡，選擇後關閉選擇器 */
     @Test
     fun send_選對帳狀態_更新並關閉選擇器() = existingTest(formOrder(reconciliationStatus = "舊狀態")) {

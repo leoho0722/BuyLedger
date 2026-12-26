@@ -162,6 +162,7 @@ struct CampaignSectionTitleFormatStyleTests {
         #expect(text == scenario.expectedTitle)
     }
 
+    // spectra-scenario: app-localization / Campaign month titles use the injected time zone
     /// 驗證月初午夜後半小時以注入時區仍屬當月，年月區段標題顯示該時區的年與月，不變成裝置時區的上個月
     ///
     /// - Throws: 時區或測試日期建立失敗時丟出錯誤

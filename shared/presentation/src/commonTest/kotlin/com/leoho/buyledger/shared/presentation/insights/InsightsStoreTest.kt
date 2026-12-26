@@ -250,6 +250,7 @@ class InsightsStoreTest {
         )
     }
 
+    // spectra-scenario: ui-test-launch-harness / Date-dependent grouping is stable
     /** 驗證選擇的期間立刻改變，算完之前保留原本期間的統計，算完後走勢、期間獲利與成長率換成新期間 */
     @Test
     fun send_選擇過去30天_走勢與期間獲利依新期間計算() = testInsights {
