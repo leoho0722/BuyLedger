@@ -1,0 +1,480 @@
+//
+//  SettingsStoreFactoryTests.swift
+//  BuyLedgerTests
+//
+//  Created by Leo Ho on 2026/12/25.
+//
+
+import BuyLedgerShared
+import BuyLedgerSharedCapabilities
+import BuyLedgerSharedPresentation
+import ComposableArchitecture
+import Foundation
+import Observation
+import Testing
+
+@testable import BuyLedger
+
+/// `SettingsStoreFactory` 的單元測試，涵蓋偏好的讀寫、App 鎖定的驗證結果與 Preview 的固定內容
+///
+/// - Note: 畫面的值沒有到達預期時不會停止等待，以時間上限讓測試失敗
+@MainActor
+@Suite(.timeLimit(.minutes(1)))
+struct SettingsStoreFactoryTests {
+
+    /// 驗證還沒有保存過設定時，建立的 handle 顯示預設偏好、裝置的辨識類型與傳入的版本
+    ///
+    /// - Throws: 建立或關閉共用物件失敗時丟出錯誤
+    @Test("沒有保存過設定時顯示預設偏好")
+    func make_沒有保存過設定_顯示預設偏好() async throws {
+        try await withSettings { environment in
+            // Given
+            let factory = makeFactory(environment)
+            var expected = SettingsViewState.sample
+            expected.biometryType = .faceID
+            expected.appVersion = "1.7.0 (312)"
+
+            // When
+            let handle = factory.make("1.7.0 (312)")
+
+            // Then
+            #expect(handle.host.viewState == expected)
+            #expect(handle.close() == [])
+        }
+    }
+
+    /// 驗證設定服務保存過的內容，由共用 Store 讀出來和設定服務讀出來相同
+    ///
+    /// - Throws: 建立或關閉共用物件失敗時丟出錯誤
+    @Test("已保存的設定讀出來和設定服務相同")
+    func make_設定服務保存過的設定_讀出相同內容() async throws {
+        // Given
+        let defaultsStore = MockUserDefaultsStore()
+        let service = makeService(defaultsStore)
+        service.save(
+            SettingsSnapshot(
+                language: .english,
+                defaultCurrency: .jpy,
+                monthlyProfitGoalTWD: .literal("12345.67"),
+                isAISummaryEnabled: true,
+                aiSummaryProvider: .anthropic,
+                aiSummaryModel: "claude-sonnet-5-5",
+                isBiometricUnlockEnabled: true
+            )
+        )
+        let expected = service.load()
+        try await withSettings(defaultsStore: defaultsStore) { environment in
+            // When
+            let handle = makeFactory(environment).make("1.0")
+            let viewState = handle.host.viewState
+
+            // Then
+            #expect(viewState.language == expected.language)
+            #expect(viewState.defaultCurrency == expected.defaultCurrency)
+            #expect(viewState.monthlyProfitGoalTWD == expected.monthlyProfitGoalTWD)
+            #expect(viewState.isAISummaryEnabled == expected.isAISummaryEnabled)
+            #expect(viewState.aiSummaryModel == expected.aiSummaryModel)
+            #expect(viewState.isBiometricUnlockEnabled == expected.isBiometricUnlockEnabled)
+            #expect(handle.close() == [])
+        }
+    }
+
+    // spectra-scenario: shared-presentation-store / Changing the default currency
+    /// 驗證變更預設幣別後畫面立刻更新並通知父層，寫進 `UserDefaults` 的鍵與值和設定服務寫入的相同
+    ///
+    /// - Throws: 建立或關閉共用物件、等待寫入失敗時丟出錯誤
+    @Test("變更預設幣別後寫入的鍵與值和設定服務相同")
+    func send_變更預設幣別_寫入內容和設定服務相同() async throws {
+        // Given
+        let defaultsStore = MockUserDefaultsStore()
+        let serviceDefaultsStore = MockUserDefaultsStore()
+        var expected = SettingsSnapshot.default
+        expected.defaultCurrency = .jpy
+        makeService(serviceDefaultsStore).save(expected)
+        try await withSettings(defaultsStore: defaultsStore) { environment in
+            let handle = makeFactory(environment).make("1.0")
+            var outputs: [SettingsViewOutput] = []
+
+            // When
+            handle.host.send(
+                SharedPresentation.settings.SettingsIntent.DefaultCurrencySelected(code: "JPY")
+            )
+            let currency = handle.host.viewState.defaultCurrency
+            handle.deliverOutputs {
+                outputs.append($0)
+            }
+            try await environment.object.waitForCommits()
+
+            // Then
+            #expect(currency == .jpy)
+            #expect(outputs == [.preferencesChanged(expected)])
+            #expect(savedValues(in: defaultsStore) == savedValues(in: serviceDefaultsStore))
+            #expect(makeService(defaultsStore).load() == expected)
+            #expect(handle.close() == [])
+        }
+    }
+
+    /// 驗證父層還沒取走輸出就關閉時，設定變更由關閉交出，寫入仍然完成
+    ///
+    /// - Throws: 建立或關閉共用物件、等待寫入失敗時丟出錯誤
+    @Test("修改後立刻關閉時交出設定變更，而且仍然寫入")
+    func close_修改後立刻關閉_交出設定變更並完成寫入() async throws {
+        // Given
+        let defaultsStore = MockUserDefaultsStore()
+        var expected = SettingsSnapshot.default
+        expected.monthlyProfitGoalTWD = 120_000
+        try await withSettings(defaultsStore: defaultsStore) { environment in
+            let handle = makeFactory(environment).make("1.0")
+            handle.host.send(
+                SharedPresentation.settings.SettingsIntent.MonthlyGoalChanged(amountTwd: "120000")
+            )
+
+            // When
+            handle.detach()
+            let outputs = handle.close()
+            try await environment.object.waitForCommits()
+
+            // Then
+            #expect(outputs == [.preferencesChanged(expected)])
+            #expect(makeService(defaultsStore).load() == expected)
+        }
+    }
+
+    // spectra-scenario: app-lock / Successful authentication enables protection
+    /// 驗證驗證成功後開關才開啟並通知父層，理由文字使用系統語言而不是 App 的語言偏好
+    ///
+    /// - Parameter scenario: 系統語言與預期的理由文字
+    /// - Throws: 建立或關閉共用物件、等待畫面的值失敗時丟出錯誤
+    @Test("驗證成功後開啟 App 鎖定，理由文字使用系統語言", arguments: ReasonScenario.allCases)
+    func send_開啟App鎖定且驗證成功_依系統語言要求驗證並開啟(
+        scenario: ReasonScenario
+    ) async throws {
+        // Given
+        let reasons = LockIsolated<[String]>([])
+        let biometrics = BiometricAuthService(
+            isAvailable: { true },
+            authenticate: { reason in
+                reasons.withValue { $0.append(reason) }
+                return .success
+            },
+            biometryType: { .faceID }
+        )
+        var expected = SettingsSnapshot.default
+        expected.isBiometricUnlockEnabled = true
+        try await withSettings(biometrics: biometrics) { environment in
+            let handle = makeFactory(environment, locale: scenario.locale).make("1.0")
+            var outputs: [SettingsViewOutput] = []
+
+            // When
+            handle.host.send(
+                SharedPresentation.settings.SettingsIntent.AppLockToggled(isEnabled: true)
+            )
+            try await waitUntil(handle.host) { $0.isBiometricUnlockEnabled }
+            handle.deliverOutputs {
+                outputs.append($0)
+            }
+
+            // Then
+            #expect(reasons.value == [scenario.expectedReason])
+            #expect(handle.host.viewState.alert == nil)
+            #expect(outputs == [.preferencesChanged(expected)])
+            #expect(handle.close() == [])
+        }
+    }
+
+    // spectra-scenario: app-lock / Failed authentication leaves protection off
+    // spectra-scenario: app-lock / Unsupported device cannot enable protection
+    /// 驗證驗證失敗、取消或裝置不支援時開關維持關閉並顯示說明，不通知父層也不寫入，關閉說明後可以再試
+    ///
+    /// - Parameter scenario: 無法啟用的原因與預期的說明
+    /// - Throws: 建立或關閉共用物件、等待畫面的值失敗時丟出錯誤
+    @Test("無法啟用 App 鎖定時開關維持關閉並顯示說明", arguments: RejectionScenario.allCases)
+    func send_開啟App鎖定但無法啟用_維持關閉並顯示說明(
+        scenario: RejectionScenario
+    ) async throws {
+        // Given
+        let defaultsStore = MockUserDefaultsStore()
+        try await withSettings(
+            defaultsStore: defaultsStore,
+            biometrics: scenario.biometrics
+        ) { environment in
+            let handle = makeFactory(environment).make("1.0")
+
+            // When
+            handle.host.send(
+                SharedPresentation.settings.SettingsIntent.AppLockToggled(isEnabled: true)
+            )
+            let isEnabledAfterToggle = handle.host.viewState.isBiometricUnlockEnabled
+            try await waitUntil(handle.host) { $0.alert != nil }
+            let rejected = handle.host.viewState
+            handle.host.send(SharedPresentation.settings.SettingsIntent.AlertDismissed.shared)
+            try await environment.object.waitForCommits()
+
+            // Then
+            #expect(!isEnabledAfterToggle)
+            #expect(!rejected.isBiometricUnlockEnabled)
+            #expect(rejected.alert == scenario.expectedAlert)
+            #expect(handle.host.viewState.alert == nil)
+            #expect(!handle.host.viewState.isBiometricUnlockEnabled)
+            #expect(savedValues(in: defaultsStore).isEmpty)
+            #expect(handle.close() == [])
+        }
+    }
+
+    /// 驗證點資料遷移狀態頁的入口後交出一次前往該頁的輸出
+    ///
+    /// - Throws: 建立或關閉共用物件失敗時丟出錯誤
+    @Test("點資料遷移狀態頁的入口後交出前往該頁的輸出")
+    func send_點資料遷移狀態頁入口_交出前往該頁的輸出() async throws {
+        try await withSettings { environment in
+            // Given
+            let handle = makeFactory(environment).make("1.0")
+
+            // When
+            handle.host.send(
+                SharedPresentation.settings.SettingsIntent.MigrationStatusTapped.shared
+            )
+
+            // Then
+            #expect(handle.close() == [.navigate(.migrationStatus)])
+        }
+    }
+
+    /// 驗證 Preview 的 handle 顯示固定的偏好與傳入的版本，送出意圖不改變內容也不產生輸出
+    @Test("Preview 的 handle 顯示固定偏好而且沒有輸出")
+    func previewValue_固定偏好_送出意圖沒有輸出() {
+        // Given
+        let handle = SettingsStoreFactory.previewValue.make("1.7.0")
+        var expected = SettingsViewState.sample
+        expected.appVersion = "1.7.0"
+
+        // When
+        handle.host.send(
+            SharedPresentation.settings.SettingsIntent.AiSummaryToggled(isEnabled: true)
+        )
+
+        // Then
+        #expect(handle.host.viewState == expected)
+        #expect(handle.close() == [])
+    }
+}
+
+// MARK: - Nested Types
+
+extension SettingsStoreFactoryTests {
+
+    /// 系統語言與驗證理由文字的組合
+    enum ReasonScenario: CaseIterable, Sendable {
+
+        /// 系統使用正體中文
+        case traditionalChinese
+
+        /// 系統使用英文
+        case english
+
+        /// 這個情境的系統語言
+        var locale: Locale {
+            switch self {
+            case .traditionalChinese:
+                Locale(identifier: "zh-Hant")
+
+            case .english:
+                Locale(identifier: "en")
+            }
+        }
+
+        /// 預期系統驗證對話框顯示的理由
+        var expectedReason: String {
+            switch self {
+            case .traditionalChinese:
+                "驗證身份以解鎖 App"
+
+            case .english:
+                "Authenticate to unlock the app"
+            }
+        }
+    }
+
+    /// 無法啟用 App 鎖定的原因
+    enum RejectionScenario: CaseIterable, Sendable {
+
+        /// 驗證失敗
+        case failed
+
+        /// 使用者取消驗證
+        case cancelled
+
+        /// 裝置目前不能進行本機驗證
+        case unsupported
+
+        /// 這個情境的本機驗證服務
+        var biometrics: BiometricAuthService {
+            switch self {
+            case .failed:
+                BiometricAuthService(
+                    isAvailable: { true },
+                    authenticate: { _ in .failure },
+                    biometryType: { .faceID }
+                )
+
+            case .cancelled:
+                BiometricAuthService(
+                    isAvailable: { true },
+                    authenticate: { _ in .cancelled },
+                    biometryType: { .faceID }
+                )
+
+            case .unsupported:
+                BiometricAuthService(
+                    isAvailable: { false },
+                    authenticate: { _ in .success },
+                    biometryType: { .unavailable }
+                )
+            }
+        }
+
+        /// 預期顯示的說明
+        var expectedAlert: SettingsViewState.Alert {
+            switch self {
+            case .failed, .cancelled:
+                .authenticationFailed
+
+            case .unsupported:
+                .deviceUnsupported
+            }
+        }
+    }
+}
+
+// MARK: - Private Method
+
+private extension SettingsStoreFactoryTests {
+
+    /// 以指定的偏好儲存與本機驗證建立共用物件後執行測試，結束時關閉並刪除暫存目錄
+    ///
+    /// - Parameters:
+    ///   - defaultsStore: 共用物件讀寫的偏好儲存
+    ///   - biometrics: 啟用 App 鎖定時的本機驗證，預設支援 Face ID 而且驗證成功
+    ///   - body: 使用共用物件的測試
+    /// - Throws: 建立暫存目錄、`body`、關閉共用物件或刪除目錄失敗時丟出錯誤
+    func withSettings(
+        defaultsStore: MockUserDefaultsStore = MockUserDefaultsStore(),
+        biometrics: BiometricAuthService = BiometricAuthService(
+            isAvailable: { true },
+            authenticate: { _ in .success },
+            biometryType: { .faceID }
+        ),
+        _ body: (KotlinReference<SharedEnvironment>) async throws -> Void
+    ) async throws {
+        let directory = try TemporaryLedgerDirectory()
+        let environment = KotlinReference(
+            makeSharedEnvironment(
+                configuration: directory.configuration(),
+                bindings: makeBindings(defaultsStore: defaultsStore, biometrics: biometrics),
+                requiresWriteBack: false
+            )
+        )
+        try await body(environment)
+        try await environment.object.close()
+        try directory.remove()
+    }
+
+    /// 建立只有偏好儲存與本機驗證使用正式實作的平台功能，其餘是固定內容的替身
+    ///
+    /// - Parameters:
+    ///   - defaultsStore: 讀寫的偏好儲存
+    ///   - biometrics: 本機驗證服務
+    /// - Returns: 不連網也不讀寫真正 `UserDefaults` 的平台功能
+    func makeBindings(
+        defaultsStore: MockUserDefaultsStore,
+        biometrics: BiometricAuthService
+    ) -> IosPlatformBindings {
+        IosPlatformBindings(
+            storeFaultReporter: RecordingStoreFaultReporter(),
+            network: IosNetworkBindings(
+                exchangeRates: StubExchangeRateProvider(),
+                currencyCatalog: StubCurrencyCatalogProvider()
+            ),
+            aiSummary: IosAiSummaryBindings(
+                generator: StubAiSummaryGenerator(),
+                credentialReader: StubBuiltInCredentialReader()
+            ),
+            device: IosDeviceBindings(
+                preferences: SharedPreferenceStorage(
+                    makeStore: { defaultsStore },
+                    notificationCenter: NotificationCenter()
+                ),
+                biometrics: SharedBiometricAuthenticator { biometrics },
+                calendar: StubLedgerCalendarSource(),
+                environmentEvents: StubAppEnvironmentEvents()
+            )
+        )
+    }
+
+    /// 建立使用共用物件的工廠
+    ///
+    /// - Parameters:
+    ///   - environment: 測試的共用物件
+    ///   - locale: 系統語言
+    /// - Returns: 設定頁 Store 的工廠
+    func makeFactory(
+        _ environment: KotlinReference<SharedEnvironment>,
+        locale: Locale = Locale(identifier: "zh-Hant")
+    ) -> SettingsStoreFactory {
+        SettingsStoreFactory(environment: environment, locale: locale)
+    }
+
+    /// 建立讀寫指定偏好儲存的設定服務
+    ///
+    /// - Parameter defaultsStore: 讀寫的偏好儲存
+    /// - Returns: 正式的設定服務
+    func makeService(_ defaultsStore: MockUserDefaultsStore) -> SettingsService {
+        withDependencies {
+            $0.userDefaultsStore = defaultsStore
+        } operation: {
+            SettingsService.liveValue
+        }
+    }
+
+    /// 偏好儲存收到的寫入，同一個鍵寫入多次時取最後一次
+    ///
+    /// - Parameter defaultsStore: 記錄寫入的偏好儲存
+    /// - Returns: 各個鍵最後寫入的值，型別不同就不相等
+    func savedValues(in defaultsStore: MockUserDefaultsStore) -> [String: AnyHashable] {
+        var values: [String: AnyHashable] = [:]
+        for argument in defaultsStore.stringSetReceivedArguments {
+            values[argument.key] = argument.value
+        }
+        for argument in defaultsStore.doubleSetReceivedArguments {
+            values[argument.key] = argument.value
+        }
+        for argument in defaultsStore.boolSetReceivedArguments {
+            values[argument.key] = argument.value
+        }
+        return values
+    }
+
+    /// 訂閱宿主的狀態通知，等到畫面的值符合條件
+    ///
+    /// - Parameters:
+    ///   - host: 設定頁的宿主
+    ///   - isSatisfied: 畫面的值是否符合
+    /// - Throws: 等待期間測試被取消時丟出 `CancellationError`
+    func waitUntil(
+        _ host: SettingsStoreFactory.Host,
+        isSatisfied: (SettingsViewState) -> Bool
+    ) async throws {
+        let observation = Task { await host.observe {} }
+        defer { observation.cancel() }
+        while !isSatisfied(host.viewState) {
+            try Task.checkCancellation()
+            let changed = Signal()
+            withObservationTracking {
+                _ = host.viewState
+            } onChange: {
+                changed.send()
+            }
+            await changed.wait()
+        }
+    }
+}

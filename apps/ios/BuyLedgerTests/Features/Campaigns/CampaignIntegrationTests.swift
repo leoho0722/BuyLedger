@@ -16,7 +16,7 @@ import Testing
 @Suite(.dependencies(LedgerChangeClient.keepUnchanged))
 struct CampaignIntegrationTests {
 
-    /// 驗證列表出現時由服務載入一次開團，載入結果同步到開團、訂單、總覽與分析的開團副本
+    /// 驗證列表出現時由服務載入一次開團，載入結果同步到開團與訂單頁的開團副本
     @Test(.dependencies(TestEnvironment.fixDateEnvironment))
     func campaigns_列表出現並載入開團_同步各頁開團副本() async {
         // Given
@@ -73,17 +73,12 @@ struct CampaignIntegrationTests {
         await store.receive(\.campaigns.load.loadRequested) {
             $0.campaigns.load.refreshGate.beginRead(sequence: 0)
         }
-        await store.receive(\.campaigns.load.campaignsResponse) {
-            $0.dashboard.campaigns = loaded
-            $0.insights.campaigns = loaded
-        }
+        await store.receive(\.campaigns.load.campaignsResponse)
         await store.receive(\.campaigns.load.delegate.contentApplied)
         await store.finish()
         #expect(fetches.value == 1)
         #expect(store.state.campaigns.campaigns == loaded)
         #expect(store.state.orders.campaigns == loaded)
-        #expect(store.state.dashboard.campaigns == loaded)
-        #expect(store.state.insights.campaigns == loaded)
     }
 
     /// 驗證訂單投影更新後，開團摘要的訂單數與應收金額隨之更新
@@ -187,10 +182,6 @@ struct CampaignIntegrationTests {
             $0.campaigns.$orders.withLock {
                 $0 = updatedOrders
             }
-            $0.dashboard.orders = updatedOrders
-            $0.dashboard.loadState = .loaded
-            $0.insights.orders = updatedOrders
-            $0.insights.loadState = .loaded
         }
         await store.receive(\.orders.load.delegate.contentApplied)
 
@@ -286,10 +277,7 @@ struct CampaignIntegrationTests {
         await store.receive(\.campaigns.load.loadRequested) {
             $0.campaigns.load.refreshGate.beginRead(sequence: 0)
         }
-        await store.receive(\.campaigns.load.campaignsResponse) {
-            $0.dashboard.campaigns = loaded
-            $0.insights.campaigns = loaded
-        }
+        await store.receive(\.campaigns.load.campaignsResponse)
         await store.receive(\.campaigns.load.delegate.contentApplied) {
             $0.campaigns.path.removeAll()
         }
@@ -356,10 +344,7 @@ struct CampaignIntegrationTests {
         await store.receive(\.campaigns.load.loadRequested) {
             $0.campaigns.load.refreshGate.beginRead(sequence: 0)
         }
-        await store.receive(\.campaigns.load.campaignsResponse) {
-            $0.dashboard.campaigns = loaded
-            $0.insights.campaigns = loaded
-        }
+        await store.receive(\.campaigns.load.campaignsResponse)
         await store.receive(\.campaigns.load.delegate.contentApplied)
         await store.finish()
         #expect(fetches.value == 1)

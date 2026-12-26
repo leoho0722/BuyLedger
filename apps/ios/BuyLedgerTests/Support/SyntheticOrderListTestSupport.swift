@@ -66,15 +66,13 @@ extension SyntheticOrderListTestSupport {
     ///
     /// - Parameters:
     ///   - facade: 共用模組建立的 Store
-    ///   - faults: 收讀不懂的欄位的紀錄
+    ///   - reader: 讀取金額並記錄讀不懂的欄位，預設讀不懂時測試失敗
     /// - Returns: 新的 handle
     static func makeHandle(
         facade: SyntheticOrderListStoreFacade,
-        faults: EventLog = EventLog()
+        reader: SharedFieldReader = .failingOnUnreadable
     ) -> SyntheticOrderListHandle {
-        let mapping = SyntheticOrderListMapping(
-            reader: SyntheticFieldReader(record: { faults.append($0) })
-        )
+        let mapping = SyntheticOrderListMapping(reader: reader)
         return SyntheticOrderListHandle(
             source: SharedStoreSource(
                 facade: facade,

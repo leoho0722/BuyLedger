@@ -46,13 +46,15 @@ shared/
 ├── build-logic/                    # 各模組共用的設定與檢查任務
 ├── core-model/                     # 領域值型別、十進位運算、日曆與名稱排序
 ├── domain/                         # 財務公式、統計與主檔規則
+├── capabilities/                   # 平台能力介面、偏好設定規則與 AI 供應商目錄
 ├── data/                           # 共用帳本資料庫、照片檔案與 repository；資料表在 src/commonMain/sqldelight/
 ├── migration/                      # 把 SwiftData 的資料匯入共用帳本、清空或移開帳本，以及記錄切換與比對的結果
+├── presentation/                   # 畫面的 Store：每個畫面一個套件，含狀態、意圖、輸出與 reducer
 ├── interop-probe/                  # 驗證 Swift Export 行為的型別，只在 Debug 建置使用
 ├── bridge/                         # 依賴組裝與 Swift 入口；api/ 是 Swift 介面摘要，src/iosDebugMain/ 只給 Debug 使用
 ├── parity-support/                 # 讀取與比對對照資料的測試程式，直接編進各模組的測試
 ├── backend-contract/               # App 與後端的契約與 JSON 樣本，不屬於 Gradle build，見該目錄的 README.md
-└── fixtures/                       # 兩個平台的對照資料：parity/ 是公式與寫入結果，dataset/ 是帳本 checksum
+└── fixtures/                       # 兩個平台的對照資料：parity/ 是公式與寫入結果，dataset/ 是帳本 checksum，platform/ 是平台能力
 ```
 
 模組只能依賴較低層的模組：
@@ -61,10 +63,11 @@ shared/
 | --- | --- | --- | --- |
 | 0 | `:core-model` | iOS、Android | 領域值型別與基礎介面 |
 | 1 | `:domain` | iOS、Android | 財務公式、統計與主檔規則，只有純計算 |
+| 1 | `:capabilities` | iOS、Android | 平台能力介面與值型別、偏好設定規則、AI 供應商目錄 |
 | 1 | `:interop-probe` | iOS | 驗證 Swift Export 行為的型別，只有 Debug 建置的 `:bridge` 會依賴它 |
 | 2 | `:data` | iOS、Android | 共用帳本資料庫、照片檔案與 repository |
 | 3 | `:migration` | iOS | 把 SwiftData 的資料匯入共用帳本、清空或移開帳本，以及記錄切換與比對的結果 |
-| 3 | `:presentation` | iOS、Android | 畫面的 Store：狀態、意圖、輸出與導覽目的地 |
+| 3 | `:presentation` | iOS、Android | 畫面的 Store：狀態、意圖、輸出與 reducer，以及兩個平台共用的導覽目的地 |
 | 4 | `:bridge` | iOS、Android | 組裝所有模組，提供 Swift 的入口；Android App 建立時加入它的入口 |
 
 其他模組隨功能搬移陸續加入，完整的表見 `openspec/` 的 `kmp-shared-module` 規格。
@@ -127,10 +130,23 @@ shared/
 
 ## 對照測試
 
-`:core-model` 與 `:domain` 的計算要和 Swift 逐位相同，以 [`fixtures/parity/`](fixtures/parity/README.md) 的對照檔驗證：Swift 錄下結果，Kotlin 在 Android host 與 iOS 模擬器各算一次並比對。Swift 版本已移除的主題 (目前是 `customer-rows`) 不再重錄，`checkParityFixtures` 檢查它的案例數，少了案例會失敗；iOS 端另以 `CustomersStoreParityTests` 經共用 Store 讀出同一批案例。`:data` 以同樣的方式驗證每個寫入操作的結果 (`fixtures/parity/repository-scenarios.json`) 與帳本 checksum ([`fixtures/dataset/`](fixtures/dataset/README.md))。
+公式與寫入結果放在 `fixtures/parity/` 與 `fixtures/dataset/`，平台能力的案例放在 `fixtures/platform/`。
+
+`:core-model` 與 `:domain` 的計算要和 Swift 逐位相同，以 [`fixtures/parity/`](fixtures/parity/README.md) 的對照檔驗證：Swift 錄下結果，Kotlin 在 Android host 與 iOS 模擬器各算一次並比對。Swift 版本已移除的主題 (目前是 `customer-rows`、`quote-pricing`、`dashboard-stats` 與 `insights-stats`) 不再重錄，`checkParityFixtures` 檢查它們的案例數，少了案例會失敗；iOS 端另以 `CustomersStoreParityTests` 與 `InsightsStoreParityTests` 經共用 Store 讀出 `customer-rows` 與 `insights-stats` 的案例。`:data` 以同樣的方式驗證每個寫入操作的結果 (`fixtures/parity/repository-scenarios.json`) 與帳本 checksum ([`fixtures/dataset/`](fixtures/dataset/README.md))。
+
+`fixtures/platform/` 是平台能力的案例，檔案形狀和 `parity/` 相同，由 `apps/ios/BuyLedgerTests/Parity/Platform/` 的測試產生與比對，不要手改；重錄時同樣設定 `BL_RECORD_PARITY_FIXTURES=1`，`-only-testing` 改成下表的測試型別：
+
+| 檔案 | 內容 | Swift 測試 | Kotlin 端 |
+| --- | --- | --- | --- |
+| `preferences-cases.json` | 偏好設定的讀取、預設值與寫入格式 | `SettingsServiceCaseTests` | `:capabilities` 驗證 |
+| `ai-summary-provider-catalog.json` | AI 摘要的供應商、模型與金鑰名稱 | `AiSummaryProviderCatalogTests` | `:capabilities` 驗證 |
+| `exchange-rate-cases.json` | 匯率回應的解析與錯誤分類 | `ExchangeRateServiceCaseTests` | 還沒有實作，只由 Swift 比對 |
+| `currency-catalog-cases.json` | 幣別清單的快取與更新 | `CurrencyMetadataServiceCaseTests` | 還沒有實作，只由 Swift 比對 |
+
+只由 Swift 比對的檔案列在 `ParityFixtures` 的 `swiftOnlyFixtures`；Kotlin 端有了實作，就移到負責的模組並寫 `<主題>Parity`。
 
 ```bash
-./gradlew :core-model:allTests :domain:allTests :data:allTests
+./gradlew :core-model:allTests :domain:allTests :capabilities:allTests :data:allTests
 ```
 
 外掛 `buyledger.parity-fixtures` 在建置時把對照檔寫成測試原始碼，並替每個主題產生測試類別，兩個平台因此讀到同一份內容。哪個模組負責哪些主題寫在 `build-logic` 的 `ParityFixtures`。
@@ -145,14 +161,18 @@ let configuration = SharedConfiguration(
     photosDirectory: photosDirectory.path,
     clockEpochMillis: nil                                      // 測試可以固定現在的時間
 )
-let bindings = IosPlatformBindings(                            // App 實作的平台功能
-    storeFaultReporter: SharedStoreFaultReporter()
+let bindings = IosPlatformBindings(                            // App 實作的平台功能，App 內由 `PlatformBindingsAssembly` 組成
+    storeFaultReporter: SharedStoreFaultReporter(),
+    network: IosNetworkBindings(…),                            // 匯率與幣別清單
+    aiSummary: IosAiSummaryBindings(…),                        // AI 摘要與金鑰
+    device: IosDeviceBindings(…)                               // 偏好、驗證、曆法與環境事件
 )
 let result = initKoin(                                         // App 啟動時呼叫一次
     configuration: configuration,
     bindings: bindings
 )
 let ledger = appSharedEnvironment().migrationLedger()          // 取用 App 的物件
+let store = appSharedEnvironment().makeDashboardStore()        // 每次呼叫建立一個畫面的 Store，用完要 `close()`
 let environment = makeSharedEnvironment(                       // 測試用的獨立環境
     configuration: configuration,
     bindings: testBindings,                                    // 不和其他環境共用
@@ -184,12 +204,15 @@ App 以 `-O` 編譯、Kotlin framework 為 Release，不平行執行；模擬器
 | 開啟客戶頁到第一份內容的 p95 (500 筆訂單、80 位客戶，20 次) | 74 毫秒 | 63 毫秒 | 100 毫秒 |
 | 客戶頁開著時寫入一筆訂單，寫入返回到畫面更新的中位數 | 45 毫秒 | 43 毫秒 | 84 毫秒 (2.8.0 的兩倍) |
 | 同上，主執行緒忙碌的中位數／p95 | 14／20 毫秒 | 14／15 毫秒 | 只記錄 |
+| 報價頁輸入金額與目標毛利，每按一鍵主執行緒執行時間的中位數／p95 (70 次) | 17／27 毫秒 | 35／38 毫秒 | p95 100 毫秒 |
+| AI 摘要連續收到 500 個片段，對映成畫面值的時間總和 | 3.2 毫秒 | 2.2 毫秒 | 只記錄 |
 | 每日比對期間，存檔最久的等待 (1,000 筆訂單) | 0.23 秒 | 0.15 秒 | 1 秒 |
 | 全部訂單都不同時對齊，存檔最久的等待 (同上) | 0.71 秒 | 0.16 秒 | 1 秒 |
 
 - **金額的換算**：清單每次按鍵都重新篩選時，把全部列的金額重新換成 `Decimal` 要 13.2 毫秒，所以沿用同一個 Kotlin 列已經換算好的 Swift 列 (`apps/ios` 的 `Shared/SharedStore/SharedRowCache.swift`)。只有這種長清單需要，其他畫面在對映時直接換算。
 - **記憶體**：重建 10 次之後沒有持續增加，對映不需要以 `autoreleasepool` 分批。
 - **客戶頁的基準**：2.8.0 以同樣的訂單在模擬器量，加入一筆訂單後主執行緒忙碌的中位數 42 毫秒、p95 44 毫秒，統計與畫面都在主執行緒。改用共用 Store 後統計在背景計算，含讀取資料庫的全程仍和 2.8.0 相近。
+- **報價頁的基準**：2.8.0 以同樣的輸入量，每按一鍵的中位數／p95 是模擬器 18／21 毫秒、實機 24／26 毫秒。改用共用 Store 後實機每按一鍵多約 11 毫秒，離看得出延遲的 100 毫秒還遠。
 - **照片的檢查在獨占區段之外**：在區段內讀過全部照片時，實機的存檔最久要等 1.50 秒。
 
 ## 接到 iOS App 的方式

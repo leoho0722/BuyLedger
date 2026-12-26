@@ -42,7 +42,7 @@ struct RootFeatureNewOrderOptionsTests {
     ///
     /// - Throws: 新訂單表單未呈現時由 `#require` 丟出測試斷言錯誤
     @Test
-    func dashboard_總覽新增訂單_帶入相同主檔與進行中開團() async throws {
+    func dashboardOutput_總覽新增訂單_帶入相同主檔與進行中開團() async throws {
         // Given
         let method = PaymentMethodInfo(name: "信用卡", isCardless: false, isBankTransfer: false)
         let usedMethod = PaymentMethodInfo(name: "現金", isCardless: false, isBankTransfer: false)
@@ -66,7 +66,7 @@ struct RootFeatureNewOrderOptionsTests {
         }
 
         // When
-        await store.send(.dashboard(.delegate(.newOrderTapped))) {
+        await store.send(.dashboardOutput(.navigate(.newOrder))) {
             $0.selectedTab = .orders
             $0.orders.presentation.destination = .edit(
                 OrderEditFeature.State(
@@ -200,7 +200,7 @@ struct RootFeatureNewOrderOptionsTests {
     ///
     /// - Throws: 指定日期無法建立時由 `try #require` 丟出
     @Test
-    func dashboard_總覽新增訂單且結單日已過_排除過期開團() async throws {
+    func dashboardOutput_總覽新增訂單且結單日已過_排除過期開團() async throws {
         // Given
         let calendar = TestEnvironment.fixedCalendar()
         let closingDate = try #require(
@@ -221,7 +221,7 @@ struct RootFeatureNewOrderOptionsTests {
         }
 
         // When
-        await store.send(.dashboard(.delegate(.newOrderTapped))) {
+        await store.send(.dashboardOutput(.navigate(.newOrder))) {
             $0.selectedTab = .orders
             $0.orders.presentation.destination = .edit(
                 OrderEditFeature.State(

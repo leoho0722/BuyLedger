@@ -107,13 +107,23 @@ final class CustomersLoadStateUITests: BLUITestCase {
     /// 驗證客戶頁第一次讀取訂單失敗時顯示失敗訊息，重試成功後顯示種子資料的客戶
     ///
     /// - Throws: 客戶頁、載入失敗畫面或重試鍵未就緒時丟出測試錯誤
-    /// - Note: 使用只有一位客戶的種子，客戶列不必捲動就可點
+    /// - Note: 使用只有一位客戶的種子，客戶列不必捲動就可點；總覽在啟動時就開始讀取，延遲要長到足以開啟客戶頁
     func testRetryTapped_訂單第一次讀取失敗後重試_顯示客戶() throws {
         // Given
-        let options = LaunchOptions(seed: .mergeCandidates, loadFailure: .ordersFirstReadOnly)
+        var options = LaunchOptions(seed: .mergeCandidates, loadFailure: .ordersFirstReadOnly)
+        options.readDelaySeconds = 20
         let app = try launch(options)
         let customers = try CustomersScreen(app: app).open()
-        try assertLoadFailureStaysStable(in: app, context: "第一次讀取失敗的客戶頁")
+        try requireCondition(
+            customers.waitForLoading(timeout: 0),
+            in: app,
+            "開啟客戶頁時第一次讀取已經結束，看不到這次失敗"
+        )
+        try assertLoadFailureStaysStable(
+            in: app,
+            context: "第一次讀取失敗的客戶頁",
+            firstAppearanceTimeout: options.delayedReadFailureTimeout
+        )
 
         // When
         try customers.tapRetry()

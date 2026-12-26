@@ -224,15 +224,11 @@ private extension CampaignIntegrationReceiptTests {
         }
         await store.receive(\.orders.writes.receiptResponse) {
             $0.orders.writes.pendingWriteCounts = [:]
-            $0.dashboard.orders = context.expectedOrders
-            $0.insights.orders = context.expectedOrders
         }
         await store.finish()
         #expect(context.requestedOrders.value == [SeenOrder(id: "O1", status: .confirmed)])
         #expect(context.store.state.orders.orders == context.expectedOrders)
         #expect(context.store.state.campaigns.orders == context.expectedOrders)
-        #expect(context.store.state.dashboard.orders == context.expectedOrders)
-        #expect(context.store.state.insights.orders == context.expectedOrders)
         #expect(context.store.state.orders.orders[1] == context.other)
     }
 }

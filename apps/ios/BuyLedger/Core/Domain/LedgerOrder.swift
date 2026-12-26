@@ -15,6 +15,9 @@ struct LedgerOrder: Codable, Equatable, Identifiable, Sendable {
     /// 單筆訂單可附加的照片張數上限
     static let maxPhotoCount = 5
 
+    /// 沒有商品的訂單在列表中顯示的商品摘要
+    static let emptyItemSummary = "未命名商品"
+
     /// 訂單編號
     let id: String
 
@@ -116,7 +119,7 @@ extension LedgerOrder {
     /// 列表中的商品摘要，每項商品一行
     var itemSummary: String {
         guard !items.isEmpty else {
-            return "未命名商品"
+            return Self.emptyItemSummary
         }
 
         return items.map { "\($0.name) x\($0.quantity)" }.joined(separator: "\n")

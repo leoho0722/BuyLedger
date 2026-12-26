@@ -7,10 +7,9 @@
 
 import BuyLedgerSharedPresentation
 import Foundation
-import OSLog
 
 /// 客戶頁顯示的值，由共用模組的客戶頁狀態對映
-struct CustomersViewState: Equatable, Sendable {
+struct CustomersViewState: SharedViewState, Sendable {
 
     // MARK: - Properties
 
@@ -29,13 +28,9 @@ extension CustomersViewState {
     ///
     /// - Parameters:
     ///   - state: 共用模組的客戶頁狀態
-    ///   - recordFault: 金額讀不懂時寫下紀錄，預設寫進 `AppLogger.sharedStore`
-    init(
-        _ state: SharedPresentation.customers.CustomersState,
-        recordFault: (_ message: String) -> Void = {
-            AppLogger.sharedStore.fault("\($0, privacy: .public)")
-        }
-    ) {
+    ///   - reader: 讀取以字串交出的數值
+    @MainActor
+    init(_ state: SharedPresentation.customers.CustomersState, reader: SharedFieldReader) {
         switch state.content.sealedType() {
         case .loading:
             content = .loading
@@ -44,11 +39,7 @@ extension CustomersViewState {
             content = .failed
 
         case .loaded(let loaded):
-            content = .loaded(
-                loaded.value.customers.map {
-                    CustomerSummary($0, recordFault: recordFault)
-                }
-            )
+            content = .loaded(loaded.value.customers.map { CustomerSummary($0, reader: reader) })
         }
     }
 }

@@ -396,6 +396,16 @@ extension DisplayFormatLocaleScanTests {
                 expectedViolationLines: []
             ),
             SyntheticCase(
+                name: "名稱是 percent 的屬性不是錨點",
+                source: "let text = Text(goal.percent, format: .percent)",
+                expectedViolationLines: [1]
+            ),
+            SyntheticCase(
+                name: "只讀取名稱是 percent 的屬性",
+                source: "let percent = Int(goal.percent)",
+                expectedViolationLines: []
+            ),
+            SyntheticCase(
                 name: "型別位置的 Date.FormatStyle 不是錨點",
                 source: "var weekdays: [Date.FormatStyle.Symbol.Weekday] = []",
                 expectedViolationLines: []
@@ -453,6 +463,9 @@ private extension DisplayFormatLocaleScanTests {
         for anchor in Anchor.allCases {
             for match in source.matches(of: anchor.regex) {
                 let start = match.range.lowerBound
+                guard anchor != .percent || !isMember(ofValueBefore: source[..<start]) else {
+                    continue
+                }
                 let result = verdict(
                     anchor: anchor,
                     expression: expression(in: source, from: start),
@@ -471,6 +484,21 @@ private extension DisplayFormatLocaleScanTests {
             }
         }
         return hits
+    }
+
+    /// 檢查錨點是不是某個值的成員，例如 `goal.percent`；這時它是同名的屬性，不是系統顯示樣式
+    ///
+    /// - Parameter text: 錨點之前的原始碼
+    /// - Returns: 緊接在小寫開頭的名稱、`)` 或 `]` 之後時為 `true`
+    func isMember(ofValueBefore text: Substring) -> Bool {
+        guard let last = text.last else {
+            return false
+        }
+        guard last != ")", last != "]" else {
+            return true
+        }
+        let name = text.reversed().prefix { $0.isLetter || $0.isNumber || $0 == "_" }
+        return name.last?.isLowercase == true
     }
 
     /// 移除註解與字串內容，保留行數；字串插值內的程式碼會保留

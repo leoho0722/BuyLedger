@@ -2,105 +2,57 @@
 //  InsightsHeatmapTests.swift
 //  BuyLedgerTests
 //
-//  Created by Leo Ho on 2026/10/16.
+//  Created by Leo Ho on 2026/12/25.
 //
 
-import Foundation
 import Testing
 
 @testable import BuyLedger
 
-/// `InsightsHeatmap` 的單元測試，涵蓋格子座標與最高筆數
+/// `InsightsHeatmap` 的單元測試，涵蓋星期標籤的語言與順序
 struct InsightsHeatmapTests {
 
-    /// 驗證 `make` 把今天的訂單放入最後一週的格子，星期索引為 3 (週四)
-    @Test
-    func make_今天的訂單_落在最後一週與對應星期() {
-        // Given
-        let orders = [
-            InsightsStatsTestSupport.makeOrder(
-                id: "A",
-                status: .quoting,
-                date: TestEnvironment.fixedNow,
-                charged: 1
-            ),
-        ]
-
-        // When
-        let heatmap = InsightsHeatmap.make(
-            orders: orders,
-            referenceDate: TestEnvironment.fixedNow,
-            calendar: TestEnvironment.fixedCalendar()
-        )
-
-        // Then
-        #expect(heatmap.cells[InsightsHeatmap.Key(week: 7, weekday: 3)] == 1)
-        #expect(heatmap.cells.values.reduce(0, +) == 1)
-        #expect(heatmap.maxCount == 1)
-    }
-
-    /// 驗證 `make` 把同一天多筆訂單的筆數加總在同一格，`maxCount` 取該格的數值
-    @Test
-    func make_同一天多筆訂單_最高筆數為該日筆數() {
-        // Given
-        let orders = [
-            InsightsStatsTestSupport.makeOrder(
-                id: "A",
-                status: .quoting,
-                date: TestEnvironment.fixedNow,
-                charged: 1
-            ),
-            InsightsStatsTestSupport.makeOrder(
-                id: "B",
-                status: .quoting,
-                date: TestEnvironment.fixedNow,
-                charged: 1
-            ),
-        ]
-
-        // When
-        let heatmap = InsightsHeatmap.make(
-            orders: orders,
-            referenceDate: TestEnvironment.fixedNow,
-            calendar: TestEnvironment.fixedCalendar()
-        )
-
-        // Then
-        #expect(heatmap.cells[InsightsHeatmap.Key(week: 7, weekday: 3)] == 2)
-        #expect(heatmap.maxCount == 2)
-    }
-
-    /// 驗證超出顯示週數的訂單不計入 `cells`，沒有資料時 `maxCount` 為 1
+    // spectra-scenario: analytics-trend-comparison / Heatmap weekday labels follow the app language
+    // spectra-scenario: analytics-trend-comparison / Heatmap weekday labels follow the app language / labels per app language
+    /// 驗證星期縮寫依 App 語言顯示，並由週一排到週日
     ///
-    /// - Throws: 測試用日期無法組成時丟出
-    @Test
-    func make_超出顯示週數的訂單_不計入() throws {
-        // Given
-        let oldDate = try #require(
-            TestEnvironment.fixedCalendar().date(
-                byAdding: .day,
-                value: -100,
-                to: TestEnvironment.fixedNow
-            )
-        )
-        let orders = [
-            InsightsStatsTestSupport.makeOrder(
-                id: "A",
-                status: .quoting,
-                date: oldDate,
-                charged: 1
+    /// - Parameter scenario: App 顯示語言與預期的星期縮寫
+    @Test(
+        "星期縮寫依 App 語言由週一排到週日",
+        arguments: [
+            WeekdayScenario(
+                language: .traditionalChinese,
+                expected: ["一", "二", "三", "四", "五", "六", "日"]
+            ),
+            WeekdayScenario(
+                language: .english,
+                expected: ["M", "T", "W", "T", "F", "S", "S"]
             ),
         ]
+    )
+    func weekdayLabels_各語言_由週一排到週日(scenario: WeekdayScenario) {
+        // Given
+        let heatmap = InsightsHeatmap(cells: [:], maxCount: 1)
 
         // When
-        let heatmap = InsightsHeatmap.make(
-            orders: orders,
-            referenceDate: TestEnvironment.fixedNow,
-            calendar: TestEnvironment.fixedCalendar()
-        )
+        let labels = heatmap.weekdayLabels(locale: scenario.language.locale)
 
         // Then
-        #expect(heatmap.cells.isEmpty)
-        #expect(heatmap.maxCount == 1)
+        #expect(labels == scenario.expected)
+    }
+}
+
+// MARK: - Nested Types
+
+extension InsightsHeatmapTests {
+
+    /// App 顯示語言與預期由週一至週日的星期縮寫
+    struct WeekdayScenario: Sendable {
+
+        /// App 顯示語言
+        let language: AppLanguage
+
+        /// 預期由週一至週日的星期縮寫
+        let expected: [String]
     }
 }

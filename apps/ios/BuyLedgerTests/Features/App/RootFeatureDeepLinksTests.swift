@@ -19,9 +19,9 @@ import Testing
 )
 struct RootFeatureDeepLinksTests {
 
-    /// 驗證總覽點選已載入的開團時，切到開團分頁並推入該團詳情，詳情與各頁的訂單內容一致
+    /// 驗證總覽點選已載入的開團時，切到開團分頁並推入該團詳情，詳情、訂單與開團頁的訂單內容一致
     @Test
-    func dashboard_點選總覽開團_切至開團頁並推入該團詳情() async {
+    func dashboardOutput_點選總覽開團_切至開團頁並推入該團詳情() async {
         // Given
         let initial = makeCampaignDeepLinkState()
         let store = TestStore(initialState: initial) {
@@ -29,7 +29,7 @@ struct RootFeatureDeepLinksTests {
         }
 
         // When
-        await store.send(.dashboard(.delegate(.campaignTapped("四月韓國團")))) {
+        await store.send(.dashboardOutput(.navigate(.campaignNamed(campaignName: "四月韓國團")))) {
             $0.selectedTab = .campaigns
             $0.campaigns.path.append(
                 CampaignFeatureTestSupport.detailPath("C1", in: initial.campaigns)
@@ -43,7 +43,7 @@ struct RootFeatureDeepLinksTests {
 
     /// 驗證總覽點選新增訂單時，切到訂單分頁並開啟新增用的表單，表單不帶原始訂單
     @Test
-    func dashboard_點選新增訂單_切至訂單頁並開啟表單() async {
+    func dashboardOutput_點選新增訂單_切至訂單頁並開啟表單() async {
         // Given
         let store = TestStore(initialState: RootFeatureTestSupport.makeIsolatedRootState()) {
             RootFeature()
@@ -52,7 +52,7 @@ struct RootFeatureDeepLinksTests {
         }
 
         // When
-        await store.send(.dashboard(.delegate(.newOrderTapped))) {
+        await store.send(.dashboardOutput(.navigate(.newOrder))) {
             $0.selectedTab = .orders
             $0.orders.presentation.destination = .edit(
                 OrderEditFeature.State(
@@ -74,14 +74,14 @@ struct RootFeatureDeepLinksTests {
 
     /// 驗證總覽點選「查看全部」時，切到訂單分頁
     @Test
-    func dashboard_點選檢視全部訂單_切至訂單頁() async {
+    func dashboardOutput_點選檢視全部訂單_切至訂單頁() async {
         // Given
         let store = TestStore(initialState: RootFeature.State()) {
             RootFeature()
         }
 
         // When
-        await store.send(.dashboard(.delegate(.viewAllOrdersTapped))) {
+        await store.send(.dashboardOutput(.navigate(.allOrders))) {
             $0.selectedTab = .orders
         }
 
@@ -90,12 +90,12 @@ struct RootFeatureDeepLinksTests {
         #expect(store.state.selectedTab == .orders)
     }
 
-    /// 驗證總覽出現時先經主檔目錄載入請求，再請求訂單載入，不重讀設定
+    /// 驗證收到總覽的重新整理輸出時，先經主檔目錄載入請求，再請求訂單載入，不重讀設定
     ///
     /// - Note: 未覆寫 `settingsService.load` 的依賴，若被呼叫會使測試失敗
     /// - Note: 主檔目錄與訂單都已載入，兩個載入請求都不再讀資料，本測試只驗證兩個載入請求依序送出
     @Test
-    func dashboard_總覽出現時重新整理_經主檔目錄後請求訂單且不重讀設定() async {
+    func dashboardOutput_總覽要求重新整理_經主檔目錄後請求訂單且不重讀設定() async {
         // Given
         var state = RootFeature.State()
         state.orders.load.$hasLoaded.withLock {
@@ -108,15 +108,9 @@ struct RootFeatureDeepLinksTests {
         }
 
         // When
-        await store.send(.dashboard(.view(.task))) {
-            $0.dashboard.dateContext = DashboardDateContext(
-                now: TestEnvironment.fixedNow,
-                calendar: TestEnvironment.fixedCalendar()
-            )
-        }
+        await store.send(.dashboardOutput(.refreshRequested))
 
         // Then
-        await store.receive(\.dashboard.delegate.refresh)
         await store.receive(\.more.catalogLoadRequested)
         await store.receive(\.more.catalog.loadRequested)
         await store.receive(\.more.catalog.delegate.loadFinished)
@@ -126,9 +120,9 @@ struct RootFeatureDeepLinksTests {
         await store.finish()
     }
 
-    /// 驗證分析頁點選已載入的開團時，切到開團分頁並推入該團詳情，詳情與各頁的訂單內容一致
+    /// 驗證分析頁點選已載入的開團時，切到開團分頁並推入該團詳情，詳情、訂單與開團頁的訂單內容一致
     @Test
-    func insights_點選洞察開團_切至開團頁並推入該團詳情() async {
+    func insightsOutput_點選洞察開團_切至開團頁並推入該團詳情() async {
         // Given
         let initial = makeCampaignDeepLinkState()
         let store = TestStore(initialState: initial) {
@@ -136,7 +130,7 @@ struct RootFeatureDeepLinksTests {
         }
 
         // When
-        await store.send(.insights(.delegate(.campaignTapped("四月韓國團")))) {
+        await store.send(.insightsOutput(.navigate(.campaignNamed(campaignName: "四月韓國團")))) {
             $0.selectedTab = .campaigns
             $0.campaigns.path.append(
                 CampaignFeatureTestSupport.detailPath("C1", in: initial.campaigns)
@@ -150,7 +144,7 @@ struct RootFeatureDeepLinksTests {
 
     /// 驗證分析頁點選類別排行時，切到訂單分頁，並以該類別取代原本的多類別篩選
     @Test
-    func insights_點選洞察分類_切至訂單頁並篩選分類() async {
+    func insightsOutput_點選洞察分類_切至訂單頁並篩選分類() async {
         // Given
         var state = RootFeature.State()
         state.orders.list.selectedCategories = ["snacks", "books"]
@@ -159,7 +153,7 @@ struct RootFeatureDeepLinksTests {
         }
 
         // When
-        await store.send(.insights(.delegate(.categoryTapped("beauty")))) {
+        await store.send(.insightsOutput(.navigate(.ordersOfCategory(categoryName: "beauty")))) {
             $0.selectedTab = .orders
             $0.orders.list.dateContext = OrderDateContext(
                 now: TestEnvironment.fixedNow,
@@ -174,25 +168,46 @@ struct RootFeatureDeepLinksTests {
         #expect(store.state.orders.list.selectedCategories == ["beauty"])
     }
 
+    /// 驗證共用畫面要求前往資料遷移狀態頁時，切到更多頁並推入設定頁，狀態頁的入口在設定頁裡
+    @Test
+    func more_前往資料遷移狀態_切至更多頁並推入設定頁() async {
+        // Given
+        let factory = MockSettingsStoreFactory()
+        var initial = RootFeatureTestSupport.makeIsolatedRootState()
+        initial.selectedTab = .orders
+        let store = TestStore(initialState: initial) {
+            RootFeature()
+        } withDependencies: {
+            $0.settingsStoreFactory = factory.factory
+        }
+
+        // When
+        await store.send(.more(.delegate(.navigationRequested(.migrationStatus)))) {
+            $0.selectedTab = .more
+        }
+
+        // Then
+        await store.receive(\.more.settingsRequested) {
+            let handle = try #require(factory.handles.last)
+            $0.more.path[id: 0] = .settings(MoreFeature.SettingsElement.State(handle: handle))
+        }
+        await store.finish()
+        #expect(store.state.selectedTab == .more)
+    }
+
     /// 驗證更多頁沒有任何頁面時，從 AI 提示前往設定會切到更多頁，並推入唯一的設定頁
     @Test
     func orders_更多頁為空時前往開啟人工智慧設定_推入唯一設定頁() async {
         // Given
-        let expectedSnapshot = SettingsSnapshot(
-            language: .traditionalChinese,
-            defaultCurrency: .twd,
-            monthlyProfitGoalTWD: 80_000,
-            isAISummaryEnabled: false,
-            aiSummaryProvider: .anthropic,
-            aiSummaryModel: "claude-haiku-5-5",
-            isBiometricUnlockEnabled: false
-        )
+        let factory = MockSettingsStoreFactory()
         var initial = RootFeature.State()
         initial.orders.presentation.destination = .alert(
             OrdersPresentationFeatureTestSupport.aiDisabledAlert()
         )
         let store = TestStore(initialState: initial) {
             RootFeature()
+        } withDependencies: {
+            $0.settingsStoreFactory = factory.factory
         }
 
         // When
@@ -208,42 +223,38 @@ struct RootFeatureDeepLinksTests {
             $0.selectedTab = .more
         }
         await store.receive(\.more.settingsRequested) {
-            $0.more.path[id: 0] = .settings(
-                SettingsFeature.State(
-                    snapshot: expectedSnapshot,
-                    appVersion: "—",
-                    biometryType: .unavailable
-                )
-            )
+            let handle = try #require(factory.handles.last)
+            $0.more.path[id: 0] = .settings(MoreFeature.SettingsElement.State(handle: handle))
         }
         await store.finish()
         #expect(store.state.selectedTab == .more)
         #expect(store.state.more.path.count == 1)
-        #expect(store.state.more.path[id: 0]?.settings?.snapshot == expectedSnapshot)
+        #expect(factory.appVersions == ["—"])
+        #expect(factory.closeCounts == [0])
     }
 
-    /// 驗證更多頁已有頁面時，從 AI 提示前往設定會先清空所有頁面，再推入唯一的設定頁
+    /// 驗證更多頁已有頁面時，從 AI 提示前往設定會先清空所有頁面並各關閉一次它們的共用 Store，再推入唯一的設定頁
     @Test
     func orders_更多頁已有頁面時前往開啟人工智慧設定_只留設定頁() async {
         // Given
-        let expectedSnapshot = SettingsSnapshot(
-            language: .traditionalChinese,
-            defaultCurrency: .twd,
-            monthlyProfitGoalTWD: 80_000,
-            isAISummaryEnabled: false,
-            aiSummaryProvider: .anthropic,
-            aiSummaryModel: "claude-haiku-5-5",
-            isBiometricUnlockEnabled: false
-        )
+        let factory = MockSettingsStoreFactory()
+        let fxFactory = MockFxStoreFactory()
+        let quoteFactory = MockQuoteStoreFactory()
         var initial = RootFeature.State()
-        initial.more.path.append(.fx(FxFeature.State()))
-        initial.more.showSettings()
-        initial.more.path.append(.quote(QuoteFeature.State()))
+        initial.more.path.append(
+            .fx(MoreFeature.FxElement.State(handle: fxFactory.makeHandle()))
+        )
+        initial.more.path.append(factory.makeElement())
+        initial.more.path.append(
+            .quote(MoreFeature.QuoteElement.State(handle: quoteFactory.makeHandle()))
+        )
         initial.orders.presentation.destination = .alert(
             OrdersPresentationFeatureTestSupport.aiDisabledAlert()
         )
         let store = TestStore(initialState: initial) {
             RootFeature()
+        } withDependencies: {
+            $0.settingsStoreFactory = factory.factory
         }
 
         // When
@@ -260,28 +271,26 @@ struct RootFeatureDeepLinksTests {
         }
         await store.receive(\.more.settingsRequested) {
             $0.more.path.removeAll()
-            $0.more.path[id: 3] = .settings(
-                SettingsFeature.State(
-                    snapshot: expectedSnapshot,
-                    appVersion: "—",
-                    biometryType: .unavailable
-                )
-            )
+            let handle = try #require(factory.handles.last)
+            $0.more.path[id: 3] = .settings(MoreFeature.SettingsElement.State(handle: handle))
         }
         await store.finish()
         #expect(store.state.selectedTab == .more)
         #expect(store.state.more.path.count == 1)
-        #expect(store.state.more.path[id: 3]?.settings?.snapshot == expectedSnapshot)
+        #expect(fxFactory.closeCounts == [1])
+        #expect(quoteFactory.closeCounts == [1])
+        #expect(factory.handles.count == 2)
+        #expect(factory.closeCounts == [1, 0])
     }
 
-    /// 驗證設定頁已開啟時從 AI 提示前往設定，保留同一個堆疊元素與已調整的月目標，並切到更多頁
+    /// 驗證設定頁已開啟時從 AI 提示前往設定，保留同一個堆疊元素與它的共用 Store，並切到更多頁
     @Test
-    func orders_更多頁已開啟設定時前往人工智慧設定_保留既有設定頁與欄位() async {
+    func orders_更多頁已開啟設定時前往人工智慧設定_保留既有設定頁() async {
         // Given
+        let factory = MockSettingsStoreFactory()
         var initial = RootFeatureTestSupport.makeIsolatedRootState()
         initial.selectedTab = .orders
-        initial.more.showSettings()
-        initial.more.path[id: 0, case: \.settings]?.monthlyProfitGoalTWD = 12_345
+        initial.more.path.append(factory.makeElement())
         let pathIDs = initial.more.path.ids
         initial.orders.presentation.destination = .alert(
             OrdersPresentationFeatureTestSupport.aiDisabledAlert()
@@ -307,7 +316,8 @@ struct RootFeatureDeepLinksTests {
         #expect(store.state.selectedTab == .more)
         #expect(store.state.more.path.ids == pathIDs)
         #expect(store.state.more.path.count == 1)
-        #expect(store.state.more.path[id: 0, case: \.settings]?.monthlyProfitGoalTWD == 12_345)
+        #expect(store.state.more.path[id: 0, case: \.settings]?.handle == factory.handles.first)
+        #expect(factory.closeCounts == [0])
     }
 }
 
@@ -336,7 +346,7 @@ private extension RootFeatureDeepLinksTests {
         return initial
     }
 
-    /// 核對跳轉到開團後的詳情，以及各頁面的訂單是否都已同步更新
+    /// 核對跳轉到開團後的詳情，以及訂單與開團頁的訂單是否都一致
     ///
     /// - Parameter store: 已完成跳轉狀態更新的根 `store`
     func assertCampaignDeepLink(_ store: TestStoreOf<RootFeature>) async {
@@ -351,7 +361,5 @@ private extension RootFeatureDeepLinksTests {
         #expect(store.state.campaigns.path.first?.detail?.orders == [order])
         #expect(store.state.orders.orders == [order])
         #expect(store.state.campaigns.orders == [order])
-        #expect(store.state.dashboard.orders == [order])
-        #expect(store.state.insights.orders == [order])
     }
 }

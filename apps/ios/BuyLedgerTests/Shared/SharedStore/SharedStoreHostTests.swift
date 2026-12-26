@@ -59,6 +59,42 @@ struct SharedStoreHostTests {
         #expect(mock.mappedTexts == [""])
     }
 
+    /// 驗證使用者換欄之後，其他狀態改變不影響聚焦的輸入欄
+    @Test("輸入時聚焦的輸入欄維持不變")
+    func focusedField_換欄後輸入_維持聚焦() {
+        // Given
+        let mock = MockSharedStore()
+        let host = SharedStoreHost(source: mock.source)
+        host.focusedField = .text
+        host.send(.textChanged("1"))
+
+        // When
+        host.focusedField = .note
+        host.send(.textChanged("12"))
+
+        // Then
+        #expect(host.focusedField == .note)
+    }
+
+    /// 驗證聚焦的輸入欄消失時取消聚焦，畫面的值沒有改變時不影響焦點
+    @Test("聚焦的輸入欄消失時取消聚焦")
+    func focusedField_輸入欄消失_取消聚焦() {
+        // Given
+        let mock = MockSharedStore()
+        let host = SharedStoreHost(source: mock.source)
+        host.focusedField = .text
+        host.send(.touched)
+        let focusAfterTouch = host.focusedField
+        host.send(.textChanged("1"))
+
+        // When
+        host.send(.textChanged(""))
+
+        // Then
+        #expect(focusAfterTouch == .text)
+        #expect(host.focusedField == nil)
+    }
+
     /// 驗證狀態串流的通知到達後對映新的狀態
     @Test("狀態通知到達時對映新的狀態", .timeLimit(.minutes(1)))
     func observe_狀態通知到達_對映新狀態() async {

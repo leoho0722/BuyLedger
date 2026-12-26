@@ -24,7 +24,8 @@ struct RootFeatureLookupCatalogTests {
     @Test
     func task_主檔尚未完成_等待單次讀取後才載入訂單() async {
         // Given
-        let initial = RootFeatureTestSupport.makeIsolatedRootState()
+        var initial = RootFeatureTestSupport.makeIsolatedRootState()
+        RootFeatureTestSupport.placeTabStores(in: &initial)
         initial.campaigns.load.$hasLoaded.withLock {
             $0 = true
         }
@@ -136,7 +137,7 @@ struct RootFeatureLookupCatalogTests {
     ///
     /// - Throws: 新訂單表單未呈現時由 `#require` 丟出測試斷言錯誤
     @Test
-    func dashboard_主檔與訂單載入後首次新增_表單含兩個主檔類別() async throws {
+    func dashboardOutput_主檔與訂單載入後首次新增_表單含兩個主檔類別() async throws {
         // Given
         var initial = RootFeatureTestSupport.makeIsolatedRootState()
         initial.launch.$currencyCodes.withLock {
@@ -149,8 +150,6 @@ struct RootFeatureLookupCatalogTests {
         initial.orders.load.$hasLoaded.withLock {
             $0 = true
         }
-        initial.dashboard.loadState = .loaded
-        initial.insights.loadState = .loaded
         let store = TestStore(initialState: initial) {
             RootFeature()
         } withDependencies: {
@@ -158,7 +157,7 @@ struct RootFeatureLookupCatalogTests {
         }
 
         // When
-        await store.send(.dashboard(.delegate(.newOrderTapped))) {
+        await store.send(.dashboardOutput(.navigate(.newOrder))) {
             $0.selectedTab = .orders
             $0.orders.presentation.destination = .edit(
                 OrderEditFeature.State(

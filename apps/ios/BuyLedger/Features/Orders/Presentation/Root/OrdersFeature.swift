@@ -276,13 +276,11 @@ struct OrdersFeature {
                 guard aiSummarySettings.isEnabled else {
                     return .present(.aiDisabled())
                 }
-                return .present(
-                    .aiSummary(
-                        AISummaryFeature.State(
-                            prompt: summaryPrompt(),
-                            provider: aiSummarySettings.provider,
-                            model: aiSummarySettings.model
-                        )
+                return .presentAISummary(
+                    AISummaryStoreFactory.Request(
+                        prompt: summaryPrompt(),
+                        provider: aiSummarySettings.provider,
+                        model: aiSummarySettings.model
                     )
                 )
             }
@@ -543,6 +541,9 @@ struct OrdersFeature {
     /// 寫入回應後重新讀取訂單時，讀取目前的變更序號
     @Dependency(\.ledgerChangeClient) private var ledgerChangeClient
 
+    /// 呈現 AI 摘要時建立它的共用 Store
+    @Dependency(\.aiSummaryStoreFactory) private var aiSummaryStoreFactory
+
     // MARK: - Body
 
     /// reducer 的骨架，只負責組合子層，容器自己的邏輯在 `core(state:action:)`
@@ -737,6 +738,17 @@ private extension OrdersFeature {
             state.presentation.present(destination)
             return .none
 
+        case .presentAISummary(let request):
+            state.pendingRequest = nil
+            state.presentation.present(
+                .aiSummary(
+                    OrdersPresentationFeature.AISummaryElement.State(
+                        handle: aiSummaryStoreFactory.make(request)
+                    )
+                )
+            )
+            return .none
+
         case .write(let action):
             return .send(.writes(action))
         }
@@ -847,7 +859,8 @@ private extension OrdersFeature {
             state.presentation.presentMergeConfirmation(confirmation)
             return .none
 
-        case .destination, .mergeCandidateCompleted, .notice, .noticeRequested:
+        case .aiSummaryCloseRequested, .destination, .mergeCandidateCompleted, .notice,
+            .noticeRequested:
             return .none
         }
     }

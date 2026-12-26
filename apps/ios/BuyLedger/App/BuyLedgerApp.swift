@@ -21,6 +21,9 @@ struct BuyLedgerApp: App {
     /// `AppDelegate`，負責 App 啟動設定
     @UIApplicationDelegateAdaptor(AppDelegate.self) private var appDelegate
 
+    /// App 回到前景的訊號，和交給 `AppLockFeature` 的場景狀態同一個來源
+    private let foregroundSignal = AppForegroundSignal()
+
     /// App 根層級的 `Store`；單元測試執行時不建立，為 `nil`
     private let store: StoreOf<RootFeature>?
 
@@ -47,10 +50,12 @@ struct BuyLedgerApp: App {
             return
         }
 
-        // 順序不可調換：共用容器早於資料庫，它的設定只從啟動參數算出，不必等 UI 測試的準備；
-        // 資料庫與 UI 測試的依賴早於資料遷移與 store 建立，否則依賴已定型
+        // 順序不可調換：UI 測試的設定與依賴早於共用容器，容器建立時就會讀取偏好；
+        // 共用容器早於資料庫；資料庫早於資料遷移與 store 建立，否則依賴已定型
+        AppLaunchConfigurator.prepareUITestEnvironmentIfNeeded()
         AppLaunchConfigurator.startSharedContainer(
-            configuration: AppLaunchConfigurator.sharedConfiguration
+            configuration: AppLaunchConfigurator.sharedConfiguration,
+            bindings: PlatformBindingsAssembly(foregroundSignal: foregroundSignal).makeBindings()
         )
         let persistence = AppLaunchConfigurator.preparePersistence()
         let launchGate = AppLaunchConfigurator.prepareMigrationService(persistence)
@@ -87,7 +92,8 @@ struct BuyLedgerApp: App {
 
     // MARK: - Body
 
-    /// App 的視窗：顯示根畫面，把前景與背景切換轉給 `AppLockFeature`，進入背景時做完寫入與資料遷移的工作
+    /// App 的視窗：顯示根畫面，把前景與背景切換轉給 `AppLockFeature`，回到前景時通知共用模組，
+    /// 進入背景時做完寫入與資料遷移的工作
     var body: some Scene {
         WindowGroup {
             #if DEBUG
@@ -107,6 +113,9 @@ struct BuyLedgerApp: App {
 
             store.scope(\.appLock, action: \.appLock)
                 .send(.view(.scenePhaseChanged(AppScenePhase(newPhase))))
+            if newPhase == .active {
+                foregroundSignal.send()
+            }
             if newPhase == .background {
                 ledgerBackgroundTime?.request()
             }

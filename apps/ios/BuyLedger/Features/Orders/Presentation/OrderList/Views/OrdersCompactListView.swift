@@ -186,7 +186,7 @@ private extension OrdersCompactListView {
     @ViewBuilder
     func navigableRow(order: LedgerOrder, position: BLCardRowPosition) -> some View {
         NavigationLink(value: order.id) {
-            OrderRowView(isShowingDate: false, order: order)
+            OrderRowView(content: OrderRowContent(order), isShowingDate: false)
                 .padding(.horizontal, BLSpacing.large)
                 .padding(.vertical, BLSpacing.extraSmall)
                 .contentShape(Rectangle())

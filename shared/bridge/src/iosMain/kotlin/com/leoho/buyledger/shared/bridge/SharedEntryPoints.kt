@@ -54,10 +54,10 @@ public fun sharedFindingCodes(): List<String> = SharedFindingCode.entries.map { 
  *
  * @param writeBackPolicy 帳本的寫入是否要寫回 SwiftData
  * @param bindings 由 App 實作的平台功能
- * @return 新建立的平台、帳本與遷移模組
+ * @return 新建立的平台、能力、帳本與遷移模組
  */
 private fun iosModules(writeBackPolicy: WriteBackPolicy, bindings: IosPlatformBindings): List<Module> =
-    listOf(iosPlatformModule(writeBackPolicy, bindings), ledgerModule(), migrationModule())
+    listOf(iosPlatformModule(writeBackPolicy, bindings), capabilityModule(), ledgerModule(), migrationModule())
 
 /** 從全域容器取用物件，讓容器的型別不出現在公開介面 */
 private object AppContainer : KoinComponent

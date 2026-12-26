@@ -11,7 +11,7 @@ import Testing
 
 @testable import BuyLedger
 
-/// `RootFeature` 的單元測試，以 TestStore 驗證開團更新、改名、載入與收款切換時，訂單與各頁投影如何同步
+/// `RootFeature` 的單元測試，以 TestStore 驗證開團更新、改名、載入與收款切換時，訂單與開團兩頁的投影如何同步
 @MainActor
 @Suite(
     .dependencies(TestEnvironment.fixDateEnvironment),
@@ -42,8 +42,6 @@ struct RootFeatureCampaignsTests {
             $0.orders.$campaigns.withLock {
                 $0 = [campaign]
             }
-            $0.dashboard.campaigns = [campaign]
-            $0.insights.campaigns = [campaign]
         }
         await store.receive(\.campaigns.load.delegate.contentApplied)
 
@@ -143,32 +141,24 @@ struct RootFeatureCampaignsTests {
             $0.campaigns.presentation.queue.isFormClosing = true
         }
         await store.receive(\.campaigns.writes.saveRequested)
-        await store.receive(\.campaigns.writes.saveResponse.success) {
-            $0.dashboard.campaigns = [renamedCampaign]
-            $0.insights.campaigns = [renamedCampaign]
-        }
+        await store.receive(\.campaigns.writes.saveResponse.success)
         await store.receive(\.campaigns.writes.delegate.renamed)
         await store.receive(\.campaigns.writes.delegate.saved)
         await store.receive(\.campaigns.delegate.campaignRenamed)
         await store.receive(\.orders.rootRequest.cascade, cascade)
-        await store.receive(\.orders.writes.cascadeRequested, cascade) {
-            $0.dashboard.orders = expectedOrders
-            $0.insights.orders = expectedOrders
-        }
+        await store.receive(\.orders.writes.cascadeRequested, cascade)
         await store.finish()
         #expect(saved.value == [renamedCampaign])
         #expect(calls.value == ["rename", " \n三月日本團 \t", "三月日本團 (補)"])
         #expect(store.state.orders.orders == expectedOrders)
         #expect(store.state.campaigns.orders == expectedOrders)
-        #expect(store.state.dashboard.orders == expectedOrders)
-        #expect(store.state.insights.orders == expectedOrders)
         #expect(store.state.orders.orders[0].campaignNames == ["三月日本團 (補)", "四月韓國團"])
         #expect(store.state.orders.orders[1] == other)
     }
 
-    /// 驗證開團列表開始載入時，開團只向服務抓取一次，訂單、總覽與分析頁都拿到同一份開團清單
+    /// 驗證開團列表開始載入時，開團只向服務抓取一次，訂單頁拿到同一份開團清單
     @Test
-    func campaigns_載入開團清單_同步訂單總覽與分析投影() async {
+    func campaigns_載入開團清單_同步訂單投影() async {
         // Given
         let loaded = [
             Campaign.fixture(id: "C1", name: "四月韓國團", openDate: TestEnvironment.fixedNow),
@@ -215,23 +205,18 @@ struct RootFeatureCampaignsTests {
         await store.receive(\.campaigns.load.loadRequested) {
             $0.campaigns.load.refreshGate.beginRead(sequence: 0)
         }
-        await store.receive(\.campaigns.load.campaignsResponse) {
-            $0.dashboard.campaigns = loaded
-            $0.insights.campaigns = loaded
-        }
+        await store.receive(\.campaigns.load.campaignsResponse)
         await store.receive(\.campaigns.load.delegate.contentApplied)
         await store.finish()
         #expect(fetches.value == 1)
         #expect(store.state.orders.campaigns == loaded)
-        #expect(store.state.dashboard.campaigns == loaded)
-        #expect(store.state.insights.campaigns == loaded)
     }
 
-    /// 驗證在開團詳情切換收款狀態時，訂單在開團與訂單頁立即變為已收款，寫入回應後總覽與分析才更新，其他訂單維持不變
+    /// 驗證在開團詳情切換收款狀態時，訂單在開團與訂單頁立即變為已收款，其他訂單維持不變
     ///
     /// - Throws: 詳情堆疊沒有元素時由 `try #require` 丟出
     @Test
-    func campaigns_切換開團收款狀態_更新所有頁面的訂單() async throws {
+    func campaigns_切換開團收款狀態_更新訂單與開團頁的訂單() async throws {
         // Given
         let campaign = Campaign.fixture(id: "C1", name: "四月韓國團", openDate: TestEnvironment.fixedNow)
         let order = RootFeatureTestSupport.makeTestOrder(
@@ -291,16 +276,12 @@ struct RootFeatureCampaignsTests {
         }
         await store.receive(\.orders.writes.receiptResponse) {
             $0.orders.writes.pendingWriteCounts = [:]
-            $0.dashboard.orders = expectedOrders
-            $0.insights.orders = expectedOrders
         }
         await store.finish()
         #expect(requestedOrders.value == [SeenOrder(id: "BL-RS-TOGGLE", status: .purchased)])
         #expect(requestedStatuses.value == [.received])
         #expect(store.state.orders.orders == expectedOrders)
         #expect(store.state.campaigns.orders == expectedOrders)
-        #expect(store.state.dashboard.orders == expectedOrders)
-        #expect(store.state.insights.orders == expectedOrders)
         #expect(store.state.orders.orders[1] == other)
     }
 }

@@ -10,7 +10,7 @@ import Testing
 
 @testable import BuyLedger
 
-/// `RootFeature` 的單元測試，以 TestStore 驗證開團刪除或改名、類別改名如何同步到訂單與各頁投影
+/// `RootFeature` 的單元測試，以 TestStore 驗證開團刪除或改名、類別改名如何同步到訂單與開團頁的投影
 @MainActor
 @Suite(
     .dependencies(TestEnvironment.fixDateEnvironment),
@@ -74,10 +74,7 @@ struct RootFeatureCascadeTests {
 
         // Then
         await store.receive(\.orders.rootRequest.cascade, request)
-        await store.receive(\.orders.writes.cascadeRequested, request) {
-            $0.dashboard.orders = [expected]
-            $0.insights.orders = [expected]
-        }
+        await store.receive(\.orders.writes.cascadeRequested, request)
         await store.finish()
         #expect(
             observations.value == [
@@ -136,10 +133,7 @@ struct RootFeatureCascadeTests {
 
         // Then
         await store.receive(\.orders.rootRequest.cascade, request)
-        await store.receive(\.orders.writes.cascadeRequested, request) {
-            $0.dashboard.orders = [expected]
-            $0.insights.orders = [expected]
-        }
+        await store.receive(\.orders.writes.cascadeRequested, request)
         await store.finish()
         #expect(
             observations.value == [
@@ -152,7 +146,7 @@ struct RootFeatureCascadeTests {
         #expect(initial.campaigns.orders == [expected])
     }
 
-    /// 驗證直接送出訂單寫入功能的調整請求時，單次送出就同步更新開團、總覽與分析頁的訂單
+    /// 驗證直接送出訂單寫入功能的調整請求時，單次送出就同步更新開團頁的訂單
     ///
     /// - Parameter request: 三種訂單調整請求
     @Test(arguments: [
@@ -163,7 +157,7 @@ struct RootFeatureCascadeTests {
             rename: LookupItemRename(oldName: "舊類別", newName: "新類別")
         ),
     ])
-    func orders_寫入子層處理三種調整_同次更新開團與總覽分析投影(request: OrdersCascadeRequest) async {
+    func orders_寫入子層處理三種調整_同次更新開團投影(request: OrdersCascadeRequest) async {
         // Given
         let original = LedgerOrder.fixture(
             id: "O1",
@@ -186,8 +180,6 @@ struct RootFeatureCascadeTests {
             $0.campaigns.$orders.withLock {
                 $0 = [expected]
             }
-            $0.dashboard.orders = [expected]
-            $0.insights.orders = [expected]
         }
 
         // Then

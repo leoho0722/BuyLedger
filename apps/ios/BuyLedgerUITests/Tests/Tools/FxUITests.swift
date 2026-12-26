@@ -105,4 +105,21 @@ final class FxUITests: BLUITestCase {
             failWithDiagnostics(in: app, "使用者收起鍵盤後旋轉，鍵盤被重新彈出")
         }
     }
+
+    /// 驗證幣別選擇器不選就下滑關閉後，還能再開啟一次
+    ///
+    /// - Throws: 選擇器沒有關閉，或關閉後開不了第二次時丟出 UITestError.stopped
+    func testDismissSheetBySwipe_幣別選擇器不選就關閉_還能再開啟() throws {
+        // Given
+        let app = try launch(LaunchOptions(seed: .empty))
+        let fx = try FxScreen(app: app).open()
+        let dismissedPicker = try fx.openCurrencyPicker()
+
+        // When
+        try app.dismissSheetBySwipe(dismissedPicker.rootElement)
+        let reopenedPicker = try fx.openCurrencyPicker()
+
+        // Then
+        XCTAssertTrue(reopenedPicker.rootElement.exists, "下滑關閉後應能再開啟幣別選擇器")
+    }
 }

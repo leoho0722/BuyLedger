@@ -109,7 +109,6 @@ struct MigrationAssemblyTests {
             calendar: TestEnvironment.fixedCalendar(),
             now: { MigrationTestDevice.launchTime },
             makeUUID: { UUID(0) },
-            monthlyFormulaProbe: DashboardFormulaProbe(monthlyGoal: 0).probe,
             recordSummary: { _ in }
         )
 

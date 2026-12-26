@@ -47,7 +47,7 @@ fun Project.declaredLibraries(): Set<String> = declaredDependencies()
 
 val checkParityFixtures = tasks.register<CheckParityFixtures>("checkParityFixtures") {
     group = LifecycleBasePlugin.VERIFICATION_GROUP
-    description = "檢查每個對照檔都剛好由一個模組驗證，以及登記的案例數"
+    description = "檢查每個對照檔都由一個模組驗證，或列在只由 Swift 比對的清單，以及登記的案例數"
     fixturesDirectory = layout.projectDirectory.dir("fixtures")
 }
 

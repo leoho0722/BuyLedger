@@ -5,7 +5,8 @@
 //  Created by Leo Ho on 2026/5/1.
 //
 
-import ComposableArchitecture
+import BuyLedgerSharedPresentation
+import LeoKit
 import SwiftUI
 
 /// 設定頁畫面
@@ -16,11 +17,16 @@ struct SettingsView: View {
     /// App 根層依語言偏好注入的 `locale`
     @Environment(\.locale) private var locale
 
-    /// 設定狀態、持久化事件與畫面操作來源
-    @Bindable var store: StoreOf<SettingsFeature>
+    /// 輸入欄的鍵盤焦點
+    ///
+    /// - Note: 實際狀態由宿主的 `focusedField` 持有
+    @FocusState private var focusedField: SettingsViewState.FocusedField?
 
-    /// 月度目標欄位的鍵盤焦點
-    @FocusState private var isGoalFieldFocused: Bool
+    /// 設定頁共用 Store 的宿主，提供畫面的值、焦點與輸入元件的綁定
+    let host: SettingsStoreFactory.Host
+
+    /// 把使用者的操作交給設定頁的共用 Store
+    let send: @MainActor (_ intent: any SharedPresentation.settings.SettingsIntent) -> Void
 
     // MARK: - Body
 
@@ -39,21 +45,31 @@ struct SettingsView: View {
 
             aboutSection
 
-            dataMigrationSection
+            if viewState.showsMigrationStatusEntry {
+                dataMigrationSection
+            }
         }
         .blReadableScrollContent(.form)
         .accessibilityIdentifier(BLAccessibilityID.Settings.root)
         .scrollDismissesKeyboard(.interactively)
-        .bind($store.isGoalFieldFocused, to: $isGoalFieldFocused)
+        .sharedFocus($focusedField, host: host)
         .task {
-            // task-finish-exempt: 幣別選項只供設定畫面使用，離開時取消讀取不影響其他畫面
-            await store.send(.view(.task)).finish()
+            // Store 隨更多堆疊保留；啟動後才下載完成的幣別清單，再次出現時才會列出來
+            send(SettingsIntent.ScreenAppeared.shared)
         }
-        .rootNavigationTitle("orders.edit.title.settings", language: store.language)
+        .rootNavigationTitle("orders.edit.title.settings", language: viewState.language)
         .toolbar {
             keyboardToolbar
         }
-        .alert($store.scope(\.destination?.alert, action: \.destination.alert))
+        .alert(
+            Text("settings.preference.label.unableEnableApp"),
+            isPresented: isAlertPresented,
+            presenting: viewState.alert
+        ) { _ in
+            Button("common.action.label.close", role: .cancel) {}
+        } message: { alert in
+            Text(alert.message)
+        }
     }
 }
 
@@ -64,7 +80,7 @@ private extension SettingsView {
     /// App 語言選擇區段
     var languageSection: some View {
         Section("orders.list.label.language") {
-            Picker("orders.detail.label.appLanguage", selection: $store.language) {
+            Picker("orders.detail.label.appLanguage", selection: language) {
                 ForEach(AppLanguage.allCases) {
                     // menu 會重建選項，identifier 可能無法傳到 item
                     Text(verbatim: $0.title)
@@ -81,14 +97,14 @@ private extension SettingsView {
     /// AI 商品明細總結設定區段
     var aiSummarySection: some View {
         Section {
-            Toggle("settings.preference.label.enableAiSummary", isOn: $store.isAISummaryEnabled)
+            Toggle("settings.preference.label.enableAiSummary", isOn: isAISummaryEnabled)
                 .accessibilityIdentifier(BLAccessibilityID.Settings.aiSummaryToggle)
 
 #if DEBUG
             NavigationLink {
                 modelPicker
             } label: {
-                LabeledContent("orders.general.label.model", value: store.aiSummaryModel)
+                LabeledContent("orders.general.label.model", value: viewState.aiSummaryModel)
             }
             .accessibilityIdentifier(BLAccessibilityID.Settings.aiSummaryModelRow)
 #endif
@@ -96,8 +112,8 @@ private extension SettingsView {
             Text("orders.general.label.aiItemSummary")
         } footer: {
             Text("settings.preference.message.tapAiSummary")
-                .blTextStyle(.footnote)
-                .foregroundStyle(.blSecondaryLabel)
+                .font(LKFont.footnote)
+                .foregroundStyle(LKColor.textSecondary)
         }
     }
 
@@ -107,11 +123,11 @@ private extension SettingsView {
     var modelPicker: some View {
         OptionPickerSheet(
             title: "settings.preference.label.selectAiModel",
-            options: store.aiSummaryProvider.candidateModels,
+            options: viewState.candidateModels,
             selection: .single(
-                selected: store.aiSummaryModel,
+                selected: viewState.aiSummaryModel,
                 onSelect: {
-                    store.send(.view(.aiSummaryModelSelected($0)))
+                    send(SettingsIntent.AiSummaryModelSelected(model: $0))
                 }
             ),
             addition: .prompt(
@@ -122,7 +138,7 @@ private extension SettingsView {
                     placeholder: "settings.preference.message.modelNameFor"
                 )
             ) {
-                store.send(.view(.aiSummaryModelSelected($0)))
+                send(SettingsIntent.AiSummaryModelSelected(model: $0))
             },
             emptyState: .init(
                 title: "settings.preference.label.modelsAvailable",
@@ -140,7 +156,7 @@ private extension SettingsView {
                 currencyPicker
             } label: {
                 LabeledContent("orders.general.label.newOrderDefault") {
-                    Text(store.defaultCurrency.rawValue, format: .currencyName(locale: locale))
+                    Text(viewState.defaultCurrency.rawValue, format: .currencyName(locale: locale))
                 }
             }
             .accessibilityIdentifier(BLAccessibilityID.Settings.defaultCurrencyRow)
@@ -152,11 +168,11 @@ private extension SettingsView {
     var currencyPicker: some View {
         OptionPickerSheet(
             title: "settings.preference.label.selectDefaultCurrency",
-            options: store.availableCurrencies.map(\.rawValue),
+            options: viewState.availableCurrencies.map(\.rawValue),
             selection: .single(
-                selected: store.defaultCurrency.rawValue,
+                selected: viewState.defaultCurrency.rawValue,
                 onSelect: {
-                    store.send(.view(.defaultCurrencySelected($0)))
+                    send(SettingsIntent.DefaultCurrencySelected(code: $0))
                 }
             ),
             emptyState: .init(
@@ -172,55 +188,68 @@ private extension SettingsView {
     /// 月度淨獲利目標設定區段
     var monthlyGoalSection: some View {
         Section {
-            BLNumberField(
-                "dashboard.overview.label.goalAmount",
-                value: $store.monthlyProfitGoalTWD,
-                format: .number.precision(.fractionLength(0)).grouping(.never),
-                focus: $isGoalFieldFocused
-            )
-            .accessibilityIdentifier(BLAccessibilityID.Settings.monthlyGoalField)
-            .keyboardType(.numberPad)
+            monthlyGoalRow
         } header: {
             Text("settings.preference.label.monthlyNetProfit")
         } footer: {
             Text("settings.preference.message.dashboardHeroProgress")
-                .blTextStyle(.footnote)
-                .foregroundStyle(.blSecondaryLabel)
+                .font(LKFont.footnote)
+                .foregroundStyle(LKColor.textSecondary)
+        }
+    }
+
+    /// 每月目標金額欄；金額讀不懂時顯示空值，不提供編輯
+    @ViewBuilder
+    var monthlyGoalRow: some View {
+        if let monthlyProfitGoalTWD {
+            BLNumberField(
+                "dashboard.overview.label.goalAmount",
+                value: monthlyProfitGoalTWD,
+                format: .number.precision(.fractionLength(0)).grouping(.never),
+                focus: $focusedField,
+                equals: .monthlyGoal
+            )
+            .accessibilityIdentifier(BLAccessibilityID.Settings.monthlyGoalField)
+            .keyboardType(.numberPad)
+        } else {
+            Text(verbatim: "—")
+                .accessibilityIdentifier(BLAccessibilityID.Settings.monthlyGoalField)
+                .accessibilityLabel(Text("dashboard.overview.label.goalAmount"))
+                .accessibilityValue(Text(verbatim: "—"))
         }
     }
 
     /// App 鎖定設定區段
     var appLockSection: some View {
         Section {
-            Toggle(store.biometryType.unlockTitle, isOn: appLockToggleBinding)
+            Toggle(viewState.biometryType.unlockTitle, isOn: isBiometricUnlockEnabled)
                 .accessibilityIdentifier(BLAccessibilityID.Settings.appLockToggle)
         } header: {
             Text("settings.preference.label.appLock")
         } footer: {
-            Text(store.protectionDescription)
-                .blTextStyle(.footnote)
-                .foregroundStyle(.blSecondaryLabel)
+            Text(viewState.protectionDescription)
+                .font(LKFont.footnote)
+                .foregroundStyle(LKColor.textSecondary)
         }
     }
 
     /// App 版本與作者資訊區段
     var aboutSection: some View {
         Section("settings.preference.label.about") {
-            LabeledContent("settings.preference.label.version", value: store.appVersion)
+            LabeledContent("settings.preference.label.version", value: viewState.appVersion)
                 .accessibilityIdentifier(BLAccessibilityID.Settings.versionRow)
 
             LabeledContent("settings.preference.label.author", value: "Leo Ho")
         }
     }
 
-    /// 資料遷移狀態頁的入口區段
+    /// 資料遷移狀態頁的入口區段，狀態頁由父層的導覽堆疊推入
     var dataMigrationSection: some View {
         Section {
-            NavigationLink("settings.migration.label.dataMigration") {
-                MigrationStatusView(
-                    store: store.scope(\.migrationStatus, action: \.migrationStatus)
-                )
-            }
+            NavigationLink(
+                "settings.migration.label.dataMigration",
+                value: Route.migrationStatus
+            )
             .accessibilityIdentifier(BLAccessibilityID.Settings.dataMigrationRow)
         }
     }
@@ -232,7 +261,7 @@ private extension SettingsView {
             Spacer()
 
             Button {
-                store.isGoalFieldFocused = false
+                focusedField = nil
             } label: {
                 Image(systemName: "checkmark")
             }
@@ -242,28 +271,91 @@ private extension SettingsView {
     }
 }
 
+// MARK: - Nested Types
+
+extension SettingsView {
+
+    /// 設定頁要求父層推入的子頁
+    enum Route: Hashable {
+
+        /// 資料遷移狀態頁
+        case migrationStatus
+    }
+}
+
+private extension SettingsView {
+
+    /// 設定頁送給共用 Store 的意圖
+    typealias SettingsIntent = SharedPresentation.settings.SettingsIntent
+}
+
 // MARK: - Private Method
 
 private extension SettingsView {
 
-    /// App 鎖定開關的自訂 binding
-    var appLockToggleBinding: Binding<Bool> {
-        Binding {
-            store.isBiometricUnlockEnabled
-        } set: {
-            store.send(.view(.appLockToggled($0)))
+    /// 畫面目前顯示的值
+    var viewState: SettingsViewState {
+        host.viewState
+    }
+
+    /// App 語言選擇器的綁定
+    var language: Binding<AppLanguage> {
+        host.binding(
+            { $0.language },
+            send: { SettingsIntent.LanguageSelected(language: $0.sharedLanguage) }
+        )
+    }
+
+    /// AI 商品明細總結開關的綁定
+    var isAISummaryEnabled: Binding<Bool> {
+        host.binding(
+            { $0.isAISummaryEnabled },
+            send: { SettingsIntent.AiSummaryToggled(isEnabled: $0) }
+        )
+    }
+
+    /// 每月目標金額欄的綁定，金額讀不懂時為 `nil`
+    var monthlyProfitGoalTWD: Binding<Decimal>? {
+        guard let goal = viewState.monthlyProfitGoalTWD else {
+            return nil
         }
+        // 輸入欄移除之前金額才變成讀不懂時，維持最後讀得懂的金額，不當成 0
+        return host.binding(
+            { $0.monthlyProfitGoalTWD ?? goal },
+            send: { SettingsIntent.MonthlyGoalChanged(amountTwd: CanonicalDecimal($0).text) }
+        )
+    }
+
+    /// App 鎖定開關的綁定
+    ///
+    /// 啟用時先驗證，驗證成功之前讀回的仍是關閉；失敗或取消時開關因此回到關閉
+    var isBiometricUnlockEnabled: Binding<Bool> {
+        host.binding(
+            { $0.isBiometricUnlockEnabled },
+            send: { SettingsIntent.AppLockToggled(isEnabled: $0) }
+        )
+    }
+
+    /// 無法啟用 App 鎖定的說明是否呈現
+    var isAlertPresented: Binding<Bool> {
+        host.binding(
+            { $0.alert != nil },
+            send: { _ in SettingsIntent.AlertDismissed.shared }
+        )
     }
 }
 
 // MARK: - Preview
 
+#if DEBUG
+
 #Preview("orders.edit.title.settings") {
     NavigationStack {
-        SettingsView(
-            store: Store(initialState: SettingsFeature.State()) {
-                SettingsFeature()
+        SettingsView(host: SettingsStoreFactory.Handle(fixed: .sample).host, send: { _ in })
+            .navigationDestination(for: SettingsView.Route.self) { _ in
+                EmptyView()
             }
-        )
     }
 }
+
+#endif

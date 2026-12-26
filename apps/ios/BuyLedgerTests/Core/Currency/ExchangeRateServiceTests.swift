@@ -132,7 +132,7 @@ struct ExchangeRateServiceTests {
     }
 
     // spectra-scenario: quote-pricing-formula / A rate received from the exchange rate service
-    /// 驗證匯率等於回應文字中的數值，不經過浮點數而多出尾數；以它換算 47,123 日圓剛好是 10,000 元
+    /// 驗證匯率等於回應文字中的數值，不經過浮點數而多出尾數
     ///
     /// - Throws: 連線、回應或服務端驗證失敗時丟出 API 錯誤；無法建立回應資料時丟出測試斷言錯誤
     @Test
@@ -156,7 +156,6 @@ struct ExchangeRateServiceTests {
                 .krw: Decimal.literal("42.1537"),
             ]
         )
-        #expect(snapshot.twdAmount(for: 47_123, in: .jpy) == 10_000)
     }
 
     /// 驗證缺少必要回應欄位時分類為解碼錯誤，底層錯誤網域為 `NSCocoaErrorDomain`，且只送出一次請求

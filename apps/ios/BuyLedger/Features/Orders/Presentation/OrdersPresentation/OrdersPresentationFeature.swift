@@ -32,6 +32,18 @@ struct OrdersPresentationFeature {
             destination == nil && notice == nil && !queue.isAwaitingMergeConfirmation
         }
 
+        /// 呈現中與等待呈現的目的地持有的共用 Store，依呈現順序
+        ///
+        /// - Parameter embed: 把呈現子層的事件包成父層事件
+        /// - Returns: 目前持有的共用 Store
+        func sharedStores<ParentAction: SendableMetatype>(
+            embed: @escaping @MainActor (_ action: Action) -> ParentAction
+        ) -> [SharedStoreEntry<ParentAction>] {
+            [destination, queue.pendingMergeConfirmation].compactMap { destination in
+                destination?.sharedStore(embed: embed)
+            }
+        }
+
         /// 同一次更新內直接呈現表單或 alert，不經佇列
         ///
         /// - Parameter destination: 要呈現的目的地
@@ -105,6 +117,9 @@ struct OrdersPresentationFeature {
         ///
         /// - Parameter action: 要交給容器的意圖
         case delegate(Delegate)
+
+        /// AI 摘要要求關閉，已經關閉或改成其他呈現時沒有作用
+        case aiSummaryCloseRequested
 
         /// 表單與 alert 的呈現、關閉與目的地內部事件
         ///
@@ -229,9 +244,21 @@ private extension OrdersPresentationFeature {
         case .delegate:
             return .none
 
+        case .aiSummaryCloseRequested:
+            // 移除元素時補送的要求到達時，摘要已經關閉，也可能已經改成其他呈現
+            guard case .aiSummary? = state.destination else {
+                return .none
+            }
+            state.queue.markFormClosing(dismissing: state.destination)
+            state.destination = nil
+            return .none
+
         case .destination(.dismiss):
             state.queue.markFormClosing(dismissing: state.destination)
             return .none
+
+        case .destination(.presented(.aiSummary(.delegate(let output)))):
+            return .send(Self.action(forAISummary: output))
 
         case .destination(.presented(.edit(.delegate(.saveRequested)))):
             guard let edit = state.destination?.edit else {

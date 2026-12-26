@@ -212,6 +212,23 @@ extension DashboardScreen {
         app.descendants(matching: .any)[BLAccessibilityID.Dashboard.kpiTile(kpi)].firstMatch
     }
 
+    /// 等待本月摘要卡的目標進度顯示指定的月目標
+    ///
+    /// - Parameters:
+    ///   - amount: 目標金額的顯示文字，例如「$80,000」
+    ///   - timeout: 等待目標進度顯示這個金額的秒數，立即判斷時傳 0
+    /// - Returns: 目標進度是否在逾時前以這個金額結尾
+    /// - Note: 前面的達成百分比隨種子資料改變，不比對
+    func hasMonthlyGoal(_ amount: String, timeout: TimeInterval = 10) -> Bool {
+        let progress = app.descendants(matching: .any)[
+            BLAccessibilityID.Dashboard.monthlyGoalProgress
+        ]
+        .firstMatch
+        return Polling.wait(timeout: timeout) {
+            progress.exists && progress.label.hasSuffix("/ \(amount)")
+        }
+    }
+
     /// 取近期訂單中指定訂單編號的列
     ///
     /// - Parameter orderID: 訂單編號

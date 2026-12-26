@@ -15,6 +15,7 @@ import Testing
 /// `FormulaComparison` 與 `FormulaMismatch` 的單元測試，共用模組端是真的公式
 struct FormulaComparisonTests {
 
+    // spectra-scenario: migration-diagnostics / Reconciling equal results
     /// 驗證多幣別、合併、各種費用、折抵補款、沒有收款與毛利率剛好在中點的訂單，兩邊每一項都相同
     ///
     /// - Throws: 建立共用物件失敗時丟出錯誤
@@ -213,7 +214,7 @@ struct FormulaComparisonTests {
 
         // When
         let mismatch = FormulaMismatch(
-            subject: .order(id: "A0001"),
+            orderID: "A0001",
             appItems: appItems,
             sharedItems: sharedItems
         )
@@ -233,7 +234,7 @@ struct FormulaComparisonTests {
 
         // When
         let mismatch = FormulaMismatch(
-            subject: .order(id: "A0001"),
+            orderID: "A0001",
             appItems: [revenue, profit],
             sharedItems: [profit, revenue]
         )

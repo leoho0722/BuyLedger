@@ -98,10 +98,7 @@ struct RootFeatureLookupRenameTests {
         await store.receive(\.more.path[id: 0].orderSourceManagement.delegate.itemRenamed, rename)
         await store.receive(\.more.delegate, .lookupItemRenamed(kind: .orderSource, rename: rename))
         await store.receive(\.orders.rootRequest.cascade, cascade)
-        await store.receive(\.orders.writes.cascadeRequested, cascade) {
-            $0.dashboard.orders = [renamedOrder]
-            $0.insights.orders = [renamedOrder]
-        }
+        await store.receive(\.orders.writes.cascadeRequested, cascade)
         #expect(updatedNames.value == ["舊來源"])
         #expect(submittedInfos.value == [.fixture(name: "新來源", fees: [fee])])
         #expect(store.state.more.path[id: 0, case: \.orderSourceManagement]?.items == ["新來源"])
@@ -190,10 +187,7 @@ struct RootFeatureLookupRenameTests {
         await store.receive(\.more.path[id: 0].lookupManagement.delegate.itemRenamed, rename)
         await store.receive(\.more.delegate, .lookupItemRenamed(kind: .category, rename: rename))
         await store.receive(\.orders.rootRequest.cascade, cascade)
-        await store.receive(\.orders.writes.cascadeRequested, cascade) {
-            $0.dashboard.orders = [renamedOrder]
-            $0.insights.orders = [renamedOrder]
-        }
+        await store.receive(\.orders.writes.cascadeRequested, cascade)
         #expect(renameKinds.value == [.category])
         #expect(store.state.more.path[id: 0, case: \.lookupManagement]?.items == ["新類別"])
         #expect(store.state.orders.list.availableCategories.contains("新類別"))
@@ -279,10 +273,7 @@ struct RootFeatureLookupRenameTests {
             .lookupItemRenamed(kind: .reconciliationStatus, rename: rename)
         )
         await store.receive(\.orders.rootRequest.cascade, cascade)
-        await store.receive(\.orders.writes.cascadeRequested, cascade) {
-            $0.dashboard.orders = [renamedOrder]
-            $0.insights.orders = [renamedOrder]
-        }
+        await store.receive(\.orders.writes.cascadeRequested, cascade)
         #expect(renameKinds.value == [.reconciliationStatus])
         #expect(store.state.more.path[id: 0, case: \.lookupManagement]?.items == ["已對帳"])
         let options = store.state.orders.makeEditOptions(

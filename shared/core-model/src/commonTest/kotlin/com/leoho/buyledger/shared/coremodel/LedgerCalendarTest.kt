@@ -2,6 +2,7 @@ package com.leoho.buyledger.shared.coremodel
 
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertNull
 import kotlin.time.Instant
 import kotlinx.datetime.DateTimeUnit
 import kotlinx.datetime.LocalDate
@@ -73,5 +74,42 @@ class LedgerCalendarTest {
         // Then
         assertEquals(Instant.parse("2026-11-01T01:30:00-04:00"), fromDaylightTime)
         assertEquals(Instant.parse("2026-11-01T01:30:00-05:00"), fromStandardTime)
+    }
+
+    /** 驗證認得的時區與範圍內的週起始日建立出相同內容的日曆 */
+    @Test
+    fun from_認得的時區與週起始日_建立日曆() {
+        // Given
+        val weekdays = 1..7
+
+        // When
+        val calendars = weekdays.map { LedgerCalendar.from("Asia/Taipei", firstWeekday = it) }
+
+        // Then
+        assertEquals(weekdays.map { taipei.copy(firstWeekday = it) }, calendars)
+    }
+
+    /** 驗證查不到時區時沒有結果 */
+    @Test
+    fun from_查不到時區_回傳null() {
+        for (timeZoneId in listOf("Asia/Nowhere", "")) {
+            // When
+            val calendar = LedgerCalendar.from(timeZoneId, firstWeekday = 1)
+
+            // Then
+            assertNull(calendar, "「$timeZoneId」不應該建立日曆")
+        }
+    }
+
+    /** 驗證週起始日不在 1 到 7 時沒有結果 */
+    @Test
+    fun from_週起始日超出範圍_回傳null() {
+        for (firstWeekday in listOf(0, 8, -1)) {
+            // When
+            val calendar = LedgerCalendar.from("Asia/Taipei", firstWeekday)
+
+            // Then
+            assertNull(calendar, "$firstWeekday 不應該建立日曆")
+        }
     }
 }

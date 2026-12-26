@@ -211,7 +211,7 @@ extension SharedLedger {
 
     /// 記下一次公式對照的次數與不同的項目
     ///
-    /// - Parameter mismatches: 不同的訂單與月份，全部相同時是空的
+    /// - Parameter mismatches: 不同的訂單，全部相同時是空的
     func recordFormulaCheck(_ mismatches: [FormulaMismatch]) async {
         do {
             let isRecorded = try await environment.object.shadowJournal()

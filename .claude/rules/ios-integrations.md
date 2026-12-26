@@ -3,6 +3,7 @@ paths:
   - "apps/ios/BuyLedger/Core/Networking/**"
   - "apps/ios/BuyLedger/Core/Storage/AppConfigurationStore*.swift"
   - "apps/ios/BuyLedger/Core/Currency/{CurrencyMetadata,ExchangeRate}Service*.swift"
+  - "apps/ios/BuyLedger/Core/Platform/**"
   - "apps/ios/BuyLedger/Core/Persistence/**/*{CurrencyMetadata,CampaignReminder}*.swift"
   - "apps/ios/BuyLedger/Features/AISummary/**"
   - "apps/ios/BuyLedger/Features/Campaigns/{Data,Domain}/**"
@@ -27,9 +28,11 @@ paths:
 - **`ExchangeRateEndpoint.fetch` 送出前獨立拒絕含控制字元的金鑰** (避免注入 Authorization header 值)，不以 `URL(string:)` 的失敗 guard 取代；該 guard 仍要保留。
 - **`ExchangeRateEndpoint.serviceError` 是唯一的服務錯誤映射**，各 Service 共用、不各自複製；請求組裝與解碼同樣收在 `ExchangeRateEndpoint`。
 - **幣別清單 cache 只在 `/codes` 回傳非空結果時替換**：空結果保留舊 cache 並回報。
-- **AI 摘要串流整體上限 30 秒**：逾時時有內容就保留並以 `truncationMessage` 標示截斷 (`phase` 為 `.finished`，不走 `errorMessage`)；串流結束或逾時都沒有內容 (去除空白後為空) 時顯示失敗與重試。
-- **AI 摘要的供應商只在 `AISummaryProvider` 擴充，建立 LKAIKit client 只在 `AISummaryService`**
-    - 畫面與 reducer 只看供應商值與 App 的 `APIError`，不 import LKAIKit，換供應商不影響 Presentation。
+- **AI 摘要的 30 秒上限、截斷與失敗都由共用模組的 `AiSummaryReducer` 判斷**，Swift 只提供串流與金鑰，不另設逾時、也不自行判斷摘要是否為空。
+    - 結束或到上限時已有內容 (去除空白後不為空) 就保留，到上限的標示截斷；沒有內容時顯示失敗與重試。
+    - 摘要指令只留在 reducer、金鑰只留在一次請求，不放進狀態、意圖與紀錄；失敗的紀錄只寫類別名稱。
+- **新增 AI 摘要供應商要一起改四處**：`AISummaryProvider` 的 case、`AISummaryService` 建立 LKAIKit client 的分支、`Config.xcconfig` (連同 `Config.example.xcconfig`) 與 Info.plist 的金鑰，以及共用模組的 `AiSummaryProviderOption`；兩邊的目錄由 `ai-summary-provider-catalog` 案例檔比對。
+    - 只有 `AISummaryService` import LKAIKit，並把它的錯誤轉成 `APIError`，再由 `SharedAiSummaryGenerator` 轉成共用模組的失敗種類；畫面與 reducer 只看失敗種類，換供應商不影響 Presentation。
 
 ## 行事曆 (EventKit)
 

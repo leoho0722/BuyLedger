@@ -19,22 +19,47 @@ enum CurrencyMetadataServiceTestSupport {}
 
 extension CurrencyMetadataServiceTestSupport {
 
-    /// 建立 HTTP client 測試使用的成功回應
+    /// 建立 HTTP client 測試使用的回應
     ///
-    /// - Parameter body: HTTP 回應內容
-    /// - Returns: 回應內容與 HTTP 200 狀態
+    /// - Parameters:
+    ///   - body: HTTP 回應內容
+    ///   - statusCode: HTTP 狀態碼，預設為成功
+    /// - Returns: 回應內容與指定的 HTTP 狀態
     /// - Throws: 固定 URL 或 `HTTPURLResponse` 無法建立時由 `#require` 丟出測試斷言錯誤
-    static func makeHTTPResponse(body: Data) throws -> (Data, HTTPURLResponse) {
+    static func makeHTTPResponse(
+        body: Data,
+        statusCode: Int = 200
+    ) throws -> (Data, HTTPURLResponse) {
         let url = try #require(URL(string: "https://example.com/resource"))
         let response = try #require(
             HTTPURLResponse(
                 url: url,
-                statusCode: 200,
+                statusCode: statusCode,
                 httpVersion: nil,
                 headerFields: nil
             )
         )
         return (body, response)
+    }
+
+    /// 建立依案例表的回應作答的 HTTP client
+    ///
+    /// - Parameter response: 要回傳的回應；`nil` 代表傳輸失敗
+    /// - Returns: 已設定回應的 HTTP client
+    /// - Throws: 回應無法建立時由 `#require` 丟出測試斷言錯誤
+    static func makeHTTPClient(
+        respondingWith response: ParityHTTPResponse?
+    ) throws -> MockHTTPClient {
+        let httpClient = MockHTTPClient()
+        if let response {
+            httpClient.dataResult = .success(
+                try Self.makeHTTPResponse(
+                    body: Data(response.body.utf8),
+                    statusCode: response.statusCode
+                )
+            )
+        }
+        return httpClient
     }
 
     /// 以指定依賴與 API key 字串建立正式幣別主檔 Service，設定來源由 API key 自動包裝

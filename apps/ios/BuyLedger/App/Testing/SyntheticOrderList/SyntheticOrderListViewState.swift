@@ -11,7 +11,7 @@ import Foundation
 #if DEBUG
 
 /// 合成訂單清單顯示的值
-struct SyntheticOrderListViewState: Equatable, Sendable {
+struct SyntheticOrderListViewState: SharedViewState, Sendable {
 
     // MARK: - Properties
 

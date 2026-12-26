@@ -11,7 +11,7 @@ import SwiftUI
 ///
 /// 離開畫面時停止訂閱但不關閉 Store；換成另一個 handle 時內容跟著重建
 struct SharedStoreContainerView<
-    ViewState: Equatable & SendableMetatype,
+    ViewState: SharedViewState,
     Intent: SendableMetatype,
     Output: SendableMetatype,
     Content: View

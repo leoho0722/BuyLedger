@@ -8,6 +8,7 @@
 import BuyLedgerShared
 import BuyLedgerSharedData
 import BuyLedgerSharedMigration
+import BuyLedgerSharedPresentation
 import Foundation
 import Testing
 
@@ -27,39 +28,79 @@ extension SharedLedgerTestSupport {
     /// - Parameters:
     ///   - directory: 放共用資料庫與照片的暫存目錄
     ///   - clockEpochMillis: 固定的現在時間；`nil` 時使用系統時間
+    ///   - timeZoneID: 固定時區的 IANA 名稱
+    ///   - firstWeekday: 固定的每週第一天，1 是週日
     ///   - requiresWriteBack: 是否要先接上寫回掛勾才能寫入
     ///   - reporter: 收畫面 Store 錯誤回報的物件
     /// - Returns: 有自己容器的共用物件
     static func makeEnvironment(
         in directory: TemporaryLedgerDirectory,
         clockEpochMillis: Int64? = nil,
+        timeZoneID: String = "Asia/Taipei",
+        firstWeekday: Int32 = 1,
         requiresWriteBack: Bool = false,
         reporter: RecordingStoreFaultReporter = RecordingStoreFaultReporter()
     ) -> SharedEnvironment {
         makeSharedEnvironment(
             configuration: directory.configuration(clockEpochMillis: clockEpochMillis),
-            bindings: makeBindings(reporter: reporter),
+            bindings: makeBindings(
+                timeZoneID: timeZoneID,
+                firstWeekday: firstWeekday,
+                reporter: reporter
+            ),
             requiresWriteBack: requiresWriteBack
         )
     }
 
-    /// 建立測試用的平台功能
+    /// 建立測試用的平台功能；能力都是固定內容的替身，不連網也不讀 `UserDefaults`
     ///
-    /// - Parameter reporter: 收畫面 Store 錯誤回報的物件
-    /// - Returns: 以 `reporter` 組成的平台功能
+    /// - Parameters:
+    ///   - timeZoneID: 固定時區的 IANA 名稱
+    ///   - firstWeekday: 固定的每週第一天，1 是週日
+    ///   - reporter: 收畫面 Store 錯誤回報的物件
+    ///   - aiSummary: AI 摘要相關的能力，預設不送出任何片段
+    /// - Returns: 以 `reporter` 與替身組成的平台功能
     static func makeBindings(
-        reporter: RecordingStoreFaultReporter = RecordingStoreFaultReporter()
+        timeZoneID: String = "Asia/Taipei",
+        firstWeekday: Int32 = 1,
+        reporter: any SharedPresentation.StoreFaultReporter = RecordingStoreFaultReporter(),
+        aiSummary: IosAiSummaryBindings = IosAiSummaryBindings(
+            generator: StubAiSummaryGenerator(),
+            credentialReader: StubBuiltInCredentialReader()
+        )
     ) -> IosPlatformBindings {
-        IosPlatformBindings(storeFaultReporter: reporter)
+        IosPlatformBindings(
+            storeFaultReporter: reporter,
+            network: IosNetworkBindings(
+                exchangeRates: StubExchangeRateProvider(),
+                currencyCatalog: StubCurrencyCatalogProvider()
+            ),
+            aiSummary: aiSummary,
+            device: IosDeviceBindings(
+                preferences: InMemoryPreferenceStorage(),
+                biometrics: StubBiometricAuthenticator(),
+                calendar: StubLedgerCalendarSource(
+                    timeZoneID: timeZoneID,
+                    firstWeekday: firstWeekday
+                ),
+                environmentEvents: StubAppEnvironmentEvents()
+            )
+        )
     }
 
     /// 建立空的共用資料庫後執行測試，結束時關閉並刪除
     ///
     /// - Parameters:
+    ///   - clockEpochMillis: 固定的現在時間
+    ///   - timeZoneID: 固定時區的 IANA 名稱
+    ///   - firstWeekday: 固定的每週第一天，1 是週日
     ///   - requiresWriteBack: 是否要先接上寫回掛勾才能寫入
     ///   - body: 使用共用物件的測試
     /// - Throws: 建立資料庫、`body` 或刪除目錄失敗時丟出錯誤
     static func withLedger(
+        clockEpochMillis: Int64 = 1_700_000_000_000,
+        timeZoneID: String = "Asia/Taipei",
+        firstWeekday: Int32 = 1,
         requiresWriteBack: Bool = false,
         _ body: (KotlinReference<SharedEnvironment>) async throws -> Void
     ) async throws {
@@ -67,7 +108,9 @@ extension SharedLedgerTestSupport {
         let environment = KotlinReference(
             makeEnvironment(
                 in: directory,
-                clockEpochMillis: 1_700_000_000_000,
+                clockEpochMillis: clockEpochMillis,
+                timeZoneID: timeZoneID,
+                firstWeekday: firstWeekday,
                 requiresWriteBack: requiresWriteBack
             )
         )

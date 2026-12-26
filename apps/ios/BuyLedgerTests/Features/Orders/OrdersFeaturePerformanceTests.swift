@@ -9,7 +9,7 @@ import XCTest
 
 @testable import BuyLedger
 
-/// 訂單清單篩選、總覽統計與類別分組的效能測試，以 `ContinuousClock` 計時，耗時超過退化門檻即失敗
+/// 訂單清單篩選與類別分組的效能測試，以 `ContinuousClock` 計時，耗時超過退化門檻即失敗
 final class OrdersFeaturePerformanceTests: XCTestCase {
 
     // MARK: - Properties
@@ -80,27 +80,6 @@ final class OrdersFeaturePerformanceTests: XCTestCase {
 
         // Then
         assertNoRegression(elapsed, label: "testFilteredOrders_千筆訂單全部篩選同時套用_耗時未超過退化門檻")
-    }
-
-    /// 驗證 1,000 筆訂單的總覽統計，連續 20 次建立 `DashboardStats` 的耗時未超過退化門檻
-    func testDashboardStats_千筆訂單_耗時未超過退化門檻() {
-        // Given
-        let orders = makeOrders(count: 1_000)
-
-        // When
-        let elapsed = Self.clock.measure {
-            for _ in 0..<20 {
-                _ = DashboardStats(
-                    orders: orders,
-                    monthlyGoal: 10_000,
-                    referenceDate: TestEnvironment.fixedNow,
-                    calendar: TestEnvironment.fixedCalendar()
-                )
-            }
-        }
-
-        // Then
-        assertNoRegression(elapsed, label: "testDashboardStats_千筆訂單_耗時未超過退化門檻")
     }
 
     /// 驗證 1,000 筆訂單、50 類別、20 開團的類別分組，連續 20 輪分組後分別以空搜尋文字與「類別」顯示，耗時未超過小規模退化門檻

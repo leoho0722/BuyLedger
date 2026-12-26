@@ -4,6 +4,7 @@ import kotlin.time.Instant
 import kotlinx.datetime.DateTimeUnit
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.TimeZone
+import kotlinx.datetime.TimeZoneContext
 import kotlinx.datetime.atStartOfDayIn
 import kotlinx.datetime.plus
 import kotlinx.datetime.toLocalDateTime
@@ -44,4 +45,22 @@ public data class LedgerCalendar(val timeZone: TimeZone, val firstWeekday: Int) 
      */
     public fun adding(value: Int, unit: DateTimeUnit.DateBased, instant: Instant): Instant =
         instant.plus(value, unit, timeZone)
+
+    /** 由平台提供的設定值建立日曆 */
+    public companion object {
+
+        /**
+         * 以時區識別碼與週起始日建立日曆
+         *
+         * @param timeZoneId 時區識別碼，例如 `Asia/Taipei`
+         * @param firstWeekday 一週的第一天，1 是週日，7 是週六
+         * @return 建立好的日曆；查不到時區或 [firstWeekday] 不在 1 到 7 時是 `null`
+         */
+        public fun from(timeZoneId: String, firstWeekday: Int): LedgerCalendar? {
+            if (firstWeekday !in 1..7) return null
+
+            val timeZone = TimeZoneContext.System.getOrNull(timeZoneId) ?: return null
+            return LedgerCalendar(timeZone, firstWeekday)
+        }
+    }
 }

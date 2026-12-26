@@ -10,7 +10,7 @@ import Testing
 
 @testable import BuyLedger
 
-/// `AISummaryService` 的單元測試，以替身 `URLProtocol` 與設定來源取代網路與正式設定
+/// `AISummaryService` 的單元測試，以替身 `URLProtocol` 取代網路
 struct AISummaryServiceTests {
 
     /// 驗證 `previewValue` 的 `streamSummary` 依序輸出固定的五段 Markdown 摘要片段
@@ -282,25 +282,6 @@ struct AISummaryServiceTests {
         // Then
         let error = try #require(actualError as? APIError)
         #expect(Self.classification(of: error) == scenario.expectedClassification)
-    }
-
-    /// 驗證 `apiKey(.anthropic)` 向設定來源查詢一次 `ANTHROPIC_API_KEY`，並回傳該來源提供的值
-    @Test
-    func apiKey_設定來源含Anthropic金鑰_回傳金鑰並記錄查詢鍵() {
-        // Given
-        let configurationStore = MockAppConfigurationStore()
-        configurationStore.stringResult = ["ANTHROPIC_API_KEY": "anthropic-test-key"]
-        let service = AISummaryServiceTestSupport.makeService(
-            configurationStore: configurationStore
-        )
-
-        // When
-        let apiKey = service.apiKey(.anthropic)
-
-        // Then
-        #expect(apiKey == "anthropic-test-key")
-        #expect(configurationStore.stringCallCount == 1)
-        #expect(configurationStore.stringReceivedArguments == ["ANTHROPIC_API_KEY"])
     }
 }
 

@@ -33,7 +33,10 @@ struct SharedBridgeTests {
 
         // When
         let results = [
-            AppLaunchConfigurator.startSharedContainer(configuration: directory.configuration()),
+            AppLaunchConfigurator.startSharedContainer(
+                configuration: directory.configuration(),
+                bindings: SharedLedgerTestSupport.makeBindings()
+            ),
             initKoin(
                 configuration: directory.configuration(clockEpochMillis: 1_000),
                 bindings: SharedLedgerTestSupport.makeBindings()

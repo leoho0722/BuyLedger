@@ -164,9 +164,9 @@ struct OrdersFeatureRequestPresentationTests {
         #expect(destination == .alert(OrdersPresentationFeatureTestSupport.aiDisabledAlert()))
     }
 
-    /// 驗證 AI 摘要已啟用時，呈現帶模型與提示文字的摘要狀態，提示內容涵蓋清單目前的所有類別
+    /// 驗證 AI 摘要已啟用時，要求產生帶模型與提示文字的摘要，提示內容涵蓋清單目前的所有類別
     ///
-    /// - Throws: 呈現的目的地不是 AI 摘要時由 `#require` 丟出
+    /// - Throws: 結果不是產生 AI 摘要時由 `#require` 丟出
     @Test
     func requestOutcome_AI摘要已啟用_呈現帶模型與提示文字的摘要() throws {
         // Given
@@ -193,8 +193,7 @@ struct OrdersFeatureRequestPresentationTests {
         let outcome = state.requestOutcome(for: .aiSummary, context: nil, formID: nil)
 
         // Then
-        let destination = try #require(presentedDestination(outcome))
-        let summary = try #require(aiSummaryState(of: destination))
+        let summary = try #require(summaryRequest(of: outcome))
         #expect(summary.model == "test-model")
         #expect(summary.prompt.contains("(涵蓋目前列表所有類別)"))
         #expect(summary.prompt.contains("- [測試類別] 測試品項 x2 @ 100 TWD"))
@@ -259,16 +258,14 @@ private extension OrdersFeatureRequestPresentationTests {
         return merge
     }
 
-    /// 取出目的地中的 AI 摘要狀態，其他種類的目的地為 `nil`
+    /// 取出 `.presentAISummary` 結果中要產生的摘要，其他結果為 `nil`
     ///
-    /// - Parameter destination: 要查詢的呈現目的地
-    /// - Returns: AI 摘要的狀態
-    func aiSummaryState(
-        of destination: OrdersPresentationFeature.Destination.State
-    ) -> AISummaryFeature.State? {
-        guard case .aiSummary(let summary) = destination else {
+    /// - Parameter outcome: `requestOutcome` 回傳的請求結果
+    /// - Returns: 要產生的 AI 摘要
+    func summaryRequest(of outcome: OrdersRequestOutcome) -> AISummaryStoreFactory.Request? {
+        guard case .presentAISummary(let request) = outcome else {
             return nil
         }
-        return summary
+        return request
     }
 }

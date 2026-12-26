@@ -9,6 +9,7 @@ import ComposableArchitecture
 import SnapshotTesting
 import SwiftUI
 import Testing
+import UIKit
 
 @testable import BuyLedger
 
@@ -141,29 +142,22 @@ struct SnapshotSharedTests {
         assertSnapshot(of: view, as: .image(drawHierarchyInKeyWindow: true))
     }
 
+    // spectra-scenario: shared-presentation-store / Previewing a screen
     /// 驗證 AI 總結完成後顯示 Markdown 格式的摘要內容，底部附 AI 免責膠囊，畫面符合基準圖
     ///
     /// - Note: 基準只涵蓋 `.finished` 與 `.failed`
-    /// - Note: `.idle`、`.streaming` 顯示進度轉圈，不是靜態畫面，因此不列入基準
-    /// - Note: 使用 `EmptyReducer`，`.task` 不會觸發 `AISummaryService`
+    /// - Note: `.streaming` 顯示進度轉圈，不是靜態畫面，因此不列入基準
     /// - Note: 尺寸為 iPhone 直向 393 × 852
     @Test
     func aiSummaryView_總結完成_顯示摘要內容() {
         // Given
-        var state = AISummaryFeature.State(
-            prompt: "範例 prompt",
-            provider: .anthropic,
-            model: "claude-haiku-5-5"
+        let viewState = AISummaryViewState(
+            summaryText: "# 商品摘要\n\n已取得的部分內容",
+            phase: .finished(isTruncated: false)
         )
-        state.phase = .finished
-        state.summaryText = "# 商品摘要\n\n已取得的部分內容"
 
         // When
-        let view = AISummaryView(
-            store: Store(initialState: state) {
-                EmptyReducer()
-            }
-        )
+        let view = AISummaryView(viewState: viewState, send: { _ in })
             .environment(\.locale, AppLanguage.traditionalChinese.locale)
             .frame(width: 393, height: 852)
 
@@ -174,29 +168,88 @@ struct SnapshotSharedTests {
     /// 驗證 AI 總結失敗時顯示失敗說明與重試鈕，不顯示摘要內容，畫面符合基準圖
     ///
     /// - Note: 重試鈕為 `.borderedProminent`，於 key window 渲染
-    /// - Note: 使用 `EmptyReducer`
     /// - Note: 尺寸為 iPhone 直向 393 × 852
     @Test
     func aiSummaryView_總結失敗_顯示重試鈕() {
         // Given
-        var state = AISummaryFeature.State(
-            prompt: "範例 prompt",
-            provider: .anthropic,
-            model: "claude-haiku-5-5"
+        let viewState = AISummaryViewState(
+            summaryText: "",
+            phase: .failed(message: "ai.summary.message.summaryFailedTry")
         )
-        state.phase = .failed
-        state.errorMessage = "ai.summary.message.summaryFailedTry"
 
         // When
-        let view = AISummaryView(
-            store: Store(initialState: state) {
-                EmptyReducer()
-            }
-        )
+        let view = AISummaryView(viewState: viewState, send: { _ in })
             .environment(\.locale, AppLanguage.traditionalChinese.locale)
             .frame(width: 393, height: 852)
 
         // Then
         assertSnapshot(of: view, as: .image(drawHierarchyInKeyWindow: true))
+    }
+
+    /// 驗證深色外觀與最大字級時，揭露、摘要、截斷說明與 AI 提醒都看得到，畫面符合基準圖
+    ///
+    /// - Note: 以逾時截斷的摘要涵蓋完成後的全部內容
+    /// - Note: 最大字級整頁改為捲動，高度加到 2400 露出全部內容
+    ///
+    /// - Parameter variant: 要驗證的外觀與字級
+    @Test("AI 總結的深色外觀與最大字級", arguments: AISummaryAppearanceVariant.allCases)
+    func aiSummaryView_不同外觀與字級_文字都看得到(variant: AISummaryAppearanceVariant) {
+        // Given
+        let viewState = AISummaryViewState(
+            summaryText: "# 商品摘要\n\n- **藍牙耳機** x3\n- **保溫瓶** x2",
+            phase: .finished(isTruncated: true)
+        )
+
+        // When
+        let view = AISummaryView(viewState: viewState, send: { _ in })
+            .environment(\.locale, AppLanguage.traditionalChinese.locale)
+            .environment(\.colorScheme, variant.colorScheme)
+            .environment(\.dynamicTypeSize, variant.dynamicTypeSize)
+            .frame(width: 393, height: variant.height)
+
+        // Then
+        assertSnapshot(
+            of: view,
+            as: .image(
+                drawHierarchyInKeyWindow: true,
+                traits: UITraitCollection(userInterfaceStyle: variant.interfaceStyle)
+            ),
+            named: variant.rawValue
+        )
+    }
+}
+
+// MARK: - Nested Types
+
+extension SnapshotSharedTests {
+
+    /// AI 總結要驗證的外觀與字級
+    enum AISummaryAppearanceVariant: String, CaseIterable, Sendable {
+
+        /// 深色外觀，字級不變
+        case dark
+
+        /// 支援範圍內最大的字級 (AX3)，淺色外觀
+        case largestText
+
+        /// 顏色的外觀
+        var colorScheme: ColorScheme {
+            self == .dark ? .dark : .light
+        }
+
+        /// 解析動態色彩時使用的外觀
+        var interfaceStyle: UIUserInterfaceStyle {
+            self == .dark ? .dark : .light
+        }
+
+        /// 文字大小
+        var dynamicTypeSize: DynamicTypeSize {
+            self == .largestText ? .accessibility3 : .large
+        }
+
+        /// 看得到全部內容的高度
+        var height: CGFloat {
+            self == .largestText ? 1_800 : 852
+        }
     }
 }

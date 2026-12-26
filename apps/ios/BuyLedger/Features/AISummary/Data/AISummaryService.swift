@@ -10,7 +10,7 @@ import Foundation
 import LKAIKit
 import OSLog
 
-/// AI 摘要串流與 API 金鑰讀取入口；正式實作在 `liveValue`、Preview 假資料在 `previewValue`、測試預設值在 `testValue`
+/// AI 摘要的串流入口；正式實作在 `liveValue`、Preview 假資料在 `previewValue`、測試預設值在 `testValue`
 struct AISummaryService: Sendable {
 
     // MARK: - Properties
@@ -29,12 +29,6 @@ struct AISummaryService: Sendable {
     /// - Note: Service 內建立的 `Task` 只為把 LKAIKit 串流接到回傳的 `AsyncThrowingStream`，
     ///   生命週期只由 `onTermination` 取消，不另外保存
     var streamSummary: StreamSummary
-
-    /// 讀取指定供應商的 API 金鑰
-    ///
-    /// - Parameter provider: 要讀取金鑰的 AI 供應商
-    /// - Returns: 設定的 API 金鑰，未設定時回傳 `nil`
-    var apiKey: APIKey
 }
 
 // MARK: - Nested Types
@@ -48,21 +42,17 @@ extension AISummaryService {
         _ model: String,
         _ apiKey: String
     ) -> AsyncThrowingStream<String, any Error>
-
-    /// `apiKey` 的函式型別
-    typealias APIKey = @Sendable (_ provider: AISummaryProvider) -> String?
 }
 
 // MARK: - DependencyKey
 
 extension AISummaryService: DependencyKey {
 
-    /// 正式 App 經注入的 `URLSession` 呼叫 LKAIKit 串流摘要，並從設定來源讀取金鑰
+    /// 正式 App 經注入的 `URLSession` 呼叫 LKAIKit 串流摘要
     ///
-    /// - Note: 必須是 computed property，測試以 `withDependencies` 換掉 `urlSession` 與設定來源
+    /// - Note: 必須是 computed property，測試以 `withDependencies` 換掉 `urlSession`
     static var liveValue: Self {
         @Dependency(\.urlSession) var urlSession
-        @Dependency(\.appConfigurationStore) var configurationStore
 
         return Self(
             streamSummary: { prompt, provider, model, apiKey in
@@ -91,16 +81,13 @@ extension AISummaryService: DependencyKey {
                         task.cancel()
                     }
                 }
-            },
-            apiKey: {
-                configurationStore.string(forKey: $0.apiKeyConfigurationKey)
             }
         )
     }
 
     #if DEBUG
 
-    /// Preview 使用固定的 Markdown 摘要與 API 金鑰
+    /// Preview 使用固定的 Markdown 摘要
     static var previewValue: Self {
         assert(
             RuntimeEnvironment.allowsPreviewStub,
@@ -121,14 +108,13 @@ extension AISummaryService: DependencyKey {
                     }
                     continuation.finish()
                 }
-            },
-            apiKey: { _ in "preview-stub-key" }
+            }
         )
     }
 
     #endif
 
-    /// 測試預設值；每個 closure 都必須由測試明確覆寫
+    /// 測試預設值；`streamSummary` 必須由測試明確覆寫
     static var testValue: Self {
         let emptyStream = AsyncThrowingStream<String, any Error> {
             $0.finish()
@@ -138,8 +124,7 @@ extension AISummaryService: DependencyKey {
             streamSummary: unimplemented(
                 "AISummaryService.streamSummary",
                 placeholder: emptyStream
-            ),
-            apiKey: unimplemented("AISummaryService.apiKey", placeholder: nil)
+            )
         )
     }
 }
@@ -154,7 +139,7 @@ private extension AISummaryService {
     ///   - stream: LKAIKit 回傳的對話事件串流
     ///   - continuation: 摘要文字串流的 continuation
     /// - Note: 收到結束事件即結束；結束原因不是完成時只記錄原因到診斷紀錄，不記錄內容
-    /// - Note: 失敗先依錯誤種類記錄不含網址的摘要，再依 `apiError(from:)` 轉成 `APIError`；
+    /// - Note: 失敗先記錄錯誤的種類，再依 `apiError(from:)` 轉成 `APIError`；
     ///   呼叫被取消 (如 sheet 關閉) 視為正常結束
     static func relay(
         _ stream: LKAIChatStream,
@@ -192,13 +177,13 @@ private extension AISummaryService {
         }
     }
 
-    /// 依錯誤種類記錄串流失敗的摘要，只記種類名稱與不含網址的細節
+    /// 記錄串流失敗的種類，不記錄供應商的說明、提示內容或模型回覆
     ///
     /// - Parameter error: LKAIKit 丟出的錯誤
     /// - Note: 為什麼是 `static`：呼叫點在 `liveValue` 建立的 closure 內，沒有實例可用
     /// - Note: `.transport` 只記 `URLError` 的代碼，`URLError` 的描述含完整請求網址
-    /// - Note: `.invalidResponse` 的原因可能包住含網址的錯誤，只記種類名稱
-    /// - Note: `.invalidRequest` 與 `.refused` 的細節可能引用使用者內容，標為 private
+    /// - Note: `.invalidRequest`、`.refused` 與 `.invalidResponse` 帶的文字可能引用使用者內容或網址，
+    ///   只記種類名稱
     /// - Note: 呼叫被取消不是失敗，不記錄
     static func logFailure(of error: LKAIError) {
         let logger = AppLogger.inference
@@ -221,11 +206,11 @@ private extension AISummaryService {
         case .serviceUnavailable:
             logger.error("AI 摘要串流失敗：serviceUnavailable")
 
-        case .invalidRequest(let message):
-            logger.error("AI 摘要串流失敗：invalidRequest，細節 \(message ?? "無", privacy: .private)")
+        case .invalidRequest:
+            logger.error("AI 摘要串流失敗：invalidRequest")
 
-        case .refused(let detail):
-            logger.error("AI 摘要串流失敗：refused，細節 \(detail ?? "無", privacy: .private)")
+        case .refused:
+            logger.error("AI 摘要串流失敗：refused")
 
         case .transport(let underlying):
             logger.error(
@@ -283,7 +268,7 @@ private extension AISummaryService {
 
 extension DependencyValues {
 
-    /// 供 reducer 以 `@Dependency(\.aiSummaryService)` 取得的 AI Summary Service
+    /// 交給共用模組的摘要能力以 `@Dependency(\.aiSummaryService)` 取得的 AI Summary Service
     var aiSummaryService: AISummaryService {
         get { self[AISummaryService.self] }
         set { self[AISummaryService.self] = newValue }

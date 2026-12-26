@@ -136,6 +136,39 @@ extension BLUITestConfiguration {
         }
     }
 
+    /// 檔案資料庫的位置，依種子 profile 分開；使用記憶體資料庫時沒有這個檔案
+    var persistentStoreURL: URL {
+        .applicationSupportDirectory
+            .appending(path: "BuyLedgerUITest/\(seedProfile.rawValue).store")
+    }
+
+    /// 啟動時的使用者設定：從預設值開始，依啟動參數改變語言、預設幣別、月目標、AI 總結與 App 鎖定
+    var initialSettings: SettingsSnapshot {
+        var snapshot = SettingsSnapshot.default
+
+        // `language` 為 `nil` 代表不覆寫，沿用 `SettingsSnapshot` 的預設語言
+        if let language {
+            snapshot.language = AppLanguage(storedValue: language.rawValue)
+        }
+
+        if let defaultCurrencyCode {
+            snapshot.defaultCurrency = CurrencyCode(rawValue: defaultCurrencyCode)
+        }
+
+        if let monthlyProfitGoalTWD {
+            snapshot.monthlyProfitGoalTWD = Decimal(monthlyProfitGoalTWD)
+        }
+
+        if shouldUseAISummary {
+            snapshot.isAISummaryEnabled = true
+        }
+
+        if isAppLockEnabled {
+            snapshot.isBiometricUnlockEnabled = true
+        }
+        return snapshot
+    }
+
     /// 資料遷移的檔案位置；記憶體資料庫使用暫存目錄，檔案資料庫放在它的旁邊
     var migrationFileLocations: MigrationFileLocations {
         let rootDirectory: URL
@@ -281,7 +314,12 @@ private extension BLUITestConfiguration {
         in arguments: [String]
     ) -> Duration? {
         let flag = "-BLUITestReadDelaySeconds"
-        guard loadFailure == .ordersDelayed || loadFailure == .exchangeRatesDelayed else {
+        let delayedFailures: [BLUITestLoadFailure] = [
+            .ordersDelayed,
+            .ordersFirstReadOnly,
+            .exchangeRatesDelayed,
+        ]
+        guard delayedFailures.contains(loadFailure) else {
             if arguments.contains(flag) {
                 warn("\(flag) 沒有可套用的延遲情境，忽略此旗標")
             }

@@ -438,11 +438,18 @@ private extension XCUIElement {
     /// - Returns: 是否已送出點擊
     /// - Note: 完成鍵存在但不可點時點其框線中心
     func tapDoneIfFullKeyboard(in app: XCUIApplication, timeout: TimeInterval) -> Bool {
-        _ = waitUntilHittable(timeout: timeout) // 等待完成鍵載入，但逾時仍依鍵盤狀態嘗試點擊
-        guard app.waitForStableFullKeyboard(timeout: timeout), exists else {
+        guard app.waitForStableFullKeyboard(timeout: timeout) else {
             return false
         }
-        if isHittableOnScreen {
+        // 完成鍵跟著鍵盤升起；鍵盤還在移動時判斷可點性，XCTest 會記錄失敗
+        _ = pollFrameStable(requiredSamples: 2, sampleInterval: 0.1, timeout: timeout) {
+            app.presentedKeyboardFrame
+        }
+        let isHittable = waitUntilHittable(timeout: timeout)
+        guard exists else {
+            return false
+        }
+        if isHittable {
             tap()
         } else {
             coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).tap()

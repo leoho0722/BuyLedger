@@ -5,6 +5,7 @@
 //  Created by Leo Ho on 2026/10/5.
 //
 
+import LeoKit
 import SwiftUI
 
 /// 分析頁的下單熱力圖卡，以過去 N 週的星期與週次格狀顯示每天的下單筆數
@@ -12,7 +13,10 @@ struct InsightsHeatmapCard: View {
 
     // MARK: - Properties
 
-    /// 熱力圖單一格子的高度，隨字級縮放 (以 `.caption2` 為基準)
+    /// 目前的動態字級，無障礙字級時週次欄固定寬度並可左右捲動
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+
+    /// 熱力圖單一格子的高度，隨字級縮放 (以 `.caption2` 為基準)；可捲動時也作為欄寬
     @ScaledMetric(relativeTo: .caption2) private var heatmapCellHeight: CGFloat = 30
 
     /// 熱力圖左側星期欄寬，隨字級縮放 (以 `.caption` 為基準)
@@ -28,13 +32,12 @@ struct InsightsHeatmapCard: View {
 
     /// 卡片骨架，由上而下是標題與格狀熱力圖
     var body: some View {
-        BLCard {
-            VStack(alignment: .leading, spacing: BLSpacing.medium) {
+        LKCard {
+            VStack(alignment: .leading, spacing: LKSpacing.spacing12) {
                 title
 
-                grid
+                heatmapGrid
             }
-            .frame(maxWidth: .infinity, alignment: .leading)
         }
     }
 }
@@ -51,45 +54,94 @@ private extension InsightsHeatmapCard {
                 defaultValue: "\(weekCount)"
             )
         )
-        .font(BLTypographyStyle.subhead.font.weight(.semibold))
-        .foregroundStyle(.blLabel)
+        .font(LKFont.label)
+        .foregroundStyle(LKColor.textPrimary)
     }
 
-    /// 格狀熱力圖：第一列為週次標籤，其後每個星期一列，並附整圖的無障礙摘要
-    var grid: some View {
-        LazyVGrid(columns: columns, spacing: 6) {
+    /// 格狀熱力圖，依字級切換版面，並附整圖的無障礙摘要
+    var heatmapGrid: some View {
+        gridLayout
+            // 整圖摘要：讓使用者不必逐格走過就能理解這張圖的範圍與規模
+            .accessibilityElement(children: .contain)
+            .accessibilityLabel(
+                Text(
+                    LocalizedStringResource(
+                        "insights.chart.accessibility.heatmapSummary",
+                        defaultValue: "\(weekCount)\(maxCount)"
+                    )
+                )
+            )
+            .accessibilityIdentifier(BLAccessibilityID.Insights.heatmap)
+    }
+
+    /// 標準字級時各週平分卡片寬度，無障礙字級時改為可左右捲動
+    @ViewBuilder
+    var gridLayout: some View {
+        if dynamicTypeSize.isAccessibilitySize {
+            scrollableGrid
+        } else {
+            fittedGrid
+        }
+    }
+
+    /// 塞滿卡片寬度的熱力圖：第一列為週次標籤，其後每個星期一列
+    var fittedGrid: some View {
+        LazyVGrid(columns: columns, spacing: LKSpacing.spacing4) {
             cornerSpacer
+                .frame(width: heatmapWeekdayColumnWidth)
 
             weekLabels
 
             gridCells
         }
-        // 整圖摘要：讓使用者不必逐格走過就能理解這張圖的範圍與規模
-        .accessibilityElement(children: .contain)
-        .accessibilityLabel(
-            Text(
-                LocalizedStringResource(
-                    "insights.chart.accessibility.heatmapSummary",
-                    defaultValue: "\(weekCount)\(maxCount)"
-                )
-            )
-        )
-        .accessibilityIdentifier(BLAccessibilityID.Insights.heatmap)
     }
 
-    /// 週次標籤列最左側的空格，與星期欄對齊
+    /// 星期欄固定在左側，各週為固定欄寬並可左右捲動，開啟時停在最近的週次
+    var scrollableGrid: some View {
+        HStack(alignment: .top, spacing: LKSpacing.spacing8) {
+            VStack(alignment: .leading, spacing: LKSpacing.spacing4) {
+                cornerSpacer
+
+                ForEach(weekdayLabels.indices, id: \.self) {
+                    weekdayColumnLabel($0)
+                        .frame(height: heatmapCellHeight)
+                }
+            }
+
+            ScrollView(.horizontal) {
+                VStack(spacing: LKSpacing.spacing4) {
+                    scrollableWeekLabels
+
+                    ForEach(weekdayLabels.indices, id: \.self) {
+                        scrollableRow(weekday: $0)
+                    }
+                }
+            }
+            .defaultScrollAnchor(.trailing, for: .initialOffset)
+        }
+    }
+
+    /// 週次標籤列最左側的空格，高度與週次標籤相同
     var cornerSpacer: some View {
         Text(verbatim: " ")
-            .frame(width: heatmapWeekdayColumnWidth)
+            .font(LKFont.caption)
     }
 
-    /// 週次標籤列，W1 為最早的一週
+    /// 塞滿版面的週次標籤列，W1 為最早的一週
     var weekLabels: some View {
         ForEach(0..<weekCount, id: \.self) {
-            Text(verbatim: "W\($0 + 1)")
+            weekLabel($0)
                 .frame(maxWidth: .infinity)
-                .blTextStyle(.caption2)
-                .foregroundStyle(.blSecondaryLabel)
+        }
+    }
+
+    /// 可捲動版面的週次標籤列
+    var scrollableWeekLabels: some View {
+        HStack(spacing: LKSpacing.spacing4) {
+            ForEach(0..<weekCount, id: \.self) {
+                weekLabel($0)
+                    .frame(width: heatmapCellHeight)
+            }
         }
     }
 
@@ -98,6 +150,29 @@ private extension InsightsHeatmapCard {
         // 攤平成單層 `ForEach`，確保 `LazyVGrid` 正確建立 cell
         ForEach(0..<(7 * (weekCount + 1)), id: \.self) {
             cell(at: $0)
+        }
+    }
+
+    /// 組出單一週次標籤
+    ///
+    /// - Parameter week: 由 0 起算的週次
+    /// - Returns: 週次標籤
+    func weekLabel(_ week: Int) -> some View {
+        Text(verbatim: "W\(week + 1)")
+            .font(LKFont.caption)
+            .foregroundStyle(LKColor.textSecondary)
+    }
+
+    /// 組出可捲動版面中一個星期的各週熱力格
+    ///
+    /// - Parameter weekday: 0 為週一、6 為週日
+    /// - Returns: 一列熱力格
+    func scrollableRow(weekday: Int) -> some View {
+        HStack(spacing: LKSpacing.spacing4) {
+            ForEach(0..<weekCount, id: \.self) {
+                heatmapCell(week: $0, weekday: weekday)
+                    .frame(width: heatmapCellHeight)
+            }
         }
     }
 
@@ -112,12 +187,9 @@ private extension InsightsHeatmapCard {
 
         if column == 0 {
             weekdayColumnLabel(weekday)
+                .frame(width: heatmapWeekdayColumnWidth, alignment: .leading)
         } else {
-            heatmapCell(
-                count: heatmap.cells[InsightsHeatmap.Key(week: column - 1, weekday: weekday)] ?? 0,
-                weekdayLabel: weekdayLabels[weekday],
-                week: column
-            )
+            heatmapCell(week: column - 1, weekday: weekday)
         }
     }
 
@@ -127,32 +199,31 @@ private extension InsightsHeatmapCard {
     /// - Returns: 星期標籤
     func weekdayColumnLabel(_ weekday: Int) -> some View {
         Text(weekdayLabels[weekday])
-            .frame(width: heatmapWeekdayColumnWidth, alignment: .leading)
-            .blTextStyle(.caption)
-            .foregroundStyle(.blSecondaryLabel)
+            .font(LKFont.caption)
+            .foregroundStyle(LKColor.textSecondary)
     }
 
     /// 組出熱力圖單一格子，顏色深淺依訂單筆數相對於最高筆數而定
     ///
     /// - Parameters:
-    ///   - count: 訂單筆數
-    ///   - weekdayLabel: 星期縮寫，供無障礙朗讀
-    ///   - week: 第幾週，由 1 起算，供無障礙朗讀
+    ///   - week: 由 0 起算的週次
+    ///   - weekday: 0 為週一、6 為週日
     /// - Returns: 熱力格
     @ViewBuilder
-    func heatmapCell(count: Int, weekdayLabel: String, week: Int) -> some View {
+    func heatmapCell(week: Int, weekday: Int) -> some View {
+        let count = heatmap.cells[InsightsHeatmap.Key(week: week, weekday: weekday)] ?? 0
         let depth = BLHeatmapDepth.depth(for: count, maxCount: maxCount)
 
-        // 明確設定高度撐起格子，因為 `RoundedRectangle` 沒有 intrinsic size，
+        // 明確設定高度撐起格子，因為形狀沒有 intrinsic size，
         // 在 `LazyVGrid` 中靠 `aspectRatio` 會被旁邊 `Text` 那列壓成 0 高度而完全不顯示
-        RoundedRectangle(cornerRadius: 4, style: .continuous)
+        LKShape.xs
             .frame(maxWidth: .infinity)
             .frame(height: heatmapCellHeight)
-            .foregroundStyle(depth?.background ?? .blFillQuaternary)
+            .foregroundStyle(depth?.background ?? LKColor.bgSubtle)
             .overlay {
                 if let depth {
                     Text(verbatim: "\(count)")
-                        .font(BLTypographyStyle.caption2.font.weight(.semibold))
+                        .font(LKFont.labelSm)
                         .foregroundStyle(depth.numeral)
                         .accessibilityHidden(true)
                 }
@@ -164,7 +235,7 @@ private extension InsightsHeatmapCard {
                 Text(
                     LocalizedStringResource(
                         "insights.chart.accessibility.weekdayWeek",
-                        defaultValue: "\(weekdayLabel)\(week)"
+                        defaultValue: "\(weekdayLabels[weekday])\(week + 1)"
                     )
                 )
             )
@@ -190,8 +261,11 @@ private extension InsightsHeatmapCard {
 
     /// 格狀圖的欄配置：固定寬度的星期欄，加上每週一個等寬欄
     var columns: [GridItem] {
-        [GridItem(.fixed(heatmapWeekdayColumnWidth), spacing: 6)]
-            + Array(repeating: GridItem(.flexible(), spacing: 6), count: weekCount)
+        [GridItem(.fixed(heatmapWeekdayColumnWidth), spacing: LKSpacing.spacing4)]
+            + Array(
+                repeating: GridItem(.flexible(), spacing: LKSpacing.spacing4),
+                count: weekCount
+            )
     }
 
     /// 整張熱力圖中最高的單日訂單筆數，沒有資料時為 1

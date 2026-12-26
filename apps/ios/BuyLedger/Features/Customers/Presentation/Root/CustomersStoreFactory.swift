@@ -121,13 +121,14 @@ private extension CustomersStoreFactory {
     static func source(
         of facade: SharedPresentation.customers.CustomersStoreFacade
     ) -> Source {
-        Source(
+        let reader = SharedFieldReader(screenName: "客戶頁")
+        return Source(
             state: facade.state,
             outputSequence: facade.outputSequence,
             currentState: {
                 facade.currentState()
             },
-            makeViewState: { CustomersViewState($0) },
+            makeViewState: { CustomersViewState($0, reader: reader) },
             send: { facade.send(intent: $0) },
             takeOutputs: {
                 facade.takeOutputs().map { CustomersViewOutput($0) }

@@ -195,7 +195,6 @@ extension MigrationTestDevice {
     ///   - availableCapacity: 裝置剩下的空間，`nil` 代表讀不到
     ///   - readAvailableCapacity: 取代 `availableCapacity`，讓同一次啟動途中的剩餘空間可以改變
     ///   - calendar: 判斷是否同一天的曆法與時區
-    ///   - monthlyFormulaProbe: 對照各月份合計的方式，預設和正式程式相同
     ///   - database: 取代 SwiftData 資料庫的物件，`nil` 時使用裝置上的資料庫
     ///   - requiresWriteBack: 是否和正式程式一樣，要先接上寫回掛勾才能寫入共用資料庫
     /// - Returns: 遷移的組裝
@@ -206,7 +205,6 @@ extension MigrationTestDevice {
         availableCapacity: Int64? = 1_000_000_000,
         readAvailableCapacity: (@Sendable () -> Int64?)? = nil,
         calendar: Calendar = TestEnvironment.fixedCalendar(),
-        monthlyFormulaProbe: MonthlyFormulaProbe = DashboardFormulaProbe(monthlyGoal: 0).probe,
         database: (any BuyLedgerDatabaseProtocol)? = nil,
         requiresWriteBack: Bool = false
     ) -> MigrationAssembly {
@@ -225,7 +223,6 @@ extension MigrationTestDevice {
             calendar: calendar,
             now: { time },
             makeUUID: { uuid() },
-            monthlyFormulaProbe: monthlyFormulaProbe,
             recordSummary: { [recordedSummaries] summary in
                 recordedSummaries.withValue {
                     $0.append(summary)

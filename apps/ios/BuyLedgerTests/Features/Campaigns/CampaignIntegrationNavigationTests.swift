@@ -47,9 +47,9 @@ struct CampaignIntegrationNavigationTests {
         mergedSourceIDs: []
     )
 
-    /// 驗證開團已載入時，點選總覽的開團卡會切到開團分頁並推入對應詳情，各頁的訂單資料都一致
+    /// 驗證開團已載入時，點選總覽的開團卡會切到開團分頁並推入對應詳情，詳情與訂單頁的訂單資料一致
     @Test
-    func dashboard_載入後點選開團卡_切換分頁並推入指定詳情() async {
+    func dashboardOutput_載入後點選開團卡_切換分頁並推入指定詳情() async {
         // Given
         let campaign = Campaign(
             id: "C1",
@@ -112,7 +112,9 @@ struct CampaignIntegrationNavigationTests {
         }
 
         // When
-        await store.send(.dashboard(.delegate(.campaignTapped("四月韓國團")))) {
+        await store.send(
+            .dashboardOutput(.navigate(.campaignNamed(campaignName: "四月韓國團")))
+        ) {
             $0.selectedTab = .campaigns
             $0.campaigns.path.append(
                 CampaignFeatureTestSupport.detailPath("C1", in: initial.campaigns)
@@ -124,13 +126,11 @@ struct CampaignIntegrationNavigationTests {
         #expect(store.state.campaigns.path.first?.detail?.campaignID == "C1")
         #expect(store.state.campaigns.path.first?.detail?.orders == [order])
         #expect(store.state.orders.orders == [order])
-        #expect(store.state.dashboard.orders == [order])
-        #expect(store.state.insights.orders == [order])
     }
 
     /// 驗證甲團詳情顯示中，點選總覽的乙團開團卡後，切到開團分頁，堆疊只剩乙團的詳情
     @Test
-    func dashboard_詳情A顯示中點選開團卡B_堆疊只剩B() async {
+    func dashboardOutput_詳情A顯示中點選開團卡B_堆疊只剩B() async {
         // Given
         let initial = Self.makeDeepLinkState(detailCampaignID: "A", selectedTab: .dashboard)
         let store = TestStore(initialState: initial) {
@@ -138,7 +138,9 @@ struct CampaignIntegrationNavigationTests {
         }
 
         // When
-        await store.send(.dashboard(.delegate(.campaignTapped("乙團")))) {
+        await store.send(
+            .dashboardOutput(.navigate(.campaignNamed(campaignName: "乙團")))
+        ) {
             $0.selectedTab = .campaigns
             $0.campaigns.path.removeAll()
             $0.campaigns.path.append(
@@ -260,8 +262,6 @@ private extension CampaignIntegrationNavigationTests {
         }
         await store.receive(\.orders.writes.receiptResponse) {
             $0.orders.writes.pendingWriteCounts = [:]
-            $0.dashboard.orders = [receivedOrder]
-            $0.insights.orders = [receivedOrder]
         }
     }
 }

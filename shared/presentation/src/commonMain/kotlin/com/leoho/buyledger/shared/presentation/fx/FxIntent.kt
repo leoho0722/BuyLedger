@@ -1,0 +1,59 @@
+package com.leoho.buyledger.shared.presentation.fx
+
+import com.leoho.buyledger.shared.capabilities.NetworkFailure
+import com.leoho.buyledger.shared.coremodel.FxRateSnapshot
+
+/** 匯率頁處理的意圖；副作用回報用的意圖是 `internal`，Swift 看不到也送不出 */
+public sealed interface FxIntent {
+
+    /** 畫面出現；建立時已經開始讀取，所以第二次起才重新讀取 */
+    public data object ScreenAppeared : FxIntent
+
+    /** 使用者要求重新讀取匯率與幣別清單 */
+    public data object RetryRequested : FxIntent
+
+    /**
+     * 使用者輸入金額或點選快捷金額
+     *
+     * @property amount 十進位字串，單位是來源幣別；讀不懂時忽略，不當成 0
+     */
+    public data class AmountChanged(val amount: String) : FxIntent
+
+    /** 使用者點選來源幣別，開啟幣別選擇器 */
+    public data object CurrencyPickerTapped : FxIntent
+
+    /**
+     * 使用者選定來源幣別
+     *
+     * @property code 幣別代碼
+     */
+    public data class CurrencySelected(val code: String) : FxIntent
+
+    /** 使用者沒有選擇就關閉選擇器 */
+    public data object PickerDismissed : FxIntent
+}
+
+/** 開始讀取匯率與幣別清單，Store 建立後立刻送出一次 */
+internal data object Started : FxIntent
+
+/**
+ * 幣別清單讀取完成
+ *
+ * @property codes 快取的幣別代碼；沒有快取或讀取失敗時是空清單
+ */
+internal data class CurrencyCodesReceived(val codes: List<String>) : FxIntent
+
+/**
+ * 讀到匯率
+ *
+ * @property snapshot 換算金額用的匯率
+ * @property twdRates 各幣別代碼 1 單位換得的新台幣
+ */
+internal data class RatesReceived(val snapshot: FxRateSnapshot, val twdRates: Map<String, String>) : FxIntent
+
+/**
+ * 讀取匯率失敗
+ *
+ * @property failure 失敗的類別
+ */
+internal data class RatesLoadFailed(val failure: NetworkFailure) : FxIntent

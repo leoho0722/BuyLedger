@@ -42,7 +42,9 @@ struct RootFeatureCampaignLoadingTests {
             catalog: LookupCatalog(),
             failedKinds: Set(LookupCatalogKind.allCases)
         )
-        let store = TestStore(initialState: RootFeatureTestSupport.makeIsolatedRootState()) {
+        var initial = RootFeatureTestSupport.makeIsolatedRootState()
+        RootFeatureTestSupport.placeTabStores(in: &initial)
+        let store = TestStore(initialState: initial) {
             RootFeature()
         } withDependencies: {
             $0.campaignService.fetchCampaigns = { [closed] in
@@ -148,8 +150,6 @@ struct RootFeatureCampaignLoadingTests {
             $0.orders.$campaigns.withLock {
                 $0 = [closed]
             }
-            $0.dashboard.campaigns = [closed]
-            $0.insights.campaigns = [closed]
             $0.campaigns.load.refreshGate.isHoldingRefreshes = true
         }
         await store.receive(\.campaigns.load.delegate.contentApplied)
@@ -166,8 +166,6 @@ struct RootFeatureCampaignLoadingTests {
             $0.orders.load.$hasLoaded.withLock {
                 $0 = true
             }
-            $0.dashboard.loadState = .loaded
-            $0.insights.loadState = .loaded
         }
         await store.receive(\.orders.load.delegate.contentApplied)
         currencyRelease.continuation.finish()
@@ -178,7 +176,5 @@ struct RootFeatureCampaignLoadingTests {
         #expect(saved.value.count == 1)
         #expect(saved.value == [closed])
         #expect(store.state.orders.campaigns == [closed])
-        #expect(store.state.dashboard.campaigns == [closed])
-        #expect(store.state.insights.campaigns == [closed])
     }
 }

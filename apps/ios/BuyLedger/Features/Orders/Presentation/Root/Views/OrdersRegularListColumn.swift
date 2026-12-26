@@ -318,7 +318,7 @@ private extension OrdersRegularListColumn {
         let isSelected = selectedOrderID == order.id
 
         return NavigationLink(value: order.id) {
-            OrderRowView(order: order)
+            OrderRowView(content: OrderRowContent(order))
                 .padding(.horizontal, BLSpacing.large)
                 .padding(.vertical, BLSpacing.extraSmall)
                 // 選取時系統會把預設前景改為單色，固定色盤色避免白字疊在淺色底上

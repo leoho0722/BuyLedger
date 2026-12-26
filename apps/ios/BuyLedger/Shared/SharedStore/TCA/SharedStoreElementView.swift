@@ -10,7 +10,7 @@ import SwiftUI
 
 /// 顯示一個共用 Store 的導覽元素，把 Store 的每個輸出送成元素的 `.delegate`
 struct SharedStoreElementView<
-    ViewState: Equatable & SendableMetatype,
+    ViewState: SharedViewState,
     Intent: SendableMetatype,
     Output: SendableMetatype,
     Content: View

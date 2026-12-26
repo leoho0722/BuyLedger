@@ -23,15 +23,15 @@ struct RootNavigationOperations {
 
 extension RootNavigationOperations {
 
-    /// 以注入的現在時間與行事曆重寫開團、訂單、總覽與分析的日期脈絡
+    /// 以注入的現在時間與行事曆重寫開團與訂單的日期脈絡
+    ///
+    /// 總覽與分析由共用 Store 訂閱前景與時間變更事件，不在這裡處理
     ///
     /// - Parameter state: 目前的根層狀態，直接就地修改
     func refreshDateContexts(state: inout RootFeature.State) {
         let context = CampaignDateContext(now: referenceDate, calendar: calendar)
         state.campaigns.refreshDateContext(context)
         state.orders.refreshDateContext(now: context.now, calendar: context.calendar)
-        state.dashboard.refreshDateContext(now: context.now, calendar: context.calendar)
-        state.insights.refreshDateContext(now: context.now, calendar: context.calendar)
     }
 
     /// 切到開團頁並經單一入口推入指定開團的詳情

@@ -5,12 +5,16 @@
 //  Created by Leo Ho on 2026/9/23.
 //
 
+import LeoKit
 import SwiftUI
 
 /// 報價試算的載入與提示狀態橫幅
 struct QuoteStatusBanner: View {
 
     // MARK: - Properties
+
+    /// Dynamic Type 尺寸，無障礙字級時訊息與重試鍵改為上下排列
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
     /// 是否還有比例留給成本；沒有時顯示可用比例用盡的提示
     let hasAvailableShare: Bool
@@ -48,76 +52,79 @@ private extension QuoteStatusBanner {
 
     /// 載入中的狀態內容
     var loadingContent: some View {
-        HStack(spacing: BLSpacing.small) {
+        HStack(spacing: LKSpacing.spacing8) {
             ProgressView()
                 .controlSize(.small)
                 .accessibilityIdentifier(BLAccessibilityID.Quote.loading)
 
             Text("quote.calculator.label.loadingExchangeRates")
-                .blTextStyle(.footnote)
-                .foregroundStyle(.blSecondaryLabel)
+                .font(LKFont.callout)
+                .foregroundStyle(LKColor.textSecondary)
 
             Spacer()
         }
-        .padding(.horizontal, BLSpacing.medium)
-        .padding(.vertical, BLSpacing.small)
-        .background(.blFillTertiary)
-        .clipShape(RoundedRectangle(cornerRadius: BLRadius.small, style: .continuous))
+        .padding(.horizontal, LKSpacing.spacing16)
+        .padding(.vertical, LKSpacing.spacing12)
+        .background(LKColor.bgSubtle, in: LKShape.md)
     }
 
     /// 組出載入失敗的狀態內容
     ///
     /// - Parameter message: 要顯示的失敗訊息
     /// - Returns: 失敗狀態內容
+    /// - Note: 失敗訊息要掛識別碼，`LKBanner` 只收字串掛不上，因此以相同的警示色自行排版
     func failureContent(message: LocalizedStringResource) -> some View {
-        HStack(alignment: .top, spacing: BLSpacing.small) {
+        let layout = dynamicTypeSize.isAccessibilitySize
+            ? AnyLayout(VStackLayout(alignment: .leading, spacing: LKSpacing.spacing8))
+            : AnyLayout(HStackLayout(alignment: .top, spacing: LKSpacing.spacing12))
+
+        return layout {
             Image(systemName: "exclamationmark.triangle.fill")
-                .foregroundStyle(.blOrange)
 
             Text(message)
-                .blTextStyle(.footnote)
-                .foregroundStyle(.blLabel)
+                .font(LKFont.callout)
                 .accessibilityIdentifier(BLAccessibilityID.Quote.loadFailure)
 
-            Spacer()
+            if !dynamicTypeSize.isAccessibilitySize {
+                Spacer()
+            }
 
             Button {
                 onRetry()
             } label: {
                 Text("common.action.button.retry")
-                    .frame(minHeight: BLHitTarget.minimum)
-                    .font(BLTypographyStyle.footnote.font.weight(.semibold))
-                    .contentShape(.rect)
             }
+            .buttonStyle(.lk(.plain, size: .medium))
             .accessibilityIdentifier(BLAccessibilityID.Quote.retryButton)
         }
-        .padding(.horizontal, BLSpacing.medium)
-        .padding(.vertical, BLSpacing.small)
-        .background(.blOrange.opacity(0.12))
-        .clipShape(RoundedRectangle(cornerRadius: BLRadius.small, style: .continuous))
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(.horizontal, LKSpacing.spacing16)
+        .padding(.vertical, LKSpacing.spacing12)
+        .foregroundStyle(LKColor.warningInk)
+        .background(LKColor.warningSubtle, in: LKShape.md)
     }
 
     /// 目標毛利過高的提示內容
     var marginWarningContent: some View {
-        HStack(spacing: BLSpacing.small) {
+        HStack(spacing: LKSpacing.spacing12) {
             Image(systemName: "info.circle.fill")
-                .foregroundStyle(.blSecondaryLabel)
 
             Text(targetMarginLimitMessage)
-                .blTextStyle(.footnote)
-                .foregroundStyle(.blSecondaryLabel)
+                .font(LKFont.callout)
                 .accessibilityIdentifier(BLAccessibilityID.Quote.marginLimitMessage)
 
             Spacer()
         }
-        .padding(.horizontal, BLSpacing.medium)
-        .padding(.vertical, BLSpacing.small)
-        .background(.blFillQuaternary)
-        .clipShape(RoundedRectangle(cornerRadius: BLRadius.small, style: .continuous))
+        .padding(.horizontal, LKSpacing.spacing16)
+        .padding(.vertical, LKSpacing.spacing12)
+        .foregroundStyle(LKColor.textSecondary)
+        .background(LKColor.bgSubtle, in: LKShape.md)
     }
 }
 
 // MARK: - Preview
+
+#if DEBUG
 
 #Preview("common.action.label.loading") {
     QuoteStatusBanner(
@@ -126,7 +133,7 @@ private extension QuoteStatusBanner {
         onRetry: {
         },
         rateUnavailableReason: nil,
-        targetMarginLimitMessage: QuoteFeature.State().targetMarginLimitMessage(
+        targetMarginLimitMessage: QuoteViewState.sample.targetMarginLimitMessage(
             locale: AppLanguage.traditionalChinese.locale
         )
     )
@@ -140,7 +147,7 @@ private extension QuoteStatusBanner {
         onRetry: {
         },
         rateUnavailableReason: "quote.calculator.message.exchangeRateAvailable",
-        targetMarginLimitMessage: QuoteFeature.State().targetMarginLimitMessage(
+        targetMarginLimitMessage: QuoteViewState.sample.targetMarginLimitMessage(
             locale: AppLanguage.traditionalChinese.locale
         )
     )
@@ -154,9 +161,11 @@ private extension QuoteStatusBanner {
         onRetry: {
         },
         rateUnavailableReason: nil,
-        targetMarginLimitMessage: QuoteFeature.State().targetMarginLimitMessage(
+        targetMarginLimitMessage: QuoteViewState.sample.targetMarginLimitMessage(
             locale: AppLanguage.traditionalChinese.locale
         )
     )
     .padding()
 }
+
+#endif

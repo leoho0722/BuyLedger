@@ -12,7 +12,7 @@ import SwiftUI
 @Observable
 @MainActor
 final class SharedStoreHost<
-    ViewState: Equatable & SendableMetatype,
+    ViewState: SharedViewState,
     Intent: SendableMetatype,
     Output: SendableMetatype
 > {
@@ -21,6 +21,9 @@ final class SharedStoreHost<
 
     /// 畫面目前顯示的值
     private(set) var viewState: ViewState
+
+    /// 目前聚焦的輸入欄，和 Store 一樣長壽；畫面的 `@FocusState` 跟隨它
+    var focusedField: ViewState.FocusedField?
 
     /// 上次對映的 Kotlin 狀態；持有它，同一個 Kotlin 物件才會拿到同一個 Swift 物件
     @ObservationIgnored private var mappedState: AnyObject
@@ -107,6 +110,19 @@ private extension SharedStoreHost {
         guard update.viewState != viewState else {
             return
         }
+        let previousViewState = viewState
         viewState = update.viewState
+        updateFocus(from: previousViewState)
+    }
+
+    /// 依新的畫面值決定聚焦的輸入欄；在畫面值之後更新，新出現的輸入欄才已經存在
+    ///
+    /// - Parameter previousViewState: 改變之前的畫面值
+    func updateFocus(from previousViewState: ViewState) {
+        let field = viewState.resolvedFocus(from: previousViewState, current: focusedField)
+        guard field != focusedField else {
+            return
+        }
+        focusedField = field
     }
 }

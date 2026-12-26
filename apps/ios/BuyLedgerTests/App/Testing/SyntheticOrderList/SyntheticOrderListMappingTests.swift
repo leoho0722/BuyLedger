@@ -24,7 +24,7 @@ struct SyntheticOrderListMappingTests {
             // Given
             let faults = EventLog()
             let mapping = SyntheticOrderListMapping(
-                reader: SyntheticFieldReader(record: { faults.append($0) })
+                reader: SharedFieldReader(screenName: "測試清單", record: { faults.append($0) })
             )
 
             // When
@@ -52,7 +52,7 @@ struct SyntheticOrderListMappingTests {
             // Given
             let faults = EventLog()
             let mapping = SyntheticOrderListMapping(
-                reader: SyntheticFieldReader(record: { faults.append($0) })
+                reader: SharedFieldReader(screenName: "測試清單", record: { faults.append($0) })
             )
             facade.send(
                 intent: SyntheticOrderListIntent.RowTotalReplaced(id: "SYN-000000", total: "1,5")
@@ -68,7 +68,7 @@ struct SyntheticOrderListMappingTests {
             #expect(row.total == nil)
             #expect(row.totalText(locale: Locale(identifier: "zh_Hant_TW")) == "—")
             #expect(row.profit == Decimal.literal("-300.5"))
-            #expect(faults.events == ["共用狀態的 total 讀不懂"])
+            #expect(faults.events == ["測試清單的欄位讀不懂：total"])
         }
     }
 
@@ -79,7 +79,7 @@ struct SyntheticOrderListMappingTests {
     func makeViewState_搜尋後清空_列的內容不變() async throws {
         try await SyntheticOrderListTestSupport.withStore { facade in
             // Given
-            let mapping = SyntheticOrderListMapping(reader: SyntheticFieldReader())
+            let mapping = SyntheticOrderListMapping(reader: .failingOnUnreadable)
             let initial = mapping.makeViewState(from: facade.currentState())
 
             // When
@@ -102,7 +102,7 @@ struct SyntheticOrderListMappingTests {
     func makeViewState_資料改變_使用新的列() async throws {
         try await SyntheticOrderListTestSupport.withStore { facade in
             // Given
-            let mapping = SyntheticOrderListMapping(reader: SyntheticFieldReader())
+            let mapping = SyntheticOrderListMapping(reader: .failingOnUnreadable)
             _ = mapping.makeViewState(from: facade.currentState())
             facade.send(
                 intent: SyntheticOrderListIntent.RowTotalReplaced(id: "SYN-000000", total: "2.5")

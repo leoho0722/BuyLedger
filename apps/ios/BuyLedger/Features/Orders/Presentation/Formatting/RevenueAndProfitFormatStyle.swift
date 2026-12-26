@@ -7,7 +7,7 @@
 
 import Foundation
 
-/// 把訂單財務摘要轉成收款與獲利的朗讀文字，兩筆新台幣金額以空格連接，獲利帶正負號且零也加正號
+/// 把一筆訂單的收款與獲利轉成朗讀文字，兩筆新台幣金額以空格連接，獲利帶正負號且零也加正號
 struct RevenueAndProfitFormatStyle {
 
     // MARK: - Properties
@@ -25,19 +25,35 @@ struct RevenueAndProfitFormatStyle {
     }
 }
 
+// MARK: - Nested Types
+
+extension RevenueAndProfitFormatStyle {
+
+    /// 一筆訂單的收款與獲利，單位為新台幣
+    struct Amounts: Equatable, Sendable {
+
+        /// 實際收款，來源讀不懂時為 `nil`
+        let revenue: Decimal?
+
+        /// 獲利，來源讀不懂時為 `nil`
+        let profit: Decimal?
+    }
+}
+
 // MARK: - FormatStyle
 
 extension RevenueAndProfitFormatStyle: FormatStyle {
 
-    /// 把訂單財務摘要轉成收款與獲利的朗讀文字
+    /// 把收款與獲利轉成朗讀文字，沒有金額的一項顯示「—」
     ///
-    /// - Parameter value: 訂單財務摘要
+    /// - Parameter value: 收款與獲利
     /// - Returns: 以空格分隔的收款與獲利，例如「NT$1,000 +NT$200」
-    func format(_ value: OrderSummary) -> String {
-        let revenue = value.revenue.formatted(.twd(locale: locale))
-        let profit = value.profit.formatted(
+    func format(_ value: Amounts) -> String {
+        let revenue = OptionalPlaceholderFormatStyle(.twd(locale: locale)).format(value.revenue)
+        let profit = OptionalPlaceholderFormatStyle(
             .twd(locale: locale).sign(strategy: .always(showZero: true))
         )
+        .format(value.profit)
         return "\(revenue) \(profit)"
     }
 }

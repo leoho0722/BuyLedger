@@ -78,7 +78,7 @@ extension ActionGroupingScenarios {
             ),
             ScanScenario(
                 name: "View 送 delegate action",
-                source: "store.send(.delegate(.campaignTapped(name)))",
+                source: "store.send(.delegate(.loadFinished))",
                 rule: .viewStoreSend,
                 shouldPass: false
             ),
@@ -123,13 +123,13 @@ extension ActionGroupingScenarios {
             ),
             ScanScenario(
                 name: "Reducer 送子層 view action",
-                source: ".send(.settings(.view(.task)))",
+                source: ".send(.campaigns(.view(.task)))",
                 rule: .reducerChildView,
                 shouldPass: false
             ),
             ScanScenario(
                 name: "Reducer 攔截子層 view action",
-                source: "case .insights(.view(.task)):",
+                source: "case .campaigns(.view(.task)):",
                 rule: .reducerChildView,
                 shouldPass: false
             ),

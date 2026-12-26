@@ -35,6 +35,9 @@ struct BLDonutChart: View {
     /// 圈狀圖中央主要顯示值
     let centerValue: String
 
+    /// 中央空白的直徑占整個圓環的比例
+    private let innerRadiusRatio: CGFloat = 0.68
+
     /// 圈狀圖要呈現的區段
     let segments: [BLDonutSegment]
 
@@ -73,7 +76,7 @@ private extension BLDonutChart {
         Chart(segments) {
             SectorMark(
                 angle: .value("orders.detail.label.share", $0.value),
-                innerRadius: .ratio(0.68),
+                innerRadius: .ratio(innerRadiusRatio),
                 angularInset: 1
             )
             // 以類別維度驅動配色，讓 Swift Charts 將區段身分帶進無障礙樹
@@ -106,15 +109,19 @@ private extension BLDonutChart {
                 .foregroundStyle(.blSecondaryLabel)
 
             Text(centerValue)
-                // 無障礙字級解除單行與縮放限制，不以縮放係數壓回字級
-                .lineLimit(dynamicTypeSize.isAccessibilitySize ? nil : 1)
-                .minimumScaleFactor(dynamicTypeSize.isAccessibilitySize ? 1 : 0.6)
+                // 一個數字換行會拆成兩段，任何字級都維持單行，放不下時才縮小
+                .lineLimit(1)
+                .minimumScaleFactor(dynamicTypeSize.isAccessibilitySize ? 0.5 : 0.6)
+                .fixedSize(horizontal: false, vertical: true)
                 .blTextStyle(.headline)
                 .foregroundStyle(.blLabel)
                 .monospacedDigit()
         }
-        // 輔助字級時中心文字移到圖下方並置中換行，標準字級維持預設對齊
+        // 輔助字級時中心文字移到圖下方並置中，標題放不下時換行；標準字級維持預設對齊
         .multilineTextAlignment(dynamicTypeSize.isAccessibilitySize ? .center : .leading)
+        .padding(.horizontal, dynamicTypeSize.isAccessibilitySize ? 0 : BLSpacing.small)
+        // 標準字級的文字在圓環中央，限制在空白內，放不下時縮小而不壓到圓環
+        .frame(maxWidth: dynamicTypeSize.isAccessibilitySize ? nil : diameter * innerRadiusRatio)
     }
 }
 

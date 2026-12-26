@@ -5,6 +5,7 @@
 //  Created by Leo Ho on 2026/9/23.
 //
 
+import LeoKit
 import SwiftUI
 
 /// 報價試算的輸入卡：來源幣別選擇與各項數值輸入欄
@@ -15,26 +16,14 @@ struct QuoteInputsCard: View {
     /// App 根層依語言偏好注入的 `locale`
     @Environment(\.locale) private var locale
 
-    /// 國內運費 (TWD)
-    @Binding var domesticShippingTWD: Decimal
-
-    /// 來源幣別下的來源國當地運費
-    @Binding var foreignDomesticShipping: Decimal
-
-    /// 國際運費 (TWD)
-    @Binding var internationalShippingTWD: Decimal
-
-    /// 來源幣別下的商品本金
-    @Binding var itemPrice: Decimal
-
-    /// 目標毛利 %
-    @Binding var targetMarginPercent: Decimal
-
     /// 來源幣別 ISO 代碼
     let currencyCode: String
 
     /// 數值欄位的鍵盤焦點，由宿主畫面持有
-    let focus: FocusState<QuoteFeature.State.Field?>.Binding
+    let focus: FocusState<QuoteViewState.FocusedField?>.Binding
+
+    /// 依數值欄取得繫結，由宿主讀目前狀態；數值讀不懂時為 `nil`
+    let value: (QuoteViewState.FocusedField) -> Binding<Decimal>?
 
     /// 使用者點擊來源幣別列時呼叫
     let onCurrencyPickerTapped: () -> Void
@@ -43,14 +32,14 @@ struct QuoteInputsCard: View {
 
     /// 輸入卡內容
     var body: some View {
-        BLCard {
-            VStack(alignment: .leading, spacing: BLSpacing.medium) {
+        LKCard {
+            VStack(alignment: .leading, spacing: LKSpacing.spacing12) {
                 sectionTitle
 
                 currencyPicker
 
                 QuoteNumberFieldRow(
-                    value: $itemPrice,
+                    value: value(.itemPrice),
                     field: .itemPrice,
                     focus: focus,
                     identifier: BLAccessibilityID.Quote.principalField,
@@ -60,7 +49,7 @@ struct QuoteInputsCard: View {
                 )
 
                 QuoteNumberFieldRow(
-                    value: $foreignDomesticShipping,
+                    value: value(.foreignDomesticShipping),
                     field: .foreignDomesticShipping,
                     focus: focus,
                     identifier: BLAccessibilityID.Quote.localShippingField,
@@ -70,7 +59,7 @@ struct QuoteInputsCard: View {
                 )
 
                 QuoteNumberFieldRow(
-                    value: $domesticShippingTWD,
+                    value: value(.domesticShippingTWD),
                     field: .domesticShippingTWD,
                     focus: focus,
                     identifier: BLAccessibilityID.Quote.domesticShippingField,
@@ -80,7 +69,7 @@ struct QuoteInputsCard: View {
                 )
 
                 QuoteNumberFieldRow(
-                    value: $internationalShippingTWD,
+                    value: value(.internationalShippingTWD),
                     field: .internationalShippingTWD,
                     focus: focus,
                     identifier: BLAccessibilityID.Quote.internationalShippingField,
@@ -90,7 +79,7 @@ struct QuoteInputsCard: View {
                 )
 
                 QuoteNumberFieldRow(
-                    value: $targetMarginPercent,
+                    value: value(.targetMarginPercent),
                     field: .targetMarginPercent,
                     focus: focus,
                     identifier: BLAccessibilityID.Quote.targetMarginField,
@@ -111,8 +100,8 @@ private extension QuoteInputsCard {
     /// 輸入卡頂端的區塊標題
     var sectionTitle: some View {
         Text("quote.calculator.label.itemInformation")
-            .font(BLTypographyStyle.caption.font.weight(.semibold))
-            .foregroundStyle(.blSecondaryLabel)
+            .font(LKFont.labelSm)
+            .foregroundStyle(LKColor.textSecondary)
             .textCase(.uppercase)
     }
 
@@ -131,19 +120,22 @@ private extension QuoteInputsCard {
 
 // MARK: - Preview
 
+#if DEBUG
+
 #Preview("輸入卡") {
-    @Previewable @FocusState var focusedField: QuoteFeature.State.Field?
+    @Previewable @FocusState var focusedField: QuoteViewState.FocusedField?
+    let viewState = QuoteViewState.sample
 
     QuoteInputsCard(
-        domesticShippingTWD: .constant(60),
-        foreignDomesticShipping: .constant(5_000),
-        internationalShippingTWD: .constant(180),
-        itemPrice: .constant(100_000),
-        targetMarginPercent: .constant(25),
-        currencyCode: "KRW",
+        currencyCode: viewState.fromCurrencyCode,
         focus: $focusedField,
+        value: { field in
+            viewState.value(of: field).map { .constant($0) }
+        },
         onCurrencyPickerTapped: {
         }
     )
     .padding()
 }
+
+#endif

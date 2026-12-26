@@ -27,10 +27,6 @@ struct ActionGroupingScanTests {
         // Given
         let allowlist: [AllowlistEntry] = []
         let migratedViewPaths = [
-            "Features/FX/Presentation/Root/FxView.swift",
-            "Features/Quote/Presentation/Root/QuoteView.swift",
-            "Features/Settings/Presentation/Root/SettingsView.swift",
-            "Features/AISummary/Presentation/Root/AISummaryView.swift",
             "Features/Lookups/Presentation/Root/Views/LookupManagementView.swift",
             "Features/Lookups/Presentation/OrderSourceManagement/OrderSourceManagementView.swift",
             "Features/Lookups/Presentation/PaymentMethodManagement/PaymentMethodManagementView.swift",
@@ -81,10 +77,6 @@ struct ActionGroupingScanTests {
             "Features/App/Presentation/AppLock/AppLockView.swift",
             "Features/App/Presentation/PersistenceFailure/PersistenceFailureView.swift",
             "Features/More/Presentation/Root/MoreView.swift",
-            "Features/Dashboard/Presentation/Root/Views/DashboardView.swift",
-            "Features/Dashboard/Presentation/Root/Views/DashboardOngoingCampaignsSection.swift",
-            "Features/Dashboard/Presentation/Root/Views/DashboardRecentOrdersSection.swift",
-            "Features/Insights/Presentation/Root/Views/InsightsView.swift",
         ]
         let migratedComponentDirectories = [
             "Features/FX/Presentation/Root",

@@ -24,12 +24,6 @@ enum ProjectionWriteBoundaryScanner {
             properties: ["campaigns", "defaultCurrency", "aiSummarySettings"]
         ),
         ProjectionOwner(
-            name: "MoreFeature",
-            rootStateKey: "more",
-            homeFileRelativePath: "Features/More/Presentation/Root/MoreFeature.swift",
-            properties: ["preferences", "biometryType"]
-        ),
-        ProjectionOwner(
             name: "AppLockFeature",
             rootStateKey: "appLock",
             homeFileRelativePath: "Features/App/Presentation/AppLock/AppLockFeature.swift",
@@ -40,18 +34,6 @@ enum ProjectionWriteBoundaryScanner {
             rootStateKey: "campaigns",
             homeFileRelativePath: "Features/Campaigns/Presentation/Root/CampaignFeature.swift",
             properties: ["orders"]
-        ),
-        ProjectionOwner(
-            name: "DashboardFeature",
-            rootStateKey: "dashboard",
-            homeFileRelativePath: "Features/Dashboard/Presentation/Root/DashboardFeature.swift",
-            properties: ["orders", "campaigns", "monthlyProfitGoalTWD", "loadState"]
-        ),
-        ProjectionOwner(
-            name: "InsightsFeature",
-            rootStateKey: "insights",
-            homeFileRelativePath: "Features/Insights/Presentation/Root/InsightsFeature.swift",
-            properties: ["orders", "campaigns", "loadState"]
         ),
     ]
 

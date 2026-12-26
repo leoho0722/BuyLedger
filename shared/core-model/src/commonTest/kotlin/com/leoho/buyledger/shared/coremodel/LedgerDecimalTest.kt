@@ -5,6 +5,7 @@ import com.ionspin.kotlin.bignum.decimal.DecimalMode
 import com.ionspin.kotlin.bignum.decimal.RoundingMode
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 
 /** `LedgerDecimal` 的單元測試；和 Swift 相同的捨入結果由 `decimal-arithmetic` 對照資料驗證 */
@@ -54,6 +55,7 @@ class LedgerDecimalTest {
             LedgerDecimal.rateFromPercent(value),
             LedgerDecimal.wholePercent(value, decimal("7")),
             LedgerDecimal.roundedUpToTens(value),
+            assertNotNull(LedgerDecimal.truncatedToCanonicalDigits(value)),
         ) + FeeRounding.entries.map { LedgerDecimal.rounded(value, it) }
 
         // Then
@@ -160,6 +162,84 @@ class LedgerDecimalTest {
         // Then
         assertEquals(amount, result)
     }
+
+    /** 驗證超過 38 位的有效數字往零捨去，正負數都不進位 */
+    @Test
+    fun truncatedToCanonicalDigits_超過三十八位_往零捨去() {
+        // Given
+        val expected = mapOf(
+            "123456789012345678901234567890.1234567899" to "123456789012345678901234567890.12345678",
+            "-123456789012345678901234567890.1234567899" to "-123456789012345678901234567890.12345678",
+            "0." + "9".repeat(41) to "0." + "9".repeat(38),
+            "9".repeat(38) + ".9" to "9".repeat(38),
+        )
+
+        // When
+        val actual = expected.mapValues { (text, _) -> truncatedText(text) }
+
+        // Then
+        assertEquals(expected, actual)
+    }
+
+    /** 驗證位數剛好在上限內的值不變，寫出的字串讀得回 */
+    @Test
+    fun truncatedToCanonicalDigits_位數在上限內_不變() {
+        // Given
+        val texts = listOf(
+            "0",
+            "7.5",
+            "-1234.5678",
+            "9".repeat(38),
+            "1" + "0".repeat(37),
+            "0." + "0".repeat(127) + "1",
+        )
+
+        // When
+        val results = texts.map(::truncatedText)
+
+        // Then
+        assertEquals(texts, results)
+        results.forEach { assertNotNull(CanonicalDecimal.parse(it), it) }
+    }
+
+    /** 驗證小數第 128 位之後的部分往零捨去 */
+    @Test
+    fun truncatedToCanonicalDigits_小數超過一百二十八位_往零捨去() {
+        // Given
+        val expected = mapOf(
+            "0." + "0".repeat(127) + "19" to "0." + "0".repeat(127) + "1",
+            "-0." + "0".repeat(127) + "19" to "-0." + "0".repeat(127) + "1",
+            "-0." + "0".repeat(128) + "9" to "0",
+        )
+
+        // When
+        val actual = expected.mapValues { (text, _) -> truncatedText(text) }
+
+        // Then
+        assertEquals(expected, actual)
+    }
+
+    /** 驗證整數部分超過 38 位時沒有結果 */
+    @Test
+    fun truncatedToCanonicalDigits_整數超過三十八位_沒有結果() {
+        // Given
+        val values = listOf("1" + "0".repeat(38), "-" + "9".repeat(39)).map(::decimal)
+
+        // When
+        val results = values.map(LedgerDecimal::truncatedToCanonicalDigits)
+
+        // Then
+        results.forEach { assertNull(it) }
+    }
+
+    /**
+     * 捨去位數後寫成正規化字串
+     *
+     * @param text 要捨去位數的十進位字串
+     * @return 捨去後的正規化字串
+     */
+    private fun truncatedText(text: String): String =
+        CanonicalDecimal.format(assertNotNull(LedgerDecimal.truncatedToCanonicalDigits(decimal(text)), text))
 
     /**
      * 把十進位字串轉成 `BigDecimal`

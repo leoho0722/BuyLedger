@@ -225,14 +225,14 @@ private extension OrdersFeatureRequestOutcomeTests {
         return actualOrders == orders && actualStatus == status
     }
 
-    /// 取出請求結果中的 AI 摘要
+    /// 取出請求結果中要產生的 AI 摘要
     ///
     /// - Parameter outcome: `requestOutcome` 回傳的請求結果
-    /// - Returns: AI 摘要狀態；其他結果為 `nil`
-    func outcomeSummary(_ outcome: OrdersRequestOutcome) -> AISummaryFeature.State? {
-        guard case .present(.aiSummary(let summary)) = outcome else {
+    /// - Returns: 要產生的摘要；其他結果為 `nil`
+    func outcomeSummary(_ outcome: OrdersRequestOutcome) -> AISummaryStoreFactory.Request? {
+        guard case .presentAISummary(let request) = outcome else {
             return nil
         }
-        return summary
+        return request
     }
 }

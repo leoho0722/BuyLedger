@@ -495,37 +495,23 @@ struct SharedLedgerBridgeTests {
         try await SharedLedgerTestSupport.withLedger { environment in
             // Given
             let reconciliation = environment.object.formulaReconciliation()
-            // 2026-01-15 12:00 (台北)
-            let january: Int64 = 1_768_449_600_000
-            let order = SharedData.RawOrder.fixture(id: "A1", dateEpochMillis: january)
+            let order = SharedData.RawOrder.fixture(id: "A1")
 
             // When
             let evaluated = reconciliation.evaluateOrder(order: order)
             let failed = reconciliation.evaluateOrder(
                 order: .fixture(id: "A2", chargedAmount: "abc")
             )
-            let monthly = reconciliation.evaluateMonths(
-                orders: [order],
-                referenceEpochMillis: [january],
-                timeZoneIdentifier: "Asia/Taipei",
-                firstWeekday: 1
-            )
 
             // Then
             guard case .evaluated(let orderResult) = evaluated.sealedType(),
-                  case .failed(let failure) = failed.sealedType(),
-                  case .evaluated(let monthlyResult) = monthly.sealedType() else {
+                  case .failed(let failure) = failed.sealedType() else {
                 Issue.record("有一個操作的結果不是預期的種類")
                 return
             }
             let profit = orderResult.value.values.first { $0.name == "profit" }
             #expect(profit?.value == "400")
             #expect(failure.value.failure.field == "chargedAmount")
-            #expect(monthlyResult.value.months.map(\.referenceEpochMillis) == [january])
-            #expect(
-                monthlyResult.value.months.first?.values.map(\.value)
-                    == ["1000", "600", "400", "0.4"]
-            )
         }
     }
 

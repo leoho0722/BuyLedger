@@ -38,19 +38,9 @@ extension CustomerSummary {
     ///
     /// - Parameters:
     ///   - item: 共用模組的客戶列
-    ///   - recordFault: 金額讀不懂時寫下紀錄，內容只有欄位名稱
-    init(
-        _ item: SharedPresentation.customers.CustomerItem,
-        recordFault: (_ message: String) -> Void
-    ) {
-        let totalSpent: Decimal?
-        do throws(CanonicalDecimalError) {
-            totalSpent = try CanonicalDecimal(parsing: item.totalSpent).value
-        } catch {
-            totalSpent = nil
-            // 錯誤帶有原字串，只寫欄位名稱，不把金額寫進紀錄
-            recordFault("客戶列的金額讀不懂：totalSpent")
-        }
+    ///   - reader: 讀取以字串交出的數值
+    @MainActor
+    init(_ item: SharedPresentation.customers.CustomerItem, reader: SharedFieldReader) {
         let tier: CustomerTier
         switch item.tier {
         case .NEW:
@@ -66,7 +56,7 @@ extension CustomerSummary {
             name: item.name,
             tier: tier,
             orderCount: Int(item.orderCount),
-            totalSpent: totalSpent,
+            totalSpent: reader.decimal(item.totalSpent, field: "totalSpent"),
             lastOrderDate: EpochMilliseconds(item.lastOrderEpochMillis).date
         )
     }

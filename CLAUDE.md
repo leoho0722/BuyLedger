@@ -52,7 +52,7 @@ Changes can be parked（暫存）— temporarily moved out of `openspec/changes/
 完整規則見 `openspec/` 的 `kmp-migration-governance` 規格，摘要見 root `README.md` 的「KMP 遷移 (3.0.0)」。
 
 - **功能開發只進 `features/kmp-3.0.0`，TestFlight build 也只從它出**：phase branch (`kmp/phase-<n>-<名稱>`) 的每個 change 各開一個 PR 合回；`main` 只收必要修正，不出 build，合併後以 PR 併進 feature branch。
-- **前一個 change 的 PR 還沒合併時不停下來等**：下一個 change 從那個 PR 的分支切出接著做，PR 描述寫明要先合併哪一個；同一階段內的分支名是 phase branch 加兩位數的 change 編號 (`kmp/phase-1-shared-foundation-03`)。階段的進場條件、觀察期與使用者確認限制的是合併與出 build：`08` 至 `12` 可以先在自己的分支實作、測試與審查，條件成立後才依序合併；`13` 之後仍等條件成立才開工。
+- **前一個 change 的 PR 還沒合併時不停下來等**：下一個 change 從那個 PR 的分支切出接著做，PR 描述寫明要先合併哪一個；同一階段內的分支名是 phase branch 加兩位數的 change 編號 (`kmp/phase-1-shared-foundation-03`)。階段的進場條件、觀察期與使用者確認限制的是合併與出 build：`08` 之後的 change 都可以先在自己的分支實作、測試與審查，條件成立後才依序合併。Android 的 change 提前開發時不改變 iOS App 的行為，開 PR 前先併入完成後的 `13`。
   - 前面的 change 出了修正時，併入之後每個分支並重跑受影響的測試；修正改到需求時，以 `spectra list --parked` 與 `spectra show <name> --deltas-only` 找出之後的 change (包含暫存的) 內同名需求的複本一起更新：複本是整段取代，封存時會把舊文字寫回去。
 - **phase branch 開 PR 前，由未參與實作的獨立子代理以 `/code-review` 審完整 diff (以分支切出點為基準)**：動到模組或依賴方向、跨模組或跨平台的介面、資料或畫面狀態的歸屬、兩個平台都讀的檔案格式時，另由 `fable-arch-reviewer` 審查；不需要架構審查時寫明理由。
   - 審查者、每項發現與取捨寫進該 change 的紀錄；必修項目修正並重跑受影響的測試後才開 PR。

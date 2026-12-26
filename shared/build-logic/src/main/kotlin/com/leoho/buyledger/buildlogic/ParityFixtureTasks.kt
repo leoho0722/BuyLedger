@@ -68,7 +68,10 @@ abstract class GenerateParityFixtures : DefaultTask() {
         }
 }
 
-/** 檢查每個對照檔都剛好由 [ParityFixtures] 的一個模組驗證，以及登記的案例數；不檢查那個模組有沒有套用外掛 */
+/**
+ * 檢查每個對照檔都依 [ParityFixtures] 剛好由一個模組驗證，或列在只由 Swift 比對的清單，以及登記的案例數；
+ * 不檢查模組有沒有套用外掛
+ */
 @DisableCachingByDefault(because = "只讀取對照檔做比對，快取沒有幫助")
 abstract class CheckParityFixtures : DefaultTask() {
 
@@ -80,8 +83,8 @@ abstract class CheckParityFixtures : DefaultTask() {
     /**
      * 比對 [fixturesDirectory] 裡的對照檔與 [ParityFixtures] 的對應表
      *
-     * @throws GradleException 有對照檔不是剛好由一個模組驗證、對應表列了不存在的檔案、
-     *     不同目錄有同名的對照檔，或案例數和登記的不同時，訊息列出全部問題
+     * @throws GradleException 有對照檔沒有驗證者或由多個模組驗證、對應表列了不存在的檔案、
+     *     只由 Swift 比對的清單和模組重複、不同目錄有同名的對照檔，或案例數和登記的不同時，訊息列出全部問題
      */
     @TaskAction
     fun check() {

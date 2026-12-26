@@ -92,7 +92,7 @@ private extension OrderMergeCandidateSheet {
         Button {
             store.send(.view(.candidateTapped(order.id)))
         } label: {
-            OrderRowView(isShowingDate: false, order: order, trailing: .chargedAmount)
+            OrderRowView(content: OrderRowContent(mergeCandidate: order), isShowingDate: false)
                 .contentShape(Rectangle())
         }
         .buttonStyle(.plain)

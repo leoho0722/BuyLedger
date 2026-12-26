@@ -11,6 +11,7 @@ import Testing
 /// 依賴規範的單元測試，以掃描 App 與單元測試原始碼守住依賴注入邊界
 struct DependencyConventionScanTests {
 
+    // spectra-scenario: analytics-trend-comparison / Views do not read the current date
     /// 驗證 App 與單元測試現行程式碼不違反任何依賴規範，違規時逐筆列出檔案、行號與原因
     ///
     /// - Parameter rule: 要掃描的依賴規則

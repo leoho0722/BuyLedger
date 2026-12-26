@@ -77,7 +77,7 @@ extension MockSharedStore {
     }
 
     /// 對映出的畫面值
-    struct ViewState: Equatable {
+    struct ViewState: SharedViewState {
 
         /// 畫面顯示的文字
         let text: String
@@ -94,6 +94,26 @@ extension MockSharedStore {
         static func == (lhs: ViewState, rhs: ViewState) -> Bool {
             lhs.text == rhs.text
         }
+
+        /// 文字是空的時輸入欄消失，取消聚焦
+        ///
+        /// - Parameters:
+        ///   - previous: 改變之前的畫面值
+        ///   - current: 目前聚焦的輸入欄
+        /// - Returns: 應該聚焦的輸入欄
+        func resolvedFocus(from previous: ViewState, current: Field?) -> Field? {
+            text.isEmpty ? nil : current
+        }
+    }
+
+    /// 替身畫面的輸入欄
+    enum Field {
+
+        /// 文字
+        case text
+
+        /// 備註
+        case note
     }
 
     /// 替身接受的意圖

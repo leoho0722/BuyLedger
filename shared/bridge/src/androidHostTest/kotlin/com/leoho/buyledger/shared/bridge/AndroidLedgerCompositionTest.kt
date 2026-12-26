@@ -1,6 +1,7 @@
 package com.leoho.buyledger.shared.bridge
 
 import android.content.ContextWrapper
+import com.leoho.buyledger.shared.coremodel.NameCollator
 import com.leoho.buyledger.shared.data.AndroidDriverFactory
 import com.leoho.buyledger.shared.data.DriverFactory
 import com.leoho.buyledger.shared.data.LedgerQueries
@@ -20,7 +21,7 @@ import org.koin.dsl.module
 /** 共用模組在 Android 的組裝；測試沒有裝置，所以資料庫不開啟，有資料庫的行為由 `:data` 的測試在這個目標執行 */
 class AndroidLedgerCompositionTest {
 
-    /** 驗證只加上 Android 的資料庫連線就取得帳本查詢的來源，訂閱收到讀取結果，要求重試時再讀一次 */
+    /** 驗證只加上 Android 的資料庫連線與名稱排序就取得帳本查詢的來源，訂閱收到讀取結果，要求重試時再讀一次 */
     @Test
     fun ledgerQueries_android組裝_訂閱與重試都收到結果() = runTest {
         // Given
@@ -52,15 +53,18 @@ class AndroidLedgerCompositionTest {
     }
 
     /**
-     * 建立和 Android App 相同的組裝：共用模組加上 Android 的資料庫連線
+     * 建立和 Android App 相同的組裝：共用模組加上 Android 的資料庫連線與名稱排序
      *
      * @return 新的獨立容器
      */
     private fun makeAndroidKoin(): Koin = makeIsolatedKoin(
         makeConfiguration(),
         platformModules = listOf(
-            // 資料庫不開啟，context 用不到
-            module { single<DriverFactory> { AndroidDriverFactory(ContextWrapper(null)) } },
+            module {
+                // 資料庫不開啟，context 用不到
+                single<DriverFactory> { AndroidDriverFactory(ContextWrapper(null)) }
+                single<NameCollator> { NameCollator { lhs, rhs -> lhs.compareTo(rhs) } }
+            },
         ),
     )
 }

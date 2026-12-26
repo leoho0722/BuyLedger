@@ -5,7 +5,8 @@
 //  Created by Leo Ho on 2026/10/5.
 //
 
-import ComposableArchitecture
+import BuyLedgerSharedPresentation
+import LeoKit
 import SwiftUI
 
 /// 總覽的「進行中的開團」區段：各團的筆數、金額與到貨／收款進度，沒有進行中的開團時不顯示
@@ -13,20 +14,33 @@ struct DashboardOngoingCampaignsSection: View {
 
     // MARK: - Properties
 
-    /// 目前的動態字級；用來在無障礙字級下允許開團名稱換行
+    /// 目前的動態字級；輔助使用字級時名稱與摘要改為上下排列，摘要可以換行
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
     /// App 根層依語言偏好注入的 `locale`
     @Environment(\.locale) private var locale
 
-    /// 畫面的狀態與事件來源，由父層建立後傳入
-    @Bindable var store: StoreOf<DashboardFeature>
+    /// 進行中的開團與各自的訂單彙總
+    let campaigns: [DashboardOngoingCampaign]
+
+    /// 把使用者的操作交給總覽頁的共用 Store
+    let send: @MainActor (_ intent: any SharedPresentation.dashboard.DashboardIntent) -> Void
 
     // MARK: - Body
 
-    /// 區段骨架，把 `State` 算好的各團列交給卡片呈現
+    /// 區段標題與裝著各團列的卡片，沒有進行中的開團時為空
     var body: some View {
-        campaignsCard(rows: store.ongoingCampaignRows)
+        if !campaigns.isEmpty {
+            VStack(alignment: .leading, spacing: LKSpacing.spacing12) {
+                Text("dashboard.overview.label.activeCampaigns")
+                    .font(LKFont.headline)
+                    .foregroundStyle(LKColor.textPrimary)
+
+                LKCard {
+                    rowList
+                }
+            }
+        }
     }
 }
 
@@ -34,44 +48,26 @@ struct DashboardOngoingCampaignsSection: View {
 
 private extension DashboardOngoingCampaignsSection {
 
-    /// 組出區段標題與裝著各團列的卡片
-    ///
-    /// - Parameter rows: 進行中的開團與各自的訂單彙總
-    /// - Returns: 區段 view；沒有進行中的開團時為空
-    @ViewBuilder
-    func campaignsCard(rows: [DashboardFeature.State.OngoingCampaignRow]) -> some View {
-        if !rows.isEmpty {
-            VStack(alignment: .leading, spacing: BLSpacing.medium) {
-                Text("dashboard.overview.label.activeCampaigns")
-                    .blTextStyle(.headline)
-                    .foregroundStyle(.blLabel)
-
-                BLCard {
-                    rowList(rows: rows)
-                }
-            }
-        }
-    }
-
-    /// 組出卡片內依序排列的可點擊開團列，列與列之間以分隔線隔開
-    ///
-    /// - Parameter rows: 進行中的開團與各自的訂單彙總
-    /// - Returns: 開團列 view
-    func rowList(rows: [DashboardFeature.State.OngoingCampaignRow]) -> some View {
-        VStack(spacing: BLSpacing.medium) {
-            ForEach(Array(rows.enumerated()), id: \.element.campaign.id) { index, entry in
+    /// 卡片內依序排列的可點擊開團列，列與列之間以分隔線隔開
+    var rowList: some View {
+        VStack(spacing: LKSpacing.spacing12) {
+            ForEach(Array(campaigns.enumerated()), id: \.element.id) { index, campaign in
                 Button {
-                    store.send(.view(.campaignTapped(entry.campaign.name)))
+                    send(
+                        SharedPresentation.dashboard.DashboardIntent.CampaignTapped(
+                            name: campaign.name
+                        )
+                    )
                 } label: {
-                    campaignRow(campaign: entry.campaign, summary: entry.summary)
+                    campaignRow(campaign: campaign)
                         .contentShape(.rect)
                 }
                 .buttonStyle(.plain)
                 .accessibilityIdentifier(
-                    BLAccessibilityID.Dashboard.ongoingCampaignRow(campaignID: entry.campaign.id)
+                    BLAccessibilityID.Dashboard.ongoingCampaignRow(campaignID: campaign.id)
                 )
 
-                if index < rows.count - 1 {
+                if index < campaigns.count - 1 {
                     Divider()
                 }
             }
@@ -80,66 +76,116 @@ private extension DashboardOngoingCampaignsSection {
 
     /// 組出單列：團名、筆數／金額與到貨／收款進度
     ///
-    /// - Parameters:
-    ///   - campaign: 進行中的開團
-    ///   - summary: 由 `DashboardFeature.State.ongoingCampaignRows` 算好的該團彙總
+    /// - Parameter campaign: 進行中的開團與它的訂單彙總
     /// - Returns: 單列 view
-    func campaignRow(campaign: Campaign, summary: CampaignSummary) -> some View {
-        let receivables = summary.receivables.formatted(.twd(locale: locale))
+    func campaignRow(campaign: DashboardOngoingCampaign) -> some View {
+        let receivables = OptionalPlaceholderFormatStyle(.twd(locale: locale))
+            .format(campaign.receivables)
 
-        return VStack(alignment: .leading, spacing: BLSpacing.small) {
-            HStack(spacing: BLSpacing.small) {
+        return VStack(alignment: .leading, spacing: LKSpacing.spacing8) {
+            detailLayout {
                 Text(campaign.name)
-                    .lineLimit(dynamicTypeSize.isAccessibilitySize ? nil : 1)
-                    .font(BLTypographyStyle.subhead.font.weight(.semibold))
-                    .foregroundStyle(.blLabel)
+                    .font(LKFont.label)
+                    .foregroundStyle(LKColor.textPrimary)
 
-                Spacer(minLength: 0)
+                if !dynamicTypeSize.isAccessibilitySize {
+                    Spacer(minLength: LKSpacing.spacing0)
+                }
 
                 Text(
                     LocalizedStringResource(
                         "dashboard.overview.label.campaignOrderSummary",
-                        defaultValue: "\(summary.orderCount)\(receivables)"
+                        defaultValue: "\(campaign.orderCount)\(receivables)"
                     )
                 )
-                .blTextStyle(.caption)
-                .foregroundStyle(.blSecondaryLabel)
+                // 筆數與金額之間可以換行，輔助使用字級放不下時換行而不縮小
+                .lineLimit(dynamicTypeSize.isAccessibilitySize ? nil : 1)
+                .font(LKFont.caption)
+                .foregroundStyle(LKColor.textSecondary)
                 .monospacedDigit()
+                .layoutPriority(1)
             }
 
-            BLProgressView(
+            progressItem(
                 title: "campaigns.list.label.arrived",
-                trailingText: summary.arrivedCount.formatted(
-                    .progressCount(total: summary.activeCount)
+                trailingText: campaign.arrivedCount.formatted(
+                    .progressCount(total: campaign.activeCount)
                 ),
-                value: summary.deliveryRatio
+                value: campaign.deliveryRatio,
+                usesSuccessTone: false
             )
 
-            BLProgressView(
-                tint: .blGreen,
+            progressItem(
                 title: "orders.detail.label.payment",
-                trailingText: summary.receivedAmount.formatted(.twd(locale: locale)),
-                value: summary.receivedRatio
+                trailingText: OptionalPlaceholderFormatStyle(.twd(locale: locale))
+                    .format(campaign.receivedAmount),
+                value: campaign.receivedRatio,
+                usesSuccessTone: true
             )
         }
+    }
+
+    /// 組出一項進度：標題與目前值，下方是進度條，整項合併朗讀
+    ///
+    /// - Parameters:
+    ///   - title: 進度的名稱
+    ///   - trailingText: 原樣顯示的目前值
+    ///   - value: 完成比例 (0 ~ 1)
+    ///   - usesSuccessTone: 進度條是否用成功色
+    /// - Returns: 一項進度 view
+    func progressItem(
+        title: LocalizedStringResource,
+        trailingText: String,
+        value: Double,
+        usesSuccessTone: Bool
+    ) -> some View {
+        VStack(alignment: .leading, spacing: LKSpacing.spacing4) {
+            detailLayout {
+                Text(title)
+                    .font(LKFont.labelSm)
+                    .foregroundStyle(LKColor.textPrimary)
+
+                if !dynamicTypeSize.isAccessibilitySize {
+                    Spacer()
+                }
+
+                Text(trailingText)
+                    .blSingleLineAmount()
+                    .font(LKFont.caption)
+                    .foregroundStyle(LKColor.textSecondary)
+                    .monospacedDigit()
+                    .layoutPriority(1)
+            }
+
+            // 名稱由上方的文字朗讀，進度條不帶標題，合併朗讀才不會唸兩次
+            LKProgress(String(), value: value, usesSuccessTone: usesSuccessTone)
+        }
+        .accessibilityElement(children: .combine)
+    }
+}
+
+// MARK: - Private Method
+
+private extension DashboardOngoingCampaignsSection {
+
+    /// 名稱與數值的排列：一般字級左右並排，輔助使用的字級上下排列
+    var detailLayout: AnyLayout {
+        dynamicTypeSize.isAccessibilitySize
+            ? AnyLayout(VStackLayout(alignment: .leading, spacing: LKSpacing.spacing2))
+            : AnyLayout(HStackLayout(spacing: LKSpacing.spacing8))
     }
 }
 
 // MARK: - Preview
 
-#Preview("dashboard.overview.label.activeCampaigns") {
-    let previewState: DashboardFeature.State = {
-        var state = DashboardFeature.State()
-        state.orders = LedgerOrder.sampleCampaignOrders
-        state.campaigns = Campaign.sampleCampaigns
-        state.loadState = .loaded
-        return state
-    }()
+#if DEBUG
 
+#Preview("dashboard.overview.label.activeCampaigns") {
     DashboardOngoingCampaignsSection(
-        store: Store(initialState: previewState) {
-            DashboardFeature()
-        }
+        campaigns: DashboardOverview.sample.ongoingCampaigns,
+        send: { _ in }
     )
     .padding()
 }
+
+#endif

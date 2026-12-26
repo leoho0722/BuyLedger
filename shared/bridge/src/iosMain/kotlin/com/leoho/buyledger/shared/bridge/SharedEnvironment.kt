@@ -16,8 +16,20 @@ import com.leoho.buyledger.shared.migration.MigrationLedger
 import com.leoho.buyledger.shared.migration.ShadowJournal
 import com.leoho.buyledger.shared.migration.SharedPrimaryJournal
 import com.leoho.buyledger.shared.presentation.StoreRuntime
+import com.leoho.buyledger.shared.presentation.aisummary.AiSummaryStoreFacade
+import com.leoho.buyledger.shared.presentation.aisummary.makeAiSummaryStoreFacade
 import com.leoho.buyledger.shared.presentation.customers.CustomersStoreFacade
 import com.leoho.buyledger.shared.presentation.customers.makeCustomersStoreFacade
+import com.leoho.buyledger.shared.presentation.dashboard.DashboardStoreFacade
+import com.leoho.buyledger.shared.presentation.dashboard.makeDashboardStoreFacade
+import com.leoho.buyledger.shared.presentation.fx.FxStoreFacade
+import com.leoho.buyledger.shared.presentation.fx.makeFxStoreFacade
+import com.leoho.buyledger.shared.presentation.insights.InsightsStoreFacade
+import com.leoho.buyledger.shared.presentation.insights.makeInsightsStoreFacade
+import com.leoho.buyledger.shared.presentation.quote.QuoteStoreFacade
+import com.leoho.buyledger.shared.presentation.quote.makeQuoteStoreFacade
+import com.leoho.buyledger.shared.presentation.settings.SettingsStoreFacade
+import com.leoho.buyledger.shared.presentation.settings.makeSettingsStoreFacade
 import kotlin.time.Clock
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.NonCancellable
@@ -67,6 +79,60 @@ public class SharedEnvironment internal constructor(internal val koin: Koin) {
      * @return 每次呼叫都是新的 [CustomersStoreFacade]，用完要呼叫它的 `close()`
      */
     public fun makeCustomersStore(): CustomersStoreFacade = makeCustomersStoreFacade(koin.buildCustomersStore())
+
+    /**
+     * 建立 AI 摘要的 Store 並立刻開始產生摘要；在主執行緒呼叫
+     *
+     * @param prompt 已組好的摘要指令
+     * @param providerId 供應商代碼
+     * @param model 供應商的模型名稱
+     * @return 每次呼叫都是新的 [AiSummaryStoreFacade]，用完要呼叫它的 `close()`
+     */
+    public fun makeAiSummaryStore(prompt: String, providerId: String, model: String): AiSummaryStoreFacade =
+        makeAiSummaryStoreFacade(koin.buildAiSummaryStore(prompt, providerId, model))
+
+    /**
+     * 以保存的設定建立設定頁的 Store；在主執行緒呼叫
+     *
+     * @param authenticationReason 系統驗證對話框顯示的理由
+     * @param appVersion App 的版本與建置號
+     * @param showsMigrationStatusEntry 是否顯示資料遷移狀態頁的入口
+     * @return 每次呼叫都是新的 [SettingsStoreFacade]，用完要呼叫它的 `close()`
+     */
+    public fun makeSettingsStore(
+        authenticationReason: String,
+        appVersion: String,
+        showsMigrationStatusEntry: Boolean,
+    ): SettingsStoreFacade =
+        makeSettingsStoreFacade(koin.buildSettingsStore(authenticationReason, appVersion, showsMigrationStatusEntry))
+
+    /**
+     * 建立總覽的 Store 並立刻開始讀取訂單與開團；在主執行緒呼叫
+     *
+     * @return 每次呼叫都是新的 [DashboardStoreFacade]，用完要呼叫它的 `close()`
+     */
+    public fun makeDashboardStore(): DashboardStoreFacade = makeDashboardStoreFacade(koin.buildDashboardStore())
+
+    /**
+     * 建立分析的 Store 並立刻開始讀取訂單與開團；在主執行緒呼叫
+     *
+     * @return 每次呼叫都是新的 [InsightsStoreFacade]，用完要呼叫它的 `close()`
+     */
+    public fun makeInsightsStore(): InsightsStoreFacade = makeInsightsStoreFacade(koin.buildInsightsStore())
+
+    /**
+     * 建立匯率頁的 Store 並立刻開始讀取匯率與幣別清單；在主執行緒呼叫
+     *
+     * @return 每次呼叫都是新的 [FxStoreFacade]，用完要呼叫它的 `close()`
+     */
+    public fun makeFxStore(): FxStoreFacade = makeFxStoreFacade(koin.buildFxStore())
+
+    /**
+     * 建立報價的 Store 並立刻開始讀取主檔、匯率與幣別清單；在主執行緒呼叫
+     *
+     * @return 每次呼叫都是新的 [QuoteStoreFacade]，用完要呼叫它的 `close()`
+     */
+    public fun makeQuoteStore(): QuoteStoreFacade = makeQuoteStoreFacade(koin.buildQuoteStore())
 
     /**
      * 帳本寫入的唯一入口，用來接上寫回掛勾與執行排他的工作
@@ -162,7 +228,7 @@ public class SharedEnvironment internal constructor(internal val koin: Koin) {
     internal fun storeRuntime(): StoreRuntime = koin.get()
 
     /**
-     * 等畫面的 Store 啟動的寫入結束、停止帳本查詢的讀取，再關閉資料庫連線，之後的讀寫都失敗
+     * 等畫面的 Store 啟動的寫入結束、停止帳本查詢的讀取與背景工作，再關閉資料庫連線，之後的讀寫都失敗
      *
      * 測試刪除暫存目錄之前呼叫；直接呼叫帳本寫入的測試要先等到結果
      */
@@ -171,7 +237,7 @@ public class SharedEnvironment internal constructor(internal val koin: Koin) {
         withContext(NonCancellable) {
             waitForCommits()
             // 關閉連線會讓變更序號前進，查詢先停下來才不會再讀一次
-            koin.get<CoroutineScope>(ledgerQueryScope).coroutineContext.job.cancelAndJoin()
+            koin.get<CoroutineScope>(environmentScope).coroutineContext.job.cancelAndJoin()
             koin.get<DatabaseHandle>().close()
         }
     }

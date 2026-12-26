@@ -9,24 +9,16 @@
 
 import Dependencies
 import Foundation
-import SwiftData
 import UIKit
 
 // MARK: - Internal Method
 
 extension DependencyValues {
 
-    /// 依 UI 測試設定覆寫資料庫、時間與外部服務；讀寫資料庫的 Service 等遷移組好之後再覆寫
+    /// 依 UI 測試設定覆寫時間與外部服務；讀寫資料庫的 Service 等遷移組好之後再覆寫
     ///
-    /// - Parameters:
-    ///   - configuration: 由啟動參數解析出的 UI 測試設定
-    ///   - container: 已注入種子的 UI 測試 ``ModelContainer``
-    ///   - storeLocation: UI 測試 store 的隔離位置
-    mutating func applyUITestOverrides(
-        _ configuration: BLUITestConfiguration,
-        container: ModelContainer,
-        storeLocation: BuyLedgerDatabase.StoreLocation
-    ) {
+    /// - Parameter configuration: 由啟動參數解析出的 UI 測試設定
+    mutating func applyUITestOverrides(_ configuration: BLUITestConfiguration) {
         // 沒有測試參數時不替換正式依賴
         guard configuration.isEnabled else {
             return
@@ -40,11 +32,6 @@ extension DependencyValues {
         self.calendar = calendar
         self.timeZone = utc
         self.uuid = .incrementing
-
-        self.buyLedgerDatabase = BuyLedgerDatabase(
-            modelContainer: container,
-            storeLocation: storeLocation
-        )
 
         self.photoService = makePhotoService()
 
@@ -101,10 +88,10 @@ extension DependencyValues {
         // UI 測試模式沒有初始化 Firebase，不可呼叫正式的遙測
         self.telemetryService = .previewValue
         self.aiSummaryService = makeAISummaryService()
+        // AI 摘要的金鑰由共用模組經設定來源讀取，匯率相關的 Service 都已另外替換
+        self.appConfigurationStore = BLUITestAISummaryConfigurationStore()
         // 兜底：上面兩個 Service 已不經過 HTTP，真的走到這裡代表有漏網的網路路徑
         self.httpClient = PreviewHTTPClient()
-
-        applySettingsServiceOverride(configuration)
     }
 
     /// 以正式的組合建立訂單、開團、主檔與幣別的 Service，並依設定包裝讀寫失敗
@@ -144,10 +131,13 @@ private extension DependencyValues {
         case .ordersFirstReadOnly:
             let gate = BLUITestFirstReadGate()
             orderService.fetchOrders = { () throws(PersistenceError) in
-                if gate.consumeFailure() {
-                    throw BLUITestErrorFactory.persistenceLoadFailed(source: .orders)
+                guard gate.consumeFailure() else {
+                    return try await baseFetch()
                 }
-                return try await baseFetch()
+                if let readDelay = configuration.readDelay {
+                    try? await Task.sleep(for: readDelay) // 失敗可忽略，因為延遲被取消時仍回傳固定的失敗結果
+                }
+                throw BLUITestErrorFactory.persistenceLoadFailed(source: .orders)
             }
 
         case .ordersDelayed:
@@ -274,7 +264,7 @@ private extension DependencyValues {
         )
     }
 
-    /// 建立回傳固定文字與測試金鑰的 AI 摘要 Service
+    /// 建立回傳固定文字的 AI 摘要 Service
     ///
     /// - Returns: 固定段落一次送完即結束的 AI 摘要 Service
     func makeAISummaryService() -> AISummaryService {
@@ -291,39 +281,8 @@ private extension DependencyValues {
                     }
                     continuation.finish()
                 }
-            },
-            apiKey: { _ in BLUITestStubs.stubAPIKey }
+            }
         )
-    }
-
-    /// 將設定改存於記憶體，並依設定覆寫語言、預設幣別、月目標、AI 總結與 App 鎖定
-    ///
-    /// - Parameter configuration: UI 測試設定
-    mutating func applySettingsServiceOverride(_ configuration: BLUITestConfiguration) {
-        var snapshot = SettingsSnapshot.default
-
-        // `language` 為 `nil` 代表不覆寫，沿用 `SettingsSnapshot` 的預設語言
-        if let language = configuration.language {
-            snapshot.language = AppLanguage(storedValue: language.rawValue)
-        }
-
-        if let code = configuration.defaultCurrencyCode {
-            snapshot.defaultCurrency = CurrencyCode(rawValue: code)
-        }
-
-        if let goal = configuration.monthlyProfitGoalTWD {
-            snapshot.monthlyProfitGoalTWD = Decimal(goal)
-        }
-
-        if configuration.shouldUseAISummary {
-            snapshot.isAISummaryEnabled = true
-        }
-
-        if configuration.isAppLockEnabled {
-            snapshot.isBiometricUnlockEnabled = true
-        }
-
-        self.settingsService = BLUITestSettingsStore.makeSettingsService(initial: snapshot)
     }
 }
 

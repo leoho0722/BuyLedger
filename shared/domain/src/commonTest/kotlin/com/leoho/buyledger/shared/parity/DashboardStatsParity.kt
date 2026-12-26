@@ -10,6 +10,8 @@ import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.UseSerializers
 
+// spectra-scenario: financial-formula-parity / A growth rate without a previous value
+// spectra-scenario: financial-formula-parity / Removing the Swift dashboard statistics
 /** 總覽頁的本月統計與走勢 */
 internal object DashboardStatsParity :
     ParitySubject<DashboardStatsParity.Input, DashboardStatsParity.Expected>(

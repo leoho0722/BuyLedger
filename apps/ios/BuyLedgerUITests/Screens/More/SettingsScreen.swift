@@ -179,6 +179,40 @@ extension SettingsScreen {
         try field.tapLeftToFocus(in: app, file: file, line: line)
     }
 
+    /// 讀取 AI 摘要開關目前的值
+    ///
+    /// - Returns: 開關的值；元素不存在或值不是字串時為 `nil`
+    func aiSummaryValue() -> String? {
+        let toggle = app.switches[BLAccessibilityID.Settings.aiSummaryToggle]
+        guard toggle.waitForExistence(timeout: 10) else {
+            return nil
+        }
+        return toggle.value as? String
+    }
+
+    /// 點 AI 摘要的開關並等待值改變
+    ///
+    /// - Parameters:
+    ///   - file: 失敗時回報的檔案位置
+    ///   - line: 失敗時回報的行號
+    /// - Returns: 改變後的值
+    /// - Throws: 開關無法點擊或點擊後沒有改變時丟出測試錯誤
+    func toggleAISummary(
+        file: StaticString = #filePath,
+        line: UInt = #line
+    ) throws(UITestError) -> String? {
+        let toggle = app.switches[BLAccessibilityID.Settings.aiSummaryToggle]
+        let previousValue = aiSummaryValue()
+        if !toggle.isHittableOnScreen {
+            try app.scrollToHittable(toggle, within: rootElement, file: file, line: line)
+        }
+        try toggle.switches.firstMatch.tapAfterWaiting(in: app, file: file, line: line)
+        guard Polling.wait(timeout: 5, until: { aiSummaryValue() != previousValue }) else {
+            try app.stopWithDiagnostics("點擊後 AI 摘要的開關沒有改變", file: file, line: line)
+        }
+        return aiSummaryValue()
+    }
+
     /// 點返回鍵回到上一層畫面
     ///
     /// - Parameters:

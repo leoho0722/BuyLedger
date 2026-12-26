@@ -14,14 +14,16 @@
 
 ## 公式 (`:domain`)
 
-Swift 與 Kotlin 的公式並存期間，兩邊的結果要逐位相同。
+公式要改成什麼由使用者決定。怎麼改依主題有沒有 Swift 版本而不同，對照見 [`fixtures/parity/README.md`](fixtures/parity/README.md)。
 
-- **改公式時兩邊一起改**：改了 Swift 公式就在同一個 PR 重錄 `fixtures/parity/`，並讓 Kotlin 的對照測試通過；公式要改成什麼由使用者決定。
-  - Swift 實作已經刪除的主題 (`ParityFixtures` 裡有 `caseCount` 的) 只由 Kotlin 驗證，不能重錄：公式改變時直接改 JSON 的期望值，增減案例時一起改 `caseCount`。
-  - 新的公式主題要加進 `build-logic` 的 `ParityFixtures`，負責的模組要套用 `buyledger.parity-fixtures` 並寫 `<主題>Parity`。沒有套用外掛時檢查與編譯都會通過，那份對照檔就沒有人驗證。
+- **還有 Swift 版本的主題，兩邊的結果要逐位相同，改公式時一起改**：在同一個 PR 改 Swift 與 Kotlin、由 Swift 重錄 `fixtures/parity/`，並讓 Kotlin 的對照測試通過。
+- **只有 Kotlin 版本的主題 (`customer-rows`、`dashboard-stats`、`insights-stats`、`quote-pricing`) 不重錄**：在同一個 PR 改 Kotlin 與 JSON 的期望值，增減案例時一起改 `ParityFixtures` 的 `caseCount`。沒有 Swift 端比對，案例不見時只有這個數字會發現。
+- **新的公式主題要登記**：加進 `build-logic` 的 `ParityFixtures`，負責的模組套用 `buyledger.parity-fixtures` 並寫 `<主題>Parity`。沒有套用外掛時檢查與編譯都會通過，那份對照檔就沒有人驗證。
 - **除法與捨入只經 `LedgerDecimal`**，不用 `/`、`divide`，也不自己建立 `DecimalMode`：`BigDecimal` 會記住 `DecimalMode`，之後的加法與乘法也會跟著捨入。
-  - 除法的結果還要再捨入時用 `quotient`，不用 `ratio`：先捨入到小數 10 位再捨入一次，剛好一半的值會多進一位。
-  - `quotient` 與外幣換算的結果有 50 位有效數字，交給 Swift 或寫進資料庫之前要先捨入：`CanonicalDecimal` 超過 38 位時寫得出來、讀不回來。
+  - 比率 (毛利率、成長率) 是最後結果，用 `ratio`，捨入到小數 10 位。除法的結果還要再捨入時用 `quotient`：先捨入到小數 10 位再捨入一次，剛好一半的值會多進一位。
+  - `quotient` 往零截斷到 50 位有效數字，只當中間值。交給 Swift 或保存的數值最多有效數字 38 位、小數 128 位，超過時 `CanonicalDecimal` 寫得出來、讀不回來：先捨入到需要的位數，不捨入時以 `truncatedToCanonicalDigits` 往零捨去，和 Swift `Decimal` 截斷的方向相同；相乘的結果超過時也一樣。
+  - `truncatedToCanonicalDigits` 在整數部分超過 38 位時回傳 `null`，由呼叫端當成沒有結果或計算失敗處理，不以 0 代替。
+  - 外幣換算只用 `FxRateSnapshot.twdAmount`，它的結果已經捨去到這個位數，呼叫端不自己相除或再捨去。
   - `Double` 只用於進度條與走勢圖的比例，不參與金額計算。
 - **去掉頭尾空白用 `trimmedWhitespace()`**，不用 `trim()`：兩者包含的字元不同，去掉的空白會和 Swift 不一樣。
 - **比對與分組名稱用 `nameKey`**，不直接用 `==`：同一個字可能有兩種 Unicode 寫法，Swift 視為相同，Kotlin 的 `==` 視為不同。編號不用。
@@ -68,13 +70,52 @@ Swift 與 Kotlin 的公式並存期間，兩邊的結果要逐位相同。
 - **只依賴介面**：讀取用 `LedgerQuerySource`，寫入與平台能力用各自的介面，不引用 repository 與 `DatabaseHandle`。
 - **會改變資料的副作用用 `Effect.Commit`，其他用 `Effect.Run`**：`Run` 在畫面關閉時取消，寫到一半會留下不完整的結果。
   - 同一個 Store 的多個 `Commit` 之間，只有一開始就寫入的才保證依送出順序；先讀再寫的可能被後送出的超車。
-- **帳本的訂閱與重新讀取用 `observeLedger` 與 `reloadLedger`**，不自己收集 `results`。訂閱與之後的計算是兩個副作用：寫在一起時，計算失敗會連訂閱一起結束，之後的變更畫面都收不到。
+- **寫入偏好只用 `PreferencesRepository.update { it.copy(…) }` 改自己的欄位**，不寫回畫面手上的整份設定：`transform` 收到的是目前保存的內容，寫回整份舊值會蓋掉別處剛改的欄位。
+  - `transform` 裡不可再呼叫 `update`：兩次寫入使用同一個鎖，裡面那一次會一直等外面結束，執行緒就此停住。
+- **帳本的訂閱與重新讀取用 `observeLedger`、`observeLookupCatalog` (主檔) 與 `reloadLedger`**，不自己收集 `results`。主檔可能只有部分種類讀取失敗：reducer 要逐種看 `failures`，失敗的種類保留原本的內容，不換成空清單。訂閱與之後的計算是兩個副作用：寫在一起時，計算失敗會連訂閱一起結束，之後的變更畫面都收不到。
+- **一個 Store 需要多個查詢的結果彼此一致時，用 `observeStatisticsLedger` 合成一個訂閱** (總覽與分析的訂單和開團)，不各自訂閱：它等兩個查詢讀到同一個變更序號才回報。開團改名同時改訂單與開團，各自訂閱時會用新的訂單配舊的開團算出錯誤的結果。
+  - 需要其他查詢的組合時，照它的做法比對 `LedgerQueryResult.changeSequence`。
+- **新增一種帳本查詢時一起改三處**：`LedgerQueries` 的屬性與 `makeLedgerQueries`、`LedgerQueryLoader` 的讀取函式，以及 `src/iosDebugMain` 的 `LedgerQueryTarget` 與 `FaultyLedgerQueryLoader`：漏了最後一處時，UI 測試模擬不出它讀取失敗的畫面，編譯不會提醒。
+- **畫面出現時送 `ScreenAppeared`，由 reducer 決定要不要讀取**：Store 建立時就開始讀取，會發出網路請求的畫面以 `hasAppeared` 略過第一次出現，否則開啟時送出兩次請求；只讀本機資料的畫面不必略過。
+- **輸入欄的文字以狀態為準，焦點與開關鍵盤由平台持有**：reducer 收到每次按鍵的完整文字，讀不懂時狀態不變；不把焦點放進狀態。
 - **費時的計算包在 `compute`**：副作用的其他部分在主執行緒執行。
 - **表單存檔成功後停在不能再送出的狀態，直到畫面關閉**：回到可編輯時，第二次送出會以舊的內容當基底，和自己剛才的存檔衝突。
 - **失敗的紀錄只寫種類與欄位名稱**，不寫例外的訊息，它可能帶有客戶名稱與金額。副作用鍵帶參數時，log 只寫型別名稱。
 - **每個 Store 都以 `testStore` 測試**：每個意圖造成的狀態變化、副作用回報的意圖、輸出與錯誤都要說明，漏掉時測試失敗。
-- **Store 在 `commonMain` 的 `make<Feature>Store` 建立**，依賴由 `:bridge` 的 `Koin.build<Feature>Store()` 取出，並在 `:bridge` 的 `<Feature>StoreBindingTest` 執行一次；Koin 以去掉泛型的類別當鍵，不登記 `Store` 與個別的查詢。
+- **Store 在 `commonMain` 的 `make<Feature>Store` 建立**，依賴由 `:bridge` 的 `Koin.build<Feature>Store()` 取出，並在 `:bridge` 的 `StoreBindingsTest` 執行一次；Koin 以去掉泛型的類別當鍵，不登記 `Store` 與個別的查詢。
 - **給 Swift 的 `<Feature>StoreFacade` 只轉呼叫 `Store`**，不加邏輯。
+
+## 平台能力 (`:capabilities`)
+
+- **介面只留原始能力，會影響保存的值或顯示結果的規則放在共用程式碼**：偏好的鍵名、預設值與格式在 `PreferencesCodec`，AI 摘要的時間上限、截斷與金鑰選擇在 `AiSummaryReducer` 與 `AiCredentialResolver`。
+  - 平台實作一定得帶規則時 (下面的匯率與幣別清單)，規則寫在這一節，並錄成 `fixtures/platform/` 的案例表，每個平台的實作都要通過同一份。
+
+    | 介面 | 形狀 | 平台負責 |
+    | --- | --- | --- |
+    | `ExchangeRateProvider` | `suspend` | 請求、解析與錯誤分類 |
+    | `CurrencyCatalogProvider` | `suspend` | 請求、快取、過期判斷與錯誤分類 |
+    | `AiSummaryGenerator` | `suspend` 加 `emit` | 串流與錯誤分類，不設時間上限 |
+    | `BuiltInCredentialReader` | 同步 | 讀取隨 App 打包的金鑰 |
+    | `PreferenceStorage` | 同步，變更通知用 `suspend` 加 `emit` | 依鍵讀寫原始值 |
+    | `BiometricAuthenticator` | 同步查詢，驗證用 `suspend` | 系統驗證畫面 |
+    | `LedgerCalendarSource` | 同步 | 目前的時區與一週的第一天 |
+    | `AppEnvironmentEvents` | `suspend` 加 `emit` | 回到前景、時區與日期改變 |
+
+- **Store 呼叫會等待的能力時用 `…OrFailure`、`…OrEmpty` 或轉成串流的擴充函式**，不直接呼叫介面的成員：平台丟出的錯誤要先轉成失敗結果。
+- **平台能力只經 `IosPlatformBindings` 交給共用模組**，新的能力加進它的分組。寫回 SwiftData 不在其中，由 `SharedEnvironment` 掛上。
+- **能力介面不用 `Store` 後綴**，它留給 `:presentation` 的畫面；例外是 `:data` 的 `PhotoStore` 與平台保存金鑰的 `SecureCredentialStore`。
+- **金鑰以 `SecretText` 傳遞，不放進狀態、意圖、例外訊息與紀錄**。
+- **匯率 (`exchange-rate-cases.json`)**：
+  - 匯率取回應文字的十進位寫法，全程不經過浮點數；數字以字串寫成時算讀不懂。
+  - 結果的基準幣別是請求的那一個，不看回應的 `base_code`；沒有時間時用現在的時間；沒有匯率表時是空的表，不算失敗。
+- **幣別清單 (`currency-catalog-cases.json`)**：
+  - 有效時間由呼叫端傳入，剛好到期算過期；快取的時間比現在晚時算沒有過期。
+  - 只有拿到非空的清單才替換快取並更新時間：空清單、請求失敗與寫入失敗都保留原本的內容。讀不到快取時不送請求。
+  - 沒有代碼的項目略過；讀取快取時依名稱規則排序，不論有沒有過期。
+- **兩個服務的錯誤分類相同**：
+  - 沒有金鑰、`invalid-key` 與 `inactive-account` 是 `InvalidKey`，沒有金鑰時不送請求；金鑰含控制字元時也不送請求，是 `Transport`。
+  - `quota-reached` 是 `QuotaExceeded`；其他 `error-type` 原樣放進 `Api`，沒有寫時是 `unknown`；`result` 不是 `success` 也不是 `error` 時是 `unexpected-result-<值>`。
+  - 狀態碼不是 2xx 是 `Http`，內容讀不懂是 `Decoding`，連線失敗是 `Transport`。
 
 ## 對 Swift 公開的介面
 

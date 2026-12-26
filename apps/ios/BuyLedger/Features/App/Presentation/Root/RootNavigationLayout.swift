@@ -86,13 +86,19 @@ private extension RootNavigationLayout {
 
     /// 依根分頁回傳其專屬功能畫面與 scoped Store
     ///
+    /// 總覽與分析在它們的共用 Store 建立之後才有內容；Store 在關卡變成 `ready` 時建立，一開始就是 `ready` 時由根畫面出現的事件建立
+    ///
     /// - Parameter tab: 要呈現的根分頁
     /// - Returns: 以所屬功能 Store 建立的畫面
     @ViewBuilder
     func destination(for tab: RootTab) -> some View {
         switch tab {
         case .dashboard:
-            DashboardView(store: store.scope(\.dashboard, action: \.dashboard), language: language)
+            if let dashboardStore = store.scope(\.dashboard, action: \.dashboard) {
+                SharedStoreElementView(store: dashboardStore) { host, send in
+                    DashboardView(viewState: host.viewState, send: send, language: language)
+                }
+            }
 
         case .orders:
             OrdersView(store: store.scope(\.orders, action: \.orders), language: language)
@@ -101,7 +107,11 @@ private extension RootNavigationLayout {
             CampaignView(store: store.scope(\.campaigns, action: \.campaigns), language: language)
 
         case .insights:
-            InsightsView(store: store.scope(\.insights, action: \.insights), language: language)
+            if let insightsStore = store.scope(\.insights, action: \.insights) {
+                SharedStoreElementView(store: insightsStore) { host, send in
+                    InsightsView(viewState: host.viewState, send: send, language: language)
+                }
+            }
 
         case .more:
             MoreView(store: store.scope(\.more, action: \.more), language: language)
@@ -141,9 +151,18 @@ private extension RootNavigationLayout {
 
 // MARK: - Preview
 
+#if DEBUG
+
 #Preview("自適應根導覽") {
     let previewState: RootFeature.State = {
-        let state = RootFeature.State(orders: OrdersFeature.State(orders: LedgerOrder.sampleOrders))
+        var state = RootFeature.State(orders: OrdersFeature.State(orders: LedgerOrder.sampleOrders))
+        // 這個 Preview 沒有根畫面，不會送出建立 Store 的事件
+        state.dashboard = RootFeature.DashboardElement.State(
+            handle: DashboardStoreFactory.previewValue.make()
+        )
+        state.insights = RootFeature.InsightsElement.State(
+            handle: InsightsStoreFactory.previewValue.make()
+        )
         state.orders.load.$hasLoaded.withLock {
             $0 = true
         }
@@ -157,3 +176,5 @@ private extension RootNavigationLayout {
         language: .traditionalChinese
     )
 }
+
+#endif

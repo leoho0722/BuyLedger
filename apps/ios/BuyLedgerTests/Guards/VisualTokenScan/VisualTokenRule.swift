@@ -66,10 +66,10 @@ extension VisualTokenRule {
     ///
     /// 和數字相乘、相除是依元件尺寸等比縮放，不算寫死；條件裡用來比較的數字也不算
     private var number: String {
-        #"(?:(?:CGFloat|Double)\s*=\s*)?"#
+        #"(?:[A-Z]\w*\??\s*=\s*)?"#
             + "(?:" + expression(excluding: "") + #"(?=\?))?"#
             + "(?:" + expression(excluding: "=<>!") + #"[?:+\-]\s*)?"#
-            + #"(?:CGFloat\(\s*)?-?\d(?![\d.]*\s*[=<>!])"#
+            + #"(?:CGFloat\(\s*)?-?\d(?![^,()\[\]{}\n?:]*[=<>!])"#
     }
 
     /// 同一個參數裡的一段運算式，換行只在下一行接著運算子時繼續

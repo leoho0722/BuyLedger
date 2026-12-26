@@ -265,7 +265,10 @@ struct SyntheticOrderListStoreTests {
         try await SyntheticOrderListTestSupport.withStore { facade in
             // Given
             let faults = EventLog()
-            let handle = SyntheticOrderListTestSupport.makeHandle(facade: facade, faults: faults)
+            let handle = SyntheticOrderListTestSupport.makeHandle(
+                facade: facade,
+                reader: SharedFieldReader(screenName: "測試清單", record: { faults.append($0) })
+            )
             let screen = SyntheticOrderListScreen(handle: handle)
 
             // When
@@ -276,7 +279,7 @@ struct SyntheticOrderListStoreTests {
             #expect(handle.host.viewState.amount == nil)
             #expect(handle.host.viewState.canSave == false)
             #expect(screen.amountBinding(host: handle.host) == nil)
-            #expect(faults.events == ["共用狀態的 amount 讀不懂"])
+            #expect(faults.events == ["測試清單的欄位讀不懂：amount"])
         }
     }
 }
@@ -299,7 +302,7 @@ private extension SyntheticOrderListStoreTests {
         bothSubscribed: Signal,
         bothNotified: Signal
     ) -> SyntheticOrderListHandle {
-        let mapping = SyntheticOrderListMapping(reader: SyntheticFieldReader())
+        let mapping = SyntheticOrderListMapping(reader: .failingOnUnreadable)
         let source = SharedStoreSource(
             facade: facade,
             makeViewState: { mapping.makeViewState(from: $0) }

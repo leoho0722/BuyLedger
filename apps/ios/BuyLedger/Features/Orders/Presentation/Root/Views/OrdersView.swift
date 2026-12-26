@@ -35,7 +35,9 @@ struct OrdersView: View {
             OrderEditView(store: $0)
         }
         .sheet(item: aiSummaryStore, onDismiss: sendFormSheetDismissed) {
-            AISummaryView(store: $0)
+            SharedStoreElementView(store: $0) { host, send in
+                AISummaryView(viewState: host.viewState, send: send)
+            }
         }
         .sheet(item: mergeStore, onDismiss: sendFormSheetDismissed) {
             OrderMergeCandidateSheet(store: $0)
@@ -127,7 +129,7 @@ private extension OrdersView {
     }
 
     /// AI 摘要 sheet 的子 store 綁定
-    var aiSummaryStore: Binding<StoreOf<AISummaryFeature>?> {
+    var aiSummaryStore: Binding<StoreOf<OrdersPresentationFeature.AISummaryElement>?> {
         $store.scope(
             \.presentation.destination?.aiSummary,
             action: \.presentation.destination.aiSummary

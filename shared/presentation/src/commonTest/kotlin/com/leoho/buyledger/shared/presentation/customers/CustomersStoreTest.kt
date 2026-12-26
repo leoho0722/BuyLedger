@@ -14,19 +14,17 @@ import com.leoho.buyledger.shared.data.PersistenceFailure
 import com.leoho.buyledger.shared.presentation.Destination
 import com.leoho.buyledger.shared.presentation.EffectKey
 import com.leoho.buyledger.shared.presentation.FakeLedgerQuerySource
+import com.leoho.buyledger.shared.presentation.HeldDispatcher
 import com.leoho.buyledger.shared.presentation.RecordingFaultReporter
 import com.leoho.buyledger.shared.presentation.StoreFaultKind
 import com.leoho.buyledger.shared.presentation.StoreRuntime
 import com.leoho.buyledger.shared.presentation.StoreTester
 import com.leoho.buyledger.shared.presentation.makeTestRuntime
 import com.leoho.buyledger.shared.presentation.testStore
-import kotlin.coroutines.CoroutineContext
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.time.Instant
-import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.ExperimentalCoroutinesApi
-import kotlinx.coroutines.Runnable
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestResult
 import kotlinx.coroutines.test.runTest
@@ -474,30 +472,4 @@ class CustomersStoreTest {
      * @return 那一天的時間
      */
     private fun marchDay(day: Int): Instant = Instant.parse("2026-03-0${day}T00:00:00Z")
-
-    /** 收下工作但不執行，由測試決定計算完成的順序 */
-    private class HeldDispatcher : CoroutineDispatcher() {
-
-        /** 依收下順序排列、還沒執行的工作 */
-        private val held = mutableListOf<Runnable>()
-
-        /** 還沒執行的工作數 */
-        val heldCount: Int
-            get() = held.size
-
-        /**
-         * 收下一個工作
-         *
-         * @param context 工作的 coroutine 環境
-         * @param block 要執行的工作
-         */
-        override fun dispatch(context: CoroutineContext, block: Runnable) {
-            held.add(block)
-        }
-
-        /** 從最後收下的工作開始全部執行 */
-        fun runNewestFirst() {
-            while (held.isNotEmpty()) held.removeAt(held.lastIndex).run()
-        }
-    }
 }

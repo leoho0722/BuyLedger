@@ -107,6 +107,25 @@ struct SharedStoreListTests {
         #expect(repeated.isEmpty)
         #expect(factory.stores[0].closeCount == 1)
     }
+
+    /// 驗證沒有輸出的 Store 收尾時只關閉，沒有要補送的事件
+    @Test("沒有輸出的 Store 收尾時只關閉一次")
+    func finish_沒有輸出的Store_關閉一次而且沒有事件() {
+        // Given
+        let factory = MockFxStoreFactory()
+        let handle = factory.makeHandle()
+        let entry = SharedStoreEntry<String>(handle)
+
+        // When
+        let actions = entry.finish()
+        let repeated = entry.finish()
+
+        // Then
+        #expect(entry.id == handle.id)
+        #expect(actions.isEmpty)
+        #expect(repeated.isEmpty)
+        #expect(factory.closeCounts == [1])
+    }
 }
 
 // MARK: - Private Method
