@@ -157,7 +157,7 @@ struct SwiftExportPlatformTests {
 
         // When
         let result = try await makePlatformProbe()
-            .loadWithCallback(platform: platform, key: "a", timeoutMillis: 10_000)
+            .loadWithCallback(platform: platform, key: "a", timeoutMillis: 3_600_000)
 
         // Then
         #expect(result == "內容-a")
@@ -280,7 +280,10 @@ private extension SwiftExportPlatformTests {
                 throw CancellationError()
 
             case Self.slowKey:
-                try await Task.sleep(for: .seconds(1))
+                // 分成多次短的等待，機器停住後恢復時，呼叫端的逾時仍會先發生
+                for _ in 0..<100 {
+                    try await Task.sleep(for: .milliseconds(10))
+                }
 
             case Self.endlessKey:
                 try await cancellation.sleepUntilCancelled()

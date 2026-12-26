@@ -141,17 +141,22 @@ extension ViewLayoutMeasurementSupport {
 
         /// 等待幾何更新收斂至穩定狀態
         ///
-        /// - Returns: 連續 50 毫秒沒有新樣本時的樣本；沒有樣本，或檢查 200 次仍未收斂時為 `nil`
+        /// 主執行緒停住後恢復時，還沒執行的排版要先做完，所以分成多次短的檢查，不只等一次
+        ///
+        /// - Returns: 連續 5 次檢查都沒有新樣本時的樣本；沒有樣本，或檢查 1,000 次仍未收斂時為 `nil`
         /// - Throws: 等待過程中任務被取消時丟出 `CancellationError`
         func waitForStable() async throws -> Sample? {
             guard try await BoundedPolling.wait(until: { latestSample != nil }) else {
                 return nil
             }
 
-            for _ in 0..<200 {
-                let observedRevision = revision
-                try await ContinuousClock().sleep(for: .milliseconds(50))
-                if revision == observedRevision {
+            var observedRevision = revision
+            var quietCheckCount = 0
+            for _ in 0..<1_000 {
+                try await ContinuousClock().sleep(for: .milliseconds(10))
+                quietCheckCount = revision == observedRevision ? quietCheckCount + 1 : 0
+                observedRevision = revision
+                if quietCheckCount == 5 {
                     return latestSample
                 }
             }

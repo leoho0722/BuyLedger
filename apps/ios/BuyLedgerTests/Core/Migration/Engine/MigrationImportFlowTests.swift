@@ -344,7 +344,7 @@ struct MigrationImportFlowTests {
     /// 驗證正在寫冷備份時存檔，不等匯入就返回，這筆訂單也在匯入的內容裡
     ///
     /// - Throws: 建立裝置、存檔、讀取狀態或刪除目錄失敗時丟出錯誤
-    @Test
+    @Test(.timeLimit(.hangLimit))
     func perform_正在寫冷備份時存檔_不等匯入就返回() async throws {
         // Given
         let device = try MigrationTestDevice(inserting: [MigrationTestDevice.makeOrderRecord()])

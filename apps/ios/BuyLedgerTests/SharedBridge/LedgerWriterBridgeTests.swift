@@ -99,7 +99,7 @@ struct LedgerWriterBridgeTests {
     /// 驗證排他工作執行期間寫入等待；工作丟出錯誤後寫入仍然繼續
     ///
     /// - Throws: 呼叫共用物件失敗時丟出錯誤
-    @Test
+    @Test(.timeLimit(.hangLimit))
     func runExclusive_工作丟出錯誤_等待中的寫入照常完成() async throws {
         try await SharedLedgerTestSupport.withLedger { environment in
             // Given
