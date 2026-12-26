@@ -186,7 +186,7 @@
   - `10` 交接的收斂：總覽與分析只為 TCA 根重新載入而送的 `RefreshRequested` 輸出刪除；設定的 `PreferencesChanged` 留下，由它切換 App 語言。`BiometricAuthenticator.authenticate` 改收驗證的用途 (進入 App、開啟 App 鎖)，文字由平台決定；`BiometryKind` 改成中立的臉部與指紋，不用 Apple 的產品名稱，在 `14` 綁定 Android 之前改完。`BLTypographyStyle` 沒有使用者的級距與沒有規格條文的無用 `BL…` 元件一起刪除；`BLStatusPill`、`BLTagPill`、`BLAvatar`、`BLTone` 只剩測試引用，但有色彩規格的條文，連同規格由 `13` 移除。
   - `10` 交接的量測：以 2,000 筆訂單量測常駐分頁不在畫面上時，每次帳本變更重算的時間；總和超過 100 毫秒或讓按鍵量測變慢時，改成離開畫面的 Store 只記下「需要重算」，回到畫面才算。數字與結論寫進 `decisions.md`。
   - 保留到 `13`：`swiftData(database:)` 組成的 Service (寫回與讀取探針仍需要)、`LedgerWriteCoordinator`、`LedgerWriteBackHook`、`LedgerExclusiveWork`、三個 `…WriteBack`、只剩讀取探針的三個 `…Mirror`、`Core/Migration/` 的 checksum、匯出器與遷移引擎。
-- 同一提交刪除舊 TCA：回退方式是 revert 本 change 的 PR 或裝回前一個 3.0.0 build，不在程式碼中並存兩套 (維護成本與重複的守門)。決策來源：主對話代選，取代計畫的「舊 TCA 留到下一個 build 穩定才刪」。
+- 同一提交刪除舊 TCA：回退方式是 revert 本 change 的 PR 或裝回 2.8.0，不在程式碼中並存兩套 (維護成本與重複的守門)。決策來源：主對話代選，取代計畫的「舊 TCA 留到下一個 build 穩定才刪」。
 - 狀態還原：Kotlin Store 沒有狀態還原的掛鉤；iOS 沿用現況 (行程終止後重開回到根畫面)。Android 以 `rememberSaveable` 保存未送出的輸入會與 Store 的草稿形成兩個來源，所以 `15` 只保存訂單編輯的草稿 (見 `15`「訂單編輯草稿的保存」)。
 - 決策來源：計畫的決定是 Phase 4 結束時移除 TCA；移除範圍由主對話代選。
 
@@ -226,7 +226,7 @@
 ### 收尾順序與 Phase 4 結束
 
 - 開工條件只有 `11` 的 PR 已開，而且 CI 與獨立審查都通過；實作、測試與審查不必等 `11` 合併。合併本 change 之前，`11` 要已合併；`09` 至 `12` 都在本 change 的 build 確認之後才封存。
-- 依 `kmp-migration-governance`「Each phase closes in a fixed order」的共用 build 規則：以凍結的 2.7.0 (build 425 以後的 tag，424 缺修正不可使用) 與 2.8.0 的 tag 在模擬器各演練一次回退 → `09` 至 `12` 的 PR 都只差「前一個 PR 已合併」時依序合併，本 change 的 PR 另外帶版號 3.0.0 與 build 號 → 使用者先做 Finder 本機備份 → 從 feature branch 出 build、上傳、標 tag → 使用者一次確認四個 change 的項目 → `09` 至 `12` 依序 archive (短命分支經 PR 合併)，之後刪除 `kmp/phase-4-shared-presentation` 與 `-10`、`-11`、`-12`。
+- 依 `kmp-migration-governance`「Each phase closes in a fixed order」的共用 build 規則：以凍結的 2.7.0 (build 425 以後的 tag，424 缺修正不可使用) 與 2.8.0 的 tag 在模擬器各演練一次回退 → 兩個回退目標的到期日足夠，本 change 的 PR 帶版號 3.0.0 與 build 號，四個分支都併入最新的內容並通過 CI → `09` 至 `12` 的 PR 都只差「前一個 PR 已合併」時依序合併 → 使用者先做 Finder 本機備份 → 從 feature branch 出 build、上傳、標 tag → 使用者一次確認四個 change 的項目 → `09` 至 `12` 依序 archive (短命分支經 PR 合併)，之後刪除 `kmp/phase-4-shared-presentation` 與 `-10`、`-11`、`-12`。
 - 2.8.0 是切換後唯一的回退目標，而且使用者會從它直接升級到本 change 的 build，所以要另外演練：從 2.8.0 升級、寫入、裝回 2.8.0、再升級，資料都要相同。
 - 這個 build 之後要走完一輪完整代購 (含照片與合併)、期間每天比對相同，才能開始 `13` (使用者決定 (2026-12-22))。
 - 決策來源：依 `01` 的收尾順序與治理規格的 Phase 6 進場條件；四個 change 共用一個 build 是使用者的決定 (`09` 的 G8)。
@@ -255,7 +255,7 @@
 - [導覽不變式從 reducer 測試換成 `AppCoordinatorTests`] → 對照表逐一對應，Root、更多、深連結與各分頁的 UI 測試類別與 UI automation 補足。
 - [衝突畫面很少出現，出錯時不容易發現] → 每種衝突都有 `OrderEditStoreSaveTest` 的案例，並以兩個視窗實際操作一次。
 - [真的訂單清單不過按鍵量測的門檻] → 清單照 `09` 量過的寫法實作；仍不過時照 `09`「合成 Store 與量測」的順序處理，通過前不刪除合成 Store，方便找出差異。
-- [同一提交刪除 TCA，沒有並存期] → 回退靠 revert PR 或裝回前一個 build；`12` 的 build 要走完一輪完整代購才進 `13`。
+- [同一提交刪除 TCA，沒有並存期] → 回退靠 revert PR 或裝回 2.8.0；`12` 的 build 要走完一輪完整代購才進 `13`。
 - [移除 TCA 讓大量守門測試與規則失效] → 守門與規則的改寫列在同一個 change，刪除規則前讓使用者勾選。
 
 ## Migration Plan
