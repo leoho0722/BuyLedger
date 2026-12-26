@@ -98,7 +98,7 @@
 
 ## 平台能力 (`:capabilities`)
 
-- **介面只留原始能力，會影響保存的值或顯示結果的規則放在共用程式碼**：偏好的鍵名、預設值與格式在 `PreferencesCodec`，AI 摘要的時間上限、截斷與金鑰選擇在 `AiSummaryReducer` 與 `AiCredentialResolver`。
+- **介面只留原始能力，會影響保存的值或顯示結果的規則放在共用程式碼**：偏好的鍵名、預設值與格式在 `PreferencesCodec`，AI 摘要的時間上限、截斷與金鑰選擇在 `AiSummaryReducer` 與 `AiCredentialResolver`，後端憑證的保留、期限與換新在 `IssuedAiCredentialSource`。
   - 平台實作一定得帶規則時 (下面的後端請求、匯率與幣別清單)，規則寫在這一節，並錄成 `fixtures/platform/` 的案例表，每個平台的實作都要通過同一份。
 
     | 介面 | 形狀 | 平台負責 |
@@ -107,6 +107,7 @@
     | `CurrencyCatalogProvider` | `suspend` | 請求、快取、過期判斷與錯誤分類 |
     | `AiSummaryGenerator` | `suspend` 加 `emit` | 串流與錯誤分類，不設時間上限 |
     | `BuiltInCredentialReader` | 同步 | 讀取隨 App 打包的金鑰 |
+    | `BackendAiService` | `suspend` | 向後端取得一次憑證或模型選單、每次產生新的金鑰對並解開內容；保存、到期與換新由共用程式碼決定 |
     | `PreferenceStorage` | 同步，變更通知用 `suspend` 加 `emit` | 依鍵讀寫原始值 |
     | `BiometricAuthenticator` | 同步查詢，驗證用 `suspend` | 系統驗證畫面 |
     | `CalendarReminderScheduler` | 同步查詢權限，其餘 `suspend` | 要求權限、建立與移除事件 |
@@ -123,11 +124,18 @@
 - **平台能力只經 `IosPlatformBindings` 交給共用模組**，新的能力加進它的分組。寫回 SwiftData 不在其中，由 `SharedEnvironment` 掛上。
 - **能力介面不用 `Store` 後綴**，它留給 `:presentation` 的畫面；例外是 `:data` 的 `PhotoStore` 與平台保存金鑰的 `SecureCredentialStore`。
 - **金鑰以 `SecretText` 傳遞，不放進狀態、意圖、例外訊息與紀錄**。
+- **後端發放的 AI 憑證只經 `IssuedAiCredentialSource` 取得，整個 App 共用一份**：各自建立時，同時開始的兩個摘要會各取一次憑證。
+  - 憑證只放在記憶體，不寫進檔案、Keychain 或偏好設定。
+  - 供應商回報驗證失敗時才呼叫 `replace`，每個摘要一次；回報沒有權限時不呼叫，換新也不會成功。
+  - 換到的憑證又被拒絕時呼叫 `discard`，不再換新：留著它，下一次摘要會先用一次已知無效的憑證。
+  - `scope` 傳入壽命和 App 相同的範圍：用畫面的範圍時，關閉一個視窗會讓另一個視窗的摘要失敗。
 - **後端請求 (`backend-client-cases.json`)**：
   - 每個請求附上 App Check token；AI 憑證用 limited-use token，其他路由用一般的 token。
   - 只有回應 401 時換新 token 再送一次，其他結果都不重試；第二次仍是 401 時是 `AppVerificationFailed`。
   - 拿不到 token 時不送請求：連不上 App Check 或逾時是 `Transport`，其他原因是 `AppVerificationFailed`。
   - 先看狀態碼再讀內容：API Gateway 自己回的錯誤沒有後端的格式。
+  - AI 憑證只有狀態碼 400 而且錯誤代碼是 `unsupported_provider` 時是 `NotOffered`；401 依上面的規則，其他非 2xx 都是 `Http`，讀不懂或解不開是 `Decoding`。
+  - 模型選單由平台交出回應中的全部供應商，這個版本不支援的由 `AiModelMenuResult.Success.supportedProviders` 略過。
 - **匯率 (`exchange-rate-cases.json`)**：
   - 匯率在回應中是字串，整段文字符合 [`backend-contract/README.md`](backend-contract/README.md) 的寫法才轉成數值，全程不經過浮點數；其他寫法與 JSON 數字都算讀不懂。寫法只在契約定義，平台不另訂。
   - 回應的基準幣別和請求的不同，或缺少 `base`、`updatedAt`、`rates` 時算讀不懂：用現在的時間代替會讓舊匯率看起來剛更新。

@@ -1,0 +1,117 @@
+package com.leoho.buyledger.shared.capabilities
+
+import com.leoho.buyledger.shared.coremodel.callPlatform
+import kotlin.coroutines.cancellation.CancellationException
+
+/**
+ * 後端發放的一份 AI 供應商憑證；只能留在記憶體
+ *
+ * @property type 憑證種類的原文，可能是這個版本不認得的
+ * @property secret 憑證的內容
+ * @property expiresAfterSeconds 幾秒後不可以再使用，從送出請求的時刻起算
+ */
+public data class IssuedAiCredential(val type: String, val secret: SecretText, val expiresAfterSeconds: Long)
+
+/** 向後端取得憑證的結果 */
+public sealed interface AiCredentialIssueResult {
+
+    /**
+     * 取得憑證
+     *
+     * @property credential 後端發放的憑證
+     */
+    public data class Issued(val credential: IssuedAiCredential) : AiCredentialIssueResult
+
+    /**
+     * 後端不再提供這個供應商；不是網路或驗證的錯誤，重試也不會成功
+     *
+     * 只有狀態碼 400 而且錯誤代碼是 `unsupported_provider` 時使用
+     */
+    public data object NotOffered : AiCredentialIssueResult
+
+    /**
+     * 取得失敗
+     *
+     * @property failure 失敗的類別；回應讀不懂或憑證解不開時是 [NetworkFailure.Decoding]
+     */
+    public data class Failed(val failure: NetworkFailure) : AiCredentialIssueResult
+}
+
+/**
+ * 模型選單的一個模型
+ *
+ * @property id 模型代碼
+ * @property name 顯示名稱
+ */
+public data class AiMenuModel(val id: String, val name: String)
+
+/**
+ * 模型選單的一個供應商
+ *
+ * @property id 供應商代碼
+ * @property defaultModel 預設的模型代碼，一定在 [models] 內
+ * @property models 可以選擇的模型，依顯示的順序
+ */
+public data class AiMenuProvider(val id: String, val defaultModel: String, val models: List<AiMenuModel>)
+
+/** 向後端取得模型選單的結果 */
+public sealed interface AiModelMenuResult {
+
+    /**
+     * 取得成功
+     *
+     * @property providers 回應中的全部供應商，依顯示的順序，包含這個版本不支援的
+     */
+    public data class Success(val providers: List<AiMenuProvider>) : AiModelMenuResult {
+
+        /** 這個版本支援的供應商，順序和 [providers] 相同；空的代表後端不再對這個版本提供 */
+        public val supportedProviders: List<AiMenuProvider>
+            get() = providers.filter { AiSummaryProviderOption.find(it.id) != null }
+    }
+
+    /**
+     * 取得失敗
+     *
+     * @property failure 失敗的類別
+     */
+    public data class Failed(val failure: NetworkFailure) : AiModelMenuResult
+}
+
+/**
+ * 平台向後端取得 AI 摘要的憑證與模型選單的能力
+ *
+ * 每次呼叫只做一次請求；保存、到期與重新取得由共用程式碼決定
+ */
+public interface BackendAiService {
+
+    /**
+     * 取得一個供應商的憑證，每次都使用新的金鑰對
+     *
+     * 種類不認得時照樣解開並交出原文
+     *
+     * @param providerId 供應商代碼
+     * @return 憑證或失敗的原因
+     */
+    public suspend fun issueCredential(providerId: String): AiCredentialIssueResult
+
+    /**
+     * 取得可以選擇的模型
+     *
+     * @return 模型選單或失敗的類別
+     */
+    public suspend fun fetchModelMenu(): AiModelMenuResult
+}
+
+/**
+ * 取得一個供應商的憑證，平台丟出的錯誤也轉成失敗結果
+ *
+ * @param providerId 供應商代碼
+ * @return 憑證或失敗的原因
+ * @throws CancellationException 呼叫端被取消時
+ */
+public suspend fun BackendAiService.issueCredentialOrFailure(providerId: String): AiCredentialIssueResult =
+    callPlatform<AiCredentialIssueResult>(
+        onFailure = { AiCredentialIssueResult.Failed(NetworkFailure.Unclassified) },
+    ) {
+        issueCredential(providerId)
+    }
