@@ -11,6 +11,7 @@ import (
 	"net/http"
 	"slices"
 	"strings"
+	"time"
 
 	"github.com/aws/aws-lambda-go/events"
 )
@@ -21,8 +22,11 @@ const (
 	// maxBodyBytes 是請求內容的上限，憑證請求約 100 bytes
 	maxBodyBytes = 4096
 
-	// credentialRefreshSeconds 是 App 要在多久之後重新取得 Key，撤換舊 Key 時以它為等待時間
-	credentialRefreshSeconds = 86400
+	// credentialTypeAccessToken 是契約中 access token 的種類；後端目前不發放另一種 (api_key)
+	credentialTypeAccessToken = "access_token"
+
+	// minimumCredentialSeconds 是憑證至少要剩多久才發放，更短的 App 可能還沒用到就過期
+	minimumCredentialSeconds = 300
 )
 
 // failure 是一個請求的失敗：給 App 的錯誤，以及只寫進 log 的原因
@@ -39,9 +43,10 @@ type credentialRequest struct {
 
 // credentialResponse 是 POST /v1/ai-credentials 的回應內容
 type credentialResponse struct {
-	Provider     string `json:"provider"`
-	SealedKey    string `json:"sealedKey"`
-	RefreshAfter int    `json:"refreshAfter"`
+	Provider       string `json:"provider"`
+	CredentialType string `json:"credentialType"`
+	SealedKey      string `json:"sealedKey"`
+	ExpiresAfter   int64  `json:"expiresAfter"`
 }
 
 // Handle 處理一個請求；所有失敗都轉成契約規定的錯誤回應，不回傳錯誤給 Lambda
@@ -182,7 +187,7 @@ func (h *Handler) currencies(ctx context.Context) (any, *failure) {
 	return currencies, nil
 }
 
-// credential 先檢查請求內容，全部合格才讀取 Key
+// credential 先檢查請求內容，全部合格才取得憑證
 func (h *Handler) credential(ctx context.Context, request events.APIGatewayV2HTTPRequest) (any, *failure) {
 	body, ok := requestBody(request)
 	if !ok {
@@ -205,18 +210,24 @@ func (h *Handler) credential(ctx context.Context, request events.APIGatewayV2HTT
 		return nil, &failure{apiError: errInvalidRequest}
 	}
 
-	key, err := h.deps.Keys.ProviderKey(ctx, input.Provider)
+	credential, err := h.deps.Credentials.Credential(ctx, input.Provider)
 	if err != nil {
 		return nil, &failure{errCredentialUnavailable, err}
 	}
-	sealed, err := sealer.Seal(input.Provider, key)
+	// 取得憑證可能花了幾秒，所以以現在的時刻計算
+	remaining := int64(credential.ExpiresAt.Sub(h.deps.Now()) / time.Second)
+	if remaining < minimumCredentialSeconds {
+		return nil, &failure{errCredentialUnavailable, categorized("token-expiring")}
+	}
+	sealed, err := sealer.Seal(input.Provider, credential.AccessToken)
 	if err != nil {
 		return nil, &failure{errInternal, err}
 	}
 	return credentialResponse{
-		Provider:     input.Provider,
-		SealedKey:    base64.StdEncoding.EncodeToString(sealed),
-		RefreshAfter: credentialRefreshSeconds,
+		Provider:       input.Provider,
+		CredentialType: credentialTypeAccessToken,
+		SealedKey:      base64.StdEncoding.EncodeToString(sealed),
+		ExpiresAfter:   remaining,
 	}, nil
 }
 

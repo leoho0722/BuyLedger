@@ -17,6 +17,7 @@ import (
 )
 
 type workflowStep struct {
+	ID   string            `yaml:"id"`
 	Name string            `yaml:"name"`
 	If   string            `yaml:"if"`
 	Uses string            `yaml:"uses"`
@@ -89,15 +90,19 @@ func TestWorkflowNeverRunsForAPullRequest(t *testing.T) {
 func TestEveryCheckRunsBeforeTheStackChanges(t *testing.T) {
 	flow := loadWorkflow(t)
 	order := []string{
-		"check-environment-protection.sh", "require-settings.sh AWS_DEPLOY_ROLE_ARN FIREBASE_PROJECT_ID", "provider-keys.sh check", "firebase-app-ids.sh",
+		"check-environment-protection.sh",
+		"require-settings.sh AWS_DEPLOY_ROLE_ARN FIREBASE_PROJECT_ID ANTHROPIC_FEDERATION_RULE_ID ANTHROPIC_ORGANIZATION_ID", "provider-keys.sh check", "firebase-app-ids.sh",
 		"bootstrap-outputs.sh", "check-alarm-recipient.sh", "check-deployed-commit.sh", "upload-package.sh api ", "upload-package.sh refresh-rates ",
-		"deploy-stack.sh", "provider-keys.sh write", "refresh-rates.sh", `"$RUNNER_TEMP/packages/smoke"` + "\n", "smoke\" -authenticated",
+		"deploy-stack.sh", "provider-keys.sh write", "refresh-rates.sh", "check-ai-credential.sh", `"$RUNNER_TEMP/packages/smoke"` + "\n", "smoke\" -authenticated",
 	}
 	conditions := map[string]string{
 		"check-deployed-commit.sh":                 "env.ENVIRONMENT == 'production'",
 		"SMOKE_DEBUG_TOKEN SMOKE_FIREBASE_API_KEY": "env.ENVIRONMENT == 'test'",
-		"smoke\" -authenticated":                   "env.ENVIRONMENT == 'test'",
+		// 憑證的檢查失敗時仍執行冒煙測試，前面的步驟失敗時則不執行；檢查的步驟已經失敗，job 不會變成成功
+		`"$RUNNER_TEMP/packages/smoke"` + "\n": "${{ !cancelled() && steps.refresh.outcome == 'success' }}",
+		"smoke\" -authenticated":               "${{ !cancelled() && steps.smoke.outcome == 'success' && env.ENVIRONMENT == 'test' }}",
 	}
+	ids := map[string]string{"refresh-rates.sh": "refresh", "check-ai-credential.sh": "credential", `"$RUNNER_TEMP/packages/smoke"` + "\n": "smoke"}
 	for _, id := range []string{"deploy-test", "deploy-production"} {
 		steps := flow.Jobs[id].Steps
 		next := 0
@@ -123,6 +128,11 @@ func TestEveryCheckRunsBeforeTheStackChanges(t *testing.T) {
 			}
 			if step.If != want {
 				t.Errorf("%s 的 %q 條件是 %q，應為 %q", id, step.Name, step.If, want)
+			}
+			for command, name := range ids {
+				if strings.Contains(step.Run+"\n", command) && step.ID != name {
+					t.Errorf("%s 的 %q 代號是 %q，條件引用的是 %q", id, step.Name, step.ID, name)
+				}
 			}
 		}
 	}
@@ -168,6 +178,45 @@ func TestQueuedDeploymentsAreNotCancelled(t *testing.T) {
 		concurrency := flow.Jobs[id].Concurrency
 		if concurrency["group"] != "backend-"+id || concurrency["cancel-in-progress"] != false || concurrency["queue"] != queue {
 			t.Errorf("%s 的排隊方式是 %v", id, concurrency)
+		}
+	}
+}
+
+// 腳本讀到空的設定時，要等到更新 stack 或呼叫後端才會失敗
+func TestStepsReceiveTheSettingsTheyRead(t *testing.T) {
+	script, err := os.ReadFile("deploy-stack.sh")
+	if err != nil {
+		t.Fatal(err)
+	}
+	settings := regexp.MustCompile(`\benv\.([A-Z_]+)`).FindAllStringSubmatch(string(script), -1)
+	if len(settings) == 0 {
+		t.Fatal("找不到腳本讀取的設定")
+	}
+	flow := loadWorkflow(t)
+	for _, id := range []string{"deploy-test", "deploy-production"} {
+		job := flow.Jobs[id]
+		for _, step := range job.Steps {
+			switch {
+			case strings.Contains(step.Run, "deploy-stack.sh"):
+				for _, setting := range settings {
+					if step.Env[setting[1]] == "" && !slices.Contains([]string{"ENVIRONMENT", "API_RESERVED_CONCURRENCY"}, setting[1]) {
+						t.Errorf("%s 更新 stack 時沒有 %s", id, setting[1])
+					}
+				}
+			case strings.Contains(step.Run, "smoke\" -authenticated"):
+				if got := step.Env["CREDENTIAL_CHECK"]; got != "${{ steps.credential.outputs.result }}" {
+					t.Errorf("%s 的冒煙測試收到的檢查結果是 %q", id, got)
+				}
+			}
+			for name, value := range step.Env {
+				// 識別碼以 secret 傳入，GitHub 才會在公開的 log 遮蔽它
+				if strings.HasPrefix(name, "ANTHROPIC_") && value != "${{ secrets."+name+" }}" {
+					t.Errorf("%s 的 %s 來自 %q", id, name, value)
+				}
+				if name == "ANTHROPIC_API_KEY" {
+					t.Errorf("%s 的 %q 仍使用 AI 供應商的 Key", id, step.Name)
+				}
+			}
 		}
 	}
 }
