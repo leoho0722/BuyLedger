@@ -10,7 +10,7 @@ The changes of every other phase SHALL NOT start their implementation until the 
 
 - Phase 2 starts after the Phase 1 build has been used without a rollback and the interoperability findings of the Swift Export spike are recorded.
 - Phase 3 starts after the shadow-phase build, on the device that holds the user's records, has completed one full purchasing cycle (open a campaign, take orders, reconcile) that includes adding and replacing an order photo, editing an order, changing the status of an order, merging orders and deleting an order; a comparison that ran after the last of these operations reported that both databases are equal; and every verification run reported zero mismatches or every mismatch has a recorded cause and fix. No minimum number of days applies.
-- Phase 4 starts after the Phase 3 build, on the device that holds the user's records, has been used without a rollback and has covered every operation that the gate of Phase 3 lists; a comparison that ran after the last of these operations reported that both databases are equal; every verification run reported zero mismatches or every mismatch has a recorded cause and fix; the Swift Export spike findings cover exceptions, cancellation, `suspend` members implemented in Swift, sink callbacks, `StateFlow` export, the transfer of binary content, and the use from Swift of interfaces and types that another shared module than the bridge declares; the formula reconciliation, which computes the device's own data with both the Swift and the Kotlin formulas, has reported zero mismatches; and the LeoKit release that Phase 4 adopts is published with the dark appearance and Dynamic Type support the plan requires. No minimum number of days applies.
+- Phase 4 starts after the Phase 3 build, on the device that holds the user's records, has been used without a rollback and has completed the purchasing cycle that the gate of Phase 3 describes, including every operation it lists; a comparison that ran after the last of these operations reported that both databases are equal; every verification run reported zero mismatches or every mismatch has a recorded cause and fix; the Swift Export spike findings cover exceptions, cancellation, `suspend` members implemented in Swift, sink callbacks, `StateFlow` export, the transfer of binary content, and the use from Swift of interfaces and types that another shared module than the bridge declares; the formula reconciliation, which computes the device's own data with both the Swift and the Kotlin formulas, has reported zero mismatches; and the LeoKit release that Phase 4 adopts is published with the dark appearance and Dynamic Type support the plan requires. No minimum number of days applies.
 - Phase 6 starts after at least two TestFlight builds spanning at least two weeks since the primary-store switch required no rollback; the build that contains the last Phase 4 change has completed one full purchasing cycle (open a campaign, take orders, reconcile) that includes order photos and an order merge, with every daily comparison during that cycle reporting no mismatch, and no minimum number of days applies to that build; and a device backup was made after the last of these builds was installed.
 - Phase 5 starts after the Phase 6 change `13-finalize-ios-3-0-0` has merged and been archived, so that the shared interfaces Android binds no longer change while TCA and shared stores coexist; Phase 5 does not gate Phase 6.
 
@@ -57,7 +57,7 @@ The change that closes a phase with a build SHALL proceed in this order: its pul
 Consecutive changes of one phase MAY share one build and be confirmed on the device together. The design of each of these changes SHALL name the change whose build they share, which is the last of them, and the shared build SHALL follow these rules:
 
 - The first of their pull requests SHALL merge only when every one of them has met all its merge conditions except the merge of the previous one, so that they merge one after another and the feature branch can produce a fix of the build in use until then. Only the pull request of the last change carries the version and build number change.
-- From the first of these merges until the last one, no build SHALL be uploaded from the feature branch. After the first merge, a problem of the build in use is fixed in the shared build, or the device returns to the rollback target.
+- From the first of these merges until the last one, no build SHALL be uploaded from the feature branch and no other pull request SHALL merge into it. After the first merge, a problem of the build in use is fixed in the shared build, or the device returns to the rollback target.
 - The confirmation of the shared build SHALL cover what each of these changes asks to be confirmed on the device, and the result SHALL be recorded for each of them.
 - After the confirmation, the changes SHALL be archived in the order in which they merged. One pull request MAY carry these archives.
 
@@ -72,3 +72,69 @@ Consecutive changes of one phase MAY share one build and be confirmed on the dev
 - **GIVEN** `09-shared-store-core-and-pilot` to `12-migrate-orders-and-app-coordinator` share the build of the last one, and the pull request of `12-migrate-orders-and-app-coordinator` still waits for a check
 - **WHEN** the pull request of `09-shared-store-core-and-pilot` meets every merge condition of its own
 - **THEN** it does not merge yet; once the pull requests of all four changes only wait for the previous one, they merge in order, one build is uploaded from the feature branch, and the four changes are archived in order after the user has confirmed that build for each of them
+
+### Requirement: Decisions made on the user's behalf are recorded for later review
+
+Implementation, testing and verification of a migration change SHALL proceed without asking the user, except for decisions reserved for the user: financial formulas, the handling of existing user data that would change or remove it, new external services or accounts, actions on the user's devices that cannot be automated, uploading a build to TestFlight or expiring one, and merging a pull request into `main`. Once the required reviews have passed and the affected tests pass, the commits, the push and the pull request of a change SHALL be made without asking the user.
+
+A pull request into `features/kmp-3.0.0` that the agent carrying out the migration opened SHALL be merged by that agent without asking the user once all of the following hold:
+
+- An independent review has covered its complete diff, and every finding accepted as required is fixed. This includes a pull request that only archives a change or merges `main`.
+- The commit to merge is the reviewed commit, or adds to it nothing but fixes for the findings of that review, the task list and `decisions.md` of the change, the output of `spectra archive`, the marketing version and build number, and a merge of the feature branch or of the branch of the pull request that merges first. A fix that changes code, a spec or a rule is checked once more by a reviewer who did not write it, limited to the difference that the fix makes. That check ends the review when it finds nothing that must be fixed, and suggestions that remain move to a later change; when a second check of the same pull request still finds something that must be fixed, the user decides how to continue. Any other change, including how a conflict in that merge was resolved, is reviewed before the pull request merges.
+- Every check of the commit to merge has completed successfully; only a job that the workflow skips by its own condition may be skipped. A commit for which no check has been reported does not meet this condition.
+- Every pull request that its description names as the one to merge first has merged, and merging the current tip of the feature branch into the commit to merge leaves its file tree unchanged, as "Migration work flows through one feature branch and per-phase branches" requires.
+- The entry gate of the phase to which the change belongs holds, and so does every installation, observation period and user confirmation that "Migration work flows through one feature branch and per-phase branches" requires before the merge; the evidence is recorded.
+- The feature branch accepts merges. It does not while the release steps of a change have frozen it.
+
+It SHALL be merged with a merge commit and only at the commit for which these conditions were checked. The pull request of a change whose behavior a later change of the same phase completes SHALL stay open until the pull request of that later change meets every condition except that the earlier one has merged. The pull requests of consecutive changes that share one build, as "Each phase closes in a fixed order" allows, SHALL likewise stay open until every one of them meets every condition except that the previous one has merged. In both cases they SHALL then merge in order, so that a fix can still ship from the feature branch in the meantime. Any other pull request SHALL NOT be merged without the user.
+
+Every decision made on the user's behalf during a change SHALL be recorded in `decisions.md` of that change when it is made, with the item, the decision, the reason, the alternatives that were considered together with whether a better approach exists and why it was not taken, and the evidence that the result works. The final report of the change SHALL point to that file.
+
+#### Scenario: Reviewing the decisions of a change
+
+- **WHEN** the user reviews a migration change after its implementation
+- **THEN** `decisions.md` of that change lists every decision made on the user's behalf with its reason, the alternatives and the evidence, and no such decision is found only in the conversation
+
+#### Scenario: A decision that changes a financial formula
+
+- **WHEN** an implementation problem can only be solved by changing a financial formula
+- **THEN** the work on that formula stops and the user is asked before anything is changed, while independent tasks continue
+
+#### Scenario: A stacked pull request is ready to merge
+
+- **GIVEN** the later of two pull requests into `features/kmp-3.0.0` was created from the tip of the earlier one, and it meets every condition except that the earlier one has merged
+- **WHEN** the earlier one has merged and merging the feature branch into the commit of the later one leaves its file tree unchanged
+- **THEN** the later one is merged at its reviewed and checked commit with a merge commit, without asking the user
+
+#### Scenario: The feature branch gained content that a pull request does not contain
+
+- **GIVEN** the checks of a pull request have passed, and a fix that its branch does not contain has merged into the feature branch since
+- **WHEN** the pull request is about to merge
+- **THEN** its branch first merges the feature branch, and it merges only after its checks have passed on that new commit
+
+#### Scenario: No check has been reported yet
+
+- **WHEN** a commit has just been pushed to a pull request and no check has been reported for it
+- **THEN** the pull request is not merged
+
+#### Scenario: A change that leaves a behavior incomplete
+
+- **WHEN** the pull request of `06-legacy-store-import` meets the conditions and `07-shadow-dual-write` is not finished
+- **THEN** it stays open and `07-shadow-dual-write` continues on a branch created from it, and both merge in order once the later one meets every condition except that the earlier one has merged
+
+#### Scenario: A required fix rewrites a rule
+
+- **GIVEN** a review required a change to a spec, and the fix has been committed
+- **WHEN** the pull request meets every other condition
+- **THEN** it merges only after a reviewer who did not write the fix has checked the difference that the fix makes
+
+#### Scenario: A pull request into main is ready to merge
+
+- **WHEN** the reviews and the checks of a migration pull request into `main` have passed
+- **THEN** it stays open until the user decides to merge it
+
+#### Scenario: A second recheck still finds required fixes
+
+- **GIVEN** the fixes of a review were rechecked twice, and the second recheck found another problem that must be fixed
+- **WHEN** the pull request meets every other condition
+- **THEN** it is not merged and no third round starts until the user decides how to continue
