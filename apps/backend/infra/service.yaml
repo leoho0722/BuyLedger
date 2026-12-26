@@ -30,6 +30,16 @@ Parameters:
     Type: String
     Description: Comma-separated Firebase App IDs that the API accepts
     AllowedPattern: ^[^,\s]+(,[^,\s]+)*$
+  # 兩個識別碼不是密碼，但能指出開發者在 Anthropic 的組織，所以不顯示在 CloudFormation 的紀錄
+  AnthropicFederationRuleId:
+    Type: String
+    Description: Federation rule of this environment at Anthropic
+    NoEcho: true
+    MinLength: 1
+  AnthropicOrganizationId:
+    Type: String
+    NoEcho: true
+    MinLength: 1
   ApiReservedConcurrency:
     Type: String
     Description: Reserved concurrent executions of the API function, empty for none
@@ -44,7 +54,7 @@ Mappings:
       MemorySize: 512
       RefreshSchedule: rate(12 hours)
       RefreshPeriodSeconds: 43200
-      # 1 小時內發放的 Key 超過這個次數就通知
+      # 1 小時內發放的憑證超過這個次數就通知
       CredentialAlarmThreshold: 200
     production:
       MemorySize: 512
@@ -147,7 +157,7 @@ Resources:
       Handler: bootstrap
       Architectures: [arm64]
       MemorySize: !FindInMap [Settings, !Ref Environment, MemorySize]
-      # 最壞的情況是下載公鑰 5 秒再讀 Key 5 秒；iOS App 等 15 秒就放棄，要在那之前回應
+      # 最壞的情況是下載公鑰 5 秒再換發 token 5 秒；iOS App 等 15 秒就放棄，要在那之前回應
       Timeout: 12
       ReservedConcurrentExecutions: !If [HasReservedConcurrency, !Ref ApiReservedConcurrency, !Ref AWS::NoValue]
       Role: !GetAtt ApiRole.Arn
@@ -157,7 +167,8 @@ Resources:
       Environment:
         Variables:
           RATES_TABLE: !Ref RatesTable
-          ANTHROPIC_SECRET_ID: !Ref AnthropicSecret
+          ANTHROPIC_FEDERATION_RULE_ID: !Ref AnthropicFederationRuleId
+          ANTHROPIC_ORGANIZATION_ID: !Ref AnthropicOrganizationId
           FIREBASE_PROJECT_ID: !Ref FirebaseProjectId
           FIREBASE_APP_IDS: !Ref FirebaseAppIds
       LoggingConfig:
@@ -172,7 +183,8 @@ Resources:
       LogGroupName: !Sub /aws/lambda/buyledger-backend-${Environment}-api
       RetentionInDays: 30
 
-  # 只能讀 AI 供應商的 Key 與已存的匯率
+  # 只能讀已存的匯率，以及取得交給 Anthropic 的身分 token；不能讀取任何 secret
+  # Anthropic 的規則比對這個角色的完整 ARN：改名之後每次換發都會被拒絕，要先建立新的規則並更新 ANTHROPIC_FEDERATION_RULE_ID
   ApiRole:
     Type: AWS::IAM::Role
     Properties:
@@ -190,9 +202,20 @@ Resources:
           PolicyDocument:
             Version: "2012-10-17"
             Statement:
+              # 這個動作沒有資源可以指定，由條件限制；bootstrap.yaml 的權限上限寫了同樣的條件
               - Effect: Allow
-                Action: secretsmanager:GetSecretValue
-                Resource: !Ref AnthropicSecret
+                Action: sts:GetWebIdentityToken
+                Resource: "*"
+                Condition:
+                  # 每一個對象都要是 Anthropic；用 ForAnyValue 時，同時指定另一個服務也會通過
+                  ForAllValues:StringEquals:
+                    sts:IdentityTokenAudience: https://api.anthropic.com
+                  # 沒有指定對象時上一條也會通過，所以另外拒絕
+                  "Null":
+                    sts:IdentityTokenAudience: "false"
+                  # 沒有指定期限時也拒絕，不可以加上 IfExists
+                  NumericLessThanEquals:
+                    sts:DurationSeconds: "1800"
               - Effect: Allow
                 Action: dynamodb:GetItem
                 Resource: !GetAtt RatesTable.Arn
@@ -338,12 +361,6 @@ Resources:
           KeyType: HASH
 
   # 模板只建立空的 secret，內容由部署流程寫入；放在模板參數會留在 CloudFormation 的紀錄
-  AnthropicSecret:
-    Type: AWS::SecretsManager::Secret
-    Properties:
-      Name: !Sub buyledger/backend/${Environment}/anthropic
-      Description: Anthropic API key that the backend issues to the app
-
   ExchangeRateSecret:
     Type: AWS::SecretsManager::Secret
     Properties:
@@ -376,7 +393,8 @@ Resources:
           DefaultValue: 0
           Unit: Count
 
-  # 沿用舊的 Key 或舊的公鑰時，App 仍得到 200 或 401，只有 log 看得出來；請求本身的錯誤另有 5xx 警報
+  # 換不到新的憑證或更新不了公鑰時，App 可能仍得到 200 或 401，只有 log 看得出來；請求本身的錯誤另有 5xx 警報
+  # 部署流程的檢查失敗記成 WARN，不計入
   DegradedMetric:
     Type: AWS::Logs::MetricFilter
     Properties:
@@ -448,7 +466,7 @@ Resources:
     Properties:
       AlarmName: !Sub buyledger-backend-${Environment}-credentials-issued
       AlarmDescription: !Sub
-        - "BuyLedger ${Environment}：1 小時內發放的 AI 摘要 Key 超過 ${Threshold} 次"
+        - "BuyLedger ${Environment}：1 小時內發放的 AI 摘要憑證超過 ${Threshold} 次"
         - Threshold: !FindInMap [Settings, !Ref Environment, CredentialAlarmThreshold]
       Namespace: !Sub buyledger-backend-${Environment}
       MetricName: CredentialsIssued
@@ -498,7 +516,7 @@ Resources:
     Type: AWS::CloudWatch::Alarm
     Properties:
       AlarmName: !Sub buyledger-backend-${Environment}-degraded
-      AlarmDescription: !Sub "BuyLedger ${Environment}：1 小時內有 3 次以上不影響狀態碼的錯誤，後端可能正在沿用舊的 Key 或公鑰"
+      AlarmDescription: !Sub "BuyLedger ${Environment}：1 小時內有 3 次以上換不到 AI 摘要憑證，或更新不了驗證 App 的公鑰"
       Namespace: !Sub buyledger-backend-${Environment}
       MetricName: Degraded
       Statistic: Sum

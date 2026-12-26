@@ -1,11 +1,9 @@
 package secret
 
 import (
-	"bytes"
 	"context"
 	"encoding/json"
 	"errors"
-	"log/slog"
 	"os"
 	"strings"
 	"testing"
@@ -19,122 +17,56 @@ import (
 
 const secretID = "example/secret"
 
-var (
-	oldValue = Value{Key: "example-old-key", VersionID: "version-1"}
-	newValue = Value{Key: "example-new-key", VersionID: "version-2"}
-)
+var stored = Value{Key: "example-key", VersionID: "version-1"}
 
-type fixture struct {
-	server  *awstest.Server
-	current time.Time
-	log     bytes.Buffer
-	reader  *Reader
-}
-
-func newFixture(t *testing.T) *fixture {
+func newReader(t *testing.T, value Value) (*Reader, *awstest.Server) {
 	t.Helper()
-	f := &fixture{server: awstest.New(t), current: time.Unix(1766540000, 0)}
-	f.store(oldValue)
-	f.reader = NewReader(secretsmanager.NewFromConfig(f.server.Config()), secretID,
-		slog.New(slog.NewJSONHandler(&f.log, nil)), func() time.Time { return f.current })
-	return f
+	server := awstest.New(t)
+	server.SetSecret(secretID, awstest.Secret{Value: value.Key, VersionID: value.VersionID})
+	return NewReader(secretsmanager.NewFromConfig(server.Config()), secretID), server
 }
 
-func (f *fixture) store(value Value) {
-	f.server.SetSecret(secretID, awstest.Secret{Value: value.Key, VersionID: value.VersionID})
-}
-
-func (f *fixture) reads() int { return len(f.server.Calls("GetSecretValue")) }
-
-func (f *fixture) requireGet(t *testing.T, expected Value) {
+func requireCategory(t *testing.T, reader *Reader, category string) {
 	t.Helper()
-	if value, err := f.reader.Get(context.Background()); err != nil || value != expected {
-		t.Fatalf("得到 %+v %v，應為 %+v", value, err, expected)
-	}
-}
-
-func requireCategory(t *testing.T, err error, category string) {
-	t.Helper()
+	value, err := reader.Read(context.Background())
 	var known *failure.Error
-	if !errors.As(err, &known) || known.Category() != category || strings.Contains(err.Error(), "arn:aws") {
-		t.Fatalf("得到 %v，分類應為 %s", err, category)
+	if value != (Value{}) || !errors.As(err, &known) || known.Category() != category || strings.Contains(err.Error(), "arn:aws") {
+		t.Fatalf("得到 %+v %v，分類應為 %s", value, err, category)
 	}
 }
 
 func TestReadsConfiguredSecret(t *testing.T) {
-	f := newFixture(t)
-	f.requireGet(t, oldValue)
-	if calls := f.server.Calls("GetSecretValue"); len(calls) != 1 || calls[0].Input["SecretId"] != secretID {
+	reader, server := newReader(t, stored)
+	if value, err := reader.Read(context.Background()); err != nil || value != stored {
+		t.Fatalf("得到 %+v %v，應為 %+v", value, err, stored)
+	}
+	if calls := server.Calls("GetSecretValue"); len(calls) != 1 || calls[0].Input["SecretId"] != secretID {
 		t.Fatalf("送出的請求不對：%v", calls)
 	}
 }
 
-// spectra-scenario: backend-ai-service / The key is replaced
-func TestReplacedKeyIsUsedAfterFiveMinutes(t *testing.T) {
-	f := newFixture(t)
-	f.requireGet(t, oldValue)
-	f.store(newValue)
-	f.current = f.current.Add(5*time.Minute - time.Second)
-	f.requireGet(t, oldValue)
-	if f.reads() != 1 {
-		t.Fatalf("5 分鐘內讀取了 %d 次", f.reads())
-	}
-	f.current = f.current.Add(time.Second)
-	f.requireGet(t, newValue)
-	f.requireGet(t, newValue)
-	if f.reads() != 2 {
-		t.Fatalf("讀取了 %d 次，應為 2 次", f.reads())
-	}
-}
+func TestFailedReadIsCategorized(t *testing.T) {
+	reader, server := newReader(t, stored)
+	server.Fail("AccessDeniedException")
+	requireCategory(t, reader, "access-denied")
 
-// spectra-scenario: backend-ai-service / The secret store is unavailable after the first read
-func TestPreviousKeyIsKeptWhenReloadFails(t *testing.T) {
-	f := newFixture(t)
-	f.requireGet(t, oldValue)
-	f.server.Fail("AccessDeniedException")
-	f.current = f.current.Add(6 * time.Minute)
-	for range 10 {
-		f.requireGet(t, oldValue)
-	}
-	if f.reads() != 2 {
-		t.Fatalf("讀取失敗後 30 秒內共讀取 %d 次，應為 2 次", f.reads())
-	}
-	if !strings.Contains(f.log.String(), `"category":"access-denied"`) || strings.Contains(f.log.String(), "arn:aws") ||
-		strings.Contains(f.log.String(), oldValue.Key) {
-		t.Fatalf("log 內容不對：%s", f.log.String())
-	}
-	f.server.Fail("")
-	f.store(newValue)
-	f.current = f.current.Add(30 * time.Second)
-	f.requireGet(t, newValue)
-}
+	reader, server = newReader(t, stored)
+	server.Hang(true)
+	reader.timeout = 50 * time.Millisecond
+	requireCategory(t, reader, "timeout")
 
-// spectra-scenario: backend-ai-service / The secret store has never answered
-func TestSecretStoreIsReadOncePerThirtySecondsWithoutKey(t *testing.T) {
-	f := newFixture(t)
-	f.server.Hang(true)
-	f.reader.timeout = 50 * time.Millisecond
-	for range 10 {
-		_, err := f.reader.Get(context.Background())
-		requireCategory(t, err, "timeout")
-		f.current = f.current.Add(time.Second)
-	}
-	if f.reads() != 1 {
-		t.Fatalf("10 秒內讀取了 %d 次，應為 1 次", f.reads())
-	}
-	f.server.Hang(false)
-	f.reader.timeout = 5 * time.Second
-	f.current = f.current.Add(20 * time.Second)
-	f.requireGet(t, oldValue)
+	reader, _ = newReader(t, stored)
+	reader.secretID = "example/other"
+	requireCategory(t, reader, "not-found")
 }
 
 func TestReadTimeoutIsFiveSeconds(t *testing.T) {
-	if f := newFixture(t); f.reader.timeout != 5*time.Second {
-		t.Fatalf("時限是 %v", f.reader.timeout)
+	if reader, _ := newReader(t, stored); reader.timeout != 5*time.Second {
+		t.Fatalf("時限是 %v", reader.timeout)
 	}
 }
 
-// 複製錯誤的 Key 不可以發給 App，也不可以取代還能用的舊值
+// 複製錯誤的 Key 在這裡擋下，不送給供應商
 func TestMalformedKeyIsAFailedRead(t *testing.T) {
 	// 部署腳本寫入前以同一組案例檢查，兩邊的規則才不會不同
 	data, err := os.ReadFile("testdata/key-cases.json")
@@ -153,51 +85,15 @@ func TestMalformedKeyIsAFailedRead(t *testing.T) {
 	cases = append(cases, keyCase{"空字元", "example\x00key", false}) // 環境變數放不進空字元，只有這裡測得到
 	for _, test := range cases {
 		t.Run(test.Name, func(t *testing.T) {
-			f := newFixture(t)
 			value := Value{test.Key, "version-2"}
-			f.store(value)
-			if test.Usable {
-				f.requireGet(t, value)
+			reader, _ := newReader(t, value)
+			if !test.Usable {
+				requireCategory(t, reader, "malformed-secret")
 				return
 			}
-			_, err := f.reader.Get(context.Background())
-			requireCategory(t, err, "malformed-secret")
-
-			f = newFixture(t)
-			f.requireGet(t, oldValue)
-			f.store(value)
-			f.current = f.current.Add(5 * time.Minute)
-			f.requireGet(t, oldValue)
+			if got, err := reader.Read(context.Background()); err != nil || got != value {
+				t.Fatalf("得到 %+v %v，應為 %+v", got, err, value)
+			}
 		})
-	}
-}
-
-func TestMissingSecretIsCategorized(t *testing.T) {
-	f := newFixture(t)
-	f.reader.secretID = "example/other"
-	_, err := f.reader.Get(context.Background())
-	requireCategory(t, err, "not-found")
-}
-
-// 部署流程換上新的 Key 之後，強制查詢要用到剛寫入的版本
-func TestRefreshIgnoresCachedKey(t *testing.T) {
-	f := newFixture(t)
-	f.requireGet(t, oldValue)
-	f.store(newValue)
-	if value, err := f.reader.Refresh(context.Background()); err != nil || value != newValue {
-		t.Fatalf("得到 %+v %v，應為 %+v", value, err, newValue)
-	}
-	f.requireGet(t, newValue)
-	if f.reads() != 2 {
-		t.Fatalf("讀取了 %d 次，應為 2 次", f.reads())
-	}
-
-	// 重新讀取失敗時不可以拿舊值充數，否則部署流程會以為新的 Key 有效
-	f.server.Fail("AccessDeniedException")
-	_, err := f.reader.Refresh(context.Background())
-	requireCategory(t, err, "access-denied")
-	f.server.Fail("")
-	if value, err := f.reader.Refresh(context.Background()); err != nil || value != newValue {
-		t.Fatalf("強制讀取不受 30 秒間隔限制：%+v %v", value, err)
 	}
 }

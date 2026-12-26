@@ -7,6 +7,7 @@ import (
 	"encoding/json"
 	"errors"
 	"log/slog"
+	"strconv"
 	"strings"
 	"testing"
 	"time"
@@ -18,9 +19,14 @@ import (
 
 const (
 	validToken   = "token-known-to-the-test"
-	providerKey  = "example-provider-key-not-real"
+	accessToken  = "example-access-token-not-real"
 	resourceName = "arn:aws:secretsmanager:region:account:secret:buyledger"
 )
+
+// startedAt 是每個測試開始的時刻，時鐘每次讀取都前進 tick，耗時才有固定的值
+var startedAt = time.Unix(1766540000, 0)
+
+const tick = 40 * time.Millisecond
 
 // upstreamFailure 模擬雲端服務的失敗：錯誤文字帶有資源名稱，分類才是可以記錄的內容
 type upstreamFailure struct{ category string }
@@ -68,14 +74,19 @@ func (s *stubRates) Currencies(context.Context) (Currencies, bool, error) {
 	return *s.currencies, true, nil
 }
 
-type stubKeys struct {
-	calls int
-	err   error
+// stubCredentials 回傳固定的 token；remaining 是產生回應時還剩多久，takes 是取得它花掉的時間
+type stubCredentials struct {
+	calls     int
+	remaining time.Duration
+	takes     time.Duration
+	err       error
+	clock     *time.Time
 }
 
-func (s *stubKeys) ProviderKey(context.Context, string) (string, error) {
+func (s *stubCredentials) Credential(context.Context, string) (Credential, error) {
 	s.calls++
-	return providerKey, s.err
+	*s.clock = s.clock.Add(s.takes)
+	return Credential{AccessToken: accessToken, ExpiresAt: s.clock.Add(tick + s.remaining)}, s.err
 }
 
 type stubSealer struct {
@@ -83,24 +94,24 @@ type stubSealer struct {
 	err    error
 }
 
-func (s stubSealer) Seal(provider, key string) ([]byte, error) {
+func (s stubSealer) Seal(provider, credential string) ([]byte, error) {
 	if s.err != nil {
 		return nil, s.err
 	}
-	if provider != "anthropic" || key != providerKey {
-		return nil, errors.New("收到的供應商或 Key 不對")
+	if provider != "anthropic" || credential != accessToken {
+		return nil, errors.New("收到的供應商或憑證不對")
 	}
 	return s.sealed, nil
 }
 
 // fixture 是一組接上替身的 Handler，log 寫進記憶體
 type fixture struct {
-	verifier *stubVerifier
-	rates    *stubRates
-	keys     *stubKeys
-	sealer   stubSealer
-	log      bytes.Buffer
-	handler  *Handler
+	verifier    *stubVerifier
+	rates       *stubRates
+	credentials *stubCredentials
+	sealer      stubSealer
+	log         bytes.Buffer
+	handler     *Handler
 }
 
 func newFixture(t *testing.T, adjust func(*fixture)) *fixture {
@@ -109,6 +120,7 @@ func newFixture(t *testing.T, adjust func(*fixture)) *fixture {
 	if err := json.Unmarshal(contracttest.Load(t, "ai-credentials.json"), &credential); err != nil {
 		t.Fatal(err)
 	}
+	now := startedAt
 	f := &fixture{
 		verifier: &stubVerifier{},
 		rates: &stubRates{
@@ -118,13 +130,12 @@ func newFixture(t *testing.T, adjust func(*fixture)) *fixture {
 			},
 			currencies: &Currencies{UpdatedAt: 1766538000, Codes: []string{"AED", "JPY", "TWD", "USD"}},
 		},
-		keys:   &stubKeys{},
-		sealer: stubSealer{sealed: credential.SealedKey},
+		credentials: &stubCredentials{remaining: 3540 * time.Second, clock: &now},
+		sealer:      stubSealer{sealed: credential.SealedKey},
 	}
 	if adjust != nil {
 		adjust(f)
 	}
-	now := time.Unix(1766540000, 0)
 	handler, err := New(Dependencies{
 		Verifier: f.verifier,
 		Rates:    f.rates,
@@ -136,16 +147,15 @@ func newFixture(t *testing.T, adjust func(*fixture)) *fixture {
 				{ID: "example-model-large", Name: "Example Model Large"},
 			},
 		}}},
-		Keys: f.keys,
-		NewSealer: func(publicKey []byte) (KeySealer, error) {
+		Credentials: f.credentials,
+		NewSealer: func(publicKey []byte) (Sealer, error) {
 			if len(publicKey) != 32 {
 				return nil, errors.New("公鑰長度不對")
 			}
 			return f.sealer, nil
 		},
 		Logger: slog.New(slog.NewJSONHandler(&f.log, nil)),
-		// 每次讀取都前進 40 毫秒，耗時才有固定的值
-		Now: func() time.Time { now = now.Add(40 * time.Millisecond); return now },
+		Now:    func() time.Time { now = now.Add(tick); return now },
 	})
 	if err != nil {
 		t.Fatal(err)
@@ -259,8 +269,8 @@ func TestEveryRouteVerifiesTokenBeforeWorking(t *testing.T) {
 				f := newFixture(t, func(f *fixture) { f.verifier.err = test.err })
 				response := f.call(t, route, sampleRequest(t), test.headers)
 				requireError(t, response, test.status, test.code)
-				if f.rates.calls != 0 || f.keys.calls != 0 {
-					t.Fatalf("被拒絕的請求讀了資料 %d 次、Key %d 次", f.rates.calls, f.keys.calls)
+				if f.rates.calls != 0 || f.credentials.calls != 0 {
+					t.Fatalf("被拒絕的請求讀了資料 %d 次、取得憑證 %d 次", f.rates.calls, f.credentials.calls)
 				}
 			})
 		}
@@ -274,7 +284,7 @@ func TestTokenHeaderNameIsCaseInsensitive(t *testing.T) {
 	}
 }
 
-// spectra-scenario: backend-api-access / The secret store denies access / error codes
+// spectra-scenario: backend-api-access / The cloud provider refuses the identity token / error codes
 func TestFailuresMapToDocumentedCodes(t *testing.T) {
 	failure := upstreamFailure{"access-denied"}
 	cases := []struct {
@@ -288,7 +298,7 @@ func TestFailuresMapToDocumentedCodes(t *testing.T) {
 		{"還沒有幣別清單", routes[1], func(f *fixture) { f.rates.currencies = nil }, 503, "rates_unavailable"},
 		{"匯率讀取失敗", routes[0], func(f *fixture) { f.rates.err = failure }, 500, "internal"},
 		{"幣別清單讀取失敗", routes[1], func(f *fixture) { f.rates.err = failure }, 500, "internal"},
-		{"Key 讀取失敗", routes[3], func(f *fixture) { f.keys.err = failure }, 503, "credential_unavailable"},
+		{"取不到憑證", routes[3], func(f *fixture) { f.credentials.err = failure }, 503, "credential_unavailable"},
 		{"加密失敗", routes[3], func(f *fixture) { f.sealer.err = failure }, 500, "internal"},
 		{"沒有這條路由", "GET /v1/unknown", nil, 500, "internal"},
 	}
@@ -297,7 +307,7 @@ func TestFailuresMapToDocumentedCodes(t *testing.T) {
 			f := newFixture(t, test.adjust)
 			response := f.call(t, test.route, sampleRequest(t), authorized())
 			requireError(t, response, test.status, test.code)
-			for _, secret := range []string{resourceName, "AccessDenied", providerKey} {
+			for _, secret := range []string{resourceName, "AccessDenied", accessToken} {
 				if strings.Contains(response.Body, secret) || strings.Contains(f.log.String(), secret) {
 					t.Fatalf("回應或 log 含有 %q", secret)
 				}
@@ -322,7 +332,7 @@ func TestOtherBaseCurrencyIsNotServed(t *testing.T) {
 
 // spectra-scenario: backend-api-access / A request uses another spelling
 // spectra-scenario: backend-ai-service / An unusable public key
-func TestCredentialRequestIsValidatedBeforeReadingKey(t *testing.T) {
+func TestCredentialRequestIsValidatedBeforeObtainingOne(t *testing.T) {
 	key := base64.StdEncoding.EncodeToString(bytes.Repeat([]byte{0xfb, 0xff, 7, 9}, 8))
 	cases := []struct {
 		name string
@@ -360,8 +370,8 @@ func TestCredentialRequestIsValidatedBeforeReadingKey(t *testing.T) {
 			})
 			t.Log(test.name, encoded)
 			requireError(t, response, 400, test.code)
-			if f.keys.calls != 0 {
-				t.Fatal("被拒絕的請求讀了 Key")
+			if f.credentials.calls != 0 {
+				t.Fatal("被拒絕的請求取得了憑證")
 			}
 		}
 	}
@@ -405,6 +415,42 @@ func TestBase64EncodedBodyIsDecoded(t *testing.T) {
 	requireError(t, response, 400, "invalid_request")
 }
 
+// 剩餘時間在產生回應時計算，取得憑證花掉的時間也要扣掉；App 來不及使用的 token 不發放
+//
+// spectra-scenario: backend-ai-service / A token is close to its end
+// spectra-scenario: backend-ai-service / The attempt uses up the remaining lifetime
+func TestExpiresAfterIsCountedFromTheResponse(t *testing.T) {
+	for _, test := range []struct {
+		remaining, takes time.Duration
+		expiresAfter     int64
+	}{
+		{3600 * time.Second, 0, 3600},
+		{3599*time.Second + 999*time.Millisecond, 0, 3599},
+		{300 * time.Second, 0, 300},
+		{300 * time.Second, 5 * time.Second, 300},
+		{300*time.Second - time.Millisecond, 0, 0},
+		{299 * time.Second, 5 * time.Second, 0},
+		{-time.Hour, 0, 0},
+	} {
+		f := newFixture(t, func(f *fixture) { f.credentials.remaining, f.credentials.takes = test.remaining, test.takes })
+		response := f.call(t, routes[3], sampleRequest(t), authorized())
+		if test.expiresAfter == 0 {
+			requireError(t, response, 503, "credential_unavailable")
+			if !strings.Contains(f.log.String(), `"category":"token-expiring"`) || strings.Contains(response.Body, "sealedKey") {
+				t.Fatalf("剩 %v：log 是 %s，回應是 %s", test.remaining, f.log.String(), response.Body)
+			}
+			continue
+		}
+		var body struct{ ExpiresAfter json.Number }
+		if err := json.Unmarshal([]byte(response.Body), &body); err != nil || response.StatusCode != 200 {
+			t.Fatalf("剩 %v：得到 %d %s", test.remaining, response.StatusCode, response.Body)
+		}
+		if body.ExpiresAfter.String() != strconv.FormatInt(test.expiresAfter, 10) {
+			t.Errorf("剩 %v：expiresAfter 是 %s，應為 %d", test.remaining, body.ExpiresAfter, test.expiresAfter)
+		}
+	}
+}
+
 // spectra-scenario: backend-api-access / Reading any response
 func TestEveryResponseForbidsHTTPCaching(t *testing.T) {
 	for _, route := range append(routes, "GET /v1/unknown") {
@@ -426,7 +472,7 @@ func TestCredentialRequestWritesOneLogEntryWithoutSecrets(t *testing.T) {
 		t.Fatalf("應該剛好有一筆 JSON log：%v\n%s", err, f.log.String())
 	}
 	for field, expected := range map[string]any{
-		"gatewayRequestId": "request-1", "platform": "ios", "route": routes[3], "status": float64(200), "durationMs": float64(40),
+		"gatewayRequestId": "request-1", "platform": "ios", "route": routes[3], "status": float64(200), "durationMs": float64(80),
 	} {
 		if entry[field] != expected {
 			t.Errorf("%s 是 %v，應為 %v", field, entry[field], expected)
@@ -439,7 +485,7 @@ func TestCredentialRequestWritesOneLogEntryWithoutSecrets(t *testing.T) {
 	_ = json.Unmarshal([]byte(sampleRequest(t)), &request)
 	_ = json.Unmarshal([]byte(response.Body), &credential)
 	for _, value := range []string{
-		validToken, providerKey, "203.0.113.7", request["publicKey"].(string), credential["sealedKey"].(string),
+		validToken, accessToken, "203.0.113.7", request["publicKey"].(string), credential["sealedKey"].(string),
 	} {
 		if strings.Contains(f.log.String(), value) {
 			t.Errorf("log 含有不該記錄的值 %q", value)
@@ -448,7 +494,7 @@ func TestCredentialRequestWritesOneLogEntryWithoutSecrets(t *testing.T) {
 }
 
 func TestFailureLogCarriesCodeAndCategory(t *testing.T) {
-	f := newFixture(t, func(f *fixture) { f.keys.err = upstreamFailure{"access-denied"} })
+	f := newFixture(t, func(f *fixture) { f.credentials.err = upstreamFailure{"access-denied"} })
 	f.call(t, routes[3], sampleRequest(t), authorized())
 	var entry map[string]any
 	if err := json.Unmarshal(f.log.Bytes(), &entry); err != nil {
