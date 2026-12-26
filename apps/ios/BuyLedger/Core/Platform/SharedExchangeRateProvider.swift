@@ -81,7 +81,7 @@ private extension SharedExchangeRateProvider {
                     rate: CanonicalDecimal(rate).text
                 )
             },
-            source: nil
+            source: snapshot.source
         )
     }
 }

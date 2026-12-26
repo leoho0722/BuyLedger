@@ -10,11 +10,11 @@
 //
 
 // 後端的主機名稱：Debug 連測試環境，Release 連正式環境。只填主機名稱，不含 https 與路徑；
-// 沒有填或格式不對時，需要後端的功能會顯示失敗，其他功能照常
+// 沒有填或格式不對時，匯率與報價會顯示網路連線異常，其他功能照常
 BACKEND_HOST[config=Debug] = test-backend.invalid
 BACKEND_HOST[config=Release] = production-backend.invalid
 
-// 申請於 https://www.exchangerate-api.com/：匯率與幣別清單走 ExchangeRate-API v6
+// App 不再使用，匯率改由後端提供；保留空值即可
 EXCHANGE_RATE_API_KEY =
 
 // 申請於 https://platform.claude.com/ (API Keys)：AI 商品明細總結經 LKAIKit 呼叫 Anthropic Messages API

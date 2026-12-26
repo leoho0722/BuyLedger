@@ -129,16 +129,15 @@
   - 拿不到 token 時不送請求：連不上 App Check 或逾時是 `Transport`，其他原因是 `AppVerificationFailed`。
   - 先看狀態碼再讀內容：API Gateway 自己回的錯誤沒有後端的格式。
 - **匯率 (`exchange-rate-cases.json`)**：
-  - 匯率取回應文字的十進位寫法，全程不經過浮點數；數字以字串寫成時算讀不懂。
-  - 結果的基準幣別是請求的那一個，不看回應的 `base_code`；沒有時間時用現在的時間；沒有匯率表時是空的表，不算失敗。
+  - 匯率在回應中是字串，整段文字符合 [`backend-contract/README.md`](backend-contract/README.md) 的寫法才轉成數值，全程不經過浮點數；其他寫法與 JSON 數字都算讀不懂。寫法只在契約定義，平台不另訂。
+  - 回應的基準幣別和請求的不同，或缺少 `base`、`updatedAt`、`rates` 時算讀不懂：用現在的時間代替會讓舊匯率看起來剛更新。
+  - 來源是選填，沒有時交出 `null`，不補上供應商名稱：後端可能已經換了供應商。
 - **幣別清單 (`currency-catalog-cases.json`)**：
   - 有效時間由呼叫端傳入，剛好到期算過期；快取的時間比現在晚時算沒有過期。
   - 只有拿到非空的清單才替換快取並更新時間：空清單、請求失敗與寫入失敗都保留原本的內容。讀不到快取時不送請求。
-  - 沒有代碼的項目略過；讀取快取時依名稱規則排序，不論有沒有過期。
-- **兩個服務的錯誤分類相同**：
-  - 沒有金鑰、`invalid-key` 與 `inactive-account` 是 `InvalidKey`，沒有金鑰時不送請求；金鑰含控制字元時也不送請求，是 `Transport`。
-  - `quota-reached` 是 `QuotaExceeded`；其他 `error-type` 原樣放進 `Api`，沒有寫時是 `unknown`；`result` 不是 `success` 也不是 `error` 時是 `unexpected-result-<值>`。
-  - 狀態碼不是 2xx 是 `Http`，內容讀不懂是 `Decoding`，連線失敗是 `Transport`。
+  - 缺少 `codes` 算讀不懂，不當成空清單；讀取快取時依名稱規則排序，不論有沒有過期。
+- **匯率與幣別清單的失敗只有四種**：連線失敗是 `Transport`、無法完成 App 驗證是 `AppVerificationFailed`、狀態碼不是 2xx 是 `Http`、內容讀不懂是 `Decoding`。後端的錯誤代碼不交給畫面。
+- **案例表由平台交給共用模組的實作執行** (iOS 是 `SharedExchangeRateProvider` 與 `SharedCurrencyCatalogProvider`)，不是它們底下的 Service：轉成共用失敗類別的那一段寫錯時，案例表才會失敗。
 
 ## 對 Swift 公開的介面
 

@@ -5,6 +5,8 @@
 //  Created by Leo Ho on 2026/12/25.
 //
 
+import BuyLedgerSharedCapabilities
+
 @testable import BuyLedger
 
 /// 平台案例表裡呼叫遠端服務失敗的類別，不含系統回報的原始錯誤
@@ -52,6 +54,9 @@ extension ParityNetworkFailure {
 
         /// 後端無法確認請求來自沒有被改過的 App
         case appVerification
+
+        /// 不屬於以上任何一種
+        case unclassified
     }
 }
 
@@ -87,6 +92,40 @@ extension ParityNetworkFailure {
 
         case .appVerificationFailed:
             self.init(kind: .appVerification, statusCode: nil, code: nil)
+        }
+    }
+
+    /// 由平台能力交給共用程式碼的失敗類別建立
+    ///
+    /// - Parameter failure: 共用的失敗類別
+    init(_ failure: any SharedCapabilities.NetworkFailure) {
+        switch failure.sealedType() {
+        case .transport:
+            self.init(kind: .transport, statusCode: nil, code: nil)
+
+        case .http(let http):
+            self.init(kind: .http, statusCode: Int(http.value.statusCode), code: nil)
+
+        case .decoding:
+            self.init(kind: .decoding, statusCode: nil, code: nil)
+
+        case .api(let api):
+            self.init(kind: .api, statusCode: nil, code: api.value.code)
+
+        case .quotaExceeded:
+            self.init(kind: .quotaExceeded, statusCode: nil, code: nil)
+
+        case .invalidKey:
+            self.init(kind: .invalidKey, statusCode: nil, code: nil)
+
+        case .permissionDenied:
+            self.init(kind: .permissionDenied, statusCode: nil, code: nil)
+
+        case .appVerificationFailed:
+            self.init(kind: .appVerification, statusCode: nil, code: nil)
+
+        case .unclassified:
+            self.init(kind: .unclassified, statusCode: nil, code: nil)
         }
     }
 }

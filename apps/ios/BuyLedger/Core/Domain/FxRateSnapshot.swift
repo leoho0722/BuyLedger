@@ -20,6 +20,9 @@ struct FxRateSnapshot: Equatable, Sendable {
 
     /// 各目標幣別的匯率，表示 1 單位基準幣別可換多少目標幣別
     let rates: [CurrencyCode: Decimal]
+
+    /// 匯率供應商的顯示名稱；沒有提供時為 `nil`
+    let source: String?
 }
 
 // MARK: - Computed Properties
@@ -42,6 +45,11 @@ extension FxRateSnapshot {
         }
         rates[CurrencyCode.twd] = 1
 
-        return FxRateSnapshot(date: Date(timeIntervalSince1970: 0), base: .twd, rates: rates)
+        return FxRateSnapshot(
+            date: Date(timeIntervalSince1970: 0),
+            base: .twd,
+            rates: rates,
+            source: "Example Rates"
+        )
     }
 }

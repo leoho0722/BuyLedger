@@ -84,7 +84,11 @@ extension AppPlatform {
         let now: @Sendable () -> Date = { Date() }
         let userDefaultsStore = UserDefaultsStore(suiteName: nil)
         let appConfigurationStore = AppConfigurationStore(bundle: .main)
-        let httpClient = HTTPClient(session: URLSession(configuration: .default))
+        let backend = BackendClient(
+            httpClient: HTTPClient(session: URLSession(configuration: .default)),
+            configurationStore: appConfigurationStore,
+            tokenSource: .live(clock: ContinuousClock())
+        )
         self.init(
             now: now,
             fixedTime: nil,
@@ -105,19 +109,10 @@ extension AppPlatform {
             significantTimeChangeService: SignificantTimeChangeService(
                 notificationCenter: .default
             ),
-            exchangeRateService: ExchangeRateService(
-                httpClient: httpClient,
-                configurationStore: appConfigurationStore,
-                now: now
-            ),
+            exchangeRateService: ExchangeRateService(backend: backend),
             aiSummaryService: AISummaryService(urlSession: .shared),
             makeCurrencyMetadataService: { cache in
-                CurrencyMetadataService(
-                    cache: cache,
-                    httpClient: httpClient,
-                    configurationStore: appConfigurationStore,
-                    now: now
-                )
+                CurrencyMetadataService(cache: cache, backend: backend, now: now)
             }
         )
     }
@@ -174,12 +169,7 @@ extension AppPlatform {
             exchangeRateService: .previewValue,
             aiSummaryService: .previewValue,
             makeCurrencyMetadataService: { cache in
-                CurrencyMetadataService(
-                    cache: cache,
-                    httpClient: PreviewHTTPClient(),
-                    configurationStore: PreviewAppConfigurationStore(),
-                    now: now
-                )
+                CurrencyMetadataService(cache: cache, backend: .previewValue, now: now)
             }
         )
     }

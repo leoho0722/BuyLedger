@@ -38,6 +38,7 @@ struct FxViewStateTests {
         // Given
         let state = makeState(
             rateEpochMillis: 1_777_000_000_000,
+            rateSource: "Another Provider",
             amount: "150000.5",
             rate: "0.0228",
             convertedTwd: "3420.0114",
@@ -59,6 +60,7 @@ struct FxViewStateTests {
                 isLoading: false,
                 loadFailureMessage: nil,
                 rateDate: Date(timeIntervalSince1970: 1_777_000_000),
+                rateSource: "Another Provider",
                 listedRates: [
                     FxRateRow(currencyCode: "KRW", rate: .literal("0.0228")),
                     FxRateRow(currencyCode: "CNY", rate: nil),
@@ -71,7 +73,7 @@ struct FxViewStateTests {
         #expect(faults.events == [])
     }
 
-    /// 驗證還沒讀到匯率時，匯率、換算金額與時間都沒有值而不是 0，也不算讀不懂或超出範圍
+    /// 驗證還沒讀到匯率時，匯率、換算金額、時間與來源都沒有值而不是 0，也不算讀不懂或超出範圍
     @Test("還沒讀到匯率時沒有任何匯率數字")
     func init_還沒讀到匯率_沒有匯率與換算金額() {
         // Given
@@ -85,6 +87,7 @@ struct FxViewStateTests {
         #expect(viewState.rate == nil)
         #expect(viewState.convertedTWD == nil)
         #expect(viewState.rateDate == nil)
+        #expect(viewState.rateSource == nil)
         #expect(viewState.listedRates.map(\.rate) == [nil])
         #expect(!viewState.isConversionOutOfRange)
         #expect(!viewState.isCurrencyPickerPresented)
@@ -108,7 +111,7 @@ struct FxViewStateTests {
 
     // spectra-scenario: content-truthfulness / Exchange rate failure offers retry
     // spectra-scenario: network-error-handling / User-facing text is unaffected by the wrapped error
-    /// 驗證每一種讀取失敗都對映成這一頁自己的說明，狀態碼與錯誤代碼原樣帶入
+    /// 驗證每一種讀取失敗都對映成這一頁自己的說明，狀態碼原樣帶入；後端不會回報的類別使用通用說明
     ///
     /// - Parameter scenario: 失敗的類別與預期的文字
     /// - Throws: 沒有失敗說明時由 `#require` 丟出
@@ -129,27 +132,27 @@ struct FxViewStateTests {
             expected: "匯率資料格式異常；無法顯示即時匯率。"
         ),
         FailureScenario(
-            error: .apiError(code: "unsupported-code"),
-            key: "fx.rates.message.apiErrorCode",
-            expected: "匯率 API 回應錯誤 (unsupported-code)；無法顯示即時匯率。"
-        ),
-        FailureScenario(
-            error: .quotaExceeded,
-            key: "fx.rates.message.monthsExchangerateApi",
-            expected: "本月匯率 API 配額已用完；無法顯示即時匯率。"
-        ),
-        FailureScenario(
-            error: .invalidKey,
-            key: "fx.rates.message.exchangeRateApiKeyMissing",
-            expected: "尚未設定 ExchangeRate-API 金鑰；無法顯示即時匯率。"
-        ),
-        FailureScenario(
             error: .appVerificationFailed(underlying: nil),
             key: "fx.rates.message.appVerificationFailed",
             expected: "無法完成 App 驗證；無法顯示即時匯率，請稍後再試。"
         ),
         FailureScenario(
             error: .permissionDenied,
+            key: "fx.rates.message.ratesUnavailable",
+            expected: "無法顯示即時匯率，請稍後再試。"
+        ),
+        FailureScenario(
+            error: .invalidKey,
+            key: "fx.rates.message.ratesUnavailable",
+            expected: "無法顯示即時匯率，請稍後再試。"
+        ),
+        FailureScenario(
+            error: .quotaExceeded,
+            key: "fx.rates.message.ratesUnavailable",
+            expected: "無法顯示即時匯率，請稍後再試。"
+        ),
+        FailureScenario(
+            error: .apiError(code: "unsupported-code"),
             key: "fx.rates.message.ratesUnavailable",
             expected: "無法顯示即時匯率，請稍後再試。"
         ),
@@ -339,26 +342,70 @@ struct FxViewStateTests {
         #expect(scenario.language.resolve(subtitle) == scenario.expected)
     }
 
-    /// 驗證有匯率時副標顯示來源名稱與注入時區的匯率時間
+    // spectra-scenario: backend-client-access / The backend has moved to another provider
+    // spectra-scenario: backend-client-access / The response names no provider
+    // spectra-scenario: backend-client-access / The provider has not published new rates
+    /// 驗證副標與橫幅顯示回應提供的來源與匯率的時間，沒有來源時只有時間
     ///
-    /// - Parameter language: 解析來源副標的 App 語言
-    @Test(
-        "有匯率時副標顯示來源與時間",
-        arguments: [AppLanguage.english, .traditionalChinese]
-    )
-    func rateSourceSubtitle_有匯率_顯示來源與匯率時間(language: AppLanguage) {
+    /// - Parameter scenario: 解析語言、來源與兩處的完整預期文字
+    /// - Throws: 橫幅沒有說明時由 `#require` 丟出
+    @Test("有匯率時顯示來源與時間，沒有來源時只顯示時間", arguments: [
+        RateOriginScenario(
+            language: .traditionalChinese,
+            source: "Another Provider",
+            expectedSubtitle: "Another Provider · 4/24 03:06",
+            expectedStatus: "匯率來自 Another Provider · 4/24 03:06"
+        ),
+        RateOriginScenario(
+            language: .english,
+            source: "Another Provider",
+            expectedSubtitle: "Another Provider · 4/24 03:06",
+            expectedStatus: "Rates from Another Provider · 4/24 03:06"
+        ),
+        RateOriginScenario(
+            language: .traditionalChinese,
+            source: nil,
+            expectedSubtitle: "4/24 03:06",
+            expectedStatus: "匯率更新於 4/24 03:06"
+        ),
+        RateOriginScenario(
+            language: .english,
+            source: nil,
+            expectedSubtitle: "4/24 03:06",
+            expectedStatus: "Rates updated 4/24 03:06"
+        ),
+    ])
+    func rateSourceSubtitle_有匯率_顯示來源與匯率時間(scenario: RateOriginScenario) throws {
         // Given
         let viewState = FxViewState(
-            makeState(rateEpochMillis: 1_777_000_000_000),
+            makeState(rateEpochMillis: 1_777_000_000_000, rateSource: scenario.source),
             reader: .failingOnUnreadable
         )
+        let locale = scenario.language.locale
 
         // When
-        let subtitle = viewState.rateSourceSubtitle(timeZone: .gmt, locale: language.locale)
+        let subtitle = viewState.rateSourceSubtitle(timeZone: .gmt, locale: locale)
+        let status = viewState.rateStatusMessage(timeZone: .gmt, locale: locale)
 
         // Then
-        #expect(subtitle.key == "fx.rates.label.sourceTimestamp")
-        #expect(language.resolve(subtitle) == "ExchangeRate-API · 4/24 03:06")
+        #expect(scenario.language.resolve(subtitle) == scenario.expectedSubtitle)
+        #expect(scenario.language.resolve(try #require(status)) == scenario.expectedStatus)
+    }
+
+    /// 驗證還沒讀到匯率時橫幅沒有說明，不會顯示成已經有匯率
+    @Test("還沒有匯率時橫幅沒有說明")
+    func rateStatusMessage_沒有匯率_沒有說明() {
+        // Given
+        let viewState = FxViewState(makeState(), reader: .failingOnUnreadable)
+
+        // When
+        let status = viewState.rateStatusMessage(
+            timeZone: .gmt,
+            locale: AppLanguage.traditionalChinese.locale
+        )
+
+        // Then
+        #expect(status == nil)
     }
 }
 
@@ -377,6 +424,22 @@ extension FxViewStateTests {
 
         /// 正體中文的完整說明
         let expected: String
+    }
+
+    /// 匯率的來源與兩處說明的字面值預期
+    struct RateOriginScenario: Sendable {
+
+        /// 解析說明的 App 語言
+        let language: AppLanguage
+
+        /// 匯率供應商的顯示名稱；後端沒有提供時為 `nil`
+        let source: String?
+
+        /// 即時匯率列副標的完整預期文字
+        let expectedSubtitle: String
+
+        /// 狀態橫幅的完整預期文字
+        let expectedStatus: String
     }
 
     /// 匯率副標的解析語言與字面值預期
@@ -400,6 +463,7 @@ private extension FxViewStateTests {
     ///   - isLoading: 是否正在讀取匯率
     ///   - loadFailure: 讀取失敗的類別
     ///   - rateEpochMillis: 匯率時間的毫秒
+    ///   - rateSource: 匯率供應商的顯示名稱
     ///   - amount: 輸入的金額
     ///   - rate: 1 韓圓換得的新台幣
     ///   - convertedTwd: 換算後的新台幣金額
@@ -410,6 +474,7 @@ private extension FxViewStateTests {
         isLoading: Bool = false,
         loadFailure: (any SharedCapabilities.NetworkFailure)? = nil,
         rateEpochMillis: Int64? = nil,
+        rateSource: String? = nil,
         amount: String = "150000",
         rate: String? = nil,
         convertedTwd: String? = nil,
@@ -421,6 +486,7 @@ private extension FxViewStateTests {
                 isLoading: isLoading,
                 loadFailure: loadFailure,
                 rateEpochMillis: rateEpochMillis,
+                rateSource: rateSource,
                 fromCurrencyCode: "KRW",
                 amount: amount,
                 rate: rate,

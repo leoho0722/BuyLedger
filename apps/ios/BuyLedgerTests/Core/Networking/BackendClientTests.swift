@@ -24,7 +24,7 @@ struct BackendClientTests {
     func respond_匯率_送出一個帶token標頭的請求() async throws {
         // Given
         let httpClient = try makeHTTPClient(statusCodes: [200])
-        let client = makeClient(httpClient: httpClient)
+        let client = BackendClientTestSupport.makeClient(httpClient: httpClient)
 
         // When
         _ = try await client.respond(.exchangeRates(base: .twd))
@@ -52,7 +52,7 @@ struct BackendClientTests {
     func respond_AI憑證_送出JSON內容() async throws {
         // Given
         let httpClient = try makeHTTPClient(statusCodes: [200])
-        let client = makeClient(httpClient: httpClient)
+        let client = BackendClientTestSupport.makeClient(httpClient: httpClient)
         let body = Data(#"{"provider":"anthropic"}"#.utf8)
 
         // When
@@ -83,7 +83,7 @@ struct BackendClientTests {
     func respond_憑證與其他路由_使用不同的token() async throws {
         // Given
         let requests = LockedValue<[AppCheckTokenRequest]>([])
-        let client = makeClient(
+        let client = BackendClientTestSupport.makeClient(
             httpClient: try makeHTTPClient(statusCodes: [200, 200, 200]),
             tokenSource: AppCheckTestSupport.makeTokenSource(recording: requests)
         )
@@ -107,7 +107,7 @@ struct BackendClientTests {
     func respond_主機名稱正確_送到設定的主機(host: String) async throws {
         // Given
         let httpClient = try makeHTTPClient(statusCodes: [200])
-        let client = makeClient(host: host, httpClient: httpClient)
+        let client = BackendClientTestSupport.makeClient(host: host, httpClient: httpClient)
 
         // When
         _ = try await client.respond(.currencies)
@@ -132,7 +132,7 @@ struct BackendClientTests {
         // Given
         let httpClient = try makeHTTPClient(statusCodes: [200])
         let requests = LockedValue<[AppCheckTokenRequest]>([])
-        let client = makeClient(
+        let client = BackendClientTestSupport.makeClient(
             host: host,
             httpClient: httpClient,
             tokenSource: AppCheckTestSupport.makeTokenSource(recording: requests)
@@ -162,7 +162,7 @@ struct BackendClientTests {
         // Given
         let httpClient = try makeHTTPClient(statusCodes: [401, 200])
         let isRenewing = Signal()
-        let client = makeClient(
+        let client = BackendClientTestSupport.makeClient(
             httpClient: httpClient,
             tokenSource: AppCheckTokenSource(clock: ManualClock()) { request, completion in
                 guard request == .renewed else {
@@ -202,7 +202,7 @@ struct BackendClientTests {
     func respond_拿到token時已經取消_不再送出(scenario: CancellationScenario) async throws {
         // Given
         let httpClient = try makeHTTPClient(statusCodes: [401, 200])
-        let client = makeClient(
+        let client = BackendClientTestSupport.makeClient(
             httpClient: httpClient,
             tokenSource: AppCheckTokenSource(
                 token: { request throws(APIError) in
@@ -246,7 +246,7 @@ struct BackendClientTests {
             httpClient.dataResult = .success(
                 try CurrencyMetadataServiceTestSupport.makeHTTPResponse(body: body, statusCode: 503)
             )
-            let client = makeClient(httpClient: httpClient)
+            let client = BackendClientTestSupport.makeClient(httpClient: httpClient)
             let failure = await failure { () async throws(APIError) in
                 _ = try await client.data(from: .currencies)
             }
@@ -266,7 +266,7 @@ struct BackendClientTests {
     func value_各種失敗_錯誤不含token(path: FailurePath) async throws {
         // Given
         let httpClient = try makeHTTPClient(failingWith: path)
-        let client = makeClient(httpClient: httpClient)
+        let client = BackendClientTestSupport.makeClient(httpClient: httpClient)
 
         // When
         let failure = await failure { () async throws(APIError) in
@@ -287,7 +287,9 @@ struct BackendClientTests {
     @Test
     func respond_兩次都是401_沒有底層錯誤() async throws {
         // Given
-        let client = makeClient(httpClient: try makeHTTPClient(failingWith: .rejectedTwice))
+        let client = BackendClientTestSupport.makeClient(
+            httpClient: try makeHTTPClient(failingWith: .rejectedTwice)
+        )
 
         // When
         let failure = await failure { () async throws(APIError) in
@@ -307,7 +309,9 @@ struct BackendClientTests {
     @Test
     func value_內容不符_帶著解碼的錯誤() async throws {
         // Given
-        let client = makeClient(httpClient: try makeHTTPClient(failingWith: .unexpectedContent))
+        let client = BackendClientTestSupport.makeClient(
+            httpClient: try makeHTTPClient(failingWith: .unexpectedContent)
+        )
         let expected = try #require(
             #expect(throws: DecodingError.self) {
                 try JSONDecoder().decode([String].self, from: Data("{}".utf8))
@@ -379,29 +383,6 @@ extension BackendClientTests {
 // MARK: - Private Method
 
 private extension BackendClientTests {
-
-    /// 建立連到假主機的 `BackendClient`
-    ///
-    /// - Parameters:
-    ///   - host: 設定的主機名稱，`nil` 代表沒有設定
-    ///   - httpClient: 作答的 HTTP client
-    ///   - tokenSource: 取得 token 的來源
-    /// - Returns: 使用測試替身的正式實作
-    func makeClient(
-        host: String? = "backend.example.invalid",
-        httpClient: MockHTTPClient,
-        tokenSource: AppCheckTokenSource = AppCheckTestSupport.makeTokenSource()
-    ) -> BackendClient {
-        let configurationStore = MockAppConfigurationStore()
-        if let host {
-            configurationStore.stringResult = [BackendClient.hostConfigurationKey: host]
-        }
-        return BackendClient(
-            httpClient: httpClient,
-            configurationStore: configurationStore,
-            tokenSource: tokenSource
-        )
-    }
 
     /// 建立依序以指定的狀態碼作答的 HTTP client
     ///

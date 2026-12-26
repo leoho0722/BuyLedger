@@ -22,7 +22,7 @@ paths:
     - 撤換程序見 `apps/ios/README.md` 的「API 金鑰」一節。
     - 未記錄的內嵌不得僅因無人反對就視為已接受，本條即是該項記錄。
 - **金鑰一律放請求標頭，端點網址不帶金鑰**：連結的 `FirebasePerformance` 會自動上傳 `URLSession` 請求網址 (不收 header)。
-    - 匯率服務用 `Authorization: Bearer`，AI 摘要由 LKAIKit 依供應商放標頭 (Anthropic 為 `x-api-key`)；新增供應商前確認它的 client 不把金鑰放進網址。
+    - AI 摘要由 LKAIKit 依供應商放標頭 (Anthropic 為 `x-api-key`)；新增供應商前確認它的 client 不把金鑰放進網址。
 - **網路層錯誤訊息不內插網址、header 或設定值**，避免金鑰進入使用者可見訊息。
 - **使用者可見訊息與診斷輸出不內插完整 URL 或 `URLRequest`** (含 `absoluteString`／`description` 等攤平存取)：避免憑證外洩。
     - `TestSuiteIntegrityTests` 以子字串比對守門 (見 `ios-unit-tests.md`)，改名後再內插等迂迴寫法守門抓不到，仍要人工複核。
@@ -31,9 +31,10 @@ paths:
     - 憑證的路由用 limited-use token：看得到請求標頭的人可以拿 token 換取憑證，有效時間要短。
     - 修改 token 種類、重試或失敗分類時，一起重錄 `shared/fixtures/platform/backend-client-cases.json`：另一個平台的用戶端要通過同一份。
 - **`BACKEND_HOST` 只寫主機名稱，實際的值只放 `Config.xcconfig`**：xcconfig 把 `//` 當成註解，寫完整網址會被截斷；repo 是公開的，主機名稱不提交。
-- **`ExchangeRateEndpoint.fetch` 送出前獨立拒絕含控制字元的金鑰** (避免注入 Authorization header 值)，不以 `URL(string:)` 的失敗 guard 取代；該 guard 仍要保留。
-- **`ExchangeRateEndpoint.serviceError` 是唯一的服務錯誤映射**，各 Service 共用、不各自複製；請求組裝與解碼同樣收在 `ExchangeRateEndpoint`。
-- **幣別清單 cache 只在 `/codes` 回傳非空結果時替換**：空結果保留舊 cache 並回報。
+- **匯率與幣別清單只向後端拿，不呼叫匯率供應商**：供應商的 key 只有後端有。
+    - 匯率以 `BackendRate` 讀取：`Decimal(string:)` 會把 `4.7abc` 讀成 4.7，所以先檢查整段文字；寫法只在 `shared/backend-contract/README.md` 定義。
+    - 匯率頁只顯示回應提供的來源名稱，沒有時只顯示時間，不寫死供應商名稱：後端換供應商時，已安裝的 App 才不會顯示錯的名稱。
+- **幣別清單 cache 只在後端回傳非空結果時替換**：空結果保留舊 cache 並回報。
 - **AI 摘要的 30 秒上限、截斷與失敗都由共用模組的 `AiSummaryReducer` 判斷**，Swift 只提供串流與金鑰，不另設逾時、也不自行判斷摘要是否為空。
     - 結束或到上限時已有內容 (去除空白後不為空) 就保留，到上限的標示截斷；沒有內容時顯示失敗與重試。
     - 摘要指令只留在 reducer、金鑰只留在一次請求，不放進狀態、意圖與紀錄；失敗的紀錄只寫類別名稱。

@@ -142,8 +142,8 @@ shared/
 | --- | --- | --- | --- |
 | `preferences-cases.json` | 偏好設定的讀取、預設值與寫入格式 | `SettingsServiceCaseTests` | `:capabilities` 驗證 |
 | `ai-summary-provider-catalog.json` | AI 摘要的供應商、模型與金鑰名稱 | `AiSummaryProviderCatalogTests` | `:capabilities` 驗證 |
-| `exchange-rate-cases.json` | 匯率回應的解析與錯誤分類 | `ExchangeRateServiceCaseTests` | 還沒有實作，只由 Swift 比對 |
-| `currency-catalog-cases.json` | 幣別清單的快取與更新 | `CurrencyMetadataServiceCaseTests` | 還沒有實作，只由 Swift 比對 |
+| `exchange-rate-cases.json` | 匯率回應的解析與錯誤分類 | `SharedExchangeRateProviderCaseTests` | 還沒有實作，只由 Swift 比對 |
+| `currency-catalog-cases.json` | 幣別清單的快取與更新 | `SharedCurrencyCatalogProviderCaseTests` | 還沒有實作，只由 Swift 比對 |
 | `backend-client-cases.json` | 呼叫後端時使用的 App Check token、重試與錯誤分類 | `BackendClientCaseTests` | 還沒有實作，只由 Swift 比對 |
 
 只由 Swift 比對的檔案列在 `ParityFixtures` 的 `swiftOnlyFixtures`；Kotlin 端有了實作，就移到負責的模組並寫 `<主題>Parity`。

@@ -36,7 +36,7 @@ struct FxStoreBridgeTests {
         reader = SharedFieldReader(screenName: "匯率頁", record: { faults.append($0) })
     }
 
-    /// 驗證建立後在讀取匯率，讀完後帶出平台提供的時間與幣別清單，改選新台幣後換算金額等於輸入金額
+    /// 驗證建立後在讀取匯率，讀完後帶出平台提供的時間、來源與幣別清單，改選新台幣後換算金額等於輸入金額
     ///
     /// - Throws: 建立資料庫或讀取串流失敗時丟出錯誤
     /// - Note: 替身的匯率表是空的，只有新台幣可以換算
@@ -64,6 +64,7 @@ struct FxStoreBridgeTests {
             #expect(initial.isLoading)
             #expect(loaded.availableCurrencyCodes == ["JPY", "KRW", "TWD"])
             #expect(loaded.rateDate == Date(timeIntervalSince1970: 0))
+            #expect(loaded.rateSource == "Example Rates")
             #expect(loaded.loadFailureMessage == nil)
             #expect(loaded.convertedTWD == nil)
             #expect(converted.convertedTWD == .literal("1234.5"))

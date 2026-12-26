@@ -15,7 +15,7 @@ import Testing
 @Suite(.timeLimit(.minutes(1)))
 struct SharedExchangeRateProviderTests {
 
-    /// 驗證匯率以正規化十進位字串交出，時間換成毫秒，基準幣別原樣傳給服務
+    /// 驗證匯率以正規化十進位字串交出，時間換成毫秒，來源與基準幣別維持原樣
     ///
     /// - Throws: 讀取匯率失敗時丟出錯誤
     @Test("匯率以正規化十進位字串交出，時間換成毫秒")
@@ -28,7 +28,8 @@ struct SharedExchangeRateProviderTests {
                 return FxRateSnapshot(
                     date: Date(timeIntervalSince1970: 1_700_000_000.5),
                     base: base,
-                    rates: [.jpy: .literal("4.7500"), .usd: .literal("0.031250000001")]
+                    rates: [.jpy: .literal("4.7500"), .usd: .literal("0.031250000001")],
+                    source: "Example Rates"
                 )
             })
         }
@@ -44,6 +45,7 @@ struct SharedExchangeRateProviderTests {
         let table = success.value.table
         #expect(table.timestampEpochMillis == 1_700_000_000_500)
         #expect(table.baseCurrencyCode == "TWD")
+        #expect(table.source == "Example Rates")
         #expect(
             table.rates.map { "\($0.currencyCode):\($0.rate)" }.sorted()
                 == ["JPY:4.75", "USD:0.031250000001"]

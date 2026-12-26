@@ -141,7 +141,7 @@
 
 ### Service、Client 與 Store
 
-- **Client 與 Store 只提供技術操作**：`HTTPClient` 負責 HTTP 傳輸，`UserDefaultsStore` 只讀寫偏好值，`AppConfigurationStore` 只讀取並正規化 Info.plist 設定；設定 key 與快照組裝留在 `SettingsService` (和 `shared/` 的 `PreferencesCodec` 讀寫同一份內容，key 與格式要一起改，`preferences-cases` 案例檔比對兩邊)，API key 名稱留在使用端 (匯率是 `ExchangeRateEndpoint`；AI 摘要由 `shared/` 的供應商目錄 `AiSummaryProviderOption` 提供，`AISummaryProvider.apiKeyConfigurationKey` 要與它相同)。
+- **Client 與 Store 只提供技術操作**：`HTTPClient` 負責 HTTP 傳輸，`UserDefaultsStore` 只讀寫偏好值，`AppConfigurationStore` 只讀取並正規化 Info.plist 設定；設定 key 與快照組裝留在 `SettingsService` (和 `shared/` 的 `PreferencesCodec` 讀寫同一份內容，key 與格式要一起改，`preferences-cases` 案例檔比對兩邊)，設定的名稱留在使用端 (後端主機名稱是 `BackendClient.hostConfigurationKey`；AI 摘要的 API key 由 `shared/` 的供應商目錄 `AiSummaryProviderOption` 提供，`AISummaryProvider.apiKeyConfigurationKey` 要與它相同)。
   - 只有會失敗的操作才用 typed throws，不為符合型別樣板加 `throws` (如 `UserDefaultsStore`、`AppConfigurationStore`、`SettingsService.load`／`save`)。
 - **Feature 專屬 Service 只被所屬 Feature 引用**：每個畫面的共用 Store 自己讀取需要的帳本內容，不為了資料取用其他 Feature 的 Service。
 - **每個 Feature 至多一個以資料庫為下層的 Service** (`Features/<Feature>/Data/` 內使用 `BuyLedgerDatabaseProtocol` 者)：同一交易要同時改主檔與訂單時，寫入必須在擁有者 Service 的同一次 `database.write` 內 (如 `LookupService.renameItem`、`CampaignService.renameCampaign`)。

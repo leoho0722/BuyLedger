@@ -1,5 +1,5 @@
 //
-//  CurrencyMetadataServiceCaseTests.swift
+//  SharedCurrencyCatalogProviderCaseTests.swift
 //  BuyLedgerTests
 //
 //  Created by Leo Ho on 2026/12/25.
@@ -7,8 +7,8 @@
 
 import Testing
 
-/// 以現行的 `CurrencyMetadataService` 比對幣別清單快取的案例表
-struct CurrencyMetadataServiceCaseTests {
+/// 以交給共用程式碼的 `SharedCurrencyCatalogProvider` 比對幣別清單快取的案例表
+struct SharedCurrencyCatalogProviderCaseTests {
 
     // spectra-scenario: currency-metadata-cache / An empty result preserves the existing cache
     // spectra-scenario: currency-metadata-cache / A non-empty result replaces the cache

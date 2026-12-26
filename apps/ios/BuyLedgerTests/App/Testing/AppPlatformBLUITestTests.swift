@@ -48,6 +48,7 @@ struct AppPlatformBLUITestTests {
         #expect(platform.fixedTimeZone == .gmt)
         #expect(sharedConfiguration.clockEpochMillis == 1_784_343_600_000)
         #expect(rates.date == referenceTime)
+        #expect(rates.source == "Example Rates")
         #expect(isRefreshed)
         #expect(cache.content.updatedAt == referenceTime)
     }
@@ -187,6 +188,28 @@ struct AppPlatformBLUITestTests {
             _ = try await service.refreshIfStale(0)
         }
         #expect(cache.content == CurrencyCacheContent(codes: [], updatedAt: nil))
+    }
+
+    /// 驗證固定匯率沒有請求的基準幣別時和後端一樣是解析失敗
+    ///
+    /// - Throws: 沒有丟出錯誤時由 `#require` 丟出
+    @Test("沒有請求的基準幣別時是解析失敗")
+    func exchangeRateService_沒有這個基準幣別_解析失敗() async throws {
+        // Given
+        let service = AppPlatform(
+            configuration: BLUITestConfiguration(arguments: ["-BLUITest"])
+        ).exchangeRateService
+        var actualError: APIError?
+
+        // When
+        do {
+            _ = try await service.fetchLatest(CurrencyCode(rawValue: "XXX"))
+        } catch {
+            actualError = error
+        }
+
+        // Then
+        #expect(ParityNetworkFailure(try #require(actualError)).kind == .decoding)
     }
 
     /// 驗證要求匯率讀取失敗時讀取失敗，沒有指定秒數就不等待

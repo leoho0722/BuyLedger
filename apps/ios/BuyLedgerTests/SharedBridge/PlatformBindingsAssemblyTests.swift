@@ -45,7 +45,12 @@ struct PlatformBindingsAssemblyTests {
         platform.exchangeRateService = ExchangeRateService(
             fetchLatest: { base throws(APIError) in
                 calls.append("fetchLatest:\(base.rawValue)")
-                return FxRateSnapshot(date: Date(timeIntervalSince1970: 0), base: base, rates: [:])
+                return FxRateSnapshot(
+                    date: Date(timeIntervalSince1970: 0),
+                    base: base,
+                    rates: [:],
+                    source: nil
+                )
             }
         )
         let currencyMetadata = DeferredCurrencyMetadata()

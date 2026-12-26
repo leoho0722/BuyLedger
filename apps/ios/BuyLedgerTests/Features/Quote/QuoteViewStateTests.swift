@@ -162,7 +162,7 @@ struct QuoteViewStateTests {
 
     // spectra-scenario: content-truthfulness / A dependent screen explains and offers retry
     // spectra-scenario: network-error-handling / User-facing text is unaffected by the wrapped error
-    /// 驗證每一種匯率不可用的原因都對映成這一頁自己的說明；沒有失敗類別代表匯率裡沒有這個幣別，使用通用說明
+    /// 驗證每一種匯率不可用的原因都對映成這一頁自己的說明；沒有失敗類別代表匯率裡沒有這個幣別，後端不會回報的類別使用通用說明
     ///
     /// - Parameter scenario: 不可用的原因與預期的文字
     /// - Throws: 沒有說明時由 `#require` 丟出
@@ -188,27 +188,27 @@ struct QuoteViewStateTests {
             expected: "匯率資料格式異常，目前無法計算建議售價。"
         ),
         UnavailableScenario(
-            error: .apiError(code: "unsupported-code"),
-            key: "quote.calculator.message.apiErrorCode",
-            expected: "匯率 API 回應錯誤 (unsupported-code)，目前無法計算建議售價。"
-        ),
-        UnavailableScenario(
-            error: .quotaExceeded,
-            key: "quote.calculator.message.monthsExchangerateApi",
-            expected: "本月匯率 API 配額已用完，目前無法計算建議售價。"
-        ),
-        UnavailableScenario(
-            error: .invalidKey,
-            key: "quote.calculator.message.exchangeRateApiKeyMissing",
-            expected: "尚未設定 ExchangeRate-API 金鑰，目前無法計算建議售價。"
-        ),
-        UnavailableScenario(
             error: .appVerificationFailed(underlying: nil),
             key: "quote.calculator.message.appVerificationFailed",
             expected: "無法完成 App 驗證，目前無法計算建議售價。"
         ),
         UnavailableScenario(
             error: .permissionDenied,
+            key: "quote.calculator.message.suggestedPriceUnavailable",
+            expected: "目前無法計算建議售價，請稍後再試。"
+        ),
+        UnavailableScenario(
+            error: .invalidKey,
+            key: "quote.calculator.message.suggestedPriceUnavailable",
+            expected: "目前無法計算建議售價，請稍後再試。"
+        ),
+        UnavailableScenario(
+            error: .quotaExceeded,
+            key: "quote.calculator.message.suggestedPriceUnavailable",
+            expected: "目前無法計算建議售價，請稍後再試。"
+        ),
+        UnavailableScenario(
+            error: .apiError(code: "unsupported-code"),
             key: "quote.calculator.message.suggestedPriceUnavailable",
             expected: "目前無法計算建議售價，請稍後再試。"
         ),

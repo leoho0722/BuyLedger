@@ -38,6 +38,9 @@ struct FxViewState: SharedViewState, Sendable {
     /// 目前匯率的時間；還沒讀到匯率時為 `nil`
     let rateDate: Date?
 
+    /// 目前匯率的供應商名稱；還沒讀到匯率，或後端沒有提供時為 `nil`
+    let rateSource: String?
+
     /// 匯率列表的各列，不含新台幣
     let listedRates: [FxRateRow]
 
@@ -69,6 +72,7 @@ extension FxViewState {
             isLoading: content.isLoading,
             loadFailureMessage: content.loadFailure.map { Self.message(for: $0) },
             rateDate: content.rateEpochMillis.map { EpochMilliseconds($0).date },
+            rateSource: content.rateSource,
             listedRates: content.listedRates.map {
                 FxRateRow(
                     currencyCode: $0.currencyCode,
@@ -115,6 +119,7 @@ extension FxViewState {
             isLoading: false,
             loadFailureMessage: nil,
             rateDate: Date(timeIntervalSince1970: 1_777_000_000),
+            rateSource: "Example Rates",
             listedRates: [
                 FxRateRow(
                     currencyCode: "KRW",
@@ -167,22 +172,51 @@ extension FxViewState {
         )
     }
 
-    /// 組出即時匯率列的副標，未連線時顯示尚未連線，有匯率時顯示來源與匯率時間
+    /// 組出狀態橫幅的說明，有來源時顯示來源與匯率時間，沒有時只顯示匯率時間
     ///
     /// - Parameters:
     ///   - timeZone: 判定匯率時間所屬月日與時分的時區
     ///   - locale: App 選定、用於呈現的 `locale`
-    /// - Returns: 尚未連線或來源與匯率時間的本地化文字
+    /// - Returns: 橫幅的本地化文字；還沒讀到匯率時為 `nil`
+    func rateStatusMessage(timeZone: TimeZone, locale: Locale) -> LocalizedStringResource? {
+        guard let rateDate else {
+            return nil
+        }
+
+        let timestamp = rateDate.formatted(.monthDayTime(timeZone: timeZone, locale: locale))
+        guard let rateSource else {
+            return LocalizedStringResource(
+                "fx.rates.message.updatedTimestamp",
+                defaultValue: "\(timestamp)"
+            )
+        }
+        return LocalizedStringResource(
+            "fx.rates.message.sourceTimestamp",
+            defaultValue: "\(rateSource)\(timestamp)"
+        )
+    }
+
+    /// 組出即時匯率列的副標，還沒讀到匯率時顯示尚未連線，沒有來源時只顯示匯率時間
+    ///
+    /// - Parameters:
+    ///   - timeZone: 判定匯率時間所屬月日與時分的時區
+    ///   - locale: App 選定、用於呈現的 `locale`
+    /// - Returns: 尚未連線、來源與匯率時間，或只有匯率時間的本地化文字
     func rateSourceSubtitle(timeZone: TimeZone, locale: Locale) -> LocalizedStringResource {
         guard let rateDate else {
             return "fx.rates.label.connected"
         }
 
         let timestamp = rateDate.formatted(.monthDayTime(timeZone: timeZone, locale: locale))
-
+        guard let rateSource else {
+            return LocalizedStringResource(
+                "fx.rates.label.timestamp",
+                defaultValue: "\(timestamp)"
+            )
+        }
         return LocalizedStringResource(
             "fx.rates.label.sourceTimestamp",
-            defaultValue: "\(timestamp)"
+            defaultValue: "\(rateSource)\(timestamp)"
         )
     }
 
@@ -207,6 +241,7 @@ extension FxViewState {
             isLoading: isLoading,
             loadFailureMessage: loadFailureMessage,
             rateDate: nil,
+            rateSource: nil,
             listedRates: [
                 FxRateRow(currencyCode: "KRW", rate: nil),
                 FxRateRow(currencyCode: "JPY", rate: nil),
@@ -231,12 +266,6 @@ private extension FxViewState {
         for failure: any SharedCapabilities.NetworkFailure
     ) -> LocalizedStringResource {
         switch failure.sealedType() {
-        case .invalidKey:
-            return "fx.rates.message.exchangeRateApiKeyMissing"
-
-        case .quotaExceeded:
-            return "fx.rates.message.monthsExchangerateApi"
-
         case .transport:
             return "fx.rates.message.networkErrorOccurred"
 
@@ -251,14 +280,11 @@ private extension FxViewState {
         case .decoding:
             return "fx.rates.message.exchangerateDataInvalid"
 
-        case .api(let api):
-            let code = api.value.code
-            return LocalizedStringResource("fx.rates.message.apiErrorCode", defaultValue: "\(code)")
-
         case .appVerificationFailed:
             return "fx.rates.message.appVerificationFailed"
 
-        case .permissionDenied, .unclassified:
+        // 前四種只有 AI 供應商會回報，匯率不會產生
+        case .invalidKey, .permissionDenied, .quotaExceeded, .api, .unclassified:
             return "fx.rates.message.ratesUnavailable"
         }
     }

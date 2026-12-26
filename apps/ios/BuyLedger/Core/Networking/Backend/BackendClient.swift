@@ -87,6 +87,34 @@ extension BackendClient {
     ) async throws(APIError) -> BackendResponse
 }
 
+#if DEBUG
+
+// MARK: - Computed Properties
+
+extension BackendClient {
+
+    /// Preview 使用，每個請求都直接失敗，不連線
+    static var previewValue: Self {
+        assert(
+            RuntimeEnvironment.allowsPreviewStub,
+            "BackendClient.previewValue 只能在 Preview、UI Test 或單元測試中使用"
+        )
+        return Self(
+            respond: { _ throws(APIError) in
+                throw .transport(
+                    underlying: NSError(
+                        domain: "com.leoho.BuyLedger.networking",
+                        code: 2,
+                        userInfo: [NSLocalizedDescriptionKey: "Preview 不會呼叫後端。"]
+                    )
+                )
+            }
+        )
+    }
+}
+
+#endif
+
 // MARK: - Internal Method
 
 extension BackendClient {

@@ -17,13 +17,18 @@ internal const val FIXTURE_RATE_EPOCH_MILLIS = 123_000L
  *
  * @param rates 幣別代碼與 1 單位基準幣別可換的數量
  * @param base 基準幣別代碼
+ * @param source 匯率的來源名稱
  * @return 新的 [ExchangeRateTable]
  */
-internal fun makeRateTable(vararg rates: Pair<String, String>, base: String = "TWD") = ExchangeRateTable(
+internal fun makeRateTable(
+    vararg rates: Pair<String, String>,
+    base: String = "TWD",
+    source: String? = null,
+) = ExchangeRateTable(
     timestampEpochMillis = FIXTURE_RATE_EPOCH_MILLIS,
     baseCurrencyCode = base,
     rates = rates.map { (code, rate) -> ExchangeRate(currencyCode = code, rate = rate) },
-    source = null,
+    source = source,
 )
 
 /**

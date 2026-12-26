@@ -11,7 +11,7 @@ import Testing
 
 @testable import BuyLedger
 
-/// 提供幣別與網路測試共用的設定來源、HTTP 回應與幣別主檔 Service
+/// 提供幣別與網路測試共用的 HTTP 回應與幣別主檔 Service
 enum CurrencyMetadataServiceTestSupport {}
 
 // MARK: - Internal Method
@@ -61,61 +61,22 @@ extension CurrencyMetadataServiceTestSupport {
         return httpClient
     }
 
-    /// 以指定依賴與 API key 字串建立正式幣別主檔 Service，設定來源由 API key 自動包裝
+    /// 以共用資料庫的快取建立正式幣別主檔 Service
     ///
     /// - Parameters:
     ///   - environment: 存放快取的共用物件
-    ///   - httpClient: 要注入的 HTTP client
-    ///   - apiKey: 要提供給 Service 的 API key
+    ///   - httpClient: 替後端作答的 HTTP client
     ///   - now: 測試使用的固定時間
     /// - Returns: 使用測試替身的正式 Service
     static func makeService(
         environment: KotlinReference<SharedEnvironment>,
         httpClient: MockHTTPClient,
-        apiKey: String?,
-        now: Date
-    ) -> CurrencyMetadataService {
-        Self.makeService(
-            environment: environment,
-            httpClient: httpClient,
-            configurationStore: Self.makeConfigurationStore(apiKey: apiKey),
-            now: now
-        )
-    }
-
-    /// 以指定依賴與現成的設定來源建立正式幣別主檔 Service，供測試檢查設定來源的讀取紀錄
-    ///
-    /// - Parameters:
-    ///   - environment: 存放快取的共用物件
-    ///   - httpClient: 要注入的 HTTP client
-    ///   - configurationStore: 要注入的設定來源
-    ///   - now: 測試使用的固定時間
-    /// - Returns: 使用測試替身的正式 Service
-    static func makeService(
-        environment: KotlinReference<SharedEnvironment>,
-        httpClient: MockHTTPClient,
-        configurationStore: MockAppConfigurationStore,
         now: Date
     ) -> CurrencyMetadataService {
         CurrencyMetadataService(
             cache: SharedCurrencyCache(environment: environment),
-            httpClient: httpClient,
-            configurationStore: configurationStore,
+            backend: BackendClientTestSupport.makeClient(httpClient: httpClient),
             now: { now }
         )
-    }
-
-    /// 建立回傳指定 API key 的設定來源
-    ///
-    /// - Parameter apiKey: 要回傳的 API key，`nil` 代表未設定
-    /// - Returns: 可記錄讀取 `key` 的設定來源
-    static func makeConfigurationStore(apiKey: String?) -> MockAppConfigurationStore {
-        let configurationStore = MockAppConfigurationStore()
-        if let apiKey {
-            configurationStore.stringResult = [
-                ExchangeRateEndpoint.apiKeyConfigurationKey: apiKey,
-            ]
-        }
-        return configurationStore
     }
 }

@@ -18,7 +18,7 @@ final class StubExchangeRateProvider: KotlinBase, SharedCapabilities.ExchangeRat
     /// 回傳以指定幣別為基準的空匯率表
     ///
     /// - Parameter baseCurrencyCode: 基準幣別代碼
-    /// - Returns: 時間固定、沒有任何匯率的匯率表
+    /// - Returns: 時間與來源固定、沒有任何匯率的匯率表
     func fetchLatest(
         baseCurrencyCode: String
     ) async throws -> any SharedCapabilities.ExchangeRateResult {
@@ -27,7 +27,7 @@ final class StubExchangeRateProvider: KotlinBase, SharedCapabilities.ExchangeRat
                 timestampEpochMillis: 0,
                 baseCurrencyCode: baseCurrencyCode,
                 rates: [],
-                source: nil
+                source: "Example Rates"
             )
         )
     }

@@ -135,14 +135,21 @@ private extension AppPlatform {
             fetchLatest: { base throws(APIError) in
                 // 固定表以 TWD 為基準，改用其他基準時整表除以該幣別的 TWD 匯率
                 guard let baseRate = BLUITestStubs.twdBasedRates[base], baseRate > 0 else {
-                    throw .apiError(code: "unsupported-base-\(base.rawValue)")
+                    throw .decoding(
+                        underlying: NSError(
+                            domain: "com.leoho.BuyLedger.ui-test",
+                            code: 4,
+                            userInfo: [NSLocalizedDescriptionKey: "UI 測試的匯率表沒有這個基準幣別。"]
+                        )
+                    )
                 }
                 return FxRateSnapshot(
                     date: configuration.referenceDate,
                     base: base,
                     rates: BLUITestStubs.twdBasedRates.mapValues {
                         $0 / baseRate
-                    }
+                    },
+                    source: "Example Rates"
                 )
             }
         )
@@ -195,8 +202,7 @@ private extension AppPlatform {
         }
         return CurrencyMetadataService(
             cache: cache,
-            httpClient: BLUITestCurrencyMetadataHTTPClient(),
-            configurationStore: BLUITestCurrencyMetadataConfigurationStore(),
+            backend: .blUITestValue,
             now: { configuration.referenceDate }
         )
     }

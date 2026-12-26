@@ -222,12 +222,6 @@ private extension QuoteViewState.RateStatus {
             return "quote.calculator.message.exchangeRateAvailable"
         }
         switch failure.sealedType() {
-        case .invalidKey:
-            return "quote.calculator.message.exchangeRateApiKeyMissing"
-
-        case .quotaExceeded:
-            return "quote.calculator.message.monthsExchangerateApi"
-
         case .transport:
             return "quote.calculator.message.networkErrorOccurred"
 
@@ -242,17 +236,11 @@ private extension QuoteViewState.RateStatus {
         case .decoding:
             return "quote.calculator.message.exchangerateDataInvalid"
 
-        case .api(let api):
-            let code = api.value.code
-            return LocalizedStringResource(
-                "quote.calculator.message.apiErrorCode",
-                defaultValue: "\(code)"
-            )
-
         case .appVerificationFailed:
             return "quote.calculator.message.appVerificationFailed"
 
-        case .permissionDenied, .unclassified:
+        // 前四種只有 AI 供應商會回報，匯率不會產生
+        case .invalidKey, .permissionDenied, .quotaExceeded, .api, .unclassified:
             return "quote.calculator.message.suggestedPriceUnavailable"
         }
     }

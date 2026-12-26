@@ -96,21 +96,6 @@ extension HTTPClientProtocol {
 
         return responseBytes
     }
-
-    /// 將回應資料解碼為指定的 `Decodable` 型別
-    ///
-    /// - Parameters:
-    ///   - type: 目標解碼型別
-    ///   - data: 要解碼的回應資料
-    /// - Returns: 解碼後的值
-    /// - Throws: JSON 解碼失敗時丟出 `.decoding(underlying:)`
-    func decode<Value: Decodable>(_ type: Value.Type, from data: Data) throws(APIError) -> Value {
-        do {
-            return try JSONDecoder().decode(type, from: data)
-        } catch {
-            throw .decoding(underlying: error as NSError)
-        }
-    }
 }
 
 // MARK: - Private Method
@@ -237,66 +222,3 @@ private extension HTTPClient {
         )
     }
 }
-
-#if DEBUG
-
-// MARK: - Preview
-
-/// Preview 使用且所有請求都丟出 `.transport` 錯誤的 HTTP client
-struct PreviewHTTPClient {
-
-    // MARK: - Init
-
-    /// 建立只供 Preview 與測試環境使用的 client
-    init() {
-        assert(
-            RuntimeEnvironment.allowsPreviewStub,
-            "PreviewHTTPClient 只能在 Preview、UI Test 或單元測試中使用"
-        )
-    }
-}
-
-// MARK: - HTTPClientProtocol
-
-extension PreviewHTTPClient: HTTPClientProtocol {
-
-    /// 不呼叫網路並丟出固定的診斷錯誤
-    ///
-    /// - Parameter request: 未使用的 `URLRequest`
-    /// - Returns: 此實作不會回傳回應
-    /// - Throws: 一律丟出 `.transport(underlying:)`
-    func data(for request: URLRequest) async throws(APIError) -> (Data, HTTPURLResponse) {
-        throw Self.previewTransportError()
-    }
-
-    /// 不呼叫網路串流並丟出固定的診斷錯誤
-    ///
-    /// - Parameter request: 未使用的 `URLRequest`
-    /// - Returns: 此實作不會回傳串流
-    /// - Throws: 一律丟出 `.transport(underlying:)`
-    func bytes(
-        for request: URLRequest
-    ) async throws(APIError) -> (URLSession.AsyncBytes, HTTPURLResponse) {
-        throw Self.previewTransportError()
-    }
-}
-
-// MARK: - Private Method
-
-private extension PreviewHTTPClient {
-
-    /// 建立 Preview 使用的診斷錯誤
-    ///
-    /// - Returns: 底層為診斷碼 2 的 `NSError` 的 `.transport(underlying:)`
-    static func previewTransportError() -> APIError {
-        .transport(
-            underlying: NSError(
-                domain: "com.leoho.BuyLedger.networking",
-                code: 2,
-                userInfo: [NSLocalizedDescriptionKey: "Preview HTTP client 不會發出網路請求。"]
-            )
-        )
-    }
-}
-
-#endif
