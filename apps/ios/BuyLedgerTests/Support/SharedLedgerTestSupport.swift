@@ -73,7 +73,8 @@ extension SharedLedgerTestSupport {
             storeFaultReporter: reporter,
             network: IosNetworkBindings(
                 exchangeRates: StubExchangeRateProvider(),
-                currencyCatalog: StubCurrencyCatalogProvider()
+                currencyCatalog: StubCurrencyCatalogProvider(),
+                backendAi: StubBackendAiService()
             ),
             aiSummary: aiSummary,
             device: IosDeviceBindings(

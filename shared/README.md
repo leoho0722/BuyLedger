@@ -145,6 +145,7 @@ shared/
 | `exchange-rate-cases.json` | 匯率回應的解析與錯誤分類 | `SharedExchangeRateProviderCaseTests` | 還沒有實作，只由 Swift 比對 |
 | `currency-catalog-cases.json` | 幣別清單的快取與更新 | `SharedCurrencyCatalogProviderCaseTests` | 還沒有實作，只由 Swift 比對 |
 | `backend-client-cases.json` | 呼叫後端時使用的 App Check token、重試與錯誤分類 | `BackendClientCaseTests` | 還沒有實作，只由 Swift 比對 |
+| `backend-ai-service-cases.json` | AI 憑證的解封、模型選單的解析與錯誤分類 | `SharedBackendAiProviderCaseTests` | 還沒有實作，只由 Swift 比對 |
 
 只由 Swift 比對的檔案列在 `ParityFixtures` 的 `swiftOnlyFixtures`；Kotlin 端有了實作，就移到負責的模組並寫 `<主題>Parity`。
 
@@ -166,7 +167,7 @@ let configuration = SharedConfiguration(
 )
 let bindings = IosPlatformBindings(                            // App 實作的平台功能，App 內由 `PlatformBindingsAssembly` 組成
     storeFaultReporter: SharedStoreFaultReporter(),
-    network: IosNetworkBindings(…),                            // 匯率與幣別清單
+    network: IosNetworkBindings(…),                            // 匯率、幣別清單，以及後端發放的 AI 憑證與模型選單
     aiSummary: IosAiSummaryBindings(…),                        // AI 摘要與金鑰
     device: IosDeviceBindings(…)                               // 偏好、驗證、曆法與環境事件
 )

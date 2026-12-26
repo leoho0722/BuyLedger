@@ -40,6 +40,22 @@ class IssuedAiCredentialSourceTest {
         assertEquals(listOf(PROVIDER), service.requestedProviderIds)
     }
 
+    // spectra-scenario: api-key-handling / The app is relaunched
+    /** 驗證 App 重新啟動後不沿用上一次的憑證，重新向後端取得 */
+    @Test
+    fun obtain_App重新啟動_重新取得() = runTest {
+        // Given
+        val service = FakeBackendAiService { makeIssued("example-token-$it") }
+        makeSource(service).obtain(PROVIDER)
+
+        // When
+        val result = makeSource(service).obtain(PROVIDER)
+
+        // Then
+        assertEquals(makeAvailable("example-token-2"), result)
+        assertEquals(listOf(PROVIDER, PROVIDER), service.requestedProviderIds)
+    }
+
     // spectra-scenario: api-key-handling / The AI provider denies permission / which credential a summary uses
     /** 驗證沒有憑證又取得失敗時回報失敗，下一次重新取得 */
     @Test

@@ -37,9 +37,10 @@ extension ExportedKotlinPackages.com.leoho.buyledger.shared.bridge {
         public init(preferences: any ExportedKotlinPackages.com.leoho.buyledger.shared.capabilities.PreferenceStorage, biometrics: any ExportedKotlinPackages.com.leoho.buyledger.shared.capabilities.BiometricAuthenticator, calendar: any ExportedKotlinPackages.com.leoho.buyledger.shared.capabilities.LedgerCalendarSource, environmentEvents: any ExportedKotlinPackages.com.leoho.buyledger.shared.capabilities.AppEnvironmentEvents, calendarReminders: any ExportedKotlinPackages.com.leoho.buyledger.shared.capabilities.CalendarReminderScheduler, systemSettings: any ExportedKotlinPackages.com.leoho.buyledger.shared.capabilities.SystemSettingsOpener)
     }
     public final class IosNetworkBindings: KotlinRuntime.KotlinBase {
+        public var backendAi: any ExportedKotlinPackages.com.leoho.buyledger.shared.capabilities.BackendAiService { get }
         public var currencyCatalog: any ExportedKotlinPackages.com.leoho.buyledger.shared.capabilities.CurrencyCatalogProvider { get }
         public var exchangeRates: any ExportedKotlinPackages.com.leoho.buyledger.shared.capabilities.ExchangeRateProvider { get }
-        public init(exchangeRates: any ExportedKotlinPackages.com.leoho.buyledger.shared.capabilities.ExchangeRateProvider, currencyCatalog: any ExportedKotlinPackages.com.leoho.buyledger.shared.capabilities.CurrencyCatalogProvider)
+        public init(exchangeRates: any ExportedKotlinPackages.com.leoho.buyledger.shared.capabilities.ExchangeRateProvider, currencyCatalog: any ExportedKotlinPackages.com.leoho.buyledger.shared.capabilities.CurrencyCatalogProvider, backendAi: any ExportedKotlinPackages.com.leoho.buyledger.shared.capabilities.BackendAiService)
     }
     public final class IosPlatformBindings: KotlinRuntime.KotlinBase {
         public var aiSummary: ExportedKotlinPackages.com.leoho.buyledger.shared.bridge.IosAiSummaryBindings { get }
@@ -101,6 +102,35 @@ extension ExportedKotlinPackages.com.leoho.buyledger.shared.bridge {
 
 ## BuyLedgerSharedCapabilities
 
+public final class _ExportedKotlinPackages_com_leoho_buyledger_shared_capabilities_AiCredentialIssueResult_Failed: KotlinRuntime.KotlinBase, ExportedKotlinPackages.com.leoho.buyledger.shared.capabilities.AiCredentialIssueResult, ExportedKotlinPackages.com.leoho.buyledger.shared.capabilities.__AiCredentialIssueResult {
+    public var failure: any ExportedKotlinPackages.com.leoho.buyledger.shared.capabilities.NetworkFailure { get }
+    public init(failure: any ExportedKotlinPackages.com.leoho.buyledger.shared.capabilities.NetworkFailure)
+    public func copy(failure: any ExportedKotlinPackages.com.leoho.buyledger.shared.capabilities.NetworkFailure) -> BuyLedgerSharedCapabilities._ExportedKotlinPackages_com_leoho_buyledger_shared_capabilities_AiCredentialIssueResult_Failed
+    public func sealedType() -> ExportedKotlinPackages.com.leoho.buyledger.shared.capabilities.AiCredentialIssueResult_SealedType
+}
+public final class _ExportedKotlinPackages_com_leoho_buyledger_shared_capabilities_AiCredentialIssueResult_Issued: KotlinRuntime.KotlinBase, ExportedKotlinPackages.com.leoho.buyledger.shared.capabilities.AiCredentialIssueResult, ExportedKotlinPackages.com.leoho.buyledger.shared.capabilities.__AiCredentialIssueResult {
+    public var credential: ExportedKotlinPackages.com.leoho.buyledger.shared.capabilities.IssuedAiCredential { get }
+    public init(credential: ExportedKotlinPackages.com.leoho.buyledger.shared.capabilities.IssuedAiCredential)
+    public func copy(credential: ExportedKotlinPackages.com.leoho.buyledger.shared.capabilities.IssuedAiCredential) -> BuyLedgerSharedCapabilities._ExportedKotlinPackages_com_leoho_buyledger_shared_capabilities_AiCredentialIssueResult_Issued
+    public func sealedType() -> ExportedKotlinPackages.com.leoho.buyledger.shared.capabilities.AiCredentialIssueResult_SealedType
+}
+public final class _ExportedKotlinPackages_com_leoho_buyledger_shared_capabilities_AiCredentialIssueResult_NotOffered: KotlinRuntime.KotlinBase, ExportedKotlinPackages.com.leoho.buyledger.shared.capabilities.AiCredentialIssueResult, ExportedKotlinPackages.com.leoho.buyledger.shared.capabilities.__AiCredentialIssueResult {
+    public static var shared: BuyLedgerSharedCapabilities._ExportedKotlinPackages_com_leoho_buyledger_shared_capabilities_AiCredentialIssueResult_NotOffered { get }
+    public func sealedType() -> ExportedKotlinPackages.com.leoho.buyledger.shared.capabilities.AiCredentialIssueResult_SealedType
+}
+public final class _ExportedKotlinPackages_com_leoho_buyledger_shared_capabilities_AiModelMenuResult_Failed: KotlinRuntime.KotlinBase, ExportedKotlinPackages.com.leoho.buyledger.shared.capabilities.AiModelMenuResult, ExportedKotlinPackages.com.leoho.buyledger.shared.capabilities.__AiModelMenuResult {
+    public var failure: any ExportedKotlinPackages.com.leoho.buyledger.shared.capabilities.NetworkFailure { get }
+    public init(failure: any ExportedKotlinPackages.com.leoho.buyledger.shared.capabilities.NetworkFailure)
+    public func copy(failure: any ExportedKotlinPackages.com.leoho.buyledger.shared.capabilities.NetworkFailure) -> BuyLedgerSharedCapabilities._ExportedKotlinPackages_com_leoho_buyledger_shared_capabilities_AiModelMenuResult_Failed
+    public func sealedType() -> ExportedKotlinPackages.com.leoho.buyledger.shared.capabilities.AiModelMenuResult_SealedType
+}
+public final class _ExportedKotlinPackages_com_leoho_buyledger_shared_capabilities_AiModelMenuResult_Success: KotlinRuntime.KotlinBase, ExportedKotlinPackages.com.leoho.buyledger.shared.capabilities.AiModelMenuResult, ExportedKotlinPackages.com.leoho.buyledger.shared.capabilities.__AiModelMenuResult {
+    public var providers: [ExportedKotlinPackages.com.leoho.buyledger.shared.capabilities.AiMenuProvider] { get }
+    public var supportedProviders: [ExportedKotlinPackages.com.leoho.buyledger.shared.capabilities.AiMenuProvider] { get }
+    public init(providers: [ExportedKotlinPackages.com.leoho.buyledger.shared.capabilities.AiMenuProvider])
+    public func copy(providers: [ExportedKotlinPackages.com.leoho.buyledger.shared.capabilities.AiMenuProvider]) -> BuyLedgerSharedCapabilities._ExportedKotlinPackages_com_leoho_buyledger_shared_capabilities_AiModelMenuResult_Success
+    public func sealedType() -> ExportedKotlinPackages.com.leoho.buyledger.shared.capabilities.AiModelMenuResult_SealedType
+}
 public final class _ExportedKotlinPackages_com_leoho_buyledger_shared_capabilities_AiSummaryResult_Completed: KotlinRuntime.KotlinBase, ExportedKotlinPackages.com.leoho.buyledger.shared.capabilities.AiSummaryResult, ExportedKotlinPackages.com.leoho.buyledger.shared.capabilities.__AiSummaryResult {
     public static var shared: BuyLedgerSharedCapabilities._ExportedKotlinPackages_com_leoho_buyledger_shared_capabilities_AiSummaryResult_Completed { get }
     public func sealedType() -> ExportedKotlinPackages.com.leoho.buyledger.shared.capabilities.AiSummaryResult_SealedType
@@ -228,6 +258,21 @@ public final class _ExportedKotlinPackages_com_leoho_buyledger_shared_capabiliti
     public static var shared: BuyLedgerSharedCapabilities._ExportedKotlinPackages_com_leoho_buyledger_shared_capabilities_NetworkFailure_Unclassified { get }
     public func sealedType() -> ExportedKotlinPackages.com.leoho.buyledger.shared.capabilities.NetworkFailure_SealedType
 }
+public struct _ExportedKotlinPackages_com_leoho_buyledger_shared_capabilities_AiCredentialIssueResult_Failed_SealedType: KotlinRuntimeSupport.SealedType {
+    public let value: BuyLedgerSharedCapabilities._ExportedKotlinPackages_com_leoho_buyledger_shared_capabilities_AiCredentialIssueResult_Failed
+}
+public struct _ExportedKotlinPackages_com_leoho_buyledger_shared_capabilities_AiCredentialIssueResult_Issued_SealedType: KotlinRuntimeSupport.SealedType {
+    public let value: BuyLedgerSharedCapabilities._ExportedKotlinPackages_com_leoho_buyledger_shared_capabilities_AiCredentialIssueResult_Issued
+}
+public struct _ExportedKotlinPackages_com_leoho_buyledger_shared_capabilities_AiCredentialIssueResult_NotOffered_SealedType: KotlinRuntimeSupport.SealedType {
+    public let value: BuyLedgerSharedCapabilities._ExportedKotlinPackages_com_leoho_buyledger_shared_capabilities_AiCredentialIssueResult_NotOffered
+}
+public struct _ExportedKotlinPackages_com_leoho_buyledger_shared_capabilities_AiModelMenuResult_Failed_SealedType: KotlinRuntimeSupport.SealedType {
+    public let value: BuyLedgerSharedCapabilities._ExportedKotlinPackages_com_leoho_buyledger_shared_capabilities_AiModelMenuResult_Failed
+}
+public struct _ExportedKotlinPackages_com_leoho_buyledger_shared_capabilities_AiModelMenuResult_Success_SealedType: KotlinRuntimeSupport.SealedType {
+    public let value: BuyLedgerSharedCapabilities._ExportedKotlinPackages_com_leoho_buyledger_shared_capabilities_AiModelMenuResult_Success
+}
 public struct _ExportedKotlinPackages_com_leoho_buyledger_shared_capabilities_AiSummaryResult_Completed_SealedType: KotlinRuntimeSupport.SealedType {
     public let value: BuyLedgerSharedCapabilities._ExportedKotlinPackages_com_leoho_buyledger_shared_capabilities_AiSummaryResult_Completed
 }
@@ -306,6 +351,26 @@ public struct _ExportedKotlinPackages_com_leoho_buyledger_shared_capabilities_Ne
 public struct _ExportedKotlinPackages_com_leoho_buyledger_shared_capabilities_NetworkFailure_Unclassified_SealedType: KotlinRuntimeSupport.SealedType {
     public let value: BuyLedgerSharedCapabilities._ExportedKotlinPackages_com_leoho_buyledger_shared_capabilities_NetworkFailure_Unclassified
 }
+extension ExportedKotlinPackages.com.leoho.buyledger.shared.capabilities.AiCredentialIssueResult where Self : ExportedKotlinPackages.com.leoho.buyledger.shared.capabilities.__AiCredentialIssueResult {
+    public func sealedType() -> ExportedKotlinPackages.com.leoho.buyledger.shared.capabilities.AiCredentialIssueResult_SealedType
+}
+extension ExportedKotlinPackages.com.leoho.buyledger.shared.capabilities.AiCredentialIssueResult {
+    public typealias Failed = BuyLedgerSharedCapabilities._ExportedKotlinPackages_com_leoho_buyledger_shared_capabilities_AiCredentialIssueResult_Failed
+    public typealias Issued = BuyLedgerSharedCapabilities._ExportedKotlinPackages_com_leoho_buyledger_shared_capabilities_AiCredentialIssueResult_Issued
+    public typealias NotOffered = BuyLedgerSharedCapabilities._ExportedKotlinPackages_com_leoho_buyledger_shared_capabilities_AiCredentialIssueResult_NotOffered
+    public typealias _ExportedKotlinPackages_com_leoho_buyledger_shared_capabilities_AiCredentialIssueResult_Failed_SealedType = BuyLedgerSharedCapabilities._ExportedKotlinPackages_com_leoho_buyledger_shared_capabilities_AiCredentialIssueResult_Failed_SealedType
+    public typealias _ExportedKotlinPackages_com_leoho_buyledger_shared_capabilities_AiCredentialIssueResult_Issued_SealedType = BuyLedgerSharedCapabilities._ExportedKotlinPackages_com_leoho_buyledger_shared_capabilities_AiCredentialIssueResult_Issued_SealedType
+    public typealias _ExportedKotlinPackages_com_leoho_buyledger_shared_capabilities_AiCredentialIssueResult_NotOffered_SealedType = BuyLedgerSharedCapabilities._ExportedKotlinPackages_com_leoho_buyledger_shared_capabilities_AiCredentialIssueResult_NotOffered_SealedType
+}
+extension ExportedKotlinPackages.com.leoho.buyledger.shared.capabilities.AiModelMenuResult where Self : ExportedKotlinPackages.com.leoho.buyledger.shared.capabilities.__AiModelMenuResult {
+    public func sealedType() -> ExportedKotlinPackages.com.leoho.buyledger.shared.capabilities.AiModelMenuResult_SealedType
+}
+extension ExportedKotlinPackages.com.leoho.buyledger.shared.capabilities.AiModelMenuResult {
+    public typealias Failed = BuyLedgerSharedCapabilities._ExportedKotlinPackages_com_leoho_buyledger_shared_capabilities_AiModelMenuResult_Failed
+    public typealias Success = BuyLedgerSharedCapabilities._ExportedKotlinPackages_com_leoho_buyledger_shared_capabilities_AiModelMenuResult_Success
+    public typealias _ExportedKotlinPackages_com_leoho_buyledger_shared_capabilities_AiModelMenuResult_Failed_SealedType = BuyLedgerSharedCapabilities._ExportedKotlinPackages_com_leoho_buyledger_shared_capabilities_AiModelMenuResult_Failed_SealedType
+    public typealias _ExportedKotlinPackages_com_leoho_buyledger_shared_capabilities_AiModelMenuResult_Success_SealedType = BuyLedgerSharedCapabilities._ExportedKotlinPackages_com_leoho_buyledger_shared_capabilities_AiModelMenuResult_Success_SealedType
+}
 extension ExportedKotlinPackages.com.leoho.buyledger.shared.capabilities.AiSummaryEmitter where Self : ExportedKotlinPackages.com.leoho.buyledger.shared.capabilities.__AiSummaryEmitter {
     public func emit(chunk: Swift.String) -> Swift.Void
 }
@@ -334,6 +399,10 @@ extension ExportedKotlinPackages.com.leoho.buyledger.shared.capabilities.AppLaun
     public func currentReadiness() -> any ExportedKotlinPackages.com.leoho.buyledger.shared.capabilities.LaunchReadiness
     public func observe(emitter: any ExportedKotlinPackages.com.leoho.buyledger.shared.capabilities.LaunchReadinessEmitter) async throws -> Swift.Void
     public func resolve(resolutionCode: Swift.String, explanation: Swift.String) async throws -> Swift.Void
+}
+extension ExportedKotlinPackages.com.leoho.buyledger.shared.capabilities.BackendAiService where Self : ExportedKotlinPackages.com.leoho.buyledger.shared.capabilities.__BackendAiService {
+    public func fetchModelMenu() async throws -> any ExportedKotlinPackages.com.leoho.buyledger.shared.capabilities.AiModelMenuResult
+    public func issueCredential(providerId: Swift.String) async throws -> any ExportedKotlinPackages.com.leoho.buyledger.shared.capabilities.AiCredentialIssueResult
 }
 extension ExportedKotlinPackages.com.leoho.buyledger.shared.capabilities.BiometricAuthenticator where Self : ExportedKotlinPackages.com.leoho.buyledger.shared.capabilities.__BiometricAuthenticator {
     public func authenticate(purpose: ExportedKotlinPackages.com.leoho.buyledger.shared.capabilities.BiometricAuthenticationPurpose) async throws -> ExportedKotlinPackages.com.leoho.buyledger.shared.capabilities.AuthenticationResult
@@ -450,6 +519,17 @@ extension ExportedKotlinPackages.com.leoho.buyledger.shared.capabilities.SystemS
     public func `open`() -> Swift.Void
 }
 extension ExportedKotlinPackages.com.leoho.buyledger.shared.capabilities {
+    public enum AiCredentialIssueResult_SealedType: KotlinRuntimeSupport.SealedType {
+        case failed(BuyLedgerSharedCapabilities._ExportedKotlinPackages_com_leoho_buyledger_shared_capabilities_AiCredentialIssueResult_Failed_SealedType)
+        case issued(BuyLedgerSharedCapabilities._ExportedKotlinPackages_com_leoho_buyledger_shared_capabilities_AiCredentialIssueResult_Issued_SealedType)
+        case notOffered(BuyLedgerSharedCapabilities._ExportedKotlinPackages_com_leoho_buyledger_shared_capabilities_AiCredentialIssueResult_NotOffered_SealedType)
+        public var value: ExportedKotlinPackages.com.leoho.buyledger.shared.capabilities.AiCredentialIssueResult { get }
+    }
+    public enum AiModelMenuResult_SealedType: KotlinRuntimeSupport.SealedType {
+        case failed(BuyLedgerSharedCapabilities._ExportedKotlinPackages_com_leoho_buyledger_shared_capabilities_AiModelMenuResult_Failed_SealedType)
+        case success(BuyLedgerSharedCapabilities._ExportedKotlinPackages_com_leoho_buyledger_shared_capabilities_AiModelMenuResult_Success_SealedType)
+        public var value: ExportedKotlinPackages.com.leoho.buyledger.shared.capabilities.AiModelMenuResult { get }
+    }
     public enum AiSummaryResult_SealedType: KotlinRuntimeSupport.SealedType {
         case completed(BuyLedgerSharedCapabilities._ExportedKotlinPackages_com_leoho_buyledger_shared_capabilities_AiSummaryResult_Completed_SealedType)
         case failed(BuyLedgerSharedCapabilities._ExportedKotlinPackages_com_leoho_buyledger_shared_capabilities_AiSummaryResult_Failed_SealedType)
@@ -556,6 +636,12 @@ extension ExportedKotlinPackages.com.leoho.buyledger.shared.capabilities {
         public init?(_ description: Swift.String)
         public init?(rawValue: Swift.Int32)
     }
+    public protocol AiCredentialIssueResult: KotlinRuntime.KotlinBase, ExportedKotlinPackages.com.leoho.buyledger.shared.capabilities._AiCredentialIssueResult {
+        func sealedType() -> ExportedKotlinPackages.com.leoho.buyledger.shared.capabilities.AiCredentialIssueResult_SealedType
+    }
+    public protocol AiModelMenuResult: KotlinRuntime.KotlinBase, ExportedKotlinPackages.com.leoho.buyledger.shared.capabilities._AiModelMenuResult {
+        func sealedType() -> ExportedKotlinPackages.com.leoho.buyledger.shared.capabilities.AiModelMenuResult_SealedType
+    }
     public protocol AiSummaryEmitter: KotlinRuntime.KotlinBase, ExportedKotlinPackages.com.leoho.buyledger.shared.capabilities._AiSummaryEmitter {
         func emit(chunk: Swift.String) -> Swift.Void
     }
@@ -576,6 +662,10 @@ extension ExportedKotlinPackages.com.leoho.buyledger.shared.capabilities {
         func currentReadiness() -> any ExportedKotlinPackages.com.leoho.buyledger.shared.capabilities.LaunchReadiness
         func observe(emitter: any ExportedKotlinPackages.com.leoho.buyledger.shared.capabilities.LaunchReadinessEmitter) async throws -> Swift.Void
         func resolve(resolutionCode: Swift.String, explanation: Swift.String) async throws -> Swift.Void
+    }
+    public protocol BackendAiService: KotlinRuntime.KotlinBase, ExportedKotlinPackages.com.leoho.buyledger.shared.capabilities._BackendAiService {
+        func fetchModelMenu() async throws -> any ExportedKotlinPackages.com.leoho.buyledger.shared.capabilities.AiModelMenuResult
+        func issueCredential(providerId: Swift.String) async throws -> any ExportedKotlinPackages.com.leoho.buyledger.shared.capabilities.AiCredentialIssueResult
     }
     public protocol BiometricAuthenticator: KotlinRuntime.KotlinBase, ExportedKotlinPackages.com.leoho.buyledger.shared.capabilities._BiometricAuthenticator {
         func authenticate(purpose: ExportedKotlinPackages.com.leoho.buyledger.shared.capabilities.BiometricAuthenticationPurpose) async throws -> ExportedKotlinPackages.com.leoho.buyledger.shared.capabilities.AuthenticationResult
@@ -635,6 +725,10 @@ extension ExportedKotlinPackages.com.leoho.buyledger.shared.capabilities {
     public protocol SystemSettingsOpener: KotlinRuntime.KotlinBase, ExportedKotlinPackages.com.leoho.buyledger.shared.capabilities._SystemSettingsOpener {
         func `open`() -> Swift.Void
     }
+    public protocol _AiCredentialIssueResult {
+    }
+    public protocol _AiModelMenuResult {
+    }
     public protocol _AiSummaryEmitter {
     }
     public protocol _AiSummaryGenerator {
@@ -646,6 +740,8 @@ extension ExportedKotlinPackages.com.leoho.buyledger.shared.capabilities {
     public protocol _AppEnvironmentEvents {
     }
     public protocol _AppLaunchPreparer {
+    }
+    public protocol _BackendAiService {
     }
     public protocol _BiometricAuthenticator {
     }
@@ -677,6 +773,10 @@ extension ExportedKotlinPackages.com.leoho.buyledger.shared.capabilities {
     }
     public protocol _SystemSettingsOpener {
     }
+    public protocol __AiCredentialIssueResult: KotlinRuntimeSupport._KotlinBridgeable {
+    }
+    public protocol __AiModelMenuResult: KotlinRuntimeSupport._KotlinBridgeable {
+    }
     public protocol __AiSummaryEmitter: KotlinRuntimeSupport._KotlinBridgeable {
     }
     public protocol __AiSummaryGenerator: KotlinRuntimeSupport._KotlinBridgeable {
@@ -688,6 +788,8 @@ extension ExportedKotlinPackages.com.leoho.buyledger.shared.capabilities {
     public protocol __AppEnvironmentEvents: KotlinRuntimeSupport._KotlinBridgeable {
     }
     public protocol __AppLaunchPreparer: KotlinRuntimeSupport._KotlinBridgeable {
+    }
+    public protocol __BackendAiService: KotlinRuntimeSupport._KotlinBridgeable {
     }
     public protocol __BiometricAuthenticator: KotlinRuntimeSupport._KotlinBridgeable {
     }
@@ -719,6 +821,19 @@ extension ExportedKotlinPackages.com.leoho.buyledger.shared.capabilities {
     }
     public protocol __SystemSettingsOpener: KotlinRuntimeSupport._KotlinBridgeable {
     }
+    public final class AiMenuModel: KotlinRuntime.KotlinBase {
+        public var id: Swift.String { get }
+        public var name: Swift.String { get }
+        public init(id: Swift.String, name: Swift.String)
+        public func copy(id: Swift.String, name: Swift.String) -> ExportedKotlinPackages.com.leoho.buyledger.shared.capabilities.AiMenuModel
+    }
+    public final class AiMenuProvider: KotlinRuntime.KotlinBase {
+        public var defaultModel: Swift.String { get }
+        public var id: Swift.String { get }
+        public var models: [ExportedKotlinPackages.com.leoho.buyledger.shared.capabilities.AiMenuModel] { get }
+        public init(id: Swift.String, defaultModel: Swift.String, models: [ExportedKotlinPackages.com.leoho.buyledger.shared.capabilities.AiMenuModel])
+        public func copy(id: Swift.String, defaultModel: Swift.String, models: [ExportedKotlinPackages.com.leoho.buyledger.shared.capabilities.AiMenuModel]) -> ExportedKotlinPackages.com.leoho.buyledger.shared.capabilities.AiMenuProvider
+    }
     public final class AiSummaryRequest: KotlinRuntime.KotlinBase {
         public var apiKey: ExportedKotlinPackages.com.leoho.buyledger.shared.capabilities.SecretText { get }
         public var model: Swift.String { get }
@@ -747,6 +862,13 @@ extension ExportedKotlinPackages.com.leoho.buyledger.shared.capabilities {
         public var timestampEpochMillis: Swift.Int64 { get }
         public init(timestampEpochMillis: Swift.Int64, baseCurrencyCode: Swift.String, rates: [ExportedKotlinPackages.com.leoho.buyledger.shared.capabilities.ExchangeRate], source: Swift.String?)
         public func copy(timestampEpochMillis: Swift.Int64, baseCurrencyCode: Swift.String, rates: [ExportedKotlinPackages.com.leoho.buyledger.shared.capabilities.ExchangeRate], source: Swift.String?) -> ExportedKotlinPackages.com.leoho.buyledger.shared.capabilities.ExchangeRateTable
+    }
+    public final class IssuedAiCredential: KotlinRuntime.KotlinBase {
+        public var expiresAfterSeconds: Swift.Int64 { get }
+        public var secret: ExportedKotlinPackages.com.leoho.buyledger.shared.capabilities.SecretText { get }
+        public var type: Swift.String { get }
+        public init(type: Swift.String, secret: ExportedKotlinPackages.com.leoho.buyledger.shared.capabilities.SecretText, expiresAfterSeconds: Swift.Int64)
+        public func copy(type: Swift.String, secret: ExportedKotlinPackages.com.leoho.buyledger.shared.capabilities.SecretText, expiresAfterSeconds: Swift.Int64) -> ExportedKotlinPackages.com.leoho.buyledger.shared.capabilities.IssuedAiCredential
     }
     public final class LaunchResolutionOption: KotlinRuntime.KotlinBase {
         public var code: Swift.String { get }

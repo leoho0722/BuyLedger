@@ -37,7 +37,8 @@ extension PlatformBindingsAssembly {
             storeFaultReporter: SharedStoreFaultReporter(),
             network: IosNetworkBindings(
                 exchangeRates: makeExchangeRateProvider(),
-                currencyCatalog: makeCurrencyCatalogProvider()
+                currencyCatalog: makeCurrencyCatalogProvider(),
+                backendAi: makeBackendAiProvider()
             ),
             aiSummary: IosAiSummaryBindings(
                 generator: makeAiSummaryGenerator(),
@@ -68,6 +69,14 @@ extension PlatformBindingsAssembly {
     func makeCurrencyCatalogProvider() -> SharedCurrencyCatalogProvider {
         let currencyMetadata = currencyMetadata
         return SharedCurrencyCatalogProvider(makeService: { currencyMetadata.current() })
+    }
+
+    /// 建立向後端取得 AI 憑證與模型選單的能力
+    ///
+    /// - Returns: 包住 `backendClient` 的實作
+    func makeBackendAiProvider() -> SharedBackendAiProvider {
+        let client = platform.backendClient
+        return SharedBackendAiProvider(makeClient: { client })
     }
 
     /// 建立 AI 摘要能力

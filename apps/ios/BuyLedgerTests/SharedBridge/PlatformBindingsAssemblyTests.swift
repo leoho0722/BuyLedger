@@ -77,6 +77,30 @@ struct PlatformBindingsAssemblyTests {
         #expect(calls.events == ["fetchLatest:JPY", "refreshIfStale"])
     }
 
+    /// 驗證 AI 憑證與模型選單的能力呼叫交給組裝的後端用戶端
+    ///
+    /// - Throws: 能力呼叫失敗時丟出錯誤
+    @Test("AI 憑證與模型選單呼叫交給組裝的後端用戶端")
+    func makeBackendAiProvider_指定用戶端_呼叫指定的用戶端() async throws {
+        // Given
+        let paths = EventLog()
+        var platform = AppPlatform.unset
+        platform.backendClient = BackendClient(
+            respond: { route throws(APIError) in
+                paths.append(route.path)
+                throw .http(statusCode: 503)
+            }
+        )
+        let provider = makeAssembly(platform: platform).makeBackendAiProvider()
+
+        // When
+        _ = try await provider.issueCredential(providerId: "anthropic")
+        _ = try await provider.fetchModelMenu()
+
+        // Then
+        #expect(paths.events == ["/v1/ai-credentials", "/v1/ai-models"])
+    }
+
     /// 驗證 AI 摘要與內建金鑰的能力呼叫交給組裝的服務與設定來源
     ///
     /// - Throws: 能力呼叫失敗時丟出錯誤

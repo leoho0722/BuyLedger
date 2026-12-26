@@ -105,7 +105,8 @@ struct PlatformCapabilityBridgeTests {
         let bindings = makeBindings(
             network: IosNetworkBindings(
                 exchangeRates: StubExchangeRateProvider(),
-                currencyCatalog: SharedCurrencyCatalogProvider(makeService: { catalog })
+                currencyCatalog: SharedCurrencyCatalogProvider(makeService: { catalog }),
+                backendAi: StubBackendAiService()
             ),
             device: IosDeviceBindings(
                 preferences: SharedPreferenceStorage(
@@ -254,7 +255,8 @@ private extension PlatformCapabilityBridgeTests {
     func makeBindings(
         network: IosNetworkBindings = IosNetworkBindings(
             exchangeRates: StubExchangeRateProvider(),
-            currencyCatalog: StubCurrencyCatalogProvider()
+            currencyCatalog: StubCurrencyCatalogProvider(),
+            backendAi: StubBackendAiService()
         ),
         aiSummary: IosAiSummaryBindings = IosAiSummaryBindings(
             generator: StubAiSummaryGenerator(),

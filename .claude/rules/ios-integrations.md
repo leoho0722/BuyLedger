@@ -30,6 +30,7 @@ paths:
     - 只有後端回 401 時換新 token 再送一次，其他失敗直接交給呼叫端：重試會增加後端的用量，而且畫面本來就有重試按鈕。
     - 憑證的路由用 limited-use token：看得到請求標頭的人可以拿 token 換取憑證，有效時間要短。
     - 修改 token 種類、重試或失敗分類時，一起重錄 `shared/fixtures/platform/backend-client-cases.json`：另一個平台的用戶端要通過同一份。
+    - 修改憑證或模型選單的讀取、解封或失敗分類時，一起重錄 `shared/fixtures/platform/backend-ai-service-cases.json`，理由相同。
 - **`BACKEND_HOST` 只寫主機名稱，實際的值只放 `Config.xcconfig`**：xcconfig 把 `//` 當成註解，寫完整網址會被截斷；repo 是公開的，主機名稱不提交。
 - **匯率與幣別清單只向後端拿，不呼叫匯率供應商**：供應商的 key 只有後端有。
     - 匯率以 `BackendRate` 讀取：`Decimal(string:)` 會把 `4.7abc` 讀成 4.7，所以先檢查整段文字；寫法只在 `shared/backend-contract/README.md` 定義。

@@ -99,7 +99,7 @@
 ## 平台能力 (`:capabilities`)
 
 - **介面只留原始能力，會影響保存的值或顯示結果的規則放在共用程式碼**：偏好的鍵名、預設值與格式在 `PreferencesCodec`，AI 摘要的時間上限、截斷與金鑰選擇在 `AiSummaryReducer` 與 `AiCredentialResolver`，後端憑證的保留、期限與換新在 `IssuedAiCredentialSource`。
-  - 平台實作一定得帶規則時 (下面的後端請求、匯率與幣別清單)，規則寫在這一節，並錄成 `fixtures/platform/` 的案例表，每個平台的實作都要通過同一份。
+  - 平台實作一定得帶規則時 (下面的後端請求、AI 憑證與模型選單、匯率與幣別清單)，規則寫在這一節，並錄成 `fixtures/platform/` 的案例表，每個平台的實作都要通過同一份。
 
     | 介面 | 形狀 | 平台負責 |
     | --- | --- | --- |
@@ -134,7 +134,8 @@
   - 只有回應 401 時換新 token 再送一次，其他結果都不重試；第二次仍是 401 時是 `AppVerificationFailed`。
   - 拿不到 token 時不送請求：連不上 App Check 或逾時是 `Transport`，其他原因是 `AppVerificationFailed`。
   - 先看狀態碼再讀內容：API Gateway 自己回的錯誤沒有後端的格式。
-  - AI 憑證只有狀態碼 400 而且錯誤代碼是 `unsupported_provider` 時是 `NotOffered`；401 依上面的規則，其他非 2xx 都是 `Http`，讀不懂或解不開是 `Decoding`。
+- **AI 憑證與模型選單 (`backend-ai-service-cases.json`)**：
+  - 憑證只有狀態碼 400 而且錯誤代碼是 `unsupported_provider` 時是 `NotOffered`；401 依上面的規則，其他非 2xx 都是 `Http`，讀不懂或解不開是 `Decoding`。
   - 模型選單由平台交出回應中的全部供應商，這個版本不支援的由 `AiModelMenuResult.Success.supportedProviders` 略過。
 - **匯率 (`exchange-rate-cases.json`)**：
   - 匯率在回應中是字串，整段文字符合 [`backend-contract/README.md`](backend-contract/README.md) 的寫法才轉成數值，全程不經過浮點數；其他寫法與 JSON 數字都算讀不懂。寫法只在契約定義，平台不另訂。
@@ -145,7 +146,7 @@
   - 只有拿到非空的清單才替換快取並更新時間：空清單、請求失敗與寫入失敗都保留原本的內容。讀不到快取時不送請求。
   - 缺少 `codes` 算讀不懂，不當成空清單；讀取快取時依名稱規則排序，不論有沒有過期。
 - **匯率與幣別清單的失敗只有四種**：連線失敗是 `Transport`、無法完成 App 驗證是 `AppVerificationFailed`、狀態碼不是 2xx 是 `Http`、內容讀不懂是 `Decoding`。後端的錯誤代碼不交給畫面。
-- **案例表由平台交給共用模組的實作執行** (iOS 是 `SharedExchangeRateProvider` 與 `SharedCurrencyCatalogProvider`)，不是它們底下的 Service：轉成共用失敗類別的那一段寫錯時，案例表才會失敗。
+- **案例表由平台交給共用模組的實作執行** (iOS 是 `SharedExchangeRateProvider`、`SharedCurrencyCatalogProvider` 與 `SharedBackendAiProvider`)，不是它們底下的 Service：轉成共用失敗類別的那一段寫錯時，案例表才會失敗。
 
 ## 對 Swift 公開的介面
 

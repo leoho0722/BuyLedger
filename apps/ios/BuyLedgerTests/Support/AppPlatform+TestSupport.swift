@@ -37,6 +37,7 @@ extension AppPlatform {
             calendarReminderService: .unset,
             openSettingsService: .unset,
             significantTimeChangeService: .unset,
+            backendClient: .unset,
             exchangeRateService: .unset,
             aiSummaryService: .unset,
             makeCurrencyMetadataService: UnsetOperation(

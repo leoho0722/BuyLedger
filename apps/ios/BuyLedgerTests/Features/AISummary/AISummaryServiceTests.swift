@@ -57,8 +57,12 @@ struct AISummaryServiceTests {
     func streamSummary_指定模型提示與金鑰_送出串流請求() async throws {
         // Given
         let apiKey = "summary-request-contract"
-        let events = Self.makeSuccessEvents(texts: ["摘要"])
-        MockChatURLProtocol.setStub(apiKey: apiKey, statusCode: 200, body: Self.makeSSEBody(events))
+        let events = AISummaryServiceTestSupport.makeSuccessEvents(texts: ["摘要"])
+        MockChatURLProtocol.setStub(
+            apiKey: apiKey,
+            statusCode: 200,
+            body: AISummaryServiceTestSupport.makeSSEBody(events)
+        )
         let service = AISummaryServiceTestSupport.makeService()
 
         // When
@@ -92,9 +96,13 @@ struct AISummaryServiceTests {
     func streamSummary_收到多段內容與結束事件_依序輸出並結束() async throws {
         // Given
         let apiKey = "summary-stream-success"
-        var events = Self.makeSuccessEvents(texts: ["第一段", "", "第二段"])
+        var events = AISummaryServiceTestSupport.makeSuccessEvents(texts: ["第一段", "", "第二段"])
         events.append(.textDelta("不應輸出"))
-        MockChatURLProtocol.setStub(apiKey: apiKey, statusCode: 200, body: Self.makeSSEBody(events))
+        MockChatURLProtocol.setStub(
+            apiKey: apiKey,
+            statusCode: 200,
+            body: AISummaryServiceTestSupport.makeSSEBody(events)
+        )
         let service = AISummaryServiceTestSupport.makeService()
 
         // When
@@ -119,8 +127,15 @@ struct AISummaryServiceTests {
     func streamSummary_因輸出上限結束_保留已收內容並正常結束() async throws {
         // Given
         let apiKey = "summary-stream-max-tokens"
-        let events = Self.makeSuccessEvents(texts: ["第一段"], stopReason: "max_tokens")
-        MockChatURLProtocol.setStub(apiKey: apiKey, statusCode: 200, body: Self.makeSSEBody(events))
+        let events = AISummaryServiceTestSupport.makeSuccessEvents(
+            texts: ["第一段"],
+            stopReason: "max_tokens"
+        )
+        MockChatURLProtocol.setStub(
+            apiKey: apiKey,
+            statusCode: 200,
+            body: AISummaryServiceTestSupport.makeSSEBody(events)
+        )
         let service = AISummaryServiceTestSupport.makeService()
 
         // When
@@ -145,8 +160,15 @@ struct AISummaryServiceTests {
     func streamSummary_模型拒答_以拒答錯誤結束() async throws {
         // Given
         let apiKey = "summary-stream-refusal"
-        let events = Self.makeSuccessEvents(texts: ["第一段"], stopReason: "refusal")
-        MockChatURLProtocol.setStub(apiKey: apiKey, statusCode: 200, body: Self.makeSSEBody(events))
+        let events = AISummaryServiceTestSupport.makeSuccessEvents(
+            texts: ["第一段"],
+            stopReason: "refusal"
+        )
+        MockChatURLProtocol.setStub(
+            apiKey: apiKey,
+            statusCode: 200,
+            body: AISummaryServiceTestSupport.makeSSEBody(events)
+        )
         let service = AISummaryServiceTestSupport.makeService()
         var chunks: [String] = []
         var actualError: (any Error)?
@@ -178,8 +200,16 @@ struct AISummaryServiceTests {
     func streamSummary_回應缺少結束事件_以解碼錯誤結束() async throws {
         // Given
         let apiKey = "summary-stream-missing-finish"
-        let events: [SSEEvent] = [.messageStart(), .textBlockStart(), .textDelta("第一段")]
-        MockChatURLProtocol.setStub(apiKey: apiKey, statusCode: 200, body: Self.makeSSEBody(events))
+        let events: [AISummaryServiceTestSupport.SSEEvent] = [
+            .messageStart(),
+            .textBlockStart(),
+            .textDelta("第一段"),
+        ]
+        MockChatURLProtocol.setStub(
+            apiKey: apiKey,
+            statusCode: 200,
+            body: AISummaryServiceTestSupport.makeSSEBody(events)
+        )
         let service = AISummaryServiceTestSupport.makeService()
         var chunks: [String] = []
         var actualError: (any Error)?
@@ -212,11 +242,15 @@ struct AISummaryServiceTests {
     func streamSummary_收到第一段後取消消費_保留已收內容並正常結束() async throws {
         // Given
         let apiKey = "summary-stream-cancelled"
-        let events: [SSEEvent] = [.messageStart(), .textBlockStart(), .textDelta("第一段")]
+        let events: [AISummaryServiceTestSupport.SSEEvent] = [
+            .messageStart(),
+            .textBlockStart(),
+            .textDelta("第一段"),
+        ]
         MockChatURLProtocol.setUnfinishedStub(
             apiKey: apiKey,
             statusCode: 200,
-            body: Self.makeSSEBody(events)
+            body: AISummaryServiceTestSupport.makeSSEBody(events)
         )
         let service = AISummaryServiceTestSupport.makeService()
         let stream = service.streamSummary(
@@ -339,99 +373,11 @@ extension AISummaryServiceTests {
         /// 預期的錯誤分類
         let expectedClassification: ErrorClassification
     }
-
-    /// Anthropic 串流回應的一個 SSE 事件
-    struct SSEEvent: Sendable {
-
-        /// 事件名稱，放在 `event:` 行
-        let name: String
-
-        /// 事件資料的 JSON 文字，放在 `data:` 行
-        let data: String
-
-        /// `message_start` 事件，內容是一則還沒有任何內容的助理訊息
-        ///
-        /// - Returns: `message_start` 事件
-        static func messageStart() -> Self {
-            Self(
-                name: "message_start",
-                data: #"{"type":"message_start","message":{"id":"msg_1","type":"message","role":"assistant","content":[],"model":"claude-haiku-5-5","stop_reason":null,"stop_sequence":null}}"#
-            )
-        }
-
-        /// 開始一個文字區塊的 `content_block_start` 事件
-        ///
-        /// - Returns: `content_block_start` 事件
-        static func textBlockStart() -> Self {
-            Self(
-                name: "content_block_start",
-                data: #"{"type":"content_block_start","index":0,"content_block":{"type":"text","text":""}}"#
-            )
-        }
-
-        /// 一段文字的 `content_block_delta` 事件
-        ///
-        /// - Parameter text: 這一段的文字
-        /// - Returns: `content_block_delta` 事件
-        static func textDelta(_ text: String) -> Self {
-            Self(
-                name: "content_block_delta",
-                data: #"{"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":"\#(text)"}}"#
-            )
-        }
-
-        /// 結束文字區塊的 `content_block_stop` 事件
-        ///
-        /// - Returns: `content_block_stop` 事件
-        static func blockStop() -> Self {
-            Self(name: "content_block_stop", data: #"{"type":"content_block_stop","index":0}"#)
-        }
-
-        /// 帶結束原因的 `message_delta` 事件
-        ///
-        /// - Parameter stopReason: `stop_reason` 的值
-        /// - Returns: `message_delta` 事件
-        static func messageDelta(stopReason: String) -> Self {
-            Self(
-                name: "message_delta",
-                data: #"{"type":"message_delta","delta":{"stop_reason":"\#(stopReason)","stop_sequence":null}}"#
-            )
-        }
-
-        /// 表示整則訊息結束的 `message_stop` 事件
-        ///
-        /// - Returns: `message_stop` 事件
-        static func messageStop() -> Self {
-            Self(name: "message_stop", data: #"{"type":"message_stop"}"#)
-        }
-    }
 }
 
 // MARK: - Private Method
 
 private extension AISummaryServiceTests {
-
-    /// 組出一次完整回答的 SSE 事件：開始、各段文字、結束原因與結束
-    ///
-    /// - Parameters:
-    ///   - texts: 依序輸出的文字片段
-    ///   - stopReason: `message_delta` 的 `stop_reason`，預設為 `end_turn`
-    /// - Returns: 依序排列的 SSE 事件
-    static func makeSuccessEvents(texts: [String], stopReason: String = "end_turn") -> [SSEEvent] {
-        var events: [SSEEvent] = [.messageStart(), .textBlockStart()]
-        events += texts.map { SSEEvent.textDelta($0) }
-        events += [.blockStop(), .messageDelta(stopReason: stopReason), .messageStop()]
-        return events
-    }
-
-    /// 把 SSE 事件依序排成回應本文，每個事件是 `event: <名稱>`、`data: <JSON>` 與一個空行
-    ///
-    /// - Parameter events: 依序排列的 SSE 事件
-    /// - Returns: 回應本文
-    static func makeSSEBody(_ events: [SSEEvent]) -> Data {
-        let text = events.map { "event: \($0.name)\ndata: \($0.data)\n\n" }.joined()
-        return Data(text.utf8)
-    }
 
     /// 把 `APIError` 轉成測試用的分類
     ///

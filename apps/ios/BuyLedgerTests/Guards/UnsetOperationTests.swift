@@ -263,6 +263,9 @@ private extension UnsetOperationTests {
     /// 匯率、幣別主檔與 AI 摘要的操作
     static var networkServiceCalls: [UnsetCall<AppPlatform>] {
         [
+            UnsetCall(operation: "BackendClient.respond") {
+                _ = try await $0.backendClient.respond(.aiModels)
+            },
             UnsetCall(operation: "ExchangeRateService.fetchLatest") {
                 _ = try await $0.exchangeRateService.fetchLatest(.jpy)
             },

@@ -44,6 +44,25 @@ struct BackendClientTests {
         )
     }
 
+    /// 驗證模型選單的網址與方法，沒有請求內容
+    ///
+    /// - Throws: 建立測試回應失敗，或沒有送出請求時丟出錯誤
+    @Test
+    func respond_模型選單_以GET送出() async throws {
+        // Given
+        let httpClient = try makeHTTPClient(statusCodes: [200])
+        let client = BackendClientTestSupport.makeClient(httpClient: httpClient)
+
+        // When
+        _ = try await client.respond(.aiModels)
+
+        // Then
+        let request = try #require(httpClient.dataReceivedArguments.first)
+        #expect(request.url?.absoluteString == "https://backend.example.invalid/v1/ai-models")
+        #expect(request.httpMethod == "GET")
+        #expect(request.httpBody == nil)
+    }
+
     // spectra-scenario: network-error-handling / Request assembly preserves caller inputs
     /// 驗證憑證請求以 POST 送出 JSON 內容，網址、標頭與逾時和其他路由相同
     ///
@@ -84,7 +103,7 @@ struct BackendClientTests {
         // Given
         let requests = LockedValue<[AppCheckTokenRequest]>([])
         let client = BackendClientTestSupport.makeClient(
-            httpClient: try makeHTTPClient(statusCodes: [200, 200, 200]),
+            httpClient: try makeHTTPClient(statusCodes: [200, 200, 200, 200]),
             tokenSource: AppCheckTestSupport.makeTokenSource(recording: requests)
         )
 
@@ -92,9 +111,37 @@ struct BackendClientTests {
         _ = try await client.respond(.aiCredentials(body: Data()))
         _ = try await client.respond(.exchangeRates(base: .twd))
         _ = try await client.respond(.currencies)
+        _ = try await client.respond(.aiModels)
 
         // Then
-        #expect(requests.value == [.limitedUse, .cached, .cached])
+        #expect(requests.value == [.limitedUse, .cached, .cached, .cached])
+    }
+
+    // spectra-scenario: backend-client-access / The backend rejects an old token
+    /// 驗證第一次回 401 時，憑證再取一個有效時間較短的 token，其他路由要求換新
+    ///
+    /// - Throws: 建立測試回應或請求失敗時丟出錯誤
+    @Test
+    func respond_第一次回401_依路由再取token() async throws {
+        // Given
+        let requests = LockedValue<[AppCheckTokenRequest]>([])
+        let client = BackendClientTestSupport.makeClient(
+            httpClient: try makeHTTPClient(statusCodes: [401, 200, 401, 200, 401, 200, 401, 200]),
+            tokenSource: AppCheckTestSupport.makeTokenSource(recording: requests)
+        )
+
+        // When
+        _ = try await client.respond(.aiCredentials(body: Data()))
+        _ = try await client.respond(.exchangeRates(base: .twd))
+        _ = try await client.respond(.currencies)
+        _ = try await client.respond(.aiModels)
+
+        // Then
+        #expect(
+            requests.value == [
+                .limitedUse, .limitedUse, .cached, .renewed, .cached, .renewed, .cached, .renewed,
+            ]
+        )
     }
 
     /// 驗證可以使用含數字、連字號與大寫的主機名稱，雲端服務給的名稱會用到這些字元

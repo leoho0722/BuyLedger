@@ -50,6 +50,7 @@ extension AppPlatform {
             ),
             openSettingsService: OpenSettingsService(open: { }),
             significantTimeChangeService: production.significantTimeChangeService,
+            backendClient: .blUITestValue,
             exchangeRateService: Self.makeExchangeRateService(configuration),
             aiSummaryService: Self.makeAISummaryService(),
             makeCurrencyMetadataService: { cache in

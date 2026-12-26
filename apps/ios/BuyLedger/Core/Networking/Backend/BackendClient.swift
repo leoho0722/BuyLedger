@@ -125,11 +125,7 @@ extension BackendClient {
     /// - Returns: 回應內容
     /// - Throws: 狀態碼不是 2xx 時丟出 `.http(statusCode:)`；其他失敗和 `respond` 相同
     func data(from route: BackendRoute) async throws(APIError) -> Data {
-        let response = try await respond(route)
-        guard 200...299 ~= response.statusCode else {
-            throw .http(statusCode: response.statusCode)
-        }
-        return response.body
+        try await respond(route).successBody()
     }
 
     /// 送出一個請求並把 2xx 的內容解碼成指定的型別，不認得的欄位會略過
@@ -143,12 +139,7 @@ extension BackendClient {
         _ type: Value.Type,
         from route: BackendRoute
     ) async throws(APIError) -> Value {
-        let body = try await data(from: route)
-        do {
-            return try JSONDecoder().decode(type, from: body)
-        } catch {
-            throw .decoding(underlying: error as NSError)
-        }
+        try await respond(route).value(type)
     }
 }
 

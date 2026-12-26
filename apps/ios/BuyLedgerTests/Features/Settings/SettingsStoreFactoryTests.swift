@@ -422,7 +422,8 @@ private extension SettingsStoreFactoryTests {
             storeFaultReporter: RecordingStoreFaultReporter(),
             network: IosNetworkBindings(
                 exchangeRates: StubExchangeRateProvider(),
-                currencyCatalog: StubCurrencyCatalogProvider()
+                currencyCatalog: StubCurrencyCatalogProvider(),
+                backendAi: StubBackendAiService()
             ),
             aiSummary: IosAiSummaryBindings(
                 generator: StubAiSummaryGenerator(),

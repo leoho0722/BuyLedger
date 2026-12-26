@@ -65,6 +65,9 @@ struct AppPlatform: Sendable {
     /// 跨日與校時的通知
     var significantTimeChangeService: SignificantTimeChangeService
 
+    /// 呼叫後端，取得 AI 摘要的憑證與模型選單
+    var backendClient: BackendClient
+
     /// 讀取匯率
     var exchangeRateService: ExchangeRateService
 
@@ -109,6 +112,7 @@ extension AppPlatform {
             significantTimeChangeService: SignificantTimeChangeService(
                 notificationCenter: .default
             ),
+            backendClient: backend,
             exchangeRateService: ExchangeRateService(backend: backend),
             aiSummaryService: AISummaryService(urlSession: .shared),
             makeCurrencyMetadataService: { cache in
@@ -166,6 +170,7 @@ extension AppPlatform {
             calendarReminderService: .previewValue,
             openSettingsService: .previewValue,
             significantTimeChangeService: .previewValue,
+            backendClient: .previewValue,
             exchangeRateService: .previewValue,
             aiSummaryService: .previewValue,
             makeCurrencyMetadataService: { cache in

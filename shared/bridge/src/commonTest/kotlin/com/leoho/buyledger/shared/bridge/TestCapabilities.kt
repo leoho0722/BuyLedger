@@ -1,5 +1,7 @@
 package com.leoho.buyledger.shared.bridge
 
+import com.leoho.buyledger.shared.capabilities.AiCredentialIssueResult
+import com.leoho.buyledger.shared.capabilities.AiModelMenuResult
 import com.leoho.buyledger.shared.capabilities.AiSummaryEmitter
 import com.leoho.buyledger.shared.capabilities.AiSummaryGenerator
 import com.leoho.buyledger.shared.capabilities.AiSummaryRequest
@@ -7,6 +9,7 @@ import com.leoho.buyledger.shared.capabilities.AiSummaryResult
 import com.leoho.buyledger.shared.capabilities.AppEnvironmentEventEmitter
 import com.leoho.buyledger.shared.capabilities.AppEnvironmentEvents
 import com.leoho.buyledger.shared.capabilities.AuthenticationResult
+import com.leoho.buyledger.shared.capabilities.BackendAiService
 import com.leoho.buyledger.shared.capabilities.BiometricAuthenticationPurpose
 import com.leoho.buyledger.shared.capabilities.BiometricAuthenticator
 import com.leoho.buyledger.shared.capabilities.BiometryKind
@@ -34,6 +37,7 @@ import org.koin.dsl.module
 internal class TestCapabilities :
     ExchangeRateProvider,
     CurrencyCatalogProvider,
+    BackendAiService,
     AiSummaryGenerator,
     BuiltInCredentialReader,
     PreferenceStorage,
@@ -71,6 +75,22 @@ internal class TestCapabilities :
      * @return [CurrencyRefreshResult.StillFresh]
      */
     override suspend fun refreshIfStale(maxAgeSeconds: Long): CurrencyRefreshResult = CurrencyRefreshResult.StillFresh
+
+    /**
+     * 固定回報後端不再提供
+     *
+     * @param providerId 不使用
+     * @return [AiCredentialIssueResult.NotOffered]
+     */
+    override suspend fun issueCredential(providerId: String): AiCredentialIssueResult =
+        AiCredentialIssueResult.NotOffered
+
+    /**
+     * 固定回傳沒有供應商的選單
+     *
+     * @return 空的選單
+     */
+    override suspend fun fetchModelMenu(): AiModelMenuResult = AiModelMenuResult.Success(providers = emptyList())
 
     /**
      * 不送出片段就完成
@@ -244,6 +264,7 @@ internal class TestCapabilities :
 internal fun makeCapabilityBindings(capabilities: TestCapabilities = TestCapabilities()): Module = module {
     single<ExchangeRateProvider> { capabilities }
     single<CurrencyCatalogProvider> { capabilities }
+    single<BackendAiService> { capabilities }
     single<AiSummaryGenerator> { capabilities }
     single<BuiltInCredentialReader> { capabilities }
     single<PreferenceStorage> { capabilities }

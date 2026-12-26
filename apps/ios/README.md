@@ -43,13 +43,13 @@ apps/ios/
 │   │   ├── Storage/              # UserDefaultsStore、AppConfigurationStore (讀 Info.plist 設定)
 │   │   ├── Networking/
 │   │   │   ├── Client/           # HTTPClient (send／stream) 與 APIError
-│   │   │   └── Backend/          # BackendClient (呼叫 BuyLedger 後端的唯一出口)、取得 App Check token 的 AppCheckTokenSource 與 Responses/ 的回應型別
+│   │   │   └── Backend/          # BackendClient (呼叫 BuyLedger 後端的唯一出口)、取得 App Check token 的 AppCheckTokenSource、解開 AI 憑證的 AICredentialKeyPair 與 Responses/ 的回應型別
 │   │   ├── Environment/          # RuntimeEnvironment (判斷 Preview／UI 測試／單元測試)
 │   │   ├── Diagnostics/          # AppLogger、CrashDiagnosticsClient (啟動診斷的可替換介面)
 │   │   ├── Firebase/             # FirebaseSetupClient (初始化 Firebase 與 App Check 的可替換介面)、AppAttestProviderFactory
 │   │   ├── Telemetry/            # TelemetryService (開啟 Firebase 遙測收集、送出資料遷移的摘要)
 │   │   ├── SharedBridge/         # 從 Swift 使用共用 Kotlin 模組：KotlinReference、命名空間別名、金額與時間的交換格式、資料變更通知與寫入的執行入口
-│   │   ├── Platform/             # 以 Swift 實作 shared/ 的平台能力介面，不引用 Feature 型別：偏好儲存、本機驗證、曆法、匯率、幣別清單、AI 摘要金鑰與 Store 錯誤回報
+│   │   ├── Platform/             # 以 Swift 實作 shared/ 的平台能力介面，不引用 Feature 型別：偏好儲存、本機驗證、曆法、匯率、幣別清單、AI 憑證與模型選單、內建金鑰與 Store 錯誤回報
 │   │   ├── Migration/            # 匯入並切換到共用資料庫，並讓兩邊保持相同 (見「架構速覽 › 資料遷移」)
 │   │   │   ├── Engine/           # MigrationEngine：唯一執行遷移操作的地方，與遷移模式
 │   │   │   ├── Launch/           # 啟動時決定匯入、切換、寫回 SwiftData、放行或阻擋主內容
@@ -170,8 +170,9 @@ apps/ios/
 │   ├── AccessibilityIDs/         # BLAccessibilityID 測試
 │   ├── Guards/                   # 原始碼掃描與守門測試；多檔的守門分 AccessibilityIdentifier、DependencyConvention、DesignSystemSourceScan、LayerBoundary、LocalizationCatalog、ServiceOwnership、UITestConvention、VisualTokenScan，共用掃描器在 Scanning/
 │   ├── SnapshotTests/            # snapshot 測試；baseline 在 __Snapshots__/<測試檔名>/
-│   ├── Parity/                   # 公式、寫入結果與帳本 checksum 對照資料的錄製與比對 (資料在 shared/fixtures/)，各主題的輸入與計算在 Subjects/，匯率、幣別清單、偏好與 AI 供應商目錄的案例測試在 Platform/，帳本的序列化在 Dataset/，寫入情境在 RepositoryScenarios/
+│   ├── Parity/                   # 公式、寫入結果與帳本 checksum 對照資料的錄製與比對 (資料在 shared/fixtures/)，各主題的輸入與計算在 Subjects/，匯率、幣別清單、AI 憑證、偏好與 AI 供應商目錄的案例測試在 Platform/，帳本的序列化在 Dataset/，寫入情境在 RepositoryScenarios/
 │   ├── SharedBridge/             # 從 Swift 呼叫共用 Kotlin 模組的測試
+│   ├── StoredContent/            # 在 Keychain、UserDefaults 與 App 容器搜尋文字的工具與它的測試，用來確認憑證沒有寫到裝置上
 │   ├── Mocks/                    # Database、HTTPClient、偏好與設定來源、共用 Store 與各畫面 Store 工廠的 Mock、MockURLProtocol 與 MockChatURLProtocol (AI 摘要的 x-api-key 請求替身)
 │   ├── Fixtures/                 # 測試用固定資料
 │   └── Support/                  # TestEnvironment (固定的時間與曆法)、各依賴未設定時呼叫就失敗的 `.unset` 替身、TestErrors、TestPaths、以主題命名的共用命名空間 (如 SnapshotTestData) 與共用的 <Base>TestSupport

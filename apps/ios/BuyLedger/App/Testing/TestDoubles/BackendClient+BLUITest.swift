@@ -28,7 +28,7 @@ extension BackendClient {
                         body: Data("{\"updatedAt\":0,\"codes\":[\(codes)]}".utf8)
                     )
 
-                case .exchangeRates, .aiCredentials:
+                case .exchangeRates, .aiModels, .aiCredentials:
                     throw .transport(
                         underlying: NSError(
                             domain: "com.leoho.BuyLedger.ui-test",

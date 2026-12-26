@@ -17,6 +17,9 @@ enum BackendRoute: Sendable {
     /// 可用的幣別代碼
     case currencies
 
+    /// AI 摘要可以選擇的供應商與模型
+    case aiModels
+
     /// 取得 AI 摘要的憑證
     /// - Parameter body: 請求內容的 JSON
     case aiCredentials(body: Data)
@@ -35,6 +38,9 @@ extension BackendRoute {
         case .currencies:
             return "/v1/currencies"
 
+        case .aiModels:
+            return "/v1/ai-models"
+
         case .aiCredentials:
             return "/v1/ai-credentials"
         }
@@ -43,7 +49,7 @@ extension BackendRoute {
     /// HTTP 方法
     var method: HTTPMethod {
         switch self {
-        case .exchangeRates, .currencies:
+        case .exchangeRates, .currencies, .aiModels:
             return .get
 
         case .aiCredentials:
@@ -54,7 +60,7 @@ extension BackendRoute {
     /// 請求內容；沒有內容時為 `nil`
     var body: Data? {
         switch self {
-        case .exchangeRates, .currencies:
+        case .exchangeRates, .currencies, .aiModels:
             return nil
 
         case .aiCredentials(let body):
@@ -65,7 +71,7 @@ extension BackendRoute {
     /// 第一次送出時使用的 token
     var firstToken: AppCheckTokenRequest {
         switch self {
-        case .exchangeRates, .currencies:
+        case .exchangeRates, .currencies, .aiModels:
             return .cached
 
         case .aiCredentials:
@@ -77,7 +83,7 @@ extension BackendRoute {
     /// 後端回 401 之後再送一次時使用的 token
     var renewedToken: AppCheckTokenRequest {
         switch self {
-        case .exchangeRates, .currencies:
+        case .exchangeRates, .currencies, .aiModels:
             return .renewed
 
         case .aiCredentials:

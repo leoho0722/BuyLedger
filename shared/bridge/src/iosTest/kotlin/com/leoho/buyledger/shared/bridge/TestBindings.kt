@@ -32,7 +32,11 @@ internal fun makeBindings(
     capabilities: TestCapabilities = TestCapabilities(),
 ): IosPlatformBindings = IosPlatformBindings(
     storeFaultReporter = reporter,
-    network = IosNetworkBindings(exchangeRates = capabilities, currencyCatalog = capabilities),
+    network = IosNetworkBindings(
+        exchangeRates = capabilities,
+        currencyCatalog = capabilities,
+        backendAi = capabilities,
+    ),
     aiSummary = IosAiSummaryBindings(generator = capabilities, credentialReader = capabilities),
     device = IosDeviceBindings(
         preferences = capabilities,
