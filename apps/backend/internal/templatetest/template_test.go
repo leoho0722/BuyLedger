@@ -187,6 +187,22 @@ func TestExecutionRoleCoversEveryNamedResource(t *testing.T) {
 	}
 }
 
+// 後端不保存 AI 供應商的 Key，只有匯率供應商的需要存放
+//
+// spectra-scenario: backend-deployment / Looking for a key of the AI provider
+func TestOnlyTheExchangeRateKeyIsStored(t *testing.T) {
+	template := Load(t)
+	var names []string
+	for name, resource := range template.Resources {
+		if resource.Type == "AWS::SecretsManager::Secret" {
+			names = append(names, fmt.Sprint(template.Property(t, name, "Name")))
+		}
+	}
+	if len(names) != 1 || names[0] != "buyledger/backend/${Environment}/exchange-rate" {
+		t.Errorf("模板建立的 secret 是 %v", names)
+	}
+}
+
 // 部署流程以自己的身分寫入 Key 與呼叫兩個函式，那時 stack 已經更新完成
 func TestDeployRoleCoversTheSecretsAndTheFunctions(t *testing.T) {
 	template := Load(t)

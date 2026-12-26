@@ -110,12 +110,12 @@ func (s *memoryStore) SaveCurrencies(_ context.Context, currencies Currencies) e
 }
 
 type stubKeyReader struct {
-	fresh []bool
+	reads int
 	err   error
 }
 
-func (s *stubKeyReader) Key(_ context.Context, fresh bool) (string, string, error) {
-	s.fresh = append(s.fresh, fresh)
+func (s *stubKeyReader) Key(context.Context) (string, string, error) {
+	s.reads++
 	return testKey, testVersion, s.err
 }
 
@@ -196,12 +196,9 @@ func TestRunCallsProviderOnlyWhenNeeded(t *testing.T) {
 			if saved := f.store.savedRates + f.store.savedCurrency; saved != len(test.calls) {
 				t.Fatalf("寫入了 %d 次，應為 %d 次", saved, len(test.calls))
 			}
-			// 沒有要查詢供應商時不讀 Key；強制查詢時一定重新讀取
-			if len(test.calls) == 0 && len(f.keys.fresh) != 0 {
-				t.Fatal("沒有查詢供應商，不應該讀取 Key")
-			}
-			if len(test.calls) > 0 && !slices.Equal(f.keys.fresh, []bool{test.force}) {
-				t.Fatalf("讀取 Key 的方式不對：%v", f.keys.fresh)
+			// 沒有要查詢供應商時不讀 Key，要查詢時不論幾項都只讀一次
+			if expected := min(len(test.calls), 1); f.keys.reads != expected {
+				t.Fatalf("讀取了 Key %d 次，應為 %d 次", f.keys.reads, expected)
 			}
 			if expected := map[bool]string{true: testVersion, false: ""}[len(test.calls) > 0]; report.KeyVersionID != expected {
 				t.Fatalf("Key 的版本是 %q，應為 %q", report.KeyVersionID, expected)

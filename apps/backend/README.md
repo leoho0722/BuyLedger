@@ -40,7 +40,7 @@ apps/backend/
     ├── accesstoken/         # 以函式的 AWS 身分向 Anthropic 換取短效 token，並保留在記憶體
     ├── providerprobe/       # 以 token 讀取 AI 供應商的模型清單，確認供應商接受它
     ├── credential/          # 把憑證加密給提出請求的 App
-    ├── secret/              # 讀取 Secrets Manager 的匯率 Key，並在記憶體保留 5 分鐘
+    ├── secret/              # 讀取 Secrets Manager 的匯率 Key
     ├── failure/             # 可以寫進 log 的失敗分類
     ├── lambdaenv/           # 兩個函式共用的啟動設定：環境變數與 log 格式
     └── contracttest/、appchecktest/、awstest/、providertest/、templatetest/   # 只給測試使用：契約樣本、假的公鑰端點、假的 AWS 端點、假的 AI 供應商、部署模板

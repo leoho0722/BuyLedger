@@ -132,6 +132,24 @@ func TestForcedRunUsesTheNewestKeyAndReportsItsVersion(t *testing.T) {
 	f.requireCleanLog(t)
 }
 
+// 定時執行之間隔一小時以上，撤換後的下一次就要用新的 Key，不必等執行個體更換
+func TestEveryRunReadsTheKeyAgain(t *testing.T) {
+	f := newFixture(t)
+	f.upstream.ratesBody = strings.Replace(f.upstream.ratesBody, "4102444800", "1766539999", 1)
+	for _, value := range []awstest.Secret{{Value: oldKey, VersionID: "version-old"}, {Value: newKey, VersionID: "version-new"}} {
+		f.aws.SetSecret(secretID, value)
+		if report, succeeded := f.invoke(t, `{}`); !succeeded || report.KeyVersionID != value.VersionID {
+			t.Fatalf("得到成功 %v %+v，應使用 %s", succeeded, report, value.VersionID)
+		}
+	}
+	// 讀不到時以失敗結束，不使用上一次的 Key
+	f.aws.Fail("AccessDeniedException")
+	if report, succeeded := f.invoke(t, `{}`); succeeded || report.KeyVersionID != "" {
+		t.Fatalf("讀不到 Key 時得到成功 %v %+v", succeeded, report)
+	}
+	f.requireCleanLog(t)
+}
+
 // spectra-scenario: backend-exchange-rates / The provider reports an exhausted quota
 func TestFailedRunReportsEveryItem(t *testing.T) {
 	f := newFixture(t)

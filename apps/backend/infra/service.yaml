@@ -361,13 +361,6 @@ Resources:
           KeyType: HASH
 
   # 模板只建立空的 secret，內容由部署流程寫入；放在模板參數會留在 CloudFormation 的紀錄
-  # 沒有函式讀取 AnthropicSecret，新的做法在測試環境確認後移除
-  AnthropicSecret:
-    Type: AWS::SecretsManager::Secret
-    Properties:
-      Name: !Sub buyledger/backend/${Environment}/anthropic
-      Description: Anthropic API key that the backend issues to the app
-
   ExchangeRateSecret:
     Type: AWS::SecretsManager::Secret
     Properties:

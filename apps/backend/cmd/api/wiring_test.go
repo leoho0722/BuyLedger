@@ -142,7 +142,7 @@ func (f *fixture) refresh(t *testing.T) {
 
 type fixedKey struct{}
 
-func (fixedKey) Key(context.Context, bool) (string, string, error) {
+func (fixedKey) Key(context.Context) (string, string, error) {
 	return "example", "version-1", nil
 }
 

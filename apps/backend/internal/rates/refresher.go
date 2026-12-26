@@ -62,12 +62,12 @@ type Refresher struct {
 	Now      func() time.Time
 }
 
-// Run 執行一次更新；force 是 true 時不論資料是否到期都查詢供應商，並重新讀取 Key
+// Run 執行一次更新；force 是 true 時不論資料是否到期都查詢供應商
 //
 // 各項資料分別處理，一項失敗不影響其他項；失敗時不寫入，原本的資料不變
 func (r *Refresher) Run(ctx context.Context, force bool) Report {
 	var report Report
-	key := r.keyOnce(ctx, force, &report)
+	key := r.keyOnce(ctx, &report)
 	for _, base := range BaseCurrencies {
 		report.Items = append(report.Items, r.refreshRates(ctx, base, force, key))
 	}
@@ -76,7 +76,7 @@ func (r *Refresher) Run(ctx context.Context, force bool) Report {
 }
 
 // keyOnce 回傳讀取 Key 的函式：第一次需要時才讀取，一次執行最多讀一次
-func (r *Refresher) keyOnce(ctx context.Context, force bool, report *Report) func() (string, error) {
+func (r *Refresher) keyOnce(ctx context.Context, report *Report) func() (string, error) {
 	var (
 		done bool
 		key  string
@@ -85,7 +85,7 @@ func (r *Refresher) keyOnce(ctx context.Context, force bool, report *Report) fun
 	return func() (string, error) {
 		if !done {
 			done = true
-			key, report.KeyVersionID, err = r.Keys.Key(ctx, force)
+			key, report.KeyVersionID, err = r.Keys.Key(ctx)
 		}
 		return key, err
 	}
