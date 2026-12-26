@@ -3,6 +3,8 @@
 // 雲端服務的錯誤文字帶有帳號 ID 與資源名稱，所以對外只公開分類，原本的錯誤只能以 errors.Is 與 errors.As 判斷
 package failure
 
+import "errors"
+
 // Error 是帶有分類的失敗
 type Error struct {
 	category string
@@ -22,3 +24,12 @@ func (e *Error) Category() string { return e.category }
 
 // Unwrap 回傳原本的錯誤
 func (e *Error) Unwrap() error { return e.cause }
+
+// CategoryOf 取出錯誤的分類；沒有分類的錯誤回傳 unknown，它的文字可能帶有資源名稱
+func CategoryOf(err error) string {
+	var known *Error
+	if errors.As(err, &known) {
+		return known.Category()
+	}
+	return "unknown"
+}
