@@ -1,12 +1,12 @@
-KMP 遷移第 9 個 change，Phase 4 第一段。合併後從 feature branch 出 3.0.0 的第一個 TestFlight build。
+KMP 遷移第 9 個 change，Phase 4 第一段。和 `10` 至 `12` 共用 `12` 的 TestFlight build，不單獨出 build (`decisions.md` G8)。
 
 **分工**：預設由主對話實作；平行組改的檔案不重疊時可以交給實作子代理，建置、測試、勾選 task 與提交由主對話依序執行，同一時間只跑一組測試。審查者依當下可用的 agent 挑選，參與實作的 agent 與子代理不算審查者，實際的審查者寫進紀錄。架構審查 (`fable-arch-reviewer`) 看寫入器、Store 形狀、宿主與共存機制，以及 3.0.0 出口。畫面部分 (5.3、7.2、10.2) 審查時另依 `ios-hig-ui-ux` skill 檢查。
 
 **提交與 PR**：全部提交在同一個 PR (`kmp/phase-4-shared-presentation` → `features/kmp-3.0.0`)，描述寫明要先合併 `08`。開 PR 前由未參與實作的子代理以 `/code-review` 審完整 diff，另由 `fable-arch-reviewer` 審架構 (`kmp-migration-governance`「Every pull request of a phase branch is reviewed independently before it opens」)；審查與測試通過後，提交、推送與開 PR 直接進行，不再詢問。合併條件都成立後，合併進 `features/kmp-3.0.0` 的 PR 由主對話合併，合併進 `main` 的由使用者決定 (「Decisions made on the user's behalf are recorded for later review」)。審查的對象是已提交到分支的版本：審查前先提交 (不推送)，紀錄寫下審查的提交；之後的修正由沒有寫這個修正的審查者複查差異。代選的決定寫進本目錄的 `decisions.md`。
 
-**開工與合併的條件分開**：2.8.0 使用兩週、公式對照零不符、使用者確認 3.0.0 出口與回退目標的到期日，都是合併與出 build 的條件 (11.8 至 11.10)，不擋實作、測試與審查。
+**開工與合併的條件分開**：2.8.0 走完進場條件列出的操作、公式對照零不符、使用者確認 3.0.0 出口與回退目標的到期日，都是合併的條件 (11.8 至 11.10)，不擋實作、測試與審查。
 
-**task 數超過 15 的理由**：本 change 有四個各自審查的提交。Store、宿主與寫入器的寫法要在這裡定案，由 `10` 至 `15` 照抄；3.0.0 的第一個 build 也要同時帶著 Kotlin 寫入器與切換中止的出口，拆成多個 change 會少掉寫入器的觀察期。收尾又依 `kmp-migration-governance`「Each phase closes in a fixed order」分成需要使用者操作或確認的步驟。
+**task 數超過 15 的理由**：本 change 有四個各自審查的提交。Store、宿主與寫入器的寫法要在這裡定案，由 `10` 至 `15` 照抄；3.0.0 的 build 也要同時帶著 Kotlin 寫入器與切換中止的出口。收尾又依 `kmp-migration-governance`「Each phase closes in a fixed order」分成需要使用者操作或確認的步驟。
 
 **提交與審查閘門**：每個閘門只審自己的提交，通過後才開始下一個提交的整合工作。
 
@@ -187,14 +187,21 @@ KMP 遷移第 9 個 change，Phase 4 第一段。合併後從 feature branch 出
 - [x] 11.2 [after: 11.1] (最終驗收在文件之後) 執行最終驗收，涵蓋 design「Implementation Contract」的每一項：全部 iOS 單元測試 (含 snapshot)、`cd shared && ./gradlew check`、`iosDebugMain` 的編譯。UI 測試只跑受影響的類別：`CustomersLoadStateUITests`、`CustomersUITests`、`RootNavigationCustomerOrdersUITests`、`DataMigrationStatusUITests`、`RootNavigationLaunchUITests`、`RootNavigationLoadFailureUITests`、`BLUITestConfigurationUITests`、`OrderEditCreateUITests`、`OrderDetailUITests`、`OrderDetailMoreMenuUITests`、`OrdersSelectionUITests`、`MergeFlowUITests`、`PhotoViewerUITests`、`SyntheticOrderListUITests`。驗證：全部 0 失敗，各組的執行數寫進紀錄；沒有執行的 UI 類別不列為通過。
 - [x] 11.3 [after: 11.2] (四個閘門各自只看一個提交，開 PR 前還要看整體) 以分支切出點為基準審查完整 diff：獨立審查者執行 `/code-review`，`fable-arch-reviewer` 另外審模組與依賴方向、跨平台介面、寫入與狀態的歸屬。讓 `kmp-migration-governance`「Every pull request of a phase branch is reviewed independently before it opens」成立。驗證：審查的提交、審查者、每項發現與取捨寫進 `decisions.md`；必修項目修正、重跑受影響的測試並複查差異，第二次複查仍有必修項目時停下請使用者決定。
 - [x] 11.4 [after: 11.3] (候選 build 的內容已定，開 PR 前先確認可以回退) 依 design「Kotlin 寫入器的觀察期與收尾順序」與 `apps/ios/README.md`「換回 2.7.0」，在 iPhone 17 模擬器以 2.7.0 最新的 build tag 演練換回與再升級，只能使用 build 425 以後的 tag；另外演練那一節列出的兩種失敗。驗證：每一步的筆數、控制總額、照片雜湊與使用的 tag 寫進紀錄；任何一步失敗時只修本 change，不改 2.7.0，修完重新演練。合併前 2.7.0 又出了新的 build 時，以新的 tag 重做一次。
-- [ ] 11.5 [after: 11.3] (檢查的是審查過的內容，和 11.4 用不同的模擬器資料，但不可以同時執行) **等使用者**提供最近一次裝置備份，或同意使用既有的備份：依 design「Kotlin 寫入器的觀察期與收尾順序」的實際資料檢查，在模擬器以副本逐筆讀出，原樣當內容與基底存回。副本放在 repo 以外的暫存目錄，只輸出筆數。驗證：成功筆數等於訂單筆數、失敗 0 筆，兩邊的 checksum 不變；檢查後刪除副本；有失敗時找出比對規則的原因並補測試，不可以忽略欄位。這是合併前的條件，不擋開 PR。
+- [x] 11.5 [after: 11.3] (檢查的是審查過的內容，和 11.4 用不同的模擬器資料，但不可以同時執行) **等使用者**提供最近一次裝置備份，或同意使用既有的備份：依 design「Kotlin 寫入器的觀察期與收尾順序」的實際資料檢查，在模擬器以副本逐筆讀出，原樣當內容與基底存回。副本放在 repo 以外的暫存目錄，只輸出筆數。驗證：成功筆數等於訂單筆數、失敗 0 筆，兩邊的 checksum 不變；檢查後刪除副本；有失敗時找出比對規則的原因並補測試，不可以忽略欄位。這是合併前的條件，不擋開 PR。
 - [x] 11.6 [after: 11.3] (量的是選定的寫法) 在實機 iPhone 12 安裝最佳化的測試建置 (使用者已在 2026-12-25 同意)：依 design「合成 Store 與量測」的實機一項執行 `SharedStoreHostPerformanceTests`。安裝前先確認測試建置不會動到裝置上的帳本。判斷：送出的 p95 不超過 16 毫秒；不過時照 5.4 的順序換寫法並重量模擬器。同一次安裝也執行 `LedgerWriterWaitSampler`，量帳本寫入在比對與對齊期間等待的時間，門檻是 1 秒。驗證：數字寫進 `shared/README.md`。不擋本 change 的合併與出 build，但要在 `10` 的報價畫面換 Store 之前完成；封存時仍沒有量測，就把它移到 `10` 當作報價 task 的前置條件，並在兩邊的紀錄寫明。
-- [ ] 11.7 [after: 11.4] (審查與回退演練都通過才開 PR) 推送分支並開 PR，描述寫明要先合併 `08`、四個提交的內容、資料安全條件與 11.8 至 11.10 的合併條件。驗證：CI 全部跑完並成功，只有依條件略過的 job 可以是 skipped；CI 在乾淨環境解析 LeoKit 成功；`shared-ios-tests` 與 `ios-unit-tests` 都有執行。
+- [x] 11.7 [after: 11.4] (審查與回退演練都通過才開 PR) 推送分支並開 PR，描述寫明要先合併 `08`、四個提交的內容、資料安全條件與 11.8 至 11.10 的合併條件。驗證：CI 全部跑完並成功，只有依條件略過的 job 可以是 skipped；CI 在乾淨環境解析 LeoKit 成功；`shared-ios-tests` 與 `ios-unit-tests` 都有執行。
 - [ ] 11.8 [after: 11.7] (畫面與測試結果齊了才問) **等使用者確認** 3.0.0 的出口，內容是 `decisions.md` 的 E1 至 E3：切換沒有完成時不顯示帳本、使用者按重試時略過上限一次、連續中斷後不讀舊檔就改名保留。附上阻擋畫面的截圖與每個出口的結果。驗證：使用者的決定寫回 `decisions.md` 的「還沒決定、需要使用者回覆的項目」；結論不同時以 `/spectra-ingest` 改 design 與 spec，重做 7.x 受影響的 task 並重新審查。
-- [ ] 11.9 [after: 11.7] (合併前才核對，避免結果過期) **等使用者回報** 2.8.0 的使用情況，再依 `kmp-migration-governance`「Each phase starts only after its entry gate is met」核對 Phase 4 的進場條件：2.8.0 使用至少兩週沒有回退、狀態頁沒有需要處理的項目、公式對照零不符、互通結果沒有改變、釘選的 LeoKit 具備深色模式與 Dynamic Type。使用者同意進入 Phase 4。驗證：每一項的證據與日期寫進紀錄；任何一項不成立時不合併，記下要等的條件。
+- [ ] 11.9 [after: 11.7] (合併前才核對，避免結果過期) **等使用者回報** 2.8.0 的使用情況，再依 `kmp-migration-governance`「Each phase starts only after its entry gate is met」核對 Phase 4 的進場條件：2.8.0 沒有回退，已走完一輪代購並涵蓋新增與更換照片、編輯訂單、改狀態、合併與刪除，最後一次操作之後的比對相同 (沒有最短天數)、狀態頁沒有需要處理的項目、公式對照零不符、互通結果沒有改變、釘選的 LeoKit 具備深色模式與 Dynamic Type。使用者同意進入 Phase 4。驗證：每一項的證據與日期寫進紀錄；任何一項不成立時不合併，記下要等的條件。
+  - spectra-exclude: kmp-migration-governance / The primary-store build covers every listed operation within a few days | 合併與出 build 的流程，由人與 GitHub 執行，App 的測試觀察不到；本 task 以資料遷移狀態頁的回報記錄
+  - spectra-exclude: kmp-migration-governance / Opening Phase 3 too early | 同上；`08` 的 4.6、4.7 核對並記錄
+  - spectra-exclude: kmp-migration-governance / The shadow phase covers every listed operation within a few days | 同上；`08` 的 4.6 記錄
+  - spectra-exclude: kmp-migration-governance / The shadow phase finds a problem while a later change is in development | 同上；出現不符時才會發生
+  - spectra-exclude: kmp-migration-governance / Starting Android before the iOS release change | 開工與合併的順序，由 `14` 的 1.1 核對
+  - spectra-exclude: kmp-migration-governance / A finding contradicts a later design | 規劃的流程，發現時以 ingest 改後面 change 的文件，提交紀錄即為證據
 - [ ] 11.10 [after: 11.7] (到期日要以預定的出 build 日計算) **需要使用者的 App Store Connect 登入**：查 2.7.0 與 2.8.0 的 TestFlight 到期日，早於預定出 build 日加 14 天的 (天數由主對話代選) 依 `kmp-migration-governance`「Every rollback target build stays installable」先續期。驗證：兩個版本的到期日寫進紀錄；續期的 build 有自己的 tag；2.7.0 有新的 build 時回到 11.4 以新的 tag 重做演練。
-- [ ] 11.11 [after: 11.5, 11.8, 11.9, 11.10] (合併條件都成立才改版號並合併) 先執行 `git fetch --tags`，把三個 target 的版號改為 3.0.0、build 號改為所有 build tag 中最大的加 1；併入 `08` 合併後的 feature branch；依 root `CLAUDE.md`「KMP 遷移期間」的合併條件逐項核對後，以 `gh pr merge --merge --match-head-commit <SHA>` 合併。驗證：`08` 的 PR 已合併；併入 feature branch 不改變檔案樹；提交的 CI 成功；審查過的提交之後只有允許的改動；PR 狀態是已合併。
-- [ ] 11.12 [after: 11.11] (備份要在安裝新 build 之前) **等使用者**以 Finder 完成一次未加密的本機備份 (`kmp-migration-governance`「A device backup precedes every build that changes the data flow」)，寫回的觸發位置在這個 build 改變。驗證：從備份取出 `BuyLedger-shared/` 與 SwiftData 的檔案都打得開，狀態檔的 `primaryStore` 是 `shared`；備份日期寫進紀錄，不寫路徑與裝置識別碼。
-- [ ] 11.13 [after: 11.12] (備份完成才出 build) **等使用者確認上傳**：從 `features/kmp-3.0.0` 執行 `apps/ios/scripts/upload-testflight.sh`，成功後在同一個提交標 `ios-v3.0.0-b<build>` 並推送。讓 `kmp-migration-governance`「The upload script enforces where a build comes from」成立。驗證：腳本以 0 結束；遠端看得到 tag；TestFlight 顯示這個 build 可以安裝。
-- [ ] 11.14 [after: 11.13] (要使用者裝上這個 build) **等使用者實機確認**：直接進入主內容、客戶頁的順序與前三名正確、點客戶後切到訂單並套用搜尋、存檔與改狀態正常、狀態頁沒有不符而且寫入次數增加。確認後開始 design「Kotlin 寫入器的觀察期與收尾順序」的觀察期：至少三天，每天的比對相同，期間改過訂單、開團 (含行事曆提醒) 與主檔各至少一筆。觀察結果由 `11` 在合併前核對，不擋本 change 封存。驗證：確認的項目與觀察開始日寫進紀錄；有不符時停止，先以 `/spectra-debug` 找出原因，需要時依 `apps/ios/README.md` 換回 2.8.0。
-- [ ] 11.15 [after: 11.14] (實機確認後才封存) 以短命分支執行 `/spectra-archive`，經獨立審查後開 PR 合併進 `features/kmp-3.0.0`；11.6 還沒完成時先依它的規則移到 `10`。驗證：`spectra validate --specs` 通過，`08` 加的規則都還在；`10` 至 `12` 的 delta 仍能套用；PR 的 CI 成功並已合併；phase branch 與短命分支已刪除。
+- [ ] 11.11 [after: 11.5, 11.8, 11.9, 11.10] (四個 PR 的合併條件都成立才開始合併) 併入 `08` 合併後的 feature branch；依 root `CLAUDE.md`「KMP 遷移期間」的合併條件逐項核對，並確認 `10` 至 `12` 的 PR 也都只差「前一個 PR 已合併」，讓 `kmp-migration-governance`「Each phase closes in a fixed order」的共用 build 規則成立；再以 `gh pr merge --merge --match-head-commit <SHA>` 合併。版號與 build 號由 `12` 的 PR 改。驗證：`08` 的 PR 已合併；併入 feature branch 不改變檔案樹；提交的 CI 成功；審查過的提交之後只有允許的改動；PR 狀態是已合併。
+  - spectra-exclude: kmp-migration-governance / Several changes of a phase share one build | 合併與出 build 的流程，由人與 GitHub 執行，App 的測試觀察不到；四個 PR 的合併紀錄即為證據
+  - spectra-exclude: kmp-migration-governance / The device check of a phase build fails | 同上；實機確認沒有通過時才會發生
+  - 原本的 11.12 (Finder 備份) 與 11.13 (上傳 build) 取消：四個 change 共用 `12` 的 build，備份與上傳都在 `12` 的 7.5 (`decisions.md` G8)。
+- [ ] 11.14 [after: 11.11] (要使用者裝上 `12` 的 build) **等使用者在 `12` 的 build 實機確認**：直接進入主內容、客戶頁的順序與前三名正確、點客戶後切到訂單並套用搜尋、存檔與改狀態正常；期間改過訂單、開團 (含行事曆提醒) 與主檔各至少一筆，狀態頁的寫入次數增加，每一次比對都沒有不符 (design「Kotlin 寫入器的觀察期與收尾順序」)。和 `12` 的 7.5 同一次進行。驗證：確認的項目與狀態頁的數字寫進紀錄；有不符時停止，先以 `/spectra-debug` 找出原因，需要時依 `apps/ios/README.md` 換回 2.8.0。
+- [ ] 11.15 [after: 11.14] (實機確認後才封存) 以短命分支執行 `/spectra-archive`，四個 change 依 `09` 至 `12` 的順序封存，可以放在同一個 PR；經獨立審查後合併進 `features/kmp-3.0.0`；11.6 還沒完成時先依它的規則移到 `10`。驗證：`spectra validate --specs` 通過，`08` 加的規則都還在；`10` 至 `12` 的 delta 仍能套用；PR 的 CI 成功並已合併；phase branch 與短命分支已刪除。

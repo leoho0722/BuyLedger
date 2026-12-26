@@ -1,7 +1,7 @@
 ## Context
 
-- KMP 遷移第 9 個 change，Phase 4 第一段。工作分支 `kmp/phase-4-shared-presentation`，自 `kmp/phase-3-primary-switch` 的頂端切出；`10` 至 `12` 依序用 `kmp/phase-4-shared-presentation-10`、`-11`、`-12`。每個 change 各開一個 PR 到 `features/kmp-3.0.0`，描述寫明要先合併哪一個，合併後出一個 3.0.0 的 TestFlight build。
-- 開工與合併的閘門分開：Phase 4 的進場條件 (2.8.0 使用至少兩週沒有回退、公式對照零不符、使用者確認、回退目標的到期日) 限制的是合併與出 build，實作、測試與審查可以先在分支進行。`08` 之後的修正都要併入本分支。
+- KMP 遷移第 9 個 change，Phase 4 第一段。工作分支 `kmp/phase-4-shared-presentation`，自 `kmp/phase-3-primary-switch` 的頂端切出；`10` 至 `12` 依序用 `kmp/phase-4-shared-presentation-10`、`-11`、`-12`。每個 change 各開一個 PR 到 `features/kmp-3.0.0`，描述寫明要先合併哪一個。四個 change 共用 `12` 的 build，`09` 至 `11` 不單獨出 build (見「Kotlin 寫入器的觀察期與收尾順序」)。
+- 開工與合併的閘門分開：Phase 4 的進場條件 (2.8.0 沒有回退而且走完規格列出的操作、公式對照零不符、使用者確認、回退目標的到期日) 限制的是合併與出 build，實作、測試與審查可以先在分支進行。`08` 之後的修正都要併入本分支。
 - 計畫中使用者已決定：共用邏輯與原生 UI、自訂 Store (類 TCA)、LeoKit 設計系統、每個 feature 先換 Store 再套 LeoKit、Swift 只透過不帶泛型的入口取用。其餘決定的來源與未採用的做法集中在 `decisions.md`，本檔只寫定案。
 - `swift-export-interop` 的規則 (本 change 直接依賴的部分)：
   - Swift 可見的 API 不拋例外、不帶泛型；串流宣告為 `Flow`，另給 `currentState()`；長工作以明確的 `close()` 結束；金額以正規化字串跨界；二進位內容以檔案路徑跨界。
@@ -1226,10 +1226,11 @@ public fun makeCustomersStore(
 
 ### Kotlin 寫入器的觀察期與收尾順序
 
-- Phase 3 觀察的是 Swift 的提交順序，換成 Kotlin 的提交佇列後要重新觀察。本 change 的 build 使用至少三天、每天的比對相同，而且期間改過訂單、開團 (含行事曆提醒) 與主檔各至少一筆，狀態頁的寫入次數隨之增加。這是 `11` 合併與出 build 的條件；`10`、`11` 的實作、測試與審查不必等。
+- Phase 3 觀察的是 Swift 的提交順序，換成 Kotlin 的提交佇列後要重新觀察。`09` 至 `12` 共用 `12` 的 build，所以這項觀察併入 `12` 的實機確認：期間改過訂單、開團 (含行事曆提醒) 與主檔各至少一筆，狀態頁的寫入次數隨之增加，最後一次修改之後的比對相同，而且每一次比對都沒有不符。沒有最短天數。
 - **回退演練**：用 2.7.0 的 build 425 以後的 tag 演練一次「從這個 build 落地回 2.7.0 再升級」。build 424 沒有重新推斷主要來源的修正，不可以使用。開 PR 前做一次；之後 2.7.0 再出 build 時，合併前以新的 tag 重做。2.7.0 已凍結，讀不懂這個 build 寫出的狀態檔、序號檔或資料庫時只能改這個 build。
 - **實際資料的檢查**：出 build 前以實際資料的副本在模擬器逐筆讀出，原樣當內容與基底存回，全部要成功，而且兩邊的 checksum 不變。只輸出成功與失敗的筆數，不輸出內容；副本不進 repo，檢查後刪除。有失敗時先找出比對規則的原因，不可以放寬成忽略該欄位。
-- 收尾順序依 `kmp-migration-governance`：開 PR → 核對 Phase 4 進場條件與使用者確認 → 版號 3.0.0 與 build 號 → 合併 → 使用者做 Finder 本機備份 → 從 feature branch 出 build、標 tag → 使用者實機確認 → 以短命分支封存。
+- 收尾順序依 `kmp-migration-governance`「Each phase closes in a fixed order」的共用 build 規則：開 PR → 核對 Phase 4 進場條件與使用者確認 → 等 `10` 至 `12` 的 PR 也都只差「前一個 PR 已合併」→ 四個 PR 依序合併，版號 3.0.0 與 build 號由 `12` 的 PR 改 → 使用者做 Finder 本機備份 → 從 feature branch 出 `12` 的 build、標 tag → 使用者實機確認 → 四個 change 依序封存。
+- 四個 PR 開始合併之前，feature branch 仍能出 2.8.0 的修正版；開始合併之後，2.8.0 的問題由 `12` 的 build 修正，或裝回 2.7.0。所以先確認 2.8.0 沒有問題才合併。
 
 ## Implementation Contract
 
@@ -1263,6 +1264,6 @@ public fun makeCustomersStore(
 
 ## Migration Plan
 
-- 收尾依「Kotlin 寫入器的觀察期與收尾順序」。合併的條件是 Phase 4 進場條件、CI 與獨立審查都成立，回退演練與實際資料的檢查已通過，而且使用者確認過 3.0.0 出口的處理。
-- 出 build 之後使用者實機確認客戶頁，使用至少三天並回報狀態頁的比對、不符與寫入次數。
+- 收尾依「Kotlin 寫入器的觀察期與收尾順序」。合併的條件是 Phase 4 進場條件、CI 與獨立審查都成立，回退演練與實際資料的檢查已通過，使用者確認過 3.0.0 出口的處理，而且 `10` 至 `12` 的 PR 也都只差「前一個 PR 已合併」。
+- 使用者在 `12` 的 build 實機確認客戶頁，並回報狀態頁的比對、不符與寫入次數。
 - 回退：裝回 2.8.0 時同樣以共用資料庫為主，不需要落地；2.7.0 是切換之前唯一的回退版本，由它的落地程序補齊 SwiftData。程式碼的回退是 revert 本 change 的 PR。
