@@ -543,10 +543,13 @@ final class LedgerWriteCoordinatorTests: Sendable {
         await repeatStarted.wait()
 
         // When
-        // 立刻執行到第一個等待，停止已經排在下一筆寫入的前面
         let stopping = Task.immediate { [log] in
             await coordinator.stop()
             log.append("已停止")
+        }
+        // 停止的工作執行之後許可才會改變，這時再寫入一定排在它後面；逾時取消時離開迴圈
+        while coordinator.permission != .primaryOnly, !Task.isCancelled {
+            await Task.yield()
         }
         await write("2", through: coordinator)
         repeatMayFinish.send()

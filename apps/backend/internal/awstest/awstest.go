@@ -6,6 +6,7 @@ import (
 	"io"
 	"net/http"
 	"net/http/httptest"
+	"slices"
 	"strings"
 	"sync"
 	"testing"
@@ -29,6 +30,7 @@ type Server struct {
 	tables  map[string]map[string]json.RawMessage
 	secrets map[string]Secret
 	failure string
+	failing []string
 	hang    chan struct{}
 
 	identityTokens  int
@@ -70,11 +72,11 @@ func (s *Server) SetSecret(id string, secret Secret) {
 	s.secrets[id] = secret
 }
 
-// Fail 讓之後的呼叫都回傳指定的錯誤代碼，空字串代表恢復正常
-func (s *Server) Fail(code string) {
+// Fail 讓之後的呼叫回傳指定的錯誤代碼，空字串代表恢復正常；列出操作時只有它們失敗，沒有列出時全部失敗
+func (s *Server) Fail(code string, operations ...string) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
-	s.failure = code
+	s.failure, s.failing = code, operations
 }
 
 // Hang 讓之後的呼叫都不回應，直到恢復或呼叫端放棄
@@ -119,6 +121,9 @@ func (s *Server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	s.mu.Lock()
 	s.calls = append(s.calls, Call{operation, input})
 	hang, failure := s.hang, s.failure
+	if len(s.failing) > 0 && !slices.Contains(s.failing, operation) {
+		failure = ""
+	}
 	s.mu.Unlock()
 	if hang != nil {
 		select {

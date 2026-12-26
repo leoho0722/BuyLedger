@@ -8,7 +8,7 @@
 
 ### Requirement: Writes are repeated on the shared database through the shared repositories
 
-On a device whose import has completed, every write operation of the order, campaign and lookup services SHALL first be performed on the SwiftData store and, when it succeeds, SHALL be performed again with the same arguments through the corresponding shared repository. The services SHALL always be composed as mirrored services, and one write coordinator SHALL decide for each write whether and when its shared write runs. The snapshot of an import, rebuild or comparison SHALL be taken by the same consumer that serializes the writes, after every write that already started has finished, so that each write is either in the snapshot or held. Writes that succeed after an import or rebuild has taken its snapshot SHALL be held and applied in order after that import commits. Read operations SHALL use only the SwiftData store. A failure of the SwiftData write SHALL be returned to the caller without calling the shared repository. A failure or a different result on the shared repository SHALL NOT change the result returned to the caller, and a shared repository call that does not return SHALL NOT keep a write of the user from completing. The currency metadata service SHALL NOT be mirrored. Features SHALL keep using the services through their existing dependencies without code changes.
+While the migration state records SwiftData as the primary store, on a device whose import has completed, every write operation of the order, campaign and lookup services SHALL first be performed on the SwiftData store and, when it succeeds, SHALL be performed again with the same arguments through the corresponding shared repository. The services SHALL always be composed as mirrored services, and one write coordinator SHALL decide for each write whether and when its shared write runs. The snapshot of an import, rebuild or comparison SHALL be taken by the same consumer that serializes the writes, after every write that already started has finished, so that each write is either in the snapshot or held. Writes that succeed after an import or rebuild has taken its snapshot SHALL be held and applied in order after that import commits. Read operations SHALL use only the SwiftData store. A failure of the SwiftData write SHALL be returned to the caller without calling the shared repository. A failure or a different result on the shared repository SHALL NOT change the result returned to the caller, and a shared repository call that does not return SHALL NOT keep a write of the user from completing. The currency metadata service SHALL NOT be mirrored. Features SHALL keep using the services through their existing dependencies without code changes. While the migration state records the shared database as the primary store, reads and writes follow `primary-store-switch`.
 
 #### Scenario: Saving an order during the shadow period
 
@@ -54,16 +54,22 @@ On a device whose import has completed, every write operation of the order, camp
 
 #### Scenario: Refreshing currency metadata
 
-- **GIVEN** the import has completed
+- **GIVEN** the import has completed and the migration state records SwiftData as the primary store
 - **WHEN** the currency metadata is refreshed
 - **THEN** only the SwiftData store is written and no shared repository is called
+
+#### Scenario: Reading after the switch
+
+- **GIVEN** the migration state records the shared database as the primary store
+- **WHEN** the order list is read
+- **THEN** the orders are read from the shared database and not from SwiftData
 
 ---
 ### Requirement: Shared writes follow the order of the SwiftData writes
 
-The shared repository SHALL receive write operations in the order in which their SwiftData writes completed, also when writes are started concurrently. The ordering SHALL be kept by one consumer that serializes the write permission, the SwiftData write and the queuing of the shared write, so that two writes never interleave. Before every write, also when no shared write follows, the app SHALL persist an increased write intent sequence. After the shared write is handled, the app SHALL persist that sequence as the applied sequence, together with the sequence of the last different result that no comparison has resolved. While a write was not applied, or its outcome is unknown, the persisted applied sequence SHALL NOT advance until a comparison or an import has covered that write.
+While the migration state records SwiftData as the primary store, the shared repository SHALL receive write operations in the order in which their SwiftData writes completed, also when writes are started concurrently. The ordering SHALL be kept by one consumer that serializes the write permission, the SwiftData write and the queuing of the shared write, so that two writes never interleave. Before every write, also when no shared write follows, the app SHALL persist an increased write intent sequence. After the shared write is handled, the app SHALL persist that sequence as the applied sequence, together with the sequence of the last different result that no comparison has resolved. While a write was not applied, or its outcome is unknown, the persisted applied sequence SHALL NOT advance until a comparison or an import has covered that write.
 
-The stores SHALL be treated as possibly different when the two persisted sequences differ, when a different result is unresolved, or when the sequence file is missing. In that case the app SHALL take the comparison snapshot of SwiftData before the normal interface appears at launch, and SHALL complete the comparison without waiting for the next day. A difference found while a write may be missing SHALL be counted as a lost queue and not as a semantic mismatch. When the app moves to the background while shared writes, a comparison or an import are pending, it SHALL request background execution time to finish them.
+The stores SHALL be treated as possibly different when the two persisted sequences differ, when a different result is unresolved, or when the sequence file is missing. In that case the app SHALL take the comparison snapshot of SwiftData before the normal interface appears at launch, and SHALL complete the comparison without waiting for the next day. A difference found while a write may be missing SHALL be counted as a lost queue and not as a semantic mismatch. When the app moves to the background while shared writes, a comparison or an import are pending, it SHALL request background execution time to finish them. While the migration state records the shared database as the primary store, the order of the write-back follows `primary-store-switch`.
 
 #### Scenario: Two concurrent writes
 
@@ -98,7 +104,7 @@ The stores SHALL be treated as possibly different when the two persisted sequenc
 ---
 ### Requirement: Divergence is detected per write and by a daily checksum comparison
 
-After every shared write, the result category and the returned content of the shared repository SHALL be compared with those of the SwiftData write, and a difference SHALL be recorded as a `shadowResultMismatch` issue with the operation name, both result codes and the names of the differing fields, and SHALL request a comparison. An outcome that is unknown because the call was cancelled SHALL be recorded as a `shadowResultUnknown` issue, SHALL be treated as a write that may be missing, and SHALL request a comparison. Once per calendar day in the device time zone, after a launch has shown the normal interface or on a return to the foreground, when the stores may be different, and when the user requests it from the status screen, the app SHALL compare both stores: the dataset checksum, the per-record hashes, the control totals per currency, and the results and order of the order, catalog, campaign, order count and reminder link reads. Strings SHALL be compared byte by byte. No result SHALL be sorted again before it is compared, except the orders affected by an edit of reference data, whose order SwiftData does not define and which SHALL be compared by order identifier. New writes SHALL wait only while the SwiftData row snapshot is taken and the SwiftData reads are run; the shared database SHALL be read, and photo hashes SHALL be computed, after the writes resume. Orders whose photos differ SHALL be read again after the held writes were applied, and SHALL be reported only when they still differ. Before any rebuild, a difference SHALL be recorded as a migration issue with the entity, the record identifiers and the names of the differing fields, and without values.
+After every shared write, the result category and the returned content of the shared repository SHALL be compared with those of the SwiftData write, and a difference SHALL be recorded as a `shadowResultMismatch` issue with the operation name, both result codes and the names of the differing fields, and SHALL request a comparison. An outcome that is unknown because the call was cancelled SHALL be recorded as a `shadowResultUnknown` issue, SHALL be treated as a write that may be missing, and SHALL request a comparison. Once per calendar day in the device time zone, after a launch has shown the normal interface or on a return to the foreground, when the stores may be different, and when the user requests it from the status screen, the app SHALL compare both stores: the dataset checksum, the per-record hashes, the control totals per currency, and the results and order of the order, catalog, campaign, order count and reminder link reads. Strings SHALL be compared byte by byte. No result SHALL be sorted again before it is compared, except the orders affected by an edit of reference data, whose order SwiftData does not define and which SHALL be compared by order identifier. New writes SHALL wait only while the SwiftData row snapshot is taken and the SwiftData reads are run; the shared database SHALL be read, and photo hashes SHALL be computed, after the writes resume. Orders whose photos differ SHALL be read again after the held writes were applied, and SHALL be reported only when they still differ. Before any rebuild, a difference SHALL be recorded as a migration issue with the entity, the record identifiers and the names of the differing fields, and without values. While the migration state records the shared database as the primary store, the snapshot, the reads and the checks of the photo files, including the content checks, SHALL be completed on the shared database while new writes wait, because a write that replaces a photo deletes the previous file, SwiftData SHALL be read afterwards, and a difference SHALL be handled as defined by `primary-store-switch`.
 
 #### Scenario: A shared rule diverges
 
@@ -139,9 +145,9 @@ After every shared write, the result category and the returned content of the sh
 ---
 ### Requirement: A mismatch rebuilds the shared database from SwiftData
 
-While SwiftData is the primary store, when a comparison finds different data, including a missing or damaged photo file of the shared database, the app SHALL record the differences, the increased mismatch count or queue loss count, and that a rebuild is pending in one transaction, then clear the ledger tables of the shared database in place through the single reset entry point, and import it again from SwiftData. The ledger tables SHALL be cleared only after every record and photo of SwiftData has been read, so a read failure leaves the shared records and the pending rebuild in place. When that record cannot be written, the app SHALL NOT rebuild. When the data is equal and only a write result or a read result differed, the app SHALL increase the mismatch count and SHALL NOT rebuild. This SHALL also hold for a device whose shared database was primary before a landing. Except for a shared database kept as described below, the rebuild SHALL NOT move the shared database directory. Writes that succeed after the rebuild has taken its snapshot SHALL be held and applied in order after the rebuild commits. A comparison that finds no order in SwiftData while the shared database has orders SHALL NOT start a rebuild. After five consecutive imports, rebuilds or comparisons that did not finish, the app SHALL NOT start another one automatically, SHALL write only SwiftData and SHALL show the needs attention state until the user requests a recheck.
+While the migration state records SwiftData as the primary store, when a comparison finds different data, including a missing or damaged photo file of the shared database, the app SHALL record the differences, the increased mismatch count or queue loss count, and that a rebuild is pending in one transaction, then clear the ledger tables of the shared database in place through the single reset entry point, and import it again from SwiftData. The ledger tables SHALL be cleared only after every record and photo of SwiftData has been read, so a read failure leaves the shared records and the pending rebuild in place. When that record cannot be written, the app SHALL NOT rebuild. When the data is equal and only a write result or a read result differed, the app SHALL increase the mismatch count and SHALL NOT rebuild. This SHALL also hold for a device whose shared database was primary before a landing. Except for a shared database kept as described below, the rebuild SHALL NOT move the shared database directory. Writes that succeed after the rebuild has taken its snapshot SHALL be held and applied in order after the rebuild commits. A comparison that finds no order in SwiftData while the shared database has orders SHALL NOT start a rebuild. After five consecutive imports, rebuilds or comparisons that did not finish, the app SHALL NOT start another one automatically, SHALL write only SwiftData and SHALL show the needs attention state until the user requests a recheck. While the migration state records the shared database as the primary store, a mismatch SHALL NOT clear, move aside or rebuild the shared database, and SHALL be handled by aligning SwiftData as defined by `primary-store-switch`.
 
-When a launch skips the shared database because of repeated terminations and finds no order in SwiftData, or cannot count its orders, the app SHALL remember that the shared database may hold the only copy of the orders. Until both stores are confirmed equal by an import, a comparison or a landing, or the shared database has been moved aside, an import or a rebuild SHALL NOT clear a shared database that has orders or whose orders cannot be counted. Instead, once SwiftData has an order, the app SHALL record the move of the shared database, SHALL write only SwiftData, and SHALL finish the move and import again at the next launch. While SwiftData has no order, the app SHALL NOT record that move, so that the next launch offers the choice defined for an empty SwiftData store.
+When a launch skips the shared database because of repeated terminations and finds no order in SwiftData, or cannot count its orders, the app SHALL remember that the shared database may hold the only copy of the orders. Until both stores are confirmed equal by an import, a comparison or a landing, or the shared database has been moved aside, an import or a rebuild SHALL NOT clear a shared database that has orders or whose orders cannot be counted, unless the user chose to continue empty as defined by "An empty SwiftData store does not erase the shared database". Instead, once SwiftData has an order, the app SHALL record the move of the shared database, SHALL write only SwiftData, and SHALL finish the move and import again at the next launch. While SwiftData has no order, the app SHALL NOT record that move, so that the next launch offers the choice defined for an empty SwiftData store.
 
 #### Scenario: Recovering from a mismatch
 
@@ -193,15 +199,27 @@ When a launch skips the shared database because of repeated terminations and fin
 
 #### Scenario: Rechecking while SwiftData still has no order
 
-- **GIVEN** the same launch without a new order, and a shared database that has a pending rebuild or no import completion marker
+- **GIVEN** a shared database with 12 orders that has a pending rebuild or no import completion marker, a SwiftData store without orders, and a launch that skipped the shared database because of repeated terminations
 - **WHEN** the user requests a recheck and launches the app again
 - **THEN** no move is recorded, and the blocking screen shows 0 and 12 orders
+
+#### Scenario: Rechecking a damaged shared database while SwiftData has no order
+
+- **GIVEN** the same launch without a new order, and a shared database that opens and has 12 orders but fails its quick integrity check
+- **WHEN** the user requests a recheck and launches the app again
+- **THEN** no move is recorded, no directory is moved aside, and the blocking screen lets the user choose
 
 #### Scenario: Both stores are confirmed equal after a launch that skipped the shared database
 
 - **GIVEN** a launch that skipped the shared database and kept it, after which an import, a comparison or a landing confirmed that both stores are equal
 - **WHEN** a later comparison finds a mismatch
 - **THEN** the shared database is rebuilt in place and no directory is moved aside
+
+#### Scenario: A mismatch after the switch
+
+- **GIVEN** the migration state records the shared database as the primary store
+- **WHEN** a comparison finds a mismatch
+- **THEN** the shared database is neither cleared nor moved aside, and SwiftData is aligned to it
 
 ---
 ### Requirement: Shadow period statistics are kept across rebuilds
@@ -313,7 +331,7 @@ When a build that uses SwiftData as its primary store launches and the migration
 ---
 ### Requirement: A launch that cannot use the shared database still has an exit
 
-When the migration state file is missing, a new one cannot be written, and the available facts show SwiftData as the primary store, the app SHALL show the normal interface, write only SwiftData and leave the shared database unchanged. When the migration state file exists but cannot be read, or the primary store cannot be determined, the app SHALL show a blocking screen, SHALL NOT write any file, and SHALL offer a retry and to continue with the data on this device; continuing SHALL keep the unreadable file under another name.
+When the migration state file is missing, a new one cannot be written, and the available facts show SwiftData as the primary store, the app SHALL show the normal interface, write only SwiftData and leave the shared database unchanged. When the migration state file exists but cannot be read, or the primary store cannot be determined, the app SHALL show a blocking screen, SHALL NOT change the migration state file or either database, and SHALL offer a retry and to continue with the data on this device; continuing SHALL keep the unreadable file under another name. When SwiftData cannot be opened either, the blocking screen SHALL offer only the retry, because recovering SwiftData first and then continuing would move aside a shared database that may be intact, and the app SHALL mark the stores as unverified so that a later launch aligns them before it writes back.
 
 The app SHALL count a launch before it opens or moves the shared database and SHALL reset the count only when that finished. After three consecutive launches that did not finish it, the app SHALL NOT open the shared database: it SHALL show the normal interface when SwiftData is the primary store, and a blocking screen with an exit otherwise. The skipped launch SHALL NOT reset the count. Within one launch, each decision that changes a file SHALL run at most once.
 
@@ -342,6 +360,12 @@ Every blocking screen except the one for a newer migration state SHALL offer at 
 - **GIVEN** two windows that show the same blocking screen
 - **WHEN** the user retries in one window, the reason changes, and the user then confirms the earlier action in the other window
 - **THEN** the earlier action has no effect
+
+#### Scenario: Neither the migration state file nor SwiftData can be used
+
+- **GIVEN** a migration state file that cannot be read and a SwiftData store that cannot be opened
+- **WHEN** the blocking screen appears
+- **THEN** it offers only a retry and states that one copy of the data cannot be opened
 
 ---
 ### Requirement: An empty SwiftData store does not erase the shared database

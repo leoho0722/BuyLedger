@@ -21,7 +21,7 @@ type Value struct {
 	VersionID string
 }
 
-// Reader 讀取一個 secret，不在記憶體保留：使用它的函式最多一小時執行一次，每次都要用最新的 Key
+// Reader 讀取一個 secret，不在記憶體保留：撤換後的下一次執行就要用新的 Key，保留時會用到舊的
 type Reader struct {
 	client   *secretsmanager.Client
 	secretID string

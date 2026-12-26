@@ -63,7 +63,7 @@ A precondition that only requires an earlier change to be merged SHALL count as 
 
 #### Scenario: A change is developed ahead of its gate
 
-- **GIVEN** the pull request of `07-shadow-dual-write` is open and its checks have passed, and the shadow-phase build has not been used for two weeks
+- **GIVEN** the pull request of `07-shadow-dual-write` is open and its checks have passed, and the shadow-phase build has not completed a purchasing cycle
 - **WHEN** `08-primary-store-switch` is ready to start
 - **THEN** it starts on `kmp/phase-3-primary-switch` created from the tip of `kmp/phase-2-shadow`, its implementation, tests and review proceed, and its own pull request does not merge before the gate of Phase 3 holds
 
@@ -502,7 +502,7 @@ The changes of Phases 3 and 4 MAY be implemented, tested and reviewed on their o
 The changes of every other phase SHALL NOT start their implementation until the gate of their phase holds, and the change that opens such a phase SHALL verify the gate in its first task. The gates are:
 
 - Phase 2 starts after the Phase 1 build has been used without a rollback and the interoperability findings of the Swift Export spike are recorded.
-- Phase 3 starts after the shadow-phase build has been used for at least two weeks, at least one complete purchasing cycle (open a campaign, take orders, reconcile) has been recorded on it, and every verification run reported zero mismatches or every mismatch has a recorded cause and fix.
+- Phase 3 starts after the shadow-phase build, on the device that holds the user's records, has completed one full purchasing cycle (open a campaign, take orders, reconcile) that includes adding and replacing an order photo, editing an order, changing the status of an order, merging orders and deleting an order; a comparison that ran after the last of these operations reported that both databases are equal; and every verification run reported zero mismatches or every mismatch has a recorded cause and fix. No minimum number of days applies.
 - Phase 4 starts after the Phase 3 build has been used for at least two weeks without a rollback; the Swift Export spike findings cover exceptions, cancellation, `suspend` members implemented in Swift, sink callbacks, `StateFlow` export, the transfer of binary content, and the use from Swift of interfaces and types that another shared module than the bridge declares; the formula reconciliation, which computes the device's own data with both the Swift and the Kotlin formulas, has reported zero mismatches; and the LeoKit release that Phase 4 adopts is published with the dark appearance and Dynamic Type support the plan requires.
 - Phase 6 starts after at least two TestFlight builds spanning at least two weeks since the primary-store switch required no rollback; the build that contains the last Phase 4 change has completed one full purchasing cycle (open a campaign, take orders, reconcile) that includes order photos and an order merge, with every daily comparison during that cycle reporting no mismatch, and no minimum number of days applies to that build; and a device backup was made after the last of these builds was installed.
 - Phase 5 starts after the Phase 6 change `13-finalize-ios-3-0-0` has merged and been archived, so that the shared interfaces Android binds no longer change while TCA and shared stores coexist; Phase 5 does not gate Phase 6.
@@ -511,8 +511,15 @@ A change whose design depends on an interoperability finding SHALL, in its first
 
 #### Scenario: Opening Phase 3 too early
 
-- **WHEN** the implementation of the primary-store switch change is reviewed and its checks have passed, and the shadow-phase build has been used for nine days
+- **GIVEN** the implementation of the primary-store switch change is reviewed and its checks have passed
+- **WHEN** the shadow-phase build has been used for three weeks without a mismatch, and no orders have been merged on it
 - **THEN** the gate is recorded as unmet, the pull request stays open, and no build that contains the change is uploaded
+
+#### Scenario: The shadow phase covers every listed operation within a few days
+
+- **GIVEN** the shadow-phase build completed a purchasing cycle with every listed operation in nine days
+- **WHEN** the comparison after the last operation reports that both databases are equal and no earlier run reported a mismatch
+- **THEN** the gate of Phase 3 is recorded as met with the reported statistics, without waiting for more days
 
 #### Scenario: The shadow phase finds a problem while a later change is in development
 
