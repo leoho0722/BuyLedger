@@ -12,10 +12,10 @@ args+=(--extra-args "-parallel-testing-enabled" --extra-args "NO" --extra-args "
 args+=(--extra-args "-showBuildTimingSummary")
 for s in "$@"; do args+=(--extra-args "$s"); done
 sysctl -n hw.ncpu hw.memsize
-( while true; do echo "== $(date +%H:%M:%S) $(sysctl -n vm.loadavg vm.swapusage | tr '\n' ' ')"; memory_pressure -Q | tail -1; ps -Ao rss,comm -m | head -9 | awk '{printf "%dMB %s | ", $1/1024, $2} END{print ""}' | sed 's#/[^ |]*/##g'; sleep 30; done ) > "$RUNNER_TEMP/mem.log" 2>&1 &
+( while true; do echo "== $(date +%H:%M:%S) $(sysctl -n vm.loadavg vm.swapusage | tr '\n' ' ')"; memory_pressure -Q | tail -1 | grep -oE '[0-9]+%'; ps -Ao pcpu,comm -r 2>/dev/null | sed -n 2,8p | awk '{n=split($0,a,"/"); printf "%s%% %s | ", $1, (n>1?a[n]:$2)} END{print ""}'; sleep 30; done ) > "$RUNNER_TEMP/mem.log" 2>&1 &
 sampler=$!
 mobilebuildmcp simulator test --project-path apps/ios/BuyLedger.xcodeproj --scheme BuyLedger \
-  --simulator-id "$SIM_ID" "${args[@]}" --output raw 2>&1 \
+  --simulator-id "$SIM_ID" --derived-data-path "$RUNNER_TEMP/dd" "${args[@]}" --output raw 2>&1 \
   | perl -MPOSIX -ne 'BEGIN{$|=1} print strftime("%H:%M:%S ",localtime).$_' > "$RUNNER_TEMP/raw.log"
 code=${PIPESTATUS[0]}
 kill "$sampler"
@@ -30,14 +30,14 @@ echo "##### 編譯快取"; grep -iE 'cache (hit|miss)|cacheable tasks|hits \(' "
 X=$(ls -dt ~/Library/Developer/MobileBuildMCP/workspaces/*/result-bundles/*.xcresult | head -1)
 mkdir -p "$RUNNER_TEMP/out"; cp "$L" "$RUNNER_TEMP/mem.log" "$RUNNER_TEMP/out/"; cp -R "$X" "$RUNNER_TEMP/out/"
 echo "##### 建置完到測試開始"; awk '/TEST BUILD SUCCEEDED/{f=1} f' "$L" | head -40 | cut -c1-220
-echo "##### 記憶體"; cut -c1-260 "$RUNNER_TEMP/mem.log" | awk 'NR%6<4 && NR%6>0'
+echo "##### 記憶體"; cut -c1-240 "$RUNNER_TEMP/mem.log"
 echo "##### 測試結果"
 xcrun xcresulttool get test-results summary --path "$X" | jq -c '.testFailures[]?|{testName,failureText}' | cut -c1-400
 xcrun xcresulttool get test-results summary --path "$X" | jq -c '{result,totalTestCount,passedTests,failedTests,skippedTests,seconds:(.finishTime-.startTime)}'
 xcrun xcresulttool get test-results tests --path "$X" > "$RUNNER_TEMP/tests.json"
 jq -r '[..|objects|select(.nodeType=="Test Case")|{n:.name,d:(.durationInSeconds//0)}]|sort_by(-.d)|"測試合計 \((map(.d)|add)|floor)s",(.[0:25][]|"  \(.d*10|floor/10)s \(.n)")' "$RUNNER_TEMP/tests.json"
 jq -r '[..|objects|select(.nodeType=="Test Suite")|{n:.name,d:([..|objects|select(.nodeType=="Test Case")|.durationInSeconds//0]|add//0)}]|sort_by(-.d)|.[0:25][]|"  suite \(.d|floor)s \(.n)"' "$RUNNER_TEMP/tests.json"
-D=$(ls -dt ~/Library/Developer/MobileBuildMCP/workspaces/*/DerivedData/* | head -1)
+D="$RUNNER_TEMP/dd"
 du -sh "$D"/* 2>/dev/null; du -sh "$RUNNER_TEMP/cas" 2>/dev/null
-du -sh "$RUNNER_TEMP"/spm/* shared/.gradle shared/*/build ~/.gradle/caches/* 2>/dev/null
+du -sh "$RUNNER_TEMP"/dd/SourcePackages/* shared/.gradle shared/*/build ~/.gradle/caches/* 2>/dev/null
 exit "$code"
