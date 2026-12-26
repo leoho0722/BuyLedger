@@ -47,6 +47,8 @@ struct CampaignListLanguageSwitchTests {
         for await _ in applied.stream {
             break
         }
+        // 導覽列的標題比語言變更的通知晚一次畫面更新才換，要另外等
+        _ = try await BoundedPolling.wait { navigationTitle(in: window) == "Campaigns" }
         let switchedImage = try centerImage(of: window)
         let switchedTitle = navigationTitle(in: window)
         preferences.language = .traditionalChinese
@@ -54,6 +56,7 @@ struct CampaignListLanguageSwitchTests {
         for await _ in applied.stream {
             break
         }
+        _ = try await BoundedPolling.wait { navigationTitle(in: window) == "開團" }
         let restoredTitle = navigationTitle(in: window)
 
         // Then
