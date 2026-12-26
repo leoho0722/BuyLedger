@@ -239,9 +239,12 @@ Secret 的內容就是 Key 本身，不是 JSON，不含空白與換行。
    aws iam get-outbound-web-identity-federation-info
    ```
 
-6. **Anthropic (尚未演練)**：需要組織的 admin 角色。每個環境各做一次。issuer 兩個環境共用，名稱在組織內不能重複，第二個環境要沿用已登記的那一個，怎麼在精靈選取還沒有確認過。
+6. **Anthropic**：需要組織的 admin 角色。每個環境各做一次。測試環境已經做過；issuer 兩個環境共用，名稱在組織內不能重複，正式環境要沿用已登記的那一個，怎麼在精靈選取還沒有確認過。
    1. 建立只給這個環境使用的工作區，並確認三件事，發放期間都要一直成立：**工作區沒有其他用途、設好每月花費上限與通知、選單以外的模型群組速率上限是 0**。token 會發給 App，也就可能被取出，能用掉多少由這三件事限制。速率上限約 1 小時後才生效。
-   2. 在 Workload identity 頁面選 Connect workload → AWS。精靈會一次建立 issuer (上一步的網址)、這個環境專用的 service account 與規則。service account 只加入這個環境的工作區。
+   2. 在 Workload identity 頁面選 Connect workload → AWS。精靈會一次建立 issuer (上一步的網址)、這個環境專用的 service account 與規則。
+      - 精靈要求確認的兩件事都勾選：帳戶已啟用對外身分 (第 5 步)、角色已附加設定指南的政策 (`bootstrap.yaml` 與 `service.yaml` 已包含)。
+      - 規則與 service account 的名稱都用 `buyledger-backend-<環境>`；service account 選新增，只加入這個環境的工作區，角色是 Workspace Developer。
+      - 權限與對象在進階選項裡，要展開才看得到。
    3. 規則的每一欄都照下表填，畫面預填的權限與期限不是我們要的：
 
       | 欄位 | 值 |
@@ -386,17 +389,19 @@ iOS App 目前也內建 ExchangeRate-API 的 Key，可能和後端用的是同�
 
 懷疑有人不經過 App 持續取得 token 時，暫停發放。
 
-#### 暫停或停用 AI 摘要的憑證 (尚未演練)
+#### 暫停或停用 AI 摘要的憑證
 
 第一次設定第 6 步的三件事有任何一件不成立時，也要立刻暫停。
 
 | 情況 | 做法 | 恢復 |
 | --- | --- | --- |
-| 暫停 | 在 Anthropic 把這個環境的 service account 移出工作區 | 確認三件事都成立後加回工作區，不必部署。暫停期間部署過時，另外重新執行最後那一次，它成功之後才能回復到那個版本 |
-| 永久停用 | 在 Anthropic 封存這個環境的規則 | 建立新的規則，更新 `ANTHROPIC_FEDERATION_RULE_ID`，再重新部署 |
+| 暫停 | 在 Anthropic 主控台的 Service accounts 頁面 (`platform.claude.com/keys/service-accounts`) 點選這個環境的帳戶，在工作區清單那一列的選單選「從工作區移除」 | 確認三件事都成立後，在同一頁選「新增至工作區」，角色選 Workspace Developer，不必部署。暫停期間部署過時，另外重新執行最後那一次，它成功之後才能回復到那個版本 |
+| 永久停用 (尚未演練) | 在 Anthropic 封存這個環境的規則 | 建立新的規則，更新 `ANTHROPIC_FEDERATION_RULE_ID`，再重新部署 |
 
-- 已發出的 token 最多 1 小時後才全部失效。要更快停止時，把工作區的花費上限降到已使用的金額以下。
-- 期間 AI 摘要會失敗，匯率與帳本不受影響。後端換不到 token 的警報會寄出，屬於正常。
+- 移出工作區後，已發出的 token 約 1 至 2 分鐘內就會被 Anthropic 以 403 拒絕；加回後約 1 分鐘恢復，還沒到期的 token 也能繼續使用。主控台的說明寫已發出的 token 在到期前仍有效，所以確定全部失效的時間以移出後 1 小時為準。
+- 後端最慢約 30 分鐘後才會發現：在那之前它照常發放記憶體內的 token，App 從 Anthropic 得到 403。之後每次換發都以 `exchange-rejected` 失敗，1 小時內第三次失敗時寄出警報，屬於正常；記憶體內的 token 剩不到 5 分鐘時改回 503。
+- 期間 AI 摘要會失敗，匯率與帳本不受影響。
+- 花費上限不當成停用方式：它只接受整數，最低 US$1，達到上限的回應與多久生效還沒有實測。
 - 期間部署的結果如下，部署最後失敗不代表新版沒有上線：
 
 | 暫停的環境 | 測試環境的部署 | 正式環境的部署 |
