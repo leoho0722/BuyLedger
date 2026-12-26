@@ -310,8 +310,8 @@ push (改到 apps/backend/ 或這個 workflow)
 | 第一次部署前 | Anthropic | 提高現有 Key 的用量限制 (使用者 2026-12-25 決定，取代另建測試工作區) |
 | 第一次部署前 | GitHub | 輸入 `backend-test` 的 secrets；ExchangeRate-API 沿用現有的 Key |
 | 測試環境部署後 | Anthropic、GitHub | 建立第二把 Key 並更新 `backend-test` 的 secret，供撤換的演練使用。第一把仍內建在已安裝的 App 內，不停用 |
-| 正式部署前 | Anthropic、GitHub | 建立測試工作區，花費上限、通知與模型速率上限比照正式工作區 (金額較小)，建立 Key 並更新 `backend-test` 的 secret (使用者 2026-12-25 決定)。App 內建的第一把不停用 |
-| 正式部署前 | Anthropic | 建立正式工作區，設定花費上限、通知與模型速率上限，建立 Key |
+| 正式部署前 | Anthropic、GitHub | 建立測試工作區，花費上限、通知與模型速率上限比照正式工作區 (金額較小)，建立 Key 並更新 `backend-test` 的 secret (使用者 2026-12-25 決定)。App 內建的第一把不停用。沒有執行，移交 `04-ai-access-tokens` |
+| 正式部署前 | Anthropic | 建立正式工作區，設定花費上限、通知與模型速率上限，建立 Key。沒有執行，移交 `04-ai-access-tokens` |
 | 正式部署前 | GitHub | 輸入 `backend-production` 的 secrets；上面各列都完成後，核准正式部署 |
 | App 送審前 | ExchangeRate-API | 寫信確認條款 (見 Open Questions) |
 

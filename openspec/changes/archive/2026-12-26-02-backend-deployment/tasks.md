@@ -8,7 +8,7 @@
 
 **移交**：3.6 與 4.3 至 4.5 由 `04-ai-access-tokens` 接手，下面只留說明，不是完成的工作。
 
-**task 數超過 15 的理由**：共 22 個。其中 5 個只能由使用者操作，和主對話的工作分開，各自有完成的證據。
+**task 數超過 15 的理由**：原本共 22 個，其中 5 個只能由使用者操作，和主對話的工作分開，各自有完成的證據。
 
 **平行組**：1.1 完成後，2.1 (`infra/bootstrap.yaml`)、2.2 (`infra/service.yaml`、`ci.yml`)、2.3 (`cmd/smoke/`) 改的檔案不重疊，可以平行。3.4 是使用者操作，可以和 3.3 同時進行。其餘依序進行。
 
@@ -71,7 +71,7 @@
   - spectra-exclude: backend-deployment / The new exchange rate key could not be confirmed | 同上
   - spectra-exclude: backend-deployment / Searching the repository | 以搜尋整個 repo 確認
 - [x] 4.2 [after: 2.8, 2.9, 4.1] (文件和程式一起合併) 開 PR (`features/backend-deployment` → `features/kmp-3.0.0`)，由未參與實作的審查者審查完整差異，CI 與審查都通過後合併 (使用者 2026-12-25 同意這個 PR 不等 iOS 單元測試，見 `decisions.md`)。驗證：開 PR 時部署的 workflow 沒有執行；CI 的 `backend-tests` 執行了 `cfn-lint`，在另一個暫時的 PR 故意寫錯一個屬性名稱時失敗，確認後關閉它並刪除分支 (分支名稱不可符合 `features/backend-*`)；合併後的部署在測試環境通過，正式環境的 job 停在等待核准，主對話沒有核准它；同時確認還在等待核准時不能重新執行同一次的 `Deploy Test`，和操作手冊不同時修正手冊。
-- 4.3 沒有執行，移到 `04-ai-access-tokens` 的 5.1：正式工作區的三個條件、Lambda 並行上限、保留並行數的試用、停用演練與使用者核准都由它接手；上傳正式的 Anthropic Key 不再需要。「較新的部署要等前一個被拒絕或取消」由它的 3.4 確認。
+- 4.3 沒有執行，移到 `04-ai-access-tokens` 的 5.1：正式工作區的三個條件、Lambda 並行上限、保留並行數的試用 (包含有保留時的停用與恢復) 與使用者核准都由它接手；上傳正式的 Anthropic Key 不再需要。「較新的部署要等前一個被拒絕或取消」由它的 3.4 確認。
   - spectra-exclude: backend-deployment / The spending limit is missing | 開發者在供應商網站的確認，寫進 `decisions.md`
   - spectra-exclude: backend-deployment / The spending limit is removed later | 同上，操作手冊寫明處理方式
   - spectra-exclude: backend-deployment / A stolen key is used with a model outside the menu | 由 Anthropic 工作區的速率上限執行；核准前由開發者確認設定
