@@ -21,6 +21,7 @@ paths:
     - 參數化測試有多筆案例失敗時，xcresult 摘要的 `testFailures` 只列一筆；要確認 RED 涵蓋哪些案例，在同目錄放量完即刪的探針測試，逐筆比對後以一個 `Issue.record` 列出全部不符的案例。
 - **非同步結果不得以 `Task.yield` 輪詢**：等待明確的事件 (`Signal`、`SharedStoreHost.waitUntil(_:)`、`waitForOutputs()`、`ObservationTestSupport.wait(until:)`)，或以 `ManualClock` 推進時間，避免排程快慢造成偶發假失敗。
     - 這些等待在條件一直不成立時不會返回，使用的 suite 或測試要標 `.timeLimit(.minutes(1))`。
+    - 正式程式以 `.utility` 執行、測試又要等它做完的工作，優先權由外部傳入，測試使用 `.userInitiated`：CI 的核心被其他程式占滿時，低優先權的工作幾分鐘都排不到，測試會逾時。
 
 ## 依賴與替身
 
