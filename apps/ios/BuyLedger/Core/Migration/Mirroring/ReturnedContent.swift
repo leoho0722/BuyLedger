@@ -79,28 +79,28 @@ extension ReturnedContent {
         return content
     }
 
-    /// 找出和第二個資料庫的結果哪裡不同
+    /// 找出 SwiftData 的結果和共用資料庫的結果哪裡不同
     ///
-    /// - Parameter secondary: 第二個資料庫的結果
+    /// - Parameter shared: 共用資料庫的結果
     /// - Returns: 不同的地方，完全相同時為 `nil`
-    func difference(from secondary: Self) -> ReturnedContentDifference? {
-        guard resultCode == secondary.resultCode else {
+    func difference(from shared: Self) -> ReturnedContentDifference? {
+        guard resultCode == shared.resultCode else {
             return ReturnedContentDifference(
-                primaryCode: resultCode,
-                secondaryCode: secondary.resultCode,
+                legacyCode: resultCode,
+                sharedCode: shared.resultCode,
                 fieldNames: []
             )
         }
 
-        let fieldNames = differingFieldNames(from: secondary)
+        let fieldNames = differingFieldNames(from: shared)
         guard !fieldNames.isEmpty else {
             return nil
         }
         return ReturnedContentDifference(
-            primaryCode: resultCode,
-            secondaryCode: secondary.resultCode,
+            legacyCode: resultCode,
+            sharedCode: shared.resultCode,
             fieldNames: fieldNames,
-            unmatchedRecords: unmatchedRecords(from: secondary)
+            unmatchedRecords: unmatchedRecords(from: shared)
         )
     }
 }

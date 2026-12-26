@@ -21,7 +21,7 @@ struct LaunchBlockFeature {
         /// 畫面顯示的內容
         let block: LaunchBlock
 
-        /// 上一次選的動作是否因為沒有通過驗證而沒有執行，下一次選擇動作時清除
+        /// 上一次選的動作是否因為沒有通過驗證而沒有執行，下一次選擇動作或解鎖成功時清除
         var hasFailedUnlock = false
 
         /// 可能看不到部分資料的動作執行之前顯示的確認 alert
@@ -164,7 +164,7 @@ private extension LaunchBlockFeature {
         let reason = state.block.reason
         switch action {
         case .view(.resolutionTapped(let resolution)):
-            guard reason.resolutions.contains(resolution) else {
+            guard state.block.resolutions.contains(resolution) else {
                 return .none
             }
 

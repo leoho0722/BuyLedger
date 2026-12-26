@@ -144,6 +144,23 @@ struct MigrationEngineStatusTests {
         #expect(gates == [.ready])
     }
 
+    /// 驗證要先復原 SwiftData 時關卡的串流就結束，因為這次啟動不會再放行
+    @Test(.timeLimit(.minutes(1)))
+    func launchGates_要先復原SwiftData_送出後結束() async {
+        // Given
+        let engine = MigrationEngine { _, update in
+            update { $0.gate = .legacyStoreUnavailable }
+        }
+        let stream = engine.launchGates()
+
+        // When
+        engine.send(.prepareLedger)
+        let gates = await collectGates(from: stream)
+
+        // Then
+        #expect(gates == [.checking, .legacyStoreUnavailable])
+    }
+
     /// 驗證阻擋時關卡的串流不結束，使用者選的動作做完後接著收到新的關卡
     @Test(.timeLimit(.minutes(1)))
     func launchGates_先阻擋再放行_收到每次改變() async {

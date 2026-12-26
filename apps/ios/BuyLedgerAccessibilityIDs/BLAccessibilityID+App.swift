@@ -47,6 +47,9 @@ extension BLAccessibilityID {
         /// 用共用資料庫的資料還原的按鈕
         static let restoreButton = "launchBlock.restoreButton"
 
+        /// 復原打不開的 SwiftData 並改用空白資料庫的按鈕
+        static let recoverButton = "launchBlock.recoverButton"
+
         /// 維持沒有訂單並繼續的按鈕
         static let continueEmptyButton = "launchBlock.continueEmptyButton"
 

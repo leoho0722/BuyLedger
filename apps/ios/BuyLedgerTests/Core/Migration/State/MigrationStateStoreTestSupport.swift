@@ -6,6 +6,7 @@
 //
 
 import Foundation
+import Synchronization
 import Testing
 
 @testable import BuyLedger
@@ -34,6 +35,22 @@ extension MigrationStateStoreTestSupport {
 
     /// 模擬寫檔失敗
     struct WriteFailure: Error {}
+
+    /// 記下切換時存不進儲存裝置，接著也不能還原的進度
+    private enum SwitchRecordFailure {
+
+        /// 還沒記下切換
+        case pending
+
+        /// 已經寫檔，還沒確實存到儲存裝置
+        case written
+
+        /// 沒有存到儲存裝置，等著還原
+        case notSynchronized
+
+        /// 還原也失敗，之後恢復正常
+        case finished
+    }
 }
 
 // MARK: - Internal Method
@@ -90,6 +107,86 @@ extension MigrationStateStoreTestSupport {
             writerBuild: "200",
             synchronize: { _ in
                 throw WriteFailure()
+            }
+        )
+    }
+
+    /// 建立寫檔後沒辦法存到儲存裝置，而且最多只能寫指定次數的儲存
+    ///
+    /// - Parameters:
+    ///   - directory: 放狀態檔與序號檔的目錄
+    ///   - writeLimit: 可以寫檔的次數，之後都失敗
+    /// - Returns: 讀取過該目錄的儲存
+    static func makeStoreWithFailingRestoration(
+        in directory: URL,
+        writeLimit: Int
+    ) -> MigrationStateStore {
+        let writeCount = Mutex(0)
+        return MigrationStateStore(
+            directory: directory,
+            writerBuild: "200",
+            writeFile: { data, url in
+                let isAllowed = writeCount.withLock { count in
+                    count += 1
+                    return count <= writeLimit
+                }
+                guard isAllowed else {
+                    throw WriteFailure()
+                }
+                try data.write(to: url, options: .atomic)
+            },
+            synchronize: { _ in
+                throw WriteFailure()
+            }
+        )
+    }
+
+    /// 建立記下切換時存不進儲存裝置、也不能還原的儲存，之後的寫檔恢復正常
+    ///
+    /// - Parameters:
+    ///   - directory: 放狀態檔與序號檔的目錄
+    ///   - writerBuild: 目前 App 的組建版號
+    ///   - isWritten: 失敗之後檔案是否已經是新的內容
+    /// - Returns: 讀取過該目錄的儲存
+    static func makeStoreLosingSwitchRecord(
+        in directory: URL,
+        writerBuild: String,
+        isWritten: Bool
+    ) -> MigrationStateStore {
+        let failure = Mutex(SwitchRecordFailure.pending)
+        let stateFileURL = Self.stateFileURL(in: directory)
+        return MigrationStateStore(
+            directory: directory,
+            writerBuild: writerBuild,
+            writeFile: { data, url in
+                let isSwitchRecord = url == stateFileURL
+                    && String(decoding: data, as: UTF8.self).contains(#""primaryStore":"shared""#)
+                let isSkipped = try failure.withLock { failure -> Bool in
+                    switch failure {
+                    case .pending where isSwitchRecord:
+                        failure = .written
+                        return !isWritten
+
+                    case .notSynchronized where url == stateFileURL:
+                        failure = .finished
+                        throw WriteFailure()
+
+                    case .pending, .written, .notSynchronized, .finished:
+                        return false
+                    }
+                }
+                if !isSkipped {
+                    try data.write(to: url, options: .atomic)
+                }
+            },
+            synchronize: { _ in
+                try failure.withLock { failure in
+                    guard failure == .written else {
+                        return
+                    }
+                    failure = .notSynchronized
+                    throw WriteFailure()
+                }
             }
         )
     }

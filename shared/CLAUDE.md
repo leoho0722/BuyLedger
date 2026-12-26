@@ -48,6 +48,7 @@ Swift 與 Kotlin 的公式並存期間，兩邊的結果要逐位相同。
 - **`MigrationMeta` 只用 `MigrationMetaKey` 列出的鍵**，新增鍵時決定清空帳本與移開資料庫之後是否保留；`MigrationIssue` 不可寫入名稱、備註與金額，主檔以 `#<位置>` 指出。值的格式要讓回退目標讀得懂，條件見根目錄 `.claude/rules/ios-data-migration.md`。
   - 描述帳本內容或哪一邊是主要來源的鍵，讀取時要以 `importCompletedAt` 或 `landedAt` 判斷是否已過時：回退用的 2.7.0 不認得新的鍵，清空與移開時會原樣保留，內容卻已經換掉。
   - 移開時會帶到新資料庫的鍵，讀不懂時不可回報失敗：新資料庫也會一直讀不出狀態。
+- **還會寫回 SwiftData 的期間，不新增持久化列舉的 case、欄位或值的格式，也不升資料庫版本**：回退用的 2.7.0 讀的是同一個檔案，讀不懂時使用者就換不回去。
 - **改了寫入規則就在同一個 PR 重錄 `repository-scenarios`，改了 checksum 的序列化就重錄 `fixtures/dataset/`**：iOS 與共用模組並存期間，兩邊的結果要相同。
 
 ## 對 Swift 公開的介面

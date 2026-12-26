@@ -72,4 +72,26 @@ struct SharedLedgerStatusTests {
         try await launch.terminate()
         try device.remove()
     }
+
+    /// 驗證還沒完成的對齊與照片找不到的訂單各自對應到自己的欄位
+    ///
+    /// - Throws: 建立裝置、寫入共用資料庫或刪除目錄失敗時丟出錯誤
+    @Test
+    func init_記錄過切換後的對齊_內容對應到各自的欄位() async throws {
+        // Given
+        let device = try MigrationTestDevice(inserting: [MigrationTestDevice.makeOrderRecord()])
+        try await device.launchAfterImport().terminate()
+        try device.setSharedMeta("alignmentBackupName", to: "alignment-1")
+        try device.setSharedMeta("ordersMissingPhotos", to: #"["A1","A2"]"#)
+
+        // When
+        let launch = await device.launch(device.makeAssembly())
+
+        // Then
+        let status = try await launch.sharedStatus()
+        #expect(status.alignmentBackupName == "alignment-1")
+        #expect(status.orderIDsMissingPhotos == ["A1", "A2"])
+        try await launch.terminate()
+        try device.remove()
+    }
 }

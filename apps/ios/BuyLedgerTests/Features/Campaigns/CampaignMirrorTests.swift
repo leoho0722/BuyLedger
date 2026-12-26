@@ -15,17 +15,22 @@ struct CampaignMirrorTests {
 
     /// 驗證每一個寫入都以相同的參數先後在兩邊各執行一次，結果相同時照樣記錄
     ///
-    /// - Parameter operation: 要執行的寫入
+    /// - Parameters:
+    ///   - operation: 要執行的寫入
+    ///   - direction: 雙寫的方向
     /// - Throws: 建立或刪除暫存目錄失敗、或寫入失敗時丟出錯誤
-    @Test(arguments: WriteOperation.allCases)
-    func service_每一個寫入_兩邊以相同的參數各執行一次(operation: WriteOperation) async throws {
-        try await SharedLedgerTestSupport.withMirroring { mirroring, writes in
+    @Test(arguments: WriteOperation.allCases, MirrorDirection.allCases)
+    func service_每一個寫入_兩邊以相同的參數各執行一次(
+        operation: WriteOperation,
+        direction: MirrorDirection
+    ) async throws {
+        try await SharedLedgerTestSupport.withMirroring(direction: direction) { mirroring, writes in
             // Given
             let log = EventLog()
             let mirror = CampaignMirror(
                 pair: MirroredPair(
-                    primary: makeService("SwiftData", log: log),
-                    secondary: makeService("共用", log: log),
+                    legacy: makeService("SwiftData", log: log),
+                    shared: makeService("共用", log: log),
                     mirroring: mirroring
                 )
             )
@@ -35,7 +40,7 @@ struct CampaignMirrorTests {
             await mirroring.coordinator.waitUntilIdle()
 
             // Then
-            #expect(log.events == ["SwiftData \(operation.event)", "共用 \(operation.event)"])
+            #expect(log.events == direction.storeNames.map { "\($0) \(operation.event)" })
             #expect(
                 writes.entries
                     == [MirroredWriteLog.Entry(operationName: operation.rawValue, outcome: .same)]
@@ -55,8 +60,8 @@ struct CampaignMirrorTests {
             let failure = SharedLedgerError.failed(diagnosticCode: "SQLITE_FULL")
             let mirror = CampaignMirror(
                 pair: MirroredPair(
-                    primary: makeService("SwiftData", log: log),
-                    secondary: makeService("共用", log: log, failure: failure),
+                    legacy: makeService("SwiftData", log: log),
+                    shared: makeService("共用", log: log, failure: failure),
                     mirroring: mirroring
                 )
             )
@@ -67,8 +72,8 @@ struct CampaignMirrorTests {
 
             // Then
             let difference = ReturnedContentDifference(
-                primaryCode: "succeeded",
-                secondaryCode: "SQLITE_FULL",
+                legacyCode: "succeeded",
+                sharedCode: "SQLITE_FULL",
                 fieldNames: []
             )
             #expect(
@@ -93,8 +98,8 @@ struct CampaignMirrorTests {
             secondary.removeCampaign = { _, _ in nil }
             let mirror = CampaignMirror(
                 pair: MirroredPair(
-                    primary: makeService("SwiftData", log: EventLog()),
-                    secondary: secondary,
+                    legacy: makeService("SwiftData", log: EventLog()),
+                    shared: secondary,
                     mirroring: mirroring
                 )
             )
@@ -105,8 +110,8 @@ struct CampaignMirrorTests {
 
             // Then
             let difference = ReturnedContentDifference(
-                primaryCode: "succeeded",
-                secondaryCode: "succeeded",
+                legacyCode: "succeeded",
+                sharedCode: "succeeded",
                 fieldNames: ["eventIdentifier"]
             )
             #expect(eventIdentifier == "E1")
@@ -121,18 +126,20 @@ struct CampaignMirrorTests {
         }
     }
 
-    /// 驗證讀取開團與提醒都只使用 SwiftData
+    // spectra-scenario: shadow-dual-write / Reading after the switch
+    /// 驗證讀取開團與提醒都只使用主要來源
     ///
+    /// - Parameter direction: 雙寫的方向
     /// - Throws: 建立或刪除暫存目錄失敗、或讀取失敗時丟出錯誤
-    @Test
-    func service_讀取_只使用SwiftData() async throws {
-        try await SharedLedgerTestSupport.withMirroring { mirroring, writes in
+    @Test(arguments: MirrorDirection.allCases)
+    func service_讀取_只使用主要來源(direction: MirrorDirection) async throws {
+        try await SharedLedgerTestSupport.withMirroring(direction: direction) { mirroring, writes in
             // Given
             let log = EventLog()
             let mirror = CampaignMirror(
                 pair: MirroredPair(
-                    primary: makeService("SwiftData", log: log),
-                    secondary: makeService("共用", log: log),
+                    legacy: makeService("SwiftData", log: log),
+                    shared: makeService("共用", log: log),
                     mirroring: mirroring
                 )
             )
@@ -143,7 +150,10 @@ struct CampaignMirrorTests {
             await mirroring.coordinator.waitUntilIdle()
 
             // Then
-            #expect(log.events == ["SwiftData fetchCampaigns", "SwiftData fetchReminderLinks"])
+            let primaryName = direction.storeNames[0]
+            #expect(
+                log.events == ["\(primaryName) fetchCampaigns", "\(primaryName) fetchReminderLinks"]
+            )
             #expect(writes.entries == [])
         }
     }
@@ -177,8 +187,8 @@ struct CampaignMirrorTests {
             // Given
             let mirror = CampaignMirror(
                 pair: MirroredPair(
-                    primary: makeReadingService(campaignIDs: ["C2", "C1"], reminderSeconds: 100),
-                    secondary: makeReadingService(
+                    legacy: makeReadingService(campaignIDs: ["C2", "C1"], reminderSeconds: 100),
+                    shared: makeReadingService(
                         campaignIDs: comparison.campaignIDs,
                         reminderSeconds: comparison.reminderSeconds
                     ),
@@ -304,8 +314,8 @@ private extension CampaignMirrorTests.ReadComparison {
             }
             return .different(
                 ReturnedContentDifference(
-                    primaryCode: "succeeded",
-                    secondaryCode: "succeeded",
+                    legacyCode: "succeeded",
+                    sharedCode: "succeeded",
                     fieldNames: fieldNames
                 )
             )

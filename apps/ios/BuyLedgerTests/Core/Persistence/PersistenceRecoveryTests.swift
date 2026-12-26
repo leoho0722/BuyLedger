@@ -47,7 +47,7 @@ struct PersistenceRecoveryTests {
     ///
     /// - Throws: 測試目錄建立、舊版資料庫建立或檔案讀取失敗時丟出錯誤；建立後檔案組合不符時由 `#require` 丟出
     @Test
-    func makeBootstrapForTesting_資料庫無法遷移_原地保留資料庫() throws {
+    func makeBootstrap_資料庫無法遷移_原地保留資料庫() throws {
         // Given
         let sourceDirectory = try prepareDirectory(named: "below-migration-floor")
         let storeURL = sourceDirectory.appendingPathComponent("BuyLedger.store")
@@ -74,7 +74,7 @@ struct PersistenceRecoveryTests {
 
         // When
         let bootstrap = TestContainerCreationLock.withLock {
-            PersistenceContainer.makeBootstrapForTesting(storeURL: storeURL)
+            PersistenceContainer.makeBootstrap(storeURL: storeURL)
         }
 
         // Then
@@ -88,20 +88,6 @@ struct PersistenceRecoveryTests {
 
         // 保留容器以避免 SQLite 釋放時 checkpoint 並刪除 -wal／-shm，造成檔案比對失真
         withExtendedLifetime(sourceContainer) {}
-    }
-
-    /// 驗證連續取用 `bootstrap` 都回傳同一個 `ModelContainer`，容器在 process 內只建立一次
-    @Test
-    func bootstrap_連續存取_回傳同一容器() {
-        // Given
-
-        // When
-        let (first, second) = TestContainerCreationLock.withLock {
-            (PersistenceContainer.bootstrap.container, PersistenceContainer.bootstrap.container)
-        }
-
-        // Then
-        #expect(first === second)
     }
 
     /// 驗證資料庫父目錄不存在時，建立目錄並回傳持久化容器

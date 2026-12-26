@@ -42,7 +42,8 @@ struct LedgerComparisonPhotoTests {
         await coordinator.resume(settlingThrough: baseline.baseline)
 
         // Then
-        #expect(result == LedgerComparisonResult(outcome: .matched, issues: []))
+        #expect(result.outcome == .matched)
+        #expect(result.issues == [])
         await coordinator.waitUntilIdle()
         #expect(coordinator.suspicion == nil)
         #expect(try await launch.sharedChecksum() == device.legacyChecksum())
@@ -77,7 +78,8 @@ struct LedgerComparisonPhotoTests {
             reference: "A0001",
             detail: "photos"
         )
-        #expect(result == LedgerComparisonResult(outcome: .mismatched, issues: [expectedIssue]))
+        #expect(result.outcome == .mismatched)
+        #expect(result.issues == [expectedIssue])
         try await launch.terminate()
         try device.remove()
     }

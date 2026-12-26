@@ -10,11 +10,11 @@ struct ReturnedContentDifference: Equatable, Sendable {
 
     // MARK: - Properties
 
-    /// 主要來源的結果代碼
-    let primaryCode: String
+    /// SwiftData 的結果代碼
+    let legacyCode: String
 
-    /// 第二個資料庫的結果代碼
-    let secondaryCode: String
+    /// 共用資料庫的結果代碼
+    let sharedCode: String
 
     /// 內容不同的欄位；代碼已經不同時是空的
     let fieldNames: [String]
@@ -47,7 +47,7 @@ extension ReturnedContentDifference {
     /// - Parameter operationName: 操作名稱
     /// - Returns: 操作名稱、兩邊的結果代碼與不同的欄位名稱
     func detail(of operationName: String) -> String {
-        "\(operationName) source=\(primaryCode) shared=\(secondaryCode) "
+        "\(operationName) source=\(legacyCode) shared=\(sharedCode) "
             + "fields=\(fieldNames.joined(separator: ","))"
     }
 

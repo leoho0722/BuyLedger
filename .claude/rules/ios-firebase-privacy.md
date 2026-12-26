@@ -10,7 +10,7 @@ paths:
 
 # iOS Firebase、隱私清單與簽署設定
 
-- **Firebase 只作崩潰與使用分析的遙測底座**，App 純本機 (資料唯一來源為 SwiftData，CloudKit `.disabled`)；連結的產品以 `project.xcproj` 為準。
+- **Firebase 只作崩潰與使用分析的遙測底座**，App 純本機 (帳本只存在裝置上的共用資料庫與 SwiftData，CloudKit `.disabled`)；連結的產品以 `project.xcproj` 為準。
     - `GoogleService-Info.plist` 放在 `BuyLedger/Resources/` (gitignored)。
     - 已連結的產品即使只用 SDK 預設收集也刻意保留，是否縮減由使用者重新評估。
 - **改動 Firebase 產品組合時同步更新 `PrivacyInfo.xcprivacy`**：`NSPrivacyCollectedDataTypes` 與 `NSPrivacyTrackingDomains` 要與實際連結的產品逐項相符，不多不漏 (`PrivacyManifestTests` 守門)。

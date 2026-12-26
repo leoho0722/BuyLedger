@@ -31,4 +31,20 @@ enum LaunchStep: CaseIterable, Hashable, Sendable {
 
     /// 把共用資料庫的資料寫回 SwiftData
     case land
+
+    /// 確認兩邊相同之後，改以共用資料庫為主
+    case switchPrimary
+
+    /// 把狀態檔的切換時間補寫進共用資料庫，並清除沒有完成的落地
+    case repairSwitchRecord
+}
+
+// MARK: - Computed Properties
+
+extension LaunchStep {
+
+    /// 要顯示準備中的畫面；這些步驟另外計算中斷的次數，不算在開啟共用資料庫的次數內
+    var isLengthy: Bool {
+        self == .land || self == .switchPrimary
+    }
 }

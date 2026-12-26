@@ -24,6 +24,7 @@ struct CurrencyMetadataServicePreviewTests {
         }
         let service = withDependencies {
             $0.buyLedgerDatabase = database
+            $0.ledgerMirroring = nil
         } operation: {
             CurrencyMetadataService.previewValue
         }
@@ -49,6 +50,7 @@ struct CurrencyMetadataServicePreviewTests {
         }
         let service = withDependencies {
             $0.buyLedgerDatabase = database
+            $0.ledgerMirroring = nil
             $0.httpClient = httpClient
             $0.appConfigurationStore = configurationStore
         } operation: {

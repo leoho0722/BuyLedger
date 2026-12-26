@@ -100,11 +100,7 @@ struct MigrationInterruptionTests {
         try device.setSharedMeta("landingBackupName", to: backupName)
         let checksum = try await device.legacyChecksum()
         try await stop.interruptContinuation(on: device, reason: reason)
-        let progress = ContinuationStop.Progress(
-            primaryStore: device.state?.primaryStore,
-            isMoveAsidePending: device.state?.pendingMoveAsideDirectoryName != nil,
-            movedAsideCount: try device.movedAsideDirectoryNames().count
-        )
+        let progress = try ContinuationStop.Progress(device)
         let relaunchTime = MigrationTestDevice.landingTime.addingTimeInterval(60)
 
         // When

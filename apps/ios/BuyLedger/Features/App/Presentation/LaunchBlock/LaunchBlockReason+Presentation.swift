@@ -65,14 +65,16 @@ extension LaunchBlockReason {
         }
     }
 
-    /// 除了重試以外的處理方式；說明已經要求安裝較新的版本，或不必換版本時為 `nil`
+    /// SwiftData 正常開啟時的補充說明；畫面使用 `LaunchBlock` 的 `hint`
     var hint: LocalizedStringResource? {
         switch self {
-        case .newerState, .stateFileUnavailable, .sharedUnavailable(.newerSchema),
-             .legacyStoreEmpty:
+        case .newerState, .stateFileUnavailable, .insufficientSpace, .legacyStoreEmpty:
             nil
 
-        case .insufficientSpace, .sharedUnavailable, .landingFailed:
+        case .sharedUnavailable:
+            "launch.block.message.filesKept"
+
+        case .landingFailed:
             "launch.block.message.newerVersionHint"
         }
     }
@@ -172,6 +174,9 @@ extension LaunchBlockReason {
 
         case (.continueWithLegacyStore, _):
             "launch.block.button.continueWithLegacyData"
+
+        case (.recoverLegacyStore, _):
+            "common.general.label.continueBlankDatabase"
 
         case (.restoreFromSharedStore, _):
             "launch.block.button.restoreOrders"

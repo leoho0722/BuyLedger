@@ -75,7 +75,7 @@ struct LaunchOptions {
     var readDelaySeconds: Int = 8
 
     /// 啟動時的資料遷移要做到哪裡
-    var migration: Migration = .disabled
+    var migration: Migration = .switched
 }
 
 // MARK: - Nested Types
@@ -203,11 +203,14 @@ extension LaunchOptions {
     /// 啟動時的資料遷移，`rawValue` 對齊 App 端 `BLUITestMigration`
     enum Migration: String {
 
+        /// 啟動時匯入完成，並改以共用資料庫為主
+        case switched
+
+        /// 啟動時匯入完成，仍以 SwiftData 為主
+        case notSwitched
+
         /// 不匯入
         case disabled
-
-        /// 啟動時匯入完成
-        case completed
     }
 }
 
@@ -269,7 +272,7 @@ extension LaunchOptions {
         if shouldKeepViewAnimations {
             arguments.append("-BLUITestKeepViewAnimations")
         }
-        if migration != .disabled {
+        if migration != .switched {
             arguments += ["-BLUITestMigration", migration.rawValue]
         }
 

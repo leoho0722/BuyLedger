@@ -14,7 +14,7 @@ paths:
 ## 容器與注入
 
 - **容器共用、Service 注入與 `liveValue` 不 seed 的規則在 `apps/ios/CLAUDE.md` 的「環境相依性與依賴注入」**。
-- **KMP 遷移期間，`OrderService`、`CampaignService` 與 `LookupService` 的 `liveValue` 一律由 `<Feature>Mirror` 組成**：讀寫 SwiftData 的實作寫在 Service 主檔的 `.swiftData(database:)`，共用資料庫的寫在 `Shared<Feature>Adapter`，由鏡像先寫前者再在背景重做後者；新增或修改操作時兩邊與其他要一起補的項目見 [`ios-data-migration.md`](ios-data-migration.md)。
+- **KMP 遷移期間，`OrderService`、`CampaignService` 與 `LookupService` 的 `liveValue` 一律由 `<Feature>Mirror` 組成**：讀寫 SwiftData 的實作寫在 Service 主檔的 `.swiftData(database:)`，共用資料庫的寫在 `Shared<Feature>Adapter`；由鏡像依主要來源決定先寫哪一邊，再在背景重做另一邊，讀取一律來自主要來源；新增或修改操作時兩邊與其他要一起補的項目見 [`ios-data-migration.md`](ios-data-migration.md)。
 - **持久層是普通 `actor` 的 `BuyLedgerDatabase`，不用 `@ModelActor`**：macro 綁定單一長命 `modelContext`，正是 save 失敗後殘留的成因 (見「訂單寫入」)；`@ModelActor` 的 init 還帶 main actor 隔離，只能在 `async` context 建立，同步的 computed `liveValue` 無法建立它。
 
 ## 訂單寫入
@@ -27,7 +27,7 @@ paths:
     - closure 是同步的，網路、行事曆、使用者確認等 `await` 步驟留在 Service 或 Feature，分成多次 `read`／`write`：`refreshIfStale`、付款方式更正 (確認前讀筆數、確認後寫入)、行事曆都不是單一交易。
     - 改動 `BuyLedgerDatabase` 的 context 生命週期或錯誤處理後跑 `OrderServiceResidueTests` 與 `CampaignServiceTests` 的 `renameCampaign_訂單更新儲存失敗後_改名不帶入失敗欄位`。
 - **資料表沒有唯一性約束，「查撞號再插入」必須在同一個 `write` closure 內完成**：`BuyLedgerDatabase` 是 actor 且 closure 同步執行，其他寫入插不進查詢與插入之間；拆成兩次呼叫會讓同編號並發寫入各自查無、各自插入。
-    - live 只有一個 `BuyLedgerDatabase` 實例 (依賴快取只求值一次 `BuyLedgerDatabaseKey.liveValue`)，Service 內不另建；`OrderServiceTests` 與 `OrderServiceConcurrencyTests` 守門。
+    - live 只有一個 `BuyLedgerDatabase` 實例 (由 `LaunchPersistence.makeDatabase()` 建立一次後注入，漏了注入就直接中止)，Service 內不另建；`MigrationOwnershipScanTests` 守門開啟的位置，`OrderServiceConcurrencyTests` 只驗證共用同一個實例時不撞號。
 - **`LedgerOrder.id` 存完整長度的隨機識別碼，不截短**；需要短碼顯示時用 `LedgerOrder.displayID`。
 - **`LedgerOrder` 是 immutable struct**：改欄位用 `rebuilt(...)` 只帶要改的欄位重建整筆 (參考 `renaming*`／`removingCampaign` 系列擴充方法)。
     - 新增 stored property 時同步補 `rebuilt` 的參數，並在 `LedgerOrderRebuildTests.makeOrder` 給非預設值：漏補時新欄位每次重建都靜默回到預設值，`makeOrder` 只用預設值時測試抓不到。
@@ -94,7 +94,8 @@ paths:
 
 ## Schema 與遷移
 
-- **KMP 遷移期間不新增 SwiftData 版本，也不改任何保留版本的形狀，target 停在 V19**：匯入、雙寫與寫回都對應 V19 的形狀，改一次就三處都要跟著改。這段期間的新欄位只加在共用資料庫，而且要等它成為主要來源之後。
+- **KMP 遷移期間不新增 SwiftData 版本，也不改任何保留版本的形狀，target 停在 V19**：匯入、雙寫與寫回都對應 V19 的形狀，改一次就三處都要跟著改。這段期間的新欄位只加在共用資料庫，而且要等停止寫回 SwiftData 之後：在那之前，新欄位的值寫不回去，換回 2.7.0 就會遺失。
+    - 落盤 enum 與內嵌值型別同樣不新增 case、欄位或值的格式，兩邊與 Kotlin 端都一樣：2.7.0 讀不懂的那筆訂單會整筆讀取失敗。
 - **改 schema 前先 invoke `/swiftdata-schema-migration`**：schema 全定義在 `Core/Persistence/Database/BuyLedgerSchema.swift` (`VersionedSchema` + `BuyLedgerMigrationPlan`)，目前的 floor 與 target 以 `BuyLedgerMigrationPlan.schemas` 為準。
 - **top-level `@Model` 要改形狀時，每個引用它的保留版本 (含 floor) 先各自凍結一份內嵌 shadow，不只上一版**：target 的 `models` 引用 top-level `@Model`，沒改過形狀的型別可由多個版本共用 top-level (各版本引用的是 shadow 還是 top-level 看 `BuyLedgerSchema.swift` 各版本的 `models`；`SchemaShapeGuardTests` 的字面值在兩者形狀相同時一樣，分不出來)；直接改 top-level 會破壞仍引用它的舊版指紋、導致遷移失敗。
     - 凍結後檢查在該版本 context 內執行的遷移程式 (`BuyLedgerMigrationPlan.stages` 的 closure 與 `Core/Persistence/Database/` 的遷移專用 Records)，對該型別的引用改成該版本的 shadow：只用到型別名稱的引用 (`FetchDescriptor<X>`、`X(name:)`) 改形狀後照樣編得過，形狀守門也不檢查這裡。
@@ -131,5 +132,5 @@ paths:
 - **移除舊版本會抬高 floor，單向不可逆**：停在低於新 floor 的 store 會失去遷移路徑 (啟動時保留原始檔案並顯示阻斷式復原畫面)。
     - 只在確定沒有 store 停在被移除版本時才可移除，這個前提由使用者確認：提議前列出被移除版本最後作為 target 的發行版與日期、保留它的維護成本；agent 不自行認定前提成立，也不預設不可行。
     - 「已在 target 就安全」是單一裝置的結論，建立在 CloudKit `.disabled` 上；啟用同步前要重新評估。
-- **store 開不起來時保留檔案、退到 in-memory 並阻斷正常介面**：恢復資料要補正確的 migration stage，或經使用者確認後搬移 store 改用空白資料庫 (`PersistenceFailureFeature`)。
+- **store 開不起來時保留檔案、退到 in-memory；SwiftData 是主要來源時阻斷正常介面**，以共用資料庫為主時照常使用但停止寫回，任何資料都不可寫進這個 in-memory 容器：恢復資料要補正確的 migration stage，或經使用者確認後搬移 store 改用空白資料庫 (`PersistenceFailureFeature`)。
     - 搬移走 `PersistenceRecoveryService.quarantineStore`，由 `BuyLedgerDatabase.quarantineStore()` 依建立時給定的 `StoreLocation` 處理 (production 為 `.applicationSupport`)，不從 container 推斷：降級後 container 是 in-memory，仍要能隔離磁碟上的 store。

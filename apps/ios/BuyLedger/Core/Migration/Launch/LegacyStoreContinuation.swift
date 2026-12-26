@@ -20,7 +20,7 @@ struct LegacyStoreContinuation: Sendable {
     let preparer: LedgerPreparer
 
     /// 改變主要來源之前的冷備份
-    let backup: LandingBackup
+    let backup: LegacyStoreBackup
 
     /// 取得目前時間
     let now: @Sendable () -> Date

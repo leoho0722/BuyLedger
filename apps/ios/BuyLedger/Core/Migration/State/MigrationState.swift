@@ -30,6 +30,9 @@ struct MigrationState: Equatable, Sendable {
 
     /// 連續幾次匯入開始之後沒有結束，例如 App 在匯入中途被關閉
     var unfinishedImportCount = 0
+
+    /// 上一次中止的切換當時 SwiftData 的資料集 checksum，沒有中止過或已經切換時為 `nil`
+    var lastSwitchAttemptSourceChecksum: String?
 }
 
 // MARK: - Nested Types
@@ -62,6 +65,9 @@ extension MigrationState {
 
         /// 連續沒有結束的匯入次數
         case unfinishedImportCount
+
+        /// 上一次中止的切換當時的 checksum
+        case lastSwitchAttemptSourceChecksum
     }
 }
 
@@ -100,5 +106,9 @@ extension MigrationState: Decodable {
             Int.self,
             forKey: .unfinishedImportCount
         ) ?? 0
+        lastSwitchAttemptSourceChecksum = try container.decodeIfPresent(
+            String.self,
+            forKey: .lastSwitchAttemptSourceChecksum
+        )
     }
 }

@@ -15,17 +15,22 @@ struct LookupMirrorTests {
 
     /// 驗證每一個寫入都以相同的參數先後在兩邊各執行一次，結果相同時照樣記錄
     ///
-    /// - Parameter operation: 要執行的寫入
+    /// - Parameters:
+    ///   - operation: 要執行的寫入
+    ///   - direction: 雙寫的方向
     /// - Throws: 建立或刪除暫存目錄失敗、或寫入失敗時丟出錯誤
-    @Test(arguments: WriteOperation.allCases)
-    func service_每一個寫入_兩邊以相同的參數各執行一次(operation: WriteOperation) async throws {
-        try await SharedLedgerTestSupport.withMirroring { mirroring, writes in
+    @Test(arguments: WriteOperation.allCases, MirrorDirection.allCases)
+    func service_每一個寫入_兩邊以相同的參數各執行一次(
+        operation: WriteOperation,
+        direction: MirrorDirection
+    ) async throws {
+        try await SharedLedgerTestSupport.withMirroring(direction: direction) { mirroring, writes in
             // Given
             let log = EventLog()
             let mirror = LookupMirror(
                 pair: MirroredPair(
-                    primary: makeService("SwiftData", log: log),
-                    secondary: makeService("共用", log: log),
+                    legacy: makeService("SwiftData", log: log),
+                    shared: makeService("共用", log: log),
                     mirroring: mirroring
                 )
             )
@@ -35,7 +40,7 @@ struct LookupMirrorTests {
             await mirroring.coordinator.waitUntilIdle()
 
             // Then
-            #expect(log.events == ["SwiftData \(operation.event)", "共用 \(operation.event)"])
+            #expect(log.events == direction.storeNames.map { "\($0) \(operation.event)" })
             #expect(
                 writes.entries
                     == [MirroredWriteLog.Entry(operationName: operation.rawValue, outcome: .same)]
@@ -55,8 +60,8 @@ struct LookupMirrorTests {
             let failure = SharedLedgerError.failed(diagnosticCode: "SQLITE_FULL")
             let mirror = LookupMirror(
                 pair: MirroredPair(
-                    primary: makeService("SwiftData", log: log),
-                    secondary: makeService("共用", log: log, failure: failure),
+                    legacy: makeService("SwiftData", log: log),
+                    shared: makeService("共用", log: log, failure: failure),
                     mirroring: mirroring
                 )
             )
@@ -67,8 +72,8 @@ struct LookupMirrorTests {
 
             // Then
             let difference = ReturnedContentDifference(
-                primaryCode: "succeeded",
-                secondaryCode: "SQLITE_FULL",
+                legacyCode: "succeeded",
+                sharedCode: "SQLITE_FULL",
                 fieldNames: []
             )
             #expect(
@@ -94,8 +99,8 @@ struct LookupMirrorTests {
             let failure = SharedLedgerError.failed(diagnosticCode: "primaryFailed")
             let mirror = LookupMirror(
                 pair: MirroredPair(
-                    primary: makeService("SwiftData", log: log, failure: failure),
-                    secondary: makeService("共用", log: log),
+                    legacy: makeService("SwiftData", log: log, failure: failure),
+                    shared: makeService("共用", log: log),
                     mirroring: mirroring
                 )
             )
@@ -126,7 +131,7 @@ struct LookupMirrorTests {
             var secondary = makeService("共用", log: EventLog())
             secondary.updateFeeItem = { _, _, _ in comparison.secondary }
             let mirror = LookupMirror(
-                pair: MirroredPair(primary: primary, secondary: secondary, mirroring: mirroring)
+                pair: MirroredPair(legacy: primary, shared: secondary, mirroring: mirroring)
             )
 
             // When
@@ -158,8 +163,8 @@ struct LookupMirrorTests {
             primary.applyPaymentMethodEdit = { _, _, _ in nil }
             let mirror = LookupMirror(
                 pair: MirroredPair(
-                    primary: primary,
-                    secondary: makeService("共用", log: EventLog()),
+                    legacy: primary,
+                    shared: makeService("共用", log: EventLog()),
                     mirroring: mirroring
                 )
             )
@@ -174,8 +179,8 @@ struct LookupMirrorTests {
 
             // Then
             let difference = ReturnedContentDifference(
-                primaryCode: "unchanged",
-                secondaryCode: "succeeded",
+                legacyCode: "unchanged",
+                sharedCode: "succeeded",
                 fieldNames: []
             )
             #expect(catalog == nil)
@@ -195,18 +200,20 @@ struct LookupMirrorTests {
         }
     }
 
-    /// 驗證讀取目錄與計算訂單數都只使用 SwiftData
+    // spectra-scenario: shadow-dual-write / Reading after the switch
+    /// 驗證讀取目錄與計算訂單數都只使用主要來源
     ///
+    /// - Parameter direction: 雙寫的方向
     /// - Throws: 建立或刪除暫存目錄失敗、或讀取失敗時丟出錯誤
-    @Test
-    func service_讀取_只使用SwiftData() async throws {
-        try await SharedLedgerTestSupport.withMirroring { mirroring, writes in
+    @Test(arguments: MirrorDirection.allCases)
+    func service_讀取_只使用主要來源(direction: MirrorDirection) async throws {
+        try await SharedLedgerTestSupport.withMirroring(direction: direction) { mirroring, writes in
             // Given
             let log = EventLog()
             let mirror = LookupMirror(
                 pair: MirroredPair(
-                    primary: makeService("SwiftData", log: log),
-                    secondary: makeService("共用", log: log),
+                    legacy: makeService("SwiftData", log: log),
+                    shared: makeService("共用", log: log),
                     mirroring: mirroring
                 )
             )
@@ -217,7 +224,8 @@ struct LookupMirrorTests {
             await mirroring.coordinator.waitUntilIdle()
 
             // Then
-            #expect(log.events == ["SwiftData fetchCatalog", "SwiftData countOrders(轉帳)"])
+            let primaryName = direction.storeNames[0]
+            #expect(log.events == ["\(primaryName) fetchCatalog", "\(primaryName) countOrders(轉帳)"])
             #expect(writes.entries == [])
         }
     }
@@ -261,12 +269,12 @@ struct LookupMirrorTests {
             // Given
             let mirror = LookupMirror(
                 pair: MirroredPair(
-                    primary: makeReadingService(
+                    legacy: makeReadingService(
                         paymentMethods: ["轉帳", "現金"],
                         failedKinds: [],
                         orderCounts: ["轉帳": 1, "現金": 2]
                     ),
-                    secondary: makeReadingService(
+                    shared: makeReadingService(
                         paymentMethods: comparison.paymentMethods,
                         failedKinds: comparison.failedKinds,
                         orderCounts: comparison.orderCounts
@@ -503,8 +511,8 @@ private extension LookupMirrorTests.ResultComparison {
                 primary: written(),
                 secondary: .rejected(.nameAlreadyUsed),
                 expectedDifference: ReturnedContentDifference(
-                    primaryCode: "succeeded",
-                    secondaryCode: "rejected.nameAlreadyUsed",
+                    legacyCode: "succeeded",
+                    sharedCode: "rejected.nameAlreadyUsed",
                     fieldNames: []
                 )
             ),
@@ -513,8 +521,8 @@ private extension LookupMirrorTests.ResultComparison {
                 primary: .rejected(.invalidValue(.emptyName)),
                 secondary: .rejected(.nameAlreadyUsed),
                 expectedDifference: ReturnedContentDifference(
-                    primaryCode: "rejected.emptyName",
-                    secondaryCode: "rejected.nameAlreadyUsed",
+                    legacyCode: "rejected.emptyName",
+                    sharedCode: "rejected.nameAlreadyUsed",
                     fieldNames: []
                 )
             ),
@@ -523,8 +531,8 @@ private extension LookupMirrorTests.ResultComparison {
                 primary: .rejected(.calculationLocked(referencingOrderSources: ["官網"])),
                 secondary: .rejected(.calculationLocked(referencingOrderSources: ["門市"])),
                 expectedDifference: ReturnedContentDifference(
-                    primaryCode: "rejected.calculationLocked",
-                    secondaryCode: "rejected.calculationLocked",
+                    legacyCode: "rejected.calculationLocked",
+                    sharedCode: "rejected.calculationLocked",
                     fieldNames: ["rejection"]
                 )
             ),
@@ -569,8 +577,8 @@ private extension LookupMirrorTests.ResultComparison {
     /// - Returns: 不同的地方
     static func difference(in fieldName: String) -> ReturnedContentDifference {
         ReturnedContentDifference(
-            primaryCode: "succeeded",
-            secondaryCode: "succeeded",
+            legacyCode: "succeeded",
+            sharedCode: "succeeded",
             fieldNames: [fieldName]
         )
     }
@@ -586,8 +594,8 @@ private extension LookupMirrorTests.ReadComparison {
             }
             return .different(
                 ReturnedContentDifference(
-                    primaryCode: "succeeded",
-                    secondaryCode: "succeeded",
+                    legacyCode: "succeeded",
+                    sharedCode: "succeeded",
                     fieldNames: fieldNames
                 )
             )

@@ -21,12 +21,12 @@ extension LookupMirror {
     /// 以兩個資料庫建立；寫在 extension 才能保留合成的 memberwise init
     ///
     /// - Parameters:
-    ///   - database: 主要來源的資料庫
-    ///   - mirroring: 在共用資料庫重做寫入的方式
+    ///   - database: SwiftData 的資料庫
+    ///   - mirroring: 決定先後順序並在第二個資料庫重做的方式
     init(database: any BuyLedgerDatabaseProtocol, mirroring: LedgerMirroring) {
         pair = MirroredPair(
-            primary: .swiftData(database: database),
-            secondary: SharedLookupAdapter(environment: mirroring.environment).service,
+            legacy: .swiftData(database: database),
+            shared: SharedLookupAdapter(environment: mirroring.environment).service,
             mirroring: mirroring
         )
     }
@@ -39,7 +39,11 @@ extension LookupMirror {
     /// 讀取只用主要來源，寫入在兩邊各做一次的主檔 Service
     var service: LookupService {
         LookupService(
-            fetchCatalog: pair.primary.fetchCatalog,
+            fetchCatalog: {
+                await pair.read { service in
+                    await service.fetchCatalog()
+                }
+            },
             addItem: { kind, addition throws(PersistenceError) in
                 try await writeReturningCatalog("addItem") { service throws(PersistenceError) in
                     try await service.addItem(kind, addition)
@@ -58,7 +62,11 @@ extension LookupMirror {
                     try await service.renameItem(kind, rename)
                 }
             },
-            countOrders: pair.primary.countOrders,
+            countOrders: { paymentMethod throws(PersistenceError) in
+                try await pair.read { service throws(PersistenceError) in
+                    try await service.countOrders(paymentMethod)
+                }
+            },
             applyPaymentMethodEdit: { originalName, newName, flags throws(PersistenceError) in
                 try await pair.write(
                     "applyPaymentMethodEdit",

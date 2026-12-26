@@ -7,6 +7,7 @@
 
 import BuyLedgerShared
 import BuyLedgerSharedData
+import ComposableArchitecture
 import Foundation
 import Testing
 
@@ -209,6 +210,119 @@ struct SharedOrderAdapterTests {
         }
     }
 
+    // spectra-scenario: order-photo-attachments / Collection read from the shared database opens no photo file
+    /// 驗證兩個照片檔都不見時整批讀取仍然成功，訂單的照片是空的
+    ///
+    /// - Throws: 建立或使用共用資料庫、或刪除照片檔失敗時丟出錯誤
+    @Test
+    func fetchOrders_照片檔都不在_讀出沒有照片的訂單() async throws {
+        try await withService { service, stagingDirectory in
+            // Given
+            let photos = [Data([1]), Data([2])]
+            try await service.createOrder(
+                OrderServiceTestSupport.makeOrder(id: "A1", photos: photos)
+            )
+            for photo in photos {
+                try FileManager.default.removeItem(
+                    at: stagingDirectory.deletingLastPathComponent().appending(path: photo.sha256)
+                )
+            }
+
+            // When
+            let orders = try await service.fetchOrders()
+
+            // Then
+            #expect(orders == [OrderServiceTestSupport.makeOrder(id: "A1", photos: [])])
+        }
+    }
+
+    /// 驗證取得照片位置之後檔案剛好被換掉時，重新取得位置並讀出新的照片
+    ///
+    /// - Throws: 建立或使用共用資料庫失敗時丟出錯誤
+    @Test
+    func fetchOrderPhotos_讀取途中照片被換掉_讀出新的照片() async throws {
+        try await SharedLedgerTestSupport.withLedger { environment in
+            // Given
+            let readCount = LockIsolated(0)
+            var adapter = SharedOrderAdapter(environment: environment, makeUUID: { UUID() })
+            adapter.readFile = { url in
+                let isFirstRead = readCount.withValue { count in
+                    count += 1
+                    return count == 1
+                }
+                if isFirstRead {
+                    throw CocoaError(.fileReadNoSuchFile)
+                }
+                return try Data(contentsOf: url)
+            }
+            let service = adapter.service
+            try await service.createOrder(
+                OrderServiceTestSupport.makeOrder(id: "A1", photos: [Data([1]), Data([2])])
+            )
+
+            // When
+            let photos = try await service.fetchOrderPhotos("A1")
+
+            // Then
+            #expect(photos == [Data([1]), Data([2])])
+            #expect(readCount.value == 3)
+        }
+    }
+
+    /// 驗證檔案一直讀不出來時只重試一次就回報失敗
+    ///
+    /// - Throws: 建立或使用共用資料庫失敗時丟出錯誤
+    @Test
+    func fetchOrderPhotos_檔案一直讀不出來_重試一次後失敗() async throws {
+        try await SharedLedgerTestSupport.withLedger { environment in
+            // Given
+            let readCount = LockIsolated(0)
+            var adapter = SharedOrderAdapter(environment: environment, makeUUID: { UUID() })
+            adapter.readFile = { _ in
+                readCount.withValue { $0 += 1 }
+                throw CocoaError(.fileReadNoPermission)
+            }
+            let service = adapter.service
+            try await service.createOrder(
+                OrderServiceTestSupport.makeOrder(id: "A1", photos: [Data([1])])
+            )
+
+            // When
+            let error = await #expect(throws: PersistenceError.self) {
+                try await service.fetchOrderPhotos("A1")
+            }
+
+            // Then
+            #expect(error?.resultCode == "photoFileUnreadable")
+            #expect(readCount.value == 2)
+        }
+    }
+
+    // spectra-scenario: primary-store-switch / Opening an order whose photo file is damaged
+    /// 驗證照片檔的內容毀損而大小相同時讀取失敗，不把毀損的內容當成照片
+    ///
+    /// - Throws: 建立或使用共用資料庫失敗時丟出錯誤
+    @Test
+    func fetchOrderPhotos_檔案內容毀損而大小相同_讀取失敗() async throws {
+        try await withService { service, stagingDirectory in
+            // Given
+            try await service.createOrder(
+                OrderServiceTestSupport.makeOrder(id: "A1", photos: [Data([1]), Data([2])])
+            )
+            let photoURL = stagingDirectory.deletingLastPathComponent()
+                .appending(path: Data([2]).sha256)
+            try Data([9]).write(to: photoURL)
+
+            // When
+            let error = await #expect(throws: PersistenceError.self) {
+                try await service.fetchOrderPhotos("A1")
+            }
+
+            // Then
+            #expect(error?.resultCode == "photoFileUnreadable")
+        }
+    }
+
     /// 驗證照片檔不見時讀取照片失敗，不回傳其餘的照片
     ///
     /// - Throws: 建立或使用共用資料庫失敗時丟出錯誤
@@ -229,7 +343,7 @@ struct SharedOrderAdapterTests {
             }
 
             // Then
-            #expect(error?.resultCode == "photoCorruption")
+            #expect(error?.resultCode == "photoFileUnreadable")
         }
     }
 

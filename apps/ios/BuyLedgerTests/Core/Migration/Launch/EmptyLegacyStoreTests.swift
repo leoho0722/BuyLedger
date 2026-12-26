@@ -98,6 +98,102 @@ struct EmptyLegacyStoreTests {
         try device.remove()
     }
 
+    /// 驗證以共用資料庫為主的版本選擇還原後直接切換，由對齊填回 SwiftData 的訂單、照片與主檔，也保留幣別清單
+    ///
+    /// - Parameter unfinishedImportCount: 還原之前沒有結束的匯入次數，5 次時不再自動匯入
+    /// - Throws: 建立裝置、讀寫任何一個資料庫或刪除目錄失敗時丟出錯誤
+    @Test(arguments: [0, 5])
+    func perform_以共用資料庫為主的版本選擇還原_切換後填回全部資料(
+        unfinishedImportCount: Int
+    ) async throws {
+        // Given
+        let device = try await makeDeviceWithoutLegacyRecords()
+        try device.insert(
+            [CurrencyMetadataRecord(code: "TWD", lastUpdated: MigrationTestDevice.launchTime)]
+        )
+        let stateStore = makeStateStore(of: device)
+        for _ in 0..<unfinishedImportCount {
+            try stateStore.recordImportStart()
+        }
+        let launch = await device.launchSharedBuildNextDay()
+
+        // When
+        let mode = await launch.perform(makeRequest(.restoreFromSharedStore))
+
+        // Then
+        #expect(launch.status.gate == .ready)
+        #expect(mode == .sharedPrimary)
+        #expect(device.state?.primaryStore == .shared)
+        #expect(try device.legacyPhotos() == expectedPhotos)
+        #expect(try await launch.sharedStatus().orderCount == 12)
+        #expect(try await device.legacyChecksum() == launch.sharedChecksum())
+        #expect(device.alignmentSummaries.map(\.outcomeCode) == ["aligned"])
+        #expect(try device.alignmentBackupNames().count == 1)
+        #expect(launch.operations.coordinator.permission == .shadow)
+        #expect(try device.sharedCurrencyCodes() == ["TWD"])
+        try await launch.terminate()
+        try device.remove()
+    }
+
+    /// 驗證幣別清單複製失敗時仍然還原；幣別可以重新下載，訂單不行
+    ///
+    /// - Throws: 建立裝置、讀寫任何一個資料庫或刪除目錄失敗時丟出錯誤
+    @Test
+    func perform_幣別清單複製失敗_仍然還原全部資料() async throws {
+        // Given
+        let device = try await makeDeviceWithoutLegacyRecords()
+        // 來源沒有幣別時不會寫入，失敗的路徑就走不到
+        try device.insert(
+            [CurrencyMetadataRecord(code: "TWD", lastUpdated: MigrationTestDevice.launchTime)]
+        )
+        try device.rejectSharedCurrencies()
+        let launch = await device.launchSharedBuildNextDay()
+
+        // When
+        let mode = await launch.perform(makeRequest(.restoreFromSharedStore))
+
+        // Then
+        #expect(launch.status.gate == .ready)
+        #expect(mode == .sharedPrimary)
+        #expect(try device.sharedCurrencyCodes() == [])
+        #expect(try device.legacyPhotos() == expectedPhotos)
+        #expect(try await device.legacyChecksum() == launch.sharedChecksum())
+        try await launch.terminate()
+        try device.remove()
+    }
+
+    /// 驗證以共用資料庫為主的版本還原時填不回 SwiftData，下次啟動不用再選就接著填完
+    ///
+    /// - Throws: 建立裝置、讀寫任何一個資料庫或刪除目錄失敗時丟出錯誤
+    @Test
+    func perform_以共用資料庫為主的版本還原途中失敗_下次啟動接著完成() async throws {
+        // Given
+        let device = try await makeDeviceWithoutLegacyRecords()
+        let failedLaunch = await device.launchSharedBuildNextDay(
+            database: OrderWriteRecordingDatabase(device.makeDatabase(), failingWrite: 1)
+        )
+        _ = await failedLaunch.perform(makeRequest(.restoreFromSharedStore))
+        let permission = failedLaunch.operations.coordinator.permission
+        let photosAfterFailure = try device.legacyPhotos()
+        try await failedLaunch.terminate()
+
+        // When
+        let launch = await device.launchSharedBuild(
+            at: MigrationTestDevice.landingTime.addingTimeInterval(60)
+        )
+
+        // Then
+        #expect(permission == .primaryOnly)
+        #expect(photosAfterFailure.isEmpty)
+        #expect(launch.status.gate == .ready)
+        #expect(launch.preparedMode == .sharedPrimary)
+        #expect(launch.operations.coordinator.permission == .shadow)
+        #expect(try device.legacyPhotos() == expectedPhotos)
+        #expect(try await device.legacyChecksum() == launch.sharedChecksum())
+        try await launch.terminate()
+        try device.remove()
+    }
+
     // spectra-scenario: shadow-dual-write / Both stores are confirmed equal after a launch that skipped the shared database
     /// 驗證還原之後不再保留共用資料庫，等待重建的共用資料庫就地重新匯入，不會又移開
     ///
@@ -386,6 +482,87 @@ struct EmptyLegacyStoreTests {
         try device.remove()
     }
 
+    // spectra-scenario: shadow-dual-write / Rechecking a damaged shared database while SwiftData has no order
+    /// 驗證共用資料庫讀得到但已經毀損，而 SwiftData 沒有訂單時，重新檢查不移開它，下次啟動由使用者選擇
+    ///
+    /// - Parameter buildPrimaryStore: 這個版本要以哪一個資料庫為主
+    /// - Throws: 建立裝置、讀寫任何一個資料庫或刪除目錄失敗時丟出錯誤
+    @Test(arguments: [MigrationPrimaryStore.swiftData, .shared])
+    func perform_毀損而沒有訂單時重新檢查_不移開並由使用者選擇(
+        buildPrimaryStore: MigrationPrimaryStore
+    ) async throws {
+        // Given
+        let device = try await makeDeviceWithoutLegacyRecords()
+        try SharedStoreDamage.freePageCountChanged.apply(to: device)
+        let suspendedLaunch = try await launchAfterRepeatedTerminations(
+            of: device,
+            buildPrimaryStore: buildPrimaryStore
+        )
+
+        // When
+        let recheckedMode = await suspendedLaunch.perform(.recheck)
+        let pendingDirectoryName = device.state?.pendingMoveAsideDirectoryName
+        try await suspendedLaunch.terminate()
+        let launch = await device.launch(
+            device.makeAssembly(buildPrimaryStore: buildPrimaryStore)
+        )
+
+        // Then
+        #expect(recheckedMode == .needsAttention(.legacyStoreEmpty))
+        #expect(pendingDirectoryName == nil)
+        #expect(launch.blockReason == .legacyStoreEmpty(canRestore: true))
+        #expect(try await launch.sharedStatus().orderCount == 12)
+        #expect(try device.movedAsideDirectoryNames() == [])
+        try await launch.terminate()
+        try device.remove()
+    }
+
+    /// 驗證共用資料庫已經毀損而且沒有訂單時，SwiftData 沒有訂單也可以移開，重新檢查會記下來
+    ///
+    /// - Throws: 建立裝置、讀寫任何一個資料庫或刪除目錄失敗時丟出錯誤
+    @Test
+    func perform_毀損而兩邊都沒有訂單時重新檢查_記下移開() async throws {
+        // Given
+        let device = try MigrationTestDevice(inserting: [CategoryRecord(name: "Snacks")])
+        try await device.launchAfterImport().terminate()
+        try SharedStoreDamage.freePageCountChanged.apply(to: device)
+        let launch = try await launchAfterRepeatedTerminations(of: device)
+
+        // When
+        let mode = await launch.perform(.recheck)
+
+        // Then
+        #expect(mode == .needsAttention(.moveAsideUnfinished))
+        #expect(device.state?.pendingMoveAsideDirectoryName != nil)
+        try await launch.terminate()
+        try device.remove()
+    }
+
+    /// 驗證共用資料庫已經毀損而讀不到 SwiftData 的筆數時，重新檢查不移開它
+    ///
+    /// - Throws: 建立裝置、讀寫任何一個資料庫或刪除目錄失敗時丟出錯誤
+    @Test
+    func perform_毀損而讀不到SwiftData的筆數時重新檢查_不移開() async throws {
+        // Given
+        let device = try await makeDeviceWithoutLegacyRecords()
+        try device.insert([MigrationTestDevice.makeOrderRecord(id: "B0001")])
+        try SharedStoreDamage.freePageCountChanged.apply(to: device)
+        let launch = try await launchAfterRepeatedTerminations(
+            of: device,
+            database: LegacyDatabaseSpy(device.makeDatabase(), failingFromRead: 1)
+        )
+
+        // When
+        _ = await launch.perform(.recheck)
+
+        // Then
+        #expect(device.state?.pendingMoveAsideDirectoryName == nil)
+        #expect(try await launch.sharedStatus().orderCount == 12)
+        #expect(try device.movedAsideDirectoryNames() == [])
+        try await launch.terminate()
+        try device.remove()
+    }
+
     /// 驗證讀不到 SwiftData 的筆數時不當成沒有訂單，照常顯示主內容
     ///
     /// - Throws: 建立裝置、讀寫任何一個資料庫或刪除目錄失敗時丟出錯誤
@@ -464,17 +641,24 @@ private extension EmptyLegacyStoreTests {
 
     /// 開啟共用資料庫時連續終止三次之後再啟動，這次不會開啟它
     ///
-    /// - Parameter device: 要啟動的裝置
+    /// - Parameters:
+    ///   - device: 要啟動的裝置
+    ///   - buildPrimaryStore: 這個版本要以哪一個資料庫為主
+    ///   - database: 取代 SwiftData 資料庫的物件，`nil` 時使用裝置上的資料庫
     /// - Returns: 略過共用資料庫而顯示主內容的啟動
     /// - Throws: 寫入序號檔失敗時丟出錯誤
     func launchAfterRepeatedTerminations(
-        of device: MigrationTestDevice
+        of device: MigrationTestDevice,
+        buildPrimaryStore: MigrationPrimaryStore = .swiftData,
+        database: (any BuyLedgerDatabaseProtocol)? = nil
     ) async throws -> MigrationTestLaunch {
         let stateStore = makeStateStore(of: device)
         for _ in 1...3 {
             try stateStore.recordUnfinishedLaunch()
         }
-        return await device.launch(device.makeAssembly())
+        return await device.launch(
+            device.makeAssembly(buildPrimaryStore: buildPrimaryStore, database: database)
+        )
     }
 
     /// 建立使用者在這個畫面選擇動作的請求

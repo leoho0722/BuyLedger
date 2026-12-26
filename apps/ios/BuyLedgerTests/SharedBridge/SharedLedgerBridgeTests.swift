@@ -371,6 +371,82 @@ struct SharedLedgerBridgeTests {
         }
     }
 
+    /// 驗證切換後的紀錄都能從遷移狀態讀回；匯入沒有完成時不記錄切換
+    ///
+    /// - Throws: 呼叫共用物件失敗時丟出錯誤
+    @Test
+    func sharedPrimaryJournal_記錄比對與對齊_遷移狀態讀得到() async throws {
+        try await SharedLedgerTestSupport.withLedger { environment in
+            // Given
+            let journal = KotlinReference(environment.object.sharedPrimaryJournal())
+            let finding = SharedMigration.MigrationFinding(
+                code: "shadowMismatch",
+                entity: "order",
+                reference: "A1",
+                detail: "chargedAmount"
+            )
+
+            // When
+            let isSwitchRecorded = try await journal.object.recordSwitch(
+                switchedAtEpochMillis: 2_000,
+                checksum: nil
+            )
+            let record = try await journal.object.recordComparison(
+                outcome: .MISMATCHED,
+                findings: [finding],
+                plannedBackupName: "alignment-1"
+            )
+            let runningStatus = try #require(
+                try await environment.object.migrationLedger().status()
+            )
+            let isFinished = try await journal.object.finishAlignment(
+                orderIdsMissingPhotos: ["A1", "A2"]
+            )
+            let finishedStatus = try #require(
+                try await environment.object.migrationLedger().status()
+            )
+
+            // Then
+            #expect(!isSwitchRecorded)
+            #expect(record?.backupName == "alignment-1")
+            #expect(runningStatus.primarySwitchedAtEpochMillis == nil)
+            #expect(runningStatus.shadow.mismatchCount == 1)
+            #expect(!runningStatus.isRebuildPending)
+            #expect(runningStatus.alignmentBackupName == "alignment-1")
+            #expect(runningStatus.issues.map(\.code) == ["shadowMismatch"])
+            #expect(isFinished)
+            #expect(finishedStatus.alignmentBackupName == nil)
+            #expect(finishedStatus.orderIdsMissingPhotos == ["A1", "A2"])
+        }
+    }
+
+    /// 驗證幣別清單的快取可以由 Swift 取代並讀回
+    ///
+    /// - Throws: 呼叫共用物件失敗時丟出錯誤
+    @Test
+    func currencyLedger_取代快取_讀回代碼與更新時間() async throws {
+        try await SharedLedgerTestSupport.withLedger { environment in
+            // Given
+            let ledger = KotlinReference(environment.object.currencyLedger())
+
+            // When
+            let written = try await ledger.object.replaceAll(
+                codes: ["USD", "JPY"],
+                updatedAtEpochMillis: 1_001
+            )
+            let read = try await ledger.object.fetch()
+
+            // Then
+            guard case .completed = written.sealedType(),
+                  case .loaded(let loaded) = read.sealedType() else {
+                Issue.record("快取沒有寫入或讀不回來：\(written)、\(read)")
+                return
+            }
+            #expect(loaded.value.codes == ["JPY", "USD"])
+            #expect(loaded.value.updatedAtEpochMillis == 1_001)
+        }
+    }
+
     /// 驗證共用模組的公式可以計算 Swift 交出的訂單，讀不懂的金額以結果回報
     ///
     /// - Throws: 呼叫共用物件失敗時丟出錯誤

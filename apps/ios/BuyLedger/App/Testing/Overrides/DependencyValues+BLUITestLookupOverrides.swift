@@ -13,18 +13,15 @@ import Dependencies
 
 extension DependencyValues {
 
-    /// 建立使用 UI 測試 container 的幣別中繼資料 Service，並依設定包裝讀取失敗
+    /// 建立使用 UI 測試資料庫的幣別中繼資料 Service，並依設定包裝讀取失敗
     ///
-    /// - Parameters:
-    ///   - configuration: UI 測試設定
-    ///   - database: 指向 UI 測試 container 與 store 位置的交易資料庫
+    /// - Parameter configuration: UI 測試設定
     /// - Returns: 已套用測試失敗設定的幣別中繼資料 Service
+    /// - Note: 要在注入資料庫與 `ledgerMirroring` 之後呼叫，切換後才會讀寫共用資料庫
     func makeCurrencyMetadataService(
-        _ configuration: BLUITestConfiguration,
-        database: BuyLedgerDatabase
+        _ configuration: BLUITestConfiguration
     ) -> CurrencyMetadataService {
         var currencyMetadataService = withDependencies {
-            $0.buyLedgerDatabase = database
             $0.httpClient = BLUITestCurrencyMetadataHTTPClient()
             $0.appConfigurationStore = BLUITestCurrencyMetadataConfigurationStore()
             $0.date = .constant(configuration.referenceDate)

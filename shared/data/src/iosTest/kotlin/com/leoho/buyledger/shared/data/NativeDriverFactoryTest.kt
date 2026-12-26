@@ -50,6 +50,22 @@ class NativeDriverFactoryTest {
         handle.close()
     }
 
+    /** 驗證以含有 NUL 字元的編號查詢時回報失敗，而不是查到編號只有前半段的訂單 */
+    @Test
+    fun open_查詢的文字含有NUL字元_失敗而不是查到另一筆() = runTest {
+        // Given
+        val handle = DatabaseHandle(NativeDriverFactory(), Clock.System, Dispatchers.Default)
+        handle.create(ledger.location)
+        handle.write { OrderRecords(it).insert(makeOrder("A1")) }.valueOrFail()
+
+        // When
+        val result = handle.read { it.ledgerOrderQueries.selectPhotosOf("A1\u0000b").executeAsList() }
+
+        // Then
+        result.failureOrFail()
+        handle.close()
+    }
+
     // spectra-scenario: shared-ledger-database / A commit waits for the storage device
     /** 驗證讀取與寫入的連線提交時都等內容寫進儲存裝置；交易內使用寫入的連線，交易外的查詢使用讀取用的另一條連線 */
     @Test

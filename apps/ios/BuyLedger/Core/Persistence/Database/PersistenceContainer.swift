@@ -9,13 +9,7 @@ import OSLog
 import SwiftData
 
 /// 建立 BuyLedger 的 `ModelContainer`，並記錄啟動時本機資料庫是否開得起來
-enum PersistenceContainer {
-
-    // MARK: - Properties
-
-    /// App 執行期間只建立一次的啟動結果；正式環境的 `ModelContainer` 只由這裡取得
-    static let bootstrap = makeBootstrap()
-}
+enum PersistenceContainer {}
 
 // MARK: - Nested Types
 
@@ -114,34 +108,11 @@ extension PersistenceContainer {
         }
     }
 
-#if DEBUG
-    /// 以指定路徑的資料庫檔建立啟動結果，讓測試檢查資料庫開得起來與開不起來時的結果；不影響正式的 `bootstrap`
+    /// 開啟磁碟上的資料庫，打不開時改用暫存在記憶體的空資料庫
     ///
-    /// - Parameter storeURL: 測試用的資料庫檔案路徑
-    /// - Returns: 資料庫打得開時狀態為 `.healthy`，打不開時改用記憶體資料庫且狀態為 `.degraded`
-    static func makeBootstrapForTesting(storeURL: URL) -> Bootstrap {
-        makeBootstrap(storeURL: storeURL)
-    }
-
-    /// 建立 UI 測試可跨 App 重啟使用的本機 `ModelContainer`
-    ///
-    /// - Parameter storeURL: UI 測試用的資料庫檔案路徑
-    /// - Returns: 存在指定路徑的本機 `ModelContainer`
-    /// - Throws: 資料庫所在資料夾或資料庫建立失敗時拋出 `.containerCreationFailed(underlying:)`
-    static func makePersistentForTesting(storeURL: URL) throws(PersistenceError) -> ModelContainer {
-        try make(isInMemoryOnly: false, storeURL: storeURL)
-    }
-#endif
-}
-
-// MARK: - Private Method
-
-private extension PersistenceContainer {
-
-    /// 建立 `Bootstrap`；磁碟上的資料庫打不開時，改用暫存在記憶體的空資料庫
-    ///
-    /// - Parameter storeURL: 指定資料庫位置；未提供時使用系統預設位置
-    /// - Returns: 含 `ModelContainer` 的啟動結果，改用記憶體資料庫時狀態會帶著失敗原因
+    /// - Parameter storeURL: 資料庫位置，測試時指定；預設是系統的位置
+    /// - Returns: 開啟的結果，改用記憶體資料庫時狀態會帶著失敗原因
+    /// - Note: 正式程式只由 `AppLaunchConfigurator` 在啟動時呼叫一次，同時開兩個容器時資料會不一致
     static func makeBootstrap(storeURL: URL? = nil) -> Bootstrap {
         do {
             return Bootstrap(
@@ -171,6 +142,22 @@ private extension PersistenceContainer {
             }
         }
     }
+
+#if DEBUG
+    /// 建立 UI 測試可跨 App 重啟使用的本機 `ModelContainer`
+    ///
+    /// - Parameter storeURL: UI 測試用的資料庫檔案路徑
+    /// - Returns: 存在指定路徑的本機 `ModelContainer`
+    /// - Throws: 資料庫所在資料夾或資料庫建立失敗時拋出 `.containerCreationFailed(underlying:)`
+    static func makePersistentForTesting(storeURL: URL) throws(PersistenceError) -> ModelContainer {
+        try make(isInMemoryOnly: false, storeURL: storeURL)
+    }
+#endif
+}
+
+// MARK: - Private Method
+
+private extension PersistenceContainer {
 
     /// 建立 `ModelContainer`，可選擇存在磁碟或記憶體
     ///

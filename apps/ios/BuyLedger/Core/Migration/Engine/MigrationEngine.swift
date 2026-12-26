@@ -181,7 +181,7 @@ extension MigrationEngine {
         }
     }
 
-    /// 取得關卡的串流，先收到目前的關卡，之後每次改變收到一次，主內容可以出現後結束
+    /// 取得關卡的串流，先收到目前的關卡，之後每次改變收到一次，主內容可以出現或要重新啟動時結束
     ///
     /// - Returns: 關卡的串流；結束時工作可能還在執行
     func launchGates() -> AsyncStream<MigrationStatus.LaunchGate> {
@@ -192,7 +192,7 @@ extension MigrationEngine {
                 for await gate in statuses.map(\.gate) where gate != lastGate {
                     continuation.yield(gate)
                     lastGate = gate
-                    if gate == .ready {
+                    if gate == .ready || gate == .legacyStoreUnavailable {
                         break
                     }
                 }

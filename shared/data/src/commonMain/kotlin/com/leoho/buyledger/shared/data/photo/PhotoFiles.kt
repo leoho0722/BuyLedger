@@ -222,7 +222,7 @@ internal class PhotoFiles(
      * @param stagingPath 暫存檔的路徑
      * @param verifiesExisting 已有相同雜湊的檔案時是否重算它的雜湊
      * @return 照片的雜湊與大小，以及暫存檔是否已搬走
-     * @throws kotlinx.io.IOException 讀不出暫存檔，或搬不到照片目錄時
+     * @throws kotlinx.io.IOException 讀不出暫存檔或要重算的既有照片，或搬不到照片目錄時
      */
     private fun place(stagingPath: Path, verifiesExisting: Boolean = false): Placement {
         val photo = directory.readPhoto(stagingPath)
