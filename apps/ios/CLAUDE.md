@@ -115,7 +115,8 @@
   - 目前的介面語言只由 `RootView` 讀 `AppCoordinator.language`，再以建構參數往下傳；其他畫面使用這個參數或 `@Environment(\.locale)`，不從根 Coordinator 讀 (`LanguageProjectionBoundaryTests` 守門)。
   - 常駐分頁 (總覽、訂單、開團、分析) 的 Coordinator 在 `tabSelected()` 與 `tabDeselected()` 把 `TabVisibilityChanged` 交給它的共用 Store：Store 在離開期間不重新計算，漏掉顯示的那一次會停在舊的內容。
 - **`path` 的元素與 sheet 持有 `SharedStoreHandle`，以識別值比較**：Store 的壽命等於導覽元素，移除元素就關閉 Store。
-- **前一張 sheet 關閉後才呈現下一張**：關閉動畫期間呈現的項目會被系統丟棄，Coordinator 先保留等待中的要求。
+- **關閉動畫期間可能收到下一個呈現要求的 Coordinator，要先保留要求** (目前是 `OrdersCoordinator`)：關閉完成前呈現的項目會被系統丟棄，寫法見 `.claude/rules/ios-navigation.md`。
+- **Feature 之間不引用對方的 View**，畫面由 Coordinator 組合：例外是 `MoreCoordinator` 的 `Route`、`OrdersCoordinator` 呈現的 AI 摘要、App 殼層，以及總覽的最近訂單共用的 `OrderRowView`。沒有測試守門，審查時人工確認。
 - **跨 Feature 的目的地只在 `AppCoordinator.navigate(to:)` 解讀**：畫面只送意圖給自己的 Store，Store 決定要去哪裡並送出輸出，分頁的 Coordinator 在 `receive(_:)` 以注入的 `navigate` 交給它。
   - 兩個平台共用同一組目的地 (`AppDestination`)：在畫面或分頁的 Coordinator 另外決定時，兩邊的導覽會不同。
 - **處理輸出、目的地與 `Route` 的 `switch` 逐一列出每個 case，不寫 `default`** (`receive(_:)`、`AppCoordinator.navigate(to:)`、`<Feature>ViewOutput` 以 `output.sealedType()` 對映)：共用模組新增輸出或目的地時，才會由編譯器標出還沒處理的地方；用預設分支略過時，畫面沒有反應也沒有錯誤。沒有測試守門，審查時人工確認。
@@ -155,7 +156,7 @@
 - **Production 的 SwiftData 容器在同一 process 只建立一個**：多個容器會讓同一 process 的資料狀態不一致 (即使 SQLite 同名)。`BuyLedgerApp.init` 以 `AppLaunchConfigurator.preparePersistence()` 建立一次 `LaunchPersistence`，資料庫由它傳給遷移引擎與需要的 Service，不另建容器或存取全域單例。
   - `makeBootstrap` 只由 `AppLaunchConfigurator` 呼叫，`make` 維持 `private`。
 - **正式 App 不載入範例資料**，首次啟動是真正的空狀態；`LedgerOrder.sampleOrders`、`FxRateSnapshot.fallback` 只用於 Preview 與測試。
-  - Preview 的記憶體 Database 只 seed 一次 `LedgerOrder.sampleOrders` 與 `CurrencyCode.defaults`，幣別快取標成永不過期，Preview 不發網路請求；`previewValue` 的寫法依 kit。
+  - Preview 的記憶體 Database 只 seed 一次 `LedgerOrder.sampleOrders` 與 `CurrencyCode.defaults`，幣別快取標成永不過期，Preview 不發網路請求；`previewValue` 寫在型別的主檔，以 `#if DEBUG` 包住。
 
 ### 資料遷移 (SwiftData → 共用資料庫)
 

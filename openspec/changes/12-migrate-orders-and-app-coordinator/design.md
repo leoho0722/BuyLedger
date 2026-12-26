@@ -158,7 +158,7 @@
 
 ### Presentation 沿用 ios-dev-kit 的 Coordinator，ViewModel 換成 Kotlin Store
 
-- 移除 TCA 之後，iOS 採用 `ios-dev-kit` 的「MVVM + Coordinator」，由 Kotlin Store 取代 ViewModel。Coordinator 的檔案位置、分區、`Route`／`Sheet` 與 `push`、`pop`、`popToRoot`、`present`、`dismissSheet` 依 kit 的樣板；不修改 kit。
+- 移除 TCA 之後，iOS 採用 `ios-dev-kit` 的「MVVM + Coordinator」，由 Kotlin Store 取代 ViewModel。Coordinator 的檔案位置、分區、`Route`／`Sheet` 與 `push`、`pop`、`popToRoot`、`present`、`dismissSheet` 依 kit 的樣板 (2026-12-26 起以 `apps/ios/CLAUDE.md` 的規則為準，樣板內容相同)；不修改 kit。
 - 名稱兩個平台相同：App 層的根是 `AppCoordinator`，每個分頁一個 `<Feature>Coordinator`。Android (`14`、`15`) 用同樣的名稱與職責，內部以 Navigation 3 的返回堆疊實作，規則寫在 `apps/android/CLAUDE.md`。
 - 使用者在 2026-12-26 決定 kit 只用於程式風格與 Swift 語法，架構以專案自己的規則為準，所以不在 `apps/ios/CLAUDE.md` 維護差異。下表是規劃時的對照，保留作為設計理由：
 
@@ -172,7 +172,7 @@
 | `AppCoordinator` 的數量 | 未規定 | 每個視窗一份 | iPad 可以同時開兩個視窗 |
 | 測試 | 不為 Coordinator 寫單元測試 | 寫 (`AppCoordinatorTests`) | 被刪的 TCA 導覽測試要有對應 |
 
-- 決策來源：採用 Coordinator 的名稱與 kit 規則、兩個平台名稱一致、不修改 kit 是使用者決定 (2026-12-22)；表中的差異由主對話整理。未採用原本的 `AppShell` 與各分頁的 Router：職責和 Coordinator 相同，另取名稱會讓人以為是新的架構。
+- 決策來源：採用 Coordinator 的名稱與 kit 規則、兩個平台名稱一致、差異寫在專案而不改 kit 是使用者決定 (2026-12-22)；其中「差異寫在專案」由使用者 2026-12-26 的決定取代 (kit 不再規範架構，不必列差異)，不改 kit 仍成立；表中的差異由主對話整理。未採用原本的 `AppShell` 與各分頁的 Router：職責和 Coordinator 相同，另取名稱會讓人以為是新的架構。
 
 ### 移除 TCA 的範圍
 
@@ -195,7 +195,7 @@
 **Supersedes**: service-database-layer-alignment / 依賴規範的原始碼掃描守門
 
 - 範圍：移除 TCA 之後留下的 Swift 程式碼，即各 Coordinator、平台能力的實作、`Core/Migration/`、保留到 `13` 的 `swiftData(database:)` Service、`Core/` 的 Client／Store／Database 與它們的測試。Kotlin 端不受影響 (Koin 只在 `:bridge` 組裝，類別以建構子接收依賴)。
-- 依賴一律由 init 參數傳入，不給預設值；不用 `.shared`、不引入第三方 DI container (依 `ios-dev-kit`)。
+- 依賴一律由 init 參數傳入，不給預設值；不用 `.shared`、不引入第三方 DI container (規則寫在 `apps/ios/CLAUDE.md`，和 kit 的寫法相同)。
   - 平台能力的實作直接遵循 `:capabilities` 的介面，不另外宣告 Swift protocol。
   - `swiftData(database:)` 組成的 Service 維持 struct 裝 closure 的形狀，只移除 `DependencyKey` 與 `DependencyValues` 註冊；它們在 `13` 移除，不為此改寫成 protocol。
   - 現在時間、曆法、時區、語系、時鐘與識別碼同樣由 init 傳入。畫面讀 SwiftUI 的 `@Environment(\.locale)` 不變。

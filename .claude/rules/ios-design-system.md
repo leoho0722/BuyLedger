@@ -39,7 +39,10 @@ paths:
 ## 單一來源
 
 - **必須對齊的尺寸由單一來源推導，不各自寫死** (`BLListMetrics.dividerInset` 由 `avatarSize` 推導)：各自寫死會在一方改動時默默錯開。
-- **給畫面顯示的格式化寫成 `FormatStyle`**：只用到 Core 看得到的型別時放 `Core/Formatters/`，用到 Feature 自己的型別時放該 Feature 的 `Presentation/Formatting/`；DesignSystem 不用 Core 的樣式與存取子 (`LayerBoundaryTests` 守門)。
+- **給畫面顯示的格式化寫成 `FormatStyle`，位置看它用到的型別與名稱**；DesignSystem 不用 Core 的樣式與存取子 (`LayerBoundaryTests` 守門)。
+    - 只用到 Core 看得到的型別，名稱也不帶業務名詞：放 `Core/Formatters/`。
+    - 用到 Feature 自己的型別，或名稱離不開業務名詞 (如 `GoalProgressFormatStyle`)：放該 Feature 的 `Presentation/Formatting/`。
+    - 只組合系統樣式的共用存取子：放 `Core/Extensions/FormatStyle+Extensions.swift`。
     - 系統樣式在使用處寫完整的鏈並明確帶 `.locale(locale)`，或用 `Date.FormatStyle(date:time:locale:calendar:timeZone:)`；另設 `calendar`、時區時先以含 `locale` 的鏈建立再設屬性，不另寫一行 `style.locale = locale`。`DisplayFormatLocaleScanTests` 守門，例外只有輸入欄的數字格式與三個圖表座標軸。
     - 自訂樣式的 `locale`、`calendar`、`now` 由 init 傳入、不給預設值 (專案禁止讀 `Locale.current` 等)；存取子名稱是型別名去掉 `FormatStyle` 的小駝峰。
     - 兩種短日期格式不同、不可合併：月日數字 `.month(.defaultDigits).day(.defaultDigits)` (客戶、訂單) 與縮寫月份 `.month(.abbreviated).day()` (開團詳情)。

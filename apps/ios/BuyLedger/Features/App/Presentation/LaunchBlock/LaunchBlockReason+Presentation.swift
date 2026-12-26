@@ -70,14 +70,16 @@ extension LaunchBlockReason {
         }
     }
 
-    /// 共用資料庫訂單筆數的標籤；切換沒有完成時，使用者還沒看過它的資料
+    /// 共用資料庫訂單筆數的標籤；說明已經講明它是最新的資料時用同一個名稱，切換沒有完成時使用者還沒看過它的資料
     var sharedOrdersTitle: LocalizedStringResource {
         switch self {
         case .switchAborted:
             "launch.block.label.migratedOrders"
 
-        case .newerState, .stateFileUnavailable, .insufficientSpace, .sharedUnavailable,
-             .landingFailed, .legacyStoreEmpty:
+        case .sharedUnavailable, .landingFailed:
+            "launch.block.label.latestOrders"
+
+        case .newerState, .stateFileUnavailable, .insufficientSpace, .legacyStoreEmpty:
             "launch.block.label.sharedOrders"
         }
     }

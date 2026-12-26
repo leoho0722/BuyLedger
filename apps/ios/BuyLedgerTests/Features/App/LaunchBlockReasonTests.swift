@@ -101,6 +101,34 @@ struct LaunchBlockReasonTests {
         #expect(title.key == "launch.block.label.deviceOrders")
     }
 
+    /// 驗證說明已經講明共用資料庫是最新的資料時，筆數的標籤用同一個名稱，其他原因說成另一份資料
+    ///
+    /// - Parameters:
+    ///   - reason: 阻擋的原因
+    ///   - titleKey: 預期的筆數標籤
+    @Test(
+        arguments: [
+            (.sharedUnavailable(.damaged), "launch.block.label.latestOrders"),
+            (.landingFailed(.notEqual, attemptCount: 2), "launch.block.label.latestOrders"),
+            (
+                .landingFailed(.photosMissing(orderIDs: ["A0005"]), attemptCount: 1),
+                "launch.block.label.latestOrders"
+            ),
+            (.stateFileUnavailable, "launch.block.label.sharedOrders"),
+            (.legacyStoreEmpty(canRestore: true), "launch.block.label.sharedOrders"),
+        ] as [(LaunchBlockReason, String)]
+    )
+    func sharedOrdersTitle_各種原因_和說明用同一個名稱(
+        reason: LaunchBlockReason,
+        titleKey: String
+    ) {
+        // When
+        let title = reason.sharedOrdersTitle
+
+        // Then
+        #expect(title.key == titleKey)
+    }
+
     // spectra-scenario: shadow-dual-write / The shared database file is missing
     // spectra-scenario: shadow-dual-write / The user continues empty
     // spectra-scenario: primary-store-switch / Rebuilding from SwiftData after confirmation
