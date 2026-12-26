@@ -5,6 +5,8 @@
 //  Created by Leo Ho on 2026/12/23.
 //
 
+import Foundation
+
 @testable import BuyLedger
 
 /// 訂單來源的讀寫情境
@@ -89,10 +91,13 @@ private extension OrderSourceScenarios {
         )
     }
 
-    /// 訂單一起改名，選擇合併而新名稱沒有被使用時也是改名
+    /// 訂單一起改名並保留照片，選擇合併而新名稱沒有被使用時也是改名
     var renamingOrderSource: RepositoryScenario {
-        RepositoryScenario(
-            dataset: orderSourceLedger,
+        var dataset = orderSourceLedger
+        dataset.orders[0].photos = [Data("photo A".utf8), Data("photo B".utf8)]
+        dataset.orders[1].photos = [Data("photo C".utf8)]
+        return RepositoryScenario(
+            dataset: dataset,
             operations: [
                 .updateOrderSource(
                     originalName: "Shop",
@@ -104,6 +109,8 @@ private extension OrderSourceScenarios {
                     edited: ParityOrderSource(name: "Outlet"),
                     onCollision: .merge
                 ),
+                .fetchOrderPhotos(id: "A0001"),
+                .fetchOrderPhotos(id: "A0002"),
             ]
         )
     }

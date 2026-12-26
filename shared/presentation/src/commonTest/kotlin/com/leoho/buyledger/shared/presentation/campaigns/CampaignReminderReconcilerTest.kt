@@ -6,6 +6,8 @@ import com.leoho.buyledger.shared.coremodel.CampaignReminderLink
 import com.leoho.buyledger.shared.coremodel.LedgerCalendar
 import com.leoho.buyledger.shared.data.PersistenceFailure
 import com.leoho.buyledger.shared.data.PersistenceResult
+import com.leoho.buyledger.shared.presentation.statistics.AdjustableCalendarSource
+import com.leoho.buyledger.shared.presentation.statistics.makeCampaign
 import com.leoho.buyledger.shared.presentation.statistics.taipeiTime
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -27,7 +29,7 @@ class CampaignReminderReconcilerTest {
     private val scheduler = FakeCalendarReminderScheduler(edits.calls)
 
     /** 受測物件 */
-    private val reconciler = CampaignReminderReconciler(edits, scheduler)
+    private val reconciler = CampaignReminderReconciler(edits, scheduler, CampaignReminderQueue())
 
     /** 要提醒的開團，沒有改名 */
     private val request = makeRequest()
@@ -60,7 +62,7 @@ class CampaignReminderReconcilerTest {
 
         // Then
         val link = CampaignReminderLink("a-id", "event-new", reminderTime)
-        assertEquals(CampaignReminderOutcome(link = link), outcome)
+        assertEquals(CampaignReminderOutcome(), outcome)
         assertEquals(
             listOf(CalendarReminder("A團", taipeiTime("2026-05-20T00:00:00").toEpochMilliseconds(), 570)),
             scheduler.added,
@@ -81,7 +83,6 @@ class CampaignReminderReconcilerTest {
         // Then
         assertEquals(CampaignNotice.REMINDER_CREATION_FAILED, outcome.notice)
         assertEquals("DatabaseUnavailable", outcome.failureCode)
-        assertEquals(null, outcome.link)
         assertEquals(listOf("event-new"), scheduler.removed)
     }
 
@@ -108,7 +109,7 @@ class CampaignReminderReconcilerTest {
 
         // Then
         assertEquals(CampaignNotice.OLD_REMINDER_REMOVAL_FAILED, outcome.notice)
-        assertEquals("event-new", outcome.link?.eventIdentifier)
+        assertEquals("event-new", edits.reminderLinks["a-id"]?.eventIdentifier)
     }
 
     /** 驗證沒有可寫入的行事曆與建立失敗各自回報，都不保存識別碼 */
@@ -142,7 +143,7 @@ class CampaignReminderReconcilerTest {
         val outcome = reconciler.remove("a-id", "event-old")
 
         // Then
-        assertEquals(CampaignReminderOutcome(isLinkRemoved = true), outcome)
+        assertEquals(CampaignReminderOutcome(), outcome)
         assertEquals(listOf<Any?>("removeReminderLink", "a-id"), edits.calls.last())
         assertEquals(listOf("event-old"), scheduler.removed)
     }
@@ -158,7 +159,7 @@ class CampaignReminderReconcilerTest {
 
         // Then
         assertEquals(CampaignNotice.REMINDER_LINK_REMOVAL_FAILED, outcome.notice)
-        assertEquals(false, outcome.isLinkRemoved)
+        assertEquals("DatabaseUnavailable", outcome.failureCode)
     }
 
     /** 驗證刪除成功後才移除回傳的事件，移除失敗時照實回報 */
@@ -189,6 +190,41 @@ class CampaignReminderReconcilerTest {
         // Then
         assertEquals(CampaignDeletion.Failed("DatabaseUnavailable"), deletion)
         assertEquals(emptyList(), scheduler.removed)
+    }
+
+    /** 驗證輪到時讀不到目前的提醒，回報建立失敗且不建立事件 */
+    @Test
+    fun reconcile_讀不到目前的提醒_回報建立失敗且不建立事件() = runTest {
+        // Given
+        edits.campaigns = listOf(makeCampaign("A團").copy(id = "a-id"))
+        edits.linkReadFailure = PersistenceFailure.DatabaseUnavailable
+
+        // When
+        val outcome = reconciler.reconcile(request, AdjustableCalendarSource())
+
+        // Then
+        assertEquals(
+            CampaignReminderOutcome(CampaignNotice.REMINDER_CREATION_FAILED, "DatabaseUnavailable"),
+            outcome,
+        )
+        assertEquals(emptyList(), scheduler.added)
+    }
+
+    /** 驗證還沒詢問過權限、但已經有相同的提醒時不詢問使用者 */
+    @Test
+    fun reconcile_不需要建立事件且還沒詢問過權限_不詢問() = runTest {
+        // Given
+        edits.campaigns = listOf(makeCampaign("A團").copy(id = "a-id"))
+        edits.reminderLinks["a-id"] = CampaignReminderLink("a-id", "event-old", reminderTime)
+        scheduler.isAccessUndetermined = true
+
+        // When
+        val outcome = reconciler.reconcile(request, AdjustableCalendarSource())
+
+        // Then
+        assertEquals(CampaignReminderOutcome(), outcome)
+        assertEquals(0, scheduler.accessRequestCount)
+        assertEquals(emptyList(), edits.writes)
     }
 
     /**

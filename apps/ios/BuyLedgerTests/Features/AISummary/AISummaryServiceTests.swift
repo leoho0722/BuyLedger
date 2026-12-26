@@ -44,6 +44,7 @@ struct AISummaryServiceTests {
         )
     }
 
+    // spectra-scenario: ai-order-summary / The default configuration summarizes with Claude Haiku 5.5
     /// 驗證 `streamSummary` 以 Anthropic Messages API 的格式送出串流請求，金鑰只放在標頭
     ///
     /// - Throws: 沒有記錄到請求、請求沒有本文、本文不是 JSON 物件或 `messages` 形狀不符時由 `#require`
@@ -207,7 +208,7 @@ struct AISummaryServiceTests {
     ///
     /// - Throws: 串流丟出錯誤時，由消費 task 的結果丟出
     /// - Note: 回應只送出到第一段文字，連線維持開啟，所以只有取消能讓串流結束
-    @Test(.timeLimit(.minutes(1)))
+    @Test(.timeLimit(.hangLimit))
     func streamSummary_收到第一段後取消消費_保留已收內容並正常結束() async throws {
         // Given
         let apiKey = "summary-stream-cancelled"

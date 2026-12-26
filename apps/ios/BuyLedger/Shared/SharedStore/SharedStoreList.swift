@@ -47,6 +47,26 @@ extension SharedStoreList {
         let remaining = Set(current.entries.map(\.id))
         return entries.filter { !remaining.contains($0.id) }
     }
+
+    /// 收尾這一刻有、`current` 已經沒有的 Store：取走剩下的輸出、關閉，再依序處理取走的輸出
+    ///
+    /// 全部關閉之後才處理輸出，處理時又改變導覽也不會遇到還開著的已移除 Store
+    ///
+    /// - Parameters:
+    ///   - current: 更新後的清單
+    ///   - handle: 處理一個輸出轉成的事件，和畫面取走輸出時用同一個函式
+    @MainActor
+    func finishRemoved(comparedTo current: Self, handle: @MainActor (_ action: Action) -> Void) {
+        let removed = removed(comparedTo: current)
+        for entry in removed {
+            // 畫面可能還沒消失，先停止它取走輸出
+            entry.detach()
+        }
+        let actions = removed.flatMap { $0.finish() }
+        for action in actions {
+            handle(action)
+        }
+    }
 }
 
 // MARK: - Equatable

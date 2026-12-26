@@ -1,0 +1,313 @@
+{
+  "cases" : [
+    {
+      "expected" : {
+        "searchableText" : "bl-a1 amy chen ac shop jpy snacks tea tote bag cap",
+        "subtotals" : [
+          "37.035",
+          "0"
+        ]
+      },
+      "input" : {
+        "order" : {
+          "campaignNames" : [
+            "Spring"
+          ],
+          "cardlessDeductionAmount" : "0",
+          "cardlessSupplementAmount" : "0",
+          "categories" : [
+            "Snacks",
+            "Tea"
+          ],
+          "chargedAmount" : "0",
+          "currency" : "JPY",
+          "customer" : {
+            "initials" : "AC",
+            "name" : "Amy Chen",
+            "tier" : "regular"
+          },
+          "dateEpochMillis" : 1776225600000,
+          "domesticShipping" : "0",
+          "feeEntries" : [
+
+          ],
+          "foreignDomesticShipping" : "0",
+          "id" : "BL-A1",
+          "internationalShipping" : "0",
+          "itemCost" : "0",
+          "items" : [
+            {
+              "name" : "Tote Bag",
+              "quantity" : 3,
+              "unitPrice" : "12.345"
+            },
+            {
+              "name" : "Cap",
+              "quantity" : 1,
+              "unitPrice" : "0"
+            }
+          ],
+          "mergedSourceIDs" : [
+
+          ],
+          "notes" : "",
+          "orderSource" : "Shop",
+          "paymentMethod" : "Card",
+          "paymentReceiptStatus" : "pending",
+          "photos" : [
+
+          ],
+          "reconciliationStatus" : "",
+          "status" : "confirmed"
+        }
+      },
+      "name" : "every searchable field"
+    },
+    {
+      "expected" : {
+        "searchableText" : "a1    twd",
+        "subtotals" : [
+
+        ]
+      },
+      "input" : {
+        "order" : {
+          "campaignNames" : [
+
+          ],
+          "cardlessDeductionAmount" : "0",
+          "cardlessSupplementAmount" : "0",
+          "categories" : [
+
+          ],
+          "chargedAmount" : "0",
+          "currency" : "TWD",
+          "customer" : {
+            "initials" : "",
+            "name" : "",
+            "tier" : "regular"
+          },
+          "dateEpochMillis" : 1776225600000,
+          "domesticShipping" : "0",
+          "feeEntries" : [
+
+          ],
+          "foreignDomesticShipping" : "0",
+          "id" : "a1",
+          "internationalShipping" : "0",
+          "itemCost" : "0",
+          "items" : [
+
+          ],
+          "mergedSourceIDs" : [
+
+          ],
+          "notes" : "",
+          "orderSource" : "",
+          "paymentMethod" : "Cash",
+          "paymentReceiptStatus" : "pending",
+          "photos" : [
+
+          ],
+          "reconciliationStatus" : "",
+          "status" : "confirmed"
+        }
+      },
+      "name" : "empty fields"
+    },
+    {
+      "expected" : {
+        "searchableText" : "a0001 amy am shop twd  ",
+        "subtotals" : [
+          "0"
+        ]
+      },
+      "input" : {
+        "order" : {
+          "campaignNames" : [
+
+          ],
+          "cardlessDeductionAmount" : "0",
+          "cardlessSupplementAmount" : "0",
+          "categories" : [
+            ""
+          ],
+          "chargedAmount" : "0",
+          "currency" : "TWD",
+          "customer" : {
+            "initials" : "AM",
+            "name" : "Amy",
+            "tier" : "regular"
+          },
+          "dateEpochMillis" : 1776225600000,
+          "domesticShipping" : "0",
+          "feeEntries" : [
+
+          ],
+          "foreignDomesticShipping" : "0",
+          "id" : "A0001",
+          "internationalShipping" : "0",
+          "itemCost" : "0",
+          "items" : [
+            {
+              "name" : "",
+              "quantity" : 0,
+              "unitPrice" : "5"
+            }
+          ],
+          "mergedSourceIDs" : [
+
+          ],
+          "notes" : "",
+          "orderSource" : "Shop",
+          "paymentMethod" : "Cash",
+          "paymentReceiptStatus" : "pending",
+          "photos" : [
+
+          ],
+          "reconciliationStatus" : "",
+          "status" : "confirmed"
+        }
+      },
+      "name" : "empty category and item name"
+    },
+    {
+      "expected" : {
+        "searchableText" : "a0002 \uff41\uff42\uff43 \u00e9 stra\u00dfe am i\u0307stanbul twd \u03bf\u03b4\u03bf\u03c3 \u5e3d\u5b50 \u30ac \u304b\u3099 \u03bf\u03b4\u03bf\u03c3 \u03c3\u03b1 \u03c2",
+        "subtotals" : [
+          "0",
+          "0",
+          "0",
+          "0"
+        ]
+      },
+      "input" : {
+        "order" : {
+          "campaignNames" : [
+
+          ],
+          "cardlessDeductionAmount" : "0",
+          "cardlessSupplementAmount" : "0",
+          "categories" : [
+            "\u039f\u0394\u039f\u03a3"
+          ],
+          "chargedAmount" : "0",
+          "currency" : "TWD",
+          "customer" : {
+            "initials" : "AM",
+            "name" : "\uff21\uff22\uff23 \u00c9 Stra\u00dfe",
+            "tier" : "regular"
+          },
+          "dateEpochMillis" : 1776225600000,
+          "domesticShipping" : "0",
+          "feeEntries" : [
+
+          ],
+          "foreignDomesticShipping" : "0",
+          "id" : "A0002",
+          "internationalShipping" : "0",
+          "itemCost" : "0",
+          "items" : [
+            {
+              "name" : "\u5e3d\u5b50",
+              "quantity" : 1,
+              "unitPrice" : "0"
+            },
+            {
+              "name" : "\u30ac",
+              "quantity" : 1,
+              "unitPrice" : "0"
+            },
+            {
+              "name" : "\u304b\u3099",
+              "quantity" : 1,
+              "unitPrice" : "0"
+            },
+            {
+              "name" : "\u039f\u0394\u039f\u03a3 \u03a3\u0391 \u03c2",
+              "quantity" : 1,
+              "unitPrice" : "0"
+            }
+          ],
+          "mergedSourceIDs" : [
+
+          ],
+          "notes" : "",
+          "orderSource" : "\u0130stanbul",
+          "paymentMethod" : "Cash",
+          "paymentReceiptStatus" : "pending",
+          "photos" : [
+
+          ],
+          "reconciliationStatus" : "",
+          "status" : "confirmed"
+        }
+      },
+      "name" : "special lowercase rules"
+    },
+    {
+      "expected" : {
+        "searchableText" : "a0003 amy am shop twd item item",
+        "subtotals" : [
+          "999999999999999990",
+          "-3"
+        ]
+      },
+      "input" : {
+        "order" : {
+          "campaignNames" : [
+
+          ],
+          "cardlessDeductionAmount" : "0",
+          "cardlessSupplementAmount" : "0",
+          "categories" : [
+
+          ],
+          "chargedAmount" : "0",
+          "currency" : "TWD",
+          "customer" : {
+            "initials" : "AM",
+            "name" : "Amy",
+            "tier" : "regular"
+          },
+          "dateEpochMillis" : 1776225600000,
+          "domesticShipping" : "0",
+          "feeEntries" : [
+
+          ],
+          "foreignDomesticShipping" : "0",
+          "id" : "A0003",
+          "internationalShipping" : "0",
+          "itemCost" : "0",
+          "items" : [
+            {
+              "name" : "Item",
+              "quantity" : 1000000,
+              "unitPrice" : "999999999999.99999"
+            },
+            {
+              "name" : "Item",
+              "quantity" : 2,
+              "unitPrice" : "-1.5"
+            }
+          ],
+          "mergedSourceIDs" : [
+
+          ],
+          "notes" : "",
+          "orderSource" : "Shop",
+          "paymentMethod" : "Cash",
+          "paymentReceiptStatus" : "pending",
+          "photos" : [
+
+          ],
+          "reconciliationStatus" : "",
+          "status" : "confirmed"
+        }
+      },
+      "name" : "large and negative subtotals"
+    }
+  ],
+  "formatVersion" : 1,
+  "subject" : "order-search-subtotal"
+}

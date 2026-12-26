@@ -13,11 +13,12 @@ import kotlinx.serialization.json.JsonPrimitive
 /** Android 測試用的名稱排序和 iOS 正式排序的比較 */
 class NaturalAsciiCollatorFixtureTest {
 
-    /** 驗證對照檔輸入的每兩個名稱，兩種排序的先後都相同 */
+    /** 驗證對照檔輸入的每兩個名稱，兩種排序的先後都相同；搜尋的對照檔不排序，名稱刻意不用英數 */
     @Test
     fun compare_對照檔的所有名稱_和正式排序相同() {
         // Given
-        val names = parityFixtures.flatMap { it.cases }.flatMap { names(it.input) }.distinct()
+        val sortedFixtures = parityFixtures.filter { it.subject != "order-search-subtotal" }
+        val names = sortedFixtures.flatMap { it.cases }.flatMap { names(it.input) }.distinct()
         val asciiCollator = NaturalAsciiCollator()
         val localizedCollator = LocalizedStandardNameCollator()
 
@@ -27,6 +28,7 @@ class NaturalAsciiCollatorFixtureTest {
         }
 
         // Then
+        assertEquals(parityFixtures.size - 1, sortedFixtures.size)
         assertTrue(names.size > 20, "只找到 ${names.size} 個名稱")
         assertEquals(emptyList(), differences)
     }

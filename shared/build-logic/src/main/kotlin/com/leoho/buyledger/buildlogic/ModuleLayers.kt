@@ -25,6 +25,7 @@ internal object ModuleLayers {
         ":data" to Module(layer = 2, everyPlatform),
         ":migration" to Module(layer = 3, setOf(ModulePlatform.IOS)),
         ":presentation" to Module(layer = 3, everyPlatform),
+        ":debug-support" to Module(layer = 3, everyPlatform, isDebugOnly = true),
         ":network" to Module(layer = 3, setOf(ModulePlatform.ANDROID)),
         BRIDGE to Module(layer = 4, everyPlatform),
     )

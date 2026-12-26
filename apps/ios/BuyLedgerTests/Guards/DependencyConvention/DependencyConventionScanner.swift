@@ -7,20 +7,28 @@
 
 import Foundation
 
-/// 讀取 App 與單元測試原始碼，逐檔套用依賴規則並彙整違規
+/// 讀取 App、單元測試與 UI 測試原始碼，逐檔套用依賴規則並彙整違規
 enum DependencyConventionScanner {}
 
 // MARK: - Computed Properties
 
 extension DependencyConventionScanner {
 
-    /// 所有規則共用的 App 與單元測試根目錄
-    static var appAndTestRoots: [DependencyScanRoot] {
+    /// 所有規則共用的原始碼根目錄，包含 `apps/ios` 底下每個放 Swift 檔的目錄
+    static var sourceRoots: [DependencyScanRoot] {
         [
             DependencyScanRoot(url: iosRoot.appending(path: "BuyLedger"), sourceTree: .production),
             DependencyScanRoot(
+                url: iosRoot.appending(path: "BuyLedgerAccessibilityIDs"),
+                sourceTree: .production
+            ),
+            DependencyScanRoot(
                 url: iosRoot.appending(path: "BuyLedgerTests"),
                 sourceTree: .unitTests
+            ),
+            DependencyScanRoot(
+                url: iosRoot.appending(path: "BuyLedgerUITests"),
+                sourceTree: .uiTests
             ),
         ]
     }
@@ -49,28 +57,16 @@ extension DependencyConventionScanner {
         case .featureBoundary:
             requiredSubrules = [.featureOutsideData, .serviceFile]
 
-        case .testValue:
-            requiredSubrules = [.serviceDependency, .nonServiceDependency]
-
-        case .dependencyTypeSubscript, .sharedContainer, .appModelContainer, .viewDependency:
+        case .removedFramework, .sharedContainer, .appModelContainer, .systemValue:
             requiredSubrules = []
         }
 
-        let files = try readFiles(under: roots)
-        var viewTypeNames: Set<String> = []
-        if rule == .viewDependency {
-            viewTypeNames = DependencyConventionViewRules.collectViewTypeNames(in: files)
-        }
         var allViolations: [DependencyScanViolation] = []
         var applicableSourceCount = 0
         var applicableSubruleCounts: [DependencyScanSubrule: Int] = [:]
 
-        for file in files {
-            guard let fileScan = DependencyConventionRules.violations(
-                of: rule,
-                in: file,
-                viewTypeNames: viewTypeNames
-            ) else {
+        for file in try readFiles(under: roots) {
+            guard let fileScan = DependencyConventionRules.violations(of: rule, in: file) else {
                 continue
             }
             applicableSourceCount += 1
@@ -101,14 +97,8 @@ extension DependencyConventionScanner {
         in file: DependencyScanFile,
         rules: [DependencyScanRule]
     ) -> [DependencyScanViolation] {
-        let viewTypeNames = DependencyConventionViewRules.collectViewTypeNames(in: [file])
         let fileViolations = rules.flatMap { rule in
-            let scan = DependencyConventionRules.violations(
-                of: rule,
-                in: file,
-                viewTypeNames: viewTypeNames
-            )
-            return scan?.violations ?? []
+            DependencyConventionRules.violations(of: rule, in: file)?.violations ?? []
         }
         return sorted(fileViolations)
     }
@@ -118,12 +108,12 @@ extension DependencyConventionScanner {
 
 private extension DependencyConventionScanner {
 
-    /// `BuyLedger` 與 `BuyLedgerTests` 的共同上層目錄
+    /// 所有根目錄的共同上層目錄
     static var iosRoot: URL {
         TestPaths.iosRoot
     }
 
-    /// 讀取所有根目錄下的 Swift 檔並標上來源類型，供跨檔規則先收集整樹資訊再逐檔檢查
+    /// 讀取所有根目錄下的 Swift 檔並標上來源類型
     ///
     /// - Parameter roots: 要遞迴讀取的根目錄，依序處理
     /// - Returns: 各根目錄下的 Swift 檔，依根目錄順序與路徑排序

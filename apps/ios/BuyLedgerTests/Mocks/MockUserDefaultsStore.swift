@@ -5,8 +5,6 @@
 //  Created by Leo Ho on 2026/9/26.
 //
 
-import ComposableArchitecture
-
 @testable import BuyLedger
 
 /// `UserDefaultsStoreProtocol` 的替身，可設定讀取結果並記錄呼叫，供測試注入
@@ -17,58 +15,58 @@ final class MockUserDefaultsStore: Sendable {
     // MARK: - Properties
 
     /// `string(forKey:)` 的呼叫次數
-    private let stringCallCountState = LockIsolated(0)
+    private let stringCallCountState = LockedValue(0)
 
     /// `string(forKey:)` 依呼叫順序收到的 `key`
-    private let stringReceivedArgumentsState = LockIsolated<[String]>([])
+    private let stringReceivedArgumentsState = LockedValue<[String]>([])
 
     /// `string(forKey:)` 的回傳結果
-    private let stringResultState = LockIsolated<String?>(nil)
+    private let stringResultState = LockedValue<String?>(nil)
 
     /// `double(forKey:)` 的呼叫次數
-    private let doubleCallCountState = LockIsolated(0)
+    private let doubleCallCountState = LockedValue(0)
 
     /// `double(forKey:)` 依呼叫順序收到的 `key`
-    private let doubleReceivedArgumentsState = LockIsolated<[String]>([])
+    private let doubleReceivedArgumentsState = LockedValue<[String]>([])
 
     /// `double(forKey:)` 的回傳結果
-    private let doubleResultState = LockIsolated(0.0)
+    private let doubleResultState = LockedValue(0.0)
 
     /// `bool(forKey:)` 的呼叫次數
-    private let boolCallCountState = LockIsolated(0)
+    private let boolCallCountState = LockedValue(0)
 
     /// `bool(forKey:)` 依呼叫順序收到的 `key`
-    private let boolReceivedArgumentsState = LockIsolated<[String]>([])
+    private let boolReceivedArgumentsState = LockedValue<[String]>([])
 
     /// `hasValue(forKey:)` 的呼叫次數
-    private let hasValueCallCountState = LockIsolated(0)
+    private let hasValueCallCountState = LockedValue(0)
 
     /// `hasValue(forKey:)` 依呼叫順序收到的 `key`
-    private let hasValueReceivedArgumentsState = LockIsolated<[String]>([])
+    private let hasValueReceivedArgumentsState = LockedValue<[String]>([])
 
     /// 是否讓 `hasValue(forKey:)` 在無已儲存值時回傳 `true`
-    private let hasValueResultState = LockIsolated(false)
+    private let hasValueResultState = LockedValue(false)
 
     /// `set(_:forKey:)` 字串方法的呼叫次數
-    private let stringSetCallCountState = LockIsolated(0)
+    private let stringSetCallCountState = LockedValue(0)
 
     /// `set(_:forKey:)` 字串方法收到的參數
-    private let stringSetReceivedArgumentsState = LockIsolated<[SetArgument<String>]>([])
+    private let stringSetReceivedArgumentsState = LockedValue<[SetArgument<String>]>([])
 
     /// `set(_:forKey:)` 浮點數方法的呼叫次數
-    private let doubleSetCallCountState = LockIsolated(0)
+    private let doubleSetCallCountState = LockedValue(0)
 
     /// `set(_:forKey:)` 浮點數方法收到的參數
-    private let doubleSetReceivedArgumentsState = LockIsolated<[SetArgument<Double>]>([])
+    private let doubleSetReceivedArgumentsState = LockedValue<[SetArgument<Double>]>([])
 
     /// `set(_:forKey:)` 布林值方法的呼叫次數
-    private let boolSetCallCountState = LockIsolated(0)
+    private let boolSetCallCountState = LockedValue(0)
 
     /// `set(_:forKey:)` 布林值方法收到的參數
-    private let boolSetReceivedArgumentsState = LockIsolated<[SetArgument<Bool>]>([])
+    private let boolSetReceivedArgumentsState = LockedValue<[SetArgument<Bool>]>([])
 
     /// 以 `key` 保存的偏好值，供讀寫往返測試使用
-    private let storedValuesState = LockIsolated<[String: StoredValue]>([:])
+    private let storedValuesState = LockedValue<[String: StoredValue]>([:])
 }
 
 // MARK: - Nested Types

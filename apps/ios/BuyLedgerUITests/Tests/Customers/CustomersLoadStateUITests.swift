@@ -12,6 +12,7 @@ import XCTest
 final class CustomersLoadStateUITests: BLUITestCase {
 
     // spectra-scenario: honest-state-feedback / Customers screen failure is not shown as an empty result
+    // spectra-scenario: honest-state-feedback / Customers screen failure is not shown as an empty result / persistent order read failure on the customers screen
     /// 驗證訂單讀取失敗時客戶頁顯示失敗訊息與重試鍵而非空狀態
     ///
     /// - Throws: 客戶頁或穩定載入失敗狀態未就緒時丟出測試錯誤

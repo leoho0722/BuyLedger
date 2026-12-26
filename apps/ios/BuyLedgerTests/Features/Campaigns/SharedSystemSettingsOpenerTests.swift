@@ -6,13 +6,12 @@
 //
 
 import BuyLedgerSharedCapabilities
-import ComposableArchitecture
 import Testing
 
 @testable import BuyLedger
 
 /// `SharedSystemSettingsOpener` 的單元測試
-@Suite(.timeLimit(.minutes(1)))
+@Suite(.timeLimit(.hangLimit))
 struct SharedSystemSettingsOpenerTests {
 
     /// 驗證呼叫時不等設定頁開啟就返回，開啟仍交給服務完成
@@ -40,7 +39,7 @@ struct SharedSystemSettingsOpenerTests {
     @Test("建立時不取用服務")
     func init_建立能力_不取用服務() {
         // Given
-        let accessCount = LockIsolated(0)
+        let accessCount = LockedValue(0)
 
         // When
         _ = SharedSystemSettingsOpener {

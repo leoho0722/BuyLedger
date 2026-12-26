@@ -5,6 +5,7 @@
 //  Created by Leo Ho on 2026/10/9.
 //
 
+import LeoKit
 import SwiftUI
 
 /// 訂單詳情的財務摘要卡片
@@ -18,8 +19,8 @@ struct OrderDetailSummaryView: View {
     /// App 目前選用的語系
     @Environment(\.locale) private var locale
 
-    /// 目前詳情顯示的訂單
-    let order: LedgerOrder
+    /// 獲利與收款摘要
+    let financials: OrderDetailFinancials
 
     // MARK: - Body
 
@@ -35,8 +36,8 @@ private extension OrderDetailSummaryView {
 
     /// 收款、成本與獲利摘要卡片
     var profitCard: some View {
-        BLCard {
-            VStack(alignment: .leading, spacing: BLSpacing.large) {
+        LKCard {
+            VStack(alignment: .leading, spacing: LKSpacing.spacing16) {
                 profitSummary
 
                 Divider()
@@ -51,7 +52,7 @@ private extension OrderDetailSummaryView {
     @ViewBuilder
     var profitSummary: some View {
         if dynamicTypeSize.isAccessibilitySize {
-            VStack(alignment: .leading, spacing: BLSpacing.medium) {
+            VStack(alignment: .leading, spacing: LKSpacing.spacing12) {
                 profitValues
             }
         } else {
@@ -64,20 +65,21 @@ private extension OrderDetailSummaryView {
     /// 獲利與毛利率共用的文字內容
     @ViewBuilder
     var profitValues: some View {
-        let summary = order.summary
-        let profitValue = summary.profit.formatted(
+        let profitValue = OptionalPlaceholderFormatStyle(
             .twd(locale: locale).sign(strategy: .always(showZero: true))
         )
+        .format(financials.profit)
 
-        VStack(alignment: .leading, spacing: BLSpacing.extraSmall) {
+        VStack(alignment: .leading, spacing: LKSpacing.spacing4) {
             Text("orders.detail.label.profit")
-                .font(BLTypographyStyle.footnote.font.weight(.semibold))
-                .foregroundStyle(.blSecondaryLabel)
+                .font(LKFont.footnote.weight(.semibold))
+                .foregroundStyle(LKColor.textSecondary)
 
             Text(profitValue)
-                .blTextStyle(.largeTitle)
-                .foregroundStyle(profitColor(for: summary.profit))
+                .font(LKFont.display.weight(.bold))
+                .foregroundStyle(profitColor)
                 .monospacedDigit()
+                .blSingleLineAmount()
         }
         // 合併朗讀，主要數值由 `accessibilityValue` 承載供 UI 測試讀取
         .accessibilityElement(children: .combine)
@@ -90,15 +92,23 @@ private extension OrderDetailSummaryView {
 
         VStack(
             alignment: dynamicTypeSize.isAccessibilitySize ? .leading : .trailing,
-            spacing: BLSpacing.extraSmall
+            spacing: LKSpacing.spacing4
         ) {
             Text("orders.detail.label.grossMargin")
-                .font(BLTypographyStyle.footnote.font.weight(.semibold))
-                .foregroundStyle(.blSecondaryLabel)
+                .font(LKFont.footnote.weight(.semibold))
+                .foregroundStyle(LKColor.textSecondary)
 
-            Text(summary, format: .orderMargin(locale: locale))
-                .blTextStyle(.title3Bold)
-                .monospacedDigit()
+            Text(
+                financials.margin.formatted(
+                    .optionalPlaceholder(
+                        Decimal.FormatStyle.Percent(locale: locale).precision(.fractionLength(1))
+                    )
+                )
+            )
+            .font(LKFont.title3.weight(.bold))
+            .foregroundStyle(LKColor.textPrimary)
+            .monospacedDigit()
+            .blSingleLineAmount()
         }
         .accessibilityElement(children: .combine)
     }
@@ -107,7 +117,7 @@ private extension OrderDetailSummaryView {
     @ViewBuilder
     var financialMetrics: some View {
         if dynamicTypeSize.isAccessibilitySize {
-            VStack(alignment: .leading, spacing: BLSpacing.medium) {
+            VStack(alignment: .leading, spacing: LKSpacing.spacing12) {
                 metricValues
             }
         } else {
@@ -120,9 +130,8 @@ private extension OrderDetailSummaryView {
     /// 收款、成本與費用合計共用的文字內容
     @ViewBuilder
     var metricValues: some View {
-        let summary = order.summary
-        let revenueValue = summary.revenue.formatted(.twd(locale: locale))
-        let costValue = summary.totalCost.formatted(.twd(locale: locale))
+        let revenueValue = twdText(financials.revenue)
+        let costValue = twdText(financials.totalCost)
 
         metric("orders.detail.label.totalPayment", value: revenueValue)
             .accessibilityElement(children: .combine)
@@ -142,7 +151,7 @@ private extension OrderDetailSummaryView {
             Spacer()
         }
 
-        metric("orders.detail.label.fees", value: summary.fees.formatted(.twd(locale: locale)))
+        metric("orders.detail.label.fees", value: twdText(financials.fees))
             .accessibilityElement(children: .combine)
     }
 
@@ -154,14 +163,16 @@ private extension OrderDetailSummaryView {
     /// - Returns: 指標 view
     @ViewBuilder
     func metric(_ title: LocalizedStringResource, value: String) -> some View {
-        VStack(alignment: .leading, spacing: BLSpacing.extraSmall) {
+        VStack(alignment: .leading, spacing: LKSpacing.spacing4) {
             Text(title)
-                .blTextStyle(.caption)
-                .foregroundStyle(.blSecondaryLabel)
+                .font(LKFont.caption)
+                .foregroundStyle(LKColor.textSecondary)
 
             Text(value)
-                .font(BLTypographyStyle.subhead.font.weight(.semibold))
+                .font(LKFont.subhead.weight(.semibold))
+                .foregroundStyle(LKColor.textPrimary)
                 .monospacedDigit()
+                .blSingleLineAmount()
         }
     }
 }
@@ -170,17 +181,29 @@ private extension OrderDetailSummaryView {
 
 private extension OrderDetailSummaryView {
 
-    /// 取得獲利正負對應的色盤顏色
+    /// 獲利文字的顏色，零或正數為綠色、負數為紅色，沒有金額時為次要文字色
+    var profitColor: Color {
+        guard financials.profit != nil else {
+            return LKColor.textSecondary
+        }
+        return financials.isProfitNegative ? LKColor.dangerInk : LKColor.successInk
+    }
+
+    /// 新台幣金額文字；數值讀不懂時顯示「—」
     ///
-    /// - Parameter profit: 訂單的獲利金額
-    /// - Returns: 獲利為零或正數時為綠色，負數時為紅色
-    func profitColor(for profit: Decimal) -> Color {
-        profit >= 0 ? .blGreen : .blRed
+    /// - Parameter amount: 金額
+    /// - Returns: 依 App 語系格式化的文字
+    func twdText(_ amount: Decimal?) -> String {
+        amount.formatted(.optionalPlaceholder(.twd(locale: locale)))
     }
 }
 
 // MARK: - Preview
 
+#if DEBUG
+
 #Preview("訂單詳情區段") {
-    OrderDetailSummaryView(order: LedgerOrder.sampleOrders[0])
+    OrderDetailSummaryView(financials: OrderDetailContent.sample.financials)
 }
+
+#endif

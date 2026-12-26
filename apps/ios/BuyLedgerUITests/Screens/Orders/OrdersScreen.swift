@@ -463,6 +463,36 @@ extension OrdersScreen {
         try app.dismissSearchKeyboard(in: field, file: file, line: line)
     }
 
+    /// 將清單往下拉，讓大標題展開
+    ///
+    /// 訂單頁開啟時大標題可能是收合的，關閉搜尋後則會展開；要比較搜尋前後的位置時先展開
+    ///
+    /// - Parameters:
+    ///   - file: 失敗時回報的檔案位置
+    ///   - line: 失敗時回報的行號
+    /// - Returns: 大標題展開後搜尋欄的上緣位置
+    /// - Throws: 找不到可互動的搜尋欄或搜尋欄位置未穩定時丟出測試錯誤
+    func expandLargeTitle(
+        file: StaticString = #filePath,
+        line: UInt = #line
+    ) throws(UITestError) -> CGFloat {
+        listRootElements.firstMatch.swipeDown()
+        let field = try app.hittableSearchField(file: file, line: line)
+        // 起始值與任何位置都不相等，至少取樣兩次才判定穩定
+        var minY = CGFloat.nan
+        let isStable = Polling.wait(timeout: 5) {
+            let current = field.frame.minY
+            defer {
+                minY = current
+            }
+            return current == minY
+        }
+        guard isStable else {
+            try app.stopWithDiagnostics("下拉清單後搜尋欄位置未穩定", file: file, line: line)
+        }
+        return minY
+    }
+
     /// 在系統搜尋欄輸入關鍵字
     ///
     /// - Parameters:

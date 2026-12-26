@@ -97,6 +97,40 @@
     {
       "expected" : {
         "preferences" : {
+          "aiSummaryModel" : "claude-opus-5-5",
+          "aiSummaryProviderId" : "anthropic",
+          "defaultCurrencyCode" : "JPY",
+          "isAiSummaryEnabled" : true,
+          "isBiometricUnlockEnabled" : true,
+          "language" : "traditionalChinese",
+          "monthlyProfitGoalTwd" : "12345.67"
+        },
+        "stored" : null
+      },
+      "input" : {
+        "operation" : "read",
+        "preferences" : null,
+        "stored" : {
+          "booleans" : {
+            "settings.isBiometricUnlockEnabled" : true,
+            "settings.useAiSummary" : true
+          },
+          "doubles" : {
+            "settings.monthlyProfitGoalTwd" : "12345.67"
+          },
+          "strings" : {
+            "settings.aiSummaryModel" : "claude-opus-5-5",
+            "settings.aiSummaryProvider" : "anthropic",
+            "settings.defaultCurrency" : "JPY",
+            "settings.language" : "french"
+          }
+        }
+      },
+      "name" : "read unknown language with other settings stored"
+    },
+    {
+      "expected" : {
+        "preferences" : {
           "aiSummaryModel" : "claude-haiku-5-5",
           "aiSummaryProviderId" : "anthropic",
           "defaultCurrencyCode" : "TWD",

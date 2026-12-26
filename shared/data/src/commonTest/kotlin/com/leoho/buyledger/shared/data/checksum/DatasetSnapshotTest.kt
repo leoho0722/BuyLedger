@@ -178,7 +178,8 @@ class DatasetSnapshotTest {
         val result = checksum.checkPhotos(dataset, PhotoCheck.SIZE) { checked ->
             if (checked == photoA) {
                 val input = OrderInput(makeOrder("A2"), listOf(PhotoInput.Staged(stagingPath)))
-                replacement = makeOrderRepository(handle).saveOrderPersistingPhotos(input, base = makeOrder("A2"))
+                replacement = makeOrderRepository(handle)
+                    .saveOrderPersistingPhotos(input, makeOrder("A2"), basePhotoHashes = listOf(photoB.sha256))
             }
         }
 

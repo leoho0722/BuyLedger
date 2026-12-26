@@ -21,11 +21,6 @@ extension ShapeStyle where Self == Color {
         Color(uiColor: .secondarySystemGroupedBackground)
     }
 
-    /// 未分組的系統背景色，供全畫面阻斷畫面使用
-    static var blPlainBackground: Color {
-        Color(uiColor: .systemBackground)
-    }
-
     /// 主要內容表面色
     static var blSurface: Color {
         Color(uiColor: .secondarySystemGroupedBackground)
@@ -41,11 +36,6 @@ extension ShapeStyle where Self == Color {
     /// - Note: 系統的次要標籤色在淺色外觀下未達文字對比下限，因此以主要文字色加 0.6 不透明度取代
     static var blSecondaryLabel: Color {
         Color(uiColor: .label).opacity(0.6)
-    }
-
-    /// 第三層文字色；僅供停用態與 placeholder，不可用於承載資訊的文字
-    static var blTertiaryLabel: Color {
-        Color(uiColor: .tertiaryLabel)
     }
 
     /// 半透明分隔線色

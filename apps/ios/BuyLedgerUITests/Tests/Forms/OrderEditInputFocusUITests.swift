@@ -63,35 +63,7 @@ final class OrderEditInputFocusUITests: BLUITestCase {
         XCTAssertEqual(edit.customerValue, "林書宇小姐", "客戶名稱應保留原文並從尾端接續")
     }
 
-    /// 驗證逐鍵輸入注音並點選候選字時，既有姓名保留且組字結果接在尾端
-    ///
-    /// - Throws: UI 操作失敗時丟出 UITestError.stopped，系統未提供注音按鍵時丟出 XCTSkip
-    func testFocusCustomerFromLeft_逐鍵注音組字_保留原文並追加候選字() throws {
-        // Given
-        // 以注音組成候選字「小」需要的軟體鍵盤按鍵
-        let zhuyinKeys = ["ㄒ", "ㄧ", "ㄠ", "三聲、"]
-        let app = try launch(LaunchOptions(seed: .minimalOrders))
-        let edit = try OrdersScreen(app: app).open().tapOrder(orderID: "UITEST-MIN-001").openEdit()
-        try edit.focusCustomerFromLeft()
-        for symbol in zhuyinKeys {
-            guard app.waitForKeyboardKey(symbol, timeout: 2) else {
-                throw XCTSkip("系統鍵盤未提供注音按鍵「\(symbol)」，無法驗證逐鍵組字的外部環境差異")
-            }
-        }
-
-        // When
-        for symbol in zhuyinKeys {
-            try app.tapKeyboardKey(symbol)
-        }
-        try app.tapKeyboardCandidate("小")
-
-        // Then
-        _ = Polling.wait(timeout: 3) {
-            edit.customerValue == "林書宇小"
-        }
-        XCTAssertEqual(edit.customerValue, "林書宇小", "注音組字完成後應保留姓名並追加候選字")
-    }
-
+    // spectra-scenario: shared-presentation-store / Leaving a focused amount without typing
     // spectra-scenario: text-input-ergonomics / Focusing without typing keeps the form unmodified
     /// 驗證只聚焦金額不輸入時草稿為空，失焦還原且取消直接關閉未修改表單
     ///
@@ -260,6 +232,43 @@ final class OrderEditInputFocusUITests: BLUITestCase {
         XCTAssertEqual(edit.notesValue, "第一行\n第二行X", "點第一行後新增文字應接在第二行尾端")
     }
 
+    // spectra-scenario: shared-presentation-store / Typing a decimal separator
+    /// 驗證包材費的金額輸入「12.」時小數點不消失，接著輸入「5」是「12.5」，收鍵盤後仍是 12.5
+    ///
+    /// - Throws: 必要的 UI 操作或前置條件失敗時丟出 UITestError.stopped
+    func testFocusFromLeft_固定金額輸入小數點再輸入數字_依序顯示輸入的內容() throws {
+        // Given
+        let app = try launch(LaunchOptions(seed: .lookupsOnly))
+        let edit = try OrdersScreen(app: app).open().tapAddOrder()
+        try edit.dismissCustomerKeyboard()
+        let feeName = LookupSeedFixture.packagingFeeItem
+        try edit.addOtherCost(named: feeName)
+        let feeField = edit.feeValueField(named: feeName)
+        try edit.focusFromLeft(feeField, isSwipingUp: true)
+
+        // When
+        feeField.typeText("12.")
+        _ = Polling.wait(timeout: 3) {
+            edit.feeValue(named: feeName, timeout: 0) == "12."
+        }
+        let separatorValue = edit.feeValue(named: feeName, timeout: 0)
+        feeField.typeText("5")
+        _ = Polling.wait(timeout: 3) {
+            edit.feeValue(named: feeName, timeout: 0) == "12.5"
+        }
+        let typedValue = edit.feeValue(named: feeName, timeout: 0)
+        try feeField.dismissNumericKeyboard(in: app)
+        _ = Polling.wait(timeout: 3) {
+            edit.feeValue(named: feeName, timeout: 0) == "12.5"
+        }
+        let finalValue = edit.feeValue(named: feeName, timeout: 0)
+
+        // Then
+        XCTAssertEqual(separatorValue, "12.", "Store 收到 12 時不應改寫輸入中的小數點")
+        XCTAssertEqual(typedValue, "12.5", "小數點後應能接著輸入")
+        XCTAssertEqual(finalValue, "12.5", "收鍵盤後應顯示 Store 保存的金額")
+    }
+
     // spectra-scenario: text-input-ergonomics / Fraction digits follow the field's format
     // spectra-scenario: text-input-ergonomics / Fraction digits follow the field's format / Parsing outcomes stay the same
     /// 驗證從其他成本區加入的平台手續費由 0.00 輸入 12.345 收鍵盤後，依兩位小數顯示 12.35
@@ -381,7 +390,7 @@ final class OrderEditInputFocusUITests: BLUITestCase {
     ///
     /// - Throws: 必要的 UI 操作或前置條件失敗時丟出 UITestError.stopped
     /// - Note: 種子訂單 `UITEST-MIN-001` 的實付是 4200，所以改成高於它的 5000
-    /// - Note: 中途值的連動由 `OrderEditFeatureDeductionTests` 驗證
+    /// - Note: 中途值的連動由共用模組的 `OrderEditStoreInputTest` 驗證
     func testFocusChargedAmountFromLeft_已有折抵時提高實付_存檔重開保留折抵() throws {
         // Given
         let app = try launch(LaunchOptions(seed: .minimalOrders))

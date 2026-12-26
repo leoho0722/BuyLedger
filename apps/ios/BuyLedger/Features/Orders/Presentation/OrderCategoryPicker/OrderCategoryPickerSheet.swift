@@ -5,33 +5,52 @@
 //  Created by Leo Ho on 2026/10/18.
 //
 
-import ComposableArchitecture
+import BuyLedgerSharedPresentation
+import LeoKit
 import SwiftUI
 
-/// 寬版訂單頁的類別暫存多選、搜尋與完成表單
+/// 寬版訂單頁的類別暫存多選、搜尋與完成表單，暫存內容與捨棄確認由訂單清單的共用 Store 持有
 struct OrderCategoryPickerSheet: View {
 
     // MARK: - Properties
 
-    /// 畫面的狀態與事件來源，由父層或 App 進入點建立後傳入
-    @Bindable var store: StoreOf<OrderCategoryPickerFeature>
+    /// 搜尋欄的鍵盤焦點
+    ///
+    /// - Note: 實際狀態由宿主的 `focusedField` 持有
+    @FocusState private var focusedField: OrderListViewState.FocusedField?
+
+    /// 訂單清單共用 Store 的宿主，提供暫存內容、焦點與輸入元件的綁定
+    let host: OrderListStoreFactory.Host
+
+    /// 呈現 sheet 時的暫存內容；Store 清掉選擇器後，關閉動畫期間仍顯示它
+    let presentedPicker: OrderCategoryPickerContent
+
+    /// 把使用者的操作交給訂單清單的共用 Store
+    let send: @MainActor (_ intent: any SharedPresentation.orderlist.OrderListIntent) -> Void
 
     // MARK: - Body
 
-    /// 搜尋採固定識別的普通列，避免 header 隨結果更新重建而使輸入框失焦，分組每次重繪只算一次
+    /// 搜尋採固定識別的普通列，避免 header 隨結果更新重建而使輸入框失焦
     var body: some View {
         NavigationStack {
-            categoryList(groups: store.categoryGroups)
+            categoryList
                 .navigationTitle(Text("orders.list.label.category1"))
                 .navigationBarTitleDisplayMode(.inline)
                 .toolbar {
                     pickerToolbar
                 }
         }
-        .interactiveDismissDisabled(store.hasUnappliedChanges)
+        .interactiveDismissDisabled(draft.hasUnappliedChanges)
         .presentationSizing(.form)
         .presentationDragIndicator(.visible)
-        .alert($store.scope(\.destination?.alert, action: \.destination.alert))
+        .alert(
+            "orders.list.label.discardChanges",
+            isPresented: isDiscardConfirmationPresented
+        ) {
+            discardButtons
+        } message: {
+            Text("orders.list.message.filtersHaveApplied")
+        }
     }
 }
 
@@ -40,53 +59,54 @@ struct OrderCategoryPickerSheet: View {
 private extension OrderCategoryPickerSheet {
 
     /// 類別選擇清單與搜尋列
-    ///
-    /// - Parameter groups: 依群組整理好、要顯示的類別
-    /// - Returns: 類別選擇清單
-    func categoryList(groups: [OrderCategoryGroups.Display]) -> some View {
+    var categoryList: some View {
         List {
             Section {
                 OrderCategorySearchRow(
-                    isSearchFieldFocused: $store.isSearchFieldFocused,
-                    searchText: $store.searchText,
+                    searchText: searchText,
+                    focus: $focusedField,
+                    field: .categoryPickerSearch,
                     clearIdentifier: BLAccessibilityID.Orders.categoryPickerSearchClearButton,
                     fieldIdentifier: BLAccessibilityID.Orders.categoryPickerSearchField
                 ) {
-                    store.send(.view(.searchClearTapped))
+                    send(OrderListIntent.PickerSearchChanged(text: ""))
                 } onSubmit: {
-                    store.send(.view(.searchSubmitted))
+                    focusedField = nil
                 }
             }
-            .listSectionMargins(.bottom, BLSpacing.medium)
+            .listSectionMargins(.bottom, LKSpacing.spacing12)
 
             Section {
                 OrderCategoryAllAndEmptyRows(
                     allIdentifier: BLAccessibilityID.Orders.categoryPickerAllOption,
-                    isAllSelected: store.pendingCategories.isEmpty,
-                    isEmpty: groups.isEmpty
+                    isAllSelected: draft.categories.isEmpty,
+                    isEmpty: draft.categoryGroups.isEmpty
                 ) {
-                    store.send(.view(.allTapped))
+                    send(OrderListIntent.PickerAllCategoriesTapped.shared)
                 }
             }
-            .listSectionMargins(.top, 0)
+            .listSectionMargins(.top, LKSpacing.spacing0)
 
             OrderCategoryGrid(
-                groups: groups,
+                groups: draft.categoryGroups,
                 initialColumnCount: 4,
                 onCategoryTapped: {
-                    store.send(.view(.categoryToggled($0)))
+                    send(OrderListIntent.PickerCategoryToggled(category: $0))
                 },
                 onGroupTapped: {
-                    store.send(.view(.groupToggled($0)))
+                    send(
+                        OrderListIntent.PickerCategoryGroupToggled(kind: $0.sharedCategoryGroupKind)
+                    )
                 },
-                selected: store.pendingCategories
+                selected: draft.categories
             )
-            .blTextStyle(.subhead)
+            .font(LKFont.subhead)
         }
         .listStyle(.insetGrouped)
-        .environment(\.defaultMinListRowHeight, BLHitTarget.minimum)
+        .environment(\.defaultMinListRowHeight, LKSize.tapMinIos)
         .accessibilityIdentifier(BLAccessibilityID.Orders.categoryPickerSheet)
         .scrollDismissesKeyboard(.interactively)
+        .sharedFocus($focusedField, host: host)
     }
 
     /// 選擇器頂部的取消與完成入口
@@ -101,13 +121,13 @@ private extension OrderCategoryPickerSheet {
         }
     }
 
-    /// 取消，有未套用變更時由 Feature 顯示確認
+    /// 取消，有未套用變更時由共用 Store 顯示確認
     var cancelButton: some View {
         Button {
-            store.send(.view(.cancelTapped))
+            send(OrderListIntent.PickerCancelTapped.shared)
         } label: {
             Image(systemName: "xmark")
-                .frame(minWidth: BLHitTarget.minimum, minHeight: BLHitTarget.minimum)
+                .frame(minWidth: LKSize.tapMinIos, minHeight: LKSize.tapMinIos)
                 .contentShape(Rectangle())
         }
         .accessibilityLabel(Text("common.action.cancel"))
@@ -117,35 +137,79 @@ private extension OrderCategoryPickerSheet {
     /// 將完整暫存集合交給清單提交
     var doneButton: some View {
         Button {
-            store.send(.view(.doneTapped))
+            send(OrderListIntent.PickerDoneTapped.shared)
         } label: {
             Text("common.action.button.done")
-                .frame(minHeight: BLHitTarget.minimum)
-                .blTextStyle(.body)
+                .frame(minHeight: LKSize.tapMinIos)
+                .font(LKFont.body)
                 .contentShape(Rectangle())
         }
         .buttonStyle(.borderedProminent)
         .accessibilityIdentifier(BLAccessibilityID.Orders.categoryPickerDoneButton)
     }
+
+    /// 捨棄確認的捨棄與繼續編輯按鈕
+    @ViewBuilder
+    var discardButtons: some View {
+        Button("orders.list.label.discardChanges", role: .destructive) {
+            send(OrderListIntent.PickerDiscardConfirmed.shared)
+        }
+
+        Button("orders.list.label.keepEditing", role: .cancel) {}
+    }
+}
+
+// MARK: - Nested Types
+
+private extension OrderCategoryPickerSheet {
+
+    /// 這個表單送給共用 Store 的意圖
+    typealias OrderListIntent = SharedPresentation.orderlist.OrderListIntent
+}
+
+// MARK: - Private Method
+
+private extension OrderCategoryPickerSheet {
+
+    /// 目前的暫存內容；Store 已經清掉時是呈現 sheet 時的內容
+    var draft: OrderCategoryPickerContent {
+        host.viewState.categoryPicker ?? presentedPicker
+    }
+
+    /// 搜尋文字的綁定
+    var searchText: Binding<String> {
+        host.binding(
+            { ($0.categoryPicker ?? presentedPicker).searchText },
+            send: { OrderListIntent.PickerSearchChanged(text: $0) }
+        )
+    }
+
+    /// 捨棄確認的呈現綁定；選擇捨棄時 Store 已經清掉選擇器，只在繼續編輯時通知
+    var isDiscardConfirmationPresented: Binding<Bool> {
+        Binding {
+            // 只看 Store 目前的選擇器；關閉動畫期間的 `presentedPicker` 可能還留著確認中的狀態
+            host.viewState.categoryPicker?.isDiscardConfirmationPresented == true
+        } set: { isPresented in
+            guard !isPresented,
+                  host.viewState.categoryPicker?.isDiscardConfirmationPresented == true else {
+                return
+            }
+            send(OrderListIntent.PickerDiscardDismissed.shared)
+        }
+    }
 }
 
 // MARK: - Preview
 
+#if DEBUG
+
 #Preview("類別選擇器 (兩組展開與長名稱)") {
-    let source = OrderFilterPreviewFixtures.makeState(
-        selection: OrderFilterSelection(categories: ["美妝", "書籍"])
-    )
+    let picker = OrderFilterPreviewFixtures.makePicker(categories: ["美妝", "書籍"])
     OrderCategoryPickerSheet(
-        store: Store(
-            initialState: OrderCategoryPickerFeature.State(
-                orders: source.$orders,
-                campaigns: SharedReader(value: source.campaigns),
-                lookupCatalog: source.$lookupCatalog,
-                committedCategories: ["美妝", "書籍"],
-                dateContext: source.dateContext
-            )
-        ) {
-            OrderCategoryPickerFeature()
-        }
+        host: OrderListStoreFactory.Handle(fixed: .makeSample(categoryPicker: picker)).host,
+        presentedPicker: picker,
+        send: { _ in }
     )
 }
+
+#endif

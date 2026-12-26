@@ -20,59 +20,49 @@ extension ServiceOwnershipFixtures {
     static func referenceServices() -> [ServiceOwnershipModels.SourceFile] {
         [
             serviceSource(
-                path: "Features/Orders/Data/Order/OrderService+Dependency.swift",
-                key: "orderService",
+                path: "Features/Orders/Data/OrderService.swift",
                 typeName: "OrderService",
-                databaseCode: #"@Dependency(\.buyLedgerDatabase) var database"#
+                implementation: """
+                static func swiftData(database: any BuyLedgerDatabaseProtocol) -> Self { Self() }
+                """
             ),
             serviceSource(
-                path: "Features/Lookups/Data/LookupService+Dependency.swift",
-                key: "lookupService",
+                path: "Features/Lookups/Data/LookupService.swift",
                 typeName: "LookupService",
-                databaseCode: #"@Dependency(\DependencyValues.buyLedgerDatabase) var database"#
+                implementation: "init(database: any BuyLedgerDatabaseProtocol) { self.init() }"
             ),
             serviceSource(
                 path: "Core/Currency/CurrencyMetadataService.swift",
-                key: "currencyMetadataService",
                 typeName: "CurrencyMetadataService",
-                databaseCode: #"@Dependency(\.buyLedgerDatabase) var database"#
+                implementation: "init(database: BuyLedgerDatabase) { self.init() }"
             ),
             serviceSource(
                 path: "Core/Telemetry/TelemetryService.swift",
-                key: "telemetryService",
                 typeName: "TelemetryService"
             ),
         ]
     }
 
-    /// 以測試字面值組成一個服務的依賴宣告片段，不執行片段程式碼
+    /// 以測試字面值組成一個服務的宣告片段，不執行片段程式碼
     ///
     /// - Parameters:
     ///   - path: 宣告所在的相對路徑
-    ///   - key: `DependencyValues` 的屬性名稱
     ///   - typeName: 服務型別名稱
-    ///   - databaseCode: 放入正式實作的資料庫依賴或非程式碼片段
-    /// - Returns: 含正式實作與依賴鍵值宣告的測試原始碼
+    ///   - implementation: 放進服務擴充的正式實作或非程式碼片段
+    /// - Returns: 含型別宣告與正式實作的測試原始碼
     static func serviceSource(
         path: String,
-        key: String,
         typeName: String,
-        databaseCode: String = ""
+        implementation: String = ""
     ) -> ServiceOwnershipModels.SourceFile {
         ServiceOwnershipModels.SourceFile(
             path: path,
             contents: """
-            extension \(typeName): DependencyKey {
-                static var liveValue: Self {
-                    \(databaseCode)
-                    return Self()
-                }
+            struct \(typeName): Sendable {
+                var run: @Sendable () -> Void = {}
             }
-            extension DependencyValues {
-                var \(key): \(typeName) {
-                    get { self[\(typeName).self] }
-                    set { self[\(typeName).self] = newValue }
-                }
+            extension \(typeName) {
+                \(implementation)
             }
             """
         )

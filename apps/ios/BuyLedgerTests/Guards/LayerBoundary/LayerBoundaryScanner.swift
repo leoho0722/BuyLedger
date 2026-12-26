@@ -54,6 +54,11 @@ extension LayerBoundaryScanner {
         productionRoot.appending(path: "Shared/DesignSystem")
     }
 
+    /// 承載共用 Store 的型別所在目錄
+    static var sharedStoreRoot: URL {
+        productionRoot.appending(path: "Shared/SharedStore")
+    }
+
     /// 領域層的分層守門目錄
     static var coreDomainRoot: URL {
         productionRoot.appending(path: "Core/Domain")
@@ -143,6 +148,14 @@ extension LayerBoundaryScanner {
         try topLevelDeclarationNames(under: coreDomainRoot)
     }
 
+    /// 掃描共用 Store 宿主目錄下全部 Swift 檔案的頂層宣告名稱
+    ///
+    /// - Returns: 宿主目錄的頂層宣告名稱
+    /// - Throws: 目錄、原始檔讀取或正規表示式建立失敗時丟出錯誤
+    static func sharedStoreTopLevelDeclarationNames() throws -> Set<String> {
+        try topLevelDeclarationNames(under: sharedStoreRoot)
+    }
+
     /// 掃描自訂格式樣式目錄下全部 Swift 檔案的頂層宣告名稱，也就是樣式型別名
     ///
     /// - Returns: 格式樣式頂層宣告名稱
@@ -182,73 +195,6 @@ extension LayerBoundaryScanner {
         }
 
         return names
-    }
-
-    /// 掃描設計系統原始檔中的狀態管理套件匯入宣告
-    ///
-    /// - Returns: 依檔名與行號排序的違規位置
-    /// - Throws: 目錄、原始檔讀取或正規表示式建立失敗時丟出錯誤
-    static func composableArchitectureImportViolations() throws -> [Violation] {
-        var violations: [Violation] = []
-        let pattern = try LayerBoundaryPatterns.composableArchitectureImportPattern
-
-        for file in try SwiftSourceFiles.swiftFiles(under: designSystemRoot) {
-            let content = try String(contentsOf: file, encoding: .utf8)
-            let rawLines = content.components(separatedBy: "\n")
-            var stripMode = SwiftSourceStripping.StripMode.normal
-
-            for (index, rawLine) in rawLines.enumerated() {
-                let stripped = SwiftSourceStripping.stripCommentsAndStrings(
-                    from: rawLine,
-                    mode: &stripMode
-                )
-                let trimmed = stripped.trimmingCharacters(in: .whitespaces)
-                let range = NSRange(trimmed.startIndex..<trimmed.endIndex, in: trimmed)
-                let matches = pattern.firstMatch(in: trimmed, range: range)
-                guard matches != nil else {
-                    continue
-                }
-
-                violations.append(
-                    Violation(
-                        file: SwiftSourceFiles.relativePath(of: file, under: productionRoot),
-                        line: index + 1,
-                        typeName: "ComposableArchitecture"
-                    )
-                )
-            }
-        }
-
-        return violations.sorted { lhs, rhs in
-            (lhs.file, lhs.line) < (rhs.file, rhs.line)
-        }
-    }
-
-    /// 找出宣告 `StoreOf<RootFeature>` 的功能層原始檔
-    ///
-    /// - Returns: 宣告根功能 store 的檔案相對路徑
-    /// - Throws: 目錄或原始檔讀取失敗時丟出錯誤
-    static func filesDeclaringRootStore() throws -> Set<String> {
-        var files = Set<String>()
-
-        for file in try SwiftSourceFiles.swiftFiles(under: featuresRoot) {
-            let content = try String(contentsOf: file, encoding: .utf8)
-            let rawLines = content.components(separatedBy: "\n")
-            var stripMode = SwiftSourceStripping.StripMode.normal
-
-            for rawLine in rawLines {
-                let stripped = SwiftSourceStripping.stripCommentsAndStrings(
-                    from: rawLine,
-                    mode: &stripMode
-                )
-                if stripped.contains("StoreOf<RootFeature>") {
-                    files.insert(SwiftSourceFiles.relativePath(of: file, under: productionRoot))
-                    break
-                }
-            }
-        }
-
-        return files
     }
 }
 

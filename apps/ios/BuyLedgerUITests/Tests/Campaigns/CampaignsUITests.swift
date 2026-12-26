@@ -72,6 +72,46 @@ final class CampaignsUITests: BLUITestCase {
         )
     }
 
+    /// 驗證開團清單已經顯示過之後，從總覽點開團會推入詳情，返回後從清單可以再開啟同一個開團
+    ///
+    /// - Throws: 總覽、開團清單或詳情未就緒時丟出測試錯誤；不支援的版面會略過
+    func testDetailSelectionChanged_從總覽點開團_推入詳情且返回後可再開啟() throws {
+        // Given
+        let app = try launch(LaunchOptions(seed: .campaignsWithOrders))
+        let campaigns = try CampaignsScreen(app: app).open()
+        try XCTSkipUnless(try campaignLayout(in: app) == .compact, "只有收合版面以推入顯示詳情")
+        let dashboard = try DashboardScreen(app: app).open()
+
+        // When
+        let detail = try dashboard.openOngoingCampaign(
+            campaignID: CampaignSeedFixture.koreaCampaignID
+        )
+
+        // Then
+        XCTAssertEqual(
+            campaigns.selectedCampaignID(),
+            CampaignSeedFixture.koreaCampaignID,
+            "選取標記未指向從總覽點選的開團"
+        )
+
+        // When
+        try detail.tapBack()
+
+        // Then
+        XCTAssertTrue(campaigns.waitUntilReady(), "返回後開團列表未就緒")
+        XCTAssertEqual(campaigns.selectedCampaignID(), "", "返回後選取標記應清空")
+
+        // When
+        try campaigns.openDetail(campaignID: CampaignSeedFixture.koreaCampaignID)
+
+        // Then
+        XCTAssertEqual(
+            campaigns.selectedCampaignID(),
+            CampaignSeedFixture.koreaCampaignID,
+            "返回後無法從清單再開啟同一個開團"
+        )
+    }
+
     /// 驗證收合版面返回清空選取，轉成並排版面後詳情欄顯示未選取提示
     ///
     /// - Throws: 開團畫面或詳情未就緒時丟出測試錯誤；不支援的版面會略過

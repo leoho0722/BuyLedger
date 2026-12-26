@@ -41,7 +41,6 @@ struct LookupServiceCatalogResultTests {
         ]
     )
 
-    // spectra-scenario: lookup-management / A write adopts the catalog read in its transaction
     /// 驗證新增商品類別後，回傳含既有項目與新項目的完整目錄，並等於寫入後另一次讀取的目錄
     ///
     /// - Throws: 資料庫讀寫失敗時丟出 `PersistenceError`
@@ -70,7 +69,6 @@ struct LookupServiceCatalogResultTests {
         #expect(catalog == readBack)
     }
 
-    // spectra-scenario: lookup-management / A write adopts the catalog read in its transaction
     /// 驗證刪除商品類別後，回傳不含該項目的完整目錄，並等於寫入後另一次讀取的目錄
     ///
     /// - Throws: 資料庫讀寫失敗時丟出 `PersistenceError`
@@ -114,7 +112,6 @@ struct LookupServiceCatalogResultTests {
         #expect(result == nil)
     }
 
-    // spectra-scenario: lookup-management / A write adopts the catalog read in its transaction
     /// 驗證付款方式編輯改名並改旗標後，回傳重算的訂單與完整目錄，目錄等於寫入後另一次讀取的目錄
     ///
     /// - Throws: 資料庫讀寫失敗或未取得結果時丟出錯誤
@@ -142,7 +139,6 @@ struct LookupServiceCatalogResultTests {
         #expect(edit.affectedOrders.map(\.id) == ["PM-CATALOG"])
     }
 
-    // spectra-scenario: lookup-management / A failing catalog read fails the write
     /// 驗證交易結尾讀取目錄失敗時 (以交易主體之後注入的查詢錯誤代表)，`addItem` 丟出查詢失敗，主檔維持原值
     ///
     /// - Throws: 資料庫讀寫失敗，或未取得錯誤、錯誤不是 `.fetchFailed(underlying:)` 時丟出錯誤
@@ -209,7 +205,6 @@ struct LookupServiceCatalogResultTests {
         #expect(result.failedKinds.isEmpty)
     }
 
-    // spectra-scenario: lookup-management / A write adopts the catalog read in its transaction
     /// 驗證已有費用項目與訂單來源設定時，新增商品類別回傳的完整目錄仍含五種資料，並等於寫入後另一次讀取
     ///
     /// - Throws: 資料庫讀寫失敗時丟出 `PersistenceError`

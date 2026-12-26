@@ -31,9 +31,6 @@ enum SharedLedgerError: Error, Equatable, Sendable {
     /// 讀出基底之後內容一直又被改掉，沒有寫入
     static let outdatedContent = Self.failed(diagnosticCode: "outdatedContent")
 
-    /// 要修改的項目在共用資料庫裡已經不存在
-    static let missingItem = Self.failed(diagnosticCode: "missingItem")
-
     // MARK: - Init
 
     /// 以共用模組回報的失敗建立
@@ -41,18 +38,6 @@ enum SharedLedgerError: Error, Equatable, Sendable {
     /// - Parameter failure: 共用模組回報的失敗
     init(_ failure: SharedData.LedgerFailure) {
         self = .failed(diagnosticCode: failure.diagnosticCode)
-    }
-
-    /// 以寫入回報的失敗建立
-    ///
-    /// - Parameter failure: 共用模組回報的失敗；寫入失敗時不會是 `FETCH_FAILED`，它表示寫入之後才整理不出內容
-    init(writing failure: SharedData.LedgerFailure) {
-        guard failure.kind == .FETCH_FAILED else {
-            self.init(failure)
-            return
-        }
-
-        self = .committedWithUnreadableResult(diagnosticCode: failure.diagnosticCode)
     }
 }
 

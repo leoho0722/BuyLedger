@@ -5,6 +5,7 @@
 //  Created by Leo Ho on 2026/10/18.
 //
 
+import LeoKit
 import SwiftUI
 
 /// 依組別分段的類別格子，產出放進宿主 `List` 的 `Section` 內容，不自帶捲動容器
@@ -72,14 +73,14 @@ private extension OrderCategoryGrid {
         }
     }
 
-    /// 一段格子列，量測列容器寬度供欄數計算；相鄰段之間的垂直間距為 `BLSpacing.small`，組的首尾留較大的內距
+    /// 一段格子列，量測列容器寬度供欄數計算；相鄰段之間的垂直間距為 `LKSpacing.spacing8`，組的首尾留較大的內距
     ///
     /// - Parameters:
     ///   - row: 要呈現的段落
     ///   - rowCount: 同組的段數
     /// - Returns: 單一 `Grid` 列
     func gridRow(_ row: Row, rowCount: Int) -> some View {
-        Grid(horizontalSpacing: BLSpacing.small, verticalSpacing: BLSpacing.small) {
+        Grid(horizontalSpacing: LKSpacing.spacing8, verticalSpacing: LKSpacing.spacing8) {
             GridRow {
                 ForEach(row.categories, id: \.self) {
                     categoryCell($0)
@@ -98,10 +99,10 @@ private extension OrderCategoryGrid {
             measuredWidth = $0
         }
         // List 列設定須在最外層，不可依四組順序前移
-        .listRowInsets(.top, row.id.index == 0 ? BLSpacing.medium : BLSpacing.extraSmall)
+        .listRowInsets(.top, row.id.index == 0 ? LKSpacing.spacing12 : LKSpacing.spacing4)
         .listRowInsets(
             .bottom,
-            row.id.index == rowCount - 1 ? BLSpacing.medium : BLSpacing.extraSmall
+            row.id.index == rowCount - 1 ? LKSpacing.spacing12 : LKSpacing.spacing4
         )
         .listRowSeparator(.hidden)
     }
@@ -115,28 +116,28 @@ private extension OrderCategoryGrid {
         return Button {
             onCategoryTapped(category)
         } label: {
-            HStack(alignment: .center, spacing: BLSpacing.small) {
+            HStack(alignment: .center, spacing: LKSpacing.spacing8) {
                 if isSelected {
                     Image(systemName: "checkmark")
-                        .foregroundStyle(.blAccent)
+                        .foregroundStyle(LKColor.brand)
                         .accessibilityHidden(true)
                 }
 
                 Text(category)
                     .multilineTextAlignment(.center)
             }
-            .padding(BLSpacing.small)
-            .frame(maxWidth: .infinity, minHeight: BLHitTarget.minimum)
+            .padding(LKSpacing.spacing8)
+            .frame(maxWidth: .infinity, minHeight: LKSize.tapMinIos)
             .frame(maxWidth: .infinity, maxHeight: .infinity)
             .background(
-                isSelected ? Color.blAccent.opacity(0.18) : .blFillTertiary,
-                in: RoundedRectangle(cornerRadius: BLRadius.small)
+                isSelected ? LKColor.brandSubtle : LKColor.bgSubtle,
+                in: LKShape.md
             )
             .overlay {
-                RoundedRectangle(cornerRadius: BLRadius.small)
-                    .stroke(isSelected ? .blAccent : Color.clear, lineWidth: 1)
+                LKShape.md
+                    .stroke(isSelected ? LKColor.brand : Color.clear, lineWidth: LKSize.hairline)
             }
-            .contentShape(RoundedRectangle(cornerRadius: BLRadius.small))
+            .contentShape(LKShape.md)
         }
         .buttonStyle(.plain)
         .frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -161,27 +162,32 @@ private extension OrderCategoryGrid {
         return Button {
             onGroupTapped(group.kind)
         } label: {
-            HStack(spacing: BLSpacing.small) {
+            HStack(spacing: LKSpacing.spacing8) {
                 Image(systemName: group.isExpanded ? "chevron.down" : "chevron.right")
                     .accessibilityHidden(true)
 
-                Text(title)
+                headerLayout {
+                    Text(title)
 
-                Spacer()
+                    if !dynamicTypeSize.isAccessibilitySize {
+                        Spacer()
+                    }
 
-                if group.selectedCount > 0 {
-                    BLStatusPill(
-                        LocalizedStringResource(
-                            "orders.filter.label.selectedCount",
-                            defaultValue: "\(group.selectedCount)"
-                        ),
-                        tone: .accent,
-                        showsIndicator: false
-                    )
-                    .fixedSize()
+                    if group.selectedCount > 0 {
+                        LKBadge(
+                            language.resolve(
+                                LocalizedStringResource(
+                                    "orders.filter.label.selectedCount",
+                                    defaultValue: "\(group.selectedCount)"
+                                )
+                            ),
+                            tone: .brand
+                        )
+                        .fixedSize()
+                    }
                 }
             }
-            .frame(maxWidth: .infinity, minHeight: BLHitTarget.minimum, alignment: .leading)
+            .frame(maxWidth: .infinity, minHeight: LKSize.tapMinIos, alignment: .leading)
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
@@ -294,9 +300,16 @@ private extension OrderCategoryGrid {
         return Self.columnCount(
             width: measuredWidth,
             minimumCellWidth: minimumCellWidth,
-            spacing: BLSpacing.small,
+            spacing: LKSpacing.spacing8,
             isAccessibilitySize: dynamicTypeSize.isAccessibilitySize
         )
+    }
+
+    /// 組名與已選數膠囊在一般字級時橫排，無障礙字級時上下堆疊
+    var headerLayout: AnyLayout {
+        dynamicTypeSize.isAccessibilitySize
+            ? AnyLayout(VStackLayout(alignment: .leading, spacing: LKSpacing.spacing4))
+            : AnyLayout(HStackLayout(spacing: LKSpacing.spacing8))
     }
 
     /// 組別的本地化名稱

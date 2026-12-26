@@ -221,7 +221,7 @@ struct MigrationMoveAsideTests {
         let blockedLaunch = await device.launch(device.makeAssembly())
         let blockedMode = await blockedLaunch.perform(.importLegacyStore)
         _ = await blockedLaunch.perform(.refreshReport)
-        let statusPage = MigrationStatusFeature.State(
+        let statusPage = MigrationStatusViewState(
             mode: blockedLaunch.status.mode,
             report: blockedLaunch.status.report
         )

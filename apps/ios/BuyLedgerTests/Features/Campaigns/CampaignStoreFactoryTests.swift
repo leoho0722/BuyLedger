@@ -16,7 +16,7 @@ import Testing
 ///
 /// - Note: 狀態或輸出沒有出現時以時間上限讓測試失敗
 @MainActor
-@Suite(.timeLimit(.minutes(1)))
+@Suite(.timeLimit(.hangLimit))
 struct CampaignStoreFactoryTests {
 
     /// 驗證正式工廠建立的 handle 一開始是載入中，讀完空的資料庫後沒有開團
@@ -47,7 +47,7 @@ struct CampaignStoreFactoryTests {
     func send_新增與點選與編輯_依序交出目的地() async throws {
         try await SharedLedgerTestSupport.withLedger { @MainActor environment in
             // Given
-            let service = SharedCampaignAdapter(environment: environment).service
+            let service = SharedCampaignTestAccess(environment: environment).service
             try await service.saveCampaign(.fixture(id: "C1", name: "四月韓國團"))
             let handle = CampaignStoreFactory(environment: environment).make()
             await handle.host.waitUntil { $0.content != .loading }
@@ -80,7 +80,7 @@ struct CampaignStoreFactoryTests {
     func send_確認刪除_移除開團並交出名稱() async throws {
         try await SharedLedgerTestSupport.withLedger { @MainActor environment in
             // Given
-            let service = SharedCampaignAdapter(environment: environment).service
+            let service = SharedCampaignTestAccess(environment: environment).service
             try await service.saveCampaign(.fixture(id: "C1", name: "四月韓國團"))
             let handle = CampaignStoreFactory(environment: environment).make()
             await handle.host.waitUntil { $0.content != .loading }

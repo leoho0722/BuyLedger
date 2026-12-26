@@ -55,12 +55,19 @@ internal class AdjustableClock(var instant: Instant) : Clock {
  */
 internal class AdjustableCalendarSource(var settings: LedgerCalendarSettings = taipeiCalendar) : LedgerCalendarSource {
 
+    /** 不是 `null` 時，讀取設定丟出它 */
+    var failure: Exception? = null
+
     /**
      * 目前的設定
      *
      * @return [settings]
+     * @throws Exception [failure] 不是 `null` 時丟出它
      */
-    override fun current(): LedgerCalendarSettings = settings
+    override fun current(): LedgerCalendarSettings {
+        failure?.let { throw it }
+        return settings
+    }
 }
 
 /** 由測試送出事件的環境事件平台 */
@@ -97,6 +104,9 @@ internal class ControlledPreferenceStorage : PreferenceStorage {
     /** 還沒交給觀察者的變更通知 */
     private val changes = Channel<Unit>(Channel.UNLIMITED)
 
+    /** 讀過值的鍵名，依讀取順序 */
+    val readKeys = mutableListOf<String>()
+
     /** 通知內容已經被其他程式碼改變 */
     fun notifyExternalChange() {
         changes.trySend(Unit)
@@ -108,7 +118,7 @@ internal class ControlledPreferenceStorage : PreferenceStorage {
      * @param key 鍵名
      * @return 保存的字串；沒有時為 `null`
      */
-    override fun string(key: String): String? = values[key] as? String
+    override fun string(key: String): String? = values[key.also { readKeys += it }] as? String
 
     /**
      * 讀取布林值
@@ -116,7 +126,7 @@ internal class ControlledPreferenceStorage : PreferenceStorage {
      * @param key 鍵名
      * @return 保存的布林值；沒有時為 `false`
      */
-    override fun boolean(key: String): Boolean = values[key] as? Boolean ?: false
+    override fun boolean(key: String): Boolean = values[key.also { readKeys += it }] as? Boolean ?: false
 
     /**
      * 讀取浮點數
@@ -124,7 +134,7 @@ internal class ControlledPreferenceStorage : PreferenceStorage {
      * @param key 鍵名
      * @return 保存的浮點數；沒有時為 0
      */
-    override fun double(key: String): Double = values[key] as? Double ?: 0.0
+    override fun double(key: String): Double = values[key.also { readKeys += it }] as? Double ?: 0.0
 
     /**
      * 是否有值

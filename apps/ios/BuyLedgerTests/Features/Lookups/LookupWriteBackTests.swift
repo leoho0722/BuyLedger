@@ -24,8 +24,8 @@ struct LookupWriteBackTests {
         try await SharedLedgerTestSupport.withWriteBackRecorder { environment, recorder in
             // Given
             let database = BuyLedgerDatabaseTestSupport.makeInMemoryDatabase()
-            let shared = SharedLookupAdapter(environment: environment).service
-            let sharedOrders = SharedOrderAdapter(environment: environment, makeUUID: { UUID() })
+            let shared = SharedLookupTestAccess(environment: environment).service
+            let sharedOrders = SharedOrderTestAccess(environment: environment, makeUUID: { UUID() })
                 .service
             try await prepareCatalog(with: shared)
             try await sharedOrders.createOrder(

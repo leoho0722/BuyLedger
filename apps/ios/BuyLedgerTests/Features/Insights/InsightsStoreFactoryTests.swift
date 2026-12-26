@@ -58,10 +58,10 @@ struct InsightsStoreFactoryTests {
         }
     }
 
-    /// 驗證經宿主送出畫面出現、點選開團與點選類別的意圖後，handle 依序各交出一次對映後的輸出
+    /// 驗證經宿主送出畫面出現、點選開團與點選類別的意圖後，畫面出現沒有輸出，兩個點選依序各交出一次輸出
     ///
     /// - Throws: 建立或關閉資料庫失敗時丟出錯誤
-    @Test("畫面出現、點開團與點類別後 handle 依序交出輸出")
+    @Test("點開團與點類別後 handle 依序交出輸出，畫面出現沒有輸出")
     func send_出現與點選_交出對映後的輸出() async throws {
         try await SharedLedgerTestSupport.withLedger { @MainActor environment in
             // Given
@@ -83,7 +83,6 @@ struct InsightsStoreFactoryTests {
             // Then
             #expect(
                 outputs == [
-                    .refreshRequested,
                     .navigate(.allCampaigns),
                     .navigate(.ordersOfCategory(categoryName: "美妝")),
                 ]

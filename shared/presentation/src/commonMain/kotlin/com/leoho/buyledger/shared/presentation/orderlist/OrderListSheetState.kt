@@ -1,0 +1,77 @@
+package com.leoho.buyledger.shared.presentation.orderlist
+
+/** 類別分組的種類 */
+public enum class OrderListCategoryGroupKind {
+
+    /** 進行中開團的訂單用到的類別 */
+    ONGOING,
+
+    /** 其他類別 */
+    CLOSED,
+}
+
+/**
+ * 篩選面板與類別選擇器顯示的一組類別
+ *
+ * @property kind 分組的種類
+ * @property visibleCategories 要顯示的類別，收合時是空清單
+ * @property displayedCount 這一組符合搜尋的類別數
+ * @property selectedCount 這一組勾選的類別數，包含被搜尋或收合藏起來的
+ * @property isExpanded 是否展開；搜尋中一律展開
+ */
+public data class OrderListCategoryGroup(
+    val kind: OrderListCategoryGroupKind,
+    val visibleCategories: List<String>,
+    val displayedCount: Int,
+    val selectedCount: Int,
+    val isExpanded: Boolean,
+)
+
+/**
+ * 篩選面板的暫存內容，按下套用才改變清單
+ *
+ * @property datePeriod 暫存的日期區間
+ * @property categories 暫存的類別，空集合代表全部
+ * @property paymentMethod 暫存的付款方式；`null` 代表全部
+ * @property searchText 面板內搜尋類別的文字
+ * @property categoryGroups 依搜尋與展開狀態整理好的類別
+ * @property hasUnappliedChanges 暫存內容是否和清單目前的條件不同；不同時不能直接滑掉面板
+ * @property isDiscardConfirmationShown 是否詢問要不要捨棄修改
+ * @property expandedKinds 使用者展開的分組
+ */
+@ConsistentCopyVisibility
+public data class OrderListFilterSheet internal constructor(
+    val datePeriod: OrderListDatePeriod,
+    val categories: Set<String>,
+    val paymentMethod: String?,
+    val searchText: String = "",
+    val categoryGroups: List<OrderListCategoryGroup> = emptyList(),
+    val hasUnappliedChanges: Boolean = false,
+    val isDiscardConfirmationShown: Boolean = false,
+    internal val expandedKinds: Set<OrderListCategoryGroupKind> = emptySet(),
+) {
+
+    /** 暫存內容是否有任一項不是全部；面板的清除按鈕只在這時可以按 */
+    val hasActiveDraft: Boolean
+        get() = datePeriod != OrderListDatePeriod.ALL || categories.isNotEmpty() || paymentMethod != null
+}
+
+/**
+ * 類別選擇器的暫存內容，按下完成才改變清單
+ *
+ * @property categories 暫存的類別，空集合代表全部
+ * @property searchText 搜尋類別的文字
+ * @property categoryGroups 依搜尋與展開狀態整理好的類別
+ * @property hasUnappliedChanges 暫存內容是否和清單目前的類別不同；不同時不能直接滑掉選擇器
+ * @property isDiscardConfirmationShown 是否詢問要不要捨棄修改
+ * @property expandedKinds 使用者展開的分組
+ */
+@ConsistentCopyVisibility
+public data class OrderListCategoryPicker internal constructor(
+    val categories: Set<String>,
+    val searchText: String = "",
+    val categoryGroups: List<OrderListCategoryGroup> = emptyList(),
+    val hasUnappliedChanges: Boolean = false,
+    val isDiscardConfirmationShown: Boolean = false,
+    internal val expandedKinds: Set<OrderListCategoryGroupKind> = emptySet(),
+)

@@ -42,7 +42,7 @@ enum DatasetValue {
 
     // MARK: - Init
 
-    /// 訂單的一個商品；不含識別碼，因為 SwiftData 沒有保存它，每次讀出都不同
+    /// 訂單的一個商品；不含識別碼：SwiftData 沒有保存它，兩邊的值本來就不同
     ///
     /// - Parameter item: 商品
     init(_ item: LedgerOrderItem) {

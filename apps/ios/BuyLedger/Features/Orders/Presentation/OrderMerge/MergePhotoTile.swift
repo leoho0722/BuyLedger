@@ -5,10 +5,11 @@
 //  Created by Leo Ho on 2026/10/9.
 //
 
+import LeoKit
 import SwiftUI
 
 /// 合併照片挑選的單格縮圖、選取外框與勾號
-struct MergePhotoTile: View {
+struct MergePhotoTile<PhotoContent: View>: View {
 
     // MARK: - Properties
 
@@ -18,9 +19,6 @@ struct MergePhotoTile: View {
     /// 照片格的最小邊長，隨字級縮放
     @ScaledMetric private var photoSize: CGFloat = 96
 
-    /// 要顯示的照片位元組
-    let data: Data
-
     /// 照片在合併清單中的位置
     let index: Int
 
@@ -29,6 +27,9 @@ struct MergePhotoTile: View {
 
     /// 切換這張照片的保留狀態
     let onToggle: () -> Void
+
+    /// 建立填滿照片格的照片
+    @ViewBuilder let photoContent: () -> PhotoContent
 
     // MARK: - Body
 
@@ -53,36 +54,22 @@ private extension MergePhotoTile {
     /// 照片與右上角勾號；選取時以主色描邊，未選取時降低照片透明度
     var cellContent: some View {
         ZStack(alignment: .topTrailing) {
-            photoContent
+            photoContent()
                 .frame(minWidth: photoSize, minHeight: photoSize)
                 .aspectRatio(1, contentMode: .fill)
-                .clipShape(RoundedRectangle(cornerRadius: BLRadius.small, style: .continuous))
+                .clipShape(LKShape.md)
                 .overlay {
-                    RoundedRectangle(cornerRadius: BLRadius.small, style: .continuous)
-                        .strokeBorder(isSelected ? .blAccent : Color.clear, lineWidth: 3)
+                    LKShape.md
+                        .strokeBorder(
+                            isSelected ? LKColor.brand : Color.clear,
+                            lineWidth: LKSize.focusRingW
+                        )
                 }
-                .opacity(isSelected ? 1 : 0.55)
+                .opacity(isSelected ? 1 : LKOpacity.opacityDisabled)
 
             selectionIndicator
         }
-        .contentShape(RoundedRectangle(cornerRadius: BLRadius.small, style: .continuous))
-    }
-
-    /// 顯示可解碼的照片，否則顯示照片空狀態
-    @ViewBuilder
-    var photoContent: some View {
-        if let image = Image(photoData: data) {
-            image
-                .resizable()
-                .scaledToFill()
-        } else {
-            RoundedRectangle(cornerRadius: BLRadius.small, style: .continuous)
-                .fill(.quaternary)
-                .overlay {
-                    Image(systemName: "photo")
-                        .foregroundStyle(.blSecondaryLabel)
-                }
-        }
+        .contentShape(LKShape.md)
     }
 
     /// 選取勾號，文字標籤已承載語意
@@ -90,9 +77,13 @@ private extension MergePhotoTile {
         Image(systemName: isSelected ? "checkmark.circle.fill" : "circle")
             .padding(indicatorPadding)
             .symbolRenderingMode(.palette)
-            .foregroundStyle(.white, isSelected ? .blAccent : Color.black.opacity(0.35))
+            // 選取時是主色圓底上的勾號，未選取時是疊在照片上的白色圓框
+            .foregroundStyle(
+                isSelected ? LKColor.textOnBrand : .white,
+                isSelected ? LKColor.brand : LKColor.bgScrim
+            )
             // 勾號固定使用一般字重
-            .font(BLTypographyStyle.title3.font.weight(.regular))
+            .font(LKFont.title3.weight(.regular))
             .accessibilityHidden(true)
     }
 }
@@ -100,6 +91,7 @@ private extension MergePhotoTile {
 // MARK: - Preview
 
 #Preview("合併照片格") {
-    MergePhotoTile(data: Data(), index: 0, isSelected: true) {
+    MergePhotoTile(index: 0, isSelected: true, onToggle: {}) {
+        LKColor.brand
     }
 }

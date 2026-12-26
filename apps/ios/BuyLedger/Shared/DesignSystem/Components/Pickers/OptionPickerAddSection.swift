@@ -24,6 +24,9 @@ struct OptionPickerAddSection: View {
     /// 新增項目的輸入方式與送出回呼
     let addition: OptionPickerSheet.Addition
 
+    /// 名稱送出後是否由選擇器自己返回；宿主的導覽路徑會自己清空時為 `false`
+    let dismissesAfterSelection: Bool
+
     /// 請宿主推入付款方式編輯器
     let onPaymentMethodRequested: () -> Void
 
@@ -101,7 +104,7 @@ private extension OptionPickerAddSection {
         }
     }
 
-    /// 送出修剪後的名稱、清空草稿並關閉選擇器
+    /// 送出修剪後的名稱並清空草稿；宿主不會自己返回時關閉選擇器
     func addDraft() {
         guard case .prompt(_, let onAdd) = addition else {
             return
@@ -112,6 +115,9 @@ private extension OptionPickerAddSection {
         }
         onAdd(trimmed)
         draft = ""
+        guard dismissesAfterSelection else {
+            return
+        }
         dismiss()
     }
 }
@@ -129,7 +135,8 @@ private extension OptionPickerAddSection {
                     placeholder: "orders.edit.label.categoryName"
                 )
             ) { _ in
-            }
+            },
+            dismissesAfterSelection: true
         ) {
         }
     }

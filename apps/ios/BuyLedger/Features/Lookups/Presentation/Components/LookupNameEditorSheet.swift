@@ -5,7 +5,6 @@
 //  Created by Leo Ho on 2026/7/20.
 //
 
-import ComposableArchitecture
 import LeoKit
 import SwiftUI
 
@@ -64,6 +63,9 @@ struct LookupNameEditorSheet<Problem: View>: View {
     /// 名稱欄位下方說明沒有存成功原因的區段
     private let problem: Problem
 
+    /// `problem` 正在說明的原因，出現時捲到那一列並朗讀；沒有時為 `nil`
+    private let problemNotice: BLFormProblemNotice?
+
     /// 提交按鈕顯示的文字
     private let submitTitle: LocalizedStringResource
 
@@ -87,6 +89,7 @@ struct LookupNameEditorSheet<Problem: View>: View {
     ///   - closing: 送出之後由誰關閉表單，預設由表單自己關閉
     ///   - onCancel: 取消鍵的處理；`nil` 時由 `View` 依未儲存變更決定顯示捨棄確認或直接關閉
     ///   - onDiscardChanges: 捨棄確認選擇捨棄後的處理；`nil` 時由 `View` 直接關閉
+    ///   - problemNotice: `problem` 正在說明的原因，沒有時為 `nil`；沒有預設值，呼叫端才不會漏掉捲動與朗讀
     ///   - problem: 名稱欄位下方說明沒有存成功原因的區段，預設沒有內容
     ///   - onSubmit: 使用者提交時執行
     init(
@@ -102,6 +105,7 @@ struct LookupNameEditorSheet<Problem: View>: View {
         closing: EditorSheetClosing = .onSubmit,
         onCancel: (() -> Void)? = nil,
         onDiscardChanges: (() -> Void)? = nil,
+        problemNotice: BLFormProblemNotice?,
         @ViewBuilder problem: () -> Problem = { EmptyView() },
         onSubmit: @escaping () -> Void
     ) {
@@ -117,6 +121,7 @@ struct LookupNameEditorSheet<Problem: View>: View {
         self.closing = closing
         self.onCancel = onCancel
         self.onDiscardChanges = onDiscardChanges
+        self.problemNotice = problemNotice
         self.problem = problem()
         self.onSubmit = onSubmit
     }
@@ -174,6 +179,7 @@ extension LookupNameEditorSheet where Problem == EmptyView {
             isDiscardConfirmationPresented: .constant(false),
             isDirty: false,
             canSubmit: false,
+            problemNotice: nil,
             onSubmit: {
                 onSubmit(initialName)
             }
@@ -208,7 +214,8 @@ private extension LookupNameEditorSheet {
         .blReadableScrollContent(.form)
         .formStyle(.grouped)
         .scrollDismissesKeyboard(.interactively)
-        .bind($isNameFieldFocused, to: $isNameFieldKeyboardFocused)
+        .blFocusSync($isNameFieldFocused, with: $isNameFieldKeyboardFocused)
+        .blFormProblemFeedback(problemNotice)
         .accessibilityIdentifier(BLAccessibilityID.LookupManagement.nameEditorRoot)
         .navigationTitle(Text(title))
         .navigationBarTitleDisplayMode(.inline)
@@ -295,6 +302,7 @@ private extension LookupNameEditorSheet {
         isDirty: true,
         canSubmit: true,
         closing: .byCaller(isSaving: false),
+        problemNotice: nil,
         problem: {
             LookupFormProblemSection(
                 problem: .saveFailed,

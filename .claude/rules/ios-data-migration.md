@@ -14,7 +14,7 @@ paths:
 
 # iOS 資料遷移 (SwiftData → 共用資料庫)
 
-- **匯入、比對與切換只讀 SwiftData，不得寫入它的檔案**：匯入中途失敗或結果有誤時，帳本必須和匯入前相同；讀取一律經 `buyLedgerDatabase.read`。
+- **匯入、比對與切換只讀 SwiftData，不得寫入它的檔案**：匯入中途失敗或結果有誤時，帳本必須和匯入前相同；讀取一律經 `BuyLedgerDatabase.read`。
   - 遷移的程式只有 `ReverseAlignment` 可以寫入 SwiftData (`MigrationOwnershipScanTests` 守門)，而且先有驗證過的冷備份：它會刪除共用資料庫沒有的紀錄。
 - **以共用資料庫為主之後，任何失敗都不清空、不重建、不移開它**：比對不同時只改 SwiftData；讀不出來、記不下差異或它沒有訂單而 SwiftData 有時，停止寫回並顯示需要處理。
   - `LedgerWriteCoordinator` 的方向只在主內容出現之前以 `use(_:)` 決定一次；之後才改變，進行中的寫入會以舊的方向重做。
@@ -48,7 +48,7 @@ paths:
 - **測試專用的分支不寫在正式路徑**：略過冷備份只能用 `LegacyStoreSource.inMemory`，它只存在於 Debug build。
 - **遷移的遠端紀錄只送 `MigrationSummary` 各種摘要的欄位**，不加入名稱、備註、金額、訂單編號與檔案路徑：遙測會離開裝置。
 - **App 記錄的問題代碼一律加進 `MigrationFindingCode`，不直接寫字串，也不改名**：狀態頁的說明由 `MigrationIssueKindTests` 逐一檢查這份清單，寫在別處的代碼沒有測試會失敗，狀態頁只會顯示「其他問題」；代碼保存在共用資料庫，改名後舊的紀錄找不到說明。
-- **訂單、開團與主檔的讀寫都經由 `Shared<Feature>Adapter` 組成的 `liveValue`，`.swiftData(database:)` 只能出現在 Service 主檔、比對用的 `<Feature>Mirror` 與寫回** (`MigrationOwnershipScanTests` 守門)：直接使用只讀寫 SwiftData 的版本，讀到的不是主要來源，寫入也會在下次對齊時被刪除。
+- **畫面需要的訂單、開團與主檔都經共用 Store 讀寫共用資料庫，`.swiftData(database:)` 只能由比對用的 `<Feature>Mirror` 與寫回用的 `<Feature>WriteBack` 建立** (`MigrationOwnershipScanTests` 守門)：這個版本只讀寫 SwiftData，讀到的不是主要來源，寫入也會在下次對齊時被刪除。
   - 要不要寫回 SwiftData 只由 `LedgerWriteCoordinator` 決定，Service 與 Feature 不自己判斷遷移的階段。
-  - 新增或修改寫入操作時，Kotlin repository、`repository-scenarios`、`Shared…Adapter` 與讀取探針在同一個 PR 補上：少了任何一個，寫回的結果就和 SwiftData 不同，或者沒有測試會發現。
+  - 新增或修改寫入操作時，Kotlin repository、`repository-scenarios`、`<Feature>WriteBack` 的重做與 `<Feature>Mirror` 的讀取探針在同一個 PR 補上：少了任何一個，寫回的結果就和共用資料庫不同，或者沒有測試會發現。
   - `CurrencyMetadataService` 只使用共用資料庫的快取，不寫回：它是可以重新下載的快取，不屬於帳本，切換時複製一次。

@@ -729,7 +729,7 @@ struct ReverseAlignmentTests {
             let database = BuyLedgerDatabaseTestSupport.makeInMemoryDatabase()
             try await OrderServiceTestSupport.seed(sourceOrders, database: database)
             try await AlignmentTestSupport.saveSharedOrders(sourceOrders, in: environment)
-            let sharedOrders = SharedOrderAdapter(environment: environment, makeUUID: { UUID() })
+            let sharedOrders = SharedOrderTestAccess(environment: environment, makeUUID: { UUID() })
             try await sharedOrders.service.mergeOrders(
                 .fixture(id: "M1", photos: [firstPhoto], mergedSourceIDs: ["A1", "A2"]),
                 sourceOrders
@@ -1019,7 +1019,7 @@ private extension ReverseAlignmentTests {
             )
         }
 
-        let campaigns = SharedCampaignAdapter(environment: environment).service
+        let campaigns = SharedCampaignTestAccess(environment: environment).service
         try await campaigns.saveCampaign(
             .fixture(
                 id: "C1",

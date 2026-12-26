@@ -21,7 +21,7 @@ paths:
     - `NavigationSplitView` 的欄寬由版面分配決定 (如訂單清單欄維持系統預設)，不套 `@ScaledMetric`，是下一條的例外：隨字級加寬會擠壓相鄰欄。欄寬因此不隨字級變大，欄內固定在捲動區外的區塊 (如 iPad 訂單清單欄的篩選區) 在輔助字級會被壓縮而重疊，要在 `isAccessibilitySize` 時併入捲動區 (參考 `OrdersRegularListColumn`)。
 - **「名稱 + `Spacer` + 金額」橫列在輔助字級改為上下排列**：以 `AnyLayout` 在 `HStackLayout` 與 `VStackLayout` 間切換，間距用 token (參考 `CustomerListRow.detailLayout`)。
     - 改排之後朗讀順序跟著變時，以 `accessibilitySortPriority` 維持一般字級的順序 (參考 `CustomerTopCard.header`)。
-    - 不以 `fixedSize` 讓金額單行：金額本身寬於卡片時會超出並被 `BLCard` 的 `clipShape` 裁切。
+    - 不以 `fixedSize` 讓金額單行：金額本身寬於卡片時會超出並被 `LKCard` 裁切。
     - `VStackLayout` 內的 `Spacer` 會撐出多餘高度：排列容器加 `.fixedSize(horizontal: false, vertical: dynamicTypeSize.isAccessibilitySize)`，`Spacer` 本身不加修飾 (包 `.frame(height:)` 會在 `HStack` 中搶空間)。
     - 只在輔助字級才需要的對齊 (如 `.multilineTextAlignment(.center)`) 以字級條件設定，標準字級維持預設 `.leading`：即使是單行文字，置中也會改變逗號字距，讓標準字級基準不符。
 - **固定點數的尺寸一律 `@ScaledMetric`** (圖示、格高、欄寬、圖表直徑)：它需要 view 實例，`static let` 尺寸常數要改成實例屬性。
@@ -29,18 +29,20 @@ paths:
     - 由 `DesignSystemSourceScanTests` 的規則十二守門，只辨識以單一識別字傳入的引數；傳入運算式或成員存取時人工確認。規則十二不接受 `// design-system-scan-exempt` 豁免標記，帶理由的標記也一樣失敗。
 - **驗證特定字級用啟動參數，不改系統設定**：`--launch-args '-UIPreferredContentSizeCategoryName' --launch-args 'UICTContentSizeCategoryAccessibilityXXXL'`。
     - 常數名拼錯會靜默無效，套用後先截圖確認字級真的變了。
-- **送出之後才出現的表單錯誤以 `AccessibilityNotification.Announcement` 朗讀，套用在整個表單** (參考 `lookupFormProblemAnnouncement`)：放在顯示錯誤的那一列時，表單較長、列還在畫面外就不會建立，VoiceOver 使用者只會知道沒有關閉。
+- **送出之後才出現的表單錯誤以 `blFormProblemFeedback(_:)` 捲到那一列並朗讀，套用在整個表單**，不放在顯示原因的列：放大字級時列還在畫面外，不會建立，使用者只會知道表單沒有關閉。
+    - 說明由畫面值的 `problemNotice(locale:)` 交出 `BLFormProblemNotice`；顯示說明的列以 `BLFormProblemNotice.Row` 設定 `id(_:)`，否則捲不到。
+    - 套用在同一個 `NavigationStack` 之內。表單會被讀取中的畫面整個換掉時，套用在不會被換掉的外層，換掉的期間給 `nil` (參考 `CampaignEditView`)。
     - 公告的優先順序設為 `.high`：儲存鍵同時恢復可用，預設的公告可能被它的朗讀打斷。
 - **複合列 (訂單列、開團列、KPI 格) 加 `.accessibilityElement(children: .combine)` 合併為單一朗讀單位**，合併前把純裝飾元素標 `.accessibilityHidden(true)`。
     - 可重用元件以參數表達是否裝飾 (`BLAvatar.isDecorative`)，不在呼叫端外層硬蓋。
-    - 整個 `BLProgressView` 以 `.accessibilityElement(children: .combine)` 合併，可見文字不隱藏：父層合併朗讀讀的是實際畫出的文字；隱藏文字再給 `ProgressView` 加 `.accessibilityLabel`／`.accessibilityValue`，合併朗讀會缺目前值 (由 `CampaignsProgressAccessibilityUITests` 守住)。
+    - 帶標題的進度列整列以 `.accessibilityElement(children: .combine)` 合併 (參考 `CampaignProgressItem`)，可見文字不隱藏：父層合併朗讀讀的是實際畫出的文字；隱藏文字再給 `ProgressView` 加 `.accessibilityLabel`／`.accessibilityValue`，合併朗讀會缺目前值 (由 `CampaignsProgressAccessibilityUITests` 守住)。
 - **格狀資料每格的 label 帶列與欄座標**；空值格排除於無障礙樹，整張圖另給一句摘要。
 - **可選取的列於選取時加 `.accessibilityAddTraits(.isSelected)`**，條件式勾號本身標 `.accessibilityHidden(true)`。
     - `AccessibilityConventionScanTests` 以「`.buttonStyle(.plain)` 加條件式勾號」的程式碼形狀守門；改用其他 button style 或非 `Button` 呈現選取時掃描涵蓋不到，要人工複核。
     - 加上 `.accessibilityLabel(...)` 不能取代選取特徵：動作描述無法提供 rotor 需要的標準選取語意。
 - **新增動畫先判斷減少動態效果**：`accessibilityReduceMotion` 為真時傳 `nil` 給 `.animation(_:value:)`。
     - 判斷放在動畫來源 (元件內，或可測的 `static func`，如 `BLPhotoViewer.zoomAnimation(reduceMotion:)`)，不散在呼叫端。
-    - 掃描守門只涵蓋 `.animation(`；新增 `withAnimation`／`.transition`／`.symbolEffect` 時要人工確認。
+    - 掃描守門涵蓋 `.animation(` 與 `withAnimation`；新增 `.transition`／`.symbolEffect` 時要人工確認。
 - **圖表元件呼叫 `.accessibilityChartDescriptor(_:)` 提供原生圖表導覽**，新增圖表元件比照。
     - `AXChartDescriptor` 的標題與序列名是 `String`，不隨 App 內語言切換翻譯；`BLBarChart`／`BLDonutChart`／`BLSparkline` 因此開放為建構參數，由呼叫端以 `AppLanguage.resolve(_:)` 傳入已解析的字串，未傳入 (`nil`) 時元件依環境 `locale` 解析預設文字。
     - Design System 元件不持有 `AppLanguage` 是既有慣例 (不是分層限制)；不持有語言狀態的 view (如 `OrderDetailContentView`) 以 `@Environment(\.locale)` 取得 App 語言。
@@ -58,9 +60,9 @@ paths:
   - `LocalizedStringKey` 只以字串字面值建構 (`Text("orders.list.title")`)，`LocalizedStringKey(變數)` 等同以 `String` 攜帶，`LocalizationCatalogSourceGuardsTests` 守門。
   - 帶參數用明確 key＋defaultValue：`LocalizedStringResource("<key>", defaultValue: "\(count)\(amount)")`，插值順序就是參數序號，必須對齊 catalog 值的位置標記；數量以 `Int` 插值 (維持單複數)，金額、百分比、日期先格式化成 `String` 再插值。
   - `Text(someString)` (型別 `String`) 走 verbatim：使用者資料 (主檔名稱、`customer.name`、商品類別) 與格式化後的數字、日期以 `Text(verbatim:)` 或 `String` 呈現，即使等於某個 key 也不查表。
-  - 共用元件同時接收 key 與使用者資料時分成 resource 與 `verbatim:` 兩種輸入 (參考 `BLStatusPill`、`BLProgressView`)；混用的值以 enum 區分 (參考 `CustomerTier.DisplayTitle`)。
+  - 共用元件同時接收 key 與使用者資料時分成 resource 與 `verbatim:` 兩種輸入 (參考 `BLStatusPill`)；混用的值以 enum 區分 (參考 `CustomerTier.DisplayTitle`)。
 - **resource 轉 `String` 只經 `AppLanguage.resolve(_:)`／`AppLanguage.resolve(_:locale:)`**：`String(localized:` 只能出現在 `AppLanguage.swift` (守門)，畫面一般文字直接 `Text(resource)` (跟隨畫面的 `\.locale`，即 App 語言)。
-  - 讀 `@Environment(\.locale)` 的畫面用 `resolve(_:locale:)`；傳給系統對話框的文字 (如 Face ID 理由) 依系統語言，reducer 注入 `@Dependency(\.locale)` 再經 `resolve(_:locale:)`。
+  - 讀 `@Environment(\.locale)` 的畫面用 `resolve(_:locale:)`；傳給系統對話框的文字 (如 Face ID 理由) 依系統語言，共用 Store 只傳驗證的用途，由 `SharedBiometricAuthenticator` 以注入的系統 `locale` 經 `resolve(_:locale:)` 解析。
   - `LocalizedStringResource` 的相等比較含 defaultValue 與參數：帶參數的 resource 在測試中以 `.key` 斷言 key，再以 `resolve` 斷言兩種語言的完整文字；不顯示的識別值可由 `.key` 衍生。
 - **元件參數接收 catalog key 時型別用 `LocalizedStringResource`**：`String` 參數收到的字面值抽不到，Xcode IDE 建置後會被標 stale。
   - 這類元件的 `#Preview` 不傳中文示範文字 (會被抽成新條目)，改用 App 程式碼也在用的 key；沒有時用 `verbatim:` 輸入或 `Text(verbatim:)`。
@@ -73,8 +75,8 @@ paths:
 - **翻譯值不寫死百分比數字**：各語言的百分比格式不同，數字以 `FormatStyle` 依 App 語言的 locale 格式化後，以明確 key＋defaultValue 帶入位置參數；`LocalizationCatalogTests` 守門。
   - 不用 `Text("key \(value, format: .percent)")`：編譯器會抽出帶空白的 key，違反結構化 key 規範。
 - **根分頁標題用 `rootNavigationTitle(_:language:)`**：`navigationTitle` 不會隨 `\.locale` 可靠地重新解析 String Catalog，它接 `LocalizedStringResource` 並經 `AppLanguage.resolve` 先解析。
-  - Orders 的多選三態標題由 `OrderListFeature.State.navigationTitleKey` 衍生；根分頁的 `Tab(LocalizedStringResource, …)` 不需要此處理。
-- **新增任何 UI 字串 (含 `AlertState`／`TextState`、`accessibilityLabel`) 都補 `Localizable.xcstrings` 的 `en`**，否則英文模式露出中文。
+  - Orders 的多選三態標題由 `OrderListViewState.navigationTitle` 衍生；根分頁的 `Tab(LocalizedStringResource, …)` 不需要此處理。
+- **新增任何 UI 字串 (含提示與確認框的文字、`accessibilityLabel`) 都補 `Localizable.xcstrings` 的 `en`**，否則英文模式露出中文。
   - 手動補 catalog 用文字插入展開格式的 entry，不整檔 `json.dump` 重寫：`.xcstrings` 是 Xcode 自訂序列化，重寫會產生巨量 diff。
   - 插入的條目依 key 字母序放在正確位置：位置不對時 Xcode IDE 建置會重排條目。
   - `LocalizationCatalogTests` 會掃描程式碼中的使用者可見字面值；型別呼叫自動涵蓋，但文字類 modifier (如 `.help`) 與 display property 是列舉清單，新增這兩類時同步補 `LocalizationCatalogLiteralScan.swift` `visibleLiteralStarts` 內的 `visiblePatterns`，以及 `String+SourceLiteralScan.swift` `isDisplayScopeDeclaration` 內的 `displayProperties`。

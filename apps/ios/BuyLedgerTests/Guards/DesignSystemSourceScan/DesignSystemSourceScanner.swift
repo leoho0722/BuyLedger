@@ -59,25 +59,31 @@ extension DesignSystemSourceScanner {
 
 extension DesignSystemSourceScanner {
 
-    /// 掃描產品程式碼的幣別名稱查表呼叫
+    /// 掃描幣別名稱查表呼叫
     ///
+    /// - Parameter root: 掃描根目錄，預設為產品程式碼
     /// - Returns: 唯一入口以外命中 `localizedString(forCurrencyCode:)` 的位置
     /// - Throws: 原始檔讀取失敗時丟出錯誤
-    static func currencyLookupViolations() throws -> [Violation] {
+    static func currencyLookupViolations(
+        under root: URL = DesignSystemSourceScanner.productionRoot
+    ) throws -> [Violation] {
         try findViolations(
-            under: productionRoot,
+            under: root,
             matching: DesignSystemSourcePatterns.currencyLookupPattern,
             excludingRelativePaths: ["Shared/Localization/CurrencyDisplayName.swift"]
         )
     }
 
-    /// 掃描產品程式碼由 `locale` 自行推導語言的寫法
+    /// 掃描由 `locale` 自行推導語言的寫法
     ///
+    /// - Parameter root: 掃描根目錄，預設為產品程式碼
     /// - Returns: 唯一入口以外命中 `languageCode?.identifier` 的位置
     /// - Throws: 原始檔讀取失敗時丟出錯誤
-    static func languageDerivationViolations() throws -> [Violation] {
+    static func languageDerivationViolations(
+        under root: URL = DesignSystemSourceScanner.productionRoot
+    ) throws -> [Violation] {
         try findViolations(
-            under: productionRoot,
+            under: root,
             matching: DesignSystemSourcePatterns.languageDerivationPattern,
             excludingRelativePaths: ["Shared/Localization/AppLanguage.swift"]
         )
@@ -202,6 +208,36 @@ extension DesignSystemSourceScanner {
             (left.violation.file, left.violation.line)
                 < (right.violation.file, right.violation.line)
         }
+    }
+
+    /// 幣別名稱查表違規的失敗訊息
+    ///
+    /// - Parameter violations: 查表的違規位置
+    /// - Returns: 指出替代寫法與違規位置的訊息
+    static func currencyLookupFailureMessage(_ violations: [Violation]) -> String {
+        "production code 不得建立第二份幣別名稱查表，改用 "
+            + "`CurrencyDisplayName.localizedName(code:locale:)`：\(describe(violations))"
+    }
+
+    /// 自行推導語言違規的失敗訊息
+    ///
+    /// - Parameter violations: 推導語言的違規位置
+    /// - Returns: 指出替代寫法與違規位置的訊息
+    static func languageDerivationFailureMessage(_ violations: [Violation]) -> String {
+        "production code 不得自行以 locale 推導語言，改用 `AppLanguage(locale:)`："
+            + describe(violations)
+    }
+
+    /// 把豁免清單轉成文字，第一行是筆數，之後逐筆列出檔案、行號與理由
+    ///
+    /// - Parameter markers: 要列出的豁免標記
+    /// - Returns: 沒有寫理由的標記以「(無理由)」列出
+    static func describeExemptions(_ markers: [ExemptionMarker]) -> String {
+        let entries = markers.map { marker in
+            let reason = marker.reason.isEmpty ? "(無理由)" : marker.reason
+            return "\(marker.violation.file):\(marker.violation.line)，理由：\(reason)"
+        }
+        return (["目前有效豁免 \(markers.count) 筆"] + entries).joined(separator: "\n")
     }
 
     /// 把違規清單格式化為人可讀的條列訊息

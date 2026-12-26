@@ -15,6 +15,6 @@ struct DependencyScanRoot: Sendable {
     /// 要遞迴列舉的檔案系統位置
     let url: URL
 
-    /// 根目錄屬於 App 正式程式碼或單元測試的來源類型，決定各規則是否適用
+    /// 根目錄屬於哪一棵目錄，決定各規則是否適用
     let sourceTree: DependencySourceTree
 }

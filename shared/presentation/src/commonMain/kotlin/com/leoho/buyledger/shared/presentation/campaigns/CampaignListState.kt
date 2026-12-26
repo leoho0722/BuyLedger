@@ -1,8 +1,8 @@
 package com.leoho.buyledger.shared.presentation.campaigns
 
 import com.leoho.buyledger.shared.capabilities.LedgerCalendarSettings
-import com.leoho.buyledger.shared.coremodel.CampaignReminderLink
 import com.leoho.buyledger.shared.coremodel.CampaignStatus
+import com.leoho.buyledger.shared.presentation.ResidentTabActivity
 import kotlin.time.Instant
 
 /**
@@ -56,7 +56,7 @@ public sealed interface CampaignListContent {
      * 讀到的開團
      *
      * @property referenceEpochMillis 區段標題依據的時間 (Unix 毫秒)，平台依它顯示今天與昨天；
-     * 只在畫面出現、重試、回到前景與裝置時間大幅改變時更新
+     * 只在畫面出現、重試、回到畫面補算、回到前景與裝置時間大幅改變時更新
      * @property timeZoneId 計算採用的時區識別碼，標題要用同一個時區
      * @property hasCampaigns 是否有任何開團；沒有時顯示空畫面，有但區段是空的代表篩選後沒有符合的
      * @property isOrderReadFailed 最近一次是否沒有取得可用的訂單，平台要說明原因並提供重試；彙總是上一次讀到的，
@@ -84,19 +84,15 @@ public data class CampaignDeletionCandidate(val campaignId: String, val name: St
  * 清單計算與寫入需要的內容
  *
  * @property ledger 最近一次讀到的開團與訂單；開團還沒有讀取成功過時為 `null`
- * @property reminderLinks 最近一次讀到的提醒，以開團識別碼對應
  * @property calendarSettings 最近一次計算採用的曆法設定；還沒計算過時為 `null`
  * @property referenceTime 區段標題依據的時間；`null` 時下一次計算讀取現在時間
  * @property deletingIds 正在刪除的開團
- * @property busyReminderIds 提醒正在處理的開團
- * @property pendingReminders 處理中又收到的提醒要求，每個開團只留最後一個，並保留最早的舊名稱
+ * @property tab 所在的分頁是否在畫面上，以及離開期間是否略過了計算
  */
 internal data class CampaignListInputs(
     val ledger: CampaignLedger? = null,
-    val reminderLinks: Map<String, CampaignReminderLink> = emptyMap(),
     val calendarSettings: LedgerCalendarSettings? = null,
     val referenceTime: Instant? = null,
     val deletingIds: Set<String> = emptySet(),
-    val busyReminderIds: Set<String> = emptySet(),
-    val pendingReminders: Map<String, CampaignReminderRequest.Saved> = emptyMap(),
+    val tab: ResidentTabActivity = ResidentTabActivity(),
 )

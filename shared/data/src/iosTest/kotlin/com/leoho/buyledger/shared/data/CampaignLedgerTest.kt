@@ -167,42 +167,17 @@ class CampaignLedgerTest {
         assertEquals(CampaignsReadResult.Loaded(emptyList()), campaigns.fetchCampaigns())
     }
 
-    // spectra-scenario: shared-ledger-database / Saving an unchanged campaign from Swift during Phase 4
-    /** 驗證 Swift 把三個日期都換算成少 1 毫秒時仍視為沒有改過，存回後日期和原本相同 */
+    /** 驗證任一個日期相差 1 毫秒時儲存與改名都視為已經改過 */
     @Test
-    fun saveCampaign與renameCampaign_日期差1毫秒_存回後內容不變() = runTest {
-        // Given
-        handle.create(temporary.location)
-        val stored = rawCampaign("C1", "campaign")
-        campaigns.saveCampaign(stored, base = null)
-        val converted = stored.copy(
-            openDateEpochMillis = 1_699_999_999_999,
-            closeDateEpochMillis = 1_700_086_399_999,
-            settledDateEpochMillis = 1_700_172_799_999,
-        )
-
-        // When
-        val results = listOf(
-            campaigns.saveCampaign(converted, base = converted),
-            campaigns.renameCampaign(converted, base = converted),
-        )
-
-        // Then
-        assertEquals(List(2) { CampaignSaveResult.Saved }, results)
-        assertEquals(CampaignsReadResult.Loaded(listOf(stored)), campaigns.fetchCampaigns())
-    }
-
-    /** 驗證任一個日期相差 2 毫秒時儲存與改名都視為已經改過 */
-    @Test
-    fun saveCampaign與renameCampaign_日期差2毫秒_視為已經改過() = runTest {
+    fun saveCampaign與renameCampaign_日期差1毫秒_視為已經改過() = runTest {
         // Given
         handle.create(temporary.location)
         val stored = rawCampaign("C1", "campaign")
         campaigns.saveCampaign(stored, base = null)
         val bases = listOf(
-            stored.copy(openDateEpochMillis = 1_699_999_999_998),
-            stored.copy(closeDateEpochMillis = 1_700_086_399_998),
-            stored.copy(settledDateEpochMillis = 1_700_172_799_998),
+            stored.copy(openDateEpochMillis = 1_699_999_999_999),
+            stored.copy(closeDateEpochMillis = 1_700_086_399_999),
+            stored.copy(settledDateEpochMillis = 1_700_172_799_999),
         )
 
         // When

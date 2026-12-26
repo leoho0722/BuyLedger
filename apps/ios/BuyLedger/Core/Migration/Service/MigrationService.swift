@@ -5,8 +5,6 @@
 //  Created by Leo Ho on 2026/12/24.
 //
 
-import Dependencies
-
 /// 把遷移工作交給引擎，並提供遷移的狀態
 struct MigrationService: Sendable {
 
@@ -44,16 +42,11 @@ extension MigrationService {
     typealias WaitUntilIdle = @Sendable () async -> Void
 }
 
-// MARK: - DependencyKey
+// MARK: - Computed Properties
 
-extension MigrationService: DependencyKey {
+#if DEBUG
 
-    /// 正式實作要用到 App 啟動時建立的共用容器，由 `AppLaunchConfigurator` 注入；沒有注入就使用時回報未實作 issue
-    static var liveValue: Self {
-        testValue
-    }
-
-    #if DEBUG
+extension MigrationService {
 
     /// Preview 停在還沒匯入，不執行任何工作；在正式 App 中誤用時偵錯版會立刻中止
     static var previewValue: Self {
@@ -78,37 +71,6 @@ extension MigrationService: DependencyKey {
             waitUntilIdle: { }
         )
     }
-
-    #endif
-
-    /// 測試預設不執行任何工作，未覆寫時會回報未實作 issue
-    static var testValue: Self {
-        Self(
-            prepare: unimplemented(
-                "MigrationService.prepare",
-                placeholder: AsyncStream {
-                    $0.finish()
-                }
-            ),
-            send: unimplemented("MigrationService.send"),
-            statuses: unimplemented(
-                "MigrationService.statuses",
-                placeholder: AsyncStream {
-                    $0.finish()
-                }
-            ),
-            waitUntilIdle: unimplemented("MigrationService.waitUntilIdle")
-        )
-    }
 }
 
-// MARK: - DependencyValues
-
-extension DependencyValues {
-
-    /// 供啟動流程與狀態頁取得遷移操作
-    var migrationService: MigrationService {
-        get { self[MigrationService.self] }
-        set { self[MigrationService.self] = newValue }
-    }
-}
+#endif

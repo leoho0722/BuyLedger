@@ -5,7 +5,6 @@
 //  Created by Leo Ho on 2026/12/24.
 //
 
-import ComposableArchitecture
 import Foundation
 import SwiftData
 import Testing
@@ -204,8 +203,8 @@ struct MigrationFormulaCheckTests {
         // Given
         let device = try MigrationTestDevice(inserting: makeVariedRecords())
         try await device.launchAfterImport().terminate()
-        let observation = LockIsolated<Observation?>(nil)
-        let coordinator = LockIsolated<LedgerWriteCoordinator?>(nil)
+        let observation = LockedValue<Observation?>(nil)
+        let coordinator = LockedValue<LedgerWriteCoordinator?>(nil)
         // 第一次讀取是啟動時計算訂單筆數
         let database = LegacyDatabaseSpy(device.makeDatabase(), observedRead: 2) {
             observation.setValue(

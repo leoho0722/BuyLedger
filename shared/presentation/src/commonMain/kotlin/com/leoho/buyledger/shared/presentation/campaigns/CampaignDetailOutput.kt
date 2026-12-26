@@ -1,6 +1,5 @@
 package com.leoho.buyledger.shared.presentation.campaigns
 
-import com.leoho.buyledger.shared.coremodel.PaymentReceiptStatus
 import com.leoho.buyledger.shared.presentation.Destination
 
 /** 開團詳情交給父層處理的事 */
@@ -36,15 +35,4 @@ public sealed interface CampaignDetailOutput {
      * @property isShowingUnpaidOnly 是否只顯示未收款
      */
     public data class UnpaidOnlyChanged(val isShowingUnpaidOnly: Boolean) : CampaignDetailOutput
-
-    /**
-     * 要把一筆訂單改成另一個收款狀態，由訂單端寫入
-     *
-     * @property orderId 訂單編號
-     * @property status 要改成的狀態
-     */
-    public data class ReceiptStatusToggleRequested(
-        val orderId: String,
-        val status: PaymentReceiptStatus,
-    ) : CampaignDetailOutput
 }

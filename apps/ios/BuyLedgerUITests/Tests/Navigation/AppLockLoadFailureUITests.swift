@@ -11,6 +11,9 @@ import XCTest
 @MainActor
 final class AppLockLoadFailureUITests: BLUITestCase {
 
+    // spectra-scenario: app-lock / Switching between the lock screen and the content keeps a load in progress
+    // spectra-scenario: app-lock / Switching between the lock screen and the content keeps a load in progress / delayed order read failure during a cold-start unlock
+    // spectra-scenario: honest-state-feedback / Revealing the content after authentication during a launch load keeps the load result
     /// 驗證冷啟動解鎖發生在訂單讀取期間，總覽仍收到失敗結果且不再回到載入中
     ///
     /// - Throws: 鎖定畫面不在時間窗內、總覽未進入載入中或失敗畫面取樣不穩定時丟出測試錯誤
@@ -48,6 +51,8 @@ final class AppLockLoadFailureUITests: BLUITestCase {
         )
     }
 
+    // spectra-scenario: app-lock / Locking in the background and unlocking keeps a load in progress
+    // spectra-scenario: app-lock / Locking in the background and unlocking keeps a load in progress / delayed order read failure across a background lock
     /// 驗證 App 進入背景上鎖後，在訂單讀取期間回前景解鎖，總覽仍收到失敗結果且不再回到載入中
     ///
     /// - Throws: 總覽未進入載入中、App 未進入背景或失敗畫面取樣不穩定時丟出測試錯誤

@@ -13,10 +13,4 @@ enum DependencyScanSubrule: Hashable, Sendable {
 
     /// Service 原始碼中的跨 Service 依賴
     case serviceFile
-
-    /// 宣告 `DependencyKey` 的 Service 檔的測試值
-    case serviceDependency
-
-    /// 宣告 `DependencyKey` 的 Client、Store 與 Database 檔的測試值
-    case nonServiceDependency
 }

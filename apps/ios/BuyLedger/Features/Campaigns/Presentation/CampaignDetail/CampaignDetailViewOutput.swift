@@ -32,13 +32,6 @@ enum CampaignDetailViewOutput: Equatable, Sendable {
     ///
     /// - Parameter isShowingUnpaidOnly: 是否只顯示尚未全部收款的客戶
     case unpaidOnlyChanged(Bool)
-
-    /// 要把一筆訂單改成另一個收款狀態，由訂單端寫入
-    ///
-    /// - Parameters:
-    ///   - orderID: 訂單識別值
-    ///   - status: 要改成的收款狀態
-    case receiptStatusToggleRequested(orderID: LedgerOrder.ID, status: PaymentReceiptStatus)
 }
 
 // MARK: - Init
@@ -64,12 +57,6 @@ extension CampaignDetailViewOutput {
 
         case .unpaidOnlyChanged(let unpaidOnlyChanged):
             self = .unpaidOnlyChanged(unpaidOnlyChanged.value.isShowingUnpaidOnly)
-
-        case .receiptStatusToggleRequested(let toggle):
-            self = .receiptStatusToggleRequested(
-                orderID: toggle.value.orderId,
-                status: PaymentReceiptStatus(toggle.value.status)
-            )
         }
     }
 }

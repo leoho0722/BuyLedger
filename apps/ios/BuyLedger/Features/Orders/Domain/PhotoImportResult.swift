@@ -7,14 +7,14 @@
 
 import Foundation
 
-/// 照片匯入成功資料與失敗張數
+/// 照片匯入成功的暫存檔與失敗張數
 struct PhotoImportResult: Equatable, Sendable {
 
     // MARK: - Properties
 
-    /// 正規化成功的照片資料
-    let photos: [Data]
+    /// 正規化並寫進暫存目錄的照片，順序和選取時相同
+    let photos: [StagedPhoto]
 
-    /// 載入或正規化失敗的照片張數
+    /// 載入、正規化或寫入失敗的照片張數
     let failedCount: Int
 }

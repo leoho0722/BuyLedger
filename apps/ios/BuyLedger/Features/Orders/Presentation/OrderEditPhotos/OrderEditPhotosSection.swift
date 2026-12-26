@@ -5,21 +5,37 @@
 //  Created by Leo Ho on 2026/10/8.
 //
 
-import ComposableArchitecture
+import BuyLedgerSharedPresentation
+import LeoKit
 import PhotosUI
 import SwiftUI
 
-/// 訂單照片的縮圖、載入提示與選取入口，只綁定照片子功能
+/// 訂單照片的縮圖、匯入提示與選取入口
 struct OrderEditPhotosSection: View {
 
     // MARK: - Properties
 
-    /// 畫面的狀態與事件來源，由父層建立後傳入
-    @Bindable var store: StoreOf<OrderEditPhotosFeature>
+    /// 系統照片選擇器的選取，交給匯入之後清空，下次開啟時沒有任何選取
+    @State private var pickedItems: [PhotosPickerItem] = []
+
+    /// 照片區段目前的內容
+    let gallery: OrderEditPhotoGallery
+
+    /// 讀取並核對照片
+    let photoLoader: OrderPhotoLoader
+
+    /// 把使用者的操作交給訂單表單的共用 Store
+    let send: OrderEditStoreFactory.Send
+
+    /// 選好照片，參數是選取的項目
+    let onPhotosPicked: (_ items: [PhotosPickerItem]) -> Void
+
+    /// 點擊縮圖，參數是照片的位置
+    let onPhotoTapped: (_ index: Int) -> Void
 
     // MARK: - Body
 
-    /// 組合照片內容、計數標題與說明，出現時啟動照片讀取
+    /// 組合照片內容、計數標題與說明
     var body: some View {
         Section {
             photoContent
@@ -28,10 +44,6 @@ struct OrderEditPhotosSection: View {
         } footer: {
             sectionFooter
         }
-        // 區段在惰性 `Form` 捲離或推入選擇器時會消失，讀取不隨區段取消，因此不等待 `finish()`
-        .task {
-            store.send(.view(.task))
-        }
     }
 }
 
@@ -39,75 +51,90 @@ struct OrderEditPhotosSection: View {
 
 private extension OrderEditPhotosSection {
 
-    /// 依載入階段呈現進度、失敗提示或照片編輯內容
+    /// 照片縮圖、匯入的進度、無法使用的張數與新增入口
     @ViewBuilder
     var photoContent: some View {
-        switch store.photoLoadPhase {
-        case .notLoaded, .loading:
-            HStack(spacing: BLSpacing.small) {
-                ProgressView()
-
-                Text("orders.edit.label.loadingPhotos")
-                    .blTextStyle(.subhead)
-                    .foregroundStyle(.blSecondaryLabel)
-            }
-
-        case .failed:
-            Label("orders.edit.message.photosLoadedTry", systemImage: "exclamationmark.triangle")
-                .blTextStyle(.subhead)
-                .foregroundStyle(.blSecondaryLabel)
-
-        case .loaded:
-            loadedPhotos
-        }
-    }
-
-    /// 已載入的照片縮圖、匯入失敗張數與新增入口
-    @ViewBuilder
-    var loadedPhotos: some View {
-        if !store.draftPhotos.isEmpty {
-            ScrollView(.horizontal) {
-                HStack(spacing: BLSpacing.small) {
-                    ForEach(Array(store.draftPhotos.enumerated()), id: \.offset) { index, data in
-                        BLPhotoThumbnail(
-                            accessibilityID: BLAccessibilityID.OrderEdit.photoThumbnail(
-                                index: index
-                            ),
-                            imageData: data,
-                            onTap: {
-                                store.send(.view(.photoTapped(index)))
-                            }
-                        ) {
-                            store.send(.view(.deletePhotoTapped(index)))
-                        }
-                    }
-                }
-                .padding(.vertical, 2)
-            }
-            .scrollIndicators(.hidden)
+        if !gallery.photos.isEmpty {
+            thumbnails
         }
 
-        if store.photoImportFailureCount > 0 {
-            Label(
+        if gallery.isImporting {
+            importingRow
+        }
+
+        if gallery.unavailableCount > 0 {
+            notice(
+                LocalizedStringResource(
+                    "orders.edit.message.photosUnavailableNotice",
+                    defaultValue: "\(gallery.unavailableCount)"
+                )
+            )
+        }
+
+        if gallery.failedImportCount > 0 {
+            notice(
                 LocalizedStringResource(
                     "orders.edit.message.photoImportFailedNotice",
-                    defaultValue: "\(store.photoImportFailureCount)"
-                ),
-                systemImage: "exclamationmark.triangle"
+                    defaultValue: "\(gallery.failedImportCount)"
+                )
             )
-            .blTextStyle(.subhead)
-            .foregroundStyle(.blSecondaryLabel)
         }
 
-        if store.canAddMorePhotos {
+        if gallery.remainingCount > 0 {
             PhotosPicker(
-                selection: $store.photoPickerSelection,
-                maxSelectionCount: store.remainingPhotoCapacity,
+                selection: $pickedItems,
+                maxSelectionCount: gallery.remainingCount,
                 matching: .images
             ) {
                 Label("orders.edit.label.addPhotos", systemImage: "photo.badge.plus")
             }
+            .onChange(of: pickedItems) { _, items in
+                guard !items.isEmpty else {
+                    return
+                }
+                pickedItems = []
+                onPhotosPicked(items)
+            }
         }
+    }
+
+    /// 還在處理挑選的照片時的進度列
+    var importingRow: some View {
+        HStack(spacing: LKSpacing.spacing8) {
+            ProgressView()
+
+            Text("orders.edit.message.addingPhotos")
+                .font(LKFont.subhead)
+                .foregroundStyle(LKColor.textSecondary)
+        }
+        .accessibilityElement(children: .combine)
+    }
+
+    /// 可左右捲動的照片縮圖
+    var thumbnails: some View {
+        ScrollView(.horizontal) {
+            HStack(spacing: LKSpacing.spacing8) {
+                ForEach(Array(gallery.photos.enumerated()), id: \.element.id) { index, photo in
+                    OrderEditPhotoThumbnail(
+                        photo: photo,
+                        index: index,
+                        loader: photoLoader,
+                        onTap: {
+                            onPhotoTapped(index)
+                        },
+                        onDelete: {
+                            send(
+                                SharedPresentation.orderedit.OrderEditIntent.PhotoRemoved(
+                                    photoId: photo.id
+                                )
+                            )
+                        }
+                    )
+                }
+            }
+            .padding(.vertical, LKSpacing.spacing2)
+        }
+        .scrollIndicators(.hidden)
     }
 
     /// 照片區段的目前張數與上限
@@ -115,7 +142,7 @@ private extension OrderEditPhotosSection {
         Text(
             LocalizedStringResource(
                 "orders.edit.label.orderPhotosCount",
-                defaultValue: "\(store.draftPhotos.count)\(LedgerOrder.maxPhotoCount)"
+                defaultValue: "\(gallery.photos.count)\(gallery.maximumCount)"
             )
         )
     }
@@ -125,70 +152,80 @@ private extension OrderEditPhotosSection {
         Text(
             LocalizedStringResource(
                 "orders.edit.message.photoLimitNotice",
-                defaultValue: "\(LedgerOrder.maxPhotoCount)"
+                defaultValue: "\(gallery.maximumCount)"
             )
         )
-        .blTextStyle(.footnote)
-        .foregroundStyle(.blSecondaryLabel)
+        .font(LKFont.footnote)
+        .foregroundStyle(LKColor.textSecondary)
+    }
+
+    /// 帶警示圖示的說明列
+    ///
+    /// - Parameter message: 要顯示的說明
+    /// - Returns: 警示圖示與說明
+    func notice(_ message: LocalizedStringResource) -> some View {
+        Label(message, systemImage: "exclamationmark.triangle")
+            .font(LKFont.subhead)
+            .foregroundStyle(LKColor.textSecondary)
     }
 }
 
 // MARK: - Preview
 
-#Preview("已載入且沒有照片") {
+#if DEBUG
+
+#Preview("沒有照片") {
     Form {
         OrderEditPhotosSection(
-            store: Store(initialState: OrderEditPhotosFeature.State()) {
-                OrderEditPhotosFeature()
-            }
+            gallery: .sample,
+            photoLoader: .fixed(),
+            send: { _ in },
+            onPhotosPicked: { _ in },
+            onPhotoTapped: { _ in }
         )
     }
 }
 
-#Preview("照片載入中") {
-    let state: OrderEditPhotosFeature.State = {
-        var state = OrderEditPhotosFeature.State(orderID: "BL-PREVIEW")
-        state.photoLoadPhase = .loading
-        return state
+#Preview("正在加入照片") {
+    let gallery: OrderEditPhotoGallery = {
+        var gallery = OrderEditPhotoGallery.sample
+        gallery.isImporting = true
+        return gallery
     }()
 
     Form {
         OrderEditPhotosSection(
-            store: Store(initialState: state) {
-                OrderEditPhotosFeature()
-            }
+            gallery: gallery,
+            photoLoader: .fixed(),
+            send: { _ in },
+            onPhotosPicked: { _ in },
+            onPhotoTapped: { _ in }
         )
     }
 }
 
-#Preview("照片載入失敗") {
-    let state: OrderEditPhotosFeature.State = {
-        var state = OrderEditPhotosFeature.State(orderID: "BL-PREVIEW")
-        state.photoLoadPhase = .failed
-        return state
+#Preview("照片讀不到，也有照片匯入失敗") {
+    let gallery: OrderEditPhotoGallery = {
+        var gallery = OrderEditPhotoGallery.sample
+        gallery.photos = [
+            OrderEditPhoto(
+                id: "photo-1",
+                reference: OrderPhotoReference(savedPhotoHash: "sample", orderID: nil)
+            ),
+        ]
+        gallery.failedImportCount = 2
+        return gallery
     }()
 
     Form {
         OrderEditPhotosSection(
-            store: Store(initialState: state) {
-                OrderEditPhotosFeature()
-            }
+            gallery: gallery,
+            photoLoader: .fixed(),
+            send: { _ in },
+            onPhotosPicked: { _ in },
+            onPhotoTapped: { _ in }
         )
     }
 }
 
-#Preview("照片匯入失敗") {
-    let state: OrderEditPhotosFeature.State = {
-        var state = OrderEditPhotosFeature.State()
-        state.photoImportFailureCount = 2
-        return state
-    }()
-
-    Form {
-        OrderEditPhotosSection(
-            store: Store(initialState: state) {
-                OrderEditPhotosFeature()
-            }
-        )
-    }
-}
+#endif

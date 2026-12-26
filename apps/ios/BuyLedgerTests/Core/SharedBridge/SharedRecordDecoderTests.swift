@@ -11,7 +11,7 @@ import Testing
 
 @testable import BuyLedger
 
-/// `SharedRecordDecoder` 的單元測試；訂單的完整欄位由 `SharedOrderAdapterTests` 以真的資料庫驗證
+/// `SharedRecordDecoder` 的單元測試；訂單的完整欄位由 `SharedOrderLedgerTests` 以真的資料庫驗證
 struct SharedRecordDecoderTests {
 
     /// 驗證開團的每個欄位，沒有的日期維持沒有

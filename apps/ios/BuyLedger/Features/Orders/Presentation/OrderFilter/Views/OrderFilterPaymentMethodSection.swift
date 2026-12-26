@@ -5,7 +5,6 @@
 //  Created by Leo Ho on 2026/10/9.
 //
 
-import ComposableArchitecture
 import SwiftUI
 
 /// 篩選表單的付款方式選單列，選項不受類別搜尋影響
@@ -13,8 +12,11 @@ struct OrderFilterPaymentMethodSection: View {
 
     // MARK: - Properties
 
-    /// 畫面的狀態與事件來源
-    @Bindable var store: StoreOf<OrderFilterFeature>
+    /// 暫存的付款方式；`nil` 代表全部
+    @Binding var paymentMethod: String?
+
+    /// 可以選的付款方式
+    let availablePaymentMethods: [String]
 
     // MARK: - Body
 
@@ -37,24 +39,17 @@ private extension OrderFilterPaymentMethodSection {
 
     /// 全部與可用付款方式以原生單選語意標記暫存值
     var paymentMethodPicker: some View {
-        Picker(
-            selection: $store.pendingFilterSelection.paymentMethod
-                .sending(\.view.filterPendingPaymentMethodSelected)
-        ) {
+        Picker(selection: $paymentMethod) {
             Text("common.action.label.all")
                 .tag(nil as String?)
                 .accessibilityIdentifier(BLAccessibilityID.Orders.filterPaymentMethodAllOption)
-                .accessibilityAddTraits(
-                    store.pendingFilterSelection.paymentMethod == nil ? .isSelected : []
-                )
+                .accessibilityAddTraits(paymentMethod == nil ? .isSelected : [])
 
-            ForEach(store.availablePaymentMethodNames, id: \.self) {
+            ForEach(availablePaymentMethods, id: \.self) {
                 Text($0)
                     .tag(Optional($0))
                     .accessibilityIdentifier(BLAccessibilityID.Orders.filterPaymentMethodOption($0))
-                    .accessibilityAddTraits(
-                        store.pendingFilterSelection.paymentMethod == $0 ? .isSelected : []
-                    )
+                    .accessibilityAddTraits(paymentMethod == $0 ? .isSelected : [])
             }
         } label: {
             Text("orders.list.label.paymentMethod")
@@ -63,38 +58,18 @@ private extension OrderFilterPaymentMethodSection {
         .labelsHidden()
     }
 
-    /// 付款標題、暫存值與指示箭頭對齊第一行基線，長文允許換行
+    /// 付款方式標題與目前的暫存值
     var menuLabel: some View {
-        HStack(alignment: .firstTextBaseline, spacing: BLSpacing.small) {
-            Image(systemName: "creditcard")
-                .foregroundStyle(.blAccent)
-                .accessibilityHidden(true)
-
-            Text("orders.list.label.paymentMethod")
-                .fixedSize(horizontal: false, vertical: true)
-                .foregroundStyle(.blLabel)
-
-            Spacer(minLength: BLSpacing.small)
-
+        OrderFilterMenuLabel(systemImage: "creditcard", title: "orders.list.label.paymentMethod") {
             paymentMethodValue
-                .fixedSize(horizontal: false, vertical: true)
-                .multilineTextAlignment(.trailing)
-                .foregroundStyle(.blSecondaryLabel)
-
-            Image(systemName: "chevron.up.chevron.down")
-                .foregroundStyle(.blAccent)
-                .accessibilityHidden(true)
         }
-        .frame(maxWidth: .infinity, minHeight: BLHitTarget.minimum, alignment: .leading)
-        .blTextStyle(.body)
-        .contentShape(Rectangle())
     }
 
     /// 付款方式名稱保持原文，未選取時使用本地化的全部
     @ViewBuilder
     var paymentMethodValue: some View {
-        if let name = store.pendingFilterSelection.paymentMethod {
-            Text(name)
+        if let paymentMethod {
+            Text(paymentMethod)
         } else {
             Text("common.action.label.all")
         }
@@ -103,18 +78,15 @@ private extension OrderFilterPaymentMethodSection {
 
 // MARK: - Preview
 
+#if DEBUG
+
 #Preview("付款方式選單") {
     List {
         OrderFilterPaymentMethodSection(
-            store: Store(
-                initialState: OrderFilterPreviewFixtures.makeState(
-                    date: .all,
-                    category: nil,
-                    paymentMethod: "銀行轉帳"
-                )
-            ) {
-                OrderFilterFeature()
-            }
+            paymentMethod: .constant("銀行轉帳"),
+            availablePaymentMethods: OrderFilterPreviewFixtures.paymentMethods
         )
     }
 }
+
+#endif

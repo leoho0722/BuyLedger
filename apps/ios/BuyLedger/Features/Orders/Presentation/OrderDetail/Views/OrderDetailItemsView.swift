@@ -5,6 +5,7 @@
 //  Created by Leo Ho on 2026/10/9.
 //
 
+import LeoKit
 import SwiftUI
 
 /// 訂單詳情的商品明細區段，標題置於卡片外
@@ -18,8 +19,11 @@ struct OrderDetailItemsView: View {
     /// App 目前選用的語系
     @Environment(\.locale) private var locale
 
-    /// 目前詳情顯示的訂單
-    let order: LedgerOrder
+    /// 依訂單順序排列的商品
+    let items: [OrderDetailItem]
+
+    /// 小計採用的交易幣別代碼
+    let currencyCode: String
 
     // MARK: - Body
 
@@ -36,9 +40,10 @@ private extension OrderDetailItemsView {
     /// 區段標題與商品明細卡片
     @ViewBuilder
     var itemList: some View {
-        VStack(alignment: .leading, spacing: BLSpacing.small) {
+        VStack(alignment: .leading, spacing: LKSpacing.spacing8) {
             Text("orders.detail.label.itemDetails")
-                .blTextStyle(.headline)
+                .font(LKFont.headline)
+                .foregroundStyle(LKColor.textPrimary)
 
             itemsCard
         }
@@ -48,7 +53,7 @@ private extension OrderDetailItemsView {
     /// 包覆商品明細列的卡片
     @ViewBuilder
     var itemsCard: some View {
-        BLCard(padding: 0) {
+        LKCard(flush: true) {
             itemRows
                 .frame(maxWidth: .infinity, alignment: .leading)
         }
@@ -58,11 +63,11 @@ private extension OrderDetailItemsView {
     /// 商品列序列，不含外層卡片
     @ViewBuilder
     var itemRows: some View {
-        VStack(spacing: 0) {
-            ForEach(order.items) { item in
+        VStack(spacing: LKSpacing.spacing0) {
+            ForEach(items) { item in
                 itemRow(item)
 
-                if item.id != order.items.last?.id {
+                if item.id != items.last?.id {
                     Divider()
                 }
             }
@@ -73,11 +78,12 @@ private extension OrderDetailItemsView {
     ///
     /// - Parameter item: 要顯示的商品
     /// - Returns: 商品明細列
-    func itemRow(_ item: LedgerOrderItem) -> some View {
+    func itemRow(_ item: OrderDetailItem) -> some View {
         itemLayout {
-            VStack(alignment: .leading, spacing: BLSpacing.extraSmall) {
+            VStack(alignment: .leading, spacing: LKSpacing.spacing4) {
                 Text(item.name)
-                    .font(BLTypographyStyle.subhead.font.weight(.semibold))
+                    .font(LKFont.subhead.weight(.semibold))
+                    .foregroundStyle(LKColor.textPrimary)
 
                 Text(
                     LocalizedStringResource(
@@ -85,24 +91,27 @@ private extension OrderDetailItemsView {
                         defaultValue: "\(item.quantity)"
                     )
                 )
-                .blTextStyle(.caption)
-                .foregroundStyle(.blSecondaryLabel)
+                .font(LKFont.caption)
+                .foregroundStyle(LKColor.textSecondary)
             }
 
             Spacer()
 
             Text(
-                item.subtotal.formatted(
-                    .currency(code: order.currency.code)
+                OptionalPlaceholderFormatStyle(
+                    Decimal.FormatStyle.Currency(code: currencyCode, locale: locale)
                         .precision(.fractionLength(0))
-                        .locale(locale)
                 )
+                .format(item.subtotal)
             )
-            .font(BLTypographyStyle.subhead.font.weight(.semibold))
+            .font(LKFont.subhead.weight(.semibold))
+            .foregroundStyle(LKColor.textPrimary)
             .monospacedDigit()
+            .blSingleLineAmount()
         }
         .fixedSize(horizontal: false, vertical: dynamicTypeSize.isAccessibilitySize)
-        .padding()
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(LKSpacing.spacing16)
         .accessibilityElement(children: .combine)
     }
 }
@@ -114,13 +123,20 @@ private extension OrderDetailItemsView {
     /// 商品列的排列版面，標準字級以第一行文字基線橫排，無障礙字級時上下排列
     var itemLayout: AnyLayout {
         dynamicTypeSize.isAccessibilitySize
-            ? AnyLayout(VStackLayout(alignment: .leading, spacing: 0))
+            ? AnyLayout(VStackLayout(alignment: .leading, spacing: LKSpacing.spacing0))
             : AnyLayout(HStackLayout(alignment: .firstTextBaseline))
     }
 }
 
 // MARK: - Preview
 
+#if DEBUG
+
 #Preview("訂單詳情區段") {
-    OrderDetailItemsView(order: LedgerOrder.sampleOrders[0])
+    OrderDetailItemsView(
+        items: OrderDetailContent.sample.items,
+        currencyCode: OrderDetailContent.sample.currencyCode
+    )
 }
+
+#endif

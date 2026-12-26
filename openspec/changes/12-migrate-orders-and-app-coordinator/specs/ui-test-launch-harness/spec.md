@@ -1,0 +1,248 @@
+## ADDED Requirements
+
+### Requirement: UI test seeds are written to the shared database
+
+A UI test launch without the `-BLUITestMigration` argument SHALL write its seed data directly to the shared database through a debug-only entry of the shared code, using seed definitions kept in shared code, SHALL record the device as switched without importing from SwiftData, and SHALL record the comparison of the day as done, because SwiftData holds no seed in such a launch. A launch that passes `-BLUITestMigration` SHALL keep seeding SwiftData and running the import or switch that the argument names. For every seed profile, both ways SHALL produce the same content in the shared database.
+
+#### Scenario: A default UI test launch
+
+- **WHEN** a UI test launches the app with a seed profile and without `-BLUITestMigration`
+- **THEN** the seed data is written to the shared database without a SwiftData import and without a comparison, and the screens show the profile's data
+
+#### Scenario: A migration scenario
+
+- **WHEN** a UI test launches the app with `-BLUITestMigration switched`
+- **THEN** the seed data is written to SwiftData, and the import and the switch complete before the root screen appears
+
+#### Scenario: One profile seeded both ways
+
+- **WHEN** the same seed profile is written directly in one launch and imported from SwiftData in another
+- **THEN** the shared databases of both launches have the same content checksum
+
+## MODIFIED Requirements
+
+### Requirement: UI test launches isolate migration files and use the primary store of the build
+
+In UI test mode, the app SHALL place the shared database, the photo directory, the migration state and sequence files, the moved-aside directories and the cold backups in a migration directory owned by the UI test store, and SHALL NOT read or write the production locations of these files. An in-memory UI test store SHALL get a new migration directory on every launch, and resetting a file-based UI test store SHALL remove its migration directory. With an in-memory UI test store, the cold backup step SHALL be recorded as skipped.
+
+A UI test launch SHALL use the shared database as its primary store before the root screen appears, so that the app runs with the same primary store as the build under test. The launch argument `-BLUITestMigration` SHALL accept `switched`, which SHALL complete the import from the seeded SwiftData store and record the switch, and `notSwitched`, which SHALL use a file-based UI test store and SHALL report no free space, so that the switch is aborted by the same check as on a device and the blocking screen appears. Without the argument, the launch SHALL seed the shared database directly as required by "UI test seeds are written to the shared database".
+
+#### Scenario: Seeded orders appear with the shared database as primary
+
+- **WHEN** a UI test launches with the default seed profile and without a migration launch argument
+- **THEN** the seeded orders appear in the order list, and the shared database in the migration directory contains them
+
+#### Scenario: A test that needs an aborted switch
+
+- **WHEN** a UI test launches with `-BLUITestMigration notSwitched`
+- **THEN** the blocking screen states that the data migration has not finished because of missing free space, no ledger screen exists, and its entry opens the migration status screen
+
+#### Scenario: Migration files do not survive a relaunch
+
+- **GIVEN** a UI test launch with an in-memory store that recorded the switch and saved an order that is not part of the seed
+- **WHEN** the app is relaunched in UI test mode with the same seed profile
+- **THEN** the order list shows the seeded orders without the saved one, and the number of write-backs on the migration status screen is 0
+
+#### Scenario: Saving an order in a UI test launch
+
+- **GIVEN** a UI test launch without a migration launch argument
+- **WHEN** a UI test saves an order
+- **THEN** the number of write-backs on the migration status screen increases by 1
+
+### Requirement: UI test mode activation
+
+The app SHALL enter UI test mode only when a dedicated launch argument is present, and the entire UI test harness SHALL be excluded from release builds through conditional compilation. Activation SHALL happen in the app's launch configurator before a database or the app coordinator is created, so that every object created afterwards receives the overridden values.
+
+#### Scenario: Normal launch is unaffected
+
+- **WHEN** the app launches without the UI test launch argument
+- **THEN** it reads the on-disk SwiftData store, initialises telemetry, and uses the production photo, calendar, and exchange rate objects
+
+#### Scenario: UI test launch activates the harness
+
+- **WHEN** the app launches with the UI test launch argument
+- **THEN** it uses an in-memory model container, skips telemetry initialisation, and uses the UI test doubles for photo, calendar, and exchange rates
+
+#### Scenario: Release build excludes the harness
+
+- **WHEN** the app is built in the release configuration
+- **THEN** the UI test harness symbols are absent from the product, and launching it with the UI test launch argument behaves the same as launching it without that argument
+
+### Requirement: Load failure injection
+
+The app SHALL accept a launch argument that makes the declared read fail, so that the load failure view and its retry control can be exercised. The failure SHALL be injected where the shared stores read their data, so that the import, the switch and the comparisons read the stores normally and the launch still reaches the root screen. When the argument is absent, reads SHALL succeed normally. When the declared failure delays a read before failing it, whether every read or only the first one fails, the delay duration SHALL be supplied by the launch options as a launch argument and the app SHALL wait at least that duration before failing; the app SHALL NOT keep its own copy of the duration, so that the UI test that sets the duration and the timeouts derived from it share a single source.
+
+#### Scenario: Injected failure surfaces the failure view
+
+- **WHEN** the app launches in UI test mode with the load failure argument for the orders repository
+- **THEN** the orders screen shows the load failure view together with its retry control
+
+#### Scenario: Retry after injected failure
+
+- **WHEN** the load failure argument declares that only the first read fails and the user taps retry
+- **THEN** the orders screen loads the seeded orders successfully
+
+#### Scenario: The read delay comes from the launch options
+
+- **GIVEN** launch options that declare delayed failing reads for the exchange rates with a delay of 8 seconds
+- **WHEN** the app launches in UI test mode and the rates screen starts a read
+- **THEN** the read stays loading for at least 8 seconds before it fails, and the test's waiting timeouts are computed from the same 8-second value in the launch options
+
+##### Example: launch arguments for a delayed read
+
+| Launch options | Arguments passed to the app | Delay applied by the app |
+| -------------- | --------------------------- | ------------------------ |
+| delayed failing orders reads, 8 seconds | `-BLUITestLoadFailure ordersDelayed -BLUITestReadDelaySeconds 8` | at least 8 seconds |
+| only the first orders read fails, after 20 seconds | `-BLUITestLoadFailure ordersFirstReadOnly -BLUITestReadDelaySeconds 20` | at least 20 seconds for the first read, none for later reads |
+| delayed failing exchange rate reads, 12 seconds | `-BLUITestLoadFailure exchangeRatesDelayed -BLUITestReadDelaySeconds 12` | at least 12 seconds |
+| no load failure | no delay argument | none |
+
+#### Scenario: A delayed failure without a valid duration applies no built-in delay
+
+- **GIVEN** a delayed failing read argument with the delay duration argument missing, or with a value that is not a positive whole number of seconds
+- **WHEN** the UI test configuration parses the launch arguments
+- **THEN** it prints a warning naming the delay argument, and the app applies no delay instead of a built-in duration
+
+#### Scenario: A duration without a delayed failure is ignored
+
+- **GIVEN** the delay duration argument while the load failure argument is absent or names a failure that does not delay
+- **WHEN** the UI test configuration parses the launch arguments
+- **THEN** it prints a warning that the duration has no delayed failure to apply to, and reads behave as the load failure argument alone declares
+
+#### Scenario: A failing order read does not block the launch
+
+- **WHEN** the app launches in UI test mode with `-BLUITestLoadFailure orders`
+- **THEN** the switch is recorded and the root screen appears, and both the order list and the customers screen show the load failure message with a retry control
+
+#### Scenario: Only the first read of the customers screen fails
+
+- **GIVEN** the app was launched in UI test mode with `-BLUITestLoadFailure ordersFirstReadOnly -BLUITestReadDelaySeconds 20`, and the overview started the first order read during the launch
+- **WHEN** the user opens the customers screen before that read ends and taps retry after the failure appears
+- **THEN** the customers screen first shows the load failure message and then the seeded customers
+
+### Requirement: Deterministic data seeding by profile
+
+The app SHALL accept a seed profile name as a launch argument and SHALL populate the ledger of the launch with the fixed data set that the profile declares: the shared database by default, and the SwiftData store of the UI test when `-BLUITestMigration` is passed. A launch whose file-based UI test store already holds the data of a previous launch SHALL keep that data instead of seeding again. Every seeded date SHALL be derived from the injected reference time rather than from the system clock, so the same profile yields structurally identical data on any calendar day. An unknown or absent profile name SHALL be treated as the empty profile. Seeded master data names (order sources, categories, payment methods, reconciliation statuses, fee items) and the master data values that seeded orders reference, including the fee entry names on seeded orders and the fee item and payment method names in seeded order source configurations, SHALL be user data as a user would type it, and SHALL NOT be String Catalog keys.
+
+#### Scenario: Empty profile yields empty states
+
+- **WHEN** the app launches in UI test mode with the empty seed profile
+- **THEN** the overview screen shows its onboarding empty state and the orders list shows its no-matching-orders empty state
+
+#### Scenario: Populated profile yields content
+
+- **WHEN** the app launches in UI test mode with a populated seed profile
+- **THEN** the orders list shows exactly the number of orders the profile declares, and the overview screen shows content instead of the onboarding empty state
+
+#### Scenario: Populated profile seeds fee configuration
+
+- **WHEN** the app launches in UI test mode with a populated seed profile
+- **THEN** the fee item lookup contains fee items, at least one of them applied to new orders, and at least one seeded order source has a fee and accepts at least one payment method with its own fee, so that selecting that order source and payment method in the order editor brings in fees
+
+#### Scenario: Seeded dates follow the injected reference time
+
+- **WHEN** the app launches in UI test mode with a populated seed profile and a given reference time
+- **THEN** the order whose profile position is "today" is grouped under the relative today section, and the order whose profile position is "yesterday" is grouped under the relative yesterday section
+
+#### Scenario: Unknown profile falls back to empty
+
+- **WHEN** the app launches in UI test mode with a seed profile name that no profile declares
+- **THEN** the ledger is left empty, a warning is logged, and the app continues launching without crashing
+
+#### Scenario: Seeded master data names are user data
+
+- **GIVEN** any declared seed profile
+- **WHEN** the profile is seeded into an in-memory store
+- **THEN** no seeded master data name and no order source, category, payment method, reconciliation status or fee entry name referenced by a seeded order or an order source configuration has the dotted shape of a String Catalog key (three or four lowerCamelCase segments, the same format the String Catalog key test enforces)
+
+##### Example: payment method names seeded with master data
+
+| Seeded payment method name | Cardless | Bank transfer |
+| --- | --- | --- |
+| 信用卡 | no | no |
+| 銀行轉帳 | no | yes |
+| 無卡 | yes | no |
+| 貨到付款 | no | no |
+| LINE Pay | no | no |
+| Apple Pay | no | no |
+
+A value such as `orders.list.label.cashDelivery` in place of 貨到付款 violates this scenario.
+
+
+
+
+---
+
+### Requirement: Environment injection for time, locale, and identifiers
+
+In UI test mode the app SHALL resolve the current date, calendar and time zone, and the identifiers generated by the Swift code, from injected deterministic values rather than from the system. Identifiers that the shared code generates for new orders, order items and campaigns are random, and UI tests SHALL NOT depend on their values. The reference time SHALL be configurable through a launch argument and SHALL fall back to a fixed default when absent or unparsable.
+
+#### Scenario: Date-dependent grouping is stable
+
+- **WHEN** the same UI test runs on two different calendar days with the same reference time argument
+- **THEN** the date section titles, the date range filter results, and the trend chart buckets are identical in both runs
+
+#### Scenario: Unparsable reference time falls back
+
+- **WHEN** the app launches in UI test mode with a reference time argument that is not a valid timestamp
+- **THEN** the app uses the fixed default reference time, logs a warning, and continues launching
+
+
+
+
+---
+
+### Requirement: External dependency doubles in UI test mode
+
+In UI test mode the app SHALL replace the photo import, calendar reminder, exchange rate, and local authentication dependencies with doubles that never present system UI and never perform network requests. The photo import double SHALL replace only the handling of the picked items; the add-photos control still opens the system photo picker, because the form presents the picker itself. The calendar double's authorisation outcome SHALL be selectable through a launch argument.
+
+The local authentication double SHALL never present a system biometric prompt, and its outcome SHALL be selectable through a launch argument so that both the success and the failure paths of ledger protection can be exercised. Whether protection starts enabled SHALL likewise be selectable, so that the locked launch state can be reached without first driving the settings screen.
+
+#### Scenario: Photo import does not read the picked items
+
+- **WHEN** photos are picked in UI test mode
+- **THEN** one built-in test image per picked item is normalized, staged and attached, and no content of the photo library is read
+
+#### Scenario: Calendar reminder does not prompt for permission
+
+- **WHEN** the user saves a campaign with a reminder in UI test mode
+- **THEN** no system permission dialog appears and no event is written to the device calendar
+
+#### Scenario: Calendar authorisation denial is selectable
+
+- **WHEN** the app launches in UI test mode with the calendar denial argument and the user saves a campaign with a reminder
+- **THEN** the app shows its permission-denied handling without presenting a system dialog
+
+#### Scenario: Authentication never prompts and its outcome is selectable
+
+- **WHEN** the app launches in UI test mode with an authentication outcome argument and protection is engaged
+- **THEN** no system biometric prompt appears and the app follows the selected outcome
+
+#### Scenario: The locked launch state is reachable directly
+
+- **WHEN** the app launches in UI test mode with protection preset to enabled
+- **THEN** the app starts in its locked state without the test having to enable protection through the settings screen
+
+
+
+
+---
+
+### Requirement: Test isolation between launches
+
+Each UI test mode launch SHALL start with the settings declared by its launch arguments and the default value of every other setting. A launch with an in-memory store SHALL also start from a ledger that holds only the seed. A launch with a file-based UI test store SHALL keep the ledger data of the previous launch unless the launch asks to reset the store or to abort the switch. The app SHALL NOT read or write the production SwiftData store in UI test mode.
+
+#### Scenario: Data created in one launch does not survive
+
+- **WHEN** a test creates an order in UI test mode with an in-memory store and the app is relaunched with the same launch arguments
+- **THEN** the orders list contains only the orders declared by the seed profile, and the created order is absent
+
+#### Scenario: Settings do not leak between launches
+
+- **WHEN** a test switches the app language to English and the app is relaunched without a language launch argument
+- **THEN** the app displays its default language
+
+
+
+
+---

@@ -6,9 +6,9 @@
 //
 
 import BuyLedgerSharedCapabilities
-import ComposableArchitecture
 import Foundation
 import KotlinRuntime
+import os
 
 /// 以 `UserDefaultsStoreProtocol` 提供共用程式碼的偏好儲存
 ///
@@ -135,8 +135,8 @@ private extension SharedPreferenceStorage {
         let center = notificationCenter
         return AsyncStream(bufferingPolicy: .bufferingNewest(1)) { continuation in
             // 需同步註冊，改用 `notifications(named:)` 無法確定何時開始接收
-            let observer = LockIsolated(
-                center.addObserver(
+            let observer = OSAllocatedUnfairLock(
+                uncheckedState: center.addObserver(
                     forName: UserDefaults.didChangeNotification,
                     object: nil,
                     queue: nil
@@ -145,7 +145,7 @@ private extension SharedPreferenceStorage {
                 }
             )
             continuation.onTermination = { _ in
-                observer.withValue {
+                observer.withLockUnchecked {
                     center.removeObserver($0)
                 }
             }

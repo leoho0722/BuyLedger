@@ -5,98 +5,81 @@
 //  Created by Leo Ho on 2026/10/9.
 //
 
-import ComposableArchitecture
 import Foundation
 
-/// 篩選畫面 Preview 與 snapshot 使用的固定分組與選擇
+#if DEBUG
+
+/// 篩選面板與類別選擇器的 Preview 與畫面快照使用的固定內容
 enum OrderFilterPreviewFixtures {
 
+    // MARK: - Properties
+
+    /// 付款方式選單的選項
+    static let paymentMethods = ["信用卡", "現金", "銀行轉帳", "貨到付款"]
+
+    /// 開團中的類別
+    private static let ongoingCategories = ["美妝", "3C", "零食"]
+
+    /// 已收單的類別，包含一個很長的名稱
+    private static let closedCategories = [
+        "精品",
+        "食品",
+        "保健",
+        "書籍",
+        "aespa Lemonade QQ 音樂限定禮包",
+    ]
 }
 
 // MARK: - Internal Method
 
 extension OrderFilterPreviewFixtures {
 
-    /// 以單一類別建立 Preview 篩選狀態
+    /// 建立篩選面板的暫存內容，和清單已套用的條件相同
     ///
     /// - Parameters:
-    ///   - date: 已套用的日期區間
-    ///   - category: 已套用的類別，省略代表全部
-    ///   - paymentMethod: 已套用的付款方式，省略代表全部
-    /// - Returns: 帶有兩組類別的篩選狀態
-    static func makeState(
-        date: OrderDatePeriod,
-        category: String?,
-        paymentMethod: String? = nil
-    ) -> OrderFilterFeature.State {
-        makeState(
-            selection: OrderFilterSelection(
-                datePeriod: date,
-                categories: category.map { [$0] } ?? [],
-                paymentMethod: paymentMethod
-            )
+    ///   - datePeriod: 暫存的日期區間
+    ///   - categories: 暫存的類別
+    ///   - paymentMethod: 暫存的付款方式
+    ///   - searchText: 搜尋類別的文字
+    /// - Returns: 帶有兩組類別的暫存內容
+    static func makeSheet(
+        datePeriod: OrderDatePeriod = .all,
+        categories: Set<String> = [],
+        paymentMethod: String? = nil,
+        searchText: String = ""
+    ) -> OrderFilterSheetContent {
+        OrderFilterSheetContent(
+            datePeriod: datePeriod,
+            categories: categories,
+            paymentMethod: paymentMethod,
+            searchText: searchText,
+            categoryGroups: makeGroups(selected: categories, searchText: searchText),
+            hasActiveDraft: datePeriod != .all || !categories.isEmpty || paymentMethod != nil,
+            hasUnappliedChanges: false,
+            isDiscardConfirmationPresented: false
         )
     }
 
-    /// 以完整集合建立開團中三類、已收單五類的固定篩選狀態
+    /// 建立類別選擇器的暫存內容，和清單已套用的類別相同
     ///
-    /// - Parameters:
-    ///   - selection: 已套用的日期、類別與付款方式
-    ///   - searchText: 類別搜尋文字，預設為空
-    /// - Returns: 暫存與已套用值一致，包含長類別名稱與指定搜尋文字的篩選狀態
-    static func makeState(
-        selection: OrderFilterSelection,
-        searchText: String = ""
-    ) -> OrderFilterFeature.State {
-        var calendar = Calendar(identifier: .gregorian)
-        calendar.timeZone = .gmt
-        let now = Date(timeIntervalSince1970: 1_777_507_200)
-        var state = OrderFilterFeature.State(
-            orders: SharedReader(value: [
-                makeOrder(categories: ["美妝", "3C", "零食"], campaign: "春季團", date: now),
-                makeOrder(categories: ["精品", "食品"], campaign: "冬季團", date: now),
-            ]),
-            campaigns: SharedReader(value: [
-                Campaign(
-                    id: "preview-spring",
-                    name: "春季團",
-                    openDate: now,
-                    status: .ongoing,
-                    notes: ""
-                ),
-                Campaign(
-                    id: "preview-winter",
-                    name: "冬季團",
-                    openDate: now,
-                    status: .closed,
-                    notes: ""
-                ),
-            ]),
-            lookupCatalog: SharedReader(
-                value: LookupCatalog(
-                    categories: [
-                        "3C",
-                        "美妝",
-                        "零食",
-                        "精品",
-                        "食品",
-                        "保健",
-                        "書籍",
-                        "aespa Lemonade QQ 音樂限定禮包",
-                    ],
-                    paymentMethods: [
-                        PaymentMethodInfo(name: "信用卡", isCardless: false, isBankTransfer: false),
-                        PaymentMethodInfo(name: "現金", isCardless: true, isBankTransfer: false),
-                        PaymentMethodInfo(name: "銀行轉帳", isCardless: false, isBankTransfer: true),
-                        PaymentMethodInfo(name: "貨到付款", isCardless: false, isBankTransfer: false),
-                    ]
-                )
-            ),
-            committedFilterSelection: selection,
-            dateContext: OrderDateContext(now: now, calendar: calendar)
+    /// - Parameter categories: 暫存的類別
+    /// - Returns: 帶有兩組類別的暫存內容
+    static func makePicker(categories: Set<String> = []) -> OrderCategoryPickerContent {
+        OrderCategoryPickerContent(
+            categories: categories,
+            searchText: "",
+            categoryGroups: makeGroups(selected: categories, searchText: ""),
+            hasUnappliedChanges: false,
+            isDiscardConfirmationPresented: false
         )
-        state.filterSheetSearchText = searchText
-        return state
+    }
+
+    /// 建立開著篩選面板的清單
+    ///
+    /// - Parameter filterSheet: 面板的暫存內容
+    /// - Returns: 有四種付款方式可以選的清單
+    static func makeViewState(filterSheet: OrderFilterSheetContent) -> OrderListViewState {
+        .makeSample(availablePaymentMethods: paymentMethods, filterSheet: filterSheet)
     }
 }
 
@@ -104,38 +87,39 @@ extension OrderFilterPreviewFixtures {
 
 private extension OrderFilterPreviewFixtures {
 
-    /// 建立只供類別分組使用的固定訂單
+    /// 建立開團中與已收單兩組類別；搜尋中兩組都展開，否則已收單只在有勾選的類別時展開
     ///
     /// - Parameters:
-    ///   - categories: 訂單使用的類別
-    ///   - campaign: 訂單所屬的開團名稱
-    ///   - date: 固定訂單日期
-    /// - Returns: 不包含隨機值的示範訂單
-    static func makeOrder(categories: [String], campaign: String, date: Date) -> LedgerOrder {
-        LedgerOrder(
-            id: campaign,
-            customer: LedgerCustomer(name: "", initials: "", tier: .regular),
-            status: .purchased,
-            currency: .twd,
-            date: date,
-            items: [],
-            itemCost: 0,
-            domesticShipping: 0,
-            internationalShipping: 0,
-            foreignDomesticShipping: 0,
-            chargedAmount: 0,
-            cardlessDeductionAmount: 0,
-            cardlessSupplementAmount: 0,
-            orderSource: "",
-            categories: categories,
-            paymentMethod: "",
-            notes: "",
-            reconciliationStatus: "",
-            campaignNames: [campaign],
-            paymentReceiptStatus: .pending,
-            photos: [],
-            mergedSourceIDs: [],
-            feeEntries: []
-        )
+    ///   - selected: 勾選的類別
+    ///   - searchText: 搜尋類別的文字
+    /// - Returns: 有符合類別的分組
+    static func makeGroups(
+        selected: Set<String>,
+        searchText: String
+    ) -> [OrderCategoryGroups.Display] {
+        let groups: [(kind: OrderCategoryGroups.Kind, categories: [String])] = [
+            (.ongoing, ongoingCategories),
+            (.closed, closedCategories),
+        ]
+        return groups.compactMap { kind, categories in
+            let matches = categories
+                .filter { searchText.isEmpty || $0.localizedStandardContains(searchText) }
+                .sorted { $0.localizedStandardCompare($1) == .orderedAscending }
+            guard !matches.isEmpty else {
+                return nil
+            }
+            let isExpanded = !searchText.isEmpty
+                || kind == .ongoing
+                || !selected.isDisjoint(with: categories)
+            return OrderCategoryGroups.Display(
+                kind: kind,
+                visibleCategories: isExpanded ? matches : [],
+                displayedCount: matches.count,
+                selectedCount: categories.count { selected.contains($0) },
+                isExpanded: isExpanded
+            )
+        }
     }
 }
+
+#endif

@@ -64,7 +64,7 @@ struct FormulaComparisonTests {
                     ]
                 )
             )
-            let rawOrder = try LegacyRecordConverter().convert(order)
+            let rawOrder = try LegacyRecordConverter().convert(order, itemID: \.id)
 
             // When
             let evaluation = reconciliation.object.evaluateOrder(order: rawOrder)
@@ -142,7 +142,12 @@ struct FormulaComparisonTests {
             let comparison = FormulaComparison(
                 reconciliation: KotlinReference(environment.object.formulaReconciliation())
             )
-            let oversizedItem = LedgerOrderItem(name: "商品", quantity: 2_147_483_648, unitPrice: 1)
+            let oversizedItem = LedgerOrderItem(
+                id: UUID(1),
+                name: "商品",
+                quantity: 2_147_483_648,
+                unitPrice: 1
+            )
             var uncomputableOrder = makeLegacyOrder(.fixture(id: "A0001"))
             uncomputableOrder.chargedAmount = .nan
             var unreadableOrder = makeLegacyOrder(.fixture(id: "A0003"))

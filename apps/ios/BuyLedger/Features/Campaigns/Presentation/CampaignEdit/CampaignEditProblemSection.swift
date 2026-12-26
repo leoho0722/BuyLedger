@@ -27,6 +27,7 @@ struct CampaignEditProblemSection: View {
             Text(problem.message)
                 .foregroundStyle(LKColor.dangerInk)
                 .accessibilityIdentifier(BLAccessibilityID.CampaignEdit.problemMessage)
+                .id(BLFormProblemNotice.Row.problem)
 
             if let onLoadLatest {
                 Button("common.general.label.loadLatestContent", action: onLoadLatest)

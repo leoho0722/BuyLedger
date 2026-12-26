@@ -5,7 +5,6 @@
 //  Created by Leo Ho on 2026/10/8.
 //
 
-import ComposableArchitecture
 import SwiftUI
 
 /// 商品成本與三種運費的成本區段
@@ -13,11 +12,11 @@ struct OrderEditCostSection: View {
 
     // MARK: - Properties
 
-    /// 畫面的狀態與事件來源，由父層建立後傳入
-    @Bindable var store: StoreOf<OrderEditFeature>
+    /// 輸入元件的綁定
+    let bindings: OrderEditBindings
 
     /// 表單共用的鍵盤焦點綁定
-    let focusedField: FocusState<OrderEditFeature.State.Field?>.Binding
+    let focusedField: FocusState<OrderEditViewState.FocusedField?>.Binding
 
     // MARK: - Body
 
@@ -40,28 +39,28 @@ private extension OrderEditCostSection {
     var fields: some View {
         OrderEditDecimalField(
             title: "orders.edit.label.itemCost",
-            value: $store.draft.itemCost,
+            value: bindings.number(for: .itemCost),
             field: .itemCost,
             focusedField: focusedField
         )
 
         OrderEditDecimalField(
             title: "orders.detail.label.foreignLocalShipping",
-            value: $store.draft.foreignDomesticShipping,
+            value: bindings.number(for: .foreignDomesticShipping),
             field: .foreignDomesticShipping,
             focusedField: focusedField
         )
 
         OrderEditDecimalField(
             title: "orders.detail.label.internationalShipping",
-            value: $store.draft.internationalShipping,
+            value: bindings.number(for: .internationalShipping),
             field: .internationalShipping,
             focusedField: focusedField
         )
 
         OrderEditDecimalField(
             title: "orders.detail.label.localShipping",
-            value: $store.draft.domesticShipping,
+            value: bindings.number(for: .domesticShipping),
             field: .domesticShipping,
             focusedField: focusedField
         )
@@ -75,22 +74,19 @@ private extension OrderEditCostSection {
 
 // MARK: - Preview
 
-#Preview {
-    @Previewable @FocusState var focusedField: OrderEditFeature.State.Field?
+#if DEBUG
 
-    if let id = UUID(uuidString: "00000000-0000-0000-0000-000000000000") {
-        Form {
-            OrderEditCostSection(
-                store: Store(
-                    initialState: OrderEditFeature.State(
-                        id: id,
-                        currentDate: Date(timeIntervalSince1970: 0)
-                    )
-                ) {
-                    OrderEditFeature()
-                },
-                focusedField: $focusedField
-            )
-        }
+#Preview {
+    @Previewable @FocusState var focusedField: OrderEditViewState.FocusedField?
+
+    let host = OrderEditStoreFactory.Handle(fixed: .sample).host
+
+    Form {
+        OrderEditCostSection(
+            bindings: OrderEditBindings(host: host, editor: .sample),
+            focusedField: $focusedField
+        )
     }
 }
+
+#endif

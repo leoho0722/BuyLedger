@@ -8,11 +8,11 @@
 import Foundation
 import Testing
 
-/// 資料庫服務歸屬規則的單元測試，涵蓋各種依賴寫法與目錄位置下每個功能至多一個服務的限制
+/// 資料庫服務歸屬規則的單元測試，涵蓋取得資料庫的各種寫法與目錄位置下每個功能至多一個服務的限制
 struct ServiceOwnershipScanDatabaseCasesTests {
 
     // spectra-scenario: app-layer-boundaries / A second database-backed service in a feature fails the scan
-    /// 驗證各種資料庫依賴寫法與目錄位置下，同一功能的重複資料庫服務名單精確符合預期，系統服務、非程式碼與共用目錄不計入
+    /// 驗證取得資料庫的各種寫法與目錄位置下，同一功能的重複資料庫服務名單精確符合預期，系統服務、非程式碼與共用目錄不計入
     ///
     /// - Parameter testCase: 服務宣告片段與字面值違規
     /// - Throws: 掃描沒有適用的服務宣告時丟出 `noServiceDeclarations`
@@ -34,51 +34,79 @@ struct ServiceOwnershipScanDatabaseCasesTests {
 
 private extension ServiceOwnershipScanDatabaseCasesTests {
 
-    /// 資料庫服務數量規則的片段案例，涵蓋縮寫、完整與跨行的資料庫 key path、寫在 Service 主檔的依賴註冊，以及不應計數的服務與目錄
+    /// 資料庫服務數量規則的片段案例，涵蓋以工廠、`init`、跨行參數與擴充檔取得資料庫的寫法，以及不應計數的服務與目錄
     static var databaseCases: [ServiceOwnershipModels.DatabaseCase] {
         let campaign = ServiceOwnershipFixtures.serviceSource(
-            path: "Features/Campaigns/Data/Campaign/CampaignService+Dependency.swift",
-            key: "campaignService",
+            path: "Features/Campaigns/Data/CampaignService.swift",
             typeName: "CampaignService",
-            databaseCode: #"@Dependency(\.buyLedgerDatabase) var database"#
+            implementation: """
+            static func swiftData(database: any BuyLedgerDatabaseProtocol) -> Self { Self() }
+            """
         )
-        let short = ServiceOwnershipFixtures.serviceSource(
-            path: "Features/Campaigns/Data/ExtraCampaignService+Dependency.swift",
-            key: "extraCampaignService",
+        let initializer = ServiceOwnershipFixtures.serviceSource(
+            path: "Features/Campaigns/Data/ExtraCampaignService.swift",
             typeName: "ExtraCampaignService",
-            databaseCode: #"@Dependency(\.buyLedgerDatabase) var database"#
+            implementation: "init(database: any BuyLedgerDatabaseProtocol) { self.init() }"
         )
-        let full = ServiceOwnershipFixtures.serviceSource(
-            path: "Features/Campaigns/Data/ExtraCampaignService+Dependency.swift",
-            key: "extraCampaignService",
+        let concrete = ServiceOwnershipFixtures.serviceSource(
+            path: "Features/Campaigns/Data/ExtraCampaignService.swift",
             typeName: "ExtraCampaignService",
-            databaseCode: #"@Dependency(\DependencyValues.buyLedgerDatabase) var database"#
+            implementation: "init(database: BuyLedgerDatabase) { self.init() }"
         )
         let multiline = ServiceOwnershipFixtures.serviceSource(
-            path: "Features/Campaigns/Data/ExtraCampaignService+Dependency.swift",
-            key: "extraCampaignService",
+            path: "Features/Campaigns/Data/ExtraCampaignService.swift",
             typeName: "ExtraCampaignService",
-            databaseCode: """
-            @Dependency(
-                \\DependencyValues.buyLedgerDatabase
-            ) var database
+            implementation: """
+            init(
+                database:
+                    any BuyLedgerDatabaseProtocol
+            ) {
+                self.init()
+            }
+            """
+        )
+        let bare = ServiceOwnershipFixtures.serviceSource(
+            path: "Features/Campaigns/Data/ExtraCampaignService.swift",
+            typeName: "ExtraCampaignService"
+        )
+        let bareExtension = ServiceOwnershipModels.SourceFile(
+            path: "Features/Campaigns/Data/ExtraCampaignService+SwiftData.swift",
+            contents: """
+            extension ExtraCampaignService {
+                init(database: any BuyLedgerDatabaseProtocol) { self.init() }
+            }
             """
         )
         let system = ServiceOwnershipFixtures.serviceSource(
-            path: "Features/Campaigns/Data/CalendarReminder/CalendarReminderService+Dependency.swift",
-            key: "calendarReminderService",
+            path: "Features/Campaigns/Data/CalendarReminder/CalendarReminderService.swift",
             typeName: "CalendarReminderService"
         )
         let nonCode = ServiceOwnershipFixtures.serviceSource(
-            path: "Features/Campaigns/Data/CalendarReminder/CalendarReminderService+Dependency.swift",
-            key: "calendarReminderService",
+            path: "Features/Campaigns/Data/CalendarReminder/CalendarReminderService.swift",
             typeName: "CalendarReminderService",
-            databaseCode: #"""
-            // @Dependency(\.buyLedgerDatabase) var database
-            let note = #"@Dependency(\DependencyValues.buyLedgerDatabase)"#
-            """#
+            implementation: """
+            // init(database: any BuyLedgerDatabaseProtocol)
+            static let note = "init(database: BuyLedgerDatabase)"
+            """
         )
-        let merged = ServiceOwnershipModels.SourceFile(
+        let nested = ServiceOwnershipModels.SourceFile(
+            path: "Features/Campaigns/Data/CampaignMirror.swift",
+            contents: """
+            struct CampaignMirror {
+                let database: any BuyLedgerDatabaseProtocol
+                struct LegacyCampaignService {}
+            }
+            """
+        )
+        let campaignExtension = ServiceOwnershipModels.SourceFile(
+            path: "Features/Campaigns/Data/CampaignService+Reminders.swift",
+            contents: """
+            extension CampaignService {
+                static func reminders(database: any BuyLedgerDatabaseProtocol) -> Self { Self() }
+            }
+            """
+        )
+        let subfolder = ServiceOwnershipModels.SourceFile(
             path: "Features/Campaigns/Data/Campaign/CampaignService.swift",
             contents: campaign.contents
         )
@@ -88,83 +116,63 @@ private extension ServiceOwnershipScanDatabaseCasesTests {
         )
         let coreSecond = ServiceOwnershipModels.SourceFile(
             path: "Core/Currency/ExtraCampaignService.swift",
-            contents: full.contents
+            contents: concrete.contents
         )
         let appFirst = ServiceOwnershipModels.SourceFile(
-            path: "App/Data/CampaignService+Dependency.swift",
+            path: "App/Data/CampaignService.swift",
             contents: campaign.contents
         )
         let appSecond = ServiceOwnershipModels.SourceFile(
-            path: "App/Data/ExtraCampaignService+Dependency.swift",
-            contents: full.contents
+            path: "App/Data/ExtraCampaignService.swift",
+            contents: concrete.contents
         )
         let featureAppFirst = ServiceOwnershipModels.SourceFile(
-            path: "Features/App/Data/CampaignService+Dependency.swift",
+            path: "Features/App/Data/CampaignService.swift",
             contents: campaign.contents
         )
         let featureAppSecond = ServiceOwnershipModels.SourceFile(
-            path: "Features/App/Data/ExtraCampaignService+Dependency.swift",
-            contents: full.contents
+            path: "Features/App/Data/ExtraCampaignService.swift",
+            contents: concrete.contents
         )
         let outsideDataFirst = ServiceOwnershipModels.SourceFile(
-            path: "Features/Campaigns/CampaignService+Dependency.swift",
+            path: "Features/Campaigns/CampaignService.swift",
             contents: campaign.contents
         )
         let outsideDataSecond = ServiceOwnershipModels.SourceFile(
-            path: "Features/Campaigns/ExtraCampaignService+Dependency.swift",
-            contents: full.contents
+            path: "Features/Campaigns/ExtraCampaignService.swift",
+            contents: concrete.contents
         )
-        let aliases = ServiceOwnershipModels.SourceFile(
-            path: campaign.path,
-            contents: campaign.contents + """
-
-            extension DependencyValues {
-                var alternateCampaignService: CampaignService {
-                    get { self[CampaignService.self] }
-                    set { self[CampaignService.self] = newValue }
-                }
-            }
-            """
-        )
+        let duplicatedCampaignServices = [
+            ServiceOwnershipModels.DatabaseViolation(
+                feature: "Campaigns",
+                services: ["CampaignService", "ExtraCampaignService"]
+            ),
+        ]
         return [
             ServiceOwnershipModels.DatabaseCase(
-                files: [campaign, short],
-                expected: [
-                    ServiceOwnershipModels.DatabaseViolation(
-                        feature: "Campaigns",
-                        services: ["CampaignService", "ExtraCampaignService"]
-                    ),
-                ]
+                files: [campaign, initializer],
+                expected: duplicatedCampaignServices
             ),
             ServiceOwnershipModels.DatabaseCase(
-                files: [campaign, full],
-                expected: [
-                    ServiceOwnershipModels.DatabaseViolation(
-                        feature: "Campaigns",
-                        services: ["CampaignService", "ExtraCampaignService"]
-                    ),
-                ]
+                files: [campaign, concrete],
+                expected: duplicatedCampaignServices
             ),
             ServiceOwnershipModels.DatabaseCase(
                 files: [campaign, multiline],
-                expected: [
-                    ServiceOwnershipModels.DatabaseViolation(
-                        feature: "Campaigns",
-                        services: ["CampaignService", "ExtraCampaignService"]
-                    ),
-                ]
+                expected: duplicatedCampaignServices
             ),
             ServiceOwnershipModels.DatabaseCase(
-                files: [merged, short],
-                expected: [
-                    ServiceOwnershipModels.DatabaseViolation(
-                        feature: "Campaigns",
-                        services: ["CampaignService", "ExtraCampaignService"]
-                    ),
-                ]
+                files: [campaign, bare, bareExtension],
+                expected: duplicatedCampaignServices
+            ),
+            ServiceOwnershipModels.DatabaseCase(
+                files: [subfolder, initializer],
+                expected: duplicatedCampaignServices
             ),
             ServiceOwnershipModels.DatabaseCase(files: [campaign, system], expected: []),
             ServiceOwnershipModels.DatabaseCase(files: [campaign, nonCode], expected: []),
+            ServiceOwnershipModels.DatabaseCase(files: [campaign, nested], expected: []),
+            ServiceOwnershipModels.DatabaseCase(files: [campaign, campaignExtension], expected: []),
             ServiceOwnershipModels.DatabaseCase(files: [coreFirst, coreSecond], expected: []),
             ServiceOwnershipModels.DatabaseCase(files: [appFirst, appSecond], expected: []),
             ServiceOwnershipModels.DatabaseCase(
@@ -180,7 +188,6 @@ private extension ServiceOwnershipScanDatabaseCasesTests {
                 files: [outsideDataFirst, outsideDataSecond],
                 expected: []
             ),
-            ServiceOwnershipModels.DatabaseCase(files: [aliases], expected: []),
         ]
     }
 }

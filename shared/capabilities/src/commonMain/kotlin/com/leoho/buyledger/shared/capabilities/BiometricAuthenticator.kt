@@ -7,10 +7,10 @@ import kotlin.coroutines.cancellation.CancellationException
 public enum class BiometryKind {
 
     /** 臉部辨識 */
-    FACE_ID,
+    FACE,
 
     /** 指紋辨識 */
-    TOUCH_ID,
+    FINGERPRINT,
 
     /** 沒有生物辨識硬體或無法判斷種類 */
     UNAVAILABLE,
@@ -27,6 +27,16 @@ public enum class AuthenticationResult {
 
     /** 使用者、系統或 App 取消驗證 */
     CANCELLED,
+}
+
+/** 要求本機驗證的用途，平台實作依用途決定系統驗證畫面的文字 */
+public enum class BiometricAuthenticationPurpose {
+
+    /** 解鎖啟用了 App 鎖定的 App */
+    UNLOCK_APP,
+
+    /** 開啟 App 鎖定前確認是使用者本人 */
+    ENABLE_APP_LOCK,
 }
 
 /** 平台的本機驗證能力；同步成員可能在任何執行緒呼叫，實作不可等待或切換 actor */
@@ -49,18 +59,20 @@ public interface BiometricAuthenticator {
     /**
      * 要求一次本機驗證
      *
-     * @param reason 系統驗證對話框顯示的理由
+     * @param purpose 驗證的用途
      * @return 驗證結果
      */
-    public suspend fun authenticate(reason: String): AuthenticationResult
+    public suspend fun authenticate(purpose: BiometricAuthenticationPurpose): AuthenticationResult
 }
 
 /**
  * 要求一次本機驗證，平台丟出的錯誤視為驗證失敗
  *
- * @param reason 系統驗證對話框顯示的理由
+ * @param purpose 驗證的用途
  * @return 驗證結果
  * @throws CancellationException 呼叫端被取消時
  */
-public suspend fun BiometricAuthenticator.authenticateOrFailure(reason: String): AuthenticationResult =
-    callPlatform(onFailure = { AuthenticationResult.FAILURE }) { authenticate(reason) }
+public suspend fun BiometricAuthenticator.authenticateOrFailure(
+    purpose: BiometricAuthenticationPurpose,
+): AuthenticationResult =
+    callPlatform(onFailure = { AuthenticationResult.FAILURE }) { authenticate(purpose) }

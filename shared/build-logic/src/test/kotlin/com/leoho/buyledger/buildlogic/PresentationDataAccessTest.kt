@@ -88,6 +88,7 @@ class PresentationDataAccessTest {
         assertEquals(emptyList(), violations)
     }
 
+    // spectra-scenario: app-layer-boundaries / Scanning shared store sources
     /** 驗證匯入或寫出完整名稱引用儲存型別、工廠函式與沒有宣告的型別時，逐一指出檔案與行 */
     @Test
     fun violations_引用儲存型別_指出檔案行號與名稱() {

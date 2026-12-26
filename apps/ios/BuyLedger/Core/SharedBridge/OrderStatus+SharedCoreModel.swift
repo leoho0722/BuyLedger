@@ -50,3 +50,43 @@ extension OrderStatus {
         }
     }
 }
+
+// MARK: - Computed Properties
+
+extension OrderStatus {
+
+    /// 交給共用模組的訂單狀態
+    var sharedOrderStatus: SharedCoreModel.OrderStatus {
+        switch self {
+        case .quoting:
+            .QUOTING
+
+        case .confirmed:
+            .CONFIRMED
+
+        case .purchased:
+            .PURCHASED
+
+        case .shipping:
+            .SHIPPING
+
+        case .partiallyArrived:
+            .PARTIALLY_ARRIVED
+
+        case .arrived:
+            .ARRIVED
+
+        case .delivered:
+            .DELIVERED
+
+        case .pickedUp:
+            .PICKED_UP
+
+        case .cancelled:
+            .CANCELLED
+
+        case .merged:
+            .MERGED
+        }
+    }
+}

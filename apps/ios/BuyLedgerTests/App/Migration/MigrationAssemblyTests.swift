@@ -6,7 +6,6 @@
 //
 
 import BuyLedgerShared
-import ComposableArchitecture
 import Foundation
 import Testing
 
@@ -18,7 +17,7 @@ struct MigrationAssemblyTests {
     /// 驗證服務依序發布還沒匯入、匯入中與匯入完成，狀態頁的內容是兩邊相同的筆數
     ///
     /// - Throws: 建立裝置、關閉共用資料庫或刪除目錄失敗時丟出錯誤
-    @Test(.timeLimit(.minutes(1)))
+    @Test(.timeLimit(.hangLimit))
     func makeRuntime_準備後要求匯入_依序發布模式並提供筆數() async throws {
         // Given
         let device = try MigrationTestDevice(
@@ -31,8 +30,10 @@ struct MigrationAssemblyTests {
 
         // When
         var modes: [MigrationMode] = []
+        // 先訂閱再要求匯入，匯入很快做完時才不會漏掉中間的狀態
+        let statuses = service.statuses()
         service.send(.importLegacyStore)
-        for await status in service.statuses() {
+        for await status in statuses {
             modes.append(status.mode)
             if status.mode == .imported {
                 break
@@ -51,8 +52,7 @@ struct MigrationAssemblyTests {
             .campaignReminderLink: 0,
             .order: 1,
         ]
-        // 開始接收之前可能已經在匯入
-        #expect([[.notImported, .importing, .imported], [.importing, .imported]].contains(modes))
+        #expect(modes == [.notImported, .importing, .imported])
         #expect(reportBeforeImport.legacyRecordCounts == expectedCounts)
         #expect(reportBeforeImport.ledger == .missing)
         #expect(report.legacyRecordCounts == expectedCounts)
@@ -66,11 +66,11 @@ struct MigrationAssemblyTests {
     ///
     /// - Throws: 建立裝置、關閉共用資料庫或刪除目錄失敗時丟出錯誤
     @MainActor
-    @Test(.timeLimit(.minutes(1)))
+    @Test(.timeLimit(.hangLimit))
     func makeRuntime_從主執行緒要求匯入_在背景讀取() async throws {
         // Given
         let device = try MigrationTestDevice(inserting: [MigrationTestDevice.makeOrderRecord()])
-        let isMainThread = LockIsolated<Bool?>(nil)
+        let isMainThread = LockedValue<Bool?>(nil)
         let database = LegacyDatabaseSpy(device.makeDatabase()) {
             isMainThread.setValue(pthread_main_np() != 0)
         }

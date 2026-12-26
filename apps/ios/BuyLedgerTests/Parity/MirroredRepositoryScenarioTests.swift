@@ -31,7 +31,7 @@ struct MirroredRepositoryScenarioTests {
     ///   - scenarioName: 情境的名稱
     ///   - alternatesPaths: 操作是否輪流從 Service 與共用模組送出，否則都從 Service 送出
     /// - Throws: 建立或使用任何一個資料庫失敗時丟出錯誤
-    @Test(.timeLimit(.minutes(1)), arguments: scenarioNames, [false, true])
+    @Test(.timeLimit(.hangLimit), arguments: scenarioNames, [false, true])
     func run_切換後執行情境的操作_兩個資料庫相同(
         scenarioName: String,
         alternatesPaths: Bool
@@ -64,8 +64,7 @@ struct MirroredRepositoryScenarioTests {
         let orders = OrderMirror(
             database: database,
             environment: environment,
-            mirroring: mirroring,
-            makeUUID: { UUID() }
+            mirroring: mirroring
         )
         let campaigns = CampaignMirror(
             database: database,
@@ -78,28 +77,28 @@ struct MirroredRepositoryScenarioTests {
             mirroring: mirroring
         )
         let serviceRunner = RepositoryScenarioRunner(
-            orderService: SharedOrderAdapter(
+            orderService: SharedOrderTestAccess(
                 environment: environment,
                 makeUUID: { UUID() },
                 writeRunner: mirroring.writeRunner,
                 requestPhotoRepair: mirroring.requestPhotoRepair
             ).service,
-            campaignService: SharedCampaignAdapter(
+            campaignService: SharedCampaignTestAccess(
                 environment: environment,
                 writeRunner: mirroring.writeRunner
             ).service,
-            lookupService: SharedLookupAdapter(
+            lookupService: SharedLookupTestAccess(
                 environment: environment,
                 writeRunner: mirroring.writeRunner
             ).service
         )
         let sharedRunner = RepositoryScenarioRunner(
-            orderService: SharedOrderAdapter(
+            orderService: SharedOrderTestAccess(
                 environment: environment,
                 makeUUID: { UUID() }
             ).service,
-            campaignService: SharedCampaignAdapter(environment: environment).service,
-            lookupService: SharedLookupAdapter(environment: environment).service
+            campaignService: SharedCampaignTestAccess(environment: environment).service,
+            lookupService: SharedLookupTestAccess(environment: environment).service
         )
 
         // When

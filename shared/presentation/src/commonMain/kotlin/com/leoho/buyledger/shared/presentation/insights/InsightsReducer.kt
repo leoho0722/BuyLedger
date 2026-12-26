@@ -38,6 +38,8 @@ internal enum class InsightsEffectKey : EffectKey {
 /**
  * 分析頁的邏輯：訂閱帳本與環境事件，任何一項或趨勢期間改變時以當時的時間與曆法重新計算
  *
+ * 所在的分頁離開畫面時，已經顯示的統計等回到畫面才重新計算
+ *
  * 訂閱與計算是不同的副作用：計算失敗時訂閱還在，之後的變更照常更新畫面
  *
  * @property orders 全部訂單的查詢
@@ -88,12 +90,18 @@ internal class InsightsReducer(
         is AnalyticsCalculated -> Next(
             state.copy(
                 content = intent.analytics,
-                inputs = state.inputs.copy(calendarSettings = intent.calendarSettings),
+                inputs = state.inputs.copy(
+                    calendarSettings = intent.calendarSettings,
+                    tab = state.inputs.tab.finishingCatchUp(),
+                ),
             ),
         )
         InsightsLoadFailed -> Next(afterFailure(state.copy(inputs = state.inputs.copy(isReloadNeeded = true))))
-        InsightsCalculationFailed -> Next(afterFailure(state))
-        InsightsIntent.ScreenAppeared, InsightsIntent.RetryRequested -> refresh(state)
+        InsightsCalculationFailed ->
+            Next(afterFailure(state.copy(inputs = state.inputs.copy(tab = state.inputs.tab.finishingCatchUp()))))
+        InsightsIntent.ScreenAppeared -> refresh(state, isCatchUpRunning = state.inputs.tab.isCatchingUp)
+        InsightsIntent.RetryRequested -> refresh(state, isCatchUpRunning = false)
+        is InsightsIntent.TabVisibilityChanged -> changeVisibility(state, intent.isVisible)
         is InsightsIntent.RangeSelected -> selectRange(state, intent.range)
         is InsightsIntent.CampaignTapped -> navigate(
             state,
@@ -106,17 +114,43 @@ internal class InsightsReducer(
      * 以目前的帳本內容重新計算
      *
      * @param state 目前的狀態
-     * @return 還沒讀到訂單時不計算；沒有任何訂單時直接換成空狀態
+     * @return 還沒讀到訂單時不計算；沒有任何訂單時直接換成空狀態；不在畫面上而且已經有統計時取消進行中的計算並
+     * 記下略過
      */
     private fun recalculate(state: InsightsState): Next<InsightsState, InsightsIntent, InsightsOutput> {
         val ledger = state.inputs.ledger ?: return Next(state)
         if (ledger.orders.isEmpty()) {
             return Next(
-                state.copy(content = InsightsContent.Empty),
+                state.copy(
+                    content = InsightsContent.Empty,
+                    inputs = state.inputs.copy(tab = state.inputs.tab.finishingCatchUp()),
+                ),
+                effects = listOf(Effect.Cancel(InsightsEffectKey.CALCULATE)),
+            )
+        }
+        if (!state.inputs.tab.isVisible && state.content is InsightsContent.Analytics) {
+            return Next(
+                state.copy(inputs = state.inputs.copy(tab = state.inputs.tab.deferringCalculation())),
                 effects = listOf(Effect.Cancel(InsightsEffectKey.CALCULATE)),
             )
         }
         return Next(state, effects = listOf(calculate(ledger, state)))
+    }
+
+    /**
+     * 所在的分頁顯示或離開畫面
+     *
+     * @param state 目前的狀態
+     * @param isVisible 分頁是否在畫面上
+     * @return 回到畫面而且離開期間略過了計算時重新計算
+     */
+    private fun changeVisibility(
+        state: InsightsState,
+        isVisible: Boolean,
+    ): Next<InsightsState, InsightsIntent, InsightsOutput> {
+        val tab = state.inputs.tab
+        val changed = state.copy(inputs = state.inputs.copy(tab = tab.changingVisibility(isVisible)))
+        return if (isVisible && tab.isCalculationDeferred) recalculate(changed) else Next(changed)
     }
 
     /**
@@ -133,16 +167,26 @@ internal class InsightsReducer(
         if (range == state.selectedRange) Next(state) else recalculate(state.copy(selectedRange = range))
 
     /**
-     * 畫面出現或使用者重試：上次讀取失敗時重新讀取訂單與開團，讀到過的內容以目前的時間重新計算，並通知父層
+     * 畫面出現或使用者重試：上次讀取失敗時重新讀取訂單與開團，讀到過的內容以目前的時間重新計算
      *
      * @param state 目前的狀態
+     * @param isCatchUpRunning 補算是否還在進行；是的話不重新啟動計算
      * @return 顯示讀取失敗時回到載入中，否則保留原本的內容
      */
-    private fun refresh(state: InsightsState): Next<InsightsState, InsightsIntent, InsightsOutput> {
+    private fun refresh(
+        state: InsightsState,
+        isCatchUpRunning: Boolean,
+    ): Next<InsightsState, InsightsIntent, InsightsOutput> {
         val content = if (state.content == InsightsContent.Failed) InsightsContent.Loading else state.content
-        val next = recalculate(
-            state.copy(content = content, inputs = state.inputs.copy(isReloadNeeded = false)),
+        val shown = state.copy(
+            content = content,
+            inputs = state.inputs.copy(
+                isReloadNeeded = false,
+                tab = state.inputs.tab.changingVisibility(isVisible = true),
+            ),
         )
+        val next: Next<InsightsState, InsightsIntent, InsightsOutput> =
+            if (isCatchUpRunning) Next(shown) else recalculate(shown)
         val reloads = if (state.inputs.isReloadNeeded) {
             listOf(
                 reloadLedger<InsightsIntent>(
@@ -154,11 +198,7 @@ internal class InsightsReducer(
         } else {
             emptyList()
         }
-        return Next(
-            next.state,
-            effects = next.effects + reloads,
-            outputs = listOf(InsightsOutput.RefreshRequested),
-        )
+        return Next(next.state, effects = next.effects + reloads)
     }
 
     /**

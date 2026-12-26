@@ -5,7 +5,6 @@ import com.leoho.buyledger.shared.capabilities.CalendarReminderScheduler
 import com.leoho.buyledger.shared.capabilities.LedgerCalendarSource
 import com.leoho.buyledger.shared.capabilities.SystemSettingsOpener
 import com.leoho.buyledger.shared.coremodel.Campaign
-import com.leoho.buyledger.shared.coremodel.CampaignReminderLink
 import com.leoho.buyledger.shared.coremodel.LedgerOrder
 import com.leoho.buyledger.shared.coremodel.NameCollator
 import com.leoho.buyledger.shared.data.CampaignEdits
@@ -23,10 +22,10 @@ import kotlin.time.Clock
  * @param edits 開團與提醒的寫入
  * @param orders 全部訂單的查詢
  * @param campaigns 全部開團的查詢
- * @param reminderLinks 提醒的查詢
  * @param scheduler 系統行事曆
  * @param settingsOpener 開啟系統設定
  * @param schedule 自動停止收單的評估紀錄，App 共用
+ * @param reminderQueue 行事曆提醒的排隊，App 共用
  * @param environmentEvents App 共用的環境事件
  * @param clock 現在時間的來源
  * @param calendarSource 裝置曆法設定的來源
@@ -38,10 +37,10 @@ public fun makeCampaignListStore(
     edits: CampaignEdits,
     orders: LedgerQuerySource<List<LedgerOrder>>,
     campaigns: LedgerQuerySource<List<Campaign>>,
-    reminderLinks: LedgerQuerySource<Map<String, CampaignReminderLink>>,
     scheduler: CalendarReminderScheduler,
     settingsOpener: SystemSettingsOpener,
     schedule: CampaignAutoCloseSchedule,
+    reminderQueue: CampaignReminderQueue,
     environmentEvents: AppEnvironmentEventBus,
     clock: Clock,
     calendarSource: LedgerCalendarSource,
@@ -51,10 +50,10 @@ public fun makeCampaignListStore(
         edits = edits,
         orders = orders,
         campaigns = campaigns,
-        reminderLinks = reminderLinks,
         scheduler = scheduler,
         settingsOpener = settingsOpener,
         schedule = schedule,
+        reminderQueue = reminderQueue,
         environmentEvents = environmentEvents,
         clock = clock,
         calendarSource = calendarSource,

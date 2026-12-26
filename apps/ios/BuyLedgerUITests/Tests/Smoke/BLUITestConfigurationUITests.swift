@@ -98,6 +98,7 @@ final class BLUITestConfigurationUITests: BLUITestCase {
     }
 
     // spectra-scenario: ui-test-launch-harness / Populated profile yields content
+    // spectra-scenario: test-guard-effectiveness / UI test launches keep the normal flow
     /// 驗證以有資料的種子啟動後，總覽顯示內容而不是引導空狀態，訂單清單列出該種子宣告的 3 筆訂單
     ///
     /// - Throws: 總覽或訂單分頁未就緒、總覽內容未出現，或訂單清單與種子宣告不符時丟出測試錯誤
@@ -121,6 +122,8 @@ final class BLUITestConfigurationUITests: BLUITestCase {
         try assertListedOrderIDs(["UITEST-MIN-001", "UITEST-MIN-002", "UITEST-MIN-003"], orders)
     }
 
+    // spectra-scenario: app-settings / The first frame uses the persisted language
+    // spectra-scenario: ui-test-launch-harness / Settings do not leak between launches
     /// 驗證英文啟動後終止，不帶語言參數重新啟動時，語言不跨啟動外洩
     ///
     /// - Throws: 英文或預設語言的行動按鈕缺少或文字不符時丟出測試錯誤
@@ -205,6 +208,7 @@ final class BLUITestConfigurationUITests: BLUITestCase {
     }
 
     // spectra-scenario: ui-test-launch-harness / Seeded dates follow the injected reference time
+    // spectra-scenario: ui-test-launch-harness / Date-dependent grouping is stable
     /// 驗證指定固定參考時間啟動後，種子中今天與昨天的訂單分別歸在窄版清單的今天與昨天區段
     ///
     /// - Throws: 版面不適用、訂單列未出現，或訂單所屬的區段標題不符時丟出測試錯誤
@@ -240,6 +244,7 @@ final class BLUITestConfigurationUITests: BLUITestCase {
         XCTAssertEqual(yesterdaySection, "昨天", "UITEST-MIN-002 應歸在昨天區段")
     }
 
+    // spectra-scenario: ui-test-launch-harness / Calendar reminder does not prompt for permission
     /// 驗證行事曆授權由替身授予、開團資料已載入後，儲存開團提醒可返回詳情頁，且不出現系統權限彈窗
     ///
     /// - Throws: 開團、詳情或編輯表單未就緒，或儲存後詳情未回到可用狀態、出現系統彈窗時丟出測試錯誤

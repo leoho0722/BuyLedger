@@ -5,7 +5,6 @@
 //  Created by Leo Ho on 2026/12/24.
 //
 
-import ComposableArchitecture
 import SnapshotTesting
 import SwiftUI
 import Testing
@@ -25,7 +24,7 @@ struct SnapshotMigrationStatusTests {
     // spectra-scenario: migration-diagnostics / SwiftData cannot be opened after the switch
     /// 驗證狀態頁在每一種狀態與外觀下的內容，畫面符合基準圖
     ///
-    /// - Note: 使用 `EmptyReducer`，畫面不會送出任何 Service 呼叫
+    /// - Note: 使用內容固定的模型，畫面不會送出任何 Service 呼叫
     /// - Note: 時區固定為 UTC，完成時間不受執行環境影響
     /// - Note: 高度加到 1800 或 3000 露出全部列
     /// - Parameters:
@@ -37,15 +36,11 @@ struct SnapshotMigrationStatusTests {
         style: UIUserInterfaceStyle
     ) {
         // Given
-        let state = example.state
+        let viewState = example.viewState
 
         // When
         let view = NavigationStack {
-            MigrationStatusView(
-                store: Store(initialState: state) {
-                    EmptyReducer()
-                }
-            )
+            MigrationStatusView(model: MigrationStatusModel(fixed: viewState))
         }
             .environment(\.locale, AppLanguage.traditionalChinese.locale)
             .environment(\.timeZone, .gmt)
@@ -56,6 +51,30 @@ struct SnapshotMigrationStatusTests {
             of: view,
             as: .image(traits: UITraitCollection(userInterfaceStyle: style)),
             named: "\(example.rawValue)-\(style == .dark ? "dark" : "light")"
+        )
+    }
+
+    /// 驗證英文在最大輔助字級時，整個狀態頁的狀態、統計、筆數與問題清單完整換行
+    ///
+    /// - Note: 高度加到 7000 露出全部列
+    @Test
+    func migrationStatusView_英文最大字級_內容完整換行() {
+        // Given
+        let viewState = Example.needsAttention.viewState
+
+        // When
+        let view = NavigationStack {
+            MigrationStatusView(model: MigrationStatusModel(fixed: viewState))
+        }
+            .environment(\.locale, AppLanguage.english.locale)
+            .environment(\.timeZone, .gmt)
+            .dynamicTypeSize(.accessibility5)
+            .frame(width: 393, height: 7_000)
+
+        // Then
+        assertSnapshot(
+            of: view,
+            as: .image(traits: UITraitCollection(userInterfaceStyle: .light))
         )
     }
 
@@ -172,16 +191,16 @@ extension SnapshotMigrationStatusTests {
         }
 
         /// 狀態頁的內容
-        var state: MigrationStatusFeature.State {
+        var viewState: MigrationStatusViewState {
             switch self {
             case .notImported:
-                makeState(mode: .notImported, ledger: .missing)
+                makeViewState(mode: .notImported, ledger: .missing)
 
             case .importing:
-                MigrationStatusFeature.State(mode: .importing, report: nil)
+                MigrationStatusViewState(mode: .importing, report: nil)
 
             case .imported:
-                makeState(
+                makeViewState(
                     mode: .imported,
                     ledger: .readable(
                         SharedLedgerStatus(
@@ -197,7 +216,7 @@ extension SnapshotMigrationStatusTests {
                 )
 
             case .shadowing:
-                makeState(
+                makeViewState(
                     mode: .imported,
                     ledger: .readable(
                         makeShadowingStatus(shadow: matchedShadow)
@@ -205,7 +224,7 @@ extension SnapshotMigrationStatusTests {
                 )
 
             case .aligned:
-                makeState(
+                makeViewState(
                     mode: .imported,
                     ledger: .readable(
                         makeShadowingStatus(
@@ -256,7 +275,7 @@ extension SnapshotMigrationStatusTests {
                 )
 
             case .needsAttention:
-                makeState(
+                makeViewState(
                     mode: .needsAttention(.repeatedFailures),
                     ledger: .readable(
                         SharedLedgerStatus(
@@ -291,13 +310,13 @@ extension SnapshotMigrationStatusTests {
                 )
 
             case .unreadable:
-                makeState(
+                makeViewState(
                     mode: .needsAttention(.sharedDatabaseUnreadable),
                     ledger: .unopenable
                 )
 
             case .switchAborted:
-                makeState(
+                makeViewState(
                     mode: .needsAttention(.switchAborted),
                     ledger: .readable(
                         makeShadowingStatus(
@@ -310,14 +329,14 @@ extension SnapshotMigrationStatusTests {
                 )
 
             case .switched:
-                makeState(
+                makeViewState(
                     mode: .sharedPrimary,
                     ledger: .readable(makeShadowingStatus(shadow: matchedShadow)),
                     primary: makeSwitchedPrimary(writeBack: .active)
                 )
 
             case .photosMissing:
-                makeState(
+                makeViewState(
                     mode: .needsAttention(.photosMissing),
                     ledger: .readable(
                         makeShadowingStatus(
@@ -336,14 +355,14 @@ extension SnapshotMigrationStatusTests {
                 )
 
             case .writeBackStopped:
-                makeState(
+                makeViewState(
                     mode: .needsAttention(.alignmentFailed),
                     ledger: .readable(makeShadowingStatus(shadow: matchedShadow)),
                     primary: makeSwitchedPrimary(writeBack: .stopped)
                 )
 
             case .writeBackUnavailable:
-                MigrationStatusFeature.State(
+                MigrationStatusViewState(
                     mode: .needsAttention(.writeBackUnavailable),
                     report: MigrationReport(
                         legacyRecordCounts: nil,
@@ -385,19 +404,19 @@ extension SnapshotMigrationStatusTests {
             ]
         }
 
-        /// 建立讀出內容之後的狀態
+        /// 建立讀出內容之後的畫面值
         ///
         /// - Parameters:
         ///   - mode: 引擎的模式
         ///   - ledger: 共用資料庫的讀取結果
         ///   - primary: 目前以哪一個資料庫為主
         /// - Returns: 狀態頁的內容
-        private func makeState(
+        private func makeViewState(
             mode: MigrationMode,
             ledger: SharedLedgerAccess,
             primary: PrimaryStoreStatus = PrimaryStoreStatus(store: .swiftData)
-        ) -> MigrationStatusFeature.State {
-            MigrationStatusFeature.State(
+        ) -> MigrationStatusViewState {
+            MigrationStatusViewState(
                 mode: mode,
                 report: MigrationReport(
                     legacyRecordCounts: recordCounts,

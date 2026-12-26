@@ -71,14 +71,11 @@ struct BLUITestConfiguration: Equatable, Sendable {
     /// 是否清除本機測試資料庫 (`-BLUITestResetPersistentStore`)；僅在 `.persistent` 模式有效
     let shouldResetPersistentStore: Bool
 
-    /// 資料遷移要做到哪裡 (`-BLUITestMigration`)，預設和正式的啟動一樣切換到共用資料庫
-    let migration: BLUITestMigration
+    /// 資料遷移要做到哪裡 (`-BLUITestMigration`)；`nil` 代表不經過遷移，種子直接寫進共用資料庫
+    let migration: BLUITestMigration?
 
     /// 是否保留 UIView 動畫 (`-BLUITestKeepViewAnimations`)；未帶時 UI 測試模式會關閉動畫
     let shouldKeepViewAnimations: Bool
-
-    /// 是否以合成訂單清單取代主內容 (`-BLUITestSyntheticOrderList`)
-    let shouldShowSyntheticOrderList: Bool
 
     // MARK: - Init
 
@@ -106,11 +103,10 @@ struct BLUITestConfiguration: Equatable, Sendable {
         isAppLockEnabled = arguments.contains("-BLUITestAppLockEnabled")
         biometricScenario = Self.option(for: "-BLUITestBiometricScenario", in: arguments)
             ?? .success
-        migration = Self.option(for: "-BLUITestMigration", in: arguments) ?? .switched
+        migration = Self.option(for: "-BLUITestMigration", in: arguments)
         persistenceMode = Self.persistenceMode(for: migration, in: arguments)
         shouldResetPersistentStore = arguments.contains("-BLUITestResetPersistentStore")
         shouldKeepViewAnimations = arguments.contains("-BLUITestKeepViewAnimations")
-        shouldShowSyntheticOrderList = arguments.contains("-BLUITestSyntheticOrderList")
     }
 }
 
@@ -121,6 +117,13 @@ extension BLUITestConfiguration {
     /// 由啟動參數建立的設定
     static var current: Self {
         Self(arguments: ProcessInfo.processInfo.arguments)
+    }
+
+    /// 種子是否直接寫進共用資料庫，SwiftData 維持空的
+    ///
+    /// - Note: 指定資料遷移要做到哪裡時，種子才寫進 SwiftData，由正式的匯入與切換帶進共用資料庫
+    var shouldSeedSharedDatabase: Bool {
+        isEnabled && migration == nil
     }
 
     /// 啟動前是否清除上一次啟動留下的遷移檔案
@@ -256,11 +259,11 @@ private extension BLUITestConfiguration {
     /// 解析資料庫的儲存方式；切換靠檔案的空間檢查中止，這時不使用記憶體資料庫
     ///
     /// - Parameters:
-    ///   - migration: 資料遷移要做到哪裡
+    ///   - migration: 資料遷移要做到哪裡；不經過遷移時為 `nil`
     ///   - arguments: App 啟動參數
     /// - Returns: 資料庫的儲存方式
     static func persistenceMode(
-        for migration: BLUITestMigration,
+        for migration: BLUITestMigration?,
         in arguments: [String]
     ) -> BLUITestPersistenceMode {
         let flag = "-BLUITestPersistence"

@@ -13,6 +13,7 @@ import Testing
 /// `BLPhotoViewer` 的單元測試，涵蓋 `zoomAnimation` 的兩種結果
 struct BLPhotoViewerTests {
 
+    // spectra-scenario: motion-preference-adaptation / Zoom animation honors the preference
     /// 驗證減少動態效果開啟時，`zoomAnimation` 回傳 `nil`，不使用縮放動畫
     @Test
     func zoomAnimation_減少動態效果_不使用縮放動畫() {

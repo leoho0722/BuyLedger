@@ -4,6 +4,7 @@ import app.cash.sqldelight.db.SqlDriver
 import kotlin.test.assertEquals
 import kotlin.test.assertIs
 import kotlin.time.Clock
+import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
 
 /**
@@ -27,10 +28,11 @@ internal class MemoryLedger(val handle: DatabaseHandle, val driver: SqlDriver) {
 /**
  * 建立記憶體中的空帳本
  *
+ * @param dispatcher 讀寫資料庫的執行緒；要以虛擬時間控制讀取時傳入測試的排程器
  * @return 已開啟的 [MemoryLedger]
  */
 @OptIn(LedgerLifecycleApi::class)
-internal suspend fun makeMemoryLedger(): MemoryLedger {
+internal suspend fun makeMemoryLedger(dispatcher: CoroutineDispatcher = Dispatchers.Default): MemoryLedger {
     lateinit var openedDriver: SqlDriver
     val factory = object : DriverFactory() {
         private val base = memoryDriverFactory()
@@ -39,7 +41,7 @@ internal suspend fun makeMemoryLedger(): MemoryLedger {
 
         override fun open(location: LedgerStorageLocation) = base.open(location).also { openedDriver = it }
     }
-    val handle = DatabaseHandle(factory, Clock.System, Dispatchers.Default)
+    val handle = DatabaseHandle(factory, Clock.System, dispatcher)
     val temporary = TemporaryLedger()
     assertEquals(CreateDatabaseResult.Created, handle.create(temporary.location))
     // 記憶體的連線不使用目錄

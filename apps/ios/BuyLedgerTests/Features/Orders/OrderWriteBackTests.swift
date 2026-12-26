@@ -24,7 +24,10 @@ struct OrderWriteBackTests {
         try await SharedLedgerTestSupport.withWriteBackRecorder { environment, recorder in
             // Given
             let database = BuyLedgerDatabaseTestSupport.makeInMemoryDatabase()
-            let shared = SharedOrderAdapter(environment: environment, makeUUID: { UUID() }).service
+            let shared = SharedOrderTestAccess(
+                environment: environment,
+                makeUUID: { UUID() }
+            ).service
             let legacy = OrderService.swiftData(database: database)
             try await shared.createOrder(makeOrder("A1", photos: [Data([1]), Data([2, 3])]))
             try await shared.createOrder(makeOrder("A2", photos: []))
@@ -61,7 +64,10 @@ struct OrderWriteBackTests {
         try await SharedLedgerTestSupport.withWriteBackRecorder { environment, recorder in
             // Given
             let database = BuyLedgerDatabaseTestSupport.makeInMemoryDatabase()
-            let shared = SharedOrderAdapter(environment: environment, makeUUID: { UUID() }).service
+            let shared = SharedOrderTestAccess(
+                environment: environment,
+                makeUUID: { UUID() }
+            ).service
             let legacy = OrderService.swiftData(database: database)
             let photos = [Data([1]), Data([2, 3])]
             try await shared.createOrder(makeOrder("A1", photos: photos))
@@ -96,7 +102,10 @@ struct OrderWriteBackTests {
         try await SharedLedgerTestSupport.withWriteBackRecorder { environment, recorder in
             // Given
             let database = BuyLedgerDatabaseTestSupport.makeInMemoryDatabase()
-            let shared = SharedOrderAdapter(environment: environment, makeUUID: { UUID() }).service
+            let shared = SharedOrderTestAccess(
+                environment: environment,
+                makeUUID: { UUID() }
+            ).service
             let legacy = OrderService.swiftData(database: database)
             let photos = ["A1": [Data([1])], "A2": [Data([2, 3]), Data([4])]]
             for id in photos.keys.sorted() {
@@ -134,7 +143,10 @@ struct OrderWriteBackTests {
         try await SharedLedgerTestSupport.withWriteBackRecorder { environment, recorder in
             // Given
             let database = BuyLedgerDatabaseTestSupport.makeInMemoryDatabase()
-            let shared = SharedOrderAdapter(environment: environment, makeUUID: { UUID() }).service
+            let shared = SharedOrderTestAccess(
+                environment: environment,
+                makeUUID: { UUID() }
+            ).service
             let legacy = OrderService.swiftData(database: database)
             try await shared.createOrder(makeOrder("A1", photos: [Data([1])]))
             #expect(await replayAll(recorder, in: database) == [.same])

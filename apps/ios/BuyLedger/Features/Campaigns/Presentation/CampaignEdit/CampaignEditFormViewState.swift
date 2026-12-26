@@ -159,6 +159,29 @@ extension CampaignEditFormViewState {
         phase == .ready && !isSaving ? current : nil
     }
 
+    /// 表單捲動與朗讀用的說明；讀取中表單不在畫面上，沒有說明
+    ///
+    /// - Parameter locale: App 語言的 `locale`
+    /// - Returns: 正在說明的原因；沒有時為 `nil`
+    func problemNotice(locale: Locale) -> BLFormProblemNotice? {
+        guard phase == .ready else {
+            return nil
+        }
+        if let problem {
+            return problem.notice(locale: locale)
+        }
+        guard isNameTaken else {
+            return nil
+        }
+        return BLFormProblemNotice(
+            reason: .inputRejected,
+            message: AppLanguage.resolve(
+                "campaigns.edit.message.anotherCampaignAlready",
+                locale: locale
+            )
+        )
+    }
+
     #if DEBUG
 
     /// 建立 Preview、畫面快照與測試使用的固定內容，沒有指定的欄位和剛開啟的新增表單相同

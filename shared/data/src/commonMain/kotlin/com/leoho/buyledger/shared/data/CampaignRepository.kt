@@ -9,7 +9,6 @@ import com.leoho.buyledger.shared.data.schema.LedgerDatabase
 import com.leoho.buyledger.shared.domain.LookupItemRename
 import com.leoho.buyledger.shared.domain.removingCampaign
 import com.leoho.buyledger.shared.domain.renamingCampaign
-import kotlin.time.Duration
 
 /**
  * 開團與行事曆提醒的讀寫；每個函式對應 iOS `CampaignService` 的同名操作，寫入各是一個交易
@@ -41,6 +40,19 @@ public class CampaignRepository @LedgerAssemblyApi constructor(
         writer.readAfterWrites { fetchCampaigns() }
 
     /**
+     * 讀取一個開團的提醒，排在先前送出的寫入之後
+     *
+     * @param campaignId 開團編號
+     * @return 這個開團的提醒；沒有時為 `null`，有多筆時和 [fetchReminderLinks] 一樣取最後寫入的
+     */
+    override suspend fun fetchCurrentReminderLink(campaignId: String): PersistenceResult<CampaignReminderLink?> =
+        writer.readAfterWrites {
+            handle.read { database ->
+                CampaignRecords(database).fetchReminderLinks().lastOrNull { it.campaignId == campaignId }
+            }
+        }
+
+    /**
      * 新增或更新開團；改名時改用 [renameCampaign]，訂單才會一起更新
      *
      * @param campaign 要儲存的開團，取代相同編號的開團
@@ -48,24 +60,7 @@ public class CampaignRepository @LedgerAssemblyApi constructor(
      * @return 已儲存，或開團已經在別處改過
      */
     override suspend fun saveCampaign(campaign: Campaign, base: Campaign?): PersistenceResult<CampaignSaveOutcome> =
-        saveCampaign(campaign, base, dateTolerance = Duration.ZERO)
-
-    /**
-     * 新增或更新開團，規則和公開的同名函式相同
-     *
-     * @param campaign 要儲存的開團
-     * @param base 編輯前讀到的開團，新增時為 `null`
-     * @param dateTolerance 日期相差在這個範圍內視為沒有改過
-     * @return 已儲存，或開團已經在別處改過
-     */
-    internal suspend fun saveCampaign(
-        campaign: Campaign,
-        base: Campaign?,
-        dateTolerance: Duration,
-    ): PersistenceResult<CampaignSaveOutcome> =
-        saveUnchanged(campaign, base, dateTolerance) { _, written ->
-            CampaignWriteBackOperation.Save(written.toRawCampaign())
-        }
+        saveUnchanged(campaign, base) { _, written -> CampaignWriteBackOperation.Save(written.toRawCampaign()) }
 
     /**
      * 刪除開團與它的提醒，並從訂單移除開團目前的名稱；開團已不存在時不寫入
@@ -101,22 +96,7 @@ public class CampaignRepository @LedgerAssemblyApi constructor(
      * @return 已儲存，或開團已經在別處改過
      */
     override suspend fun renameCampaign(campaign: Campaign, base: Campaign): PersistenceResult<CampaignSaveOutcome> =
-        renameCampaign(campaign, base, dateTolerance = Duration.ZERO)
-
-    /**
-     * 儲存改名後的開團，規則和公開的同名函式相同
-     *
-     * @param campaign 改名後的開團
-     * @param base 改名前讀到的開團
-     * @param dateTolerance 日期相差在這個範圍內視為沒有改過
-     * @return 已儲存，或開團已經在別處改過
-     */
-    internal suspend fun renameCampaign(
-        campaign: Campaign,
-        base: Campaign,
-        dateTolerance: Duration,
-    ): PersistenceResult<CampaignSaveOutcome> =
-        saveUnchanged(campaign, base, dateTolerance) { database, written ->
+        saveUnchanged(campaign, base) { database, written ->
             LookupItemRename(base.name, written.name).normalizedNewName?.let { newName ->
                 val orders = OrderRecords(database)
                 orders.rewrite(orders.idsInCampaign(base.name)) { it.renamingCampaign(base.name, newName) }
@@ -161,27 +141,24 @@ public class CampaignRepository @LedgerAssemblyApi constructor(
      *
      * @param campaign 要寫入的開團
      * @param base 編輯前讀到的開團；`null` 表示要新增，編號不可以已經存在
-     * @param dateTolerance 日期相差在這個範圍內視為沒有改過
      * @param complete 寫入開團後在同一個交易內完成其餘的更新，收到實際寫入的開團，回傳寫回操作
      * @return 已儲存，或開團已經在別處改過
      */
     private suspend fun saveUnchanged(
         campaign: Campaign,
         base: Campaign?,
-        dateTolerance: Duration,
         complete: (LedgerDatabase, Campaign) -> CampaignWriteBackOperation,
     ): PersistenceResult<CampaignSaveOutcome> = write { database ->
         val records = CampaignRecords(database)
-        val comparison = CampaignBaseComparison(dateTolerance)
         val stored = records.find(campaign.id)
         val isExpected = if (base == null) {
             stored == null
         } else {
-            stored != null && comparison.isUnchanged(stored, base)
+            stored != null && CampaignBaseComparison.isUnchanged(stored, base)
         }
         if (!isExpected) return@write LedgerCommit.unchanged(CampaignSaveOutcome.Conflict(stored))
 
-        val written = stored?.let { comparison.preservingStoredForm(campaign, it) } ?: campaign
+        val written = stored?.let { CampaignBaseComparison.preservingStoredForm(campaign, it) } ?: campaign
         records.save(written)
         LedgerCommit.written(CampaignSaveOutcome.Saved, complete(database, written))
     }

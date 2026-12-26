@@ -21,7 +21,7 @@ struct LegacyLedgerExporter: Sendable {
     /// 匯入期間的存檔經過它，才能留到匯入完成後重做
     let coordinator: LedgerWriteCoordinator
 
-    /// 產生照片暫存檔的檔名
+    /// 產生商品項目的識別值與照片暫存檔的檔名
     let makeUUID: @Sendable () -> UUID
 
     /// 匯入完成時記下的 App 版本
@@ -163,7 +163,9 @@ private extension LegacyLedgerExporter {
         try check(await session.object.appendCampaigns(campaigns: campaigns))
         let reminderLinks = snapshot.reminderLinks.map { converter.convert($0) }
         try check(await session.object.appendReminderLinks(links: reminderLinks))
-        let orders = try snapshot.orders.map { try converter.convert($0) }
+        let orders = try snapshot.orders.map { order in
+            try converter.convert(order) { _ in makeUUID() }
+        }
         try check(await session.object.appendOrders(orders: orders))
     }
 

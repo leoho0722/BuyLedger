@@ -28,6 +28,9 @@ final class SharedStoreHost<
     /// 上次對映的 Kotlin 狀態；持有它，同一個 Kotlin 物件才會拿到同一個 Swift 物件
     @ObservationIgnored private var mappedState: AnyObject
 
+    /// Store 是否已經關閉；關閉之後送出的意圖不會執行，畫面關閉後才完成的工作要先確認
+    @ObservationIgnored private(set) var isClosed = false
+
     /// Kotlin Store 的入口
     private let source: SharedStoreSource<ViewState, Intent, Output>
 
@@ -56,6 +59,11 @@ extension SharedStoreHost {
     func send(_ intent: Intent) {
         source.send(intent)
         refresh()
+    }
+
+    /// 記為已經關閉，由持有它的 `SharedStoreHandle` 在關閉 Store 時呼叫
+    func markClosed() {
+        isClosed = true
     }
 
     /// 建立輸入元件用的綁定，讀的是宿主目前的值，寫入時送出意圖
@@ -87,11 +95,17 @@ extension SharedStoreHost {
         _ = await (states, outputs)
     }
 
-    /// 取走等待中的輸出
+    /// 取走等待中的輸出，並把 `viewState` 更新到不早於這些輸出的內容
+    ///
+    /// 狀態與輸出各自通知，輸出可能先到；Store 先更新狀態才發出輸出，所以取走之後再重讀
     ///
     /// - Returns: 尚未取走的輸出，依發出順序
     func takeOutputs() -> [Output] {
-        source.takeOutputs()
+        let outputs = source.takeOutputs()
+        if !outputs.isEmpty {
+            refresh()
+        }
+        return outputs
     }
 }
 

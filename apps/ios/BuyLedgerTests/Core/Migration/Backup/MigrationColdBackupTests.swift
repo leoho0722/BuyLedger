@@ -514,7 +514,7 @@ private extension MigrationColdBackupTests {
             status: .confirmed,
             currency: .twd,
             date: firstDate,
-            items: [LedgerOrderItem(name: "測試商品", quantity: 1, unitPrice: 500)],
+            items: [LedgerOrderItem(id: UUID(1), name: "測試商品", quantity: 1, unitPrice: 500)],
             itemCost: 500,
             domesticShipping: 60,
             internationalShipping: 0,

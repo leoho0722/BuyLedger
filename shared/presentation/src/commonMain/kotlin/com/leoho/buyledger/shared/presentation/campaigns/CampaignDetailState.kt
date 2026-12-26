@@ -10,7 +10,7 @@ import com.leoho.buyledger.shared.coremodel.PaymentReceiptStatus
  * @property content 畫面要顯示的內容
  * @property isShowingUnpaidOnly 分貨清單是否只顯示還沒全部收款的客戶
  * @property confirmation 等待使用者確認的操作；沒有時為 `null`
- * @property isWriting 是否有寫入進行中，期間不能再變更狀態、結團或刪除
+ * @property isWriting 是否正在寫入這個開團，期間不能再變更狀態、結團或刪除；不含訂單的收款狀態
  * @property notice 要告知使用者的事；沒有時為 `null`
  * @property inputs 計算使用的內容，只給 reducer 使用
  */
@@ -174,12 +174,14 @@ public data class CampaignDetailConfirmation(val kind: CampaignConfirmationKind,
  *
  * @property ledger 最近一次讀到的開團與訂單；開團還沒有讀取成功過時為 `null`
  * @property reminderLinks 最近一次讀到的提醒，以開團識別碼對應
+ * @property receiptWritingOrderIds 正在寫入收款狀態的訂單編號，期間同一筆不能再變更
  * @property isDeleting 是否正在刪除這個開團，期間不因開團消失要求關閉
  * @property isCloseRequested 是否已經要求過關閉
  */
 internal data class CampaignDetailInputs(
     val ledger: CampaignLedger? = null,
     val reminderLinks: Map<String, CampaignReminderLink> = emptyMap(),
+    val receiptWritingOrderIds: Set<String> = emptySet(),
     val isDeleting: Boolean = false,
     val isCloseRequested: Boolean = false,
 )

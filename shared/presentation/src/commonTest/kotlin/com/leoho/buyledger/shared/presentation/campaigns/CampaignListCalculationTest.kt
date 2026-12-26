@@ -177,6 +177,7 @@ class CampaignListCalculationTest {
         assertEquals(false, empty.hasCampaigns)
     }
 
+    // spectra-scenario: app-localization / Campaign month titles use the injected time zone
     /** 驗證同一時刻依時區落在不同的日與月 */
     @Test
     fun calculate_同一時刻不同時區_分桶依時區切換() {

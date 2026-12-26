@@ -7,85 +7,56 @@
 
 import Foundation
 
-/// 服務擁有權的規則集合，收集服務宣告後依三條規則檢查跨功能引用、資料庫服務數量與訂單端主檔目錄寫入權
+/// 服務擁有權的規則集合，收集服務宣告後檢查跨功能引用與資料庫服務數量
 enum ServiceOwnershipRules {}
 
 // MARK: - Internal Method
 
 extension ServiceOwnershipRules {
 
-    /// 收集宣告 `DependencyKey` 的檔案中，`DependencyValues` 擴充第一層的服務屬性
+    /// 收集宣告在檔案最外層、名稱以 `Service` 結尾的型別
     ///
     /// - Parameter files: 已清空非程式碼文字的原始碼
-    /// - Returns: 依宣告檔與鍵值排序的服務清單
+    /// - Returns: 依宣告檔與型別名稱排序的服務清單
     static func collectedServices(
         in files: [ServiceOwnershipModels.SourceFile]
     ) -> [ServiceOwnershipModels.ServiceDeclaration] {
         var services: [ServiceOwnershipModels.ServiceDeclaration] = []
-        let registrationFiles = files.filter {
-            DependencyConventionSyntax.declaresDependencyKey(in: $0.contents)
-        }
-        for file in registrationFiles {
-            let source = file.contents
-            let extensionMatches = DependencyConventionMatching.matches(
-                #"\bextension\s+DependencyValues\b[^{}]*\{"#,
-                in: source
-            )
-            let extensions = extensionMatches.compactMap {
-                DependencyConventionSyntax.matchingDelimiter(
-                    in: source,
-                    openingAt: source.index(before: $0.range.upperBound)
-                )
-            }
+        for file in files {
             let declarations = DependencyConventionMatching.matches(
-                #"\bvar\s+(\w+Service)\s*:\s*(\w+)\b"#,
-                in: source
+                #"\b(?:struct|class|actor)\s+(\w+Service)\b"#,
+                in: file.contents
             )
-            let databaseMatches = DependencyConventionMatching.matches(
-                #"\\(?:DependencyValues)?\s*\.\s*buyLedgerDatabase\b"#,
-                in: source
-            )
-            let hasDatabase = !databaseMatches.isEmpty
             for declaration in declarations {
-                let isDependencyMember = extensions.contains { range in
-                    guard range.contains(declaration.range.lowerBound) else {
-                        return false
+                // 只認最外層的宣告，避免收集巢狀在其他型別內的同名型別
+                let depth = file.contents[..<declaration.range.lowerBound]
+                    .reduce(0) { depth, character in
+                        depth + (character == "{" ? 1 : 0) - (character == "}" ? 1 : 0)
                     }
-                    // 只認擴充第一層大括號內的宣告，避免收集巢狀型別內的同名屬性
-                    let depth = source[range.lowerBound..<declaration.range.lowerBound]
-                        .reduce(0) { depth, character in
-                            depth + (character == "{" ? 1 : 0) - (character == "}" ? 1 : 0)
-                        }
-                    return depth == 1
-                }
-                guard isDependencyMember,
-                      declaration.captures.count == 2,
-                      let key = declaration.captures[0],
-                      let typeName = declaration.captures[1] else {
+                guard depth == 0, let typeName = declaration.captures.first.flatMap({ $0 }) else {
                     continue
                 }
                 services.append(
                     ServiceOwnershipModels.ServiceDeclaration(
-                        key: key,
                         typeName: typeName,
                         file: file.path,
                         owner: featureOwner(of: file.path),
-                        isDatabaseBacked: hasDatabase
+                        isDatabaseBacked: isDatabaseBacked(typeName, declaredIn: file, among: files)
                     )
                 )
             }
         }
         return services.sorted { first, second in
-            (first.file, first.key) < (second.file, second.key)
+            (first.file, first.typeName) < (second.file, second.typeName)
         }
     }
 
-    /// 找出取得其他功能服務的 key path，App 組合根與共用服務不受限制
+    /// 找出使用其他功能服務型別的位置，App 組裝根與共用服務不受限制
     ///
     /// - Parameters:
     ///   - files: 已清空非程式碼文字的原始碼
     ///   - services: 依宣告檔收集的服務清單
-    /// - Returns: 含引用檔案、key path 起始行與服務鍵值的違規
+    /// - Returns: 含引用檔案、行號與服務型別名稱的違規
     static func foreignReferences(
         in files: [ServiceOwnershipModels.SourceFile],
         services: [ServiceOwnershipModels.ServiceDeclaration]
@@ -96,24 +67,28 @@ extension ServiceOwnershipRules {
                 continue
             }
             let matches = DependencyConventionMatching.matches(
-                #"\\(?:DependencyValues)?\s*\.\s*(\w+Service)\b"#,
+                #"\b(\w+Service)\b"#,
                 in: file.contents
             )
             for match in matches {
-                guard let key = match.captures.first.flatMap({ $0 }),
-                      let service = services.first(where: { $0.key == key }),
+                guard let typeName = match.captures.first.flatMap({ $0 }),
+                      let service = services.first(where: { $0.typeName == typeName }),
                       let owner = service.owner,
                       owner != feature else {
                     continue
                 }
                 let line = file.contents[..<match.range.lowerBound].filter(\.isNewline).count + 1
                 violations.append(
-                    ServiceOwnershipModels.ReferenceViolation(file: file.path, line: line, key: key)
+                    ServiceOwnershipModels.ReferenceViolation(
+                        file: file.path,
+                        line: line,
+                        service: typeName
+                    )
                 )
             }
         }
         return violations.sorted { first, second in
-            (first.file, first.line, first.key) < (second.file, second.line, second.key)
+            (first.file, first.line, first.service) < (second.file, second.line, second.service)
         }
     }
 
@@ -142,43 +117,36 @@ extension ServiceOwnershipRules {
             return ServiceOwnershipModels.DatabaseViolation(feature: feature, services: names)
         }
     }
-
-    /// 找出主檔功能以外的功能以可寫入形式取得的主檔目錄，`SharedReader` 不算違規
-    ///
-    /// - Parameter files: 已清空非程式碼文字的原始碼
-    /// - Returns: 含檔案、宣告起始行與共享鍵 `lookupCatalog` 的違規
-    static func writableLookupCatalogReferences(
-        in files: [ServiceOwnershipModels.SourceFile]
-    ) -> [ServiceOwnershipModels.ReferenceViolation] {
-        var violations: [ServiceOwnershipModels.ReferenceViolation] = []
-        for file in files {
-            guard let owner = featureOwner(of: file.path), owner != "Lookups" else {
-                continue
-            }
-            let matches = DependencyConventionMatching.matches(
-                #"\bShared\s*(?:\(\s*\.lookupCatalog\b|<\s*LookupCatalog\s*>)"#,
-                in: file.contents
-            )
-            for match in matches {
-                let line = file.contents[..<match.range.lowerBound].filter(\.isNewline).count + 1
-                violations.append(
-                    ServiceOwnershipModels.ReferenceViolation(
-                        file: file.path,
-                        line: line,
-                        key: "lookupCatalog"
-                    )
-                )
-            }
-        }
-        return violations.sorted { first, second in
-            (first.file, first.line) < (second.file, second.line)
-        }
-    }
 }
 
 // MARK: - Private Method
 
 private extension ServiceOwnershipRules {
+
+    /// 判斷服務是否以資料庫為下層
+    ///
+    /// - Parameters:
+    ///   - typeName: 服務的型別名稱
+    ///   - declarationFile: 服務的宣告檔
+    ///   - files: 已清空非程式碼文字的原始碼
+    /// - Returns: 宣告檔，或同一功能中名為 `型別+用途.swift` 的擴充檔使用資料庫型別時為 `true`
+    static func isDatabaseBacked(
+        _ typeName: String,
+        declaredIn declarationFile: ServiceOwnershipModels.SourceFile,
+        among files: [ServiceOwnershipModels.SourceFile]
+    ) -> Bool {
+        let owner = featureOwner(of: declarationFile.path)
+        let extensionFiles = files.filter { file in
+            let filename = file.path.split(separator: "/").last ?? ""
+            return filename.hasPrefix("\(typeName)+") && featureOwner(of: file.path) == owner
+        }
+        return ([declarationFile] + extensionFiles).contains { file in
+            !DependencyConventionMatching.matches(
+                #"\bBuyLedgerDatabase(?:Protocol)?\b"#,
+                in: file.contents
+            ).isEmpty
+        }
+    }
 
     /// 取得正式原始碼相對路徑所屬的功能名稱，Core 與 App 組合根為共用
     ///

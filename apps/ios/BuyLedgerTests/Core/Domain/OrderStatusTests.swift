@@ -141,16 +141,4 @@ struct OrderStatusTests {
         // Then
         #expect(pickedUpIndex > deliveredIndex)
     }
-
-    /// 驗證 `OrderStatusFilter.orderBrowsingCases` 包含已合併狀態，讓使用者能找到舊訂單
-    @Test
-    func orderBrowsingCases_狀態篩選_包含已合併() {
-        // Given
-
-        // When
-        let browsingCases = OrderStatusFilter.orderBrowsingCases
-
-        // Then
-        #expect(browsingCases.contains(.status(.merged)))
-    }
 }

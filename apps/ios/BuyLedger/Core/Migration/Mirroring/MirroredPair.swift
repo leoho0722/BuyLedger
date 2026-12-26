@@ -5,16 +5,16 @@
 //  Created by Leo Ho on 2026/12/24.
 //
 
-/// 兩個資料庫的 Service，用來比較兩邊的讀取結果
-struct MirroredPair<Service: Sendable>: Sendable {
+/// 兩個資料庫的讀取操作，用來比較兩邊的讀取結果
+struct MirroredPair<Reads: Sendable>: Sendable {
 
     // MARK: - Properties
 
-    /// SwiftData 的 Service
-    let legacy: Service
+    /// SwiftData 的讀取操作
+    let legacy: Reads
 
-    /// 共用資料庫的 Service
-    let shared: Service
+    /// 共用資料庫的讀取操作
+    let shared: Reads
 
     /// 決定先讀哪一個資料庫
     let mirroring: LedgerMirroring
@@ -29,17 +29,17 @@ extension MirroredPair {
     /// - Parameters:
     ///   - operationName: 寫進問題紀錄的操作名稱
     ///   - describe: 把讀出的內容攤平成可以比較的欄位
-    ///   - operation: 以收到的 Service 讀取
+    ///   - operation: 以收到的讀取操作讀取
     /// - Returns: 讀取探針
     func readProbe<Value: Sendable>(
         _ operationName: String,
         describing describe: @escaping @Sendable (Value) -> ReturnedContent,
-        _ operation: @escaping @Sendable (Service) async throws(PersistenceError) -> Value
+        _ operation: @escaping @Sendable (Reads) async throws(PersistenceError) -> Value
     ) -> LedgerReadProbe {
         LedgerReadProbe(operationName: operationName) {
             [self] () async throws(PersistenceError) in
             let primaryStore = mirroring.coordinator.primaryStore
-            let content = describe(try await operation(service(of: primaryStore)))
+            let content = describe(try await operation(reads(of: primaryStore)))
             return {
                 await compare(content, of: primaryStore, describing: describe, operation)
             }
@@ -51,11 +51,11 @@ extension MirroredPair {
 
 private extension MirroredPair {
 
-    /// 取得指定資料庫的 Service
+    /// 取得指定資料庫的讀取操作
     ///
     /// - Parameter store: 要使用的資料庫
-    /// - Returns: 讀寫這個資料庫的 Service
-    func service(of store: MigrationPrimaryStore) -> Service {
+    /// - Returns: 讀取這個資料庫的操作
+    func reads(of store: MigrationPrimaryStore) -> Reads {
         switch store {
         case .swiftData:
             return legacy
@@ -77,7 +77,7 @@ private extension MirroredPair {
         _ primaryContent: ReturnedContent,
         of primaryStore: MigrationPrimaryStore,
         describing describe: (Value) -> ReturnedContent,
-        _ operation: (Service) async throws(Failure) -> Value
+        _ operation: (Reads) async throws(Failure) -> Value
     ) async -> MirroredWriteOutcome {
         let secondary = primaryStore == .swiftData ? shared : legacy
         let secondaryContent: ReturnedContent

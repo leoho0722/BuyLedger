@@ -24,8 +24,8 @@ struct CampaignWriteBackTests {
         try await SharedLedgerTestSupport.withWriteBackRecorder { environment, recorder in
             // Given
             let database = BuyLedgerDatabaseTestSupport.makeInMemoryDatabase()
-            let shared = SharedCampaignAdapter(environment: environment).service
-            let sharedOrders = SharedOrderAdapter(environment: environment, makeUUID: { UUID() })
+            let shared = SharedCampaignTestAccess(environment: environment).service
+            let sharedOrders = SharedOrderTestAccess(environment: environment, makeUUID: { UUID() })
                 .service
             let legacy = CampaignService.swiftData(database: database)
             try await shared.saveCampaign(.fixture(id: "C1", name: "四月團", notes: "原本的備註"))

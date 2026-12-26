@@ -26,14 +26,16 @@ final class StubBiometricAuthenticator: KotlinBase, SharedCapabilities.Biometric
     ///
     /// - Returns: Face ID
     func biometryKind() -> SharedCapabilities.BiometryKind {
-        .FACE_ID
+        .FACE
     }
 
     /// 固定回報驗證成功
     ///
-    /// - Parameter reason: 不使用
+    /// - Parameter purpose: 不使用
     /// - Returns: 驗證成功
-    func authenticate(reason: String) async throws -> SharedCapabilities.AuthenticationResult {
+    func authenticate(
+        purpose: SharedCapabilities.BiometricAuthenticationPurpose
+    ) async throws -> SharedCapabilities.AuthenticationResult {
         .SUCCESS
     }
 }

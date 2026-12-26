@@ -55,6 +55,9 @@ internal object RepositoryScenariosParity :
     // spectra-scenario: shared-ledger-database / A read returns a different order
     // spectra-scenario: shared-ledger-database / Orders with the same date
     // spectra-scenario: shared-ledger-database / A Kotlin write rule diverges
+    // spectra-scenario: order-category-assignment / Cascade rename inside a multi-category order
+    // spectra-scenario: order-photo-attachments / Saving before the photo load completes keeps stored photos
+    // spectra-scenario: order-photo-attachments / Master-data rename keeps photos
     /**
      * 建立暫存帳本，寫入開始時的資料集，依序執行情境的操作，結束後刪除
      *
@@ -173,7 +176,10 @@ private class RepositoryScenarioRunner(handle: DatabaseHandle, private val locat
             RepositoryResult.Photos(orders.fetchOrderPhotos(operation.id).valueOrFail().map { sha256(readFile(it.path)) })
         is RepositoryOperation.SaveOrderPersistingPhotos -> {
             val input = operation.order.toOrderInput()
-            val outcome = orders.saveOrderPersistingPhotos(input, base = storedOrder(input.order.id)).valueOrFail()
+            val basePhotoHashes = orders.fetchOrderPhotos(input.order.id).valueOrFail().map { it.sha256 }
+            val outcome = orders
+                .saveOrderPersistingPhotos(input, storedOrder(input.order.id), basePhotoHashes)
+                .valueOrFail()
             check(outcome == OrderSaveOutcome.Saved)
             RepositoryResult.Completed
         }

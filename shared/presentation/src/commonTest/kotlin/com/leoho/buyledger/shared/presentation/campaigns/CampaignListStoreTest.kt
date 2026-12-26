@@ -2,6 +2,7 @@
 
 package com.leoho.buyledger.shared.presentation.campaigns
 
+import com.ionspin.kotlin.bignum.decimal.BigDecimal
 import com.leoho.buyledger.shared.capabilities.AppEnvironmentEvent
 import com.leoho.buyledger.shared.capabilities.AppEnvironmentEventBus
 import com.leoho.buyledger.shared.capabilities.CalendarAccess
@@ -18,11 +19,14 @@ import com.leoho.buyledger.shared.data.PersistenceResult
 import com.leoho.buyledger.shared.presentation.Destination
 import com.leoho.buyledger.shared.presentation.EffectKey
 import com.leoho.buyledger.shared.presentation.FakeLedgerQuerySource
+import com.leoho.buyledger.shared.presentation.HeldDispatcher
 import com.leoho.buyledger.shared.presentation.RecordingFaultReporter
+import com.leoho.buyledger.shared.presentation.ResidentTabActivity
 import com.leoho.buyledger.shared.presentation.Store
 import com.leoho.buyledger.shared.presentation.StoreFaultKind
 import com.leoho.buyledger.shared.presentation.StoreRuntime
 import com.leoho.buyledger.shared.presentation.StoreTester
+import com.leoho.buyledger.shared.presentation.finishHeldComputations
 import com.leoho.buyledger.shared.presentation.makeTestRuntime
 import com.leoho.buyledger.shared.presentation.statistics.AdjustableCalendarSource
 import com.leoho.buyledger.shared.presentation.statistics.AdjustableClock
@@ -60,9 +64,6 @@ class CampaignListStoreTest {
     /** 由測試送出結果的開團查詢 */
     private val campaignSource = FakeLedgerQuerySource<List<Campaign>>()
 
-    /** 由測試送出結果的提醒查詢 */
-    private val linkSource = FakeLedgerQuerySource<Map<String, CampaignReminderLink>>()
-
     /** 開團寫入的替身 */
     private val edits = FakeCampaignEdits()
 
@@ -74,6 +75,9 @@ class CampaignListStoreTest {
 
     /** 自動停止收單的評估紀錄 */
     private val schedule = CampaignAutoCloseSchedule()
+
+    /** 行事曆提醒的排隊 */
+    private val reminderQueue = CampaignReminderQueue()
 
     /** 由測試送出的環境事件 */
     private val environment = ControlledEnvironmentEvents()
@@ -108,7 +112,7 @@ class CampaignListStoreTest {
         loadLedger(listOf(campaign))
     }
 
-    /** 驗證開團從未讀到時顯示失敗，重試與畫面再次出現都重新讀取三個查詢 */
+    /** 驗證開團從未讀到時顯示失敗，重試與畫面再次出現都重新讀取兩個查詢 */
     @Test
     fun results_開團從未讀到_顯示失敗且可重試() = testList {
         // Given
@@ -123,8 +127,8 @@ class CampaignListStoreTest {
         testScope.testScheduler.runCurrent()
 
         // Then
-        val sources = listOf(orderSource, campaignSource, linkSource)
-        assertEquals(listOf(1, 1, 1), sources.map { it.reloadCount })
+        val sources = listOf(orderSource, campaignSource)
+        assertEquals(listOf(1, 1), sources.map { it.reloadCount })
 
         // When
         campaignSource.fail(changeSequence = 0)
@@ -134,7 +138,7 @@ class CampaignListStoreTest {
         testScope.testScheduler.runCurrent()
 
         // Then
-        assertEquals(listOf(2, 2, 2), sources.map { it.reloadCount })
+        assertEquals(listOf(2, 2), sources.map { it.reloadCount })
     }
 
     // spectra-scenario: campaign-management / Orders cannot be read
@@ -164,7 +168,7 @@ class CampaignListStoreTest {
     }
 
     // spectra-scenario: campaign-management / Orders can be read again
-    /** 驗證沒有彙總時重試會重新讀取三個查詢，讀到訂單後顯示彙總並移除說明 */
+    /** 驗證沒有彙總時重試會重新讀取兩個查詢，讀到訂單後顯示彙總並移除說明 */
     @Test
     fun results_訂單讀取失敗後重試成功_顯示彙總() = testList {
         // Given
@@ -189,7 +193,7 @@ class CampaignListStoreTest {
         receive(ListCalculated(withoutFigures, taipeiCalendar)) {
             copy(inputs = inputs.copy(referenceTime = clock.instant))
         }
-        assertEquals(listOf(1, 1, 1), listOf(orderSource, campaignSource, linkSource).map { it.reloadCount })
+        assertEquals(listOf(1, 1), listOf(orderSource.reloadCount, campaignSource.reloadCount))
         publishLedger(orderSource, campaignSource, orders, campaigns)
 
         // Then
@@ -225,7 +229,7 @@ class CampaignListStoreTest {
         receive(ListCalculated(kept, taipeiCalendar)) {
             copy(inputs = inputs.copy(referenceTime = clock.instant))
         }
-        assertEquals(listOf(1, 1, 1), listOf(orderSource, campaignSource, linkSource).map { it.reloadCount })
+        assertEquals(listOf(1, 1), listOf(orderSource.reloadCount, campaignSource.reloadCount))
     }
 
     // spectra-scenario: campaign-management / Campaigns fail after they were read
@@ -253,7 +257,7 @@ class CampaignListStoreTest {
         receive(ListCalculated(kept, taipeiCalendar)) {
             copy(inputs = inputs.copy(referenceTime = clock.instant))
         }
-        assertEquals(listOf(1, 1, 1), listOf(orderSource, campaignSource, linkSource).map { it.reloadCount })
+        assertEquals(listOf(1, 1), listOf(orderSource, campaignSource).map { it.reloadCount })
     }
 
     // spectra-scenario: campaign-management / Titles refresh when the app returns to the foreground
@@ -284,6 +288,315 @@ class CampaignListStoreTest {
         receive(ListCalculated(changed, taipeiCalendar)) {
             copy(content = changed, inputs = inputs.copy(referenceTime = clock.instant))
         }
+    }
+
+    // spectra-scenario: shared-presentation-store / An order changes while another tab is on screen
+    // spectra-scenario: shared-presentation-store / The tab returns after a change
+    // spectra-scenario: shared-presentation-store / Campaigns close automatically while the tab is off screen
+    /** 驗證分頁不在畫面上時，帳本改變與隔天回到前景都不計算清單，但仍停止收單；回到畫面才以目前的時間計算一次 */
+    @Test
+    fun results_分頁不在畫面上_仍停止收單並在回到畫面時才計算() = testList {
+        // Given
+        loadLedger(listOf(campaign))
+        send(CampaignListIntent.TabVisibilityChanged(isVisible = false)) {
+            copy(inputs = inputs.copy(tab = ResidentTabActivity(isVisible = false)))
+        }
+        val closing = makeCampaign("今天團").copy(closeDate = taipeiTime("2026-05-12T12:00:00"))
+        val ledger = CampaignLedger(listOf(campaign, closing), emptyList())
+        edits.campaigns = ledger.campaigns
+
+        // When
+        publishLedger(orderSource, campaignSource, emptyList(), ledger.campaigns)
+        receive(ListLedgerReceived(ledger)) {
+            val tab = ResidentTabActivity(isVisible = false, isCalculationDeferred = true)
+            copy(inputs = inputs.copy(ledger = ledger, tab = tab))
+        }
+        clock.instant = taipeiTime("2026-05-13T09:00:00")
+        environment.send(AppEnvironmentEvent.FOREGROUND)
+        receive(ListEnvironmentChanged) { copy(inputs = inputs.copy(referenceTime = null)) }
+        receive(AutoCloseFinished)
+        testScope.testScheduler.runCurrent()
+
+        // Then
+        assertEquals(
+            listOf(listOf<Any?>("saveCampaign", closing.copy(status = CampaignStatus.CLOSED), closing)),
+            edits.writes,
+        )
+        send(CampaignListIntent.TabVisibilityChanged(isVisible = true)) {
+            copy(inputs = inputs.copy(tab = ResidentTabActivity(isCatchingUp = true)))
+        }
+        val content = expectedContent(ledger)
+        receive(ListCalculated(content, taipeiCalendar)) {
+            copy(content = content, inputs = inputs.copy(referenceTime = clock.instant, tab = ResidentTabActivity()))
+        }
+    }
+
+    // spectra-scenario: shared-presentation-store / The tab returns after a change
+    /** 驗證離開期間跨日又收到新內容、沒有環境事件時，回到畫面以目前的時間計算 */
+    @Test
+    fun send_離開期間跨日且內容改變_回到畫面改用目前時間計算() = testList {
+        // Given
+        loadLedger(listOf(campaign))
+        send(CampaignListIntent.TabVisibilityChanged(isVisible = false)) {
+            copy(inputs = inputs.copy(tab = ResidentTabActivity(isVisible = false)))
+        }
+
+        // When
+        clock.instant = taipeiTime("2026-05-13T09:00:00")
+        val campaigns = listOf(campaign, makeCampaign("B團"))
+        val ledger = CampaignLedger(campaigns, emptyList())
+        publishLedger(orderSource, campaignSource, emptyList(), campaigns)
+        receive(ListLedgerReceived(ledger)) {
+            val tab = ResidentTabActivity(isVisible = false, isCalculationDeferred = true)
+            copy(inputs = inputs.copy(ledger = ledger, tab = tab))
+        }
+        send(CampaignListIntent.TabVisibilityChanged(isVisible = true)) {
+            val tab = ResidentTabActivity(isCatchingUp = true)
+            copy(inputs = inputs.copy(referenceTime = null, tab = tab))
+        }
+
+        // Then
+        val content = expectedContent(ledger)
+        receive(ListCalculated(content, taipeiCalendar)) {
+            copy(content = content, inputs = inputs.copy(referenceTime = clock.instant, tab = ResidentTabActivity()))
+        }
+    }
+
+    // spectra-scenario: shared-presentation-store / The first content is computed off screen
+    /** 驗證分頁還沒顯示過時第一次讀到帳本仍會計算清單 */
+    @Test
+    fun results_分頁不在畫面上時第一次讀到帳本_照常計算清單() = testList {
+        // Given
+        edits.campaigns = listOf(campaign)
+        send(ListStarted)
+        send(CampaignListIntent.TabVisibilityChanged(isVisible = false)) {
+            copy(inputs = inputs.copy(tab = ResidentTabActivity(isVisible = false)))
+        }
+
+        // When
+        val campaigns = listOf(campaign)
+        val ledger = CampaignLedger(campaigns, emptyList())
+        publishLedger(orderSource, campaignSource, emptyList(), campaigns)
+        receive(ListLedgerReceived(ledger)) { copy(inputs = inputs.copy(ledger = ledger)) }
+        receive(AutoCloseFinished)
+
+        // Then
+        val content = expectedContent(ledger)
+        receive(ListCalculated(content, taipeiCalendar)) {
+            copy(
+                content = content,
+                inputs = inputs.copy(calendarSettings = taipeiCalendar, referenceTime = clock.instant),
+            )
+        }
+    }
+
+    /** 驗證分頁不在畫面上時第一次讀取失敗，畫面出現時重新讀取 */
+    @Test
+    fun results_分頁不在畫面上時第一次讀取失敗_畫面出現時重新讀取() = testList {
+        // Given
+        send(ListStarted)
+        send(CampaignListIntent.TabVisibilityChanged(isVisible = false)) {
+            copy(inputs = inputs.copy(tab = ResidentTabActivity(isVisible = false)))
+        }
+        campaignSource.fail(changeSequence = 0)
+        orderSource.succeed(emptyList(), changeSequence = 0)
+        receive(ListLoadFailed) { copy(content = CampaignListContent.Failed) }
+        expectFault(StoreFaultKind.LOAD_FAILED)
+
+        // When
+        send(CampaignListIntent.ScreenAppeared) {
+            copy(content = CampaignListContent.Loading, inputs = inputs.copy(tab = ResidentTabActivity()))
+        }
+        testScope.testScheduler.runCurrent()
+
+        // Then
+        assertEquals(listOf(1, 1), listOf(orderSource, campaignSource).map { it.reloadCount })
+    }
+
+    // spectra-scenario: shared-presentation-store / The tab returns after a change
+    /** 驗證補算還沒完成時畫面出現不重新啟動計算，完成之後畫面出現照常重新計算 */
+    @Test
+    fun send_補算中畫面出現_完成前不重新啟動計算() = runTest {
+        // 不用 `StoreTester`：要讓計算停在完成之前
+        // Given
+        val computeDispatcher = HeldDispatcher()
+        val store = openHeldStore(computeDispatcher)
+        store.send(CampaignListIntent.TabVisibilityChanged(isVisible = false))
+        val campaigns = listOf(campaign, makeCampaign("B團"))
+        publishCampaigns(campaigns)
+        store.send(CampaignListIntent.TabVisibilityChanged(isVisible = true))
+        testScheduler.runCurrent()
+
+        // When
+        store.send(CampaignListIntent.ScreenAppeared)
+        testScheduler.runCurrent()
+
+        // Then
+        assertEquals(1, computeDispatcher.heldCount)
+
+        // When
+        finishHeldComputations(computeDispatcher)
+        store.send(CampaignListIntent.ScreenAppeared)
+        testScheduler.runCurrent()
+
+        // Then
+        assertEquals(expectedContent(campaigns), store.state.value.content)
+        assertEquals(1, computeDispatcher.heldCount)
+        store.close()
+        testScheduler.runCurrent()
+    }
+
+    // spectra-scenario: shared-presentation-store / The tab returns after a change
+    /** 驗證離開期間讀取失敗時，補算還沒完成也會在畫面出現時重新讀取，但不重新啟動計算 */
+    @Test
+    fun send_讀取失敗而且補算中畫面出現_重新讀取但不重新啟動計算() = runTest {
+        // Given
+        val computeDispatcher = HeldDispatcher()
+        val store = openHeldStore(computeDispatcher)
+        store.send(CampaignListIntent.TabVisibilityChanged(isVisible = false))
+        publishCampaigns(listOf(campaign, makeCampaign("B團")))
+        publishOrderFailure(listOf(campaign))
+        testScheduler.runCurrent()
+        store.send(CampaignListIntent.TabVisibilityChanged(isVisible = true))
+        testScheduler.runCurrent()
+
+        // When
+        store.send(CampaignListIntent.ScreenAppeared)
+        testScheduler.runCurrent()
+
+        // Then
+        assertEquals(1, orderSource.reloadCount)
+        assertEquals(1, computeDispatcher.heldCount)
+        store.close()
+        testScheduler.runCurrent()
+    }
+
+    // spectra-scenario: shared-presentation-store / The tab returns after a change
+    /** 驗證畫面出現早於分頁回到畫面時只啟動一次計算 */
+    @Test
+    fun send_畫面出現早於分頁回到畫面_只計算一次() = runTest {
+        // Given
+        val computeDispatcher = HeldDispatcher()
+        val store = openHeldStore(computeDispatcher)
+        store.send(CampaignListIntent.TabVisibilityChanged(isVisible = false))
+        val campaigns = listOf(campaign, makeCampaign("B團"))
+        publishCampaigns(campaigns)
+
+        // When
+        store.send(CampaignListIntent.ScreenAppeared)
+        testScheduler.runCurrent()
+        store.send(CampaignListIntent.TabVisibilityChanged(isVisible = true))
+        testScheduler.runCurrent()
+
+        // Then
+        assertEquals(1, computeDispatcher.heldCount)
+        finishHeldComputations(computeDispatcher)
+        assertEquals(expectedContent(campaigns), store.state.value.content)
+        store.close()
+        testScheduler.runCurrent()
+    }
+
+    /** 驗證補算還沒完成時使用者要求重試，重新啟動計算 */
+    @Test
+    fun send_補算中要求重試_重新啟動計算() = runTest {
+        // Given
+        val computeDispatcher = HeldDispatcher()
+        val store = openHeldStore(computeDispatcher)
+        store.send(CampaignListIntent.TabVisibilityChanged(isVisible = false))
+        val campaigns = listOf(campaign, makeCampaign("B團"))
+        publishCampaigns(campaigns)
+        store.send(CampaignListIntent.TabVisibilityChanged(isVisible = true))
+        testScheduler.runCurrent()
+
+        // When
+        store.send(CampaignListIntent.RetryRequested)
+        testScheduler.runCurrent()
+
+        // Then
+        assertEquals(2, computeDispatcher.heldCount)
+        finishHeldComputations(computeDispatcher)
+        assertEquals(expectedContent(campaigns), store.state.value.content)
+        store.close()
+        testScheduler.runCurrent()
+    }
+
+    // spectra-scenario: shared-presentation-store / The tab returns without a change
+    /** 驗證計算進行中離開畫面而且沒有新內容時算完並顯示，回到畫面不再計算 */
+    @Test
+    fun results_計算中離開畫面且沒有新內容_算完並顯示() = runTest {
+        // Given
+        val computeDispatcher = HeldDispatcher()
+        val store = openHeldStore(computeDispatcher)
+        val campaigns = listOf(campaign, makeCampaign("B團"))
+        publishCampaigns(campaigns)
+        store.send(CampaignListIntent.TabVisibilityChanged(isVisible = false))
+
+        // When
+        finishHeldComputations(computeDispatcher)
+        store.send(CampaignListIntent.TabVisibilityChanged(isVisible = true))
+        testScheduler.runCurrent()
+
+        // Then
+        assertEquals(expectedContent(campaigns), store.state.value.content)
+        assertEquals(0, computeDispatcher.heldCount)
+        store.close()
+        testScheduler.runCurrent()
+    }
+
+    // spectra-scenario: shared-presentation-store / The tab returns after a change
+    /** 驗證計算進行中離開畫面後收到新開團時取消過時的計算，回到畫面以最新的內容補算 */
+    @Test
+    fun results_計算中離開畫面後收到新內容_取消計算並於回到畫面時補算() = runTest {
+        // Given
+        val computeDispatcher = HeldDispatcher()
+        val store = openHeldStore(computeDispatcher)
+        publishCampaigns(listOf(campaign, makeCampaign("B團")))
+        store.send(CampaignListIntent.TabVisibilityChanged(isVisible = false))
+
+        // When
+        val latest = listOf(campaign, makeCampaign("B團"), makeCampaign("C團"))
+        publishCampaigns(latest)
+        finishHeldComputations(computeDispatcher)
+
+        // Then
+        assertEquals(expectedContent(listOf(campaign)), store.state.value.content)
+
+        // When
+        store.send(CampaignListIntent.TabVisibilityChanged(isVisible = true))
+        testScheduler.runCurrent()
+        finishHeldComputations(computeDispatcher)
+
+        // Then
+        assertEquals(expectedContent(latest), store.state.value.content)
+        store.close()
+        testScheduler.runCurrent()
+    }
+
+    /** 驗證補算失敗後保留原本的清單，下次畫面出現照常重新計算 */
+    @Test
+    fun results_補算失敗_下次畫面出現照常計算() = runTest {
+        // Given
+        val computeDispatcher = HeldDispatcher()
+        val reporter = RecordingFaultReporter()
+        val store = openHeldStore(computeDispatcher, reporter)
+        store.send(CampaignListIntent.TabVisibilityChanged(isVisible = false))
+        val unreadableOrder = order.copy(chargedAmount = BigDecimal.parseString("1" + "0".repeat(38)))
+        publishLedger(orderSource, campaignSource, listOf(unreadableOrder), listOf(campaign))
+        testScheduler.runCurrent()
+        store.send(CampaignListIntent.TabVisibilityChanged(isVisible = true))
+        testScheduler.runCurrent()
+        finishHeldComputations(computeDispatcher)
+
+        // When
+        store.send(CampaignListIntent.ScreenAppeared)
+        testScheduler.runCurrent()
+
+        // Then
+        assertEquals(1, computeDispatcher.heldCount)
+        assertEquals(expectedContent(listOf(campaign)), store.state.value.content)
+        assertEquals(listOf(StoreFaultKind.EFFECT_FAILED), reporter.faults.map { it.kind })
+        store.close()
+        testScheduler.runCurrent()
     }
 
     // spectra-scenario: campaign-management / Relative day titles follow the recorded date
@@ -318,24 +631,61 @@ class CampaignListStoreTest {
         receive(ListCalculated(refreshed, taipeiCalendar)) {
             copy(content = refreshed, inputs = inputs.copy(referenceTime = clock.instant))
         }
-        assertEquals(listOf(0, 0, 0), listOf(orderSource, campaignSource, linkSource).map { it.reloadCount })
+        assertEquals(listOf(0, 0), listOf(orderSource, campaignSource).map { it.reloadCount })
     }
 
-    /** 驗證提醒讀取失敗時沿用上一次讀到的提醒，只記錄不顯示通知 */
+    // spectra-scenario: campaign-management / Titles refresh when the app returns to the foreground / returning after midnight
+    /** 驗證跨午夜後回到前景，清單改記新的時間，兩個區段的日期成為它的昨天與前天 */
     @Test
-    fun results_提醒讀取失敗_沿用提醒且不顯示通知() = testList {
+    fun environment_跨午夜回到前景_區段日期成為記錄時間的昨天與前天() = runTest {
         // Given
-        val links = mapOf(campaign.id to oldLink)
-        loadLedger(listOf(campaign))
-        linkSource.succeed(links)
-        receive(ReminderLinksReceived(links)) { copy(inputs = inputs.copy(reminderLinks = links)) }
+        calendarSource.settings = taipeiCalendar.copy(timeZoneId = "UTC")
+        clock.instant = Instant.parse("2026-05-12T10:00:00Z")
+        val store = openStore(
+            listOf(
+                makeCampaign("今天團").copy(openDate = Instant.parse("2026-05-12T00:00:00Z")),
+                makeCampaign("昨天團").copy(openDate = Instant.parse("2026-05-11T00:00:00Z")),
+            ),
+        )
 
         // When
-        linkSource.fail()
+        clock.instant = Instant.parse("2026-05-13T00:30:00Z")
+        environment.send(AppEnvironmentEvent.FOREGROUND)
+        testScheduler.runCurrent()
 
         // Then
-        receive(ReminderLinksFailed)
-        expectFault(StoreFaultKind.LOAD_FAILED)
+        val content = store.state.value.content as CampaignListContent.Loaded
+        assertEquals(clock.instant.toEpochMilliseconds(), content.referenceEpochMillis)
+        assertEquals("UTC", content.timeZoneId)
+        assertEquals(
+            listOf("2026-05-12T00:00:00Z", "2026-05-11T00:00:00Z").map { Instant.parse(it).toEpochMilliseconds() },
+            content.sections.map { it.title.dateEpochMillis },
+        )
+    }
+
+    // spectra-scenario: campaign-management / Titles refresh when the day changes while the app stays in the foreground / midnight passes with the list on screen
+    /** 驗證停在清單上跨午夜時，系統回報時間大幅改變後清單改記新的時間 */
+    @Test
+    fun environment_停在清單上跨午夜_改記新的時間() = runTest {
+        // Given
+        calendarSource.settings = taipeiCalendar.copy(timeZoneId = "UTC")
+        clock.instant = Instant.parse("2026-05-12T23:50:00Z")
+        val store = openStore(
+            listOf(makeCampaign("A團").copy(openDate = Instant.parse("2026-05-12T00:00:00Z"))),
+        )
+
+        // When
+        clock.instant = Instant.parse("2026-05-13T00:00:00Z")
+        environment.send(AppEnvironmentEvent.SIGNIFICANT_TIME_CHANGE)
+        testScheduler.runCurrent()
+
+        // Then
+        val content = store.state.value.content as CampaignListContent.Loaded
+        assertEquals(clock.instant.toEpochMilliseconds(), content.referenceEpochMillis)
+        assertEquals(
+            listOf(Instant.parse("2026-05-12T00:00:00Z").toEpochMilliseconds()),
+            content.sections.map { it.title.dateEpochMillis },
+        )
     }
 
     /** 驗證狀態篩選與分組改變時重新計算 */
@@ -467,14 +817,15 @@ class CampaignListStoreTest {
     fun send_已有通知又失敗_換成最新的一則() = testList {
         // Given
         loadLedger(listOf(campaign))
+        send(CampaignRemovalFailed(campaign.id)) { copy(notice = CampaignNotice.DELETE_FAILED) }
+
+        // When / Then
         send(CampaignListIntent.ReminderRequested(CampaignReminderRequest.RemovalFailed(campaign.id))) {
             copy(notice = CampaignNotice.REMINDER_REMOVAL_AFTER_DELETE_FAILED)
         }
-
-        // When / Then
         send(AutoCloseFailed) { copy(notice = CampaignNotice.AUTO_CLOSE_FAILED) }
         send(CampaignRemovalFailed(campaign.id)) { copy(notice = CampaignNotice.DELETE_FAILED) }
-        send(ReminderFinished(campaign.id, notice = CampaignNotice.REMINDER_CREATION_FAILED)) {
+        send(ReminderFinished(CampaignNotice.REMINDER_CREATION_FAILED)) {
             copy(notice = CampaignNotice.REMINDER_CREATION_FAILED)
         }
         send(CampaignRemovalFinished(campaign.id, "A團", isEventRemoved = false)) {
@@ -518,7 +869,6 @@ class CampaignListStoreTest {
     }
 
     // spectra-scenario: campaign-management / A close date passes while the app stays open
-    // spectra-scenario: shared-presentation-store / A campaign passes its closing date overnight
     /** 驗證隔天回到前景時停止收單一次，同一天的事件與重新讀取不再評估 */
     @Test
     fun environment_隔天回到前景_停止收單一次() = runTest {
@@ -707,8 +1057,7 @@ class CampaignListStoreTest {
         val reporter = RecordingFaultReporter()
         val runtime = makeTestRuntime(reporter)
         val store = openStore(listOf(campaign), runtime)
-        linkSource.succeed(mapOf(campaign.id to oldLink))
-        testScheduler.runCurrent()
+        edits.reminderLinks[campaign.id] = oldLink
         scheduler.isRemovalSuccessful = false
         val gate = CompletableDeferred<Unit>()
         edits.beforeReturn = { gate.await() }
@@ -736,8 +1085,7 @@ class CampaignListStoreTest {
         // Given
         scheduler.isRemovalSuccessful = false
         val store = openStore(listOf(campaign))
-        linkSource.succeed(mapOf(campaign.id to oldLink))
-        testScheduler.runCurrent()
+        edits.reminderLinks[campaign.id] = oldLink
 
         // When
         store.send(CampaignListIntent.ReminderRequested(makeRequest().copy(previousName = "舊名")))
@@ -745,8 +1093,7 @@ class CampaignListStoreTest {
 
         // Then
         assertEquals(CampaignNotice.OLD_REMINDER_REMOVAL_FAILED, store.state.value.notice)
-        assertEquals("event-new", store.state.value.inputs.reminderLinks[campaign.id]?.eventIdentifier)
-        assertEquals(emptySet(), store.state.value.inputs.busyReminderIds)
+        assertEquals("event-new", edits.reminderLinks[campaign.id]?.eventIdentifier)
     }
 
     // spectra-scenario: shared-presentation-store / A parent request is handled once
@@ -755,6 +1102,7 @@ class CampaignListStoreTest {
     @Test
     fun reminder_新增提醒_詢問權限後建立一次() = runTest {
         // Given
+        scheduler.isAccessUndetermined = true
         val store = openStore(listOf(campaign))
         val request = makeRequest()
 
@@ -768,7 +1116,7 @@ class CampaignListStoreTest {
         assertEquals(1, scheduler.accessRequestCount)
         assertEquals(1, scheduler.added.size)
         assertEquals(listOf("addReminder", "saveReminderLink"), edits.writes.map { it.first() })
-        assertEquals("event-new", store.state.value.inputs.reminderLinks[campaign.id]?.eventIdentifier)
+        assertEquals("event-new", edits.reminderLinks[campaign.id]?.eventIdentifier)
     }
 
     // spectra-scenario: campaign-calendar-reminder / Access denied surfaces an alert
@@ -813,8 +1161,7 @@ class CampaignListStoreTest {
         store.send(CampaignListIntent.ReminderRequested(makeRequest()))
         testScheduler.runCurrent()
         assertEquals(CampaignNotice.REMINDER_CREATION_FAILED, store.state.value.notice)
-        assertEquals(emptySet(), store.state.value.inputs.busyReminderIds)
-        assertEquals(emptyMap(), store.state.value.inputs.reminderLinks)
+        assertEquals(emptyMap(), edits.reminderLinks)
         assertEquals(listOf("addReminder"), edits.writes.map { it.first() })
     }
 
@@ -839,8 +1186,7 @@ class CampaignListStoreTest {
     fun reminder_移除提醒_不詢問權限() = runTest {
         // Given
         val store = openStore(listOf(campaign))
-        linkSource.succeed(mapOf(campaign.id to oldLink))
-        testScheduler.runCurrent()
+        edits.reminderLinks[campaign.id] = oldLink
 
         // When
         store.send(CampaignListIntent.ReminderRequested(makeRequest().copy(wantsReminder = false)))
@@ -850,7 +1196,7 @@ class CampaignListStoreTest {
         assertEquals(0, scheduler.accessRequestCount)
         assertEquals(listOf("removeReminder", "removeReminderLink"), edits.writes.map { it.first() })
         assertEquals(listOf("event-old"), scheduler.removed)
-        assertEquals(emptyMap(), store.state.value.inputs.reminderLinks)
+        assertEquals(emptyMap(), edits.reminderLinks)
     }
 
     // spectra-scenario: campaign-calendar-reminder / Changing name or timestamp rebuilds an existing reminder on save
@@ -859,8 +1205,7 @@ class CampaignListStoreTest {
     fun reminder_改名_重建提醒() = runTest {
         // Given
         val store = openStore(listOf(campaign))
-        linkSource.succeed(mapOf(campaign.id to oldLink))
-        testScheduler.runCurrent()
+        edits.reminderLinks[campaign.id] = oldLink
 
         // When
         store.send(CampaignListIntent.ReminderRequested(makeRequest().copy(previousName = "舊名")))
@@ -879,8 +1224,7 @@ class CampaignListStoreTest {
         // Given
         scheduler.creation = CalendarReminderCreation.NoWritableCalendar
         val store = openStore(listOf(campaign))
-        linkSource.succeed(mapOf(campaign.id to oldLink))
-        testScheduler.runCurrent()
+        edits.reminderLinks[campaign.id] = oldLink
 
         // When
         val later = makeRequest().copy(reminderEpochMillis = millis("2026-05-18T09:00:00"))
@@ -889,7 +1233,7 @@ class CampaignListStoreTest {
 
         // Then
         assertEquals(CampaignNotice.CALENDAR_UNAVAILABLE, store.state.value.notice)
-        assertEquals(oldLink, store.state.value.inputs.reminderLinks[campaign.id])
+        assertEquals(oldLink, edits.reminderLinks[campaign.id])
         assertEquals(listOf("addReminder"), edits.writes.map { it.first() })
         assertEquals(emptyList(), scheduler.removed)
     }
@@ -916,12 +1260,12 @@ class CampaignListStoreTest {
         // Then
         assertEquals(2, scheduler.added.size)
         assertEquals(listOf("event-new"), scheduler.removed)
-        assertEquals("event-later", store.state.value.inputs.reminderLinks[campaign.id]?.eventIdentifier)
+        assertEquals("event-later", edits.reminderLinks[campaign.id]?.eventIdentifier)
     }
 
-    /** 驗證處理中先收到改名、再收到沒有改名的要求時，完成後仍依改名重建提醒 */
+    /** 驗證處理中先收到改名、再收到沒有改名的要求時，依改名重建一次 */
     @Test
-    fun reminder_等待中的改名要求被取代_仍依改名重建() = runTest {
+    fun reminder_處理中先改名再存一次_依改名重建一次() = runTest {
         // Given
         val store = openStore(listOf(campaign))
         val gate = CompletableDeferred<Unit>()
@@ -930,6 +1274,7 @@ class CampaignListStoreTest {
         testScheduler.runCurrent()
 
         // When
+        edits.campaigns = listOf(campaign.copy(name = "新名"))
         store.send(CampaignListIntent.ReminderRequested(makeRequest().copy(campaignName = "新名")))
         store.send(
             CampaignListIntent.ReminderRequested(makeRequest().copy(campaignName = "新名", previousName = "新名")),
@@ -941,7 +1286,7 @@ class CampaignListStoreTest {
         // Then
         assertEquals(listOf("A團", "新名"), scheduler.added.map { it.campaignName })
         assertEquals(listOf("event-new"), scheduler.removed)
-        assertEquals("event-renamed", store.state.value.inputs.reminderLinks[campaign.id]?.eventIdentifier)
+        assertEquals("event-renamed", edits.reminderLinks[campaign.id]?.eventIdentifier)
     }
 
     /**
@@ -1082,10 +1427,10 @@ class CampaignListStoreTest {
         edits = edits,
         orders = orderSource,
         campaigns = campaignSource,
-        reminderLinks = linkSource,
         scheduler = scheduler,
         settingsOpener = opener,
         schedule = schedule,
+        reminderQueue = reminderQueue,
         environmentEvents = AppEnvironmentEventBus(environment, scope),
         clock = clock,
         calendarSource = calendarSource,
@@ -1109,10 +1454,10 @@ class CampaignListStoreTest {
             edits = edits,
             orders = orderSource,
             campaigns = campaignSource,
-            reminderLinks = linkSource,
             scheduler = scheduler,
             settingsOpener = opener,
             schedule = schedule,
+            reminderQueue = reminderQueue,
             environmentEvents = AppEnvironmentEventBus(environment, backgroundScope),
             clock = clock,
             calendarSource = calendarSource,
@@ -1125,7 +1470,34 @@ class CampaignListStoreTest {
     }
 
     /**
-     * 以 `StoreTester` 執行清單測試，結束時三個訂閱還在
+     * 建立已經顯示只有 [campaign] 的清單的 Store，之後的計算停在完成之前
+     *
+     * @param computeDispatcher 暫停計算的派送器
+     * @param reporter 記錄錯誤的物件
+     * @return 所在分頁在畫面上的 Store
+     */
+    private fun TestScope.openHeldStore(
+        computeDispatcher: HeldDispatcher,
+        reporter: RecordingFaultReporter = RecordingFaultReporter(),
+    ): Store<CampaignListState, CampaignListIntent, CampaignListOutput> {
+        val runtime = makeTestRuntime(reporter, computeDispatcher = computeDispatcher)
+        val store = openStore(listOf(campaign), runtime)
+        finishHeldComputations(computeDispatcher)
+        return store
+    }
+
+    /**
+     * 帳本改成指定的開團、沒有訂單，並處理到計算啟動
+     *
+     * @param campaigns 全部開團
+     */
+    private fun TestScope.publishCampaigns(campaigns: List<Campaign>) {
+        publishLedger(orderSource, campaignSource, emptyList(), campaigns)
+        testScheduler.runCurrent()
+    }
+
+    /**
+     * 以 `StoreTester` 執行清單測試，結束時兩個訂閱還在
      *
      * @param body 送出意圖並說明結果
      * @return 測試的結果
@@ -1134,7 +1506,6 @@ class CampaignListStoreTest {
         makeReducer = { makeReducer(backgroundScope) },
         runningEffects = setOf<EffectKey>(
             CampaignListEffectKey.OBSERVE_LEDGER,
-            CampaignListEffectKey.OBSERVE_REMINDER_LINKS,
             CampaignListEffectKey.OBSERVE_ENVIRONMENT,
         ),
         body = body,

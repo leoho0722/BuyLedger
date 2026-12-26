@@ -5,6 +5,7 @@
 //  Created by Leo Ho on 2026/10/18.
 //
 
+import Foundation
 import SwiftData
 import Testing
 
@@ -12,7 +13,7 @@ import Testing
 
 #if DEBUG
 
-/// `BLUITestSeedCategoryFilter` 與大量分類情境的單元測試，涵蓋種子寫入後的資料與分組
+/// `BLUITestSeedCategoryFilter` 與大量分類情境的單元測試，涵蓋寫入後讀回的開團、訂單、類別與付款方式
 struct BLUITestSeedCategoryFilterTests {
 
     /// 驗證分類篩選情境寫入後，讀回 3 個開團與 10 筆訂單
@@ -41,16 +42,15 @@ struct BLUITestSeedCategoryFilterTests {
         let seeded = try readBack(.categoryFilter)
 
         // When
-        let groups = groups(of: seeded)
+        let ongoing = seeded.ongoingCategories
+        let closed = seeded.closedCategories
 
         // Then
-        let ongoing = Set(groups.first { $0.kind == .ongoing }?.categories ?? [])
-        let closed = Set(groups.first { $0.kind == .closed }?.categories ?? [])
         #expect(ongoing == ["美妝", "3C", "零食"])
         #expect(closed == ["服飾", "精品", "生活雜貨", "書籍", "aespa Lemonade QQ 音樂限定禮包"])
     }
 
-    /// 驗證長名稱類別不出現在開團中分組，只歸入已收單分組
+    /// 驗證長名稱類別不屬於開團中的訂單，只歸為已收單
     ///
     /// - Throws: 寫入或讀回 store 失敗時重新丟出 SwiftData 的錯誤
     @Test
@@ -59,12 +59,11 @@ struct BLUITestSeedCategoryFilterTests {
         let seeded = try readBack(.categoryFilter)
 
         // When
-        let groups = groups(of: seeded)
+        let ongoing = seeded.ongoingCategories
+        let closed = seeded.closedCategories
 
         // Then
-        let ongoing = groups.first { $0.kind == .ongoing }?.categories ?? []
-        let closed = groups.first { $0.kind == .closed }?.categories ?? []
-        #expect(groups.contains { $0.kind == .ongoing })
+        #expect(!ongoing.isEmpty)
         #expect(!ongoing.contains("aespa Lemonade QQ 音樂限定禮包"))
         #expect(closed.contains("aespa Lemonade QQ 音樂限定禮包"))
     }
@@ -94,24 +93,25 @@ struct BLUITestSeedCategoryFilterTests {
         #expect(names.contains("銀行轉帳"))
     }
 
-    /// 驗證讀回的訂單依本月、信用卡與美妝、書籍篩選後，剩下編號為 001、004、007、010 的四筆
+    /// 驗證讀回的訂單裡，日期在本月、以信用卡付款而且類別是美妝或書籍的只有四筆，由新到舊為 001、004、007、010
     ///
     /// - Throws: 寫入或讀回 store 失敗時重新丟出 SwiftData 的錯誤
     @Test
-    func seed_本月信用卡選美妝與書籍_回傳四筆() throws {
+    func seed_本月信用卡的美妝與書籍_只有四筆訂單符合() throws {
         // Given
         let seeded = try readBack(.categoryFilter)
-        var state = OrderListFeatureTestSupport.makeState(orders: seeded.orders)
-        state.selectedDatePeriod = .thisMonth
-        state.selectedCategories = ["美妝", "書籍"]
-        state.selectedPaymentMethod = "信用卡"
+        let calendar = TestEnvironment.fixedCalendar()
 
         // When
-        let result = state.filteredOrders
+        let matchingOrders = seeded.orders.filter { order in
+            calendar.isDate(order.date, equalTo: TestEnvironment.fixedNow, toGranularity: .month)
+                && order.paymentMethod == "信用卡"
+                && !Set(order.categories).isDisjoint(with: ["美妝", "書籍"])
+        }
 
         // Then
         #expect(
-            result.map(\.id) == [
+            matchingOrders.sorted { $0.date > $1.date }.map(\.id) == [
                 "UITEST-CF-001",
                 "UITEST-CF-004",
                 "UITEST-CF-007",
@@ -120,20 +120,32 @@ struct BLUITestSeedCategoryFilterTests {
         )
     }
 
-    /// 驗證讀回的訂單不套用任何篩選條件時，十筆全部保留
+    /// 驗證讀回的十筆訂單編號連續，而且都是已確認的訂單，不套用篩選條件時不會有訂單因為狀態而少掉
     ///
     /// - Throws: 寫入或讀回 store 失敗時重新丟出 SwiftData 的錯誤
     @Test
-    func seed_不限條件_回傳全部十筆() throws {
+    func seed_分類篩選情境_十筆訂單都已確認() throws {
         // Given
         let seeded = try readBack(.categoryFilter)
-        let state = OrderListFeatureTestSupport.makeState(orders: seeded.orders)
 
         // When
-        let result = state.filteredOrders
+        let confirmedOrders = seeded.orders.filter { $0.status == .confirmed }
 
         // Then
-        #expect(result.count == 10)
+        #expect(
+            confirmedOrders.map(\.id) == [
+                "UITEST-CF-001",
+                "UITEST-CF-002",
+                "UITEST-CF-003",
+                "UITEST-CF-004",
+                "UITEST-CF-005",
+                "UITEST-CF-006",
+                "UITEST-CF-007",
+                "UITEST-CF-008",
+                "UITEST-CF-009",
+                "UITEST-CF-010",
+            ]
+        )
     }
 
     /// 驗證分類篩選大量情境寫入後，類別與付款方式的數量分別為 300 與 30
@@ -186,11 +198,10 @@ struct BLUITestSeedCategoryFilterTests {
         let seeded = try readBack(.categoryFilterLarge)
 
         // When
-        let groups = groups(of: seeded)
+        let ongoing = seeded.ongoingCategories
+        let closedCount = seeded.closedCategories.count
 
         // Then
-        let ongoing = Set(groups.first { $0.kind == .ongoing }?.categories ?? [])
-        let closedCount = groups.first { $0.kind == .closed }?.categories.count ?? 0
         #expect(ongoing == ["類別 001", "類別 002", "類別 003", "類別 004", "類別 005"])
         #expect(closedCount == 295)
     }
@@ -211,6 +222,24 @@ private extension BLUITestSeedCategoryFilterTests {
 
         /// 商品類別清單
         let categories: [String]
+
+        /// 開團中的訂單使用的類別；開團中是狀態為進行中，而且收單日還沒到
+        var ongoingCategories: Set<String> {
+            let ongoingCampaigns = campaigns.filter { campaign in
+                guard campaign.status == .ongoing else {
+                    return false
+                }
+                return campaign.closeDate.map { $0 > TestEnvironment.fixedNow } ?? true
+            }
+            let ongoingNames = Set(ongoingCampaigns.map(\.name))
+            let ongoingOrders = orders.filter { !ongoingNames.isDisjoint(with: $0.campaignNames) }
+            return Set(ongoingOrders.flatMap(\.categories))
+        }
+
+        /// 主檔與訂單的類別裡，沒有開團中的訂單使用的類別
+        var closedCategories: Set<String> {
+            Set(categories).union(orders.flatMap(\.categories)).subtracting(ongoingCategories)
+        }
     }
 }
 
@@ -242,22 +271,6 @@ private extension BLUITestSeedCategoryFilterTests {
             .sorted { lhs, rhs in lhs.id < rhs.id }
         let categories = try context.fetch(FetchDescriptor<CategoryRecord>()).map(\.name)
         return SeededDataset(campaigns: campaigns, orders: orders, categories: categories)
-    }
-
-    /// 計算讀回種子資料之分類分組
-    ///
-    /// - Parameter seeded: 讀回的種子資料
-    /// - Returns: 開團中與已收單分組
-    func groups(of seeded: SeededDataset) -> [OrderCategoryGroups.Group] {
-        OrderCategoryGroups.groups(
-            orders: seeded.orders,
-            campaigns: seeded.campaigns,
-            catalog: LookupCatalog(categories: seeded.categories),
-            context: OrderDateContext(
-                now: TestEnvironment.fixedNow,
-                calendar: TestEnvironment.fixedCalendar()
-            )
-        )
     }
 }
 

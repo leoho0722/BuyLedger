@@ -15,6 +15,21 @@ struct DashboardViewState: SharedViewState, Sendable {
 
     /// 讀取帳本的結果與統計
     let content: Content
+
+    /// 進行中的訂單筆數，讀到訂單時立刻更新；總覽不在畫面上時也是
+    let activeOrderCount: Int
+
+    // MARK: - Init
+
+    /// 以固定內容建立
+    ///
+    /// - Parameters:
+    ///   - content: 讀取帳本的結果與統計
+    ///   - activeOrderCount: 進行中的訂單筆數
+    init(content: Content, activeOrderCount: Int = 0) {
+        self.content = content
+        self.activeOrderCount = activeOrderCount
+    }
 }
 
 // MARK: - Init
@@ -28,6 +43,7 @@ extension DashboardViewState {
     ///   - reader: 讀取以字串交出的值
     @MainActor
     init(_ state: SharedPresentation.dashboard.DashboardState, reader: SharedFieldReader) {
+        activeOrderCount = Int(state.activeOrderCount)
         switch state.content.sealedType() {
         case .loading:
             content = .loading
@@ -117,7 +133,10 @@ extension DashboardViewState {
 
     /// Preview 使用的固定總覽統計
     static var sample: DashboardViewState {
-        DashboardViewState(content: .overview(.sample))
+        DashboardViewState(
+            content: .overview(.sample),
+            activeOrderCount: DashboardOverview.sample.activeOrderCount
+        )
     }
 
     #endif

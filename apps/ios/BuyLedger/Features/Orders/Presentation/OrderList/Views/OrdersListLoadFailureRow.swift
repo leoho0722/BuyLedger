@@ -5,6 +5,7 @@
 //  Created by Leo Ho on 2026/11/9.
 //
 
+import LeoKit
 import SwiftUI
 
 /// 訂單清單載入失敗時的清單列，顯示失敗訊息與重試鍵，供 compact 與 regular 版面共用
@@ -25,12 +26,12 @@ struct OrdersListLoadFailureRow: View {
 
     /// 由上而下是失敗訊息與重試鍵
     var body: some View {
-        VStack(alignment: .leading, spacing: BLSpacing.small) {
+        VStack(alignment: .leading, spacing: LKSpacing.spacing8) {
             failureMessage
 
             retryButton
         }
-        .padding(.top, BLSpacing.large)
+        .padding(.top, LKSpacing.spacing16)
         .padding(.horizontal, horizontalInset)
     }
 }
@@ -42,24 +43,24 @@ private extension OrdersListLoadFailureRow {
     /// 紅色的載入失敗訊息
     var failureMessage: some View {
         Text(message)
-            .blTextStyle(.footnote)
-            .foregroundStyle(.blRed)
+            .font(LKFont.footnote)
+            .foregroundStyle(LKColor.dangerInk)
             .accessibilityIdentifier(BLAccessibilityID.Orders.listLoadFailure)
     }
 
-    /// 重試鍵，標籤的最小尺寸取 `BLHitTarget.minimum`，文字維持與失敗訊息左對齊
+    /// 重試鍵，標籤的最小尺寸取 `LKSize.tapMinIos`，文字維持與失敗訊息左對齊
     var retryButton: some View {
         Button {
             onRetry()
         } label: {
             Text("common.action.button.retry")
                 .frame(
-                    minWidth: BLHitTarget.minimum,
-                    minHeight: BLHitTarget.minimum,
+                    minWidth: LKSize.tapMinIos,
+                    minHeight: LKSize.tapMinIos,
                     alignment: .leading
                 )
-                .font(BLTypographyStyle.footnote.font.weight(.semibold))
-                .foregroundStyle(.blAccent)
+                .font(LKFont.footnote.weight(.semibold))
+                .foregroundStyle(LKColor.brand)
                 .contentShape(.rect)
         }
         .buttonStyle(.borderless)
@@ -71,7 +72,7 @@ private extension OrdersListLoadFailureRow {
 
 #Preview("訂單清單載入失敗") {
     OrdersListLoadFailureRow(
-        horizontalInset: BLSpacing.large,
+        horizontalInset: LKSpacing.spacing16,
         message: "orders.general.message.ordersLoadedTry"
     ) {
     }

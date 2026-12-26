@@ -7,7 +7,6 @@
 
 import BuyLedgerShared
 import BuyLedgerSharedData
-import ComposableArchitecture
 import Foundation
 import KotlinRuntime
 import Testing
@@ -30,7 +29,7 @@ struct LedgerWriteBackIntegrationTests {
     /// 基底過時的存檔被拒絕而沒有寫入，重讀後再存，所以 20 次存檔各提交一次
     ///
     /// - Throws: 建立裝置、讀寫任何一個資料庫或刪除目錄失敗時丟出錯誤
-    @Test(.timeLimit(.minutes(1)))
+    @Test(.timeLimit(.hangLimit))
     func saveOrder_兩條路徑同時儲存同一筆_依提交的順序寫回() async throws {
         // Given
         let device = try MigrationTestDevice(inserting: [MigrationTestDevice.makeOrderRecord()])
@@ -61,7 +60,7 @@ struct LedgerWriteBackIntegrationTests {
     /// 驗證前一筆寫回還沒返回時新的存檔照常返回，它的寫回排在後面
     ///
     /// - Throws: 建立裝置、讀寫任何一個資料庫或刪除目錄失敗時丟出錯誤
-    @Test(.timeLimit(.minutes(1)))
+    @Test(.timeLimit(.hangLimit))
     func createOrder_前一筆寫回還沒返回_立刻返回而寫回排在後面() async throws {
         // Given
         let device = try MigrationTestDevice(inserting: [])
@@ -100,7 +99,7 @@ struct LedgerWriteBackIntegrationTests {
     /// 驗證比對期間每 50 毫秒寫入一筆時，比對仍然相同，寫回在比對之後做完
     ///
     /// - Throws: 建立裝置、讀寫任何一個資料庫或刪除目錄失敗時丟出錯誤
-    @Test(.timeLimit(.minutes(1)))
+    @Test(.timeLimit(.hangLimit))
     func perform_比對期間每50毫秒寫入一筆_相同而且沒有不符() async throws {
         // Given
         let device = try MigrationTestDevice(inserting: [MigrationTestDevice.makeOrderRecord()])
@@ -138,7 +137,7 @@ struct LedgerWriteBackIntegrationTests {
     /// 驗證對齊正在寫入 SwiftData 時存檔立刻返回，寫回在恢復之後才執行，兩邊最後相同
     ///
     /// - Throws: 建立裝置、讀寫任何一個資料庫或刪除目錄失敗時丟出錯誤
-    @Test(.timeLimit(.minutes(1)))
+    @Test(.timeLimit(.hangLimit))
     func createOrder_對齊正在寫入SwiftData_立刻返回並在恢復後寫回() async throws {
         // Given
         let device = try MigrationTestDevice(inserting: [MigrationTestDevice.makeOrderRecord()])
@@ -151,7 +150,7 @@ struct LedgerWriteBackIntegrationTests {
             in: launch.operations.ledger.environment
         )
         let orders = launch.makeOrderService(for: device.makeDatabase())
-        let legacyIDsAtReturn = LockIsolated<[String]>([])
+        let legacyIDsAtReturn = LockedValue<[String]>([])
         createOrder.set { [photo] in
             try await orders.createOrder(.fixture(id: "C0001", photos: [photo]))
             let legacyIDs = try device.legacyPhotos().keys.sorted()
@@ -179,7 +178,7 @@ struct LedgerWriteBackIntegrationTests {
     /// 驗證比對期間留下的寫回在恢復後失敗，引擎已經閒置時再要求的比對仍然做完
     ///
     /// - Throws: 建立或刪除暫存目錄失敗時丟出錯誤
-    @Test(.timeLimit(.minutes(1)))
+    @Test(.timeLimit(.hangLimit))
     func send_恢復之後寫回才失敗_引擎閒置時再比對一次() async throws {
         // Given
         let directory = try TemporaryLedgerDirectory()
@@ -230,7 +229,7 @@ struct LedgerWriteBackIntegrationTests {
     /// 驗證提交之後、排入寫回之前終止時，下次啟動看得出兩邊可能不同，對齊一次後相同
     ///
     /// - Throws: 建立裝置、讀寫任何一個資料庫或刪除目錄失敗時丟出錯誤
-    @Test(.timeLimit(.minutes(1)))
+    @Test(.timeLimit(.hangLimit))
     func createOrder_提交後還沒排入寫回就終止_下次啟動對齊() async throws {
         // Given
         let device = try MigrationTestDevice(inserting: [MigrationTestDevice.makeOrderRecord()])
@@ -238,7 +237,7 @@ struct LedgerWriteBackIntegrationTests {
         let environment = launch.operations.ledger.environment
         let writeBack = InterruptedWriteBack(coordinator: launch.operations.coordinator)
         #expect(environment.object.ledgerWriter().attachWriteBack(writeBack: writeBack))
-        try await SharedOrderAdapter(environment: environment, makeUUID: { UUID() }).service
+        try await SharedOrderTestAccess(environment: environment, makeUUID: { UUID() }).service
             .createOrder(.fixture(id: "B0001", photos: [photo]))
         try await launch.terminate()
         let photosBeforeRelaunch = try device.legacyPhotos()
@@ -260,7 +259,7 @@ struct LedgerWriteBackIntegrationTests {
     /// 驗證 SwiftData 寫完、序號存檔之前終止時，下次啟動看得出兩邊可能不同，確認一次後相同
     ///
     /// - Throws: 建立裝置、讀寫任何一個資料庫或刪除目錄失敗時丟出錯誤
-    @Test(.timeLimit(.minutes(1)))
+    @Test(.timeLimit(.hangLimit))
     func createOrder_寫完SwiftData而序號還沒存檔就終止_下次啟動再確認() async throws {
         // Given
         let device = try MigrationTestDevice(inserting: [MigrationTestDevice.makeOrderRecord()])
@@ -302,7 +301,7 @@ struct LedgerWriteBackIntegrationTests {
     /// 驗證前一筆寫回結果不明、下一筆成功時，已套用的序號不越過前一筆，下次啟動仍然對齊
     ///
     /// - Throws: 建立裝置、讀寫任何一個資料庫或刪除目錄失敗時丟出錯誤
-    @Test(.timeLimit(.minutes(1)))
+    @Test(.timeLimit(.hangLimit))
     func createOrder_前一筆寫回結果不明_已套用的序號不越過它() async throws {
         // Given
         let device = try MigrationTestDevice(inserting: [MigrationTestDevice.makeOrderRecord()])
@@ -337,7 +336,7 @@ struct LedgerWriteBackIntegrationTests {
     /// 驗證寫回丟出取消錯誤之後，下一筆寫入與寫回照常完成
     ///
     /// - Throws: 建立裝置、讀寫任何一個資料庫或刪除目錄失敗時丟出錯誤
-    @Test(.timeLimit(.minutes(1)))
+    @Test(.timeLimit(.hangLimit))
     func createOrder_前一筆寫回丟出取消錯誤_下一筆照常寫回() async throws {
         // Given
         let device = try MigrationTestDevice(inserting: [])
@@ -367,7 +366,7 @@ struct LedgerWriteBackIntegrationTests {
     /// 驗證新增的訂單在寫回之前刪除，照片檔已經不在時不寫入 SwiftData，比對後兩邊都沒有這筆訂單
     ///
     /// - Throws: 建立裝置、讀寫任何一個資料庫或刪除目錄失敗時丟出錯誤
-    @Test(.timeLimit(.minutes(1)))
+    @Test(.timeLimit(.hangLimit))
     func removeOrder_新增還沒寫回_不寫入SwiftData而且比對後相同() async throws {
         // Given
         let device = try MigrationTestDevice(inserting: [MigrationTestDevice.makeOrderRecord()])
@@ -400,7 +399,7 @@ struct LedgerWriteBackIntegrationTests {
     /// 驗證寫回之前照片檔的內容毀損時不改變 SwiftData 的照片，比對後由 SwiftData 補回照片檔
     ///
     /// - Throws: 建立裝置、讀寫任何一個資料庫或刪除目錄失敗時丟出錯誤
-    @Test(.timeLimit(.minutes(1)))
+    @Test(.timeLimit(.hangLimit))
     func saveOrder_寫回之前照片檔毀損_SwiftData的照片不變並補回檔案() async throws {
         // Given
         let device = try MigrationTestDevice(
@@ -437,7 +436,7 @@ struct LedgerWriteBackIntegrationTests {
     /// 驗證已經寫入而讀不懂結果時回報失敗，SwiftData 仍收到這一筆；比對之前重新啟動仍然對齊一次
     ///
     /// - Throws: 建立裝置、讀寫任何一個資料庫或刪除目錄失敗時丟出錯誤
-    @Test(.timeLimit(.minutes(1)))
+    @Test(.timeLimit(.hangLimit))
     func applyPaymentMethodEdit_已經寫入而讀不懂結果_仍寫回並要求比對() async throws {
         // Given
         let device = try MigrationTestDevice(inserting: [])
@@ -450,7 +449,7 @@ struct LedgerWriteBackIntegrationTests {
             requestComparison: { requests.append("比對") },
             requestPhotoRepair: { _ in }
         )
-        let lookups = SharedLookupAdapter(
+        let lookups = SharedLookupTestAccess(
             environment: launch.operations.ledger.environment,
             writeRunner: mirroring.writeRunner
         ).service
@@ -528,7 +527,7 @@ struct LedgerWriteBackIntegrationTests {
     /// 驗證共用資料庫關閉後寫入立刻失敗，SwiftData 不變，兩個序號仍然相同
     ///
     /// - Throws: 建立裝置、讀寫任何一個資料庫或刪除目錄失敗時丟出錯誤
-    @Test(.timeLimit(.minutes(1)))
+    @Test(.timeLimit(.hangLimit))
     func createOrder_共用資料庫已經關閉_立刻失敗而且沒有寫回() async throws {
         // Given
         let device = try MigrationTestDevice(inserting: [MigrationTestDevice.makeOrderRecord()])
@@ -589,7 +588,7 @@ struct LedgerWriteBackIntegrationTests {
     /// 驗證等待進行中的寫入時取消取快照的呼叫端，快照照樣交出，下一筆寫入照常提交
     ///
     /// - Throws: 建立裝置、讀寫任何一個資料庫或刪除目錄失敗時丟出錯誤
-    @Test(.timeLimit(.minutes(1)))
+    @Test(.timeLimit(.hangLimit))
     func takeSnapshot_等待寫入時取消呼叫端_照樣交出快照並放開鎖() async throws {
         // Given
         let device = try MigrationTestDevice(inserting: [])
@@ -632,7 +631,7 @@ struct LedgerWriteBackIntegrationTests {
     /// 驗證在排他區段內寫入帳本時回報誤用，不會無聲卡住
     ///
     /// - Throws: 建立裝置、讀寫任何一個資料庫或刪除目錄失敗時丟出錯誤
-    @Test(.timeLimit(.minutes(1)))
+    @Test(.timeLimit(.hangLimit))
     func createOrder_在排他區段內呼叫_回報誤用() async throws {
         // Given
         let device = try MigrationTestDevice(inserting: [])
@@ -640,7 +639,7 @@ struct LedgerWriteBackIntegrationTests {
         let writer = KotlinReference(launch.operations.ledger.environment.object.ledgerWriter())
         let orders = launch.makeOrderService(for: device.makeDatabase())
         let misuses = EventLog()
-        let write = LockIsolated<Task<Void, any Error>?>(nil)
+        let write = LockedValue<Task<Void, any Error>?>(nil)
 
         // When
         await writer.performExclusively {
@@ -702,7 +701,7 @@ private extension LedgerWriteBackIntegrationTests {
     struct OneTimeAction: Sendable {
 
         /// 還沒執行的動作
-        private let action = LockIsolated<(@Sendable () async throws -> Void)?>(nil)
+        private let action = LockedValue<(@Sendable () async throws -> Void)?>(nil)
 
         /// 指定要執行的動作
         ///
@@ -787,7 +786,7 @@ private extension LedgerWriteBackIntegrationTests {
         let environment = launch.operations.ledger.environment
         return [
             launch.makeOrderService(for: database),
-            SharedOrderAdapter(environment: environment, makeUUID: { UUID() }).service,
+            SharedOrderTestAccess(environment: environment, makeUUID: { UUID() }).service,
         ]
     }
 

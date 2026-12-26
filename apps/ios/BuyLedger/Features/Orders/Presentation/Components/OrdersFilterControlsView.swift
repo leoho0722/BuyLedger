@@ -5,7 +5,8 @@
 //  Created by Leo Ho on 2026/10/30.
 //
 
-import ComposableArchitecture
+import BuyLedgerSharedPresentation
+import LeoKit
 import SwiftUI
 
 /// Orders 窄版與寬版共用的狀態膠囊列與整合篩選按鈕
@@ -16,17 +17,17 @@ struct OrdersFilterControlsView: View {
     /// 篩選摘要使用的顯示語系
     @Environment(\.locale) private var locale
 
-    /// 訂單清單的篩選與互動狀態
-    @Bindable var store: StoreOf<OrderListFeature>
+    /// 訂單清單顯示的值
+    let viewState: OrderListViewState
+
+    /// 把使用者的操作交給訂單清單的共用 Store
+    let send: @MainActor (_ intent: any SharedPresentation.orderlist.OrderListIntent) -> Void
 
     /// 是否顯示整合篩選按鈕
     let isUnifiedFilterTriggerShown: Bool
 
     /// 狀態膠囊列的水平內距
     let statusChipHorizontalInset: CGFloat
-
-    /// 狀態膠囊的尺寸，依所在版面保留原有外觀
-    let statusChipSize: BLFilterChip.Size
 
     /// 整合篩選按鈕的水平內距
     let unifiedFilterHorizontalInset: CGFloat
@@ -35,7 +36,7 @@ struct OrdersFilterControlsView: View {
 
     /// 依呼叫端的尺寸與可見需求呈現狀態膠囊與整合篩選按鈕
     var body: some View {
-        VStack(alignment: .leading, spacing: BLSpacing.medium) {
+        VStack(alignment: .leading, spacing: LKSpacing.spacing12) {
             statusChipStrip
 
             if isUnifiedFilterTriggerShown {
@@ -52,8 +53,8 @@ private extension OrdersFilterControlsView {
     /// 可橫向捲動的訂單狀態篩選列
     var statusChipStrip: some View {
         ScrollView(.horizontal) {
-            HStack(spacing: BLSpacing.small) {
-                ForEach(OrderStatusFilter.orderBrowsingCases) {
+            HStack(spacing: LKSpacing.spacing8) {
+                ForEach(viewState.statusFilterOptions) {
                     statusChip($0)
                 }
             }
@@ -67,52 +68,54 @@ private extension OrdersFilterControlsView {
     /// - Parameter filter: 要呈現的狀態篩選
     /// - Returns: 狀態篩選按鈕
     func statusChip(_ filter: OrderStatusFilter) -> some View {
-        BLFilterChip(
-            isSelected: store.selectedStatus == filter,
-            size: statusChipSize,
-            title: filter.title
+        LKChip(
+            AppLanguage.resolve(filter.title, locale: locale),
+            isSelected: viewState.statusFilter == filter
         ) {
-            store.send(.view(.statusFilterSelected(filter)))
+            send(
+                OrderListIntent.StatusFilterPicked(status: filter.orderStatus?.sharedOrderStatus)
+            )
         }
         .accessibilityIdentifier(BLAccessibilityID.Orders.statusChip(filter.id))
     }
 
     /// 顯示日期、類別與付款方式的整合篩選按鈕
-    @ViewBuilder
     var unifiedFilterTrigger: some View {
-        let language = AppLanguage(locale: locale)
-        let summaryText = store.state.filterSummary(language: language)
-        let formattedTitle = LocalizedStringResource(
-            "orders.filter.label.filterSummary",
-            defaultValue: "\(summaryText)"
-        )
-
-        BLFilterChip(
-            icon: "line.3.horizontal.decrease",
-            isExpanded: true,
-            isSelected: store.committedFilterSelection.isActive,
-            size: .large,
-            style: .purple,
-            title: formattedTitle,
-            trailingIcon: "chevron.down"
-        ) {
-            store.send(.view(.filterSheetTapped))
+        Button {
+            send(OrderListIntent.FilterSheetTapped.shared)
+        } label: {
+            OrdersFilterTriggerLabel(
+                systemImage: "line.3.horizontal.decrease",
+                title: viewState.unifiedFilterTitle(language: AppLanguage(locale: locale))
+            )
         }
+        .buttonStyle(.lk(viewState.hasActiveFilters ? .tonal : .secondary, fullWidth: true))
         .padding(.horizontal, unifiedFilterHorizontalInset)
+        .accessibilityAddTraits(viewState.hasActiveFilters ? .isSelected : [])
         .accessibilityIdentifier(BLAccessibilityID.Orders.filterButton)
     }
 }
 
+// MARK: - Nested Types
+
+private extension OrdersFilterControlsView {
+
+    /// 這個畫面送給共用 Store 的意圖
+    typealias OrderListIntent = SharedPresentation.orderlist.OrderListIntent
+}
+
 // MARK: - Preview
+
+#if DEBUG
 
 #Preview("Orders 篩選控制") {
     OrdersFilterControlsView(
-        store: Store(initialState: OrderListFeature.State(orders: SharedReader(value: []))) {
-            OrderListFeature()
-        },
+        viewState: .sample,
+        send: { _ in },
         isUnifiedFilterTriggerShown: true,
-        statusChipHorizontalInset: BLSpacing.large,
-        statusChipSize: .large,
-        unifiedFilterHorizontalInset: BLSpacing.large
+        statusChipHorizontalInset: LKSpacing.spacing16,
+        unifiedFilterHorizontalInset: LKSpacing.spacing16
     )
 }
+
+#endif

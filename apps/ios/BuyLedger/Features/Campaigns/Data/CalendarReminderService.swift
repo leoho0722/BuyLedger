@@ -5,11 +5,10 @@
 //  Created by Leo Ho on 2026/9/28.
 //
 
-import ComposableArchitecture
 import EventKit
 import Foundation
 
-/// 系統行事曆提醒的操作入口；正式實作在 `liveValue`、Preview 假資料在 `previewValue`、測試預設值在 `testValue`
+/// 系統行事曆提醒的操作入口；`init()` 建立正式實作
 struct CalendarReminderService: Sendable {
 
     // MARK: - Properties
@@ -43,36 +42,13 @@ struct CalendarReminderService: Sendable {
     var removeReminder: RemoveReminder
 }
 
-// MARK: - Nested Types
+// MARK: - Init
 
 extension CalendarReminderService {
 
-    /// `currentAccess` 的函式型別
-    typealias CurrentAccess = @Sendable () -> CalendarAccessResult?
-
-    /// `requestAccess` 的函式型別
-    typealias RequestAccess = @Sendable () async -> CalendarAccessResult
-
-    /// `addReminder` 的函式型別
-    typealias AddReminder = @Sendable (
-        _ title: String,
-        _ date: Date,
-        _ alarmOffset: TimeInterval
-    ) async throws(CalendarReminderError) -> String
-
-    /// `removeReminder` 的函式型別
-    typealias RemoveReminder = @Sendable (
-        _ eventIdentifier: String
-    ) async throws(CalendarReminderError) -> Void
-}
-
-// MARK: - DependencyKey
-
-extension CalendarReminderService: DependencyKey {
-
-    /// 正式 App 使用 `EKEventStore` 操作系統行事曆
-    static var liveValue: Self {
-        Self(
+    /// 建立正式實作，使用 `EKEventStore` 操作系統行事曆
+    init() {
+        self.init(
             currentAccess: {
                 switch EKEventStore.authorizationStatus(for: .event) {
                 // 只能新增事件時無法移除提醒，仍要向使用者要求完整存取
@@ -147,8 +123,36 @@ extension CalendarReminderService: DependencyKey {
             }
         )
     }
+}
 
-    #if DEBUG
+// MARK: - Nested Types
+
+extension CalendarReminderService {
+
+    /// `currentAccess` 的函式型別
+    typealias CurrentAccess = @Sendable () -> CalendarAccessResult?
+
+    /// `requestAccess` 的函式型別
+    typealias RequestAccess = @Sendable () async -> CalendarAccessResult
+
+    /// `addReminder` 的函式型別
+    typealias AddReminder = @Sendable (
+        _ title: String,
+        _ date: Date,
+        _ alarmOffset: TimeInterval
+    ) async throws(CalendarReminderError) -> String
+
+    /// `removeReminder` 的函式型別
+    typealias RemoveReminder = @Sendable (
+        _ eventIdentifier: String
+    ) async throws(CalendarReminderError) -> Void
+}
+
+// MARK: - Computed Properties
+
+#if DEBUG
+
+extension CalendarReminderService {
 
     /// Preview 不觸碰系統行事曆，只回傳固定的提醒結果
     static var previewValue: Self {
@@ -163,25 +167,9 @@ extension CalendarReminderService: DependencyKey {
             removeReminder: { _ in }
         )
     }
-
-    #endif
-
-    /// 測試預設拒絕行事曆權限，未覆寫的操作會回報未實作 issue
-    static var testValue: Self {
-        Self(
-            currentAccess: unimplemented(
-                "CalendarReminderService.currentAccess",
-                placeholder: .denied
-            ),
-            requestAccess: unimplemented(
-                "CalendarReminderService.requestAccess",
-                placeholder: .denied
-            ),
-            addReminder: unimplemented("CalendarReminderService.addReminder", placeholder: ""),
-            removeReminder: unimplemented("CalendarReminderService.removeReminder")
-        )
-    }
 }
+
+#endif
 
 // MARK: - Private Method
 
@@ -192,16 +180,5 @@ private extension CalendarReminderService {
     /// - Returns: 授權狀態為受限時為 `true`
     static func isAccessRestricted() -> Bool {
         EKEventStore.authorizationStatus(for: .event) == .restricted
-    }
-}
-
-// MARK: - DependencyValues
-
-extension DependencyValues {
-
-    /// 供開團功能取得系統行事曆提醒操作
-    var calendarReminderService: CalendarReminderService {
-        get { self[CalendarReminderService.self] }
-        set { self[CalendarReminderService.self] = newValue }
     }
 }

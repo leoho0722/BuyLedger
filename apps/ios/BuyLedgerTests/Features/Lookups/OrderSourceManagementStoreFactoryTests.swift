@@ -17,7 +17,7 @@ import Testing
 ///
 /// - Note: 編輯表單讀到主檔後才開啟，狀態沒有改變時以時間上限讓測試失敗
 @MainActor
-@Suite(.timeLimit(.minutes(1)))
+@Suite(.timeLimit(.hangLimit))
 struct OrderSourceManagementStoreFactoryTests {
 
     /// 驗證正式工廠建立的 handle 一開始還沒讀到主檔也沒有呈現，開啟新增表單後在同一次更新內出現
@@ -77,7 +77,7 @@ struct OrderSourceManagementStoreFactoryTests {
     func send_輸入費用後移除該列_收起鍵盤且名稱保留() async throws {
         try await SharedLedgerTestSupport.withLedger { @MainActor environment in
             // Given
-            let service = SharedLookupAdapter(environment: environment).service
+            let service = SharedLookupTestAccess(environment: environment).service
             _ = try await service.addItem(
                 .orderSource,
                 LookupItemAddition(name: "蝦皮", flags: .none)

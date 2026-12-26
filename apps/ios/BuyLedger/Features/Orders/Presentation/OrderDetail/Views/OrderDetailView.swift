@@ -5,10 +5,12 @@
 //  Created by Leo Ho on 2026/5/1.
 //
 
-import ComposableArchitecture
+import BuyLedgerSharedPresentation
 import SwiftUI
 
 /// iPhone 推入詳情與 iPad 詳情欄共用的訂單詳情畫面，提供內容、導覽列標題與工具列
+///
+/// 刪除確認與通知由父層呈現，才能和其他 sheet 與 alert 排隊
 struct OrderDetailView: View {
 
     // MARK: - Properties
@@ -16,14 +18,20 @@ struct OrderDetailView: View {
     /// 訂單詳情目前可用的水平尺寸分類
     @Environment(\.horizontalSizeClass) private var horizontalSizeClass
 
-    /// 畫面的狀態與事件來源，由父層建立後傳入
-    @Bindable var store: StoreOf<OrderDetailFeature>
+    /// 訂單詳情顯示的值
+    let viewState: OrderDetailViewState
+
+    /// 把使用者的操作交給訂單詳情的共用 Store
+    let send: @MainActor (
+        _ intent: any SharedPresentation.orderdetail.OrderDetailIntent
+    ) -> Void
 
     // MARK: - Body
 
     /// 呈現選取訂單的資料、成本拆解與操作入口
     var body: some View {
         content
+            .navigationBarTitleDisplayMode(.inline)
             .background {
                 toolbarCarrier
             }
@@ -34,22 +42,27 @@ struct OrderDetailView: View {
 
 private extension OrderDetailView {
 
-    /// 有訂單時顯示詳情內容與客戶名稱標題
+    /// 依讀取結果切換內容；訂單已不存在時停在讀取中，由父層收到輸出後關閉
     @ViewBuilder
     var content: some View {
-        if let order = store.order {
-            OrderDetailContentView(
-                campaignNamesText: store.campaignNamesText,
-                categoriesText: store.categoriesText,
-                costComponents: store.costComponents,
-                hasCardlessAdjustments: store.hasCardlessAdjustments,
-                hasCostBreakdown: store.hasCostBreakdown,
-                hasNotes: store.hasNotes,
-                order: order,
-                orderSourceText: store.orderSourceText
+        switch viewState.content {
+        case .loading:
+            ProgressView()
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+
+        case .failed:
+            BLLoadFailureView(
+                message: "orders.general.message.ordersLoadedTry",
+                onRetry: {
+                    send(OrderDetailIntent.RetryRequested.shared)
+                },
+                retryIdentifier: BLAccessibilityID.Orders.detailLoadFailureRetryButton
             )
-            .navigationTitle(Text(verbatim: order.customer.name))
-            .navigationBarTitleDisplayMode(.inline)
+            .accessibilityIdentifier(BLAccessibilityID.Orders.detailLoadFailure)
+
+        case .loaded(let content):
+            OrderDetailContentView(content: content)
+                .navigationTitle(Text(verbatim: content.customerName))
         }
     }
 
@@ -57,43 +70,47 @@ private extension OrderDetailView {
     var toolbarCarrier: some View {
         Color.clear
             .toolbar {
-                if store.order != nil {
-                    OrderDetailToolbarContent(store: store)
+                if let content = viewState.loadedContent {
+                    OrderDetailToolbarContent(
+                        content: content,
+                        isSaving: viewState.isSaving,
+                        send: send
+                    )
                 }
             }
             .id(horizontalSizeClass)
     }
 }
 
+// MARK: - Nested Types
+
+private extension OrderDetailView {
+
+    /// 這個畫面送給共用 Store 的意圖
+    typealias OrderDetailIntent = SharedPresentation.orderdetail.OrderDetailIntent
+}
+
 // MARK: - Preview
+
+#if DEBUG
 
 #Preview("訂單詳情") {
     NavigationStack {
-        OrderDetailView(
-            store: Store(
-                initialState: OrderDetailFeature.State(
-                    orderID: LedgerOrder.sampleOrders[0].id,
-                    orders: SharedReader(value: LedgerOrder.sampleOrders)
-                )
-            ) {
-                OrderDetailFeature()
-            }
-        )
+        OrderDetailView(viewState: .sample, send: { _ in })
     }
 }
 
 #Preview("訂單詳情 · 詳情欄寬度") {
     NavigationStack {
-        OrderDetailView(
-            store: Store(
-                initialState: OrderDetailFeature.State(
-                    orderID: LedgerOrder.sampleOrders[0].id,
-                    orders: SharedReader(value: LedgerOrder.sampleOrders)
-                )
-            ) {
-                OrderDetailFeature()
-            }
-        )
+        OrderDetailView(viewState: .sample, send: { _ in })
     }
     .frame(width: 704, height: 768)
 }
+
+#Preview("訂單詳情載入失敗") {
+    NavigationStack {
+        OrderDetailView(viewState: .makeSample(content: .failed), send: { _ in })
+    }
+}
+
+#endif

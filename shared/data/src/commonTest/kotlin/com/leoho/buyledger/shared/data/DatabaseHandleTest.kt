@@ -298,9 +298,10 @@ class DatabaseHandleTest {
     fun create_目錄無法建立_回傳failed() = runTest {
         // Given：上層路徑是一般檔案
         writeFile(ledger.location.databaseDirectory, ByteArray(1))
+        val directory = "${ledger.location.databaseDirectory}/nested"
 
         // When
-        val result = handle.create(LedgerStorageLocation("${ledger.location.databaseDirectory}/nested", "photos"))
+        val result = handle.create(LedgerStorageLocation(directory, "$directory/photos"))
 
         // Then
         assertIs<CreateDatabaseResult.Failed>(result)

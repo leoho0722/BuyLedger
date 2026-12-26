@@ -169,9 +169,12 @@ struct SnapshotCampaignsTests {
         assertSnapshot(of: view, as: .image(drawHierarchyInKeyWindow: true))
     }
 
-    /// 驗證目前詳情對應的開團列以淺藍圓角底標示，其餘列維持原外觀，畫面符合基準圖
+    /// 驗證選取一筆開團時，那一列沒有底色，外觀和其他列相同，畫面符合基準圖
+    ///
+    /// - Note: 選取特徵由 `CampaignsAdaptiveLayoutUITests` 守
+    // spectra-scenario: navigation-path-integrity / The selected campaign row looks like the other rows
     @Test
-    func campaignListView_選取其中一筆開團_符合基準圖() {
+    func campaignListView_選取其中一筆開團_選取的列沒有底色() {
         // Given
         let viewState = makeRecentDaysViewState()
 
@@ -512,7 +515,7 @@ private extension SnapshotCampaignsTests {
                 host: CampaignStoreFactory.Handle(fixed: viewState).host,
                 send: { _ in },
                 language: language,
-                selection: .constant(selectedCampaignID)
+                selection: ListSelection(read: { selectedCampaignID }, write: { _ in })
             )
         }
         .environment(\.locale, language.locale)

@@ -5,7 +5,8 @@
 //  Created by Leo Ho on 2026/10/9.
 //
 
-import ComposableArchitecture
+import BuyLedgerSharedPresentation
+import LeoKit
 import SwiftUI
 
 /// 商品類別搜尋、全部列與共用的分組格子
@@ -13,11 +14,17 @@ struct OrderFilterCategorySection: View {
 
     // MARK: - Properties
 
-    /// 畫面的狀態與事件來源
-    @Bindable var store: StoreOf<OrderFilterFeature>
+    /// 搜尋類別的文字
+    @Binding var searchText: String
 
-    /// 宿主本次重繪只計算一次的類別分組
-    let groups: [OrderCategoryGroups.Display]
+    /// 篩選面板的鍵盤焦點
+    let focus: FocusState<OrderListViewState.FocusedField?>.Binding
+
+    /// 篩選面板的暫存內容
+    let draft: OrderFilterSheetContent
+
+    /// 把使用者的操作交給訂單清單的共用 Store
+    let send: @MainActor (_ intent: any SharedPresentation.orderlist.OrderListIntent) -> Void
 
     // MARK: - Body
 
@@ -25,31 +32,32 @@ struct OrderFilterCategorySection: View {
     var body: some View {
         Section {
             OrderCategorySearchRow(
-                isSearchFieldFocused: $store.isSearchFieldFocused,
-                searchText: $store.filterSheetSearchText,
+                searchText: $searchText,
+                focus: focus,
+                field: .filterCategorySearch,
                 clearIdentifier: BLAccessibilityID.Orders.filterSearchClearButton,
                 fieldIdentifier: BLAccessibilityID.Orders.filterSearchField
             ) {
-                store.send(.view(.filterSearchClearTapped))
+                send(OrderListIntent.SheetSearchChanged(text: ""))
             } onSubmit: {
-                store.send(.view(.filterSearchSubmitted))
+                focus.wrappedValue = nil
             }
         } header: {
             categoryHeader
         }
-        .listSectionMargins(.bottom, BLSpacing.medium)
+        .listSectionMargins(.bottom, LKSpacing.spacing12)
         .textCase(nil)
 
         Section {
             OrderCategoryAllAndEmptyRows(
                 allIdentifier: BLAccessibilityID.Orders.filterCategoryAllOption,
-                isAllSelected: store.pendingFilterSelection.categories.isEmpty,
-                isEmpty: groups.isEmpty
+                isAllSelected: draft.categories.isEmpty,
+                isEmpty: draft.categoryGroups.isEmpty
             ) {
-                store.send(.view(.filterPendingCategoriesCleared))
+                send(OrderListIntent.SheetAllCategoriesTapped.shared)
             }
         }
-        .listSectionMargins(.top, 0)
+        .listSectionMargins(.top, LKSpacing.spacing0)
 
         categoryGrid
     }
@@ -63,39 +71,54 @@ private extension OrderFilterCategorySection {
     var categoryHeader: some View {
         Text("orders.list.label.itemCategory")
             .frame(maxWidth: .infinity, alignment: .leading)
-            .blTextStyle(.subhead)
-            .foregroundStyle(.blSecondaryLabel)
-            .listRowInsets(.bottom, BLSpacing.small)
+            .font(LKFont.subhead)
+            .foregroundStyle(LKColor.textSecondary)
+            .listRowInsets(.bottom, LKSpacing.spacing8)
     }
 
-    /// 格子互動只傳送本 Feature 的類別與標題操作
+    /// 依開團活動分組的類別格子
     var categoryGrid: some View {
         OrderCategoryGrid(
-            groups: groups,
+            groups: draft.categoryGroups,
             initialColumnCount: 3,
             onCategoryTapped: {
-                store.send(.view(.filterPendingCategoryToggled($0)))
+                send(OrderListIntent.SheetCategoryToggled(category: $0))
             },
             onGroupTapped: {
-                store.send(.view(.filterCategoryGroupToggled($0)))
+                send(
+                    OrderListIntent.SheetCategoryGroupToggled(kind: $0.sharedCategoryGroupKind)
+                )
             },
-            selected: store.pendingFilterSelection.categories
+            selected: draft.categories
         )
-        .blTextStyle(.subhead)
+        .font(LKFont.subhead)
     }
+}
+
+// MARK: - Nested Types
+
+private extension OrderFilterCategorySection {
+
+    /// 這個區段送給共用 Store 的意圖
+    typealias OrderListIntent = SharedPresentation.orderlist.OrderListIntent
 }
 
 // MARK: - Preview
 
+#if DEBUG
+
 #Preview("商品類別分組與搜尋") {
-    let state = OrderFilterPreviewFixtures.makeState(date: .all, category: nil)
+    @Previewable @FocusState var focusedField: OrderListViewState.FocusedField?
+
     List {
         OrderFilterCategorySection(
-            store: Store(initialState: state) {
-                OrderFilterFeature()
-            },
-            groups: state.filterSheetCategoryGroups
+            searchText: .constant(""),
+            focus: $focusedField,
+            draft: OrderFilterPreviewFixtures.makeSheet(),
+            send: { _ in }
         )
     }
-    .environment(\.defaultMinListRowHeight, BLHitTarget.minimum)
+    .environment(\.defaultMinListRowHeight, LKSize.tapMinIos)
 }
+
+#endif

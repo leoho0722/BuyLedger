@@ -5,7 +5,7 @@
 //  Created by Leo Ho on 2026/12/16.
 //
 
-import ComposableArchitecture
+import BuyLedgerSharedPresentation
 import SwiftUI
 
 /// 手續費區與其他成本區共用的費用列：費用名稱、數值輸入欄，向左滑動可刪除
@@ -13,14 +13,17 @@ struct OrderEditFeeRow: View {
 
     // MARK: - Properties
 
-    /// 畫面的狀態與事件來源，由父層建立後傳入
-    @Bindable var store: StoreOf<OrderEditFeature>
-
     /// 這一列呈現的費用
-    let entry: OrderFeeEntry
+    let fee: OrderEditFee
+
+    /// 費用數值的雙向綁定；讀不懂時為 `nil`
+    let value: Binding<Decimal>?
+
+    /// 把使用者的操作交給訂單表單的共用 Store
+    let send: OrderEditStoreFactory.Send
 
     /// 表單共用的鍵盤焦點綁定
-    let focusedField: FocusState<OrderEditFeature.State.Field?>.Binding
+    let focusedField: FocusState<OrderEditViewState.FocusedField?>.Binding
 
     // MARK: - Body
 
@@ -28,7 +31,7 @@ struct OrderEditFeeRow: View {
     var body: some View {
         valueField
             .accessibilityElement(children: .contain)
-            .accessibilityIdentifier(BLAccessibilityID.OrderEdit.feeRow(entry.name))
+            .accessibilityIdentifier(BLAccessibilityID.OrderEdit.feeRow(fee.name))
             // 不允許滑到底直接刪除，避免誤刪來源帶入的費用；重選同一個來源不會帶回
             .swipeActions(edge: .trailing, allowsFullSwipe: false) {
                 deleteButton
@@ -43,67 +46,38 @@ private extension OrderEditFeeRow {
     /// 比例費用輸入百分比，固定金額輸入新台幣金額
     var valueField: some View {
         OrderEditFeeValueField(
-            calculation: entry.calculation,
-            field: .feeValue(name: entry.name),
+            calculation: fee.calculation,
+            field: .feeValue(name: fee.name),
             focusedField: focusedField,
-            identifier: BLAccessibilityID.OrderEdit.feeValueField(entry.name),
-            title: entry.name,
-            value: valueBinding
+            identifier: BLAccessibilityID.OrderEdit.feeValueField(fee.name),
+            title: fee.name,
+            value: value
         )
     }
 
     /// 刪除這筆費用的按鈕，名稱是使用者資料，以無障礙值讀出
     var deleteButton: some View {
         Button(role: .destructive) {
-            store.send(.view(.feeDeleted(entry.name)))
+            send(SharedPresentation.orderedit.OrderEditIntent.FeeDeleted(name: fee.name))
         } label: {
             Label("common.action.button.delete", systemImage: "trash")
         }
-        .accessibilityValue(Text(verbatim: entry.name))
-        .accessibilityIdentifier(BLAccessibilityID.OrderEdit.feeDeleteButton(entry.name))
-    }
-}
-
-// MARK: - Private Method
-
-private extension OrderEditFeeRow {
-
-    /// 數值欄顯示與寫回的數值：比例費用是百分比，固定金額是新台幣金額；讀 store 的目前狀態
-    var valueBinding: Binding<Decimal> {
-        Binding {
-            store.state.feeInputValue(named: entry.name)
-        } set: {
-            store.send(.view(.feeValueChanged(name: entry.name, value: $0)))
-        }
+        .accessibilityValue(Text(verbatim: fee.name))
+        .accessibilityIdentifier(BLAccessibilityID.OrderEdit.feeDeleteButton(fee.name))
     }
 }
 
 // MARK: - Preview
 
 #Preview {
-    @Previewable @FocusState var focusedField: OrderEditFeature.State.Field?
+    @Previewable @FocusState var focusedField: OrderEditViewState.FocusedField?
 
-    if let id = UUID(uuidString: "00000000-0000-0000-0000-000000000000") {
-        List {
-            OrderEditFeeRow(
-                store: Store(
-                    initialState: OrderEditFeature.State(
-                        id: id,
-                        currentDate: Date(timeIntervalSince1970: 0)
-                    )
-                ) {
-                    OrderEditFeature()
-                },
-                entry: OrderFeeEntry(
-                    name: "平台手續費",
-                    calculation: .rate,
-                    rateBase: .chargedAmount,
-                    rounding: .roundUp,
-                    value: 0.05,
-                    origin: .orderSource
-                ),
-                focusedField: $focusedField
-            )
-        }
+    List {
+        OrderEditFeeRow(
+            fee: OrderEditFee(name: "平台手續費", calculation: .rate, value: 5),
+            value: .constant(5),
+            send: { _ in },
+            focusedField: $focusedField
+        )
     }
 }

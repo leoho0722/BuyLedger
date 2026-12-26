@@ -6,7 +6,6 @@
 //
 
 import BuyLedgerShared
-import ComposableArchitecture
 import Foundation
 import SwiftData
 import Testing
@@ -102,7 +101,7 @@ struct MigrationComparisonTests {
         let time = try #require(ISO8601DateFormatter().date(from: "2026-12-24T15:59:00Z"))
         var calendar = Calendar(identifier: .gregorian)
         calendar.timeZone = try #require(TimeZone(identifier: "Asia/Taipei"))
-        let currentTime = LockIsolated(time)
+        let currentTime = LockedValue(time)
         let launch = await MigrationTestLaunch(
             device.makeAssembly(at: time, calendar: calendar)
                 .makeOperations()
@@ -253,7 +252,7 @@ struct MigrationComparisonTests {
         // Given
         let device = try MigrationTestDevice(inserting: [MigrationTestDevice.makeOrderRecord()])
         try await device.launchAfterImport().terminate()
-        let accessDuringComparison = LockIsolated<MigrationStateStore.Access?>(nil)
+        let accessDuringComparison = LockedValue<MigrationStateStore.Access?>(nil)
         // 第一次讀取是啟動時計算訂單筆數
         let database = LegacyDatabaseSpy(device.makeDatabase(), observedRead: 2) {
             accessDuringComparison.setValue(device.stateAccess)
@@ -374,18 +373,17 @@ private extension MigrationComparisonTests {
         changingSharedOrders transform: @escaping @Sendable ([LedgerOrder]) -> [LedgerOrder]
     ) async throws -> SharedLedgerStatus {
         let operations = device.makeAssembly().makeOperations()
-        let sharedOrders = SharedOrderAdapter(
-            environment: operations.ledger.environment,
-            makeUUID: { UUID() }
-        ).service
-        var changedOrders = sharedOrders
-        changedOrders.fetchOrders = { () async throws(PersistenceError) -> [LedgerOrder] in
-            transform(try await sharedOrders.fetchOrders())
-        }
+        let sharedOrders = SharedOrderReader(environment: operations.ledger.environment)
         let mirror = OrderMirror(
             pair: MirroredPair(
-                legacy: .swiftData(database: device.makeDatabase()),
-                shared: changedOrders,
+                legacy: OrderMirror.Reads(
+                    fetchOrders: OrderService.swiftData(database: device.makeDatabase()).fetchOrders
+                ),
+                shared: OrderMirror.Reads(
+                    fetchOrders: { () async throws(PersistenceError) -> [LedgerOrder] in
+                        transform(try await sharedOrders.fetchOrders())
+                    }
+                ),
                 mirroring: LedgerMirroring(
                     coordinator: operations.coordinator,
                     requestComparison: {},

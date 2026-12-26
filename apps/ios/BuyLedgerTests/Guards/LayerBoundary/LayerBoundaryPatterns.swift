@@ -7,7 +7,7 @@
 
 import Foundation
 
-/// 提供分層守門的宣告與匯入比對規則
+/// 提供分層守門的宣告比對規則
 enum LayerBoundaryPatterns {
 
     // MARK: - Properties
@@ -19,17 +19,6 @@ enum LayerBoundaryPatterns {
 // MARK: - Computed Properties
 
 extension LayerBoundaryPatterns {
-
-    /// 狀態管理套件匯入宣告的比對規則，涵蓋屬性標記、限定匯入與子符號
-    ///
-    /// - Throws: 正規表示式建立失敗時丟出錯誤
-    static var composableArchitectureImportPattern: NSRegularExpression {
-        get throws {
-            try NSRegularExpression(
-                pattern: #"^(?:@[_A-Za-z*][\w().,_ ]*\s+)*import\s+(?:\w+\s+)?ComposableArchitecture\b"#
-            )
-        }
-    }
 
     /// 型別、別名、函式與變數的宣告擷取規則，依序套用
     ///

@@ -5,7 +5,6 @@
 //  Created by Leo Ho on 2026/12/25.
 //
 
-import ComposableArchitecture
 import Foundation
 
 @testable import BuyLedger
@@ -108,13 +107,12 @@ extension ExchangeRateCasesParity: ParitySubjectProtocol {
         let configurationStore = CurrencyMetadataServiceTestSupport.makeConfigurationStore(
             apiKey: input.apiKey
         )
-        let service = withDependencies {
-            $0.httpClient = httpClient
-            $0.appConfigurationStore = configurationStore
-            $0.date = .constant(EpochMilliseconds(input.nowEpochMillis).date)
-        } operation: {
-            ExchangeRateService.liveValue
-        }
+        let now = EpochMilliseconds(input.nowEpochMillis).date
+        let service = ExchangeRateService(
+            httpClient: httpClient,
+            configurationStore: configurationStore,
+            now: { now }
+        )
 
         do throws(APIError) {
             let snapshot = try await service.fetchLatest(

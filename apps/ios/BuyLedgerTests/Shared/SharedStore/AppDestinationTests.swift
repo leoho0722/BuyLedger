@@ -42,11 +42,20 @@ extension AppDestinationTests {
         /// 資料遷移狀態頁
         case migrationStatus = "資料遷移狀態頁"
 
+        /// 設定頁
+        case settings = "設定頁"
+
         /// 開團清單
         case allCampaigns = "開團清單"
 
-        /// 新增訂單的表單
-        case newOrder = "新增訂單的表單"
+        /// 一筆訂單的詳情
+        case orderDetail = "一筆訂單的詳情"
+
+        /// 訂單表單
+        case orderForm = "訂單表單"
+
+        /// 選擇要合併的另一筆訂單
+        case orderMerge = "選擇要合併的另一筆訂單"
 
         /// 全部訂單的清單
         case allOrders = "全部訂單的清單"
@@ -83,11 +92,24 @@ extension AppDestinationTests.DestinationScenario {
         case .migrationStatus:
             .migrationStatus
 
+        case .settings:
+            .settings
+
         case .allCampaigns:
             .allCampaigns
 
-        case .newOrder:
-            .newOrder
+        case .orderDetail:
+            .orderDetail(orderID: "A1")
+
+        case .orderForm:
+            .orderForm(
+                OrderFormSeed(
+                    SharedPresentation.orderedit.OrderEditSeed.New(campaignName: "四月韓國團")
+                )
+            )
+
+        case .orderMerge:
+            .orderMerge(primaryID: "A1")
 
         case .allOrders:
             .allOrders
@@ -125,11 +147,22 @@ private extension AppDestinationTests {
         case .migrationStatus:
             SharedPresentation.Destination.MigrationStatus.shared
 
+        case .settings:
+            SharedPresentation.Destination.Settings.shared
+
         case .allCampaigns:
             SharedPresentation.Destination.AllCampaigns.shared
 
-        case .newOrder:
-            SharedPresentation.Destination.NewOrder.shared
+        case .orderDetail:
+            SharedPresentation.Destination.OrderDetail(orderId: "A1")
+
+        case .orderForm:
+            SharedPresentation.Destination.OrderForm(
+                seed: SharedPresentation.orderedit.OrderEditSeed.New(campaignName: "四月韓國團")
+            )
+
+        case .orderMerge:
+            SharedPresentation.Destination.OrderMerge(primaryId: "A1")
 
         case .allOrders:
             SharedPresentation.Destination.AllOrders.shared

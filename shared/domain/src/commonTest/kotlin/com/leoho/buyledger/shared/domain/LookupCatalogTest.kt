@@ -18,6 +18,9 @@ class LookupCatalogTest {
     /** 是無卡付款、不是銀行匯款的分類 */
     private val cardlessFlags = PaymentMethodFlags(isCardless = true, isBankTransfer = false)
 
+    // spectra-scenario: condition-readability / Existing invalid and boundary inputs remain unchanged
+    // spectra-scenario: condition-readability / Existing invalid and boundary inputs remain unchanged / Boundary outputs
+    // spectra-scenario: lookup-management / Duplicate payment method names do not terminate the screen / classification lookup by name
     /** 驗證同名的付款方式採用第一筆的分類，查不到名稱時兩種分類都不是 */
     @Test
     fun paymentMethodFlags_重複名稱_採用第一筆的旗標() {

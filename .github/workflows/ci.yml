@@ -229,7 +229,6 @@ jobs:
             --extra-args "-skip-testing:BuyLedgerTests/SnapshotOrderCategoryGridTests" \
             --extra-args "-skip-testing:BuyLedgerTests/SnapshotOrderDetailTests" \
             --extra-args "-skip-testing:BuyLedgerTests/SnapshotOrderEditSectionsTests" \
-            --extra-args "-skip-testing:BuyLedgerTests/SnapshotOrderEditTests" \
             --extra-args "-skip-testing:BuyLedgerTests/SnapshotOrderFilterEmptyStatesTests" \
             --extra-args "-skip-testing:BuyLedgerTests/SnapshotOrderMergeTests" \
             --extra-args "-skip-testing:BuyLedgerTests/SnapshotOrdersBaselineTests" \
@@ -238,9 +237,8 @@ jobs:
             --extra-args "-skip-testing:BuyLedgerTests/SnapshotSharedTests" \
             --extra-args "-skip-testing:BuyLedgerTests/SnapshotToolsTests" \
             --extra-args "-skip-testing:BuyLedgerTests/AISummaryStorePerformanceTests" \
-            --extra-args "-skip-testing:BuyLedgerTests/OrdersFeaturePerformanceTests" \
-            --extra-args "-skip-testing:BuyLedgerTests/OrdersFeatureFilterSheetPerformanceTests" \
             --extra-args "-skip-testing:BuyLedgerTests/QuoteTypingPerformanceTests" \
+            --extra-args "-skip-testing:BuyLedgerTests/ResidentTabsPerformanceTests" \
             --extra-args "-skip-testing:BuyLedgerTests/SharedLedgerPerformanceTests" \
             --extra-args "-skip-testing:BuyLedgerTests/SharedStoreHostPerformanceTests" \
             --extra-args "-parallel-testing-enabled" \

@@ -31,6 +31,8 @@ struct CampaignNoticeTests {
             .REMINDER_LINK_REMOVAL_FAILED,
             .OLD_REMINDER_REMOVAL_FAILED,
             .REMINDER_REMOVAL_AFTER_DELETE_FAILED,
+            .RECEIPT_CHANGE_FAILED,
+            .RECEIPT_ORDER_CHANGED_ELSEWHERE,
         ]
 
         // When
@@ -82,7 +84,7 @@ extension CampaignNoticeTests {
 
 extension CampaignNoticeTests.NoticeScenario {
 
-    /// 所有通知，順序和共用模組相同
+    /// 所有通知，順序和上面對映的輸入相同
     static var all: [Self] {
         [
             Self(
@@ -139,6 +141,16 @@ extension CampaignNoticeTests.NoticeScenario {
                 notice: .reminderRemovalAfterDeleteFailed,
                 title: "操作失敗",
                 message: "開團已刪除，但行事曆上的提醒事件移除失敗，請自行到行事曆刪除。"
+            ),
+            Self(
+                notice: .receiptChangeFailed,
+                title: "操作失敗",
+                message: "收款狀態更新失敗，請稍後再試。"
+            ),
+            Self(
+                notice: .receiptOrderChangedElsewhere,
+                title: "操作失敗",
+                message: "訂單已在其他地方更新，這次的變更沒有儲存。已顯示最新的內容，請確認後再修改。"
             ),
         ]
     }

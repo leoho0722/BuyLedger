@@ -71,14 +71,13 @@ struct LaunchOptions {
     /// 是否保留 UIView 動畫 (`-BLUITestKeepViewAnimations`)；只給驗證關閉後接著呈現提示或確認框的測試使用
     var shouldKeepViewAnimations = false
 
-    /// 是否以合成訂單清單取代主內容 (`-BLUITestSyntheticOrderList`)；只給驗證共用 Store 輸入的測試使用
-    var shouldShowSyntheticOrderList = false
-
     /// 訂單或匯率讀取失敗前等待的秒數
     var readDelaySeconds: Int = 8
 
-    /// 啟動時的資料遷移要做到哪裡
-    var migration: Migration = .switched
+    /// 啟動時的資料遷移要做到哪裡，`nil` 代表不經過遷移，種子直接寫進共用資料庫
+    ///
+    /// - Note: 只有要驗證匯入、切換或比對的測試才指定
+    var migration: Migration?
 }
 
 // MARK: - Nested Types
@@ -140,6 +139,9 @@ extension LaunchOptions {
 
     /// UIKit 系統字級，`rawValue` 傳給 `-UIPreferredContentSizeCategoryName`
     enum ContentSizeCategory: String {
+
+        /// App 支援的最大輔助字級
+        case accessibilityExtraLarge = "UICTContentSizeCategoryAccessibilityXL"
 
         /// 最大輔助字級
         case accessibilityExtraExtraExtraLarge = "UICTContentSizeCategoryAccessibilityXXXL"
@@ -206,7 +208,7 @@ extension LaunchOptions {
     /// 啟動時的資料遷移，`rawValue` 對齊 App 端 `BLUITestMigration`
     enum Migration: String {
 
-        /// 啟動時匯入完成，並改以共用資料庫為主
+        /// 種子寫進 SwiftData，主內容出現之前匯入完成並改以共用資料庫為主
         case switched
 
         /// 使用檔案資料庫並回報沒有可用空間，切換中止而顯示阻擋畫面
@@ -272,10 +274,7 @@ extension LaunchOptions {
         if shouldKeepViewAnimations {
             arguments.append("-BLUITestKeepViewAnimations")
         }
-        if shouldShowSyntheticOrderList {
-            arguments.append("-BLUITestSyntheticOrderList")
-        }
-        if migration != .switched {
+        if let migration {
             arguments += ["-BLUITestMigration", migration.rawValue]
         }
 

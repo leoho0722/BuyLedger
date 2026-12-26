@@ -6,7 +6,6 @@
 //
 
 import BuyLedgerSharedMigration
-import ComposableArchitecture
 import Foundation
 import SwiftData
 import Testing
@@ -258,7 +257,7 @@ struct MigrationImportFlowTests {
     func perform_匯入進行中_狀態檔已計入一次() async throws {
         // Given
         let device = try MigrationTestDevice(inserting: [MigrationTestDevice.makeOrderRecord()])
-        let accessDuringImport = LockIsolated<MigrationStateStore.Access?>(nil)
+        let accessDuringImport = LockedValue<MigrationStateStore.Access?>(nil)
         let database = LegacyDatabaseSpy(device.makeDatabase()) {
             accessDuringImport.setValue(device.stateAccess)
         }
@@ -345,16 +344,16 @@ struct MigrationImportFlowTests {
     /// 驗證正在寫冷備份時存檔，不等匯入就返回，這筆訂單也在匯入的內容裡
     ///
     /// - Throws: 建立裝置、存檔、讀取狀態或刪除目錄失敗時丟出錯誤
-    @Test
+    @Test(.timeLimit(.hangLimit))
     func perform_正在寫冷備份時存檔_不等匯入就返回() async throws {
         // Given
         let device = try MigrationTestDevice(inserting: [MigrationTestDevice.makeOrderRecord()])
         let backupStarted = Signal()
-        let hasSaved = LockIsolated(false)
-        let hadSavedDuringBackup = LockIsolated(false)
+        let hasSaved = LockedValue(false)
+        let hadSavedDuringBackup = LockedValue(false)
         let storeFile = try makeStoreFile(on: device) {
             backupStarted.send()
-            hadSavedDuringBackup.setValue(waitBriefly { hasSaved.value })
+            hadSavedDuringBackup.setValue(BoundedPolling.blockThread { hasSaved.value })
         }
         let launch = await MigrationTestLaunch(
             device.makeAssembly().makeOperations().replacing(storeFile: storeFile)
@@ -408,18 +407,6 @@ private extension MigrationImportFlowTests {
         )
     }
 
-    /// 停住目前的執行緒等條件成立，最多五秒；冷備份是同步的操作，不能用 `await` 等
-    ///
-    /// - Parameter condition: 要等的條件
-    /// - Returns: 結束時條件是否成立
-    func waitBriefly(until condition: () -> Bool) -> Bool {
-        let deadline = ContinuousClock.now.advanced(by: .seconds(5))
-        while !condition(), ContinuousClock.now < deadline {
-            Thread.sleep(forTimeInterval: 0.01)
-        }
-        return condition()
-    }
-
     /// 早於清理期限的修改時間：啟動時間的 8 天前
     var oldDate: Date {
         Date(timeIntervalSince1970: 1_797_413_415)
@@ -439,7 +426,7 @@ private extension MigrationImportFlowTests {
         let session = launch.operations.ledger.makeImportSession()
         let snapshot = try LegacyLedgerSnapshot(context: ModelContext(device.container))
         let converter = LegacyRecordConverter()
-        let orders = try snapshot.orders.map { try converter.convert($0) }
+        let orders = try snapshot.orders.map { try converter.convert($0, itemID: \.id) }
         #expect(try await session.object.begin() == nil)
         #expect(try await session.object.appendOrders(orders: orders) == nil)
         for (position, photo) in photos.enumerated() {

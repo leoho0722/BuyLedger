@@ -7,7 +7,6 @@
 
 import BuyLedgerShared
 import BuyLedgerSharedPresentation
-import ComposableArchitecture
 
 /// 建立 AI 摘要的共用 Store 與承接它的 handle
 struct AISummaryStoreFactory: Sendable {
@@ -30,13 +29,13 @@ extension AISummaryStoreFactory {
     /// - Parameter environment: App 的共用物件
     init(environment: KotlinReference<SharedEnvironment>) {
         self.init(make: { request in
-            // 由 reducer 呼叫，reducer 在主執行緒執行但沒有標記 actor
+            // 由 Coordinator 在主執行緒呼叫，`Make` 沒有標記 actor
             MainActor.assumeIsolated {
                 SharedStoreHandle(
                     source: Self.source(
                         of: environment.object.makeAiSummaryStore(
                             prompt: request.prompt,
-                            providerId: request.provider.rawValue,
+                            providerId: request.providerID,
                             model: request.model
                         )
                     )
@@ -56,10 +55,10 @@ extension AISummaryStoreFactory {
         /// 已組好、要送給 AI 的完整指令
         let prompt: String
 
-        /// 產生摘要的 AI 供應商
-        let provider: AISummaryProvider
+        /// 產生摘要的 AI 供應商識別碼
+        let providerID: String
 
-        /// 使用的模型名稱，屬於 `provider`
+        /// 使用的模型名稱，屬於這個供應商
         let model: String
     }
 
@@ -81,26 +80,11 @@ extension AISummaryStoreFactory {
     typealias Make = @Sendable (_ request: Request) -> Handle
 }
 
-// MARK: - DependencyKey
+// MARK: - Computed Properties
 
-extension AISummaryStoreFactory: DependencyKey {
+#if DEBUG
 
-    // 沒有宣告 `testValue`：測試沒有覆寫就取用時，預設實作回報問題
-
-    /// 正式 App 以共用物件的平台能力建立 Store
-    ///
-    /// - Note: 必須是 computed property，測試才能用 `withDependencies` 換掉共用物件
-    static var liveValue: Self {
-        @Dependency(\.sharedEnvironment) var environment
-        guard let environment else {
-            fatalError(
-                "sharedEnvironment must be injected before AISummaryStoreFactory.liveValue."
-            )
-        }
-        return Self(environment: environment)
-    }
-
-    #if DEBUG
+extension AISummaryStoreFactory {
 
     /// Preview 顯示固定的摘要，不建立 Store 也不呼叫 AI 服務
     static var previewValue: Self {
@@ -114,20 +98,9 @@ extension AISummaryStoreFactory: DependencyKey {
             }
         })
     }
-
-    #endif
 }
 
-// MARK: - DependencyValues
-
-extension DependencyValues {
-
-    /// 供訂單功能呈現 AI 摘要時建立 Store
-    var aiSummaryStoreFactory: AISummaryStoreFactory {
-        get { self[AISummaryStoreFactory.self] }
-        set { self[AISummaryStoreFactory.self] = newValue }
-    }
-}
+#endif
 
 // MARK: - Private Method
 

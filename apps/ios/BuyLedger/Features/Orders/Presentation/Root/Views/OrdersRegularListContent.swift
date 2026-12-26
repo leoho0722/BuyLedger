@@ -5,7 +5,8 @@
 //  Created by Leo Ho on 2026/10/29.
 //
 
-import ComposableArchitecture
+import BuyLedgerSharedPresentation
+import LeoKit
 import SwiftUI
 
 /// 寬版訂單清單欄的導覽列、搜尋與工具列
@@ -13,83 +14,79 @@ struct OrdersRegularListContent: View {
 
     // MARK: - Properties
 
-    /// 訂單畫面的狀態與事件來源
-    @Bindable var store: StoreOf<OrdersFeature>
+    /// 清單的原生選取，由持有導覽的父層提供
+    let selection: ListSelection
+
+    /// 訂單清單共用 Store 的宿主，提供畫面的值與輸入元件的綁定
+    let host: OrderListStoreFactory.Host
+
+    /// 把使用者的操作交給訂單清單的共用 Store
+    let send: @MainActor (_ intent: any SharedPresentation.orderlist.OrderListIntent) -> Void
 
     /// App 目前選用的顯示語系
     let language: AppLanguage
 
     // MARK: - Body
 
-    /// 與 `OrdersView` regular 清單欄共用的內容及修飾
+    /// 寬版清單欄與其搜尋及工具列
     var body: some View {
-        listContent
+        OrdersRegularListColumn(
+            selection: selection,
+            host: host,
+            send: send
+        )
+        .background(LKColor.bgCanvas)
+        .task {
+            send(OrderListIntent.ScreenAppeared.shared)
+        }
+        .blSearchable(
+            text: searchText,
+            prompt: Text("orders.list.placeholder.searchCustomersOrder")
+        )
+        .rootNavigationTitle("orders.list.title", language: language)
+        .navigationBarTitleDisplayMode(.inline)
+        .toolbar {
+            OrdersToolbarContent(viewState: host.viewState, send: send)
+        }
     }
 }
 
-// MARK: - Private Views
+// MARK: - Nested Types
 
 private extension OrdersRegularListContent {
 
-    /// 寬版清單欄與其搜尋及工具列；清單快照只取一次，清單與工具列共用
-    var listContent: some View {
-        @Bindable var listStore = store.scope(\.list, action: \.list)
-        let snapshot = listStore.state.listSnapshot()
-        let selection: Binding<LedgerOrder.ID?>? = listStore.isSelecting
-            ? nil
-            : Binding {
-                store.selectedOrderID
-            } set: {
-                store.send(.view(.detailSelectionChanged($0)))
-            }
+    /// 這個畫面送給共用 Store 的意圖
+    typealias OrderListIntent = SharedPresentation.orderlist.OrderListIntent
+}
 
-        return OrdersRegularListColumn(
-            store: listStore,
-            orders: snapshot.orders,
-            selectedOrderID: store.selectedOrderID,
-            selection: selection
+// MARK: - Private Method
+
+private extension OrdersRegularListContent {
+
+    /// 搜尋文字的綁定
+    var searchText: Binding<String> {
+        host.binding(
+            { $0.searchText },
+            send: { OrderListIntent.SearchTextChanged(text: $0) }
         )
-            .background(.blBackground)
-            .task {
-                listStore.send(.view(.task))
-            }
-            .blSearchable(
-                text: $listStore.searchText.sending(\.view.searchTextChanged),
-                prompt: Text("orders.list.placeholder.searchCustomersOrder")
-            )
-            .rootNavigationTitle("orders.list.title", language: language)
-            .navigationBarTitleDisplayMode(.inline)
-            .toolbar {
-                OrdersToolbarContent(
-                    filteredIDs: snapshot.ids,
-                    isAllFilteredSelected: snapshot.isAllSelected,
-                    store: listStore
-                )
-            }
-            .alert(OrdersView.alertBinding(store: store, isDetail: false))
-            .alert(OrdersView.noticeAlertBinding(store: store, isDetail: false))
     }
 }
 
 // MARK: - Preview
 
-#Preview("寬版訂單清單") {
-    let previewState: OrdersFeature.State = {
-        let state = OrdersFeature.State(orders: LedgerOrder.sampleOrders)
-        state.load.$hasLoaded.withLock {
-            $0 = true
-        }
-        return state
-    }()
+#if DEBUG
 
+#Preview("寬版訂單清單") {
     NavigationStack {
         OrdersRegularListContent(
-            store: Store(initialState: previewState) {
-                OrdersFeature()
-            },
+            selection: ListSelection(read: { nil }, write: { _ in }),
+            host: OrderListStoreFactory.Handle(fixed: .sample).host,
+            send: { _ in },
             language: .traditionalChinese
         )
     }
     .environment(\.horizontalSizeClass, .regular)
     .environment(\.verticalSizeClass, .regular)
 }
+
+#endif

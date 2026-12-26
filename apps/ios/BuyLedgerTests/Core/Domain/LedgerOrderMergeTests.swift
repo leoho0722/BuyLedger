@@ -195,12 +195,12 @@ struct LedgerOrderMergeTests {
         let photoS2 = Data([0x03])
         let primary = makeOrder(
             id: "P",
-            items: [LedgerOrderItem(name: "主商品", quantity: 1, unitPrice: 100)],
+            items: [LedgerOrderItem(id: UUID(1), name: "主商品", quantity: 1, unitPrice: 100)],
             photos: [photoP]
         )
         let secondary = makeOrder(
             id: "S",
-            items: [LedgerOrderItem(name: "副商品", quantity: 2, unitPrice: 200)],
+            items: [LedgerOrderItem(id: UUID(2), name: "副商品", quantity: 2, unitPrice: 200)],
             photos: [photoS1, photoS2]
         )
 

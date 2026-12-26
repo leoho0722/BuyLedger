@@ -19,7 +19,7 @@ paths:
 - **遙測強制開啟，設定頁不提供任何遙測 UI**：產物不對外散布，揭露只放在 `PrivacyInfo.xcprivacy`。
     - `GoogleService-Info.plist` 的 `IS_ANALYTICS_ENABLED` 在 iOS 無效，重新下載設定檔帶回時要移除，避免暗示它能關閉 Analytics。
 - **`TelemetryService.enableCollection()` 每次啟動初始化後都呼叫**：Analytics／Crashlytics 的執行期開關會持久化，要覆寫裝置上殘留的停用狀態。
-- **Performance 自動埋點的初始狀態必須在 `FirebaseApp.configure()` 之前設定**：`AppLaunchConfigurator.configure()` (以 `@Dependency(\.telemetryService)` 取得 Service) 依序為測試 guard (單元測試與 UI 測試)、`enablePreInitializationCollection()`、`FirebaseApp.configure()`、`enableCollection()`。
+- **Performance 自動埋點的初始狀態必須在 `FirebaseApp.configure()` 之前設定**：`AppLaunchConfigurator.configure(telemetryService:crashDiagnosticsClient:persistenceStatus:signal:)` 依序為測試 guard (單元測試與 UI 測試)、`enablePreInitializationCollection()`、`FirebaseApp.configure()`、`enableCollection()`。
     - 值是常數也不能把第一步移到初始化之後。
     - `Performance.sharedInstance()` 只在 `TelemetryService` 內呼叫，`AppLaunchConfigurator` 不直接呼叫 Performance API。
 - **`OTHER_LDFLAGS = "-ObjC"` (Firebase 所需) 與「Run Script: Crashlytics Symbol Upload」build phase 不可移除**：移除 Crashlytics 產品時要一併刪掉該 build phase，否則腳本路徑消失、build 失敗。

@@ -11,6 +11,7 @@ import XCTest
 @MainActor
 final class OrdersLoadFailureUITests: BLUITestCase {
 
+    // spectra-scenario: honest-state-feedback / Order list failure is not shown as an empty result / persistent order read failure
     /// 驗證訂單每次讀取皆延遲後失敗時，按下重試後重新讀取，清單再次穩定停在失敗訊息與重試鍵，不顯示空狀態
     ///
     /// - Throws: 訂單分頁、失敗畫面或重試鍵未就緒時丟出測試錯誤

@@ -14,7 +14,7 @@ import Testing
 
 /// `LookupManagementStoreFactory` 的單元測試，涵蓋依種類建立的 handle 與 Preview 的固定資料
 @MainActor
-@Suite(.timeLimit(.minutes(1)))
+@Suite(.timeLimit(.hangLimit))
 struct LookupManagementStoreFactoryTests {
 
     /// 驗證兩種主檔各自建立只列出自己項目的 Store
@@ -24,7 +24,7 @@ struct LookupManagementStoreFactoryTests {
     func make_兩種主檔_各自列出自己的項目() async throws {
         try await SharedLedgerTestSupport.withLedger { @MainActor environment in
             // Given
-            let service = SharedLookupAdapter(environment: environment).service
+            let service = SharedLookupTestAccess(environment: environment).service
             _ = try await service.addItem(
                 .category,
                 LookupItemAddition(name: "服飾", flags: .none)

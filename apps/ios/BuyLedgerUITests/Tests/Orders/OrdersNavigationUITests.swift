@@ -80,6 +80,7 @@ final class OrdersNavigationUITests: BLUITestCase {
         )
     }
 
+    // spectra-scenario: ui-test-element-identity / The order shown in the detail is read from the detail root
     /// 驗證在訂單清單選取 BL-2604-017 後，Orders path 投影與詳情根的值都是 BL-2604-017
     ///
     /// - Throws: 訂單清單、path 標記或詳情狀態不符時丟出測試錯誤
@@ -276,6 +277,7 @@ final class OrdersNavigationUITests: BLUITestCase {
         )
     }
 
+    // spectra-scenario: ui-test-support-layer / A presented screen is returned when ready
     /// 驗證在訂單清單點新增訂單後，畫面上只呈現一層編輯表單 sheet
     ///
     /// - Throws: 訂單清單或新增表單不符合預期時丟出測試錯誤

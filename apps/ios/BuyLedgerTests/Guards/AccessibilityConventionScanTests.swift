@@ -29,7 +29,7 @@ struct AccessibilityConventionScanTests {
         )
     }
 
-    /// 驗證正式原始碼中每個 `animation` 修飾子都在呼叫行與其後兩行內，或動畫值的宣告本體內判斷 `reduceMotion`
+    /// 驗證正式原始碼中每個 `animation` 修飾子與 `withAnimation` 都在呼叫行與其後兩行內，或動畫值的宣告本體內判斷 `reduceMotion`
     ///
     /// - Throws: 讀取原始檔失敗時丟出錯誤
     @Test
@@ -243,7 +243,7 @@ private extension AccessibilityConventionScanTests {
         violations.map { "\($0.file):\($0.line)" }.joined(separator: "、")
     }
 
-    /// 掃描 `root` 內未判斷減少動態效果的 `animation` 修飾子，回報違規位置
+    /// 掃描 `root` 內未判斷減少動態效果的 `animation` 修飾子與 `withAnimation`，回報違規位置
     ///
     /// - Parameter root: 掃描根目錄
     /// - Returns: 未判斷減少動態效果的動畫違規位置清單
@@ -255,7 +255,7 @@ private extension AccessibilityConventionScanTests {
             let lines = try String(contentsOf: file, encoding: .utf8).components(separatedBy: "\n")
 
             for (index, line) in lines.enumerated()
-                where line.contains(".animation(") && !isCommentLine(line) {
+                where declaresAnimation(line) && !isCommentLine(line) {
                 let windowEnd = min(lines.count, index + 3)
                 let window = lines[index..<windowEnd].joined(separator: "\n")
                 if window.contains("reduceMotion") {
@@ -277,6 +277,15 @@ private extension AccessibilityConventionScanTests {
         }
 
         return violations.sorted { lhs, rhs in (lhs.file, lhs.line) < (rhs.file, rhs.line) }
+    }
+
+    /// 判斷該行是否使用 `animation` 修飾子或 `withAnimation`
+    ///
+    /// - Parameter line: 待檢查的原始碼行
+    /// - Returns: 該行是否宣告動畫
+    func declaresAnimation(_ line: String) -> Bool {
+        line.contains(".animation(")
+            || line.range(of: #"\bwithAnimation\b"#, options: .regularExpression) != nil
     }
 
     /// 取出 `animation` 修飾子第一個引數的識別字名稱

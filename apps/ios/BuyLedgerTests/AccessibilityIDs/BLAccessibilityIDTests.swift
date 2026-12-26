@@ -12,6 +12,7 @@ import Testing
 /// `BLAccessibilityID` 的單元測試
 struct BLAccessibilityIDTests {
 
+    // spectra-scenario: ui-test-element-identity / Enumeration-backed chip / identifier shapes by collection kind
     /// 驗證 `option` 把鍵值原樣接在前綴後，中間以點號分隔
     @Test
     func option_給定前綴與鍵值_以點號串接() {
@@ -40,6 +41,7 @@ struct BLAccessibilityIDTests {
         #expect(identifier == "orders.list.row:ORD-2026-0007")
     }
 
+    // spectra-scenario: ui-test-element-identity / Ordinal collection uses position
     /// 驗證 `indexed` 在前綴後接上 index 段與從零起算的索引值
     @Test
     func indexed_給定前綴與索引_附加從零起算的位置() {

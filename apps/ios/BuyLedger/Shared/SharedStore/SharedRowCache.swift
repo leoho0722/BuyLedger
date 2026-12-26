@@ -17,7 +17,7 @@ final class SharedRowCache<Source: AnyObject, Value> {
     private var entries: [ObjectIdentifier: Entry] = [:]
 
     /// `entries` 屬於第幾次建立的列
-    private var generation: Int32?
+    private var generation: Int64?
 }
 
 // MARK: - Nested Types
@@ -42,7 +42,7 @@ extension SharedRowCache {
     /// 開始對映一個狀態；共用模組重新建立過列時，之前對映的列全部丟棄
     ///
     /// - Parameter generation: 這個狀態是第幾次建立的列
-    func prepare(for generation: Int32) {
+    func prepare(for generation: Int64) {
         guard generation != self.generation else {
             return
         }

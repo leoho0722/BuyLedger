@@ -7,7 +7,7 @@
 
 import Synchronization
 
-/// App 回到前景的訊號，由根層級的場景狀態處理處送出，和 App 鎖定的回到前景是同一個來源
+/// App 回到前景的訊號，由 `AppSession` 送出，和 App 鎖定的回到前景是同一個來源
 final class AppForegroundSignal: Sendable {
 
     // MARK: - Properties

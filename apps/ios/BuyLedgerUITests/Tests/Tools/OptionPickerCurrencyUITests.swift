@@ -7,7 +7,7 @@
 
 import XCTest
 
-/// 四個入口的幣別選擇器列標題與搜尋行為 UI 測試
+/// 四個入口的幣別選擇器列標題、搜尋與設定頁呈現方式 UI 測試
 @MainActor
 final class OptionPickerCurrencyUITests: BLUITestCase {
 
@@ -19,6 +19,39 @@ final class OptionPickerCurrencyUITests: BLUITestCase {
     /// 搜尋後應被濾除的對照幣別原始值 (預設幣別清單中排在 TWD 之後的第一個)
     private let nonTargetCurrencyCode = "KRW"
 
+    // spectra-scenario: sheet-nested-presentation / The settings picker is pushed
+    /// 驗證從設定頁開啟預設幣別時，選擇器推入目前的導覽堆疊，有系統返回鍵、沒有取消鍵，返回後回到設定頁
+    ///
+    /// - Throws: 設定頁、選擇器或返回鍵未就緒時丟出 UITestError.stopped
+    func testOpenDefaultCurrency_設定頁開啟預設幣別_推入畫面並以返回鍵回到設定頁() throws {
+        // Given
+        let pickerTitle = "選擇預設幣別"
+        let app = try launch(LaunchOptions(seed: .lookupsOnly, language: .traditionalChinese))
+        let settings = try SettingsScreen(app: app).open()
+
+        // When
+        let picker = try settings.openDefaultCurrency()
+        try requireCondition(app.waitForNavigationBarTitle(pickerTitle), in: app, "選擇器的導覽列標題未出現")
+
+        // Then
+        XCTAssertTrue(
+            picker.hasBackButton(inNavigationBarTitled: pickerTitle),
+            "推入的幣別選擇器應有系統返回鍵"
+        )
+        XCTAssertFalse(
+            picker.cancelButton.exists,
+            "推入的幣別選擇器不應有 sheet 的取消鍵"
+        )
+
+        // When
+        try picker.tapBack()
+
+        // Then
+        XCTAssertTrue(picker.rootElement.waitForDisappearance(), "點返回鍵後幣別選擇器未關閉")
+        XCTAssertTrue(settings.waitUntilReady(), "點返回鍵後未回到設定頁")
+    }
+
+    // spectra-scenario: ui-test-element-identity / Locating by identifier survives a language switch
     /// 驗證設定頁幣別選擇器在正體中文下，列標題顯示「新台幣」
     ///
     /// - Throws: 選擇器未就緒時丟出 UITestError.stopped
@@ -63,6 +96,7 @@ final class OptionPickerCurrencyUITests: BLUITestCase {
         try assertSearchKeepsOnlyTarget(picker)
     }
 
+    // spectra-scenario: ui-test-element-identity / Locating by identifier survives a language switch
     /// 驗證設定頁幣別選擇器在英文下，列標題顯示「TWD」
     ///
     /// - Throws: 選擇器未就緒時丟出 UITestError.stopped

@@ -7,6 +7,7 @@ import com.leoho.buyledger.shared.capabilities.AiSummaryResult
 import com.leoho.buyledger.shared.capabilities.AppEnvironmentEventEmitter
 import com.leoho.buyledger.shared.capabilities.AppEnvironmentEvents
 import com.leoho.buyledger.shared.capabilities.AuthenticationResult
+import com.leoho.buyledger.shared.capabilities.BiometricAuthenticationPurpose
 import com.leoho.buyledger.shared.capabilities.BiometricAuthenticator
 import com.leoho.buyledger.shared.capabilities.BiometryKind
 import com.leoho.buyledger.shared.capabilities.BuiltInCredentialReader
@@ -175,10 +176,11 @@ internal class TestCapabilities :
     /**
      * 固定驗證成功
      *
-     * @param reason 驗證理由
+     * @param purpose 驗證的用途
      * @return [AuthenticationResult.SUCCESS]
      */
-    override suspend fun authenticate(reason: String): AuthenticationResult = AuthenticationResult.SUCCESS
+    override suspend fun authenticate(purpose: BiometricAuthenticationPurpose): AuthenticationResult =
+        AuthenticationResult.SUCCESS
 
     /**
      * 固定的曆法設定

@@ -5,7 +5,6 @@
 //  Created by Leo Ho on 2026/5/3.
 //
 
-import ComposableArchitecture
 import Foundation
 import Testing
 
@@ -29,18 +28,6 @@ extension TestEnvironment {
         var calendar = Calendar(identifier: .gregorian)
         calendar.timeZone = .gmt
         return calendar
-    }
-
-    /// 一次固定日期、行事曆與時區，供 Swift Testing trait 注入這組固定環境
-    ///
-    /// - Parameter values: 要寫入固定值的依賴集合
-    /// - Note: 用法為 `.dependencies(TestEnvironment.fixDateEnvironment)` (`DependenciesTrait`)；
-    ///   XCTest 傳給 `withDependencies(TestEnvironment.fixDateEnvironment) { ... }`
-    static func fixDateEnvironment(_ values: inout DependencyValues) {
-        let calendar = fixedCalendar()
-        values.date = .constant(fixedNow)
-        values.calendar = calendar
-        values.timeZone = calendar.timeZone
     }
 
     /// 建立固定 UTC 西曆，避免機器時區影響提醒的日期與時間計算

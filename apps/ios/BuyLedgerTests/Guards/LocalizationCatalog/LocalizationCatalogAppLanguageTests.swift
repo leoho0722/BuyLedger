@@ -93,25 +93,6 @@ struct LocalizationCatalogAppLanguageTests {
         #expect(localizedTitles == scenario.expectedTitles)
     }
 
-    /// 驗證訂單頁導覽標題依選取狀態變化，並依所選 App 語言解析
-    ///
-    /// - Parameter scenario: 受測語言、輸入情境與固定預期結果
-    @Test(arguments: OrdersNavigationTitleExample.examples)
-    func navigationTitleKey_各選取狀態_依所選語言解析(scenario: OrdersNavigationTitleExample) {
-        // Given
-        var state = OrderListFeatureTestSupport.makeState()
-        state.isSelecting = scenario.isSelecting
-        state.selectedOrderIDs = scenario.selectedOrderIDs
-
-        // When
-        let resource = state.navigationTitleKey
-        let title = scenario.language.resolve(resource)
-
-        // Then
-        #expect(resource.key == scenario.expectedKey)
-        #expect(title == scenario.expectedTitle)
-    }
-
     /// 驗證英文語系下 7 月 18 日的日期分段標題寫出 July，且不含中文字
     ///
     /// - Throws: 測試日期建立失敗時丟出錯誤
@@ -177,6 +158,8 @@ struct LocalizationCatalogAppLanguageTests {
         #expect(value == scenario.expectedValue, "Key \(key.key) 解析失敗")
     }
 
+    // spectra-scenario: app-localization / Arguments keep plural and positional behavior
+    // spectra-scenario: app-localization / Arguments keep plural and positional behavior / Selected count text
     /// 驗證選取筆數依所選語言與單複數正確解析
     ///
     /// - Parameter scenario: 受測語言、輸入情境與固定預期結果
@@ -197,6 +180,7 @@ struct LocalizationCatalogAppLanguageTests {
         #expect(value == scenario.expectedValue)
     }
 
+    // spectra-scenario: app-localization / Resolution follows the App language rather than the system language
     /// 驗證 `BuyLedger.xctestplan` 鎖定系統語言為 `zh-Hant` 時，resource 依所選 App 語言解析
     ///
     /// - Parameter scenario: 受測語言、resource 與固定預期結果
@@ -613,71 +597,6 @@ extension LocalizationCatalogAppLanguageTests {
 
         /// 該語言的字面預期文字
         let expectedValue: String
-    }
-
-    /// 訂單頁指定選取狀態與語言的固定預期標題
-    struct OrdersNavigationTitleExample: Sendable {
-
-        /// 每個輸入在各語言下的固定預期案例
-        static let examples = [
-            Self(
-                language: .english,
-                isSelecting: false,
-                selectedOrderIDs: [],
-                expectedTitle: "Orders",
-                expectedKey: "orders.list.title"
-            ),
-            Self(
-                language: .traditionalChinese,
-                isSelecting: false,
-                selectedOrderIDs: [],
-                expectedTitle: "訂單",
-                expectedKey: "orders.list.title"
-            ),
-            Self(
-                language: .english,
-                isSelecting: true,
-                selectedOrderIDs: [],
-                expectedTitle: "Select Orders",
-                expectedKey: "orders.edit.label.selectOrders"
-            ),
-            Self(
-                language: .traditionalChinese,
-                isSelecting: true,
-                selectedOrderIDs: [],
-                expectedTitle: "選擇訂單",
-                expectedKey: "orders.edit.label.selectOrders"
-            ),
-            Self(
-                language: .english,
-                isSelecting: true,
-                selectedOrderIDs: ["O1", "O2"],
-                expectedTitle: "2 Selected",
-                expectedKey: "orders.batch.message.selectedCount"
-            ),
-            Self(
-                language: .traditionalChinese,
-                isSelecting: true,
-                selectedOrderIDs: ["O1", "O2"],
-                expectedTitle: "已選 2 筆",
-                expectedKey: "orders.batch.message.selectedCount"
-            ),
-        ]
-
-        /// 此案例使用的 App 語言
-        let language: AppLanguage
-
-        /// 是否處於選取模式
-        let isSelecting: Bool
-
-        /// 已選取的訂單識別碼
-        let selectedOrderIDs: Set<LedgerOrder.ID>
-
-        /// 該語言的字面預期標題
-        let expectedTitle: String
-
-        /// 預期的 String Catalog key
-        let expectedKey: String
     }
 
     /// 指定語言下的本地化插值片段與完整預期文字

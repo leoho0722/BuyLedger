@@ -168,7 +168,7 @@ private extension FormulaComparison {
     func mismatch(in order: LegacyOrder) -> FormulaMismatch? {
         do throws(SharedLedgerError) {
             let ledgerOrder = try OrderDecoder().decode(order)
-            let rawOrder = try LegacyRecordConverter().convert(order)
+            let rawOrder = try LegacyRecordConverter().convert(order, itemID: \.id)
             switch reconciliation.object.evaluateOrder(order: rawOrder).sealedType() {
             case .evaluated(let result):
                 return FormulaMismatch(

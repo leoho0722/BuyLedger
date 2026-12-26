@@ -89,6 +89,7 @@ final class CampaignDetailUITests: BLUITestCase {
         XCTAssertTrue(detail.waitForDeleteConfirmation(), "失敗提示關閉後再次刪除沒有出現確認框")
     }
 
+    // spectra-scenario: destructive-action-safeguard / Successful deletion removes the item
     /// 驗證詳情確認刪除後返回列表，四月韓國團列移除且詳情不再顯示
     ///
     /// - Throws: 開團詳情或刪除後列表未就緒時丟出測試錯誤

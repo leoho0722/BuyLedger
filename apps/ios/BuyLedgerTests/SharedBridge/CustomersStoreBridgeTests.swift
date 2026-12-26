@@ -17,11 +17,12 @@ import Testing
 ///
 /// - Note: 狀態沒有送出時串流不會結束，以時間上限讓測試失敗
 @MainActor
-@Suite(.timeLimit(.minutes(1)))
+@Suite(.timeLimit(.hangLimit))
 struct CustomersStoreBridgeTests {
 
     // spectra-scenario: customer-summary / Aggregate orders by customer
     // spectra-scenario: customer-summary / Aggregate orders by customer / three customers ranked by spend
+    // spectra-scenario: swift-export-interop / Exposing a generic store
     /// 驗證建立後是載入中，讀到訂單後的狀態依客戶彙總並依累計消費排列
     ///
     /// - Throws: 建立資料庫、寫入訂單或讀取串流失敗時丟出錯誤
@@ -144,7 +145,6 @@ struct CustomersStoreBridgeTests {
     }
 
     // spectra-scenario: customer-summary / Orders change while the screen is open
-    // spectra-scenario: shared-presentation-store / A write from a TCA screen
     /// 驗證客戶列顯示中新增訂單時直接換成新的彙總，不回到載入中
     ///
     /// - Throws: 建立資料庫、寫入訂單或讀取串流失敗時丟出錯誤
@@ -271,7 +271,7 @@ private extension CustomersStoreBridgeTests {
         _ orders: [LedgerOrder],
         in environment: KotlinReference<SharedEnvironment>
     ) async throws {
-        let service = SharedOrderAdapter(environment: environment, makeUUID: { UUID() }).service
+        let service = SharedOrderTestAccess(environment: environment, makeUUID: { UUID() }).service
         for order in orders {
             try await service.createOrder(order)
         }

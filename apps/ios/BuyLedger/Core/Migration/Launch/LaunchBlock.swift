@@ -6,7 +6,7 @@
 //
 
 /// 阻擋畫面顯示的內容
-struct LaunchBlock: Hashable, Sendable {
+struct LaunchBlock: Codable, Hashable, Sendable {
 
     // MARK: - Properties
 

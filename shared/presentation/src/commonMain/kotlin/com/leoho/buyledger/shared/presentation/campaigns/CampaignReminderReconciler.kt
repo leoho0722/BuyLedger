@@ -1,14 +1,18 @@
 package com.leoho.buyledger.shared.presentation.campaigns
 
+import com.leoho.buyledger.shared.capabilities.CalendarAccess
 import com.leoho.buyledger.shared.capabilities.CalendarReminder
 import com.leoho.buyledger.shared.capabilities.CalendarReminderCreation
 import com.leoho.buyledger.shared.capabilities.CalendarReminderScheduler
+import com.leoho.buyledger.shared.capabilities.LedgerCalendarSource
 import com.leoho.buyledger.shared.capabilities.addReminderOrFailure
 import com.leoho.buyledger.shared.capabilities.removeReminderOrFailure
+import com.leoho.buyledger.shared.capabilities.requestAccessOrDenied
 import com.leoho.buyledger.shared.coremodel.CampaignReminderLink
 import com.leoho.buyledger.shared.coremodel.LedgerCalendar
 import com.leoho.buyledger.shared.coremodel.nameKey
 import com.leoho.buyledger.shared.data.CampaignEdits
+import com.leoho.buyledger.shared.data.PersistenceFailure
 import com.leoho.buyledger.shared.data.PersistenceResult
 import com.leoho.buyledger.shared.presentation.faultCode
 import kotlin.time.Instant
@@ -54,14 +58,10 @@ internal fun reminderAction(
 /**
  * 一次提醒寫入的結果
  *
- * @property link 新保存的提醒；沒有建立時為 `null`
- * @property isLinkRemoved 保存的提醒是否已清除
  * @property notice 要告知使用者的事；沒有時為 `null`
- * @property failureCode 資料寫入失敗時記進 log 的代碼
+ * @property failureCode 資料讀寫失敗時記進 log 的代碼
  */
 internal data class CampaignReminderOutcome(
-    val link: CampaignReminderLink? = null,
-    val isLinkRemoved: Boolean = false,
     val notice: CampaignNotice? = null,
     val failureCode: String? = null,
 )
@@ -87,15 +87,36 @@ internal sealed interface CampaignDeletion {
 /**
  * 建立、重建與移除行事曆事件，並保存事件識別碼
  *
- * 寫入的函式只能在寫入副作用內呼叫，事件與識別碼才不會只完成一半
+ * [reconcile] 與 [deleteCampaign] 在 [queue] 內依開團逐一執行
  *
- * @property edits 開團與提醒的寫入
+ * 會寫入的函式只能在寫入副作用內呼叫，事件與識別碼才不會只完成一半
+ *
+ * @property edits 開團與提醒的讀寫
  * @property scheduler 系統行事曆
+ * @property queue App 共用的提醒排隊
  */
 internal class CampaignReminderReconciler(
     private val edits: CampaignEdits,
     private val scheduler: CalendarReminderScheduler,
+    private val queue: CampaignReminderQueue,
 ) {
+
+    /**
+     * 依儲存後的提醒設定建立、重建或移除事件
+     *
+     * 需要詢問權限時先詢問再排隊；輪到時才讀目前的開團與提醒決定要做的事，另一個視窗剛存下的提醒才看得到
+     *
+     * @param request 儲存後的提醒設定
+     * @param calendarSource 裝置曆法設定的來源
+     * @return 處理的結果
+     */
+    suspend fun reconcile(
+        request: CampaignReminderRequest.Saved,
+        calendarSource: LedgerCalendarSource,
+    ): CampaignReminderOutcome {
+        val askedAccess = askAccessIfNeeded(request)
+        return queue.inTurn(request.campaignId) { reconcileInTurn(request, calendarSource, askedAccess) }
+    }
 
     /**
      * 建立事件並保存識別碼；重建時新識別碼保存成功後才移除舊事件
@@ -105,7 +126,7 @@ internal class CampaignReminderReconciler(
      * @param request 要建立提醒的開團
      * @param previousEventIdentifier 要被取代的舊事件；第一次建立時為 `null`
      * @param calendar 決定提醒是哪一天、幾點的日曆
-     * @return 保存的提醒或失敗的種類
+     * @return 失敗的種類；沒有問題時是空的結果
      */
     suspend fun create(
         request: CampaignReminderRequest.Saved,
@@ -138,7 +159,6 @@ internal class CampaignReminderReconciler(
         val isOldEventRemoved =
             previousEventIdentifier == null || scheduler.removeReminderOrFailure(previousEventIdentifier)
         return CampaignReminderOutcome(
-            link = link,
             notice = if (isOldEventRemoved) null else CampaignNotice.OLD_REMINDER_REMOVAL_FAILED,
         )
     }
@@ -148,7 +168,7 @@ internal class CampaignReminderReconciler(
      *
      * @param campaignId 開團的識別碼
      * @param eventIdentifier 要移除的事件
-     * @return 識別碼清除的結果
+     * @return 識別碼清除失敗時帶原因
      */
     suspend fun remove(campaignId: String, eventIdentifier: String): CampaignReminderOutcome {
         scheduler.removeReminderOrFailure(eventIdentifier)
@@ -159,23 +179,126 @@ internal class CampaignReminderReconciler(
                 failureCode = removed.failure.faultCode,
             )
         }
-        return CampaignReminderOutcome(isLinkRemoved = true)
+        return CampaignReminderOutcome()
     }
 
     /**
-     * 刪除開團，接著移除它的行事曆事件
+     * 刪除開團，接著移除它的行事曆事件；和同一個開團的提醒要求排隊
      *
      * @param campaignId 要刪除的開團識別碼
      * @return 開團是否已刪除，以及事件是否已移除
      */
-    suspend fun deleteCampaign(campaignId: String): CampaignDeletion {
-        val eventIdentifier = when (val removal = edits.removeCampaign(campaignId)) {
-            is PersistenceResult.Failure -> return CampaignDeletion.Failed(removal.failure.faultCode)
-            is PersistenceResult.Success -> removal.value
+    suspend fun deleteCampaign(campaignId: String): CampaignDeletion = queue.inTurn(campaignId) {
+        when (val removal = edits.removeCampaign(campaignId)) {
+            is PersistenceResult.Failure -> CampaignDeletion.Failed(removal.failure.faultCode)
+            is PersistenceResult.Success -> {
+                val eventIdentifier = removal.value
+                val isEventRemoved =
+                    eventIdentifier == null || scheduler.removeReminderOrFailure(eventIdentifier)
+                CampaignDeletion.Removed(isEventRemoved)
+            }
         }
-        val isEventRemoved = eventIdentifier == null || scheduler.removeReminderOrFailure(eventIdentifier)
-        return CampaignDeletion.Removed(isEventRemoved)
     }
+
+    /**
+     * 要建立事件而且還沒詢問過權限時詢問使用者
+     *
+     * 在排隊之前呼叫：系統對話框可能停很久，不可以擋住其他視窗
+     *
+     * @param request 儲存後的提醒設定
+     * @return 詢問之後的權限；不需要詢問時為 `null`
+     */
+    private suspend fun askAccessIfNeeded(request: CampaignReminderRequest.Saved): CalendarAccess? {
+        if (!request.wantsReminder || scheduler.access() != CalendarAccess.NOT_DETERMINED) return null
+        val link = (edits.fetchCurrentReminderLink(request.campaignId) as? PersistenceResult.Success)?.value
+        if (reminderAction(request, link) == CampaignReminderAction.NONE) return null
+        return scheduler.requestAccessOrDenied()
+    }
+
+    /**
+     * 在排隊內讀取目前的開團與提醒，再處理
+     *
+     * @param request 儲存後的提醒設定
+     * @param calendarSource 裝置曆法設定的來源
+     * @param askedAccess 排隊之前詢問到的權限；沒有詢問時為 `null`
+     * @return 處理的結果
+     */
+    private suspend fun reconcileInTurn(
+        request: CampaignReminderRequest.Saved,
+        calendarSource: LedgerCalendarSource,
+        askedAccess: CalendarAccess?,
+    ): CampaignReminderOutcome {
+        val campaigns = when (val result = edits.fetchCurrentCampaigns()) {
+            is PersistenceResult.Failure -> return readFailure(request, result.failure)
+            is PersistenceResult.Success -> result.value
+        }
+        // 開團已經刪除時，它的事件由刪除的那一方移除
+        val campaign = campaigns.firstOrNull { it.id == request.campaignId } ?: return CampaignReminderOutcome()
+        val link = when (val result = edits.fetchCurrentReminderLink(request.campaignId)) {
+            is PersistenceResult.Failure -> return readFailure(request, result.failure)
+            is PersistenceResult.Success -> result.value
+        }
+        // 事件標題用目前儲存的名稱，排隊期間可能又改了名
+        val current = request.copy(campaignName = campaign.name)
+        val action = reminderAction(current, link)
+        if (action == CampaignReminderAction.NONE) return CampaignReminderOutcome()
+        if (action == CampaignReminderAction.REMOVE && link != null) {
+            return remove(request.campaignId, link.eventIdentifier)
+        }
+        // 排隊之前沒有詢問代表已經決定過權限，系統直接回覆
+        val access = askedAccess ?: scheduler.requestAccessOrDenied()
+        return createWithAccess(current, link?.eventIdentifier, access, calendarSource)
+    }
+
+    /**
+     * 有權限時依裝置目前的曆法建立事件
+     *
+     * @param request 要建立提醒的開團
+     * @param previousEventIdentifier 要被取代的舊事件；第一次建立時為 `null`
+     * @param access 詢問之後的權限
+     * @param calendarSource 裝置曆法設定的來源
+     * @return 失敗的種類；沒有問題時是空的結果
+     */
+    private suspend fun createWithAccess(
+        request: CampaignReminderRequest.Saved,
+        previousEventIdentifier: String?,
+        access: CalendarAccess,
+        calendarSource: LedgerCalendarSource,
+    ): CampaignReminderOutcome {
+        when (access) {
+            CalendarAccess.GRANTED -> Unit
+            CalendarAccess.RESTRICTED ->
+                return CampaignReminderOutcome(notice = CampaignNotice.CALENDAR_ACCESS_RESTRICTED)
+            CalendarAccess.DENIED, CalendarAccess.NOT_DETERMINED ->
+                return CampaignReminderOutcome(notice = CampaignNotice.CALENDAR_ACCESS_DENIED)
+        }
+        val settings = calendarSource.current()
+        val calendar = LedgerCalendar.from(settings.timeZoneId, settings.firstWeekday)
+            ?: return CampaignReminderOutcome(
+                notice = CampaignNotice.REMINDER_CREATION_FAILED,
+                failureCode = "InvalidCalendar",
+            )
+        return create(request, previousEventIdentifier, calendar)
+    }
+
+    /**
+     * 讀不到目前的資料時的結果
+     *
+     * @param request 儲存後的提醒設定
+     * @param failure 讀取失敗的原因
+     * @return 依使用者要的是建立或移除提醒回報
+     */
+    private fun readFailure(
+        request: CampaignReminderRequest.Saved,
+        failure: PersistenceFailure,
+    ): CampaignReminderOutcome = CampaignReminderOutcome(
+        notice = if (request.wantsReminder) {
+            CampaignNotice.REMINDER_CREATION_FAILED
+        } else {
+            CampaignNotice.REMINDER_LINK_REMOVAL_FAILED
+        },
+        failureCode = failure.faultCode,
+    )
 
     /** 換算提示時間用的常數 */
     private companion object {

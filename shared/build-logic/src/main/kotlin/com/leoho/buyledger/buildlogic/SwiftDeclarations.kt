@@ -13,8 +13,8 @@ internal object SwiftDeclarations {
     private val containerHeader =
         Regex("""^( *)(?:\w+ )*?(${containerKeywords.joinToString("|")}) ([\w.]+).* \{$""")
 
-    /** 在擴充裡為型別取的名稱：縮排與名稱；Kotlin 介面的巢狀型別以這種形式匯出 */
-    private val nestedAlias = Regex("""^( +)public typealias (\w+) = """)
+    /** 在擴充裡為型別取的名稱：縮排、名稱與原本的型別；Kotlin 介面的巢狀型別以這種形式匯出 */
+    private val nestedAlias = Regex("""^( +)public typealias (\w+) = ([\w.]+)""")
 
     /** [extract] 的結果裡每一層巢狀的縮排 */
     private const val INDENT = "    "
@@ -37,7 +37,28 @@ internal object SwiftDeclarations {
      * @param declarations [extract] 的結果
      * @return 不重複並排序的名稱，以 `.` 連接外層型別，不含 `ExportedKotlinPackages.` 前綴
      */
-    fun typeNames(declarations: List<String>): List<String> {
+    fun typeNames(declarations: List<String>): List<String> =
+        declaredTypes(declarations).filterNot { it.simpleName.startsWith("_") }.map { it.name }.distinct().sorted()
+
+    /**
+     * 從 [declarations] 取出公開列舉的完整名稱，包含 Kotlin 介面裡的列舉以別名匯出的名稱
+     *
+     * @param declarations [extract] 的結果
+     * @return 以 `.` 連接外層型別的名稱，不含 `ExportedKotlinPackages.` 前綴
+     */
+    fun enumNames(declarations: List<String>): Set<String> {
+        val types = declaredTypes(declarations)
+        val enums = types.filter { it.keyword == "enum" }.map { it.name }.toSet()
+        return enums + types.filter { it.aliasTarget in enums }.map { it.name }
+    }
+
+    /**
+     * 從 [declarations] 取出公開型別與別名
+     *
+     * @param declarations [extract] 的結果
+     * @return 依宣告順序的型別，不含擴充
+     */
+    private fun declaredTypes(declarations: List<String>): List<DeclaredType> {
         val scope = mutableListOf<String>()
 
         /** 進入 [indent] 這一層的 [name]，回傳包含外層的完整名稱 */
@@ -47,14 +68,14 @@ internal object SwiftDeclarations {
             return scope.joinToString(".")
         }
 
-        val names = declarations.mapNotNull { line ->
-            nestedAlias.find(line)?.destructured?.let { (indent, name) ->
-                return@mapNotNull enter(indent, name).takeUnless { name.startsWith("_") }
+        return declarations.mapNotNull { line ->
+            nestedAlias.find(line)?.destructured?.let { (indent, name, target) ->
+                return@mapNotNull DeclaredType(enter(indent, name), name, "typealias", target.substringAfterLast('.'))
             }
             val (indent, keyword, name) = containerHeader.find(line)?.destructured ?: return@mapNotNull null
-            enter(indent, name).takeUnless { keyword == "extension" || name.startsWith("_") }
+            val fullName = enter(indent, name)
+            if (keyword == "extension") null else DeclaredType(fullName, name, keyword)
         }
-        return names.distinct().sorted()
     }
 
     /**
@@ -239,6 +260,21 @@ internal object SwiftDeclarations {
         private fun normalize(text: CharSequence): String =
             text.trim().replace(Regex("\\s+"), " ").replace("( ", "(").replace(" )", ")")
     }
+
+    /**
+     * 一個公開型別或別名
+     *
+     * @property name 以 `.` 連接外層型別的名稱，不含 `ExportedKotlinPackages.` 前綴
+     * @property simpleName 不含外層型別的名稱
+     * @property keyword 宣告的關鍵字，例如 `class`、`enum` 與 `typealias`
+     * @property aliasTarget 別名指向的型別，不含模組名稱；不是別名時為 `null`
+     */
+    private class DeclaredType(
+        val name: String,
+        val simpleName: String,
+        val keyword: String,
+        val aliasTarget: String? = null,
+    )
 
     /**
      * 宣告的開頭

@@ -6,7 +6,6 @@
 //
 
 import BuyLedgerShared
-import ComposableArchitecture
 import Foundation
 import Testing
 
@@ -24,7 +23,7 @@ struct MigrationTestLaunch: Sendable {
     let preparedMode: MigrationMode
 
     /// 到目前為止每次更新後的狀態
-    private let recordedStatuses: LockIsolated<[MigrationStatus]>
+    private let recordedStatuses: LockedValue<[MigrationStatus]>
 
     /// 在 SwiftData 重做寫入的方式
     private let writeBack = MigrationTestWriteBack()
@@ -35,7 +34,7 @@ struct MigrationTestLaunch: Sendable {
     ///
     /// - Parameter operations: 這次啟動的遷移操作
     init(_ operations: MigrationOperations) async {
-        let recordedStatuses = LockIsolated([MigrationStatus()])
+        let recordedStatuses = LockedValue([MigrationStatus()])
         self.operations = operations
         self.recordedStatuses = recordedStatuses
         await operations.perform(
@@ -98,7 +97,7 @@ extension MigrationTestLaunch {
     /// - Returns: 訂單操作
     func makeOrderService(for database: any BuyLedgerDatabaseProtocol) -> OrderService {
         let mirroring = makeMirroring(writingBackTo: database)
-        return SharedOrderAdapter(
+        return SharedOrderTestAccess(
             environment: operations.ledger.environment,
             makeUUID: { UUID() },
             writeRunner: mirroring.writeRunner,
@@ -112,7 +111,7 @@ extension MigrationTestLaunch {
     /// - Parameter database: SwiftData 的資料庫；之後的寫回都改用它
     /// - Returns: 開團操作
     func makeCampaignService(for database: any BuyLedgerDatabaseProtocol) -> CampaignService {
-        SharedCampaignAdapter(
+        SharedCampaignTestAccess(
             environment: operations.ledger.environment,
             writeRunner: makeMirroring(writingBackTo: database).writeRunner
         )
@@ -124,7 +123,7 @@ extension MigrationTestLaunch {
     /// - Parameter database: SwiftData 的資料庫；之後的寫回都改用它
     /// - Returns: 主檔操作
     func makeLookupService(for database: any BuyLedgerDatabaseProtocol) -> LookupService {
-        SharedLookupAdapter(
+        SharedLookupTestAccess(
             environment: operations.ledger.environment,
             writeRunner: makeMirroring(writingBackTo: database).writeRunner
         )
@@ -216,7 +215,7 @@ private extension MigrationTestLaunch {
     /// - Parameter recordedStatuses: 到目前為止每次更新後的狀態
     /// - Returns: 更新狀態的方式
     static func makeUpdate(
-        recordingTo recordedStatuses: LockIsolated<[MigrationStatus]>
+        recordingTo recordedStatuses: LockedValue<[MigrationStatus]>
     ) -> MigrationEngine.Update {
         { change in
             var status = recordedStatuses.value.last ?? MigrationStatus()

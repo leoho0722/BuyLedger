@@ -126,6 +126,39 @@ final class FeeItemEditUITests: BLUITestCase {
         XCTAssertEqual(form.presentedRootCount, 1, "被擋下後表單應維持開啟且只有一層")
     }
 
+    // spectra-scenario: shared-presentation-store / The save of a lookup form fails at a large text size
+    /// 驗證輔助字級時失敗原因原本在畫面下方，儲存失敗後捲到看得到的位置
+    ///
+    /// - Throws: 費用項目管理頁或表單未就緒、輸入或儲存未完成時丟出測試錯誤
+    func testSaveButtonTapped_輔助字級寫入失敗_原因捲到畫面內() throws {
+        // Given
+        let app = try launch(
+            LaunchOptions(
+                seed: .lookupsOnly,
+                contentSizeCategory: .accessibilityExtraLarge,
+                shouldFailLookupWrites: true
+            )
+        )
+        let management = try LookupManagementScreen(app: app).open(.feeItems)
+        let form = try management.tapAddFeeItem()
+        try form.typeName("代付運費")
+        let initialNameTop = form.nameFieldTop
+
+        // When
+        try form.tapSave()
+
+        // Then
+        XCTAssertTrue(
+            management.waitForFormProblem("新增失敗，請稍後再試。"),
+            "新增失敗後表單沒有顯示原因"
+        )
+        XCTAssertTrue(
+            management.formProblemMessage.waitUntilHittable(),
+            "失敗原因應捲到看得到的位置"
+        )
+        XCTAssertLessThan(form.nameFieldTop, initialNameTop, "表單應往下捲，名稱欄要往上移")
+    }
+
     /// 驗證費用項目改名成既有名稱時，只出現一個確認框，且三個動作是兩種合併與取消
     ///
     /// - Throws: 費用項目管理頁或表單未就緒、輸入或儲存未完成時丟出測試錯誤

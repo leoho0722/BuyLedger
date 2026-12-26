@@ -86,4 +86,103 @@ struct LookupFormProblemTests {
             ]
         )
     }
+
+    /// 驗證捲動與朗讀用的說明帶著各自的原因，文字和表單上顯示的相同
+    @Test("說明帶著各自的原因，文字和表單上顯示的相同")
+    func notice_每個原因_帶著原因與顯示的文字() {
+        // Given
+        let problems: [LookupFormProblem] = [
+            .saveFailed,
+            .changedElsewhere,
+            .removedElsewhere,
+            .reloadFailed,
+        ]
+
+        // When
+        let notices = problems.map {
+            $0.notice(
+                saveFailedMessage: "orders.lookup.message.itemRenamedTry",
+                locale: AppLanguage.traditionalChinese.locale
+            )
+        }
+
+        // Then
+        #expect(
+            notices == [
+                BLFormProblemNotice(reason: .saveFailed, message: "重新命名失敗，請稍後再試。"),
+                BLFormProblemNotice(
+                    reason: .changedElsewhere,
+                    message: "內容已在別處修改。可以載入最新內容再編輯，或關閉表單。"
+                ),
+                BLFormProblemNotice(
+                    reason: .removedElsewhere,
+                    message: "這項內容已在別處刪除，無法儲存。"
+                ),
+                BLFormProblemNotice(
+                    reason: .reloadFailed,
+                    message: "無法載入最新內容，請再試一次。"
+                ),
+            ]
+        )
+    }
+
+    /// 驗證費用項目表單被業務規則擋下時有說明，沒有存成功的原因優先
+    @Test("費用項目表單被規則擋下時有說明")
+    func problemNotice_費用項目表單_說明目前的原因() {
+        // Given
+        let locale = AppLanguage.traditionalChinese.locale
+        let forms: [FeeItemEditForm] = [
+            .makeSample(rejection: .invalidValue(.rateOutOfRange)),
+            .makeSample(rejection: .invalidValue(.rateOutOfRange), problem: .removedElsewhere),
+            .makeSample(),
+        ]
+
+        // When
+        let notices = forms.map { $0.problemNotice(locale: locale) }
+
+        // Then
+        #expect(
+            notices == [
+                BLFormProblemNotice(
+                    reason: .inputRejected,
+                    message: "比例須介於 0% 至 100% 之間"
+                ),
+                BLFormProblemNotice(
+                    reason: .removedElsewhere,
+                    message: "這項內容已在別處刪除，無法儲存。"
+                ),
+                nil,
+            ]
+        )
+    }
+
+    /// 驗證訂單來源表單被業務規則擋下時有說明，沒有存成功的原因優先
+    @Test("訂單來源表單被規則擋下時有說明")
+    func problemNotice_訂單來源表單_說明目前的原因() {
+        // Given
+        let locale = AppLanguage.traditionalChinese.locale
+        let forms: [OrderSourceEditForm] = [
+            .makeSample(rejection: .nameAlreadyUsed),
+            .makeSample(rejection: .nameAlreadyUsed, problem: .removedElsewhere),
+            .makeSample(),
+        ]
+
+        // When
+        let notices = forms.map { $0.problemNotice(locale: locale) }
+
+        // Then
+        #expect(
+            notices == [
+                BLFormProblemNotice(
+                    reason: .inputRejected,
+                    message: "已有同名的訂單來源"
+                ),
+                BLFormProblemNotice(
+                    reason: .removedElsewhere,
+                    message: "這項內容已在別處刪除，無法儲存。"
+                ),
+                nil,
+            ]
+        )
+    }
 }

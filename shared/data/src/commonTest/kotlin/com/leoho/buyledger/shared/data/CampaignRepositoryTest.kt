@@ -5,6 +5,7 @@ import com.leoho.buyledger.shared.data.records.CampaignRecords
 import com.leoho.buyledger.shared.data.records.OrderRecords
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertNull
 import kotlin.time.Instant
 import kotlinx.coroutines.test.runTest
 
@@ -79,6 +80,24 @@ class CampaignRepositoryTest {
         assertEquals(mapOf("C1" to makeLink("E2")), currentLinks)
         assertEquals("E3", removedEvent)
         assertEquals(emptyMap(), repository.fetchReminderLinks().valueOrFail())
+    }
+
+    /** 驗證讀取一個開團目前的提醒時，有多筆取最後寫入的，沒有提醒時是 `null` */
+    @Test
+    fun fetchCurrentReminderLink_有兩筆與沒有提醒_取最後寫入的或沒有內容() = runTest {
+        // Given
+        val ledger = makeMemoryLedger()
+        val repository = makeCampaignRepository(ledger.handle)
+        val links = listOf("E1", "E2").map(::makeLink)
+        ledger.handle.write { links.forEach(CampaignRecords(it)::insert) }.valueOrFail()
+
+        // When
+        val current = repository.fetchCurrentReminderLink("C1").valueOrFail()
+        val missing = repository.fetchCurrentReminderLink("C2").valueOrFail()
+
+        // Then
+        assertEquals(makeLink("E2"), current)
+        assertNull(missing)
     }
 
     // spectra-scenario: campaign-write-ordering / Local deletion is all or nothing

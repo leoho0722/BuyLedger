@@ -17,7 +17,7 @@ import Testing
 ///
 /// - Note: 狀態沒有送出時串流不會結束，以時間上限讓測試失敗
 @MainActor
-@Suite(.timeLimit(.minutes(1)))
+@Suite(.timeLimit(.hangLimit))
 struct QuoteStoreBridgeTests {
 
     // MARK: - Properties
@@ -43,7 +43,7 @@ struct QuoteStoreBridgeTests {
     func makeQuoteStore_寫入自動帶入的費用_算出售價與明細() async throws {
         try await SharedLedgerTestSupport.withLedger { @MainActor environment in
             // Given
-            _ = try await SharedLookupAdapter(environment: environment).service.addFeeItem(
+            _ = try await SharedLookupTestAccess(environment: environment).service.addFeeItem(
                 .fixture(
                     name: "包材費",
                     calculation: .fixedAmount,

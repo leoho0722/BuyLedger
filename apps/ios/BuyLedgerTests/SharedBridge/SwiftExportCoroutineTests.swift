@@ -16,7 +16,7 @@ import Testing
 ///
 /// - Note: 結果記錄在 `shared/README.md` 的「Swift Export 互通實測」；取消沒有傳到 Kotlin 時，
 ///   測試在時間上限記錄失敗，但不會結束，要手動停止或等 CI 的時限
-@Suite(.timeLimit(.minutes(1)))
+@Suite(.timeLimit(.hangLimit))
 struct SwiftExportCoroutineTests {
 
     /// 驗證 `suspend` 函式拋出的例外成為 Swift 錯誤，內容是例外的訊息
@@ -115,7 +115,7 @@ struct SwiftExportCoroutineTests {
         #expect(remaining == [4, 5, 6, 7, 8, 9, 10])
     }
 
-    // spectra-scenario: swift-export-interop / A dependency client captures a shared repository
+    // spectra-scenario: swift-export-interop / A Swift service captures a shared repository
     /// 驗證 `@Sendable` 閉包可以經 ``KotlinReference`` 使用 Kotlin 物件
     @Test
     func sendable_經包裝捕捉_可以在其他Task使用() async {
@@ -130,6 +130,7 @@ struct SwiftExportCoroutineTests {
         #expect(result == "內容")
     }
 
+    // spectra-scenario: swift-export-interop / Exposing the state of a screen to Swift
     /// 驗證 `StateFlow` 可以同步讀取目前的值，收集時先收到目前的值
     @Test
     func stateFlow_更新後讀取與收集_都是目前的值() async throws {

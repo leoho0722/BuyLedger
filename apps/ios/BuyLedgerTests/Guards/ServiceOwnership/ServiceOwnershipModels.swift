@@ -24,11 +24,8 @@ extension ServiceOwnershipModels {
         let contents: String
     }
 
-    /// 依賴擴充中的一筆服務宣告
+    /// 一個服務的型別宣告
     struct ServiceDeclaration: Sendable {
-
-        /// `DependencyValues` 的服務鍵值
-        let key: String
 
         /// 服務的型別名稱
         let typeName: String
@@ -39,14 +36,14 @@ extension ServiceOwnershipModels {
         /// 擁有服務的功能名稱，共用服務為 `nil`
         let owner: String?
 
-        /// 是否以資料庫為下層，即宣告檔取得 `buyLedgerDatabase` 依賴
+        /// 是否以資料庫為下層，即宣告檔或同一個服務的擴充檔使用資料庫型別
         let isDatabaseBacked: Bool
     }
 
-    /// 服務宣告清單與三條守門規則的結果
+    /// 服務宣告清單與兩條守門規則的結果
     struct ScanResult: Sendable {
 
-        /// 收集到的服務宣告，依檔案與鍵值排序
+        /// 收集到的服務宣告，依檔案與型別名稱排序
         let services: [ServiceDeclaration]
 
         /// 跨功能服務引用，依檔案與行號排序
@@ -54,12 +51,9 @@ extension ServiceOwnershipModels {
 
         /// 同一功能的重複資料庫服務，依功能名稱排序
         let duplicateDatabaseServices: [DatabaseViolation]
-
-        /// 主檔功能以外的功能以可寫入形式取得的主檔目錄，依檔案與行號排序
-        let writableLookupCatalogs: [ReferenceViolation]
     }
 
-    /// 跨功能服務引用或可寫入主檔目錄的診斷內容
+    /// 跨功能服務引用的診斷內容
     struct ReferenceViolation: Equatable, Sendable {
 
         /// 引用所在檔案的相對路徑
@@ -68,8 +62,8 @@ extension ServiceOwnershipModels {
         /// 違規起始位置的行號，從 1 起算
         let line: Int
 
-        /// 被其他功能引用的服務鍵值，或可寫入的共享鍵 `lookupCatalog`
-        let key: String
+        /// 被其他功能引用的服務型別名稱
+        let service: String
     }
 
     /// 同一功能存在多個資料庫服務的診斷內容
@@ -88,7 +82,7 @@ extension ServiceOwnershipModels {
         /// 要加入既有服務宣告清單的原始碼片段
         let file: SourceFile
 
-        /// 預期的檔案、行號與服務鍵值
+        /// 預期的檔案、行號與服務型別名稱
         let expected: [ReferenceViolation]
     }
 

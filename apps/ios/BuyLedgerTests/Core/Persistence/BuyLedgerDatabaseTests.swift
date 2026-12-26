@@ -5,7 +5,6 @@
 //  Created by Leo Ho on 2026/9/26.
 //
 
-import ComposableArchitecture
 import Foundation
 import SwiftData
 import Testing
@@ -15,6 +14,7 @@ import Testing
 /// `BuyLedgerDatabase` 的單元測試，涵蓋交易的 context 隔離、寫入與復原邊界
 struct BuyLedgerDatabaseTests {
 
+    // spectra-scenario: order-write-integrity / A transaction does not inherit another transaction's context
     /// 驗證連續讀取時每次都使用新的 `ModelContext`，前次未儲存的模型不會帶入下一次讀取
     ///
     /// - Throws: 資料庫讀取失敗時丟出持久化讀取錯誤；測試資料建立失敗時丟出底層錯誤
@@ -52,8 +52,8 @@ struct BuyLedgerDatabaseTests {
     func write_操作成功_僅儲存一次且可讀回訂單() async throws {
         // Given
         let database = BuyLedgerDatabaseTestSupport.makeInMemoryDatabase()
-        let contextIdentifier = LockIsolated<ObjectIdentifier?>(nil)
-        let saveCount = LockIsolated(0)
+        let contextIdentifier = LockedValue<ObjectIdentifier?>(nil)
+        let saveCount = LockedValue(0)
         // 使用同步 block observer 立即記錄 save 通知，改用 `AsyncSequence` 會引入排程時序
         let observer = NotificationCenter.default.addObserver(
             forName: ModelContext.didSave,

@@ -1,0 +1,57 @@
+//
+//  OrderListStoreTestSupport.swift
+//  BuyLedgerTests
+//
+//  Created by Leo Ho on 2026/12/25.
+//
+
+import BuyLedgerShared
+import Foundation
+
+@testable import BuyLedger
+
+/// 使用訂單清單共用 Store 的測試共用的資料準備與等待
+///
+/// - Note: 等不到結果時不會返回，使用的 suite 要設時間上限
+@MainActor
+enum OrderListStoreTestSupport {
+
+}
+
+// MARK: - Internal Method
+
+extension OrderListStoreTestSupport {
+
+    /// 建立有這些資料的共用資料庫，等清單讀完訂單後執行測試，結束時關閉
+    ///
+    /// 現在時間固定是台北時間 2026-04-30 08:00
+    ///
+    /// - Parameters:
+    ///   - orders: 要寫入的訂單
+    ///   - campaigns: 要寫入的開團
+    ///   - body: 使用清單的測試，另外收到寫入同一個資料庫的訂單 Service
+    /// - Throws: 建立資料庫、寫入資料、`body` 或關閉資料庫失敗時丟出錯誤
+    static func withLoadedList(
+        orders: [LedgerOrder],
+        campaigns: [Campaign] = [],
+        _ body: @MainActor (OrderListStoreFactory.Handle, OrderService) async throws -> Void
+    ) async throws {
+        try await SharedLedgerTestSupport.withLedger(
+            clockEpochMillis: 1_777_507_200_000
+        ) { @MainActor environment in
+            let campaignService = SharedCampaignTestAccess(environment: environment).service
+            for campaign in campaigns {
+                try await campaignService.saveCampaign(campaign)
+            }
+            let orderService = SharedOrderTestAccess(
+                environment: environment,
+                makeUUID: { UUID() }
+            ).service
+            try await orderService.upsertOrders(orders)
+            let handle = OrderListStoreFactory.live(environment: environment.object).make()
+            await handle.host.waitUntil { $0.loadState == .loaded }
+            try await body(handle, orderService)
+            _ = handle.close()
+        }
+    }
+}

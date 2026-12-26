@@ -5,7 +5,6 @@
 //  Created by Leo Ho on 2026/10/16.
 //
 
-import ComposableArchitecture
 import SnapshotTesting
 import SwiftUI
 import Testing
@@ -20,25 +19,47 @@ struct SnapshotMoreTests {
     /// 驗證「更多」分頁的入口清單列出工具、管理項目與設定入口，畫面符合基準圖
     ///
     /// - Note: 清單本身即含 `NavigationStack`，與分頁內容相同
-    /// - Note: 使用 `EmptyReducer`，畫面不會送出任何 Service 呼叫
+    /// - Note: 使用內容固定的工廠，還沒選取任何工具時也不會建立 Store
     /// - Note: 尺寸為 iPhone 直向 393 × 852，入口清單完整落在畫面內
     @Test
     func moreView_預設清單_顯示各入口() {
         // Given
-        let state = MoreFeature.State(appVersion: "1.0")
+        let coordinator = makeMoreCoordinator()
 
         // When
-        let view = MoreView(
-            store: Store(initialState: state) {
-                EmptyReducer()
-            },
-            language: .traditionalChinese
-        )
+        let view = MoreView(language: .traditionalChinese)
+            .environment(coordinator)
             .environment(\.locale, AppLanguage.traditionalChinese.locale)
             .frame(width: 393, height: 852)
 
         // Then
         assertSnapshot(of: view, as: .image)
+    }
+
+    /// 驗證深色外觀與最大字級時，「更多」分頁每個入口的標題、圖示與箭頭都看得到，畫面符合基準圖
+    ///
+    /// - Note: 最大字級的列會變高，高度加到 1600 露出全部入口
+    ///
+    /// - Parameter variant: 要驗證的外觀與字級
+    @Test("更多分頁入口清單的深色外觀與最大字級", arguments: SettingsAppearanceVariant.allCases)
+    func moreView_不同外觀與字級_入口都看得到(variant: SettingsAppearanceVariant) {
+        // Given
+        let coordinator = makeMoreCoordinator()
+
+        // When
+        let view = MoreView(language: .traditionalChinese)
+            .environment(coordinator)
+            .environment(\.locale, AppLanguage.traditionalChinese.locale)
+            .environment(\.colorScheme, variant.colorScheme)
+            .environment(\.dynamicTypeSize, variant.dynamicTypeSize)
+            .frame(width: 393, height: variant == .largestText ? 1_600 : 852)
+
+        // Then
+        assertSnapshot(
+            of: view,
+            as: .image(traits: UITraitCollection(userInterfaceStyle: variant.interfaceStyle)),
+            named: variant.rawValue
+        )
     }
 
     /// 驗證設定頁以預設偏好開啟時，依序顯示語言、AI 摘要、預設幣別、月度目標、App 鎖定與版本等區段，畫面符合基準圖
@@ -119,18 +140,10 @@ struct SnapshotMoreTests {
     @Test
     func appLockView_生物辨識解鎖_顯示解鎖鈕() {
         // Given
-        let state = AppLockFeature.State(
-            isBiometricUnlockEnabled: true,
-            isLocked: true,
-            biometryType: .faceID
-        )
+        let viewState = AppLockViewState(biometryKind: .faceID)
 
         // When
-        let view = AppLockView(
-            store: Store(initialState: state) {
-                EmptyReducer()
-            }
-        )
+        let view = AppLockView(viewState: viewState, send: { _ in })
             .environment(\.locale, AppLanguage.traditionalChinese.locale)
             .frame(width: 393, height: 852)
 
@@ -140,30 +153,50 @@ struct SnapshotMoreTests {
 
     /// 驗證 App 鎖定畫面在解鎖失敗後，於解鎖鈕上方顯示失敗說明，解鎖鈕維持可用樣式，畫面符合基準圖
     ///
-    /// - Note: 失敗狀態只設定 `unlockDidFail`，`isUnlocking` 維持 `false`，解鎖鈕為可用狀態
+    /// - Note: 只設定 `hasFailedAuthentication`，`isAuthenticating` 維持 `false`，解鎖鈕為可用狀態
     /// - Note: 解鎖鈕為 `.borderedProminent`，於 key window 渲染
     /// - Note: 尺寸為 iPhone 直向 393 × 852
     @Test
     func appLockView_解鎖失敗_顯示失敗訊息與重試鈕() {
         // Given
-        let state = AppLockFeature.State(
-            isBiometricUnlockEnabled: true,
-            isLocked: true,
-            unlockDidFail: true,
-            biometryType: .faceID
-        )
+        let viewState = AppLockViewState(biometryKind: .faceID, hasFailedAuthentication: true)
 
         // When
-        let view = AppLockView(
-            store: Store(initialState: state) {
-                EmptyReducer()
-            }
-        )
+        let view = AppLockView(viewState: viewState, send: { _ in })
             .environment(\.locale, AppLanguage.traditionalChinese.locale)
             .frame(width: 393, height: 852)
 
         // Then
         assertSnapshot(of: view, as: .image(drawHierarchyInKeyWindow: true))
+    }
+
+    /// 驗證深色外觀與最大字級時，App 鎖定畫面的標題、說明、失敗訊息與解鎖鈕都看得到，畫面符合基準圖
+    ///
+    /// - Note: 解鎖鈕為 `.borderedProminent`，於 key window 渲染
+    /// - Note: 最大字級的內容會換行，高度加到 1600 露出全部內容
+    ///
+    /// - Parameter variant: 要驗證的外觀與字級
+    @Test("App 鎖定畫面的深色外觀與最大字級", arguments: SettingsAppearanceVariant.allCases)
+    func appLockView_不同外觀與字級_文字都看得到(variant: SettingsAppearanceVariant) {
+        // Given
+        let viewState = AppLockViewState(biometryKind: .faceID, hasFailedAuthentication: true)
+
+        // When
+        let view = AppLockView(viewState: viewState, send: { _ in })
+            .environment(\.locale, AppLanguage.traditionalChinese.locale)
+            .environment(\.colorScheme, variant.colorScheme)
+            .environment(\.dynamicTypeSize, variant.dynamicTypeSize)
+            .frame(width: 393, height: variant == .largestText ? 1_600 : 852)
+
+        // Then
+        assertSnapshot(
+            of: view,
+            as: .image(
+                drawHierarchyInKeyWindow: true,
+                traits: UITraitCollection(userInterfaceStyle: variant.interfaceStyle)
+            ),
+            named: variant.rawValue
+        )
     }
 }
 
@@ -171,7 +204,7 @@ struct SnapshotMoreTests {
 
 extension SnapshotMoreTests {
 
-    /// 設定頁要驗證的外觀與字級
+    /// 更多分頁、設定頁與 App 鎖定畫面要驗證的外觀與字級
     enum SettingsAppearanceVariant: String, CaseIterable, Sendable {
 
         /// 深色外觀，字級不變
@@ -205,6 +238,20 @@ extension SnapshotMoreTests {
 // MARK: - Private Method
 
 private extension SnapshotMoreTests {
+
+    /// 建立還沒有開啟任何工具的更多分頁 Coordinator
+    ///
+    /// - Returns: 使用固定內容、不讀寫任何資料的 Coordinator
+    func makeMoreCoordinator() -> MoreCoordinator {
+        MoreCoordinator(
+            factories: .previewValue,
+            appVersion: "1.0",
+            legacyData: { .imported },
+            makeMigrationStatusModel: { MigrationStatusModel(fixed: MigrationStatusViewState()) },
+            navigate: { _ in },
+            preferencesChanged: { _ in }
+        )
+    }
 
     /// 建立從「更多」推入後的設定頁，寬度為 393
     ///

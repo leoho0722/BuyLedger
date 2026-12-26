@@ -5,7 +5,6 @@
 //  Created by Leo Ho on 2026/12/25.
 //
 
-import ComposableArchitecture
 import Foundation
 import Testing
 
@@ -44,11 +43,7 @@ struct SettingsServiceCaseTests {
         let goal = try #require(Decimal(string: text, locale: Locale(identifier: "en_US_POSIX")))
         var settings = SettingsSnapshot.default
         settings.monthlyProfitGoalTWD = goal
-        let service = withDependencies {
-            $0.userDefaultsStore = MockUserDefaultsStore()
-        } operation: {
-            SettingsService.liveValue
-        }
+        let service = SettingsService(userDefaultsStore: MockUserDefaultsStore())
 
         // When
         service.save(settings)

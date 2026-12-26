@@ -8,7 +8,7 @@
 import Foundation
 import SwiftData
 
-/// 費用項目主檔的讀寫與 record、domain 值的轉換，由 `LookupService.liveValue` 呼叫
+/// 費用項目主檔的讀寫與 record、domain 值的轉換，由 `LookupService.swiftData(database:)` 呼叫
 enum FeeItemRecords {
 
 }

@@ -40,14 +40,14 @@ struct CampaignSectionList: View {
     /// 要呈現的頂層日期區段，依日期由新到舊排序
     let sections: [CampaignDateSection]
 
-    /// 目前選取的開團識別值綁定，供原生分欄導覽使用
-    let selection: Binding<Campaign.ID?>
+    /// 清單的原生選取，由持有導覽的父層提供
+    let selection: ListSelection
 
     // MARK: - Body
 
     /// 依序呈現各頂層區段的列表容器；標題為無背景的列，每筆開團為原生選取列並承載卡片外觀
     var body: some View {
-        List(selection: selection) {
+        List(selection: selection.binding) {
             if isOrderReadFailed {
                 ordersLoadFailureRow
             }
@@ -192,15 +192,17 @@ private extension CampaignSectionList {
 
     /// 建立單一開團列，點擊更新原生選取，長按可編輯或刪除；卡片外觀由列背景承擔
     ///
+    /// 選取的列外觀和其他列相同，只以選取特徵讓輔助技術辨識
+    ///
     /// - Parameters:
     ///   - campaign: 對應的開團
     ///   - position: 開團在子群組卡片中的位置
     /// - Returns: 開團列 view
     func campaignRow(_ campaign: CampaignListItem, position: BLCardRowPosition) -> some View {
-        let isSelected = selection.wrappedValue == campaign.id
+        let isSelected = selection.current == campaign.id
 
         return NavigationLink(value: campaign.id) {
-            rowContent(campaign, isSelected: isSelected)
+            rowContent(campaign)
         }
         .buttonStyle(.plain)
         .accessibilityIdentifier(BLAccessibilityID.Campaigns.row(campaignID: campaign.id))
@@ -213,13 +215,11 @@ private extension CampaignSectionList {
         .listRowBackground(CampaignCardRowBackground(position: position))
     }
 
-    /// 建立開團列卡片內部內容，目前詳情的開團在內容後方以淡品牌色圓角底標示
+    /// 建立開團列卡片內部內容
     ///
-    /// - Parameters:
-    ///   - campaign: 對應的開團
-    ///   - isSelected: 是否為目前詳情對應的開團
+    /// - Parameter campaign: 對應的開團
     /// - Returns: 開團列內容 view
-    func rowContent(_ campaign: CampaignListItem, isSelected: Bool) -> some View {
+    func rowContent(_ campaign: CampaignListItem) -> some View {
         CampaignRow(
             campaign: campaign,
             dateText: isShowingOpenDate ? openDateText(campaign) : nil
@@ -227,14 +227,6 @@ private extension CampaignSectionList {
         .padding(.horizontal, LKSpacing.spacing16)
         .padding(.vertical, LKSpacing.spacing12)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background {
-            if isSelected {
-                // 內縮後圓角與卡片同心，角落不超出卡片
-                LKShape.md
-                    .inset(by: LKSpacing.spacing4)
-                    .fill(LKColor.brand.opacity(LKOpacity.opacitySelectedLayer))
-            }
-        }
         .contentShape(Rectangle())
     }
 
@@ -308,7 +300,7 @@ private func sectionListPreview(_ viewState: CampaignListViewState) -> some View
                 onEdit: { _ in },
                 onRetry: {},
                 sections: sections,
-                selection: .constant(nil)
+                selection: ListSelection(read: { nil }, write: { _ in })
             )
         }
     }

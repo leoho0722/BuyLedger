@@ -13,6 +13,8 @@ final class OrderEditDateRowUITests: BLUITestCase {
 
     // MARK: - Properties
 
+    // spectra-scenario: app-localization / The order editor shows the timestamp in the environment's time zone
+    // spectra-scenario: test-guard-effectiveness / Order date row is guarded by a UI test
     /// 驗證編輯既有訂單時有訂購日期列，頁尾時間戳為訂購日期：2026/04/30 00:00:00
     ///
     /// - Throws: 必要的 UI 操作或編輯表單未就緒時丟出 UITestError.stopped

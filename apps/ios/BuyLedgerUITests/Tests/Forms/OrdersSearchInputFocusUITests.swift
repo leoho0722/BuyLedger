@@ -55,6 +55,29 @@ final class OrdersSearchInputFocusUITests: BLUITestCase {
         XCTAssertEqual(field.value as? String, "林書", "訂單清單搜尋應從尾端接續輸入")
     }
 
+    // spectra-scenario: shared-presentation-store / Composing Zhuyin text
+    /// 驗證在訂單清單的搜尋欄逐鍵組字並選字後，欄位是選定的字，游標停在它之後
+    ///
+    /// - Throws: 搜尋欄不可互動時丟出 UITestError.stopped，系統未提供注音按鍵時丟出 XCTSkip
+    func testTapLeftToFocus_訂單搜尋逐鍵注音組字_顯示候選字並接續輸入() throws {
+        // Given
+        let app = try launch(LaunchOptions(seed: .fullOrders))
+        _ = try OrdersScreen(app: app).open()
+        let field = try app.hittableSearchField()
+        try field.tapLeftToFocus(in: app, dx: 0.12)
+        try app.requireZhuyinKeys()
+
+        // When
+        try app.composeZhuyinCandidate()
+        field.typeText("X")
+
+        // Then
+        _ = Polling.wait(timeout: 3) {
+            field.value as? String == "小X"
+        }
+        XCTAssertEqual(field.value as? String, "小X", "組字不應中斷，游標應停在候選字之後")
+    }
+
     /// 驗證客戶深連結以客戶名稱取代搜尋文字後，欄位值為「林書宇」，從左側聚焦輸入「小」，欄位值為「林書宇小」
     ///
     /// - Throws: 搜尋欄不可互動或深連結未抵達訂單清單時丟出 UITestError.stopped

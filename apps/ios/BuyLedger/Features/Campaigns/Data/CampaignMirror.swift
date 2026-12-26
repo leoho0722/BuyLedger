@@ -12,8 +12,23 @@ struct CampaignMirror: Sendable {
 
     // MARK: - Properties
 
-    /// 兩個資料庫的開團 Service
-    let pair: MirroredPair<CampaignService>
+    /// 兩個資料庫的開團讀取
+    let pair: MirroredPair<Reads>
+}
+
+// MARK: - Nested Types
+
+extension CampaignMirror {
+
+    /// 一個資料庫要比較的讀取
+    struct Reads: Sendable {
+
+        /// 讀取全部開團
+        let fetchCampaigns: CampaignService.FetchCampaigns
+
+        /// 讀取全部開團的提醒
+        let fetchReminderLinks: CampaignService.FetchReminderLinks
+    }
 }
 
 // MARK: - Init
@@ -31,13 +46,17 @@ extension CampaignMirror {
         environment: KotlinReference<SharedEnvironment>,
         mirroring: LedgerMirroring
     ) {
-        let adapter = SharedCampaignAdapter(
-            environment: environment,
-            writeRunner: mirroring.writeRunner
-        )
+        let legacy = CampaignService.swiftData(database: database)
+        let shared = SharedCampaignReader(environment: environment)
         pair = MirroredPair(
-            legacy: .swiftData(database: database),
-            shared: adapter.service,
+            legacy: Reads(
+                fetchCampaigns: legacy.fetchCampaigns,
+                fetchReminderLinks: legacy.fetchReminderLinks
+            ),
+            shared: Reads(
+                fetchCampaigns: shared.fetchCampaigns,
+                fetchReminderLinks: shared.fetchReminderLinks
+            ),
             mirroring: mirroring
         )
     }
@@ -51,12 +70,12 @@ extension CampaignMirror {
     var readProbes: [LedgerReadProbe] {
         [
             pair.readProbe("fetchCampaigns", describing: describe(campaigns:)) {
-                service throws(PersistenceError) in
-                try await service.fetchCampaigns()
+                reads throws(PersistenceError) in
+                try await reads.fetchCampaigns()
             },
             pair.readProbe("fetchReminderLinks", describing: describe(reminderLinks:)) {
-                service throws(PersistenceError) in
-                try await service.fetchReminderLinks()
+                reads throws(PersistenceError) in
+                try await reads.fetchReminderLinks()
             },
         ]
     }

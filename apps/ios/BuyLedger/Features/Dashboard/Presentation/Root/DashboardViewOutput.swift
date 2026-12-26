@@ -14,9 +14,6 @@ enum DashboardViewOutput: Equatable, Sendable {
     ///
     /// - Parameter destination: 要前往的目的地
     case navigate(AppDestination)
-
-    /// 畫面出現或使用者重試，父層要重新載入其他畫面共用的資料
-    case refreshRequested
 }
 
 // MARK: - Init
@@ -30,9 +27,6 @@ extension DashboardViewOutput {
         switch output.sealedType() {
         case .navigate(let navigate):
             self = .navigate(AppDestination(navigate.value.destination))
-
-        case .refreshRequested:
-            self = .refreshRequested
         }
     }
 }

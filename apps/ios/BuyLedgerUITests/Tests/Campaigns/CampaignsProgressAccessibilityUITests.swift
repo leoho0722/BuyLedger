@@ -11,6 +11,8 @@ import XCTest
 @MainActor
 final class CampaignsProgressAccessibilityUITests: BLUITestCase {
 
+    // spectra-scenario: system-component-preference / Progress view announces its value
+    // spectra-scenario: ui-test-element-identity / Merging is not weakened for testability
     /// 驗證正體中文下，四月韓國團列標籤依序含到貨、0/3、收款與 $11,800
     ///
     /// - Throws: 開團列或測試前置條件未就緒時丟出測試錯誤

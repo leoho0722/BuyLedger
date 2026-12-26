@@ -7,11 +7,13 @@ import com.leoho.buyledger.shared.coremodel.Campaign
 import com.leoho.buyledger.shared.coremodel.LedgerOrder
 import com.leoho.buyledger.shared.coremodel.NameCollator
 import com.leoho.buyledger.shared.data.LedgerQuerySource
+import com.leoho.buyledger.shared.domain.activeOrderCount
 import com.leoho.buyledger.shared.presentation.Destination
 import com.leoho.buyledger.shared.presentation.Effect
 import com.leoho.buyledger.shared.presentation.EffectKey
 import com.leoho.buyledger.shared.presentation.Next
 import com.leoho.buyledger.shared.presentation.Reducer
+import com.leoho.buyledger.shared.presentation.orderedit.OrderEditSeed
 import com.leoho.buyledger.shared.presentation.reloadLedger
 import com.leoho.buyledger.shared.presentation.statistics.StatisticsInputs
 import com.leoho.buyledger.shared.presentation.statistics.StatisticsLedger
@@ -45,6 +47,8 @@ internal enum class DashboardEffectKey : EffectKey {
 /**
  * 總覽頁的邏輯：訂閱帳本、月目標與環境事件，任何一項改變時以當時的時間與曆法重新計算
  *
+ * 所在的分頁離開畫面時，已經顯示的統計等回到畫面才重新計算；進行中的訂單筆數照常更新
+ *
  * 訂閱與計算是不同的副作用：計算失敗時訂閱還在，之後的變更照常更新畫面
  *
  * @property orders 全部訂單的查詢
@@ -72,6 +76,7 @@ internal class DashboardReducer(
      */
     override fun initialState(): DashboardState = DashboardState(
         content = DashboardContent.Loading,
+        activeOrderCount = 0,
         inputs = StatisticsInputs(),
         monthlyGoalTwd = preferences.current().monthlyProfitGoalTwd,
     )
@@ -90,6 +95,7 @@ internal class DashboardReducer(
         Started -> Next(state, effects = observeEverything(state.monthlyGoalTwd))
         is LedgerReceived -> recalculate(
             state.copy(
+                activeOrderCount = intent.ledger.orders.activeOrderCount(),
                 inputs = state.inputs.copy(ledger = intent.ledger, isReloadNeeded = intent.isCampaignReadFailed),
             ),
         )
@@ -98,17 +104,24 @@ internal class DashboardReducer(
         is OverviewCalculated -> Next(
             state.copy(
                 content = intent.overview,
-                inputs = state.inputs.copy(calendarSettings = intent.calendarSettings),
+                inputs = state.inputs.copy(
+                    calendarSettings = intent.calendarSettings,
+                    tab = state.inputs.tab.finishingCatchUp(),
+                ),
             ),
         )
         DashboardLoadFailed -> Next(afterFailure(state.copy(inputs = state.inputs.copy(isReloadNeeded = true))))
-        DashboardCalculationFailed -> Next(afterFailure(state))
-        DashboardIntent.ScreenAppeared, DashboardIntent.RetryRequested -> refresh(state)
+        DashboardCalculationFailed ->
+            Next(afterFailure(state.copy(inputs = state.inputs.copy(tab = state.inputs.tab.finishingCatchUp()))))
+        DashboardIntent.ScreenAppeared -> refresh(state, isCatchUpRunning = state.inputs.tab.isCatchingUp)
+        DashboardIntent.RetryRequested -> refresh(state, isCatchUpRunning = false)
+        is DashboardIntent.TabVisibilityChanged -> changeVisibility(state, intent.isVisible)
         is DashboardIntent.CampaignTapped -> navigate(
             state,
             state.inputs.ledger?.destinationOfCampaign(intent.name) ?: Destination.AllCampaigns,
         )
-        DashboardIntent.NewOrderTapped -> navigate(state, Destination.NewOrder)
+        DashboardIntent.NewOrderTapped ->
+            navigate(state, Destination.OrderForm(OrderEditSeed.New(campaignName = null)))
         DashboardIntent.AllOrdersTapped -> navigate(state, Destination.AllOrders)
     }
 
@@ -116,13 +129,23 @@ internal class DashboardReducer(
      * 以目前的帳本內容重新計算
      *
      * @param state 目前的狀態
-     * @return 還沒讀到訂單時不計算；沒有任何訂單時直接換成首次使用的內容
+     * @return 還沒讀到訂單時不計算；沒有任何訂單時直接換成首次使用的內容；不在畫面上而且已經有統計時取消進行中的
+     * 計算並記下略過
      */
     private fun recalculate(state: DashboardState): Next<DashboardState, DashboardIntent, DashboardOutput> {
         val ledger = state.inputs.ledger ?: return Next(state)
         if (ledger.orders.isEmpty()) {
             return Next(
-                state.copy(content = DashboardContent.Onboarding),
+                state.copy(
+                    content = DashboardContent.Onboarding,
+                    inputs = state.inputs.copy(tab = state.inputs.tab.finishingCatchUp()),
+                ),
+                effects = listOf(Effect.Cancel(DashboardEffectKey.CALCULATE)),
+            )
+        }
+        if (!state.inputs.tab.isVisible && state.content is DashboardContent.Overview) {
+            return Next(
+                state.copy(inputs = state.inputs.copy(tab = state.inputs.tab.deferringCalculation())),
                 effects = listOf(Effect.Cancel(DashboardEffectKey.CALCULATE)),
             )
         }
@@ -130,16 +153,42 @@ internal class DashboardReducer(
     }
 
     /**
-     * 畫面出現或使用者重試：上次讀取失敗時重新讀取訂單與開團，讀到過的內容以目前的時間重新計算，並通知父層
+     * 所在的分頁顯示或離開畫面
      *
      * @param state 目前的狀態
+     * @param isVisible 分頁是否在畫面上
+     * @return 回到畫面而且離開期間略過了計算時重新計算
+     */
+    private fun changeVisibility(
+        state: DashboardState,
+        isVisible: Boolean,
+    ): Next<DashboardState, DashboardIntent, DashboardOutput> {
+        val tab = state.inputs.tab
+        val changed = state.copy(inputs = state.inputs.copy(tab = tab.changingVisibility(isVisible)))
+        return if (isVisible && tab.isCalculationDeferred) recalculate(changed) else Next(changed)
+    }
+
+    /**
+     * 畫面出現或使用者重試：上次讀取失敗時重新讀取訂單與開團，讀到過的內容以目前的時間重新計算
+     *
+     * @param state 目前的狀態
+     * @param isCatchUpRunning 補算是否還在進行；是的話不重新啟動計算
      * @return 顯示讀取失敗時回到載入中，否則保留原本的內容
      */
-    private fun refresh(state: DashboardState): Next<DashboardState, DashboardIntent, DashboardOutput> {
+    private fun refresh(
+        state: DashboardState,
+        isCatchUpRunning: Boolean,
+    ): Next<DashboardState, DashboardIntent, DashboardOutput> {
         val content = if (state.content == DashboardContent.Failed) DashboardContent.Loading else state.content
-        val next = recalculate(
-            state.copy(content = content, inputs = state.inputs.copy(isReloadNeeded = false)),
+        val shown = state.copy(
+            content = content,
+            inputs = state.inputs.copy(
+                isReloadNeeded = false,
+                tab = state.inputs.tab.changingVisibility(isVisible = true),
+            ),
         )
+        val next: Next<DashboardState, DashboardIntent, DashboardOutput> =
+            if (isCatchUpRunning) Next(shown) else recalculate(shown)
         val reloads = if (state.inputs.isReloadNeeded) {
             listOf(
                 reloadLedger<DashboardIntent>(
@@ -151,11 +200,7 @@ internal class DashboardReducer(
         } else {
             emptyList()
         }
-        return Next(
-            next.state,
-            effects = next.effects + reloads,
-            outputs = listOf(DashboardOutput.RefreshRequested),
-        )
+        return Next(next.state, effects = next.effects + reloads)
     }
 
     /**

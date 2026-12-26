@@ -10,9 +10,6 @@
 /// UI 測試載入失敗的資料來源
 enum BLUITestLoadSource: String, Sendable {
 
-    /// 訂單資料
-    case orders
-
     /// 開團資料
     case campaigns
 

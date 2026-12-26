@@ -13,6 +13,9 @@ struct OrderSourceAddFormSheet: View {
 
     // MARK: - Properties
 
+    /// App 語言的 `locale`，用來解析朗讀的文字
+    @Environment(\.locale) private var locale
+
     /// 訂單來源管理共用 Store 的宿主，提供表單的值、焦點與輸入元件的綁定
     let host: OrderSourceManagementStoreFactory.Host
 
@@ -41,6 +44,10 @@ struct OrderSourceAddFormSheet: View {
             closing: .byCaller(isSaving: form.isSaving),
             onCancel: { send(OrderSourceManagementIntent.CancelButtonTapped.shared) },
             onDiscardChanges: { send(OrderSourceManagementIntent.DiscardConfirmed.shared) },
+            problemNotice: form.problem?.notice(
+                saveFailedMessage: form.saveFailedMessage,
+                locale: locale
+            ),
             problem: {
                 if let problem = form.problem {
                     LookupFormProblemSection(
@@ -51,10 +58,6 @@ struct OrderSourceAddFormSheet: View {
                 }
             },
             onSubmit: { send(OrderSourceManagementIntent.SaveButtonTapped.shared) }
-        )
-        .lookupFormProblemAnnouncement(
-            for: form.problem,
-            saveFailedMessage: form.saveFailedMessage
         )
     }
 }

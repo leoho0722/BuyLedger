@@ -91,10 +91,9 @@ class OrderLedgerTest {
         assertEquals(listOf("photo A"), photos)
     }
 
-    // spectra-scenario: shared-ledger-database / Saving an unchanged order from Swift
-    /** 驗證 Swift 把日期換算成少 1 毫秒、商品識別碼換了大小寫時仍視為沒有改過，存回後日期與識別碼都和原本相同 */
+    /** 驗證商品識別碼換了大小寫時仍視為沒有改過，存回後識別碼和原本相同 */
     @Test
-    fun saveOrder_日期差1毫秒而商品識別碼大小寫不同_存回後內容不變() = runTest {
+    fun saveOrder_商品識別碼大小寫不同_存回後內容不變() = runTest {
         // Given
         handle.create(temporary.location)
         val lowercased = rawOrder("A1").copy(items = listOf(RawOrderItem("ab-1", "item", 1, "10")))
@@ -102,8 +101,8 @@ class OrderLedgerTest {
         val stored = listOf(lowercased, uppercased)
         stored.forEach { ledger.createOrder(StagedOrder(it, emptyList())) }
         val converted = listOf(
-            lowercased.copy(dateEpochMillis = lowercased.dateEpochMillis - 1, items = lowercased.items.withIds("AB-1")),
-            uppercased.copy(dateEpochMillis = uppercased.dateEpochMillis - 1, items = uppercased.items.withIds("ab-2")),
+            lowercased.copy(items = lowercased.items.withIds("AB-1")),
+            uppercased.copy(items = uppercased.items.withIds("ab-2")),
         )
 
         // When
@@ -117,14 +116,14 @@ class OrderLedgerTest {
         assertEquals(OrdersReadResult.Loaded(stored), ledger.fetchOrders())
     }
 
-    /** 驗證日期相差 2 毫秒時三個帶基底的寫入都視為已經改過；使用者改了日期時存成新的日期 */
+    /** 驗證日期相差 1 毫秒時三個帶基底的寫入都視為已經改過；使用者改了日期時存成新的日期 */
     @Test
-    fun 帶基底的寫入_日期差2毫秒_視為已經改過() = runTest {
+    fun 帶基底的寫入_日期差1毫秒_視為已經改過() = runTest {
         // Given
         handle.create(temporary.location)
         val order = rawOrder("A1")
         ledger.createOrder(StagedOrder(order, emptyList()))
-        val outdated = order.copy(dateEpochMillis = order.dateEpochMillis - 2)
+        val outdated = order.copy(dateEpochMillis = order.dateEpochMillis - 1)
         val staged = StagedOrder(outdated, emptyList())
 
         // When

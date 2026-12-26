@@ -7,16 +7,16 @@
 
 #if DEBUG
 
-import BuyLedgerShared
+import BuyLedgerSharedDebugSupport
 import KotlinRuntime
 
-/// 依啟動參數決定共用 Store 的帳本查詢要不要失敗，和 TCA 畫面使用同一個 `-BLUITestLoadFailure`
-final class BLUITestLedgerQueryFault: KotlinBase, LedgerQueryFault {
+/// 依啟動參數 `-BLUITestLoadFailure` 決定共用 Store 的帳本查詢要不要失敗
+final class BLUITestLedgerQueryFault: KotlinBase, SharedDebugSupport.LedgerQueryFault {
 
     // MARK: - Properties
 
     /// 要失敗的查詢，其他查詢照常讀取
-    private let failingTarget: LedgerQueryTarget
+    private let failingTarget: SharedDebugSupport.LedgerQueryTarget
 
     /// 只讓第一次讀取失敗的關卡；每次都失敗時為 `nil`
     private let firstReadGate: BLUITestFirstReadGate?
@@ -67,7 +67,7 @@ final class BLUITestLedgerQueryFault: KotlinBase, LedgerQueryFault {
     /// - Parameter target: 要執行的讀取
     /// - Returns: 這次讀取是否失敗
     /// - Throws: 等待途中被取消時丟出錯誤
-    func shouldFail(target: LedgerQueryTarget) async throws -> Bool {
+    func shouldFail(target: SharedDebugSupport.LedgerQueryTarget) async throws -> Bool {
         guard target == failingTarget, firstReadGate?.consumeFailure() ?? true else {
             return false
         }

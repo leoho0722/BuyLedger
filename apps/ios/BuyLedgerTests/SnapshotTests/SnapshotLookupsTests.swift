@@ -236,6 +236,7 @@ struct SnapshotLookupsTests {
             isDirty: true,
             canSubmit: true,
             closing: .byCaller(isSaving: false),
+            problemNotice: nil,
             problem: {
                 LookupFormProblemSection(
                     problem: .saveFailed,

@@ -273,6 +273,7 @@ struct LegacyStoreUnavailableTests {
     }
 
     // spectra-scenario: primary-store-switch / SwiftData cannot be opened before the switch
+    // spectra-scenario: honest-state-feedback / Volatile fallback is never presented as normal operation
     /// 驗證還沒切換而 SwiftData 打不開時，要求先復原它，不匯入也不顯示主內容
     ///
     /// - Parameter hasLaunchedBefore: 之前是否啟動過，狀態檔已經記著以 SwiftData 為主

@@ -7,8 +7,6 @@
 
 import BuyLedgerShared
 import BuyLedgerSharedPresentation
-import ComposableArchitecture
-import Foundation
 
 /// 建立設定頁的共用 Store 與承接它的 handle
 struct SettingsStoreFactory: Sendable {
@@ -17,7 +15,7 @@ struct SettingsStoreFactory: Sendable {
 
     /// 建立一個新的 handle，Store 建立時就讀取保存的偏好與可選幣別；在主執行緒呼叫
     ///
-    /// - Parameter appVersion: 設定頁要呈現的 App 版本
+    /// - Parameter request: 設定頁要呈現的內容中，由 App 提供的部分
     /// - Returns: 新的 handle，由移除元素的父層關閉
     var make: Make
 }
@@ -28,21 +26,14 @@ extension SettingsStoreFactory {
 
     /// 以共用物件建立正式的工廠
     ///
-    /// - Parameters:
-    ///   - environment: App 的共用物件
-    ///   - locale: 目前系統語言，系統驗證對話框的理由文字使用它，不使用 App 的語言偏好
-    init(environment: KotlinReference<SharedEnvironment>, locale: Locale) {
-        self.init(make: { appVersion in
-            // 由 reducer 呼叫，reducer 在主執行緒執行但沒有標記 actor
+    /// - Parameter environment: App 的共用物件
+    init(environment: KotlinReference<SharedEnvironment>) {
+        self.init(make: { request in
+            // 由 Coordinator 在主執行緒呼叫，`Make` 沒有標記 actor
             MainActor.assumeIsolated {
                 let facade = environment.object.makeSettingsStore(
-                    authenticationReason: AppLanguage.resolve(
-                        "settings.preference.label.authenticateUnlockApp",
-                        locale: locale
-                    ),
-                    appVersion: appVersion,
-                    // App 啟動時一定建立遷移引擎，狀態頁一定有內容
-                    showsMigrationStatusEntry: true
+                    appVersion: request.appVersion,
+                    legacyData: request.legacyData.sharedState
                 )
                 return SharedStoreHandle(source: Self.source(of: facade))
             }
@@ -53,6 +44,16 @@ extension SettingsStoreFactory {
 // MARK: - Nested Types
 
 extension SettingsStoreFactory {
+
+    /// 建立 Store 時決定的內容，之後不會改變
+    struct Request: Equatable, Sendable {
+
+        /// 設定頁要呈現的 App 版本
+        let appVersion: String
+
+        /// 裝置上舊資料的狀態，沒有舊資料時不顯示資料遷移狀態頁的入口
+        let legacyData: LegacyDataState
+    }
 
     /// 設定頁的 handle 型別
     typealias Handle = SharedStoreHandle<
@@ -76,30 +77,14 @@ extension SettingsStoreFactory {
     >
 
     /// `make` 的函式型別
-    typealias Make = @Sendable (_ appVersion: String) -> Handle
+    typealias Make = @Sendable (_ request: Request) -> Handle
 }
 
-// MARK: - DependencyKey
+// MARK: - Computed Properties
 
-extension SettingsStoreFactory: DependencyKey {
+#if DEBUG
 
-    // 沒有宣告 `testValue`：測試沒有覆寫就取用時，預設實作回報問題
-
-    /// 正式 App 以共用物件建立 Store
-    ///
-    /// - Note: 必須是 computed property，測試才能用 `withDependencies` 換掉共用物件
-    static var liveValue: Self {
-        @Dependency(\.sharedEnvironment) var environment
-        @Dependency(\.locale) var locale
-        guard let environment else {
-            fatalError(
-                "sharedEnvironment must be injected before SettingsStoreFactory.liveValue."
-            )
-        }
-        return Self(environment: environment, locale: locale)
-    }
-
-    #if DEBUG
+extension SettingsStoreFactory {
 
     /// Preview 顯示固定的偏好，不建立 Store 也不讀寫 `UserDefaults`
     static var previewValue: Self {
@@ -107,28 +92,18 @@ extension SettingsStoreFactory: DependencyKey {
             RuntimeEnvironment.allowsPreviewStub,
             "SettingsStoreFactory.previewValue 只能在 Preview、UI Test 或單元測試中使用"
         )
-        return Self(make: { appVersion in
+        return Self(make: { request in
             MainActor.assumeIsolated {
                 var viewState = SettingsViewState.sample
-                viewState.appVersion = appVersion
+                viewState.appVersion = request.appVersion
+                viewState.showsMigrationStatusEntry = request.legacyData != .absent
                 return Handle(fixed: viewState)
             }
         })
     }
-
-    #endif
 }
 
-// MARK: - DependencyValues
-
-extension DependencyValues {
-
-    /// 供父功能放入設定頁元素時建立 Store
-    var settingsStoreFactory: SettingsStoreFactory {
-        get { self[SettingsStoreFactory.self] }
-        set { self[SettingsStoreFactory.self] = newValue }
-    }
-}
+#endif
 
 // MARK: - Private Method
 

@@ -27,11 +27,13 @@ import kotlinx.coroutines.flow.updateAndGet
  * @param T 查詢讀到的內容型別
  * @param scope 讀取執行的範圍；取消之後不再讀取
  * @property changes 帳本內容的變更序號
+ * @property isComplete 讀到的內容是否完整；部分失敗的內容仍會送給訂閱者，但 [reloadAfterFailure] 會再讀一次
  * @property load 讀取一次；丟出例外時結果是 [PersistenceFailure.FetchFailed]
  */
 public class LedgerQuery<T : Any>(
     private val changes: LedgerChanges,
     scope: CoroutineScope,
+    private val isComplete: (T) -> Boolean = { true },
     private val load: suspend () -> PersistenceResult<T>,
 ) : LedgerQuerySource<T> {
 
@@ -69,6 +71,16 @@ public class LedgerQuery<T : Any>(
     /** 讓共用的讀取再讀一次；沒有訂閱者時不讀取 */
     override fun reload() {
         reloads.update { it + 1 }
+    }
+
+    /** 最近一次讀取失敗或內容不完整時再讀一次；還沒有結果或沒有訂閱者時不讀取 */
+    override fun reloadAfterFailure() {
+        val needsReload = when (val content = reads.replayCache.lastOrNull()?.content) {
+            null -> false
+            is PersistenceResult.Failure -> true
+            is PersistenceResult.Success -> !isComplete(content.value)
+        }
+        if (needsReload) reload()
     }
 
     /**

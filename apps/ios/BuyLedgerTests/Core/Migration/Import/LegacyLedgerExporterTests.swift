@@ -8,7 +8,6 @@
 import BuyLedgerShared
 import BuyLedgerSharedData
 import BuyLedgerSharedMigration
-import Dependencies
 import Foundation
 import SwiftData
 import Testing
@@ -65,6 +64,34 @@ struct LegacyLedgerExporterTests {
         try directory.remove()
     }
 
+    /// 驗證 SwiftData 沒有保存商品的識別值，匯入後每一項商品各有不同的識別值
+    ///
+    /// - Throws: 建立資料、使用共用資料庫或刪除目錄失敗時丟出錯誤
+    @Test
+    func run_訂單有多項商品_每一項各有不同的識別值() async throws {
+        // Given
+        let container = try makeContainer(
+            inserting: ["A0001", "A0002"].map { id in
+                OrderRecord(order: makeOrder(id, currency: .jpy, photos: []))
+            }
+        )
+        let directory = try TemporaryLedgerDirectory()
+        let environment = SharedLedgerTestSupport.makeEnvironment(in: directory)
+
+        // When
+        let result = await makeExporter(makeDatabase(container), in: directory).run(
+            with: KotlinReference(environment.makeLegacyImportSession())
+        )
+
+        // Then
+        #expect(result.outcome == .completed)
+        let itemIDs = try storedValues("SELECT id FROM OrderItem", in: directory)
+        #expect(itemIDs.count == 4)
+        #expect(Set(itemIDs).count == 4)
+        try await environment.close()
+        try directory.remove()
+    }
+
     // spectra-scenario: legacy-store-import / The user edits an order during the import
     /// 驗證讀出帳本之後才修改與新增的訂單不在這次匯入內，匯入仍然完成，修改留在 SwiftData
     ///
@@ -116,7 +143,7 @@ struct LegacyLedgerExporterTests {
     /// 驗證讀出帳本之後的存檔不等匯入，沒有寫進共用資料庫的這一筆在匯入完成後仍是疑點
     ///
     /// - Throws: 建立資料、使用共用資料庫或刪除目錄失敗時丟出錯誤
-    @Test
+    @Test(.timeLimit(.hangLimit))
     func run_讀出帳本之後存檔_匯入完成後仍有疑點() async throws {
         // Given
         let container = try makeContainer(
@@ -337,7 +364,7 @@ private extension LegacyLedgerExporterTests {
         _ database: any BuyLedgerDatabaseProtocol,
         in directory: TemporaryLedgerDirectory
     ) -> LegacyLedgerExporter {
-        let uuid = UUIDGenerator.incrementing
+        let identifiers = UUIDSequence()
         return LegacyLedgerExporter(
             database: database,
             coordinator: LedgerWriteCoordinator(
@@ -349,7 +376,7 @@ private extension LegacyLedgerExporterTests {
                 ),
                 writeBackPriority: .userInitiated
             ),
-            makeUUID: { uuid() },
+            makeUUID: { identifiers.next() },
             appVersion: "2.7.0 (1)"
         )
     }

@@ -7,12 +7,14 @@ import com.leoho.buyledger.shared.presentation.statistics.StatisticsInputs
  * 總覽頁的狀態
  *
  * @property content 畫面要顯示的內容
+ * @property activeOrderCount 進行中的訂單筆數，不限本月；讀到訂單時立刻更新，總覽不在畫面上時也是，供訂單分頁的徽章使用
  * @property inputs 計算使用的帳本內容與曆法，只給 reducer 使用
  * @property monthlyGoalTwd 計算使用的月目標，正規化十進位字串，`0` 代表未設定；只給 reducer 使用
  */
 @ConsistentCopyVisibility
 public data class DashboardState internal constructor(
     val content: DashboardContent,
+    val activeOrderCount: Int,
     internal val inputs: StatisticsInputs,
     internal val monthlyGoalTwd: String,
 ) {
@@ -21,8 +23,10 @@ public data class DashboardState internal constructor(
      * 建立只有畫面內容的狀態，供平台的預覽與測試使用
      *
      * @param content 畫面要顯示的內容
+     * @param activeOrderCount 進行中的訂單筆數
      */
-    public constructor(content: DashboardContent) : this(content, StatisticsInputs(), monthlyGoalTwd = "0")
+    public constructor(content: DashboardContent, activeOrderCount: Int) :
+        this(content, activeOrderCount, StatisticsInputs(), monthlyGoalTwd = "0")
 }
 
 /** 總覽頁顯示的內容 */
@@ -127,7 +131,6 @@ public data class OngoingCampaignItem(
  *
  * @property id 訂單編號
  * @property customerName 客戶名稱
- * @property customerInitials 顯示在頭像上的姓名縮寫
  * @property status 訂單狀態
  * @property orderedAtEpochMillis 訂單日期 (Unix 毫秒)
  * @property itemSummary 商品摘要，每項商品一行「名稱 x數量」；沒有商品時為 `null`，替代文字由畫面決定
@@ -138,7 +141,6 @@ public data class OngoingCampaignItem(
 public data class RecentOrderItem(
     val id: String,
     val customerName: String,
-    val customerInitials: String,
     val status: OrderStatus,
     val orderedAtEpochMillis: Long,
     val itemSummary: String?,

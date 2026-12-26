@@ -7,7 +7,7 @@
 
 import Foundation
 
-/// 唯讀列舉 App 正式原始碼，收集服務宣告並執行服務擁有權的三條守門規則
+/// 唯讀列舉 App 正式原始碼，收集服務宣告並執行服務擁有權的兩條守門規則
 enum ServiceOwnershipScanner {}
 
 // MARK: - Computed Properties
@@ -25,7 +25,7 @@ extension ServiceOwnershipScanner {
 
 extension ServiceOwnershipScanner {
 
-    /// 唯讀列舉正式原始碼並執行三條服務守門規則
+    /// 唯讀列舉正式原始碼並執行兩條服務守門規則
     ///
     /// - Parameter root: App 正式原始碼根目錄
     /// - Returns: 服務清單與違規，不會寫入檔案
@@ -60,10 +60,10 @@ extension ServiceOwnershipScanner {
         return try scan(files: files)
     }
 
-    /// 清空非程式碼文字後，收集服務並檢查擁有權、資料庫服務數量與訂單端的主檔目錄寫入權
+    /// 清空非程式碼文字後，收集服務並檢查擁有權與資料庫服務數量
     ///
     /// - Parameter files: 正式原始碼或測試建立的片段
-    /// - Returns: 服務清單與三條規則的違規
+    /// - Returns: 服務清單與兩條規則的違規
     /// - Throws: 沒有適用的服務宣告時丟出 `noServiceDeclarations`
     static func scan(
         files: [ServiceOwnershipModels.SourceFile]
@@ -86,9 +86,6 @@ extension ServiceOwnershipScanner {
             ),
             duplicateDatabaseServices: ServiceOwnershipRules.duplicateDatabaseServices(
                 in: services
-            ),
-            writableLookupCatalogs: ServiceOwnershipRules.writableLookupCatalogReferences(
-                in: sources
             )
         )
     }

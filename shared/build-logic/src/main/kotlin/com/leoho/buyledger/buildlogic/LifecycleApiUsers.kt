@@ -13,8 +13,12 @@ internal object LifecycleApiUsers {
     /** 宣告這個標註的模組；可以標示自己的函式，但不可以在內部使用而不標示出來 */
     private const val OWNER = ":data"
 
-    /** 可以任意使用這個標註的模組路徑 */
-    private val allowedModules = setOf(":migration")
+    /**
+     * 可以任意使用這個標註的模組路徑
+     *
+     * `:debug-support` 替 UI 測試建立資料庫並寫入種子，只給 Debug 建置使用，正式的 App 不含它
+     */
+    private val allowedModules = setOf(":migration", ":debug-support")
 
     /** 不標示出來的使用：直接 opt in，或改名匯入後再 opt in */
     private val hiddenUse = Regex("""OptIn\([^)]*\b$ANNOTATION\b|\b$ANNOTATION\s+as\s""")

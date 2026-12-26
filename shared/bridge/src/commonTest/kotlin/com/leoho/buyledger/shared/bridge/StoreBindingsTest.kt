@@ -2,15 +2,21 @@
 
 package com.leoho.buyledger.shared.bridge
 
+import com.leoho.buyledger.shared.capabilities.AppLaunchPreparer
+import com.leoho.buyledger.shared.capabilities.LaunchReadiness
+import com.leoho.buyledger.shared.capabilities.LaunchReadinessEmitter
+import com.leoho.buyledger.shared.capabilities.LegacyDataState
 import com.leoho.buyledger.shared.coremodel.NameCollator
 import com.leoho.buyledger.shared.data.DriverFactory
 import com.leoho.buyledger.shared.data.LedgerManagedLookupKind
+import com.leoho.buyledger.shared.data.LedgerQueries
 import com.leoho.buyledger.shared.presentation.StoreFaultKind
 import com.leoho.buyledger.shared.presentation.StoreFaultReporter
 import com.leoho.buyledger.shared.presentation.StoreRuntime
 import com.leoho.buyledger.shared.presentation.aisummary.AiSummaryFailure
 import com.leoho.buyledger.shared.presentation.aisummary.AiSummaryPhase
 import com.leoho.buyledger.shared.presentation.campaigns.CampaignAutoCloseSchedule
+import com.leoho.buyledger.shared.presentation.campaigns.CampaignReminderQueue
 import com.leoho.buyledger.shared.presentation.campaigns.CampaignDetailContent
 import com.leoho.buyledger.shared.presentation.campaigns.CampaignFormPhase
 import com.leoho.buyledger.shared.presentation.campaigns.CampaignListContent
@@ -19,7 +25,15 @@ import com.leoho.buyledger.shared.presentation.dashboard.DashboardContent
 import com.leoho.buyledger.shared.presentation.insights.InsightsContent
 import com.leoho.buyledger.shared.presentation.lookups.management.LookupManagementContent
 import com.leoho.buyledger.shared.presentation.lookups.paymentmethods.PaymentMethodManagementContent
+import com.leoho.buyledger.shared.presentation.orderdetail.OrderDetailContent
+import com.leoho.buyledger.shared.presentation.orderedit.OrderEditPhase
+import com.leoho.buyledger.shared.presentation.orderedit.OrderEditSeed
+import com.leoho.buyledger.shared.presentation.orderlist.OrderListLoadState
+import com.leoho.buyledger.shared.presentation.ordermerge.OrderMergeContent
 import com.leoho.buyledger.shared.presentation.quote.QuoteRateStatus
+import com.leoho.buyledger.shared.presentation.session.AppSessionIntent
+import com.leoho.buyledger.shared.presentation.session.LaunchPhase
+import com.leoho.buyledger.shared.presentation.session.SessionScenePhase
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -28,7 +42,10 @@ import kotlin.test.assertSame
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.cancel
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestCoroutineScheduler
 import kotlinx.coroutines.test.runTest
@@ -153,9 +170,8 @@ class StoreBindingsTest {
 
         // When
         val store = koin.buildSettingsStore(
-            authenticationReason = "解鎖",
             appVersion = "3.0.0 (1)",
-            showsMigrationStatusEntry = true,
+            legacyData = LegacyDataState.IMPORTED,
         )
         val codes = store.state.first { it.availableCurrencyCodes == listOf("JPY", "TWD") }.availableCurrencyCodes
 
@@ -278,6 +294,109 @@ class StoreBindingsTest {
         koin.get<CoroutineScope>(environmentScope).cancel()
     }
 
+    /** 驗證共用模組加上平台能力就能建立訂單清單的 Store，而且讀得到帳本查詢的結果 */
+    @Test
+    fun buildOrderListStore_測試容器_收到帳本查詢的結果() = runTest {
+        // Given
+        val koin = makeKoin(testScheduler)
+
+        // When
+        val store = koin.buildOrderListStore()
+        val loadState = store.state.first { it.loadState != OrderListLoadState.LOADING }.loadState
+
+        // Then
+        assertEquals(OrderListLoadState.FAILED, loadState)
+        store.close()
+        koin.get<CoroutineScope>(environmentScope).cancel()
+    }
+
+    /** 驗證共用模組加上平台能力就能建立訂單詳情的 Store，而且讀得到帳本查詢的結果 */
+    @Test
+    fun buildOrderDetailStore_測試容器_收到帳本查詢的結果() = runTest {
+        // Given
+        val koin = makeKoin(testScheduler)
+
+        // When
+        val store = koin.buildOrderDetailStore(orderId = "order")
+        val content = store.state.first { it.content != OrderDetailContent.Loading }.content
+
+        // Then
+        assertEquals(OrderDetailContent.Failed, content)
+        store.close()
+        koin.get<CoroutineScope>(environmentScope).cancel()
+    }
+
+    /** 驗證共用模組加上平台能力就能建立合併訂單的 Store，而且讀得到帳本查詢的結果 */
+    @Test
+    fun buildOrderMergeStore_測試容器_收到帳本查詢的結果() = runTest {
+        // Given
+        val koin = makeKoin(testScheduler)
+
+        // When
+        val store = koin.buildOrderMergeStore(primaryId = "order")
+        val content = store.state.first { it.content != OrderMergeContent.Loading }.content
+
+        // Then
+        assertEquals(OrderMergeContent.Failed, content)
+        store.close()
+        koin.get<CoroutineScope>(environmentScope).cancel()
+    }
+
+    /** 驗證共用模組加上平台能力就能建立訂單表單的 Store；讀不到要編輯的訂單時顯示讀取失敗 */
+    @Test
+    fun buildOrderEditStore_測試容器編輯訂單_顯示讀取失敗() = runTest {
+        // Given
+        val koin = makeKoin(testScheduler)
+
+        // When
+        val store = koin.buildOrderEditStore(OrderEditSeed.Existing("order"))
+        val phase = store.state.first { it.content.phase != OrderEditPhase.Loading }.content.phase
+
+        // Then
+        assertEquals(OrderEditPhase.LoadFailed, phase)
+        store.close()
+        koin.get<CoroutineScope>(environmentScope).cancel()
+    }
+
+    /** 驗證共用模組加上平台能力就能建立 App 層級的 Store，而且讀得到呼叫端傳入的啟動準備 */
+    @Test
+    fun buildAppSessionStore_測試容器_收到啟動準備的結果() = runTest {
+        // Given
+        val koin = makeKoin(testScheduler)
+
+        // When
+        val store = koin.buildAppSessionStore(ReadyLaunchPreparer())
+        val phase = store.state.first { it.phase !is LaunchPhase.Preparing }.phase
+
+        // Then
+        assertEquals(LaunchPhase.DataAvailable, phase)
+        store.close()
+        koin.get<CoroutineScope>(environmentScope).cancel()
+    }
+
+    /** 驗證回到前景時，App 層級的 Store 讓讀取失敗的帳本查詢再讀一次 */
+    @Test
+    fun buildAppSessionStore_讀取失敗後回到前景_查詢再讀一次() = runTest {
+        // Given
+        val koin = makeKoin(testScheduler)
+        val readCount = MutableStateFlow(0)
+        val subscription = launch {
+            koin.get<LedgerQueries>().orders.results.collect { readCount.update { it + 1 } }
+        }
+        readCount.first { it == 1 }
+        val store = koin.buildAppSessionStore(ReadyLaunchPreparer())
+        store.state.first { it.phase == LaunchPhase.DataAvailable }
+
+        // When
+        store.send(AppSessionIntent.ScenePhaseChanged(SessionScenePhase.ACTIVE))
+
+        // Then
+        assertEquals(2, readCount.first { it > 1 })
+        subscription.cancel()
+        store.close()
+        koin.get<CoroutineScope>(environmentScope).cancel()
+    }
+
     /** 驗證開團清單的 Store 重新建立時沿用同一份評估日期，同一天不會再評估一次自動停止收單 */
     @Test
     fun presentationModule_取得兩次_是同一個評估日期() {
@@ -286,6 +405,17 @@ class StoreBindingsTest {
 
         // When / Then
         assertSame(koin.get<CampaignAutoCloseSchedule>(), koin.get<CampaignAutoCloseSchedule>())
+        koin.get<CoroutineScope>(environmentScope).cancel()
+    }
+
+    /** 驗證兩個視窗的 Store 取得同一個提醒排隊，同一個開團才不會同時建立兩個事件 */
+    @Test
+    fun presentationModule_取得兩次_是同一個提醒排隊() {
+        // Given
+        val koin = makeKoin(TestCoroutineScheduler())
+
+        // When / Then
+        assertSame(koin.get<CampaignReminderQueue>(), koin.get<CampaignReminderQueue>())
         koin.get<CoroutineScope>(environmentScope).cancel()
     }
 
@@ -328,4 +458,32 @@ class StoreBindingsTest {
             )
         }
     }
+}
+
+/** 一開始就可以使用資料的啟動準備 */
+private class ReadyLaunchPreparer : AppLaunchPreparer {
+
+    /**
+     * 第一個畫面使用的結果
+     *
+     * @return 還在準備
+     */
+    override fun currentReadiness(): LaunchReadiness = LaunchReadiness.Preparing(isUpdatingData = false)
+
+    /**
+     * 送出一次資料可用
+     *
+     * @param emitter 接收結果的物件
+     */
+    override suspend fun observe(emitter: LaunchReadinessEmitter) {
+        emitter.emit(LaunchReadiness.DataAvailable(LegacyDataState.ABSENT))
+    }
+
+    /**
+     * 測試沒有需要處置的情況
+     *
+     * @param resolutionCode 不使用
+     * @param explanation 不使用
+     */
+    override suspend fun resolve(resolutionCode: String, explanation: String) = Unit
 }

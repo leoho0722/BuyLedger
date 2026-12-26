@@ -5,7 +5,7 @@
 //  Created by Leo Ho on 2026/10/8.
 //
 
-import ComposableArchitecture
+import LeoKit
 import SwiftUI
 
 /// 客戶實付與無卡折抵、補款的收款金額區段
@@ -13,11 +13,14 @@ struct OrderEditPaymentSection: View {
 
     // MARK: - Properties
 
-    /// 畫面的狀態與事件來源，由父層建立後傳入
-    @Bindable var store: StoreOf<OrderEditFeature>
+    /// 表單目前顯示的內容
+    let editor: OrderEditEditor
+
+    /// 輸入元件的綁定
+    let bindings: OrderEditBindings
 
     /// 表單共用的鍵盤焦點綁定
-    let focusedField: FocusState<OrderEditFeature.State.Field?>.Binding
+    let focusedField: FocusState<OrderEditViewState.FocusedField?>.Binding
 
     // MARK: - Body
 
@@ -42,16 +45,16 @@ private extension OrderEditPaymentSection {
     var fields: some View {
         OrderEditDecimalField(
             title: "orders.edit.label.customerPayment",
-            value: $store.chargedAmount,
+            value: bindings.number(for: .chargedAmount),
             field: .chargedAmount,
             focusedField: focusedField,
             identifier: BLAccessibilityID.OrderEdit.chargedAmountField
         )
 
-        if store.selectedPaymentMethodFlags.isCardless {
+        if editor.flags.isCardless {
             OrderEditDecimalField(
                 title: "orders.detail.label.cardlessDeduction",
-                value: $store.cardlessDeductionAmount,
+                value: bindings.number(for: .cardlessDeduction),
                 field: .cardlessDeduction,
                 focusedField: focusedField,
                 identifier: BLAccessibilityID.OrderEdit.cardlessDeductionField
@@ -59,7 +62,7 @@ private extension OrderEditPaymentSection {
 
             OrderEditDecimalField(
                 title: "orders.detail.label.cardlessTopup",
-                value: $store.draft.cardlessSupplementAmount,
+                value: bindings.number(for: .cardlessSupplement),
                 field: .cardlessSupplement,
                 focusedField: focusedField,
                 identifier: BLAccessibilityID.OrderEdit.cardlessSupplementField
@@ -75,17 +78,17 @@ private extension OrderEditPaymentSection {
     /// 無卡付款時的計算方式說明，折抵超額時在其下方加紅字檢核訊息
     @ViewBuilder
     var sectionFooter: some View {
-        if store.selectedPaymentMethodFlags.isCardless {
-            VStack(alignment: .leading, spacing: BLSpacing.small) {
+        if editor.flags.isCardless {
+            VStack(alignment: .leading, spacing: LKSpacing.spacing8) {
                 Text("orders.edit.message.onlyCardlessPayment")
-                    .blTextStyle(.footnote)
-                    .foregroundStyle(.blSecondaryLabel)
+                    .font(LKFont.footnote)
+                    .foregroundStyle(LKColor.textSecondary)
                     .accessibilityIdentifier(BLAccessibilityID.OrderEdit.cardlessPaymentNote)
 
-                if store.isCardlessDeductionExceeded {
+                if editor.flags.isCardlessDeductionExceeded {
                     Text("orders.edit.message.cardlessDeductionCannot")
-                        .blTextStyle(.footnote)
-                        .foregroundStyle(BLTone.destructive.onSurface)
+                        .font(LKFont.footnote)
+                        .foregroundStyle(LKColor.dangerInk)
                         .accessibilityIdentifier(
                             BLAccessibilityID.OrderEdit.cardlessDeductionExceededMessage
                         )
@@ -97,22 +100,20 @@ private extension OrderEditPaymentSection {
 
 // MARK: - Preview
 
-#Preview {
-    @Previewable @FocusState var focusedField: OrderEditFeature.State.Field?
+#if DEBUG
 
-    if let id = UUID(uuidString: "00000000-0000-0000-0000-000000000000") {
-        Form {
-            OrderEditPaymentSection(
-                store: Store(
-                    initialState: OrderEditFeature.State(
-                        id: id,
-                        currentDate: Date(timeIntervalSince1970: 0)
-                    )
-                ) {
-                    OrderEditFeature()
-                },
-                focusedField: $focusedField
-            )
-        }
+#Preview {
+    @Previewable @FocusState var focusedField: OrderEditViewState.FocusedField?
+
+    let host = OrderEditStoreFactory.Handle(fixed: .sample).host
+
+    Form {
+        OrderEditPaymentSection(
+            editor: .sample,
+            bindings: OrderEditBindings(host: host, editor: .sample),
+            focusedField: $focusedField
+        )
     }
 }
+
+#endif

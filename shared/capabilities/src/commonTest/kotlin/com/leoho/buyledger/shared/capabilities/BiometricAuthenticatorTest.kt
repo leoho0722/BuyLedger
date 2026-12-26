@@ -17,23 +17,25 @@ import kotlinx.coroutines.test.runTest
 /** 測試 [authenticateOrFailure] 交付平台的驗證結果 */
 class BiometricAuthenticatorTest {
 
-    /** 驗證平台回報的每種結果原樣回傳，理由原樣交給平台 */
+    /** 驗證平台回報的每種結果原樣回傳，每種用途原樣交給平台 */
     @Test
     fun authenticateOrFailure_平台回報結果_原樣回傳() = runTest {
         for (expected in AuthenticationResult.entries) {
-            // Given
-            val reasons = mutableListOf<String>()
-            val authenticator = FakeBiometricAuthenticator { reason ->
-                reasons += reason
-                expected
+            for (purpose in BiometricAuthenticationPurpose.entries) {
+                // Given
+                val purposes = mutableListOf<BiometricAuthenticationPurpose>()
+                val authenticator = FakeBiometricAuthenticator { received ->
+                    purposes += received
+                    expected
+                }
+
+                // When
+                val result = authenticator.authenticateOrFailure(purpose)
+
+                // Then
+                assertEquals(expected, result)
+                assertEquals(listOf(purpose), purposes)
             }
-
-            // When
-            val result = authenticator.authenticateOrFailure("解鎖 App")
-
-            // Then
-            assertEquals(expected, result)
-            assertEquals(listOf("解鎖 App"), reasons)
         }
     }
 
@@ -45,7 +47,7 @@ class BiometricAuthenticatorTest {
             val authenticator = FakeBiometricAuthenticator { throw error }
 
             // When
-            val result = authenticator.authenticateOrFailure("reason")
+            val result = authenticator.authenticateOrFailure(BiometricAuthenticationPurpose.UNLOCK_APP)
 
             // Then
             assertEquals(AuthenticationResult.FAILURE, result)
@@ -65,7 +67,9 @@ class BiometricAuthenticatorTest {
                 isCancelled = true
             }
         }
-        val job = launch { result = authenticator.authenticateOrFailure("reason") }
+        val job = launch {
+            result = authenticator.authenticateOrFailure(BiometricAuthenticationPurpose.UNLOCK_APP)
+        }
         runCurrent()
 
         // When
@@ -82,7 +86,7 @@ class BiometricAuthenticatorTest {
      * @property script 要求驗證時執行的內容
      */
     private class FakeBiometricAuthenticator(
-        private val script: suspend (String) -> AuthenticationResult,
+        private val script: suspend (BiometricAuthenticationPurpose) -> AuthenticationResult,
     ) : BiometricAuthenticator {
 
         /**
@@ -95,16 +99,17 @@ class BiometricAuthenticatorTest {
         /**
          * 固定是臉部辨識
          *
-         * @return [BiometryKind.FACE_ID]
+         * @return [BiometryKind.FACE]
          */
-        override fun biometryKind(): BiometryKind = BiometryKind.FACE_ID
+        override fun biometryKind(): BiometryKind = BiometryKind.FACE
 
         /**
          * 執行腳本
          *
-         * @param reason 驗證理由
+         * @param purpose 驗證的用途
          * @return 腳本的結果
          */
-        override suspend fun authenticate(reason: String): AuthenticationResult = script(reason)
+        override suspend fun authenticate(purpose: BiometricAuthenticationPurpose): AuthenticationResult =
+            script(purpose)
     }
 }

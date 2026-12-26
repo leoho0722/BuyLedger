@@ -16,6 +16,8 @@ final class RootNavigationToolLoadUITests: BLUITestCase {
     /// 點重試鍵後等待載入中指示器出現的秒數
     private let retryLoadingAppearance: TimeInterval = 3
 
+    // spectra-scenario: honest-state-feedback / Switching tabs during a tool's exchange rate read keeps the read result
+    // spectra-scenario: honest-state-feedback / Switching tabs during a tool's exchange rate read keeps the read result / tools that read exchange rates
     /// 驗證匯率頁延遲讀取期間切分頁後仍完成失敗，重試再次至少等待啟動選項指定的延遲
     ///
     /// - Throws: 導覽、讀取時間窗或重試操作失敗時丟出 UITestError.stopped
@@ -84,6 +86,8 @@ final class RootNavigationToolLoadUITests: BLUITestCase {
         )
     }
 
+    // spectra-scenario: honest-state-feedback / Switching tabs during a tool's exchange rate read keeps the read result
+    // spectra-scenario: honest-state-feedback / Switching tabs during a tool's exchange rate read keeps the read result / tools that read exchange rates
     /// 驗證報價頁延遲讀取期間切分頁後仍完成失敗，重試再次至少等待啟動選項指定的延遲
     ///
     /// - Throws: 導覽、讀取時間窗或重試操作失敗時丟出 UITestError.stopped

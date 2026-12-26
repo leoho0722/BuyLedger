@@ -19,7 +19,6 @@ extension XCTestCase {
     ///   - firstIdentifier: 先等待第一次出現的元素 identifier
     ///   - presentIdentifiers: 每次取樣都必須存在的元素 identifier (含 `firstIdentifier` 以外的重試鍵等)
     ///   - absentIdentifiers: 每次取樣都不得存在的元素 identifier (如載入中指示器、空狀態)
-    ///   - absentElements: 每次取樣都不得存在、沒有 identifier 的元素 (如 scoped `progressIndicators`)
     ///   - context: 失敗訊息開頭描述的畫面
     ///   - firstAppearanceTimeout: 等待第一次出現的秒數
     ///   - file: 失敗時回報的檔案位置
@@ -31,7 +30,6 @@ extension XCTestCase {
         waitingFor firstIdentifier: String,
         present presentIdentifiers: [String],
         absent absentIdentifiers: [String],
-        absentElements: [XCUIElement] = [],
         context: String,
         firstAppearanceTimeout: TimeInterval = 10,
         file: StaticString = #filePath,
@@ -64,13 +62,6 @@ extension XCTestCase {
             }) {
                 try app.stopWithDiagnostics(
                     "\(context)：斷言失敗，第 \(sampleIndex) 次取樣時 \(unexpected) 出現",
-                    file: file,
-                    line: line
-                )
-            }
-            if let unexpectedIndex = absentElements.firstIndex(where: \.exists) {
-                try app.stopWithDiagnostics(
-                    "\(context)：斷言失敗，第 \(sampleIndex) 次取樣時 absentElements[\(unexpectedIndex)] 出現",
                     file: file,
                     line: line
                 )

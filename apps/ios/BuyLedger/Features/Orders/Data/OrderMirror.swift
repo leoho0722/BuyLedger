@@ -6,15 +6,26 @@
 //
 
 import BuyLedgerShared
-import Foundation
 
 /// 比較兩個資料庫讀取訂單的結果，只用在資料遷移的比對
 struct OrderMirror: Sendable {
 
     // MARK: - Properties
 
-    /// 兩個資料庫的訂單 Service
-    let pair: MirroredPair<OrderService>
+    /// 兩個資料庫的訂單讀取
+    let pair: MirroredPair<Reads>
+}
+
+// MARK: - Nested Types
+
+extension OrderMirror {
+
+    /// 一個資料庫要比較的讀取
+    struct Reads: Sendable {
+
+        /// 讀取全部訂單
+        let fetchOrders: OrderService.FetchOrders
+    }
 }
 
 // MARK: - Init
@@ -27,22 +38,16 @@ extension OrderMirror {
     ///   - database: SwiftData 的資料庫
     ///   - environment: 共用模組的物件
     ///   - mirroring: 決定先讀哪一個資料庫
-    ///   - makeUUID: 產生照片暫存檔的檔名
     init(
         database: any BuyLedgerDatabaseProtocol,
         environment: KotlinReference<SharedEnvironment>,
-        mirroring: LedgerMirroring,
-        makeUUID: @escaping @Sendable () -> UUID
+        mirroring: LedgerMirroring
     ) {
-        let adapter = SharedOrderAdapter(
-            environment: environment,
-            makeUUID: makeUUID,
-            writeRunner: mirroring.writeRunner,
-            requestPhotoRepair: mirroring.requestPhotoRepair
-        )
+        let legacy = OrderService.swiftData(database: database)
+        let shared = SharedOrderReader(environment: environment)
         pair = MirroredPair(
-            legacy: .swiftData(database: database),
-            shared: adapter.service,
+            legacy: Reads(fetchOrders: legacy.fetchOrders),
+            shared: Reads(fetchOrders: shared.fetchOrders),
             mirroring: mirroring
         )
     }
@@ -56,8 +61,8 @@ extension OrderMirror {
     var readProbes: [LedgerReadProbe] {
         [
             pair.readProbe("fetchOrders", describing: { ReturnedContent(orders: $0) }) {
-                service throws(PersistenceError) in
-                try await service.fetchOrders()
+                reads throws(PersistenceError) in
+                try await reads.fetchOrders()
             },
         ]
     }

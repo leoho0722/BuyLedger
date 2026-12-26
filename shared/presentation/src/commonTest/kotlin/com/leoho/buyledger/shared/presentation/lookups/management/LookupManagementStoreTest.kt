@@ -400,6 +400,7 @@ class LookupManagementStoreTest {
         assertCalls()
     }
 
+    // spectra-scenario: lookup-management / Deleting removes the value from every consumer
     // spectra-scenario: lookup-management / Delete a lookup item
     /** 驗證確認後刪除一次，重複確認不會再寫 */
     @Test

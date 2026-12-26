@@ -38,13 +38,16 @@ extension PhotoViewerScreen {
     ///   - line: 失敗時回報的行號
     /// - Throws: 照片逾時仍不可點時丟出 `UITestError.stopped`
     func swipeToNextPhoto(file: StaticString = #filePath, line: UInt = #line) throws(UITestError) {
-        let image = app.images[BLAccessibilityID.PhotoViewer.image].firstMatch
-        try image.requireHittable(
-            in: app,
-            timeout: 5,
-            file: file,
-            line: line
-        )
+        let images = app.images.matching(identifier: BLAccessibilityID.PhotoViewer.image)
+        let didAppear = Polling.wait(timeout: 5) {
+            images.allElementsBoundByIndex.contains { $0.isHittableOnScreen }
+        }
+        // 每一頁的照片共用識別碼，前後頁的照片可能也在樹裡
+        guard didAppear,
+              let image = images.allElementsBoundByIndex.first(where: { $0.isHittableOnScreen })
+        else {
+            try app.stopWithDiagnostics("畫面上沒有可以左滑的照片", file: file, line: line)
+        }
         image.swipeLeft()
     }
 

@@ -11,6 +11,8 @@ import XCTest
 @MainActor
 final class CampaignEditDateRowUITests: BLUITestCase {
 
+    // spectra-scenario: test-guard-effectiveness / Campaign date rows are guarded by a UI test
+    // spectra-scenario: ui-test-element-identity / Icon-only control is reachable
     /// 驗證新增表單顯示開團與結單日期列，提醒未開啟時沒有提醒時間列
     ///
     /// - Throws: 開團分頁或編輯表單未就緒時丟出測試錯誤
@@ -29,6 +31,7 @@ final class CampaignEditDateRowUITests: BLUITestCase {
         XCTAssertFalse(edit.reminderDatePicker.exists, "提醒未開啟時不應出現提醒時間列")
     }
 
+    // spectra-scenario: test-guard-effectiveness / Campaign date rows are guarded by a UI test
     /// 驗證在新增開團表單開啟訂購提醒後，出現提醒時間列
     ///
     /// - Throws: 開團分頁、編輯表單或提醒時間列未就緒時丟出測試錯誤

@@ -5,15 +5,12 @@
 //  Created by Leo Ho on 2026/9/28.
 //
 
-import ComposableArchitecture
 import FirebaseAnalytics
 import FirebaseCrashlytics
 import FirebasePerformance
 import Foundation
 
-/// 控制 Firebase 遙測資料的收集時機與範圍，並送出資料遷移的摘要
-///
-/// 正式實作在 `liveValue`、Preview 假資料在 `previewValue`、測試預設值在 `testValue`
+/// 控制 Firebase 遙測資料的收集時機與範圍，並送出資料遷移的摘要；`init()` 建立正式實作
 struct TelemetryService: Sendable {
 
     // MARK: - Properties
@@ -28,6 +25,32 @@ struct TelemetryService: Sendable {
 
     /// 記錄一件資料遷移工作的摘要
     var recordMigrationSummary: RecordMigrationSummary
+}
+
+// MARK: - Init
+
+extension TelemetryService {
+
+    /// 建立正式實作，直接設定各 Firebase SDK 的收集開關，Performance 在兩個操作都會開啟
+    init() {
+        self.init(
+            enablePreInitializationCollection: { Self.enablePerformanceCollection() },
+            enableCollection: {
+                Analytics.setAnalyticsCollectionEnabled(true)
+                Crashlytics.crashlytics().setCrashlyticsCollectionEnabled(true)
+                Self.enablePerformanceCollection()
+            },
+            recordMigrationSummary: { summary in
+                // Crashlytics 依 domain 與 code 分組，不同的工作與結果分開顯示
+                let error = NSError(
+                    domain: "BuyLedger.\(summary.groupName)",
+                    code: 0,
+                    userInfo: summary.telemetryValues
+                )
+                Crashlytics.crashlytics().record(error: error)
+            }
+        )
+    }
 }
 
 // MARK: - Nested Types
@@ -46,34 +69,13 @@ extension TelemetryService {
     typealias RecordMigrationSummary = @Sendable (_ summary: MigrationSummary) -> Void
 }
 
-// MARK: - DependencyKey
+// MARK: - Computed Properties
 
-extension TelemetryService: DependencyKey {
+#if DEBUG
 
-    /// 直接設定各 Firebase SDK 的收集開關，Performance 在兩個操作都會開啟
-    static var liveValue: Self {
-        Self(
-            enablePreInitializationCollection: { Self.enablePerformanceCollection() },
-            enableCollection: {
-                Analytics.setAnalyticsCollectionEnabled(true)
-                Crashlytics.crashlytics().setCrashlyticsCollectionEnabled(true)
-                Self.enablePerformanceCollection()
-            },
-            recordMigrationSummary: { summary in
-                // Crashlytics 依 domain 與 code 分組，不同的工作與結果分開顯示
-                let error = NSError(
-                    domain: "BuyLedger.\(summary.groupName)",
-                    code: 0,
-                    userInfo: summary.telemetryValues
-                )
-                Crashlytics.crashlytics().record(error: error)
-            }
-        )
-    }
+extension TelemetryService {
 
-    #if DEBUG
-
-    /// Preview 不送出遙測資料；在正式 App 中誤用時偵錯版會立刻中止
+    /// 不送出遙測資料的替身，供 Preview 與 UI 測試使用；在正式 App 中誤用時偵錯版會立刻中止
     static var previewValue: Self {
         assert(
             RuntimeEnvironment.allowsPreviewStub,
@@ -85,20 +87,9 @@ extension TelemetryService: DependencyKey {
             recordMigrationSummary: { _ in }
         )
     }
-
-    #endif
-
-    /// 測試預設不觸碰 Firebase SDK，未覆寫時會回報未實作 issue
-    static var testValue: Self {
-        Self(
-            enablePreInitializationCollection: unimplemented(
-                "TelemetryService.enablePreInitializationCollection"
-            ),
-            enableCollection: unimplemented("TelemetryService.enableCollection"),
-            recordMigrationSummary: unimplemented("TelemetryService.recordMigrationSummary")
-        )
-    }
 }
+
+#endif
 
 // MARK: - Private Method
 
@@ -109,16 +100,5 @@ private extension TelemetryService {
         let performance = Performance.sharedInstance()
         performance.isInstrumentationEnabled = true
         performance.isDataCollectionEnabled = true
-    }
-}
-
-// MARK: - DependencyValues
-
-extension DependencyValues {
-
-    /// 供 App 啟動設定與資料遷移取得遙測操作
-    var telemetryService: TelemetryService {
-        get { self[TelemetryService.self] }
-        set { self[TelemetryService.self] = newValue }
     }
 }

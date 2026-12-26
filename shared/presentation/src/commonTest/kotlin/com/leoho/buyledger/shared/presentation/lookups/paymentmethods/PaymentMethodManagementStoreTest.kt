@@ -317,6 +317,7 @@ class PaymentMethodManagementStoreTest {
         receive(FormLoaded("匯款", read(catalog))) { copy(form = editing(transfer)) }
     }
 
+    // spectra-scenario: condition-readability / Payment flags are compared as one value
     /** 驗證分類沒有改變時不查筆數，直接寫入去掉頭尾空白的新名稱 */
     @Test
     fun send_只改名稱_不查筆數直接寫入() = testForms {
@@ -356,7 +357,12 @@ class PaymentMethodManagementStoreTest {
         assertCalls(counted("信用卡"), applied(creditCard, "信用卡", isCardless = true))
     }
 
+    // spectra-scenario: lookup-management / Recomputation reads the orders stored when the write runs / orders not yet loaded into memory
     // spectra-scenario: lookup-management / Confirmation states the blast radius
+    // spectra-scenario: condition-readability / Existing feature flows remain unchanged
+    // spectra-scenario: condition-readability / Payment flags are compared as one value
+    // spectra-scenario: condition-readability / Targeted rules agree with the truth table
+    // spectra-scenario: condition-readability / Targeted rules agree with the truth table / Targeted rule truth table
     /** 驗證任一分類改變且有訂單使用時，先要求確認並帶出筆數，確認後才寫入一次 */
     @Test
     fun send_分類改變且有訂單_確認後才寫入() = testForms {
@@ -634,6 +640,7 @@ class PaymentMethodManagementStoreTest {
         }
     }
 
+    // spectra-scenario: condition-readability / Editor dirty state is evaluated from snapshots
     /** 驗證沒有變更的編輯表單直接關閉 */
     @Test
     fun send_取消沒有變更的編輯表單_直接關閉() = testForms {
@@ -644,6 +651,9 @@ class PaymentMethodManagementStoreTest {
         send(PaymentMethodManagementIntent.CancelTapped) { copy(form = null) }
     }
 
+    // spectra-scenario: condition-readability / Editor dirty state is evaluated from snapshots
+    // spectra-scenario: condition-readability / Targeted rules agree with the truth table
+    // spectra-scenario: condition-readability / Targeted rules agree with the truth table / Targeted rule truth table
     /** 驗證名稱或任一分類改變時先確認捨棄，選擇繼續編輯時保留輸入，名稱只多頭尾空白也算改變 */
     @Test
     fun send_取消有變更的編輯表單_確認後才關閉() = testForms {

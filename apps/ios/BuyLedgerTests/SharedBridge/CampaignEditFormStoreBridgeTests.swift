@@ -17,7 +17,7 @@ import Testing
 ///
 /// - Note: 狀態沒有送出時串流不會結束，以時間上限讓測試失敗
 @MainActor
-@Suite(.timeLimit(.minutes(1)))
+@Suite(.timeLimit(.hangLimit))
 struct CampaignEditFormStoreBridgeTests {
 
     /// 驗證編輯既有開團時先讀取，讀好後帶入資料庫的內容與提醒時間
@@ -35,7 +35,7 @@ struct CampaignEditFormStoreBridgeTests {
                 notes: "第一行\n第二行"
             )
             let reminderTimestamp = Date(timeIntervalSince1970: 1_777_420_800)
-            let service = SharedCampaignAdapter(environment: environment).service
+            let service = SharedCampaignTestAccess(environment: environment).service
             try await service.saveCampaign(campaign)
             try await service.saveReminderLink(
                 "C1",
@@ -102,7 +102,7 @@ struct CampaignEditFormStoreBridgeTests {
             facade.close()
 
             // Then
-            let campaigns = try await SharedCampaignAdapter(environment: environment).service
+            let campaigns = try await SharedCampaignTestAccess(environment: environment).service
                 .fetchCampaigns()
             #expect(edited.isNewCampaign)
             #expect(edited.canSave)

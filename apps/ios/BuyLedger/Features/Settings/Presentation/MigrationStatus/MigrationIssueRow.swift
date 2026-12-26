@@ -5,6 +5,7 @@
 //  Created by Leo Ho on 2026/12/24.
 //
 
+import LeoKit
 import SwiftUI
 
 /// 狀態頁的一筆遷移問題：說明、有問題的紀錄種類與編號，以及欄位或操作的名稱
@@ -22,7 +23,7 @@ struct MigrationIssueRow: View {
 
     /// 說明在上，紀錄種類、編號與名稱在下
     var body: some View {
-        VStack(alignment: .leading, spacing: BLSpacing.extraSmall) {
+        VStack(alignment: .leading, spacing: LKSpacing.spacing4) {
             Text(title)
 
             secondaryText(targetDescription)
@@ -45,8 +46,8 @@ private extension MigrationIssueRow {
     func secondaryText(_ text: String) -> some View {
         if !text.isEmpty {
             Text(verbatim: text)
-                .blTextStyle(.footnote)
-                .foregroundStyle(.blSecondaryLabel)
+                .font(LKFont.footnote)
+                .foregroundStyle(LKColor.textSecondary)
         }
     }
 }

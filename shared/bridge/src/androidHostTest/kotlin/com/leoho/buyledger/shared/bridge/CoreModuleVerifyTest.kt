@@ -18,8 +18,11 @@ import com.leoho.buyledger.shared.data.LedgerQuerySource
 import com.leoho.buyledger.shared.data.LedgerWriter
 import com.leoho.buyledger.shared.data.LookupEdits
 import com.leoho.buyledger.shared.data.LookupRepository
+import com.leoho.buyledger.shared.data.OrderEdits
 import com.leoho.buyledger.shared.data.OrderRepository
+import com.leoho.buyledger.shared.data.photo.StagedPhotoPresence
 import com.leoho.buyledger.shared.presentation.campaigns.CampaignAutoCloseSchedule
+import com.leoho.buyledger.shared.presentation.campaigns.CampaignReminderQueue
 import kotlin.test.Test
 import kotlin.time.Clock
 import kotlinx.coroutines.CoroutineDispatcher
@@ -43,7 +46,7 @@ class CoreModuleVerifyTest {
             single {
                 ExposedTypes(
                     get(), get(), get(), get(), get(), get(), get(), get(), get(), get(), get(), get(), get(), get(),
-                    get(),
+                    get(), get(), get(), get(),
                 )
             }
         }
@@ -75,12 +78,15 @@ class CoreModuleVerifyTest {
      * @property lookupRepository 主檔的讀寫
      * @property campaignEdits 畫面使用的開團寫入
      * @property lookupEdits 畫面使用的主檔寫入
+     * @property orderEdits 畫面使用的訂單寫入
+     * @property stagedPhotoPresence 查詢暫存照片還在不在
      * @property ledgerQueries 帳本每一種查詢的來源
      * @property ledgerQueryLoader 帳本查詢讀取一次的方式
      * @property preferencesRepository 偏好設定目前的值
      * @property environmentEventBus App 執行環境的事件
      * @property credentialResolver 供應商的金鑰
      * @property autoCloseSchedule 自動停止收單最後一次評估的日期
+     * @property reminderQueue 行事曆提醒的排隊
      */
     @Suppress("unused")
     private class ExposedTypes(
@@ -93,11 +99,14 @@ class CoreModuleVerifyTest {
         val lookupRepository: LookupRepository,
         val campaignEdits: CampaignEdits,
         val lookupEdits: LookupEdits,
+        val orderEdits: OrderEdits,
+        val stagedPhotoPresence: StagedPhotoPresence,
         val ledgerQueries: LedgerQueries,
         val ledgerQueryLoader: LedgerQueryLoader,
         val preferencesRepository: PreferencesRepository,
         val environmentEventBus: AppEnvironmentEventBus,
         val credentialResolver: AiCredentialResolver,
         val autoCloseSchedule: CampaignAutoCloseSchedule,
+        val reminderQueue: CampaignReminderQueue,
     )
 }

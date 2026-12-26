@@ -29,19 +29,6 @@ extension BLUITestErrorFactory {
             )
         )
     }
-
-    /// 產生 UI 測試注入的持久化寫入失敗
-    ///
-    /// - Returns: 帶有測試用原因的持久化寫入錯誤
-    static func persistenceSaveFailed() -> PersistenceError {
-        .saveFailed(
-            underlying: NSError(
-                domain: "com.leoho.BuyLedger.ui-test",
-                code: 2,
-                userInfo: [NSLocalizedDescriptionKey: "UI 測試注入的主檔寫入失敗"]
-            )
-        )
-    }
 }
 
 #endif

@@ -55,13 +55,17 @@ struct DashboardViewStateTests {
     @Test("總覽統計的每個欄位逐一對映")
     func init_總覽統計_欄位逐一對映() {
         // Given
-        let state = SharedPresentation.dashboard.DashboardState(content: makeOverview())
+        let state = SharedPresentation.dashboard.DashboardState(
+            content: makeOverview(),
+            activeOrderCount: 9
+        )
 
         // When
         let viewState = DashboardViewState(state, reader: reader)
 
         // Then
         #expect(viewState.screenState == .overview(makeExpectedOverview()))
+        #expect(viewState.activeOrderCount == 9)
         #expect(faults.events == [])
     }
 
@@ -74,7 +78,8 @@ struct DashboardViewStateTests {
                 month: makeMonth(changes: nil),
                 goal: nil,
                 recentOrders: [makeRecentOrder(itemSummary: nil)]
-            )
+            ),
+            activeOrderCount: 0
         )
 
         // When
@@ -101,7 +106,8 @@ struct DashboardViewStateTests {
     func init_金額格式錯誤_沒有值並只記欄位名稱(field: AmountField) {
         // Given
         let state = SharedPresentation.dashboard.DashboardState(
-            content: makeOverview(malformedField: field)
+            content: makeOverview(malformedField: field),
+            activeOrderCount: 0
         )
 
         // When
@@ -121,7 +127,8 @@ struct DashboardViewStateTests {
     func init_不認得的時區_沒有時區並只記欄位名稱() {
         // Given
         let state = SharedPresentation.dashboard.DashboardState(
-            content: makeOverview(timeZoneID: "Mars/Olympus")
+            content: makeOverview(timeZoneID: "Mars/Olympus"),
+            activeOrderCount: 0
         )
 
         // When
@@ -279,17 +286,20 @@ private extension DashboardViewStateTests {
         switch scenario {
         case .loading:
             SharedPresentation.dashboard.DashboardState(
-                content: SharedPresentation.dashboard.DashboardContent.Loading.shared
+                content: SharedPresentation.dashboard.DashboardContent.Loading.shared,
+                activeOrderCount: 0
             )
 
         case .failed:
             SharedPresentation.dashboard.DashboardState(
-                content: SharedPresentation.dashboard.DashboardContent.Failed.shared
+                content: SharedPresentation.dashboard.DashboardContent.Failed.shared,
+                activeOrderCount: 0
             )
 
         case .noOrders:
             SharedPresentation.dashboard.DashboardState(
-                content: SharedPresentation.dashboard.DashboardContent.Onboarding.shared
+                content: SharedPresentation.dashboard.DashboardContent.Onboarding.shared,
+                activeOrderCount: 0
             )
         }
     }
@@ -422,7 +432,6 @@ private extension DashboardViewStateTests {
         SharedPresentation.dashboard.RecentOrderItem(
             id: "A1",
             customerName: "林小明",
-            customerInitials: "LM",
             status: .SHIPPING,
             orderedAtEpochMillis: 1_777_161_600_000,
             itemSummary: itemSummary,
@@ -470,7 +479,6 @@ private extension DashboardViewStateTests {
                 DashboardRecentOrder(
                     id: "A1",
                     customerName: "林小明",
-                    customerInitials: "LM",
                     status: .shipping,
                     date: Date(timeIntervalSince1970: 1_777_161_600),
                     itemSummary: "香水 x1",

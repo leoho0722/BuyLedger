@@ -13,6 +13,9 @@ struct LookupManagementFormSheet: View {
 
     // MARK: - Properties
 
+    /// App 語言的 `locale`，用來解析朗讀的文字
+    @Environment(\.locale) private var locale
+
     /// 主檔種類，決定標題、說明與佔位文字
     let kind: LookupManagedKind
 
@@ -61,6 +64,10 @@ private extension LookupManagementFormSheet {
             closing: .byCaller(isSaving: form.isSaving),
             onCancel: { onAction(.formCancelTapped) },
             onDiscardChanges: { onAction(.discardConfirmed) },
+            problemNotice: form.problem?.notice(
+                saveFailedMessage: form.saveFailedMessage,
+                locale: locale
+            ),
             problem: {
                 problemSection(
                     form.problem,
@@ -68,10 +75,6 @@ private extension LookupManagementFormSheet {
                 )
             },
             onSubmit: { onAction(.formSaveTapped) }
-        )
-        .lookupFormProblemAnnouncement(
-            for: form.problem,
-            saveFailedMessage: form.saveFailedMessage
         )
     }
 
@@ -93,6 +96,10 @@ private extension LookupManagementFormSheet {
             closing: .byCaller(isSaving: form.isSaving),
             onCancel: { onAction(.formCancelTapped) },
             onDiscardChanges: { onAction(.discardConfirmed) },
+            problemNotice: form.problem?.notice(
+                saveFailedMessage: form.saveFailedMessage,
+                locale: locale
+            ),
             problem: {
                 problemSection(
                     form.problem,
@@ -100,10 +107,6 @@ private extension LookupManagementFormSheet {
                 )
             },
             onSubmit: { onAction(.formSaveTapped) }
-        )
-        .lookupFormProblemAnnouncement(
-            for: form.problem,
-            saveFailedMessage: form.saveFailedMessage
         )
     }
 

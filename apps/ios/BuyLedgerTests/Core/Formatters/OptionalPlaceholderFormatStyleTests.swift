@@ -10,7 +10,7 @@ import Testing
 
 @testable import BuyLedger
 
-/// `OptionalPlaceholderFormatStyle` 的單元測試，以新台幣金額樣式當作基底
+/// `OptionalPlaceholderFormatStyle` 的單元測試，以新台幣金額與百分比樣式當作基底
 struct OptionalPlaceholderFormatStyleTests {
 
     /// 驗證值為 `nil` 時顯示佔位符號「—」，不論 App 語言
@@ -55,6 +55,30 @@ struct OptionalPlaceholderFormatStyleTests {
         // Then
         #expect(text == scenario.expected)
     }
+
+    /// 驗證毛利率在兩種 App 語言都顯示一位小數與百分號，整數也保留一位小數，沒有毛利率時顯示「—」
+    ///
+    /// - Parameter scenario: App 語言、毛利率與預期文字
+    @Test("毛利率在各語言顯示一位小數與百分號", arguments: [
+        MarginCase(language: .english, margin: .literal("0.30382"), expected: "30.4%"),
+        MarginCase(language: .english, margin: .literal("0.4"), expected: "40.0%"),
+        MarginCase(language: .english, margin: .literal("-0.0794"), expected: "-7.9%"),
+        MarginCase(language: .english, margin: nil, expected: "—"),
+        MarginCase(language: .traditionalChinese, margin: .literal("0.30382"), expected: "30.4%"),
+    ])
+    func optionalPlaceholder_毛利率與各語言_顯示一位小數百分比(scenario: MarginCase) {
+        // Given
+        let locale = scenario.language.locale
+        let style = OptionalPlaceholderFormatStyle.optionalPlaceholder(
+            Decimal.FormatStyle.Percent(locale: locale).precision(.fractionLength(1))
+        )
+
+        // When
+        let text = style.format(scenario.margin)
+
+        // Then
+        #expect(text == scenario.expected)
+    }
 }
 
 // MARK: - Nested Types
@@ -71,6 +95,19 @@ extension OptionalPlaceholderFormatStyleTests {
         let amount: Decimal
 
         /// 預期的金額文字
+        let expected: String
+    }
+
+    /// 一個毛利率的測試案例：App 語言、毛利率與預期文字
+    struct MarginCase: Sendable {
+
+        /// App 語言
+        let language: AppLanguage
+
+        /// 毛利率，`1` 代表 100%；沒有收款時為 `nil`
+        let margin: Decimal?
+
+        /// 預期的毛利率文字
         let expected: String
     }
 }
