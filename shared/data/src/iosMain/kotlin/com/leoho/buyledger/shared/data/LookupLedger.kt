@@ -2,16 +2,11 @@ package com.leoho.buyledger.shared.data
 
 import com.leoho.buyledger.shared.coremodel.LedgerOrder
 import com.leoho.buyledger.shared.coremodel.LookupCatalog
-import com.leoho.buyledger.shared.coremodel.NameCollator
 import com.leoho.buyledger.shared.coremodel.PaymentMethodFlags
-import com.leoho.buyledger.shared.domain.FeeItemCollisionPolicy
 import com.leoho.buyledger.shared.domain.FeeItemRejection
 import com.leoho.buyledger.shared.domain.FeeItemViolation
 import com.leoho.buyledger.shared.domain.LookupItemAddition
 import com.leoho.buyledger.shared.domain.LookupItemRename
-import com.leoho.buyledger.shared.domain.LookupKind
-import com.leoho.buyledger.shared.domain.LookupManagedKind
-import com.leoho.buyledger.shared.domain.OrderSourceCollisionPolicy
 import com.leoho.buyledger.shared.domain.OrderSourceConfigurationViolation
 import com.leoho.buyledger.shared.domain.OrderSourceRejection
 
@@ -20,16 +15,9 @@ import com.leoho.buyledger.shared.domain.OrderSourceRejection
  *
  * 交進來的值讀不懂時回傳失敗，不寫入任何資料
  *
- * @param handle 共用資料庫的連線
- * @param nameCollator 名稱在畫面上的排序規則
+ * @property repository 實際讀寫主檔的 repository
  */
-public class LookupLedger internal constructor(
-    handle: DatabaseHandle,
-    nameCollator: NameCollator,
-) {
-
-    /** 實際讀寫主檔的 repository */
-    private val repository = LookupRepository(handle, nameCollator)
+public class LookupLedger internal constructor(private val repository: LookupRepository) {
 
     /**
      * 讀取全部主檔
@@ -89,8 +77,8 @@ public class LookupLedger internal constructor(
      * @param kind 主檔種類
      * @param oldName 改名前的名稱
      * @param newName 新名稱，頭尾空白會去掉
-     * @return 寫入後的主檔；新名稱是空白或沒有改變時不寫入，回傳 [CatalogWriteResult.Unchanged]；失敗時是
-     *     [CatalogWriteResult.Failed]
+     * @return 寫入後的主檔；新名稱是空白或沒有改變時不寫入，回傳 [CatalogWriteResult.Unchanged]；[oldName] 已不存在時是
+     *     [CatalogWriteResult.NameConflict]，失敗時是 [CatalogWriteResult.Failed]
      */
     public suspend fun renameItem(
         kind: LedgerManagedLookupKind,
@@ -98,7 +86,7 @@ public class LookupLedger internal constructor(
         newName: String,
     ): CatalogWriteResult = repository
         .renameItem(kind.toLookupManagedKind(), LookupItemRename(oldName, newName))
-        .toCatalogWriteResult { it?.toWritten() ?: CatalogWriteResult.Unchanged }
+        .toCatalogWriteResult { it?.toCatalogWriteResult() ?: CatalogWriteResult.Unchanged }
 
     /**
      * 計算使用某個付款方式的訂單數
@@ -117,23 +105,21 @@ public class LookupLedger internal constructor(
      *
      * [newName] 已存在時併入它，分類改用傳入的值；名稱沒有改變時仍會更新分類
      *
-     * @param originalName 編輯前的名稱
+     * @param base 開啟表單時讀到的付款方式
      * @param newName 編輯後的名稱，頭尾空白會去掉
      * @param isCardless 是否為無卡付款
      * @param isBankTransfer 是否為銀行匯款
-     * @return 寫入後的主檔與改寫的訂單；[newName] 是空白時不寫入，回傳 [CatalogWriteResult.Unchanged]；失敗時是
-     *     [CatalogWriteResult.Failed]
+     * @return 寫入後的主檔與改寫的訂單；[newName] 是空白時不寫入，回傳 [CatalogWriteResult.Unchanged]；[base] 和目前
+     *     保存的內容不同或已不存在時是 [CatalogWriteResult.PaymentMethodConflict]，失敗時是 [CatalogWriteResult.Failed]
      */
     public suspend fun applyPaymentMethodEdit(
-        originalName: String,
+        base: RawPaymentMethod,
         newName: String,
         isCardless: Boolean,
         isBankTransfer: Boolean,
     ): CatalogWriteResult = repository
-        .applyPaymentMethodEdit(originalName, newName, PaymentMethodFlags(isCardless, isBankTransfer))
-        .toCatalogWriteResult { edit ->
-            edit?.let { it.catalog.toWritten(it.affectedOrders) } ?: CatalogWriteResult.Unchanged
-        }
+        .applyPaymentMethodEdit(base.toPaymentMethodInfo(), newName, PaymentMethodFlags(isCardless, isBankTransfer))
+        .toCatalogWriteResult { it?.toCatalogWriteResult() ?: CatalogWriteResult.Unchanged }
 
     /**
      * 新增費用項目
@@ -156,37 +142,44 @@ public class LookupLedger internal constructor(
         repository.removeFeeItem(name).toCatalogWriteResult { it.toWritten() }
 
     /**
-     * 更新費用項目，改名時一起更新訂單來源與訂單的費用；[originalName] 不存在時新增
+     * 更新費用項目，改名時一起更新訂單來源與訂單的費用
      *
-     * @param originalName 編輯前的名稱
+     * @param base 開啟表單時讀到的費用項目
      * @param edited 編輯後的費用項目，名稱的頭尾空白會去掉
      * @param onCollision 新名稱和另一個費用項目撞名時的處理方式
-     * @return 寫入後的主檔與改寫的訂單；被業務規則拒絕時是 [CatalogWriteResult.Rejected]，值讀不懂或寫入失敗時是
-     *     [CatalogWriteResult.Failed]
+     * @return 寫入後的主檔與改寫的訂單；[base] 和目前保存的內容不同或已不存在時是 [CatalogWriteResult.FeeItemConflict]，
+     *     被業務規則拒絕時是 [CatalogWriteResult.Rejected]，值讀不懂或寫入失敗時是 [CatalogWriteResult.Failed]
      */
     public suspend fun updateFeeItem(
-        originalName: String,
+        base: RawFeeItem,
         edited: RawFeeItem,
         onCollision: LedgerFeeItemCollision,
-    ): CatalogWriteResult = edited.toFeeItemInfo()
-        .flatMapSuccess { repository.updateFeeItem(originalName, it, onCollision.toPolicy()) }
+    ): CatalogWriteResult = base.toFeeItemInfo()
+        .flatMapSuccess { baseItem ->
+            edited.toFeeItemInfo()
+                .flatMapSuccess { repository.updateFeeItem(baseItem, it, onCollision.toPolicy()) }
+        }
         .toCatalogWriteResult { it.toCatalogWriteResult() }
 
     /**
-     * 更新訂單來源，改名時一起更新訂單；[originalName] 不存在時新增
+     * 更新訂單來源，改名時一起更新訂單
      *
-     * @param originalName 編輯前的名稱
+     * @param base 開啟表單時讀到的訂單來源
      * @param edited 編輯後的訂單來源，名稱的頭尾空白會去掉
      * @param onCollision 新名稱和另一個訂單來源撞名時的處理方式
-     * @return 寫入後的主檔，不列出改名的訂單；被業務規則拒絕時是 [CatalogWriteResult.Rejected]，值讀不懂或寫入失敗時是
+     * @return 寫入後的主檔，不列出改名的訂單；[base] 和目前保存的內容不同或已不存在時是
+     *     [CatalogWriteResult.OrderSourceConflict]，被業務規則拒絕時是 [CatalogWriteResult.Rejected]，值讀不懂或寫入失敗時是
      *     [CatalogWriteResult.Failed]
      */
     public suspend fun updateOrderSource(
-        originalName: String,
+        base: RawOrderSource,
         edited: RawOrderSource,
         onCollision: LedgerOrderSourceCollision,
-    ): CatalogWriteResult = edited.toOrderSourceInfo()
-        .flatMapSuccess { repository.updateOrderSource(originalName, it, onCollision.toPolicy()) }
+    ): CatalogWriteResult = base.toOrderSourceInfo()
+        .flatMapSuccess { baseSource ->
+            edited.toOrderSourceInfo()
+                .flatMapSuccess { repository.updateOrderSource(baseSource, it, onCollision.toPolicy()) }
+        }
         .toCatalogWriteResult { it.toCatalogWriteResult() }
 
     /**
@@ -216,104 +209,10 @@ public class LookupLedger internal constructor(
 /**
  * 建立 [LookupLedger]；不寫成公開的建構式，Swift 才不會看到資料庫的型別
  *
- * @param handle 共用資料庫的連線
- * @param nameCollator 名稱在畫面上的排序規則
+ * @param repository 實際讀寫主檔的 repository
  * @return 新的 [LookupLedger]
  */
-public fun makeLookupLedger(handle: DatabaseHandle, nameCollator: NameCollator): LookupLedger =
-    LookupLedger(handle, nameCollator)
-
-/** 訂單會以名稱引用的四種主檔 */
-public enum class LedgerLookupKind {
-
-    /** 訂單來源 */
-    ORDER_SOURCE,
-
-    /** 商品類別 */
-    CATEGORY,
-
-    /** 付款方式 */
-    PAYMENT_METHOD,
-
-    /** 對帳狀態 */
-    RECONCILIATION_STATUS,
-}
-
-/** 只有名稱、可以直接改名的主檔 */
-public enum class LedgerManagedLookupKind {
-
-    /** 商品類別 */
-    CATEGORY,
-
-    /** 對帳狀態 */
-    RECONCILIATION_STATUS,
-}
-
-/** 費用項目的新名稱和另一個費用項目撞名時的處理方式 */
-public enum class LedgerFeeItemCollision {
-
-    /** 拒絕寫入 */
-    REFUSE,
-
-    /** 併入既有的項目，保留既有項目的設定 */
-    MERGE_KEEPING_EXISTING,
-
-    /** 併入既有的項目，改用編輯後的設定 */
-    MERGE_USING_EDITED,
-}
-
-/** 訂單來源的新名稱和另一個訂單來源撞名時的處理方式 */
-public enum class LedgerOrderSourceCollision {
-
-    /** 拒絕寫入 */
-    REFUSE,
-
-    /** 併入既有的訂單來源 */
-    MERGE,
-}
-
-/**
- * 轉成業務規則使用的主檔種類
- *
- * @return 同名的 [LookupKind]
- */
-private fun LedgerLookupKind.toLookupKind(): LookupKind = when (this) {
-    LedgerLookupKind.ORDER_SOURCE -> LookupKind.ORDER_SOURCE
-    LedgerLookupKind.CATEGORY -> LookupKind.CATEGORY
-    LedgerLookupKind.PAYMENT_METHOD -> LookupKind.PAYMENT_METHOD
-    LedgerLookupKind.RECONCILIATION_STATUS -> LookupKind.RECONCILIATION_STATUS
-}
-
-/**
- * 轉成業務規則使用的可改名主檔種類
- *
- * @return 同名的 [LookupManagedKind]
- */
-private fun LedgerManagedLookupKind.toLookupManagedKind(): LookupManagedKind = when (this) {
-    LedgerManagedLookupKind.CATEGORY -> LookupManagedKind.CATEGORY
-    LedgerManagedLookupKind.RECONCILIATION_STATUS -> LookupManagedKind.RECONCILIATION_STATUS
-}
-
-/**
- * 轉成費用項目的撞名處理規則
- *
- * @return 同名的 [FeeItemCollisionPolicy]
- */
-private fun LedgerFeeItemCollision.toPolicy(): FeeItemCollisionPolicy = when (this) {
-    LedgerFeeItemCollision.REFUSE -> FeeItemCollisionPolicy.REFUSE
-    LedgerFeeItemCollision.MERGE_KEEPING_EXISTING -> FeeItemCollisionPolicy.MERGE_KEEPING_EXISTING
-    LedgerFeeItemCollision.MERGE_USING_EDITED -> FeeItemCollisionPolicy.MERGE_USING_EDITED
-}
-
-/**
- * 轉成訂單來源的撞名處理規則
- *
- * @return 同名的 [OrderSourceCollisionPolicy]
- */
-private fun LedgerOrderSourceCollision.toPolicy(): OrderSourceCollisionPolicy = when (this) {
-    LedgerOrderSourceCollision.REFUSE -> OrderSourceCollisionPolicy.REFUSE
-    LedgerOrderSourceCollision.MERGE -> OrderSourceCollisionPolicy.MERGE
-}
+public fun makeLookupLedger(repository: LookupRepository): LookupLedger = LookupLedger(repository)
 
 /**
  * 把讀寫結果轉成交給平台的寫入結果
@@ -355,23 +254,46 @@ private fun LookupCatalog.toWritten(affectedOrders: List<LedgerOrder> = emptyLis
     CatalogWriteResult.Written(toRawLookupCatalog(), affectedOrders.map { it.toRawOrder() })
 
 /**
+ * 把改名的結果轉成交給平台的結果
+ *
+ * @return 不列出訂單的 [CatalogWriteResult.Written]，或 [CatalogWriteResult.NameConflict]
+ */
+private fun LookupRenameOutcome.toCatalogWriteResult(): CatalogWriteResult = when (this) {
+    is LookupRenameOutcome.Written -> catalog.toWritten()
+    LookupRenameOutcome.Conflict -> CatalogWriteResult.NameConflict
+}
+
+/**
+ * 把付款方式的寫入結果轉成交給平台的結果
+ *
+ * @return [CatalogWriteResult.Written] 或 [CatalogWriteResult.PaymentMethodConflict]
+ */
+private fun PaymentMethodEditResult.toCatalogWriteResult(): CatalogWriteResult = when (this) {
+    is PaymentMethodEditResult.Written -> catalog.toWritten(affectedOrders)
+    is PaymentMethodEditResult.Conflict -> CatalogWriteResult.PaymentMethodConflict(current?.toRawPaymentMethod())
+}
+
+/**
  * 把費用項目的寫入結果轉成交給平台的結果
  *
- * @return [CatalogWriteResult.Written] 或 [CatalogWriteResult.Rejected]
+ * @return [CatalogWriteResult.Written]、[CatalogWriteResult.Rejected] 或 [CatalogWriteResult.FeeItemConflict]
  */
 private fun FeeItemWriteOutcome.toCatalogWriteResult(): CatalogWriteResult = when (this) {
     is FeeItemWriteOutcome.Written -> catalog.toWritten(affectedOrders)
     is FeeItemWriteOutcome.Rejected -> rejection.toCatalogWriteResult()
+    is FeeItemWriteOutcome.Conflict -> CatalogWriteResult.FeeItemConflict(current?.toRawFeeItem())
 }
 
 /**
  * 把訂單來源的寫入結果轉成交給平台的結果
  *
- * @return 不列出訂單的 [CatalogWriteResult.Written]，或 [CatalogWriteResult.Rejected]
+ * @return 不列出訂單的 [CatalogWriteResult.Written]、[CatalogWriteResult.Rejected] 或
+ *     [CatalogWriteResult.OrderSourceConflict]
  */
 private fun OrderSourceWriteOutcome.toCatalogWriteResult(): CatalogWriteResult = when (this) {
     is OrderSourceWriteOutcome.Written -> catalog.toWritten()
     is OrderSourceWriteOutcome.Rejected -> rejection.toCatalogWriteResult()
+    is OrderSourceWriteOutcome.Conflict -> CatalogWriteResult.OrderSourceConflict(current?.toRawOrderSource())
 }
 
 /**

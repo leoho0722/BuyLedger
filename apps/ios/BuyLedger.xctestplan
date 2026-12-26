@@ -31,9 +31,12 @@
         "name" : "BuyLedgerTests"
       },
       "skippedTests" : [
+        "AISummaryStorePerformanceTests",
         "OrdersFeatureFilterSheetPerformanceTests",
         "OrdersFeaturePerformanceTests",
-        "SharedLedgerPerformanceTests"
+        "QuoteTypingPerformanceTests",
+        "SharedLedgerPerformanceTests",
+        "SharedStoreHostPerformanceTests"
       ]
     }
   ],

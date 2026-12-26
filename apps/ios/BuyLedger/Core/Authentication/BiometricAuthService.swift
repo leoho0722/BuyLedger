@@ -150,15 +150,27 @@ extension BiometricAuthService: DependencyKey {
                 LAContext().canEvaluatePolicy(.deviceOwnerAuthentication, error: nil)
             },
             authenticate: { reason in
-                let context = LAContext()
-                do {
-                    let isAuthenticated = try await context.evaluatePolicy(
-                        .deviceOwnerAuthentication,
-                        localizedReason: reason
-                    )
-                    return Self.mapAuthenticationResult(success: isAuthenticated, error: nil)
-                } catch {
-                    return Self.mapAuthenticationResult(success: false, error: error)
+                // `evaluatePolicy` 不理會 `Task` 取消，取消時要以 `invalidate()` 讓它回覆
+                let context = LockIsolated(LAContext())
+                return await withTaskCancellationHandler {
+                    await withCheckedContinuation {
+                        (continuation: CheckedContinuation<AuthenticationResult, Never>) in
+                        context.withValue {
+                            $0.evaluatePolicy(
+                                .deviceOwnerAuthentication,
+                                localizedReason: reason
+                            ) { success, error in
+                                continuation.resume(
+                                    returning: Self.mapAuthenticationResult(
+                                        success: success,
+                                        error: error
+                                    )
+                                )
+                            }
+                        }
+                    }
+                } onCancel: {
+                    context.withValue { $0.invalidate() }
                 }
             },
             biometryType: {

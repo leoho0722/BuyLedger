@@ -13,7 +13,10 @@ import Testing
 
 /// `RootFeature` 的單元測試，以 TestStore 驗證四種主檔選項新增成功與失敗時，寫入、目錄與來源表單如何更新
 @MainActor
-@Suite(.dependencies(TestEnvironment.fixDateEnvironment))
+@Suite(
+    .dependencies(TestEnvironment.fixDateEnvironment),
+    .dependencies(LedgerChangeClient.keepUnchanged)
+)
 struct RootFeatureLookupCatalogAdditionsTests {
 
     // spectra-scenario: app-layer-boundaries / Cross-feature work goes through the root feature

@@ -13,11 +13,11 @@ import Dependencies
 
 extension DependencyValues {
 
-    /// 建立使用 UI 測試資料庫的幣別中繼資料 Service，並依設定包裝讀取失敗
+    /// 建立使用共用資料庫的幣別中繼資料 Service，並依設定包裝讀取失敗
     ///
     /// - Parameter configuration: UI 測試設定
     /// - Returns: 已套用測試失敗設定的幣別中繼資料 Service
-    /// - Note: 要在注入資料庫與 `ledgerMirroring` 之後呼叫，切換後才會讀寫共用資料庫
+    /// - Note: 要在注入 `sharedEnvironment` 之後呼叫
     func makeCurrencyMetadataService(
         _ configuration: BLUITestConfiguration
     ) -> CurrencyMetadataService {
@@ -93,46 +93,8 @@ extension DependencyValues {
             lookupService.addAcceptedPaymentMethod = { _, _ throws(PersistenceError) in
                 throw BLUITestErrorFactory.persistenceSaveFailed()
             }
-        } else if configuration.shouldStaggerCategoryWriteFailures {
-            applyStaggeredCategoryWriteFailures(to: &lookupService)
         }
         return lookupService
-    }
-}
-
-// MARK: - Private Method
-
-private extension DependencyValues {
-
-    /// 商品類別新增送出後讓先前的刪除立即失敗，稍後才回覆新增失敗
-    ///
-    /// - Parameter lookupService: 要覆寫商品類別新增與刪除的測試 Service
-    func applyStaggeredCategoryWriteFailures(to lookupService: inout LookupService) {
-        let (addStarted, continuation) = AsyncStream<Void>.makeStream(
-            bufferingPolicy: .bufferingNewest(1)
-        )
-        let removeItem = lookupService.removeItem
-        let addItem = lookupService.addItem
-        lookupService.removeItem = { kind, name throws(PersistenceError) in
-            if kind == .category {
-                var signals = addStarted.makeAsyncIterator()
-                _ = await signals.next()
-                throw BLUITestErrorFactory.persistenceSaveFailed()
-            } else {
-                return try await removeItem(kind, name)
-            }
-        }
-        lookupService.addItem = { kind, addition throws(PersistenceError) in
-            if kind == .category {
-                continuation.yield(())
-                continuation.finish()
-                // 留時間讓新增表單關好，讓 UI 測試先看到刪除失敗提示
-                try? await Task.sleep(for: .seconds(6)) // 失敗可忽略，因為取消延遲後仍回傳存檔失敗
-                throw BLUITestErrorFactory.persistenceSaveFailed()
-            } else {
-                return try await addItem(kind, addition)
-            }
-        }
     }
 }
 

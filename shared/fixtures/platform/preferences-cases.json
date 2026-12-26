@@ -1,0 +1,1389 @@
+{
+  "cases" : [
+    {
+      "expected" : {
+        "preferences" : {
+          "aiSummaryModel" : "claude-haiku-5-5",
+          "aiSummaryProviderId" : "anthropic",
+          "defaultCurrencyCode" : "TWD",
+          "isAiSummaryEnabled" : false,
+          "isBiometricUnlockEnabled" : false,
+          "language" : "traditionalChinese",
+          "monthlyProfitGoalTwd" : "80000"
+        },
+        "stored" : null
+      },
+      "input" : {
+        "operation" : "read",
+        "preferences" : null,
+        "stored" : {
+          "booleans" : {
+
+          },
+          "doubles" : {
+
+          },
+          "strings" : {
+
+          }
+        }
+      },
+      "name" : "read no stored values"
+    },
+    {
+      "expected" : {
+        "preferences" : {
+          "aiSummaryModel" : "claude-opus-5-5",
+          "aiSummaryProviderId" : "anthropic",
+          "defaultCurrencyCode" : "JPY",
+          "isAiSummaryEnabled" : true,
+          "isBiometricUnlockEnabled" : true,
+          "language" : "english",
+          "monthlyProfitGoalTwd" : "12345.67"
+        },
+        "stored" : null
+      },
+      "input" : {
+        "operation" : "read",
+        "preferences" : null,
+        "stored" : {
+          "booleans" : {
+            "settings.isBiometricUnlockEnabled" : true,
+            "settings.useAiSummary" : true
+          },
+          "doubles" : {
+            "settings.monthlyProfitGoalTwd" : "12345.67"
+          },
+          "strings" : {
+            "settings.aiSummaryModel" : "claude-opus-5-5",
+            "settings.aiSummaryProvider" : "anthropic",
+            "settings.defaultCurrency" : "JPY",
+            "settings.language" : "english"
+          }
+        }
+      },
+      "name" : "read all seven keys"
+    },
+    {
+      "expected" : {
+        "preferences" : {
+          "aiSummaryModel" : "claude-haiku-5-5",
+          "aiSummaryProviderId" : "anthropic",
+          "defaultCurrencyCode" : "TWD",
+          "isAiSummaryEnabled" : false,
+          "isBiometricUnlockEnabled" : false,
+          "language" : "traditionalChinese",
+          "monthlyProfitGoalTwd" : "80000"
+        },
+        "stored" : null
+      },
+      "input" : {
+        "operation" : "read",
+        "preferences" : null,
+        "stored" : {
+          "booleans" : {
+
+          },
+          "doubles" : {
+
+          },
+          "strings" : {
+            "settings.language" : "french"
+          }
+        }
+      },
+      "name" : "read unknown language"
+    },
+    {
+      "expected" : {
+        "preferences" : {
+          "aiSummaryModel" : "claude-haiku-5-5",
+          "aiSummaryProviderId" : "anthropic",
+          "defaultCurrencyCode" : "TWD",
+          "isAiSummaryEnabled" : false,
+          "isBiometricUnlockEnabled" : false,
+          "language" : "traditionalChinese",
+          "monthlyProfitGoalTwd" : "80000"
+        },
+        "stored" : null
+      },
+      "input" : {
+        "operation" : "read",
+        "preferences" : null,
+        "stored" : {
+          "booleans" : {
+
+          },
+          "doubles" : {
+
+          },
+          "strings" : {
+            "settings.language" : ""
+          }
+        }
+      },
+      "name" : "read empty language"
+    },
+    {
+      "expected" : {
+        "preferences" : {
+          "aiSummaryModel" : "claude-haiku-5-5",
+          "aiSummaryProviderId" : "anthropic",
+          "defaultCurrencyCode" : "TWD",
+          "isAiSummaryEnabled" : false,
+          "isBiometricUnlockEnabled" : false,
+          "language" : "traditionalChinese",
+          "monthlyProfitGoalTwd" : "80000"
+        },
+        "stored" : null
+      },
+      "input" : {
+        "operation" : "read",
+        "preferences" : null,
+        "stored" : {
+          "booleans" : {
+
+          },
+          "doubles" : {
+
+          },
+          "strings" : {
+            "settings.defaultCurrency" : ""
+          }
+        }
+      },
+      "name" : "read empty default currency"
+    },
+    {
+      "expected" : {
+        "preferences" : {
+          "aiSummaryModel" : "claude-haiku-5-5",
+          "aiSummaryProviderId" : "anthropic",
+          "defaultCurrencyCode" : "XYZ",
+          "isAiSummaryEnabled" : false,
+          "isBiometricUnlockEnabled" : false,
+          "language" : "traditionalChinese",
+          "monthlyProfitGoalTwd" : "80000"
+        },
+        "stored" : null
+      },
+      "input" : {
+        "operation" : "read",
+        "preferences" : null,
+        "stored" : {
+          "booleans" : {
+
+          },
+          "doubles" : {
+
+          },
+          "strings" : {
+            "settings.defaultCurrency" : "XYZ"
+          }
+        }
+      },
+      "name" : "read unlisted default currency"
+    },
+    {
+      "expected" : {
+        "preferences" : {
+          "aiSummaryModel" : "claude-haiku-5-5",
+          "aiSummaryProviderId" : "anthropic",
+          "defaultCurrencyCode" : "TWD",
+          "isAiSummaryEnabled" : false,
+          "isBiometricUnlockEnabled" : false,
+          "language" : "traditionalChinese",
+          "monthlyProfitGoalTwd" : "80000"
+        },
+        "stored" : null
+      },
+      "input" : {
+        "operation" : "read",
+        "preferences" : null,
+        "stored" : {
+          "booleans" : {
+
+          },
+          "doubles" : {
+
+          },
+          "strings" : {
+            "settings.aiSummaryModel" : "some-model",
+            "settings.aiSummaryProvider" : "retired-provider"
+          }
+        }
+      },
+      "name" : "read unsupported provider with a model"
+    },
+    {
+      "expected" : {
+        "preferences" : {
+          "aiSummaryModel" : "claude-haiku-5-5",
+          "aiSummaryProviderId" : "anthropic",
+          "defaultCurrencyCode" : "TWD",
+          "isAiSummaryEnabled" : false,
+          "isBiometricUnlockEnabled" : false,
+          "language" : "traditionalChinese",
+          "monthlyProfitGoalTwd" : "80000"
+        },
+        "stored" : null
+      },
+      "input" : {
+        "operation" : "read",
+        "preferences" : null,
+        "stored" : {
+          "booleans" : {
+
+          },
+          "doubles" : {
+
+          },
+          "strings" : {
+            "settings.aiSummaryModel" : "claude-opus-5-5",
+            "settings.aiSummaryProvider" : "Anthropic"
+          }
+        }
+      },
+      "name" : "read provider code with different case"
+    },
+    {
+      "expected" : {
+        "preferences" : {
+          "aiSummaryModel" : "claude-haiku-5-5",
+          "aiSummaryProviderId" : "anthropic",
+          "defaultCurrencyCode" : "TWD",
+          "isAiSummaryEnabled" : false,
+          "isBiometricUnlockEnabled" : false,
+          "language" : "traditionalChinese",
+          "monthlyProfitGoalTwd" : "80000"
+        },
+        "stored" : null
+      },
+      "input" : {
+        "operation" : "read",
+        "preferences" : null,
+        "stored" : {
+          "booleans" : {
+
+          },
+          "doubles" : {
+
+          },
+          "strings" : {
+            "settings.aiSummaryModel" : "claude-opus-5-5",
+            "settings.aiSummaryProvider" : ""
+          }
+        }
+      },
+      "name" : "read empty provider with a model"
+    },
+    {
+      "expected" : {
+        "preferences" : {
+          "aiSummaryModel" : "claude-haiku-5-5",
+          "aiSummaryProviderId" : "anthropic",
+          "defaultCurrencyCode" : "TWD",
+          "isAiSummaryEnabled" : false,
+          "isBiometricUnlockEnabled" : false,
+          "language" : "traditionalChinese",
+          "monthlyProfitGoalTwd" : "80000"
+        },
+        "stored" : null
+      },
+      "input" : {
+        "operation" : "read",
+        "preferences" : null,
+        "stored" : {
+          "booleans" : {
+
+          },
+          "doubles" : {
+
+          },
+          "strings" : {
+            "settings.aiSummaryModel" : "claude-opus-5-5"
+          }
+        }
+      },
+      "name" : "read model without a provider"
+    },
+    {
+      "expected" : {
+        "preferences" : {
+          "aiSummaryModel" : "claude-haiku-5-5",
+          "aiSummaryProviderId" : "anthropic",
+          "defaultCurrencyCode" : "TWD",
+          "isAiSummaryEnabled" : false,
+          "isBiometricUnlockEnabled" : false,
+          "language" : "traditionalChinese",
+          "monthlyProfitGoalTwd" : "80000"
+        },
+        "stored" : null
+      },
+      "input" : {
+        "operation" : "read",
+        "preferences" : null,
+        "stored" : {
+          "booleans" : {
+
+          },
+          "doubles" : {
+
+          },
+          "strings" : {
+            "settings.aiSummaryProvider" : "anthropic"
+          }
+        }
+      },
+      "name" : "read provider without a model"
+    },
+    {
+      "expected" : {
+        "preferences" : {
+          "aiSummaryModel" : "claude-haiku-5-5",
+          "aiSummaryProviderId" : "anthropic",
+          "defaultCurrencyCode" : "TWD",
+          "isAiSummaryEnabled" : false,
+          "isBiometricUnlockEnabled" : false,
+          "language" : "traditionalChinese",
+          "monthlyProfitGoalTwd" : "80000"
+        },
+        "stored" : null
+      },
+      "input" : {
+        "operation" : "read",
+        "preferences" : null,
+        "stored" : {
+          "booleans" : {
+
+          },
+          "doubles" : {
+
+          },
+          "strings" : {
+            "settings.aiSummaryModel" : "",
+            "settings.aiSummaryProvider" : "anthropic"
+          }
+        }
+      },
+      "name" : "read provider with an empty model"
+    },
+    {
+      "expected" : {
+        "preferences" : {
+          "aiSummaryModel" : "custom-model",
+          "aiSummaryProviderId" : "anthropic",
+          "defaultCurrencyCode" : "TWD",
+          "isAiSummaryEnabled" : false,
+          "isBiometricUnlockEnabled" : false,
+          "language" : "traditionalChinese",
+          "monthlyProfitGoalTwd" : "80000"
+        },
+        "stored" : null
+      },
+      "input" : {
+        "operation" : "read",
+        "preferences" : null,
+        "stored" : {
+          "booleans" : {
+
+          },
+          "doubles" : {
+
+          },
+          "strings" : {
+            "settings.aiSummaryModel" : "custom-model",
+            "settings.aiSummaryProvider" : "anthropic"
+          }
+        }
+      },
+      "name" : "read provider with a custom model"
+    },
+    {
+      "expected" : {
+        "preferences" : {
+          "aiSummaryModel" : "claude-haiku-5-5",
+          "aiSummaryProviderId" : "anthropic",
+          "defaultCurrencyCode" : "TWD",
+          "isAiSummaryEnabled" : false,
+          "isBiometricUnlockEnabled" : false,
+          "language" : "traditionalChinese",
+          "monthlyProfitGoalTwd" : "0"
+        },
+        "stored" : null
+      },
+      "input" : {
+        "operation" : "read",
+        "preferences" : null,
+        "stored" : {
+          "booleans" : {
+
+          },
+          "doubles" : {
+            "settings.monthlyProfitGoalTwd" : "0"
+          },
+          "strings" : {
+
+          }
+        }
+      },
+      "name" : "read goal 0"
+    },
+    {
+      "expected" : {
+        "preferences" : {
+          "aiSummaryModel" : "claude-haiku-5-5",
+          "aiSummaryProviderId" : "anthropic",
+          "defaultCurrencyCode" : "TWD",
+          "isAiSummaryEnabled" : false,
+          "isBiometricUnlockEnabled" : false,
+          "language" : "traditionalChinese",
+          "monthlyProfitGoalTwd" : "12345.67"
+        },
+        "stored" : null
+      },
+      "input" : {
+        "operation" : "read",
+        "preferences" : null,
+        "stored" : {
+          "booleans" : {
+
+          },
+          "doubles" : {
+            "settings.monthlyProfitGoalTwd" : "12345.67"
+          },
+          "strings" : {
+
+          }
+        }
+      },
+      "name" : "read goal 12345.67"
+    },
+    {
+      "expected" : {
+        "preferences" : {
+          "aiSummaryModel" : "claude-haiku-5-5",
+          "aiSummaryProviderId" : "anthropic",
+          "defaultCurrencyCode" : "TWD",
+          "isAiSummaryEnabled" : false,
+          "isBiometricUnlockEnabled" : false,
+          "language" : "traditionalChinese",
+          "monthlyProfitGoalTwd" : "120000"
+        },
+        "stored" : null
+      },
+      "input" : {
+        "operation" : "read",
+        "preferences" : null,
+        "stored" : {
+          "booleans" : {
+
+          },
+          "doubles" : {
+            "settings.monthlyProfitGoalTwd" : "120000"
+          },
+          "strings" : {
+
+          }
+        }
+      },
+      "name" : "read goal 120000"
+    },
+    {
+      "expected" : {
+        "preferences" : {
+          "aiSummaryModel" : "claude-haiku-5-5",
+          "aiSummaryProviderId" : "anthropic",
+          "defaultCurrencyCode" : "TWD",
+          "isAiSummaryEnabled" : false,
+          "isBiometricUnlockEnabled" : false,
+          "language" : "traditionalChinese",
+          "monthlyProfitGoalTwd" : "10000000"
+        },
+        "stored" : null
+      },
+      "input" : {
+        "operation" : "read",
+        "preferences" : null,
+        "stored" : {
+          "booleans" : {
+
+          },
+          "doubles" : {
+            "settings.monthlyProfitGoalTwd" : "10000000"
+          },
+          "strings" : {
+
+          }
+        }
+      },
+      "name" : "read goal 10000000"
+    },
+    {
+      "expected" : {
+        "preferences" : {
+          "aiSummaryModel" : "claude-haiku-5-5",
+          "aiSummaryProviderId" : "anthropic",
+          "defaultCurrencyCode" : "TWD",
+          "isAiSummaryEnabled" : false,
+          "isBiometricUnlockEnabled" : false,
+          "language" : "traditionalChinese",
+          "monthlyProfitGoalTwd" : "-500"
+        },
+        "stored" : null
+      },
+      "input" : {
+        "operation" : "read",
+        "preferences" : null,
+        "stored" : {
+          "booleans" : {
+
+          },
+          "doubles" : {
+            "settings.monthlyProfitGoalTwd" : "-500"
+          },
+          "strings" : {
+
+          }
+        }
+      },
+      "name" : "read goal -500"
+    },
+    {
+      "expected" : {
+        "preferences" : {
+          "aiSummaryModel" : "claude-haiku-5-5",
+          "aiSummaryProviderId" : "anthropic",
+          "defaultCurrencyCode" : "TWD",
+          "isAiSummaryEnabled" : false,
+          "isBiometricUnlockEnabled" : false,
+          "language" : "traditionalChinese",
+          "monthlyProfitGoalTwd" : "12345.67"
+        },
+        "stored" : null
+      },
+      "input" : {
+        "operation" : "read",
+        "preferences" : null,
+        "stored" : {
+          "booleans" : {
+
+          },
+          "doubles" : {
+            "settings.monthlyProfitGoalTwd" : "12345.670000000002"
+          },
+          "strings" : {
+
+          }
+        }
+      },
+      "name" : "read goal 12345.670000000002"
+    },
+    {
+      "expected" : {
+        "preferences" : {
+          "aiSummaryModel" : "claude-haiku-5-5",
+          "aiSummaryProviderId" : "anthropic",
+          "defaultCurrencyCode" : "TWD",
+          "isAiSummaryEnabled" : false,
+          "isBiometricUnlockEnabled" : false,
+          "language" : "traditionalChinese",
+          "monthlyProfitGoalTwd" : "1.0049999999999997952"
+        },
+        "stored" : null
+      },
+      "input" : {
+        "operation" : "read",
+        "preferences" : null,
+        "stored" : {
+          "booleans" : {
+
+          },
+          "doubles" : {
+            "settings.monthlyProfitGoalTwd" : "1.005"
+          },
+          "strings" : {
+
+          }
+        }
+      },
+      "name" : "read goal 1.005"
+    },
+    {
+      "expected" : {
+        "preferences" : {
+          "aiSummaryModel" : "claude-haiku-5-5",
+          "aiSummaryProviderId" : "anthropic",
+          "defaultCurrencyCode" : "TWD",
+          "isAiSummaryEnabled" : false,
+          "isBiometricUnlockEnabled" : false,
+          "language" : "traditionalChinese",
+          "monthlyProfitGoalTwd" : "33.32999999999999488"
+        },
+        "stored" : null
+      },
+      "input" : {
+        "operation" : "read",
+        "preferences" : null,
+        "stored" : {
+          "booleans" : {
+
+          },
+          "doubles" : {
+            "settings.monthlyProfitGoalTwd" : "33.33"
+          },
+          "strings" : {
+
+          }
+        }
+      },
+      "name" : "read goal 33.33"
+    },
+    {
+      "expected" : {
+        "preferences" : {
+          "aiSummaryModel" : "claude-haiku-5-5",
+          "aiSummaryProviderId" : "anthropic",
+          "defaultCurrencyCode" : "TWD",
+          "isAiSummaryEnabled" : false,
+          "isBiometricUnlockEnabled" : false,
+          "language" : "traditionalChinese",
+          "monthlyProfitGoalTwd" : "1234567.8899999997952"
+        },
+        "stored" : null
+      },
+      "input" : {
+        "operation" : "read",
+        "preferences" : null,
+        "stored" : {
+          "booleans" : {
+
+          },
+          "doubles" : {
+            "settings.monthlyProfitGoalTwd" : "1234567.89"
+          },
+          "strings" : {
+
+          }
+        }
+      },
+      "name" : "read goal 1234567.89"
+    },
+    {
+      "expected" : {
+        "preferences" : {
+          "aiSummaryModel" : "claude-haiku-5-5",
+          "aiSummaryProviderId" : "anthropic",
+          "defaultCurrencyCode" : "TWD",
+          "isAiSummaryEnabled" : false,
+          "isBiometricUnlockEnabled" : false,
+          "language" : "traditionalChinese",
+          "monthlyProfitGoalTwd" : "9999999.990000001024"
+        },
+        "stored" : null
+      },
+      "input" : {
+        "operation" : "read",
+        "preferences" : null,
+        "stored" : {
+          "booleans" : {
+
+          },
+          "doubles" : {
+            "settings.monthlyProfitGoalTwd" : "9999999.99"
+          },
+          "strings" : {
+
+          }
+        }
+      },
+      "name" : "read goal 9999999.99"
+    },
+    {
+      "expected" : {
+        "preferences" : {
+          "aiSummaryModel" : "claude-haiku-5-5",
+          "aiSummaryProviderId" : "anthropic",
+          "defaultCurrencyCode" : "TWD",
+          "isAiSummaryEnabled" : false,
+          "isBiometricUnlockEnabled" : false,
+          "language" : "traditionalChinese",
+          "monthlyProfitGoalTwd" : "NaN"
+        },
+        "stored" : null
+      },
+      "input" : {
+        "operation" : "read",
+        "preferences" : null,
+        "stored" : {
+          "booleans" : {
+
+          },
+          "doubles" : {
+            "settings.monthlyProfitGoalTwd" : "NaN"
+          },
+          "strings" : {
+
+          }
+        }
+      },
+      "name" : "read goal NaN"
+    },
+    {
+      "expected" : {
+        "preferences" : {
+          "aiSummaryModel" : "claude-haiku-5-5",
+          "aiSummaryProviderId" : "anthropic",
+          "defaultCurrencyCode" : "TWD",
+          "isAiSummaryEnabled" : false,
+          "isBiometricUnlockEnabled" : false,
+          "language" : "traditionalChinese",
+          "monthlyProfitGoalTwd" : "10000000000000004096000000000000000000000"
+        },
+        "stored" : null
+      },
+      "input" : {
+        "operation" : "read",
+        "preferences" : null,
+        "stored" : {
+          "booleans" : {
+
+          },
+          "doubles" : {
+            "settings.monthlyProfitGoalTwd" : "1e40"
+          },
+          "strings" : {
+
+          }
+        }
+      },
+      "name" : "read goal 1e40"
+    },
+    {
+      "expected" : {
+        "preferences" : {
+          "aiSummaryModel" : "claude-haiku-5-5",
+          "aiSummaryProviderId" : "anthropic",
+          "defaultCurrencyCode" : "TWD",
+          "isAiSummaryEnabled" : false,
+          "isBiometricUnlockEnabled" : false,
+          "language" : "traditionalChinese",
+          "monthlyProfitGoalTwd" : "80000"
+        },
+        "stored" : {
+          "booleans" : {
+            "settings.isBiometricUnlockEnabled" : false,
+            "settings.useAiSummary" : false
+          },
+          "doubles" : {
+            "settings.monthlyProfitGoalTwd" : "80000"
+          },
+          "strings" : {
+            "settings.aiSummaryModel" : "",
+            "settings.aiSummaryProvider" : "anthropic",
+            "settings.defaultCurrency" : "TWD",
+            "settings.language" : "traditionalChinese"
+          }
+        }
+      },
+      "input" : {
+        "operation" : "write",
+        "preferences" : {
+          "aiSummaryModel" : "claude-haiku-5-5",
+          "aiSummaryProviderId" : "anthropic",
+          "defaultCurrencyCode" : "TWD",
+          "isAiSummaryEnabled" : false,
+          "isBiometricUnlockEnabled" : false,
+          "language" : "traditionalChinese",
+          "monthlyProfitGoalTwd" : "80000"
+        },
+        "stored" : {
+          "booleans" : {
+
+          },
+          "doubles" : {
+
+          },
+          "strings" : {
+
+          }
+        }
+      },
+      "name" : "write default settings"
+    },
+    {
+      "expected" : {
+        "preferences" : {
+          "aiSummaryModel" : "claude-opus-5-5",
+          "aiSummaryProviderId" : "anthropic",
+          "defaultCurrencyCode" : "JPY",
+          "isAiSummaryEnabled" : true,
+          "isBiometricUnlockEnabled" : true,
+          "language" : "english",
+          "monthlyProfitGoalTwd" : "12345.67"
+        },
+        "stored" : {
+          "booleans" : {
+            "settings.isBiometricUnlockEnabled" : true,
+            "settings.useAiSummary" : true
+          },
+          "doubles" : {
+            "settings.monthlyProfitGoalTwd" : "12345.67"
+          },
+          "strings" : {
+            "settings.aiSummaryModel" : "claude-opus-5-5",
+            "settings.aiSummaryProvider" : "anthropic",
+            "settings.defaultCurrency" : "JPY",
+            "settings.language" : "english"
+          }
+        }
+      },
+      "input" : {
+        "operation" : "write",
+        "preferences" : {
+          "aiSummaryModel" : "claude-opus-5-5",
+          "aiSummaryProviderId" : "anthropic",
+          "defaultCurrencyCode" : "JPY",
+          "isAiSummaryEnabled" : true,
+          "isBiometricUnlockEnabled" : true,
+          "language" : "english",
+          "monthlyProfitGoalTwd" : "12345.67"
+        },
+        "stored" : {
+          "booleans" : {
+
+          },
+          "doubles" : {
+
+          },
+          "strings" : {
+
+          }
+        }
+      },
+      "name" : "write every setting changed"
+    },
+    {
+      "expected" : {
+        "preferences" : {
+          "aiSummaryModel" : "custom-model",
+          "aiSummaryProviderId" : "anthropic",
+          "defaultCurrencyCode" : "TWD",
+          "isAiSummaryEnabled" : false,
+          "isBiometricUnlockEnabled" : false,
+          "language" : "traditionalChinese",
+          "monthlyProfitGoalTwd" : "80000"
+        },
+        "stored" : {
+          "booleans" : {
+            "settings.isBiometricUnlockEnabled" : false,
+            "settings.useAiSummary" : false
+          },
+          "doubles" : {
+            "settings.monthlyProfitGoalTwd" : "80000"
+          },
+          "strings" : {
+            "settings.aiSummaryModel" : "custom-model",
+            "settings.aiSummaryProvider" : "anthropic",
+            "settings.defaultCurrency" : "TWD",
+            "settings.language" : "traditionalChinese"
+          }
+        }
+      },
+      "input" : {
+        "operation" : "write",
+        "preferences" : {
+          "aiSummaryModel" : "custom-model",
+          "aiSummaryProviderId" : "anthropic",
+          "defaultCurrencyCode" : "TWD",
+          "isAiSummaryEnabled" : false,
+          "isBiometricUnlockEnabled" : false,
+          "language" : "traditionalChinese",
+          "monthlyProfitGoalTwd" : "80000"
+        },
+        "stored" : {
+          "booleans" : {
+
+          },
+          "doubles" : {
+
+          },
+          "strings" : {
+
+          }
+        }
+      },
+      "name" : "write model outside the candidates"
+    },
+    {
+      "expected" : {
+        "preferences" : {
+          "aiSummaryModel" : "claude-haiku-5-5",
+          "aiSummaryProviderId" : "anthropic",
+          "defaultCurrencyCode" : "TWD",
+          "isAiSummaryEnabled" : false,
+          "isBiometricUnlockEnabled" : false,
+          "language" : "traditionalChinese",
+          "monthlyProfitGoalTwd" : "0"
+        },
+        "stored" : {
+          "booleans" : {
+            "settings.isBiometricUnlockEnabled" : false,
+            "settings.useAiSummary" : false
+          },
+          "doubles" : {
+            "settings.monthlyProfitGoalTwd" : "0"
+          },
+          "strings" : {
+            "settings.aiSummaryModel" : "",
+            "settings.aiSummaryProvider" : "anthropic",
+            "settings.defaultCurrency" : "TWD",
+            "settings.language" : "traditionalChinese"
+          }
+        }
+      },
+      "input" : {
+        "operation" : "write",
+        "preferences" : {
+          "aiSummaryModel" : "claude-haiku-5-5",
+          "aiSummaryProviderId" : "anthropic",
+          "defaultCurrencyCode" : "TWD",
+          "isAiSummaryEnabled" : false,
+          "isBiometricUnlockEnabled" : false,
+          "language" : "traditionalChinese",
+          "monthlyProfitGoalTwd" : "0"
+        },
+        "stored" : {
+          "booleans" : {
+
+          },
+          "doubles" : {
+
+          },
+          "strings" : {
+
+          }
+        }
+      },
+      "name" : "write goal 0"
+    },
+    {
+      "expected" : {
+        "preferences" : {
+          "aiSummaryModel" : "claude-haiku-5-5",
+          "aiSummaryProviderId" : "anthropic",
+          "defaultCurrencyCode" : "TWD",
+          "isAiSummaryEnabled" : false,
+          "isBiometricUnlockEnabled" : false,
+          "language" : "traditionalChinese",
+          "monthlyProfitGoalTwd" : "12345.67"
+        },
+        "stored" : {
+          "booleans" : {
+            "settings.isBiometricUnlockEnabled" : false,
+            "settings.useAiSummary" : false
+          },
+          "doubles" : {
+            "settings.monthlyProfitGoalTwd" : "12345.67"
+          },
+          "strings" : {
+            "settings.aiSummaryModel" : "",
+            "settings.aiSummaryProvider" : "anthropic",
+            "settings.defaultCurrency" : "TWD",
+            "settings.language" : "traditionalChinese"
+          }
+        }
+      },
+      "input" : {
+        "operation" : "write",
+        "preferences" : {
+          "aiSummaryModel" : "claude-haiku-5-5",
+          "aiSummaryProviderId" : "anthropic",
+          "defaultCurrencyCode" : "TWD",
+          "isAiSummaryEnabled" : false,
+          "isBiometricUnlockEnabled" : false,
+          "language" : "traditionalChinese",
+          "monthlyProfitGoalTwd" : "12345.67"
+        },
+        "stored" : {
+          "booleans" : {
+
+          },
+          "doubles" : {
+
+          },
+          "strings" : {
+
+          }
+        }
+      },
+      "name" : "write goal 12345.67"
+    },
+    {
+      "expected" : {
+        "preferences" : {
+          "aiSummaryModel" : "claude-haiku-5-5",
+          "aiSummaryProviderId" : "anthropic",
+          "defaultCurrencyCode" : "TWD",
+          "isAiSummaryEnabled" : false,
+          "isBiometricUnlockEnabled" : false,
+          "language" : "traditionalChinese",
+          "monthlyProfitGoalTwd" : "10000000"
+        },
+        "stored" : {
+          "booleans" : {
+            "settings.isBiometricUnlockEnabled" : false,
+            "settings.useAiSummary" : false
+          },
+          "doubles" : {
+            "settings.monthlyProfitGoalTwd" : "10000000"
+          },
+          "strings" : {
+            "settings.aiSummaryModel" : "",
+            "settings.aiSummaryProvider" : "anthropic",
+            "settings.defaultCurrency" : "TWD",
+            "settings.language" : "traditionalChinese"
+          }
+        }
+      },
+      "input" : {
+        "operation" : "write",
+        "preferences" : {
+          "aiSummaryModel" : "claude-haiku-5-5",
+          "aiSummaryProviderId" : "anthropic",
+          "defaultCurrencyCode" : "TWD",
+          "isAiSummaryEnabled" : false,
+          "isBiometricUnlockEnabled" : false,
+          "language" : "traditionalChinese",
+          "monthlyProfitGoalTwd" : "10000000"
+        },
+        "stored" : {
+          "booleans" : {
+
+          },
+          "doubles" : {
+
+          },
+          "strings" : {
+
+          }
+        }
+      },
+      "name" : "write goal 10000000"
+    },
+    {
+      "expected" : {
+        "preferences" : {
+          "aiSummaryModel" : "claude-haiku-5-5",
+          "aiSummaryProviderId" : "anthropic",
+          "defaultCurrencyCode" : "TWD",
+          "isAiSummaryEnabled" : false,
+          "isBiometricUnlockEnabled" : false,
+          "language" : "traditionalChinese",
+          "monthlyProfitGoalTwd" : "-500"
+        },
+        "stored" : {
+          "booleans" : {
+            "settings.isBiometricUnlockEnabled" : false,
+            "settings.useAiSummary" : false
+          },
+          "doubles" : {
+            "settings.monthlyProfitGoalTwd" : "-500"
+          },
+          "strings" : {
+            "settings.aiSummaryModel" : "",
+            "settings.aiSummaryProvider" : "anthropic",
+            "settings.defaultCurrency" : "TWD",
+            "settings.language" : "traditionalChinese"
+          }
+        }
+      },
+      "input" : {
+        "operation" : "write",
+        "preferences" : {
+          "aiSummaryModel" : "claude-haiku-5-5",
+          "aiSummaryProviderId" : "anthropic",
+          "defaultCurrencyCode" : "TWD",
+          "isAiSummaryEnabled" : false,
+          "isBiometricUnlockEnabled" : false,
+          "language" : "traditionalChinese",
+          "monthlyProfitGoalTwd" : "-500"
+        },
+        "stored" : {
+          "booleans" : {
+
+          },
+          "doubles" : {
+
+          },
+          "strings" : {
+
+          }
+        }
+      },
+      "name" : "write goal -500"
+    },
+    {
+      "expected" : {
+        "preferences" : {
+          "aiSummaryModel" : "claude-haiku-5-5",
+          "aiSummaryProviderId" : "anthropic",
+          "defaultCurrencyCode" : "TWD",
+          "isAiSummaryEnabled" : false,
+          "isBiometricUnlockEnabled" : false,
+          "language" : "traditionalChinese",
+          "monthlyProfitGoalTwd" : "0.07"
+        },
+        "stored" : {
+          "booleans" : {
+            "settings.isBiometricUnlockEnabled" : false,
+            "settings.useAiSummary" : false
+          },
+          "doubles" : {
+            "settings.monthlyProfitGoalTwd" : "0.06999999999999999"
+          },
+          "strings" : {
+            "settings.aiSummaryModel" : "",
+            "settings.aiSummaryProvider" : "anthropic",
+            "settings.defaultCurrency" : "TWD",
+            "settings.language" : "traditionalChinese"
+          }
+        }
+      },
+      "input" : {
+        "operation" : "write",
+        "preferences" : {
+          "aiSummaryModel" : "claude-haiku-5-5",
+          "aiSummaryProviderId" : "anthropic",
+          "defaultCurrencyCode" : "TWD",
+          "isAiSummaryEnabled" : false,
+          "isBiometricUnlockEnabled" : false,
+          "language" : "traditionalChinese",
+          "monthlyProfitGoalTwd" : "0.07"
+        },
+        "stored" : {
+          "booleans" : {
+
+          },
+          "doubles" : {
+
+          },
+          "strings" : {
+
+          }
+        }
+      },
+      "name" : "write goal 0.07"
+    },
+    {
+      "expected" : {
+        "preferences" : {
+          "aiSummaryModel" : "claude-haiku-5-5",
+          "aiSummaryProviderId" : "anthropic",
+          "defaultCurrencyCode" : "TWD",
+          "isAiSummaryEnabled" : false,
+          "isBiometricUnlockEnabled" : false,
+          "language" : "traditionalChinese",
+          "monthlyProfitGoalTwd" : "1.005"
+        },
+        "stored" : {
+          "booleans" : {
+            "settings.isBiometricUnlockEnabled" : false,
+            "settings.useAiSummary" : false
+          },
+          "doubles" : {
+            "settings.monthlyProfitGoalTwd" : "1.0050000000000001"
+          },
+          "strings" : {
+            "settings.aiSummaryModel" : "",
+            "settings.aiSummaryProvider" : "anthropic",
+            "settings.defaultCurrency" : "TWD",
+            "settings.language" : "traditionalChinese"
+          }
+        }
+      },
+      "input" : {
+        "operation" : "write",
+        "preferences" : {
+          "aiSummaryModel" : "claude-haiku-5-5",
+          "aiSummaryProviderId" : "anthropic",
+          "defaultCurrencyCode" : "TWD",
+          "isAiSummaryEnabled" : false,
+          "isBiometricUnlockEnabled" : false,
+          "language" : "traditionalChinese",
+          "monthlyProfitGoalTwd" : "1.005"
+        },
+        "stored" : {
+          "booleans" : {
+
+          },
+          "doubles" : {
+
+          },
+          "strings" : {
+
+          }
+        }
+      },
+      "name" : "write goal 1.005"
+    },
+    {
+      "expected" : {
+        "preferences" : {
+          "aiSummaryModel" : "claude-haiku-5-5",
+          "aiSummaryProviderId" : "anthropic",
+          "defaultCurrencyCode" : "TWD",
+          "isAiSummaryEnabled" : false,
+          "isBiometricUnlockEnabled" : false,
+          "language" : "traditionalChinese",
+          "monthlyProfitGoalTwd" : "1234567.8900000002048"
+        },
+        "stored" : {
+          "booleans" : {
+            "settings.isBiometricUnlockEnabled" : false,
+            "settings.useAiSummary" : false
+          },
+          "doubles" : {
+            "settings.monthlyProfitGoalTwd" : "1234567.8900000001"
+          },
+          "strings" : {
+            "settings.aiSummaryModel" : "",
+            "settings.aiSummaryProvider" : "anthropic",
+            "settings.defaultCurrency" : "TWD",
+            "settings.language" : "traditionalChinese"
+          }
+        }
+      },
+      "input" : {
+        "operation" : "write",
+        "preferences" : {
+          "aiSummaryModel" : "claude-haiku-5-5",
+          "aiSummaryProviderId" : "anthropic",
+          "defaultCurrencyCode" : "TWD",
+          "isAiSummaryEnabled" : false,
+          "isBiometricUnlockEnabled" : false,
+          "language" : "traditionalChinese",
+          "monthlyProfitGoalTwd" : "1234567.89"
+        },
+        "stored" : {
+          "booleans" : {
+
+          },
+          "doubles" : {
+
+          },
+          "strings" : {
+
+          }
+        }
+      },
+      "name" : "write goal 1234567.89"
+    },
+    {
+      "expected" : {
+        "preferences" : {
+          "aiSummaryModel" : "claude-haiku-5-5",
+          "aiSummaryProviderId" : "anthropic",
+          "defaultCurrencyCode" : "TWD",
+          "isAiSummaryEnabled" : false,
+          "isBiometricUnlockEnabled" : false,
+          "language" : "traditionalChinese",
+          "monthlyProfitGoalTwd" : "12345678901234567.168"
+        },
+        "stored" : {
+          "booleans" : {
+            "settings.isBiometricUnlockEnabled" : false,
+            "settings.useAiSummary" : false
+          },
+          "doubles" : {
+            "settings.monthlyProfitGoalTwd" : "12345678901234568"
+          },
+          "strings" : {
+            "settings.aiSummaryModel" : "",
+            "settings.aiSummaryProvider" : "anthropic",
+            "settings.defaultCurrency" : "TWD",
+            "settings.language" : "traditionalChinese"
+          }
+        }
+      },
+      "input" : {
+        "operation" : "write",
+        "preferences" : {
+          "aiSummaryModel" : "claude-haiku-5-5",
+          "aiSummaryProviderId" : "anthropic",
+          "defaultCurrencyCode" : "TWD",
+          "isAiSummaryEnabled" : false,
+          "isBiometricUnlockEnabled" : false,
+          "language" : "traditionalChinese",
+          "monthlyProfitGoalTwd" : "12345678901234567.89"
+        },
+        "stored" : {
+          "booleans" : {
+
+          },
+          "doubles" : {
+
+          },
+          "strings" : {
+
+          }
+        }
+      },
+      "name" : "write goal 12345678901234567.89"
+    },
+    {
+      "expected" : {
+        "preferences" : {
+          "aiSummaryModel" : "claude-haiku-5-5",
+          "aiSummaryProviderId" : "anthropic",
+          "defaultCurrencyCode" : "TWD",
+          "isAiSummaryEnabled" : false,
+          "isBiometricUnlockEnabled" : false,
+          "language" : "traditionalChinese",
+          "monthlyProfitGoalTwd" : "NaN"
+        },
+        "stored" : {
+          "booleans" : {
+            "settings.isBiometricUnlockEnabled" : false,
+            "settings.useAiSummary" : false
+          },
+          "doubles" : {
+            "settings.monthlyProfitGoalTwd" : "NaN"
+          },
+          "strings" : {
+            "settings.aiSummaryModel" : "",
+            "settings.aiSummaryProvider" : "anthropic",
+            "settings.defaultCurrency" : "TWD",
+            "settings.language" : "traditionalChinese"
+          }
+        }
+      },
+      "input" : {
+        "operation" : "write",
+        "preferences" : {
+          "aiSummaryModel" : "claude-haiku-5-5",
+          "aiSummaryProviderId" : "anthropic",
+          "defaultCurrencyCode" : "TWD",
+          "isAiSummaryEnabled" : false,
+          "isBiometricUnlockEnabled" : false,
+          "language" : "traditionalChinese",
+          "monthlyProfitGoalTwd" : "NaN"
+        },
+        "stored" : {
+          "booleans" : {
+
+          },
+          "doubles" : {
+
+          },
+          "strings" : {
+
+          }
+        }
+      },
+      "name" : "write goal NaN"
+    }
+  ],
+  "formatVersion" : 1,
+  "subject" : "preferences-cases"
+}

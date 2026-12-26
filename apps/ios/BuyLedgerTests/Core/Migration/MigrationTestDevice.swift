@@ -193,26 +193,28 @@ extension MigrationTestDevice {
     ///   - buildPrimaryStore: 這個版本要以哪一個資料庫為主
     ///   - isLegacyStoreAvailable: SwiftData 的資料庫是否正常開啟
     ///   - availableCapacity: 裝置剩下的空間，`nil` 代表讀不到
+    ///   - readAvailableCapacity: 取代 `availableCapacity`，讓同一次啟動途中的剩餘空間可以改變
     ///   - calendar: 判斷是否同一天的曆法與時區
-    ///   - monthlyFormulaProbe: 對照各月份合計的方式，預設和正式程式相同
     ///   - database: 取代 SwiftData 資料庫的物件，`nil` 時使用裝置上的資料庫
+    ///   - requiresWriteBack: 是否和正式程式一樣，要先接上寫回掛勾才能寫入共用資料庫
     /// - Returns: 遷移的組裝
     func makeAssembly(
         at time: Date = launchTime,
         buildPrimaryStore: MigrationPrimaryStore = .swiftData,
         isLegacyStoreAvailable: Bool = true,
         availableCapacity: Int64? = 1_000_000_000,
+        readAvailableCapacity: (@Sendable () -> Int64?)? = nil,
         calendar: Calendar = TestEnvironment.fixedCalendar(),
-        monthlyFormulaProbe: MonthlyFormulaProbe = DashboardFormulaProbe(monthlyGoal: 0).probe,
-        database: (any BuyLedgerDatabaseProtocol)? = nil
+        database: (any BuyLedgerDatabaseProtocol)? = nil,
+        requiresWriteBack: Bool = false
     ) -> MigrationAssembly {
         let uuid = UUIDGenerator.incrementing
         return MigrationAssembly(
             buildPrimaryStore: buildPrimaryStore,
-            environment: makeSharedEnvironment(
-                configuration: directory.configuration(
-                    clockEpochMillis: EpochMilliseconds(time).value
-                )
+            environment: SharedLedgerTestSupport.makeEnvironment(
+                in: directory,
+                clockEpochMillis: EpochMilliseconds(time).value,
+                requiresWriteBack: requiresWriteBack
             ),
             locations: locations,
             database: database ?? makeDatabase(),
@@ -221,13 +223,17 @@ extension MigrationTestDevice {
             calendar: calendar,
             now: { time },
             makeUUID: { uuid() },
-            monthlyFormulaProbe: monthlyFormulaProbe,
             recordSummary: { [recordedSummaries] summary in
                 recordedSummaries.withValue {
                     $0.append(summary)
                 }
             },
-            readAvailableCapacity: { _ in availableCapacity }
+            readAvailableCapacity: { _ in
+                guard let readAvailableCapacity else {
+                    return availableCapacity
+                }
+                return readAvailableCapacity()
+            }
         )
     }
 
@@ -239,7 +245,7 @@ extension MigrationTestDevice {
         await MigrationTestLaunch(assembly.makeOperations())
     }
 
-    /// 啟動 App 並完成匯入，之後的寫入都會在共用資料庫重做
+    /// 啟動以 SwiftData 為主的版本並完成匯入；之後的寫入只進到 SwiftData，下次啟動才重新匯入
     ///
     /// - Parameters:
     ///   - time: 啟動的時間
@@ -436,6 +442,14 @@ extension MigrationTestDevice {
         )
     }
 
+    /// 改寫共用資料庫每個商品的識別碼
+    ///
+    /// - Parameter id: 新的識別碼，不檢查格式；格式不對時 Swift 端讀不懂，共用模組照常讀寫
+    /// - Throws: 開啟資料庫或寫入失敗時丟出錯誤
+    func setSharedOrderItemID(to id: String) throws {
+        try executeOnSharedDatabase("UPDATE OrderItem SET id = '\(id)'")
+    }
+
     /// 讀出共用資料庫的一個遷移欄位
     ///
     /// - Parameter key: 欄位的鍵
@@ -446,6 +460,18 @@ extension MigrationTestDevice {
             of: "SELECT value FROM MigrationMeta WHERE key = '\(key)'",
             at: sharedDatabaseURL
         ).first
+    }
+
+    /// 讓共用資料庫不能新增訂單，其他寫入照常
+    ///
+    /// - Throws: 開啟資料庫或寫入失敗時丟出錯誤
+    func rejectSharedOrders() throws {
+        try executeOnSharedDatabase(
+            """
+            CREATE TRIGGER rejectOrders BEFORE INSERT ON LedgerOrder
+            BEGIN SELECT RAISE(ABORT, 'rejected'); END
+            """
+        )
     }
 
     /// 讓共用資料庫寫不進指定的遷移欄位，其他寫入照常
@@ -555,6 +581,14 @@ extension MigrationTestDevice {
         try FileManager.default.removeItem(
             at: locations.photosDirectory.appending(path: photo.sha256)
         )
+    }
+
+    /// 放回刪除或毀損的照片檔
+    ///
+    /// - Parameter photo: 照片原本的內容
+    /// - Throws: 寫入失敗時丟出錯誤
+    func restoreSharedPhotoFile(of photo: Data) throws {
+        try photo.write(to: locations.photosDirectory.appending(path: photo.sha256))
     }
 
     /// 換掉共用資料庫一張照片檔的內容，大小不變

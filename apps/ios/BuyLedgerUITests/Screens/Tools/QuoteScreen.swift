@@ -158,6 +158,7 @@ extension QuoteScreen {
     ///   - line: 失敗時回報的行號
     /// - Returns: 已就緒的訂單來源選擇器
     /// - Throws: 選擇列無法點擊或選擇器未就緒時丟出測試錯誤
+    @discardableResult
     func openOrderSourcePicker(
         file: StaticString = #filePath,
         line: UInt = #line

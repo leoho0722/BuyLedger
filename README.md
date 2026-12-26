@@ -41,14 +41,17 @@ BuyLedger (repo)/
 │   └── android/                          # (未來，尚未建立) Android App
 ├── shared/                               # 跨平台共享內容，同時是獨立的 Gradle build (Kotlin Multiplatform)
 │   ├── core-model/                       # 領域值型別與基礎介面
-│   ├── domain/                           # 財務公式、訂單值的變換與主檔規則
+│   ├── domain/                           # 財務公式、統計、訂單值的變換與主檔規則
+│   ├── capabilities/                     # 平台能力介面、偏好設定規則與 AI 供應商目錄
 │   ├── data/                             # 共用帳本資料庫、照片檔案與 repository
+│   ├── migration/                        # 把 iOS 的 SwiftData 資料匯入共用帳本，以及清空或移開帳本
+│   ├── presentation/                     # 畫面的 Store (狀態、意圖、輸出與 reducer)
 │   ├── bridge/                           # 依賴組裝與 Swift 入口，Swift 只看得到這裡公開的內容
 │   ├── interop-probe/                    # 驗證 Kotlin 與 Swift 互通的實驗程式，只編進 Debug
 │   ├── build-logic/                      # 各模組共用的建置設定與檢查
 │   ├── backend-contract/                 # App 與後端的契約：路由、錯誤代碼與兩邊測試共用的 JSON 樣本
 │   ├── parity-support/                   # 讀取與比對對照資料的測試程式，編進各模組的測試
-│   └── fixtures/                         # 兩個平台的對照資料：parity/ 是公式與寫入結果，dataset/ 是帳本 checksum，說明見各目錄的 README.md
+│   └── fixtures/                         # 兩個平台的對照資料：parity/ 是公式與寫入結果，dataset/ 是帳本 checksum，platform/ 是平台能力，說明見 shared/README.md
 ├── openspec/                             # Spectra 規格與變更提案
 └── assets/                               # README 圖片等共用素材
 ```
@@ -83,8 +86,8 @@ BuyLedger (repo)/
 
 - **分支**：所有工作經 PR 進 `features/kmp-3.0.0`。每個階段一條分支，每個 change 完成後開一個 PR 合回；前一個 PR 還沒合併時，下一個 change 從它的分支接著開發，不停下來等。3.0.0 上架時才合回 `main`。`main` 在這段期間只收必要的修正，合併後以 PR 併進 `features/kmp-3.0.0`。
 - **build**：TestFlight build 只從 `features/kmp-3.0.0` 出，上傳後在該提交標 `ios-v<版號>-b<build>`。`06` 只完成一半的匯入功能，合併之後到 `07` 合併之前不出 build。
-- **收尾順序**：PR 同時帶實作與版號 → 合併 → 打包、上傳並標 tag → 在有正式資料的手機上確認 → 封存 (archive) change。
-- **進場條件**：每個階段的第一個 change 先核對規格列出的條件 (例如影子期走完一輪完整代購，而且比對沒有不符)，不成立就不合併、不出 build。`08` 至 `12` 可以在條件成立之前先在自己的分支開發；`13` 之後要等條件成立才開工。
+- **收尾順序**：PR 同時帶實作與版號 → 合併 → 打包、上傳並標 tag → 在有正式資料的手機上確認 → 封存 (archive) change。`09` 至 `12` 共用 `12` 的 build：依序合併後只出一個 build，一次確認，再依序封存。
+- **進場條件**：每個階段的第一個 change 先核對規格列出的條件 (例如影子期走完一輪完整代購，而且比對沒有不符)，不成立就不合併、不出 build。`08` 之後的 change 可以在條件成立之前先在自己的分支開發。
 - **回退**：TestFlight build 上傳 90 天後過期，仍要用來回退的 build 在到期前續期。改以共用資料庫為主之後，切換前的版本只能裝回 2.7.0：更早的版本不知道資料庫已經切換，用它們新增的資料之後會被刪除。
 - **裝置備份**：安裝會改變資料流程的 build 之前先備份，步驟見 [apps/ios/README.md](apps/ios/README.md#kmp-遷移期間的裝置備份)。
 

@@ -33,10 +33,10 @@ struct LandingProcedureTests {
             inserting: [MigrationTestDevice.makeOrderRecord(photos: [importedPhoto])]
         )
         try await device.switchToSharedStore { orders in
-            try await orders.saveOrderPersistingPhotos(
+            try await orders.upsertOrderPersistingPhotos(
                 .fixture(id: "A0001", photos: [newerPhoto])
             )
-            try await orders.saveOrderPersistingPhotos(
+            try await orders.upsertOrderPersistingPhotos(
                 .fixture(id: "A0002", photos: [importedPhoto])
             )
         }
@@ -78,7 +78,7 @@ struct LandingProcedureTests {
         // Given
         let device = try MigrationTestDevice(inserting: [MigrationTestDevice.makeOrderRecord()])
         try await device.switchToSharedStore { orders in
-            try await orders.saveOrder(.fixture(id: "A0002"))
+            try await orders.upsertOrder(.fixture(id: "A0002"))
         }
         try FileManager.default.removeItem(
             at: MigrationStateStoreTestSupport.stateFileURL(in: device.locations.rootDirectory)
@@ -232,10 +232,10 @@ struct LandingProcedureTests {
             inserting: [MigrationTestDevice.makeOrderRecord(id: "A0005", photos: [importedPhoto])]
         )
         try await device.switchToSharedStore { orders in
-            try await orders.saveOrderPersistingPhotos(
+            try await orders.upsertOrderPersistingPhotos(
                 .fixture(id: "A0005", photos: [newerPhoto])
             )
-            try await orders.saveOrder(.fixture(id: "A0006"))
+            try await orders.upsertOrder(.fixture(id: "A0006"))
         }
         try device.removeSharedPhotoFile(of: newerPhoto)
         let stateFileData = device.stateFileData
@@ -300,7 +300,7 @@ struct LandingProcedureTests {
         // Given
         let device = try MigrationTestDevice(inserting: [MigrationTestDevice.makeOrderRecord()])
         try await device.switchToSharedStore { orders in
-            try await orders.saveOrder(.fixture(id: "A0002"))
+            try await orders.upsertOrder(.fixture(id: "A0002"))
         }
         let launch = await device.launch(
             device.makeAssembly(at: MigrationTestDevice.landingTime)

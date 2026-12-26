@@ -1,5 +1,7 @@
 package com.leoho.buyledger.buildlogic
 
+import groovy.json.JsonException
+import groovy.json.JsonSlurper
 import java.io.File
 
 /**
@@ -7,8 +9,9 @@ import java.io.File
  *
  * @property directory 所在的目錄，例如 `parity`
  * @property subject 主題，例如 `order-summary`
+ * @property caseCount 應有的案例數；沒有 Swift 對照的主題才填，`null` 時不檢查
  */
-internal data class FixtureFile(val directory: String, val subject: String) {
+internal data class FixtureFile(val directory: String, val subject: String, val caseCount: Int? = null) {
 
     /** 相對於 `shared/fixtures/` 的路徑，例如 `parity/order-summary.json` */
     val path: String
@@ -22,6 +25,14 @@ internal data class FixtureFile(val directory: String, val subject: String) {
  * @return 依 [subjects] 順序的對照檔
  */
 internal fun parity(vararg subjects: String): List<FixtureFile> = subjects.map { FixtureFile("parity", it) }
+
+/**
+ * 建立 `shared/fixtures/platform/` 的平台案例表清單
+ *
+ * @param subjects 各案例表的主題
+ * @return 依 [subjects] 順序的案例表
+ */
+internal fun platformCases(vararg subjects: String): List<FixtureFile> = subjects.map { FixtureFile("platform", it) }
 
 /**
  * 列出目錄裡的對照檔
@@ -45,24 +56,26 @@ internal class ModuleFixtures(
     val read: List<FixtureFile> = emptyList(),
 )
 
-/** 對照檔由哪個模組驗證，以及哪些模組另外讀取 */
+/** 對照檔由哪個模組驗證、哪些模組另外讀取，以及哪些目前只由 Swift 測試比對 */
 internal object ParityFixtures {
 
-    /** 各模組使用的對照檔；每個檔案都要剛好由一個模組驗證 */
+    /** 各模組使用的對照檔；每個檔案都要剛好由一個模組驗證，[swiftOnlyFixtures] 列的除外 */
     private val fixturesByModule = mapOf(
         ":core-model" to ModuleFixtures(verified = parity("decimal-arithmetic")),
         ":domain" to ModuleFixtures(
-            verified = parity(
+            // 有案例數的主題沒有 Swift 版本可重錄，以案例數擋住案例無聲消失
+            verified = listOf(
+                FixtureFile("parity", "campaign-summary", caseCount = 9),
+                FixtureFile("parity", "customer-rows", caseCount = 9),
+                FixtureFile("parity", "dashboard-stats", caseCount = 21),
+                FixtureFile("parity", "insights-stats", caseCount = 20),
+                FixtureFile("parity", "quote-pricing", caseCount = 16),
+            ) + parity(
                 "campaign-auto-close",
-                "campaign-summary",
-                "customer-rows",
-                "dashboard-stats",
                 "fee-entry-editing",
                 "fee-entry-resolution",
-                "insights-stats",
                 "order-mutation",
                 "order-summary",
-                "quote-pricing",
                 "revenue-attribution",
             ),
         ),
@@ -70,7 +83,13 @@ internal object ParityFixtures {
             verified = listOf(FixtureFile("dataset", "dataset-checksum")) + parity("repository-scenarios"),
             read = parity("order-mutation"),
         ),
+        ":capabilities" to ModuleFixtures(
+            verified = platformCases("ai-summary-provider-catalog", "preferences-cases"),
+        ),
     )
+
+    /** 只由 Swift 測試比對的案例表：規則留在平台實作，還沒有 Kotlin 端的實作可以驗證 */
+    private val swiftOnlyFixtures = platformCases("currency-catalog-cases", "exchange-rate-cases")
 
     /**
      * 查詢模組使用的對照檔
@@ -83,31 +102,78 @@ internal object ParityFixtures {
         requireNotNull(fixturesByModule[module]) { "$module 沒有使用對照檔，不需要套用 buyledger.parity-fixtures" }
 
     /**
-     * 比對實際的對照檔與對應表
+     * 比對實際的對照檔與專案的對應表
+     *
+     * @param paths 相對於 `shared/fixtures/` 的路徑
+     * @return 每個問題一則說明；沒有問題時是空清單
+     */
+    fun violations(paths: Set<String>): List<String> = violations(paths, fixturesByModule, swiftOnlyFixtures)
+
+    /**
+     * 比對實際的對照檔與指定的對應表
      *
      * @param paths 相對於 `shared/fixtures/` 的路徑
      * @param assignment 各模組使用的對照檔
+     * @param swiftOnly 只由 Swift 測試比對的對照檔
      * @return 每個問題一則說明，不同目錄的同名對照檔也算問題；沒有問題時是空清單
      */
     fun violations(
         paths: Set<String>,
-        assignment: Map<String, ModuleFixtures> = fixturesByModule,
+        assignment: Map<String, ModuleFixtures>,
+        swiftOnly: List<FixtureFile> = emptyList(),
     ): List<String> {
+        val swiftOnlyPaths = swiftOnly.map { it.path }.toSet()
         val verifiersByPath = assignment
             .flatMap { (module, fixtures) -> fixtures.verified.map { it.path to module } }
             .groupBy({ it.first }, { it.second })
-        val usedPaths = verifiersByPath.keys + assignment.values.flatMap { it.read }.map { it.path }
+        val usedPaths = verifiersByPath.keys + assignment.values.flatMap { it.read }.map { it.path } + swiftOnlyPaths
 
-        val unverified = (paths - verifiersByPath.keys).map { "$it 沒有驗證的模組" }
+        val unverified = (paths - verifiersByPath.keys - swiftOnlyPaths).map { "$it 沒有驗證的模組" }
         val missing = (usedPaths - paths).map { "$it 列在對應表，但沒有這個檔案" }
         val repeated = verifiersByPath
             .filterValues { it.size > 1 }
             .map { (path, modules) -> "$path 由多個模組驗證：${modules.joinToString("、")}" }
+        val outdated = swiftOnlyPaths.intersect(verifiersByPath.keys)
+            .map { "$it 已由模組驗證，要從只由 Swift 比對的清單移除" }
         // 產生的程式只以主題命名，同名時後寫的會蓋掉先寫的
         val ambiguous = paths
             .groupBy { it.substringAfterLast("/") }
             .filterValues { it.size > 1 }
             .map { (name, files) -> "$name 在多個目錄同名：${files.sorted().joinToString("、")}" }
-        return (unverified + missing + repeated + ambiguous).sorted()
+        return (unverified + missing + repeated + outdated + ambiguous).sorted()
     }
+
+    /**
+     * 比對有填案例數的對照檔
+     *
+     * @param assignment 各模組使用的對照檔
+     * @param contents 依相對於 `shared/fixtures/` 的路徑讀出檔案內容，沒有這個檔案時回傳 `null`
+     * @return 每個問題一則說明，案例數不同時包含主題、預期與實際的筆數；沒有問題時是空清單
+     */
+    fun caseCountViolations(
+        assignment: Map<String, ModuleFixtures> = fixturesByModule,
+        contents: (String) -> String?,
+    ): List<String> = assignment.values
+        .flatMap { it.verified }
+        .mapNotNull { fixture ->
+            val expected = fixture.caseCount ?: return@mapNotNull null
+            // 缺少的檔案由 [violations] 列出
+            val json = contents(fixture.path) ?: return@mapNotNull null
+            if (json.isBlank()) return@mapNotNull "${fixture.path} 沒有內容"
+            val content = try {
+                JsonSlurper().parseText(json)
+            } catch (_: JsonException) {
+                return@mapNotNull "${fixture.path} 不是有效的 JSON"
+            } catch (_: IllegalArgumentException) {
+                // 過大或格式錯誤的數字不會丟出 JsonException
+                return@mapNotNull "${fixture.path} 不是有效的 JSON"
+            }
+            val cases = (content as? Map<*, *>)?.get("cases") as? List<*>
+            when {
+                cases == null -> "${fixture.path} 讀不出案例清單"
+                cases.size != expected -> "${fixture.subject} 的案例數不符：預期 $expected 筆，實際 ${cases.size} 筆"
+                else -> null
+            }
+        }
+        .sorted()
 }

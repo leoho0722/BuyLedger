@@ -334,58 +334,6 @@ extension LedgerOrder {
 #endif
 }
 
-// MARK: - Computed Properties
-
-extension LedgerOrder {
-
-    /// 將範例訂單分配到範例開團，供 Preview 顯示
-    ///
-    /// - Note: 非除錯組態回傳空陣列
-    nonisolated static var sampleCampaignOrders: [LedgerOrder] {
-#if DEBUG
-        let assignments: [(campaign: String, receipt: PaymentReceiptStatus)] = [
-            ("四月韓國團", .received),
-            ("四月韓國團", .pending),
-            ("三月日本團", .received),
-            ("四月韓國團", .received),
-        ]
-
-        let assigned = zip(LedgerOrder.sampleOrders.prefix(assignments.count), assignments)
-            .map { order, assignment in
-                LedgerOrder(
-                    id: order.id,
-                    customer: order.customer,
-                    status: order.status,
-                    currency: order.currency,
-                    date: order.date,
-                    items: order.items,
-                    itemCost: order.itemCost,
-                    domesticShipping: order.domesticShipping,
-                    internationalShipping: order.internationalShipping,
-                    foreignDomesticShipping: order.foreignDomesticShipping,
-                    chargedAmount: order.chargedAmount,
-                    cardlessDeductionAmount: order.cardlessDeductionAmount,
-                    cardlessSupplementAmount: order.cardlessSupplementAmount,
-                    orderSource: order.orderSource,
-                    categories: order.categories,
-                    paymentMethod: order.paymentMethod,
-                    notes: order.notes,
-                    reconciliationStatus: order.reconciliationStatus,
-                    campaignNames: [assignment.campaign],
-                    paymentReceiptStatus: assignment.receipt,
-                    photos: order.photos,
-                    mergedSourceIDs: order.mergedSourceIDs,
-                    feeEntries: order.feeEntries
-                )
-            }
-
-        return assigned + LedgerOrder.sampleOrders.dropFirst(assignments.count)
-#else
-        return []
-#endif
-    }
-}
-
 // MARK: - Private Method
 
 private extension LedgerOrder {

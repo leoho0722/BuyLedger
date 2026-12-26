@@ -77,75 +77,6 @@ struct ParityFixtureTests {
         #expect(mismatch == nil)
     }
 
-    // spectra-scenario: financial-formula-parity / Name order in a fixture
-    /// 驗證開團彙總和對照檔相同
-    @Test
-    func check_campaignSummary_和對照檔相同() async {
-        // Given
-        let subject = CampaignSummaryParity()
-
-        // When
-        let mismatch = await mismatch(in: subject)
-
-        // Then
-        #expect(mismatch == nil)
-    }
-
-    // spectra-scenario: financial-formula-parity / A growth rate without a previous value
-    /// 驗證總覽頁統計和對照檔相同
-    @Test
-    func check_dashboardStats_和對照檔相同() async {
-        // Given
-        let subject = DashboardStatsParity()
-
-        // When
-        let mismatch = await mismatch(in: subject)
-
-        // Then
-        #expect(mismatch == nil)
-    }
-
-    /// 驗證分析頁統計和對照檔相同
-    @Test
-    func check_insightsStats_和對照檔相同() async {
-        // Given
-        let subject = InsightsStatsParity()
-
-        // When
-        let mismatch = await mismatch(in: subject)
-
-        // Then
-        #expect(mismatch == nil)
-    }
-
-    // spectra-scenario: financial-formula-parity / An amount converted with an exchange rate
-    /// 驗證報價試算和對照檔相同
-    @Test
-    func check_quotePricing_和對照檔相同() async {
-        // Given
-        let subject = QuotePricingParity()
-
-        // When
-        let mismatch = await mismatch(in: subject)
-
-        // Then
-        #expect(mismatch == nil)
-    }
-
-    // spectra-scenario: financial-formula-parity / Two customers with the same total
-    /// 驗證客戶列和對照檔相同
-    @Test
-    func check_customerRows_和對照檔相同() async {
-        // Given
-        let subject = CustomerRowsParity()
-
-        // When
-        let mismatch = await mismatch(in: subject)
-
-        // Then
-        #expect(mismatch == nil)
-    }
-
     /// 驗證開團自動收單和對照檔相同
     @Test
     func check_campaignAutoClose_和對照檔相同() async {
@@ -188,7 +119,7 @@ struct ParityFixtureTests {
     }
 
     // spectra-scenario: shared-ledger-database / Creating an order with an existing identifier
-    // spectra-scenario: shared-ledger-database / Saving an order whose identifier does not exist
+    // spectra-scenario: shared-ledger-database / Saving an order with its photos
     // spectra-scenario: shared-ledger-database / Renaming a fee item used by orders
     // spectra-scenario: shared-ledger-database / Orders with the same date
     /// 驗證三個 Service 的回傳內容與寫入後的帳本和對照檔相同

@@ -22,82 +22,107 @@ struct OrderWritesFeatureBatchDeleteTests {
     /// 不參與操作的另一筆訂單
     private let other = OrderWritesFeatureTestSupport.other()
 
-    /// 驗證批次狀態變更寫入成功時，`saveOrders` 收到整批訂單，回應只依編號更新共用清單中的現有訂單，編號不存在的訂單不插入
+    // spectra-scenario: order-batch-status-update / Single persistence for a multi-order batch
+    // spectra-scenario: order-batch-status-update / A selected order was deleted in the meantime
+    /// 驗證批次狀態變更以一次 `updateStatus` 帶各筆畫面上的狀態與目標狀態，回應依回傳的訂單更新共用清單，
+    /// 沒有回傳的訂單視為已刪除，不插入清單也不回報失敗
     @Test
     func batchStatusChangeRequested_寫入成功_依編號更新現有訂單() async {
         // Given
         let initial = OrderWritesFeatureTestSupport.makeState()
-        let changed = [
-            LedgerOrder.fixture(id: "O1", status: .arrived, categories: ["美妝"]),
-            LedgerOrder.fixture(id: "MISSING", status: .arrived),
+        let seenOrders = [
+            SeenOrder(id: "O1", status: .confirmed),
+            SeenOrder(id: "MISSING", status: .confirmed),
         ]
+        let expected = LedgerOrder.fixture(id: "O1", status: .arrived, categories: ["美妝"])
         let sharedOrders = initial.$orders
         let observedOrders = LockIsolated<[[LedgerOrder]]>([])
-        let calls = LockIsolated<[[LedgerOrder]]>([])
+        let requestedOrders = LockIsolated<[[SeenOrder]]>([])
+        let requestedStatuses = LockIsolated<[OrderStatus]>([])
         let store = TestStore(initialState: initial) {
             OrderWritesFeature()
         } withDependencies: {
-            $0.orderService.saveOrders = { orders in
+            $0.orderService.updateStatus = { orders, status in
                 observedOrders.withValue {
                     $0.append(sharedOrders.wrappedValue)
                 }
-                calls.withValue {
+                requestedOrders.withValue {
                     $0.append(orders)
                 }
+                requestedStatuses.withValue {
+                    $0.append(status)
+                }
+                return [expected]
             }
         }
 
         // When
-        await store.send(.batchStatusChangeRequested(changed))
+        await store.send(.batchStatusChangeRequested(orders: seenOrders, status: .arrived)) {
+            $0.pendingWriteCounts = ["O1": 1, "MISSING": 1]
+        }
 
         // Then
-        await store.receive(\.batchStatusResponse.success, changed) {
+        await store.receive(\.batchStatusResponse) {
+            $0.pendingWriteCounts = [:]
             $0.$orders.withLock {
-                $0[0] = changed[0]
+                $0[0] = expected
             }
         }
         await store.finish()
         #expect(observedOrders.value == [[original, other]])
-        #expect(calls.value == [changed])
-        #expect(initial.orders == [changed[0], other])
+        #expect(requestedOrders.value == [seenOrders])
+        #expect(requestedStatuses.value == [.arrived])
+        #expect(initial.orders == [expected, other])
     }
 
+    // spectra-scenario: order-batch-status-update / Failed batch changes nothing
     /// 驗證批次寫入失敗時，共用清單維持原值、不套用任何變更，並回報批次狀態變更失敗
     @Test
     func batchStatusChangeRequested_寫入失敗_整批不變並回報失敗() async {
         // Given
         let initial = OrderWritesFeatureTestSupport.makeState()
-        let changed = [
-            LedgerOrder.fixture(id: "O1", status: .arrived, categories: ["美妝"]),
-            LedgerOrder.fixture(id: "OTHER", status: .arrived, categories: ["食品"]),
+        let seenOrders = [
+            SeenOrder(id: "O1", status: .confirmed),
+            SeenOrder(id: "OTHER", status: .shipping),
         ]
         let sharedOrders = initial.$orders
         let observedOrders = LockIsolated<[[LedgerOrder]]>([])
-        let calls = LockIsolated<[[LedgerOrder]]>([])
-        let failingSave: OrderService.SaveOrders = { orders throws(PersistenceError) in
+        let requestedOrders = LockIsolated<[[SeenOrder]]>([])
+        let requestedStatuses = LockIsolated<[OrderStatus]>([])
+        let failingUpdate: OrderService.UpdateStatus = { orders, status throws(OrderError) in
             observedOrders.withValue {
                 $0.append(sharedOrders.wrappedValue)
             }
-            calls.withValue {
+            requestedOrders.withValue {
                 $0.append(orders)
             }
-            throw .saveFailed(underlying: TestErrors.makeUnderlyingError(message: "batch"))
+            requestedStatuses.withValue {
+                $0.append(status)
+            }
+            throw .storage(
+                .saveFailed(underlying: TestErrors.makeUnderlyingError(message: "batch"))
+            )
         }
         let store = TestStore(initialState: initial) {
             OrderWritesFeature()
         } withDependencies: {
-            $0.orderService.saveOrders = failingSave
+            $0.orderService.updateStatus = failingUpdate
         }
 
         // When
-        await store.send(.batchStatusChangeRequested(changed))
+        await store.send(.batchStatusChangeRequested(orders: seenOrders, status: .arrived)) {
+            $0.pendingWriteCounts = ["O1": 1, "OTHER": 1]
+        }
 
         // Then
-        await store.receive(\.batchStatusResponse.failure)
+        await store.receive(\.batchStatusResponse) {
+            $0.pendingWriteCounts = [:]
+        }
         await store.receive(\.delegate, .failed(.batchStatus))
         await store.finish()
         #expect(observedOrders.value == [[original, other]])
-        #expect(calls.value == [changed])
+        #expect(requestedOrders.value == [seenOrders])
+        #expect(requestedStatuses.value == [.arrived])
         #expect(initial.orders == [original, other])
     }
 
@@ -123,10 +148,13 @@ struct OrderWritesFeatureBatchDeleteTests {
         }
 
         // When
-        await store.send(.deleteRequested("O1"))
+        await store.send(.deleteRequested("O1")) {
+            $0.pendingWriteCounts = ["O1": 1]
+        }
 
         // Then
-        await store.receive(\.deleteResponse.success, "O1") {
+        await store.receive(\.deleteResponse) {
+            $0.pendingWriteCounts = [:]
             $0.$orders.withLock {
                 $0 = [other]
             }
@@ -162,10 +190,14 @@ struct OrderWritesFeatureBatchDeleteTests {
         }
 
         // When
-        await store.send(.deleteRequested("O1"))
+        await store.send(.deleteRequested("O1")) {
+            $0.pendingWriteCounts = ["O1": 1]
+        }
 
         // Then
-        await store.receive(\.deleteResponse.failure)
+        await store.receive(\.deleteResponse) {
+            $0.pendingWriteCounts = [:]
+        }
         await store.receive(\.delegate, .failed(.delete))
         await store.finish()
         #expect(observedOrders.value == [[original, other]])

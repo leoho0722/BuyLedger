@@ -169,7 +169,7 @@ extension DependencyConventionViewCases {
             DependencyScanPassingCase(
                 name: "同檔 Reducer 宣告的依賴不屬於畫面",
                 source: #"""
-                struct DashboardFeature: Reducer {
+                struct FxFeature: Reducer {
                     @Dependency(\.date) private var date
 
                     var body: some Reducer<State, Action> {
@@ -177,15 +177,15 @@ extension DependencyConventionViewCases {
                     }
                 }
 
-                struct DashboardView: View {
-                    let store: StoreOf<DashboardFeature>
+                struct FxView: View {
+                    let store: StoreOf<FxFeature>
 
                     var body: some View {
                         Text("")
                     }
                 }
                 """#,
-                relativePath: "Features/Dashboard/Presentation/Root/DashboardFeature.swift",
+                relativePath: "Features/FX/Presentation/Root/FxFeature.swift",
                 sourceTree: .production,
                 rules: [.viewDependency]
             ),

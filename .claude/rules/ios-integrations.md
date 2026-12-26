@@ -3,10 +3,12 @@ paths:
   - "apps/ios/BuyLedger/Core/Networking/**"
   - "apps/ios/BuyLedger/Core/Storage/AppConfigurationStore*.swift"
   - "apps/ios/BuyLedger/Core/Currency/{CurrencyMetadata,ExchangeRate}Service*.swift"
+  - "apps/ios/BuyLedger/Core/Platform/**"
   - "apps/ios/BuyLedger/Core/Persistence/**/*{CurrencyMetadata,CampaignReminder}*.swift"
   - "apps/ios/BuyLedger/Features/AISummary/**"
   - "apps/ios/BuyLedger/Features/Campaigns/{Data,Domain}/**"
-  - "apps/ios/BuyLedger/Features/Campaigns/Presentation/{CampaignReminder,CampaignPresentation,CampaignEdit,CampaignWrites}/**"
+  - "apps/ios/BuyLedger/Features/Campaigns/Presentation/{CampaignReminder,CampaignPresentation,CampaignEdit}/**"
+  - "shared/presentation/src/commonMain/kotlin/com/leoho/buyledger/shared/presentation/campaigns/CampaignReminder*.kt"
   - "apps/ios/BuyLedger/Features/Campaigns/Presentation/CampaignDetail/CampaignDetailInfoSection.swift"
   - "apps/ios/BuyLedger/Features/FX/**"
 ---
@@ -27,21 +29,24 @@ paths:
 - **`ExchangeRateEndpoint.fetch` 送出前獨立拒絕含控制字元的金鑰** (避免注入 Authorization header 值)，不以 `URL(string:)` 的失敗 guard 取代；該 guard 仍要保留。
 - **`ExchangeRateEndpoint.serviceError` 是唯一的服務錯誤映射**，各 Service 共用、不各自複製；請求組裝與解碼同樣收在 `ExchangeRateEndpoint`。
 - **幣別清單 cache 只在 `/codes` 回傳非空結果時替換**：空結果保留舊 cache 並回報。
-- **AI 摘要串流整體上限 30 秒**：逾時時有內容就保留並以 `truncationMessage` 標示截斷 (`phase` 為 `.finished`，不走 `errorMessage`)；串流結束或逾時都沒有內容 (去除空白後為空) 時顯示失敗與重試。
-- **AI 摘要的供應商只在 `AISummaryProvider` 擴充，建立 LKAIKit client 只在 `AISummaryService`**
-    - 畫面與 reducer 只看供應商值與 App 的 `APIError`，不 import LKAIKit，換供應商不影響 Presentation。
+- **AI 摘要的 30 秒上限、截斷與失敗都由共用模組的 `AiSummaryReducer` 判斷**，Swift 只提供串流與金鑰，不另設逾時、也不自行判斷摘要是否為空。
+    - 結束或到上限時已有內容 (去除空白後不為空) 就保留，到上限的標示截斷；沒有內容時顯示失敗與重試。
+    - 摘要指令只留在 reducer、金鑰只留在一次請求，不放進狀態、意圖與紀錄；失敗的紀錄只寫類別名稱。
+- **新增 AI 摘要供應商要一起改四處**：`AISummaryProvider` 的 case、`AISummaryService` 建立 LKAIKit client 的分支、`Config.xcconfig` (連同 `Config.example.xcconfig`) 與 Info.plist 的金鑰，以及共用模組的 `AiSummaryProviderOption`；兩邊的目錄由 `ai-summary-provider-catalog` 案例檔比對。
+    - 只有 `AISummaryService` import LKAIKit，並把它的錯誤轉成 `APIError`，再由 `SharedAiSummaryGenerator` 轉成共用模組的失敗種類；畫面與 reducer 只看失敗種類，換供應商不影響 Presentation。
 
 ## 行事曆 (EventKit)
 
 - **開團訂購提醒經 `CalendarReminderService` 寫入與移除系統行事曆，請求 full access (`requestFullAccessToEvents()`)**：移除前要先 `event(withIdentifier:)` 讀回事件，write-only 讀不到。
     - Info.plist 帶 `NSCalendarsFullAccessUsageDescription`；權限在實際新增或移除時才請求，不在啟動時請求。
 - **提醒連結存在獨立的 `CampaignReminderRecord`，不進 `Campaign` 領域型別**：`eventIdentifier` 是裝置本機資料。
-    - 連結以 `CampaignReminderLink` 值型別傳遞，寫入與移除只由 `CampaignReminderFeature` 發動；例外是開團刪除時由 `CampaignService.removeCampaign` 在同一交易清除該開團的連結 (見 `ios-data-layer.md`)。
-- **提醒是全天事件 (`isAllDay`)，時間由使用者自選並存成 `reminderTimestamp`**：事件日期、提示位移與預設時間的換算見 `CampaignReminderRequest`。
-    - 儲存時名稱或時間戳變更即重建事件；開團詳情頁只顯示提醒時間，新增與移除走編輯頁。
-- **重建提醒先建新事件、成功後才刪舊事件**：`CampaignReminderFeature` 處理 `.rebuild(oldEventIdentifier)` 時先 `addReminder`，成功並寫入新連結 (`createResponse`) 後才 `removeReminder`。
-    - 新事件建立失敗時連結維持指向舊事件，不呼叫 `removeReminder`；先刪後建在中途失敗會留下無法解析的連結。
-    - 刪舊事件失敗時連結已指向新事件 (不回滾)，但要以 `delegate(.failed(.oldEventRemovalFailed))` 告知，不用 `try?` 吞掉。
-- **開團刪除時，行事曆事件在本機刪除成功後才移除**：失敗不回滾，但要以 `CampaignReminderFeature` 的 `delegate(.failed(.eventRemovalAfterDeleteFailed))` 告知。
-- **`requestAccess` 回 `granted`／`denied`／`restricted` 三態，寫入另可能拋 `noWritableCalendar`**：四種情境各自呈現對應訊息，不合併成單一「需要權限」。
+    - 連結由共用模組的 `CampaignReminderReconciler` 寫入與移除；例外是開團刪除時，在刪除開團的同一交易清除該開團的連結 (見 `ios-data-layer.md`)。
+    - 表單存檔後的提醒，以及詳情刪除開團後「事件沒有移除」的告知，都以輸出送出 `CampaignReminderRequest`，由 `CampaignFeature` 直接交給清單的共用 Store：清單的 Store 在啟動關卡就緒後一直存在，表單關閉或清單不在畫面上時仍會完成並告知失敗。
+- **提醒是全天事件 (`isAllDay`)，時間由使用者自選並存成 `reminderTimestamp`**：事件日期與提示位移的換算只在 `CampaignReminderReconciler`，預設時間在共用模組的 `campaignDraft`，Swift 只原樣傳遞時間。
+    - 儲存時名稱或時間變更即重建事件；開團詳情頁只顯示提醒時間，新增與移除走編輯頁。
+- **重建提醒先建新事件、保存新識別碼後才刪舊事件** (`CampaignReminderReconciler.create`)：先刪後建在中途失敗會留下無法解析的連結。
+    - 新事件建立失敗時連結維持指向舊事件；新識別碼保存失敗時移除剛建立的事件，舊事件與舊連結不變。
+    - 刪舊事件失敗時連結已指向新事件 (不回滾)，但要以 `CampaignNotice.OLD_REMINDER_REMOVAL_FAILED` 告知，不可忽略。
+- **開團刪除時，行事曆事件在本機刪除成功後才移除**：失敗不回滾，但要以 `CampaignNotice.REMINDER_REMOVAL_AFTER_DELETE_FAILED` 告知。
+- **`requestAccess` 回 `granted`／`denied`／`restricted` 三態，寫入另可能拋 `noWritableCalendar`**：四種情境各自對應一種 `CampaignNotice`，不合併成單一「需要權限」。
     - `restricted` (家長監護或 MDM) 使用者無法自行開啟，`noWritableCalendar` 是找不到可寫入的行事曆而非權限問題；兩者的訊息都不得引導前往設定。

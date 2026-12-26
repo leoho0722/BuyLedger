@@ -9,10 +9,6 @@ import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import kotlinx.coroutines.test.runTest
-import kotlinx.io.buffered
-import kotlinx.io.files.Path
-import kotlinx.io.files.SystemFileSystem
-import kotlinx.io.readByteArray
 
 /** 開啟共用資料庫與讀取遷移狀態的單元測試 */
 class MigrationLedgerTest {
@@ -282,18 +278,4 @@ class MigrationLedgerTest {
             assertNotNull(status().importCompletedAtEpochMillis)
         }
     }
-}
-
-/**
- * 改寫這個測試帳本的資料庫檔頭記錄的 schema 版本 (偏移 60 起的 4 個位元組)；資料庫要先關閉
- *
- * @param version 新的版本，只寫入最後一個位元組
- */
-private fun MigrationTestLedger.overwriteSchemaVersion(version: Byte) {
-    val databasePath = "${location.databaseDirectory}/BuyLedger-shared.db"
-    // 關閉時內容已寫回主檔，留下的 `-wal` 會蓋掉改過的檔頭
-    for (suffix in listOf("-wal", "-shm")) SystemFileSystem.delete(Path(databasePath + suffix), mustExist = false)
-    val content = SystemFileSystem.source(Path(databasePath)).buffered().use { it.readByteArray() }
-    content[63] = version
-    SystemFileSystem.sink(Path(databasePath)).buffered().use { it.write(content) }
 }

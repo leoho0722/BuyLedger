@@ -51,7 +51,7 @@ extension ParityFixtureLibrary {
 
 private extension ParityFixtureLibrary {
 
-    /// 檢查每個案例的輸入是否符合規則，以及案例名稱是否重複
+    /// 檢查每個案例的輸入是否符合規則，以及案例名稱是否重複；主題不檢查輸入時只檢查名稱
     ///
     /// - Parameter subject: 要檢查的主題
     /// - Throws: 有任何一項違反時拋出 `ParityFixtureError.rulesViolated`
@@ -61,6 +61,9 @@ private extension ParityFixtureLibrary {
         for parityCase in subject.cases {
             if !seenNames.insert(parityCase.name).inserted {
                 violations.append("\(parityCase.name)：案例名稱重複")
+            }
+            guard subject.appliesInputRules else {
+                continue
             }
             let input = try json(of: parityCase.input, subject: subject)
             violations += ParityInputRules

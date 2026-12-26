@@ -20,13 +20,22 @@ struct SharedLookupAdapter: Sendable {
     /// 兩邊型別的轉換
     private let converter = SharedLookupConverter()
 
+    /// 執行寫入的方式
+    private let writeRunner: SharedWriteRunner
+
     // MARK: - Init
 
     /// 以共用模組的物件建立
     ///
-    /// - Parameter environment: 共用模組的物件
-    init(environment: KotlinReference<SharedEnvironment>) {
+    /// - Parameters:
+    ///   - environment: 共用模組的物件
+    ///   - writeRunner: 執行寫入的方式
+    init(
+        environment: KotlinReference<SharedEnvironment>,
+        writeRunner: SharedWriteRunner
+    ) {
         ledger = KotlinReference(environment.object.lookupLedger())
+        self.writeRunner = writeRunner
     }
 }
 
@@ -62,16 +71,67 @@ extension SharedLookupAdapter {
     var service: LookupService {
         LookupService(
             fetchCatalog: fetchCatalog,
-            addItem: addItem,
-            removeItem: removeItem,
-            renameItem: renameItem,
+            addItem: { kind, addition throws(PersistenceError) in
+                try await writeRunner.run { () async throws(PersistenceError) in
+                    try await addItem(kind, addition)
+                }
+            },
+            removeItem: { kind, name throws(PersistenceError) in
+                try await writeRunner.run { () async throws(PersistenceError) in
+                    try await removeItem(kind, name)
+                }
+            },
+            renameItem: { kind, rename throws(PersistenceError) in
+                try await writeRunner.run { () async throws(PersistenceError) in
+                    try await renameItem(kind, rename)
+                }
+            },
             countOrders: countOrders,
-            applyPaymentMethodEdit: applyPaymentMethodEdit,
-            addFeeItem: addFeeItem,
-            removeFeeItem: removeFeeItem,
-            updateFeeItem: updateFeeItem,
-            updateOrderSource: updateOrderSource,
-            addAcceptedPaymentMethod: addAcceptedPaymentMethod
+            applyPaymentMethodEdit: { originalName, newName, flags throws(PersistenceError) in
+                try await writeRunner.run { () async throws(PersistenceError) in
+                    try await applyPaymentMethodEdit(
+                        originalName: originalName,
+                        newName: newName,
+                        flags: flags
+                    )
+                }
+            },
+            addFeeItem: { feeItem throws(PersistenceError) in
+                try await writeRunner.run { () async throws(PersistenceError) in
+                    try await addFeeItem(feeItem)
+                }
+            },
+            removeFeeItem: { name throws(PersistenceError) in
+                try await writeRunner.run { () async throws(PersistenceError) in
+                    try await removeFeeItem(name)
+                }
+            },
+            updateFeeItem: { originalName, edited, onCollision throws(PersistenceError) in
+                try await writeRunner.run { () async throws(PersistenceError) in
+                    try await updateFeeItem(
+                        originalName: originalName,
+                        edited: edited,
+                        onCollision: onCollision
+                    )
+                }
+            },
+            updateOrderSource: { originalName, edited, onCollision throws(PersistenceError) in
+                try await writeRunner.run { () async throws(PersistenceError) in
+                    try await updateOrderSource(
+                        originalName: originalName,
+                        edited: edited,
+                        onCollision: onCollision
+                    )
+                }
+            },
+            addAcceptedPaymentMethod: { orderSourceName, addition throws(PersistenceError) in
+                try await writeRunner.run { () async throws(PersistenceError) in
+                    try await addAcceptedPaymentMethod(
+                        orderSourceName: orderSourceName,
+                        addition: addition
+                    )
+                }
+            }
         )
     }
 }
@@ -207,14 +267,26 @@ private extension SharedLookupAdapter {
         newName: String,
         flags: PaymentMethodFlags
     ) async throws(PersistenceError) -> PaymentMethodEditResult? {
-        let result = try await write {
-            try await ledger.object.applyPaymentMethodEdit(
-                originalName: originalName,
-                newName: newName,
-                isCardless: flags.isCardless,
-                isBankTransfer: flags.isBankTransfer
-            )
-        }
+        let result = try await write(
+            basedOn: {
+                () async throws(SharedLedgerError)
+                    -> KotlinReference<SharedData.RawPaymentMethod> in
+                try await currentItem(
+                    named: originalName,
+                    kind: .PAYMENT_METHOD,
+                    items: \.paymentMethods,
+                    itemName: \.name
+                )
+            },
+            { base in
+                try await ledger.object.applyPaymentMethodEdit(
+                    base: base.object,
+                    newName: newName,
+                    isCardless: flags.isCardless,
+                    isBankTransfer: flags.isBankTransfer
+                )
+            }
+        )
         switch result {
         case .written(let catalog, let affectedOrders):
             return PaymentMethodEditResult(catalog: catalog, affectedOrders: affectedOrders)
@@ -233,9 +305,10 @@ private extension SharedLookupAdapter {
     /// - Returns: 寫入的結果，或被拒絕的原因
     /// - Throws: 寫入失敗時丟出 `.saveFailed(underlying: SharedLedgerError)`
     func addFeeItem(_ feeItem: FeeItemInfo) async throws(PersistenceError) -> FeeItemWriteOutcome {
-        try await writeFeeItem {
+        let result = try await write {
             try await ledger.object.addFeeItem(feeItem: converter.convert(feeItem))
         }
+        return try feeItemOutcome(of: result)
     }
 
     /// 刪除費用項目並從訂單來源移除
@@ -262,13 +335,26 @@ private extension SharedLookupAdapter {
         edited: FeeItemInfo,
         onCollision: FeeItemCollisionPolicy
     ) async throws(PersistenceError) -> FeeItemWriteOutcome {
-        try await writeFeeItem {
-            try await ledger.object.updateFeeItem(
-                originalName: originalName,
-                edited: converter.convert(edited),
-                onCollision: converter.convert(onCollision)
-            )
-        }
+        let result = try await write(
+            basedOn: {
+                () async throws(SharedLedgerError)
+                    -> KotlinReference<SharedData.RawFeeItem> in
+                try await currentItem(
+                    named: originalName,
+                    kind: .FEE_ITEM,
+                    items: \.feeItems,
+                    itemName: \.name
+                )
+            },
+            { base in
+                try await ledger.object.updateFeeItem(
+                    base: base.object,
+                    edited: converter.convert(edited),
+                    onCollision: converter.convert(onCollision)
+                )
+            }
+        )
+        return try feeItemOutcome(of: result)
     }
 
     /// 更新訂單來源的名稱與整份設定
@@ -284,13 +370,25 @@ private extension SharedLookupAdapter {
         edited: OrderSourceInfo,
         onCollision: OrderSourceCollisionPolicy
     ) async throws(PersistenceError) -> OrderSourceWriteOutcome {
-        let result = try await write {
-            try await ledger.object.updateOrderSource(
-                originalName: originalName,
-                edited: converter.convert(edited),
-                onCollision: converter.convert(onCollision)
-            )
-        }
+        let result = try await write(
+            basedOn: {
+                () async throws(SharedLedgerError)
+                    -> KotlinReference<SharedData.RawOrderSource> in
+                try await currentItem(
+                    named: originalName,
+                    kind: .ORDER_SOURCE,
+                    items: \.orderSources,
+                    itemName: \.name
+                )
+            },
+            { base in
+                try await ledger.object.updateOrderSource(
+                    base: base.object,
+                    edited: converter.convert(edited),
+                    onCollision: converter.convert(onCollision)
+                )
+            }
+        )
         switch result {
         case .written(let catalog, _):
             return .written(catalog)
@@ -327,7 +425,7 @@ private extension SharedLookupAdapter {
         }
     }
 
-    /// 執行一次寫入
+    /// 執行一次不需要基底的寫入
     ///
     /// - Parameter operation: 呼叫共用模組的操作
     /// - Returns: 寫入的結果
@@ -335,29 +433,104 @@ private extension SharedLookupAdapter {
     func write(
         _ operation: () async throws(any Error) -> any SharedData.CatalogWriteResult
     ) async throws(PersistenceError) -> WriteResult {
+        let attempted: WriteResult?
         do throws(SharedLedgerError) {
-            switch try await SharedLedgerError.mapCall(operation).sealedType() {
-            case .written(let result):
-                let written = try converter.decode(result.value)
-                return .written(
-                    catalog: written.catalog,
-                    affectedOrders: written.affectedOrders
-                )
+            attempted = try await attempt(operation)
+        } catch {
+            throw .saveFailed(underlying: error)
+        }
+        guard let attempted else {
+            throw unexpectedResult
+        }
+        return attempted
+    }
 
-            case .unchanged:
-                return .unchanged
-
-            case .rejected(let result):
-                return .rejected(
-                    SharedLookupRejection(reason: result.value.reason, names: result.value.names)
-                )
-
-            case .failed(let result):
-                throw SharedLedgerError(writing: result.value.failure)
+    /// 以目前保存的項目當基底寫入
+    ///
+    /// - Parameters:
+    ///   - currentBase: 讀出要改的項目目前保存的內容
+    ///   - operation: 以基底呼叫共用模組的操作
+    /// - Returns: 寫入的結果
+    /// - Throws: 讀寫失敗、沒有要改的項目，或重讀後基底仍然不同時丟出
+    ///   `.saveFailed(underlying: SharedLedgerError)`
+    func write<Item>(
+        basedOn currentBase: () async throws(SharedLedgerError) -> KotlinReference<Item>,
+        _ operation: (KotlinReference<Item>) async throws(any Error)
+            -> any SharedData.CatalogWriteResult
+    ) async throws(PersistenceError) -> WriteResult {
+        do throws(SharedLedgerError) {
+            return try await writeRunner.writeWithLatestBase {
+                () async throws(SharedLedgerError) -> WriteResult? in
+                let base = try await currentBase()
+                return try await attempt { try await operation(base) }
             }
         } catch {
             throw .saveFailed(underlying: error)
         }
+    }
+
+    /// 呼叫共用模組寫入一次
+    ///
+    /// - Parameter operation: 呼叫共用模組的操作
+    /// - Returns: 寫入的結果；基底和目前保存的內容不同時是 `nil`
+    /// - Throws: 寫入失敗、要改名的項目已經不存在，或寫入後的內容讀不懂時丟出錯誤
+    func attempt(
+        _ operation: () async throws(any Error) -> any SharedData.CatalogWriteResult
+    ) async throws(SharedLedgerError) -> WriteResult? {
+        switch try await SharedLedgerError.mapCall(operation).sealedType() {
+        case .written(let result):
+            let written = try converter.decode(result.value)
+            return .written(catalog: written.catalog, affectedOrders: written.affectedOrders)
+
+        case .unchanged:
+            return .unchanged
+
+        case .rejected(let result):
+            return .rejected(
+                SharedLookupRejection(reason: result.value.reason, names: result.value.names)
+            )
+
+        case .nameConflict:
+            throw .missingItem
+
+        case .paymentMethodConflict, .feeItemConflict, .orderSourceConflict:
+            return nil
+
+        case .failed(let result):
+            throw SharedLedgerError(writing: result.value.failure)
+        }
+    }
+
+    /// 讀出要改的項目目前保存的內容
+    ///
+    /// - Parameters:
+    ///   - name: 項目名稱
+    ///   - kind: 項目所屬的主檔
+    ///   - items: 從目錄取出那一種主檔
+    ///   - itemName: 取出項目的名稱
+    /// - Returns: 目前保存的內容
+    /// - Throws: 那一種主檔讀取失敗，或沒有這個項目時丟出錯誤
+    func currentItem<Item>(
+        named name: String,
+        kind: SharedData.LookupCatalogKind,
+        items: (SharedData.RawLookupCatalog) -> [Item],
+        itemName: (Item) -> String
+    ) async throws(SharedLedgerError) -> KotlinReference<Item> {
+        let read = try await SharedLedgerError.mapCall {
+            try await ledger.object.fetchCatalog()
+        }
+        if let failed = read.failures.first(where: { $0.kind == kind }) {
+            throw SharedLedgerError(failed.failure)
+        }
+        let candidates = items(read.catalog)
+        // 和共用模組相同：寫法完全相同的優先，沒有才取另一種寫法的同一個名稱
+        let item = candidates.first {
+            itemName($0).unicodeScalars.elementsEqual(name.unicodeScalars)
+        } ?? candidates.first { itemName($0) == name }
+        guard let item else {
+            throw .missingItem
+        }
+        return KotlinReference(item)
     }
 
     /// 執行一次不會被拒絕的寫入
@@ -374,15 +547,15 @@ private extension SharedLookupAdapter {
         return catalog
     }
 
-    /// 執行一次費用項目的寫入
+    /// 把寫入的結果轉成費用項目的寫入結果
     ///
-    /// - Parameter operation: 呼叫共用模組的操作
+    /// - Parameter result: 寫入的結果
     /// - Returns: 寫入的結果，或被拒絕的原因
-    /// - Throws: 寫入失敗時丟出 `.saveFailed(underlying: SharedLedgerError)`
-    func writeFeeItem(
-        _ operation: () async throws(any Error) -> any SharedData.CatalogWriteResult
-    ) async throws(PersistenceError) -> FeeItemWriteOutcome {
-        switch try await write(operation) {
+    /// - Throws: 結果不是費用項目的寫入會有的內容時丟出 `.saveFailed(underlying: SharedLedgerError)`
+    func feeItemOutcome(
+        of result: WriteResult
+    ) throws(PersistenceError) -> FeeItemWriteOutcome {
+        switch result {
         case .written(let catalog, let affectedOrders):
             return .written(FeeItemWriteResult(catalog: catalog, affectedOrders: affectedOrders))
 

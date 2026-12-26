@@ -204,6 +204,32 @@ struct ParityFixtureLibraryTests {
         #expect(!FileManager.default.fileExists(atPath: library.fileURL(of: subject).path()))
     }
 
+    /// 驗證主題不檢查輸入規則時只檢查案例名稱，超過位數上限的輸入不算違反
+    @Test
+    func check_主題不檢查輸入規則_只列出重複的名稱() async {
+        // Given
+        let subject = DoublingSubject(
+            amounts: [("same", "1"), ("same", "0.000001")],
+            appliesInputRules: false
+        )
+        let library = library(isRecording: true)
+        let expectedError = ParityFixtureError.rulesViolated(
+            subject: "doubling",
+            violations: ["same：案例名稱重複"]
+        )
+        var actualError: ParityFixtureError?
+
+        // When
+        do throws(ParityFixtureError) {
+            try await library.check(subject)
+        } catch {
+            actualError = error
+        }
+
+        // Then
+        #expect(actualError == expectedError)
+    }
+
     /// 驗證錄製時把 ASCII 以外的字元與 U+007F 寫成小寫十六進位的跳脫，補充平面的字元寫成代理對
     ///
     /// - Throws: 錄製、比對或讀取檔案失敗時拋出錯誤
@@ -267,6 +293,9 @@ private extension ParityFixtureLibraryTests {
 
         /// 案例名稱與數值
         var amounts: [(name: String, amount: CanonicalDecimal)] = [("half", "1.5"), ("whole", "2")]
+
+        /// 是否檢查案例輸入的規則
+        var appliesInputRules = true
 
         /// 樣本輸入
         struct Input: Codable {

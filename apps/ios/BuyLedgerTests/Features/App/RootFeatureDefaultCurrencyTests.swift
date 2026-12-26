@@ -13,7 +13,10 @@ import Testing
 
 /// `RootFeature` 的單元測試，以 TestStore 驗證預設幣別只影響之後新建的訂單草稿
 @MainActor
-@Suite(.dependencies(TestEnvironment.fixDateEnvironment))
+@Suite(
+    .dependencies(TestEnvironment.fixDateEnvironment),
+    .dependencies(LedgerChangeClient.keepUnchanged)
+)
 struct RootFeatureDefaultCurrencyTests {
 
     /// 驗證在訂單分頁開新訂單時，表單以預設的日圓建立，幣別算作初始內容，表單不算已修改
@@ -53,7 +56,7 @@ struct RootFeatureDefaultCurrencyTests {
 
     /// 驗證在總覽頁按新增訂單時，Root 套用預設日圓建立表單，初始表單不算已修改
     @Test
-    func dashboard_預設日圓開新訂單_草稿為日圓且未修改() async {
+    func dashboardOutput_預設日圓開新訂單_草稿為日圓且未修改() async {
         // Given
         var preferences = SettingsSnapshot.default
         preferences.defaultCurrency = .jpy
@@ -67,7 +70,7 @@ struct RootFeatureDefaultCurrencyTests {
         }
 
         // When
-        await store.send(.dashboard(.delegate(.newOrderTapped))) {
+        await store.send(.dashboardOutput(.navigate(.newOrder))) {
             $0.selectedTab = .orders
             $0.orders.presentation.destination = .edit(
                 OrderEditFeature.State(
@@ -174,7 +177,17 @@ struct RootFeatureDefaultCurrencyTests {
 
         // When
         await store.send(
-            .orders(.presentation(.delegate(.mergeConfirmationDue(merged: merge, keptPhotos: []))))
+            .orders(
+                .presentation(
+                    .delegate(
+                        .mergeConfirmationDue(
+                            merged: merge,
+                            sources: [primary, secondary],
+                            keptPhotos: []
+                        )
+                    )
+                )
+            )
         ) {
             $0.orders.presentation.destination = .edit(
                 OrderEditFeature.State(
@@ -184,7 +197,7 @@ struct RootFeatureDefaultCurrencyTests {
                     defaultCurrency: .jpy,
                     prefill: OrderEditFeature.State.Prefill(
                         draft: OrderDraft(original: primary, currentDate: TestEnvironment.fixedNow),
-                        mergeSourceIDs: ["PRIMARY", "SECONDARY"],
+                        mergeSources: [primary, secondary],
                         keptPhotos: []
                     )
                 )
@@ -226,7 +239,6 @@ struct RootFeatureDefaultCurrencyTests {
         // When
         await store.send(.more(.delegate(.preferencesChanged(preferences)))) {
             $0.preferences = preferences
-            $0.more.preferences = preferences
             $0.orders.defaultCurrency = .jpy
         }
 

@@ -13,6 +13,7 @@ import Testing
 
 /// `OrdersFeature` 的單元測試，以 TestStore 逐步驗證 AI 摘要未啟用提示按下前往設定後的流程
 @MainActor
+@Suite(.dependencies(LedgerChangeClient.keepUnchanged))
 struct OrdersFeatureAIDisabledAlertTests {
 
     /// 驗證 AI 摘要未啟用的提示按下前往設定時，提示框關閉，且開啟設定的請求只向上通知一次

@@ -57,7 +57,9 @@ extension RootFeatureTestSupport {
             currentDate: TestEnvironment.fixedNow,
             prefill: OrderEditFeature.State.Prefill(
                 draft: OrderDraft(original: original, currentDate: TestEnvironment.fixedNow),
-                mergeSourceIDs: isMerge ? ["A", "B"] : [],
+                mergeSources: isMerge
+                    ? [LedgerOrder.fixture(id: "A"), LedgerOrder.fixture(id: "B")]
+                    : [],
                 keptPhotos: []
             )
         )
@@ -68,43 +70,32 @@ extension RootFeatureTestSupport {
 
     /// 以獨立的記憶體儲存建立根狀態，讓會改寫共用清單的測試不影響其他測試
     ///
-    /// - Parameters:
-    ///   - lookupKind: 要預先開啟的清單種類，未提供時更多頁不推入任何清單
-    ///   - build: 建立根狀態的操作
+    /// - Parameter build: 建立根狀態的操作
     /// - Returns: 建立完成的測試狀態
     static func makeIsolatedRootState(
-        lookupKind: LookupKind? = nil,
         _ build: () -> RootFeature.State = { RootFeature.State() }
     ) -> RootFeature.State {
         withDependencies {
             $0.defaultInMemoryStorage = InMemoryStorage()
         } operation: {
-            var state = build()
-            if let lookupKind {
-                state.more.path.append(Self.makeLookupElement(for: lookupKind))
-            }
-            return state
+            build()
         }
     }
 
-    /// 依主檔種類建立更多頁堆疊的管理畫面元素，訂單來源與付款方式各使用自己的管理畫面
+    /// 放入總覽、開團清單與分析的元素，讓送出啟動事件與開啟詳情的測試不必替換 Store 工廠
     ///
-    /// - Parameter kind: 要開啟的主檔種類
-    /// - Returns: 對應的更多頁導覽元素
-    static func makeLookupElement(for kind: LookupKind) -> MoreFeature.Path.State {
-        switch kind {
-        case .orderSource:
-            .orderSourceManagement(OrderSourceManagementFeature.State())
-
-        case .category:
-            .lookupManagement(LookupManagementFeature.State(kind: .category))
-
-        case .paymentMethod:
-            .paymentMethodManagement(PaymentMethodManagementFeature.State())
-
-        case .reconciliationStatus:
-            .lookupManagement(LookupManagementFeature.State(kind: .reconciliationStatus))
-        }
+    /// - Parameter state: 要放入元素的根狀態，三個元素都停在載入中
+    @MainActor
+    static func placeTabStores(in state: inout RootFeature.State) {
+        state.dashboard = RootFeature.DashboardElement.State(
+            handle: MockDashboardStoreFactory().makeHandle()
+        )
+        state.campaigns.list = CampaignFeature.ListElement.State(
+            handle: MockCampaignStoreFactory().makeHandle()
+        )
+        state.insights = RootFeature.InsightsElement.State(
+            handle: MockInsightsStoreFactory().makeHandle()
+        )
     }
 
     /// 建立只含單一商品類別的測試訂單
@@ -152,48 +143,6 @@ extension RootFeatureTestSupport {
             notes: "",
             reconciliationStatus: "",
             campaignNames: campaignNames,
-            paymentReceiptStatus: .pending,
-            photos: [],
-            mergedSourceIDs: []
-        )
-    }
-
-    /// 建立可指定來源、類別、付款方式與對帳狀態的最小訂單
-    ///
-    /// - Parameters:
-    ///   - id: 訂單識別值
-    ///   - orderSource: 訂單來源
-    ///   - categories: 商品類別
-    ///   - paymentMethod: 付款方式
-    ///   - reconciliationStatus: 對帳狀態
-    /// - Returns: 建立的測試訂單
-    static func makeOrder(
-        id: String,
-        orderSource: String = "",
-        categories: [String] = [],
-        paymentMethod: String = "",
-        reconciliationStatus: String = ""
-    ) -> LedgerOrder {
-        LedgerOrder.fixture(
-            id: id,
-            customer: LedgerCustomer(name: "同步測試", initials: "SY", tier: .new),
-            status: .purchased,
-            currency: .twd,
-            date: TestEnvironment.fixedNow,
-            items: [],
-            itemCost: 0,
-            domesticShipping: 0,
-            internationalShipping: 0,
-            foreignDomesticShipping: 0,
-            chargedAmount: 0,
-            cardlessDeductionAmount: 0,
-            cardlessSupplementAmount: 0,
-            orderSource: orderSource,
-            categories: categories,
-            paymentMethod: paymentMethod,
-            notes: "",
-            reconciliationStatus: reconciliationStatus,
-            campaignNames: [],
             paymentReceiptStatus: .pending,
             photos: [],
             mergedSourceIDs: []
@@ -251,45 +200,6 @@ extension RootFeatureTestSupport {
         )
     }
 
-    /// 交易回傳的合成結果，數值是兩筆費率相加
-    ///
-    /// - Returns: 金流手續費的合成費用快照
-    static func combinedEntry() -> OrderFeeEntry {
-        OrderFeeEntry(
-            name: "金流手續費",
-            calculation: .rate,
-            rateBase: .chargedAmount,
-            rounding: .unrounded,
-            value: Decimal.literal("0.025"),
-            origin: .paymentMethod
-        )
-    }
-
-    /// 改名合併前訂單上的兩筆費用，依序為金流費與金流手續費
-    ///
-    /// - Returns: 改名合併前的兩筆金流費用快照
-    static func entriesBeforeMerge() -> [OrderFeeEntry] {
-        /// 金流費快照，改名合併前訂單上的另一筆費用
-        let renamedEntry = OrderFeeEntry(
-            name: "金流費",
-            calculation: .rate,
-            rateBase: .chargedAmount,
-            rounding: .unrounded,
-            value: Decimal.literal("0.005"),
-            origin: .paymentMethod
-        )
-        /// 金流手續費快照，改名合併前訂單上既有名稱的費用
-        let existingEntry = OrderFeeEntry(
-            name: "金流手續費",
-            calculation: .rate,
-            rateBase: .chargedAmount,
-            rounding: .unrounded,
-            value: Decimal.literal("0.02"),
-            origin: .paymentMethod
-        )
-        return [renamedEntry, existingEntry]
-    }
-
     /// 注入有等待閘門的主檔與訂單讀取替身，分別記錄主檔單次讀取完成的次數，以及開始讀取訂單的次數
     ///
     /// - Parameters:
@@ -336,12 +246,24 @@ extension RootFeatureTestSupport {
         dependencies.orderService.fetchOrders = fetchOrders
     }
 
-    /// 依任意順序接收啟動載入的九筆請求，包含主檔完成通知後才送出的訂單載入
+    /// 接收更新帳本內容的五筆要求；內容已經是最新的，所以不會重新讀取
+    ///
+    /// - Parameter store: 已送出回到前景或帳本變更事件的測試 `store`
+    @MainActor
+    static func receiveLedgerRefreshRequests(in store: TestStoreOf<RootFeature>) async {
+        await store.receive(\.orders.rootRequest.refresh)
+        await store.receive(\.campaignLoad.refreshRequested)
+        await store.receive(\.more.catalogRefreshRequested)
+        await store.receive(\.orders.load.refreshRequested)
+        await store.receive(\.more.catalog.refreshRequested)
+    }
+
+    /// 依任意順序接收啟動載入的八筆請求，包含主檔完成通知後才送出的訂單載入
     ///
     /// - Parameter store: 已送出啟動事件的測試 `store`
     @MainActor
     static func receiveLaunchLoadRequests(in store: TestStoreOf<RootFeature>) async {
-        for _ in 0..<9 {
+        for _ in 0..<8 {
             await store.receive { action in
                 if case .more(.catalogLoadRequested) = action {
                     return true
@@ -361,10 +283,7 @@ extension RootFeatureTestSupport {
                 if case .orders(.load(.loadRequested)) = action {
                     return true
                 }
-                if case .campaigns(.loadRequested) = action {
-                    return true
-                }
-                if case .campaigns(.load(.loadRequested)) = action {
+                if case .campaignLoad(.loadRequested) = action {
                     return true
                 }
                 if case .launch(.loadRequested) = action {
@@ -375,41 +294,42 @@ extension RootFeatureTestSupport {
         }
     }
 
-    /// 先接收啟動與開團的四筆載入請求，再核對主檔開始讀取；讀取由呼叫端的串流阻擋
+    /// 依序接收啟動的三筆載入請求，再核對主檔開始讀取；讀取由呼叫端的串流阻擋
     ///
-    /// - Parameter store: 已送出啟動事件且尚未釋放主檔讀取的測試 `store`
+    /// - Parameters:
+    ///   - store: 已送出啟動事件且尚未釋放主檔讀取的測試 `store`
+    ///   - shouldLoadCampaigns: 是否開始新的開團讀取，已載入的開團不重讀
     @MainActor
-    static func receiveLaunchCatalogRequests(in store: TestStoreOf<RootFeature>) async {
-        for _ in 0..<4 {
-            await store.receive { action in
-                if case .campaigns(.loadRequested) = action {
-                    return true
-                }
-                if case .campaigns(.load(.loadRequested)) = action {
-                    return true
-                }
-                if case .launch(.loadRequested) = action {
-                    return true
-                }
-                if case .more(.catalogLoadRequested) = action {
-                    return true
-                }
-                return false
+    static func receiveLaunchCatalogRequests(
+        in store: TestStoreOf<RootFeature>,
+        shouldLoadCampaigns: Bool
+    ) async {
+        if shouldLoadCampaigns {
+            await store.receive(\.campaignLoad.loadRequested) {
+                $0.campaignLoad.isLoading = true
+                $0.campaignLoad.refreshGate.beginRead(sequence: 0)
             }
+        } else {
+            await store.receive(\.campaignLoad.loadRequested)
         }
+        await store.receive(\.more.catalogLoadRequested)
+        await store.receive(\.launch.loadRequested)
         await store.receive(\.more.catalog.loadRequested) {
             $0.more.catalog.isLoading = true
+            $0.more.catalog.refreshGate.beginRead(sequence: 0)
         }
     }
 
-    /// 依序接收單次主檔載入請求的兩筆 action，讀取需由呼叫端的串流阻擋
+    /// 依序接收重新整理送出的開團與主檔載入請求；開團需已載入而不重讀，主檔的讀取由呼叫端的串流阻擋
     ///
-    /// - Parameter store: 已送出主檔載入請求的測試 `store`
+    /// - Parameter store: 已送出重新整理的測試 `store`
     @MainActor
     static func receiveCatalogRequested(in store: TestStoreOf<RootFeature>) async {
+        await store.receive(\.campaignLoad.loadRequested)
         await store.receive(\.more.catalogLoadRequested)
         await store.receive(\.more.catalog.loadRequested) {
             $0.more.catalog.isLoading = true
+            $0.more.catalog.refreshGate.beginRead(sequence: 0)
         }
     }
 
@@ -429,7 +349,8 @@ extension RootFeatureTestSupport {
         hasLoaded: Bool,
         shouldLoadOrders: Bool = true
     ) async {
-        await store.receive(\.more.catalog.catalogResponse, result) {
+        let outcome = LookupCatalogFeature.Outcome(result: result, sequence: 0)
+        await store.receive(\.more.catalog.catalogResponse, outcome) {
             $0.more.catalog.isLoading = false
             $0.more.catalog.hasLoaded = hasLoaded
             $0.more.catalog.$catalog.withLock {
@@ -442,26 +363,34 @@ extension RootFeatureTestSupport {
                 $0.orders.load.$errorMessage.withLock {
                     $0 = nil
                 }
-                $0.more.$ordersLoadState.withLock {
-                    $0 = .loading
-                }
             }
         }
-        await Self.receiveCatalogFinished(in: store)
+        await Self.receiveCatalogFinished(in: store, shouldLoadOrders: shouldLoadOrders)
     }
 
     /// 依序接收目錄載入完成的兩筆 `delegate`，以及隨後的兩筆訂單載入請求
     ///
-    /// - Parameter store: 已接收主檔讀取結果的測試 `store`
+    /// - Parameters:
+    ///   - store: 已接收主檔讀取結果的測試 `store`
+    ///   - shouldLoadOrders: 是否開始新的訂單讀取，已載入的訂單不重讀
     @MainActor
-    static func receiveCatalogFinished(in store: TestStoreOf<RootFeature>) async {
+    static func receiveCatalogFinished(
+        in store: TestStoreOf<RootFeature>,
+        shouldLoadOrders: Bool = true
+    ) async {
         await store.receive(\.more.catalog.delegate.loadFinished)
         await store.receive(\.more.delegate.catalogLoadFinished)
         await store.receive(\.orders.rootRequest.load)
-        await store.receive(\.orders.load.loadRequested)
+        if shouldLoadOrders {
+            await store.receive(\.orders.load.loadRequested) {
+                $0.orders.load.refreshGate.beginRead(sequence: 0)
+            }
+        } else {
+            await store.receive(\.orders.load.loadRequested)
+        }
     }
 
-    /// 釋放訂單讀取，核對成功時清單為空、失敗時標示載入失敗，並核對首頁與分析頁的投影
+    /// 釋放訂單讀取，核對成功時清單為空、失敗時標示載入失敗
     ///
     /// - Parameters:
     ///   - store: 訂單正在讀取中的測試 `store`
@@ -482,35 +411,19 @@ extension RootFeatureTestSupport {
                 $0.orders.load.$errorMessage.withLock {
                     $0 = "orders.general.message.ordersLoadedTry"
                 }
-                $0.more.$ordersLoadState.withLock {
-                    $0 = .failed("orders.general.message.ordersLoadedTry")
-                }
-                $0.dashboard.loadState = .failed("orders.general.message.ordersLoadedTry")
-                $0.insights.loadState = .failed("orders.general.message.ordersLoadedTry")
             } else {
                 $0.orders.$orders.withLock {
                     $0 = []
                 }
-                $0.campaigns.$orders.withLock {
-                    $0 = []
-                }
-                $0.more.$orders.withLock {
-                    $0 = []
-                }
-                $0.dashboard.orders = []
-                $0.insights.orders = []
                 $0.orders.load.$hasLoaded.withLock {
                     $0 = true
                 }
-                $0.more.$ordersLoadState.withLock {
-                    $0 = .loaded
-                }
-                $0.dashboard.loadState = .loaded
-                $0.insights.loadState = .loaded
             }
         }
         if shouldFail {
             await store.receive(\.orders.load.delegate.loadFailed)
+        } else {
+            await store.receive(\.orders.load.delegate.contentApplied)
         }
     }
 

@@ -9,8 +9,11 @@ import com.leoho.buyledger.shared.coremodel.OrderSourceInfo
 import com.leoho.buyledger.shared.coremodel.PaymentMethodInfo
 import com.leoho.buyledger.shared.coremodel.compareCodePoints
 import com.leoho.buyledger.shared.data.FeeItemWriteOutcome
+import com.leoho.buyledger.shared.data.LookupRenameOutcome
 import com.leoho.buyledger.shared.data.OrderCreationOutcome
+import com.leoho.buyledger.shared.data.OrderMergeOutcome
 import com.leoho.buyledger.shared.data.OrderSourceWriteOutcome
+import com.leoho.buyledger.shared.data.OrderUpdateOutcome
 import com.leoho.buyledger.shared.data.PaymentMethodEditResult
 import com.leoho.buyledger.shared.data.checksum.LedgerDataset
 import com.leoho.buyledger.shared.data.checksum.lines
@@ -212,13 +215,36 @@ internal sealed interface RepositoryResult {
 internal object RepositoryResultSerializer : SwiftEnumSerializer<RepositoryResult>(RepositoryResult.serializer())
 
 /**
- * 新增或合併訂單的結果轉成對照檔的結果
+ * 新增訂單的結果轉成對照檔的結果
  *
  * @return 建立成功是 [RepositoryResult.Completed]，編號衝突是 [RepositoryResult.IdentifierCollision]
  */
 internal fun OrderCreationOutcome.toRepositoryResult(): RepositoryResult = when (this) {
     OrderCreationOutcome.Created -> RepositoryResult.Completed
     is OrderCreationOutcome.IdentifierCollision -> RepositoryResult.IdentifierCollision(orderId)
+}
+
+/**
+ * 合併訂單的結果轉成對照檔的結果
+ *
+ * @return 合併成功是 [RepositoryResult.Completed]，編號衝突是 [RepositoryResult.IdentifierCollision]
+ * @throws IllegalStateException 來源已經改過時；對照檔的操作都以目前的內容當基底，不會發生
+ */
+internal fun OrderMergeOutcome.toRepositoryResult(): RepositoryResult = when (this) {
+    OrderMergeOutcome.Created -> RepositoryResult.Completed
+    is OrderMergeOutcome.IdentifierCollision -> RepositoryResult.IdentifierCollision(orderId)
+    is OrderMergeOutcome.SourcesChanged -> error("來源訂單和目前保存的內容不同：$current")
+}
+
+/**
+ * 更新狀態的結果轉成對照檔的結果
+ *
+ * @return [RepositoryResult.Orders]，內容是更新後的訂單
+ * @throws IllegalStateException 有訂單已經被合併時；對照檔的操作都以目前的狀態更新，不會發生
+ */
+internal fun OrderUpdateOutcome.toRepositoryResult(): RepositoryResult = when (this) {
+    is OrderUpdateOutcome.Updated -> RepositoryResult.Orders(orders.map { it.datasetLine() })
+    is OrderUpdateOutcome.Conflict -> error("訂單的狀態和目前保存的狀態不同：$current")
 }
 
 /**
@@ -229,18 +255,35 @@ internal fun OrderCreationOutcome.toRepositoryResult(): RepositoryResult = when 
 internal fun LookupCatalog.toRepositoryResult() = RepositoryResult.CatalogRead(RepositoryResult.Catalog(this))
 
 /**
+ * 只有名稱的主檔改名的結果轉成對照檔的結果
+ *
+ * @return [RepositoryResult.CatalogRead]，內容是寫入後的主檔
+ * @throws IllegalStateException 原本的名稱不存在時；對照檔的操作都寫入存在的項目，不會發生
+ */
+internal fun LookupRenameOutcome.toRepositoryResult(): RepositoryResult = when (this) {
+    is LookupRenameOutcome.Written -> catalog.toRepositoryResult()
+    LookupRenameOutcome.Conflict -> error("要改名的主檔不存在")
+}
+
+/**
  * 付款方式編輯的結果轉成對照檔的結果
  *
  * @return [RepositoryResult.CatalogAndOrders]，內容是寫入後的主檔與受影響的訂單
+ * @throws IllegalStateException 付款方式和基底不同時；對照檔的操作都以目前的內容當基底，不會發生
  */
-internal fun PaymentMethodEditResult.toRepositoryResult() = catalogAndOrders(catalog, affectedOrders)
+internal fun PaymentMethodEditResult.toRepositoryResult(): RepositoryResult = when (this) {
+    is PaymentMethodEditResult.Written -> catalogAndOrders(catalog, affectedOrders)
+    is PaymentMethodEditResult.Conflict -> error("要編輯的付款方式不存在或和基底不同：$current")
+}
 
 /**
  * 費用項目寫入的結果轉成對照檔的結果
  *
  * @return 寫入成功是 [RepositoryResult.CatalogAndOrders]，被拒絕是 [RepositoryResult.Rejected]
+ * @throws IllegalStateException 費用項目和基底不同時；對照檔的操作都以目前的內容當基底，不會發生
  */
 internal fun FeeItemWriteOutcome.toRepositoryResult(): RepositoryResult = when (this) {
+    is FeeItemWriteOutcome.Conflict -> error("要更新的費用項目不存在或和基底不同：$current")
     is FeeItemWriteOutcome.Written -> catalogAndOrders(catalog, affectedOrders)
     is FeeItemWriteOutcome.Rejected -> when (val rejection = rejection) {
         FeeItemRejection.NameAlreadyUsed -> rejected(RepositoryResult.Reason.NAME_ALREADY_USED)
@@ -262,8 +305,10 @@ internal fun FeeItemWriteOutcome.toRepositoryResult(): RepositoryResult = when (
  * 訂單來源寫入的結果轉成對照檔的結果
  *
  * @return 寫入成功是 [RepositoryResult.CatalogRead]，被拒絕是 [RepositoryResult.Rejected]
+ * @throws IllegalStateException 訂單來源和基底不同時；對照檔的操作都以目前的內容當基底，不會發生
  */
 internal fun OrderSourceWriteOutcome.toRepositoryResult(): RepositoryResult = when (this) {
+    is OrderSourceWriteOutcome.Conflict -> error("要更新的訂單來源不存在或和基底不同：$current")
     is OrderSourceWriteOutcome.Written -> catalog.toRepositoryResult()
     is OrderSourceWriteOutcome.Rejected -> when (val rejection = rejection) {
         OrderSourceRejection.EmptyName -> rejected(RepositoryResult.Reason.EMPTY_NAME)

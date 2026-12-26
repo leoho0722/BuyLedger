@@ -28,8 +28,10 @@ enum OrderRequest: Equatable, Sendable {
 
     /// 批次寫入已選訂單的新狀態
     ///
-    /// - Parameter orders: 已排除未選取與狀態未變更的訂單
-    case batchStatusChange([LedgerOrder])
+    /// - Parameters:
+    ///   - orders: 已排除未選取與狀態未變更的訂單，附畫面上的狀態
+    ///   - status: 新狀態
+    case batchStatusChange(orders: [SeenOrder], status: OrderStatus)
 
     /// 變更詳情訂單的狀態
     ///

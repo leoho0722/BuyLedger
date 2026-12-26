@@ -56,6 +56,30 @@ public sealed interface CatalogWriteResult {
     /** 新名稱是空白或沒有改變，沒有寫入 */
     public data object Unchanged : CatalogWriteResult
 
+    /** 只有名稱的主檔已經在別處改名或刪除，沒有寫入任何資料 */
+    public data object NameConflict : CatalogWriteResult
+
+    /**
+     * 付款方式已經在別處改過，沒有寫入任何資料
+     *
+     * @property current 目前保存的付款方式；已經刪除時為 `null`
+     */
+    public data class PaymentMethodConflict(val current: RawPaymentMethod?) : CatalogWriteResult
+
+    /**
+     * 費用項目已經在別處改過，沒有寫入任何資料
+     *
+     * @property current 目前保存的費用項目；已經刪除時為 `null`
+     */
+    public data class FeeItemConflict(val current: RawFeeItem?) : CatalogWriteResult
+
+    /**
+     * 訂單來源已經在別處改過，沒有寫入任何資料
+     *
+     * @property current 目前保存的訂單來源；已經刪除時為 `null`
+     */
+    public data class OrderSourceConflict(val current: RawOrderSource?) : CatalogWriteResult
+
     /**
      * 被業務規則拒絕，沒有寫入任何資料
      *

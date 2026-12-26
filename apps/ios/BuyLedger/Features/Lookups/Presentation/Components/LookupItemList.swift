@@ -5,6 +5,7 @@
 //  Created by Leo Ho on 2026/9/24.
 //
 
+import LeoKit
 import SwiftUI
 
 /// 呈現主檔的清單、狀態訊息與項目操作，每列的內容、頁尾說明與編輯入口的動作種類由呼叫端決定
@@ -12,10 +13,16 @@ struct LookupItemList<RowContent: View>: View {
 
     // MARK: - Properties
 
+    /// App 語言的 `locale`，用來解析空狀態的文字
+    @Environment(\.locale) private var locale
+
     /// 清單底部的說明文字，`nil` 代表不顯示
     let footerText: LocalizedStringResource?
 
-    /// 是否顯示首次載入失敗訊息
+    /// 是否已經讀到主檔；還沒讀到時不顯示項目、筆數與空狀態
+    let hasLoaded: Bool
+
+    /// 最近一次讀取是否失敗，失敗時在清單上方顯示訊息
     let hasLoadFailed: Bool
 
     /// 目前主檔項目名稱
@@ -42,7 +49,8 @@ struct LookupItemList<RowContent: View>: View {
     ///
     /// - Parameters:
     ///   - footerText: 清單底部的說明文字
-    ///   - hasLoadFailed: 是否顯示首次載入失敗訊息
+    ///   - hasLoaded: 是否已經讀到主檔
+    ///   - hasLoadFailed: 最近一次讀取是否失敗
     ///   - items: 目前主檔項目名稱
     ///   - kind: 主檔種類
     ///   - rowAction: 列的主要動作種類
@@ -51,6 +59,7 @@ struct LookupItemList<RowContent: View>: View {
     ///   - onEdit: 編輯或重新命名項目的動作
     init(
         footerText: LocalizedStringResource?,
+        hasLoaded: Bool,
         hasLoadFailed: Bool,
         items: [String],
         kind: LookupCatalogKind,
@@ -60,6 +69,7 @@ struct LookupItemList<RowContent: View>: View {
         onEdit: @escaping (String) -> Void
     ) {
         self.footerText = footerText
+        self.hasLoaded = hasLoaded
         self.hasLoadFailed = hasLoadFailed
         self.items = items
         self.kind = kind
@@ -78,7 +88,11 @@ struct LookupItemList<RowContent: View>: View {
                 loadFailureSection
             }
 
-            itemSection
+            if hasLoaded {
+                itemSection
+            } else if !hasLoadFailed {
+                loadingSection
+            }
         }
         .blReadableScrollContent(.text)
     }
@@ -92,20 +106,29 @@ private extension LookupItemList {
     var loadFailureSection: some View {
         Section {
             Text("orders.lookup.message.masterDataLoaded")
-                .foregroundStyle(.blRed)
+                .foregroundStyle(LKColor.dangerInk)
                 .accessibilityIdentifier(BLAccessibilityID.LookupManagement.loadFailureMessage)
         }
+    }
+
+    /// 第一次讀取還沒有結果時的進度指示，很快讀到時不會出現
+    var loadingSection: some View {
+        Section {
+            BLDelayedProgressView()
+                .frame(maxWidth: .infinity)
+        }
+        .listRowBackground(Color.clear)
     }
 
     /// 主檔項目、筆數標題與頁尾說明
     var itemSection: some View {
         Section {
             if items.isEmpty {
-                ContentUnavailableView {
-                    Label(kind.emptyTitle, systemImage: "tray")
-                } description: {
-                    Text(kind.emptyDescription)
-                }
+                LKEmptyState(
+                    AppLanguage.resolve(kind.emptyTitle, locale: locale),
+                    systemImage: "tray",
+                    message: AppLanguage.resolve(kind.emptyDescription, locale: locale)
+                )
             } else {
                 ForEach(items, id: \.self) { item in
                     rowContent(item)
@@ -136,8 +159,8 @@ private extension LookupItemList {
         } footer: {
             if let footerText {
                 Text(footerText)
-                    .blTextStyle(.footnote)
-                    .foregroundStyle(.blSecondaryLabel)
+                    .font(LKFont.footnote)
+                    .foregroundStyle(LKColor.textSecondary)
             }
         }
     }
@@ -188,8 +211,26 @@ private extension LookupItemList {
     NavigationStack {
         LookupItemList(
             footerText: nil,
+            hasLoaded: true,
             hasLoadFailed: false,
             items: ["服飾", "美妝", "精品"],
+            kind: .category,
+            rowAction: .rename
+        ) {
+            Text($0)
+        } onDelete: { _ in
+        } onEdit: { _ in
+        }
+    }
+}
+
+#Preview("一般主檔讀取中") {
+    NavigationStack {
+        LookupItemList(
+            footerText: nil,
+            hasLoaded: false,
+            hasLoadFailed: false,
+            items: [],
             kind: .category,
             rowAction: .rename
         ) {
@@ -216,6 +257,7 @@ private extension LookupItemList {
     return NavigationStack {
         LookupItemList(
             footerText: "orders.lookup.message.paymentMethodGuide",
+            hasLoaded: true,
             hasLoadFailed: false,
             items: [
                 "信用卡",

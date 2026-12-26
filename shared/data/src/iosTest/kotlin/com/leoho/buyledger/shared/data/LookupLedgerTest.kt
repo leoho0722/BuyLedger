@@ -21,10 +21,10 @@ class LookupLedgerTest {
     private val handle = DatabaseHandle(fileDriverFactory(), Clock.System, Dispatchers.Default)
 
     /** 被測試的主檔讀寫 */
-    private val lookups = makeLookupLedger(handle, NaturalAsciiCollator())
+    private val lookups = makeLookupLedger(makeLookupRepository(handle, NaturalAsciiCollator()))
 
     /** 用來建立與讀回訂單，確認主檔的寫入有改寫訂單 */
-    private val orders = makeOrderLedger(handle, temporary.location)
+    private val orders = makeOrderLedger(makeOrderRepository(handle), temporary.location)
 
     /** 沒有任何項目的主檔，用來比對寫入與讀取的結果 */
     private val emptyCatalog = RawLookupCatalog(emptyList(), emptyList(), emptyList(), emptyList(), emptyList())
@@ -106,6 +106,55 @@ class LookupLedgerTest {
         assertEquals(RawCatalogRead(expected, emptyList()), lookups.fetchCatalog())
     }
 
+    /** 驗證以過期或已刪除的內容為基底更新主檔時不寫入，仍在的項目交出目前的內容，改名回報名稱衝突 */
+    @Test
+    fun 主檔的更新與改名_基底過期或項目已刪除_回報衝突且不寫入() = runTest {
+        // Given
+        handle.create(temporary.location)
+        lookups.addItem(LedgerLookupKind.PAYMENT_METHOD, "card", isCardless = true, isBankTransfer = false)
+        lookups.addItem(LedgerLookupKind.ORDER_SOURCE, "shop", isCardless = false, isBankTransfer = false)
+        lookups.addFeeItem(rawFeeItem("fee"))
+        val before = lookups.fetchCatalog()
+        val card = RawPaymentMethod("card", isCardless = true, isBankTransfer = false)
+        val shop = RawOrderSource("shop", emptyList(), emptyList())
+        val renamedSource = shop.copy(name = "new")
+        suspend fun editPaymentMethod(base: RawPaymentMethod) =
+            lookups.applyPaymentMethodEdit(base, "new", isCardless = true, isBankTransfer = false)
+        suspend fun updateFee(base: RawFeeItem) =
+            lookups.updateFeeItem(base, rawFeeItem("new"), LedgerFeeItemCollision.REFUSE)
+        suspend fun updateSource(base: RawOrderSource) =
+            lookups.updateOrderSource(base, renamedSource, LedgerOrderSourceCollision.REFUSE)
+
+        // When
+        val outdated = listOf(
+            editPaymentMethod(card.copy(isCardless = false)),
+            updateFee(rawFeeItem("fee", "0.09")),
+            updateSource(shop.copy(fees = listOf(RawFeeValue("fee", "0.1")))),
+        )
+        val removed = listOf(
+            editPaymentMethod(card.copy(name = "gone")),
+            updateFee(rawFeeItem("gone")),
+            updateSource(shop.copy(name = "gone")),
+            lookups.renameItem(LedgerManagedLookupKind.CATEGORY, "gone", "new"),
+        )
+
+        // Then
+        val current = listOf(
+            CatalogWriteResult.PaymentMethodConflict(card),
+            CatalogWriteResult.FeeItemConflict(rawFeeItem("fee")),
+            CatalogWriteResult.OrderSourceConflict(shop),
+        )
+        val deleted = listOf(
+            CatalogWriteResult.PaymentMethodConflict(current = null),
+            CatalogWriteResult.FeeItemConflict(current = null),
+            CatalogWriteResult.OrderSourceConflict(current = null),
+            CatalogWriteResult.NameConflict,
+        )
+        assertEquals(current, outdated)
+        assertEquals(deleted, removed)
+        assertEquals(before, lookups.fetchCatalog())
+    }
+
     /** 驗證訂單來源與付款方式都不存在時，兩者一起新增，而且訂單來源接受該付款方式 */
     @Test
     fun addAcceptedPaymentMethod_兩者都不存在_一起新增() = runTest {
@@ -131,13 +180,15 @@ class LookupLedgerTest {
         handle.create(temporary.location)
         lookups.addItem(LedgerLookupKind.PAYMENT_METHOD, "old", isCardless = true, isBankTransfer = false)
         listOf("A2" to "old", "A1" to "old", "A3" to "other").forEach { (id, paymentMethod) ->
-            orders.saveOrder(StagedOrder(rawOrder(id).copy(paymentMethod = paymentMethod), emptyList()))
+            orders.createOrder(StagedOrder(rawOrder(id).copy(paymentMethod = paymentMethod), emptyList()))
         }
 
         // When
         val count = lookups.countOrders("old")
-        val result = lookups.applyPaymentMethodEdit("old", "new", isCardless = false, isBankTransfer = true)
-        val unchanged = lookups.applyPaymentMethodEdit("new", " ", isCardless = false, isBankTransfer = true)
+        val base = RawPaymentMethod("old", isCardless = true, isBankTransfer = false)
+        val result = lookups.applyPaymentMethodEdit(base, "new", isCardless = false, isBankTransfer = true)
+        val edited = RawPaymentMethod("new", isCardless = false, isBankTransfer = true)
+        val unchanged = lookups.applyPaymentMethodEdit(edited, " ", isCardless = false, isBankTransfer = true)
 
         // Then
         val affected = listOf("A1", "A2").map {
@@ -156,11 +207,11 @@ class LookupLedgerTest {
     fun 費用項目_新增改名與刪除_回傳目錄與跟著改名的訂單() = runTest {
         // Given
         handle.create(temporary.location)
-        orders.saveOrder(StagedOrder(rawOrder("A1").copy(feeEntries = listOf(rawFeeEntry("old"))), emptyList()))
+        orders.createOrder(StagedOrder(rawOrder("A1").copy(feeEntries = listOf(rawFeeEntry("old"))), emptyList()))
 
         // When
         val added = lookups.addFeeItem(rawFeeItem("old"))
-        val renamed = lookups.updateFeeItem("old", rawFeeItem("new"), LedgerFeeItemCollision.REFUSE)
+        val renamed = lookups.updateFeeItem(rawFeeItem("old"), rawFeeItem("new"), LedgerFeeItemCollision.REFUSE)
         val removed = lookups.removeFeeItem("new")
 
         // Then
@@ -182,9 +233,15 @@ class LookupLedgerTest {
         lookups.addFeeItem(rawFeeItem("c", "0.03"))
 
         // When
-        val refused = lookups.updateFeeItem("a", rawFeeItem("b", "0.04"), LedgerFeeItemCollision.REFUSE)
-        val kept = lookups.updateFeeItem("a", rawFeeItem("b", "0.04"), LedgerFeeItemCollision.MERGE_KEEPING_EXISTING)
-        val edited = lookups.updateFeeItem("c", rawFeeItem("b", "0.05"), LedgerFeeItemCollision.MERGE_USING_EDITED)
+        val first = rawFeeItem("a", "0.01")
+        val collided = rawFeeItem("b", "0.04")
+        val refused = lookups.updateFeeItem(first, collided, LedgerFeeItemCollision.REFUSE)
+        val kept = lookups.updateFeeItem(first, collided, LedgerFeeItemCollision.MERGE_KEEPING_EXISTING)
+        val edited = lookups.updateFeeItem(
+            rawFeeItem("c", "0.03"),
+            rawFeeItem("b", "0.05"),
+            LedgerFeeItemCollision.MERGE_USING_EDITED,
+        )
 
         // Then
         val keptCatalog = emptyCatalog.copy(feeItems = listOf(rawFeeItem("b", "0.02"), rawFeeItem("c", "0.03")))
@@ -202,6 +259,7 @@ class LookupLedgerTest {
         lookups.addFeeItem(rawFeeItem("own"))
         lookups.addFeeItem(rawFeeItem("payment"))
         lookups.addItem(LedgerLookupKind.PAYMENT_METHOD, "card", isCardless = true, isBankTransfer = false)
+        lookups.addItem(LedgerLookupKind.ORDER_SOURCE, "shop", isCardless = false, isBankTransfer = false)
         val source = RawOrderSource(
             name = "shop",
             fees = listOf(RawFeeValue("own", "0.1")),
@@ -210,7 +268,8 @@ class LookupLedgerTest {
         )
 
         // When
-        val result = lookups.updateOrderSource("shop", source, LedgerOrderSourceCollision.REFUSE)
+        val base = RawOrderSource("shop", emptyList(), emptyList())
+        val result = lookups.updateOrderSource(base, source, LedgerOrderSourceCollision.REFUSE)
 
         // Then
         val expected = RawLookupCatalog(
@@ -230,12 +289,13 @@ class LookupLedgerTest {
         handle.create(temporary.location)
         lookups.addItem(LedgerLookupKind.ORDER_SOURCE, "a", isCardless = false, isBankTransfer = false)
         lookups.addItem(LedgerLookupKind.ORDER_SOURCE, "b", isCardless = false, isBankTransfer = false)
-        orders.saveOrder(StagedOrder(rawOrder("A1").copy(orderSource = "a"), emptyList()))
+        orders.createOrder(StagedOrder(rawOrder("A1").copy(orderSource = "a"), emptyList()))
         val edited = RawOrderSource("b", emptyList(), emptyList())
 
         // When
-        val refused = lookups.updateOrderSource("a", edited, LedgerOrderSourceCollision.REFUSE)
-        val merged = lookups.updateOrderSource("a", edited, LedgerOrderSourceCollision.MERGE)
+        val base = RawOrderSource("a", emptyList(), emptyList())
+        val refused = lookups.updateOrderSource(base, edited, LedgerOrderSourceCollision.REFUSE)
+        val merged = lookups.updateOrderSource(base, edited, LedgerOrderSourceCollision.MERGE)
 
         // Then
         val catalog = emptyCatalog.copy(orderSources = listOf(edited))
@@ -250,8 +310,10 @@ class LookupLedgerTest {
         // Given
         handle.create(temporary.location)
         lookups.addFeeItem(rawFeeItem("rate"))
+        lookups.addItem(LedgerLookupKind.ORDER_SOURCE, "shop", isCardless = false, isBankTransfer = false)
         val source = RawOrderSource("shop", listOf(RawFeeValue("rate", "0.1")), emptyList())
-        lookups.updateOrderSource("shop", source, LedgerOrderSourceCollision.REFUSE)
+        val added = RawOrderSource("shop", emptyList(), emptyList())
+        lookups.updateOrderSource(added, source, LedgerOrderSourceCollision.REFUSE)
         val before = lookups.fetchCatalog()
 
         // When
@@ -261,7 +323,7 @@ class LookupLedgerTest {
             lookups.addFeeItem(rawFeeItem("high", "1.5")),
             lookups.addFeeItem(rawFeeItem("negative", "-1", calculation = "fixedAmount")),
             lookups.updateFeeItem(
-                "rate",
+                rawFeeItem("rate"),
                 rawFeeItem("rate", "1", calculation = "fixedAmount"),
                 LedgerFeeItemCollision.REFUSE,
             ),
@@ -308,7 +370,7 @@ class LookupLedgerTest {
         )
 
         // When
-        val results = sources.map { lookups.updateOrderSource("a", it, LedgerOrderSourceCollision.REFUSE) }
+        val results = sources.map { lookups.updateOrderSource(source(), it, LedgerOrderSourceCollision.REFUSE) }
 
         // Then
         val expected = listOf(
@@ -331,12 +393,17 @@ class LookupLedgerTest {
         // Given
         handle.create(temporary.location)
         val source = RawOrderSource("secret", listOf(RawFeeValue("fee", "x")), emptyList())
+        val readableSource = RawOrderSource("secret", emptyList(), emptyList())
+        val item = rawFeeItem("secret", "1.2.3")
+        val readableItem = rawFeeItem("secret")
 
         // When
         val results = listOf(
-            lookups.addFeeItem(rawFeeItem("secret", "1.2.3")),
-            lookups.updateFeeItem("secret", rawFeeItem("secret", "1.2.3"), LedgerFeeItemCollision.REFUSE),
-            lookups.updateOrderSource("secret", source, LedgerOrderSourceCollision.REFUSE),
+            lookups.addFeeItem(item),
+            lookups.updateFeeItem(readableItem, item, LedgerFeeItemCollision.REFUSE),
+            lookups.updateFeeItem(item, readableItem, LedgerFeeItemCollision.REFUSE),
+            lookups.updateOrderSource(readableSource, source, LedgerOrderSourceCollision.REFUSE),
+            lookups.updateOrderSource(source, readableSource, LedgerOrderSourceCollision.REFUSE),
         )
 
         // Then
@@ -347,6 +414,8 @@ class LookupLedgerTest {
         val expected = listOf(
             CatalogWriteResult.Failed(feeItemFailure),
             CatalogWriteResult.Failed(feeItemFailure),
+            CatalogWriteResult.Failed(feeItemFailure),
+            CatalogWriteResult.Failed(orderSourceFailure),
             CatalogWriteResult.Failed(orderSourceFailure),
         )
         assertEquals(expected, results)
@@ -389,11 +458,16 @@ class LookupLedgerTest {
             lookups.addItem(LedgerLookupKind.CATEGORY, "name", isCardless = false, isBankTransfer = false),
             lookups.removeItem(LedgerLookupKind.CATEGORY, "name"),
             lookups.renameItem(LedgerManagedLookupKind.CATEGORY, "old", "new"),
-            lookups.applyPaymentMethodEdit("old", "new", isCardless = false, isBankTransfer = false),
+            lookups.applyPaymentMethodEdit(
+                RawPaymentMethod("old", isCardless = false, isBankTransfer = false),
+                "new",
+                isCardless = false,
+                isBankTransfer = false,
+            ),
             lookups.addFeeItem(rawFeeItem("fee")),
             lookups.removeFeeItem("fee"),
-            lookups.updateFeeItem("fee", rawFeeItem("fee"), LedgerFeeItemCollision.REFUSE),
-            lookups.updateOrderSource("shop", source, LedgerOrderSourceCollision.REFUSE),
+            lookups.updateFeeItem(rawFeeItem("fee"), rawFeeItem("fee"), LedgerFeeItemCollision.REFUSE),
+            lookups.updateOrderSource(source, source, LedgerOrderSourceCollision.REFUSE),
             lookups.addAcceptedPaymentMethod("shop", "card", isCardless = true, isBankTransfer = false),
         )
         val count = lookups.countOrders("card")

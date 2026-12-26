@@ -47,9 +47,11 @@ kotlin {
             }
         }
         commonMain.dependencies {
+            implementation(projects.capabilities)
             implementation(projects.coreModel)
             implementation(projects.domain)
             implementation(projects.data)
+            implementation(projects.presentation)
             implementation(libs.koin.core)
             implementation(libs.kotlinx.coroutines.core)
         }

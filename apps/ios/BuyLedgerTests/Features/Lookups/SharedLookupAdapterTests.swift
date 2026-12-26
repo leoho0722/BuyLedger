@@ -61,7 +61,7 @@ struct SharedLookupAdapterTests {
             let flags = PaymentMethodFlags(isCardless: true, isBankTransfer: false)
             _ = try await service.addItem(.category, addition("衣服"))
             _ = try await service.addItem(.paymentMethod, addition("轉帳"))
-            try await orders.saveOrder(
+            try await orders.upsertOrder(
                 OrderServiceTestSupport.makeOrder(
                     id: "A1",
                     categories: ["衣服"],
@@ -192,14 +192,102 @@ struct SharedLookupAdapterTests {
         }
     }
 
+    /// 驗證兩次呼叫之間主檔在別處改過時，以目前的內容當基底寫入
+    ///
+    /// - Throws: 建立或使用共用資料庫失敗時丟出錯誤
+    @Test
+    func updateFeeItem_呼叫之間已經改過_以目前的內容當基底() async throws {
+        try await SharedLedgerTestSupport.withLedger { environment in
+            // Given
+            let service = SharedLookupAdapter(environment: environment).service
+            let otherWriter = SharedLookupAdapter(environment: environment).service
+            let edited = FeeItemInfo.fixture(name: "稅金", defaultValue: Decimal.literal("0.09"))
+            let flags = PaymentMethodFlags(isCardless: true, isBankTransfer: false)
+            _ = try await service.addFeeItem(.fixture(name: "稅金"))
+            _ = try await service.addItem(.paymentMethod, addition("轉帳"))
+            _ = try await otherWriter.updateFeeItem(
+                "稅金",
+                .fixture(name: "稅金", defaultValue: Decimal.literal("0.05")),
+                .refuse
+            )
+            _ = try await otherWriter.applyPaymentMethodEdit("轉帳", "轉帳", flags)
+
+            // When
+            let outcome = try await service.updateFeeItem("稅金", edited, .refuse)
+            let edit = try await service.applyPaymentMethodEdit("轉帳", "匯款", .none)
+
+            // Then
+            #expect(outcome == written(feeItems: [edited], paymentMethods: [
+                PaymentMethodInfo(name: "轉帳", flags: flags),
+            ]))
+            #expect(edit?.catalog.paymentMethods == [PaymentMethodInfo(name: "匯款", flags: .none)])
+        }
+    }
+
+    /// 驗證要修改的主檔不存在時回報寫入失敗，也不新增任何項目
+    ///
+    /// - Throws: 建立或使用共用資料庫失敗時丟出錯誤
+    @Test
+    func service_要修改的項目不存在_回報寫入失敗而且不新增() async throws {
+        try await SharedLedgerTestSupport.withLedger { environment in
+            // Given
+            let service = SharedLookupAdapter(environment: environment).service
+
+            // When
+            let errors = [
+                await #expect(throws: PersistenceError.self) {
+                    try await service.renameItem(
+                        .category,
+                        LookupItemRename(oldName: "衣服", newName: "服飾")
+                    )
+                },
+                await #expect(throws: PersistenceError.self) {
+                    try await service.applyPaymentMethodEdit("轉帳", "匯款", .none)
+                },
+                await #expect(throws: PersistenceError.self) {
+                    try await service.updateFeeItem("稅金", .fixture(name: "運費"), .refuse)
+                },
+                await #expect(throws: PersistenceError.self) {
+                    try await service.updateOrderSource("官網", .fixture(name: "門市"), .refuse)
+                },
+            ]
+            let read = await service.fetchCatalog()
+
+            // Then
+            #expect(errors.map { $0?.resultCode } == Array(repeating: "missingItem", count: 4))
+            #expect(read == LookupCatalogReadResult(catalog: LookupCatalog(), failedKinds: []))
+        }
+    }
+
+    /// 驗證所在的工作被取消時照樣寫完，並收到寫入後的目錄
+    ///
+    /// - Throws: 建立或使用共用資料庫失敗時丟出錯誤
+    @Test
+    func addItem_所在的工作被取消_照樣寫完並交回目錄() async throws {
+        try await SharedLedgerTestSupport.withLedger { environment in
+            // Given
+            let service = SharedLookupAdapter(environment: environment).service
+
+            // When
+            let task = Task {
+                withUnsafeCurrentTask { $0?.cancel() }
+                return try await service.addItem(.category, addition("零食"))
+            }
+            let catalog = try await task.value
+
+            // Then
+            #expect(catalog.categories == ["零食"])
+        }
+    }
+
     /// 驗證資料庫沒有開啟時讀取與寫入都失敗，讀取目錄時每一種主檔都算失敗
     ///
     /// - Throws: 建立或刪除暫存目錄失敗時丟出錯誤
     @Test
     func service_資料庫沒有開啟_回報無法使用() async throws {
-        try await SharedLedgerTestSupport.withMirroring { mirroring, _ in
+        try await SharedLedgerTestSupport.withMirroring { _, environment in
             // Given
-            let service = SharedLookupAdapter(environment: mirroring.environment).service
+            let service = SharedLookupAdapter(environment: environment).service
 
             // When
             let read = await service.fetchCatalog()
@@ -246,13 +334,21 @@ private extension SharedLookupAdapterTests {
         LookupItemAddition(name: name, flags: .none)
     }
 
-    /// 建立只有費用項目、沒有改寫訂單的寫入結果
+    /// 建立沒有改寫訂單的費用項目寫入結果
     ///
-    /// - Parameter feeItems: 目錄的費用項目
+    /// - Parameters:
+    ///   - feeItems: 目錄的費用項目
+    ///   - paymentMethods: 目錄的付款方式
     /// - Returns: 已寫入的結果
-    func written(feeItems: [FeeItemInfo]) -> FeeItemWriteOutcome {
+    func written(
+        feeItems: [FeeItemInfo],
+        paymentMethods: [PaymentMethodInfo] = []
+    ) -> FeeItemWriteOutcome {
         .written(
-            FeeItemWriteResult(catalog: LookupCatalog(feeItems: feeItems), affectedOrders: [])
+            FeeItemWriteResult(
+                catalog: LookupCatalog(paymentMethods: paymentMethods, feeItems: feeItems),
+                affectedOrders: []
+            )
         )
     }
 }

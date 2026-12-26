@@ -4,6 +4,7 @@ import com.leoho.buyledger.shared.coremodel.Campaign
 import com.leoho.buyledger.shared.coremodel.CampaignReminderLink
 import com.leoho.buyledger.shared.data.schema.CampaignReminder
 import com.leoho.buyledger.shared.data.schema.LedgerDatabase
+import com.leoho.buyledger.shared.domain.CampaignReadOrder
 import kotlin.time.Instant
 import com.leoho.buyledger.shared.data.schema.Campaign as CampaignRow
 
@@ -23,7 +24,26 @@ internal class CampaignRecords(database: LedgerDatabase) {
      * @return 依開團日期由新到舊，日期相同時依編號
      * @throws com.leoho.buyledger.shared.data.PersistenceFailureException 有開團的狀態無法辨識時
      */
-    fun fetchAll(): List<Campaign> = queries.selectCampaigns().executeAsList().map(::makeCampaign)
+    fun fetchAll(): List<Campaign> =
+        queries.selectCampaigns().executeAsList().map(::makeCampaign).sortedWith(CampaignReadOrder)
+
+    /**
+     * 讀取一個開團
+     *
+     * @param campaignId 開團編號
+     * @return 這個開團；不存在時為 `null`
+     * @throws com.leoho.buyledger.shared.data.PersistenceFailureException 開團的狀態無法辨識時
+     */
+    fun find(campaignId: String): Campaign? =
+        queries.selectCampaign(campaignId).executeAsOneOrNull()?.let(::makeCampaign)
+
+    /**
+     * 只讀開團的名稱；其他欄位讀不懂時也讀得到
+     *
+     * @param campaignId 開團編號
+     * @return 開團的名稱；開團不存在時為 `null`
+     */
+    fun findName(campaignId: String): String? = queries.selectCampaignName(campaignId).executeAsOneOrNull()
 
     /**
      * 寫入新的開團
@@ -122,7 +142,7 @@ internal class CampaignRecords(database: LedgerDatabase) {
         name = campaign.name,
         openDate = campaign.openDate.toEpochMilliseconds(),
         closeDate = campaign.closeDate?.toEpochMilliseconds(),
-        status = campaign.status.rawValue,
+        status = campaign.status.storedValue,
         settledDate = campaign.settledDate?.toEpochMilliseconds(),
         notes = campaign.notes,
     )
@@ -139,7 +159,7 @@ internal class CampaignRecords(database: LedgerDatabase) {
         name = row.name,
         openDate = Instant.fromEpochMilliseconds(row.openDate),
         closeDate = row.closeDate?.let(Instant::fromEpochMilliseconds),
-        status = RecordValues("Campaign", row.id).rawValue("status", row.status),
+        status = RecordValues("Campaign", row.id).storedValue("status", row.status),
         settledDate = row.settledDate?.let(Instant::fromEpochMilliseconds),
         notes = row.notes,
     )

@@ -7,12 +7,12 @@ import kotlin.time.Instant
  *
  * 值是字串：時間是 epoch 毫秒，計數是整數，結構化的內容是 JSON
  *
- * @property rawValue 寫進資料庫的鍵
+ * @property storedValue 寫進資料庫的鍵
  * @property isClearedWithLedger 是否隨帳本一起清除
  * @property isKeptWhenMovedAside 移開資料庫後，新的資料庫是否沿用；描述舊資料庫內容或主要來源的鍵不沿用
  */
 public enum class MigrationMetaKey(
-    internal val rawValue: String,
+    internal val storedValue: String,
     internal val isClearedWithLedger: Boolean,
     internal val isKeptWhenMovedAside: Boolean,
 ) {

@@ -5,6 +5,7 @@
 //  Created by Leo Ho on 2026/10/2.
 //
 
+import LeoKit
 import SwiftUI
 
 /// 開團列表的單列：團名、狀態、筆數／金額與到貨／收款進度
@@ -12,40 +13,44 @@ struct CampaignRow: View {
 
     // MARK: - Properties
 
+    /// 目前使用的動態字級大小
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+
     /// App 根層依語言偏好注入的 `locale`
     @Environment(\.locale) private var locale
 
-    /// 對應的開團
-    let campaign: Campaign
+    /// 對應的開團；讀不到訂單時沒有彙總
+    let campaign: CampaignListItem
 
     /// 按年分組時顯示的開團日期；其他分組為 `nil`
     let dateText: String?
-
-    /// 由訂單投影的彙總
-    let summary: CampaignSummary
 
     // MARK: - Body
 
     /// 單列的畫面內容，合併成單一朗讀單位
     var body: some View {
-        VStack(alignment: .leading, spacing: BLSpacing.small) {
+        VStack(alignment: .leading, spacing: LKSpacing.spacing8) {
             if let dateText {
                 openDateLabel(dateText)
             }
 
             titleLine
 
-            ordersSummary
+            if let figures = campaign.figures {
+                ordersSummary(figures)
 
-            deliveryProgress
+                deliveryProgress(figures)
 
-            receiptProgress
+                receiptProgress(figures)
+            } else {
+                missingSummary
+            }
         }
         // 開團列合併成單一朗讀單位，VoiceOver 一次讀出主要資訊
         // 否則輔助技術要逐一走過每個子元素
         .accessibilityElement(children: .combine)
         // 應收金額放在 `accessibilityValue`，讓 UI 測試讀取
-        .accessibilityValue(summary.receivables.formatted(.twd(locale: locale)))
+        .accessibilityValue(receivables(of: campaign.figures))
     }
 }
 
@@ -59,96 +64,132 @@ private extension CampaignRow {
     /// - Returns: 次要色的日期標籤
     func openDateLabel(_ text: String) -> some View {
         Text(text)
-            .blTextStyle(.caption)
-            .foregroundStyle(.blSecondaryLabel)
+            .font(LKFont.caption)
+            .foregroundStyle(LKColor.textSecondary)
     }
 
-    /// 團名與右側的狀態標籤
+    /// 團名與狀態標記，輔助使用的字級把標記排到團名下方
     var titleLine: some View {
-        HStack(alignment: .top, spacing: BLSpacing.small) {
+        titleLayout {
             Text(campaign.name)
                 .fixedSize(horizontal: false, vertical: true)
                 .frame(maxWidth: .infinity, alignment: .leading)
-                .blTextStyle(.headline)
-                // 選取時系統會把預設前景改為單色，固定色盤色避免白字疊在白卡上
-                .foregroundStyle(.blLabel)
+                .font(LKFont.headline)
+                // 選取時系統會把預設前景改為單色，固定文字色避免白字疊在白卡上
+                .foregroundStyle(LKColor.textPrimary)
 
-            statusPills
+            statusBadges
         }
     }
 
-    /// 開團狀態與已結團標籤
-    var statusPills: some View {
-        VStack(alignment: .trailing, spacing: BLSpacing.extraSmall) {
-            BLStatusPill(
-                campaign.status.title,
-                tone: CampaignStatusStyle.tone(for: campaign.status)
+    /// 開團狀態與已結團標記
+    var statusBadges: some View {
+        VStack(
+            alignment: dynamicTypeSize.isAccessibilitySize ? .leading : .trailing,
+            spacing: LKSpacing.spacing4
+        ) {
+            LKBadge(
+                AppLanguage.resolve(campaign.status.title, locale: locale),
+                tone: CampaignStatusStyle.tone(for: campaign.status),
+                showsDot: true
             )
 
             if campaign.isSettled {
-                BLStatusPill("campaigns.list.label.settled", tone: .neutral, showsIndicator: false)
+                LKBadge(AppLanguage.resolve("campaigns.list.label.settled", locale: locale))
             }
         }
     }
 
-    /// 訂單筆數與應收金額
-    var ordersSummary: some View {
-        let receivables = summary.receivables.formatted(.twd(locale: locale))
+    /// 讀不到訂單時的「—」，原因與重試鍵在清單最上方
+    var missingSummary: some View {
+        Text(verbatim: "—")
+            .font(LKFont.subhead)
+            .foregroundStyle(LKColor.textSecondary)
+    }
 
-        return Text(
+    /// 顯示訂單筆數與應收金額
+    ///
+    /// - Parameter figures: 開團的訂單彙總
+    /// - Returns: 次要色的彙總文字
+    func ordersSummary(_ figures: CampaignListFigures) -> some View {
+        Text(
             LocalizedStringResource(
                 "common.general.label.ldOrders2",
-                defaultValue: "\(summary.orderCount)\(receivables)"
+                defaultValue: "\(figures.orderCount)\(receivables(of: figures))"
             )
         )
-        .blTextStyle(.subhead)
-        .foregroundStyle(.blSecondaryLabel)
+        .font(LKFont.subhead)
+        .foregroundStyle(LKColor.textSecondary)
+        .blSingleLineAmount()
     }
 
-    /// 到貨進度
-    var deliveryProgress: some View {
-        BLProgressView(
+    /// 顯示到貨進度
+    ///
+    /// - Parameter figures: 開團的訂單彙總
+    /// - Returns: 到貨筆數與進度條
+    func deliveryProgress(_ figures: CampaignListFigures) -> some View {
+        CampaignProgressItem(
             title: "campaigns.list.label.arrived",
-            trailingText: summary.arrivedCount.formatted(
-                .progressCount(total: summary.activeCount)
+            trailingText: figures.arrivedCount.formatted(
+                .progressCount(total: figures.activeCount)
             ),
-            value: summary.deliveryRatio
+            value: figures.deliveryRatio
         )
     }
 
-    /// 收款進度與已收金額
-    var receiptProgress: some View {
-        BLProgressView(
-            tint: .blGreen,
+    /// 顯示收款進度與已收金額
+    ///
+    /// - Parameter figures: 開團的訂單彙總
+    /// - Returns: 已收金額與進度條
+    func receiptProgress(_ figures: CampaignListFigures) -> some View {
+        CampaignProgressItem(
             title: "orders.detail.label.payment",
-            trailingText: summary.receivedAmount.formatted(.twd(locale: locale)),
-            value: summary.receivedRatio
+            trailingText: figures.receivedAmount.formatted(
+                .optionalPlaceholder(.twd(locale: locale))
+            ),
+            value: figures.receivedRatio,
+            tint: .blGreen
         )
+    }
+}
+
+// MARK: - Private Method
+
+private extension CampaignRow {
+
+    /// 團名與標記的排列：一般字級左右並排，輔助使用的字級上下排列
+    var titleLayout: AnyLayout {
+        dynamicTypeSize.isAccessibilitySize
+            ? AnyLayout(VStackLayout(alignment: .leading, spacing: LKSpacing.spacing8))
+            : AnyLayout(HStackLayout(alignment: .top, spacing: LKSpacing.spacing8))
+    }
+
+    /// 應收金額文字；讀不到訂單或數值讀不懂時顯示「—」
+    ///
+    /// - Parameter figures: 開團的訂單彙總
+    /// - Returns: 依 App 語系格式化的金額
+    func receivables(of figures: CampaignListFigures?) -> String {
+        (figures?.receivables).formatted(.optionalPlaceholder(.twd(locale: locale)))
     }
 }
 
 // MARK: - Preview
 
+#if DEBUG
+
 #Preview("進行中開團") {
-    CampaignRow(
-        campaign: Campaign.sampleCampaigns[0],
-        dateText: nil,
-        summary: CampaignSummary(
-            campaignName: Campaign.sampleCampaigns[0].name,
-            orders: LedgerOrder.sampleCampaignOrders
-        )
-    )
-    .padding()
+    CampaignRow(campaign: CampaignListItem.samples[0], dateText: nil)
+        .padding(LKSpacing.spacing16)
+}
+
+#Preview("讀不到訂單") {
+    CampaignRow(campaign: CampaignListItem.samples[0].removingFigures(), dateText: nil)
+        .padding(LKSpacing.spacing16)
 }
 
 #Preview("已結團且顯示開團日期") {
-    CampaignRow(
-        campaign: Campaign.sampleCampaigns[1],
-        dateText: "2026 年 3 月 1 日 週日",
-        summary: CampaignSummary(
-            campaignName: Campaign.sampleCampaigns[1].name,
-            orders: LedgerOrder.sampleCampaignOrders
-        )
-    )
-    .padding()
+    CampaignRow(campaign: CampaignListItem.samples[1], dateText: "2026 年 3 月 1 日 週日")
+        .padding(LKSpacing.spacing16)
 }
+
+#endif

@@ -13,7 +13,10 @@ import Testing
 
 /// `OrdersFeature` 的單元測試，以 TestStore 逐步驗證主檔選項寫入失敗時的資料與通知處理
 @MainActor
-@Suite(.dependencies(TestEnvironment.fixDateEnvironment))
+@Suite(
+    .dependencies(TestEnvironment.fixDateEnvironment),
+    .dependencies(LedgerChangeClient.keepUnchanged)
+)
 struct OrdersFeatureOptionWriteFailuresTests {
 
     /// 驗證根功能送來的 `optionAdditionCompleted` 回報類別未儲存時，類別清單與編輯表單都維持原樣，失敗通知暫存在 `pendingNotice`

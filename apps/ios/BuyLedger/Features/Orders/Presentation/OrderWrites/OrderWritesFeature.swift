@@ -21,11 +21,70 @@ struct OrderWritesFeature {
         /// 在成功回應或交易後的調整請求更新的訂單來源
         @Shared var orders: [LedgerOrder]
 
+        /// 每筆訂單還沒有回應的寫入數量；沒有回應之前，畫面上的內容可能已經過期
+        var pendingWriteCounts: [LedgerOrder.ID: Int] = [:]
+
+        /// 已經先套用到畫面、還沒有回應的合併數量；大於零時畫面的內容比資料庫新
+        var pendingMergeCount = 0
+
         /// 接收容器持有的訂單引用
         ///
         /// - Parameter orders: 共用訂單清單
         init(orders: Shared<[LedgerOrder]>) {
             self._orders = orders
+        }
+
+        /// 檢查訂單是否還有沒有回應的寫入
+        ///
+        /// - Parameter id: 訂單編號
+        /// - Returns: 有寫入還沒有回應時為 `true`
+        func hasPendingWrite(of id: LedgerOrder.ID) -> Bool {
+            pendingWriteCounts[id] != nil
+        }
+
+        /// 是否有任何訂單的寫入還沒有回應
+        var hasPendingWrites: Bool {
+            !pendingWriteCounts.isEmpty
+        }
+
+        /// 記錄一次送出的寫入
+        ///
+        /// - Parameter ids: 這次寫入的訂單編號
+        mutating func beginWrite(of ids: [LedgerOrder.ID]) {
+            for id in ids {
+                pendingWriteCounts[id, default: 0] += 1
+            }
+        }
+
+        /// 清除一次已經回應的寫入，成功與失敗都要清除
+        ///
+        /// - Parameter ids: 這次寫入的訂單編號
+        mutating func finishWrite(of ids: [LedgerOrder.ID]) {
+            for id in ids {
+                let count = pendingWriteCounts[id, default: 0] - 1
+                pendingWriteCounts[id] = count > 0 ? count : nil
+            }
+        }
+
+        /// 把訂單換成目前保存的內容，並移除已不存在的訂單；等待期間被刪除的訂單不會重新插入
+        ///
+        /// - Parameters:
+        ///   - ids: 這次寫入的訂單編號
+        ///   - storedOrders: 目前保存的訂單，不在裡面的編號代表已經刪除
+        /// - Returns: 從清單移除的訂單編號
+        mutating func replaceOrders(
+            _ ids: [LedgerOrder.ID],
+            with storedOrders: [LedgerOrder]
+        ) -> [LedgerOrder.ID] {
+            let storedByID = Dictionary(storedOrders.map { ($0.id, $0) }) { _, latest in latest }
+            let removedIDs = Set(ids).subtracting(storedByID.keys)
+            let presentedRemovedIDs = orders.map(\.id).filter(removedIDs.contains)
+            $orders.withLock {
+                $0 = $0.compactMap { order in
+                    removedIDs.contains(order.id) ? nil : storedByID[order.id] ?? order
+                }
+            }
+            return presentedRemovedIDs
         }
     }
 
@@ -39,19 +98,26 @@ struct OrderWritesFeature {
         /// - Parameter action: 寫入結果
         case delegate(Delegate)
 
-        /// 寫入已計算且有變更的批次訂單
+        /// 改變多筆訂單的狀態，拒絕直接設為已合併
         ///
-        /// - Parameter orders: 批次狀態變更的訂單快照
-        case batchStatusChangeRequested([LedgerOrder])
+        /// - Parameters:
+        ///   - orders: 要更新的訂單與畫面上的狀態
+        ///   - status: 目標狀態
+        case batchStatusChangeRequested(orders: [SeenOrder], status: OrderStatus)
 
         /// 批次狀態寫入的唯一結果
         ///
-        /// - Parameter result: 已寫入訂單清單或持久化失敗
-        case batchStatusResponse(Result<[LedgerOrder], PersistenceError>)
+        /// - Parameters:
+        ///   - ids: 這次寫入的訂單編號
+        ///   - result: 更新後的訂單或失敗原因
+        case batchStatusResponse(
+            ids: [LedgerOrder.ID],
+            result: Result<[LedgerOrder], OrderError>
+        )
 
-        /// 套用開團或主檔交易完成後的訂單調整
+        /// 套用開團交易完成後的訂單調整
         ///
-        /// - Parameter request: 開團刪除、開團改名或主檔改名
+        /// - Parameter request: 開團刪除或改名
         case cascadeRequested(OrdersCascadeRequest)
 
         /// 刪除指定訂單
@@ -61,20 +127,24 @@ struct OrderWritesFeature {
 
         /// 刪除寫入的唯一結果
         ///
-        /// - Parameter result: 已刪除編號或持久化失敗
-        case deleteResponse(Result<LedgerOrder.ID, PersistenceError>)
+        /// - Parameters:
+        ///   - id: 要刪除的訂單編號
+        ///   - result: 刪除成功或持久化失敗
+        case deleteResponse(id: LedgerOrder.ID, result: Result<Void, PersistenceError>)
 
-        /// 合併持久化的唯一結果，失敗時於 reducer 內回復快照
+        /// 合併持久化的唯一結果，失敗時於 reducer 內回復來源訂單
         ///
         /// - Parameters:
-        ///   - plan: 合併結果與原訂單快照
+        ///   - plan: 合併結果與來源訂單
         ///   - result: 合併交易成功或失敗
         case mergeResponse(plan: OrderMergeSavePlan, result: Result<Void, OrderError>)
 
         /// 收款狀態寫入的唯一結果
         ///
-        /// - Parameter result: 已寫入訂單或持久化失敗
-        case receiptResponse(Result<LedgerOrder, PersistenceError>)
+        /// - Parameters:
+        ///   - id: 訂單編號
+        ///   - result: 更新後的訂單或失敗原因
+        case receiptResponse(id: LedgerOrder.ID, result: Result<[LedgerOrder], OrderError>)
 
         /// 切換單筆收款狀態
         ///
@@ -85,13 +155,15 @@ struct OrderWritesFeature {
 
         /// 依草稿解析出的建立、更新與照片意圖儲存
         ///
-        /// - Parameter edit: 待寫入的表單快照，包含合併流程的來源編號與照片
+        /// - Parameter edit: 待寫入的表單快照，包含合併流程的來源訂單與照片
         case saveRequested(OrderEditFeature.State)
 
         /// 草稿寫入的唯一結果
         ///
-        /// - Parameter result: 寫入意圖與訂單，或持久化失敗
-        case saveResponse(Result<OrderDraft.WriteResult, PersistenceError>)
+        /// - Parameters:
+        ///   - draft: 寫入意圖與訂單
+        ///   - result: 寫入成功或失敗原因
+        case saveResponse(draft: OrderDraft.WriteResult, result: Result<Void, OrderError>)
 
         /// 改變單筆狀態，拒絕直接設為已合併
         ///
@@ -102,13 +174,10 @@ struct OrderWritesFeature {
 
         /// 單筆狀態寫入的唯一結果
         ///
-        /// - Parameter result: 已寫入訂單或持久化失敗
-        case statusResponse(Result<LedgerOrder, PersistenceError>)
-
-        /// 以主檔交易回傳的已改寫訂單原樣替換現存訂單，不重算、不落盤
-        ///
-        /// - Parameter orders: 主檔交易完成後的權威訂單快照
-        case storedOrdersApplyRequested([LedgerOrder])
+        /// - Parameters:
+        ///   - id: 訂單編號
+        ///   - result: 更新後的訂單或失敗原因
+        case statusResponse(id: LedgerOrder.ID, result: Result<[LedgerOrder], OrderError>)
 
         /// 容器負責的寫入後續操作
         @CasePathable
@@ -170,17 +239,21 @@ private extension OrderWritesFeature {
         case .delegate:
             return .none
 
-        case .batchStatusChangeRequested(let orders):
-            return operations.writeBatchStatus(orders)
-
-        case .batchStatusResponse(.success(let orders)):
-            state.$orders.withLock {
-                applyUpdates(orders, in: &$0)
+        case .batchStatusChangeRequested(let orders, let status):
+            guard status != .merged else {
+                return .send(.delegate(.failed(.mergedStatusRejected)))
             }
-            return .none
+            guard !orders.isEmpty else {
+                return .none
+            }
+            let ids = orders.map(\.id)
+            state.beginWrite(of: ids)
+            return operations.updateStatus(of: orders, to: status) {
+                .batchStatusResponse(ids: ids, result: $0)
+            }
 
-        case .batchStatusResponse(.failure):
-            return .send(.delegate(.failed(.batchStatus)))
+        case .batchStatusResponse(let ids, let result):
+            return finishUpdate(of: ids, result: result, failure: .batchStatus, state: &state)
 
         case .cascadeRequested(let request):
             state.$orders.withLock {
@@ -192,101 +265,143 @@ private extension OrderWritesFeature {
             guard state.orders.contains(where: { $0.id == id }) else {
                 return .none
             }
-            return operations.write(
-                id,
-                operation: operations.orderService.removeOrder,
-                response: Action.deleteResponse
-            )
+            state.beginWrite(of: [id])
+            return operations.remove(id)
 
-        case .deleteResponse(.success(let id)):
-            guard let index = state.orders.firstIndex(where: { $0.id == id }) else {
-                return .none
-            }
-            state.$orders.withLock {
-                _ = $0.remove(at: index)
+        case .deleteResponse(let id, .success):
+            state.finishWrite(of: [id])
+            // 重新讀取可能已經先把這筆移掉，仍要讓容器關閉詳情與表單
+            if let index = state.orders.firstIndex(where: { $0.id == id }) {
+                state.$orders.withLock {
+                    _ = $0.remove(at: index)
+                }
             }
             return .send(.delegate(.deleted(id)))
 
-        case .deleteResponse(.failure):
+        case .deleteResponse(let id, .failure):
+            state.finishWrite(of: [id])
             return .send(.delegate(.failed(.delete)))
 
-        case .mergeResponse(_, .success):
-            return .none
-
-        case .mergeResponse(let plan, .failure):
-            state.$orders.withLock { $0 = plan.previousOrders }
-            return .send(.delegate(.failed(.merge)))
-
-        case .receiptResponse(.success(let order)):
-            state.$orders.withLock {
-                applyUpdates([order], in: &$0)
-            }
-            return .none
-
-        case .receiptResponse(.failure):
-            return .send(.delegate(.failed(.receipt)))
-
-        case .receiptToggleRequested(let id, let status):
-            guard let order = state.orders.first(where: { $0.id == id }),
-                  order.paymentReceiptStatus != status else {
+        case .mergeResponse(let plan, let result):
+            state.finishWrite(of: [plan.order.id] + plan.sourceIDs)
+            state.pendingMergeCount -= 1
+            guard case .failure(let error) = result else {
                 return .none
             }
-            return operations.write(
-                order.withPaymentReceiptStatus(status),
-                operation: operations.orderService.saveOrder,
-                response: Action.receiptResponse
-            )
+            state.$orders.withLock {
+                plan.rollback(&$0)
+            }
+            return reject(error, ids: plan.sourceIDs, failure: .merge, state: &state)
+
+        case .receiptResponse(let id, let result):
+            return finishUpdate(of: [id], result: result, failure: .receipt, state: &state)
+
+        case .receiptToggleRequested(let id, let status):
+            state.beginWrite(of: [id])
+            guard let order = state.orders.first(where: { $0.id == id }),
+                  order.paymentReceiptStatus != status else {
+                // 開團詳情自己讀訂單，這份清單可能還沒讀到或還沒更新
+                return operations.updateStoredReceiptStatus(of: id, to: status)
+            }
+            return operations.updateReceiptStatus(of: SeenOrder(order), to: status)
 
         case .saveRequested(let edit):
             return saveDraft(edit, state: &state, operations: operations)
 
-        case .saveResponse(.success(let result)):
-            return applySavedDraft(result, state: &state)
+        case .saveResponse(let draft, .success):
+            state.finishWrite(of: [draft.order.id])
+            return applySavedDraft(draft, state: &state)
 
-        case .saveResponse(.failure):
-            return .send(.delegate(.failed(.save)))
+        case .saveResponse(let draft, .failure(let error)):
+            state.finishWrite(of: [draft.order.id])
+            return reject(error, ids: [draft.order.id], failure: .save, state: &state)
 
         case .statusChangeRequested(let id, let status):
-            return operations.writeStatus(id, status: status, orders: state.orders)
-
-        case .statusResponse(.success(let order)):
-            state.$orders.withLock {
-                applyUpdates([order], in: &$0)
+            guard status != .merged else {
+                return .send(.delegate(.failed(.mergedStatusRejected)))
             }
-            return .none
-
-        case .statusResponse(.failure):
-            return .send(.delegate(.failed(.status)))
-
-        case .storedOrdersApplyRequested(let updatedOrders):
-            // 編號重複時以後面的為準
-            let updatedByID = Dictionary(updatedOrders.map { ($0.id, $0) }) { _, latest in latest }
-            state.$orders.withLock {
-                $0 = $0.map {
-                    updatedByID[$0.id] ?? $0
-                }
+            guard let order = state.orders.first(where: { $0.id == id }),
+                  order.status != status else {
+                return .none
             }
-            return .none
+            state.beginWrite(of: [id])
+            return operations.updateStatus(of: [SeenOrder(order)], to: status) {
+                .statusResponse(id: id, result: $0)
+            }
+
+        case .statusResponse(let id, let result):
+            return finishUpdate(of: [id], result: result, failure: .status, state: &state)
         }
     }
 
-    /// 依編號替換現有訂單，不重新插入等待期間被刪除的訂單
+    /// 套用只更新單一欄位的結果
     ///
     /// - Parameters:
-    ///   - updatedOrders: 寫入成功的訂單
-    ///   - orders: 寫入子層鎖定後提供的訂單
-    func applyUpdates(_ updatedOrders: [LedgerOrder], in orders: inout [LedgerOrder]) {
-        for order in updatedOrders {
-            if let index = orders.firstIndex(where: { $0.id == order.id }) {
-                orders[index] = order
+    ///   - ids: 這次寫入的訂單編號
+    ///   - result: 更新後的訂單或失敗原因
+    ///   - failure: 寫入失敗時交給容器的原因
+    ///   - state: 共用訂單狀態，就地更新
+    /// - Returns: 有訂單已經刪除或寫入失敗時，交給容器的結果
+    func finishUpdate(
+        of ids: [LedgerOrder.ID],
+        result: Result<[LedgerOrder], OrderError>,
+        failure: OrderWriteOperations.Failure,
+        state: inout State
+    ) -> Effect<Action> {
+        state.finishWrite(of: ids)
+        switch result {
+        case .success(let updatedOrders):
+            let removedIDs = state.replaceOrders(ids, with: updatedOrders)
+            guard !updatedOrders.isEmpty else {
+                // 要更新的訂單全部已經刪除，這次沒有寫入任何內容
+                return .send(.delegate(.failed(.conflict(isDeleted: true))))
             }
+            return .merge(removedIDs.map { .send(.delegate(.deleted($0))) })
+
+        case .failure(let error):
+            return reject(error, ids: ids, failure: failure, state: &state)
         }
+    }
+
+    /// 處理沒有寫入的操作；訂單已經在別處改過時，先換成目前保存的內容
+    ///
+    /// - Parameters:
+    ///   - error: 失敗原因
+    ///   - ids: 這次寫入的訂單編號
+    ///   - failure: 不是內容過期時交給容器的原因
+    ///   - state: 共用訂單狀態，就地更新
+    /// - Returns: 交給容器的失敗
+    func reject(
+        _ error: OrderError,
+        ids: [LedgerOrder.ID],
+        failure: OrderWriteOperations.Failure,
+        state: inout State
+    ) -> Effect<Action> {
+        let isDeleted: Bool
+        switch error {
+        case .conflict(let current):
+            isDeleted = current == nil
+            _ = state.replaceOrders(ids, with: current.map { [$0] } ?? [])
+
+        case .statusConflict(let current):
+            // 已經刪除的訂單不會造成衝突，原因一定是有訂單被合併
+            isDeleted = false
+            _ = state.replaceOrders(ids, with: current)
+
+        case .mergeSourcesChanged(let current):
+            isDeleted = current.count < ids.count
+            _ = state.replaceOrders(ids, with: current)
+
+        case .identifierCollision, .storage:
+            return .send(.delegate(.failed(failure)))
+        }
+        return .send(.delegate(.failed(.conflict(isDeleted: isDeleted))))
     }
 
     /// 依調整種類更新訂單，不執行持久化或寫入共用引用
     ///
     /// - Parameters:
-    ///   - request: 開團或主檔的調整請求
+    ///   - request: 開團的調整請求
     ///   - orders: 寫入子層鎖定後提供的訂單
     func applyCascade(_ request: OrdersCascadeRequest, in orders: inout [LedgerOrder]) {
         switch request {
@@ -311,21 +426,6 @@ private extension OrderWritesFeature {
                     return order
                 }
                 return order.renamingCampaign(from: rename.oldName, to: rename.newName)
-            }
-
-        case .lookupItemRenamed(let kind, let rename):
-            guard let normalized = normalizedRename(from: rename.oldName, to: rename.newName) else {
-                return
-            }
-            orders = orders.map { order in
-                guard kind.isReferenced(by: order, name: normalized.oldName) else {
-                    return order
-                }
-                return kind.renamingReference(
-                    in: order,
-                    from: normalized.oldName,
-                    to: normalized.newName
-                )
             }
         }
     }
@@ -358,7 +458,7 @@ private extension OrderWritesFeature {
     /// 依草稿解析合併或儲存意圖並寫入；合併時先在共用訂單上套用結果再落盤
     ///
     /// - Parameters:
-    ///   - edit: 待寫入的表單快照，包含合併流程的來源編號與照片
+    ///   - edit: 待寫入的表單快照，包含合併流程的來源訂單與照片
     ///   - state: 共用訂單狀態，合併時就地更新
     ///   - operations: 寫入操作入口
     /// - Returns: 寫入的 Effect；合併時先送出合併完成的委派
@@ -367,46 +467,45 @@ private extension OrderWritesFeature {
         state: inout State,
         operations: OrderWriteOperations
     ) -> Effect<Action> {
-        if !edit.mergeSourceIDs.isEmpty {
+        if !edit.mergeSources.isEmpty {
             let plan = OrderMergeSavePlan(edit: edit, orders: state.orders) {
                 uuid().uuidString
             }
             state.$orders.withLock { $0 = plan.updatedOrders }
+            state.beginWrite(of: [plan.order.id] + plan.sourceIDs)
+            state.pendingMergeCount += 1
             return .concatenate(
                 .send(.delegate(.merged(id: plan.order.id))),
                 operations.merge(plan)
             )
         }
-        let result = edit.draft.resolveWriteResult(
+        let draft = edit.draft.resolveWriteResult(
             original: edit.original,
             photos: edit.photos,
-            mergeSourceIDs: edit.mergeSourceIDs,
-            paymentMethodFlags: edit.selectedPaymentMethodFlags,
-            existingOrders: state.orders
+            mergeSources: [],
+            paymentMethodFlags: edit.selectedPaymentMethodFlags
         ) {
             uuid().uuidString
         }
-        return operations.save(result)
+        state.beginWrite(of: [draft.order.id])
+        return operations.save(draft)
     }
 
-    /// 寫入成功後把結果套用到共用訂單，新建的訂單放在最前面
+    /// 寫入成功後把結果套用到共用訂單，新建的訂單放在最前面，已經有相同編號時取代
     ///
     /// - Parameters:
-    ///   - result: 寫入意圖與已儲存的訂單
+    ///   - draft: 寫入意圖與已儲存的訂單
     ///   - state: 共用訂單狀態，就地更新
     /// - Returns: 交給容器的儲存完成委派
-    func applySavedDraft(_ result: OrderDraft.WriteResult, state: inout State) -> Effect<Action> {
+    func applySavedDraft(_ draft: OrderDraft.WriteResult, state: inout State) -> Effect<Action> {
         state.$orders.withLock {
-            if result.isNewOrder {
-                $0.insert(result.order, at: 0)
-            } else if let index = $0.firstIndex(
-                where: {
-                    $0.id == result.order.id
-                }
-            ) {
-                $0[index] = result.order
+            // 重新讀取可能已經先帶回新建的訂單
+            if let index = $0.firstIndex(where: { $0.id == draft.order.id }) {
+                $0[index] = draft.order
+            } else if draft.isNewOrder {
+                $0.insert(draft.order, at: 0)
             }
         }
-        return .send(.delegate(.saved(id: result.order.id, isNewOrder: result.isNewOrder)))
+        return .send(.delegate(.saved(id: draft.order.id, isNewOrder: draft.isNewOrder)))
     }
 }

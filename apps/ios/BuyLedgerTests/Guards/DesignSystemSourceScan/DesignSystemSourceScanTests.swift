@@ -268,6 +268,7 @@ struct DesignSystemSourceScanTests {
     }
 
     // spectra-scenario: color-system-foundation / System color APIs appear only in the palette
+    // spectra-scenario: color-system-foundation / A screen that has adopted LeoKit
     /// 驗證規則四的系統取色介面只出現在色盤檔 `Color+Semantic.swift`，其他檔案不呼叫
     ///
     /// - Throws: 原始檔掃描失敗時丟出錯誤

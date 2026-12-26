@@ -15,6 +15,7 @@ import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.UseSerializers
 
+// spectra-scenario: financial-formula-parity / An amount converted with an exchange rate
 // spectra-scenario: financial-formula-parity / A quoted amount that is whole after the conversion
 // spectra-scenario: financial-formula-parity / A quoted fee that is whole although the conversion does not terminate
 /** 報價；以匯率換算出的金額，兩個平台都捨入到小數 4 位再比較 */

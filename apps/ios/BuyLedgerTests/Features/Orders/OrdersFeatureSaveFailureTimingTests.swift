@@ -14,7 +14,10 @@ import Testing
 
 /// `OrdersFeature` 的單元測試，以 TestStore 逐步驗證訂單儲存失敗與表單關閉回呼的通知時序
 @MainActor
-@Suite(.dependencies(TestEnvironment.fixDateEnvironment))
+@Suite(
+    .dependencies(TestEnvironment.fixDateEnvironment),
+    .dependencies(LedgerChangeClient.keepUnchanged)
+)
 struct OrdersFeatureSaveFailureTimingTests {
 
     /// 驗證儲存失敗的通知已在表單關閉回呼前暫存時，關閉回呼後才把通知設為 `notice` 呈現，`pendingNotice` 與關閉中的標記一併清空
@@ -71,7 +74,9 @@ struct OrdersFeatureSaveFailureTimingTests {
         await store.send(.presentation(.destination(.presented(.edit(.view(.saveTapped))))))
         await store.receive(\.presentation.destination.presented.edit.delegate.saveRequested)
         await store.receive(\.presentation.delegate.saveRequested)
-        await store.receive(\.writes.saveRequested)
+        await store.receive(\.writes.saveRequested) {
+            $0.writes.pendingWriteCounts = ["BL-DRAFT-00000000-0000-0000-0000-000000000001": 1]
+        }
         await store.receive(\.presentation.destination.dismiss) {
             $0.presentation.destination = nil
             $0.presentation.queue.isFormClosing = true
@@ -84,7 +89,9 @@ struct OrdersFeatureSaveFailureTimingTests {
 
         // Then
         await clock.advance(by: .seconds(1))
-        await store.receive(\.writes.saveResponse)
+        await store.receive(\.writes.saveResponse) {
+            $0.writes.pendingWriteCounts = [:]
+        }
         await store.receive(\.writes.delegate.failed)
         await store.receive(
             \.presentation.noticeRequested,

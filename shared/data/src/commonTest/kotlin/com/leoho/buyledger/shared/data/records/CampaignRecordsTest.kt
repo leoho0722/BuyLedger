@@ -47,7 +47,7 @@ class CampaignRecordsTest {
             listOf("c", "B10", "B2", "a").map { makeCampaign("$it-$index", openDate = date) }
         }
         val ledger = makeMemoryLedger()
-        ledger.execute("DROP INDEX CampaignByOpenDate") // 順序要由查詢決定，不能靠索引剛好相同
+        ledger.execute("DROP INDEX CampaignByOpenDate") // 順序要由讀取決定，不能靠索引剛好相同
 
         // When
         ledger.save(*campaigns.toTypedArray())

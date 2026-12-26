@@ -5,7 +5,7 @@
 //  Created by Leo Ho on 2026/11/18.
 //
 
-import ComposableArchitecture
+import BuyLedgerSharedPresentation
 import SwiftUI
 
 /// 訂單來源管理的表單與提示，由 `MoreView` 的分欄層掛載
@@ -15,50 +15,103 @@ struct OrderSourceManagementPresentations: View {
 
     // MARK: - Properties
 
-    /// 訂單來源管理的子 store，表單與提示的狀態由其 `destination` 與 `notice` 持有
-    @Bindable var store: StoreOf<OrderSourceManagementFeature>
+    /// 訂單來源管理共用 Store 的宿主，提供表單、確認框與通知的狀態
+    let host: OrderSourceManagementStoreFactory.Host
+
+    /// 把使用者的操作交給訂單來源管理的共用 Store
+    let send: @MainActor (
+        _ intent: any SharedPresentation.lookups.ordersources.OrderSourceManagementIntent
+    ) -> Void
 
     // MARK: - Body
 
     /// 不佔版面的宿主，只承載表單與提示的呈現
     var body: some View {
-        Color.clear
-            .frame(width: 0, height: 0)
-            .accessibilityHidden(true)
-            .allowsHitTesting(false)
-            .sheet(
-                item: $store.scope(\.destination?.add, action: \.destination.add),
-                onDismiss: sendFormSheetDismissed
-            ) {
-                LookupAddFormSheet(store: $0, kind: .orderSource)
-            }
-            .sheet(
-                item: $store.scope(\.destination?.edit, action: \.destination.edit),
-                onDismiss: sendFormSheetDismissed
-            ) {
-                OrderSourceEditFormSheet(store: $0)
-            }
-            .alert($store.scope(\.destination?.alert, action: \.destination.alert))
-            .alert($store.scope(\.notice, action: \.notice))
+        LookupPresentationHost(
+            form: host.viewState.form,
+            deletionCandidate: host.viewState.deletionCandidate,
+            noticeMessage: host.viewState.notice?.message,
+            onAction: { send(intent(for: $0)) }
+        ) { form in
+            formSheet(form)
+        }
     }
 }
 
-// MARK: - Private Method
+// MARK: - Private Views
 
 private extension OrderSourceManagementPresentations {
 
-    /// 通知 Feature 表單 sheet 的關閉動畫已結束，讓暫存的提示接著顯示
-    func sendFormSheetDismissed() {
-        store.send(.view(.formSheetDismissed))
+    /// 新增或編輯訂單來源的表單 sheet
+    ///
+    /// - Parameter form: 開啟中的表單
+    /// - Returns: 對應的表單 sheet
+    @ViewBuilder
+    func formSheet(_ form: OrderSourceManagementViewState.Form) -> some View {
+        switch form {
+        case .addition(let form):
+            OrderSourceAddFormSheet(host: host, presentedForm: form, send: send)
+
+        case .editing(let form):
+            OrderSourceEditFormSheet(host: host, presentedForm: form, send: send)
+        }
+    }
+}
+
+// MARK: - Nested Types
+
+extension OrderSourceManagementPresentations {
+
+    /// 這個畫面送給共用 Store 的意圖
+    typealias OrderSourceManagementIntent
+        = SharedPresentation.lookups.ordersources.OrderSourceManagementIntent
+}
+
+// MARK: - Internal Method
+
+extension OrderSourceManagementPresentations {
+
+    /// 把主檔管理共有的操作轉成訂單來源管理的意圖
+    ///
+    /// - Parameter action: 使用者對表單與提示的操作
+    /// - Returns: 對應的意圖
+    func intent(for action: LookupManagementAction) -> any OrderSourceManagementIntent {
+        switch action {
+        case .formCancelTapped:
+            return OrderSourceManagementIntent.CancelButtonTapped.shared
+
+        case .formSaveTapped:
+            return OrderSourceManagementIntent.SaveButtonTapped.shared
+
+        case .discardConfirmed:
+            return OrderSourceManagementIntent.DiscardConfirmed.shared
+
+        case .discardCancelled:
+            return OrderSourceManagementIntent.DiscardCancelled.shared
+
+        case .deletionConfirmed:
+            return OrderSourceManagementIntent.DeletionConfirmed.shared
+
+        case .deletionCancelled:
+            return OrderSourceManagementIntent.DeletionCancelled.shared
+
+        case .noticeDismissed:
+            return OrderSourceManagementIntent.NoticeDismissed.shared
+        }
     }
 }
 
 // MARK: - Preview
 
-#Preview("訂單來源管理的表單與提示") {
+#if DEBUG
+
+#Preview("訂單來源管理的刪除確認") {
     OrderSourceManagementPresentations(
-        store: Store(initialState: OrderSourceManagementFeature.State()) {
-            OrderSourceManagementFeature()
-        }
+        host: OrderSourceManagementStoreFactory.Handle(
+            fixed: .makeSample(deletionCandidate: "蝦皮")
+        ).host,
+        send: { _ in }
     )
 }
+
+#endif

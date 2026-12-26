@@ -76,11 +76,11 @@ public data class RawPhotoReference(val orderId: String, val sha256: String)
  */
 internal fun DatasetReport.toRawDatasetReport(): RawDatasetReport = RawDatasetReport(
     checksum = checksum,
-    entities = entities.map { RawEntityChecksum(it.entity.rawValue, it.recordCount, it.checksum) },
-    records = records.map { RawRecordHash(it.entity.rawValue, it.key, it.sha256) },
+    entities = entities.map { RawEntityChecksum(it.entity.storedValue, it.recordCount, it.checksum) },
+    records = records.map { RawRecordHash(it.entity.storedValue, it.key, it.sha256) },
     controlTotals = controlTotals.map {
         RawCurrencyTotal(
-            currency = it.currency.rawValue,
+            currency = it.currency.storedValue,
             orderCount = it.orderCount,
             chargedAmount = CanonicalDecimal.format(it.chargedAmount),
             itemCost = CanonicalDecimal.format(it.itemCost),

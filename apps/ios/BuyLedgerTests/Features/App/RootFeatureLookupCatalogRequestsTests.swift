@@ -13,14 +13,18 @@ import Testing
 
 /// `RootFeature` 的單元測試，以 TestStore 驗證主檔已載入時略過讀取、主檔完成後才讀取訂單，以及新增選項的請求如何處理
 @MainActor
-@Suite(.dependencies(TestEnvironment.fixDateEnvironment))
+@Suite(
+    .dependencies(TestEnvironment.fixDateEnvironment),
+    .dependencies(LedgerChangeClient.keepUnchanged)
+)
 struct RootFeatureLookupCatalogRequestsTests {
 
     /// 驗證主檔都已載入時，重新整理略過主檔讀取，原目錄保持不變，並直接繼續載入訂單
     @Test
-    func dashboard_重新整理時主檔已載入_略過主檔讀取並保留原目錄() async {
+    func dashboardOutput_重新整理時主檔已載入_略過主檔讀取並保留原目錄() async {
         // Given
         var initial = RootFeatureTestSupport.makeIsolatedRootState()
+        initial.campaignLoad.hasLoaded = true
         initial.more.catalog.hasLoaded = true
         initial.more.catalog.$catalog.withLock {
             $0.categories = ["服飾"]
@@ -42,13 +46,14 @@ struct RootFeatureLookupCatalogRequestsTests {
         }
 
         // When
-        await store.send(.dashboard(.delegate(.refresh))) {
+        await store.send(.dashboardOutput(.refreshRequested)) {
             $0.orders.load.$isLoading.withLock {
                 $0 = true
             }
         }
 
         // Then
+        await store.receive(\.campaignLoad.loadRequested)
         await store.receive(\.more.catalogLoadRequested)
         await store.receive(\.more.catalog.loadRequested)
         await RootFeatureTestSupport.receiveCatalogFinished(in: store)
@@ -69,12 +74,14 @@ struct RootFeatureLookupCatalogRequestsTests {
     @Test(arguments: [false, true])
     func orders_分頁要求載入_完成主檔後才讀取訂單(shouldRetry: Bool) async {
         // Given
+        var initial = RootFeatureTestSupport.makeIsolatedRootState()
+        initial.campaignLoad.hasLoaded = true
         let reads = LockIsolated(0)
         let orderReads = LockIsolated(0)
         let catalogRelease = AsyncStream<Void>.makeStream()
         let orderRelease = AsyncStream<Void>.makeStream()
         let action: OrderListFeature.Action.View = shouldRetry ? .retryTapped : .task
-        let store = TestStore(initialState: RootFeatureTestSupport.makeIsolatedRootState()) {
+        let store = TestStore(initialState: initial) {
             RootFeature()
         } withDependencies: {
             RootFeatureTestSupport.stubCatalogAndOrders(

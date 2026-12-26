@@ -65,8 +65,8 @@ private extension MigrationStatusView {
         Section {
             modeRow
 
-            if let reason = store.mode?.attentionReason {
-                Text(reason.message)
+            if let message = store.state.attentionMessage(locale: locale) {
+                Text(message)
                     .accessibilityIdentifier(BLAccessibilityID.MigrationStatus.attentionMessage)
             }
 

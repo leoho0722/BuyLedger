@@ -39,8 +39,13 @@ extension OrderWriteOperations {
         /// 刪除訂單失敗
         case delete
 
-        /// 合併寫入失敗，已於寫入子層回復快照
+        /// 合併寫入失敗，已於寫入子層回復來源訂單
         case merge
+
+        /// 訂單已經在別處改過，寫入子層已換成目前保存的內容
+        ///
+        /// - Parameter isDeleted: 訂單是否已經刪除
+        case conflict(isDeleted: Bool)
 
         /// 新增主檔失敗
         ///
@@ -71,6 +76,12 @@ extension OrderWriteOperations {
             case .merge:
                 return "orders.general.message.mergedOrderSaved"
 
+            case .conflict(isDeleted: false):
+                return "orders.general.message.orderChangedElsewhere"
+
+            case .conflict(isDeleted: true):
+                return "orders.general.message.orderNoLongerExists"
+
             case .option(.orderSource):
                 return "orders.general.message.orderSourceAdded"
 
@@ -85,115 +96,144 @@ extension OrderWriteOperations {
             }
         }
     }
-
-    /// 執行指定值的持久化寫入
-    typealias WriteOperation<Value: Sendable> = @Sendable (
-        Value
-    ) async throws(PersistenceError) -> Void
 }
 
 // MARK: - Internal Method
 
 extension OrderWriteOperations {
 
-    /// 寫入批次狀態變更；含已合併訂單時整批拒絕，沒有訂單時不寫入
+    /// 只更新訂單狀態
     ///
-    /// - Parameter orders: 批次狀態變更的訂單快照
-    /// - Returns: 批次寫入的效果，或交給容器的拒絕結果
-    func writeBatchStatus(_ orders: [LedgerOrder]) -> Effect<OrderWritesFeature.Action> {
-        guard !orders.contains(where: { $0.status == .merged }) else {
-            return .send(.delegate(.failed(.mergedStatusRejected)))
-        }
-        guard !orders.isEmpty else {
-            return .none
-        }
-        return write(
-            orders,
-            operation: orderService.saveOrders,
-            response: OrderWritesFeature.Action.batchStatusResponse
+    /// - Parameters:
+    ///   - orders: 要更新的訂單與畫面上的狀態
+    ///   - status: 目標狀態
+    ///   - response: 操作專屬的結果事件
+    /// - Returns: 一次寫入回應
+    func updateStatus(
+        of orders: [SeenOrder],
+        to status: OrderStatus,
+        response: @escaping @Sendable (
+            Result<[LedgerOrder], OrderError>
+        ) -> OrderWritesFeature.Action
+    ) -> Effect<OrderWritesFeature.Action> {
+        write(
+            { () throws(OrderError) in
+                try await orderService.updateStatus(orders, status)
+            },
+            response: response
         )
     }
 
-    /// 一次寫入合併結果與來源狀態，快照原樣交回 reducer
+    /// 只更新一筆訂單的收款狀態
     ///
-    /// - Parameter plan: 合併結果與回滾快照
+    /// - Parameters:
+    ///   - order: 要更新的訂單與畫面上的狀態
+    ///   - status: 目標收款狀態
+    /// - Returns: 一次寫入回應
+    func updateReceiptStatus(
+        of order: SeenOrder,
+        to status: PaymentReceiptStatus
+    ) -> Effect<OrderWritesFeature.Action> {
+        write(
+            { () throws(OrderError) in
+                try await orderService.updateReceiptStatus(order, status)
+            },
+            response: { .receiptResponse(id: order.id, result: $0) }
+        )
+    }
+
+    /// 先讀出目前保存的訂單再更新收款狀態；用在畫面上的訂單不是這份清單提供時
+    ///
+    /// - Parameters:
+    ///   - id: 要更新的訂單編號
+    ///   - status: 目標收款狀態
+    /// - Returns: 一次寫入回應；訂單已經刪除時是衝突，已經是目標狀態時不寫入
+    func updateStoredReceiptStatus(
+        of id: LedgerOrder.ID,
+        to status: PaymentReceiptStatus
+    ) -> Effect<OrderWritesFeature.Action> {
+        write(
+            { () throws(OrderError) in
+                let orders = try await OrderError.mapStorage { () throws(PersistenceError) in
+                    try await orderService.fetchOrders()
+                }
+                guard let order = orders.first(where: { $0.id == id }) else {
+                    throw .conflict(current: nil)
+                }
+                guard order.paymentReceiptStatus != status else {
+                    return [order]
+                }
+                return try await orderService.updateReceiptStatus(SeenOrder(order), status)
+            },
+            response: { .receiptResponse(id: id, result: $0) }
+        )
+    }
+
+    /// 刪除一筆訂單
+    ///
+    /// - Parameter id: 要刪除的訂單編號
+    /// - Returns: 一次寫入回應
+    func remove(_ id: LedgerOrder.ID) -> Effect<OrderWritesFeature.Action> {
+        write(
+            { () throws(PersistenceError) in
+                try await orderService.removeOrder(id)
+            },
+            response: { .deleteResponse(id: id, result: $0) }
+        )
+    }
+
+    /// 一次寫入合併結果與來源狀態
+    ///
+    /// - Parameter plan: 合併結果與來源訂單
     /// - Returns: 保留合併計畫的單一回應
     func merge(_ plan: OrderMergeSavePlan) -> Effect<OrderWritesFeature.Action> {
-        .run { send in
-            do throws(OrderError) {
-                try await orderService.mergeOrders(plan.order, plan.sourceIDs)
-                await send(.mergeResponse(plan: plan, result: .success(())))
-            } catch {
-                await send(.mergeResponse(plan: plan, result: .failure(error)))
-            }
-        }
+        write(
+            { () throws(OrderError) in
+                try await orderService.mergeOrders(plan.order, plan.sources)
+            },
+            response: { .mergeResponse(plan: plan, result: $0) }
+        )
     }
 
     /// 依建立、更新與照片意圖寫入訂單
     ///
-    /// - Parameter result: reducer 解析後的寫入意圖
+    /// - Parameter draft: reducer 解析後的寫入意圖
     /// - Returns: 一次存檔回應
-    func save(_ result: OrderDraft.WriteResult) -> Effect<OrderWritesFeature.Action> {
+    func save(_ draft: OrderDraft.WriteResult) -> Effect<OrderWritesFeature.Action> {
         write(
-            result,
-            operation: { result throws(PersistenceError) in
-                if result.isNewOrder {
-                    do throws(OrderError) {
-                        try await orderService.createOrder(result.order)
-                    } catch {
-                        throw .saveFailed(underlying: error)
-                    }
-                } else if result.shouldWritePhotos {
-                    try await orderService.saveOrderPersistingPhotos(result.order)
+            { () throws(OrderError) in
+                guard let base = draft.base else {
+                    try await orderService.createOrder(draft.order)
+                    return
+                }
+                if draft.shouldWritePhotos {
+                    try await orderService.saveOrderPersistingPhotos(draft.order, base)
                 } else {
-                    try await orderService.saveOrder(result.order)
+                    try await orderService.saveOrder(draft.order, base)
                 }
             },
-            response: OrderWritesFeature.Action.saveResponse
+            response: { .saveResponse(draft: draft, result: $0) }
         )
     }
+}
 
-    /// 寫入單筆訂單的新狀態；拒絕直接設為已合併，狀態沒有變更時不寫入
-    ///
-    /// - Parameters:
-    ///   - id: 訂單編號
-    ///   - status: 目標狀態
-    ///   - orders: 共用訂單快照，用來找出要寫入的訂單
-    /// - Returns: 單筆寫入的效果，或交給容器的拒絕結果
-    func writeStatus(
-        _ id: LedgerOrder.ID,
-        status: OrderStatus,
-        orders: [LedgerOrder]
-    ) -> Effect<OrderWritesFeature.Action> {
-        guard status != .merged else {
-            return .send(.delegate(.failed(.mergedStatusRejected)))
-        }
-        guard let order = orders.first(where: { $0.id == id }),
-              order.status != status else {
-            return .none
-        }
-        return write(
-            order.withStatus(status),
-            operation: orderService.saveOrder,
-            response: OrderWritesFeature.Action.statusResponse
-        )
-    }
+// MARK: - Private Method
+
+private extension OrderWriteOperations {
 
     /// 將每次持久化成功與失敗包成同一種回應
     ///
     /// - Parameters:
-    ///   - value: 待寫入的快照或識別值
     ///   - operation: 此次持久化入口
     ///   - response: 操作專屬的結果事件
     /// - Returns: 只送出一次回應的寫入效果
-    func write<Value: Sendable>(
-        _ value: Value,
-        operation: @escaping WriteOperation<Value>,
-        response: @escaping @Sendable (Result<Value, PersistenceError>) -> OrderWritesFeature.Action
+    func write<Value: Sendable, Failure: Error>(
+        _ operation: @escaping @Sendable () async throws(Failure) -> Value,
+        response: @escaping @Sendable (Result<Value, Failure>) -> OrderWritesFeature.Action
     ) -> Effect<OrderWritesFeature.Action> {
         .run { send in
-            do throws(PersistenceError) {
-                try await operation(value)
+            do throws(Failure) {
+                let value = try await operation()
                 await send(response(.success(value)))
             } catch {
                 await send(response(.failure(error)))

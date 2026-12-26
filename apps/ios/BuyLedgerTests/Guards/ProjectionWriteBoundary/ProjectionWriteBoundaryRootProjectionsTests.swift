@@ -52,17 +52,17 @@ extension ProjectionWriteBoundaryRootProjectionsTests {
             [
                 Self(
                     relativePath: "Features/App/Presentation/Root/RootNavigationOperations.swift",
-                    source: "state.more.preferences = .default",
+                    source: "state.orders.defaultCurrency = .usd",
                     expectedCount: 1
                 ),
                 Self(
                     relativePath: "Features/App/Presentation/Root/RootNavigationOperations.swift",
-                    source: "state.more.biometryType = .faceID",
+                    source: "state.orders.aiSummarySettings = settings",
                     expectedCount: 1
                 ),
                 Self(
                     relativePath: "Features/App/Presentation/Root/RootFeature.swift",
-                    source: "state.more.preferences = .default; state.more.biometryType = .faceID",
+                    source: "state.orders.defaultCurrency = .usd; state.orders.campaigns = []",
                     expectedCount: 0
                 ),
                 Self(
@@ -77,27 +77,27 @@ extension ProjectionWriteBoundaryRootProjectionsTests {
                 ),
                 Self(
                     relativePath: "Features/App/Presentation/Root/RootNavigationOperations.swift",
-                    source: "state.dashboard.orders = []",
+                    source: "state.orders.campaigns = []",
                     expectedCount: 1
                 ),
                 Self(
                     relativePath: "Features/App/Presentation/Root/RootNavigationOperations.swift",
-                    source: "state.campaigns.campaigns = []",
+                    source: "state.campaignLoad.campaigns = []",
                     expectedCount: 0
                 ),
                 Self(
                     relativePath: "Features/App/Presentation/Root/RootFeature.swift",
-                    source: "state.dashboard.orders = []",
+                    source: "state.orders.campaigns = []",
                     expectedCount: 0
                 ),
                 Self(
                     relativePath: "Features/App/Presentation/Root/RootNavigationOperations.swift",
-                    source: "state.insights.campaigns.removeAll()",
+                    source: "state.orders.campaigns.removeAll()",
                     expectedCount: 1
                 ),
                 Self(
                     relativePath: "Features/App/Presentation/Root/RootNavigationOperations.swift",
-                    source: "state.customers.orders[0] = order",
+                    source: "state.orders.campaigns[0] = campaign",
                     expectedCount: 1
                 ),
                 Self(
@@ -107,37 +107,35 @@ extension ProjectionWriteBoundaryRootProjectionsTests {
                 ),
                 Self(
                     relativePath: "Features/App/Presentation/Root/RootNavigationOperations.swift",
-                    source: "let text = \"state.dashboard.orders = []\"",
+                    source: "let text = \"state.orders.campaigns = []\"",
                     expectedCount: 0
                 ),
                 Self(
                     relativePath: "Features/App/Presentation/Root/RootNavigationOperations.swift",
-                    source: "func update(root: inout RootFeature.State) { root.dashboard.orders = [] }",
+                    source: "func update(root: inout RootFeature.State) { root.orders.campaigns = [] }",
                     expectedCount: 1
                 ),
                 Self(
                     relativePath: "Features/App/Presentation/Root/RootNavigationOperations.swift",
-                    source: "// state.dashboard.orders = []\n/* state.insights.orders.removeAll() */",
+                    source: """
+                    // state.orders.campaigns = []
+                    /* state.orders.campaigns.removeAll() */
+                    """,
                     expectedCount: 0
                 ),
                 Self(
                     relativePath: "Features/App/Presentation/Root/RootNavigationOperations.swift",
-                    source: "state.campaigns.orders = []",
-                    expectedCount: 1
-                ),
-                Self(
-                    relativePath: "Features/App/Presentation/Root/RootNavigationOperations.swift",
-                    source: "let unchanged = state.dashboard.orders == []",
+                    source: "let unchanged = state.orders.campaigns == []",
                     expectedCount: 0
                 ),
                 Self(
                     relativePath: "Features/App/Presentation/Root/RootNavigationOperations.swift",
-                    source: "state.dashboard.monthlyProfitGoalTWD += 1",
+                    source: "state.orders.campaigns += [campaign]",
                     expectedCount: 1
                 ),
                 Self(
                     relativePath: "Features/App/Presentation/Root/RootNavigationOperations.swift",
-                    source: "state\n    .dashboard\n    .orders = []",
+                    source: "state\n    .orders\n    .campaigns = []",
                     expectedCount: 1
                 ),
             ]

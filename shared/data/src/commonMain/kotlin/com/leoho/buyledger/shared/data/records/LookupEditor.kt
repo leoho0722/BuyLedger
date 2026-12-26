@@ -2,7 +2,6 @@ package com.leoho.buyledger.shared.data.records
 
 import com.leoho.buyledger.shared.coremodel.AcceptedPaymentMethod
 import com.leoho.buyledger.shared.coremodel.FeeItemInfo
-import com.leoho.buyledger.shared.coremodel.LedgerOrder
 import com.leoho.buyledger.shared.coremodel.LookupCatalog
 import com.leoho.buyledger.shared.coremodel.NameCollator
 import com.leoho.buyledger.shared.coremodel.OrderSourceInfo
@@ -11,7 +10,9 @@ import com.leoho.buyledger.shared.coremodel.PaymentMethodInfo
 import com.leoho.buyledger.shared.coremodel.nameKey
 import com.leoho.buyledger.shared.coremodel.trimmedWhitespace
 import com.leoho.buyledger.shared.data.FeeItemWriteOutcome
+import com.leoho.buyledger.shared.data.LookupRenameOutcome
 import com.leoho.buyledger.shared.data.OrderSourceWriteOutcome
+import com.leoho.buyledger.shared.data.PaymentMethodEditResult
 import com.leoho.buyledger.shared.data.schema.LedgerDatabase
 import com.leoho.buyledger.shared.domain.FeeItemCollisionPolicy
 import com.leoho.buyledger.shared.domain.FeeItemRejection
@@ -85,43 +86,60 @@ internal class LookupEditor(database: LedgerDatabase, private val collator: Name
     }
 
     /**
-     * 改名並更新訂單；已有 [newName] 時併入它
+     * 改名並更新訂單；已有 [newName] 時併入它，[oldName] 已不存在時不寫入
      *
      * 做法是刪除舊名稱再寫入新名稱，不保留訂單來源的設定與付款方式的分類，所以只用在商品類別與對帳狀態
      *
      * @param kind 主檔種類
      * @param oldName 原本的名稱
      * @param newName 新名稱
-     * @throws com.leoho.buyledger.shared.data.PersistenceFailureException 要改寫的訂單有讀不懂的欄位時
+     * @return 寫入後的主檔；[oldName] 已不存在時是衝突
+     * @throws com.leoho.buyledger.shared.data.PersistenceFailureException 要改寫的訂單有讀不懂的欄位，
+     *     或寫入後讀主檔時有值讀不懂時
      */
-    fun renameItem(kind: LookupKind, oldName: String, newName: String) {
+    fun renameItem(kind: LookupKind, oldName: String, newName: String): LookupRenameOutcome {
+        if (storedNames(kind, oldName).isEmpty()) return LookupRenameOutcome.Conflict
+
         val writtenName = storedNames(kind, newName).firstOrNull() ?: newName
         deleteNames(kind, oldName)
         insertIfAbsent(kind, writtenName)
         renameInOrders(kind, oldName, writtenName)
+        return LookupRenameOutcome.Written(catalog())
     }
 
     /**
-     * 更新付款方式的名稱與分類，並套用到使用 [oldName] 的訂單；已有 [newName] 時併入它
+     * 更新付款方式的名稱與分類，並套用到使用原本名稱的訂單；已有 [newName] 時併入它
      *
      * 併入時，原本就使用 [newName] 的訂單不變
      *
-     * @param oldName 原本的名稱
-     * @param newName 新名稱，已去掉頭尾空白且不是空的；和 [oldName] 是同一個名稱時主檔只更新分類
+     * @param base 呼叫端讀到的付款方式
+     * @param newName 新名稱，已去掉頭尾空白且不是空的；和原本的名稱是同一個名稱時主檔只更新分類
      * @param flags 新的分類，併入既有的付款方式時主檔也改用它
-     * @return 原本使用 [oldName] 的訂單更新後的內容，不含照片
-     * @throws com.leoho.buyledger.shared.data.PersistenceFailureException 改名時有訂單來源的值讀不懂，或要改寫的訂單有讀不懂的欄位時
+     * @return 寫入後的主檔與原本使用舊名稱的訂單 (不含照片)；付款方式和 [base] 不同或已不存在時是衝突
+     * @throws com.leoho.buyledger.shared.data.PersistenceFailureException 改名時有訂單來源的值讀不懂，要改寫的訂單有讀不懂的欄位，
+     *     或寫入後讀主檔時有值讀不懂時
      */
-    fun editPaymentMethod(oldName: String, newName: String, flags: PaymentMethodFlags): List<LedgerOrder> {
+    fun editPaymentMethod(
+        base: PaymentMethodInfo,
+        newName: String,
+        flags: PaymentMethodFlags,
+    ): PaymentMethodEditResult {
+        val original = lookups.fetchPaymentMethods().firstNamed(base.name) { it.name }
+        if (original == null || !LookupBaseComparison.isUnchanged(original, base)) {
+            return PaymentMethodEditResult.Conflict(original)
+        }
+
+        val oldName = base.name
         val writtenName = storedNames(LookupKind.PAYMENT_METHOD, newName).firstOrNull() ?: newName
         if (!isSameName(oldName, newName)) {
             deleteNames(LookupKind.PAYMENT_METHOD, oldName)
             rewriteOrderSources { it.renamingPaymentMethod(oldName, writtenName) }
         }
         savePaymentMethod(writtenName, flags)
-        return orders.rewrite(orders.idsReferencing(LookupKind.PAYMENT_METHOD, oldName)) {
+        val affectedOrders = orders.rewrite(orders.idsReferencing(LookupKind.PAYMENT_METHOD, oldName)) {
             it.copy(paymentMethod = writtenName).applyingPaymentMethodFlags(flags)
         }
+        return PaymentMethodEditResult.Written(catalog(), affectedOrders)
     }
 
     /**
@@ -151,28 +169,32 @@ internal class LookupEditor(database: LedgerDatabase, private val collator: Name
     }
 
     /**
-     * 以 [edited] 更新費用項目 [originalName]，不存在時新增
+     * 以 [edited] 更新費用項目 [base]
      *
      * 改名時一起更新訂單來源與訂單的費用；新名稱已被使用時依 [onCollision] 拒絕或併入。修改或合併
      * 會改變被訂單來源引用的計算方式時也拒絕
      *
-     * @param originalName 編輯前的名稱
+     * @param base 呼叫端讀到的費用項目
      * @param edited 表單送出的值，已去掉名稱的頭尾空白並通過檢查
      * @param onCollision 新名稱和另一個費用項目撞名時的處理方式
-     * @return 寫入後的主檔與費用跟著改名的訂單；被拒絕時是原因
+     * @return 寫入後的主檔與費用跟著改名的訂單；被拒絕時是原因，費用項目和 [base] 不同或已不存在時是衝突
      * @throws com.leoho.buyledger.shared.data.PersistenceFailureException 費用項目、訂單來源或要改寫的訂單有值讀不懂，
      *     或要寫入的數值超出能保存的範圍時
      */
     fun updateFeeItem(
-        originalName: String,
+        base: FeeItemInfo,
         edited: FeeItemInfo,
         onCollision: FeeItemCollisionPolicy,
     ): FeeItemWriteOutcome {
         val feeItems = lookups.fetchFeeItems()
-        val orderSources = lookups.fetchOrderSources()
-        val original = feeItems.firstOrNull { isSameName(it.name, originalName) }
+        val original = feeItems.firstNamed(base.name) { it.name }
+        if (original == null || !LookupBaseComparison.isUnchanged(original, base)) {
+            return FeeItemWriteOutcome.Conflict(original)
+        }
 
-        val lockingSources = original?.orderSourcesBlockingCalculationChange(edited, orderSources, collator).orEmpty()
+        val originalName = base.name
+        val orderSources = lookups.fetchOrderSources()
+        val lockingSources = original.orderSourcesBlockingCalculationChange(edited, orderSources, collator)
         if (lockingSources.isNotEmpty()) {
             return FeeItemWriteOutcome.Rejected(FeeItemRejection.CalculationLocked(lockingSources))
         }
@@ -189,7 +211,7 @@ internal class LookupEditor(database: LedgerDatabase, private val collator: Name
             if (onCollision == FeeItemCollisionPolicy.REFUSE) {
                 return FeeItemWriteOutcome.Rejected(FeeItemRejection.NameAlreadyUsed)
             }
-            val blockers = (original ?: edited).mergeBlockers(edited, existing, orderSources, collator)
+            val blockers = original.mergeBlockers(edited, existing, orderSources, collator)
             if (blockers.isNotEmpty()) {
                 return FeeItemWriteOutcome.Rejected(FeeItemRejection.CalculationLocked(blockers))
             }
@@ -206,24 +228,29 @@ internal class LookupEditor(database: LedgerDatabase, private val collator: Name
     }
 
     /**
-     * 以 [edited] 更新訂單來源 [originalName] 並更新訂單，不存在時新增
+     * 以 [edited] 更新訂單來源 [base] 並更新訂單
      *
      * 改成另一個訂單來源的名稱時依 [onCollision] 拒絕或併入它，併入後的設定也要通過檢查
      *
-     * @param originalName 編輯前的名稱
+     * @param base 呼叫端讀到的訂單來源
      * @param edited 表單送出的值，已去掉名稱的頭尾空白
      * @param onCollision 新名稱和另一個訂單來源撞名時的處理方式
-     * @return 寫入後的主檔；被拒絕時是原因
+     * @return 寫入後的主檔；被拒絕時是原因，訂單來源和 [base] 不同或已不存在時是衝突
      * @throws com.leoho.buyledger.shared.data.PersistenceFailureException 費用項目、訂單來源或要改寫的訂單有值讀不懂，
      *     或要寫入的數值超出能保存的範圍時
      */
     fun updateOrderSource(
-        originalName: String,
+        base: OrderSourceInfo,
         edited: OrderSourceInfo,
         onCollision: OrderSourceCollisionPolicy,
     ): OrderSourceWriteOutcome {
+        val original = lookups.fetchOrderSources().firstNamed(base.name) { it.name }
+        if (original == null || !LookupBaseComparison.isUnchanged(original, base)) {
+            return OrderSourceWriteOutcome.Conflict(original)
+        }
         rejection(edited)?.let { return it }
 
+        val originalName = base.name
         val existing = findOrderSource(edited.name)
         val writtenName = existing?.name ?: edited.name
         val isRenamed = !isSameName(edited.name, originalName)
@@ -338,6 +365,17 @@ internal class LookupEditor(database: LedgerDatabase, private val collator: Name
      */
     private fun findOrderSource(name: String): OrderSourceInfo? =
         lookups.fetchOrderSources().firstOrNull { isSameName(it.name, name) }
+
+    /**
+     * 找出呼叫端讀到的那一筆主檔；舊資料可能有同一個名稱的兩種寫法，逐字相同的優先
+     *
+     * @param T 主檔的型別
+     * @param name 要比對的名稱
+     * @param nameOf 取出一筆主檔的名稱
+     * @return 名稱逐字相同的那一筆，沒有時是第一個同一個名稱的；都沒有時為 `null`
+     */
+    private fun <T> List<T>.firstNamed(name: String, nameOf: (T) -> String): T? =
+        firstOrNull { nameOf(it) == name } ?: firstOrNull { isSameName(nameOf(it), name) }
 
     /**
      * 刪除同一個名稱的主檔

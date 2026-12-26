@@ -16,63 +16,63 @@ enum StoreConstructionSamples {
     static let all: [Sample] = [
         Sample(
             name: "一般 Store 建立回報原始行號",
-            relativePath: "Features/Settings/SettingsFeatureTests.swift",
+            relativePath: "Features/App/AppLockFeatureTests.swift",
             source: """
             func example() {
-                    _ = Store\u{28}initialState: SettingsFeature.State()) { SettingsFeature() }
+                    _ = Store\u{28}initialState: AppLockFeature.State()) { AppLockFeature() }
             }
             """,
-            expectedFindings: ["Features/Settings/SettingsFeatureTests.swift:2"]
+            expectedFindings: ["Features/App/AppLockFeatureTests.swift:2"]
         ),
         Sample(
             name: "快照測試內的 Store 建立排除",
-            relativePath: "SnapshotTests/SettingsViewSnapshotTests.swift",
+            relativePath: "SnapshotTests/AppLockViewSnapshotTests.swift",
             source: """
             func example() {
-                    _ = Store\u{28}initialState: SettingsFeature.State()) { SettingsFeature() }
+                    _ = Store\u{28}initialState: AppLockFeature.State()) { AppLockFeature() }
             }
             """,
             expectedFindings: []
         ),
         Sample(
             name: "TestStore 名稱不算 Store 建立",
-            relativePath: "Features/Settings/SettingsFeatureTests.swift",
+            relativePath: "Features/App/AppLockFeatureTests.swift",
             source: """
-            let store = TestStore(initialState: SettingsFeature.State()) { SettingsFeature() }
+            let store = TestStore(initialState: AppLockFeature.State()) { AppLockFeature() }
             """,
             expectedFindings: []
         ),
         Sample(
             name: "種子 helper 名稱不算 Store 建立",
-            relativePath: "Features/Settings/SettingsFeatureTests.swift",
+            relativePath: "Features/App/AppLockFeatureTests.swift",
             source: "let store = seedV16Store(container)",
             expectedFindings: []
         ),
         Sample(
             name: "整行註解內的 Store 建立排除",
-            relativePath: "Features/Settings/SettingsFeatureTests.swift",
+            relativePath: "Features/App/AppLockFeatureTests.swift",
             source: """
-            // _ = Store\u{28}initialState: SettingsFeature.State()) { SettingsFeature() }
+            // _ = Store\u{28}initialState: AppLockFeature.State()) { AppLockFeature() }
             """,
             expectedFindings: []
         ),
         Sample(
             name: "StoreOf 泛型建立回報原始行號",
-            relativePath: "Features/Settings/SettingsFeatureTests.swift",
+            relativePath: "Features/App/AppLockFeatureTests.swift",
             source: """
-            let store = StoreOf<SettingsFeature>\u{28}initialState: SettingsFeature.State()) { \
-            SettingsFeature() }
+            let store = StoreOf<AppLockFeature>\u{28}initialState: AppLockFeature.State()) { \
+            AppLockFeature() }
             """,
-            expectedFindings: ["Features/Settings/SettingsFeatureTests.swift:1"]
+            expectedFindings: ["Features/App/AppLockFeatureTests.swift:1"]
         ),
         Sample(
             name: "Store 明列 State 與 Action 泛型建立回報原始行號",
-            relativePath: "Features/Settings/SettingsFeatureTests.swift",
+            relativePath: "Features/App/AppLockFeatureTests.swift",
             source: """
-            let store = Store<SettingsFeature.State, SettingsFeature.Action>\u{28}\
-            initialState: SettingsFeature.State()) { SettingsFeature() }
+            let store = Store<AppLockFeature.State, AppLockFeature.Action>\u{28}\
+            initialState: AppLockFeature.State()) { AppLockFeature() }
             """,
-            expectedFindings: ["Features/Settings/SettingsFeatureTests.swift:1"]
+            expectedFindings: ["Features/App/AppLockFeatureTests.swift:1"]
         ),
     ]
 }

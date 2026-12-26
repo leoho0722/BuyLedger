@@ -12,7 +12,10 @@ import Testing
 
 /// `RootFeature` 的單元測試，以 `TestStore` 驗證客戶頁與分析頁開啟訂單時來源狀態與篩選的更新
 @MainActor
-@Suite(.dependencies(TestEnvironment.fixDateEnvironment))
+@Suite(
+    .dependencies(TestEnvironment.fixDateEnvironment),
+    .dependencies(LedgerChangeClient.keepUnchanged)
+)
 struct RootFeatureOrderFiltersTests {
 
     /// 驗證客戶頁點選不同客戶時保留來源頁，沿用搜尋並清空不符的詳情路徑
@@ -38,19 +41,9 @@ struct RootFeatureOrderFiltersTests {
             initial.orders.$orders.withLock {
                 $0 = sourceOrders
             }
-            initial.more.$orders.withLock {
-                $0 = sourceOrders
-            }
             initial.orders.list.selectedCategories = ["snacks", "books"]
             initial.orders.detail.showDetail(orderID: "CUSTOMER-2")
-            initial.more.path.append(
-                .customers(
-                    CustomersFeature.State(
-                        orders: SharedReader(initial.more.$orders),
-                        loadState: SharedReader(initial.more.$ordersLoadState)
-                    )
-                )
-            )
+            initial.more.path.append(makeCustomersElement())
             return initial
         }
         let sourcePathID = try #require(state.more.path.ids.first)
@@ -60,20 +53,13 @@ struct RootFeatureOrderFiltersTests {
         }
 
         // When
-        await store.send(
-            .more(
-                .path(
-                    .element(id: sourcePathID, action: .customers(.view(.customerTapped("Alice"))))
-                )
-            )
-        )
+        await store.send(customerOrdersRequest(id: sourcePathID, name: "Alice"))
 
         // Then
         await store.receive(
-            \.more.path[id: sourcePathID].customers.delegate.customerSelected,
-            "Alice"
-        )
-        await store.receive(\.more.delegate.customerSelected, "Alice") {
+            \.more.delegate.navigationRequested,
+            .ordersOfCustomer(customerName: "Alice")
+        ) {
             $0.selectedTab = .orders
             $0.orders.list.dateContext = OrderDateContext(
                 now: TestEnvironment.fixedNow,
@@ -87,7 +73,6 @@ struct RootFeatureOrderFiltersTests {
         #expect(store.state.orders.list.searchText == "Alice")
         #expect(store.state.orders.list.selectedCategories == [])
         #expect(Array(store.state.more.path.ids) == [sourcePathID])
-        #expect(store.state.more.path[id: sourcePathID, case: \.customers]?.orders == sourceOrders)
     }
 
     /// 驗證客戶搜尋命中目前與更前面的訂單時，保留詳情路徑與其詳情
@@ -113,18 +98,8 @@ struct RootFeatureOrderFiltersTests {
             initial.orders.$orders.withLock {
                 $0 = sourceOrders
             }
-            initial.more.$orders.withLock {
-                $0 = sourceOrders
-            }
             initial.orders.detail.showDetail(orderID: "CUSTOMER-1")
-            initial.more.path.append(
-                .customers(
-                    CustomersFeature.State(
-                        orders: SharedReader(initial.more.$orders),
-                        loadState: SharedReader(initial.more.$ordersLoadState)
-                    )
-                )
-            )
+            initial.more.path.append(makeCustomersElement())
             return initial
         }
         let sourcePathID = try #require(state.more.path.ids.first)
@@ -134,20 +109,13 @@ struct RootFeatureOrderFiltersTests {
         }
 
         // When
-        await store.send(
-            .more(
-                .path(
-                    .element(id: sourcePathID, action: .customers(.view(.customerTapped("Alice"))))
-                )
-            )
-        )
+        await store.send(customerOrdersRequest(id: sourcePathID, name: "Alice"))
 
         // Then
         await store.receive(
-            \.more.path[id: sourcePathID].customers.delegate.customerSelected,
-            "Alice"
-        )
-        await store.receive(\.more.delegate.customerSelected, "Alice") {
+            \.more.delegate.navigationRequested,
+            .ordersOfCustomer(customerName: "Alice")
+        ) {
             $0.selectedTab = .orders
             $0.orders.list.dateContext = OrderDateContext(
                 now: TestEnvironment.fixedNow,
@@ -158,7 +126,6 @@ struct RootFeatureOrderFiltersTests {
         #expect(store.state.orders.detail.path.count == 1)
         #expect(store.state.orders.detail.path.last?.detail?.orderID == "CUSTOMER-1")
         #expect(Array(store.state.more.path.ids) == [sourcePathID])
-        #expect(store.state.more.path[id: sourcePathID, case: \.customers]?.orders == sourceOrders)
     }
 
     /// 驗證客戶搜尋仍命中目前推入的詳情時，保留詳情路徑元素識別值
@@ -185,19 +152,9 @@ struct RootFeatureOrderFiltersTests {
             initial.orders.$orders.withLock {
                 $0 = sourceOrders
             }
-            initial.more.$orders.withLock {
-                $0 = sourceOrders
-            }
             initial.orders.list.selectedCategories = ["snacks"]
             initial.orders.detail.showDetail(orderID: "CUSTOMER-1")
-            initial.more.path.append(
-                .customers(
-                    CustomersFeature.State(
-                        orders: SharedReader(initial.more.$orders),
-                        loadState: SharedReader(initial.more.$ordersLoadState)
-                    )
-                )
-            )
+            initial.more.path.append(makeCustomersElement())
             return initial
         }
         let sourcePathID = try #require(state.more.path.ids.first)
@@ -210,20 +167,13 @@ struct RootFeatureOrderFiltersTests {
         }
 
         // When
-        await store.send(
-            .more(
-                .path(
-                    .element(id: sourcePathID, action: .customers(.view(.customerTapped("Alice"))))
-                )
-            )
-        )
+        await store.send(customerOrdersRequest(id: sourcePathID, name: "Alice"))
 
         // Then
         await store.receive(
-            \.more.path[id: sourcePathID].customers.delegate.customerSelected,
-            "Alice"
-        )
-        await store.receive(\.more.delegate.customerSelected, "Alice") {
+            \.more.delegate.navigationRequested,
+            .ordersOfCustomer(customerName: "Alice")
+        ) {
             $0.selectedTab = .orders
             $0.orders.list.dateContext = OrderDateContext(
                 now: TestEnvironment.fixedNow,
@@ -264,19 +214,9 @@ struct RootFeatureOrderFiltersTests {
             initial.orders.$orders.withLock {
                 $0 = sourceOrders
             }
-            initial.more.$orders.withLock {
-                $0 = sourceOrders
-            }
             initial.orders.list.selectedCategories = ["snacks"]
             initial.orders.detail.showDetail(orderID: "CUSTOMER-2")
-            initial.more.path.append(
-                .customers(
-                    CustomersFeature.State(
-                        orders: SharedReader(initial.more.$orders),
-                        loadState: SharedReader(initial.more.$ordersLoadState)
-                    )
-                )
-            )
+            initial.more.path.append(makeCustomersElement())
             return initial
         }
         let sourcePathID = try #require(state.more.path.ids.first)
@@ -289,20 +229,13 @@ struct RootFeatureOrderFiltersTests {
         }
 
         // When
-        await store.send(
-            .more(
-                .path(
-                    .element(id: sourcePathID, action: .customers(.view(.customerTapped("Alice"))))
-                )
-            )
-        )
+        await store.send(customerOrdersRequest(id: sourcePathID, name: "Alice"))
 
         // Then
         await store.receive(
-            \.more.path[id: sourcePathID].customers.delegate.customerSelected,
-            "Alice"
-        )
-        await store.receive(\.more.delegate.customerSelected, "Alice") {
+            \.more.delegate.navigationRequested,
+            .ordersOfCustomer(customerName: "Alice")
+        ) {
             $0.selectedTab = .orders
             $0.orders.list.dateContext = OrderDateContext(
                 now: TestEnvironment.fixedNow,
@@ -321,7 +254,7 @@ struct RootFeatureOrderFiltersTests {
 
     /// 驗證分析頁點選類別時，重設其他篩選並保留仍符合類別的詳情路徑
     @Test
-    func insights_點選分類且有殘留其他篩選_重設篩選並保留符合路徑() async {
+    func insightsOutput_點選分類且有殘留其他篩選_重設篩選並保留符合路徑() async {
         // Given
         var state = RootFeature.State()
         state.orders.$orders.withLock {
@@ -338,7 +271,7 @@ struct RootFeatureOrderFiltersTests {
         }
 
         // When
-        await store.send(.insights(.delegate(.categoryTapped("美妝")))) {
+        await store.send(.insightsOutput(.navigate(.ordersOfCategory(categoryName: "美妝")))) {
             $0.selectedTab = .orders
             $0.orders.list.selectedStatus = .all
             $0.orders.list.selectedDatePeriod = .all
@@ -361,7 +294,7 @@ struct RootFeatureOrderFiltersTests {
 
     /// 驗證分析頁點選類別時只比對訂單類別，只列出符合的訂單，不自動開啟詳情
     @Test
-    func insights_點選分類_只篩分類且不自動開啟詳情() async {
+    func insightsOutput_點選分類_只篩分類且不自動開啟詳情() async {
         // Given
         let realBeauty1 = RootFeatureTestSupport.makeTestOrder(
             id: "O1",
@@ -388,7 +321,7 @@ struct RootFeatureOrderFiltersTests {
         }
 
         // When
-        await store.send(.insights(.delegate(.categoryTapped("beauty")))) {
+        await store.send(.insightsOutput(.navigate(.ordersOfCategory(categoryName: "beauty")))) {
             $0.selectedTab = .orders
             $0.orders.list.dateContext = OrderDateContext(
                 now: TestEnvironment.fixedNow,
@@ -403,44 +336,7 @@ struct RootFeatureOrderFiltersTests {
         #expect(store.state.orders.detail.path.isEmpty)
     }
 
-    /// 驗證客戶頁開始載入時，送出訂單載入請求，由訂單判斷是否需要重新讀取資料
-    ///
-    /// - Note: 訂單已載入時，`orders.rootRequest(.load)` 不再讀取資料，本測試只驗證請求已送出
-    @Test
-    func more_客戶頁要求載入訂單_送出訂單載入() async {
-        // Given
-        var state = RootFeature.State()
-        state.orders.load.$hasLoaded.withLock {
-            $0 = true
-        }
-        state.more.catalog.hasLoaded = true
-        state.more.path.append(
-            .customers(
-                CustomersFeature.State(
-                    orders: SharedReader(state.more.$orders),
-                    loadState: SharedReader(state.more.$ordersLoadState)
-                )
-            )
-        )
-
-        let store = TestStore(initialState: state) {
-            RootFeature()
-        }
-
-        // When
-        await store.send(.more(.path(.element(id: 0, action: .customers(.view(.task))))))
-
-        // Then
-        await store.receive(\.more.path[id: 0].customers.delegate.ordersLoadRequested)
-        await store.receive(\.more.delegate.ordersLoadRequested)
-        await store.receive(\.more.catalogLoadRequested)
-        await store.receive(\.more.catalog.loadRequested)
-        await store.receive(\.more.catalog.delegate.loadFinished)
-        await store.receive(\.more.delegate.catalogLoadFinished)
-        await store.receive(\.orders.rootRequest.load)
-        await store.receive(\.orders.load.loadRequested)
-    }
-
+    // spectra-scenario: shared-presentation-store / Selecting a customer
     /// 驗證在「更多」的客戶頁點選客戶時，來源頁保留、訂單搜尋條件更新，且不自動開啟訂單詳情
     ///
     /// - Throws: 找不到來源路徑識別碼時由 `#require` 丟出
@@ -463,17 +359,7 @@ struct RootFeatureOrderFiltersTests {
             initial.orders.$orders.withLock {
                 $0 = sourceOrders
             }
-            initial.more.$orders.withLock {
-                $0 = sourceOrders
-            }
-            initial.more.path.append(
-                .customers(
-                    CustomersFeature.State(
-                        orders: SharedReader(initial.more.$orders),
-                        loadState: SharedReader(initial.more.$ordersLoadState)
-                    )
-                )
-            )
+            initial.more.path.append(makeCustomersElement())
             return initial
         }
         let sourcePathID = try #require(state.more.path.ids.first)
@@ -483,20 +369,13 @@ struct RootFeatureOrderFiltersTests {
         }
 
         // When
-        await store.send(
-            .more(
-                .path(
-                    .element(id: sourcePathID, action: .customers(.view(.customerTapped("Alice"))))
-                )
-            )
-        )
+        await store.send(customerOrdersRequest(id: sourcePathID, name: "Alice"))
 
         // Then
         await store.receive(
-            \.more.path[id: sourcePathID].customers.delegate.customerSelected,
-            "Alice"
-        )
-        await store.receive(\.more.delegate.customerSelected, "Alice") {
+            \.more.delegate.navigationRequested,
+            .ordersOfCustomer(customerName: "Alice")
+        ) {
             $0.selectedTab = .orders
             $0.orders.list.dateContext = OrderDateContext(
                 now: TestEnvironment.fixedNow,
@@ -509,6 +388,38 @@ struct RootFeatureOrderFiltersTests {
         #expect(store.state.selectedTab == .orders)
         #expect(store.state.orders.detail.path.isEmpty)
         #expect(Array(store.state.more.path.ids) == [sourcePathID])
-        #expect(store.state.more.path[id: sourcePathID, case: \.customers]?.orders == sourceOrders)
+    }
+}
+
+// MARK: - Private Method
+
+private extension RootFeatureOrderFiltersTests {
+
+    /// 建立更多頁堆疊的客戶頁元素，畫面的值固定為空清單，不建立共用 Store
+    ///
+    /// - Returns: 客戶頁的導覽元素
+    func makeCustomersElement() -> MoreFeature.Path.State {
+        .customers(
+            MoreFeature.CustomersElement.State(
+                handle: SharedStoreHandle(fixed: CustomersViewState(content: .loaded([])))
+            )
+        )
+    }
+
+    /// 客戶頁元素送出前往指定客戶訂單的根功能事件
+    ///
+    /// - Parameters:
+    ///   - id: 客戶頁元素的路徑識別值
+    ///   - name: 客戶名稱
+    /// - Returns: 根功能事件
+    func customerOrdersRequest(id: StackElementID, name: String) -> RootFeature.Action {
+        .more(
+            .path(
+                .element(
+                    id: id,
+                    action: .customers(.delegate(.navigate(.ordersOfCustomer(customerName: name))))
+                )
+            )
+        )
     }
 }

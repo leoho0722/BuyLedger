@@ -13,7 +13,10 @@ import Testing
 
 /// `OrderListFeature` 的單元測試，以 TestStore 逐步驗證類別選擇器與根功能的同步行為
 @MainActor
-@Suite(.dependencies(TestEnvironment.fixDateEnvironment))
+@Suite(
+    .dependencies(TestEnvironment.fixDateEnvironment),
+    .dependencies(LedgerChangeClient.keepUnchanged)
+)
 struct OrderListFeatureCategoryPickerRootTests {
 
     /// 驗證根功能收到重大時間變更時，已開啟的類別選擇器改用新的日期脈絡，草稿、搜尋文字、搜尋焦點與展開狀態都保留
@@ -45,22 +48,10 @@ struct OrderListFeatureCategoryPickerRootTests {
 
         // When
         await store.send(.launch(.delegate(.significantTimeChanged))) {
-            $0.campaigns.list.dateContext = CampaignDateContext(
-                now: TestEnvironment.fixedNow,
-                calendar: TestEnvironment.fixedCalendar()
-            )
             $0.orders.list.dateContext = context
             $0.orders.list.destination?.modify(\.categoryPicker) {
                 $0.dateContext = context
             }
-            $0.dashboard.dateContext = DashboardDateContext(
-                now: TestEnvironment.fixedNow,
-                calendar: TestEnvironment.fixedCalendar()
-            )
-            $0.insights.dateContext = InsightsDateContext(
-                now: TestEnvironment.fixedNow,
-                calendar: TestEnvironment.fixedCalendar()
-            )
         }
 
         // Then
@@ -83,9 +74,7 @@ struct OrderListFeatureCategoryPickerRootTests {
         let previous = Campaign.fixture(id: "C1", name: "春季團", status: .ongoing)
         let updated = Campaign.fixture(id: "C1", name: "春季團", status: .closed)
         var initial = RootFeatureTestSupport.makeIsolatedRootState()
-        initial.campaigns.$campaigns.withLock {
-            $0 = [previous]
-        }
+        initial.campaignLoad.campaigns = [previous]
         initial.orders.$campaigns.withLock {
             $0 = [previous]
         }
@@ -116,18 +105,16 @@ struct OrderListFeatureCategoryPickerRootTests {
         )
 
         // When
-        await store.send(.campaigns(.load(.campaignsResponse(.success([updated]))))) {
-            $0.campaigns.$campaigns.withLock {
-                $0 = [updated]
-            }
-            $0.campaigns.load.$hasLoaded.withLock {
-                $0 = true
-            }
+        let outcome = CampaignLoadFeature.Outcome(
+            campaigns: .success([updated]),
+            sequence: 0
+        )
+        await store.send(.campaignLoad(.campaignsResponse(outcome))) {
+            $0.campaignLoad.campaigns = [updated]
+            $0.campaignLoad.hasLoaded = true
             $0.orders.$campaigns.withLock {
                 $0 = [updated]
             }
-            $0.dashboard.campaigns = [updated]
-            $0.insights.campaigns = [updated]
         }
 
         // Then

@@ -14,6 +14,11 @@ struct CalendarReminderService: Sendable {
 
     // MARK: - Properties
 
+    /// 讀取目前的行事曆授權結果，不詢問使用者
+    ///
+    /// - Returns: 目前的授權結果；還需要向使用者要求完整存取時為 `nil`
+    var currentAccess: CurrentAccess
+
     /// 請求完整行事曆存取權；受裝置政策限制時回報受限狀態
     ///
     /// - Returns: 系統行事曆權限授權結果
@@ -42,6 +47,9 @@ struct CalendarReminderService: Sendable {
 
 extension CalendarReminderService {
 
+    /// `currentAccess` 的函式型別
+    typealias CurrentAccess = @Sendable () -> CalendarAccessResult?
+
     /// `requestAccess` 的函式型別
     typealias RequestAccess = @Sendable () async -> CalendarAccessResult
 
@@ -65,6 +73,25 @@ extension CalendarReminderService: DependencyKey {
     /// 正式 App 使用 `EKEventStore` 操作系統行事曆
     static var liveValue: Self {
         Self(
+            currentAccess: {
+                switch EKEventStore.authorizationStatus(for: .event) {
+                // 只能新增事件時無法移除提醒，仍要向使用者要求完整存取
+                case .notDetermined, .writeOnly:
+                    return nil
+
+                case .fullAccess:
+                    return .granted
+
+                case .restricted:
+                    return .restricted
+
+                case .denied:
+                    return .denied
+
+                @unknown default:
+                    return .denied
+                }
+            },
             requestAccess: {
                 let store = EKEventStore()
                 // 受限狀態 (家長監護、企業的裝置管理) 請求前就能判定，短路避免徒勞請求
@@ -130,6 +157,7 @@ extension CalendarReminderService: DependencyKey {
             "CalendarReminderService.previewValue 只能在 Preview、UI Test 或單元測試中使用"
         )
         return Self(
+            currentAccess: { .denied },
             requestAccess: { .denied },
             addReminder: { _, _, _ in "preview-event-identifier" },
             removeReminder: { _ in }
@@ -141,6 +169,10 @@ extension CalendarReminderService: DependencyKey {
     /// 測試預設拒絕行事曆權限，未覆寫的操作會回報未實作 issue
     static var testValue: Self {
         Self(
+            currentAccess: unimplemented(
+                "CalendarReminderService.currentAccess",
+                placeholder: .denied
+            ),
             requestAccess: unimplemented(
                 "CalendarReminderService.requestAccess",
                 placeholder: .denied

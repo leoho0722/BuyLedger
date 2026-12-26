@@ -13,6 +13,7 @@ import Testing
 
 /// `OrdersFeature` 的單元測試，以 TestStore 逐步驗證既有訂單的照片編輯與未完成載入時的保留規則
 @MainActor
+@Suite(.dependencies(LedgerChangeClient.keepUnchanged))
 struct OrdersFeaturePhotosTests {
 
     /// 驗證照片已載入且修改過時儲存，連同新照片一起寫入並更新清單
@@ -42,12 +43,16 @@ struct OrdersFeaturePhotosTests {
         state.presentation.destination = .edit(draft)
 
         let savedOrders = LockIsolated<[LedgerOrder]>([])
+        let savedBases = LockIsolated<[LedgerOrder]>([])
         let store = TestStore(initialState: state) {
             OrdersFeature()
         } withDependencies: {
-            $0.orderService.saveOrderPersistingPhotos = { order in
+            $0.orderService.saveOrderPersistingPhotos = { order, base in
                 savedOrders.withValue {
                     $0.append(order)
+                }
+                savedBases.withValue {
+                    $0.append(base)
                 }
             }
         }
@@ -63,14 +68,19 @@ struct OrdersFeaturePhotosTests {
             }
         }
         await store.receive(\.presentation.delegate.saveRequested, draft)
-        await store.receive(\.writes.saveRequested)
+        await store.receive(\.writes.saveRequested) {
+            $0.writes.pendingWriteCounts = [original.id: 1]
+        }
         await store.receive(\.presentation.destination.dismiss) {
             $0.presentation.destination = nil
             $0.presentation.queue.isFormClosing = true
         }
-        await store.receive(\.writes.saveResponse)
+        await store.receive(\.writes.saveResponse) {
+            $0.writes.pendingWriteCounts = [:]
+        }
         await store.receive(\.writes.delegate.saved)
         #expect(savedOrders.value == [expectedOrder])
+        #expect(savedBases.value == [original])
     }
 
     /// 驗證照片未處於已載入狀態 (載入中、失敗或未載入) 時儲存，即使標記過照片修改，也只更新文字欄位並保留原照片
@@ -101,12 +111,16 @@ struct OrdersFeaturePhotosTests {
         state.presentation.destination = .edit(draft)
 
         let savedOrders = LockIsolated<[LedgerOrder]>([])
+        let savedBases = LockIsolated<[LedgerOrder]>([])
         let store = TestStore(initialState: state) {
             OrdersFeature()
         } withDependencies: {
-            $0.orderService.saveOrder = { order in
+            $0.orderService.saveOrder = { order, base in
                 savedOrders.withValue {
                     $0.append(order)
+                }
+                savedBases.withValue {
+                    $0.append(base)
                 }
             }
         }
@@ -126,13 +140,18 @@ struct OrdersFeaturePhotosTests {
             }
         }
         await store.receive(\.presentation.delegate.saveRequested, draft)
-        await store.receive(\.writes.saveRequested)
+        await store.receive(\.writes.saveRequested) {
+            $0.writes.pendingWriteCounts = [original.id: 1]
+        }
         await store.receive(\.presentation.destination.dismiss) {
             $0.presentation.destination = nil
             $0.presentation.queue.isFormClosing = true
         }
-        await store.receive(\.writes.saveResponse)
+        await store.receive(\.writes.saveResponse) {
+            $0.writes.pendingWriteCounts = [:]
+        }
         await store.receive(\.writes.delegate.saved)
         #expect(savedOrders.value == [expectedOrder])
+        #expect(savedBases.value == [original])
     }
 }

@@ -27,6 +27,9 @@ struct MigrationStatusFeature {
         /// 收到目前狀態的時間，用來計算雙重儲存進行的天數
         var receivedAt: Date?
 
+        /// 從阻擋畫面打開時的阻擋原因，主內容裡打開時為 `nil`
+        var blockReason: LaunchBlockReason?
+
         /// 筆數區段的內容；匯入沒有完成時共用資料庫的筆數不是結果，不列出來
         var countsContent: SectionContent<RecordCount> {
             guard let report else {
@@ -36,7 +39,10 @@ struct MigrationStatusFeature {
             var sharedCounts: [DatasetEntity: Int]?
             switch report.ledger {
             case .missing:
-                return .empty
+                // 阻擋時要列出和阻擋畫面一樣讀得到的筆數
+                guard blockReason != nil else {
+                    return .empty
+                }
 
             case .readable(let status) where status.importCompletedAt != nil:
                 sharedCounts = status.recordCounts
@@ -125,20 +131,31 @@ struct MigrationStatusFeature {
             }
         }
 
-        /// 能不能要求比對或對照；其他模式下引擎不會執行
+        /// 能不能要求比對或對照；阻擋時與其他模式下引擎不會執行
         var isCheckAvailable: Bool {
+            guard blockReason == nil else {
+                return false
+            }
             switch mode {
             case .imported, .comparing, .sharedPrimary, .needsAttention(.photosMissing):
-                true
+                return true
 
             case .notImported, .importing, .needsAttention, nil:
-                false
+                return false
             }
         }
 
         /// 能不能要求重新檢查；SwiftData 打不開時，要重新啟動才會再開啟它
         var isRecheckAvailable: Bool {
             mode?.attentionReason != nil && report?.primary.writeBack != .unavailable
+        }
+
+        /// 需要處理的說明；阻擋時和阻擋畫面相同，狀態頁原本的句子以 App 仍能使用為前提
+        ///
+        /// - Parameter locale: App 語言的 `locale`
+        /// - Returns: 說明文字，不需要處理時為 `nil`
+        func attentionMessage(locale: Locale) -> LocalizedStringResource? {
+            blockReason?.message(locale: locale) ?? mode?.attentionReason?.message
         }
 
         /// 狀態頁一個區段的內容
@@ -241,7 +258,12 @@ private extension MigrationStatusFeature {
             }
 
         case .view(.recheckButtonTapped):
-            return sendRequest(.recheck)
+            // 阻擋時引擎只接受帶目前原因的動作，和阻擋畫面的重試是同一個流程
+            guard let reason = state.blockReason else {
+                return sendRequest(.recheck)
+            }
+
+            return sendRequest(.resolveBlock(.retry, reason: reason))
 
         case .view(.compareButtonTapped):
             return sendRequest(.compareStores)
@@ -253,6 +275,11 @@ private extension MigrationStatusFeature {
             state.mode = status.mode
             state.report = status.report
             state.receivedAt = date.now
+            if case .blocked(let block) = status.gate {
+                state.blockReason = block.reason
+            } else {
+                state.blockReason = nil
+            }
             return .none
         }
     }

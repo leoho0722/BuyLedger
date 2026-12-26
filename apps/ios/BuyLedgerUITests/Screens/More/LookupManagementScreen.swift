@@ -72,6 +72,12 @@ extension LookupManagementScreen {
         app.descendants(matching: .any)[BLAccessibilityID.LookupManagement.loadFailureMessage]
     }
 
+    /// 表單內說明沒有存成功原因的文字
+    var formProblemMessage: XCUIElement {
+        let identifier = BLAccessibilityID.LookupManagement.formProblemMessage
+        return app.descendants(matching: .any)[identifier].firstMatch
+    }
+
     /// 目前清單中的主檔列數，以列識別碼前綴計數
     var rowCount: Int {
         let rowPrefix = BLAccessibilityID.LookupManagement.row("")
@@ -346,7 +352,7 @@ extension LookupManagementScreen {
         }
     }
 
-    /// 送出指定名稱主檔項目的刪除請求，並在確認對話框按下「刪除」
+    /// 送出指定名稱主檔項目的刪除請求，確認對話框寫出名稱後按下「刪除」
     ///
     /// - Parameters:
     ///   - name: 要刪除的主檔名稱
@@ -366,6 +372,7 @@ extension LookupManagementScreen {
             file: file,
             line: line
         )
+        try app.assertAlertMessage(contains: "刪除「\(name)」", file: file, line: line)
         try app.tapAlertButton(label: "刪除", file: file, line: line)
     }
 
@@ -477,6 +484,27 @@ extension LookupManagementScreen {
         )
     }
 
+    /// 取消有未儲存內容的名稱表單並確認捨棄，等待表單關閉
+    ///
+    /// - Parameters:
+    ///   - file: 失敗時回報的檔案位置
+    ///   - line: 失敗時回報的行號
+    /// - Throws: 支援的 UI 操作或等待失敗時丟出測試錯誤
+    func discardNameForm(
+        file: StaticString = #filePath,
+        line: UInt = #line
+    ) throws(UITestError) {
+        try tapNameCancel(file: file, line: line)
+        try app.tapAlertButton(
+            BLAccessibilityID.LookupManagement.discardAlertDiscardButton,
+            file: file,
+            line: line
+        )
+        guard nameEditorRoot.waitForNonExistence(timeout: 10) else {
+            try app.stopWithDiagnostics("確認捨棄後名稱表單未關閉", file: file, line: line)
+        }
+    }
+
     /// 點新增按鈕開啟新增表單，不輸入內容
     ///
     /// - Parameters:
@@ -524,6 +552,18 @@ extension LookupManagementScreen {
     /// - Returns: 對應的無障礙主檔列元素
     func itemRow(named name: String) -> XCUIElement {
         app.descendants(matching: .any)[BLAccessibilityID.LookupManagement.row(name)]
+    }
+
+    /// 等待表單顯示指定的原因
+    ///
+    /// - Parameters:
+    ///   - message: 預期的完整文字
+    ///   - timeout: 等待文字出現的秒數
+    /// - Returns: 原因文字是否在逾時前整個等於預期
+    func waitForFormProblem(_ message: String, timeout: TimeInterval = 10) -> Bool {
+        Polling.wait(timeout: timeout) {
+            formProblemMessage.exists && formProblemMessage.label == message
+        }
     }
 
     /// 等待清單列數符合預期

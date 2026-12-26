@@ -21,10 +21,8 @@ extension CampaignScenarios {
             ParityCase(name: "saving campaigns", input: savingCampaigns),
             ParityCase(name: "removing a campaign", input: removingCampaign),
             ParityCase(name: "removing one of two same named campaigns", input: removingNamesake),
-            ParityCase(name: "removing a missing campaign", input: removingMissingCampaign),
             ParityCase(name: "renaming a campaign", input: renamingCampaign),
             ParityCase(name: "renaming a campaign without a new name", input: renamingToNothing),
-            ParityCase(name: "renaming a missing campaign", input: renamingMissingCampaign),
             ParityCase(name: "campaign reminders", input: reminders),
         ]
     }
@@ -117,18 +115,6 @@ private extension CampaignScenarios {
         )
     }
 
-    /// 開團不存在時，仍然移除訂單內的名稱與留下的提醒
-    var removingMissingCampaign: RepositoryScenario {
-        RepositoryScenario(
-            dataset: ParityDataset(
-                campaigns: [ParityCampaign(id: "c2", name: "Summer")],
-                reminderLinks: [reminder("c1", event: "e1")],
-                orders: [ParityOrder(id: "A0001", campaignNames: ["Spring", "Summer"])]
-            ),
-            operations: [.removeCampaign(id: "c1", name: "Spring")]
-        )
-    }
-
     /// 訂單使用去掉前後空白的新名稱，已有新名稱的訂單會出現兩次
     var renamingCampaign: RepositoryScenario {
         RepositoryScenario(
@@ -171,19 +157,6 @@ private extension CampaignScenarios {
                 .renameCampaign(
                     campaign: ParityCampaign(id: "c2", name: "Summer ", notes: "same name"),
                     previousName: "Summer"
-                ),
-            ]
-        )
-    }
-
-    /// 開團不存在時新增，訂單照樣改名
-    var renamingMissingCampaign: RepositoryScenario {
-        RepositoryScenario(
-            dataset: ParityDataset(orders: [ParityOrder(id: "A0001", campaignNames: ["Spring"])]),
-            operations: [
-                .renameCampaign(
-                    campaign: ParityCampaign(id: "c1", name: "Summer"),
-                    previousName: "Spring"
                 ),
             ]
         )

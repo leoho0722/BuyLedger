@@ -8,7 +8,7 @@
 import ComposableArchitecture
 import OSLog
 
-/// 啟動時決定主內容能不能出現、載入共用幣別清單，並把系統重大時間變更交給根功能
+/// 啟動時決定主內容能不能出現、載入共用幣別清單，並把系統重大時間變更與帳本變更交給根功能
 @Reducer
 struct RootLaunchFeature {
 
@@ -27,8 +27,11 @@ struct RootLaunchFeature {
         /// 不能顯示主內容時的阻擋畫面，其他時候為 `nil`
         @Presents var block: LaunchBlockFeature.State?
 
-        /// 等使用者解鎖之後才能交給遷移引擎的工作
+        /// 等使用者解鎖之後才能交給遷移引擎的工作；`refreshReport` 代表阻擋畫面要打開狀態頁
         var requestAwaitingUnlock: MigrationRequest?
+
+        /// 是否已經訂閱帳本的變更序號與寫入失敗次數，重複放行時不再訂閱
+        var isObservingLedgerChanges = false
 
         /// 改變關卡，阻擋畫面的內容一起更新
         ///
@@ -89,6 +92,16 @@ struct RootLaunchFeature {
             /// 系統回報重大時間變更，根功能需重寫日期脈絡
             case significantTimeChanged
 
+            /// 帳本內容改變或剛開始訂閱，根功能需請各載入功能判斷要不要重新讀取
+            ///
+            /// - Parameter sequence: 目前的變更序號
+            case ledgerChanged(sequence: Int64)
+
+            /// 畫面關閉後寫入失敗的累計次數改變或剛開始訂閱，根功能需判斷要不要告知使用者
+            ///
+            /// - Parameter count: 需要告知使用者的累計次數
+            case lateWriteFailuresChanged(count: Int64)
+
             /// 使用者選的動作要先解鎖，根功能以 `unlockFinished(isUnlocked:)` 回報結果
             case unlockRequired
 
@@ -107,6 +120,12 @@ struct RootLaunchFeature {
 
     /// 資料遷移的操作
     @Dependency(\.migrationService) private var migrationService
+
+    /// 帳本的變更通知
+    @Dependency(\.ledgerChangeClient) private var ledgerChangeClient
+
+    /// 畫面關閉後寫入失敗的次數
+    @Dependency(\.lateWriteFailureClient) private var lateWriteFailureClient
 
     // MARK: - Body
 
@@ -131,6 +150,12 @@ extension RootLaunchFeature {
 
         /// 系統重大時間變更監聽
         case significantTimeChanges
+
+        /// 帳本變更監聽
+        case ledgerChanges
+
+        /// 畫面關閉後寫入失敗次數監聽
+        case lateWriteFailures
     }
 }
 
@@ -185,7 +210,7 @@ private extension RootLaunchFeature {
 
         case .gateChanged(let gate):
             state.updateGate(to: gate)
-            return .none
+            return updateLedgerObservation(state: &state)
 
         case .block(.presented(.delegate(.resolutionRequested(.recoverLegacyStore, _)))):
             return .send(.delegate(.legacyStoreRecoveryRequested))
@@ -199,6 +224,10 @@ private extension RootLaunchFeature {
             state.requestAwaitingUnlock = request
             return .send(.delegate(.unlockRequired))
 
+        case .block(.presented(.delegate(.migrationStatusUnlockRequested))):
+            state.requestAwaitingUnlock = .refreshReport
+            return .send(.delegate(.unlockRequired))
+
         case .block:
             return .none
 
@@ -209,9 +238,53 @@ private extension RootLaunchFeature {
             guard isUnlocked, let request else {
                 return .none
             }
+            guard request == .refreshReport else {
+                return sendRequest(request)
+            }
 
-            return sendRequest(request)
+            // 狀態頁出現時自己要求讀出內容；阻擋畫面已經關閉時沒有地方打開
+            return state.block == nil
+                ? .none
+                : .send(.block(.presented(.migrationStatusUnlocked)))
         }
+    }
+
+    /// 主內容可以出現時訂閱帳本的變更序號與寫入失敗次數，離開時取消
+    ///
+    /// - Parameter state: 目前的啟動狀態，直接就地修改
+    /// - Returns: 開始訂閱或取消訂閱的 Effect，狀態沒有改變時為 `.none`
+    func updateLedgerObservation(state: inout State) -> Effect<Action> {
+        guard state.gate == .ready else {
+            guard state.isObservingLedgerChanges else {
+                return .none
+            }
+
+            state.isObservingLedgerChanges = false
+            return .merge(
+                .cancel(id: CancelID.ledgerChanges),
+                .cancel(id: CancelID.lateWriteFailures)
+            )
+        }
+
+        guard !state.isObservingLedgerChanges else {
+            return .none
+        }
+
+        state.isObservingLedgerChanges = true
+        return .merge(
+            .run { [ledgerChangeClient] send in
+                for await sequence in ledgerChangeClient.changes() {
+                    await send(.delegate(.ledgerChanged(sequence: sequence)))
+                }
+            }
+            .cancellable(id: CancelID.ledgerChanges, cancelInFlight: true),
+            .run { [lateWriteFailureClient] send in
+                for await count in lateWriteFailureClient.counts() {
+                    await send(.delegate(.lateWriteFailuresChanged(count: count)))
+                }
+            }
+            .cancellable(id: CancelID.lateWriteFailures, cancelInFlight: true)
+        )
     }
 
     /// 把一件工作交給遷移引擎

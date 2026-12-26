@@ -1,0 +1,282 @@
+//
+//  SettingsViewStateTests.swift
+//  BuyLedgerTests
+//
+//  Created by Leo Ho on 2026/12/25.
+//
+
+import BuyLedgerSharedCapabilities
+import BuyLedgerSharedPresentation
+import Foundation
+import Testing
+
+@testable import BuyLedger
+
+/// `SettingsViewState` 的單元測試，涵蓋共用狀態的對映、說明文字與焦點規則
+@MainActor
+struct SettingsViewStateTests {
+
+    // MARK: - Properties
+
+    /// 收下讀不懂的欄位紀錄
+    private let faults = EventLog()
+
+    /// 測試使用的讀取器，紀錄寫進 `faults`
+    private let reader: SharedFieldReader
+
+    // MARK: - Init
+
+    /// 建立把紀錄寫進 `faults` 的讀取器
+    init() {
+        let faults = faults
+        reader = SharedFieldReader(screenName: "設定頁", record: { faults.append($0) })
+    }
+
+    /// 驗證設定頁狀態的每個欄位都對映到畫面值，月度目標由字串轉成 `Decimal`
+    @Test("設定頁狀態的每個欄位逐一對映")
+    func init_設定頁狀態_欄位逐一對映() {
+        // Given
+        let state = SharedPresentation.settings.SettingsState(
+            preferences: SharedCapabilities.Preferences(
+                language: .ENGLISH,
+                defaultCurrencyCode: "USD",
+                monthlyProfitGoalTwd: "12345.67",
+                isAiSummaryEnabled: true,
+                aiSummaryProviderId: "anthropic",
+                aiSummaryModel: "claude-sonnet-5-5",
+                isBiometricUnlockEnabled: true
+            ),
+            availableCurrencyCodes: ["AUD", "TWD", "USD"],
+            biometryKind: .FACE_ID,
+            alert: nil,
+            appVersion: "1.7.0 (312)",
+            showsMigrationStatusEntry: false
+        )
+
+        // When
+        let viewState = SettingsViewState(state, reader: .failingOnUnreadable)
+
+        // Then
+        #expect(
+            viewState == SettingsViewState(
+                language: .english,
+                isAISummaryEnabled: true,
+                aiSummaryModel: "claude-sonnet-5-5",
+                candidateModels: ["claude-haiku-5-5", "claude-sonnet-5-5", "claude-opus-5-5"],
+                defaultCurrency: .usd,
+                availableCurrencies: [CurrencyCode(rawValue: "AUD"), .twd, .usd],
+                monthlyProfitGoalTWD: .literal("12345.67"),
+                isBiometricUnlockEnabled: true,
+                biometryType: .faceID,
+                alert: nil,
+                appVersion: "1.7.0 (312)",
+                showsMigrationStatusEntry: false
+            )
+        )
+    }
+
+    // spectra-scenario: app-lock / Settings screen names Face ID
+    // spectra-scenario: app-lock / Settings screen names Touch ID
+    // spectra-scenario: app-lock / Settings screen falls back to a neutral label
+    /// 驗證三種辨識類型各對映成 App 的類型，App 鎖定的說明使用對應的本地化鍵
+    ///
+    /// - Parameter scenario: 辨識類型與預期的說明
+    @Test("三種辨識類型各顯示對應的 App 鎖定說明", arguments: BiometryScenario.allCases)
+    func init_各辨識類型_顯示對應說明(scenario: BiometryScenario) {
+        // Given
+        let state = makeState(biometryKind: scenario.sharedKind)
+
+        // When
+        let viewState = SettingsViewState(state, reader: .failingOnUnreadable)
+
+        // Then
+        #expect(viewState.biometryType == scenario.expectedKind)
+        #expect(viewState.protectionDescription.key == scenario.expectedDescriptionKey)
+    }
+
+    /// 驗證驗證失敗與裝置不支援各對映成一種說明，沒有說明時不呈現
+    @Test("兩種無法啟用的原因各顯示對應的說明")
+    func init_各種說明_對映成對應內文() {
+        // Given
+        let withoutAlert = makeState(alert: nil)
+        let authenticationFailed = makeState(alert: .AUTHENTICATION_FAILED)
+        let deviceUnsupported = makeState(alert: .DEVICE_UNSUPPORTED)
+
+        // When
+        let alerts = [withoutAlert, authenticationFailed, deviceUnsupported].map {
+            SettingsViewState($0, reader: .failingOnUnreadable).alert
+        }
+
+        // Then
+        #expect(alerts == [nil, .authenticationFailed, .deviceUnsupported])
+        #expect(
+            alerts.map { $0?.message.key } == [
+                nil,
+                "settings.preference.message.authenticationFailedCancelled",
+                "settings.preference.message.deviceCannotCurrently",
+            ]
+        )
+    }
+
+    /// 驗證兩種說明呈現時都算正在呈現，讓其他提示等它關閉
+    @Test("出現無法啟用的說明時算正在呈現")
+    func isPresentingModal_各種說明_只有沒有時為否() {
+        // Given
+        let states = [
+            makeState(alert: .AUTHENTICATION_FAILED),
+            makeState(alert: .DEVICE_UNSUPPORTED),
+            makeState(alert: nil),
+        ]
+
+        // When
+        let results = states.map {
+            SettingsViewState($0, reader: .failingOnUnreadable).isPresentingModal
+        }
+
+        // Then
+        #expect(results == [true, true, false])
+    }
+
+    /// 驗證月度目標格式錯誤時沒有金額而不是 0，並記一筆只有欄位名稱的紀錄
+    @Test("月度目標格式錯誤時沒有金額，紀錄只寫欄位名稱")
+    func init_月度目標格式錯誤_沒有金額並只記欄位名稱() {
+        // Given
+        let state = makeState(monthlyProfitGoalTwd: "1,5")
+
+        // When
+        let viewState = SettingsViewState(state, reader: reader)
+
+        // Then
+        #expect(viewState.monthlyProfitGoalTWD == nil)
+        #expect(faults.events == ["設定頁的欄位讀不懂：monthlyProfitGoalTwd"])
+    }
+
+    /// 驗證其他設定改變或出現說明時，月度目標欄維持聚焦
+    @Test("其他設定改變時月度目標欄維持聚焦")
+    func resolvedFocus_其他設定改變_維持聚焦() {
+        // Given
+        let previous = SettingsViewState.sample
+        var viewState = previous
+        viewState.isAISummaryEnabled = true
+        viewState.alert = .authenticationFailed
+
+        // When
+        let field = viewState.resolvedFocus(from: previous, current: .monthlyGoal)
+
+        // Then
+        #expect(field == .monthlyGoal)
+    }
+
+    /// 驗證月度目標讀不懂而沒有輸入欄時收起鍵盤
+    @Test("月度目標讀不懂時取消聚焦")
+    func resolvedFocus_月度目標讀不懂_取消聚焦() {
+        // Given
+        let previous = SettingsViewState.sample
+        var viewState = previous
+        viewState.monthlyProfitGoalTWD = nil
+
+        // When
+        let field = viewState.resolvedFocus(from: previous, current: .monthlyGoal)
+
+        // Then
+        #expect(field == nil)
+    }
+}
+
+// MARK: - Nested Types
+
+extension SettingsViewStateTests {
+
+    /// 一種辨識類型與預期的對映結果
+    enum BiometryScenario: CaseIterable, Sendable {
+
+        /// 裝置支援 Face ID
+        case faceID
+
+        /// 裝置支援 Touch ID
+        case touchID
+
+        /// 裝置沒有可用的生物辨識
+        case unavailable
+    }
+}
+
+private extension SettingsViewStateTests.BiometryScenario {
+
+    /// 共用模組的辨識類型
+    var sharedKind: SharedCapabilities.BiometryKind {
+        switch self {
+        case .faceID:
+            .FACE_ID
+
+        case .touchID:
+            .TOUCH_ID
+
+        case .unavailable:
+            .UNAVAILABLE
+        }
+    }
+
+    /// 預期的 App 辨識類型
+    var expectedKind: BiometricAuthService.BiometryKind {
+        switch self {
+        case .faceID:
+            .faceID
+
+        case .touchID:
+            .touchID
+
+        case .unavailable:
+            .unavailable
+        }
+    }
+
+    /// 預期的說明本地化鍵
+    var expectedDescriptionKey: String {
+        switch self {
+        case .faceID:
+            "settings.preference.message.whenEnabled"
+
+        case .touchID:
+            "settings.preference.message.whenEnabledLeaving"
+
+        case .unavailable:
+            "settings.preference.message.whenEnabledLeavingThe"
+        }
+    }
+}
+
+// MARK: - Private Method
+
+private extension SettingsViewStateTests {
+
+    /// 建立其餘欄位都是預設值的共用模組狀態
+    ///
+    /// - Parameters:
+    ///   - monthlyProfitGoalTwd: 月度目標的字串
+    ///   - biometryKind: 裝置支援的辨識類型
+    ///   - alert: 無法啟用 App 鎖定的說明
+    /// - Returns: 共用模組的設定頁狀態
+    func makeState(
+        monthlyProfitGoalTwd: String = "80000",
+        biometryKind: SharedCapabilities.BiometryKind = .UNAVAILABLE,
+        alert: SharedPresentation.settings.SettingsAlert? = nil
+    ) -> SharedPresentation.settings.SettingsState {
+        SharedPresentation.settings.SettingsState(
+            preferences: SharedCapabilities.Preferences(
+                language: .TRADITIONAL_CHINESE,
+                defaultCurrencyCode: "TWD",
+                monthlyProfitGoalTwd: monthlyProfitGoalTwd,
+                isAiSummaryEnabled: false,
+                aiSummaryProviderId: "anthropic",
+                aiSummaryModel: "claude-haiku-5-5",
+                isBiometricUnlockEnabled: false
+            ),
+            availableCurrencyCodes: ["TWD"],
+            biometryKind: biometryKind,
+            alert: alert,
+            appVersion: "1.0",
+            showsMigrationStatusEntry: true
+        )
+    }
+}

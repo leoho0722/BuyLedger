@@ -18,14 +18,11 @@ struct OrderRowView: View {
     /// App 根層依語言偏好注入的 `locale`
     @Environment(\.locale) private var locale
 
+    /// 要顯示的值
+    let content: OrderRowContent
+
     /// 是否在列內顯示訂購日期
     var isShowingDate: Bool = true
-
-    /// 要顯示的訂單
-    let order: LedgerOrder
-
-    /// 右欄呈現變體，預設為訂單頁的「狀態膠囊 + 實際收款 + 損益」
-    var trailing: Trailing = .statusAndProfit
 
     // MARK: - Body
 
@@ -34,8 +31,8 @@ struct OrderRowView: View {
         HStack(spacing: BLSpacing.medium) {
             // 姓名就在同一列，頭像屬重複資訊；標為裝飾避免被朗讀兩次
             BLAvatar(
-                name: order.customer.name,
-                initials: order.customer.initials,
+                name: content.customerName,
+                initials: content.customerInitials,
                 size: BLListMetrics.avatarSize,
                 isDecorative: true
             )
@@ -81,7 +78,7 @@ private extension OrderRowView {
     var nameText: some View {
         // 名稱完整顯示，長字串需要換行
         // `fixedSize` 讓文字使用可用寬度並向下延伸
-        Text(order.customer.name)
+        Text(content.customerName)
             .fixedSize(horizontal: false, vertical: true)
             .font(BLTypographyStyle.subhead.font.weight(.semibold))
     }
@@ -89,7 +86,9 @@ private extension OrderRowView {
     /// 列表使用的短日期文字
     var dateText: some View {
         Text(
-            order.date.formatted(.dateTime.month(.defaultDigits).day(.defaultDigits).locale(locale))
+            content.date.formatted(
+                .dateTime.month(.defaultDigits).day(.defaultDigits).locale(locale)
+            )
         )
         .blTextStyle(.caption)
         .foregroundStyle(.blSecondaryLabel)
@@ -97,7 +96,7 @@ private extension OrderRowView {
 
     /// 訂單的商品摘要，每項商品一行
     var summaryText: some View {
-        Text(order.itemSummary)
+        Text(content.itemSummary)
             .fixedSize(horizontal: false, vertical: true)
             .blTextStyle(.footnote)
             .foregroundStyle(.blSecondaryLabel)
@@ -108,37 +107,36 @@ private extension OrderRowView {
         BLTagPill(categoriesTagText, systemImage: "tag")
     }
 
-    /// 右欄內容，依 ``Trailing`` 變體切換
+    /// 右欄內容，依 ``OrderRowContent/Trailing`` 變體切換
     @ViewBuilder
     var trailingColumn: some View {
-        switch trailing {
-        case .statusAndProfit:
-            let summary = order.summary
-
+        switch content.trailing {
+        case .statusAndProfit(let status, let revenue, let profit):
             VStack(alignment: .trailing, spacing: BLSpacing.extraSmall) {
-                BLStatusPill(order.status.title, tone: order.status.tone)
+                BLStatusPill(status.title, tone: status.tone)
 
                 // 金額已放入 `accessibilityValue`，避免重複朗讀
-                Text(summary.revenue.formatted(.twd(locale: locale)))
+                Text(OptionalPlaceholderFormatStyle(.twd(locale: locale)).format(revenue))
                     .font(BLTypographyStyle.subhead.font.weight(.semibold))
                     .monospacedDigit()
                     .accessibilityHidden(true)
 
                 Text(
-                    summary.profit.formatted(
+                    OptionalPlaceholderFormatStyle(
                         .twd(locale: locale).sign(strategy: .always(showZero: true))
                     )
+                    .format(profit)
                 )
                 .font(BLTypographyStyle.caption.font.weight(.semibold))
-                .foregroundStyle(summary.profit >= 0 ? .blGreen : .blRed)
+                .foregroundStyle(profitColor(for: profit))
                 .monospacedDigit()
                 .accessibilityHidden(true)
             }
 
-        case .chargedAmount:
+        case .chargedAmount(let amount):
             VStack(alignment: .trailing, spacing: BLSpacing.extraSmall) {
                 // 金額已放入 `accessibilityValue`，避免重複朗讀
-                Text(order.chargedAmount.formatted(.twd(locale: locale)))
+                Text(amount.formatted(.twd(locale: locale)))
                     .font(BLTypographyStyle.subhead.font.weight(.semibold))
                     .monospacedDigit()
                     .accessibilityHidden(true)
@@ -151,39 +149,37 @@ private extension OrderRowView {
     }
 }
 
-// MARK: - Nested Types
-
-extension OrderRowView {
-
-    /// 右欄呈現變體
-    enum Trailing {
-
-        /// 狀態膠囊、實際收款與損益 (訂單列表與 Dashboard 預設)
-        case statusAndProfit
-
-        /// 客戶實付金額與「客戶實付」標籤 (合併候選列)
-        case chargedAmount
-    }
-}
-
 // MARK: - Private Method
 
 private extension OrderRowView {
 
     /// 類別 tag 顯示文字；沒有有效類別時為空字串
     var categoriesTagText: String {
-        order.categories.formatted(.ideographicCommaList(omitsBlank: true))
+        content.categories.formatted(.ideographicCommaList(omitsBlank: true))
     }
 
     /// 合併列朗讀的關鍵數值
     var accessibilityValueText: String {
-        switch trailing {
-        case .statusAndProfit:
-            return RevenueAndProfitFormatStyle(locale: locale).format(order.summary)
+        switch content.trailing {
+        case .statusAndProfit(_, let revenue, let profit):
+            return RevenueAndProfitFormatStyle(locale: locale).format(
+                RevenueAndProfitFormatStyle.Amounts(revenue: revenue, profit: profit)
+            )
 
-        case .chargedAmount:
-            return order.chargedAmount.formatted(.twd(locale: locale))
+        case .chargedAmount(let amount):
+            return amount.formatted(.twd(locale: locale))
         }
+    }
+
+    /// 損益文字的顏色，獲利與零為綠、虧損為紅，沒有金額時為次要文字色
+    ///
+    /// - Parameter profit: 獲利，來源讀不懂時為 `nil`
+    /// - Returns: 損益文字的顏色
+    func profitColor(for profit: Decimal?) -> Color {
+        guard let profit else {
+            return .blSecondaryLabel
+        }
+        return profit >= 0 ? .blGreen : .blRed
     }
 }
 
@@ -191,8 +187,8 @@ private extension OrderRowView {
 
 #Preview("訂單列") {
     List {
-        OrderRowView(order: LedgerOrder.sampleOrders[0])
+        OrderRowView(content: OrderRowContent(LedgerOrder.sampleOrders[0]))
 
-        OrderRowView(order: LedgerOrder.sampleOrders[0], trailing: .chargedAmount)
+        OrderRowView(content: OrderRowContent(mergeCandidate: LedgerOrder.sampleOrders[0]))
     }
 }

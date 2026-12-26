@@ -22,13 +22,12 @@ extension OrderScenarios {
             ParityCase(name: "orders sharing a date", input: ordersSharingDate),
             ParityCase(name: "creating an order", input: creatingOrder),
             ParityCase(name: "saving an order keeps its photos", input: savingOrder),
-            ParityCase(name: "saving a missing order", input: savingMissingOrder),
-            ParityCase(name: "saving several orders", input: savingSeveralOrders),
+            ParityCase(name: "saving an order with its photos", input: savingWithPhotos),
+            ParityCase(name: "updating the status of orders", input: updatingStatus),
             ParityCase(name: "replacing the photos of an order", input: replacingPhotos),
             ParityCase(name: "removing an order", input: removingOrder),
             ParityCase(name: "merging orders", input: mergingOrders),
             ParityCase(name: "merging into a used id", input: mergingIntoUsedID),
-            ParityCase(name: "merging with the new id as a source", input: mergingNewIDAsSource),
         ]
     }
 }
@@ -155,44 +154,43 @@ private extension OrderScenarios {
         )
     }
 
-    /// 編號不存在時連同照片新增
-    var savingMissingOrder: RepositoryScenario {
+    /// 存檔時以另一張照片取代原本的照片
+    var savingWithPhotos: RepositoryScenario {
         RepositoryScenario(
+            dataset: ParityDataset(orders: [ParityOrder(id: "A0009", photos: photos("photo A"))]),
             operations: [
-                .saveOrder(order: ParityOrder(id: "A0009", photos: photos("photo A"))),
+                .saveOrderPersistingPhotos(
+                    order: ParityOrder(id: "A0009", photos: photos("photo B"))
+                ),
                 .fetchOrderPhotos(id: "A0009"),
             ]
         )
     }
 
-    /// 同一批有已存在與新的訂單，以及空的一批
-    var savingSeveralOrders: RepositoryScenario {
+    /// 批次更新狀態與更新收款狀態只改一個欄位，以及空的一批
+    var updatingStatus: RepositoryScenario {
         RepositoryScenario(
             dataset: ParityDataset(
                 orders: [detailedOrder, ParityOrder(id: "A0002", notes: "untouched")]
             ),
             operations: [
-                .saveOrders(
-                    orders: [
-                        ParityOrder(id: "A0003", photos: photos("photo C", "photo A")),
-                        replacementOrder,
-                    ]
-                ),
-                .saveOrders(orders: []),
+                .updateStatus(ids: ["A0002", "A0001"], status: .delivered),
+                .updateStatus(ids: [], status: .arrived),
+                .updateReceiptStatus(id: "A0001", status: .pending),
                 .fetchOrderPhotos(id: "A0001"),
-                .fetchOrderPhotos(id: "A0003"),
                 .fetchOrders,
             ]
         )
     }
 
-    /// 沿用、新增、重複與清空照片，以及編號不存在時新增
+    /// 沿用、新增、重複與清空照片，以及替沒有照片的訂單加上照片
     var replacingPhotos: RepositoryScenario {
         RepositoryScenario(
             dataset: ParityDataset(
                 orders: [
                     ParityOrder(id: "A0001", photos: photos("photo A", "photo B")),
                     ParityOrder(id: "A0002", photos: photos("photo A")),
+                    ParityOrder(id: "A0003"),
                 ]
             ),
             operations: [
@@ -230,7 +228,7 @@ private extension OrderScenarios {
         )
     }
 
-    /// 新增合併後的訂單，存在的來源改為已合併，其餘欄位不變
+    /// 新增合併後的訂單，來源改為已合併，其餘欄位不變
     var mergingOrders: RepositoryScenario {
         RepositoryScenario(
             dataset: ParityDataset(orders: [detailedOrder, ParityOrder(id: "A0002"), otherOrder]),
@@ -242,7 +240,7 @@ private extension OrderScenarios {
                         photos: photos("photo A", "photo B"),
                         mergedSourceIDs: ["A0001", "A0002"]
                     ),
-                    consumedIDs: ["A0001", "A0002", "A0404"]
+                    consumedIDs: ["A0001", "A0002"]
                 ),
                 .fetchOrderPhotos(id: "M0001"),
                 .fetchOrders,
@@ -258,19 +256,6 @@ private extension OrderScenarios {
                 .mergeOrders(
                     newOrder: ParityOrder(id: "A0003", mergedSourceIDs: ["A0001", "A0002"]),
                     consumedIDs: ["A0001", "A0002"]
-                ),
-            ]
-        )
-    }
-
-    /// 來源列出合併後的編號時，新訂單不會變成已合併
-    var mergingNewIDAsSource: RepositoryScenario {
-        RepositoryScenario(
-            dataset: ParityDataset(orders: [ParityOrder(id: "A0001")]),
-            operations: [
-                .mergeOrders(
-                    newOrder: ParityOrder(id: "M0001", mergedSourceIDs: ["A0001"]),
-                    consumedIDs: ["A0001", "M0001"]
                 ),
             ]
         )

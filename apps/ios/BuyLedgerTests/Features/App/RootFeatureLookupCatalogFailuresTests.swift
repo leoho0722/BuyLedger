@@ -12,25 +12,24 @@ import Testing
 
 /// `RootFeature` 的單元測試，以 TestStore 驗證重新整理時部分主檔讀取失敗，目錄如何保留已有內容
 @MainActor
-@Suite(.dependencies(TestEnvironment.fixDateEnvironment))
+@Suite(
+    .dependencies(TestEnvironment.fixDateEnvironment),
+    .dependencies(LedgerChangeClient.keepUnchanged)
+)
 struct RootFeatureLookupCatalogFailuresTests {
 
     /// 驗證上次付款方式讀取失敗、目錄未完成載入時重新整理，主檔重新單次讀取；付款方式再次失敗時維持空值、其餘主檔照常更新，目錄仍不標記為已載入，且已載入的訂單不重讀
     @Test
-    func insights_上次付款方式讀取失敗後重新整理_重新單次讀取並保留空付款方式() async {
+    func insightsOutput_上次付款方式讀取失敗後重新整理_重新單次讀取並保留空付款方式() async {
         // Given
         var initial = RootFeatureTestSupport.makeIsolatedRootState()
+        initial.campaignLoad.hasLoaded = true
         initial.more.catalog.$catalog.withLock {
             $0 = LookupCatalog(categories: ["服飾"])
         }
         initial.orders.load.$hasLoaded.withLock {
             $0 = true
         }
-        initial.more.$ordersLoadState.withLock {
-            $0 = .loaded
-        }
-        initial.dashboard.loadState = .loaded
-        initial.insights.loadState = .loaded
         let reads = LockIsolated(0)
         let catalogRelease = AsyncStream<Void>.makeStream()
         let fetchCatalog: LookupService.FetchCatalog = {
@@ -51,7 +50,7 @@ struct RootFeatureLookupCatalogFailuresTests {
         }
 
         // When
-        await store.send(.insights(.delegate(.refresh)))
+        await store.send(.insightsOutput(.refreshRequested))
 
         // Then
         await RootFeatureTestSupport.receiveCatalogRequested(in: store)
@@ -82,9 +81,10 @@ struct RootFeatureLookupCatalogFailuresTests {
     ///
     /// - Parameter shouldFailOrders: 是否讓訂單讀取失敗
     @Test(arguments: [false, true])
-    func dashboard_重新整理時部分主檔失敗_只更新成功來源並獨立處理訂單(shouldFailOrders: Bool) async {
+    func dashboardOutput_重新整理時部分主檔失敗_只更新成功來源並獨立處理訂單(shouldFailOrders: Bool) async {
         // Given
-        let initial = RootFeatureTestSupport.makeIsolatedRootState()
+        var initial = RootFeatureTestSupport.makeIsolatedRootState()
+        initial.campaignLoad.hasLoaded = true
         let existing = LedgerOrder.fixture(id: "existing", date: TestEnvironment.fixedNow)
         initial.orders.$orders.withLock {
             $0 = [existing]
@@ -114,7 +114,7 @@ struct RootFeatureLookupCatalogFailuresTests {
         }
 
         // When
-        await store.send(.dashboard(.delegate(.refresh)))
+        await store.send(.dashboardOutput(.refreshRequested))
 
         // Then
         await RootFeatureTestSupport.receiveCatalogRequested(in: store)

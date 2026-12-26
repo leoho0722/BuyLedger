@@ -7,8 +7,8 @@
 
 /// AI 摘要可用的供應商清單
 ///
-/// - Note: 新增供應商要補三件事：加 case、在 `AISummaryService` 建立該供應商的 chat client、
-///   在 xcconfig 與 Info.plist 補金鑰設定
+/// - Note: 新增供應商要補四件事：加 case、在 `AISummaryService` 建立該供應商的 chat client、
+///   在 xcconfig 與 Info.plist 補金鑰設定、在共用模組的 `AiSummaryProviderOption` 加相同內容的一筆
 /// - Note: raw value 是 `settings.aiSummaryProvider` 的儲存格式，改 case 名稱等於改儲存格式
 enum AISummaryProvider: String, CaseIterable, Sendable {
 
