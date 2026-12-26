@@ -6,7 +6,6 @@
 //
 
 import BuyLedgerShared
-import ComposableArchitecture
 import Foundation
 import Testing
 
@@ -14,164 +13,199 @@ import Testing
 
 #if DEBUG
 
-/// `BLUITestHarness` 決定資料遷移要做到哪裡的單元測試
+/// `BLUITestHarness` 決定種子放在哪裡與資料遷移要做到哪裡的單元測試
+///
+/// - Note: 準備沒有結束時關卡的串流不會結束，以時間上限讓測試失敗
 @MainActor
+@Suite(.timeLimit(.minutes(1)))
 struct BLUITestHarnessMigrationTests {
 
-    // spectra-scenario: ui-test-launch-harness / A launch without migration does not import
-    /// 驗證要求不匯入的啟動只交給引擎準備、處理阻擋畫面與讀取內容，不匯入也不比對
-    @Test
-    func applyMigrationPolicy_要求不匯入_不匯入也不比對() {
-        // Given
-        let requests = LockIsolated<[MigrationRequest]>([])
-        let configuration = BLUITestConfiguration(
-            arguments: ["-BLUITest", "-BLUITestMigration", "disabled"]
-        )
-        let resolution = MigrationRequest.resolveBlock(.retry, reason: .stateFileUnavailable)
-
-        // When
-        let service = BLUITestHarness.applyMigrationPolicy(
-            to: makeService(recording: requests),
-            configuration: configuration
-        )
-        for request in [
-            .prepareLedger, resolution, .importLegacyStore, .compareStoresDaily,
-            .compareStores, .checkFormulas, .recheck, .refreshReport,
-        ] as [MigrationRequest] {
-            service.send(request)
-        }
-
-        // Then
-        #expect(requests.value == [.prepareLedger, resolution, .refreshReport])
-    }
-
-    // spectra-scenario: ui-test-launch-harness / A launch without migration does not import
-    /// 驗證要求不匯入的啟動準備完畢並收到匯入要求之後，裝置上沒有共用資料庫
-    ///
-    /// - Throws: 建立裝置、關閉共用資料庫或刪除目錄失敗時丟出錯誤
-    @Test(.timeLimit(.minutes(1)))
-    func applyMigrationPolicy_要求不匯入_不建立共用資料庫() async throws {
-        // Given
-        let device = try MigrationTestDevice(
-            inserting: [MigrationTestDevice.makeOrderRecord()],
-            isStoredInMemoryOnly: true
-        )
-        let configuration = BLUITestConfiguration(
-            arguments: ["-BLUITest", "-BLUITestMigration", "disabled"]
-        )
-        let assembly = device.makeAssembly(
-            buildPrimaryStore: BLUITestHarness.primaryStore(
-                ofBuild: .shared,
-                configuration: configuration
-            )
-        )
-        let service = BLUITestHarness.applyMigrationPolicy(
-            to: assembly.makeRuntime().service,
-            configuration: configuration
-        )
-
-        // When
-        await service.finishPreparing()
-        service.send(.importLegacyStore)
-        await service.waitUntilIdle()
-
-        // Then
-        #expect(await service.currentStatus().gate == .ready)
-        #expect(await service.currentStatus().mode == .notImported)
-        #expect(!FileManager.default.fileExists(atPath: device.sharedDatabaseURL.path))
-        try await assembly.environment.close()
-        try device.remove()
-    }
-
-    /// 驗證只有預設的 UI 測試啟動與一般啟動使用這個版本的主要資料庫
+    /// 驗證只有指定遷移的 UI 測試會在主內容出現之前送出匯入與比對
     ///
     /// - Parameters:
     ///   - arguments: App 啟動參數
-    ///   - expected: 預期的主要資料庫
+    ///   - expected: 預期送出的工作
+    /// - Throws: 建立或關閉共用資料庫失敗時丟出錯誤
     @Test(
+        "只有指定遷移的 UI 測試先匯入並比對",
         arguments: [
-            ([], .shared),
-            (["-BLUITestMigration", "disabled"], .shared),
-            (["-BLUITest"], .shared),
-            (["-BLUITest", "-BLUITestMigration", "notSwitched"], .swiftData),
-            (["-BLUITest", "-BLUITestMigration", "disabled"], .swiftData),
-        ] as [([String], MigrationPrimaryStore)]
+            ([], []),
+            (["-BLUITestMigration", "switched"], []),
+            (["-BLUITest"], []),
+            (
+                ["-BLUITest", "-BLUITestMigration", "switched"],
+                [.importLegacyStore, .compareStoresDaily]
+            ),
+        ] as [([String], [MigrationRequest])]
     )
-    func primaryStore_各種啟動_依設定決定主要資料庫(
+    func applyMigrationPolicy_各種啟動_只有指定遷移的UI測試先匯入並比對(
         arguments: [String],
-        expected: MigrationPrimaryStore
+        expected: [MigrationRequest]
+    ) async throws {
+        try await SharedLedgerTestSupport.withLedger { @MainActor environment in
+            // Given
+            let requests = LockedValue<[MigrationRequest]>([])
+            let service = BLUITestHarness.applyMigrationPolicy(
+                to: makeService(recording: requests),
+                environment: environment,
+                configuration: BLUITestConfiguration(arguments: arguments)
+            )
+
+            // When
+            let gate = await service.finishPreparing()
+
+            // Then
+            #expect(gate == .ready)
+            #expect(requests.value == expected)
+        }
+    }
+
+    /// 驗證只有沒指定遷移的 UI 測試在讀取狀態檔之前先記為已切換，兩個資料庫的寫入也都已套用
+    ///
+    /// - Parameters:
+    ///   - arguments: App 啟動參數
+    ///   - expectsSwitch: 是否預期已經記為切換
+    /// - Throws: 建立或刪除暫存目錄失敗時丟出錯誤
+    @Test(
+        "只有沒指定遷移的 UI 測試先記為已切換",
+        arguments: [
+            ([], false),
+            (["-BLUITest"], true),
+            (["-BLUITest", "-BLUITestMigration", "switched"], false),
+            (["-BLUITest", "-BLUITestMigration", "notSwitched"], false),
+        ] as [([String], Bool)]
+    )
+    func stateStoreFactory_各種啟動_只有沒指定遷移的UI測試記為已切換(
+        arguments: [String],
+        expectsSwitch: Bool
+    ) throws {
+        // Given
+        let directory = try TemporaryLedgerDirectory()
+        let makeStateStore = BLUITestHarness.stateStoreFactory(
+            replacing: { MigrationStateStore(directory: $0, writerBuild: $1) },
+            now: { TestEnvironment.fixedNow },
+            configuration: BLUITestConfiguration(arguments: arguments)
+        )
+
+        // When
+        let stateStore = makeStateStore(directory.locations.rootDirectory, "2.7.0 (1)")
+
+        // Then
+        let switchedState = MigrationState(
+            primaryStore: .shared,
+            writerBuild: "2.7.0 (1)",
+            hasUnlandedSharedData: true,
+            switchedAt: EpochMilliseconds(TestEnvironment.fixedNow)
+        )
+        let expected: MigrationStateStore.Access = expectsSwitch
+            ? .established(switchedState)
+            : .notEstablished
+        #expect(stateStore.access == expected)
+        try directory.remove()
+    }
+
+    /// 驗證同一個 UI 測試的資料庫重新啟動時，沿用上一次啟動留下的狀態檔
+    ///
+    /// - Throws: 建立或刪除暫存目錄失敗時丟出錯誤
+    @Test("重新啟動時沿用上一次的狀態檔")
+    func stateStoreFactory_已經有狀態檔_維持第一次的切換時間() throws {
+        // Given
+        let directory = try TemporaryLedgerDirectory()
+        let launchTimes = [
+            MigrationTestDevice.launchTime,
+            MigrationTestDevice.launchTime.addingTimeInterval(86_400),
+        ]
+
+        // When
+        let accesses = launchTimes.map { time in
+            let makeStateStore = BLUITestHarness.stateStoreFactory(
+                replacing: { MigrationStateStore(directory: $0, writerBuild: $1) },
+                now: { time },
+                configuration: BLUITestConfiguration(arguments: ["-BLUITest"])
+            )
+            return makeStateStore(directory.locations.rootDirectory, "2.7.0 (1)").access
+        }
+
+        // Then
+        let state = MigrationState(
+            primaryStore: .shared,
+            writerBuild: "2.7.0 (1)",
+            hasUnlandedSharedData: true,
+            switchedAt: EpochMilliseconds(MigrationTestDevice.launchTime)
+        )
+        #expect(accesses == [.established(state), .established(state)])
+        try directory.remove()
+    }
+
+    /// 驗證只有要求切換中止的 UI 測試回報沒有可用空間，其他啟動沿用正式的讀取
+    ///
+    /// - Parameters:
+    ///   - arguments: App 啟動參數
+    ///   - expected: 預期讀到的空間
+    @Test(
+        "只有要求切換中止的 UI 測試回報沒有空間",
+        arguments: [
+            ([], 512),
+            (["-BLUITestMigration", "notSwitched"], 512),
+            (["-BLUITest"], 512),
+            (["-BLUITest", "-BLUITestMigration", "notSwitched"], 0),
+        ] as [([String], Int64)]
+    )
+    func availableCapacityReader_各種啟動_只有要求切換中止時回報沒有空間(
+        arguments: [String],
+        expected: Int64
     ) {
         // Given
         let configuration = BLUITestConfiguration(arguments: arguments)
 
         // When
-        let primaryStore = BLUITestHarness.primaryStore(
-            ofBuild: .shared,
+        let readAvailableCapacity = BLUITestHarness.availableCapacityReader(
+            replacing: { _ in 512 },
             configuration: configuration
         )
 
         // Then
-        #expect(primaryStore == expected)
+        #expect(readAvailableCapacity(.temporaryDirectory) == expected)
     }
 
-    /// 驗證不是 UI 測試啟動時，匯入照常交給引擎
-    @Test
-    func applyMigrationPolicy_不是UI測試_匯入照常執行() {
-        // Given
-        let requests = LockIsolated<[MigrationRequest]>([])
-        let configuration = BLUITestConfiguration(arguments: ["-BLUITestMigration", "disabled"])
-
-        // When
-        let service = BLUITestHarness.applyMigrationPolicy(
-            to: makeService(recording: requests),
-            configuration: configuration
-        )
-        service.send(.importLegacyStore)
-
-        // Then
-        #expect(requests.value == [.importLegacyStore])
-    }
-
-    // spectra-scenario: ui-test-launch-harness / A test that needs the state before the switch
-    /// 驗證要求停在切換前的啟動在準備結束時已經匯入並比對過，之後同一天不再比對
+    // spectra-scenario: ui-test-launch-harness / A test that needs an aborted switch
+    /// 驗證要求切換中止的啟動經正式的空間檢查而阻擋，沒有匯入也沒有切換，狀態頁帶出相同的原因
     ///
     /// - Throws: 建立裝置、關閉共用資料庫或刪除目錄失敗時丟出錯誤
-    @Test(.timeLimit(.minutes(1)))
-    func applyMigrationPolicy_要求停在切換前_準備結束時已匯入() async throws {
+    @Test("要求切換中止的啟動因為空間不足而阻擋")
+    func prepare_要求切換中止_因為空間不足而阻擋() async throws {
         // Given
-        let device = try MigrationTestDevice(
-            inserting: [MigrationTestDevice.makeOrderRecord()],
-            isStoredInMemoryOnly: true
-        )
+        let device = try MigrationTestDevice(inserting: [MigrationTestDevice.makeOrderRecord()])
         let configuration = BLUITestConfiguration(
             arguments: ["-BLUITest", "-BLUITestMigration", "notSwitched"]
         )
-        let assembly = device.makeAssembly(
-            buildPrimaryStore: BLUITestHarness.primaryStore(
-                ofBuild: .shared,
-                configuration: configuration
-            )
+        var assembly = device.makeAssembly(buildPrimaryStore: .shared)
+        assembly.readAvailableCapacity = BLUITestHarness.availableCapacityReader(
+            replacing: assembly.readAvailableCapacity,
+            configuration: configuration
         )
+        let environment = KotlinReference(assembly.environment)
         let service = BLUITestHarness.applyMigrationPolicy(
             to: assembly.makeRuntime().service,
+            environment: environment,
             configuration: configuration
         )
 
         // When
-        await service.finishPreparing()
+        let gate = await service.finishPreparing()
+        let status = await service.refreshedStatus()
+        var blockReason: LaunchBlockReason?
+        if case .blocked(let block) = gate {
+            blockReason = block.reason
+        }
 
         // Then
-        let status = await service.currentStatus()
-        let report = try #require(status.report)
-        #expect(status.mode == .imported)
-        #expect(report.primary.store == .swiftData)
-        #expect(report.ledger.status?.recordCounts[.order] == 1)
-        #expect(report.legacyRecordCounts?[.order] == 1)
-        #expect(report.ledger.status?.shadow.lastCheckOutcome == .matched)
-        service.send(.compareStoresDaily)
-        await service.waitUntilIdle()
-        #expect(await service.currentStatus() == status)
-        try await assembly.environment.close()
+        #expect(blockReason == .switchAborted(.insufficientSpace))
+        #expect(status.gate == gate)
+        #expect(status.mode == .needsAttention(.insufficientSpace))
+        #expect(device.state?.primaryStore == .swiftData)
+        #expect(!FileManager.default.fileExists(atPath: device.sharedDatabaseURL.path))
+        try await environment.object.close()
         try device.remove()
     }
 }
@@ -180,11 +214,11 @@ struct BLUITestHarnessMigrationTests {
 
 private extension BLUITestHarnessMigrationTests {
 
-    /// 建立只記錄送出工作的服務
+    /// 建立立刻可以顯示主內容，並記錄送出工作的服務
     ///
     /// - Parameter requests: 記下送出的工作
     /// - Returns: 遷移服務
-    func makeService(recording requests: LockIsolated<[MigrationRequest]>) -> MigrationService {
+    func makeService(recording requests: LockedValue<[MigrationRequest]>) -> MigrationService {
         var service = MigrationService.previewValue
         service.send = { request in
             requests.withValue {

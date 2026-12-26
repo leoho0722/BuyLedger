@@ -16,6 +16,7 @@ struct IdeographicCommaListFormatStyleTests {
     /// 驗證略過空白時，項目前後空白先修剪、空項目不顯示，其餘依原順序以頓號串接，沒有有效項目為空字串
     ///
     /// - Parameter scenario: 要串接的項目與預期文字
+    // spectra-scenario: order-row-summary / Category absent / category rendering by value
     @Test(arguments: [
         ListCase(names: ["服飾"], expected: "服飾"),
         ListCase(names: ["服飾", "美妝"], expected: "服飾、美妝"),

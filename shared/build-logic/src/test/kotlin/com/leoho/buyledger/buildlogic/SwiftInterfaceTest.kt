@@ -171,6 +171,78 @@ class SwiftInterfaceTest {
         )
     }
 
+    // spectra-scenario: kmp-shared-module / A declaration exposes a collection of enum values
+    /** 驗證以列舉為元素的清單、集合、`Map` 與 `Flow` 列為違規，不論列舉宣告在哪個模組或巢狀在哪個型別 */
+    @Test
+    fun violations_元素是列舉_列為違規() {
+        // Given
+        val model = """
+            extension ExportedKotlinPackages.sample {
+                public enum Status: KotlinRuntimeSupport._KotlinBridgeable {
+                    case OPEN
+                }
+                public final class Order: KotlinRuntime.KotlinBase {
+                    public enum Kind: KotlinRuntimeSupport._KotlinBridgeable {
+                        case NEW
+                    }
+                }
+            }
+            public enum _ExportedKotlinPackages_sample_Result_Code: KotlinRuntimeSupport._KotlinBridgeable {
+                case OK
+            }
+            extension ExportedKotlinPackages.sample.Result {
+                public typealias Code = BuyLedgerSharedCoreModel._ExportedKotlinPackages_sample_Result_Code
+            }
+        """.trimIndent()
+        val declarations = listOf(
+            "public func list() -> [ExportedKotlinPackages.sample.Status]",
+            "public func set() -> Swift.Set<ExportedKotlinPackages.sample.Order.Kind>",
+            "public func map() -> [Swift.String: ExportedKotlinPackages.sample.Status]",
+            "public func nested(value: [Swift.String: [ExportedKotlinPackages.sample.Result.Code]])",
+            "public func flow() -> any KotlinCoroutineSupport.KotlinTypedFlow<ExportedKotlinPackages.sample.Status>",
+        )
+        writeModule("BuyLedgerSharedCoreModel", model)
+        writeModule("BuyLedgerShared", declarations.joinToString("\n") { "$it {\n}" })
+
+        // When
+        val violations = SwiftInterface.read(sourcesDirectory).violations()
+
+        // Then
+        val reason = "清單、集合或 Flow 的元素不可以是列舉，Swift 讀取時 App 會終止；改放包住它的資料類別"
+        assertEquals(declarations.map { "BuyLedgerShared：$reason：$it" }, violations)
+    }
+
+    // spectra-scenario: kmp-shared-module / A declaration exposes a collection of enum values
+    /** 驗證單一的列舉、包住列舉的資料類別清單，以及名稱相近的型別都不算違規 */
+    @Test
+    fun violations_元素不是列舉_沒有違規() {
+        // Given
+        val source = """
+            extension ExportedKotlinPackages.sample {
+                public enum Status: KotlinRuntimeSupport._KotlinBridgeable {
+                    case OPEN
+                }
+                public final class StatusOption: KotlinRuntime.KotlinBase {
+                    public var status: ExportedKotlinPackages.sample.Status {
+                        get {
+                        }
+                    }
+                }
+            }
+            public func select(names: [Swift.String], status: ExportedKotlinPackages.sample.Status) {
+            }
+            public func options() -> [ExportedKotlinPackages.sample.StatusOption] {
+            }
+        """.trimIndent()
+        writeModule("BuyLedgerShared", source)
+
+        // When
+        val violations = SwiftInterface.read(sourcesDirectory).violations()
+
+        // Then
+        assertEquals(emptyList(), violations)
+    }
+
     // spectra-scenario: kmp-shared-module / A bridge declaration exposes a third-party type
     /** 驗證第三方套件因為公開介面提到它而產生模組時列為違規，標準函式庫與 coroutines 例外 */
     @Test

@@ -6,7 +6,6 @@
 //
 
 import BuyLedgerSharedMigration
-import ComposableArchitecture
 import Foundation
 import SwiftData
 import Testing
@@ -258,7 +257,7 @@ struct MigrationImportFlowTests {
     func perform_匯入進行中_狀態檔已計入一次() async throws {
         // Given
         let device = try MigrationTestDevice(inserting: [MigrationTestDevice.makeOrderRecord()])
-        let accessDuringImport = LockIsolated<MigrationStateStore.Access?>(nil)
+        let accessDuringImport = LockedValue<MigrationStateStore.Access?>(nil)
         let database = LegacyDatabaseSpy(device.makeDatabase()) {
             accessDuringImport.setValue(device.stateAccess)
         }
@@ -350,8 +349,8 @@ struct MigrationImportFlowTests {
         // Given
         let device = try MigrationTestDevice(inserting: [MigrationTestDevice.makeOrderRecord()])
         let backupStarted = Signal()
-        let hasSaved = LockIsolated(false)
-        let hadSavedDuringBackup = LockIsolated(false)
+        let hasSaved = LockedValue(false)
+        let hadSavedDuringBackup = LockedValue(false)
         let storeFile = try makeStoreFile(on: device) {
             backupStarted.send()
             hadSavedDuringBackup.setValue(waitBriefly { hasSaved.value })
@@ -359,16 +358,13 @@ struct MigrationImportFlowTests {
         let launch = await MigrationTestLaunch(
             device.makeAssembly().makeOperations().replacing(storeFile: storeFile)
         )
-        let orders = OrderMirror(
-            database: device.makeDatabase(),
-            mirroring: launch.mirroring,
-            makeUUID: { UUID() }
-        )
 
         // When
         async let mode = launch.perform(.importLegacyStore)
         await backupStarted.wait()
-        try await orders.service.saveOrder(.fixture(id: "A0002"))
+        try await launch.saveToLegacyStore(device.makeDatabase()) { orders in
+            try await orders.createOrder(.fixture(id: "A0002"))
+        }
         hasSaved.setValue(true)
 
         // Then
@@ -442,7 +438,7 @@ private extension MigrationImportFlowTests {
         let session = launch.operations.ledger.makeImportSession()
         let snapshot = try LegacyLedgerSnapshot(context: ModelContext(device.container))
         let converter = LegacyRecordConverter()
-        let orders = try snapshot.orders.map { try converter.convert($0) }
+        let orders = try snapshot.orders.map { try converter.convert($0, itemID: \.id) }
         #expect(try await session.object.begin() == nil)
         #expect(try await session.object.appendOrders(orders: orders) == nil)
         for (position, photo) in photos.enumerated() {

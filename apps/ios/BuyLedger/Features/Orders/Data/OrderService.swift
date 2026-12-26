@@ -5,11 +5,10 @@
 //  Created by Leo Ho on 2026/9/26.
 //
 
-import ComposableArchitecture
 import Foundation
 import SwiftData
 
-/// 訂單讀寫的操作入口；正式實作在 `liveValue`、Preview 在 `previewValue`、測試預設值在 `testValue`
+/// 訂單讀寫的操作入口；`swiftData(database:)` 是只讀寫 SwiftData 的一組，供資料遷移使用
 struct OrderService: Sendable {
 
     // MARK: - Properties
@@ -28,19 +27,14 @@ struct OrderService: Sendable {
     ///   `.storage(.fetchFailed(underlying:))`；儲存失敗時丟出 `.storage(.saveFailed(underlying:))`
     var createOrder: CreateOrder
 
-    /// 新增或更新訂單但保留已存照片
+    /// 更新訂單但保留已存照片
     ///
-    /// - Parameter order: 要新增或更新的訂單
-    /// - Throws: 查詢失敗時丟出 `.fetchFailed(underlying:)`；
-    ///   儲存失敗時丟出 `.saveFailed(underlying:)`
+    /// - Parameters:
+    ///   - order: 要更新的訂單
+    ///   - base: 編輯前讀到的訂單
+    /// - Throws: 目前保存的內容和 `base` 不同時丟出 `.conflict(current:)`；查詢失敗時丟出
+    ///   `.storage(.fetchFailed(underlying:))`；儲存失敗時丟出 `.storage(.saveFailed(underlying:))`
     var saveOrder: SaveOrder
-
-    /// 批次新增或更新訂單但保留已存照片
-    ///
-    /// - Parameter orders: 要新增或更新的訂單；空陣列不變更資料
-    /// - Throws: 查詢失敗時丟出 `.fetchFailed(underlying:)`；
-    ///   儲存失敗時丟出 `.saveFailed(underlying:)`
-    var saveOrders: SaveOrders
 
     /// 依訂單編號讀取照片
     ///
@@ -49,12 +43,34 @@ struct OrderService: Sendable {
     /// - Throws: 查詢失敗時丟出 `.fetchFailed(underlying:)`
     var fetchOrderPhotos: FetchOrderPhotos
 
-    /// 新增或更新訂單並以傳入照片覆蓋已存照片
+    /// 更新訂單並以傳入照片覆蓋已存照片
     ///
-    /// - Parameter order: 要新增或更新的訂單與完整照片集合
-    /// - Throws: 查詢失敗時丟出 `.fetchFailed(underlying:)`；
-    ///   儲存失敗時丟出 `.saveFailed(underlying:)`
+    /// - Parameters:
+    ///   - order: 要更新的訂單與完整照片集合
+    ///   - base: 編輯前讀到的訂單；只比對照片以外的內容
+    /// - Throws: 目前保存的內容和 `base` 不同時丟出 `.conflict(current:)`；查詢失敗時丟出
+    ///   `.storage(.fetchFailed(underlying:))`；儲存失敗時丟出 `.storage(.saveFailed(underlying:))`
     var saveOrderPersistingPhotos: SaveOrderPersistingPhotos
+
+    /// 只更新訂單狀態，其他內容維持目前保存的值
+    ///
+    /// - Parameters:
+    ///   - orders: 要更新的訂單與畫面上的狀態；已不存在的訂單略過
+    ///   - status: 新的狀態；不可以是已合併
+    /// - Returns: 更新後的訂單，依傳入的順序；不含照片，也不含已不存在的訂單
+    /// - Throws: 有訂單在畫面不知情時被合併時丟出 `.statusConflict(current:)`，整批都不寫入；
+    ///   查詢或儲存失敗時丟出 `.storage(_:)`
+    var updateStatus: UpdateStatus
+
+    /// 只更新一筆訂單的收款狀態，其他內容維持目前保存的值
+    ///
+    /// - Parameters:
+    ///   - order: 要更新的訂單與畫面上的狀態
+    ///   - status: 新的收款狀態
+    /// - Returns: 更新後的訂單，不含照片；訂單已不存在時為空陣列
+    /// - Throws: 訂單在畫面不知情時被合併時丟出 `.statusConflict(current:)`；
+    ///   查詢或儲存失敗時丟出 `.storage(_:)`
+    var updateReceiptStatus: UpdateReceiptStatus
 
     /// 刪除指定編號的訂單
     ///
@@ -67,9 +83,10 @@ struct OrderService: Sendable {
     ///
     /// - Parameters:
     ///   - newOrder: 合併後要新增的訂單
-    ///   - consumedIDs: 要標記為已合併的來源訂單編號
-    /// - Throws: 編號已存在時丟出 `.identifierCollision(id:)`；查詢失敗時丟出
-    ///   `.storage(.fetchFailed(underlying:))`；儲存失敗時丟出 `.storage(.saveFailed(underlying:))`
+    ///   - sources: 計算合併結果時讀到的來源訂單，寫入後標記為已合併
+    /// - Throws: 編號已存在時丟出 `.identifierCollision(id:)`；來源訂單已經改過或刪除時丟出
+    ///   `.mergeSourcesChanged(current:)`；查詢失敗時丟出 `.storage(.fetchFailed(underlying:))`；
+    ///   儲存失敗時丟出 `.storage(.saveFailed(underlying:))`
     var mergeOrders: MergeOrders
 }
 
@@ -84,12 +101,10 @@ extension OrderService {
     typealias CreateOrder = @Sendable (_ order: LedgerOrder) async throws(OrderError) -> Void
 
     /// `saveOrder` 的函式型別
-    typealias SaveOrder = @Sendable (_ order: LedgerOrder) async throws(PersistenceError) -> Void
-
-    /// `saveOrders` 的函式型別
-    typealias SaveOrders = @Sendable (
-        _ orders: [LedgerOrder]
-    ) async throws(PersistenceError) -> Void
+    typealias SaveOrder = @Sendable (
+        _ order: LedgerOrder,
+        _ base: LedgerOrder
+    ) async throws(OrderError) -> Void
 
     /// `fetchOrderPhotos` 的函式型別
     typealias FetchOrderPhotos = @Sendable (
@@ -98,8 +113,21 @@ extension OrderService {
 
     /// `saveOrderPersistingPhotos` 的函式型別
     typealias SaveOrderPersistingPhotos = @Sendable (
-        _ order: LedgerOrder
-    ) async throws(PersistenceError) -> Void
+        _ order: LedgerOrder,
+        _ base: LedgerOrder
+    ) async throws(OrderError) -> Void
+
+    /// `updateStatus` 的函式型別
+    typealias UpdateStatus = @Sendable (
+        _ orders: [SeenOrder],
+        _ status: OrderStatus
+    ) async throws(OrderError) -> [LedgerOrder]
+
+    /// `updateReceiptStatus` 的函式型別
+    typealias UpdateReceiptStatus = @Sendable (
+        _ order: SeenOrder,
+        _ status: PaymentReceiptStatus
+    ) async throws(OrderError) -> [LedgerOrder]
 
     /// `removeOrder` 的函式型別
     typealias RemoveOrder = @Sendable (_ id: LedgerOrder.ID) async throws(PersistenceError) -> Void
@@ -107,58 +135,8 @@ extension OrderService {
     /// `mergeOrders` 的函式型別
     typealias MergeOrders = @Sendable (
         _ newOrder: LedgerOrder,
-        _ consumedIDs: [LedgerOrder.ID]
+        _ sources: [LedgerOrder]
     ) async throws(OrderError) -> Void
-}
-
-// MARK: - DependencyKey
-
-extension OrderService: DependencyKey {
-
-    /// 正式 App 讀寫主要來源的資料庫，寫入另外在另一個資料庫重做一次；
-    /// 必須是 computed property，測試才能用 `withDependencies` 換掉 Database
-    static var liveValue: Self {
-        @Dependency(\.buyLedgerDatabase) var database
-        @Dependency(\.ledgerMirroring) var mirroring
-        @Dependency(\.uuid) var uuid
-        guard let mirroring else {
-            // 只讀寫 SwiftData 時，寫入會在下次對齊時被共用資料庫的內容取代
-            fatalError("ledgerMirroring must be injected before OrderService.liveValue is used.")
-        }
-        return OrderMirror(
-            database: database,
-            mirroring: mirroring,
-            makeUUID: { [uuid] in uuid() }
-        ).service
-    }
-
-    #if DEBUG
-
-    /// Preview 使用各 Service 共用、只存在記憶體的資料庫執行訂單操作
-    static var previewValue: Self {
-        assert(
-            RuntimeEnvironment.allowsPreviewStub,
-            "OrderService.previewValue 只能在 Preview、UI Test 或單元測試中使用"
-        )
-        @Dependency(\.buyLedgerDatabase) var database
-        return .swiftData(database: database)
-    }
-
-    #endif
-
-    /// 測試預設值；每個 closure 都必須由測試明確覆寫
-    static var testValue: Self {
-        Self(
-            fetchOrders: unimplemented("OrderService.fetchOrders", placeholder: []),
-            createOrder: unimplemented("OrderService.createOrder"),
-            saveOrder: unimplemented("OrderService.saveOrder"),
-            saveOrders: unimplemented("OrderService.saveOrders"),
-            fetchOrderPhotos: unimplemented("OrderService.fetchOrderPhotos", placeholder: []),
-            saveOrderPersistingPhotos: unimplemented("OrderService.saveOrderPersistingPhotos"),
-            removeOrder: unimplemented("OrderService.removeOrder"),
-            mergeOrders: unimplemented("OrderService.mergeOrders")
-        )
-    }
 }
 
 // MARK: - Internal Method
@@ -166,6 +144,8 @@ extension OrderService: DependencyKey {
 extension OrderService {
 
     /// 只讀寫 SwiftData 的訂單操作
+    ///
+    /// 更新時不比對編輯前的內容；訂單不存在時，存檔會新增它
     ///
     /// - Parameter database: 要讀寫的資料庫
     /// - Returns: 不會在共用資料庫重做寫入的訂單 Service
@@ -190,14 +170,11 @@ extension OrderService {
                     context.insert(OrderRecord(order: order))
                 }
             },
-            saveOrder: { order throws(PersistenceError) in
-                try await database.write { context throws(PersistenceError) in
-                    try Self.upsert(order, persistingPhotos: false, in: context)
-                }
-            },
-            saveOrders: { orders throws(PersistenceError) in
-                try await database.write { context throws(PersistenceError) in
-                    try Self.saveOrders(orders, in: context)
+            saveOrder: { order, _ throws(OrderError) in
+                try await OrderError.mapStorage { () async throws(PersistenceError) in
+                    try await database.write { context throws(PersistenceError) in
+                        try Self.upsert(order, persistingPhotos: false, in: context)
+                    }
                 }
             },
             fetchOrderPhotos: { id throws(PersistenceError) in
@@ -209,9 +186,29 @@ extension OrderService {
                     }
                 }
             },
-            saveOrderPersistingPhotos: { order throws(PersistenceError) in
-                try await database.write { context throws(PersistenceError) in
-                    try Self.upsert(order, persistingPhotos: true, in: context)
+            saveOrderPersistingPhotos: { order, _ throws(OrderError) in
+                try await OrderError.mapStorage { () async throws(PersistenceError) in
+                    try await database.write { context throws(PersistenceError) in
+                        try Self.upsert(order, persistingPhotos: true, in: context)
+                    }
+                }
+            },
+            updateStatus: { orders, status throws(OrderError) in
+                try await OrderError.mapStorage { () async throws(PersistenceError) in
+                    try await database.write { context throws(PersistenceError) in
+                        try Self.updateRecords(ids: orders.map(\.id), in: context) {
+                            $0.status = status
+                        }
+                    }
+                }
+            },
+            updateReceiptStatus: { order, status throws(OrderError) in
+                try await OrderError.mapStorage { () async throws(PersistenceError) in
+                    try await database.write { context throws(PersistenceError) in
+                        try Self.updateRecords(ids: [order.id], in: context) {
+                            $0.paymentReceiptStatus = status.rawValue
+                        }
+                    }
                 }
             },
             removeOrder: { id throws(PersistenceError) in
@@ -225,12 +222,48 @@ extension OrderService {
                     }
                 }
             },
-            mergeOrders: { newOrder, consumedIDs throws(OrderError) in
-                try await database.write { context throws(OrderError) in
-                    try Self.mergeOrders(newOrder, consumedIDs: consumedIDs, in: context)
-                }
+            mergeOrders: { newOrder, sources throws(OrderError) in
+                try await mergeCommittedOrders(
+                    newOrder,
+                    consumedIDs: sources.map(\.id),
+                    database: database
+                )
             }
         )
+    }
+
+    /// 在 SwiftData 重做共用資料庫已提交的整筆存檔；更新既有記錄時保留照片
+    ///
+    /// - Parameters:
+    ///   - orders: 共用資料庫提交後的訂單；空陣列不變更資料
+    ///   - database: 要寫入的資料庫
+    /// - Throws: 查詢失敗時丟出 `.fetchFailed(underlying:)`；
+    ///   儲存失敗時丟出 `.saveFailed(underlying:)`
+    static func saveCommittedOrders(
+        _ orders: [LedgerOrder],
+        database: any BuyLedgerDatabaseProtocol
+    ) async throws(PersistenceError) {
+        try await database.write { context throws(PersistenceError) in
+            try saveOrders(orders, in: context)
+        }
+    }
+
+    /// 在 SwiftData 新增合併後的訂單，並把來源訂單標記為已合併
+    ///
+    /// - Parameters:
+    ///   - newOrder: 合併後的訂單
+    ///   - consumedIDs: 來源訂單的編號
+    ///   - database: 要寫入的資料庫
+    /// - Throws: 編號已存在時丟出 `.identifierCollision(id:)`；查詢失敗時丟出
+    ///   `.storage(.fetchFailed(underlying:))`；儲存失敗時丟出 `.storage(.saveFailed(underlying:))`
+    static func mergeCommittedOrders(
+        _ newOrder: LedgerOrder,
+        consumedIDs: [LedgerOrder.ID],
+        database: any BuyLedgerDatabaseProtocol
+    ) async throws(OrderError) {
+        try await database.write { context throws(OrderError) in
+            try mergeOrders(newOrder, consumedIDs: consumedIDs, in: context)
+        }
     }
 }
 
@@ -247,7 +280,7 @@ private extension OrderService {
     static func fetchOrders(in context: ModelContext) throws(PersistenceError) -> [LedgerOrder] {
         var descriptor = FetchDescriptor<OrderRecord>(sortBy: [
             SortDescriptor(\.date, order: .reverse),
-            // 預設的字串比較隨語系改變且數字依數值比較，指定位元組順序才與 `LedgerReadOrder` 相同
+            // 預設的字串比較隨語系改變且數字依數值比較，指定位元組順序才和共用模組的讀取順序相同
             SortDescriptor(\.id, comparator: .lexical),
         ])
         descriptor.propertiesToFetch = OrderRecord.propertiesToFetchExcludingPhotos
@@ -323,15 +356,7 @@ private extension OrderService {
         guard !orders.isEmpty else {
             return
         }
-        let ids = Set(orders.map(\.id))
-        let descriptor = FetchDescriptor<OrderRecord>(predicate: idMembershipPredicate(ids))
-        let records = try PersistenceError.mapFetch {
-            try context.fetch(descriptor)
-        }
-        var recordByID: [String: OrderRecord] = [:]
-        for record in records {
-            recordByID[record.id] = record
-        }
+        let recordByID = try fetchRecords(ids: Set(orders.map(\.id)), in: context)
         for order in orders {
             if let record = recordByID[order.id] {
                 record.apply(order)
@@ -339,6 +364,50 @@ private extension OrderService {
                 context.insert(OrderRecord(order: order))
             }
         }
+    }
+
+    /// 改寫指定編號的記錄；已不存在的編號略過
+    ///
+    /// - Parameters:
+    ///   - ids: 要改寫的訂單編號
+    ///   - context: 本次寫入使用的資料庫 `context`
+    ///   - update: 改寫一筆記錄的方式
+    /// - Returns: 改寫後的訂單，依 `ids` 的順序且不含照片
+    /// - Throws: 查詢失敗時丟出 `.fetchFailed(underlying:)`；
+    ///   資料解碼失敗時丟出 `.fetchFailed(underlying: RecordDecodingError)`
+    static func updateRecords(
+        ids: [LedgerOrder.ID],
+        in context: ModelContext,
+        _ update: (OrderRecord) -> Void
+    ) throws(PersistenceError) -> [LedgerOrder] {
+        let recordByID = try fetchRecords(ids: Set(ids), in: context)
+        var updatedOrders: [LedgerOrder] = []
+        for id in ids {
+            guard let record = recordByID[id] else {
+                continue
+            }
+            update(record)
+            updatedOrders.append(try record.toDomain(includingPhotos: false))
+        }
+        return updatedOrders
+    }
+
+    /// 讀出指定編號的訂單記錄
+    ///
+    /// - Parameters:
+    ///   - ids: 訂單編號
+    ///   - context: 本次讀取使用的資料庫 `context`
+    /// - Returns: 以編號對應的記錄
+    /// - Throws: 查詢失敗時丟出 `.fetchFailed(underlying:)`
+    static func fetchRecords(
+        ids: Set<LedgerOrder.ID>,
+        in context: ModelContext
+    ) throws(PersistenceError) -> [LedgerOrder.ID: OrderRecord] {
+        let descriptor = FetchDescriptor<OrderRecord>(predicate: idMembershipPredicate(ids))
+        let records = try PersistenceError.mapFetch {
+            try context.fetch(descriptor)
+        }
+        return Dictionary(records.map { ($0.id, $0) }, uniquingKeysWith: { _, last in last })
     }
 
     /// 建立依訂單編號集合查詢的條件
@@ -387,16 +456,5 @@ private extension OrderService {
         for record in records where record.id != newOrder.id {
             record.status = .merged
         }
-    }
-}
-
-// MARK: - DependencyValues
-
-extension DependencyValues {
-
-    /// 供 reducer 以 `@Dependency(\.orderService)` 取得的 Order Service
-    var orderService: OrderService {
-        get { self[OrderService.self] }
-        set { self[OrderService.self] = newValue }
     }
 }

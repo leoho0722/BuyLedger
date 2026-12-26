@@ -16,7 +16,7 @@ struct OrderEditNotesSection: View {
     @Binding var notes: String
 
     /// 表單共用的鍵盤焦點綁定
-    let focusedField: FocusState<OrderEditFeature.State.Field?>.Binding
+    let focusedField: FocusState<OrderEditViewState.FocusedField?>.Binding
 
     // MARK: - Body
 
@@ -57,7 +57,7 @@ private extension OrderEditNotesSection {
 // MARK: - Preview
 
 #Preview {
-    @Previewable @FocusState var focusedField: OrderEditFeature.State.Field?
+    @Previewable @FocusState var focusedField: OrderEditViewState.FocusedField?
 
     Form {
         OrderEditNotesSection(notes: .constant(""), focusedField: $focusedField)

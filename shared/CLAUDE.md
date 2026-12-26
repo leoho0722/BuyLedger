@@ -14,13 +14,17 @@
 
 ## 公式 (`:domain`)
 
-Swift 與 Kotlin 的公式並存期間，兩邊的結果要逐位相同。
+公式要改成什麼由使用者決定。怎麼改依主題有沒有 Swift 版本而不同，對照見 [`fixtures/parity/README.md`](fixtures/parity/README.md)。
 
-- **改公式時兩邊一起改**：改了 Swift 公式就在同一個 PR 重錄 `fixtures/parity/`，並讓 Kotlin 的對照測試通過；公式要改成什麼由使用者決定。
-  - 新的公式主題要加進 `build-logic` 的 `ParityFixtures`，負責的模組要套用 `buyledger.parity-fixtures` 並寫 `<主題>Parity`。沒有套用外掛時檢查與編譯都會通過，那份對照檔就沒有人驗證。
+- **還有 Swift 版本的主題，兩邊的結果要逐位相同，改公式時一起改**：在同一個 PR 改 Swift 與 Kotlin、由 Swift 重錄 `fixtures/parity/`，並讓 Kotlin 的對照測試通過。
+- **只有 Kotlin 版本的主題 (`campaign-summary`、`customer-rows`、`dashboard-stats`、`insights-stats`、`quote-pricing`) 不重錄**：在同一個 PR 改 Kotlin 與 JSON 的期望值，增減案例時一起改 `ParityFixtures` 的 `caseCount`。沒有 Swift 端比對，案例不見時只有這個數字會發現。
+- **改營收歸屬、客戶列資格、成長率、開團收單或付款方式旗標之前，先讀根目錄 `.claude/rules/ios-data-layer.md` 的「跨檔不變式」**：哪些訂單計入、哪些口徑刻意不同只寫在那裡，修改 Kotlin 檔案時不會自動載入。
+- **新的公式主題要登記**：加進 `build-logic` 的 `ParityFixtures`，負責的模組套用 `buyledger.parity-fixtures` 並寫 `<主題>Parity`。沒有套用外掛時檢查與編譯都會通過，那份對照檔就沒有人驗證。
 - **除法與捨入只經 `LedgerDecimal`**，不用 `/`、`divide`，也不自己建立 `DecimalMode`：`BigDecimal` 會記住 `DecimalMode`，之後的加法與乘法也會跟著捨入。
-  - 除法的結果還要再捨入時用 `quotient`，不用 `ratio`：先捨入到小數 10 位再捨入一次，剛好一半的值會多進一位。
-  - `quotient` 與外幣換算的結果有 50 位有效數字，交給 Swift 或寫進資料庫之前要先捨入：`CanonicalDecimal` 超過 38 位時寫得出來、讀不回來。
+  - 比率 (毛利率、成長率) 是最後結果，用 `ratio`，捨入到小數 10 位。除法的結果還要再捨入時用 `quotient`：先捨入到小數 10 位再捨入一次，剛好一半的值會多進一位。
+  - `quotient` 往零截斷到 50 位有效數字，只當中間值。交給 Swift 或保存的數值最多有效數字 38 位、小數 128 位，超過時 `CanonicalDecimal` 寫得出來、讀不回來：先捨入到需要的位數，不捨入時以 `truncatedToCanonicalDigits` 往零捨去，和 Swift `Decimal` 截斷的方向相同；相乘的結果超過時也一樣。
+  - `truncatedToCanonicalDigits` 在整數部分超過 38 位時回傳 `null`，由呼叫端當成沒有結果或計算失敗處理，不以 0 代替。
+  - 外幣換算只用 `FxRateSnapshot.twdAmount`，它的結果已經捨去到這個位數，呼叫端不自己相除或再捨去。
   - `Double` 只用於進度條與走勢圖的比例，不參與金額計算。
 - **去掉頭尾空白用 `trimmedWhitespace()`**，不用 `trim()`：兩者包含的字元不同，去掉的空白會和 Swift 不一樣。
 - **比對與分組名稱用 `nameKey`**，不直接用 `==`：同一個字可能有兩種 Unicode 寫法，Swift 視為相同，Kotlin 的 `==` 視為不同。編號不用。
@@ -34,8 +38,14 @@ Swift 與 Kotlin 的公式並存期間，兩邊的結果要逐位相同。
   - 原生的 `PRAGMA` 只寫在 `DatabaseHandle` 與各平台的 `DriverFactory` (連線的設定)。
   - 連線的 `synchronous = FULL` 與 iOS 的 `fullfsync` 不可拿掉：照片在提交後立刻刪除，提交還沒寫進儲存裝置就斷電時，訂單會指向已經刪除的照片。
 - **連線只由 `DatabaseHandle` 擁有**，repository 每次操作都向它取用，不保存連線或查詢物件：資料庫會在 App 執行中關閉再開啟，保存的連線會寫進已經搬走的檔案。
-  - 標註 `@LedgerLifecycleApi` 的操作 (建立資料庫、整份寫入、清空帳本、移開目錄) 只給 `:migration` 使用，其他模組的正式原始碼或建置設定 opt in 時 `checkModuleLayers` 失敗。
+  - 標註 `@LedgerLifecycleApi` 的操作 (建立資料庫、整份寫入、清空帳本、移開目錄) 只給 `:migration` 與只在 Debug 建置使用的 `:debug-support` 使用，其他模組的正式原始碼或建置設定 opt in 時 `checkModuleLayers` 失敗。
   - `:data` 不提供刪除資料庫檔案的操作。
+- **`DatabaseHandle`、寫入器、repository 與 `StoreRuntime` 只由 `:bridge` 建立**，其他模組以參數接收：另外建立的寫入器不和原本那一個排隊，也不經過它的寫回掛勾與排他區段。
+  - 建立入口標示 `@LedgerAssemblyApi`，新增同性質的公開入口時一起標示；`:bridge` 以外的正式原始碼或建置設定 opt in 時 `checkModuleLayers` 失敗。測試由 `buyledger.shared-module` 整批 opt in，測試檔不寫 `@OptIn`。
+- **帳本的寫入一律包在 `LedgerWriter.write` 內**，不在外面呼叫 `DatabaseHandle` 的寫入函式：繞過它的寫入不排隊、不寫回平台資料庫，畫面也不會重新讀取。
+  - 執行期間不可以有新寫入的工作 (比對、對齊、切換) 放進 `LedgerWriter.runExclusive`，裡面不可以再寫入帳本或再呼叫它：兩者等同一個鎖，會永遠等不到。
+  - 會寫資料庫的檔案都要登記在 `build-logic` 的 `LedgerWriteCallers`，否則 `checkModuleLayers` 失敗；帳本的 repository 與不屬於帳本的內容 (例如快取) 分開列。
+  - 新增帳本的 repository 時，另外加進 `WriteFunctionTable` 與 `WriteFunctionRegistrationTest`：這兩處漏加時沒有檢查會提醒。
 - **清空或移開帳本一律經 `:migration` 的 `LedgerReset`**，不另寫刪除資料表或檔案的程式：它會擋下仍是主要來源、還沒寫回平台資料庫的帳本，清掉後資料救不回來。
   - 移開時先把目標目錄名稱寫進平台的遷移狀態檔，再搬檔案：順序相反時，App 中斷後不知道要接著做，會把新的空資料庫當成原本的帳本。
   - `LedgerReset` 的每一步都要能以同一個目標名稱重做，新增步驟時一起補中斷後重做的測試。
@@ -51,11 +61,86 @@ Swift 與 Kotlin 的公式並存期間，兩邊的結果要逐位相同。
 - **還會寫回 SwiftData 的期間，不新增持久化列舉的 case、欄位或值的格式，也不升資料庫版本**：回退用的 2.7.0 讀的是同一個檔案，讀不懂時使用者就換不回去。
 - **改了寫入規則就在同一個 PR 重錄 `repository-scenarios`，改了 checksum 的序列化就重錄 `fixtures/dataset/`**：iOS 與共用模組並存期間，兩邊的結果要相同。
 
+## 畫面的 Store (`:presentation`)
+
+- **有自己的 `Destination`、會從不只一處開啟，或壽命和父層不同的畫面，才是獨立的 Store**。只改父層狀態或由父層寫入的 sheet、選擇器與提示，是父層狀態的欄位：拆開後條件要經平台的 Coordinator 來回傳遞，iOS 與 Android 各寫一份。
+  - 多個畫面共用的子狀態寫成 data class 加純函式，副作用由宿主的 reducer 產生，放在不屬於任何一個畫面的套件。
+- **狀態、意圖與輸出宣告在 `commonMain`**，頂層狀態是 data class。給畫面的內容放 `content` 等公開屬性，只給 reducer 用的工作資料 (讀到的帳本、上次的設定) 宣告 `internal`。
+  - 副作用回報用的意圖宣告 `internal`，Swift 才看不到也送不出。
+  - 整份帳本內容放進狀態時，包成以實例比較的類別，不直接放清單：每次改變狀態都會逐欄比對，`toString()` 也會印出客戶資料。
+- **會影響顯示哪些項目、順序、分組與可否操作的推導放在狀態**，平台只做格式化與版面：放在平台時，iOS 與 Android 各寫一次也各測一次。
+- **reducer 是純函式**：現在的時間、設定與識別碼在副作用裡讀取，經意圖帶回。
+- **只依賴介面**：讀取用 `LedgerQuerySource`，寫入與平台能力用各自的介面。
+  - `:data` 只引用介面與值型別 (列舉、`sealed`、`data class`、`value class`、標註類別)：引用一般類別、`object`、`make…` 工廠或以萬用字元匯入時 `checkModuleLayers` 失敗。要給 Store 用的值型別宣告成 `data class`，做不到時登記在 `build-logic` 的 `PresentationDataAccess`。
+- **會改變資料的副作用用 `Effect.Commit`，其他用 `Effect.Run`**：`Run` 在畫面關閉時取消，寫到一半會留下不完整的結果。
+  - 同一個 Store 的多個 `Commit` 之間，只有一開始就寫入的才保證依送出順序；先讀再寫的可能被後送出的超車。
+  - **編輯的基底在開啟表單時以寫入介面的 `fetchCurrent…()` 讀取，不用訂閱收到的內容**：訂閱可能還沒收到剛才的寫入，拿來當基底時，連續兩次存檔會誤報衝突。只改一個欄位的寫入在同一個 `Commit` 內重讀再寫；`ExclusiveWork` 內不可呼叫，會互相等待。
+  - **使用者沒有要求的寫入 (例如自動收單) 要寫明 `LateFailureNotice.LOG_ONLY`**：預設會在畫面關閉後才失敗時告知使用者。帳本已經寫好、還有事情要告知時也用 `CommitResult.Failed`。
+  - **Store 關閉後才完成的 `Commit` 不會送出它的意圖與輸出**：其他畫面不可只靠輸出 (例如 `CampaignDeleted`) 保持正確，要能從帳本的訂閱得到同樣的結果。
+- **寫入偏好只用 `PreferencesRepository.update { it.copy(…) }` 改自己的欄位**，不寫回畫面手上的整份設定：`transform` 收到的是目前保存的內容，寫回整份舊值會蓋掉別處剛改的欄位。
+  - `transform` 裡不可再呼叫 `update`：兩次寫入使用同一個鎖，裡面那一次會一直等外面結束，執行緒就此停住。
+- **帳本的訂閱與重新讀取用 `observeLedger`、`observeLookupCatalog` (主檔) 與 `reloadLedger`**，不自己收集 `results`。主檔可能只有部分種類讀取失敗：reducer 要逐種看 `failures`，失敗的種類保留原本的內容，不換成空清單。訂閱與之後的計算是兩個副作用：寫在一起時，計算失敗會連訂閱一起結束，之後的變更畫面都收不到。
+- **一個 Store 需要多個查詢的結果彼此一致時，用 `observeStatisticsLedger` 合成一個訂閱** (總覽與分析的訂單和開團)，不各自訂閱：它等兩個查詢讀到同一個變更序號才回報。開團改名同時改訂單與開團，各自訂閱時會用新的訂單配舊的開團算出錯誤的結果。
+  - 需要其他查詢的組合時，照它的做法比對 `LedgerQueryResult.changeSequence`。
+- **新增一種帳本查詢時一起改三處**：`LedgerQueries` 的屬性與 `makeLedgerQueries`、`LedgerQueryLoader` 的讀取函式，以及 `:debug-support` 的 `LedgerQueryTarget` 與 `FaultyLedgerQueryLoader`：漏了最後一處時，UI 測試模擬不出它讀取失敗的畫面，編譯不會提醒。
+- **`CampaignListStore` 由平台在帳本可以使用時建立，不等開團畫面出現，並比開團的詳情與表單存在得久**：自動收單與行事曆提醒由它執行，畫面第一次出現才建立時，啟動時不會收單，從總覽開啟的表單存檔後提醒沒有人處理，而且不會有任何錯誤。
+  - 平台收到詳情與表單的 `ReminderRequested` 時，直接以 `send` 交給 `CampaignListStore`：由它要求提醒並顯示失敗。
+- **建立、重建、移除開團的提醒事件與刪除開團，一律經 `CampaignReminderReconciler` 的 `reconcile` 與 `deleteCampaign`**：它們在整個 App 共用的 `CampaignReminderQueue` 內依開團逐一執行；繞過時兩個視窗會各建一個事件，而且只有一個事件的識別碼會留下，另一個再也移除不掉。
+- **畫面出現時送 `ScreenAppeared`，由 reducer 決定要不要讀取**：Store 建立時就開始讀取，會發出網路請求的畫面以 `hasAppeared` 略過第一次出現，否則開啟時送出兩次請求；只讀本機資料的畫面不必略過。
+- **輸入欄的文字以狀態為準，焦點與開關鍵盤由平台持有**：reducer 收到每次按鍵的完整文字，讀不懂時狀態不變；不把焦點放進狀態。
+- **費時的計算包在 `compute`**：副作用的其他部分在主執行緒執行。
+- **表單存檔成功後停在不能再送出的狀態，直到畫面關閉**：回到可編輯時，第二次送出會以舊的內容當基底，和自己剛才的存檔衝突。
+- **失敗的紀錄只寫種類與欄位名稱**，不寫例外的訊息，它可能帶有客戶名稱與金額。副作用鍵帶參數時，log 只寫型別名稱。
+- **每個 Store 都以 `testStore` 測試**：每個意圖造成的狀態變化、副作用回報的意圖、輸出與錯誤都要說明，漏掉時測試失敗。
+- **Store 在 `commonMain` 的 `make<Feature>Store` 建立**，依賴由 `:bridge` 的 `Koin.build<Feature>Store()` 取出，並在 `:bridge` 的 `StoreBindingsTest` 執行一次；Koin 以去掉泛型的類別當鍵，不登記 `Store` 與個別的查詢。
+- **給 Swift 的 `<Feature>StoreFacade` 只轉呼叫 `Store`**，不加邏輯。
+- **`LedgerOrder` 新增表單可以修改的欄位時，`OrderEditSaveRules.kt` 的 `LedgerOrder.applying(input)` 要一起補**：它以 `copy` 只換列出的欄位，漏列時照樣編得過，使用者修改的值不會存進去，也沒有錯誤。同時把欄位加進 `OrderEditSaveRulesTest` 的 `orderToSave_既有訂單改了每個欄位_全部寫入`。
+
+## 平台能力 (`:capabilities`)
+
+- **介面只留原始能力，會影響保存的值或顯示結果的規則放在共用程式碼**：偏好的鍵名、預設值與格式在 `PreferencesCodec`，AI 摘要的時間上限、截斷與金鑰選擇在 `AiSummaryReducer` 與 `AiCredentialResolver`。
+  - 平台實作一定得帶規則時 (下面的匯率與幣別清單)，規則寫在這一節，並錄成 `fixtures/platform/` 的案例表，每個平台的實作都要通過同一份。
+
+    | 介面 | 形狀 | 平台負責 |
+    | --- | --- | --- |
+    | `ExchangeRateProvider` | `suspend` | 請求、解析與錯誤分類 |
+    | `CurrencyCatalogProvider` | `suspend` | 請求、快取、過期判斷與錯誤分類 |
+    | `AiSummaryGenerator` | `suspend` 加 `emit` | 串流與錯誤分類，不設時間上限 |
+    | `BuiltInCredentialReader` | 同步 | 讀取隨 App 打包的金鑰 |
+    | `PreferenceStorage` | 同步，變更通知用 `suspend` 加 `emit` | 依鍵讀寫原始值 |
+    | `BiometricAuthenticator` | 同步查詢，驗證用 `suspend` | 系統驗證畫面 |
+    | `CalendarReminderScheduler` | 同步查詢權限，其餘 `suspend` | 要求權限、建立與移除事件 |
+    | `SystemSettingsOpener` | 同步，不等待結果 | 開啟 App 的系統設定頁 |
+    | `LedgerCalendarSource` | 同步 | 目前的時區與一週的第一天 |
+    | `AppEnvironmentEvents` | `suspend` 加 `emit` | 回到前景、時區與日期改變 |
+    | `AppLaunchPreparer` | 同步取得初值，通知用 `suspend` 加 `emit` | 開啟資料庫、資料遷移與執行使用者選的處置 |
+
+- **主內容能不能顯示由 `AppSessionStore` 依 `LaunchReadiness` 決定，平台只回報結果與執行處置**：平台自己判斷時，App 鎖定與啟動準備的先後兩個平台各寫一份。
+  - `DataAvailable` 之前不建立其他 Store：帳本可能還在匯入或搬移。
+  - 處置帶著使用者做選擇時的 `explanation`，原因已經改變時不執行：否則針對舊原因選的處置 (例如移開資料庫) 會用在新的狀態。
+- **有沒有舊版資料以 `LegacyDataState` 交給畫面**，沒有舊版資料的平台回報 `ABSENT`：畫面不依平台名稱決定要不要提供資料遷移的入口。
+- **Store 呼叫會等待的能力時用 `…OrFailure`、`…OrEmpty` 或轉成串流的擴充函式**，不直接呼叫介面的成員：平台丟出的錯誤要先轉成失敗結果。
+- **平台能力只經 `IosPlatformBindings` 交給共用模組**，新的能力加進它的分組。寫回 SwiftData 不在其中，由 `SharedEnvironment` 掛上。
+- **能力介面不用 `Store` 後綴**，它留給 `:presentation` 的畫面；例外是 `:data` 的 `PhotoStore` 與平台保存金鑰的 `SecureCredentialStore`。
+- **金鑰以 `SecretText` 傳遞，不放進狀態、意圖、例外訊息與紀錄**。
+- **匯率 (`exchange-rate-cases.json`)**：
+  - 匯率取回應文字的十進位寫法，全程不經過浮點數；數字以字串寫成時算讀不懂。
+  - 結果的基準幣別是請求的那一個，不看回應的 `base_code`；沒有時間時用現在的時間；沒有匯率表時是空的表，不算失敗。
+- **幣別清單 (`currency-catalog-cases.json`)**：
+  - 有效時間由呼叫端傳入，剛好到期算過期；快取的時間比現在晚時算沒有過期。
+  - 只有拿到非空的清單才替換快取並更新時間：空清單、請求失敗與寫入失敗都保留原本的內容。讀不到快取時不送請求。
+  - 沒有代碼的項目略過；讀取快取時依名稱規則排序，不論有沒有過期。
+- **兩個服務的錯誤分類相同**：
+  - 沒有金鑰、`invalid-key` 與 `inactive-account` 是 `InvalidKey`，沒有金鑰時不送請求；金鑰含控制字元時也不送請求，是 `Transport`。
+  - `quota-reached` 是 `QuotaExceeded`；其他 `error-type` 原樣放進 `Api`，沒有寫時是 `unknown`；`result` 不是 `success` 也不是 `error` 時是 `unexpected-result-<值>`。
+  - 狀態碼不是 2xx 是 `Http`，內容讀不懂是 `Decoding`，連線失敗是 `Transport`。
+
 ## 對 Swift 公開的介面
 
 - **只有 `:bridge` 決定 Swift 看得到什麼**：它的公開宣告，加上這些宣告提到的其他模組型別。
   - `:bridge` 以 `implementation` 依賴其他模組；改成 `api` 會把整個模組匯出。
   - `commonMain` 與 `iosMain` 中不給 Swift 用的宣告寫 `internal`，包含只給 `androidMain` 或測試用的。
+  - `data class` 的屬性寫 `internal` 只隱藏屬性：建構式與 `copy` 仍會把參數的型別匯出，只給 Kotlin 用的內容放進狀態時要看介面摘要確認。
 - **`:bridge` 只放 Koin 定義、轉呼叫的入口與組態值型別**：跨平台介面、值型別與對映放在擁有該概念的模組，不為了讓 Swift 測試比對結果而新增入口，兩端的一致性以 `fixtures/` 的對照資料各自驗證。
 - **公開介面不可出現 `BigDecimal`、`StateFlow`、`SharedFlow`、Kotlin 陣列、泛型、`Any`、Koin 或其他第三方型別**，不論宣告在哪個模組；`checkSwiftInterface` 會擋下。
   - 金額、費率與比例以 `CanonicalDecimal` 的字串交給 Swift，由 Swift 轉成 `Decimal`；`BigDecimal` 到 Swift 是無法使用的空型別。
@@ -71,6 +156,8 @@ Swift 與 Kotlin 的公式並存期間，兩邊的結果要逐位相同。
 - **給 Swift 的 `suspend` 函式不回傳要由呼叫端釋放的物件**：取消和回傳同時發生時，Swift 可能只收到取消，物件就沒有人釋放。
 - **只給 Debug 使用的入口放 `:bridge` 的 `src/iosDebugMain/kotlin`**，不放進 `iosMain`：Release 不編譯這個目錄。
   - `./gradlew check` 也不編譯它，改完要加上 `-Pbuyledger.debugBridge=true` 編譯一次。
+  - 它只留入口，種子資料與讀寫失敗的替身這類和平台無關的實作放 `:debug-support`，Android 才能使用同一份。
+  - 新增入口函式時，把名稱加進 `apps/ios/scripts/embed-kotlin-shared.sh` 最後的名單：Release 建置只檢查名單上的入口。
 
 ## 非同步、串流與檔案
 
@@ -79,8 +166,8 @@ Swift 與 Kotlin 的公式並存期間，兩邊的結果要逐位相同。
   - Swift 端在實作內接住錯誤並回傳失敗結果，只有自己的 `Task` 被取消時可以拋出 `CancellationError`。
   - Swift 端收到取消後要盡快返回：Kotlin 會等實作結束才繼續。
 - **Kotlin 呼叫平台的 `suspend` 成員，取得結果後要寫入前先 `ensureActive()`**：取消之後仍會收到 Swift 回傳的值。
-  - 例外由同一個輔助函式轉成失敗結果；自己沒有被取消卻收到取消例外時也算失敗。
-  - 結果一定要記錄的呼叫 (例如建立行事曆事件後要存識別碼)，連同記錄放進同一個 `NonCancellable`，裡面不呼叫 `ensureActive()`：分開放時，取消會讓事件已建立、識別碼卻沒有存。
+  - 例外由 `:core-model` 的 `callPlatform` 轉成失敗結果，不另寫 `try`：自己沒有被取消卻收到取消例外時也算失敗。
+  - 結果一定要記錄的呼叫 (例如建立行事曆事件後要存識別碼)，連同記錄放進同一個 `Effect.Commit`，不呼叫 `ensureActive()`：分開放時，取消會讓事件已建立、識別碼卻沒有存。
 - **Swift 要送一串值時，介面宣告一個 `suspend` 成員，參數是 Kotlin 提供、只有 `emit` 的物件**，Swift 送完就返回；Swift 建不出 Kotlin 的 `Flow`。
   - `emit` 在函式返回之前可以從任何執行緒呼叫，返回之後不可再呼叫。
 - **給 Swift 的狀態宣告成 `Flow`，並另給一個讀取目前值的函式**，畫面第一次顯示才不必等第一個值。
@@ -92,6 +179,8 @@ Swift 與 Kotlin 的公式並存期間，兩邊的結果要逐位相同。
 
 ## 從 Swift 使用
 
+- **匯出的列舉不可以有名為 `rawValue` 的屬性，保存用的代碼叫 `storedValue`**：Swift Export 替每個列舉產生 `rawValue: Int32`，同名時 App 無法編譯，而 Kotlin 的建置不會發現。
+- **交給 Swift 的清單、`Set`、`Map` 與 `Flow` 不以列舉為元素，改放包住它的資料類別** (例如 `OrderStatusOption`)：Swift 端編譯得過，讀取時 App 終止；單一的列舉不受影響。只給 Kotlin 使用的集合標 `@HiddenFromObjC`，違反時介面檢查會失敗。
 - **長期存在的 Kotlin 物件要經 `KotlinReference` 才能跨 `Task` 或 actor**：匯出的型別都不是 `Sendable`；data class 與列舉先轉成 App 的型別，不替 Kotlin 型別加 `@unchecked Sendable`。
   - 只包裝設計成可以在任何執行緒使用的物件 (例如 repository)；畫面的 Store 由 `@MainActor` 型別直接持有，不包裝，所以只提供同步函式與 `Flow`：直接持有的物件呼叫 `suspend` 函式時編譯失敗。
   - 函式的參數也收 `KotlinReference`，每次使用時才取 `.object`：以 Kotlin 型別當參數，函式內呼叫它的 `suspend` 函式會編譯失敗。
@@ -105,7 +194,7 @@ Swift 與 Kotlin 的公式並存期間，兩邊的結果要逐位相同。
 
 - **Koin 只出現在 `:bridge`**：其他模組以建構子接收依賴，module 定義都放在 `:bridge`。
   - module 寫成函式，不寫成 `val`：Koin 的單例存在 `Module` 物件裡，重複使用同一個 `Module` 會讓測試環境和全域容器共用單例。
-- **Swift 只透過 `SharedEnvironment` 不帶泛型的函式取用物件**：App 用 `initKoin(configuration:)` 建立一次全域容器，再以 `appSharedEnvironment()` 取用；測試用 `makeSharedEnvironment(configuration:)` 建立自己的環境，不重設全域容器。
+- **Swift 只透過 `SharedEnvironment` 不帶泛型的函式取用物件**：App 用 `initKoin(configuration:bindings:)` 建立一次全域容器，再以 `appSharedEnvironment()` 取用；測試用 `makeSharedEnvironment(configuration:bindings:requiresWriteBack:)` 建立自己的環境，不重設全域容器。
   - 儲存位置與固定時間由 `SharedConfiguration` 傳入，共用模組不自行決定檔案放在哪裡。
   - 測試刪除暫存目錄之前先 `close()`，否則連線還開著。
 - **對外提供的型別都要加進 `CoreModuleVerifyTest` 的 `ExposedTypes`**：Koin 的 `verify()` 只檢查建構子參數，沒有列進去的型別漏註冊時測試不會失敗。

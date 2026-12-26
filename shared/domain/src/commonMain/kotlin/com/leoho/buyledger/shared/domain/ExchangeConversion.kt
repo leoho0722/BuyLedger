@@ -10,20 +10,23 @@ import com.leoho.buyledger.shared.coremodel.LedgerDecimal
  *
  * 幣別是新台幣時原樣回傳；其他幣別要匯率的基準是新台幣或 [currency] 才換算得出來，不做交叉換算
  *
- * 只除或乘一次：先算匯率的倒數再相乘，剛好是整數的金額會略小。
- * 除不盡時有 50 位有效數字，見 [LedgerDecimal.quotient]
+ * 只除或乘一次：先算匯率的倒數再相乘，剛好是整數的金額會略小
+ *
+ * 換算的位數只在這裡處理：商與乘積往零捨去到有效數字 38 位、小數 128 位，
+ * 見 [LedgerDecimal.truncatedToCanonicalDigits]；[LedgerDecimal.quotient] 的 50 位只是中間值
  *
  * @param amount 以 [currency] 計的金額
  * @param currency 金額的幣別
- * @return 新台幣金額；沒有可用的匯率時為 `null`
+ * @return 新台幣金額；沒有可用的匯率，或換算結果的整數部分超過 38 位時為 `null`
  */
 public fun FxRateSnapshot.twdAmount(amount: BigDecimal, currency: CurrencyCode): BigDecimal? {
     val rate = rates[currency]
     val twdRate = rates[CurrencyCode.TWD]
     return when {
         currency == CurrencyCode.TWD -> amount
-        base == CurrencyCode.TWD && rate != null && rate > BigDecimal.ZERO -> LedgerDecimal.quotient(amount, rate)
-        base == currency && twdRate != null -> amount * twdRate
+        base == CurrencyCode.TWD && rate != null && rate > BigDecimal.ZERO ->
+            LedgerDecimal.truncatedToCanonicalDigits(LedgerDecimal.quotient(amount, rate))
+        base == currency && twdRate != null -> LedgerDecimal.truncatedToCanonicalDigits(amount * twdRate)
         else -> null
     }
 }

@@ -13,7 +13,7 @@ struct DependencyScanFile: Sendable {
     /// 相對於所屬根目錄的路徑
     let relativePath: String
 
-    /// 檔案屬於 App 正式程式碼或單元測試的來源類型，決定各規則是否適用
+    /// 檔案屬於哪一棵目錄，決定各規則是否適用
     let sourceTree: DependencySourceTree
 
     /// 檔案完整文字，尚未移除註解與字串

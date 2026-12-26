@@ -1,0 +1,138 @@
+package com.leoho.buyledger.shared.presentation.session
+
+import com.leoho.buyledger.shared.capabilities.AppLaunchPreparer
+import com.leoho.buyledger.shared.capabilities.BiometricAuthenticator
+import com.leoho.buyledger.shared.capabilities.PreferencesRepository
+import com.leoho.buyledger.shared.presentation.Effect
+import com.leoho.buyledger.shared.presentation.Next
+import com.leoho.buyledger.shared.presentation.Reducer
+import kotlinx.coroutines.flow.StateFlow
+
+/**
+ * 啟動階段、App 鎖定與失敗寫入通知的邏輯
+ *
+ * @property preparer 平台的啟動準備
+ * @property preferencesRepository 讀取 App 鎖定設定
+ * @property authenticator 解鎖時的本機驗證
+ * @property lateFailureCounts 關閉後失敗、需要告知使用者的寫入總數
+ * @property reloadFailedReads 讓之前讀取失敗的帳本查詢再讀一次
+ */
+internal class AppSessionReducer(
+    private val preparer: AppLaunchPreparer,
+    private val preferencesRepository: PreferencesRepository,
+    private val authenticator: BiometricAuthenticator,
+    private val lateFailureCounts: StateFlow<Long>,
+    private val reloadFailedReads: () -> Unit,
+) : Reducer<AppSessionState, AppSessionIntent, AppSessionOutput> {
+
+    /** 建立副作用 */
+    private val effects = AppSessionEffects(
+        preparer,
+        preferencesRepository,
+        authenticator,
+        lateFailureCounts,
+        reloadFailedReads,
+    )
+
+    /**
+     * 第一個畫面的狀態：啟用 App 鎖定時一開始就鎖住
+     *
+     * @return 依平台目前知道的啟動結果與保存的設定算出的狀態
+     */
+    override fun initialState(): AppSessionState {
+        val isProtected = preferencesRepository.current().isBiometricUnlockEnabled
+        val state = AppSessionState(
+            phase = LaunchPhase.Preparing(isUpdatingData = false),
+            lock = AppLockState(
+                isEnabled = isProtected,
+                isLocked = isProtected,
+                isAuthenticating = false,
+                hasFailedAuthentication = false,
+                biometryKind = authenticator.biometryKind(),
+            ),
+            legacyData = null,
+            lateFailureCount = lateFailureCounts.value,
+        )
+        return state.receivingReadiness(preparer.currentReadiness())
+    }
+
+    /**
+     * 處理一個意圖
+     *
+     * @param state 目前的狀態
+     * @param intent 要處理的意圖
+     * @return 新的狀態與要啟動的副作用
+     */
+    override fun reduce(
+        state: AppSessionState,
+        intent: AppSessionIntent,
+    ): Next<AppSessionState, AppSessionIntent, AppSessionOutput> = when (intent) {
+        Started -> Next(
+            state,
+            effects = listOf(
+                effects.observeLaunch(state.launchReadiness()),
+                effects.observeProtection(state.lock.isEnabled),
+                effects.observeLateFailures(state.lateFailureCount),
+            ),
+        )
+        is AppSessionIntent.ScenePhaseChanged -> changeScenePhase(state, intent.phase)
+        AppSessionIntent.UnlockRequested -> next(state.requestingUnlock())
+        is AppSessionIntent.ResolutionSelected -> next(state.selectingResolution(intent.code))
+        AppSessionIntent.ResolutionConfirmed -> next(state.confirmingResolution())
+        AppSessionIntent.ConfirmationDismissed -> Next(state.dismissingConfirmation())
+        AppSessionIntent.MigrationStatusRequested -> next(state.requestingMigrationStatus())
+        AppSessionIntent.MigrationStatusClosed -> Next(state.closingMigrationStatus())
+        is AppSessionIntent.LateFailureNoticeDismissed -> Next(dismissNotice(state, intent.shownCount))
+        is ReadinessReceived -> Next(state.receivingReadiness(intent.readiness))
+        is ProtectionChanged -> Next(state.changingProtection(intent.isEnabled))
+        is LateFailureCountChanged -> Next(state.copy(lateFailureCount = intent.count))
+        is UnlockFinished -> next(state.finishingAuthentication(intent.result))
+        is BiometryKindRead -> Next(state.copy(lock = state.lock.copy(biometryKind = intent.kind)))
+        ResolutionFailed -> Next(state.failingResolution())
+    }
+
+    /**
+     * 套用場景階段的改變，回到前景時一併重新讀取生物辨識種類，並補讀之前讀取失敗的帳本內容
+     *
+     * 資料可以使用之前不補讀：建立查詢會開啟資料庫
+     *
+     * @param state 目前的狀態
+     * @param scenePhase 目前的場景階段
+     * @return 新的狀態與要啟動的副作用
+     */
+    private fun changeScenePhase(
+        state: AppSessionState,
+        scenePhase: SessionScenePhase,
+    ): Next<AppSessionState, AppSessionIntent, AppSessionOutput> {
+        val step = state.changingScenePhase(scenePhase)
+        if (scenePhase != SessionScenePhase.ACTIVE) return next(step)
+
+        val refresh = mutableListOf(effects.readBiometry())
+        if (state.phase == LaunchPhase.DataAvailable) refresh += effects.reloadAfterFailures()
+        return next(step, refresh)
+    }
+
+    /**
+     * 把一步規則的結果交給 Store
+     *
+     * @param step 規則的結果
+     * @param before 要先啟動的其他副作用
+     * @return 新的狀態與要啟動的副作用
+     */
+    private fun next(
+        step: SessionStep,
+        before: List<Effect<AppSessionIntent>> = emptyList(),
+    ): Next<AppSessionState, AppSessionIntent, AppSessionOutput> =
+        Next(step.state, effects = before + listOfNotNull(step.action?.let(effects::perform)))
+
+    /**
+     * 記下使用者看過的失敗數量
+     *
+     * @param state 目前的狀態
+     * @param shownCount 顯示通知時的總數
+     * @return 新的狀態；已經看過的數量不會減少
+     */
+    private fun dismissNotice(state: AppSessionState, shownCount: Long): AppSessionState = state.copy(
+        dismissedLateFailureCount = maxOf(state.dismissedLateFailureCount, minOf(shownCount, state.lateFailureCount)),
+    )
+}

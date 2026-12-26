@@ -5,44 +5,28 @@
 //  Created by Leo Ho on 2026/10/5.
 //
 
-import ComposableArchitecture
+import Foundation
+import LeoKit
 import SnapshotTesting
 import SwiftUI
 import Testing
+import UIKit
 
 @testable import BuyLedger
 
-/// Orders 窄版清單與寬版清單欄的快照測試，涵蓋多選模式
+/// Orders 窄版清單與寬版清單欄的快照測試，涵蓋多選模式、深色外觀與最大字級
 @MainActor
-@Suite(.dependencies(TestEnvironment.fixDateEnvironment))
 struct SnapshotOrdersTests {
 
     /// 驗證 iPhone 寬度的訂單清單載入全部範例訂單後，畫面符合基準圖
+    // spectra-scenario: leokit-adoption / A component that other screens still use
     @Test
     func ordersCompactView_一般訂單清單_符合基準圖() {
         // Given
-        var state = OrdersFeature.State(orders: LedgerOrder.sampleOrders)
-        state.refreshDateContext(
-            now: TestEnvironment.fixedNow,
-            calendar: TestEnvironment.fixedCalendar()
-        )
-        state.load.$hasLoaded.withLock {
-            $0 = true
-        }
+        let viewState = OrderListViewState.makeSample(orders: LedgerOrder.sampleOrders)
 
         // When
-        let view = NavigationStack {
-            OrdersCompactView(
-                store: Store(initialState: state) {
-                    OrdersFeature()
-                },
-                language: .traditionalChinese
-            )
-        }
-            .environment(\.locale, AppLanguage.traditionalChinese.locale)
-            .environment(\.horizontalSizeClass, .compact)
-            .environment(\.verticalSizeClass, .regular)
-            .frame(width: 393, height: 852)
+        let view = makeCompactView(viewState)
 
         // Then
         assertSnapshot(of: view, as: .image)
@@ -60,87 +44,41 @@ struct SnapshotOrdersTests {
                 tier: .vip
             ),
             status: .shipping,
-            currency: .twd,
             date: TestEnvironment.fixedNow,
-            items: [LedgerOrderItem(name: "示範商品", quantity: 1, unitPrice: 1_000)],
+            items: [LedgerOrderItem(id: UUID(1), name: "示範商品", quantity: 1, unitPrice: 1_000)],
             itemCost: 600,
-            domesticShipping: 0,
-            internationalShipping: 0,
-            foreignDomesticShipping: 0,
             chargedAmount: 1_000,
-            cardlessDeductionAmount: 0,
-            cardlessSupplementAmount: 0,
-            orderSource: "蝦皮",
             categories: ["aespa Lemonade QQ 音樂限定禮包"],
-            paymentMethod: "信用卡",
-            notes: "",
-            reconciliationStatus: "",
-            campaignNames: [],
-            paymentReceiptStatus: .pending,
-            photos: [],
-            mergedSourceIDs: []
+            paymentMethod: "信用卡"
         )
-
-        var state = OrdersFeature.State(orders: [longOrder])
-        state.refreshDateContext(
-            now: TestEnvironment.fixedNow,
-            calendar: TestEnvironment.fixedCalendar()
-        )
-        state.load.$hasLoaded.withLock {
-            $0 = true
-        }
+        let viewState = OrderListViewState.makeSample(orders: [longOrder])
 
         // When
-        let view = NavigationStack {
-            OrdersCompactView(
-                store: Store(initialState: state) {
-                    OrdersFeature()
-                },
-                language: .traditionalChinese
-            )
-        }
-            .environment(\.locale, AppLanguage.traditionalChinese.locale)
-            .environment(\.horizontalSizeClass, .compact)
-            .environment(\.verticalSizeClass, .regular)
-            .frame(width: 393, height: 852)
+        let view = makeCompactView(viewState)
 
         // Then
         assertSnapshot(of: view, as: .image)
     }
 
     /// 驗證窄版清單中同一天的三筆訂單共用一張日期卡片，另一天的一筆獨立成卡，畫面符合基準圖
+    // spectra-scenario: order-row-summary / A row in a list grouped by day
     @Test
     func ordersCompactView_同日三筆與他日一筆_符合基準圖() {
         // Given
         let now = TestEnvironment.fixedNow
         let yesterday = now.addingTimeInterval(-24 * 60 * 60)
-        var state = OrdersFeature.State(orders: [
-            Self.makeGroupedOrder(id: "BL-GROUP-0001", customer: "小美", date: now),
-            Self.makeGroupedOrder(id: "BL-GROUP-0002", customer: "阿凱", date: now),
-            Self.makeGroupedOrder(id: "BL-GROUP-0003", customer: "小安", date: now),
-            Self.makeGroupedOrder(id: "BL-GROUP-0004", customer: "Mika", date: yesterday),
-        ])
-        state.refreshDateContext(
-            now: TestEnvironment.fixedNow,
-            calendar: TestEnvironment.fixedCalendar()
+        let viewState = OrderListViewState.makeSample(
+            orders: [
+                makeGroupedOrder(id: "BL-GROUP-0001", customer: "小美", date: now),
+                makeGroupedOrder(id: "BL-GROUP-0002", customer: "阿凱", date: now),
+                makeGroupedOrder(id: "BL-GROUP-0003", customer: "小安", date: now),
+                makeGroupedOrder(id: "BL-GROUP-0004", customer: "Mika", date: yesterday),
+            ],
+            now: now
         )
-        state.load.$hasLoaded.withLock {
-            $0 = true
-        }
 
         // When
-        let view = NavigationStack {
-            OrdersCompactView(
-                store: Store(initialState: state) {
-                    OrdersFeature()
-                },
-                language: .traditionalChinese
-            )
-        }
-            .environment(\.locale, AppLanguage.traditionalChinese.locale)
-            .environment(\.horizontalSizeClass, .compact)
-            .environment(\.verticalSizeClass, .regular)
-            .frame(width: 393, height: 852)
+        let view = makeCompactView(viewState)
 
         // Then
         assertSnapshot(of: view, as: .image)
@@ -152,30 +90,14 @@ struct SnapshotOrdersTests {
     @Test
     func ordersCompactView_多選模式_顯示勾選與工具列() {
         // Given
-        var state = OrdersFeature.State(orders: LedgerOrder.sampleOrders)
-        state.refreshDateContext(
-            now: TestEnvironment.fixedNow,
-            calendar: TestEnvironment.fixedCalendar()
+        let viewState = OrderListViewState.makeSample(
+            orders: LedgerOrder.sampleOrders,
+            isSelecting: true,
+            selectedOrderIDs: ["BL-2604-018"]
         )
-        state.load.$hasLoaded.withLock {
-            $0 = true
-        }
-        state.list.isSelecting = true
-        state.list.selectedOrderIDs = [LedgerOrder.sampleOrders[0].id]
 
         // When
-        let view = NavigationStack {
-            OrdersCompactView(
-                store: Store(initialState: state) {
-                    OrdersFeature()
-                },
-                language: .traditionalChinese
-            )
-        }
-            .environment(\.locale, AppLanguage.traditionalChinese.locale)
-            .environment(\.horizontalSizeClass, .compact)
-            .environment(\.verticalSizeClass, .regular)
-            .frame(width: 393, height: 852)
+        let view = makeCompactView(viewState)
 
         // Then
         assertSnapshot(of: view, as: .image(drawHierarchyInKeyWindow: true))
@@ -190,33 +112,110 @@ struct SnapshotOrdersTests {
     @Test
     func ordersView_寬版清單欄多選模式_顯示選取列() {
         // Given
-        var state = OrdersFeature.State(orders: LedgerOrder.sampleOrders)
-        state.refreshDateContext(
-            now: TestEnvironment.fixedNow,
-            calendar: TestEnvironment.fixedCalendar()
+        let viewState = OrderListViewState.makeSample(
+            orders: LedgerOrder.sampleOrders,
+            isSelecting: true,
+            selectedOrderIDs: ["BL-2604-018"]
         )
-        state.load.$hasLoaded.withLock {
-            $0 = true
-        }
-        state.list.isSelecting = true
-        state.list.selectedOrderIDs = [LedgerOrder.sampleOrders[0].id]
 
         // When
-        let view = NavigationStack {
-            OrdersRegularListContent(
-                store: Store(initialState: state) {
-                    OrdersFeature()
-                },
-                language: .traditionalChinese
-            )
-        }
-            .environment(\.locale, AppLanguage.traditionalChinese.locale)
-            .environment(\.horizontalSizeClass, .regular)
-            .environment(\.verticalSizeClass, .regular)
+        let view = makeRegularListContent(viewState)
             .frame(width: 320, height: 768)
 
         // Then
         assertSnapshot(of: view, as: .image)
+    }
+
+    /// 驗證訂單列的類別在沒有名稱或只有空白時不顯示標籤，有多個時以頓號串接成一個標籤，畫面符合基準圖
+    // spectra-scenario: order-row-summary / Category absent
+    // spectra-scenario: order-row-summary / Category absent / category rendering by value
+    // spectra-scenario: order-row-summary / Category present
+    @Test
+    func orderRowView_沒有類別與多個類別_有名稱才顯示標籤() {
+        // Given
+        let categories: [[String]] = [[], ["   "], ["服飾"], ["服飾", "美妝"]]
+        let contents = categories.map { names in
+            OrderRowContent(
+                LedgerOrder.fixture(
+                    date: TestEnvironment.fixedNow,
+                    items: [
+                        LedgerOrderItem(id: UUID(1), name: "示範商品", quantity: 1, unitPrice: 1_000),
+                    ],
+                    categories: names
+                )
+            )
+        }
+
+        // When
+        let view = VStack(spacing: LKSpacing.spacing12) {
+            ForEach(contents.indices, id: \.self) { index in
+                OrderRowView(content: contents[index])
+            }
+        }
+        .padding(LKSpacing.spacing16)
+        .frame(width: 393)
+        .background(LKColor.bgCanvas)
+        .environment(\.locale, AppLanguage.traditionalChinese.locale)
+
+        // Then
+        assertSnapshot(of: view, as: .image)
+    }
+
+    /// 驗證深色外觀與最大字級時，訂單列的狀態、金額與類別都看得到，畫面符合基準圖
+    ///
+    /// - Note: 訂單涵蓋部分到貨、已交付、已取消與出貨中，其中一筆虧損
+    /// - Note: 最大字級的列改為上下排列，高度加到 5000 露出完整列表；第一筆的金額換成原本大小放不下一行的數字
+    ///
+    /// - Parameter variant: 要驗證的外觀與字級
+    @Test("訂單清單的深色外觀與最大字級", arguments: AppearanceVariant.allCases)
+    func ordersCompactView_不同外觀與字級_文字都看得到(variant: AppearanceVariant) {
+        // Given
+        let viewState = OrderListViewState.makeSample(
+            orders: makeStatusOrders(
+                firstAmount: variant == .largestText ? 12_345_678_901 : 12_800
+            ),
+            now: TestEnvironment.fixedNow
+        )
+
+        // When
+        let view = makeCompactView(
+            viewState,
+            height: variant.height(regular: 1_200, largest: 5_000)
+        )
+            .environment(\.colorScheme, variant.colorScheme)
+            .environment(\.dynamicTypeSize, variant.dynamicTypeSize)
+
+        // Then
+        assertSnapshot(
+            of: view,
+            as: .image(traits: UITraitCollection(userInterfaceStyle: variant.interfaceStyle)),
+            named: variant.rawValue
+        )
+    }
+
+    /// 驗證寬版清單欄在深色外觀進入多選時，篩選鈕、勾選圖示與訂單卡片都看得到，畫面符合基準圖
+    ///
+    /// - Note: 只拍清單欄，高度加到 1200 露出全部訂單
+    @Test
+    func ordersView_寬版清單欄深色外觀_文字都看得到() {
+        // Given
+        let viewState = OrderListViewState.makeSample(
+            orders: makeStatusOrders(),
+            now: TestEnvironment.fixedNow,
+            isSelecting: true,
+            selectedOrderIDs: ["BL-STATUS-0001"]
+        )
+
+        // When
+        let view = makeRegularListContent(viewState)
+            .environment(\.colorScheme, .dark)
+            .frame(width: 320, height: 1_200)
+
+        // Then
+        assertSnapshot(
+            of: view,
+            as: .image(traits: UITraitCollection(userInterfaceStyle: .dark))
+        )
     }
 
     /// 驗證寬版清單欄在最大輔助字級時，篩選膠囊不重疊，畫面符合基準圖
@@ -228,28 +227,28 @@ struct SnapshotOrdersTests {
     @Test
     func ordersView_寬版清單欄最大輔助字級_符合基準圖() {
         // Given
-        var state = OrdersFeature.State(orders: LedgerOrder.sampleOrders)
-        state.refreshDateContext(
-            now: TestEnvironment.fixedNow,
-            calendar: TestEnvironment.fixedCalendar()
-        )
-        state.load.$hasLoaded.withLock {
-            $0 = true
-        }
+        let viewState = OrderListViewState.makeSample(orders: LedgerOrder.sampleOrders)
 
         // When
-        let view = NavigationStack {
-            OrdersRegularListContent(
-                store: Store(initialState: state) {
-                    OrdersFeature()
-                },
-                language: .traditionalChinese
-            )
-        }
-            .environment(\.locale, AppLanguage.traditionalChinese.locale)
-            .environment(\.horizontalSizeClass, .regular)
-            .environment(\.verticalSizeClass, .regular)
+        let view = makeRegularListContent(viewState)
             .environment(\.dynamicTypeSize, .accessibility5)
+            .frame(width: 320, height: 768)
+
+        // Then
+        assertSnapshot(of: view, as: .image)
+    }
+
+    /// 驗證寬版清單欄選取一筆訂單時，那一列沒有底色，外觀和其他列相同，畫面符合基準圖
+    ///
+    /// - Note: 選取特徵由 `OrdersRegularColumnScopeUITests` 守
+    // spectra-scenario: navigation-path-integrity / The selected order row looks like the other rows
+    @Test
+    func ordersView_寬版清單欄選取一筆訂單_選取的列沒有底色() {
+        // Given
+        let viewState = OrderListViewState.makeSample(orders: LedgerOrder.sampleOrders)
+
+        // When
+        let view = makeRegularListContent(viewState, selectedOrderID: "BL-2604-018")
             .frame(width: 320, height: 768)
 
         // Then
@@ -263,22 +262,13 @@ struct SnapshotOrdersTests {
     @Test
     func ordersView_大尺寸iPhone橫向_分欄顯示清單與整合篩選鈕() {
         // Given
-        var state = OrdersFeature.State(orders: LedgerOrder.sampleOrders)
-        state.refreshDateContext(
-            now: TestEnvironment.fixedNow,
-            calendar: TestEnvironment.fixedCalendar()
-        )
-        state.load.$hasLoaded.withLock {
-            $0 = true
-        }
+        let viewState = OrderListViewState.makeSample(orders: LedgerOrder.sampleOrders)
+        let coordinator = makeCoordinator(viewState)
+        coordinator.open()
 
         // When
-        let view = OrdersView(
-            store: Store(initialState: state) {
-                OrdersFeature()
-            },
-            language: .traditionalChinese
-        )
+        let view = OrdersView(language: .traditionalChinese)
+            .environment(coordinator)
             .environment(\.locale, AppLanguage.traditionalChinese.locale)
             .environment(\.horizontalSizeClass, .regular)
             .environment(\.verticalSizeClass, .compact)
@@ -289,9 +279,143 @@ struct SnapshotOrdersTests {
     }
 }
 
+// MARK: - Nested Types
+
+extension SnapshotOrdersTests {
+
+    /// 訂單清單要驗證的外觀與字級
+    enum AppearanceVariant: String, CaseIterable, Sendable {
+
+        /// 深色外觀，字級不變
+        case dark
+
+        /// 支援範圍內最大的字級 (AX3)，淺色外觀
+        case largestText
+
+        /// 顏色的外觀
+        var colorScheme: ColorScheme {
+            self == .dark ? .dark : .light
+        }
+
+        /// 解析動態色彩時使用的外觀
+        var interfaceStyle: UIUserInterfaceStyle {
+            self == .dark ? .dark : .light
+        }
+
+        /// 文字大小
+        var dynamicTypeSize: DynamicTypeSize {
+            self == .largestText ? .accessibility3 : .large
+        }
+
+        /// 取得看得到整個畫面內容的高度
+        ///
+        /// - Parameters:
+        ///   - regular: 一般字級的高度
+        ///   - largest: 最大字級的高度
+        /// - Returns: 這個字級使用的高度
+        func height(regular: CGFloat, largest: CGFloat) -> CGFloat {
+            self == .largestText ? largest : regular
+        }
+    }
+}
+
 // MARK: - Private Method
 
 private extension SnapshotOrdersTests {
+
+    /// 以固定的值建立 iPhone 直向的訂單清單
+    ///
+    /// - Parameters:
+    ///   - viewState: 清單顯示的值
+    ///   - height: 畫面高度
+    /// - Returns: 正體中文、寬 393 的清單
+    func makeCompactView(
+        _ viewState: OrderListViewState,
+        height: CGFloat = 852
+    ) -> some View {
+        NavigationStack {
+            OrdersCompactView(
+                selection: ListSelection(read: { nil }, write: { _ in }),
+                host: OrderListStoreFactory.Handle(fixed: viewState).host,
+                send: { _ in },
+                language: .traditionalChinese
+            )
+        }
+            .environment(\.locale, AppLanguage.traditionalChinese.locale)
+            .environment(\.horizontalSizeClass, .compact)
+            .environment(\.verticalSizeClass, .regular)
+            .frame(width: 393, height: height)
+    }
+
+    /// 以固定的值建立寬版的訂單清單欄
+    ///
+    /// - Parameters:
+    ///   - viewState: 清單顯示的值
+    ///   - selectedOrderID: 詳情正在顯示的訂單；沒有選取時為 `nil`
+    /// - Returns: 正體中文、尺寸分類都是 `.regular` 的清單欄
+    func makeRegularListContent(
+        _ viewState: OrderListViewState,
+        selectedOrderID: LedgerOrder.ID? = nil
+    ) -> some View {
+        NavigationStack {
+            OrdersRegularListContent(
+                selection: ListSelection(read: { selectedOrderID }, write: { _ in }),
+                host: OrderListStoreFactory.Handle(fixed: viewState).host,
+                send: { _ in },
+                language: .traditionalChinese
+            )
+        }
+            .environment(\.locale, AppLanguage.traditionalChinese.locale)
+            .environment(\.horizontalSizeClass, .regular)
+            .environment(\.verticalSizeClass, .regular)
+    }
+
+    /// 建立清單顯示固定內容的 Coordinator
+    ///
+    /// - Parameter viewState: 清單顯示的值
+    /// - Returns: 還沒開始讀取清單的 Coordinator
+    func makeCoordinator(_ viewState: OrderListViewState) -> OrdersCoordinator {
+        var factories = AppStoreFactories.previewValue
+        factories.orderList = OrderListStoreFactory(make: {
+            OrderListStoreFactory.Handle(fixed: viewState)
+        })
+        return OrdersCoordinator(
+            factories: factories,
+            photoService: .previewValue,
+            photoLoader: .fixed(photosByHash: [:]),
+            navigate: { _ in }
+        )
+    }
+
+    /// 建立各種狀態與正負獲利的訂單，分在兩天
+    ///
+    /// - Parameter firstAmount: 第一筆訂單的收款金額
+    /// - Returns: 部分到貨、已交付、已取消與出貨中各一筆，已取消的一筆虧損
+    func makeStatusOrders(firstAmount: Decimal = 12_800) -> [LedgerOrder] {
+        let now = TestEnvironment.fixedNow
+        let yesterday = now.addingTimeInterval(-24 * 60 * 60)
+        let examples: [(id: String, status: OrderStatus, date: Date, chargedAmount: Decimal)] = [
+            ("BL-STATUS-0001", .partiallyArrived, now, firstAmount),
+            ("BL-STATUS-0002", .delivered, now, 1_234_567),
+            ("BL-STATUS-0003", .cancelled, yesterday, 500),
+            ("BL-STATUS-0004", .shipping, yesterday, 1_000),
+        ]
+        return examples.map { example in
+            LedgerOrder.fixture(
+                id: example.id,
+                customer: LedgerCustomer(name: "林書宇", initials: "SY", tier: .vip),
+                status: example.status,
+                date: example.date,
+                items: [
+                    LedgerOrderItem(id: UUID(1), name: "示範商品", quantity: 2, unitPrice: 1_000),
+                ],
+                itemCost: 600,
+                chargedAmount: example.chargedAmount,
+                categories: ["aespa Lemonade QQ 音樂限定禮包"],
+                paymentMethod: "信用卡"
+            )
+        }
+    }
 
     /// 建立窄版清單快照用的訂單，只設定列表顯示與日期分組所需的欄位
     ///
@@ -300,30 +424,17 @@ private extension SnapshotOrdersTests {
     ///   - customer: 客戶名稱
     ///   - date: 訂購日期
     /// - Returns: 窄版清單快照使用的訂單
-    static func makeGroupedOrder(id: String, customer: String, date: Date) -> LedgerOrder {
+    func makeGroupedOrder(id: String, customer: String, date: Date) -> LedgerOrder {
         LedgerOrder.fixture(
             id: id,
             customer: LedgerCustomer(name: customer, initials: "AB", tier: .vip),
             status: .shipping,
-            currency: .twd,
             date: date,
-            items: [LedgerOrderItem(name: "示範商品", quantity: 1, unitPrice: 1_000)],
+            items: [LedgerOrderItem(id: UUID(1), name: "示範商品", quantity: 1, unitPrice: 1_000)],
             itemCost: 600,
-            domesticShipping: 0,
-            internationalShipping: 0,
-            foreignDomesticShipping: 0,
             chargedAmount: 1_000,
-            cardlessDeductionAmount: 0,
-            cardlessSupplementAmount: 0,
-            orderSource: "蝦皮",
             categories: ["示範類別"],
-            paymentMethod: "信用卡",
-            notes: "",
-            reconciliationStatus: "",
-            campaignNames: [],
-            paymentReceiptStatus: .pending,
-            photos: [],
-            mergedSourceIDs: []
+            paymentMethod: "信用卡"
         )
     }
 }

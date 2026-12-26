@@ -5,10 +5,11 @@
 //  Created by Leo Ho on 2026/10/16.
 //
 
-import ComposableArchitecture
 import Foundation
 
-/// 五種主檔與訂單來源設定，以及引用訂單的操作入口；正式實作在 `liveValue`、Preview 在 `previewValue`、測試預設值在 `testValue`
+/// 五種主檔與訂單來源設定，以及引用訂單的操作入口
+///
+/// `swiftData(database:)` 是只讀寫 SwiftData 的一組，供資料遷移使用
 struct LookupService: Sendable {
 
     // MARK: - Properties
@@ -181,76 +182,6 @@ extension LookupService {
     ) async throws(PersistenceError) -> LookupCatalog
 }
 
-// MARK: - DependencyKey
-
-extension LookupService: DependencyKey {
-
-    /// 正式 App 讀寫主要來源的資料庫，寫入另外在另一個資料庫重做一次
-    ///
-    /// - Note: 必須是 computed property，測試才能用 `withDependencies` 換掉資料庫相依
-    static var liveValue: Self {
-        @Dependency(\.buyLedgerDatabase) var database
-        @Dependency(\.ledgerMirroring) var mirroring
-        guard let mirroring else {
-            // 只讀寫 SwiftData 時，寫入會在下次對齊時被共用資料庫的內容取代
-            fatalError("ledgerMirroring must be injected before LookupService.liveValue is used.")
-        }
-        return LookupMirror(database: database, mirroring: mirroring).service
-    }
-
-    #if DEBUG
-
-    /// Preview 使用各 Service 共用、只存在記憶體的資料庫執行主檔操作
-    static var previewValue: Self {
-        assert(
-            RuntimeEnvironment.allowsPreviewStub,
-            "LookupService.previewValue 只能在 Preview、UI Test 或單元測試中使用"
-        )
-        @Dependency(\.buyLedgerDatabase) var database
-        return .swiftData(database: database)
-    }
-
-    #endif
-
-    /// 每個操作都必須由測試明確覆寫，未覆寫的呼叫會回報失敗
-    static var testValue: Self {
-        let emptyFeeItemWrite = FeeItemWriteOutcome.written(
-            FeeItemWriteResult(catalog: LookupCatalog(), affectedOrders: [])
-        )
-        return Self(
-            fetchCatalog: unimplemented(
-                "LookupService.fetchCatalog",
-                placeholder: LookupCatalogReadResult(catalog: LookupCatalog(), failedKinds: [])
-            ),
-            addItem: unimplemented("LookupService.addItem", placeholder: LookupCatalog()),
-            removeItem: unimplemented("LookupService.removeItem", placeholder: LookupCatalog()),
-            renameItem: unimplemented("LookupService.renameItem", placeholder: nil),
-            countOrders: unimplemented("LookupService.countOrders", placeholder: 0),
-            applyPaymentMethodEdit: unimplemented(
-                "LookupService.applyPaymentMethodEdit",
-                placeholder: nil
-            ),
-            addFeeItem: unimplemented("LookupService.addFeeItem", placeholder: emptyFeeItemWrite),
-            removeFeeItem: unimplemented(
-                "LookupService.removeFeeItem",
-                placeholder: LookupCatalog()
-            ),
-            updateFeeItem: unimplemented(
-                "LookupService.updateFeeItem",
-                placeholder: emptyFeeItemWrite
-            ),
-            updateOrderSource: unimplemented(
-                "LookupService.updateOrderSource",
-                placeholder: .written(LookupCatalog())
-            ),
-            addAcceptedPaymentMethod: unimplemented(
-                "LookupService.addAcceptedPaymentMethod",
-                placeholder: LookupCatalog()
-            )
-        )
-    }
-}
-
 // MARK: - Internal Method
 
 extension LookupService {
@@ -403,16 +334,5 @@ private extension LookupService {
             return .rejected(.invalidValue(violation))
         }
         return try await write(normalized)
-    }
-}
-
-// MARK: - DependencyValues
-
-extension DependencyValues {
-
-    /// 供 Feature 以 `@Dependency(\.lookupService)` 取得的主檔 Service
-    var lookupService: LookupService {
-        get { self[LookupService.self] }
-        set { self[LookupService.self] = newValue }
     }
 }

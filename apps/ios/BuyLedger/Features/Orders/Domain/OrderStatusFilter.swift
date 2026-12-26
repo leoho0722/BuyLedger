@@ -8,7 +8,7 @@
 import Foundation
 
 /// 訂單列表可使用的狀態篩選
-enum OrderStatusFilter: Hashable {
+enum OrderStatusFilter: Hashable, Sendable {
 
     /// 顯示全部訂單
     case all
@@ -17,25 +17,22 @@ enum OrderStatusFilter: Hashable {
     ///
     /// - Parameter orderStatus: 要篩選的訂單狀態
     case status(OrderStatus)
+}
 
-    // MARK: - Properties
+// MARK: - Init
 
-    /// 第一階段訂單列表使用的篩選選項
-    static let orderBrowsingCases: [OrderStatusFilter] = [
-        .all,
-        .status(.quoting),
-        .status(.confirmed),
-        .status(.purchased),
-        .status(.shipping),
-        .status(.partiallyArrived),
-        .status(.arrived),
-        .status(.delivered),
-        .status(.pickedUp),
-        .status(.merged),
-    ]
+extension OrderStatusFilter {
 
-    /// 集運中訂單的快捷篩選
-    static let shipping = OrderStatusFilter.status(.shipping)
+    /// 由只列出的狀態建立
+    ///
+    /// - Parameter orderStatus: 只列出的訂單狀態；`nil` 代表全部
+    init(_ orderStatus: OrderStatus?) {
+        guard let orderStatus else {
+            self = .all
+            return
+        }
+        self = .status(orderStatus)
+    }
 }
 
 // MARK: - Computed Properties

@@ -134,6 +134,28 @@ extension DashboardScreen {
         )
     }
 
+    /// 點首頁開團卡中的開團，等待開團分頁的詳情就緒
+    ///
+    /// - Parameters:
+    ///   - campaignID: 開團編號
+    ///   - file: 失敗時回報的檔案位置
+    ///   - line: 失敗時回報的行號
+    /// - Returns: 已就緒的開團詳情
+    /// - Throws: 開團列無法點擊或詳情未就緒時丟出測試錯誤
+    @discardableResult
+    func openOngoingCampaign(
+        campaignID: String,
+        file: StaticString = #filePath,
+        line: UInt = #line
+    ) throws(UITestError) -> CampaignDetailScreen {
+        try revealOngoingCampaign(campaignID: campaignID, file: file, line: line)
+        try ongoingCampaignRow(campaignID: campaignID)
+            .tapAfterWaiting(in: app, file: file, line: line)
+        let detail = CampaignDetailScreen(app: app)
+        try detail.requireReady(file: file, line: line)
+        return detail
+    }
+
     /// 取首頁開團卡中指定編號的進行中開團列
     ///
     /// - Parameter campaignID: 開團編號
@@ -210,6 +232,23 @@ extension DashboardScreen {
     func kpiTile(_ kpi: BLAccessibilityID.Dashboard.KPI) -> XCUIElement {
         // 合併朗讀卡片在 XCUITest 歸為 `staticText`，故以 `any` 查詢
         app.descendants(matching: .any)[BLAccessibilityID.Dashboard.kpiTile(kpi)].firstMatch
+    }
+
+    /// 等待本月摘要卡的目標進度顯示指定的月目標
+    ///
+    /// - Parameters:
+    ///   - amount: 目標金額的顯示文字，例如「$80,000」
+    ///   - timeout: 等待目標進度顯示這個金額的秒數，立即判斷時傳 0
+    /// - Returns: 目標進度是否在逾時前以這個金額結尾
+    /// - Note: 前面的達成百分比隨種子資料改變，不比對
+    func hasMonthlyGoal(_ amount: String, timeout: TimeInterval = 10) -> Bool {
+        let progress = app.descendants(matching: .any)[
+            BLAccessibilityID.Dashboard.monthlyGoalProgress
+        ]
+        .firstMatch
+        return Polling.wait(timeout: timeout) {
+            progress.exists && progress.label.hasSuffix("/ \(amount)")
+        }
     }
 
     /// 取近期訂單中指定訂單編號的列

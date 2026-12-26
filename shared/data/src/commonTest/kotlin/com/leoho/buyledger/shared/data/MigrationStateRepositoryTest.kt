@@ -54,6 +54,26 @@ class MigrationStateRepositoryTest {
         assertEquals("failed", repository.value(MigrationMetaKey.IMPORT_LAST_OUTCOME).valueOrFail())
     }
 
+    // spectra-scenario: shared-ledger-database / Recording statistics
+    /** 驗證寫入遷移狀態與幣別快取時變更序號不變，清空帳本之後才前進 */
+    @Test
+    fun changes_寫入狀態與清空帳本_只有清空時變更序號前進() = runTest {
+        // Given
+        val handle = makeMemoryLedger().handle
+        val repository = MigrationStateRepository(handle)
+        val initialSequence = handle.changes.sequence.value
+
+        // When
+        repository.update(mapOf(MigrationMetaKey.IMPORT_LAST_OUTCOME to "completed")).valueOrFail()
+        CurrencyMetadataRepository(handle).replaceAll(emptyList(), Instant.fromEpochMilliseconds(0)).valueOrFail()
+        val sequenceAfterRecording = handle.changes.sequence.value
+        repository.clearLedgerTables().valueOrFail()
+
+        // Then
+        assertEquals(initialSequence, sequenceAfterRecording)
+        assertEquals(initialSequence + 1, handle.changes.sequence.value)
+    }
+
     // spectra-scenario: shared-ledger-database / Clearing after a failed import
     /** 驗證清空帳本時，連續失敗次數與問題都保留，帳本的資料表都是空的 */
     @Test

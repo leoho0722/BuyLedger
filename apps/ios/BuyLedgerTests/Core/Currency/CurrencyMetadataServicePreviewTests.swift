@@ -5,7 +5,6 @@
 //  Created by Leo Ho on 2026/10/23.
 //
 
-import ComposableArchitecture
 import Testing
 
 @testable import BuyLedger
@@ -19,13 +18,7 @@ struct CurrencyMetadataServicePreviewTests {
     @Test
     func previewValue_讀取幣別_回傳排序後的預設幣別() async throws {
         // Given
-        let database = TestContainerCreationLock.withLock {
-            BuyLedgerDatabaseKey.previewValue
-        }
-        let service = withDependencies {
-            $0.buyLedgerDatabase = database
-            $0.ledgerMirroring = nil
-        } operation: {
+        let service = TestContainerCreationLock.withLock {
             CurrencyMetadataService.previewValue
         }
 
@@ -38,22 +31,13 @@ struct CurrencyMetadataServicePreviewTests {
 
     /// 驗證 Preview 快取仍在七天期限內時，不重新抓取，也不讀取 API 金鑰或發出請求
     ///
-    /// - Throws: 讀取快取失敗時丟出持久化讀取錯誤
-    @Test(.dependencies(TestEnvironment.fixDateEnvironment))
+    /// - Throws: 讀取快取失敗，或讀取金鑰、發出請求時丟出錯誤
+    /// - Note: Preview 沒有 API 金鑰，網路替身也一律丟出錯誤，只要嘗試重新抓取就會丟出錯誤而不是回傳 `false`
+    @Test
     func previewValue_檢查快取_不重新抓取也不發出請求() async throws {
         // Given
         let ttl = 7.0 * 24 * 60 * 60
-        let httpClient = MockHTTPClient()
-        let configurationStore = MockAppConfigurationStore()
-        let database = TestContainerCreationLock.withLock {
-            BuyLedgerDatabaseKey.previewValue
-        }
-        let service = withDependencies {
-            $0.buyLedgerDatabase = database
-            $0.ledgerMirroring = nil
-            $0.httpClient = httpClient
-            $0.appConfigurationStore = configurationStore
-        } operation: {
+        let service = TestContainerCreationLock.withLock {
             CurrencyMetadataService.previewValue
         }
 
@@ -62,7 +46,5 @@ struct CurrencyMetadataServicePreviewTests {
 
         // Then
         #expect(isRefreshed == false)
-        #expect(httpClient.dataCallCount == 0)
-        #expect(configurationStore.stringCallCount == 0)
     }
 }

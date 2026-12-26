@@ -1,0 +1,26 @@
+//
+//  AiSummaryProviderCatalogTests.swift
+//  BuyLedgerTests
+//
+//  Created by Leo Ho on 2026/12/25.
+//
+
+import Testing
+
+/// 以現行的 `AISummaryProvider` 比對供應商目錄的案例表，共用模組的目錄比對同一份檔案
+struct AiSummaryProviderCatalogTests {
+
+    // spectra-scenario: ai-order-summary / The default configuration summarizes with Claude Haiku 5.5
+    /// 驗證供應商代碼、預設模型、候選模型與金鑰設定名稱和案例表相同
+    @Test("供應商目錄和案例表相同")
+    func allCases_供應商目錄案例表_和案例表相同() async {
+        // Given
+        let subject = AiSummaryProviderCatalogParity()
+
+        // When
+        let mismatch = await ParityFixtureLibrary.platformCases.mismatch(in: subject)
+
+        // Then
+        #expect(mismatch == nil)
+    }
+}

@@ -5,12 +5,16 @@
 //  Created by Leo Ho on 2026/10/8.
 //
 
+import LeoKit
 import SwiftUI
 
-/// 保留系統按壓高亮的訂單選擇列
+/// 保留系統按壓高亮的訂單選擇列，無障礙字級時標題在上、目前值在下
 struct OrderEditSelectionRow<Value: View>: View {
 
     // MARK: - Properties
+
+    /// Dynamic Type 尺寸，無障礙字級時標題與目前值改為上下排列
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
     /// 開啟對應選擇器的動作
     private let action: () -> Void
@@ -27,6 +31,9 @@ struct OrderEditSelectionRow<Value: View>: View {
     /// 選取值或尚未選取的提示
     private let value: Value
 
+    /// 一般字級時目前值折行後的對齊方式
+    private let valueAlignment: TextAlignment
+
     // MARK: - Init
 
     /// 建立選擇列，保留呼叫端的選取值呈現與無障礙文字
@@ -35,18 +42,21 @@ struct OrderEditSelectionRow<Value: View>: View {
     ///   - title: 列的本地化標題
     ///   - identifier: 原有的 UI 測試識別碼
     ///   - isEnabled: 選擇列是否可以點擊
+    ///   - valueAlignment: 一般字級時目前值折行後的對齊方式
     ///   - action: 點擊列時執行的動作
     ///   - value: 選取值或提示文字
     init(
         title: LocalizedStringKey,
         identifier: String,
         isEnabled: Bool = true,
+        valueAlignment: TextAlignment = .leading,
         action: @escaping () -> Void,
         @ViewBuilder value: () -> Value
     ) {
         self.title = title
         self.identifier = identifier
         self.isEnabled = isEnabled
+        self.valueAlignment = valueAlignment
         self.action = action
         self.value = value()
     }
@@ -67,25 +77,50 @@ struct OrderEditSelectionRow<Value: View>: View {
 
 private extension OrderEditSelectionRow {
 
-    /// 標題、目前值與裝飾性導覽箭頭
+    /// 標題、目前值與裝飾性導覽箭頭，無障礙字級時上下排列
     var rowLabel: some View {
-        HStack(spacing: BLSpacing.small) {
+        layout {
             Text(title)
-                .foregroundStyle(.primary)
+                .foregroundStyle(LKColor.textPrimary)
 
-            Spacer(minLength: BLSpacing.small)
+            if !dynamicTypeSize.isAccessibilitySize {
+                Spacer(minLength: LKSpacing.spacing8)
+            }
 
+            valueLabel
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        // 系統按鈕會把標籤染成強調色，以文字色為基準
+        .foregroundStyle(LKColor.textPrimary)
+        .contentShape(Rectangle())
+    }
+
+    /// 目前值與裝飾性導覽箭頭
+    var valueLabel: some View {
+        HStack(spacing: LKSpacing.spacing8) {
             value
-                .foregroundStyle(.blSecondaryLabel)
+                .multilineTextAlignment(
+                    dynamicTypeSize.isAccessibilitySize ? .leading : valueAlignment
+                )
+                .foregroundStyle(LKColor.textSecondary)
 
             Image(systemName: "chevron.right")
-                .font(BLTypographyStyle.caption.font.weight(.semibold))
-                .foregroundStyle(.tertiary)
+                .font(LKFont.labelSm)
+                .foregroundStyle(LKColor.textSecondary)
                 .accessibilityHidden(true)
         }
-        // 系統按鈕會把標籤染成強調色，以文字色為基準讓階層樣式維持原本的灰階
-        .foregroundStyle(.blLabel)
-        .contentShape(Rectangle())
+    }
+}
+
+// MARK: - Private Method
+
+private extension OrderEditSelectionRow {
+
+    /// 一般字級時標題與目前值橫排，無障礙字級時上下堆疊
+    var layout: AnyLayout {
+        dynamicTypeSize.isAccessibilitySize
+            ? AnyLayout(VStackLayout(alignment: .leading, spacing: LKSpacing.spacing4))
+            : AnyLayout(HStackLayout(spacing: LKSpacing.spacing8))
     }
 }
 

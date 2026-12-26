@@ -1,6 +1,7 @@
 package com.leoho.buyledger.shared.bridge
 
 import com.leoho.buyledger.shared.data.DatabaseHandle
+import com.leoho.buyledger.shared.data.LedgerAssemblyApi
 import com.leoho.buyledger.shared.data.LedgerStorageLocation
 import com.leoho.buyledger.shared.migration.FormulaReconciliation
 import com.leoho.buyledger.shared.migration.LandingJournal
@@ -26,6 +27,7 @@ import org.koin.dsl.module
  *
  * @return 遷移用物件的模組；[LegacyImportSession] 每次取用都新建立，其餘是單例
  */
+@OptIn(LedgerAssemblyApi::class)
 internal fun migrationModule(): Module = module {
     single<MigrationLedger> { makeMigrationLedger(handle = get(), location = get(), clock = get()) }
     single<LedgerReset> {

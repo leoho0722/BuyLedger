@@ -41,7 +41,6 @@ struct BLUITestConfigurationTests {
         #expect(configuration.shouldFailCampaignWrites == false)
     }
 
-    // spectra-scenario: ui-test-launch-harness / A launch without migration does not import
     /// 驗證兩種資料庫的遷移檔案都不在正式位置，而且彼此不同
     @Test
     func migrationFileLocations_各資料庫模式_不使用正式位置() {
@@ -56,6 +55,47 @@ struct BLUITestConfigurationTests {
 
         // Then
         #expect(Set(locations + [MigrationFileLocations.production.rootDirectory]).count == 3)
+    }
+
+    /// 驗證沒有帶設定旗標時，啟動時的使用者設定是預設值
+    @Test
+    func initialSettings_沒有帶設定旗標_使用預設值() {
+        // Given
+        let configuration = BLUITestConfiguration(arguments: ["-BLUITest"])
+
+        // When
+        let settings = configuration.initialSettings
+
+        // Then
+        #expect(settings == .default)
+    }
+
+    /// 驗證設定旗標各自改變一項使用者設定，其他項目維持預設值
+    @Test
+    func initialSettings_帶設定旗標_改變指定的項目() {
+        // Given
+        let configuration = BLUITestConfiguration(
+            arguments: [
+                "-BLUITest",
+                "-BLUITestLanguage", "english",
+                "-BLUITestDefaultCurrency", "JPY",
+                "-BLUITestMonthlyGoal", "50000",
+                "-BLUITestAiSummary",
+                "-BLUITestAppLockEnabled",
+            ]
+        )
+        var expected = SettingsSnapshot.default
+        expected.language = .english
+        expected.defaultCurrency = .jpy
+        expected.monthlyProfitGoalTWD = 50_000
+        expected.isAISummaryEnabled = true
+        expected.isBiometricUnlockEnabled = true
+
+        // When
+        let settings = configuration.initialSettings
+
+        // Then
+        #expect(settings == expected)
     }
 
     /// 驗證帶入保留動畫旗標時，設定要求保留 UIView 動畫
@@ -82,6 +122,35 @@ struct BLUITestConfigurationTests {
 
         // Then
         #expect(configuration.shouldKeepViewAnimations == false)
+    }
+
+    /// 驗證只有 UI 測試而且沒有指定資料遷移時，種子資料直接寫進共用資料庫；一般啟動不寫種子資料
+    ///
+    /// - Parameters:
+    ///   - arguments: App 啟動參數
+    ///   - expected: 預期是否直接寫進共用資料庫
+    @Test(
+        "只有沒有指定資料遷移的 UI 測試直接寫進共用資料庫",
+        arguments: [
+            ([], false),
+            (["-BLUITestMigration", "switched"], false),
+            (["-BLUITest"], true),
+            (["-BLUITest", "-BLUITestMigration", "switched"], false),
+            (["-BLUITest", "-BLUITestMigration", "notSwitched"], false),
+        ] as [([String], Bool)]
+    )
+    func shouldSeedSharedDatabase_各種啟動_只有沒指定遷移的UI測試直接寫入(
+        arguments: [String],
+        expected: Bool
+    ) {
+        // Given
+        let configuration = BLUITestConfiguration(arguments: arguments)
+
+        // When
+        let shouldSeedSharedDatabase = configuration.shouldSeedSharedDatabase
+
+        // Then
+        #expect(shouldSeedSharedDatabase == expected)
     }
 
     /// 驗證沒有任何啟動參數時，UI 測試停用，其餘設定皆為預設值
@@ -111,10 +180,12 @@ struct BLUITestConfigurationTests {
         #expect(configuration.biometricScenario == .success)
         #expect(configuration.persistenceMode == .inMemory)
         #expect(configuration.shouldResetPersistentStore == false)
-        #expect(configuration.migration == .switched)
+        #expect(configuration.migration == nil)
+        #expect(configuration.shouldSeedSharedDatabase == false)
         #expect(configuration.shouldKeepViewAnimations == false)
     }
 
+    // spectra-scenario: ui-test-launch-harness / UI test launch activates the harness
     /// 驗證啟動參數含執行檔路徑與 `-BLUITest` 時，啟用 UI 測試設定
     @Test
     func init_帶測試旗標_啟用測試設定() {
@@ -182,10 +253,43 @@ struct BLUITestConfigurationTests {
         #expect(configuration.defaultCurrencyCode == "JPY")
         #expect(configuration.monthlyProfitGoalTWD == 80_000)
         #expect(configuration.migration == .notSwitched)
+        #expect(configuration.persistenceMode == .persistent)
         #expect(configuration.shouldKeepViewAnimations)
     }
 
-    /// 驗證只有沒有要求重設也沒有關閉遷移的重新啟動，才沿用上一次啟動留下的遷移檔案
+    /// 驗證切換要中止時一律使用檔案資料庫，其他啟動照參數指定
+    ///
+    /// - Parameters:
+    ///   - arguments: 接在測試旗標之後的啟動參數
+    ///   - expected: 預期的儲存方式
+    @Test(
+        "切換要中止時一律使用檔案資料庫",
+        arguments: [
+            ([], .inMemory),
+            (["-BLUITestPersistence", "persistent"], .persistent),
+            (["-BLUITestMigration", "switched"], .inMemory),
+            (["-BLUITestMigration", "notSwitched"], .persistent),
+            (
+                ["-BLUITestPersistence", "inMemory", "-BLUITestMigration", "notSwitched"],
+                .persistent
+            ),
+        ] as [([String], BLUITestPersistenceMode)]
+    )
+    func persistenceMode_各種啟動_切換要中止時一律是檔案(
+        arguments: [String],
+        expected: BLUITestPersistenceMode
+    ) {
+        // Given
+        let configuration = BLUITestConfiguration(arguments: ["-BLUITest"] + arguments)
+
+        // When
+        let persistenceMode = configuration.persistenceMode
+
+        // Then
+        #expect(persistenceMode == expected)
+    }
+
+    /// 驗證只有沒有要求重設也沒有要求切換中止的重新啟動，才沿用上一次啟動留下的遷移檔案
     ///
     /// - Parameters:
     ///   - arguments: App 啟動參數
@@ -206,18 +310,11 @@ struct BLUITestConfigurationTests {
                     "-BLUITest", "-BLUITestPersistence", "persistent",
                     "-BLUITestMigration", "notSwitched",
                 ],
-                false
-            ),
-            (
-                [
-                    "-BLUITest", "-BLUITestPersistence", "persistent",
-                    "-BLUITestMigration", "disabled",
-                ],
                 true
             ),
         ] as [([String], Bool)]
     )
-    func shouldRemoveMigrationFiles_各種啟動_只在沒有重設或關閉時沿用(
+    func shouldRemoveMigrationFiles_各種啟動_只在沒有重設或中止時沿用(
         arguments: [String],
         isRemoved: Bool
     ) {
@@ -258,7 +355,9 @@ struct BLUITestConfigurationTests {
         #expect(configuration.loadFailure == BLUITestLoadFailure.none)
     }
 
-    /// 驗證訂單與匯率的延遲失敗各自採用啟動參數指定的秒數
+    // spectra-scenario: ui-test-launch-harness / The read delay comes from the launch options
+    // spectra-scenario: ui-test-launch-harness / The read delay comes from the launch options / launch arguments for a delayed read
+    /// 驗證訂單每次失敗、訂單只有第一次失敗與匯率的延遲各自採用啟動參數指定的秒數
     ///
     /// - Parameter scenario: 延遲情境、秒數字串與字面值指定的預期延遲
     @Test(arguments: [
@@ -266,6 +365,11 @@ struct BLUITestConfigurationTests {
             loadFailure: "ordersDelayed",
             readDelaySeconds: "8",
             expectedReadDelay: .seconds(8)
+        ),
+        ReadDelayCase(
+            loadFailure: "ordersFirstReadOnly",
+            readDelaySeconds: "20",
+            expectedReadDelay: .seconds(20)
         ),
         ReadDelayCase(
             loadFailure: "exchangeRatesDelayed",

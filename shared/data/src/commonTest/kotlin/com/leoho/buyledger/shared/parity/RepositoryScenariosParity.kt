@@ -2,20 +2,31 @@
 
 package com.leoho.buyledger.shared.parity
 
+import com.leoho.buyledger.shared.coremodel.Campaign
+import com.leoho.buyledger.shared.coremodel.LedgerOrder
+import com.leoho.buyledger.shared.coremodel.LookupCatalog
 import com.leoho.buyledger.shared.coremodel.PaymentMethodFlags
+import com.leoho.buyledger.shared.coremodel.PaymentMethodInfo
 import com.leoho.buyledger.shared.coremodel.compareCodePoints
+import com.leoho.buyledger.shared.coremodel.nameKey
 import com.leoho.buyledger.shared.data.CampaignRepository
+import com.leoho.buyledger.shared.data.CampaignSaveOutcome
 import com.leoho.buyledger.shared.data.DatabaseHandle
 import com.leoho.buyledger.shared.data.LedgerLifecycleApi
 import com.leoho.buyledger.shared.data.LedgerStorageLocation
 import com.leoho.buyledger.shared.data.LookupRepository
 import com.leoho.buyledger.shared.data.OrderInput
 import com.leoho.buyledger.shared.data.OrderRepository
+import com.leoho.buyledger.shared.data.OrderSaveOutcome
+import com.leoho.buyledger.shared.data.SeenOrder
 import com.leoho.buyledger.shared.data.TemporaryLedger
 import com.leoho.buyledger.shared.data.checksum.lines
 import com.leoho.buyledger.shared.data.checksum.readDataset
 import com.leoho.buyledger.shared.data.fileDriverFactory
 import com.leoho.buyledger.shared.data.fileExists
+import com.leoho.buyledger.shared.data.makeCampaignRepository
+import com.leoho.buyledger.shared.data.makeLookupRepository
+import com.leoho.buyledger.shared.data.makeOrderRepository
 import com.leoho.buyledger.shared.data.photo.PhotoInput
 import com.leoho.buyledger.shared.data.readFile
 import com.leoho.buyledger.shared.data.sha256
@@ -39,7 +50,7 @@ internal object RepositoryScenariosParity :
     ) {
 
     // spectra-scenario: shared-ledger-database / Creating an order with an existing identifier
-    // spectra-scenario: shared-ledger-database / Saving an order whose identifier does not exist
+    // spectra-scenario: shared-ledger-database / Saving an order with its photos
     // spectra-scenario: shared-ledger-database / Renaming a fee item used by orders
     // spectra-scenario: shared-ledger-database / A read returns a different order
     // spectra-scenario: shared-ledger-database / Orders with the same date
@@ -49,7 +60,7 @@ internal object RepositoryScenariosParity :
      *
      * @param input 情境的輸入，含開始時的資料集與依序執行的操作
      * @return 每個操作的結果與最後的資料集的每一行
-     * @throws IllegalStateException 照片目錄的檔案和訂單的照片不同，或有操作讀取主檔失敗時
+     * @throws IllegalStateException 照片目錄的檔案和訂單的照片不同，或有操作讀取主檔失敗、寫入回報衝突時
      */
     override suspend fun compute(input: Input): Expected {
         val ledger = TemporaryLedger()
@@ -120,23 +131,23 @@ internal object RepositoryScenariosParity :
 private class RepositoryScenarioRunner(handle: DatabaseHandle, private val location: LedgerStorageLocation) {
 
     /** 訂單的讀寫 */
-    private val orders = OrderRepository(handle)
+    private val orders = makeOrderRepository(handle)
 
     /** 開團與提醒的讀寫 */
-    private val campaigns = CampaignRepository(handle)
+    private val campaigns = makeCampaignRepository(handle)
 
     /** 主檔的讀寫，名稱排序使用 `parityNameCollator()` */
-    private val lookups = LookupRepository(handle, parityNameCollator())
+    private val lookups = makeLookupRepository(handle, parityNameCollator())
 
     /** 已暫存的照片數，用來組成不重複的暫存檔名 */
     private var stagedPhotoCount = 0
 
     /**
-     * 執行一個操作，讀寫失敗時測試失敗
+     * 執行一個操作，讀寫失敗時測試失敗；需要基底的寫入以執行這一步之前讀到的內容當基底
      *
      * @param operation 要執行的操作
      * @return 操作的結果，是 [RepositoryResult] 的其中一種
-     * @throws IllegalStateException 主檔讀取有失敗時
+     * @throws IllegalStateException 主檔讀取有失敗，或寫入的內容不存在、和基底不同時
      */
     suspend fun run(operation: RepositoryOperation): RepositoryResult = when (operation) {
         RepositoryOperation.FetchOrders ->
@@ -146,17 +157,27 @@ private class RepositoryScenarioRunner(handle: DatabaseHandle, private val locat
             orders.createOrder(input).valueOrFail().toRepositoryResult().also { discardIfCollided(it, input) }
         }
         is RepositoryOperation.SaveOrder -> {
-            orders.saveOrder(operation.order.toOrderInput()).valueOrFail()
+            val input = operation.order.toOrderInput()
+            check(orders.saveOrder(input, base = storedOrder(input.order.id)).valueOrFail() == OrderSaveOutcome.Saved)
             RepositoryResult.Completed
         }
-        is RepositoryOperation.SaveOrders -> {
-            orders.saveOrders(operation.orders.map { it.toOrderInput() }).valueOrFail()
-            RepositoryResult.Completed
+        is RepositoryOperation.UpdateStatus -> {
+            val seenOrders = operation.ids.map { SeenOrder(it, storedOrder(it).status) }
+            orders.updateStatus(seenOrders, operation.status).valueOrFail().toRepositoryResult()
+        }
+        is RepositoryOperation.UpdateReceiptStatus -> {
+            val seenOrder = SeenOrder(operation.id, storedOrder(operation.id).status)
+            orders.updateReceiptStatus(seenOrder, operation.status).valueOrFail().toRepositoryResult()
         }
         is RepositoryOperation.FetchOrderPhotos ->
             RepositoryResult.Photos(orders.fetchOrderPhotos(operation.id).valueOrFail().map { sha256(readFile(it.path)) })
         is RepositoryOperation.SaveOrderPersistingPhotos -> {
-            orders.saveOrderPersistingPhotos(operation.order.toOrderInput()).valueOrFail()
+            val input = operation.order.toOrderInput()
+            val basePhotoHashes = orders.fetchOrderPhotos(input.order.id).valueOrFail().map { it.sha256 }
+            val outcome = orders
+                .saveOrderPersistingPhotos(input, storedOrder(input.order.id), basePhotoHashes)
+                .valueOrFail()
+            check(outcome == OrderSaveOutcome.Saved)
             RepositoryResult.Completed
         }
         is RepositoryOperation.RemoveOrder -> {
@@ -165,22 +186,25 @@ private class RepositoryScenarioRunner(handle: DatabaseHandle, private val locat
         }
         is RepositoryOperation.MergeOrders -> {
             val input = operation.newOrder.toOrderInput()
-            orders.mergeOrders(input, operation.consumedIds).valueOrFail().toRepositoryResult()
+            orders.mergeOrders(input, operation.consumedIds.map { storedOrder(it) }).valueOrFail().toRepositoryResult()
                 .also { discardIfCollided(it, input) }
         }
 
         RepositoryOperation.FetchCampaigns ->
             RepositoryResult.Campaigns(campaigns.fetchCampaigns().valueOrFail().map { it.datasetLine() })
         is RepositoryOperation.SaveCampaign -> {
-            campaigns.saveCampaign(operation.campaign.toCampaign()).valueOrFail()
+            val campaign = operation.campaign.toCampaign()
+            val outcome = campaigns.saveCampaign(campaign, base = storedCampaign(campaign.id)).valueOrFail()
+            check(outcome == CampaignSaveOutcome.Saved) { "開團和基底不同：$outcome" }
             RepositoryResult.Completed
         }
         is RepositoryOperation.RemoveCampaign ->
-            RepositoryResult.CampaignRemoved(
-                listOfNotNull(campaigns.removeCampaign(operation.id, operation.name).valueOrFail()),
-            )
+            RepositoryResult.CampaignRemoved(listOfNotNull(campaigns.removeCampaign(operation.id).valueOrFail()))
         is RepositoryOperation.RenameCampaign -> {
-            campaigns.renameCampaign(operation.campaign.toCampaign(), operation.previousName).valueOrFail()
+            val campaign = operation.campaign.toCampaign()
+            val base = checkNotNull(storedCampaign(campaign.id)) { "要改名的開團不存在：${campaign.id}" }
+            val outcome = campaigns.renameCampaign(campaign, base).valueOrFail()
+            check(outcome == CampaignSaveOutcome.Saved) { "開團和基底不同：$outcome" }
             RepositoryResult.Completed
         }
         RepositoryOperation.FetchReminderLinks -> {
@@ -198,11 +222,7 @@ private class RepositoryScenarioRunner(handle: DatabaseHandle, private val locat
             RepositoryResult.Completed
         }
 
-        RepositoryOperation.FetchCatalog -> {
-            val result = lookups.fetchCatalog()
-            check(result.failures.isEmpty()) { "主檔讀取失敗：${result.failures}" }
-            result.catalog.toRepositoryResult()
-        }
+        RepositoryOperation.FetchCatalog -> storedCatalog().toRepositoryResult()
         is RepositoryOperation.AddItem ->
             lookups.addItem(operation.kind.lookupKind, addition(operation.name, operation.flags))
                 .valueOrFail().toRepositoryResult()
@@ -217,28 +237,64 @@ private class RepositoryScenarioRunner(handle: DatabaseHandle, private val locat
             RepositoryResult.Count(lookups.countOrders(operation.paymentMethod).valueOrFail())
         is RepositoryOperation.ApplyPaymentMethodEdit -> {
             val flags: PaymentMethodFlags = operation.flags.toPaymentMethodFlags()
-            lookups.applyPaymentMethodEdit(operation.originalName, operation.newName, flags)
+            val originalKey = nameKey(operation.originalName)
+            // 沒有這一筆時交出只有名稱的基底，由 repository 回報衝突讓測試失敗
+            val base = storedCatalog().paymentMethods.firstOrNull { nameKey(it.name) == originalKey }
+                ?: PaymentMethodInfo(operation.originalName, flags)
+            lookups.applyPaymentMethodEdit(base, operation.newName, flags)
                 .valueOrFail()?.toRepositoryResult() ?: RepositoryResult.Unchanged
         }
         is RepositoryOperation.AddFeeItem ->
             lookups.addFeeItem(operation.feeItem.toFeeItemInfo()).valueOrFail().toRepositoryResult()
         is RepositoryOperation.RemoveFeeItem ->
             lookups.removeFeeItem(operation.name).valueOrFail().toRepositoryResult()
-        is RepositoryOperation.UpdateFeeItem ->
-            lookups.updateFeeItem(
-                operation.originalName,
-                operation.edited.toFeeItemInfo(),
-                operation.onCollision.policy,
-            ).valueOrFail().toRepositoryResult()
-        is RepositoryOperation.UpdateOrderSource ->
-            lookups.updateOrderSource(
-                operation.originalName,
-                operation.edited.toOrderSourceInfo(),
-                operation.onCollision.policy,
-            ).valueOrFail().toRepositoryResult()
+        is RepositoryOperation.UpdateFeeItem -> {
+            val edited = operation.edited.toFeeItemInfo()
+            val originalKey = nameKey(operation.originalName)
+            val base = storedCatalog().feeItems.firstOrNull { nameKey(it.name) == originalKey }
+                ?: edited.copy(name = operation.originalName)
+            lookups.updateFeeItem(base, edited, operation.onCollision.policy).valueOrFail().toRepositoryResult()
+        }
+        is RepositoryOperation.UpdateOrderSource -> {
+            val edited = operation.edited.toOrderSourceInfo()
+            val originalKey = nameKey(operation.originalName)
+            val base = storedCatalog().orderSourceInfos.firstOrNull { nameKey(it.name) == originalKey }
+                ?: edited.copy(name = operation.originalName)
+            lookups.updateOrderSource(base, edited, operation.onCollision.policy).valueOrFail().toRepositoryResult()
+        }
         is RepositoryOperation.AddAcceptedPaymentMethod ->
             lookups.addAcceptedPaymentMethod(operation.orderSourceName, addition(operation.name, operation.flags))
                 .valueOrFail().toRepositoryResult()
+    }
+
+    /**
+     * 目前保存的訂單，當作寫入的基底
+     *
+     * @param id 訂單編號，沒有這筆訂單時測試失敗
+     * @return 不含照片的訂單
+     */
+    private suspend fun storedOrder(id: String): LedgerOrder =
+        orders.fetchOrders().valueOrFail().single { it.id == id }
+
+    /**
+     * 目前保存的開團，當作寫入的基底
+     *
+     * @param id 開團編號
+     * @return 這個開團；不存在時為 `null`，代表新增
+     */
+    private suspend fun storedCampaign(id: String): Campaign? =
+        campaigns.fetchCampaigns().valueOrFail().firstOrNull { it.id == id }
+
+    /**
+     * 目前保存的主檔
+     *
+     * @return 全部主檔
+     * @throws IllegalStateException 有主檔讀取失敗時
+     */
+    private suspend fun storedCatalog(): LookupCatalog {
+        val result = lookups.fetchCatalog()
+        check(result.failures.isEmpty()) { "主檔讀取失敗：${result.failures}" }
+        return result.catalog
     }
 
     /**

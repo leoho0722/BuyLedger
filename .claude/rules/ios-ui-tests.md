@@ -23,7 +23,7 @@ identifier 的定位原則、常數的定義形式與命名、App 端掛載位�
 - **系統控制項掛不上 identifier 時，以位置或文字定位的例外收在 `Support/` 的共用 helper 或單一 Page Object 內，測試檔不直接查詢；其餘仍以 identifier 定位**：返回鍵、搜尋欄、注音鍵盤、alert、`Menu`、`Picker`、導覽列標題與根分頁都已有 helper，新增例外前先查 `Support/`。
     - 會操作的例外 (點擊、輸入、捲動、收鍵盤) 連同定位收在 helper 或單一 Page Object，依位置時的順序來自 App 端列舉、或以系統控制項消失與否確認結果，也屬此類；只讀量測或比對的例外收在共用 helper，不做操作。
     - 系統返回鍵帶語言無關的 identifier `BackButton` (`SystemAccessibilityID.backButton`)。
-    - alert 按鈕：能自掛 identifier 的自訂 `.alert` 用 `tapAlertButton(_:)` 依 identifier 點擊；TCA `AlertState` 與無法掛 identifier 的系統 alert 用 `tapAlertButton(label:)` 依按鈕文字點擊 (計畫已鎖語言)。
+    - alert 按鈕：能自掛 identifier 的自訂 `.alert` 用 `tapAlertButton(_:)` 依 identifier 點擊；沒有掛 identifier 的確認框、提示與系統 alert 用 `tapAlertButton(label:)` 依按鈕文字點擊 (計畫已鎖語言)。
     - iPadOS 27 的 `Menu` 內 `Picker(.inline)` 選項帶不出 identifier，`tapMenuItem` 的呼叫端傳可見標籤作回退 (計畫已鎖語言)。
     - 判斷導覽列標題是否可見用 `isNavigationBarTitleVisible(_:)`，不以導覽列的 identifier 判定：搜尋結束後大標題可能變空白，導覽列的 identifier 仍是標題，無法分辨。要量某一欄導覽列的框線時，以框線或 `app.navigationBars.matching(identifier:)` 挑出該導覽列，屬系統容器查詢，可留在測試檔。
     - 以執行期 ID 為鍵的列 (`BLAccessibilityID` 的 `row` 系列) 以 identifier 前綴加名稱 (`BEGINSWITH`) 定位，不以顯示文字比對。
@@ -73,9 +73,9 @@ identifier 的定位原則、常數的定義形式與命名、App 端掛載位�
     - 沒有 Page Object 的受測對象 (「更多」入口清單、App 啟動、UI 測試 harness) 以受測對象命名：「更多」入口清單屬根導覽，歸 `RootNavigation<行為>UITests`。
     - 保留原名：`LaunchPerformanceTests` (kit 的 `<TypeUnderTest>PerformanceTests`)、`AdaptiveLayoutCheckCounterexampleTests` (不啟動 App 的純值檢查)。
 - **方法依 kit 命名為 `test<Member>_<情境>_<預期>`**，後兩段用正體中文；`<Member>` 首字大寫，縮寫照原拼法只改首字 (如 `testAiSummaryTapped_`)。`<Member>` 依序取：
-    - App 的 view Action 名稱 (如 `testSearchTextChanged_`)，其次 `AlertState` 的 Action；輸入、焦點、`Picker` 選取這類 binding 不算 view Action。
-    - App 端沒有對應 Action 的 (binding、版面量測、轉向、系統手勢) 取 Page Object 方法名，再沒有才取 Support 方法名；alert 上沒有 action 的按鈕 (取消、知道了、繼續編輯) 取 `tapAlertButton`。
-    - 旅程測試取旅程中重複的 App Action (如 `testTabSelected_`)，沒有時取連續性主體的 State 屬性 (如 `testDraft_`)。
+    - 共用 Store 的意圖名稱 (如 `testSearchTextChanged_`)，含 alert 按鈕送出的意圖；輸入、焦點、`Picker` 選取這類綁定不算。
+    - 沒有對應意圖的 (綁定、版面量測、轉向、系統手勢) 取 Page Object 方法名，再沒有才取 Support 方法名；alert 上沒有送出意圖的按鈕 (取消、知道了、繼續編輯) 取 `tapAlertButton`。
+    - 旅程測試取旅程中重複的操作 (如 `testTabSelected_`)，沒有時取連續性主體 (如 `testDraft_`)。
 - **Given／When／Then**：
     - 前提型多組 When／Then 把前面幾組改寫成 Given；可拆型拆成各自的測試，名稱各自描述行為。
     - **旅程測試允許多組 When／Then**：後一組 When 承接前一組留下的狀態，拆開會失去連續性；每組 When 配自己的 Then，預期值仍寫字面值。kit 原文「一個測試只允許一組 When／Then」在此例外。
@@ -90,15 +90,15 @@ identifier 的定位原則、常數的定義形式與命名、App 端掛載位�
 - **UI 測試以 `-BLUITest` 加一組 `-BLUITest<名稱>` 啟動參數指定資料與情境**，不用 kit 的 `-uiTesting` 加 `launchEnvironment["UITEST_SCENARIO"]`：參數由 `LaunchOptions` 組出、App 端 `BLUITestConfiguration` 解析，沒有 `-BLUITest` 時整套測試掛鉤都不生效。
     - 新增情境時在 `LaunchOptions` 與 `BLUITestConfiguration` 各加對應欄位，不改走環境變數。
     - UIKit 本身認得的系統參數只加在 `LaunchOptions`，不經 `BLUITestConfiguration`：驗證輔助字級用 `LaunchOptions.contentSizeCategory`，序列化為 `-UIPreferredContentSizeCategoryName` (參考 `OrdersRegularAccessibilitySizeUITests`)。
-    - `BLUITestHarness` 依 `BLUITestConfiguration` 建立測試 container (in-memory 或 persistent)，`DependencyValues+BLUITestOverrides.swift` 注入固定時間、`buyLedgerDatabase` 與外部相依替身；整套 harness 以 `#if DEBUG` 圈住，啟動掛鉤集中在 `AppLaunchConfigurator`。
-      - 訂單、開團、主檔與幣別 Service 的失敗情境寫在 `applyUITestLedgerServices(_:)`，不寫在 `applyUITestOverrides`：前者在 `prepareMigrationService()` 注入 `ledgerMirroring` 之後才執行。提早取用前三個的 `liveValue` 會直接中止 App；幣別的不會中止，但會一直使用 SwiftData 的快取。
-      - 測試預設以共用資料庫為主 (`-BLUITestMigration switched`)：種子資料先寫進 SwiftData，再於啟動時匯入並切換，主內容要等切換完成才出現。只有要驗證切換前的狀態才用 `notSwitched`，不需要遷移引擎才用 `disabled`。
+    - 正式啟動與 UI 測試走相同的組裝步驟，只有 `AppPlatform` 不同：固定時間、固定識別碼與外部服務的替身寫在 `AppPlatform(configuration:)`，測試的 container (in-memory 或 persistent) 與啟動掛鉤寫在 `BLUITestHarness`，由 `AppLaunchConfigurator` 呼叫；整套 harness 以 `#if DEBUG` 圈住。
+      - 訂單、開團與主檔的讀取失敗寫在 `BLUITestLedgerQueryFault`，寫入失敗寫在 `BLUITestLedgerWriteFault`；幣別清單與匯率的失敗寫在 `AppPlatform(configuration:)` 的替身。
+      - 帳本的失敗要在建立任何 Store 之前以 `injectLedgerFaultsIfNeeded(into:configuration:)` 放進共用物件：查詢建立之後不再改變讀取的方式。
+      - `BuyLedgerDatabase` 的 `storeLocation` 如實傳入：in-memory 用 `.inMemory`，persistent 用 `.directory(<store 所在目錄>)`，不一律標成 in-memory。
+      - 測試預設把種子資料直接寫進共用資料庫，不匯入也不比對，SwiftData 是空的。只有驗證匯入、切換或比對的測試帶 `-BLUITestMigration switched` (種子先寫進 SwiftData，啟動時匯入並切換)，驗證沒有完成切換時的阻擋畫面帶 `notSwitched`。
 - **測試前以 `LaunchOptions` 指定 seed profile 與語言**：模擬器首次啟動是空狀態。
 - **外部相依一律走 test double**：`PhotoService`／`CalendarReminderService`／`ExchangeRateService` 在 UI 測試模式換成不開系統彈窗、不打網路的替身。
-- **`DependencyValues+BLUITestOverrides.swift` 以注入的 `BuyLedgerDatabase` 組出 Service，不得在 `prepareDependencies` 的 closure 內讀 `$0.xxxService` 當底座**：會拿到正式 store，機制見 `ios-unit-tests.md` 的「依賴與替身」。
-    - 訂單、開團、主檔與幣別以外需要包上失敗 closure 的 Service，以 `withDependencies { $0.buyLedgerDatabase = database } operation: { XxxService.liveValue }` 建立，改寫 closure 後再指派給 `$0.xxxService`。
-    - `BuyLedgerDatabase` 的 `storeLocation` 如實傳入：in-memory 用 `.inMemory`，persistent 用 `.directory(<store 所在目錄>)`，不一律標成 in-memory。
-- **延遲讀取秒數由 `LaunchOptions.readDelaySeconds` 傳給 App**：預設 8 秒，只在 `ordersDelayed`、`exchangeRatesDelayed` 載入失敗時以 `-BLUITestReadDelaySeconds` 帶入；失敗等待的逾時由 `LaunchOptions` 的計算屬性推導，不在各測試自行加餘裕。
+- **延遲讀取秒數由 `LaunchOptions.readDelaySeconds` 傳給 App**：預設 8 秒，只在 `ordersDelayed`、`ordersFirstReadOnly`、`exchangeRatesDelayed` 載入失敗時以 `-BLUITestReadDelaySeconds` 帶入；失敗等待的逾時由 `LaunchOptions.delayedReadFailureTimeout` 推導，不在各測試自行加餘裕。
+    - `ordersFirstReadOnly` 只延遲會失敗的那一次，重試不等待。總覽的共用 Store 在啟動時就開始讀取，要在其他畫面看到這次失敗時，把秒數調到足以先開啟那個畫面。
 - **UI 測試模式關閉 UIView 動畫，App 與 harness 都不重新開啟；驗證呈現競態的測試以 `LaunchOptions.shouldKeepViewAnimations` 保留動畫**：iPad 模擬器上轉向、鍵盤輸入或搜尋欄切換之後，同一個 App 程序可能每次等閒置都等滿 60 秒 (log 出現 `App animations complete notification not received`)，直到 App 被終止；關閉動畫後不再出現。
     - 驗證「sheet、確認框或提示關閉之後接著呈現提示或確認框」的測試要帶 `shouldKeepViewAnimations`：這類競態只發生在關閉動畫期間，沒有動畫時測試偵測不到 (參考 `LookupManagementUITests` 的刪除寫入失敗案例)。
     - 等框線穩定、鍵盤就位、等視窗轉向等 helper 照常保留：保留動畫的測試仍需要它們，也是日後移除這個設定的前提。

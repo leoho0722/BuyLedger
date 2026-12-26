@@ -47,11 +47,11 @@ Changes can be parked（暫存）— temporarily moved out of `openspec/changes/
 - 由 Codex 建立或 amend 的 commit 結尾加 Co-Authored-By trailer：display name 直接寫當次實際使用的模型全名 (如 `GPT-6 Astra`)，不加 `Codex` 前綴、不用括號包住模型名，email 固定 `codex@openai.com`；不回溯修改既有提交。
 
 ```text
-refactor(time): 時間相依改走 @Dependency(\.date) 注入
+refactor(time): 目前時間改由 AppPlatform 傳入
 
-- DashboardView / InsightsView / RootFeature 加 @Dependency(\.date)
-- OrdersFeature.State.filteredOrders 改成 func(referenceDate:)
-- 新增 TestDependencies.fixedNow 給 snapshot 與 unit test 共用
+- AppPlatform 新增 now，正式 App 使用系統時間
+- MigrationAssembly／AppSession 由 init 收到 now
+- 新增 TestEnvironment.fixedNow 給 unit test 共用
 
 Co-Authored-By: GPT-6 Astra <codex@openai.com>
 ```

@@ -130,6 +130,7 @@ final class OrderFilterSheetUITests: BLUITestCase {
         try requireCondition(!isEnabled, in: app, "值皆為預設時清除鈕應停用")
     }
 
+    // spectra-scenario: sheet-dismissal-safeguard / Filter sheet with pending selections resists swipe-to-dismiss
     /// 驗證篩選 sheet 有未套用變更時下滑不會關閉，之後套用時暫存的「本月」日期選擇仍保留
     ///
     /// - Throws: 版面不符時由 `XCTSkip` 宣告適用版面
@@ -245,6 +246,7 @@ final class OrderFilterSheetUITests: BLUITestCase {
         XCTAssertFalse(orders.filterCategoryCell("美妝").exists, "搜尋後不應顯示美妝")
     }
 
+    // spectra-scenario: order-filter-sheet / The clear button empties the search
     /// 驗證篩選 sheet 輸入「食」後清除搜尋，被篩掉的「美妝」恢復顯示，且搜尋欄為空
     ///
     /// - Throws: 版面不符時由 `XCTSkip` 宣告適用版面
@@ -263,6 +265,30 @@ final class OrderFilterSheetUITests: BLUITestCase {
         // Then
         XCTAssertTrue(orders.filterCategoryCell("美妝").exists, "清除搜尋後應恢復美妝")
         XCTAssertFalse(filterSheet.hasFilterSearchText, "清除搜尋後搜尋欄應為空")
+    }
+
+    // spectra-scenario: order-filter-sheet / Return dismisses the keyboard
+    /// 驗證篩選 sheet 輸入「食」後按 return，搜尋欄失焦、鍵盤收起，且搜尋文字保留
+    ///
+    /// - Throws: 版面不符時由 `XCTSkip` 宣告適用版面
+    ///   輸入後搜尋欄沒有焦點，或按 return 後鍵盤未收起時丟出測試錯誤
+    func testDismissSearchKeyboard_篩選搜尋欄輸入後按return_收起鍵盤並保留文字() throws {
+        // Given
+        let app = try launch(LaunchOptions(seed: .categoryFilter))
+        let orders = try OrdersScreen(app: app).open()
+        try XCTSkipUnless(try ordersLayout(in: app) == .compact, "regular 版面由類別選擇器測試覆蓋")
+        let filterSheet = try orders.openFilterSheet()
+        try filterSheet.typeFilterSearch("食")
+        let field = filterSheet.filterSearchField
+        try requireCondition(field.hasKeyboardFocus, in: app, "輸入後搜尋欄應仍持有焦點")
+
+        // When
+        try app.dismissSearchKeyboard(keeping: "食", in: field)
+
+        // Then
+        XCTAssertFalse(field.hasKeyboardFocus, "按 return 後搜尋欄應失焦")
+        XCTAssertFalse(app.keyboards.firstMatch.exists, "按 return 後鍵盤應收起")
+        XCTAssertEqual(filterSheet.filterSearchFieldValue, "食", "收起鍵盤後應保留搜尋文字")
     }
 }
 

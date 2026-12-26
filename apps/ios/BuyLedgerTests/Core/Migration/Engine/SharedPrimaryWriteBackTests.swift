@@ -22,8 +22,8 @@ struct SharedPrimaryWriteBackTests {
 
     // spectra-scenario: primary-store-switch / Creating an order with photos after the switch
     // spectra-scenario: primary-store-switch / Changing the status of an order with photos
-    // spectra-scenario: primary-store-switch / Inserting an order through a save operation
-    /// 驗證新增、儲存與改狀態都寫回 SwiftData，照片相同而且改狀態不影響照片
+    // spectra-scenario: primary-store-switch / Replacing the photo of an order
+    /// 驗證新增、換照片與改狀態都寫回 SwiftData，照片相同而且改狀態不影響照片
     ///
     /// - Throws: 建立裝置、讀寫任何一個資料庫或刪除目錄失敗時丟出錯誤
     @Test(.timeLimit(.minutes(1)))
@@ -36,24 +36,26 @@ struct SharedPrimaryWriteBackTests {
         )
         let runtime = assembly.makeRuntime()
         await runtime.service.finishPreparing()
-        let orders = OrderMirror(
-            database: device.makeDatabase(),
-            mirroring: runtime.mirroring,
-            makeUUID: { UUID() }
-        )
-        .service
+        let orders = makeOrderService(for: runtime, of: assembly)
 
         // When
         try await orders.createOrder(.fixture(id: "A0001", photos: photos))
-        try await orders.saveOrderPersistingPhotos(.fixture(id: "A0002", photos: [photos[0]]))
-        try await orders.saveOrder(.fixture(id: "A0001", status: .delivered))
+        try await orders.createOrder(.fixture(id: "A0002", photos: [photos[0]]))
+        let storedOrders = try await orders.fetchOrders()
+        let first = try #require(storedOrders.first { $0.id == "A0001" })
+        let second = try #require(storedOrders.first { $0.id == "A0002" })
+        try await orders.saveOrderPersistingPhotos(
+            .fixture(id: "A0002", photos: [photos[1]]),
+            second
+        )
+        _ = try await orders.updateStatus([SeenOrder(first)], .delivered)
         await runtime.service.waitUntilIdle()
 
         // Then
         let report = try #require(await runtime.service.refreshedStatus().report)
         let legacyOrders = try await OrderService.swiftData(database: device.makeDatabase())
             .fetchOrders()
-        #expect(try device.legacyPhotos() == ["A0001": photos, "A0002": [photos[0]]])
+        #expect(try device.legacyPhotos() == ["A0001": photos, "A0002": [photos[1]]])
         #expect(legacyOrders.first { $0.id == "A0001" }?.status == .delivered)
         #expect(report.ledger.status?.recordCounts == report.legacyRecordCounts)
         #expect(report.ledger.status?.shadow.mismatchCount == 0)
@@ -78,8 +80,7 @@ struct SharedPrimaryWriteBackTests {
         )
         let database = device.makeDatabase()
         let firstLaunch = await device.launchSharedBuild()
-        let firstService = CampaignMirror(database: database, mirroring: firstLaunch.mirroring)
-            .service
+        let firstService = firstLaunch.makeCampaignService(for: database)
         try await firstService.saveCampaign(.fixture(id: "C1", name: "四月團"))
         try await firstService.saveReminderLink("C1", link)
         await firstLaunch.operations.coordinator.waitUntilIdle()
@@ -89,7 +90,7 @@ struct SharedPrimaryWriteBackTests {
         let launch = await device.launchSharedBuild(
             at: MigrationTestDevice.landingTime.addingTimeInterval(60)
         )
-        let service = CampaignMirror(database: database, mirroring: launch.mirroring).service
+        let service = launch.makeCampaignService(for: database)
         let legacyService = CampaignService.swiftData(database: database)
         let linksAfterRelaunch = [
             try await service.fetchReminderLinks(),
@@ -111,8 +112,9 @@ struct SharedPrimaryWriteBackTests {
         try device.remove()
     }
 
+    // spectra-scenario: shadow-dual-write / A write-back fails
     // spectra-scenario: shadow-dual-write / A mismatch after the switch
-    /// 驗證寫回失敗時不用另外要求就比對並對齊，之後兩邊相同而且共用資料庫不變
+    /// 驗證寫回失敗時記下寫入的名稱，不用另外要求就比對並對齊，之後兩邊相同而且共用資料庫不變
     ///
     /// - Throws: 建立裝置、讀寫任何一個資料庫或刪除目錄失敗時丟出錯誤
     @Test(.timeLimit(.minutes(1)))
@@ -123,22 +125,22 @@ struct SharedPrimaryWriteBackTests {
         )
         let assembly = device.makeAssembly(
             at: MigrationTestDevice.switchTime,
-            buildPrimaryStore: .shared
+            buildPrimaryStore: .shared,
+            database: OrderWriteRecordingDatabase(device.makeDatabase(), failingWrite: 1)
         )
         let runtime = assembly.makeRuntime()
         await runtime.service.finishPreparing()
-        let orders = OrderMirror(
-            database: OrderWriteRecordingDatabase(device.makeDatabase(), failingWrite: 1),
-            mirroring: runtime.mirroring,
-            makeUUID: { UUID() }
-        )
-        .service
+        let orders = makeOrderService(for: runtime, of: assembly)
 
         // When
         try await orders.createOrder(.fixture(id: "B0001", photos: photos))
         await runtime.service.waitUntilIdle()
 
         // Then
+        let status = try #require(await runtime.service.refreshedStatus().report?.ledger.status)
+        let writeIssues = status.issues.filter { $0.code == "shadowResultMismatch" }
+        #expect(writeIssues.count == 1)
+        #expect(writeIssues.first?.detail.hasPrefix("createOrder ") == true)
         #expect(try device.legacyPhotos() == ["A0001": [], "B0001": photos])
         #expect(device.alignmentSummaries.map(\.outcomeCode) == ["aligned"])
         #expect(try device.movedAsideDirectoryNames() == [])
@@ -166,12 +168,7 @@ struct SharedPrimaryWriteBackTests {
         let runtime = assembly.makeRuntime()
         await runtime.service.finishPreparing()
         try damage.apply(to: photos[0], on: device)
-        let orders = OrderMirror(
-            database: device.makeDatabase(),
-            mirroring: runtime.mirroring,
-            makeUUID: { UUID() }
-        )
-        .service
+        let orders = makeOrderService(for: runtime, of: assembly)
 
         // When
         await #expect(throws: PersistenceError.self) {
@@ -204,12 +201,7 @@ struct SharedPrimaryWriteBackTests {
         await runtime.service.finishPreparing()
         try device.damageSharedPhotoFile(of: photos[0])
         try device.replaceLegacyPhotos(ofOrder: "A0001", with: [])
-        let orders = OrderMirror(
-            database: device.makeDatabase(),
-            mirroring: runtime.mirroring,
-            makeUUID: { UUID() }
-        )
-        .service
+        let orders = makeOrderService(for: runtime, of: assembly)
         await #expect(throws: PersistenceError.self) {
             try await orders.fetchOrderPhotos("A0001")
         }
@@ -230,6 +222,30 @@ struct SharedPrimaryWriteBackTests {
         #expect(try device.alignmentBackupNames() == [])
         try await assembly.environment.close()
         try device.remove()
+    }
+}
+
+// MARK: - Private Method
+
+private extension SharedPrimaryWriteBackTests {
+
+    /// 建立和正式程式相同的訂單 Service
+    ///
+    /// - Parameters:
+    ///   - runtime: 一次啟動使用的遷移物件
+    ///   - assembly: 建立 `runtime` 的組裝
+    /// - Returns: 訂單 Service
+    func makeOrderService(
+        for runtime: MigrationRuntime,
+        of assembly: MigrationAssembly
+    ) -> OrderService {
+        SharedOrderTestAccess(
+            environment: KotlinReference(assembly.environment),
+            makeUUID: { UUID() },
+            writeRunner: runtime.mirroring.writeRunner,
+            requestPhotoRepair: runtime.mirroring.requestPhotoRepair
+        )
+        .service
     }
 }
 

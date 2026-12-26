@@ -5,13 +5,30 @@
 //  Created by Leo Ho on 2026/12/24.
 //
 
-/// 讓開團的寫入先後在 SwiftData 與共用資料庫執行
+import BuyLedgerShared
+
+/// 比較兩個資料庫讀取開團的結果，只用在資料遷移的比對
 struct CampaignMirror: Sendable {
 
     // MARK: - Properties
 
-    /// 兩個資料庫的開團 Service
-    let pair: MirroredPair<CampaignService>
+    /// 兩個資料庫的開團讀取
+    let pair: MirroredPair<Reads>
+}
+
+// MARK: - Nested Types
+
+extension CampaignMirror {
+
+    /// 一個資料庫要比較的讀取
+    struct Reads: Sendable {
+
+        /// 讀取全部開團
+        let fetchCampaigns: CampaignService.FetchCampaigns
+
+        /// 讀取全部開團的提醒
+        let fetchReminderLinks: CampaignService.FetchReminderLinks
+    }
 }
 
 // MARK: - Init
@@ -22,11 +39,24 @@ extension CampaignMirror {
     ///
     /// - Parameters:
     ///   - database: SwiftData 的資料庫
-    ///   - mirroring: 決定先後順序並在第二個資料庫重做的方式
-    init(database: any BuyLedgerDatabaseProtocol, mirroring: LedgerMirroring) {
+    ///   - environment: 共用模組的物件
+    ///   - mirroring: 決定先讀哪一個資料庫
+    init(
+        database: any BuyLedgerDatabaseProtocol,
+        environment: KotlinReference<SharedEnvironment>,
+        mirroring: LedgerMirroring
+    ) {
+        let legacy = CampaignService.swiftData(database: database)
+        let shared = SharedCampaignReader(environment: environment)
         pair = MirroredPair(
-            legacy: .swiftData(database: database),
-            shared: SharedCampaignAdapter(environment: mirroring.environment).service,
+            legacy: Reads(
+                fetchCampaigns: legacy.fetchCampaigns,
+                fetchReminderLinks: legacy.fetchReminderLinks
+            ),
+            shared: Reads(
+                fetchCampaigns: shared.fetchCampaigns,
+                fetchReminderLinks: shared.fetchReminderLinks
+            ),
             mirroring: mirroring
         )
     }
@@ -36,64 +66,16 @@ extension CampaignMirror {
 
 extension CampaignMirror {
 
-    /// 讀取只用主要來源，寫入在兩邊各做一次的開團 Service
-    var service: CampaignService {
-        CampaignService(
-            fetchCampaigns: { () throws(PersistenceError) in
-                try await pair.read { service throws(PersistenceError) in
-                    try await service.fetchCampaigns()
-                }
-            },
-            saveCampaign: { campaign throws(PersistenceError) in
-                try await pair.write("saveCampaign") { service throws(PersistenceError) in
-                    try await service.saveCampaign(campaign)
-                }
-            },
-            removeCampaign: { id, name throws(PersistenceError) in
-                try await pair.write(
-                    "removeCampaign",
-                    describing: { eventIdentifier in
-                        ReturnedContent(
-                            fields: ["eventIdentifier": eventIdentifier.map { .string($0) } ?? .null]
-                        )
-                    }
-                ) { service throws(PersistenceError) in
-                    try await service.removeCampaign(id, name)
-                }
-            },
-            renameCampaign: { campaign, previousName throws(PersistenceError) in
-                try await pair.write("renameCampaign") { service throws(PersistenceError) in
-                    try await service.renameCampaign(campaign, previousName)
-                }
-            },
-            fetchReminderLinks: { () throws(PersistenceError) in
-                try await pair.read { service throws(PersistenceError) in
-                    try await service.fetchReminderLinks()
-                }
-            },
-            saveReminderLink: { campaignID, link throws(PersistenceError) in
-                try await pair.write("saveReminderLink") { service throws(PersistenceError) in
-                    try await service.saveReminderLink(campaignID, link)
-                }
-            },
-            removeReminderLink: { campaignID throws(PersistenceError) in
-                try await pair.write("removeReminderLink") { service throws(PersistenceError) in
-                    try await service.removeReminderLink(campaignID)
-                }
-            }
-        )
-    }
-
     /// 比較兩個資料庫讀取結果的探針
     var readProbes: [LedgerReadProbe] {
         [
             pair.readProbe("fetchCampaigns", describing: describe(campaigns:)) {
-                service throws(PersistenceError) in
-                try await service.fetchCampaigns()
+                reads throws(PersistenceError) in
+                try await reads.fetchCampaigns()
             },
             pair.readProbe("fetchReminderLinks", describing: describe(reminderLinks:)) {
-                service throws(PersistenceError) in
-                try await service.fetchReminderLinks()
+                reads throws(PersistenceError) in
+                try await reads.fetchReminderLinks()
             },
         ]
     }

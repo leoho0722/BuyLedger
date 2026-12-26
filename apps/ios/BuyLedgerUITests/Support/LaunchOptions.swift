@@ -65,7 +65,7 @@ struct LaunchOptions {
     /// UI 測試資料庫的儲存方式
     var persistenceMode: PersistenceMode = .inMemory
 
-    /// 是否清除本機測試資料庫 (`-BLUITestResetPersistentStore`)；僅在 `.persistent` 模式有效
+    /// 是否清除本機測試資料庫 (`-BLUITestResetPersistentStore`)；只在使用本機資料庫時有效
     var shouldResetPersistentStore = false
 
     /// 是否保留 UIView 動畫 (`-BLUITestKeepViewAnimations`)；只給驗證關閉後接著呈現提示或確認框的測試使用
@@ -74,8 +74,10 @@ struct LaunchOptions {
     /// 訂單或匯率讀取失敗前等待的秒數
     var readDelaySeconds: Int = 8
 
-    /// 啟動時的資料遷移要做到哪裡
-    var migration: Migration = .switched
+    /// 啟動時的資料遷移要做到哪裡，`nil` 代表不經過遷移，種子直接寫進共用資料庫
+    ///
+    /// - Note: 只有要驗證匯入、切換或比對的測試才指定
+    var migration: Migration?
 }
 
 // MARK: - Nested Types
@@ -138,6 +140,9 @@ extension LaunchOptions {
     /// UIKit 系統字級，`rawValue` 傳給 `-UIPreferredContentSizeCategoryName`
     enum ContentSizeCategory: String {
 
+        /// App 支援的最大輔助字級
+        case accessibilityExtraLarge = "UICTContentSizeCategoryAccessibilityXL"
+
         /// 最大輔助字級
         case accessibilityExtraExtraExtraLarge = "UICTContentSizeCategoryAccessibilityXXXL"
     }
@@ -184,7 +189,7 @@ extension LaunchOptions {
         /// 訂單載入每次都失敗
         case orders
 
-        /// 訂單只有第一次讀取失敗
+        /// 訂單只有第一次讀取先延遲再失敗，重試即成功
         case ordersFirstReadOnly
 
         /// 訂單每次讀取都先延遲再失敗，用來驗證讀取中離開畫面
@@ -203,14 +208,11 @@ extension LaunchOptions {
     /// 啟動時的資料遷移，`rawValue` 對齊 App 端 `BLUITestMigration`
     enum Migration: String {
 
-        /// 啟動時匯入完成，並改以共用資料庫為主
+        /// 種子寫進 SwiftData，主內容出現之前匯入完成並改以共用資料庫為主
         case switched
 
-        /// 啟動時匯入完成，仍以 SwiftData 為主
+        /// 使用檔案資料庫並回報沒有可用空間，切換中止而顯示阻擋畫面
         case notSwitched
-
-        /// 不匯入
-        case disabled
     }
 }
 
@@ -235,7 +237,7 @@ extension LaunchOptions {
         }
         arguments += ["-BLUITestCalendarAccess", calendarAccess.rawValue]
         arguments += ["-BLUITestLoadFailure", loadFailure.rawValue]
-        if loadFailure == .ordersDelayed || loadFailure == .exchangeRatesDelayed {
+        if [.ordersDelayed, .ordersFirstReadOnly, .exchangeRatesDelayed].contains(loadFailure) {
             arguments += ["-BLUITestReadDelaySeconds", String(readDelaySeconds)]
         }
         if shouldFailLookupWrites {
@@ -272,7 +274,7 @@ extension LaunchOptions {
         if shouldKeepViewAnimations {
             arguments.append("-BLUITestKeepViewAnimations")
         }
-        if migration != .switched {
+        if let migration {
             arguments += ["-BLUITestMigration", migration.rawValue]
         }
 

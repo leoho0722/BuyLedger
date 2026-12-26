@@ -15,7 +15,7 @@ import Testing
 struct LookupServiceRenameFailuresTests {
 
     // spectra-scenario: lookup-management / A rename writes the stored lookup and the stored orders in one transaction
-    // spectra-scenario: lookup-management / A rename writes the stored lookup and the stored orders in one transaction / renames with a failing save
+    // spectra-scenario: lookup-management / A rename writes the stored lookup and the stored orders in one transaction / renames with a failing write
     /// 驗證改名交易內容寫入後 save 失敗時，`renameItem` 丟出 `saveFailed`，主檔與訂單維持原值，無論改名前是否已有目標類別
     ///
     /// - Parameter hasExistingTarget: 改名前是否已有目標類別

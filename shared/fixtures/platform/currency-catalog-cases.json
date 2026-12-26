@@ -1,0 +1,659 @@
+{
+  "cases" : [
+    {
+      "expected" : {
+        "codes" : [
+          "JPY",
+          "TWD",
+          "USD"
+        ],
+        "failure" : null,
+        "outcome" : "refreshed",
+        "requestCount" : 1,
+        "updatedAtEpochMillis" : 1800000000000
+      },
+      "input" : {
+        "apiKey" : "test-api-key",
+        "cachedAtEpochMillis" : null,
+        "cachedCodes" : null,
+        "maxAgeSeconds" : 604800,
+        "nowEpochMillis" : 1800000000000,
+        "response" : {
+          "body" : "{\"result\":\"success\",\"supported_codes\":[[\"TWD\",\"New Taiwan Dollar\"],[\"JPY\",\"Japanese Yen\"],[\"USD\",\"United States Dollar\"]]}",
+          "statusCode" : 200
+        },
+        "storageFailure" : null
+      },
+      "name" : "no cache"
+    },
+    {
+      "expected" : {
+        "codes" : [
+          "JPY",
+          "TWD",
+          "USD"
+        ],
+        "failure" : null,
+        "outcome" : "refreshed",
+        "requestCount" : 1,
+        "updatedAtEpochMillis" : 1800000000000
+      },
+      "input" : {
+        "apiKey" : "test-api-key",
+        "cachedAtEpochMillis" : 1799000000000,
+        "cachedCodes" : [
+          "TWD",
+          "USD"
+        ],
+        "maxAgeSeconds" : 604800,
+        "nowEpochMillis" : 1800000000000,
+        "response" : {
+          "body" : "{\"result\":\"success\",\"supported_codes\":[[\"TWD\",\"New Taiwan Dollar\"],[\"JPY\",\"Japanese Yen\"],[\"USD\",\"United States Dollar\"]]}",
+          "statusCode" : 200
+        },
+        "storageFailure" : null
+      },
+      "name" : "expired cache"
+    },
+    {
+      "expected" : {
+        "codes" : [
+          "TWD",
+          "USD"
+        ],
+        "failure" : null,
+        "outcome" : "stillFresh",
+        "requestCount" : 0,
+        "updatedAtEpochMillis" : 1799395201000
+      },
+      "input" : {
+        "apiKey" : "test-api-key",
+        "cachedAtEpochMillis" : 1799395201000,
+        "cachedCodes" : [
+          "TWD",
+          "USD"
+        ],
+        "maxAgeSeconds" : 604800,
+        "nowEpochMillis" : 1800000000000,
+        "response" : {
+          "body" : "{\"result\":\"success\",\"supported_codes\":[[\"TWD\",\"New Taiwan Dollar\"],[\"JPY\",\"Japanese Yen\"],[\"USD\",\"United States Dollar\"]]}",
+          "statusCode" : 200
+        },
+        "storageFailure" : null
+      },
+      "name" : "cache one second younger than the limit"
+    },
+    {
+      "expected" : {
+        "codes" : [
+          "JPY",
+          "TWD",
+          "USD"
+        ],
+        "failure" : null,
+        "outcome" : "refreshed",
+        "requestCount" : 1,
+        "updatedAtEpochMillis" : 1800000000000
+      },
+      "input" : {
+        "apiKey" : "test-api-key",
+        "cachedAtEpochMillis" : 1799395200000,
+        "cachedCodes" : [
+          "TWD",
+          "USD"
+        ],
+        "maxAgeSeconds" : 604800,
+        "nowEpochMillis" : 1800000000000,
+        "response" : {
+          "body" : "{\"result\":\"success\",\"supported_codes\":[[\"TWD\",\"New Taiwan Dollar\"],[\"JPY\",\"Japanese Yen\"],[\"USD\",\"United States Dollar\"]]}",
+          "statusCode" : 200
+        },
+        "storageFailure" : null
+      },
+      "name" : "cache exactly at the age limit"
+    },
+    {
+      "expected" : {
+        "codes" : [
+          "TWD",
+          "USD"
+        ],
+        "failure" : null,
+        "outcome" : "stillFresh",
+        "requestCount" : 0,
+        "updatedAtEpochMillis" : 1800000060000
+      },
+      "input" : {
+        "apiKey" : "test-api-key",
+        "cachedAtEpochMillis" : 1800000060000,
+        "cachedCodes" : [
+          "TWD",
+          "USD"
+        ],
+        "maxAgeSeconds" : 604800,
+        "nowEpochMillis" : 1800000000000,
+        "response" : {
+          "body" : "{\"result\":\"success\",\"supported_codes\":[[\"TWD\",\"New Taiwan Dollar\"],[\"JPY\",\"Japanese Yen\"],[\"USD\",\"United States Dollar\"]]}",
+          "statusCode" : 200
+        },
+        "storageFailure" : null
+      },
+      "name" : "cache updated later than now"
+    },
+    {
+      "expected" : {
+        "codes" : [
+          "TWD",
+          "USD"
+        ],
+        "failure" : null,
+        "outcome" : "emptyResponse",
+        "requestCount" : 1,
+        "updatedAtEpochMillis" : 1799000000000
+      },
+      "input" : {
+        "apiKey" : "test-api-key",
+        "cachedAtEpochMillis" : 1799000000000,
+        "cachedCodes" : [
+          "TWD",
+          "USD"
+        ],
+        "maxAgeSeconds" : 604800,
+        "nowEpochMillis" : 1800000000000,
+        "response" : {
+          "body" : "{\"result\":\"success\",\"supported_codes\":[]}",
+          "statusCode" : 200
+        },
+        "storageFailure" : null
+      },
+      "name" : "empty supported codes"
+    },
+    {
+      "expected" : {
+        "codes" : [
+          "TWD",
+          "USD"
+        ],
+        "failure" : null,
+        "outcome" : "emptyResponse",
+        "requestCount" : 1,
+        "updatedAtEpochMillis" : 1799000000000
+      },
+      "input" : {
+        "apiKey" : "test-api-key",
+        "cachedAtEpochMillis" : 1799000000000,
+        "cachedCodes" : [
+          "TWD",
+          "USD"
+        ],
+        "maxAgeSeconds" : 604800,
+        "nowEpochMillis" : 1800000000000,
+        "response" : {
+          "body" : "{\"result\":\"success\"}",
+          "statusCode" : 200
+        },
+        "storageFailure" : null
+      },
+      "name" : "missing supported codes"
+    },
+    {
+      "expected" : {
+        "codes" : [
+          "KRW"
+        ],
+        "failure" : null,
+        "outcome" : "refreshed",
+        "requestCount" : 1,
+        "updatedAtEpochMillis" : 1800000000000
+      },
+      "input" : {
+        "apiKey" : "test-api-key",
+        "cachedAtEpochMillis" : 1799000000000,
+        "cachedCodes" : [
+          "TWD",
+          "USD"
+        ],
+        "maxAgeSeconds" : 604800,
+        "nowEpochMillis" : 1800000000000,
+        "response" : {
+          "body" : "{\"result\":\"success\",\"supported_codes\":[[],[\"KRW\",\"South Korean Won\"]]}",
+          "statusCode" : 200
+        },
+        "storageFailure" : null
+      },
+      "name" : "entries without a code"
+    },
+    {
+      "expected" : {
+        "codes" : [
+          "TWD",
+          "USD"
+        ],
+        "failure" : {
+          "code" : null,
+          "kind" : "http",
+          "statusCode" : 500
+        },
+        "outcome" : "networkFailed",
+        "requestCount" : 1,
+        "updatedAtEpochMillis" : 1799000000000
+      },
+      "input" : {
+        "apiKey" : "test-api-key",
+        "cachedAtEpochMillis" : 1799000000000,
+        "cachedCodes" : [
+          "TWD",
+          "USD"
+        ],
+        "maxAgeSeconds" : 604800,
+        "nowEpochMillis" : 1800000000000,
+        "response" : {
+          "body" : "",
+          "statusCode" : 500
+        },
+        "storageFailure" : null
+      },
+      "name" : "server error"
+    },
+    {
+      "expected" : {
+        "codes" : [
+          "TWD",
+          "USD"
+        ],
+        "failure" : {
+          "code" : null,
+          "kind" : "transport",
+          "statusCode" : null
+        },
+        "outcome" : "networkFailed",
+        "requestCount" : 1,
+        "updatedAtEpochMillis" : 1799000000000
+      },
+      "input" : {
+        "apiKey" : "test-api-key",
+        "cachedAtEpochMillis" : 1799000000000,
+        "cachedCodes" : [
+          "TWD",
+          "USD"
+        ],
+        "maxAgeSeconds" : 604800,
+        "nowEpochMillis" : 1800000000000,
+        "response" : null,
+        "storageFailure" : null
+      },
+      "name" : "transport failure"
+    },
+    {
+      "expected" : {
+        "codes" : [
+          "TWD",
+          "USD"
+        ],
+        "failure" : {
+          "code" : null,
+          "kind" : "decoding",
+          "statusCode" : null
+        },
+        "outcome" : "networkFailed",
+        "requestCount" : 1,
+        "updatedAtEpochMillis" : 1799000000000
+      },
+      "input" : {
+        "apiKey" : "test-api-key",
+        "cachedAtEpochMillis" : 1799000000000,
+        "cachedCodes" : [
+          "TWD",
+          "USD"
+        ],
+        "maxAgeSeconds" : 604800,
+        "nowEpochMillis" : 1800000000000,
+        "response" : {
+          "body" : "<html></html>",
+          "statusCode" : 200
+        },
+        "storageFailure" : null
+      },
+      "name" : "unreadable body"
+    },
+    {
+      "expected" : {
+        "codes" : [
+          "TWD",
+          "USD"
+        ],
+        "failure" : {
+          "code" : null,
+          "kind" : "quotaExceeded",
+          "statusCode" : null
+        },
+        "outcome" : "networkFailed",
+        "requestCount" : 1,
+        "updatedAtEpochMillis" : 1799000000000
+      },
+      "input" : {
+        "apiKey" : "test-api-key",
+        "cachedAtEpochMillis" : 1799000000000,
+        "cachedCodes" : [
+          "TWD",
+          "USD"
+        ],
+        "maxAgeSeconds" : 604800,
+        "nowEpochMillis" : 1800000000000,
+        "response" : {
+          "body" : "{\"result\":\"error\",\"error-type\":\"quota-reached\"}",
+          "statusCode" : 200
+        },
+        "storageFailure" : null
+      },
+      "name" : "quota reached"
+    },
+    {
+      "expected" : {
+        "codes" : [
+          "TWD",
+          "USD"
+        ],
+        "failure" : {
+          "code" : null,
+          "kind" : "invalidKey",
+          "statusCode" : null
+        },
+        "outcome" : "networkFailed",
+        "requestCount" : 1,
+        "updatedAtEpochMillis" : 1799000000000
+      },
+      "input" : {
+        "apiKey" : "test-api-key",
+        "cachedAtEpochMillis" : 1799000000000,
+        "cachedCodes" : [
+          "TWD",
+          "USD"
+        ],
+        "maxAgeSeconds" : 604800,
+        "nowEpochMillis" : 1800000000000,
+        "response" : {
+          "body" : "{\"result\":\"error\",\"error-type\":\"invalid-key\"}",
+          "statusCode" : 200
+        },
+        "storageFailure" : null
+      },
+      "name" : "invalid key"
+    },
+    {
+      "expected" : {
+        "codes" : [
+          "TWD",
+          "USD"
+        ],
+        "failure" : {
+          "code" : null,
+          "kind" : "invalidKey",
+          "statusCode" : null
+        },
+        "outcome" : "networkFailed",
+        "requestCount" : 1,
+        "updatedAtEpochMillis" : 1799000000000
+      },
+      "input" : {
+        "apiKey" : "test-api-key",
+        "cachedAtEpochMillis" : 1799000000000,
+        "cachedCodes" : [
+          "TWD",
+          "USD"
+        ],
+        "maxAgeSeconds" : 604800,
+        "nowEpochMillis" : 1800000000000,
+        "response" : {
+          "body" : "{\"result\":\"error\",\"error-type\":\"inactive-account\"}",
+          "statusCode" : 200
+        },
+        "storageFailure" : null
+      },
+      "name" : "inactive account"
+    },
+    {
+      "expected" : {
+        "codes" : [
+          "TWD",
+          "USD"
+        ],
+        "failure" : {
+          "code" : "unsupported-code",
+          "kind" : "api",
+          "statusCode" : null
+        },
+        "outcome" : "networkFailed",
+        "requestCount" : 1,
+        "updatedAtEpochMillis" : 1799000000000
+      },
+      "input" : {
+        "apiKey" : "test-api-key",
+        "cachedAtEpochMillis" : 1799000000000,
+        "cachedCodes" : [
+          "TWD",
+          "USD"
+        ],
+        "maxAgeSeconds" : 604800,
+        "nowEpochMillis" : 1800000000000,
+        "response" : {
+          "body" : "{\"result\":\"error\",\"error-type\":\"unsupported-code\"}",
+          "statusCode" : 200
+        },
+        "storageFailure" : null
+      },
+      "name" : "unsupported code"
+    },
+    {
+      "expected" : {
+        "codes" : [
+          "TWD",
+          "USD"
+        ],
+        "failure" : {
+          "code" : "unknown",
+          "kind" : "api",
+          "statusCode" : null
+        },
+        "outcome" : "networkFailed",
+        "requestCount" : 1,
+        "updatedAtEpochMillis" : 1799000000000
+      },
+      "input" : {
+        "apiKey" : "test-api-key",
+        "cachedAtEpochMillis" : 1799000000000,
+        "cachedCodes" : [
+          "TWD",
+          "USD"
+        ],
+        "maxAgeSeconds" : 604800,
+        "nowEpochMillis" : 1800000000000,
+        "response" : {
+          "body" : "{\"result\":\"error\"}",
+          "statusCode" : 200
+        },
+        "storageFailure" : null
+      },
+      "name" : "error without a type"
+    },
+    {
+      "expected" : {
+        "codes" : [
+          "TWD",
+          "USD"
+        ],
+        "failure" : {
+          "code" : "unexpected-result-partial",
+          "kind" : "api",
+          "statusCode" : null
+        },
+        "outcome" : "networkFailed",
+        "requestCount" : 1,
+        "updatedAtEpochMillis" : 1799000000000
+      },
+      "input" : {
+        "apiKey" : "test-api-key",
+        "cachedAtEpochMillis" : 1799000000000,
+        "cachedCodes" : [
+          "TWD",
+          "USD"
+        ],
+        "maxAgeSeconds" : 604800,
+        "nowEpochMillis" : 1800000000000,
+        "response" : {
+          "body" : "{\"result\":\"partial\"}",
+          "statusCode" : 200
+        },
+        "storageFailure" : null
+      },
+      "name" : "unrecognized result"
+    },
+    {
+      "expected" : {
+        "codes" : [
+          "TWD",
+          "USD"
+        ],
+        "failure" : {
+          "code" : null,
+          "kind" : "invalidKey",
+          "statusCode" : null
+        },
+        "outcome" : "networkFailed",
+        "requestCount" : 0,
+        "updatedAtEpochMillis" : 1799000000000
+      },
+      "input" : {
+        "apiKey" : null,
+        "cachedAtEpochMillis" : 1799000000000,
+        "cachedCodes" : [
+          "TWD",
+          "USD"
+        ],
+        "maxAgeSeconds" : 604800,
+        "nowEpochMillis" : 1800000000000,
+        "response" : {
+          "body" : "{\"result\":\"success\",\"supported_codes\":[[\"TWD\",\"New Taiwan Dollar\"],[\"JPY\",\"Japanese Yen\"],[\"USD\",\"United States Dollar\"]]}",
+          "statusCode" : 200
+        },
+        "storageFailure" : null
+      },
+      "name" : "missing api key"
+    },
+    {
+      "expected" : {
+        "codes" : [
+          "TWD",
+          "USD"
+        ],
+        "failure" : {
+          "code" : null,
+          "kind" : "transport",
+          "statusCode" : null
+        },
+        "outcome" : "networkFailed",
+        "requestCount" : 0,
+        "updatedAtEpochMillis" : 1799000000000
+      },
+      "input" : {
+        "apiKey" : "test-api\nkey",
+        "cachedAtEpochMillis" : 1799000000000,
+        "cachedCodes" : [
+          "TWD",
+          "USD"
+        ],
+        "maxAgeSeconds" : 604800,
+        "nowEpochMillis" : 1800000000000,
+        "response" : {
+          "body" : "{\"result\":\"success\",\"supported_codes\":[[\"TWD\",\"New Taiwan Dollar\"],[\"JPY\",\"Japanese Yen\"],[\"USD\",\"United States Dollar\"]]}",
+          "statusCode" : 200
+        },
+        "storageFailure" : null
+      },
+      "name" : "api key with a control character"
+    },
+    {
+      "expected" : {
+        "codes" : [
+
+        ],
+        "failure" : {
+          "code" : null,
+          "kind" : "transport",
+          "statusCode" : null
+        },
+        "outcome" : "networkFailed",
+        "requestCount" : 1,
+        "updatedAtEpochMillis" : null
+      },
+      "input" : {
+        "apiKey" : "test-api-key",
+        "cachedAtEpochMillis" : null,
+        "cachedCodes" : null,
+        "maxAgeSeconds" : 604800,
+        "nowEpochMillis" : 1800000000000,
+        "response" : null,
+        "storageFailure" : null
+      },
+      "name" : "no cache and transport failure"
+    },
+    {
+      "expected" : {
+        "codes" : [
+          "TWD",
+          "USD"
+        ],
+        "failure" : null,
+        "outcome" : "storageFailed",
+        "requestCount" : 0,
+        "updatedAtEpochMillis" : 1799000000000
+      },
+      "input" : {
+        "apiKey" : "test-api-key",
+        "cachedAtEpochMillis" : 1799000000000,
+        "cachedCodes" : [
+          "TWD",
+          "USD"
+        ],
+        "maxAgeSeconds" : 604800,
+        "nowEpochMillis" : 1800000000000,
+        "response" : {
+          "body" : "{\"result\":\"success\",\"supported_codes\":[[\"TWD\",\"New Taiwan Dollar\"],[\"JPY\",\"Japanese Yen\"],[\"USD\",\"United States Dollar\"]]}",
+          "statusCode" : 200
+        },
+        "storageFailure" : "read"
+      },
+      "name" : "cache read failure"
+    },
+    {
+      "expected" : {
+        "codes" : [
+          "TWD",
+          "USD"
+        ],
+        "failure" : null,
+        "outcome" : "storageFailed",
+        "requestCount" : 1,
+        "updatedAtEpochMillis" : 1799000000000
+      },
+      "input" : {
+        "apiKey" : "test-api-key",
+        "cachedAtEpochMillis" : 1799000000000,
+        "cachedCodes" : [
+          "TWD",
+          "USD"
+        ],
+        "maxAgeSeconds" : 604800,
+        "nowEpochMillis" : 1800000000000,
+        "response" : {
+          "body" : "{\"result\":\"success\",\"supported_codes\":[[\"TWD\",\"New Taiwan Dollar\"],[\"JPY\",\"Japanese Yen\"],[\"USD\",\"United States Dollar\"]]}",
+          "statusCode" : 200
+        },
+        "storageFailure" : "write"
+      },
+      "name" : "cache write failure"
+    }
+  ],
+  "formatVersion" : 1,
+  "subject" : "currency-catalog-cases"
+}

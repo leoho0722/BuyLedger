@@ -16,6 +16,7 @@ final class OrdersAdaptiveLayoutUITests: BLUITestCase {
     /// - Throws: 根導覽、訂單清單、路徑標記或詳情內容不符合預期時丟出測試錯誤
     /// - Note: 對應驗收矩陣 N2
     /// - Note: 只驗證 iPad 同 ID 保留
+    // spectra-scenario: navigation-path-integrity / The same order survives both directions of a resize
     func testDetailSelectionChanged_並排選取後反覆轉向與改選_路徑與詳情同為當前訂單() throws {
         // Given
         let app = try launch(LaunchOptions(seed: .fullOrders))

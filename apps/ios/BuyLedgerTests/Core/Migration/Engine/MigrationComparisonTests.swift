@@ -6,7 +6,6 @@
 //
 
 import BuyLedgerShared
-import ComposableArchitecture
 import Foundation
 import SwiftData
 import Testing
@@ -61,12 +60,7 @@ struct MigrationComparisonTests {
         let device = try MigrationTestDevice(inserting: [MigrationTestDevice.makeOrderRecord()])
         let launch = await device.launchAfterImport()
         if let suspectedWrite = resultCase.suspectedWrite {
-            await launch.operations.coordinator.write(
-                primary: {},
-                secondary: { suspectedWrite },
-                onUnknownOutcome: {}
-            )
-            await launch.operations.coordinator.waitUntilIdle()
+            await launch.recordWrite(replaying: suspectedWrite)
         }
         if !resultCase.isDataEqual {
             try await AlignmentTestSupport.saveSharedOrders(
@@ -107,7 +101,7 @@ struct MigrationComparisonTests {
         let time = try #require(ISO8601DateFormatter().date(from: "2026-12-24T15:59:00Z"))
         var calendar = Calendar(identifier: .gregorian)
         calendar.timeZone = try #require(TimeZone(identifier: "Asia/Taipei"))
-        let currentTime = LockIsolated(time)
+        let currentTime = LockedValue(time)
         let launch = await MigrationTestLaunch(
             device.makeAssembly(at: time, calendar: calendar)
                 .makeOperations()
@@ -138,12 +132,7 @@ struct MigrationComparisonTests {
         let device = try MigrationTestDevice(inserting: [MigrationTestDevice.makeOrderRecord()])
         let launch = await device.launchAfterImport()
         _ = await launch.perform(.compareStoresDaily)
-        await launch.operations.coordinator.write(
-            primary: {},
-            secondary: { .unknown },
-            onUnknownOutcome: {}
-        )
-        await launch.operations.coordinator.waitUntilIdle()
+        await launch.recordWrite(replaying: .unknown)
 
         // When
         _ = await launch.perform(.compareStoresDaily)
@@ -263,7 +252,7 @@ struct MigrationComparisonTests {
         // Given
         let device = try MigrationTestDevice(inserting: [MigrationTestDevice.makeOrderRecord()])
         try await device.launchAfterImport().terminate()
-        let accessDuringComparison = LockIsolated<MigrationStateStore.Access?>(nil)
+        let accessDuringComparison = LockedValue<MigrationStateStore.Access?>(nil)
         // 第一次讀取是啟動時計算訂單筆數
         let database = LegacyDatabaseSpy(device.makeDatabase(), observedRead: 2) {
             accessDuringComparison.setValue(device.stateAccess)
@@ -299,12 +288,7 @@ struct MigrationComparisonTests {
         let device = try MigrationTestDevice(inserting: [MigrationTestDevice.makeOrderRecord()])
         let firstLaunch = await device.launchAfterImport()
         if hasSuspicion {
-            await firstLaunch.operations.coordinator.write(
-                primary: {},
-                secondary: { .unknown },
-                onUnknownOutcome: {}
-            )
-            await firstLaunch.operations.coordinator.waitUntilIdle()
+            await firstLaunch.recordWrite(replaying: .unknown)
         }
         try await firstLaunch.terminate()
         // 啟動時計算訂單筆數與比對的第一次讀取都成功
@@ -333,12 +317,7 @@ struct MigrationComparisonTests {
         // Given
         let device = try MigrationTestDevice(inserting: [MigrationTestDevice.makeOrderRecord()])
         let launch = await device.launchAfterImport()
-        await launch.operations.coordinator.write(
-            primary: {},
-            secondary: { .unknown },
-            onUnknownOutcome: {}
-        )
-        await launch.operations.coordinator.waitUntilIdle()
+        await launch.recordWrite(replaying: .unknown)
         try device.rejectComparisonRecords()
 
         // When
@@ -394,22 +373,20 @@ private extension MigrationComparisonTests {
         changingSharedOrders transform: @escaping @Sendable ([LedgerOrder]) -> [LedgerOrder]
     ) async throws -> SharedLedgerStatus {
         let operations = device.makeAssembly().makeOperations()
-        let sharedOrders = SharedOrderAdapter(
-            environment: operations.ledger.environment,
-            makeUUID: { UUID() }
-        ).service
-        var changedOrders = sharedOrders
-        changedOrders.fetchOrders = { () async throws(PersistenceError) -> [LedgerOrder] in
-            transform(try await sharedOrders.fetchOrders())
-        }
+        let sharedOrders = SharedOrderReader(environment: operations.ledger.environment)
         let mirror = OrderMirror(
             pair: MirroredPair(
-                legacy: .swiftData(database: device.makeDatabase()),
-                shared: changedOrders,
+                legacy: OrderMirror.Reads(
+                    fetchOrders: OrderService.swiftData(database: device.makeDatabase()).fetchOrders
+                ),
+                shared: OrderMirror.Reads(
+                    fetchOrders: { () async throws(PersistenceError) -> [LedgerOrder] in
+                        transform(try await sharedOrders.fetchOrders())
+                    }
+                ),
                 mirroring: LedgerMirroring(
                     coordinator: operations.coordinator,
-                    environment: operations.ledger.environment,
-                    recordWrite: { _, _ in },
+                    requestComparison: {},
                     requestPhotoRepair: { _ in }
                 )
             )

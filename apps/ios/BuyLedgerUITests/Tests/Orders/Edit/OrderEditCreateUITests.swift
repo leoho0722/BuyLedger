@@ -22,6 +22,7 @@ final class OrderEditCreateUITests: BLUITestCase {
     /// 選取的商品類別 (`lookupsOnly` 主檔既有項目)
     private let category = "美妝"
 
+    // spectra-scenario: ui-test-element-identity / The currency of a new order is read from the row's value
     /// 驗證預設幣別為日圓時，從訂單分頁新增的表單以 ISO 代碼 JPY 表示幣別
     ///
     /// - Throws: 必要的 UI 操作或幣別不符時丟出 UITestError.stopped

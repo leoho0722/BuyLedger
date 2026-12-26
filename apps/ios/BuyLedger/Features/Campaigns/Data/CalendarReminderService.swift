@@ -5,14 +5,18 @@
 //  Created by Leo Ho on 2026/9/28.
 //
 
-import ComposableArchitecture
 import EventKit
 import Foundation
 
-/// 系統行事曆提醒的操作入口；正式實作在 `liveValue`、Preview 假資料在 `previewValue`、測試預設值在 `testValue`
+/// 系統行事曆提醒的操作入口；`init()` 建立正式實作
 struct CalendarReminderService: Sendable {
 
     // MARK: - Properties
+
+    /// 讀取目前的行事曆授權結果，不詢問使用者
+    ///
+    /// - Returns: 目前的授權結果；還需要向使用者要求完整存取時為 `nil`
+    var currentAccess: CurrentAccess
 
     /// 請求完整行事曆存取權；受裝置政策限制時回報受限狀態
     ///
@@ -38,33 +42,32 @@ struct CalendarReminderService: Sendable {
     var removeReminder: RemoveReminder
 }
 
-// MARK: - Nested Types
+// MARK: - Init
 
 extension CalendarReminderService {
 
-    /// `requestAccess` 的函式型別
-    typealias RequestAccess = @Sendable () async -> CalendarAccessResult
+    /// 建立正式實作，使用 `EKEventStore` 操作系統行事曆
+    init() {
+        self.init(
+            currentAccess: {
+                switch EKEventStore.authorizationStatus(for: .event) {
+                // 只能新增事件時無法移除提醒，仍要向使用者要求完整存取
+                case .notDetermined, .writeOnly:
+                    return nil
 
-    /// `addReminder` 的函式型別
-    typealias AddReminder = @Sendable (
-        _ title: String,
-        _ date: Date,
-        _ alarmOffset: TimeInterval
-    ) async throws(CalendarReminderError) -> String
+                case .fullAccess:
+                    return .granted
 
-    /// `removeReminder` 的函式型別
-    typealias RemoveReminder = @Sendable (
-        _ eventIdentifier: String
-    ) async throws(CalendarReminderError) -> Void
-}
+                case .restricted:
+                    return .restricted
 
-// MARK: - DependencyKey
+                case .denied:
+                    return .denied
 
-extension CalendarReminderService: DependencyKey {
-
-    /// 正式 App 使用 `EKEventStore` 操作系統行事曆
-    static var liveValue: Self {
-        Self(
+                @unknown default:
+                    return .denied
+                }
+            },
             requestAccess: {
                 let store = EKEventStore()
                 // 受限狀態 (家長監護、企業的裝置管理) 請求前就能判定，短路避免徒勞請求
@@ -120,8 +123,36 @@ extension CalendarReminderService: DependencyKey {
             }
         )
     }
+}
 
-    #if DEBUG
+// MARK: - Nested Types
+
+extension CalendarReminderService {
+
+    /// `currentAccess` 的函式型別
+    typealias CurrentAccess = @Sendable () -> CalendarAccessResult?
+
+    /// `requestAccess` 的函式型別
+    typealias RequestAccess = @Sendable () async -> CalendarAccessResult
+
+    /// `addReminder` 的函式型別
+    typealias AddReminder = @Sendable (
+        _ title: String,
+        _ date: Date,
+        _ alarmOffset: TimeInterval
+    ) async throws(CalendarReminderError) -> String
+
+    /// `removeReminder` 的函式型別
+    typealias RemoveReminder = @Sendable (
+        _ eventIdentifier: String
+    ) async throws(CalendarReminderError) -> Void
+}
+
+// MARK: - Computed Properties
+
+#if DEBUG
+
+extension CalendarReminderService {
 
     /// Preview 不觸碰系統行事曆，只回傳固定的提醒結果
     static var previewValue: Self {
@@ -130,26 +161,15 @@ extension CalendarReminderService: DependencyKey {
             "CalendarReminderService.previewValue 只能在 Preview、UI Test 或單元測試中使用"
         )
         return Self(
+            currentAccess: { .denied },
             requestAccess: { .denied },
             addReminder: { _, _, _ in "preview-event-identifier" },
             removeReminder: { _ in }
         )
     }
-
-    #endif
-
-    /// 測試預設拒絕行事曆權限，未覆寫的操作會回報未實作 issue
-    static var testValue: Self {
-        Self(
-            requestAccess: unimplemented(
-                "CalendarReminderService.requestAccess",
-                placeholder: .denied
-            ),
-            addReminder: unimplemented("CalendarReminderService.addReminder", placeholder: ""),
-            removeReminder: unimplemented("CalendarReminderService.removeReminder")
-        )
-    }
 }
+
+#endif
 
 // MARK: - Private Method
 
@@ -160,16 +180,5 @@ private extension CalendarReminderService {
     /// - Returns: 授權狀態為受限時為 `true`
     static func isAccessRestricted() -> Bool {
         EKEventStore.authorizationStatus(for: .event) == .restricted
-    }
-}
-
-// MARK: - DependencyValues
-
-extension DependencyValues {
-
-    /// 供開團功能取得系統行事曆提醒操作
-    var calendarReminderService: CalendarReminderService {
-        get { self[CalendarReminderService.self] }
-        set { self[CalendarReminderService.self] = newValue }
     }
 }

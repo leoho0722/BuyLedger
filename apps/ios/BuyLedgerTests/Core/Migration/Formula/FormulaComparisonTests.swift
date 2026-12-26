@@ -15,6 +15,7 @@ import Testing
 /// `FormulaComparison` 與 `FormulaMismatch` 的單元測試，共用模組端是真的公式
 struct FormulaComparisonTests {
 
+    // spectra-scenario: migration-diagnostics / Reconciling equal results
     /// 驗證多幣別、合併、各種費用、折抵補款、沒有收款與毛利率剛好在中點的訂單，兩邊每一項都相同
     ///
     /// - Throws: 建立共用物件失敗時丟出錯誤
@@ -63,7 +64,7 @@ struct FormulaComparisonTests {
                     ]
                 )
             )
-            let rawOrder = try LegacyRecordConverter().convert(order)
+            let rawOrder = try LegacyRecordConverter().convert(order, itemID: \.id)
 
             // When
             let evaluation = reconciliation.object.evaluateOrder(order: rawOrder)
@@ -141,7 +142,12 @@ struct FormulaComparisonTests {
             let comparison = FormulaComparison(
                 reconciliation: KotlinReference(environment.object.formulaReconciliation())
             )
-            let oversizedItem = LedgerOrderItem(name: "商品", quantity: 2_147_483_648, unitPrice: 1)
+            let oversizedItem = LedgerOrderItem(
+                id: UUID(1),
+                name: "商品",
+                quantity: 2_147_483_648,
+                unitPrice: 1
+            )
             var uncomputableOrder = makeLegacyOrder(.fixture(id: "A0001"))
             uncomputableOrder.chargedAmount = .nan
             var unreadableOrder = makeLegacyOrder(.fixture(id: "A0003"))
@@ -213,7 +219,7 @@ struct FormulaComparisonTests {
 
         // When
         let mismatch = FormulaMismatch(
-            subject: .order(id: "A0001"),
+            orderID: "A0001",
             appItems: appItems,
             sharedItems: sharedItems
         )
@@ -233,7 +239,7 @@ struct FormulaComparisonTests {
 
         // When
         let mismatch = FormulaMismatch(
-            subject: .order(id: "A0001"),
+            orderID: "A0001",
             appItems: [revenue, profit],
             sharedItems: [profit, revenue]
         )

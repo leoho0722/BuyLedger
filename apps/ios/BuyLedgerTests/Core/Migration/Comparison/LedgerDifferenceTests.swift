@@ -205,7 +205,7 @@ struct LedgerDifferenceTests {
             )
             try await AlignmentTestSupport.saveSharedOrders(orders, in: environment)
             try await AlignmentTestSupport.addSharedCategories(["Cafe\u{301}"], in: environment)
-            let campaignService = SharedCampaignAdapter(environment: environment).service
+            let campaignService = SharedCampaignTestAccess(environment: environment).service
             try await campaignService.saveCampaign(campaign)
             try await campaignService.saveReminderLink("C1", reminderLink)
             let snapshot = try await AlignmentTestSupport.takeSnapshot(of: environment)

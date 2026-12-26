@@ -5,6 +5,7 @@
 //  Created by Leo Ho on 2026/9/23.
 //
 
+import LeoKit
 import SwiftUI
 
 /// 匯率工具的載入、錯誤與連線狀態橫幅
@@ -12,8 +13,14 @@ struct FxStatusBanner: View {
 
     // MARK: - Properties
 
+    /// Dynamic Type 尺寸，無障礙字級時訊息與重試鍵改為上下排列
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+
     /// App 根層依語言偏好注入的 `locale`
     @Environment(\.locale) private var locale
+
+    /// 判定匯率時間所屬月日與時分的時區
+    @Environment(\.timeZone) private var timeZone
 
     /// 匯率載入失敗訊息
     let errorMessage: LocalizedStringResource?
@@ -48,78 +55,69 @@ private extension FxStatusBanner {
 
     /// 載入中的狀態內容
     var loadingContent: some View {
-        HStack(spacing: BLSpacing.small) {
+        HStack(spacing: LKSpacing.spacing8) {
             ProgressView()
                 .controlSize(.small)
                 .accessibilityIdentifier(BLAccessibilityID.Fx.loading)
 
             Text("fx.rates.label.updatingExchangeRates")
-                .blTextStyle(.footnote)
-                .foregroundStyle(.blSecondaryLabel)
+                .font(LKFont.callout)
+                .foregroundStyle(LKColor.textSecondary)
 
             Spacer()
         }
-        .padding(.horizontal, BLSpacing.medium)
-        .padding(.vertical, BLSpacing.small)
-        .background(.blFillTertiary)
-        .clipShape(RoundedRectangle(cornerRadius: BLRadius.small, style: .continuous))
+        .padding(.horizontal, LKSpacing.spacing16)
+        .padding(.vertical, LKSpacing.spacing12)
+        .background(LKColor.bgSubtle, in: LKShape.md)
     }
 
     /// 組出載入失敗的狀態內容
     ///
     /// - Parameter message: 要顯示的失敗訊息
     /// - Returns: 失敗狀態內容
+    /// - Note: 失敗訊息要掛識別碼，`LKBanner` 只收字串掛不上，因此以相同的警示色自行排版
     func failureContent(message: LocalizedStringResource) -> some View {
-        HStack(alignment: .top, spacing: BLSpacing.small) {
+        let layout = dynamicTypeSize.isAccessibilitySize
+            ? AnyLayout(VStackLayout(alignment: .leading, spacing: LKSpacing.spacing8))
+            : AnyLayout(HStackLayout(alignment: .top, spacing: LKSpacing.spacing12))
+
+        return layout {
             Image(systemName: "exclamationmark.triangle.fill")
-                .foregroundStyle(.blOrange)
 
             Text(message)
-                .blTextStyle(.footnote)
-                .foregroundStyle(.blLabel)
+                .font(LKFont.callout)
                 .accessibilityIdentifier(BLAccessibilityID.Fx.loadFailure)
 
-            Spacer()
+            if !dynamicTypeSize.isAccessibilitySize {
+                Spacer()
+            }
 
             Button("common.action.button.retry", action: onRetry)
-                .font(BLTypographyStyle.footnote.font.weight(.semibold))
+                .buttonStyle(.lk(.plain, size: .medium))
                 .accessibilityIdentifier(BLAccessibilityID.Fx.retryButton)
         }
-        .padding(.horizontal, BLSpacing.medium)
-        .padding(.vertical, BLSpacing.small)
-        .background(.blOrange.opacity(0.12))
-        .clipShape(RoundedRectangle(cornerRadius: BLRadius.small, style: .continuous))
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(.horizontal, LKSpacing.spacing16)
+        .padding(.vertical, LKSpacing.spacing12)
+        .foregroundStyle(LKColor.warningInk)
+        .background(LKColor.warningSubtle, in: LKShape.md)
     }
 
     /// 已連線的狀態內容
     var connectedContent: some View {
-        let timestampFormat: Date.FormatStyle = .dateTime
-            .month(.defaultDigits)
-            .day(.defaultDigits)
-            .hour(.defaultDigits(amPM: .omitted))
-            .minute(.twoDigits)
-            .locale(locale)
-        let timestamp = OptionalPlaceholderFormatStyle(timestampFormat).format(snapshotDate)
+        let timestamp = OptionalPlaceholderFormatStyle(
+            .monthDayTime(timeZone: timeZone, locale: locale)
+        )
+        .format(snapshotDate)
+        let message = AppLanguage.resolve(
+            LocalizedStringResource(
+                "fx.rates.message.connectedTimestamp",
+                defaultValue: "\(timestamp)"
+            ),
+            locale: locale
+        )
 
-        return HStack(spacing: BLSpacing.small) {
-            Image(systemName: "checkmark.circle.fill")
-                .foregroundStyle(.blGreen)
-
-            Text(
-                LocalizedStringResource(
-                    "fx.rates.message.connectedTimestamp",
-                    defaultValue: "\(timestamp)"
-                )
-            )
-            .blTextStyle(.footnote)
-            .foregroundStyle(.blSecondaryLabel)
-
-            Spacer()
-        }
-        .padding(.horizontal, BLSpacing.medium)
-        .padding(.vertical, BLSpacing.small)
-        .background(.blGreen.opacity(0.12))
-        .clipShape(RoundedRectangle(cornerRadius: BLRadius.small, style: .continuous))
+        return LKBanner(message, tone: .success, systemImage: "checkmark.circle.fill")
     }
 }
 

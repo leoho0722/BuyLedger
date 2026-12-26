@@ -5,7 +5,7 @@
 //  Created by Leo Ho on 2026/10/27.
 //
 
-import ComposableArchitecture
+import LeoKit
 import SwiftUI
 
 /// App 的原生自適應根分頁與目的地宿主
@@ -14,13 +14,13 @@ struct RootNavigationLayout: View {
     // MARK: - Properties
 
     /// 側邊欄品牌標誌的圓角，隨動態字級等比放大
-    @ScaledMetric private var logoTileCornerRadius: CGFloat = 7
+    @ScaledMetric private var logoTileCornerRadius: CGFloat = LKRadius.radius6
 
     /// 側邊欄品牌標誌的邊長，隨動態字級等比放大
-    @ScaledMetric private var logoTileSize: CGFloat = 28
+    @ScaledMetric private var logoTileSize: CGFloat = LKSize.iconXl
 
-    /// 根導覽狀態與各功能 Store 的來源
-    @Bindable var store: StoreOf<RootFeature>
+    /// 持有目前分頁與各分頁 Coordinator 的根 Coordinator
+    @Environment(AppCoordinator.self) private var coordinator
 
     /// App 目前選用的顯示語系
     let language: AppLanguage
@@ -29,7 +29,7 @@ struct RootNavigationLayout: View {
 
     /// 以同一組五個目的地呈現原生可調整分頁列與側邊欄
     var body: some View {
-        TabView(selection: $store.selectedTab.sending(\.view.tabSelected)) {
+        TabView(selection: selectedTab) {
             Tab(
                 RootTab.dashboard.title,
                 systemImage: RootTab.dashboard.systemImage,
@@ -46,7 +46,7 @@ struct RootNavigationLayout: View {
             ) {
                 destination(for: .orders)
             }
-            .badge(store.activeOrderCount)
+            .badge(coordinator.dashboard.activeOrderCount)
             .accessibilityIdentifier(BLAccessibilityID.Root.tab(.orders))
 
             Tab(
@@ -77,6 +77,10 @@ struct RootNavigationLayout: View {
         .tabViewSidebarHeader {
             sidebarHeader
         }
+        // 在其他分頁時總覽的畫面不會訂閱，訂單分頁的徽章仍要更新
+        .task(id: coordinator.dashboard.root?.id) {
+            await coordinator.dashboard.observe()
+        }
     }
 }
 
@@ -84,76 +88,98 @@ struct RootNavigationLayout: View {
 
 private extension RootNavigationLayout {
 
-    /// 依根分頁回傳其專屬功能畫面與 scoped Store
+    /// 依根分頁回傳其專屬功能畫面，並交給它自己的 Coordinator
+    ///
+    /// 資料可以使用、共用 Store 建立之後才有內容，訂單與開團由各自的畫面判斷
     ///
     /// - Parameter tab: 要呈現的根分頁
-    /// - Returns: 以所屬功能 Store 建立的畫面
+    /// - Returns: 分頁的畫面
     @ViewBuilder
     func destination(for tab: RootTab) -> some View {
         switch tab {
         case .dashboard:
-            DashboardView(store: store.scope(\.dashboard, action: \.dashboard), language: language)
+            if let handle = coordinator.dashboard.root {
+                SharedStoreContainerView(handle: handle) { output in
+                    coordinator.dashboard.receive(output)
+                } content: { host, send in
+                    DashboardView(viewState: host.viewState, send: send, language: language)
+                }
+            }
 
         case .orders:
-            OrdersView(store: store.scope(\.orders, action: \.orders), language: language)
+            OrdersView(language: language)
+                .environment(coordinator.orders)
 
         case .campaigns:
-            CampaignView(store: store.scope(\.campaigns, action: \.campaigns), language: language)
+            CampaignView(language: language)
+                .environment(coordinator.campaigns)
 
         case .insights:
-            InsightsView(store: store.scope(\.insights, action: \.insights), language: language)
+            if let handle = coordinator.insights.root {
+                SharedStoreContainerView(handle: handle) { output in
+                    coordinator.insights.receive(output)
+                } content: { host, send in
+                    InsightsView(viewState: host.viewState, send: send, language: language)
+                }
+            }
 
         case .more:
-            MoreView(store: store.scope(\.more, action: \.more), language: language)
+            MoreView(language: language)
+                .environment(coordinator.more)
         }
     }
 
-    /// BL 漸層標誌與 App 名稱，僅顯示於原生根側邊欄
+    /// BL 品牌色標誌與 App 名稱，僅顯示於原生根側邊欄
     var sidebarHeader: some View {
-        HStack(spacing: BLSpacing.small) {
+        HStack(spacing: LKSpacing.spacing8) {
             ZStack {
                 RoundedRectangle(cornerRadius: logoTileCornerRadius, style: .continuous)
                     .frame(width: logoTileSize, height: logoTileSize)
-                    .foregroundStyle(
-                        LinearGradient(
-                            colors: [.blAccent, .blPurple],
-                            startPoint: .topLeading,
-                            endPoint: .bottomTrailing
-                        )
-                    )
+                    .foregroundStyle(LKColor.brand)
 
                 Text(verbatim: "BL")
-                    .font(BLTypographyStyle.caption.font.weight(.bold))
-                    .foregroundStyle(.white)
+                    .font(LKFont.caption.weight(.bold))
+                    .foregroundStyle(LKColor.textOnBrand)
             }
 
             Text(verbatim: "BuyLedger")
-                .font(BLTypographyStyle.headline.font.weight(.bold))
-                .foregroundStyle(.blLabel)
+                .font(LKFont.headline.weight(.bold))
+                .foregroundStyle(LKColor.textPrimary)
 
-            Spacer(minLength: 0)
+            Spacer(minLength: LKSpacing.spacing0)
         }
-        .padding(.vertical, 2)
+        .padding(.vertical, LKSpacing.spacing2)
         .accessibilityElement(children: .combine)
         .accessibilityIdentifier(BLAccessibilityID.Root.sidebar)
     }
 }
 
+// MARK: - Private Method
+
+private extension RootNavigationLayout {
+
+    /// 目前分頁的綁定，切換都經過根 Coordinator
+    var selectedTab: Binding<RootTab> {
+        Binding {
+            coordinator.selectedTab
+        } set: { tab in
+            coordinator.select(tab)
+        }
+    }
+}
+
 // MARK: - Preview
 
-#Preview("自適應根導覽") {
-    let previewState: RootFeature.State = {
-        let state = RootFeature.State(orders: OrdersFeature.State(orders: LedgerOrder.sampleOrders))
-        state.orders.load.$hasLoaded.withLock {
-            $0 = true
-        }
-        return state
-    }()
+#if DEBUG
 
-    RootNavigationLayout(
-        store: Store(initialState: previewState) {
-            RootFeature()
-        },
-        language: .traditionalChinese
-    )
+#Preview("自適應根導覽") {
+    @Previewable @State var coordinator = AppCoordinator.previewValue
+
+    RootNavigationLayout(language: .traditionalChinese)
+        .environment(coordinator)
+        .onAppear {
+            coordinator.dataAvailabilityChanged()
+        }
 }
+
+#endif

@@ -5,7 +5,6 @@
 //  Created by Leo Ho on 2026/12/24.
 //
 
-import ComposableArchitecture
 import SnapshotTesting
 import SwiftUI
 import Testing
@@ -68,6 +67,29 @@ struct SnapshotLaunchBlockTests {
         )
     }
 
+    /// 驗證沒有切換時在英文與最大輔助字級下，說明、筆數與兩個按鈕仍完整換行
+    @Test("切換沒有完成的畫面在最大字級下完整換行")
+    func launchBlockView_切換沒有完成且最大字級_文字完整換行() {
+        // Given
+        let block = LaunchBlock(
+            reason: .switchAborted(.repeatedInterruptions),
+            legacyOrderCount: 1_239,
+            sharedOrderCount: 1_240,
+            hasFailedResolution: true
+        )
+
+        // When
+        let view = makeView(block, language: .english)
+            .dynamicTypeSize(.accessibility5)
+            .frame(width: 393, height: 3_200)
+
+        // Then
+        assertSnapshot(
+            of: view,
+            as: .image(traits: UITraitCollection(userInterfaceStyle: .light))
+        )
+    }
+
     // spectra-scenario: primary-store-switch / Neither store can be opened
     /// 驗證兩個資料庫都打不開時，說明兩份資料都無法開啟，並提供改用空白資料庫的按鈕
     ///
@@ -96,22 +118,14 @@ struct SnapshotLaunchBlockTests {
     @Test
     func launchBlockView_沒有通過裝置驗證_說明需要驗證() {
         // Given
-        var state = LaunchBlockFeature.State(
-            block: LaunchBlock(
-                reason: Example.damaged.reason,
-                legacyOrderCount: 1_239,
-                sharedOrderCount: 1_240
-            )
+        let block = LaunchBlock(
+            reason: Example.damaged.reason,
+            legacyOrderCount: 1_239,
+            sharedOrderCount: 1_240
         )
-        state.hasFailedUnlock = true
 
         // When
-        let view = LaunchBlockView(
-            store: Store(initialState: state) {
-                EmptyReducer()
-            }
-        )
-            .environment(\.locale, AppLanguage.traditionalChinese.locale)
+        let view = makeView(block, hasFailedUnlock: true, language: .traditionalChinese)
             .frame(width: 393, height: 852)
 
         // Then
@@ -126,16 +140,10 @@ struct SnapshotLaunchBlockTests {
     @Test
     func rootView_SwiftData打不開_只顯示失敗畫面() {
         // Given
-        let state = RootFeatureTestSupport.makeIsolatedRootState {
-            RootFeature.State(launchGate: .legacyStoreUnavailable)
-        }
+        let phase = AppSessionViewState.Phase.storeUnavailable(PersistenceFailureViewState())
 
         // When
-        let view = RootView(
-            store: Store(initialState: state) {
-                EmptyReducer()
-            }
-        )
+        let view = makePhaseView(phase)
             .frame(width: 393, height: 852)
 
         // Then
@@ -145,22 +153,43 @@ struct SnapshotLaunchBlockTests {
         )
     }
 
+    /// 驗證深色外觀與最大字級時，持久層失敗畫面的說明與按鈕都看得到，畫面符合基準圖
+    ///
+    /// - Note: 復原按鈕的 prominent 樣式在離屏渲染會整張變黑，改於 key window 渲染
+    ///
+    /// - Parameter variant: 要驗證的外觀與字級
+    @Test("持久層失敗畫面的深色外觀與最大字級", arguments: AppearanceVariant.allCases)
+    func rootView_SwiftData打不開_不同外觀與字級都看得到(variant: AppearanceVariant) {
+        // Given
+        let phase = AppSessionViewState.Phase.storeUnavailable(PersistenceFailureViewState())
+
+        // When
+        let view = makePhaseView(phase)
+            .environment(\.colorScheme, variant.colorScheme)
+            .environment(\.dynamicTypeSize, variant.dynamicTypeSize)
+            .frame(width: 393, height: variant.height(regular: 852, largest: 2_000))
+
+        // Then
+        assertSnapshot(
+            of: view,
+            as: .image(
+                drawHierarchyInKeyWindow: true,
+                traits: UITraitCollection(userInterfaceStyle: variant.interfaceStyle)
+            ),
+            named: variant.rawValue
+        )
+    }
+
     /// 驗證主內容出現之前，根畫面只顯示關卡對應的空白、準備中或阻擋畫面
     ///
     /// - Parameter example: 要拍攝的關卡
     @Test(arguments: GateExample.allCases)
     func rootView_主內容出現之前_只顯示關卡的畫面(example: GateExample) {
         // Given
-        let state = RootFeatureTestSupport.makeIsolatedRootState {
-            RootFeature.State(launchGate: example.gate)
-        }
+        let phase = example.phase
 
         // When
-        let view = RootView(
-            store: Store(initialState: state) {
-                EmptyReducer()
-            }
-        )
+        let view = makePhaseView(phase)
             .frame(width: 393, height: 852)
 
         // Then
@@ -214,6 +243,41 @@ struct SnapshotLaunchBlockTests {
 
 extension SnapshotLaunchBlockTests {
 
+    /// 持久層失敗畫面要驗證的外觀與字級
+    enum AppearanceVariant: String, CaseIterable, Sendable {
+
+        /// 深色外觀，字級不變
+        case dark
+
+        /// 支援範圍內最大的字級 (AX3)，淺色外觀
+        case largestText
+
+        /// 顏色的外觀
+        var colorScheme: ColorScheme {
+            self == .dark ? .dark : .light
+        }
+
+        /// 解析動態色彩時使用的外觀
+        var interfaceStyle: UIUserInterfaceStyle {
+            self == .dark ? .dark : .light
+        }
+
+        /// 文字大小
+        var dynamicTypeSize: DynamicTypeSize {
+            self == .largestText ? .accessibility3 : .large
+        }
+
+        /// 取得看得到整個畫面內容的高度
+        ///
+        /// - Parameters:
+        ///   - regular: 一般字級的高度
+        ///   - largest: 最大字級的高度
+        /// - Returns: 這個字級使用的高度
+        func height(regular: CGFloat, largest: CGFloat) -> CGFloat {
+            self == .largestText ? largest : regular
+        }
+    }
+
     /// 主內容出現之前的關卡
     enum GateExample: String, CaseIterable, Sendable {
 
@@ -226,8 +290,8 @@ extension SnapshotLaunchBlockTests {
         /// 不能顯示主內容
         case blocked
 
-        /// 根畫面收到的關卡
-        var gate: MigrationStatus.LaunchGate {
+        /// 根畫面收到的啟動階段
+        var phase: AppSessionViewState.Phase {
             switch self {
             case .checking:
                 .checking
@@ -236,7 +300,7 @@ extension SnapshotLaunchBlockTests {
                 .preparing
 
             case .blocked:
-                .blocked(LaunchBlock(reason: .newerState))
+                .blocked(LaunchBlockViewState(block: LaunchBlock(reason: .newerState)))
             }
         }
     }
@@ -292,6 +356,12 @@ extension SnapshotLaunchBlockTests {
         /// SwiftData 沒有訂單，共用資料庫的內容不完整
         case ordersIncomplete
 
+        /// 匯入或檢查沒有通過而沒有切換
+        case switchAborted
+
+        /// 空間不足而沒有切換，還沒有遷移後的資料
+        case switchInsufficientSpace
+
         /// 阻擋的原因
         var reason: LaunchBlockReason {
             switch self {
@@ -345,6 +415,12 @@ extension SnapshotLaunchBlockTests {
 
             case .ordersIncomplete:
                 .legacyStoreEmpty(canRestore: false)
+
+            case .switchAborted:
+                .switchAborted(.switchAborted)
+
+            case .switchInsufficientSpace:
+                .switchAborted(.insufficientSpace)
             }
         }
 
@@ -363,14 +439,14 @@ extension SnapshotLaunchBlockTests {
         var sharedOrderCount: Int? {
             switch self {
             case .newerState, .stateFileUnavailable, .fileMissing, .newerSchema, .unreadable,
-                 .repeatedInterruptions:
+                 .repeatedInterruptions, .switchInsufficientSpace:
                 nil
 
             case .importNotCompleted, .ordersMissing:
                 0
 
             case .insufficientSpace, .damaged, .firstLandingFailed, .interrupted, .notEqual,
-                 .photosMissing, .ordersRestorable, .ordersIncomplete:
+                 .photosMissing, .ordersRestorable, .ordersIncomplete, .switchAborted:
                 1_240
             }
         }
@@ -384,16 +460,39 @@ private extension SnapshotLaunchBlockTests {
     /// 建立不會執行動作的阻擋畫面
     ///
     /// - Parameters:
-    ///   - block: 阻擋畫面的內容
+    ///   - block: 不能顯示主內容的原因、筆數與動作
+    ///   - hasFailedUnlock: 上一次選的動作是否沒有通過驗證
     ///   - language: 顯示的語言
     /// - Returns: 阻擋畫面
-    func makeView(_ block: LaunchBlock, language: AppLanguage) -> some View {
+    func makeView(
+        _ block: LaunchBlock,
+        hasFailedUnlock: Bool = false,
+        language: AppLanguage
+    ) -> some View {
         LaunchBlockView(
-            store: Store(initialState: LaunchBlockFeature.State(block: block)) {
-                EmptyReducer()
-            }
+            viewState: LaunchBlockViewState(block: block, hasFailedUnlock: hasFailedUnlock),
+            makeMigrationStatusModel: { _ in
+                MigrationStatusModel(fixed: MigrationStatusViewState())
+            },
+            send: { _ in }
         )
         .environment(\.locale, language.locale)
+    }
+
+    /// 建立根畫面依啟動階段切換的部分，主內容以紅色代替，出現時會和基準圖不同
+    ///
+    /// - Parameter phase: 啟動的階段
+    /// - Returns: 使用預設語言的畫面
+    func makePhaseView(_ phase: AppSessionViewState.Phase) -> some View {
+        LaunchPhaseView(
+            phase: phase,
+            makeMigrationStatusModel: { _ in
+                MigrationStatusModel(fixed: MigrationStatusViewState())
+            },
+            send: { _ in },
+            mainContent: { Color.red }
+        )
+        .environment(\.locale, AppLanguage.traditionalChinese.locale)
     }
 
     /// 取得基準圖檔名使用的外觀名稱

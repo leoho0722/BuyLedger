@@ -189,7 +189,6 @@ struct CampaignServiceTests {
         let fetched = try #require(campaigns.first)
         #expect(fetched.closeDate == close)
         #expect(fetched.settledDate == settled)
-        #expect(fetched.isSettled)
     }
 
     /// 驗證訂單更新存檔失敗後再改開團名稱，訂單保留失敗前的欄位，只有開團名稱連動更新
@@ -225,8 +224,8 @@ struct CampaignServiceTests {
         let orderService = OrderServiceTestSupport.makeService(database: mock)
         let campaignService = CampaignServiceTestSupport.makeService(database: mock)
         mock.mode = .saveFailureAfterBody
-        let requireFailure = OrderServiceResidueTestSupport.requireRelationshipSaveFailure
-        try await requireFailure { () throws(PersistenceError) in
+        let requireFailure = OrderServiceResidueTestSupport.requireOrderRelationshipSaveFailure
+        try await requireFailure { () throws(OrderError) in
             try await orderService.saveOrder(
                 LedgerOrder.fixture(
                     id: "order-001",
@@ -235,7 +234,8 @@ struct CampaignServiceTests {
                     paymentMethod: "失敗付款",
                     notes: "失敗備註",
                     campaignNames: ["春團"]
-                )
+                ),
+                initialOrder
             )
         }
         mock.mode = .passthrough

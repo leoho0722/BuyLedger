@@ -19,6 +19,7 @@ final class OptionPickerCurrencyUITests: BLUITestCase {
     /// 搜尋後應被濾除的對照幣別原始值 (預設幣別清單中排在 TWD 之後的第一個)
     private let nonTargetCurrencyCode = "KRW"
 
+    // spectra-scenario: ui-test-element-identity / Locating by identifier survives a language switch
     /// 驗證設定頁幣別選擇器在正體中文下，列標題顯示「新台幣」
     ///
     /// - Throws: 選擇器未就緒時丟出 UITestError.stopped
@@ -63,6 +64,7 @@ final class OptionPickerCurrencyUITests: BLUITestCase {
         try assertSearchKeepsOnlyTarget(picker)
     }
 
+    // spectra-scenario: ui-test-element-identity / Locating by identifier survives a language switch
     /// 驗證設定頁幣別選擇器在英文下，列標題顯示「TWD」
     ///
     /// - Throws: 選擇器未就緒時丟出 UITestError.stopped

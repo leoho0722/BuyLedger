@@ -115,7 +115,7 @@ struct SwiftExportCoroutineTests {
         #expect(remaining == [4, 5, 6, 7, 8, 9, 10])
     }
 
-    // spectra-scenario: swift-export-interop / A dependency client captures a shared repository
+    // spectra-scenario: swift-export-interop / A Swift service captures a shared repository
     /// 驗證 `@Sendable` 閉包可以經 ``KotlinReference`` 使用 Kotlin 物件
     @Test
     func sendable_經包裝捕捉_可以在其他Task使用() async {
@@ -130,6 +130,7 @@ struct SwiftExportCoroutineTests {
         #expect(result == "內容")
     }
 
+    // spectra-scenario: swift-export-interop / Exposing the state of a screen to Swift
     /// 驗證 `StateFlow` 可以同步讀取目前的值，收集時先收到目前的值
     @Test
     func stateFlow_更新後讀取與收集_都是目前的值() async throws {

@@ -5,7 +5,7 @@
 //  Created by Leo Ho on 2026/10/2.
 //
 
-import ComposableArchitecture
+import LeoKit
 import SwiftUI
 
 /// 開團列表的日期區段清單：區段標題、子群組標題與卡片內可點擊的開團列
@@ -19,8 +19,11 @@ struct CampaignSectionList: View {
     /// 分隔線的高度，列內距保留此高度給卡片內分隔線
     @Environment(\.pixelLength) private var pixelLength
 
-    /// 區段標題格式化使用的日期脈絡，用來判斷「今天」「昨天」
-    let dateContext: CampaignDateContext
+    /// 區段標題格式化使用的日期脈絡，用來判斷「今天」「昨天」；系統不認得時區時為 `nil`
+    let dateContext: CampaignDateContext?
+
+    /// 是否讀不到訂單，讀不到時最上方顯示說明與重試鍵
+    let isOrderReadFailed: Bool
 
     /// 是否在每列顯示開團日期，按年分組時為 `true`
     let isShowingOpenDate: Bool
@@ -31,20 +34,24 @@ struct CampaignSectionList: View {
     /// 長按選單編輯開團的動作
     let onEdit: (Campaign.ID) -> Void
 
+    /// 讀不到訂單時重新讀取的動作
+    let onRetry: () -> Void
+
     /// 要呈現的頂層日期區段，依日期由新到舊排序
     let sections: [CampaignDateSection]
 
-    /// 目前選取的開團識別值綁定，供原生分欄導覽使用
-    let selection: Binding<Campaign.ID?>
-
-    /// 依開團名稱取得列彙總的查詢，已由呼叫端批次投影
-    let summaries: CampaignListFeature.RowSummaries
+    /// 清單的原生選取，由持有導覽的父層提供
+    let selection: ListSelection
 
     // MARK: - Body
 
     /// 依序呈現各頂層區段的列表容器；標題為無背景的列，每筆開團為原生選取列並承載卡片外觀
     var body: some View {
-        List(selection: selection) {
+        List(selection: selection.binding) {
+            if isOrderReadFailed {
+                ordersLoadFailureRow
+            }
+
             ForEach(Array(sections.enumerated()), id: \.element.id) { sectionIndex, section in
                 sectionTitleRow(section, isFirst: sectionIndex == 0)
 
@@ -74,10 +81,10 @@ struct CampaignSectionList: View {
         .contentMargins(
             .vertical,
             EdgeInsets(
-                top: BLSpacing.small,
-                leading: 0,
-                bottom: BLSpacing.large - BLCardRowMetrics.edgeRoom,
-                trailing: 0
+                top: LKSpacing.spacing8,
+                leading: LKSpacing.spacing0,
+                bottom: LKSpacing.spacing16 - BLCardRowMetrics.edgeRoom,
+                trailing: LKSpacing.spacing0
             ),
             for: .scrollContent
         )
@@ -94,6 +101,26 @@ struct CampaignSectionList: View {
 
 private extension CampaignSectionList {
 
+    /// 清單最上方的訂單讀取失敗說明與重試鍵
+    var ordersLoadFailureRow: some View {
+        CampaignOrdersLoadFailureRow(
+            messageIdentifier: BLAccessibilityID.Campaigns.listOrdersLoadFailure,
+            onRetry: onRetry,
+            retryIdentifier: BLAccessibilityID.Campaigns.listOrdersLoadFailureRetryButton
+        )
+        .padding(.horizontal, LKSpacing.spacing16)
+        .listRowInsets(
+            EdgeInsets(
+                top: LKSpacing.spacing0,
+                leading: LKSpacing.spacing0,
+                bottom: LKSpacing.spacing8,
+                trailing: LKSpacing.spacing0
+            )
+        )
+        .listRowSeparator(.hidden)
+        .listRowBackground(Color.clear)
+    }
+
     /// 建立頂層區段的標題列，與其下第一個元素之間的間距由列內距維持
     ///
     /// - Parameters:
@@ -102,26 +129,32 @@ private extension CampaignSectionList {
     /// - Returns: 區段標題列
     func sectionTitleRow(_ section: CampaignDateSection, isFirst: Bool) -> some View {
         titleText(section.title)
-            .padding(.horizontal, BLSpacing.large)
-            .font(BLTypographyStyle.subhead.font.weight(.bold))
+            .padding(.horizontal, LKSpacing.spacing16)
+            .font(LKFont.subhead.weight(.bold))
+            .foregroundStyle(LKColor.textPrimary)
             .listRowInsets(
                 EdgeInsets(
-                    top: isFirst ? 0 : BLSpacing.large - BLCardRowMetrics.edgeRoom,
-                    leading: 0,
+                    top: isFirst
+                        ? LKSpacing.spacing0
+                        : LKSpacing.spacing16 - BLCardRowMetrics.edgeRoom,
+                    leading: LKSpacing.spacing0,
                     bottom: sectionTitleBottomInset(section),
-                    trailing: 0
+                    trailing: LKSpacing.spacing0
                 )
             )
             .listRowSeparator(.hidden)
             .listRowBackground(Color.clear)
     }
 
-    /// 依日期脈絡與 `locale` 格式化區段與子群組的標題文字
+    /// 依日期脈絡與 `locale` 格式化區段與子群組的標題文字；沒有日期脈絡時顯示「—」
     ///
     /// - Parameter title: 尚未格式化的標題內容
     /// - Returns: 已依 `locale` 解析的今天、昨天或格式化日期文字
     func titleText(_ title: CampaignSectionTitle) -> Text {
-        Text(
+        guard let dateContext else {
+            return Text(verbatim: "—")
+        }
+        return Text(
             title,
             format: .campaignSectionTitle(
                 now: dateContext.now,
@@ -139,16 +172,18 @@ private extension CampaignSectionList {
     /// - Returns: 子群組標題列
     func subgroupTitleRow(_ title: CampaignSectionTitle, isFirst: Bool) -> some View {
         titleText(title)
-            .padding(.horizontal, BLSpacing.large)
-            .padding(.top, BLSpacing.small)
-            .font(BLTypographyStyle.footnote.font.weight(.semibold))
-            .foregroundStyle(.blSecondaryLabel)
+            .padding(.horizontal, LKSpacing.spacing16)
+            .padding(.top, LKSpacing.spacing8)
+            .font(LKFont.footnote.weight(.semibold))
+            .foregroundStyle(LKColor.textSecondary)
             .listRowInsets(
                 EdgeInsets(
-                    top: isFirst ? 0 : BLSpacing.small - BLCardRowMetrics.edgeRoom,
-                    leading: 0,
-                    bottom: BLSpacing.small - BLCardRowMetrics.edgeRoom,
-                    trailing: 0
+                    top: isFirst
+                        ? LKSpacing.spacing0
+                        : LKSpacing.spacing8 - BLCardRowMetrics.edgeRoom,
+                    leading: LKSpacing.spacing0,
+                    bottom: LKSpacing.spacing8 - BLCardRowMetrics.edgeRoom,
+                    trailing: LKSpacing.spacing0
                 )
             )
             .listRowSeparator(.hidden)
@@ -157,15 +192,17 @@ private extension CampaignSectionList {
 
     /// 建立單一開團列，點擊更新原生選取，長按可編輯或刪除；卡片外觀由列背景承擔
     ///
+    /// 選取的列外觀和其他列相同，只以選取特徵讓輔助技術辨識
+    ///
     /// - Parameters:
     ///   - campaign: 對應的開團
     ///   - position: 開團在子群組卡片中的位置
     /// - Returns: 開團列 view
-    func campaignRow(_ campaign: Campaign, position: BLCardRowPosition) -> some View {
-        let isSelected = selection.wrappedValue == campaign.id
+    func campaignRow(_ campaign: CampaignListItem, position: BLCardRowPosition) -> some View {
+        let isSelected = selection.current == campaign.id
 
         return NavigationLink(value: campaign.id) {
-            rowContent(campaign, isSelected: isSelected)
+            rowContent(campaign)
         }
         .buttonStyle(.plain)
         .accessibilityIdentifier(BLAccessibilityID.Campaigns.row(campaignID: campaign.id))
@@ -175,45 +212,21 @@ private extension CampaignSectionList {
         }
         .listRowInsets(position.cardRowInsets(dividerHeight: pixelLength))
         .listRowSeparator(.hidden)
-        .listRowBackground(
-            BLCardRowBackground(
-                dividerLeadingInset: BLSpacing.large,
-                dividerTrailingInset: BLSpacing.large,
-                horizontalInset: BLCardRowMetrics.horizontalInset,
-                position: position
-            )
-        )
+        .listRowBackground(CampaignCardRowBackground(position: position))
     }
 
-    /// 建立開團列卡片內部內容，目前詳情的開團在內容後方以淺藍圓角底標示
+    /// 建立開團列卡片內部內容
     ///
-    /// - Parameters:
-    ///   - campaign: 對應的開團
-    ///   - isSelected: 是否為目前詳情對應的開團
+    /// - Parameter campaign: 對應的開團
     /// - Returns: 開團列內容 view
-    func rowContent(_ campaign: Campaign, isSelected: Bool) -> some View {
-        let dateText: String? = isShowingOpenDate
-            ? campaign.openDate.formatted(
-                .monthDayWeekday(calendar: dateContext.calendar, locale: locale)
-            )
-            : nil
-
-        return CampaignRow(
+    func rowContent(_ campaign: CampaignListItem) -> some View {
+        CampaignRow(
             campaign: campaign,
-            dateText: dateText,
-            summary: summaries.summary(forCampaignNamed: campaign.name)
+            dateText: isShowingOpenDate ? openDateText(campaign) : nil
         )
-        .padding(.horizontal, BLSpacing.large)
-        .padding(.vertical, BLSpacing.medium)
+        .padding(.horizontal, LKSpacing.spacing16)
+        .padding(.vertical, LKSpacing.spacing12)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background {
-            if isSelected {
-                // 與訂單列同色同圓角，內縮後角落不超出卡片圓角
-                RoundedRectangle(cornerRadius: BLRadius.medium, style: .continuous)
-                    .inset(by: BLSpacing.extraSmall)
-                    .fill(.blAccent.opacity(0.12))
-            }
-        }
         .contentShape(Rectangle())
     }
 
@@ -234,12 +247,26 @@ private extension CampaignSectionList {
         } label: {
             Label("common.action.button.delete", systemImage: "trash")
         }
+        .accessibilityIdentifier(BLAccessibilityID.Campaigns.rowDeleteButton)
     }
 }
 
 // MARK: - Private Method
 
 private extension CampaignSectionList {
+
+    /// 按年分組時列上的開團日期；沒有日期脈絡時顯示「—」
+    ///
+    /// - Parameter campaign: 對應的開團
+    /// - Returns: 月、日與星期
+    func openDateText(_ campaign: CampaignListItem) -> String {
+        guard let dateContext else {
+            return "—"
+        }
+        return campaign.openDate.formatted(
+            .monthDayWeekday(calendar: dateContext.calendar, locale: locale)
+        )
+    }
 
     /// 計算區段標題列的底部內距；下方緊接子標題時卡片的外緣留白已由子標題的內距承擔
     ///
@@ -248,73 +275,52 @@ private extension CampaignSectionList {
     func sectionTitleBottomInset(_ section: CampaignDateSection) -> CGFloat {
         let isFollowedBySubgroupTitle = section.subgroups.first?.title != nil
         return isFollowedBySubgroupTitle
-            ? BLSpacing.small
-            : BLSpacing.small - BLCardRowMetrics.edgeRoom
+            ? LKSpacing.spacing8
+            : LKSpacing.spacing8 - BLCardRowMetrics.edgeRoom
     }
 }
 
 // MARK: - Preview
 
-#Preview("依日分組") {
-    let dateContext = CampaignDateContext(
-        now: Campaign.sampleCampaigns[0].openDate,
-        calendar: Calendar(identifier: .gregorian)
-    )
-    var state = CampaignListFeature.State(
-        campaigns: SharedReader(value: Campaign.sampleCampaigns),
-        orders: SharedReader(value: LedgerOrder.sampleCampaignOrders)
-    )
-    state.grouping = .day
-    state.dateContext = dateContext
+#if DEBUG
 
-    return NavigationStack {
-        CampaignSectionList(
-            dateContext: dateContext,
-            isShowingOpenDate: false,
-            onDelete: { _ in
-            },
-            onEdit: { _ in
-            },
-            sections: state.dateSections,
-            selection: .constant(nil),
-            summaries: CampaignListFeature.RowSummaries(
-                byName: CampaignSummary.batch(
-                    campaignNames: Campaign.sampleCampaigns.map(\.name),
-                    orders: LedgerOrder.sampleCampaignOrders
-                )
+/// 組出預覽用的日期區段清單
+///
+/// - Parameter viewState: 預覽顯示的固定內容
+/// - Returns: 帶導覽列的日期區段清單
+@MainActor @ViewBuilder
+private func sectionListPreview(_ viewState: CampaignListViewState) -> some View {
+    if case .sections(let sections, let dateContext) = viewState.content {
+        NavigationStack {
+            CampaignSectionList(
+                dateContext: dateContext,
+                isOrderReadFailed: viewState.isOrderReadFailed,
+                isShowingOpenDate: viewState.grouping == .year,
+                onDelete: { _ in },
+                onEdit: { _ in },
+                onRetry: {},
+                sections: sections,
+                selection: ListSelection(read: { nil }, write: { _ in })
             )
-        )
+        }
     }
+}
+
+#Preview("依日分組") {
+    sectionListPreview(.sample)
+}
+
+#Preview("讀不到訂單") {
+    sectionListPreview(
+        .makeSample(
+            items: CampaignListItem.samples.map { $0.removingFigures() },
+            isOrderReadFailed: true
+        )
+    )
 }
 
 #Preview("依年分組顯示開團日期") {
-    let dateContext = CampaignDateContext(
-        now: Campaign.sampleCampaigns[0].openDate,
-        calendar: Calendar(identifier: .gregorian)
-    )
-    var state = CampaignListFeature.State(
-        campaigns: SharedReader(value: Campaign.sampleCampaigns),
-        orders: SharedReader(value: LedgerOrder.sampleCampaignOrders)
-    )
-    state.grouping = .year
-    state.dateContext = dateContext
-
-    return NavigationStack {
-        CampaignSectionList(
-            dateContext: dateContext,
-            isShowingOpenDate: true,
-            onDelete: { _ in
-            },
-            onEdit: { _ in
-            },
-            sections: state.dateSections,
-            selection: .constant(nil),
-            summaries: CampaignListFeature.RowSummaries(
-                byName: CampaignSummary.batch(
-                    campaignNames: Campaign.sampleCampaigns.map(\.name),
-                    orders: LedgerOrder.sampleCampaignOrders
-                )
-            )
-        )
-    }
+    sectionListPreview(.makeSample(items: CampaignListItem.samples, grouping: .year))
 }
+
+#endif

@@ -1449,6 +1449,84 @@
         ]
       },
       "name" : "revenue differs from receivables after a cardless deduction"
+    },
+    {
+      "expected" : {
+        "activeCount" : 1,
+        "arrivedCount" : 0,
+        "deliveryRatio" : 0,
+        "distribution" : [
+          {
+            "customerName" : "Amy",
+            "isFullyReceived" : false,
+            "orderIDs" : [
+              "a"
+            ],
+            "totalAmount" : "1200",
+            "totalQuantity" : 0
+          }
+        ],
+        "margin" : "0.25",
+        "memberOrderIDs" : [
+          "a"
+        ],
+        "outstandingAmount" : "1200",
+        "profit" : "300",
+        "receivables" : "1200",
+        "receivedAmount" : "0",
+        "receivedRatio" : 0,
+        "totalCost" : "900",
+        "totalItemQuantity" : 0,
+        "totalRevenue" : "1200"
+      },
+      "input" : {
+        "campaignName" : "Spring",
+        "orders" : [
+          {
+            "campaignNames" : [
+              "Spring",
+              "Summer"
+            ],
+            "cardlessDeductionAmount" : "0",
+            "cardlessSupplementAmount" : "0",
+            "categories" : [
+
+            ],
+            "chargedAmount" : "1200",
+            "currency" : "TWD",
+            "customer" : {
+              "initials" : "AM",
+              "name" : "Amy",
+              "tier" : "regular"
+            },
+            "dateEpochMillis" : 1776225600000,
+            "domesticShipping" : "0",
+            "feeEntries" : [
+
+            ],
+            "foreignDomesticShipping" : "0",
+            "id" : "a",
+            "internationalShipping" : "0",
+            "itemCost" : "900",
+            "items" : [
+
+            ],
+            "mergedSourceIDs" : [
+
+            ],
+            "notes" : "",
+            "orderSource" : "Shop",
+            "paymentMethod" : "Cash",
+            "paymentReceiptStatus" : "pending",
+            "photos" : [
+
+            ],
+            "reconciliationStatus" : "",
+            "status" : "confirmed"
+          }
+        ]
+      },
+      "name" : "a margin that terminates within ten places"
     }
   ],
   "formatVersion" : 1,

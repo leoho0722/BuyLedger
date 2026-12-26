@@ -10,18 +10,20 @@ import UIKit
 
 @testable import BuyLedger
 
-/// `SignificantTimeChangeService` 的單元測試，以 `NotificationCenter` 發出系統的重大時間變更通知驅動 `liveValue` 串流
+/// `SignificantTimeChangeService` 的單元測試，以 `NotificationCenter` 發出系統的重大時間變更通知驅動串流
 struct SignificantTimeChangeServiceTests {
 
     /// 驗證訂閱後系統發出重大時間變更通知，串流會送出元素，超過一分鐘未收到即視為失敗
     @Test(.timeLimit(.minutes(1)))
-    func liveValue_系統發出重大時間變更通知_串流收到元素() async {
+    func changes_系統發出重大時間變更通知_串流收到元素() async {
         // Given
-        let stream = SignificantTimeChangeService.liveValue.changes()
+        let notificationCenter = NotificationCenter()
+        let service = SignificantTimeChangeService(notificationCenter: notificationCenter)
+        let stream = service.changes()
         var iterator = stream.makeAsyncIterator()
 
         // When
-        NotificationCenter.default.post(
+        notificationCenter.post(
             name: UIApplication.significantTimeChangeNotification,
             object: nil
         )

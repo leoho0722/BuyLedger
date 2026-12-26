@@ -5,12 +5,11 @@
 //  Created by Leo Ho on 2026/11/24.
 //
 
-import ComposableArchitecture
 import Foundation
 
 /// 依 `x-api-key` 標頭回傳固定 SSE 回應或傳輸錯誤，並記錄收到的請求的 `URLProtocol` 替身
 ///
-/// - Note: URL Loading System 在其他執行緒呼叫，可變狀態只有 `LockIsolated` 保護的靜態表，故標記 `@unchecked Sendable`
+/// - Note: URL Loading System 在其他執行緒呼叫，可變狀態只有 `LockedValue` 保護的靜態表，故標記 `@unchecked Sendable`
 /// - Note: 回應與請求紀錄都以金鑰為索引，每個測試使用自己的金鑰，並行的測試之間不會互相取走
 /// - Note: URL Loading System 自己建立實例，測試只能經型別層級的狀態溝通，所以回應表、請求紀錄、
 ///   `setStub`、`lastRequest` 與 `canInit`、`canonicalRequest` 都是 static
@@ -19,10 +18,10 @@ final class MockChatURLProtocol: URLProtocol, @unchecked Sendable {
     // MARK: - Properties
 
     /// 依金鑰索引、尚未被請求取用的回應
-    private static let responsesState = LockIsolated<[String: StubResponse]>([:])
+    private static let responsesState = LockedValue<[String: StubResponse]>([:])
 
     /// 依金鑰索引、最後一次收到的請求
-    private static let recordedRequestsState = LockIsolated<[String: RecordedRequest]>([:])
+    private static let recordedRequestsState = LockedValue<[String: RecordedRequest]>([:])
 }
 
 // MARK: - Nested Types

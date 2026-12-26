@@ -5,28 +5,26 @@
 //  Created by Leo Ho on 2026/10/5.
 //
 
-import ComposableArchitecture
+import LeoKit
 import SwiftUI
 
-/// regular 版面三欄中的訂單詳情欄
+/// 分欄的訂單詳情欄；窄版時由系統推入同一個畫面
 struct OrdersRegularDetailColumn: View {
 
     // MARK: - Properties
 
-    /// 畫面的狀態與事件來源，由父層建立後傳入
-    @Bindable var store: StoreOf<OrdersFeature>
+    /// 決定目前詳情的 Coordinator
+    @Environment(OrdersCoordinator.self) private var coordinator
+
+    /// App 根層依語言偏好注入的 `locale`
+    @Environment(\.locale) private var locale
 
     // MARK: - Body
 
-    /// `path` 詳情仍存在時顯示共用詳情畫面，否則顯示選擇提示
+    /// 有開啟的詳情時顯示它，否則顯示選擇提示
     var body: some View {
-        if let pathID = store.detail.path.ids.last,
-           let detailStore = store.scope(
-               \.detail.path[id: pathID, case: \.detail],
-               action: \.detail.path[id: pathID].detail
-           ),
-           detailStore.order != nil {
-            OrderDetailView(store: detailStore)
+        if let route = coordinator.path.last {
+            coordinator.destination(for: route)
         } else {
             emptyState
         }
@@ -37,14 +35,14 @@ struct OrdersRegularDetailColumn: View {
 
 private extension OrdersRegularDetailColumn {
 
-    /// `path` 沒有可顯示訂單時的選擇提示
+    /// 沒有開啟詳情時的選擇提示
     var emptyState: some View {
-        ContentUnavailableView(
-            "orders.edit.label.selectOrders",
+        LKEmptyState(
+            AppLanguage.resolve("orders.edit.label.selectOrders", locale: locale),
             systemImage: "list.bullet.rectangle"
         )
         .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .background(.blBackground)
+        .background(LKColor.bgCanvas)
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier(BLAccessibilityID.Orders.detailEmptyState)
     }
@@ -52,23 +50,24 @@ private extension OrdersRegularDetailColumn {
 
 // MARK: - Preview
 
+#if DEBUG
+
 #Preview("訂單詳情欄") {
-    let previewState: OrdersFeature.State = {
-        var state = OrdersFeature.State(orders: LedgerOrder.sampleOrders)
-        state.load.$hasLoaded.withLock {
-            $0 = true
-        }
-        if let orderID = LedgerOrder.sampleOrders.first?.id {
-            state.detail.showDetail(orderID: orderID)
-        }
-        return state
-    }()
+    @Previewable @State var coordinator = OrdersCoordinator(
+        factories: .previewValue,
+        photoService: .previewValue,
+        photoLoader: .fixed(photosByHash: [:]),
+        navigate: { _ in }
+    )
 
     NavigationStack {
-        OrdersRegularDetailColumn(
-            store: Store(initialState: previewState) {
-                OrdersFeature()
-            }
-        )
+        OrdersRegularDetailColumn()
+    }
+    .environment(coordinator)
+    .onAppear {
+        coordinator.open()
+        coordinator.showDetail(of: "BL-SAMPLE")
     }
 }
+
+#endif

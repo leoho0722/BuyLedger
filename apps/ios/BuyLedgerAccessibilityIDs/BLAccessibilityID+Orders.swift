@@ -120,6 +120,12 @@ extension BLAccessibilityID {
         /// 訂單詳情頁的根 accessibility identifier
         static let detailRoot = "orders.detail.root"
 
+        /// 訂單詳情載入失敗狀態
+        static let detailLoadFailure = "orders.detail.loadFailure"
+
+        /// 訂單詳情載入失敗狀態的重試按鈕
+        static let detailLoadFailureRetryButton = "orders.detail.loadFailure.retryButton"
+
         /// 訂單詳情更多操作按鈕
         static let detailMoreButton = "orders.detail.moreButton"
 
@@ -295,6 +301,27 @@ extension BLAccessibilityID {
         /// 取消編輯按鈕
         static let cancelButton = "orderEdit.cancelButton"
 
+        /// 訂單讀取失敗的說明
+        static let loadFailure = "orderEdit.loadFailure"
+
+        /// 訂單讀取失敗的重試按鈕
+        static let loadFailureRetryButton = "orderEdit.loadFailure.retryButton"
+
+        /// 選項讀取失敗的重試按鈕
+        static let referenceRetryButton = "orderEdit.referenceRetryButton"
+
+        /// 只能關閉表單的說明
+        static let closedOnlyMessage = "orderEdit.closedOnlyMessage"
+
+        /// 別處已經改過訂單的衝突畫面
+        static let conflict = "orderEdit.conflict"
+
+        /// 以最新內容繼續的按鈕
+        static let conflictContinueButton = "orderEdit.conflict.continueButton"
+
+        /// 捨棄修改的按鈕
+        static let conflictDiscardButton = "orderEdit.conflict.discardButton"
+
         /// 其他成本區的新增費用按鈕
         static let addOtherCostButton = "orderEdit.addOtherCostButton"
 
@@ -339,6 +366,12 @@ extension BLAccessibilityID {
 
         /// 合併候選訂單清單無資料狀態容器
         static let candidateListEmptyState = "orderMerge.candidateList.emptyState"
+
+        /// 合併候選訂單載入失敗狀態
+        static let loadFailure = "orderMerge.loadFailure"
+
+        /// 合併候選訂單載入失敗狀態的重試按鈕
+        static let loadFailureRetryButton = "orderMerge.loadFailure.retryButton"
 
         /// 取消合併按鈕
         static let cancelButton = "orderMerge.cancelButton"

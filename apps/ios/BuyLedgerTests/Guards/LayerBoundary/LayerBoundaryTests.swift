@@ -19,12 +19,6 @@ struct LayerBoundaryTests {
     /// 功能層應提供的最低頂層宣告數
     private static let minimumFeatureDeclarationNameCount = 30
 
-    /// 功能目錄內唯一允許持有根功能 `store` 的兩個根畫面檔案 (App 進入點不在掃描範圍)
-    private static let rootStoreWhitelist: Set<String> = [
-        "Features/App/Presentation/Root/RootView.swift",
-        "Features/App/Presentation/Root/RootNavigationLayout.swift",
-    ]
-
     /// 驗證各正式原始碼目錄至少含 15 個檔案，避免其他分層守門因掃描不足而空轉通過
     ///
     /// - Parameter scenario: 掃描根目錄與失敗訊息所用的目錄名稱
@@ -82,6 +76,8 @@ struct LayerBoundaryTests {
         #expect(violations.isEmpty, "核心與共用層不得引用功能層：\(LayerBoundaryFileScan.describe(violations))")
     }
 
+    // spectra-scenario: app-layer-boundaries / Every domain file is part of the scanned inventory
+    // spectra-scenario: app-layer-boundaries / Every domain file is part of the scanned inventory / file names map to inventory entries
     /// 驗證領域目錄的宣告清單收錄每個檔名對應的型別，並包含 spec 指定的錨點型別
     ///
     /// - Throws: 目錄列舉、正規表示式建立或原始檔讀取失敗時丟出錯誤
@@ -121,6 +117,8 @@ struct LayerBoundaryTests {
         )
     }
 
+    // spectra-scenario: app-layer-boundaries / A design system component does not name a domain type
+    // spectra-scenario: app-layer-boundaries / A domain-to-visual mapping lives with its domain type
     /// 驗證設計系統不引用核心領域型別
     ///
     /// - Throws: 目錄、原始檔讀取或正規表示式建立失敗時丟出錯誤
@@ -242,43 +240,6 @@ struct LayerBoundaryTests {
         #expect(
             violations.isEmpty,
             "設計系統不得使用 Core 的格式樣式與存取子：\(LayerBoundaryFileScan.describe(violations))"
-        )
-    }
-
-    /// 驗證設計系統不匯入狀態管理套件
-    ///
-    /// - Throws: 目錄、原始檔讀取或正規表示式建立失敗時丟出錯誤
-    /// - Note: 設計系統不匯入 `ComposableArchitecture`，因此取不到 `@Dependency`
-    @Test
-    func composableArchitectureImportViolations_設計系統目錄_不匯入狀態管理套件() throws {
-        // Given
-        let expectedViolationCount = 0
-
-        // When
-        let violations = try LayerBoundaryScanner.composableArchitectureImportViolations()
-
-        // Then
-        #expect(
-            violations.count == expectedViolationCount,
-            "設計系統不得匯入狀態管理套件：\(LayerBoundaryFileScan.describe(violations))"
-        )
-    }
-
-    /// 驗證功能目錄內的根功能 `store` 只由 `RootView` 與 `RootNavigationLayout` 持有
-    ///
-    /// - Throws: 目錄或原始檔讀取失敗時丟出錯誤
-    @Test
-    func filesDeclaringRootStore_功能目錄_僅由兩個根導覽宿主持有() throws {
-        // Given
-        let expectedFiles = Self.rootStoreWhitelist
-
-        // When
-        let declaringFiles = try LayerBoundaryScanner.filesDeclaringRootStore()
-
-        // Then
-        #expect(
-            declaringFiles == expectedFiles,
-            "根功能 store 宣告位置不符合白名單：\(declaringFiles.sorted().joined(separator: "、"))"
         )
     }
 }

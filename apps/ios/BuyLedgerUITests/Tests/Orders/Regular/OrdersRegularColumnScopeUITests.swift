@@ -103,9 +103,10 @@ final class OrdersRegularColumnScopeUITests: BLUITestCase {
         try assertColumnOrder(in: app, context: "橫向", isSidebarRequired: true)
     }
 
-    /// 驗證選取訂單後，客戶名稱、狀態選單與更多選單都位於詳情導覽列
+    /// 驗證選取訂單後，客戶名稱、狀態選單與更多選單都位於詳情導覽列，清單的那一列帶選取特徵
     ///
     /// - Throws: 版面不適用、詳情導覽列缺少或操作越界時丟出測試錯誤
+    // spectra-scenario: navigation-path-integrity / The selected order row looks like the other rows
     func testDetailSelectionChanged_選取訂單_詳情導覽列承載客戶與選單() throws {
         // Given
         let app = try launch(LaunchOptions(seed: .mergeCandidates))
@@ -166,6 +167,39 @@ final class OrdersRegularColumnScopeUITests: BLUITestCase {
             )
         }
         try assertDetailNavigationBar(in: app, detail: detail)
+    }
+
+    /// 驗證多選時勾選另一筆訂單，詳情仍是原本開啟的訂單
+    ///
+    /// - Throws: 版面不適用、已選筆數或詳情不符時丟出測試錯誤
+    // spectra-scenario: navigation-path-integrity / Batch targets do not change the current detail
+    func testOrderSelectionToggled_多選勾選另一筆_詳情仍是原訂單() throws {
+        // Given
+        let app = try launch(LaunchOptions(seed: .mergeCandidates))
+        let orders = try OrdersScreen(app: app).open()
+        try XCTSkipUnless(
+            try ordersLayout(in: app) == .regular,
+            OrdersRegularColumnScopeUITestSupport.layoutScopeReason
+        )
+        let detail = try orders.tapOrder(orderID: OrdersSeedFixture.mergeOrderID)
+        try orders.enterSelectionMode()
+
+        // When
+        try orders.orderRow(orderID: OrdersSeedFixture.mergeCandidateOrderID).firstMatch
+            .tapAfterWaiting(in: app)
+
+        // Then
+        _ = try requireSingleSelectionSummary(orders, in: app)
+        XCTAssertEqual(
+            detail.displayedOrderID(),
+            OrdersSeedFixture.mergeOrderID,
+            "勾選另一筆訂單後詳情不應改變"
+        )
+        XCTAssertEqual(
+            orders.pathProjectedOrderID(),
+            OrdersSeedFixture.mergeOrderID,
+            "勾選另一筆訂單後選取標記不應改變"
+        )
     }
 
     /// 驗證直向多選勾選一筆後，清單欄頂部顯示 1 且位於清單欄內

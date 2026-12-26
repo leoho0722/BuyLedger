@@ -4,14 +4,21 @@ import com.leoho.buyledger.shared.coremodel.IdGenerator
 import kotlin.time.Clock
 import kotlin.time.Instant
 import kotlin.uuid.Uuid
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
 import org.koin.core.module.Module
+import org.koin.core.qualifier.named
 import org.koin.dsl.module
+
+/** 和環境同壽命的背景工作執行的範圍，例如帳本查詢的讀取；`SharedEnvironment.close()` 以它停止這些工作 */
+internal val environmentScope = named("environmentScope")
 
 /**
  * 兩個平台都需要的基礎依賴；系統時間與隨機識別碼只在這裡取得
  *
  * @param clockEpochMillis 固定的現在時間 (Unix 毫秒)；`null` 時使用系統時間
- * @return 註冊 [Clock] 與 [IdGenerator] 單例的模組
+ * @return 註冊 [Clock]、[IdGenerator] 與 [environmentScope] 單例的模組
  */
 internal fun coreModule(clockEpochMillis: Long?): Module = module {
     single<Clock> {
@@ -21,6 +28,7 @@ internal fun coreModule(clockEpochMillis: Long?): Module = module {
             FixedClock(Instant.fromEpochMilliseconds(clockEpochMillis))
         }
     }
+    single<CoroutineScope>(environmentScope) { CoroutineScope(SupervisorJob() + Dispatchers.Default) }
     single<IdGenerator> { IdGenerator { Uuid.random().toHexDashString().uppercase() } }
 }
 

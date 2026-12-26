@@ -41,6 +41,11 @@ extension FeeItemEditScreen {
         nameField.exists ? nameField.value as? String : nil
     }
 
+    /// 名稱欄上緣在畫面上的位置；捲出畫面而不存在時為負無限大
+    var nameFieldTop: CGFloat {
+        nameField.exists ? nameField.frame.minY : -.infinity
+    }
+
     /// 預設值欄目前的文字；欄位不存在或值不是字串時為 `nil`
     var valueText: String? {
         valueField.exists ? valueField.value as? String : nil

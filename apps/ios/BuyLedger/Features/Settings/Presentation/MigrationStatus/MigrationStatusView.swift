@@ -5,7 +5,7 @@
 //  Created by Leo Ho on 2026/12/24.
 //
 
-import ComposableArchitecture
+import LeoKit
 import SwiftUI
 
 /// 資料遷移狀態頁：狀態、使用中的資料庫、雙重儲存與公式對照的統計、兩個資料庫的筆數與問題清單
@@ -19,8 +19,8 @@ struct MigrationStatusView: View {
     /// 顯示完成時間使用的時區
     @Environment(\.timeZone) private var timeZone
 
-    /// 狀態頁的狀態與事件來源
-    let store: StoreOf<MigrationStatusFeature>
+    /// 狀態頁的模型，由打開狀態頁的一方持有
+    let model: MigrationStatusModel
 
     // MARK: - Body
 
@@ -50,8 +50,7 @@ struct MigrationStatusView: View {
         .navigationTitle(Text("settings.migration.label.dataMigration"))
         .navigationBarTitleDisplayMode(.inline)
         .task {
-            // task-finish-exempt: 只在狀態頁顯示期間接收狀態，離開時取消不影響遷移
-            await store.send(.view(.task)).finish()
+            await model.observe()
         }
     }
 }
@@ -65,8 +64,8 @@ private extension MigrationStatusView {
         Section {
             modeRow
 
-            if let reason = store.mode?.attentionReason {
-                Text(reason.message)
+            if let message = viewState.attentionMessage(locale: locale) {
+                Text(message)
                     .accessibilityIdentifier(BLAccessibilityID.MigrationStatus.attentionMessage)
             }
 
@@ -74,10 +73,10 @@ private extension MigrationStatusView {
 
             completionTimeRow
         } footer: {
-            if let primaryStore = store.primaryStore {
-                Text(primaryStore.purposeMessage(isDualSaving: store.isDualSaving))
-                    .blTextStyle(.footnote)
-                    .foregroundStyle(.blSecondaryLabel)
+            if let primaryStore = viewState.primaryStore {
+                Text(primaryStore.purposeMessage(isDualSaving: viewState.isDualSaving))
+                    .font(LKFont.footnote)
+                    .foregroundStyle(LKColor.textSecondary)
             }
         }
     }
@@ -85,8 +84,12 @@ private extension MigrationStatusView {
     /// 目前的模式，還沒收到時顯示「—」
     var modeRow: some View {
         LabeledContent("orders.list.label.status") {
-            if let mode = store.mode {
-                BLStatusPill(mode.title, tone: MigrationModeStyle.tone(for: mode))
+            if let mode = viewState.mode {
+                LKBadge(
+                    text(mode.title),
+                    tone: MigrationModeStyle.tone(for: mode),
+                    showsDot: true
+                )
             } else {
                 modeText
             }
@@ -99,8 +102,8 @@ private extension MigrationStatusView {
     /// 還會自動重試時，說明已經失敗幾次
     @ViewBuilder
     var failureCountRow: some View {
-        if store.mode == .notImported,
-           let failureCount = store.report?.ledger.status?.consecutiveImportFailures,
+        if viewState.mode == .notImported,
+           let failureCount = viewState.report?.ledger.status?.consecutiveImportFailures,
            failureCount > 0 {
             Text(
                 LocalizedStringResource(
@@ -115,7 +118,7 @@ private extension MigrationStatusView {
     var completionTimeRow: some View {
         MigrationStatisticRow(
             title: "settings.migration.label.completionTime",
-            value: timeText(store.report?.ledger.status?.importCompletedAt)
+            value: timeText(viewState.report?.ledger.status?.importCompletedAt)
         )
         .accessibilityIdentifier(BLAccessibilityID.MigrationStatus.completionTimeRow)
     }
@@ -123,10 +126,10 @@ private extension MigrationStatusView {
     /// 需要處理時的重新檢查按鈕，重新檢查不會有作用時不顯示
     @ViewBuilder
     var recheckSection: some View {
-        if store.isRecheckAvailable {
+        if viewState.isRecheckAvailable {
             Section {
                 Button("settings.migration.button.recheck") {
-                    store.send(.view(.recheckButtonTapped))
+                    model.recheck()
                 }
                 .accessibilityIdentifier(BLAccessibilityID.MigrationStatus.recheckButton)
             }
@@ -136,7 +139,7 @@ private extension MigrationStatusView {
     /// 使用中的資料庫、切換與寫回的狀況，以及能不能換回前一個版本；還沒讀出時不顯示
     @ViewBuilder
     var primaryStoreSection: some View {
-        if let primary = store.report?.primary {
+        if let primary = viewState.report?.primary {
             Section {
                 MigrationStatisticRow(
                     title: "settings.migration.label.primaryStore",
@@ -168,11 +171,11 @@ private extension MigrationStatusView {
             } footer: {
                 Text(
                     primary.rollbackMessage(
-                        hasMissingPhotos: !store.orderIDsMissingPhotos.isEmpty
+                        hasMissingPhotos: !viewState.orderIDsMissingPhotos.isEmpty
                     )
                 )
-                    .blTextStyle(.footnote)
-                    .foregroundStyle(.blSecondaryLabel)
+                    .font(LKFont.footnote)
+                    .foregroundStyle(LKColor.textSecondary)
             }
         }
     }
@@ -180,9 +183,9 @@ private extension MigrationStatusView {
     /// 有照片在兩個資料庫都找不到的訂單，沒有時不顯示
     @ViewBuilder
     var missingPhotosSection: some View {
-        if !store.orderIDsMissingPhotos.isEmpty {
+        if !viewState.orderIDsMissingPhotos.isEmpty {
             Section("settings.migration.label.ordersMissingPhotos") {
-                ForEach(store.orderIDsMissingPhotos, id: \.self) { orderID in
+                ForEach(viewState.orderIDsMissingPhotos, id: \.self) { orderID in
                     Text(verbatim: orderID)
                 }
             }
@@ -192,7 +195,7 @@ private extension MigrationStatusView {
     /// 雙重儲存與比對的統計，還沒開始時不顯示
     @ViewBuilder
     var shadowSection: some View {
-        if let shadow = store.shadow {
+        if let shadow = viewState.shadow {
             Section {
                 MigrationStatisticRow(
                     title: "settings.migration.label.startTime",
@@ -201,7 +204,7 @@ private extension MigrationStatusView {
 
                 MigrationStatisticRow(
                     title: "settings.migration.label.dayCount",
-                    value: countText(store.shadowDayCount)
+                    value: countText(viewState.shadowDayCount)
                 )
 
                 MigrationStatisticRow(
@@ -213,17 +216,17 @@ private extension MigrationStatusView {
                 comparisonRows(shadow)
 
                 Button("settings.migration.button.compareNow") {
-                    store.send(.view(.compareButtonTapped))
+                    model.compareStores()
                 }
-                .disabled(!store.isCheckAvailable)
+                .disabled(!viewState.isCheckAvailable)
                 .accessibilityIdentifier(BLAccessibilityID.MigrationStatus.compareButton)
             } header: {
                 Text("settings.migration.label.dualSaving")
             } footer: {
-                if store.isDualSaving, let primaryStore = store.primaryStore {
+                if viewState.isDualSaving, let primaryStore = viewState.primaryStore {
                     Text(primaryStore.dualSavingMessage)
-                        .blTextStyle(.footnote)
-                        .foregroundStyle(.blSecondaryLabel)
+                        .font(LKFont.footnote)
+                        .foregroundStyle(LKColor.textSecondary)
                 }
             }
         }
@@ -266,7 +269,7 @@ private extension MigrationStatusView {
     /// 最近一次以共用資料庫更新 SwiftData 的結果，沒有更新過時不顯示
     @ViewBuilder
     var alignmentSection: some View {
-        if let alignment = store.lastAlignment {
+        if let alignment = viewState.lastAlignment {
             Section {
                 MigrationStatisticRow(
                     title: "settings.migration.label.completionTime",
@@ -299,8 +302,8 @@ private extension MigrationStatusView {
             } footer: {
                 if alignment.counts.removedCount > 0 {
                     Text("settings.migration.message.removedRecords")
-                        .blTextStyle(.footnote)
-                        .foregroundStyle(.blSecondaryLabel)
+                        .font(LKFont.footnote)
+                        .foregroundStyle(LKColor.textSecondary)
                 }
             }
         }
@@ -309,7 +312,7 @@ private extension MigrationStatusView {
     /// 公式對照的統計，雙重儲存開始之後才顯示
     @ViewBuilder
     var formulaSection: some View {
-        if let formula = store.formula {
+        if let formula = viewState.formula {
             Section {
                 MigrationStatisticRow(
                     title: "settings.migration.label.formulaCheckCount",
@@ -328,16 +331,16 @@ private extension MigrationStatusView {
                 )
 
                 Button("settings.migration.button.checkFormulas") {
-                    store.send(.view(.checkFormulasButtonTapped))
+                    model.checkFormulas()
                 }
-                .disabled(!store.isCheckAvailable)
+                .disabled(!viewState.isCheckAvailable)
                 .accessibilityIdentifier(BLAccessibilityID.MigrationStatus.checkFormulasButton)
             } header: {
                 Text("settings.migration.label.formulaCheck")
             } footer: {
                 Text("settings.migration.message.formulaCheck")
-                    .blTextStyle(.footnote)
-                    .foregroundStyle(.blSecondaryLabel)
+                    .font(LKFont.footnote)
+                    .foregroundStyle(LKColor.textSecondary)
             }
         }
     }
@@ -345,7 +348,7 @@ private extension MigrationStatusView {
     /// 每一種紀錄在兩個資料庫的筆數，還沒匯入時顯示說明，讀不到時顯示「—」
     var countsSection: some View {
         Section("settings.migration.label.recordCounts") {
-            switch store.countsContent {
+            switch viewState.countsContent {
             case .unavailable:
                 placeholderText(unavailableText)
 
@@ -370,7 +373,7 @@ private extension MigrationStatusView {
     /// 記錄過的問題，沒有時顯示說明，讀不到時顯示「—」
     var issuesSection: some View {
         Section("settings.migration.label.issues") {
-            switch store.issuesContent {
+            switch viewState.issuesContent {
             case .unavailable:
                 placeholderText(unavailableText)
 
@@ -392,7 +395,7 @@ private extension MigrationStatusView {
     /// - Returns: 次要色的文字
     func placeholderText(_ text: Text) -> some View {
         text
-            .foregroundStyle(.blSecondaryLabel)
+            .foregroundStyle(LKColor.textSecondary)
     }
 }
 
@@ -400,9 +403,14 @@ private extension MigrationStatusView {
 
 private extension MigrationStatusView {
 
+    /// 模型目前的值
+    var viewState: MigrationStatusViewState {
+        model.viewState
+    }
+
     /// 目前模式的朗讀文字，還沒收到時為「—」
     var modeText: Text {
-        store.mode.map { Text($0.title) } ?? unavailableText
+        viewState.mode.map { Text($0.title) } ?? unavailableText
     }
 
     /// 讀不到內容時的文字
@@ -451,12 +459,12 @@ private extension MigrationStatusView {
 
 // MARK: - Preview
 
+#if DEBUG
+
 #Preview {
     NavigationStack {
-        MigrationStatusView(
-            store: Store(initialState: MigrationStatusFeature.State()) {
-                MigrationStatusFeature()
-            }
-        )
+        MigrationStatusView(model: MigrationStatusModel(fixed: MigrationStatusViewState()))
     }
 }
+
+#endif

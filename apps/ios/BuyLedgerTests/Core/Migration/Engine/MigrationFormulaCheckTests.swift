@@ -5,7 +5,6 @@
 //  Created by Leo Ho on 2026/12/24.
 //
 
-import ComposableArchitecture
 import Foundation
 import SwiftData
 import Testing
@@ -40,7 +39,7 @@ struct MigrationFormulaCheckTests {
     }
 
     // spectra-scenario: migration-diagnostics / A formula result differs
-    /// 驗證一筆訂單與所在月份的獲利兩邊不同時，各記下編號或月份與獲利，不含金額，次數只加一
+    /// 驗證一筆訂單的獲利兩邊不同時，只記下編號與獲利，不含金額，次數加一
     ///
     /// - Throws: 建立裝置、讀取共用資料庫或刪除目錄失敗時丟出錯誤
     /// - Note: 獲利的精確值有 42 位有效數字，`Decimal` 放不下，共用模組保留全部；SwiftData 也存不下，所以直接交給對照
@@ -49,21 +48,9 @@ struct MigrationFormulaCheckTests {
         // Given
         let device = try MigrationTestDevice(inserting: [MigrationTestDevice.makeOrderRecord()])
         let launch = await device.launchAfterImport()
-        let date = Date(timeIntervalSince1970: 1_797_292_800)
-        let orders: [LedgerOrder] = [
-            .fixture(id: "A0001", date: date, itemCost: 600, chargedAmount: 1_000),
-            .fixture(
-                id: "A0002",
-                date: date,
-                itemCost: .literal("0.1234567890123456789012"),
-                chargedAmount: .literal("12345678901234567890")
-            ),
-        ]
 
         // When
-        await launch.operations.formulaCheck.run(
-            on: orders.map { LegacyOrder(OrderRecord(order: $0)) }
-        )
+        await launch.operations.formulaCheck.run(on: makeOrdersWithDifferentProfit())
 
         // Then
         let status = try await launch.sharedStatus()
@@ -76,52 +63,39 @@ struct MigrationFormulaCheckTests {
                     reference: "A0002",
                     detail: "profit"
                 ),
-                MigrationIssue(
-                    code: "formulaMismatch",
-                    entity: "",
-                    reference: "2026-12",
-                    detail: "profit"
-                ),
             ]
         )
         try await launch.terminate()
         try device.remove()
     }
 
-    /// 驗證一個月份的合計不同時記下月份與項目名稱，資料庫不因此重建；再對照一次只累計次數，不重複記下同一個問題
+    /// 驗證同一筆訂單再對照一次仍然不同時只累計次數，不重複記下同一個問題，資料庫不因此重建
     ///
     /// - Throws: 建立裝置、讀取共用資料庫或刪除目錄失敗時丟出錯誤
     @Test
-    func perform_月份的合計不同_記下月份且不重複記錄() async throws {
+    func run_同一筆訂單再次不同_只累計次數且不重建() async throws {
         // Given
-        let device = try MigrationTestDevice(inserting: makeVariedRecords())
-        let probe = MonthlyFormulaProbe { orders, dates, calendar in
-            var months = DashboardFormulaProbe(monthlyGoal: 0).probe
-                .evaluateMonths(orders, dates, calendar)
-            months[0][2] = FormulaComparison.ResultItem(name: "profit", amount: 1)
-            return months
-        }
-        let launch = await MigrationTestLaunch(
-            device.makeAssembly(monthlyFormulaProbe: probe).makeOperations()
-        )
-        _ = await launch.perform(.importLegacyStore)
+        let device = try MigrationTestDevice(inserting: [MigrationTestDevice.makeOrderRecord()])
+        let launch = await device.launchAfterImport()
+        let orders = makeOrdersWithDifferentProfit()
 
         // When
+        await launch.operations.formulaCheck.run(on: orders)
+        await launch.operations.formulaCheck.run(on: orders)
         let mode = await launch.perform(.compareStores)
-        _ = await launch.perform(.checkFormulas)
 
         // Then
         let status = try await launch.sharedStatus()
         #expect(mode == .imported)
         #expect(status.shadow.lastCheckOutcome == .matched)
         #expect(device.summaries.count == 1)
-        #expect(status.formula == makeStatistics(checkCount: 2, mismatchCount: 2))
+        #expect(status.formula == makeStatistics(checkCount: 3, mismatchCount: 2))
         #expect(
             status.issues.filter { $0.code == "formulaMismatch" } == [
                 MigrationIssue(
                     code: "formulaMismatch",
-                    entity: "",
-                    reference: "2026-11",
+                    entity: "order",
+                    reference: "A0002",
                     detail: "profit"
                 ),
             ]
@@ -221,49 +195,34 @@ struct MigrationFormulaCheckTests {
         try device.remove()
     }
 
-    /// 驗證對照時存檔已經恢復在共用資料庫重做，月份以西曆與裝置的時區劃分，中途終止算一次沒做完
+    /// 驗證對照途中存檔照樣在共用資料庫重做，狀態檔先計入一次沒做完，結束後清除
     ///
-    /// - Throws: 建立裝置或刪除目錄失敗時丟出錯誤
+    /// - Throws: 建立裝置、讀取共用資料庫或刪除目錄失敗時丟出錯誤
     @Test
-    func perform_對照進行中_不擋存檔且以西曆與裝置時區劃分月份() async throws {
+    func perform_對照進行中_不擋存檔且已計入一次() async throws {
         // Given
         let device = try MigrationTestDevice(inserting: makeVariedRecords())
-        var calendar = Calendar(identifier: .islamicCivil)
-        calendar.timeZone = try #require(TimeZone(identifier: "Pacific/Auckland"))
-        calendar.firstWeekday = 7
-        let observations = LockIsolated<[Observation]>([])
-        let coordinator = LockIsolated<LedgerWriteCoordinator?>(nil)
-        let probe = MonthlyFormulaProbe { orders, dates, calendar in
-            let observation = Observation(
-                permission: coordinator.value?.permission,
-                unfinishedCount: device.state?.unfinishedImportCount,
-                calendar: calendar
+        try await device.launchAfterImport().terminate()
+        let observation = LockedValue<Observation?>(nil)
+        let coordinator = LockedValue<LedgerWriteCoordinator?>(nil)
+        // 第一次讀取是啟動時計算訂單筆數
+        let database = LegacyDatabaseSpy(device.makeDatabase(), observedRead: 2) {
+            observation.setValue(
+                Observation(
+                    permission: coordinator.value?.permission,
+                    unfinishedCount: device.state?.unfinishedImportCount
+                )
             )
-            observations.withValue { $0.append(observation) }
-            return DashboardFormulaProbe(monthlyGoal: 0).probe
-                .evaluateMonths(orders, dates, calendar)
         }
-        let launch = await MigrationTestLaunch(
-            device.makeAssembly(calendar: calendar, monthlyFormulaProbe: probe).makeOperations()
-        )
+        let launch = await device.launch(device.makeAssembly(database: database))
         coordinator.setValue(launch.operations.coordinator)
-        _ = await launch.perform(.importLegacyStore)
 
         // When
-        _ = await launch.perform(.compareStores)
         _ = await launch.perform(.checkFormulas)
 
         // Then
-        var expectedCalendar = Calendar(identifier: .gregorian)
-        expectedCalendar.timeZone = calendar.timeZone
-        expectedCalendar.firstWeekday = 7
-        let expectedObservation = Observation(
-            permission: .shadow,
-            unfinishedCount: 1,
-            calendar: expectedCalendar
-        )
-        #expect(observations.value == [expectedObservation, expectedObservation])
-        #expect(try await launch.sharedStatus().formula == makeStatistics(checkCount: 2))
+        #expect(observation.value == Observation(permission: .shadow, unfinishedCount: 1))
+        #expect(try await launch.sharedStatus().formula == makeStatistics(checkCount: 1))
         #expect(device.state?.unfinishedImportCount == 0)
         try await launch.terminate()
         try device.remove()
@@ -296,7 +255,7 @@ struct MigrationFormulaCheckTests {
 
 private extension MigrationFormulaCheckTests {
 
-    /// 對照各月份合計的當下看到的狀況
+    /// 讀出要對照的訂單時看到的狀況
     struct Observation: Equatable, Sendable {
 
         /// 之後的寫入要不要在共用資料庫重做
@@ -304,9 +263,6 @@ private extension MigrationFormulaCheckTests {
 
         /// 狀態檔記著沒做完的次數
         let unfinishedCount: Int?
-
-        /// 劃分月份的曆法
-        let calendar: Calendar
     }
 }
 
@@ -326,6 +282,21 @@ private extension MigrationFormulaCheckTests {
             mismatchCount: mismatchCount,
             lastCheckAt: EpochMilliseconds(MigrationTestDevice.launchTime)
         )
+    }
+
+    /// 建立兩筆訂單，第二筆的獲利兩邊不同
+    ///
+    /// - Returns: 快照的訂單
+    func makeOrdersWithDifferentProfit() -> [LegacyOrder] {
+        let orders: [LedgerOrder] = [
+            .fixture(id: "A0001", itemCost: 600, chargedAmount: 1_000),
+            .fixture(
+                id: "A0002",
+                itemCost: .literal("0.1234567890123456789012"),
+                chargedAmount: .literal("12345678901234567890")
+            ),
+        ]
+        return orders.map { LegacyOrder(OrderRecord(order: $0)) }
     }
 
     /// 建立兩種幣別、合併訂單與比例費用的訂單，分在 2026 年 11 月與 12 月

@@ -5,7 +5,6 @@
 //  Created by Leo Ho on 2026/7/29.
 //
 
-import ComposableArchitecture
 import Foundation
 import Testing
 
@@ -121,11 +120,10 @@ private extension APIErrorMappingTests {
         let configurationStore = CurrencyMetadataServiceTestSupport.makeConfigurationStore(
             apiKey: "network-test-key"
         )
-        return withDependencies {
-            $0.httpClient = httpClient
-            $0.appConfigurationStore = configurationStore
-        } operation: {
-            ExchangeRateService.liveValue
-        }
+        return ExchangeRateService(
+            httpClient: httpClient,
+            configurationStore: configurationStore,
+            now: { TestEnvironment.fixedNow }
+        )
     }
 }

@@ -76,4 +76,20 @@ struct GoalProgressFormatStyleTests {
         // Then
         #expect(text == "50% / NT$80,000")
     }
+
+    /// 驗證目標金額讀不懂時顯示「—」，百分比照常顯示
+    @Test
+    func goalProgress_沒有目標金額_金額顯示空值符號() {
+        // Given
+        let style = GoalProgressFormatStyle.goalProgress(
+            goal: nil,
+            locale: AppLanguage.traditionalChinese.locale
+        )
+
+        // When
+        let text = style.format(50)
+
+        // Then
+        #expect(text == "50% / —")
+    }
 }

@@ -13,7 +13,7 @@ import org.gradle.api.tasks.PathSensitivity
 import org.gradle.api.tasks.TaskAction
 import org.gradle.work.DisableCachingByDefault
 
-/** 檢查每個共用模組宣告的依賴都符合分層表與第三方函式庫的歸屬表，以及誰可以使用會清空帳本的操作 */
+/** 檢查共用模組宣告的依賴、函式庫的歸屬、誰可以清空、建立與直接寫入帳本，以及畫面層引用的型別 */
 @DisableCachingByDefault(because = "只比對記憶體中的清單")
 abstract class CheckModuleLayers : DefaultTask() {
 
@@ -35,7 +35,7 @@ abstract class CheckModuleLayers : DefaultTask() {
     abstract val rootDirectory: DirectoryProperty
 
     /**
-     * 彙整分層表、函式庫歸屬表與帳本操作三項檢查的違規
+     * 彙整分層表、函式庫歸屬表、清空帳本、建立帳本的物件、直接寫入資料庫與畫面層引用的型別六項檢查的違規
      *
      * @throws GradleException 任一項檢查有違規時，訊息列出全部違規
      */
@@ -45,7 +45,10 @@ abstract class CheckModuleLayers : DefaultTask() {
         val contents = sources.files.associate { it.relativeTo(root).invariantSeparatorsPath to it.readText() }
         val violations = ModuleLayers.violations(moduleDependencies.get()) +
             LibraryOwners.violations(libraryDependencies.get()) +
-            LifecycleApiUsers.violations(contents)
+            LifecycleApiUsers.violations(contents) +
+            AssemblyApiUsers.violations(contents) +
+            LedgerWriteCallers.violations(contents) +
+            PresentationDataAccess.violations(contents)
         if (violations.isNotEmpty()) {
             throw GradleException(
                 violations.joinToString("\n", prefix = "共用模組不符合分層規則 (見 shared/README.md)：\n") { "- $it" },

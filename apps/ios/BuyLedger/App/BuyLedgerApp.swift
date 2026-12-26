@@ -5,7 +5,7 @@
 //  Created by Leo Ho on 2026/4/29.
 //
 
-import ComposableArchitecture
+import BuyLedgerShared
 import SwiftUI
 
 /// BuyLedger 的 App 入口
@@ -14,72 +14,100 @@ struct BuyLedgerApp: App {
 
     // MARK: - Properties
 
-    /// 目前 App 場景狀態，交給 `AppLockFeature` 處理
+    /// 所有視窗合起來的場景階段，交給 `AppSession` 處理
     @Environment(\.scenePhase) private var scenePhase
 
     /// `AppDelegate`，負責 App 啟動設定
     @UIApplicationDelegateAdaptor(AppDelegate.self) private var appDelegate
 
-    /// App 根層級的 `Store`；單元測試執行時不建立，為 `nil`
-    private let store: StoreOf<RootFeature>?
+    /// 所有視窗共用的物件，啟動階段與 App 鎖定只有這一份；單元測試執行時不建立，為 `nil`
+    private let coordinatorDependencies: AppCoordinator.Dependencies?
 
-    /// 進入背景時做完資料遷移的工作；單元測試執行時不建立，為 `nil`
-    private let migrationBackgroundTime: MigrationBackgroundTime?
+    /// 進入背景時做完寫入與資料遷移的工作；單元測試執行時不建立，為 `nil`
+    private let ledgerBackgroundTime: LedgerBackgroundTime?
+
+    /// 畫面固定使用的時區；正式 App 為 `nil`，跟著裝置
+    private let fixedTimeZone: TimeZone?
 
     // MARK: - Init
 
-    /// 建立 App 根狀態；單元測試執行時略過整個啟動流程
+    /// 建立所有視窗共用的物件；單元測試執行時略過整個啟動流程
     init() {
         if RuntimeEnvironment.isUnitTesting {
-            store = nil
-            migrationBackgroundTime = nil
+            coordinatorDependencies = nil
+            ledgerBackgroundTime = nil
+            fixedTimeZone = nil
             return
         }
 
-        // 順序不可調換：共用容器早於資料庫，它的設定只從啟動參數算出，不必等 UI 測試的準備；
-        // 資料庫與 UI 測試的依賴早於資料遷移與 store 建立，否則依賴已定型
+        // 順序不可調換：UI 測試清除舊資料與寫入設定早於共用容器，容器建立時就會讀取偏好；
+        // 共用容器早於資料庫；資料庫早於資料遷移，資料遷移早於建立共用的物件，它們都要用到前一步的結果
+        let platform = AppLaunchConfigurator.makePlatform()
+        fixedTimeZone = platform.fixedTimeZone
+        let currencyMetadata = DeferredCurrencyMetadata()
+        let configurationSignal = LaunchConfigurationSignal()
+        let foregroundSignal = AppForegroundSignal()
+        AppLaunchConfigurator.prepareUITestEnvironmentIfNeeded(platform: platform)
         AppLaunchConfigurator.startSharedContainer(
-            configuration: AppLaunchConfigurator.sharedConfiguration
+            configuration: AppLaunchConfigurator.makeSharedConfiguration(for: platform),
+            bindings: PlatformBindingsAssembly(
+                platform: platform,
+                currencyMetadata: currencyMetadata,
+                foregroundSignal: foregroundSignal
+            ).makeBindings()
         )
         let persistence = AppLaunchConfigurator.preparePersistence()
-        let launchGate = AppLaunchConfigurator.prepareMigrationService(persistence)
-
-        @Dependency(\.settingsService) var settingsService
-        @Dependency(\.migrationService) var migrationService
-        let preferences = settingsService.load()
-        migrationBackgroundTime = MigrationBackgroundTime(
-            waitUntilIdle: migrationService.waitUntilIdle
+        let ledger = AppLaunchConfigurator.prepareMigrationService(
+            persistence,
+            platform: platform,
+            currencyMetadata: currencyMetadata,
+            configurationSignal: configurationSignal
         )
 
-        store = Store(
-            initialState: RootFeature.State(
-                launchGate: launchGate,
-                preferences: preferences,
-                appVersion: Bundle.appVersion
+        ledgerBackgroundTime = LedgerBackgroundTime(
+            waitForCommits: {
+                try? await ledger.environment.object.waitForCommits()  // 只在取消時拋出，取消後不用再等
+            },
+            waitUntilIdle: ledger.migrationService.waitUntilIdle
+        )
+
+        coordinatorDependencies = AppLaunchConfigurator.makeCoordinatorDependencies(
+            platform: platform,
+            persistence: persistence,
+            ledger: ledger,
+            notifyForeground: foregroundSignal.send
+        )
+
+        appDelegate.configureLaunch = {
+            AppLaunchConfigurator.configure(
+                telemetryService: platform.telemetryService,
+                crashDiagnosticsClient: platform.crashDiagnosticsClient,
+                persistenceStatus: persistence.status,
+                signal: configurationSignal
             )
-        ) {
-            RootFeature()
         }
     }
 
     // MARK: - Body
 
-    /// App 的視窗：顯示根畫面，把前景與背景切換轉給 `AppLockFeature`，進入背景時做完資料遷移的工作
+    /// App 的視窗：顯示根畫面，把前景與背景切換轉給 `AppSession`，進入背景時做完寫入與資料遷移的工作
     var body: some Scene {
         WindowGroup {
-            if let store {
-                RootView(store: store)
+            if let coordinatorDependencies {
+                RootWindowView(dependencies: coordinatorDependencies)
+                    .transformEnvironment(\.timeZone) { timeZone in
+                        timeZone = fixedTimeZone ?? timeZone
+                    }
             }
         }
         .onChange(of: scenePhase, initial: true) { _, newPhase in
-            guard let store else {
+            guard let coordinatorDependencies else {
                 return
             }
 
-            store.scope(\.appLock, action: \.appLock)
-                .send(.view(.scenePhaseChanged(AppScenePhase(newPhase))))
+            coordinatorDependencies.session.changeScenePhase(to: AppScenePhase(newPhase))
             if newPhase == .background {
-                migrationBackgroundTime?.request()
+                ledgerBackgroundTime?.request()
             }
         }
     }

@@ -116,6 +116,24 @@ extension SharedLedger {
         }
     }
 
+    /// 和 `moveAside(to:)` 相同，但不開啟被移開的資料庫，也不帶走遷移紀錄；開啟它可能讓 App 終止時使用
+    ///
+    /// - Parameter directoryName: 移開後的目錄名，要先記在狀態檔
+    /// - Returns: 是否全部完成
+    func moveAsideWithoutOpening(to directoryName: String) async -> Bool {
+        do {
+            let result = try await environment.object.ledgerReset()
+                .moveAsideWithoutOpening(targetName: directoryName)
+            if result != .MOVED {
+                AppLogger.persistence.error("共用資料庫沒有移開：\(result.description, privacy: .public)")
+            }
+            return result == .MOVED
+        } catch {
+            logFailure(of: "移開共用資料庫", error)
+            return false
+        }
+    }
+
     /// 記錄一個問題，相同的問題只留一筆；資料庫沒有開啟時不記錄
     ///
     /// - Parameter issue: 要記錄的問題
@@ -193,7 +211,7 @@ extension SharedLedger {
 
     /// 記下一次公式對照的次數與不同的項目
     ///
-    /// - Parameter mismatches: 不同的訂單與月份，全部相同時是空的
+    /// - Parameter mismatches: 不同的訂單，全部相同時是空的
     func recordFormulaCheck(_ mismatches: [FormulaMismatch]) async {
         do {
             let isRecorded = try await environment.object.shadowJournal()

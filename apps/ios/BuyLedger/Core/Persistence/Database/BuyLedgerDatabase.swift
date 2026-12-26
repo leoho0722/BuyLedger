@@ -5,7 +5,6 @@
 //  Created by Leo Ho on 2026/9/26.
 //
 
-import ComposableArchitecture
 import Foundation
 import SwiftData
 
@@ -87,6 +86,39 @@ extension BuyLedgerDatabase {
         case inMemory
     }
 }
+
+// MARK: - Computed Properties
+
+#if DEBUG
+
+extension BuyLedgerDatabase {
+
+    /// Preview 使用已載入範例訂單與預設幣別的記憶體資料庫，每次取用都建立新的一份
+    static var previewValue: BuyLedgerDatabase {
+        assert(
+            RuntimeEnvironment.allowsPreviewStub,
+            "BuyLedgerDatabase.previewValue 只能在 Preview、UI Test 或單元測試中使用"
+        )
+        let modelContainer = PersistenceContainer.makeInMemory(for: .preview)
+        let context = ModelContext(modelContainer)
+        for order in LedgerOrder.sampleOrders {
+            context.insert(OrderRecord(order: order))
+        }
+        // 幣別快取標成永不過期，Preview 的 `refreshIfStale` 不會發出網路請求
+        for code in CurrencyCode.defaults {
+            context.insert(CurrencyMetadataRecord(code: code.rawValue, lastUpdated: .distantFuture))
+        }
+        do {
+            try context.save()
+        } catch {
+            // 記憶體資料庫 seed 失敗是程式錯誤
+            fatalError("Preview database seed failed: \(error.localizedDescription)")
+        }
+        return BuyLedgerDatabase(modelContainer: modelContainer, storeLocation: .inMemory)
+    }
+}
+
+#endif
 
 // MARK: - BuyLedgerDatabaseProtocol
 
@@ -210,58 +242,5 @@ private extension BuyLedgerDatabase {
         }
 
         return recoveredDirectory
-    }
-}
-
-// MARK: - DependencyKey
-
-/// 把 `BuyLedgerDatabaseProtocol` 註冊進 TCA 依賴系統：正式 App 由進入點注入，Preview 用 seed 過的記憶體資料庫
-///
-/// - Note: 不宣告測試值，測 Service 時漏了以 `withDependencies` 注入 mock 就會直接失敗
-enum BuyLedgerDatabaseKey: DependencyKey {
-
-    /// 正式環境的資料庫由 App 進入點在啟動時注入，這裡不建立
-    static var liveValue: any BuyLedgerDatabaseProtocol {
-        // 另開一個容器會讓同一份資料有兩個狀態，沒有注入代表啟動順序有誤，直接中止
-        fatalError("BuyLedgerDatabase must be injected by AppLaunchConfigurator before it is used.")
-    }
-
-    #if DEBUG
-
-    /// Preview 使用已載入範例訂單與預設幣別的記憶體資料庫
-    static var previewValue: any BuyLedgerDatabaseProtocol {
-        assert(
-            RuntimeEnvironment.allowsPreviewStub,
-            "BuyLedgerDatabaseKey.previewValue 只能在 Preview、UI Test 或單元測試中使用"
-        )
-        let modelContainer = PersistenceContainer.makeInMemory(for: .preview)
-        let context = ModelContext(modelContainer)
-        for order in LedgerOrder.sampleOrders {
-            context.insert(OrderRecord(order: order))
-        }
-        // 幣別快取標成永不過期，Preview 的 `refreshIfStale` 不會發出網路請求
-        for code in CurrencyCode.defaults {
-            context.insert(CurrencyMetadataRecord(code: code.rawValue, lastUpdated: .distantFuture))
-        }
-        do {
-            try context.save()
-        } catch {
-            // 記憶體資料庫 seed 失敗是程式錯誤
-            fatalError("Preview database seed failed: \(error.localizedDescription)")
-        }
-        return BuyLedgerDatabase(modelContainer: modelContainer, storeLocation: .inMemory)
-    }
-
-    #endif
-}
-
-// MARK: - DependencyValues
-
-extension DependencyValues {
-
-    /// 供 Service 的 `liveValue` 以 `@Dependency(\.buyLedgerDatabase)` 取得的資料庫
-    var buyLedgerDatabase: any BuyLedgerDatabaseProtocol {
-        get { self[BuyLedgerDatabaseKey.self] }
-        set { self[BuyLedgerDatabaseKey.self] = newValue }
     }
 }

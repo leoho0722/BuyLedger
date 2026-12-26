@@ -5,6 +5,7 @@
 //  Created by Leo Ho on 2026/9/23.
 //
 
+import LeoKit
 import SwiftUI
 
 /// 匯率工具的即時匯率列表
@@ -12,24 +13,24 @@ struct FxRatesList: View {
 
     // MARK: - Properties
 
+    /// Dynamic Type 尺寸，無障礙字級時幣別與匯率改為上下排列
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+
     /// App 根層依語言偏好注入的 `locale`
     @Environment(\.locale) private var locale
 
-    /// 要顯示的來源幣別清單
-    let currencies: [CurrencyCode]
+    /// 要顯示的各幣別匯率
+    let rates: [FxRateRow]
 
-    /// 依幣別取得一單位對應 TWD 匯率的 closure
-    let rate: (CurrencyCode) -> Decimal?
-
-    /// 由 `FxFeature.State` 依 App 語言產生的匯率來源副標
+    /// 由 `FxViewState` 依 App 語言產生的匯率來源副標
     let rateSourceSubtitle: LocalizedStringResource
 
     // MARK: - Body
 
     /// 即時匯率列表內容
     var body: some View {
-        BLCard(padding: 0) {
-            LazyVStack(spacing: 0) {
+        LKCard(flush: true) {
+            LazyVStack(spacing: LKSpacing.spacing0) {
                 header
 
                 rows
@@ -46,99 +47,94 @@ private extension FxRatesList {
     var header: some View {
         HStack {
             Text("fx.rates.label.liveRatesTo")
-                .font(BLTypographyStyle.subhead.font.weight(.semibold))
-                .foregroundStyle(.blLabel)
+                .font(LKFont.label)
+                .foregroundStyle(LKColor.textPrimary)
 
             Spacer()
         }
-        .padding(.horizontal, BLSpacing.large)
-        .padding(.top, BLSpacing.large)
-        .padding(.bottom, BLSpacing.small)
+        .padding(.horizontal, LKSpacing.spacing16)
+        .padding(.top, LKSpacing.spacing16)
+        .padding(.bottom, LKSpacing.spacing8)
     }
 
     /// 依幣別逐列顯示匯率，列與列之間以分隔線隔開
     var rows: some View {
-        ForEach(Array(currencies.enumerated()), id: \.element) { index, currency in
-            rateRow(currency: currency)
+        ForEach(Array(rates.enumerated()), id: \.element.id) { index, row in
+            rateRow(row)
 
-            if index < currencies.count - 1 {
+            if index < rates.count - 1 {
                 Divider()
-                    .padding(.leading, BLSpacing.large)
+                    .padding(.leading, LKSpacing.spacing16)
             }
         }
     }
 
-    /// 顯示單一幣別的匯率列
+    /// 顯示單一幣別的匯率列，輔助字級時匯率移到幣別下方
     ///
-    /// - Parameter currency: 要顯示的幣別
+    /// - Parameter row: 要顯示的幣別與匯率
     /// - Returns: 匯率列 view
     @ViewBuilder
-    func rateRow(currency: CurrencyCode) -> some View {
+    func rateRow(_ row: FxRateRow) -> some View {
         let rateFormat: Decimal.FormatStyle = .number
             .precision(.fractionLength(4))
             .locale(locale)
         let optionalRateFormat = OptionalPlaceholderFormatStyle(rateFormat)
+        let layout = dynamicTypeSize.isAccessibilitySize
+            ? AnyLayout(VStackLayout(alignment: .leading, spacing: LKSpacing.spacing4))
+            : AnyLayout(HStackLayout(spacing: LKSpacing.spacing12))
 
-        HStack(spacing: BLSpacing.medium) {
+        layout {
             VStack(alignment: .leading) {
-                Text(verbatim: "1 \(currency.rawValue)")
-                    .font(BLTypographyStyle.subhead.font.weight(.semibold))
-                    .foregroundStyle(.blLabel)
+                Text(verbatim: "1 \(row.currencyCode)")
+                    .font(LKFont.label)
+                    .foregroundStyle(LKColor.textPrimary)
 
                 Text(rateSourceSubtitle)
-                    .blTextStyle(.caption)
-                    .foregroundStyle(.blSecondaryLabel)
+                    .font(LKFont.caption)
+                    .foregroundStyle(LKColor.textSecondary)
             }
 
-            Spacer()
+            if !dynamicTypeSize.isAccessibilitySize {
+                Spacer()
+            }
 
-            Text(rate(currency), format: optionalRateFormat)
-                .blTextStyle(.title3)
+            Text(row.rate, format: optionalRateFormat)
+                .font(LKFont.title3.weight(.semibold))
                 .monospacedDigit()
-                .foregroundStyle(.blLabel)
+                .foregroundStyle(LKColor.textPrimary)
         }
-        .padding(.horizontal, BLSpacing.large)
-        .padding(.vertical, BLSpacing.medium)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(.horizontal, LKSpacing.spacing16)
+        .padding(.vertical, LKSpacing.spacing12)
         .accessibilityElement(children: .combine)
-        .accessibilityValue(optionalRateFormat.format(rate(currency)))
+        .accessibilityValue(optionalRateFormat.format(row.rate))
     }
 }
 
 // MARK: - Preview
 
+#if DEBUG
+
 #Preview("有匯率資料") {
     let locale = AppLanguage.traditionalChinese.locale
-    let state = FxFeature.State(snapshot: FxRateSnapshot.fallback)
+    let viewState = FxViewState.sample
 
     FxRatesList(
-        currencies: [.usd, .jpy, .krw],
-        rate: { currency in
-            switch currency {
-            case .usd:
-                32.5
-
-            case .jpy:
-                0.21
-
-            default:
-                0.024
-            }
-        },
-        rateSourceSubtitle: state.rateSourceSubtitle(locale: locale)
+        rates: viewState.listedRates,
+        rateSourceSubtitle: viewState.rateSourceSubtitle(timeZone: .gmt, locale: locale)
     )
     .padding()
 }
 
 #Preview("尚無匯率資料") {
     let locale = AppLanguage.traditionalChinese.locale
-    let state = FxFeature.State()
+    let viewState = FxViewState.sampleWithoutRates()
 
     FxRatesList(
-        currencies: [.usd, .jpy],
-        rate: { _ in
-            nil
-        },
-        rateSourceSubtitle: state.rateSourceSubtitle(locale: locale)
+        rates: viewState.listedRates,
+        rateSourceSubtitle: viewState.rateSourceSubtitle(timeZone: .gmt, locale: locale)
     )
     .padding()
 }
+
+#endif

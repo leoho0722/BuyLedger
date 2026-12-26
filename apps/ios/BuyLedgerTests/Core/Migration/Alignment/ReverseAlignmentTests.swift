@@ -729,10 +729,10 @@ struct ReverseAlignmentTests {
             let database = BuyLedgerDatabaseTestSupport.makeInMemoryDatabase()
             try await OrderServiceTestSupport.seed(sourceOrders, database: database)
             try await AlignmentTestSupport.saveSharedOrders(sourceOrders, in: environment)
-            let sharedOrders = SharedOrderAdapter(environment: environment, makeUUID: { UUID() })
+            let sharedOrders = SharedOrderTestAccess(environment: environment, makeUUID: { UUID() })
             try await sharedOrders.service.mergeOrders(
                 .fixture(id: "M1", photos: [firstPhoto], mergedSourceIDs: ["A1", "A2"]),
-                ["A1", "A2"]
+                sourceOrders
             )
             let snapshot = try await AlignmentTestSupport.takeSnapshot(of: environment)
             let recorder = OrderWriteRecordingDatabase(database)
@@ -991,8 +991,20 @@ private extension ReverseAlignmentTests {
             }
         }
         try await AlignmentTestSupport.writeSharedLookup {
+            try await environment.object.lookupLedger().addItem(
+                kind: .ORDER_SOURCE,
+                name: "蝦皮",
+                isCardless: false,
+                isBankTransfer: false
+            )
+        }
+        try await AlignmentTestSupport.writeSharedLookup {
             try await environment.object.lookupLedger().updateOrderSource(
-                originalName: "蝦皮",
+                base: SharedData.RawOrderSource(
+                    name: "蝦皮",
+                    fees: [],
+                    acceptedPaymentMethods: []
+                ),
                 edited: SharedData.RawOrderSource(
                     name: "蝦皮",
                     fees: [SharedData.RawFeeValue(feeItemName: "平台費", value: "0.05")],
@@ -1007,7 +1019,7 @@ private extension ReverseAlignmentTests {
             )
         }
 
-        let campaigns = SharedCampaignAdapter(environment: environment).service
+        let campaigns = SharedCampaignTestAccess(environment: environment).service
         try await campaigns.saveCampaign(
             .fixture(
                 id: "C1",

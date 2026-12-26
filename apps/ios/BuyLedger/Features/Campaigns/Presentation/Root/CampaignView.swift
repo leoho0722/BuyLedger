@@ -5,52 +5,38 @@
 //  Created by Leo Ho on 2026/10/2.
 //
 
-import ComposableArchitecture
+import LeoKit
 import SwiftUI
 
-/// 開團分頁的根容器，統一管理詳情導覽、表單、確認與通知
+/// 開團分頁的根容器，呈現清單、詳情、表單、確認與通知
+///
+/// 清單的共用 Store 在分欄外面訂閱，詳情蓋住清單時仍收得到它的輸出
 struct CampaignView: View {
 
     // MARK: - Properties
 
-    /// 畫面的狀態與事件來源，由父層建立後傳入
-    @Bindable var store: StoreOf<CampaignFeature>
+    /// App 根層依語言偏好注入的 `locale`
+    @Environment(\.locale) private var locale
+
+    /// 決定詳情、表單、確認框與通知的 Coordinator
+    @Environment(CampaignsCoordinator.self) private var coordinator
 
     /// App 目前選用的顯示語系
     let language: AppLanguage
 
     // MARK: - Body
 
-    /// 呈現列表與詳情；表單 sheet 掛在容器，兩種 alert 只掛在目前最上層的畫面
+    /// 清單的共用 Store 建立之後才有內容
     var body: some View {
-        NavigationSplitView {
-            CampaignListView(
-                store: store.scope(\.list, action: \.list),
-                language: language,
-                selection: selectionBinding
-            )
-            .alert(alertBinding(isDetail: false))
-            .alert(noticeAlertBinding(isDetail: false))
-        } detail: {
-            detailContent
-        }
-        .accessibilityElement(children: .contain)
-        .accessibilityIdentifier(BLAccessibilityID.Common.selectedItem(.campaigns))
-        .accessibilityValue(Text(verbatim: pathProjectedCampaignID))
-        .task {
-            // task-finish-exempt: 提醒連結供開團畫面顯示與操作，未完成時重返畫面會再次載入
-            await store.send(.view(.task)).finish()
-        }
-        .sheet(
-            item: $store.scope(
-                \.presentation.destination?.edit,
-                action: \.presentation.destination.edit
-            )
-        ) {
-            // 表單 sheet 關閉動畫結束後，請容器呈現暫存通知
-            store.send(.view(.formSheetDismissed))
-        } content: {
-            CampaignEditView(store: $0)
+        if let list = coordinator.list {
+            SharedStoreContainerView(handle: list) { output in
+                coordinator.receive(.list(output))
+            } content: { host, _ in
+                splitContent(host: host)
+            }
+            .onAppear {
+                coordinator.screenAppeared()
+            }
         }
     }
 }
@@ -59,102 +45,91 @@ struct CampaignView: View {
 
 private extension CampaignView {
 
+    /// 呈現列表與詳情；表單 sheet 掛在容器，確認框與通知只掛在目前最上層的畫面
+    ///
+    /// - Parameter host: 清單共用 Store 的宿主
+    /// - Returns: 分欄畫面
+    func splitContent(host: CampaignStoreFactory.Host) -> some View {
+        NavigationSplitView {
+            CampaignListView(
+                host: host,
+                send: coordinator.sendToList,
+                language: language,
+                selection: coordinator.listSelection
+            )
+            .campaignAlerts(
+                coordinator.path.isEmpty ? coordinator.alertPlan : .empty,
+                sendToList: coordinator.sendToList
+            )
+        } detail: {
+            detailContent
+        }
+        .accessibilityElement(children: .contain)
+        .accessibilityIdentifier(BLAccessibilityID.Common.selectedItem(.campaigns))
+        .accessibilityValue(Text(verbatim: coordinator.selectedCampaignID ?? ""))
+        .sheet(item: presentedSheet) {
+            coordinator.sheetDidDismiss()
+        } content: { sheet in
+            coordinator.view(for: sheet)
+        }
+    }
+
     /// 目前所選開團的詳情，未選取時為空狀態
     @ViewBuilder
     var detailContent: some View {
-        if let detailStore {
-            CampaignDetailView(store: detailStore)
-                .alert(alertBinding(isDetail: true))
-                .alert(noticeAlertBinding(isDetail: true))
+        if let route = coordinator.path.last {
+            coordinator.destination(for: route)
+                .campaignAlerts(
+                    coordinator.alertPlan,
+                    sendToList: coordinator.sendToList,
+                    sendToDetail: coordinator.sendToDetail
+                )
         } else {
-            ContentUnavailableView(
-                "common.navigation.detailEmptyState",
+            LKEmptyState(
+                AppLanguage.resolve("common.navigation.detailEmptyState", locale: locale),
                 systemImage: "shippingbox",
-                description: Text("common.navigation.selectItemPrompt")
+                message: AppLanguage.resolve("common.navigation.selectItemPrompt", locale: locale)
             )
             .frame(maxWidth: .infinity, maxHeight: .infinity)
-            .background(.blBackground)
+            .background(LKColor.bgCanvas)
             .accessibilityElement(children: .contain)
             .accessibilityIdentifier(BLAccessibilityID.Common.detailEmptyState)
         }
     }
 }
 
-// MARK: - Nested Types
-
-private extension CampaignView {
-
-    /// 確認與通知 alert 綁定的型別
-    typealias AlertBinding = Binding<
-        Store<
-            AlertState<CampaignPresentationFeature.Destination.Alert>,
-            CampaignPresentationFeature.Destination.Alert
-        >?
-    >
-}
-
 // MARK: - Private Method
 
 private extension CampaignView {
 
-    /// 目前導覽路徑選取的開團識別碼；未選取時為空字串
-    var pathProjectedCampaignID: String {
-        store.path.last?.detail?.campaignID ?? ""
-    }
-
-    /// 目前所選開團項目的詳情子 `Store`
-    var detailStore: StoreOf<CampaignDetailFeature>? {
-        guard let pathID = store.path.ids.last else {
-            return nil
-        }
-        return store.scope(\.path[id: pathID, case: \.detail], action: \.path[id: pathID].detail)
-    }
-
-    /// 清單選取與導覽路徑的雙向綁定；`nil` 代表系統已返回開團清單
-    var selectionBinding: Binding<Campaign.ID?> {
+    /// 表單 sheet 的呈現綁定；往下滑關閉時請表單的共用 Store 關閉，不直接清除
+    var presentedSheet: Binding<CampaignsCoordinator.Sheet?> {
         Binding {
-            store.path.last?.detail?.campaignID
-        } set: {
-            store.send(.view(.detailSelectionChanged($0)))
+            coordinator.sheet
+        } set: { sheet in
+            guard sheet == nil else {
+                return
+            }
+            coordinator.dismissSheet()
         }
-    }
-
-    /// 依呼叫端是否為詳情，取得目的地確認 alert 的綁定；只有目前最上層的畫面取得綁定
-    ///
-    /// - Parameter isDetail: 呼叫端是否為推入的詳情；`false` 表示列表根畫面
-    /// - Returns: 呼叫端是最上層的畫面時為 `destination` alert 綁定，否則為常數 `nil`
-    /// - Note: 同一個綁定只掛在一層，避免列表與詳情各自呈現同一個 alert
-    func alertBinding(isDetail: Bool) -> AlertBinding {
-        let isDetailOnTop = !store.path.isEmpty
-        guard isDetail == isDetailOnTop else {
-            return .constant(nil)
-        }
-        return $store.scope(
-            \.presentation.destination?.alert,
-            action: \.presentation.destination.alert
-        )
-    }
-
-    /// 依呼叫端是否為詳情，取得獨立通知 alert 的綁定
-    ///
-    /// - Parameter isDetail: 呼叫端是否為推入的詳情；`false` 表示列表根畫面
-    /// - Returns: 目前最上層畫面的通知綁定，另一層取得常數 `nil`
-    func noticeAlertBinding(isDetail: Bool) -> AlertBinding {
-        let isDetailOnTop = !store.path.isEmpty
-        guard isDetail == isDetailOnTop else {
-            return .constant(nil)
-        }
-        return $store.scope(\.presentation.notice, action: \.presentation.notice)
     }
 }
 
 // MARK: - Preview
 
+#if DEBUG
+
 #Preview("orders.detail.title.campaigns") {
-    CampaignView(
-        store: Store(initialState: CampaignFeature.State()) {
-            CampaignFeature()
-        },
-        language: .traditionalChinese
+    @Previewable @State var coordinator = CampaignsCoordinator(
+        factories: .previewValue,
+        navigate: { _ in }
     )
+
+    CampaignView(language: .traditionalChinese)
+        .environment(coordinator)
+        .onAppear {
+            coordinator.open()
+        }
 }
+
+#endif

@@ -92,10 +92,17 @@ extension LegacyRecordConverter {
 
     /// 轉換訂單，不含照片
     ///
-    /// - Parameter order: 訂單
+    /// SwiftData 沒有保存商品的識別值，讀出的商品都是同一個值，由呼叫端決定每一項的識別值
+    ///
+    /// - Parameters:
+    ///   - order: 訂單
+    ///   - itemID: 決定一個商品項目的識別值；要保存時每一項都必須不同
     /// - Returns: 交給共用模組的訂單
     /// - Throws: 商品數量超出共用資料庫能保存的範圍時丟出 `.failed(diagnosticCode:)`
-    func convert(_ order: LegacyOrder) throws(SharedLedgerError) -> SharedData.RawOrder {
+    func convert(
+        _ order: LegacyOrder,
+        itemID: (LedgerOrderItem) -> UUID
+    ) throws(SharedLedgerError) -> SharedData.RawOrder {
         SharedData.RawOrder(
             id: order.id,
             customerName: order.customer.name,
@@ -104,7 +111,9 @@ extension LegacyRecordConverter {
             status: order.status.rawValue,
             currency: order.currency,
             dateEpochMillis: EpochMilliseconds(order.date).value,
-            items: try order.items.map { item throws(SharedLedgerError) in try convert(item) },
+            items: try order.items.map { item throws(SharedLedgerError) in
+                try convert(item, id: itemID(item))
+            },
             itemCost: text(order.itemCost),
             domesticShipping: text(order.domesticShipping),
             internationalShipping: text(order.internationalShipping),
@@ -185,15 +194,20 @@ private extension LegacyRecordConverter {
 
     /// 轉換商品項目
     ///
-    /// - Parameter item: 商品項目
+    /// - Parameters:
+    ///   - item: 商品項目
+    ///   - id: 商品項目的識別值
     /// - Returns: 交給共用模組的商品項目
     /// - Throws: 數量超出 32 位元整數時丟出 `.failed(diagnosticCode:)`；夾到上限會存成另一個數量
-    func convert(_ item: LedgerOrderItem) throws(SharedLedgerError) -> SharedData.RawOrderItem {
+    func convert(
+        _ item: LedgerOrderItem,
+        id: UUID
+    ) throws(SharedLedgerError) -> SharedData.RawOrderItem {
         guard let quantity = Int32(exactly: item.quantity) else {
             throw .failed(diagnosticCode: "unstorableValue")
         }
         return SharedData.RawOrderItem(
-            id: item.id.uuidString,
+            id: id.uuidString,
             name: item.name,
             quantity: quantity,
             unitPrice: text(item.unitPrice)

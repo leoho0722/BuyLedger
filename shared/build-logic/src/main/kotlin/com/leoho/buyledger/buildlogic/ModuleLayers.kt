@@ -25,6 +25,7 @@ internal object ModuleLayers {
         ":data" to Module(layer = 2, everyPlatform),
         ":migration" to Module(layer = 3, setOf(ModulePlatform.IOS)),
         ":presentation" to Module(layer = 3, everyPlatform),
+        ":debug-support" to Module(layer = 3, everyPlatform, isDebugOnly = true),
         ":network" to Module(layer = 3, setOf(ModulePlatform.ANDROID)),
         BRIDGE to Module(layer = 4, everyPlatform),
     )
@@ -55,6 +56,15 @@ internal object ModuleLayers {
                     .map { target -> "$module 不可依賴 $target" }
             }
         }
+
+    /**
+     * 模組能不能用到另一個模組的宣告
+     *
+     * @param module 依賴方的模組路徑，要在分層表裡
+     * @param target 另一個模組路徑
+     * @return 是自己，或分層表允許依賴時是 `true`
+     */
+    fun canUse(module: String, target: String): Boolean = module == target || isAllowed(module, target)
 
     /**
      * 依分層表判斷一個依賴是否允許

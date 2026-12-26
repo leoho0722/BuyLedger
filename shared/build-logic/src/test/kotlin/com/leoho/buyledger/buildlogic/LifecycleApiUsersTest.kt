@@ -15,6 +15,7 @@ class LifecycleApiUsersTest {
         // Given
         val sources = mapOf(
             "migration/src/iosMain/kotlin/LedgerReset.kt" to "@file:OptIn(LedgerLifecycleApi::class)",
+            "debug-support/src/commonMain/kotlin/LedgerSeeder.kt" to optIn,
             "data/src/commonMain/kotlin/DatabaseHandle.kt" to "@LedgerLifecycleApi\nfun create() = Unit",
             "data/src/commonTest/kotlin/DatabaseHandleTest.kt" to optIn,
             "bridge/src/iosTest/kotlin/SharedEntryPointsTest.kt" to optIn,
@@ -43,14 +44,15 @@ class LifecycleApiUsersTest {
         val violations = LifecycleApiUsers.violations(sources)
 
         // Then
+        val users = "只有 :migration、:debug-support"
         val expected = listOf(
-            ":bridge 不可使用 @LedgerLifecycleApi (bridge/build.gradle.kts)，只有 :migration 可以",
-            ":bridge 不可使用 @LedgerLifecycleApi (bridge/src/iosMain/kotlin/Reset.kt)，只有 :migration 可以",
-            ": 不可使用 @LedgerLifecycleApi (build.gradle.kts)，只有 :migration 可以",
-            ":data 不可使用 @LedgerLifecycleApi (data/build.gradle.kts)，只有 :migration 可以",
-            ":data 不可使用 @LedgerLifecycleApi (data/src/commonMain/kotlin/Hidden.kt)，只有 :migration 可以",
-            ":data 不可使用 @LedgerLifecycleApi (data/src/commonMain/kotlin/Renamed.kt)，只有 :migration 可以",
-            ":presentation 不可使用 @LedgerLifecycleApi (presentation/src/commonMain/kotlin/Store.kt)，只有 :migration 可以",
+            ":bridge 不可使用 @LedgerLifecycleApi (bridge/build.gradle.kts)，$users 可以",
+            ":bridge 不可使用 @LedgerLifecycleApi (bridge/src/iosMain/kotlin/Reset.kt)，$users 可以",
+            ": 不可使用 @LedgerLifecycleApi (build.gradle.kts)，$users 可以",
+            ":data 不可使用 @LedgerLifecycleApi (data/build.gradle.kts)，$users 可以",
+            ":data 不可使用 @LedgerLifecycleApi (data/src/commonMain/kotlin/Hidden.kt)，$users 可以",
+            ":data 不可使用 @LedgerLifecycleApi (data/src/commonMain/kotlin/Renamed.kt)，$users 可以",
+            ":presentation 不可使用 @LedgerLifecycleApi (presentation/src/commonMain/kotlin/Store.kt)，$users 可以",
         )
         assertEquals(expected, violations)
     }

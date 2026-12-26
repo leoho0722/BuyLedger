@@ -28,6 +28,9 @@ struct OptionPickerSheet: View {
     /// - Note: `nil` 時隱藏新增按鈕
     private let addition: Addition?
 
+    /// 單選、清除或新增名稱之後是否由選擇器自己返回
+    private let dismissesAfterSelection: Bool
+
     /// 沒有符合選項時顯示的文案
     private let emptyState: EmptyState
 
@@ -64,6 +67,8 @@ struct OptionPickerSheet: View {
     ///   - labeling: 自訂顯示名稱與搜尋補充文字
     ///   - isSearchEnabled: 是否顯示搜尋欄，預設 `false`
     ///   - isEmbedded: 是否嵌入既有導覽堆疊，預設 `false`
+    ///   - dismissesAfterSelection: 單選、清除或新增名稱之後是否自己返回，預設 `true`；
+    ///     宿主的導覽路徑會跟著選取結果清空時傳 `false`，避免多返回一層
     init(
         title: LocalizedStringResource,
         options: [String],
@@ -72,7 +77,8 @@ struct OptionPickerSheet: View {
         emptyState: EmptyState,
         labeling: Labeling? = nil,
         isSearchEnabled: Bool = false,
-        isEmbedded: Bool = false
+        isEmbedded: Bool = false,
+        dismissesAfterSelection: Bool = true
     ) {
         self.title = title
         self.options = options
@@ -82,6 +88,7 @@ struct OptionPickerSheet: View {
         self.labeling = labeling
         self.isSearchEnabled = isSearchEnabled
         self.isEmbedded = isEmbedded
+        self.dismissesAfterSelection = dismissesAfterSelection
     }
 
     // MARK: - Body
@@ -130,12 +137,16 @@ private extension OptionPickerSheet {
     var listContent: some View {
         List {
             if let addition {
-                OptionPickerAddSection(addition: addition) {
+                OptionPickerAddSection(
+                    addition: addition,
+                    dismissesAfterSelection: dismissesAfterSelection
+                ) {
                     isAddPaymentMethodPresented = true
                 }
             }
 
             OptionPickerList(
+                dismissesAfterSelection: dismissesAfterSelection,
                 displayName: labeling?.displayName,
                 emptyState: emptyState,
                 options: filteredOptions,
@@ -205,7 +216,7 @@ private extension OptionPickerSheet {
         @State private var isNameFieldFocused = false
 
         /// 編輯器送出名稱與付款方式旗標的回呼
-        let onSubmit: PaymentMethodEditorSheet.SubmitAction
+        let onSubmit: PaymentMethodEditorSheet<EmptyView>.SubmitAction
 
         /// 新增按鈕與編輯器的文案
         let prompt: AddPrompt
@@ -215,7 +226,10 @@ private extension OptionPickerSheet {
         /// - Parameters:
         ///   - prompt: 新增按鈕與編輯器的文案
         ///   - onSubmit: 編輯器送出名稱與付款方式旗標的回呼
-        init(prompt: AddPrompt, onSubmit: @escaping PaymentMethodEditorSheet.SubmitAction) {
+        init(
+            prompt: AddPrompt,
+            onSubmit: @escaping PaymentMethodEditorSheet<EmptyView>.SubmitAction
+        ) {
             self.prompt = prompt
             self.onSubmit = onSubmit
         }
@@ -238,6 +252,7 @@ private extension OptionPickerSheet {
                 isDirty: false,
                 canSubmit: !trimmedName.isEmpty,
                 isEmbedded: true,
+                problemNotice: nil,
                 onSubmit: {
                     onSubmit(trimmedName, isDraftCardless, isDraftBankTransfer)
                 }

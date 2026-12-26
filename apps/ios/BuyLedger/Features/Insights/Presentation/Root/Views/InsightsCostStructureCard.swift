@@ -5,6 +5,7 @@
 //  Created by Leo Ho on 2026/10/5.
 //
 
+import LeoKit
 import SwiftUI
 
 /// 分析頁的成本結構卡，以圈狀圖與圖例呈現各項成本占總成本的比例
@@ -12,21 +13,27 @@ struct InsightsCostStructureCard: View {
 
     // MARK: - Properties
 
+    /// 目前的動態字級，無障礙字級時圖例的名稱與金額上下排列
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+
     /// App 根層依語言偏好注入的 `locale`
     @Environment(\.locale) private var locale
 
-    /// 成本結構的各個區塊，金額描述已由 `InsightsFeature.State` 格式化
-    let slices: [InsightsFeature.State.CostSlice]
+    /// 圖例圓點的直徑，隨字級縮放 (以 `.caption` 為基準)
+    @ScaledMetric(relativeTo: .caption) private var legendSwatchSize: CGFloat = LKSpacing.spacing8
 
-    /// 全期成本總和，顯示在圈狀圖中央
-    let totalCost: Decimal
+    /// 成本結構的各個項目，金額描述已格式化
+    let slices: [InsightsCostSlice]
+
+    /// 全期成本總和，顯示在圈狀圖中央；讀不懂時為 `nil`，顯示「—」
+    let totalCost: Decimal?
 
     // MARK: - Body
 
     /// 卡片骨架，由上而下是標題，其下為圈狀圖與圖例
     var body: some View {
-        BLCard {
-            VStack(alignment: .leading, spacing: BLSpacing.medium) {
+        LKCard {
+            VStack(alignment: .leading, spacing: LKSpacing.spacing12) {
                 title
 
                 breakdown
@@ -42,13 +49,13 @@ private extension InsightsCostStructureCard {
     /// 固定顯示「成本結構」的卡片標題
     var title: some View {
         Text("insights.chart.label.costStructure")
-            .font(BLTypographyStyle.subhead.font.weight(.semibold))
-            .foregroundStyle(.blLabel)
+            .font(LKFont.label)
+            .foregroundStyle(LKColor.textPrimary)
     }
 
     /// 圈狀圖與圖例上下排列
     var breakdown: some View {
-        VStack(alignment: .leading, spacing: BLSpacing.large) {
+        VStack(alignment: .leading, spacing: LKSpacing.spacing16) {
             donut
 
             legend
@@ -60,7 +67,7 @@ private extension InsightsCostStructureCard {
     var donut: some View {
         BLDonutChart(
             centerTitle: "orders.detail.label.totalCost",
-            centerValue: totalCost.formatted(.twd(locale: locale)),
+            centerValue: OptionalPlaceholderFormatStyle(.twd(locale: locale)).format(totalCost),
             segments: donutSegments
         )
         .frame(maxWidth: .infinity)
@@ -69,34 +76,42 @@ private extension InsightsCostStructureCard {
 
     /// 圖例，每個成本區塊一列
     var legend: some View {
-        VStack(alignment: .leading, spacing: BLSpacing.small) {
+        VStack(alignment: .leading, spacing: LKSpacing.spacing8) {
             ForEach(slices) {
                 legendRow($0)
             }
         }
     }
 
-    /// 組出圖例單列，依序為色塊、區塊名稱與金額
+    /// 組出圖例單列，依序為圓點、區塊名稱與金額；無障礙字級時金額排到名稱下方
     ///
     /// - Parameter slice: 成本區塊
     /// - Returns: 圖例列
-    func legendRow(_ slice: InsightsFeature.State.CostSlice) -> some View {
-        HStack(spacing: BLSpacing.small) {
-            RoundedRectangle(cornerRadius: 2, style: .continuous)
-                .frame(width: 8, height: 8)
+    func legendRow(_ slice: InsightsCostSlice) -> some View {
+        HStack(spacing: LKSpacing.spacing8) {
+            Circle()
+                .frame(width: legendSwatchSize, height: legendSwatchSize)
                 .foregroundStyle(color(for: slice.tone))
                 .accessibilityHidden(true)
 
-            legendTitle(slice.title)
-                .blTextStyle(.caption)
-                .foregroundStyle(.blSecondaryLabel)
+            legendDetailLayout {
+                legendTitle(slice.title)
+                    .font(LKFont.caption)
+                    .foregroundStyle(LKColor.textSecondary)
 
-            Spacer()
+                if !dynamicTypeSize.isAccessibilitySize {
+                    Spacer()
+                }
 
-            Text(verbatim: slice.valueDescription)
-                .font(BLTypographyStyle.caption.font.weight(.semibold))
-                .monospacedDigit()
-                .foregroundStyle(.blLabel)
+                // 名稱太長時由名稱換行，金額維持原本的大小
+                Text(verbatim: slice.valueDescription)
+                    .blSingleLineAmount()
+                    .font(LKFont.labelSm)
+                    .monospacedDigit()
+                    .foregroundStyle(LKColor.textPrimary)
+                    .layoutPriority(1)
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
         }
         .accessibilityElement(children: .combine)
     }
@@ -121,16 +136,27 @@ private extension InsightsCostStructureCard {
 
 private extension InsightsCostStructureCard {
 
+    /// 圖例名稱與金額的排列版面，標準字級橫排，無障礙字級時金額另起一列
+    var legendDetailLayout: AnyLayout {
+        dynamicTypeSize.isAccessibilitySize
+            ? AnyLayout(VStackLayout(alignment: .leading, spacing: LKSpacing.spacing0))
+            : AnyLayout(HStackLayout(spacing: LKSpacing.spacing8))
+    }
+
     /// 圈狀圖的區段：標籤依環境 `locale` 解析，色彩依語意色調套用
+    ///
+    /// - Note: 金額讀不懂的項目算不出占比，只在圖例以「—」列出
     var donutSegments: [BLDonutSegment] {
-        slices.map {
-            BLDonutSegment(
-                id: $0.id,
-                label: titleText(for: $0.title),
-                value: $0.value,
-                color: color(for: $0.tone),
-                valueDescription: $0.valueDescription
-            )
+        slices.compactMap { slice in
+            slice.value.map {
+                BLDonutSegment(
+                    id: slice.id,
+                    label: titleText(for: slice.title),
+                    value: $0,
+                    color: color(for: slice.tone),
+                    valueDescription: slice.valueDescription
+                )
+            }
         }
     }
 
@@ -203,10 +229,9 @@ private extension InsightsCostStructureCard {
     ]
 
     InsightsCostStructureCard(
-        slices: InsightsFeature.State().costDonutSlices(
-            segments,
-            locale: AppLanguage.traditionalChinese.locale
-        ),
+        slices: segments.map {
+            InsightsCostSlice($0, locale: AppLanguage.traditionalChinese.locale)
+        },
         totalCost: 14_400
     )
     .padding()

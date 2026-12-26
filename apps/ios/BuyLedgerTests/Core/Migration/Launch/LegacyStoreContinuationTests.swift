@@ -113,10 +113,10 @@ struct LegacyStoreContinuationTests {
         let remainingPhotos = [Data([7, 8, 9]), Data([10, 11, 12])]
         let device = try MigrationTestDevice(inserting: [MigrationTestDevice.makeOrderRecord()])
         try await device.switchToSharedStore { orders in
-            try await orders.saveOrderPersistingPhotos(
+            try await orders.upsertOrderPersistingPhotos(
                 .fixture(id: "A0005", photos: [missingPhoto] + remainingPhotos)
             )
-            try await orders.saveOrder(.fixture(id: "A0006"))
+            try await orders.upsertOrder(.fixture(id: "A0006"))
         }
         try device.removeSharedPhotoFile(of: missingPhoto)
         let landingLaunch = await device.launch(
@@ -157,7 +157,7 @@ struct LegacyStoreContinuationTests {
         // Given
         let device = try MigrationTestDevice(inserting: [MigrationTestDevice.makeOrderRecord()])
         try await device.switchToSharedStore { orders in
-            try await orders.saveOrder(.fixture(id: "A0002"))
+            try await orders.upsertOrder(.fixture(id: "A0002"))
         }
         try device.setSharedMeta("landingAttemptCount", to: "2")
         let checksum = try await device.legacyChecksum()

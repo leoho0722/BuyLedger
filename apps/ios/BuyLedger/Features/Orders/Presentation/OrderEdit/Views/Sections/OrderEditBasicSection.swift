@@ -5,7 +5,8 @@
 //  Created by Leo Ho on 2026/10/8.
 //
 
-import ComposableArchitecture
+import BuyLedgerSharedPresentation
+import LeoKit
 import SwiftUI
 
 /// 訂單的客戶、來源、類別與日期區段
@@ -16,11 +17,20 @@ struct OrderEditBasicSection: View {
     /// App 根層依語言偏好注入的 `locale`
     @Environment(\.locale) private var locale
 
-    /// 畫面的狀態與事件來源，由父層建立後傳入
-    @Bindable var store: StoreOf<OrderEditFeature>
+    /// 訂購日期說明使用的時區
+    @Environment(\.timeZone) private var timeZone
+
+    /// 表單目前顯示的內容
+    let editor: OrderEditEditor
+
+    /// 輸入元件的綁定
+    let bindings: OrderEditBindings
+
+    /// 把使用者的操作交給訂單表單的共用 Store
+    let send: OrderEditStoreFactory.Send
 
     /// 表單共用的鍵盤焦點綁定
-    let focusedField: FocusState<OrderEditFeature.State.Field?>.Binding
+    let focusedField: FocusState<OrderEditViewState.FocusedField?>.Binding
 
     // MARK: - Body
 
@@ -45,7 +55,7 @@ private extension OrderEditBasicSection {
     var fields: some View {
         BLTextField(
             "orders.list.label.customerName",
-            text: $store.draft.customerName,
+            text: bindings.customerName,
             focus: focusedField,
             equals: .customerName
         )
@@ -65,13 +75,13 @@ private extension OrderEditBasicSection {
             title: "orders.detail.label.orderSource",
             identifier: BLAccessibilityID.OrderEdit.sourceRow
         ) {
-            pickerStore.send(.view(.orderSourcePickerTapped))
+            send(SharedPresentation.orderedit.OrderEditIntent.PickerOpened(picker: .ORDER_SOURCE))
         } value: {
             Group {
-                if store.draft.orderSource.isEmpty {
+                if editor.form.orderSource.isEmpty {
                     Text("orders.edit.label.selectSource")
                 } else {
-                    Text(verbatim: store.draft.orderSource)
+                    Text(verbatim: editor.form.orderSource)
                 }
             }
         }
@@ -81,22 +91,22 @@ private extension OrderEditBasicSection {
     var categoryPickerRow: some View {
         OrderEditSelectionRow(
             title: "orders.list.label.itemCategory",
-            identifier: BLAccessibilityID.OrderEdit.categoryRow
+            identifier: BLAccessibilityID.OrderEdit.categoryRow,
+            valueAlignment: .trailing
         ) {
-            pickerStore.send(.view(.categoryPickerTapped))
+            send(SharedPresentation.orderedit.OrderEditIntent.PickerOpened(picker: .CATEGORY))
         } value: {
             Group {
-                if store.draft.categories.isEmpty {
+                if editor.form.categories.isEmpty {
                     Text("orders.edit.label.selectCategories")
                 } else {
                     Text(
-                        verbatim: store.draft.categories.formatted(
+                        verbatim: editor.form.categories.formatted(
                             .ideographicCommaList(omitsBlank: false)
                         )
                     )
                 }
             }
-            .multilineTextAlignment(.trailing)
         }
     }
 
@@ -104,7 +114,7 @@ private extension OrderEditBasicSection {
     var orderDateRow: some View {
         DatePicker(
             "orders.edit.label.orderDate",
-            selection: refreshingSecondsBinding,
+            selection: bindings.date,
             displayedComponents: [.date, .hourAndMinute]
         )
         .datePickerStyle(.compact)
@@ -119,59 +129,39 @@ private extension OrderEditBasicSection {
 
     /// 訂購時間與必填欄位說明
     var sectionFooter: some View {
-        VStack(alignment: .leading, spacing: BLSpacing.small) {
-            Text(store.state.orderDateTimestampText(locale: locale))
-                .blTextStyle(.footnote)
-                .foregroundStyle(.blSecondaryLabel)
+        VStack(alignment: .leading, spacing: LKSpacing.spacing8) {
+            Text(editor.orderDateTimestampText(timeZone: timeZone, locale: locale))
+                .font(LKFont.footnote)
+                .foregroundStyle(LKColor.textSecondary)
                 .monospacedDigit()
                 .accessibilityIdentifier(BLAccessibilityID.OrderEdit.orderDateTimestamp)
 
-            if !store.hasRequiredFields {
+            if !editor.flags.hasRequiredFields {
                 Text("orders.edit.message.customerNameOrder")
-                    .blTextStyle(.footnote)
-                    .foregroundStyle(.blSecondaryLabel)
+                    .font(LKFont.footnote)
+                    .foregroundStyle(LKColor.textSecondary)
             }
-        }
-    }
-}
-
-// MARK: - Private Method
-
-private extension OrderEditBasicSection {
-
-    /// 只負責選項清單、選擇器路由與選取請求的子 store
-    var pickerStore: StoreOf<OrderEditPickersFeature> {
-        store.scope(\.pickers, action: \.pickers)
-    }
-
-    /// 日期寫回交由 reducer 補上目前時間
-    var refreshingSecondsBinding: Binding<Date> {
-        Binding {
-            store.draft.date
-        } set: {
-            store.send(.view(.dateComponentsChanged($0)))
         }
     }
 }
 
 // MARK: - Preview
 
-#Preview {
-    @Previewable @FocusState var focusedField: OrderEditFeature.State.Field?
+#if DEBUG
 
-    if let id = UUID(uuidString: "00000000-0000-0000-0000-000000000000") {
-        Form {
-            OrderEditBasicSection(
-                store: Store(
-                    initialState: OrderEditFeature.State(
-                        id: id,
-                        currentDate: Date(timeIntervalSince1970: 0)
-                    )
-                ) {
-                    OrderEditFeature()
-                },
-                focusedField: $focusedField
-            )
-        }
+#Preview {
+    @Previewable @FocusState var focusedField: OrderEditViewState.FocusedField?
+
+    let host = OrderEditStoreFactory.Handle(fixed: .sample).host
+
+    Form {
+        OrderEditBasicSection(
+            editor: .sample,
+            bindings: OrderEditBindings(host: host, editor: .sample),
+            send: { _ in },
+            focusedField: $focusedField
+        )
     }
 }
+
+#endif

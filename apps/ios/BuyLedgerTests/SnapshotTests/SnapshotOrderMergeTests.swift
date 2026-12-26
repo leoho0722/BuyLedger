@@ -5,7 +5,7 @@
 //  Created by Leo Ho on 2026/10/16.
 //
 
-import ComposableArchitecture
+import Foundation
 import SnapshotTesting
 import SwiftUI
 import Testing
@@ -19,41 +19,17 @@ struct SnapshotOrderMergeTests {
 
     /// 驗證合併候選 sheet 有可合併的候選時，依日期分組列出同客戶的訂單，畫面符合基準圖
     ///
-    /// - Note: 不同客戶的訂單不列入候選
     /// - Note: 今日與昨日的候選分屬兩個日期區段
     /// - Note: sheet 自帶 `NavigationStack`，直接呈現
-    /// - Note: 使用 `EmptyReducer`
     /// - Note: 尺寸為 iPhone 直向 393 × 852
     /// - Note: 在 key window 繪製，否則導覽列標題與搜尋欄會畫成近乎白色
     @Test
     func orderMergeCandidateSheet_有可合併訂單_顯示候選清單() {
         // Given
-        let primary = Self.makeMergeOrder(id: "merge-0001", date: TestEnvironment.fixedNow)
-        let state = Self.makeMergeState(
-            primary: primary,
-            orders: [
-                primary,
-                Self.makeMergeOrder(id: "merge-0002", date: TestEnvironment.fixedNow),
-                Self.makeMergeOrder(
-                    id: "merge-0003",
-                    date: TestEnvironment.fixedNow.addingTimeInterval(-86_400)
-                ),
-                Self.makeMergeOrder(
-                    id: "merge-0004",
-                    customerName: "其他客戶",
-                    date: TestEnvironment.fixedNow
-                ),
-            ]
-        )
+        let sections = Self.makeSections()
 
         // When
-        let view = OrderMergeCandidateSheet(
-            store: Store(initialState: state) {
-                EmptyReducer()
-            }
-        )
-            .environment(\.locale, AppLanguage.traditionalChinese.locale)
-            .frame(width: 393, height: 852)
+        let view = Self.makeCandidateSheet(sections: sections)
 
         // Then
         assertSnapshot(of: view, as: .image(drawHierarchyInKeyWindow: true))
@@ -61,25 +37,16 @@ struct SnapshotOrderMergeTests {
 
     /// 驗證合併候選 sheet 沒有任何可合併的候選時，顯示空狀態與說明文字，不顯示清單，畫面符合基準圖
     ///
-    /// - Note: 候選清單只剩主訂單本身
     /// - Note: 空狀態為 `ContentUnavailableView`
-    /// - Note: 使用 `EmptyReducer`
     /// - Note: 尺寸為 iPhone 直向 393 × 852
     /// - Note: 與有候選的情境一樣在 key window 繪製
     @Test
     func orderMergeCandidateSheet_無可合併訂單_顯示空狀態() {
         // Given
-        let primary = Self.makeMergeOrder(id: "merge-0001", date: TestEnvironment.fixedNow)
-        let state = Self.makeMergeState(primary: primary, orders: [primary])
+        let sections: [OrderMergeSection] = []
 
         // When
-        let view = OrderMergeCandidateSheet(
-            store: Store(initialState: state) {
-                EmptyReducer()
-            }
-        )
-            .environment(\.locale, AppLanguage.traditionalChinese.locale)
-            .frame(width: 393, height: 852)
+        let view = Self.makeCandidateSheet(sections: sections)
 
         // Then
         assertSnapshot(of: view, as: .image(drawHierarchyInKeyWindow: true))
@@ -91,29 +58,15 @@ struct SnapshotOrderMergeTests {
     /// - Note: 步驟畫面在 sheet 內由導覽推入，這裡以 `NavigationStack` 包住 `MergePhotoPickerSheet`
     /// - Note: 標題使用照片挑選步驟的導覽標題文字
     /// - Note: 導覽列的確認鈕不在快照內
-    /// - Note: 照片為固定顏色的 PNG，位元組每次都相同
-    /// - Note: 使用 `EmptyReducer`
+    /// - Note: 照片為固定顏色的 PNG，直接放進照片格，不經過非同步的讀檔
     /// - Note: 尺寸為 iPhone 直向 393 × 852
     @Test
     func mergePhotoPickerSheet_七張照片選滿上限_顯示已選與未選照片() throws {
         // Given
-        let primary = Self.makeMergeOrder(id: "merge-0001", date: TestEnvironment.fixedNow)
-        var state = Self.makeMergeState(primary: primary, orders: [primary])
-        state.combinedPhotos = try Self.makeMergePhotos(count: 7)
-        state.selectedPhotoIndices = [0, 1, 2, 3, 4]
+        let images = try Self.makeMergeImages(count: 7)
 
         // When
-        let view = NavigationStack {
-            MergePhotoPickerSheet(
-                store: Store(initialState: state) {
-                    EmptyReducer()
-                }
-            )
-            .navigationTitle(Text("orders.merge.label.keepPhotos"))
-            .navigationBarTitleDisplayMode(.inline)
-        }
-            .environment(\.locale, AppLanguage.traditionalChinese.locale)
-            .frame(width: 393, height: 852)
+        let view = Self.makePhotoPicker(images: images, selectedIndices: [0, 1, 2, 3, 4])
 
         // Then
         assertSnapshot(of: view, as: .image)
@@ -125,92 +78,203 @@ struct SnapshotOrderMergeTests {
     /// - Note: 選取索引為 0、2、4，索引 1、3、5、6 未選取
     /// - Note: 已選格維持彩色勾號
     /// - Note: 步驟畫面以 `NavigationStack` 包住 `MergePhotoPickerSheet`
-    /// - Note: 使用 `EmptyReducer`
     /// - Note: 尺寸為 iPhone 直向 393 × 852
     /// - Note: 照片與滿額測試相同
     @Test
     func mergePhotoPickerSheet_七張照片只選部分_顯示未選取照片() throws {
         // Given
-        let primary = Self.makeMergeOrder(id: "merge-0001", date: TestEnvironment.fixedNow)
-        var state = Self.makeMergeState(primary: primary, orders: [primary])
-        state.combinedPhotos = try Self.makeMergePhotos(count: 7)
-        state.selectedPhotoIndices = [0, 2, 4]
+        let images = try Self.makeMergeImages(count: 7)
 
         // When
-        let view = NavigationStack {
-            MergePhotoPickerSheet(
-                store: Store(initialState: state) {
-                    EmptyReducer()
-                }
-            )
-            .navigationTitle(Text("orders.merge.label.keepPhotos"))
-            .navigationBarTitleDisplayMode(.inline)
-        }
-            .environment(\.locale, AppLanguage.traditionalChinese.locale)
-            .frame(width: 393, height: 852)
+        let view = Self.makePhotoPicker(images: images, selectedIndices: [0, 2, 4])
 
         // Then
         assertSnapshot(of: view, as: .image)
     }
+
+    /// 驗證深色外觀與最大字級時，合併候選的客戶、金額與篩選說明都看得到，畫面符合基準圖
+    ///
+    /// - Parameter variant: 要驗證的外觀與字級
+    @Test("合併候選清單的深色外觀與最大字級", arguments: AppearanceVariant.allCases)
+    func orderMergeCandidateSheet_不同外觀與字級_候選訂單看得到(variant: AppearanceVariant) {
+        // Given
+        let sections = Self.makeSections()
+
+        // When
+        let view = Self.makeCandidateSheet(
+            sections: sections,
+            height: variant.height(regular: 852, largest: 2_400)
+        )
+            .environment(\.colorScheme, variant.colorScheme)
+            .environment(\.dynamicTypeSize, variant.dynamicTypeSize)
+
+        // Then
+        assertSnapshot(
+            of: view,
+            as: .image(
+                drawHierarchyInKeyWindow: true,
+                traits: UITraitCollection(userInterfaceStyle: variant.interfaceStyle)
+            ),
+            named: variant.rawValue
+        )
+    }
+
+    /// 驗證深色外觀與最大字級時，照片挑選的說明、已選與未選照片都看得到，畫面符合基準圖
+    ///
+    /// - Parameter variant: 要驗證的外觀與字級
+    /// - Throws: 照片位元組無法產生時丟出，測試以失敗結束
+    @Test("合併照片挑選的深色外觀與最大字級", arguments: AppearanceVariant.allCases)
+    func mergePhotoPickerSheet_不同外觀與字級_照片與說明看得到(variant: AppearanceVariant) throws {
+        // Given
+        let images = try Self.makeMergeImages(count: 7)
+
+        // When
+        let view = Self.makePhotoPicker(
+            images: images,
+            selectedIndices: [0, 2, 4],
+            height: variant.height(regular: 852, largest: 3_000)
+        )
+            .environment(\.colorScheme, variant.colorScheme)
+            .environment(\.dynamicTypeSize, variant.dynamicTypeSize)
+        let image = try TallViewImageRenderer().image(
+            of: view,
+            interfaceStyle: variant.interfaceStyle
+        )
+
+        // Then
+        // 照片上的圓形標記每次可能有幾個像素差一個色階，容許約 100 個像素不同
+        // 感知比對在高度超過 8192 像素的圖會誤判成大半不同，所以不使用
+        assertSnapshot(
+            of: image,
+            as: .image(precision: 0.99999),
+            named: variant.rawValue
+        )
+    }
+}
+
+// MARK: - Nested Types
+
+extension SnapshotOrderMergeTests {
+
+    /// 合併畫面要驗證的外觀與字級，和訂單編輯相同
+    typealias AppearanceVariant = SnapshotOrderEditSectionsTests.AppearanceVariant
 }
 
 // MARK: - Private Method
 
 private extension SnapshotOrderMergeTests {
 
-    /// 建立合併測試用的訂單，客戶的縮寫與分級、幣別與狀態固定，只有識別值、客戶名稱與日期由參數決定
+    /// 建立今日與昨日各一筆候選的區段，昨日區段附篩選說明
     ///
-    /// - Parameters:
-    ///   - id: 訂單識別值，同一組測試內需互不相同
-    ///   - customerName: 客戶名稱，預設與主訂單相同才會成為候選
-    ///   - date: 訂單日期
-    /// - Returns: 狀態為已確認、幣別為 TWD 的訂單
-    static func makeMergeOrder(
-        id: String,
-        customerName: String = "合併測試客戶",
-        date: Date
-    ) -> LedgerOrder {
-        LedgerOrder.fixture(
-            id: id,
-            customer: LedgerCustomer(name: customerName, initials: "MT", tier: .regular),
-            status: .confirmed,
-            currency: .twd,
-            date: date
-        )
+    /// - Returns: 依日期由新到舊的候選區段
+    static func makeSections() -> [OrderMergeSection] {
+        let yesterday = TestEnvironment.fixedNow.addingTimeInterval(-86_400)
+        return [
+            OrderMergeSection(
+                id: TestEnvironment.fixedNow,
+                title: .today,
+                candidates: [
+                    Self.makeCandidate(id: "merge-0002", date: TestEnvironment.fixedNow),
+                ],
+                filterNotice: nil
+            ),
+            OrderMergeSection(
+                id: yesterday,
+                title: .yesterday,
+                candidates: [Self.makeCandidate(id: "merge-0003", date: yesterday)],
+                filterNotice: OrderMergeSection.FilterNotice(
+                    currencyCode: "TWD",
+                    customerName: "合併測試客戶"
+                )
+            ),
+        ]
     }
 
-    /// 建立合併流程的初始狀態，`uuid` 固定為 `UUID(0)`，候選清單於 `init` 內一次過濾完成
+    /// 以固定的候選區段建立合併候選 sheet
     ///
     /// - Parameters:
-    ///   - primary: 主訂單
-    ///   - orders: 全部訂單，可包含主訂單本身
-    /// - Returns: 候選與日期脈絡已建立的合併流程狀態
-    static func makeMergeState(
-        primary: LedgerOrder,
-        orders: [LedgerOrder]
-    ) -> OrderMergeFeature.State {
-        withDependencies {
-            $0.uuid = .constant(UUID(0))
-        } operation: {
-            OrderMergeFeature.State(
-                primary: primary,
-                orders: orders,
-                dateContext: OrderDateContext(
-                    now: TestEnvironment.fixedNow,
-                    calendar: TestEnvironment.fixedCalendar()
+    ///   - sections: 要列出的候選區段
+    ///   - height: 畫面高度
+    /// - Returns: 寬 393 的 sheet
+    static func makeCandidateSheet(
+        sections: [OrderMergeSection],
+        height: CGFloat = 852
+    ) -> some View {
+        OrderMergeCandidateSheet(
+            host: OrderMergeStoreFactory.Handle(
+                fixed: .makeSample(content: .loaded(sections))
+            ).host,
+            send: { _ in },
+            photoLoader: .fixed()
+        )
+        .environment(\.locale, AppLanguage.traditionalChinese.locale)
+        .frame(width: 393, height: height)
+    }
+
+    /// 以指定的照片與勾選建立照片挑選步驟
+    ///
+    /// - Parameters:
+    ///   - images: 依序排列的照片
+    ///   - selectedIndices: 已勾選的位置
+    ///   - height: 畫面高度
+    /// - Returns: 寬 393 的照片挑選步驟
+    static func makePhotoPicker(
+        images: [Image],
+        selectedIndices: Set<Int>,
+        height: CGFloat = 852
+    ) -> some View {
+        let imagesByHash = Dictionary(
+            uniqueKeysWithValues: images.enumerated().map { ("photo-\($0.offset)", $0.element) }
+        )
+        let selection = OrderMergePhotoSelection(
+            photos: images.indices.map {
+                OrderMergePhotoSelection.Photo(
+                    orderID: "A",
+                    sha256: "photo-\($0)",
+                    isSelected: selectedIndices.contains($0)
                 )
-            )
+            },
+            maximumCount: 5
+        )
+        return NavigationStack {
+            MergePhotoPickerSheet(selection: selection, onToggle: { _ in }) { photo in
+                imagesByHash[photo.sha256]?
+                    .resizable()
+                    .scaledToFill()
+            }
+            .navigationTitle(Text("orders.merge.label.keepPhotos"))
+            .navigationBarTitleDisplayMode(.inline)
         }
+        .environment(\.locale, AppLanguage.traditionalChinese.locale)
+        .frame(width: 393, height: height)
+    }
+
+    /// 建立沒有商品、客戶實付為 0 的候選訂單
+    ///
+    /// - Parameters:
+    ///   - id: 訂單編號
+    ///   - date: 訂單日期
+    /// - Returns: 候選訂單
+    static func makeCandidate(id: String, date: Date) -> OrderMergeCandidate {
+        OrderMergeCandidate(
+            id: id,
+            customerName: "合併測試客戶",
+            itemSummary: nil,
+            categories: [],
+            chargedAmount: 0,
+            date: date
+        )
     }
 
     /// 建立指定張數的照片，每張顏色不同，讓縮圖格可以辨識
     ///
     /// - Parameter count: 照片張數
-    /// - Returns: 依序排列的 PNG 位元組
+    /// - Returns: 依序排列、由 PNG 解碼的照片
     /// - Throws: 任一張照片無法產生時丟出，測試以失敗結束
-    static func makeMergePhotos(count: Int) throws -> [Data] {
+    static func makeMergeImages(count: Int) throws -> [Image] {
         try (0..<count).map {
-            try Self.makeMergePhoto(index: $0)
+            let content = try Self.makeMergePhoto(index: $0)
+            return try #require(Image(photoData: content))
         }
     }
 

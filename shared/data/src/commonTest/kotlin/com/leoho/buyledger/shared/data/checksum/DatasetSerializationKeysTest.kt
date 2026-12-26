@@ -59,7 +59,7 @@ class DatasetSerializationKeysTest {
 
     /** 不寫進資料集的欄位與理由 */
     private val excludedColumns = mapOf(
-        "OrderItem.id" to "SwiftData 沒有保存，每次讀出都不同",
+        "OrderItem.id" to "SwiftData 沒有保存，兩邊的值本來就不同",
         "OrderPhoto.byteCount" to "由照片的內容決定，雜湊相同時大小就相同",
     ) + childTables.flatMap { (table, columns) -> columns.map { "$table.$it" to "表達屬於哪一筆與順序，寫成巢狀的清單" } }
 

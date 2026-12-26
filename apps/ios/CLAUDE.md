@@ -6,7 +6,7 @@
 
 | 規則檔 | 涵蓋 |
 | --- | --- |
-| `ios-data-layer.md` | 容器與注入、訂單寫入、跨檔不變式、SwiftData 遷移 |
+| `ios-data-layer.md` | 容器與注入、帳本的讀取與寫入、跨檔不變式、SwiftData 遷移 |
 | `ios-data-migration.md` | SwiftData 與共用資料庫：匯入、切換、雙寫、比對、對齊、回退、狀態檔、遠端紀錄 |
 | `ios-navigation.md` | 根導覽與啟動、App 鎖定、呈現、焦點與鍵盤 |
 | `ios-design-system.md` | Design System 結構、格式化與字級、色彩、系統元件 |
@@ -14,18 +14,12 @@
 | `ios-accessibility-identifiers.md` | `accessibilityIdentifier` 定位、常數命名、掛載位置 |
 | `ios-integrations.md` | 外部 API、EventKit |
 | `ios-firebase-privacy.md` | Firebase、隱私清單、簽署設定 |
-| `ios-unit-tests.md` | TestStore、守門測試、效能與 snapshot 測試 |
+| `ios-unit-tests.md` | 依賴與替身、守門測試、效能與 snapshot 測試 |
 | `ios-ui-tests.md` | XCUITest 測試碼：Page Object、失敗與停止、輸入與鍵盤、轉向 |
 
 ## 技術棧 gotcha
 
 - **`SWIFT_DEFAULT_ACTOR_ISOLATION = nonisolated`，不改成 `MainActor`**：`MainActor` 會讓 SwiftData `@Model` 與 `@ModelActor` 編不過；需要主執行緒的型別個別標 `@MainActor`。
-- **`$store.draft.name` 這類巢狀欄位綁定，SwiftUI 會寫回整個 `draft`，送出 `.set(\.draft, …)`**：TCA 的 `BindingAction ~=` 要求 key path 完全相等，reducer 的 `.binding(\.draft.name)` 永遠不成立。
-  - 要對單一欄位的變更反應時，在 State 加可寫的 computed property 並讓畫面綁定它 (開團表單的 `CampaignEditFeature.State.draftName`，reducer 比對 `.binding(\.draftName)`)；其他欄位的變更走 `case .binding:`。
-- **`Feature.State` 上顯式標註的 `Sendable` 是編譯期契約，不可當冗餘刪除** (`struct State: … Sendable` 與 `extension ….State: Sendable` 的宣告)：刪掉後 State 混入非 Sendable 成員也不會報錯，且沒有測試會轉紅。
-  - 其餘 State 尚未統一標註是刻意保留的範圍，不要以此為由移除既有標註。
-- **`MemberImportVisibility` 已開啟：只 `import ComposableArchitecture` 的檔 (如 reducer，不 `import SwiftUI`) 若寫 `TextState("…")` 字面值或插值，要另外 `import Foundation`**：字面值走 `LocalizedStringResource` 初始化器，缺 import 會編譯失敗。
-  - `TextState` 一律直接寫字面值 (含插值)，不先組成 `String` 再傳入：`StringProtocol` 初始化器走 verbatim，不經本地化。
 - **Apple 原生框架 (SwiftUI、SwiftData、Swift Charts、Xcode 工具鏈) 另查 Xcode 27 MCP 的 `DocumentationSearch`**：與其他文件矛盾時以建置或實測判定，判不出來才列出差異問使用者。
 
 ## 建置與開發指令
@@ -52,7 +46,6 @@
 - **只在發佈到 TestFlight 前把 `CURRENT_PROJECT_VERSION` +1，其餘建置 (build、build-and-run、裝到實機、test) 都不遞增**：同一版號上傳的 build 號不可重複，其他建置不散佈，遞增只製造雜訊。
   - 版號 (含 `MARKETING_VERSION`) 一律直接編輯 `project.xcproj`，App 與兩個測試 target 同步；不用 `agvtool` (寫死讀 `project.pbxproj`，不支援 JSON 格式)。
 - **加 SPM 產品直接編輯 `project.xcproj`**，改完以 `mobilebuildmcp` 建置確認套件解析與連結。
-  - 原始碼直接具名使用 TCA 傳遞相依的 API (如 `@Shared`／`SharedKey`) 時，該套件產品要加入 `BuyLedger` 與 `BuyLedgerTests` 的連結清單：只靠 `@_exported import` 會編譯通過、連結失敗 (`Undefined symbols ... nominal type descriptor`)。
 
 ### 模擬器建置
 
@@ -89,7 +82,7 @@
 - **`simulator launch-app` 會結束並重開 App**，不會把背景中的 App 帶回前景：驗證背景與前景改按 `ui-automation button --button-type lock`，再按兩次 `home` 喚醒並解鎖。
   - 一閃即過的畫面 (如自動解鎖) 用 `simulator record-video` 錄影逐格確認。
   - 回傳的 OSLog 檔只擷取啟動後一小段時間，Runtime Logs 檔 (stdout) 才持續到 App 結束：需要跨背景與前景觀察的暫時診斷用 `print`。
-- **`--launch-args`／`--extra-args` 的純數字值會驗證失敗** (如 `-test-iterations 3`)，改用 `--json '{"launchArgs":[...]}'`／`--json '{"extraArgs":[...]}'`；`-BLUITest` 模式的設定存在記憶體，驗證「重開後仍保留設定」要以正式模式啟動。
+- **`--launch-args`／`--extra-args` 的純數字值會驗證失敗** (如 `-test-iterations 3`)，改用 `--json '{"launchArgs":[...]}'`／`--json '{"extraArgs":[...]}'`；每次以 `-BLUITest` 啟動都會用啟動參數覆寫保存的設定，驗證「重開後仍保留設定」要以正式模式啟動。
   - `-BLUITest` 模式會關閉 UIView 動畫：要看轉場或逐格確認動畫時加 `-BLUITestKeepViewAnimations`，或改用正式模式。
 - **`snapshot-ui` 預設輸出的目標清單有數量上限，鍵盤按鍵常被截掉**：找不到元素時改讀 `--output json --verbose` 的 `elements` (含全部元素與 identifier)。
   - 選單展開時，被選單蓋住的同名元素 (如狀態膠囊與狀態選單項目) 仍在快照內：依標籤找 ref 時取選單項目，點到被蓋住的元素會觸發該座標上的選單項目。
@@ -113,29 +106,24 @@
 - **呼叫共用 Kotlin 程式碼，或以 Swift 實作它的介面時，先讀 [`shared/CLAUDE.md`](../../shared/CLAUDE.md) 的「對 Swift 公開的介面」、「非同步、串流與檔案」與「從 Swift 使用」**：例外、併發與物件釋放的行為和一般 Swift 型別不同，違反時可能編譯通過、執行時才終止 App。
 - **`Shared/` 依 kit 屬 Core 層級，`Core/` 可以引用它**：例如 `Core/Formatters` 的樣式使用 `Shared/Localization` 的 `AppLanguage` 與 `CurrencyDisplayName`；`Shared/DesignSystem/` 反過來不使用 Core 的格式樣式 (見 `ios-design-system.md`)。
 
-### Feature 之間
+### Coordinator 與 Feature 之間
 
-- **綁 store 的畫面只吃自己 feature 的 scoped store**：跨 feature 資料走根 feature 單向同步的唯讀投影，純顯示值 (如目前的 App 語言) 走建構參數。
-  - `Features/` 內只有 `RootView` 與 `RootNavigationLayout` 可宣告根 store，由 `LayerBoundaryTests.filesDeclaringRootStore_功能目錄_僅由兩個根導覽宿主持有` 鎖住 (App 進入點 `BuyLedgerApp` 建立並持有根 store，不在掃描範圍)；`MoreView` 只持有 `MoreFeature` 的 scoped store。
-  - 投影的變更監看集中在 `RootFeature.body` 尾端的連續 `onChange(of:)`：新增跨 feature 投影 (含總覽、分析的副本與 `@Shared` 投影) 要在此補一條；漏掛不會編譯失敗，只會讓畫面顯示舊資料而不易察覺。
-- **跨 feature 意圖由子層 reducer 以 delegate 交給根 feature**：畫面只送自身 Feature 的 `view` action，由 reducer 轉成 delegate；Root 的 view case 與子層 delegate case 呼叫同一個 `RootNavigationOperations` 方法 (如 `showOrders(customer:state:)`、`showCampaign(named:state:)`)，不以 `.send` 轉成另一個根 case，也不新增平行的根 action；`RootNavigationOperations` 不改「更多」的堆疊，「更多」的深連結送 `MoreFeature` 的請求 action。
-- **父層不以 `.send` 或 reducer case 送出、攔截子層的 `.view(...)` action**。
-- **父層要求子層載入或套用資料時送專用請求 action，子層是有 View 的容器也一樣**：請求只由父層送、子層 reducer 處理，不代替使用者互動。
-  - Root 對 Orders 送 `rootRequest(OrdersRootRequest)`，由容器轉給載入、寫入或呈現子 Feature；需要父層處理的結果經 delegate 回報，其餘成功結果由共用資料觀察。
-  - 例外：無 View 的呈現與導覽子 Feature (`OrdersPresentationFeature`、`OrdersDetailNavigationFeature`、`CampaignPresentationFeature`) 在同一次更新內必須完成的呈現與導覽 (Root 開新訂單、寫入結果關閉表單、顯示詳情、表單關閉收尾)，由容器直接呼叫子 State 的 `mutating` 方法；寫入失敗等一次性通知仍送 `noticeRequested` action，維持下一個 action 才呈現的時序。
-- **子層啟動所需資料在建立 State 時帶齊，首幀不依賴額外的載入 action**：`BuyLedgerApp` 讀出的設定快照與 App 版本直接傳入 `RootFeature.State`；設定頁推入時由 `MoreFeature` 以偏好與辨識類型的投影建立 `SettingsFeature.State`。
-
-### Reducer 與 State
-
-- **沒有自己 View 的子 Feature 不設 `view` 分組，由父層轉送** (如 `QuoteRateFeature`、`PaymentMethodCorrectionFeature`、`OrdersPresentationFeature`、`RootLaunchFeature`)。
-- **重複的計算或讀寫分派收進同域輔助型別**：
-  - 需要依賴的讀寫分派放持有依賴值的 struct，由 reducer 以自己的 `@Dependency` 建立 (如 `LookupItemOperations`)。
-  - 需要 reducer 解析後的時間與行事曆的操作放持有這兩個值的 struct，由 reducer 以注入的 `date.now`、`calendar` 建立 (如 `RootNavigationOperations`)。
-  - 輔助型別不宣告 `@Dependency`，也不呼叫 `Date()`／`UUID()`／`Calendar.current`，由 reducer 解析後傳入；被它跨檔呼叫的 State 方法或靜態工廠要是 internal。
-  - 投影擁有者 (含 `OrdersFeature`、`CampaignFeature`) 的主檔以外不接收 `inout` 容器 State，也不外傳可寫的共享引用：讀容器狀態產生結果的計算寫成主檔內容器 `State` 的方法，只回傳結果值 (如 `OrdersFeature.State.requestOutcome(for:context:formID:)`、`writeOutcome(for:)`)，由容器 reducer 套用，避免繞過投影與共享寫入守門。
-- **主 switch 維持窮舉、零預設分支**：`TestSuiteIntegrityTests` 守門，不得改寫成 `default:` 換行再 `return .none` 等規避形式。
-  - 因型別檢查逾時拆成多段 `Reduce` 時，段間以明列的 case 清單交出，不用預設分支；每段抽成具名方法，以 `Reduce(段名)` 組合。
-- **草稿型別標 `@ObservableState`**：只標 `Equatable` 會退化成整張表單重繪；非同步載入的欄位不參與草稿相等比較，另以旗標追蹤。
+- **每個分頁一個 Coordinator，`AppCoordinator` 每個視窗一份**：分頁的 Coordinator 持有自己的 `path`、`sheet`、提示與共用 Store 的 handle，不引用其他分頁的 Coordinator。
+  - 「更多」底下的 Feature 共用 `MoreCoordinator` 的堆疊，不另立 Coordinator：同一個分頁只有一個導覽堆疊。
+  - 跨視窗共用的狀態 (啟動、App 鎖定、寫入失敗通知、介面語言) 放在整個行程只有一份的物件 (`AppSession`、`AppLanguageSetting`)，不放進 `AppCoordinator`。
+  - `AppCoordinator` 只由組裝根與根畫面使用 (`AppCoordinatorReferenceTests` 的允許清單守門)，其他畫面與分頁的 Coordinator 以注入的 `navigate` 交出目的地；分頁之間不互相引用由 `FeatureCoordinatorReferenceTests` 守門。
+  - 目前的介面語言只由 `RootView` 讀 `AppCoordinator.language`，再以建構參數往下傳；其他畫面使用這個參數或 `@Environment(\.locale)`，不從根 Coordinator 讀 (`LanguageProjectionBoundaryTests` 守門)。
+  - 常駐分頁 (總覽、訂單、開團、分析) 的 Coordinator 在 `tabSelected()` 與 `tabDeselected()` 把 `TabVisibilityChanged` 交給它的共用 Store：Store 在離開期間不重新計算，漏掉顯示的那一次會停在舊的內容。
+- **跨 Feature 的目的地只在 `AppCoordinator.navigate(to:)` 解讀**：畫面只送意圖給自己的 Store，Store 決定要去哪裡並送出輸出，分頁的 Coordinator 在 `receive(_:)` 以注入的 `navigate` 交給它。
+  - 兩個平台共用同一組目的地 (`AppDestination`)：在畫面或分頁的 Coordinator 另外決定時，兩邊的導覽會不同。
+- **處理輸出、目的地與 `Route` 的 `switch` 逐一列出每個 case，不寫 `default`** (`receive(_:)`、`AppCoordinator.navigate(to:)`、`<Feature>ViewOutput` 以 `output.sealedType()` 對映)：共用模組新增輸出或目的地時，才會由編譯器標出還沒處理的地方；用預設分支略過時，畫面沒有反應也沒有錯誤。沒有測試守門，審查時人工確認。
+- **接共用 Store 的畫面只收 `viewState` 與 `send`，有輸入欄或自己的呈現時改收 `SharedStoreHost`** (參考 `CustomersView`)：不持有 Store、不讀 Kotlin 的狀態，Preview 與快照才能直接傳入固定的值。
+  - Kotlin 狀態只在 `<Feature>ViewState` 的 init 對映一次，內容都是 Swift 的值型別；金額讀不懂時是 `nil` 並記下欄位名稱，畫面顯示「—」。
+  - `<Feature>ViewState`、`<Feature>StoreFactory` 和根畫面放同一個資料夾；沒有輸出的畫面 (如匯率頁與報價頁) 輸出型別用 `Never`。
+  - Coordinator 的測試以 `MockAppStoreFactories` 交出固定的狀態與輸出；真的 Store 只用在驗證對映與接線的測試 (如 `OrderEditStoreFactoryTests` 與 `SharedBridge/`)。
+- **畫面的共用 Store 的 handle 只由 Coordinator 以工廠建立，放進它的屬性、`path` 或 `sheet`，每次改變都包在 `update(_:)`**：`SharedStoreOwner` 比對前後的 `sharedStores`，關閉移除的 Store 並補送還沒取走的輸出；沒有經過 `update(_:)` 時不會關閉。
+- **新增接共用 Store 的畫面時，兩處漏掉不會編譯失敗**：Coordinator 有新的地方放 handle 時，它的 `sharedStores` 要列出，否則畫面關閉後 Store 不會立刻關閉，還沒取走的輸出也不會送達；新增只給 Debug 使用的 Kotlin 入口時，`scripts/embed-kotlin-shared.sh` 的名單要加上它。
+- **第一個畫面需要的值在建立物件時就帶齊**：保存的語言與 App 版本由 `AppLaunchConfigurator.makeCoordinatorDependencies(platform:persistence:ledger:notifyForeground:)` 讀出後傳入，不等畫面出現才載入，否則啟動時會先以錯的語言顯示一次。
 
 ### 錯誤與診斷訊息
 
@@ -146,7 +134,6 @@
 
 ### 寫法
 
-- **View 內呼叫 State 上的 instance method 走 `store.state.method(...)`**，不透過 `@dynamicMemberLookup` 的 `store.method(...)`。
 - **不用 `switch`／`if` 運算式賦值** (`let x = switch …`)：先宣告 `let x: T` 再於各分支賦值；在 `@ViewBuilder` 內與 result builder 衝突時抽成 helper。
 - **不為補註解新增顯式 `init`**：能用合成的 memberwise init 就用；只有需要 `@ViewBuilder` trailing closure、無標籤的語意化參數、驗證、轉換或相依注入時才寫。
 
@@ -154,18 +141,18 @@
 
 ### Service、Client 與 Store
 
-- **Client 與 Store 只提供技術操作**：`HTTPClient` 負責 HTTP 傳輸，`UserDefaultsStore` 只讀寫偏好值，`AppConfigurationStore` 只讀取並正規化 Info.plist 設定；設定 key 與快照組裝留在 `SettingsService`，API key 名稱留在使用端 (匯率是 `ExchangeRateEndpoint`；AI 摘要依供應商由 `AISummaryProvider.apiKeyConfigurationKey` 提供)。
+- **Client 與 Store 只提供技術操作**：`HTTPClient` 負責 HTTP 傳輸，`UserDefaultsStore` 只讀寫偏好值，`AppConfigurationStore` 只讀取並正規化 Info.plist 設定；設定 key 與快照組裝留在 `SettingsService` (和 `shared/` 的 `PreferencesCodec` 讀寫同一份內容，key 與格式要一起改，`preferences-cases` 案例檔比對兩邊)，API key 名稱留在使用端 (匯率是 `ExchangeRateEndpoint`；AI 摘要由 `shared/` 的供應商目錄 `AiSummaryProviderOption` 提供，`AISummaryProvider.apiKeyConfigurationKey` 要與它相同)。
   - 只有會失敗的操作才用 typed throws，不為符合型別樣板加 `throws` (如 `UserDefaultsStore`、`AppConfigurationStore`、`SettingsService.load`／`save`)。
-- **Feature 專屬 Service 只被所屬 Feature 引用**：Feature 之間的資料經父層投影或 delegate 交給，不直接取用他人的 Service。
-- **每個 Feature 至多一個以資料庫為下層的 Service** (`Features/<Feature>/Data/` 內取用 `buyLedgerDatabase` 者)：同一交易要同時改主檔與訂單時，寫入必須在擁有者 Service 的同一次 `database.write` 內 (如 `LookupService.renameItem`、`CampaignService.renameCampaign`)。
+- **Feature 專屬 Service 只被所屬 Feature 引用**：每個畫面的共用 Store 自己讀取需要的帳本內容，不為了資料取用其他 Feature 的 Service。
+- **每個 Feature 至多一個以資料庫為下層的 Service** (`Features/<Feature>/Data/` 內使用 `BuyLedgerDatabaseProtocol` 者)：同一交易要同時改主檔與訂單時，寫入必須在擁有者 Service 的同一次 `database.write` 內 (如 `LookupService.renameItem`、`CampaignService.renameCampaign`)。
   - 系統 framework 的 Service (`CalendarReminderService`、`OpenSettingsService`、`PhotoService`) 不以資料庫為下層，不計入。
   - 以上兩條由 `BuyLedgerTests/Guards/ServiceOwnership/ServiceOwnershipScanTests.swift` 掃描 production 程式碼守門；`Core/` 的共用 Service 與 `App/` 組合根 (含 `App/Testing/`) 不受限。
 
 ### SwiftData 容器與範例資料
 
-- **Production 的 SwiftData 容器在同一 process 只建立一個**：多個容器會讓同一 process 的資料狀態不一致 (即使 SQLite 同名)。由 `BuyLedgerApp.init` 建立一次 `LaunchPersistence`，經 `AppLaunchConfigurator` 注入 `buyLedgerDatabase`、`persistenceStatus` 與遷移引擎；沒有注入時 `liveValue` 直接中止，不另開容器。
-  - Service 透過 `@Dependency(\.buyLedgerDatabase)` 共用該 Database，不另建容器或存取全域單例；`makeBootstrap` 只由 `AppLaunchConfigurator` 呼叫，`make` 維持 `private`。
-- **Production `liveValue` 不載入範例資料**，首次啟動是真正的空狀態；`LedgerOrder.sampleOrders`、`FxRateSnapshot.fallback` 只用於 Preview 與測試。
+- **Production 的 SwiftData 容器在同一 process 只建立一個**：多個容器會讓同一 process 的資料狀態不一致 (即使 SQLite 同名)。`BuyLedgerApp.init` 以 `AppLaunchConfigurator.preparePersistence()` 建立一次 `LaunchPersistence`，資料庫由它傳給遷移引擎與需要的 Service，不另建容器或存取全域單例。
+  - `makeBootstrap` 只由 `AppLaunchConfigurator` 呼叫，`make` 維持 `private`。
+- **正式 App 不載入範例資料**，首次啟動是真正的空狀態；`LedgerOrder.sampleOrders`、`FxRateSnapshot.fallback` 只用於 Preview 與測試。
   - Preview 的記憶體 Database 只 seed 一次 `LedgerOrder.sampleOrders` 與 `CurrencyCode.defaults`，幣別快取標成永不過期，Preview 不發網路請求；`previewValue` 的寫法依 kit。
 
 ### 資料遷移 (SwiftData → 共用資料庫)
@@ -177,53 +164,53 @@
 
 ### 時間、地區與識別碼
 
-- **production code 走 `@Dependency`，不直接呼叫 `Date()`／`UUID()`／`Locale.current`／`TimeZone.current`／`Calendar.current`** (dependency 註冊處除外)。
-  - 遵循 `View` 的型別 (含以 extension 遵循者) 本體不宣告 `@Dependency`，production 不引用 `Calendar.current`／`Calendar.autoupdatingCurrent`；由 `DependencyConventionScanTests` 的畫面規則掃描守門。
-- **需要現在時間的衍生資料由 reducer 把注入值寫進 State 的 `dateContext`**，State 的 computed property 與畫面據此推導，不呼叫 `Date()`。
-  - 清單、總覽與分析 Feature 在 `view(.task)` 與 `view(.retryTapped)` 先寫入注入值，再請容器載入或送 `delegate(.refresh)`，不能被載入去重略過；由清單開出的子 Feature 建立時帶入清單的 `dateContext`。
-  - App 回到前景與系統重大時間變更時，Root 經 `RootNavigationOperations.refreshDateContexts(state:)` 以注入的 `date.now`、`calendar` 重寫各容器的 `dateContext`；新增持有 `dateContext` 的容器要加進這個方法。
-
-### 測試的相依
-
-- **Service 的 `testValue` 依 kit 全部 `unimplemented`；回傳 stream 的 closure 以立即結束的 stream 當 placeholder**。
+- **系統的時間、時區、曆法、語系、時鐘與識別碼只在 `App/AppPlatform.swift` 讀取**，其他物件一律由 `init` 或參數收到，不呼叫 `Date()`／`UUID()`／`Locale.current`／`TimeZone.current`／`Calendar.current`。
+  - `AppPlatform` 是正式 App、UI 測試與 Preview 唯一的切換點，只在 `BuyLedgerApp.init` 建立一次；新增系統功能時加在它的屬性，不另外在 Feature 內建立。
+  - 依賴一律由 `init` 傳入，不使用全域註冊，也不引入 ComposableArchitecture 與 swift-dependencies；共用物件的 `appSharedEnvironment()` 只由 `AppLaunchConfigurator` 呼叫。
+  - 以上由 `DependencyConventionScanTests` 與 `MigrationOwnershipScanTests` 掃描正式程式碼守門，時間、曆法、時區與語系的規則也套用單元測試。
+- **需要現在時間的內容由 `shared/` 的 Store 計算**：共用模組在每次計算時自己讀取時間與時區，回到前景與重大時間變更時經 `SharedAppEnvironmentEvents` 重新計算；畫面需要時間才能排版時 (如開團清單的分組標題) 使用狀態帶出來的值，不自己取得現在時間。
 
 ## ios-dev-kit 規範與專案差異
 
-- **程式風格、排版、MARK 分區與新檔樣板一律依 `/ios-dev-kit`**：分區見 `references/formatting.md`，TCA Feature 型別見 `references/tca-architecture.md`，新檔從 `assets/templates/` 複製 (樣板選擇表見 `references/file-templates.md`)。
+- **程式風格、排版、MARK 分區與新檔樣板一律依 `/ios-dev-kit`**：分區見 `references/formatting.md`，新檔從 `assets/templates/` 複製 (樣板選擇表見 `references/file-templates.md`)，架構依 kit 的 MVVM + Coordinator。
   - 改到的檔整檔對齊，不因只改一行延後；未改到的檔不順手重排。
   - 以下是本專案與 kit 不同或 kit 未涵蓋的規則。
+
+### 架構與 kit 的差異
+
+| 項目 | kit | 本專案 | 理由 |
+| --- | --- | --- | --- |
+| 畫面邏輯 | Swift 的 ViewModel | Kotlin 的 Store，畫面經宿主與 `ViewState` 使用 | 兩個平台共用同一份邏輯 |
+| 決定去哪裡 | ViewModel 呼叫 Coordinator | Store 送出輸出，Coordinator 轉成 `Route`、`Sheet` 或切換分頁 | 兩個平台共用同一組目的地 |
+| path 元素與呈現項目 | 只帶值 | 另外持有 `SharedStoreHandle`，以識別值比較 | Store 的壽命等於導覽元素 |
+| 呈現 | 一個 `sheet` | 加上等待中的要求，前一張關閉後才呈現下一張 | 關閉動畫期間呈現的項目會被系統丟棄 |
+| 「更多」底下的 Feature | 每個 Feature 一個 Coordinator | 共用 `MoreCoordinator` | 同一個分頁只有一個導覽堆疊 |
+| `AppCoordinator` 的數量 | 未規定 | 每個視窗一份 | iPad 可以同時開兩個視窗 |
+| Coordinator 的單元測試 | 不寫 | 寫 (如 `AppCoordinatorTests`、`MoreCoordinatorTests`) | 導覽與呈現的規則只在這裡，沒有其他單元測試 |
 
 ### Feature 目錄
 
 - **Feature 依 kit 分 `Presentation/`、`Domain/`、`Data/`，沒有內容的層不建資料夾**：根畫面放 `Presentation/Root/`。
-  - 無畫面的子 Feature 也各自一個資料夾，資料夾名等於型別前綴 (如 `Presentation/CampaignLoad/`)。
-  - 檔案多的畫面資料夾再依用途分 `Views/`、`Queries/`、`Models/`、`Requests/`、`Plans/` 等子資料夾，Feature 本體留在畫面資料夾最上層 (如 `Orders/Presentation/OrderEdit/`)。
-  - `Data/` 只平放 Service 主檔與只給 Service 內部用的型別 (傳輸型別、依主檔種類拆出的 `<Name>Records`，以及遷移期間的 `<Feature>Mirror` 與 `Shared<Feature>Adapter`)，有多個 Service 也不分子資料夾；Records 依 kit `file-templates.md`「data/Records.swift」，對外只放同步 `static func`，最外層入口限 Service 主檔讀寫 SwiftData 的實作 (`liveValue` 或 `.swiftData(database:)`)、Database 實作與版本化 migration callback (Records 之間傳同一個 `context` 互呼也算)。
+  - 檔案多的畫面資料夾再依用途分 `Views/`、`Queries/`、`Models/` 等子資料夾，`<Feature>ViewState`、`<Feature>StoreFactory` 與輸出型別留在畫面資料夾最上層 (如 `Orders/Presentation/OrderEdit/`)。
+  - `Data/` 只平放 Service 主檔與只給 Service 內部用的型別 (傳輸型別、依主檔種類拆出的 `<Name>Records`、讀取共用資料庫的 `SharedOrderReader`，以及遷移期間的 `<Feature>Mirror` 與 `<Feature>WriteBack` 等)，有多個 Service 也不分子資料夾；Records 依 kit `file-templates.md`「data/Records.swift」，對外只放同步 `static func`，最外層入口限 Service 主檔讀寫 SwiftData 的實作 (`.swiftData(database:)`)、Database 實作與版本化 migration callback (Records 之間傳同一個 `context` 互呼也算)。
 
 ### 既有架構 (新程式碼沿用現行寫法)
 
-- **`MoreFeature` 是 App 殼層的分頁宿主**，沒有自己的領域資料；它的 `Path` 引用其他 Feature 模組的 Feature 型別，視為 kit「跨 Feature 模組導航只在 App 層」的殼層例外，目錄暫留 `Features/More/`，待 App 殼層重整 (`RootFeature` 改名 `AppFeature`) 時一併調整。
-- **設定寫入維持 reducer 內同步呼叫**：讓連續輸入依序保存，避免非同步效果重排快照。
-- **`.task` 與長效 `Effect` 的取消管理依 `ios-navigation.md` 的 `.task` 條目，優先於 kit `tca-architecture.md` 的 Effect 條目** (kit 寫監聽靠離開畫面取消、`CancelID` 只給使用者動作)。
-
-### 依 kit、例外先個案討論
-
-- **`@Shared` 依 kit 規範，要用 `.inMemory` key 時先與使用者個案討論**：現行的 `.inMemory` key 有主檔目錄 `.lookupCatalog` 與幣別清單 `.currencyCodes`；另有容器內的無鍵共享資料，寫入責任見 `ios-data-layer.md`。
+- **`MoreCoordinator` 是 App 殼層的分頁宿主**，沒有自己的領域資料；它的 `Route` 引用其他 Feature 的型別，視為 kit「避免跨 Feature 引用對方的 View 與 Coordinator」的殼層例外，目錄放在 `Features/More/`。
+- **使用者的設定只由 `shared/` 的設定頁 Store 寫入**：每次修改同時以 `SettingsViewOutput.preferencesChanged` 交給 `AppLanguageSetting`，介面語言才會立刻改變；從別處寫入偏好時它不會知道。
 
 ### 過渡例外
 
 局部改動沿用各項的現行位置與寫法，不順手遷移，避免混用架構。
 
-- **待另開 change 縮減本節時處理 (與 `RootFeature` 改名 `AppFeature` 同一批)**：
+- **待另開 change 處理**：
   - 錯誤型別：Orders 的 Service 用 `OrderError`，Campaigns 與 Lookups 沿用共用的 `PersistenceError`，不另立 `<Feature>Error`。
   - Service 直接呼叫系統 framework (例如 EventKit、PhotosUI、LocalAuthentication、UIApplication)。
-  - `AppLaunchConfigurator` 以參數預設值注入 `CrashDiagnosticsClient`，預設正式實作並可由呼叫端替換。
-- **暫不遷移**：跨檔 extension 自己型別的既有檔 (`OrderStatus+Presentation`、`OrderDraft+WriteResult`、`LedgerOrder+OrderMutation`、`LedgerOrder+Samples`) 維持現狀；新程式不再新增這類檔。
-- **已決定改依 kit、尚未遷移**：
-  - `BLUITestHarness` 的 static I/O 函式，待連同 `AppLaunchConfigurator` 的啟動持有關係一起整理。
+- **暫不遷移**：跨檔 extension 自己型別的既有檔 (`LedgerOrder+OrderMutation`、`LedgerOrder+Samples`) 維持現狀；新程式不再新增這類檔。
+- **已決定改依 kit、尚未遷移**：`BLUITestHarness` 的 static I/O 函式。
 
 ## 已裁定的產品決策
 
 - **App 沒有資料匯出或備份出口，store 維持系統預設檔案保護等級 (裝置首次解鎖後可讀)**：store 含客戶姓名、備註與照片，此取捨由使用者裁定並接受，不是疏漏。
   - 未記錄的省略不得僅因無人反對就視為已接受，本條即是該項記錄。
-  - store 開不起來時的救援是 `PersistenceFailureFeature` 把檔案搬到隔離備份目錄，不依賴匯出功能。
+  - store 開不起來時的救援是在 `PersistenceFailureView` 確認後，由 `PersistenceRecoveryService` 把檔案搬到隔離備份目錄，不依賴匯出功能。

@@ -34,24 +34,17 @@ struct Campaign: Codable, Equatable, Identifiable, Sendable {
     var notes: String
 }
 
-// MARK: - Computed Properties
-
-extension Campaign {
-
-    /// 是否已結團
-    var isSettled: Bool {
-        settledDate != nil
-    }
-
-    /// 訂購提醒行事曆事件的標題
-    var reminderTitle: String {
-        "「\(name)」訂購提醒"
-    }
-}
-
 // MARK: - Internal Method
 
 extension Campaign {
+
+    /// 以開團名稱組成訂購提醒行事曆事件的標題
+    ///
+    /// - Parameter name: 開團名稱
+    /// - Returns: 行事曆事件的標題
+    static func reminderTitle(name: String) -> String {
+        "「\(name)」訂購提醒"
+    }
 
     /// 依結單日更新開團狀態
     ///

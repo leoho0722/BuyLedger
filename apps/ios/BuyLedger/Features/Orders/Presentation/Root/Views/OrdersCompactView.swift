@@ -5,87 +5,84 @@
 //  Created by Leo Ho on 2026/5/1.
 //
 
-import ComposableArchitecture
+import BuyLedgerSharedPresentation
 import SwiftUI
 
-/// 窄版訂單瀏覽的清單內容，導覽由外層 Orders split 宿主持有
+/// 窄版訂單瀏覽的清單內容，導覽由外層的分欄宿主持有
 struct OrdersCompactView: View {
 
     // MARK: - Properties
 
-    /// 日期區段標題使用的顯示語系
-    @Environment(\.locale) private var locale
+    /// 清單的原生選取，由持有導覽的父層提供
+    let selection: ListSelection
 
-    /// 畫面的狀態與事件來源，由父層建立後傳入
-    @Bindable var store: StoreOf<OrdersFeature>
+    /// 訂單清單共用 Store 的宿主，提供畫面的值與輸入元件的綁定
+    let host: OrderListStoreFactory.Host
+
+    /// 把使用者的操作交給訂單清單的共用 Store
+    let send: @MainActor (_ intent: any SharedPresentation.orderlist.OrderListIntent) -> Void
 
     /// App 目前選用的顯示語系
     let language: AppLanguage
 
     // MARK: - Body
 
-    /// 訂單窄版清單內容
+    /// 訂單清單與搜尋、工具列
     var body: some View {
-        navigationContent
+        OrdersCompactListView(
+            selection: selection,
+            viewState: host.viewState,
+            send: send
+        )
+        .task {
+            send(OrderListIntent.ScreenAppeared.shared)
+        }
+        .blSearchable(
+            text: searchText,
+            prompt: Text("orders.list.placeholder.searchCustomersOrder")
+        )
+        .rootNavigationTitle(host.viewState.navigationTitle, language: language)
+        .navigationBarTitleDisplayMode(.large)
+        .toolbar {
+            OrdersToolbarContent(viewState: host.viewState, send: send)
+        }
     }
 }
 
-// MARK: - Private Views
+// MARK: - Nested Types
 
 private extension OrdersCompactView {
 
-    /// 訂單清單與搜尋、工具列
-    var navigationContent: some View {
-        @Bindable var listStore = store.scope(\.list, action: \.list)
-        let snapshot = listStore.state.listSnapshot()
-        let sections = listStore.state.dateSections(of: snapshot.orders, locale: locale)
-        let selection: Binding<LedgerOrder.ID?>? = listStore.isSelecting
-            ? nil
-            : Binding {
-                store.selectedOrderID
-            } set: {
-                store.send(.view(.detailSelectionChanged($0)))
-            }
+    /// 這個畫面送給共用 Store 的意圖
+    typealias OrderListIntent = SharedPresentation.orderlist.OrderListIntent
+}
 
-        return OrdersCompactListView(store: listStore, sections: sections, selection: selection)
-            .task {
-                listStore.send(.view(.task))
-            }
-            .blSearchable(
-                text: $listStore.searchText.sending(\.view.searchTextChanged),
-                prompt: Text("orders.list.placeholder.searchCustomersOrder")
-            )
-            .rootNavigationTitle(listStore.navigationTitleKey, language: language)
-            .navigationBarTitleDisplayMode(.large)
-            .toolbar {
-                OrdersToolbarContent(
-                    filteredIDs: snapshot.ids,
-                    isAllFilteredSelected: snapshot.isAllSelected,
-                    store: listStore
-                )
-            }
-            .alert(OrdersView.alertBinding(store: store, isDetail: false))
-            .alert(OrdersView.noticeAlertBinding(store: store, isDetail: false))
+// MARK: - Private Method
+
+private extension OrdersCompactView {
+
+    /// 搜尋文字的綁定
+    var searchText: Binding<String> {
+        host.binding(
+            { $0.searchText },
+            send: { OrderListIntent.SearchTextChanged(text: $0) }
+        )
     }
 }
 
 // MARK: - Preview
 
-#Preview("iPhone 訂單瀏覽") {
-    let previewState: OrdersFeature.State = {
-        let state = OrdersFeature.State(orders: LedgerOrder.sampleOrders)
-        state.load.$hasLoaded.withLock {
-            $0 = true
-        }
-        return state
-    }()
+#if DEBUG
 
+#Preview("iPhone 訂單瀏覽") {
     NavigationStack {
         OrdersCompactView(
-            store: Store(initialState: previewState) {
-                OrdersFeature()
-            },
+            selection: ListSelection(read: { nil }, write: { _ in }),
+            host: OrderListStoreFactory.Handle(fixed: .sample).host,
+            send: { _ in },
             language: .traditionalChinese
         )
     }
 }
+
+#endif

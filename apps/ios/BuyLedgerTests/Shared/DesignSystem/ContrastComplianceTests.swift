@@ -5,6 +5,7 @@
 //  Created by Leo Ho on 2026/7/20.
 //
 
+import LeoKit
 import SwiftUI
 import Testing
 
@@ -75,23 +76,144 @@ struct ContrastComplianceTests {
         #expect(ratio >= Self.textFloor, "\(tone) 表面文字疊在卡片上在 \(appearance) 下僅 \(ratio)")
     }
 
-    /// 驗證前三名排名徽章的數字疊在徽章底色與卡片上，每個名次與外觀情境都達到文字對比下限
+    // spectra-scenario: design-system-color-contrast / Increased contrast is honored
+    /// 驗證開啟提高對比時，每種語意色軌的表面文字在淺色與深色外觀都換成高對比的色值
+    ///
+    /// - Parameter tone: 要驗證的語意色軌
+    @Test(arguments: BLTone.allCases)
+    func onSurface_開啟提高對比_換成高對比的色值(tone: BLTone) {
+        // Given
+        let text = tone.onSurface
+
+        // When
+        let light = ColorContrast.components(of: text, appearance: .light)
+        let lightIncreased = ColorContrast.components(of: text, appearance: .lightIncreasedContrast)
+        let dark = ColorContrast.components(of: text, appearance: .dark)
+        let darkIncreased = ColorContrast.components(of: text, appearance: .darkIncreasedContrast)
+
+        // Then
+        #expect(lightIncreased != light, "\(tone) 在淺色外觀沒有高對比的色值")
+        #expect(darkIncreased != dark, "\(tone) 在深色外觀沒有高對比的色值")
+    }
+
+    /// 驗證已套 LeoKit 的畫面用到的文字與底色組合，每個外觀情境都達到文字對比下限
+    ///
+    /// LeoKit 的顏色沒有高對比的色值，開啟提高對比時以一般色值達到下限
+    ///
+    /// - Parameter appearance: 要驗證的外觀情境
+    @Test(arguments: ColorContrast.Appearance.allCases)
+    func text_LeoKit文字疊在底色_對比達文字下限(appearance: ColorContrast.Appearance) {
+        // Given
+        let combinations: [(name: String, text: Color, backgrounds: [Color])] = [
+            (
+                "主要文字",
+                LKColor.textPrimary,
+                [LKColor.bgSurface, LKColor.bgCanvas, LKColor.bgSubtle, .blSurface]
+            ),
+            (
+                "次要文字",
+                LKColor.textSecondary,
+                [
+                    LKColor.bgSurface,
+                    LKColor.bgCanvas,
+                    LKColor.bgSubtle,
+                    .blBackground,
+                    .blSurface,
+                ]
+            ),
+            (
+                "品牌色文字",
+                LKColor.brandInk,
+                [LKColor.bgSurface, LKColor.bgCanvas, LKColor.brandSubtle, .blSurface]
+            ),
+            ("品牌色按鈕", LKColor.brand, [LKColor.bgSurface, LKColor.bgCanvas, LKColor.warningSubtle]),
+            ("品牌底色上的文字", LKColor.textOnBrand, [LKColor.brand]),
+            ("成功或上升", LKColor.successInk, [LKColor.bgSurface, LKColor.successSubtle, .blSurface]),
+            ("錯誤或下降", LKColor.dangerInk, [LKColor.bgSurface, .blSurface]),
+            ("警告", LKColor.warningInk, [LKColor.warningSubtle]),
+        ]
+
+        for combination in combinations {
+            for background in combination.backgrounds {
+                // When
+                let ratio = ColorContrast.ratio(
+                    combination.text,
+                    on: background,
+                    appearance: appearance
+                )
+
+                // Then
+                #expect(
+                    ratio >= Self.textFloor,
+                    "\(combination.name)疊在 \(background) 上，在 \(appearance) 下僅 \(ratio)"
+                )
+            }
+        }
+    }
+
+    /// 驗證已套 LeoKit 的畫面單獨表達意義的圖形，每個外觀情境都達到圖形對比下限
+    ///
+    /// - Parameter appearance: 要驗證的外觀情境
+    @Test(arguments: ColorContrast.Appearance.allCases)
+    func graphic_LeoKit圖形疊在底色_對比達圖形下限(appearance: ColorContrast.Appearance) {
+        // Given
+        let deleteIcon = LKColor.danger
+        let buttonBorder = LKColor.borderControl
+
+        // When
+        let deleteRatio = ColorContrast.ratio(
+            deleteIcon,
+            on: LKColor.bgSurface,
+            appearance: appearance
+        )
+        let borderRatio = ColorContrast.ratio(
+            buttonBorder,
+            on: LKColor.bgCanvas,
+            appearance: appearance
+        )
+
+        // Then
+        #expect(deleteRatio >= 3, "刪除圖示在 \(appearance) 下僅 \(deleteRatio)")
+        #expect(borderRatio >= 3, "按鈕外框在 \(appearance) 下僅 \(borderRatio)")
+    }
+
+    // spectra-scenario: design-system-color-contrast / Customer rank badge is legible at every rank
+    /// 驗證前三名的名次疊在標記底色與卡片上，每個名次與外觀情境都達到文字對比下限
+    ///
+    /// 數字與底色照 `LKBadge` 0.3.0 的配色，LeoKit 沒有公開它們
     ///
     /// - Parameters:
     ///   - rank: 要驗證的名次
     ///   - appearance: 要驗證的外觀情境
     @Test(arguments: [1, 2, 3], ColorContrast.Appearance.allCases)
-    func numeral_排名徽章數字疊在底色_對比達文字下限(rank: Int, appearance: ColorContrast.Appearance) {
+    func rankTone_名次疊在標記底色_對比達文字下限(rank: Int, appearance: ColorContrast.Appearance) {
         // Given
-        let style = CustomerRankBadgeStyle.style(forRank: rank)
-        let numeral = style.numeral
-        let layers: [Color] = [style.background, .blSurface]
+        let tone = CustomerTopCard.badgeTone(forRank: rank)
+        let numeral: Color
+        let background: Color
+        switch tone {
+        case .brand:
+            numeral = LKColor.brandInk
+            background = LKColor.brandSubtle
+
+        case .neutral:
+            numeral = LKColor.textSecondary
+            background = LKColor.bgSubtle
+
+        default:
+            Issue.record("第 \(rank) 名用了沒有驗證過對比的色調 \(tone)")
+            return
+        }
 
         // When
-        let ratio = ColorContrast.ratio(numeral, on: layers, appearance: appearance)
+        let ratio = ColorContrast.ratio(
+            numeral,
+            on: [background, LKColor.bgSurface],
+            appearance: appearance
+        )
 
         // Then
-        #expect(ratio >= Self.textFloor, "第 \(rank) 名徽章數字在 \(appearance) 下僅 \(ratio)")
+        #expect(ratio >= Self.textFloor, "第 \(rank) 名在 \(appearance) 下僅 \(ratio)")
     }
 
     /// 驗證熱力圖各級的數字疊在該級底色上，每級與外觀情境都達到文字對比下限
@@ -190,7 +312,6 @@ struct ContrastComplianceTests {
             appearance: appearance
         )
         var resources: [(name: String, color: Color)] = [
-            ("BLRankBadgeFirstBackground", CustomerRankBadgeStyle.first.background),
             ("BLHeroGradientStart", BLHeroCardBackground.gradientColors[0]),
             ("BLHeroGradientEnd", BLHeroCardBackground.gradientColors[1]),
         ]

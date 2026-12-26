@@ -26,7 +26,7 @@ enum OrderSourceRejection: Equatable, Sendable {
 
 extension OrderSourceRejection {
 
-    /// 服務拒絕寫入時一次性通知的說明文字
+    /// 顯示在編輯表單上的說明文字
     var message: LocalizedStringResource {
         switch self {
         case .invalidConfiguration(let violation):

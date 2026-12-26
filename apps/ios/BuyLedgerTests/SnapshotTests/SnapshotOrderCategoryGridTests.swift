@@ -8,6 +8,7 @@
 import SnapshotTesting
 import SwiftUI
 import Testing
+import UIKit
 
 @testable import BuyLedger
 
@@ -133,6 +134,46 @@ struct SnapshotOrderCategoryGridTests {
         // Then
         assertSnapshot(of: view, as: .image(drawHierarchyInKeyWindow: true))
     }
+
+    /// 驗證深色外觀與最大字級時，寬版類別選擇器的搜尋列、全部列、組標題與類別格都看得到，畫面符合基準圖
+    ///
+    /// - Parameter variant: 要驗證的外觀與字級
+    /// - Note: 選取一個開團中與一個已收單的類別，兩組都展開並顯示已選數
+    @Test("類別選擇器的深色外觀與最大字級", arguments: AppearanceVariant.allCases)
+    func orderCategoryPickerSheet_不同外觀與字級_類別看得到(variant: AppearanceVariant) {
+        // Given
+        let picker = OrderFilterPreviewFixtures.makePicker(categories: ["美妝", "書籍"])
+        let viewState = OrderListViewState.makeSample(categoryPicker: picker)
+
+        // When
+        let view = OrderCategoryPickerSheet(
+            host: OrderListStoreFactory.Handle(fixed: viewState).host,
+            presentedPicker: picker,
+            send: { _ in }
+        )
+            .environment(\.locale, AppLanguage.traditionalChinese.locale)
+            .environment(\.colorScheme, variant.colorScheme)
+            .environment(\.dynamicTypeSize, variant.dynamicTypeSize)
+            .frame(width: 393, height: variant.height(regular: 852, largest: 2_600))
+
+        // Then
+        assertSnapshot(
+            of: view,
+            as: .image(
+                drawHierarchyInKeyWindow: true,
+                traits: UITraitCollection(userInterfaceStyle: variant.interfaceStyle)
+            ),
+            named: variant.rawValue
+        )
+    }
+}
+
+// MARK: - Nested Types
+
+extension SnapshotOrderCategoryGridTests {
+
+    /// 類別畫面要驗證的外觀與字級，和訂單編輯相同
+    typealias AppearanceVariant = SnapshotOrderEditSectionsTests.AppearanceVariant
 }
 
 // MARK: - Private Method

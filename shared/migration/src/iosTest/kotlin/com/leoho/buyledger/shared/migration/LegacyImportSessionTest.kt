@@ -1,7 +1,6 @@
 package com.leoho.buyledger.shared.migration
 
 import com.leoho.buyledger.shared.data.MigrationMetaKey
-import com.leoho.buyledger.shared.data.OrderRepository
 import com.leoho.buyledger.shared.data.PersistenceFailure
 import com.leoho.buyledger.shared.data.PersistenceResult
 import com.leoho.buyledger.shared.data.RawCampaign
@@ -56,7 +55,7 @@ class LegacyImportSessionTest {
             )
             // 兩筆訂單共用的照片只存一份
             assertEquals(2, storedPhotoNames().size)
-            val photos = OrderRepository(handle).fetchOrderPhotos("A1").valueOrFail()
+            val photos = orders.fetchOrderPhotos("A1").valueOrFail()
             assertEquals(listOf("photo one", "photo two"), photos.map { readFile(it.path) })
         }
     }
@@ -300,7 +299,7 @@ class LegacyImportSessionTest {
                 val values = state.values().valueOrFail()
                 assertNull(values[MigrationMetaKey.IMPORT_CONSECUTIVE_FAILURES])
                 assertEquals("completed", values[MigrationMetaKey.IMPORT_LAST_OUTCOME])
-                assertEquals(2, OrderRepository(handle).fetchOrders().valueOrFail().size)
+                assertEquals(2, orders.fetchOrders().valueOrFail().size)
             }
 
             // When

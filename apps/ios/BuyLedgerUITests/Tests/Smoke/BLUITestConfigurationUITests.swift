@@ -98,6 +98,7 @@ final class BLUITestConfigurationUITests: BLUITestCase {
     }
 
     // spectra-scenario: ui-test-launch-harness / Populated profile yields content
+    // spectra-scenario: test-guard-effectiveness / UI test launches keep the normal flow
     /// 驗證以有資料的種子啟動後，總覽顯示內容而不是引導空狀態，訂單清單列出該種子宣告的 3 筆訂單
     ///
     /// - Throws: 總覽或訂單分頁未就緒、總覽內容未出現，或訂單清單與種子宣告不符時丟出測試錯誤
@@ -121,6 +122,7 @@ final class BLUITestConfigurationUITests: BLUITestCase {
         try assertListedOrderIDs(["UITEST-MIN-001", "UITEST-MIN-002", "UITEST-MIN-003"], orders)
     }
 
+    // spectra-scenario: app-settings / The first frame uses the persisted language
     /// 驗證英文啟動後終止，不帶語言參數重新啟動時，語言不跨啟動外洩
     ///
     /// - Throws: 英文或預設語言的行動按鈕缺少或文字不符時丟出測試錯誤

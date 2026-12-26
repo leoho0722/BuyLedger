@@ -5,16 +5,31 @@
 //  Created by Leo Ho on 2026/5/29.
 //
 
-import ComposableArchitecture
+import BuyLedgerSharedPresentation
+import LeoKit
 import SwiftUI
 
-/// 窄版訂單頁的日期、付款方式與類別篩選表單
+/// 窄版訂單頁的日期、付款方式與類別篩選表單，暫存內容與捨棄確認由訂單清單的共用 Store 持有
 struct OrderFilterSheet: View {
 
     // MARK: - Properties
 
-    /// 畫面的狀態與事件來源，由父層建立後傳入
-    @Bindable var store: StoreOf<OrderFilterFeature>
+    /// 目前的動態字級，無障礙字級時條件標題與清除鈕上下排列
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+
+    /// 類別搜尋欄的鍵盤焦點
+    ///
+    /// - Note: 實際狀態由宿主的 `focusedField` 持有
+    @FocusState private var focusedField: OrderListViewState.FocusedField?
+
+    /// 訂單清單共用 Store 的宿主，提供暫存內容、焦點與輸入元件的綁定
+    let host: OrderListStoreFactory.Host
+
+    /// 呈現 sheet 時的暫存內容；Store 清掉面板後，關閉動畫期間仍顯示它
+    let presentedSheet: OrderFilterSheetContent
+
+    /// 把使用者的操作交給訂單清單的共用 Store
+    let send: @MainActor (_ intent: any SharedPresentation.orderlist.OrderListIntent) -> Void
 
     // MARK: - Body
 
@@ -23,20 +38,29 @@ struct OrderFilterSheet: View {
         NavigationStack {
             List {
                 Section {
-                    OrderFilterDateSection(store: store)
+                    OrderFilterDateSection(datePeriod: datePeriod)
 
-                    OrderFilterPaymentMethodSection(store: store)
+                    OrderFilterPaymentMethodSection(
+                        paymentMethod: paymentMethod,
+                        availablePaymentMethods: host.viewState.availablePaymentMethods
+                    )
                 } header: {
                     conditionsHeader
                 }
                 .textCase(nil)
 
-                OrderFilterCategorySection(store: store, groups: store.filterSheetCategoryGroups)
+                OrderFilterCategorySection(
+                    searchText: searchText,
+                    focus: $focusedField,
+                    draft: draft,
+                    send: send
+                )
             }
             .listStyle(.insetGrouped)
-            .environment(\.defaultMinListRowHeight, BLHitTarget.minimum)
+            .environment(\.defaultMinListRowHeight, LKSize.tapMinIos)
             .accessibilityIdentifier(BLAccessibilityID.Orders.filterSheet)
             .scrollDismissesKeyboard(.interactively)
+            .sharedFocus($focusedField, host: host)
             .navigationTitle(Text("orders.list.label.filter"))
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
@@ -44,10 +68,17 @@ struct OrderFilterSheet: View {
             }
         }
         // 有未套用變更時先確認捨棄
-        .interactiveDismissDisabled(store.hasUnappliedFilterChanges)
+        .interactiveDismissDisabled(draft.hasUnappliedChanges)
         .presentationDetents([.medium, .large])
         .presentationDragIndicator(.visible)
-        .alert($store.scope(\.destination?.alert, action: \.destination.alert))
+        .alert(
+            "orders.list.label.discardChanges",
+            isPresented: isDiscardConfirmationPresented
+        ) {
+            discardButtons
+        } message: {
+            Text("orders.list.message.filtersHaveApplied")
+        }
     }
 }
 
@@ -57,13 +88,15 @@ private extension OrderFilterSheet {
 
     /// 篩選條件標題與清除暫存入口，預設值時由系統停用
     var conditionsHeader: some View {
-        HStack(alignment: .firstTextBaseline, spacing: BLSpacing.small) {
+        conditionsLayout {
             Text("orders.filter.label.conditions")
                 .fixedSize(horizontal: false, vertical: true)
-                .blTextStyle(.subhead)
-                .foregroundStyle(.blSecondaryLabel)
+                .font(LKFont.subhead)
+                .foregroundStyle(LKColor.textSecondary)
 
-            Spacer(minLength: BLSpacing.small)
+            if !dynamicTypeSize.isAccessibilitySize {
+                Spacer(minLength: LKSpacing.spacing8)
+            }
 
             clearFiltersButton
         }
@@ -72,16 +105,16 @@ private extension OrderFilterSheet {
     /// 重設暫存日期、付款方式與類別，套用前不提交
     var clearFiltersButton: some View {
         Button {
-            store.send(.view(.filterClearTapped))
+            send(OrderListIntent.SheetClearTapped.shared)
         } label: {
             Label("orders.filter.button.clearFilters", systemImage: "arrow.counterclockwise")
                 .fixedSize(horizontal: false, vertical: true)
-                .frame(minHeight: BLHitTarget.minimum)
+                .frame(minHeight: LKSize.tapMinIos)
                 .labelStyle(.titleAndIcon)
-                .blTextStyle(.subhead)
+                .font(LKFont.subhead)
                 .contentShape(Rectangle())
         }
-        .disabled(!store.pendingFilterSelection.isActive)
+        .disabled(!draft.hasActiveDraft)
         .accessibilityIdentifier(BLAccessibilityID.Orders.filterClearButton)
     }
 
@@ -100,7 +133,7 @@ private extension OrderFilterSheet {
     /// 取消並在必要時確認捨棄尚未套用的篩選
     var cancelButton: some View {
         Button {
-            store.send(.view(.filterCancelTapped))
+            send(OrderListIntent.SheetCancelTapped.shared)
         } label: {
             Image(systemName: "xmark")
         }
@@ -111,60 +144,138 @@ private extension OrderFilterSheet {
     /// 套用目前選取的日期、付款方式與類別
     var applyButton: some View {
         Button("orders.list.button.apply") {
-            store.send(.view(.filterApplyTapped))
+            send(OrderListIntent.SheetApplyTapped.shared)
         }
         .buttonStyle(.borderedProminent)
         .accessibilityIdentifier(BLAccessibilityID.Orders.filterApplyButton)
+    }
+
+    /// 捨棄確認的捨棄與繼續編輯按鈕
+    @ViewBuilder
+    var discardButtons: some View {
+        Button("orders.list.label.discardChanges", role: .destructive) {
+            send(OrderListIntent.SheetDiscardConfirmed.shared)
+        }
+
+        Button("orders.list.label.keepEditing", role: .cancel) {}
+    }
+}
+
+// MARK: - Nested Types
+
+private extension OrderFilterSheet {
+
+    /// 這個表單送給共用 Store 的意圖
+    typealias OrderListIntent = SharedPresentation.orderlist.OrderListIntent
+}
+
+// MARK: - Private Method
+
+private extension OrderFilterSheet {
+
+    /// 條件標題與清除鈕的排列：一般字級左右並排，輔助使用的字級上下排列
+    var conditionsLayout: AnyLayout {
+        dynamicTypeSize.isAccessibilitySize
+            ? AnyLayout(VStackLayout(alignment: .leading, spacing: LKSpacing.spacing4))
+            : AnyLayout(
+                HStackLayout(alignment: .firstTextBaseline, spacing: LKSpacing.spacing8)
+            )
+    }
+
+    /// 目前的暫存內容；Store 已經清掉時是呈現 sheet 時的內容
+    var draft: OrderFilterSheetContent {
+        host.viewState.filterSheet ?? presentedSheet
+    }
+
+    /// 暫存日期區間的綁定
+    var datePeriod: Binding<OrderDatePeriod> {
+        binding(
+            { $0.datePeriod },
+            send: { OrderListIntent.SheetDatePeriodPicked(period: $0.sharedDatePeriod) }
+        )
+    }
+
+    /// 暫存付款方式的綁定
+    var paymentMethod: Binding<String?> {
+        binding(
+            { $0.paymentMethod },
+            send: { OrderListIntent.SheetPaymentMethodPicked(paymentMethod: $0) }
+        )
+    }
+
+    /// 類別搜尋文字的綁定
+    var searchText: Binding<String> {
+        binding({ $0.searchText }, send: { OrderListIntent.SheetSearchChanged(text: $0) })
+    }
+
+    /// 捨棄確認的呈現綁定；選擇捨棄時 Store 已經清掉面板，只在繼續編輯時通知
+    var isDiscardConfirmationPresented: Binding<Bool> {
+        Binding {
+            // 只看 Store 目前的面板；關閉動畫期間的 `presentedSheet` 可能還留著確認中的狀態
+            host.viewState.filterSheet?.isDiscardConfirmationPresented == true
+        } set: { isPresented in
+            guard !isPresented,
+                  host.viewState.filterSheet?.isDiscardConfirmationPresented == true else {
+                return
+            }
+            send(OrderListIntent.SheetDiscardDismissed.shared)
+        }
+    }
+
+    /// 建立暫存內容的綁定，讀的是宿主目前的面板，寫入時送出意圖
+    ///
+    /// - Parameters:
+    ///   - read: 從暫存內容取出欄位
+    ///   - makeIntent: 把寫入的值包成意圖
+    /// - Returns: 寫入後立即讀回新值的綁定
+    func binding<Value: Sendable>(
+        _ read: @escaping @MainActor (_ draft: OrderFilterSheetContent) -> Value,
+        send makeIntent: @escaping @MainActor (_ value: Value) -> any OrderListIntent
+    ) -> Binding<Value> {
+        host.binding({ read($0.filterSheet ?? presentedSheet) }, send: makeIntent)
     }
 }
 
 // MARK: - Preview
 
-#Preview("整合篩選 sheet (.all + nil)") {
+#if DEBUG
+
+/// 組出預覽用的篩選面板
+///
+/// - Parameter sheet: 預覽顯示的暫存內容
+/// - Returns: 篩選面板
+@MainActor private func filterSheetPreview(_ sheet: OrderFilterSheetContent) -> some View {
     OrderFilterSheet(
-        store: Store(
-            initialState: OrderFilterPreviewFixtures.makeState(date: .all, category: nil)
-        ) {
-            OrderFilterFeature()
-        }
+        host: OrderListStoreFactory.Handle(
+            fixed: OrderFilterPreviewFixtures.makeViewState(filterSheet: sheet)
+        ).host,
+        presentedSheet: sheet,
+        send: { _ in }
     )
 }
 
+#Preview("整合篩選 sheet (.all + nil)") {
+    filterSheetPreview(OrderFilterPreviewFixtures.makeSheet())
+}
+
 #Preview("整合篩選 sheet (.thisMonth + 美妝)") {
-    OrderFilterSheet(
-        store: Store(
-            initialState: OrderFilterPreviewFixtures.makeState(date: .thisMonth, category: "美妝")
-        ) {
-            OrderFilterFeature()
-        }
+    filterSheetPreview(
+        OrderFilterPreviewFixtures.makeSheet(datePeriod: .thisMonth, categories: ["美妝"])
     )
 }
 
 #Preview("整合篩選 sheet (兩組展開含長名稱)") {
-    OrderFilterSheet(
-        store: Store(
-            initialState: OrderFilterPreviewFixtures.makeState(
-                selection: OrderFilterSelection(
-                    datePeriod: .thisMonth,
-                    categories: ["美妝", "書籍"],
-                    paymentMethod: "信用卡"
-                )
-            )
-        ) {
-            OrderFilterFeature()
-        }
+    filterSheetPreview(
+        OrderFilterPreviewFixtures.makeSheet(
+            datePeriod: .thisMonth,
+            categories: ["美妝", "書籍"],
+            paymentMethod: "信用卡"
+        )
     )
 }
 
 #Preview("整合篩選 sheet (搜尋食)") {
-    OrderFilterSheet(
-        store: Store(
-            initialState: OrderFilterPreviewFixtures.makeState(
-                selection: OrderFilterSelection(),
-                searchText: "食"
-            )
-        ) {
-            OrderFilterFeature()
-        }
-    )
+    filterSheetPreview(OrderFilterPreviewFixtures.makeSheet(searchText: "食"))
 }
+
+#endif

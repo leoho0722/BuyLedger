@@ -12,11 +12,12 @@ import org.koin.dsl.koinApplication
  * Koin 的單例存在 `Module` 裡，每個容器要用新建立的模組，才不會共用同一批物件
  *
  * @param configuration 由平台決定的設定
- * @return 新建立的基礎與資料庫模組，不含各平台自己的綁定
+ * @return 新建立的基礎、資料庫與畫面模組，不含各平台自己的綁定
  */
 internal fun sharedModules(configuration: SharedConfiguration): List<Module> = listOf(
     coreModule(configuration.clockEpochMillis),
     dataModule(configuration.toStorageLocation()),
+    presentationModule(),
 )
 
 /**

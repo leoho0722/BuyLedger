@@ -115,7 +115,7 @@ extension OrderServiceTestSupport {
                 status: .quoting,
                 currency: .usd,
                 date: Date(timeIntervalSince1970: 1_700_000_000),
-                items: [LedgerOrderItem(name: "商品A", quantity: 2, unitPrice: 150)],
+                items: [LedgerOrderItem(id: UUID(1), name: "商品A", quantity: 2, unitPrice: 150)],
                 itemCost: 1_200,
                 domesticShipping: 60,
                 internationalShipping: 300,
@@ -155,7 +155,7 @@ extension OrderServiceTestSupport {
                 status: .delivered,
                 currency: .jpy,
                 date: Date(timeIntervalSince1970: 1_800_000_000),
-                items: [LedgerOrderItem(name: "商品B", quantity: 5, unitPrice: 300)],
+                items: [LedgerOrderItem(id: UUID(1), name: "商品B", quantity: 5, unitPrice: 300)],
                 itemCost: 2_400,
                 domesticShipping: 120,
                 internationalShipping: 450,
@@ -196,11 +196,24 @@ extension OrderServiceTestSupport {
     /// - Returns: Service 與需要在測試結束移除的暫存目錄
     /// - Throws: 暫存 fixture 建立時丟出檔案系統或 SwiftData 底層錯誤
     static func makeSaveFailingService(orders: [LedgerOrder]) throws -> (OrderService, URL) {
+        let (database, directoryURL) = try makeSaveFailingDatabase(orders: orders)
+        return (OrderServiceTestSupport.makeService(database: database), directoryURL)
+    }
+
+    /// 建立會在交易主體完成後觸發真實存檔錯誤的資料庫
+    ///
+    /// - Parameter orders: 存檔失敗前已寫入的訂單
+    /// - Returns: 資料庫與需要在測試結束移除的暫存目錄
+    /// - Throws: 暫存 fixture 建立時丟出檔案系統或 SwiftData 底層錯誤
+    static func makeSaveFailingDatabase(
+        orders: [LedgerOrder]
+    ) throws -> (MockBuyLedgerDatabase, URL) {
         let fixture = try ResidueProbeModels.makeDiskFixture(orders: orders)
-        let database = BuyLedgerDatabaseTestSupport.makeDatabase(with: fixture)
-        let mock = MockBuyLedgerDatabase(database: database)
+        let mock = MockBuyLedgerDatabase(
+            database: BuyLedgerDatabaseTestSupport.makeDatabase(with: fixture)
+        )
         mock.mode = .saveFailureAfterBody
-        return (OrderServiceTestSupport.makeService(database: mock), fixture.directoryURL)
+        return (mock, fixture.directoryURL)
     }
 
     /// 以指定資料庫建立正式訂單 Service

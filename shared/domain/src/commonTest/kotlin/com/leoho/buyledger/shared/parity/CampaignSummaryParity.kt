@@ -10,7 +10,9 @@ import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.UseSerializers
 
+// spectra-scenario: financial-formula-parity / Name order in a fixture
 // spectra-scenario: financial-formula-parity / Ordering names with numbers
+// spectra-scenario: order-financial-formula / A margin that terminates within ten places
 /** 一個開團的分貨與結算 */
 internal object CampaignSummaryParity :
     ParitySubject<CampaignSummaryParity.Input, CampaignSummaryParity.Expected>(

@@ -5,7 +5,7 @@
 //  Created by Leo Ho on 2026/5/1.
 //
 
-import ComposableArchitecture
+import LeoKit
 import SwiftUI
 
 /// 更多分頁的入口清單與目前工具的分欄畫面
@@ -13,8 +13,11 @@ struct MoreView: View {
 
     // MARK: - Properties
 
-    /// 畫面的狀態與事件來源，由父層建立後傳入
-    @Bindable var store: StoreOf<MoreFeature>
+    /// 決定目前工具的 Coordinator
+    @Environment(MoreCoordinator.self) private var coordinator
+
+    /// App 根層依語言偏好注入的 `locale`
+    @Environment(\.locale) private var locale
 
     /// 根殼層傳入的顯示語系
     let language: AppLanguage
@@ -42,13 +45,13 @@ struct MoreView: View {
 
 private extension MoreView {
 
-    /// 工具、管理項目與設定的入口清單，選取值由目前工具推導；使用者選取時只送出入口意圖
+    /// 工具、管理項目與設定的入口清單，選取值由目前工具推導
     var entryList: some View {
         List(
             selection: Binding {
-                store.currentEntry
-            } set: {
-                store.send(.view(.entrySelected($0)))
+                coordinator.currentEntry
+            } set: { entry in
+                coordinator.select(entry)
             }
         ) {
             Section("orders.list.label.tools") {
@@ -88,108 +91,56 @@ private extension MoreView {
     ///
     /// - Parameter entry: 更多頁目的地
     /// - Returns: 對應目的地的列
-    func entryRow(_ entry: MoreFeature.Entry) -> some View {
+    func entryRow(_ entry: MoreCoordinator.Entry) -> some View {
         NavigationLink(value: entry) {
             HStack {
                 // 標題不指定前景色，讓選取列由系統套用對應的單色前景
                 Label {
                     Text(entryTitle(for: entry))
-                        .font(BLTypographyStyle.body.font.weight(.medium))
+                        .font(LKFont.body.weight(.medium))
                 } icon: {
                     Image(systemName: entrySystemImage(for: entry))
-                        .font(BLTypographyStyle.body.font)
+                        .font(LKFont.body)
                         .foregroundStyle(entryTint(for: entry))
                 }
 
                 Spacer()
 
                 Image(systemName: "chevron.right")
-                    .font(BLTypographyStyle.footnote.font.weight(.semibold))
-                    .foregroundStyle(.blSecondaryLabel)
+                    .font(LKFont.labelSm)
+                    .foregroundStyle(LKColor.textSecondary)
                     .accessibilityHidden(true)
             }
         }
         .accessibilityIdentifier(BLAccessibilityID.More.row(rowKey(for: entry)))
-        .accessibilityAddTraits(store.currentEntry == entry ? .isSelected : [])
+        .accessibilityAddTraits(coordinator.currentEntry == entry ? .isSelected : [])
     }
 
     /// 目前工具的導覽宿主；沒有目前工具時顯示未選取提示
     @ViewBuilder
     var detailContent: some View {
-        if let pathID = store.path.ids.last,
-           let toolStore = store.scope(\.path[id: pathID], action: \.path[id: pathID]) {
-            NavigationStack {
-                toolContent(for: toolStore)
-            }
-            // 切換工具時重建堆疊，清掉前一個工具推入的子頁；同一工具重選 ID 不變
-            .id(pathID)
+        if let route = coordinator.path.last {
+            coordinator.destination(for: route)
+                // 切換工具時重建堆疊，清掉前一個工具推入的子頁；同一工具重選時識別值不變
+                .id(route.id)
         } else {
-            ContentUnavailableView(
-                "common.navigation.detailEmptyState",
+            LKEmptyState(
+                AppLanguage.resolve("common.navigation.detailEmptyState", locale: locale),
                 systemImage: "square.grid.2x2",
-                description: Text("common.navigation.selectItemPrompt")
+                message: AppLanguage.resolve("common.navigation.selectItemPrompt", locale: locale)
             )
             .frame(maxWidth: .infinity, maxHeight: .infinity)
-            .background(.blBackground)
+            .background(LKColor.bgCanvas)
             .accessibilityElement(children: .contain)
             .accessibilityIdentifier(BLAccessibilityID.Common.detailEmptyState)
-        }
-    }
-
-    /// 依目前工具的種類呈現對應畫面
-    ///
-    /// - Parameter destinationStore: 目前工具的導覽元素 store
-    /// - Returns: 對應工具的畫面
-    @ViewBuilder
-    func toolContent(for destinationStore: StoreOf<MoreFeature.Path>) -> some View {
-        switch destinationStore.case {
-        case .customers(let customersStore):
-            CustomersView(store: customersStore)
-
-        case .fx(let fxStore):
-            FxView(store: fxStore)
-
-        case .lookupManagement(let managementStore):
-            LookupManagementView(store: managementStore)
-
-        case .orderSourceManagement(let orderSourceStore):
-            OrderSourceManagementView(store: orderSourceStore)
-
-        case .paymentMethodManagement(let paymentMethodStore):
-            PaymentMethodManagementView(store: paymentMethodStore)
-
-        case .feeItemManagement(let feeItemStore):
-            FeeItemManagementView(store: feeItemStore)
-
-        case .quote(let quoteStore):
-            QuoteView(store: quoteStore)
-
-        case .settings(let settingsStore):
-            SettingsView(store: settingsStore)
         }
     }
 
     /// 目前工具為主檔管理時的表單與提示宿主，其他工具或沒有選取時不呈現
     @ViewBuilder
     var lookupPresentations: some View {
-        if let pathID = store.path.ids.last,
-           let toolStore = store.scope(\.path[id: pathID], action: \.path[id: pathID]) {
-            switch toolStore.case {
-            case .lookupManagement(let lookupStore):
-                LookupManagementPresentations(store: lookupStore)
-
-            case .orderSourceManagement(let orderSourceStore):
-                OrderSourceManagementPresentations(store: orderSourceStore)
-
-            case .paymentMethodManagement(let paymentMethodStore):
-                PaymentMethodManagementPresentations(store: paymentMethodStore)
-
-            case .feeItemManagement(let feeItemStore):
-                FeeItemManagementPresentations(store: feeItemStore)
-
-            case .customers, .fx, .quote, .settings:
-                EmptyView()
-            }
+        if let route = coordinator.path.last {
+            coordinator.lookupPresentations(for: route)
         }
     }
 }
@@ -200,7 +151,7 @@ private extension MoreView {
 
     /// 目前工具對應的目的地 key，未開啟工具時為空字串
     var selectedRowKey: String {
-        guard let entry = store.currentEntry else {
+        guard let entry = coordinator.currentEntry else {
             return ""
         }
         return rowKey(for: entry).rawValue
@@ -210,7 +161,7 @@ private extension MoreView {
     ///
     /// - Parameter entry: 更多頁目的地
     /// - Returns: 目的地標題
-    func entryTitle(for entry: MoreFeature.Entry) -> LocalizedStringResource {
+    func entryTitle(for entry: MoreCoordinator.Entry) -> LocalizedStringResource {
         switch entry {
         case .fx:
             return "settings.more.label.exchangeRates"
@@ -245,7 +196,7 @@ private extension MoreView {
     ///
     /// - Parameter entry: 更多頁目的地
     /// - Returns: 對應的 SF Symbol 名稱
-    func entrySystemImage(for entry: MoreFeature.Entry) -> String {
+    func entrySystemImage(for entry: MoreCoordinator.Entry) -> String {
         switch entry {
         case .fx:
             return "dollarsign.arrow.circlepath"
@@ -280,7 +231,7 @@ private extension MoreView {
     ///
     /// - Parameter entry: 更多頁目的地
     /// - Returns: 對應的圖示色彩
-    func entryTint(for entry: MoreFeature.Entry) -> Color {
+    func entryTint(for entry: MoreCoordinator.Entry) -> Color {
         switch entry {
         case .fx:
             return .blAccent
@@ -315,7 +266,7 @@ private extension MoreView {
     ///
     /// - Parameter entry: 更多頁目的地
     /// - Returns: 與 accessibility 列識別一致的 key
-    func rowKey(for entry: MoreFeature.Entry) -> BLAccessibilityID.More.Row {
+    func rowKey(for entry: MoreCoordinator.Entry) -> BLAccessibilityID.More.Row {
         switch entry {
         case .fx:
             return .fx
@@ -349,11 +300,20 @@ private extension MoreView {
 
 // MARK: - Preview
 
+#if DEBUG
+
 #Preview("common.action.label.more") {
-    MoreView(
-        store: Store(initialState: MoreFeature.State(appVersion: "1.0")) {
-            MoreFeature()
-        },
-        language: .traditionalChinese
+    @Previewable @State var coordinator = MoreCoordinator(
+        factories: .previewValue,
+        appVersion: "1.0",
+        legacyData: { .imported },
+        makeMigrationStatusModel: { MigrationStatusModel(fixed: MigrationStatusViewState()) },
+        navigate: { _ in },
+        preferencesChanged: { _ in }
     )
+
+    MoreView(language: .traditionalChinese)
+        .environment(coordinator)
 }
+
+#endif

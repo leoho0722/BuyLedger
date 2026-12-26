@@ -55,6 +55,12 @@ extension BLAccessibilityID {
 
         /// 上一次選的動作沒有做完的提示文字
         static let failedMessage = "launchBlock.failedMessage"
+
+        /// 打開資料遷移狀態頁的按鈕
+        static let migrationStatusButton = "launchBlock.migrationStatusButton"
+
+        /// 關閉資料遷移狀態頁的按鈕
+        static let migrationStatusCloseButton = "launchBlock.migrationStatusCloseButton"
     }
 
     /// 主內容出現之前更新資料時顯示的畫面

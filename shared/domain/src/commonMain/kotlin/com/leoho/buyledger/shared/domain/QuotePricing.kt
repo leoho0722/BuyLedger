@@ -83,6 +83,17 @@ public data class QuotePricing(
             }
         }
 
+    /**
+     * 一項成本占 [displayedTotalCostTwd] 的比例，只用於成本拆解的長條
+     *
+     * 總成本不足 1 元時以 1 當分母
+     *
+     * @param amount 這一項成本的新台幣金額
+     * @return 比例；[amount] 超過分母時大於 1
+     */
+    public fun costShare(amount: BigDecimal): Double =
+        displayRatio(amount, maxOf(displayedTotalCostTwd, BigDecimal.ONE))
+
     /** 建議售價下方的訊息 */
     public sealed interface HeroMessage {
 

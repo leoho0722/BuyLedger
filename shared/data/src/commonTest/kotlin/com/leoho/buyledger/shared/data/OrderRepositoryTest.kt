@@ -1,4 +1,4 @@
-@file:OptIn(LedgerLifecycleApi::class)
+@file:OptIn(ExperimentalCoroutinesApi::class, LedgerLifecycleApi::class)
 
 package com.leoho.buyledger.shared.data
 
@@ -11,14 +11,16 @@ import kotlin.test.assertFalse
 import kotlin.test.assertIs
 import kotlin.test.assertTrue
 import kotlin.time.Clock
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.async
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.test.StandardTestDispatcher
+import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 
-/**
- * 對照檔沒有的行為：照片檔的去向，以及同一批有重複的新編號；其餘由 `RepositoryScenariosParity` 驗證
- *
- * iOS 的資料表沒有唯一性限制，重複的新編號會存成兩筆；這裡的編號是主鍵，只留後面的一筆
- */
+/** 對照檔沒有的行為：照片檔的去向，以及訂單已經在別處改過時不寫入；其餘由 `RepositoryScenariosParity` 驗證 */
 class OrderRepositoryTest {
 
     /** 測試用的暫存帳本，資料庫與照片都放在它的目錄裡 */
@@ -28,7 +30,7 @@ class OrderRepositoryTest {
     private val handle = DatabaseHandle(fileDriverFactory(), Clock.System, Dispatchers.Default)
 
     /** 以 [handle] 建立的 [OrderRepository] */
-    private val repository = OrderRepository(handle)
+    private val repository = makeOrderRepository(handle)
 
     /** 測試用的第一張照片內容 */
     private val photoA = "photo A".encodeToByteArray()
@@ -51,32 +53,14 @@ class OrderRepositoryTest {
         val ignored = stage("2", photoB)
 
         // When
-        repository.saveOrder(OrderInput(makeOrder("A1").copy(notes = "new"), listOf(ignored))).valueOrFail()
+        val edited = OrderInput(makeOrder("A1").copy(notes = "new"), listOf(ignored))
+        val outcome = repository.saveOrder(edited, base = makeOrder("A1")).valueOrFail()
 
         // Then
+        assertEquals(OrderSaveOutcome.Saved, outcome)
         assertEquals("new", repository.fetchOrders().valueOrFail().single().notes)
         assertEquals(listOf(sha256(photoA)), photoHashes("A1"))
         assertFalse(fileExists(ignored.path))
-    }
-
-    // spectra-scenario: shared-ledger-database / A batch repeats a new identifier
-    /** 驗證同一批有重複的新編號時，以後面的內容與照片為準，兩個暫存檔都不再存在 */
-    @Test
-    fun saveOrders_同一個編號出現兩次_以後面的內容與照片為準() = runTest {
-        // Given
-        handle.create(ledger.location)
-        val photos = listOf(stage("1", photoA), stage("2", photoB))
-        val inputs = photos.mapIndexed { index, photo ->
-            OrderInput(makeOrder("A1").copy(notes = "$index"), listOf(photo))
-        }
-
-        // When
-        repository.saveOrders(inputs).valueOrFail()
-
-        // Then
-        assertEquals("1", repository.fetchOrders().valueOrFail().single().notes)
-        assertEquals(listOf(sha256(photoB)), photoHashes("A1"))
-        assertEquals(emptyList(), photos.filter { fileExists(it.path) })
     }
 
     /** 驗證訂單物件自己帶的照片不會被使用，只採用另外交出的照片，已存在的訂單保留原本的照片 */
@@ -91,17 +75,18 @@ class OrderRepositoryTest {
 
         // When
         repository.createOrder(input("A1", stage("1", photoA))).valueOrFail()
-        repository.saveOrder(input("A1")).valueOrFail()
-        repository.saveOrder(input("A2")).valueOrFail()
-        repository.saveOrderPersistingPhotos(input("A3", stage("3", photoB))).valueOrFail()
-        repository.mergeOrders(input("A4"), consumedIds = listOf("A1")).valueOrFail()
+        repository.saveOrder(input("A1"), base = makeOrder("A1")).valueOrFail()
+        repository.createOrder(input("A2")).valueOrFail()
+        repository
+            .saveOrderPersistingPhotos(input("A2", stage("2", photoB)), makeOrder("A2"), basePhotoHashes = emptyList())
+            .valueOrFail()
+        repository.mergeOrders(input("A3"), sources = listOf(makeOrder("A1"))).valueOrFail()
 
         // Then
         val expected = mapOf(
             "A1" to listOf(sha256(photoA)),
-            "A2" to emptyList(),
-            "A3" to listOf(sha256(photoB)),
-            "A4" to emptyList(),
+            "A2" to listOf(sha256(photoB)),
+            "A3" to emptyList(),
         )
         assertEquals(expected, expected.mapValues { (id, _) -> photoHashes(id) })
     }
@@ -116,7 +101,7 @@ class OrderRepositoryTest {
 
         // When
         val edited = OrderInput(makeOrder("A1").copy(notes = "new"), listOf(PhotoInput.Staged(storedPath)))
-        val failure = repository.saveOrder(edited).failureOrFail()
+        val failure = repository.saveOrder(edited, base = makeOrder("A1")).failureOrFail()
 
         // Then
         assertIs<PersistenceFailure.SaveFailed>(failure)
@@ -135,13 +120,56 @@ class OrderRepositoryTest {
         val edited = OrderInput(makeOrder("A1").copy(notes = "new"), listOf(staged, missing))
 
         // When
-        val failure = repository.saveOrderPersistingPhotos(edited).failureOrFail()
+        val failure = repository
+            .saveOrderPersistingPhotos(edited, makeOrder("A1"), basePhotoHashes = listOf(sha256(photoA)))
+            .failureOrFail()
 
         // Then
         assertIs<PersistenceFailure.SaveFailed>(failure)
         assertEquals("", repository.fetchOrders().valueOrFail().single().notes)
         assertEquals(listOf(sha256(photoA)), photoHashes("A1"))
         assertTrue(fileExists(staged.path))
+    }
+
+    // spectra-scenario: order-write-ordering / A failed merge leaves the source orders untouched
+    // spectra-scenario: order-write-ordering / Another order changes while a merge is being saved
+    // spectra-scenario: order-write-ordering / Presented ledger survives a relaunch unchanged
+    /** 驗證合併等待寫入時其他訂單改過，之後合併失敗，仍沒有合併後的訂單、來源不變而且保留那筆修改，重新開啟後相同 */
+    @Test
+    fun mergeOrders_寫入失敗_來源不變且其他訂單的修改保留() = runTest {
+        // Given
+        handle.create(ledger.location)
+        val writer = makeLedgerWriter(handle, WriteBackPolicy.NOT_USED, StandardTestDispatcher(testScheduler))
+        val repository = makeOrderRepository(handle, writer)
+        val sources = listOf("A1", "A2").map(::makeOrder)
+        (sources + makeOrder("A3")).forEach { repository.createOrder(OrderInput(it, emptyList())).valueOrFail() }
+        val missing = PhotoInput.Staged("${ledger.location.photoStagingDirectory}/missing")
+        val changed = makeOrder("A3").copy(notes = "changed")
+        val running = CompletableDeferred<Unit>()
+        launch {
+            writer.write {
+                running.await()
+                PersistenceResult.Success(LedgerCommit.unchanged(Unit))
+            }
+        }
+
+        // When
+        val change = async { repository.saveOrder(OrderInput(changed, emptyList()), base = makeOrder("A3")) }
+        val merge = async { repository.mergeOrders(OrderInput(makeOrder("M1"), listOf(missing)), sources) }
+        runCurrent()
+        val hasFinishedBeforeRelease = change.isCompleted || merge.isCompleted
+        running.complete(Unit)
+        change.await().valueOrFail()
+        val failure = merge.await().failureOrFail()
+        val presented = repository.fetchOrders().valueOrFail()
+        handle.close()
+        handle.openExisting(ledger.location)
+
+        // Then
+        assertFalse(hasFinishedBeforeRelease)
+        assertIs<PersistenceFailure.SaveFailed>(failure)
+        assertEquals((sources + changed).associateBy { it.id }, presented.associateBy { it.id })
+        assertEquals(presented, repository.fetchOrders().valueOrFail())
     }
 
     /**

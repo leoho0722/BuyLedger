@@ -60,7 +60,7 @@ extension DependencyConventionSharedCases {
             ),
             DependencyScanPassingCase(
                 name: "測試程式碼可宣告自己的 shared",
-                source: "static let shared = TestStore()",
+                source: "static let shared = Fixture()",
                 relativePath: "Mocks/SharedMock.swift",
                 sourceTree: .unitTests,
                 rules: [.sharedContainer]
