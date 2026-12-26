@@ -814,12 +814,18 @@ code:
 ---
 ### Requirement: Order collection reads exclude photo bytes
 
-The read path that returns all orders SHALL return each order with an empty photo list and SHALL declare the attributes it fetches so that the photo attribute is excluded. Photo bytes SHALL be obtainable only through a separate read addressed by order identifier. Consequently an empty photo list on an order obtained from a collection read SHALL NOT be interpreted as the order having no photos. The read that rewrites order fee entries when a fee item is renamed SHALL likewise exclude the photo attribute by declaring the same fetched-attribute list as the collection read.
+The read path that returns all orders SHALL return each order with an empty photo list and SHALL NOT read photo bytes, whichever store is primary: with the SwiftData store it SHALL declare the attributes it fetches so that the photo attribute is excluded, and with the shared database it SHALL NOT open any photo file. Photo bytes SHALL be obtainable only through a separate read addressed by order identifier. Consequently an empty photo list on an order obtained from a collection read SHALL NOT be interpreted as the order having no photos. The read that rewrites order fee entries when a fee item is renamed SHALL likewise read no photo bytes, declaring the same fetched-attribute list as the collection read when it reads the SwiftData store.
 
 #### Scenario: Collection read carries no photo bytes
 
 - **WHEN** all orders are read and one of them has stored photos
 - **THEN** that order is returned with an empty photo list
+
+#### Scenario: Collection read from the shared database opens no photo file
+
+- **GIVEN** the shared database is the primary store and the two photo files of an order were deleted from the disk
+- **WHEN** all orders are read
+- **THEN** the read succeeds and the order is returned with an empty photo list
 
 #### Scenario: Photos are retrievable by order identifier
 
@@ -833,18 +839,8 @@ The read path that returns all orders SHALL return each order with an empty phot
 
 #### Scenario: Rewriting orders for a renamed fee item reads no photo bytes
 
-- **WHEN** a fee item is renamed and all orders are read to find and rewrite those whose fee entries use it
+- **WHEN** a fee item is renamed and all orders are read from the SwiftData store to find and rewrite those whose fee entries use it
 - **THEN** that read declares the same fetched-attribute list as the collection read, which lists every order attribute except the photo attribute
-
-
-<!-- @trace
-source: prune-untestable-spec-residue
-updated: 2026-12-18
-code:
-  - apps/ios/BuyLedgerTests/Core/Persistence/PersistenceRecoveryTests.swift
-  - apps/ios/BuyLedgerTests/Features/Orders/OrderServiceReadsTests.swift
-  - apps/ios/BuyLedgerTests/Guards/OrderServicePropertiesToFetchTests.swift
--->
 
 ---
 ### Requirement: Writes that do not carry photos leave stored photos intact

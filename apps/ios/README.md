@@ -347,7 +347,7 @@ ASC_ISSUER_ID=xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx \
 - 腳本不遞增 build 號，上傳時也關閉 Xcode 的自動改號，上傳的版號與 build 號就是提交的值；同一版號的 build 號不可重複上傳。
 - `BuyLedger/`、`BuyLedger.xcodeproj/`、`BuyLedgerAccessibilityIDs/`、`scripts/embed-kotlin-shared.sh` 或 repo 根目錄的 `shared/` 有未提交變更，目前不在 `features/kmp-3.0.0`，或本機的 `features/kmp-3.0.0` 和遠端不同時，腳本拒絕打包。
 - 上傳成功後腳本印出 tag 名稱 `ios-v<版號>-b<build>`，在同一個提交標上並推送。
-- 回退用的 build 快過期時續期：從它的 tag 切短命分支，只改三個 target 的 `CURRENT_PROJECT_VERSION` 並提交，再執行 `upload-testflight.sh --renew=<原本的 tag>`；除了 build 號還有其他差異時腳本會拒絕。2.5.0 的 tag 早於這個功能，從 `ios-v2.5.0` 切分支後直接執行該分支內的舊腳本，不加 `--renew`，上傳後補標 `ios-v2.5.0-b<build>`。
+- 回退用的 build 快過期時續期：從它的 tag 切短命分支，只改三個 target 的 `CURRENT_PROJECT_VERSION` 並提交，再執行 `upload-testflight.sh --renew=<原本的 tag>`；除了 build 號還有其他差異時腳本會拒絕。只續期「[回退用的 build](#回退用的-build)」列出的版本；2.6.0 以下不可以再上傳，裝回後新增的資料之後會被共用資料庫的內容取代。
 - build 號一律取所有 `ios-v*-b*` tag 中最大的加 1：續期的 build 號只留在 tag，`features/kmp-3.0.0` 的專案檔看不到。上傳時腳本先取得遠端的 tag，build 號沒有大於它們就拒絕；改版號前自己先執行 `git fetch --tags`。
 - 遷移期間在 iPhone 的 TestFlight 關閉 BuyLedger 的自動更新：續期的舊程式碼會有較新的 build 號，開著可能自動換成它。
 - archive 放在 `~/Library/Developer/Xcode/Archives/` (Xcode Organizer 看得到)；每次執行的 `ExportOptions.plist`、log 與匯出的 .ipa 放在 `apps/ios/build/testflight/<版號>-<build>-<時間>/` (已 gitignore)。
@@ -368,8 +368,8 @@ TestFlight 安裝的 App 沒有開發簽章 (`get-task-allow`)，Xcode 的 Devic
 
 | 版本 | tag | 上傳日 | TestFlight 到期日 |
 | --- | --- | --- | --- |
-| 2.6.0 (423) | `ios-v2.6.0-b423` | 2026-12-23 | 2027-03-23 |
 | 2.7.0 (425) | `ios-v2.7.0-b425` | 2026-12-24 | 2027-03-24 |
+| 2.8.0 (426) | `ios-v2.8.0-b426` | 2026-12-26 | 2027-03-26 |
 
 到期前還要用來回退時，依「[發佈 TestFlight](#6-發佈-testflight)」的續期步驟重新上傳，並更新這張表。
 
