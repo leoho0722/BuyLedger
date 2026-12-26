@@ -598,8 +598,8 @@ final class LedgerWriteCoordinatorTests: Sendable {
             await coordinator.stop()
             log.append("已停止")
         }
-        // 停止另起 `Task` 進入排他區段，等到許可改變，下一筆寫入才一定排在它後面
-        while coordinator.permission != .primaryOnly {
+        // 停止的工作執行之後許可才會改變，這時再寫入一定排在它後面；逾時取消時離開迴圈
+        while coordinator.permission != .primaryOnly, !Task.isCancelled {
             await Task.yield()
         }
         await write("2", through: coordinator)
