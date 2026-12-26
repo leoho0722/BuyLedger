@@ -72,6 +72,7 @@ paths:
 - **`ViewLayoutMeasurementSupport.measureLayout` 會抵銷裝置左右的系統安全區，左右安全區只來自傳入的 `additionalSafeAreaInsets`**：CI 依 `ci.yml` 的「Resolve simulator by identifier」挑最新執行環境的 iPhone，機型可能帶左右系統安全區 (如 iPhone Duo)，不抵銷時同樣的容器在 CI 會變窄。
     - CI 紅時，失敗名稱看 `Collect test result bundle for upload` 步驟印出的摘要或上傳的結果檔：測試步驟 JSON 的 `testFailures` 可能是空的。
     - 本機綠時，用 CI log 的 `simulatorId` 那台裝置和同一組 `-only-testing`／`-skip-testing` 重現。
+- **比對 `ViewLayoutMeasurementSupport.show` 顯示的視窗畫面時，只擷取左右安全區以內、導覽列以外的範圍**：`show` 不抵銷裝置的系統安全區，iPhone Duo 的工具列直排在側邊的安全區，玻璃效果剛顯示時與之後的像素不同；一起比對時「相同」的斷言會失敗，「不同」的斷言會恆真 (參考 `CampaignListLanguageSwitchTests`)。
 - **畫面以固定的畫面值拍攝** (直接傳入 `viewState`，需要宿主時用 `<Feature>StoreFactory.Handle(fixed:)`)，不建立共用 Store，也不讀現在時間：月份、期間與金額都已經算在畫面值裡。
     - baseline 在 `BuyLedgerTests/SnapshotTests/__Snapshots__/<測試檔名>/`：目錄跟著呼叫 `assertSnapshot` 的測試檔名 (如 `SnapshotOrdersTests.swift` 對應 `SnapshotOrdersTests/`)；拆檔或搬移測試時基準圖要連同目錄一起搬、不重錄，沒跟著搬會被當成缺少基準圖。record 流程見 `apps/ios/README.md`。
     - 新增 `Snapshot<X>Tests` 時在 `.github/workflows/ci.yml` 補一條 `-skip-testing:BuyLedgerTests/Snapshot<X>Tests`：CI 逐一列名略過快照，漏加的類別會在 CI 執行。

@@ -137,14 +137,18 @@ private extension CampaignListLanguageSwitchTests {
         return try centerImage(of: window)
     }
 
-    /// 畫出視窗中段的內容，失敗畫面在這個範圍內，導覽列在範圍外
+    /// 畫出視窗中段、左右安全區以內的內容，失敗畫面在這個範圍內，導覽列與工具列在範圍外
     ///
     /// - Parameter window: 顯示中的視窗
     /// - Returns: 畫出的 PNG 資料
     /// - Throws: 視窗畫不出內容時 `#require` 丟出錯誤
+    /// - Note: iPhone Duo 的工具列直排在側邊的安全區，玻璃效果剛顯示時與幾秒後的畫面不同
     func centerImage(of window: UIWindow) throws -> Data {
         window.layoutIfNeeded()
-        let area = window.bounds.insetBy(dx: 0, dy: window.bounds.height / 4)
+        let insets = window.safeAreaInsets
+        let area = window.bounds
+            .inset(by: UIEdgeInsets(top: 0, left: insets.left, bottom: 0, right: insets.right))
+            .insetBy(dx: 0, dy: window.bounds.height / 4)
         var isDrawn = false
         let data = UIGraphicsImageRenderer(bounds: area).pngData { _ in
             isDrawn = window.drawHierarchy(in: window.bounds, afterScreenUpdates: true)
