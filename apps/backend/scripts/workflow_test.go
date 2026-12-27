@@ -39,6 +39,7 @@ type workflow struct {
 		ContinueOnError any               `yaml:"continue-on-error"`
 		Permissions     map[string]string `yaml:"permissions"`
 		Env             map[string]string `yaml:"env"`
+		Outputs         map[string]string `yaml:"outputs"`
 		Steps           []workflowStep    `yaml:"steps"`
 	} `yaml:"jobs"`
 }
@@ -274,13 +275,21 @@ func TestInitialSettings(t *testing.T) {
 // spectra-scenario: ci-guardrails / A pull request changes only the deployment of the backend
 // spectra-scenario: ci-guardrails / A pull request changes shared code
 // spectra-scenario: ci-guardrails / A pull request changes only iOS code
+// spectra-scenario: ci-guardrails / A change to the iOS string catalog only
+// spectra-scenario: ci-guardrails / A change to the iOS app only
+// spectra-scenario: ci-guardrails / A change to documents only
 func TestChangedFilesDecideWhichTestsRun(t *testing.T) {
 	jobs := readWorkflow(t, "ci.yml").Jobs
 	for id, output := range map[string]string{
 		"ios-unit-tests": "ios", "shared-tests": "shared", "shared-ios-tests": "shared", "backend-tests": "backend",
+		"android": "android",
 	} {
 		if condition := "needs.changes.outputs." + output + " == 'true'"; jobs[id].If != condition {
 			t.Errorf("%s 的條件是 %q，應為 %q", id, jobs[id].If, condition)
+		}
+		// 沒有對應的輸出時條件永遠不成立，job 會一直略過
+		if value := "${{ steps.compare.outputs." + output + " }}"; jobs["changes"].Outputs[output] != value {
+			t.Errorf("changes 的輸出 %s 是 %q，應為 %q", output, jobs["changes"].Outputs[output], value)
 		}
 	}
 	steps := jobs["changes"].Steps
@@ -298,16 +307,18 @@ func TestChangedFilesDecideWhichTestsRun(t *testing.T) {
 		{"只改部署流程", []string{deployment}, "backend"},
 		{"部署流程與後端", []string{deployment, "apps/backend/cmd/api/main.go"}, "backend"},
 		{"部署流程與 iOS", []string{deployment, "apps/ios/BuyLedger/App.swift"}, "ios backend"},
-		{"檢查流程", []string{".github/workflows/ci.yml"}, "shared ios backend"},
-		{"日後新增的流程", []string{".github/workflows/example.yml"}, "shared ios backend"},
-		{"共用的建置步驟", []string{".github/actions/setup-shared-build/action.yml"}, "shared ios backend"},
+		{"檢查流程", []string{".github/workflows/ci.yml"}, "shared ios android backend"},
+		{"日後新增的流程", []string{".github/workflows/example.yml"}, "shared ios android backend"},
+		{"共用的建置步驟", []string{".github/actions/setup-shared-build/action.yml"}, "shared ios android backend"},
 		{"iOS", []string{"apps/ios/BuyLedger/App.swift"}, "ios"},
-		{"共用模組", []string{"shared/core/Example.kt"}, "shared ios"},
-		{"契約樣本", []string{"shared/backend-contract/example.json"}, "shared ios backend"},
+		{"iOS 的文字", []string{"apps/ios/BuyLedger/Resources/Localizable.xcstrings"}, "ios android"},
+		{"Android", []string{"apps/android/app/src/main/kotlin/Example.kt"}, "android"},
+		{"共用模組", []string{"shared/core/Example.kt"}, "shared ios android"},
+		{"契約樣本", []string{"shared/backend-contract/example.json"}, "shared ios android backend"},
 		{"後端", []string{"apps/backend/cmd/api/main.go"}, "backend"},
-		{"只有文件", []string{"apps/ios/README.md", "shared/README.md", "apps/backend/README.md"}, ""},
+		{"只有文件", []string{"apps/ios/README.md", "apps/android/README.md", "shared/README.md", "apps/backend/README.md"}, ""},
 		{"沒有測試涵蓋的檔案", []string{"openspec/changes/archive/example/.openspec.yaml"}, ""},
-		{"找不到基準提交", nil, "shared ios backend"},
+		{"找不到基準提交", nil, "shared ios android backend"},
 	}
 	for _, test := range cases {
 		t.Run(test.name, func(t *testing.T) {
@@ -334,7 +345,7 @@ func TestChangedFilesDecideWhichTestsRun(t *testing.T) {
 			output := filepath.Join(t.TempDir(), "output")
 			command := exec.Command("bash", "-e", "-c", steps[index].Run)
 			command.Dir = repository
-			command.Env = append(os.Environ(), "BASE_SHA="+base, "GITHUB_OUTPUT="+output)
+			command.Env = append(environmentWithoutGit(), "BASE_SHA="+base, "GITHUB_OUTPUT="+output)
 			if log, err := command.CombinedOutput(); err != nil {
 				t.Fatalf("%v：%s", err, log)
 			}
@@ -343,12 +354,75 @@ func TestChangedFilesDecideWhichTestsRun(t *testing.T) {
 				t.Fatal(err)
 			}
 			var expected strings.Builder
-			for _, name := range []string{"shared", "ios", "backend"} {
+			for _, name := range []string{"shared", "ios", "android", "backend"} {
 				fmt.Fprintf(&expected, "%s=%t\n", name, slices.Contains(strings.Fields(test.expected), name))
 			}
 			if string(written) != expected.String() {
 				t.Errorf("得到 %q，應為 %q", written, expected.String())
 			}
 		})
+	}
+}
+
+// Android job 必須執行的 Gradle 任務；其他任務一定會帶到的不列，例如建置 release 時的 checkReleaseModules
+var androidChecks = []string{
+	"checkBuildVersions",
+	":app:testDebugUnitTest", ":app:compileDebugAndroidTestKotlin", ":app:lintDebug",
+	":app:assembleDebug", ":app:assembleRelease", ":app:checkPlayBundle",
+	":optimized-test:compileOptimizedKotlin", ":app:validateDebugScreenshotTest",
+}
+
+// 沒有任何步驟一定會執行的任務；有條件、失敗時仍繼續或以 || 接住失敗的步驟不算
+func missingAndroidChecks(steps []workflowStep) []string {
+	var executed []string
+	for _, step := range steps {
+		command := strings.Fields(step.Run)
+		unconditional := step.If == "" && step.ContinueOnError == nil && !strings.Contains(step.Run, "||")
+		if len(command) > 0 && command[0] == "./gradlew" && unconditional {
+			executed = append(executed, command[1:]...)
+		}
+	}
+	return slices.DeleteFunc(slices.Clone(androidChecks), func(task string) bool {
+		return slices.Contains(executed, task)
+	})
+}
+
+// 指令少了一項任務時其他任務仍會成功，改壞的地方要到發版時才發現
+//
+// spectra-scenario: ci-guardrails / A change to the shared modules only
+func TestAndroidJobRunsEveryCheck(t *testing.T) {
+	flow := readWorkflow(t, "ci.yml")
+	if _, exists := flow.On["pull_request"]; !exists {
+		t.Error("拉取請求不會執行 ci.yml")
+	}
+	job := flow.Jobs["android"]
+	if job.ContinueOnError != nil {
+		t.Error("android 失敗時仍會繼續")
+	}
+	if missing := missingAndroidChecks(job.Steps); len(missing) > 0 {
+		t.Errorf("android 沒有執行 %v", missing)
+	}
+}
+
+// 上一個測試的判斷要抓得到沒有執行的任務，沒有步驟時也要列出全部
+func TestMissingAndroidChecksReportsEveryGap(t *testing.T) {
+	command := "./gradlew " + strings.Join(androidChecks, " ")
+	if missing := missingAndroidChecks([]workflowStep{{Run: command}}); len(missing) != 0 {
+		t.Errorf("完整的指令仍缺 %v", missing)
+	}
+	without := strings.Replace(command, " :app:lintDebug", "", 1)
+	if missing := missingAndroidChecks([]workflowStep{{Run: without}}); !slices.Equal(missing, []string{":app:lintDebug"}) {
+		t.Errorf("少了 lint 的指令缺 %v", missing)
+	}
+	for _, steps := range [][]workflowStep{
+		nil,
+		{{Run: "echo " + command}},
+		{{Run: command, If: "failure()"}},
+		{{Run: command, ContinueOnError: true}},
+		{{Run: command + " || true"}},
+	} {
+		if missing := missingAndroidChecks(steps); !slices.Equal(missing, androidChecks) {
+			t.Errorf("%v 判定缺少 %v，應該全部缺少", steps, missing)
+		}
 	}
 }

@@ -334,10 +334,19 @@ func TestCredentialCheckDecidesTheDeployment(t *testing.T) {
 
 // ---- check-deployed-commit.sh ----
 
+// environmentWithoutGit 回傳去掉 git 位置設定的環境變數，在 git hook 裡執行測試時才不會改到真正的版本庫
+func environmentWithoutGit() []string {
+	return slices.DeleteFunc(os.Environ(), func(entry string) bool {
+		name, _, _ := strings.Cut(entry, "=")
+		return name == "GIT_DIR" || name == "GIT_WORK_TREE" || name == "GIT_INDEX_FILE"
+	})
+}
+
 func git(t *testing.T, folder string, arguments ...string) string {
 	t.Helper()
 	command := exec.Command("git", append([]string{"-C", folder, "-c", "user.name=example", "-c", "user.email=example@example.invalid",
 		"-c", "commit.gpgsign=false"}, arguments...)...)
+	command.Env = environmentWithoutGit()
 	output, err := command.CombinedOutput()
 	if err != nil {
 		t.Fatalf("git %v：%s", arguments, output)
