@@ -60,7 +60,8 @@ paths:
 ## 行事曆 (EventKit)
 
 - **開團訂購提醒經 `CalendarReminderService` 寫入與移除系統行事曆，請求 full access (`requestFullAccessToEvents()`)**：移除前要先 `event(withIdentifier:)` 讀回事件，write-only 讀不到。
-    - Info.plist 帶 `NSCalendarsFullAccessUsageDescription`；權限在實際新增或移除時才請求，不在啟動時請求。
+    - Info.plist 帶 `NSCalendarsFullAccessUsageDescription`；權限只在新增或重建提醒時請求，不在啟動與移除時請求。
+    - 移除時沒有完整權限就回報失敗，不可當成事件已經不存在；關閉提醒時以 `CampaignNotice.REMINDER_EVENT_REMOVAL_FAILED` 告知，請使用者自行到行事曆刪除，連結照常清除。
 - **提醒連結存在獨立的 `CampaignReminderRecord`，不進 `Campaign` 領域型別**：`eventIdentifier` 是裝置本機資料。
     - 連結由共用模組的 `CampaignReminderReconciler` 寫入與移除；例外是開團刪除時，在刪除開團的同一交易清除該開團的連結 (見 `ios-data-layer.md`)。
     - 表單存檔後的提醒由表單的共用 Store 在存檔的同一個寫入內直接要求 `CampaignReminderQueue`，詳情刪除開團後「事件沒有移除」也直接交給它；結果由同一個視窗的開團清單 Store 告知一次，表單關閉或清單不在畫面上時仍會完成。清單、詳情與表單要帶同一個 `windowID`。

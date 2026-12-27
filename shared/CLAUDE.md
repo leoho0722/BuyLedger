@@ -34,7 +34,7 @@
 
 ## 帳本資料庫 (`:data`)
 
-- **改資料表時，`.sq`、新的 `.sqm` 與新版本的快照一起提交**，步驟見 [`README.md`](README.md#修改資料表)；已經隨 build 發出的版本不可改寫 `.sqm` 與快照，否則使用者的資料庫升級後會和程式預期的結構不同。
+- **改資料表時，`.sq`、新的 `.sqm` 與新版本的快照一起提交**，步驟見 [`README.md`](README.md#修改資料表)；已經隨 build 發出的版本不可改寫 `.sqm` 與快照，否則使用者的資料庫升級後會和程式預期的結構不同。新增第一個 `.sqm` 之前，先讓 iOS 區分升級失敗與檔案毀損，否則會引導使用者移開完好的帳本。
   - `.sq` 與 `.sqm` 只用 SQLite 3.32 以前的語法，dialect 不可高於 `sqlite-3-30-dialect`：iOS 的 SQLite 比較新，在 iOS 測試通過的語法，Android 12 可能無法執行。
   - 原生的 `PRAGMA` 只寫在 `DatabaseHandle` 與各平台的 `DriverFactory` (連線的設定)。
   - 連線的 `synchronous = FULL` 與 iOS 的 `fullfsync` 不可拿掉：照片在提交後立刻刪除，提交還沒寫進儲存裝置就斷電時，訂單會指向已經刪除的照片。
@@ -64,7 +64,8 @@
   - **交給 `OrderEditStore` 的暫存檔由它以 `StagedPhotos.discard` 刪除，平台只刪除沒有交出去的** (匯入完成時表單已經關閉)：表單還在使用的檔案被平台刪掉時，訂單就存不了檔。
   - 只呼叫 `close()` 不刪除暫存檔：畫面可能是被系統收起，之後還要用草稿還原；沒有還原的由開啟資料庫之後的定期清理刪除。
 - **檔案不在的照片仍屬於訂單**：雲端備份不含照片，還原後只有資料列。存檔沿用有資料列引用的照片時不檢查檔案，也不因為檔案不在而刪除資料列，否則使用者改一個欄位就會失去照片的紀錄或存不了檔。
-  - 顯示與編輯用 `fetchOrderPhotos`，它列出全部照片，遺失的 `path` 是 `null`；需要每一張內容的流程 (iOS 的 `OrderLedger`) 用 `fetchPhotoFiles`，有一張讀不到就失敗，才不會把少了照片的訂單當成完整的。
+  - 畫面依照片的雜湊由各平台的 `OrderPhotoLoader` 讀檔並驗證內容，遺失或毀損時顯示佔位圖示；不改用 `fetchOrderPhotos`，它只比對檔案大小。
+  - 需要整組檔案的流程用 `fetchPhotoFiles`，有一張讀不到就失敗，才不會把少了照片的訂單當成完整的。
 - **`MigrationMeta` 只用 `MigrationMetaKey` 列出的鍵**，新增鍵時決定清空帳本與移開資料庫之後是否保留；`MigrationIssue` 不可寫入名稱、備註與金額，主檔以 `#<位置>` 指出。值的格式要讓回退目標讀得懂，條件見根目錄 `.claude/rules/ios-data-migration.md`。
   - 描述帳本內容或哪一邊是主要來源的鍵，讀取時要以 `importCompletedAt` 或 `landedAt` 判斷是否已過時：回退用的 2.7.0 不認得新的鍵，清空與移開時會原樣保留，內容卻已經換掉。
   - 帳本能不能當成主要來源，以 `completionMarkerKeys` 列出的完成標記判斷 (匯入完成、裝置上沒有舊資料、使用者選擇從空白開始)，不只看 `importCompletedAt`；三種都沒有時，內容可能只寫了一半。
@@ -97,7 +98,7 @@
   - 需要其他查詢的組合時，照它的做法比對 `LedgerQueryResult.changeSequence`。
 - **新增一種帳本查詢時一起改三處**：`LedgerQueries` 的屬性與 `makeLedgerQueries`、`LedgerQueryLoader` 的讀取函式，以及 `:debug-support` 的 `LedgerQueryTarget` 與 `FaultyLedgerQueryLoader`：替身逐一實作介面、不用 `by delegate`，漏寫時編譯失敗；`LedgerQueryTarget` 指定錯時編譯不會提醒，UI 測試模擬不出它讀取失敗的畫面。
 - **`OrderEdits`、`CampaignEdits` 或 `LookupEdits` 新增寫入函式時，在 `:debug-support` 的替身指定它的 `LedgerWriteTarget`**：替身逐一實作介面、不用 `by delegate`，漏寫時編譯失敗；改回委派時，新增的寫入會悄悄略過故障注入。新增寫入目標時，iOS 的 `BLUITestLedgerWriteFault` 一起補。
-- **`CampaignListStore` 由平台在帳本可以使用時建立，不等開團畫面出現，並比開團的詳情與表單存在得久**：自動收單由它執行，行事曆提醒的結果也由它告知，畫面第一次出現才建立時，啟動時不會收單，從總覽開啟的表單存檔後提醒失敗也沒有人告知。
+- **`CampaignListStore` 由平台在帳本可以使用時建立，不等開團畫面出現**：自動收單由它執行，行事曆提醒的結果也由它告知，畫面第一次出現才建立時，啟動時不會收單，提醒失敗也要等到那時才告知。
 - **常駐分頁 (總覽、訂單、開團、分析) 的 Store 建立之後，平台要對不在畫面上的分頁先送一次 `TabVisibilityChanged(false)`**，之後切換分頁時告知離開與顯示的分頁：Store 沒有收到之前視為自己在畫面上，帳本每次改變時，看不到的分頁也會重新計算。漏掉顯示的那一次時，畫面會停在離開時的內容。
 - **`OrderListState.isFilterResultPending` 是 `true` 時，平台不可以依 `rows` 收合訂單詳情**，等 `OrderListOutput.FiltersChanged` 送出再檢查：這時的列還是舊的內容，會把符合新條件的詳情關掉。整理失敗時它回到 `false`，不會送出通知。
 - **表單在存檔成功的同一個 `Commit` 內直接要求 `CampaignReminderQueue`，不經輸出與平台的 Coordinator**：表單可能在存檔途中關閉，關閉後輸出不會送出，提醒就不會建立。
