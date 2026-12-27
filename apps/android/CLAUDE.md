@@ -142,9 +142,9 @@
   - 時區由 `TestProcess.timeZone` 設定，畫面與共用模組一起改變。
 - 檢查文字有沒有被截斷用 `testing/TextLayouts.kt` 的 `isTruncated`，不用 `hasVisualOverflow`：從語意樹取得的排版結果以可用的最大寬度計算，完整顯示的文字也會被當成超出。
 - 新增畫面時把 Preview 設為 `internal`，只呼叫 `XxxScreen` 並傳入固定的內容，再於 `screenshotTest/` 加一個 `@PreviewTest` 函式呼叫它；缺少時 `ScreenshotCoverageTest` 失敗。
-  - 要讓大面積的內容變淡時，在上面疊一層半透明的頁面底色，不用 `Modifier.alpha`：圖層混合的捨入在 Mac 與 CI 不同，整塊會差一個色階，本機錄的參考圖在 CI 比對失敗。
   - 對話框與 sheet 在截圖裡是空白的，列在它的 `dialogPreviews`，外觀在模擬器上確認。
   - 容許的差異只在 `app/build.gradle.kts` 的 `testEngineInput.threshold` 設定，不為單一畫面放寬。
+  - 截圖會拍到的大面積內容要變淡時，用 `Box` 疊一層半透明的背後底色 (整頁的內容是 `bgCanvas`)，不用 `Modifier.alpha`：圖層混合的捨入在 Mac 與 CI 不同，整塊會差一個色階，本機錄的參考圖在 CI 比對失敗。
 - 逐鍵組字的測試不使用裝置的輸入法，它會結束不是自己開始的組字：單獨顯示的欄位用 `testing/FakeInputMethod`，完整流程用 `openInputConnection()`，它會先停用裝置的輸入法，關閉畫面時還原。
 - 檢查剛寫入的內容時直接讀帳本 (例如 `TestProcess.orderIds()`)：新建立的 Store 可能先收到其他畫面上一次讀到的內容。
 - 只給測試使用的共用模組 (`:debug-support`) 以 `androidTestImplementation` 依賴；直接或間接進入 release 時，`checkReleaseModules` 會讓 release 建置失敗。
