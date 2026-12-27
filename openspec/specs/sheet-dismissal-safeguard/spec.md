@@ -2,19 +2,19 @@
 
 ## Purpose
 
-本規格涵蓋訂單編輯、活動編輯、付款方式編輯三個編輯 sheet 的未儲存變更防護，包括草稿是否變動的判斷 (dirty state)、滑動關閉的攔截、取消時的捨棄確認對話框。不涵蓋 `irreversible-action-safeguard` 所訂的其他暫存變更 sheet (如篩選 sheet) 的防護，以及非刪除類不可逆狀態轉換的確認。
+本規格涵蓋訂單編輯、活動編輯、付款方式編輯三個編輯 sheet，以及訂單篩選 sheet 與 iPadOS 的訂單類別揀選 sheet 的未儲存變更防護，包括草稿是否變動的判斷 (dirty state)、滑動關閉的攔截、取消時的捨棄確認對話框。不涵蓋 `irreversible-action-safeguard` 所訂的非刪除類不可逆狀態轉換的確認與多選揀選器的退出方式；暫存變更的 sheet 抵抗意外關閉的一般要求也在那份規格。
 
 ## Requirements
 
 ### Requirement: Guard edit sheets against silent data loss on dismissal
 
-Each sheet that holds user input which is not yet committed — the order editor, the campaign editor, the payment method editor, the orders filter sheet, and the iPadOS orders category picker sheet — SHALL track whether that input differs from the values it was opened with (a dirty state). While the sheet is dirty, it SHALL prevent interactive swipe-to-dismiss so that uncommitted input cannot be lost silently. The dirty state SHALL be derived from all uncommitted fields of that sheet, not a partial subset.
+Each sheet that holds user input which is not yet committed (the order editor, the campaign editor, the payment method editor, the orders filter sheet, and the iPadOS orders category picker sheet) SHALL track whether that input differs from the values it was opened with (a dirty state). While the sheet is dirty, it SHALL prevent interactive swipe-to-dismiss so that uncommitted input cannot be lost silently. The dirty state SHALL be derived from all uncommitted fields of that sheet, not a partial subset.
 
-For sheets bound to a feature store, the dirty state SHALL be derived from state held by that feature rather than from view-local state, so that it is observable and assertable outside the view layer.
+For sheets whose input is held by a store, the dirty state SHALL be derived from the state of that store rather than from view-local state, so that it is observable and assertable outside the view layer.
 
 Coverage of all uncommitted fields SHALL be guaranteed structurally rather than by maintaining a parallel list of fields. Where a sheet's uncommitted input is grouped into a single value, the dirty state SHALL be that value compared against the value captured when the sheet opened, so that adding a field cannot omit it from the comparison. A separate fingerprint enumerating the fields SHALL NOT be maintained, because it duplicates the field list and can silently fall out of step with it.
 
-Values that are presentation state rather than user input — focus, navigation route within the sheet, in-flight picker selections, search text, and the expansion of category groups — SHALL NOT contribute to the dirty state.
+Values that are presentation state rather than user input (focus, navigation route within the sheet, in-flight picker selections, search text, and the expansion of category groups) SHALL NOT contribute to the dirty state.
 
 #### Scenario: Dirty edit sheet resists swipe-to-dismiss
 
@@ -38,10 +38,10 @@ Values that are presentation state rather than user input — focus, navigation 
 - **WHEN** the user toggles a category on and off again so that the pending set equals the committed set and then swipes down
 - **THEN** the sheet dismisses without a confirmation
 
-#### Scenario: Dirty state is derived from feature state
+#### Scenario: Dirty state is derived from the state of the store
 
-- **WHEN** the dirty state of a store-bound sheet is inspected
-- **THEN** it is computed from values held by that sheet's feature, so a test driving the feature can assert it without rendering the view
+- **WHEN** the dirty state of a sheet whose input is held by a store is inspected
+- **THEN** it is computed from the values in the state of that store, so a test driving the store can assert it without rendering the view
 
 #### Scenario: A newly added draft field is covered without any further step
 
@@ -52,151 +52,6 @@ Values that are presentation state rather than user input — focus, navigation 
 
 - **WHEN** the user only moves focus between fields, navigates within the sheet, opens a picker without choosing a value, types into a sheet's search field, or expands or collapses a category group
 - **THEN** the sheet is not dirty and dismisses without a confirmation
-
-
-<!-- @trace
-source: order-filter-sheet-redesign
-updated: 2026-10-19
-code:
-  - apps/ios/BuyLedgerTests/OrdersContainerPlanTests+Categories.swift
-  - apps/ios/BuyLedgerTests/OrderListFeatureTests+ClearFilterPresentation.swift
-  - apps/ios/BuyLedgerTests/OrdersFeaturePerformanceTests+FilterSheet.swift
-  - apps/ios/BuyLedgerTests/OrderListFeatureTests+CategoryPickerRoot.swift
-  - apps/ios/BuyLedgerTests/OrderCategoryPickerFeatureTests+Dismissal.swift
-  - apps/ios/BuyLedgerTests/OrderCategoryPickerFeatureTests+Groups.swift
-  - apps/ios/BuyLedgerTests/RootFeatureTests+DetailNavigation.swift
-  - apps/ios/BuyLedgerUITests/Support/LaunchOptions.swift
-  - apps/ios/CLAUDE.md
-  - apps/ios/BuyLedgerTests/OrderCategoryGroupsTests+Expansion.swift
-  - apps/ios/BuyLedger/Features/Orders/Components/OrderFilterPreviewFixtures.swift
-  - apps/ios/BuyLedgerTests/__Snapshots__/SnapshotTests+OrderFilterEmptyStates/orderCategoryPickerSheet_搜尋無符合類別_符合基準圖.1.png
-  - apps/ios/BuyLedgerUITests/Tests/Orders/OrderFilterSheetTests+Assertions.swift
-  - apps/ios/BuyLedgerTests/CampaignIntegrationTests.swift
-  - apps/ios/BuyLedgerTests/OrderCategoryGridTests.swift
-  - apps/ios/BuyLedgerTests/OrderEditFeatureTests+Campaigns.swift
-  - apps/ios/BuyLedgerTests/OrderListFeatureTests+FilterLabels.swift
-  - apps/ios/BuyLedgerTests/OrderListFeatureTests+FilterSummary.swift
-  - apps/ios/BuyLedgerTests/BLUITestSeedDataTests+CategoryFilter.swift
-  - apps/ios/BuyLedger/Features/Orders/OrderFilterSelection.swift
-  - apps/ios/BuyLedgerTests/OrderFilterFeatureTests+Categories.swift
-  - apps/ios/BuyLedgerTests/OrderFilterFeatureTests+Clear.swift
-  - apps/ios/BuyLedgerUITests/Screens/OrdersScreen+CategoryPicker.swift
-  - apps/ios/BuyLedgerTests/CampaignIntegrationTests+Fixtures.swift
-  - apps/ios/BuyLedger/Features/Orders/Components/OrderFilterSheet.swift
-  - apps/ios/BuyLedgerTests/OrderListFeatureTests+CategoryPicker.swift
-  - apps/ios/BuyLedgerTests/ProjectionWriteBoundaryTests+Orders.swift
-  - apps/ios/BuyLedgerTests/OrderCategoryPickerFeatureTests+Selection.swift
-  - apps/ios/BuyLedgerUITests/Support/AppNavigator.swift
-  - apps/ios/BuyLedger/Features/Orders/OrdersView.swift
-  - apps/ios/BuyLedgerTests/OrdersFilterOperationsTests.swift
-  - apps/ios/BuyLedgerUITests/Tests/Orders/OrderFilterSheetLargeTests.swift
-  - apps/ios/BuyLedgerTests/SnapshotTests+OrderFilterEmptyStates.swift
-  - apps/ios/BuyLedger/Features/Orders/Components/OrderFilterDateSection.swift
-  - apps/ios/BuyLedger/Features/Orders/Components/OrderFilterPaymentMethodSection.swift
-  - apps/ios/BuyLedger/Features/Orders/OrderCategoryGroups.swift
-  - apps/ios/BuyLedgerTests/__Snapshots__/SnapshotTests+OrderFilterEmptyStates/ordersView_寬版無付款方式與類別_符合基準圖.1.png
-  - apps/ios/BuyLedger/Features/Orders/Components/OrderCategoryGrid.swift
-  - apps/ios/BuyLedgerUITests/Tests/Orders/OrderRegularClearFiltersTests.swift
-  - apps/ios/BuyLedgerTests/RootFeatureTests+DeepLinks.swift
-  - apps/ios/BuyLedgerUITests/Screens/OrdersScreen+FilterSheet.swift
-  - apps/ios/BuyLedger/Features/Orders/OrdersFeature.swift
-  - apps/ios/BuyLedger/App/Testing/BLUITestSeedProfile.swift
-  - apps/ios/BuyLedger/Features/Orders/OrdersListQuery.swift
-  - apps/ios/BuyLedgerTests/OrderListFeatureTests+Selection.swift
-  - apps/ios/BuyLedgerTests/__Snapshots__/SnapshotTests+Orders/ordersView_大尺寸iPhone橫向_顯示單欄清單與整合篩選鈕.1.png
-  - apps/ios/BuyLedgerUITests/Screens/OrdersScreen+RegularFilters.swift
-  - apps/ios/BuyLedgerTests/RootFeatureTests+OrderFilters.swift
-  - apps/ios/BuyLedger/Features/Orders/OrderFilterFeature.swift
-  - apps/ios/BuyLedger/Features/Orders/OrderFilterConfirmations.swift
-  - apps/ios/BuyLedgerUITests/Screens/OrdersScreen+CategoryReveal.swift
-  - apps/ios/BuyLedgerTests/__Snapshots__/SnapshotTests+OrderCategoryGrid/orderCategoryGrid_長名稱同列等高_符合基準圖.1.png
-  - apps/ios/BuyLedger/Shared/DesignSystem/Components/Chips/BLFilterChip.swift
-  - apps/ios/BuyLedgerTests/OrderCategoryGroupsTests+Display.swift
-  - apps/ios/BuyLedgerTests/OrderFilterFeatureTests+Queries.swift
-  - apps/ios/BuyLedgerTests/OrderListFeatureTests+FilterPending.swift
-  - apps/ios/BuyLedgerTests/__Snapshots__/SnapshotTests+Orders/ordersView_寬版多選模式_顯示選取列.1.png
-  - apps/ios/BuyLedger/Features/App/RootFeature.swift
-  - apps/ios/BuyLedgerTests/OrdersFeaturePerformanceTests.swift
-  - apps/ios/BuyLedgerTests/OrderListFeatureTests+CategoryPickerSync.swift
-  - apps/ios/BuyLedgerTests/ProjectionWriteBoundaryTests+Patterns.swift
-  - apps/ios/BuyLedger/App/Testing/BLUITestSeedData+CategoryFilter.swift
-  - apps/ios/BuyLedgerTests/__Snapshots__/SnapshotTests+OrderCategoryGrid/orderCategoryGrid_無障礙字級單欄_符合基準圖.1.png
-  - apps/ios/BuyLedger/Resources/Localizable.xcstrings
-  - apps/ios/BuyLedger/App/Testing/BLUITestSeedData+CategoryFilterLarge.swift
-  - apps/ios/BuyLedger/Features/Orders/Components/OrderFormatters.swift
-  - apps/ios/BuyLedger/Features/Orders/OrdersRegularListColumn.swift
-  - apps/ios/BuyLedgerTests/OrderEditCampaignOptionsTests.swift
-  - apps/ios/BuyLedgerTests/RootFeatureTests+Campaigns.swift
-  - apps/ios/BuyLedger/App/Testing/BLUITestSeedData.swift
-  - apps/ios/BuyLedgerTests/OrderFilterFeatureTests+Search.swift
-  - apps/ios/BuyLedger/Features/Orders/OrdersCompactView.swift
-  - apps/ios/BuyLedger/Features/Orders/OrderListFeature.swift
-  - apps/ios/BuyLedgerTests/__Snapshots__/SnapshotTests+OrdersBaseline/ordersView_寬版選取含成本明細訂單_符合基準圖.1.png
-  - apps/ios/BuyLedgerTests/OrderListFeatureTests+Destination.swift
-  - apps/ios/BuyLedgerUITests/Tests/Orders/OrderCategoryPickerTests.swift
-  - apps/ios/BuyLedger/Features/Orders/OrderListFeature+Destination.swift
-  - apps/ios/BuyLedger.xcodeproj/project.pbxproj
-  - apps/ios/BuyLedgerTests/OrderCategoryPickerFeatureTests.swift
-  - apps/ios/BuyLedgerTests/__Snapshots__/SnapshotTests+Orders/ordersCompactView_一般訂單清單_符合基準圖.1.png
-  - apps/ios/BuyLedgerUITests/Tests/Orders/OrderFilterSheetTests.swift
-  - apps/ios/BuyLedgerTests/OrdersQueryTests.swift
-  - apps/ios/BuyLedgerTests/OrderSummaryPromptTests.swift
-  - apps/ios/BuyLedgerTests/OrdersFeatureTests.swift
-  - apps/ios/BuyLedgerTests/OrderListFeatureTests+FilterSheet.swift
-  - apps/ios/BuyLedgerTests/OrderListSnapshotSourceScanTests.swift
-  - apps/ios/BuyLedgerTests/OrderListFeatureTests+Snapshot.swift
-  - apps/ios/BuyLedgerTests/ProjectionWriteBoundaryTests+SharedCampaignScenarios.swift
-  - apps/ios/BuyLedgerTests/OrderFilterFeatureTests.swift
-  - apps/ios/BuyLedger/Features/Orders/Components/OrderCategoryPickerSheet.swift
-  - apps/ios/BuyLedgerTests/__Snapshots__/SnapshotTests+OrdersBaseline/orderFilterSheet_已選日期類別付款方式_符合基準圖.1.png
-  - apps/ios/BuyLedgerTests/OrderCategoryPickerFeatureTests+Search.swift
-  - apps/ios/BuyLedgerTests/OrderListFeatureTests+FilterDelegates.swift
-  - apps/ios/BuyLedger/Features/Orders/OrderListInteraction.swift
-  - apps/ios/BuyLedgerTests/OrderCategoryGroupsTests.swift
-  - apps/ios/BuyLedgerTests/OrderListFeatureTests+CategoryPickerApply.swift
-  - apps/ios/BuyLedger/Features/Orders/Components/OrderCategoryFilterRows.swift
-  - apps/ios/BuyLedgerTests/OrderListFeatureTests+ClearFilterFixtures.swift
-  - apps/ios/BuyLedgerTests/RootFeatureTests+NewOrderOptions.swift
-  - apps/ios/BuyLedgerTests/SnapshotTests+OrderCategoryGrid.swift
-  - apps/ios/BuyLedgerUITests/Tests/Orders/OrderPaymentMethodMenuTests.swift
-  - apps/ios/BuyLedger/Features/Orders/OrderSummaryPrompt.swift
-  - apps/ios/BuyLedgerTests/OrderListFeatureTests+Filters.swift
-  - apps/ios/BuyLedgerTests/ProjectionWriteBoundaryTests+Scanner.swift
-  - apps/ios/BuyLedgerTests/RootFeatureTests+CampaignLoading.swift
-  - apps/ios/BuyLedgerTests/SnapshotTests+OrdersBaseline.swift
-  - apps/ios/BuyLedgerTests/OrdersFilterOperationsTests+FilterSheet.swift
-  - apps/ios/BuyLedger/Features/Orders/OrderCategoryPickerFeature.swift
-  - apps/ios/BuyLedgerTests/OrderListFeatureTests+Presentation.swift
-  - apps/ios/BuyLedgerTests/OrdersSearchCancellationTests.swift
-  - apps/ios/README.md
-  - apps/ios/BuyLedgerTests/__Snapshots__/SnapshotTests+Orders/ordersCompactView_多選模式_顯示勾選與工具列.1.png
-  - apps/ios/BuyLedger/Shared/DesignSystem/Components/Chips/BLFilterChipLabel.swift
-  - apps/ios/BuyLedgerTests/OrderListFeatureTests+Dates.swift
-  - apps/ios/BuyLedgerTests/OrdersFilterOperationsTests+ClearFilters.swift
-  - apps/ios/BuyLedger/Features/Orders/OrderListDestinationOperations.swift
-  - apps/ios/BuyLedger/Features/Orders/Components/OrderFilterCategorySection.swift
-  - apps/ios/BuyLedgerTests/ProjectionWriteBoundaryTests+SharedCampaigns.swift
-  - apps/ios/BuyLedgerTests/OrdersQueryTests+Categories.swift
-  - apps/ios/BuyLedger/Features/Orders/OrderEditFeature.swift
-  - apps/ios/BuyLedgerTests/__Snapshots__/SnapshotTests+OrdersBaseline/orderFilterSheet_已收單展開含長名稱_符合基準圖.1.png
-  - apps/ios/BuyLedgerTests/CampaignIntegrationTests+Delete.swift
-  - apps/ios/BuyLedgerTests/OrderListFeatureTests+ClearFilters.swift
-  - apps/ios/BuyLedgerTests/OrdersFilterOperationsTests+FilteredOrders.swift
-  - apps/ios/BuyLedger/Features/Orders/OrdersFilterOperations.swift
-  - apps/ios/BuyLedgerTests/__Snapshots__/SnapshotTests+Orders/ordersCompactView_長內容訂單清單_避免撐寬版面.1.png
-  - apps/ios/BuyLedgerTests/OrdersFeatureTests+LoadAndSummary.swift
-  - apps/ios/BuyLedgerUITests/Tests/Orders/OrderCategoryPickerLargeTests.swift
-  - apps/ios/BuyLedgerAccessibilityIDs/BLAccessibilityID+Orders.swift
-  - apps/ios/BuyLedgerTests/__Snapshots__/SnapshotTests+OrderCategoryGrid/orderCategoryGrid_單一類別保留一欄寬_符合基準圖.1.png
-  - apps/ios/BuyLedger/Features/Orders/OrdersQuery.swift
-  - apps/ios/BuyLedger/Features/Orders/OrderListSnapshot.swift
-  - apps/ios/BuyLedgerTests/__Snapshots__/SnapshotTests+OrderFilterEmptyStates/orderFilterSheet_搜尋無符合類別_符合基準圖.1.png
-  - apps/ios/BuyLedgerTests/__Snapshots__/SnapshotTests+OrderCategoryGrid/orderCategoryGrid_欄數減一_符合基準圖.1.png
-  - apps/ios/BuyLedgerUITests/Support/PlatformScope.swift
-  - apps/ios/BuyLedger/Features/Orders/OrdersContainerPlan+Requests.swift
-  - apps/ios/BuyLedgerTests/OrderCategoryGroupsTests+EntryPoint.swift
-  - apps/ios/BuyLedgerTests/CampaignIntegrationTests+Rename.swift
--->
 
 ---
 ### Requirement: Confirm discarding unsaved changes when cancelling

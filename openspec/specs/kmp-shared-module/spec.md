@@ -36,60 +36,9 @@ The shared Kotlin Multiplatform code SHALL live in a Gradle build whose root is 
 | 2 | `:data` | `05-shared-ledger-database` | iOS, Android | layers 0 and 1, except `:interop-probe` |
 | 3 | `:migration` | `06-legacy-store-import` | iOS | layers 0 to 2, except `:interop-probe` |
 | 3 | `:presentation` | `09-shared-store-core-and-pilot` | iOS, Android | layers 0 to 2, except `:interop-probe` |
+| 3 | `:debug-support` | `12-migrate-orders-and-app-coordinator` | iOS, Android | layers 0 to 2, except `:interop-probe` |
 | 3 | `:network` | `15-android-feature-screens` | Android | layers 0 to 2, except `:interop-probe` |
-| 4 | `:bridge` | `02-kmp-shared-skeleton` | iOS, Android | every other module, each from the source set of a platform that the module targets; `:interop-probe` only in Debug builds |
-
-
-<!-- @trace
-source: 02-kmp-shared-skeleton
-updated: 2026-12-23
-code:
-  - .github/workflows/ci.yml
-  - README.md
-  - apps/ios/BuyLedger.xcodeproj/project.xcproj
-  - apps/ios/BuyLedger/App/AppLaunchConfigurator.swift
-  - apps/ios/BuyLedger/App/BuyLedgerApp.swift
-  - apps/ios/BuyLedgerTests/SharedBridge/SharedBridgeTests.swift
-  - apps/ios/README.md
-  - apps/ios/scripts/embed-kotlin-shared.sh
-  - shared/CLAUDE.md
-  - shared/README.md
-  - shared/bridge/api/BuyLedgerShared.swift-api.txt
-  - shared/bridge/build.gradle.kts
-  - shared/bridge/src/commonMain/kotlin/com/leoho/buyledger/shared/bridge/CoreModule.kt
-  - shared/bridge/src/commonMain/kotlin/com/leoho/buyledger/shared/bridge/SharedKoin.kt
-  - shared/bridge/src/commonMain/kotlin/com/leoho/buyledger/shared/bridge/SharedStartResult.kt
-  - shared/bridge/src/iosMain/kotlin/com/leoho/buyledger/shared/bridge/SharedEntryPoints.kt
-  - shared/bridge/src/iosMain/kotlin/com/leoho/buyledger/shared/bridge/SharedEnvironment.kt
-  - shared/build-logic/build.gradle.kts
-  - shared/build-logic/settings.gradle.kts
-  - shared/build-logic/src/main/kotlin/buyledger.shared-module.gradle.kts
-  - shared/build-logic/src/main/kotlin/com/leoho/buyledger/buildlogic/CheckModuleLayers.kt
-  - shared/build-logic/src/main/kotlin/com/leoho/buyledger/buildlogic/ModuleLayers.kt
-  - shared/build-logic/src/main/kotlin/com/leoho/buyledger/buildlogic/SwiftDeclarations.kt
-  - shared/build-logic/src/main/kotlin/com/leoho/buyledger/buildlogic/SwiftInterface.kt
-  - shared/build-logic/src/main/kotlin/com/leoho/buyledger/buildlogic/SwiftInterfaceTasks.kt
-  - shared/build.gradle.kts
-  - shared/core-model/build.gradle.kts
-  - shared/core-model/src/commonMain/kotlin/com/leoho/buyledger/shared/coremodel/CanonicalDecimal.kt
-  - shared/core-model/src/commonMain/kotlin/com/leoho/buyledger/shared/coremodel/IdGenerator.kt
-  - shared/gradle.properties
-  - shared/gradle/gradle-daemon-jvm.properties
-  - shared/gradle/libs.versions.toml
-  - shared/gradle/wrapper/gradle-wrapper.jar
-  - shared/gradle/wrapper/gradle-wrapper.properties
-  - shared/gradlew
-  - shared/gradlew.bat
-  - shared/settings.gradle.kts
-tests:
-  - shared/bridge/src/androidHostTest/kotlin/com/leoho/buyledger/shared/bridge/CoreModuleVerifyTest.kt
-  - shared/bridge/src/commonTest/kotlin/com/leoho/buyledger/shared/bridge/CoreModuleTest.kt
-  - shared/bridge/src/iosTest/kotlin/com/leoho/buyledger/shared/bridge/SharedEntryPointsTest.kt
-  - shared/build-logic/src/test/kotlin/com/leoho/buyledger/buildlogic/ModuleLayersTest.kt
-  - shared/build-logic/src/test/kotlin/com/leoho/buyledger/buildlogic/SwiftDeclarationsTest.kt
-  - shared/build-logic/src/test/kotlin/com/leoho/buyledger/buildlogic/SwiftInterfaceTest.kt
-  - shared/core-model/src/commonTest/kotlin/com/leoho/buyledger/shared/coremodel/CanonicalDecimalTest.kt
--->
+| 4 | `:bridge` | `02-kmp-shared-skeleton` | iOS, Android | every other module, each from the source set of a platform that the module targets; `:interop-probe` and `:debug-support` only in Debug builds |
 
 ---
 ### Requirement: Every iOS build embeds the Swift Export output of the shared build
@@ -410,7 +359,7 @@ tests:
 
 The iOS app SHALL consume the shared code through the Swift Export output of the `:bridge` module, whose Swift module name is `BuyLedgerShared`. The declarations visible to Swift SHALL be the public API of `:bridge` and the declarations of other shared modules that this API mentions, directly or through another visible declaration. A visible declaration of another module SHALL stay in that module, and Swift code that uses it SHALL import the Swift module generated for it, whose name SHALL be `BuyLedgerShared` followed by the name of the shared module. The `:bridge` module SHALL depend on the other shared modules as implementation dependencies, so that a declaration that its public API does not mention is not exported. `:domain` and every third-party library that `:bridge` declares as a dependency, other than the coroutines library, SHALL be configured as hidden, and no visible declaration SHALL mention a type of a hidden module or of a library that reaches `:bridge` transitively. The boundary rules of `swift-export-interop` SHALL apply to every visible declaration, whichever module declares it. Declarations that exist only for Debug builds, such as the interop probe, SHALL become visible only through Debug-only sources of `:bridge`.
 
-A check in the shared build, which runs without Xcode, SHALL fail when any Swift module generated from a shared module declares `BigDecimal`, `StateFlow`, `SharedFlow`, a Kotlin array or a type that has lost its generic argument, and SHALL fail when the public API causes a Swift module to be generated for a library other than the Kotlin standard library and the coroutines library. A summary that covers every generated Swift module SHALL be committed and SHALL be generated without Debug-only declarations, so that a change of the generated interface, including one caused by a Kotlin upgrade, appears as a diff in review. For the Kotlin standard library and the coroutines library the summary SHALL list only the names of the types, because their members do not depend on this project.
+A check in the shared build, which runs without Xcode, SHALL fail when any Swift module generated from a shared module declares `BigDecimal`, `StateFlow`, `SharedFlow`, a Kotlin array, a type that has lost its generic argument, or a list, set, map or `Flow` whose element, key or value is an enum, and SHALL fail when the public API causes a Swift module to be generated for a library other than the Kotlin standard library and the coroutines library. A summary that covers every generated Swift module SHALL be committed and SHALL be generated without Debug-only declarations, so that a change of the generated interface, including one caused by a Kotlin upgrade, appears as a diff in review. For the Kotlin standard library and the coroutines library the summary SHALL list only the names of the types, because their members do not depend on this project.
 
 #### Scenario: A domain type is used by a hidden module only
 
@@ -445,6 +394,12 @@ A check in the shared build, which runs without Xcode, SHALL fail when any Swift
 - **WHEN** a Swift-visible declaration has a parameter or return value of a Kotlin array type, or returns a `SharedFlow`
 - **THEN** the interface check fails and names the module and the declaration
 
+#### Scenario: A declaration exposes a collection of enum values
+
+- **WHEN** a Swift-visible declaration has a parameter, property or return value that is a list, set, map or `Flow` of an exported enum
+- **THEN** the interface check fails and names the module and the declaration, because Swift terminates the app when it reads such a collection
+- **AND** the check passes when the elements are instances of a data class that holds the enum value
+
 #### Scenario: Running the interface check outside Xcode
 
 - **WHEN** `./gradlew check` runs inside `shared/` from a terminal or a continuous integration job without the Xcode build environment
@@ -455,50 +410,10 @@ A check in the shared build, which runs without Xcode, SHALL fail when any Swift
 - **WHEN** a pull request raises the pinned Kotlin version, and the declarations generated for a shared module or the types generated for the Kotlin standard library change
 - **THEN** the committed interface summary differs from the regenerated one and the check fails until the pull request commits the new summary
 
-<!-- @trace
-source: 03-swift-export-interop-spike
-updated: 2026-12-23
-code:
-  - .github/workflows/ci.yml
-  - apps/ios/BuyLedgerTests/Guards/SharedBridgeInterfaceTests.swift
-  - apps/ios/BuyLedgerTests/SharedBridge/KotlinReference.swift
-  - apps/ios/BuyLedgerTests/SharedBridge/SharedInteropProbe.swift
-  - apps/ios/BuyLedgerTests/SharedBridge/Signal.swift
-  - apps/ios/BuyLedgerTests/SharedBridge/SwiftExportCoroutineTests.swift
-  - apps/ios/BuyLedgerTests/SharedBridge/SwiftExportLifetimeTests.swift
-  - apps/ios/BuyLedgerTests/SharedBridge/SwiftExportPlatformTests.swift
-  - apps/ios/BuyLedgerTests/SharedBridge/SwiftExportValueTests.swift
-  - apps/ios/CLAUDE.md
-  - apps/ios/scripts/embed-kotlin-shared.sh
-  - shared/CLAUDE.md
-  - shared/README.md
-  - shared/bridge/api/BuyLedgerShared.swift-api.txt
-  - shared/bridge/build.gradle.kts
-  - shared/bridge/src/iosDebugMain/kotlin/com/leoho/buyledger/shared/bridge/InteropProbeEntryPoints.kt
-  - shared/build-logic/src/main/kotlin/buyledger.shared-module.gradle.kts
-  - shared/build-logic/src/main/kotlin/com/leoho/buyledger/buildlogic/ModuleLayers.kt
-  - shared/build-logic/src/main/kotlin/com/leoho/buyledger/buildlogic/SwiftDeclarations.kt
-  - shared/build-logic/src/main/kotlin/com/leoho/buyledger/buildlogic/SwiftInterface.kt
-  - shared/build-logic/src/main/kotlin/com/leoho/buyledger/buildlogic/SwiftRuntimeHeader.kt
-  - shared/gradle/libs.versions.toml
-  - shared/interop-probe/build.gradle.kts
-  - shared/interop-probe/src/iosMain/kotlin/com/leoho/buyledger/shared/interopprobe/CoroutineProbe.kt
-  - shared/interop-probe/src/iosMain/kotlin/com/leoho/buyledger/shared/interopprobe/LifetimeProbe.kt
-  - shared/interop-probe/src/iosMain/kotlin/com/leoho/buyledger/shared/interopprobe/PlatformProbe.kt
-  - shared/interop-probe/src/iosMain/kotlin/com/leoho/buyledger/shared/interopprobe/ProbePlatforms.kt
-  - shared/interop-probe/src/iosMain/kotlin/com/leoho/buyledger/shared/interopprobe/ProbeValues.kt
-  - shared/interop-probe/src/iosMain/kotlin/com/leoho/buyledger/shared/interopprobe/ValueProbe.kt
-  - shared/settings.gradle.kts
-tests:
-  - shared/build-logic/src/test/kotlin/com/leoho/buyledger/buildlogic/ModuleLayersTest.kt
-  - shared/build-logic/src/test/kotlin/com/leoho/buyledger/buildlogic/SwiftInterfaceTest.kt
-  - shared/build-logic/src/test/kotlin/com/leoho/buyledger/buildlogic/SwiftRuntimeHeaderTest.kt
--->
-
 ---
 ### Requirement: Domain values and formulas live in separate modules
 
-Shared value types and enumerations SHALL live in the `:core-model` module, and shared formulas and value transformations SHALL live in the `:domain` module, which SHALL depend only on `:core-model` among the shared modules. No declaration of `:domain` SHALL be visible to Swift, and no declaration of `:core-model` that carries a decimal value or repeats the name of an app type SHALL be visible to Swift: `:bridge` SHALL depend on both as implementation dependencies, SHALL configure `:domain` as hidden, and SHALL NOT mention such a `:core-model` declaration in its public API. Enumerations SHALL serialize to the same raw values as the corresponding Swift enumerations, and parsing an unknown raw value SHALL produce a failure that the caller handles, not a default case. A value type whose Swift counterpart accepts any string, such as `CurrencyCode`, SHALL be an open value type that keeps any value as given and SHALL NOT be an enumeration. Type and function names SHALL follow the names of the Swift implementation, adapted to Kotlin conventions.
+Shared value types and enumerations SHALL live in the `:core-model` module, and shared formulas and value transformations SHALL live in the `:domain` module, which SHALL depend only on `:core-model` among the shared modules. No declaration of `:domain` SHALL be visible to Swift, and no declaration of `:core-model` that carries a decimal value SHALL be visible to Swift: `:bridge` SHALL depend on both as implementation dependencies, SHALL configure `:domain` as hidden, and no visible declaration SHALL mention a `:core-model` declaration that carries a decimal value. Any other declaration of `:core-model` that a visible declaration mentions, such as the `OrderStatus` enumeration, SHALL be visible in the Swift module `BuyLedgerSharedCoreModel` and MAY repeat the name of an app type, as defined by `swift-export-interop`. Enumerations SHALL serialize to the same raw values as the corresponding Swift enumerations, and parsing an unknown raw value SHALL produce a failure that the caller handles, not a default case. A value type whose Swift counterpart accepts any string, such as `CurrencyCode`, SHALL be an open value type that keeps any value as given and SHALL NOT be an enumeration. Type and function names SHALL follow the names of the Swift implementation, adapted to Kotlin conventions.
 
 #### Scenario: Inspecting module dependencies
 
@@ -519,21 +434,15 @@ Shared value types and enumerations SHALL live in the `:core-model` module, and 
 
 - **GIVEN** `:bridge` depends on `:domain`
 - **WHEN** the Swift interface check of `:bridge` runs
-- **THEN** it passes, and the committed Swift interface summary contains no declaration of `:domain` or `:core-model`
+- **THEN** it passes, and the committed Swift interface summary contains no declaration of `:domain` and no declaration of `:core-model` that carries a decimal value
 
 
-<!-- @trace
-source: 04-kmp-domain-parity
-updated: 2026-12-23
-code:
-  - shared/README.md
-  - CLAUDE.md
--->
+
 
 ---
 ### Requirement: Shared formulas take calendar and time zone as input
 
-Shared formulas that group or filter by day, week or month, or that compare an instant with a calendar date such as a campaign's close date, SHALL receive the time zone, the first weekday and the current instant as input values, and SHALL NOT read the system time zone or the system clock. The first weekday SHALL use the Swift numbering, where 1 is Sunday and 2 is Monday. A formula whose Swift counterpart fixes the first weekday internally SHALL keep that fixed value and state it in a code comment.
+Shared formulas that group or filter by day, week or month, or that compare an instant with a calendar date such as a campaign's close date, SHALL receive the time zone, the first weekday and the current instant as input values, and SHALL NOT read the system time zone or the system clock. The first weekday SHALL use the Swift numbering, where 1 is Sunday and 2 is Monday. The order heatmap SHALL start every week on Monday regardless of the given first weekday. A formula that fixes the first weekday in this way SHALL ignore the given first weekday and SHALL state the fixed day in a code comment.
 
 #### Scenario: The same instant in two time zones
 
@@ -552,10 +461,41 @@ Shared formulas that group or filter by day, week or month, or that compare an i
 - **WHEN** the `commonMain` sources of `:core-model` and `:domain` are searched for `currentTimeZone`, `currentSystemDefault` and `Clock.System`
 - **THEN** no match is found, because dependency registration lives only in `:bridge`
 
-<!-- @trace
-source: 04-kmp-domain-parity
-updated: 2026-12-23
-code:
-  - shared/README.md
-  - CLAUDE.md
--->
+---
+### Requirement: Debug-only shared declarations never reach a Release build
+
+Declarations that exist only for Debug builds, namely the interop probe, the UI test seeds and fault injection, SHALL be declared in the Debug-only modules `:interop-probe` and `:debug-support` or in Debug-only sources of `:bridge`, and their entry functions SHALL be declared in the latter. When the app is built without them, the build SHALL check the generated Swift modules and SHALL fail when one of these declarations is present, whichever name the build configuration has.
+
+#### Scenario: Building for release
+
+- **WHEN** the app is built with the Release configuration
+- **THEN** the generated Swift modules contain no interop probe, no seed entry and no fault injection entry, and the build passes
+
+#### Scenario: A Debug entry leaks into a build without Debug sources
+
+- **GIVEN** a build that excludes the Debug-only sources and a fault injection entry that was moved to the common sources
+- **WHEN** the app is built
+- **THEN** the build fails and names the entry
+
+#### Scenario: A Debug build with an optimized shared library
+
+- **GIVEN** a Debug build that embeds the optimized shared library for a measurement
+- **WHEN** the app is built
+- **THEN** the seed and fault injection entries are available and the check does not fail the build
+
+---
+### Requirement: Platform implementations are supplied when a container is created
+
+The entry functions that create the app-wide container and an isolated environment SHALL take the platform implementations that do not depend on the storage of the app, such as the reporter for faults of shared stores. An implementation that depends on that storage, such as the write-back to SwiftData, SHALL be attached after the storage was opened. An isolated environment SHALL state when it is created whether its ledger writes need a write-back.
+
+#### Scenario: Two environments with their own reporter
+
+- **GIVEN** two isolated environments that were created with different fault reporters
+- **WHEN** a store of the first environment reports a fault
+- **THEN** only the reporter of the first environment receives it
+
+#### Scenario: An environment without a write-back
+
+- **GIVEN** an isolated environment that was created without the need for a write-back
+- **WHEN** a test creates an order in it
+- **THEN** the order is stored although no write-back was attached

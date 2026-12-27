@@ -8,12 +8,12 @@ TBD - created by archiving change 'uitest-foundation'. Update Purpose after arch
 
 ### Requirement: Accessibility identifier is the sole locator for UI tests
 
-UI tests SHALL locate app content exclusively by accessibility identifier. UI tests SHALL NOT locate app content or system controls by displayed text, by accessibility label, or by positional index within a query result. Checking whether a system container (alert, keyboard, window, tab bar, status bar, navigation bar) is present and reading its frame do not locate app content and are permitted in test files; reading a navigation bar's title still goes through the shared helper. Every element that a UI test interacts with or asserts on SHALL carry an accessibility identifier, and a control that the app itself can tag, including a button inside a custom alert, SHALL be tagged and located by its identifier. Locating an element and comparing its content are separate: once an element is located by identifier, a test SHALL compare its content against a literal written for the plan's locked language. Where the app exposes the state under test as the accessibility value of a row whose children are combined into one accessibility element, the test SHALL read that value rather than search the row's label for a substring.
+UI tests SHALL locate app content exclusively by accessibility identifier. UI tests SHALL NOT locate app content or system controls by displayed text, by accessibility label, or by positional index within a query result. Checking whether a system container (alert, keyboard, window, tab bar, status bar, navigation bar) is present and reading its frame do not locate app content and are permitted in test files; reading a navigation bar's title still goes through the shared helper. Every element that a UI test interacts with or asserts on SHALL carry an accessibility identifier, and a control that the app itself can tag SHALL be tagged and located by its identifier, except for the alert buttons that "Identifier coverage categories" allows to be left without one. Locating an element and comparing its content are separate: once an element is located by identifier, a test SHALL compare its content against a literal written for the plan's locked language. Where the app exposes the state under test as the accessibility value of a row whose children are combined into one accessibility element, the test SHALL read that value rather than search the row's label for a substring.
 
-Where no identifier can be attached, a lookup by text, label or position is permitted only as one of the following controlled exceptions, and each exception SHALL live in a single shared helper of the support layer or a page object rather than in test files:
+Where no identifier can be attached or an alert button carries none, a lookup by text, label or position is permitted only as one of the following controlled exceptions, and each exception SHALL live in a single shared helper of the support layer or a page object rather than in test files:
 
-- An interacting lookup of system or framework UI that carries no identifier, such as root tab buttons that expose none of the root tab identifiers, segmented control options, options of an inline picker inside a menu, alert buttons built by the reducer's alert state, a text field inside a custom alert, the search field and its built-in clear button, the search field's system end button, system keyboard keys and candidates, and the sheet grabber. When the lookup is positional, the ordering it relies on SHALL be fixed by an enumeration in application code. The helper SHALL confirm the outcome by waiting for an identifier that only the intended result exposes, by the disappearance of the system control it activated, or by reading back the state the action changed through an element located by identifier (its value or frame).
-- A read-only lookup that does not interact, such as the title of a navigation bar, the message text of an alert built by the reducer's alert state, whether a system keyboard key or an interactive search field is present, and sampling elements by position to measure frames. The helper SHALL NOT tap or type through such a lookup.
+- An interacting lookup of system or framework UI that carries no identifier, such as root tab buttons that expose none of the root tab identifiers, segmented control options, options of an inline picker inside a menu, buttons of a system alert or of an app alert whose buttons carry no identifier, a text field inside a custom alert, the search field and its built-in clear button, the search field's system end button, system keyboard keys and candidates, and the sheet grabber. When the lookup is positional, the ordering it relies on SHALL be fixed by an enumeration in application code. The helper SHALL confirm the outcome by waiting for an identifier that only the intended result exposes, by the disappearance of the system control it activated, or by reading back the state the action changed through an element located by identifier (its value or frame).
+- A read-only lookup that does not interact, such as the title of a navigation bar, the message text of a system alert, whether a system keyboard key or an interactive search field is present, and sampling elements by position to measure frames. The helper SHALL NOT tap or type through such a lookup.
 - A row whose identifier is keyed by a value generated at run time, located by the identifier prefix together with user-entered text the row displays, because user-entered text does not change with the app language.
 
 #### Scenario: Locating by identifier survives a language switch
@@ -63,139 +63,6 @@ Where no identifier can be attached, a lookup by text, label or position is perm
 
 - **WHEN** a test checks that the keyboard is shown, that an alert is presented, or measures the window frame
 - **THEN** it queries the system container directly or through an existing support helper, and this does not count as locating app content
-
-
-<!-- @trace
-source: 04-remove-legacy-fee-fields
-updated: 2026-12-17
-code:
-  - apps/ios/BuyLedger/App/Testing/Seed/BLUITestSeedData.swift
-  - apps/ios/BuyLedger/App/Testing/Seed/BLUITestSeedLargeCategoryFilter.swift
-  - apps/ios/BuyLedger/App/Testing/Seed/BLUITestSeedOrderValues.swift
-  - apps/ios/BuyLedger/Core/Domain/LedgerOrder+Samples.swift
-  - apps/ios/BuyLedger/Core/Domain/LedgerOrder.swift
-  - apps/ios/BuyLedger/Core/Domain/OrderSummary.swift
-  - apps/ios/BuyLedger/Core/Domain/PaymentMethodFlags.swift
-  - apps/ios/BuyLedger/Core/Domain/PaymentMethodInfo.swift
-  - apps/ios/BuyLedger/Core/Persistence/Database/BuyLedgerSchema.swift
-  - apps/ios/BuyLedger/Core/Persistence/Database/FeeBackfillRecords.swift
-  - apps/ios/BuyLedger/Core/Persistence/Database/PersistenceContainer.swift
-  - apps/ios/BuyLedger/Core/Persistence/Records/OrderRecord.swift
-  - apps/ios/BuyLedger/Core/Persistence/Records/PaymentMethodRecord.swift
-  - apps/ios/BuyLedger/Features/Lookups/Presentation/Components/LookupAddFormSheet.swift
-  - apps/ios/BuyLedger/Features/Lookups/Presentation/Components/LookupItemList.swift
-  - apps/ios/BuyLedger/Features/Lookups/Presentation/Components/LookupItemRow.swift
-  - apps/ios/BuyLedger/Features/Lookups/Presentation/LookupAddForm/LookupAddFormFeature.swift
-  - apps/ios/BuyLedger/Features/Lookups/Presentation/PaymentMethodEditForm/PaymentMethodEditFormFeature.swift
-  - apps/ios/BuyLedger/Features/Lookups/Presentation/PaymentMethodManagement/PaymentMethodEditFormSheet.swift
-  - apps/ios/BuyLedger/Features/Lookups/Presentation/PaymentMethodManagement/PaymentMethodManagementView.swift
-  - apps/ios/BuyLedger/Features/Orders/Presentation/OrderEdit/Models/OrderDraft+WriteResult.swift
-  - apps/ios/BuyLedger/Features/Orders/Presentation/OrderEdit/OrderEditFeature.swift
-  - apps/ios/BuyLedger/Features/Orders/Presentation/OrderEdit/Views/OrderEditPickerDestination.swift
-  - apps/ios/BuyLedger/Features/Orders/Presentation/OrderFilter/Views/OrderFilterPreviewFixtures.swift
-  - apps/ios/BuyLedger/Resources/Localizable.xcstrings
-  - apps/ios/BuyLedger/Shared/DesignSystem/Components/Forms/PaymentMethodEditorSheet.swift
-  - apps/ios/BuyLedger/Shared/DesignSystem/Components/Pickers/OptionPickerSheet.swift
-  - apps/ios/BuyLedgerAccessibilityIDs/BLAccessibilityID+More.swift
-  - apps/ios/BuyLedgerTests/App/Testing/BLUITestSeedDataTests.swift
-  - apps/ios/BuyLedgerTests/Core/Domain/LedgerOrderMergeTests.swift
-  - apps/ios/BuyLedgerTests/Core/Domain/LedgerOrderRebuildTests.swift
-  - apps/ios/BuyLedgerTests/Core/Domain/OrderCalculationTests.swift
-  - apps/ios/BuyLedgerTests/Core/Domain/PaymentMethodFlagsTests.swift
-  - apps/ios/BuyLedgerTests/Core/Domain/PaymentMethodInfoTests.swift
-  - apps/ios/BuyLedgerTests/Core/Persistence/FeeBackfillRecordsDerivationTests.swift
-  - apps/ios/BuyLedgerTests/Core/Persistence/FeeBackfillRecordsTestSupport.swift
-  - apps/ios/BuyLedgerTests/Core/Persistence/FeeBackfillRecordsTests.swift
-  - apps/ios/BuyLedgerTests/Core/Persistence/SchemaMigrationTests.swift
-  - apps/ios/BuyLedgerTests/Core/Persistence/SchemaShapeGuardTests.swift
-  - apps/ios/BuyLedgerTests/Features/App/RootFeatureLookupCatalogRequestsTests.swift
-  - apps/ios/BuyLedgerTests/Features/App/RootFeatureLookupCatalogTests.swift
-  - apps/ios/BuyLedgerTests/Features/App/RootFeatureNewOrderOptionsTests.swift
-  - apps/ios/BuyLedgerTests/Features/App/RootFeaturePaymentMethodCorrectionTests.swift
-  - apps/ios/BuyLedgerTests/Features/Campaigns/CampaignIntegrationDeleteTests.swift
-  - apps/ios/BuyLedgerTests/Features/Campaigns/CampaignIntegrationNavigationTests.swift
-  - apps/ios/BuyLedgerTests/Features/Campaigns/CampaignIntegrationReceiptTests.swift
-  - apps/ios/BuyLedgerTests/Features/Campaigns/CampaignIntegrationRenameTests.swift
-  - apps/ios/BuyLedgerTests/Features/Campaigns/CampaignIntegrationTests.swift
-  - apps/ios/BuyLedgerTests/Features/Dashboard/DashboardStatsTestSupport.swift
-  - apps/ios/BuyLedgerTests/Features/Dashboard/DashboardStatsTests.swift
-  - apps/ios/BuyLedgerTests/Features/Insights/InsightsAttributionTests.swift
-  - apps/ios/BuyLedgerTests/Features/Insights/InsightsStatsTestSupport.swift
-  - apps/ios/BuyLedgerTests/Features/Lookups/LookupAddFormFeatureTests.swift
-  - apps/ios/BuyLedgerTests/Features/Lookups/LookupCatalogFeatureAdditionsTests.swift
-  - apps/ios/BuyLedgerTests/Features/Lookups/LookupCatalogTests.swift
-  - apps/ios/BuyLedgerTests/Features/Lookups/LookupManagementFeatureTests.swift
-  - apps/ios/BuyLedgerTests/Features/Lookups/LookupServiceCatalogResultTests.swift
-  - apps/ios/BuyLedgerTests/Features/Lookups/LookupServiceOrderSourceConfigurationTests.swift
-  - apps/ios/BuyLedgerTests/Features/Lookups/LookupServicePaymentMethodAtomicityTests.swift
-  - apps/ios/BuyLedgerTests/Features/Lookups/LookupServicePaymentMethodEditsTests.swift
-  - apps/ios/BuyLedgerTests/Features/Lookups/LookupServicePaymentMethodSelectionTests.swift
-  - apps/ios/BuyLedgerTests/Features/Lookups/LookupServicePaymentMethodsTests.swift
-  - apps/ios/BuyLedgerTests/Features/Lookups/LookupServiceTestSupport.swift
-  - apps/ios/BuyLedgerTests/Features/Lookups/OrderSourceManagementFeatureTests.swift
-  - apps/ios/BuyLedgerTests/Features/Lookups/PaymentMethodCorrectionFeatureConfirmationTests.swift
-  - apps/ios/BuyLedgerTests/Features/Lookups/PaymentMethodCorrectionFeatureTests.swift
-  - apps/ios/BuyLedgerTests/Features/Lookups/PaymentMethodEditFormFeatureTests.swift
-  - apps/ios/BuyLedgerTests/Features/Lookups/PaymentMethodManagementFeatureAlertTimingTests.swift
-  - apps/ios/BuyLedgerTests/Features/Lookups/PaymentMethodManagementFeatureCorrectionTests.swift
-  - apps/ios/BuyLedgerTests/Features/Lookups/PaymentMethodManagementFeatureFormsTests.swift
-  - apps/ios/BuyLedgerTests/Features/Lookups/PaymentMethodManagementFeatureStoredOrdersTests.swift
-  - apps/ios/BuyLedgerTests/Features/Lookups/PaymentMethodManagementFeatureTests.swift
-  - apps/ios/BuyLedgerTests/Features/Orders/OrderDetailFeatureCostTests.swift
-  - apps/ios/BuyLedgerTests/Features/Orders/OrderDetailFeatureTests.swift
-  - apps/ios/BuyLedgerTests/Features/Orders/OrderDraftTestSupport.swift
-  - apps/ios/BuyLedgerTests/Features/Orders/OrderDraftTests.swift
-  - apps/ios/BuyLedgerTests/Features/Orders/OrderEditCampaignOptionsTests.swift
-  - apps/ios/BuyLedgerTests/Features/Orders/OrderEditFeatureDeductionTests.swift
-  - apps/ios/BuyLedgerTests/Features/Orders/OrderEditFeatureInitializationTests.swift
-  - apps/ios/BuyLedgerTests/Features/Orders/OrderEditFeaturePaymentMethodTests.swift
-  - apps/ios/BuyLedgerTests/Features/Orders/OrderEditFeatureReconciliationTests.swift
-  - apps/ios/BuyLedgerTests/Features/Orders/OrderEditFeatureTestSupport.swift
-  - apps/ios/BuyLedgerTests/Features/Orders/OrderEditOptionsTests.swift
-  - apps/ios/BuyLedgerTests/Features/Orders/OrderFilterFeatureQueriesTests.swift
-  - apps/ios/BuyLedgerTests/Features/Orders/OrderListFeatureFilterPendingTests.swift
-  - apps/ios/BuyLedgerTests/Features/Orders/OrderMergeFeatureTestSupport.swift
-  - apps/ios/BuyLedgerTests/Features/Orders/OrderSaveGuardTests.swift
-  - apps/ios/BuyLedgerTests/Features/Orders/OrderServiceBatchWritesTests.swift
-  - apps/ios/BuyLedgerTests/Features/Orders/OrderServiceCreateTests.swift
-  - apps/ios/BuyLedgerTests/Features/Orders/OrderServiceMergeTests.swift
-  - apps/ios/BuyLedgerTests/Features/Orders/OrderWritesFeatureRequestsTests.swift
-  - apps/ios/BuyLedgerTests/Features/Orders/OrdersFeatureEditAmountsTests.swift
-  - apps/ios/BuyLedgerTests/Features/Orders/OrdersFeatureEditDeductionTests.swift
-  - apps/ios/BuyLedgerTests/Features/Orders/OrdersFeatureEditPaymentTests.swift
-  - apps/ios/BuyLedgerTests/Features/Orders/OrdersFeatureFormPrefillTests.swift
-  - apps/ios/BuyLedgerTests/Features/Orders/OrdersFeatureListEntryTests.swift
-  - apps/ios/BuyLedgerTests/Features/Orders/OrdersFeatureMergeCandidatesTests.swift
-  - apps/ios/BuyLedgerTests/Features/Orders/OrdersFeatureMergePrefillTests.swift
-  - apps/ios/BuyLedgerTests/Features/Orders/OrdersFeatureOptionWritesTests.swift
-  - apps/ios/BuyLedgerTests/Features/Orders/OrdersFeaturePaymentMethodParityTests.swift
-  - apps/ios/BuyLedgerTests/Features/Orders/OrdersFeaturePerformanceTests.swift
-  - apps/ios/BuyLedgerTests/Features/Orders/OrdersPresentationFeatureDelegateTests.swift
-  - apps/ios/BuyLedgerTests/Features/Orders/OrdersPresentationFeatureTransitionTests.swift
-  - apps/ios/BuyLedgerTests/Features/Orders/OrdersSearchCancellationTests.swift
-  - apps/ios/BuyLedgerTests/Fixtures/LedgerOrder+Fixture.swift
-  - apps/ios/BuyLedgerTests/SnapshotTests/SnapshotOrderDetailTests.swift
-  - apps/ios/BuyLedgerTests/SnapshotTests/SnapshotOrderEditSectionsTests.swift
-  - apps/ios/BuyLedgerTests/SnapshotTests/SnapshotOrderFilterEmptyStatesTests.swift
-  - apps/ios/BuyLedgerTests/SnapshotTests/SnapshotOrdersBaselineTests.swift
-  - apps/ios/BuyLedgerTests/SnapshotTests/SnapshotOrdersTests.swift
-  - apps/ios/BuyLedgerTests/SnapshotTests/SnapshotPaymentMethodManagementTests.swift
-  - apps/ios/BuyLedgerTests/SnapshotTests/SnapshotSharedTests.swift
-  - apps/ios/BuyLedgerTests/SnapshotTests/__Snapshots__/SnapshotPaymentMethodManagementTests/lookupManagementPaymentMethodBaseline.1.png
-  - apps/ios/BuyLedgerTests/SnapshotTests/__Snapshots__/SnapshotSharedTests/paymentMethodEditorSheet_新增付款方式_顯示空白表單.1.png
-  - apps/ios/BuyLedgerTests/SnapshotTests/__Snapshots__/SnapshotSharedTests/paymentMethodEditorSheet_編輯既有付款方式_顯示三種旗標.1.png
-  - apps/ios/BuyLedgerTests/SnapshotTests/__Snapshots__/SnapshotSharedTests/paymentMethodEditorSheet_編輯既有付款方式_顯示兩個旗標.1.png
-  - apps/ios/BuyLedgerTests/Support/CampaignFeatureTestSupport.swift
-  - apps/ios/BuyLedgerTests/Support/CampaignIntegrationTestSupport.swift
-  - apps/ios/BuyLedgerTests/Support/LedgerOrder+TestSupport.swift
-  - apps/ios/BuyLedgerTests/Support/OrderListFeatureTestSupport.swift
-  - apps/ios/BuyLedgerTests/Support/OrderServiceTestSupport.swift
-  - apps/ios/BuyLedgerTests/Support/OrdersFeatureTestSupport.swift
-  - apps/ios/BuyLedgerTests/Support/RootFeatureTestSupport.swift
-  - apps/ios/BuyLedgerUITests/Screens/Shared/PaymentMethodEditorScreen.swift
-  - apps/ios/BuyLedgerUITests/Tests/More/LookupManagementUITests.swift
-  - apps/ios/README.md
--->
 
 ---
 ### Requirement: Identifier naming scheme
@@ -287,7 +154,7 @@ Rows and cells produced from collections SHALL carry identifiers built from a st
 | --------------- | ------- | ---------------- |
 | Enumeration-backed | Status filter chip for shipping | `orders.list.statusChip.shipping` |
 | User-data row | Order row for order `ORD-2026-0007` | `orders.list.row:ORD-2026-0007` |
-| Ordinal collection | Third photo thumbnail in the edit form | `orderEdit.photo.thumbnail.index.2` |
+| Ordinal collection | Third photo thumbnail in the edit form | `orderEdit.photoThumbnail.index.2` |
 
 #### Scenario: User-data row keeps its key unlocalised
 
@@ -300,111 +167,12 @@ Rows and cells produced from collections SHALL carry identifiers built from a st
 - **THEN** their identifiers end with positions zero, one, and two respectively
 
 
-<!-- @trace
-source: uitest-foundation
-updated: 2026-07-24
-code:
-  - apps/ios/BuyLedgerUITests/Support/AppNavigator.swift
-  - apps/ios/BuyLedgerUITests/Support/SheetInteraction.swift
-  - apps/ios/BuyLedgerUITests/Support/TextInput.swift
-  - apps/ios/BuyLedger/Features/Campaigns/CampaignFeature.swift
-  - apps/ios/BuyLedger/Shared/DesignSystem/Components/Images/BLPhotoThumbnail.swift
-  - apps/ios/BuyLedger/Features/Campaigns/CampaignEditView.swift
-  - apps/ios/BuyLedger/Core/Testing/BLUITestSeedData.swift
-  - apps/ios/BuyLedger/Shared/DesignSystem/Components/States/BLLoadFailureView.swift
-  - apps/ios/BuyLedgerUITests/Support/BLUITestCase.swift
-  - apps/ios/BuyLedger/App/BuyLedgerApp.swift
-  - apps/ios/BuyLedger/Core/Testing/BLUITestSeedProfile.swift
-  - apps/ios/BuyLedger/Features/Orders/Components/MergePhotoPickerSheet.swift
-  - apps/ios/BuyLedgerUITests/Screens/MergeFlowScreen.swift
-  - apps/ios/BuyLedgerUITests/Screens/AISummaryScreen.swift
-  - apps/ios/BuyLedgerUITests/Support/ValueParsing.swift
-  - apps/ios/BuyLedgerUITests/Tests/Campaigns/CampaignDetailTests.swift
-  - apps/ios/BuyLedgerUITests/Tests/Orders/OrderMergeTests.swift
-  - apps/ios/CLAUDE.md
-  - apps/ios/BuyLedgerUITests.xctestplan
-  - apps/ios/BuyLedgerTests/BLUITestConfigurationTests.swift
-  - apps/ios/BuyLedgerUITests/KeyboardDismissTests.swift
-  - apps/ios/BuyLedgerUITests/Screens/OrderDetailScreen.swift
-  - apps/ios/BuyLedger/Features/Campaigns/CampaignDetailView.swift
-  - apps/ios/BuyLedgerUITests/Screens/Screen.swift
-  - apps/ios/BuyLedgerUITests/Tests/Orders/OrdersListTests.swift
-  - apps/ios/BuyLedger/Features/Customers/CustomersView.swift
-  - apps/ios/BuyLedgerUITests/Tests/Tools/FxTests.swift
-  - apps/ios/BuyLedger/Features/App/RootTabLayout.swift
-  - apps/ios/BuyLedger/Features/Orders/Components/OrderDetailView.swift
-  - apps/ios/BuyLedger/Shared/DesignSystem/Components/Images/BLPhotoViewer.swift
-  - apps/ios/BuyLedgerUITests/Screens/CampaignEditScreen.swift
-  - apps/ios/BuyLedger/Features/Dashboard/DashboardView.swift
-  - apps/ios/BuyLedgerUITests/Tests/Smoke/LaunchSmokeTests.swift
-  - apps/ios/BuyLedger/Features/Orders/Components/OrderRowView.swift
-  - apps/ios/BuyLedger/Features/Orders/Components/OrderFilterSheet.swift
-  - apps/ios/BuyLedgerUITests/Screens/QuoteScreen.swift
-  - apps/ios/BuyLedgerUITests/Tests/Campaigns/CampaignListTests.swift
-  - apps/ios/BuyLedger/Features/More/MoreView.swift
-  - apps/ios/BuyLedger/Features/Orders/OrderEditView.swift
-  - apps/ios/BuyLedger/Features/App/RootSidebarLayout.swift
-  - apps/ios/BuyLedgerUITests/Tests/Smoke/HarnessSelfCheckTests.swift
-  - apps/ios/BuyLedger/Features/Orders/OrdersView.swift
-  - apps/ios/BuyLedgerAccessibilityIDs/BLAccessibilityID.swift
-  - apps/ios/BuyLedgerUITests/Tests/Orders/OrderCreateTests.swift
-  - apps/ios/BuyLedgerUITests/Tests/Tools/QuoteTests.swift
-  - apps/ios/BuyLedger/Features/Orders/OrdersCompactView.swift
-  - apps/ios/BuyLedger/Core/Testing/BLUITestHarness.swift
-  - apps/ios/BuyLedger/Features/App/RootTab.swift
-  - apps/ios/BuyLedger/Features/Campaigns/CampaignListView.swift
-  - apps/ios/BuyLedger/Features/Settings/SettingsView.swift
-  - apps/ios/BuyLedgerUITests/Tests/Insights/InsightsTests.swift
-  - apps/ios/BuyLedgerUITests/Screens/CampaignsScreen.swift
-  - apps/ios/BuyLedgerUITests/Screens/CampaignDetailScreen.swift
-  - apps/ios/BuyLedgerUITests/Support/Diagnostics.swift
-  - apps/ios/BuyLedgerUITests/Support/LaunchOptions.swift
-  - apps/ios/BuyLedger/Core/Testing/BLUITestDependencyOverrides.swift
-  - apps/ios/BuyLedger/Features/Orders/Components/OrderMergeCandidateSheet.swift
-  - apps/ios/BuyLedgerUITests/Screens/InsightsScreen.swift
-  - apps/ios/BuyLedgerUITests/Screens/OrderEditScreen.swift
-  - apps/ios/BuyLedgerUITests/Screens/PhotoViewerScreen.swift
-  - apps/ios/BuyLedgerUITests/Support/MenuInteraction.swift
-  - apps/ios/BuyLedgerUITests/BuyLedgerUITestsLaunchTests.swift
-  - apps/ios/BuyLedgerUITests/Support/Assertions.swift
-  - apps/ios/BuyLedgerUITests/Screens/DashboardScreen.swift
-  - apps/ios/BuyLedgerUITests/Screens/FxScreen.swift
-  - apps/ios/BuyLedger/Features/Orders/Components/OptionPickerSheet.swift
-  - apps/ios/BuyLedgerUITests/Screens/OrdersScreen.swift
-  - apps/ios/BuyLedgerUITests/Screens/CustomersScreen.swift
-  - apps/ios/BuyLedgerUITests/Screens/RootNavigationScreen.swift
-  - apps/ios/BuyLedgerUITests/Screens/SettingsScreen.swift
-  - apps/ios/BuyLedgerUITests/PhotoViewerPagingTests.swift
-  - apps/ios/BuyLedgerUITests/Tests/Orders/AISummaryTests.swift
-  - apps/ios/BuyLedgerUITests/Tests/Performance/LaunchPerformanceTests.swift
-  - apps/ios/BuyLedger/App/AppLaunchConfigurator.swift
-  - apps/ios/BuyLedger/Features/Insights/InsightsView.swift
-  - apps/ios/BuyLedgerTests/BLAccessibilityIDTests.swift
-  - apps/ios/BuyLedgerUITests/Tests/Orders/OrderDetailTests.swift
-  - apps/ios/BuyLedger.xcodeproj/xcshareddata/xcschemes/BuyLedgerUITests.xcscheme
-  - apps/ios/BuyLedger/Features/AISummary/AISummaryView.swift
-  - apps/ios/BuyLedgerUITests/Screens/OptionPickerScreen.swift
-  - apps/ios/BuyLedger/Shared/DesignSystem/Components/Chips/BLFilterChip.swift
-  - apps/ios/BuyLedgerUITests/Tests/Customers/CustomersTests.swift
-  - apps/ios/README.md
-  - apps/ios/BuyLedger/Core/Testing/BLUITestConfiguration.swift
-  - apps/ios/BuyLedger/Features/Quote/QuoteView.swift
-  - apps/ios/BuyLedger.xcodeproj/project.pbxproj
-  - apps/ios/BuyLedger/Features/App/RootFeature.swift
-  - apps/ios/BuyLedger/Features/FX/FxView.swift
-  - apps/ios/BuyLedgerUITests/Tests/Campaigns/CampaignCrudTests.swift
-  - apps/ios/BuyLedgerUITests/Support/Waiting.swift
-  - apps/ios/BuyLedgerUITests/Tests/Orders/OrderEditDirtyTests.swift
-  - apps/ios/BuyLedgerUITests-Performance.xctestplan
-  - apps/ios/BuyLedgerUITests/Support/AlertInteraction.swift
-  - apps/ios/BuyLedgerUITests/BuyLedgerUITests.swift
-  - apps/ios/BuyLedgerUITests/Support/Scrolling.swift
--->
+
 
 ---
 ### Requirement: Identifier coverage categories
 
-The following categories SHALL carry identifiers: controls without visible text, screen root containers, sheet root containers, alerts together with each of their buttons, empty-state containers, loading containers, load-failure containers together with their retry control, filter chips, rows that merge their children into a single accessibility element, and chart containers together with their primary value element. Navigation bars SHALL NOT be given identifiers, because a SwiftUI navigation bar is not the container the identifier modifier applies to; UI tests SHALL reach a navigation bar through the navigation bar query and confirm the screen through its root identifier instead.
+The following categories SHALL carry identifiers: controls without visible text, screen root containers, sheet root containers, the buttons of an alert that contains a text field, the buttons of the discard confirmation of the lookup name editor, empty-state containers, the loading indicators of the overview, insights, orders list, campaign list, customers, exchange rate and quote screens, load-failure containers together with their retry control, filter chips, rows that merge their children into a single accessibility element, and chart containers together with their primary value element. The buttons of any other alert MAY be left without an identifier; UI tests SHALL reach them by their label only through the shared alert helper of the UI test support layer. Navigation bars SHALL NOT be given identifiers, because a SwiftUI navigation bar is not the container the identifier modifier applies to; UI tests SHALL reach a navigation bar through the navigation bar query and confirm the screen through its root identifier instead.
 
 #### Scenario: Icon-only control is reachable
 
@@ -423,110 +191,11 @@ The following categories SHALL carry identifiers: controls without visible text,
 
 #### Scenario: Alert buttons are addressable
 
-- **WHEN** a destructive confirmation alert is presented
-- **THEN** the alert container, its confirming button, and its cancelling button each carry an identifier
+- **WHEN** the discard confirmation of the lookup name editor is presented
+- **THEN** its confirming button and its cancelling button each carry an identifier
 
 
-<!-- @trace
-source: uitest-foundation
-updated: 2026-07-24
-code:
-  - apps/ios/BuyLedgerUITests/Support/AppNavigator.swift
-  - apps/ios/BuyLedgerUITests/Support/SheetInteraction.swift
-  - apps/ios/BuyLedgerUITests/Support/TextInput.swift
-  - apps/ios/BuyLedger/Features/Campaigns/CampaignFeature.swift
-  - apps/ios/BuyLedger/Shared/DesignSystem/Components/Images/BLPhotoThumbnail.swift
-  - apps/ios/BuyLedger/Features/Campaigns/CampaignEditView.swift
-  - apps/ios/BuyLedger/Core/Testing/BLUITestSeedData.swift
-  - apps/ios/BuyLedger/Shared/DesignSystem/Components/States/BLLoadFailureView.swift
-  - apps/ios/BuyLedgerUITests/Support/BLUITestCase.swift
-  - apps/ios/BuyLedger/App/BuyLedgerApp.swift
-  - apps/ios/BuyLedger/Core/Testing/BLUITestSeedProfile.swift
-  - apps/ios/BuyLedger/Features/Orders/Components/MergePhotoPickerSheet.swift
-  - apps/ios/BuyLedgerUITests/Screens/MergeFlowScreen.swift
-  - apps/ios/BuyLedgerUITests/Screens/AISummaryScreen.swift
-  - apps/ios/BuyLedgerUITests/Support/ValueParsing.swift
-  - apps/ios/BuyLedgerUITests/Tests/Campaigns/CampaignDetailTests.swift
-  - apps/ios/BuyLedgerUITests/Tests/Orders/OrderMergeTests.swift
-  - apps/ios/CLAUDE.md
-  - apps/ios/BuyLedgerUITests.xctestplan
-  - apps/ios/BuyLedgerTests/BLUITestConfigurationTests.swift
-  - apps/ios/BuyLedgerUITests/KeyboardDismissTests.swift
-  - apps/ios/BuyLedgerUITests/Screens/OrderDetailScreen.swift
-  - apps/ios/BuyLedger/Features/Campaigns/CampaignDetailView.swift
-  - apps/ios/BuyLedgerUITests/Screens/Screen.swift
-  - apps/ios/BuyLedgerUITests/Tests/Orders/OrdersListTests.swift
-  - apps/ios/BuyLedger/Features/Customers/CustomersView.swift
-  - apps/ios/BuyLedgerUITests/Tests/Tools/FxTests.swift
-  - apps/ios/BuyLedger/Features/App/RootTabLayout.swift
-  - apps/ios/BuyLedger/Features/Orders/Components/OrderDetailView.swift
-  - apps/ios/BuyLedger/Shared/DesignSystem/Components/Images/BLPhotoViewer.swift
-  - apps/ios/BuyLedgerUITests/Screens/CampaignEditScreen.swift
-  - apps/ios/BuyLedger/Features/Dashboard/DashboardView.swift
-  - apps/ios/BuyLedgerUITests/Tests/Smoke/LaunchSmokeTests.swift
-  - apps/ios/BuyLedger/Features/Orders/Components/OrderRowView.swift
-  - apps/ios/BuyLedger/Features/Orders/Components/OrderFilterSheet.swift
-  - apps/ios/BuyLedgerUITests/Screens/QuoteScreen.swift
-  - apps/ios/BuyLedgerUITests/Tests/Campaigns/CampaignListTests.swift
-  - apps/ios/BuyLedger/Features/More/MoreView.swift
-  - apps/ios/BuyLedger/Features/Orders/OrderEditView.swift
-  - apps/ios/BuyLedger/Features/App/RootSidebarLayout.swift
-  - apps/ios/BuyLedgerUITests/Tests/Smoke/HarnessSelfCheckTests.swift
-  - apps/ios/BuyLedger/Features/Orders/OrdersView.swift
-  - apps/ios/BuyLedgerAccessibilityIDs/BLAccessibilityID.swift
-  - apps/ios/BuyLedgerUITests/Tests/Orders/OrderCreateTests.swift
-  - apps/ios/BuyLedgerUITests/Tests/Tools/QuoteTests.swift
-  - apps/ios/BuyLedger/Features/Orders/OrdersCompactView.swift
-  - apps/ios/BuyLedger/Core/Testing/BLUITestHarness.swift
-  - apps/ios/BuyLedger/Features/App/RootTab.swift
-  - apps/ios/BuyLedger/Features/Campaigns/CampaignListView.swift
-  - apps/ios/BuyLedger/Features/Settings/SettingsView.swift
-  - apps/ios/BuyLedgerUITests/Tests/Insights/InsightsTests.swift
-  - apps/ios/BuyLedgerUITests/Screens/CampaignsScreen.swift
-  - apps/ios/BuyLedgerUITests/Screens/CampaignDetailScreen.swift
-  - apps/ios/BuyLedgerUITests/Support/Diagnostics.swift
-  - apps/ios/BuyLedgerUITests/Support/LaunchOptions.swift
-  - apps/ios/BuyLedger/Core/Testing/BLUITestDependencyOverrides.swift
-  - apps/ios/BuyLedger/Features/Orders/Components/OrderMergeCandidateSheet.swift
-  - apps/ios/BuyLedgerUITests/Screens/InsightsScreen.swift
-  - apps/ios/BuyLedgerUITests/Screens/OrderEditScreen.swift
-  - apps/ios/BuyLedgerUITests/Screens/PhotoViewerScreen.swift
-  - apps/ios/BuyLedgerUITests/Support/MenuInteraction.swift
-  - apps/ios/BuyLedgerUITests/BuyLedgerUITestsLaunchTests.swift
-  - apps/ios/BuyLedgerUITests/Support/Assertions.swift
-  - apps/ios/BuyLedgerUITests/Screens/DashboardScreen.swift
-  - apps/ios/BuyLedgerUITests/Screens/FxScreen.swift
-  - apps/ios/BuyLedger/Features/Orders/Components/OptionPickerSheet.swift
-  - apps/ios/BuyLedgerUITests/Screens/OrdersScreen.swift
-  - apps/ios/BuyLedgerUITests/Screens/CustomersScreen.swift
-  - apps/ios/BuyLedgerUITests/Screens/RootNavigationScreen.swift
-  - apps/ios/BuyLedgerUITests/Screens/SettingsScreen.swift
-  - apps/ios/BuyLedgerUITests/PhotoViewerPagingTests.swift
-  - apps/ios/BuyLedgerUITests/Tests/Orders/AISummaryTests.swift
-  - apps/ios/BuyLedgerUITests/Tests/Performance/LaunchPerformanceTests.swift
-  - apps/ios/BuyLedger/App/AppLaunchConfigurator.swift
-  - apps/ios/BuyLedger/Features/Insights/InsightsView.swift
-  - apps/ios/BuyLedgerTests/BLAccessibilityIDTests.swift
-  - apps/ios/BuyLedgerUITests/Tests/Orders/OrderDetailTests.swift
-  - apps/ios/BuyLedger.xcodeproj/xcshareddata/xcschemes/BuyLedgerUITests.xcscheme
-  - apps/ios/BuyLedger/Features/AISummary/AISummaryView.swift
-  - apps/ios/BuyLedgerUITests/Screens/OptionPickerScreen.swift
-  - apps/ios/BuyLedger/Shared/DesignSystem/Components/Chips/BLFilterChip.swift
-  - apps/ios/BuyLedgerUITests/Tests/Customers/CustomersTests.swift
-  - apps/ios/README.md
-  - apps/ios/BuyLedger/Core/Testing/BLUITestConfiguration.swift
-  - apps/ios/BuyLedger/Features/Quote/QuoteView.swift
-  - apps/ios/BuyLedger.xcodeproj/project.pbxproj
-  - apps/ios/BuyLedger/Features/App/RootFeature.swift
-  - apps/ios/BuyLedger/Features/FX/FxView.swift
-  - apps/ios/BuyLedgerUITests/Tests/Campaigns/CampaignCrudTests.swift
-  - apps/ios/BuyLedgerUITests/Support/Waiting.swift
-  - apps/ios/BuyLedgerUITests/Tests/Orders/OrderEditDirtyTests.swift
-  - apps/ios/BuyLedgerUITests-Performance.xctestplan
-  - apps/ios/BuyLedgerUITests/Support/AlertInteraction.swift
-  - apps/ios/BuyLedgerUITests/BuyLedgerUITests.swift
-  - apps/ios/BuyLedgerUITests/Support/Scrolling.swift
--->
+
 
 ---
 ### Requirement: Single source of identifier constants

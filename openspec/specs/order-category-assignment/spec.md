@@ -107,26 +107,14 @@ code:
 ---
 ### Requirement: Renaming a category cascades into order category lists
 
-When a category is renamed, the system SHALL replace every occurrence of the old name inside each order's category list, in persistence and in the in-memory order copies, within a single update.
+When a category is renamed, the system SHALL replace every occurrence of the old name inside each order's category list, in the same transaction as the category itself, and a screen that shows stored orders SHALL show the new name once it has applied the read that follows the write.
 
 #### Scenario: Cascade rename inside a multi-category order
 
 - **WHEN** the category "beauty" is renamed to "cosmetics" and an order has categories ["beauty", "snacks"]
-- **THEN** that order's categories become ["cosmetics", "snacks"] in both persistence and the in-memory list
+- **THEN** that order's stored categories become ["cosmetics", "snacks"], and the order list shows them once it has applied the read that follows the write
 
-<!-- @trace
-source: add-order-merge
-updated: 2026-06-07
-code:
-  - apps/apple/BuyLedger/Features/Orders/OrdersView.swift
-  - apps/apple/BuyLedger/Features/Orders/OrdersCompactView.swift
-  - apps/apple/BuyLedger/Features/Orders/OrdersMacView.swift
-  - apps/apple/BuyLedgerTests/OrderMergeFeatureTests.swift
-  - apps/apple/BuyLedger/Features/Orders/OrdersFeature.swift
-  - apps/apple/BuyLedger/Features/Orders/Components/OrderRowView.swift
-  - apps/apple/BuyLedger/Features/Orders/Components/OrderMergeCandidateSheet.swift
-  - apps/apple/BuyLedger/Features/Orders/OrderMergeFeature.swift
--->
+
 
 ---
 ### Requirement: The category breakdown is ranked by profit with ties ordered by name
