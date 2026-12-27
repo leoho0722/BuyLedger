@@ -41,6 +41,7 @@ import kotlin.test.assertNull
 import kotlin.test.assertSame
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.first
@@ -146,18 +147,24 @@ class StoreBindingsTest {
         koin.get<CoroutineScope>(environmentScope).cancel()
     }
 
-    /** 驗證共用模組加上平台能力就能建立 AI 摘要的 Store，並經內建金鑰的讀取能力取得金鑰 */
+    /** 驗證共用模組加上平台能力就能建立 AI 摘要的 Store，並經後端的能力取得憑證 */
     @Test
-    fun buildAiSummaryStore_測試容器沒有金鑰_顯示未設定() = runTest {
+    fun buildAiSummaryStore_後端不再提供_顯示不再提供() = runTest {
         // Given
-        val koin = makeKoin(testScheduler)
+        // 憑證的請求也用虛擬時間：在其他執行緒執行時，虛擬時間會直接跳過等待憑證的 20 秒
+        val environment = module {
+            single<CoroutineScope>(environmentScope) {
+                CoroutineScope(SupervisorJob() + StandardTestDispatcher(testScheduler))
+            }
+        }
+        val koin = makeKoin(testScheduler, overrides = listOf(environment))
 
         // When
         val store = koin.buildAiSummaryStore(prompt = "摘要", providerId = "anthropic", model = "model")
         val phase = store.state.first { it.phase != AiSummaryPhase.Streaming }.phase
 
         // Then
-        assertEquals(AiSummaryPhase.Failed(AiSummaryFailure.NotConfigured), phase)
+        assertEquals(AiSummaryPhase.Failed(AiSummaryFailure.NotOffered), phase)
         store.close()
         koin.get<CoroutineScope>(environmentScope).cancel()
     }
@@ -423,12 +430,15 @@ class StoreBindingsTest {
      * 建立共用模組加上平台替身的獨立容器
      *
      * @param scheduler Store 的兩個派送器使用的排程器
+     * @param overrides 最後才加入的模組，取代前面同型別的註冊
      * @return 新的獨立容器
      */
-    private fun makeKoin(scheduler: TestCoroutineScheduler): Koin = makeIsolatedKoin(
-        makeConfiguration(),
-        platformModules = listOf(makePlatformModule(scheduler), makeCapabilityBindings(), capabilityModule()),
-    )
+    private fun makeKoin(scheduler: TestCoroutineScheduler, overrides: List<Module> = emptyList()): Koin =
+        makeIsolatedKoin(
+            makeConfiguration(),
+            platformModules = listOf(makePlatformModule(scheduler), makeCapabilityBindings(), capabilityModule()) +
+                overrides,
+        )
 
     /**
      * 平台模組的替身

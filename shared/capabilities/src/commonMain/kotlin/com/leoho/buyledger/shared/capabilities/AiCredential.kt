@@ -5,7 +5,7 @@ package com.leoho.buyledger.shared.capabilities
  *
  * @property contractValue 後端回應中的寫法
  */
-public enum class AiCredentialType(public val contractValue: String) {
+public enum class AiCredentialType(internal val contractValue: String) {
 
     /** 短效 token，放在 `Authorization: Bearer` 標頭 */
     ACCESS_TOKEN("access_token"),
@@ -15,7 +15,7 @@ public enum class AiCredentialType(public val contractValue: String) {
     ;
 
     /** 後端回應的判讀 */
-    public companion object {
+    internal companion object {
 
         /**
          * 依後端回應中的寫法找出種類
@@ -23,7 +23,7 @@ public enum class AiCredentialType(public val contractValue: String) {
          * @param contractValue 後端回應中的寫法
          * @return 憑證的種類；不認得時為 `null`
          */
-        public fun find(contractValue: String): AiCredentialType? =
+        fun find(contractValue: String): AiCredentialType? =
             entries.firstOrNull { it.contractValue == contractValue }
     }
 }
@@ -36,15 +36,23 @@ public enum class AiCredentialType(public val contractValue: String) {
  */
 public data class AiCredential(val type: AiCredentialType, val secret: SecretText)
 
-/** 向 [IssuedAiCredentialSource] 取得憑證的結果 */
+/** 憑證的來源，決定被供應商拒絕時怎麼處理 */
+public enum class AiCredentialOrigin {
+
+    /** 後端發放，可以換一個新的 */
+    ISSUED,
+}
+
+/** 取得憑證的結果 */
 public sealed interface AiCredentialResult {
 
     /**
      * 有可以使用的憑證
      *
      * @property credential 憑證
+     * @property origin 憑證的來源
      */
-    public data class Available(val credential: AiCredential) : AiCredentialResult
+    public data class Available(val credential: AiCredential, val origin: AiCredentialOrigin) : AiCredentialResult
 
     /** 後端不再對這個版本的 App 提供，重試也不會成功 */
     public data object NotOffered : AiCredentialResult

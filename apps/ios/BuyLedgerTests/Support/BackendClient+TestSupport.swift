@@ -5,10 +5,21 @@
 //  Created by Leo Ho on 2026/12/26.
 //
 
-import CryptoKit
 import Foundation
 
 @testable import BuyLedger
+
+// MARK: - Nested Types
+
+private extension BackendClient {
+
+    /// 憑證請求中測試要記錄的欄位
+    struct PublicKeyRequest: Decodable {
+
+        /// 加密憑證使用的公鑰
+        let publicKey: Data
+    }
+}
 
 // MARK: - Computed Properties
 
@@ -32,61 +43,25 @@ extension BackendClient {
     ///
     /// - Parameters:
     ///   - credential: 要發放的假憑證
+    ///   - type: 憑證種類
     ///   - publicKeys: 依序記錄收到的公鑰
     /// - Returns: 不連線的用戶端
     static func issuing(
         _ credential: String,
+        type: String = "api_key",
         recording publicKeys: LockedValue<[Data]> = LockedValue([])
     ) -> Self {
         Self(
             respond: { route throws(APIError) in
+                let body = route.body ?? Data()
                 do {
-                    let request = try JSONDecoder().decode(
-                        CredentialRequest.self,
-                        from: route.body ?? Data()
-                    )
+                    let request = try JSONDecoder().decode(PublicKeyRequest.self, from: body)
                     publicKeys.withValue { $0.append(request.publicKey) }
-                    var sender = try HPKE.Sender(
-                        recipientKey: Curve25519.KeyAgreement.PublicKey(
-                            rawRepresentation: request.publicKey
-                        ),
-                        ciphersuite: HPKE.Ciphersuite(
-                            kem: .Curve25519_HKDF_SHA256,
-                            kdf: .HKDF_SHA256,
-                            aead: .AES_GCM_256
-                        ),
-                        info: Data("buyledger/v1/ai-credentials/\(request.provider)".utf8)
-                    )
-                    let ciphertext = try sender.seal(Data(credential.utf8))
-                    let sealedKey = (sender.encapsulatedKey + ciphertext).base64EncodedString()
-                    return BackendResponse(
-                        statusCode: 200,
-                        body: Data(
-                            #"""
-                            {"provider":"\#(request.provider)","credentialType":"api_key",\#
-                            "sealedKey":"\#(sealedKey)","expiresAfter":3540}
-                            """#.utf8
-                        )
-                    )
                 } catch {
                     throw .decoding(underlying: error as NSError)
                 }
+                return try Self.makeCredentialResponse(to: body, credential: credential, type: type)
             }
         )
-    }
-}
-
-// MARK: - Nested Types
-
-private extension BackendClient {
-
-    /// 後端讀到的憑證請求
-    struct CredentialRequest: Decodable {
-
-        /// 供應商代碼
-        let provider: String
-
-        /// 加密憑證使用的公鑰
-        let publicKey: Data
     }
 }

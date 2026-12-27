@@ -172,7 +172,27 @@ struct SnapshotSharedTests {
         // Given
         let viewState = AISummaryViewState(
             summaryText: "",
-            phase: .failed(message: "ai.summary.message.summaryFailedTry")
+            phase: .failed(message: "ai.summary.message.summaryFailedTry", canRetry: true)
+        )
+
+        // When
+        let view = AISummaryView(viewState: viewState, send: { _ in })
+            .environment(\.locale, AppLanguage.traditionalChinese.locale)
+            .frame(width: 393, height: 852)
+
+        // Then
+        assertSnapshot(of: view, as: .image(drawHierarchyInKeyWindow: true))
+    }
+
+    /// 驗證後端不再提供 AI 總結時只顯示說明，沒有重試鈕，畫面符合基準圖
+    ///
+    /// - Note: 尺寸為 iPhone 直向 393 × 852
+    @Test
+    func aiSummaryView_不再提供_沒有重試鈕() {
+        // Given
+        let viewState = AISummaryViewState(
+            summaryText: "",
+            phase: .failed(message: "ai.summary.message.summariesUnavailable", canRetry: false)
         )
 
         // When

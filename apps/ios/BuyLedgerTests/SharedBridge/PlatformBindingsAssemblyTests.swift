@@ -101,7 +101,7 @@ struct PlatformBindingsAssemblyTests {
         #expect(paths.events == ["/v1/ai-credentials", "/v1/ai-models"])
     }
 
-    /// 驗證 AI 摘要與內建金鑰的能力呼叫交給組裝的服務與設定來源
+    /// 驗證 AI 摘要與內建金鑰的能力呼叫交給組裝的服務與設定來源，摘要使用請求帶的憑證
     ///
     /// - Throws: 能力呼叫失敗時丟出錯誤
     @Test("AI 摘要與內建金鑰呼叫交給組裝的服務與設定來源")
@@ -109,12 +109,14 @@ struct PlatformBindingsAssemblyTests {
         // Given
         let configurationStore = MockAppConfigurationStore()
         configurationStore.stringResult = ["ANTHROPIC_API_KEY": "sk-test"]
+        let credentials = LockedValue<[AISummaryCredential]>([])
         var platform = AppPlatform.unset
         platform.appConfigurationStore = configurationStore
         platform.aiSummaryService = AISummaryService(
-            streamSummary: { _, _, _, apiKey in
-                AsyncThrowingStream { continuation in
-                    continuation.yield(apiKey)
+            streamSummary: { _, _, _, credential in
+                credentials.withValue { $0.append(credential) }
+                return AsyncThrowingStream { continuation in
+                    continuation.yield("第一段")
                     continuation.finish()
                 }
             }
@@ -130,7 +132,10 @@ struct PlatformBindingsAssemblyTests {
                 prompt: "整理訂單",
                 providerId: "anthropic",
                 model: "claude-haiku-5-5",
-                apiKey: secret
+                credential: SharedCapabilities.AiCredential(
+                    type: .ACCESS_TOKEN,
+                    secret: SharedCapabilities.SecretText(value: "fake-credential")
+                )
             ),
             emitter: emitter
         )
@@ -138,7 +143,8 @@ struct PlatformBindingsAssemblyTests {
         // Then
         #expect(generator.isAvailable())
         #expect(secret.reveal() == "sk-test")
-        #expect(emitter.received == ["sk-test"])
+        #expect(emitter.received == ["第一段"])
+        #expect(credentials.value == [.accessToken("fake-credential")])
     }
 
     /// 驗證偏好儲存的能力讀寫交給組裝的儲存，並回報 `UserDefaults` 的變更

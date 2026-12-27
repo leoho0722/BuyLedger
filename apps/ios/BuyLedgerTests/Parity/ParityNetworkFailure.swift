@@ -46,10 +46,10 @@ extension ParityNetworkFailure {
         /// 配額用盡
         case quotaExceeded
 
-        /// 沒有金鑰或金鑰無效
+        /// 沒有憑證，或憑證無效、過期
         case invalidKey
 
-        /// 金鑰有效，但沒有使用服務的權限
+        /// 憑證有效，但沒有使用服務的權限
         case permissionDenied
 
         /// 後端無法確認請求來自沒有被改過的 App

@@ -1,10 +1,14 @@
 package com.leoho.buyledger.shared.presentation.aisummary
 
+import com.leoho.buyledger.shared.capabilities.AiCredential
+import com.leoho.buyledger.shared.capabilities.AiCredentialOrigin
 import com.leoho.buyledger.shared.capabilities.AiCredentialResolver
+import com.leoho.buyledger.shared.capabilities.AiCredentialResult
 import com.leoho.buyledger.shared.capabilities.AiSummaryEvent
 import com.leoho.buyledger.shared.capabilities.AiSummaryGenerator
 import com.leoho.buyledger.shared.capabilities.AiSummaryRequest
 import com.leoho.buyledger.shared.capabilities.AiSummaryResult
+import com.leoho.buyledger.shared.capabilities.NetworkFailure
 import com.leoho.buyledger.shared.capabilities.summaryEvents
 import com.leoho.buyledger.shared.coremodel.trimmedWhitespace
 import com.leoho.buyledger.shared.presentation.Effect
@@ -19,8 +23,11 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.withTimeoutOrNull
 
-/** 一次摘要從送出請求到結束的時間上限 */
+/** 一次請求從送出到結束的時間上限 */
 private val TIME_LIMIT: Duration = 30.seconds
+
+/** 供應商拒絕憑證 */
+private val REJECTED: AiSummaryIntent = SummaryFailed(AiSummaryFailure.Service(NetworkFailure.InvalidKey))
 
 /** AI 摘要畫面副作用的鍵 */
 internal enum class AiSummaryEffectKey : EffectKey {
@@ -32,10 +39,10 @@ internal enum class AiSummaryEffectKey : EffectKey {
 /**
  * AI 摘要畫面的邏輯：向供應商要求摘要，累加收到的文字，並決定完成、截斷或失敗
  *
- * 摘要指令只留在這裡，金鑰只留在一次請求裡，兩者都不進入狀態、意圖與紀錄
+ * 摘要指令只留在這裡，憑證只留在一次請求裡，兩者都不進入狀態、意圖與紀錄
  *
  * @property generator 產生摘要的平台能力
- * @property credentials 供應商的金鑰
+ * @property credentials 決定要用哪一個憑證
  * @property prompt 已組好的摘要指令
  * @property providerId 供應商代碼
  * @property model 供應商的模型名稱
@@ -68,6 +75,7 @@ internal class AiSummaryReducer(
     ): Next<AiSummaryState, AiSummaryIntent, AiSummaryOutput> = when (intent) {
         Started, AiSummaryIntent.RetryRequested -> Next(initialState(), effects = listOf(streamSummary()))
         is SummaryTextReceived -> Next(state.copy(summaryText = state.summaryText + intent.text))
+        SummaryRestarted -> Next(state.copy(summaryText = ""))
         is SummaryFinished -> Next(state.copy(phase = AiSummaryPhase.Finished(intent.isTruncated)))
         is SummaryFailed -> Next(state.copy(phase = AiSummaryPhase.Failed(intent.reason)))
         AiSummaryIntent.CloseTapped -> Next(
@@ -85,7 +93,7 @@ internal class AiSummaryReducer(
     private fun streamSummary(): Effect<AiSummaryIntent> = Effect.Run<AiSummaryIntent>(
         key = AiSummaryEffectKey.STREAM_SUMMARY,
         cancelInFlight = true,
-        failureIntent = SummaryFailed(AiSummaryFailure.Unknown),
+        failureIntent = SummaryFailed(AiSummaryFailure.Service(NetworkFailure.Unclassified)),
     ) {
         val ending = requestSummary()
         if (ending is SummaryFailed) reportLoadFailure(faultCode(ending.reason))
@@ -93,16 +101,54 @@ internal class AiSummaryReducer(
     }
 
     /**
-     * 讀取金鑰並送出請求，把收到的文字逐段回報
-     *
-     * 達到時間上限時取消產生器，等它返回後才有結果
+     * 取得憑證後產生摘要；發放的憑證被拒絕時換新並重做一次
      *
      * @return 完成、截斷或失敗的意圖，由呼叫端回報
      * @throws CancellationException 副作用被取消時
      */
     private suspend fun EffectScope<AiSummaryIntent>.requestSummary(): AiSummaryIntent {
-        val apiKey = credentials.resolve(providerId) ?: return SummaryFailed(AiSummaryFailure.NotConfigured)
-        val request = AiSummaryRequest(prompt = prompt, providerId = providerId, model = model, apiKey = apiKey)
+        val first = when (val result = credentials.resolve(providerId)) {
+            is AiCredentialResult.Available -> result
+            AiCredentialResult.NotOffered -> return SummaryFailed(AiSummaryFailure.NotOffered)
+            is AiCredentialResult.Failed -> return SummaryFailed(AiSummaryFailure.Service(result.failure))
+        }
+        val ending = streamOnce(first.credential)
+        if (ending != REJECTED) return ending
+        return when (first.origin) {
+            AiCredentialOrigin.ISSUED -> repeatWithNewCredential(rejected = first.credential)
+        }
+    }
+
+    /**
+     * 換一個新的憑證並重做一次；新的也被拒絕時捨棄它，不再換新
+     *
+     * @param rejected 被供應商拒絕的憑證
+     * @return 完成、截斷或失敗的意圖
+     * @throws CancellationException 副作用被取消時
+     */
+    private suspend fun EffectScope<AiSummaryIntent>.repeatWithNewCredential(rejected: AiCredential): AiSummaryIntent {
+        val replacement = when (val result = credentials.replaceIssued(providerId, rejected)) {
+            is AiCredentialResult.Available -> result.credential
+            AiCredentialResult.NotOffered -> return SummaryFailed(AiSummaryFailure.NotOffered)
+            is AiCredentialResult.Failed -> return SummaryFailed(AiSummaryFailure.Service(result.failure))
+        }
+        emit(SummaryRestarted)
+        val ending = streamOnce(replacement)
+        if (ending == REJECTED) credentials.discardIssued(providerId, replacement)
+        return ending
+    }
+
+    /**
+     * 送出一次請求，把收到的文字逐段回報；時間上限從這裡開始計算，不含等待憑證的時間
+     *
+     * 達到時間上限時取消產生器，等它返回後才有結果
+     *
+     * @param credential 這次請求使用的憑證
+     * @return 完成、截斷或失敗的意圖；憑證被拒絕時是 [REJECTED]
+     * @throws CancellationException 副作用被取消時
+     */
+    private suspend fun EffectScope<AiSummaryIntent>.streamOnce(credential: AiCredential): AiSummaryIntent {
+        val request = AiSummaryRequest(prompt, providerId, model, credential)
 
         var hasContent = false
         val result = withTimeoutOrNull(TIME_LIMIT) {
@@ -128,7 +174,6 @@ internal class AiSummaryReducer(
                     SummaryFailed(AiSummaryFailure.EmptySummary)
                 }
             is AiSummaryResult.Failed -> SummaryFailed(AiSummaryFailure.Service(result.failure))
-            AiSummaryResult.UnknownFailure -> SummaryFailed(AiSummaryFailure.Unknown)
         }
     }
 

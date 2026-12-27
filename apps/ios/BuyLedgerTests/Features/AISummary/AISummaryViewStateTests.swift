@@ -73,7 +73,7 @@ struct AISummaryViewStateTests {
     }
 
     // spectra-scenario: network-error-handling / User-facing text is unaffected by the wrapped error
-    /// 驗證每一種失敗類別都對映成對應的文字 (key 與中英文字)，已收到的文字保留
+    /// 驗證每一種失敗類別都對映成對應的文字 (key 與中英文字)，已收到的文字保留；只有不再提供時沒有重試
     ///
     /// - Parameter scenario: 失敗類別與預期的訊息
     /// - Throws: 對映結果不是失敗時由 `#require` 丟出測試失敗
@@ -91,10 +91,11 @@ struct AISummaryViewStateTests {
         let viewState = AISummaryViewState(state)
 
         // Then
-        let message = try #require(failureMessage(of: viewState))
+        let (message, canRetry) = try #require(failure(of: viewState))
         #expect(message.key == scenario.expectedKey)
         #expect(AppLanguage.traditionalChinese.resolve(message) == scenario.expectedChineseText)
         #expect(AppLanguage.english.resolve(message) == scenario.expectedEnglishText)
+        #expect(canRetry == scenario.expectedCanRetry)
         #expect(viewState.summaryText == "部分內容")
         #expect(!viewState.isFinished)
         #expect(viewState.truncationMessage == nil)
@@ -108,13 +109,13 @@ extension AISummaryViewStateTests {
     /// 產生摘要失敗的類別與預期顯示的文字
     enum FailureScenario: CaseIterable, Sendable {
 
-        /// 沒有設定 API 金鑰
-        case notConfigured
+        /// 後端不再對這個版本的 App 提供
+        case notOffered
 
-        /// 金鑰無效
+        /// 憑證無效
         case invalidKey
 
-        /// 金鑰有效但沒有權限
+        /// 憑證有效但沒有權限
         case permissionDenied
 
         /// 後端無法確認請求來自沒有被改過的 App
@@ -144,11 +145,8 @@ extension AISummaryViewStateTests {
         /// 結束時沒有任何可顯示的內容
         case emptySummary
 
-        /// 平台回報約定以外的失敗
+        /// 不是供應商、後端或網路回報的失敗
         case unclassified
-
-        /// 產生摘要的過程中無法分類的失敗
-        case unknown
     }
 }
 
@@ -157,8 +155,8 @@ private extension AISummaryViewStateTests.FailureScenario {
     /// 預期訊息在 String Catalog 的 key
     var expectedKey: String {
         switch self {
-        case .notConfigured:
-            "ai.summary.message.aiSummariesSet"
+        case .notOffered:
+            "ai.summary.message.summariesUnavailable"
 
         case .invalidKey, .permissionDenied:
             "ai.summary.message.aiServiceAuthentication"
@@ -181,7 +179,7 @@ private extension AISummaryViewStateTests.FailureScenario {
         case .invalidRequest, .refused:
             "ai.summary.message.serviceErrorCode"
 
-        case .emptySummary, .unclassified, .unknown:
+        case .emptySummary, .unclassified:
             "ai.summary.message.summaryFailedTry"
         }
     }
@@ -189,8 +187,8 @@ private extension AISummaryViewStateTests.FailureScenario {
     /// 預期的正體中文訊息
     var expectedChineseText: String {
         switch self {
-        case .notConfigured:
-            "AI 總結尚未完成設定，目前無法使用。"
+        case .notOffered:
+            "目前無法使用總結功能。"
 
         case .invalidKey, .permissionDenied:
             "AI 服務驗證失敗，目前無法使用總結功能。"
@@ -219,7 +217,7 @@ private extension AISummaryViewStateTests.FailureScenario {
         case .refused:
             "服務發生錯誤 (refused)，請稍後再試。"
 
-        case .emptySummary, .unclassified, .unknown:
+        case .emptySummary, .unclassified:
             "總結失敗，請稍後再試。"
         }
     }
@@ -227,8 +225,8 @@ private extension AISummaryViewStateTests.FailureScenario {
     /// 預期的英文訊息
     var expectedEnglishText: String {
         switch self {
-        case .notConfigured:
-            "AI summaries are not set up yet and cannot be used right now."
+        case .notOffered:
+            "Summaries are unavailable right now."
 
         case .invalidKey, .permissionDenied:
             "AI service authentication failed; summaries are unavailable right now."
@@ -257,9 +255,14 @@ private extension AISummaryViewStateTests.FailureScenario {
         case .refused:
             "The service returned an error (refused). Try again later."
 
-        case .emptySummary, .unclassified, .unknown:
+        case .emptySummary, .unclassified:
             "The summary failed. Try again later."
         }
+    }
+
+    /// 預期是否提供重試
+    var expectedCanRetry: Bool {
+        self != .notOffered
     }
 }
 
@@ -288,8 +291,8 @@ private extension AISummaryViewStateTests {
         for scenario: FailureScenario
     ) -> any SharedPresentation.aisummary.AiSummaryFailure {
         switch scenario {
-        case .notConfigured:
-            return SharedPresentation.aisummary.AiSummaryFailure.NotConfigured.shared
+        case .notOffered:
+            return SharedPresentation.aisummary.AiSummaryFailure.NotOffered.shared
 
         case .invalidKey:
             return makeServiceFailure(SharedCapabilities.NetworkFailure.InvalidKey.shared)
@@ -330,9 +333,6 @@ private extension AISummaryViewStateTests {
 
         case .unclassified:
             return makeServiceFailure(SharedCapabilities.NetworkFailure.Unclassified.shared)
-
-        case .unknown:
-            return SharedPresentation.aisummary.AiSummaryFailure.Unknown.shared
         }
     }
 
@@ -346,14 +346,16 @@ private extension AISummaryViewStateTests {
         SharedPresentation.aisummary.AiSummaryFailure.Service(failure: failure)
     }
 
-    /// 取出失敗畫面顯示的文字
+    /// 取出失敗畫面顯示的內容
     ///
     /// - Parameter viewState: 畫面顯示的值
-    /// - Returns: 失敗的文字，沒有失敗時是 `nil`
-    func failureMessage(of viewState: AISummaryViewState) -> LocalizedStringResource? {
-        guard case .failed(let message) = viewState.phase else {
+    /// - Returns: 失敗的文字與是否提供重試，沒有失敗時是 `nil`
+    func failure(
+        of viewState: AISummaryViewState
+    ) -> (message: LocalizedStringResource, canRetry: Bool)? {
+        guard case .failed(let message, let canRetry) = viewState.phase else {
             return nil
         }
-        return message
+        return (message, canRetry)
     }
 }

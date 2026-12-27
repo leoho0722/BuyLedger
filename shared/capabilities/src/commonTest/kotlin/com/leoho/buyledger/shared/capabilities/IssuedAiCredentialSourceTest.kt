@@ -642,7 +642,7 @@ class IssuedAiCredentialSourceTest {
     private fun makeAvailable(
         secret: String,
         type: AiCredentialType = AiCredentialType.ACCESS_TOKEN,
-    ): AiCredentialResult = AiCredentialResult.Available(makeCredential(secret, type))
+    ): AiCredentialResult = AiCredentialResult.Available(makeCredential(secret, type), AiCredentialOrigin.ISSUED)
 
     /** 測試共用的固定值 */
     private companion object {

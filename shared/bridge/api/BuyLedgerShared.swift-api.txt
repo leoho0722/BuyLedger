@@ -141,10 +141,6 @@ public final class _ExportedKotlinPackages_com_leoho_buyledger_shared_capabiliti
     public func copy(failure: any ExportedKotlinPackages.com.leoho.buyledger.shared.capabilities.NetworkFailure) -> BuyLedgerSharedCapabilities._ExportedKotlinPackages_com_leoho_buyledger_shared_capabilities_AiSummaryResult_Failed
     public func sealedType() -> ExportedKotlinPackages.com.leoho.buyledger.shared.capabilities.AiSummaryResult_SealedType
 }
-public final class _ExportedKotlinPackages_com_leoho_buyledger_shared_capabilities_AiSummaryResult_UnknownFailure: KotlinRuntime.KotlinBase, ExportedKotlinPackages.com.leoho.buyledger.shared.capabilities.AiSummaryResult, ExportedKotlinPackages.com.leoho.buyledger.shared.capabilities.__AiSummaryResult {
-    public static var shared: BuyLedgerSharedCapabilities._ExportedKotlinPackages_com_leoho_buyledger_shared_capabilities_AiSummaryResult_UnknownFailure { get }
-    public func sealedType() -> ExportedKotlinPackages.com.leoho.buyledger.shared.capabilities.AiSummaryResult_SealedType
-}
 public final class _ExportedKotlinPackages_com_leoho_buyledger_shared_capabilities_CalendarReminderCreation_Created: KotlinRuntime.KotlinBase, ExportedKotlinPackages.com.leoho.buyledger.shared.capabilities.CalendarReminderCreation, ExportedKotlinPackages.com.leoho.buyledger.shared.capabilities.__CalendarReminderCreation {
     public var eventIdentifier: Swift.String { get }
     public init(eventIdentifier: Swift.String)
@@ -279,9 +275,6 @@ public struct _ExportedKotlinPackages_com_leoho_buyledger_shared_capabilities_Ai
 public struct _ExportedKotlinPackages_com_leoho_buyledger_shared_capabilities_AiSummaryResult_Failed_SealedType: KotlinRuntimeSupport.SealedType {
     public let value: BuyLedgerSharedCapabilities._ExportedKotlinPackages_com_leoho_buyledger_shared_capabilities_AiSummaryResult_Failed
 }
-public struct _ExportedKotlinPackages_com_leoho_buyledger_shared_capabilities_AiSummaryResult_UnknownFailure_SealedType: KotlinRuntimeSupport.SealedType {
-    public let value: BuyLedgerSharedCapabilities._ExportedKotlinPackages_com_leoho_buyledger_shared_capabilities_AiSummaryResult_UnknownFailure
-}
 public struct _ExportedKotlinPackages_com_leoho_buyledger_shared_capabilities_CalendarReminderCreation_Created_SealedType: KotlinRuntimeSupport.SealedType {
     public let value: BuyLedgerSharedCapabilities._ExportedKotlinPackages_com_leoho_buyledger_shared_capabilities_CalendarReminderCreation_Created
 }
@@ -384,10 +377,8 @@ extension ExportedKotlinPackages.com.leoho.buyledger.shared.capabilities.AiSumma
 extension ExportedKotlinPackages.com.leoho.buyledger.shared.capabilities.AiSummaryResult {
     public typealias Completed = BuyLedgerSharedCapabilities._ExportedKotlinPackages_com_leoho_buyledger_shared_capabilities_AiSummaryResult_Completed
     public typealias Failed = BuyLedgerSharedCapabilities._ExportedKotlinPackages_com_leoho_buyledger_shared_capabilities_AiSummaryResult_Failed
-    public typealias UnknownFailure = BuyLedgerSharedCapabilities._ExportedKotlinPackages_com_leoho_buyledger_shared_capabilities_AiSummaryResult_UnknownFailure
     public typealias _ExportedKotlinPackages_com_leoho_buyledger_shared_capabilities_AiSummaryResult_Completed_SealedType = BuyLedgerSharedCapabilities._ExportedKotlinPackages_com_leoho_buyledger_shared_capabilities_AiSummaryResult_Completed_SealedType
     public typealias _ExportedKotlinPackages_com_leoho_buyledger_shared_capabilities_AiSummaryResult_Failed_SealedType = BuyLedgerSharedCapabilities._ExportedKotlinPackages_com_leoho_buyledger_shared_capabilities_AiSummaryResult_Failed_SealedType
-    public typealias _ExportedKotlinPackages_com_leoho_buyledger_shared_capabilities_AiSummaryResult_UnknownFailure_SealedType = BuyLedgerSharedCapabilities._ExportedKotlinPackages_com_leoho_buyledger_shared_capabilities_AiSummaryResult_UnknownFailure_SealedType
 }
 extension ExportedKotlinPackages.com.leoho.buyledger.shared.capabilities.AppEnvironmentEventEmitter where Self : ExportedKotlinPackages.com.leoho.buyledger.shared.capabilities.__AppEnvironmentEventEmitter {
     public func emit(event: ExportedKotlinPackages.com.leoho.buyledger.shared.capabilities.AppEnvironmentEvent) -> Swift.Void
@@ -525,6 +516,14 @@ extension ExportedKotlinPackages.com.leoho.buyledger.shared.capabilities {
         case notOffered(BuyLedgerSharedCapabilities._ExportedKotlinPackages_com_leoho_buyledger_shared_capabilities_AiCredentialIssueResult_NotOffered_SealedType)
         public var value: ExportedKotlinPackages.com.leoho.buyledger.shared.capabilities.AiCredentialIssueResult { get }
     }
+    public enum AiCredentialType: KotlinRuntimeSupport._KotlinBridgeable, Swift.CaseIterable, Swift.LosslessStringConvertible, Swift.RawRepresentable {
+        case ACCESS_TOKEN
+        case API_KEY
+        public var description: Swift.String { get }
+        public var rawValue: Swift.Int32 { get }
+        public init?(_ description: Swift.String)
+        public init?(rawValue: Swift.Int32)
+    }
     public enum AiModelMenuResult_SealedType: KotlinRuntimeSupport.SealedType {
         case failed(BuyLedgerSharedCapabilities._ExportedKotlinPackages_com_leoho_buyledger_shared_capabilities_AiModelMenuResult_Failed_SealedType)
         case success(BuyLedgerSharedCapabilities._ExportedKotlinPackages_com_leoho_buyledger_shared_capabilities_AiModelMenuResult_Success_SealedType)
@@ -533,7 +532,6 @@ extension ExportedKotlinPackages.com.leoho.buyledger.shared.capabilities {
     public enum AiSummaryResult_SealedType: KotlinRuntimeSupport.SealedType {
         case completed(BuyLedgerSharedCapabilities._ExportedKotlinPackages_com_leoho_buyledger_shared_capabilities_AiSummaryResult_Completed_SealedType)
         case failed(BuyLedgerSharedCapabilities._ExportedKotlinPackages_com_leoho_buyledger_shared_capabilities_AiSummaryResult_Failed_SealedType)
-        case unknownFailure(BuyLedgerSharedCapabilities._ExportedKotlinPackages_com_leoho_buyledger_shared_capabilities_AiSummaryResult_UnknownFailure_SealedType)
         public var value: ExportedKotlinPackages.com.leoho.buyledger.shared.capabilities.AiSummaryResult { get }
     }
     public enum AppEnvironmentEvent: KotlinRuntimeSupport._KotlinBridgeable, Swift.CaseIterable, Swift.LosslessStringConvertible, Swift.RawRepresentable {
@@ -821,6 +819,12 @@ extension ExportedKotlinPackages.com.leoho.buyledger.shared.capabilities {
     }
     public protocol __SystemSettingsOpener: KotlinRuntimeSupport._KotlinBridgeable {
     }
+    public final class AiCredential: KotlinRuntime.KotlinBase {
+        public var secret: ExportedKotlinPackages.com.leoho.buyledger.shared.capabilities.SecretText { get }
+        public var type: ExportedKotlinPackages.com.leoho.buyledger.shared.capabilities.AiCredentialType { get }
+        public init(type: ExportedKotlinPackages.com.leoho.buyledger.shared.capabilities.AiCredentialType, secret: ExportedKotlinPackages.com.leoho.buyledger.shared.capabilities.SecretText)
+        public func copy(type: ExportedKotlinPackages.com.leoho.buyledger.shared.capabilities.AiCredentialType, secret: ExportedKotlinPackages.com.leoho.buyledger.shared.capabilities.SecretText) -> ExportedKotlinPackages.com.leoho.buyledger.shared.capabilities.AiCredential
+    }
     public final class AiMenuModel: KotlinRuntime.KotlinBase {
         public var id: Swift.String { get }
         public var name: Swift.String { get }
@@ -835,12 +839,12 @@ extension ExportedKotlinPackages.com.leoho.buyledger.shared.capabilities {
         public func copy(id: Swift.String, defaultModel: Swift.String, models: [ExportedKotlinPackages.com.leoho.buyledger.shared.capabilities.AiMenuModel]) -> ExportedKotlinPackages.com.leoho.buyledger.shared.capabilities.AiMenuProvider
     }
     public final class AiSummaryRequest: KotlinRuntime.KotlinBase {
-        public var apiKey: ExportedKotlinPackages.com.leoho.buyledger.shared.capabilities.SecretText { get }
+        public var credential: ExportedKotlinPackages.com.leoho.buyledger.shared.capabilities.AiCredential { get }
         public var model: Swift.String { get }
         public var prompt: Swift.String { get }
         public var providerId: Swift.String { get }
-        public init(prompt: Swift.String, providerId: Swift.String, model: Swift.String, apiKey: ExportedKotlinPackages.com.leoho.buyledger.shared.capabilities.SecretText)
-        public func copy(prompt: Swift.String, providerId: Swift.String, model: Swift.String, apiKey: ExportedKotlinPackages.com.leoho.buyledger.shared.capabilities.SecretText) -> ExportedKotlinPackages.com.leoho.buyledger.shared.capabilities.AiSummaryRequest
+        public init(prompt: Swift.String, providerId: Swift.String, model: Swift.String, credential: ExportedKotlinPackages.com.leoho.buyledger.shared.capabilities.AiCredential)
+        public func copy(prompt: Swift.String, providerId: Swift.String, model: Swift.String, credential: ExportedKotlinPackages.com.leoho.buyledger.shared.capabilities.AiCredential) -> ExportedKotlinPackages.com.leoho.buyledger.shared.capabilities.AiSummaryRequest
     }
     public final class CalendarReminder: KotlinRuntime.KotlinBase {
         public var alarmMinuteOfDay: Swift.Int32 { get }
@@ -2858,18 +2862,14 @@ public final class _ExportedKotlinPackages_com_leoho_buyledger_shared_presentati
     public static var shared: BuyLedgerSharedPresentation._ExportedKotlinPackages_com_leoho_buyledger_shared_presentation_aisummary_AiSummaryFailure_EmptySummary { get }
     public func sealedType() -> ExportedKotlinPackages.com.leoho.buyledger.shared.presentation.aisummary.AiSummaryFailure_SealedType
 }
-public final class _ExportedKotlinPackages_com_leoho_buyledger_shared_presentation_aisummary_AiSummaryFailure_NotConfigured: KotlinRuntime.KotlinBase, ExportedKotlinPackages.com.leoho.buyledger.shared.presentation.aisummary.AiSummaryFailure, ExportedKotlinPackages.com.leoho.buyledger.shared.presentation.aisummary.__AiSummaryFailure {
-    public static var shared: BuyLedgerSharedPresentation._ExportedKotlinPackages_com_leoho_buyledger_shared_presentation_aisummary_AiSummaryFailure_NotConfigured { get }
+public final class _ExportedKotlinPackages_com_leoho_buyledger_shared_presentation_aisummary_AiSummaryFailure_NotOffered: KotlinRuntime.KotlinBase, ExportedKotlinPackages.com.leoho.buyledger.shared.presentation.aisummary.AiSummaryFailure, ExportedKotlinPackages.com.leoho.buyledger.shared.presentation.aisummary.__AiSummaryFailure {
+    public static var shared: BuyLedgerSharedPresentation._ExportedKotlinPackages_com_leoho_buyledger_shared_presentation_aisummary_AiSummaryFailure_NotOffered { get }
     public func sealedType() -> ExportedKotlinPackages.com.leoho.buyledger.shared.presentation.aisummary.AiSummaryFailure_SealedType
 }
 public final class _ExportedKotlinPackages_com_leoho_buyledger_shared_presentation_aisummary_AiSummaryFailure_Service: KotlinRuntime.KotlinBase, ExportedKotlinPackages.com.leoho.buyledger.shared.presentation.aisummary.AiSummaryFailure, ExportedKotlinPackages.com.leoho.buyledger.shared.presentation.aisummary.__AiSummaryFailure {
     public var failure: any ExportedKotlinPackages.com.leoho.buyledger.shared.capabilities.NetworkFailure { get }
     public init(failure: any ExportedKotlinPackages.com.leoho.buyledger.shared.capabilities.NetworkFailure)
     public func copy(failure: any ExportedKotlinPackages.com.leoho.buyledger.shared.capabilities.NetworkFailure) -> BuyLedgerSharedPresentation._ExportedKotlinPackages_com_leoho_buyledger_shared_presentation_aisummary_AiSummaryFailure_Service
-    public func sealedType() -> ExportedKotlinPackages.com.leoho.buyledger.shared.presentation.aisummary.AiSummaryFailure_SealedType
-}
-public final class _ExportedKotlinPackages_com_leoho_buyledger_shared_presentation_aisummary_AiSummaryFailure_Unknown: KotlinRuntime.KotlinBase, ExportedKotlinPackages.com.leoho.buyledger.shared.presentation.aisummary.AiSummaryFailure, ExportedKotlinPackages.com.leoho.buyledger.shared.presentation.aisummary.__AiSummaryFailure {
-    public static var shared: BuyLedgerSharedPresentation._ExportedKotlinPackages_com_leoho_buyledger_shared_presentation_aisummary_AiSummaryFailure_Unknown { get }
     public func sealedType() -> ExportedKotlinPackages.com.leoho.buyledger.shared.presentation.aisummary.AiSummaryFailure_SealedType
 }
 public final class _ExportedKotlinPackages_com_leoho_buyledger_shared_presentation_aisummary_AiSummaryIntent_CloseTapped: KotlinRuntime.KotlinBase, ExportedKotlinPackages.com.leoho.buyledger.shared.presentation.aisummary.AiSummaryIntent, ExportedKotlinPackages.com.leoho.buyledger.shared.presentation.aisummary.__AiSummaryIntent {
@@ -2885,6 +2885,7 @@ public final class _ExportedKotlinPackages_com_leoho_buyledger_shared_presentati
     public func sealedType() -> ExportedKotlinPackages.com.leoho.buyledger.shared.presentation.aisummary.AiSummaryOutput_SealedType
 }
 public final class _ExportedKotlinPackages_com_leoho_buyledger_shared_presentation_aisummary_AiSummaryPhase_Failed: KotlinRuntime.KotlinBase, ExportedKotlinPackages.com.leoho.buyledger.shared.presentation.aisummary.AiSummaryPhase, ExportedKotlinPackages.com.leoho.buyledger.shared.presentation.aisummary.__AiSummaryPhase {
+    public var canRetry: Swift.Bool { get }
     public var reason: any ExportedKotlinPackages.com.leoho.buyledger.shared.presentation.aisummary.AiSummaryFailure { get }
     public init(reason: any ExportedKotlinPackages.com.leoho.buyledger.shared.presentation.aisummary.AiSummaryFailure)
     public func copy(reason: any ExportedKotlinPackages.com.leoho.buyledger.shared.presentation.aisummary.AiSummaryFailure) -> BuyLedgerSharedPresentation._ExportedKotlinPackages_com_leoho_buyledger_shared_presentation_aisummary_AiSummaryPhase_Failed
@@ -4997,14 +4998,11 @@ public struct _ExportedKotlinPackages_com_leoho_buyledger_shared_presentation_De
 public struct _ExportedKotlinPackages_com_leoho_buyledger_shared_presentation_aisummary_AiSummaryFailure_EmptySummary_SealedType: KotlinRuntimeSupport.SealedType {
     public let value: BuyLedgerSharedPresentation._ExportedKotlinPackages_com_leoho_buyledger_shared_presentation_aisummary_AiSummaryFailure_EmptySummary
 }
-public struct _ExportedKotlinPackages_com_leoho_buyledger_shared_presentation_aisummary_AiSummaryFailure_NotConfigured_SealedType: KotlinRuntimeSupport.SealedType {
-    public let value: BuyLedgerSharedPresentation._ExportedKotlinPackages_com_leoho_buyledger_shared_presentation_aisummary_AiSummaryFailure_NotConfigured
+public struct _ExportedKotlinPackages_com_leoho_buyledger_shared_presentation_aisummary_AiSummaryFailure_NotOffered_SealedType: KotlinRuntimeSupport.SealedType {
+    public let value: BuyLedgerSharedPresentation._ExportedKotlinPackages_com_leoho_buyledger_shared_presentation_aisummary_AiSummaryFailure_NotOffered
 }
 public struct _ExportedKotlinPackages_com_leoho_buyledger_shared_presentation_aisummary_AiSummaryFailure_Service_SealedType: KotlinRuntimeSupport.SealedType {
     public let value: BuyLedgerSharedPresentation._ExportedKotlinPackages_com_leoho_buyledger_shared_presentation_aisummary_AiSummaryFailure_Service
-}
-public struct _ExportedKotlinPackages_com_leoho_buyledger_shared_presentation_aisummary_AiSummaryFailure_Unknown_SealedType: KotlinRuntimeSupport.SealedType {
-    public let value: BuyLedgerSharedPresentation._ExportedKotlinPackages_com_leoho_buyledger_shared_presentation_aisummary_AiSummaryFailure_Unknown
 }
 public struct _ExportedKotlinPackages_com_leoho_buyledger_shared_presentation_aisummary_AiSummaryIntent_CloseTapped_SealedType: KotlinRuntimeSupport.SealedType {
     public let value: BuyLedgerSharedPresentation._ExportedKotlinPackages_com_leoho_buyledger_shared_presentation_aisummary_AiSummaryIntent_CloseTapped
@@ -6232,13 +6230,11 @@ extension ExportedKotlinPackages.com.leoho.buyledger.shared.presentation.aisumma
 }
 extension ExportedKotlinPackages.com.leoho.buyledger.shared.presentation.aisummary.AiSummaryFailure {
     public typealias EmptySummary = BuyLedgerSharedPresentation._ExportedKotlinPackages_com_leoho_buyledger_shared_presentation_aisummary_AiSummaryFailure_EmptySummary
-    public typealias NotConfigured = BuyLedgerSharedPresentation._ExportedKotlinPackages_com_leoho_buyledger_shared_presentation_aisummary_AiSummaryFailure_NotConfigured
+    public typealias NotOffered = BuyLedgerSharedPresentation._ExportedKotlinPackages_com_leoho_buyledger_shared_presentation_aisummary_AiSummaryFailure_NotOffered
     public typealias Service = BuyLedgerSharedPresentation._ExportedKotlinPackages_com_leoho_buyledger_shared_presentation_aisummary_AiSummaryFailure_Service
-    public typealias Unknown = BuyLedgerSharedPresentation._ExportedKotlinPackages_com_leoho_buyledger_shared_presentation_aisummary_AiSummaryFailure_Unknown
     public typealias _ExportedKotlinPackages_com_leoho_buyledger_shared_presentation_aisummary_AiSummaryFailure_EmptySummary_SealedType = BuyLedgerSharedPresentation._ExportedKotlinPackages_com_leoho_buyledger_shared_presentation_aisummary_AiSummaryFailure_EmptySummary_SealedType
-    public typealias _ExportedKotlinPackages_com_leoho_buyledger_shared_presentation_aisummary_AiSummaryFailure_NotConfigured_SealedType = BuyLedgerSharedPresentation._ExportedKotlinPackages_com_leoho_buyledger_shared_presentation_aisummary_AiSummaryFailure_NotConfigured_SealedType
+    public typealias _ExportedKotlinPackages_com_leoho_buyledger_shared_presentation_aisummary_AiSummaryFailure_NotOffered_SealedType = BuyLedgerSharedPresentation._ExportedKotlinPackages_com_leoho_buyledger_shared_presentation_aisummary_AiSummaryFailure_NotOffered_SealedType
     public typealias _ExportedKotlinPackages_com_leoho_buyledger_shared_presentation_aisummary_AiSummaryFailure_Service_SealedType = BuyLedgerSharedPresentation._ExportedKotlinPackages_com_leoho_buyledger_shared_presentation_aisummary_AiSummaryFailure_Service_SealedType
-    public typealias _ExportedKotlinPackages_com_leoho_buyledger_shared_presentation_aisummary_AiSummaryFailure_Unknown_SealedType = BuyLedgerSharedPresentation._ExportedKotlinPackages_com_leoho_buyledger_shared_presentation_aisummary_AiSummaryFailure_Unknown_SealedType
 }
 extension ExportedKotlinPackages.com.leoho.buyledger.shared.presentation.aisummary.AiSummaryIntent where Self : ExportedKotlinPackages.com.leoho.buyledger.shared.presentation.aisummary.__AiSummaryIntent {
     public func sealedType() -> ExportedKotlinPackages.com.leoho.buyledger.shared.presentation.aisummary.AiSummaryIntent_SealedType
@@ -7374,9 +7370,8 @@ extension ExportedKotlinPackages.com.leoho.buyledger.shared.presentation.StoreFa
 extension ExportedKotlinPackages.com.leoho.buyledger.shared.presentation.aisummary {
     public enum AiSummaryFailure_SealedType: KotlinRuntimeSupport.SealedType {
         case emptySummary(BuyLedgerSharedPresentation._ExportedKotlinPackages_com_leoho_buyledger_shared_presentation_aisummary_AiSummaryFailure_EmptySummary_SealedType)
-        case notConfigured(BuyLedgerSharedPresentation._ExportedKotlinPackages_com_leoho_buyledger_shared_presentation_aisummary_AiSummaryFailure_NotConfigured_SealedType)
+        case notOffered(BuyLedgerSharedPresentation._ExportedKotlinPackages_com_leoho_buyledger_shared_presentation_aisummary_AiSummaryFailure_NotOffered_SealedType)
         case service(BuyLedgerSharedPresentation._ExportedKotlinPackages_com_leoho_buyledger_shared_presentation_aisummary_AiSummaryFailure_Service_SealedType)
-        case unknown(BuyLedgerSharedPresentation._ExportedKotlinPackages_com_leoho_buyledger_shared_presentation_aisummary_AiSummaryFailure_Unknown_SealedType)
         public var value: ExportedKotlinPackages.com.leoho.buyledger.shared.presentation.aisummary.AiSummaryFailure { get }
     }
     public enum AiSummaryIntent_SealedType: KotlinRuntimeSupport.SealedType {

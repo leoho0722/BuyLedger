@@ -123,9 +123,9 @@ private extension AISummaryServiceTestSupport {
 
     /// 建立使用 `MockChatURLProtocol` 的 `URLSession`
     ///
-    /// - Returns: 使用 `.ephemeral` 設定的 `URLSession`
+    /// - Returns: 除了替身 `URLProtocol`，其他設定和正式 App 相同的 `URLSession`
     static func makeURLSession() -> URLSession {
-        let configuration = URLSessionConfiguration.ephemeral
+        let configuration = AISummaryService.sessionConfiguration
         configuration.protocolClasses = [MockChatURLProtocol.self]
         return URLSession(configuration: configuration)
     }

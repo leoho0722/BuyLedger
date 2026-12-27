@@ -60,7 +60,7 @@ public class IssuedAiCredentialSource(
      */
     public suspend fun replace(providerId: String, rejected: AiCredential): AiCredentialResult {
         val result = resolve(providerId, rejected)
-        return if (result == AiCredentialResult.Available(rejected)) {
+        return if (result is AiCredentialResult.Available && result.credential == rejected) {
             AiCredentialResult.Failed(NetworkFailure.InvalidKey)
         } else {
             result
@@ -95,7 +95,7 @@ public class IssuedAiCredentialSource(
         val request = mutex.withLock {
             val current = kept[providerId]
             if (current != null && current.credential != rejected && current.isUsable(clock.now())) {
-                return AiCredentialResult.Available(current.credential)
+                return AiCredentialResult.Available(current.credential, AiCredentialOrigin.ISSUED)
             }
             kept.remove(providerId)
             val request = requests.getOrPut(providerId) { startRequest(providerId) }
@@ -143,7 +143,7 @@ public class IssuedAiCredentialSource(
     private fun AiCredentialIssueResult.toResult(): AiCredentialResult = when (this) {
         is AiCredentialIssueResult.Issued -> when (val type = AiCredentialType.find(credential.type)) {
             null -> AiCredentialResult.NotOffered
-            else -> AiCredentialResult.Available(AiCredential(type, credential.secret))
+            else -> AiCredentialResult.Available(AiCredential(type, credential.secret), AiCredentialOrigin.ISSUED)
         }
         AiCredentialIssueResult.NotOffered -> AiCredentialResult.NotOffered
         is AiCredentialIssueResult.Failed -> AiCredentialResult.Failed(failure)

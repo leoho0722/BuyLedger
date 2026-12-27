@@ -27,7 +27,7 @@ struct AISummaryServiceTests {
             "prompt",
             .anthropic,
             "model",
-            "key"
+            .apiKey("key")
         ) {
             chunks.append(chunk)
         }
@@ -45,21 +45,36 @@ struct AISummaryServiceTests {
     }
 
     // spectra-scenario: ai-order-summary / The default configuration summarizes with Claude Haiku 5.5
-    /// 驗證 `streamSummary` 以 Anthropic Messages API 的格式送出串流請求，金鑰只放在標頭
+    // spectra-scenario: api-key-handling / A summary request carries the provider credential in a header
+    // spectra-scenario: api-key-handling / No request path embeds a credential
+    // spectra-scenario: api-key-handling / The backend issues an API key
+    /// 驗證 `streamSummary` 以 Anthropic Messages API 的格式送出串流請求，憑證只放在它的種類對應的標頭
     ///
+    /// - Parameter scenario: 憑證與預期的標頭
     /// - Throws: 沒有記錄到請求、請求沒有本文、本文不是 JSON 物件或 `messages` 形狀不符時由 `#require`
     ///   丟出測試斷言錯誤；請求本文不是合法 JSON 時由 `JSONSerialization` 丟出解析錯誤
-    /// - Note: 請求方法為 POST，端點為 `https://api.anthropic.com/v1/messages`
-    /// - Note: `x-api-key` 標頭為 API 金鑰，網址不含金鑰
+    /// - Note: 請求方法為 POST，端點為 `https://api.anthropic.com/v1/messages`，網址不含憑證
     /// - Note: JSON 本文的 `model` 為指定模型，`max_tokens` 為 16000，`stream` 為 `true`
     /// - Note: JSON 本文的 `messages` 只有一則 `user` 訊息，內容為提示，沒有 `system`
-    @Test
-    func streamSummary_指定模型提示與金鑰_送出串流請求() async throws {
+    @Test(arguments: [
+        CredentialHeaderScenario(
+            credential: .accessToken("summary-request-token"),
+            content: "summary-request-token",
+            authorization: "Bearer summary-request-token",
+            apiKey: nil
+        ),
+        CredentialHeaderScenario(
+            credential: .apiKey("summary-request-key"),
+            content: "summary-request-key",
+            authorization: nil,
+            apiKey: "summary-request-key"
+        ),
+    ])
+    func streamSummary_指定模型提示與憑證_送出串流請求(scenario: CredentialHeaderScenario) async throws {
         // Given
-        let apiKey = "summary-request-contract"
         let events = AISummaryServiceTestSupport.makeSuccessEvents(texts: ["摘要"])
         MockChatURLProtocol.setStub(
-            apiKey: apiKey,
+            credential: scenario.content,
             statusCode: 200,
             body: AISummaryServiceTestSupport.makeSSEBody(events)
         )
@@ -70,16 +85,17 @@ struct AISummaryServiceTests {
             "摘要提示",
             .anthropic,
             "claude-haiku-5-5",
-            apiKey
+            scenario.credential
         ) {}
 
         // Then
-        let request = try #require(MockChatURLProtocol.lastRequest(apiKey: apiKey))
+        let request = try #require(MockChatURLProtocol.lastRequest(credential: scenario.content))
         #expect(request.method == "POST")
         #expect(request.url?.absoluteString == "https://api.anthropic.com/v1/messages")
-        #expect(request.url?.absoluteString.contains(apiKey) == false)
-        #expect(request.headers["x-api-key"] == apiKey)
+        #expect(request.headers["authorization"] == scenario.authorization)
+        #expect(request.headers["x-api-key"] == scenario.apiKey)
         let body = try #require(request.body)
+        #expect(!String(decoding: body, as: UTF8.self).contains(scenario.content))
         let object = try #require(JSONSerialization.jsonObject(with: body) as? [String: Any])
         #expect(object["model"] as? String == "claude-haiku-5-5")
         #expect(object["max_tokens"] as? Int == 16_000)
@@ -89,17 +105,27 @@ struct AISummaryServiceTests {
         #expect(messages == [["role": "user", "content": "摘要提示"]])
     }
 
+    /// 驗證正式 App 的摘要連線沒有快取，摘要內容不會寫入磁碟
+    @Test("正式的摘要連線不使用快取")
+    func sessionConfiguration_正式的連線_沒有快取() {
+        // When
+        let configuration = AISummaryService.sessionConfiguration
+
+        // Then
+        #expect(configuration.urlCache == nil)
+    }
+
     /// 驗證摘要串流依序輸出各段內容，略過空字串片段，收到結束事件後不再輸出
     ///
     /// - Throws: 迭代時連線失敗丟出 `APIError.transport(underlying:)`
     @Test
     func streamSummary_收到多段內容與結束事件_依序輸出並結束() async throws {
         // Given
-        let apiKey = "summary-stream-success"
+        let token = "summary-stream-success"
         var events = AISummaryServiceTestSupport.makeSuccessEvents(texts: ["第一段", "", "第二段"])
         events.append(.textDelta("不應輸出"))
         MockChatURLProtocol.setStub(
-            apiKey: apiKey,
+            credential: token,
             statusCode: 200,
             body: AISummaryServiceTestSupport.makeSSEBody(events)
         )
@@ -111,7 +137,7 @@ struct AISummaryServiceTests {
             "prompt",
             .anthropic,
             "model",
-            apiKey
+            .accessToken(token)
         ) {
             chunks.append(chunk)
         }
@@ -126,13 +152,13 @@ struct AISummaryServiceTests {
     @Test
     func streamSummary_因輸出上限結束_保留已收內容並正常結束() async throws {
         // Given
-        let apiKey = "summary-stream-max-tokens"
+        let token = "summary-stream-max-tokens"
         let events = AISummaryServiceTestSupport.makeSuccessEvents(
             texts: ["第一段"],
             stopReason: "max_tokens"
         )
         MockChatURLProtocol.setStub(
-            apiKey: apiKey,
+            credential: token,
             statusCode: 200,
             body: AISummaryServiceTestSupport.makeSSEBody(events)
         )
@@ -144,7 +170,7 @@ struct AISummaryServiceTests {
             "prompt",
             .anthropic,
             "model",
-            apiKey
+            .accessToken(token)
         ) {
             chunks.append(chunk)
         }
@@ -159,13 +185,13 @@ struct AISummaryServiceTests {
     @Test
     func streamSummary_模型拒答_以拒答錯誤結束() async throws {
         // Given
-        let apiKey = "summary-stream-refusal"
+        let token = "summary-stream-refusal"
         let events = AISummaryServiceTestSupport.makeSuccessEvents(
             texts: ["第一段"],
             stopReason: "refusal"
         )
         MockChatURLProtocol.setStub(
-            apiKey: apiKey,
+            credential: token,
             statusCode: 200,
             body: AISummaryServiceTestSupport.makeSSEBody(events)
         )
@@ -179,7 +205,7 @@ struct AISummaryServiceTests {
                 "prompt",
                 .anthropic,
                 "model",
-                apiKey
+                .accessToken(token)
             ) {
                 chunks.append(chunk)
             }
@@ -199,14 +225,14 @@ struct AISummaryServiceTests {
     @Test
     func streamSummary_回應缺少結束事件_以解碼錯誤結束() async throws {
         // Given
-        let apiKey = "summary-stream-missing-finish"
+        let token = "summary-stream-missing-finish"
         let events: [AISummaryServiceTestSupport.SSEEvent] = [
             .messageStart(),
             .textBlockStart(),
             .textDelta("第一段"),
         ]
         MockChatURLProtocol.setStub(
-            apiKey: apiKey,
+            credential: token,
             statusCode: 200,
             body: AISummaryServiceTestSupport.makeSSEBody(events)
         )
@@ -220,7 +246,7 @@ struct AISummaryServiceTests {
                 "prompt",
                 .anthropic,
                 "model",
-                apiKey
+                .accessToken(token)
             ) {
                 chunks.append(chunk)
             }
@@ -241,14 +267,14 @@ struct AISummaryServiceTests {
     @Test(.timeLimit(.minutes(1)))
     func streamSummary_收到第一段後取消消費_保留已收內容並正常結束() async throws {
         // Given
-        let apiKey = "summary-stream-cancelled"
+        let token = "summary-stream-cancelled"
         let events: [AISummaryServiceTestSupport.SSEEvent] = [
             .messageStart(),
             .textBlockStart(),
             .textDelta("第一段"),
         ]
         MockChatURLProtocol.setUnfinishedStub(
-            apiKey: apiKey,
+            credential: token,
             statusCode: 200,
             body: AISummaryServiceTestSupport.makeSSEBody(events)
         )
@@ -257,7 +283,7 @@ struct AISummaryServiceTests {
             "prompt",
             .anthropic,
             "model",
-            apiKey
+            .accessToken(token)
         )
 
         // When
@@ -295,9 +321,9 @@ struct AISummaryServiceTests {
     ])
     func streamSummary_非成功狀態碼_依狀態分類錯誤(scenario: HTTPStatusErrorScenario) async throws {
         // Given
-        let apiKey = "summary-status-\(scenario.statusCode)"
+        let token = "summary-status-\(scenario.statusCode)"
         MockChatURLProtocol.setStub(
-            apiKey: apiKey,
+            credential: token,
             statusCode: scenario.statusCode,
             body: Data("error".utf8)
         )
@@ -310,7 +336,7 @@ struct AISummaryServiceTests {
                 "prompt",
                 .anthropic,
                 "model",
-                apiKey
+                .accessToken(token)
             ) {}
         } catch {
             actualError = error
@@ -362,6 +388,22 @@ extension AISummaryServiceTests {
 
         /// 回應無法解讀 (`APIError.decoding(underlying:)`)
         case decoding
+    }
+
+    /// 憑證與請求預期帶的標頭
+    struct CredentialHeaderScenario: Sendable {
+
+        /// 送出請求使用的憑證
+        let credential: AISummaryCredential
+
+        /// 憑證的內容
+        let content: String
+
+        /// `Authorization` 標頭；不應該有時為 `nil`
+        let authorization: String?
+
+        /// `x-api-key` 標頭；不應該有時為 `nil`
+        let apiKey: String?
     }
 
     /// 一組固定 HTTP 狀態碼與預期錯誤分類的測試資料

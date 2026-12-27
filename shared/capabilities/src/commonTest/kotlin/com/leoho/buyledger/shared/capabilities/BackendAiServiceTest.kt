@@ -16,7 +16,10 @@ class BackendAiServiceTest {
         // Given
         val secret = SecretText("example-token-print")
         val issued = AiCredentialIssueResult.Issued(IssuedAiCredential("access_token", secret, 3_540))
-        val available = AiCredentialResult.Available(AiCredential(AiCredentialType.ACCESS_TOKEN, secret))
+        val available = AiCredentialResult.Available(
+            AiCredential(AiCredentialType.ACCESS_TOKEN, secret),
+            AiCredentialOrigin.ISSUED,
+        )
 
         // When
         val printed = "$issued $available"

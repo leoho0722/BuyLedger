@@ -38,7 +38,10 @@ extension AISummaryViewState {
             phase = .finished(isTruncated: finished.value.isTruncated)
 
         case .failed(let failed):
-            phase = .failed(message: Self.failureMessage(for: failed.value.reason))
+            phase = .failed(
+                message: Self.failureMessage(for: failed.value.reason),
+                canRetry: failed.value.canRetry
+            )
         }
     }
 }
@@ -58,10 +61,12 @@ extension AISummaryViewState {
         /// - Parameter isTruncated: 是否因為到達時間上限而只有部分內容
         case finished(isTruncated: Bool)
 
-        /// 產生失敗，提供重試
+        /// 產生失敗
         ///
-        /// - Parameter message: 顯示給使用者的失敗原因
-        case failed(message: LocalizedStringResource)
+        /// - Parameters:
+        ///   - message: 顯示給使用者的失敗原因
+        ///   - canRetry: 是否提供重試
+        case failed(message: LocalizedStringResource, canRetry: Bool)
     }
 }
 
@@ -115,13 +120,13 @@ private extension AISummaryViewState {
         for failure: any SharedPresentation.aisummary.AiSummaryFailure
     ) -> LocalizedStringResource {
         switch failure.sealedType() {
-        case .notConfigured:
-            return "ai.summary.message.aiSummariesSet"
+        case .notOffered:
+            return "ai.summary.message.summariesUnavailable"
 
         case .service(let service):
             return serviceFailureMessage(for: service.value.failure)
 
-        case .emptySummary, .unknown:
+        case .emptySummary:
             return "ai.summary.message.summaryFailedTry"
         }
     }

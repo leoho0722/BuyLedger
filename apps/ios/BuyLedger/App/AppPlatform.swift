@@ -38,7 +38,7 @@ struct AppPlatform: Sendable {
     /// 偏好的儲存
     var userDefaultsStore: any UserDefaultsStoreProtocol
 
-    /// `Info.plist` 的設定，讀取內建的 API 金鑰
+    /// `Info.plist` 的設定，讀取後端的主機名稱
     var appConfigurationStore: any AppConfigurationStoreProtocol
 
     /// 讀寫使用者設定
@@ -114,7 +114,7 @@ extension AppPlatform {
             ),
             backendClient: backend,
             exchangeRateService: ExchangeRateService(backend: backend),
-            aiSummaryService: AISummaryService(urlSession: .shared),
+            aiSummaryService: AISummaryService(),
             makeCurrencyMetadataService: { cache in
                 CurrencyMetadataService(cache: cache, backend: backend, now: now)
             }

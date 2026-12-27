@@ -270,7 +270,7 @@ private extension UnsetOperationTests {
                 _ = try await $0.exchangeRateService.fetchLatest(.jpy)
             },
             UnsetCall(operation: "AISummaryService.streamSummary") {
-                _ = $0.aiSummaryService.streamSummary("提示", .anthropic, "model", "key")
+                _ = $0.aiSummaryService.streamSummary("提示", .anthropic, "model", .apiKey("key"))
             },
             UnsetCall(operation: "AppPlatform.makeCurrencyMetadataService") {
                 _ = $0.makeCurrencyMetadataService(RecordingCurrencyCache())

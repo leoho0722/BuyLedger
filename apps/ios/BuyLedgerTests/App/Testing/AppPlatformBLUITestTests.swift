@@ -6,6 +6,7 @@
 //
 
 import BuyLedgerShared
+import BuyLedgerSharedCapabilities
 import Foundation
 import SwiftData
 import Testing
@@ -226,6 +227,67 @@ struct AppPlatformBLUITestTests {
         await #expect(throws: APIError.self) {
             _ = try await service.fetchLatest(.twd)
         }
+    }
+
+    // spectra-scenario: ui-test-launch-harness / Opening the AI summary in a UI test
+    /// 驗證後端替身發放固定的假憑證與三個模型的選單，不連網也不需要設定後端主機名稱
+    ///
+    /// - Throws: 取得憑證或選單的請求被取消，或選單沒有任何供應商時丟出錯誤
+    @Test("後端替身發放假憑證與三個模型的選單")
+    func backendClient_預設的UI測試_發放假憑證與選單() async throws {
+        // Given
+        let platform = AppPlatform(configuration: BLUITestConfiguration(arguments: ["-BLUITest"]))
+        let client = platform.backendClient
+        let provider = SharedBackendAiProvider(makeClient: { client })
+
+        // When
+        let credentialResult = try await provider.issueCredential(providerId: "anthropic")
+        let menuResult = try await provider.fetchModelMenu()
+
+        // Then
+        guard case .issued(let issued) = credentialResult.sealedType(),
+              case .success(let menu) = menuResult.sealedType() else {
+            Issue.record("沒有取得假憑證或選單")
+            return
+        }
+        let credential = issued.value.credential
+        let menuProvider = try #require(menu.value.providers.first)
+        #expect(credential.type == "access_token")
+        #expect(credential.secret.reveal() == "ui-test-fake-credential")
+        #expect(menu.value.providers.count == 1)
+        #expect(menuProvider.id == "anthropic")
+        #expect(menuProvider.defaultModel == "claude-sonnet-5-6")
+        #expect(
+            menuProvider.models.map(\.id)
+                == ["claude-haiku-5-5", "claude-sonnet-5-6", "claude-opus-5-6"]
+        )
+    }
+
+    /// 驗證要求模型選單讀取失敗時只有選單失敗，憑證仍然可以取得
+    ///
+    /// - Throws: 取得憑證或選單的請求被取消時丟出錯誤
+    @Test("要求模型選單讀取失敗時只有選單失敗")
+    func backendClient_要求選單讀取失敗_只有選單失敗() async throws {
+        // Given
+        let platform = AppPlatform(
+            configuration: BLUITestConfiguration(
+                arguments: ["-BLUITest", "-BLUITestLoadFailure", "aiModels"]
+            )
+        )
+        let client = platform.backendClient
+        let provider = SharedBackendAiProvider(makeClient: { client })
+
+        // When
+        let credentialResult = try await provider.issueCredential(providerId: "anthropic")
+        let menuResult = try await provider.fetchModelMenu()
+
+        // Then
+        guard case .issued = credentialResult.sealedType(),
+              case .failed(let failed) = menuResult.sealedType() else {
+            Issue.record("憑證沒有取得，或選單沒有失敗")
+            return
+        }
+        #expect(NetworkFailureTestSupport.label(of: failed.value.failure) == "transport")
     }
 }
 

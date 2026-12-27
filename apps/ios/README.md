@@ -30,7 +30,7 @@ apps/ios/
 │   │   └── Testing/              # UI 測試啟動 harness (#if DEBUG，進入點 BLUITestHarness)
 │   │       ├── Configuration/    # 啟動參數解析 (BLUITestConfiguration 與各參數列舉)
 │   │       ├── Seed/             # 種子資料組合 (BLUITestSeedProfile) 與各情境資料
-│   │       ├── TestDoubles/      # 後端 (幣別清單)、照片快取等依賴替身，AI 摘要的假金鑰，與共用 Store 的讀取失敗、寫入失敗
+│   │       ├── TestDoubles/      # 後端 (幣別清單、AI 憑證與模型選單)、照片快取等依賴替身，與共用 Store 的讀取失敗、寫入失敗
 │   │       └── Overrides/        # UI 測試使用的 AppPlatform，依啟動設定換上替身
 │   ├── Core/
 │   │   ├── Domain/               # LedgerOrder、Campaign、FxRateSnapshot、CurrencyCode 等領域 model
@@ -70,8 +70,8 @@ apps/ios/
 │   │   ├── AISummary/            # 訂單 AI 商品明細總結 (LKAIKit／Anthropic 串流)
 │   │   │   ├── Presentation/
 │   │   │   │   └── Root/         # AISummaryView、畫面狀態與共用 Store 工廠 (串流過程由 shared/ 的 AI 摘要 Store 控制)
-│   │   │   ├── Domain/           # AISummaryProvider (供應商清單)
-│   │   │   └── Data/             # AISummaryService (依供應商建立 LKAIKit client) 與接給 shared/ 的 SharedAiSummaryGenerator
+│   │   │   ├── Domain/           # AISummaryProvider (供應商清單) 與 AISummaryCredential (送給供應商的憑證)
+│   │   │   └── Data/             # AISummaryService (依供應商與憑證種類建立 LKAIKit client) 與接給 shared/ 的 SharedAiSummaryGenerator
 │   │   ├── App/                  # App 殼層
 │   │   │   ├── Presentation/
 │   │   │   │   ├── Root/         # RootWindowView、RootView、RootNavigationLayout (原生根導覽)、寫入失敗通知
@@ -170,10 +170,10 @@ apps/ios/
 │   ├── AccessibilityIDs/         # BLAccessibilityID 測試
 │   ├── Guards/                   # 原始碼掃描與守門測試；多檔的守門分 AccessibilityIdentifier、DependencyConvention、DesignSystemSourceScan、LayerBoundary、LocalizationCatalog、ServiceOwnership、UITestConvention、VisualTokenScan，共用掃描器在 Scanning/
 │   ├── SnapshotTests/            # snapshot 測試；baseline 在 __Snapshots__/<測試檔名>/
-│   ├── Parity/                   # 公式、寫入結果與帳本 checksum 對照資料的錄製與比對 (資料在 shared/fixtures/)，各主題的輸入與計算在 Subjects/，匯率、幣別清單、AI 憑證、偏好與 AI 供應商目錄的案例測試在 Platform/，帳本的序列化在 Dataset/，寫入情境在 RepositoryScenarios/
+│   ├── Parity/                   # 公式、寫入結果與帳本 checksum 對照資料的錄製與比對 (資料在 shared/fixtures/)，各主題的輸入與計算在 Subjects/，匯率、幣別清單、AI 憑證、AI 摘要的失敗分類、偏好與 AI 供應商目錄的案例測試在 Platform/，帳本的序列化在 Dataset/，寫入情境在 RepositoryScenarios/
 │   ├── SharedBridge/             # 從 Swift 呼叫共用 Kotlin 模組的測試
 │   ├── StoredContent/            # 在 Keychain、UserDefaults 與 App 容器搜尋文字的工具與它的測試，用來確認憑證沒有寫到裝置上
-│   ├── Mocks/                    # Database、HTTPClient、偏好與設定來源、共用 Store 與各畫面 Store 工廠的 Mock、MockURLProtocol 與 MockChatURLProtocol (AI 摘要的 x-api-key 請求替身)
+│   ├── Mocks/                    # Database、HTTPClient、偏好與設定來源、共用 Store 與各畫面 Store 工廠的 Mock、MockURLProtocol 與 MockChatURLProtocol (AI 摘要的請求替身，以憑證分辨請求)
 │   ├── Fixtures/                 # 測試用固定資料
 │   └── Support/                  # TestEnvironment (固定的時間與曆法)、各依賴未設定時呼叫就失敗的 `.unset` 替身、TestErrors、TestPaths、以主題命名的共用命名空間 (如 SnapshotTestData) 與共用的 <Base>TestSupport
 ├── BuyLedgerUITests/             # XCUITest
@@ -196,10 +196,9 @@ App 的設定值透過 `Config.xcconfig` 注入 (機密)：
 
 | 變數 | 用途 | 取得位置 |
 | --- | --- | --- |
-| `BACKEND_HOST` | BuyLedger 後端的主機名稱，匯率與幣別清單使用；Debug 連測試環境，Release 連正式環境 | [`apps/backend/README.md`](../backend/README.md) 的「查詢 API 的主機名稱」 |
-| `ANTHROPIC_API_KEY` | 訂單 AI 商品明細總結 (經 LKAIKit 串流 Anthropic Messages API) | [Anthropic Console](https://platform.claude.com/) → API Keys |
+| `BACKEND_HOST` | BuyLedger 後端的主機名稱，匯率、幣別清單與 AI 摘要的憑證使用；Debug 連測試環境，Release 連正式環境 | [`apps/backend/README.md`](../backend/README.md) 的「查詢 API 的主機名稱」 |
 
-App 不再使用 `EXCHANGE_RATE_API_KEY`，保留空值即可：匯率供應商的 key 只放在後端。
+App 不再使用 `EXCHANGE_RATE_API_KEY` 與 `ANTHROPIC_API_KEY`，保留空值即可：匯率供應商的 key 只放在後端，AI 摘要的憑證由後端發放。
 
 1. 複製範本 (`Config.xcconfig` 已列入 `.gitignore`，**請勿提交**)：
 
@@ -207,19 +206,18 @@ App 不再使用 `EXCHANGE_RATE_API_KEY`，保留空值即可：匯率供應商�
    cp apps/ios/BuyLedger/Resources/Config.example.xcconfig apps/ios/BuyLedger/Resources/Config.xcconfig
    ```
 
-2. 編輯 `Config.xcconfig`，填入後端的主機名稱與你的 key。主機名稱不含 `https://` 與路徑：xcconfig 把 `//` 當成註解，寫完整網址會被截斷。
+2. 編輯 `Config.xcconfig`，填入後端的主機名稱，不含 `https://` 與路徑：xcconfig 把 `//` 當成註解，寫完整網址會被截斷。
 
    ```text
    BACKEND_HOST[config=Debug] = your-test-host
    BACKEND_HOST[config=Release] = your-production-host
-   ANTHROPIC_API_KEY = your-key-here
    ```
 
-既有開發者：本機 `Config.xcconfig` 新增 `BACKEND_HOST` 的兩行與 `ANTHROPIC_API_KEY`，並移除舊的 AI 摘要金鑰變數，重新建置後生效。
+既有開發者：本機 `Config.xcconfig` 新增 `BACKEND_HOST` 的兩行，重新建置後生效。
 
-金鑰在 build 時注入產物：`Config.xcconfig` 掛在 app target 的 Debug 與 Release config，`Info.plist` 以 `$(BACKEND_HOST)`／`$(ANTHROPIC_API_KEY)` 引用，執行期由 `AppConfigurationStore` 從 `Bundle.main` 讀回 (空字串或未展開的 `$(KEY)` 視為未設定)。後端的請求以 `X-Firebase-AppCheck` 標頭帶 App Check token，不帶任何 key；AI 摘要由 LKAIKit 依供應商把金鑰放在對應的標頭 (Anthropic 為 `x-api-key`)。兩者的網址都不含金鑰與 token。
+設定在 build 時寫入產物：`Config.xcconfig` 掛在 app target 的 Debug 與 Release config，`Info.plist` 以 `$(BACKEND_HOST)`／`$(ANTHROPIC_API_KEY)` 引用，執行期由 `AppConfigurationStore` 從 `Bundle.main` 讀回 (空字串或未展開的 `$(KEY)` 視為未設定)。後端的請求以 `X-Firebase-AppCheck` 標頭帶 App Check token，不帶任何 key；AI 摘要的憑證由後端加密發放，只放在記憶體，由 LKAIKit 依種類放在對應的標頭 (Anthropic 的 access token 是 `Authorization: Bearer`，API Key 是 `x-api-key`)。兩者的網址都不含憑證與 token。
 
-沒有填這些值時 App 仍可啟動：沒有主機名稱時匯率工具與報價頁顯示網路連線異常，沒有 `ANTHROPIC_API_KEY` 時 AI 總結面板顯示「AI 總結尚未完成設定，目前無法使用。」並提供重試。
+沒有填這些值時 App 仍可啟動：匯率工具、報價頁與 AI 總結面板顯示網路連線異常。
 
 金鑰內嵌於產物 (而非執行期由使用者提供) 是已評估並接受的風險，其成立前提與前提失效時的作法見 [`.claude/rules/ios-integrations.md`](../../.claude/rules/ios-integrations.md) 的「外部 API」。
 
@@ -229,13 +227,13 @@ App 不再使用 `EXCHANGE_RATE_API_KEY`，保留空值即可：匯率供應商�
 
 1. 建立新的 key，先不撤銷舊的。
    - **ExchangeRate-API**：[exchangerate-api.com](https://www.exchangerate-api.com) 的帳號後台。目前的 App 不使用這把 key，只有直接向供應商查匯率的舊版 App 內建它；還沒有確認能不能同時保留兩把，產生新的就會撤銷舊的時，舊版 App 從那時起查不到匯率。
-   - **Anthropic**：[Anthropic Console](https://platform.claude.com/) → API Keys。
-2. 撤換 Anthropic 的 key 時，將新值填入本機 `Config.xcconfig` 的 `ANTHROPIC_API_KEY`。
+   - **Anthropic**：[Anthropic Console](https://platform.claude.com/) → API Keys。目前的 App 使用後端發放的憑證，不使用這把 key，只有舊版 App 內建它。
+2. 舊版 App 還要使用 AI 摘要時，將 Anthropic 的新值填入舊版 checkout 的 `Config.xcconfig` 的 `ANTHROPIC_API_KEY`；目前的 App 不填，填了只會把沒有用途的 key 打包進去。
 3. 後端也使用同一把 key 時，更新它的 environment secrets 並重新部署，步驟見 [`apps/backend/README.md`](../backend/README.md) 的「操作」。舊的撤銷後還沒有更新時，後端的匯率更新與之後的部署都會失敗。
-4. 重新 build，並安裝到所有使用中的裝置：金鑰在建置期寫入產物，App 執行期不會重讀 `Config.xcconfig`。
+4. 有填第 2 步的值時，重新 build 舊版 App，並安裝到所有使用中的裝置：金鑰在建置期寫入產物，App 執行期不會重讀 `Config.xcconfig`。
 5. 撤銷舊的 key。
 
-**疑似外洩時先撤銷舊的 key**，再依序完成第 1 至 4 步；完成之前，App 的 AI 摘要無法使用；後端沒有更新 key 時，匯率停在最後一次更新的內容。
+**疑似外洩時先撤銷舊的 key**，再依序完成第 1 至 4 步；完成之前，舊版 App 的 AI 摘要無法使用；後端沒有更新 key 時，匯率停在最後一次更新的內容。
 
 ### 2. Firebase 設定 (GoogleService-Info.plist)
 
@@ -725,7 +723,7 @@ TestFlight 的 build 上傳 90 天後過期，過期就不能安裝。需要能�
 ### 外部 API
 
 - **BuyLedger 後端**：匯率 (`GET /v1/exchange-rates/TWD`) 與幣別清單 (`GET /v1/currencies`)，契約見 [`shared/backend-contract/`](../../shared/backend-contract/README.md)，請求一律經 `BackendClient`。`shared/` 的匯率與報價 Store 經 `SharedExchangeRateProvider` 呼叫 `ExchangeRateService.fetchLatest`，以新台幣為基準取最新匯率；主內容可以出現時經 `CurrencyMetadataService.refreshIfStale` 載入幣別主檔，在共用資料庫快取 7 天。
-- **Anthropic (經 LKAIKit)**：`AISummaryService` 依 `AISummaryProvider` 建立 LKAIKit 的 chat client (Anthropic 為 `LKAnthropicClient`)，串流 `POST https://api.anthropic.com/v1/messages`，從「訂單」分頁清單的工具列開啟，依目前篩選結果串流產生 Markdown 商品明細總結 (預設模型 `claude-haiku-5-5`，Debug 設定頁可改選候選模型或自訂)；金鑰的讀取、30 秒的時間上限與失敗的分類由 `shared/` 的 AI 摘要 Store 負責：缺金鑰或服務錯誤時進入失敗狀態並提供重試，面板關閉時取消串流。
+- **Anthropic (經 LKAIKit)**：`AISummaryService` 依 `AISummaryProvider` 建立 LKAIKit 的 chat client (Anthropic 為 `LKAnthropicClient`)，串流 `POST https://api.anthropic.com/v1/messages`，從「訂單」分頁清單的工具列開啟，依目前篩選結果串流產生 Markdown 商品明細總結 (預設模型 `claude-haiku-5-5`，Debug 設定頁可改選候選模型或自訂)；憑證的取得與換新、30 秒的時間上限與失敗的呈現由 `shared/` 的 AI 摘要 Store 負責：取不到憑證或服務錯誤時進入失敗狀態並提供重試，後端不再提供時沒有重試，面板關閉時取消串流。
 
 **Fallback 原則**：遵循 root [README.md › 產品政策](../../README.md#產品政策)，匯率與分析 UI 顯示「—」、「尚無可用匯率資料」、「尚未有足夠可用於分析的資料」等空狀態，避免使用者誤信過期或內建匯率。
 

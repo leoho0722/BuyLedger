@@ -25,7 +25,7 @@ class AiSummaryGeneratorTest {
         prompt = "prompt",
         providerId = AiSummaryProviderOption.ANTHROPIC.id,
         model = AiSummaryProviderOption.ANTHROPIC.defaultModel,
-        apiKey = SecretText("fake-key"),
+        credential = AiCredential(AiCredentialType.ACCESS_TOKEN, SecretText("fake-key")),
     )
 
     /** 驗證片段依送出的順序交付，最後交付產生器回傳的結果 */
@@ -77,7 +77,10 @@ class AiSummaryGeneratorTest {
             val events = generator.summaryEvents(request).toList()
 
             // Then
-            assertEquals(listOf(Chunk("第一段"), Finished(AiSummaryResult.UnknownFailure)), events)
+            assertEquals(
+                listOf(Chunk("第一段"), Finished(AiSummaryResult.Failed(NetworkFailure.Unclassified))),
+                events,
+            )
         }
     }
 

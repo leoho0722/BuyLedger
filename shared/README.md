@@ -146,6 +146,7 @@ shared/
 | `currency-catalog-cases.json` | 幣別清單的快取與更新 | `SharedCurrencyCatalogProviderCaseTests` | 還沒有實作，只由 Swift 比對 |
 | `backend-client-cases.json` | 呼叫後端時使用的 App Check token、重試與錯誤分類 | `BackendClientCaseTests` | 還沒有實作，只由 Swift 比對 |
 | `backend-ai-service-cases.json` | AI 憑證的解封、模型選單的解析與錯誤分類 | `SharedBackendAiProviderCaseTests` | 還沒有實作，只由 Swift 比對 |
+| `ai-summary-failure-cases.json` | AI 供應商回應的片段與錯誤分類 | `SharedAiSummaryGeneratorCaseTests` | 還沒有實作，只由 Swift 比對 |
 
 只由 Swift 比對的檔案列在 `ParityFixtures` 的 `swiftOnlyFixtures`；Kotlin 端有了實作，就移到負責的模組並寫 `<主題>Parity`。
 

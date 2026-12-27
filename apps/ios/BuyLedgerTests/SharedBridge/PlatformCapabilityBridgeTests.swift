@@ -30,8 +30,6 @@ struct PlatformCapabilityBridgeTests {
         // Given
         let directory = try TemporaryLedgerDirectory()
         let terminated = Signal()
-        let configurationStore = MockAppConfigurationStore()
-        configurationStore.stringResult = ["ANTHROPIC_API_KEY": "sk-test"]
         let service = AISummaryService(
             streamSummary: { _, _, _, _ in
                 AsyncThrowingStream { continuation in
@@ -43,7 +41,7 @@ struct PlatformCapabilityBridgeTests {
         let bindings = makeBindings(
             aiSummary: IosAiSummaryBindings(
                 generator: SharedAiSummaryGenerator { service },
-                credentialReader: SharedBuiltInCredentialReader(makeStore: { configurationStore })
+                credentialReader: StubBuiltInCredentialReader()
             )
         )
         let environment = KotlinReference(

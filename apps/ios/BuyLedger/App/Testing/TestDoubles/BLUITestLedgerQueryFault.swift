@@ -52,7 +52,7 @@ final class BLUITestLedgerQueryFault: KotlinBase, SharedDebugSupport.LedgerQuery
             failingTarget = .LOOKUPS
             firstReadGate = nil
 
-        case .none, .exchangeRatesDelayed:
+        case .none, .exchangeRatesDelayed, .aiModels:
             return nil
         }
         readDelay = configuration.readDelay

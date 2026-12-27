@@ -34,7 +34,7 @@
       "kind": "remote",
       "repository": "https://github.com/leoho0722/LKAIKit",
       "version": {
-        "version": "0.1.0",
+        "version": "0.3.3",
       },
     }, {
       "kind": "remote",

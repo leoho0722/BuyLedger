@@ -19,9 +19,9 @@ struct AISummaryServiceTransportTests {
     @Test
     func streamSummary_回應前傳輸失敗_包成傳輸錯誤並保留底層網域與代碼() async throws {
         // Given
-        let apiKey = "summary-transport-error"
+        let token = "summary-transport-error"
         MockChatURLProtocol.setStub(
-            apiKey: apiKey,
+            credential: token,
             failure: .init(domain: NSURLErrorDomain, code: -1009)
         )
         let service = AISummaryServiceTestSupport.makeService()
@@ -33,7 +33,7 @@ struct AISummaryServiceTransportTests {
                 "prompt",
                 .anthropic,
                 "model",
-                apiKey
+                .accessToken(token)
             ) {}
         } catch {
             actualError = error

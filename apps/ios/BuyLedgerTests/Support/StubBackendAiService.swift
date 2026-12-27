@@ -10,19 +10,25 @@ import KotlinRuntime
 
 @testable import BuyLedger
 
-/// 固定回報後端不再提供 AI 摘要的能力，不連網
+/// 固定發放同一個假憑證的能力，不連網；AI 摘要的替身不檢查憑證
 final class StubBackendAiService: KotlinBase, SharedCapabilities.BackendAiService {
 
     // MARK: - Internal Method
 
-    /// 固定回報不再提供
+    /// 固定發放假的 access token
     ///
     /// - Parameter providerId: 不使用
-    /// - Returns: 不再提供
+    /// - Returns: 可以使用 3,540 秒的假憑證
     func issueCredential(
         providerId: String
     ) async throws -> any SharedCapabilities.AiCredentialIssueResult {
-        SharedCapabilities.AiCredentialIssueResult.NotOffered.shared
+        SharedCapabilities.AiCredentialIssueResult.Issued(
+            credential: SharedCapabilities.IssuedAiCredential(
+                type: "access_token",
+                secret: SharedCapabilities.SecretText(value: "stub-credential"),
+                expiresAfterSeconds: 3_540
+            )
+        )
     }
 
     /// 回傳沒有供應商的選單

@@ -412,6 +412,9 @@ extension BLAccessibilityID {
         /// AI 摘要 sheet 的根 accessibility identifier
         static let root = "aiSummary.root"
 
+        /// 摘要文字與它下方說明的容器，有摘要文字時才存在
+        static let summary = "aiSummary.summary"
+
         /// 關閉 AI 摘要按鈕
         static let closeButton = "aiSummary.closeButton"
 

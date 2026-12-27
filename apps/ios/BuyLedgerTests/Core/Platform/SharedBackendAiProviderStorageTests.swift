@@ -5,29 +5,44 @@
 //  Created by Leo Ho on 2026/12/26.
 //
 
-import BuyLedgerSharedCapabilities
+import BuyLedgerShared
 import Testing
 
 @testable import BuyLedger
 
 /// 確認後端發放的憑證沒有留在裝置上
+@MainActor
 @Suite(.timeLimit(.minutes(1)))
 struct SharedBackendAiProviderStorageTests {
 
     // spectra-scenario: api-key-handling / Searching the device for the credential
-    /// 驗證取得憑證並用它產生摘要之後，Keychain、UserDefaults 與 App 容器都找不到憑證
+    /// 驗證 AI 摘要取得憑證並產生摘要之後，Keychain、UserDefaults 與 App 容器都找不到憑證
     ///
-    /// - Throws: 取得憑證、產生摘要或搜尋失敗時丟出錯誤
+    /// - Throws: 建立或關閉共用物件、搜尋失敗時丟出錯誤
+    /// - Note: 憑證由共用程式碼取得並保留在記憶體，摘要以正式 App 的連線設定送出；搜尋時共用物件還沒關閉
     @Test("產生摘要之後，裝置上找不到憑證")
-    func issueCredential_產生摘要之後_裝置上找不到憑證() async throws {
+    func make_產生摘要之後_裝置上找不到憑證() async throws {
         // Given
         let credential = "fake-issued-credential-for-storage-search"
-        let client = BackendClient.issuing(credential)
-        let provider = SharedBackendAiProvider(makeClient: { client })
-        let generator = SharedAiSummaryGenerator { AISummaryServiceTestSupport.makeService() }
-        let emitter = RecordingAiSummaryEmitter()
+        let client = BackendClient.issuing(credential, type: "access_token")
+        let directory = try TemporaryLedgerDirectory()
+        let environment = KotlinReference(
+            makeSharedEnvironment(
+                configuration: directory.configuration(),
+                bindings: SharedLedgerTestSupport.makeBindings(
+                    backendAi: SharedBackendAiProvider(makeClient: { client }),
+                    aiSummary: IosAiSummaryBindings(
+                        generator: SharedAiSummaryGenerator {
+                            AISummaryServiceTestSupport.makeService()
+                        },
+                        credentialReader: StubBuiltInCredentialReader()
+                    )
+                ),
+                requiresWriteBack: false
+            )
+        )
         MockChatURLProtocol.setStub(
-            apiKey: credential,
+            credential: credential,
             statusCode: 200,
             body: AISummaryServiceTestSupport.makeSSEBody(
                 AISummaryServiceTestSupport.makeSuccessEvents(texts: ["本週共 3 筆"])
@@ -35,24 +50,26 @@ struct SharedBackendAiProviderStorageTests {
         )
 
         // When
-        let result = try await provider.issueCredential(providerId: "anthropic")
-        guard case .issued(let issued) = result.sealedType() else {
-            Issue.record("沒有取得憑證")
-            return
-        }
-        _ = try await generator.generate(
-            request: SharedCapabilities.AiSummaryRequest(
+        let handle = AISummaryStoreFactory(environment: environment).make(
+            AISummaryStoreFactory.Request(
                 prompt: "整理訂單",
-                providerId: "anthropic",
-                model: "example-model",
-                apiKey: issued.value.credential.secret
-            ),
-            emitter: emitter
+                providerID: "anthropic",
+                model: "example-model"
+            )
         )
+        await handle.host.waitUntil { $0.phase != .streaming }
         let locations = try StoredContentSearch(text: credential).locations()
 
         // Then
-        #expect(emitter.received == ["本週共 3 筆"])
+        #expect(handle.host.viewState.phase == .finished(isTruncated: false))
+        #expect(handle.host.viewState.summaryText == "本週共 3 筆")
+        #expect(
+            MockChatURLProtocol.lastRequest(credential: credential)?.headers["authorization"]
+                == "Bearer \(credential)"
+        )
         #expect(locations.isEmpty)
+        #expect(handle.close() == [])
+        try await environment.object.close()
+        try directory.remove()
     }
 }

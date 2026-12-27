@@ -65,22 +65,6 @@
         }
       }
     },
-    "ai.summary.message.aiSummariesSet" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "AI summaries are not set up yet and cannot be used right now."
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "AI 總結尚未完成設定，目前無法使用。"
-          }
-        }
-      }
-    },
     "ai.summary.message.aiSummaryReached" : {
       "localizations" : {
         "en" : {
@@ -221,6 +205,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "服務發生錯誤 (%@)，請稍後再試。"
+          }
+        }
+      }
+    },
+    "ai.summary.message.summariesUnavailable" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Summaries are unavailable right now."
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "目前無法使用總結功能。"
           }
         }
       }

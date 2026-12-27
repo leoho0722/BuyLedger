@@ -91,6 +91,7 @@ internal object ParityFixtures {
 
     /** 只由 Swift 測試比對的案例表：規則留在平台實作，還沒有 Kotlin 端的實作可以驗證 */
     private val swiftOnlyFixtures = platformCases(
+        "ai-summary-failure-cases",
         "backend-ai-service-cases",
         "backend-client-cases",
         "currency-catalog-cases",

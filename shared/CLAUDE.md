@@ -98,14 +98,14 @@
 
 ## 平台能力 (`:capabilities`)
 
-- **介面只留原始能力，會影響保存的值或顯示結果的規則放在共用程式碼**：偏好的鍵名、預設值與格式在 `PreferencesCodec`，AI 摘要的時間上限、截斷與金鑰選擇在 `AiSummaryReducer` 與 `AiCredentialResolver`，後端憑證的保留、期限與換新在 `IssuedAiCredentialSource`。
-  - 平台實作一定得帶規則時 (下面的後端請求、AI 憑證與模型選單、匯率與幣別清單)，規則寫在這一節，並錄成 `fixtures/platform/` 的案例表，每個平台的實作都要通過同一份。
+- **介面只留原始能力，會影響保存的值或顯示結果的規則放在共用程式碼**：偏好的鍵名、預設值與格式在 `PreferencesCodec`，AI 摘要的時間上限、截斷與憑證選擇在 `AiSummaryReducer` 與 `AiCredentialResolver`，後端憑證的保留、期限與換新在 `IssuedAiCredentialSource`。
+  - 平台實作一定得帶規則時 (下面的後端請求、AI 憑證與模型選單、AI 摘要的失敗分類、匯率與幣別清單)，規則寫在這一節，並錄成 `fixtures/platform/` 的案例表，每個平台的實作都要通過同一份。
 
     | 介面 | 形狀 | 平台負責 |
     | --- | --- | --- |
     | `ExchangeRateProvider` | `suspend` | 請求、解析與錯誤分類 |
     | `CurrencyCatalogProvider` | `suspend` | 請求、快取、過期判斷與錯誤分類 |
-    | `AiSummaryGenerator` | `suspend` 加 `emit` | 串流與錯誤分類，不設時間上限 |
+    | `AiSummaryGenerator` | `suspend` 加 `emit` | 憑證依種類放進對應的標頭、串流與錯誤分類，不設時間上限 |
     | `BuiltInCredentialReader` | 同步 | 讀取隨 App 打包的金鑰 |
     | `BackendAiService` | `suspend` | 向後端取得一次憑證或模型選單、每次產生新的金鑰對並解開內容；保存、到期與換新由共用程式碼決定 |
     | `PreferenceStorage` | 同步，變更通知用 `suspend` 加 `emit` | 依鍵讀寫原始值 |
@@ -137,6 +137,10 @@
 - **AI 憑證與模型選單 (`backend-ai-service-cases.json`)**：
   - 憑證只有狀態碼 400 而且錯誤代碼是 `unsupported_provider` 時是 `NotOffered`；401 依上面的規則，其他非 2xx 都是 `Http`，讀不懂或解不開是 `Decoding`。
   - 模型選單由平台交出回應中的全部供應商，這個版本不支援的由 `AiModelMenuResult.Success.supportedProviders` 略過。
+- **AI 摘要的失敗分類 (`ai-summary-failure-cases.json`)**：
+  - 憑證無效是 `InvalidKey`，沒有權限是 `PermissionDenied`，不可合併：共用程式碼只在前者換新憑證，後端暫停發放時供應商回報的是後者，換新也不會成功。
+  - 串流途中的錯誤事件和錯誤回應用相同的分類，之前收到的片段照樣交出；例外是認不得的錯誤類型：錯誤回應依狀態碼分類，串流途中沒有狀態碼，是 `Decoding`。
+  - 案例的輸入是供應商的回應原文。升級 LKAIKit 後失敗代表它的分類改變，先確認畫面與換新憑證的行為再重錄。
 - **匯率 (`exchange-rate-cases.json`)**：
   - 匯率在回應中是字串，整段文字符合 [`backend-contract/README.md`](backend-contract/README.md) 的寫法才轉成數值，全程不經過浮點數；其他寫法與 JSON 數字都算讀不懂。寫法只在契約定義，平台不另訂。
   - 回應的基準幣別和請求的不同，或缺少 `base`、`updatedAt`、`rates` 時算讀不懂：用現在的時間代替會讓舊匯率看起來剛更新。
@@ -146,7 +150,7 @@
   - 只有拿到非空的清單才替換快取並更新時間：空清單、請求失敗與寫入失敗都保留原本的內容。讀不到快取時不送請求。
   - 缺少 `codes` 算讀不懂，不當成空清單；讀取快取時依名稱規則排序，不論有沒有過期。
 - **匯率與幣別清單的失敗只有四種**：連線失敗是 `Transport`、無法完成 App 驗證是 `AppVerificationFailed`、狀態碼不是 2xx 是 `Http`、內容讀不懂是 `Decoding`。後端的錯誤代碼不交給畫面。
-- **案例表由平台交給共用模組的實作執行** (iOS 是 `SharedExchangeRateProvider`、`SharedCurrencyCatalogProvider` 與 `SharedBackendAiProvider`)，不是它們底下的 Service：轉成共用失敗類別的那一段寫錯時，案例表才會失敗。
+- **案例表由平台交給共用模組的實作執行** (iOS 是 `SharedExchangeRateProvider`、`SharedCurrencyCatalogProvider`、`SharedBackendAiProvider` 與 `SharedAiSummaryGenerator`)，不是它們底下的 Service：轉成共用失敗類別的那一段寫錯時，案例表才會失敗。
 
 ## 對 Swift 公開的介面
 

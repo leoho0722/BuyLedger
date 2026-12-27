@@ -30,6 +30,9 @@ enum BLUITestLoadFailure: String, CaseIterable, Sendable {
 
     /// 匯率每次讀取都先延遲再失敗，用來驗證讀取中切分頁
     case exchangeRatesDelayed
+
+    /// 從未取得 AI 模型選單，每次讀取都失敗
+    case aiModels
 }
 
 #endif

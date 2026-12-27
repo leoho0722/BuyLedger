@@ -44,14 +44,16 @@ final class SharedAiSummaryGenerator: KotlinBase, SharedCapabilities.AiSummaryGe
         let providerId = request.providerId
         guard let provider = AISummaryProvider(rawValue: providerId) else {
             AppLogger.inference.error("AI 總結無法啟動：認不得的供應商 \(providerId, privacy: .public)")
-            return SharedCapabilities.AiSummaryResult.UnknownFailure.shared
+            return SharedCapabilities.AiSummaryResult.Failed(
+                failure: SharedCapabilities.NetworkFailure.Unclassified.shared
+            )
         }
 
         let stream = makeService().streamSummary(
             request.prompt,
             provider,
             request.model,
-            request.apiKey.reveal()
+            credential(from: request.credential)
         )
         do {
             for try await chunk in stream {
@@ -60,7 +62,9 @@ final class SharedAiSummaryGenerator: KotlinBase, SharedCapabilities.AiSummaryGe
         } catch {
             try Task.checkCancellation()
             guard let apiError = error as? APIError else {
-                return SharedCapabilities.AiSummaryResult.UnknownFailure.shared
+                return SharedCapabilities.AiSummaryResult.Failed(
+                    failure: SharedCapabilities.NetworkFailure.Unclassified.shared
+                )
             }
             return SharedCapabilities.AiSummaryResult.Failed(failure: apiError.sharedNetworkFailure)
         }
@@ -71,7 +75,7 @@ final class SharedAiSummaryGenerator: KotlinBase, SharedCapabilities.AiSummaryGe
 
     /// 這個平台能不能產生摘要
     ///
-    /// - Returns: 固定為 `true`，和金鑰有沒有設定無關
+    /// - Returns: 固定為 `true`，和有沒有憑證無關
     func isAvailable() -> Bool {
         true
     }
@@ -85,4 +89,24 @@ extension SharedAiSummaryGenerator {
     ///
     /// - Returns: 目前使用的 AI 摘要服務
     typealias MakeService = @Sendable () -> AISummaryService
+}
+
+// MARK: - Private Method
+
+private extension SharedAiSummaryGenerator {
+
+    /// 把共用程式碼的憑證轉成 `AISummaryService` 使用的憑證
+    ///
+    /// - Parameter credential: 共用程式碼決定使用的憑證
+    /// - Returns: 種類與內容相同的憑證
+    func credential(from credential: SharedCapabilities.AiCredential) -> AISummaryCredential {
+        let secret = credential.secret.reveal()
+        switch credential.type {
+        case .ACCESS_TOKEN:
+            return .accessToken(secret)
+
+        case .API_KEY:
+            return .apiKey(secret)
+        }
+    }
 }

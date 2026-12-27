@@ -36,9 +36,9 @@ enum APIError: Error, Sendable {
     /// API 配額耗盡
     case quotaExceeded
 
-    /// 找不到 API key 或 key 無效
+    /// 沒有憑證，或憑證無效、過期
     case invalidKey
 
-    /// API key 有效，但沒有使用這項服務的權限
+    /// 憑證有效，但沒有使用這項服務的權限
     case permissionDenied
 }

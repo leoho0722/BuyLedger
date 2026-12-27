@@ -3,7 +3,8 @@ package com.leoho.buyledger.shared.bridge
 import com.leoho.buyledger.shared.capabilities.AiCredentialResolver
 import com.leoho.buyledger.shared.capabilities.AppEnvironmentEventBus
 import com.leoho.buyledger.shared.capabilities.AppEnvironmentEvents
-import com.leoho.buyledger.shared.capabilities.BuiltInCredentialReader
+import com.leoho.buyledger.shared.capabilities.BackendAiService
+import com.leoho.buyledger.shared.capabilities.IssuedAiCredentialSource
 import com.leoho.buyledger.shared.capabilities.PreferenceStorage
 import com.leoho.buyledger.shared.capabilities.PreferencesRepository
 import com.leoho.buyledger.shared.coremodel.IdGenerator
@@ -61,7 +62,7 @@ class CoreModuleVerifyTest {
                 definition<LedgerQueries>(LedgerQuerySource::class),
                 definition<PreferencesRepository>(PreferenceStorage::class),
                 definition<AppEnvironmentEventBus>(AppEnvironmentEvents::class),
-                definition<AiCredentialResolver>(BuiltInCredentialReader::class),
+                definition<IssuedAiCredentialSource>(BackendAiService::class),
             ),
         )
     }
@@ -84,7 +85,7 @@ class CoreModuleVerifyTest {
      * @property ledgerQueryLoader 帳本查詢讀取一次的方式
      * @property preferencesRepository 偏好設定目前的值
      * @property environmentEventBus App 執行環境的事件
-     * @property credentialResolver 供應商的金鑰
+     * @property credentialResolver 決定 AI 摘要要用哪一個憑證
      * @property autoCloseSchedule 自動停止收單最後一次評估的日期
      * @property reminderQueue 行事曆提醒的排隊
      */

@@ -26,10 +26,10 @@ public sealed interface NetworkFailure {
     /** 配額用盡 */
     public data object QuotaExceeded : NetworkFailure
 
-    /** 沒有金鑰或金鑰無效 */
+    /** 沒有憑證，或憑證無效、過期 */
     public data object InvalidKey : NetworkFailure
 
-    /** 金鑰有效，但沒有使用這項服務的權限 */
+    /** 憑證有效，但沒有使用這項服務的權限 */
     public data object PermissionDenied : NetworkFailure
 
     /** 後端無法確認請求來自沒有被改過的 App */

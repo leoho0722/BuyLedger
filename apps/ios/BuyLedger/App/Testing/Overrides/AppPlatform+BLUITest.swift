@@ -35,8 +35,8 @@ extension AppPlatform {
             clock: production.clock,
             migrationFileLocations: configuration.migrationFileLocations,
             userDefaultsStore: production.userDefaultsStore,
-            // 只有 AI 摘要的金鑰由共用模組經設定來源讀取，匯率與幣別的服務都已另外替換
-            appConfigurationStore: BLUITestAISummaryConfigurationStore(),
+            // 後端主機名稱等設定都是固定的假值，不讀這台機器的設定
+            appConfigurationStore: PreviewAppConfigurationStore(),
             settingsService: production.settingsService,
             // UI 測試模式不初始化 Firebase，不可呼叫正式的遙測
             firebaseSetupClient: .noop,
@@ -50,7 +50,7 @@ extension AppPlatform {
             ),
             openSettingsService: OpenSettingsService(open: { }),
             significantTimeChangeService: production.significantTimeChangeService,
-            backendClient: .blUITestValue,
+            backendClient: BackendClient(configuration: configuration),
             exchangeRateService: Self.makeExchangeRateService(configuration),
             aiSummaryService: Self.makeAISummaryService(),
             makeCurrencyMetadataService: { cache in
@@ -203,7 +203,7 @@ private extension AppPlatform {
         }
         return CurrencyMetadataService(
             cache: cache,
-            backend: .blUITestValue,
+            backend: BackendClient(configuration: configuration),
             now: { configuration.referenceDate }
         )
     }
