@@ -1,10 +1,10 @@
 ## Why
 
-KMP 遷移的 Phase 5 第一段：建立 Android App。Android 從空資料開始 (iOS 資料要等 3.0.0 之後的 App 內備份才能匯入)，直接用共用的模型、資料庫、平台能力介面與 Store，畫面用 Compose 與 LeoKit。本 change 在 `13` archive 並合併之後開工 (使用者決定，2026-12-22)：iOS 的畫面都已改用共用 Store，共用的平台介面不再變動；先把組裝、平台綁定、Store 的持有方式、資料庫毀損的處理、備份規則、CI 與發佈管道定下來，`15` 再大量做畫面。
+KMP 遷移的 Phase 5 第一段：建立 Android App。Android 從空資料開始 (iOS 資料要等 3.0.0 之後的 App 內備份才能匯入)，直接用共用的模型、資料庫、平台能力介面與 Store，畫面用 Compose 與 LeoKit。本 change 在 `13` 合併進 feature branch、使用者確認過含它的 build 之後就能合併，趕在 iOS 3.0.0 送審之前 (使用者決定，2026-12-28，取代 2026-12-22 的「`13` archive 之後」)：iOS 的畫面都已改用共用 Store，共用的平台介面已經含 `13` 的改動；先把組裝、平台綁定、Store 的持有方式、資料庫毀損的處理、備份規則、CI 與發佈管道定下來，`15` 再大量做畫面。
 
-上架順序由使用者決定 (2026-12-22)：iOS 先上架 3.0.0，Android 之後以 3.0.0 作為第一個正式版上架 (正式版在 `15`)。工作分支 `kmp/phase-5-android` 從 `main` 切出，PR 目標是 `main` (依 `13` 修改後的 `kmp-migration-governance`)；合併後先出 build 並實機確認，最後才 archive。
+上架順序由使用者決定 (2026-12-22)：iOS 先上架 3.0.0，Android 之後以 3.0.0 作為第一個正式版上架 (正式版在 `15`)。`14` 與 `15` 一起合併進 `features/kmp-3.0.0`，依內容分成兩個 PR：`kmp/phase-5-shared` 是對共用模組與 iOS App 的改動，合併後重出 iOS 的 430；`kmp/phase-5-android` 是 Android App。feature branch 合併回 `main` 之後，才從 `main` 出 Android 的 build 並實機確認，最後 archive。
 
-資料安全條件：Android 是新安裝，沒有既有資料；資料庫毀損時不自動刪檔，也不讓毀損檔取代雲端的上一份備份。本 change 對共用模組的改動 (遺失照片的讀取與寫入、移開資料庫的共用函式) 在下一個排定的 iOS 版本才出貨，不進 3.0.x 的修正版：iOS 只有「有遺失照片的訂單可以存檔與合併並保留那一列、照片檢視加上說明文字」改變，以 iOS 的單元測試、snapshot 與受影響的 UI 測試類別確認，安裝前依 `kmp-migration-governance` 做 Finder 備份。回退方式：Android 從內部測試軌移除該版本並解除安裝；共用模組的改動以 revert 該 PR 回退。
+資料安全條件：Android 是新安裝，沒有既有資料；資料庫毀損時不自動刪檔，也不讓毀損檔取代雲端的上一份備份。本 change 對共用模組的改動 (遺失照片的讀取與寫入、移開資料庫的共用函式) 隨 iOS 3.0.0 的 430 出貨：iOS 只有「有遺失照片的訂單可以存檔與合併並保留那一列、照片檢視加上說明文字」改變，和 `15` 的改動一起列在 `15` 的 `decisions.md`「429 與 430 的差異」，以 iOS 的單元測試、snapshot 與受影響的 UI 測試類別確認，安裝前依 `kmp-migration-governance` 做 Finder 備份。回退方式：Android 從內部測試軌移除該版本並解除安裝；共用模組的改動以 revert 該 PR 回退。
 
 ## What Changes
 
