@@ -44,66 +44,22 @@ code:
 When adding is allowed, the picker SHALL provide an add control on every platform. The add control SHALL select its presentation by handler precedence:
 
 1. When a payment-method add handler is provided, the add control SHALL present the payment method editor, collecting a name plus the cardless and bank-transfer flags.
-2. Otherwise, when a name-sheet add handler is provided, the add control SHALL present a medium-height name editor sheet collecting a single name.
-3. Otherwise, the add control SHALL present the add alert collecting a name.
+2. Otherwise, the add control SHALL present the add alert collecting a name.
 
-Confirming an add SHALL invoke the corresponding add callback with the collected values and dismiss the picker. When no add handler is provided, the existing alert behavior SHALL be unchanged for all callers.
+Confirming an add SHALL invoke the corresponding add callback with the collected values. A confirmed name SHALL dismiss the picker, and a confirmed payment method SHALL close its editor and return to the picker, as `sheet-nested-presentation` defines.
 
 #### Scenario: Add via the general alert
 
-- **WHEN** adding is allowed, neither a payment-method add handler nor a name-sheet add handler is provided, and the user confirms a non-empty trimmed name in the add alert
+- **WHEN** adding is allowed, no payment-method add handler is provided, and the user confirms a non-empty trimmed name in the add alert
 - **THEN** the add callback is invoked with that name and the picker dismisses
 
 #### Scenario: Add a payment method via the editor sheet
 
-- **WHEN** adding is allowed and a payment-method add handler is provided and the user confirms the editor sheet
-- **THEN** the payment-method add callback is invoked with the name, cardless flag, and bank-transfer flag, and the picker dismisses
-
-#### Scenario: Add via the name editor sheet
-
-- **WHEN** adding is allowed, no payment-method add handler is provided, a name-sheet add handler is provided, and the user confirms a non-empty trimmed name in the medium-height name editor sheet
-- **THEN** the name-sheet add callback is invoked with that name and the picker dismisses
+- **WHEN** adding is allowed and a payment-method add handler is provided and the user confirms the editor
+- **THEN** the payment-method add callback is invoked with the name, cardless flag, and bank-transfer flag, the editor closes, and the picker is shown again
 
 
-<!-- @trace
-source: order-reconciliation-status
-updated: 2026-05-29
-code:
-  - apps/apple/BuyLedger/Features/Lookups/LookupManagementFeature.swift
-  - apps/apple/BuyLedger/Core/Persistence/PaymentMethodPersistence.swift
-  - apps/apple/BuyLedger/Features/Orders/Components/OptionPickerSheet.swift
-  - apps/apple/BuyLedger/Core/Dependencies/OrderRepository.swift
-  - apps/apple/BuyLedger/Features/More/MoreView.swift
-  - apps/apple/BuyLedger/Features/Orders/Components/PaymentMethodEditorSheet.swift
-  - apps/apple/BuyLedger/Features/Orders/OrdersFeature.swift
-  - apps/apple/BuyLedger/Core/Dependencies/PaymentMethodRepository.swift
-  - apps/apple/BuyLedger/Core/Persistence/PaymentMethodRecord.swift
-  - apps/apple/BuyLedger/Features/Lookups/LookupKind.swift
-  - apps/apple/BuyLedger/Core/Persistence/OrderRecord.swift
-  - apps/apple/BuyLedger/Core/Domain/LedgerOrder+Samples.swift
-  - apps/apple/BuyLedgerTests/PaymentMethodPersistenceTests.swift
-  - apps/apple/BuyLedger/Core/Domain/PaymentMethodInfo.swift
-  - apps/apple/BuyLedger/Core/Persistence/BuyLedgerSchema.swift
-  - apps/apple/BuyLedger/Features/Lookups/LookupManagementView.swift
-  - apps/apple/BuyLedger/Core/Persistence/PersistenceContainer.swift
-  - apps/apple/BuyLedger/Core/Domain/LedgerOrder.swift
-  - apps/apple/BuyLedger/Features/Orders/Components/LookupItemEditorSheet.swift
-  - apps/apple/BuyLedgerTests/OrderEditFeatureTests.swift
-  - apps/apple/BuyLedger/Features/Orders/OrderEditView.swift
-  - apps/apple/BuyLedgerTests/RootFeatureTests.swift
-  - apps/apple/BuyLedgerTests/SnapshotTests.swift
-  - apps/apple/BuyLedger/Features/Orders/OrderEditFeature.swift
-  - apps/apple/BuyLedgerTests/OrderPersistenceTests.swift
-  - apps/apple/BuyLedger/Core/Persistence/OrderPersistence.swift
-  - apps/apple/BuyLedgerTests/OrderCalculationTests.swift
-  - apps/apple/BuyLedger/Core/Dependencies/VerificationStatusRepository.swift
-  - apps/apple/BuyLedgerTests/OrdersFeaturePerformanceTests.swift
-  - apps/apple/BuyLedger/Features/App/RootFeature.swift
-  - apps/apple/BuyLedgerTests/LookupManagementFeatureTests.swift
-  - apps/apple/BuyLedger/Core/Persistence/VerificationStatusRecord.swift
-  - apps/apple/BuyLedgerTests/OrdersFeatureTests.swift
-  - apps/apple/BuyLedger/Core/Persistence/VerificationStatusPersistence.swift
--->
+
 
 ---
 ### Requirement: Search, display name, and empty state are preserved

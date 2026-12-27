@@ -8,7 +8,7 @@
 
 ### Requirement: Kotlin exceptions do not cross into Swift
 
-Every shared Kotlin function, property or stream that Swift code can call SHALL catch the exceptions its implementation can raise and SHALL report failures through a sealed result type, except for coroutine cancellation, which SHALL propagate as cancellation. A function that can fail for only one reason MAY return `null` for that failure instead. A cancellable `suspend` function that Swift calls SHALL NOT return an object that the caller has to release, because Swift can receive only the cancellation when it cancels while Kotlin returns the value. This rule SHALL hold regardless of how the Swift Export version in use maps uncaught exceptions.
+Every shared Kotlin function, property or stream that Swift code can call SHALL catch the exceptions its implementation can raise and SHALL report failures through a sealed result type, except for coroutine cancellation, which SHALL propagate as cancellation. A ledger write is not cancellable: once it was requested, it SHALL run to its end and SHALL return its result also when the awaiting Swift task was cancelled, so Swift SHALL await it in a task of its own and SHALL remove staged files only after it returned. A function that can fail for only one reason MAY return `null` for that failure instead. A cancellable `suspend` function that Swift calls SHALL NOT return an object that the caller has to release, because Swift can receive only the cancellation when it cancels while Kotlin returns the value. This rule SHALL hold regardless of how the Swift Export version in use maps uncaught exceptions.
 
 #### Scenario: A shared operation fails
 
@@ -17,49 +17,14 @@ Every shared Kotlin function, property or stream that Swift code can call SHALL 
 
 #### Scenario: A shared suspending call is cancelled
 
-- **WHEN** the Swift task awaiting a shared suspending call is cancelled
+- **WHEN** the Swift task awaiting a shared read is cancelled
 - **THEN** the call ends with cancellation rather than a failure result
 
+#### Scenario: A ledger write is cancelled
 
-<!-- @trace
-source: 03-swift-export-interop-spike
-updated: 2026-12-23
-code:
-  - .github/workflows/ci.yml
-  - apps/ios/BuyLedgerTests/Guards/SharedBridgeInterfaceTests.swift
-  - apps/ios/BuyLedgerTests/SharedBridge/KotlinReference.swift
-  - apps/ios/BuyLedgerTests/SharedBridge/SharedInteropProbe.swift
-  - apps/ios/BuyLedgerTests/SharedBridge/Signal.swift
-  - apps/ios/BuyLedgerTests/SharedBridge/SwiftExportCoroutineTests.swift
-  - apps/ios/BuyLedgerTests/SharedBridge/SwiftExportLifetimeTests.swift
-  - apps/ios/BuyLedgerTests/SharedBridge/SwiftExportPlatformTests.swift
-  - apps/ios/BuyLedgerTests/SharedBridge/SwiftExportValueTests.swift
-  - apps/ios/CLAUDE.md
-  - apps/ios/scripts/embed-kotlin-shared.sh
-  - shared/CLAUDE.md
-  - shared/README.md
-  - shared/bridge/api/BuyLedgerShared.swift-api.txt
-  - shared/bridge/build.gradle.kts
-  - shared/bridge/src/iosDebugMain/kotlin/com/leoho/buyledger/shared/bridge/InteropProbeEntryPoints.kt
-  - shared/build-logic/src/main/kotlin/buyledger.shared-module.gradle.kts
-  - shared/build-logic/src/main/kotlin/com/leoho/buyledger/buildlogic/ModuleLayers.kt
-  - shared/build-logic/src/main/kotlin/com/leoho/buyledger/buildlogic/SwiftDeclarations.kt
-  - shared/build-logic/src/main/kotlin/com/leoho/buyledger/buildlogic/SwiftInterface.kt
-  - shared/build-logic/src/main/kotlin/com/leoho/buyledger/buildlogic/SwiftRuntimeHeader.kt
-  - shared/gradle/libs.versions.toml
-  - shared/interop-probe/build.gradle.kts
-  - shared/interop-probe/src/iosMain/kotlin/com/leoho/buyledger/shared/interopprobe/CoroutineProbe.kt
-  - shared/interop-probe/src/iosMain/kotlin/com/leoho/buyledger/shared/interopprobe/LifetimeProbe.kt
-  - shared/interop-probe/src/iosMain/kotlin/com/leoho/buyledger/shared/interopprobe/PlatformProbe.kt
-  - shared/interop-probe/src/iosMain/kotlin/com/leoho/buyledger/shared/interopprobe/ProbePlatforms.kt
-  - shared/interop-probe/src/iosMain/kotlin/com/leoho/buyledger/shared/interopprobe/ProbeValues.kt
-  - shared/interop-probe/src/iosMain/kotlin/com/leoho/buyledger/shared/interopprobe/ValueProbe.kt
-  - shared/settings.gradle.kts
-tests:
-  - shared/build-logic/src/test/kotlin/com/leoho/buyledger/buildlogic/ModuleLayersTest.kt
-  - shared/build-logic/src/test/kotlin/com/leoho/buyledger/buildlogic/SwiftInterfaceTest.kt
-  - shared/build-logic/src/test/kotlin/com/leoho/buyledger/buildlogic/SwiftRuntimeHeaderTest.kt
--->
+- **GIVEN** a Swift caller that saves an order with one staged photo
+- **WHEN** the caller is cancelled before the save returns
+- **THEN** the order is stored with its photo, the caller receives the success of the save, and the staged file is removed afterwards
 
 ---
 ### Requirement: Swift implementations of shared interfaces report failures as values
@@ -198,51 +163,10 @@ tests:
 
 A shared API that delivers a sequence of values to Swift SHALL declare its return type as `Flow`, not `StateFlow` or `SharedFlow`. When the stream represents state that always has a current value, the same API surface SHALL also expose a non-suspending function that returns the current value, so Swift can render the first frame before the first element arrives.
 
-#### Scenario: Exposing a feature state to Swift
+#### Scenario: Exposing the state of a screen to Swift
 
 - **WHEN** a shared object exposes a state stream to Swift
 - **THEN** Swift sees a function returning `Flow` of the state and a separate function returning the current state
-
-
-<!-- @trace
-source: 03-swift-export-interop-spike
-updated: 2026-12-23
-code:
-  - .github/workflows/ci.yml
-  - apps/ios/BuyLedgerTests/Guards/SharedBridgeInterfaceTests.swift
-  - apps/ios/BuyLedgerTests/SharedBridge/KotlinReference.swift
-  - apps/ios/BuyLedgerTests/SharedBridge/SharedInteropProbe.swift
-  - apps/ios/BuyLedgerTests/SharedBridge/Signal.swift
-  - apps/ios/BuyLedgerTests/SharedBridge/SwiftExportCoroutineTests.swift
-  - apps/ios/BuyLedgerTests/SharedBridge/SwiftExportLifetimeTests.swift
-  - apps/ios/BuyLedgerTests/SharedBridge/SwiftExportPlatformTests.swift
-  - apps/ios/BuyLedgerTests/SharedBridge/SwiftExportValueTests.swift
-  - apps/ios/CLAUDE.md
-  - apps/ios/scripts/embed-kotlin-shared.sh
-  - shared/CLAUDE.md
-  - shared/README.md
-  - shared/bridge/api/BuyLedgerShared.swift-api.txt
-  - shared/bridge/build.gradle.kts
-  - shared/bridge/src/iosDebugMain/kotlin/com/leoho/buyledger/shared/bridge/InteropProbeEntryPoints.kt
-  - shared/build-logic/src/main/kotlin/buyledger.shared-module.gradle.kts
-  - shared/build-logic/src/main/kotlin/com/leoho/buyledger/buildlogic/ModuleLayers.kt
-  - shared/build-logic/src/main/kotlin/com/leoho/buyledger/buildlogic/SwiftDeclarations.kt
-  - shared/build-logic/src/main/kotlin/com/leoho/buyledger/buildlogic/SwiftInterface.kt
-  - shared/build-logic/src/main/kotlin/com/leoho/buyledger/buildlogic/SwiftRuntimeHeader.kt
-  - shared/gradle/libs.versions.toml
-  - shared/interop-probe/build.gradle.kts
-  - shared/interop-probe/src/iosMain/kotlin/com/leoho/buyledger/shared/interopprobe/CoroutineProbe.kt
-  - shared/interop-probe/src/iosMain/kotlin/com/leoho/buyledger/shared/interopprobe/LifetimeProbe.kt
-  - shared/interop-probe/src/iosMain/kotlin/com/leoho/buyledger/shared/interopprobe/PlatformProbe.kt
-  - shared/interop-probe/src/iosMain/kotlin/com/leoho/buyledger/shared/interopprobe/ProbePlatforms.kt
-  - shared/interop-probe/src/iosMain/kotlin/com/leoho/buyledger/shared/interopprobe/ProbeValues.kt
-  - shared/interop-probe/src/iosMain/kotlin/com/leoho/buyledger/shared/interopprobe/ValueProbe.kt
-  - shared/settings.gradle.kts
-tests:
-  - shared/build-logic/src/test/kotlin/com/leoho/buyledger/buildlogic/ModuleLayersTest.kt
-  - shared/build-logic/src/test/kotlin/com/leoho/buyledger/buildlogic/SwiftInterfaceTest.kt
-  - shared/build-logic/src/test/kotlin/com/leoho/buyledger/buildlogic/SwiftRuntimeHeaderTest.kt
--->
 
 ---
 ### Requirement: Swift-facing APIs carry no generic type parameters
@@ -251,49 +175,11 @@ Shared classes, functions and interfaces visible to Swift SHALL NOT declare gene
 
 #### Scenario: Exposing a generic store
 
-- **WHEN** a generic `Store<State, Action, Dependencies>` needs to be used from Swift
+- **WHEN** the generic `Store` with its state, intent and output types needs to be used from Swift
 - **THEN** Swift receives a concrete facade class for that feature, and no exported declaration names the generic type
 
 
-<!-- @trace
-source: 03-swift-export-interop-spike
-updated: 2026-12-23
-code:
-  - .github/workflows/ci.yml
-  - apps/ios/BuyLedgerTests/Guards/SharedBridgeInterfaceTests.swift
-  - apps/ios/BuyLedgerTests/SharedBridge/KotlinReference.swift
-  - apps/ios/BuyLedgerTests/SharedBridge/SharedInteropProbe.swift
-  - apps/ios/BuyLedgerTests/SharedBridge/Signal.swift
-  - apps/ios/BuyLedgerTests/SharedBridge/SwiftExportCoroutineTests.swift
-  - apps/ios/BuyLedgerTests/SharedBridge/SwiftExportLifetimeTests.swift
-  - apps/ios/BuyLedgerTests/SharedBridge/SwiftExportPlatformTests.swift
-  - apps/ios/BuyLedgerTests/SharedBridge/SwiftExportValueTests.swift
-  - apps/ios/CLAUDE.md
-  - apps/ios/scripts/embed-kotlin-shared.sh
-  - shared/CLAUDE.md
-  - shared/README.md
-  - shared/bridge/api/BuyLedgerShared.swift-api.txt
-  - shared/bridge/build.gradle.kts
-  - shared/bridge/src/iosDebugMain/kotlin/com/leoho/buyledger/shared/bridge/InteropProbeEntryPoints.kt
-  - shared/build-logic/src/main/kotlin/buyledger.shared-module.gradle.kts
-  - shared/build-logic/src/main/kotlin/com/leoho/buyledger/buildlogic/ModuleLayers.kt
-  - shared/build-logic/src/main/kotlin/com/leoho/buyledger/buildlogic/SwiftDeclarations.kt
-  - shared/build-logic/src/main/kotlin/com/leoho/buyledger/buildlogic/SwiftInterface.kt
-  - shared/build-logic/src/main/kotlin/com/leoho/buyledger/buildlogic/SwiftRuntimeHeader.kt
-  - shared/gradle/libs.versions.toml
-  - shared/interop-probe/build.gradle.kts
-  - shared/interop-probe/src/iosMain/kotlin/com/leoho/buyledger/shared/interopprobe/CoroutineProbe.kt
-  - shared/interop-probe/src/iosMain/kotlin/com/leoho/buyledger/shared/interopprobe/LifetimeProbe.kt
-  - shared/interop-probe/src/iosMain/kotlin/com/leoho/buyledger/shared/interopprobe/PlatformProbe.kt
-  - shared/interop-probe/src/iosMain/kotlin/com/leoho/buyledger/shared/interopprobe/ProbePlatforms.kt
-  - shared/interop-probe/src/iosMain/kotlin/com/leoho/buyledger/shared/interopprobe/ProbeValues.kt
-  - shared/interop-probe/src/iosMain/kotlin/com/leoho/buyledger/shared/interopprobe/ValueProbe.kt
-  - shared/settings.gradle.kts
-tests:
-  - shared/build-logic/src/test/kotlin/com/leoho/buyledger/buildlogic/ModuleLayersTest.kt
-  - shared/build-logic/src/test/kotlin/com/leoho/buyledger/buildlogic/SwiftInterfaceTest.kt
-  - shared/build-logic/src/test/kotlin/com/leoho/buyledger/buildlogic/SwiftRuntimeHeaderTest.kt
--->
+
 
 ---
 ### Requirement: Monetary values cross the boundary as canonical decimal strings
@@ -473,53 +359,20 @@ tests:
 ---
 ### Requirement: Long-lived shared work ends through an explicit call
 
-A shared object that keeps running work after a call returns, such as a store, a subscription or an import, SHALL expose an explicit `close` or `cancel` function, and Swift SHALL call it when the owning object is released. Correctness SHALL NOT depend on Swift task cancellation propagating into Kotlin coroutines.
+A shared object that keeps running work after a call returns, such as a store, a subscription or an import, SHALL expose an explicit `close` or `cancel` function. For an object that an element of a coordinator holds, Swift SHALL call it when that element is removed from the coordinator, when the launch gate leaves ready, and when the coordinator of the window is released because the window was closed. A close call from the deinitialiser of the type that holds a single object SHALL be only a fallback. Correctness SHALL NOT depend on Swift task cancellation propagating into Kotlin coroutines.
 
-#### Scenario: A screen owning a shared store disappears
+#### Scenario: An element with a shared store is removed
 
-- **WHEN** the Swift model that owns a shared store is deinitialised
-- **THEN** it calls the store's `close` function, and the store's coroutine scope is cancelled even if Swift task cancellation did not reach Kotlin
+- **WHEN** the element that holds a shared store is removed from its coordinator
+- **THEN** the coordinator calls the store's `close` function because of that update, and the store's coroutine scope is cancelled even if Swift task cancellation did not reach Kotlin
+
+#### Scenario: A window is closed
+
+- **WHEN** a window is closed and its app coordinator is released
+- **THEN** every shared store that the coordinators of that window still hold is closed exactly once
 
 
-<!-- @trace
-source: 03-swift-export-interop-spike
-updated: 2026-12-23
-code:
-  - .github/workflows/ci.yml
-  - apps/ios/BuyLedgerTests/Guards/SharedBridgeInterfaceTests.swift
-  - apps/ios/BuyLedgerTests/SharedBridge/KotlinReference.swift
-  - apps/ios/BuyLedgerTests/SharedBridge/SharedInteropProbe.swift
-  - apps/ios/BuyLedgerTests/SharedBridge/Signal.swift
-  - apps/ios/BuyLedgerTests/SharedBridge/SwiftExportCoroutineTests.swift
-  - apps/ios/BuyLedgerTests/SharedBridge/SwiftExportLifetimeTests.swift
-  - apps/ios/BuyLedgerTests/SharedBridge/SwiftExportPlatformTests.swift
-  - apps/ios/BuyLedgerTests/SharedBridge/SwiftExportValueTests.swift
-  - apps/ios/CLAUDE.md
-  - apps/ios/scripts/embed-kotlin-shared.sh
-  - shared/CLAUDE.md
-  - shared/README.md
-  - shared/bridge/api/BuyLedgerShared.swift-api.txt
-  - shared/bridge/build.gradle.kts
-  - shared/bridge/src/iosDebugMain/kotlin/com/leoho/buyledger/shared/bridge/InteropProbeEntryPoints.kt
-  - shared/build-logic/src/main/kotlin/buyledger.shared-module.gradle.kts
-  - shared/build-logic/src/main/kotlin/com/leoho/buyledger/buildlogic/ModuleLayers.kt
-  - shared/build-logic/src/main/kotlin/com/leoho/buyledger/buildlogic/SwiftDeclarations.kt
-  - shared/build-logic/src/main/kotlin/com/leoho/buyledger/buildlogic/SwiftInterface.kt
-  - shared/build-logic/src/main/kotlin/com/leoho/buyledger/buildlogic/SwiftRuntimeHeader.kt
-  - shared/gradle/libs.versions.toml
-  - shared/interop-probe/build.gradle.kts
-  - shared/interop-probe/src/iosMain/kotlin/com/leoho/buyledger/shared/interopprobe/CoroutineProbe.kt
-  - shared/interop-probe/src/iosMain/kotlin/com/leoho/buyledger/shared/interopprobe/LifetimeProbe.kt
-  - shared/interop-probe/src/iosMain/kotlin/com/leoho/buyledger/shared/interopprobe/PlatformProbe.kt
-  - shared/interop-probe/src/iosMain/kotlin/com/leoho/buyledger/shared/interopprobe/ProbePlatforms.kt
-  - shared/interop-probe/src/iosMain/kotlin/com/leoho/buyledger/shared/interopprobe/ProbeValues.kt
-  - shared/interop-probe/src/iosMain/kotlin/com/leoho/buyledger/shared/interopprobe/ValueProbe.kt
-  - shared/settings.gradle.kts
-tests:
-  - shared/build-logic/src/test/kotlin/com/leoho/buyledger/buildlogic/ModuleLayersTest.kt
-  - shared/build-logic/src/test/kotlin/com/leoho/buyledger/buildlogic/SwiftInterfaceTest.kt
-  - shared/build-logic/src/test/kotlin/com/leoho/buyledger/buildlogic/SwiftRuntimeHeaderTest.kt
--->
+
 
 ---
 ### Requirement: Values from shared calls update UI state on the main actor
@@ -528,49 +381,11 @@ Swift code SHALL apply values received from a shared suspending call or a shared
 
 #### Scenario: A stream element arrives
 
-- **WHEN** a Swift model receives the next element of a shared state stream
-- **THEN** it assigns the element to its observed property from a `@MainActor` context
+- **WHEN** the host of a shared store receives the next element of the state stream
+- **THEN** it reads the current state again from a `@MainActor` context and updates its observed value there when the mapped value has changed
 
 
-<!-- @trace
-source: 03-swift-export-interop-spike
-updated: 2026-12-23
-code:
-  - .github/workflows/ci.yml
-  - apps/ios/BuyLedgerTests/Guards/SharedBridgeInterfaceTests.swift
-  - apps/ios/BuyLedgerTests/SharedBridge/KotlinReference.swift
-  - apps/ios/BuyLedgerTests/SharedBridge/SharedInteropProbe.swift
-  - apps/ios/BuyLedgerTests/SharedBridge/Signal.swift
-  - apps/ios/BuyLedgerTests/SharedBridge/SwiftExportCoroutineTests.swift
-  - apps/ios/BuyLedgerTests/SharedBridge/SwiftExportLifetimeTests.swift
-  - apps/ios/BuyLedgerTests/SharedBridge/SwiftExportPlatformTests.swift
-  - apps/ios/BuyLedgerTests/SharedBridge/SwiftExportValueTests.swift
-  - apps/ios/CLAUDE.md
-  - apps/ios/scripts/embed-kotlin-shared.sh
-  - shared/CLAUDE.md
-  - shared/README.md
-  - shared/bridge/api/BuyLedgerShared.swift-api.txt
-  - shared/bridge/build.gradle.kts
-  - shared/bridge/src/iosDebugMain/kotlin/com/leoho/buyledger/shared/bridge/InteropProbeEntryPoints.kt
-  - shared/build-logic/src/main/kotlin/buyledger.shared-module.gradle.kts
-  - shared/build-logic/src/main/kotlin/com/leoho/buyledger/buildlogic/ModuleLayers.kt
-  - shared/build-logic/src/main/kotlin/com/leoho/buyledger/buildlogic/SwiftDeclarations.kt
-  - shared/build-logic/src/main/kotlin/com/leoho/buyledger/buildlogic/SwiftInterface.kt
-  - shared/build-logic/src/main/kotlin/com/leoho/buyledger/buildlogic/SwiftRuntimeHeader.kt
-  - shared/gradle/libs.versions.toml
-  - shared/interop-probe/build.gradle.kts
-  - shared/interop-probe/src/iosMain/kotlin/com/leoho/buyledger/shared/interopprobe/CoroutineProbe.kt
-  - shared/interop-probe/src/iosMain/kotlin/com/leoho/buyledger/shared/interopprobe/LifetimeProbe.kt
-  - shared/interop-probe/src/iosMain/kotlin/com/leoho/buyledger/shared/interopprobe/PlatformProbe.kt
-  - shared/interop-probe/src/iosMain/kotlin/com/leoho/buyledger/shared/interopprobe/ProbePlatforms.kt
-  - shared/interop-probe/src/iosMain/kotlin/com/leoho/buyledger/shared/interopprobe/ProbeValues.kt
-  - shared/interop-probe/src/iosMain/kotlin/com/leoho/buyledger/shared/interopprobe/ValueProbe.kt
-  - shared/settings.gradle.kts
-tests:
-  - shared/build-logic/src/test/kotlin/com/leoho/buyledger/buildlogic/ModuleLayersTest.kt
-  - shared/build-logic/src/test/kotlin/com/leoho/buyledger/buildlogic/SwiftInterfaceTest.kt
-  - shared/build-logic/src/test/kotlin/com/leoho/buyledger/buildlogic/SwiftRuntimeHeaderTest.kt
--->
+
 
 ---
 ### Requirement: Interop findings are recorded and re-verified on Kotlin upgrades
@@ -741,51 +556,10 @@ tests:
 
 Exported Kotlin classes, data classes and enums are not `Sendable`. Swift code SHALL capture a long-lived Kotlin object, such as a repository, in a `@Sendable` closure or pass it between actors only through a wrapper type that the app declares for that purpose. The wrapper SHALL hold only objects that are designed for use from any thread and SHALL expose the object through a computed property. A facade that serves one screen SHALL be held by a `@MainActor` type, SHALL NOT be wrapped, and SHALL therefore offer Swift only synchronous functions and flows, because Swift rejects a call to a `suspend` member of an object that an actor-isolated property holds. Data values that cross an isolation boundary SHALL first be converted to app types. App types other than the declared wrapper SHALL NOT be marked `@unchecked Sendable` to hold Kotlin objects, and exported Kotlin types SHALL NOT be extended with an unchecked `Sendable` conformance.
 
-#### Scenario: A dependency client captures a shared repository
+#### Scenario: A Swift service captures a shared repository
 
-- **WHEN** a `Sendable` dependency client captures a shared repository in its `@Sendable` closures
+- **WHEN** a `Sendable` Swift service captures a shared repository in its `@Sendable` closures
 - **THEN** it captures the repository through the declared wrapper type, and the code compiles under Swift 6 strict concurrency checking
-
-
-<!-- @trace
-source: 03-swift-export-interop-spike
-updated: 2026-12-23
-code:
-  - .github/workflows/ci.yml
-  - apps/ios/BuyLedgerTests/Guards/SharedBridgeInterfaceTests.swift
-  - apps/ios/BuyLedgerTests/SharedBridge/KotlinReference.swift
-  - apps/ios/BuyLedgerTests/SharedBridge/SharedInteropProbe.swift
-  - apps/ios/BuyLedgerTests/SharedBridge/Signal.swift
-  - apps/ios/BuyLedgerTests/SharedBridge/SwiftExportCoroutineTests.swift
-  - apps/ios/BuyLedgerTests/SharedBridge/SwiftExportLifetimeTests.swift
-  - apps/ios/BuyLedgerTests/SharedBridge/SwiftExportPlatformTests.swift
-  - apps/ios/BuyLedgerTests/SharedBridge/SwiftExportValueTests.swift
-  - apps/ios/CLAUDE.md
-  - apps/ios/scripts/embed-kotlin-shared.sh
-  - shared/CLAUDE.md
-  - shared/README.md
-  - shared/bridge/api/BuyLedgerShared.swift-api.txt
-  - shared/bridge/build.gradle.kts
-  - shared/bridge/src/iosDebugMain/kotlin/com/leoho/buyledger/shared/bridge/InteropProbeEntryPoints.kt
-  - shared/build-logic/src/main/kotlin/buyledger.shared-module.gradle.kts
-  - shared/build-logic/src/main/kotlin/com/leoho/buyledger/buildlogic/ModuleLayers.kt
-  - shared/build-logic/src/main/kotlin/com/leoho/buyledger/buildlogic/SwiftDeclarations.kt
-  - shared/build-logic/src/main/kotlin/com/leoho/buyledger/buildlogic/SwiftInterface.kt
-  - shared/build-logic/src/main/kotlin/com/leoho/buyledger/buildlogic/SwiftRuntimeHeader.kt
-  - shared/gradle/libs.versions.toml
-  - shared/interop-probe/build.gradle.kts
-  - shared/interop-probe/src/iosMain/kotlin/com/leoho/buyledger/shared/interopprobe/CoroutineProbe.kt
-  - shared/interop-probe/src/iosMain/kotlin/com/leoho/buyledger/shared/interopprobe/LifetimeProbe.kt
-  - shared/interop-probe/src/iosMain/kotlin/com/leoho/buyledger/shared/interopprobe/PlatformProbe.kt
-  - shared/interop-probe/src/iosMain/kotlin/com/leoho/buyledger/shared/interopprobe/ProbePlatforms.kt
-  - shared/interop-probe/src/iosMain/kotlin/com/leoho/buyledger/shared/interopprobe/ProbeValues.kt
-  - shared/interop-probe/src/iosMain/kotlin/com/leoho/buyledger/shared/interopprobe/ValueProbe.kt
-  - shared/settings.gradle.kts
-tests:
-  - shared/build-logic/src/test/kotlin/com/leoho/buyledger/buildlogic/ModuleLayersTest.kt
-  - shared/build-logic/src/test/kotlin/com/leoho/buyledger/buildlogic/SwiftInterfaceTest.kt
-  - shared/build-logic/src/test/kotlin/com/leoho/buyledger/buildlogic/SwiftRuntimeHeaderTest.kt
--->
 
 ---
 ### Requirement: Short Swift names do not collide with app type names
@@ -847,7 +621,7 @@ tests:
 ---
 ### Requirement: Every Swift-visible bridge function has a Swift test
 
-Every top-level function that the `BuyLedgerShared` module exports to Swift, and every method that its types declare, SHALL be called by at least one test in the app's shared-bridge test directory, because a declaration that mentions a hidden type compiles and terminates the process only when it is called. A check SHALL compare the functions and methods listed in the committed Swift interface summary, except the ones that the generator adds to data classes and sealed types, with the test sources and SHALL fail for one that no test calls.
+Every top-level function that the `BuyLedgerShared` module exports to Swift, and every method that its types declare, SHALL be called by at least one test in the app's shared-bridge test directory, because a declaration that mentions a hidden type compiles and terminates the process only when it is called. A method of an exported interface that Swift implements is called by the shared module instead, so it SHALL count as tested when a Swift type in that test directory implements the interface and the tests drive it through the shared module. A check SHALL compare the functions and methods listed in the committed Swift interface summary, except the ones that the generator adds to data classes and sealed types, with the test sources and SHALL fail for one that no test calls.
 
 #### Scenario: Adding an entry function without a test
 
@@ -859,42 +633,8 @@ Every top-level function that the `BuyLedgerShared` module exports to Swift, and
 - **WHEN** the interface summary lists a new method of a bridge type that no shared-bridge test calls
 - **THEN** the check fails and names the method
 
-<!-- @trace
-source: 03-swift-export-interop-spike
-updated: 2026-12-23
-code:
-  - .github/workflows/ci.yml
-  - apps/ios/BuyLedgerTests/Guards/SharedBridgeInterfaceTests.swift
-  - apps/ios/BuyLedgerTests/SharedBridge/KotlinReference.swift
-  - apps/ios/BuyLedgerTests/SharedBridge/SharedInteropProbe.swift
-  - apps/ios/BuyLedgerTests/SharedBridge/Signal.swift
-  - apps/ios/BuyLedgerTests/SharedBridge/SwiftExportCoroutineTests.swift
-  - apps/ios/BuyLedgerTests/SharedBridge/SwiftExportLifetimeTests.swift
-  - apps/ios/BuyLedgerTests/SharedBridge/SwiftExportPlatformTests.swift
-  - apps/ios/BuyLedgerTests/SharedBridge/SwiftExportValueTests.swift
-  - apps/ios/CLAUDE.md
-  - apps/ios/scripts/embed-kotlin-shared.sh
-  - shared/CLAUDE.md
-  - shared/README.md
-  - shared/bridge/api/BuyLedgerShared.swift-api.txt
-  - shared/bridge/build.gradle.kts
-  - shared/bridge/src/iosDebugMain/kotlin/com/leoho/buyledger/shared/bridge/InteropProbeEntryPoints.kt
-  - shared/build-logic/src/main/kotlin/buyledger.shared-module.gradle.kts
-  - shared/build-logic/src/main/kotlin/com/leoho/buyledger/buildlogic/ModuleLayers.kt
-  - shared/build-logic/src/main/kotlin/com/leoho/buyledger/buildlogic/SwiftDeclarations.kt
-  - shared/build-logic/src/main/kotlin/com/leoho/buyledger/buildlogic/SwiftInterface.kt
-  - shared/build-logic/src/main/kotlin/com/leoho/buyledger/buildlogic/SwiftRuntimeHeader.kt
-  - shared/gradle/libs.versions.toml
-  - shared/interop-probe/build.gradle.kts
-  - shared/interop-probe/src/iosMain/kotlin/com/leoho/buyledger/shared/interopprobe/CoroutineProbe.kt
-  - shared/interop-probe/src/iosMain/kotlin/com/leoho/buyledger/shared/interopprobe/LifetimeProbe.kt
-  - shared/interop-probe/src/iosMain/kotlin/com/leoho/buyledger/shared/interopprobe/PlatformProbe.kt
-  - shared/interop-probe/src/iosMain/kotlin/com/leoho/buyledger/shared/interopprobe/ProbePlatforms.kt
-  - shared/interop-probe/src/iosMain/kotlin/com/leoho/buyledger/shared/interopprobe/ProbeValues.kt
-  - shared/interop-probe/src/iosMain/kotlin/com/leoho/buyledger/shared/interopprobe/ValueProbe.kt
-  - shared/settings.gradle.kts
-tests:
-  - shared/build-logic/src/test/kotlin/com/leoho/buyledger/buildlogic/ModuleLayersTest.kt
-  - shared/build-logic/src/test/kotlin/com/leoho/buyledger/buildlogic/SwiftInterfaceTest.kt
-  - shared/build-logic/src/test/kotlin/com/leoho/buyledger/buildlogic/SwiftRuntimeHeaderTest.kt
--->
+#### Scenario: A Swift type implements an exported interface
+
+- **GIVEN** the interface summary lists an exported interface with two methods and a class with one method
+- **WHEN** a Swift type in the shared-bridge test directory implements the two methods and no test calls the method of the class
+- **THEN** the check reports only the method of the class

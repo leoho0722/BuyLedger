@@ -186,68 +186,33 @@ code:
 ---
 ### Requirement: Preserve top-level single-sheet picker presentation
 
-The shared option picker component SHALL retain its self-contained sheet presentation (its own navigation stack and cancel control) when invoked directly from a main-interface surface — the settings, quote, exchange-rate, and orders filtering pickers. Making the picker embeddable for push navigation SHALL NOT change the appearance or interaction of these top-level single-sheet call sites.
+The shared option picker component SHALL retain its self-contained sheet presentation (its own navigation stack and cancel control) when it is opened from the quote or exchange-rate screen. Making the picker embeddable for push navigation SHALL NOT change the appearance or interaction of these top-level single-sheet call sites. The settings screen SHALL instead push the picker onto the navigation stack that shows the settings screen, where the system Back control replaces the cancel control.
 
-#### Scenario: Main-interface pickers are unchanged
+#### Scenario: Quote and exchange-rate pickers are self-contained sheets
 
-- **WHEN** the user opens a currency, model, category, or payment method picker directly from the settings, quote, exchange-rate, or orders screen
-- **THEN** the picker is presented as a single self-contained sheet with its own cancel control, exactly as before this change
+- **WHEN** the user opens a currency, order source, payment method, or fee item picker from the quote screen, or a currency picker from the exchange-rate screen
+- **THEN** the picker is presented as a single self-contained sheet with its own cancel control
+
+#### Scenario: The settings picker is pushed
+
+- **WHEN** the user opens the default currency picker from the settings screen
+- **THEN** the picker is pushed onto the current navigation stack with a Back control, and no sheet is presented
 
 
-<!-- @trace
-source: sheet-hig-compliance
-updated: 2026-07-19
-code:
-  - apps/ios/BuyLedger.xcodeproj/project.pbxproj
-  - apps/ios/BuyLedger/Features/Orders/OrderEditFeature.swift
-  - apps/ios/BuyLedger/Features/Campaigns/CampaignEditView.swift
-  - apps/ios/BuyLedger/Features/Orders/Components/PaymentMethodEditorSheet.swift
-  - apps/ios/BuyLedger/Features/Orders/OrderMergeFeature.swift
-  - apps/ios/BuyLedger/Resources/InfoPlist.xcstrings
-  - apps/ios/BuyLedgerTests/CampaignEditFeatureTests.swift
-  - apps/ios/BuyLedgerTests/OrderMergeFeatureTests.swift
-  - apps/ios/BuyLedger/Features/Campaigns/CampaignEditFeature.swift
-  - apps/ios/BuyLedgerTests/CampaignFeatureTests.swift
-  - apps/ios/BuyLedgerTests/OrderEditFeatureTests.swift
-  - apps/ios/BuyLedger/Features/Orders/Components/OrderMergeCandidateSheet.swift
-  - apps/ios/BuyLedger/Resources/Localizable.xcstrings
-  - apps/ios/CLAUDE.md
-  - apps/ios/BuyLedger/Features/Orders/Components/OptionPickerSheet.swift
-  - apps/ios/BuyLedger/Features/Orders/OrderEditView.swift
--->
+
 
 ---
 ### Requirement: Present media viewers as full-screen modals
 
-Read-only media viewers opened from within an editing sheet SHALL be presented as a full-screen modal rather than as a second sheet stacked on the editor. Specifically, the order editor's photo viewer SHALL be presented with a full-screen cover.
+Read-only media viewers opened from within an editing form SHALL NOT be presented as a second sheet stacked on the editor. On iOS the order editor's photo viewer SHALL be pushed onto the navigation stack of the editor sheet, as `navigation-path-integrity` requires, so that no second modal exists.
 
-#### Scenario: Photo viewer opens as a full-screen cover
+#### Scenario: Photo viewer opens without a second sheet on iOS
 
-- **WHEN** the user taps a photo thumbnail inside the order editor sheet
-- **THEN** the photo viewer is presented as a full-screen modal (full-screen cover), not as a second sheet stacked on the editor, and its close control returns to the editor
+- **WHEN** the user taps a photo thumbnail inside the order editor sheet of the iOS app
+- **THEN** the photo viewer is pushed onto the navigation stack of the sheet, not presented as a second sheet stacked on the editor, and its back control returns to the editor
 
 
-<!-- @trace
-source: sheet-hig-compliance
-updated: 2026-07-19
-code:
-  - apps/ios/BuyLedger.xcodeproj/project.pbxproj
-  - apps/ios/BuyLedger/Features/Orders/OrderEditFeature.swift
-  - apps/ios/BuyLedger/Features/Campaigns/CampaignEditView.swift
-  - apps/ios/BuyLedger/Features/Orders/Components/PaymentMethodEditorSheet.swift
-  - apps/ios/BuyLedger/Features/Orders/OrderMergeFeature.swift
-  - apps/ios/BuyLedger/Resources/InfoPlist.xcstrings
-  - apps/ios/BuyLedgerTests/CampaignEditFeatureTests.swift
-  - apps/ios/BuyLedgerTests/OrderMergeFeatureTests.swift
-  - apps/ios/BuyLedger/Features/Campaigns/CampaignEditFeature.swift
-  - apps/ios/BuyLedgerTests/CampaignFeatureTests.swift
-  - apps/ios/BuyLedgerTests/OrderEditFeatureTests.swift
-  - apps/ios/BuyLedger/Features/Orders/Components/OrderMergeCandidateSheet.swift
-  - apps/ios/BuyLedger/Resources/Localizable.xcstrings
-  - apps/ios/CLAUDE.md
-  - apps/ios/BuyLedger/Features/Orders/Components/OptionPickerSheet.swift
-  - apps/ios/BuyLedger/Features/Orders/OrderEditView.swift
--->
+
 
 ---
 ### Requirement: Multi-step sheets use Back on subsequent steps

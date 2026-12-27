@@ -1278,13 +1278,13 @@ tests:
 ---
 ### Requirement: Locking and unlocking do not drive data loading
 
-Replacing the content with the lock screen and revealing the content after authentication SHALL only switch what is displayed. Neither transition SHALL start, cancel, or retry a data load by itself. A load in progress when either transition happens SHALL continue and deliver its result to the screens that depend on it. A screen displayed after authentication SHALL load according to the same rules it follows whenever it appears, so a load that failed while the content was locked SHALL be retried only through those rules or through the retry controls of the screens that depend on it.
+Replacing the content with the lock screen and revealing the content after authentication SHALL only switch what is displayed. Neither transition SHALL start, cancel, or retry a data load by itself. A load in progress when either transition happens SHALL continue and deliver its result to the screens that depend on it. A screen displayed after authentication SHALL load according to the same rules it follows whenever it appears. A load that failed while the content was locked SHALL be retried only through those rules, through the retry controls of the screens that depend on it, or when the source of a failed ledger query reads again as `shared-ledger-database` defines, which is after a change of the ledger, for a new subscriber, or when the app returns to the foreground.
 
 #### Scenario: Authentication success only reveals the content
 
 - **GIVEN** ledger protection is on and the content is locked
 - **WHEN** authentication succeeds
-- **THEN** the lock screen is replaced with the content, and the lock feature issues no data load request and no request to the root of the App beyond its existing foreground notification
+- **THEN** the lock screen is replaced with the content, and the session store that holds the lock state changes only that state and starts no data load
 
 #### Scenario: Switching between the lock screen and the content keeps a load in progress
 
@@ -1309,18 +1309,3 @@ Replacing the content with the lock screen and revealing the content after authe
 - **GIVEN** ledger protection is on, authentication succeeds immediately, and every order read fails after 8 seconds
 - **WHEN** the dashboard shows its loading indicator after launch, the App moves to the background, and it returns to the foreground 3 seconds after the loading indicator appeared
 - **THEN** the dashboard shows its loading indicator after unlocking, then shows the order load failure message with a retry control when the read started before locking fails, and does not return to the loading indicator
-
-<!-- @trace
-source: root-task-lock-cancellation
-updated: 2026-11-11
-code:
-  - apps/ios/BuyLedgerTests/Features/App/RootLaunchFeatureTests.swift
-  - apps/ios/BuyLedger/Features/App/Presentation/Root/RootView.swift
-  - apps/ios/BuyLedger/Features/App/Presentation/RootLaunch/RootLaunchFeature.swift
-  - apps/ios/BuyLedgerUITests/Tests/Navigation/LoadFailureReloadLoopTests.swift
-  - apps/ios/BuyLedger/App/Testing/Configuration/BLUITestBiometricScenario.swift
-  - apps/ios/CLAUDE.md
-  - apps/ios/BuyLedger/App/Testing/TestDoubles/BLUITestStubs.swift
-  - apps/ios/BuyLedger/Features/App/Presentation/RootLaunch/RootLaunchOperations.swift
-  - apps/ios/BuyLedgerUITests/Support/LaunchOptions.swift
--->
