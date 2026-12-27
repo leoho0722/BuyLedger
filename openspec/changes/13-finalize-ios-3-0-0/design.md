@@ -1,7 +1,7 @@
 ## Context
 
 - KMP 遷移第 13 個 change，Phase 6 唯一的 change。工作分支 `kmp/phase-6-finalize`，自 `features/kmp-3.0.0` 切出。
-- 進場條件 (`kmp-migration-governance`)：含最後一個 Phase 4 change 的 build (`12`，或之後的 `03-ios-backend-credentials`，兩者寫入帳本的方式相同) 走完一輪完整代購 (開團、接單、對帳，含照片與合併)，期間每天比對相同 (使用者決定 (2026-12-22))，而且沒有回退；使用者已實機確認 `03-ios-backend-credentials` 的 build。不設天數與 build 數 (使用者決定 (2026-12-27))。安裝本 change 的第一個 build 之前，再比對一次確認相同，並做 Finder 本機備份。Phase 5 的 PR 在本 change archive 並合併後才能合併 (使用者決定 (2026-12-22))；開發可以先開始，見「分支銜接」。
+- 進場條件 (`kmp-migration-governance`)：使用者在含最後一個 Phase 4 change 的 build (`12`，或之後的 `03-ios-backend-credentials`，兩者寫入帳本的方式相同) 上，新增開團、新增帶照片的訂單、換照片、改狀態、對帳、合併與刪除訂單各做過至少一次，之後比對相同，而且沒有回退；使用者已實機確認 `03-ios-backend-credentials` 的 build。可以用測試資料，不設天數與 build 數；原本的「走完一輪完整代購」移到停止寫回之後、送審之前 (使用者決定 (2026-12-27))。安裝本 change 的第一個 build 之前，再比對一次確認相同，並做 Finder 本機備份。Phase 5 的 PR 在本 change archive 並合併後才能合併 (使用者決定 (2026-12-22))；開發可以先開始，見「分支銜接」。
 - 現況 (`09` 至 `12` 與 `03-ios-backend-credentials` 之後)：
   - iOS 所有畫面是 Kotlin Store + SwiftUI + LeoKit，導覽是每個視窗一份的 `AppCoordinator` 與各分頁的 Coordinator；啟動經 `:capabilities` 的 `AppLaunchPreparer` (iOS 實作在 `Core/Migration/`) 對應成啟動階段，舊資料狀態是平台中立的 `LegacyDataState`。
   - 寫入經 `09` 的 Kotlin 提交佇列 (`LedgerWriter`)。iOS 啟動時以 `attachWriteBack(_:)` 接上 Swift 的 `LedgerWriteBackHook`，由 `LedgerWriteCoordinator` 執行寫回並保存 `writeIntentSequence`、`secondaryAppliedSequence` 與 `unresolvedMismatchSequence`；排他區段只讀共用資料庫的快照，SwiftData 的讀取與對齊在區段之外。寫回掛勾不是 `IosPlatformBindings` 的成員。
@@ -66,20 +66,20 @@
   - 上架條件由「每個供應商帳號已設定用量上限或用量通知」改為發放憑證的前提成立 (見「發佈、tag 與分支銜接」的「送審前的後端條件」)。匯率服務的金鑰只在後端，查詢次數由後端的排程決定，不隨 App 的使用者數增加。
 - 決策來源：改由後端提供是使用者的決定 (2026-12-24)；上架條件的對應由主對話代選。
 
-### 正式主機名稱：出送審用的 build 之前詢問使用者 (使用者決定)
+### 正式主機名稱：送審之前詢問使用者 (使用者決定)
 
 - 使用者決定 (2026-12-25)：要不要讓正式環境改用自訂網域，等準備上架前再詢問一次。主機名稱寫在 App 裡，上架後換掉它，已安裝的 App 就連不到後端。一直用預設網址的代價與自訂網域的費用見 `02-backend-deployment`「先用 API Gateway 的預設網址，上架前再詢問一次 (使用者決定)」。
 - 只能由使用者回答，不適用主對話代選的授權。沒有明確的答覆就是還沒決定，不當成維持預設網址。
-- 時點：開工閘門通過後就問，有答覆才出送審用的 build，其他 task 不必等。等到要出 build 才問的話，使用者選擇自訂網域時還要等 DNS 生效並部署兩個環境，上架會延後。
+- 時點：停止寫回的第一個 build 上傳後就問，有答覆才送審。那個 build 先用預設網址，只在 TestFlight 使用；使用者維持預設網址時可以直接送審，改用自訂網域時要另外出送審用的 build。等到要送審才問的話，使用者選擇自訂網域時還要等 DNS 生效並部署兩個環境，上架會延後。
 - 詢問時提供：兩種選擇的差別、當時重新查過的價格，以及使用者要做的事 (註冊網域或指定現有網域的子網域、設定 DNS、核准正式部署)。
 - 維持預設網址：記下使用者的答覆與日期，不改任何程式。
-- 改用自訂網域：後端的改動另開一個 change，經自己的 PR 合併進 feature branch，在出送審用的 build 之前完成；本 change 只換掉 App 的主機名稱。那個 change 的範圍：
+- 改用自訂網域：後端的改動另開一個 change，經自己的 PR 合併進 feature branch，完成後再以新的主機名稱出送審用的 build；本 change 只換掉 App 的主機名稱。那個 change 的範圍：
   1. `apps/backend/infra/bootstrap.yaml` 加上同區域的 ACM 憑證 (DNS 驗證)、`AWS::ApiGatewayV2::DomainName` 與 `AWS::ApiGatewayV2::ApiMapping`，沒有提供網域名稱時不建立。它們和 API 放在同一份模板，由使用者在本機部署；網域名稱在部署時當成參數傳入，不進公開 repo。
   2. 部署流程使用的角色不取得變更網域、憑證與對應的權限，理由和 API 相同：換掉主機名稱，已安裝的 App 就連不到後端。
   3. 先在測試環境以測試用的子網域部署並通過冒煙測試，再由使用者核准正式環境。
   4. 預設網址繼續提供服務，直到沒有還會用到的 build 依賴它：`03-ios-backend-credentials` 的 build 是回退目標，仍使用預設網址。
 - 送審用的 build 以決定好的名稱設定 `BACKEND_HOST[config=Release]`，使用者在實機確認匯率與 AI 摘要都正常。
-- 決策來源：「上架前再詢問一次」是使用者決定 (2026-12-25)；詢問的時點、沒有答覆就不出 build，以及後端的改動另開 change 由主對話代選。
+- 決策來源：「上架前再詢問一次」是使用者決定 (2026-12-25)；詢問的時點、沒有答覆就不送審，以及後端的改動另開 change 由主對話代選。
 - 未採用：在本 change 內一併改後端。本 change 不修改後端，而且使用者維持預設網址時，那些 task 就沒有內容。
 
 ### 停止寫回並標記舊 store 退役
@@ -255,20 +255,20 @@
 
 ### 發佈、tag 與分支銜接
 
-- 開工閘門：依治理規格的 Phase 6 條件，`12` 或之後的 `03-ios-backend-credentials` 的 build 走完一輪完整代購 (含照片與合併)、期間每天比對相同 (使用者決定 (2026-12-22))，而且沒有回退；`03-ios-backend-credentials` 已歸檔，使用者已實機確認它的 build；不設天數與 build 數 (使用者決定 (2026-12-27))。送審前的「再走完一輪完整代購」是停止寫回之後的確認，不是進場條件。
+- 開工閘門：依治理規格的 Phase 6 條件，使用者在 `12` 或之後的 `03-ios-backend-credentials` 的 build 上把列出的操作各做過一次，之後比對相同，而且沒有回退；`03-ios-backend-credentials` 已歸檔，使用者已實機確認它的 build；不設天數與 build 數 (使用者決定 (2026-12-27))。送審前的「走完一輪完整代購」是停止寫回之後的確認，不是進場條件。
 - 收尾依序 (每一步完成才做下一步)：
   1. 本 change 的 PR (實作與 build 號改動) 合併進 feature branch，刪除 phase branch。
-  2. 正式主機名稱已由使用者決定，出 3.0.0 的最後一個 TestFlight build、上傳、標 `ios-v3.0.0-b<build>`；從此 feature branch 凍結。
+  2. 以預設的主機名稱出停止寫回的第一個 TestFlight build、上傳、標 `ios-v3.0.0-b<build>`；從此 feature branch 凍結。之後使用者選擇自訂網域，或決定等 Kotlin 的正式版再送審時，那個改動合併後重出 build，從這一步重新開始，凍結從新的 tag 起算。
   3. 使用者實機確認。
   4. 裝置轉移驗證 (見「裝置轉移以備份內容檢查驗證」)。
-  5. 核對 3.0.0 上架條件：Phase 0 至 4 與 6 都已合併、畫面只用 LeoKit token、TCA 已移除、使用者在停止寫回的 build 上再走完一輪完整代購、「送審前的後端條件」成立。Android 不是 3.0.0 的條件。
+  5. 核對 3.0.0 上架條件：Phase 0 至 4 與 6 都已合併、畫面只用 LeoKit token、TCA 已移除、使用者在停止寫回的 build 上走完一輪完整代購、「送審前的後端條件」成立。Android 不是 3.0.0 的條件。
   6. 開 PR (`features/kmp-3.0.0` → `main`，merge commit)，合併後刪除 feature branch，並從 build tag 切出 `release/ios-3.0`。
   7. 使用者在 App Store Connect 送審；依審查結果處理 (見下方)。
   8. archive 本 change：在 `main` 切出的短命分支進行，經 PR 合併進 `main`。
 - 送審前的後端條件 (`03-ios-backend-credentials` 之後，匯率與 AI 摘要都依賴後端)：
   - 四個後端相關的 change (`01-backend-service` 至 `04-ai-access-tokens`) 都已歸檔，正式環境通過冒煙測試；使用者選擇自訂網域時，那個 change 也已歸檔。
   - 發放憑證的前提仍然成立：使用者在 Anthropic 逐項核對 `backend-deployment`「The backend issues credentials only while the workspace of the AI provider is limited」的三個條件，日期寫進紀錄。核對的是當下的設定，不沿用建立規則時的紀錄；任何一項不成立時不送審，並依該需求暫停發放，直到條件恢復。
-  - 正式主機名稱已由使用者決定 (見「正式主機名稱：出送審用的 build 之前詢問使用者 (使用者決定)」)，送審的 build 使用的就是它。
+  - 正式主機名稱已由使用者決定 (見「正式主機名稱：送審之前詢問使用者 (使用者決定)」)，送審的 build 使用的就是它。
   - 送審的 build 通過 `03-ios-backend-credentials` 加進上傳腳本的四項檢查 (設定、安裝檔與打包 log 沒有供應商的金鑰，主機名稱是正式環境)。
   - 使用者回報 ExchangeRate-API 對條款的書面答覆 (`02-backend-deployment` 的「Open Questions」)。對方不同意時先改用其他方案或供應商再送審；還沒答覆時由使用者決定是否先送審，決定與日期寫進紀錄。
 - 送審前的隱私權條件：公開的隱私權政策網址已由使用者提供並加進 App；App Store Connect 的「App 隱私權」由使用者依 `apps/ios/README.md` 的對照表填寫；使用者在最後一個 build 上確認詢問頁與設定頁的開關。
@@ -312,7 +312,7 @@
 
 ## Risks / Trade-offs
 
-- [停止寫回後無法再裝回 2.x 取得最新資料] → Phase 6 進場條件 (`12` 或之後的 build 走完一輪完整代購、每天比對相同、沒有回退) 要排除的風險；不設天數，要時間久了才會出現的問題可能在停止寫回之後才發現；TestFlight 期間可裝回 `03-ios-backend-credentials` 的 build (仍寫回並對齊)，另有 Finder 備份。
+- [停止寫回後無法再裝回 2.x 取得最新資料] → Phase 6 進場條件 (列出的操作各做過一次、之後比對相同、沒有回退) 要排除的風險；不設天數，也不等真實的一輪代購，所以要時間久了才會出現，或只在沒有列出的操作發生的問題，可能在停止寫回之後才發現；TestFlight 期間可裝回 `03-ios-backend-credentials` 的 build (仍寫回並對齊)，另有 Finder 備份。
 - [狀態檔與共用資料庫同時遺失，退役標記跟著不見] → 兩處互為備援；兩者同時遺失時會走第 3 種情況而匯入凍結的舊資料，這是已知的殘留風險，記在 `apps/ios/README.md` 的遷移說明。狀態檔還在但讀不出來時不會自動匯入，要使用者確認。
 - [移除寫回操作時把某個寫入函式改成 `unchanged`，畫面停在舊內容] → `09` 以 Java 反射列出寫入函式的測試留下，確認每個函式成功後變更序號前進一次。
 - [停止寫回的 build 寫出 2.7.0 或前一個 3.0.0 build 讀不懂的狀態] → 出 build 前以凍結的 2.7.0 (build 425 以後的 tag) 與 `03-ios-backend-credentials` 的 build 在模擬器演練一次回退與再升級。從空白開始的帳本不能換回，見「Migration Plan」的回退。
@@ -322,8 +322,8 @@
 - [新安裝的判斷誤把「store 檔暫時讀不到」當成沒有舊資料] → 只以檔案是否存在判斷 (不以開啟是否成功判斷)；檔案存在但開不了照舊走 `06` 的前提檢查與失敗畫面。
 - [`original-` 冷備份與移開目錄持續佔用空間] → 單一使用者、資料量小；移除 SwiftData 的 change 一併處理。
 - [上架後，能控制裝置的陌生人可以取出發放的憑證] → 使用者已知情並決定接受 (`01-backend-service`)；憑證最多 1 小時就失效，損失由正式工作區的花費上限封住，懷疑有人持續取得時暫停發放，不必出新版。
-- [正式主機名稱上架後不能再換] → 出送審用的 build 之前由使用者決定。維持預設網址時，日後要搬帳戶、換 API 類型，或在前面加上 CloudFront 與 WAF，都要先讓使用者更新 App。
-- [使用者選擇自訂網域時上架會延後] → 開工閘門通過後就問，後端的改動可以和本 change 的其他 task 同時進行。
+- [正式主機名稱上架後不能再換] → 送審之前由使用者決定。維持預設網址時，日後要搬帳戶、換 API 類型，或在前面加上 CloudFront 與 WAF，都要先讓使用者更新 App。
+- [使用者選擇自訂網域時上架會延後] → 停止寫回的第一個 build 上傳後就問，後端的改動可以和本 change 的其他 task 同時進行。
 - [花費上限到達時，沒有自填金鑰的使用者不能用 AI 摘要；後端停擺時，匯率與報價對所有人都不能用，沒有自填金鑰的使用者在憑證到期或重開 App 後也不能用 AI 摘要] → 通知先於上限發出，畫面顯示原因；自填金鑰的使用者 AI 摘要不受影響，匯率沒有自填的退路 (只列風險)。
 - [自填金鑰經 iCloud 鑰匙圈離開這台裝置] → iCloud 鑰匙圈是端對端加密；使用者選擇以同步換取換機與多裝置不必重新輸入。
 - [在一台裝置清除會清掉所有同步裝置上的金鑰] → 清除前的確認訊息寫明這一點。
@@ -333,7 +333,7 @@
 
 ## Migration Plan
 
-- 開工閘門通過後詢問使用者正式主機名稱，有答覆才出最後一個 build。
+- 停止寫回的第一個 build 上傳後詢問使用者正式主機名稱，有答覆才送審。
 - 使用者先在前一個 build 上手動比對並做 Finder 本機備份，再安裝本 change 的 build。
 - 依「發佈、tag 與分支銜接」：最後一個 build 確認、上架條件核對後合併回 `main` 並切出 `release/ios-3.0`，由使用者送審 App Store，審核通過後標 `ios-v3.0.0`，最後在 `main` archive。
 - 回退：TestFlight 期間裝回前一個 3.0.0 build (`03-ios-backend-credentials` 的 build)，它會照「不能確定兩邊相同」把目前的帳本對齊回 SwiftData；App Store 發佈後無法降版，以 Finder 備份處理。本 change 不升共用資料庫的 schema。
