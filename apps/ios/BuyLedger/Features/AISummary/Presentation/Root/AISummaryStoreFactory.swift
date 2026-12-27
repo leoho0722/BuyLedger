@@ -36,7 +36,7 @@ extension AISummaryStoreFactory {
                         of: environment.object.makeAiSummaryStore(
                             prompt: request.prompt,
                             providerId: request.providerID,
-                            model: request.model
+                            chosenModel: request.chosenModel
                         )
                     )
                 )
@@ -58,8 +58,8 @@ extension AISummaryStoreFactory {
         /// 產生摘要的 AI 供應商識別碼
         let providerID: String
 
-        /// 使用的模型名稱，屬於這個供應商
-        let model: String
+        /// 使用者選擇的模型；`nil` 代表跟隨預設，實際使用的模型由共用模組依後端的選單決定
+        let chosenModel: String?
     }
 
     /// AI 摘要的 handle 型別

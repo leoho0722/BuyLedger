@@ -168,6 +168,10 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v7
 
+      - name: Test the TestFlight upload script
+        # 腳本需要 macOS 的 plutil 與 grep，而改到 apps/ios 時會執行的 macOS job 是這一個
+        run: apps/ios/scripts/upload-testflight-tests.sh
+
       - name: Restore Firebase configuration from committed template
         # GoogleService-Info.plist 被 .gitignore 排除；值一律為明顯佔位字串，不含任何真實識別碼
         run: |
@@ -175,7 +179,7 @@ jobs:
           # 複製後只修改 CI 產生的檔案，將 API_KEY placeholder 換成格式合法的範例 key
           plutil -replace API_KEY -string "A00000000000000000000000000000000000000" apps/ios/BuyLedger/Resources/GoogleService-Info.plist
 
-      - name: Restore API key configuration from committed template
+      - name: Restore backend configuration from committed template
         # Config.xcconfig 同樣被 .gitignore 排除；是 app target 兩個 configuration 的 baseConfigurationReference，缺檔會讓建置產生警告
         run: cp apps/ios/BuyLedger/Resources/Config.example.xcconfig apps/ios/BuyLedger/Resources/Config.xcconfig
 
@@ -280,6 +284,7 @@ jobs:
             --extra-args "-skip-testing:BuyLedgerTests/SnapshotOrdersBaselineTests" \
             --extra-args "-skip-testing:BuyLedgerTests/SnapshotOrdersTests" \
             --extra-args "-skip-testing:BuyLedgerTests/SnapshotPaymentMethodManagementTests" \
+            --extra-args "-skip-testing:BuyLedgerTests/SnapshotSettingsAIModelTests" \
             --extra-args "-skip-testing:BuyLedgerTests/SnapshotSharedTests" \
             --extra-args "-skip-testing:BuyLedgerTests/SnapshotToolsTests" \
             --extra-args "-skip-testing:BuyLedgerTests/AISummaryStorePerformanceTests" \
@@ -358,7 +363,7 @@ jobs:
           # 複製後只修改 CI 產生的檔案，將 API_KEY placeholder 換成格式合法的範例 key
           plutil -replace API_KEY -string "A00000000000000000000000000000000000000" apps/ios/BuyLedger/Resources/GoogleService-Info.plist
 
-      - name: Restore API key configuration from committed template
+      - name: Restore backend configuration from committed template
         run: cp apps/ios/BuyLedger/Resources/Config.example.xcconfig apps/ios/BuyLedger/Resources/Config.xcconfig
 
       - name: Set up shared Kotlin build

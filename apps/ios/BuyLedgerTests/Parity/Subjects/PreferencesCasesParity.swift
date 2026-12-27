@@ -334,7 +334,7 @@ private extension PreferencesCasesParity {
     /// - Returns: 其他欄位都是預設值的設定
     func defaultSnapshot(
         goal: String = "80000",
-        model: String = "claude-haiku-5-5"
+        model: String = "claude-sonnet-5-6"
     ) -> Snapshot {
         Snapshot(
             language: "traditionalChinese",

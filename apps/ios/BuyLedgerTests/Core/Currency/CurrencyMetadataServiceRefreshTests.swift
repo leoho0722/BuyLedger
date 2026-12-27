@@ -27,14 +27,13 @@ struct CurrencyMetadataServiceRefreshTests {
                 updatedAt: Date(timeIntervalSince1970: 1_700_000_000)
             )
             let httpClient = MockHTTPClient()
-            let responseBody = Data(#"{"result":"success","supported_codes":[]}"#.utf8)
+            let responseBody = Data(#"{"updatedAt":1700000000,"codes":[]}"#.utf8)
             httpClient.dataResult = .success(
                 try CurrencyMetadataServiceTestSupport.makeHTTPResponse(body: responseBody)
             )
             let service = CurrencyMetadataServiceTestSupport.makeService(
                 environment: environment,
                 httpClient: httpClient,
-                apiKey: "network-test-key",
                 now: Date(timeIntervalSince1970: 1_700_000_100)
             )
             let before = try await service.fetchCodes()
@@ -66,7 +65,7 @@ struct CurrencyMetadataServiceRefreshTests {
 
     /// 驗證非空遠端清單取代既有快取，之後讀取依自然排序回傳
     ///
-    /// - Throws: 建立、讀取或寫入快取失敗時丟出持久化錯誤；連線、回應或服務端驗證失敗時丟出 API 錯誤
+    /// - Throws: 建立、讀取或寫入快取失敗時丟出持久化錯誤；連線或回應失敗時丟出 API 錯誤
     @Test
     func refreshIfStale_非空清單_取代既有快取並排序() async throws {
         try await SharedLedgerTestSupport.withLedger { environment in
@@ -76,9 +75,7 @@ struct CurrencyMetadataServiceRefreshTests {
                 ["TWD", "USD"],
                 updatedAt: Date(timeIntervalSince1970: 1_700_000_000)
             )
-            let responseBody = Data(
-                #"{"result":"success","supported_codes":[["JPY","Yen"],["EUR","Euro"]]}"#.utf8
-            )
+            let responseBody = Data(#"{"updatedAt":1700000000,"codes":["JPY","EUR"]}"#.utf8)
             let httpClient = MockHTTPClient()
             httpClient.dataResult = .success(
                 try CurrencyMetadataServiceTestSupport.makeHTTPResponse(body: responseBody)
@@ -86,7 +83,6 @@ struct CurrencyMetadataServiceRefreshTests {
             let service = CurrencyMetadataServiceTestSupport.makeService(
                 environment: environment,
                 httpClient: httpClient,
-                apiKey: "network-test-key",
                 now: Date(timeIntervalSince1970: 1_700_000_100)
             )
 
@@ -109,9 +105,7 @@ struct CurrencyMetadataServiceRefreshTests {
     func refreshIfStale_沒有快取_只寫共用資料庫() async throws {
         try await SharedLedgerTestSupport.withWriteBackRecorder { environment, recorder in
             // Given
-            let responseBody = Data(
-                #"{"result":"success","supported_codes":[["JPY","Yen"],["EUR","Euro"]]}"#.utf8
-            )
+            let responseBody = Data(#"{"updatedAt":1700000000,"codes":["JPY","EUR"]}"#.utf8)
             let httpClient = MockHTTPClient()
             httpClient.dataResult = .success(
                 try CurrencyMetadataServiceTestSupport.makeHTTPResponse(body: responseBody)
@@ -119,7 +113,6 @@ struct CurrencyMetadataServiceRefreshTests {
             let service = CurrencyMetadataServiceTestSupport.makeService(
                 environment: environment,
                 httpClient: httpClient,
-                apiKey: "network-test-key",
                 now: Date(timeIntervalSince1970: 1_700_000_100)
             )
 
@@ -163,7 +156,6 @@ struct CurrencyMetadataServiceRefreshTests {
             let service = CurrencyMetadataServiceTestSupport.makeService(
                 environment: environment,
                 httpClient: httpClient,
-                apiKey: "network-test-key",
                 now: Date(timeIntervalSince1970: 1_700_000_100)
             )
             let before = try await service.fetchCodes()
@@ -185,7 +177,8 @@ struct CurrencyMetadataServiceRefreshTests {
                 underlying = actualUnderlying
 
             case .api(.http), .api(.decoding), .api(.apiError), .api(.quotaExceeded),
-                    .api(.invalidKey), .persistence:
+                    .api(.invalidKey), .api(.permissionDenied), .api(.appVerificationFailed),
+                    .persistence:
                 underlying = nil
             }
             let actualTransportError = try #require(underlying) as NSError
@@ -200,10 +193,11 @@ struct CurrencyMetadataServiceRefreshTests {
         }
     }
 
+    // spectra-scenario: backend-client-access / No feature that needs the backend is used
     /// 驗證快取未滿七天 (604,799 秒) 時不發請求也不寫入，滿七天 (604,800 秒) 時才重新請求並寫入
     ///
     /// - Parameter scenario: 快取年齡與預期是否重新請求並寫入快取
-    /// - Throws: 建立、讀取或寫入快取失敗時丟出持久化錯誤；連線、回應或服務端驗證失敗時丟出 API 錯誤
+    /// - Throws: 建立、讀取或寫入快取失敗時丟出持久化錯誤；連線或回應失敗時丟出 API 錯誤
     @Test(arguments: [
         CacheAgeCase(
             ageInSeconds: 604_799,
@@ -225,19 +219,15 @@ struct CurrencyMetadataServiceRefreshTests {
             let cachedAt = now.addingTimeInterval(-scenario.ageInSeconds)
             let cache = SharedCurrencyCache(environment: environment)
             try await cache.replaceAll(["TWD"], updatedAt: cachedAt)
-            let responseJSON = #"{"result":"success","supported_codes":[["JPY","Japanese Yen"]]}"#
+            let responseJSON = #"{"updatedAt":1700000000,"codes":["JPY"]}"#
             let responseBody = Data(responseJSON.utf8)
             let httpClient = MockHTTPClient()
             httpClient.dataResult = .success(
                 try CurrencyMetadataServiceTestSupport.makeHTTPResponse(body: responseBody)
             )
-            let configurationStore = CurrencyMetadataServiceTestSupport.makeConfigurationStore(
-                apiKey: "network-test-key"
-            )
             let service = CurrencyMetadataServiceTestSupport.makeService(
                 environment: environment,
                 httpClient: httpClient,
-                configurationStore: configurationStore,
                 now: now
             )
 
@@ -248,7 +238,6 @@ struct CurrencyMetadataServiceRefreshTests {
             let codes = try await service.fetchCodes()
             #expect(isRefreshed == scenario.shouldRefresh)
             #expect(httpClient.dataCallCount == scenario.expectedRequestCount)
-            #expect(configurationStore.stringCallCount == scenario.expectedRequestCount)
             #expect(try await cache.fetch().updatedAt == (scenario.shouldRefresh ? now : cachedAt))
             #expect(codes == scenario.expectedCodes)
         }
@@ -268,7 +257,7 @@ extension CurrencyMetadataServiceRefreshTests {
         /// 是否預期重新請求並寫入快取
         let shouldRefresh: Bool
 
-        /// 預期的 HTTP 請求與設定讀取次數
+        /// 預期的 HTTP 請求次數
         let expectedRequestCount: Int
 
         /// 刷新後預期讀到的幣別清單

@@ -46,7 +46,7 @@ shared/
 ├── build-logic/                    # 各模組共用的設定與檢查任務
 ├── core-model/                     # 領域值型別、十進位運算、日曆與名稱排序
 ├── domain/                         # 財務公式、統計與主檔規則
-├── capabilities/                   # 平台能力介面、偏好設定規則與 AI 供應商目錄
+├── capabilities/                   # 平台能力介面、偏好設定規則、AI 供應商目錄、憑證與模型選單的使用規則
 ├── data/                           # 共用帳本資料庫、照片檔案與 repository；資料表在 src/commonMain/sqldelight/
 ├── migration/                      # 把 SwiftData 的資料匯入共用帳本、清空或移開帳本，以及記錄切換與比對的結果
 ├── presentation/                   # 畫面的 Store：每個畫面一個套件，含狀態、意圖、輸出與 reducer
@@ -64,7 +64,7 @@ shared/
 | --- | --- | --- | --- |
 | 0 | `:core-model` | iOS、Android | 領域值型別與基礎介面 |
 | 1 | `:domain` | iOS、Android | 財務公式、統計與主檔規則，只有純計算 |
-| 1 | `:capabilities` | iOS、Android | 平台能力介面與值型別、偏好設定規則、AI 供應商目錄 |
+| 1 | `:capabilities` | iOS、Android | 平台能力介面與值型別、偏好設定規則、AI 供應商目錄、憑證與模型選單的使用規則 |
 | 1 | `:interop-probe` | iOS | 驗證 Swift Export 行為的型別，只有 Debug 建置的 `:bridge` 會依賴它 |
 | 2 | `:data` | iOS、Android | 共用帳本資料庫、照片檔案與 repository |
 | 3 | `:migration` | iOS | 把 SwiftData 的資料匯入共用帳本、清空或移開帳本，以及記錄切換與比對的結果 |
@@ -141,9 +141,12 @@ shared/
 | 檔案 | 內容 | Swift 測試 | Kotlin 端 |
 | --- | --- | --- | --- |
 | `preferences-cases.json` | 偏好設定的讀取、預設值與寫入格式 | `SettingsServiceCaseTests` | `:capabilities` 驗證 |
-| `ai-summary-provider-catalog.json` | AI 摘要的供應商、模型與金鑰名稱 | `AiSummaryProviderCatalogTests` | `:capabilities` 驗證 |
-| `exchange-rate-cases.json` | 匯率回應的解析與錯誤分類 | `ExchangeRateServiceCaseTests` | 還沒有實作，只由 Swift 比對 |
-| `currency-catalog-cases.json` | 幣別清單的快取與更新 | `CurrencyMetadataServiceCaseTests` | 還沒有實作，只由 Swift 比對 |
+| `ai-summary-provider-catalog.json` | AI 摘要的供應商與內建的預設模型 | `AiSummaryProviderCatalogTests` | `:capabilities` 驗證 |
+| `exchange-rate-cases.json` | 匯率回應的解析與錯誤分類 | `SharedExchangeRateProviderCaseTests` | 還沒有實作，只由 Swift 比對 |
+| `currency-catalog-cases.json` | 幣別清單的快取與更新 | `SharedCurrencyCatalogProviderCaseTests` | 還沒有實作，只由 Swift 比對 |
+| `backend-client-cases.json` | 呼叫後端時使用的 App Check token、重試與錯誤分類 | `BackendClientCaseTests` | 還沒有實作，只由 Swift 比對 |
+| `backend-ai-service-cases.json` | AI 憑證的解封、模型選單的解析與錯誤分類 | `SharedBackendAiProviderCaseTests` | 還沒有實作，只由 Swift 比對 |
+| `ai-summary-failure-cases.json` | AI 供應商回應的片段與錯誤分類 | `SharedAiSummaryGeneratorCaseTests` | 還沒有實作，只由 Swift 比對 |
 
 只由 Swift 比對的檔案列在 `ParityFixtures` 的 `swiftOnlyFixtures`；Kotlin 端有了實作，就移到負責的模組並寫 `<主題>Parity`。
 
@@ -161,12 +164,13 @@ import BuyLedgerShared
 let configuration = SharedConfiguration(
     databaseDirectory: databaseDirectory.path,
     photosDirectory: photosDirectory.path,
-    clockEpochMillis: nil                                      // 測試可以固定現在的時間
+    clockEpochMillis: nil,                                     // 測試可以固定現在的時間
+    allowsCustomAiModels: false                                // 只有 Debug 可以自行輸入 AI 摘要的模型
 )
 let bindings = IosPlatformBindings(                            // App 實作的平台功能，App 內由 `PlatformBindingsAssembly` 組成
     storeFaultReporter: SharedStoreFaultReporter(),
-    network: IosNetworkBindings(…),                            // 匯率與幣別清單
-    aiSummary: IosAiSummaryBindings(…),                        // AI 摘要與金鑰
+    network: IosNetworkBindings(…),                            // 匯率、幣別清單，以及後端發放的 AI 憑證與模型選單
+    aiSummary: IosAiSummaryBindings(…),                        // AI 摘要
     device: IosDeviceBindings(…)                               // 偏好、驗證、曆法與環境事件
 )
 let result = initKoin(                                         // App 啟動時呼叫一次

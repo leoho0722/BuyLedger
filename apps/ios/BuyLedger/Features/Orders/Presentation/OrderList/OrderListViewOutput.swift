@@ -20,8 +20,8 @@ enum OrderListViewOutput: Equatable, Sendable {
     /// - Parameters:
     ///   - prompt: 交給模型的內容
     ///   - providerID: 使用的供應商識別碼
-    ///   - model: 使用的模型名稱
-    case aiSummaryRequested(prompt: String, providerID: String, model: String)
+    ///   - chosenModel: 使用者選擇的模型；`nil` 代表跟隨預設
+    case aiSummaryRequested(prompt: String, providerID: String, chosenModel: String?)
 
     /// 搜尋或篩選條件改變；正在看的訂單沒有列出時，父層收合它的詳情
     case filtersChanged
@@ -55,7 +55,7 @@ extension OrderListViewOutput {
             self = .aiSummaryRequested(
                 prompt: aiSummaryRequested.value.prompt,
                 providerID: aiSummaryRequested.value.providerId,
-                model: aiSummaryRequested.value.model
+                chosenModel: aiSummaryRequested.value.chosenModel
             )
 
         case .filtersChanged:

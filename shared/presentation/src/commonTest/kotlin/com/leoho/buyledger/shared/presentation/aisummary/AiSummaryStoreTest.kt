@@ -2,12 +2,22 @@
 
 package com.leoho.buyledger.shared.presentation.aisummary
 
+import com.leoho.buyledger.shared.capabilities.AiCredential
+import com.leoho.buyledger.shared.capabilities.AiCredentialIssueResult
 import com.leoho.buyledger.shared.capabilities.AiCredentialResolver
+import com.leoho.buyledger.shared.capabilities.AiCredentialType
+import com.leoho.buyledger.shared.capabilities.AiMenuModel
+import com.leoho.buyledger.shared.capabilities.AiMenuProvider
+import com.leoho.buyledger.shared.capabilities.AiModelMenuRepository
+import com.leoho.buyledger.shared.capabilities.AiModelMenuResult
+import com.leoho.buyledger.shared.capabilities.AiModelSelection
 import com.leoho.buyledger.shared.capabilities.AiSummaryEmitter
 import com.leoho.buyledger.shared.capabilities.AiSummaryGenerator
 import com.leoho.buyledger.shared.capabilities.AiSummaryRequest
 import com.leoho.buyledger.shared.capabilities.AiSummaryResult
-import com.leoho.buyledger.shared.capabilities.BuiltInCredentialReader
+import com.leoho.buyledger.shared.capabilities.BackendAiService
+import com.leoho.buyledger.shared.capabilities.IssuedAiCredential
+import com.leoho.buyledger.shared.capabilities.IssuedAiCredentialSource
 import com.leoho.buyledger.shared.capabilities.NetworkFailure
 import com.leoho.buyledger.shared.capabilities.SecretText
 import com.leoho.buyledger.shared.presentation.EffectKey
@@ -18,45 +28,44 @@ import com.leoho.buyledger.shared.presentation.Store
 import com.leoho.buyledger.shared.presentation.StoreFaultKind
 import com.leoho.buyledger.shared.presentation.StoreTester
 import com.leoho.buyledger.shared.presentation.makeTestRuntime
+import com.leoho.buyledger.shared.presentation.settings.FakePreferenceStorage
 import com.leoho.buyledger.shared.presentation.testStore
 import kotlin.test.Test
 import kotlin.test.assertContains
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 import kotlin.test.assertFalse
+import kotlin.time.Clock
+import kotlin.time.Duration.Companion.hours
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.seconds
+import kotlin.time.Instant
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.test.TestResult
+import kotlinx.coroutines.test.TestScope
+import kotlinx.coroutines.test.currentTime
 import kotlinx.coroutines.test.runTest
 
-/** 測試 AI 摘要畫面的 Store：串流、完成、截斷、失敗、重試與關閉 */
+/** 測試 AI 摘要畫面的 Store：取得與更換憑證、模型選單、串流、完成、截斷、失敗、重試與關閉 */
 class AiSummaryStoreTest {
 
-    /** 假的金鑰原文，不可出現在任何印出的內容 */
-    private val plainKey = "sk-fake-secret-123"
+    /** 每個假憑證共同的開頭，不可出現在任何印出的內容 */
+    private val plainKey = "example-token-secret"
 
     /** 假的摘要指令，不可出現在任何印出的內容 */
     private val prompt = "fake-prompt-456"
 
-    /** 被讀取過的金鑰名稱 */
-    private val requestedKeyNames = mutableListOf<String>()
-
-    /** 讀取內建金鑰的結果；`null` 代表沒有設定 */
-    private var readKey: () -> SecretText? = { SecretText(plainKey) }
-
-    /** 以 [readKey] 讀取金鑰 */
-    private val credentials = AiCredentialResolver(
-        object : BuiltInCredentialReader {
-            override fun read(name: String): SecretText? {
-                requestedKeyNames += name
-                return readKey()
-            }
-        },
+    /** 由測試決定憑證與選單的後端，沒有另外指定時立刻提供；每個測試各有一個 */
+    private val backend = FakeBackendAiService(
+        menu = { makeMenu("claude-sonnet-5-6", "claude-haiku-5-5") },
+        issue = { makeIssued(it) },
     )
+
+    /** 保存模型選單的地方；每個測試各有一個 */
+    private val storage = FakePreferenceStorage()
 
     /** 由測試決定內容的產生器；每個測試各有一個 */
     private val generator = FakeAiSummaryGenerator()
@@ -85,9 +94,10 @@ class AiSummaryStoreTest {
     }
 
     // spectra-scenario: ai-order-summary / The summary sheet passes the configured provider and model
-    /** 驗證以建立時的供應商讀取金鑰，並把指令、供應商與模型原樣放進請求 */
+    // spectra-scenario: api-key-handling / A summary request carries the provider credential in a header
+    /** 驗證以建立時的供應商取得憑證，並把指令、供應商、選擇的模型與憑證原樣放進請求 */
     @Test
-    fun send_開始_以供應商的金鑰送出一次請求() = testSummary {
+    fun send_開始_以後端發放的憑證送出一次請求() = testSummary(chosenModel = "claude-haiku-5-5") {
         // Given
         generator.script = { emitter ->
             emitter.emit("內容")
@@ -103,54 +113,427 @@ class AiSummaryStoreTest {
         val expected = AiSummaryRequest(
             prompt = prompt,
             providerId = "anthropic",
-            model = "claude-sonnet-5-5",
-            apiKey = SecretText(plainKey),
+            model = "claude-haiku-5-5",
+            credential = makeCredential(1),
         )
-        assertEquals(listOf("ANTHROPIC_API_KEY"), requestedKeyNames)
+        assertEquals(listOf("anthropic"), backend.requestedProviderIds)
         assertEquals(listOf(expected), generator.requests)
     }
 
-    // spectra-scenario: ai-order-summary / Missing API key
-    /** 驗證沒有設定金鑰時顯示未設定，而且不送出請求 */
+    // spectra-scenario: ai-order-summary / The default configuration summarizes with Claude Sonnet 5.6
+    /** 驗證沒有選過模型時使用選單的預設模型；從未收到選單時使用內建的預設模型並記錄原因 */
     @Test
-    fun send_沒有設定金鑰_顯示未設定而且不送出請求() = testSummary {
-        // Given
-        readKey = { null }
-
-        // When
-        send(Started)
-
-        // Then
-        receiveFailure(AiSummaryFailure.NotConfigured, code = "NotConfigured")
-        assertEquals(emptyList(), generator.requests)
-    }
-
-    /** 驗證讀取金鑰丟出例外時顯示無法分類的失敗，紀錄只有例外的類別名稱，也不送出請求 */
-    @Test
-    fun send_讀取金鑰丟出例外_回報錯誤並顯示無法分類的失敗() = testSummary {
-        // Given
-        readKey = { error("$plainKey $prompt") }
-
-        // When
-        send(Started)
-
-        // Then
-        receive(SummaryFailed(AiSummaryFailure.Unknown)) {
-            copy(phase = AiSummaryPhase.Failed(AiSummaryFailure.Unknown))
-        }
-        expectFault(
-            StoreFaultKind.EFFECT_FAILED,
-            detail = "RecordingReducer：STREAM_SUMMARY，IllegalStateException",
+    fun send_沒有選過模型_使用選單或內建的預設() {
+        val cases = listOf(
+            Triple(makeMenu("claude-sonnet-5-6", "claude-haiku-5-5"), "claude-sonnet-5-6", null),
+            Triple(makeMenu("claude-haiku-5-5", "claude-sonnet-5-6"), "claude-haiku-5-5", null),
+            Triple(AiModelMenuResult.Failed(NetworkFailure.Http(statusCode = 503)), "claude-sonnet-5-6", "Http"),
         )
+        for ((menu, model, faultCode) in cases) {
+            storage.values.clear()
+            testSummary {
+                // Given
+                backend.menu = { menu }
+                generator.script = { emitter ->
+                    emitter.emit("內容")
+                    AiSummaryResult.Completed
+                }
+
+                // When
+                send(Started)
+
+                // Then
+                if (faultCode != null) expectMenuFault(faultCode)
+                receiveCompleteSummary()
+                assertEquals(model, generator.requests.last().model)
+            }
+        }
+    }
+
+    // spectra-scenario: ai-order-summary / The menu does not arrive while a summary is requested
+    /** 驗證選單過期又等不到新的時，5 秒後以上次的選單決定模型，等待不計入時間上限；8 秒後才到的選單留給下一次 */
+    @Test
+    fun send_選單過期而且8秒後才收到_5秒後以上次的選單產生() = testSummary {
+        // Given
+        var requestedAt = 0L
+        // 預設和內建的不同，才分得出用的是上次的選單
+        backend.menu = { makeMenu("claude-haiku-5-5") }
+        generator.script = { emitter ->
+            requestedAt = testScope.currentTime
+            delay(28.seconds)
+            emitter.emit("內容")
+            AiSummaryResult.Completed
+        }
+        send(Started)
+        testScope.testScheduler.advanceTimeBy(29.seconds)
+        receiveCompleteSummary()
+        testScope.testScheduler.advanceTimeBy(48.hours)
+        backend.menu = {
+            delay(8.seconds)
+            makeMenu("claude-opus-5-6")
+        }
+        val startedAt = testScope.currentTime
+
+        // When
+        send(AiSummaryIntent.RetryRequested) { copy(summaryText = "", phase = AiSummaryPhase.Streaming) }
+        testScope.testScheduler.advanceTimeBy(34.seconds)
+
+        // Then
+        expectMenuFault("Transport")
+        receiveCompleteSummary()
+        assertEquals(5_000, requestedAt - startedAt)
+
+        // When
+        send(AiSummaryIntent.RetryRequested) { copy(summaryText = "", phase = AiSummaryPhase.Streaming) }
+        testScope.testScheduler.advanceTimeBy(29.seconds)
+
+        // Then
+        receiveCompleteSummary()
+        assertEquals(
+            listOf("claude-haiku-5-5", "claude-haiku-5-5", "claude-opus-5-6"),
+            generator.requests.map { it.model },
+        )
+        assertEquals(2, backend.menuRequestCount)
+    }
+
+    // spectra-scenario: ai-order-summary / The menu does not arrive while a summary is requested
+    /** 驗證從未收到選單而且後端沒有回應時，5 秒後以選擇的模型送出，沒有選過時使用內建的預設模型 */
+    @Test
+    fun send_從未收到選單而且沒有回應_5秒後以選擇或內建的模型送出() {
+        for ((chosenModel, model) in listOf("claude-haiku-5-5" to "claude-haiku-5-5", null to "claude-sonnet-5-6")) {
+            testSummary(chosenModel) {
+                // Given
+                var requestedAt = 0L
+                backend.menu = { awaitCancellation() }
+                generator.script = { emitter ->
+                    requestedAt = testScope.currentTime
+                    emitter.emit("內容")
+                    AiSummaryResult.Completed
+                }
+
+                // When
+                send(Started)
+                testScope.testScheduler.advanceTimeBy(6.seconds)
+
+                // Then
+                expectMenuFault("Transport")
+                receiveCompleteSummary()
+                assertEquals(5_000, requestedAt)
+                assertEquals(model, generator.requests.last().model)
+            }
+        }
+    }
+
+    /** 驗證選單沒有回應而且憑證花 6 秒時，6 秒後就送出：兩者同時取得，不是先後取得 */
+    @Test
+    fun send_選單沒有回應而且憑證花6秒_6秒後送出() = testSummary {
+        // Given
+        var requestedAt = 0L
+        backend.menu = { awaitCancellation() }
+        backend.issue = {
+            delay(6.seconds)
+            makeIssued(it)
+        }
+        generator.script = { emitter ->
+            requestedAt = testScope.currentTime
+            emitter.emit("內容")
+            AiSummaryResult.Completed
+        }
+
+        // When
+        send(Started)
+        testScope.testScheduler.advanceTimeBy(12.seconds)
+
+        // Then
+        expectMenuFault("Transport")
+        receiveCompleteSummary()
+        assertEquals(6_000, requestedAt)
+    }
+
+    // spectra-scenario: ai-order-summary / The backend no longer serves this app version
+    /** 驗證選單只剩這個版本不支援的供應商時顯示不再提供，也沒有重試；不送出摘要請求，也不等待拿不到的憑證 */
+    @Test
+    fun send_選單沒有支援的供應商_顯示不再提供而且不送出請求() {
+        val credentials = listOf<suspend (Int) -> AiCredentialIssueResult>(
+            // 選單過期之後仍然可以使用
+            { makeIssued(it, expiresAfterSeconds = 48 * 3_600) },
+            // 第一個到期之後一直拿不到新的
+            { if (it == 1) makeIssued(it) else awaitCancellation() },
+        )
+        for (issue in credentials) {
+            generator.requests.clear()
+            backend.requestedProviderIds.clear()
+            testSummary {
+                // Given
+                backend.issue = issue
+                backend.menu = { makeMenu("claude-sonnet-5-6") }
+                generator.script = { emitter ->
+                    emitter.emit("內容")
+                    AiSummaryResult.Completed
+                }
+                send(Started)
+                receiveCompleteSummary()
+                testScope.testScheduler.advanceTimeBy(25.hours)
+                backend.menu = { makeMenu("example-model", providerId = "example-provider") }
+
+                // When
+                send(AiSummaryIntent.RetryRequested) { copy(summaryText = "", phase = AiSummaryPhase.Streaming) }
+
+                // Then
+                receiveFailure(AiSummaryFailure.NotOffered, code = "NotOffered")
+                assertFalse(AiSummaryPhase.Failed(AiSummaryFailure.NotOffered).canRetry)
+                assertEquals(1, generator.requests.size)
+            }
+            storage.values.clear()
+        }
+    }
+
+    // spectra-scenario: ai-order-summary / Service or transport error / failure while obtaining the credential
+    // spectra-scenario: ai-order-summary / The device does not support app verification
+    // spectra-scenario: api-key-handling / The backend issues a type that the app does not know
+    // spectra-scenario: api-key-handling / Issuing is paused
+    /** 驗證取得憑證失敗時顯示對應的原因、不送出摘要請求，只有後端不再提供時沒有重試 */
+    @Test
+    fun send_取得憑證失敗_顯示對應的原因而且不送出請求() {
+        // App Check 給不出 token 與換新後仍被拒絕，平台都回報成 `AppVerificationFailed`
+        val cases = listOf(
+            Triple(NetworkFailure.AppVerificationFailed, "AppVerificationFailed", true),
+            Triple(NetworkFailure.Transport, "Transport", true),
+            Triple(NetworkFailure.Http(statusCode = 429), "Http", true),
+            Triple(NetworkFailure.Http(statusCode = 503), "Http", true),
+            Triple(NetworkFailure.Decoding, "Decoding", true),
+        ).map { (failure, code, canRetry) ->
+            CredentialFailureCase(
+                AiCredentialIssueResult.Failed(failure),
+                AiSummaryFailure.Service(failure),
+                code,
+                canRetry,
+            )
+        } + listOf(
+            AiCredentialIssueResult.NotOffered,
+            makeIssued(1, type = "example_future_type"),
+        ).map { CredentialFailureCase(it, AiSummaryFailure.NotOffered, "NotOffered", canRetry = false) }
+        for (case in cases) {
+            testSummary {
+                // Given
+                backend.issue = { case.answer }
+
+                // When
+                send(Started)
+
+                // Then
+                receiveFailure(case.reason, case.code)
+                assertEquals(case.canRetry, AiSummaryPhase.Failed(case.reason).canRetry)
+            }
+        }
         assertEquals(emptyList(), generator.requests)
     }
 
-    // spectra-scenario: ai-order-summary / Service or transport error
+    // spectra-scenario: ai-order-summary / The backend cannot be reached and no credential is in memory
+    // spectra-scenario: ai-order-summary / Service or transport error / failure while obtaining the credential
+    /** 驗證等待憑證超過 20 秒時顯示連線問題，而且不送出摘要請求 */
+    @Test
+    fun send_超過20秒沒有拿到憑證_顯示連線問題() = testSummary {
+        // Given
+        backend.issue = { awaitCancellation() }
+        send(Started)
+        testScope.testScheduler.runCurrent()
+
+        // When
+        testScope.testScheduler.advanceTimeBy(20.seconds)
+
+        // Then
+        receiveFailure(AiSummaryFailure.Service(NetworkFailure.Transport), code = "Transport")
+        assertEquals(emptyList(), generator.requests)
+    }
+
+    // spectra-scenario: ai-order-summary / Obtaining the credential takes several seconds
+    /** 驗證等待憑證的 6 秒不計入時間上限，之後串流 28 秒仍然完整 */
+    @Test
+    fun send_取得憑證花6秒且串流28秒_摘要完整() = testSummary {
+        // Given
+        backend.issue = {
+            delay(6.seconds)
+            makeIssued(it)
+        }
+        generator.script = { emitter ->
+            delay(28.seconds)
+            emitter.emit("內容")
+            AiSummaryResult.Completed
+        }
+        send(Started)
+
+        // When
+        testScope.testScheduler.advanceTimeBy(34.seconds)
+
+        // Then
+        receiveText("內容")
+        receive(SummaryFinished(isTruncated = false)) { copy(phase = AiSummaryPhase.Finished(isTruncated = false)) }
+    }
+
+    /** 驗證後端的平台實作丟出例外時顯示無法分類的失敗，紀錄沒有例外的內容，也不送出請求 */
+    @Test
+    fun send_取得憑證丟出例外_顯示無法分類的失敗() = testSummary {
+        // Given
+        backend.issue = { error("$plainKey $prompt") }
+
+        // When
+        send(Started)
+
+        // Then
+        receiveFailure(AiSummaryFailure.Service(NetworkFailure.Unclassified), code = "Unclassified")
+        assertEquals(emptyList(), generator.requests)
+    }
+
+    // spectra-scenario: api-key-handling / The provider ended the credential early
+    /** 驗證憑證被拒絕後換到新的時，清除已收到的文字並重做一次，時間上限重新計算，沒有出現失敗；下一次摘要沿用新的憑證 */
+    @Test
+    fun send_憑證被拒絕後換到新的_重做一次並完成() = testSummary {
+        // Given
+        generator.script = { emitter ->
+            delay(20.seconds)
+            if (generator.requests.size == 1) {
+                emitter.emit("第一次的文字")
+                AiSummaryResult.Failed(NetworkFailure.InvalidKey)
+            } else {
+                emitter.emit("第二次的文字")
+                AiSummaryResult.Completed
+            }
+        }
+        send(Started)
+
+        // When
+        testScope.testScheduler.advanceTimeBy(41.seconds)
+
+        // Then
+        receiveText("第一次的文字")
+        receive(SummaryRestarted) { copy(summaryText = "") }
+        receiveText("第二次的文字")
+        receive(SummaryFinished(isTruncated = false)) { copy(phase = AiSummaryPhase.Finished(isTruncated = false)) }
+        send(AiSummaryIntent.RetryRequested) { copy(summaryText = "", phase = AiSummaryPhase.Streaming) }
+        testScope.testScheduler.advanceTimeBy(21.seconds)
+        receiveText("第二次的文字")
+        receive(SummaryFinished(isTruncated = false)) { copy(phase = AiSummaryPhase.Finished(isTruncated = false)) }
+        assertEquals(
+            listOf(makeCredential(1), makeCredential(2), makeCredential(2)),
+            generator.requests.map { it.credential },
+        )
+        assertEquals(2, backend.requestedProviderIds.size)
+    }
+
+    // spectra-scenario: api-key-handling / The backend still issues the rejected credential
+    // spectra-scenario: ai-order-summary / Service or transport error / chat client failure mapping
+    /** 驗證後端仍給同一個憑證時只送出一次摘要請求並顯示驗證失敗，下一次摘要重新取得憑證 */
+    @Test
+    fun send_後端仍給被拒絕的憑證_顯示驗證失敗而且下一次重新取得() = testSummary {
+        // Given
+        backend.issue = { makeIssued(if (it < 3) 1 else it) }
+        generator.script = { AiSummaryResult.Failed(NetworkFailure.InvalidKey) }
+
+        // When
+        send(Started)
+        receiveFailure(AiSummaryFailure.Service(NetworkFailure.InvalidKey), code = "InvalidKey")
+        val counts = generator.requests.size to backend.requestedProviderIds.size
+        generator.script = { emitter ->
+            emitter.emit("內容")
+            AiSummaryResult.Completed
+        }
+        send(AiSummaryIntent.RetryRequested) { copy(phase = AiSummaryPhase.Streaming) }
+
+        // Then
+        receiveText("內容")
+        receive(SummaryFinished(isTruncated = false)) { copy(phase = AiSummaryPhase.Finished(isTruncated = false)) }
+        assertEquals(1 to 2, counts)
+        assertEquals(listOf(makeCredential(1), makeCredential(3)), generator.requests.map { it.credential })
+    }
+
+    // spectra-scenario: api-key-handling / The provider rejects the new credential as well
+    /** 驗證換到的憑證也被拒絕時不再換新並顯示驗證失敗，下一次摘要重新取得憑證 */
+    @Test
+    fun send_換到的憑證也被拒絕_顯示驗證失敗而且下一次重新取得() = testSummary {
+        // Given
+        generator.script = { AiSummaryResult.Failed(NetworkFailure.InvalidKey) }
+
+        // When
+        send(Started)
+        receive(SummaryRestarted)
+        receiveFailure(AiSummaryFailure.Service(NetworkFailure.InvalidKey), code = "InvalidKey")
+        val counts = generator.requests.size to backend.requestedProviderIds.size
+        generator.script = { emitter ->
+            emitter.emit("內容")
+            AiSummaryResult.Completed
+        }
+        send(AiSummaryIntent.RetryRequested) { copy(phase = AiSummaryPhase.Streaming) }
+
+        // Then
+        receiveText("內容")
+        receive(SummaryFinished(isTruncated = false)) { copy(phase = AiSummaryPhase.Finished(isTruncated = false)) }
+        assertEquals(2 to 2, counts)
+        assertEquals((1..3).map(::makeCredential), generator.requests.map { it.credential })
+    }
+
+    // spectra-scenario: ai-order-summary / Service or transport error / chat client failure mapping
+    /** 驗證憑證被拒絕後換新失敗時顯示換新的失敗原因，只送出一次摘要請求 */
+    @Test
+    fun send_憑證被拒絕後換新失敗_顯示換新的失敗原因() {
+        val cases = listOf(
+            CredentialFailureCase(
+                AiCredentialIssueResult.Failed(NetworkFailure.Transport),
+                AiSummaryFailure.Service(NetworkFailure.Transport),
+                code = "Transport",
+                canRetry = true,
+            ),
+            CredentialFailureCase(
+                AiCredentialIssueResult.NotOffered,
+                AiSummaryFailure.NotOffered,
+                code = "NotOffered",
+                canRetry = false,
+            ),
+        )
+        for (case in cases) {
+            testSummary {
+                // Given
+                backend.requestedProviderIds.clear()
+                backend.issue = { if (it == 1) makeIssued(it) else case.answer }
+                generator.script = { AiSummaryResult.Failed(NetworkFailure.InvalidKey) }
+
+                // When
+                send(Started)
+
+                // Then
+                receiveFailure(case.reason, case.code)
+            }
+        }
+        assertEquals(cases.size, generator.requests.size)
+    }
+
+    // spectra-scenario: api-key-handling / The AI provider denies permission
+    // spectra-scenario: ai-order-summary / Service or transport error / chat client failure mapping
+    /** 驗證沒有權限時只送出一次摘要請求、不換新憑證，下一次摘要使用同一個憑證 */
+    @Test
+    fun send_沒有權限_不換新憑證而且下一次沿用() = testSummary {
+        // Given
+        generator.script = { AiSummaryResult.Failed(NetworkFailure.PermissionDenied) }
+
+        // When
+        send(Started)
+        receiveFailure(AiSummaryFailure.Service(NetworkFailure.PermissionDenied), code = "PermissionDenied")
+        val requestCount = generator.requests.size
+        send(AiSummaryIntent.RetryRequested) { copy(phase = AiSummaryPhase.Streaming) }
+        receiveFailure(AiSummaryFailure.Service(NetworkFailure.PermissionDenied), code = "PermissionDenied")
+
+        // Then
+        assertEquals(1, requestCount)
+        assertEquals(List(2) { makeCredential(1) }, generator.requests.map { it.credential })
+        assertEquals(1, backend.requestedProviderIds.size)
+    }
+
+    // spectra-scenario: ai-order-summary / Service or transport error / chat client failure mapping
     /** 驗證產生器回報的每種失敗都原樣成為失敗的原因，紀錄只有種類、沒有代碼 */
     @Test
     fun send_產生器回報各種失敗_顯示對應的原因() {
         val codes = listOf<Pair<NetworkFailure, String>>(
-            NetworkFailure.InvalidKey to "InvalidKey",
+            NetworkFailure.PermissionDenied to "PermissionDenied",
             NetworkFailure.QuotaExceeded to "QuotaExceeded",
             NetworkFailure.Http(statusCode = 429) to "Http",
             NetworkFailure.Http(statusCode = 529) to "Http",
@@ -191,11 +574,12 @@ class AiSummaryStoreTest {
         receiveFailure(AiSummaryFailure.Service(NetworkFailure.Transport), code = "Transport")
     }
 
+    // spectra-scenario: ai-order-summary / Service or transport error / chat client failure mapping
     /** 驗證產生器回報無法分類的失敗或丟出例外時，都顯示無法分類的失敗 */
     @Test
-    fun send_產生器丟出例外或回報未知失敗_顯示無法分類的失敗() {
+    fun send_產生器丟出例外或回報無法分類_顯示無法分類的失敗() {
         val scripts = listOf<suspend (AiSummaryEmitter) -> AiSummaryResult>(
-            { AiSummaryResult.UnknownFailure },
+            { AiSummaryResult.Failed(NetworkFailure.Unclassified) },
             { error("產生失敗") },
         )
         for (script in scripts) {
@@ -207,7 +591,7 @@ class AiSummaryStoreTest {
                 send(Started)
 
                 // Then
-                receiveFailure(AiSummaryFailure.Unknown, code = "Unknown")
+                receiveFailure(AiSummaryFailure.Service(NetworkFailure.Unclassified), code = "Unclassified")
             }
         }
     }
@@ -322,20 +706,19 @@ class AiSummaryStoreTest {
         assertEquals(2, generator.requests.size)
     }
 
-    /** 驗證重試時重新讀取金鑰，補上設定後可以產生摘要 */
+    /** 驗證取得憑證失敗後重試時重新取得，成功後可以產生摘要 */
     @Test
-    fun send_補上金鑰後重試_重新讀取金鑰並完成() = testSummary {
+    fun send_取得憑證失敗後重試_重新取得並完成() = testSummary {
         // Given
         generator.script = { emitter ->
             emitter.emit("內容")
             AiSummaryResult.Completed
         }
-        readKey = { null }
+        backend.issue = { if (it == 1) AiCredentialIssueResult.Failed(NetworkFailure.Transport) else makeIssued(it) }
         send(Started)
-        receiveFailure(AiSummaryFailure.NotConfigured, code = "NotConfigured")
+        receiveFailure(AiSummaryFailure.Service(NetworkFailure.Transport), code = "Transport")
 
         // When
-        readKey = { SecretText(plainKey) }
         send(AiSummaryIntent.RetryRequested) { copy(phase = AiSummaryPhase.Streaming) }
 
         // Then
@@ -399,9 +782,9 @@ class AiSummaryStoreTest {
     @Test
     fun send_失敗後點選關閉_要求關閉() = testSummary {
         // Given
-        generator.script = { AiSummaryResult.UnknownFailure }
+        generator.script = { AiSummaryResult.Failed(NetworkFailure.Unclassified) }
         send(Started)
-        receiveFailure(AiSummaryFailure.Unknown, code = "Unknown")
+        receiveFailure(AiSummaryFailure.Service(NetworkFailure.Unclassified), code = "Unclassified")
 
         // When
         send(AiSummaryIntent.CloseTapped)
@@ -428,10 +811,12 @@ class AiSummaryStoreTest {
         val store = makeAiSummaryStore(
             runtime = makeTestRuntime(reporter),
             generator = generator,
-            credentials = credentials,
+            credentials = makeResolver(),
+            menus = makeMenus(),
+            selection = AiModelSelection(allowsCustomModels = false),
             prompt = prompt,
             providerId = "anthropic",
-            model = "claude-sonnet-5-5",
+            chosenModel = null,
         )
         testScheduler.runCurrent()
         val stateWhileOpen = store.state.value
@@ -448,9 +833,9 @@ class AiSummaryStoreTest {
         assertEquals(emptyList(), reporter.faults.toList())
     }
 
-    /** 驗證不論完成、失敗、丟出例外或逾時，狀態、意圖、輸出與錯誤紀錄印出來都沒有金鑰與摘要指令 */
+    /** 驗證不論完成、失敗、丟出例外或逾時，狀態、意圖、輸出與錯誤紀錄印出來都沒有憑證與摘要指令 */
     @Test
-    fun reduce_各種結束方式_印出的內容沒有金鑰與指令() {
+    fun reduce_各種結束方式_印出的內容沒有憑證與指令() {
         val scripts = listOf<suspend (AiSummaryEmitter) -> AiSummaryResult>(
             { emitter ->
                 emitter.emit("內容")
@@ -480,18 +865,20 @@ class AiSummaryStoreTest {
                 val printed = reducer.printed + reporter.faults.map { "$it" } + "${store.takeOutputs()}"
                 assertFalse(store.state.value.phase is AiSummaryPhase.Streaming, "摘要還沒有結束")
                 for (text in printed) {
-                    assertFalse(plainKey in text, "印出的內容含有金鑰")
+                    assertFalse(plainKey in text, "印出的內容含有憑證")
                     assertFalse(prompt in text, "印出的內容含有摘要指令")
                 }
                 store.close()
             }
         }
-        assertEquals(scripts.size, generator.requests.size)
+        // 憑證被拒絕的那一種多一次換新之後的請求
+        assertEquals(scripts.size + 1, generator.requests.size)
     }
 
-    /** 驗證測試失敗時，`StoreTester` 列出的內容沒有金鑰與摘要指令 */
+    // spectra-scenario: shared-presentation-store / An issued credential in a test failure
+    /** 驗證測試失敗時，`StoreTester` 列出的內容沒有憑證與摘要指令 */
     @Test
-    fun testStore_沒有說明回報的失敗_訊息沒有金鑰與指令() {
+    fun testStore_沒有說明回報的失敗_訊息沒有憑證與指令() {
         // Given
         generator.script = { AiSummaryResult.Failed(NetworkFailure.InvalidKey) }
 
@@ -502,35 +889,101 @@ class AiSummaryStoreTest {
         val message = failure.message.orEmpty()
         assertContains(message, "- 意圖 SummaryFailed")
         assertContains(message, "- 錯誤 LOAD_FAILED")
-        assertFalse(plainKey in message, "失敗訊息含有金鑰")
+        assertFalse(plainKey in message, "失敗訊息含有憑證")
         assertFalse(prompt in message, "失敗訊息含有摘要指令")
-        assertEquals(1, generator.requests.size)
+        assertEquals(2, generator.requests.size)
     }
 
     /**
      * 以窮舉的方式測試 AI 摘要的 reducer，產生器是 [generator]
      *
+     * @param chosenModel 使用者選擇的模型；`null` 代表跟隨預設
      * @param runningEffects 測試結束時預期還在執行的副作用
      * @param body 送出意圖並說明結果
      * @return 測試的結果
      */
     private fun testSummary(
+        chosenModel: String? = null,
         runningEffects: Set<EffectKey> = emptySet(),
         body: suspend StoreTester<AiSummaryState, AiSummaryIntent, AiSummaryOutput>.() -> Unit,
-    ): TestResult = testStore(makeReducer = { makeReducer() }, runningEffects = runningEffects, body = body)
+    ): TestResult = testStore(makeReducer = { makeReducer(chosenModel) }, runningEffects = runningEffects, body = body)
 
     /**
-     * 建立受測的 reducer，供應商與模型固定
+     * 建立受測的 reducer，供應商固定
      *
-     * @return 使用 [generator] 與 [credentials] 的 reducer
+     * @param chosenModel 使用者選擇的模型；`null` 代表跟隨預設
+     * @return 使用 [generator] 與 [backend] 的 reducer
      */
-    private fun makeReducer(): AiSummaryReducer = AiSummaryReducer(
+    private fun TestScope.makeReducer(chosenModel: String? = null): AiSummaryReducer = AiSummaryReducer(
         generator = generator,
-        credentials = credentials,
+        credentials = makeResolver(),
+        menus = makeMenus(),
+        selection = AiModelSelection(allowsCustomModels = false),
         prompt = prompt,
         providerId = "anthropic",
-        model = "claude-sonnet-5-5",
+        chosenModel = chosenModel,
     )
+
+    /**
+     * 建立使用 [backend] 的憑證規則，時間是測試的虛擬時間
+     *
+     * @return 記憶體內還沒有憑證的 [AiCredentialResolver]
+     */
+    private fun TestScope.makeResolver(): AiCredentialResolver =
+        AiCredentialResolver(IssuedAiCredentialSource(backend, backgroundScope, makeClock()))
+
+    /**
+     * 建立使用 [backend] 與 [storage] 的模型選單，時間是測試的虛擬時間
+     *
+     * @return 使用 [storage] 已保存選單的 [AiModelMenuRepository]
+     */
+    private fun TestScope.makeMenus(): AiModelMenuRepository =
+        AiModelMenuRepository(backend, storage, backgroundScope, makeClock())
+
+    /**
+     * 建立跟著測試的虛擬時間前進的時鐘
+     *
+     * @return 時鐘
+     */
+    private fun TestScope.makeClock(): Clock = object : Clock {
+        override fun now(): Instant = Instant.fromEpochMilliseconds(currentTime)
+    }
+
+    /**
+     * 建立只有一個供應商的選單
+     *
+     * @param models 模型代碼，第一個是預設
+     * @param providerId 供應商代碼
+     * @return 成功的回應
+     */
+    private fun makeMenu(vararg models: String, providerId: String = "anthropic"): AiModelMenuResult =
+        AiModelMenuResult.Success(
+            listOf(AiMenuProvider(providerId, models.first(), models.map { AiMenuModel(it, "Example $it") })),
+        )
+
+    /**
+     * 建立第幾個憑證，每一個的內容都不同
+     *
+     * @param number 第幾個
+     * @return 短效 token
+     */
+    private fun makeCredential(number: Int): AiCredential =
+        AiCredential(AiCredentialType.ACCESS_TOKEN, SecretText("$plainKey-$number"))
+
+    /**
+     * 建立後端發放第幾個憑證的回應
+     *
+     * @param number 第幾個，內容和 [makeCredential] 相同
+     * @param type 憑證種類的原文
+     * @param expiresAfterSeconds 幾秒後到期；沒有指定時是一小時內
+     * @return 發放成功的回應
+     */
+    private fun makeIssued(
+        number: Int,
+        type: String = "access_token",
+        expiresAfterSeconds: Long = 3_540,
+    ): AiCredentialIssueResult =
+        AiCredentialIssueResult.Issued(IssuedAiCredential(type, SecretText("$plainKey-$number"), expiresAfterSeconds))
 
     /**
      * 說明收到一段文字，它接在目前的摘要後面
@@ -539,6 +992,21 @@ class AiSummaryStoreTest {
      */
     private fun StoreTester<AiSummaryState, AiSummaryIntent, AiSummaryOutput>.receiveText(text: String) {
         receive(SummaryTextReceived(text)) { copy(summaryText = summaryText + text) }
+    }
+
+    /** 說明只收到一段「內容」的摘要完整產生 */
+    private fun StoreTester<AiSummaryState, AiSummaryIntent, AiSummaryOutput>.receiveCompleteSummary() {
+        receiveText("內容")
+        receive(SummaryFinished(isTruncated = false)) { copy(phase = AiSummaryPhase.Finished(isTruncated = false)) }
+    }
+
+    /**
+     * 說明更新模型選單失敗的紀錄
+     *
+     * @param code 紀錄裡的失敗種類
+     */
+    private fun StoreTester<AiSummaryState, AiSummaryIntent, AiSummaryOutput>.expectMenuFault(code: String) {
+        expectFault(StoreFaultKind.LOAD_FAILED, detail = "RecordingReducer：STREAM_SUMMARY，AiModelMenu $code")
     }
 
     /**
@@ -553,6 +1021,61 @@ class AiSummaryStoreTest {
     ) {
         receive(SummaryFailed(reason)) { copy(phase = AiSummaryPhase.Failed(reason)) }
         expectFault(StoreFaultKind.LOAD_FAILED, detail = "RecordingReducer：STREAM_SUMMARY，$code")
+    }
+
+    /**
+     * 一種取得憑證失敗的情形
+     *
+     * @property answer 後端的回應
+     * @property reason 預期顯示的原因
+     * @property code 預期寫進紀錄的失敗種類
+     * @property canRetry 是否提供重試
+     */
+    private class CredentialFailureCase(
+        val answer: AiCredentialIssueResult,
+        val reason: AiSummaryFailure,
+        val code: String,
+        val canRetry: Boolean,
+    )
+
+    /**
+     * 依 [issue] 發放憑證、依 [menu] 提供選單的後端
+     *
+     * @property issue 收到憑證請求時的回應，參數是第幾次請求 (從 1 開始)
+     * @property menu 收到選單請求時的回應
+     */
+    private class FakeBackendAiService(
+        var menu: suspend () -> AiModelMenuResult,
+        var issue: suspend (Int) -> AiCredentialIssueResult,
+    ) : BackendAiService {
+
+        /** 收到選單請求的次數 */
+        var menuRequestCount = 0
+            private set
+
+        /** 依序收到的憑證請求的供應商代碼 */
+        val requestedProviderIds = mutableListOf<String>()
+
+        /**
+         * 記下請求並回傳 [issue] 的結果
+         *
+         * @param providerId 供應商代碼
+         * @return [issue] 的結果
+         */
+        override suspend fun issueCredential(providerId: String): AiCredentialIssueResult {
+            requestedProviderIds += providerId
+            return issue(requestedProviderIds.size)
+        }
+
+        /**
+         * 記下請求並回傳 [menu] 的結果
+         *
+         * @return [menu] 的結果
+         */
+        override suspend fun fetchModelMenu(): AiModelMenuResult {
+            menuRequestCount += 1
+            return menu()
+        }
     }
 
     /** 依 [script] 送出文字的產生器 */

@@ -8,7 +8,7 @@
 import LeoKit
 import SwiftUI
 
-/// 匯率工具的載入、錯誤與連線狀態橫幅
+/// 匯率工具的載入、失敗與匯率來源橫幅
 struct FxStatusBanner: View {
 
     // MARK: - Properties
@@ -19,9 +19,6 @@ struct FxStatusBanner: View {
     /// App 根層依語言偏好注入的 `locale`
     @Environment(\.locale) private var locale
 
-    /// 判定匯率時間所屬月日與時分的時區
-    @Environment(\.timeZone) private var timeZone
-
     /// 匯率載入失敗訊息
     let errorMessage: LocalizedStringResource?
 
@@ -31,8 +28,8 @@ struct FxStatusBanner: View {
     /// 使用者點擊重試時執行的動作
     let onRetry: () -> Void
 
-    /// 最新匯率快照時間
-    let snapshotDate: Date?
+    /// 匯率的來源與時間；還沒讀到匯率時為 `nil`
+    let rateMessage: LocalizedStringResource?
 
     // MARK: - Body
 
@@ -43,8 +40,8 @@ struct FxStatusBanner: View {
             loadingContent
         } else if let errorMessage {
             failureContent(message: errorMessage)
-        } else if snapshotDate != nil {
-            connectedContent
+        } else if let rateMessage {
+            loadedContent(message: rateMessage)
         }
     }
 }
@@ -103,21 +100,16 @@ private extension FxStatusBanner {
         .background(LKColor.warningSubtle, in: LKShape.md)
     }
 
-    /// 已連線的狀態內容
-    var connectedContent: some View {
-        let timestamp = OptionalPlaceholderFormatStyle(
-            .monthDayTime(timeZone: timeZone, locale: locale)
+    /// 組出已經讀到匯率的狀態內容
+    ///
+    /// - Parameter message: 匯率的來源與時間
+    /// - Returns: 成功狀態內容
+    func loadedContent(message: LocalizedStringResource) -> some View {
+        LKBanner(
+            AppLanguage.resolve(message, locale: locale),
+            tone: .success,
+            systemImage: "checkmark.circle.fill"
         )
-        .format(snapshotDate)
-        let message = AppLanguage.resolve(
-            LocalizedStringResource(
-                "fx.rates.message.connectedTimestamp",
-                defaultValue: "\(timestamp)"
-            ),
-            locale: locale
-        )
-
-        return LKBanner(message, tone: .success, systemImage: "checkmark.circle.fill")
     }
 }
 
@@ -129,21 +121,28 @@ private extension FxStatusBanner {
         isLoading: true,
         onRetry: {
         },
-        snapshotDate: nil
+        rateMessage: nil
     )
     .padding()
 }
 
-#Preview("已連線") {
+#if DEBUG
+
+#Preview("已讀到匯率") {
     FxStatusBanner(
         errorMessage: nil,
         isLoading: false,
         onRetry: {
         },
-        snapshotDate: Date(timeIntervalSince1970: 1_777_000_000)
+        rateMessage: FxViewState.sample.rateStatusMessage(
+            timeZone: .gmt,
+            locale: AppLanguage.traditionalChinese.locale
+        )
     )
     .padding()
 }
+
+#endif
 
 #Preview("載入失敗") {
     FxStatusBanner(
@@ -151,7 +150,7 @@ private extension FxStatusBanner {
         isLoading: false,
         onRetry: {
         },
-        snapshotDate: nil
+        rateMessage: nil
     )
     .padding()
 }

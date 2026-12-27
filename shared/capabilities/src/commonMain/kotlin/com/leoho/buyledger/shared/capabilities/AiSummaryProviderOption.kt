@@ -4,16 +4,9 @@ package com.leoho.buyledger.shared.capabilities
  * 可以選用的 AI 摘要供應商
  *
  * @property id 供應商代碼，也是偏好設定保存的字串
- * @property defaultModel 沒有指定模型時使用的模型
- * @property candidateModels 模型選單的候選模型，第一個是 [defaultModel]
- * @property credentialName 內建金鑰的設定名稱
+ * @property defaultModel 內建的預設模型，從未收到後端的選單時使用
  */
-public data class AiSummaryProviderOption(
-    val id: String,
-    val defaultModel: String,
-    val candidateModels: List<String>,
-    val credentialName: String,
-) {
+public data class AiSummaryProviderOption(val id: String, val defaultModel: String) {
 
     /** 供應商目錄 */
     public companion object {
@@ -21,9 +14,7 @@ public data class AiSummaryProviderOption(
         /** Anthropic 的 Claude 系列模型 */
         public val ANTHROPIC: AiSummaryProviderOption = AiSummaryProviderOption(
             id = "anthropic",
-            defaultModel = "claude-haiku-5-5",
-            candidateModels = listOf("claude-haiku-5-5", "claude-sonnet-5-5", "claude-opus-5-5"),
-            credentialName = "ANTHROPIC_API_KEY",
+            defaultModel = "claude-sonnet-5-6",
         )
 
         /** 全部供應商，依選單顯示的順序 */

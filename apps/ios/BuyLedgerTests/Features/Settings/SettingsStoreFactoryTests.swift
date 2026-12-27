@@ -21,7 +21,7 @@ import Testing
 @Suite(.timeLimit(.hangLimit))
 struct SettingsStoreFactoryTests {
 
-    /// 驗證還沒有保存過設定時，建立的 handle 顯示預設偏好、裝置的辨識類型與傳入的版本
+    /// 驗證還沒有保存過設定時，建立的 handle 顯示預設偏好、裝置的辨識類型與傳入的版本，模型選單還在取得
     ///
     /// - Throws: 建立或關閉共用物件失敗時丟出錯誤
     @Test("沒有保存過設定時顯示預設偏好")
@@ -30,6 +30,11 @@ struct SettingsStoreFactoryTests {
             // Given
             let factory = makeFactory(environment)
             var expected = SettingsViewState.sample
+            expected.aiModel = SettingsViewState.AIModel(
+                id: "claude-sonnet-5-6",
+                name: "claude-sonnet-5-6"
+            )
+            expected.aiModelOptions = .loading
             expected.biometryType = .faceID
             expected.appVersion = "1.7.0 (312)"
 
@@ -57,7 +62,7 @@ struct SettingsStoreFactoryTests {
                 monthlyProfitGoalTWD: .literal("12345.67"),
                 isAISummaryEnabled: true,
                 aiSummaryProvider: .anthropic,
-                aiSummaryModel: "claude-sonnet-5-5",
+                aiSummaryModel: "claude-haiku-5-5",
                 isBiometricUnlockEnabled: true
             )
         )
@@ -72,7 +77,7 @@ struct SettingsStoreFactoryTests {
             #expect(viewState.defaultCurrency == expected.defaultCurrency)
             #expect(viewState.monthlyProfitGoalTWD == expected.monthlyProfitGoalTWD)
             #expect(viewState.isAISummaryEnabled == expected.isAISummaryEnabled)
-            #expect(viewState.aiSummaryModel == expected.aiSummaryModel)
+            #expect(viewState.aiModel.id == expected.aiSummaryModel)
             #expect(viewState.isBiometricUnlockEnabled == expected.isBiometricUnlockEnabled)
             #expect(handle.close() == [])
         }
@@ -422,12 +427,10 @@ private extension SettingsStoreFactoryTests {
             storeFaultReporter: RecordingStoreFaultReporter(),
             network: IosNetworkBindings(
                 exchangeRates: StubExchangeRateProvider(),
-                currencyCatalog: StubCurrencyCatalogProvider()
+                currencyCatalog: StubCurrencyCatalogProvider(),
+                backendAi: StubBackendAiService()
             ),
-            aiSummary: IosAiSummaryBindings(
-                generator: StubAiSummaryGenerator(),
-                credentialReader: StubBuiltInCredentialReader()
-            ),
+            aiSummary: IosAiSummaryBindings(generator: StubAiSummaryGenerator()),
             device: IosDeviceBindings(
                 preferences: SharedPreferenceStorage(
                     makeStore: { defaultsStore },

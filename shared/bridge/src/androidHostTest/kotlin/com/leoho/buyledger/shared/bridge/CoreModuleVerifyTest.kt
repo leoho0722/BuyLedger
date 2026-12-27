@@ -1,9 +1,12 @@
 package com.leoho.buyledger.shared.bridge
 
 import com.leoho.buyledger.shared.capabilities.AiCredentialResolver
+import com.leoho.buyledger.shared.capabilities.AiModelMenuRepository
+import com.leoho.buyledger.shared.capabilities.AiModelSelection
 import com.leoho.buyledger.shared.capabilities.AppEnvironmentEventBus
 import com.leoho.buyledger.shared.capabilities.AppEnvironmentEvents
-import com.leoho.buyledger.shared.capabilities.BuiltInCredentialReader
+import com.leoho.buyledger.shared.capabilities.BackendAiService
+import com.leoho.buyledger.shared.capabilities.IssuedAiCredentialSource
 import com.leoho.buyledger.shared.capabilities.PreferenceStorage
 import com.leoho.buyledger.shared.capabilities.PreferencesRepository
 import com.leoho.buyledger.shared.coremodel.IdGenerator
@@ -42,11 +45,11 @@ class CoreModuleVerifyTest {
     fun verify_共用模組_對外提供的型別都有註冊() {
         // Given
         val module = module {
-            includes(sharedModules(makeConfiguration()) + capabilityModule())
+            includes(sharedModules(makeConfiguration()) + capabilityModule(makeConfiguration()))
             single {
                 ExposedTypes(
                     get(), get(), get(), get(), get(), get(), get(), get(), get(), get(), get(), get(), get(), get(),
-                    get(), get(), get(), get(),
+                    get(), get(), get(), get(), get(), get(),
                 )
             }
         }
@@ -61,7 +64,9 @@ class CoreModuleVerifyTest {
                 definition<LedgerQueries>(LedgerQuerySource::class),
                 definition<PreferencesRepository>(PreferenceStorage::class),
                 definition<AppEnvironmentEventBus>(AppEnvironmentEvents::class),
-                definition<AiCredentialResolver>(BuiltInCredentialReader::class),
+                definition<IssuedAiCredentialSource>(BackendAiService::class),
+                definition<AiModelMenuRepository>(BackendAiService::class, PreferenceStorage::class),
+                definition<AiModelSelection>(Boolean::class),
             ),
         )
     }
@@ -84,7 +89,9 @@ class CoreModuleVerifyTest {
      * @property ledgerQueryLoader 帳本查詢讀取一次的方式
      * @property preferencesRepository 偏好設定目前的值
      * @property environmentEventBus App 執行環境的事件
-     * @property credentialResolver 供應商的金鑰
+     * @property credentialResolver 決定 AI 摘要要用哪一個憑證
+     * @property modelMenus 後端提供的 AI 模型選單
+     * @property modelSelection 決定 AI 摘要使用哪一個模型
      * @property autoCloseSchedule 自動停止收單最後一次評估的日期
      * @property reminderQueue 行事曆提醒的排隊
      */
@@ -106,6 +113,8 @@ class CoreModuleVerifyTest {
         val preferencesRepository: PreferencesRepository,
         val environmentEventBus: AppEnvironmentEventBus,
         val credentialResolver: AiCredentialResolver,
+        val modelMenus: AiModelMenuRepository,
+        val modelSelection: AiModelSelection,
         val autoCloseSchedule: CampaignAutoCloseSchedule,
         val reminderQueue: CampaignReminderQueue,
     )

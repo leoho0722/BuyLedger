@@ -25,6 +25,8 @@ internal fun Koin.buildSettingsStore(
         authenticator = get(),
         currencyCatalog = get(),
         nameCollator = get(),
+        menus = get(),
+        selection = get(),
         appVersion = appVersion,
         legacyData = legacyData,
     )

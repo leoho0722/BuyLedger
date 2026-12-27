@@ -1,0 +1,412 @@
+{
+  "cases" : [
+    {
+      "expected" : {
+        "failure" : null,
+        "marker" : "first",
+        "requestCount" : 1,
+        "tokenRequests" : [
+          "cached"
+        ]
+      },
+      "input" : {
+        "responses" : [
+          {
+            "body" : "{\"marker\":\"first\"}",
+            "statusCode" : 200
+          }
+        ],
+        "route" : "exchangeRates",
+        "tokens" : [
+          "token"
+        ]
+      },
+      "name" : "success"
+    },
+    {
+      "expected" : {
+        "failure" : null,
+        "marker" : "second",
+        "requestCount" : 2,
+        "tokenRequests" : [
+          "cached",
+          "renewed"
+        ]
+      },
+      "input" : {
+        "responses" : [
+          {
+            "body" : "{\"error\":{\"code\":\"app_check_invalid\",\"message\":\"Rejected.\"}}",
+            "statusCode" : 401
+          },
+          {
+            "body" : "{\"marker\":\"second\"}",
+            "statusCode" : 200
+          }
+        ],
+        "route" : "exchangeRates",
+        "tokens" : [
+          "token",
+          "token"
+        ]
+      },
+      "name" : "status 401, then success with a renewed token"
+    },
+    {
+      "expected" : {
+        "failure" : {
+          "code" : null,
+          "kind" : "appVerification",
+          "statusCode" : null
+        },
+        "marker" : null,
+        "requestCount" : 2,
+        "tokenRequests" : [
+          "cached",
+          "renewed"
+        ]
+      },
+      "input" : {
+        "responses" : [
+          {
+            "body" : "{\"error\":{\"code\":\"app_check_invalid\",\"message\":\"Rejected.\"}}",
+            "statusCode" : 401
+          },
+          {
+            "body" : "{\"error\":{\"code\":\"app_check_invalid\",\"message\":\"Rejected.\"}}",
+            "statusCode" : 401
+          }
+        ],
+        "route" : "exchangeRates",
+        "tokens" : [
+          "token",
+          "token"
+        ]
+      },
+      "name" : "status 401 for both tokens"
+    },
+    {
+      "expected" : {
+        "failure" : {
+          "code" : null,
+          "kind" : "http",
+          "statusCode" : 503
+        },
+        "marker" : null,
+        "requestCount" : 2,
+        "tokenRequests" : [
+          "cached",
+          "renewed"
+        ]
+      },
+      "input" : {
+        "responses" : [
+          {
+            "body" : "{\"error\":{\"code\":\"app_check_invalid\",\"message\":\"Rejected.\"}}",
+            "statusCode" : 401
+          },
+          {
+            "body" : "",
+            "statusCode" : 503
+          }
+        ],
+        "route" : "exchangeRates",
+        "tokens" : [
+          "token",
+          "token"
+        ]
+      },
+      "name" : "status 401, then status 503"
+    },
+    {
+      "expected" : {
+        "failure" : {
+          "code" : null,
+          "kind" : "transport",
+          "statusCode" : null
+        },
+        "marker" : null,
+        "requestCount" : 1,
+        "tokenRequests" : [
+          "cached",
+          "renewed"
+        ]
+      },
+      "input" : {
+        "responses" : [
+          {
+            "body" : "{\"error\":{\"code\":\"app_check_invalid\",\"message\":\"Rejected.\"}}",
+            "statusCode" : 401
+          }
+        ],
+        "route" : "exchangeRates",
+        "tokens" : [
+          "token",
+          "serverUnreachable"
+        ]
+      },
+      "name" : "status 401, then App Check cannot be reached"
+    },
+    {
+      "expected" : {
+        "failure" : {
+          "code" : null,
+          "kind" : "http",
+          "statusCode" : 503
+        },
+        "marker" : null,
+        "requestCount" : 1,
+        "tokenRequests" : [
+          "cached"
+        ]
+      },
+      "input" : {
+        "responses" : [
+          {
+            "body" : "",
+            "statusCode" : 503
+          }
+        ],
+        "route" : "exchangeRates",
+        "tokens" : [
+          "token"
+        ]
+      },
+      "name" : "status 503"
+    },
+    {
+      "expected" : {
+        "failure" : {
+          "code" : null,
+          "kind" : "transport",
+          "statusCode" : null
+        },
+        "marker" : null,
+        "requestCount" : 1,
+        "tokenRequests" : [
+          "cached"
+        ]
+      },
+      "input" : {
+        "responses" : [
+          null
+        ],
+        "route" : "exchangeRates",
+        "tokens" : [
+          "token"
+        ]
+      },
+      "name" : "connection lost"
+    },
+    {
+      "expected" : {
+        "failure" : {
+          "code" : null,
+          "kind" : "transport",
+          "statusCode" : null
+        },
+        "marker" : null,
+        "requestCount" : 0,
+        "tokenRequests" : [
+          "cached"
+        ]
+      },
+      "input" : {
+        "responses" : [
+
+        ],
+        "route" : "exchangeRates",
+        "tokens" : [
+          "serverUnreachable"
+        ]
+      },
+      "name" : "App Check cannot be reached"
+    },
+    {
+      "expected" : {
+        "failure" : {
+          "code" : null,
+          "kind" : "appVerification",
+          "statusCode" : null
+        },
+        "marker" : null,
+        "requestCount" : 0,
+        "tokenRequests" : [
+          "cached"
+        ]
+      },
+      "input" : {
+        "responses" : [
+
+        ],
+        "route" : "exchangeRates",
+        "tokens" : [
+          "attestationNotSupported"
+        ]
+      },
+      "name" : "attestation not supported"
+    },
+    {
+      "expected" : {
+        "failure" : null,
+        "marker" : "first",
+        "requestCount" : 1,
+        "tokenRequests" : [
+          "limitedUse"
+        ]
+      },
+      "input" : {
+        "responses" : [
+          {
+            "body" : "{\"marker\":\"first\"}",
+            "statusCode" : 200
+          }
+        ],
+        "route" : "aiCredentials",
+        "tokens" : [
+          "token"
+        ]
+      },
+      "name" : "credential"
+    },
+    {
+      "expected" : {
+        "failure" : null,
+        "marker" : "second",
+        "requestCount" : 2,
+        "tokenRequests" : [
+          "limitedUse",
+          "limitedUse"
+        ]
+      },
+      "input" : {
+        "responses" : [
+          {
+            "body" : "{\"error\":{\"code\":\"app_check_invalid\",\"message\":\"Rejected.\"}}",
+            "statusCode" : 401
+          },
+          {
+            "body" : "{\"marker\":\"second\"}",
+            "statusCode" : 200
+          }
+        ],
+        "route" : "aiCredentials",
+        "tokens" : [
+          "token",
+          "token"
+        ]
+      },
+      "name" : "credential, status 401, then success with another limited-use token"
+    },
+    {
+      "expected" : {
+        "failure" : {
+          "code" : null,
+          "kind" : "http",
+          "statusCode" : 429
+        },
+        "marker" : null,
+        "requestCount" : 1,
+        "tokenRequests" : [
+          "cached"
+        ]
+      },
+      "input" : {
+        "responses" : [
+          {
+            "body" : "{\"message\":\"Too Many Requests\"}",
+            "statusCode" : 429
+          }
+        ],
+        "route" : "exchangeRates",
+        "tokens" : [
+          "token"
+        ]
+      },
+      "name" : "status 429 of the API gateway"
+    },
+    {
+      "expected" : {
+        "failure" : {
+          "code" : null,
+          "kind" : "http",
+          "statusCode" : 503
+        },
+        "marker" : null,
+        "requestCount" : 1,
+        "tokenRequests" : [
+          "cached"
+        ]
+      },
+      "input" : {
+        "responses" : [
+          {
+            "body" : "{\"error\":{\"code\":\"added_later\",\"message\":\"Added later.\"}}",
+            "statusCode" : 503
+          }
+        ],
+        "route" : "exchangeRates",
+        "tokens" : [
+          "token"
+        ]
+      },
+      "name" : "status 503 with an unknown error code"
+    },
+    {
+      "expected" : {
+        "failure" : {
+          "code" : null,
+          "kind" : "decoding",
+          "statusCode" : null
+        },
+        "marker" : null,
+        "requestCount" : 1,
+        "tokenRequests" : [
+          "cached"
+        ]
+      },
+      "input" : {
+        "responses" : [
+          {
+            "body" : "{\"unexpected\":true}",
+            "statusCode" : 200
+          }
+        ],
+        "route" : "exchangeRates",
+        "tokens" : [
+          "token"
+        ]
+      },
+      "name" : "status 200 with another shape"
+    },
+    {
+      "expected" : {
+        "failure" : {
+          "code" : null,
+          "kind" : "decoding",
+          "statusCode" : null
+        },
+        "marker" : null,
+        "requestCount" : 1,
+        "tokenRequests" : [
+          "cached"
+        ]
+      },
+      "input" : {
+        "responses" : [
+          {
+            "body" : "<html></html>",
+            "statusCode" : 200
+          }
+        ],
+        "route" : "exchangeRates",
+        "tokens" : [
+          "token"
+        ]
+      },
+      "name" : "status 200 that is not json"
+    }
+  ],
+  "formatVersion" : 1,
+  "subject" : "backend-client-cases"
+}

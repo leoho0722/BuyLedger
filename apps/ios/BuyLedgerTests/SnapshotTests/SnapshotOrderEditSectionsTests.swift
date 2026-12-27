@@ -342,6 +342,7 @@ struct SnapshotOrderEditSectionsTests {
         assertSnapshot(of: view, as: .image(drawHierarchyInKeyWindow: true))
     }
 
+    // spectra-scenario: app-localization / Campaign name equal to a key is shown verbatim
     /// 驗證開團名稱等於本地化鍵 `orders.detail.label.unassigned` 時，英文模式的開團列以原文顯示，不翻成「Unassigned」，畫面符合基準圖
     ///
     /// - Throws: 範例訂單沒有合併訂單時由 `#require` 丟出

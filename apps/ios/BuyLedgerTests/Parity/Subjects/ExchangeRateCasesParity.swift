@@ -5,11 +5,12 @@
 //  Created by Leo Ho on 2026/12/25.
 //
 
+import BuyLedgerSharedCapabilities
 import Foundation
 
 @testable import BuyLedger
 
-/// 匯率回應的案例表：回應原文讀成的匯率表，以及錯誤回應的分類
+/// 匯率回應的案例表：後端的回應讀成的匯率表，以及失敗的分類
 struct ExchangeRateCasesParity {
 
     // MARK: - Properties
@@ -17,11 +18,8 @@ struct ExchangeRateCasesParity {
     /// 主題名稱
     let name = "exchange-rate-cases"
 
-    /// 輸入是服務回應的原文，不是公式資料，所以不檢查公式的輸入規則
+    /// 輸入是後端的回應原文，不是公式資料，所以不檢查公式的輸入規則
     let appliesInputRules = false
-
-    /// 每個案例的目前時間，回應沒有時間時用它
-    private let nowEpochMillis: Int64 = 1_800_000_000_000
 }
 
 // MARK: - Nested Types
@@ -34,13 +32,7 @@ extension ExchangeRateCasesParity {
         /// 請求的基準幣別代碼
         var baseCurrencyCode: String
 
-        /// 設定裡的 API 金鑰；沒有設定為缺值
-        @ExplicitNull var apiKey: String?
-
-        /// 目前時間
-        var nowEpochMillis: Int64
-
-        /// 服務的回應；缺值代表傳輸失敗
+        /// 後端對每個請求的回應；缺值代表傳輸失敗
         @ExplicitNull var response: ParityHTTPResponse?
     }
 
@@ -50,14 +42,14 @@ extension ExchangeRateCasesParity {
         /// 幣別代碼
         var currencyCode: String
 
-        /// 匯率的十進位字串
-        var rate: CanonicalDecimal
+        /// 匯率的正規化十進位字串
+        var rate: String
     }
 
     /// 匯率表
     struct Table: Codable {
 
-        /// 匯率的時間
+        /// 供應商公布匯率的時間
         var timestampEpochMillis: Int64
 
         /// 基準幣別代碼
@@ -65,6 +57,9 @@ extension ExchangeRateCasesParity {
 
         /// 各幣別的匯率，依代碼排序
         var rates: [Rate]
+
+        /// 匯率供應商的顯示名稱；後端沒有提供時為缺值
+        @ExplicitNull var source: String?
     }
 
     /// 案例結果
@@ -85,50 +80,42 @@ extension ExchangeRateCasesParity {
 
 extension ExchangeRateCasesParity: ParitySubjectProtocol {
 
-    /// 先是讀得出匯率的回應，再是各類失敗
+    /// 先是讀得出匯率的回應，再是內容不符合契約的回應與各類失敗
     var cases: [ParityCase<Input>] {
-        rateCases + failureCases
+        rateCases + unreadableCases + failureCases
     }
 
-    /// 以現行 `ExchangeRateService` 讀取案例的回應
+    /// 以交給共用程式碼的 `SharedExchangeRateProvider` 讀取案例的回應
     ///
     /// - Parameter input: 案例輸入
     /// - Returns: 匯率表或失敗的類別
     /// - Throws: 回應無法建立時拋出 `ParityFixtureError.invalidInput`
     func evaluate(_ input: Input) async throws(ParityFixtureError) -> Expected {
-        let httpClient: MockHTTPClient
         do {
-            httpClient = try CurrencyMetadataServiceTestSupport.makeHTTPClient(
+            let httpClient = try CurrencyMetadataServiceTestSupport.makeHTTPClient(
                 respondingWith: input.response
             )
+            let backend = BackendClientTestSupport.makeClient(httpClient: httpClient)
+            let provider = SharedExchangeRateProvider { ExchangeRateService(backend: backend) }
+            let result = try await provider.fetchLatest(baseCurrencyCode: input.baseCurrencyCode)
+
+            switch result.sealedType() {
+            case .success(let success):
+                return Expected(
+                    table: table(of: success.value.table),
+                    failure: nil,
+                    requestCount: httpClient.dataCallCount
+                )
+
+            case .failed(let failed):
+                return Expected(
+                    table: nil,
+                    failure: ParityNetworkFailure(failed.value.failure),
+                    requestCount: httpClient.dataCallCount
+                )
+            }
         } catch {
             throw .invalidInput(reason: "\(error)")
-        }
-        let configurationStore = CurrencyMetadataServiceTestSupport.makeConfigurationStore(
-            apiKey: input.apiKey
-        )
-        let now = EpochMilliseconds(input.nowEpochMillis).date
-        let service = ExchangeRateService(
-            httpClient: httpClient,
-            configurationStore: configurationStore,
-            now: { now }
-        )
-
-        do throws(APIError) {
-            let snapshot = try await service.fetchLatest(
-                CurrencyCode(rawValue: input.baseCurrencyCode)
-            )
-            return Expected(
-                table: table(of: snapshot),
-                failure: nil,
-                requestCount: httpClient.dataCallCount
-            )
-        } catch {
-            return Expected(
-                table: nil,
-                failure: ParityNetworkFailure(error),
-                requestCount: httpClient.dataCallCount
-            )
         }
     }
 }
@@ -141,50 +128,117 @@ private extension ExchangeRateCasesParity {
     var rateCases: [ParityCase<Input>] {
         [
             fetch(
-                "rates keep their text",
-                response: rates(#"{"TWD":1,"JPY":4.7123,"KRW":42.1537,"USD":0.0308}"#)
+                "rates keep their value",
+                response: rates(
+                    #"{"BTC":"0.000012","JPY":"4.7123","KRW":"44.0500","TWD":"1"}"#
+                )
             ),
             // 這個匯率經過二進位浮點數就會少掉位數
             fetch(
                 "rate with more digits than a double holds",
-                response: rates(#"{"USD":1.2345678901234567891}"#)
+                response: rates(#"{"USD":"1.2345678901234567891"}"#)
             ),
-            fetch("rates in exponent notation", response: rates(#"{"JPY":2.5E-5,"VND":8E2}"#)),
-            fetch("zero rate", response: rates(#"{"USD":0}"#)),
             fetch(
-                "missing timestamp",
-                response: .success(#"{"result":"success","conversion_rates":{"JPY":4.7123}}"#)
+                "smallest and largest rate",
+                response: rates(
+                    #"""
+                    {"BTC":"0.00000000000000000001","VND":"999999999999999.99999999999999999999"}
+                    """#
+                )
+            ),
+            fetch(
+                "another provider",
+                response: rates(#"{"JPY":"4.7123"}"#, source: "Another Provider")
+            ),
+            fetch("no source", response: rates(#"{"JPY":"4.7123"}"#, source: nil)),
+            fetch(
+                "no time of the next update",
+                response: .success(
+                    #"{"base":"TWD","updatedAt":1700000000,"rates":{"JPY":"4.7123"}}"#
+                )
+            ),
+            fetch(
+                "unknown fields",
+                response: .success(
+                    #"""
+                    {"base":"TWD","updatedAt":1700000000,"nextUpdateAt":1700086400,\#
+                    "source":"Example Rates","rates":{"JPY":"4.7123"},"added":{"later":[1]}}
+                    """#
+                )
+            ),
+        ]
+    }
+
+    /// 狀態碼是 200，內容不符合契約的回應
+    var unreadableCases: [ParityCase<Input>] {
+        [
+            fetch("rate with a trailing letter", response: rates(#"{"JPY":"4.7abc"}"#)),
+            fetch("rate with a leading zero", response: rates(#"{"JPY":"04.7"}"#)),
+            fetch("rate with a plus sign", response: rates(#"{"JPY":"+4.7"}"#)),
+            fetch("rate in exponent notation", response: rates(#"{"JPY":"1e-5"}"#)),
+            fetch("zero rate", response: rates(#"{"JPY":"0"}"#)),
+            fetch("empty rate", response: rates(#"{"JPY":""}"#)),
+            fetch("rate written as a number", response: rates(#"{"JPY":4.7123}"#)),
+            fetch(
+                "one unreadable rate among readable ones",
+                response: rates(#"{"JPY":"4.7123","USD":"abc"}"#)
             ),
             fetch(
                 "response base differs from the request",
                 base: "USD",
-                response: rates(#"{"JPY":152.5}"#)
+                response: rates(#"{"JPY":"4.7123"}"#)
             ),
-            fetch("missing rates", response: .success(#"{"result":"success"}"#)),
+            fetch(
+                "missing base",
+                response: .success(#"{"updatedAt":1700000000,"rates":{"JPY":"4.7123"}}"#)
+            ),
+            fetch(
+                "missing time of the rates",
+                response: .success(#"{"base":"TWD","rates":{"JPY":"4.7123"}}"#)
+            ),
+            // 換算成毫秒會超出 64 位元整數
+            fetch(
+                "time of the rates out of range",
+                response: .success(
+                    #"{"base":"TWD","updatedAt":9223372036854775807,"rates":{"JPY":"4.7123"}}"#
+                )
+            ),
+            fetch(
+                "missing rates",
+                response: .success(#"{"base":"TWD","updatedAt":1700000000}"#)
+            ),
+            fetch("body that is not json", response: .success("<html></html>")),
         ]
     }
 
-    /// 取不到匯率表的回應
+    /// 沒有取得回應內容的失敗
     var failureCases: [ParityCase<Input>] {
         [
-            fetch("invalid key", response: serviceError("invalid-key")),
-            fetch("inactive account", response: serviceError("inactive-account")),
-            fetch("quota reached", response: serviceError("quota-reached")),
-            fetch("unsupported code", response: serviceError("unsupported-code")),
-            fetch("error without a type", response: .success(#"{"result":"error"}"#)),
-            fetch("unrecognized result", response: .success(#"{"result":"partial"}"#)),
-            fetch("forbidden", response: ParityHTTPResponse(statusCode: 403, body: "")),
-            fetch("server error", response: ParityHTTPResponse(statusCode: 500, body: "")),
-            fetch("missing result", response: .success(#"{"base_code":"TWD"}"#)),
-            fetch("body that is not json", response: .success("<html></html>")),
-            fetch("rate written as a string", response: rates(#"{"JPY":"4.7123"}"#)),
-            fetch("transport failure", response: nil),
-            fetch("missing api key", apiKey: nil, response: rates("{}")),
             fetch(
-                "api key with a control character",
-                apiKey: "test-api\nkey",
-                response: rates("{}")
+                "unsupported base",
+                base: "USD",
+                response: serviceError(statusCode: 404, code: "unsupported_base")
             ),
+            fetch(
+                "rates unavailable",
+                response: serviceError(statusCode: 503, code: "rates_unavailable")
+            ),
+            fetch(
+                "unknown error code",
+                response: serviceError(statusCode: 500, code: "added_later")
+            ),
+            fetch(
+                "too many requests at the API gateway",
+                response: ParityHTTPResponse(
+                    statusCode: 429,
+                    body: #"{"message":"Too Many Requests"}"#
+                )
+            ),
+            fetch(
+                "every request answered with status 401",
+                response: serviceError(statusCode: 401, code: "app_check_invalid")
+            ),
+            fetch("transport failure", response: nil),
         ]
     }
 
@@ -193,58 +247,57 @@ private extension ExchangeRateCasesParity {
     /// - Parameters:
     ///   - name: 案例名稱
     ///   - base: 請求的基準幣別代碼
-    ///   - apiKey: 設定裡的 API 金鑰
-    ///   - response: 服務的回應，`nil` 代表傳輸失敗
+    ///   - response: 後端對每個請求的回應，`nil` 代表傳輸失敗
     /// - Returns: 取得匯率的案例
     func fetch(
         _ name: String,
         base: String = "TWD",
-        apiKey: String? = "test-api-key",
         response: ParityHTTPResponse?
     ) -> ParityCase<Input> {
-        ParityCase(
-            name: name,
-            input: Input(
-                baseCurrencyCode: base,
-                apiKey: apiKey,
-                nowEpochMillis: nowEpochMillis,
-                response: response
-            )
-        )
+        ParityCase(name: name, input: Input(baseCurrencyCode: base, response: response))
     }
 
-    /// 建立以新台幣為基準、帶時間的成功回應
+    /// 建立以新台幣為基準的成功回應
     ///
-    /// - Parameter conversionRates: `conversion_rates` 欄位的 JSON 原文
+    /// - Parameters:
+    ///   - rates: `rates` 欄位的 JSON 原文
+    ///   - source: 匯率供應商的顯示名稱，`nil` 代表回應沒有這個欄位
     /// - Returns: HTTP 200 的回應
-    func rates(_ conversionRates: String) -> ParityHTTPResponse {
-        .success(
+    func rates(_ rates: String, source: String? = "Example Rates") -> ParityHTTPResponse {
+        let sourceField = source.map { #""source":"\#($0)","# } ?? ""
+        return .success(
             #"""
-            {"result":"success","time_last_update_unix":1700000000,"base_code":"TWD",\#
-            "conversion_rates":\#(conversionRates)}
+            {"base":"TWD","updatedAt":1700000000,"nextUpdateAt":1700086400,\#
+            \#(sourceField)"rates":\#(rates)}
             """#
         )
     }
 
-    /// 建立服務回報錯誤的回應
+    /// 建立後端回報錯誤的回應
     ///
-    /// - Parameter type: 服務的錯誤代碼
-    /// - Returns: HTTP 200 的錯誤回應
-    func serviceError(_ type: String) -> ParityHTTPResponse {
-        .success(#"{"result":"error","error-type":"\#(type)"}"#)
+    /// - Parameters:
+    ///   - statusCode: HTTP 狀態碼
+    ///   - code: 後端的錯誤代碼
+    /// - Returns: 契約格式的錯誤回應
+    func serviceError(statusCode: Int, code: String) -> ParityHTTPResponse {
+        ParityHTTPResponse(
+            statusCode: statusCode,
+            body: #"{"error":{"code":"\#(code)","message":"Test error."}}"#
+        )
     }
 
-    /// 把匯率快照寫成案例表的欄位
+    /// 把共用程式碼收到的匯率表寫成案例表的欄位
     ///
-    /// - Parameter snapshot: 現行服務讀到的匯率快照
+    /// - Parameter table: 平台能力交回的匯率表
     /// - Returns: 依幣別代碼排序的匯率表
-    func table(of snapshot: FxRateSnapshot) -> Table {
+    func table(of table: SharedCapabilities.ExchangeRateTable) -> Table {
         Table(
-            timestampEpochMillis: EpochMilliseconds(snapshot.date).value,
-            baseCurrencyCode: snapshot.base.rawValue,
-            rates: snapshot.rates
-                .map { Rate(currencyCode: $0.key.rawValue, rate: CanonicalDecimal($0.value)) }
-                .sorted { $0.currencyCode < $1.currencyCode }
+            timestampEpochMillis: table.timestampEpochMillis,
+            baseCurrencyCode: table.baseCurrencyCode,
+            rates: table.rates
+                .map { Rate(currencyCode: $0.currencyCode, rate: $0.rate) }
+                .sorted { $0.currencyCode < $1.currencyCode },
+            source: table.source
         )
     }
 }

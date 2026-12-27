@@ -76,7 +76,7 @@ private extension FxView {
                 onRetry: {
                     send(SharedPresentation.fx.FxIntent.RetryRequested.shared)
                 },
-                snapshotDate: viewState.rateDate
+                rateMessage: viewState.rateStatusMessage(timeZone: timeZone, locale: locale)
             )
             .accessibilityElement(children: .contain)
             .accessibilityIdentifier(BLAccessibilityID.Fx.statusBanner)
@@ -386,7 +386,7 @@ private extension FxView {
     )
 }
 
-#Preview("匯率工具已連線") {
+#Preview("匯率工具已讀到匯率") {
     fxPreview(viewState: .sample)
 }
 

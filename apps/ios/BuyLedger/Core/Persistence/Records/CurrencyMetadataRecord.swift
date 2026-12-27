@@ -8,7 +8,7 @@
 import Foundation
 import SwiftData
 
-/// SwiftData 持久化的「ExchangeRate-API 支援幣別」單筆紀錄
+/// SwiftData 持久化的支援幣別清單，一筆代表一個幣別
 @Model
 final class CurrencyMetadataRecord {
 

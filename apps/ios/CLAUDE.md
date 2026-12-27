@@ -29,7 +29,7 @@
 - **`mobilebuildmcp` 做不到或無法使用時改用 Xcode 27 MCP (`mcp__xcode__*`)**，原生指令的明文例外只有四項：
   - 發版一律跑 `scripts/upload-testflight.sh` (以 `xcodebuild archive`／`-exportArchive` 打包上傳，MobileBuildMCP 沒有對應工具)，不另寫 xcodebuild 指令。
     - 腳本不遞增 build 號，執行前先提交版號；代為上傳前先取得使用者確認。
-    - KMP 遷移期間只在 `features/kmp-3.0.0` 執行，其他分支會被拒絕；唯一例外是以 `--renew=<tag>` 續期回退用的 build。
+    - KMP 遷移期間只在 `features/kmp-3.0.0` 打包，其他分支會被拒絕；唯一例外是以 `--renew=<tag>` 續期回退用的 build。`--check-config` 只檢查本機設定、不打包，任何分支都能執行。
   - CI (`.github/workflows/ci.yml`) 以 `npm install -g mobilebuildmcp@<釘選版本>` 安裝 CLI，build 與 test 仍經它執行；升級 CLI 時同步更新釘選版本。
   - CI 的 `.github/scripts/boot-quiet-simulator.sh` 以 `xcrun simctl` 開啟模擬器並確認背景服務已停用 (MobileBuildMCP 不能等候開機完成，也不能在模擬器內執行指令)；App 開始用到清單內的系統服務時，把它從清單移除。
   - 唯讀讀取 result bundle：摘要用 `xcrun xcresulttool get test-results summary --path <bundle>`，匯出截圖等附件用 `xcrun xcresulttool export attachments --path <bundle> --output-path <資料夾>` (MobileBuildMCP 與 Xcode MCP 都沒有等價工具)。
@@ -145,7 +145,7 @@
 
 ### Service、Client 與 Store
 
-- **Client 與 Store 只提供技術操作**：`HTTPClient` 負責 HTTP 傳輸，`UserDefaultsStore` 只讀寫偏好值，`AppConfigurationStore` 只讀取並正規化 Info.plist 設定；設定 key 與快照組裝留在 `SettingsService` (和 `shared/` 的 `PreferencesCodec` 讀寫同一份內容，key 與格式要一起改，`preferences-cases` 案例檔比對兩邊)，API key 名稱留在使用端 (匯率是 `ExchangeRateEndpoint`；AI 摘要由 `shared/` 的供應商目錄 `AiSummaryProviderOption` 提供，`AISummaryProvider.apiKeyConfigurationKey` 要與它相同)。
+- **Client 與 Store 只提供技術操作**：`HTTPClient` 負責 HTTP 傳輸，`UserDefaultsStore` 只讀寫偏好值，`AppConfigurationStore` 只讀取並正規化 Info.plist 設定；設定 key 與快照組裝留在 `SettingsService` (和 `shared/` 的 `PreferencesCodec` 讀寫同一份內容，key 與格式要一起改，`preferences-cases` 案例檔比對兩邊)，設定的名稱留在使用端 (後端主機名稱是 `BackendClient.hostConfigurationKey`)。
   - 只有會失敗的操作才用 typed throws，不為符合型別樣板加 `throws` (如 `UserDefaultsStore`、`AppConfigurationStore`、`SettingsService.load`／`save`)。
 - **Feature 專屬 Service 只被所屬 Feature 引用**：每個畫面的共用 Store 自己讀取需要的帳本內容，不為了資料取用其他 Feature 的 Service。
 - **每個 Feature 至多一個以資料庫為下層的 Service** (`Features/<Feature>/Data/` 內使用 `BuyLedgerDatabaseProtocol` 者)：同一交易要同時改主檔與訂單時，寫入必須在擁有者 Service 的同一次 `database.write` 內 (如 `LookupService.renameItem`、`CampaignService.renameCampaign`)。

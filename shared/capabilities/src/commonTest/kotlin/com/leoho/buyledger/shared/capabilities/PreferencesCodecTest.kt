@@ -10,6 +10,7 @@ class PreferencesCodecTest {
 
     // spectra-scenario: shared-presentation-store / Changing the default currency
     // spectra-scenario: app-localization / Invalid persisted preference falls back safely
+    // spectra-scenario: ai-order-summary / A toggle saved before an identifier rename is still read
     /** 驗證讀寫偏好的鍵名、格式與結果和現行 Swift 設定服務錄下的案例表相同 */
     @Test
     fun read_偏好案例表_讀寫結果和現行設定服務相同() {

@@ -40,7 +40,7 @@ extension AppConfigurationStoreTests {
     enum Scenario: CaseIterable, Sendable {
 
         /// 設定值前後帶有空白
-        case trimsAPIKey
+        case trimsValue
 
         /// 設定檔缺少要查詢的 `key`
         case returnsNilForMissingKey
@@ -60,23 +60,23 @@ extension AppConfigurationStoreTests {
         /// 本案例的原始 `Info.plist` 值
         var infoDictionary: [String: Any] {
             switch self {
-            case .trimsAPIKey:
-                ["ANTHROPIC_API_KEY": "  abc123  "]
+            case .trimsValue:
+                ["BACKEND_HOST": "  backend.example.invalid  "]
 
             case .returnsNilForMissingKey:
                 [:]
 
             case .returnsNilForEmptyAndWhitespace:
                 [
-                    "EMPTY_API_KEY": "",
-                    "WHITESPACE_API_KEY": "   \n ",
+                    "EMPTY_SETTING": "",
+                    "WHITESPACE_SETTING": "   \n ",
                 ]
 
             case .returnsNilForUnexpandedPlaceholder:
-                ["ANTHROPIC_API_KEY": "$(ANTHROPIC_API_KEY)"]
+                ["BACKEND_HOST": "$(BACKEND_HOST)"]
 
             case .preservesDifferentPlaceholder:
-                ["EXCHANGE_RATE_API_KEY": "$(ANTHROPIC_API_KEY)"]
+                ["OTHER_SETTING": "$(BACKEND_HOST)"]
 
             case .trimsLiteralWithoutPlaceholder:
                 ["ENDPOINT": "  http://localhost:4000/api  "]
@@ -86,14 +86,14 @@ extension AppConfigurationStoreTests {
         /// 本案例要查詢的 `key`
         var keys: [String] {
             switch self {
-            case .trimsAPIKey, .returnsNilForMissingKey, .returnsNilForUnexpandedPlaceholder:
-                ["ANTHROPIC_API_KEY"]
+            case .trimsValue, .returnsNilForMissingKey, .returnsNilForUnexpandedPlaceholder:
+                ["BACKEND_HOST"]
 
             case .returnsNilForEmptyAndWhitespace:
-                ["EMPTY_API_KEY", "WHITESPACE_API_KEY"]
+                ["EMPTY_SETTING", "WHITESPACE_SETTING"]
 
             case .preservesDifferentPlaceholder:
-                ["EXCHANGE_RATE_API_KEY"]
+                ["OTHER_SETTING"]
 
             case .trimsLiteralWithoutPlaceholder:
                 ["ENDPOINT"]
@@ -103,8 +103,8 @@ extension AppConfigurationStoreTests {
         /// 本案例的字面預期值
         var expectedValues: [String?] {
             switch self {
-            case .trimsAPIKey:
-                ["abc123"]
+            case .trimsValue:
+                ["backend.example.invalid"]
 
             case .returnsNilForMissingKey, .returnsNilForUnexpandedPlaceholder:
                 [nil]
@@ -113,7 +113,7 @@ extension AppConfigurationStoreTests {
                 [nil, nil]
 
             case .preservesDifferentPlaceholder:
-                ["$(ANTHROPIC_API_KEY)"]
+                ["$(BACKEND_HOST)"]
 
             case .trimsLiteralWithoutPlaceholder:
                 ["http://localhost:4000/api"]

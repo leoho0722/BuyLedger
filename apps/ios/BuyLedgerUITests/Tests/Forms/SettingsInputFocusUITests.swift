@@ -85,10 +85,7 @@ final class SettingsInputFocusUITests: BLUITestCase {
             settings.monthlyGoalFieldValue() == "80000"
         }
         let finalValue = settings.monthlyGoalFieldValue()
-        // 並排版面的設定頁是詳情欄根畫面，沒有返回鍵
-        if try moreLayout(in: app) == .compact {
-            try settings.goBack()
-        }
+        try settings.leave(from: moreLayout(in: app))
         let reopened = try SettingsScreen(app: app).open()
         _ = Polling.wait(timeout: 3) {
             reopened.monthlyGoalFieldValue() == "80000"

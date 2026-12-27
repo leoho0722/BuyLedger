@@ -9,7 +9,7 @@ import Foundation
 
 /// 讀取與更新支援幣別主檔的操作入口
 ///
-/// `init(cache:httpClient:configurationStore:now:)` 建立正式實作，快取放在哪個資料庫由 `cache` 決定
+/// `init(cache:backend:now:)` 建立正式實作，快取放在哪個資料庫由 `cache` 決定
 struct CurrencyMetadataService: Sendable {
 
     // MARK: - Properties
@@ -25,9 +25,7 @@ struct CurrencyMetadataService: Sendable {
     ///
     /// - Parameter ttl: 判斷快取是否過期的存活時間門檻
     /// - Returns: `true` 表示實際更新、`false` 表示快取仍有效
-    /// - Throws: API 失敗時丟出 `.api(.invalidKey)`、`.api(.transport(underlying:))`、
-    ///   `.api(.http(statusCode:))`、`.api(.decoding(underlying:))`、`.api(.quotaExceeded)` 或
-    ///   `.api(.apiError(code:))`；空清單時丟出 `.persistence(.emptyCodeList)`；
+    /// - Throws: 後端請求失敗時丟出 `.api(_:)`；空清單時丟出 `.persistence(.emptyCodeList)`；
     ///   快取讀取失敗時丟出 `.persistence(.storage(.fetchFailed(underlying:)))`；
     ///   快取儲存失敗時丟出 `.persistence(.storage(.saveFailed(underlying:)))`
     var refreshIfStale: RefreshIfStale
@@ -41,13 +39,11 @@ extension CurrencyMetadataService {
     ///
     /// - Parameters:
     ///   - cache: 幣別快取
-    ///   - httpClient: 傳送幣別清單請求的 HTTP client
-    ///   - configurationStore: 提供 API 金鑰的設定來源
+    ///   - backend: 提供幣別清單的後端
     ///   - now: 取得目前時間，判斷快取是否過期與標記更新時間
     init(
         cache: any CurrencyCacheProtocol,
-        httpClient: any HTTPClientProtocol,
-        configurationStore: any AppConfigurationStoreProtocol,
+        backend: BackendClient,
         now: @escaping @Sendable () -> Date
     ) {
         self.init(
@@ -58,8 +54,7 @@ extension CurrencyMetadataService {
                 try await Self.refreshCodesIfNeeded(
                     ttl: ttl,
                     cache: cache,
-                    httpClient: httpClient,
-                    configurationStore: configurationStore,
+                    backend: backend,
                     now: now
                 )
             }
@@ -94,8 +89,7 @@ extension CurrencyMetadataService {
         )
         return Self(
             cache: SwiftDataCurrencyCache(database: BuyLedgerDatabase.previewValue),
-            httpClient: PreviewHTTPClient(),
-            configurationStore: PreviewAppConfigurationStore(),
+            backend: .previewValue,
             now: { .distantPast }
         )
     }
@@ -132,20 +126,16 @@ private extension CurrencyMetadataService {
     /// - Parameters:
     ///   - ttl: 判斷快取是否過期的存活時間門檻
     ///   - cache: 幣別快取
-    ///   - httpClient: 傳送幣別清單請求的 HTTP client
-    ///   - configurationStore: 提供 API 金鑰的設定來源
+    ///   - backend: 提供幣別清單的後端
     ///   - now: 判斷快取時間與標記更新時間的目前時刻
     /// - Returns: `true` 表示實際更新、`false` 表示快取仍有效
-    /// - Throws: API 失敗時丟出 `.api(.invalidKey)`、`.api(.transport(underlying:))`、
-    ///   `.api(.http(statusCode:))`、`.api(.decoding(underlying:))`、`.api(.quotaExceeded)` 或
-    ///   `.api(.apiError(code:))`；空清單時丟出 `.persistence(.emptyCodeList)`；
+    /// - Throws: 後端請求失敗時丟出 `.api(_:)`；空清單時丟出 `.persistence(.emptyCodeList)`；
     ///   快取讀取失敗時丟出 `.persistence(.storage(.fetchFailed(underlying:)))`；
     ///   快取儲存失敗時丟出 `.persistence(.storage(.saveFailed(underlying:)))`
     static func refreshCodesIfNeeded(
         ttl: TimeInterval,
         cache: any CurrencyCacheProtocol,
-        httpClient: any HTTPClientProtocol,
-        configurationStore: any AppConfigurationStoreProtocol,
+        backend: BackendClient,
         now: @Sendable () -> Date
     ) async throws(CurrencyMetadataServiceError) -> Bool {
         let latestUpdate: Date?
@@ -159,10 +149,12 @@ private extension CurrencyMetadataService {
             return false
         }
 
-        let codes = try await Self.fetchSupportedCodes(
-            using: httpClient,
-            configurationStore: configurationStore
-        )
+        let codes: [String]
+        do throws(APIError) {
+            codes = try await backend.value(CurrenciesResponse.self, from: .currencies).codes
+        } catch {
+            throw .api(error)
+        }
         guard !codes.isEmpty else {
             throw .persistence(.emptyCodeList)
         }
@@ -173,44 +165,5 @@ private extension CurrencyMetadataService {
             throw .persistence(.storage(error))
         }
         return true
-    }
-
-    /// 從 ExchangeRate-API 取得原始支援幣別代碼
-    ///
-    /// - Parameters:
-    ///   - httpClient: 傳送幣別清單請求的 HTTP client
-    ///   - configurationStore: 提供 API 金鑰的設定來源
-    /// - Returns: API 回傳的支援幣別代碼
-    /// - Throws: 缺少金鑰，或服務回報金鑰無效、帳號停用時丟出 `.api(.invalidKey)`；
-    ///   金鑰含控制字元、URL 無效或傳輸失敗時丟出 `.api(.transport(underlying:))`；
-    ///   HTTP 狀態碼非 2xx 時丟出 `.api(.http(statusCode:))`；解碼失敗時丟出
-    ///   `.api(.decoding(underlying:))`；配額用盡時丟出 `.api(.quotaExceeded)`；
-    ///   其他服務錯誤時丟出 `.api(.apiError(code:))`
-    static func fetchSupportedCodes(
-        using httpClient: any HTTPClientProtocol,
-        configurationStore: any AppConfigurationStoreProtocol
-    ) async throws(CurrencyMetadataServiceError) -> [String] {
-        do throws(APIError) {
-            guard let apiKey = configurationStore.string(
-                forKey: ExchangeRateEndpoint.apiKeyConfigurationKey
-            ) else {
-                throw APIError.invalidKey
-            }
-            let response = try await ExchangeRateEndpoint.fetch(
-                ExchangeRateCodesResponse.self,
-                path: "codes",
-                apiKey: apiKey,
-                using: httpClient
-            )
-            guard response.result == "success" else {
-                throw ExchangeRateEndpoint.serviceError(
-                    result: response.result,
-                    errorType: response.errorType
-                )
-            }
-            return response.supportedCodes?.compactMap { $0.first } ?? []
-        } catch {
-            throw .api(error)
-        }
     }
 }

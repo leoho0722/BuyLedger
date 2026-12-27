@@ -163,7 +163,7 @@ private extension UnsetOperationTests {
         systemValueCalls + storeCalls + deviceServiceCalls + networkServiceCalls
     }
 
-    /// 系統值、時間變更、設定、遙測與診斷的操作
+    /// 系統值、時間變更、設定、Firebase、遙測與診斷的操作
     static var systemValueCalls: [UnsetCall<AppPlatform>] {
         [
             UnsetCall(operation: "AppPlatform.now") { _ = $0.now() },
@@ -173,6 +173,12 @@ private extension UnsetOperationTests {
             },
             UnsetCall(operation: "SettingsService.load") { _ = $0.settingsService.load() },
             UnsetCall(operation: "SettingsService.save") { $0.settingsService.save(.default) },
+            UnsetCall(operation: "FirebaseSetupClient.installAppCheckProvider") {
+                $0.firebaseSetupClient.installAppCheckProvider()
+            },
+            UnsetCall(operation: "FirebaseSetupClient.configureApp") {
+                $0.firebaseSetupClient.configureApp()
+            },
             UnsetCall(operation: "TelemetryService.enablePreInitializationCollection") {
                 $0.telemetryService.enablePreInitializationCollection()
             },
@@ -214,9 +220,6 @@ private extension UnsetOperationTests {
             UnsetCall(operation: "UserDefaultsStoreProtocol.set") {
                 $0.userDefaultsStore.set(true, forKey: "key")
             },
-            UnsetCall(operation: "AppConfigurationStoreProtocol.string") {
-                _ = $0.appConfigurationStore.string(forKey: "key")
-            },
         ]
     }
 
@@ -257,11 +260,14 @@ private extension UnsetOperationTests {
     /// 匯率、幣別主檔與 AI 摘要的操作
     static var networkServiceCalls: [UnsetCall<AppPlatform>] {
         [
+            UnsetCall(operation: "BackendClient.respond") {
+                _ = try await $0.backendClient.respond(.aiModels)
+            },
             UnsetCall(operation: "ExchangeRateService.fetchLatest") {
                 _ = try await $0.exchangeRateService.fetchLatest(.jpy)
             },
             UnsetCall(operation: "AISummaryService.streamSummary") {
-                _ = $0.aiSummaryService.streamSummary("提示", .anthropic, "model", "key")
+                _ = $0.aiSummaryService.streamSummary("提示", .anthropic, "model", .apiKey("key"))
             },
             UnsetCall(operation: "AppPlatform.makeCurrencyMetadataService") {
                 _ = $0.makeCurrencyMetadataService(RecordingCurrencyCache())

@@ -48,10 +48,23 @@ struct SettingsSnapshotMappingTests {
                 monthlyProfitGoalTWD: .literal("12345.67"),
                 isAISummaryEnabled: true,
                 aiSummaryProvider: .anthropic,
-                aiSummaryModel: "claude-sonnet-5-5",
+                aiSummaryModel: "claude-haiku-5-5",
                 isBiometricUnlockEnabled: true
             )
         )
+    }
+
+    /// 驗證跟隨預設時，設定快照的模型是內建的預設模型
+    @Test("沒有選過模型時使用內建的預設模型")
+    func init_沒有選過模型_使用內建的預設模型() {
+        // Given
+        let preferences = makePreferences(aiSummaryModel: nil)
+
+        // When
+        let snapshot = SettingsSnapshot(preferences, reader: .failingOnUnreadable)
+
+        // Then
+        #expect(snapshot.aiSummaryModel == "claude-sonnet-5-6")
     }
 
     /// 驗證共用模組的預設偏好和 App 的預設快照相同，兩邊不會各有一套預設值
@@ -92,7 +105,7 @@ struct SettingsSnapshotMappingTests {
 
         // Then
         #expect(snapshot.aiSummaryProvider == .anthropic)
-        #expect(snapshot.aiSummaryModel == "claude-haiku-5-5")
+        #expect(snapshot.aiSummaryModel == "claude-sonnet-5-6")
         #expect(faults.events == ["設定頁的欄位讀不懂：aiSummaryProviderId"])
     }
 
@@ -121,12 +134,12 @@ private extension SettingsSnapshotMappingTests {
     /// - Parameters:
     ///   - monthlyProfitGoalTwd: 月度目標的字串
     ///   - aiSummaryProviderId: 供應商的識別值
-    ///   - aiSummaryModel: 模型名稱
+    ///   - aiSummaryModel: 使用者選擇的模型；`nil` 代表跟隨預設
     /// - Returns: 共用模組的偏好
     func makePreferences(
         monthlyProfitGoalTwd: String = "12345.67",
         aiSummaryProviderId: String = "anthropic",
-        aiSummaryModel: String = "claude-sonnet-5-5"
+        aiSummaryModel: String? = "claude-haiku-5-5"
     ) -> SharedCapabilities.Preferences {
         SharedCapabilities.Preferences(
             language: .ENGLISH,

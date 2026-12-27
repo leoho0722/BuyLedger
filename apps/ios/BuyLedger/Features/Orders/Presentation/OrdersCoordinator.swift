@@ -600,7 +600,7 @@ private extension OrdersCoordinator {
         case .navigate(let destination):
             navigate(destination)
 
-        case .aiSummaryRequested(let prompt, let providerID, let model):
+        case .aiSummaryRequested(let prompt, let providerID, let chosenModel):
             guard isTabSelected, alertPlan == .empty else {
                 // 讀取偏好的期間離開了分頁，或又出現確認框或通知，不蓋過它
                 return
@@ -610,7 +610,7 @@ private extension OrdersCoordinator {
                     AISummaryStoreFactory.Request(
                         prompt: prompt,
                         providerID: providerID,
-                        model: model
+                        chosenModel: chosenModel
                     )
                 )
             )

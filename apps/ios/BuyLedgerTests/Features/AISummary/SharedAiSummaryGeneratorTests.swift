@@ -14,15 +14,32 @@ import Testing
 @Suite(.timeLimit(.hangLimit))
 struct SharedAiSummaryGeneratorTests {
 
-    /// 驗證片段依序送出後回報完成，指令、供應商、模型與金鑰原樣交給服務
+    /// 驗證片段依序送出後回報完成，指令、供應商、模型與憑證原樣交給服務，憑證的種類也相同
     ///
+    /// - Parameter expected: 服務應該收到的憑證
     /// - Throws: 產生摘要失敗時丟出錯誤
-    @Test("片段依序送出後回報完成，請求原樣交給服務")
-    func generate_串流完成_依序送出片段() async throws {
+    @Test(
+        "片段依序送出後回報完成，請求原樣交給服務",
+        arguments: [
+            AISummaryCredential.accessToken("fake-credential"),
+            AISummaryCredential.apiKey("fake-credential"),
+        ]
+    )
+    func generate_串流完成_依序送出片段(expected: AISummaryCredential) async throws {
         // Given
+        let type: SharedCapabilities.AiCredentialType
+        switch expected {
+        case .accessToken:
+            type = .ACCESS_TOKEN
+
+        case .apiKey:
+            type = .API_KEY
+        }
         let requested = LockedValue<[String]>([])
-        let generator = makeGenerator { prompt, provider, model, apiKey in
-            requested.withValue { $0 = [prompt, provider.rawValue, model, apiKey] }
+        let credentials = LockedValue<[AISummaryCredential]>([])
+        let generator = makeGenerator { prompt, provider, model, credential in
+            requested.withValue { $0 = [prompt, provider.rawValue, model] }
+            credentials.withValue { $0.append(credential) }
             return AsyncThrowingStream { continuation in
                 continuation.yield("本週")
                 continuation.yield("共 3 筆")
@@ -32,12 +49,16 @@ struct SharedAiSummaryGeneratorTests {
         let emitter = RecordingAiSummaryEmitter()
 
         // When
-        let result = try await generator.generate(request: makeRequest(), emitter: emitter)
+        let result = try await generator.generate(
+            request: makeRequest(type: type),
+            emitter: emitter
+        )
 
         // Then
         #expect(label(of: result) == "completed")
         #expect(emitter.received == ["本週", "共 3 筆"])
-        #expect(requested.value == ["整理訂單", "anthropic", "claude-haiku-5-5", "sk-test"])
+        #expect(requested.value == ["整理訂單", "anthropic", "claude-haiku-5-5"])
+        #expect(credentials.value == [expected])
     }
 
     /// 驗證每一種 `APIError` 都交回自己的類別，失敗前的片段照樣送出
@@ -63,11 +84,11 @@ struct SharedAiSummaryGeneratorTests {
         #expect(emitter.received == ["本週"])
     }
 
-    /// 驗證不屬於 `APIError` 的錯誤交回不明失敗
+    /// 驗證不屬於 `APIError` 的錯誤交回無法分類的失敗
     ///
     /// - Throws: 產生摘要失敗時丟出錯誤
-    @Test("其他錯誤交回不明失敗")
-    func generate_其他錯誤_交回不明失敗() async throws {
+    @Test("其他錯誤交回無法分類的失敗")
+    func generate_其他錯誤_交回無法分類的失敗() async throws {
         // Given
         let generator = makeGenerator { _, _, _, _ in
             AsyncThrowingStream { continuation in
@@ -84,14 +105,14 @@ struct SharedAiSummaryGeneratorTests {
         )
 
         // Then
-        #expect(label(of: result) == "unknownFailure")
+        #expect(label(of: result) == "failed:unclassified")
     }
 
-    /// 驗證認不得的供應商代碼交回不明失敗，而且不取用服務
+    /// 驗證認不得的供應商代碼交回無法分類的失敗，而且不取用服務
     ///
     /// - Throws: 產生摘要失敗時丟出錯誤
-    @Test("認不得的供應商交回不明失敗，不取用服務")
-    func generate_認不得的供應商_交回不明失敗() async throws {
+    @Test("認不得的供應商交回無法分類的失敗，不取用服務")
+    func generate_認不得的供應商_交回無法分類的失敗() async throws {
         // Given
         let accessCount = LockedValue(0)
         let generator = SharedAiSummaryGenerator {
@@ -106,7 +127,7 @@ struct SharedAiSummaryGeneratorTests {
         )
 
         // Then
-        #expect(label(of: result) == "unknownFailure")
+        #expect(label(of: result) == "failed:unclassified")
         #expect(accessCount.value == 0)
     }
 
@@ -144,7 +165,7 @@ struct SharedAiSummaryGeneratorTests {
 
     /// 驗證平台固定回報可以產生摘要
     @Test("固定回報可以產生摘要")
-    func isAvailable_沒有金鑰設定_回傳true() {
+    func isAvailable_沒有憑證_回傳true() {
         // Given
         let generator = makeGenerator { _, _, _, _ in
             AsyncThrowingStream { $0.finish() }
@@ -191,14 +212,22 @@ private extension SharedAiSummaryGeneratorTests {
 
     /// 建立固定內容的摘要請求
     ///
-    /// - Parameter providerId: 供應商代碼
+    /// - Parameters:
+    ///   - providerId: 供應商代碼
+    ///   - type: 憑證的種類
     /// - Returns: 摘要請求
-    func makeRequest(providerId: String = "anthropic") -> SharedCapabilities.AiSummaryRequest {
+    func makeRequest(
+        providerId: String = "anthropic",
+        type: SharedCapabilities.AiCredentialType = .ACCESS_TOKEN
+    ) -> SharedCapabilities.AiSummaryRequest {
         SharedCapabilities.AiSummaryRequest(
             prompt: "整理訂單",
             providerId: providerId,
             model: "claude-haiku-5-5",
-            apiKey: SharedCapabilities.SecretText(value: "sk-test")
+            credential: SharedCapabilities.AiCredential(
+                type: type,
+                secret: SharedCapabilities.SecretText(value: "fake-credential")
+            )
         )
     }
 
@@ -213,9 +242,6 @@ private extension SharedAiSummaryGeneratorTests {
 
         case .failed(let failed):
             return "failed:\(NetworkFailureTestSupport.label(of: failed.value.failure))"
-
-        case .unknownFailure:
-            return "unknownFailure"
         }
     }
 }

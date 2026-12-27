@@ -20,6 +20,7 @@ import com.leoho.buyledger.shared.presentation.currency.initialSourceCurrency
  * @property loadFailure 最近一次讀取匯率失敗的類別；讀取中或讀取成功後為 `null`
  * @property snapshot 最近一次讀到的匯率；還沒讀到時為 `null`
  * @property twdRates 各幣別代碼 1 單位換得的新台幣，由 [snapshot] 算出，不必每次輸入都重算
+ * @property rateSource [snapshot] 的來源名稱；還沒讀到匯率，或服務沒有提供時為 `null`
  * @property hasAppeared 畫面是否已經出現過
  */
 internal data class FxDraft(
@@ -31,6 +32,7 @@ internal data class FxDraft(
     val loadFailure: NetworkFailure? = null,
     val snapshot: FxRateSnapshot? = null,
     val twdRates: Map<String, String> = emptyMap(),
+    val rateSource: String? = null,
     val hasAppeared: Boolean = false,
 ) {
 
@@ -44,6 +46,7 @@ internal data class FxDraft(
             isLoading = isLoading,
             loadFailure = loadFailure,
             rateEpochMillis = snapshot?.date?.toEpochMilliseconds(),
+            rateSource = rateSource,
             fromCurrencyCode = fromCurrency.storedValue,
             amount = CanonicalDecimal.format(amount),
             rate = rate(fromCurrency.storedValue),

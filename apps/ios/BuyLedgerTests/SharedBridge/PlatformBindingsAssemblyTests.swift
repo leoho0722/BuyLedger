@@ -45,7 +45,12 @@ struct PlatformBindingsAssemblyTests {
         platform.exchangeRateService = ExchangeRateService(
             fetchLatest: { base throws(APIError) in
                 calls.append("fetchLatest:\(base.rawValue)")
-                return FxRateSnapshot(date: Date(timeIntervalSince1970: 0), base: base, rates: [:])
+                return FxRateSnapshot(
+                    date: Date(timeIntervalSince1970: 0),
+                    base: base,
+                    rates: [:],
+                    source: nil
+                )
             }
         )
         let currencyMetadata = DeferredCurrencyMetadata()
@@ -72,44 +77,70 @@ struct PlatformBindingsAssemblyTests {
         #expect(calls.events == ["fetchLatest:JPY", "refreshIfStale"])
     }
 
-    /// 驗證 AI 摘要與內建金鑰的能力呼叫交給組裝的服務與設定來源
+    /// 驗證 AI 憑證與模型選單的能力呼叫交給組裝的後端用戶端
     ///
     /// - Throws: 能力呼叫失敗時丟出錯誤
-    @Test("AI 摘要與內建金鑰呼叫交給組裝的服務與設定來源")
-    func makeAiCapabilities_指定服務_呼叫指定的服務() async throws {
+    @Test("AI 憑證與模型選單呼叫交給組裝的後端用戶端")
+    func makeBackendAiProvider_指定用戶端_呼叫指定的用戶端() async throws {
         // Given
-        let configurationStore = MockAppConfigurationStore()
-        configurationStore.stringResult = ["ANTHROPIC_API_KEY": "sk-test"]
+        let paths = EventLog()
         var platform = AppPlatform.unset
-        platform.appConfigurationStore = configurationStore
+        platform.backendClient = BackendClient(
+            respond: { route throws(APIError) in
+                paths.append(route.path)
+                throw .http(statusCode: 503)
+            }
+        )
+        let provider = makeAssembly(platform: platform).makeBackendAiProvider()
+
+        // When
+        _ = try await provider.issueCredential(providerId: "anthropic")
+        _ = try await provider.fetchModelMenu()
+
+        // Then
+        #expect(paths.events == ["/v1/ai-credentials", "/v1/ai-models"])
+    }
+
+    /// 驗證 AI 摘要的能力呼叫交給組裝的服務，並使用請求帶的憑證
+    ///
+    /// - Throws: 能力呼叫失敗時丟出錯誤
+    @Test("AI 摘要呼叫交給組裝的服務")
+    func makeAiSummaryGenerator_指定服務_呼叫指定的服務() async throws {
+        // Given
+        let credentials = LockedValue<[AISummaryCredential]>([])
+        var platform = AppPlatform.unset
         platform.aiSummaryService = AISummaryService(
-            streamSummary: { _, _, _, apiKey in
-                AsyncThrowingStream { continuation in
-                    continuation.yield(apiKey)
+            streamSummary: { _, _, _, credential in
+                credentials.withValue { $0.append(credential) }
+                return AsyncThrowingStream { continuation in
+                    continuation.yield("第一段")
                     continuation.finish()
                 }
             }
         )
-        let assembly = makeAssembly(platform: platform)
-        let generator = assembly.makeAiSummaryGenerator()
+        let generator = makeAssembly(platform: platform).makeAiSummaryGenerator()
+        let secret = SharedCapabilities.SecretText(value: "fake-credential")
         let emitter = RecordingAiSummaryEmitter()
 
         // When
-        let secret = try #require(assembly.makeCredentialReader().read(name: "ANTHROPIC_API_KEY"))
         _ = try await generator.generate(
             request: SharedCapabilities.AiSummaryRequest(
                 prompt: "整理訂單",
                 providerId: "anthropic",
                 model: "claude-haiku-5-5",
-                apiKey: secret
+                credential: SharedCapabilities.AiCredential(
+                    type: .ACCESS_TOKEN,
+                    secret: secret
+                )
             ),
             emitter: emitter
         )
 
         // Then
         #expect(generator.isAvailable())
-        #expect(secret.reveal() == "sk-test")
-        #expect(emitter.received == ["sk-test"])
+        #expect(emitter.received == ["第一段"])
+        #expect(credentials.value == [.accessToken("fake-credential")])
+        #expect(secret.reveal() == "fake-credential")
     }
 
     /// 驗證偏好儲存的能力讀寫交給組裝的儲存，並回報 `UserDefaults` 的變更

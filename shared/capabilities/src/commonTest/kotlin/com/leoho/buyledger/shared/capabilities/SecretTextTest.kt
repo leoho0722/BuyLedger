@@ -37,7 +37,7 @@ class SecretTextTest {
         printed.forEach { assertFalse(plainText in it, it) }
     }
 
-    // spectra-scenario: shared-presentation-store / A built-in key in a test failure
+    // spectra-scenario: shared-presentation-store / An issued credential in a test failure
     /** 驗證帶有金鑰的請求印出時，看不到金鑰與指令的內容 */
     @Test
     fun toString_帶金鑰的摘要請求_不含金鑰與指令() {
@@ -47,7 +47,7 @@ class SecretTextTest {
             prompt = prompt,
             providerId = AiSummaryProviderOption.ANTHROPIC.id,
             model = AiSummaryProviderOption.ANTHROPIC.defaultModel,
-            apiKey = SecretText(plainText),
+            credential = AiCredential(AiCredentialType.ACCESS_TOKEN, SecretText(plainText)),
         )
 
         // When

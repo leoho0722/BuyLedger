@@ -65,22 +65,6 @@
         }
       }
     },
-    "ai.summary.message.aiSummariesSet" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "AI summaries are not set up yet and cannot be used right now."
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "AI 總結尚未完成設定，目前無法使用。"
-          }
-        }
-      }
-    },
     "ai.summary.message.aiSummaryReached" : {
       "localizations" : {
         "en" : {
@@ -109,6 +93,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "API 配額已用罄，請稍後再試。"
+          }
+        }
+      }
+    },
+    "ai.summary.message.appVerificationFailed" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The app could not be verified; summaries are unavailable right now."
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "無法完成 App 驗證，目前無法使用總結功能。"
           }
         }
       }
@@ -205,6 +205,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "服務發生錯誤 (%@)，請稍後再試。"
+          }
+        }
+      }
+    },
+    "ai.summary.message.summariesUnavailable" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Summaries are unavailable right now."
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "目前無法使用總結功能。"
           }
         }
       }
@@ -2534,13 +2550,29 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "ExchangeRate-API · %@"
+            "value" : "%1$@ · %2$@"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "ExchangeRate-API · %@"
+            "value" : "%1$@ · %2$@"
+          }
+        }
+      }
+    },
+    "fx.rates.label.timestamp" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@"
           }
         }
       }
@@ -2577,50 +2609,18 @@
         }
       }
     },
-    "fx.rates.message.apiErrorCode" : {
+    "fx.rates.message.appVerificationFailed" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "The exchange-rate API returned error (%@); live rates cannot be displayed."
+            "value" : "The app could not be verified, so live rates cannot be displayed. Try again later."
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "匯率 API 回應錯誤 (%@)；無法顯示即時匯率。"
-          }
-        }
-      }
-    },
-    "fx.rates.message.connectedTimestamp" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Connected to ExchangeRate-API · %@"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "已連線到 ExchangeRate-API · %@"
-          }
-        }
-      }
-    },
-    "fx.rates.message.exchangeRateApiKeyMissing" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "The ExchangeRate-API key is missing, so live rates cannot be displayed."
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "尚未設定 ExchangeRate-API 金鑰；無法顯示即時匯率。"
+            "value" : "無法完成 App 驗證；無法顯示即時匯率，請稍後再試。"
           }
         }
       }
@@ -2657,22 +2657,6 @@
         }
       }
     },
-    "fx.rates.message.monthsExchangerateApi" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "This month's exchange-rate API quota is exhausted, so live rates cannot be displayed."
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "本月匯率 API 配額已用完；無法顯示即時匯率。"
-          }
-        }
-      }
-    },
     "fx.rates.message.networkErrorOccurred" : {
       "localizations" : {
         "en" : {
@@ -2685,6 +2669,54 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "網路連線異常；無法顯示即時匯率，請稍後再試。"
+          }
+        }
+      }
+    },
+    "fx.rates.message.ratesUnavailable" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Live rates cannot be displayed. Try again later."
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "無法顯示即時匯率，請稍後再試。"
+          }
+        }
+      }
+    },
+    "fx.rates.message.sourceTimestamp" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rates from %1$@ · %2$@"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "匯率來自 %1$@ · %2$@"
+          }
+        }
+      }
+    },
+    "fx.rates.message.updatedTimestamp" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rates updated %@"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "匯率更新於 %@"
           }
         }
       }
@@ -6518,7 +6550,6 @@
       }
     },
     "orders.general.label.model" : {
-      "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -9046,18 +9077,18 @@
         }
       }
     },
-    "quote.calculator.message.apiErrorCode" : {
+    "quote.calculator.message.appVerificationFailed" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "The exchange-rate API returned error (%@), so the suggested price cannot be calculated."
+            "value" : "The app could not be verified, so the suggested price cannot be calculated."
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "匯率 API 回應錯誤 (%@)，目前無法計算建議售價。"
+            "value" : "無法完成 App 驗證，目前無法計算建議售價。"
           }
         }
       }
@@ -9074,22 +9105,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "目標毛利加上抽成比例必須低於 %@ 才能計算建議售價。"
-          }
-        }
-      }
-    },
-    "quote.calculator.message.exchangeRateApiKeyMissing" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "The ExchangeRate-API key is missing, so the suggested price cannot be calculated."
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "尚未設定 ExchangeRate-API 金鑰，目前無法計算建議售價。"
           }
         }
       }
@@ -9138,22 +9153,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "匯率 API 回應 HTTP %lld，目前無法計算建議售價。"
-          }
-        }
-      }
-    },
-    "quote.calculator.message.monthsExchangerateApi" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "This month's exchange-rate API quota is exhausted, so the suggested price cannot be calculated."
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "本月匯率 API 配額已用完，目前無法計算建議售價。"
           }
         }
       }
@@ -9234,6 +9233,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "尚未建立任何訂單來源，請先到訂單來源管理新增。"
+          }
+        }
+      }
+    },
+    "quote.calculator.message.suggestedPriceUnavailable" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The suggested price cannot be calculated right now. Try again later."
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "目前無法計算建議售價，請稍後再試。"
           }
         }
       }
@@ -11058,6 +11073,22 @@
         }
       }
     },
+    "settings.preference.accessibility.modelLoading" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@, loading"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@，載入中"
+          }
+        }
+      }
+    },
     "settings.preference.label.about" : {
       "localizations" : {
         "en" : {
@@ -11139,7 +11170,6 @@
       }
     },
     "settings.preference.label.customAiModel" : {
-      "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -11156,7 +11186,6 @@
       }
     },
     "settings.preference.label.customModel" : {
-      "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -11189,7 +11218,6 @@
       }
     },
     "settings.preference.label.modelsAvailable" : {
-      "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -11222,7 +11250,6 @@
       }
     },
     "settings.preference.label.selectAiModel" : {
-      "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -11334,6 +11361,22 @@
         }
       }
     },
+    "settings.preference.message.aiModelsUnavailable" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The available models could not be loaded"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "無法取得可選擇的模型"
+          }
+        }
+      }
+    },
     "settings.preference.message.authenticationCompletedPlease" : {
       "localizations" : {
         "en" : {
@@ -11415,7 +11458,6 @@
       }
     },
     "settings.preference.message.enterCustomModel" : {
-      "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -11432,7 +11474,6 @@
       }
     },
     "settings.preference.message.enterModelName" : {
-      "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -11449,18 +11490,17 @@
       }
     },
     "settings.preference.message.modelNameFor" : {
-      "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Model name (for example, claude-sonnet-5-5)"
+            "value" : "Model name (for example, claude-sonnet-5-6)"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "模型名稱 (例如 claude-sonnet-5-5)"
+            "value" : "模型名稱 (例如 claude-sonnet-5-6)"
           }
         }
       }

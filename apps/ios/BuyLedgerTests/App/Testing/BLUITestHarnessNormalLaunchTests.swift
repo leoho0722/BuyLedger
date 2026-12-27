@@ -43,8 +43,8 @@ struct BLUITestHarnessNormalLaunchTests {
     }
 
     // spectra-scenario: ui-test-launch-harness / Normal launch is unaffected
-    /// 驗證一般啟動使用正式的檔案位置、偏好與設定來源，時間沒有固定
-    @Test("一般啟動使用正式的檔案位置與設定來源")
+    /// 驗證一般啟動使用正式的檔案位置與偏好，時間沒有固定
+    @Test("一般啟動使用正式的檔案位置與偏好")
     func init_正式的系統功能_使用正式的位置與來源() {
         // When
         let platform = AppPlatform()
@@ -54,7 +54,6 @@ struct BLUITestHarnessNormalLaunchTests {
         #expect(platform.fixedTimeZone == nil)
         #expect(platform.migrationFileLocations == .production)
         #expect(platform.userDefaultsStore is UserDefaultsStore)
-        #expect(platform.appConfigurationStore is AppConfigurationStore)
     }
 
     // spectra-scenario: ui-test-launch-harness / Normal launch is unaffected

@@ -169,7 +169,7 @@ internal class QuoteReducer(
         val rates = loadExchangeRates<QuoteIntent>(
             key = QuoteEffectKey.LOAD_RATES,
             provider = exchangeRates,
-            onLoaded = { RatesReceived(it) },
+            onLoaded = { snapshot, _ -> RatesReceived(snapshot) },
             onFailed = { RatesLoadFailed(it) },
         )
         return next(draft.copy(isLoadingRates = true, rateFailure = null), effects = listOf(rates))

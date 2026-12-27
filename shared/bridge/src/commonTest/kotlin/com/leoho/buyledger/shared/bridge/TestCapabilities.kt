@@ -1,5 +1,9 @@
 package com.leoho.buyledger.shared.bridge
 
+import com.leoho.buyledger.shared.capabilities.AiCredentialIssueResult
+import com.leoho.buyledger.shared.capabilities.AiMenuModel
+import com.leoho.buyledger.shared.capabilities.AiMenuProvider
+import com.leoho.buyledger.shared.capabilities.AiModelMenuResult
 import com.leoho.buyledger.shared.capabilities.AiSummaryEmitter
 import com.leoho.buyledger.shared.capabilities.AiSummaryGenerator
 import com.leoho.buyledger.shared.capabilities.AiSummaryRequest
@@ -7,10 +11,10 @@ import com.leoho.buyledger.shared.capabilities.AiSummaryResult
 import com.leoho.buyledger.shared.capabilities.AppEnvironmentEventEmitter
 import com.leoho.buyledger.shared.capabilities.AppEnvironmentEvents
 import com.leoho.buyledger.shared.capabilities.AuthenticationResult
+import com.leoho.buyledger.shared.capabilities.BackendAiService
 import com.leoho.buyledger.shared.capabilities.BiometricAuthenticationPurpose
 import com.leoho.buyledger.shared.capabilities.BiometricAuthenticator
 import com.leoho.buyledger.shared.capabilities.BiometryKind
-import com.leoho.buyledger.shared.capabilities.BuiltInCredentialReader
 import com.leoho.buyledger.shared.capabilities.CalendarAccess
 import com.leoho.buyledger.shared.capabilities.CalendarReminder
 import com.leoho.buyledger.shared.capabilities.CalendarReminderCreation
@@ -24,7 +28,6 @@ import com.leoho.buyledger.shared.capabilities.LedgerCalendarSettings
 import com.leoho.buyledger.shared.capabilities.LedgerCalendarSource
 import com.leoho.buyledger.shared.capabilities.PreferenceChangeEmitter
 import com.leoho.buyledger.shared.capabilities.PreferenceStorage
-import com.leoho.buyledger.shared.capabilities.SecretText
 import com.leoho.buyledger.shared.capabilities.SystemSettingsOpener
 import kotlinx.coroutines.awaitCancellation
 import org.koin.core.module.Module
@@ -34,8 +37,8 @@ import org.koin.dsl.module
 internal class TestCapabilities :
     ExchangeRateProvider,
     CurrencyCatalogProvider,
+    BackendAiService,
     AiSummaryGenerator,
-    BuiltInCredentialReader,
     PreferenceStorage,
     BiometricAuthenticator,
     LedgerCalendarSource,
@@ -53,7 +56,9 @@ internal class TestCapabilities :
      * @return 以 [baseCurrencyCode] 為基準、沒有任何匯率的表
      */
     override suspend fun fetchLatest(baseCurrencyCode: String): ExchangeRateResult =
-        ExchangeRateResult.Success(ExchangeRateTable(timestampEpochMillis = 0, baseCurrencyCode, rates = emptyList()))
+        ExchangeRateResult.Success(
+            ExchangeRateTable(timestampEpochMillis = 0, baseCurrencyCode, rates = emptyList(), source = null),
+        )
 
     /**
      * 固定的幣別清單
@@ -71,6 +76,24 @@ internal class TestCapabilities :
     override suspend fun refreshIfStale(maxAgeSeconds: Long): CurrencyRefreshResult = CurrencyRefreshResult.StillFresh
 
     /**
+     * 固定回報後端不再提供
+     *
+     * @param providerId 不使用
+     * @return [AiCredentialIssueResult.NotOffered]
+     */
+    override suspend fun issueCredential(providerId: String): AiCredentialIssueResult =
+        AiCredentialIssueResult.NotOffered
+
+    /**
+     * 固定回傳只有一個模型的選單
+     *
+     * @return 供應商是 `anthropic` 的選單
+     */
+    override suspend fun fetchModelMenu(): AiModelMenuResult = AiModelMenuResult.Success(
+        listOf(AiMenuProvider("anthropic", "example-model", listOf(AiMenuModel("example-model", "Example")))),
+    )
+
+    /**
      * 不送出片段就完成
      *
      * @param request 摘要請求
@@ -86,14 +109,6 @@ internal class TestCapabilities :
      * @return 固定為 `true`
      */
     override fun isAvailable(): Boolean = true
-
-    /**
-     * 沒有內建金鑰
-     *
-     * @param name 金鑰名稱
-     * @return 固定為 `null`
-     */
-    override fun read(name: String): SecretText? = null
 
     /**
      * 讀取字串
@@ -242,8 +257,8 @@ internal class TestCapabilities :
 internal fun makeCapabilityBindings(capabilities: TestCapabilities = TestCapabilities()): Module = module {
     single<ExchangeRateProvider> { capabilities }
     single<CurrencyCatalogProvider> { capabilities }
+    single<BackendAiService> { capabilities }
     single<AiSummaryGenerator> { capabilities }
-    single<BuiltInCredentialReader> { capabilities }
     single<PreferenceStorage> { capabilities }
     single<BiometricAuthenticator> { capabilities }
     single<LedgerCalendarSource> { capabilities }

@@ -11,6 +11,7 @@ import Testing
 /// 隱私清單與 Firebase 相關 plist 的單元測試，直接讀取 source tree 內的 plist 逐項檢查
 struct PrivacyManifestTests {
 
+    // spectra-scenario: telemetry-transparency / Required-reason API usage is declared
     /// 驗證隱私宣告含三種系統 API 的存取理由與指定的五種資料類別，DeviceID 用途為分析與 App 功能，且未追蹤、無追蹤網域
     ///
     /// - Throws: 隱私宣告讀取或必要欄位驗證失敗時丟出錯誤
@@ -74,6 +75,38 @@ struct PrivacyManifestTests {
         )
         #expect(manifest["NSPrivacyTracking"] as? Bool == false)
         #expect((manifest["NSPrivacyTrackingDomains"] as? [String])?.isEmpty == true)
+    }
+
+    // spectra-scenario: telemetry-transparency / App verification data is declared
+    /// 驗證連結 App Check 時申報它送出的兩類資料：attestation 對應裝置 ID，Firebase user agent 對應其他診斷資料
+    ///
+    /// - Throws: 專案檔、隱私宣告讀取或必要欄位驗證失敗時丟出錯誤
+    @Test(
+        arguments: [
+            "NSPrivacyCollectedDataTypeDeviceID",
+            "NSPrivacyCollectedDataTypeOtherDiagnosticData",
+        ]
+    )
+    func propertyList_連結AppCheck_申報送出的資料(dataType: String) throws {
+        // Given
+        let project = try String(
+            contentsOf: Self.sourceURL(for: "BuyLedger.xcodeproj/project.xcproj"),
+            encoding: .utf8
+        )
+        try #require(project.contains(#""product-name": "FirebaseAppCheck""#))
+
+        // When
+        let manifest = try Self.propertyList(at: "BuyLedger/Resources/PrivacyInfo.xcprivacy")
+
+        // Then
+        let entries = try #require(manifest["NSPrivacyCollectedDataTypes"] as? [[String: Any]])
+        let entry = try #require(
+            entries.first { $0["NSPrivacyCollectedDataType"] as? String == dataType }
+        )
+        let purposes = try #require(entry["NSPrivacyCollectedDataTypePurposes"] as? [String])
+        #expect(purposes.contains("NSPrivacyCollectedDataTypePurposeAppFunctionality"))
+        #expect(entry["NSPrivacyCollectedDataTypeLinked"] as? Bool == false)
+        #expect(entry["NSPrivacyCollectedDataTypeTracking"] as? Bool == false)
     }
 
     /// 驗證 `Info.plist` 將 `FIREBASE_ANALYTICS_COLLECTION_ENABLED` 設為 `true`，分析收集由 App 的初始設定啟用

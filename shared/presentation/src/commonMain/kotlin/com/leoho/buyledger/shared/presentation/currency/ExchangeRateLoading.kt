@@ -30,26 +30,26 @@ internal val initialCurrencyCodes: List<String> = listOf("TWD", "KRW", "JPY", "U
  * @param I 意圖的型別
  * @param key 副作用的鍵
  * @param provider 匯率的來源
- * @param onLoaded 把讀到的匯率轉成意圖，在計算用的派送器執行
+ * @param onLoaded 把讀到的匯率與來源名稱轉成意圖，在計算用的派送器執行；服務沒有提供名稱時為 `null`
  * @param onFailed 把失敗的類別轉成意圖
  * @return 讀取的副作用，一定回報一個意圖
  */
 internal fun <I : Any> loadExchangeRates(
     key: EffectKey,
     provider: ExchangeRateProvider,
-    onLoaded: (FxRateSnapshot) -> I,
+    onLoaded: (snapshot: FxRateSnapshot, source: String?) -> I,
     onFailed: (NetworkFailure) -> I,
 ): Effect<I> = Effect.Run<I>(
     key = key,
     cancelInFlight = true,
     // 少了這個意圖，未預期的例外會讓畫面一直停在載入中
-    failureIntent = onFailed(NetworkFailure.Api(code = "unknown")),
+    failureIntent = onFailed(NetworkFailure.Unclassified),
 ) {
     when (val result = provider.fetchLatestOrFailure(CurrencyCode.TWD.storedValue)) {
         is ExchangeRateResult.Success -> {
             val snapshot = compute { result.table.toSnapshot() }
             if (snapshot.rates.size < result.table.rates.size) reportLoadFailure("UnreadableRate")
-            emit(compute { onLoaded(snapshot) })
+            emit(compute { onLoaded(snapshot, result.table.source) })
         }
         is ExchangeRateResult.Failed -> {
             reportLoadFailure("${result.failure::class.simpleName}")

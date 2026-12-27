@@ -1,0 +1,655 @@
+{
+  "cases" : [
+    {
+      "expected" : {
+        "credential" : {
+          "expiresAfterSeconds" : 3540,
+          "secret" : "example-provider-key-not-real",
+          "type" : "access_token"
+        },
+        "failure" : null,
+        "outcome" : "issued",
+        "providers" : null
+      },
+      "input" : {
+        "operation" : "issueCredential",
+        "providerId" : "anthropic",
+        "response" : {
+          "body" : "{\"provider\":\"anthropic\",\"credentialType\":\"access_token\",\"sealedKey\":\"AIJBbgVMaZvTB05H0p0MH7UoRadbMgNfoX1u1B/2LEjaudqG7w+T1Wj7h/LbWzU5ylEy0lESl9TsOsY5fiEt061nYFlpvbedCSvz3fc=\",\"expiresAfter\":3540}",
+          "statusCode" : 200
+        }
+      },
+      "name" : "credential: access token"
+    },
+    {
+      "expected" : {
+        "credential" : {
+          "expiresAfterSeconds" : 86400,
+          "secret" : "example-provider-key-not-real",
+          "type" : "api_key"
+        },
+        "failure" : null,
+        "outcome" : "issued",
+        "providers" : null
+      },
+      "input" : {
+        "operation" : "issueCredential",
+        "providerId" : "anthropic",
+        "response" : {
+          "body" : "{\"provider\":\"anthropic\",\"credentialType\":\"api_key\",\"sealedKey\":\"AIJBbgVMaZvTB05H0p0MH7UoRadbMgNfoX1u1B/2LEjaudqG7w+T1Wj7h/LbWzU5ylEy0lESl9TsOsY5fiEt061nYFlpvbedCSvz3fc=\",\"expiresAfter\":86400}",
+          "statusCode" : 200
+        }
+      },
+      "name" : "credential: API key"
+    },
+    {
+      "expected" : {
+        "credential" : {
+          "expiresAfterSeconds" : 3540,
+          "secret" : "example-provider-key-not-real",
+          "type" : "example_future_type"
+        },
+        "failure" : null,
+        "outcome" : "issued",
+        "providers" : null
+      },
+      "input" : {
+        "operation" : "issueCredential",
+        "providerId" : "anthropic",
+        "response" : {
+          "body" : "{\"provider\":\"anthropic\",\"credentialType\":\"example_future_type\",\"sealedKey\":\"AIJBbgVMaZvTB05H0p0MH7UoRadbMgNfoX1u1B/2LEjaudqG7w+T1Wj7h/LbWzU5ylEy0lESl9TsOsY5fiEt061nYFlpvbedCSvz3fc=\",\"expiresAfter\":3540}",
+          "statusCode" : 200
+        }
+      },
+      "name" : "credential: type that the app does not know"
+    },
+    {
+      "expected" : {
+        "credential" : {
+          "expiresAfterSeconds" : 3540,
+          "secret" : "example-provider-key-not-real",
+          "type" : "access_token"
+        },
+        "failure" : null,
+        "outcome" : "issued",
+        "providers" : null
+      },
+      "input" : {
+        "operation" : "issueCredential",
+        "providerId" : "anthropic",
+        "response" : {
+          "body" : "{\"provider\":\"anthropic\",\"credentialType\":\"access_token\",\"sealedKey\":\"AIJBbgVMaZvTB05H0p0MH7UoRadbMgNfoX1u1B/2LEjaudqG7w+T1Wj7h/LbWzU5ylEy0lESl9TsOsY5fiEt061nYFlpvbedCSvz3fc=\",\"expiresAfter\":3540,\"futureField\":1}",
+          "statusCode" : 200
+        }
+      },
+      "name" : "credential: field that the app does not know"
+    },
+    {
+      "expected" : {
+        "credential" : null,
+        "failure" : null,
+        "outcome" : "notOffered",
+        "providers" : null
+      },
+      "input" : {
+        "operation" : "issueCredential",
+        "providerId" : "anthropic",
+        "response" : {
+          "body" : "{\"error\":{\"code\":\"unsupported_provider\",\"message\":\"Example.\"}}",
+          "statusCode" : 400
+        }
+      },
+      "name" : "credential: status 400 with the code of an unsupported provider"
+    },
+    {
+      "expected" : {
+        "credential" : null,
+        "failure" : {
+          "code" : null,
+          "kind" : "http",
+          "statusCode" : 400
+        },
+        "outcome" : "failed",
+        "providers" : null
+      },
+      "input" : {
+        "operation" : "issueCredential",
+        "providerId" : "anthropic",
+        "response" : {
+          "body" : "{\"error\":{\"code\":\"invalid_request\",\"message\":\"Example.\"}}",
+          "statusCode" : 400
+        }
+      },
+      "name" : "credential: status 400 with another code"
+    },
+    {
+      "expected" : {
+        "credential" : null,
+        "failure" : {
+          "code" : null,
+          "kind" : "http",
+          "statusCode" : 400
+        },
+        "outcome" : "failed",
+        "providers" : null
+      },
+      "input" : {
+        "operation" : "issueCredential",
+        "providerId" : "anthropic",
+        "response" : {
+          "body" : "{\"message\":\"Bad Request\"}",
+          "statusCode" : 400
+        }
+      },
+      "name" : "credential: status 400 that the backend did not write"
+    },
+    {
+      "expected" : {
+        "credential" : null,
+        "failure" : {
+          "code" : null,
+          "kind" : "http",
+          "statusCode" : 400
+        },
+        "outcome" : "failed",
+        "providers" : null
+      },
+      "input" : {
+        "operation" : "issueCredential",
+        "providerId" : "anthropic",
+        "response" : {
+          "body" : "unsupported_provider",
+          "statusCode" : 400
+        }
+      },
+      "name" : "credential: status 400 that is not JSON"
+    },
+    {
+      "expected" : {
+        "credential" : null,
+        "failure" : {
+          "code" : null,
+          "kind" : "appVerification",
+          "statusCode" : null
+        },
+        "outcome" : "failed",
+        "providers" : null
+      },
+      "input" : {
+        "operation" : "issueCredential",
+        "providerId" : "anthropic",
+        "response" : {
+          "body" : "{\"error\":{\"code\":\"app_check_invalid\",\"message\":\"Example.\"}}",
+          "statusCode" : 401
+        }
+      },
+      "name" : "credential: every request answered with status 401"
+    },
+    {
+      "expected" : {
+        "credential" : null,
+        "failure" : {
+          "code" : null,
+          "kind" : "http",
+          "statusCode" : 503
+        },
+        "outcome" : "failed",
+        "providers" : null
+      },
+      "input" : {
+        "operation" : "issueCredential",
+        "providerId" : "anthropic",
+        "response" : {
+          "body" : "{\"error\":{\"code\":\"unsupported_provider\",\"message\":\"Example.\"}}",
+          "statusCode" : 503
+        }
+      },
+      "name" : "credential: status 503 with the code of an unsupported provider"
+    },
+    {
+      "expected" : {
+        "credential" : null,
+        "failure" : {
+          "code" : null,
+          "kind" : "http",
+          "statusCode" : 503
+        },
+        "outcome" : "failed",
+        "providers" : null
+      },
+      "input" : {
+        "operation" : "issueCredential",
+        "providerId" : "anthropic",
+        "response" : {
+          "body" : "{\"error\":{\"code\":\"credential_unavailable\",\"message\":\"Example.\"}}",
+          "statusCode" : 503
+        }
+      },
+      "name" : "credential: status 503 without a credential"
+    },
+    {
+      "expected" : {
+        "credential" : null,
+        "failure" : {
+          "code" : null,
+          "kind" : "http",
+          "statusCode" : 503
+        },
+        "outcome" : "failed",
+        "providers" : null
+      },
+      "input" : {
+        "operation" : "issueCredential",
+        "providerId" : "anthropic",
+        "response" : {
+          "body" : "{\"error\":{\"code\":\"example_future_code\",\"message\":\"Example.\"}}",
+          "statusCode" : 503
+        }
+      },
+      "name" : "credential: status 503 with a code that the app does not know"
+    },
+    {
+      "expected" : {
+        "credential" : null,
+        "failure" : {
+          "code" : null,
+          "kind" : "http",
+          "statusCode" : 429
+        },
+        "outcome" : "failed",
+        "providers" : null
+      },
+      "input" : {
+        "operation" : "issueCredential",
+        "providerId" : "anthropic",
+        "response" : {
+          "body" : "{\"message\":\"Too Many Requests\"}",
+          "statusCode" : 429
+        }
+      },
+      "name" : "credential: status 429 that the backend did not write"
+    },
+    {
+      "expected" : {
+        "credential" : null,
+        "failure" : {
+          "code" : null,
+          "kind" : "http",
+          "statusCode" : 404
+        },
+        "outcome" : "failed",
+        "providers" : null
+      },
+      "input" : {
+        "operation" : "issueCredential",
+        "providerId" : "anthropic",
+        "response" : {
+          "body" : "unsupported_provider",
+          "statusCode" : 404
+        }
+      },
+      "name" : "credential: status 404 that is not JSON"
+    },
+    {
+      "expected" : {
+        "credential" : null,
+        "failure" : {
+          "code" : null,
+          "kind" : "decoding",
+          "statusCode" : null
+        },
+        "outcome" : "failed",
+        "providers" : null
+      },
+      "input" : {
+        "operation" : "issueCredential",
+        "providerId" : "anthropic",
+        "response" : {
+          "body" : "{\"error\":{\"code\":\"unsupported_provider\",\"message\":\"Example.\"}}",
+          "statusCode" : 200
+        }
+      },
+      "name" : "credential: status 200 with an error body"
+    },
+    {
+      "expected" : {
+        "credential" : null,
+        "failure" : {
+          "code" : null,
+          "kind" : "decoding",
+          "statusCode" : null
+        },
+        "outcome" : "failed",
+        "providers" : null
+      },
+      "input" : {
+        "operation" : "issueCredential",
+        "providerId" : "anthropic",
+        "response" : {
+          "body" : "credential",
+          "statusCode" : 200
+        }
+      },
+      "name" : "credential: status 200 that is not JSON"
+    },
+    {
+      "expected" : {
+        "credential" : null,
+        "failure" : {
+          "code" : null,
+          "kind" : "decoding",
+          "statusCode" : null
+        },
+        "outcome" : "failed",
+        "providers" : null
+      },
+      "input" : {
+        "operation" : "issueCredential",
+        "providerId" : "anthropic",
+        "response" : {
+          "body" : "{\"provider\":\"anthropic\",\"sealedKey\":\"AIJBbgVMaZvTB05H0p0MH7UoRadbMgNfoX1u1B/2LEjaudqG7w+T1Wj7h/LbWzU5ylEy0lESl9TsOsY5fiEt061nYFlpvbedCSvz3fc=\",\"expiresAfter\":3540}",
+          "statusCode" : 200
+        }
+      },
+      "name" : "credential: type is missing"
+    },
+    {
+      "expected" : {
+        "credential" : null,
+        "failure" : {
+          "code" : null,
+          "kind" : "decoding",
+          "statusCode" : null
+        },
+        "outcome" : "failed",
+        "providers" : null
+      },
+      "input" : {
+        "operation" : "issueCredential",
+        "providerId" : "anthropic",
+        "response" : {
+          "body" : "{\"provider\":\"anthropic\",\"credentialType\":\"access_token\",\"sealedKey\":\"******\",\"expiresAfter\":3540}",
+          "statusCode" : 200
+        }
+      },
+      "name" : "credential: sealed content is not Base64"
+    },
+    {
+      "expected" : {
+        "credential" : null,
+        "failure" : {
+          "code" : null,
+          "kind" : "decoding",
+          "statusCode" : null
+        },
+        "outcome" : "failed",
+        "providers" : null
+      },
+      "input" : {
+        "operation" : "issueCredential",
+        "providerId" : "anthropic",
+        "response" : {
+          "body" : "{\"provider\":\"anthropic\",\"credentialType\":\"access_token\",\"sealedKey\":\"AAAA\",\"expiresAfter\":3540}",
+          "statusCode" : 200
+        }
+      },
+      "name" : "credential: sealed content is shorter than the encapsulated key"
+    },
+    {
+      "expected" : {
+        "credential" : null,
+        "failure" : {
+          "code" : null,
+          "kind" : "decoding",
+          "statusCode" : null
+        },
+        "outcome" : "failed",
+        "providers" : null
+      },
+      "input" : {
+        "operation" : "issueCredential",
+        "providerId" : "anthropic",
+        "response" : {
+          "body" : "{\"provider\":\"anthropic\",\"credentialType\":\"access_token\",\"sealedKey\":\"AIJBbgVMaZvTB05H0p0MB7UoRadbMgNfoX1u1B/2LEjaudqG7w+T1Wj7h/LbWzU5ylEy0lESl9TsOsY5fiEt061nYFlpvbedCSvz3fc=\",\"expiresAfter\":3540}",
+          "statusCode" : 200
+        }
+      },
+      "name" : "credential: sealed content was changed"
+    },
+    {
+      "expected" : {
+        "credential" : null,
+        "failure" : {
+          "code" : null,
+          "kind" : "decoding",
+          "statusCode" : null
+        },
+        "outcome" : "failed",
+        "providers" : null
+      },
+      "input" : {
+        "operation" : "issueCredential",
+        "providerId" : "example-provider",
+        "response" : {
+          "body" : "{\"provider\":\"anthropic\",\"credentialType\":\"access_token\",\"sealedKey\":\"AIJBbgVMaZvTB05H0p0MH7UoRadbMgNfoX1u1B/2LEjaudqG7w+T1Wj7h/LbWzU5ylEy0lESl9TsOsY5fiEt061nYFlpvbedCSvz3fc=\",\"expiresAfter\":3540}",
+          "statusCode" : 200
+        }
+      },
+      "name" : "credential: sealed for another provider"
+    },
+    {
+      "expected" : {
+        "credential" : null,
+        "failure" : {
+          "code" : null,
+          "kind" : "transport",
+          "statusCode" : null
+        },
+        "outcome" : "failed",
+        "providers" : null
+      },
+      "input" : {
+        "operation" : "issueCredential",
+        "providerId" : "anthropic",
+        "response" : null
+      },
+      "name" : "credential: no connection"
+    },
+    {
+      "expected" : {
+        "credential" : null,
+        "failure" : null,
+        "outcome" : "menu",
+        "providers" : [
+          {
+            "defaultModel" : "example-model-small",
+            "id" : "anthropic",
+            "models" : [
+              {
+                "id" : "example-model-small",
+                "name" : "Example Model Small"
+              },
+              {
+                "id" : "example-model-large",
+                "name" : "Example Model Large"
+              }
+            ]
+          }
+        ]
+      },
+      "input" : {
+        "operation" : "fetchModelMenu",
+        "providerId" : null,
+        "response" : {
+          "body" : "{\"providers\":[{\"id\":\"anthropic\",\"defaultModel\":\"example-model-small\",\"models\":[{\"id\":\"example-model-small\",\"name\":\"Example Model Small\"},{\"id\":\"example-model-large\",\"name\":\"Example Model Large\"}]}]}",
+          "statusCode" : 200
+        }
+      },
+      "name" : "menu: one provider"
+    },
+    {
+      "expected" : {
+        "credential" : null,
+        "failure" : null,
+        "outcome" : "menu",
+        "providers" : [
+          {
+            "defaultModel" : "example-model-small",
+            "id" : "anthropic",
+            "models" : [
+              {
+                "id" : "example-model-small",
+                "name" : "Example Model Small"
+              },
+              {
+                "id" : "example-model-large",
+                "name" : "Example Model Large"
+              }
+            ]
+          },
+          {
+            "defaultModel" : "example-model",
+            "id" : "example-provider",
+            "models" : [
+              {
+                "id" : "example-model",
+                "name" : "Example Model"
+              }
+            ]
+          }
+        ]
+      },
+      "input" : {
+        "operation" : "fetchModelMenu",
+        "providerId" : null,
+        "response" : {
+          "body" : "{\"providers\":[{\"id\":\"anthropic\",\"defaultModel\":\"example-model-small\",\"models\":[{\"id\":\"example-model-small\",\"name\":\"Example Model Small\"},{\"id\":\"example-model-large\",\"name\":\"Example Model Large\"}]},{\"id\":\"example-provider\",\"defaultModel\":\"example-model\",\"models\":[{\"id\":\"example-model\",\"name\":\"Example Model\"}]}]}",
+          "statusCode" : 200
+        }
+      },
+      "name" : "menu: provider that the app does not support"
+    },
+    {
+      "expected" : {
+        "credential" : null,
+        "failure" : null,
+        "outcome" : "menu",
+        "providers" : [
+          {
+            "defaultModel" : "example-model",
+            "id" : "example-provider",
+            "models" : [
+              {
+                "id" : "example-model",
+                "name" : "Example Model"
+              }
+            ]
+          }
+        ]
+      },
+      "input" : {
+        "operation" : "fetchModelMenu",
+        "providerId" : null,
+        "response" : {
+          "body" : "{\"providers\":[{\"id\":\"example-provider\",\"defaultModel\":\"example-model\",\"models\":[{\"id\":\"example-model\",\"name\":\"Example Model\"}]}]}",
+          "statusCode" : 200
+        }
+      },
+      "name" : "menu: only a provider that the app does not support"
+    },
+    {
+      "expected" : {
+        "credential" : null,
+        "failure" : null,
+        "outcome" : "menu",
+        "providers" : [
+          {
+            "defaultModel" : "example-model-large",
+            "id" : "anthropic",
+            "models" : [
+              {
+                "id" : "example-model-small",
+                "name" : "Example Model Small"
+              },
+              {
+                "id" : "example-model-large",
+                "name" : "Example Model Large"
+              }
+            ]
+          }
+        ]
+      },
+      "input" : {
+        "operation" : "fetchModelMenu",
+        "providerId" : null,
+        "response" : {
+          "body" : "{\"providers\":[{\"id\":\"anthropic\",\"defaultModel\":\"example-model-large\",\"models\":[{\"id\":\"example-model-small\",\"name\":\"Example Model Small\"},{\"id\":\"example-model-large\",\"name\":\"Example Model Large\"}]}]}",
+          "statusCode" : 200
+        }
+      },
+      "name" : "menu: default model is not the first one"
+    },
+    {
+      "expected" : {
+        "credential" : null,
+        "failure" : {
+          "code" : null,
+          "kind" : "decoding",
+          "statusCode" : null
+        },
+        "outcome" : "failed",
+        "providers" : null
+      },
+      "input" : {
+        "operation" : "fetchModelMenu",
+        "providerId" : null,
+        "response" : {
+          "body" : "{\"providers\":[{\"id\":\"anthropic\",\"models\":[{\"id\":\"example-model-small\",\"name\":\"Example Model Small\"},{\"id\":\"example-model-large\",\"name\":\"Example Model Large\"}]}]}",
+          "statusCode" : 200
+        }
+      },
+      "name" : "menu: default model is missing"
+    },
+    {
+      "expected" : {
+        "credential" : null,
+        "failure" : {
+          "code" : null,
+          "kind" : "http",
+          "statusCode" : 503
+        },
+        "outcome" : "failed",
+        "providers" : null
+      },
+      "input" : {
+        "operation" : "fetchModelMenu",
+        "providerId" : null,
+        "response" : {
+          "body" : "{\"error\":{\"code\":\"rates_unavailable\",\"message\":\"Example.\"}}",
+          "statusCode" : 503
+        }
+      },
+      "name" : "menu: status 503"
+    },
+    {
+      "expected" : {
+        "credential" : null,
+        "failure" : {
+          "code" : null,
+          "kind" : "transport",
+          "statusCode" : null
+        },
+        "outcome" : "failed",
+        "providers" : null
+      },
+      "input" : {
+        "operation" : "fetchModelMenu",
+        "providerId" : null,
+        "response" : null
+      },
+      "name" : "menu: no connection"
+    }
+  ],
+  "formatVersion" : 1,
+  "subject" : "backend-ai-service-cases"
+}

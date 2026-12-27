@@ -7,11 +7,15 @@
 set -euo pipefail
 
 readonly BUNDLE_ID="com.leoho.BuyLedger"
+# 鑰匙圈項目，存放在 Firebase 登記過的 App Check debug token；建立方式見 apps/ios/README.md
+readonly DEBUG_TOKEN_ITEM="com.leoho.BuyLedger.app-check-debug-token"
+debug_token=""
 
 usage() {
   cat <<'USAGE'
 用法：sim-ui.sh <指令> [參數…]
-  launch [啟動參數…]        重新啟動 App，例如 launch -BLUITest -BLUITestSeed fullOrders
+  launch [啟動參數…]        重新啟動 App，例如 launch -BLUITest -BLUITestSeed fullOrders；
+                            沒有 -BLUITest 時帶入鑰匙圈的 App Check debug token
   snap [文字]               列出畫面元素 (ref|動作|角色|標籤|值|identifier)，可只列含該文字的行
   tap <目標>                點擊；目標是 identifier、標籤，或最近一次 snap 列出的 ref
   wait <identifier> [秒數]  等元素出現，預設 15 秒
@@ -29,6 +33,8 @@ die() {
 cli() {
   local output status=0
   output=$(perl -e 'alarm 90; exec @ARGV' mobilebuildmcp "$@" --output json 2>&1) || status=$?
+  # debug token 等同通行證，錯誤訊息也不能印出
+  [ -z "$debug_token" ] || output=${output//"$debug_token"/<token>}
   [ "$status" -ne 142 ] || die "90 秒沒有回應：模擬器可能卡住，或正被其他工作使用"
   jq -e '.didError == false' >/dev/null 2>&1 <<<"$output" || die "$1 $2 失敗：$(head -c 800 <<<"$output")"
   printf '%s\n' "$output"
@@ -55,8 +61,14 @@ settle() {
 
 launch() {
   local payload output log
-  payload=$(jq -cn --arg sim "$BL_SIM" --arg bundle "$BUNDLE_ID" \
-    '{simulatorId: $sim, bundleId: $bundle, launchArgs: $ARGS.positional}' --args -- "$@")
+  # 測試模式不連後端，只有正式模式需要 token
+  if [[ " $* " != *" -BLUITest "* ]]; then
+    debug_token=$(security find-generic-password -s "$DEBUG_TOKEN_ITEM" -w 2>/dev/null) \
+      || echo "注意：鑰匙圈沒有 App Check debug token，後端可能拒絕這台模擬器的請求" >&2
+  fi
+  payload=$(DEBUG_TOKEN=$debug_token jq -cn --arg sim "$BL_SIM" --arg bundle "$BUNDLE_ID" \
+    '{simulatorId: $sim, bundleId: $bundle, launchArgs: $ARGS.positional}
+      + if env.DEBUG_TOKEN == "" then {} else {env: {AppCheckDebugToken: env.DEBUG_TOKEN}} end' --args -- "$@")
   output=$(cli simulator launch-app --json "$payload")
   settle
   # App 對無法辨識的啟動參數只印警告並改用預設值，不擋下來會驗到錯的情境

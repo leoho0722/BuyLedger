@@ -2,8 +2,8 @@ package com.leoho.buyledger.shared.bridge
 
 import com.leoho.buyledger.shared.capabilities.AiSummaryGenerator
 import com.leoho.buyledger.shared.capabilities.AppEnvironmentEvents
+import com.leoho.buyledger.shared.capabilities.BackendAiService
 import com.leoho.buyledger.shared.capabilities.BiometricAuthenticator
-import com.leoho.buyledger.shared.capabilities.BuiltInCredentialReader
 import com.leoho.buyledger.shared.capabilities.CalendarReminderScheduler
 import com.leoho.buyledger.shared.capabilities.CurrencyCatalogProvider
 import com.leoho.buyledger.shared.capabilities.ExchangeRateProvider
@@ -34,22 +34,20 @@ public class IosPlatformBindings(
  *
  * @property exchangeRates 取得匯率表
  * @property currencyCatalog 讀取與刷新幣別清單
+ * @property backendAi 向後端取得 AI 摘要的憑證與模型選單
  */
 public class IosNetworkBindings(
     public val exchangeRates: ExchangeRateProvider,
     public val currencyCatalog: CurrencyCatalogProvider,
+    public val backendAi: BackendAiService,
 )
 
 /**
  * 產生 AI 摘要的能力
  *
  * @property generator 向供應商要求摘要
- * @property credentialReader 讀取隨 App 提供的金鑰
  */
-public class IosAiSummaryBindings(
-    public val generator: AiSummaryGenerator,
-    public val credentialReader: BuiltInCredentialReader,
-)
+public class IosAiSummaryBindings(public val generator: AiSummaryGenerator)
 
 /**
  * 裝置與 App 執行環境的能力

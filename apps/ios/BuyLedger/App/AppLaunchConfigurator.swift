@@ -6,7 +6,6 @@
 //
 
 import BuyLedgerShared
-import FirebaseCore
 import Foundation
 
 /// App 啟動時的組裝步驟，由 App 進入點依序呼叫；正式 App 與 UI 測試走相同的步驟，只有收到的 `AppPlatform` 不同
@@ -46,20 +45,26 @@ extension AppLaunchConfigurator {
     /// 產生建立共用容器的設定
     ///
     /// - Parameter platform: 這次啟動使用的檔案位置與固定的時間
-    /// - Returns: 資料庫與照片的位置，以及要不要固定時間
+    /// - Returns: 資料庫與照片的位置、要不要固定時間，以及能不能自行輸入 AI 摘要的模型
     static func makeSharedConfiguration(for platform: AppPlatform) -> SharedConfiguration {
+#if DEBUG
+        let allowsCustomAIModels = true
+#else
+        let allowsCustomAIModels = false
+#endif
         let locations = platform.migrationFileLocations
         return SharedConfiguration(
             databaseDirectory: locations.sharedDatabaseDirectory.path,
             photosDirectory: locations.photosDirectory.path,
-            clockEpochMillis: platform.fixedTime.map { EpochMilliseconds($0).value }
+            clockEpochMillis: platform.fixedTime.map { EpochMilliseconds($0).value },
+            allowsCustomAiModels: allowsCustomAIModels
         )
     }
 
     /// 建立共用 Kotlin 程式碼的全域容器，之後才能取用共用物件；每個行程只能呼叫一次
     ///
     /// - Parameters:
-    ///   - configuration: 資料庫與照片的位置，以及要不要固定時間
+    ///   - configuration: 資料庫與照片的位置、要不要固定時間，以及能不能自行輸入 AI 摘要的模型
     ///   - bindings: 交給共用模組的平台功能
     /// - Returns: 是否由這次呼叫建立
     @discardableResult
@@ -231,12 +236,16 @@ extension AppLaunchConfigurator {
     /// 初始化 Firebase 並強制開啟遙測，不讀取任何使用者偏好；資料庫開不起來時另外回報給崩潰診斷
     ///
     /// - Parameters:
+    ///   - mode: 這次啟動的執行方式
+    ///   - firebaseSetupClient: 設定 Firebase 與 App Check 的操作
     ///   - telemetryService: 啟用遙測的操作
     ///   - crashDiagnosticsClient: 記錄診斷訊息的操作
     ///   - persistenceStatus: SwiftData 資料庫開不開得起來
     ///   - signal: 返回前一定會送出的訊號，資料遷移等到它才開始準備
     /// - Note: 單元測試與 UI 測試模式下直接略過，只送出訊號
     static func configure(
+        mode: LaunchMode,
+        firebaseSetupClient: FirebaseSetupClient,
         telemetryService: TelemetryService,
         crashDiagnosticsClient: CrashDiagnosticsClient,
         persistenceStatus: PersistenceContainer.Status,
@@ -247,19 +256,14 @@ extension AppLaunchConfigurator {
             signal.complete()
         }
 
-        guard !RuntimeEnvironment.isUnitTesting else {
+        guard mode == .standard else {
             return
         }
 
-#if DEBUG
-        guard !BLUITestConfiguration.current.isEnabled else {
-            return
-        }
-#endif
-
+        // 順序不可調換：Performance 的初始狀態與 App Check 的提供者都要在初始化 Firebase 之前設定
         telemetryService.enablePreInitializationCollection()
-
-        FirebaseApp.configure()
+        firebaseSetupClient.installAppCheckProvider()
+        firebaseSetupClient.configureApp()
         telemetryService.enableCollection()
 
         if case .degraded(let reason) = persistenceStatus {

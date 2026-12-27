@@ -30,8 +30,6 @@ struct PlatformCapabilityBridgeTests {
         // Given
         let directory = try TemporaryLedgerDirectory()
         let terminated = Signal()
-        let configurationStore = MockAppConfigurationStore()
-        configurationStore.stringResult = ["ANTHROPIC_API_KEY": "sk-test"]
         let service = AISummaryService(
             streamSummary: { _, _, _, _ in
                 AsyncThrowingStream { continuation in
@@ -41,10 +39,7 @@ struct PlatformCapabilityBridgeTests {
             }
         )
         let bindings = makeBindings(
-            aiSummary: IosAiSummaryBindings(
-                generator: SharedAiSummaryGenerator { service },
-                credentialReader: SharedBuiltInCredentialReader(makeStore: { configurationStore })
-            )
+            aiSummary: IosAiSummaryBindings(generator: SharedAiSummaryGenerator { service })
         )
         let environment = KotlinReference(
             makeSharedEnvironment(
@@ -57,7 +52,7 @@ struct PlatformCapabilityBridgeTests {
             environment.object.makeAiSummaryStore(
                 prompt: "整理訂單",
                 providerId: "anthropic",
-                model: "claude-haiku-5-5"
+                chosenModel: "claude-haiku-5-5"
             )
         )
         try await waitForSummary("第一段", of: store)
@@ -105,7 +100,8 @@ struct PlatformCapabilityBridgeTests {
         let bindings = makeBindings(
             network: IosNetworkBindings(
                 exchangeRates: StubExchangeRateProvider(),
-                currencyCatalog: SharedCurrencyCatalogProvider(makeService: { catalog })
+                currencyCatalog: SharedCurrencyCatalogProvider(makeService: { catalog }),
+                backendAi: StubBackendAiService()
             ),
             device: IosDeviceBindings(
                 preferences: SharedPreferenceStorage(
@@ -176,8 +172,7 @@ struct PlatformCapabilityBridgeTests {
         let environmentObserved = Signal()
         let bindings = makeBindings(
             aiSummary: IosAiSummaryBindings(
-                generator: StubAiSummaryGenerator(push: { $0.emit(chunk: "推送的片段") }),
-                credentialReader: StubBuiltInCredentialReader()
+                generator: StubAiSummaryGenerator(push: { $0.emit(chunk: "推送的片段") })
             ),
             device: IosDeviceBindings(
                 preferences: InMemoryPreferenceStorage(push: { emitter in
@@ -205,7 +200,7 @@ struct PlatformCapabilityBridgeTests {
             environment.object.makeAiSummaryStore(
                 prompt: "整理訂單",
                 providerId: "anthropic",
-                model: "claude-haiku-5-5"
+                chosenModel: "claude-haiku-5-5"
             )
         )
 
@@ -254,11 +249,11 @@ private extension PlatformCapabilityBridgeTests {
     func makeBindings(
         network: IosNetworkBindings = IosNetworkBindings(
             exchangeRates: StubExchangeRateProvider(),
-            currencyCatalog: StubCurrencyCatalogProvider()
+            currencyCatalog: StubCurrencyCatalogProvider(),
+            backendAi: StubBackendAiService()
         ),
         aiSummary: IosAiSummaryBindings = IosAiSummaryBindings(
-            generator: StubAiSummaryGenerator(),
-            credentialReader: StubBuiltInCredentialReader()
+            generator: StubAiSummaryGenerator()
         ),
         device: IosDeviceBindings = IosDeviceBindings(
             preferences: InMemoryPreferenceStorage(),

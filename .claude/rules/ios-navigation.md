@@ -17,7 +17,7 @@ paths:
     - 切換以外的比對與更新 SwiftData 在主內容出現後於背景執行，不加進啟動階段，否則使用者每次啟動都要等到它們結束。遷移的規則見 `ios-data-migration.md`。
     - 常駐分頁的共用 Store 在 `.ready` 之後才由 `AppCoordinator.dataAvailabilityChanged()` 建立，不能使用時全部關閉：在那之前建立會讀到還沒準備好的資料庫。新增常駐的 Store 要加進這個方法。
 - **啟動的組裝步驟都在 `AppLaunchConfigurator`，由 `BuyLedgerApp.init` 依序呼叫，順序不可調換**：`makePlatform()` → `prepareUITestEnvironmentIfNeeded(platform:)` → `startSharedContainer(configuration:bindings:)` → `preparePersistence()` → `prepareMigrationService(_:platform:currencyMetadata:configurationSignal:)` → `makeCoordinatorDependencies(platform:persistence:ledger:notifyForeground:)`。共用容器建立時就會讀取偏好，UI 測試清除舊資料與寫入設定要早於它；之後每一步都用到前一步的結果。
-    - Firebase 與遙測的初始化在 `AppLaunchConfigurator.configure(telemetryService:crashDiagnosticsClient:persistenceStatus:signal:)`，由 `AppDelegate` 在 `didFinishLaunching` 執行；新增 SDK 的啟動設定加在這裡。資料遷移等它送出 `LaunchConfigurationSignal` 才開始準備，遷移的摘要才送得到 Crashlytics；提早返回的路徑也要送出訊號，否則主內容不會出現。
+    - Firebase 與遙測的初始化在 `AppLaunchConfigurator.configure(mode:firebaseSetupClient:telemetryService:crashDiagnosticsClient:persistenceStatus:signal:)`，由 `AppDelegate` 在 `didFinishLaunching` 執行；新增 SDK 的啟動設定加在這裡。資料遷移等它送出 `LaunchConfigurationSignal` 才開始準備，遷移的摘要才送得到 Crashlytics；提早返回的路徑也要送出訊號，否則主內容不會出現。
     - 單元測試 host 不執行這些步驟，測試以 `makeSharedEnvironment` 建立自己的環境。
 - **每次啟動只做一次的工作 (匯入、比對、更新幣別清單) 放在 `AppSession`**，不放在視窗或畫面：iPad 可以同時開兩個視窗，根畫面也會重建，放在那裡會重複執行。
 - **接共用 Store 的畫面，`.task` 掛在 body 根為單一、非條件容器的 view 上，只送出 `ScreenAppeared` 意圖；Store 沒有這個意圖時不掛**：

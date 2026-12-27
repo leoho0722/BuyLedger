@@ -5,6 +5,7 @@
 //  Created by Leo Ho on 2026/12/25.
 //
 
+import BuyLedgerSharedCapabilities
 import BuyLedgerSharedCoreModel
 import BuyLedgerSharedPresentation
 import Foundation
@@ -160,7 +161,8 @@ struct QuoteViewStateTests {
     }
 
     // spectra-scenario: content-truthfulness / A dependent screen explains and offers retry
-    /// 驗證每一種匯率不可用的原因都對映成這一頁自己的說明；沒有失敗類別代表匯率裡沒有這個幣別，使用通用說明
+    // spectra-scenario: network-error-handling / User-facing text is unaffected by the wrapped error
+    /// 驗證每一種匯率不可用的原因都對映成這一頁自己的說明；沒有失敗類別代表匯率裡沒有這個幣別，後端不會回報的類別使用通用說明
     ///
     /// - Parameter scenario: 不可用的原因與預期的文字
     /// - Throws: 沒有說明時由 `#require` 丟出
@@ -186,19 +188,29 @@ struct QuoteViewStateTests {
             expected: "匯率資料格式異常，目前無法計算建議售價。"
         ),
         UnavailableScenario(
-            error: .apiError(code: "unsupported-code"),
-            key: "quote.calculator.message.apiErrorCode",
-            expected: "匯率 API 回應錯誤 (unsupported-code)，目前無法計算建議售價。"
+            error: .appVerificationFailed(underlying: nil),
+            key: "quote.calculator.message.appVerificationFailed",
+            expected: "無法完成 App 驗證，目前無法計算建議售價。"
         ),
         UnavailableScenario(
-            error: .quotaExceeded,
-            key: "quote.calculator.message.monthsExchangerateApi",
-            expected: "本月匯率 API 配額已用完，目前無法計算建議售價。"
+            error: .permissionDenied,
+            key: "quote.calculator.message.suggestedPriceUnavailable",
+            expected: "目前無法計算建議售價，請稍後再試。"
         ),
         UnavailableScenario(
             error: .invalidKey,
-            key: "quote.calculator.message.exchangeRateApiKeyMissing",
-            expected: "尚未設定 ExchangeRate-API 金鑰，目前無法計算建議售價。"
+            key: "quote.calculator.message.suggestedPriceUnavailable",
+            expected: "目前無法計算建議售價，請稍後再試。"
+        ),
+        UnavailableScenario(
+            error: .quotaExceeded,
+            key: "quote.calculator.message.suggestedPriceUnavailable",
+            expected: "目前無法計算建議售價，請稍後再試。"
+        ),
+        UnavailableScenario(
+            error: .apiError(code: "unsupported-code"),
+            key: "quote.calculator.message.suggestedPriceUnavailable",
+            expected: "目前無法計算建議售價，請稍後再試。"
         ),
     ])
     func rateUnavailableReason_匯率不可用_顯示對應說明(scenario: UnavailableScenario) throws {
@@ -217,6 +229,26 @@ struct QuoteViewStateTests {
         #expect(reason.key == scenario.key)
         #expect(AppLanguage.traditionalChinese.resolve(reason) == scenario.expected)
         #expect(!viewState.isLoadingRates)
+    }
+
+    /// 驗證共用模組無法分類的失敗也有說明，不會停在沒有任何原因的畫面
+    ///
+    /// - Throws: 沒有說明時由 `#require` 丟出
+    @Test("無法分類的失敗顯示通用說明")
+    func rateUnavailableReason_無法分類的失敗_顯示通用說明() throws {
+        // Given
+        let state = makeState(
+            rateStatus: SharedPresentation.quote.QuoteRateStatus.Unavailable(
+                failure: SharedCapabilities.NetworkFailure.Unclassified.shared
+            )
+        )
+
+        // When
+        let viewState = QuoteViewState(state, reader: .failingOnUnreadable)
+
+        // Then
+        let reason = try #require(viewState.rateUnavailableReason)
+        #expect(reason.key == "quote.calculator.message.suggestedPriceUnavailable")
     }
 
     /// 驗證匯率載入中與可用時都沒有不可用的原因

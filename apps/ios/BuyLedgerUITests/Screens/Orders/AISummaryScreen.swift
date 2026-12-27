@@ -21,6 +21,15 @@ struct AISummaryScreen {
 
 extension AISummaryScreen {
 
+    /// 摘要內容中的一段文字
+    ///
+    /// - Parameter text: 整段文字，和畫面上的一段相同
+    /// - Returns: 對應的文字元素；取得憑證或產生摘要失敗時不存在
+    func summaryText(_ text: String) -> XCUIElement {
+        app.descendants(matching: .any)[BLAccessibilityID.AISummary.summary]
+            .staticTexts[text]
+    }
+
     /// 點導覽列的關閉按鈕，收起 sheet
     ///
     /// - Parameters:

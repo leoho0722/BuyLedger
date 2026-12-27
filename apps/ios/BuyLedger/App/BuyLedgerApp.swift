@@ -80,6 +80,8 @@ struct BuyLedgerApp: App {
 
         appDelegate.configureLaunch = {
             AppLaunchConfigurator.configure(
+                mode: .current,
+                firebaseSetupClient: platform.firebaseSetupClient,
                 telemetryService: platform.telemetryService,
                 crashDiagnosticsClient: platform.crashDiagnosticsClient,
                 persistenceStatus: persistence.status,

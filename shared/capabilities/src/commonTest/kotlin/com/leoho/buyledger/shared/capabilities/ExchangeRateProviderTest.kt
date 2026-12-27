@@ -25,6 +25,7 @@ class ExchangeRateProviderTest {
         timestampEpochMillis = 1_000,
         baseCurrencyCode = "TWD",
         rates = listOf(ExchangeRate(currencyCode = "JPY", rate = "4.7123")),
+        source = "ExchangeRate-API",
     )
 
     /** 驗證回傳平台的匯率表，基準幣別原樣交給平台 */
@@ -55,6 +56,8 @@ class ExchangeRateProviderTest {
             NetworkFailure.Api(code = "unsupported-code"),
             NetworkFailure.QuotaExceeded,
             NetworkFailure.InvalidKey,
+            NetworkFailure.PermissionDenied,
+            NetworkFailure.AppVerificationFailed,
         )
         for (failure in failures) {
             // Given
@@ -68,9 +71,10 @@ class ExchangeRateProviderTest {
         }
     }
 
-    /** 驗證平台丟出錯誤或自行丟出取消時回傳無法分類的服務錯誤 */
+    // spectra-scenario: network-error-handling / A platform implementation raises an unexpected error
+    /** 驗證平台丟出錯誤或自行丟出取消時回傳無法分類的失敗 */
     @Test
-    fun fetchLatestOrFailure_平台丟出錯誤_回傳服務錯誤() = runTest {
+    fun fetchLatestOrFailure_平台丟出錯誤_回傳無法分類() = runTest {
         for (error in listOf(IllegalStateException("error"), CancellationException("cancelled"))) {
             // Given
             val provider = FakeExchangeRateProvider { throw error }
@@ -79,7 +83,7 @@ class ExchangeRateProviderTest {
             val result = provider.fetchLatestOrFailure("TWD")
 
             // Then
-            assertEquals(ExchangeRateResult.Failed(NetworkFailure.Api(code = "unknown")), result)
+            assertEquals(ExchangeRateResult.Failed(NetworkFailure.Unclassified), result)
         }
     }
 
