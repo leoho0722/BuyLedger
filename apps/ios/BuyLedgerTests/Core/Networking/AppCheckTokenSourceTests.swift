@@ -104,6 +104,54 @@ struct AppCheckTokenSourceTests {
         #expect(error.underlyingError?.code == code.rawValue)
     }
 
+    /// 驗證診斷紀錄列出每一層錯誤的網域與代碼，不含說明文字與網址
+    @Test
+    func diagnosis_有底層錯誤_只列出網域與代碼() {
+        // Given
+        let underlying = NSError(
+            domain: "com.apple.devicecheck.error",
+            code: 2,
+            userInfo: [
+                NSLocalizedDescriptionKey: "回應內容",
+                NSURLErrorFailingURLStringErrorKey: "https://example.com/attest",
+            ]
+        )
+        let error = NSError(
+            domain: "com.firebase.appCheck",
+            code: 0,
+            userInfo: [NSUnderlyingErrorKey: underlying]
+        )
+
+        // When
+        let diagnosis = AppCheckTokenSource.diagnosis(of: error)
+
+        // Then
+        #expect(diagnosis == "com.firebase.appCheck 0 → com.apple.devicecheck.error 2")
+    }
+
+    /// 驗證伺服器拒絕時多列出狀態碼，不含同一段說明的網址與回應內容
+    @Test
+    func diagnosis_伺服器拒絕_加上狀態碼() {
+        // Given
+        let reason = """
+            The server responded with an error:
+             - URL: https://example.com/apps/1234:exchangeAppAttestAttestation
+             - HTTP status code: 403
+             - Response body: {"error": "App attestation failed."}
+            """
+        let error = NSError(
+            domain: "com.firebase.appCheck",
+            code: 0,
+            userInfo: [NSLocalizedFailureReasonErrorKey: reason]
+        )
+
+        // When
+        let diagnosis = AppCheckTokenSource.diagnosis(of: error)
+
+        // Then
+        #expect(diagnosis == "com.firebase.appCheck 0 (HTTP 403)")
+    }
+
     /// 驗證 Firebase 沒有初始化時回報 App 驗證失敗而不當掉；單元測試的 host 不初始化 Firebase
     ///
     /// - Throws: 沒有丟出錯誤時由 `#require` 丟出測試斷言錯誤

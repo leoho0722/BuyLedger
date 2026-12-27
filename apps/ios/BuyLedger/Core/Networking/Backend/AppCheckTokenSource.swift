@@ -8,6 +8,7 @@
 import FirebaseAppCheck
 import FirebaseCore
 import Foundation
+import OSLog
 
 /// 取得 App Check token 的可替換介面，只給 `BackendClient` 使用
 struct AppCheckTokenSource: Sendable {
@@ -45,9 +46,12 @@ extension AppCheckTokenSource {
                     return token
 
                 case .answered(.failure(let error)):
+                    let reason = Self.diagnosis(of: error as NSError)
+                    AppLogger.networking.error("取得 App Check token 失敗：\(reason, privacy: .public)")
                     throw Self.apiError(for: error)
 
                 case .timedOut:
+                    AppLogger.networking.error("取得 App Check token 逾時")
                     throw .transport(underlying: Self.timeoutError())
 
                 case .cancelled:
@@ -124,6 +128,23 @@ extension AppCheckTokenSource {
                 appCheck.limitedUseToken(completion: handler)
             }
         }
+    }
+
+    /// 列出錯誤與它的底層錯誤，供診斷紀錄使用
+    ///
+    /// - Parameter error: App Check 回報的錯誤
+    /// - Returns: 由外到內的錯誤網域與代碼，伺服器拒絕時加上 HTTP 狀態碼
+    /// - Note: App Check 把狀態碼、網址與回應內容寫在同一段原因說明，只取狀態碼
+    static func diagnosis(of error: NSError) -> String {
+        sequence(first: error) { $0.userInfo[NSUnderlyingErrorKey] as? NSError }
+            .map { error in
+                let reason = error.userInfo[NSLocalizedFailureReasonErrorKey] as? String ?? ""
+                guard let match = reason.firstMatch(of: /HTTP status code: (\d{3})/) else {
+                    return "\(error.domain) \(error.code)"
+                }
+                return "\(error.domain) \(error.code) (HTTP \(match.1))"
+            }
+            .joined(separator: " → ")
     }
 }
 

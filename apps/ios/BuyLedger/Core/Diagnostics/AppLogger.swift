@@ -27,6 +27,11 @@ extension AppLogger {
         Logger(subsystem: Bundle.main.bundleIdentifier ?? "BuyLedger", category: "Inference")
     }
 
+    /// 呼叫後端的日誌
+    static var networking: Logger {
+        Logger(subsystem: Bundle.main.bundleIdentifier ?? "BuyLedger", category: "Networking")
+    }
+
     /// 共用畫面 Store 與 SwiftUI 端承接它的物件的日誌
     static var sharedStore: Logger {
         Logger(subsystem: Bundle.main.bundleIdentifier ?? "BuyLedger", category: "SharedStore")
