@@ -63,3 +63,4 @@ extension ActiveWindowTracker {
         foregroundWindows.removeAll { $0 == window }
     }
 }
+
