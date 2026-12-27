@@ -9,14 +9,16 @@ cd "$(dirname "$0")/.."
 readonly region=us-east-1
 readonly stack=buyledger-website
 
-# 電腦上可能有其他帳戶的設定，所以不使用預設的
+# 電腦上可能有其他帳戶的設定，所以不使用預設的，也不使用環境變數裡的金鑰
 if [[ -z ${AWS_PROFILE:-} ]]; then
   echo "請以 AWS_PROFILE 指定要使用的 AWS 設定檔" >&2
   exit 1
 fi
+unset AWS_ACCESS_KEY_ID AWS_SECRET_ACCESS_KEY AWS_SESSION_TOKEN
 
 # 公開的頁面要找得到對應的提交
-if [[ -n $(git status --porcelain -- .) ]]; then
+changes=$(git status --porcelain -- .)
+if [[ -n $changes ]]; then
   echo "apps/website 有未提交的變更，請先提交" >&2
   exit 1
 fi

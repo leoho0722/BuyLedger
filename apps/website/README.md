@@ -55,8 +55,12 @@ AWS_PROFILE=buyledger apps/website/scripts/deploy.sh
 3. 在 Cloudflare 的 `leoho.app` → DNS → Records 新增它：Type 選 CNAME，Proxy status 選 DNS only。AWS 驗證通過後，第 1 步會繼續執行。這筆記錄要一直留著，憑證靠它自動續期。
 4. 部署完成時會印出 CloudFront 的網域。再新增一筆 CNAME：Name 填 `buyledger`，Target 填那個網域，Proxy status 選 DNS only。
 
-- 部署指令最多等 1 小時。時間到了只有指令結束，AWS 仍會繼續等；憑證驗證通過、stack 建立完成後，再執行一次部署指令來上傳頁面。
-- 超過 72 小時沒有新增驗證用的記錄時，憑證會驗證失敗，stack 也會建立失敗。刪除 stack 之後從第 1 步重來。
+- 部署指令最多等 1 小時。時間到了只有指令結束，AWS 會再等一段時間；憑證驗證通過、stack 建立完成後，再執行一次部署指令來上傳頁面。
+- 太久沒有新增驗證用的記錄時，stack 會建立失敗 (狀態是 `ROLLBACK_COMPLETE`)。刪除它之後從第 1 步重來，已經加到 Cloudflare 的記錄不用刪：
+
+  ```bash
+  aws cloudformation delete-stack --profile buyledger --region us-east-1 --stack-name buyledger-website
+  ```
 
 ## 部署後確認
 
