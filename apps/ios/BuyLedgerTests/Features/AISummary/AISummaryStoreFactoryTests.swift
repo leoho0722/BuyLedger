@@ -16,7 +16,7 @@ import Testing
 ///
 /// - Note: 文字沒有到達預期的值時等待不會結束，以時間上限讓測試失敗
 @MainActor
-@Suite(.timeLimit(.minutes(1)))
+@Suite(.timeLimit(.hangLimit))
 struct AISummaryStoreFactoryTests {
 
     // spectra-scenario: ai-order-summary / The summary sheet passes the configured provider and model

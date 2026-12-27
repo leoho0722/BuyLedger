@@ -22,7 +22,7 @@ struct LaunchGateInvariantTests {
     /// - Throws: 建立裝置、寫入資料或關閉資料庫失敗時丟出錯誤
     @Test(
         "主內容出現後送出任何工作，關卡都不改變",
-        .timeLimit(.minutes(1)),
+        .timeLimit(.hangLimit),
         arguments: [MigrationPrimaryStore.swiftData, .shared]
     )
     func send_關卡已經開啟_任何工作都不改變關卡(buildPrimaryStore: MigrationPrimaryStore) async throws {

@@ -11,7 +11,7 @@ import Testing
 @testable import BuyLedger
 
 /// 確認測試沒有指定的替身操作被呼叫時測試會失敗，問題說明也寫出操作的名稱
-@Suite(.timeLimit(.minutes(1)))
+@Suite(.timeLimit(.hangLimit))
 struct UnsetOperationTests {
 
     // spectra-scenario: app-layer-boundaries / An unset operation of a test double is called

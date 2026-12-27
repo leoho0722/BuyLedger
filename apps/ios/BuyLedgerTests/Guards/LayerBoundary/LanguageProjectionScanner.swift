@@ -92,17 +92,7 @@ private extension LanguageProjectionScanner {
     /// - Returns: 去除註解與字串後的每一行
     /// - Throws: 檔案讀取失敗時丟出錯誤
     static func strippedLines(of file: URL) throws -> [String] {
-        let content = try String(contentsOf: file, encoding: .utf8)
-        var stripMode = SwiftSourceStripping.StripMode.normal
-        var lines: [String] = []
-        for rawLine in content.components(separatedBy: "\n") {
-            let stripped = SwiftSourceStripping.stripCommentsAndStrings(
-                from: rawLine,
-                mode: &stripMode
-            )
-            lines.append(stripped)
-        }
-        return lines
+        SwiftSourceStripping.strippedLines(of: try String(contentsOf: file, encoding: .utf8))
     }
 
     /// 判斷單行程式碼是否由根 Coordinator 讀取跨功能語言投影

@@ -8,7 +8,7 @@ Phase 4 最後一段：把「訂單」分頁 (13 個 Feature)、主檔目錄的�
 
 架構審查 (2026-12-22) 指出原順序先換容器會出現「Kotlin 父層、TCA 子層」、導覽與呈現狀態的歸屬互相矛盾、啟動判斷把只屬 iOS 的舊資料邏輯帶進 Android、照片位元組放進狀態、UI 測試種子仍靠 SwiftData 匯入；這一批依此重排，移除 TCA 之後，Presentation 採用 `ios-dev-kit` 的 MVVM + Coordinator，由 Kotlin Store 取代 ViewModel，Swift 端改以 init 注入並移除 swift-dependencies (使用者決定 (2026-12-22))。
 
-資料安全條件：寫入經 Kotlin 提交佇列，並由 Swift 的寫入協調者寫回 SwiftData (到 `13` 才停止)；每組換 Store 後以該組的寫入操作確認兩邊 checksum 相同；照片只以路徑跨界，顯示前核對雜湊；過期的存檔不寫入，衝突時保留使用者的輸入。回退方式：revert 本 change 的 PR 或裝回前一個 3.0.0 build 或 2.8.0。這個 build 要走完一輪完整代購 (含照片與合併) 且每天比對相同，才開始 `13`。
+資料安全條件：寫入經 Kotlin 提交佇列，並由 Swift 的寫入協調者寫回 SwiftData (到 `13` 才停止)；每組換 Store 後以該組的寫入操作確認兩邊 checksum 相同；照片只以路徑跨界，顯示前核對雜湊；過期的存檔不寫入，衝突時保留使用者的輸入。回退方式：revert 本 change 的 PR 或裝回 2.8.0。這個 build 要走完一輪完整代購 (含照片與合併) 且每天比對相同，才開始 `13`。
 
 ## Proposed Solution
 
@@ -30,7 +30,7 @@ Phase 4 最後一段：把「訂單」分頁 (13 個 Feature)、主檔目錄的�
 - **保留原順序 (先換訂單容器) 並先設計反向宿主**：反向宿主只用兩三個提交就丟，成本高於葉節點先行。
 - **全 App 一份 `AppCoordinator`**：兩個視窗會為同一張 sheet 各建一個編輯 Store 卻共用一份呈現狀態。
 - **啟動判斷整段放進 Kotlin**：Android 會帶進只屬 iOS 舊資料的判斷；改成平台準備加平台中立的結果。
-- **舊 TCA 留到下一個 build 穩定才刪**：兩套並存的維護與守門成本高；回退改靠 revert PR 或裝回前一個 build。
+- **舊 TCA 留到下一個 build 穩定才刪**：兩套並存的維護與守門成本高；回退改靠 revert PR 或裝回 2.8.0。
 - **衝突時自動合併，或提供直接覆寫**：前者可能存進使用者沒看過的金額組合，後者會蓋掉使用者沒有修改的欄位。
 - **保留 swift-dependencies 給剩下的 Swift 程式碼**：離開 TCA 之後要自己以 `withDependencies(from:)` 傳遞覆寫，漏包不容易發現；剩下的物件大多在啟動時組裝一次，init 注入就夠。
 - **另立 `AppShell` 與各分頁的 Router**：職責和 `ios-dev-kit` 的 Coordinator 相同，兩個平台又要各記一套名稱。

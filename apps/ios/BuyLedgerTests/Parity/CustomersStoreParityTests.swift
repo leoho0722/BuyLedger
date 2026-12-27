@@ -17,7 +17,7 @@ import Testing
 ///
 /// - Note: 讀取沒有結果時串流不會結束，以時間上限讓測試失敗
 @MainActor
-@Suite(.timeLimit(.minutes(1)))
+@Suite(.timeLimit(.hangLimit))
 struct CustomersStoreParityTests {
 
     // spectra-scenario: financial-formula-parity / Two customers with the same total

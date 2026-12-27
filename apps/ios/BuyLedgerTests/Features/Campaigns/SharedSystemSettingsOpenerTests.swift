@@ -11,7 +11,7 @@ import Testing
 @testable import BuyLedger
 
 /// `SharedSystemSettingsOpener` 的單元測試
-@Suite(.timeLimit(.minutes(1)))
+@Suite(.timeLimit(.hangLimit))
 struct SharedSystemSettingsOpenerTests {
 
     /// 驗證呼叫時不等設定頁開啟就返回，開啟仍交給服務完成

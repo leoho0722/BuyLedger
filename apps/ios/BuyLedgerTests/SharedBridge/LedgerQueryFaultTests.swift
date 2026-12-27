@@ -20,7 +20,7 @@ import Testing
 ///
 /// - Note: 狀態沒有送出時串流不會結束，以時間上限讓測試失敗
 @MainActor
-@Suite(.timeLimit(.minutes(1)))
+@Suite(.timeLimit(.hangLimit))
 struct LedgerQueryFaultTests {
 
     /// 驗證每次都失敗、只有第一次失敗與沒有注入時，第一次讀取與重試的結果

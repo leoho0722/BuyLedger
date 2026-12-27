@@ -205,6 +205,7 @@ class SettingsStoreTest {
         assertEquals(2, catalog.requestCount)
     }
 
+    // spectra-scenario: app-localization / Relaunch restores English
     /** 驗證選擇語言時保存一次整份設定並通知父層 */
     @Test
     fun send_選擇語言_保存整份設定並通知父層() = testSettings {

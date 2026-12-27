@@ -96,6 +96,7 @@ struct SettingsServiceTests {
         #expect(userDefaultsStore.boolSetReceivedArguments.map(\.value) == [true, true])
     }
 
+    // spectra-scenario: app-localization / Relaunch restores English
     /// 驗證以既有偏好 key 寫入的各項值，載入時能還原為完整的設定快照
     @Test
     func load_既有偏好鍵_還原完整設定快照() {

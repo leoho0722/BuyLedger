@@ -132,6 +132,8 @@ struct CurrencyMetadataServiceRefreshTests {
     }
 
     // spectra-scenario: persistence-error-contract / An API failure is not classified as persistence failure
+    // spectra-scenario: persistence-error-contract / A combined service exposes its complete error union
+    // spectra-scenario: persistence-error-contract / A combined service exposes its complete error union / Distinguishing API and cache failures
     /// 驗證 API 傳輸失敗時，回報的底層錯誤與原錯誤的網域、代碼及描述相同，且既有快取不變
     ///
     /// - Throws: 建立或讀取快取失敗時丟出持久化錯誤；前置快取或回報的傳輸錯誤不符時丟出測試斷言錯誤

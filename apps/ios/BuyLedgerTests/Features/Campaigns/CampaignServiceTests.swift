@@ -191,6 +191,9 @@ struct CampaignServiceTests {
         #expect(fetched.settledDate == settled)
     }
 
+    // spectra-scenario: order-write-integrity / A later operation on the same row does not persist a failed change
+    // spectra-scenario: order-write-integrity / A later operation on the same row does not persist a failed change / Follow-up operations after a failed write
+    // spectra-scenario: persistence-error-contract / A failed transactional write leaves no pending mutation
     /// 驗證訂單更新存檔失敗後再改開團名稱，訂單保留失敗前的欄位，只有開團名稱連動更新
     ///
     /// - Throws: 建立 fixture 或獨立容器失敗時丟出 SwiftData 底層錯誤；

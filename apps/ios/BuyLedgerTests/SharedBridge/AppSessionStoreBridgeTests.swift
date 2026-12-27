@@ -18,7 +18,7 @@ import Testing
 ///
 /// - Note: 狀態沒有送出或觀察沒有結束時會一直等，以時間上限讓測試失敗
 @MainActor
-@Suite(.timeLimit(.minutes(1)))
+@Suite(.timeLimit(.hangLimit))
 struct AppSessionStoreBridgeTests {
 
     /// 驗證第一個狀態就是 Swift 提供的處置畫面，選擇後代碼與說明原樣交回 Swift，之後送出的結果改變階段

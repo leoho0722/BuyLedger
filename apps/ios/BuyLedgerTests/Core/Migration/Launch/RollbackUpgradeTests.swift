@@ -26,7 +26,7 @@ struct RollbackUpgradeTests {
     /// 驗證切換後的寫入遺失一次寫回，換回 2.7.0 時補齊；換回後的寫入只進到 SwiftData，再升級時也補齊
     ///
     /// - Throws: 建立裝置、讀寫任何一個資料庫或刪除目錄失敗時丟出錯誤
-    @Test(.timeLimit(.minutes(1)))
+    @Test(.timeLimit(.hangLimit))
     func perform_切換後換回再升級_每次啟動的資料都完整() async throws {
         // Given
         let device = try MigrationTestDevice(
@@ -86,7 +86,7 @@ struct RollbackUpgradeTests {
     /// 驗證換回 2.7.0 的途中終止就再升級，之後又換回時會自動寫回，而且另外寫一份冷備份
     ///
     /// - Throws: 建立裝置、讀寫任何一個資料庫或刪除目錄失敗時丟出錯誤
-    @Test(.timeLimit(.minutes(1)))
+    @Test(.timeLimit(.hangLimit))
     func perform_換回途中終止後升級再換回_自動寫回並另寫備份() async throws {
         // Given
         let device = try MigrationTestDevice(

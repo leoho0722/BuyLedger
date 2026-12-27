@@ -133,6 +133,7 @@ final class CampaignEditUITests: BLUITestCase {
         )
     }
 
+    // spectra-scenario: ui-test-launch-harness / Calendar authorisation denial is selectable
     /// 驗證行事曆權限被拒時，表單關閉後才說明原因；前往設定後通知收回，之後仍能再顯示通知
     ///
     /// - Throws: 開團畫面、表單或通知未就緒時丟出測試錯誤

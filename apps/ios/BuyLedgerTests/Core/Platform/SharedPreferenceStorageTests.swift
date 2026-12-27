@@ -12,7 +12,7 @@ import Testing
 @testable import BuyLedger
 
 /// `SharedPreferenceStorage` 轉交讀寫與回報變更的單元測試
-@Suite(.timeLimit(.minutes(1)))
+@Suite(.timeLimit(.hangLimit))
 struct SharedPreferenceStorageTests {
 
     /// 驗證四種讀取原樣轉交給偏好儲存

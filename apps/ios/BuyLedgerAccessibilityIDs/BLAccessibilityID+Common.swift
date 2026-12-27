@@ -59,6 +59,9 @@ extension BLAccessibilityID {
         /// 新增選項提示框的取消按鈕
         static let addAlertCancelButton = "optionPicker.addAlert.cancelButton"
 
+        /// 獨立 sheet 的取消按鈕
+        static let cancelButton = "optionPicker.cancelButton"
+
         /// 完成選項選擇按鈕
         static let doneButton = "optionPicker.doneButton"
 

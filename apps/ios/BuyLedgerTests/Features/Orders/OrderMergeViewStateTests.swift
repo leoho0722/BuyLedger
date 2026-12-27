@@ -112,6 +112,7 @@ struct OrderMergeViewStateTests {
     }
 
     // spectra-scenario: order-merge / Candidate row shows the item summary
+    // spectra-scenario: order-row-summary / Charged-amount variant
     /// 驗證候選列列出每項商品與客戶實付；沒有商品時使用訂單清單的文字，讀不懂的金額沒有值
     @Test("候選列顯示商品摘要與客戶實付")
     func rowContent_有無商品與金額_顯示摘要與客戶實付() {

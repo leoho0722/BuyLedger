@@ -16,7 +16,7 @@ import Testing
 ///
 /// - Note: 結果記錄在 `shared/README.md` 的「Swift Export 互通實測」；取消沒有傳到 Kotlin 時，
 ///   測試在時間上限記錄失敗，但不會結束，要手動停止或等 CI 的時限
-@Suite(.timeLimit(.minutes(1)))
+@Suite(.timeLimit(.hangLimit))
 struct SwiftExportCoroutineTests {
 
     /// 驗證 `suspend` 函式拋出的例外成為 Swift 錯誤，內容是例外的訊息

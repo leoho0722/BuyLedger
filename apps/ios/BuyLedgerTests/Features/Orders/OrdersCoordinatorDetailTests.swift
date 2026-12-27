@@ -13,7 +13,7 @@ import Testing
 
 /// `OrdersCoordinator` 開啟、保留與收合詳情的單元測試
 @MainActor
-@Suite(.timeLimit(.minutes(1)))
+@Suite(.timeLimit(.hangLimit))
 struct OrdersCoordinatorDetailTests {
 
     /// 資料可以使用的訂單分頁
@@ -140,6 +140,8 @@ struct OrdersCoordinatorDetailTests {
         #expect(support.destinations == [.orderMerge(primaryID: support.firstOrderID)])
     }
 
+    // spectra-scenario: navigation-path-integrity / Filtering retains or clears the current order deterministically
+    // spectra-scenario: navigation-path-integrity / Filtering retains or clears the current order deterministically / selection after a filter update
     /// 驗證篩選排除詳情的訂單時，等清單完成這次更新才收合
     @Test("篩選排除詳情的訂單時延後一個動作才收合")
     func receive_篩選排除詳情的訂單_延後才收合() async {
@@ -180,6 +182,7 @@ struct OrdersCoordinatorDetailTests {
         #expect(support.stores.orderDetail.closeCounts == [0])
     }
 
+    // spectra-scenario: navigation-path-integrity / Filtering retains or clears the current order deterministically
     /// 驗證篩選後仍列出詳情的訂單時保留詳情
     @Test("篩選後仍列出的訂單保留詳情")
     func receive_篩選後仍列出_保留詳情() async {
@@ -212,6 +215,7 @@ struct OrdersCoordinatorDetailTests {
         #expect(coordinator.selectedOrderID == support.firstOrderID)
     }
 
+    // spectra-scenario: navigation-path-integrity / Date context refresh clears an order excluded by a date filter
     /// 驗證跨日後只收合這次才被日期區間排除的訂單
     @Test("跨日後只收合這次才被排除的訂單")
     func receive_跨日後日期區間多排除訂單_只收合這次排除的() {
@@ -228,6 +232,7 @@ struct OrdersCoordinatorDetailTests {
         #expect(coordinator.path.isEmpty)
     }
 
+    // spectra-scenario: navigation-path-integrity / Customer navigation uses the existing search result
     /// 驗證只列出一位客戶的訂單時，仍列出的詳情保留，也不自動開啟詳情
     @Test("只列出一位客戶的訂單時保留仍列出的詳情")
     func showOrders_客戶的訂單仍包含詳情_保留詳情() {
@@ -247,6 +252,8 @@ struct OrdersCoordinatorDetailTests {
         #expect(support.stores.orderDetail.closeCounts == [0])
     }
 
+    // spectra-scenario: navigation-path-integrity / Customer navigation uses the existing search result
+    // spectra-scenario: navigation-path-integrity / Date context refresh clears an order excluded by a date filter
     /// 驗證只列出一個類別的訂單時，沒有列出的詳情立刻收合，不等下一個動作
     @Test("只列出一個類別的訂單時立刻收合沒有列出的詳情")
     func showOrders_類別的訂單不包含詳情_立刻收合() {

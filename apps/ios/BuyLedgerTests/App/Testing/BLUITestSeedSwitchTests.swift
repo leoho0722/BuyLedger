@@ -18,7 +18,7 @@ import Testing
 /// UI 測試的種子直接寫進共用資料庫，以及由 SwiftData 匯入後切換的單元測試
 ///
 /// - Note: 準備沒有結束時關卡的串流不會結束，以時間上限讓測試失敗
-@Suite(.timeLimit(.minutes(1)))
+@Suite(.timeLimit(.hangLimit))
 struct BLUITestSeedSwitchTests {
 
     // spectra-scenario: ui-test-launch-harness / A default UI test launch

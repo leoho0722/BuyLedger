@@ -18,7 +18,7 @@ import Testing
 ///
 /// - Note: 結果記錄在 `shared/README.md` 的「Swift Export 互通實測」；取消沒有傳到 Swift 時，
 ///   測試在時間上限記錄失敗，但不會結束，要手動停止或等 CI 的時限
-@Suite(.timeLimit(.minutes(1)))
+@Suite(.timeLimit(.hangLimit))
 struct SwiftExportPlatformTests {
 
     /// 驗證 Kotlin 可以在背景執行緒呼叫 Swift 實作的同步介面，並收到結果與 `nil`
@@ -157,7 +157,7 @@ struct SwiftExportPlatformTests {
 
         // When
         let result = try await makePlatformProbe()
-            .loadWithCallback(platform: platform, key: "a", timeoutMillis: 10_000)
+            .loadWithCallback(platform: platform, key: "a", timeoutMillis: 3_600_000)
 
         // Then
         #expect(result == "內容-a")
@@ -280,7 +280,10 @@ private extension SwiftExportPlatformTests {
                 throw CancellationError()
 
             case Self.slowKey:
-                try await Task.sleep(for: .seconds(1))
+                // 分成多次短的等待，機器停住後恢復時，呼叫端的逾時仍會先發生
+                for _ in 0..<100 {
+                    try await Task.sleep(for: .milliseconds(10))
+                }
 
             case Self.endlessKey:
                 try await cancellation.sleepUntilCancelled()

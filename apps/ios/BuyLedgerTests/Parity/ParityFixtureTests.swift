@@ -135,6 +135,7 @@ struct ParityFixtureTests {
     // spectra-scenario: shared-ledger-database / Saving an order with its photos
     // spectra-scenario: shared-ledger-database / Renaming a fee item used by orders
     // spectra-scenario: shared-ledger-database / Orders with the same date
+    // spectra-scenario: persistence-error-contract / Successful persistence behavior remains unchanged
     /// 驗證三個 Service 的回傳內容與寫入後的帳本和對照檔相同
     @Test
     func check_repositoryScenarios_和對照檔相同() async {

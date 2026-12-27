@@ -37,7 +37,7 @@ After Phase 4, no source file of the iOS app or its tests SHALL import `Composab
 
 #### Scenario: Scanning for the framework
 
-- **WHEN** the sources under `apps/ios` are searched for `ComposableArchitecture`
+- **WHEN** the Swift sources under `apps/ios` are scanned, outside comments and string literals, for an import of or a reference to `ComposableArchitecture`
 - **THEN** no match is found and the project file lists no `swift-composable-architecture` package
 
 ### Requirement: Swift code receives its dependencies through initializers
@@ -71,7 +71,7 @@ After Phase 4, every Swift type of the iOS app that uses a service, a client, a 
 
 ### Requirement: A store-bound view only receives its own feature's store
 
-A view that shows the content of a shared store SHALL receive only the view state of that store, or the host of that store when it binds input fields, together with the function that sends the intents of that store. It SHALL NOT receive the store of another screen, the coordinator of another feature or the app coordinator. Only a container view or a presentation modifier of a tab SHALL read a coordinator from the SwiftUI environment, and it SHALL read only the coordinator of its own tab. Only the root interface, which is the root view, the root navigation layout and the notice about writes that failed after their screen closed, SHALL reference the app coordinator.
+A view that shows the content of a shared store SHALL receive only the view state of that store, or the host of that store when it binds input fields, together with the function that sends the intents of that store. It SHALL NOT receive the store of another screen, the coordinator of another feature or the app coordinator. Only a container view or a presentation modifier of a tab SHALL read a feature coordinator from the SwiftUI environment, and it SHALL read only the coordinator of its own tab. Among the views, only the root interface, which is the window container that creates the app coordinator, the root view, the root navigation layout and the notice about writes that failed after their screen closed, SHALL reference the app coordinator.
 
 Data a view needs from another feature's records SHALL come from its own store, which reads the shared ledger queries. A coordinator SHALL NOT keep a copy of ledger records for a view, and it SHALL NOT pass records from one screen to another.
 
@@ -243,3 +243,38 @@ The scan's inventory of domain type names SHALL be built from every source file 
 | OrderStatus.swift | OrderStatus |
 | PaymentMethodFlags.swift | PaymentMethodFlags |
 | LedgerOrder+Samples.swift | none, the file extends a type declared elsewhere |
+
+### Requirement: Core and Shared do not reference Feature types
+
+The app's Core and Shared layers SHALL NOT reference any type declared under Features. Dependencies SHALL point downward only: a feature may use Core and Shared, and neither Core nor Shared may know that any particular feature exists.
+
+When a type currently declared under a feature is needed by Core or Shared, it SHALL be moved down to the layer that needs it rather than referenced upward. An API client that a Core service uses belongs in Core's networking layer; a fallback data table that a Core domain type reads belongs in Core's domain layer.
+
+The composition root, which creates the production instances at launch, and the UI test harness, which supplies test doubles to it, legitimately know all features and therefore SHALL NOT live under Core. They SHALL live under App, alongside the launch configuration they serve.
+
+Documentation comments that name a feature type by symbol reference are not dependencies and SHALL NOT be treated as violations.
+
+#### Scenario: A Core service does not name a feature type
+
+- **WHEN** a Core service needs an API client that currently lives under a feature
+- **THEN** the client is moved into Core's networking layer, and the service's initializer names no feature type
+
+#### Scenario: A Core domain type does not read a feature-owned table
+
+- **WHEN** a Core domain type reads a fallback table declared under a feature
+- **THEN** the table is moved into Core's domain layer
+
+#### Scenario: The UI test harness lives outside Core
+
+- **WHEN** the UI test harness that builds the platform objects with test doubles is located
+- **THEN** it sits under App alongside the launch configurator that calls it, not under Core, because it supplies the composition root and knows every feature rather than being a Core concern
+
+#### Scenario: Symbol references in documentation are not violations
+
+- **WHEN** a Core or Shared file names a feature type inside a documentation comment
+- **THEN** it is not reported, because a comment creates no dependency
+
+
+
+
+---

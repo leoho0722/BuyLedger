@@ -19,7 +19,7 @@ struct SharedStoreContainerViewTests {
     ///
     /// - Throws: 沒有可用的視窗場景時丟出
     // spectra-scenario: shared-presentation-store / Two views of one element
-    @Test("同一個 Store 的兩個 view 合計收到一次輸出", .timeLimit(.minutes(1)))
+    @Test("同一個 Store 的兩個 view 合計收到一次輸出", .timeLimit(.hangLimit))
     func body_同一個handle的兩個view_輸出只交給父層一次() async throws {
         // Given
         let mock = MockSharedStore(expectedObservers: 2)
@@ -52,7 +52,7 @@ struct SharedStoreContainerViewTests {
     ///
     /// - Throws: 沒有可用的視窗場景或畫面沒有建立送出閉包時丟出
     // spectra-scenario: shared-presentation-store / Two outputs of one intent
-    @Test("畫面送出意圖後立即依序交出新的輸出", .timeLimit(.minutes(1)))
+    @Test("畫面送出意圖後立即依序交出新的輸出", .timeLimit(.hangLimit))
     func send_意圖發出兩個輸出_依序各交出一次() async throws {
         // Given
         let mock = MockSharedStore()

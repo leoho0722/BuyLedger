@@ -248,7 +248,7 @@ struct LandingInterruptionTests {
     /// 驗證落地時間一直補寫不進去時，仍然顯示主內容，SwiftData 維持主要來源
     ///
     /// - Throws: 建立裝置、讀寫任何一個資料庫或刪除目錄失敗時丟出錯誤
-    @Test(.timeLimit(.minutes(1)))
+    @Test(.timeLimit(.hangLimit))
     func perform_落地時間補寫不進去_仍顯示主內容() async throws {
         // Given
         let device = try MigrationTestDevice(inserting: [MigrationTestDevice.makeOrderRecord()])

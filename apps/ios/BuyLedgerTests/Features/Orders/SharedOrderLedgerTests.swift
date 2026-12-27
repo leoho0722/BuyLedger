@@ -765,7 +765,7 @@ struct SharedOrderLedgerTests {
     /// 驗證等待前一筆寫入時取消呼叫端，仍寫入一次並回報成功，照片暫存檔在返回之後才不見
     ///
     /// - Throws: 建立或使用共用資料庫失敗時丟出錯誤
-    @Test(.timeLimit(.minutes(1)))
+    @Test(.timeLimit(.hangLimit))
     func createOrder_等待途中取消呼叫端_仍寫入一次並回報成功() async throws {
         try await SharedLedgerTestSupport.withWriteBackRecorder { environment, recorder in
             // Given

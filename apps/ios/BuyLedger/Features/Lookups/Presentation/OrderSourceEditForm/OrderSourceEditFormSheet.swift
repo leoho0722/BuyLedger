@@ -164,7 +164,8 @@ private extension OrderSourceEditFormSheet {
             row,
             field: .orderSourceFee(feeItemName: row.feeItemName),
             pickerIdentifier: BLAccessibilityID.OrderSourceEdit.feeItemPicker(index: row.index),
-            valueIdentifier: BLAccessibilityID.OrderSourceEdit.feeValueField(index: row.index)
+            valueIdentifier: BLAccessibilityID.OrderSourceEdit.feeValueField(index: row.index),
+            deleteIdentifier: BLAccessibilityID.OrderSourceEdit.feeDeleteButton(index: row.index)
         ) {
             OrderSourceManagementIntent.FeeItemSelected(previous: row.feeItemName, selected: $0)
         } value: {
@@ -247,6 +248,9 @@ private extension OrderSourceEditFormSheet {
             ),
             valueIdentifier: BLAccessibilityID.OrderSourceEdit.paymentFeeValueField(
                 index: row.index
+            ),
+            deleteIdentifier: BLAccessibilityID.OrderSourceEdit.paymentFeeDeleteButton(
+                index: row.index
             )
         ) {
             OrderSourceManagementIntent.PaymentFeeItemSelected(
@@ -277,6 +281,7 @@ private extension OrderSourceEditFormSheet {
     ///   - field: 數值欄的焦點值
     ///   - pickerIdentifier: 費用項目選單的無障礙識別碼
     ///   - valueIdentifier: 數值欄的無障礙識別碼
+    ///   - deleteIdentifier: 刪除鈕的無障礙識別碼
     ///   - selection: 把改選的費用項目名稱包成意圖
     ///   - value: 把輸入的數值包成意圖
     ///   - removal: 建立刪除這一列的意圖
@@ -286,6 +291,7 @@ private extension OrderSourceEditFormSheet {
         field: OrderSourceManagementViewState.FocusedField,
         pickerIdentifier: String,
         valueIdentifier: String,
+        deleteIdentifier: String,
         selection: @escaping MakeIntent<String>,
         value: @escaping MakeIntent<Decimal>,
         removal: @escaping @MainActor () -> any OrderSourceManagementIntent
@@ -322,6 +328,7 @@ private extension OrderSourceEditFormSheet {
             }
             .buttonStyle(.borderless)
             .accessibilityLabel(Text("common.action.button.delete"))
+            .accessibilityIdentifier(deleteIdentifier)
         }
     }
 

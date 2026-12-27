@@ -6,6 +6,8 @@
 //
 
 /// 訂單持久化的錯誤
+///
+/// SwiftData 的寫入不比對目前保存的內容，不會丟出 `.conflict`、`.statusConflict` 與 `.mergeSourcesChanged`
 enum OrderError: Error, Sendable {
 
     /// 建立或合併時發現相同訂單編號

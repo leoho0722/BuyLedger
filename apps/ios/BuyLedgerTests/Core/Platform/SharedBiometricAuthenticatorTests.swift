@@ -12,7 +12,7 @@ import Testing
 @testable import BuyLedger
 
 /// `SharedBiometricAuthenticator` 轉換驗證用途與本機驗證結果的單元測試
-@Suite(.timeLimit(.minutes(1)))
+@Suite(.timeLimit(.hangLimit))
 struct SharedBiometricAuthenticatorTests {
 
     /// 驗證能不能驗證原樣交出

@@ -167,6 +167,20 @@ private extension PreferencesCasesParity {
                 doubles: ["settings.monthlyProfitGoalTwd": "12345.67"]
             ),
             read("unknown language", strings: ["settings.language": "french"]),
+            read(
+                "unknown language with other settings stored",
+                strings: [
+                    "settings.language": "french",
+                    "settings.defaultCurrency": "JPY",
+                    "settings.aiSummaryProvider": "anthropic",
+                    "settings.aiSummaryModel": "claude-opus-5-5",
+                ],
+                booleans: [
+                    "settings.useAiSummary": true,
+                    "settings.isBiometricUnlockEnabled": true,
+                ],
+                doubles: ["settings.monthlyProfitGoalTwd": "12345.67"]
+            ),
             read("empty language", strings: ["settings.language": ""]),
             read("empty default currency", strings: ["settings.defaultCurrency": ""]),
             read("unlisted default currency", strings: ["settings.defaultCurrency": "XYZ"]),

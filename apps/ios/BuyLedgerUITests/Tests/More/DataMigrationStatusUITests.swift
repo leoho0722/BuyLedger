@@ -31,8 +31,8 @@ final class DataMigrationStatusUITests: BLUITestCase {
 
         // Then
         XCTAssertEqual(modeText, "已完成")
-        XCTAssertEqual(primaryStoreText, "共用資料庫")
-        XCTAssertEqual(status.countText(of: "order"), "原本的資料庫 0，共用資料庫 3")
+        XCTAssertEqual(primaryStoreText, "新資料庫")
+        XCTAssertEqual(status.countText(of: "order"), "原本的資料庫 0，新資料庫 3")
     }
 
     // spectra-scenario: ui-test-launch-harness / A migration scenario
@@ -61,15 +61,16 @@ final class DataMigrationStatusUITests: BLUITestCase {
 
         // Then
         XCTAssertEqual(modeText, "已完成")
-        XCTAssertEqual(primaryStoreText, "共用資料庫")
+        XCTAssertEqual(primaryStoreText, "新資料庫")
         XCTAssertNotEqual(try XCTUnwrap(completionTimeText), "—")
         XCTAssertNotEqual(try XCTUnwrap(switchTimeText), "—")
         XCTAssertEqual(writeBackText, "進行中")
         XCTAssertEqual(rollbackText, "可以")
         XCTAssertFalse(hasRecheckButton)
-        XCTAssertEqual(status.countText(of: "order"), "原本的資料庫 3，共用資料庫 3")
+        XCTAssertEqual(status.countText(of: "order"), "原本的資料庫 3，新資料庫 3")
     }
 
+    // spectra-scenario: honest-state-feedback / Launch failure is distinguished from screen load failure / failure scope resolution
     // spectra-scenario: ui-test-launch-harness / A test that needs an aborted switch
     /// 驗證空間不足而沒有切換時顯示阻擋畫面，沒有任何帳本分頁，狀態頁入口打得開並顯示相同的原因
     ///
@@ -130,6 +131,7 @@ final class DataMigrationStatusUITests: BLUITestCase {
     }
 
     // spectra-scenario: ui-test-launch-harness / Migration files do not survive a relaunch
+    // spectra-scenario: ui-test-launch-harness / Data created in one launch does not survive
     /// 驗證新增過訂單的啟動，以相同種子重新啟動後只剩種子訂單，寫入次數也重新計算
     ///
     /// - Throws: 啟動、導覽、填寫表單或儲存失敗時丟出測試錯誤

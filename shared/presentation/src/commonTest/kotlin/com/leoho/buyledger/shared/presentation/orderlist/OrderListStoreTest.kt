@@ -656,6 +656,7 @@ class OrderListStoreTest {
         testScope.testScheduler.runCurrent()
     }
 
+    // spectra-scenario: navigation-path-integrity / Date context refresh clears an order excluded by a date filter
     /** 驗證篩選沿用記錄的時間，跨月後回到前景才更新，多排除的訂單通知父層 */
     @Test
     fun events_跨月回到前景_送出排除的訂單() = testList {
@@ -680,6 +681,55 @@ class OrderListStoreTest {
 
         // Then
         expectOutputs(OrderListOutput.DatePeriodExcluded(listOf("A")))
+    }
+
+    // spectra-scenario: navigation-path-integrity / Date context refresh clears an order excluded by a date filter / current order after a date context refresh
+    // spectra-scenario: navigation-path-integrity / The list updates its date context when it appears
+    /** 驗證跨月後清單再次出現時更新日期脈絡，只通知這次才被排除的訂單，更新前就被狀態排除的不通知 */
+    @Test
+    fun send_跨月後清單出現_只通知這次排除的訂單() = testList {
+        // Given
+        clock.instant = taipeiTime("2026-04-30T12:00:00")
+        val april = makeListMoment(clock.instant)
+        val date = taipeiTime("2026-04-24T10:00:00")
+        val current = makeListOrder("BL-2604-017", date = date)
+        val changedElsewhere = makeListOrder("BL-2604-018", date = date)
+        val first = loadOrders(listOf(current, changedElsewhere), moment = april)
+        send(OrderListIntent.DatePeriodPicked(OrderListDatePeriod.THIS_MONTH)) {
+            copy(datePeriod = OrderListDatePeriod.THIS_MONTH).refiltered()
+        }
+        expectOutputs(OrderListOutput.FiltersChanged)
+        send(OrderListIntent.StatusFilterPicked(OrderStatus.CONFIRMED)) {
+            val filtered = copy(statusFilter = OrderStatus.CONFIRMED).refiltered()
+            assertEquals(listOf("BL-2604-017", "BL-2604-018"), filtered.listedIds())
+            filtered
+        }
+        expectOutputs(OrderListOutput.FiltersChanged)
+        val orders = listOf(current, changedElsewhere.copy(status = OrderStatus.ARRIVED))
+        publishLedger(orderSource, campaignSource, orders)
+        val ledger = StatisticsLedger(orders, emptyList())
+        receive(LedgerReceived(ledger, isCampaignReadFailed = false)) { copy(inputs = inputs.copy(ledger = ledger)) }
+        val changed = makeOrderListData(orders, emptyList(), OrderListCatalog(), april, first, listCollator)
+        receive(DataDerived(changed)) {
+            val updated = receivingData(changed).state
+            assertEquals(listOf("BL-2604-017"), updated.listedIds())
+            updated
+        }
+        clock.instant = taipeiTime("2026-05-01T09:00:00")
+
+        // When
+        send(OrderListIntent.ScreenAppeared)
+        val may = makeListMoment(clock.instant)
+        receive(DateContextRead(may)) { copy(inputs = inputs.copy(moment = may)) }
+        val data = makeOrderListData(orders, emptyList(), OrderListCatalog(), may, changed, listCollator)
+        receive(DataDerived(data)) {
+            val updated = receivingData(data).state
+            assertEquals(emptyList(), updated.listedIds())
+            updated
+        }
+
+        // Then
+        expectOutputs(OrderListOutput.DatePeriodExcluded(listOf("BL-2604-017")))
     }
 
     /** 驗證改狀態時帶畫面看到的狀態寫入，成功後放行，清單內容等訂閱更新 */
@@ -1306,14 +1356,15 @@ class OrderListStoreTest {
      *
      * @param orders 查詢讀到的訂單
      * @param campaigns 查詢讀到的開團
+     * @param moment 預期讀到的時間與曆法，要和時鐘目前的時間一致
      * @return 整理好的內容
      */
     private fun StoreTester<OrderListState, OrderListIntent, OrderListOutput>.loadOrders(
         orders: List<LedgerOrder>,
         campaigns: List<Campaign> = emptyList(),
+        moment: OrderListMoment = makeListMoment(),
     ): OrderListData {
         send(Started)
-        val moment = makeListMoment()
         receiveDateContext(moment)
         publishLedger(orderSource, campaignSource, orders, campaigns)
         val ledger = StatisticsLedger(orders, campaigns)

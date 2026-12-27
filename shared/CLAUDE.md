@@ -29,7 +29,7 @@
 - **去掉頭尾空白用 `trimmedWhitespace()`**，不用 `trim()`：兩者包含的字元不同，去掉的空白會和 Swift 不一樣。
 - **比對與分組名稱用 `nameKey`**，不直接用 `==`：同一個字可能有兩種 Unicode 寫法，Swift 視為相同，Kotlin 的 `==` 視為不同。編號不用。
 - **名稱排序由參數傳入的 `NameCollator` 決定**，排序結果相同時最後以 `compareCodePoints` 決定先後，順序才不會隨資料的排列改變。
-- **現在的時間與時區以參數傳入** (`Instant` 與 `LedgerCalendar`)，不讀取系統的時鐘 (`Clock.System`) 與時區 (`TimeZoneContext.System.currentTimeZone()`)。
+- **現在的時間與時區以參數傳入** (`Instant` 與 `LedgerCalendar`)，不讀取系統的時鐘 (`Clock.System`) 與時區 (`TimeZoneContext.System.currentTimeZone()`)；`:core-model` 與 `:domain` 讀取時 `checkModuleLayers` 失敗。
 
 ## 帳本資料庫 (`:data`)
 

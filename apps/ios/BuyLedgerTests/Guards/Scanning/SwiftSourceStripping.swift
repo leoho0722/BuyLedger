@@ -5,8 +5,16 @@
 //  Created by Leo Ho on 2026/10/3.
 //
 
+import Foundation
+
 /// 剝除守門掃描中的註解與字串
-enum SwiftSourceStripping {}
+enum SwiftSourceStripping {
+
+    // MARK: - Properties
+
+    /// 已剝除註解與字串的原始碼
+    private static let strippedLinesCache = SourceScanCache<[String]>()
+}
 
 // MARK: - Nested Types
 
@@ -52,6 +60,18 @@ extension SwiftSourceStripping {
 // MARK: - Internal Method
 
 extension SwiftSourceStripping {
+
+    /// 逐行移除整份原始碼的註解與字串，同一份內容只處理一次
+    ///
+    /// - Parameter source: 原始碼內容
+    /// - Returns: 移除註解與字串後的每一行，行號與原始碼相同
+    static func strippedLines(of source: String) -> [String] {
+        strippedLinesCache.value(for: source) { source in
+            var mode = StripMode.normal
+            return source.components(separatedBy: "\n")
+                .map { stripCommentsAndStrings(from: $0, mode: &mode) }
+        }
+    }
 
     /// 移除行註解、區塊註解與字串內容
     ///

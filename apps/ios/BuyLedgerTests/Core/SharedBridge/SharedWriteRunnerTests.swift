@@ -40,7 +40,7 @@ struct SharedWriteRunnerTests {
     ///
     /// - Parameter failure: 操作丟出的錯誤
     @Test(
-        .timeLimit(.minutes(1)),
+        .timeLimit(.hangLimit),
         arguments: [
             SharedLedgerError.committedWithUnreadableResult(diagnosticCode: "unreadable"),
             .interrupted,

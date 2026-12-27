@@ -67,7 +67,7 @@ struct SwitchAbortTests {
     /// 驗證切換中止而阻擋時，之後要求的匯入、比對、公式對照與重新檢查都不執行，兩邊的資料不變
     ///
     /// - Throws: 建立裝置、讀寫任何一個資料庫或刪除目錄失敗時丟出錯誤
-    @Test("切換中止而阻擋時，之後要求的工作都不執行", .timeLimit(.minutes(1)))
+    @Test("切換中止而阻擋時，之後要求的工作都不執行", .timeLimit(.hangLimit))
     func makeRuntime_切換中止而阻擋_之後的工作都不執行() async throws {
         // Given
         let device = try await makeImportedDevice()

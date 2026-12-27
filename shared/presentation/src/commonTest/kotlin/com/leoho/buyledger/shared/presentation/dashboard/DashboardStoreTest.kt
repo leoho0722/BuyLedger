@@ -538,6 +538,8 @@ class DashboardStoreTest {
         assertEquals(1, campaignSource.reloadCount)
     }
 
+    // spectra-scenario: app-lock / Switching between the lock screen and the content keeps a load in progress
+    // spectra-scenario: app-lock / Locking in the background and unlocking keeps a load in progress
     /** 驗證還沒讀到訂單時畫面出現不重複要求讀取，也沒有輸出 */
     @Test
     fun send_第一次讀取中畫面出現_不重複讀取也沒有輸出() = testDashboard {

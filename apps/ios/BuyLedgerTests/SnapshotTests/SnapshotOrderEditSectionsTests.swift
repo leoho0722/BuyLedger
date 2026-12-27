@@ -240,6 +240,61 @@ struct SnapshotOrderEditSectionsTests {
         assertSnapshot(of: view, as: .image(drawHierarchyInKeyWindow: true))
     }
 
+    // spectra-scenario: order-photo-attachments / A failed photo load is visible and non-destructive
+    /// 驗證照片內容讀不到時，縮圖顯示無法顯示的圖示並保留刪除鈕，畫面符合基準圖
+    ///
+    /// - Throws: 沒有可用的視窗場景或畫面畫不出來時丟出錯誤
+    /// - Note: 讀取照片是非同步的，要顯示在視窗上，等載入器被呼叫後再擷取
+    @Test(.timeLimit(.hangLimit))
+    func orderEditPhotoThumbnail_照片讀不到_顯示無法顯示與刪除鈕() async throws {
+        // Given
+        let loadRequested = Signal()
+        // 載入器與畫面更新載入階段都在主執行緒，中間沒有暫停點，等到訊號時階段已經更新
+        let loader = OrderPhotoLoader(
+            load: { _ async throws(PhotoLoadError) -> Data in
+                loadRequested.send()
+                throw .unreadable
+            }
+        )
+        let thumbnail = OrderEditPhotoThumbnail(
+            photo: OrderEditPhoto(
+                id: "photo-1",
+                reference: OrderPhotoReference(savedPhotoHash: "missing", orderID: nil)
+            ),
+            index: 0,
+            loader: loader,
+            onTap: {},
+            onDelete: {}
+        )
+
+        // When
+        // 靠左上角放置，擷取範圍才不受裝置尺寸影響
+        let window = try await ViewLayoutMeasurementSupport.show(
+            thumbnail
+                .padding()
+                .environment(\.locale, AppLanguage.traditionalChinese.locale)
+                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+                .ignoresSafeArea()
+        )
+        defer {
+            window.isHidden = true
+            window.rootViewController = nil
+        }
+        await loadRequested.wait()
+        window.rootViewController?.view.setNeedsLayout()
+        window.layoutIfNeeded()
+        var isDrawn = false
+        let image = UIGraphicsImageRenderer(
+            bounds: CGRect(x: 0, y: 0, width: 104, height: 104)
+        ).image { _ in
+            isDrawn = window.drawHierarchy(in: window.bounds, afterScreenUpdates: true)
+        }
+
+        // Then
+        try #require(isDrawn, "視窗畫不出內容")
+        assertSnapshot(of: image, as: .image)
+    }
+
     /// 驗證合併產生的訂單在開團區段把多個開團以「、」串接顯示，畫面符合基準圖
     ///
     /// - Throws: 範例訂單沒有合併訂單時由 `#require` 丟出
@@ -309,6 +364,7 @@ struct SnapshotOrderEditSectionsTests {
         assertSnapshot(of: view, as: .image(drawHierarchyInKeyWindow: true))
     }
 
+    // spectra-scenario: test-guard-effectiveness / Long order identifiers are shown in their short form
     /// 驗證訂單編號很長時，原始訂單區段只顯示依規則截短的短識別碼 (`displayID`)，且其值為 `BL-DRAFT-000000`，畫面符合基準圖
     @Test
     func orderEditOriginalSection_長訂單識別碼_顯示短識別碼() {
@@ -349,6 +405,7 @@ struct SnapshotOrderEditSectionsTests {
         #expect(longIdentifierOrder.displayID == "BL-DRAFT-000000")
     }
 
+    // spectra-scenario: order-reconciliation-status / Empty master data shows an empty state
     /// 驗證深色外觀與最大字級時，狀態、收款與開團區段的文字和超額訊息都看得到，畫面符合基準圖
     ///
     /// - Parameter variant: 要驗證的外觀與字級
@@ -475,6 +532,7 @@ struct SnapshotOrderEditSectionsTests {
         assertSnapshot(of: image, as: .image, named: variant.rawValue)
     }
 
+    // spectra-scenario: sheet-nested-presentation / Quote and exchange-rate pickers are self-contained sheets
     /// 驗證深色外觀與最大字級時，訂單表單推入的類別選擇器的清除列、選項與新增按鈕都看得到，畫面符合基準圖
     ///
     /// - Parameter variant: 要驗證的外觀與字級
@@ -520,6 +578,33 @@ struct SnapshotOrderEditSectionsTests {
             ),
             named: variant.rawValue
         )
+    }
+
+    // spectra-scenario: order-reconciliation-status / Empty master data shows an empty state
+    /// 驗證沒有任何對帳狀態時，訂單表單推入的對帳狀態選擇器顯示空狀態的標題與說明，畫面符合基準圖
+    @Test
+    func reconciliationStatusPicker_沒有任何狀態_顯示空狀態() {
+        // Given
+        var editor = makeEditor(order: LedgerOrder.sampleOrders[0])
+        editor.options.reconciliationStatuses = []
+        editor.form.reconciliationStatus = ""
+
+        // When
+        let view = NavigationStack {
+            OrderEditPickerDestination(
+                route: .picker(.reconciliationStatus),
+                editor: editor,
+                photoLoader: .fixed(),
+                send: { _ in },
+                onSelectionFinished: {},
+                onAddOption: { _ in }
+            )
+        }
+            .environment(\.locale, AppLanguage.traditionalChinese.locale)
+            .frame(width: 393, height: 852)
+
+        // Then
+        assertSnapshot(of: view, as: .image(drawHierarchyInKeyWindow: true))
     }
 
     /// 驗證深色外觀與最大字級時，付款方式編輯表單的欄位、開關與頁尾說明都看得到，畫面符合基準圖

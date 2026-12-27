@@ -16,7 +16,7 @@ import Testing
 ///
 /// - Note: 狀態或輸出沒有出現時以時間上限讓測試失敗
 @MainActor
-@Suite(.timeLimit(.minutes(1)))
+@Suite(.timeLimit(.hangLimit))
 struct OrderEditStoreFactoryTests {
 
     /// 驗證填好必填欄位後才可以儲存，寫入完成後交出新訂單的編號，預先選好的開團一併存檔

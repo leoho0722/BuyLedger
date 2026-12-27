@@ -56,7 +56,7 @@ identifier 的定位原則、常數的定義形式與命名、App 端掛載位�
 
 ## 進入畫面與 helper 放置
 
-- **根導覽可抵達的畫面提供 instance `open(file:line:)`** (Page Object 形狀依 kit)：簽章為 `throws(UITestError) -> Self`，切到目的地並等前景就緒 (內容、空狀態、載入失敗或已推入的詳情) 才回傳。需要內容的測試再 `try requireCondition(screen.waitUntilReady(), in: app, "...")`；`waitUntilReady` 只等根 identifier，不等內容。
+- **根導覽可抵達的畫面提供 instance `open(file:line:)`** (Page Object 形狀依 kit)：簽章為 `throws(UITestError) -> Self`，切到目的地並等前景就緒 (載入中、內容、空狀態、載入失敗或已推入的詳情) 才回傳。需要內容的測試再 `try requireCondition(screen.waitUntilReady(), in: app, "...")`；`waitUntilReady` 只等根 identifier，不等內容。
     - 前景就緒判定選固定在畫面上方的元素 (參考 `QuoteScreen.open()` 以幣別選擇鈕判定)：內容下方的卡片在英文或較大字級下可能被推到分頁列後方，就緒判定會失敗。
     - 需要對象參數的畫面多一個參數，如 `try LookupManagementScreen(app: app).open(.categories)`。
     - 由其他畫面呈現或推入的畫面，由呈現它的 Page Object 動作在新畫面就緒後回傳，如 `OrdersScreen.tapAddOrder(file:line:)` 回傳 `OrderEditScreen`、`CampaignsScreen.openDetail(campaignID:file:line:)`、`OptionPickerScreen.tapAddPaymentMethod(file:line:)` 回傳 `PaymentMethodEditorScreen`、`OrdersScreen.openAISummary(file:line:)` 回傳 `AISummaryScreen`。
@@ -64,8 +64,8 @@ identifier 的定位原則、常數的定義形式與命名、App 端掛載位�
     - `RootNavigationScreen.goTo*` 只給各 Page Object 的 `open()` 內部，以及受測對象就是根導覽的測試使用 (切換根分頁本身、「更多」入口清單)；其他測試進畫面一律用 `try <Screen>(app: app).open()`。
     - 測試只有在畫面沒有 Page Object 時才直接以 identifier 查詢 App 元素；有 Page Object 的畫面一律經它。測試裡重寫導覽的本地 helper 改呼叫進入點後刪除；只串接 Page Object 呼叫的多步前置可留作該測試型別的 private 成員。
 - **導覽只放 Page Object**；`XCTestCase` extension 放需要 `XCTestCase` 的 `require*`、共用斷言、版面判定與轉向，`<TypeUnderTest>TestSupport.swift` 只放該資料夾專用的斷言與固定值。
-- **共用 helper 依 kit 的使用範圍放置，跨資料夾共用的也可放 Page Object**；`<TypeUnderTest>TestSupport.swift` 的斷言與 Support 相同，失敗時經 `stopWithDiagnostics` 丟錯 (如 `Tests/Orders/Filters/OrdersUITestSupport.swift`)。
-    - 放置規則以 kit 與本條為準，不寫進 spec。
+- **共用 helper 依使用範圍放置**：只有一個測試資料夾使用的放該資料夾，跨資料夾共用的放 `Support/` 或 Page Object；`<TypeUnderTest>TestSupport.swift` 的斷言與 Support 相同，失敗時經 `stopWithDiagnostics` 丟錯 (如 `Tests/Orders/Filters/OrdersUITestSupport.swift`)。
+    - 放置規則以本條為準，不寫進 spec。
 
 ## 命名與測試結構
 

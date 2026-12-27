@@ -56,6 +56,8 @@ struct LayerBoundaryTests {
         #expect(names.count >= Self.minimumFeatureDeclarationNameCount, "功能層頂層宣告掃描數量不足")
     }
 
+    // spectra-scenario: app-layer-boundaries / A Core service does not name a feature type
+    // spectra-scenario: app-layer-boundaries / A Core domain type does not read a feature-owned table
     /// 驗證核心與共用目錄不引用功能層的頂層宣告，也不使用功能層格式樣式的便利存取子
     ///
     /// - Throws: 目錄、原始檔讀取或正規表示式建立失敗時丟出錯誤
@@ -74,6 +76,82 @@ struct LayerBoundaryTests {
 
         // Then
         #expect(violations.isEmpty, "核心與共用層不得引用功能層：\(LayerBoundaryFileScan.describe(violations))")
+    }
+
+    // spectra-scenario: app-layer-boundaries / The UI test harness lives outside Core
+    /// 驗證以測試替身組出平台物件的 UI 測試組裝只宣告在 App 層
+    ///
+    /// - Throws: 目錄或原始檔讀取失敗時丟出錯誤
+    @Test
+    func strippedSources_UI測試的組裝_宣告在App層() throws {
+        // Given
+        let root = TestPaths.iosRoot.appending(path: "BuyLedger")
+
+        // When
+        let files = try SwiftSourceFiles.strippedSources(under: root)
+            .filter { $0.value.contains(/(?:struct|class|enum|actor)\s+BLUITestHarness\b/) }
+            .keys
+
+        // Then
+        #expect(Array(files) == ["App/Testing/BLUITestHarness.swift"])
+    }
+
+    // spectra-scenario: app-layer-boundaries / Symbol references in documentation are not violations
+    /// 驗證只在文件註解提到候選型別名的檔案不回報，程式碼引用同一個名稱時回報所在的行號
+    ///
+    /// - Throws: 暫存目錄無法建立，或原始檔讀寫、正規表示式建立失敗時丟出錯誤
+    @Test
+    func findViolations_文件註解提到型別名_只回報程式碼引用() throws {
+        // Given
+        let root = FileManager.default.temporaryDirectory.appending(
+            path: "LayerBoundary-\(UUID().uuidString)",
+            directoryHint: .isDirectory
+        )
+        let documentedRoot = root.appending(path: "Documented", directoryHint: .isDirectory)
+        let referencingRoot = root.appending(path: "Referencing", directoryHint: .isDirectory)
+        for directory in [documentedRoot, referencingRoot] {
+            try FileManager.default.createDirectory(
+                at: directory,
+                withIntermediateDirectories: true
+            )
+        }
+        defer { try? FileManager.default.removeItem(at: root) }  // 暫存目錄清不掉不影響結果
+        try """
+            /// 供 `OrderRowView` 顯示的內容
+            /** 欄位順序與 `OrderRowView` 相同 */
+            struct RowContent {}
+            """.write(
+                to: documentedRoot.appending(path: "RowContent.swift"),
+                atomically: true,
+                encoding: .utf8
+            )
+        try """
+            /// 供 `OrderRowView` 顯示的內容
+            let rowType = OrderRowView.self
+            """.write(
+                to: referencingRoot.appending(path: "RowReference.swift"),
+                atomically: true,
+                encoding: .utf8
+            )
+        let names: Set<String> = ["OrderRowView"]
+
+        // When
+        let documented = try LayerBoundaryScanner.findViolations(
+            candidateNames: names,
+            under: [documentedRoot]
+        )
+        let referenced = try LayerBoundaryScanner.findViolations(
+            candidateNames: names,
+            under: [referencingRoot]
+        )
+
+        // Then
+        #expect(documented.isEmpty, "文件註解不建立依賴：\(LayerBoundaryFileScan.describe(documented))")
+        #expect(
+            referenced.map { URL(filePath: $0.file).lastPathComponent } == ["RowReference.swift"]
+        )
+        #expect(referenced.map(\.line) == [2])
+        #expect(referenced.map(\.typeName) == ["OrderRowView"])
     }
 
     // spectra-scenario: app-layer-boundaries / Every domain file is part of the scanned inventory

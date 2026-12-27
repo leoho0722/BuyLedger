@@ -99,6 +99,8 @@ struct OrderListViewStateDisplayTextTests {
     }
 
     // spectra-scenario: order-category-filter / Trigger label reflects the committed selection on iPadOS
+    // spectra-scenario: order-category-filter / Trigger label reflects the committed selection on iPadOS / trigger labels under different selections
+    // spectra-scenario: order-category-filter / Tapping the all row and done clears the filter
     /// 驗證類別按鈕依語言與選取的項數顯示全部、單一名稱或項數
     ///
     /// - Parameter scenario: 已套用的類別、App 語言與預期標題

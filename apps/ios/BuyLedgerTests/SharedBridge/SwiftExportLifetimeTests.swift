@@ -16,7 +16,7 @@ import Testing
 ///
 /// - Note: 結果與 Kotlin 2.5.0 需要的修正記錄在 `shared/README.md`；物件沒有釋放時，
 ///   等待釋放的測試在時間上限記錄失敗並結束
-@Suite(.timeLimit(.minutes(1)))
+@Suite(.timeLimit(.hangLimit))
 struct SwiftExportLifetimeTests {
 
     // spectra-scenario: swift-export-interop / Swift keeps a Kotlin object

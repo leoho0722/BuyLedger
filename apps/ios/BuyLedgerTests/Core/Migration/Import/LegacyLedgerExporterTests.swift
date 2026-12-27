@@ -143,7 +143,7 @@ struct LegacyLedgerExporterTests {
     /// 驗證讀出帳本之後的存檔不等匯入，沒有寫進共用資料庫的這一筆在匯入完成後仍是疑點
     ///
     /// - Throws: 建立資料、使用共用資料庫或刪除目錄失敗時丟出錯誤
-    @Test
+    @Test(.timeLimit(.hangLimit))
     func run_讀出帳本之後存檔_匯入完成後仍有疑點() async throws {
         // Given
         let container = try makeContainer(

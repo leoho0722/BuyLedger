@@ -16,7 +16,7 @@ import Testing
 ///
 /// - Note: 狀態或輸出沒有出現時以時間上限讓測試失敗
 @MainActor
-@Suite(.timeLimit(.minutes(1)))
+@Suite(.timeLimit(.hangLimit))
 struct CampaignDetailStoreFactoryTests {
 
     /// 驗證詳情沿用傳入的只看未收款，關閉後列出全部客戶並交出新的設定

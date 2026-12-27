@@ -279,12 +279,7 @@ private extension UITestConventionScanner {
     /// - Parameter source: 檔案的原始碼
     /// - Returns: 每行剝除後的程式碼，索引加 1 即為行號
     static func strippedLines(of source: String) -> [String] {
-        var mode = SwiftSourceStripping.StripMode.normal
-        var lines: [String] = []
-        for line in source.components(separatedBy: "\n") {
-            lines.append(SwiftSourceStripping.stripCommentsAndStrings(from: line, mode: &mode))
-        }
-        return lines
+        SwiftSourceStripping.strippedLines(of: source)
     }
 
     /// 計算文字位置所在的行號，從 1 起算

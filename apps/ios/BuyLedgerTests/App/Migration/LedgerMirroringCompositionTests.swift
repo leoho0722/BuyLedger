@@ -19,7 +19,7 @@ struct LedgerMirroringCompositionTests {
     /// 驗證訂單、開團與主檔的寫入都進到共用資料庫並寫回 SwiftData，也記下寫入次數
     ///
     /// - Throws: 建立裝置、寫入、關閉共用資料庫或刪除目錄失敗時丟出錯誤
-    @Test(.timeLimit(.minutes(1)))
+    @Test(.timeLimit(.hangLimit))
     func writeRunner_三種帳本寫入_都寫入共用資料庫並寫回() async throws {
         // Given
         let device = try MigrationTestDevice(inserting: [], isStoredInMemoryOnly: true)
@@ -56,7 +56,7 @@ struct LedgerMirroringCompositionTests {
     /// 驗證切換之後訂單、開團與主檔的讀取都只來自共用資料庫，SwiftData 沒有這些資料
     ///
     /// - Throws: 建立裝置、讀寫、關閉共用資料庫或刪除目錄失敗時丟出錯誤
-    @Test("切換之後的讀取只來自共用資料庫", .timeLimit(.minutes(1)))
+    @Test("切換之後的讀取只來自共用資料庫", .timeLimit(.hangLimit))
     func fetch_切換之後讀取_只使用共用資料庫() async throws {
         // Given
         let device = try MigrationTestDevice(inserting: [], isStoredInMemoryOnly: true)

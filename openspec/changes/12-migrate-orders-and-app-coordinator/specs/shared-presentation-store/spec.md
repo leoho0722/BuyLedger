@@ -153,6 +153,125 @@ The preference rules (key names, default values, the stored form of a model that
 - **WHEN** the user changes the goal on the settings screen
 - **THEN** the dashboard shows the new goal without a relaunch
 
+### Requirement: A shared store lives as long as the element that presents it
+
+A shared store SHALL be created only when the element that presents its screen, which is a navigation element, a resident tab or a presented item, is actually placed in its coordinator, and that element SHALL hold it; the only exception is the session store, which the app session creates at launch and holds until the process ends. When an update of the coordinator removes or replaces the element, the store SHALL be closed exactly once because of that update, whichever coordinator requested it, and SHALL NOT depend on when views are released. Observing its state and outputs SHALL start and stop with the visibility of the screen without closing the store, with two exceptions: the session store SHALL be observed for as long as the app session exists, and the overview SHALL stay observed while the root tabs are shown and another tab is on screen, so that the badge of the orders tab follows the number of orders in progress. A screen that is still shown during its exit animation SHALL keep its last content. Two views of one element SHALL use the same host, and the parent SHALL receive each output once.
+
+#### Scenario: Switching tabs and back
+
+- **GIVEN** the customers screen is open on the More tab
+- **WHEN** the user switches to the Orders tab and back to the More tab
+- **THEN** the customers screen shows the same store, which has not been closed
+
+#### Scenario: Selecting the tool that is already open
+
+- **GIVEN** the customers screen is open on the More tab
+- **WHEN** the user selects the customers tool again
+- **THEN** no new store is created, and the existing store has not been closed
+
+#### Scenario: Popping the customers screen
+
+- **WHEN** the customers screen is popped from the More stack
+- **THEN** its store is closed exactly once, and the screen keeps its content until the exit animation ends
+
+#### Scenario: Replacing a presented item without dismissing it
+
+- **GIVEN** a presented item with store A
+- **WHEN** the coordinator replaces it with another item with store B in one update
+- **THEN** store A is closed exactly once, and store B is open
+
+#### Scenario: An ancestor removes the element before its screen appears
+
+- **GIVEN** an element with a shared store on the navigation stack of a tab, whose screen has not appeared
+- **WHEN** the app coordinator clears that stack
+- **THEN** the store is closed exactly once
+
+#### Scenario: Two views of one element
+
+- **GIVEN** two views that show the same element
+- **WHEN** the store emits one output
+- **THEN** the parent receives it once, and both views show the same state
+
+### Requirement: Resident shared stores exist only while the ledger is ready
+
+The shared stores of the resident tabs of a window SHALL be created when the shared session reports that the ledger is ready, or when the window opens after that, and SHALL NOT exist in any other launch phase, because the shared database is not open before that. Receiving ready again SHALL NOT replace the stores, and when the session leaves ready or the window is closed, each store SHALL be closed exactly once. Once the ledger is ready, no migration request SHALL make the launch gate of the migration engine, or the launch phase that the session derives from it, leave ready during the same launch, so that no open screen loses its database.
+
+#### Scenario: The gate is not ready yet
+
+- **GIVEN** a launch that is still preparing the ledger
+- **WHEN** the app coordinator of a window is created
+- **THEN** no resident store exists
+
+#### Scenario: The gate becomes ready twice
+
+- **WHEN** the launch gate becomes ready and ready is received a second time
+- **THEN** each resident store has been created once and is still open
+
+#### Scenario: Migration requests after the launch
+
+- **GIVEN** a launch whose gate is ready
+- **WHEN** a recheck, a comparison, a second preparation and an action of a blocking screen are requested one after the other
+- **THEN** the gate stays ready
+
+### Requirement: Store outputs are kept until they are taken
+
+An output that a shared store emits for its parent SHALL be kept in order until the host takes it, and taking SHALL return each output exactly once. The store SHALL signal waiting outputs through a value that a new observer receives immediately, and several outputs of one intent MAY be signalled once. The host SHALL take the outputs that are waiting before it closes the store, and an output taken at that moment SHALL lead to the same parent action as one that was taken while the screen was shown. When handling one output removes the element, the outputs after it SHALL reach the parent in the same way as outputs that were still waiting.
+
+#### Scenario: An output emitted while the screen is covered
+
+- **GIVEN** a host that has stopped observing because its screen is covered by another one
+- **WHEN** the store emits an output and the host observes again
+- **THEN** the parent receives the output exactly once
+
+#### Scenario: Two outputs of one intent
+
+- **WHEN** one intent emits a saved output and then a close output
+- **THEN** the parent receives both in that order, each exactly once
+
+#### Scenario: An output emitted right before the element is removed
+
+- **GIVEN** an output that the host has not taken yet
+- **WHEN** the coordinator that owns the element removes it from its navigation path or its presentation
+- **THEN** the output is taken and the store is closed once, and the coordinator then handles the output once, in the same way as an output that was taken while the screen was shown
+
+#### Scenario: The first output removes the element
+
+- **GIVEN** two waiting outputs, the first of which makes the parent remove the element
+- **WHEN** the outputs are delivered
+- **THEN** the parent receives both in that order, each exactly once, and nothing is sent to the removed element
+
+### Requirement: Swift reaches a shared store only through a non-generic facade
+
+For each feature the shared module SHALL offer Swift one facade without generic parameters, which provides a stream of states, a signal for waiting outputs, the current state, sending an intent, taking the outputs and closing. Swift SHALL obtain a facade from a member of the shared environment. The state SHALL contain only values that Swift Export carries, with amounts as canonical decimal strings and dates as milliseconds. An intent that only side effects report, or that starts the store, SHALL NOT be visible to Swift. The store SHALL be created with its dependencies and receive its first intent in shared code that every platform uses, and the facade SHALL only wrap it.
+
+On iOS one host per store SHALL turn the current state into a Swift value type of that feature. It SHALL treat an element of the state stream only as a signal and SHALL read the current state before it maps, because the element can be older than a state that was mapped after a send call. It SHALL NOT map the same state object twice and SHALL NOT assign a mapped value that equals the current one. A send call on the host SHALL return with the mapped value already updated, and an input binding SHALL read the current value of the host rather than a copy from the last time the view was built. Views SHALL reach a shared store only through that value type and a send closure; a view that needs bindings to the store MAY take the host instead, and a view that binds text or number input fields to the store SHALL do so, because those bindings read the current value of the host. Previews and snapshot tests SHALL use a fixed value of that type, passed directly or through a host built from it.
+
+#### Scenario: Reading a binding after writing it
+
+- **WHEN** a text field writes `abc` through a binding of the host and reads the binding back immediately
+- **THEN** it reads `abc`
+
+#### Scenario: An outdated state element arrives
+
+- **GIVEN** a host that sent two text changes and mapped the state after the second one
+- **WHEN** the state element that belongs to the first change arrives
+- **THEN** the text of the second change stays
+
+#### Scenario: The same state is delivered again
+
+- **WHEN** the state stream delivers the state that the send call has already mapped
+- **THEN** the state is not mapped a second time
+
+#### Scenario: A state that maps to an equal value
+
+- **WHEN** the store emits a new state that maps to a value equal to the current one
+- **THEN** the host assigns nothing, and the views are not updated
+
+#### Scenario: Previewing a screen
+
+- **WHEN** the preview or the snapshot test of the customers screen is built
+- **THEN** it uses a fixed value and a send closure, and creates neither a shared store nor a database
+
 ## REMOVED Requirements
 
 ### Requirement: Shared stores and TCA features see the same data

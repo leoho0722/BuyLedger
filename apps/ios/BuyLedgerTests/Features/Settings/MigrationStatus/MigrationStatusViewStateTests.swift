@@ -244,7 +244,7 @@ struct MigrationStatusViewStateTests {
     /// 驗證最近一次寫回刪除過紀錄時，顯示刪除的筆數與冷備份，問題清單列出編號
     ///
     /// - Throws: 建立裝置、讀寫任何一個資料庫或刪除目錄失敗時丟出錯誤
-    @Test(.timeLimit(.minutes(1)))
+    @Test(.timeLimit(.hangLimit))
     func lastAlignment_寫回刪除過紀錄_顯示筆數備份與編號() async throws {
         // Given
         let device = try MigrationTestDevice(
@@ -288,7 +288,7 @@ struct MigrationStatusViewStateTests {
     /// 驗證切換之後以共用資料庫為主，顯示切換時間、寫回進行中，而且可以換回前一個版本
     ///
     /// - Throws: 建立裝置、讀寫任何一個資料庫或刪除目錄失敗時丟出錯誤
-    @Test(.timeLimit(.minutes(1)))
+    @Test(.timeLimit(.hangLimit))
     func primary_切換之後_寫回進行中且可以換回() async throws {
         // Given
         let device = try MigrationTestDevice(inserting: [MigrationTestDevice.makeOrderRecord()])
@@ -321,7 +321,7 @@ struct MigrationStatusViewStateTests {
     /// 驗證對齊刪除過訂單時，顯示刪除的筆數與冷備份，問題清單列出編號
     ///
     /// - Throws: 建立裝置、讀寫任何一個資料庫或刪除目錄失敗時丟出錯誤
-    @Test(.timeLimit(.minutes(1)))
+    @Test(.timeLimit(.hangLimit))
     func lastAlignment_對齊刪除過訂單_顯示筆數備份與編號() async throws {
         // Given
         let device = try MigrationTestDevice(
@@ -364,7 +364,7 @@ struct MigrationStatusViewStateTests {
     /// 驗證照片在兩邊都找不到時列出訂單編號，仍然可以換回前一個版本
     ///
     /// - Throws: 建立裝置、讀寫任何一個資料庫或刪除目錄失敗時丟出錯誤
-    @Test(.timeLimit(.minutes(1)))
+    @Test(.timeLimit(.hangLimit))
     func orderIDsMissingPhotos_照片在兩邊都找不到_列出編號且可以換回() async throws {
         // Given
         let photo = Data([1, 2, 3])
@@ -399,7 +399,7 @@ struct MigrationStatusViewStateTests {
     /// 不能比對，打開它不改變任何一邊
     ///
     /// - Throws: 建立裝置、讀寫任何一個資料庫或刪除目錄失敗時丟出錯誤
-    @Test(.timeLimit(.minutes(1)))
+    @Test(.timeLimit(.hangLimit))
     func primary_切換中止_仍以SwiftData為主且可以重新檢查() async throws {
         // Given
         let device = try MigrationTestDevice(inserting: [MigrationTestDevice.makeOrderRecord()])
@@ -530,7 +530,7 @@ struct MigrationStatusViewStateTests {
     /// 驗證切換後 SwiftData 打不開時，不能寫回也不能換回；重新檢查不會有作用，因此不提供
     ///
     /// - Throws: 建立裝置、讀寫任何一個資料庫或刪除目錄失敗時丟出錯誤
-    @Test(.timeLimit(.minutes(1)))
+    @Test(.timeLimit(.hangLimit))
     func primary_切換後SwiftData打不開_不能寫回也不能換回() async throws {
         // Given
         let device = try MigrationTestDevice(inserting: [MigrationTestDevice.makeOrderRecord()])
@@ -557,7 +557,7 @@ struct MigrationStatusViewStateTests {
     /// 驗證對齊失敗而停止寫回時，不能換回前一個版本，但可以重新檢查
     ///
     /// - Throws: 建立裝置、讀寫任何一個資料庫或刪除目錄失敗時丟出錯誤
-    @Test(.timeLimit(.minutes(1)))
+    @Test(.timeLimit(.hangLimit))
     func primary_對齊空間不足_停止寫回且可以重新檢查() async throws {
         // Given
         let device = try MigrationTestDevice(inserting: [MigrationTestDevice.makeOrderRecord()])

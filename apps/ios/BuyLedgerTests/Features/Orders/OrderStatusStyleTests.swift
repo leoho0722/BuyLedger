@@ -16,6 +16,8 @@ import Testing
 /// - Note: 需要注意的狀態保留警示色
 struct OrderStatusStyleTests {
 
+    // spectra-scenario: interface-consistency / Purchased status reads as progress, not warning
+    // spectra-scenario: interface-consistency / Statuses genuinely needing attention keep the warning color
     /// 驗證各訂單狀態的語意色調 (如 `cancelled` 為 `danger`)
     ///
     /// - Parameter testCase: 訂單狀態與預期語意色調

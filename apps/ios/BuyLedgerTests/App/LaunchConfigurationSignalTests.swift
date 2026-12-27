@@ -10,7 +10,7 @@ import Testing
 @testable import BuyLedger
 
 /// `LaunchConfigurationSignal` 的單元測試
-@Suite(.timeLimit(.minutes(1)))
+@Suite(.timeLimit(.hangLimit))
 struct LaunchConfigurationSignalTests {
 
     /// 驗證每個等待的呼叫端都等到送出之後才返回

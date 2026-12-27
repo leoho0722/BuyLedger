@@ -99,6 +99,8 @@ final class OrdersAdaptiveLayoutUITests: BLUITestCase {
         try requireDetailShows("BL-2604-017", in: app)
     }
 
+    // spectra-scenario: navigation-path-integrity / Filtering retains or clears the current order deterministically
+    // spectra-scenario: navigation-path-integrity / Regular detail column clears when search excludes the shown order
     /// 驗證搜尋仍命中已選訂單時保留選取與詳情，排除時清空路徑且搜尋恢復後不自動選取
     ///
     /// - Throws: 搜尋、路徑標記、詳情或無選取提示不符合預期時丟出測試錯誤
@@ -154,6 +156,7 @@ final class OrdersAdaptiveLayoutUITests: BLUITestCase {
         try requireCondition(orders.hasOrder(orderID: "BL-2604-017"), in: app, "搜尋結果未恢復")
     }
 
+    // spectra-scenario: ui-test-element-identity / Enumeration-backed chip
     /// 驗證 iPhone 收合版的訂單篩選膠囊可捲動點選，點選後膠囊框線不進入底部分頁列與狀態列
     ///
     /// - Throws: 根導覽、膠囊列或框線不符合預期時丟出測試錯誤

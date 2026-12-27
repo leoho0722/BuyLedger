@@ -13,7 +13,7 @@ Phase 4 第二段：建立 `:capabilities` 模組與第一批平台能力介面�
 
 架構審查 (2026-12-22) 指出原設計的介面放在 `:presentation` (`:network` 只能反向依賴表現層)、設定的變更串流要 Swift 回傳 Kotlin `Flow`、規則留在 Swift Service 讓 Android 重寫，也漏了時間訊號、Root 流程的改接與第二個試點。這一批把平台能力的位置與形狀定下，`11`、`12`、`13` 與 Android 都沿用。
 
-資料安全條件：六個畫面中只有「設定」會寫入 (UserDefaults 的偏好設定)，key 與值的格式不變，寫入規則以 Swift 錄製的案例表鎖定；帳本資料的讀寫路徑不變 (共用資料庫為主，寫入經 `09` 的 Kotlin 提交佇列，寫回 SwiftData 由 Swift 的寫入協調者執行)。回退方式：裝回前一個 3.0.0 build 或 2.8.0；偏好設定的 key 與格式未變，舊版照常讀取。
+資料安全條件：六個畫面中只有「設定」會寫入 (UserDefaults 的偏好設定)，key 與值的格式不變，寫入規則以 Swift 錄製的案例表鎖定；帳本資料的讀寫路徑不變 (共用資料庫為主，寫入經 `09` 的 Kotlin 提交佇列，寫回 SwiftData 由 Swift 的寫入協調者執行)。回退方式：裝回 2.8.0；偏好設定的 key 與格式未變，舊版照常讀取。
 
 ## Proposed Solution
 

@@ -27,13 +27,13 @@ struct OrderService: Sendable {
     ///   `.storage(.fetchFailed(underlying:))`；儲存失敗時丟出 `.storage(.saveFailed(underlying:))`
     var createOrder: CreateOrder
 
-    /// 更新訂單但保留已存照片
+    /// 更新訂單但保留已存照片，訂單不存在時新增
     ///
     /// - Parameters:
     ///   - order: 要更新的訂單
-    ///   - base: 編輯前讀到的訂單
-    /// - Throws: 目前保存的內容和 `base` 不同時丟出 `.conflict(current:)`；查詢失敗時丟出
-    ///   `.storage(.fetchFailed(underlying:))`；儲存失敗時丟出 `.storage(.saveFailed(underlying:))`
+    ///   - base: 編輯前讀到的訂單；不比對，直接以 `order` 覆蓋
+    /// - Throws: 查詢失敗時丟出 `.storage(.fetchFailed(underlying:))`；
+    ///   儲存失敗時丟出 `.storage(.saveFailed(underlying:))`
     var saveOrder: SaveOrder
 
     /// 依訂單編號讀取照片
@@ -43,33 +43,31 @@ struct OrderService: Sendable {
     /// - Throws: 查詢失敗時丟出 `.fetchFailed(underlying:)`
     var fetchOrderPhotos: FetchOrderPhotos
 
-    /// 更新訂單並以傳入照片覆蓋已存照片
+    /// 更新訂單並以傳入照片覆蓋已存照片，訂單不存在時新增
     ///
     /// - Parameters:
     ///   - order: 要更新的訂單與完整照片集合
-    ///   - base: 編輯前讀到的訂單；只比對照片以外的內容
-    /// - Throws: 目前保存的內容和 `base` 不同時丟出 `.conflict(current:)`；查詢失敗時丟出
-    ///   `.storage(.fetchFailed(underlying:))`；儲存失敗時丟出 `.storage(.saveFailed(underlying:))`
+    ///   - base: 編輯前讀到的訂單；不比對，直接以 `order` 覆蓋
+    /// - Throws: 查詢失敗時丟出 `.storage(.fetchFailed(underlying:))`；
+    ///   儲存失敗時丟出 `.storage(.saveFailed(underlying:))`
     var saveOrderPersistingPhotos: SaveOrderPersistingPhotos
 
     /// 只更新訂單狀態，其他內容維持目前保存的值
     ///
     /// - Parameters:
-    ///   - orders: 要更新的訂單與畫面上的狀態；已不存在的訂單略過
+    ///   - orders: 要更新的訂單，不比對畫面上的狀態；已不存在的訂單略過
     ///   - status: 新的狀態；不可以是已合併
     /// - Returns: 更新後的訂單，依傳入的順序；不含照片，也不含已不存在的訂單
-    /// - Throws: 有訂單在畫面不知情時被合併時丟出 `.statusConflict(current:)`，整批都不寫入；
-    ///   查詢或儲存失敗時丟出 `.storage(_:)`
+    /// - Throws: 查詢或儲存失敗時丟出 `.storage(_:)`，整批都不寫入
     var updateStatus: UpdateStatus
 
     /// 只更新一筆訂單的收款狀態，其他內容維持目前保存的值
     ///
     /// - Parameters:
-    ///   - order: 要更新的訂單與畫面上的狀態
+    ///   - order: 要更新的訂單，不比對畫面上的狀態
     ///   - status: 新的收款狀態
     /// - Returns: 更新後的訂單，不含照片；訂單已不存在時為空陣列
-    /// - Throws: 訂單在畫面不知情時被合併時丟出 `.statusConflict(current:)`；
-    ///   查詢或儲存失敗時丟出 `.storage(_:)`
+    /// - Throws: 查詢或儲存失敗時丟出 `.storage(_:)`
     var updateReceiptStatus: UpdateReceiptStatus
 
     /// 刪除指定編號的訂單
@@ -83,10 +81,9 @@ struct OrderService: Sendable {
     ///
     /// - Parameters:
     ///   - newOrder: 合併後要新增的訂單
-    ///   - sources: 計算合併結果時讀到的來源訂單，寫入後標記為已合併
-    /// - Throws: 編號已存在時丟出 `.identifierCollision(id:)`；來源訂單已經改過或刪除時丟出
-    ///   `.mergeSourcesChanged(current:)`；查詢失敗時丟出 `.storage(.fetchFailed(underlying:))`；
-    ///   儲存失敗時丟出 `.storage(.saveFailed(underlying:))`
+    ///   - sources: 來源訂單，寫入後標記為已合併；不比對內容，已不存在的略過
+    /// - Throws: 編號已存在時丟出 `.identifierCollision(id:)`；查詢失敗時丟出
+    ///   `.storage(.fetchFailed(underlying:))`；儲存失敗時丟出 `.storage(.saveFailed(underlying:))`
     var mergeOrders: MergeOrders
 }
 

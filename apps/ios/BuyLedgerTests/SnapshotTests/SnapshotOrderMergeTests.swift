@@ -17,6 +17,7 @@ import UIKit
 @MainActor
 struct SnapshotOrderMergeTests {
 
+    // spectra-scenario: order-row-summary / Charged-amount variant
     /// 驗證合併候選 sheet 有可合併的候選時，依日期分組列出同客戶的訂單，畫面符合基準圖
     ///
     /// - Note: 今日與昨日的候選分屬兩個日期區段

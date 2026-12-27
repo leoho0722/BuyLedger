@@ -165,6 +165,7 @@ struct AppCoordinatorTests {
     // spectra-scenario: order-editor-options / The overview and the orders tab open the editor with the same options
     // spectra-scenario: app-layer-boundaries / A delegated intent reuses one navigation operation
     // spectra-scenario: app-layer-boundaries / A delegated intent reuses one navigation operation / two sources open the form of a new order
+    // spectra-scenario: order-campaign-assignment / A new order from the overview offers the same campaigns as one from the orders tab
     /// 驗證從總覽與訂單分頁新增訂單時，表單的 Store 以同樣的內容建立，選項因此相同
     @Test("從總覽與訂單分頁新增訂單時以同樣的內容建立表單")
     func receive_總覽與訂單分頁新增訂單_以同樣的內容建立表單() {
@@ -222,6 +223,7 @@ struct AppCoordinatorTests {
     }
 
     // spectra-scenario: shared-presentation-store / Selecting a customer
+    // spectra-scenario: navigation-path-integrity / Customer navigation uses the existing search result
     /// 驗證客戶頁選擇客戶後切到訂單分頁並只列出該客戶的訂單，客戶頁留著
     @Test("選擇客戶後切到訂單分頁並只列出該客戶的訂單")
     func receive_客戶頁選擇客戶_列出該客戶的訂單並保留客戶頁() throws {

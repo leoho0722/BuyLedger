@@ -9,6 +9,7 @@ import com.leoho.buyledger.shared.capabilities.LaunchReadiness
 import com.leoho.buyledger.shared.capabilities.LegacyDataState
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -55,6 +56,37 @@ class AppSessionLockTest {
         receive(UnlockFinished(AuthenticationResult.SUCCESS)) { unlocked() }
         assertEquals(listOf(BiometricAuthenticationPurpose.UNLOCK_APP), fixture.authenticator.purposes)
         activate(fixture)
+    }
+
+    /** 驗證資料可用而且鎖住時，驗證成功只解除鎖定、露出主內容，不再讀取帳本 */
+    // spectra-scenario: app-lock / Authentication success only reveals the content
+    @Test
+    fun send_資料可用時驗證成功_只解除鎖定不讀取帳本() = fixture.test(isProtected = true) {
+        // Given
+        val result = CompletableDeferred<AuthenticationResult>()
+        fixture.authenticator.respond = { result.await() }
+        send(Started)
+        deliver(fixture, LaunchReadiness.DataAvailable(LegacyDataState.IMPORTED)) {
+            copy(phase = LaunchPhase.DataAvailable, legacyData = LegacyDataState.IMPORTED)
+        }
+        activate(fixture) {
+            assertTrue(showsLockScreen)
+            whileAuthenticating()
+        }
+        assertEquals(1, fixture.reloadFailedReadsCount)
+
+        // When
+        result.complete(AuthenticationResult.SUCCESS)
+
+        // Then
+        receive(UnlockFinished(AuthenticationResult.SUCCESS)) {
+            val revealed = unlocked()
+            assertFalse(revealed.showsLockScreen)
+            revealed
+        }
+        testScope.testScheduler.runCurrent()
+        assertEquals(1, fixture.reloadFailedReadsCount)
+        assertEquals(emptyList(), fixture.preparer.resolutions)
     }
 
     /** 驗證進入背景上鎖，回到前景要再驗證一次 */

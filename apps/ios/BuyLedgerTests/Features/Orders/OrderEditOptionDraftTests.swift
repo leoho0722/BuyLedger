@@ -16,9 +16,10 @@ import Testing
 ///
 /// - Note: 狀態沒有出現時以時間上限讓測試失敗
 @MainActor
-@Suite(.timeLimit(.minutes(1)))
+@Suite(.timeLimit(.hangLimit))
 struct OrderEditOptionDraftTests {
 
+    // spectra-scenario: order-reconciliation-status / Add a reconciliation status via the alert
     /// 驗證由選擇器新增類別、訂單來源與對帳狀態後寫入主檔並選起，選擇器關閉
     ///
     /// - Throws: 建立或關閉資料庫失敗時丟出錯誤

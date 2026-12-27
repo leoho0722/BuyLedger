@@ -14,6 +14,7 @@ import XCTest
 @MainActor
 final class OrderCategoryPickerUITests: BLUITestCase {
 
+    // spectra-scenario: order-category-filter / Toggling cells and tapping done commits the pending set
     /// 驗證 regular 版面類別選擇器同一列點 3C 與美妝後完成，類別觸發鈕顯示「類別：2 項」，清單列出六筆訂單
     ///
     /// - Throws: 版面不符時由 `XCTSkip` 宣告適用版面

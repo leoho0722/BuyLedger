@@ -1,10 +1,10 @@
-KMP 遷移第 12 個 change (Phase 4 最後一段)，在 `kmp/phase-4-shared-presentation-12` 實作，自 `11` 的 PR 分支頂端切出。合併後 Phase 4 結束，刪除 `09` 至 `12` 的 phase branch，出下一個 3.0.0 build。
+KMP 遷移第 12 個 change (Phase 4 最後一段)，在 `kmp/phase-4-shared-presentation-12` 實作，自 `11` 的 PR 分支頂端切出。合併後 Phase 4 結束，刪除 `09` 至 `12` 的 phase branch，出 3.0.0 的第一個 build，`09` 至 `12` 都在這個 build 確認 (`09` 的 G8)。
 
 **分工**：實作者為主對話；審查者規則同 `01` tasks 開頭，Coordinator 與 TCA 移除加派架構審查；UI 部分依 `ios-hig-ui-ux` skill 檢查。每個提交各自一道審查閘門。
 
 **提交與 PR**：審查與受影響的測試通過後，提交、推送與開 PR 直接進行，不再詢問；CI 與審查都通過後，合併進 `features/kmp-3.0.0` 的 PR 由主對話合併，合併進 `main` 的由使用者決定 (`kmp-migration-governance`「Decisions made on the user's behalf are recorded for later review」)。審查的對象是已提交到分支的版本：審查前先提交 (不推送)，紀錄寫下審查的提交；審查之後的修正與文件改動，由審查者再複查一次差異。代選的決定寫進本目錄的 `decisions.md`。
 
-**task 數超過 15 的理由**：共 21 個。葉節點先行的三組各兩個提交、樞紐一組五個提交 (換 Store、移除 TCA、套 LeoKit、平台實作改 init 注入、其餘改 init 注入並移除 swift-dependencies)，加上 Coordinator 規則的核對、規格盤點、開工前先處理的審查項目、UI 測試種子、文件、驗收、整體審查、回退演練與收尾；Phase 4 的最後一段不宜拆成兩個 build。
+**task 數超過 15 的理由**：共 23 個。葉節點先行的三組各兩個提交、樞紐一組五個提交 (換 Store、移除 TCA、套 LeoKit、平台實作改 init 注入、其餘改 init 注入並移除 swift-dependencies)，加上 Coordinator 規則的核對、規格盤點、開工前先處理的審查項目、UI 測試種子、文件、驗收、整體審查、回退演練、規格同步與收尾；Phase 4 的最後一段不宜拆成兩個 build。
 
 **平行組**：task 依序勾選與提交，撰寫可以平行。共用的父層檔案 (`OrdersFeature.swift`、`RootFeature.swift`、`MoreFeature.swift`)、`Shared/SharedStore/`、字串目錄、介面清單與守門清單只由主對話改，Swift 端依序改接，第 4 組依賴前三組的宿主。Kotlin 的部分不依賴 Swift 端，可以先寫並各自測試，檔案不重疊：
 
@@ -25,8 +25,8 @@ KMP 遷移第 12 個 change (Phase 4 最後一段)，在 `kmp/phase-4-shared-pre
 ## 1. 開工閘門與盤點
 
 - [x] 1.1 依 design「收尾順序與 Phase 4 結束」核對開工條件：`11` 的 PR 已開，CI 與獨立審查都通過；本分支自它的分支頂端切出。`09` 至 `11` 的合併、封存與實機確認都不擋開工，在 7.5 合併前核對。`09` 至 `11` 的 PR 之後又有修正時，併入本分支並重跑受影響的測試。`09` 至 `11` 還沒封存時，`spectra validate 12-migrate-orders-and-app-coordinator` 會警告 REMOVED 或 MODIFIED 找不到目標需求；這時逐一確認標題存在於它們的 delta。驗證：紀錄列出 `11` 的 PR、切出的提交，以及每個 REMOVED 與 MODIFIED 標題所在的規格。
-- [ ] 1.2 [after: 1.1] (閘門通過才開始) 依 design「Presentation 沿用 ios-dev-kit 的 Coordinator，ViewModel 換成 Kotlin Store」逐條核對當時版本的 kit 規則與樣板：差異表的每一列仍成立，沒有漏列的差異；kit 有改動而影響設計時先 `/spectra-ingest`，新增的差異請使用者確認。架構與注入方式都已由使用者決定，不再詢問。驗證：紀錄列出 kit 版本與逐列的核對結果。
-- [ ] 1.3 [after: 1.2] (規則改寫的方向依 1.2 的核對結果) 依 design「規格盤點以需求標題逐份檢查」列出所有描述 Swift 端實作方式的需求並逐條判斷，改寫與移除以 `/spectra-ingest` 補進本 change 的 delta spec；列出 `.claude/rules/` 與 `apps/ios/CLAUDE.md` 中 TCA 規則的刪改候選給使用者勾選；依「葉節點先行，樞紐一次換」的「Store 的粒度」確認「更多」根畫面不需要 Store，寫進對照表。驗證：清單、判斷與對照表寫進紀錄；`spectra validate` 通過；使用者勾選結果寫進紀錄。
+- [x] 1.2 [after: 1.1] (閘門通過才開始) 依 design「Presentation 沿用 ios-dev-kit 的 Coordinator，ViewModel 換成 Kotlin Store」逐條核對當時版本的 kit 規則與樣板：差異表的每一列仍成立，沒有漏列的差異；kit 有改動而影響設計時先 `/spectra-ingest`，新增的差異請使用者確認。架構與注入方式都已由使用者決定，不再詢問。驗證：紀錄列出 kit 版本與逐列的核對結果。
+- [x] 1.3 [after: 1.2] (規則改寫的方向依 1.2 的核對結果) 依 design「規格盤點以需求標題逐份檢查」列出所有描述 Swift 端實作方式的需求並逐條判斷，改寫與移除以 `/spectra-ingest` 補進本 change 的 delta spec；列出 `.claude/rules/` 與 `apps/ios/CLAUDE.md` 中 TCA 規則的刪改候選給使用者勾選；依「葉節點先行，樞紐一次換」的「Store 的粒度」確認「更多」根畫面不需要 Store，寫進對照表。驗證：清單、判斷與對照表寫進紀錄；`spectra validate` 通過；使用者勾選結果寫進紀錄。
   - spectra-exclude: app-layer-boundaries / A component receiving domain-shaped data takes primitives | 元件的介面由編譯期決定，送出的是名稱與各個分類的基本型別，執行時觀察不到
   - spectra-exclude: app-layer-boundaries / The scan detects an introduced violation | 改動守門測試時的突變檢查：放入違規寫法確認失敗後還原，不留在測試裡
   - spectra-exclude: campaign-write-ordering / No unread failure carrier remains | 狀態型別內容的規定，由審查確認；每種失敗都有說明文字由「Silent failure is not possible」的測試驗證
@@ -88,8 +88,86 @@ KMP 遷移第 12 個 change (Phase 4 最後一段)，在 `kmp/phase-4-shared-pre
 
 ## 7. 文件、驗收與收尾
 
-- [ ] 7.1 [after: 6.5] (文件寫最終狀態) 依 1.3 使用者勾選的結果改寫或刪除 `.claude/rules/` 與 `apps/ios/CLAUDE.md` 的 TCA 規則，加入「和 kit 的 Coordinator 規則不同的地方」(design 的差異表)，把 `@Dependency`、`withDependencies` 與固定時間 trait 的規則改寫成 init 注入，核對「過渡例外」各項並刪除已完成的，更新 `apps/ios/README.md` (架構、專案結構、測試方式)、root `README.md` (遷移進度)、`shared/CLAUDE.md` (啟動準備與 `LegacyDataState`，核對 `09` 寫的目的地詞彙)。依 root `CLAUDE.md`「文件同步」逐列檢查 `git status --short`。驗證：主對話內容審查；`grep -rn "TestStore\|ComposableArchitecture" .claude/rules apps/ios/CLAUDE.md` 只剩使用者決定保留的條目。
+- [x] 7.1 [after: 6.5] (文件寫最終狀態) 依 1.3 使用者勾選的結果改寫或刪除 `.claude/rules/` 與 `apps/ios/CLAUDE.md` 的 TCA 規則，寫明 `ios-dev-kit` 只用於程式風格與 Swift 語法 (使用者決定 (2026-12-26)，不列差異)，把 `@Dependency`、`withDependencies` 與固定時間 trait 的規則改寫成 init 注入，核對「過渡例外」各項並刪除已完成的，更新 `apps/ios/README.md` (架構、專案結構、測試方式)、root `README.md` (遷移進度)、`shared/CLAUDE.md` (啟動準備與 `LegacyDataState`，核對 `09` 寫的目的地詞彙)。依 root `CLAUDE.md`「文件同步」逐列檢查 `git status --short`。驗證：主對話內容審查；`grep -rn "TestStore\|ComposableArchitecture" .claude/rules apps/ios/CLAUDE.md` 只剩使用者決定保留的條目。
 - [x] 7.2 [after: 7.1] (驗收在文件完成後的最終狀態上跑) 主對話跑全部 iOS 單元測試、snapshot、受影響的 UI 測試類別 (訂單、Root 與更多的導覽、App 鎖、資料庫失敗與復原、資料遷移狀態頁，類別名稱列在紀錄；上次 0 失敗之後沒有再改到的不重跑)、以 Tab 鍵切換訂單編輯與報價的欄位、`cd shared && ./gradlew check`，以及 iOS 的 Release 建置 (測試都以 Debug 執行，`#if DEBUG` 以外引用到除錯程式碼時只有 Release 會失敗)。驗證：全部 0 失敗且執行數大於 0。
-- [ ] 7.3 [after: 7.2] (審查最終的整體 diff) 審查本 change 的整體 diff (分工見本檔開頭，含架構審查)。驗證：審查結果與取捨寫進紀錄。
+- [x] 7.3 [after: 7.2] (審查最終的整體 diff) 審查本 change 的整體 diff (分工見本檔開頭，含架構審查)。驗證：審查結果與取捨寫進紀錄。
 - [x] 7.4 [after: 7.3] (候選 build 的內容已定，出 build 前先確認回退可用) 在 iPhone 17 模擬器以凍結的 2.7.0 演練回退：以 2.7.0 最新的 build tag (`ios-v2.7.0-b<build>`，425 以後；424 沒有重新推斷主要來源的修正，不可使用) 建出的 build 建立資料 → 覆蓋安裝候選 build，經 Kotlin 的訂單畫面寫入新增、修改 (含照片)、合併、刪除各至少一筆，並在一次寫入後立刻強制結束 → 覆蓋安裝回 2.7.0，確認落地後訂單、開團、主檔與照片和候選 build 最後的內容相同 → 再覆蓋安裝候選 build，確認重新切換。在 scratchpad 的 worktree 建 2.7.0；只用模擬器，不裝到實機。驗證：四個步驟的筆數、控制總額與照片雜湊寫進紀錄；任何一步失敗時先修本 change，不出 build。
-- [ ] 7.5 [after: 7.4] (依固定收尾順序) 依 design「收尾順序與 Phase 4 結束」：開 PR (實作與版號、build 號改動，描述寫明要先合併 `11` 的 PR) → 核對合併條件：`09` 至 `11` 已合併並封存，`spectra validate 12-migrate-orders-and-app-coordinator` 不再警告找不到目標需求；使用者已實機確認 `11` 的 build，狀態頁沒有不符；實機的按鍵量測通過 (安裝前先取得使用者同意)；在 App Store Connect 查 2.7.0 與前一個 3.0.0 build 的 TestFlight 到期日，早於本 change 預定出 build 日加 14 天的，依 `kmp-migration-governance`「Every rollback target build stays installable」先重新上傳 → CI 通過後由主對話合併進 feature branch → 使用者做 Finder 本機備份 → 從 feature branch 出 3.0.0 的下一個 build，使用者確認後上傳並標 tag → 使用者實機確認五個分頁 → 在短命分支 archive 並開 PR，由主對話合併，刪除 `09` 至 `12` 的 phase branch。驗證：紀錄寫明每項合併條件的結果與兩個回退目標的到期日；PR 的 CI 通過；使用者實機確認 (使用者回報)；`git branch -r` 不再有 `kmp/phase-4-` 開頭的分支。
+- [ ] 7.5 [after: 7.4, 7.6, 7.7] (依固定收尾順序) 依 design「收尾順序與 Phase 4 結束」，分成合併前與合併後兩段。
+  - `09` 合併之前：開 PR (描述寫明要先合併 `11` 的 PR)；實機的按鍵量測通過 (安裝前先取得使用者同意)；在 App Store Connect 查 2.7.0 與 2.8.0 的 TestFlight 到期日，早於預定出 build 日加 14 天的，依 `kmp-migration-governance`「Every rollback target build stays installable」先重新上傳；執行 `git fetch --tags`，把三個 target 的版號改為 3.0.0、build 號改為所有 build tag 中最大的加 1；依序併入 feature branch 與 `09` 至 `11` 的分支，CI 通過。這時本 change 的 PR 只差「前一個 PR 已合併」。
+  - `09` 至 `11` 合併之後：確認併入 feature branch 不改變檔案樹，由主對話合併 → 使用者做 Finder 本機備份，主對話依 `kmp-migration-governance`「A device backup precedes every build that changes the data flow」與 `apps/ios/README.md`「3. 確認備份可用」取出兩個資料庫、照片目錄與狀態檔，確認兩個資料庫打得開、`primaryStore` 是 `shared`，記下訂單筆數；使用者安裝前先截圖總覽與資料遷移狀態頁 → 從 feature branch 出 build，使用者確認後上傳並標 tag → 使用者一次確認下列項目 → `09` 至 `12` 依序在短命分支 archive 並開 PR，由主對話合併，刪除 `09` 至 `12` 的 phase branch。
+  - 使用者確認的項目：
+    - 安裝後先看內容：訂單與開團的筆數、總覽的金額和安裝前的截圖相同。
+    - 五個分頁都正常；一輪完整代購 (開團、接單、對帳)，含新增與更換照片、改狀態、合併訂單與刪除訂單；改過的訂單重新開啟後，金額與照片和輸入的相同。
+    - `09` 的 11.14 (客戶頁與跳到訂單搜尋)；`10` 的 3.2 (報價各金額欄的輸入手感) 與六個畫面；`11` 的主檔與開團，含行事曆提醒。
+    - 訂單、開團與主檔各至少改過一筆；狀態頁的寫入次數隨之增加，最後一次修改之後的比對相同，而且每一次比對都沒有不符。
+    - App 鎖：驗證途中切到別的 App 再回來並取消，仍然可以重新驗證 (D29)。
+    - VoiceOver (可略過，略過時寫進紀錄)：開團的存檔連續失敗兩次時有沒有再唸一次原因 (`11`)。
+  - 驗證：紀錄寫明每項合併條件的結果、兩個回退目標的到期日、備份日期、兩個資料庫的訂單筆數與狀態檔的主要來源；上傳腳本以 0 結束，遠端看得到 tag，TestFlight 顯示可以安裝；PR 的 CI 通過；上列項目逐項有使用者的回報；封存前 `spectra validate` 不再警告找不到目標需求；`git branch -r` 不再有 `kmp/phase-4-` 開頭的分支。
+- [x] 7.6 [after: 7.3] (2.8.0 是切換後唯一的回退目標，出 build 前先確認可以裝回；和 7.4 用同一台模擬器，依序執行) 在 iPhone 17 模擬器演練：以 2.8.0 的 build tag (`ios-v2.8.0-b<build>`) 建出的 build 建立資料 → 覆蓋安裝候選 build，經 Kotlin 的畫面寫入新增、修改 (含照片)、合併、刪除、開團與主檔各至少一筆 → 覆蓋安裝回 2.8.0，確認內容相同並再新增一筆 → 再覆蓋安裝候選 build，確認內容相同而且狀態頁沒有不符。只用模擬器。驗證：每一步的筆數、控制總額與照片雜湊寫進紀錄；任何一步失敗時先修本 change，不合併，也不出 build。合併前 2.8.0 又出了新的 build 時，以新的 tag 重做一次。
+- [x] 7.7 [after: 7.3] (審查指出 1.3 的盤點沒有逐條清單，補做後才知道哪些條文過時) 依 design「規格盤點以需求標題逐份檢查」逐條判斷描述 Swift 端實作方式的需求，寫成 `spec-inventory.md`；過時的條文在本 change 的 delta 改寫或移除，`13` 至 `15` 的 delta 有同一條時一起改；每個情境對到驗證它的測試並加上標記，沒有測試的補上，不屬於測試範圍的列在下面。驗證：暫存目錄依序封存 `09` 至 `14` 都成功；`spectra validate 12-migrate-orders-and-app-coordinator` 通過；`spectra coverage` 沒有缺口，D94 的一項除外；補上的測試與受影響的 snapshot 0 失敗。
+  - 改寫的需求：
+    - `app-layer-boundaries`：「A store-bound view only receives its own feature's store」、「Core and Shared do not reference Feature types」、「The iOS app does not depend on TCA」
+    - `app-localization`：「Date section titles follow the time zone that grouped them and the order timestamp follows the environment's time zone」、「Language preference persistence」、「Language selection in Settings」、「Root navigation titles follow the selected App language」
+    - `app-lock`：「Locking and unlocking do not drive data loading」
+    - `color-system-foundation`：「The app does not force a global tint」
+    - `condition-readability`：「Refactoring preserves existing behavior」、「Targeted multi-clause conditions use named rule boundaries」
+    - `control-interaction-feedback`：「Custom controls express disabled state visually」
+    - `control-touch-target`：「Tappable controls provide a 44 point minimum hit region」
+    - `design-system-color-contrast`：「Semantic tones expose separate text and graphic colors」
+    - `financial-formula-parity`：「A fixture subject without a Swift comparison keeps its cases」、「Fixture cases cover the boundaries of every subject」、「Fixtures express decimal values as canonical decimal strings」、「Parity fixtures are recorded from the current Swift implementation」
+    - `gesture-and-target-affordance`：「Filter chips meet the minimum hit region through a shared component」
+    - `honest-state-feedback`：「Load failure is surfaced with a reason and a recovery path」、「Total data-layer failure is surfaced at launch rather than silently absorbed」
+    - `interface-consistency`：「Status colors match the meaning of the status」
+    - `keyboard-dismissal-paths`：「Keyboard dismissal does not intercept touches globally」
+    - `kmp-shared-module`：「Domain values and formulas live in separate modules」、「Shared formulas take calendar and time zone as input」
+    - `leokit-adoption`：「Components without a LeoKit counterpart stay in the app design system」
+    - `lookup-management`：「Payment method editing via the editor sheet」
+    - `navigation-path-integrity`：「Order filtering preserves only a matching destination」
+    - `option-picker`：「Add-option flows are preserved across platforms」
+    - `order-campaign-assignment`：「The order editor selects from existing campaigns only」
+    - `order-category-assignment`：「Renaming a category cascades into order category lists」
+    - `order-category-filter`：「Category filter is presented as a trigger button with a searchable picker sheet」、「Category options are grouped by campaign activity」
+    - `order-editor-options`：「The order editor receives its option lists when it is created」
+    - `order-payment-receipt-status`：「Every order carries a payment receipt status」
+    - `order-photo-attachments`：「Imported photos are normalized before storage」、「Photos persist with the order」、「View attached photos full screen」
+    - `order-reconciliation-status`：「Selecting and adding a reconciliation status during order editing」
+    - `order-row-summary`：「The order row has a status variant and a charged-amount variant」
+    - `order-write-integrity`：「A failed write leaves nothing behind for later writes」、「Concurrent writes to the same entity are serialized through one database」
+    - `persistence-error-contract`：「Currency metadata preserves cache and API error categories」、「Domain persistence errors preserve semantic failures」、「Persistence boundaries use complete typed throws contracts」、「Store quarantine uses a separate typed recovery error」、「Typed error conversion preserves existing data safety behavior」
+    - `primary-store-switch`：「A shared database that cannot be opened blocks the normal interface」、「Every ledger write passes through one ledger writer」、「The primary store is fixed by a build constant」
+    - `shadow-dual-write`：「Divergence is detected per write and by a daily checksum comparison」
+    - `shared-presentation-store`：「A shared store lives as long as the element that presents it」、「Resident shared stores exist only while the ledger is ready」、「Store outputs are kept until they are taken」、「Swift reaches a shared store only through a non-generic facade」
+    - `sheet-nested-presentation`：「Present media viewers as full-screen modals」、「Preserve top-level single-sheet picker presentation」
+    - `swift-export-interop`：「Long-lived shared work ends through an explicit call」、「Swift-facing APIs carry no generic type parameters」、「Values from shared calls update UI state on the main actor」
+    - `system-component-preference`：「Deliberately retained hand-built structures provide the behaviors they forgo」、「Replaced components restore the behaviors their hand-built versions lacked」
+    - `test-guard-effectiveness`：「Editor form snapshots exclude system date pickers and compare one reference image」
+    - `ui-test-element-identity`：「Identifier coverage categories」、「Accessibility identifier is the sole locator for UI tests」、「Identifiers for dynamic collections」
+    - `ui-test-launch-harness`：「Deterministic data seeding by profile」、「Environment injection for time, locale, and identifiers」、「External dependency doubles in UI test mode」、「Test isolation between launches」、「UI test mode activation」
+    - `ui-test-support-layer`：「Page object contract」
+  - 移除的需求：`leokit-adoption`「Each feature moves to the shared store before it adopts LeoKit」、`order-photo-attachments`「Existing stores migrate with empty photo lists」
+  - spectra-exclude: color-system-foundation / System components keep the default accent behavior | 不套用全域 tint 是根畫面沒有寫 tint 修飾、強調色資源檔沒有色值的固定設定，沒有輸入或分支決定它，執行時也只是系統元件的預設外觀，屬於固定樣式與程式碼結構
+  - spectra-exclude: control-interaction-feedback / Enabled button is unaffected | 啟用與按下的外觀都是 LeoKit 套件內的固定樣式，App 沒有自己的實作或分支
+  - spectra-exclude: control-touch-target / Enlarged hit region does not alter layout | 情境比較的是放大命中區之前與之後的版面，放大之前的版面已不存在，測試執行時沒有可以對照的一方
+  - spectra-exclude: design-system-color-contrast / Status pill draws text and dot from different tracks | 固定樣式：BLStatusPill 直接寫明文字用 onSurface、圓點用 indicator、底色用 background，沒有分支決定用哪一軌，單元測試也讀不到 SwiftUI 畫面各部分用的顏色
+  - spectra-exclude: design-system-color-contrast / Text on a filled background uses the on-indicator track | 撰寫規則：目前正式程式沒有任何地方在 indicator 實心底色上畫文字，執行時沒有可觀察的對象
+  - spectra-exclude: design-system-color-contrast / Combined foreground accessor is gone | 程式碼結構與編譯期保證：BLTone 已沒有合併的前景色屬性，任何殘留的呼叫都無法編譯，測試執行時觀察不到
+  - spectra-exclude: financial-formula-parity / Reviewing fixture coverage | 人工覆核規則：對照檔的案例是否涵蓋清單上的每個邊界，要由審查者比對案例內容與條文，程式執行時沒有這個輸出
+  - spectra-exclude: interface-consistency / The status color has a single source | 規定的是呼叫端不可以自己寫狀態與顏色的對應，屬於程式碼結構，執行時只看得到顏色、分不出由哪裡取得，由審查確認
+  - spectra-exclude: interface-consistency / Adding a status forces the track to be updated | 由沒有 default 的完整 switch 在編譯期保證，漏掉新狀態時 App 無法編譯，測試沒有機會執行
+  - spectra-exclude: leokit-adoption / A color used only by an adopted feature | 驗的是顏色的宣告與資源已從原始碼刪除：仍有引用時編譯就會失敗，沒有引用時執行期沒有任何輸出可以觀察，09 的 task 10.2 也以搜尋結果確認並排除
+  - spectra-exclude: order-write-integrity / Reintroducing a shared context is caught | 這是變異檢查：要先把正式程式改成共用同一個 context，再看守護測試是否失敗，一般的測試執行觀察不到
+  - spectra-exclude: persistence-error-contract / A persistence-only service exposes the persistence error type | THEN 說的是函式簽名宣告的錯誤型別，由編譯器在編譯期檢查
+  - spectra-exclude: system-component-preference / Order sections are built lazily | 延後建立由系統 List 負責，App 只選用這個容器，沒有分支、輸入或計算
+  - spectra-exclude: system-component-preference / Accepted losses remain out of scope | THEN 規定審查時如何看待已接受的取捨 (不當成缺陷)，是給審查者的判斷規則，測試執行時沒有對應的行為可以觀察
+  - spectra-exclude: system-component-preference / Search presentation restores its full behavior set | 取消鍵、搜尋樣式的 Return 鍵與聽寫都由系統搜尋欄提供，常駐顯示是共用修飾器裡一個寫死的顯示模式參數，App 沒有分支或輸入決定它們
+  - spectra-exclude: system-component-preference / Settings rows restore press feedback | 按下時的醒目提示與右側箭頭是系統清單與導覽連結的固定樣式，App 沒有分支或輸入決定它們
+  - spectra-exclude: test-guard-effectiveness / Batch snapshot run passes at any time of day | 規定的是快照的組成方式與整批重跑的結果，單一測試的斷言觀察不到執行時刻，也觀察不到有沒有單獨重跑
+  - spectra-exclude: ui-test-support-layer / Screen readiness is uniform | 編譯期與測試碼結構的規定：共用協定要求每個 Page Object 提供根 identifier，等待就緒也只有協定擴充裡的一份實作，沒有任何 Page Object 另寫
+  - spectra-exclude: ui-test-support-layer / Tests read as flows | 撰寫 UI 測試的規則：測試檔裡有沒有直接查詢元素是原始碼的寫法，執行結果看不出差別，由審查確認
+  - spectra-exclude: ui-test-support-layer / Entering a root destination has one shape | 撰寫 UI 測試的規則：不同資料夾的測試是否都走同一個進入點是原始碼的寫法，執行時觀察不到，由審查確認
+  - spectra-exclude: ui-test-support-layer / A Given step chains page object calls in a private helper | 撰寫 UI 測試的規則：前置步驟的 private helper 是否只串接 Page Object 呼叫、沒有重寫切分頁與等待，是原始碼的寫法，執行時觀察不到，由審查確認
+  - spectra-exclude: control-touch-target / Enlarged hit region does not alter layout / measured controls | 放大之前的尺寸是歷史量測值，現在沒有可以對照的版面
+  - spectra-exclude: gesture-and-target-affordance / Each chip is independently tappable / measured chips before consolidation | 統一元件之前的尺寸是歷史量測值，現在沒有可以對照的版面
+  - spectra-exclude: order-photo-attachments / Swiping navigates between photos in stored order / swipe boundaries | 換頁與停在第一張、最後一張都由系統的分頁捲動提供，App 只決定照片的順序，順序由同一情境的 UI 測試驗證
+  - spectra-exclude: persistence-error-contract / A persistence-only service exposes the persistence error type / Fetching orders through the service | 函式簽名宣告的錯誤型別由編譯器檢查
+  - spectra-exclude: test-guard-effectiveness / Batch snapshot run passes at any time of day / editor sections and how each is guarded | 列出各區段由哪一種測試守護，是撰寫測試的規定，由審查確認

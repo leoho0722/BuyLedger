@@ -264,7 +264,7 @@ struct AISummaryServiceTests {
     ///
     /// - Throws: 串流丟出錯誤時，由消費 task 的結果丟出
     /// - Note: 回應只送出到第一段文字，連線維持開啟，所以只有取消能讓串流結束
-    @Test(.timeLimit(.minutes(1)))
+    @Test(.timeLimit(.hangLimit))
     func streamSummary_收到第一段後取消消費_保留已收內容並正常結束() async throws {
         // Given
         let token = "summary-stream-cancelled"

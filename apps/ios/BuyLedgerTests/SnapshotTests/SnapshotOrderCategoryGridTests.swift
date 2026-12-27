@@ -135,6 +135,7 @@ struct SnapshotOrderCategoryGridTests {
         assertSnapshot(of: view, as: .image(drawHierarchyInKeyWindow: true))
     }
 
+    // spectra-scenario: order-category-filter / Picker sheet seeds the pending set and marks selected cells
     /// 驗證深色外觀與最大字級時，寬版類別選擇器的搜尋列、全部列、組標題與類別格都看得到，畫面符合基準圖
     ///
     /// - Parameter variant: 要驗證的外觀與字級

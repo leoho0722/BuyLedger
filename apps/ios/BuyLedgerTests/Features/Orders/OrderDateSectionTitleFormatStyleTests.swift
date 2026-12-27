@@ -53,6 +53,7 @@ struct OrderDateSectionTitleFormatStyleTests {
         #expect((sameYear + otherYear).unicodeScalars.allSatisfy { !$0.properties.isIdeographic })
     }
 
+    // spectra-scenario: app-localization / An order near midnight is titled with the day it is grouped under
     /// 驗證當天的起始時刻以分組採用的時區換算成日期，不使用裝置的時區
     @Test("日期以分組採用的時區換算")
     func format_不同時區_顯示該時區的日期() {

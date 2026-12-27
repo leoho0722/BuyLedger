@@ -11,6 +11,8 @@ import XCTest
 @MainActor
 final class AppLockUITests: BLUITestCase {
 
+    // spectra-scenario: ui-test-launch-harness / Authentication never prompts and its outcome is selectable
+    // spectra-scenario: ui-test-launch-harness / The locked launch state is reachable directly
     /// 驗證生物辨識替身失敗時，點重新驗證後，重試產生新的失敗結果，且仍停留在鎖定畫面
     ///
     /// - Throws: 失敗訊息不存在、重試未進入執行中或重試結果未重新出現時丟出測試錯誤
@@ -49,6 +51,7 @@ final class AppLockUITests: BLUITestCase {
         try BLUITestConfigurationUITestSupport.assertNoSystemPrompt(in: app)
     }
 
+    // spectra-scenario: ui-test-launch-harness / Authentication never prompts and its outcome is selectable
     /// 驗證 App 鎖定已啟用且生物辨識替身成功時，冷啟動後自動解鎖，顯示一般內容
     ///
     /// - Throws: App 未能啟動、總覽頁未就緒或出現系統層級彈窗時丟出測試錯誤

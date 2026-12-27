@@ -2986,12 +2986,20 @@
                 "{\"id\":\"c2\",\"name\":\"Summer\",\"openDate\":1774972800000,\"closeDate\":null,\"status\":\"ongoing\",\"settledDate\":null,\"notes\":\"\"}"
               ]
             }
+          },
+          {
+            "photos" : {
+              "sha256" : [
+                "317900802a901f2f7bcc8ccf0e4b0d5c0b72b6c13d76f90348e2d4db1085277f",
+                "0d93d25b131533c7de704b0f2ee202fe682cfc64be4044fc4b61cbfea15b2a42"
+              ]
+            }
           }
         ],
         "snapshot" : [
           "{\"id\":\"c1\",\"name\":\" Summer \",\"openDate\":1774972800000,\"closeDate\":null,\"status\":\"ongoing\",\"settledDate\":null,\"notes\":\"renamed\"}",
           "{\"id\":\"c2\",\"name\":\"Summer\",\"openDate\":1774972800000,\"closeDate\":null,\"status\":\"ongoing\",\"settledDate\":null,\"notes\":\"\"}",
-          "{\"id\":\"A0001\",\"customerName\":\"Amy\",\"customerInitials\":\"AM\",\"customerTier\":\"regular\",\"status\":\"confirmed\",\"currency\":\"TWD\",\"date\":1776225600000,\"items\":[],\"itemCost\":\"0\",\"domesticShipping\":\"0\",\"internationalShipping\":\"0\",\"foreignDomesticShipping\":\"0\",\"chargedAmount\":\"0\",\"cardlessDeductionAmount\":\"0\",\"cardlessSupplementAmount\":\"0\",\"orderSource\":\"Shop\",\"categories\":[],\"paymentMethod\":\"Cash\",\"notes\":\"\",\"reconciliationStatus\":\"\",\"campaignNames\":[\"Summer\",\"Autumn\"],\"paymentReceiptStatus\":\"pending\",\"photos\":[],\"mergedSourceIds\":[],\"feeEntries\":[]}",
+          "{\"id\":\"A0001\",\"customerName\":\"Amy\",\"customerInitials\":\"AM\",\"customerTier\":\"regular\",\"status\":\"confirmed\",\"currency\":\"TWD\",\"date\":1776225600000,\"items\":[],\"itemCost\":\"0\",\"domesticShipping\":\"0\",\"internationalShipping\":\"0\",\"foreignDomesticShipping\":\"0\",\"chargedAmount\":\"0\",\"cardlessDeductionAmount\":\"0\",\"cardlessSupplementAmount\":\"0\",\"orderSource\":\"Shop\",\"categories\":[],\"paymentMethod\":\"Cash\",\"notes\":\"\",\"reconciliationStatus\":\"\",\"campaignNames\":[\"Summer\",\"Autumn\"],\"paymentReceiptStatus\":\"pending\",\"photos\":[\"317900802a901f2f7bcc8ccf0e4b0d5c0b72b6c13d76f90348e2d4db1085277f\",\"0d93d25b131533c7de704b0f2ee202fe682cfc64be4044fc4b61cbfea15b2a42\"],\"mergedSourceIds\":[],\"feeEntries\":[]}",
           "{\"id\":\"A0002\",\"customerName\":\"Amy\",\"customerInitials\":\"AM\",\"customerTier\":\"regular\",\"status\":\"confirmed\",\"currency\":\"TWD\",\"date\":1776225600000,\"items\":[],\"itemCost\":\"0\",\"domesticShipping\":\"0\",\"internationalShipping\":\"0\",\"foreignDomesticShipping\":\"0\",\"chargedAmount\":\"0\",\"cardlessDeductionAmount\":\"0\",\"cardlessSupplementAmount\":\"0\",\"orderSource\":\"Shop\",\"categories\":[],\"paymentMethod\":\"Cash\",\"notes\":\"\",\"reconciliationStatus\":\"\",\"campaignNames\":[\"Summer\",\"Summer\"],\"paymentReceiptStatus\":\"pending\",\"photos\":[],\"mergedSourceIds\":[],\"feeEntries\":[]}",
           "{\"id\":\"A0003\",\"customerName\":\"Amy\",\"customerInitials\":\"AM\",\"customerTier\":\"regular\",\"status\":\"confirmed\",\"currency\":\"TWD\",\"date\":1776225600000,\"items\":[],\"itemCost\":\"0\",\"domesticShipping\":\"0\",\"internationalShipping\":\"0\",\"foreignDomesticShipping\":\"0\",\"chargedAmount\":\"0\",\"cardlessDeductionAmount\":\"0\",\"cardlessSupplementAmount\":\"0\",\"orderSource\":\"Shop\",\"categories\":[],\"paymentMethod\":\"Cash\",\"notes\":\"\",\"reconciliationStatus\":\"\",\"campaignNames\":[\"Spring sale\"],\"paymentReceiptStatus\":\"pending\",\"photos\":[],\"mergedSourceIds\":[],\"feeEntries\":[]}"
         ]
@@ -3065,7 +3073,8 @@
               "paymentMethod" : "Cash",
               "paymentReceiptStatus" : "pending",
               "photos" : [
-
+                "cGhvdG8gQQ==",
+                "cGhvdG8gQg=="
               ],
               "reconciliationStatus" : "",
               "status" : "confirmed"
@@ -3182,6 +3191,11 @@
           {
             "fetchCampaigns" : {
 
+            }
+          },
+          {
+            "fetchOrderPhotos" : {
+              "id" : "A0001"
             }
           }
         ]
@@ -4459,12 +4473,20 @@
                 ]
               }
             }
+          },
+          {
+            "photos" : {
+              "sha256" : [
+                "317900802a901f2f7bcc8ccf0e4b0d5c0b72b6c13d76f90348e2d4db1085277f",
+                "0d93d25b131533c7de704b0f2ee202fe682cfc64be4044fc4b61cbfea15b2a42"
+              ]
+            }
           }
         ],
         "snapshot" : [
           "{\"name\":\"Cups\"}",
           "{\"name\":\"Green tea\"}",
-          "{\"id\":\"A0001\",\"customerName\":\"Amy\",\"customerInitials\":\"AM\",\"customerTier\":\"regular\",\"status\":\"confirmed\",\"currency\":\"TWD\",\"date\":1776225600000,\"items\":[],\"itemCost\":\"0\",\"domesticShipping\":\"0\",\"internationalShipping\":\"0\",\"foreignDomesticShipping\":\"0\",\"chargedAmount\":\"0\",\"cardlessDeductionAmount\":\"0\",\"cardlessSupplementAmount\":\"0\",\"orderSource\":\"Shop\",\"categories\":[\"Cups\",\"Green tea\"],\"paymentMethod\":\"Cash\",\"notes\":\"\",\"reconciliationStatus\":\"\",\"campaignNames\":[],\"paymentReceiptStatus\":\"pending\",\"photos\":[],\"mergedSourceIds\":[],\"feeEntries\":[]}",
+          "{\"id\":\"A0001\",\"customerName\":\"Amy\",\"customerInitials\":\"AM\",\"customerTier\":\"regular\",\"status\":\"confirmed\",\"currency\":\"TWD\",\"date\":1776225600000,\"items\":[],\"itemCost\":\"0\",\"domesticShipping\":\"0\",\"internationalShipping\":\"0\",\"foreignDomesticShipping\":\"0\",\"chargedAmount\":\"0\",\"cardlessDeductionAmount\":\"0\",\"cardlessSupplementAmount\":\"0\",\"orderSource\":\"Shop\",\"categories\":[\"Cups\",\"Green tea\"],\"paymentMethod\":\"Cash\",\"notes\":\"\",\"reconciliationStatus\":\"\",\"campaignNames\":[],\"paymentReceiptStatus\":\"pending\",\"photos\":[\"317900802a901f2f7bcc8ccf0e4b0d5c0b72b6c13d76f90348e2d4db1085277f\",\"0d93d25b131533c7de704b0f2ee202fe682cfc64be4044fc4b61cbfea15b2a42\"],\"mergedSourceIds\":[],\"feeEntries\":[]}",
           "{\"id\":\"A0002\",\"customerName\":\"Amy\",\"customerInitials\":\"AM\",\"customerTier\":\"regular\",\"status\":\"confirmed\",\"currency\":\"TWD\",\"date\":1776225600000,\"items\":[],\"itemCost\":\"0\",\"domesticShipping\":\"0\",\"internationalShipping\":\"0\",\"foreignDomesticShipping\":\"0\",\"chargedAmount\":\"0\",\"cardlessDeductionAmount\":\"0\",\"cardlessSupplementAmount\":\"0\",\"orderSource\":\"Shop\",\"categories\":[\"Cups\"],\"paymentMethod\":\"Cash\",\"notes\":\"\",\"reconciliationStatus\":\"\",\"campaignNames\":[],\"paymentReceiptStatus\":\"pending\",\"photos\":[],\"mergedSourceIds\":[],\"feeEntries\":[]}",
           "{\"id\":\"A0003\",\"customerName\":\"Amy\",\"customerInitials\":\"AM\",\"customerTier\":\"regular\",\"status\":\"confirmed\",\"currency\":\"TWD\",\"date\":1776225600000,\"items\":[],\"itemCost\":\"0\",\"domesticShipping\":\"0\",\"internationalShipping\":\"0\",\"foreignDomesticShipping\":\"0\",\"chargedAmount\":\"0\",\"cardlessDeductionAmount\":\"0\",\"cardlessSupplementAmount\":\"0\",\"orderSource\":\"Shop\",\"categories\":[\"Tea pot\"],\"paymentMethod\":\"Cash\",\"notes\":\"\",\"reconciliationStatus\":\"\",\"campaignNames\":[],\"paymentReceiptStatus\":\"pending\",\"photos\":[],\"mergedSourceIds\":[],\"feeEntries\":[]}"
         ]
@@ -4522,7 +4544,8 @@
               "paymentMethod" : "Cash",
               "paymentReceiptStatus" : "pending",
               "photos" : [
-
+                "cGhvdG8gQQ==",
+                "cGhvdG8gQg=="
               ],
               "reconciliationStatus" : "",
               "status" : "confirmed"
@@ -4626,6 +4649,11 @@
               "kind" : "category",
               "newName" : " Green tea ",
               "oldName" : "Tea"
+            }
+          },
+          {
+            "fetchOrderPhotos" : {
+              "id" : "A0001"
             }
           }
         ]
@@ -4905,11 +4933,19 @@
                 ]
               }
             }
+          },
+          {
+            "photos" : {
+              "sha256" : [
+                "317900802a901f2f7bcc8ccf0e4b0d5c0b72b6c13d76f90348e2d4db1085277f",
+                "0d93d25b131533c7de704b0f2ee202fe682cfc64be4044fc4b61cbfea15b2a42"
+              ]
+            }
           }
         ],
         "snapshot" : [
           "{\"name\":\"Done\"}",
-          "{\"id\":\"A0001\",\"customerName\":\"Amy\",\"customerInitials\":\"AM\",\"customerTier\":\"regular\",\"status\":\"confirmed\",\"currency\":\"TWD\",\"date\":1776225600000,\"items\":[],\"itemCost\":\"0\",\"domesticShipping\":\"0\",\"internationalShipping\":\"0\",\"foreignDomesticShipping\":\"0\",\"chargedAmount\":\"0\",\"cardlessDeductionAmount\":\"0\",\"cardlessSupplementAmount\":\"0\",\"orderSource\":\"Shop\",\"categories\":[],\"paymentMethod\":\"Cash\",\"notes\":\"\",\"reconciliationStatus\":\"Done\",\"campaignNames\":[],\"paymentReceiptStatus\":\"pending\",\"photos\":[],\"mergedSourceIds\":[],\"feeEntries\":[]}",
+          "{\"id\":\"A0001\",\"customerName\":\"Amy\",\"customerInitials\":\"AM\",\"customerTier\":\"regular\",\"status\":\"confirmed\",\"currency\":\"TWD\",\"date\":1776225600000,\"items\":[],\"itemCost\":\"0\",\"domesticShipping\":\"0\",\"internationalShipping\":\"0\",\"foreignDomesticShipping\":\"0\",\"chargedAmount\":\"0\",\"cardlessDeductionAmount\":\"0\",\"cardlessSupplementAmount\":\"0\",\"orderSource\":\"Shop\",\"categories\":[],\"paymentMethod\":\"Cash\",\"notes\":\"\",\"reconciliationStatus\":\"Done\",\"campaignNames\":[],\"paymentReceiptStatus\":\"pending\",\"photos\":[\"317900802a901f2f7bcc8ccf0e4b0d5c0b72b6c13d76f90348e2d4db1085277f\",\"0d93d25b131533c7de704b0f2ee202fe682cfc64be4044fc4b61cbfea15b2a42\"],\"mergedSourceIds\":[],\"feeEntries\":[]}",
           "{\"id\":\"A0002\",\"customerName\":\"Amy\",\"customerInitials\":\"AM\",\"customerTier\":\"regular\",\"status\":\"confirmed\",\"currency\":\"TWD\",\"date\":1776225600000,\"items\":[],\"itemCost\":\"0\",\"domesticShipping\":\"0\",\"internationalShipping\":\"0\",\"foreignDomesticShipping\":\"0\",\"chargedAmount\":\"0\",\"cardlessDeductionAmount\":\"0\",\"cardlessSupplementAmount\":\"0\",\"orderSource\":\"Shop\",\"categories\":[],\"paymentMethod\":\"Cash\",\"notes\":\"\",\"reconciliationStatus\":\"Done\",\"campaignNames\":[],\"paymentReceiptStatus\":\"pending\",\"photos\":[],\"mergedSourceIds\":[],\"feeEntries\":[]}",
           "{\"id\":\"A0003\",\"customerName\":\"Amy\",\"customerInitials\":\"AM\",\"customerTier\":\"regular\",\"status\":\"confirmed\",\"currency\":\"TWD\",\"date\":1776225600000,\"items\":[],\"itemCost\":\"0\",\"domesticShipping\":\"0\",\"internationalShipping\":\"0\",\"foreignDomesticShipping\":\"0\",\"chargedAmount\":\"0\",\"cardlessDeductionAmount\":\"0\",\"cardlessSupplementAmount\":\"0\",\"orderSource\":\"Shop\",\"categories\":[],\"paymentMethod\":\"Cash\",\"notes\":\"\",\"reconciliationStatus\":\"\",\"campaignNames\":[],\"paymentReceiptStatus\":\"pending\",\"photos\":[],\"mergedSourceIds\":[],\"feeEntries\":[]}"
         ]
@@ -4965,7 +5001,8 @@
               "paymentMethod" : "Cash",
               "paymentReceiptStatus" : "pending",
               "photos" : [
-
+                "cGhvdG8gQQ==",
+                "cGhvdG8gQg=="
               ],
               "reconciliationStatus" : "Open",
               "status" : "confirmed"
@@ -5077,6 +5114,11 @@
               "kind" : "reconciliationStatus",
               "newName" : "Done",
               "oldName" : "Waiting"
+            }
+          },
+          {
+            "fetchOrderPhotos" : {
+              "id" : "A0001"
             }
           }
         ]
@@ -11035,6 +11077,21 @@
                 ]
               }
             }
+          },
+          {
+            "photos" : {
+              "sha256" : [
+                "317900802a901f2f7bcc8ccf0e4b0d5c0b72b6c13d76f90348e2d4db1085277f",
+                "0d93d25b131533c7de704b0f2ee202fe682cfc64be4044fc4b61cbfea15b2a42"
+              ]
+            }
+          },
+          {
+            "photos" : {
+              "sha256" : [
+                "b936b5a052c8873aef753bd77c084bd3d58798ad20a2563748f419788e52417c"
+              ]
+            }
           }
         ],
         "snapshot" : [
@@ -11047,8 +11104,8 @@
           "{\"name\":\"Packing\",\"calculation\":\"fixedAmount\",\"rateBase\":\"chargedAmount\",\"rounding\":\"roundHalfUp\",\"defaultValue\":\"0.05\",\"appliesToNewOrders\":true}",
           "{\"name\":\"Platform fee\",\"calculation\":\"rate\",\"rateBase\":\"chargedAmount\",\"rounding\":\"roundHalfUp\",\"defaultValue\":\"0.05\",\"appliesToNewOrders\":true}",
           "{\"name\":\"Tax\",\"calculation\":\"rate\",\"rateBase\":\"chargedAmount\",\"rounding\":\"roundHalfUp\",\"defaultValue\":\"0.05\",\"appliesToNewOrders\":true}",
-          "{\"id\":\"A0001\",\"customerName\":\"Amy\",\"customerInitials\":\"AM\",\"customerTier\":\"regular\",\"status\":\"confirmed\",\"currency\":\"TWD\",\"date\":1776225600000,\"items\":[],\"itemCost\":\"0\",\"domesticShipping\":\"0\",\"internationalShipping\":\"0\",\"foreignDomesticShipping\":\"0\",\"chargedAmount\":\"0\",\"cardlessDeductionAmount\":\"0\",\"cardlessSupplementAmount\":\"0\",\"orderSource\":\"Corner shop\",\"categories\":[],\"paymentMethod\":\"Cash\",\"notes\":\"\",\"reconciliationStatus\":\"\",\"campaignNames\":[],\"paymentReceiptStatus\":\"pending\",\"photos\":[],\"mergedSourceIds\":[],\"feeEntries\":[]}",
-          "{\"id\":\"A0002\",\"customerName\":\"Amy\",\"customerInitials\":\"AM\",\"customerTier\":\"regular\",\"status\":\"confirmed\",\"currency\":\"TWD\",\"date\":1776225600000,\"items\":[],\"itemCost\":\"0\",\"domesticShipping\":\"0\",\"internationalShipping\":\"0\",\"foreignDomesticShipping\":\"0\",\"chargedAmount\":\"0\",\"cardlessDeductionAmount\":\"0\",\"cardlessSupplementAmount\":\"0\",\"orderSource\":\"Outlet\",\"categories\":[],\"paymentMethod\":\"Cash\",\"notes\":\"\",\"reconciliationStatus\":\"\",\"campaignNames\":[],\"paymentReceiptStatus\":\"pending\",\"photos\":[],\"mergedSourceIds\":[],\"feeEntries\":[]}",
+          "{\"id\":\"A0001\",\"customerName\":\"Amy\",\"customerInitials\":\"AM\",\"customerTier\":\"regular\",\"status\":\"confirmed\",\"currency\":\"TWD\",\"date\":1776225600000,\"items\":[],\"itemCost\":\"0\",\"domesticShipping\":\"0\",\"internationalShipping\":\"0\",\"foreignDomesticShipping\":\"0\",\"chargedAmount\":\"0\",\"cardlessDeductionAmount\":\"0\",\"cardlessSupplementAmount\":\"0\",\"orderSource\":\"Corner shop\",\"categories\":[],\"paymentMethod\":\"Cash\",\"notes\":\"\",\"reconciliationStatus\":\"\",\"campaignNames\":[],\"paymentReceiptStatus\":\"pending\",\"photos\":[\"317900802a901f2f7bcc8ccf0e4b0d5c0b72b6c13d76f90348e2d4db1085277f\",\"0d93d25b131533c7de704b0f2ee202fe682cfc64be4044fc4b61cbfea15b2a42\"],\"mergedSourceIds\":[],\"feeEntries\":[]}",
+          "{\"id\":\"A0002\",\"customerName\":\"Amy\",\"customerInitials\":\"AM\",\"customerTier\":\"regular\",\"status\":\"confirmed\",\"currency\":\"TWD\",\"date\":1776225600000,\"items\":[],\"itemCost\":\"0\",\"domesticShipping\":\"0\",\"internationalShipping\":\"0\",\"foreignDomesticShipping\":\"0\",\"chargedAmount\":\"0\",\"cardlessDeductionAmount\":\"0\",\"cardlessSupplementAmount\":\"0\",\"orderSource\":\"Outlet\",\"categories\":[],\"paymentMethod\":\"Cash\",\"notes\":\"\",\"reconciliationStatus\":\"\",\"campaignNames\":[],\"paymentReceiptStatus\":\"pending\",\"photos\":[\"b936b5a052c8873aef753bd77c084bd3d58798ad20a2563748f419788e52417c\"],\"mergedSourceIds\":[],\"feeEntries\":[]}",
           "{\"id\":\"A0003\",\"customerName\":\"Amy\",\"customerInitials\":\"AM\",\"customerTier\":\"regular\",\"status\":\"confirmed\",\"currency\":\"TWD\",\"date\":1776225600000,\"items\":[],\"itemCost\":\"0\",\"domesticShipping\":\"0\",\"internationalShipping\":\"0\",\"foreignDomesticShipping\":\"0\",\"chargedAmount\":\"0\",\"cardlessDeductionAmount\":\"0\",\"cardlessSupplementAmount\":\"0\",\"orderSource\":\"Closed shop\",\"categories\":[],\"paymentMethod\":\"Cash\",\"notes\":\"\",\"reconciliationStatus\":\"\",\"campaignNames\":[],\"paymentReceiptStatus\":\"pending\",\"photos\":[],\"mergedSourceIds\":[],\"feeEntries\":[]}"
         ]
       },
@@ -11179,7 +11236,8 @@
               "paymentMethod" : "Cash",
               "paymentReceiptStatus" : "pending",
               "photos" : [
-
+                "cGhvdG8gQQ==",
+                "cGhvdG8gQg=="
               ],
               "reconciliationStatus" : "",
               "status" : "confirmed"
@@ -11220,7 +11278,7 @@
               "paymentMethod" : "Cash",
               "paymentReceiptStatus" : "pending",
               "photos" : [
-
+                "cGhvdG8gQw=="
               ],
               "reconciliationStatus" : "",
               "status" : "confirmed"
@@ -11323,6 +11381,16 @@
               },
               "onCollision" : "merge",
               "originalName" : "Market"
+            }
+          },
+          {
+            "fetchOrderPhotos" : {
+              "id" : "A0001"
+            }
+          },
+          {
+            "fetchOrderPhotos" : {
+              "id" : "A0002"
             }
           }
         ]

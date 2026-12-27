@@ -20,7 +20,6 @@ final class RootNavigationCampaignLoadFailureUITests: BLUITestCase {
         let app = try launch(LaunchOptions(seed: .campaignsWithOrders, loadFailure: .campaigns))
         let navigator = AppNavigator(app: app)
         let campaignsRoot = CampaignsScreen(app: app).destinationContainer
-        let loading = campaignsRoot.progressIndicators.firstMatch
 
         // When
         try navigator.selectTab(.campaigns)
@@ -29,14 +28,13 @@ final class RootNavigationCampaignLoadFailureUITests: BLUITestCase {
         try requireCondition(
             campaignsRoot.waitForExistence(timeout: 10),
             in: app,
-            "開團分頁根容器未出現，無法縮限載入指示器查詢範圍"
+            "開團分頁根容器未出現"
         )
         try assertLoadStateStaysStable(
             in: app,
             waitingFor: BLAccessibilityID.Campaigns.listLoadFailure,
             present: [BLAccessibilityID.Campaigns.listLoadFailureRetryButton],
-            absent: [],
-            absentElements: [loading],
+            absent: [BLAccessibilityID.Campaigns.listLoading],
             context: "首次進入開團清單"
         )
 
@@ -49,8 +47,7 @@ final class RootNavigationCampaignLoadFailureUITests: BLUITestCase {
             in: app,
             waitingFor: BLAccessibilityID.Campaigns.listLoadFailure,
             present: [BLAccessibilityID.Campaigns.listLoadFailureRetryButton],
-            absent: [],
-            absentElements: [loading],
+            absent: [BLAccessibilityID.Campaigns.listLoading],
             context: "切換總覽再返回開團清單"
         )
 
@@ -63,8 +60,7 @@ final class RootNavigationCampaignLoadFailureUITests: BLUITestCase {
             in: app,
             waitingFor: BLAccessibilityID.Campaigns.listLoadFailure,
             present: [BLAccessibilityID.Campaigns.listLoadFailureRetryButton],
-            absent: [],
-            absentElements: [loading],
+            absent: [BLAccessibilityID.Campaigns.listLoading],
             context: "切換訂單再返回開團清單"
         )
     }

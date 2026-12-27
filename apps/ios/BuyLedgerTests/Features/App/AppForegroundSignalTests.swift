@@ -10,7 +10,7 @@ import Testing
 @testable import BuyLedger
 
 /// `AppForegroundSignal` 通知訂閱者的單元測試
-@Suite(.timeLimit(.minutes(1)))
+@Suite(.timeLimit(.hangLimit))
 struct AppForegroundSignalTests {
 
     /// 驗證訂閱之後送出的訊號，每個訂閱者都收到

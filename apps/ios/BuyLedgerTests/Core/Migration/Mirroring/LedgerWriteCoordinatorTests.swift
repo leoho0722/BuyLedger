@@ -84,7 +84,7 @@ final class LedgerWriteCoordinatorTests: Sendable {
     }
 
     /// 驗證寫入結束就返回，不等重做
-    @Test(.timeLimit(.minutes(1)))
+    @Test(.timeLimit(.hangLimit))
     func finishWrite_重做還沒結束_已經返回() async {
         // Given
         let coordinator = makeCoordinator()
@@ -103,7 +103,7 @@ final class LedgerWriteCoordinatorTests: Sendable {
     }
 
     /// 驗證重做永遠不返回時，之後的存檔與取快照的讀取都照常完成
-    @Test(.timeLimit(.minutes(1)))
+    @Test(.timeLimit(.hangLimit))
     func write_重做永遠不返回_之後的存檔與快照的讀取仍完成() async {
         // Given
         let coordinator = makeCoordinator()
@@ -171,7 +171,7 @@ final class LedgerWriteCoordinatorTests: Sendable {
     /// 驗證存檔還在準備、沒有進入寫入器時也等它結束，進入背景時才不會提早交還時間
     ///
     /// - Throws: 寫入失敗或等待被取消時丟出錯誤
-    @Test(.timeLimit(.minutes(1)))
+    @Test(.timeLimit(.hangLimit))
     func waitUntilIdle_存檔還沒進入寫入器_等它結束() async throws {
         // Given
         let mirroring = LedgerMirroring(
@@ -226,7 +226,7 @@ final class LedgerWriteCoordinatorTests: Sendable {
     }
 
     /// 驗證沒有寫入的一筆不會讓還沒重做的前一筆先被算成處理完
-    @Test(.timeLimit(.minutes(1)))
+    @Test(.timeLimit(.hangLimit))
     func finishWrite_前一筆還沒重做而這筆沒有寫入_已套用的序號不前進() async {
         // Given
         let coordinator = makeCoordinator()
@@ -343,7 +343,7 @@ final class LedgerWriteCoordinatorTests: Sendable {
     // MARK: - 取快照
 
     /// 驗證寫入還沒完成時要求快照，會等它完成才讀，並把它算在快照內
-    @Test(.timeLimit(.minutes(1)))
+    @Test(.timeLimit(.hangLimit))
     func takeSnapshot_有寫入還沒完成_等它完成才讀取() async {
         // Given
         let coordinator = makeCoordinator()
@@ -525,7 +525,7 @@ final class LedgerWriteCoordinatorTests: Sendable {
     }
 
     /// 驗證停止會等重做中的一筆結束，返回之後才可以清空第二個資料庫
-    @Test(.timeLimit(.minutes(1)))
+    @Test(.timeLimit(.hangLimit))
     func stop_重做中的寫入還沒結束_等它結束才返回() async {
         // Given
         let coordinator = makeCoordinator()
@@ -630,7 +630,7 @@ final class LedgerWriteCoordinatorTests: Sendable {
     /// 驗證在排他區段內呼叫任何一個控制方法都回報誤用，不會無聲卡住
     ///
     /// - Parameter method: 要呼叫的控制方法
-    @Test(.timeLimit(.minutes(1)), arguments: ControlMethod.allCases)
+    @Test(.timeLimit(.hangLimit), arguments: ControlMethod.allCases)
     func requireOutside_在排他區段內呼叫控制方法_回報誤用(method: ControlMethod) async {
         // Given
         let coordinator = makeCoordinator()
@@ -655,7 +655,7 @@ final class LedgerWriteCoordinatorTests: Sendable {
     }
 
     /// 驗證在排他區段內等到閒置時，即使還有存檔在進行也先回報誤用，不會先等那筆存檔
-    @Test(.timeLimit(.minutes(1)))
+    @Test(.timeLimit(.hangLimit))
     func waitUntilIdle_在排他區段內而有進行中的存檔_先回報誤用() async {
         // Given
         let coordinator = makeCoordinator()

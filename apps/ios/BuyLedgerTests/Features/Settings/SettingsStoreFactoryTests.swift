@@ -18,7 +18,7 @@ import Testing
 ///
 /// - Note: 畫面的值沒有到達預期時不會停止等待，以時間上限讓測試失敗
 @MainActor
-@Suite(.timeLimit(.minutes(1)))
+@Suite(.timeLimit(.hangLimit))
 struct SettingsStoreFactoryTests {
 
     /// 驗證還沒有保存過設定時，建立的 handle 顯示預設偏好、裝置的辨識類型與傳入的版本

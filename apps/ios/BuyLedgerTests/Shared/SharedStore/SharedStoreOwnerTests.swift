@@ -15,6 +15,7 @@ struct SharedStoreOwnerTests {
 
     // spectra-scenario: shared-presentation-store / An output emitted right before the element is removed
     // spectra-scenario: shared-presentation-store / Leaving a screen that still has an output
+    // spectra-scenario: swift-export-interop / An element with a shared store is removed
     /// 驗證移除元素時先取走剩下的輸出、關閉 Store，再處理輸出
     @Test("移除前還沒取走的輸出送達一次，Store 關閉一次")
     func update_移除有輸出的Store_輸出送達一次並關閉一次() {

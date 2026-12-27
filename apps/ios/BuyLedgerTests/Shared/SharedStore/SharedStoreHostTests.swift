@@ -113,8 +113,9 @@ struct SharedStoreHostTests {
         #expect(host.focusedField == nil)
     }
 
+    // spectra-scenario: swift-export-interop / A stream element arrives
     /// 驗證狀態串流的通知到達後對映新的狀態
-    @Test("狀態通知到達時對映新的狀態", .timeLimit(.minutes(1)))
+    @Test("狀態通知到達時對映新的狀態", .timeLimit(.hangLimit))
     func observe_狀態通知到達_對映新狀態() async {
         // Given
         let mock = MockSharedStore()
@@ -134,7 +135,7 @@ struct SharedStoreHostTests {
 
     /// 驗證通知的狀態物件和上次對映的相同時不重新對映
     // spectra-scenario: shared-presentation-store / The same state is delivered again
-    @Test("送出後狀態串流再送達同一個狀態物件時不重新對映", .timeLimit(.minutes(1)))
+    @Test("送出後狀態串流再送達同一個狀態物件時不重新對映", .timeLimit(.hangLimit))
     func observe_通知已對映過的狀態物件_不重新對映() async {
         // Given
         let mock = MockSharedStore()
@@ -153,6 +154,7 @@ struct SharedStoreHostTests {
         await observation.value
     }
 
+    // spectra-scenario: swift-export-interop / A stream element arrives
     /// 驗證新的狀態物件對映出相等的值時不指派
     // spectra-scenario: shared-presentation-store / A state that maps to an equal value
     @Test("新狀態對映出相等的值時不指派")
@@ -173,7 +175,7 @@ struct SharedStoreHostTests {
 
     /// 驗證第一次改變的狀態通知在第二次送出後才到達時，文字不會倒退
     // spectra-scenario: shared-presentation-store / An outdated state element arrives
-    @Test("較舊的狀態通知晚到時文字不倒退", .timeLimit(.minutes(1)))
+    @Test("較舊的狀態通知晚到時文字不倒退", .timeLimit(.hangLimit))
     func observe_較舊的狀態通知晚到_文字不倒退() async {
         // Given
         let mock = MockSharedStore()
@@ -194,7 +196,7 @@ struct SharedStoreHostTests {
     }
 
     /// 驗證呼叫的 `Task` 取消後結束狀態與輸出的訂閱
-    @Test("呼叫的 Task 取消後結束訂閱", .timeLimit(.minutes(1)))
+    @Test("呼叫的 Task 取消後結束訂閱", .timeLimit(.hangLimit))
     func observe_呼叫的Task取消_結束訂閱() async {
         // Given
         let mock = MockSharedStore()
@@ -213,7 +215,7 @@ struct SharedStoreHostTests {
 
     /// 驗證停止訂閱期間發出的輸出在重新訂閱後交給父層一次
     // spectra-scenario: shared-presentation-store / An output emitted while the screen is covered
-    @Test("停止訂閱期間發出的輸出重新訂閱後交出一次", .timeLimit(.minutes(1)))
+    @Test("停止訂閱期間發出的輸出重新訂閱後交出一次", .timeLimit(.hangLimit))
     func observe_停止訂閱期間發出的輸出_重新訂閱後交出一次() async {
         // Given
         let mock = MockSharedStore()

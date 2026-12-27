@@ -277,6 +277,7 @@ final class OrdersNavigationUITests: BLUITestCase {
         )
     }
 
+    // spectra-scenario: ui-test-support-layer / A presented screen is returned when ready
     /// 驗證在訂單清單點新增訂單後，畫面上只呈現一層編輯表單 sheet
     ///
     /// - Throws: 訂單清單或新增表單不符合預期時丟出測試錯誤

@@ -357,6 +357,7 @@ class OrderListFilterTest {
         assertEquals(listOf(OrderListOutput.FiltersChanged), result.outputs)
     }
 
+    // spectra-scenario: navigation-path-integrity / Customer navigation uses the existing search result
     /** 驗證其他功能要求只看一位客戶時，搜尋客戶名稱，狀態、日期與類別改回全部，付款方式保留 */
     @Test
     fun customerOrdersRequested_有篩選_改成只看該客戶() = withReducer {
@@ -457,6 +458,7 @@ class OrderListFilterTest {
         assertEquals(emptyList(), applied.outputs)
     }
 
+    // spectra-scenario: order-category-filter / A selected archived category expands its group
     /** 驗證已選其他分組的類別時，開啟面板與選擇器都展開兩組；收合一組不影響另一組 */
     @Test
     fun openingSheets_已選其他分組的類別_兩組都展開() = withReducer {
@@ -789,6 +791,7 @@ class OrderListFilterTest {
         }
     }
 
+    // spectra-scenario: order-category-filter / A selection whose categories disappear is kept until cleared
     /** 驗證勾選的類別從資料消失後仍保留勾選而列不出訂單，清除篩選後列出剩下的訂單 */
     @Test
     fun receivingData_已選類別消失_保留勾選直到清除() = withReducer {
@@ -809,6 +812,8 @@ class OrderListFilterTest {
         assertEquals(listOf("A", "B"), cleared.listedIds())
     }
 
+    // spectra-scenario: order-category-filter / Toggling cells does not change the committed set before done
+    // spectra-scenario: order-category-filter / Tapping the all row and done clears the filter
     /** 驗證類別選擇器複製目前的類別，完成後套用並通知 */
     @Test
     fun pickerDoneTapped_暫存修改_套用完整集合() = withReducer {
@@ -854,6 +859,8 @@ class OrderListFilterTest {
     }
 
     // spectra-scenario: sheet-dismissal-safeguard / Category picker with a changed pending set resists swipe-to-dismiss
+    // spectra-scenario: order-category-filter / Toggling cells does not change the committed set before done
+    // spectra-scenario: order-category-filter / Cancelling with pending changes asks before discarding
     /** 驗證類別選擇器有修改時取消先詢問，確認捨棄才關閉 */
     @Test
     fun pickerCancelTapped_有修改_詢問後才捨棄() = withReducer {
@@ -889,6 +896,8 @@ class OrderListFilterTest {
         assertNull(reverted.state.categoryPicker)
     }
 
+    // spectra-scenario: order-category-filter / Picker sheet seeds the pending set and marks selected cells
+    // spectra-scenario: order-category-filter / Search in the picker narrows cells and keeps selections
     /** 驗證類別選擇器的搜尋與全部類別只改暫存內容，關閉時丟掉 */
     @Test
     fun pickerSearchChanged_搜尋與全部_只改暫存() = withReducer {
@@ -912,6 +921,8 @@ class OrderListFilterTest {
         assertEquals(state, dismissed)
     }
 
+    // spectra-scenario: order-category-filter / Toggling a header collapses and expands a group
+    // spectra-scenario: order-category-filter / Header taps during a search do not change the stored expansion
     /** 驗證類別選擇器的分組收合與展開，搜尋中一律展開而且點分組標題不記錄 */
     @Test
     fun pickerCategoryGroupToggled_搜尋前後_只記錄非搜尋中的操作() = withReducer {
@@ -944,6 +955,10 @@ class OrderListFilterTest {
 
     // spectra-scenario: condition-readability / Existing invalid and boundary inputs remain unchanged
     // spectra-scenario: condition-readability / Existing invalid and boundary inputs remain unchanged / Boundary outputs
+    // spectra-scenario: condition-readability / Targeted rules agree with the truth table
+    // spectra-scenario: condition-readability / Targeted rules agree with the truth table / Targeted rule truth table
+    // spectra-scenario: order-category-filter / A selection whose categories disappear is kept until cleared
+    // spectra-scenario: condition-readability / Active filter state is named
     /** 驗證日期、類別與付款方式任一項不是全部時視為有篩選，搜尋與狀態不算 */
     @Test
     fun hasActiveFilters_各個條件_只看日期類別與付款方式() {
@@ -963,6 +978,32 @@ class OrderListFilterTest {
         assertEquals(listOf(false, false, true, true, true), results)
     }
 
+    // spectra-scenario: condition-readability / Active filter state is named
+    /** 驗證面板暫存的日期、類別與付款方式任一項不是全部時視為有篩選，搜尋文字與狀態不算 */
+    @Test
+    fun hasActiveDraft_各個條件_只看日期類別與付款方式() = withReducer {
+        // Given
+        val opened = reduceAll(
+            loadedListState(orders),
+            OrderListIntent.SearchTextChanged("a"),
+            OrderListIntent.StatusFilterPicked(OrderStatus.CONFIRMED),
+            OrderListIntent.FilterSheetTapped,
+        ).state
+
+        // When
+        val results = listOf(
+            opened,
+            reduceAll(opened, OrderListIntent.SheetSearchChanged("美")).state,
+            reduceAll(opened, OrderListIntent.SheetDatePeriodPicked(OrderListDatePeriod.THIS_WEEK)).state,
+            reduceAll(opened, OrderListIntent.SheetCategoryToggled("美妝")).state,
+            reduceAll(opened, OrderListIntent.SheetPaymentMethodPicked("Card")).state,
+        ).map { it.filterSheet?.hasActiveDraft }
+
+        // Then
+        assertEquals(listOf<Boolean?>(false, false, true, true, true), results)
+    }
+
+    // spectra-scenario: order-category-filter / Expansion resets on the next presentation
     /** 驗證開啟類別選擇器時關閉篩選面板，搜尋、暫存與展開不沿用清單或上一次的內容 */
     @Test
     fun categoryPickerTapped_上次留有暫存_再次開啟重新建立() = withReducer {

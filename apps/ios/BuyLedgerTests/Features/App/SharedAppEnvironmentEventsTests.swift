@@ -11,7 +11,7 @@ import Testing
 @testable import BuyLedger
 
 /// `SharedAppEnvironmentEvents` 回報環境事件的單元測試
-@Suite(.timeLimit(.minutes(1)))
+@Suite(.timeLimit(.hangLimit))
 struct SharedAppEnvironmentEventsTests {
 
     /// 驗證回到前景與重大時間變更各自送出對應的事件

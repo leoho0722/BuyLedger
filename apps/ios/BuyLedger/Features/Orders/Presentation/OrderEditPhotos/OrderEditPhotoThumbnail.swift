@@ -70,6 +70,7 @@ private extension OrderEditPhotoThumbnail {
     func thumbnail(_ content: Data) -> some View {
         BLPhotoThumbnail(
             accessibilityID: BLAccessibilityID.OrderEdit.photoThumbnail(index: index),
+            deleteAccessibilityID: BLAccessibilityID.OrderEdit.photoDeleteButton(index: index),
             imageData: content,
             onTap: onTap,
             size: Layout.size,

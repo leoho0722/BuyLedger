@@ -246,6 +246,7 @@ class OrderEditStoreSaveTest {
         assertEquals(listOf<OrderEditOutput>(OrderEditOutput.OrderCreated("BL-DRAFT-ID2")), outputs())
     }
 
+    // spectra-scenario: order-photo-attachments / Saving before the photo load completes keeps stored photos
     /** 驗證沒改照片時以開啟表單時的訂單當基底，只寫訂單欄位 */
     @Test
     fun save_沒改照片_以開啟時內容為基底不寫照片() = existingTest(photoHashes = listOf("a")) {
@@ -451,6 +452,31 @@ class OrderEditStoreSaveTest {
         // Then
         val call = assertIs<OrderWriteCall.Merge>(writes.calls.single())
         assertEquals(listOf<PhotoInput>(PhotoInput.Stored("b"), PhotoInput.Stored("a")), call.input.photos)
+    }
+
+    // spectra-scenario: order-campaign-assignment / Empty selection means unassigned
+    /** 驗證合併確認表單取消全部開團後儲存，合併訂單沒有任何開團 */
+    @Test
+    fun merge_取消全部開團後儲存_合併訂單沒有開團() = orderEditTest(
+        seed = OrderEditSeed.Merge("O1", "O2", keptPhotoHashes = emptyList()),
+        configure = {
+            register(formOrder(id = "O1", campaignNames = listOf("春季團")))
+            register(formOrder(id = "O2", campaignNames = listOf("夏季團")))
+        },
+    ) {
+        // Given
+        assertEquals(listOf("春季團", "夏季團"), form.campaignNames)
+
+        // When
+        send(
+            OrderEditIntent.CampaignToggled("春季團"),
+            OrderEditIntent.CampaignToggled("夏季團"),
+            OrderEditIntent.SaveTapped,
+        )
+
+        // Then
+        val call = assertIs<OrderWriteCall.Merge>(writes.calls.single())
+        assertEquals(emptyList(), call.input.order.campaignNames)
     }
 
     // spectra-scenario: order-write-ordering / A merge source changed before the merge was saved

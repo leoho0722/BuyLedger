@@ -11,7 +11,7 @@ import Testing
 @testable import BuyLedger
 
 /// `SharedAiSummaryGenerator` 轉送摘要片段與失敗類別的單元測試
-@Suite(.timeLimit(.minutes(1)))
+@Suite(.timeLimit(.hangLimit))
 struct SharedAiSummaryGeneratorTests {
 
     /// 驗證片段依序送出後回報完成，指令、供應商、模型與憑證原樣交給服務，憑證的種類也相同

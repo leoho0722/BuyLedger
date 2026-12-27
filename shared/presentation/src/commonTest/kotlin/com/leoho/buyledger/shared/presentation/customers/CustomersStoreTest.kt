@@ -184,6 +184,7 @@ class CustomersStoreTest {
         expectFault(StoreFaultKind.LOAD_FAILED)
     }
 
+    // spectra-scenario: honest-state-feedback / Repeated failure does not loop / state resolution order
     // spectra-scenario: customer-summary / Retrying after a failed load
     // spectra-scenario: honest-state-feedback / Retry restores normal content
     /** 驗證讀取失敗後重試會回到載入中、要求查詢重新讀取，成功後顯示客戶列 */

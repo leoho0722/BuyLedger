@@ -15,6 +15,7 @@ import Testing
 struct OrderServiceWriteFailuresTests {
 
     // spectra-scenario: persistence-error-contract / A domain write exposes a mapped storage failure
+    // spectra-scenario: persistence-error-contract / A domain write exposes a mapped storage failure / Order save failure
     /// 驗證建立訂單存檔失敗時，回報寫入錯誤並保留底層 `NSError`，資料庫只剩原有訂單
     ///
     /// - Throws: fixture 建立或讀取失敗時丟出底層檔案、SwiftData 或

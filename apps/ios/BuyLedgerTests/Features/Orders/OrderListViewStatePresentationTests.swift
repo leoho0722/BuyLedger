@@ -43,6 +43,7 @@ struct OrderListViewStatePresentationTests {
         #expect(focus == scenario.expected)
     }
 
+    // spectra-scenario: order-category-filter / Toggling cells and tapping done commits the pending set
     /// 驗證類別與付款方式各自有沒有套用
     @Test("類別與付款方式各自判斷有沒有套用")
     func hasFilter_各種條件_各自判斷有沒有套用() {

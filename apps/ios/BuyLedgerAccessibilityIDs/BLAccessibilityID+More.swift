@@ -359,6 +359,9 @@ extension BLAccessibilityID {
         static let paymentMethodBankTransferToggle =
             "lookupManagement.paymentMethodEditor.bankTransferToggle"
 
+        /// 付款方式編輯表單取消按鈕
+        static let paymentMethodCancelButton = "lookupManagement.paymentMethodEditor.cancelButton"
+
         /// 付款方式編輯表單儲存按鈕
         static let paymentMethodSaveButton = "lookupManagement.paymentMethodEditor.saveButton"
 
@@ -469,6 +472,14 @@ extension BLAccessibilityID {
             BLAccessibilityID.indexed("orderSourceEdit.feeValueField", index: index)
         }
 
+        /// 取得自身費用第 N 列的刪除鈕識別碼
+        ///
+        /// - Parameter index: 自身費用的列序位，從 0 起算
+        /// - Returns: 該列刪除鈕的 accessibility identifier
+        static func feeDeleteButton(index: Int) -> String {
+            BLAccessibilityID.indexed("orderSourceEdit.feeDeleteButton", index: index)
+        }
+
         /// 取得第 N 個接受的付款方式區段的付款方式選單識別碼
         ///
         /// - Parameter index: 接受的付款方式序位，從 0 起算
@@ -499,6 +510,14 @@ extension BLAccessibilityID {
         /// - Returns: 該列數值欄的 accessibility identifier
         static func paymentFeeValueField(index: Int) -> String {
             BLAccessibilityID.indexed("orderSourceEdit.paymentFeeValueField", index: index)
+        }
+
+        /// 取得付款方式費用第 N 列的刪除鈕識別碼
+        ///
+        /// - Parameter index: 依畫面順序把所有付款方式的費用列攤平後的序位，從 0 起算
+        /// - Returns: 該列刪除鈕的 accessibility identifier
+        static func paymentFeeDeleteButton(index: Int) -> String {
+            BLAccessibilityID.indexed("orderSourceEdit.paymentFeeDeleteButton", index: index)
         }
     }
 }

@@ -112,14 +112,9 @@ extension LayerBoundaryScanner {
         for root in roots {
             for file in try SwiftSourceFiles.swiftFiles(under: root) {
                 let content = try String(contentsOf: file, encoding: .utf8)
-                let rawLines = content.components(separatedBy: "\n")
-                var stripMode = SwiftSourceStripping.StripMode.normal
+                let lines = SwiftSourceStripping.strippedLines(of: content)
 
-                for (index, rawLine) in rawLines.enumerated() {
-                    let stripped = SwiftSourceStripping.stripCommentsAndStrings(
-                        from: rawLine,
-                        mode: &stripMode
-                    )
+                for (index, stripped) in lines.enumerated() {
                     guard let matchedName = firstMatch(pattern, in: stripped) else {
                         continue
                     }
@@ -224,14 +219,8 @@ private extension LayerBoundaryScanner {
 
         for file in try SwiftSourceFiles.swiftFiles(under: root) {
             let content = try String(contentsOf: file, encoding: .utf8)
-            let rawLines = content.components(separatedBy: "\n")
-            var stripMode = SwiftSourceStripping.StripMode.normal
 
-            for rawLine in rawLines {
-                let stripped = SwiftSourceStripping.stripCommentsAndStrings(
-                    from: rawLine,
-                    mode: &stripMode
-                )
+            for stripped in SwiftSourceStripping.strippedLines(of: content) {
                 names.formUnion(
                     LayerBoundaryPatterns.topLevelDeclarationNames(
                         in: stripped,
@@ -270,13 +259,11 @@ private extension LayerBoundaryScanner {
         let extensionPattern = try LayerBoundaryPatterns.formatStyleExtensionPattern
         let accessorPattern = try LayerBoundaryPatterns.staticAccessorPattern
         let content = try String(contentsOf: file, encoding: .utf8)
-        var stripMode = SwiftSourceStripping.StripMode.normal
         var braceDepth = 0
         // 目前所在 `extension FormatStyle` 區塊內的括號深度；不在區塊內為 `nil`
         var blockDepth: Int?
 
-        for rawLine in content.components(separatedBy: "\n") {
-            let line = SwiftSourceStripping.stripCommentsAndStrings(from: rawLine, mode: &stripMode)
+        for line in SwiftSourceStripping.strippedLines(of: content) {
             let opens = line.filter { $0 == "{" }.count
             let closes = line.filter { $0 == "}" }.count
 

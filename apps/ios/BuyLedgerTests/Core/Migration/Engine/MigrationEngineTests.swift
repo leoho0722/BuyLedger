@@ -136,7 +136,7 @@ struct MigrationEngineTests {
     }
 
     /// 驗證準備還沒開放主內容時排入的第二次準備，輪到它時主內容已經出現就不執行
-    @Test(.timeLimit(.minutes(1)))
+    @Test(.timeLimit(.hangLimit))
     func send_排隊期間主內容出現_輪到時不執行() async {
         // Given
         let probe = MigrationEngineProbe()
@@ -161,7 +161,7 @@ struct MigrationEngineTests {
 
     // spectra-scenario: shadow-dual-write / Two windows offer different actions
     /// 驗證一個視窗重試後阻擋原因改變時，另一個視窗依舊原因確認的動作不執行
-    @Test(.timeLimit(.minutes(1)))
+    @Test(.timeLimit(.hangLimit))
     func send_阻擋原因改變後依舊原因選擇動作_不執行() async {
         // Given
         let probe = MigrationEngineProbe()
@@ -189,7 +189,7 @@ struct MigrationEngineTests {
 
     // spectra-scenario: legacy-store-import / A comparison is requested while a blocking screen is shown
     /// 驗證阻擋畫面顯示時只讀出狀態頁的內容，匯入、比對、公式對照與重新檢查都不執行
-    @Test("阻擋畫面顯示時只執行讀出內容的工作", .timeLimit(.minutes(1)))
+    @Test("阻擋畫面顯示時只執行讀出內容的工作", .timeLimit(.hangLimit))
     func send_阻擋畫面顯示時_只讀出內容() async {
         // Given
         let probe = MigrationEngineProbe()

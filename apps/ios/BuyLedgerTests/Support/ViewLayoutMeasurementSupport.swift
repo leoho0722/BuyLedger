@@ -141,46 +141,26 @@ extension ViewLayoutMeasurementSupport {
 
         /// 等待幾何更新收斂至穩定狀態
         ///
-        /// - Parameters:
-        ///   - quietDuration: 連續無新樣本湧入的安靜區間門檻 (預設 50 毫秒)
-        ///   - timeout: 總逾時上限 (預設 1 秒)
-        /// - Returns: 在總期限內且安靜區間未越過期限之收斂快照樣本；若逾時、未收斂或無樣本則回傳 `nil`
+        /// 主執行緒停住後恢復時，還沒執行的排版要先做完，所以分成多次短的檢查，不只等一次
+        ///
+        /// - Returns: 連續 5 次檢查都沒有新樣本時的樣本；沒有樣本，或檢查 1,000 次仍未收斂時為 `nil`
         /// - Throws: 等待過程中任務被取消時丟出 `CancellationError`
-        func waitForStable(
-            quietDuration: Duration = .milliseconds(50),
-            timeout: Duration = .seconds(1)
-        ) async throws -> Sample? {
-            let clock = ContinuousClock()
-            let deadline = clock.now + timeout
+        func waitForStable() async throws -> Sample? {
+            guard try await BoundedPolling.wait(until: { latestSample != nil }) else {
+                return nil
+            }
 
-            while true {
-                try Task.checkCancellation()
-
-                let now = clock.now
-                guard now < deadline else {
-                    return nil
-                }
-
-                if let currentSample = latestSample {
-                    guard now + quietDuration <= deadline else {
-                        return nil
-                    }
-
-                    let observedRevision = revision
-                    try await clock.sleep(for: quietDuration)
-
-                    let wakeTime = clock.now
-                    if wakeTime <= deadline && revision == observedRevision {
-                        return currentSample
-                    }
-                } else {
-                    let pollInterval: Duration = .milliseconds(10)
-                    guard now + pollInterval < deadline else {
-                        return nil
-                    }
-                    try await clock.sleep(for: pollInterval)
+            var observedRevision = revision
+            var quietCheckCount = 0
+            for _ in 0..<1_000 {
+                try await ContinuousClock().sleep(for: .milliseconds(10))
+                quietCheckCount = revision == observedRevision ? quietCheckCount + 1 : 0
+                observedRevision = revision
+                if quietCheckCount == 5 {
+                    return latestSample
                 }
             }
+            return nil
         }
     }
 

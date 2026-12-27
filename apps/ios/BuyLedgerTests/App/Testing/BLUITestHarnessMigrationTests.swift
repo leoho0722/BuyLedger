@@ -17,7 +17,7 @@ import Testing
 ///
 /// - Note: 準備沒有結束時關卡的串流不會結束，以時間上限讓測試失敗
 @MainActor
-@Suite(.timeLimit(.minutes(1)))
+@Suite(.timeLimit(.hangLimit))
 struct BLUITestHarnessMigrationTests {
 
     /// 驗證只有指定遷移的 UI 測試會在主內容出現之前送出匯入與比對

@@ -14,7 +14,7 @@ import UIKit
 struct SignificantTimeChangeServiceTests {
 
     /// 驗證訂閱後系統發出重大時間變更通知，串流會送出元素，超過一分鐘未收到即視為失敗
-    @Test(.timeLimit(.minutes(1)))
+    @Test(.timeLimit(.hangLimit))
     func changes_系統發出重大時間變更通知_串流收到元素() async {
         // Given
         let notificationCenter = NotificationCenter()

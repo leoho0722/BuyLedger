@@ -5,7 +5,7 @@ paths:
 
 # iOS 單元測試
 
-- **單元測試依 kit 鏡像正式程式碼到 Feature 層** (`Core/<能力>/`、`Shared/<模組>/`、`App/Testing/` 同樣鏡像)：原始碼掃描與守門測試放 `Guards/`，snapshot 測試放 `SnapshotTests/`，財務公式、寫入結果與帳本 checksum 的跨平台對照測試與其支援型別放 `Parity/` (匯率、幣別清單、AI 憑證、AI 摘要的失敗分類、偏好與 AI 供應商目錄的案例放 `Parity/Platform/`)，從 Swift 呼叫共用 Kotlin 模組的測試放 `SharedBridge/`。
+- **單元測試的資料夾鏡像正式程式碼到 Feature 層** (`Core/<能力>/`、`Shared/<模組>/`、`App/Testing/` 同樣鏡像)：原始碼掃描與守門測試放 `Guards/`，snapshot 測試放 `SnapshotTests/`，財務公式、寫入結果與帳本 checksum 的跨平台對照測試與其支援型別放 `Parity/` (匯率、幣別清單、AI 憑證、AI 摘要的失敗分類、偏好與 AI 供應商目錄的案例放 `Parity/Platform/`)，從 Swift 呼叫共用 Kotlin 模組的測試放 `SharedBridge/`。
 - **Guards 子資料夾之間共用的掃描型別放 `Guards/Scanning/`**：Guards 的掃描 helper 被多個型別使用時才依職責獨立成型別 (如 `LayerBoundaryScanner`)，只給一個測試型別用的寫成該測試型別的 `private` 成員 (kit `static` 的判斷順序)；都不併進 TestSupport。
 - **讀原始碼或設定檔的測試以 `TestPaths.iosRoot` 取得 `apps/ios`**，不以 `#filePath` 往上退固定層數：測試檔搬到其他層級時，固定層數會指錯目錄。
     - 多個測試共用一次掃描結果時依 kit 的 `static let` 例外寫法，目錄讀到 0 個檔也包成自有錯誤 (參考 `AccessibilityIdentifierScanTests` 的 `ProductionScanError`)。
@@ -20,7 +20,8 @@ paths:
 - **選擇性測試與變異驗證必須確認實際執行數大於 0 (從 xcresult 確認 `totalTestCount` ≥ 1)**：`0 tests executed` 不是通過，不能用成功退出碼判定測試有效。
     - 參數化測試有多筆案例失敗時，xcresult 摘要的 `testFailures` 只列一筆；要確認 RED 涵蓋哪些案例，在同目錄放量完即刪的探針測試，逐筆比對後以一個 `Issue.record` 列出全部不符的案例。
 - **非同步結果不得以 `Task.yield` 輪詢**：等待明確的事件 (`Signal`、`SharedStoreHost.waitUntil(_:)`、`waitForOutputs()`、`ObservationTestSupport.wait(until:)`)，或以 `ManualClock` 推進時間，避免排程快慢造成偶發假失敗。
-    - 這些等待在條件一直不成立時不會返回，使用的 suite 或測試要標 `.timeLimit(.minutes(1))`。
+    - 這些等待在條件一直不成立時不會返回，使用的 suite 或測試要標 `.timeLimit(.hangLimit)`。上限只用來發現卡住，不寫較短的時間：CI 的虛擬機偶爾整台停住，停頓落在哪個測試，哪個就會逾時。
+    - 沒有事件可以等 (畫面排版與捲動、同步操作的回呼) 時用 `BoundedPolling`，不以時鐘計算期限：停頓結束時期限已過，受測的工作還沒有機會執行就判定失敗。
     - 正式程式以 `.utility` 執行、測試又要等它做完的工作，優先權由外部傳入，測試使用 `.userInitiated`：CI 的核心被其他程式占滿時，低優先權的工作幾分鐘都排不到，測試會逾時。
 
 ## 依賴與替身

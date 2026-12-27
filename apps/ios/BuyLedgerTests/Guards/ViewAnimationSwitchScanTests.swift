@@ -90,9 +90,7 @@ private extension ViewAnimationSwitchScanTests {
         var matchCounts: [String: Int] = [:]
         for file in files {
             let source = try String(contentsOf: file, encoding: .utf8)
-            var mode = SwiftSourceStripping.StripMode.normal
-            let code = source.components(separatedBy: "\n")
-                .map { SwiftSourceStripping.stripCommentsAndStrings(from: $0, mode: &mode) }
+            let code = SwiftSourceStripping.strippedLines(of: source)
                 .joined(separator: "\n")
             let range = NSRange(code.startIndex..<code.endIndex, in: code)
             let matchCount = expression.numberOfMatches(in: code, range: range)

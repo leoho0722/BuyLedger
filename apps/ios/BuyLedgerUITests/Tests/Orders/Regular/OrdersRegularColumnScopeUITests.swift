@@ -277,6 +277,7 @@ final class OrdersRegularColumnScopeUITests: BLUITestCase {
         )
     }
 
+    // spectra-scenario: navigation-path-integrity / Regular detail column clears when search excludes the shown order
     /// 驗證搜尋無符合訂單時詳情顯示空狀態，原詳情與客戶標題都消失
     ///
     /// - Throws: 版面不符、標題不符、空狀態缺少或原詳情仍在時失敗

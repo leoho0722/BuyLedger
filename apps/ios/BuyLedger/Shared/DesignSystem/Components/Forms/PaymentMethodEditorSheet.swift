@@ -291,6 +291,9 @@ private extension PaymentMethodEditorSheet {
                         Image(systemName: "xmark")
                     }
                     .accessibilityLabel(Text("common.action.cancel"))
+                    .accessibilityIdentifier(
+                        BLAccessibilityID.LookupManagement.paymentMethodCancelButton
+                    )
                     .disabled(closing.isSaving)
                 }
             }

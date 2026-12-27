@@ -13,7 +13,7 @@ import Testing
 struct SerialWorkQueueTests {
 
     /// 驗證前一件還沒做完時，後面的不會開始
-    @Test
+    @Test(.timeLimit(.hangLimit))
     func append_前一件還沒做完_依加入的順序執行() async {
         // Given
         let queue = SerialWorkQueue(priority: .userInitiated)
@@ -63,7 +63,7 @@ struct SerialWorkQueueTests {
     }
 
     /// 驗證丟棄時只丟還沒開始的，執行中的一件會做完
-    @Test
+    @Test(.timeLimit(.hangLimit))
     func removeAll_有執行中的工作_只丟棄還沒開始的() async {
         // Given
         let queue = SerialWorkQueue(priority: .userInitiated)
@@ -90,7 +90,7 @@ struct SerialWorkQueueTests {
     }
 
     /// 驗證加入的人被取消時，工作不會收到取消
-    @Test
+    @Test(.timeLimit(.hangLimit))
     func append_加入的人已取消_工作照樣執行() async {
         // Given
         let queue = SerialWorkQueue(priority: .userInitiated)

@@ -9,8 +9,13 @@ import CoreGraphics
 
 // MARK: - Computed Properties
 
-/// 提供判斷畫面框線是否可供量測的條件
+/// 提供判斷畫面框線是否可供量測、是否夠大的條件
 extension CGRect {
+
+    /// 寬與高是否都至少 44 點，先四捨五入到整數以排除座標換算的誤差
+    var isMinimumHitTarget: Bool {
+        isUsableFrame && width.rounded() >= 44 && height.rounded() >= 44
+    }
 
     /// 座標與尺寸皆有限且寬高大於零時為可用框線
     var isUsableFrame: Bool {

@@ -14,7 +14,7 @@ import Testing
 ///
 /// - Note: `RootView` 在 `lateFailureCondition` 改變時呼叫 `updateLateFailureNotice()`，測試在每次改變後自己呼叫
 @MainActor
-@Suite(.timeLimit(.minutes(1)))
+@Suite(.timeLimit(.hangLimit))
 struct AppCoordinatorLateFailureTests {
 
     // spectra-scenario: shared-presentation-store / Leaving a form while the save is running

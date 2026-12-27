@@ -18,6 +18,9 @@ extension BLAccessibilityID {
         /// 開團清單無資料狀態容器
         static let listEmptyState = "campaigns.list.emptyState"
 
+        /// 開團清單載入中的進度指示
+        static let listLoading = "campaigns.list.loading"
+
         /// 開團清單載入失敗容器
         static let listLoadFailure = "campaigns.list.loadFailure"
 

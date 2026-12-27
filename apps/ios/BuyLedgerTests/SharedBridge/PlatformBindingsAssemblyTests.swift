@@ -13,7 +13,7 @@ import Testing
 @testable import BuyLedger
 
 /// `PlatformBindingsAssembly` 把各能力接到 `AppPlatform` 的系統功能
-@Suite(.timeLimit(.minutes(1)))
+@Suite(.timeLimit(.hangLimit))
 struct PlatformBindingsAssemblyTests {
 
     // MARK: - Properties

@@ -476,6 +476,7 @@ final class LookupManagementUITests: BLUITestCase {
     }
 
     // spectra-scenario: ui-test-element-identity / A custom alert button is located by its identifier
+    // spectra-scenario: ui-test-element-identity / Alert buttons are addressable
     /// 驗證新增表單有未儲存內容時，捨棄確認選繼續編輯後草稿保留且仍為單層 sheet
     ///
     /// - Throws: 新增表單或捨棄確認未就緒時丟出測試錯誤
@@ -496,6 +497,7 @@ final class LookupManagementUITests: BLUITestCase {
         XCTAssertEqual(lookupManagement.presentedSheetCount, 1, "繼續編輯後新增表單應仍是唯一的 sheet")
     }
 
+    // spectra-scenario: ui-test-element-identity / Alert buttons are addressable
     /// 驗證新增表單有未儲存內容時確認捨棄，表單關閉且不新增任何項目
     ///
     /// - Throws: 新增表單或捨棄確認未就緒時丟出測試錯誤
@@ -520,6 +522,7 @@ final class LookupManagementUITests: BLUITestCase {
     }
 
     // spectra-scenario: ui-test-element-identity / A payment method category is read from the row's value
+    // spectra-scenario: ui-test-element-identity / Merged row exposes its key value
     /// 驗證付款方式「信用卡」開啟銀行匯款旗標並儲存後，該列的 accessibility value 整個等於「銀行匯款」
     ///
     /// - Throws: 付款方式管理頁或編輯表單未就緒，或旗標切換、儲存未完成時丟出測試錯誤

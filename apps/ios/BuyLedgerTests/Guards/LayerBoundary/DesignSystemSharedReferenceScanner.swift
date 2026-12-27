@@ -66,11 +66,9 @@ extension DesignSystemSharedReferenceScanner {
         let expression = try NSRegularExpression(
             pattern: #"\b(?:"# + names.joined(separator: "|") + #")\b"#
         )
-        var mode = SwiftSourceStripping.StripMode.normal
         var violations: [Violation] = []
 
-        for (index, rawLine) in source.components(separatedBy: "\n").enumerated() {
-            let code = SwiftSourceStripping.stripCommentsAndStrings(from: rawLine, mode: &mode)
+        for (index, code) in SwiftSourceStripping.strippedLines(of: source).enumerated() {
             let range = NSRange(code.startIndex..<code.endIndex, in: code)
             for match in expression.matches(in: code, range: range) {
                 guard let matchRange = Range(match.range, in: code) else {
