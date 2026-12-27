@@ -1,7 +1,7 @@
 ## Context
 
 - KMP 遷移第 13 個 change，Phase 6 唯一的 change。工作分支 `kmp/phase-6-finalize`，自 `features/kmp-3.0.0` 切出。
-- 進場條件 (`kmp-migration-governance`)：使用者在含最後一個 Phase 4 change 的 build (`12`，或之後的 `03-ios-backend-credentials`，兩者寫入帳本的方式相同) 上，新增開團、新增帶照片的訂單、換照片、改狀態、對帳、合併與刪除訂單各做過至少一次，之後比對相同，而且沒有回退；使用者已實機確認 `03-ios-backend-credentials` 的 build。可以用測試資料，不設天數與 build 數；原本的「走完一輪完整代購」移到停止寫回之後、送審之前 (使用者決定 (2026-12-27))。安裝本 change 的第一個 build 之前，再比對一次確認相同，並做 Finder 本機備份。Phase 5 的 PR 在本 change archive 並合併後才能合併 (使用者決定 (2026-12-22))；開發可以先開始，見「分支銜接」。
+- 進場條件 (`kmp-migration-governance`)：使用者在含最後一個 Phase 4 change 的 build (`12`，或之後的 `03-ios-backend-credentials`，兩者寫入帳本的方式相同) 上，新增開團、新增帶照片的訂單、換照片、改狀態、對帳、合併與刪除訂單各做過至少一次，之後比對相同，而且沒有回退；使用者已實機確認 `03-ios-backend-credentials` 的 build。可以用測試資料，不設天數與 build 數；原本的「走完一輪完整代購」移到停止寫回之後、送審之前 (使用者決定 (2026-12-27))。安裝本 change 的第一個 build 之前，再比對一次確認相同，並做 Finder 本機備份。Phase 5 的 PR 在本 change 的 PR 合併進 feature branch、使用者確認過含它的第一個 build 之後就能合併，不必等本 change archive (使用者決定 (2026-12-28)，取代 2026-12-22 的順序)，見「分支銜接」。
 - 現況 (`09` 至 `12` 與 `03-ios-backend-credentials` 之後)：
   - iOS 所有畫面是 Kotlin Store + SwiftUI + LeoKit，導覽是每個視窗一份的 `AppCoordinator` 與各分頁的 Coordinator；啟動經 `:capabilities` 的 `AppLaunchPreparer` (iOS 實作在 `Core/Migration/`) 對應成啟動階段，舊資料狀態是平台中立的 `LegacyDataState`。
   - 寫入經 `09` 的 Kotlin 提交佇列 (`LedgerWriter`)。iOS 啟動時以 `attachWriteBack(_:)` 接上 Swift 的 `LedgerWriteBackHook`，由 `LedgerWriteCoordinator` 執行寫回並保存 `writeIntentSequence`、`secondaryAppliedSequence` 與 `unresolvedMismatchSequence`；排他區段只讀共用資料庫的快照，SwiftData 的讀取與對齊在區段之外。寫回掛勾不是 `IosPlatformBindings` 的成員。
@@ -25,7 +25,7 @@
 - 使用者同意之後才收集使用紀錄，之後可以隨時更改；兩個平台共用同一個狀態與規則。
 - 訂單表單新增選項、沒有商品的訂單、英文的數量與沒有成本的圖表，兩個平台的行為與文字相同。
 - 送審的 build 使用由使用者確認過的正式主機名稱。
-- `features/kmp-3.0.0` 合併回 `main`，3.0.0 送審並上架；退件修正與 3.0.x 有固定的出版分支，之後 Phase 5 從 `main` 接著開發。
+- `features/kmp-3.0.0` 合併回 `main`，3.0.0 送審並上架；退件修正與 3.0.x 有固定的出版分支，之後 Android 從 `main` 接著開發。
 
 **Non-Goals:**
 
@@ -258,10 +258,10 @@
 - 開工閘門：依治理規格的 Phase 6 條件，使用者在 `12` 或之後的 `03-ios-backend-credentials` 的 build 上把列出的操作各做過一次，之後比對相同，而且沒有回退；`03-ios-backend-credentials` 已歸檔，使用者已實機確認它的 build；不設天數與 build 數 (使用者決定 (2026-12-27))。送審前的「走完一輪完整代購」是停止寫回之後的確認，不是進場條件。
 - 收尾依序 (每一步完成才做下一步)：
   1. 本 change 的 PR (實作與 build 號改動) 合併進 feature branch，刪除 phase branch。
-  2. 以預設的主機名稱出停止寫回的第一個 TestFlight build、上傳、標 `ios-v3.0.0-b<build>`；從此 feature branch 凍結。之後使用者選擇自訂網域，或決定等 Kotlin 的正式版再送審時，那個改動合併後重出 build，從這一步重新開始，凍結從新的 tag 起算。
+  2. 以預設的主機名稱出停止寫回的第一個 TestFlight build、上傳、標 `ios-v3.0.0-b<build>`；從此 feature branch 凍結。之後使用者選擇自訂網域，或決定等 Kotlin 的正式版再送審時，那個改動合併後重出 build，從這一步重新開始，凍結從新的 tag 起算；Phase 5 的共用改動也是這樣，第一個 PR 合併之後出下一個 build (430)。
   3. 使用者實機確認。
   4. 裝置轉移驗證 (見「裝置轉移以備份內容檢查驗證」)。
-  5. 核對 3.0.0 上架條件：Phase 0 至 4 與 6 都已合併、畫面只用 LeoKit token、TCA 已移除、使用者在停止寫回的 build 上走完一輪完整代購、「送審前的後端條件」成立。Android 不是 3.0.0 的條件。
+  5. 核對 3.0.0 上架條件：Phase 0 至 4 與 6 都已合併、畫面只用 LeoKit token、TCA 已移除、使用者在含 Phase 5 共用改動的 build (430 以後) 上走完一輪完整代購、「送審前的後端條件」成立。Android App 的實機確認與上架不是 iOS 3.0.0 的條件，不等它。
   6. 開 PR (`features/kmp-3.0.0` → `main`，merge commit)，合併後刪除 feature branch，並從 build tag 切出 `release/ios-3.0`。
   7. 使用者在 App Store Connect 送審；依審查結果處理 (見下方)。
   8. archive 本 change：在 `main` 切出的短命分支進行，經 PR 合併進 `main`。
@@ -270,26 +270,32 @@
   - 發放憑證的前提仍然成立：使用者在 Anthropic 逐項核對 `backend-deployment`「The backend issues credentials only while the workspace of the AI provider is limited」的三個條件，日期寫進紀錄；同時確認 AI 摘要的用量記在正式工作區 (`03-ios-backend-credentials` 的實機確認沒有單獨回報這一項)，否則花費上限不會生效。核對的是當下的設定，不沿用建立規則時的紀錄；任何一項不成立時不送審，並依該需求暫停發放，直到條件恢復。
   - 正式主機名稱已由使用者決定 (見「正式主機名稱：送審之前詢問使用者 (使用者決定)」)，送審的 build 使用的就是它。
   - 送審的 build 通過 `03-ios-backend-credentials` 加進上傳腳本的四項檢查 (設定、安裝檔與打包 log 沒有供應商的金鑰，主機名稱是正式環境)。
-  - 使用者回報 ExchangeRate-API 對條款的書面答覆 (`02-backend-deployment` 的「Open Questions」)。對方不同意時先改用其他方案或供應商再送審；還沒答覆時由使用者決定是否先送審，決定與日期寫進紀錄。
+  - ExchangeRate-API 的條款 (`02-backend-deployment` 的「Open Questions」)：使用者決定 (2026-12-27) 不寄信詢問，直接送審；依據與風險見 `04-ai-access-tokens` 的 `decisions.md`「不寄信詢問兩家供應商」。
 - 送審前的隱私權條件：公開的隱私權政策網址已由使用者提供並加進 App；App Store Connect 的「App 隱私權」由使用者依 `apps/ios/README.md` 的對照表填寫；使用者在最後一個 build 上確認詢問頁與設定頁的開關。
 - 合併回 `main` 會第一次在 `main` 觸發後端的部署流程：測試環境重新部署，正式環境停在等待使用者核准。後端程式和正式環境上的相同時，核准與否不影響上架。
-- 為什麼 archive 排最後而且在 `main`：feature branch 標 tag 之後凍結，只多收較早 change 的封存；本 change 在合併回 `main` 並送審之前都還沒完成；實機確認或上架條件不成立時還要改 change 的內容。
-- 凍結：從停止寫回的第一個 build 標 tag 到 feature branch 合併回 `main` 之間，feature branch 只接受下列三種合併，不接受 `main` 的修正 (等合併回 `main` 之後再處理)，避免多出沒有在 TestFlight 驗過的改動。凍結期間的 PR 都由使用者同意才合併。
+- 為什麼 archive 排最後而且在 `main`：本 change 在合併回 `main` 並送審之前都還沒完成；實機確認或上架條件不成立時還要改 change 的內容。
+- 凍結：從停止寫回的第一個 build 標 tag 到 feature branch 合併回 `main` 之間，feature branch 只接受下列三種合併，不接受 `main` 的修正 (等合併回 `main` 之後再處理)，避免多出沒有在 TestFlight 驗過的改動。建置輸入指上傳腳本檢查的檔案 (`BUILD_INPUTS`)，Markdown 除外；改到它就重出 build。凍結期間的 PR 都由使用者同意才合併。
   - 第 3 至 5 步發現的問題：修正經 `kmp/phase-6-fix-<m>` 的 PR，重出 build 並標新的 build tag，凍結從新的 tag 重新起算。
-  - 使用者在送審之前決定的改動 (自訂網域、Kotlin 的正式版)：同樣重出 build，凍結重新起算。
-  - 較早 change 的封存 (例如 `04-ai-access-tokens`)：只改 `openspec/`，不進安裝檔，不必重出 build。沒有這一項時，「四個後端相關的 change 都已歸檔」在凍結之後就無法成立。
+  - 使用者在送審之前決定的改動 (自訂網域、Kotlin 的正式版、Phase 5 對共用模組與 iOS App 的改動)：同樣重出 build，凍結重新起算。
+  - 沒有改到 iOS 建置輸入的改動：Android App (Phase 5 的第二個 PR)、文件、規格、測試、CI，以及其他 change 的封存。不進安裝檔，不必重出 build，凍結仍從最後一個 build 的 tag 起算。沒有這一項時，「四個後端相關的 change 都已歸檔」在凍結之後就無法成立。
 - 發版腳本沿用 `01` 的規則與 `03-ios-backend-credentials` 的四項檢查，只多接受 `release/ios-3.0`：本機分支要和遠端相同，上傳前 build 號要大於所有 build tag，續期回退用的 build (`--renew=<tag>`) 仍可使用。改寫的兩條治理需求都帶上這些內容，封存時才不會蓋掉。`01` 的「`06` 合併後到 `07` 合併前不出 build」在本 change 時已經過去，改寫時不再保留。
-- iOS 的出版分支 (使用者決定 (2026-12-22))：合併回 `main` 之後，iOS 3.0.x 的 build 只從 `release/ios-3.0` 出，不從 `main` 出。這段時間 `14`、`15` 會把 `shared/` 與 `apps/ios/` 的改動併進 `main`，從 `main` 出修正版會帶著沒在 TestFlight 驗過的共用改動。
+- iOS 的出版分支 (使用者決定 (2026-12-22))：合併回 `main` 之後，iOS 3.0.x 的 build 只從 `release/ios-3.0` 出，不從 `main` 出。`main` 之後會先收進 Android 與下一個版本對 `shared/`、`apps/ios/` 的改動，從 `main` 出修正版會帶著沒在 TestFlight 驗過的內容。
   - 審核通過：在實際上架的 build 的提交標 `ios-v3.0.0`。
   - 退件但不必改程式 (中繼資料、說明)：使用者在 App Store Connect 修正後以同一個 build 重送。
   - 退件且要改程式：從 `release/ios-3.0` 切短命分支修正，經 PR 合併回 `release/ios-3.0`，build 號改為最大的 build tag 加 1，出 build、標 build tag、使用者實機確認後重送；`ios-v3.0.0` 標在最後通過的那個 build。
   - 上架後的 3.0.x 修正走同一條路。每次修正上架後，`release/ios-3.0` 以 PR 合併回 `main`。
   - 上傳腳本接受 `features/kmp-3.0.0` 與 `release/ios-3.0` 兩個分支；改腳本的提交要在最後一個 build 之前合併，`release/ios-3.0` 才會帶著它。
-  - `14`、`15` 的共用改動等下一個排定的 iOS 版本才出貨，那個版本的 change 決定出版分支並修改腳本與治理規格。
-- 分支銜接：feature branch 合併回 `main` 之前，`kmp/phase-5-android` 從 `kmp/phase-6-finalize` 的最新提交切出，先開發、測試與審查，等本 change archive 並合併後才合併；合併回 `main` 之後改從 `main` 切出，PR 目標是 `main`。
+  - 合併回 `main` 之後才加進來的共用改動，等下一個排定的 iOS 版本才出貨，那個版本的 change 決定出版分支並修改腳本與治理規格。
+- 分支銜接 (使用者決定 (2026-12-28))：Phase 5 在 feature branch 合併回 `main` 之前先併入，讓共用模組與 iOS App 的改動在送審前就經過 TestFlight 與完整代購的確認。
+  - `kmp/phase-5-android` 先併入 feature branch 目前的提交，再依內容分成兩個 PR：
+    - 第一個從 `kmp/phase-5-shared` 開，包含 `14`、`15` 對共用模組與 iOS App 的改動和 430 的 build 號。合併後就能出 430，不等第二個。
+    - 第二個從 `kmp/phase-5-android` 開，加入 Android App、它的 CI 與文件，寫明要先合併第一個。兩個都在 feature branch 合併回 `main` 之前合併；第二個會拖延 iOS 送審時，由使用者決定要不要改以 `main` 為目標。
+    - 430 改到寫入與開啟資料庫的程式，所以打包前依 5.5 的方式演練一次換回與再升級，安裝前依 5.6 檢查備份。之後的 build 又改到寫入、金額或開啟資料庫時，由使用者決定代購要重走哪些部分。
+  - 為什麼依內容分，不依 change 分：`14`、`15` 是一起開發的，同一個檔案常同時有兩者的改動，依 change 拆開會多出沒有測試過的中間狀態；依內容分，iOS 的 build 只等和它有關的那一個。分法由主對話代選。
+  - feature branch 合併回 `main` 之後，Android 的後續工作從 `main` 切出，PR 目標是 `main`。Android 的測試版也只從 `main` 出。
 - 收尾時清掉已刪除的 feature branch：`ci.yml` 與 `backend-deploy.yml` 移除 `features/kmp-3.0.0`，使用者在 GitHub 的 `backend-production` 環境移除同名的分支限制。之後正式環境只接受 `main`。
 - root `CLAUDE.md` 的「遷移期間功能開發只進 feature branch」硬規則在合併回 `main` 後移除；`.claude/rules/ios-data-layer.md` 的「遷移期間不新增 SwiftData 版本」保留 (SwiftData 仍是升級匯入的來源)。
-- 決策來源：出版分支、`ios-v3.0.0` 的時點是使用者決定 (2026-12-22)；收尾順序、凍結與它接受的三種合併、退件流程、送審前逐項核對發放憑證的前提由主對話代選，依架構審查建議。未採用「合併前就標 `ios-v3.0.0`」：之後發現問題或退件時得移動 tag。
+- 決策來源：出版分支、`ios-v3.0.0` 的時點是使用者決定 (2026-12-22)；Phase 5 在送審前併入是使用者決定 (2026-12-28)；收尾順序、凍結與它接受的三種合併、退件流程、送審前逐項核對發放憑證的前提由主對話代選，依架構審查建議。未採用「合併前就標 `ios-v3.0.0`」：之後發現問題或退件時得移動 tag。
 
 ## Implementation Contract
 
@@ -321,7 +327,8 @@
 - [停止寫回的 build 寫出 2.7.0 或前一個 3.0.0 build 讀不懂的狀態] → 出 build 前以凍結的 2.7.0 (build 425 以後的 tag) 與 `03-ios-backend-credentials` 的 build 在模擬器演練一次回退與再升級。從空白開始的帳本不能換回，見「Migration Plan」的回退。
 - [SwiftData 每次開啟都讓 App 閃退時沒有出口] → 連續中斷的次數只涵蓋共用資料庫；讀不出來而會回報錯誤的有出口。只有還沒切換或正在重新匯入的裝置會開啟 SwiftData，發生時資料仍留在裝置上，需要 App 更新。
 - [匯入連續失敗，或匯入後兩邊始終不同時只能重試] → 畫面說明資料仍保留在這台裝置上；可能要等 App 更新才能解決。
-- [審查退件讓收尾停在中途] → `release/ios-3.0` 讓修正不受 `main` 影響；Phase 5 的 PR 要等 archive，審查期間只在自己的分支開發。
+- [審查退件讓收尾停在中途] → `release/ios-3.0` 讓修正不受 `main` 影響，Android 在審查期間照常從 `main` 開發。
+- [Phase 5 的共用改動讓已確認過的 429 又有新的內容] → 列出 iOS 上看得到的差異與影響的測試，合併前全部通過；430 走完一輪完整代購才送審。資料格式沒有改變，需要時可以裝回 429。
 - [新安裝的判斷誤把「store 檔暫時讀不到」當成沒有舊資料] → 只以檔案是否存在判斷 (不以開啟是否成功判斷)；檔案存在但開不了照舊走 `06` 的前提檢查與失敗畫面。
 - [`original-` 冷備份與移開目錄持續佔用空間] → 單一使用者、資料量小；移除 SwiftData 的 change 一併處理。
 - [上架後，能控制裝置的陌生人可以取出發放的憑證] → 使用者已知情並決定接受 (`01-backend-service`)；憑證最多 1 小時就失效，損失由正式工作區的花費上限封住，懷疑有人持續取得時暫停發放，不必出新版。

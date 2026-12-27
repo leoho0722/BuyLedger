@@ -1,7 +1,7 @@
 ## Context
 
 - KMP 遷移第 14 個 change，Phase 5 第一段。`14` 與 `15` 一起開發，在 iOS 3.0.0 送審之前合併進 `features/kmp-3.0.0` (依 `13` 修改後的 `kmp-migration-governance`)，依內容分成兩個 PR：`kmp/phase-5-shared` 包含對共用模組與 iOS App 的改動和 iOS 的 build 號，先合併並重出 430；`kmp/phase-5-android` 加入 Android App。feature branch 合併回 `main` 之後，Android 的後續工作從 `main` 切出，PR 目標是 `main`。
-- 進場條件 (使用者決定，2026-12-28)：`13` 的 PR 已合併進 feature branch，而且使用者在存放正式資料的手機上確認過含它的第一個 build，對應 `kmp-migration-governance`「Phases start only after their entry gate holds」的 Phase 5。此時 iOS 的畫面都已是共用 Store，TCA 共存期結束，共用的平台介面不再隨 Phase 4 變動。
+- 進場條件 (使用者決定，2026-12-28)：`13` 的 PR 已合併進 feature branch，而且使用者在存放正式資料的手機上確認過含它的第一個 build，對應 `kmp-migration-governance`「Each phase starts only after its entry gate is met」的 Phase 5。此時 iOS 的畫面都已是共用 Store，TCA 共存期結束，共用的平台介面不再隨 Phase 4 變動。
 - 共用模組現況 (`02` 至 `13` 合併後)：
   - 模組：`:core-model`、`:domain`、`:capabilities` (平台能力介面與值型別，`10` 建立)、`:data`、`:migration` (只有 iOS target)、`:presentation`、`:bridge` (iOS 的 Swift Export 傘模組，同時是兩個平台的組裝根，有 iOS 與 Android target)；`:interop-probe` 只在 Debug。
   - 組裝根：`:bridge` commonMain 的 `sharedModules(configuration)` 回傳基礎、資料庫與畫面三個 Koin 模組；`capabilityModule()` 註冊建在平台能力之上的共用物件 (例如 `PreferencesRepository` 與 `AppEnvironmentEventBus`)，不在 `sharedModules` 裡，由每個平台自己加入。`startSharedKoin(configuration, platformModules)` 建立全域容器，`makeIsolatedKoin(configuration, platformModules)` 建立獨立容器。這些函式都是 `internal`，各平台經自己 source set 的入口呼叫；androidMain 的入口在本 change 實作 (見「組裝根改用 `:bridge` 的 `startSharedKoin`」)。

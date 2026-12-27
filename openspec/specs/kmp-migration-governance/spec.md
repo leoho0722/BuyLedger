@@ -8,14 +8,14 @@
 
 ### Requirement: Migration work flows through one feature branch and per-phase branches
 
-All work of the Kotlin Multiplatform migration SHALL land on the feature branch `features/kmp-3.0.0`, which is created from `main`. Each migration phase SHALL use one phase branch named `kmp/phase-<n>-<name>`. Each completed change SHALL be merged into the feature branch through its own pull request, opened from the branch on which the change was implemented. The feature branch SHALL be merged into `main` only when 3.0.0 is released. Fixes made on `main` during the migration SHALL be merged into the feature branch before the next pull request of an active phase branch.
+All work of the Kotlin Multiplatform migration SHALL land on the feature branch `features/kmp-3.0.0`, which is created from `main`, until that branch merges into `main`. Each migration phase SHALL use one phase branch named `kmp/phase-<n>-<name>`. Each completed change SHALL be merged through its own pull request, opened from the branch on which the change was implemented. The changes of Phase 5 are the exception: they SHALL be merged through two pull requests that are divided by what they change. The first one, from a branch named `kmp/phase-5-shared`, contains their changes to the shared modules and to the iOS app together with the build number of the next iOS build, because that build contains them; the second one, from the phase branch, adds the Android app and names the first one as the pull request that must merge first. The iOS build MAY be made as soon as the first one has merged: the rules for changes that share one build or that complete each other's behavior do not apply to these two pull requests. `kmp/phase-5-shared` is treated as a phase branch, so its complete diff is reviewed before its pull request opens and it is deleted after that pull request has merged. Both pull requests SHALL merge before the feature branch merges into `main`; when the second one would delay the submission of iOS 3.0.0, the developer decides whether it targets `main` instead. The feature branch SHALL be merged into `main` with a merge commit only after the release conditions of the iOS 3.0.0 build hold, SHALL be frozen from the tag of the first TestFlight build that contains the Phase 6 change until that merge, and SHALL be deleted after that merge. While it is frozen it SHALL accept only a fix from a branch named `kmp/phase-6-fix-<m>` for a problem found in that build, a change that the developer decides on before the submission, such as the production host name, the version of the build tools or the changes that Phase 5 makes to the shared modules and to the iOS app, and a change that touches no build input of the iOS app, such as the Android app, documentation, specifications, tests, workflow files and the archive of another completed change. The build inputs of the iOS app are the files that the upload script checks, except Markdown files. A merge that changes one of them requires a new build, and the freeze starts again from the tag of that build; any other merge needs no new build. Fixes made on `main` during the migration SHALL be merged into the feature branch before the next pull request of an active phase branch, except during that freeze.
 
-The branch on which a change starts SHALL depend on the pull request of the previous change:
+The target branch of a pull request SHALL be `features/kmp-3.0.0` until that branch merges into `main`, and `main` afterwards. The branch on which a change starts SHALL depend on the pull request of the previous change:
 
-- When that pull request has merged, the first change of a phase SHALL create its phase branch from the current tip of the feature branch, and a later change of the phase SHALL continue on the phase branch after merging the feature branch into it.
-- When that pull request is still open and its checks have passed, the next change SHALL NOT wait for the merge. It SHALL start on a branch created from the tip of the branch of that pull request: the phase branch of the new phase when the change opens a phase, and a branch named `<phase branch>-<two-digit change number>` otherwise. Its own pull request SHALL also target `features/kmp-3.0.0` and SHALL name the pull request that must merge first. The independent review of its diff SHALL compare against the tip of the branch from which it was created, so that the previous change is not reviewed twice.
+- When that pull request has merged, the first change of a phase SHALL create its phase branch from the current tip of the target branch, and a later change of the phase SHALL continue on the phase branch after merging the target branch into it.
+- When that pull request is still open and its checks have passed, the next change SHALL NOT wait for the merge. It SHALL start on a branch created from the tip of the branch of that pull request: the phase branch of the new phase when the change opens a phase, and a branch named `<phase branch>-<two-digit change number>` otherwise. Its own pull request SHALL target the same branch as the open one and SHALL name the pull request that must merge first. The independent review of its diff SHALL compare against the tip of the branch from which it was created, so that the previous change is not reviewed twice.
 
-A pull request SHALL merge into the feature branch only when merging the current tip of the feature branch into its commit leaves the file tree of that commit unchanged, because its checks have then run on the combined content. When the file tree would change, the branch SHALL first merge the feature branch and its checks SHALL pass again on the new commit. This applies to every pull request of the migration, whether or not it was created from another one.
+A pull request SHALL merge into the target branch only when merging the current tip of the target branch into its commit leaves the file tree of that commit unchanged, because its checks have then run on the combined content. When the file tree would change, the branch SHALL first merge the target branch and its checks SHALL pass again on the new commit. This applies to every pull request of the migration, whether or not it was created from another one, except the pull requests that merge `features/kmp-3.0.0` or `release/ios-3.0` into `main`: these branches SHALL NOT merge `main`, because their builds would then contain changes that were not verified on TestFlight.
 
 A phase branch SHALL be deleted after the last change of its phase has merged, and a branch named `<phase branch>-<two-digit change number>` SHALL be deleted after its own pull request has merged.
 
@@ -23,7 +23,7 @@ A precondition that only requires an earlier change to be merged SHALL count as 
 
 #### Scenario: A change of a phase is completed
 
-- **WHEN** a migration change passes its acceptance tasks on its phase branch
+- **WHEN** a migration change passes its acceptance tasks on its phase branch before the feature branch merges into `main`
 - **THEN** a pull request from that phase branch into `features/kmp-3.0.0` carries the change, and no pull request from a phase branch targets `main`
 
 #### Scenario: The next change of the same phase starts
@@ -69,8 +69,32 @@ A precondition that only requires an earlier change to be merged SHALL count as 
 
 #### Scenario: A fix is needed on main during the migration
 
-- **WHEN** a fix is merged into `main` while the migration is in progress
+- **WHEN** a fix is merged into `main` while the migration is in progress and the feature branch is not frozen
 - **THEN** `main` is merged into `features/kmp-3.0.0`, and an active phase branch merges the feature branch before opening its next pull request
+
+#### Scenario: The feature branch is frozen before it merges
+
+- **GIVEN** the last TestFlight build of the feature branch has been tagged
+- **WHEN** a fix is merged into `main` before the feature branch merges into `main`
+- **THEN** the fix is not merged into the feature branch, and the feature branch merges into `main` without a build input of the iOS app that differs from the tagged build
+
+#### Scenario: The developer chooses a domain after the first frozen build
+
+- **GIVEN** the first TestFlight build that contains the Phase 6 change has been tagged with the default host name
+- **WHEN** the developer chooses a domain of their own for production
+- **THEN** the change that adds the domain merges into the frozen feature branch, a new build that contains the chosen host name is uploaded and tagged, and the freeze starts again from that tag
+
+#### Scenario: The Android app merges after the iOS build was tagged
+
+- **GIVEN** build 430 contains the changes that Phase 5 makes to the shared modules and to the iOS app, and the feature branch is frozen from its tag
+- **WHEN** the pull request that adds the Android app meets every merge condition and changes no build input of the iOS app
+- **THEN** it merges into the feature branch, no new iOS build is made, and the freeze still counts from the tag of build 430
+
+#### Scenario: Android work continues after the feature branch merged
+
+- **GIVEN** `features/kmp-3.0.0` has merged into `main` and been deleted
+- **WHEN** further work on the Android app starts
+- **THEN** it is made on a branch of Phase 5 created from `main`, and its pull request targets `main`
 
 ---
 ### Requirement: Distributed builds come only from the feature branch
@@ -499,7 +523,7 @@ A migration phase SHALL start when the pull request of the change that opens it 
 
 The changes of Phase 3 and of every later phase MAY be implemented, tested and reviewed on their own branches before the gate of their phase holds, and such a branch is created from the tip of the branch of the change it follows. Until the gate holds, their pull requests SHALL NOT merge into the feature branch, and no build that contains them SHALL be uploaded to TestFlight or installed on a device that holds the user's records. When the use of an installed build finds a problem in an earlier change, the fix SHALL be merged into every branch that was created on top of that change, and the tests that the fix affects SHALL pass again on each of them before its pull request merges. When the fix changes a requirement that the delta spec of a later change also contains, including a parked change, that copy SHALL be updated before the later change merges, because archiving it would restore the earlier text. When the fix produces a new build of the rollback target, a later change SHALL repeat its rollback rehearsal with the tag of that build before it merges.
 
-An Android change that is developed ahead SHALL NOT change the behaviour of the iOS app, and before its pull request opens its branch SHALL merge the base branch that then contains the finished Phase 6 change, adopt every change that the merge brings to the shared interfaces, and pass its tests again.
+An Android change that is developed ahead SHALL NOT reach an iOS build before the gate of Phase 5 holds. Its records SHALL list every change that it makes to the behaviour of the iOS app, and the iOS tests that these changes affect SHALL pass before its pull request merges. Before that pull request opens, its branch SHALL merge the feature branch that contains the finished Phase 6 change, adopt every change that the merge brings to the shared interfaces, and pass its tests again.
 
 The changes of Phase 2 SHALL NOT start their implementation until the gate of their phase holds, and the change that opens it SHALL verify the gate in its first task. The gates are:
 
@@ -507,7 +531,7 @@ The changes of Phase 2 SHALL NOT start their implementation until the gate of th
 - Phase 3 starts after the shadow-phase build, on the device that holds the user's records, has completed one full purchasing cycle (open a campaign, take orders, reconcile) that includes adding and replacing an order photo, editing an order, changing the status of an order, merging orders and deleting an order; a comparison that ran after the last of these operations reported that both databases are equal; and every verification run reported zero mismatches or every mismatch has a recorded cause and fix. No minimum number of days applies.
 - Phase 4 starts after the Phase 3 build, on the device that holds the user's records, has been used without a rollback and has completed the purchasing cycle that the gate of Phase 3 describes, including every operation it lists; a comparison that ran after the last of these operations reported that both databases are equal; every verification run reported zero mismatches or every mismatch has a recorded cause and fix; the Swift Export spike findings cover exceptions, cancellation, `suspend` members implemented in Swift, sink callbacks, `StateFlow` export, the transfer of binary content, and the use from Swift of interfaces and types that another shared module than the bridge declares; the formula reconciliation, which computes the device's own data with both the Swift and the Kotlin formulas, has reported zero mismatches; and the LeoKit release that Phase 4 adopts is published with the dark appearance and Dynamic Type support the plan requires. No minimum number of days applies.
 - Phase 6 starts after at least two TestFlight builds spanning at least two weeks since the primary-store switch required no rollback; the build that contains the last Phase 4 change has completed one full purchasing cycle (open a campaign, take orders, reconcile) that includes order photos and an order merge, with every daily comparison during that cycle reporting no mismatch, and no minimum number of days applies to that build; and a device backup was made after the last of these builds was installed.
-- Phase 5 starts after the Phase 6 change `13-finalize-ios-3-0-0` has merged and been archived, so that the shared interfaces Android binds no longer change; Phase 5 does not gate Phase 6.
+- Phase 5 starts after the pull request of the Phase 6 change `13-finalize-ios-3-0-0` has merged into the feature branch, so that the shared interfaces Android binds contain that change, and after the user has confirmed the first build that contains it on the device that holds the user's records. The changes that Phase 5 makes to the shared modules and to the iOS app SHALL ship in the iOS 3.0.0 build: a new build SHALL be made after they merge, and the full purchasing cycle that precedes the submission to the App Store SHALL be completed on that build or on a later one. When a build that is made after that cycle changes how records are written, how amounts are computed or how the database is opened, the developer decides which part of the cycle is repeated on it before the submission. The rest of Phase 5, including the device confirmation and the store release of the Android app, SHALL NOT delay the submission of iOS 3.0.0.
 
 A change whose design depends on an interoperability finding SHALL, in its first task, compare that finding with its design and SHALL be updated through an ingest before implementation when they disagree.
 
@@ -540,6 +564,13 @@ A change whose design depends on an interoperability finding SHALL, in its first
 - **GIVEN** `13-finalize-ios-3-0-0` is still open
 - **WHEN** the Android foundation change is implemented on its own branch
 - **THEN** the Phase 5 gate is recorded as unmet, no pull request of the change merges, and its branch adopts the shared interfaces of the finished `13-finalize-ios-3-0-0` before that pull request opens
+
+#### Scenario: The shared changes of Android merge before the iOS submission
+
+- **GIVEN** `13-finalize-ios-3-0-0` has merged into the feature branch, the user has confirmed build 429 that contains it, and no build has been submitted to the App Store
+- **WHEN** the pull request with the changes that Phase 5 makes to the shared modules and to the iOS app meets every other merge condition and the user agrees to the merge
+- **THEN** it merges into the feature branch, and build 430 is uploaded and tagged
+- **AND** the user completes the full purchasing cycle on build 430 before it is submitted, without waiting for a build of the Android app
 
 #### Scenario: A finding contradicts a later design
 

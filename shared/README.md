@@ -144,6 +144,8 @@ shared/
 
 升級失敗時 `OpenDatabaseResult.Unreadable` 的 `reason` 是 `NOT_OPENED`，檔案沒有毀損，釋出空間或更新 App 後重試就能開啟；`DAMAGED` 才代表檔案毀損。畫面不要引導使用者移開或刪除升級失敗的帳本。
 
+iOS 還沒有區分這兩種：`:migration` 的 `OpenLedgerResult.Unreadable` 只帶診斷代碼，已經切換的裝置在阻擋畫面提供移開帳本，還沒有切換而舊資料還在的裝置會自動移開再重新匯入。新增第一個 `.sqm` 之前，先讓它帶出 `UnreadableReason`，`NOT_OPENED` 時不提供移開，也不自動移開。
+
 ## 對照測試
 
 公式與寫入結果放在 `fixtures/parity/` 與 `fixtures/dataset/`，平台能力的案例放在 `fixtures/platform/`。
