@@ -121,7 +121,7 @@ A change whose design depends on an interoperability finding SHALL, in its first
 #### Scenario: The purchasing cycle before the write-back stops completes within a few days
 
 - **GIVEN** the user has confirmed the build that contains `03-ios-backend-credentials`, and a build that contains the last Phase 4 change completed a purchasing cycle with order photos and an order merge in five days without a rollback
-- **WHEN** every daily comparison during that cycle reported no mismatch
+- **WHEN** the gate of Phase 6 is verified and every daily comparison during that cycle reported no mismatch
 - **THEN** the gate of Phase 6 is recorded as met with the reported statistics, without waiting for more days, and the first build that contains the Phase 6 change is installed only after another comparison reported that both databases are equal and a device backup was made
 
 #### Scenario: The shadow phase finds a problem while a later change is in development

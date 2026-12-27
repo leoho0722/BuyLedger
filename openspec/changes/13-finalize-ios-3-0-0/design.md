@@ -1,7 +1,7 @@
 ## Context
 
 - KMP 遷移第 13 個 change，Phase 6 唯一的 change。工作分支 `kmp/phase-6-finalize`，自 `features/kmp-3.0.0` 切出。
-- 進場條件 (`kmp-migration-governance`)：含最後一個 Phase 4 change 的 build (`12`，或之後的 `03-ios-backend-credentials`，兩者寫入帳本的方式相同) 走完一輪完整代購 (開團、接單、對帳，含照片與合併)，期間每天比對相同，而且沒有回退 (使用者決定 (2026-12-22))；使用者已實機確認 `03-ios-backend-credentials` 的 build。不設天數與 build 數 (使用者決定 (2026-12-27))。安裝本 change 的第一個 build 之前，再比對一次確認相同，並做 Finder 本機備份。Phase 5 的 PR 在本 change archive 並合併後才能合併 (使用者決定 (2026-12-22))；開發可以先開始，見「分支銜接」。
+- 進場條件 (`kmp-migration-governance`)：含最後一個 Phase 4 change 的 build (`12`，或之後的 `03-ios-backend-credentials`，兩者寫入帳本的方式相同) 走完一輪完整代購 (開團、接單、對帳，含照片與合併)，期間每天比對相同 (使用者決定 (2026-12-22))，而且沒有回退；使用者已實機確認 `03-ios-backend-credentials` 的 build。不設天數與 build 數 (使用者決定 (2026-12-27))。安裝本 change 的第一個 build 之前，再比對一次確認相同，並做 Finder 本機備份。Phase 5 的 PR 在本 change archive 並合併後才能合併 (使用者決定 (2026-12-22))；開發可以先開始，見「分支銜接」。
 - 現況 (`09` 至 `12` 與 `03-ios-backend-credentials` 之後)：
   - iOS 所有畫面是 Kotlin Store + SwiftUI + LeoKit，導覽是每個視窗一份的 `AppCoordinator` 與各分頁的 Coordinator；啟動經 `:capabilities` 的 `AppLaunchPreparer` (iOS 實作在 `Core/Migration/`) 對應成啟動階段，舊資料狀態是平台中立的 `LegacyDataState`。
   - 寫入經 `09` 的 Kotlin 提交佇列 (`LedgerWriter`)。iOS 啟動時以 `attachWriteBack(_:)` 接上 Swift 的 `LedgerWriteBackHook`，由 `LedgerWriteCoordinator` 執行寫回並保存 `writeIntentSequence`、`secondaryAppliedSequence` 與 `unresolvedMismatchSequence`；排他區段只讀共用資料庫的快照，SwiftData 的讀取與對齊在區段之外。寫回掛勾不是 `IosPlatformBindings` 的成員。
@@ -255,7 +255,7 @@
 
 ### 發佈、tag 與分支銜接
 
-- 開工閘門：依治理規格的 Phase 6 條件，`12` 或之後的 `03-ios-backend-credentials` 的 build 走完一輪完整代購 (含照片與合併)、期間每天比對相同 (使用者決定 (2026-12-22))；`03-ios-backend-credentials` 已歸檔，使用者已實機確認它的 build。送審前的「再走完一輪完整代購」是停止寫回之後的確認，不是進場條件。
+- 開工閘門：依治理規格的 Phase 6 條件，`12` 或之後的 `03-ios-backend-credentials` 的 build 走完一輪完整代購 (含照片與合併)、期間每天比對相同 (使用者決定 (2026-12-22))，而且沒有回退；`03-ios-backend-credentials` 已歸檔，使用者已實機確認它的 build；不設天數與 build 數 (使用者決定 (2026-12-27))。送審前的「再走完一輪完整代購」是停止寫回之後的確認，不是進場條件。
 - 收尾依序 (每一步完成才做下一步)：
   1. 本 change 的 PR (實作與 build 號改動) 合併進 feature branch，刪除 phase branch。
   2. 正式主機名稱已由使用者決定，出 3.0.0 的最後一個 TestFlight build、上傳、標 `ios-v3.0.0-b<build>`；從此 feature branch 凍結。
@@ -298,7 +298,7 @@
 - **憑證**：`AiCredentialResolverTest` 涵蓋自填優先 (沒有呼叫 `BackendAiService`)、清除後用發放的、讀取自填失敗時用發放的；`SharedSecureCredentialStorageTests` 涵蓋失敗類別的對應；`AiSummaryStore` 的測試涵蓋自填金鑰無效與沒有權限時都只送一次摘要請求且已存的值不變、後端沒有回應時最多 5 秒就以自填金鑰送出請求；設定畫面 Store 的 Kotlin 測試涵蓋兩種狀態、儲存與清除的失敗狀態，且以假金鑰字串搜尋測試輸出沒有結果；`KeychainCredentialStoreTests` 涵蓋自填的存取、清除、可同步與 accessibility 屬性、帶 `kSecAttrSynchronizableAny` 的查詢、錯誤碼對應，以及儲存後 UserDefaults 與 App 容器的檔案搜尋不到金鑰值；清除自填的金鑰後，記憶體內發放的憑證不變。
 - **自填金鑰畫面**：設定畫面 AI 區段兩種狀態與儲存失敗的 snapshot (淺色與深色)；在 UI 測試模式儲存一把測試金鑰後，AI 摘要請求帶的是自填金鑰 (以替身記錄的請求確認)，清除前顯示「會從所有同步 iCloud 鑰匙圈的裝置移除」的確認，清除後帶的是發放的憑證；執行前後 App 的 Keychain 項目相同。
 - **正式主機名稱**：紀錄有使用者的答覆與日期；送審的 build 的 `Info.plist` 主機名稱等於決定的名稱，使用者在實機確認匯率與 AI 摘要。改用自訂網域時，預設網址的四條路由仍有回應 (不帶 token 為 401)。
-- **送審前的後端條件**：五項條件的結果與日期都在紀錄；`.claude/rules/ios-integrations.md` 與 `apps/ios/README.md` 寫明自填優先、發放的憑證只放記憶體而自填的金鑰存在鑰匙圈，以及暫停發放時自填的使用者不受影響。
+- **送審前的後端條件**：五項條件的結果與日期都在紀錄；`.claude/rules/ios-integrations.md` 與 `apps/ios/README.md` 寫明自填優先、發放的憑證只放記憶體而自填的金鑰存在鑰匙圈，`apps/backend/README.md` 的暫停步驟寫明自填的使用者不受影響。
 - **冷備份**：`ColdBackupRetentionTests` 以注入時間涵蓋停止寫回 29 天與 31 天 (`landing-`、`alignment-` 只在 31 天刪除)、從切換與停止寫回之中較晚的時間起算、剛好滿 30 天、裝置時間倒退時保留、沒有切換過而滿 40 天仍全部保留；`original-` 與移開目錄在任何天數都保留。
 - **狀態頁**：snapshot (淺色與深色) 只含狀態、匯入、切換、退役、筆數、移開目錄與問題的區段；匯入沒有完成而需要處理時只列 SwiftData 目前的筆數；切換之後的筆數等於匯入當時的筆數；從空白開始的帳本沒有筆數區段；新安裝的設定頁沒有資料遷移入口。
 - **收集的同意**：沒有保存選擇時，啟動檢查與解鎖之後先出現詢問頁，三個 SDK 都是關閉；同意後立即開始收集並進入主內容，不同意後不再詢問；寫不進偏好設定時不套用並再詢問；設定頁的開關立即生效，關閉時刪除裝置上還沒傳出的紀錄；從 2.x 升級而沒有同意時，App 一啟動就清掉 Crashlytics 保存的開關與傳送佇列；沒有同意時不記資料遷移的摘要。Kotlin 的 `AppSessionTelemetryConsentTest` 與設定 Store 的測試、iOS 的 `TelemetryServiceTests`、`TelemetrySDKTests` 與 `AppLaunchConfiguratorFirebaseTests`、`OnboardingUITests` 與 snapshot 涵蓋。
