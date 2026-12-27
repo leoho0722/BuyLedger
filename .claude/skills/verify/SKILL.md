@@ -79,7 +79,7 @@ grep -nE '"-BLUITest' apps/ios/BuyLedgerUITests/Support/LaunchOptions.swift
 - 驗證轉場或動畫時加 `-BLUITestKeepViewAnimations`。
 - 驗證重開後資料仍在，用 `-BLUITestPersistence persistent`；設定值不會跨啟動保留，要用正式模式驗證。
 - 正式模式會讀寫模擬器上的真實資料庫。需要用到時先說明原因，不清除既有資料。
-- 匯率與幣別清單要連後端，只有正式模式會連。`launch` 會帶入鑰匙圈裡登記過的 App Check debug token，所以清除模擬器後不必重新登記；沒有這個項目時依 [`apps/ios/README.md`](../../../apps/ios/README.md) 的「App Check debug token」請使用者建立，不讀取也不印出內容。
+- 匯率、幣別清單、AI 摘要的憑證與模型選單都要連後端，只有正式模式會連。`launch` 會帶入鑰匙圈裡登記過的 App Check debug token，所以清除模擬器後不必重新登記；沒有這個項目時依 [`apps/ios/README.md`](../../../apps/ios/README.md) 的「App Check debug token」請使用者建立，不讀取也不印出內容。
 
 **找元素**：identifier 定義在 `apps/ios/BuyLedgerAccessibilityIDs/`。分頁列的項目在畫面內容裡不一定有 identifier，用標籤點，例如 `tap 訂單`；英文介面用英文標籤。進入某個畫面的路徑，先看 `apps/ios/BuyLedgerUITests/Screens/` 對應的 Page Object。
 

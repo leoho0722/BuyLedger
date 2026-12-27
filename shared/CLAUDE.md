@@ -106,7 +106,6 @@
     | `ExchangeRateProvider` | `suspend` | 請求、解析與錯誤分類 |
     | `CurrencyCatalogProvider` | `suspend` | 請求、快取、過期判斷與錯誤分類 |
     | `AiSummaryGenerator` | `suspend` 加 `emit` | 憑證依種類放進對應的標頭、串流與錯誤分類，不設時間上限 |
-    | `BuiltInCredentialReader` | 同步 | 讀取隨 App 打包的金鑰 |
     | `BackendAiService` | `suspend` | 向後端取得一次憑證或模型選單、每次產生新的金鑰對並解開內容；保存、到期與換新由共用程式碼決定 |
     | `PreferenceStorage` | 同步，變更通知用 `suspend` 加 `emit` | 依鍵讀寫原始值 |
     | `BiometricAuthenticator` | 同步查詢，驗證用 `suspend` | 系統驗證畫面 |

@@ -43,7 +43,7 @@ BuyLedger (repo)/
 ├── shared/                               # 跨平台共享內容，同時是獨立的 Gradle build (Kotlin Multiplatform)
 │   ├── core-model/                       # 領域值型別與基礎介面
 │   ├── domain/                           # 財務公式、統計、訂單值的變換與主檔規則
-│   ├── capabilities/                     # 平台能力介面、偏好設定規則與 AI 供應商目錄
+│   ├── capabilities/                     # 平台能力介面、偏好設定規則、AI 供應商目錄、憑證與模型選單的使用規則
 │   ├── data/                             # 共用帳本資料庫、照片檔案與 repository
 │   ├── migration/                        # 把 iOS 的 SwiftData 資料匯入共用帳本，以及清空或移開帳本
 │   ├── presentation/                     # 畫面的 Store (狀態、意圖、輸出與 reducer)

@@ -42,14 +42,14 @@ apps/ios/
 │   │   ├── Currency/             # CurrencyMetadataService (幣別主檔快取)、ExchangeRateService (最新匯率)
 │   │   ├── Storage/              # UserDefaultsStore、AppConfigurationStore (讀 Info.plist 設定)
 │   │   ├── Networking/
-│   │   │   ├── Client/           # HTTPClient (send／stream) 與 APIError
+│   │   │   ├── Client/           # HTTPClient (送出請求，不跟隨轉址，原樣交回內容與狀態碼) 與 APIError
 │   │   │   └── Backend/          # BackendClient (呼叫 BuyLedger 後端的唯一出口)、取得 App Check token 的 AppCheckTokenSource、解開 AI 憑證的 AICredentialKeyPair 與 Responses/ 的回應型別
 │   │   ├── Environment/          # RuntimeEnvironment (判斷 Preview／UI 測試／單元測試)
 │   │   ├── Diagnostics/          # AppLogger、CrashDiagnosticsClient (啟動診斷的可替換介面)
 │   │   ├── Firebase/             # FirebaseSetupClient (初始化 Firebase 與 App Check 的可替換介面)、AppAttestProviderFactory
 │   │   ├── Telemetry/            # TelemetryService (開啟 Firebase 遙測收集、送出資料遷移的摘要)
 │   │   ├── SharedBridge/         # 從 Swift 使用共用 Kotlin 模組：KotlinReference、命名空間別名、金額與時間的交換格式、資料變更通知與寫入的執行入口
-│   │   ├── Platform/             # 以 Swift 實作 shared/ 的平台能力介面，不引用 Feature 型別：偏好儲存、本機驗證、曆法、匯率、幣別清單、AI 憑證與模型選單、內建金鑰與 Store 錯誤回報
+│   │   ├── Platform/             # 以 Swift 實作 shared/ 的平台能力介面，不引用 Feature 型別：偏好儲存、本機驗證、曆法、匯率、幣別清單、AI 憑證與模型選單，以及 Store 錯誤回報
 │   │   ├── Migration/            # 匯入並切換到共用資料庫，並讓兩邊保持相同 (見「架構速覽 › 資料遷移」)
 │   │   │   ├── Engine/           # MigrationEngine：唯一執行遷移操作的地方，與遷移模式
 │   │   │   ├── Launch/           # 啟動時決定匯入、切換、寫回 SwiftData、放行或阻擋主內容
@@ -180,7 +180,7 @@ apps/ios/
 │   ├── Support/                  # 共用 helper 平放：自有型別一型一檔，系統型別擴充為 <Type>+<Feature>.swift (操作、等待、斷言、版面、開團流程與種子固定值)
 │   ├── Screens/                  # Page Object，依區域分 App、Orders、Campaigns、Dashboard、Insights、Customers、More、Tools，跨區共用的放 Shared
 │   └── Tests/                    # 流程、冒煙 (Smoke) 與效能 (Performance) 測試，依功能分組 (Orders 再分 Filters、Regular、Edit、Detail；跨功能的導覽連續性與版面檢查放 Navigation，跨功能的輸入欄焦點放 Forms)
-├── scripts/                      # upload-testflight.sh (Release 打包並上傳 TestFlight)、legacy-store-audit.sh (盤點從備份取出的資料庫)、embed-kotlin-shared.sh (建置時編譯 shared/)
+├── scripts/                      # upload-testflight.sh (Release 打包並上傳 TestFlight)、upload-testflight-tests.sh (測試前者的檢查)、legacy-store-audit.sh (盤點從備份取出的資料庫)、embed-kotlin-shared.sh (建置時編譯 shared/)
 ├── BuyLedger.xctestplan          # 單元測試計畫
 ├── BuyLedgerUITests.xctestplan   # UI 主回歸測試計畫
 └── BuyLedgerUITests-Performance.xctestplan  # UI 效能測試計畫 (啟動量測)
@@ -190,15 +190,15 @@ apps/ios/
 
 需要 Xcode 27+ 與 `mobilebuildmcp` CLI (`npm install -g mobilebuildmcp@<版本>`，版本與 `.github/workflows/ci.yml` 的 `MOBILEBUILDMCP_VERSION` 相同)，以及 **JDK 25** (例如 [Temurin](https://adoptium.net/temurin/releases/?version=25))：每次建置都會先以 Gradle 編譯 [`shared/`](../../shared/README.md) 的共用程式碼。只建置 iOS App 不需要 Android SDK。
 
-### 1. API 金鑰 (Config.xcconfig)
+### 1. 後端的主機名稱 (Config.xcconfig)
 
-App 的設定值透過 `Config.xcconfig` 注入 (機密)：
+App 的設定值透過 `Config.xcconfig` 注入，目前只有一項：
 
 | 變數 | 用途 | 取得位置 |
 | --- | --- | --- |
-| `BACKEND_HOST` | BuyLedger 後端的主機名稱，匯率、幣別清單與 AI 摘要的憑證使用；Debug 連測試環境，Release 連正式環境 | [`apps/backend/README.md`](../backend/README.md) 的「查詢 API 的主機名稱」 |
+| `BACKEND_HOST` | BuyLedger 後端的主機名稱，匯率、幣別清單、AI 摘要的憑證與模型選單使用；Debug 連測試環境，Release 連正式環境 | [`apps/backend/README.md`](../backend/README.md) 的「查詢 API 的主機名稱」 |
 
-App 不再使用 `EXCHANGE_RATE_API_KEY` 與 `ANTHROPIC_API_KEY`，保留空值即可：匯率供應商的 key 只放在後端，AI 摘要的憑證由後端發放。
+**這裡的值會進入安裝檔或打包的 log，不可以放供應商的 Key**：匯率供應商的 Key 只放在後端，AI 摘要的憑證由後端發放。
 
 1. 複製範本 (`Config.xcconfig` 已列入 `.gitignore`，**請勿提交**)：
 
@@ -213,27 +213,34 @@ App 不再使用 `EXCHANGE_RATE_API_KEY` 與 `ANTHROPIC_API_KEY`，保留空值�
    BACKEND_HOST[config=Release] = your-production-host
    ```
 
-既有開發者：本機 `Config.xcconfig` 新增 `BACKEND_HOST` 的兩行，重新建置後生效。
+既有開發者：在本機的 `Config.xcconfig` 加上 `BACKEND_HOST` 的兩行，並移除以前的兩把 Key。移除前先存進密碼管理工具，原因見「[內建 Key 的舊版 App](#內建-key-的舊版-app)」；沒有移除時，上傳腳本會拒絕打包。
 
-設定在 build 時寫入產物：`Config.xcconfig` 掛在 app target 的 Debug 與 Release config，`Info.plist` 以 `$(BACKEND_HOST)`／`$(ANTHROPIC_API_KEY)` 引用，執行期由 `AppConfigurationStore` 從 `Bundle.main` 讀回 (空字串或未展開的 `$(KEY)` 視為未設定)。後端的請求以 `X-Firebase-AppCheck` 標頭帶 App Check token，不帶任何 key；AI 摘要的憑證由後端加密發放，只放在記憶體，由 LKAIKit 依種類放在對應的標頭 (Anthropic 的 access token 是 `Authorization: Bearer`，API Key 是 `x-api-key`)。兩者的網址都不含憑證與 token。
+設定在 build 時寫入產物：`Config.xcconfig` 掛在 app target 的 Debug 與 Release config，`Info.plist` 以 `$(BACKEND_HOST)` 引用，執行期由 `AppConfigurationStore` 從 `Bundle.main` 讀回 (空字串或未展開的 `$(KEY)` 視為未設定)。沒有填主機名稱時 App 仍可啟動：匯率工具、報價頁與 AI 總結面板顯示網路連線異常。
 
-沒有填這些值時 App 仍可啟動：匯率工具、報價頁與 AI 總結面板顯示網路連線異常。
+後端的請求以 `X-Firebase-AppCheck` 標頭帶 App Check token。AI 摘要的憑證由後端加密發放，只放在記憶體，由 LKAIKit 依種類放在對應的標頭 (Anthropic 的 access token 是 `Authorization: Bearer`，API Key 是 `x-api-key`)。兩者的網址都不含憑證與 token。
 
-金鑰內嵌於產物 (而非執行期由使用者提供) 是已評估並接受的風險，其成立前提與前提失效時的作法見 [`.claude/rules/ios-integrations.md`](../../.claude/rules/ios-integrations.md) 的「外部 API」。
+持有裝置的人可以取出後端發放的憑證，這是已評估並接受的風險：它最多 1 小時後失效。成立的前提與前提不成立時的做法見 [`.claude/rules/ios-integrations.md`](../../.claude/rules/ios-integrations.md) 的「外部 API」。
 
-#### 撤換金鑰
+#### 內建 Key 的舊版 App
 
-撤銷舊 key 之後，內建它的 App 會立即進入 `invalidKey` 失敗狀態，所以定期更換時最後才撤銷：
+3.0.0 (427) 與更早的版本內建 ExchangeRate-API 與 Anthropic 的 Key，直接連這兩個供應商。這些版本還要用來回退時：
 
-1. 建立新的 key，先不撤銷舊的。
-   - **ExchangeRate-API**：[exchangerate-api.com](https://www.exchangerate-api.com) 的帳號後台。目前的 App 不使用這把 key，只有直接向供應商查匯率的舊版 App 內建它；還沒有確認能不能同時保留兩把，產生新的就會撤銷舊的時，舊版 App 從那時起查不到匯率。
-   - **Anthropic**：[Anthropic Console](https://platform.claude.com/) → API Keys。目前的 App 使用後端發放的憑證，不使用這把 key，只有舊版 App 內建它。
-2. 舊版 App 還要使用 AI 摘要時，將 Anthropic 的新值填入舊版 checkout 的 `Config.xcconfig` 的 `ANTHROPIC_API_KEY`；目前的 App 不填，填了只會把沒有用途的 key 打包進去。
-3. 後端也使用同一把 key 時，更新它的 environment secrets 並重新部署，步驟見 [`apps/backend/README.md`](../backend/README.md) 的「操作」。舊的撤銷後還沒有更新時，後端的匯率更新與之後的部署都會失敗。
-4. 有填第 2 步的值時，重新 build 舊版 App，並安裝到所有使用中的裝置：金鑰在建置期寫入產物，App 執行期不會重讀 `Config.xcconfig`。
-5. 撤銷舊的 key。
+- **先不撤銷這兩把 Key**：撤銷之後，已安裝的舊版立刻無法使用匯率與 AI 摘要，訂單與統計不受影響。
+- **Key 保存在密碼管理工具，不留在 `Config.xcconfig`**：Anthropic 的 Key 建立後不能再查看，沒有保存就無法重新打包舊版。
+- **重新上傳快過期的舊版時才暫時加回**：依「[發佈 TestFlight](#6-發佈-testflight)」的續期步驟切出分支後，把下列兩行加進 `Config.xcconfig`，上傳完成立刻刪除。沒有加回時打包一樣會成功，但那個 build 沒有匯率與 AI 摘要。
 
-**疑似外洩時先撤銷舊的 key**，再依序完成第 1 至 4 步；完成之前，舊版 App 的 AI 摘要無法使用；後端沒有更新 key 時，匯率停在最後一次更新的內容。
+  ```text
+  EXCHANGE_RATE_API_KEY = your-exchange-rate-key
+  ANTHROPIC_API_KEY = your-anthropic-key
+  ```
+
+3.0.0 上架，而且不再需要回退之後才撤銷：
+
+1. **Anthropic**：在 [Anthropic Console](https://platform.claude.com/) → API Keys 撤銷。後端不使用這把 Key。
+2. **ExchangeRate-API**：後端用的是同一把，依 [`apps/backend/README.md`](../backend/README.md) 的「撤換 ExchangeRate-API Key」讓後端換成新的，才停用舊的。
+3. **本機的舊檔案**：刪除 `apps/ios/build/testflight/` 的舊打包 log，以及 `~/Library/Developer/Xcode/Archives/` 中這些版本的 archive，兩者都含有 Key。
+
+想提早撤換，或懷疑 Key 外洩時，隨時可以依相同的步驟處理，代價是舊版 App 從那時起沒有匯率與 AI 摘要。外洩時 ExchangeRate-API 改依後端的「ExchangeRate-API Key 疑似外洩」，先停用再換新。
 
 ### 2. Firebase 設定 (GoogleService-Info.plist)
 
@@ -335,9 +342,9 @@ UI 測試以啟動參數宣告前置條件：測試端用 `LaunchOptions` 組出
 
 ### 5. 持續整合 (CI)
 
-`.github/workflows/ci.yml` 在 push 到 `main` 或 `features/kmp-3.0.0`、每個 PR 與手動觸發時執行，依改動的檔案決定要跑的測試，Markdown 不列入判斷；`backend-deploy.yml` 只影響後端，只改它時不跑 App 與共用模組的測試。改到 `apps/ios/`、`shared/` 或 `.github/` 時執行 `ios-unit-tests` job (macOS runner，以釘選版本的 `mobilebuildmcp` 執行主 scheme 測試，排除 snapshot 與效能測試)；改到 `shared/` 或 `.github/` 時執行 `shared-tests` job (共用模組的 Android host 測試，以及模組依賴、對照檔、KDoc 與資料庫結構檢查) 與 `shared-ios-tests` job (共用模組的 iOS 模擬器測試、Swift 介面檢查與實機架構的連結)。後端的檢查 (`backend-tests` job) 見 [`apps/backend/README.md`](../backend/README.md#持續整合)。以上的 job 由 `changes` job 判斷是否執行，手動觸發時一律執行；略過不代表通過，判斷分支狀態時看最近一次有執行的結果。UI 回歸 (`ui-regression` job) 只在手動觸發時執行。會建置 App 或 `shared/` 的 job 都以 `.github/actions/setup-shared-build` 安裝 JDK、還原快取，並讓 Gradle 建置完就結束，把記憶體留給測試。repo 為公開專案，macOS runner 不計費。
+`.github/workflows/ci.yml` 在 push 到 `main` 或 `features/kmp-3.0.0`、每個 PR 與手動觸發時執行，依改動的檔案決定要跑的測試，Markdown 不列入判斷；`backend-deploy.yml` 只影響後端，只改它時不跑 App 與共用模組的測試。改到 `apps/ios/`、`shared/` 或 `.github/` 時執行 `ios-unit-tests` job (macOS runner，先測試上傳 TestFlight 的腳本，再以釘選版本的 `mobilebuildmcp` 執行主 scheme 測試，排除 snapshot 與效能測試)；改到 `shared/` 或 `.github/` 時執行 `shared-tests` job (共用模組的 Android host 測試，以及模組依賴、對照檔、KDoc 與資料庫結構檢查) 與 `shared-ios-tests` job (共用模組的 iOS 模擬器測試、Swift 介面檢查與實機架構的連結)。後端的檢查 (`backend-tests` job) 見 [`apps/backend/README.md`](../backend/README.md#持續整合)。以上的 job 由 `changes` job 判斷是否執行，手動觸發時一律執行；略過不代表通過，判斷分支狀態時看最近一次有執行的結果。UI 回歸 (`ui-regression` job) 只在手動觸發時執行。會建置 App 或 `shared/` 的 job 都以 `.github/actions/setup-shared-build` 安裝 JDK、還原快取，並讓 Gradle 建置完就結束，把記憶體留給測試。repo 為公開專案，macOS runner 不計費。
 
-`ios-unit-tests` job 分成三步，讓 PR 的等待時間變短：
+`ios-unit-tests` job 把 App 的測試分成三步，讓 PR 的等待時間變短：
 
 1. **建置**：以 `simulator build --build-for-testing` 編譯 App 與測試。
 2. **開啟模擬器**：建置完才執行 `.github/scripts/boot-quiet-simulator.sh`，開機前先停用小工具、Siri、桌布等和測試無關的背景服務。App 開始用到清單內的系統服務時，要把它從清單移除。
@@ -352,6 +359,9 @@ CI 不使用任何 repository secret：建置前把 `Config.example.xcconfig` �
 先在 `project.xcproj` 改好 `BuyLedger` target 的 `MARKETING_VERSION` 與 `CURRENT_PROJECT_VERSION` (兩個測試 target 同步為相同值) 並提交，再從 repo 根目錄執行 (KMP 遷移期間只能在 `features/kmp-3.0.0`)：
 
 ```bash
+# 只檢查本機設定能不能打包，不限分支，也不打包
+apps/ios/scripts/upload-testflight.sh --check-config
+
 # Release 打包並上傳 TestFlight (上傳前會詢問確認，加 --yes 略過)
 apps/ios/scripts/upload-testflight.sh
 
@@ -368,8 +378,12 @@ ASC_ISSUER_ID=xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx \
 - 未設定 API key 時沿用 Xcode Settings › Accounts 已登入的帳號，該帳號要能發佈 team `23JEQ2524P`。
 - 腳本不遞增 build 號，上傳時也關閉 Xcode 的自動改號，上傳的版號與 build 號就是提交的值；同一版號的 build 號不可重複上傳。
 - `BuyLedger/`、`BuyLedger.xcodeproj/`、`BuyLedgerAccessibilityIDs/`、`scripts/embed-kotlin-shared.sh` 或 repo 根目錄的 `shared/` 有未提交變更，目前不在 `features/kmp-3.0.0`，或本機的 `features/kmp-3.0.0` 和遠端不同時，腳本拒絕打包。
+- 腳本確認供應商的 Key 沒有進入 App，不通過就停止；訊息只寫設定的名稱，不寫值：
+  - **打包前**：`Config.xcconfig` 只有 `BACKEND_HOST` 這個設定，其他名稱一律拒絕 (打包的 log 會寫出全部設定的值)；Release 的建置設定沒有以前的兩把 Key；Release 的 `BACKEND_HOST` 不是範本的假主機名稱，也和 Debug 的不同。
+  - **打包後、上傳前**：App 的 `Info.plist` 沒有這兩個設定，主機名稱和建置設定相同；App 的檔案沒有 Anthropic 憑證開頭的文字；`archive.log` 沒有這兩個設定的名稱，也沒有 Anthropic 憑證開頭的文字。這時不通過，要連同 archive 與 log 一起刪除。
+  - 修改腳本後執行 `apps/ios/scripts/upload-testflight-tests.sh`：它以假的 `xcodebuild` 測試這些檢查，不會打包或上傳。
 - 上傳成功後腳本印出 tag 名稱 `ios-v<版號>-b<build>`，在同一個提交標上並推送。
-- 回退用的 build 快過期時續期：從它的 tag 切短命分支，只改三個 target 的 `CURRENT_PROJECT_VERSION` 並提交，再執行 `upload-testflight.sh --renew=<原本的 tag>`；除了 build 號還有其他差異時腳本會拒絕。只續期「[回退用的 build](#回退用的-build)」列出的版本；2.6.0 以下不可以再上傳，裝回後新增的資料之後會被共用資料庫的內容取代。
+- 回退用的 build 快過期時續期：從它的 tag 切短命分支，只改三個 target 的 `CURRENT_PROJECT_VERSION` 並提交，再執行 `upload-testflight.sh --renew=<原本的 tag>`；除了 build 號還有其他差異時腳本會拒絕。3.0.0 (427) 與更早的版本要先暫時加回 Key，見「[內建 Key 的舊版 App](#內建-key-的舊版-app)」。只續期「[回退用的 build](#回退用的-build)」列出的版本；2.6.0 以下不可以再上傳，裝回後新增的資料之後會被共用資料庫的內容取代。
 - build 號一律取所有 `ios-v*-b*` tag 中最大的加 1：續期的 build 號只留在 tag，`features/kmp-3.0.0` 的專案檔看不到。上傳時腳本先取得遠端的 tag，build 號沒有大於它們就拒絕；改版號前自己先執行 `git fetch --tags`。
 - 遷移期間在 iPhone 的 TestFlight 關閉 BuyLedger 的自動更新：續期的舊程式碼會有較新的 build 號，開著可能自動換成它。
 - archive 放在 `~/Library/Developer/Xcode/Archives/` (Xcode Organizer 看得到)；每次執行的 `ExportOptions.plist`、log 與匯出的 .ipa 放在 `apps/ios/build/testflight/<版號>-<build>-<時間>/` (已 gitignore)。
@@ -719,6 +733,15 @@ TestFlight 的 build 上傳 90 天後過期，過期就不能安裝。需要能�
 
 遙測強制開啟，設定頁不提供任何相關開關或說明：產物不對外散布、僅安裝於開發者自己的裝置，不涉及第三方使用者的同意權。相關揭露只放在產物內的 `PrivacyInfo.xcprivacy` 隱私資訊清單 (宣告使用者預設值、磁碟空間與檔案時間的具名理由，以及所連結遙測 SDK 的資料類型)；細節見 [`.claude/rules/ios-firebase-privacy.md`](../../.claude/rules/ios-firebase-privacy.md)。
 
+填寫 App Store Connect 的「App 隱私權」問卷時，App Check 送出的資料對應到下列類別，用途都是 App 功能，不連結身分，也不用於追蹤。Firebase 的文件沒有指定類別，這是依資料內容判斷的：
+
+| App Check 送出的資料 | 問卷的類別 |
+| --- | --- |
+| Firebase user agent | 其他診斷資料 |
+| App Attest 的 attestation 與 assertion | 裝置 ID |
+
+AI 摘要的商品明細由 App 直接送到 Anthropic，不經過後端。
+
 ### 帳本保護
 
 「更多 → 設定」的「帳本保護」單一開關同時啟用「App 進入背景即上鎖」與「回到前景或冷啟動需通過驗證才顯示內容」，關閉時完全回到現況。開啟前需先通過一次系統本機驗證 (`BiometricAuthService`，涵蓋生物辨識與裝置密碼後備)，成功才寫入偏好；失敗、取消或裝置不支援時開關回到關閉並以對話框說明原因。上鎖只保證回到前景需要驗證，不保證多工切換器縮圖排除內容 (已知取捨)；觸發訊號與接線規則見 [`.claude/rules/ios-navigation.md`](../../.claude/rules/ios-navigation.md) 的「App 鎖定」。
@@ -730,7 +753,7 @@ TestFlight 的 build 上傳 90 天後過期，過期就不能安裝。需要能�
 
 ### 外部 API
 
-- **BuyLedger 後端**：匯率 (`GET /v1/exchange-rates/TWD`) 與幣別清單 (`GET /v1/currencies`)，契約見 [`shared/backend-contract/`](../../shared/backend-contract/README.md)，請求一律經 `BackendClient`。`shared/` 的匯率與報價 Store 經 `SharedExchangeRateProvider` 呼叫 `ExchangeRateService.fetchLatest`，以新台幣為基準取最新匯率；主內容可以出現時經 `CurrencyMetadataService.refreshIfStale` 載入幣別主檔，在共用資料庫快取 7 天。
+- **BuyLedger 後端**：匯率 (`GET /v1/exchange-rates/TWD`)、幣別清單 (`GET /v1/currencies`)、AI 摘要的模型選單 (`GET /v1/ai-models`) 與憑證 (`POST /v1/ai-credentials`)，契約見 [`shared/backend-contract/`](../../shared/backend-contract/README.md)，請求一律經 `BackendClient`。`shared/` 的匯率與報價 Store 經 `SharedExchangeRateProvider` 呼叫 `ExchangeRateService.fetchLatest`，以新台幣為基準取最新匯率；主內容可以出現時經 `CurrencyMetadataService.refreshIfStale` 載入幣別主檔，在共用資料庫快取 7 天。
 - **Anthropic (經 LKAIKit)**：`AISummaryService` 依 `AISummaryProvider` 建立 LKAIKit 的 chat client (Anthropic 為 `LKAnthropicClient`)，串流 `POST https://api.anthropic.com/v1/messages`，從「訂單」分頁清單的工具列開啟，依目前篩選結果串流產生 Markdown 商品明細總結 (可選擇的模型與預設模型由後端提供，在「更多」分頁的「設定」選擇，從未收到選單時使用 `claude-sonnet-5-6`；只有 Debug 可以自行輸入模型)；憑證的取得與換新、30 秒的時間上限與失敗的呈現由 `shared/` 的 AI 摘要 Store 負責：取不到憑證或服務錯誤時進入失敗狀態並提供重試，後端不再提供時沒有重試，面板關閉時取消串流。
 
 **Fallback 原則**：遵循 root [README.md › 產品政策](../../README.md#產品政策)，匯率與分析 UI 顯示「—」、「尚無可用匯率資料」、「尚未有足夠可用於分析的資料」等空狀態，避免使用者誤信過期或內建匯率。

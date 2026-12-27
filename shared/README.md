@@ -141,7 +141,7 @@ shared/
 | 檔案 | 內容 | Swift 測試 | Kotlin 端 |
 | --- | --- | --- | --- |
 | `preferences-cases.json` | 偏好設定的讀取、預設值與寫入格式 | `SettingsServiceCaseTests` | `:capabilities` 驗證 |
-| `ai-summary-provider-catalog.json` | AI 摘要的供應商、模型與金鑰名稱 | `AiSummaryProviderCatalogTests` | `:capabilities` 驗證 |
+| `ai-summary-provider-catalog.json` | AI 摘要的供應商與內建的預設模型 | `AiSummaryProviderCatalogTests` | `:capabilities` 驗證 |
 | `exchange-rate-cases.json` | 匯率回應的解析與錯誤分類 | `SharedExchangeRateProviderCaseTests` | 還沒有實作，只由 Swift 比對 |
 | `currency-catalog-cases.json` | 幣別清單的快取與更新 | `SharedCurrencyCatalogProviderCaseTests` | 還沒有實作，只由 Swift 比對 |
 | `backend-client-cases.json` | 呼叫後端時使用的 App Check token、重試與錯誤分類 | `BackendClientCaseTests` | 還沒有實作，只由 Swift 比對 |
@@ -170,7 +170,7 @@ let configuration = SharedConfiguration(
 let bindings = IosPlatformBindings(                            // App 實作的平台功能，App 內由 `PlatformBindingsAssembly` 組成
     storeFaultReporter: SharedStoreFaultReporter(),
     network: IosNetworkBindings(…),                            // 匯率、幣別清單，以及後端發放的 AI 憑證與模型選單
-    aiSummary: IosAiSummaryBindings(…),                        // AI 摘要與金鑰
+    aiSummary: IosAiSummaryBindings(…),                        // AI 摘要
     device: IosDeviceBindings(…)                               // 偏好、驗證、曆法與環境事件
 )
 let result = initKoin(                                         // App 啟動時呼叫一次

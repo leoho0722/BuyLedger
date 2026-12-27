@@ -2,6 +2,8 @@
 paths:
   - "apps/ios/BuyLedger/Core/Networking/**"
   - "apps/ios/BuyLedger/Core/Storage/AppConfigurationStore*.swift"
+  - "apps/ios/BuyLedger/Resources/{Info.plist,Config*.xcconfig}"
+  - "apps/ios/scripts/upload-testflight*.sh"
   - "apps/ios/BuyLedger/Core/Currency/{CurrencyMetadata,ExchangeRate}Service*.swift"
   - "apps/ios/BuyLedger/Core/Platform/**"
   - "apps/ios/BuyLedger/Core/Persistence/**/*{CurrencyMetadata,CampaignReminder}*.swift"
@@ -17,12 +19,17 @@ paths:
 
 ## 外部 API
 
-- **`EXCHANGE_RATE_API_KEY`、`ANTHROPIC_API_KEY` 內嵌於產物是已評估並接受的風險**，前提是產物不對外散布、金鑰為開發者自有。
-    - 前提不成立時 (例如開始對外散布)，金鑰必須移出產物、改為執行期提供。
-    - 撤換程序見 `apps/ios/README.md` 的「API 金鑰」一節。
-    - 未記錄的內嵌不得僅因無人反對就視為已接受，本條即是該項記錄。
+- **App 不含任何供應商的 Key，匯率與 AI 摘要的憑證只向後端拿**：任何人都能拆開安裝檔，放進去的值等於公開。
+    - `Info.plist` 引用的設定會進入安裝檔，`Config.xcconfig` 的全部設定會連同值寫進打包的 log，兩處都不放 Key。`BackendHostConfigurationTests` 只允許 `Info.plist` 與範本出現已知的項目，本機的 `Config.xcconfig` 由 `upload-testflight.sh` 檢查。
+    - `upload-testflight.sh` 的檢查不為了讓打包通過而放寬；修改後執行 `upload-testflight-tests.sh`。
+- **後端發放的 AI 憑證可以被持有裝置的人取出，這是已評估並接受的風險**：它最多 1 小時後失效，損失由供應商工作區的花費上限限制。
+    - 前提是 `backend-deployment` 規格的「The backend issues credentials only while the workspace of the AI provider is limited」成立；其他文件只引用這項需求，不另外列出條件，否則兩份會不一致。
+    - 前提不成立時先暫停發放 (做法見 `apps/backend/README.md` 的「暫停或停用 AI 摘要的憑證」)，無法恢復時改由後端代送 AI 摘要的請求，App 不再取得供應商的憑證。
+    - 不可寫成「取出的憑證只能使用選單內的模型」：供應商以模型群組限制，同一群組的其他模型仍可使用，限制損失的是花費上限。
+- **發放的憑證只放在記憶體**，不寫進檔案、Keychain 或偏好設定：它很快就失效，保存只會多一個能讀到它的地方。保留、到期與換新由共用模組的 `IssuedAiCredentialSource` 負責，Swift 不另外保存。
 - **金鑰一律放請求標頭，端點網址不帶金鑰**：連結的 `FirebasePerformance` 會自動上傳 `URLSession` 請求網址 (不收 header)。
     - AI 摘要由 LKAIKit 依憑證種類放標頭 (Anthropic 的 access token 是 `Authorization: Bearer`，API Key 是 `x-api-key`)；新增供應商前確認它的 client 不把憑證放進網址。
+- **帶憑證或使用者內容的請求不跟隨轉址**：`URLSession` 預設會把自訂標頭與內容一起送往新的主機。`HTTPClient` 已經拒絕；要自己建立 `URLSession` 時 (例如交給 LKAIKit)，以 `RedirectRefusingDelegate` 當 delegate。
 - **網路層錯誤訊息不內插網址、header 或設定值**，避免金鑰進入使用者可見訊息。
 - **使用者可見訊息與診斷輸出不內插完整 URL 或 `URLRequest`** (含 `absoluteString`／`description` 等攤平存取)：避免憑證外洩。
     - `TestSuiteIntegrityTests` 以子字串比對守門 (見 `ios-unit-tests.md`)，改名後再內插等迂迴寫法守門抓不到，仍要人工複核。
