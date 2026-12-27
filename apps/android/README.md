@@ -355,3 +355,4 @@ adb install app/build/outputs/apk/release/app-release.apk            # 裝到模
 | 模擬器的文字欄位不顯示螢幕鍵盤 | 裝置測試中途停止時，停用的輸入法沒有還原；再跑一次任何裝置測試，或執行 `adb shell ime reset` |
 | `SourceRulesTest` 失敗 | 訊息寫著哪個檔案用了不該用的 API 與理由；只有確定那個檔案應該使用時，才加進 `guards/SourceRules.kt` 的清單。訊息列出掃描不到的檔案時，把程式移到 `src/main/kotlin/com/leoho/buyledger/`，規則才檢查得到 |
 | 訊息指出依賴需要更高的 `compileSdk` | 依賴以更新的 SDK 編譯；提高 `gradle/app.versions.toml` 的 `androidCompileSdkMinor`，或改用相容的版本 |
+
