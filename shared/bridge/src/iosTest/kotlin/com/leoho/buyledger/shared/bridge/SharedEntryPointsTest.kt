@@ -115,7 +115,10 @@ class SharedEntryPointsTest {
     fun close_資料庫已開啟_關閉連線() = runTest {
         // Given
         val directory = NSTemporaryDirectory() + NSUUID().UUIDString
-        val configuration = SharedConfiguration(directory, "$directory/photos", clockEpochMillis = null)
+        val configuration = makeConfiguration().copy(
+            databaseDirectory = directory,
+            photosDirectory = "$directory/photos",
+        )
         val platformModule = iosPlatformModule(WriteBackPolicy.NOT_USED, makeBindings())
         val koin = makeIsolatedKoin(configuration, listOf(platformModule))
         val handle = koin.get<DatabaseHandle>()
@@ -137,7 +140,10 @@ class SharedEntryPointsTest {
     fun close_帳本查詢有訂閱者_讀取停止() = runTest {
         // Given
         val directory = NSTemporaryDirectory() + NSUUID().UUIDString
-        val configuration = SharedConfiguration(directory, "$directory/photos", clockEpochMillis = null)
+        val configuration = makeConfiguration().copy(
+            databaseDirectory = directory,
+            photosDirectory = "$directory/photos",
+        )
         val koin = makeIsolatedKoin(configuration, listOf(iosPlatformModule(WriteBackPolicy.NOT_USED, makeBindings())))
         val handle = koin.get<DatabaseHandle>()
         assertEquals(CreateDatabaseResult.Created, handle.create(koin.get<LedgerStorageLocation>()))

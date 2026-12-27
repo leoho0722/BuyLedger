@@ -35,7 +35,7 @@ struct SettingsServiceTests {
         #expect(snapshot.monthlyProfitGoalTWD == scenario.expectedGoal)
         #expect(snapshot.isAISummaryEnabled == false)
         #expect(snapshot.aiSummaryProvider == .anthropic)
-        #expect(snapshot.aiSummaryModel == "claude-haiku-5-5")
+        #expect(snapshot.aiSummaryModel == "claude-sonnet-5-6")
         #expect(snapshot.isBiometricUnlockEnabled == false)
         #expect(
             userDefaultsStore.stringReceivedArguments
@@ -61,7 +61,7 @@ struct SettingsServiceTests {
             monthlyProfitGoalTWD: 120_000,
             isAISummaryEnabled: true,
             aiSummaryProvider: .anthropic,
-            aiSummaryModel: "claude-sonnet-5-5",
+            aiSummaryModel: "claude-haiku-5-5",
             isBiometricUnlockEnabled: true
         )
 
@@ -82,7 +82,7 @@ struct SettingsServiceTests {
         )
         #expect(
             userDefaultsStore.stringSetReceivedArguments.map(\.value)
-                == ["english", "JPY", "anthropic", "claude-sonnet-5-5"]
+                == ["english", "JPY", "anthropic", "claude-haiku-5-5"]
         )
         #expect(
             userDefaultsStore.doubleSetReceivedArguments.map(\.key)
@@ -107,7 +107,7 @@ struct SettingsServiceTests {
         userDefaultsStore.set(120_000.0, forKey: "settings.monthlyProfitGoalTwd")
         userDefaultsStore.set(true, forKey: "settings.useAiSummary")
         userDefaultsStore.set("anthropic", forKey: "settings.aiSummaryProvider")
-        userDefaultsStore.set("claude-sonnet-5-5", forKey: "settings.aiSummaryModel")
+        userDefaultsStore.set("claude-haiku-5-5", forKey: "settings.aiSummaryModel")
         userDefaultsStore.set(true, forKey: "settings.isBiometricUnlockEnabled")
         let service = SettingsService(userDefaultsStore: userDefaultsStore)
 
@@ -123,7 +123,7 @@ struct SettingsServiceTests {
                     monthlyProfitGoalTWD: 120_000,
                     isAISummaryEnabled: true,
                     aiSummaryProvider: .anthropic,
-                    aiSummaryModel: "claude-sonnet-5-5",
+                    aiSummaryModel: "claude-haiku-5-5",
                     isBiometricUnlockEnabled: true
                 )
         )
@@ -280,10 +280,10 @@ extension SettingsServiceTests {
         var model: String {
             switch self {
             case .defaultModel:
-                "claude-haiku-5-5"
+                "claude-sonnet-5-6"
 
             case .customModel:
-                "claude-sonnet-5-5"
+                "claude-haiku-5-5"
             }
         }
 
@@ -294,7 +294,7 @@ extension SettingsServiceTests {
                 ""
 
             case .customModel:
-                "claude-sonnet-5-5"
+                "claude-haiku-5-5"
             }
         }
     }
@@ -308,7 +308,7 @@ extension SettingsServiceTests {
         /// 沒有寫過供應商，只留有舊的模型名稱
         case legacyModelOnly
 
-        /// 供應商為 `anthropic`，模型為使用者選擇的 `claude-sonnet-5-5`
+        /// 供應商為 `anthropic`，模型為使用者選擇的 `claude-haiku-5-5`
         case recognizedProviderWithModel
 
         /// 供應商為 `anthropic`，模型是空字串
@@ -341,7 +341,7 @@ extension SettingsServiceTests {
                 "gemma4:31b-cloud"
 
             case .recognizedProviderWithModel:
-                "claude-sonnet-5-5"
+                "claude-haiku-5-5"
 
             case .recognizedProviderWithEmptyModel:
                 ""
@@ -355,11 +355,11 @@ extension SettingsServiceTests {
         var expectedModel: String {
             switch self {
             case .recognizedProviderWithModel:
-                "claude-sonnet-5-5"
+                "claude-haiku-5-5"
 
             case .neverWritten, .legacyModelOnly, .recognizedProviderWithEmptyModel,
                     .unrecognizedProvider:
-                "claude-haiku-5-5"
+                "claude-sonnet-5-6"
             }
         }
 

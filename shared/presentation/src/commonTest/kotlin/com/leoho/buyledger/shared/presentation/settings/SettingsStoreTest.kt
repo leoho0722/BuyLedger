@@ -2,10 +2,19 @@
 
 package com.leoho.buyledger.shared.presentation.settings
 
+import com.leoho.buyledger.shared.capabilities.AiCredentialIssueResult
+import com.leoho.buyledger.shared.capabilities.AiMenuModel
+import com.leoho.buyledger.shared.capabilities.AiMenuProvider
+import com.leoho.buyledger.shared.capabilities.AiModelMenu
+import com.leoho.buyledger.shared.capabilities.AiModelMenuRepository
+import com.leoho.buyledger.shared.capabilities.AiModelMenuResult
+import com.leoho.buyledger.shared.capabilities.AiModelSelection
 import com.leoho.buyledger.shared.capabilities.AuthenticationResult
+import com.leoho.buyledger.shared.capabilities.BackendAiService
 import com.leoho.buyledger.shared.capabilities.BiometricAuthenticationPurpose
 import com.leoho.buyledger.shared.capabilities.BiometryKind
 import com.leoho.buyledger.shared.capabilities.LegacyDataState
+import com.leoho.buyledger.shared.capabilities.NetworkFailure
 import com.leoho.buyledger.shared.capabilities.Preferences
 import com.leoho.buyledger.shared.capabilities.PreferencesCodec
 import com.leoho.buyledger.shared.capabilities.PreferencesRepository
@@ -22,13 +31,19 @@ import com.leoho.buyledger.shared.presentation.testStore
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
+import kotlin.time.Clock
+import kotlin.time.Duration.Companion.hours
+import kotlin.time.Duration.Companion.seconds
+import kotlin.time.Instant
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.awaitCancellation
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.test.TestResult
 import kotlinx.coroutines.test.TestScope
+import kotlinx.coroutines.test.currentTime
 import kotlinx.coroutines.test.runTest
 
-/** 測試設定頁的 Store：第一個狀態、保存、別處的修改、幣別清單、App 鎖定與輸出 */
+/** 測試設定頁的 Store：第一個狀態、保存、別處的修改、幣別清單、AI 模型選單、App 鎖定與輸出 */
 class SettingsStoreTest {
 
     /** 保存設定的地方；每個測試各有一個 */
@@ -39,6 +54,23 @@ class SettingsStoreTest {
 
     /** 快取的幣別清單，沒有另外指定時讀取不會結束 */
     private val catalog = FakeCurrencyCatalogProvider()
+
+    /** 提供 AI 模型選單的後端，沒有另外指定時立刻提供 [menu] */
+    private val backend = FakeMenuService()
+
+    /** 後端的模型選單，預設是 Sonnet */
+    private val menu = AiModelMenu(
+        listOf(
+            AiMenuProvider(
+                "anthropic",
+                defaultModel = "claude-sonnet-5-6",
+                models = listOf(
+                    AiMenuModel("claude-sonnet-5-6", "Claude Sonnet 5.6"),
+                    AiMenuModel("claude-haiku-5-5", "Claude Haiku 5.5"),
+                ),
+            ),
+        ),
+    )
 
     /** 依 UTF-16 的順序比較，讓結果不受平台的名稱排序影響 */
     private val collator = NameCollator { lhs, rhs -> lhs.compareTo(rhs) }
@@ -56,7 +88,7 @@ class SettingsStoreTest {
         monthlyProfitGoalTwd = "120000",
         isAiSummaryEnabled = true,
         aiSummaryProviderId = "anthropic",
-        aiSummaryModel = "claude-sonnet-5-5",
+        aiSummaryModel = "claude-haiku-5-5",
         isBiometricUnlockEnabled = false,
     )
 
@@ -78,7 +110,7 @@ class SettingsStoreTest {
                 monthlyProfitGoalTwd = "80000",
                 isAiSummaryEnabled = false,
                 aiSummaryProviderId = "anthropic",
-                aiSummaryModel = "claude-haiku-5-5",
+                aiSummaryModel = null,
                 isBiometricUnlockEnabled = false,
             ),
             availableCurrencyCodes = listOf("TWD", "KRW", "JPY", "USD", "CNY"),
@@ -86,9 +118,12 @@ class SettingsStoreTest {
             alert = null,
             appVersion = "3.0.0 (430)",
             showsMigrationStatusEntry = true,
+            aiModelMenu = null,
+            isAiModelMenuLoading = true,
+            allowsCustomAiModel = false,
         )
         assertEquals(expected, state)
-        assertEquals(listOf("claude-haiku-5-5", "claude-sonnet-5-5", "claude-opus-5-5"), state.candidateModels)
+        assertEquals(AiMenuModel("claude-sonnet-5-6", "claude-sonnet-5-6"), state.aiModel)
     }
 
     // spectra-scenario: app-settings / The first frame uses the persisted language / state at construction
@@ -202,6 +237,7 @@ class SettingsStoreTest {
         receive(CurrencyCodesLoaded(listOf("USD", "TWD", "EUR"))) {
             copy(availableCurrencyCodes = listOf("EUR", "TWD", "USD"))
         }
+        receive(AiModelMenuLoaded(menu)) { copy(aiModelMenu = menu, isAiModelMenuLoading = false) }
         assertEquals(2, catalog.requestCount)
     }
 
@@ -232,17 +268,171 @@ class SettingsStoreTest {
         assertSavedOnce(expected)
     }
 
-    /** 驗證選擇摘要模型時保存一次整份設定並通知父層 */
+    // spectra-scenario: ai-order-summary / Saving settings writes the provider with the model
+    /** 驗證選擇預設以外的摘要模型時保存一次整份設定並通知父層 */
     @Test
     fun send_選擇摘要模型_保存選取的模型並通知父層() = testSettings {
         // Given
-        val expected = Preferences.defaults.copy(aiSummaryModel = "claude-sonnet-5-5")
+        val expected = Preferences.defaults.copy(aiSummaryModel = "claude-haiku-5-5")
 
         // When
-        sendEdit(SettingsIntent.AiSummaryModelSelected("claude-sonnet-5-5"), expected)
+        val state = sendEdit(SettingsIntent.AiSummaryModelSelected("claude-haiku-5-5"), expected)
 
         // Then
         assertSavedOnce(expected)
+        assertEquals("claude-haiku-5-5", state.aiModel.id)
+    }
+
+    // spectra-scenario: ai-order-summary / Saving settings writes the provider with the model
+    /** 驗證選擇選單的預設模型時保存成跟隨預設；選擇內建的預設模型但選單的預設不是它時，保存模型代碼 */
+    @Test
+    fun send_選擇選單的預設模型_保存成跟隨預設() = testSettings {
+        // Given
+        val haikuMenu = AiModelMenu(menu.providers.map { it.copy(defaultModel = "claude-haiku-5-5") })
+        backend.respond = { AiModelMenuResult.Success(haikuMenu.providers) }
+        appear(loaded = haikuMenu)
+
+        // When
+        val chosen = sendEdit(
+            SettingsIntent.AiSummaryModelSelected("claude-sonnet-5-6"),
+            Preferences.defaults.copy(aiSummaryModel = "claude-sonnet-5-6"),
+        )
+
+        // Then
+        assertEquals("claude-sonnet-5-6", storage.values[PreferencesCodec.AI_SUMMARY_MODEL_KEY])
+        assertEquals("claude-sonnet-5-6", chosen.aiModel.id)
+
+        // When
+        val followed = sendEdit(SettingsIntent.AiSummaryModelSelected("claude-haiku-5-5"), Preferences.defaults)
+
+        // Then
+        assertEquals("", storage.values[PreferencesCodec.AI_SUMMARY_MODEL_KEY])
+        assertEquals("claude-haiku-5-5", followed.aiModel.id)
+    }
+
+    // spectra-scenario: ai-order-summary / Choosing a model from the backend menu
+    /** 驗證畫面出現後列出選單的全部模型與顯示名稱，選好的模型以選單的名稱顯示 */
+    @Test
+    fun send_畫面出現_列出後端提供的模型() = testSettings(saved = customized) {
+        // Given / When
+        val state = appear(loaded = menu)
+
+        // Then
+        assertEquals(AiModelOptions.Available(menu.providers.single().models), state.aiModelOptions)
+        assertEquals(AiMenuModel("claude-haiku-5-5", "Claude Haiku 5.5"), state.aiModel)
+    }
+
+    // spectra-scenario: ai-order-summary / The menu has never been received
+    /** 驗證從未收到選單而且取得失敗時沒有可選擇的模型，仍知道目前使用的模型；重試期間是載入中，成功後列出模型 */
+    @Test
+    fun send_從未收到選單_沒有可選擇的模型並可以重試() = testSettings {
+        // Given
+        backend.respond = { AiModelMenuResult.Failed(NetworkFailure.Transport) }
+
+        // When
+        val failed = appear(loaded = null, faultCode = "Transport")
+
+        // Then
+        assertEquals(AiModelOptions.Unavailable, failed.aiModelOptions)
+        assertEquals("claude-sonnet-5-6", failed.aiModel.id)
+
+        // When
+        backend.respond = {
+            delay(3.seconds)
+            AiModelMenuResult.Success(menu.providers)
+        }
+        send(SettingsIntent.AiModelMenuRetryTapped) {
+            copy(isAiModelMenuLoading = true).also { assertEquals(AiModelOptions.Loading, it.aiModelOptions) }
+        }
+        testScope.testScheduler.advanceTimeBy(4.seconds)
+
+        // Then
+        val loaded = receiveModelMenu(menu)
+        assertEquals(AiModelOptions.Available(menu.providers.single().models), loaded.aiModelOptions)
+    }
+
+    // spectra-scenario: ai-order-summary / The menu cannot be refreshed
+    /** 驗證選單在兩天前收到時，正在更新與更新失敗都列出上次的模型 */
+    @Test
+    fun send_過期的選單更新失敗_列出上次的模型() = testSettings {
+        // Given
+        val received = appear(loaded = menu)
+        testScope.testScheduler.advanceTimeBy(48.hours)
+        backend.respond = { AiModelMenuResult.Failed(NetworkFailure.Http(statusCode = 503)) }
+
+        // When
+        val state = appear(loaded = menu, faultCode = "Http")
+
+        // Then
+        val updating = received.copy(isAiModelMenuLoading = true)
+        assertEquals(AiModelOptions.Available(menu.providers.single().models), updating.aiModelOptions)
+        assertEquals(AiModelOptions.Available(menu.providers.single().models), state.aiModelOptions)
+        assertEquals(2, backend.requestCount)
+    }
+
+    // spectra-scenario: ai-order-summary / The backend offers a provider that this version does not support
+    /** 驗證選單有這個版本不支援的供應商時只列出支援的，沒有回報失敗；只剩不支援的時候沒有可選擇的模型 */
+    @Test
+    fun send_選單有不支援的供應商_只列出支援的模型() = testSettings {
+        // Given
+        val other = AiMenuProvider("other", "example-model", listOf(AiMenuModel("example-model", "Example")))
+        val mixed = AiModelMenu(listOf(other) + menu.providers)
+        val unsupported = AiModelMenu(listOf(other))
+
+        // When
+        backend.respond = { AiModelMenuResult.Success(mixed.providers) }
+        val state = appear(loaded = mixed)
+
+        // Then
+        assertEquals(AiModelOptions.Available(menu.providers.single().models), state.aiModelOptions)
+
+        // When
+        testScope.testScheduler.advanceTimeBy(25.hours)
+        backend.respond = { AiModelMenuResult.Success(unsupported.providers) }
+        val lastState = appear(loaded = unsupported)
+
+        // Then
+        assertEquals(AiModelOptions.Unavailable, lastState.aiModelOptions)
+    }
+
+    /** 驗證剛收到的選單沒有支援的供應商時，重試不沿用它，而是重新向後端取得 */
+    @Test
+    fun send_剛收到的選單沒有支援的供應商_重試時重新取得() = testSettings {
+        // Given
+        val unsupported = AiModelMenu(
+            listOf(AiMenuProvider("other", "example-model", listOf(AiMenuModel("example-model", "Example")))),
+        )
+        backend.respond = { AiModelMenuResult.Success(unsupported.providers) }
+        appear(loaded = unsupported)
+        backend.respond = { AiModelMenuResult.Success(menu.providers) }
+
+        // When
+        send(SettingsIntent.AiModelMenuRetryTapped) { copy(isAiModelMenuLoading = true) }
+
+        // Then
+        val state = receiveModelMenu(menu)
+        assertEquals(AiModelOptions.Available(menu.providers.single().models), state.aiModelOptions)
+        assertEquals(2, backend.requestCount)
+    }
+
+    // spectra-scenario: ai-order-summary / A custom model is available only in Debug
+    /** 驗證選單以外的模型只有允許自行輸入時才使用，不允許時顯示預設模型，保存的內容不變 */
+    @Test
+    fun aiModel_保存選單以外的模型_只有允許自行輸入時使用() {
+        for ((allowsCustomModels, model) in listOf(true to "example-model", false to "claude-sonnet-5-6")) {
+            testSettings(
+                saved = customized.copy(aiSummaryModel = "example-model"),
+                allowsCustomModels = allowsCustomModels,
+            ) {
+                // Given / When
+                val state = appear(loaded = menu)
+
+                // Then
+                assertEquals(allowsCustomModels, state.allowsCustomAiModel)
+                assertEquals(model, state.aiModel.id)
+                assertEquals("example-model", PreferencesCodec.read(storage).aiSummaryModel)
+            }
+        }
     }
 
     // spectra-scenario: shared-presentation-store / Changing the default currency
@@ -666,6 +856,7 @@ class SettingsStoreTest {
      *
      * @param saved 建立前已經保存的設定
      * @param legacyData 舊版資料的狀態
+     * @param allowsCustomModels 是否可以使用選單以外的模型
      * @param runningEffects 測試結束時預期還在執行的副作用
      * @param body 送出意圖並說明結果
      * @return 測試的結果
@@ -673,6 +864,7 @@ class SettingsStoreTest {
     private fun testSettings(
         saved: Preferences = Preferences.defaults,
         legacyData: LegacyDataState = LegacyDataState.IMPORTED,
+        allowsCustomModels: Boolean = false,
         runningEffects: Set<EffectKey> = emptySet(),
         body: suspend StoreTester<SettingsState, SettingsIntent, SettingsOutput>.() -> Unit,
     ): TestResult {
@@ -686,6 +878,8 @@ class SettingsStoreTest {
                     authenticator = authenticator,
                     currencyCatalog = catalog,
                     nameCollator = collator,
+                    menus = makeMenus(),
+                    selection = AiModelSelection(allowsCustomModels),
                     appVersion = "3.0.0 (430)",
                     legacyData = legacyData,
                 )
@@ -710,23 +904,81 @@ class SettingsStoreTest {
         authenticator = authenticator,
         currencyCatalog = catalog,
         nameCollator = collator,
+        menus = makeMenus(),
+        selection = AiModelSelection(allowsCustomModels = false),
         appVersion = "3.0.0 (430)",
         legacyData = legacyData,
     )
+
+    /**
+     * 建立使用 [backend] 的模型選單，時間是測試的虛擬時間
+     *
+     * @return 還沒收到選單的 [AiModelMenuRepository]
+     */
+    private fun TestScope.makeMenus(): AiModelMenuRepository {
+        val clock = object : Clock {
+            override fun now(): Instant = Instant.fromEpochMilliseconds(currentTime)
+        }
+        return AiModelMenuRepository(backend, FakePreferenceStorage(), backgroundScope, clock)
+    }
+
+    /**
+     * 送出畫面出現的意圖，並說明取得模型選單的結果；幣別清單以空清單讀完
+     *
+     * @param loaded 取得之後的選單；從未收到時為 `null`
+     * @param faultCode 紀錄裡的失敗種類；預期成功時為 `null`
+     * @return 取得選單之後的狀態
+     */
+    private fun StoreTester<SettingsState, SettingsIntent, SettingsOutput>.appear(
+        loaded: AiModelMenu?,
+        faultCode: String? = null,
+    ): SettingsState {
+        catalog.succeed(emptyList())
+        send(SettingsIntent.ScreenAppeared) { copy(isAiModelMenuLoading = true) }
+        receive(CurrencyCodesLoaded(emptyList()))
+        val state = receiveModelMenu(loaded)
+        if (faultCode != null) {
+            expectFault(StoreFaultKind.LOAD_FAILED, detail = "RecordingReducer：LOAD_AI_MODEL_MENU，$faultCode")
+        }
+        return state
+    }
+
+    /**
+     * 說明取得模型選單的結果
+     *
+     * @param menu 取得之後的選單；從未收到時為 `null`
+     * @return 取得選單之後的狀態
+     */
+    private fun StoreTester<SettingsState, SettingsIntent, SettingsOutput>.receiveModelMenu(
+        menu: AiModelMenu?,
+    ): SettingsState {
+        lateinit var state: SettingsState
+        receive(AiModelMenuLoaded(menu)) {
+            state = copy(aiModelMenu = menu, isAiModelMenuLoading = false)
+            state
+        }
+        return state
+    }
 
     /**
      * 送出一個修改，並說明狀態、輸出與寫入
      *
      * @param intent 使用者的修改
      * @param expected 修改後的整份設定
+     * @return 寫入完成後的狀態
      */
     private fun StoreTester<SettingsState, SettingsIntent, SettingsOutput>.sendEdit(
         intent: SettingsIntent,
         expected: Preferences,
-    ) {
+    ): SettingsState {
         send(intent) { copy(preferences = expected, pendingWriteCount = 1) }
         expectOutputs(SettingsOutput.PreferencesChanged(expected))
-        receive(PreferencesWriteFinished(expected)) { copy(pendingWriteCount = 0) }
+        lateinit var state: SettingsState
+        receive(PreferencesWriteFinished(expected)) {
+            state = copy(pendingWriteCount = 0)
+            state
+        }
+        return state
     }
 
     /** 送出開始的意圖讓設定頁訂閱保存的設定，幣別清單以空清單讀完 */
@@ -760,5 +1012,35 @@ class SettingsStoreTest {
     /** 確認沒有任何寫入 */
     private fun assertNothingSaved() {
         assertTrue(storage.writes.isEmpty(), "寫入了 ${storage.writes}")
+    }
+
+    /** 依 [respond] 提供模型選單的後端 */
+    private inner class FakeMenuService : BackendAiService {
+
+        /** 收到選單請求時的回應 */
+        var respond: suspend () -> AiModelMenuResult = { AiModelMenuResult.Success(menu.providers) }
+
+        /** 收到選單請求的次數 */
+        var requestCount = 0
+            private set
+
+        /**
+         * 記下請求並回傳 [respond] 的結果
+         *
+         * @return [respond] 的結果
+         */
+        override suspend fun fetchModelMenu(): AiModelMenuResult {
+            requestCount += 1
+            return respond()
+        }
+
+        /**
+         * 設定頁不使用憑證
+         *
+         * @param providerId 供應商代碼
+         * @return 不會返回
+         * @throws IllegalStateException 被呼叫時
+         */
+        override suspend fun issueCredential(providerId: String): AiCredentialIssueResult = error("測試沒有準備憑證")
     }
 }

@@ -12,19 +12,21 @@ import org.koin.core.Koin
  *
  * @param prompt 已組好的摘要指令
  * @param providerId 供應商代碼
- * @param model 供應商的模型名稱
+ * @param chosenModel 使用者選擇的模型；`null` 代表跟隨預設
  * @return 已經開始產生摘要的新 Store
  */
 internal fun Koin.buildAiSummaryStore(
     prompt: String,
     providerId: String,
-    model: String,
+    chosenModel: String?,
 ): Store<AiSummaryState, AiSummaryIntent, AiSummaryOutput> =
     makeAiSummaryStore(
         runtime = get(),
         generator = get(),
         credentials = get(),
+        menus = get(),
+        selection = get(),
         prompt = prompt,
         providerId = providerId,
-        model = model,
+        chosenModel = chosenModel,
     )

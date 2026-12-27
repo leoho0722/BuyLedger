@@ -62,12 +62,7 @@ public sealed interface AiModelMenuResult {
      *
      * @property providers 回應中的全部供應商，依顯示的順序，包含這個版本不支援的
      */
-    public data class Success(val providers: List<AiMenuProvider>) : AiModelMenuResult {
-
-        /** 這個版本支援的供應商，順序和 [providers] 相同；空的代表後端不再對這個版本提供 */
-        public val supportedProviders: List<AiMenuProvider>
-            get() = providers.filter { AiSummaryProviderOption.find(it.id) != null }
-    }
+    public data class Success(val providers: List<AiMenuProvider>) : AiModelMenuResult
 
     /**
      * 取得失敗
@@ -114,4 +109,17 @@ public suspend fun BackendAiService.issueCredentialOrFailure(providerId: String)
         onFailure = { AiCredentialIssueResult.Failed(NetworkFailure.Unclassified) },
     ) {
         issueCredential(providerId)
+    }
+
+/**
+ * 取得模型選單，平台丟出的錯誤也轉成失敗結果
+ *
+ * @return 模型選單或失敗的類別
+ * @throws CancellationException 呼叫端被取消時
+ */
+public suspend fun BackendAiService.fetchModelMenuOrFailure(): AiModelMenuResult =
+    callPlatform<AiModelMenuResult>(
+        onFailure = { AiModelMenuResult.Failed(NetworkFailure.Unclassified) },
+    ) {
+        fetchModelMenu()
     }

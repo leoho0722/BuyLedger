@@ -10,7 +10,7 @@ import KotlinRuntime
 
 @testable import BuyLedger
 
-/// 固定發放同一個假憑證的能力，不連網；AI 摘要的替身不檢查憑證
+/// 固定發放同一個假憑證並提供同一份選單的能力，不連網；AI 摘要的替身不檢查憑證
 final class StubBackendAiService: KotlinBase, SharedCapabilities.BackendAiService {
 
     // MARK: - Internal Method
@@ -31,10 +31,20 @@ final class StubBackendAiService: KotlinBase, SharedCapabilities.BackendAiServic
         )
     }
 
-    /// 回傳沒有供應商的選單
+    /// 回傳測試使用的兩個模型
     ///
-    /// - Returns: 空的選單
+    /// - Returns: 供應商是 `anthropic` 的選單
     func fetchModelMenu() async throws -> any SharedCapabilities.AiModelMenuResult {
-        SharedCapabilities.AiModelMenuResult.Success(providers: [])
+        SharedCapabilities.AiModelMenuResult.Success(
+            providers: [
+                SharedCapabilities.AiMenuProvider(
+                    id: "anthropic",
+                    defaultModel: "claude-sonnet-5-6",
+                    models: ["claude-sonnet-5-6", "claude-haiku-5-5"].map {
+                        SharedCapabilities.AiMenuModel(id: $0, name: $0)
+                    }
+                ),
+            ]
+        )
     }
 }

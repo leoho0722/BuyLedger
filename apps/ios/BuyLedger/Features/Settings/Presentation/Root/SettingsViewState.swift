@@ -20,11 +20,14 @@ struct SettingsViewState: SharedViewState, Sendable {
     /// 是否啟用 AI 商品明細總結
     var isAISummaryEnabled: Bool
 
-    /// AI 總結使用的模型名稱
-    var aiSummaryModel: String
+    /// AI 摘要目前使用的模型
+    var aiModel: AIModel
 
-    /// 目前供應商的候選模型，依選單顯示的順序
-    var candidateModels: [String]
+    /// 可以選擇的 AI 摘要模型
+    var aiModelOptions: AIModelOptions
+
+    /// 是否可以自行輸入選單以外的模型
+    var allowsCustomAIModel: Bool
 
     /// 預設訂單幣別
     var defaultCurrency: CurrencyCode
@@ -77,8 +80,9 @@ extension SettingsViewState {
         self.init(
             language: AppLanguage(preferences.language),
             isAISummaryEnabled: preferences.isAiSummaryEnabled,
-            aiSummaryModel: preferences.aiSummaryModel,
-            candidateModels: state.candidateModels,
+            aiModel: AIModel(state.aiModel),
+            aiModelOptions: AIModelOptions(state.aiModelOptions),
+            allowsCustomAIModel: state.allowsCustomAiModel,
             defaultCurrency: CurrencyCode(rawValue: preferences.defaultCurrencyCode),
             availableCurrencies: state.availableCurrencyCodes.map { CurrencyCode(rawValue: $0) },
             monthlyProfitGoalTWD: reader.decimal(
@@ -105,6 +109,56 @@ extension SettingsViewState {
         case monthlyGoal
     }
 
+    /// 後端提供的一個 AI 摘要模型
+    struct AIModel: Identifiable, Equatable, Sendable {
+
+        /// 模型代碼
+        let id: String
+
+        /// 顯示名稱；選單沒有這個模型時等於代碼
+        let name: String
+    }
+
+    /// 可以選擇的 AI 摘要模型
+    enum AIModelOptions: Equatable, Sendable {
+
+        /// 沒有選單可以使用，正在取得
+        case loading
+
+        /// 沒有選單可以使用，要提供重試
+        case unavailable
+
+        /// 後端提供的模型，依顯示的順序
+        case available([AIModel])
+
+        /// 由共用模組的可選擇模型建立
+        ///
+        /// - Parameter options: 共用模組的可選擇模型
+        init(_ options: any SharedPresentation.settings.AiModelOptions) {
+            switch options.sealedType() {
+            case .loading:
+                self = .loading
+
+            case .unavailable:
+                self = .unavailable
+
+            case .available(let available):
+                self = .available(available.value.models.map { AIModel($0) })
+            }
+        }
+
+        /// 目前可以選擇的模型，沒有選單時是空的
+        var models: [AIModel] {
+            switch self {
+            case .loading, .unavailable:
+                []
+
+            case .available(let models):
+                models
+            }
+        }
+    }
+
     /// 無法啟用 App 鎖定的說明
     enum Alert: Equatable, Sendable {
 
@@ -113,33 +167,40 @@ extension SettingsViewState {
 
         /// 裝置目前不能進行本機驗證
         case deviceUnsupported
+
+        /// 由共用模組的說明建立
+        ///
+        /// - Parameter alert: 共用模組的說明
+        init(_ alert: SharedPresentation.settings.SettingsAlert) {
+            switch alert {
+            case .AUTHENTICATION_FAILED:
+                self = .authenticationFailed
+
+            case .DEVICE_UNSUPPORTED:
+                self = .deviceUnsupported
+            }
+        }
+
+        /// 說明的內文
+        var message: LocalizedStringResource {
+            switch self {
+            case .authenticationFailed:
+                "settings.preference.message.authenticationFailedCancelled"
+
+            case .deviceUnsupported:
+                "settings.preference.message.deviceCannotCurrently"
+            }
+        }
     }
 }
 
-extension SettingsViewState.Alert {
+extension SettingsViewState.AIModel {
 
-    /// 由共用模組的說明建立
+    /// 由共用模組的模型建立
     ///
-    /// - Parameter alert: 共用模組的說明
-    init(_ alert: SharedPresentation.settings.SettingsAlert) {
-        switch alert {
-        case .AUTHENTICATION_FAILED:
-            self = .authenticationFailed
-
-        case .DEVICE_UNSUPPORTED:
-            self = .deviceUnsupported
-        }
-    }
-
-    /// 說明的內文
-    var message: LocalizedStringResource {
-        switch self {
-        case .authenticationFailed:
-            "settings.preference.message.authenticationFailedCancelled"
-
-        case .deviceUnsupported:
-            "settings.preference.message.deviceCannotCurrently"
-        }
+    /// - Parameter model: 共用模組的模型
+    init(_ model: SharedCapabilities.AiMenuModel) {
+        self.init(id: model.id, name: model.name)
     }
 }
 
@@ -174,8 +235,9 @@ extension SettingsViewState {
         return SettingsViewState(
             language: snapshot.language,
             isAISummaryEnabled: snapshot.isAISummaryEnabled,
-            aiSummaryModel: snapshot.aiSummaryModel,
-            candidateModels: snapshot.aiSummaryProvider.candidateModels,
+            aiModel: AIModel(id: snapshot.aiSummaryModel, name: snapshot.aiSummaryModel),
+            aiModelOptions: .loading,
+            allowsCustomAIModel: false,
             defaultCurrency: snapshot.defaultCurrency,
             availableCurrencies: CurrencyCode.defaults,
             monthlyProfitGoalTWD: snapshot.monthlyProfitGoalTWD,

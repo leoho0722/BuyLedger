@@ -108,11 +108,11 @@ struct SharedBackendAiProviderTests {
 
     // spectra-scenario: backend-client-access / The backend adds fields and a provider
     // spectra-scenario: backend-client-access / The published contract changes
-    /// 驗證選單樣本和多了欄位與供應商的未來版，App 支援的供應商相同
+    /// 驗證選單樣本和多了欄位與供應商的未來版，讀到的 `anthropic` 相同，新的供應商也原樣交出
     ///
     /// - Throws: 讀取樣本或取得選單失敗時丟出錯誤
-    @Test("選單樣本和未來版的支援供應商相同")
-    func fetchModelMenu_選單樣本與未來版_支援的供應商相同() async throws {
+    @Test("選單樣本和未來版的 anthropic 相同")
+    func fetchModelMenu_選單樣本與未來版_讀到相同的供應商() async throws {
         // Given
         let expected = "anthropic:example-model-small:example-model-small=Example Model Small,"
             + "example-model-large=Example Model Large"
@@ -128,7 +128,9 @@ struct SharedBackendAiProviderTests {
                 Issue.record("讀不懂 \(file)")
                 return
             }
-            supported.append(success.value.supportedProviders.map(describe))
+            supported.append(
+                success.value.providers.filter { $0.id == "anthropic" }.map(describe)
+            )
             providerCounts.append(success.value.providers.count)
         }
 

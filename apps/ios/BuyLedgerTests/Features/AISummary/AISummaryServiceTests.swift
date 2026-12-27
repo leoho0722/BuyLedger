@@ -44,7 +44,7 @@ struct AISummaryServiceTests {
         )
     }
 
-    // spectra-scenario: ai-order-summary / The default configuration summarizes with Claude Haiku 5.5
+    // spectra-scenario: ai-order-summary / The default configuration summarizes with Claude Sonnet 5.6
     // spectra-scenario: api-key-handling / A summary request carries the provider credential in a header
     // spectra-scenario: api-key-handling / No request path embeds a credential
     // spectra-scenario: api-key-handling / The backend issues an API key
@@ -84,7 +84,7 @@ struct AISummaryServiceTests {
         for try await _ in service.streamSummary(
             "摘要提示",
             .anthropic,
-            "claude-haiku-5-5",
+            "claude-sonnet-5-6",
             scenario.credential
         ) {}
 
@@ -97,7 +97,7 @@ struct AISummaryServiceTests {
         let body = try #require(request.body)
         #expect(!String(decoding: body, as: UTF8.self).contains(scenario.content))
         let object = try #require(JSONSerialization.jsonObject(with: body) as? [String: Any])
-        #expect(object["model"] as? String == "claude-haiku-5-5")
+        #expect(object["model"] as? String == "claude-sonnet-5-6")
         #expect(object["max_tokens"] as? Int == 16_000)
         #expect(object["stream"] as? Bool == true)
         #expect(object["system"] == nil)

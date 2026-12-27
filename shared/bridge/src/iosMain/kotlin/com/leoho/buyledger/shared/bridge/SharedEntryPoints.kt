@@ -15,7 +15,7 @@ import org.koin.core.module.Module
  * @return 是否由這次呼叫建立；已經建立過時不重建，沿用原本的容器、設定與平台功能
  */
 public fun initKoin(configuration: SharedConfiguration, bindings: IosPlatformBindings): SharedStartResult =
-    startSharedKoin(configuration, platformModules = iosModules(WriteBackPolicy.REQUIRED, bindings))
+    startSharedKoin(configuration, platformModules = iosModules(configuration, WriteBackPolicy.REQUIRED, bindings))
 
 /**
  * App 使用的共用物件；要先呼叫 `initKoin`
@@ -39,7 +39,8 @@ public fun makeSharedEnvironment(
     requiresWriteBack: Boolean,
 ): SharedEnvironment {
     val writeBackPolicy = if (requiresWriteBack) WriteBackPolicy.REQUIRED else WriteBackPolicy.NOT_USED
-    return SharedEnvironment(makeIsolatedKoin(configuration, platformModules = iosModules(writeBackPolicy, bindings)))
+    val platformModules = iosModules(configuration, writeBackPolicy, bindings)
+    return SharedEnvironment(makeIsolatedKoin(configuration, platformModules))
 }
 
 /**
@@ -52,12 +53,21 @@ public fun sharedFindingCodes(): List<String> = SharedFindingCode.entries.map { 
 /**
  * 只有 iOS 使用的模組；全域容器與獨立環境要相同
  *
+ * @param configuration 由平台決定的設定
  * @param writeBackPolicy 帳本的寫入是否要寫回 SwiftData
  * @param bindings 由 App 實作的平台功能
  * @return 新建立的平台、能力、帳本與遷移模組
  */
-private fun iosModules(writeBackPolicy: WriteBackPolicy, bindings: IosPlatformBindings): List<Module> =
-    listOf(iosPlatformModule(writeBackPolicy, bindings), capabilityModule(), ledgerModule(), migrationModule())
+private fun iosModules(
+    configuration: SharedConfiguration,
+    writeBackPolicy: WriteBackPolicy,
+    bindings: IosPlatformBindings,
+): List<Module> = listOf(
+    iosPlatformModule(writeBackPolicy, bindings),
+    capabilityModule(configuration),
+    ledgerModule(),
+    migrationModule(),
+)
 
 /** 從全域容器取用物件，讓容器的型別不出現在公開介面 */
 private object AppContainer : KoinComponent

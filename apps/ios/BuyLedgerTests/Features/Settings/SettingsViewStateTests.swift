@@ -36,6 +36,24 @@ struct SettingsViewStateTests {
     @Test("設定頁狀態的每個欄位逐一對映")
     func init_設定頁狀態_欄位逐一對映() {
         // Given
+        let menu = SharedCapabilities.AiModelMenu(
+            providers: [
+                SharedCapabilities.AiMenuProvider(
+                    id: "anthropic",
+                    defaultModel: "claude-sonnet-5-6",
+                    models: [
+                        SharedCapabilities.AiMenuModel(
+                            id: "claude-sonnet-5-6",
+                            name: "Claude Sonnet 5.6"
+                        ),
+                        SharedCapabilities.AiMenuModel(
+                            id: "claude-haiku-5-5",
+                            name: "Claude Haiku 5.5"
+                        ),
+                    ]
+                ),
+            ]
+        )
         let state = SharedPresentation.settings.SettingsState(
             preferences: SharedCapabilities.Preferences(
                 language: .ENGLISH,
@@ -43,14 +61,17 @@ struct SettingsViewStateTests {
                 monthlyProfitGoalTwd: "12345.67",
                 isAiSummaryEnabled: true,
                 aiSummaryProviderId: "anthropic",
-                aiSummaryModel: "claude-sonnet-5-5",
+                aiSummaryModel: "claude-haiku-5-5",
                 isBiometricUnlockEnabled: true
             ),
             availableCurrencyCodes: ["AUD", "TWD", "USD"],
             biometryKind: .FACE,
             alert: nil,
             appVersion: "1.7.0 (312)",
-            showsMigrationStatusEntry: false
+            showsMigrationStatusEntry: false,
+            aiModelMenu: menu,
+            isAiModelMenuLoading: false,
+            allowsCustomAiModel: true
         )
 
         // When
@@ -61,8 +82,15 @@ struct SettingsViewStateTests {
             viewState == SettingsViewState(
                 language: .english,
                 isAISummaryEnabled: true,
-                aiSummaryModel: "claude-sonnet-5-5",
-                candidateModels: ["claude-haiku-5-5", "claude-sonnet-5-5", "claude-opus-5-5"],
+                aiModel: SettingsViewState.AIModel(
+                    id: "claude-haiku-5-5",
+                    name: "Claude Haiku 5.5"
+                ),
+                aiModelOptions: .available([
+                    SettingsViewState.AIModel(id: "claude-sonnet-5-6", name: "Claude Sonnet 5.6"),
+                    SettingsViewState.AIModel(id: "claude-haiku-5-5", name: "Claude Haiku 5.5"),
+                ]),
+                allowsCustomAIModel: true,
                 defaultCurrency: .usd,
                 availableCurrencies: [CurrencyCode(rawValue: "AUD"), .twd, .usd],
                 monthlyProfitGoalTWD: .literal("12345.67"),
@@ -73,6 +101,22 @@ struct SettingsViewStateTests {
                 showsMigrationStatusEntry: false
             )
         )
+    }
+
+    // spectra-scenario: ai-order-summary / The menu has never been received
+    /// 驗證還沒有收到選單時，正在取得與取得失敗各對映成一種狀態，兩者都沒有可選擇的模型，但仍顯示目前的模型
+    @Test("沒有模型選單時分成載入中與無法取得")
+    func init_沒有模型選單_分成載入中與無法取得() {
+        // Given
+        let states = [true, false].map { makeState(isAiModelMenuLoading: $0) }
+
+        // When
+        let viewStates = states.map { SettingsViewState($0, reader: .failingOnUnreadable) }
+
+        // Then
+        #expect(viewStates.map(\.aiModelOptions) == [.loading, .unavailable])
+        #expect(viewStates.allSatisfy { $0.aiModelOptions.models.isEmpty })
+        #expect(viewStates.map(\.aiModel.id) == ["claude-sonnet-5-6", "claude-sonnet-5-6"])
     }
 
     // spectra-scenario: app-lock / Settings screen names Face ID
@@ -256,11 +300,13 @@ private extension SettingsViewStateTests {
     ///   - monthlyProfitGoalTwd: 月度目標的字串
     ///   - biometryKind: 裝置支援的辨識類型
     ///   - alert: 無法啟用 App 鎖定的說明
-    /// - Returns: 共用模組的設定頁狀態
+    ///   - isAiModelMenuLoading: 是否正在取得 AI 模型選單
+    /// - Returns: 還沒有收到選單的設定頁狀態
     func makeState(
         monthlyProfitGoalTwd: String = "80000",
         biometryKind: SharedCapabilities.BiometryKind = .UNAVAILABLE,
-        alert: SharedPresentation.settings.SettingsAlert? = nil
+        alert: SharedPresentation.settings.SettingsAlert? = nil,
+        isAiModelMenuLoading: Bool = false
     ) -> SharedPresentation.settings.SettingsState {
         SharedPresentation.settings.SettingsState(
             preferences: SharedCapabilities.Preferences(
@@ -269,14 +315,17 @@ private extension SettingsViewStateTests {
                 monthlyProfitGoalTwd: monthlyProfitGoalTwd,
                 isAiSummaryEnabled: false,
                 aiSummaryProviderId: "anthropic",
-                aiSummaryModel: "claude-haiku-5-5",
+                aiSummaryModel: nil,
                 isBiometricUnlockEnabled: false
             ),
             availableCurrencyCodes: ["TWD"],
             biometryKind: biometryKind,
             alert: alert,
             appVersion: "1.0",
-            showsMigrationStatusEntry: true
+            showsMigrationStatusEntry: true,
+            aiModelMenu: nil,
+            isAiModelMenuLoading: isAiModelMenuLoading,
+            allowsCustomAiModel: false
         )
     }
 }

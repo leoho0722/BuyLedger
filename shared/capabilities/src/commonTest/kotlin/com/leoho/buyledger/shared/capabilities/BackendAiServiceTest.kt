@@ -43,27 +43,18 @@ class BackendAiServiceTest {
         }
     }
 
-    /** 驗證選單有這個版本不支援的供應商時略過它，只剩不支援的時候是空的 */
+    /** 驗證取得選單時平台丟出一般錯誤或自行丟出取消，都轉成無法分類的失敗 */
     @Test
-    fun supportedProviders_含有不支援的供應商_略過它() {
-        // Given
-        val supported = makeProvider(AiSummaryProviderOption.ANTHROPIC.id)
-        val unsupported = makeProvider("example-provider")
+    fun fetchModelMenuOrFailure_平台丟出錯誤_回報無法分類() = runTest {
+        for (error in listOf(IllegalStateException("example-failure"), CancellationException("example-cancel"))) {
+            // Given
+            val service = FakeBackendAiService(menu = { throw error })
 
-        // When
-        val providers = listOf(listOf(unsupported, supported), listOf(unsupported))
-            .map { AiModelMenuResult.Success(it).supportedProviders }
+            // When
+            val result = service.fetchModelMenuOrFailure()
 
-        // Then
-        assertEquals(listOf(listOf(supported), emptyList()), providers)
+            // Then
+            assertEquals(AiModelMenuResult.Failed(NetworkFailure.Unclassified), result)
+        }
     }
-
-    /**
-     * 建立只有一個模型的供應商
-     *
-     * @param id 供應商代碼
-     * @return 供應商
-     */
-    private fun makeProvider(id: String): AiMenuProvider =
-        AiMenuProvider(id, defaultModel = "example-model", models = listOf(AiMenuModel("example-model", "Example")))
 }

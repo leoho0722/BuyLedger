@@ -54,7 +54,7 @@ struct SharedBackendAiProviderStorageTests {
             AISummaryStoreFactory.Request(
                 prompt: "整理訂單",
                 providerID: "anthropic",
-                model: "example-model"
+                chosenModel: "example-model"
             )
         )
         await handle.host.waitUntil { $0.phase != .streaming }

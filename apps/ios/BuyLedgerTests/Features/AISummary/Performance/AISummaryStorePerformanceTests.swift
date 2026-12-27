@@ -158,7 +158,7 @@ private extension AISummaryStorePerformanceTests {
         let facade = environment.object.makeAiSummaryStore(
             prompt: "整理訂單",
             providerId: "anthropic",
-            model: "claude-haiku-5-5"
+            chosenModel: "claude-haiku-5-5"
         )
         return AISummaryStoreFactory.Handle(
             source: AISummaryStoreFactory.Source(

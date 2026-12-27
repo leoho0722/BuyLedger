@@ -10,4 +10,5 @@ internal fun makeConfiguration(clockEpochMillis: Long? = null) = SharedConfigura
     databaseDirectory = "/nonexistent/ledger",
     photosDirectory = "/nonexistent/ledger/photos",
     clockEpochMillis = clockEpochMillis,
+    allowsCustomAiModels = false,
 )

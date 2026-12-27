@@ -1,6 +1,8 @@
 package com.leoho.buyledger.shared.bridge
 
 import com.leoho.buyledger.shared.capabilities.AiCredentialIssueResult
+import com.leoho.buyledger.shared.capabilities.AiMenuModel
+import com.leoho.buyledger.shared.capabilities.AiMenuProvider
 import com.leoho.buyledger.shared.capabilities.AiModelMenuResult
 import com.leoho.buyledger.shared.capabilities.AiSummaryEmitter
 import com.leoho.buyledger.shared.capabilities.AiSummaryGenerator
@@ -86,11 +88,13 @@ internal class TestCapabilities :
         AiCredentialIssueResult.NotOffered
 
     /**
-     * 固定回傳沒有供應商的選單
+     * 固定回傳只有一個模型的選單
      *
-     * @return 空的選單
+     * @return 供應商是 `anthropic` 的選單
      */
-    override suspend fun fetchModelMenu(): AiModelMenuResult = AiModelMenuResult.Success(providers = emptyList())
+    override suspend fun fetchModelMenu(): AiModelMenuResult = AiModelMenuResult.Success(
+        listOf(AiMenuProvider("anthropic", "example-model", listOf(AiMenuModel("example-model", "Example")))),
+    )
 
     /**
      * 不送出片段就完成

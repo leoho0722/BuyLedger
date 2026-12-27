@@ -57,7 +57,7 @@ struct SettingsStoreFactoryTests {
                 monthlyProfitGoalTWD: .literal("12345.67"),
                 isAISummaryEnabled: true,
                 aiSummaryProvider: .anthropic,
-                aiSummaryModel: "claude-sonnet-5-5",
+                aiSummaryModel: "claude-haiku-5-5",
                 isBiometricUnlockEnabled: true
             )
         )
@@ -72,7 +72,7 @@ struct SettingsStoreFactoryTests {
             #expect(viewState.defaultCurrency == expected.defaultCurrency)
             #expect(viewState.monthlyProfitGoalTWD == expected.monthlyProfitGoalTWD)
             #expect(viewState.isAISummaryEnabled == expected.isAISummaryEnabled)
-            #expect(viewState.aiSummaryModel == expected.aiSummaryModel)
+            #expect(viewState.aiModel.id == expected.aiSummaryModel)
             #expect(viewState.isBiometricUnlockEnabled == expected.isBiometricUnlockEnabled)
             #expect(handle.close() == [])
         }

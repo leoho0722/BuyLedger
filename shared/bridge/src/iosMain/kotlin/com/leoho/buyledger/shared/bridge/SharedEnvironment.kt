@@ -113,11 +113,11 @@ public class SharedEnvironment internal constructor(internal val koin: Koin) {
      *
      * @param prompt 已組好的摘要指令
      * @param providerId 供應商代碼
-     * @param model 供應商的模型名稱
+     * @param chosenModel 使用者選擇的模型；`null` 代表跟隨預設
      * @return 每次呼叫都是新的 [AiSummaryStoreFacade]，用完要呼叫它的 `close()`
      */
-    public fun makeAiSummaryStore(prompt: String, providerId: String, model: String): AiSummaryStoreFacade =
-        makeAiSummaryStoreFacade(koin.buildAiSummaryStore(prompt, providerId, model))
+    public fun makeAiSummaryStore(prompt: String, providerId: String, chosenModel: String?): AiSummaryStoreFacade =
+        makeAiSummaryStoreFacade(koin.buildAiSummaryStore(prompt, providerId, chosenModel))
 
     /**
      * 以保存的設定建立設定頁的 Store；在主執行緒呼叫

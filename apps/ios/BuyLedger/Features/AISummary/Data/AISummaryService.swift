@@ -51,7 +51,7 @@ extension AISummaryService {
                     urlSession: urlSession
                 )
 
-                // maxOutputTokens 是 Anthropic 必填；Haiku 5.5 的 thinking 計入此上限，
+                // maxOutputTokens 是 Anthropic 必填；選單中每個模型的 thinking 都計入此上限，
                 // 實際長度由 30 秒整體上限決定
                 let request = LKAIChatRequest(
                     model: model,
@@ -149,8 +149,8 @@ private extension AISummaryService {
         credential: AISummaryCredential,
         urlSession: URLSession
     ) -> any LKAIChatClientProtocol {
-        // 新增供應商時在這裡加對應的 case；Haiku 5.5 沒有伺服器端的拒答備援，
-        // 拒答備援維持預設的 `.disabled`
+        // 新增供應商時在這裡加對應的 case
+        // 拒答備援維持預設的 `.disabled`：備援會改用選單以外、使用者沒有選擇的模型
         switch provider {
         case .anthropic:
             switch credential {

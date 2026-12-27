@@ -296,9 +296,13 @@ internal data object DerivationFailed : OrderListIntent
  *
  * @property prompt 給模型的內容
  * @property providerId 供應商代碼
- * @property model 模型名稱
+ * @property chosenModel 使用者選擇的模型；`null` 代表跟隨預設
  */
-internal data class AiSummaryPrepared(val prompt: String, val providerId: String, val model: String) : OrderListIntent
+internal data class AiSummaryPrepared(
+    val prompt: String,
+    val providerId: String,
+    val chosenModel: String?,
+) : OrderListIntent
 
 /** 使用者沒有啟用 AI 摘要 */
 internal data object AiSummaryUnavailable : OrderListIntent

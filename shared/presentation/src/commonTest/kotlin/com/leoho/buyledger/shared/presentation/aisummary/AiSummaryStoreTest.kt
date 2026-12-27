@@ -6,7 +6,11 @@ import com.leoho.buyledger.shared.capabilities.AiCredential
 import com.leoho.buyledger.shared.capabilities.AiCredentialIssueResult
 import com.leoho.buyledger.shared.capabilities.AiCredentialResolver
 import com.leoho.buyledger.shared.capabilities.AiCredentialType
+import com.leoho.buyledger.shared.capabilities.AiMenuModel
+import com.leoho.buyledger.shared.capabilities.AiMenuProvider
+import com.leoho.buyledger.shared.capabilities.AiModelMenuRepository
 import com.leoho.buyledger.shared.capabilities.AiModelMenuResult
+import com.leoho.buyledger.shared.capabilities.AiModelSelection
 import com.leoho.buyledger.shared.capabilities.AiSummaryEmitter
 import com.leoho.buyledger.shared.capabilities.AiSummaryGenerator
 import com.leoho.buyledger.shared.capabilities.AiSummaryRequest
@@ -24,6 +28,7 @@ import com.leoho.buyledger.shared.presentation.Store
 import com.leoho.buyledger.shared.presentation.StoreFaultKind
 import com.leoho.buyledger.shared.presentation.StoreTester
 import com.leoho.buyledger.shared.presentation.makeTestRuntime
+import com.leoho.buyledger.shared.presentation.settings.FakePreferenceStorage
 import com.leoho.buyledger.shared.presentation.testStore
 import kotlin.test.Test
 import kotlin.test.assertContains
@@ -31,6 +36,7 @@ import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 import kotlin.test.assertFalse
 import kotlin.time.Clock
+import kotlin.time.Duration.Companion.hours
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.seconds
 import kotlin.time.Instant
@@ -43,7 +49,7 @@ import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.currentTime
 import kotlinx.coroutines.test.runTest
 
-/** 測試 AI 摘要畫面的 Store：取得與更換憑證、串流、完成、截斷、失敗、重試與關閉 */
+/** 測試 AI 摘要畫面的 Store：取得與更換憑證、模型選單、串流、完成、截斷、失敗、重試與關閉 */
 class AiSummaryStoreTest {
 
     /** 每個假憑證共同的開頭，不可出現在任何印出的內容 */
@@ -52,8 +58,14 @@ class AiSummaryStoreTest {
     /** 假的摘要指令，不可出現在任何印出的內容 */
     private val prompt = "fake-prompt-456"
 
-    /** 由測試決定憑證的後端；每個測試各有一個 */
-    private val backend = FakeBackendAiService { makeIssued(it) }
+    /** 由測試決定憑證與選單的後端，沒有另外指定時立刻提供；每個測試各有一個 */
+    private val backend = FakeBackendAiService(
+        menu = { makeMenu("claude-sonnet-5-6", "claude-haiku-5-5") },
+        issue = { makeIssued(it) },
+    )
+
+    /** 保存模型選單的地方；每個測試各有一個 */
+    private val storage = FakePreferenceStorage()
 
     /** 由測試決定內容的產生器；每個測試各有一個 */
     private val generator = FakeAiSummaryGenerator()
@@ -83,9 +95,9 @@ class AiSummaryStoreTest {
 
     // spectra-scenario: ai-order-summary / The summary sheet passes the configured provider and model
     // spectra-scenario: api-key-handling / A summary request carries the provider credential in a header
-    /** 驗證以建立時的供應商取得憑證，並把指令、供應商、模型與憑證原樣放進請求 */
+    /** 驗證以建立時的供應商取得憑證，並把指令、供應商、選擇的模型與憑證原樣放進請求 */
     @Test
-    fun send_開始_以後端發放的憑證送出一次請求() = testSummary {
+    fun send_開始_以後端發放的憑證送出一次請求() = testSummary(chosenModel = "claude-haiku-5-5") {
         // Given
         generator.script = { emitter ->
             emitter.emit("內容")
@@ -101,11 +113,179 @@ class AiSummaryStoreTest {
         val expected = AiSummaryRequest(
             prompt = prompt,
             providerId = "anthropic",
-            model = "claude-sonnet-5-5",
+            model = "claude-haiku-5-5",
             credential = makeCredential(1),
         )
         assertEquals(listOf("anthropic"), backend.requestedProviderIds)
         assertEquals(listOf(expected), generator.requests)
+    }
+
+    // spectra-scenario: ai-order-summary / The default configuration summarizes with Claude Sonnet 5.6
+    /** 驗證沒有選過模型時使用選單的預設模型；從未收到選單時使用內建的預設模型並記錄原因 */
+    @Test
+    fun send_沒有選過模型_使用選單或內建的預設() {
+        val cases = listOf(
+            Triple(makeMenu("claude-sonnet-5-6", "claude-haiku-5-5"), "claude-sonnet-5-6", null),
+            Triple(makeMenu("claude-haiku-5-5", "claude-sonnet-5-6"), "claude-haiku-5-5", null),
+            Triple(AiModelMenuResult.Failed(NetworkFailure.Http(statusCode = 503)), "claude-sonnet-5-6", "Http"),
+        )
+        for ((menu, model, faultCode) in cases) {
+            storage.values.clear()
+            testSummary {
+                // Given
+                backend.menu = { menu }
+                generator.script = { emitter ->
+                    emitter.emit("內容")
+                    AiSummaryResult.Completed
+                }
+
+                // When
+                send(Started)
+
+                // Then
+                if (faultCode != null) expectMenuFault(faultCode)
+                receiveCompleteSummary()
+                assertEquals(model, generator.requests.last().model)
+            }
+        }
+    }
+
+    // spectra-scenario: ai-order-summary / The menu does not arrive while a summary is requested
+    /** 驗證選單過期又等不到新的時，5 秒後以上次的選單決定模型，等待不計入時間上限；8 秒後才到的選單留給下一次 */
+    @Test
+    fun send_選單過期而且8秒後才收到_5秒後以上次的選單產生() = testSummary {
+        // Given
+        var requestedAt = 0L
+        // 預設和內建的不同，才分得出用的是上次的選單
+        backend.menu = { makeMenu("claude-haiku-5-5") }
+        generator.script = { emitter ->
+            requestedAt = testScope.currentTime
+            delay(28.seconds)
+            emitter.emit("內容")
+            AiSummaryResult.Completed
+        }
+        send(Started)
+        testScope.testScheduler.advanceTimeBy(29.seconds)
+        receiveCompleteSummary()
+        testScope.testScheduler.advanceTimeBy(48.hours)
+        backend.menu = {
+            delay(8.seconds)
+            makeMenu("claude-opus-5-6")
+        }
+        val startedAt = testScope.currentTime
+
+        // When
+        send(AiSummaryIntent.RetryRequested) { copy(summaryText = "", phase = AiSummaryPhase.Streaming) }
+        testScope.testScheduler.advanceTimeBy(34.seconds)
+
+        // Then
+        expectMenuFault("Transport")
+        receiveCompleteSummary()
+        assertEquals(5_000, requestedAt - startedAt)
+
+        // When
+        send(AiSummaryIntent.RetryRequested) { copy(summaryText = "", phase = AiSummaryPhase.Streaming) }
+        testScope.testScheduler.advanceTimeBy(29.seconds)
+
+        // Then
+        receiveCompleteSummary()
+        assertEquals(
+            listOf("claude-haiku-5-5", "claude-haiku-5-5", "claude-opus-5-6"),
+            generator.requests.map { it.model },
+        )
+        assertEquals(2, backend.menuRequestCount)
+    }
+
+    // spectra-scenario: ai-order-summary / The menu does not arrive while a summary is requested
+    /** 驗證從未收到選單而且後端沒有回應時，5 秒後以選擇的模型送出，沒有選過時使用內建的預設模型 */
+    @Test
+    fun send_從未收到選單而且沒有回應_5秒後以選擇或內建的模型送出() {
+        for ((chosenModel, model) in listOf("claude-haiku-5-5" to "claude-haiku-5-5", null to "claude-sonnet-5-6")) {
+            testSummary(chosenModel) {
+                // Given
+                var requestedAt = 0L
+                backend.menu = { awaitCancellation() }
+                generator.script = { emitter ->
+                    requestedAt = testScope.currentTime
+                    emitter.emit("內容")
+                    AiSummaryResult.Completed
+                }
+
+                // When
+                send(Started)
+                testScope.testScheduler.advanceTimeBy(6.seconds)
+
+                // Then
+                expectMenuFault("Transport")
+                receiveCompleteSummary()
+                assertEquals(5_000, requestedAt)
+                assertEquals(model, generator.requests.last().model)
+            }
+        }
+    }
+
+    /** 驗證選單沒有回應而且憑證花 6 秒時，6 秒後就送出：兩者同時取得，不是先後取得 */
+    @Test
+    fun send_選單沒有回應而且憑證花6秒_6秒後送出() = testSummary {
+        // Given
+        var requestedAt = 0L
+        backend.menu = { awaitCancellation() }
+        backend.issue = {
+            delay(6.seconds)
+            makeIssued(it)
+        }
+        generator.script = { emitter ->
+            requestedAt = testScope.currentTime
+            emitter.emit("內容")
+            AiSummaryResult.Completed
+        }
+
+        // When
+        send(Started)
+        testScope.testScheduler.advanceTimeBy(12.seconds)
+
+        // Then
+        expectMenuFault("Transport")
+        receiveCompleteSummary()
+        assertEquals(6_000, requestedAt)
+    }
+
+    // spectra-scenario: ai-order-summary / The backend no longer serves this app version
+    /** 驗證選單只剩這個版本不支援的供應商時顯示不再提供，也沒有重試；不送出摘要請求，也不等待拿不到的憑證 */
+    @Test
+    fun send_選單沒有支援的供應商_顯示不再提供而且不送出請求() {
+        val credentials = listOf<suspend (Int) -> AiCredentialIssueResult>(
+            // 選單過期之後仍然可以使用
+            { makeIssued(it, expiresAfterSeconds = 48 * 3_600) },
+            // 第一個到期之後一直拿不到新的
+            { if (it == 1) makeIssued(it) else awaitCancellation() },
+        )
+        for (issue in credentials) {
+            generator.requests.clear()
+            backend.requestedProviderIds.clear()
+            testSummary {
+                // Given
+                backend.issue = issue
+                backend.menu = { makeMenu("claude-sonnet-5-6") }
+                generator.script = { emitter ->
+                    emitter.emit("內容")
+                    AiSummaryResult.Completed
+                }
+                send(Started)
+                receiveCompleteSummary()
+                testScope.testScheduler.advanceTimeBy(25.hours)
+                backend.menu = { makeMenu("example-model", providerId = "example-provider") }
+
+                // When
+                send(AiSummaryIntent.RetryRequested) { copy(summaryText = "", phase = AiSummaryPhase.Streaming) }
+
+                // Then
+                receiveFailure(AiSummaryFailure.NotOffered, code = "NotOffered")
+                assertFalse(AiSummaryPhase.Failed(AiSummaryFailure.NotOffered).canRetry)
+                assertEquals(1, generator.requests.size)
+            }
+            storage.values.clear()
+        }
     }
 
     // spectra-scenario: ai-order-summary / Service or transport error / failure while obtaining the credential
@@ -631,9 +811,11 @@ class AiSummaryStoreTest {
             runtime = makeTestRuntime(reporter),
             generator = generator,
             credentials = makeResolver(),
+            menus = makeMenus(),
+            selection = AiModelSelection(allowsCustomModels = false),
             prompt = prompt,
             providerId = "anthropic",
-            model = "claude-sonnet-5-5",
+            chosenModel = null,
         )
         testScheduler.runCurrent()
         val stateWhileOpen = store.state.value
@@ -714,26 +896,31 @@ class AiSummaryStoreTest {
     /**
      * 以窮舉的方式測試 AI 摘要的 reducer，產生器是 [generator]
      *
+     * @param chosenModel 使用者選擇的模型；`null` 代表跟隨預設
      * @param runningEffects 測試結束時預期還在執行的副作用
      * @param body 送出意圖並說明結果
      * @return 測試的結果
      */
     private fun testSummary(
+        chosenModel: String? = null,
         runningEffects: Set<EffectKey> = emptySet(),
         body: suspend StoreTester<AiSummaryState, AiSummaryIntent, AiSummaryOutput>.() -> Unit,
-    ): TestResult = testStore(makeReducer = { makeReducer() }, runningEffects = runningEffects, body = body)
+    ): TestResult = testStore(makeReducer = { makeReducer(chosenModel) }, runningEffects = runningEffects, body = body)
 
     /**
-     * 建立受測的 reducer，供應商與模型固定
+     * 建立受測的 reducer，供應商固定
      *
+     * @param chosenModel 使用者選擇的模型；`null` 代表跟隨預設
      * @return 使用 [generator] 與 [backend] 的 reducer
      */
-    private fun TestScope.makeReducer(): AiSummaryReducer = AiSummaryReducer(
+    private fun TestScope.makeReducer(chosenModel: String? = null): AiSummaryReducer = AiSummaryReducer(
         generator = generator,
         credentials = makeResolver(),
+        menus = makeMenus(),
+        selection = AiModelSelection(allowsCustomModels = false),
         prompt = prompt,
         providerId = "anthropic",
-        model = "claude-sonnet-5-5",
+        chosenModel = chosenModel,
     )
 
     /**
@@ -741,12 +928,37 @@ class AiSummaryStoreTest {
      *
      * @return 記憶體內還沒有憑證的 [AiCredentialResolver]
      */
-    private fun TestScope.makeResolver(): AiCredentialResolver {
-        val clock = object : Clock {
-            override fun now(): Instant = Instant.fromEpochMilliseconds(currentTime)
-        }
-        return AiCredentialResolver(IssuedAiCredentialSource(backend, backgroundScope, clock))
+    private fun TestScope.makeResolver(): AiCredentialResolver =
+        AiCredentialResolver(IssuedAiCredentialSource(backend, backgroundScope, makeClock()))
+
+    /**
+     * 建立使用 [backend] 與 [storage] 的模型選單，時間是測試的虛擬時間
+     *
+     * @return 使用 [storage] 已保存選單的 [AiModelMenuRepository]
+     */
+    private fun TestScope.makeMenus(): AiModelMenuRepository =
+        AiModelMenuRepository(backend, storage, backgroundScope, makeClock())
+
+    /**
+     * 建立跟著測試的虛擬時間前進的時鐘
+     *
+     * @return 時鐘
+     */
+    private fun TestScope.makeClock(): Clock = object : Clock {
+        override fun now(): Instant = Instant.fromEpochMilliseconds(currentTime)
     }
+
+    /**
+     * 建立只有一個供應商的選單
+     *
+     * @param models 模型代碼，第一個是預設
+     * @param providerId 供應商代碼
+     * @return 成功的回應
+     */
+    private fun makeMenu(vararg models: String, providerId: String = "anthropic"): AiModelMenuResult =
+        AiModelMenuResult.Success(
+            listOf(AiMenuProvider(providerId, models.first(), models.map { AiMenuModel(it, "Example $it") })),
+        )
 
     /**
      * 建立第幾個憑證，每一個的內容都不同
@@ -762,12 +974,15 @@ class AiSummaryStoreTest {
      *
      * @param number 第幾個，內容和 [makeCredential] 相同
      * @param type 憑證種類的原文
-     * @return 一小時內可以使用的回應
+     * @param expiresAfterSeconds 幾秒後到期；沒有指定時是一小時內
+     * @return 發放成功的回應
      */
-    private fun makeIssued(number: Int, type: String = "access_token"): AiCredentialIssueResult =
-        AiCredentialIssueResult.Issued(
-            IssuedAiCredential(type, SecretText("$plainKey-$number"), expiresAfterSeconds = 3_540),
-        )
+    private fun makeIssued(
+        number: Int,
+        type: String = "access_token",
+        expiresAfterSeconds: Long = 3_540,
+    ): AiCredentialIssueResult =
+        AiCredentialIssueResult.Issued(IssuedAiCredential(type, SecretText("$plainKey-$number"), expiresAfterSeconds))
 
     /**
      * 說明收到一段文字，它接在目前的摘要後面
@@ -776,6 +991,21 @@ class AiSummaryStoreTest {
      */
     private fun StoreTester<AiSummaryState, AiSummaryIntent, AiSummaryOutput>.receiveText(text: String) {
         receive(SummaryTextReceived(text)) { copy(summaryText = summaryText + text) }
+    }
+
+    /** 說明只收到一段「內容」的摘要完整產生 */
+    private fun StoreTester<AiSummaryState, AiSummaryIntent, AiSummaryOutput>.receiveCompleteSummary() {
+        receiveText("內容")
+        receive(SummaryFinished(isTruncated = false)) { copy(phase = AiSummaryPhase.Finished(isTruncated = false)) }
+    }
+
+    /**
+     * 說明更新模型選單失敗的紀錄
+     *
+     * @param code 紀錄裡的失敗種類
+     */
+    private fun StoreTester<AiSummaryState, AiSummaryIntent, AiSummaryOutput>.expectMenuFault(code: String) {
+        expectFault(StoreFaultKind.LOAD_FAILED, detail = "RecordingReducer：STREAM_SUMMARY，AiModelMenu $code")
     }
 
     /**
@@ -808,11 +1038,19 @@ class AiSummaryStoreTest {
     )
 
     /**
-     * 依 [issue] 發放憑證的後端
+     * 依 [issue] 發放憑證、依 [menu] 提供選單的後端
      *
      * @property issue 收到憑證請求時的回應，參數是第幾次請求 (從 1 開始)
+     * @property menu 收到選單請求時的回應
      */
-    private class FakeBackendAiService(var issue: suspend (Int) -> AiCredentialIssueResult) : BackendAiService {
+    private class FakeBackendAiService(
+        var menu: suspend () -> AiModelMenuResult,
+        var issue: suspend (Int) -> AiCredentialIssueResult,
+    ) : BackendAiService {
+
+        /** 收到選單請求的次數 */
+        var menuRequestCount = 0
+            private set
 
         /** 依序收到的憑證請求的供應商代碼 */
         val requestedProviderIds = mutableListOf<String>()
@@ -829,12 +1067,14 @@ class AiSummaryStoreTest {
         }
 
         /**
-         * 測試沒有使用模型選單
+         * 記下請求並回傳 [menu] 的結果
          *
-         * @return 不會返回
-         * @throws IllegalStateException 被呼叫時
+         * @return [menu] 的結果
          */
-        override suspend fun fetchModelMenu(): AiModelMenuResult = error("測試沒有準備模型選單")
+        override suspend fun fetchModelMenu(): AiModelMenuResult {
+            menuRequestCount += 1
+            return menu()
+        }
     }
 
     /** 依 [script] 送出文字的產生器 */

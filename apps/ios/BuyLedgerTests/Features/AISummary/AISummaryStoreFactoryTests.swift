@@ -37,7 +37,7 @@ struct AISummaryStoreFactoryTests {
                         AISummaryStoreFactory.Request(
                             prompt: prompt,
                             providerID: provider.rawValue,
-                            model: model
+                            chosenModel: model
                         )
                     )
                 }
@@ -140,7 +140,7 @@ private extension AISummaryStoreFactoryTests {
         AISummaryStoreFactory.Request(
             prompt: "整理訂單",
             providerID: "anthropic",
-            model: "claude-haiku-5-5"
+            chosenModel: "claude-haiku-5-5"
         )
     }
 

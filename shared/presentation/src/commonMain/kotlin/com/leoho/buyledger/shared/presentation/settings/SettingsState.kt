@@ -1,8 +1,12 @@
 package com.leoho.buyledger.shared.presentation.settings
 
-import com.leoho.buyledger.shared.capabilities.AiSummaryProviderOption
+import com.leoho.buyledger.shared.capabilities.AiMenuModel
+import com.leoho.buyledger.shared.capabilities.AiMenuProvider
+import com.leoho.buyledger.shared.capabilities.AiModelMenu
+import com.leoho.buyledger.shared.capabilities.AiModelSelection
 import com.leoho.buyledger.shared.capabilities.BiometryKind
 import com.leoho.buyledger.shared.capabilities.Preferences
+import com.leoho.buyledger.shared.capabilities.provider
 
 /**
  * 設定頁的狀態
@@ -13,6 +17,9 @@ import com.leoho.buyledger.shared.capabilities.Preferences
  * @property alert 要顯示的說明；沒有時為 `null`
  * @property appVersion 平台提供的 App 版本與建置號
  * @property showsMigrationStatusEntry 是否顯示資料遷移狀態頁的入口
+ * @property aiModelMenu 上次收到的 AI 模型選單；從未收到時為 `null`，畫面讀 [aiModel] 與 [aiModelOptions]
+ * @property isAiModelMenuLoading 是否正在取得選單，畫面讀 [aiModelOptions]
+ * @property allowsCustomAiModel 是否可以自行輸入選單以外的模型
  * @property pendingWriteCount 還沒完成的寫入數，大於 0 時不套用保存的設定；只給 reducer 使用
  */
 @ConsistentCopyVisibility
@@ -23,6 +30,9 @@ public data class SettingsState internal constructor(
     val alert: SettingsAlert?,
     val appVersion: String,
     val showsMigrationStatusEntry: Boolean,
+    internal val aiModelMenu: AiModelMenu?,
+    internal val isAiModelMenuLoading: Boolean,
+    val allowsCustomAiModel: Boolean,
     internal val pendingWriteCount: Int,
 ) {
 
@@ -35,6 +45,9 @@ public data class SettingsState internal constructor(
      * @param alert 要顯示的說明；沒有時為 `null`
      * @param appVersion App 版本與建置號
      * @param showsMigrationStatusEntry 是否顯示資料遷移狀態頁的入口
+     * @param aiModelMenu 上次收到的 AI 模型選單；從未收到時為 `null`
+     * @param isAiModelMenuLoading 是否正在取得選單
+     * @param allowsCustomAiModel 是否可以自行輸入選單以外的模型
      */
     public constructor(
         preferences: Preferences,
@@ -43,6 +56,9 @@ public data class SettingsState internal constructor(
         alert: SettingsAlert?,
         appVersion: String,
         showsMigrationStatusEntry: Boolean,
+        aiModelMenu: AiModelMenu?,
+        isAiModelMenuLoading: Boolean,
+        allowsCustomAiModel: Boolean,
     ) : this(
         preferences,
         availableCurrencyCodes,
@@ -50,15 +66,51 @@ public data class SettingsState internal constructor(
         alert,
         appVersion,
         showsMigrationStatusEntry,
+        aiModelMenu,
+        isAiModelMenuLoading,
+        allowsCustomAiModel,
         pendingWriteCount = 0,
     )
 
-    /** 目前 AI 摘要供應商的候選模型，依選單顯示的順序 */
-    public val candidateModels: List<String>
+    /** AI 摘要目前使用的模型；選單沒有這個模型時，顯示名稱就是代碼 */
+    public val aiModel: AiMenuModel
         get() {
-            val provider = AiSummaryProviderOption.find(preferences.aiSummaryProviderId)
-            return (provider ?: AiSummaryProviderOption.defaultOption).candidateModels
+            val id = AiModelSelection(allowsCustomAiModel)
+                .modelInUse(preferences.aiSummaryProviderId, preferences.aiSummaryModel, aiModelMenu)
+            return menuProvider?.models?.firstOrNull { it.id == id } ?: AiMenuModel(id, name = id)
         }
+
+    /** 可以選擇的 AI 摘要模型 */
+    public val aiModelOptions: AiModelOptions
+        get() {
+            val provider = menuProvider
+            return when {
+                provider != null -> AiModelOptions.Available(provider.models)
+                isAiModelMenuLoading -> AiModelOptions.Loading
+                else -> AiModelOptions.Unavailable
+            }
+        }
+
+    /** 目前供應商在選單中的內容；選單沒有它或從未收到選單時為 `null` */
+    private val menuProvider: AiMenuProvider?
+        get() = aiModelMenu?.provider(preferences.aiSummaryProviderId)
+}
+
+/** 可以選擇的 AI 摘要模型 */
+public sealed interface AiModelOptions {
+
+    /** 沒有選單可以使用，正在取得 */
+    public data object Loading : AiModelOptions
+
+    /** 沒有選單可以使用，要提供重試 */
+    public data object Unavailable : AiModelOptions
+
+    /**
+     * 後端提供的模型；正在更新或更新失敗時是上次收到的
+     *
+     * @property models 模型，依顯示的順序
+     */
+    public data class Available(val models: List<AiMenuModel>) : AiModelOptions
 }
 
 /** 無法啟用 App 鎖定時的說明 */

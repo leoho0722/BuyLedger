@@ -45,20 +45,26 @@ extension AppLaunchConfigurator {
     /// 產生建立共用容器的設定
     ///
     /// - Parameter platform: 這次啟動使用的檔案位置與固定的時間
-    /// - Returns: 資料庫與照片的位置，以及要不要固定時間
+    /// - Returns: 資料庫與照片的位置、要不要固定時間，以及能不能自行輸入 AI 摘要的模型
     static func makeSharedConfiguration(for platform: AppPlatform) -> SharedConfiguration {
+#if DEBUG
+        let allowsCustomAIModels = true
+#else
+        let allowsCustomAIModels = false
+#endif
         let locations = platform.migrationFileLocations
         return SharedConfiguration(
             databaseDirectory: locations.sharedDatabaseDirectory.path,
             photosDirectory: locations.photosDirectory.path,
-            clockEpochMillis: platform.fixedTime.map { EpochMilliseconds($0).value }
+            clockEpochMillis: platform.fixedTime.map { EpochMilliseconds($0).value },
+            allowsCustomAiModels: allowsCustomAIModels
         )
     }
 
     /// 建立共用 Kotlin 程式碼的全域容器，之後才能取用共用物件；每個行程只能呼叫一次
     ///
     /// - Parameters:
-    ///   - configuration: 資料庫與照片的位置，以及要不要固定時間
+    ///   - configuration: 資料庫與照片的位置、要不要固定時間，以及能不能自行輸入 AI 摘要的模型
     ///   - bindings: 交給共用模組的平台功能
     /// - Returns: 是否由這次呼叫建立
     @discardableResult

@@ -15,6 +15,8 @@ extension SettingsSnapshot {
     ///
     /// 讀不懂的欄位使用預設值，月度目標不當成 0；供應商讀不懂時模型也使用預設值，兩者才會成對
     ///
+    /// 這裡不知道後端的模型選單，跟隨預設時使用內建的預設模型
+    ///
     /// - Parameters:
     ///   - preferences: 共用模組的偏好
     ///   - reader: 讀取以字串交出的值
@@ -28,7 +30,7 @@ extension SettingsSnapshot {
         let aiSummaryModel: String
         if let provider = AISummaryProvider(rawValue: preferences.aiSummaryProviderId) {
             aiSummaryProvider = provider
-            aiSummaryModel = preferences.aiSummaryModel
+            aiSummaryModel = preferences.aiSummaryModel ?? provider.defaultModel
         } else {
             aiSummaryProvider = .default
             aiSummaryModel = AISummaryProvider.default.defaultModel

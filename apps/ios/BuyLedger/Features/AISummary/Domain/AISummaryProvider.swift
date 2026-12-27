@@ -33,19 +33,19 @@ extension AISummaryProvider {
         }
     }
 
-    /// 沒有指定模型時使用的預設模型
+    /// 從未收到後端的模型選單時使用的預設模型
     var defaultModel: String {
         switch self {
         case .anthropic:
-            "claude-haiku-5-5"
+            "claude-sonnet-5-6"
         }
     }
 
-    /// Debug 模型選單的候選模型，第一個等於預設模型
+    /// 內建的候選模型，第一個等於預設模型
     var candidateModels: [String] {
         switch self {
         case .anthropic:
-            ["claude-haiku-5-5", "claude-sonnet-5-5", "claude-opus-5-5"]
+            ["claude-sonnet-5-6", "claude-haiku-5-5", "claude-opus-5-6"]
         }
     }
 }

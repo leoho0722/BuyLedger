@@ -731,7 +731,7 @@ TestFlight 的 build 上傳 90 天後過期，過期就不能安裝。需要能�
 ### 外部 API
 
 - **BuyLedger 後端**：匯率 (`GET /v1/exchange-rates/TWD`) 與幣別清單 (`GET /v1/currencies`)，契約見 [`shared/backend-contract/`](../../shared/backend-contract/README.md)，請求一律經 `BackendClient`。`shared/` 的匯率與報價 Store 經 `SharedExchangeRateProvider` 呼叫 `ExchangeRateService.fetchLatest`，以新台幣為基準取最新匯率；主內容可以出現時經 `CurrencyMetadataService.refreshIfStale` 載入幣別主檔，在共用資料庫快取 7 天。
-- **Anthropic (經 LKAIKit)**：`AISummaryService` 依 `AISummaryProvider` 建立 LKAIKit 的 chat client (Anthropic 為 `LKAnthropicClient`)，串流 `POST https://api.anthropic.com/v1/messages`，從「訂單」分頁清單的工具列開啟，依目前篩選結果串流產生 Markdown 商品明細總結 (預設模型 `claude-haiku-5-5`，Debug 設定頁可改選候選模型或自訂)；憑證的取得與換新、30 秒的時間上限與失敗的呈現由 `shared/` 的 AI 摘要 Store 負責：取不到憑證或服務錯誤時進入失敗狀態並提供重試，後端不再提供時沒有重試，面板關閉時取消串流。
+- **Anthropic (經 LKAIKit)**：`AISummaryService` 依 `AISummaryProvider` 建立 LKAIKit 的 chat client (Anthropic 為 `LKAnthropicClient`)，串流 `POST https://api.anthropic.com/v1/messages`，從「訂單」分頁清單的工具列開啟，依目前篩選結果串流產生 Markdown 商品明細總結 (可選擇的模型與預設模型由後端提供，從未收到時使用 `claude-sonnet-5-6`；Debug 可以在設定頁自訂模型)；憑證的取得與換新、30 秒的時間上限與失敗的呈現由 `shared/` 的 AI 摘要 Store 負責：取不到憑證或服務錯誤時進入失敗狀態並提供重試，後端不再提供時沒有重試，面板關閉時取消串流。
 
 **Fallback 原則**：遵循 root [README.md › 產品政策](../../README.md#產品政策)，匯率與分析 UI 顯示「—」、「尚無可用匯率資料」、「尚未有足夠可用於分析的資料」等空狀態，避免使用者誤信過期或內建匯率。
 

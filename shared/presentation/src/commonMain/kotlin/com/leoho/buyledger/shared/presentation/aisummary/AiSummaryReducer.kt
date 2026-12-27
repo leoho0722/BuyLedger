@@ -4,11 +4,14 @@ import com.leoho.buyledger.shared.capabilities.AiCredential
 import com.leoho.buyledger.shared.capabilities.AiCredentialOrigin
 import com.leoho.buyledger.shared.capabilities.AiCredentialResolver
 import com.leoho.buyledger.shared.capabilities.AiCredentialResult
+import com.leoho.buyledger.shared.capabilities.AiModelMenuRepository
+import com.leoho.buyledger.shared.capabilities.AiModelSelection
 import com.leoho.buyledger.shared.capabilities.AiSummaryEvent
 import com.leoho.buyledger.shared.capabilities.AiSummaryGenerator
 import com.leoho.buyledger.shared.capabilities.AiSummaryRequest
 import com.leoho.buyledger.shared.capabilities.AiSummaryResult
 import com.leoho.buyledger.shared.capabilities.NetworkFailure
+import com.leoho.buyledger.shared.capabilities.provider
 import com.leoho.buyledger.shared.capabilities.summaryEvents
 import com.leoho.buyledger.shared.coremodel.trimmedWhitespace
 import com.leoho.buyledger.shared.presentation.Effect
@@ -18,6 +21,8 @@ import com.leoho.buyledger.shared.presentation.Next
 import com.leoho.buyledger.shared.presentation.Reducer
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.seconds
+import kotlinx.coroutines.async
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.filterIsInstance
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.onEach
@@ -25,6 +30,9 @@ import kotlinx.coroutines.withTimeoutOrNull
 
 /** 一次請求從送出到結束的時間上限 */
 private val TIME_LIMIT: Duration = 30.seconds
+
+/** 最多等待更新模型選單多久 */
+private val MENU_WAIT: Duration = 5.seconds
 
 /** 供應商拒絕憑證 */
 private val REJECTED: AiSummaryIntent = SummaryFailed(AiSummaryFailure.Service(NetworkFailure.InvalidKey))
@@ -43,16 +51,20 @@ internal enum class AiSummaryEffectKey : EffectKey {
  *
  * @property generator 產生摘要的平台能力
  * @property credentials 決定要用哪一個憑證
+ * @property menus 後端提供的模型選單
+ * @property selection 決定要用哪一個模型
  * @property prompt 已組好的摘要指令
  * @property providerId 供應商代碼
- * @property model 供應商的模型名稱
+ * @property chosenModel 使用者選擇的模型；`null` 代表跟隨預設
  */
 internal class AiSummaryReducer(
     private val generator: AiSummaryGenerator,
     private val credentials: AiCredentialResolver,
+    private val menus: AiModelMenuRepository,
+    private val selection: AiModelSelection,
     private val prompt: String,
     private val providerId: String,
-    private val model: String,
+    private val chosenModel: String?,
 ) : Reducer<AiSummaryState, AiSummaryIntent, AiSummaryOutput> {
 
     /**
@@ -101,21 +113,48 @@ internal class AiSummaryReducer(
     }
 
     /**
-     * 取得憑證後產生摘要；發放的憑證被拒絕時換新並重做一次
+     * 同時取得憑證與模型選單，兩者都有結果後產生摘要
+     *
+     * 選單更新失敗時以上次收到的決定模型；選單沒有這個供應商時不等憑證
      *
      * @return 完成、截斷或失敗的意圖，由呼叫端回報
      * @throws CancellationException 副作用被取消時
      */
-    private suspend fun EffectScope<AiSummaryIntent>.requestSummary(): AiSummaryIntent {
-        val first = when (val result = credentials.resolve(providerId)) {
+    private suspend fun EffectScope<AiSummaryIntent>.requestSummary(): AiSummaryIntent = coroutineScope {
+        val credential = async { credentials.resolve(providerId) }
+        val lookup = menus.obtain(MENU_WAIT)
+        lookup.failure?.let { reportLoadFailure("AiModelMenu ${it::class.simpleName}") }
+
+        val menu = lookup.menu
+        if (menu != null && menu.provider(providerId) == null) {
+            credential.cancel()
+            SummaryFailed(AiSummaryFailure.NotOffered)
+        } else {
+            summarize(credential.await(), selection.modelInUse(providerId, chosenModel, menu))
+        }
+    }
+
+    /**
+     * 以取得的憑證產生摘要；發放的憑證被拒絕時換新並重做一次
+     *
+     * @param result 取得憑證的結果
+     * @param model 使用的模型
+     * @return 完成、截斷或失敗的意圖
+     * @throws CancellationException 副作用被取消時
+     */
+    private suspend fun EffectScope<AiSummaryIntent>.summarize(
+        result: AiCredentialResult,
+        model: String,
+    ): AiSummaryIntent {
+        val first = when (result) {
             is AiCredentialResult.Available -> result
             AiCredentialResult.NotOffered -> return SummaryFailed(AiSummaryFailure.NotOffered)
             is AiCredentialResult.Failed -> return SummaryFailed(AiSummaryFailure.Service(result.failure))
         }
-        val ending = streamOnce(first.credential)
+        val ending = streamOnce(first.credential, model)
         if (ending != REJECTED) return ending
         return when (first.origin) {
-            AiCredentialOrigin.ISSUED -> repeatWithNewCredential(rejected = first.credential)
+            AiCredentialOrigin.ISSUED -> repeatWithNewCredential(rejected = first.credential, model)
         }
     }
 
@@ -123,31 +162,39 @@ internal class AiSummaryReducer(
      * 換一個新的憑證並重做一次；新的也被拒絕時捨棄它，不再換新
      *
      * @param rejected 被供應商拒絕的憑證
+     * @param model 使用的模型
      * @return 完成、截斷或失敗的意圖
      * @throws CancellationException 副作用被取消時
      */
-    private suspend fun EffectScope<AiSummaryIntent>.repeatWithNewCredential(rejected: AiCredential): AiSummaryIntent {
+    private suspend fun EffectScope<AiSummaryIntent>.repeatWithNewCredential(
+        rejected: AiCredential,
+        model: String,
+    ): AiSummaryIntent {
         val replacement = when (val result = credentials.replaceIssued(providerId, rejected)) {
             is AiCredentialResult.Available -> result.credential
             AiCredentialResult.NotOffered -> return SummaryFailed(AiSummaryFailure.NotOffered)
             is AiCredentialResult.Failed -> return SummaryFailed(AiSummaryFailure.Service(result.failure))
         }
         emit(SummaryRestarted)
-        val ending = streamOnce(replacement)
+        val ending = streamOnce(replacement, model)
         if (ending == REJECTED) credentials.discardIssued(providerId, replacement)
         return ending
     }
 
     /**
-     * 送出一次請求，把收到的文字逐段回報；時間上限從這裡開始計算，不含等待憑證的時間
+     * 送出一次請求，把收到的文字逐段回報；時間上限從這裡開始計算，不含等待憑證與選單的時間
      *
      * 達到時間上限時取消產生器，等它返回後才有結果
      *
      * @param credential 這次請求使用的憑證
+     * @param model 使用的模型
      * @return 完成、截斷或失敗的意圖；憑證被拒絕時是 [REJECTED]
      * @throws CancellationException 副作用被取消時
      */
-    private suspend fun EffectScope<AiSummaryIntent>.streamOnce(credential: AiCredential): AiSummaryIntent {
+    private suspend fun EffectScope<AiSummaryIntent>.streamOnce(
+        credential: AiCredential,
+        model: String,
+    ): AiSummaryIntent {
         val request = AiSummaryRequest(prompt, providerId, model, credential)
 
         var hasContent = false

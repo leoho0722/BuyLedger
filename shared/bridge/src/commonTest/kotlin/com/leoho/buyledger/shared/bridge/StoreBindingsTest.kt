@@ -34,6 +34,8 @@ import com.leoho.buyledger.shared.presentation.quote.QuoteRateStatus
 import com.leoho.buyledger.shared.presentation.session.AppSessionIntent
 import com.leoho.buyledger.shared.presentation.session.LaunchPhase
 import com.leoho.buyledger.shared.presentation.session.SessionScenePhase
+import com.leoho.buyledger.shared.presentation.settings.AiModelOptions
+import com.leoho.buyledger.shared.presentation.settings.SettingsIntent
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -151,16 +153,10 @@ class StoreBindingsTest {
     @Test
     fun buildAiSummaryStore_後端不再提供_顯示不再提供() = runTest {
         // Given
-        // 憑證的請求也用虛擬時間：在其他執行緒執行時，虛擬時間會直接跳過等待憑證的 20 秒
-        val environment = module {
-            single<CoroutineScope>(environmentScope) {
-                CoroutineScope(SupervisorJob() + StandardTestDispatcher(testScheduler))
-            }
-        }
-        val koin = makeKoin(testScheduler, overrides = listOf(environment))
+        val koin = makeKoin(testScheduler, overrides = listOf(makeVirtualTimeEnvironment(testScheduler)))
 
         // When
-        val store = koin.buildAiSummaryStore(prompt = "摘要", providerId = "anthropic", model = "model")
+        val store = koin.buildAiSummaryStore(prompt = "摘要", providerId = "anthropic", chosenModel = null)
         val phase = store.state.first { it.phase != AiSummaryPhase.Streaming }.phase
 
         // Then
@@ -187,6 +183,28 @@ class StoreBindingsTest {
         assertEquals("3.0.0 (1)", store.state.value.appVersion)
         store.close()
         koin.get<CoroutineScope>(environmentScope).cancel()
+    }
+
+    /** 驗證設定頁的 Store 經後端的能力取得模型選單，並照設定決定能不能自行輸入模型 */
+    @Test
+    fun buildSettingsStore_畫面出現_讀到後端的模型選單() = runTest {
+        for (allowsCustomAiModels in listOf(true, false)) {
+            // Given
+            val configuration = makeConfiguration().copy(allowsCustomAiModels = allowsCustomAiModels)
+            val environment = makeVirtualTimeEnvironment(testScheduler)
+            val koin = makeKoin(testScheduler, configuration, overrides = listOf(environment))
+            val store = koin.buildSettingsStore(appVersion = "3.0.0 (1)", legacyData = LegacyDataState.ABSENT)
+
+            // When
+            store.send(SettingsIntent.ScreenAppeared)
+            val state = store.state.first { it.aiModelOptions != AiModelOptions.Loading }
+
+            // Then
+            assertEquals("example-model", state.aiModel.id)
+            assertEquals(allowsCustomAiModels, state.allowsCustomAiModel)
+            store.close()
+            koin.get<CoroutineScope>(environmentScope).cancel()
+        }
     }
 
     /** 驗證共用模組加上平台能力就能建立主檔管理的 Store，而且讀得到帳本查詢的結果 */
@@ -430,15 +448,36 @@ class StoreBindingsTest {
      * 建立共用模組加上平台替身的獨立容器
      *
      * @param scheduler Store 的兩個派送器使用的排程器
+     * @param configuration 由平台決定的設定；沒有指定時不允許自行輸入 AI 摘要的模型
      * @param overrides 最後才加入的模組，取代前面同型別的註冊
      * @return 新的獨立容器
      */
-    private fun makeKoin(scheduler: TestCoroutineScheduler, overrides: List<Module> = emptyList()): Koin =
-        makeIsolatedKoin(
-            makeConfiguration(),
-            platformModules = listOf(makePlatformModule(scheduler), makeCapabilityBindings(), capabilityModule()) +
-                overrides,
-        )
+    private fun makeKoin(
+        scheduler: TestCoroutineScheduler,
+        configuration: SharedConfiguration = makeConfiguration(),
+        overrides: List<Module> = emptyList(),
+    ): Koin = makeIsolatedKoin(
+        configuration,
+        platformModules = listOf(
+            makePlatformModule(scheduler),
+            makeCapabilityBindings(),
+            capabilityModule(configuration),
+        ) + overrides,
+    )
+
+    /**
+     * 讓 App 範圍的工作也用虛擬時間
+     *
+     * 在其他執行緒執行時，虛擬時間會直接跳到等待憑證或模型選單的上限
+     *
+     * @param scheduler 測試的排程器
+     * @return 取代 App 範圍的模組
+     */
+    private fun makeVirtualTimeEnvironment(scheduler: TestCoroutineScheduler): Module = module {
+        single<CoroutineScope>(environmentScope) {
+            CoroutineScope(SupervisorJob() + StandardTestDispatcher(scheduler))
+        }
+    }
 
     /**
      * 平台模組的替身

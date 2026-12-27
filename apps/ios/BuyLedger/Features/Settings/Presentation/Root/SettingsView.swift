@@ -104,7 +104,7 @@ private extension SettingsView {
             NavigationLink {
                 modelPicker
             } label: {
-                LabeledContent("orders.general.label.model", value: viewState.aiSummaryModel)
+                LabeledContent("orders.general.label.model", value: viewState.aiModel.name)
             }
             .accessibilityIdentifier(BLAccessibilityID.Settings.aiSummaryModelRow)
 #endif
@@ -123,9 +123,9 @@ private extension SettingsView {
     var modelPicker: some View {
         OptionPickerSheet(
             title: "settings.preference.label.selectAiModel",
-            options: viewState.candidateModels,
+            options: viewState.aiModelOptions.models.map(\.id),
             selection: .single(
-                selected: viewState.aiSummaryModel,
+                selected: viewState.aiModel.id,
                 onSelect: {
                     send(SettingsIntent.AiSummaryModelSelected(model: $0))
                 }

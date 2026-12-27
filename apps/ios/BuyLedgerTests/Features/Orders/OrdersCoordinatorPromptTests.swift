@@ -126,7 +126,7 @@ struct OrdersCoordinatorPromptTests {
         // When
         coordinator.receive(
             .list(
-                .aiSummaryRequested(prompt: "請整理", providerID: "anthropic", model: "模型")
+                .aiSummaryRequested(prompt: "請整理", providerID: "anthropic", chosenModel: "模型")
             )
         )
 
@@ -136,7 +136,7 @@ struct OrdersCoordinatorPromptTests {
                 AISummaryStoreFactory.Request(
                     prompt: "請整理",
                     providerID: "anthropic",
-                    model: "模型"
+                    chosenModel: "模型"
                 ),
             ]
         )
@@ -155,7 +155,7 @@ struct OrdersCoordinatorPromptTests {
         // When
         coordinator.receive(
             .list(
-                .aiSummaryRequested(prompt: "請整理", providerID: "anthropic", model: "模型")
+                .aiSummaryRequested(prompt: "請整理", providerID: "anthropic", chosenModel: "模型")
             )
         )
 
@@ -171,7 +171,7 @@ struct OrdersCoordinatorPromptTests {
         // Given
         coordinator.tabDeselected()
         support.listStore.outputsOnIntent = [
-            .aiSummaryRequested(prompt: "請整理", providerID: "anthropic", model: "模型"),
+            .aiSummaryRequested(prompt: "請整理", providerID: "anthropic", chosenModel: "模型"),
         ]
 
         // When
@@ -188,7 +188,7 @@ struct OrdersCoordinatorPromptTests {
     func tabDeselected_同時要求AI摘要_不佔用畫面() {
         // Given
         support.listStore.outputsOnIntent = [
-            .aiSummaryRequested(prompt: "請整理", providerID: "anthropic", model: "模型"),
+            .aiSummaryRequested(prompt: "請整理", providerID: "anthropic", chosenModel: "模型"),
         ]
 
         // When
@@ -206,7 +206,7 @@ struct OrdersCoordinatorPromptTests {
         // Given
         coordinator.receive(
             .list(
-                .aiSummaryRequested(prompt: "請整理", providerID: "anthropic", model: "模型")
+                .aiSummaryRequested(prompt: "請整理", providerID: "anthropic", chosenModel: "模型")
             )
         )
         let store = try #require(support.stores.aiSummary.stores.first)
@@ -229,7 +229,7 @@ struct OrdersCoordinatorPromptTests {
         // Given
         coordinator.receive(
             .list(
-                .aiSummaryRequested(prompt: "請整理", providerID: "anthropic", model: "模型")
+                .aiSummaryRequested(prompt: "請整理", providerID: "anthropic", chosenModel: "模型")
             )
         )
         let summary = try #require(support.stores.aiSummary.stores.first).handle

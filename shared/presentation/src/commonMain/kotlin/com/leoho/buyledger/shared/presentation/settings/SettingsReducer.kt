@@ -1,5 +1,8 @@
 package com.leoho.buyledger.shared.presentation.settings
 
+import com.leoho.buyledger.shared.capabilities.AiModelMenuLookup
+import com.leoho.buyledger.shared.capabilities.AiModelMenuRepository
+import com.leoho.buyledger.shared.capabilities.AiModelSelection
 import com.leoho.buyledger.shared.capabilities.AuthenticationResult
 import com.leoho.buyledger.shared.capabilities.BiometricAuthenticationPurpose
 import com.leoho.buyledger.shared.capabilities.BiometricAuthenticator
@@ -19,6 +22,7 @@ import com.leoho.buyledger.shared.presentation.Reducer
 import com.leoho.buyledger.shared.presentation.currency.initialCurrencyCodes
 import com.leoho.buyledger.shared.presentation.currency.loadCurrencyCodes
 import com.leoho.buyledger.shared.presentation.currency.mergedCurrencyCodes
+import kotlin.time.Duration
 import kotlinx.coroutines.flow.dropWhile
 
 /** 設定頁副作用的鍵 */
@@ -29,6 +33,9 @@ internal enum class SettingsEffectKey : EffectKey {
 
     /** 讀取快取的幣別清單 */
     LOAD_CURRENCY_CODES,
+
+    /** 取得 AI 模型選單；再次要求時只停止等待，請求照常進行 */
+    LOAD_AI_MODEL_MENU,
 
     /** 啟用 App 鎖定前的本機驗證；再次要求時取消上一次 */
     AUTHENTICATE,
@@ -49,6 +56,8 @@ internal enum class SettingsEffectKey : EffectKey {
  * @property authenticator 啟用 App 鎖定前的本機驗證
  * @property currencyCatalog 快取的幣別清單
  * @property nameCollator 幣別代碼的排序規則
+ * @property menus 後端提供的 AI 模型選單
+ * @property selection 決定 AI 摘要使用哪一個模型
  * @property appVersion 平台提供的 App 版本與建置號
  * @property legacyData 舊版資料的狀態
  */
@@ -57,12 +66,16 @@ internal class SettingsReducer(
     private val authenticator: BiometricAuthenticator,
     private val currencyCatalog: CurrencyCatalogProvider,
     private val nameCollator: NameCollator,
+    private val menus: AiModelMenuRepository,
+    private val selection: AiModelSelection,
     private val appVersion: String,
     private val legacyData: LegacyDataState,
 ) : Reducer<SettingsState, SettingsIntent, SettingsOutput> {
 
     /**
-     * 以保存的設定建立第一個狀態
+     * 以保存的設定與上次收到的模型選單建立第一個狀態
+     *
+     * 畫面出現後才取得選單，在那之前也算載入中，才不會先顯示無法取得
      *
      * @return 還沒讀到幣別清單的狀態
      */
@@ -73,6 +86,9 @@ internal class SettingsReducer(
         alert = null,
         appVersion = appVersion,
         showsMigrationStatusEntry = legacyData != LegacyDataState.ABSENT,
+        aiModelMenu = menus.current(),
+        isAiModelMenuLoading = true,
+        allowsCustomAiModel = selection.allowsCustomModels,
     )
 
     /**
@@ -90,7 +106,10 @@ internal class SettingsReducer(
             state,
             effects = listOf(observePreferences(state.preferences), readCurrencyCodes()),
         )
-        SettingsIntent.ScreenAppeared -> Next(state, effects = listOf(readCurrencyCodes()))
+        SettingsIntent.ScreenAppeared -> Next(
+            state.copy(isAiModelMenuLoading = true),
+            effects = listOf(readCurrencyCodes(), loadModelMenu(state) { menus.obtain(Duration.INFINITE) }),
+        )
         is CurrencyCodesLoaded -> Next(
             state.copy(
                 availableCurrencyCodes = mergedCurrencyCodes(
@@ -103,7 +122,12 @@ internal class SettingsReducer(
         )
         is SettingsIntent.LanguageSelected -> save(state) { it.copy(language = intent.language) }
         is SettingsIntent.AiSummaryToggled -> save(state) { it.copy(isAiSummaryEnabled = intent.isEnabled) }
-        is SettingsIntent.AiSummaryModelSelected -> save(state) { it.copy(aiSummaryModel = intent.model) }
+        is SettingsIntent.AiSummaryModelSelected -> selectModel(state, intent.model)
+        SettingsIntent.AiModelMenuRetryTapped -> Next(
+            state.copy(isAiModelMenuLoading = true),
+            effects = listOf(loadModelMenu(state) { menus.refresh() }),
+        )
+        is AiModelMenuLoaded -> Next(state.copy(aiModelMenu = intent.menu, isAiModelMenuLoading = false))
         is SettingsIntent.DefaultCurrencySelected -> save(state) { it.copy(defaultCurrencyCode = intent.code) }
         is SettingsIntent.MonthlyGoalChanged -> changeMonthlyGoal(state, intent.amountTwd)
         is SettingsIntent.AppLockToggled -> toggleAppLock(state, intent.isEnabled)
@@ -128,6 +152,42 @@ internal class SettingsReducer(
      */
     private fun readCurrencyCodes(): Effect<SettingsIntent> =
         loadCurrencyCodes(SettingsEffectKey.LOAD_CURRENCY_CODES, currencyCatalog, ::CurrencyCodesLoaded)
+
+    /**
+     * 取得 AI 模型選單，失敗時記錄原因並沿用上次收到的
+     *
+     * @param state 目前的狀態
+     * @param load 取得的方式
+     * @return 取得的副作用
+     */
+    private fun loadModelMenu(
+        state: SettingsState,
+        load: suspend () -> AiModelMenuLookup,
+    ): Effect<SettingsIntent> =
+        Effect.Run<SettingsIntent>(
+            key = SettingsEffectKey.LOAD_AI_MODEL_MENU,
+            cancelInFlight = true,
+            failureIntent = AiModelMenuLoaded(state.aiModelMenu),
+        ) {
+            val lookup = load()
+            lookup.failure?.let { reportLoadFailure("${it::class.simpleName}") }
+            emit(AiModelMenuLoaded(lookup.menu))
+        }
+
+    /**
+     * 保存選擇的模型；選擇預設模型時保存成跟隨預設
+     *
+     * @param state 目前的狀態
+     * @param model 選擇或輸入的模型
+     * @return 新的狀態、寫入的副作用與通知父層的輸出
+     */
+    private fun selectModel(
+        state: SettingsState,
+        model: String,
+    ): Next<SettingsState, SettingsIntent, SettingsOutput> {
+        val chosenModel = selection.choice(state.preferences.aiSummaryProviderId, model, state.aiModelMenu)
+        return save(state) { it.copy(aiSummaryModel = chosenModel) }
+    }
 
     /**
      * 套用一個修改：畫面立刻更新並通知父層，寫入時把同一個修改套用在保存的設定上

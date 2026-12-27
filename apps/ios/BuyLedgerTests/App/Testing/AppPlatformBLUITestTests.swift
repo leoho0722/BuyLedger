@@ -55,6 +55,20 @@ struct AppPlatformBLUITestTests {
         #expect(cache.content.updatedAt == referenceTime)
     }
 
+    // spectra-scenario: ai-order-summary / A custom model is available only in Debug
+    /// 驗證 Debug 建置告訴共用模組可以自行輸入選單以外的 AI 摘要模型
+    @Test("Debug 建置可以自行輸入 AI 摘要的模型")
+    func makeSharedConfiguration_Debug建置_可以自行輸入模型() {
+        // Given
+        let platform = AppPlatform(configuration: BLUITestConfiguration(arguments: ["-BLUITest"]))
+
+        // When
+        let sharedConfiguration = AppLaunchConfigurator.makeSharedConfiguration(for: platform)
+
+        // Then
+        #expect(sharedConfiguration.allowsCustomAiModels)
+    }
+
     // spectra-scenario: app-layer-boundaries / A UI test launches with a fixed time
     /// 驗證經資料遷移的測試資料日期由指定的時間推算，而且交給 App 的資料庫讀寫放好測試資料的同一個容器
     ///

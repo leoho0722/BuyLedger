@@ -55,7 +55,7 @@ struct PlatformCapabilityBridgeTests {
             environment.object.makeAiSummaryStore(
                 prompt: "整理訂單",
                 providerId: "anthropic",
-                model: "claude-haiku-5-5"
+                chosenModel: "claude-haiku-5-5"
             )
         )
         try await waitForSummary("第一段", of: store)
@@ -204,7 +204,7 @@ struct PlatformCapabilityBridgeTests {
             environment.object.makeAiSummaryStore(
                 prompt: "整理訂單",
                 providerId: "anthropic",
-                model: "claude-haiku-5-5"
+                chosenModel: "claude-haiku-5-5"
             )
         )
 
