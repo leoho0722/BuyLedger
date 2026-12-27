@@ -60,6 +60,7 @@ AWS_PROFILE=buyledger apps/website/scripts/deploy.sh
 
   ```bash
   aws cloudformation delete-stack --profile buyledger --region us-east-1 --stack-name buyledger-website
+  aws cloudformation wait stack-delete-complete --profile buyledger --region us-east-1 --stack-name buyledger-website
   ```
 
 ## 部署後確認
