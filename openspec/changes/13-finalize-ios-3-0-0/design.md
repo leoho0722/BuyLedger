@@ -270,14 +270,14 @@
   - 發放憑證的前提仍然成立：使用者在 Anthropic 逐項核對 `backend-deployment`「The backend issues credentials only while the workspace of the AI provider is limited」的三個條件，日期寫進紀錄；同時確認 AI 摘要的用量記在正式工作區 (`03-ios-backend-credentials` 的實機確認沒有單獨回報這一項)，否則花費上限不會生效。核對的是當下的設定，不沿用建立規則時的紀錄；任何一項不成立時不送審，並依該需求暫停發放，直到條件恢復。
   - 正式主機名稱已由使用者決定 (見「正式主機名稱：送審之前詢問使用者 (使用者決定)」)，送審的 build 使用的就是它。
   - 送審的 build 通過 `03-ios-backend-credentials` 加進上傳腳本的四項檢查 (設定、安裝檔與打包 log 沒有供應商的金鑰，主機名稱是正式環境)。
-  - ExchangeRate-API 的條款 (`02-backend-deployment` 的「Open Questions」)：使用者決定 (2026-12-27) 不寄信詢問，直接送審；依據與風險見 `04-ai-access-tokens` 的 `decisions.md`「不寄信詢問兩家供應商」。
+  - 使用者回報 ExchangeRate-API 對條款的書面答覆 (`02-backend-deployment` 的「Open Questions」)。對方不同意時先改用其他方案或供應商再送審；還沒答覆時由使用者決定是否先送審，決定與日期寫進紀錄。
 - 送審前的隱私權條件：公開的隱私權政策網址已由使用者提供並加進 App；App Store Connect 的「App 隱私權」由使用者依 `apps/ios/README.md` 的對照表填寫；使用者在最後一個 build 上確認詢問頁與設定頁的開關。
 - 合併回 `main` 會第一次在 `main` 觸發後端的部署流程：測試環境重新部署，正式環境停在等待使用者核准。後端程式和正式環境上的相同時，核准與否不影響上架。
-- 為什麼 archive 排最後而且在 `main`：feature branch 標 tag 之後凍結，只多收其他 change 的封存；本 change 在合併回 `main` 並送審之前都還沒完成；實機確認或上架條件不成立時還要改 change 的內容。
+- 為什麼 archive 排最後而且在 `main`：feature branch 標 tag 之後凍結，只多收較早 change 的封存；本 change 在合併回 `main` 並送審之前都還沒完成；實機確認或上架條件不成立時還要改 change 的內容。
 - 凍結：從停止寫回的第一個 build 標 tag 到 feature branch 合併回 `main` 之間，feature branch 只接受下列三種合併，不接受 `main` 的修正 (等合併回 `main` 之後再處理)，避免多出沒有在 TestFlight 驗過的改動。凍結期間的 PR 都由使用者同意才合併。
   - 第 3 至 5 步發現的問題：修正經 `kmp/phase-6-fix-<m>` 的 PR，重出 build 並標新的 build tag，凍結從新的 tag 重新起算。
   - 使用者在送審之前決定的改動 (自訂網域、Kotlin 的正式版)：同樣重出 build，凍結重新起算。
-  - 其他 change 的封存 (`04-ai-access-tokens`，以及使用者選擇自訂網域時另開的 change)：只改 `openspec/`，不進安裝檔，不必重出 build；需要一起改的 README 等合併回 `main` 之後再改。沒有這一項時，「四個後端相關的 change 都已歸檔」在凍結之後就無法成立。
+  - 較早 change 的封存 (例如 `04-ai-access-tokens`)：只改 `openspec/`，不進安裝檔，不必重出 build。沒有這一項時，「四個後端相關的 change 都已歸檔」在凍結之後就無法成立。
 - 發版腳本沿用 `01` 的規則與 `03-ios-backend-credentials` 的四項檢查，只多接受 `release/ios-3.0`：本機分支要和遠端相同，上傳前 build 號要大於所有 build tag，續期回退用的 build (`--renew=<tag>`) 仍可使用。改寫的兩條治理需求都帶上這些內容，封存時才不會蓋掉。`01` 的「`06` 合併後到 `07` 合併前不出 build」在本 change 時已經過去，改寫時不再保留。
 - iOS 的出版分支 (使用者決定 (2026-12-22))：合併回 `main` 之後，iOS 3.0.x 的 build 只從 `release/ios-3.0` 出，不從 `main` 出。這段時間 `14`、`15` 會把 `shared/` 與 `apps/ios/` 的改動併進 `main`，從 `main` 出修正版會帶著沒在 TestFlight 驗過的共用改動。
   - 審核通過：在實際上架的 build 的提交標 `ios-v3.0.0`。
