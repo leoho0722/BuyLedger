@@ -564,6 +564,7 @@
 ## 實機確認 (5.6，2026-12-27)
 
 - **使用者回報**：在 iPhone 15 Plus 安裝 3.0.0 (428) 之後正常，並附上資料遷移狀態頁的截圖。主對話提供的步驟有七項：匯率的來源與更新時間、報價、選擇模型、連續開啟兩次 AI 總結、飛航模式、Anthropic 正式工作區的用量，以及狀態頁的「立即比對」。使用者以一句話回覆整體正常，沒有逐項列出，所以這裡不寫成逐項確認。
+- **還沒確認的一項**：AI 摘要的用量有沒有記在 Anthropic 的正式工作區。它不影響這個 build 能不能使用，但綁錯工作區時花費上限不會生效，所以移到 `13-finalize-ios-3-0-0` 的 5.8，由使用者在送審之前確認並記下日期 (主對話代選)。`04-ai-access-tokens` 的 5.2 原本寫由本 change 的 5.6 確認，也以 `13` 的結果為準。
 - **狀態頁** (21:41 的截圖)：寫入 74 次、比對 26 次、公式對照 45 次；不符、遺漏寫入與公式對照不符都是 0，八種資料的筆數兩邊相同，最近一次比對是 21:41:35 的「兩邊相同」，沒有記錄到問題。
 - **正式環境的 log** (唯讀查詢)：使用者操作的時段只有 iOS 的三個請求，全部是 200。
 
@@ -574,14 +575,24 @@
 | 21:41:02 | `GET /v1/exchange-rates/{base}` | 200 | 20 毫秒 |
 
   - 前兩個請求遇到冷啟動，上表之外各另加約 0.2 秒。正式環境只接受通過 App Check 的請求，所以 App Attest 在實機上取得的驗證有效。
-  - 憑證只要求了一次：保存在記憶體的憑證還沒過期時，之後的摘要不會再要求。
+  - 這段時間只有一次憑證請求。使用者有沒有再開一次 AI 總結沒有紀錄，所以不當成沿用記憶體內憑證的證據；沿用由單元測試確認。
 - **等待時間**：使用者沒有提供螢幕錄影，所以沒有記下第一次與第二次開啟 AI 總結的完整等待時間；上表只有後端的部分，不含裝置取得驗證與模型產生文字的時間。使用者沒有反映等待太久，主對話決定不為這個數字再請使用者錄影 (主對話代選；替代做法是另外錄影，得到的數字不影響任何設定)。
-- **後端操作手冊**：`apps/backend/README.md` 中「有 App 使用正式環境之後」的步驟從 2026-12-27 開始適用。
+- **後端操作手冊**：從 2026-12-27 起有 App 使用正式環境，`apps/backend/README.md` 中「正式環境部署後」與影響已安裝 App 的步驟開始適用。
 
 ## 3.0.0 上架後待使用者完成的事
 
 舊的 TestFlight build (3.0.0 (427) 與更早) 內建兩把供應商的 Key，不再需要換回這些 build 之後才能處理：
 
 - 在 Anthropic 撤銷舊的 Key。
-- 在 ExchangeRate-API 撤換 Key，並更新後端兩個環境的 secret。
-- 刪除本機舊的打包 log。
+- 撤換 ExchangeRate-API 的 Key，依 `apps/backend/README.md`「撤換 ExchangeRate-API Key」的順序：先更新兩個環境的 secret 並重新部署，確認之後才停用舊的。
+- 刪除本機舊的打包 log，以及各個 checkout 的 `Config.xcconfig` 與 macOS 鑰匙圈中保存的這兩把 Key。
+
+## 封存 (5.7，2026-12-27)
+
+- `spectra archive` 在獨立的 clone 執行：新增 10 項、修改 13 項、移除 1 項需求。`backend-client-access` 是新規格，Purpose 由主對話補寫；`spectra validate --specs` 沒有新的警告。
+- **審查**：沒有參與實作的 `opus-xhigh-reviewer`，等級 `high` (改到規格)，看完整 diff。不需要架構審查：只有規格與紀錄。以腳本逐項比對 (略過 `@trace`)，新增與修改的需求和 delta 逐字相同，沒有動到其他需求。
+  - 必修 1 項：5.6 的用量確認沒有結果，也沒有寫明移到哪裡。已補在「實機確認」。
+  - 建議 7 項都採用：下一點的規格落差、後端與 iOS README 過時的敘述、後端連不上時立刻送出的情境補上「選單不到 24 小時」(規格與 delta 一起改)、憑證請求次數的寫法、這一節，以及上架後待辦的順序與清除項目。
+- **封存之後暫時不一致的規格**：憑證改成短效 token 的後端需求在 `04-ai-access-tokens` 的 delta，還沒進主規格。下列三份仍是發放原始 Key 的舊敘述，和 `api-key-handling` 不同。`04` 封存之前以 `shared/backend-contract/README.md` 與 `apps/backend/README.md` 為準 (原因見 K9)。
+  - `backend-ai-service`、`backend-api-access`：憑證的欄位與每天更新一次。
+  - `backend-deployment`：停止發放的做法，以及 `api-key-handling` 引用的「The backend issues credentials only while the workspace of the AI provider is limited」。

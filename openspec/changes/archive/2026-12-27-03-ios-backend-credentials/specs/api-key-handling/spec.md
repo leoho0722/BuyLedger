@@ -80,7 +80,7 @@ A permission failure SHALL NOT start another request, because it states that the
 
 #### Scenario: The backend cannot be reached and a usable credential is in memory
 
-- **GIVEN** the credential in memory lasts another ten minutes
+- **GIVEN** the credential in memory lasts another ten minutes, and the stored menu of the models is less than 24 hours old
 - **WHEN** the user opens the AI summary and the backend cannot be reached
 - **THEN** the summary is requested at once with the credential in memory
 
