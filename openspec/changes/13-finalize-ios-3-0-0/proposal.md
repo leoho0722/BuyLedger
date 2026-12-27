@@ -31,7 +31,7 @@ Phase 6：停止 SwiftData 寫回並把舊 store 標記為退役 (之後不會�
 - App 鎖定而裝置沒有螢幕鎖定：維持鎖定，說明要先設定密碼。
 - 「不還原並繼續」：再確認一次後移開保留，不再清空。
 - 和 Android 一致：訂單表單新增選項改成推入一頁，失敗時保留輸入，成功後選取並回到表單；沒有商品的訂單依語言顯示說明；英文的 1 用單數；沒有成本時不畫圓環。
-- 發佈與分支：停止寫回的第一個 build 標 build tag 後 feature branch 凍結，只收那個 build 的修正、使用者送審前決定的改動 (包含 Phase 5 對共用模組與 iOS App 的改動)、不影響 iOS build 的 Android App 與其他 change 的封存；實機確認與上架條件核對後合併回 `main`，並從 build tag 切出 `release/ios-3.0` 供退件修正與 3.0.x 使用；上傳腳本改為接受這兩個分支；審核通過才標 `ios-v3.0.0`；archive 在最後，從 `main` 進行。
+- 發佈與分支：停止寫回的第一個 build 標 build tag 後 feature branch 凍結，只收那個 build 的修正、使用者送審前決定的改動 (包含 Phase 5 對共用模組與 iOS App 的改動)，以及沒有改到 iOS 建置輸入的改動 (Android App、文件、規格、測試、CI 與其他 change 的封存)；實機確認與上架條件核對後合併回 `main`，並從 build tag 切出 `release/ios-3.0` 供退件修正與 3.0.x 使用；上傳腳本改為接受這兩個分支；審核通過才標 `ios-v3.0.0`；archive 在最後，從 `main` 進行。
 
 ## Non-Goals (optional)
 
