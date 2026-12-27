@@ -2,7 +2,7 @@
 
 ## Purpose
 
-Defines the order editor's inputs and save precondition: where its selectable option lists come from (so every entry point opens it with the same order sources, categories, payment methods, reconciliation statuses and currency codes, and the editor never reads option data from storage on its own), how fee rate percentages are converted, and when a save is accepted.
+Defines the order editor's inputs and save precondition: where its selectable option lists come from (so every entry point opens it with the same order sources, categories, payment methods, reconciliation statuses and currency codes, because the editor's shared store reads them itself from the one lookup source and the cached currency list, and no entry point supplies them), how fee rate percentages are converted, and when a save is accepted.
 
 ## Requirements
 

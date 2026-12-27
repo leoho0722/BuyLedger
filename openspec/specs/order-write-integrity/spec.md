@@ -412,7 +412,7 @@ tests:
 ---
 ### Requirement: Writes declare create or update intent, and create never overwrites
 
-The persistence layer SHALL distinguish a create intent from an update intent. A create intent that encounters an existing row with the same identifier SHALL fail and SHALL NOT modify the existing row. Only an update intent SHALL replace an existing row, and only when the stored row still equals the content that the caller read. An update intent for an order that does not exist SHALL fail and SHALL NOT insert it. Silent overwrite on identifier collision SHALL NOT be possible.
+The shared ledger database SHALL distinguish a create intent from an update intent. A create intent that encounters an existing row with the same identifier SHALL fail and SHALL NOT modify the existing row. Only an update intent SHALL replace an existing row, and only when the stored row still equals the content that the caller read. An update intent for an order that does not exist SHALL fail and SHALL NOT insert it. Silent overwrite on identifier collision SHALL NOT be possible. The SwiftData services only repeat writes that the shared ledger database has already committed: they do not compare content and MAY insert an order that SwiftData lacks, as `primary-store-switch` and `persistence-error-contract` define, but their create operation SHALL NOT overwrite an existing order either.
 
 #### Scenario: Create intent refuses to overwrite
 

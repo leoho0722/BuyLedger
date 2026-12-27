@@ -770,7 +770,7 @@ Which table each lookup kind reads and writes SHALL be dispatched in one place i
 ---
 ### Requirement: Payment method classification lookup tolerates duplicate names
 
-The payment method classification shown on the management screen and used to pre-fill the payment method editor SHALL be read through a single lookup by name over the payment methods that were read. The lookup SHALL NOT assume that payment method names are unique, because data imported from an earlier version can contain duplicates; when several entries share a name, it SHALL use the first entry in the stored order. A name with no entry SHALL read as having no classification flags set.
+The payment method classification shown on the management screen and used to pre-fill the payment method editor SHALL be read through a single lookup by name over the payment methods that were read. The lookup SHALL NOT assume that payment method names are unique, because data imported from an earlier version can contain names that are canonically equivalent in Unicode but differ in their bytes; when several entries share a name, it SHALL use the first entry in the stored order. A name with no entry SHALL read as having no classification flags set.
 
 #### Scenario: Duplicate payment method names do not terminate the screen
 

@@ -2,7 +2,7 @@
 
 ## Purpose
 
-定義共用表現層 Store 的行為規則、給 Swift 的外觀類別與宿主、Store 的壽命、輸入文字與焦點的分界、測試方式，以及 Phase 4 期間 Kotlin Store 與 TCA 共存的方式。不涵蓋 Swift 與 Kotlin 之間的型別互通細節 (見 `swift-export-interop`)、資料變更序號與共用查詢 (見 `shared-ledger-database`)，也不涵蓋畫面的設計系統 (見 `leokit-adoption`)。
+定義共用表現層 Store 的行為規則、給 Swift 的外觀類別與宿主、Store 的壽命、輸入文字與焦點的分界、平台能力的介面、寫入失敗的告知、測試方式，以及導覽與啟動畫面的歸屬。不涵蓋 Swift 與 Kotlin 之間的型別互通細節 (見 `swift-export-interop`)、資料變更序號、共用查詢與過期內容的判斷 (見 `shared-ledger-database`)，也不涵蓋畫面的設計系統 (見 `leokit-adoption`)。
 
 ## Requirements
 
@@ -414,7 +414,7 @@ The preference rules (key names, default values, the stored form of a model that
 ---
 ### Requirement: Date-dependent shared stores follow the device calendar and environment events
 
-A shared store that computes values from the current date SHALL read the current time from an injected clock and the ledger calendar from the calendar capability at each computation, and SHALL recompute when the app returns to the foreground or the platform reports a significant time change. The ledger calendar SHALL use the Gregorian calendar with the device time zone and first weekday.
+A shared store that computes values from the current date SHALL read the current time from an injected clock and the ledger calendar from the calendar capability at each computation, and SHALL recompute when the app returns to the foreground or the platform reports a significant time change, except while its tab is off screen, as the requirement "A resident tab does not recalculate while it is off screen" defines. The ledger calendar SHALL use the Gregorian calendar with the device time zone and first weekday.
 
 #### Scenario: Returning to the app on a new day
 

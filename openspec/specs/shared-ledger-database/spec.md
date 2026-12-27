@@ -2,7 +2,7 @@
 
 ## Purpose
 
-定義跨平台共用帳本資料庫 `BuyLedger-shared.db` 的結構、照片檔案的存放與跨平台傳遞方式、遷移狀態表，以及 Kotlin repository 必須與 iOS 現行 Service 一致的寫入語意。不涵蓋舊 SwiftData 資料的匯入 (見 `legacy-store-import`)，也不涵蓋資料集 checksum 的計算規則 (見 `ledger-dataset-checksum`)。
+定義跨平台共用帳本資料庫 `BuyLedger-shared.db` 的結構、照片檔案的存放與跨平台傳遞方式、遷移狀態表、Kotlin repository 的寫入語意、過期內容的處理，以及資料變更如何通知讀取端。不涵蓋舊 SwiftData 資料的匯入 (見 `legacy-store-import`)、寫入的先後順序與寫回 (見 `primary-store-switch`)，也不涵蓋資料集 checksum 的計算規則 (見 `ledger-dataset-checksum`)。
 
 ## Requirements
 
@@ -1405,7 +1405,7 @@ tests:
 
 Every operation that stores the whole content of an existing order SHALL take the content that the caller read before editing as its base, and SHALL compare that base with the stored order inside the transaction that performs the write. It SHALL write only when both are equal. The comparison SHALL cover every stored field except the photos, and SHALL ignore the letter case of item identifiers. Two dates SHALL be equal only when they are the same instant. An operation that also replaces the photos of the order SHALL take the hashes of the photos that the caller read, in their stored order, and SHALL write only when they equal the hashes stored for the order. An operation that leaves the photos unchanged SHALL NOT compare them.
 
-When the base or the photo hashes differ, or when the order no longer exists, the operation SHALL change no row and no stored photo and SHALL return a conflict that carries the current order, and its current photo references when the operation replaces the photos, or no order when it was deleted. The staged photo files SHALL stay in place for the caller to remove. A merge SHALL first check the identifier of the new order and SHALL then compare every source order with the content that the merge was calculated from; when any source differs or no longer exists, it SHALL write nothing and SHALL return the current content of the sources that still exist. No operation SHALL insert an order through a save, and no operation SHALL store the whole content of an existing order without a base.
+When the base or the photo hashes differ, or when the order no longer exists, the operation SHALL change no row and no stored photo and SHALL return a conflict that carries the current order and its current photo references, or no order when it was deleted. The staged photo files SHALL stay in place for the caller to remove. A merge SHALL first check the identifier of the new order and SHALL then compare every source order with the content that the merge was calculated from; when any source differs or no longer exists, it SHALL write nothing and SHALL return the current content of the sources that still exist. No operation SHALL insert an order through a save, and no operation SHALL store the whole content of an existing order without a base.
 
 #### Scenario: Saving with an outdated base
 

@@ -2,7 +2,7 @@
 
 ## Purpose
 
-定義共用帳本資料庫成為 iOS 主要資料來源的規則：何時切換、切換後如何反向寫回 SwiftData 與處理不符、任一邊打不開時的處置，以及讓前一版可以回退的限制。不涵蓋影子期的雙寫與回退落地程序 (見 `shadow-dual-write`)，也不涵蓋停止反向寫回的條件 (見 `kmp-migration-governance`)。
+定義共用帳本資料庫成為 iOS 主要資料來源的規則：何時切換、沒有切換時擋住介面、帳本寫入的唯一入口與順序、切換後如何寫回 SwiftData 與處理不符、任一邊打不開時的處置，以及讓前一版可以回退的限制。不涵蓋影子期的比對、重建與回退落地程序 (見 `shadow-dual-write`)，也不涵蓋停止寫回的條件 (見 `kmp-migration-governance`)。
 
 ## Requirements
 

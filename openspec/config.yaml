@@ -1,11 +1,12 @@
 schema: spec-driven
 context: |
   專案名稱：BuyLedger
-  專案型態：Apple App，支援 iOS 與 iPadOS。
+  專案型態：iOS／iPadOS App (`apps/ios/`)，加上跨平台共用的 Kotlin 模組 (`shared/`)。Android App 還在開發。
   主要技術棧：
   - Swift 6 + SwiftUI
-  - TCA (Swift Composable Architecture)
-  - SwiftData (純本機儲存，CloudKit 同步關閉)
+  - Kotlin Multiplatform 共用模組：領域規則、畫面狀態 (Store) 與主要的帳本資料庫 (SQLDelight)
+  - LeoKit 設計系統
+  - SwiftData：切換主要資料庫之後只作為寫回的對象，供回退使用
   - Swift Charts
 
   專案前提：

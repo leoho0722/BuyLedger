@@ -464,12 +464,12 @@ Shared formulas that group or filter by day, week or month, or that compare an i
 ---
 ### Requirement: Debug-only shared declarations never reach a Release build
 
-Declarations that exist only for Debug builds, namely the interop probe, synthetic test screens and fault injection, SHALL be declared in Debug-only sources of the bridge module. When the app is built without them, the build SHALL check the generated Swift modules and SHALL fail when one of these declarations is present, whichever name the build configuration has.
+Declarations that exist only for Debug builds, namely the interop probe, the UI test seeds and fault injection, SHALL be declared in the Debug-only modules `:interop-probe` and `:debug-support` or in Debug-only sources of `:bridge`, and their entry functions SHALL be declared in the latter. When the app is built without them, the build SHALL check the generated Swift modules and SHALL fail when one of these declarations is present, whichever name the build configuration has.
 
 #### Scenario: Building for release
 
 - **WHEN** the app is built with the Release configuration
-- **THEN** the generated Swift modules contain no interop probe, no synthetic screen and no fault injection entry, and the build passes
+- **THEN** the generated Swift modules contain no interop probe, no seed entry and no fault injection entry, and the build passes
 
 #### Scenario: A Debug entry leaks into a build without Debug sources
 
@@ -481,7 +481,7 @@ Declarations that exist only for Debug builds, namely the interop probe, synthet
 
 - **GIVEN** a Debug build that embeds the optimized shared library for a measurement
 - **WHEN** the app is built
-- **THEN** the synthetic screen is available and the check does not fail the build
+- **THEN** the seed and fault injection entries are available and the check does not fail the build
 
 ---
 ### Requirement: Platform implementations are supplied when a container is created

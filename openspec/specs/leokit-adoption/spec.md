@@ -2,7 +2,7 @@
 
 ## Purpose
 
-定義 BuyLedger 改用 LeoKit 設計系統的方式：iOS 取得 LeoKit 的途徑、每個 feature 的兩步驟改寫、視覺數值的來源，以及 LeoKit 沒有對應元件時的處理。不涵蓋共用 Store 的規則 (見 `shared-presentation-store`)，也不涵蓋既有設計系統的入口掃描 (見 `design-system-hygiene`)。
+定義 BuyLedger 改用 LeoKit 設計系統的方式：iOS 取得 LeoKit 的途徑、視覺數值的來源，以及 LeoKit 沒有對應元件時的處理。不涵蓋共用 Store 的規則 (見 `shared-presentation-store`)，也不涵蓋既有設計系統的入口掃描 (見 `design-system-hygiene`)。
 
 ## Requirements
 
