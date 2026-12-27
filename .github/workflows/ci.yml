@@ -195,13 +195,15 @@ jobs:
         working-directory: apps/android
         run: ./gradlew :app:validateDebugScreenshotTest
 
-      - name: Upload screenshot comparison report
-        # 報告並列參考圖、目前的畫面與差異，失敗時才需要
+      - name: Upload test, lint, and screenshot reports
+        # 主控台看不到完整的失敗原因，例如文字不同的是哪一個鍵；截圖的報告並列參考圖、目前的畫面與差異
         if: failure()
         uses: actions/upload-artifact@v7
         with:
-          name: android-screenshot-report
+          name: android-reports
           path: |
+            apps/android/app/build/reports/tests
+            apps/android/app/build/reports/lint-results-debug.*
             apps/android/app/build/reports/screenshotTest
             apps/android/app/build/outputs/screenshotTest-results
           if-no-files-found: ignore

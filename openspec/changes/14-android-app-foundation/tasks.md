@@ -9,7 +9,7 @@ KMP 遷移第 14 個 change (Phase 5 第一段)。和 `15` 一起在 iOS 3.0.0 �
 - 組 B：`apps/android/` 的 3.1 → 3.2 → 4.1 → 4.2 依序，因為 `app/build.gradle.kts` 與 `AndroidManifest.xml` 是熱點檔。
 - 2.2 與 3.1 改的檔案不重疊，可以平行；4.3 只改 `.github/workflows/ci.yml` 與 `apps/backend/scripts/` 的測試，3.1 完成後可與 3.2 至 4.2 平行。
 
-**提交與 PR**：開 PR 前由未參與實作的子代理以 `/code-review` 審完整 diff，動到架構時另由 `fable-arch-reviewer` 審查 (`kmp-migration-governance`「Every pull request of a phase branch is reviewed independently before it opens」)；審查與受影響的測試通過後，提交、推送與開 PR 直接進行，不再詢問；合併 PR 由使用者進行 (「Decisions made on the user's behalf are recorded for later review」)。審查的對象是已提交到分支的版本：審查前先提交 (不推送)，紀錄寫下審查的提交；審查之後的修正與文件改動，由審查者再複查一次差異。代選的決定寫進本目錄的 `decisions.md`。
+**提交與 PR**：開 PR 前由未參與實作的子代理以 `/code-review` 審完整 diff，動到架構時另由 `fable-arch-reviewer` 審查 (`kmp-migration-governance`「Every pull request of a phase branch is reviewed independently before it opens」)；審查與受影響的測試通過後，提交、推送與開 PR 直接進行，不再詢問；合併 PR 依 root `CLAUDE.md` 的條件由主對話進行，凍結期間要先取得使用者同意，併入 `main` 的 PR 由使用者合併 (「Decisions made on the user's behalf are recorded for later review」)。審查的對象是已提交到分支的版本：審查前先提交 (不推送)，紀錄寫下審查的提交；審查之後的修正與文件改動，由審查者再複查一次差異。代選的決定寫進本目錄的 `decisions.md`。
 
 ## 1. 開工閘門與決定
 
