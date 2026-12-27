@@ -51,7 +51,7 @@ Saving a merge couples two mutations that must succeed or fail together: inserti
 ---
 ### Requirement: One-shot operation failures are presented separately from load failures
 
-A failure of a single user-initiated operation SHALL be presented as a transient confirmation dialog that the user dismisses. It SHALL NOT be rendered as persistent text attached to the list. A failure to load the orders SHALL keep its existing persistent failure state with a retry control. The two SHALL NOT share a single message field, so that dismissing one cannot depend on the lifecycle of the other.
+A failure of a single user-initiated operation SHALL be presented as a transient confirmation dialog that the user dismisses. It SHALL NOT be rendered as persistent text attached to the list. A failure to load the orders before the list has shown its content SHALL keep its existing persistent failure state with a retry control; a later load failure keeps the shown content, as `honest-state-feedback` requires. The two SHALL NOT share a single message field, so that dismissing one cannot depend on the lifecycle of the other.
 
 #### Scenario: Operation failure is dismissible and leaves no residue
 
@@ -65,14 +65,14 @@ A failure of a single user-initiated operation SHALL be presented as a transient
 
 #### Scenario: Load failure keeps its persistent presentation
 
-- **WHEN** loading the orders fails
+- **WHEN** loading the orders fails before the list has shown its content
 - **THEN** the screen shows its persistent failure state with a retry control rather than a transient dialog
 
 ##### Example: failure presentation by kind
 
 | Failure kind | Presentation | Cleared by |
 | ------------ | ------------ | ---------- |
-| order load failed | persistent failure state with retry | a successful retry |
+| order load failed before any content was shown | persistent failure state with retry | a successful retry |
 | single write failed | transient dialog | user dismissal |
 | batch write failed | transient dialog | user dismissal |
 

@@ -1,17 +1,18 @@
 schema: spec-driven
 context: |
   專案名稱：BuyLedger
-  專案型態：iOS／iPadOS App (`apps/ios/`)，加上跨平台共用的 Kotlin 模組 (`shared/`)。Android App 還在開發。
+  專案型態：iOS／iPadOS App (`apps/ios/`)，加上跨平台共用的 Kotlin 模組 (`shared/`)、App 使用的後端 (`apps/backend/`) 與隱私權政策網站 (`apps/website/`)。Android App 還在開發。
   主要技術棧：
   - Swift 6 + SwiftUI
   - Kotlin Multiplatform 共用模組：領域規則、畫面狀態 (Store) 與主要的帳本資料庫 (SQLDelight)
   - LeoKit 設計系統
   - SwiftData：切換主要資料庫之後只作為寫回的對象，供回退使用
   - Swift Charts
+  - Go 後端，在 AWS Lambda 執行，以 CloudFormation 部署
 
   專案前提：
   - 預設 actor 隔離是 nonisolated，需要主執行緒的型別個別標 @MainActor。
-  - SwiftData schema 變更走版本化 migration。
+  - SwiftData schema 變更走版本化 migration；KMP 遷移期間不新增版本。
   - iPhone 與 iPad 共用同一套畫面，各功能依自身可用區域調整版面。
 
 rules:

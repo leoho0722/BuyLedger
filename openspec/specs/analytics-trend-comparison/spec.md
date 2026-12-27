@@ -459,7 +459,7 @@ The heatmap's weekday labels SHALL be taken from the ledger calendar localized t
 
 #### Scenario: Figures move to the new month when the app returns to the foreground
 
-- **WHEN** the overview shows figures, the app moves to the background, the month changes, and the app returns to the foreground
+- **WHEN** the overview shows figures while its tab is on screen, the app moves to the background, the month changes, and the app returns to the foreground
 - **THEN** the figures are recomputed against the current date when the app becomes active, without the overview's appearance task running again
 
 ##### Example: returning after the month ends

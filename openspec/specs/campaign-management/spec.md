@@ -681,7 +681,7 @@ The sections SHALL be part of the state of the campaign list rather than compute
 
 #### Scenario: Titles refresh when the app returns to the foreground
 
-- **WHEN** the list has recorded a date, the app moves to the background, the day changes, and the app returns to the foreground
+- **WHEN** the list has recorded a date, the campaign tab is on screen, the app moves to the background, the day changes, and the app returns to the foreground
 - **THEN** the recorded date is replaced with the current date when the app becomes active, without the list's appearance task running again
 
 ##### Example: returning after midnight

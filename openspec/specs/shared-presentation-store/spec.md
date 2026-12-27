@@ -418,13 +418,13 @@ A shared store that computes values from the current date SHALL read the current
 
 #### Scenario: Returning to the app on a new day
 
-- **GIVEN** the dashboard was last computed on the last day of a month
+- **GIVEN** the dashboard is on screen and was last computed on the last day of a month
 - **WHEN** the app returns to the foreground on the first day of the next month
 - **THEN** the dashboard recomputes and shows the figures of the new month
 
 #### Scenario: Changing the time zone
 
-- **WHEN** the user changes the device time zone and the platform reports a significant time change
+- **WHEN** the insights screen is on screen, the user changes the device time zone, and the platform reports a significant time change
 - **THEN** the insights screen recomputes with the new time zone at once
 
 ---

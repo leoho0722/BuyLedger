@@ -2,7 +2,7 @@
 
 ## Purpose
 
-本規格涵蓋訂單編輯、活動編輯、付款方式編輯三個編輯 sheet，以及訂單篩選 sheet 與 iPadOS 的訂單類別揀選 sheet 的未儲存變更防護，包括草稿是否變動的判斷 (dirty state)、滑動關閉的攔截、取消時的捨棄確認對話框。不涵蓋 `irreversible-action-safeguard` 所訂的非刪除類不可逆狀態轉換的確認與多選揀選器的退出方式。
+本規格涵蓋訂單編輯、活動編輯、付款方式編輯三個編輯 sheet，以及訂單篩選 sheet 與 iPadOS 的訂單類別揀選 sheet 的未儲存變更防護，包括草稿是否變動的判斷 (dirty state)、滑動關閉的攔截、取消時的捨棄確認對話框。不涵蓋 `irreversible-action-safeguard` 所訂的非刪除類不可逆狀態轉換的確認與多選揀選器的退出方式；暫存變更的 sheet 抵抗意外關閉的一般要求也在那份規格。
 
 ## Requirements
 
