@@ -18,7 +18,6 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.res.stringResource
@@ -133,16 +132,14 @@ private fun PhotoTile(
             photoKey = reference,
             contentDescription = stringResource(R.string.orders_edit_label_order_photos),
             load = { loadPhoto(reference, it) },
-            modifier = Modifier
-                .fillMaxSize()
-                .then(
-                    if (photo.isSelected) {
-                        Modifier.border(LKSize.focusRingW, colors.brand, LKShapes.md)
-                    } else {
-                        Modifier.alpha(LKOpacity.opacityDisabled)
-                    },
-                ),
+            modifier = Modifier.fillMaxSize(),
         )
+        if (photo.isSelected) {
+            Box(Modifier.matchParentSize().border(LKSize.focusRingW, colors.brand, LKShapes.md))
+        } else {
+            // 以頁面底色蓋淡，不用 `Modifier.alpha`：它在 Mac 與 CI 畫出的顏色差一階，截圖比對會失敗
+            Box(Modifier.matchParentSize().background(colors.bgCanvas.copy(alpha = 1f - LKOpacity.opacityDisabled)))
+        }
         Icon(
             imageVector = if (photo.isSelected) BLIcons.CheckCircleFilled else BLIcons.CircleOutline,
             contentDescription = null,
