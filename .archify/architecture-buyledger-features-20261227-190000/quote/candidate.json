@@ -1,0 +1,336 @@
+{
+  "schema_version": 1,
+  "diagram_type": "architecture",
+  "meta": {
+    "title": "BuyLedger · Quote 報價試算架構",
+    "locale": "zh-TW",
+    "output": ".archify/architecture-buyledger-features-20261227-190000/quote/quote.html",
+    "quality_profile": "showcase",
+    "repository": {
+      "url": "https://github.com/leoho0722/BuyLedger.git",
+      "revision": "71ff531436daafe38f2464e0d7ed24ba6b4c180a",
+      "link_mode": "web"
+    },
+    "legend": {
+      "entries": {
+        "frontend": { "label": "iOS 端 (Swift)" },
+        "backend": { "label": "共用邏輯 (Kotlin)" },
+        "external": { "label": "平台能力" },
+        "cloud": { "label": "雲端後端" }
+      }
+    }
+  },
+  "layout": { "mode": "auto" },
+  "components": [
+    {
+      "id": "view",
+      "type": "frontend",
+      "label": "QuoteView",
+      "sublabel": "輸入、建議售價、成本明細",
+      "sources": [
+        { "path": "apps/ios/BuyLedger/Features/Quote/Presentation/Root/QuoteView.swift", "line": 72, "end_line": 107, "label": "報價頁的內容" },
+        { "path": "apps/ios/BuyLedger/Features/Quote/Presentation/Root/QuoteView.swift", "line": 163, "end_line": 185, "label": "獲利或沒有售價的原因" },
+        { "path": "apps/ios/BuyLedger/Features/Quote/Presentation/Root/QuoteStatusBanner.swift", "line": 36, "end_line": 46, "label": "狀態橫幅" }
+      ]
+    },
+    {
+      "id": "host",
+      "type": "frontend",
+      "label": "SharedStoreHost",
+      "sublabel": "對映成 QuoteViewState",
+      "sources": [
+        { "path": "apps/ios/BuyLedger/Shared/SharedStore/SharedStoreHost.swift", "line": 11, "end_line": 26, "label": "SharedStoreHost 與 viewState" },
+        { "path": "apps/ios/BuyLedger/Features/Quote/Presentation/Root/QuoteViewState.swift", "line": 73, "end_line": 116, "label": "QuoteViewState 的對映" }
+      ]
+    },
+    {
+      "id": "more",
+      "type": "frontend",
+      "label": "MoreCoordinator",
+      "sublabel": "更多分頁，持有 Store",
+      "sources": [
+        { "path": "apps/ios/BuyLedger/Features/More/Presentation/MoreCoordinator.swift", "line": 103, "end_line": 119, "label": "Route.quote" },
+        { "path": "apps/ios/BuyLedger/Features/More/Presentation/MoreCoordinator.swift", "line": 336, "end_line": 341, "label": "顯示 QuoteView" }
+      ]
+    },
+    {
+      "id": "factory",
+      "type": "frontend",
+      "label": "Store Factory",
+      "sublabel": "QuoteStoreFactory",
+      "sources": [
+        { "path": "apps/ios/BuyLedger/Features/Quote/Presentation/Root/QuoteStoreFactory.swift", "line": 71, "end_line": 82, "label": "live(environment:)" },
+        { "path": "apps/ios/BuyLedger/Features/Quote/Presentation/Root/QuoteStoreFactory.swift", "line": 86, "end_line": 107, "label": "source(of:)" }
+      ]
+    },
+    {
+      "id": "store",
+      "type": "backend",
+      "label": "QuoteStore",
+      "sublabel": "QuoteReducer 管理輸入",
+      "sources": [
+        { "path": "shared/presentation/src/commonMain/kotlin/com/leoho/buyledger/shared/presentation/quote/QuoteStore.kt", "line": 11, "end_line": 28, "label": "建立 QuoteStore" },
+        { "path": "shared/presentation/src/commonMain/kotlin/com/leoho/buyledger/shared/presentation/quote/QuoteReducer.kt", "line": 45, "end_line": 118, "label": "QuoteReducer" },
+        { "path": "shared/presentation/src/commonMain/kotlin/com/leoho/buyledger/shared/presentation/quote/QuoteDraft.kt", "line": 17, "end_line": 50, "label": "QuoteDraft" }
+      ]
+    },
+    {
+      "id": "pricing",
+      "type": "backend",
+      "label": "QuotePricing",
+      "sublabel": "條件有效才有建議售價",
+      "sources": [
+        { "path": "shared/domain/src/commonMain/kotlin/com/leoho/buyledger/shared/domain/QuotePricing.kt", "line": 121, "end_line": 168, "label": "QuotePricing.calculate" },
+        { "path": "shared/domain/src/commonMain/kotlin/com/leoho/buyledger/shared/domain/QuotePricing.kt", "line": 73, "end_line": 84, "label": "heroMessage" },
+        { "path": "shared/presentation/src/commonMain/kotlin/com/leoho/buyledger/shared/presentation/quote/QuoteCalculation.kt", "line": 13, "end_line": 41, "label": "calculateEstimate" }
+      ]
+    },
+    {
+      "id": "fees",
+      "type": "backend",
+      "label": "費用帶入規則",
+      "sublabel": "OrderFeeEntryResolver",
+      "sources": [
+        { "path": "shared/domain/src/commonMain/kotlin/com/leoho/buyledger/shared/domain/OrderFeeEntryResolver.kt", "line": 12, "end_line": 61, "label": "新訂單與訂單來源的費用" },
+        { "path": "shared/domain/src/commonMain/kotlin/com/leoho/buyledger/shared/domain/OrderFeeEntryResolver.kt", "line": 63, "end_line": 84, "label": "selectingPaymentMethod" }
+      ]
+    },
+    {
+      "id": "queries",
+      "type": "backend",
+      "label": "LedgerQueries",
+      "sublabel": "主檔改變後重新讀取",
+      "sources": [
+        { "path": "shared/data/src/commonMain/kotlin/com/leoho/buyledger/shared/data/LedgerQueries.kt", "line": 18, "end_line": 46, "label": "LedgerQueries" },
+        { "path": "shared/data/src/commonMain/kotlin/com/leoho/buyledger/shared/data/LookupRepository.kt", "line": 40, "end_line": 57, "label": "fetchCatalog" }
+      ]
+    },
+    {
+      "id": "db",
+      "type": "database",
+      "label": "BuyLedger-shared.db",
+      "sublabel": "主檔與幣別快取",
+      "sources": [
+        { "path": "shared/data/src/commonMain/kotlin/com/leoho/buyledger/shared/data/LedgerStorageLocation.kt", "line": 21, "end_line": 29, "label": "DATABASE_NAME" },
+        { "path": "shared/data/src/commonMain/kotlin/com/leoho/buyledger/shared/data/CurrencyMetadataRepository.kt", "line": 7, "end_line": 12, "label": "幣別清單的快取" }
+      ]
+    },
+    {
+      "id": "currencies",
+      "type": "external",
+      "label": "幣別清單能力",
+      "sublabel": "CurrencyMetadataService",
+      "sources": [
+        { "path": "apps/ios/BuyLedger/Core/Platform/SharedCurrencyCatalogProvider.swift", "line": 13, "end_line": 58, "label": "SharedCurrencyCatalogProvider" },
+        { "path": "apps/ios/BuyLedger/Core/Currency/CurrencyMetadataService.swift", "line": 104, "end_line": 122, "label": "loadCodes" }
+      ]
+    },
+    {
+      "id": "rates",
+      "type": "external",
+      "label": "匯率能力",
+      "sublabel": "ExchangeRateService",
+      "sources": [
+        { "path": "apps/ios/BuyLedger/Core/Platform/SharedExchangeRateProvider.swift", "line": 12, "end_line": 54, "label": "SharedExchangeRateProvider" },
+        { "path": "apps/ios/BuyLedger/Core/Currency/ExchangeRateService.swift", "line": 28, "end_line": 42, "label": "ExchangeRateService" },
+        { "path": "apps/ios/BuyLedger/Core/Networking/Backend/BackendClient.swift", "line": 10, "end_line": 28, "label": "BackendClient" }
+      ]
+    },
+    {
+      "id": "backend",
+      "type": "cloud",
+      "label": "BuyLedger 後端",
+      "sublabel": "GET /v1/exchange-rates/{base}",
+      "sources": [
+        { "path": "apps/backend/internal/httpapi/handler.go", "line": 115, "end_line": 140, "label": "驗證 token 與匯率路由" },
+        { "path": "apps/backend/internal/httpapi/handler.go", "line": 165, "end_line": 177, "label": "exchangeRates" }
+      ]
+    }
+  ],
+  "connections": [
+    {
+      "id": "more-factory",
+      "from": "more",
+      "to": "factory",
+      "label": "開啟時建立",
+      "citations": [
+        { "path": "apps/ios/BuyLedger/Features/More/Presentation/MoreCoordinator.swift", "line": 524, "end_line": 537, "label": "makeRoute 建立報價頁" }
+      ]
+    },
+    {
+      "id": "factory-store",
+      "from": "factory",
+      "to": "store",
+      "label": "makeQuoteStore",
+      "citations": [
+        { "path": "apps/ios/BuyLedger/Features/Quote/Presentation/Root/QuoteStoreFactory.swift", "line": 77, "end_line": 81, "label": "建立 Store 與 handle" }
+      ]
+    },
+    {
+      "id": "view-host",
+      "from": "view",
+      "to": "host",
+      "label": "QuoteIntent",
+      "variant": "emphasis",
+      "citations": [
+        { "path": "apps/ios/BuyLedger/Features/Quote/Presentation/Root/QuoteView.swift", "line": 75, "end_line": 96, "label": "重試與輸入欄的綁定" }
+      ]
+    },
+    {
+      "id": "host-view",
+      "from": "host",
+      "to": "view",
+      "label": "ViewState",
+      "variant": "emphasis"
+    },
+    {
+      "id": "host-store",
+      "from": "host",
+      "to": "store",
+      "label": "send",
+      "variant": "emphasis",
+      "citations": [
+        { "path": "apps/ios/BuyLedger/Shared/SharedStore/SharedStoreHost.swift", "line": 59, "end_line": 65, "label": "send 後立即 refresh" }
+      ]
+    },
+    {
+      "id": "store-host",
+      "from": "store",
+      "to": "host",
+      "label": "狀態",
+      "variant": "emphasis",
+      "citations": [
+        { "path": "apps/ios/BuyLedger/Shared/SharedStore/SharedStoreHost.swift", "line": 88, "end_line": 99, "label": "observe" }
+      ]
+    },
+    {
+      "id": "store-pricing",
+      "from": "store",
+      "to": "pricing",
+      "label": "每次改變都重算",
+      "variant": "emphasis",
+      "citations": [
+        { "path": "shared/presentation/src/commonMain/kotlin/com/leoho/buyledger/shared/presentation/quote/QuoteReducer.kt", "line": 108, "end_line": 118, "label": "next 重算內容" },
+        { "path": "shared/presentation/src/commonMain/kotlin/com/leoho/buyledger/shared/presentation/quote/QuoteDraft.kt", "line": 60, "end_line": 73, "label": "toState" }
+      ]
+    },
+    {
+      "id": "store-fees",
+      "from": "store",
+      "to": "fees",
+      "label": "選訂單來源或付款方式",
+      "citations": [
+        { "path": "shared/presentation/src/commonMain/kotlin/com/leoho/buyledger/shared/presentation/quote/QuoteReducer.kt", "line": 273, "end_line": 310, "label": "帶入來源與付款方式的費用" },
+        { "path": "shared/presentation/src/commonMain/kotlin/com/leoho/buyledger/shared/presentation/quote/QuoteReducer.kt", "line": 202, "end_line": 224, "label": "第一次讀到費用項目" }
+      ]
+    },
+    {
+      "id": "db-queries",
+      "from": "db",
+      "to": "queries",
+      "label": "讀取主檔",
+      "variant": "emphasis",
+      "citations": [
+        { "path": "shared/data/src/commonMain/kotlin/com/leoho/buyledger/shared/data/LedgerQueryLoader.kt", "line": 80, "end_line": 86, "label": "loadLookups" }
+      ]
+    },
+    {
+      "id": "queries-store",
+      "from": "queries",
+      "to": "store",
+      "label": "訂單來源、費用項目",
+      "variant": "emphasis",
+      "citations": [
+        { "path": "shared/presentation/src/commonMain/kotlin/com/leoho/buyledger/shared/presentation/quote/QuoteReducer.kt", "line": 178, "end_line": 189, "label": "observeCatalog" }
+      ]
+    },
+    {
+      "id": "store-queries",
+      "from": "store",
+      "to": "queries",
+      "label": "失敗後再次出現時重讀",
+      "citations": [
+        { "path": "shared/presentation/src/commonMain/kotlin/com/leoho/buyledger/shared/presentation/quote/QuoteReducer.kt", "line": 137, "end_line": 141, "label": "needsCatalogReload 時重讀" },
+        { "path": "shared/presentation/src/commonMain/kotlin/com/leoho/buyledger/shared/presentation/quote/QuoteReducer.kt", "line": 196, "end_line": 200, "label": "reloadCatalog" },
+        { "path": "shared/presentation/src/commonMain/kotlin/com/leoho/buyledger/shared/presentation/quote/QuoteReducer.kt", "line": 210, "end_line": 219, "label": "失敗的種類保留原本的內容" }
+      ]
+    },
+    {
+      "id": "db-currencies",
+      "from": "db",
+      "to": "currencies",
+      "label": "讀取幣別快取",
+      "citations": [
+        { "path": "apps/ios/BuyLedger/Core/Currency/SharedCurrencyCache.swift", "line": 58, "end_line": 80, "label": "SharedCurrencyCache.fetch" },
+        { "path": "apps/ios/BuyLedger/App/AppLaunchConfigurator.swift", "line": 348, "end_line": 366, "label": "makeCurrencyCache" }
+      ]
+    },
+    {
+      "id": "currencies-store",
+      "from": "currencies",
+      "to": "store",
+      "label": "幣別代碼",
+      "citations": [
+        { "path": "shared/presentation/src/commonMain/kotlin/com/leoho/buyledger/shared/presentation/currency/ExchangeRateLoading.kt", "line": 61, "end_line": 80, "label": "loadCurrencyCodes" },
+        { "path": "shared/presentation/src/commonMain/kotlin/com/leoho/buyledger/shared/presentation/quote/QuoteReducer.kt", "line": 226, "end_line": 239, "label": "空清單時保留原本的清單" }
+      ]
+    },
+    {
+      "id": "store-rates",
+      "from": "store",
+      "to": "rates",
+      "label": "開啟或重試",
+      "citations": [
+        { "path": "shared/presentation/src/commonMain/kotlin/com/leoho/buyledger/shared/presentation/quote/QuoteReducer.kt", "line": 143, "end_line": 176, "label": "loadMissing 與 reloadRates" }
+      ]
+    },
+    {
+      "id": "rates-store",
+      "from": "rates",
+      "to": "store",
+      "label": "匯率或失敗原因",
+      "variant": "emphasis",
+      "citations": [
+        { "path": "shared/presentation/src/commonMain/kotlin/com/leoho/buyledger/shared/presentation/currency/ExchangeRateLoading.kt", "line": 37, "end_line": 59, "label": "loadExchangeRates" },
+        { "path": "shared/presentation/src/commonMain/kotlin/com/leoho/buyledger/shared/presentation/quote/QuoteReducer.kt", "line": 86, "end_line": 88, "label": "RatesReceived 與失敗" }
+      ]
+    },
+    {
+      "id": "rates-backend",
+      "from": "rates",
+      "to": "backend",
+      "label": "App Check token",
+      "variant": "security",
+      "citations": [
+        { "path": "apps/ios/BuyLedger/Core/Networking/Backend/BackendClient.swift", "line": 45, "end_line": 76, "label": "附上 token，401 時換新" }
+      ]
+    }
+  ],
+  "cards": [
+    {
+      "dot": "cyan",
+      "title": "輸入與結果都在 Store",
+      "items": [
+        "QuoteStore 持有輸入、費用、主檔與匯率，每次改變都立刻重算建議售價與成本明細；QuoteView 只顯示結果並送出意圖。",
+        "試算只讀取主檔、匯率與幣別清單，不寫入帳本，也沒有要交給父層的輸出；每次開啟都從初始值開始。",
+        "主檔讀取失敗時保留已讀到的內容，報價頁再次出現或 App 回到前景時重新讀取。"
+      ]
+    },
+    {
+      "dot": "emerald",
+      "title": "費用怎麼帶入",
+      "items": [
+        "第一次讀到費用項目時，帶入套用於新訂單的費用；之後選擇訂單來源或付款方式，換掉先前由它們帶入的費用，清單內同名的費用也以新帶入的取代。",
+        "選好訂單來源才能選付款方式，而且只列出該訂單來源接受的；換成不接受的訂單來源時清空付款方式。"
+      ]
+    },
+    {
+      "dot": "rose",
+      "title": "沒有建議售價的時候",
+      "items": [
+        "來源幣別不是新台幣又沒有可用的匯率時，不顯示售價與成本，橫幅說明原因並提供重試；來源幣別是新台幣時不需要匯率。",
+        "目標毛利加上以收款計算的費率達到 100%，或金額超過可表示的位數時，改顯示原因；售價算得出來時無條件進位到 10 元。"
+      ]
+    }
+  ]
+}

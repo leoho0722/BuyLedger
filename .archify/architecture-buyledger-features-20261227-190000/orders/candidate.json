@@ -1,0 +1,648 @@
+{
+  "schema_version": 1,
+  "diagram_type": "architecture",
+  "meta": {
+    "title": "BuyLedger · Orders 訂單架構",
+    "locale": "zh-TW",
+    "output": ".archify/architecture-buyledger-features-20261227-190000/orders/orders.html",
+    "quality_profile": "showcase",
+    "repository": {
+      "url": "https://github.com/leoho0722/BuyLedger.git",
+      "revision": "71ff531436daafe38f2464e0d7ed24ba6b4c180a",
+      "link_mode": "web"
+    },
+    "legend": {
+      "entries": {
+        "frontend": {
+          "label": "iOS 端 (Swift)"
+        },
+        "backend": {
+          "label": "共用邏輯 (Kotlin)"
+        },
+        "database": {
+          "label": "共用資料庫"
+        }
+      }
+    }
+  },
+  "layout": {
+    "mode": "auto"
+  },
+  "components": [
+    {
+      "id": "view",
+      "type": "frontend",
+      "label": "OrdersView",
+      "sublabel": "清單與詳情分欄，表單以 sheet 呈現",
+      "sources": [
+        {
+          "path": "apps/ios/BuyLedger/Features/Orders/Presentation/Root/Views/OrdersView.swift",
+          "line": 10,
+          "end_line": 13
+        },
+        {
+          "path": "apps/ios/BuyLedger/Features/Orders/Presentation/Root/Views/OrdersView.swift",
+          "line": 54,
+          "end_line": 70
+        }
+      ]
+    },
+    {
+      "id": "coordinator",
+      "type": "frontend",
+      "label": "OrdersCoordinator",
+      "sublabel": "決定詳情、sheet、確認框與通知",
+      "detail": "同一時間只呈現一項：前一張 sheet 的關閉動畫結束之後，才輪到等待中的 sheet、確認框或通知。表單交出不會存檔的暫存照片時，由它請 PhotoService 刪除。",
+      "sources": [
+        {
+          "path": "apps/ios/BuyLedger/Features/Orders/Presentation/OrdersCoordinator.swift",
+          "line": 12,
+          "end_line": 17
+        },
+        {
+          "path": "apps/ios/BuyLedger/Features/Orders/Presentation/OrdersCoordinator.swift",
+          "line": 507,
+          "end_line": 533
+        },
+        {
+          "path": "apps/ios/BuyLedger/Features/Orders/Presentation/OrdersCoordinator.swift",
+          "line": 657,
+          "end_line": 683
+        }
+      ]
+    },
+    {
+      "id": "host",
+      "type": "frontend",
+      "label": "Store Factory / SharedStoreHost",
+      "sublabel": "建立 Store，狀態對映成 ViewState",
+      "sources": [
+        {
+          "path": "apps/ios/BuyLedger/Features/Orders/Presentation/OrdersStoreFactories.swift",
+          "line": 10,
+          "end_line": 29
+        },
+        {
+          "path": "apps/ios/BuyLedger/Features/Orders/Presentation/OrderEdit/OrderEditStoreFactory.swift",
+          "line": 85,
+          "end_line": 94
+        },
+        {
+          "path": "apps/ios/BuyLedger/Shared/SharedStore/SharedStoreHost.swift",
+          "line": 119,
+          "end_line": 134
+        }
+      ]
+    },
+    {
+      "id": "photoService",
+      "type": "frontend",
+      "label": "PhotoService",
+      "sublabel": "縮小成 JPEG，寫進暫存目錄",
+      "sources": [
+        {
+          "path": "apps/ios/BuyLedger/Features/Orders/Data/PhotoService.swift",
+          "line": 11,
+          "end_line": 26
+        },
+        {
+          "path": "apps/ios/BuyLedger/Features/Orders/Data/StagedPhotoWriter.swift",
+          "line": 65,
+          "end_line": 84
+        },
+        {
+          "path": "apps/ios/BuyLedger/Features/Orders/Data/StagedPhotoWriter.swift",
+          "line": 113,
+          "end_line": 124
+        }
+      ]
+    },
+    {
+      "id": "listStore",
+      "type": "backend",
+      "label": "OrderListStore",
+      "sublabel": "搜尋、篩選、單筆或批次改狀態、單筆刪除",
+      "sources": [
+        {
+          "path": "shared/presentation/src/commonMain/kotlin/com/leoho/buyledger/shared/presentation/orderlist/OrderListStore.kt",
+          "line": 16,
+          "end_line": 55
+        },
+        {
+          "path": "shared/presentation/src/commonMain/kotlin/com/leoho/buyledger/shared/presentation/orderlist/OrderListReducer.kt",
+          "line": 108,
+          "end_line": 118
+        },
+        {
+          "path": "shared/presentation/src/commonMain/kotlin/com/leoho/buyledger/shared/presentation/orderlist/OrderListWrites.kt",
+          "line": 12,
+          "end_line": 80
+        }
+      ]
+    },
+    {
+      "id": "detailStore",
+      "type": "backend",
+      "label": "OrderDetailStore",
+      "sublabel": "單筆內容、改狀態與刪除",
+      "sources": [
+        {
+          "path": "shared/presentation/src/commonMain/kotlin/com/leoho/buyledger/shared/presentation/orderdetail/OrderDetailStore.kt",
+          "line": 10,
+          "end_line": 29
+        },
+        {
+          "path": "shared/presentation/src/commonMain/kotlin/com/leoho/buyledger/shared/presentation/orderdetail/OrderDetailEffects.kt",
+          "line": 97,
+          "end_line": 139
+        }
+      ]
+    },
+    {
+      "id": "editStore",
+      "type": "backend",
+      "label": "OrderEditStore",
+      "sublabel": "新增、編輯與合併確認表單",
+      "detail": "缺少必填欄位、折抵超過收款金額或照片還在處理時不寫入。資料庫寫入失敗時保留表單與輸入，可以再次儲存。",
+      "sources": [
+        {
+          "path": "shared/presentation/src/commonMain/kotlin/com/leoho/buyledger/shared/presentation/orderedit/OrderEditStore.kt",
+          "line": 19,
+          "end_line": 69
+        },
+        {
+          "path": "shared/presentation/src/commonMain/kotlin/com/leoho/buyledger/shared/presentation/orderedit/OrderEditReducer.kt",
+          "line": 205,
+          "end_line": 230
+        },
+        {
+          "path": "shared/presentation/src/commonMain/kotlin/com/leoho/buyledger/shared/presentation/orderedit/OrderEditReducer.kt",
+          "line": 252,
+          "end_line": 296
+        }
+      ]
+    },
+    {
+      "id": "mergeStore",
+      "type": "backend",
+      "label": "OrderMergeStore",
+      "sublabel": "列出候選，只讀取不寫入",
+      "sources": [
+        {
+          "path": "shared/presentation/src/commonMain/kotlin/com/leoho/buyledger/shared/presentation/ordermerge/OrderMergeStore.kt",
+          "line": 11,
+          "end_line": 32
+        },
+        {
+          "path": "shared/presentation/src/commonMain/kotlin/com/leoho/buyledger/shared/presentation/ordermerge/OrderMergeEffects.kt",
+          "line": 95,
+          "end_line": 119
+        }
+      ]
+    },
+    {
+      "id": "domain",
+      "type": "backend",
+      "label": "shared/domain 訂單公式",
+      "sublabel": "收款、獲利、費用與合併規則",
+      "detail": "收款是收款金額加無卡補款，再減無卡折抵；獲利是收款減總成本；費用由訂單自己的費用項目算出。",
+      "sources": [
+        {
+          "path": "shared/domain/src/commonMain/kotlin/com/leoho/buyledger/shared/domain/OrderSummary.kt",
+          "line": 9,
+          "end_line": 41
+        },
+        {
+          "path": "shared/domain/src/commonMain/kotlin/com/leoho/buyledger/shared/domain/OrderFeeEntryResolver.kt",
+          "line": 40,
+          "end_line": 84
+        },
+        {
+          "path": "shared/domain/src/commonMain/kotlin/com/leoho/buyledger/shared/domain/OrderMergeEligibility.kt",
+          "line": 6,
+          "end_line": 17
+        }
+      ]
+    },
+    {
+      "id": "repository",
+      "type": "backend",
+      "label": "OrderRepository",
+      "sublabel": "表單與合併寫入前比對內容",
+      "detail": "表單更新與合併時，訂單和編輯前讀到的內容不同就不寫入，更新時交回資料庫目前的內容；表單改過照片時也比對照片。改狀態只擋下不知情的合併，刪除不比對。",
+      "sources": [
+        {
+          "path": "shared/data/src/commonMain/kotlin/com/leoho/buyledger/shared/data/OrderRepository.kt",
+          "line": 194,
+          "end_line": 251
+        },
+        {
+          "path": "shared/data/src/commonMain/kotlin/com/leoho/buyledger/shared/data/OrderRepository.kt",
+          "line": 140,
+          "end_line": 192
+        },
+        {
+          "path": "shared/data/src/commonMain/kotlin/com/leoho/buyledger/shared/data/LedgerWriter.kt",
+          "line": 9,
+          "end_line": 50
+        }
+      ]
+    },
+    {
+      "id": "lookupRepository",
+      "type": "backend",
+      "label": "LookupRepository",
+      "sublabel": "主檔選項，和訂單分開寫入",
+      "detail": "在訂單表單上新增的主檔選項 (例如付款方式) 立刻寫入，不等訂單儲存。",
+      "sources": [
+        {
+          "path": "shared/data/src/commonMain/kotlin/com/leoho/buyledger/shared/data/LookupRepository.kt",
+          "line": 74,
+          "end_line": 82
+        },
+        {
+          "path": "shared/data/src/commonMain/kotlin/com/leoho/buyledger/shared/data/LookupRepository.kt",
+          "line": 207,
+          "end_line": 240
+        }
+      ]
+    },
+    {
+      "id": "photoFiles",
+      "type": "backend",
+      "label": "PhotoFiles",
+      "sublabel": "照片目錄，檔名是內容的雜湊",
+      "icon": "bucket",
+      "sources": [
+        {
+          "path": "shared/data/src/commonMain/kotlin/com/leoho/buyledger/shared/data/photo/PhotoFiles.kt",
+          "line": 14,
+          "end_line": 30
+        },
+        {
+          "path": "shared/data/src/commonMain/kotlin/com/leoho/buyledger/shared/data/photo/PhotoFiles.kt",
+          "line": 102,
+          "end_line": 151
+        }
+      ]
+    },
+    {
+      "id": "database",
+      "type": "database",
+      "label": "BuyLedger-shared.db",
+      "sublabel": "訂單、商品、費用與照片的列",
+      "sources": [
+        {
+          "path": "shared/data/src/commonMain/kotlin/com/leoho/buyledger/shared/data/LedgerStorageLocation.kt",
+          "line": 29
+        },
+        {
+          "path": "shared/data/src/commonMain/kotlin/com/leoho/buyledger/shared/data/DatabaseHandle.kt",
+          "line": 161,
+          "end_line": 192
+        }
+      ]
+    }
+  ],
+  "connections": [
+    {
+      "id": "view-to-coordinator",
+      "from": "view",
+      "to": "coordinator",
+      "label": "意圖與輸出",
+      "variant": "emphasis",
+      "citations": [
+        {
+          "path": "apps/ios/BuyLedger/Features/Orders/Presentation/Root/Views/OrdersView.swift",
+          "line": 54,
+          "end_line": 70
+        }
+      ]
+    },
+    {
+      "id": "coordinator-to-host",
+      "from": "coordinator",
+      "to": "host",
+      "label": "建立 Store，sheet 要排隊",
+      "variant": "emphasis",
+      "citations": [
+        {
+          "path": "apps/ios/BuyLedger/Features/Orders/Presentation/OrdersCoordinator.swift",
+          "line": 253,
+          "end_line": 259
+        },
+        {
+          "path": "apps/ios/BuyLedger/Features/Orders/Presentation/OrdersCoordinator.swift",
+          "line": 307,
+          "end_line": 312
+        },
+        {
+          "path": "apps/ios/BuyLedger/Features/Orders/Presentation/OrdersCoordinator.swift",
+          "line": 740,
+          "end_line": 765
+        }
+      ],
+      "detail": "清單在資料可以使用時建立，詳情在選取訂單時建立；sheet 等前一張的關閉動畫結束後才建立。"
+    },
+    {
+      "id": "host-to-view",
+      "from": "host",
+      "to": "view",
+      "label": "ViewState",
+      "detail": "Kotlin 狀態換成新物件時才對映，對映結果相同時畫面不更新。",
+      "citations": [
+        {
+          "path": "apps/ios/BuyLedger/Shared/SharedStore/SharedStoreHost.swift",
+          "line": 119,
+          "end_line": 134
+        }
+      ]
+    },
+    {
+      "id": "host-to-list",
+      "from": "host",
+      "to": "listStore",
+      "label": "清單"
+    },
+    {
+      "id": "host-to-detail",
+      "from": "host",
+      "to": "detailStore",
+      "label": "詳情"
+    },
+    {
+      "id": "host-to-edit",
+      "from": "host",
+      "to": "editStore",
+      "label": "表單欄位與儲存",
+      "variant": "emphasis",
+      "citations": [
+        {
+          "path": "apps/ios/BuyLedger/Features/Orders/Presentation/OrderEdit/OrderEditStoreFactory.swift",
+          "line": 85,
+          "end_line": 94
+        }
+      ]
+    },
+    {
+      "id": "host-to-merge",
+      "from": "host",
+      "to": "mergeStore",
+      "label": "合併"
+    },
+    {
+      "id": "merge-to-coordinator",
+      "from": "mergeStore",
+      "to": "coordinator",
+      "label": "選定後改開確認表單",
+      "variant": "dashed",
+      "detail": "合併畫面送出兩筆訂單的編號與要保留的照片；Coordinator 先關閉合併 sheet，關閉動畫結束後才開啟確認表單。",
+      "citations": [
+        {
+          "path": "apps/ios/BuyLedger/Features/Orders/Presentation/OrdersCoordinator.swift",
+          "line": 518,
+          "end_line": 525
+        }
+      ]
+    },
+    {
+      "id": "view-to-photo",
+      "from": "view",
+      "to": "photoService",
+      "label": "選取照片",
+      "citations": [
+        {
+          "path": "apps/ios/BuyLedger/Features/Orders/Presentation/OrderEdit/Views/OrderEditFormContent.swift",
+          "line": 121,
+          "end_line": 127
+        }
+      ]
+    },
+    {
+      "id": "photo-to-edit",
+      "from": "photoService",
+      "to": "editStore",
+      "label": "暫存照片",
+      "detail": "匯入開始與結束都通知表單，處理途中不能儲存；表單關閉後才完成的匯入直接刪除暫存檔。",
+      "citations": [
+        {
+          "path": "apps/ios/BuyLedger/Features/Orders/Presentation/OrderEditPhotos/PhotoService+OrderEditIntent.swift",
+          "line": 16,
+          "end_line": 39
+        }
+      ]
+    },
+    {
+      "id": "list-to-domain",
+      "from": "listStore",
+      "to": "domain",
+      "label": "每列的收款與獲利",
+      "citations": [
+        {
+          "path": "shared/presentation/src/commonMain/kotlin/com/leoho/buyledger/shared/presentation/orderlist/OrderListData.kt",
+          "line": 128,
+          "end_line": 145
+        },
+        {
+          "path": "shared/domain/src/commonMain/kotlin/com/leoho/buyledger/shared/domain/OrderSummary.kt",
+          "line": 120,
+          "end_line": 129
+        }
+      ]
+    },
+    {
+      "id": "edit-to-domain",
+      "from": "editStore",
+      "to": "domain",
+      "label": "費用與合併草稿",
+      "citations": [
+        {
+          "path": "shared/presentation/src/commonMain/kotlin/com/leoho/buyledger/shared/presentation/orderedit/OrderEditSelectionRules.kt",
+          "line": 90,
+          "end_line": 104
+        },
+        {
+          "path": "shared/presentation/src/commonMain/kotlin/com/leoho/buyledger/shared/presentation/orderedit/OrderEditEffects.kt",
+          "line": 216,
+          "end_line": 242
+        }
+      ]
+    },
+    {
+      "id": "list-to-repository",
+      "from": "listStore",
+      "to": "repository",
+      "label": "改狀態、刪除",
+      "citations": [
+        {
+          "path": "shared/presentation/src/commonMain/kotlin/com/leoho/buyledger/shared/presentation/orderlist/OrderListWrites.kt",
+          "line": 40,
+          "end_line": 60
+        },
+        {
+          "path": "shared/presentation/src/commonMain/kotlin/com/leoho/buyledger/shared/presentation/orderlist/OrderListWrites.kt",
+          "line": 70,
+          "end_line": 80
+        }
+      ]
+    },
+    {
+      "id": "detail-to-repository",
+      "from": "detailStore",
+      "to": "repository",
+      "label": "改狀態、刪除",
+      "citations": [
+        {
+          "path": "shared/presentation/src/commonMain/kotlin/com/leoho/buyledger/shared/presentation/orderdetail/OrderDetailEffects.kt",
+          "line": 97,
+          "end_line": 139
+        }
+      ]
+    },
+    {
+      "id": "edit-to-repository",
+      "from": "editStore",
+      "to": "repository",
+      "label": "新增、更新、合併",
+      "variant": "emphasis",
+      "citations": [
+        {
+          "path": "shared/presentation/src/commonMain/kotlin/com/leoho/buyledger/shared/presentation/orderedit/OrderEditWriteEffects.kt",
+          "line": 20,
+          "end_line": 30
+        }
+      ]
+    },
+    {
+      "id": "repository-to-edit",
+      "from": "repository",
+      "to": "editStore",
+      "label": "衝突：交回目前內容",
+      "variant": "dashed",
+      "detail": "更新時內容不同，表單進入衝突狀態並列出不同的欄位；訂單已在別處刪除時，表單只能關閉。",
+      "citations": [
+        {
+          "path": "shared/presentation/src/commonMain/kotlin/com/leoho/buyledger/shared/presentation/orderedit/OrderEditWriteEffects.kt",
+          "line": 82,
+          "end_line": 96
+        },
+        {
+          "path": "shared/presentation/src/commonMain/kotlin/com/leoho/buyledger/shared/presentation/orderedit/OrderEditReducer.kt",
+          "line": 289,
+          "end_line": 296
+        },
+        {
+          "path": "shared/presentation/src/commonMain/kotlin/com/leoho/buyledger/shared/presentation/orderedit/OrderEditState.kt",
+          "line": 93,
+          "end_line": 104
+        }
+      ]
+    },
+    {
+      "id": "edit-to-lookup",
+      "from": "editStore",
+      "to": "lookupRepository",
+      "label": "新增主檔選項",
+      "detail": "新增付款方式而且已經選好訂單來源時，同時讓這個來源接受它。",
+      "citations": [
+        {
+          "path": "shared/presentation/src/commonMain/kotlin/com/leoho/buyledger/shared/presentation/orderedit/OrderEditWriteEffects.kt",
+          "line": 32,
+          "end_line": 58
+        },
+        {
+          "path": "shared/presentation/src/commonMain/kotlin/com/leoho/buyledger/shared/presentation/orderedit/OrderEditOptionReducing.kt",
+          "line": 77,
+          "end_line": 95
+        }
+      ]
+    },
+    {
+      "id": "repository-to-photos",
+      "from": "repository",
+      "to": "photoFiles",
+      "label": "先放好照片檔",
+      "citations": [
+        {
+          "path": "shared/data/src/commonMain/kotlin/com/leoho/buyledger/shared/data/OrderRepository.kt",
+          "line": 97,
+          "end_line": 107
+        }
+      ]
+    },
+    {
+      "id": "repository-to-database",
+      "from": "repository",
+      "to": "database",
+      "label": "一個交易寫入",
+      "variant": "emphasis",
+      "citations": [
+        {
+          "path": "shared/data/src/commonMain/kotlin/com/leoho/buyledger/shared/data/OrderRepository.kt",
+          "line": 205,
+          "end_line": 226
+        }
+      ]
+    },
+    {
+      "id": "lookup-to-database",
+      "from": "lookupRepository",
+      "to": "database",
+      "label": "立刻寫入",
+      "citations": [
+        {
+          "path": "shared/data/src/commonMain/kotlin/com/leoho/buyledger/shared/data/LookupRepository.kt",
+          "line": 221,
+          "end_line": 240
+        }
+      ]
+    },
+    {
+      "id": "database-to-list",
+      "from": "database",
+      "to": "listStore",
+      "label": "變更後重新讀取",
+      "variant": "dashed",
+      "detail": "清單與詳情訂閱同一組查詢；寫入成功讓變更序號前進之後，查詢才重新讀取。",
+      "citations": [
+        {
+          "path": "shared/data/src/commonMain/kotlin/com/leoho/buyledger/shared/data/LedgerQueries.kt",
+          "line": 8,
+          "end_line": 46
+        },
+        {
+          "path": "shared/data/src/commonMain/kotlin/com/leoho/buyledger/shared/data/LedgerWriter.kt",
+          "line": 43,
+          "end_line": 48
+        }
+      ]
+    }
+  ],
+  "cards": [
+    {
+      "dot": "cyan",
+      "title": "狀態歸屬",
+      "items": [
+        "清單、詳情、編輯與合併各有自己的 Kotlin Store；畫面只讀 ViewState。",
+        "Coordinator 決定目前的詳情、sheet、確認框與通知，並解讀 Store 的輸出；表單交出不會存檔的暫存照片時，由它請 PhotoService 刪除。"
+      ]
+    },
+    {
+      "dot": "rose",
+      "title": "寫入衝突與失敗",
+      "items": [
+        "訂單在別處改過時不寫入，表單列出不同的欄位；已在別處刪除時也不寫入，表單只能關閉。",
+        "合併的任一筆來源改過或已刪除時，合併全部不寫入，表單只能關閉。",
+        "資料庫寫入失敗時保留表單與輸入，可以再次儲存；沿用的照片檔遺失或毀損時，要先移除那張照片。"
+      ]
+    },
+    {
+      "dot": "amber",
+      "title": "照片檔與資料列",
+      "items": [
+        "先放照片檔再寫列，先提交列再刪檔案，不會有列指向不存在的檔案。",
+        "寫列失敗時，已搬走的暫存檔會盡量放回原處。"
+      ]
+    }
+  ]
+}
