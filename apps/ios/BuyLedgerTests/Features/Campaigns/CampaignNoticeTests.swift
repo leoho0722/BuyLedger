@@ -29,6 +29,7 @@ struct CampaignNoticeTests {
             .CALENDAR_UNAVAILABLE,
             .REMINDER_CREATION_FAILED,
             .REMINDER_LINK_REMOVAL_FAILED,
+            .REMINDER_EVENT_REMOVAL_FAILED,
             .OLD_REMINDER_REMOVAL_FAILED,
             .REMINDER_REMOVAL_AFTER_DELETE_FAILED,
             .RECEIPT_CHANGE_FAILED,
@@ -131,6 +132,11 @@ extension CampaignNoticeTests.NoticeScenario {
                 notice: .reminderLinkRemovalFailed,
                 title: "操作失敗",
                 message: "提醒連結移除失敗，請稍後再試。"
+            ),
+            Self(
+                notice: .reminderEventRemovalFailed,
+                title: "操作失敗",
+                message: "提醒已關閉，但行事曆上的提醒事件移除失敗，請自行到行事曆刪除。"
             ),
             Self(
                 notice: .oldReminderRemovalFailed,

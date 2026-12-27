@@ -353,7 +353,6 @@ private extension ResidentTabsPerformanceTests {
                 storeFactory: .previewValue,
                 scenePhase: .active,
                 migrationService: .previewValue,
-                currencyMetadataService: .previewValue,
                 notifyForeground: {}
             ),
             factories: factories,

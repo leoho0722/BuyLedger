@@ -1,6 +1,5 @@
 package com.leoho.buyledger.shared.presentation.campaigns
 
-import com.leoho.buyledger.shared.capabilities.CalendarReminderScheduler
 import com.leoho.buyledger.shared.coremodel.Campaign
 import com.leoho.buyledger.shared.coremodel.CampaignReminderLink
 import com.leoho.buyledger.shared.coremodel.LedgerOrder
@@ -16,6 +15,7 @@ import kotlin.time.Clock
  * 建立一個開團詳情的 Store 並立刻開始讀取；在主執行緒呼叫
  *
  * @param runtime 所有 Store 共用的執行環境
+ * @param windowId 詳情所屬的視窗，行事曆提醒的結果由同一個視窗的清單告知
  * @param campaignId 要顯示的開團
  * @param isShowingUnpaidOnly 是否只顯示未收款，用上一次 [CampaignDetailOutput.UnpaidOnlyChanged] 的值
  * @param edits 開團的寫入
@@ -23,14 +23,14 @@ import kotlin.time.Clock
  * @param orders 全部訂單的查詢
  * @param campaigns 全部開團的查詢
  * @param reminderLinks 提醒的查詢
- * @param scheduler 系統行事曆
- * @param reminderQueue 行事曆提醒的排隊，App 共用
+ * @param reminderQueue 行事曆提醒，App 共用
  * @param clock 結團日期的來源
  * @param nameCollator 名稱的排序規則
  * @return 已經開始讀取的新 Store，用完要呼叫 [Store.close]
  */
 public fun makeCampaignDetailStore(
     runtime: StoreRuntime,
+    windowId: String,
     campaignId: String,
     isShowingUnpaidOnly: Boolean,
     edits: CampaignEdits,
@@ -38,12 +38,12 @@ public fun makeCampaignDetailStore(
     orders: LedgerQuerySource<List<LedgerOrder>>,
     campaigns: LedgerQuerySource<List<Campaign>>,
     reminderLinks: LedgerQuerySource<Map<String, CampaignReminderLink>>,
-    scheduler: CalendarReminderScheduler,
     reminderQueue: CampaignReminderQueue,
     clock: Clock,
     nameCollator: NameCollator,
 ): Store<CampaignDetailState, CampaignDetailIntent, CampaignDetailOutput> {
     val reducer = CampaignDetailReducer(
+        windowId = windowId,
         campaignId = campaignId,
         isShowingUnpaidOnly = isShowingUnpaidOnly,
         edits = edits,
@@ -51,7 +51,6 @@ public fun makeCampaignDetailStore(
         orders = orders,
         campaigns = campaigns,
         reminderLinks = reminderLinks,
-        scheduler = scheduler,
         reminderQueue = reminderQueue,
         clock = clock,
         nameCollator = nameCollator,

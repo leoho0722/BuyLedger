@@ -54,6 +54,26 @@ extension InsightsHeatmap {
     }
 }
 
+// MARK: - Computed Properties
+
+extension InsightsHeatmap {
+
+    /// 整張圖的無障礙摘要；沒有訂單時不朗讀最高筆數
+    var accessibilitySummary: LocalizedStringResource {
+        if cells.isEmpty {
+            LocalizedStringResource(
+                "insights.chart.accessibility.heatmapEmpty",
+                defaultValue: "\(Self.weekCount)"
+            )
+        } else {
+            LocalizedStringResource(
+                "insights.chart.accessibility.heatmapSummary",
+                defaultValue: "\(Self.weekCount)\(maxCount)"
+            )
+        }
+    }
+}
+
 // MARK: - Internal Method
 
 extension InsightsHeatmap {

@@ -305,6 +305,21 @@ extension ViewLayoutMeasurementSupport {
         window.layoutIfNeeded()
         return window
     }
+
+    /// 找出視窗裡的導覽控制器
+    ///
+    /// - Parameter window: 顯示中的視窗
+    /// - Returns: 最先找到的導覽控制器；畫面沒有導覽堆疊時為 `nil`
+    static func navigationController(in window: UIWindow) -> UINavigationController? {
+        var pending = [window.rootViewController].compactMap { $0 }
+        while let controller = pending.popLast() {
+            if let navigation = controller as? UINavigationController {
+                return navigation
+            }
+            pending.append(contentsOf: controller.children)
+        }
+        return nil
+    }
 }
 
 // MARK: - Private Method

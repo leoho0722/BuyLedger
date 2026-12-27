@@ -11,16 +11,19 @@ import org.koin.core.Koin
 /**
  * 建立開團詳情的 Store
  *
+ * @param windowId 詳情所屬的視窗
  * @param campaignId 開團的識別碼
  * @param isShowingUnpaidOnly 分貨清單一開始是否只顯示還沒全部收款的客戶
  * @return 已經開始讀取帳本的新 Store
  */
 internal fun Koin.buildCampaignDetailStore(
+    windowId: String,
     campaignId: String,
     isShowingUnpaidOnly: Boolean,
 ): Store<CampaignDetailState, CampaignDetailIntent, CampaignDetailOutput> =
     makeCampaignDetailStore(
         runtime = get(),
+        windowId = windowId,
         campaignId = campaignId,
         isShowingUnpaidOnly = isShowingUnpaidOnly,
         edits = get(),
@@ -28,7 +31,6 @@ internal fun Koin.buildCampaignDetailStore(
         orders = get<LedgerQueries>().orders,
         campaigns = get<LedgerQueries>().campaigns,
         reminderLinks = get<LedgerQueries>().reminderLinks,
-        scheduler = get(),
         reminderQueue = get(),
         clock = get(),
         nameCollator = get(),

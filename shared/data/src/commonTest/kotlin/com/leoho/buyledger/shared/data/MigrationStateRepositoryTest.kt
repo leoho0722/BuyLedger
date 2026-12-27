@@ -222,6 +222,8 @@ class MigrationStateRepositoryTest {
 
             override fun open(location: LedgerStorageLocation) =
                 FailingQueryDriver(base.open(location)).also { driver = it }
+
+            override fun indicatesDamage(error: Throwable) = base.indicatesDamage(error)
         }
         val handle = DatabaseHandle(factory, Clock.System, Dispatchers.Default)
         val temporary = TemporaryLedger()

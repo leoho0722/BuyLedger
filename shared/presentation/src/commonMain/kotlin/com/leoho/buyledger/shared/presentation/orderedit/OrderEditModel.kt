@@ -49,15 +49,23 @@ internal data class OrderEditModel(
     val isAddingOption: Boolean
         get() = addOption != null || pendingOption != null
 
+    /** 編輯中的內容；還原中還沒套用時是草稿保存的內容，沒有內容時為 `null` */
+    val currentSession: OrderEditSession?
+        get() = session ?: (seed as? OrderEditSeed.Restored)?.draft?.session
+
     /**
      * 目前可以保存的草稿
      *
-     * 還原中與讀取失敗時保留原本的草稿，行程再次終止時不會遺失
+     * 還原中與讀取失敗時保留原本的草稿，行程再次終止時不會遺失。存好之後宿主可能還沒關閉表單，行程就終止，
+     * 所以仍保留草稿，還原時直接結束，不會再寫一次
      *
-     * @return 表單開啟而且還沒結束時是草稿，其他情況是 `null`
+     * @return 還要保存時是草稿，其他情況是 `null`
      */
     fun makeDraft(): OrderDraft? = when (phase) {
-        OrderEditPhase.Editing, OrderEditPhase.Saving, is OrderEditPhase.Conflict -> session?.let(::OrderDraft)
+        OrderEditPhase.Editing, is OrderEditPhase.Conflict ->
+            session?.let { OrderDraft(it, OrderDraftProgress.EDITING) }
+        OrderEditPhase.Saving -> session?.let { OrderDraft(it, OrderDraftProgress.SAVING) }
+        OrderEditPhase.Saved -> currentSession?.let { OrderDraft(it, OrderDraftProgress.SAVED) }
         OrderEditPhase.Loading, OrderEditPhase.LoadFailed -> (seed as? OrderEditSeed.Restored)?.draft
         else -> null
     }

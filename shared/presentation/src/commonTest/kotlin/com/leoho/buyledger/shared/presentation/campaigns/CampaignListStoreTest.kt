@@ -44,7 +44,6 @@ import kotlin.test.assertEquals
 import kotlin.test.assertNull
 import kotlin.time.Instant
 import kotlinx.coroutines.CompletableDeferred
-import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.TestResult
 import kotlinx.coroutines.test.TestScope
@@ -53,7 +52,7 @@ import kotlinx.coroutines.test.runTest
 /** 開團清單的 `StoreTester` */
 private typealias ListTester = StoreTester<CampaignListState, CampaignListIntent, CampaignListOutput>
 
-/** 測試開團清單的 Store：讀取、篩選、導覽、刪除、自動停止收單與行事曆提醒 */
+/** 測試開團清單的 Store：讀取、篩選、導覽、刪除、自動停止收單與行事曆提醒的結果 */
 class CampaignListStoreTest {
 
     /** 依 UTF-16 的順序比較，讓結果不受平台的名稱排序影響 */
@@ -77,8 +76,8 @@ class CampaignListStoreTest {
     /** 自動停止收單的評估紀錄 */
     private val schedule = CampaignAutoCloseSchedule()
 
-    /** 行事曆提醒的排隊 */
-    private val reminderQueue = CampaignReminderQueue()
+    /** 清單使用的行事曆提醒，建立清單時一起建立；測試代替表單與詳情提出要求 */
+    private lateinit var reminderQueue: CampaignReminderQueue
 
     /** 由測試送出的環境事件 */
     private val environment = ControlledEnvironmentEvents()
@@ -749,6 +748,7 @@ class CampaignListStoreTest {
         }
         expectOutputs(CampaignListOutput.CampaignDeleted("A團改名"))
         assertEquals(listOf("removeCampaign", "removeReminder"), edits.writes.map { it.first() })
+        assertEquals(listOf(campaign.id), scheduler.removedCampaignIds)
     }
 
     /** 驗證開團在別處已經先刪除時結束刪除，不通知父層 */
@@ -838,15 +838,11 @@ class CampaignListStoreTest {
     fun send_已有通知又失敗_換成最新的一則() = testList {
         // Given
         loadLedger(listOf(campaign))
-        send(CampaignRemovalFailed(campaign.id)) { copy(notice = CampaignNotice.DELETE_FAILED) }
+        send(AutoCloseFailed) { copy(notice = CampaignNotice.AUTO_CLOSE_FAILED) }
 
         // When / Then
-        send(CampaignListIntent.ReminderRequested(CampaignReminderRequest.RemovalFailed(campaign.id))) {
-            copy(notice = CampaignNotice.REMINDER_REMOVAL_AFTER_DELETE_FAILED)
-        }
-        send(AutoCloseFailed) { copy(notice = CampaignNotice.AUTO_CLOSE_FAILED) }
         send(CampaignRemovalFailed(campaign.id)) { copy(notice = CampaignNotice.DELETE_FAILED) }
-        send(ReminderFinished(CampaignNotice.REMINDER_CREATION_FAILED)) {
+        send(ReminderNoticeReceived(CampaignNotice.REMINDER_CREATION_FAILED)) {
             copy(notice = CampaignNotice.REMINDER_CREATION_FAILED)
         }
         send(CampaignRemovalFinished(campaign.id, "A團", isEventRemoved = false)) {
@@ -855,14 +851,17 @@ class CampaignListStoreTest {
         expectOutputs(CampaignListOutput.CampaignDeleted("A團"))
     }
 
-    /** 驗證詳情回報事件沒有移除成功時顯示通知 */
+    /** 驗證詳情刪除開團後事件沒有移除成功時顯示通知 */
     @Test
-    fun send_詳情回報事件移除失敗_顯示通知() = testList {
+    fun results_詳情回報事件移除失敗_顯示通知() = testList {
         // Given
         send(ListStarted)
 
-        // When / Then
-        send(CampaignListIntent.ReminderRequested(CampaignReminderRequest.RemovalFailed(campaign.id))) {
+        // When
+        reminderQueue.reportRemovalFailure(TEST_WINDOW)
+
+        // Then
+        receive(ReminderNoticeReceived(CampaignNotice.REMINDER_REMOVAL_AFTER_DELETE_FAILED)) {
             copy(notice = CampaignNotice.REMINDER_REMOVAL_AFTER_DELETE_FAILED)
         }
     }
@@ -1071,34 +1070,6 @@ class CampaignListStoreTest {
         )
     }
 
-    /** 驗證重建時舊事件在清單關閉後沒有移除成功，仍計入要告知使用者的失敗 */
-    @Test
-    fun close_重建的舊事件在關閉後移除失敗_計入要告知的失敗() = runTest {
-        // Given
-        val reporter = RecordingFaultReporter()
-        val runtime = makeTestRuntime(reporter)
-        val store = openStore(listOf(campaign), runtime)
-        edits.reminderLinks[campaign.id] = oldLink
-        scheduler.isRemovalSuccessful = false
-        val gate = CompletableDeferred<Unit>()
-        edits.beforeReturn = { gate.await() }
-        store.send(CampaignListIntent.ReminderRequested(makeRequest().copy(previousName = "舊名")))
-        testScheduler.runCurrent()
-
-        // When
-        store.close()
-        gate.complete(Unit)
-        testScheduler.runCurrent()
-
-        // Then
-        assertEquals(listOf("addReminder", "saveReminderLink", "removeReminder"), edits.writes.map { it.first() })
-        assertEquals(1L, runtime.lateFailureCount.value)
-        assertEquals(
-            listOf(StoreFaultKind.LATE_COMMIT_FAILED to "CampaignListReducer：REMINDER，OLD_REMINDER_REMOVAL_FAILED"),
-            reporter.faults.map { it.kind to it.detail },
-        )
-    }
-
     // spectra-scenario: campaign-calendar-reminder / Interrupted rebuild leaves a resolvable link
     /** 驗證重建時舊事件沒有移除成功，連結指向新事件並顯示通知 */
     @Test
@@ -1109,7 +1080,7 @@ class CampaignListStoreTest {
         edits.reminderLinks[campaign.id] = oldLink
 
         // When
-        store.send(CampaignListIntent.ReminderRequested(makeRequest().copy(previousName = "舊名")))
+        reminderQueue.request(makeRequest().copy(previousName = "舊名"), TEST_WINDOW)
         testScheduler.runCurrent()
 
         // Then
@@ -1117,20 +1088,19 @@ class CampaignListStoreTest {
         assertEquals("event-new", edits.reminderLinks[campaign.id]?.eventIdentifier)
     }
 
-    // spectra-scenario: shared-presentation-store / A parent request is handled once
     // spectra-scenario: campaign-calendar-reminder / New campaign with intent set creates the reminder on save
     /** 驗證提醒要求詢問權限後只建立一個事件並保存識別碼，同樣的要求再來不重建 */
     @Test
     fun reminder_新增提醒_詢問權限後建立一次() = runTest {
         // Given
         scheduler.isAccessUndetermined = true
-        val store = openStore(listOf(campaign))
+        openStore(listOf(campaign))
         val request = makeRequest()
 
         // When
-        store.send(CampaignListIntent.ReminderRequested(request))
+        reminderQueue.request(request, TEST_WINDOW)
         testScheduler.runCurrent()
-        store.send(CampaignListIntent.ReminderRequested(request))
+        reminderQueue.request(request, TEST_WINDOW)
         testScheduler.runCurrent()
 
         // Then
@@ -1149,7 +1119,7 @@ class CampaignListStoreTest {
         val store = openStore(listOf(campaign))
 
         // When
-        store.send(CampaignListIntent.ReminderRequested(makeRequest()))
+        reminderQueue.request(makeRequest(), TEST_WINDOW)
         testScheduler.runCurrent()
 
         // Then
@@ -1172,14 +1142,14 @@ class CampaignListStoreTest {
         scheduler.accessResult = CalendarAccess.RESTRICTED
 
         // When / Then
-        store.send(CampaignListIntent.ReminderRequested(makeRequest()))
+        reminderQueue.request(makeRequest(), TEST_WINDOW)
         testScheduler.runCurrent()
         assertEquals(CampaignNotice.CALENDAR_ACCESS_RESTRICTED, store.state.value.notice)
         store.send(CampaignListIntent.NoticeDismissed)
 
         scheduler.accessResult = CalendarAccess.GRANTED
         scheduler.creation = CalendarReminderCreation.Failed
-        store.send(CampaignListIntent.ReminderRequested(makeRequest()))
+        reminderQueue.request(makeRequest(), TEST_WINDOW)
         testScheduler.runCurrent()
         assertEquals(CampaignNotice.REMINDER_CREATION_FAILED, store.state.value.notice)
         assertEquals(emptyMap(), edits.reminderLinks)
@@ -1190,10 +1160,10 @@ class CampaignListStoreTest {
     @Test
     fun reminder_沒有提醒也不需要_不處理() = runTest {
         // Given
-        val store = openStore(listOf(campaign))
+        openStore(listOf(campaign))
 
         // When
-        store.send(CampaignListIntent.ReminderRequested(makeRequest().copy(wantsReminder = false)))
+        reminderQueue.request(makeRequest().copy(wantsReminder = false), TEST_WINDOW)
         testScheduler.runCurrent()
 
         // Then
@@ -1206,17 +1176,18 @@ class CampaignListStoreTest {
     @Test
     fun reminder_移除提醒_不詢問權限() = runTest {
         // Given
-        val store = openStore(listOf(campaign))
+        openStore(listOf(campaign))
         edits.reminderLinks[campaign.id] = oldLink
 
         // When
-        store.send(CampaignListIntent.ReminderRequested(makeRequest().copy(wantsReminder = false)))
+        reminderQueue.request(makeRequest().copy(wantsReminder = false), TEST_WINDOW)
         testScheduler.runCurrent()
 
         // Then
         assertEquals(0, scheduler.accessRequestCount)
         assertEquals(listOf("removeReminder", "removeReminderLink"), edits.writes.map { it.first() })
         assertEquals(listOf("event-old"), scheduler.removed)
+        assertEquals(listOf(campaign.id), scheduler.removedCampaignIds)
         assertEquals(emptyMap(), edits.reminderLinks)
     }
 
@@ -1225,11 +1196,11 @@ class CampaignListStoreTest {
     @Test
     fun reminder_改名_重建提醒() = runTest {
         // Given
-        val store = openStore(listOf(campaign))
+        openStore(listOf(campaign))
         edits.reminderLinks[campaign.id] = oldLink
 
         // When
-        store.send(CampaignListIntent.ReminderRequested(makeRequest().copy(previousName = "舊名")))
+        reminderQueue.request(makeRequest().copy(previousName = "舊名"), TEST_WINDOW)
         testScheduler.runCurrent()
 
         // Then
@@ -1249,7 +1220,7 @@ class CampaignListStoreTest {
 
         // When
         val later = makeRequest().copy(reminderEpochMillis = millis("2026-05-18T09:00:00"))
-        store.send(CampaignListIntent.ReminderRequested(later))
+        reminderQueue.request(later, TEST_WINDOW)
         testScheduler.runCurrent()
 
         // Then
@@ -1263,15 +1234,15 @@ class CampaignListStoreTest {
     @Test
     fun reminder_處理中收到新要求_完成後才重建() = runTest {
         // Given
-        val store = openStore(listOf(campaign))
+        openStore(listOf(campaign))
         val gate = CompletableDeferred<Unit>()
         edits.beforeReturn = { gate.await() }
-        store.send(CampaignListIntent.ReminderRequested(makeRequest()))
+        reminderQueue.request(makeRequest(), TEST_WINDOW)
         testScheduler.runCurrent()
 
         // When
         val later = makeRequest().copy(reminderEpochMillis = millis("2026-05-18T09:00:00"))
-        store.send(CampaignListIntent.ReminderRequested(later))
+        reminderQueue.request(later, TEST_WINDOW)
         testScheduler.runCurrent()
         assertEquals(1, scheduler.added.size)
         scheduler.creation = CalendarReminderCreation.Created("event-later")
@@ -1279,8 +1250,9 @@ class CampaignListStoreTest {
         testScheduler.runCurrent()
 
         // Then
-        assertEquals(2, scheduler.added.size)
+        assertEquals(listOf(campaign.id, campaign.id), scheduler.added.map { it.campaignId })
         assertEquals(listOf("event-new"), scheduler.removed)
+        assertEquals(listOf(campaign.id), scheduler.removedCampaignIds)
         assertEquals("event-later", edits.reminderLinks[campaign.id]?.eventIdentifier)
     }
 
@@ -1288,18 +1260,16 @@ class CampaignListStoreTest {
     @Test
     fun reminder_處理中先改名再存一次_依改名重建一次() = runTest {
         // Given
-        val store = openStore(listOf(campaign))
+        openStore(listOf(campaign))
         val gate = CompletableDeferred<Unit>()
         edits.beforeReturn = { gate.await() }
-        store.send(CampaignListIntent.ReminderRequested(makeRequest()))
+        reminderQueue.request(makeRequest(), TEST_WINDOW)
         testScheduler.runCurrent()
 
         // When
         edits.campaigns = listOf(campaign.copy(name = "新名"))
-        store.send(CampaignListIntent.ReminderRequested(makeRequest().copy(campaignName = "新名")))
-        store.send(
-            CampaignListIntent.ReminderRequested(makeRequest().copy(campaignName = "新名", previousName = "新名")),
-        )
+        reminderQueue.request(makeRequest().copy(campaignName = "新名"), TEST_WINDOW)
+        reminderQueue.request(makeRequest().copy(campaignName = "新名", previousName = "新名"), TEST_WINDOW)
         scheduler.creation = CalendarReminderCreation.Created("event-renamed")
         gate.complete(Unit)
         testScheduler.runCurrent()
@@ -1315,7 +1285,7 @@ class CampaignListStoreTest {
      *
      * @return 沒有改名、提醒時間是 2026-05-19 09:00 的要求
      */
-    private fun makeRequest(): CampaignReminderRequest.Saved = CampaignReminderRequest.Saved(
+    private fun makeRequest(): CampaignReminderRequest = CampaignReminderRequest(
         campaignId = campaign.id,
         campaignName = "A團",
         previousName = "A團",
@@ -1439,27 +1409,29 @@ class CampaignListStoreTest {
     }
 
     /**
-     * 受測的 reducer
+     * 受測的 reducer，並建立它使用的 [reminderQueue]
      *
-     * @param scope 環境事件訂閱執行的範圍
      * @return 新的 reducer
      */
-    private fun makeReducer(scope: CoroutineScope): CampaignListReducer = CampaignListReducer(
-        edits = edits,
-        orders = orderSource,
-        campaigns = campaignSource,
-        scheduler = scheduler,
-        settingsOpener = opener,
-        schedule = schedule,
-        reminderQueue = reminderQueue,
-        environmentEvents = AppEnvironmentEventBus(environment, scope),
-        clock = clock,
-        calendarSource = calendarSource,
-        nameCollator = collator,
-    )
+    private fun TestScope.makeReducer(): CampaignListReducer {
+        reminderQueue = makeReminderQueue(edits, scheduler)
+        return CampaignListReducer(
+            windowId = TEST_WINDOW,
+            edits = edits,
+            orders = orderSource,
+            campaigns = campaignSource,
+            settingsOpener = opener,
+            schedule = schedule,
+            reminderQueue = reminderQueue,
+            environmentEvents = AppEnvironmentEventBus(environment, backgroundScope),
+            clock = clock,
+            calendarSource = calendarSource,
+            nameCollator = collator,
+        )
+    }
 
     /**
-     * 建立已經讀到帳本的 Store
+     * 建立已經讀到帳本的 Store，並建立它使用的 [reminderQueue]
      *
      * @param campaigns 讀到的開團
      * @param runtime 執行環境
@@ -1470,12 +1442,13 @@ class CampaignListStoreTest {
         runtime: StoreRuntime = makeTestRuntime(),
     ): Store<CampaignListState, CampaignListIntent, CampaignListOutput> {
         edits.campaigns = campaigns
+        reminderQueue = makeReminderQueue(edits, scheduler, runtime)
         val store = makeCampaignListStore(
             runtime = runtime,
+            windowId = TEST_WINDOW,
             edits = edits,
             orders = orderSource,
             campaigns = campaignSource,
-            scheduler = scheduler,
             settingsOpener = opener,
             schedule = schedule,
             reminderQueue = reminderQueue,
@@ -1518,16 +1491,17 @@ class CampaignListStoreTest {
     }
 
     /**
-     * 以 `StoreTester` 執行清單測試，結束時兩個訂閱還在
+     * 以 `StoreTester` 執行清單測試，結束時三個訂閱還在
      *
      * @param body 送出意圖並說明結果
      * @return 測試的結果
      */
     private fun testList(body: suspend ListTester.() -> Unit): TestResult = testStore(
-        makeReducer = { makeReducer(backgroundScope) },
+        makeReducer = { makeReducer() },
         runningEffects = setOf<EffectKey>(
             CampaignListEffectKey.OBSERVE_LEDGER,
             CampaignListEffectKey.OBSERVE_ENVIRONMENT,
+            CampaignListEffectKey.OBSERVE_REMINDERS,
         ),
         body = body,
     )

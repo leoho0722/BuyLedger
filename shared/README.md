@@ -23,6 +23,7 @@ cd shared
 ./gradlew check                        # 所有測試、模組分層、KDoc 與 Swift 介面檢查
 ./gradlew testAndroidHostTest          # 只跑 JVM 上的測試，最快
 ./gradlew iosSimulatorArm64Test        # 在 iOS 模擬器上跑
+./gradlew :data:connectedAndroidDeviceTest  # 在連接的 Android 裝置或模擬器上跑 `:data` 的測試，`check` 不包含它
 ./gradlew checkModuleLayers            # 只檢查模組依賴、函式庫歸屬、帳本的建立與寫入入口、畫面層引用的型別、計算有沒有讀取系統時間
 ./gradlew checkParityFixtures          # 只檢查每個對照檔都有模組負責，以及案例數
 ./gradlew checkKDoc                    # 只檢查每個宣告都有完整的 KDoc
@@ -50,11 +51,12 @@ shared/
 ├── data/                           # 共用帳本資料庫、照片檔案與 repository；資料表在 src/commonMain/sqldelight/
 ├── migration/                      # 把 SwiftData 的資料匯入共用帳本、清空或移開帳本，以及記錄切換與比對的結果
 ├── presentation/                   # 畫面的 Store：每個畫面一個套件，含狀態、意圖、輸出與 reducer
+├── network/                        # Android 的後端用戶端：匯率、幣別清單、AI 摘要的憑證與模型選單；iOS 用 Swift 的 Service
 ├── interop-probe/                  # 驗證 Swift Export 行為的型別，只在 Debug 建置使用
-├── debug-support/                  # 測試的種子資料、寫入內容與讀回照片的入口、讀寫失敗的替身，只在 Debug 建置使用
+├── debug-support/                  # 測試的種子資料、寫入內容與讀回照片的入口、讀寫失敗的替身，只給 iOS 的 Debug 建置與 Android 的 instrumented 測試使用
 ├── bridge/                         # 依賴組裝與 Swift 入口；api/ 是 Swift 介面摘要，src/iosDebugMain/ 只給 Debug 使用
 ├── parity-support/                 # 讀取與比對對照資料的測試程式，直接編進各模組的測試
-├── backend-contract/               # App 與後端的契約與 JSON 樣本，不屬於 Gradle build，見該目錄的 README.md
+├── backend-contract/               # App 與後端的契約與 JSON 樣本，不是模組，由 `:network` 的測試讀取，見該目錄的 README.md
 └── fixtures/                       # 兩個平台的對照資料：parity/ 是公式與寫入結果，dataset/ 是帳本 checksum，platform/ 是平台能力
 ```
 
@@ -69,8 +71,9 @@ shared/
 | 2 | `:data` | iOS、Android | 共用帳本資料庫、照片檔案與 repository |
 | 3 | `:migration` | iOS | 把 SwiftData 的資料匯入共用帳本、清空或移開帳本，以及記錄切換、比對結果與舊資料退役的時間 |
 | 3 | `:presentation` | iOS、Android | 畫面的 Store：狀態、意圖、輸出與 reducer，以及兩個平台共用的導覽目的地 |
-| 3 | `:debug-support` | iOS、Android | UI 測試的種子資料、讓測試寫入內容與讀回照片的入口，與讓讀取或寫入失敗的替身，只有 Debug 建置會依賴它 |
-| 4 | `:bridge` | iOS、Android | 組裝所有模組，提供 Swift 的入口；Android App 建立時加入它的入口 |
+| 3 | `:network` | Android | 後端的用戶端與回應的解碼、匯率與幣別清單的能力，以及取得 AI 摘要的憑證與模型選單的能力 |
+| 3 | `:debug-support` | iOS、Android | UI 測試的種子資料、讓測試寫入內容與讀回照片的入口，與讓讀取或寫入失敗的替身，只有 iOS Debug 建置的 `:bridge` 與 Android App 的 instrumented 測試會依賴它 |
+| 4 | `:bridge` | iOS、Android | 組裝所有模組，提供 Swift 與 Android App 的入口 |
 
 其他模組隨功能搬移陸續加入，完整的表見 `openspec/` 的 `kmp-shared-module` 規格。
 
@@ -102,7 +105,21 @@ shared/
 
 完整規則見 `openspec/` 的 `shared-ledger-database` 與 `ledger-dataset-checksum` 規格。
 
-### 匯入與移開
+### 遺失的照片
+
+從不含照片的備份還原之後，訂單的照片只剩資料列，檔案不在裝置上。這些照片仍屬於訂單：
+
+| 操作 | 檔案不在時 |
+| --- | --- |
+| `OrderRepository.fetchOrderPhotos` | 照樣列出，`path` 是 `null` |
+| `OrderRepository.fetchPhotoFiles` | 整組失敗，原因是 `PhotoCorruption` |
+| 存檔時沿用照片 (`PhotoInput.Stored`) | 保留資料列，不檢查檔案；沒有任何訂單引用它時才需要檔案 |
+
+### 移開帳本
+
+`:data` 的 `moveLedgerAside` 關閉連線，把整個資料庫目錄改名，再建立空的資料庫，不刪除檔案，也不開啟被移開的資料庫。iOS 由 `LedgerReset` 呼叫，Android 由 App 的 `AndroidLaunchPreparer` 呼叫。中斷後以同一個目標再呼叫一次就會接著做，呼叫的順序寫在它的 KDoc。
+
+### 匯入與清空
 
 `:migration` 的物件由 `:bridge` 的 `SharedEnvironment` 交給 Swift：
 
@@ -110,7 +127,7 @@ shared/
 | --- | --- |
 | `MigrationLedger` | 開啟或建立共用資料庫、讀取遷移狀態、記下沒有舊資料或從空白開始的標記、記錄問題、清理照片 |
 | `LegacyImportSession` | 一次匯入：`begin` 清空帳本，`append…` 依序交付資料，`finish` 在一個交易內寫入並比對 checksum |
-| `LedgerReset` | 清空帳本或移開整個資料庫目錄的唯一入口 |
+| `LedgerReset` | iOS 清空帳本或移開整個資料庫目錄的唯一入口 |
 | `PrimarySwitchJournal` | 記錄切換前比對的結果，以及切換與舊資料退役的時間 |
 
 - **照片以檔案路徑交付**：Swift 把照片寫進 `photoStagingDirectory`，`appendPhoto` 移進照片目錄。
@@ -125,7 +142,9 @@ shared/
 2. 執行 `./gradlew :data:generateCommonMainLedgerDatabaseSchema` 產生新版本的快照 `databases/<新版本>.db`，一起提交。
 3. 執行 `./gradlew :data:check`：它把每個舊版本的快照升級到最新版，再和 `.sq` 比對，少寫遷移或少一個快照都會失敗。
 
-新增第一個 `.sqm` 之前，先讓 `OpenDatabaseResult` 把升級失敗和檔案毀損分成兩種結果：現在都是 `Unreadable`，但升級失敗時檔案是好的，釋出空間或更新 App 後重試就能開啟，畫面不該引導使用者移開帳本。
+升級失敗時 `OpenDatabaseResult.Unreadable` 的 `reason` 是 `NOT_OPENED`，檔案沒有毀損，釋出空間或更新 App 後重試就能開啟；`DAMAGED` 才代表檔案毀損。畫面不要引導使用者移開或刪除升級失敗的帳本。
+
+iOS 還沒有區分這兩種：`:migration` 的 `OpenLedgerResult.Unreadable` 只帶診斷代碼，已經切換的裝置在阻擋畫面提供移開帳本，還沒有切換而舊資料有訂單的裝置會自動移開再重新匯入。新增第一個 `.sqm` 之前，先讓它帶出 `UnreadableReason`，`NOT_OPENED` 時不提供移開，也不自動移開。
 
 ## 對照測試
 
@@ -133,22 +152,32 @@ shared/
 
 `:core-model` 與 `:domain` 的計算要和 Swift 逐位相同，以 [`fixtures/parity/`](fixtures/parity/README.md) 的對照檔驗證：Swift 錄下結果，Kotlin 在 Android host 與 iOS 模擬器各算一次並比對。Swift 版本已移除的主題 (目前是 `campaign-summary`、`customer-rows`、`quote-pricing`、`dashboard-stats`、`insights-stats` 與 `repository-scenarios`) 不再重錄，`checkParityFixtures` 檢查它們的案例數，少了案例會失敗；iOS 端另以 `CustomersStoreParityTests` 與 `InsightsStoreParityTests` 經共用 Store 讀出 `customer-rows` 與 `insights-stats` 的案例。`:data` 驗證每個寫入操作的結果 (`fixtures/parity/repository-scenarios.json`) 與帳本 checksum ([`fixtures/dataset/`](fixtures/dataset/README.md))。
 
-`fixtures/platform/` 是平台能力的案例，檔案形狀和 `parity/` 相同，由 `apps/ios/BuyLedgerTests/Parity/Platform/` 的測試產生與比對，不要手改；重錄時同樣設定 `BL_RECORD_PARITY_FIXTURES=1`，`-only-testing` 改成下表的測試型別：
+`fixtures/platform/` 是平台能力的案例，檔案形狀和 `parity/` 相同，由 `apps/ios/BuyLedgerTests/Parity/Platform/` 的測試產生與比對，不要手改 (例外是 `navigation-cases.json`，由人工維護，見 [`apps/android/README.md`](../apps/android/README.md#和-ios-共用的案例表))；重錄時同樣設定 `BL_RECORD_PARITY_FIXTURES=1`，`-only-testing` 改成下表的測試型別：
 
 | 檔案 | 內容 | Swift 測試 | Kotlin 端 |
 | --- | --- | --- | --- |
 | `preferences-cases.json` | 偏好設定的讀取、預設值與寫入格式 | `SettingsServiceCaseTests` | `:capabilities` 驗證 |
 | `ai-summary-provider-catalog.json` | AI 摘要的供應商與內建的預設模型 | `AiSummaryProviderCatalogTests` | `:capabilities` 驗證 |
-| `exchange-rate-cases.json` | 匯率回應的解析與錯誤分類 | `SharedExchangeRateProviderCaseTests` | 還沒有實作，只由 Swift 比對 |
-| `currency-catalog-cases.json` | 幣別清單的快取與更新 | `SharedCurrencyCatalogProviderCaseTests` | 還沒有實作，只由 Swift 比對 |
-| `backend-client-cases.json` | 呼叫後端時使用的 App Check token、重試與錯誤分類 | `BackendClientCaseTests` | 還沒有實作，只由 Swift 比對 |
-| `backend-ai-service-cases.json` | AI 憑證的解封、模型選單的解析與錯誤分類 | `SharedBackendAiProviderCaseTests` | 還沒有實作，只由 Swift 比對 |
-| `ai-summary-failure-cases.json` | AI 供應商回應的片段與錯誤分類 | `SharedAiSummaryGeneratorCaseTests` | 還沒有實作，只由 Swift 比對 |
+| `exchange-rate-cases.json` | 匯率回應的解析與錯誤分類 | `SharedExchangeRateProviderCaseTests` | `:network` 驗證 |
+| `currency-catalog-cases.json` | 幣別清單的快取與更新 | `SharedCurrencyCatalogProviderCaseTests` | `:network` 驗證 |
+| `backend-client-cases.json` | 呼叫後端時使用的 App Check token、重試與錯誤分類 | `BackendClientCaseTests` | `:network` 驗證 |
+| `backend-ai-service-cases.json` | AI 憑證的解封、模型選單的解析與錯誤分類 | `SharedBackendAiProviderCaseTests` | `:network` 驗證 |
+| `ai-summary-failure-cases.json` | AI 供應商回應的片段與錯誤分類 | `SharedAiSummaryGeneratorCaseTests` | `apps/android` 的 `AiSummaryFailureCaseTableTest` 驗證 |
+| `formatting-cases.json` | 金額、百分比、數字、日期與名稱的顯示格式 | `FormattingCaseTests` | `apps/android` 的 `FormattingCaseTableTest` 驗證 |
+| `navigation-cases.json` | 導覽的規則：每個操作之後的分頁、返回堆疊與呈現項目 | 依規則人工維護，不重錄 | `apps/android` 的 `AppCoordinatorTest` 驗證 |
 
-只由 Swift 比對的檔案列在 `ParityFixtures` 的 `swiftOnlyFixtures`；Kotlin 端有了實作，就移到負責的模組並寫 `<主題>Parity`。
+每份檔案由哪個模組驗證列在 `ParityFixtures`，模組以 `<主題>Parity` 提供實作；由 Android App 驗證的檔案列在 `androidAppFixtures`。
 
 ```bash
 ./gradlew :core-model:allTests :domain:allTests :capabilities:allTests :data:allTests
+```
+
+`:data` 的 `commonTest` 也在 Android 裝置上執行，包含寫入操作與 checksum 的對照：電腦上的測試用 JDBC，只有裝置上才會用到 Android 的資料庫驅動與系統內建的 SQLite。先啟動模擬器或接上裝置，指令會在每一台連接的裝置上各跑一次；改到資料表、驅動或照片檔案的操作時，在 API 31 與最新版各跑一次：
+
+```bash
+./gradlew :data:connectedAndroidDeviceTest
+./gradlew :data:connectedAndroidDeviceTest \
+  -Pandroid.testInstrumentationRunnerArguments.class=com.leoho.buyledger.shared.data.AndroidDriverFactoryTest  # 只跑一個類別
 ```
 
 外掛 `buyledger.parity-fixtures` 在建置時把對照檔寫成測試原始碼，並替每個主題產生測試類別，兩個平台因此讀到同一份內容。哪個模組負責哪些主題寫在 `build-logic` 的 `ParityFixtures`。
@@ -192,6 +221,42 @@ let environment = makeSharedEnvironment(                       // 測試用的�
 
   Kotlin 標準函式庫的型別 (例如 `clock()` 回傳的 `Clock`) 在 `KotlinStdlib`。
 - 公開宣告的清單提交在 [`bridge/api/BuyLedgerShared.swift-api.txt`](bridge/api/BuyLedgerShared.swift-api.txt)。改動公開宣告或升級 Kotlin 之後執行 `./gradlew :bridge:updateSwiftInterface` 更新，審查時看這份檔案的差異就知道 Swift 端會受到什麼影響。自己的模組列出完整宣告，標準函式庫與 coroutines 只列出型別名稱。
+
+## Android 端怎麼使用
+
+`apps/android` 以組合建置依賴 `:bridge`，直接使用各模組的 Kotlin 型別，不經過 Swift 介面：
+
+```kotlin
+val configuration = SharedConfiguration(
+    databaseDirectory = databaseDirectory.path,
+    photosDirectory = photosDirectory.path,
+    clockEpochMillis = null,                                   // 測試可以固定現在的時間
+    allowsCustomAiModels = false,                              // 只有 Debug 可以自行輸入 AI 摘要的模型
+)
+val bindings = AndroidPlatformBindings(                        // App 實作的平台功能，App 內由 `makePlatformBindings` 組成
+    nameCollator = nameCollator,                               // 名稱的排序
+    storeFaultReporter = storeFaultReporter,
+    network = makeBackendNetworkBindings(…),                   // 匯率、幣別清單、AI 憑證與模型選單；App 只交出 engine、主機與 App Check token
+    aiSummary = AndroidAiSummaryBindings(…),                   // AI 摘要，以及保存使用者自己的金鑰
+    device = AndroidDeviceBindings(…),                         // 偏好、驗證、曆法與環境事件
+)
+startSharedKoin(context, configuration, bindings)              // 行程啟動時呼叫一次
+val store = appSharedEnvironment().makeCustomersStore()        // 每次呼叫建立一個畫面的 Store，用完要 `close()`
+val environment = makeSharedEnvironment(                       // 測試用的獨立環境，以 `copy` 換掉其中幾個平台功能
+    context,
+    configuration,
+    bindings.copy(nameCollator = testCollator),
+)
+```
+
+測試要讓讀取或存檔失敗時，在建立 Store 之前以 `:debug-support` 的替身包住帳本的讀寫。寫入用 `makeFaultyOrderEdits`、`makeFaultyCampaignEdits` 與 `makeFaultyLookupEdits` 包住，由 `LedgerWriteFault` 依 `LedgerWriteTarget` 決定每次寫入要不要失敗；讀取與開團提醒連結的寫入照常。App 只能以 `androidTestImplementation` 依賴這個模組，呼叫的地方要 opt in `SharedTestingApi`：
+
+```kotlin
+val original = environment.ledgerAccess()
+environment.replaceLedgerAccess(
+    original.copy(queryLoader = makeFaultyLedgerQueryLoader(original.queryLoader, fault)),
+)
+```
 
 ## 畫面與寫入的量測
 
@@ -288,7 +353,7 @@ Kotlin 2.5.0 交給 Swift 的物件都不會釋放 ([KT-90382](https://youtrack.
 
 ## 持續整合
 
-`.github/workflows/ci.yml` 的 `shared-tests` job 在 Linux 執行 Android host 測試、模組依賴、對照檔與 KDoc 檢查，以及資料庫的遷移驗證與快照檢查；`shared-ios-tests` job 在 macOS 執行 iOS 模擬器測試、Swift 介面檢查與實機架構的連結。兩者只在改到 `shared/` 或 `.github/` 的 Markdown 以外的檔案時執行 (由 `changes` job 判斷，後端的部署流程 `backend-deploy.yml` 不算)，都不使用 repository secret。
+`.github/workflows/ci.yml` 的 `shared-tests` job 在 Linux 執行 Android host 測試、模組依賴、對照檔與 KDoc 檢查，以及資料庫的遷移驗證與快照檢查；`shared-ios-tests` job 在 macOS 執行 iOS 模擬器測試、Swift 介面檢查與實機架構的連結。兩者只在改到 `shared/` 或 `.github/` 的 Markdown 以外的檔案時執行 (由 `changes` job 判斷，後端的部署流程 `backend-deploy.yml` 不算)，都不使用 repository secret。`:data` 在 Android 裝置上的測試只在 `shared-tests` job 編譯，執行需要模擬器，在本機跑。改到 `shared/` 時，建置兩個 App 的 `ios-unit-tests` 與 `android` job 也會執行。
 
 JDK 的版本只寫在 `gradle/gradle-daemon-jvm.properties`，CI 與 Xcode 的建置步驟都讀這個檔。
 
@@ -305,7 +370,7 @@ JDK 的版本只寫在 `gradle/gradle-daemon-jvm.properties`，CI 與 Xcode 的�
 | Xcode 顯示「… 找不到 makeSharedEnvironment」 | 產物的位置或格式改變，更新 `embed-kotlin-shared.sh` 檢查只給 Debug 使用的入口時讀取的路徑 |
 | Xcode 顯示「KotlinBase.h 沒有 KT-90382 的修正」 | Kotlin 外掛改了任務名稱或輸出位置，以 `./gradlew :bridge:tasks --all` 對照，更新 `bridge/build.gradle.kts` 的 `swiftPackageTask` |
 | `checkModuleLayers` 顯示依賴方向的錯誤 | 把共用的型別移到較低層的模組 |
-| `checkModuleLayers` 顯示「不可依賴…，只有…可以」 | Koin 只能由 `:bridge`、SQLDelight 與它的 iOS 驅動只能由 `:data` 依賴；把用到的程式移到負責的模組 |
+| `checkModuleLayers` 顯示「不可依賴…，只有…可以」 | Koin 只能由 `:bridge`、SQLDelight 與它的 iOS 驅動只能由 `:data`、Tink 只能由 `:network` 依賴；把用到的程式移到負責的模組 |
 | `checkModuleLayers` 顯示「直接寫入資料庫」 | 帳本的寫入包在 `LedgerWriter.write` 內，並把檔案登記到 `build-logic` 的 `LedgerWriteCallers` |
 | `checkModuleLayers` 顯示 `:presentation`「不可使用」某個型別或「不可用萬用字元匯入」 | 逐一匯入介面與值型別；顯示用的內容以 `LedgerQuerySource` 訂閱，修改改用 `CampaignEdits`、`LookupEdits` 這類介面 |
 | `checkModuleLayers` 顯示「不可 opt in @LedgerAssemblyApi」 | 帳本的物件與 `StoreRuntime` 由 `:bridge` 建立，改以參數接收 |

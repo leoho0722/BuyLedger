@@ -15,7 +15,8 @@ import kotlinx.io.files.SystemFileSystem
  * 一個照片目錄的檔案，以內容的雜湊命名，相同的照片只存一份
  *
  * 檔案和資料庫的列不在同一個交易，所以一律先放檔案再寫列、先提交列再刪檔案：
- * 中途停止或斷電只會留下沒有人引用的檔案，由 [cleanUp] 清掉，不會有列指向不存在的檔案。
+ * 中途停止或斷電只會留下沒有人引用的檔案，由 [cleanUp] 清掉，不會產生指向不存在檔案的列。
+ * 從不含照片的備份還原之後，列指向的檔案可能不在：照樣保留這些列，只有讀取檔案時才失敗。
  * 只在 [com.leoho.buyledger.shared.data.DatabaseHandle] 的一次操作內使用，放檔案到刪檔案之間才不會插入其他寫入
  *
  * @param location 照片目錄與暫存目錄的位置
@@ -91,6 +92,17 @@ internal class PhotoFiles(
     }
 
     /**
+     * 標出一張照片的檔案在不在；只比對檔案大小，不重算雜湊
+     *
+     * @param photo 照片的雜湊與大小
+     * @return 照片與檔案路徑，檔案不在或大小不符時標記為遺失
+     */
+    fun marked(photo: PhotoRef): OrderPhotoFile {
+        val isStored = directory.isStored(photo, verifiesContent = false)
+        return OrderPhotoFile(photo, path = if (isStored) directory.path(photo.sha256).toString() else null)
+    }
+
+    /**
      * 一張照片的檔案，不檢查檔案是否還在
      *
      * @param photo 照片的雜湊與大小
@@ -108,7 +120,7 @@ internal class PhotoFiles(
      * @param writeRows 在一個交易內寫入列，參數是各訂單照片的雜湊與大小
      * @return [writeRows] 的回傳值
      * @throws IllegalArgumentException 任何暫存檔不是直接放在暫存目錄時，這時沒有動到任何檔案
-     * @throws PersistenceFailureException 沿用的照片檔不在或大小和紀錄不符時
+     * @throws PersistenceFailureException 沿用的照片沒有任何列引用，檔案也不在時
      * @throws Throwable 放置照片檔或 [writeRows] 失敗時原樣丟出，已搬走的暫存檔會盡量放回原處
      */
     fun <T> write(
@@ -210,19 +222,18 @@ internal class PhotoFiles(
     /**
      * 沿用的照片
      *
-     * 大小取自照片的列，沒有任何列引用時取自檔案
+     * 有列引用時沿用列裡的大小，不檢查檔案；沒有列引用時檔案要存在，大小取自檔案
      *
      * @param orderId 訂單編號，只用在失敗原因
      * @param sha256 照片的雜湊
      * @return 照片的雜湊與大小
-     * @throws PersistenceFailureException 檔案不在或大小和紀錄不符時
+     * @throws PersistenceFailureException 沒有列引用，檔案也不在時
      */
     private fun storedPhoto(orderId: String, sha256: String): PhotoRef {
         val byteCount = queries.selectPhotoByteCount(sha256).executeAsOneOrNull()
             ?: directory.byteCount(directory.path(sha256))
-        val photo = byteCount?.let { PhotoRef(sha256, it) }
-        if (photo == null || !directory.isStored(photo, verifiesContent = false)) throw corruption(orderId, sha256)
-        return photo
+            ?: throw corruption(orderId, sha256)
+        return PhotoRef(sha256, byteCount)
     }
 
     /**
@@ -266,18 +277,6 @@ internal class PhotoFiles(
     }
 
     /**
-     * 刪不掉的檔案留給 [cleanUp]；資料已經寫入，不能因此回報失敗
-     *
-     * @param path 要刪除的檔案，不存在時不做事
-     */
-    private fun deleteQuietly(path: Path) {
-        try {
-            SystemFileSystem.delete(path, mustExist = false)
-        } catch (_: Exception) {
-        }
-    }
-
-    /**
      * 建立照片毀損的例外
      *
      * @param orderId 引用照片的訂單編號
@@ -307,5 +306,17 @@ internal class PhotoFiles(
 
         /** 照片檔的檔名；不符合的不是這裡建立的檔案，不刪除 */
         val hashPattern = Regex("[0-9a-f]{64}")
+    }
+}
+
+/**
+ * 刪不掉的檔案留給 [PhotoFiles.cleanUp]，不回報失敗
+ *
+ * @param path 要刪除的檔案，不存在時不做事
+ */
+internal fun deleteQuietly(path: Path) {
+    try {
+        SystemFileSystem.delete(path, mustExist = false)
+    } catch (_: Exception) {
     }
 }

@@ -4,6 +4,7 @@ import com.leoho.buyledger.shared.capabilities.AppLaunchPreparer
 import com.leoho.buyledger.shared.capabilities.AuthenticationResult
 import com.leoho.buyledger.shared.capabilities.BiometricAuthenticationPurpose
 import com.leoho.buyledger.shared.capabilities.BiometricAuthenticator
+import com.leoho.buyledger.shared.capabilities.CurrencyCatalogProvider
 import com.leoho.buyledger.shared.capabilities.LaunchReadiness
 import com.leoho.buyledger.shared.capabilities.PreferencesRepository
 import com.leoho.buyledger.shared.capabilities.PreferredLanguage
@@ -12,10 +13,13 @@ import com.leoho.buyledger.shared.capabilities.TelemetryConsent
 import com.leoho.buyledger.shared.capabilities.applyConsentOrFailure
 import com.leoho.buyledger.shared.capabilities.authenticateOrFailure
 import com.leoho.buyledger.shared.capabilities.launchReadiness
+import com.leoho.buyledger.shared.capabilities.refreshIfStaleOrFailure
 import com.leoho.buyledger.shared.capabilities.resolveOrFailure
 import com.leoho.buyledger.shared.presentation.CommitResult
 import com.leoho.buyledger.shared.presentation.Effect
 import com.leoho.buyledger.shared.presentation.EffectKey
+import kotlin.time.Duration
+import kotlin.time.Duration.Companion.days
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.dropWhile
@@ -45,6 +49,9 @@ internal enum class AppSessionEffectKey : EffectKey {
     /** 補讀之前讀取失敗的帳本內容 */
     RELOAD_FAILED_READS,
 
+    /** 更新幣別清單的快取 */
+    REFRESH_CURRENCY_CATALOG,
+
     /** 解鎖驗證 */
     AUTHENTICATE,
 
@@ -61,6 +68,7 @@ internal enum class AppSessionEffectKey : EffectKey {
  * @property preparer 平台的啟動準備
  * @property preferencesRepository 讀取保存的設定，並保存同意頁的選擇
  * @property authenticator 解鎖時的本機驗證
+ * @property currencyCatalog 資料可以使用之後更新的幣別清單快取
  * @property telemetryCollector 平台收集紀錄的功能
  * @property lateFailureCounts 關閉後失敗、需要告知使用者的寫入總數
  * @property reloadFailedReads 讓之前讀取失敗的帳本查詢再讀一次
@@ -69,6 +77,7 @@ internal class AppSessionEffects(
     private val preparer: AppLaunchPreparer,
     private val preferencesRepository: PreferencesRepository,
     private val authenticator: BiometricAuthenticator,
+    private val currencyCatalog: CurrencyCatalogProvider,
     private val telemetryCollector: TelemetryCollector,
     private val lateFailureCounts: StateFlow<Long>,
     private val reloadFailedReads: () -> Unit,
@@ -214,6 +223,21 @@ internal class AppSessionEffects(
     }
 
     /**
+     * 幣別清單的快取過期時重新取得，各畫面之後從快取讀到新的內容
+     *
+     * 失敗時保留原本的快取，畫面照常使用，下次啟動再試，所以不回報
+     *
+     * @return 更新的副作用
+     */
+    fun refreshCurrencyCatalog(): Effect<AppSessionIntent> = Effect.Run<AppSessionIntent>(
+        key = AppSessionEffectKey.REFRESH_CURRENCY_CATALOG,
+        cancelInFlight = false,
+        failureIntent = null,
+    ) {
+        currencyCatalog.refreshIfStaleOrFailure(CURRENCY_CATALOG_MAX_AGE.inWholeSeconds)
+    }
+
+    /**
      * 啟動一步規則要求的工作
      *
      * @param action 要做的事
@@ -255,5 +279,12 @@ internal class AppSessionEffects(
         } else {
             CommitResult.Failed(ResolutionFailed, "LaunchResolutionFailed")
         }
+    }
+
+    /** 更新的期限 */
+    private companion object {
+
+        /** 幣別清單很少改變，快取超過這段時間才重新取得 */
+        val CURRENCY_CATALOG_MAX_AGE: Duration = 7.days
     }
 }

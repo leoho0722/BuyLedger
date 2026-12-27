@@ -243,10 +243,11 @@ internal class TestCapabilities :
     /**
      * 固定回報移除成功
      *
+     * @param campaignId 不使用
      * @param eventIdentifier 不使用
      * @return 固定為 `true`
      */
-    override suspend fun removeReminder(eventIdentifier: String): Boolean = true
+    override suspend fun removeReminder(campaignId: String, eventIdentifier: String): Boolean = true
 
     /** 不開啟任何畫面 */
     override fun open() = Unit

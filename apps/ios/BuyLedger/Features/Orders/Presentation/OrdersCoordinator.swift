@@ -43,10 +43,6 @@ final class OrdersCoordinator {
     @ObservationIgnored
     private(set) var pendingCollapse: Task<Void, Never>?
 
-    /// 刪除不會存檔的照片暫存檔的工作
-    @ObservationIgnored
-    private(set) var pendingPhotoDiscard: Task<Void, Never>?
-
     /// 訂單分頁是否在畫面上
     @ObservationIgnored
     private var isTabSelected = true
@@ -54,7 +50,7 @@ final class OrdersCoordinator {
     /// 建立共用 Store 的工廠
     private let factories: OrdersStoreFactories
 
-    /// 匯入照片與刪除暫存檔
+    /// 匯入選取的照片
     private let photoService: PhotoService
 
     /// 讀取並核對訂單的照片
@@ -69,7 +65,7 @@ final class OrdersCoordinator {
     ///
     /// - Parameters:
     ///   - factories: 建立共用 Store 的工廠
-    ///   - photoService: 匯入照片與刪除暫存檔
+    ///   - photoService: 匯入選取的照片
     ///   - photoLoader: 讀取並核對訂單的照片
     ///   - navigate: 前往其他畫面
     init(
@@ -671,14 +667,6 @@ private extension OrdersCoordinator {
                 return
             }
             popToRoot()
-
-        case .stagedPhotosDiscarded(let paths):
-            let photoService = self.photoService
-            let previous = pendingPhotoDiscard
-            pendingPhotoDiscard = Task {
-                await previous?.value
-                await photoService.discardStagedPhotos(paths)
-            }
         }
     }
 

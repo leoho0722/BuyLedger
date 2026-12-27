@@ -1,3 +1,5 @@
+@file:OptIn(ExperimentalCoroutinesApi::class)
+
 package com.leoho.buyledger.shared.presentation.campaigns
 
 import com.leoho.buyledger.shared.capabilities.CalendarAccess
@@ -13,6 +15,12 @@ import com.leoho.buyledger.shared.data.CampaignSaveOutcome
 import com.leoho.buyledger.shared.data.PersistenceFailure
 import com.leoho.buyledger.shared.data.PersistenceResult
 import com.leoho.buyledger.shared.data.ReminderLinkSaveOutcome
+import com.leoho.buyledger.shared.presentation.StoreRuntime
+import com.leoho.buyledger.shared.presentation.makeTestRuntime
+import com.leoho.buyledger.shared.presentation.statistics.AdjustableCalendarSource
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.test.TestScope
 
 /**
  * 由測試決定結果的開團寫入，依呼叫順序記下函式與參數
@@ -190,6 +198,9 @@ internal class FakeCalendarReminderScheduler(
     /** 要求移除的事件識別碼 */
     val removed = mutableListOf<String>()
 
+    /** 每次要求移除時指定的開團，順序和 [removed] 相同 */
+    val removedCampaignIds = mutableListOf<String>()
+
     /**
      * 目前的權限
      *
@@ -225,14 +236,51 @@ internal class FakeCalendarReminderScheduler(
     /**
      * 記下要移除的事件
      *
+     * @param campaignId 事件所屬開團的識別碼
      * @param eventIdentifier 事件識別碼
      * @return [isRemovalSuccessful]
      */
-    override suspend fun removeReminder(eventIdentifier: String): Boolean {
+    override suspend fun removeReminder(campaignId: String, eventIdentifier: String): Boolean {
         removed.add(eventIdentifier)
+        removedCampaignIds.add(campaignId)
         calls.add(listOf("removeReminder", eventIdentifier))
         return isRemovalSuccessful
     }
+}
+
+/** 測試裡清單、詳情與表單所屬的視窗 */
+internal const val TEST_WINDOW = "window-1"
+
+/**
+ * 建立處理行事曆提醒的物件
+ *
+ * @param edits 開團與提醒的讀寫
+ * @param scheduler 系統行事曆
+ * @param runtime 執行提醒寫入的環境
+ * @return 使用台北曆法設定的新物件
+ */
+internal fun TestScope.makeReminderQueue(
+    edits: CampaignEdits,
+    scheduler: CalendarReminderScheduler,
+    runtime: StoreRuntime = makeTestRuntime(),
+): CampaignReminderQueue = CampaignReminderQueue(
+    runtime = runtime,
+    edits = edits,
+    scheduler = scheduler,
+    calendarSource = AdjustableCalendarSource(),
+)
+
+/**
+ * 代替開團清單收取提醒的結果，直到測試結束
+ *
+ * @param queue 要收取的來源
+ * @return 收到的結果，之後收到的也會加進來
+ */
+internal fun TestScope.collectNotices(queue: CampaignReminderQueue): List<CampaignNotice> {
+    val notices = mutableListOf<CampaignNotice>()
+    backgroundScope.launch { queue.receiveNotices(TEST_WINDOW) { notices.add(it) } }
+    testScheduler.runCurrent()
+    return notices
 }
 
 /** 只記下開啟次數的系統設定 */

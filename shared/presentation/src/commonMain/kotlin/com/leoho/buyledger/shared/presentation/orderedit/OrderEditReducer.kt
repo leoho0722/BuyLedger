@@ -74,6 +74,7 @@ internal class OrderEditReducer(
         OpenFailed -> model.whileLoading(OrderEditPhase.LoadFailed)
         OpenFoundMissing -> model.whileLoading(OrderEditPhase.Missing)
         OpenFoundSourcesChanged -> model.whileLoading(OrderEditPhase.SourcesChanged)
+        OpenFoundAlreadySaved -> alreadySaved(model)
         OrderEditIntent.RetryRequested -> retry(model)
 
         is CatalogReceived -> model.withReference { it.readingCatalog(intent.result) }
@@ -182,14 +183,12 @@ internal class OrderEditReducer(
     }
 
     /**
-     * 關閉表單並要求刪除暫存照片
+     * 關閉表單並刪除暫存照片
      *
      * @param model 目前的資料
      * @return 已關閉的表單
      */
     private fun close(model: OrderEditModel): OrderEditStep {
-        // 還原中的草稿還沒套用時，暫存照片在草稿裡
-        val session = model.session ?: (model.seed as? OrderEditSeed.Restored)?.draft?.session
         val closed = model.copy(
             phase = OrderEditPhase.Closed,
             presentedPicker = null,
@@ -198,8 +197,11 @@ internal class OrderEditReducer(
             problem = null,
             conflictCurrent = null,
         )
-        val outputs = discardedPhotos(session?.input?.stagedPaths.orEmpty()) + OrderEditOutput.Closed
-        return OrderEditStep(closed, outputs = outputs)
+        return OrderEditStep(
+            closed,
+            effects = dependencies.discardPhotos(model.currentSession?.input?.stagedPaths.orEmpty()),
+            outputs = listOf(OrderEditOutput.Closed),
+        )
     }
 
     /**
@@ -230,22 +232,51 @@ internal class OrderEditReducer(
     }
 
     /**
-     * 寫入成功
+     * 寫入成功；這次寫入沒有帶到的暫存照片不會再用到
      *
      * @param model 目前的資料
-     * @return 不能再送出的表單、寫入的輸出，以及這次寫入沒有帶到的暫存照片
+     * @return 結束的表單；不在存檔中時是原本的資料
      */
     private fun saved(model: OrderEditModel): OrderEditStep {
         val session = model.session
         if (model.phase != OrderEditPhase.Saving || session == null) return model.unchanged()
-        val output = when (val mode = session.mode) {
+        return finishSaved(model, session.mode, model.unsavedStagedPaths)
+    }
+
+    /**
+     * 還原的草稿已經寫入，和寫入成功時一樣結束；寫進訂單的照片已經移走，草稿裡其餘的暫存照片不會再用到
+     *
+     * @param model 目前的資料
+     * @return 結束的表單；已經關閉時是原本的資料
+     */
+    private fun alreadySaved(model: OrderEditModel): OrderEditStep {
+        val session = model.currentSession
+        if (model.phase != OrderEditPhase.Loading || session == null) return model.unchanged()
+        return finishSaved(model, session.mode, session.input.stagedPaths)
+    }
+
+    /**
+     * 結束已經寫入的表單
+     *
+     * @param model 目前的資料
+     * @param mode 寫入的方式
+     * @param unusedStagedPaths 不會再用到的暫存照片
+     * @return 不能再送出的表單、寫入的輸出，以及刪除暫存照片的副作用
+     */
+    private fun finishSaved(
+        model: OrderEditModel,
+        mode: OrderEditMode,
+        unusedStagedPaths: List<String>,
+    ): OrderEditStep {
+        val output = when (mode) {
             is OrderEditMode.New -> OrderEditOutput.OrderCreated(mode.orderId)
             is OrderEditMode.Existing -> OrderEditOutput.OrderUpdated(mode.base.id)
             is OrderEditMode.Merge -> OrderEditOutput.OrdersMerged(mode.orderId, mode.sources.map { it.id })
         }
         return OrderEditStep(
             model.copy(phase = OrderEditPhase.Saved),
-            outputs = discardedPhotos(model.unsavedStagedPaths) + output,
+            effects = dependencies.discardPhotos(unusedStagedPaths),
+            outputs = listOf(output),
         )
     }
 

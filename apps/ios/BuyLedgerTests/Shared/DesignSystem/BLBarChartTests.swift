@@ -5,6 +5,8 @@
 //  Created by Leo Ho on 2026/11/8.
 //
 
+import Accessibility
+import Foundation
 import Testing
 
 @testable import BuyLedger
@@ -144,5 +146,47 @@ struct BLBarChartTests {
 
         // Then
         #expect(summary == "長條圖，目前沒有資料")
+    }
+
+    // spectra-scenario: chart-accessibility / A chart is navigable as a chart
+    /// 驗證圖表描述帶有兩個座標軸的名稱、資料序列，以及依繪製順序排列的類別與數值
+    ///
+    /// - Throws: 取不到座標軸或資料序列時由 `#require` 丟出
+    /// - Note: 資料點的類別與數值在 Swift 不公開，以 KVC 讀取
+    @Test
+    func makeChartDescriptor_多筆資料_描述含座標軸名稱資料序列與依序的數值() throws {
+        // Given
+        let descriptor = BLBarChart.ChartAccessibilityDescriptor(
+            data: [
+                BLBarChartValue(label: "1 月", value: 126, valueDescription: "NT$126"),
+                BLBarChartValue(label: "2 月", value: 82, valueDescription: "NT$82"),
+                BLBarChartValue(label: "3 月", value: 142, valueDescription: "NT$142"),
+            ],
+            axisXTitle: "月份",
+            axisYTitle: "淨獲利",
+            seriesName: "月份走勢"
+        )
+
+        // When
+        let chartDescriptor = descriptor.makeChartDescriptor()
+
+        // Then
+        let categoryAxis = try #require(chartDescriptor.xAxis as? AXCategoricalDataAxisDescriptor)
+        let valueAxis = try #require(chartDescriptor.yAxis)
+        let series = try #require(chartDescriptor.series.first)
+        #expect(categoryAxis.title == "月份")
+        #expect(categoryAxis.categoryOrder == ["1 月", "2 月", "3 月"])
+        #expect(valueAxis.title == "淨獲利")
+        #expect(valueAxis.range == 82...142)
+        #expect(chartDescriptor.series.count == 1)
+        #expect(series.name == "月份走勢")
+        #expect(
+            series.dataPoints.map { $0.xValue.value(forKey: "category") as? String }
+                == ["1 月", "2 月", "3 月"]
+        )
+        #expect(
+            series.dataPoints.map { $0.yValue?.value(forKey: "number") as? Double }
+                == [126, 82, 142]
+        )
     }
 }

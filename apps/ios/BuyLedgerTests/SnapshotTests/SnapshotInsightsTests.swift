@@ -276,6 +276,7 @@ struct SnapshotInsightsTests {
     }
 
     // spectra-scenario: color-system-foundation / Data types describe colors with tones / cost segment tones
+    // spectra-scenario: chart-accessibility / Existing colors are unchanged
     /// 驗證成本結構卡依規格表格的色盤顏色欄，為七種語意色調的圓環區段與圖例圓點著色，基準圖由目視逐列核對
     ///
     /// - Note: 固定區塊依序是商品金額 (accent)、國內運費 (teal)、國際運費 (purple)、外國國內運費 (indigo)

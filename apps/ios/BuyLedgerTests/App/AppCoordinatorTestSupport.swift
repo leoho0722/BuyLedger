@@ -32,10 +32,8 @@ final class AppCoordinatorTestSupport {
 
     /// 建立共用物件的替身，還沒有任何視窗
     ///
-    /// - Parameters:
-    ///   - session: 啟動階段、App 鎖定與寫入失敗的內容，預設主內容可以出現
-    ///   - photoService: 匯入照片與刪除暫存檔的操作，預設不做任何事
-    init(session: AppSessionViewState = .sample, photoService: PhotoService = .previewValue) {
+    /// - Parameter session: 啟動階段、App 鎖定與寫入失敗的內容，預設主內容可以出現
+    init(session: AppSessionViewState = .sample) {
         let sessionStore = MockAppSessionStoreFactory(viewState: session)
         let migrationService = FakeMigrationService()
         self.sessionStore = sessionStore
@@ -45,15 +43,11 @@ final class AppCoordinatorTestSupport {
                 storeFactory: sessionStore.factory,
                 scenePhase: .inactive,
                 migrationService: migrationService.service,
-                currencyMetadataService: CurrencyMetadataService(
-                    fetchCodes: { [] },
-                    refreshIfStale: { _ in true }
-                ),
                 notifyForeground: {}
             ),
             factories: stores.factories,
             activeWindow: ActiveWindowTracker(),
-            photoService: photoService,
+            photoService: .previewValue,
             photoLoader: .fixed(),
             appVersion: "1.0",
             clock: clock

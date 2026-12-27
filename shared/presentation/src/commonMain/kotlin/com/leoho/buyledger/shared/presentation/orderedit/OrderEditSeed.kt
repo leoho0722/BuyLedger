@@ -37,6 +37,8 @@ public sealed interface OrderEditSeed {
     /**
      * 由序列化的草稿還原行程終止前的表單；iOS 不使用
      *
+     * 草稿產生時正在儲存或已經存好，而且訂單已經寫入時，不開啟表單，直接送出原本儲存成功的輸出；沒有寫入時是可以再次儲存的表單
+     *
      * @property draft 草稿帶著使用者的輸入與基底，基底過期與否在存檔時才判斷
      */
     public data class Restored(val draft: OrderDraft) : OrderEditSeed

@@ -12,5 +12,7 @@ import org.koin.dsl.module
  */
 internal fun presentationModule(): Module = module {
     single { CampaignAutoCloseSchedule() }
-    single { CampaignReminderQueue() }
+    single {
+        CampaignReminderQueue(runtime = get(), edits = get(), scheduler = get(), calendarSource = get())
+    }
 }

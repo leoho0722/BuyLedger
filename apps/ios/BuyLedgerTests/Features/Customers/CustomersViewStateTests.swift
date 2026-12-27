@@ -200,7 +200,7 @@ struct CustomersViewStateTests {
     )
     func topCountLabel_英文或正體中文_顯示前三名(language: AppLanguage) {
         // Given
-        let viewState = CustomersViewState(content: .loaded([]))
+        let viewState = CustomersViewState(content: .loaded([], topCustomerLimit: 3))
 
         // When
         let label = viewState.topCountLabel

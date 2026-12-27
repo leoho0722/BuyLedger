@@ -51,6 +51,36 @@ public data class OrderListFilterSheet internal constructor(
     internal val expandedKinds: Set<OrderListCategoryGroupKind>? = null,
 ) {
 
+    /**
+     * 建立只有畫面內容的篩選面板，供平台的預覽與測試使用
+     *
+     * @param datePeriod 暫存的日期區間
+     * @param categories 暫存的類別
+     * @param paymentMethod 暫存的付款方式
+     * @param searchText 搜尋類別的文字
+     * @param categoryGroups 整理好的類別
+     * @param hasUnappliedChanges 暫存內容是否和清單目前的條件不同
+     * @param isDiscardConfirmationShown 是否詢問要不要捨棄修改
+     */
+    public constructor(
+        datePeriod: OrderListDatePeriod,
+        categories: Set<String>,
+        paymentMethod: String?,
+        searchText: String,
+        categoryGroups: List<OrderListCategoryGroup>,
+        hasUnappliedChanges: Boolean,
+        isDiscardConfirmationShown: Boolean,
+    ) : this(
+        datePeriod,
+        categories,
+        paymentMethod,
+        searchText,
+        categoryGroups,
+        hasUnappliedChanges,
+        isDiscardConfirmationShown,
+        null,
+    )
+
     /** 暫存內容是否有任一項不是全部；面板的清除按鈕只在這時可以按 */
     val hasActiveDraft: Boolean
         get() = datePeriod != OrderListDatePeriod.ALL || categories.isNotEmpty() || paymentMethod != null
@@ -74,4 +104,29 @@ public data class OrderListCategoryPicker internal constructor(
     val hasUnappliedChanges: Boolean = false,
     val isDiscardConfirmationShown: Boolean = false,
     internal val expandedKinds: Set<OrderListCategoryGroupKind>? = null,
-)
+) {
+
+    /**
+     * 建立只有畫面內容的類別選擇器，供平台的預覽與測試使用
+     *
+     * @param categories 暫存的類別
+     * @param searchText 搜尋類別的文字
+     * @param categoryGroups 整理好的類別
+     * @param hasUnappliedChanges 暫存內容是否和清單目前的條件不同
+     * @param isDiscardConfirmationShown 是否詢問要不要捨棄修改
+     */
+    public constructor(
+        categories: Set<String>,
+        searchText: String,
+        categoryGroups: List<OrderListCategoryGroup>,
+        hasUnappliedChanges: Boolean,
+        isDiscardConfirmationShown: Boolean,
+    ) : this(
+        categories,
+        searchText,
+        categoryGroups,
+        hasUnappliedChanges,
+        isDiscardConfirmationShown,
+        null,
+    )
+}

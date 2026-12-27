@@ -128,23 +128,11 @@ struct AppCoordinatorSessionTests {
     }
 
     // spectra-scenario: swift-export-interop / A window is closed
-    /// 驗證視窗關閉後關閉每個分頁的 Store 並處理還沒取走的輸出：照片要刪除，目的地沒有視窗可以前往
-    @Test("視窗關閉後關閉所有 Store，並處理還沒取走的輸出")
-    func deinit_表單有還沒取走的輸出_關閉所有Store並刪除照片() async throws {
+    /// 驗證視窗關閉後關閉每個分頁的 Store，還沒取走的目的地沒有視窗可以前往，不開啟任何畫面
+    @Test("視窗關閉後關閉所有 Store，不開啟還沒取走的目的地")
+    func deinit_清單有還沒取走的目的地_關閉所有Store而且不開啟畫面() async throws {
         // Given
-        let discardedPaths = EventLog()
-        let discarded = Signal()
-        let support = AppCoordinatorTestSupport(
-            photoService: PhotoService(
-                importPhotos: { _ in
-                    PhotoImportResult(photos: [], failedCount: 0)
-                },
-                discardStagedPhotos: { paths in
-                    discardedPaths.append(paths.joined(separator: ","))
-                    discarded.send()
-                }
-            )
-        )
+        let support = AppCoordinatorTestSupport()
         var coordinator: AppCoordinator? = support.openWindow()
         let seed = OrderFormSeed(
             SharedPresentation.orderedit.OrderEditSeed.New(campaignName: nil)
@@ -153,16 +141,14 @@ struct AppCoordinatorSessionTests {
         coordinator?.campaigns.showDetail(of: "C1")
         coordinator?.more.open(.customers)
         let list = try #require(support.stores.orderList.stores.first)
-        let form = try #require(support.stores.orderEdit.stores.first)
+        let customers = try #require(support.stores.customers.stores.first)
         list.emit(.navigate(.campaignForm(campaignID: nil)))
-        form.emit(.stagedPhotosDiscarded(paths: ["photo-1", "photo-2"]))
 
         // When
         coordinator = nil
-        await discarded.wait()
+        await customers.closed.wait()
 
         // Then
-        #expect(discardedPaths.events == ["photo-1,photo-2"])
         #expect(residentStoreCloseCounts(of: support) == [[1], [1], [1], [1]])
         #expect(support.stores.orderEdit.closeCounts == [1])
         #expect(support.stores.campaignDetail.closeCounts == [1])

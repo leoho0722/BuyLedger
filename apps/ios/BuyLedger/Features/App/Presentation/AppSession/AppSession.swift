@@ -10,7 +10,7 @@ import Observation
 
 /// 行程層級的啟動、App 鎖定、介面語言與寫入失敗通知，由 App 進入點建立一次，所有視窗共用
 ///
-/// 主內容第一次可以出現時，要求匯入的收尾與更新幣別清單，每次啟動只有一次；資料能不能使用改變時直接通知每個視窗，
+/// 主內容第一次可以出現時要求匯入的收尾，每次啟動只有一次，幣別清單由共用 Store 更新；資料能不能使用改變時直接通知每個視窗，
 /// 不等畫面更新，畫面換掉之前 Store 就已經關閉
 @MainActor
 @Observable
@@ -45,13 +45,11 @@ final class AppSession {
     ///   - storeFactory: 建立共用 Store 的工廠
     ///   - scenePhase: 目前的場景階段
     ///   - migrationService: 資料遷移的操作
-    ///   - currencyMetadataService: 更新支援幣別清單的操作
     ///   - notifyForeground: 通知共用模組 App 回到前景
     init(
         storeFactory: AppSessionStoreFactory,
         scenePhase: AppScenePhase,
         migrationService: MigrationService,
-        currencyMetadataService: CurrencyMetadataService,
         notifyForeground: @escaping () -> Void
     ) {
         let handle = storeFactory.make()
@@ -68,7 +66,6 @@ final class AppSession {
             }
             for await isReady in readiness where isReady {
                 migrationService.send(.cleanUpAfterLaunch)
-                _ = try? await currencyMetadataService.refreshIfStale(604_800) // 失敗時沿用快取
                 return
             }
         }

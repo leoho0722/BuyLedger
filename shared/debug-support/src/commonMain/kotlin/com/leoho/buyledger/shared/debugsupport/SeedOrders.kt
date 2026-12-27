@@ -10,6 +10,9 @@ import kotlin.io.encoding.Base64
 /** 一筆訂單最多的照片張數，和 App 的上限相同 */
 private const val PHOTO_COUNT = 5
 
+/** 合併時要挑選照片的訂單各有幾張，2 筆合計超過一筆訂單的上限 */
+private const val MERGE_PHOTO_COUNT = 3
+
 /** 1×1 的灰階 JPEG，每張種子照片都以它為基底 */
 private const val MINIMAL_JPEG =
     "/9j/2wBDAFA3PEY8MlBGQUZaVVBfeMiCeG5uePWvuZHI////////////////////" +
@@ -116,6 +119,22 @@ internal class SeedOrders(private val values: SeedOrderValues) {
                 chargedAmount = 3_100,
             ).copy(categories = listOf("服飾")),
         ).map { it.copy(currency = CurrencyCode("KRW")) }
+    }
+
+    /**
+     * 照片合計超過張數上限的 2 筆可合併訂單
+     *
+     * @return 主檔、2 筆訂單與它們各 3 張的照片，每張的內容都不同
+     */
+    fun mergePhotoOrders(): LedgerSeed {
+        val orders = mergeCandidateOrders().take(2)
+        return LedgerSeed(
+            lookups = SeedLookups.basic(),
+            orders = orders,
+            photosByOrderId = orders.withIndex().associate { (position, order) ->
+                order.id to List(MERGE_PHOTO_COUNT) { makePhoto(position * MERGE_PHOTO_COUNT + it) }
+            },
+        )
     }
 
     /**

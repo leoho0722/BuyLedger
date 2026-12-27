@@ -2,6 +2,7 @@ package com.leoho.buyledger.shared.presentation.orderedit
 
 import com.leoho.buyledger.shared.coremodel.CanonicalDecimal
 import com.leoho.buyledger.shared.coremodel.FeeEntryOrigin
+import com.leoho.buyledger.shared.coremodel.LedgerOrder
 import com.leoho.buyledger.shared.coremodel.LookupCatalog
 import com.leoho.buyledger.shared.coremodel.OrderStatus
 import com.leoho.buyledger.shared.data.OrderSnapshot
@@ -47,6 +48,16 @@ internal fun changedFields(from: OrderEditInput, to: OrderEditInput): List<Order
         }
     }
 }
+
+/**
+ * 判斷訂單的內容是不是和這次要保存的相同，不比照片
+ *
+ * @param order 要比較的訂單
+ * @param catalog 目前的主檔
+ * @return 每個欄位都相同時為 `true`
+ */
+internal fun OrderEditSession.hasSameValues(order: LedgerOrder, catalog: LookupCatalog): Boolean =
+    changedFields(orderToSave(catalog).toEditInput(emptyList()), order.toEditInput(emptyList())).isEmpty()
 
 /**
  * 取出一個欄位的值

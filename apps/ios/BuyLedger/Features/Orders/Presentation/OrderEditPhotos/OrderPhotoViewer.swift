@@ -12,7 +12,7 @@ struct OrderPhotoViewer: View {
 
     // MARK: - Properties
 
-    /// 已讀出的照片，全部讀完之前為 `nil`；讀不到的照片為空資料，檢視器會顯示無法顯示的圖示
+    /// 已讀出的照片，全部讀完之前為 `nil`；讀不到的照片為空資料，檢視器會說明檔案不在或毀損
     @State private var photos: [Data]?
 
     /// 要檢視的照片，順序和訂單相同

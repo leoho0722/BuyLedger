@@ -9,6 +9,8 @@ import co.touchlab.sqliter.NO_VERSION_CHECK
 import co.touchlab.sqliter.SynchronousFlag
 import co.touchlab.sqliter.createDatabaseManager
 import co.touchlab.sqliter.getVersion
+import co.touchlab.sqliter.interop.SQLiteExceptionErrorCode
+import co.touchlab.sqliter.interop.SqliteErrorType
 import com.leoho.buyledger.shared.data.schema.LedgerDatabase
 
 /** iOS 的資料庫連線 */
@@ -70,4 +72,14 @@ public class NativeDriverFactory : DriverFactory() {
             },
         ),
     )
+
+    /**
+     * 以 SQLite 的錯誤代碼判斷檔案是否毀損
+     *
+     * @param error 開啟或讀取時丟出的例外
+     * @return 例外或它的原因帶有 `SQLITE_CORRUPT` 或 `SQLITE_NOTADB` 時為 `true`
+     */
+    override fun indicatesDamage(error: Throwable): Boolean = generateSequence(error) { it.cause }
+        .filterIsInstance<SQLiteExceptionErrorCode>()
+        .any { it.errorType == SqliteErrorType.SQLITE_CORRUPT || it.errorType == SqliteErrorType.SQLITE_NOTADB }
 }

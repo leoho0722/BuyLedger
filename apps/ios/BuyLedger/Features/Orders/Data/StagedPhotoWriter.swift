@@ -83,7 +83,7 @@ extension StagedPhotoWriter {
         return PhotoImportResult(photos: photos, failedCount: failedCount)
     }
 
-    /// 刪除不會存檔的暫存檔；不在暫存目錄裡的路徑不處理
+    /// 刪除沒有交給表單的暫存檔；不在暫存目錄裡的路徑不處理
     ///
     /// - Parameter paths: 暫存檔的完整路徑
     @concurrent

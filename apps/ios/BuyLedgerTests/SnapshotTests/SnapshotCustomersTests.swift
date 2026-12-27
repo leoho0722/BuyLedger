@@ -28,7 +28,9 @@ struct SnapshotCustomersTests {
     @Test
     func customersView_一般客戶資料_顯示名次徽章與排行卡() {
         // Given
-        let viewState = CustomersViewState(content: .loaded(makeSampleCustomers()))
+        let viewState = CustomersViewState(
+            content: .loaded(makeSampleCustomers(), topCustomerLimit: 3)
+        )
 
         // When
         let view = NavigationStack {
@@ -50,7 +52,9 @@ struct SnapshotCustomersTests {
     @Test("深色外觀與最大字級", arguments: AppearanceVariant.allCases)
     func customersView_不同外觀與字級_文字都看得到(variant: AppearanceVariant) {
         // Given
-        let viewState = CustomersViewState(content: .loaded(makeSampleCustomers()))
+        let viewState = CustomersViewState(
+            content: .loaded(makeSampleCustomers(), topCustomerLimit: 3)
+        )
 
         // When
         let view = NavigationStack {
@@ -77,7 +81,7 @@ struct SnapshotCustomersTests {
     @Test
     func customersView_無客戶資料_顯示空狀態() {
         // Given
-        let viewState = CustomersViewState(content: .loaded([]))
+        let viewState = CustomersViewState(content: .loaded([], topCustomerLimit: 3))
 
         // When
         let view = NavigationStack {

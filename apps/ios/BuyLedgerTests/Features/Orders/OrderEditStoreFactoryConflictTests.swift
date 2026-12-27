@@ -120,7 +120,7 @@ struct OrderEditStoreFactoryConflictTests {
     }
 
     // spectra-scenario: order-write-ordering / Discarding the changes
-    /// 驗證衝突時捨棄修改會先要求刪除新挑選照片的暫存檔再關閉，訂單維持別處存的內容，暫存檔由照片服務刪除
+    /// 驗證衝突時捨棄修改會關閉表單並刪除新挑選照片的暫存檔，訂單維持別處存的內容
     ///
     /// - Throws: 建立資料庫、寫入照片、讀寫訂單或關閉資料庫失敗時丟出錯誤
     @Test("捨棄修改時關閉表單並刪除新挑選的照片")
@@ -136,9 +136,6 @@ struct OrderEditStoreFactoryConflictTests {
                 content: Data("新照片".utf8),
                 in: environment
             )
-            let photoService = PhotoService.live(
-                writer: StagedPhotoWriter(environment: environment.object, makeUUID: { UUID() })
-            )
             let handle = await openExistingForm(in: environment)
             handle.host.send(PhotoImportResult(photos: [staged], failedCount: 0).importedIntent)
             try await access.putOrder(current)
@@ -149,15 +146,13 @@ struct OrderEditStoreFactoryConflictTests {
             // When
             handle.host.send(Intent.ConflictDiscardTapped.shared)
             let outputs = handle.host.takeOutputs()
-            for case .stagedPhotosDiscarded(let paths) in outputs {
-                await photoService.discardStagedPhotos(paths)
-            }
+            try await environment.object.waitForCommits()
 
             // Then
             let orders = try await access.fetchOrders()
             let photos = try await access.fetchOrderPhotos("A0001")
             #expect(isPhotoKeptInConflict)
-            #expect(outputs == [.stagedPhotosDiscarded(paths: [staged.path]), .closed])
+            #expect(outputs == [.closed])
             #expect(!FileManager.default.fileExists(atPath: staged.path))
             #expect(orders == [current])
             #expect(photos == [])

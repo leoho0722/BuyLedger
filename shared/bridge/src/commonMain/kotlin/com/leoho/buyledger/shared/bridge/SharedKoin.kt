@@ -1,5 +1,12 @@
 package com.leoho.buyledger.shared.bridge
 
+import com.leoho.buyledger.shared.data.DatabaseHandle
+import com.leoho.buyledger.shared.presentation.StoreRuntime
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.NonCancellable
+import kotlinx.coroutines.cancelAndJoin
+import kotlinx.coroutines.job
+import kotlinx.coroutines.withContext
 import org.koin.core.Koin
 import org.koin.core.context.startKoin
 import org.koin.core.error.KoinApplicationAlreadyStartedException
@@ -44,3 +51,17 @@ internal fun startSharedKoin(configuration: SharedConfiguration, platformModules
  */
 internal fun makeIsolatedKoin(configuration: SharedConfiguration, platformModules: List<Module>): Koin =
     koinApplication { modules(sharedModules(configuration) + platformModules) }.koin
+
+/**
+ * 等畫面的 Store 啟動的寫入結束、停止帳本查詢的讀取與背景工作，再關閉資料庫連線，之後的讀寫都失敗
+ *
+ * 呼叫端被取消時也會做完才返回，否則接著刪除的目錄還在使用；所以寫入一直不結束時會一直等待
+ */
+internal suspend fun Koin.closeSharedObjects() {
+    withContext(NonCancellable) {
+        get<StoreRuntime>().waitForCommits()
+        // 關閉連線會讓變更序號前進，查詢先停下來才不會再讀一次
+        get<CoroutineScope>(environmentScope).coroutineContext.job.cancelAndJoin()
+        get<DatabaseHandle>().close()
+    }
+}

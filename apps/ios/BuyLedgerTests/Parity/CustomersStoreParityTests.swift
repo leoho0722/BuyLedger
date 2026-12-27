@@ -146,7 +146,7 @@ private extension CustomersStoreParityTests {
             case .failed:
                 return nil
 
-            case .loaded(let customers):
+            case .loaded(let customers, _):
                 return customers
             }
         }

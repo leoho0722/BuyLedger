@@ -15,8 +15,8 @@ import com.leoho.buyledger.shared.data.OrderRepository
 import com.leoho.buyledger.shared.data.makeLedgerQueries
 import com.leoho.buyledger.shared.data.makeLedgerQueryLoader
 import com.leoho.buyledger.shared.data.makeLedgerWriter
-import com.leoho.buyledger.shared.data.photo.StagedPhotoPresence
-import com.leoho.buyledger.shared.data.photo.makeStagedPhotoPresence
+import com.leoho.buyledger.shared.data.photo.StagedPhotos
+import com.leoho.buyledger.shared.data.photo.makeStagedPhotos
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.IO
 import org.koin.core.module.Module
@@ -29,7 +29,7 @@ import org.koin.dsl.module
  *
  * @param location 資料庫與照片的位置
  * @return 註冊 [location]、[DatabaseHandle]、[LedgerWriter]、三個 repository、[OrderEdits]、[CampaignEdits]、
- * [LookupEdits]、[StagedPhotoPresence]、[LedgerQueryLoader] 與 [LedgerQueries] 單例的模組
+ * [LookupEdits]、[StagedPhotos]、[LedgerQueryLoader] 與 [LedgerQueries] 單例的模組
  */
 @OptIn(LedgerAssemblyApi::class)
 internal fun dataModule(location: LedgerStorageLocation): Module = module {
@@ -43,7 +43,7 @@ internal fun dataModule(location: LedgerStorageLocation): Module = module {
     single<OrderEdits> { get<OrderRepository>() }
     single<CampaignEdits> { get<CampaignRepository>() }
     single<LookupEdits> { get<LookupRepository>() }
-    single<StagedPhotoPresence> { makeStagedPhotoPresence(location = get(), dispatcher = Dispatchers.IO) }
+    single<StagedPhotos> { makeStagedPhotos(location = get(), dispatcher = Dispatchers.IO) }
     single<LedgerQueryLoader> { makeLedgerQueryLoader(orders = get(), campaigns = get(), lookups = get()) }
     // 查詢在第一次取用時取得讀取的方式，要取代 `LedgerQueryLoader` 得在那之前
     single<LedgerQueries> {

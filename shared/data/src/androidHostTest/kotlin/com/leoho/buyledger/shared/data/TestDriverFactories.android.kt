@@ -4,6 +4,7 @@ import app.cash.sqldelight.db.QueryResult
 import app.cash.sqldelight.db.SqlDriver
 import app.cash.sqldelight.driver.jdbc.sqlite.JdbcSqliteDriver
 import com.leoho.buyledger.shared.data.schema.LedgerDatabase
+import java.sql.SQLException
 import java.util.Properties
 
 /**
@@ -62,4 +63,20 @@ private class JdbcDriverFactory(private val url: (LedgerStorageLocation) -> Stri
      */
     override fun open(location: LedgerStorageLocation): SqlDriver =
         JdbcSqliteDriver(url(location), properties, LedgerDatabase.Schema)
+
+    /**
+     * 以 SQLite 的錯誤代碼判斷檔案是否毀損
+     *
+     * @param error 開啟或讀取時丟出的例外
+     * @return 例外或它的原因帶有 `SQLITE_CORRUPT` 或 `SQLITE_NOTADB` 時為 `true`
+     */
+    override fun indicatesDamage(error: Throwable): Boolean =
+        generateSequence(error) { it.cause }.filterIsInstance<SQLException>().any { it.errorCode in DAMAGE_CODES }
+
+    /** SQLite 的錯誤代碼 */
+    private companion object {
+
+        /** `SQLITE_CORRUPT` 與 `SQLITE_NOTADB` */
+        val DAMAGE_CODES = setOf(11, 26)
+    }
 }

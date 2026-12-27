@@ -6,7 +6,7 @@ package com.leoho.buyledger.shared.data
  * 另外建立的寫入器不和原本那一個排隊，讀取端也收不到它的變更序號。只有這種多建一份就會出錯的入口才標；
  * 照片檔、讀取函式與檢查資料庫的入口只持有傳入的連線，不標
  */
-@RequiresOptIn(message = "帳本的物件由 :bridge 建立一份，其他模組以參數接收")
+@RequiresOptIn(message = "帳本的物件由 :bridge 建立一份，其他程式碼以參數接收")
 @Retention(AnnotationRetention.BINARY)
 @Target(AnnotationTarget.FUNCTION, AnnotationTarget.CONSTRUCTOR)
 public annotation class LedgerAssemblyApi

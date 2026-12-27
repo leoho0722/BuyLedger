@@ -97,7 +97,7 @@ struct LedgerQueryFaultTests {
                     arguments: ["-BLUITest", "-BLUITestLoadFailure", target]
                 )
             )
-            let campaigns = environment.object.makeCampaignListStore()
+            let campaigns = environment.object.makeCampaignListStore(windowId: "window")
             let categories = environment.object.makeLookupManagementStore(kind: .CATEGORY)
 
             // When

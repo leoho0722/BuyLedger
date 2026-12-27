@@ -11,13 +11,6 @@ public sealed interface CampaignEditFormOutput {
      */
     public data class CampaignRenamed(val previousName: String, val name: String) : CampaignEditFormOutput
 
-    /**
-     * 儲存後要處理行事曆提醒
-     *
-     * @property request 交給開團清單的提醒要求
-     */
-    public data class ReminderRequested(val request: CampaignReminderRequest) : CampaignEditFormOutput
-
     /** 開團已儲存，可以關閉表單 */
     public data object Saved : CampaignEditFormOutput
 

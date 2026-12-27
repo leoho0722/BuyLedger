@@ -861,6 +861,22 @@
         }
       }
     },
+    "campaigns.general.message.reminderTurnedOff" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The reminder was turned off, but removing its calendar event failed. Please remove it manually from Calendar."
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "提醒已關閉，但行事曆上的提醒事件移除失敗，請自行到行事曆刪除。"
+          }
+        }
+      }
+    },
     "campaigns.general.message.reminderUpdatedBut" : {
       "localizations" : {
         "en" : {
@@ -1937,6 +1953,22 @@
         }
       }
     },
+    "common.ui.message.photoFileUnavailable" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The photo file is missing from this device or damaged."
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "照片的檔案不在這台裝置上，或已經毀損。"
+          }
+        }
+      }
+    },
     "common.ui.message.whenEnabledOrders" : {
       "localizations" : {
         "en" : {
@@ -2829,6 +2861,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "匯率更新於 %@"
+          }
+        }
+      }
+    },
+    "insights.chart.accessibility.heatmapEmpty" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Order heatmap, no orders in the past %lld weeks"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "下單熱力圖，過去 %lld 週沒有訂單"
           }
         }
       }

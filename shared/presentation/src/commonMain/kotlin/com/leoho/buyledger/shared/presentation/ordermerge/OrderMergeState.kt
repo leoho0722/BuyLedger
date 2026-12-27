@@ -22,7 +22,36 @@ public data class OrderMergeState internal constructor(
     val isFinished: Boolean,
     internal val board: OrderMergeBoard?,
     internal val pendingSecondaryId: String?,
-)
+) {
+
+    /**
+     * 建立只有畫面內容的狀態，供平台的預覽與測試使用
+     *
+     * @param content 候選清單的內容
+     * @param searchText 搜尋框的文字
+     * @param step 目前的步驟
+     * @param loadingCandidateId 正在讀取的候選訂單編號
+     * @param notice 要顯示的說明
+     * @param isFinished 合併是否已經完成或取消
+     */
+    public constructor(
+        content: OrderMergeContent,
+        searchText: String,
+        step: OrderMergeStep,
+        loadingCandidateId: String?,
+        notice: OrderMergeNotice?,
+        isFinished: Boolean,
+    ) : this(
+        content,
+        searchText,
+        step,
+        loadingCandidateId,
+        notice,
+        isFinished,
+        board = null,
+        pendingSecondaryId = null,
+    )
+}
 
 /** 候選清單顯示的內容 */
 public sealed interface OrderMergeContent {

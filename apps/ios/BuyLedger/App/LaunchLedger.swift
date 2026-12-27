@@ -20,7 +20,4 @@ struct LaunchLedger: Sendable {
 
     /// 第一個畫面使用的關卡
     let initialGate: MigrationStatus.LaunchGate
-
-    /// 更新支援幣別清單的操作
-    let currencyMetadataService: CurrencyMetadataService
 }

@@ -24,7 +24,7 @@ import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.intOrNull
 
 /** 草稿的格式版本；欄位或意義改變時加一 */
-private const val DRAFT_VERSION = 1
+private const val DRAFT_VERSION = 2
 
 /** 保存格式版本的鍵 */
 private const val VERSION_KEY = "version"
@@ -33,13 +33,13 @@ private const val VERSION_KEY = "version"
 private const val MERGE_SOURCE_COUNT = 2
 
 /**
- * 把表單內容轉成字串
+ * 把草稿轉成字串
  *
- * @param session 表單內容
+ * @param draft 草稿
  * @return 帶格式版本的 JSON
  */
-internal fun encodeOrderDraft(session: OrderEditSession): String =
-    Json.encodeToString(DraftRecord.serializer(), session.toRecord())
+internal fun encodeOrderDraft(draft: OrderDraft): String =
+    Json.encodeToString(DraftRecord.serializer(), draft.toRecord())
 
 /**
  * 讀回 [OrderDraft.encoded] 產生的字串
@@ -54,7 +54,7 @@ public fun decodeOrderDraft(text: String): OrderDraftDecoding = try {
         null -> OrderDraftDecoding.Unreadable
         DRAFT_VERSION -> {
             val record = Json.decodeFromJsonElement(DraftRecord.serializer(), element)
-            OrderDraftDecoding.Decoded(OrderDraft(record.toSession()))
+            OrderDraftDecoding.Decoded(OrderDraft(record.toSession(), record.progress))
         }
         else -> OrderDraftDecoding.UnsupportedVersion
     }
@@ -68,14 +68,15 @@ public fun decodeOrderDraft(text: String): OrderDraftDecoding = try {
  *
  * @return 帶目前格式版本的草稿
  */
-private fun OrderEditSession.toRecord(): DraftRecord = DraftRecord(
+private fun OrderDraft.toRecord(): DraftRecord = DraftRecord(
     version = DRAFT_VERSION,
-    mode = mode.toRecord(),
-    input = input.toRecord(),
-    initial = initial.toRecord(),
-    hasEditedPhotos = hasEditedPhotos,
-    needsPaymentMethodSelection = needsPaymentMethodSelection,
-    knownPaymentMethod = knownPaymentMethod?.let {
+    progress = progress,
+    mode = session.mode.toRecord(),
+    input = session.input.toRecord(),
+    initial = session.initial.toRecord(),
+    hasEditedPhotos = session.hasEditedPhotos,
+    needsPaymentMethodSelection = session.needsPaymentMethodSelection,
+    knownPaymentMethod = session.knownPaymentMethod?.let {
         DraftPaymentMethodRecord(it.name, it.flags.isCardless, it.flags.isBankTransfer)
     },
 )

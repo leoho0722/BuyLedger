@@ -9,6 +9,9 @@ plugins {
     id("org.jetbrains.kotlin.multiplatform")
 }
 
+// Android App 以組合建置依賴模組時的座標，例如 `com.leoho.buyledger.shared:bridge`
+group = "com.leoho.buyledger.shared"
+
 val catalog = extensions.getByType<VersionCatalogsExtension>().named("libs")
 
 fun catalogVersion(alias: String): String = catalog.findVersion(alias).get().requiredVersion

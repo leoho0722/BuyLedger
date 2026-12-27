@@ -5,7 +5,6 @@ import com.leoho.buyledger.shared.capabilities.LegacyDataState
 import com.leoho.buyledger.shared.capabilities.PhotoNormalizationSpec
 import com.leoho.buyledger.shared.data.CampaignLedger
 import com.leoho.buyledger.shared.data.CurrencyLedger
-import com.leoho.buyledger.shared.data.DatabaseHandle
 import com.leoho.buyledger.shared.data.LedgerInspector
 import com.leoho.buyledger.shared.data.LedgerStorageLocation
 import com.leoho.buyledger.shared.data.LookupLedger
@@ -56,11 +55,6 @@ import com.leoho.buyledger.shared.presentation.session.makeAppSessionStoreFacade
 import com.leoho.buyledger.shared.presentation.settings.SettingsStoreFacade
 import com.leoho.buyledger.shared.presentation.settings.makeSettingsStoreFacade
 import kotlin.time.Clock
-import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.NonCancellable
-import kotlinx.coroutines.cancelAndJoin
-import kotlinx.coroutines.job
-import kotlinx.coroutines.withContext
 import org.koin.core.Koin
 
 /**
@@ -190,29 +184,36 @@ public class SharedEnvironment internal constructor(internal val koin: Koin) {
     /**
      * 建立開團清單的 Store 並立刻開始讀取開團與訂單；在主執行緒呼叫
      *
+     * @param windowId 清單所屬的視窗，同一個視窗的詳情與表單要傳入相同的值，行事曆提醒的結果才會由這個清單告知
      * @return 每次呼叫都是新的 [CampaignListStoreFacade]，用完要呼叫它的 `close()`
      */
-    public fun makeCampaignListStore(): CampaignListStoreFacade =
-        makeCampaignListStoreFacade(koin.buildCampaignListStore())
+    public fun makeCampaignListStore(windowId: String): CampaignListStoreFacade =
+        makeCampaignListStoreFacade(koin.buildCampaignListStore(windowId))
 
     /**
      * 建立開團詳情的 Store 並立刻開始讀取開團與訂單；在主執行緒呼叫
      *
+     * @param windowId 詳情所屬的視窗，和同一個視窗的清單相同
      * @param campaignId 開團的識別碼
      * @param isShowingUnpaidOnly 分貨清單一開始是否只顯示還沒全部收款的客戶
      * @return 每次呼叫都是新的 [CampaignDetailStoreFacade]，用完要呼叫它的 `close()`
      */
-    public fun makeCampaignDetailStore(campaignId: String, isShowingUnpaidOnly: Boolean): CampaignDetailStoreFacade =
-        makeCampaignDetailStoreFacade(koin.buildCampaignDetailStore(campaignId, isShowingUnpaidOnly))
+    public fun makeCampaignDetailStore(
+        windowId: String,
+        campaignId: String,
+        isShowingUnpaidOnly: Boolean,
+    ): CampaignDetailStoreFacade =
+        makeCampaignDetailStoreFacade(koin.buildCampaignDetailStore(windowId, campaignId, isShowingUnpaidOnly))
 
     /**
      * 建立開團表單的 Store；編輯時立刻開始讀取開團；在主執行緒呼叫
      *
+     * @param windowId 表單所屬的視窗，和同一個視窗的清單相同
      * @param campaignId 要編輯的開團識別碼；新增時為 `null`
      * @return 每次呼叫都是新的 [CampaignEditFormStoreFacade]，用完要呼叫它的 `close()`
      */
-    public fun makeCampaignEditFormStore(campaignId: String?): CampaignEditFormStoreFacade =
-        makeCampaignEditFormStoreFacade(koin.buildCampaignEditFormStore(campaignId))
+    public fun makeCampaignEditFormStore(windowId: String, campaignId: String?): CampaignEditFormStoreFacade =
+        makeCampaignEditFormStoreFacade(koin.buildCampaignEditFormStore(windowId, campaignId))
 
     /**
      * 建立 App 層級的 Store 並立刻開始啟動準備；在主執行緒呼叫
@@ -337,12 +338,6 @@ public class SharedEnvironment internal constructor(internal val koin: Koin) {
      * 測試刪除暫存目錄之前呼叫；直接呼叫帳本寫入的測試要先等到結果
      */
     public suspend fun close() {
-        // 呼叫端被取消時也要關閉連線，否則接著刪除的目錄還在使用
-        withContext(NonCancellable) {
-            waitForCommits()
-            // 關閉連線會讓變更序號前進，查詢先停下來才不會再讀一次
-            koin.get<CoroutineScope>(environmentScope).coroutineContext.job.cancelAndJoin()
-            koin.get<DatabaseHandle>().close()
-        }
+        koin.closeSharedObjects()
     }
 }

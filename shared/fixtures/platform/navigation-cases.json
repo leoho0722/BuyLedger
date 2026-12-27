@@ -1,0 +1,1842 @@
+{
+  "cases" : [
+    {
+      "expected" : {
+        "stacks" : {
+          "campaigns" : [],
+          "dashboard" : [],
+          "insights" : [],
+          "more" : [],
+          "orders" : []
+        },
+        "tab" : "dashboard"
+      },
+      "input" : {
+        "events" : [],
+        "start" : {
+          "tab" : "dashboard"
+        }
+      },
+      "name" : "launch starts at the dashboard",
+      "row" : 1
+    },
+    {
+      "expected" : {
+        "tab" : "orders"
+      },
+      "input" : {
+        "events" : [
+          {
+            "tab" : "dashboard",
+            "type" : "selectTab"
+          },
+          {
+            "tab" : "campaigns",
+            "type" : "selectTab"
+          },
+          {
+            "tab" : "insights",
+            "type" : "selectTab"
+          },
+          {
+            "tab" : "more",
+            "type" : "selectTab"
+          },
+          {
+            "tab" : "orders",
+            "type" : "selectTab"
+          }
+        ],
+        "start" : {
+          "stacks" : {
+            "campaigns" : [
+              "campaignDetail:C1"
+            ],
+            "more" : [
+              "customers"
+            ],
+            "orders" : [
+              "orderDetail:A"
+            ]
+          },
+          "tab" : "orders"
+        }
+      },
+      "name" : "every tab keeps its stack while other tabs are selected",
+      "row" : 2
+    },
+    {
+      "expected" : {
+        "tab" : "orders"
+      },
+      "input" : {
+        "events" : [
+          {
+            "tab" : "orders",
+            "type" : "selectTab"
+          }
+        ],
+        "start" : {
+          "stacks" : {
+            "orders" : [
+              "orderDetail:A"
+            ]
+          },
+          "tab" : "orders"
+        }
+      },
+      "name" : "selecting the current tab again changes nothing",
+      "row" : 3
+    },
+    {
+      "expected" : {
+        "tab" : "dashboard"
+      },
+      "input" : {
+        "events" : [
+          {
+            "destination" : "ordersOfCustomer:王",
+            "type" : "navigate"
+          },
+          {
+            "destination" : "ordersOfCategory:服飾",
+            "type" : "navigate"
+          },
+          {
+            "destination" : "allOrders",
+            "type" : "navigate"
+          },
+          {
+            "destination" : "orderDetail:A",
+            "type" : "navigate"
+          },
+          {
+            "destination" : "orderForm:new",
+            "type" : "navigate"
+          },
+          {
+            "destination" : "orderMerge:A",
+            "type" : "navigate"
+          },
+          {
+            "destination" : "allCampaigns",
+            "type" : "navigate"
+          },
+          {
+            "destination" : "campaignDetail:C1",
+            "type" : "navigate"
+          },
+          {
+            "destination" : "campaignForm:new",
+            "type" : "navigate"
+          },
+          {
+            "destination" : "settings",
+            "type" : "navigate"
+          },
+          {
+            "destination" : "migrationStatus",
+            "type" : "navigate"
+          }
+        ],
+        "start" : {
+          "isDataAvailable" : false,
+          "tab" : "dashboard"
+        }
+      },
+      "name" : "destinations are ignored before the ledger is available",
+      "row" : 4
+    },
+    {
+      "expected" : {
+        "listRequest" : "ordersOfCustomer:王",
+        "tab" : "orders"
+      },
+      "input" : {
+        "events" : [
+          {
+            "destination" : "ordersOfCustomer:王",
+            "listedOrders" : [
+              "A"
+            ],
+            "type" : "navigate"
+          }
+        ],
+        "start" : {
+          "listedOrders" : [
+            "A",
+            "B"
+          ],
+          "stacks" : {
+            "more" : [
+              "customers"
+            ]
+          },
+          "tab" : "more"
+        }
+      },
+      "name" : "orders of a customer keeps the customer list open",
+      "row" : 5
+    },
+    {
+      "expected" : {
+        "closed" : [
+          "orderDetail:A"
+        ],
+        "listRequest" : "ordersOfCategory:服飾",
+        "stacks" : {
+          "orders" : []
+        },
+        "tab" : "orders"
+      },
+      "input" : {
+        "events" : [
+          {
+            "destination" : "ordersOfCategory:服飾",
+            "listedOrders" : [
+              "B"
+            ],
+            "type" : "navigate"
+          }
+        ],
+        "start" : {
+          "listedOrders" : [
+            "A",
+            "B"
+          ],
+          "stacks" : {
+            "orders" : [
+              "orderDetail:A"
+            ]
+          },
+          "tab" : "insights"
+        }
+      },
+      "name" : "orders of a category closes a detail that is not listed",
+      "row" : 6
+    },
+    {
+      "expected" : {
+        "listRequest" : "ordersOfCustomer:王",
+        "tab" : "orders"
+      },
+      "input" : {
+        "events" : [
+          {
+            "destination" : "ordersOfCustomer:王",
+            "listedOrders" : [
+              "A"
+            ],
+            "type" : "navigate"
+          }
+        ],
+        "start" : {
+          "listedOrders" : [
+            "B"
+          ],
+          "stacks" : {
+            "orders" : [
+              "orderDetail:A"
+            ]
+          },
+          "tab" : "more"
+        }
+      },
+      "name" : "orders of a customer keeps a detail that is still listed",
+      "row" : 7
+    },
+    {
+      "expected" : {
+        "listRequest" : "ordersOfCustomer:王",
+        "tab" : "orders"
+      },
+      "input" : {
+        "events" : [
+          {
+            "destination" : "ordersOfCustomer:王",
+            "listedOrders" : [
+              "A"
+            ],
+            "type" : "navigate"
+          }
+        ],
+        "start" : {
+          "listedOrders" : [
+            "A",
+            "B"
+          ],
+          "tab" : "more"
+        }
+      },
+      "name" : "orders of a customer does not open a detail",
+      "row" : 8
+    },
+    {
+      "expected" : {
+        "tab" : "orders"
+      },
+      "input" : {
+        "events" : [
+          {
+            "destination" : "allOrders",
+            "type" : "navigate"
+          }
+        ],
+        "start" : {
+          "listedOrders" : [
+            "B"
+          ],
+          "stacks" : {
+            "orders" : [
+              "orderDetail:A"
+            ]
+          },
+          "tab" : "dashboard"
+        }
+      },
+      "name" : "all orders only selects the tab",
+      "row" : 9
+    },
+    {
+      "expected" : {
+        "opened" : [
+          "orderDetail:A"
+        ],
+        "stacks" : {
+          "orders" : [
+            "orderDetail:A"
+          ]
+        },
+        "tab" : "orders"
+      },
+      "input" : {
+        "events" : [
+          {
+            "destination" : "orderDetail:A",
+            "type" : "navigate"
+          }
+        ],
+        "start" : {
+          "listedOrders" : [
+            "A"
+          ],
+          "tab" : "dashboard"
+        }
+      },
+      "name" : "order detail opens from the dashboard tab",
+      "row" : 10
+    },
+    {
+      "expected" : {
+        "opened" : [
+          "orderDetail:A"
+        ],
+        "stacks" : {
+          "orders" : [
+            "orderDetail:A"
+          ]
+        },
+        "tab" : "orders"
+      },
+      "input" : {
+        "events" : [
+          {
+            "destination" : "orderDetail:A",
+            "type" : "navigate"
+          }
+        ],
+        "start" : {
+          "listedOrders" : [
+            "A"
+          ],
+          "tab" : "orders"
+        }
+      },
+      "name" : "order detail opens from the orders tab",
+      "row" : 10
+    },
+    {
+      "expected" : {
+        "opened" : [
+          "orderDetail:A"
+        ],
+        "stacks" : {
+          "orders" : [
+            "orderDetail:A"
+          ]
+        },
+        "tab" : "orders"
+      },
+      "input" : {
+        "events" : [
+          {
+            "destination" : "orderDetail:A",
+            "type" : "navigate"
+          }
+        ],
+        "start" : {
+          "listedOrders" : [
+            "A"
+          ],
+          "stacks" : {
+            "campaigns" : [
+              "campaignDetail:C1"
+            ]
+          },
+          "tab" : "campaigns"
+        }
+      },
+      "name" : "order detail opens from the campaigns tab",
+      "row" : 10
+    },
+    {
+      "expected" : {
+        "opened" : [
+          "orderDetail:A"
+        ],
+        "stacks" : {
+          "orders" : [
+            "orderDetail:A"
+          ]
+        },
+        "tab" : "orders"
+      },
+      "input" : {
+        "events" : [
+          {
+            "destination" : "orderDetail:A",
+            "type" : "navigate"
+          }
+        ],
+        "start" : {
+          "listedOrders" : [
+            "A"
+          ],
+          "tab" : "insights"
+        }
+      },
+      "name" : "order detail opens from the insights tab",
+      "row" : 10
+    },
+    {
+      "expected" : {
+        "opened" : [
+          "orderDetail:A"
+        ],
+        "stacks" : {
+          "orders" : [
+            "orderDetail:A"
+          ]
+        },
+        "tab" : "orders"
+      },
+      "input" : {
+        "events" : [
+          {
+            "destination" : "orderDetail:A",
+            "type" : "navigate"
+          }
+        ],
+        "start" : {
+          "listedOrders" : [
+            "A"
+          ],
+          "stacks" : {
+            "more" : [
+              "customers"
+            ]
+          },
+          "tab" : "more"
+        }
+      },
+      "name" : "order detail opens from the more tab",
+      "row" : 10
+    },
+    {
+      "expected" : {
+        "tab" : "orders"
+      },
+      "input" : {
+        "events" : [
+          {
+            "destination" : "orderDetail:A",
+            "type" : "navigate"
+          }
+        ],
+        "start" : {
+          "stacks" : {
+            "orders" : [
+              "orderDetail:A"
+            ]
+          },
+          "tab" : "orders"
+        }
+      },
+      "name" : "opening the same order keeps its detail",
+      "row" : 11
+    },
+    {
+      "expected" : {
+        "closed" : [
+          "orderDetail:A"
+        ],
+        "opened" : [
+          "orderDetail:B"
+        ],
+        "stacks" : {
+          "orders" : [
+            "orderDetail:B"
+          ]
+        },
+        "tab" : "orders"
+      },
+      "input" : {
+        "events" : [
+          {
+            "destination" : "orderDetail:B",
+            "type" : "navigate"
+          }
+        ],
+        "start" : {
+          "stacks" : {
+            "orders" : [
+              "orderDetail:A"
+            ]
+          },
+          "tab" : "orders"
+        }
+      },
+      "name" : "opening another order replaces the detail",
+      "row" : 12
+    },
+    {
+      "expected" : {
+        "form" : "orderForm:new",
+        "opened" : [
+          "orderForm:new"
+        ],
+        "tab" : "orders"
+      },
+      "input" : {
+        "events" : [
+          {
+            "destination" : "orderForm:new",
+            "type" : "navigate"
+          }
+        ],
+        "start" : {
+          "tab" : "dashboard"
+        }
+      },
+      "name" : "a new order selects the orders tab first",
+      "row" : 13
+    },
+    {
+      "expected" : {
+        "form" : "orderForm:existing:A",
+        "opened" : [
+          "orderForm:existing:A"
+        ],
+        "tab" : "orders"
+      },
+      "input" : {
+        "events" : [
+          {
+            "destination" : "orderForm:existing:A",
+            "type" : "navigate"
+          }
+        ],
+        "start" : {
+          "stacks" : {
+            "orders" : [
+              "orderDetail:A"
+            ]
+          },
+          "tab" : "orders"
+        }
+      },
+      "name" : "editing an order keeps its detail",
+      "row" : 14
+    },
+    {
+      "expected" : {
+        "form" : "orderForm:new",
+        "tab" : "orders"
+      },
+      "input" : {
+        "events" : [
+          {
+            "destination" : "orderForm:existing:A",
+            "type" : "navigate"
+          }
+        ],
+        "start" : {
+          "form" : "orderForm:new",
+          "stacks" : {
+            "orders" : [
+              "orderDetail:A"
+            ]
+          },
+          "tab" : "orders"
+        }
+      },
+      "name" : "another order form is ignored while a form is open",
+      "row" : 15
+    },
+    {
+      "expected" : {
+        "form" : "orderForm:new",
+        "tab" : "orders"
+      },
+      "input" : {
+        "events" : [
+          {
+            "destination" : "orderMerge:A",
+            "type" : "navigate"
+          }
+        ],
+        "start" : {
+          "form" : "orderForm:new",
+          "stacks" : {
+            "orders" : [
+              "orderDetail:A"
+            ]
+          },
+          "tab" : "orders"
+        }
+      },
+      "name" : "merging is ignored while a form is open",
+      "row" : 15
+    },
+    {
+      "expected" : {
+        "form" : "orderMerge:A",
+        "tab" : "orders"
+      },
+      "input" : {
+        "events" : [
+          {
+            "destination" : "orderForm:new",
+            "type" : "navigate"
+          }
+        ],
+        "start" : {
+          "form" : "orderMerge:A",
+          "stacks" : {
+            "orders" : [
+              "orderDetail:A"
+            ]
+          },
+          "tab" : "orders"
+        }
+      },
+      "name" : "an order form is ignored while merging",
+      "row" : 15
+    },
+    {
+      "expected" : {
+        "form" : "orderMerge:A",
+        "opened" : [
+          "orderMerge:A"
+        ],
+        "tab" : "orders"
+      },
+      "input" : {
+        "events" : [
+          {
+            "destination" : "orderMerge:A",
+            "type" : "navigate"
+          }
+        ],
+        "start" : {
+          "stacks" : {
+            "orders" : [
+              "orderDetail:A"
+            ]
+          },
+          "tab" : "orders"
+        }
+      },
+      "name" : "merging an order keeps its detail",
+      "row" : 16
+    },
+    {
+      "expected" : {
+        "closed" : [
+          "orderMerge:A"
+        ],
+        "form" : "orderForm:merge:A:B:photo1,photo2",
+        "opened" : [
+          "orderForm:merge:A:B:photo1,photo2"
+        ],
+        "tab" : "orders"
+      },
+      "input" : {
+        "events" : [
+          {
+            "output" : "completed",
+            "screen" : "orderMerge:A",
+            "type" : "screenOutput",
+            "value" : "orderForm:merge:A:B:photo1,photo2"
+          }
+        ],
+        "start" : {
+          "form" : "orderMerge:A",
+          "stacks" : {
+            "orders" : [
+              "orderDetail:A"
+            ]
+          },
+          "tab" : "orders"
+        }
+      },
+      "name" : "a completed merge is replaced by its confirmation form",
+      "row" : 17
+    },
+    {
+      "expected" : {
+        "closed" : [
+          "orderMerge:A"
+        ],
+        "tab" : "orders"
+      },
+      "input" : {
+        "events" : [
+          {
+            "output" : "closeRequested",
+            "screen" : "orderMerge:A",
+            "type" : "screenOutput"
+          },
+          {
+            "output" : "completed",
+            "screen" : "orderMerge:A",
+            "type" : "screenOutput",
+            "value" : "orderForm:merge:A:B:photo1,photo2"
+          }
+        ],
+        "start" : {
+          "form" : "orderMerge:A",
+          "stacks" : {
+            "orders" : [
+              "orderDetail:A"
+            ]
+          },
+          "tab" : "orders"
+        }
+      },
+      "name" : "a merge that completes after it was closed is ignored",
+      "row" : 18
+    },
+    {
+      "expected" : {
+        "tab" : "campaigns"
+      },
+      "input" : {
+        "events" : [
+          {
+            "destination" : "allCampaigns",
+            "type" : "navigate"
+          }
+        ],
+        "start" : {
+          "stacks" : {
+            "campaigns" : [
+              "campaignDetail:C1"
+            ]
+          },
+          "tab" : "dashboard"
+        }
+      },
+      "name" : "all campaigns only selects the tab",
+      "row" : 19
+    },
+    {
+      "expected" : {
+        "opened" : [
+          "campaignDetail:C1"
+        ],
+        "stacks" : {
+          "campaigns" : [
+            "campaignDetail:C1"
+          ]
+        },
+        "tab" : "campaigns"
+      },
+      "input" : {
+        "events" : [
+          {
+            "destination" : "campaignDetail:C1",
+            "type" : "navigate"
+          }
+        ],
+        "start" : {
+          "tab" : "dashboard"
+        }
+      },
+      "name" : "campaign detail selects the campaigns tab",
+      "row" : 20
+    },
+    {
+      "expected" : {
+        "tab" : "campaigns"
+      },
+      "input" : {
+        "events" : [
+          {
+            "destination" : "campaignDetail:C1",
+            "type" : "navigate"
+          }
+        ],
+        "start" : {
+          "stacks" : {
+            "campaigns" : [
+              "campaignDetail:C1"
+            ]
+          },
+          "tab" : "campaigns"
+        }
+      },
+      "name" : "opening the same campaign keeps its detail",
+      "row" : 21
+    },
+    {
+      "expected" : {
+        "closed" : [
+          "campaignDetail:C1"
+        ],
+        "opened" : [
+          "campaignDetail:C2"
+        ],
+        "stacks" : {
+          "campaigns" : [
+            "campaignDetail:C2"
+          ]
+        },
+        "tab" : "campaigns"
+      },
+      "input" : {
+        "events" : [
+          {
+            "destination" : "campaignDetail:C2",
+            "type" : "navigate"
+          }
+        ],
+        "start" : {
+          "stacks" : {
+            "campaigns" : [
+              "campaignDetail:C1"
+            ]
+          },
+          "tab" : "campaigns"
+        }
+      },
+      "name" : "opening another campaign replaces the detail",
+      "row" : 21
+    },
+    {
+      "expected" : {
+        "closed" : [
+          "campaignDetail:C1"
+        ],
+        "isShowingUnpaidOnly" : true,
+        "opened" : [
+          "campaignDetail:C2"
+        ],
+        "stacks" : {
+          "campaigns" : [
+            "campaignDetail:C2"
+          ]
+        },
+        "tab" : "campaigns"
+      },
+      "input" : {
+        "events" : [
+          {
+            "output" : "unpaidOnlyChanged",
+            "screen" : "campaignDetail:C1",
+            "type" : "screenOutput",
+            "value" : "true"
+          },
+          {
+            "destination" : "campaignDetail:C2",
+            "type" : "navigate"
+          }
+        ],
+        "start" : {
+          "stacks" : {
+            "campaigns" : [
+              "campaignDetail:C1"
+            ]
+          },
+          "tab" : "campaigns"
+        }
+      },
+      "name" : "the next campaign detail keeps showing unpaid orders only",
+      "row" : 22
+    },
+    {
+      "expected" : {
+        "form" : "campaignForm:new",
+        "opened" : [
+          "campaignForm:new"
+        ],
+        "tab" : "campaigns"
+      },
+      "input" : {
+        "events" : [
+          {
+            "destination" : "campaignForm:new",
+            "type" : "navigate"
+          }
+        ],
+        "start" : {
+          "tab" : "dashboard"
+        }
+      },
+      "name" : "a new campaign selects the campaigns tab first",
+      "row" : 23
+    },
+    {
+      "expected" : {
+        "form" : "campaignForm:C1",
+        "opened" : [
+          "campaignForm:C1"
+        ],
+        "tab" : "campaigns"
+      },
+      "input" : {
+        "events" : [
+          {
+            "destination" : "campaignForm:C1",
+            "type" : "navigate"
+          }
+        ],
+        "start" : {
+          "tab" : "dashboard"
+        }
+      },
+      "name" : "editing a campaign selects the campaigns tab first",
+      "row" : 23
+    },
+    {
+      "expected" : {
+        "form" : "campaignForm:C1",
+        "tab" : "campaigns"
+      },
+      "input" : {
+        "events" : [
+          {
+            "destination" : "campaignForm:new",
+            "type" : "navigate"
+          }
+        ],
+        "start" : {
+          "form" : "campaignForm:C1",
+          "stacks" : {
+            "campaigns" : [
+              "campaignDetail:C1"
+            ]
+          },
+          "tab" : "campaigns"
+        }
+      },
+      "name" : "another campaign form is ignored while a form is open",
+      "row" : 24
+    },
+    {
+      "expected" : {
+        "opened" : [
+          "settings"
+        ],
+        "stacks" : {
+          "more" : [
+            "settings"
+          ]
+        },
+        "tab" : "more"
+      },
+      "input" : {
+        "events" : [
+          {
+            "destination" : "settings",
+            "type" : "navigate"
+          }
+        ],
+        "start" : {
+          "tab" : "orders"
+        }
+      },
+      "name" : "settings selects the more tab",
+      "row" : 25
+    },
+    {
+      "expected" : {
+        "closed" : [
+          "customers"
+        ],
+        "opened" : [
+          "settings"
+        ],
+        "stacks" : {
+          "more" : [
+            "settings"
+          ]
+        },
+        "tab" : "more"
+      },
+      "input" : {
+        "events" : [
+          {
+            "destination" : "settings",
+            "type" : "navigate"
+          }
+        ],
+        "start" : {
+          "stacks" : {
+            "more" : [
+              "customers"
+            ]
+          },
+          "tab" : "more"
+        }
+      },
+      "name" : "settings replaces the open tool",
+      "row" : 26
+    },
+    {
+      "expected" : {
+        "tab" : "more"
+      },
+      "input" : {
+        "events" : [
+          {
+            "destination" : "settings",
+            "type" : "navigate"
+          }
+        ],
+        "start" : {
+          "stacks" : {
+            "more" : [
+              "settings"
+            ]
+          },
+          "tab" : "more"
+        }
+      },
+      "name" : "opening settings again keeps it",
+      "row" : 27
+    },
+    {
+      "expected" : {
+        "closed" : [
+          "aboveSettings"
+        ],
+        "stacks" : {
+          "more" : [
+            "settings"
+          ]
+        },
+        "tab" : "more"
+      },
+      "input" : {
+        "events" : [
+          {
+            "destination" : "settings",
+            "type" : "navigate"
+          }
+        ],
+        "start" : {
+          "stacks" : {
+            "more" : [
+              "settings",
+              "aboveSettings"
+            ]
+          },
+          "tab" : "more"
+        }
+      },
+      "name" : "opening settings again closes the screen above it",
+      "row" : 27
+    },
+    {
+      "expected" : {
+        "opened" : [
+          "migrationStatus"
+        ],
+        "stacks" : {
+          "more" : [
+            "settings",
+            "migrationStatus"
+          ]
+        },
+        "tab" : "more"
+      },
+      "input" : {
+        "events" : [
+          {
+            "destination" : "migrationStatus",
+            "type" : "navigate"
+          }
+        ],
+        "start" : {
+          "stacks" : {
+            "more" : [
+              "settings"
+            ]
+          },
+          "tab" : "more"
+        }
+      },
+      "name" : "migration status opens above settings",
+      "platforms" : [
+        "ios"
+      ],
+      "row" : 28
+    },
+    {
+      "expected" : {
+        "closed" : [
+          "customers"
+        ],
+        "opened" : [
+          "customers"
+        ],
+        "tab" : "more"
+      },
+      "input" : {
+        "events" : [
+          {
+            "screen" : "customers",
+            "type" : "openTool"
+          },
+          {
+            "type" : "back"
+          }
+        ],
+        "start" : {
+          "tab" : "more"
+        }
+      },
+      "name" : "a tool is created once and closed once",
+      "row" : 29
+    },
+    {
+      "expected" : {
+        "closed" : [
+          "orderDetail:A"
+        ],
+        "stacks" : {
+          "orders" : []
+        },
+        "tab" : "orders"
+      },
+      "input" : {
+        "events" : [
+          {
+            "results" : [
+              [
+                "B"
+              ]
+            ],
+            "type" : "listFiltersChanged"
+          }
+        ],
+        "start" : {
+          "listedOrders" : [
+            "A",
+            "B"
+          ],
+          "stacks" : {
+            "orders" : [
+              "orderDetail:A"
+            ]
+          },
+          "tab" : "orders"
+        }
+      },
+      "name" : "changing the filters closes a detail that is not listed",
+      "row" : 30
+    },
+    {
+      "expected" : {
+        "tab" : "orders"
+      },
+      "input" : {
+        "events" : [
+          {
+            "results" : [
+              [
+                "A"
+              ]
+            ],
+            "type" : "listFiltersChanged"
+          }
+        ],
+        "start" : {
+          "listedOrders" : [
+            "A",
+            "B"
+          ],
+          "stacks" : {
+            "orders" : [
+              "orderDetail:A"
+            ]
+          },
+          "tab" : "orders"
+        }
+      },
+      "name" : "changing the filters keeps a detail that is still listed",
+      "row" : 30
+    },
+    {
+      "expected" : {
+        "closed" : [
+          "orderDetail:A"
+        ],
+        "stacks" : {
+          "orders" : []
+        },
+        "tab" : "orders"
+      },
+      "input" : {
+        "events" : [
+          {
+            "results" : [
+              [
+                "B"
+              ]
+            ],
+            "type" : "listFiltersChanged"
+          },
+          {
+            "results" : [
+              [
+                "A",
+                "B"
+              ]
+            ],
+            "type" : "listFiltersChanged"
+          }
+        ],
+        "start" : {
+          "listedOrders" : [
+            "A",
+            "B"
+          ],
+          "stacks" : {
+            "orders" : [
+              "orderDetail:A"
+            ]
+          },
+          "tab" : "orders"
+        }
+      },
+      "name" : "clearing the filters does not bring a closed detail back",
+      "row" : 30
+    },
+    {
+      "expected" : {
+        "tab" : "orders"
+      },
+      "input" : {
+        "events" : [
+          {
+            "results" : [
+              [
+                "B"
+              ],
+              [
+                "A",
+                "B"
+              ]
+            ],
+            "type" : "listFiltersChanged"
+          }
+        ],
+        "start" : {
+          "listedOrders" : [
+            "A",
+            "B"
+          ],
+          "stacks" : {
+            "orders" : [
+              "orderDetail:A"
+            ]
+          },
+          "tab" : "orders"
+        }
+      },
+      "name" : "changing the filters back in the same turn keeps the detail",
+      "row" : 30
+    },
+    {
+      "expected" : {
+        "tab" : "orders"
+      },
+      "input" : {
+        "events" : [
+          {
+            "listedOrders" : [
+              "B"
+            ],
+            "type" : "listContentChanged"
+          }
+        ],
+        "start" : {
+          "listedOrders" : [
+            "A",
+            "B"
+          ],
+          "stacks" : {
+            "orders" : [
+              "orderDetail:A"
+            ]
+          },
+          "tab" : "orders"
+        }
+      },
+      "name" : "an order that no longer matches the filters keeps its detail",
+      "row" : 31
+    },
+    {
+      "expected" : {
+        "closed" : [
+          "orderDetail:A"
+        ],
+        "stacks" : {
+          "orders" : []
+        },
+        "tab" : "orders"
+      },
+      "input" : {
+        "events" : [
+          {
+            "orders" : [
+              "A"
+            ],
+            "type" : "datePeriodExcluded"
+          }
+        ],
+        "start" : {
+          "listedOrders" : [
+            "A",
+            "B"
+          ],
+          "stacks" : {
+            "orders" : [
+              "orderDetail:A"
+            ]
+          },
+          "tab" : "orders"
+        }
+      },
+      "name" : "a new day closes the detail of an excluded order",
+      "row" : 32
+    },
+    {
+      "expected" : {
+        "tab" : "orders"
+      },
+      "input" : {
+        "events" : [
+          {
+            "orders" : [
+              "B"
+            ],
+            "type" : "datePeriodExcluded"
+          }
+        ],
+        "start" : {
+          "listedOrders" : [
+            "A",
+            "B"
+          ],
+          "stacks" : {
+            "orders" : [
+              "orderDetail:A"
+            ]
+          },
+          "tab" : "orders"
+        }
+      },
+      "name" : "a new day keeps the detail of another order",
+      "row" : 32
+    },
+    {
+      "expected" : {
+        "closed" : [
+          "orderDetail:A",
+          "orderForm:existing:A"
+        ],
+        "stacks" : {
+          "orders" : []
+        },
+        "tab" : "orders"
+      },
+      "input" : {
+        "events" : [
+          {
+            "orders" : [
+              "A"
+            ],
+            "type" : "orderRemoved"
+          }
+        ],
+        "start" : {
+          "form" : "orderForm:existing:A",
+          "stacks" : {
+            "orders" : [
+              "orderDetail:A"
+            ]
+          },
+          "tab" : "orders"
+        }
+      },
+      "name" : "deleting an order closes its detail and form",
+      "row" : 33
+    },
+    {
+      "expected" : {
+        "closed" : [
+          "orderDetail:A"
+        ],
+        "form" : "orderForm:new",
+        "stacks" : {
+          "orders" : []
+        },
+        "tab" : "orders"
+      },
+      "input" : {
+        "events" : [
+          {
+            "orders" : [
+              "A"
+            ],
+            "type" : "orderRemoved"
+          }
+        ],
+        "start" : {
+          "form" : "orderForm:new",
+          "stacks" : {
+            "orders" : [
+              "orderDetail:A"
+            ]
+          },
+          "tab" : "orders"
+        }
+      },
+      "name" : "deleting an order keeps the form of a new order",
+      "row" : 33
+    },
+    {
+      "expected" : {
+        "tab" : "orders"
+      },
+      "input" : {
+        "events" : [
+          {
+            "orders" : [
+              "B"
+            ],
+            "type" : "orderRemoved"
+          }
+        ],
+        "start" : {
+          "stacks" : {
+            "orders" : [
+              "orderDetail:A"
+            ]
+          },
+          "tab" : "orders"
+        }
+      },
+      "name" : "deleting another order keeps the detail",
+      "row" : 34
+    },
+    {
+      "expected" : {
+        "closed" : [
+          "orderDetail:A"
+        ],
+        "opened" : [
+          "orderDetail:B"
+        ],
+        "stacks" : {
+          "orders" : [
+            "orderDetail:B"
+          ]
+        },
+        "tab" : "orders"
+      },
+      "input" : {
+        "events" : [
+          {
+            "destination" : "orderDetail:B",
+            "type" : "navigate"
+          },
+          {
+            "output" : "closeRequested",
+            "screen" : "orderDetail:A",
+            "type" : "screenOutput"
+          }
+        ],
+        "start" : {
+          "stacks" : {
+            "orders" : [
+              "orderDetail:A"
+            ]
+          },
+          "tab" : "orders"
+        }
+      },
+      "name" : "a close request from a replaced detail is ignored",
+      "row" : 35
+    },
+    {
+      "expected" : {
+        "closed" : [
+          "orderDetail:A"
+        ],
+        "closedDetailNotice" : "removedElsewhere",
+        "stacks" : {
+          "orders" : []
+        },
+        "tab" : "orders"
+      },
+      "input" : {
+        "events" : [
+          {
+            "output" : "noticeRaised",
+            "screen" : "orderDetail:A",
+            "type" : "screenOutput",
+            "value" : "removedElsewhere"
+          },
+          {
+            "output" : "closeRequested",
+            "screen" : "orderDetail:A",
+            "type" : "screenOutput"
+          }
+        ],
+        "start" : {
+          "stacks" : {
+            "orders" : [
+              "orderDetail:A"
+            ]
+          },
+          "tab" : "orders"
+        }
+      },
+      "name" : "a detail that closes itself leaves its reason",
+      "row" : 36
+    },
+    {
+      "expected" : {
+        "closed" : [
+          "orderDetail:A",
+          "orderDetail:B"
+        ],
+        "closedDetailNotice" : "removedElsewhere",
+        "opened" : [
+          "orderDetail:B"
+        ],
+        "stacks" : {
+          "orders" : []
+        },
+        "tab" : "orders"
+      },
+      "input" : {
+        "events" : [
+          {
+            "output" : "noticeRaised",
+            "screen" : "orderDetail:A",
+            "type" : "screenOutput",
+            "value" : "removedElsewhere"
+          },
+          {
+            "output" : "closeRequested",
+            "screen" : "orderDetail:A",
+            "type" : "screenOutput"
+          },
+          {
+            "destination" : "orderDetail:B",
+            "type" : "navigate"
+          },
+          {
+            "output" : "noticeRaised",
+            "screen" : "orderDetail:B",
+            "type" : "screenOutput",
+            "value" : "changedElsewhere"
+          },
+          {
+            "output" : "closeRequested",
+            "screen" : "orderDetail:B",
+            "type" : "screenOutput"
+          }
+        ],
+        "start" : {
+          "stacks" : {
+            "orders" : [
+              "orderDetail:A"
+            ]
+          },
+          "tab" : "orders"
+        }
+      },
+      "name" : "a reason that was not seen is not replaced",
+      "row" : 36
+    },
+    {
+      "expected" : {
+        "closed" : [
+          "orderDetail:A"
+        ],
+        "stacks" : {
+          "orders" : []
+        },
+        "tab" : "orders"
+      },
+      "input" : {
+        "events" : [
+          {
+            "output" : "noticeRaised",
+            "screen" : "orderDetail:A",
+            "type" : "screenOutput",
+            "value" : "removedElsewhere"
+          },
+          {
+            "output" : "closeRequested",
+            "screen" : "orderDetail:A",
+            "type" : "screenOutput"
+          },
+          {
+            "type" : "acknowledgeNotice"
+          }
+        ],
+        "start" : {
+          "stacks" : {
+            "orders" : [
+              "orderDetail:A"
+            ]
+          },
+          "tab" : "orders"
+        }
+      },
+      "name" : "a reason that was seen is not shown again",
+      "row" : 36
+    },
+    {
+      "expected" : {
+        "closed" : [
+          "orderDetail:A"
+        ],
+        "closedDetailNotice" : "changedElsewhere",
+        "opened" : [
+          "orderDetail:B"
+        ],
+        "stacks" : {
+          "orders" : [
+            "orderDetail:B"
+          ]
+        },
+        "tab" : "orders"
+      },
+      "input" : {
+        "events" : [
+          {
+            "isTaken" : false,
+            "output" : "noticeRaised",
+            "screen" : "orderDetail:A",
+            "type" : "screenOutput",
+            "value" : "changedElsewhere"
+          },
+          {
+            "destination" : "orderDetail:B",
+            "type" : "navigate"
+          }
+        ],
+        "start" : {
+          "stacks" : {
+            "orders" : [
+              "orderDetail:A"
+            ]
+          },
+          "tab" : "orders"
+        }
+      },
+      "name" : "an output that was not taken is handled once when its screen closes",
+      "row" : 37
+    },
+    {
+      "expected" : {
+        "tab" : "dashboard",
+        "tabVisibility" : [
+          "orders:hidden",
+          "campaigns:hidden",
+          "insights:hidden"
+        ]
+      },
+      "input" : {
+        "events" : [],
+        "start" : {
+          "tab" : "dashboard"
+        }
+      },
+      "name" : "only the selected tab is on screen when the stores open",
+      "row" : 38
+    },
+    {
+      "expected" : {
+        "tab" : "campaigns",
+        "tabVisibility" : [
+          "dashboard:hidden",
+          "orders:hidden",
+          "insights:hidden"
+        ]
+      },
+      "input" : {
+        "events" : [],
+        "start" : {
+          "tab" : "campaigns"
+        }
+      },
+      "name" : "a restored tab is on screen when the stores open",
+      "row" : 38
+    },
+    {
+      "expected" : {
+        "tab" : "dashboard",
+        "tabVisibility" : [
+          "orders:hidden",
+          "campaigns:hidden",
+          "insights:hidden",
+          "dashboard:hidden",
+          "orders:visible",
+          "orders:hidden",
+          "insights:visible",
+          "insights:hidden",
+          "dashboard:visible"
+        ]
+      },
+      "input" : {
+        "events" : [
+          {
+            "tab" : "orders",
+            "type" : "selectTab"
+          },
+          {
+            "tab" : "orders",
+            "type" : "selectTab"
+          },
+          {
+            "tab" : "insights",
+            "type" : "selectTab"
+          },
+          {
+            "tab" : "more",
+            "type" : "selectTab"
+          },
+          {
+            "tab" : "dashboard",
+            "type" : "selectTab"
+          }
+        ],
+        "start" : {
+          "tab" : "dashboard"
+        }
+      },
+      "name" : "the tab that is left is told before the tab that is shown",
+      "row" : 38
+    },
+    {
+      "expected" : {
+        "opened" : [
+          "orderDetail:A"
+        ],
+        "stacks" : {
+          "orders" : [
+            "orderDetail:A"
+          ]
+        },
+        "tab" : "orders",
+        "tabVisibility" : [
+          "orders:hidden",
+          "campaigns:hidden",
+          "insights:hidden",
+          "dashboard:hidden",
+          "orders:visible"
+        ]
+      },
+      "input" : {
+        "events" : [
+          {
+            "destination" : "orderDetail:A",
+            "type" : "navigate"
+          }
+        ],
+        "start" : {
+          "tab" : "dashboard"
+        }
+      },
+      "name" : "a destination in another tab changes which tab is on screen",
+      "row" : 38
+    },
+    {
+      "expected" : {
+        "form" : "orderForm:existing:A",
+        "tab" : "orders"
+      },
+      "input" : {
+        "events" : [
+          {
+            "destination" : "orderDetail:B",
+            "type" : "navigate"
+          }
+        ],
+        "start" : {
+          "form" : "orderForm:existing:A",
+          "stacks" : {
+            "orders" : [
+              "orderDetail:A"
+            ]
+          },
+          "tab" : "orders"
+        }
+      },
+      "name" : "an open form ignores a request for another order; iOS replaces the detail below it",
+      "platforms" : [
+        "android"
+      ],
+      "row" : 39
+    },
+    {
+      "expected" : {
+        "form" : "campaignForm:C1",
+        "tab" : "campaigns"
+      },
+      "input" : {
+        "events" : [
+          {
+            "destination" : "campaignDetail:C2",
+            "type" : "navigate"
+          }
+        ],
+        "start" : {
+          "form" : "campaignForm:C1",
+          "stacks" : {
+            "campaigns" : [
+              "campaignDetail:C1"
+            ]
+          },
+          "tab" : "campaigns"
+        }
+      },
+      "name" : "an open form ignores a request for another campaign; iOS replaces the detail below it",
+      "platforms" : [
+        "android"
+      ],
+      "row" : 39
+    }
+  ],
+  "formatVersion" : 1,
+  "subject" : "navigation-cases"
+}

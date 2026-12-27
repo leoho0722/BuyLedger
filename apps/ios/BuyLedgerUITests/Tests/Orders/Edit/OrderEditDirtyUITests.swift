@@ -17,6 +17,8 @@ final class OrderEditDirtyUITests: BLUITestCase {
     private let draftCustomerName = "草稿客戶"
 
     // spectra-scenario: sheet-dismissal-safeguard / Presentation state does not make the sheet dirty
+    // spectra-scenario: sheet-nested-presentation / Selecting from the order editor pushes instead of stacking a sheet
+    // spectra-scenario: sheet-nested-presentation / Cancel closes the order editor after returning from a picker
     /// 驗證未修改表單時開啟來源選擇器再返回，按取消會直接關閉表單並回到清單
     ///
     /// - Throws: 必要的 UI 操作或返回表單前置不成立時丟出 UITestError.stopped

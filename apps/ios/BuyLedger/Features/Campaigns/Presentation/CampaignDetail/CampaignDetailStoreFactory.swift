@@ -15,7 +15,7 @@ struct CampaignDetailStoreFactory: Sendable {
 
     /// 建立一個新的 handle，Store 建立時就開始讀取開團與訂單
     ///
-    /// - Parameter request: 要顯示的開團與初始的篩選
+    /// - Parameter request: 所在的視窗、要顯示的開團與初始的篩選
     /// - Returns: 新的 handle，由移除元素的父層關閉
     var make: Make
 }
@@ -26,6 +26,9 @@ extension CampaignDetailStoreFactory {
 
     /// 建立 Store 時決定的內容
     struct Request: Equatable, Sendable {
+
+        /// 詳情所在視窗的識別值，和同一個視窗的清單相同
+        let windowID: String
 
         /// 要顯示詳情的開團識別值
         let campaignID: Campaign.ID
@@ -90,6 +93,7 @@ extension CampaignDetailStoreFactory {
             SharedStoreHandle(
                 source: Self.source(
                     of: environment.object.makeCampaignDetailStore(
+                        windowId: request.windowID,
                         campaignId: request.campaignID,
                         isShowingUnpaidOnly: request.isShowingUnpaidOnly
                     ),

@@ -433,6 +433,7 @@ final class LookupManagementUITests: BLUITestCase {
         }
     }
 
+    // spectra-scenario: navigation-path-integrity / Lookup management presents one sheet
     /// 驗證改名表單輸入後旋轉，再續輸入的草稿仍保留在同一欄，且旋轉前後只有一個 sheet
     ///
     /// - Throws: 改名表單未就緒、旋轉失敗或欄位失去焦點時丟出測試錯誤
@@ -476,6 +477,7 @@ final class LookupManagementUITests: BLUITestCase {
     }
 
     // spectra-scenario: ui-test-element-identity / A custom alert button is located by its identifier
+    // spectra-scenario: navigation-path-integrity / Lookup management presents one sheet
     // spectra-scenario: ui-test-element-identity / Alert buttons are addressable
     /// 驗證新增表單有未儲存內容時，捨棄確認選繼續編輯後草稿保留且仍為單層 sheet
     ///

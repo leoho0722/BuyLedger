@@ -32,7 +32,7 @@ struct BLPhotoViewer: View {
     /// 目前縮放倍率；大於 1 時停用換頁並改用平移
     @State private var zoomScale: CGFloat = 1
 
-    /// 要檢視的照片集合 (依儲存順序)
+    /// 要檢視的照片集合 (依儲存順序)；無法解碼的那一頁顯示說明，仍計入張數
     private let photos: [Data]
 
     // MARK: - Init
@@ -83,12 +83,12 @@ private extension BLPhotoViewer {
         }
     }
 
-    /// 顯示單頁影像或 placeholder
+    /// 顯示單頁影像，無法解碼時顯示說明
     ///
     /// - Parameters:
     ///   - data: 該頁的影像 data
     ///   - index: 該頁照片的序位
-    /// - Returns: 對應照片或 placeholder 的畫面內容
+    /// - Returns: 對應照片或說明的畫面內容
     @ViewBuilder
     func photoPage(data: Data, index: Int) -> some View {
         if let image = Image(photoData: data) {
@@ -115,12 +115,19 @@ private extension BLPhotoViewer {
                 .accessibilityLabel("orders.edit.label.orderPhotos")
                 .accessibilityIdentifier(BLAccessibilityID.PhotoViewer.image(index: index))
         } else {
-            Image(systemName: "photo")
-                // 保持一般字重，避免 placeholder 圖示過粗
-                .font(BLTypographyStyle.largeTitle.font)
-                .foregroundStyle(.blSecondaryLabel)
-                .accessibilityLabel("common.ui.label.photoUnavailable")
+            unavailablePage
         }
+    }
+
+    /// 照片無法顯示時的說明，朗讀成一個元素
+    var unavailablePage: some View {
+        ContentUnavailableView {
+            Label("common.ui.label.photoUnavailable", systemImage: "photo")
+        } description: {
+            Text("common.ui.message.photoFileUnavailable")
+                .foregroundStyle(.blSecondaryLabel)
+        }
+        .accessibilityElement(children: .combine)
     }
 }
 

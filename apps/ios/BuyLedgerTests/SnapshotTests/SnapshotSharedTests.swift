@@ -12,7 +12,8 @@ import UIKit
 
 @testable import BuyLedger
 
-/// `BLBarChart`、`PersistenceFailureView`、`PaymentMethodEditorSheet` 與 `AISummaryView` 的快照測試，涵蓋共用元件
+/// `BLBarChart`、`BLPhotoViewer`、`PersistenceFailureView`、`PaymentMethodEditorSheet` 與
+/// `AISummaryView` 的快照測試，涵蓋共用元件
 @MainActor
 struct SnapshotSharedTests {
 
@@ -48,6 +49,34 @@ struct SnapshotSharedTests {
 
         // Then
         assertSnapshot(of: view, as: .image)
+    }
+
+    // spectra-scenario: order-photo-attachments / Viewing a missing photo
+    /// 驗證開啟讀不到的第二張照片時，標題是 2/2，畫面顯示圖示與檔案不在或毀損的說明，畫面符合基準圖
+    ///
+    /// - Parameter variant: 要驗證的外觀
+    @Test("照片檢視器說明讀不到的照片", arguments: PhotoViewerAppearanceVariant.allCases)
+    func blPhotoViewer_照片讀不到_顯示說明(variant: PhotoViewerAppearanceVariant) {
+        // Given
+        let photos = [Data(), Data()]
+
+        // When
+        let view = NavigationStack {
+            BLPhotoViewer(photos: photos, initialIndex: 1)
+        }
+            .environment(\.locale, AppLanguage.traditionalChinese.locale)
+            .environment(\.colorScheme, variant.colorScheme)
+            .frame(width: 393, height: 852)
+
+        // Then
+        assertSnapshot(
+            of: view,
+            as: .image(
+                drawHierarchyInKeyWindow: true,
+                traits: UITraitCollection(userInterfaceStyle: variant.interfaceStyle)
+            ),
+            named: variant.rawValue
+        )
     }
 
     /// 驗證資料無法開啟時，阻斷畫面顯示說明文字與「改用空白資料庫繼續」按鈕，畫面符合基準圖
@@ -254,6 +283,26 @@ struct SnapshotSharedTests {
 // MARK: - Nested Types
 
 extension SnapshotSharedTests {
+
+    /// 照片檢視器要驗證的外觀
+    enum PhotoViewerAppearanceVariant: String, CaseIterable, Sendable {
+
+        /// 淺色外觀
+        case light
+
+        /// 深色外觀
+        case dark
+
+        /// 顏色的外觀
+        var colorScheme: ColorScheme {
+            self == .dark ? .dark : .light
+        }
+
+        /// 解析動態色彩時使用的外觀
+        var interfaceStyle: UIUserInterfaceStyle {
+            self == .dark ? .dark : .light
+        }
+    }
 
     /// AI 總結要驗證的外觀與字級
     enum AISummaryAppearanceVariant: String, CaseIterable, Sendable {

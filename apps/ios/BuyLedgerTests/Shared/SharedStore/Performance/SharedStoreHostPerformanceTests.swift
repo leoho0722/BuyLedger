@@ -690,7 +690,7 @@ private extension SharedStoreHostPerformanceTests {
         _ isExpected: ([CustomerSummary]) -> Bool
     ) async -> [CustomerSummary] {
         for await viewState in Observations({ host.viewState }) {
-            if case .loaded(let customers) = viewState.content, isExpected(customers) {
+            if case .loaded(let customers, _) = viewState.content, isExpected(customers) {
                 return customers
             }
         }

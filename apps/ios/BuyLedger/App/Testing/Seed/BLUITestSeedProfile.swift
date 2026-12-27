@@ -36,6 +36,9 @@ enum BLUITestSeedProfile: String, CaseIterable, Equatable, Sendable {
     /// 3 筆可合併的訂單，供合併流程測試
     case mergeCandidates
 
+    /// 2 筆可合併的訂單，照片合計超過一筆訂單的上限，供挑選照片的步驟測試
+    case mergePhotos
+
     /// 1 筆含 5 張照片的訂單，供照片上限測試
     case photos
 
@@ -82,6 +85,9 @@ extension BLUITestSeedProfile {
 
         case .mergeCandidates:
             .MERGE_CANDIDATES
+
+        case .mergePhotos:
+            .MERGE_PHOTOS
 
         case .photos:
             .PHOTOS

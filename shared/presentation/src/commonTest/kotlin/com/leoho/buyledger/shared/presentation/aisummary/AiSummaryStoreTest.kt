@@ -386,6 +386,7 @@ class AiSummaryStoreTest {
     // spectra-scenario: ai-order-summary / The device does not support app verification
     // spectra-scenario: api-key-handling / The backend issues a type that the app does not know
     // spectra-scenario: api-key-handling / Issuing is paused
+    // spectra-scenario: android-app / The backend cannot be reached and no credential is available
     /** 驗證取得憑證失敗時顯示對應的原因、不送出摘要請求，只有後端不再提供時沒有重試 */
     @Test
     fun send_取得憑證失敗_顯示對應的原因而且不送出請求() {
@@ -425,6 +426,7 @@ class AiSummaryStoreTest {
 
     // spectra-scenario: ai-order-summary / The backend cannot be reached and no credential is in memory
     // spectra-scenario: ai-order-summary / Service or transport error / failure while obtaining the credential
+    // spectra-scenario: android-app / The backend cannot be reached and no credential is available
     /** 驗證等待憑證超過 20 秒時顯示連線問題，而且不送出摘要請求 */
     @Test
     fun send_超過20秒沒有拿到憑證_顯示連線問題() = testSummary {

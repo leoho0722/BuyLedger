@@ -1,6 +1,10 @@
 package com.leoho.buyledger.shared.bridge
 
+import com.leoho.buyledger.shared.capabilities.AppLaunchPreparer
 import com.leoho.buyledger.shared.capabilities.BackendAiService
+import com.leoho.buyledger.shared.capabilities.LaunchReadiness
+import com.leoho.buyledger.shared.capabilities.LaunchReadinessEmitter
+import com.leoho.buyledger.shared.capabilities.LegacyDataState
 import com.leoho.buyledger.shared.coremodel.LedgerOrder
 import com.leoho.buyledger.shared.coremodel.LocalizedStandardNameCollator
 import com.leoho.buyledger.shared.coremodel.NameCollator
@@ -17,6 +21,8 @@ import com.leoho.buyledger.shared.presentation.Next
 import com.leoho.buyledger.shared.presentation.Reducer
 import com.leoho.buyledger.shared.presentation.Store
 import com.leoho.buyledger.shared.presentation.StoreFaultKind
+import com.leoho.buyledger.shared.presentation.lookups.management.LookupManagementKind
+import com.leoho.buyledger.shared.presentation.orderedit.OrderEditSeed
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -28,6 +34,7 @@ import kotlin.test.assertTrue
 import kotlinx.cinterop.ExperimentalForeignApi
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.job
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.runTest
@@ -170,6 +177,55 @@ class SharedEntryPointsTest {
         assertNotSame(sessions.first(), sessions.last())
     }
 
+    // spectra-scenario: android-app / The iOS entry point
+    // spectra-scenario: kmp-shared-module / Calling every accessor on iOS
+    /** 驗證一個環境的每個取得函式都建得起物件，每個畫面的 Store 都能建立與關閉，而且沒有回報程式錯誤 */
+    @Test
+    fun makeSharedEnvironment_每個取得函式_都能建立物件() = runTest {
+        // Given
+        val reporter = RecordingStoreFaultReporter()
+        val environment = makeSharedEnvironment(makeConfiguration(), makeBindings(reporter))
+
+        // When
+        environment.run {
+            clock()
+            migrationLedger()
+            ledgerReset()
+            makeLegacyImportSession()
+            orderLedger()
+            campaignLedger()
+            lookupLedger()
+            currencyLedger()
+            ledgerInspector()
+            primarySwitchJournal()
+            photoNormalizationSpec()
+            photoStagingDirectory()
+            makeCustomersStore().close()
+            makeAiSummaryStore(prompt = "摘要", providerId = "anthropic", chosenModel = "model").close()
+            makeSettingsStore(appVersion = "3.0.0 (1)", legacyData = LegacyDataState.IMPORTED).close()
+            makeDashboardStore().close()
+            makeInsightsStore().close()
+            makeFxStore().close()
+            makeQuoteStore().close()
+            LookupManagementKind.entries.forEach { makeLookupManagementStore(it).close() }
+            makePaymentMethodManagementStore().close()
+            makeFeeItemManagementStore().close()
+            makeOrderSourceManagementStore().close()
+            makeCampaignListStore(windowId = "window").close()
+            makeCampaignDetailStore(windowId = "window", campaignId = "campaign", isShowingUnpaidOnly = false).close()
+            makeCampaignEditFormStore(windowId = "window", campaignId = null).close()
+            makeAppSessionStore(PreparingLaunchPreparer).close()
+            makeOrderListStore().close()
+            makeOrderDetailStore(orderId = "order").close()
+            makeOrderMergeStore(primaryId = "order").close()
+            makeOrderEditStore(OrderEditSeed.Existing("order")).close()
+            close()
+        }
+
+        // Then
+        assertEquals(emptyList(), reporter.kinds.filter { it.isProgrammingError })
+    }
+
     /** 驗證後端的 AI 能力是 App 傳入的實作 */
     @Test
     fun iosPlatformModule_後端AI能力_取得App傳入的實作() {
@@ -219,6 +275,32 @@ class SharedEntryPointsTest {
         assertSame(runtimes.first(), environments.first().storeRuntime())
         assertNotSame(runtimes.first(), runtimes.last())
     }
+}
+
+/** 一直停在準備中的啟動準備 */
+private object PreparingLaunchPreparer : AppLaunchPreparer {
+
+    /**
+     * 回報還在判斷
+     *
+     * @return 準備中的結果
+     */
+    override fun currentReadiness(): LaunchReadiness = LaunchReadiness.Preparing(isUpdatingData = false)
+
+    /**
+     * 不送出任何結果，等到被取消
+     *
+     * @param emitter 不使用
+     */
+    override suspend fun observe(emitter: LaunchReadinessEmitter): Unit = awaitCancellation()
+
+    /**
+     * 沒有可執行的處置
+     *
+     * @param resolutionCode 不使用
+     * @param explanation 不使用
+     */
+    override suspend fun resolve(resolutionCode: String, explanation: String) = Unit
 }
 
 /** 處理意圖一定丟出例外的 reducer */

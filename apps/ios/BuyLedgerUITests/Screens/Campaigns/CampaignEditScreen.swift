@@ -84,6 +84,17 @@ extension CampaignEditScreen {
         }
     }
 
+    /// 點工具列的取消，沒有未儲存內容的表單會直接關閉
+    ///
+    /// - Parameters:
+    ///   - file: 失敗時回報的檔案位置
+    ///   - line: 失敗時回報的行號
+    /// - Throws: 支援的 UI 操作或等待失敗時丟出測試錯誤
+    func tapCancel(file: StaticString = #filePath, line: UInt = #line) throws(UITestError) {
+        let button = app.buttons[BLAccessibilityID.CampaignEdit.cancelButton]
+        try button.tapAfterWaiting(in: app, file: file, line: line)
+    }
+
     /// 以 return 收起名稱欄鍵盤並確認焦點解除
     ///
     /// - Parameters:

@@ -11,7 +11,7 @@ import org.koin.core.module.Module
 import org.koin.core.qualifier.named
 import org.koin.dsl.module
 
-/** 和環境同壽命的背景工作執行的範圍，例如帳本查詢的讀取；`SharedEnvironment.close()` 以它停止這些工作 */
+/** 和環境同壽命的背景工作執行的範圍，例如帳本查詢的讀取；[closeSharedObjects] 以它停止這些工作 */
 internal val environmentScope = named("environmentScope")
 
 /**

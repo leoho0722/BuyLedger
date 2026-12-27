@@ -176,15 +176,18 @@ private fun selecting(model: OrderEditModel, change: (OrderEditSession) -> Order
 }
 
 /**
- * 結束一批照片的處理並加入照片；超過上限或表單已經結束時要求刪除暫存檔
+ * 結束一批照片的處理並加入照片；超過上限或表單已經結束時刪除暫存檔
  *
  * 照片處理完之前不能儲存，所以存檔途中與衝突時不應該收到照片；仍然收到時一樣加入，存檔沒有成功時照片還在
  *
  * @param model 目前的資料
  * @param intent 挑選結果
- * @return 加入後的結果與要刪除的暫存檔
+ * @return 加入後的結果與刪除暫存檔的副作用
  */
-private fun importPhotos(model: OrderEditModel, intent: OrderEditIntent.PhotosImported): OrderEditStep {
+private fun OrderEditDependencies.importPhotos(
+    model: OrderEditModel,
+    intent: OrderEditIntent.PhotosImported,
+): OrderEditStep {
     val finished = if (model.isImportingPhotos) {
         model.copy(importingBatchCount = model.importingBatchCount - 1)
     } else {
@@ -194,7 +197,7 @@ private fun importPhotos(model: OrderEditModel, intent: OrderEditIntent.PhotosIm
     val isSaving = model.phase == OrderEditPhase.Saving
     val acceptsPhotos = isSaving || model.phase == OrderEditPhase.Editing || model.phase is OrderEditPhase.Conflict
     if (session == null || !acceptsPhotos) {
-        return OrderEditStep(finished, outputs = discardedPhotos(intent.photos.map { it.path }))
+        return OrderEditStep(finished, effects = discardPhotos(intent.photos.map { it.path }))
     }
     val change = session.importing(intent.photos)
     val unsaved = if (isSaving) change.session.input.stagedPaths - session.input.stagedPaths.toSet() else emptyList()
@@ -204,7 +207,7 @@ private fun importPhotos(model: OrderEditModel, intent: OrderEditIntent.PhotosIm
             failedImportCount = intent.failedCount,
             unsavedStagedPaths = finished.unsavedStagedPaths + unsaved,
         ),
-        outputs = discardedPhotos(change.discardedPaths),
+        effects = discardPhotos(change.discardedPaths),
     )
 }
 
@@ -213,11 +216,11 @@ private fun importPhotos(model: OrderEditModel, intent: OrderEditIntent.PhotosIm
  *
  * @param model 目前的資料
  * @param photoId 照片的識別值
- * @return 移除後的結果與要刪除的暫存檔
+ * @return 移除後的結果與刪除暫存檔的副作用
  */
-private fun removePhoto(model: OrderEditModel, photoId: String): OrderEditStep {
+private fun OrderEditDependencies.removePhoto(model: OrderEditModel, photoId: String): OrderEditStep {
     val session = model.session
     if (model.phase != OrderEditPhase.Editing || session == null) return model.unchanged()
     val change = session.removingPhoto(photoId)
-    return OrderEditStep(model.copy(session = change.session), outputs = discardedPhotos(change.discardedPaths))
+    return OrderEditStep(model.copy(session = change.session), effects = discardPhotos(change.discardedPaths))
 }
