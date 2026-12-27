@@ -574,7 +574,7 @@ class LedgerQueryTest {
         assertEquals(CreateDatabaseResult.Created, handle.create(temporary.location))
         // 記憶體的連線不使用目錄
         temporary.delete()
-        val writer = makeLedgerWriter(handle, WriteBackPolicy.NOT_USED, dispatcher)
+        val writer = makeLedgerWriter(handle, dispatcher)
         return QueryLedger(handle, OrderRepository(handle, writer))
     }
 

@@ -99,7 +99,7 @@ private extension OrderEditPhotoThumbnail {
     OrderEditPhotoThumbnail(
         photo: OrderEditPhoto(
             id: "photo-1",
-            reference: OrderPhotoReference(savedPhotoHash: "sample", orderID: nil)
+            reference: OrderPhotoReference(savedPhotoHash: "sample")
         ),
         index: 0,
         loader: .fixed(),

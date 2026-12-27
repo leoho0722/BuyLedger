@@ -21,6 +21,7 @@ import com.leoho.buyledger.shared.presentation.StoreRuntime
 import com.leoho.buyledger.shared.presentation.StoreTester
 import com.leoho.buyledger.shared.presentation.lookups.FakeLookupEdits
 import com.leoho.buyledger.shared.presentation.lookups.LookupFormProblem
+import com.leoho.buyledger.shared.presentation.lookups.LookupNotice
 import com.leoho.buyledger.shared.presentation.lookups.emptyLookupAddForm
 import com.leoho.buyledger.shared.presentation.makeTestRuntime
 import com.leoho.buyledger.shared.presentation.testStore
@@ -262,8 +263,8 @@ class PaymentMethodManagementStoreTest {
         send(PaymentMethodManagementIntent.EditTapped("信用卡"))
 
         // Then
-        receive(FormLoaded("信用卡", read(LookupCatalog()))) {
-            copy(notice = PaymentMethodManagementNotice.REMOVED_ELSEWHERE)
+        receive(EditCatalogReceived("信用卡", read(LookupCatalog()))) {
+            copy(notice = LookupNotice.REMOVED_ELSEWHERE)
         }
         send(PaymentMethodManagementIntent.NoticeDismissed) { copy(notice = null) }
     }
@@ -279,7 +280,7 @@ class PaymentMethodManagementStoreTest {
         send(PaymentMethodManagementIntent.EditTapped("信用卡"))
 
         // Then
-        receive(FormLoaded("信用卡", failed)) { copy(notice = PaymentMethodManagementNotice.OPEN_FAILED) }
+        receive(EditCatalogReceived("信用卡", failed)) { copy(notice = LookupNotice.OPEN_FAILED) }
         expectFault(StoreFaultKind.LOAD_FAILED)
     }
 
@@ -314,7 +315,7 @@ class PaymentMethodManagementStoreTest {
         gate.complete(Unit)
 
         // Then
-        receive(FormLoaded("匯款", read(catalog))) { copy(form = editing(transfer)) }
+        receive(EditCatalogReceived("匯款", read(catalog))) { copy(form = editing(transfer)) }
     }
 
     // spectra-scenario: condition-readability / Payment flags are compared as one value
@@ -385,11 +386,13 @@ class PaymentMethodManagementStoreTest {
                 send(PaymentMethodManagementIntent.BankTransferChanged(true)) { copy(form = typed(false)) }
             }
             send(PaymentMethodManagementIntent.SaveTapped) { copy(form = typed(true)) }
-            receive(CorrectionRequired(2)) { copy(form = typed(false), correction = PaymentMethodCorrection(2)) }
+            receive(CorrectionRequired(2)) {
+                copy(form = typed(false).withEdit { it.copy(correction = PaymentMethodCorrection(2)) })
+            }
             assertCalls(counted("信用卡"))
 
             // When
-            send(PaymentMethodManagementIntent.CorrectionConfirmed) { copy(form = typed(true), correction = null) }
+            send(PaymentMethodManagementIntent.CorrectionConfirmed) { copy(form = typed(true)) }
             send(PaymentMethodManagementIntent.CorrectionConfirmed)
             send(PaymentMethodManagementIntent.CancelTapped)
 
@@ -410,7 +413,9 @@ class PaymentMethodManagementStoreTest {
         requireConfirmation()
 
         // When
-        send(PaymentMethodManagementIntent.CorrectionCancelled) { copy(correction = null) }
+        send(PaymentMethodManagementIntent.CorrectionCancelled) {
+            copy(form = editing(creditCard, isCardless = true))
+        }
         send(PaymentMethodManagementIntent.CorrectionConfirmed)
 
         // Then
@@ -419,7 +424,7 @@ class PaymentMethodManagementStoreTest {
             copy(form = editing(creditCard, isCardless = true, isSaving = true))
         }
         receive(CorrectionRequired(2)) {
-            copy(form = editing(creditCard, isCardless = true), correction = PaymentMethodCorrection(2))
+            copy(form = editing(creditCard, isCardless = true, affectedOrderCount = 2))
         }
     }
 
@@ -498,7 +503,7 @@ class PaymentMethodManagementStoreTest {
         edits.paymentMethodResult = PersistenceResult.Failure(failure)
         requireConfirmation()
         send(PaymentMethodManagementIntent.CorrectionConfirmed) {
-            copy(form = editing(creditCard, isCardless = true, isSaving = true), correction = null)
+            copy(form = editing(creditCard, isCardless = true, isSaving = true))
         }
 
         // When
@@ -511,7 +516,7 @@ class PaymentMethodManagementStoreTest {
             copy(form = editing(creditCard, isCardless = true, isSaving = true))
         }
         receive(CorrectionRequired(2)) {
-            copy(form = editing(creditCard, isCardless = true), correction = PaymentMethodCorrection(2))
+            copy(form = editing(creditCard, isCardless = true, affectedOrderCount = 2))
         }
         assertCalls(counted("信用卡"), applied(creditCard, "信用卡", isCardless = true), counted("信用卡"))
     }
@@ -528,7 +533,7 @@ class PaymentMethodManagementStoreTest {
             edits.paymentMethodResult = PersistenceResult.Success(PaymentMethodEditResult.Conflict(current))
             requireConfirmation()
             send(PaymentMethodManagementIntent.CorrectionConfirmed) {
-                copy(form = editing(creditCard, isCardless = true, isSaving = true), correction = null)
+                copy(form = editing(creditCard, isCardless = true, isSaving = true))
             }
 
             // When
@@ -555,7 +560,7 @@ class PaymentMethodManagementStoreTest {
 
         // When
         send(PaymentMethodManagementIntent.LoadLatestTapped)
-        receive(LatestLoaded(read(edits.catalog))) { copy(form = editing(latest)) }
+        receive(LatestCatalogReceived("信用卡", read(edits.catalog))) { copy(form = editing(latest)) }
 
         // Then
         edits.paymentMethodResult = null
@@ -576,7 +581,7 @@ class PaymentMethodManagementStoreTest {
 
         // When
         send(PaymentMethodManagementIntent.LoadLatestTapped)
-        receive(LatestLoaded(failed)) {
+        receive(LatestCatalogReceived("信用卡", failed)) {
             copy(form = editing(creditCard, name = "簽帳卡", problem = LookupFormProblem.RELOAD_FAILED))
         }
         expectFault(StoreFaultKind.LOAD_FAILED)
@@ -587,7 +592,7 @@ class PaymentMethodManagementStoreTest {
         send(PaymentMethodManagementIntent.LoadLatestTapped) {
             copy(form = editing(creditCard, name = "簽帳卡", problem = LookupFormProblem.CHANGED_ELSEWHERE))
         }
-        receive(LatestLoaded(read(catalog))) { copy(form = editing(creditCard)) }
+        receive(LatestCatalogReceived("信用卡", read(catalog))) { copy(form = editing(creditCard)) }
     }
 
     /** 驗證衝突是因為項目已經不在時只能關閉 */
@@ -635,7 +640,7 @@ class PaymentMethodManagementStoreTest {
         send(PaymentMethodManagementIntent.LoadLatestTapped)
 
         // Then
-        receive(LatestLoaded(read(edits.catalog))) {
+        receive(LatestCatalogReceived("信用卡", read(edits.catalog))) {
             copy(form = editing(creditCard, name = "簽帳卡", problem = LookupFormProblem.REMOVED_ELSEWHERE))
         }
     }
@@ -758,12 +763,12 @@ class PaymentMethodManagementStoreTest {
         edits.catalogResult = PersistenceResult.Failure(failure)
         send(PaymentMethodManagementIntent.DeleteTapped("信用卡")) { copy(deletionCandidate = "信用卡") }
         send(PaymentMethodManagementIntent.DeleteConfirmed) { copy(deletionCandidate = null) }
-        receive(DeleteFailed) { copy(notice = PaymentMethodManagementNotice.DELETE_FAILED) }
+        receive(DeleteFailed) { copy(notice = LookupNotice.DELETE_FAILED) }
         edits.catalog = LookupCatalog()
 
         // When
         send(PaymentMethodManagementIntent.EditTapped("信用卡"))
-        receive(FormLoaded("信用卡", read(LookupCatalog())))
+        receive(EditCatalogReceived("信用卡", read(LookupCatalog())))
 
         // Then
         send(PaymentMethodManagementIntent.NoticeDismissed) { copy(notice = null) }
@@ -785,7 +790,7 @@ class PaymentMethodManagementStoreTest {
         gate.complete(Unit)
 
         // Then
-        receive(DeleteFailed) { copy(notice = PaymentMethodManagementNotice.DELETE_FAILED) }
+        receive(DeleteFailed) { copy(notice = LookupNotice.DELETE_FAILED) }
         send(PaymentMethodManagementIntent.CancelTapped) { copy(form = null) }
     }
 
@@ -969,7 +974,7 @@ class PaymentMethodManagementStoreTest {
      */
     private fun PaymentTester.openEditForm(method: PaymentMethodInfo) {
         send(PaymentMethodManagementIntent.EditTapped(method.name))
-        receive(FormLoaded(method.name, read(edits.catalog))) { copy(form = editing(method)) }
+        receive(EditCatalogReceived(method.name, read(edits.catalog))) { copy(form = editing(method)) }
     }
 
     /** 開啟 [creditCard] 的編輯表單、切換無卡分類並送出，停在等待確認 */
@@ -984,7 +989,7 @@ class PaymentMethodManagementStoreTest {
             copy(form = editing(creditCard, isCardless = true, isSaving = true))
         }
         receive(CorrectionRequired(2)) {
-            copy(form = editing(creditCard, isCardless = true), correction = PaymentMethodCorrection(2))
+            copy(form = editing(creditCard, isCardless = true, affectedOrderCount = 2))
         }
     }
 
@@ -1072,8 +1077,8 @@ class PaymentMethodManagementStoreTest {
      * @param isBankTransfer 是否顯示銀行匯款分類
      * @return 一列
      */
-    private fun item(name: String, isCardless: Boolean = false, isBankTransfer: Boolean = false): PaymentMethodItem =
-        PaymentMethodItem(name, isCardless, isBankTransfer)
+    private fun item(name: String, isCardless: Boolean = false, isBankTransfer: Boolean = false): PaymentMethodRow =
+        PaymentMethodRow(name, isCardless, isBankTransfer)
 
     /**
      * 讀到項目的內容
@@ -1083,7 +1088,7 @@ class PaymentMethodManagementStoreTest {
      * @return 清單內容
      */
     private fun loaded(
-        vararg items: PaymentMethodItem,
+        vararg items: PaymentMethodRow,
         isRefreshFailed: Boolean = false,
     ): PaymentMethodManagementContent = PaymentMethodManagementContent.Loaded(items.toList(), isRefreshFailed)
 
@@ -1125,6 +1130,7 @@ class PaymentMethodManagementStoreTest {
      * @param isBankTransfer 輸入中的銀行匯款分類
      * @param isSaving 是否存檔中
      * @param isConfirming 是否正在確認捨棄
+     * @param affectedOrderCount 等待確認的回溯更正要重新計算的筆數；`null` 代表沒有在等待
      * @param problem 上次失敗的原因
      * @return 表單
      */
@@ -1135,6 +1141,7 @@ class PaymentMethodManagementStoreTest {
         isBankTransfer: Boolean = base.flags.isBankTransfer,
         isSaving: Boolean = false,
         isConfirming: Boolean = false,
+        affectedOrderCount: Int? = null,
         problem: LookupFormProblem? = null,
     ): PaymentMethodManagementForm = PaymentMethodManagementForm.Edit(
         PaymentMethodEditForm(
@@ -1146,6 +1153,7 @@ class PaymentMethodManagementStoreTest {
             isBankTransfer = isBankTransfer,
             isSaving = isSaving,
             isDiscardConfirmationPresented = isConfirming,
+            correction = affectedOrderCount?.let(::PaymentMethodCorrection),
             problem = problem,
         ),
     )

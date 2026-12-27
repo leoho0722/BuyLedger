@@ -37,6 +37,7 @@ struct SharedBackendAiProviderStorageTests {
             type: "access_token",
             modelMenu: try BackendClientTestSupport.contractSample("ai-models.json")
         )
+        let ownKeys = MockCredentialStore()
         let directory = try TemporaryLedgerDirectory()
         let environment = KotlinReference(
             makeSharedEnvironment(
@@ -46,14 +47,16 @@ struct SharedBackendAiProviderStorageTests {
                     aiSummary: IosAiSummaryBindings(
                         generator: SharedAiSummaryGenerator {
                             AISummaryServiceTestSupport.makeService()
-                        }
+                        },
+                        userCredentials: SharedSecureCredentialStorage(
+                            makeStore: { ownKeys }
+                        )
                     ),
                     preferences: SharedPreferenceStorage(
                         makeStore: { UserDefaultsStore(suiteName: suiteName) },
                         notificationCenter: NotificationCenter()
                     )
-                ),
-                requiresWriteBack: false
+                )
             )
         )
         MockChatURLProtocol.setStub(
@@ -65,7 +68,7 @@ struct SharedBackendAiProviderStorageTests {
         )
 
         // When
-        let handle = AISummaryStoreFactory(environment: environment).make(
+        let handle = AISummaryStoreFactory.live(environment: environment).make(
             AISummaryStoreFactory.Request(
                 prompt: "整理訂單",
                 providerID: "anthropic",
@@ -87,6 +90,7 @@ struct SharedBackendAiProviderStorageTests {
         )
         #expect(defaults.string(forKey: "cache.aiModelMenu") != nil)
         #expect(locations.isEmpty)
+        #expect(await ownKeys.credentials.isEmpty)
         #expect(handle.close() == [])
         try await environment.object.close()
         try directory.remove()

@@ -10,116 +10,56 @@ import Testing
 
 @testable import BuyLedger
 
-/// 主內容出現之前的準備：開啟資料庫時連續終止、較新的狀態檔，以及共用資料庫版本停在阻擋畫面之後的重試
+/// 主內容出現之前的準備：開啟資料庫時連續終止、較新的狀態檔，以及停在阻擋畫面之後的重試
 struct LaunchPreparationTests {
 
     // MARK: - Tests
 
-    // spectra-scenario: shadow-dual-write / Opening the shared database keeps terminating the app
-    /// 驗證 SwiftData 為主而連續三次在開啟時終止後，接下來兩次啟動都不碰共用資料庫就顯示主內容
+    // spectra-scenario: primary-store-switch / Moving aside after repeated interruptions
+    // spectra-scenario: legacy-store-import / Moving aside without opening the old database
+    /// 驗證切換後連續終止而選擇移開時，不開啟舊檔就移開它，退役的紀錄留在新的資料庫，不匯入 SwiftData
     ///
     /// - Throws: 建立裝置、讀寫檔案或刪除目錄失敗時丟出錯誤
-    @Test
-    func perform_SwiftData為主而連續終止三次_之後兩次啟動都不開啟資料庫() async throws {
-        // Given
-        let device = try MigrationTestDevice(inserting: [MigrationTestDevice.makeOrderRecord()])
-        try await device.launchAfterImport().terminate()
-        try device.damageSharedDatabase()
-        try recordUnfinishedLaunches(3, on: device)
-        let databaseData = try Data(contentsOf: device.sharedDatabaseURL)
-
-        for _ in 1...2 {
-            // When
-            let launch = await device.launch(device.makeAssembly())
-            let mode = await launch.perform(.importLegacyStore)
-
-            // Then
-            #expect(launch.gates == [.checking, .ready])
-            #expect(launch.preparedMode == .needsAttention(.repeatedInterruptions))
-            #expect(mode == .needsAttention(.repeatedInterruptions))
-            #expect(try unfinishedLaunchCount(on: device) == 3)
-            #expect(try Data(contentsOf: device.sharedDatabaseURL) == databaseData)
-            #expect(try device.movedAsideDirectoryNames() == [])
-            #expect(launch.operations.stateStore.sequences?.keepsLedgerOnRebuild == false)
-            try await launch.terminate()
-        }
-        try device.remove()
-    }
-
-    // spectra-scenario: shadow-dual-write / Opening the shared database keeps terminating the app
-    /// 驗證共用資料庫為主而連續終止三次時顯示阻擋畫面，使用者重試就重新計次並寫回
-    ///
-    /// - Throws: 建立裝置、讀寫檔案或刪除目錄失敗時丟出錯誤
-    @Test
-    func perform_共用資料庫為主而連續終止三次_重試後寫回() async throws {
-        // Given
-        let device = try MigrationTestDevice(inserting: [MigrationTestDevice.makeOrderRecord()])
-        try await device.switchToSharedStore { orders in
-            try await orders.upsertOrder(.fixture(id: "A0002"))
-        }
-        try recordUnfinishedLaunches(3, on: device)
-        let launch = await device.launch(
-            device.makeAssembly(at: MigrationTestDevice.landingTime)
-        )
-        let block = launch.status.gate
-        let reason = LaunchBlockReason.sharedUnavailable(.repeatedInterruptions)
-
-        // When
-        _ = await launch.perform(.resolveBlock(.retry, reason: reason))
-
-        // Then
-        #expect(block == .blocked(LaunchBlock(reason: reason, legacyOrderCount: 1)))
-        #expect(launch.status.gate == .ready)
-        #expect(try unfinishedLaunchCount(on: device) == 0)
-        #expect(try device.legacyPhotos().keys.sorted() == ["A0001", "A0002"])
-        try await launch.terminate()
-        try device.remove()
-    }
-
-    // spectra-scenario: shadow-dual-write / Opening the shared database keeps terminating the app
-    /// 驗證連續終止後選擇以現有的資料繼續時，這次不碰共用資料庫，下次啟動才移開
-    ///
-    /// - Throws: 建立裝置、讀寫檔案或刪除目錄失敗時丟出錯誤
-    @Test
-    func perform_連續終止後以現有的資料繼續_下次啟動才移開() async throws {
+    @Test("切換後連續終止，移開時不開啟舊檔，接著顯示復原畫面")
+    func perform_切換後連續終止而移開_不開啟舊檔並顯示復原畫面() async throws {
         // Given
         let device = try MigrationTestDevice(inserting: [MigrationTestDevice.makeOrderRecord()])
         try await device.switchToSharedStore()
         try recordUnfinishedLaunches(3, on: device)
-        let firstLaunch = await device.launch(
-            device.makeAssembly(at: MigrationTestDevice.landingTime)
-        )
+        let retirement = try #require(device.state?.retirement)
+        let databaseData = try Data(contentsOf: device.sharedDatabaseURL)
+        let launch = await device.launch(at: MigrationTestDevice.nextDayTime)
+        let reason = LaunchBlockReason.sharedUnavailable(.repeatedInterruptions)
+        let blockReason = launch.blockReason
 
         // When
-        _ = await firstLaunch.perform(
-            .resolveBlock(
-                .continueWithLegacyStore,
-                reason: .sharedUnavailable(.repeatedInterruptions)
-            )
-        )
-        let gate = firstLaunch.status.gate
-        let importedMode = await firstLaunch.perform(.importLegacyStore)
-        let namesInFirstLaunch = try device.movedAsideDirectoryNames()
-        try await firstLaunch.terminate()
-        let launch = await device.launch(
-            device.makeAssembly(at: MigrationTestDevice.landingTime.addingTimeInterval(60))
-        )
+        _ = await launch.perform(.resolveBlock(.moveSharedLedgerAside, reason: reason))
 
         // Then
-        #expect(gate == .ready)
-        #expect(importedMode == .needsAttention(.moveAsideUnfinished))
-        #expect(namesInFirstLaunch == [])
-        #expect(launch.gates == [.checking, .ready])
-        #expect(launch.preparedMode == .notImported)
+        let targetName = "BuyLedger-shared-retired-20261225T093015123Z"
+        let movedDatabaseURL = device.locations.rootDirectory
+            .appending(path: targetName)
+            .appending(path: device.sharedDatabaseURL.lastPathComponent)
+        let status = try await launch.sharedStatus()
+        #expect(blockReason == reason)
+        #expect(launch.blockReason == .legacyStoreRetired)
+        #expect(device.state?.primaryStore == .swiftData)
+        #expect(device.state?.retirement == retirement)
+        #expect(try device.movedAsideDirectoryNames() == [targetName])
+        #expect(try Data(contentsOf: movedDatabaseURL) == databaseData)
+        #expect(status.orderCount == 0)
+        #expect(status.retirement == retirement)
         #expect(
-            try device.movedAsideDirectoryNames()
-                == ["BuyLedger-shared-retired-20261225T093015123Z"]
+            status.issues.filter { $0.code == "migrationMetaLost" }.map(\.reference)
+                == [targetName]
         )
+        #expect(unfinishedLaunchCount(on: device) == 0)
+        #expect(device.legacyStoreOpenings.last == 0)
         try await launch.terminate()
         try device.remove()
     }
 
-    // spectra-scenario: shadow-dual-write / The migration state file cannot be read
+    // spectra-scenario: legacy-store-import / The state file exists but cannot be read
     /// 驗證狀態檔恢復可以讀取之後，使用者重試就顯示主內容
     ///
     /// - Throws: 建立裝置、讀寫檔案或刪除目錄失敗時丟出錯誤
@@ -127,24 +67,26 @@ struct LaunchPreparationTests {
     func perform_狀態檔恢復可以讀取_重試後顯示主內容() async throws {
         // Given
         let device = try MigrationTestDevice(inserting: [MigrationTestDevice.makeOrderRecord()])
-        try await device.launchAfterImport().terminate()
+        try await device.importLegacyStore()
         let stateFileURL = MigrationStateStoreTestSupport.stateFileURL(
             in: device.locations.rootDirectory
         )
         try MigrationStateStoreTestSupport.setPermissions(0o000, at: stateFileURL)
         let launch = await device.launch(
-            device.makeAssembly(at: MigrationTestDevice.landingTime)
+            device.makeAssembly(at: MigrationTestDevice.nextDayTime)
         )
         let reason = launch.blockReason
         try MigrationStateStoreTestSupport.setPermissions(0o644, at: stateFileURL)
 
         // When
-        let mode = await launch.perform(.resolveBlock(.retry, reason: .stateFileUnavailable))
+        let mode = await launch.perform(
+            .resolveBlock(.retry, reason: .stateFileUnreadable(canRebuildFromLedger: false))
+        )
 
         // Then
-        #expect(reason == .stateFileUnavailable)
+        #expect(reason == .stateFileUnreadable(canRebuildFromLedger: false))
         #expect(launch.status.gate == .ready)
-        #expect(mode == .imported)
+        #expect(mode == .sharedPrimary)
         try await launch.terminate()
         try device.remove()
     }
@@ -165,11 +107,11 @@ struct LaunchPreparationTests {
         )
         var reasons: [LaunchBlockReason?] = []
         for _ in 1...3 {
-            let launch = await device.launchSharedBuild()
+            let launch = await device.launch()
             reasons.append(launch.blockReason)
             try await launch.terminate()
         }
-        let launch = await device.launchSharedBuild()
+        let launch = await device.launch()
         let automaticReason = launch.blockReason
         let automaticSummaryCount = device.summaries.count
         let legacyChecksum = try await device.legacyChecksum()
@@ -223,9 +165,9 @@ struct LaunchPreparationTests {
             ]
         )
         for _ in 1...3 {
-            try await device.launchSharedBuild().terminate()
+            try await device.launch().terminate()
         }
-        let retriedLaunch = await device.launchSharedBuild()
+        let retriedLaunch = await device.launch()
         _ = await retriedLaunch.perform(
             .resolveBlock(.retry, reason: .switchAborted(.repeatedFailures))
         )
@@ -233,7 +175,7 @@ struct LaunchPreparationTests {
         try await retriedLaunch.terminate()
 
         // When
-        let launch = await device.launchSharedBuild()
+        let launch = await device.launch()
 
         // Then
         #expect(launch.blockReason == .switchAborted(.repeatedFailures))
@@ -243,33 +185,33 @@ struct LaunchPreparationTests {
         try device.remove()
     }
 
-    // spectra-scenario: shadow-dual-write / Opening the shared database keeps terminating a build that uses it
-    /// 驗證以 SwiftData 為主而連續終止三次之後，以共用資料庫為主的版本不重試時，每次啟動都阻擋，也不開啟資料庫
+    // spectra-scenario: primary-store-switch / Opening the shared database keeps terminating the app
+    /// 驗證以 SwiftData 為主而連續終止三次之後，使用者不重試時，每次啟動都阻擋，也不開啟資料庫
     ///
     /// - Throws: 建立裝置、讀寫任何一個資料庫或刪除目錄失敗時丟出錯誤
     @Test("連續終止後不重試，再啟動兩次都阻擋而且不開啟資料庫")
     func perform_切換前連續終止且不重試_兩次啟動都不開啟資料庫() async throws {
         // Given
         let device = try MigrationTestDevice(inserting: [MigrationTestDevice.makeOrderRecord()])
-        try await device.launchAfterImport().terminate()
+        try await device.importLegacyStore()
         try recordUnfinishedLaunches(3, on: device)
         let databaseData = try Data(contentsOf: device.sharedDatabaseURL)
 
         for _ in 1...2 {
             // When
-            let launch = await device.launchSharedBuild()
+            let launch = await device.launch()
 
             // Then
-            #expect(launch.blockReason == .switchAborted(.repeatedInterruptions))
+            #expect(launch.blockReason == .openingInterrupted(canMoveAside: false))
             #expect(try Data(contentsOf: device.sharedDatabaseURL) == databaseData)
-            #expect(try unfinishedLaunchCount(on: device) == 3)
+            #expect(unfinishedLaunchCount(on: device) == 3)
             #expect(try device.movedAsideDirectoryNames() == [])
             try await launch.terminate()
         }
         try device.remove()
     }
 
-    // spectra-scenario: primary-store-switch / Opening the shared database keeps terminating the app
+    // spectra-scenario: primary-store-switch / Opening keeps terminating the app before the switch
     // spectra-scenario: legacy-store-import / Moving aside without opening the old database
     /// 驗證開啟共用資料庫連續終止後，重試不開啟舊檔就移開它，匯入 SwiftData 的訂單並切換
     ///
@@ -278,19 +220,18 @@ struct LaunchPreparationTests {
     func perform_切換前連續終止_重試不開啟舊檔移開後切換() async throws {
         // Given
         let device = try MigrationTestDevice(inserting: [MigrationTestDevice.makeOrderRecord()])
-        try await device.launchAfterImport().terminate()
-        try device.setSharedMeta("shadowCheckCount", to: "30")
+        try await device.importLegacyStore()
         try recordUnfinishedLaunches(3, on: device)
         let databaseData = try Data(contentsOf: device.sharedDatabaseURL)
         let legacyChecksum = try await device.legacyChecksum()
-        let launch = await device.launchSharedBuild()
+        let launch = await device.launch()
         let blockReason = launch.blockReason
         let dataWhileBlocked = try Data(contentsOf: device.sharedDatabaseURL)
         let namesWhileBlocked = try device.movedAsideDirectoryNames()
 
         // When
         _ = await launch.perform(
-            .resolveBlock(.retry, reason: .switchAborted(.repeatedInterruptions))
+            .resolveBlock(.retry, reason: .openingInterrupted(canMoveAside: false))
         )
 
         // Then
@@ -300,7 +241,7 @@ struct LaunchPreparationTests {
         let movedDatabaseURL = device.locations.rootDirectory
             .appending(path: movedName)
             .appending(path: device.sharedDatabaseURL.lastPathComponent)
-        #expect(blockReason == .switchAborted(.repeatedInterruptions))
+        #expect(blockReason == .openingInterrupted(canMoveAside: false))
         #expect(dataWhileBlocked == databaseData)
         #expect(namesWhileBlocked == [])
         #expect(launch.status.gate == .ready)
@@ -308,11 +249,10 @@ struct LaunchPreparationTests {
         #expect(names.count == 1)
         #expect(try Data(contentsOf: movedDatabaseURL) == databaseData)
         #expect(status.orderCount == 1)
-        #expect(status.shadow.checkCount < 30)
         #expect(
             status.issues.filter { $0.code == "migrationMetaLost" }.map(\.reference) == names
         )
-        #expect(try unfinishedLaunchCount(on: device) == 0)
+        #expect(unfinishedLaunchCount(on: device) == 0)
         #expect(try await device.legacyChecksum() == legacyChecksum)
         try await launch.terminate()
         try device.remove()
@@ -332,10 +272,7 @@ struct LaunchPreparationTests {
         try await interruption.prepare(device)
         try recordUnfinishedLaunches(3, on: device)
         let isRetryStarted = LockedValue(false)
-        var assembly = device.makeAssembly(
-            at: MigrationTestDevice.landingTime,
-            buildPrimaryStore: .shared
-        )
+        var assembly = device.makeAssembly(at: MigrationTestDevice.nextDayTime)
         assembly.makeStateStore = { directory, writerBuild in
             MigrationStateStoreTestSupport.makeStoreTerminatedAfterSequenceWrite(
                 in: directory,
@@ -350,8 +287,8 @@ struct LaunchPreparationTests {
         try await launch.terminate()
 
         // When
-        let nextLaunch = await device.launchSharedBuild(
-            at: MigrationTestDevice.landingTime.addingTimeInterval(60)
+        let nextLaunch = await device.launch(
+            at: MigrationTestDevice.nextDayTime.addingTimeInterval(60)
         )
 
         // Then
@@ -363,12 +300,11 @@ struct LaunchPreparationTests {
         }
         // 讀不到筆數代表沒有開啟共用資料庫
         #expect(block.sharedOrderCount == nil)
-        #expect(try unfinishedLaunchCount(on: device) == 4)
+        #expect(unfinishedLaunchCount(on: device) == 4)
         try await nextLaunch.terminate()
         try device.remove()
     }
 
-    // spectra-scenario: primary-store-switch / Opening the shared database keeps terminating the app
     /// 驗證重試時記不下要移開的目錄名，中斷的次數不歸零，下次啟動仍不開啟共用資料庫
     ///
     /// - Throws: 建立裝置、讀寫任何一個資料庫或刪除目錄失敗時丟出錯誤
@@ -376,14 +312,11 @@ struct LaunchPreparationTests {
     func perform_重試時狀態檔寫不進去_下次啟動仍不開啟共用資料庫() async throws {
         // Given
         let device = try MigrationTestDevice(inserting: [MigrationTestDevice.makeOrderRecord()])
-        try await device.launchAfterImport().terminate()
+        try await device.importLegacyStore()
         try recordUnfinishedLaunches(3, on: device)
         let databaseData = try Data(contentsOf: device.sharedDatabaseURL)
         let isFailing = LockedValue(false)
-        var assembly = device.makeAssembly(
-            at: MigrationTestDevice.landingTime,
-            buildPrimaryStore: .shared
-        )
+        var assembly = device.makeAssembly(at: MigrationTestDevice.nextDayTime)
         assembly.makeStateStore = { directory, writerBuild in
             MigrationStateStoreTestSupport.makeStoreFailingStateWrite(
                 in: directory,
@@ -394,21 +327,21 @@ struct LaunchPreparationTests {
         let launch = await device.launch(assembly)
         isFailing.setValue(true)
         _ = await launch.perform(
-            .resolveBlock(.retry, reason: .switchAborted(.repeatedInterruptions))
+            .resolveBlock(.retry, reason: .openingInterrupted(canMoveAside: false))
         )
         let retriedReason = launch.blockReason
-        let countAfterRetry = try unfinishedLaunchCount(on: device)
+        let countAfterRetry = unfinishedLaunchCount(on: device)
         try await launch.terminate()
 
         // When
-        let nextLaunch = await device.launchSharedBuild(
-            at: MigrationTestDevice.landingTime.addingTimeInterval(60)
+        let nextLaunch = await device.launch(
+            at: MigrationTestDevice.nextDayTime.addingTimeInterval(60)
         )
 
         // Then
-        #expect(retriedReason == .switchAborted(.moveAsideUnfinished))
+        #expect(retriedReason == .moveAsideUnfinished)
         #expect(countAfterRetry == 4)
-        #expect(nextLaunch.blockReason == .switchAborted(.repeatedInterruptions))
+        #expect(nextLaunch.blockReason == .openingInterrupted(canMoveAside: false))
         #expect(try Data(contentsOf: device.sharedDatabaseURL) == databaseData)
         #expect(try device.movedAsideDirectoryNames() == [])
         try await nextLaunch.terminate()
@@ -423,7 +356,7 @@ struct LaunchPreparationTests {
     func perform_沒有訂單時重試途中終止_下次啟動仍阻擋() async throws {
         // Given
         let device = try MigrationTestDevice(inserting: [MigrationTestDevice.makeOrderRecord()])
-        try await device.launchAfterImport().terminate()
+        try await device.importLegacyStore()
         try device.removeLegacyRecords(of: OrderRecord.self)
         try recordUnfinishedLaunches(3, on: device)
         let databaseData = try Data(contentsOf: device.sharedDatabaseURL)
@@ -439,14 +372,14 @@ struct LaunchPreparationTests {
                 _ = await iterator.next()
             }
         )
-        let launch = await device.launchSharedBuild(database: database)
-        let reason = LaunchBlockReason.switchAborted(.repeatedInterruptions)
+        let launch = await device.launch(database: database)
+        let reason = LaunchBlockReason.openingInterrupted(canMoveAside: true)
         async let retriedMode = launch.perform(.resolveBlock(.retry, reason: reason))
         var reachedIterator = reached.stream.makeAsyncIterator()
         _ = await reachedIterator.next()
 
         // When
-        let nextLaunch = await device.launchSharedBuild()
+        let nextLaunch = await device.launch()
 
         // Then
         #expect(nextLaunch.blockReason == reason)
@@ -460,6 +393,42 @@ struct LaunchPreparationTests {
         try device.remove()
     }
 
+    // spectra-scenario: primary-store-switch / Moving the shared database aside before the switch
+    // spectra-scenario: legacy-store-import / Moving aside without opening the old database
+    /// 驗證 SwiftData 沒有訂單而連續終止時，使用者選擇移開後不開啟舊檔就保留它，並從空白開始
+    ///
+    /// - Throws: 建立裝置、讀寫任何一個資料庫或刪除目錄失敗時丟出錯誤
+    @Test("切換前連續終止而沒有訂單，移開時不開啟舊檔，從空白開始")
+    func perform_切換前連續終止且沒有訂單而移開_不開啟舊檔並從空白開始() async throws {
+        // Given
+        let device = try MigrationTestDevice(inserting: [MigrationTestDevice.makeOrderRecord()])
+        try await device.importLegacyStore()
+        try device.removeLegacyRecords(of: OrderRecord.self)
+        try recordUnfinishedLaunches(3, on: device)
+        let databaseData = try Data(contentsOf: device.sharedDatabaseURL)
+        let launch = await device.launch()
+        let reason = LaunchBlockReason.openingInterrupted(canMoveAside: true)
+        let blockReason = launch.blockReason
+
+        // When
+        _ = await launch.perform(.resolveBlock(.moveSharedLedgerAside, reason: reason))
+
+        // Then
+        let names = try device.movedAsideDirectoryNames()
+        let movedDatabaseURL = device.locations.rootDirectory
+            .appending(path: try #require(names.first))
+            .appending(path: device.sharedDatabaseURL.lastPathComponent)
+        #expect(blockReason == reason)
+        #expect(names.count == 1)
+        #expect(try Data(contentsOf: movedDatabaseURL) == databaseData)
+        #expect(launch.status.gate == .ready)
+        #expect(device.state?.primaryStore == .shared)
+        #expect(try await launch.sharedStatus().orderCount == 0)
+        #expect(unfinishedLaunchCount(on: device) == 0)
+        try await launch.terminate()
+        try device.remove()
+    }
+
     // spectra-scenario: legacy-store-import / Moving aside without opening is interrupted
     /// 驗證不開啟舊檔的移開做到一半後，重試以同一個目錄名做完，只留一份舊資料
     ///
@@ -468,7 +437,7 @@ struct LaunchPreparationTests {
     func perform_不開啟舊檔移開做到一半_重試做完只留一份() async throws {
         // Given
         let device = try MigrationTestDevice(inserting: [MigrationTestDevice.makeOrderRecord()])
-        try await device.launchAfterImport().terminate()
+        try await device.importLegacyStore()
         let target = device.locations.movedAsideDirectoryPrefix + "20261224T093015123Z"
         try beginMoveAside(to: target, on: device)
         try recordUnfinishedLaunches(4, on: device)
@@ -477,19 +446,17 @@ struct LaunchPreparationTests {
             to: device.locations.rootDirectory.appending(path: target)
         )
         let legacyChecksum = try await device.legacyChecksum()
-        let launch = await device.launchSharedBuild()
+        let launch = await device.launch()
         let blockReason = launch.blockReason
         let hasDatabaseWhileBlocked = FileManager.default.fileExists(
             atPath: device.locations.sharedDatabaseDirectory.path
         )
 
         // When
-        _ = await launch.perform(
-            .resolveBlock(.retry, reason: .switchAborted(.repeatedInterruptions))
-        )
+        _ = await launch.perform(.resolveBlock(.retry, reason: .moveAsideUnfinished))
 
         // Then
-        #expect(blockReason == .switchAborted(.repeatedInterruptions))
+        #expect(blockReason == .moveAsideUnfinished)
         #expect(!hasDatabaseWhileBlocked)
         #expect(launch.status.gate == .ready)
         #expect(device.state?.primaryStore == .shared)
@@ -509,23 +476,21 @@ struct LaunchPreparationTests {
     func perform_移開做不完_重試做完後切換() async throws {
         // Given
         let device = try MigrationTestDevice(inserting: [MigrationTestDevice.makeOrderRecord()])
-        try await device.launchAfterImport().terminate()
+        try await device.importLegacyStore()
         let target = device.locations.movedAsideDirectoryPrefix + "20261224T093015123Z"
         try beginMoveAside(to: target, on: device)
         let path = device.locations.sharedDatabaseDirectory.path
         try FileManager.default.setAttributes([.immutable: true], ofItemAtPath: path)
-        let launch = await device.launchSharedBuild()
+        let launch = await device.launch()
         try FileManager.default.setAttributes([.immutable: false], ofItemAtPath: path)
         let blockReason = launch.blockReason
         let namesWhileBlocked = try device.movedAsideDirectoryNames()
 
         // When
-        _ = await launch.perform(
-            .resolveBlock(.retry, reason: .switchAborted(.moveAsideUnfinished))
-        )
+        _ = await launch.perform(.resolveBlock(.retry, reason: .moveAsideUnfinished))
 
         // Then
-        #expect(blockReason == .switchAborted(.moveAsideUnfinished))
+        #expect(blockReason == .moveAsideUnfinished)
         #expect(namesWhileBlocked == [])
         #expect(launch.status.gate == .ready)
         #expect(device.state?.primaryStore == .shared)
@@ -536,7 +501,7 @@ struct LaunchPreparationTests {
     }
 
     // spectra-scenario: primary-store-switch / Retrying to open the primary store
-    /// 驗證共用資料庫版本連續終止三次後阻擋，使用者重試開啟一次就進入主內容
+    /// 驗證已經切換而連續終止三次後阻擋，使用者重試開啟一次就進入主內容
     ///
     /// - Throws: 建立裝置、讀寫檔案或刪除目錄失敗時丟出錯誤
     @Test("已經切換而連續終止時，重試開啟一次就進入主內容")
@@ -545,19 +510,26 @@ struct LaunchPreparationTests {
         let device = try MigrationTestDevice(inserting: [MigrationTestDevice.makeOrderRecord()])
         try await device.switchToSharedStore()
         try recordUnfinishedLaunches(3, on: device)
-        let launch = await device.launchSharedBuild(at: MigrationTestDevice.landingTime)
-        let blockReason = launch.blockReason
+        let launch = await device.launch(at: MigrationTestDevice.nextDayTime)
+        let reason = LaunchBlockReason.sharedUnavailable(.repeatedInterruptions)
+        let gate = launch.status.gate
 
         // When
-        _ = await launch.perform(
-            .resolveBlock(.retry, reason: .sharedUnavailable(.repeatedInterruptions))
-        )
+        _ = await launch.perform(.resolveBlock(.retry, reason: reason))
 
         // Then
-        #expect(blockReason == .sharedUnavailable(.repeatedInterruptions))
+        let block = LaunchBlock(
+            reason: reason,
+            legacyStore: .retired(
+                dataThrough: EpochMilliseconds(MigrationTestDevice.switchTime),
+                isStored: true
+            )
+        )
+        #expect(gate == .blocked(block))
+        #expect(block.resolutions == [.retry, .moveSharedLedgerAside])
         #expect(launch.status.gate == .ready)
         #expect(device.state?.primaryStore == .shared)
-        #expect(try unfinishedLaunchCount(on: device) == 0)
+        #expect(unfinishedLaunchCount(on: device) == 0)
         try await launch.terminate()
         try device.remove()
     }
@@ -576,15 +548,16 @@ struct LaunchPreparationTests {
         )
         try recordUnfinishedLaunches(3, on: device)
         let databaseData = try Data(contentsOf: device.sharedDatabaseURL)
-        let launch = await device.launchSharedBuild(at: MigrationTestDevice.landingTime)
+        let launch = await device.launch(at: MigrationTestDevice.nextDayTime)
+        let reason = LaunchBlockReason.sharedUnavailable(.repeatedInterruptions)
         let blockReason = launch.blockReason
         let dataWhileBlocked = try Data(contentsOf: device.sharedDatabaseURL)
 
         // When
-        _ = await launch.perform(.resolveBlock(.retry, reason: .stateFileUnavailable))
+        _ = await launch.perform(.resolveBlock(.retry, reason: reason))
 
         // Then
-        #expect(blockReason == .stateFileUnavailable)
+        #expect(blockReason == reason)
         #expect(dataWhileBlocked == databaseData)
         #expect(launch.status.gate == .ready)
         #expect(device.state?.primaryStore == .shared)
@@ -592,29 +565,26 @@ struct LaunchPreparationTests {
         try device.remove()
     }
 
-    // spectra-scenario: primary-store-switch / The migration state file cannot be written
-    // spectra-scenario: primary-store-switch / The user continues with the data on this device
-    /// 驗證寫不出狀態檔時阻擋，使用者選擇以這台裝置上的資料繼續後匯入並切換
+    /// 驗證寫不出狀態檔時阻擋而且只能重試，可以寫入之後重試就匯入並切換
     ///
     /// - Throws: 建立裝置、改變目錄權限、讀寫資料庫或刪除目錄失敗時丟出錯誤
-    @Test("寫不出狀態檔時阻擋，以裝置上的資料繼續後切換")
-    func perform_寫不出狀態檔_以裝置上的資料繼續後切換() async throws {
+    @Test("寫不出狀態檔時阻擋，可以寫入之後重試就切換")
+    func perform_寫不出狀態檔_可以寫入之後重試就切換() async throws {
         // Given
         let device = try MigrationTestDevice(inserting: [MigrationTestDevice.makeOrderRecord()])
         let root = device.locations.rootDirectory
         let legacyChecksum = try await device.legacyChecksum()
         try MigrationStateStoreTestSupport.setPermissions(0o555, at: root)
-        let launch = await device.launchSharedBuild()
+        let launch = await device.launch()
         let blockReason = launch.blockReason
         try MigrationStateStoreTestSupport.setPermissions(0o755, at: root)
 
         // When
-        _ = await launch.perform(
-            .resolveBlock(.continueWithLegacyStore, reason: .stateFileUnavailable)
-        )
+        _ = await launch.perform(.resolveBlock(.retry, reason: .stateFileUnwritable))
 
         // Then
-        #expect(blockReason == .stateFileUnavailable)
+        #expect(blockReason == .stateFileUnwritable)
+        #expect(blockReason?.resolutions == [.retry])
         #expect(launch.status.gate == .ready)
         #expect(device.state?.primaryStore == .shared)
         #expect(try await launch.sharedChecksum() == legacyChecksum)
@@ -630,9 +600,7 @@ struct LaunchPreparationTests {
     func perform_檢查途中_這次啟動已經計入次數() async throws {
         // Given
         let device = try MigrationTestDevice(inserting: [MigrationTestDevice.makeOrderRecord()])
-        try await device.switchToSharedStore { orders in
-            try await orders.removeOrder("A0001")
-        }
+        try await device.importLegacyStore()
         let sequenceFileURL = MigrationStateStoreTestSupport.sequenceFileURL(
             in: device.locations.rootDirectory
         )
@@ -648,13 +616,13 @@ struct LaunchPreparationTests {
 
         // When
         let launch = await device.launch(
-            device.makeAssembly(at: MigrationTestDevice.landingTime, database: database)
+            device.makeAssembly(at: MigrationTestDevice.nextDayTime, database: database)
         )
 
         // Then
-        #expect(launch.blockReason == .sharedUnavailable(.ordersMissing))
+        #expect(launch.status.gate == .ready)
         #expect(countDuringCheck.value == 1)
-        #expect(try unfinishedLaunchCount(on: device) == 0)
+        #expect(unfinishedLaunchCount(on: device) == 0)
         try await launch.terminate()
         try device.remove()
     }
@@ -666,10 +634,14 @@ struct LaunchPreparationTests {
     func perform_狀態檔由較新的版本寫入_阻擋且不寫檔() async throws {
         // Given
         let device = try MigrationTestDevice(inserting: [MigrationTestDevice.makeOrderRecord()])
-        try await device.launchAfterImport().terminate()
+        try await device.importLegacyStore()
         let root = device.locations.rootDirectory
         let stateFileData = Data(#"{"schemaVersion": 2, "primaryStore": "remote"}"#.utf8)
         try stateFileData.write(to: MigrationStateStoreTestSupport.stateFileURL(in: root))
+        try MigrationStateStoreTestSupport.writeSequences(
+            MigrationSequences(writeIntent: 3, secondaryApplied: 3),
+            in: root
+        )
         let sequenceFileURL = MigrationStateStoreTestSupport.sequenceFileURL(in: root)
         let sequenceFileData = try Data(contentsOf: sequenceFileURL)
         let filePaths = try device.filePaths()
@@ -677,7 +649,7 @@ struct LaunchPreparationTests {
 
         // When
         let launch = await device.launch(assembly)
-        let mode = await launch.perform(.importLegacyStore)
+        let mode = await launch.perform(.cleanUpAfterLaunch)
 
         // Then
         let initialGate = assembly.makeOperations().launch.initialGate
@@ -706,7 +678,7 @@ private extension LaunchPreparationTests {
     func recordUnfinishedLaunches(_ count: Int, on device: MigrationTestDevice) throws {
         let store = MigrationStateStore(
             directory: device.locations.rootDirectory,
-            writerBuild: "2.7.0 (1)"
+            writerBuild: MigrationTestDevice.appVersion
         )
         for _ in 1...count {
             try store.recordUnfinishedLaunch()
@@ -722,21 +694,20 @@ private extension LaunchPreparationTests {
     func beginMoveAside(to directoryName: String, on device: MigrationTestDevice) throws {
         let store = MigrationStateStore(
             directory: device.locations.rootDirectory,
-            writerBuild: "2.7.0 (1)"
+            writerBuild: MigrationTestDevice.appVersion
         )
-        try store.beginMoveAside(to: directoryName, landedAt: nil)
+        try store.beginMoveAside(to: directoryName, isConfirmed: false)
     }
 
     /// 讀出檔案裡沒有做完準備的啟動次數
     ///
     /// - Parameter device: 要讀的裝置
-    /// - Returns: 次數
-    /// - Throws: 沒有序號檔時由 `#require` 丟出
-    func unfinishedLaunchCount(on device: MigrationTestDevice) throws -> Int {
+    /// - Returns: 次數，沒有序號檔時是 0
+    func unfinishedLaunchCount(on device: MigrationTestDevice) -> Int {
         let store = MigrationStateStore(
             directory: device.locations.rootDirectory,
             writerBuild: "reader"
         )
-        return try #require(store.sequences).unfinishedLaunchCount
+        return store.sequences?.unfinishedLaunchCount ?? 0
     }
 }

@@ -54,8 +54,8 @@ struct OrderEditStoreFactoryFocusTests {
     func make_編輯既有訂單_不自動聚焦() async throws {
         try await SharedLedgerTestSupport.withLedger { @MainActor environment in
             // Given
-            try await OrderEditStoreTestSupport.makeOrderService(environment)
-                .createOrder(OrderEditStoreTestSupport.makeOrder())
+            try await OrderEditStoreTestSupport.makeOrderAccess(environment)
+                .putOrder(OrderEditStoreTestSupport.makeOrder())
             let seed = OrderEditSeed.Existing(orderId: "A0001")
 
             // When
@@ -113,7 +113,7 @@ struct OrderEditStoreFactoryFocusTests {
             let outputs = await handle.host.waitForOutputs()
 
             // Then
-            let orders = try await OrderEditStoreTestSupport.makeOrderService(environment)
+            let orders = try await OrderEditStoreTestSupport.makeOrderAccess(environment)
                 .fetchOrders()
             let order = try #require(orders.first)
             #expect(focusWhileSaving == nil)
@@ -138,7 +138,7 @@ struct OrderEditStoreFactoryFocusTests {
                     .fixture(name: "包材費", calculation: .fixedAmount, value: 30),
                 ]
             )
-            try await OrderEditStoreTestSupport.makeOrderService(environment).createOrder(order)
+            try await OrderEditStoreTestSupport.makeOrderAccess(environment).putOrder(order)
             let seed = OrderEditSeed.Existing(orderId: "A0001")
             let handle = await OrderEditStoreTestSupport.openForm(seed, in: environment)
             handle.host.focusedField = .feeValue(name: "平台手續費")

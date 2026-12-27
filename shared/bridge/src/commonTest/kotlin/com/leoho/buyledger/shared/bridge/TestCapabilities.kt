@@ -28,7 +28,10 @@ import com.leoho.buyledger.shared.capabilities.LedgerCalendarSettings
 import com.leoho.buyledger.shared.capabilities.LedgerCalendarSource
 import com.leoho.buyledger.shared.capabilities.PreferenceChangeEmitter
 import com.leoho.buyledger.shared.capabilities.PreferenceStorage
+import com.leoho.buyledger.shared.capabilities.SecureCredentialStorage
 import com.leoho.buyledger.shared.capabilities.SystemSettingsOpener
+import com.leoho.buyledger.shared.capabilities.TelemetryCollector
+import com.leoho.buyledger.shared.capabilities.TelemetryConsent
 import kotlinx.coroutines.awaitCancellation
 import org.koin.core.module.Module
 import org.koin.dsl.module
@@ -44,7 +47,8 @@ internal class TestCapabilities :
     LedgerCalendarSource,
     AppEnvironmentEvents,
     CalendarReminderScheduler,
-    SystemSettingsOpener {
+    SystemSettingsOpener,
+    TelemetryCollector {
 
     /** 保存過的偏好設定 */
     private val preferences = mutableMapOf<String, Any>()
@@ -246,6 +250,13 @@ internal class TestCapabilities :
 
     /** 不開啟任何畫面 */
     override fun open() = Unit
+
+    /**
+     * 沒有要套用的內容
+     *
+     * @param consent 不使用
+     */
+    override suspend fun applyConsent(consent: TelemetryConsent) = Unit
 }
 
 /**
@@ -259,10 +270,12 @@ internal fun makeCapabilityBindings(capabilities: TestCapabilities = TestCapabil
     single<CurrencyCatalogProvider> { capabilities }
     single<BackendAiService> { capabilities }
     single<AiSummaryGenerator> { capabilities }
+    single<SecureCredentialStorage> { TestSecureCredentialStorage() }
     single<PreferenceStorage> { capabilities }
     single<BiometricAuthenticator> { capabilities }
     single<LedgerCalendarSource> { capabilities }
     single<AppEnvironmentEvents> { capabilities }
     single<CalendarReminderScheduler> { capabilities }
     single<SystemSettingsOpener> { capabilities }
+    single<TelemetryCollector> { capabilities }
 }

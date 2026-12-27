@@ -6,7 +6,6 @@ import com.leoho.buyledger.shared.coremodel.LedgerOrder
 import com.leoho.buyledger.shared.coremodel.OrderStatus
 import com.leoho.buyledger.shared.coremodel.PaymentReceiptStatus
 import com.leoho.buyledger.shared.coremodel.PhotoRef
-import com.leoho.buyledger.shared.data.RecordingWriteBack.FinishedWrite
 import com.leoho.buyledger.shared.data.photo.PhotoInput
 import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
@@ -49,6 +48,7 @@ class OrderBaseCheckTest {
         ledger.delete()
     }
 
+    // spectra-scenario: persistence-error-contract / A save conflict remains a semantic error
     // spectra-scenario: shared-ledger-database / Saving with an outdated base
     /** 驗證 [RawOrder] 的每個欄位各改一次當作基底時都回報衝突，交出目前的內容，訂單與變更序號都不變 */
     @Test
@@ -85,23 +85,23 @@ class OrderBaseCheckTest {
         assertEquals((orderFields + itemFields + feeFields).toSet(), testedFields.toSet())
     }
 
+    // spectra-scenario: persistence-error-contract / A save of a deleted order remains a semantic error
+    // spectra-scenario: order-write-integrity / Update intent does not insert
     // spectra-scenario: shared-ledger-database / Saving an order that was deleted
-    /** 驗證訂單已刪除時兩種存檔都回報沒有目前內容的衝突，不重新新增它，新照片的暫存檔還在，也沒有寫回操作 */
+    /** 驗證訂單已刪除時兩種存檔都回報沒有目前內容的衝突，不重新新增它，新照片的暫存檔還在，也不通知讀取端 */
     @Test
     fun saveOrder與saveOrderPersistingPhotos_訂單已刪除_回報衝突且不新增() = runTest {
         // Given
         val order = create(makeOrder("A1"), stage("1", "photo A"))
         repository.removeOrder("A1").valueOrFail()
-        val writeBack = RecordingWriteBack()
-        val recorded = makeRecordedRepository(writeBack)
         val initialSequence = handle.changes.sequence.value
         val staged = stage("2", "photo B")
         val edited = OrderInput(order, listOf(staged))
 
         // When
         val outcomes = listOf(
-            recorded.saveOrder(edited, order).valueOrFail(),
-            recorded.saveOrderPersistingPhotos(edited, order, listOf(photoRef("photo A").sha256)).valueOrFail(),
+            repository.saveOrder(edited, order).valueOrFail(),
+            repository.saveOrderPersistingPhotos(edited, order, listOf(photoRef("photo A").sha256)).valueOrFail(),
         )
 
         // Then
@@ -110,7 +110,6 @@ class OrderBaseCheckTest {
         assertEquals(emptyList(), storedOrders())
         assertTrue(fileExists(staged.path))
         assertFalse(fileExists(photoPath("photo B")))
-        assertEquals((1L..2L).map { FinishedWrite(it, null, WriteResultCode.REJECTED) }, writeBack.finishedWrites)
         assertEquals(initialSequence, handle.changes.sequence.value)
     }
 
@@ -156,13 +155,11 @@ class OrderBaseCheckTest {
         assertFalse(fileExists(photoPath("photo A")))
     }
 
-    /** 驗證照片清單比基底少、比基底多或順序不同時回報衝突，資料列、照片檔與暫存檔都不變，也沒有寫回操作 */
+    /** 驗證照片清單比基底少、比基底多或順序不同時回報衝突，資料列、照片檔與暫存檔都不變，也不通知讀取端 */
     @Test
     fun saveOrderPersistingPhotos_照片清單和基底不同_回報衝突且不寫入() = runTest {
         // Given
         val order = create(makeOrder("A1"), stage("1", "photo A"), stage("2", "photo B"))
-        val writeBack = RecordingWriteBack()
-        val recorded = makeRecordedRepository(writeBack)
         val initialSequence = handle.changes.sequence.value
         val staged = stage("3", "photo C")
         val edited = OrderInput(order.copy(notes = "mine"), listOf(staged))
@@ -176,7 +173,7 @@ class OrderBaseCheckTest {
         for ((case, contents) in outdatedBases) {
             // When
             val baseHashes = contents.map { photoRef(it).sha256 }
-            val outcome = recorded.saveOrderPersistingPhotos(edited, order, baseHashes).valueOrFail()
+            val outcome = repository.saveOrderPersistingPhotos(edited, order, baseHashes).valueOrFail()
 
             // Then
             assertEquals(current, outcome, case)
@@ -185,7 +182,6 @@ class OrderBaseCheckTest {
         assertEquals(listOf("photo A", "photo B"), storedPhotos("A1"))
         assertTrue(fileExists(staged.path))
         assertFalse(fileExists(photoPath("photo C")))
-        assertEquals((1L..3L).map { FinishedWrite(it, null, WriteResultCode.REJECTED) }, writeBack.finishedWrites)
         assertEquals(initialSequence, handle.changes.sequence.value)
     }
 
@@ -232,6 +228,26 @@ class OrderBaseCheckTest {
         assertEquals(listOf("photo B"), storedPhotos("A1"))
     }
 
+    // spectra-scenario: persistence-error-contract / Duplicate order creation remains a semantic error
+    // spectra-scenario: order-write-integrity / Concurrent same-identifier writes yield one row
+    // spectra-scenario: order-write-integrity / Concurrent same-identifier writes yield one row / Twenty concurrent creates
+    /** 驗證二十個新增同時使用相同的編號時，恰好一個成功，其他都回報編號已被使用，而且只有成功的那一筆 */
+    @Test
+    fun createOrder_二十個新增同時使用相同的編號_只新增一筆() = runTest {
+        // Given
+        val orders = (1..20).map { makeOrder("order-001").copy(notes = "$it") }
+
+        // When
+        val outcomes = inParallel(
+            orders.map { order -> { repository.createOrder(OrderInput(order, emptyList())).valueOrFail() } },
+        )
+
+        // Then
+        assertEquals(1, outcomes.count { it == OrderCreationOutcome.Created })
+        assertEquals(19, outcomes.count { it == OrderCreationOutcome.IdentifierCollision("order-001") })
+        assertEquals(listOf(orders[outcomes.indexOf(OrderCreationOutcome.Created)]), storedOrders())
+    }
+
     /** 驗證兩個存檔同時以相同的基底送出時，恰好一個成功，另一個收到成功的那一份內容 */
     @Test
     fun saveOrder_兩個存檔同時使用相同的基底_一個成功一個衝突() = runTest {
@@ -251,6 +267,7 @@ class OrderBaseCheckTest {
         assertEquals(edits[outcomes.indexOf(OrderSaveOutcome.Saved)], stored)
     }
 
+    // spectra-scenario: order-batch-status-update / A selected order was deleted in the meantime
     // spectra-scenario: shared-ledger-database / An update after another field changed
     /** 驗證更新狀態只改一個欄位，保留呼叫端沒看到的修改與照片，略過已不存在的編號，並回傳更新後的訂單 */
     @Test
@@ -369,6 +386,7 @@ class OrderBaseCheckTest {
         assertEquals(listOf(order), storedOrders())
     }
 
+    // spectra-scenario: order-merge / A source order changed after the draft was calculated
     // spectra-scenario: shared-ledger-database / A merge source changed
     /** 驗證計算合併結果之後有來源改過或刪除時，不新增合併後的訂單，並交出還存在的來源目前的內容 */
     @Test
@@ -469,18 +487,6 @@ class OrderBaseCheckTest {
      */
     private suspend fun storedPhotos(orderId: String): List<String> =
         repository.fetchOrderPhotos(orderId).valueOrFail().map { readFile(it.path).decodeToString() }
-
-    /**
-     * 建立把每筆寫入記到 [writeBack] 的 repository，用來確認衝突沒有交出寫回操作
-     *
-     * @param writeBack 記下寫入的掛勾
-     * @return 和 [repository] 讀寫同一個資料庫的 [OrderRepository]
-     */
-    private fun makeRecordedRepository(writeBack: RecordingWriteBack): OrderRepository {
-        val writer = makeLedgerWriter(handle, WriteBackPolicy.REQUIRED, Dispatchers.Default)
-        check(writer.attachWriteBack(writeBack))
-        return makeOrderRepository(handle, writer)
-    }
 
     /**
      * 照片存好之後的雜湊與大小

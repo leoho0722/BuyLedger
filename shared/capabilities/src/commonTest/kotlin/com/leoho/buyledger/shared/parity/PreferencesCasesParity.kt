@@ -6,6 +6,7 @@ import com.leoho.buyledger.shared.capabilities.InMemoryPreferenceStorage
 import com.leoho.buyledger.shared.capabilities.Preferences
 import com.leoho.buyledger.shared.capabilities.PreferencesCodec
 import com.leoho.buyledger.shared.capabilities.PreferredLanguage
+import com.leoho.buyledger.shared.capabilities.TelemetryConsent
 import com.leoho.buyledger.shared.coremodel.CanonicalDecimal
 import kotlin.test.assertTrue
 import kotlinx.serialization.SerialName
@@ -99,7 +100,7 @@ internal object PreferencesCasesParity {
      * 由案例表的欄位組出偏好
      *
      * @return 偏好
-     * @throws NoSuchElementException 認不得介面語言時
+     * @throws NoSuchElementException 認不得介面語言或收集紀錄的選擇時
      */
     private fun Snapshot.toPreferences(): Preferences = Preferences(
         language = PreferredLanguage.entries.first { it.storedValue == language },
@@ -109,6 +110,7 @@ internal object PreferencesCasesParity {
         aiSummaryProviderId = aiSummaryProviderId,
         aiSummaryModel = selection.choice(aiSummaryProviderId, aiSummaryModel, menu = null),
         isBiometricUnlockEnabled = isBiometricUnlockEnabled,
+        telemetryConsent = TelemetryConsent.entries.first { it.storedValue == telemetryConsent },
     )
 
     /**
@@ -124,6 +126,7 @@ internal object PreferencesCasesParity {
         aiSummaryProviderId = aiSummaryProviderId,
         aiSummaryModel = selection.modelInUse(aiSummaryProviderId, aiSummaryModel, menu = null),
         isBiometricUnlockEnabled = isBiometricUnlockEnabled,
+        telemetryConsent = telemetryConsent.storedValue,
     )
 
     /**
@@ -189,6 +192,7 @@ internal object PreferencesCasesParity {
      * @property aiSummaryProviderId AI 摘要供應商代碼
      * @property aiSummaryModel AI 摘要實際使用的模型
      * @property isBiometricUnlockEnabled 是否啟用 App 鎖定
+     * @property telemetryConsent 收集紀錄的選擇保存的字串
      */
     @Serializable
     private data class Snapshot(
@@ -199,6 +203,7 @@ internal object PreferencesCasesParity {
         val aiSummaryProviderId: String,
         val aiSummaryModel: String,
         val isBiometricUnlockEnabled: Boolean,
+        val telemetryConsent: String,
     )
 
     /**

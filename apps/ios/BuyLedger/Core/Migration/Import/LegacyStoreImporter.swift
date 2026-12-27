@@ -80,15 +80,13 @@ extension LegacyStoreImporter {
 
     /// 匯入一次；清空後找不回共用資料庫的訂單、空間不足、沒有原始備份或要先保留共用資料庫時不開始
     ///
-    /// - Parameter allowsEmptyLegacyStore: 使用者是否已經同意維持沒有訂單，這時不檢查共用資料庫有沒有訂單
     /// - Returns: 匯入的結果
-    func run(allowsEmptyLegacyStore: Bool = false) async -> Attempt {
-        if let reason = await legacyStoreBlockingReason(allowsEmpty: allowsEmptyLegacyStore)
-            ?? storeFileBlockingReason() {
+    func run() async -> Attempt {
+        if let reason = await legacyStoreBlockingReason() ?? storeFileBlockingReason() {
             return .notStarted(reason)
         }
         // 確定 SwiftData 有訂單之後才移開：先移開，下次啟動就不會讓使用者選擇還原
-        if !allowsEmptyLegacyStore, let reason = await preparer.deferRebuildIfLedgerIsKept() {
+        if let reason = await preparer.deferRebuildIfLedgerIsKept() {
             return .notStarted(reason)
         }
 
@@ -113,9 +111,8 @@ private extension LegacyStoreImporter {
 
     /// 確認清空共用資料庫之後，訂單可以從 SwiftData 重新匯入
     ///
-    /// - Parameter allowsEmpty: SwiftData 沒有訂單時是否直接開始
     /// - Returns: 不能開始匯入的原因，可以開始時為 `nil`
-    func legacyStoreBlockingReason(allowsEmpty: Bool) async -> MigrationAttentionReason? {
+    func legacyStoreBlockingReason() async -> MigrationAttentionReason? {
         let legacyOrderCount: Int?
         do {
             legacyOrderCount = try await LegacyLedgerReader(database: exporter.database)
@@ -124,7 +121,7 @@ private extension LegacyStoreImporter {
             AppLogger.persistence.error("讀不到 SwiftData 的筆數：\(String(describing: error))")
             return .legacyStoreUnavailable
         }
-        guard legacyOrderCount == 0, !allowsEmpty else {
+        guard legacyOrderCount == 0 else {
             return nil
         }
 
@@ -153,6 +150,8 @@ private extension LegacyStoreImporter {
             return .backupFailed
 #endif
         }
+        // 寫到一半的備份也佔空間，留著會讓放得下的匯入一直不能開始
+        removeUnfinishedBackups()
         guard storeFile.hasSpace(for: storeFile.requiredByteCountForImport) else {
             return .insufficientSpace
         }

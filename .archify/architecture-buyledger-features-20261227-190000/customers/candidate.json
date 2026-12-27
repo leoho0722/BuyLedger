@@ -1,0 +1,279 @@
+{
+  "schema_version": 1,
+  "diagram_type": "architecture",
+  "meta": {
+    "title": "BuyLedger · Customers 客戶架構",
+    "locale": "zh-TW",
+    "output": ".archify/architecture-buyledger-features-20261227-190000/customers/customers.html",
+    "quality_profile": "showcase",
+    "repository": {
+      "url": "https://github.com/leoho0722/BuyLedger.git",
+      "revision": "71ff531436daafe38f2464e0d7ed24ba6b4c180a",
+      "link_mode": "web"
+    },
+    "legend": {
+      "entries": {
+        "frontend": { "label": "iOS 端 (Swift)" },
+        "backend": { "label": "共用邏輯 (Kotlin)" }
+      }
+    }
+  },
+  "layout": { "mode": "auto" },
+  "components": [
+    {
+      "id": "view",
+      "type": "frontend",
+      "label": "CustomersView",
+      "sublabel": "前三名與全部客戶",
+      "sources": [
+        { "path": "apps/ios/BuyLedger/Features/Customers/Presentation/Root/CustomersView.swift", "line": 46, "end_line": 68, "label": "依 screenState 切換內容" },
+        { "path": "apps/ios/BuyLedger/Features/Customers/Presentation/Root/CustomersView.swift", "line": 108, "end_line": 157, "label": "前三名的卡片" }
+      ]
+    },
+    {
+      "id": "host",
+      "type": "frontend",
+      "label": "SharedStoreHost",
+      "sublabel": "對映成 CustomersViewState",
+      "sources": [
+        { "path": "apps/ios/BuyLedger/Shared/SharedStore/SharedStoreHost.swift", "line": 11, "end_line": 23, "label": "SharedStoreHost 與 viewState" },
+        { "path": "apps/ios/BuyLedger/Features/Customers/Presentation/Root/CustomersViewState.swift", "line": 11, "end_line": 45, "label": "CustomersViewState 的對映" },
+        { "path": "apps/ios/BuyLedger/Features/Customers/Presentation/Root/CustomersViewState.swift", "line": 123, "end_line": 135, "label": "screenState" }
+      ]
+    },
+    {
+      "id": "more",
+      "type": "frontend",
+      "label": "MoreCoordinator",
+      "sublabel": "更多分頁，持有 Store",
+      "sources": [
+        { "path": "apps/ios/BuyLedger/Features/More/Presentation/MoreCoordinator.swift", "line": 103, "end_line": 114, "label": "Route.customers" },
+        { "path": "apps/ios/BuyLedger/Features/More/Presentation/MoreCoordinator.swift", "line": 261, "end_line": 277, "label": "open 與 popToRoot" }
+      ]
+    },
+    {
+      "id": "app",
+      "type": "frontend",
+      "label": "AppCoordinator",
+      "sublabel": "訂單分頁以客戶名稱搜尋",
+      "sources": [
+        { "path": "apps/ios/BuyLedger/App/AppCoordinator.swift", "line": 237, "end_line": 250, "label": "navigate(to:) 的客戶訂單" },
+        { "path": "apps/ios/BuyLedger/Features/Orders/Presentation/OrdersCoordinator.swift", "line": 314, "end_line": 319, "label": "showOrders(ofCustomer:)" },
+        { "path": "shared/presentation/src/commonMain/kotlin/com/leoho/buyledger/shared/presentation/orderlist/OrderListFilterReducing.kt", "line": 52, "end_line": 74, "label": "showingOnly 重設篩選" }
+      ]
+    },
+    {
+      "id": "factory",
+      "type": "frontend",
+      "label": "Store Factory",
+      "sublabel": "CustomersStoreFactory",
+      "sources": [
+        { "path": "apps/ios/BuyLedger/Features/Customers/Presentation/Root/CustomersStoreFactory.swift", "line": 64, "end_line": 75, "label": "live(environment:)" },
+        { "path": "apps/ios/BuyLedger/Features/Customers/Presentation/Root/CustomersStoreFactory.swift", "line": 79, "end_line": 103, "label": "source(of:)" }
+      ]
+    },
+    {
+      "id": "store",
+      "type": "backend",
+      "label": "CustomersStore",
+      "sublabel": "CustomersReducer 管理狀態",
+      "sources": [
+        { "path": "shared/presentation/src/commonMain/kotlin/com/leoho/buyledger/shared/presentation/customers/CustomersStore.kt", "line": 9, "end_line": 22, "label": "建立 CustomersStore" },
+        { "path": "shared/presentation/src/commonMain/kotlin/com/leoho/buyledger/shared/presentation/customers/CustomersReducer.kt", "line": 30, "end_line": 86, "label": "CustomersReducer" }
+      ]
+    },
+    {
+      "id": "rows",
+      "type": "backend",
+      "label": "CustomerRows",
+      "sublabel": "同名合併，依累計消費排序",
+      "sources": [
+        { "path": "shared/domain/src/commonMain/kotlin/com/leoho/buyledger/shared/domain/CustomerRows.kt", "line": 30, "end_line": 63, "label": "CustomerRows.build" },
+        { "path": "shared/domain/src/commonMain/kotlin/com/leoho/buyledger/shared/domain/RevenueAttribution.kt", "line": 6, "end_line": 16, "label": "revenueAttributionOrders" }
+      ]
+    },
+    {
+      "id": "queries",
+      "type": "backend",
+      "label": "LedgerQueries",
+      "sublabel": "帳本改變後重讀訂單",
+      "sources": [
+        { "path": "shared/data/src/commonMain/kotlin/com/leoho/buyledger/shared/data/LedgerQueries.kt", "line": 18, "end_line": 46, "label": "LedgerQueries" },
+        { "path": "shared/data/src/commonMain/kotlin/com/leoho/buyledger/shared/data/LedgerQuery.kt", "line": 22, "end_line": 49, "label": "LedgerQuery 的共用讀取" }
+      ]
+    },
+    {
+      "id": "repository",
+      "type": "backend",
+      "label": "OrderRepository",
+      "sublabel": "fetchOrders 讀取全部訂單",
+      "sources": [
+        { "path": "shared/data/src/commonMain/kotlin/com/leoho/buyledger/shared/data/OrderRepository.kt", "line": 21, "end_line": 32, "label": "fetchOrders" }
+      ]
+    },
+    {
+      "id": "db",
+      "type": "database",
+      "label": "BuyLedger-shared.db",
+      "sublabel": "共用帳本資料庫",
+      "sources": [
+        { "path": "shared/data/src/commonMain/kotlin/com/leoho/buyledger/shared/data/LedgerStorageLocation.kt", "line": 21, "end_line": 29, "label": "DATABASE_NAME" },
+        { "path": "shared/data/src/commonMain/kotlin/com/leoho/buyledger/shared/data/DatabaseHandle.kt", "line": 18, "end_line": 32, "label": "DatabaseHandle" }
+      ]
+    }
+  ],
+  "connections": [
+    {
+      "id": "more-factory",
+      "from": "more",
+      "to": "factory",
+      "label": "開啟時建立",
+      "citations": [
+        { "path": "apps/ios/BuyLedger/Features/More/Presentation/MoreCoordinator.swift", "line": 524, "end_line": 534, "label": "makeRoute 建立客戶頁" }
+      ]
+    },
+    {
+      "id": "factory-store",
+      "from": "factory",
+      "to": "store",
+      "label": "makeCustomersStore",
+      "citations": [
+        { "path": "apps/ios/BuyLedger/Features/Customers/Presentation/Root/CustomersStoreFactory.swift", "line": 70, "end_line": 74, "label": "建立 Store 與 handle" }
+      ]
+    },
+    {
+      "id": "view-host",
+      "from": "view",
+      "to": "host",
+      "label": "CustomersIntent",
+      "variant": "emphasis",
+      "citations": [
+        { "path": "apps/ios/BuyLedger/Features/Customers/Presentation/Root/CustomersView.swift", "line": 82, "end_line": 92, "label": "送出 RetryRequested" },
+        { "path": "apps/ios/BuyLedger/Features/Customers/Presentation/Root/CustomersView.swift", "line": 186, "end_line": 196, "label": "送出 CustomerTapped" }
+      ]
+    },
+    {
+      "id": "host-view",
+      "from": "host",
+      "to": "view",
+      "label": "ViewState",
+      "variant": "emphasis"
+    },
+    {
+      "id": "host-store",
+      "from": "host",
+      "to": "store",
+      "label": "send",
+      "variant": "emphasis",
+      "citations": [
+        { "path": "apps/ios/BuyLedger/Shared/SharedStore/SharedStoreHost.swift", "line": 59, "end_line": 65, "label": "send 後立即 refresh" }
+      ]
+    },
+    {
+      "id": "store-host",
+      "from": "store",
+      "to": "host",
+      "label": "狀態與輸出",
+      "variant": "emphasis",
+      "citations": [
+        { "path": "apps/ios/BuyLedger/Shared/SharedStore/SharedStoreHost.swift", "line": 88, "end_line": 112, "label": "observe 與 takeOutputs" }
+      ]
+    },
+    {
+      "id": "db-repository",
+      "from": "db",
+      "to": "repository",
+      "label": "讀取",
+      "variant": "emphasis",
+      "citations": [
+        { "path": "shared/data/src/commonMain/kotlin/com/leoho/buyledger/shared/data/DatabaseHandle.kt", "line": 134, "end_line": 142, "label": "DatabaseHandle.read" }
+      ]
+    },
+    {
+      "id": "repository-queries",
+      "from": "repository",
+      "to": "queries",
+      "label": "全部訂單",
+      "variant": "emphasis",
+      "citations": [
+        { "path": "shared/data/src/commonMain/kotlin/com/leoho/buyledger/shared/data/LedgerQueryLoader.kt", "line": 66, "end_line": 71, "label": "loadOrders" }
+      ]
+    },
+    {
+      "id": "queries-store",
+      "from": "queries",
+      "to": "store",
+      "label": "訂單或讀取失敗",
+      "variant": "emphasis",
+      "citations": [
+        { "path": "shared/presentation/src/commonMain/kotlin/com/leoho/buyledger/shared/presentation/LedgerObservation.kt", "line": 21, "end_line": 40, "label": "observeLedger" },
+        { "path": "shared/presentation/src/commonMain/kotlin/com/leoho/buyledger/shared/presentation/customers/CustomersReducer.kt", "line": 61, "end_line": 74, "label": "訂閱訂單並處理結果" }
+      ]
+    },
+    {
+      "id": "store-queries",
+      "from": "store",
+      "to": "queries",
+      "label": "按重試時重讀",
+      "citations": [
+        { "path": "shared/presentation/src/commonMain/kotlin/com/leoho/buyledger/shared/presentation/customers/CustomersReducer.kt", "line": 75, "end_line": 81, "label": "RetryRequested" }
+      ]
+    },
+    {
+      "id": "store-rows",
+      "from": "store",
+      "to": "rows",
+      "label": "彙總訂單",
+      "citations": [
+        { "path": "shared/presentation/src/commonMain/kotlin/com/leoho/buyledger/shared/presentation/customers/CustomersReducer.kt", "line": 97, "end_line": 110, "label": "buildCustomers" }
+      ]
+    },
+    {
+      "id": "host-more",
+      "from": "host",
+      "to": "more",
+      "label": "Navigate 輸出",
+      "citations": [
+        { "path": "apps/ios/BuyLedger/Features/More/Presentation/MoreCoordinator.swift", "line": 327, "end_line": 334, "label": "客戶頁的輸出交給 receive" },
+        { "path": "apps/ios/BuyLedger/Features/More/Presentation/MoreCoordinator.swift", "line": 436, "end_line": 442, "label": "receive" }
+      ]
+    },
+    {
+      "id": "more-app",
+      "from": "more",
+      "to": "app",
+      "label": "navigate",
+      "citations": [
+        { "path": "apps/ios/BuyLedger/App/AppCoordinator.swift", "line": 57, "end_line": 69, "label": "注入 navigate" },
+        { "path": "shared/presentation/src/commonMain/kotlin/com/leoho/buyledger/shared/presentation/orderlist/OrderListReducer.kt", "line": 93, "end_line": 97, "label": "以客戶名稱作為搜尋文字" }
+      ]
+    }
+  ],
+  "cards": [
+    {
+      "dot": "cyan",
+      "title": "客戶名單來自訂單",
+      "items": [
+        "CustomersStore 訂閱全部訂單並彙總成客戶列；建立時就開始讀取，帳本改變後自動更新，不另外儲存客戶。",
+        "MoreCoordinator 每次開啟客戶頁都建立新的 Store，返回入口清單或換到其他工具時關閉，切換分頁時保留。"
+      ]
+    },
+    {
+      "dot": "emerald",
+      "title": "彙總口徑",
+      "items": [
+        "同名客戶合併成一列；筆數與累計消費只算計入營收的訂單，最近日期則看全部訂單。",
+        "只有取消或報價中訂單的客戶也會列出；依累計消費由高到低排列，畫面另外強調前三名。"
+      ]
+    },
+    {
+      "dot": "rose",
+      "title": "失敗與前往訂單",
+      "items": [
+        "讀取或彙總失敗時保留已有的名單，還沒有名單才顯示失敗與重試；沒有訂單時顯示空狀態。",
+        "App 回到前景時自動補讀先前讀取失敗的訂單。",
+        "點選客戶會前往訂單分頁，以客戶名稱搜尋，狀態、日期與類別改回全部，付款方式篩選保留。"
+      ]
+    }
+  ]
+}

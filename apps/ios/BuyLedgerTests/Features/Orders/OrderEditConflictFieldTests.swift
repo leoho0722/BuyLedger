@@ -134,7 +134,7 @@ struct OrderEditConflictFieldTests {
                 .photos([
                     OrderEditPhoto(
                         id: "saved",
-                        reference: OrderPhotoReference(savedPhotoHash: "hash", orderID: "A0001")
+                        reference: OrderPhotoReference(savedPhotoHash: "hash")
                     ),
                     OrderEditPhoto(
                         id: "staged",
@@ -159,8 +159,7 @@ struct OrderEditConflictFieldTests {
                 current: OrderFieldValue.Amount(value: "1,5"),
                 entered: OrderFieldValue.Amount(value: "3")
             ),
-            reader: reader,
-            photoOrderID: nil
+            reader: reader
         )
 
         // Then
@@ -199,8 +198,7 @@ private extension OrderEditConflictFieldTests {
                 current: value,
                 entered: value
             ),
-            reader: .failingOnUnreadable,
-            photoOrderID: "A0001"
+            reader: .failingOnUnreadable
         )
     }
 }

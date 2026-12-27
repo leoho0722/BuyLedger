@@ -21,14 +21,20 @@ struct MigrationTestDevice {
     /// 啟動的時間，目錄名上是 `20261224T093015123Z`
     static let launchTime = Date(timeIntervalSince1970: 1_798_104_615.123)
 
+    /// 每次啟動使用的 App 版本，也寫進狀態檔
+    static let appVersion = "3.0.0 (1)"
+
     /// SwiftData 的資料庫
-    private(set) var container: ModelContainer
+    let container: ModelContainer
 
     /// 遷移檔案的位置
     let locations: MigrationFileLocations
 
     /// 記下每件工作送出的摘要
     private let recordedSummaries = LockedValue<[MigrationSummary]>([])
+
+    /// 每次啟動開啟 SwiftData 的次數
+    private let recordedOpenings = LockedValue<[Int]>([])
 
     /// 放全部檔案的暫存目錄
     private let directory: TemporaryLedgerDirectory
@@ -56,18 +62,33 @@ struct MigrationTestDevice {
         }
         try insert(records)
     }
+
+    /// 建立從來沒有 SwiftData 資料庫檔案的裝置，例如第一次安裝
+    ///
+    /// - Note: `container` 是空的記憶體資料庫，只在受測程式仍開啟 SwiftData 時使用
+    /// - Throws: 建立目錄失敗時丟出錯誤
+    init() throws {
+        directory = try TemporaryLedgerDirectory()
+        locations = directory.locations
+        legacyStore = .file(
+            directory.locations.rootDirectory.appending(path: "BuyLedger.store")
+        )
+        container = TestContainerCreationLock.withLock {
+            PersistenceContainer.makeInMemory(for: .testing)
+        }
+    }
 }
 
 // MARK: - Computed Properties
 
 extension MigrationTestDevice {
 
-    /// 落地的啟動時間，在匯入的隔天；目錄名上是 `20261225T093015123Z`
-    static var landingTime: Date {
+    /// 隔天啟動的時間；目錄名上是 `20261225T093015123Z`
+    static var nextDayTime: Date {
         launchTime.addingTimeInterval(86_400)
     }
 
-    /// 啟動以共用資料庫為主的版本的時間，在匯入的一小時後
+    /// 切換的時間，在只匯入過的一小時後
     static var switchTime: Date {
         launchTime.addingTimeInterval(3_600)
     }
@@ -87,16 +108,6 @@ extension MigrationTestDevice {
         }
     }
 
-    /// 到目前為止每次比對送出的摘要
-    var comparisonSummaries: [MigrationComparisonSummary] {
-        allSummaries.compactMap { summary in
-            guard case .compared(let comparisonSummary) = summary else {
-                return nil
-            }
-            return comparisonSummary
-        }
-    }
-
     /// 到目前為止每次切換送出的摘要
     var switchSummaries: [MigrationSwitchSummary] {
         allSummaries.compactMap { summary in
@@ -107,14 +118,17 @@ extension MigrationTestDevice {
         }
     }
 
-    /// 到目前為止每次落地送出的摘要
-    var landingSummaries: [MigrationLandingSummary] {
-        allSummaries.compactMap { summary in
-            guard case .landed(let landingSummary) = summary else {
-                return nil
-            }
-            return landingSummary
+    /// 到目前為止每次啟動開啟 SwiftData 的次數，依啟動的順序
+    var legacyStoreOpenings: [Int] {
+        recordedOpenings.value
+    }
+
+    /// 裝置上有沒有 SwiftData 的資料庫檔案
+    var hasLegacyStoreFile: Bool {
+        guard let legacyStoreURL else {
+            return false
         }
+        return FileManager.default.fileExists(atPath: legacyStoreURL.path)
     }
 
     /// 共用資料庫的檔案
@@ -139,16 +153,6 @@ extension MigrationTestDevice {
             return nil
         }
         return state
-    }
-
-    /// 到目前為止切換後每次比對與對齊送出的摘要
-    var alignmentSummaries: [MigrationAlignmentSummary] {
-        allSummaries.compactMap { summary in
-            guard case .aligned(let alignmentSummary) = summary else {
-                return nil
-            }
-            return alignmentSummary
-        }
     }
 }
 
@@ -189,37 +193,40 @@ extension MigrationTestDevice {
     ///
     /// - Parameters:
     ///   - time: 啟動的時間，共用模組的時鐘也固定在這裡
-    ///   - buildPrimaryStore: 這個版本要以哪一個資料庫為主
-    ///   - isLegacyStoreAvailable: SwiftData 的資料庫是否正常開啟
+    ///   - isLegacyStoreAvailable: SwiftData 的資料庫是否打得開
     ///   - availableCapacity: 裝置剩下的空間，`nil` 代表讀不到
     ///   - readAvailableCapacity: 取代 `availableCapacity`，讓同一次啟動途中的剩餘空間可以改變
-    ///   - calendar: 判斷是否同一天的曆法與時區
     ///   - database: 取代 SwiftData 資料庫的物件，`nil` 時使用裝置上的資料庫
-    ///   - requiresWriteBack: 是否和正式程式一樣，要先接上寫回掛勾才能寫入共用資料庫
     /// - Returns: 遷移的組裝
     func makeAssembly(
         at time: Date = launchTime,
-        buildPrimaryStore: MigrationPrimaryStore = .swiftData,
         isLegacyStoreAvailable: Bool = true,
         availableCapacity: Int64? = 1_000_000_000,
         readAvailableCapacity: (@Sendable () -> Int64?)? = nil,
-        calendar: Calendar = TestEnvironment.fixedCalendar(),
-        database: (any BuyLedgerDatabaseProtocol)? = nil,
-        requiresWriteBack: Bool = false
+        database: (any BuyLedgerDatabaseProtocol)? = nil
     ) -> MigrationAssembly {
         let identifiers = UUIDSequence()
+        let openedDatabase = database ?? makeDatabase()
+        let launchIndex = recordedOpenings.withValue { openings in
+            openings.append(0)
+            return openings.count - 1
+        }
         return MigrationAssembly(
-            buildPrimaryStore: buildPrimaryStore,
             environment: SharedLedgerTestSupport.makeEnvironment(
                 in: directory,
-                clockEpochMillis: EpochMilliseconds(time).value,
-                requiresWriteBack: requiresWriteBack
+                clockEpochMillis: EpochMilliseconds(time).value
             ),
             locations: locations,
-            database: database ?? makeDatabase(),
-            legacyStore: isLegacyStoreAvailable ? legacyStore : nil,
-            appVersion: "2.7.0 (1)",
-            calendar: calendar,
+            legacyStore: LegacyStore(source: legacyStore) { [recordedOpenings] in
+                recordedOpenings.withValue {
+                    $0[launchIndex] += 1
+                }
+                return LegacyStore.Opening(
+                    database: openedDatabase,
+                    isAvailable: isLegacyStoreAvailable
+                )
+            },
+            appVersion: Self.appVersion,
             now: { time },
             makeUUID: { identifiers.next() },
             recordSummary: { [recordedSummaries] summary in
@@ -232,8 +239,7 @@ extension MigrationTestDevice {
                     return availableCapacity
                 }
                 return readAvailableCapacity()
-            },
-            writeBackPriority: .userInitiated
+            }
         )
     }
 
@@ -245,20 +251,61 @@ extension MigrationTestDevice {
         await MigrationTestLaunch(assembly.makeOperations())
     }
 
-    /// 啟動以 SwiftData 為主的版本並完成匯入；之後的寫入只進到 SwiftData，下次啟動才重新匯入
+    /// 啟動 App，做完主內容出現之前的準備
     ///
     /// - Parameters:
-    ///   - time: 啟動的時間
+    ///   - time: 啟動的時間，預設是切換的時間
+    ///   - isLegacyStoreAvailable: SwiftData 的資料庫是否打得開
+    ///   - availableCapacity: 裝置剩下的空間
     ///   - database: 取代 SwiftData 資料庫的物件，`nil` 時使用裝置上的資料庫
-    /// - Returns: 匯入完成、還沒比對過的啟動
-    func launchAfterImport(
-        at time: Date = launchTime,
+    /// - Returns: 準備完成的啟動
+    func launch(
+        at time: Date = switchTime,
+        isLegacyStoreAvailable: Bool = true,
+        availableCapacity: Int64 = 1_000_000_000,
         database: (any BuyLedgerDatabaseProtocol)? = nil
     ) async -> MigrationTestLaunch {
-        let launch = await launch(makeAssembly(at: time, database: database))
-        #expect(await launch.perform(.importLegacyStore) == .imported)
-        #expect(launch.operations.coordinator.permission == .shadow)
-        return launch
+        await launch(
+            makeAssembly(
+                at: time,
+                isLegacyStoreAvailable: isLegacyStoreAvailable,
+                availableCapacity: availableCapacity,
+                database: database
+            )
+        )
+    }
+
+    /// 隔天再次啟動 App，做完主內容出現之前的準備
+    ///
+    /// - Parameters:
+    ///   - isLegacyStoreAvailable: SwiftData 的資料庫是否打得開
+    ///   - availableCapacity: 裝置剩下的空間
+    ///   - database: 取代 SwiftData 資料庫的物件，`nil` 時使用裝置上的資料庫
+    /// - Returns: 準備完成的啟動
+    func launchNextDay(
+        isLegacyStoreAvailable: Bool = true,
+        availableCapacity: Int64 = 1_000_000_000,
+        database: (any BuyLedgerDatabaseProtocol)? = nil
+    ) async -> MigrationTestLaunch {
+        await launch(
+            at: Self.nextDayTime,
+            isLegacyStoreAvailable: isLegacyStoreAvailable,
+            availableCapacity: availableCapacity,
+            database: database
+        )
+    }
+
+    /// 匯入完成而沒有切換就結束，留下的檔案和只匯入過的 2.7.0 相同
+    ///
+    /// - Parameter time: 匯入的時間
+    /// - Throws: 匯入沒有完成時由 `#require` 丟出，關閉共用資料庫失敗時丟出錯誤
+    func importLegacyStore(at time: Date = launchTime) async throws {
+        let operations = makeAssembly(at: time).makeOperations()
+        await operations.preparer.establishState(from: .missing)
+        operations.launch.legacyStore.open()
+        let attempt = await operations.importer.run()
+        try #require(attempt == .ended(.completed))
+        try await operations.ledger.environment.object.close()
     }
 
     /// 以裝置上的 SwiftData 建立正式程式使用的資料庫
@@ -268,18 +315,17 @@ extension MigrationTestDevice {
         BuyLedgerDatabase(modelContainer: container, storeLocation: .inMemory)
     }
 
-    /// 原本的檔案移走之後，在同一個位置重新開啟空白的 SwiftData 資料庫
+    /// 刪除 SwiftData 的資料庫檔案，之後的啟動當成裝置上沒有它
     ///
-    /// - Returns: 使用新資料庫的同一支裝置
-    /// - Throws: 資料只在記憶體時由 `#require` 丟出，開啟失敗時丟出 `PersistenceError`
-    func reopeningLegacyStore() throws -> Self {
+    /// - Throws: 資料只在記憶體時由 `#require` 丟出，刪除失敗時丟出錯誤
+    func removeLegacyStoreFiles() throws {
         let url = try #require(legacyStoreURL)
-        var device = self
-        device.container = try TestContainerCreationLock.withLock {
-            () throws(PersistenceError) in
-            try PersistenceContainer.makePersistentForTesting(storeURL: url)
+        for suffix in ["", "-wal", "-shm"] {
+            let fileURL = URL(filePath: url.path + suffix)
+            if FileManager.default.fileExists(atPath: fileURL.path) {
+                try FileManager.default.removeItem(at: fileURL)
+            }
         }
-        return device
     }
 
     /// 把紀錄寫入 SwiftData
@@ -367,17 +413,17 @@ extension MigrationTestDevice {
     /// - Returns: checksum
     /// - Throws: 讀取失敗時丟出 `PersistenceError`
     func legacyChecksum() async throws -> String {
-        try await AlignmentTestSupport.legacyChecksum(of: makeDatabase())
+        try await LedgerSnapshotTestSupport.legacyChecksum(of: makeDatabase())
     }
 
-    /// 讓共用資料庫記不下比對的結果，其他寫入照常
+    /// 讓共用資料庫記不下比對的結果，其他寫入照常；重複呼叫的結果相同
     ///
     /// - Throws: 開啟資料庫或寫入失敗時丟出錯誤
     func rejectComparisonRecords() throws {
         try executeOnSharedDatabase(
             """
-            CREATE TRIGGER rejectComparison BEFORE INSERT ON MigrationMeta
-            WHEN NEW.key = 'shadowCheckCount'
+            CREATE TRIGGER IF NOT EXISTS rejectComparison BEFORE INSERT ON MigrationMeta
+            WHEN NEW.key = 'shadowLastCheckAt'
             BEGIN SELECT RAISE(ABORT, 'rejected'); END
             """
         )
@@ -408,24 +454,47 @@ extension MigrationTestDevice {
         try directory.remove()
     }
 
-    /// 匯入後由較新的版本改用共用資料庫為主，並在共用資料庫改動訂單
+    /// 啟動一次切換到共用資料庫，改動共用資料庫的訂單後結束
     ///
     /// - Parameters:
-    ///   - time: 改用共用資料庫為主的時間，預設在匯入的一小時後
+    ///   - time: 切換的時間
     ///   - change: 在共用資料庫改動訂單的操作
-    /// - Throws: 匯入、改動或寫檔失敗時丟出錯誤
+    /// - Throws: 沒有切換時由 `#require` 丟出，改動或關閉共用資料庫失敗時丟出錯誤
     func switchToSharedStore(
-        at time: Date = launchTime.addingTimeInterval(3_600),
-        _ change: (OrderService) async throws -> Void = { _ in }
+        at time: Date = switchTime,
+        _ change: (SharedOrderTestAccess) async throws -> Void = { _ in }
     ) async throws {
-        let launch = await launchAfterImport()
-        let environment = launch.operations.ledger.environment
-        try await change(
-            SharedOrderTestAccess(environment: environment, makeUUID: { UUID() }).service
-        )
-        try launch.operations.stateStore.recordSwitch(at: EpochMilliseconds(time))
+        let launch = await launch(at: time)
+        try #require(launch.status.mode == .sharedPrimary)
+        try await change(launch.orders)
         try await launch.terminate()
-        try setSharedMeta("primarySwitchedAt", to: "\(EpochMilliseconds(time).value)")
+    }
+
+    /// 留下換回之前的版本、改回以 SwiftData 為主之後的紀錄；兩邊的資料由呼叫端先準備成相同
+    ///
+    /// - Parameter time: 改回以 SwiftData 為主的時間
+    /// - Throws: 讀寫狀態檔或共用資料庫失敗時丟出錯誤
+    func rollBackToLegacyStore(at time: Date = nextDayTime) throws {
+        let landedAt = EpochMilliseconds(time).value
+        try setStateFields([
+            .primaryStore: "swiftData",
+            .hasUnlandedSharedData: false,
+            .landedAt: landedAt,
+        ])
+        try setSharedMeta("landedAt", to: String(landedAt))
+    }
+
+    /// 不經受測程式改寫狀態檔的欄位，其他欄位不變
+    ///
+    /// - Parameter fields: 新的值，`nil` 時刪除這個欄位
+    /// - Throws: 讀寫狀態檔失敗時丟出錯誤
+    func setStateFields(_ fields: [MigrationState.CodingKeys: Any?]) throws {
+        let url = MigrationStateStoreTestSupport.stateFileURL(in: locations.rootDirectory)
+        var object = try MigrationStateStoreTestSupport.readObject(at: url)
+        for (key, value) in fields {
+            object[key.stringValue] = value
+        }
+        try JSONSerialization.data(withJSONObject: object).write(to: url, options: .atomic)
     }
 
     /// 改寫共用資料庫的一個遷移欄位
@@ -442,14 +511,6 @@ extension MigrationTestDevice {
         )
     }
 
-    /// 改寫共用資料庫每個商品的識別碼
-    ///
-    /// - Parameter id: 新的識別碼，不檢查格式；格式不對時 Swift 端讀不懂，共用模組照常讀寫
-    /// - Throws: 開啟資料庫或寫入失敗時丟出錯誤
-    func setSharedOrderItemID(to id: String) throws {
-        try executeOnSharedDatabase("UPDATE OrderItem SET id = '\(id)'")
-    }
-
     /// 讀出共用資料庫的一個遷移欄位
     ///
     /// - Parameter key: 欄位的鍵
@@ -460,18 +521,6 @@ extension MigrationTestDevice {
             of: "SELECT value FROM MigrationMeta WHERE key = '\(key)'",
             at: sharedDatabaseURL
         ).first
-    }
-
-    /// 讓共用資料庫不能新增訂單，其他寫入照常
-    ///
-    /// - Throws: 開啟資料庫或寫入失敗時丟出錯誤
-    func rejectSharedOrders() throws {
-        try executeOnSharedDatabase(
-            """
-            CREATE TRIGGER rejectOrders BEFORE INSERT ON LedgerOrder
-            BEGIN SELECT RAISE(ABORT, 'rejected'); END
-            """
-        )
     }
 
     /// 讓共用資料庫寫不進指定的遷移欄位，其他寫入照常
@@ -508,20 +557,12 @@ extension MigrationTestDevice {
         try context.save()
     }
 
-    /// 列出落地之前的冷備份
+    /// 列出改回以 SwiftData 為主之前的冷備份
     ///
     /// - Returns: 依字母順序排列的目錄名
     /// - Throws: 讀取目錄失敗時丟出錯誤
     func landingBackupNames() throws -> [String] {
         try backupNames(withPrefix: "landing-")
-    }
-
-    /// 列出對齊之前的冷備份
-    ///
-    /// - Returns: 依字母順序排列的目錄名
-    /// - Throws: 讀取目錄失敗時丟出錯誤
-    func alignmentBackupNames() throws -> [String] {
-        try backupNames(withPrefix: "alignment-")
     }
 
     /// 列出名稱是指定開頭的冷備份
@@ -583,24 +624,6 @@ extension MigrationTestDevice {
         )
     }
 
-    /// 放回刪除或毀損的照片檔
-    ///
-    /// - Parameter photo: 照片原本的內容
-    /// - Throws: 寫入失敗時丟出錯誤
-    func restoreSharedPhotoFile(of photo: Data) throws {
-        try photo.write(to: locations.photosDirectory.appending(path: photo.sha256))
-    }
-
-    /// 換掉共用資料庫一張照片檔的內容，大小不變
-    ///
-    /// - Parameter photo: 照片原本的內容
-    /// - Throws: 寫入失敗時丟出錯誤
-    func damageSharedPhotoFile(of photo: Data) throws {
-        try Data(repeating: 0xFF, count: photo.count).write(
-            to: locations.photosDirectory.appending(path: photo.sha256)
-        )
-    }
-
     /// 列出目錄下每一個檔案與目錄，用來確認沒有寫入任何檔案
     ///
     /// - Returns: 依字母順序排列的相對路徑；SQLite 的附屬檔與序號檔每次開啟都可能改變，不包含在內
@@ -612,78 +635,6 @@ extension MigrationTestDevice {
                     && !path.hasSuffix("BuyLedger-migration-sequence.json")
             }
             .sorted()
-    }
-
-    /// 啟動以共用資料庫為主的版本，做完主內容出現之前的準備
-    ///
-    /// - Parameters:
-    ///   - time: 啟動的時間
-    ///   - isLegacyStoreAvailable: SwiftData 的資料庫是否正常開啟
-    ///   - availableCapacity: 裝置剩下的空間
-    ///   - database: 取代 SwiftData 資料庫的物件，`nil` 時使用裝置上的資料庫
-    /// - Returns: 準備完成的啟動
-    func launchSharedBuild(
-        at time: Date = switchTime,
-        isLegacyStoreAvailable: Bool = true,
-        availableCapacity: Int64 = 1_000_000_000,
-        database: (any BuyLedgerDatabaseProtocol)? = nil
-    ) async -> MigrationTestLaunch {
-        await launch(
-            makeAssembly(
-                at: time,
-                buildPrimaryStore: .shared,
-                isLegacyStoreAvailable: isLegacyStoreAvailable,
-                availableCapacity: availableCapacity,
-                database: database
-            )
-        )
-    }
-
-    /// 隔天再次啟動以共用資料庫為主的版本，這時今天還沒比對過
-    ///
-    /// - Parameters:
-    ///   - isLegacyStoreAvailable: SwiftData 的資料庫是否正常開啟
-    ///   - availableCapacity: 裝置剩下的空間
-    ///   - database: 取代 SwiftData 資料庫的物件，`nil` 時使用裝置上的資料庫
-    /// - Returns: 準備完成的啟動
-    func launchSharedBuildNextDay(
-        isLegacyStoreAvailable: Bool = true,
-        availableCapacity: Int64 = 1_000_000_000,
-        database: (any BuyLedgerDatabaseProtocol)? = nil
-    ) async -> MigrationTestLaunch {
-        await launchSharedBuild(
-            at: Self.landingTime,
-            isLegacyStoreAvailable: isLegacyStoreAvailable,
-            availableCapacity: availableCapacity,
-            database: database
-        )
-    }
-
-    /// 切換後改動訂單，並在寫回 SwiftData 之前終止
-    ///
-    /// - Parameter change: 改動訂單的操作，都不會寫回
-    /// - Throws: 改動或關閉共用資料庫失敗時丟出錯誤
-    func terminateBeforeWriteBack(
-        _ change: (OrderService) async throws -> Void
-    ) async throws {
-        let launch = await launchSharedBuild()
-        // 停在快照時，之後的寫入都不會寫回
-        _ = await launch.operations.coordinator.takeSnapshot {}
-        try await change(launch.makeOrderService(for: makeDatabase()))
-        try await launch.terminate()
-    }
-
-    /// 直接換掉 SwiftData 一筆訂單的照片，不改變共用資料庫
-    ///
-    /// - Parameters:
-    ///   - orderID: 訂單編號
-    ///   - photos: 新的照片
-    /// - Throws: 找不到訂單，或讀取、儲存失敗時丟出錯誤
-    func replaceLegacyPhotos(ofOrder orderID: String, with photos: [Data]) throws {
-        let context = ModelContext(container)
-        let records = try context.fetch(FetchDescriptor<OrderRecord>())
-        try #require(records.first { $0.id == orderID }).photos = photos
-        try context.save()
     }
 
     /// 只改動共用資料庫的訂單，兩邊的資料變成不同

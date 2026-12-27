@@ -9,7 +9,9 @@ import com.leoho.buyledger.shared.capabilities.CurrencyCatalogProvider
 import com.leoho.buyledger.shared.capabilities.ExchangeRateProvider
 import com.leoho.buyledger.shared.capabilities.LedgerCalendarSource
 import com.leoho.buyledger.shared.capabilities.PreferenceStorage
+import com.leoho.buyledger.shared.capabilities.SecureCredentialStorage
 import com.leoho.buyledger.shared.capabilities.SystemSettingsOpener
+import com.leoho.buyledger.shared.capabilities.TelemetryCollector
 import com.leoho.buyledger.shared.presentation.StoreFaultReporter
 
 /**
@@ -19,7 +21,7 @@ import com.leoho.buyledger.shared.presentation.StoreFaultReporter
  *
  * @property storeFaultReporter 記錄畫面 Store 的錯誤
  * @property network 需要網路的能力
- * @property aiSummary 產生 AI 摘要的能力
+ * @property aiSummary 產生 AI 摘要，以及保存使用者自己的金鑰的能力
  * @property device 裝置與 App 執行環境的能力
  */
 public class IosPlatformBindings(
@@ -43,11 +45,15 @@ public class IosNetworkBindings(
 )
 
 /**
- * 產生 AI 摘要的能力
+ * 產生 AI 摘要，以及保存使用者自己的金鑰的能力
  *
  * @property generator 向供應商要求摘要
+ * @property userCredentials 保存使用者自填金鑰的安全儲存
  */
-public class IosAiSummaryBindings(public val generator: AiSummaryGenerator)
+public class IosAiSummaryBindings(
+    public val generator: AiSummaryGenerator,
+    public val userCredentials: SecureCredentialStorage,
+)
 
 /**
  * 裝置與 App 執行環境的能力
@@ -58,6 +64,7 @@ public class IosAiSummaryBindings(public val generator: AiSummaryGenerator)
  * @property environmentEvents 回到前景與重大時間變更
  * @property calendarReminders 在系統行事曆建立與移除提醒
  * @property systemSettings 開啟本 App 的系統設定頁
+ * @property telemetry 收集使用情形、當機與執行速度的紀錄
  */
 public class IosDeviceBindings(
     public val preferences: PreferenceStorage,
@@ -66,4 +73,5 @@ public class IosDeviceBindings(
     public val environmentEvents: AppEnvironmentEvents,
     public val calendarReminders: CalendarReminderScheduler,
     public val systemSettings: SystemSettingsOpener,
+    public val telemetry: TelemetryCollector,
 )

@@ -203,6 +203,7 @@ struct DesignSystemSourceScanTests {
         )
     }
 
+    // spectra-scenario: design-system-color-contrast / Secondary informational text uses the palette, not the system value
     /// 驗證規則一的資訊性文字沒有直接使用系統次要色，應改用 `.blSecondaryLabel`
     ///
     /// - Throws: 原始檔掃描失敗時丟出錯誤
@@ -295,13 +296,13 @@ struct DesignSystemSourceScanTests {
         )
     }
 
-    // spectra-scenario: color-system-foundation / Raw color construction does not exist outside its two homes
+    // spectra-scenario: color-system-foundation / Raw color construction does not exist outside the palette
     // spectra-scenario: color-system-foundation / Custom components take accent from LeoKit or the palette
-    /// 驗證規則五只有色盤檔與 `BLAvatar` 從原始分量建構色彩，其他檔案不得這麼做
+    /// 驗證規則五只有色盤檔從原始分量建構色彩，其他檔案不得這麼做
     ///
     /// - Throws: 原始檔掃描失敗時丟出錯誤
     @Test
-    func findViolations_從原始分量建構色彩_僅出現在色盤與頭像() throws {
+    func findViolations_從原始分量建構色彩_僅出現在色盤() throws {
         // Given
         let root = DesignSystemSourceScanner.productionRoot
 
@@ -309,13 +310,13 @@ struct DesignSystemSourceScanTests {
         let violations = try DesignSystemSourceScanner.findViolations(
             under: root,
             matching: DesignSystemSourcePatterns.rawConstructionPattern,
-            excludingFilesNamed: ["Color+Semantic.swift", "BLAvatar.swift"]
+            excludingFilesNamed: ["Color+Semantic.swift"]
         )
 
         // Then
         #expect(
             violations.isEmpty,
-            "以下位置在色盤檔與頭像元件之外從原始分量建構色彩，語意色一律改經色盤的系統取色介面：\(DesignSystemSourceScanner.describe(violations))"
+            "以下位置在色盤檔之外從原始分量建構色彩，語意色一律改經色盤的系統取色介面：\(DesignSystemSourceScanner.describe(violations))"
         )
     }
 
@@ -341,7 +342,7 @@ struct DesignSystemSourceScanTests {
         )
     }
 
-    // spectra-scenario: color-system-foundation / Raw color construction does not exist outside its two homes
+    // spectra-scenario: color-system-foundation / Raw color construction does not exist outside the palette
     /// 驗證規則七的十六進位顏色建構子已全庫移除，沒有任何引用
     ///
     /// - Throws: 原始檔掃描失敗時丟出錯誤

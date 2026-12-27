@@ -1,0 +1,298 @@
+{
+  "schema_version": 1,
+  "diagram_type": "architecture",
+  "meta": {
+    "title": "BuyLedger · Dashboard 總覽架構",
+    "locale": "zh-TW",
+    "output": ".archify/architecture-buyledger-features-20261227-190000/dashboard/dashboard.html",
+    "quality_profile": "showcase",
+    "repository": {
+      "url": "https://github.com/leoho0722/BuyLedger.git",
+      "revision": "71ff531436daafe38f2464e0d7ed24ba6b4c180a",
+      "link_mode": "web"
+    },
+    "legend": {
+      "entries": {
+        "frontend": { "label": "iOS 端 (Swift)" },
+        "backend": { "label": "共用邏輯 (Kotlin)" },
+        "external": { "label": "平台能力" }
+      }
+    }
+  },
+  "layout": { "mode": "auto" },
+  "components": [
+    {
+      "id": "view",
+      "type": "frontend",
+      "label": "DashboardView",
+      "sublabel": "骨架、失敗、首次使用、總覽",
+      "sources": [
+        { "path": "apps/ios/BuyLedger/Features/Dashboard/Presentation/Root/Views/DashboardView.swift", "line": 73, "end_line": 103, "label": "依 screenState 切換內容" },
+        { "path": "apps/ios/BuyLedger/Features/Dashboard/Presentation/Root/DashboardViewState.swift", "line": 110, "end_line": 125, "label": "DashboardViewState.screenState" }
+      ]
+    },
+    {
+      "id": "host",
+      "type": "frontend",
+      "label": "SharedStoreHost",
+      "sublabel": "對映成 DashboardViewState",
+      "sources": [
+        { "path": "apps/ios/BuyLedger/Shared/SharedStore/SharedStoreHost.swift", "line": 11, "end_line": 23, "label": "SharedStoreHost 與 viewState" },
+        { "path": "apps/ios/BuyLedger/Shared/SharedStore/SharedStoreHost.swift", "line": 119, "end_line": 134, "label": "refresh 對映目前狀態" }
+      ]
+    },
+    {
+      "id": "coordinator",
+      "type": "frontend",
+      "label": "DashboardCoordinator",
+      "sublabel": "持有 Store、提供徽章筆數",
+      "sources": [
+        { "path": "apps/ios/BuyLedger/Features/Dashboard/Presentation/DashboardCoordinator.swift", "line": 11, "end_line": 25, "label": "DashboardCoordinator" },
+        { "path": "apps/ios/BuyLedger/Features/Dashboard/Presentation/DashboardCoordinator.swift", "line": 47, "end_line": 50, "label": "activeOrderCount" }
+      ]
+    },
+    {
+      "id": "app",
+      "type": "frontend",
+      "label": "AppCoordinator",
+      "sublabel": "前往訂單與開團畫面",
+      "sources": [
+        { "path": "apps/ios/BuyLedger/App/AppCoordinator.swift", "line": 237, "end_line": 290, "label": "navigate(to:)" }
+      ]
+    },
+    {
+      "id": "factory",
+      "type": "frontend",
+      "label": "DashboardStoreFactory",
+      "sublabel": "接上 Kotlin Store 的外觀",
+      "sources": [
+        { "path": "apps/ios/BuyLedger/Features/Dashboard/Presentation/Root/DashboardStoreFactory.swift", "line": 64, "end_line": 75, "label": "live(environment:)" },
+        { "path": "apps/ios/BuyLedger/Features/Dashboard/Presentation/Root/DashboardStoreFactory.swift", "line": 79, "end_line": 103, "label": "source(of:)" }
+      ]
+    },
+    {
+      "id": "store",
+      "type": "backend",
+      "label": "DashboardStore",
+      "sublabel": "DashboardReducer 管理狀態",
+      "sources": [
+        { "path": "shared/presentation/src/commonMain/kotlin/com/leoho/buyledger/shared/presentation/dashboard/DashboardStore.kt", "line": 14, "end_line": 47, "label": "建立 DashboardStore" },
+        { "path": "shared/presentation/src/commonMain/kotlin/com/leoho/buyledger/shared/presentation/dashboard/DashboardReducer.kt", "line": 47, "end_line": 126, "label": "DashboardReducer" },
+        { "path": "shared/presentation/src/commonMain/kotlin/com/leoho/buyledger/shared/presentation/dashboard/DashboardState.kt", "line": 6, "end_line": 20, "label": "DashboardState" }
+      ]
+    },
+    {
+      "id": "stats",
+      "type": "backend",
+      "label": "DashboardStats",
+      "sublabel": "本月、目標、12 個月走勢",
+      "sources": [
+        { "path": "shared/domain/src/commonMain/kotlin/com/leoho/buyledger/shared/domain/DashboardStats.kt", "line": 59, "end_line": 101, "label": "DashboardStats.calculate" },
+        { "path": "shared/domain/src/commonMain/kotlin/com/leoho/buyledger/shared/domain/CampaignSummary.kt", "line": 89, "end_line": 109, "label": "CampaignSummary.batch" }
+      ]
+    },
+    {
+      "id": "guard",
+      "type": "backend",
+      "label": "observeStatisticsLedger",
+      "sublabel": "比對訂單與開團的變更序號",
+      "sources": [
+        { "path": "shared/presentation/src/commonMain/kotlin/com/leoho/buyledger/shared/presentation/statistics/StatisticsLedgerObservation.kt", "line": 11, "end_line": 41, "label": "observeStatisticsLedger" },
+        { "path": "shared/presentation/src/commonMain/kotlin/com/leoho/buyledger/shared/presentation/statistics/StatisticsLedgerReads.kt", "line": 27, "end_line": 55, "label": "collectLedgerReads" }
+      ]
+    },
+    {
+      "id": "queries",
+      "type": "backend",
+      "label": "LedgerQueries",
+      "sublabel": "帳本改變後重讀訂單與開團",
+      "sources": [
+        { "path": "shared/data/src/commonMain/kotlin/com/leoho/buyledger/shared/data/LedgerQueries.kt", "line": 18, "end_line": 46, "label": "LedgerQueries" },
+        { "path": "shared/data/src/commonMain/kotlin/com/leoho/buyledger/shared/data/LedgerQueryLoader.kt", "line": 53, "end_line": 95, "label": "RepositoryQueryLoader" },
+        { "path": "shared/data/src/commonMain/kotlin/com/leoho/buyledger/shared/data/OrderRepository.kt", "line": 26, "end_line": 32, "label": "fetchOrders" }
+      ]
+    },
+    {
+      "id": "db",
+      "type": "database",
+      "label": "BuyLedger-shared.db",
+      "sublabel": "共用帳本資料庫",
+      "sources": [
+        { "path": "shared/data/src/commonMain/kotlin/com/leoho/buyledger/shared/data/LedgerStorageLocation.kt", "line": 21, "end_line": 29, "label": "DATABASE_NAME" },
+        { "path": "shared/data/src/commonMain/kotlin/com/leoho/buyledger/shared/data/DatabaseHandle.kt", "line": 18, "end_line": 32, "label": "DatabaseHandle" }
+      ]
+    },
+    {
+      "id": "platform",
+      "type": "external",
+      "label": "iOS 平台能力",
+      "sublabel": "曆法、月目標、環境事件",
+      "sources": [
+        { "path": "apps/ios/BuyLedger/App/PlatformBindingsAssembly.swift", "line": 35, "end_line": 57, "label": "makeBindings" },
+        { "path": "apps/ios/BuyLedger/Core/Platform/SharedLedgerCalendarSource.swift", "line": 12, "end_line": 41, "label": "SharedLedgerCalendarSource" },
+        { "path": "apps/ios/BuyLedger/Features/App/Data/SharedAppEnvironmentEvents.swift", "line": 45, "end_line": 78, "label": "回到前景與時間變更" }
+      ]
+    }
+  ],
+  "connections": [
+    {
+      "id": "coordinator-factory",
+      "from": "coordinator",
+      "to": "factory",
+      "label": "資料可用時建立",
+      "citations": [
+        { "path": "apps/ios/BuyLedger/Features/Dashboard/Presentation/DashboardCoordinator.swift", "line": 57, "end_line": 68, "label": "open 與 close" }
+      ]
+    },
+    {
+      "id": "factory-store",
+      "from": "factory",
+      "to": "store",
+      "label": "makeDashboardStore",
+      "citations": [
+        { "path": "apps/ios/BuyLedger/Features/Dashboard/Presentation/Root/DashboardStoreFactory.swift", "line": 70, "end_line": 74, "label": "建立 Store 與 handle" }
+      ]
+    },
+    {
+      "id": "view-host",
+      "from": "view",
+      "to": "host",
+      "label": "DashboardIntent",
+      "variant": "emphasis",
+      "citations": [
+        { "path": "apps/ios/BuyLedger/Features/Dashboard/Presentation/Root/Views/DashboardView.swift", "line": 58, "end_line": 61, "label": "送出 ScreenAppeared" }
+      ]
+    },
+    {
+      "id": "host-view",
+      "from": "host",
+      "to": "view",
+      "label": "ViewState",
+      "variant": "emphasis"
+    },
+    {
+      "id": "host-store",
+      "from": "host",
+      "to": "store",
+      "label": "send",
+      "variant": "emphasis",
+      "citations": [
+        { "path": "apps/ios/BuyLedger/Shared/SharedStore/SharedStoreHost.swift", "line": 59, "end_line": 65, "label": "send 後立即 refresh" }
+      ]
+    },
+    {
+      "id": "store-host",
+      "from": "store",
+      "to": "host",
+      "label": "狀態與輸出",
+      "variant": "emphasis",
+      "citations": [
+        { "path": "apps/ios/BuyLedger/Shared/SharedStore/SharedStoreHost.swift", "line": 88, "end_line": 112, "label": "observe 與 takeOutputs" }
+      ]
+    },
+    {
+      "id": "db-queries",
+      "from": "db",
+      "to": "queries",
+      "label": "讀取",
+      "variant": "emphasis",
+      "citations": [
+        { "path": "shared/data/src/commonMain/kotlin/com/leoho/buyledger/shared/data/LedgerQuery.kt", "line": 94, "end_line": 102, "label": "讀取並附上變更序號" }
+      ]
+    },
+    {
+      "id": "queries-guard",
+      "from": "queries",
+      "to": "guard",
+      "label": "兩份查詢結果",
+      "variant": "emphasis",
+      "citations": [
+        { "path": "shared/presentation/src/commonMain/kotlin/com/leoho/buyledger/shared/presentation/statistics/StatisticsLedgerReads.kt", "line": 41, "end_line": 51, "label": "合併訂單與開團" }
+      ]
+    },
+    {
+      "id": "guard-store",
+      "from": "guard",
+      "to": "store",
+      "label": "序號相同才送出",
+      "variant": "emphasis",
+      "citations": [
+        { "path": "shared/presentation/src/commonMain/kotlin/com/leoho/buyledger/shared/presentation/statistics/StatisticsLedgerReads.kt", "line": 51, "end_line": 54, "label": "比對 changeSequence" },
+        { "path": "shared/presentation/src/commonMain/kotlin/com/leoho/buyledger/shared/presentation/dashboard/DashboardReducer.kt", "line": 96, "end_line": 101, "label": "LedgerReceived" }
+      ]
+    },
+    {
+      "id": "store-queries",
+      "from": "store",
+      "to": "queries",
+      "label": "失敗後重讀",
+      "citations": [
+        { "path": "shared/presentation/src/commonMain/kotlin/com/leoho/buyledger/shared/presentation/dashboard/DashboardReducer.kt", "line": 190, "end_line": 203, "label": "isReloadNeeded 時重讀" }
+      ]
+    },
+    {
+      "id": "store-stats",
+      "from": "store",
+      "to": "stats",
+      "label": "以當下時間計算",
+      "citations": [
+        { "path": "shared/presentation/src/commonMain/kotlin/com/leoho/buyledger/shared/presentation/dashboard/DashboardReducer.kt", "line": 146, "end_line": 152, "label": "不可見時略過計算" },
+        { "path": "shared/presentation/src/commonMain/kotlin/com/leoho/buyledger/shared/presentation/dashboard/DashboardReducer.kt", "line": 277, "end_line": 294, "label": "calculate" }
+      ]
+    },
+    {
+      "id": "platform-store",
+      "from": "platform",
+      "to": "store",
+      "label": "改變時重新計算",
+      "citations": [
+        { "path": "shared/presentation/src/commonMain/kotlin/com/leoho/buyledger/shared/presentation/dashboard/DashboardReducer.kt", "line": 236, "end_line": 268, "label": "訂閱月目標與環境事件" }
+      ]
+    },
+    {
+      "id": "host-coordinator",
+      "from": "host",
+      "to": "coordinator",
+      "label": "Navigate 輸出",
+      "citations": [
+        { "path": "apps/ios/BuyLedger/Shared/SharedStore/SharedStoreHandle.swift", "line": 64, "end_line": 77, "label": "deliverOutputs" },
+        { "path": "apps/ios/BuyLedger/Features/Dashboard/Presentation/DashboardCoordinator.swift", "line": 109, "end_line": 117, "label": "receive" }
+      ]
+    },
+    {
+      "id": "coordinator-app",
+      "from": "coordinator",
+      "to": "app",
+      "label": "navigate",
+      "citations": [
+        { "path": "apps/ios/BuyLedger/App/AppCoordinator.swift", "line": 27, "end_line": 32, "label": "注入 navigate" }
+      ]
+    }
+  ],
+  "cards": [
+    {
+      "dot": "cyan",
+      "title": "狀態歸 Kotlin Store",
+      "items": [
+        "DashboardStore 持有畫面內容、進行中筆數、月目標與計算用的帳本；DashboardView 只依 screenState 顯示並送出意圖。",
+        "DashboardCoordinator 建立與關閉 Store，並把進行中的訂單筆數提供給訂單分頁的徽章；總覽只讀取帳本，不寫入。"
+      ]
+    },
+    {
+      "dot": "emerald",
+      "title": "何時重新計算",
+      "items": [
+        "帳本、月目標改變，或 App 回到前景、時間重大變更時，以當下的時間與裝置曆法重新計算。",
+        "分頁不在畫面上而且已有統計時略過計算，回到總覽再補算；徽章的筆數照常更新。"
+      ]
+    },
+    {
+      "dot": "rose",
+      "title": "讀取失敗與空資料",
+      "items": [
+        "訂單讀取或計算失敗時保留已有的內容，還沒有內容才顯示失敗與重試；開團讀取失敗時沿用上一次讀到的開團。",
+        "沒有任何訂單時顯示首次使用的內容，不計算統計。"
+      ]
+    }
+  ]
+}

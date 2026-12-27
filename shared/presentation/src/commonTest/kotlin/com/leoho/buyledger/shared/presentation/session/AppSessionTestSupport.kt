@@ -26,6 +26,8 @@ internal typealias SessionTester = StoreTester<AppSessionState, AppSessionIntent
 internal val observingKeys: Set<EffectKey> = setOf(
     AppSessionEffectKey.OBSERVE_LAUNCH,
     AppSessionEffectKey.OBSERVE_PROTECTION,
+    AppSessionEffectKey.OBSERVE_LANGUAGE,
+    AppSessionEffectKey.OBSERVE_TELEMETRY_CONSENT,
     AppSessionEffectKey.OBSERVE_LATE_FAILURES,
 )
 
@@ -37,13 +39,21 @@ internal val retryOption: LaunchResolutionOption =
 internal val restoreOption: LaunchResolutionOption =
     LaunchResolutionOption("restoreFromSharedStore", needsConfirmation = false, needsUnlock = true)
 
-/** 以空白資料繼續；要確認也要解鎖 */
-internal val continueEmptyOption: LaunchResolutionOption =
-    LaunchResolutionOption("continueEmpty", needsConfirmation = true, needsUnlock = true)
+/** 移開帳本保留再繼續；要確認也要解鎖 */
+internal val moveAsideOption: LaunchResolutionOption =
+    LaunchResolutionOption("moveSharedLedgerAside", needsConfirmation = true, needsUnlock = true)
 
 /** 復原打不開的舊版資料；要確認，不必解鎖 */
 internal val recoverOption: LaunchResolutionOption =
     LaunchResolutionOption("recoverLegacyStore", needsConfirmation = true, needsUnlock = false)
+
+/** 以空白帳本開始；要確認也要解鎖 */
+internal val startEmptyOption: LaunchResolutionOption =
+    LaunchResolutionOption("startEmpty", needsConfirmation = true, needsUnlock = true)
+
+/** 再匯入一次已經退役的舊版資料；要確認也要解鎖 */
+internal val importRetiredOption: LaunchResolutionOption =
+    LaunchResolutionOption("importRetiredStore", needsConfirmation = true, needsUnlock = true)
 
 /**
  * 建立需要使用者處理的啟動結果
@@ -51,17 +61,20 @@ internal val recoverOption: LaunchResolutionOption =
  * @param options 可以選擇的處置
  * @param explanation 原因的說明字串
  * @param offersMigrationStatus 是否提供資料遷移狀態頁的入口
+ * @param hidesContentWhileLocked 是否要先解鎖才能看到這個畫面
  * @return 上一次處置沒有失敗的結果
  */
 internal fun blocked(
     vararg options: LaunchResolutionOption,
     explanation: String = "emptyStore",
     offersMigrationStatus: Boolean = false,
+    hidesContentWhileLocked: Boolean = false,
 ): LaunchReadiness.NeedsResolution = LaunchReadiness.NeedsResolution(
     resolutions = options.toList(),
     explanation = explanation,
     hasFailedResolution = false,
     offersMigrationStatus = offersMigrationStatus,
+    hidesContentWhileLocked = hidesContentWhileLocked,
 )
 
 /** App 層級 Store 測試使用的依賴 */
@@ -72,6 +85,9 @@ internal class AppSessionFixture {
 
     /** 解鎖時的本機驗證 */
     val authenticator: FakeUnlockAuthenticator = FakeUnlockAuthenticator()
+
+    /** 平台收集紀錄的功能 */
+    val telemetryCollector: FakeTelemetryCollector = FakeTelemetryCollector()
 
     /** 保存設定的地方 */
     val storage: FakePreferenceStorage = FakePreferenceStorage()
@@ -107,6 +123,7 @@ internal class AppSessionFixture {
             preparer = preparer,
             preferencesRepository = repository,
             authenticator = authenticator,
+            telemetryCollector = telemetryCollector,
             lateFailureCounts = lateFailureCounts,
             reloadFailedReads = ::countReload,
         )
@@ -129,6 +146,7 @@ internal class AppSessionFixture {
             preparer = preparer,
             preferencesRepository = repository,
             authenticator = authenticator,
+            telemetryCollector = telemetryCollector,
             reloadFailedReads = ::countReload,
         )
     }
@@ -219,16 +237,28 @@ internal fun AppSessionState.whileAuthenticating(): AppSessionState = copy(lock 
  *
  * @return 已解鎖且沒有失敗的狀態
  */
-internal fun AppSessionState.unlocked(): AppSessionState =
-    copy(lock = lock.copy(isLocked = false, isAuthenticating = false, hasFailedAuthentication = false))
+internal fun AppSessionState.unlocked(): AppSessionState = copy(
+    lock = lock.copy(
+        isLocked = false,
+        isAuthenticating = false,
+        hasFailedAuthentication = false,
+        isScreenLockMissing = false,
+    ),
+)
 
 /**
  * 解鎖沒有通過後的鎖定狀態
  *
+ * @param isScreenLockMissing 是不是因為裝置沒有設定螢幕鎖定
  * @return 仍然鎖住並記下失敗的狀態
  */
-internal fun AppSessionState.rejected(): AppSessionState =
-    copy(lock = lock.copy(isAuthenticating = false, hasFailedAuthentication = true))
+internal fun AppSessionState.rejected(isScreenLockMissing: Boolean = false): AppSessionState = copy(
+    lock = lock.copy(
+        isAuthenticating = false,
+        hasFailedAuthentication = true,
+        isScreenLockMissing = isScreenLockMissing,
+    ),
+)
 
 /**
  * 修改處置畫面

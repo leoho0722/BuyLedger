@@ -15,6 +15,7 @@ import Testing
 struct UnsetOperationTests {
 
     // spectra-scenario: app-layer-boundaries / An unset operation of a test double is called
+    // spectra-scenario: test-guard-effectiveness / A missing override fails the test
     /// 驗證系統功能的替身沒有指定任何操作時，每個操作被呼叫都讓測試失敗並指名操作
     ///
     /// - Parameter call: 操作的名稱與呼叫方式
@@ -33,6 +34,7 @@ struct UnsetOperationTests {
     }
 
     // spectra-scenario: app-layer-boundaries / An unset operation of a test double is called
+    // spectra-scenario: test-guard-effectiveness / Setting one operation keeps the others strict
     /// 驗證替身只指定讀取時讀取照常回傳，受測程式改呼叫寫入就讓測試失敗並指名寫入的操作
     ///
     /// - Throws: 能力呼叫失敗時丟出錯誤
@@ -55,50 +57,6 @@ struct UnsetOperationTests {
             _ = try await provider.refreshIfStale(maxAgeSeconds: 0)
         } matching: { issue in
             Self.names("CurrencyMetadataService.refreshIfStale", in: issue)
-        }
-    }
-
-    // spectra-scenario: test-guard-effectiveness / A missing override fails the test
-    /// 驗證訂單 Service 的替身沒有指定任何操作時，每個操作被呼叫都讓測試失敗並指名操作
-    ///
-    /// - Parameter call: 操作的名稱與呼叫方式
-    /// - Throws: 操作在回報問題之外另外丟出錯誤時原樣丟出
-    @Test("訂單 Service 沒有指定的操作被呼叫時指名操作", arguments: UnsetOperationTests.orderCalls)
-    func unset_呼叫訂單Service沒有指定的操作_測試失敗並指名操作(
-        call: UnsetCall<OrderService>
-    ) async throws {
-        // Given
-        let service = OrderService.unset
-
-        // When / Then
-        try await withKnownIssue {
-            try await call.run(service)
-        } matching: { issue in
-            Self.names(call.operation, in: issue)
-        }
-    }
-
-    // spectra-scenario: test-guard-effectiveness / Setting one operation keeps the others strict
-    /// 驗證只指定存檔時存檔照常執行，改呼叫刪除就讓測試失敗並指名刪除的操作
-    ///
-    /// - Throws: 存檔失敗時丟出錯誤
-    @Test("只指定存檔的替身被呼叫刪除時指名刪除")
-    func unset_只指定存檔而呼叫刪除_測試失敗並指名刪除() async throws {
-        // Given
-        let savedIDs = EventLog()
-        let order = OrderServiceTestSupport.makeOrder(id: "A1")
-        var service = OrderService.unset
-        service.saveOrder = { order, _ throws(OrderError) in savedIDs.append(order.id) }
-
-        // When
-        try await service.saveOrder(order, order)
-
-        // Then
-        #expect(savedIDs.events == ["A1"])
-        try await withKnownIssue { [service] in
-            try await service.removeOrder("A1")
-        } matching: { issue in
-            Self.names("OrderService.removeOrder", in: issue)
         }
     }
 
@@ -179,11 +137,14 @@ private extension UnsetOperationTests {
             UnsetCall(operation: "FirebaseSetupClient.configureApp") {
                 $0.firebaseSetupClient.configureApp()
             },
-            UnsetCall(operation: "TelemetryService.enablePreInitializationCollection") {
-                $0.telemetryService.enablePreInitializationCollection()
+            UnsetCall(operation: "TelemetryService.discardStoredRecords") {
+                $0.telemetryService.discardStoredRecords()
             },
-            UnsetCall(operation: "TelemetryService.enableCollection") {
-                $0.telemetryService.enableCollection()
+            UnsetCall(operation: "TelemetryService.prepareCollection") {
+                $0.telemetryService.prepareCollection(true)
+            },
+            UnsetCall(operation: "TelemetryService.setCollectionAllowed") {
+                $0.telemetryService.setCollectionAllowed(true)
             },
             UnsetCall(operation: "TelemetryService.recordMigrationSummary") {
                 $0.telemetryService.recordMigrationSummary(
@@ -196,7 +157,7 @@ private extension UnsetOperationTests {
         ]
     }
 
-    /// 偏好儲存與 App 設定來源的操作
+    /// 偏好儲存、App 設定來源與安全儲存的操作
     static var storeCalls: [UnsetCall<AppPlatform>] {
         [
             UnsetCall(operation: "UserDefaultsStoreProtocol.string") {
@@ -219,6 +180,15 @@ private extension UnsetOperationTests {
             },
             UnsetCall(operation: "UserDefaultsStoreProtocol.set") {
                 $0.userDefaultsStore.set(true, forKey: "key")
+            },
+            UnsetCall(operation: "CredentialStoreProtocol.credential") {
+                _ = try await $0.credentialStore.credential(for: "anthropic")
+            },
+            UnsetCall(operation: "CredentialStoreProtocol.save") {
+                try await $0.credentialStore.save("key", for: "anthropic")
+            },
+            UnsetCall(operation: "CredentialStoreProtocol.deleteCredential") {
+                try await $0.credentialStore.deleteCredential(for: "anthropic")
             },
         ]
     }
@@ -277,35 +247,6 @@ private extension UnsetOperationTests {
             },
             UnsetCall(operation: "CurrencyMetadataService.refreshIfStale") { _ in
                 _ = try await CurrencyMetadataService.unset.refreshIfStale(0)
-            },
-        ]
-    }
-
-    /// 訂單 Service 替身的每一個操作
-    static var orderCalls: [UnsetCall<OrderService>] {
-        let order = OrderServiceTestSupport.makeOrder(id: "A1")
-        let seenOrder = SeenOrder(id: "A1", status: .confirmed)
-        return [
-            UnsetCall(operation: "OrderService.fetchOrders") { _ = try await $0.fetchOrders() },
-            UnsetCall(operation: "OrderService.createOrder") { try await $0.createOrder(order) },
-            UnsetCall(operation: "OrderService.saveOrder") {
-                try await $0.saveOrder(order, order)
-            },
-            UnsetCall(operation: "OrderService.fetchOrderPhotos") {
-                _ = try await $0.fetchOrderPhotos("A1")
-            },
-            UnsetCall(operation: "OrderService.saveOrderPersistingPhotos") {
-                try await $0.saveOrderPersistingPhotos(order, order)
-            },
-            UnsetCall(operation: "OrderService.updateStatus") {
-                _ = try await $0.updateStatus([seenOrder], .delivered)
-            },
-            UnsetCall(operation: "OrderService.updateReceiptStatus") {
-                _ = try await $0.updateReceiptStatus(seenOrder, .pending)
-            },
-            UnsetCall(operation: "OrderService.removeOrder") { try await $0.removeOrder("A1") },
-            UnsetCall(operation: "OrderService.mergeOrders") {
-                try await $0.mergeOrders(order, [order])
             },
         ]
     }

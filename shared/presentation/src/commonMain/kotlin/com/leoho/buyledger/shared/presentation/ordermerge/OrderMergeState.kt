@@ -120,15 +120,13 @@ public sealed interface OrderMergeStep {
 }
 
 /**
- * 挑選步驟的一張照片；畫面依雜湊找到照片檔，檔案不在時依訂單編號補回
+ * 挑選步驟的一張照片；畫面依雜湊找到照片檔
  *
- * @property orderId 照片所屬訂單的編號
  * @property sha256 照片的 SHA-256
  * @property byteCount 照片的位元組數
  * @property isSelected 是否保留
  */
 public data class OrderMergePhoto(
-    val orderId: String,
     val sha256: String,
     val byteCount: Long,
     val isSelected: Boolean,

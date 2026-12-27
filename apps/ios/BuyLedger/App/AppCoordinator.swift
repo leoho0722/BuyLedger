@@ -27,14 +27,14 @@ final class AppCoordinator {
     /// 總覽分頁
     @ObservationIgnored
     private(set) lazy var dashboard = DashboardCoordinator(
-        factories: dependencies.factories,
+        factory: dependencies.factories.dashboard,
         navigate: { [weak self] in self?.navigate(to: $0) }
     )
 
     /// 訂單分頁
     @ObservationIgnored
     private(set) lazy var orders = OrdersCoordinator(
-        factories: dependencies.factories,
+        factories: dependencies.factories.orders,
         photoService: dependencies.photoService,
         photoLoader: dependencies.photoLoader,
         navigate: { [weak self] in self?.navigate(to: $0) }
@@ -43,21 +43,21 @@ final class AppCoordinator {
     /// 開團分頁
     @ObservationIgnored
     private(set) lazy var campaigns = CampaignsCoordinator(
-        factories: dependencies.factories,
+        factories: dependencies.factories.campaigns,
         navigate: { [weak self] in self?.navigate(to: $0) }
     )
 
     /// 分析分頁
     @ObservationIgnored
     private(set) lazy var insights = InsightsCoordinator(
-        factories: dependencies.factories,
+        factory: dependencies.factories.insights,
         navigate: { [weak self] in self?.navigate(to: $0) }
     )
 
     /// 更多分頁
     @ObservationIgnored
     private(set) lazy var more = MoreCoordinator(
-        factories: dependencies.factories,
+        factories: dependencies.factories.more,
         appVersion: dependencies.appVersion,
         legacyData: { [session = dependencies.session] in
             session.viewState.legacyData
@@ -65,10 +65,7 @@ final class AppCoordinator {
         makeMigrationStatusModel: { [session = dependencies.session] in
             session.makeMigrationStatusModel()
         },
-        navigate: { [weak self] in self?.navigate(to: $0) },
-        preferencesChanged: { [languageSetting = dependencies.languageSetting] in
-            languageSetting.preferencesChanged($0)
-        }
+        navigate: { [weak self] in self?.navigate(to: $0) }
     )
 
     /// 等到可以顯示寫入失敗通知的工作
@@ -86,11 +83,15 @@ final class AppCoordinator {
 
     // MARK: - Init
 
-    /// 建立還沒有任何共用 Store 的 Coordinator，資料可以使用之後才建立它們
+    /// 建立 Coordinator；資料可以使用時接著建立常駐分頁的 Store，還不能使用時由 `AppSession` 通知之後才建立
     ///
     /// - Parameter dependencies: 由 App 進入點建立、所有視窗共用的物件
     init(dependencies: Dependencies) {
         self.dependencies = dependencies
+        dependencies.session.addWindow(ObjectIdentifier(self)) { [weak self] in
+            self?.dataAvailabilityChanged()
+        }
+        dataAvailabilityChanged()
     }
 
     /// 視窗已經關閉：不再算是使用中的視窗，並關閉各分頁的共用 Store、處理還沒取走的輸出
@@ -100,6 +101,7 @@ final class AppCoordinator {
     isolated deinit {
         pendingLateFailureNotice?.cancel()
         dependencies.activeWindow.remove(ObjectIdentifier(self))
+        dependencies.session.removeWindow(ObjectIdentifier(self))
         Task { @MainActor [closeStores] in
             for close in closeStores {
                 close()
@@ -115,14 +117,11 @@ extension AppCoordinator {
     /// 由 App 進入點建立、交給每個視窗的物件
     struct Dependencies {
 
-        /// 啟動階段、App 鎖定與寫入失敗的通知
+        /// 啟動階段、App 鎖定、介面語言與寫入失敗的通知
         let session: AppSession
 
         /// 建立各畫面共用 Store 的工廠
         let factories: AppStoreFactories
-
-        /// 目前選用的介面語言
-        let languageSetting: AppLanguageSetting
 
         /// 哪一個視窗正在使用
         let activeWindow: ActiveWindowTracker
@@ -165,12 +164,12 @@ extension AppCoordinator {
 
     /// 目前選用的介面語言
     var language: AppLanguage {
-        dependencies.languageSetting.language
+        session.viewState.language
     }
 
     /// 主內容能不能出現、能不能建立讀取資料庫的 Store；鎖定時仍為 `true`
     var isDataAvailable: Bool {
-        session.viewState.phase == .ready
+        session.viewState.isDataAvailable
     }
 
     /// 這個視窗是否有 sheet、確認框或通知正在呈現，或等前一項關閉後呈現
@@ -204,11 +203,9 @@ extension AppCoordinator {
                     scenePhase: .active,
                     migrationService: .previewValue,
                     currencyMetadataService: .previewValue,
-                    notifyForeground: {},
-                    now: { .distantPast }
+                    notifyForeground: {}
                 ),
                 factories: .previewValue,
-                languageSetting: AppLanguageSetting(language: .traditionalChinese),
                 activeWindow: ActiveWindowTracker(),
                 photoService: .previewValue,
                 photoLoader: .fixed(),
@@ -224,30 +221,6 @@ extension AppCoordinator {
 // MARK: - Internal Method
 
 extension AppCoordinator {
-
-    /// 資料能不能使用改變了：可以使用時建立常駐分頁的 Store，不能使用時關閉所有 Store
-    func dataAvailabilityChanged() {
-        guard isDataAvailable else {
-            for close in closeStores {
-                close()
-            }
-            return
-        }
-        dashboard.open()
-        orders.open()
-        campaigns.open()
-        insights.open()
-        for tab in RootTab.allCases where tab != selectedTab {
-            leave(tab)
-        }
-        closeStores = [
-            dashboard.close,
-            orders.close,
-            campaigns.close,
-            insights.close,
-            more.popToRoot,
-        ]
-    }
 
     /// 切換分頁，其他分頁的詳情與工具都留在原地
     ///
@@ -363,6 +336,30 @@ extension AppCoordinator {
 // MARK: - Private Method
 
 private extension AppCoordinator {
+
+    /// 資料能不能使用改變了：可以使用時建立常駐分頁的 Store，不能使用時關閉所有 Store
+    func dataAvailabilityChanged() {
+        guard isDataAvailable else {
+            for close in closeStores {
+                close()
+            }
+            return
+        }
+        dashboard.open()
+        orders.open()
+        campaigns.open()
+        insights.open()
+        for tab in RootTab.allCases where tab != selectedTab {
+            leave(tab)
+        }
+        closeStores = [
+            dashboard.close,
+            orders.close,
+            campaigns.close,
+            insights.close,
+            more.popToRoot,
+        ]
+    }
 
     /// 告知分頁它顯示在畫面上
     ///

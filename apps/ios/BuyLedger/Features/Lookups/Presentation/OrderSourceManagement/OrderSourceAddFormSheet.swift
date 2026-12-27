@@ -42,7 +42,7 @@ struct OrderSourceAddFormSheet: View {
             isDirty: form.hasUnsavedChanges,
             canSubmit: form.canSubmit,
             closing: .byCaller(isSaving: form.isSaving),
-            onCancel: { send(OrderSourceManagementIntent.CancelButtonTapped.shared) },
+            onCancel: { send(OrderSourceManagementIntent.CancelTapped.shared) },
             onDiscardChanges: { send(OrderSourceManagementIntent.DiscardConfirmed.shared) },
             problemNotice: form.problem?.notice(
                 saveFailedMessage: form.saveFailedMessage,
@@ -57,7 +57,7 @@ struct OrderSourceAddFormSheet: View {
                     )
                 }
             },
-            onSubmit: { send(OrderSourceManagementIntent.SaveButtonTapped.shared) }
+            onSubmit: { send(OrderSourceManagementIntent.SaveTapped.shared) }
         )
     }
 }

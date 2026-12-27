@@ -23,6 +23,7 @@ internal fun OrderEditDependencies.reduceAddOption(model: OrderEditModel, intent
         }
         OrderEditIntent.AddOptionSubmitted -> submitOption(model)
         OrderEditIntent.AddOptionCancelled -> cancelOption(model)
+        OrderEditIntent.AddOptionLeft -> leaveOption(model)
         OrderEditIntent.AddOptionDiscardConfirmed ->
             if (model.addOption?.form?.isDiscardConfirmationPresented == true) {
                 model.copy(addOption = null).step()
@@ -33,12 +34,12 @@ internal fun OrderEditDependencies.reduceAddOption(model: OrderEditModel, intent
             it.copy(isDiscardConfirmationPresented = false)
         }
         is OptionAdded -> optionAdded(model, intent)
-        AddOptionFailed -> model.updatingOption { it.failed(LookupFormProblem.SAVE_FAILED) }
+        AddOptionFailed -> optionFailed(model)
         else -> model.unchanged()
     }
 
 /**
- * 開啟新增表單
+ * 開啟新增表單；離開過的選項還在寫入時不能開啟，一次只新增一個
  *
  * @param model 目前的資料
  * @param kind 主檔種類
@@ -46,7 +47,7 @@ internal fun OrderEditDependencies.reduceAddOption(model: OrderEditModel, intent
  */
 private fun openAddOption(model: OrderEditModel, kind: OrderEditOptionKind): OrderEditStep {
     val canOpen = model.phase == OrderEditPhase.Editing &&
-        model.addOption == null &&
+        !model.isAddingOption &&
         !model.isDiscardConfirmationPresented
     if (!canOpen) return model.unchanged()
     val form = emptyLookupAddForm(hasClassification = kind == OrderEditOptionKind.PAYMENT_METHOD)
@@ -106,7 +107,31 @@ private fun cancelOption(model: OrderEditModel): OrderEditStep {
 }
 
 /**
- * 新增成功：選起新的選項並關閉表單與選擇器
+ * 離開新增表單，不詢問；寫入中的選項留到寫入結束
+ *
+ * @param model 目前的資料
+ * @return 處理後的結果
+ */
+private fun leaveOption(model: OrderEditModel): OrderEditStep {
+    val option = model.addOption ?: return model.unchanged()
+    return model.copy(addOption = null, pendingOption = option.takeIf { it.form.isSaving }).step()
+}
+
+/**
+ * 新增失敗：表單還開著時在表單說明，已經離開時由訂單表單說明
+ *
+ * @param model 目前的資料
+ * @return 處理後的結果
+ */
+private fun optionFailed(model: OrderEditModel): OrderEditStep =
+    if (model.pendingOption != null) {
+        model.copy(pendingOption = null, problem = OrderEditProblem.OPTION_NOT_ADDED).step()
+    } else {
+        model.updatingOption { it.failed(LookupFormProblem.SAVE_FAILED) }
+    }
+
+/**
+ * 新增成功：選起新的選項並關閉表單與選擇器；使用者已經離開新增表單時只更新可以選的選項
  *
  * @param model 目前的資料
  * @param intent 新增的結果
@@ -115,9 +140,12 @@ private fun cancelOption(model: OrderEditModel): OrderEditStep {
 private fun optionAdded(model: OrderEditModel, intent: OptionAdded): OrderEditStep {
     val session = model.session
     if (model.phase != OrderEditPhase.Editing || session == null) return model.unchanged()
+    val reference = model.reference.readingCatalog(LookupCatalogReadResult(intent.catalog, emptyMap()))
+    // 離開之後使用者可能已經選了別的，表單內容不能自己改變
+    if (model.pendingOption != null) return model.copy(reference = reference, pendingOption = null).step()
     return model.copy(
         session = session.applyingAddedOption(intent.kind, intent.name, intent.orderSourceName, intent.catalog),
-        reference = model.reference.readingCatalog(LookupCatalogReadResult(intent.catalog, emptyMap())),
+        reference = reference,
         addOption = null,
         presentedPicker = null,
     ).step()

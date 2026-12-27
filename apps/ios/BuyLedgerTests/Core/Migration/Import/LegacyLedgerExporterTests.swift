@@ -34,7 +34,7 @@ struct LegacyLedgerExporterTests {
         let session = environment.makeLegacyImportSession()
 
         // When
-        let result = await makeExporter(database, in: directory).run(with: KotlinReference(session))
+        let result = await makeExporter(database).run(with: KotlinReference(session))
 
         // Then
         let ledger = environment.migrationLedger()
@@ -79,7 +79,7 @@ struct LegacyLedgerExporterTests {
         let environment = SharedLedgerTestSupport.makeEnvironment(in: directory)
 
         // When
-        let result = await makeExporter(makeDatabase(container), in: directory).run(
+        let result = await makeExporter(makeDatabase(container)).run(
             with: KotlinReference(environment.makeLegacyImportSession())
         )
 
@@ -119,7 +119,7 @@ struct LegacyLedgerExporterTests {
         let environment = SharedLedgerTestSupport.makeEnvironment(in: directory)
 
         // When
-        let result = await makeExporter(database, in: directory).run(
+        let result = await makeExporter(database).run(
             with: KotlinReference(environment.makeLegacyImportSession())
         )
 
@@ -136,48 +136,6 @@ struct LegacyLedgerExporterTests {
         )
         #expect(try orderIDs(in: container) == ["A0001", "A0002"])
         #expect(try orderNotes("A0001", in: container) == "after")
-        try await environment.close()
-        try directory.remove()
-    }
-
-    /// 驗證讀出帳本之後的存檔不等匯入，沒有寫進共用資料庫的這一筆在匯入完成後仍是疑點
-    ///
-    /// - Throws: 建立資料、使用共用資料庫或刪除目錄失敗時丟出錯誤
-    @Test(.timeLimit(.hangLimit))
-    func run_讀出帳本之後存檔_匯入完成後仍有疑點() async throws {
-        // Given
-        let container = try makeContainer(
-            inserting: [OrderRecord(order: .fixture(id: "A0001", photos: [Data([1])]))]
-        )
-        let directory = try TemporaryLedgerDirectory()
-        let environment = SharedLedgerTestSupport.makeEnvironment(in: directory)
-        let coordinator = makeExporter(makeDatabase(container), in: directory).coordinator
-        let writeCanStart = Signal()
-        let write = Task {
-            await writeCanStart.wait()
-            await coordinator.markUnverified()
-        }
-        let database = LegacyDatabaseSpy(makeDatabase(container)) {
-            writeCanStart.send()
-        }
-        let exporter = LegacyLedgerExporter(
-            database: database,
-            coordinator: coordinator,
-            makeUUID: { UUID() },
-            appVersion: "2.7.0 (1)"
-        )
-
-        // When
-        let result = await exporter.run(
-            with: KotlinReference(environment.makeLegacyImportSession())
-        )
-        await write.value
-        await coordinator.waitUntilIdle()
-
-        // Then
-        #expect(result.outcome == .completed)
-        #expect(coordinator.permission == .shadow)
-        #expect(coordinator.suspicion == .lostWrites)
         try await environment.close()
         try directory.remove()
     }
@@ -204,7 +162,7 @@ struct LegacyLedgerExporterTests {
         let environment = SharedLedgerTestSupport.makeEnvironment(in: directory)
 
         // When
-        let result = await makeExporter(database, in: directory).run(
+        let result = await makeExporter(database).run(
             with: KotlinReference(environment.makeLegacyImportSession())
         )
 
@@ -232,7 +190,7 @@ struct LegacyLedgerExporterTests {
         let environment = SharedLedgerTestSupport.makeEnvironment(in: directory)
 
         // When
-        let result = await makeExporter(makeDatabase(container), in: directory).run(
+        let result = await makeExporter(makeDatabase(container)).run(
             with: KotlinReference(environment.makeLegacyImportSession())
         )
 
@@ -277,7 +235,7 @@ struct LegacyLedgerExporterTests {
         let environment = SharedLedgerTestSupport.makeEnvironment(in: directory)
 
         // When
-        let result = await makeExporter(makeDatabase(container), in: directory).run(
+        let result = await makeExporter(makeDatabase(container)).run(
             with: KotlinReference(environment.makeLegacyImportSession())
         )
 
@@ -302,17 +260,14 @@ struct LegacyLedgerExporterTests {
         let directory = try TemporaryLedgerDirectory()
         let environment = SharedLedgerTestSupport.makeEnvironment(in: directory)
 
-        let exporter = makeExporter(database, in: directory)
-
         // When
-        let result = await exporter.run(
+        let result = await makeExporter(database).run(
             with: KotlinReference(environment.makeLegacyImportSession())
         )
 
         // Then
         let status = try #require(try await environment.migrationLedger().status())
         #expect(result.outcome == .exportFailed)
-        #expect(exporter.coordinator.permission == .primaryOnly)
         #expect(result.recordCounts[.order] == 1)
         #expect(status.importConsecutiveFailures == 1)
         #expect(status.recordCounts.orders == 0)
@@ -333,7 +288,7 @@ struct LegacyLedgerExporterTests {
         let environment = SharedLedgerTestSupport.makeEnvironment(in: directory)
 
         // When
-        let result = await makeExporter(database, in: directory).run(
+        let result = await makeExporter(database).run(
             with: KotlinReference(environment.makeLegacyImportSession())
         )
 
@@ -356,28 +311,14 @@ private extension LegacyLedgerExporterTests {
 
     /// 建立匯出器，識別碼依序遞增
     ///
-    /// - Parameters:
-    ///   - database: 要讀出的帳本
-    ///   - directory: 放序號檔的目錄
+    /// - Parameter database: 要讀出的帳本
     /// - Returns: 匯出器
-    func makeExporter(
-        _ database: any BuyLedgerDatabaseProtocol,
-        in directory: TemporaryLedgerDirectory
-    ) -> LegacyLedgerExporter {
+    func makeExporter(_ database: any BuyLedgerDatabaseProtocol) -> LegacyLedgerExporter {
         let identifiers = UUIDSequence()
         return LegacyLedgerExporter(
             database: database,
-            coordinator: LedgerWriteCoordinator(
-                stateStore: MigrationStateStoreTestSupport.makeStore(
-                    in: directory.locations.rootDirectory
-                ),
-                writer: KotlinReference(
-                    SharedLedgerTestSupport.makeEnvironment(in: directory).ledgerWriter()
-                ),
-                writeBackPriority: .userInitiated
-            ),
             makeUUID: { identifiers.next() },
-            appVersion: "2.7.0 (1)"
+            appVersion: MigrationTestDevice.appVersion
         )
     }
 

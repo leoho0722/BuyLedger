@@ -20,25 +20,23 @@ import Testing
 @Suite(.timeLimit(.hangLimit))
 struct BLUITestHarnessMigrationTests {
 
-    /// 驗證只有指定遷移的 UI 測試會在主內容出現之前送出匯入與比對
+    /// 驗證只有指定遷移的 UI 測試會在主內容出現之前做完匯入的收尾
     ///
     /// - Parameters:
     ///   - arguments: App 啟動參數
     ///   - expected: 預期送出的工作
     /// - Throws: 建立或關閉共用資料庫失敗時丟出錯誤
     @Test(
-        "只有指定遷移的 UI 測試先匯入並比對",
+        "只有指定遷移的 UI 測試先做完匯入的收尾",
         arguments: [
             ([], []),
             (["-BLUITestMigration", "switched"], []),
             (["-BLUITest"], []),
-            (
-                ["-BLUITest", "-BLUITestMigration", "switched"],
-                [.importLegacyStore, .compareStoresDaily]
-            ),
+            (["-BLUITest", "-BLUITestMigration", "switched"], [.cleanUpAfterLaunch]),
+            (["-BLUITest", "-BLUITestMigration", "newInstallation"], [.cleanUpAfterLaunch]),
         ] as [([String], [MigrationRequest])]
     )
-    func applyMigrationPolicy_各種啟動_只有指定遷移的UI測試先匯入並比對(
+    func applyMigrationPolicy_各種啟動_只有指定遷移的UI測試先做完收尾(
         arguments: [String],
         expected: [MigrationRequest]
     ) async throws {
@@ -60,7 +58,7 @@ struct BLUITestHarnessMigrationTests {
         }
     }
 
-    /// 驗證只有沒指定遷移的 UI 測試在讀取狀態檔之前先記為已切換，兩個資料庫的寫入也都已套用
+    /// 驗證只有沒指定遷移的 UI 測試在讀取狀態檔之前先記為已切換並退役
     ///
     /// - Parameters:
     ///   - arguments: App 啟動參數
@@ -73,6 +71,7 @@ struct BLUITestHarnessMigrationTests {
             (["-BLUITest"], true),
             (["-BLUITest", "-BLUITestMigration", "switched"], false),
             (["-BLUITest", "-BLUITestMigration", "notSwitched"], false),
+            (["-BLUITest", "-BLUITestMigration", "newInstallation"], false),
         ] as [([String], Bool)]
     )
     func stateStoreFactory_各種啟動_只有沒指定遷移的UI測試記為已切換(
@@ -88,14 +87,19 @@ struct BLUITestHarnessMigrationTests {
         )
 
         // When
-        let stateStore = makeStateStore(directory.locations.rootDirectory, "2.7.0 (1)")
+        let stateStore = makeStateStore(
+            directory.locations.rootDirectory,
+            MigrationTestDevice.appVersion
+        )
 
         // Then
+        let switchTime = EpochMilliseconds(TestEnvironment.fixedNow)
         let switchedState = MigrationState(
             primaryStore: .shared,
-            writerBuild: "2.7.0 (1)",
+            writerBuild: MigrationTestDevice.appVersion,
             hasUnlandedSharedData: true,
-            switchedAt: EpochMilliseconds(TestEnvironment.fixedNow)
+            switchedAt: switchTime,
+            retirement: LegacyStoreRetirement(stoppedAt: switchTime, dataThrough: switchTime)
         )
         let expected: MigrationStateStore.Access = expectsSwitch
             ? .established(switchedState)
@@ -123,15 +127,21 @@ struct BLUITestHarnessMigrationTests {
                 now: { time },
                 configuration: BLUITestConfiguration(arguments: ["-BLUITest"])
             )
-            return makeStateStore(directory.locations.rootDirectory, "2.7.0 (1)").access
+            let stateStore = makeStateStore(
+                directory.locations.rootDirectory,
+                MigrationTestDevice.appVersion
+            )
+            return stateStore.access
         }
 
         // Then
+        let switchTime = EpochMilliseconds(MigrationTestDevice.launchTime)
         let state = MigrationState(
             primaryStore: .shared,
-            writerBuild: "2.7.0 (1)",
+            writerBuild: MigrationTestDevice.appVersion,
             hasUnlandedSharedData: true,
-            switchedAt: EpochMilliseconds(MigrationTestDevice.launchTime)
+            switchedAt: switchTime,
+            retirement: LegacyStoreRetirement(stoppedAt: switchTime, dataThrough: switchTime)
         )
         #expect(accesses == [.established(state), .established(state)])
         try directory.remove()
@@ -148,6 +158,7 @@ struct BLUITestHarnessMigrationTests {
             ([], 512),
             (["-BLUITestMigration", "notSwitched"], 512),
             (["-BLUITest"], 512),
+            (["-BLUITest", "-BLUITestMigration", "newInstallation"], 512),
             (["-BLUITest", "-BLUITestMigration", "notSwitched"], 0),
         ] as [([String], Int64)]
     )
@@ -179,7 +190,7 @@ struct BLUITestHarnessMigrationTests {
         let configuration = BLUITestConfiguration(
             arguments: ["-BLUITest", "-BLUITestMigration", "notSwitched"]
         )
-        var assembly = device.makeAssembly(buildPrimaryStore: .shared)
+        var assembly = device.makeAssembly()
         assembly.readAvailableCapacity = BLUITestHarness.availableCapacityReader(
             replacing: assembly.readAvailableCapacity,
             configuration: configuration

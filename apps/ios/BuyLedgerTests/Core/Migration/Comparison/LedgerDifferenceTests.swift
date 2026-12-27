@@ -149,32 +149,6 @@ struct LedgerDifferenceTests {
         #expect(error == .failed(diagnosticCode: testCase.diagnosticCode))
     }
 
-    /// 驗證只有訂單的 `photos` 欄位算照片不同，排除照片後留下其他欄位
-    @Test
-    func excludingPhotos_各種差異_只略過訂單的照片欄位() {
-        // Given
-        let photoOnly = makeDifference(.order, "O1", .changed(fieldNames: ["photos"]), at: 1)
-        let mixed = makeDifference(.order, "O2", .changed(fieldNames: ["notes", "photos"]), at: 2)
-        let missingOrder = makeDifference(.order, "O3", .onlyInShared, at: 3)
-        let campaign = makeDifference(.campaign, "C1", .changed(fieldNames: ["notes"]), at: 1)
-        let differences = [photoOnly, mixed, missingOrder, campaign]
-
-        // When
-        let photoFlags = differences.map(\.includesPhotos)
-        let remainingDifferences = differences.map { $0.excludingPhotos() }
-
-        // Then
-        #expect(photoFlags == [true, true, false, false])
-        #expect(
-            remainingDifferences == [
-                nil,
-                makeDifference(.order, "O2", .changed(fieldNames: ["notes"]), at: 2),
-                missingOrder,
-                campaign,
-            ]
-        )
-    }
-
     /// 驗證兩邊對同一份內容算出相同的逐筆雜湊與逐欄位雜湊，找不出差異
     ///
     /// - Throws: 建立或使用共用資料庫失敗時丟出錯誤
@@ -183,12 +157,12 @@ struct LedgerDifferenceTests {
         try await SharedLedgerTestSupport.withLedger { environment in
             // Given
             let orders = [
-                OrderServiceTestSupport.makeFullFieldOrder(
+                OrderTestSupport.makeFullFieldOrder(
                     id: "A1",
                     variant: .original,
                     photos: [Data([1, 2, 3])]
                 ),
-                OrderServiceTestSupport.makeFullFieldOrder(
+                OrderTestSupport.makeFullFieldOrder(
                     id: "A2",
                     variant: .updated,
                     photos: []
@@ -203,12 +177,16 @@ struct LedgerDifferenceTests {
                 eventIdentifier: "E1",
                 reminderTimestamp: Date(timeIntervalSince1970: 1_775_520_000)
             )
-            try await AlignmentTestSupport.saveSharedOrders(orders, in: environment)
-            try await AlignmentTestSupport.addSharedCategories(["Cafe\u{301}"], in: environment)
-            let campaignService = SharedCampaignTestAccess(environment: environment).service
-            try await campaignService.saveCampaign(campaign)
-            try await campaignService.saveReminderLink("C1", reminderLink)
-            let snapshot = try await AlignmentTestSupport.takeSnapshot(of: environment)
+            let identifiers = UUIDSequence()
+            try await SharedOrderTestAccess(
+                environment: environment,
+                makeUUID: { identifiers.next() }
+            ).putOrders(orders)
+            try await SharedLookupTestAccess(environment: environment).putCategory("Cafe\u{301}")
+            let campaigns = SharedCampaignTestAccess(environment: environment)
+            try await campaigns.putCampaign(campaign)
+            try await campaigns.putReminderLink(reminderLink, forCampaign: "C1")
+            let snapshot = try await LedgerSnapshotTestSupport.takeSnapshot(of: environment)
             let report = try await environment.object.ledgerInspector().report(
                 snapshot: snapshot.object,
                 damagedPhotos: []
@@ -271,7 +249,7 @@ struct LedgerDifferenceTests {
     func side_不認得的紀錄種類_丟出錯誤() async throws {
         try await SharedLedgerTestSupport.withLedger { environment in
             // Given
-            let snapshot = try await AlignmentTestSupport.takeSnapshot(of: environment)
+            let snapshot = try await LedgerSnapshotTestSupport.takeSnapshot(of: environment)
             let records = [SharedData.RawRecordHash(entity: "coupon", key: "K1", sha256: "a")]
 
             // When

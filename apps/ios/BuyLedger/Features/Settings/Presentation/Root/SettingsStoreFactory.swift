@@ -13,32 +13,11 @@ struct SettingsStoreFactory: Sendable {
 
     // MARK: - Properties
 
-    /// 建立一個新的 handle，Store 建立時就讀取保存的偏好與可選幣別；在主執行緒呼叫
+    /// 建立一個新的 handle，Store 建立時就讀取保存的偏好與可選幣別
     ///
     /// - Parameter request: 設定頁要呈現的內容中，由 App 提供的部分
     /// - Returns: 新的 handle，由移除元素的父層關閉
     var make: Make
-}
-
-// MARK: - Init
-
-extension SettingsStoreFactory {
-
-    /// 以共用物件建立正式的工廠
-    ///
-    /// - Parameter environment: App 的共用物件
-    init(environment: KotlinReference<SharedEnvironment>) {
-        self.init(make: { request in
-            // 由 Coordinator 在主執行緒呼叫，`Make` 沒有標記 actor
-            MainActor.assumeIsolated {
-                let facade = environment.object.makeSettingsStore(
-                    appVersion: request.appVersion,
-                    legacyData: request.legacyData.sharedState
-                )
-                return SharedStoreHandle(source: Self.source(of: facade))
-            }
-        })
-    }
 }
 
 // MARK: - Nested Types
@@ -77,7 +56,7 @@ extension SettingsStoreFactory {
     >
 
     /// `make` 的函式型別
-    typealias Make = @Sendable (_ request: Request) -> Handle
+    typealias Make = @MainActor @Sendable (_ request: Request) -> Handle
 }
 
 // MARK: - Computed Properties
@@ -93,17 +72,34 @@ extension SettingsStoreFactory {
             "SettingsStoreFactory.previewValue 只能在 Preview、UI Test 或單元測試中使用"
         )
         return Self(make: { request in
-            MainActor.assumeIsolated {
-                var viewState = SettingsViewState.sample
-                viewState.appVersion = request.appVersion
-                viewState.showsMigrationStatusEntry = request.legacyData != .absent
-                return Handle(fixed: viewState)
-            }
+            var viewState = SettingsViewState.sample
+            viewState.appVersion = request.appVersion
+            viewState.showsMigrationStatusEntry = request.legacyData != .absent
+            return Handle(fixed: viewState)
         })
     }
 }
 
 #endif
+
+// MARK: - Internal Method
+
+extension SettingsStoreFactory {
+
+    /// 以共用物件建立正式的工廠
+    ///
+    /// - Parameter environment: App 的共用物件
+    /// - Returns: 每次建立都使用同一個共用資料庫的工廠
+    static func live(environment: KotlinReference<SharedEnvironment>) -> Self {
+        Self(make: { request in
+            let facade = environment.object.makeSettingsStore(
+                appVersion: request.appVersion,
+                legacyData: request.legacyData.sharedState
+            )
+            return SharedStoreHandle(source: Self.source(of: facade))
+        })
+    }
+}
 
 // MARK: - Private Method
 
@@ -127,7 +123,7 @@ private extension SettingsStoreFactory {
             makeViewState: { SettingsViewState($0, reader: reader) },
             send: { facade.send(intent: $0) },
             takeOutputs: {
-                facade.takeOutputs().map { SettingsViewOutput($0, reader: reader) }
+                facade.takeOutputs().map { SettingsViewOutput($0) }
             },
             close: { facade.close() }
         )

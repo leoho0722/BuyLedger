@@ -35,14 +35,14 @@ struct CampaignEditFormStoreBridgeTests {
                 notes: "第一行\n第二行"
             )
             let reminderTimestamp = Date(timeIntervalSince1970: 1_777_420_800)
-            let service = SharedCampaignTestAccess(environment: environment).service
-            try await service.saveCampaign(campaign)
-            try await service.saveReminderLink(
-                "C1",
+            let access = SharedCampaignTestAccess(environment: environment)
+            try await access.putCampaign(campaign)
+            try await access.putReminderLink(
                 CampaignReminderLink(
                     eventIdentifier: "EVENT",
                     reminderTimestamp: reminderTimestamp
-                )
+                ),
+                forCampaign: "C1"
             )
 
             // When
@@ -102,7 +102,7 @@ struct CampaignEditFormStoreBridgeTests {
             facade.close()
 
             // Then
-            let campaigns = try await SharedCampaignTestAccess(environment: environment).service
+            let campaigns = try await SharedCampaignTestAccess(environment: environment)
                 .fetchCampaigns()
             #expect(edited.isNewCampaign)
             #expect(edited.canSave)

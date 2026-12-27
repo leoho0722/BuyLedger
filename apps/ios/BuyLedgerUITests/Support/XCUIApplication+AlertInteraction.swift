@@ -48,6 +48,24 @@ extension XCUIApplication {
         try stopWithDiagnostics("alert 訊息不含預期文字：\(substring)", file: file, line: line)
     }
 
+    /// 等待提示框顯示 App 要開啟的網址；啟動時要帶 `LaunchOptions.showsOpenedAddress`
+    ///
+    /// - Parameters:
+    ///   - file: 失敗時回報的來源檔案
+    ///   - line: 失敗時回報的來源行號
+    /// - Returns: App 要開啟的網址
+    /// - Throws: 沒有顯示網址時丟出測試錯誤
+    func openedAddress(
+        file: StaticString = #filePath,
+        line: UInt = #line
+    ) throws(UITestError) -> String {
+        let alert = alerts.firstMatch
+        guard alert.waitForExistence(timeout: 10) else {
+            try stopWithDiagnostics("點選連結後沒有顯示要開啟的網址", file: file, line: line)
+        }
+        return alert.label
+    }
+
     /// 點目前 alert 中指定 identifier 的按鈕
     ///
     /// - Parameters:

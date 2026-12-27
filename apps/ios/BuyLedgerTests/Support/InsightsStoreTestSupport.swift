@@ -26,7 +26,7 @@ extension InsightsStoreTestSupport {
     ///
     /// - Parameters:
     ///   - orders: 要寫入的訂單
-    ///   - campaigns: 要寫入的開團
+    ///   - campaigns: 要寫入的開團，允許名稱相同
     ///   - environment: 共用物件
     /// - Throws: 寫入失敗時丟出錯誤
     static func save(
@@ -34,16 +34,13 @@ extension InsightsStoreTestSupport {
         campaigns: [Campaign] = [],
         in environment: KotlinReference<SharedEnvironment>
     ) async throws {
-        let campaignService = SharedCampaignTestAccess(environment: environment).service
-        for campaign in campaigns {
-            try await campaignService.saveCampaign(campaign)
-        }
-        let orderService = SharedOrderTestAccess(
+        try await SharedCampaignTestAccess(environment: environment).importCampaigns(campaigns)
+        let orderAccess = SharedOrderTestAccess(
             environment: environment,
             makeUUID: { UUID() }
-        ).service
+        )
         for order in orders {
-            try await orderService.createOrder(order)
+            try await orderAccess.putOrder(order)
         }
     }
 

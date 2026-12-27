@@ -28,11 +28,8 @@ struct OrderEditPickerDestination: View {
     /// 把使用者的操作交給訂單表單的共用 Store
     let send: OrderEditStoreFactory.Send
 
-    /// 單選完成；共用 Store 會關閉它開啟的選擇器，宿主自己留著的選擇器由宿主關閉
-    let onSelectionFinished: () -> Void
-
-    /// 新增選擇器裡填好的主檔選項
-    let onAddOption: (_ draft: OrderEditOptionDraft) -> Void
+    /// 使用者要新增主檔選項，參數是主檔種類
+    let onAddOption: (_ kind: OrderEditOptionKind) -> Void
 
     // MARK: - Body
 
@@ -49,6 +46,10 @@ struct OrderEditPickerDestination: View {
                 initialIndex: index,
                 loader: photoLoader
             )
+
+        case .addOption:
+            // 新增選項頁由表單畫面建立
+            EmptyView()
         }
     }
 }
@@ -95,19 +96,10 @@ private extension OrderEditPickerDestination {
             selection: .single(
                 selected: editor.form.orderSource,
                 onSelect: {
-                    select(OrderEditIntent.OrderSourceSelected(name: $0))
+                    send(OrderEditIntent.OrderSourceSelected(name: $0))
                 }
             ),
-            addition: .prompt(
-                .init(
-                    buttonTitle: "orders.edit.label.addSource",
-                    title: "orders.edit.label.addOrderSource",
-                    message: "orders.edit.message.enterNewOrder",
-                    placeholder: "orders.edit.label.sourceName"
-                )
-            ) {
-                onAddOption(OrderEditOptionDraft(kind: .orderSource, name: $0))
-            },
+            addition: addButton(for: .orderSource),
             emptyState: .init(
                 title: "orders.edit.label.sources",
                 description: "orders.edit.message.addFirstOrder"
@@ -123,16 +115,7 @@ private extension OrderEditPickerDestination {
             title: "orders.list.label.category1",
             options: editor.options.categories,
             selection: categorySelection,
-            addition: .prompt(
-                .init(
-                    buttonTitle: "orders.edit.label.addCategory",
-                    title: "orders.edit.label.addItemCategory",
-                    message: "orders.edit.message.enterNewProduct",
-                    placeholder: "orders.edit.label.categoryName"
-                )
-            ) {
-                onAddOption(OrderEditOptionDraft(kind: .category, name: $0))
-            },
+            addition: addButton(for: .category),
             emptyState: .init(
                 title: "orders.edit.label.categories",
                 description: "orders.edit.message.addFirstCategory"
@@ -166,26 +149,10 @@ private extension OrderEditPickerDestination {
             selection: .single(
                 selected: editor.form.paymentMethod,
                 onSelect: {
-                    select(OrderEditIntent.PaymentMethodSelected(name: $0))
+                    send(OrderEditIntent.PaymentMethodSelected(name: $0))
                 }
             ),
-            addition: .paymentMethod(
-                .init(
-                    buttonTitle: "orders.edit.label.addPaymentMethod",
-                    title: "orders.edit.label.addPaymentMethod",
-                    message: "orders.edit.message.enterNewPayment",
-                    placeholder: "orders.detail.label.paymentMethodName"
-                )
-            ) { name, isCardless, isBankTransfer in
-                onAddOption(
-                    OrderEditOptionDraft(
-                        kind: .paymentMethod,
-                        name: name,
-                        isCardless: isCardless,
-                        isBankTransfer: isBankTransfer
-                    )
-                )
-            },
+            addition: addButton(for: .paymentMethod),
             emptyState: .init(
                 title: "orders.edit.label.paymentMethods",
                 description: "orders.edit.message.addFirstPayment"
@@ -203,19 +170,10 @@ private extension OrderEditPickerDestination {
             selection: .single(
                 selected: editor.form.reconciliationStatus,
                 onSelect: {
-                    select(OrderEditIntent.ReconciliationStatusSelected(name: $0))
+                    send(OrderEditIntent.ReconciliationStatusSelected(name: $0))
                 }
             ),
-            addition: .prompt(
-                .init(
-                    buttonTitle: "orders.edit.label.addStatus",
-                    title: "orders.edit.label.addStatus",
-                    message: "orders.edit.message.enterNewReconciliation",
-                    placeholder: "orders.edit.label.reconciliationStatusName"
-                )
-            ) {
-                onAddOption(OrderEditOptionDraft(kind: .reconciliationStatus, name: $0))
-            },
+            addition: addButton(for: .reconciliationStatus),
             emptyState: .init(
                 title: "orders.edit.label.reconciliationStatuses",
                 description: "orders.edit.message.addFirstReconciliation"
@@ -233,7 +191,7 @@ private extension OrderEditPickerDestination {
             selection: .single(
                 selected: editor.form.currencyCode,
                 onSelect: {
-                    select(OrderEditIntent.CurrencySelected(code: $0))
+                    send(OrderEditIntent.CurrencySelected(code: $0))
                 }
             ),
             emptyState: .init(
@@ -255,7 +213,7 @@ private extension OrderEditPickerDestination {
             selection: .single(
                 selected: "",
                 onSelect: {
-                    select(OrderEditIntent.FeeItemSelected(name: $0))
+                    send(OrderEditIntent.FeeItemSelected(name: $0))
                 }
             ),
             emptyState: .init(
@@ -280,12 +238,14 @@ private extension OrderEditPickerDestination {
 
 private extension OrderEditPickerDestination {
 
-    /// 送出單選的結果並通知宿主返回表單
+    /// 選擇器上的新增按鈕，新增表單由表單畫面推入；前一個選項還在寫入時不能按
     ///
-    /// - Parameter intent: 選取結果的意圖
-    func select(_ intent: any SharedPresentation.orderedit.OrderEditIntent) {
-        send(intent)
-        onSelectionFinished()
+    /// - Parameter kind: 要新增的主檔種類
+    /// - Returns: 選擇器的新增入口
+    func addButton(for kind: OrderEditOptionKind) -> OptionPickerSheet.Addition {
+        .button(title: kind.pickerButtonTitle, isEnabled: !editor.flags.isAddingInBackground) {
+            onAddOption(kind)
+        }
     }
 
     /// 合併時使用多選模式，其餘情境使用單選
@@ -298,7 +258,7 @@ private extension OrderEditPickerDestination {
         return .single(
             selected: editor.form.categories.first ?? "",
             onSelect: {
-                select(OrderEditIntent.CategorySelected(name: $0))
+                send(OrderEditIntent.CategorySelected(name: $0))
             }
         )
     }
@@ -315,7 +275,6 @@ private extension OrderEditPickerDestination {
             editor: .sample,
             photoLoader: .fixed(),
             send: { _ in },
-            onSelectionFinished: {},
             onAddOption: { _ in }
         )
     }

@@ -3,6 +3,7 @@ package com.leoho.buyledger.shared.presentation.lookups.paymentmethods
 import com.leoho.buyledger.shared.data.LookupCatalogKind
 import com.leoho.buyledger.shared.data.LookupCatalogReadResult
 import com.leoho.buyledger.shared.presentation.lookups.LookupFormProblem
+import com.leoho.buyledger.shared.presentation.lookups.LookupNotice
 
 /** 是否可以開啟表單或刪除確認：畫面上還沒有其中任何一個 */
 internal val PaymentMethodManagementState.canPresent: Boolean
@@ -15,7 +16,7 @@ internal val PaymentMethodManagementState.canPresent: Boolean
  * @return 是否忽略
  */
 internal fun PaymentMethodManagementState.ignores(intent: PaymentMethodManagementIntent): Boolean =
-    correction != null && when (intent) {
+    (form as? PaymentMethodManagementForm.Edit)?.form?.correction != null && when (intent) {
         is PaymentMethodManagementIntent.NameChanged,
         is PaymentMethodManagementIntent.CardlessChanged,
         is PaymentMethodManagementIntent.BankTransferChanged,
@@ -32,9 +33,8 @@ internal fun PaymentMethodManagementState.ignores(intent: PaymentMethodManagemen
  * @param notice 新的通知
  * @return 有通知的狀態
  */
-internal fun PaymentMethodManagementState.noticing(
-    notice: PaymentMethodManagementNotice,
-): PaymentMethodManagementState = copy(notice = this.notice ?: notice)
+internal fun PaymentMethodManagementState.noticing(notice: LookupNotice): PaymentMethodManagementState =
+    copy(notice = this.notice ?: notice)
 
 /**
  * 讀到主檔
@@ -46,7 +46,7 @@ internal fun PaymentMethodManagementState.receiving(result: LookupCatalogReadRes
     if (LookupCatalogKind.PAYMENT_METHOD in result.failures) {
         receivingFailure()
     } else {
-        val items = result.catalog.paymentMethodItems()
+        val items = result.catalog.paymentMethodRows()
         copy(content = PaymentMethodManagementContent.Loaded(items, isRefreshFailed = false))
     }
 
@@ -79,10 +79,10 @@ internal fun PaymentMethodManagementState.openingEditForm(
 ): PaymentMethodManagementState {
     if (!canPresent) return this
     if (LookupCatalogKind.PAYMENT_METHOD in result.failures) {
-        return noticing(PaymentMethodManagementNotice.OPEN_FAILED)
+        return noticing(LookupNotice.OPEN_FAILED)
     }
     val base = result.catalog.editablePaymentMethod(name)
-        ?: return noticing(PaymentMethodManagementNotice.REMOVED_ELSEWHERE)
+        ?: return noticing(LookupNotice.REMOVED_ELSEWHERE)
     return copy(form = PaymentMethodManagementForm.Edit(editForm(base)))
 }
 
@@ -99,20 +99,34 @@ internal fun PaymentMethodManagementState.outdatedForm(): PaymentMethodEditForm?
 /**
  * 以最新的主檔取代編輯表單的基底與輸入
  *
+ * @param name 要求載入時表單編輯前的名稱
  * @param result 讀到的主檔
  * @return 換成最新內容的表單；讀不到或項目不在時保留輸入並顯示原因；表單不需要載入時不變
  */
 internal fun PaymentMethodManagementState.applyingLatest(
+    name: String,
     result: LookupCatalogReadResult,
 ): PaymentMethodManagementState {
-    val outdated = outdatedForm() ?: return this
+    if (outdatedForm()?.originalName != name) return this
     if (LookupCatalogKind.PAYMENT_METHOD in result.failures) {
         return copy(form = form?.failed(LookupFormProblem.RELOAD_FAILED))
     }
-    val base = result.catalog.editablePaymentMethod(outdated.originalName)
+    val base = result.catalog.editablePaymentMethod(name)
         ?: return copy(form = form?.failed(LookupFormProblem.REMOVED_ELSEWHERE))
     return copy(form = PaymentMethodManagementForm.Edit(editForm(base)))
 }
+
+/**
+ * 讀不到最新的主檔，保留輸入並顯示原因
+ *
+ * @param name 要求載入時表單編輯前的名稱
+ * @return 可以再載入一次的狀態；開啟的不是這個付款方式的編輯表單時不變
+ */
+internal fun PaymentMethodManagementState.failingLatest(name: String): PaymentMethodManagementState = copy(
+    form = form?.withEdit {
+        if (it.originalName == name) it.copy(isSaving = false, problem = LookupFormProblem.RELOAD_FAILED) else it
+    },
+)
 
 /**
  * 送出的編輯要先確認：表單停止存檔並保留輸入
@@ -124,8 +138,6 @@ internal fun PaymentMethodManagementState.requiringConfirmation(
     affectedOrderCount: Int,
 ): PaymentMethodManagementState {
     val submitted = (form as? PaymentMethodManagementForm.Edit)?.form ?: return this
-    return copy(
-        form = PaymentMethodManagementForm.Edit(submitted.copy(isSaving = false)),
-        correction = PaymentMethodCorrection(affectedOrderCount),
-    )
+    val confirming = submitted.copy(isSaving = false, correction = PaymentMethodCorrection(affectedOrderCount))
+    return copy(form = PaymentMethodManagementForm.Edit(confirming))
 }

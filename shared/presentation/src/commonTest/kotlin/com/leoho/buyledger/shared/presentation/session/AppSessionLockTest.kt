@@ -178,6 +178,50 @@ class AppSessionLockTest {
         receive(UnlockFinished(AuthenticationResult.CANCELLED)) { rejected() }
     }
 
+    /** 驗證裝置沒有設定螢幕鎖定時維持鎖定並記下原因，不要求系統驗證；手動再檢查一次也一樣 */
+    // spectra-scenario: app-lock / Protection stays on without a device screen lock
+    @Test
+    fun send_裝置沒有螢幕鎖定_維持鎖定並記下要先設定() = fixture.test(isProtected = true) {
+        // Given
+        fixture.authenticator.canAuthenticate = false
+        send(Started)
+
+        // When
+        activate(fixture) { whileAuthenticating() }
+
+        // Then
+        receive(UnlockFinished(AuthenticationResult.UNAVAILABLE)) {
+            val waiting = rejected(isScreenLockMissing = true)
+            assertTrue(waiting.lock.isLocked)
+            waiting
+        }
+        send(AppSessionIntent.UnlockRequested) {
+            copy(lock = lock.copy(isAuthenticating = true, hasFailedAuthentication = false))
+        }
+        receive(UnlockFinished(AuthenticationResult.UNAVAILABLE)) { rejected(isScreenLockMissing = true) }
+        assertEquals(emptyList(), fixture.authenticator.purposes)
+    }
+
+    /** 驗證設定好螢幕鎖定再回到 App 時驗證一次，通過後解鎖並清掉原因 */
+    // spectra-scenario: app-lock / Setting a screen lock unlocks after returning
+    @Test
+    fun send_設定螢幕鎖定後回到前景_驗證並解鎖() = fixture.test(isProtected = true) {
+        // Given
+        fixture.authenticator.canAuthenticate = false
+        send(Started)
+        activate(fixture) { whileAuthenticating() }
+        receive(UnlockFinished(AuthenticationResult.UNAVAILABLE)) { rejected(isScreenLockMissing = true) }
+        send(AppSessionIntent.ScenePhaseChanged(SessionScenePhase.BACKGROUND))
+        fixture.authenticator.canAuthenticate = true
+
+        // When
+        activate(fixture) { whileAuthenticating() }
+
+        // Then
+        receive(UnlockFinished(AuthenticationResult.SUCCESS)) { unlocked() }
+        assertEquals(listOf(BiometricAuthenticationPurpose.UNLOCK_APP), fixture.authenticator.purposes)
+    }
+
     /** 驗證已經在驗證時，再次回到前景或要求解鎖都不再要求一次 */
     @Test
     fun send_驗證中再次要求_只驗證一次() = fixture.test(isProtected = true) {

@@ -113,6 +113,7 @@ internal class OrderEditReducer(
         is OrderEditIntent.AddOptionBankTransferChanged,
         OrderEditIntent.AddOptionSubmitted,
         OrderEditIntent.AddOptionCancelled,
+        OrderEditIntent.AddOptionLeft,
         OrderEditIntent.AddOptionDiscardConfirmed,
         OrderEditIntent.AddOptionDiscardDismissed,
         is OptionAdded,
@@ -169,7 +170,7 @@ internal class OrderEditReducer(
         OrderEditPhase.SourcesChanged,
         -> close(model)
         OrderEditPhase.Editing -> when {
-            model.addOption != null || model.isDiscardConfirmationPresented -> model.unchanged()
+            model.isAddingOption || model.isDiscardConfirmationPresented -> model.unchanged()
             model.session?.isDirty == true -> model.copy(isDiscardConfirmationPresented = true).step()
             else -> close(model)
         }
@@ -211,7 +212,7 @@ internal class OrderEditReducer(
         val session = model.session
         val canSave = model.phase == OrderEditPhase.Editing &&
             session != null &&
-            model.addOption == null &&
+            !model.isAddingOption &&
             !model.isDiscardConfirmationPresented &&
             !model.isImportingPhotos &&
             session.canSave(model.reference.catalog)

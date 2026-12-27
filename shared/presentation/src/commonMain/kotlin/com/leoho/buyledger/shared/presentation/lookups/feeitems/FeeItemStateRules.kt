@@ -7,6 +7,7 @@ import com.leoho.buyledger.shared.coremodel.NameCollator
 import com.leoho.buyledger.shared.data.LookupCatalogKind
 import com.leoho.buyledger.shared.data.LookupCatalogReadResult
 import com.leoho.buyledger.shared.presentation.lookups.LookupFormProblem
+import com.leoho.buyledger.shared.presentation.lookups.LookupNotice
 import com.leoho.buyledger.shared.presentation.lookups.firstNamed
 
 // 費用項目管理畫面只改狀態的規則
@@ -14,6 +15,24 @@ import com.leoho.buyledger.shared.presentation.lookups.firstNamed
 /** 是否可以開啟表單或刪除確認：畫面上還沒有其中任何一個 */
 internal val FeeItemManagementState.canPresent: Boolean
     get() = form == null && deletionCandidate == null
+
+/** 開啟中的表單，不分新增或編輯 */
+internal val FeeItemManagementState.openForm: FeeItemForm?
+    get() = when (val current = form) {
+        is FeeItemManagementForm.Add -> current.form
+        is FeeItemManagementForm.Edit -> current.form
+        null -> null
+    }
+
+/**
+ * 換成另一張表單；表單有開啟時的費用項目就是編輯，沒有就是新增
+ *
+ * @param form 新的表單；`null` 代表關閉
+ * @return 換好表單的狀態
+ */
+internal fun FeeItemManagementState.withForm(form: FeeItemForm?): FeeItemManagementState = copy(
+    form = form?.let { if (it.base == null) FeeItemManagementForm.Add(it) else FeeItemManagementForm.Edit(it) },
+)
 
 /** 表單能不能載入最新內容 */
 internal val FeeItemForm.isReloadable: Boolean
@@ -30,13 +49,26 @@ internal fun FeeItemManagementState.receiving(
     result: LookupCatalogReadResult,
     collator: NameCollator,
 ): FeeItemManagementState {
-    if (LookupCatalogKind.FEE_ITEM in result.failures) return copy(hasLoadFailed = true)
+    if (LookupCatalogKind.FEE_ITEM in result.failures) return receivingFailure()
     return copy(
-        items = rows(result.catalog, collator),
-        hasLoaded = true,
-        hasLoadFailed = false,
-        form = form?.let { it.copy(catalog = it.catalog.updated(result)) },
+        content = FeeItemManagementContent.Loaded(rows(result.catalog, collator), isRefreshFailed = false),
         catalog = catalog.updated(result),
+    ).updatingForm { copy(catalog = catalog.updated(result)) }
+}
+
+/**
+ * 讀取失敗
+ *
+ * @return 清單已經有內容時保留並標示失敗，否則是載入失敗
+ */
+internal fun FeeItemManagementState.receivingFailure(): FeeItemManagementState {
+    val current = content
+    return copy(
+        content = if (current is FeeItemManagementContent.Loaded) {
+            current.copy(isRefreshFailed = true)
+        } else {
+            FeeItemManagementContent.Failed
+        },
     )
 }
 
@@ -49,10 +81,10 @@ internal fun FeeItemManagementState.receiving(
  */
 internal fun FeeItemManagementState.opening(name: String, result: LookupCatalogReadResult): FeeItemManagementState {
     if (!canPresent) return this
-    if (LookupCatalogKind.FEE_ITEM in result.failures) return noticing(FeeItemNotice.CANNOT_OPEN)
+    if (LookupCatalogKind.FEE_ITEM in result.failures) return noticing(LookupNotice.OPEN_FAILED)
     val base = result.catalog.feeItems.firstNamed(name) { it.name }
-        ?: return noticing(FeeItemNotice.REMOVED_ELSEWHERE)
-    return copy(form = editingFeeItemForm(base, result.catalog))
+        ?: return noticing(LookupNotice.REMOVED_ELSEWHERE)
+    return withForm(editingFeeItemForm(base, result.catalog))
 }
 
 /**
@@ -66,13 +98,13 @@ internal fun FeeItemManagementState.replacingBase(
     name: String,
     result: LookupCatalogReadResult,
 ): FeeItemManagementState {
-    val current = form?.takeIf { it.isReloadable && it.originalName == name } ?: return this
+    val current = openForm?.takeIf { it.isReloadable && it.originalName == name } ?: return this
     if (LookupCatalogKind.FEE_ITEM in result.failures) {
-        return copy(form = current.copy(problem = LookupFormProblem.RELOAD_FAILED))
+        return withForm(current.copy(problem = LookupFormProblem.RELOAD_FAILED))
     }
     val base = result.catalog.feeItems.firstNamed(name) { it.name }
-        ?: return copy(form = current.copy(problem = LookupFormProblem.REMOVED_ELSEWHERE))
-    return copy(form = editingFeeItemForm(base, result.catalog))
+        ?: return withForm(current.copy(problem = LookupFormProblem.REMOVED_ELSEWHERE))
+    return withForm(editingFeeItemForm(base, result.catalog))
 }
 
 /**
@@ -102,7 +134,7 @@ internal fun FeeItemManagementState.typingValue(text: String): FeeItemManagement
  * @return 沒有表單時不變
  */
 internal fun FeeItemManagementState.updatingForm(change: FeeItemForm.() -> FeeItemForm): FeeItemManagementState =
-    form?.let { copy(form = it.change()) } ?: this
+    openForm?.let { withForm(it.change()) } ?: this
 
 /**
  * 套用寫入的結果
@@ -111,20 +143,9 @@ internal fun FeeItemManagementState.updatingForm(change: FeeItemForm.() -> FeeIt
  * @return 沒有正在存檔的表單時不變
  */
 internal fun FeeItemManagementState.finishingSave(change: FeeItemForm.() -> FeeItemForm?): FeeItemManagementState {
-    val saving = form?.takeIf { it.isSaving } ?: return this
-    return copy(form = saving.change())
+    val saving = openForm?.takeIf { it.isSaving } ?: return this
+    return withForm(saving.change())
 }
-
-/**
- * 衝突後的表單
- *
- * @param isRemoved 費用項目是否已經刪除
- * @return 停止存檔並標示衝突的表單
- */
-internal fun FeeItemForm.conflicted(isRemoved: Boolean): FeeItemForm = copy(
-    isSaving = false,
-    problem = if (isRemoved) LookupFormProblem.REMOVED_ELSEWHERE else LookupFormProblem.CHANGED_ELSEWHERE,
-)
 
 /**
  * 加上一則失敗通知；已經有通知時保留原本的
@@ -132,7 +153,7 @@ internal fun FeeItemForm.conflicted(isRemoved: Boolean): FeeItemForm = copy(
  * @param notice 要告知的失敗
  * @return 有通知的狀態
  */
-internal fun FeeItemManagementState.noticing(notice: FeeItemNotice): FeeItemManagementState =
+internal fun FeeItemManagementState.noticing(notice: LookupNotice): FeeItemManagementState =
     copy(notice = this.notice ?: notice)
 
 /**

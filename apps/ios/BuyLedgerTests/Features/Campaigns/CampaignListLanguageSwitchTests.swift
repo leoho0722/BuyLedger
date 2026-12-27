@@ -6,6 +6,7 @@
 //
 
 import BuyLedgerSharedPresentation
+import Foundation
 import SwiftUI
 import Testing
 import UIKit
@@ -22,28 +23,31 @@ struct CampaignListLanguageSwitchTests {
     ///
     /// - Throws: 沒有可用的視窗場景或畫面畫不出來時丟出錯誤
     @Test("開著的開團清單顯示失敗畫面時換語言，標題與畫面文字跟著換", .timeLimit(.hangLimit))
-    func preferencesChanged_清單停在失敗畫面_標題與文字換成新的語言() async throws {
+    func body_清單停在失敗畫面時換語言_標題與文字換成新的語言() async throws {
         // Given
+        var english = AppSessionViewState.sample
+        english.language = .english
+        let englishSupport = AppCoordinatorTestSupport(session: english)
         let englishHost = CampaignStoreFactory.Handle(fixed: .makeSample(content: .failed)).host
         let englishWindow = try await ViewLayoutMeasurementSupport.show(
-            Harness(setting: AppLanguageSetting(language: .english), host: englishHost) {}
+            Harness(session: englishSupport.dependencies.session, host: englishHost) {}
         )
         defer { close(englishWindow) }
         let englishImage = try centerImage(of: englishWindow)
         let applied = AsyncStream<Void>.makeStream()
-        let setting = AppLanguageSetting(language: .traditionalChinese)
+        let support = AppCoordinatorTestSupport()
         let host = CampaignStoreFactory.Handle(fixed: .makeSample(content: .failed)).host
         let window = try await ViewLayoutMeasurementSupport.show(
-            Harness(setting: setting, host: host) { applied.continuation.yield() }
+            Harness(session: support.dependencies.session, host: host) {
+                applied.continuation.yield()
+            }
         )
         defer { close(window) }
         let chineseImage = try centerImage(of: window)
         let chineseTitle = navigationTitle(in: window)
 
         // When
-        var preferences = SettingsSnapshot.default
-        preferences.language = .english
-        setting.preferencesChanged(preferences)
+        await support.updateSession { $0.language = .english }
         for await _ in applied.stream {
             break
         }
@@ -51,8 +55,7 @@ struct CampaignListLanguageSwitchTests {
         _ = try await BoundedPolling.wait { navigationTitle(in: window) == "Campaigns" }
         let switchedImage = try centerImage(of: window)
         let switchedTitle = navigationTitle(in: window)
-        preferences.language = .traditionalChinese
-        setting.preferencesChanged(preferences)
+        await support.updateSession { $0.language = .traditionalChinese }
         for await _ in applied.stream {
             break
         }
@@ -97,11 +100,11 @@ struct CampaignListLanguageSwitchTests {
 
 private extension CampaignListLanguageSwitchTests {
 
-    /// 與根畫面相同，由語言設定決定清單的標題語言與 `locale`
+    /// 與根畫面相同，由 App 層級的狀態決定清單的標題語言與 `locale`
     struct Harness: View {
 
-        /// App 目前選用的語言
-        let setting: AppLanguageSetting
+        /// 提供目前選用的語言
+        let session: AppSession
 
         /// 停在失敗畫面的清單宿主
         let host: CampaignStoreFactory.Host
@@ -115,12 +118,12 @@ private extension CampaignListLanguageSwitchTests {
                 CampaignListView(
                     host: host,
                     send: { _ in },
-                    language: setting.language,
+                    language: session.viewState.language,
                     selection: ListSelection(read: { nil }, write: { _ in })
                 )
             }
-            .environment(\.locale, setting.language.locale)
-            .onChange(of: setting.language) {
+            .environment(\.locale, session.viewState.language.locale)
+            .onChange(of: session.viewState.language) {
                 onLanguageApplied()
             }
         }

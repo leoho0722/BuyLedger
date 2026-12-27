@@ -157,6 +157,28 @@ extension SettingsScreen {
         try button.tapAfterWaiting(in: app, file: file, line: line)
     }
 
+    /// 捲到設定頁最底部，找出有沒有資料遷移的入口
+    ///
+    /// - Parameters:
+    ///   - file: 失敗時回報的檔案位置
+    ///   - line: 失敗時回報的行號
+    /// - Returns: 捲動途中與最底部有沒有出現資料遷移列
+    /// - Throws: 捲不到最底部的版本列時丟出測試錯誤
+    func hasDataMigrationEntry(
+        file: StaticString = #filePath,
+        line: UInt = #line
+    ) throws(UITestError) -> Bool {
+        let row = element(BLAccessibilityID.Settings.dataMigrationRow)
+        guard !row.exists else {
+            return true
+        }
+        let versionRow = element(BLAccessibilityID.Settings.versionRow)
+        try app.scrollToHittable(versionRow, within: rootElement, file: file, line: line)
+        // 入口在版本列下面，再捲一次才會載入
+        rootElement.swipeUp()
+        return row.exists
+    }
+
     /// 捲動露出資料遷移列後點入，並等待狀態頁就緒
     ///
     /// - Parameters:
@@ -233,11 +255,7 @@ extension SettingsScreen {
     ///
     /// - Returns: 開關的值；元素不存在或值不是字串時為 `nil`
     func aiSummaryValue() -> String? {
-        let toggle = app.switches[BLAccessibilityID.Settings.aiSummaryToggle]
-        guard toggle.waitForExistence(timeout: 10) else {
-            return nil
-        }
-        return toggle.value as? String
+        value(ofToggle: BLAccessibilityID.Settings.aiSummaryToggle)
     }
 
     /// 點 AI 摘要的開關並等待值改變
@@ -251,16 +269,80 @@ extension SettingsScreen {
         file: StaticString = #filePath,
         line: UInt = #line
     ) throws(UITestError) -> String? {
-        let toggle = app.switches[BLAccessibilityID.Settings.aiSummaryToggle]
-        let previousValue = aiSummaryValue()
-        if !toggle.isHittableOnScreen {
-            try app.scrollToHittable(toggle, within: rootElement, file: file, line: line)
+        try flipToggle(BLAccessibilityID.Settings.aiSummaryToggle, file: file, line: line)
+    }
+
+    /// 讀取收集紀錄的開關目前的值
+    ///
+    /// - Returns: 開關的值，`1` 是開啟；元素不存在或值不是字串時為 `nil`
+    func telemetryValue() -> String? {
+        value(ofToggle: BLAccessibilityID.Settings.telemetryToggle)
+    }
+
+    /// 點收集紀錄的開關並等待值改變
+    ///
+    /// - Parameters:
+    ///   - file: 失敗時回報的檔案位置
+    ///   - line: 失敗時回報的行號
+    /// - Returns: 改變後的值
+    /// - Throws: 開關無法點擊或點擊後沒有改變時丟出測試錯誤
+    func toggleTelemetry(
+        file: StaticString = #filePath,
+        line: UInt = #line
+    ) throws(UITestError) -> String? {
+        try flipToggle(BLAccessibilityID.Settings.telemetryToggle, file: file, line: line)
+    }
+
+    /// 點選隱私權政策，取得 App 要開啟的網址
+    ///
+    /// - Parameters:
+    ///   - file: 失敗時回報的檔案位置
+    ///   - line: 失敗時回報的行號
+    /// - Returns: App 要開啟的網址
+    /// - Throws: 連結無法點擊或沒有開啟網址時丟出測試錯誤
+    func openPrivacyPolicy(
+        file: StaticString = #filePath,
+        line: UInt = #line
+    ) throws(UITestError) -> String {
+        let link = app.links[BLAccessibilityID.Settings.privacyPolicyLink]
+        if !link.isHittableOnScreen {
+            try app.scrollToHittable(link, within: rootElement, file: file, line: line)
         }
-        try toggle.switches.firstMatch.tapAfterWaiting(in: app, file: file, line: line)
-        guard Polling.wait(timeout: 5, until: { aiSummaryValue() != previousValue }) else {
-            try app.stopWithDiagnostics("點擊後 AI 摘要的開關沒有改變", file: file, line: line)
+        try link.tapAfterWaiting(in: app, file: file, line: line)
+        return try app.openedAddress(file: file, line: line)
+    }
+
+    /// 等待金鑰列顯示指定的來源；讀完之前列上顯示「—」
+    ///
+    /// - Parameter expected: 預期顯示的來源
+    /// - Returns: 符合或逾時的當下顯示的來源；元素不存在或值不是字串時為 `nil`
+    func aiKeySource(waitingFor expected: String) -> String? {
+        let row = app.buttons[BLAccessibilityID.Settings.aiKeyRow]
+        _ = Polling.wait(timeout: 10) {
+            row.exists && row.value as? String == expected
         }
-        return aiSummaryValue()
+        return row.exists ? row.value as? String : nil
+    }
+
+    /// 點金鑰列並等待自填金鑰的 sheet 就緒
+    ///
+    /// - Parameters:
+    ///   - file: 失敗時回報的檔案位置
+    ///   - line: 失敗時回報的行號
+    /// - Returns: 已就緒的自填金鑰 sheet
+    /// - Throws: 支援的 UI 操作或等待失敗時丟出測試錯誤
+    func openAIKeyEditor(
+        file: StaticString = #filePath,
+        line: UInt = #line
+    ) throws(UITestError) -> AIKeyEditorScreen {
+        let row = app.buttons[BLAccessibilityID.Settings.aiKeyRow]
+        if !row.isHittableOnScreen {
+            try app.scrollToHittable(row, within: rootElement, file: file, line: line)
+        }
+        try row.tapAfterWaiting(in: app, file: file, line: line)
+        let editor = AIKeyEditorScreen(app: app)
+        try editor.requireReady(file: file, line: line)
+        return editor
     }
 
     /// 點返回鍵回到上一層畫面
@@ -349,5 +431,48 @@ private extension SettingsScreen {
     /// - Returns: 命中的畫面元素
     func element(_ identifier: String) -> XCUIElement {
         app.descendants(matching: .any)[identifier]
+    }
+
+    /// 讀取開關目前的值；清單只建立看得到的列，還沒出現時先捲動
+    ///
+    /// - Parameter identifier: 開關的 accessibility identifier
+    /// - Returns: 開關的值；元素不存在或值不是字串時為 `nil`
+    func value(ofToggle identifier: String) -> String? {
+        let toggle = app.switches[identifier]
+        if !toggle.waitForExistence(timeout: 2) {
+            _ = app.waitUntilHittableByScrolling(toggle, within: rootElement)
+        }
+        guard toggle.waitForExistence(timeout: 10) else {
+            return nil
+        }
+        return toggle.value as? String
+    }
+
+    /// 點開關並等待值改變
+    ///
+    /// - Parameters:
+    ///   - identifier: 開關的 accessibility identifier
+    ///   - file: 失敗時回報的檔案位置
+    ///   - line: 失敗時回報的行號
+    /// - Returns: 改變後的值
+    /// - Throws: 開關無法點擊或點擊後沒有改變時丟出測試錯誤
+    func flipToggle(
+        _ identifier: String,
+        file: StaticString,
+        line: UInt
+    ) throws(UITestError) -> String? {
+        let toggle = app.switches[identifier]
+        let previousValue = value(ofToggle: identifier)
+        if !toggle.isHittableOnScreen {
+            try app.scrollToHittable(toggle, within: rootElement, file: file, line: line)
+        }
+        try toggle.switches.firstMatch.tapAfterWaiting(in: app, file: file, line: line)
+        let hasChanged = Polling.wait(timeout: 5) {
+            value(ofToggle: identifier) != previousValue
+        }
+        guard hasChanged else {
+            try app.stopWithDiagnostics("點擊後開關沒有改變：\(identifier)", file: file, line: line)
+        }
+        return value(ofToggle: identifier)
     }
 }

@@ -86,6 +86,11 @@ extension MockAppSessionStoreFactory {
         /// - Parameter shownCount: 顯示通知時的失敗總數
         case lateFailureNoticeDismissed(shownCount: Int64)
 
+        /// 選好要不要收集紀錄
+        ///
+        /// - Parameter isAllowed: 同意時為 `true`
+        case telemetryConsentChosen(isAllowed: Bool)
+
         /// 這個替身不認得的意圖
         case unknown
     }
@@ -123,6 +128,9 @@ extension MockAppSessionStoreFactory.Intent {
 
         case .lateFailureNoticeDismissed(let dismissed):
             self = .lateFailureNoticeDismissed(shownCount: dismissed.value.shownCount)
+
+        case .telemetryConsentChosen(let chosen):
+            self = .telemetryConsentChosen(isAllowed: chosen.value.isAllowed)
 
         case .unknown:
             self = .unknown

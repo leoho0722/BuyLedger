@@ -193,18 +193,10 @@ struct PersistedValueShapeTests {
         #expect(rawValue == expectedRawValue, shapeChangedComment)
     }
 
-    // spectra-scenario: primary-store-switch / A new persisted enumeration case is proposed
-    /// 驗證共用資料庫保存的比對結果與紀錄種類的 raw value 集合和 2.7.0 讀得懂的相同
+    /// 驗證問題紀錄保存的紀錄種類的 raw value 集合和已經落盤的相同
     @Test
-    func rawValue_比對結果與紀錄種類_等於落盤字面值集合() {
+    func rawValue_紀錄種類_等於落盤字面值集合() {
         // Given
-        let expectedOutcomes: Set<String> = [
-            "matched",
-            "mismatched",
-            "queueLost",
-            "resultMismatched",
-            "legacyStoreEmpty",
-        ]
         let expectedEntities: Set<String> = [
             "category",
             "paymentMethod",
@@ -217,16 +209,13 @@ struct PersistedValueShapeTests {
         ]
 
         // When
-        let outcomes = Set(ComparisonOutcome.allCases.map(\.rawValue))
         let entities = Set(DatasetEntity.allCases.map(\.rawValue))
 
         // Then
-        #expect(outcomes == expectedOutcomes, shapeChangedComment)
         #expect(entities == expectedEntities, shapeChangedComment)
     }
 
-    // spectra-scenario: primary-store-switch / A new persisted enumeration case is proposed
-    /// 驗證狀態檔保存的主要來源的 raw value 和 2.7.0 讀得懂的相同
+    /// 驗證狀態檔保存的主要來源的 raw value 和已經落盤的相同
     ///
     /// - Parameter store: 要驗證的主要來源
     /// - Note: 主要來源無法列舉：新增時 `switch` 會無法編譯，補上後也要加進 `arguments` 清單才會被執行

@@ -37,15 +37,7 @@ internal enum class OrderMergeEffectKey : EffectKey {
  * @property secondaryId 副訂單編號
  * @property photos 主訂單的照片在前、副訂單的照片在後
  */
-internal data class OrderMergeSources(val secondaryId: String, val photos: List<OrderMergeSourcePhoto>)
-
-/**
- * 來源訂單的一張照片
- *
- * @property orderId 照片所屬訂單的編號
- * @property photo 照片
- */
-internal data class OrderMergeSourcePhoto(val orderId: String, val photo: PhotoRef)
+internal data class OrderMergeSources(val secondaryId: String, val photos: List<PhotoRef>)
 
 /**
  * 合併訂單畫面的副作用
@@ -123,9 +115,6 @@ internal class OrderMergeEffects(
         }
         val (primary, secondary) = snapshots
         if (!secondary.order.canMergeInto(primary.order)) return SourcesChanged
-        val photos = snapshots.flatMap { snapshot ->
-            snapshot.photos.map { OrderMergeSourcePhoto(snapshot.order.id, it) }
-        }
-        return SourcesLoaded(OrderMergeSources(secondaryId, photos))
+        return SourcesLoaded(OrderMergeSources(secondaryId, snapshots.flatMap { it.photos }))
     }
 }

@@ -27,6 +27,9 @@ public enum class AuthenticationResult {
 
     /** 使用者、系統或 App 取消驗證 */
     CANCELLED,
+
+    /** 裝置沒有設定螢幕鎖定，沒有要求驗證 */
+    UNAVAILABLE,
 }
 
 /** 要求本機驗證的用途，平台實作依用途決定系統驗證畫面的文字 */
@@ -45,7 +48,7 @@ public interface BiometricAuthenticator {
     /**
      * 裝置目前能不能進行本機驗證，包含只用裝置密碼
      *
-     * @return 可以驗證時為 `true`
+     * @return 可以驗證時為 `true`；裝置沒有設定螢幕鎖定時為 `false`
      */
     public fun isAvailable(): Boolean
 
@@ -66,7 +69,7 @@ public interface BiometricAuthenticator {
 }
 
 /**
- * 要求一次本機驗證，平台丟出的錯誤視為驗證失敗
+ * 要求一次本機驗證；裝置沒有設定螢幕鎖定時不要求，平台丟出的錯誤視為驗證失敗
  *
  * @param purpose 驗證的用途
  * @return 驗證結果
@@ -75,4 +78,6 @@ public interface BiometricAuthenticator {
 public suspend fun BiometricAuthenticator.authenticateOrFailure(
     purpose: BiometricAuthenticationPurpose,
 ): AuthenticationResult =
-    callPlatform(onFailure = { AuthenticationResult.FAILURE }) { authenticate(purpose) }
+    callPlatform(onFailure = { AuthenticationResult.FAILURE }) {
+        if (isAvailable()) authenticate(purpose) else AuthenticationResult.UNAVAILABLE
+    }

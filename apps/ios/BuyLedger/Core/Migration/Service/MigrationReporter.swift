@@ -12,13 +12,13 @@ struct MigrationReporter: Sendable {
 
     // MARK: - Properties
 
-    /// SwiftData 的資料庫是否正常開啟；沒有時讀到的是空的替代資料庫，不可以計算筆數
-    let isLegacyStoreAvailable: Bool
+    /// 切換之前使用的 SwiftData；這次啟動沒有開啟時不為了計算筆數而開啟
+    let legacyStore: LegacyStore
 
     /// 計算 SwiftData 的筆數
     let legacyReader: LegacyLedgerReader
 
-    /// 開啟共用資料庫的方式
+    /// 開啟共用資料庫的方式，也由它取得狀態檔與檔案的位置
     let preparer: LedgerPreparer
 }
 
@@ -26,14 +26,16 @@ struct MigrationReporter: Sendable {
 
 extension MigrationReporter {
 
-    /// 讀出兩個資料庫的筆數與遷移紀錄，不會建立共用資料庫
+    /// 讀出兩個資料庫的筆數、遷移紀錄與移開保留的共用資料庫，不會建立共用資料庫
     ///
     /// - Returns: 狀態頁顯示的內容
     func makeReport() async -> MigrationReport {
         MigrationReport(
             legacyRecordCounts: await legacyRecordCounts(),
             ledger: await preparer.currentAccess(),
-            primary: primaryStoreStatus
+            switchedAt: switchedAt,
+            retirement: preparer.validRetirement,
+            movedAsideLedgers: movedAsideLedgers()
         )
     }
 }
@@ -42,31 +44,20 @@ extension MigrationReporter {
 
 private extension MigrationReporter {
 
-    /// 目前以哪一個資料庫為主；以共用資料庫為主時，包含切換的時間與寫回的狀況
-    var primaryStoreStatus: PrimaryStoreStatus {
-        guard preparer.coordinator.primaryStore == .shared else {
-            return PrimaryStoreStatus(store: .swiftData)
+    /// 狀態檔記錄的切換時間，不是以共用資料庫為主時為 `nil`
+    var switchedAt: EpochMilliseconds? {
+        guard case .established(let state) = preparer.stateStore.access,
+              state.primaryStore == .shared else {
+            return nil
         }
-        var switchedAt: EpochMilliseconds?
-        if case .established(let state) = preparer.stateStore.access {
-            switchedAt = state.switchedAt
-        }
-        return PrimaryStoreStatus(store: .shared, switchedAt: switchedAt, writeBack: writeBack)
-    }
-
-    /// 把寫入寫回 SwiftData 的狀況
-    var writeBack: PrimaryStoreStatus.WriteBack {
-        guard isLegacyStoreAvailable else {
-            return .unavailable
-        }
-        return preparer.coordinator.permission == .primaryOnly ? .stopped : .active
+        return state.switchedAt
     }
 
     /// 計算 SwiftData 每一種紀錄的筆數，不讀出內容
     ///
     /// - Returns: 每一種紀錄的筆數，資料庫沒有開啟或讀取失敗時為 `nil`
     func legacyRecordCounts() async -> [DatasetEntity: Int]? {
-        guard isLegacyStoreAvailable else {
+        guard legacyStore.access == .opened else {
             return nil
         }
         do {
@@ -75,5 +66,22 @@ private extension MigrationReporter {
             AppLogger.persistence.error("讀不到 SwiftData 的筆數：\(String(describing: error))")
             return nil
         }
+    }
+
+    /// 列出移開保留的共用資料庫，看不出時間的放在最後
+    ///
+    /// - Returns: 越晚移開的越前面，讀不到目錄時為 `nil`
+    func movedAsideLedgers() -> [MovedAsideLedger]? {
+        let locations = preparer.locations
+        return locations.movedAsideDirectoryNames()?
+            .map {
+                MovedAsideLedger(directoryName: $0, prefix: locations.movedAsideDirectoryPrefix)
+            }
+            .sorted { first, second in
+                guard let firstTime = first.movedAt, let secondTime = second.movedAt else {
+                    return first.movedAt != nil && second.movedAt == nil
+                }
+                return firstTime > secondTime
+            }
     }
 }

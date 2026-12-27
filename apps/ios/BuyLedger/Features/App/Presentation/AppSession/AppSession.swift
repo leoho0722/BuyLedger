@@ -6,12 +6,12 @@
 //
 
 import BuyLedgerSharedPresentation
-import Foundation
 import Observation
 
-/// 行程層級的啟動、App 鎖定與寫入失敗通知，由 App 進入點建立一次，所有視窗共用
+/// 行程層級的啟動、App 鎖定、介面語言與寫入失敗通知，由 App 進入點建立一次，所有視窗共用
 ///
-/// 主內容第一次可以出現時，要求匯入、比對與更新幣別清單，每次啟動只有一次
+/// 主內容第一次可以出現時，要求匯入的收尾與更新幣別清單，每次啟動只有一次；資料能不能使用改變時直接通知每個視窗，
+/// 不等畫面更新，畫面換掉之前 Store 就已經關閉
 @MainActor
 @Observable
 final class AppSession {
@@ -27,14 +27,15 @@ final class AppSession {
     /// 通知共用模組 App 回到前景
     private let notifyForeground: () -> Void
 
-    /// 取得目前時間，資料遷移狀態頁計算天數時使用
-    private let now: @Sendable () -> Date
-
     /// 持續把共用 Store 的狀態對映成畫面的值
     private let stateObservation: Task<Void, Never>
 
     /// 等主內容可以出現之後執行一次的工作
     private let startupWork: Task<Void, Never>
+
+    /// 每個視窗收到資料能不能使用改變時要做的事
+    @ObservationIgnored
+    private var dataAvailabilityHandlers: [ObjectIdentifier: @MainActor () -> Void] = [:]
 
     // MARK: - Init
 
@@ -46,21 +47,18 @@ final class AppSession {
     ///   - migrationService: 資料遷移的操作
     ///   - currencyMetadataService: 更新支援幣別清單的操作
     ///   - notifyForeground: 通知共用模組 App 回到前景
-    ///   - now: 取得目前時間
     init(
         storeFactory: AppSessionStoreFactory,
         scenePhase: AppScenePhase,
         migrationService: MigrationService,
         currencyMetadataService: CurrencyMetadataService,
-        notifyForeground: @escaping () -> Void,
-        now: @escaping @Sendable () -> Date
+        notifyForeground: @escaping () -> Void
     ) {
         let handle = storeFactory.make()
         let host = handle.host
         self.handle = handle
         self.migrationService = migrationService
         self.notifyForeground = notifyForeground
-        self.now = now
         stateObservation = Task {
             await host.observe {}
         }
@@ -69,12 +67,13 @@ final class AppSession {
                 host.viewState.phase == .ready
             }
             for await isReady in readiness where isReady {
-                migrationService.send(.importLegacyStore)
-                // 每次用完就關掉 App 時不會有回到前景的時機，所以啟動後固定要求一次
-                migrationService.send(.compareStoresDaily)
+                migrationService.send(.cleanUpAfterLaunch)
                 _ = try? await currencyMetadataService.refreshIfStale(604_800) // 失敗時沿用快取
                 return
             }
+        }
+        host.onViewStateChange = { [weak self] previous in
+            self?.notifyIfDataAvailabilityChanged(from: previous)
         }
         send(AppSessionIntent.ScenePhaseChanged(phase: scenePhase.sharedScenePhase))
     }
@@ -98,7 +97,7 @@ extension AppSession {
 
 extension AppSession {
 
-    /// 目前的啟動階段、鎖定狀態與寫入失敗通知
+    /// 目前的啟動階段、鎖定狀態、介面語言與寫入失敗通知
     var viewState: AppSessionViewState {
         handle.host.viewState
     }
@@ -115,21 +114,33 @@ extension AppSession {
         handle.host.send(intent)
     }
 
-    /// 場景階段改變：進入背景時鎖定，回到前景時解鎖並通知共用模組，主內容可以出現時再要求每日比對
+    /// 場景階段改變：進入背景時鎖定，回到前景時解鎖並通知共用模組
     ///
     /// - Parameter scenePhase: 新的場景階段
     func changeScenePhase(to scenePhase: AppScenePhase) {
         send(AppSessionIntent.ScenePhaseChanged(phase: scenePhase.sharedScenePhase))
-        guard scenePhase == .active else {
-            return
+        if scenePhase == .active {
+            notifyForeground()
         }
+    }
 
-        notifyForeground()
-        guard viewState.phase == .ready else {
-            // 主內容出現之後的第一次比對由啟動時的工作要求
-            return
-        }
-        migrationService.send(.compareStoresDaily)
+    /// 登記一個視窗，資料變成可以或不能使用時立刻通知它
+    ///
+    /// - Parameters:
+    ///   - window: 視窗的識別碼
+    ///   - handler: 改變之後呼叫，`viewState` 已是新值
+    func addWindow(
+        _ window: ObjectIdentifier,
+        onDataAvailabilityChange handler: @escaping @MainActor () -> Void
+    ) {
+        dataAvailabilityHandlers[window] = handler
+    }
+
+    /// 視窗已經關閉，不再通知它
+    ///
+    /// - Parameter window: 登記時使用的識別碼
+    func removeWindow(_ window: ObjectIdentifier) {
+        dataAvailabilityHandlers[window] = nil
     }
 
     /// 建立資料遷移狀態頁的模型，每次打開各用一個
@@ -141,8 +152,24 @@ extension AppSession {
     ) -> MigrationStatusModel {
         MigrationStatusModel(
             viewState: MigrationStatusViewState(openedFrom: blockReason),
-            migrationService: migrationService,
-            now: now
+            migrationService: migrationService
         )
+    }
+}
+
+// MARK: - Private Method
+
+private extension AppSession {
+
+    /// 資料從可以使用變成不能使用，或反過來時，通知每個視窗
+    ///
+    /// - Parameter previous: 改變之前的值
+    func notifyIfDataAvailabilityChanged(from previous: AppSessionViewState) {
+        guard previous.isDataAvailable != viewState.isDataAvailable else {
+            return
+        }
+        for handler in dataAvailabilityHandlers.values {
+            handler()
+        }
     }
 }

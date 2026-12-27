@@ -7,7 +7,7 @@
 
 import UIKit
 
-/// App 進入背景時向系統要執行時間，做完畫面啟動的寫入，以及還沒結束的重做寫入、比對與匯入
+/// App 進入背景時向系統要執行時間，做完畫面啟動的寫入，以及還沒結束的匯入與切換
 @MainActor
 final class LedgerBackgroundTime {
 
@@ -104,7 +104,6 @@ extension LedgerBackgroundTime {
         return Task {
             repeat {
                 needsAnotherRound = false
-                // 寫入完成時寫回已經排好，所以先等寫入，再等資料遷移
                 await waitForCommits()
                 await waitUntilIdle?()
             } while currentTaskID == taskID && needsAnotherRound

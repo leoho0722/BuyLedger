@@ -7,7 +7,7 @@
 
 import BuyLedgerShared
 
-/// 比較兩個資料庫讀取主檔的結果，只用在資料遷移的比對
+/// 比較兩個資料庫讀取主檔的結果，只用在切換之前的比對
 struct LookupMirror: Sendable {
 
     // MARK: - Properties
@@ -24,10 +24,10 @@ extension LookupMirror {
     struct Reads: Sendable {
 
         /// 讀取完整目錄
-        let fetchCatalog: LookupService.FetchCatalog
+        let fetchCatalog: @Sendable () async -> LookupCatalogReadResult
 
         /// 計算使用指定付款方式的訂單數
-        let countOrders: LookupService.CountOrders
+        let countOrders: @Sendable (_ paymentMethod: String) async throws(PersistenceError) -> Int
     }
 }
 
@@ -40,13 +40,11 @@ extension LookupMirror {
     /// - Parameters:
     ///   - database: SwiftData 的資料庫
     ///   - environment: 共用模組的物件
-    ///   - mirroring: 決定先讀哪一個資料庫
     init(
         database: any BuyLedgerDatabaseProtocol,
-        environment: KotlinReference<SharedEnvironment>,
-        mirroring: LedgerMirroring
+        environment: KotlinReference<SharedEnvironment>
     ) {
-        let legacy = LookupService.swiftData(database: database)
+        let legacy = LegacyLookupReader(database: database)
         let shared = SharedLookupReader(environment: environment)
         pair = MirroredPair(
             legacy: Reads(
@@ -56,8 +54,7 @@ extension LookupMirror {
             shared: Reads(
                 fetchCatalog: shared.fetchCatalog,
                 countOrders: shared.countOrders
-            ),
-            mirroring: mirroring
+            )
         )
     }
 }

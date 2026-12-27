@@ -18,7 +18,7 @@ import org.koin.dsl.module
  * 讓 [environment] 的主檔、開團與刪除訂單的寫入依 [fault] 失敗，供 UI 測試顯示寫入失敗的畫面
  *
  * 只取代 Store 取得的 [CampaignEdits]、[LookupEdits] 與 [OrderEdits]；讀取、提醒連結與訂單的其他寫入照常使用資料庫，
- * 匯入、切換、比對與寫回直接使用 repository，不受影響。要在建立任何 Store 之前呼叫
+ * 匯入與切換直接使用 repository，不受影響。要在建立任何 Store 之前呼叫
  *
  * @param environment 要注入故障的環境
  * @param fault 決定每次寫入要不要失敗

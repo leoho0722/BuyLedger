@@ -8,7 +8,7 @@
 import Foundation
 import OSLog
 
-/// 讀出訂單照片並核對內容，讀不到或內容不符時要求補回
+/// 讀出訂單照片並核對內容
 struct OrderPhotoLoader: Sendable {
 
     // MARK: - Properties
@@ -82,12 +82,10 @@ extension OrderPhotoLoader {
     ///
     /// - Parameters:
     ///   - photosDirectory: 已存檔照片的目錄
-    ///   - requestPhotoRepair: 讀不到或內容不符時，以訂單編號要求由另一個資料庫補回
     ///   - readFile: 讀取檔案的內容
     /// - Returns: 載入器
     static func live(
         photosDirectory: URL,
-        requestPhotoRepair: @escaping LedgerMirroring.RequestPhotoRepair,
         readFile: @escaping ReadFile = { try Data(contentsOf: $0) }
     ) -> Self {
         let reader = FileReader(photosDirectory: photosDirectory, readFile: readFile)
@@ -97,9 +95,6 @@ extension OrderPhotoLoader {
                     return try await reader.read(photo)
                 } catch {
                     AppLogger.persistence.error("訂單照片無法顯示：\(String(describing: error))")
-                    if let orderID = photo.orderID {
-                        await requestPhotoRepair(orderID)
-                    }
                     throw error
                 }
             }

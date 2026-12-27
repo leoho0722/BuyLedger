@@ -7,7 +7,7 @@
 
 import BuyLedgerShared
 
-/// 比較兩個資料庫讀取開團的結果，只用在資料遷移的比對
+/// 比較兩個資料庫讀取開團的結果，只用在切換之前的比對
 struct CampaignMirror: Sendable {
 
     // MARK: - Properties
@@ -24,10 +24,11 @@ extension CampaignMirror {
     struct Reads: Sendable {
 
         /// 讀取全部開團
-        let fetchCampaigns: CampaignService.FetchCampaigns
+        let fetchCampaigns: @Sendable () async throws(PersistenceError) -> [Campaign]
 
         /// 讀取全部開團的提醒
-        let fetchReminderLinks: CampaignService.FetchReminderLinks
+        let fetchReminderLinks: @Sendable () async throws(PersistenceError)
+            -> [String: CampaignReminderLink]
     }
 }
 
@@ -40,13 +41,11 @@ extension CampaignMirror {
     /// - Parameters:
     ///   - database: SwiftData 的資料庫
     ///   - environment: 共用模組的物件
-    ///   - mirroring: 決定先讀哪一個資料庫
     init(
         database: any BuyLedgerDatabaseProtocol,
-        environment: KotlinReference<SharedEnvironment>,
-        mirroring: LedgerMirroring
+        environment: KotlinReference<SharedEnvironment>
     ) {
-        let legacy = CampaignService.swiftData(database: database)
+        let legacy = LegacyCampaignReader(database: database)
         let shared = SharedCampaignReader(environment: environment)
         pair = MirroredPair(
             legacy: Reads(
@@ -56,8 +55,7 @@ extension CampaignMirror {
             shared: Reads(
                 fetchCampaigns: shared.fetchCampaigns,
                 fetchReminderLinks: shared.fetchReminderLinks
-            ),
-            mirroring: mirroring
+            )
         )
     }
 }

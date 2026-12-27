@@ -218,20 +218,6 @@ extension LedgerDifference {
             fieldNames.joined(separator: ", ")
         }
     }
-
-    /// 訂單的照片是否不同
-    var includesPhotos: Bool {
-        guard entity == .order, case .changed(let fieldNames) = kind else {
-            return false
-        }
-        return fieldNames.contains(photosFieldName)
-    }
-}
-
-private extension LedgerDifference {
-
-    /// 訂單照片在資料集的欄位名稱
-    var photosFieldName: String { "photos" }
 }
 
 // MARK: - Internal Method
@@ -300,25 +286,6 @@ extension LedgerDifference {
             }
         }
         return differences
-    }
-
-    /// 不比對訂單照片時的差異
-    ///
-    /// - Returns: 不含照片欄位的差異，沒有其他不同時為 `nil`
-    func excludingPhotos() -> LedgerDifference? {
-        guard entity == .order, case .changed(let fieldNames) = kind else {
-            return self
-        }
-        let otherFieldNames = fieldNames.filter { $0 != photosFieldName }
-        guard !otherFieldNames.isEmpty else {
-            return nil
-        }
-        return LedgerDifference(
-            entity: entity,
-            key: key,
-            kind: .changed(fieldNames: otherFieldNames),
-            position: position
-        )
     }
 }
 

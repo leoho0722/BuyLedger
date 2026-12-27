@@ -6,6 +6,8 @@ import com.leoho.buyledger.shared.coremodel.FeeCalculation
 import com.leoho.buyledger.shared.coremodel.FeeEntryOrigin
 import com.leoho.buyledger.shared.coremodel.FeeItemInfo
 import com.leoho.buyledger.shared.coremodel.FeeItemValue
+import com.leoho.buyledger.shared.coremodel.FeeRateBase
+import com.leoho.buyledger.shared.coremodel.FeeRounding
 import com.leoho.buyledger.shared.coremodel.LedgerOrder
 import com.leoho.buyledger.shared.coremodel.LookupCatalog
 import com.leoho.buyledger.shared.coremodel.OrderFeeEntry
@@ -136,6 +138,94 @@ class LookupRepositoryTest {
             assertEquals(orders, ledger.fetchOrders())
             assertEquals(initialSequence, ledger.handle.changes.sequence.value)
         }
+    }
+
+    // spectra-scenario: lookup-management / Recomputation and lookup update are atomic
+    /** 驗證修正付款方式的分類時，重新計算的訂單寫入失敗，分類與訂單都不變 */
+    @Test
+    fun applyPaymentMethodEdit_重新計算的訂單寫入失敗_分類與訂單都不變() = runTest {
+        // Given
+        val ledger = makeMemoryLedger()
+        val paymentMethod = PaymentMethodInfo("無卡", cardless)
+        val catalog = LookupCatalog(paymentMethods = listOf(paymentMethod))
+        val order = makeOrder("A0001").copy(
+            paymentMethod = "無卡",
+            cardlessDeductionAmount = "50".toBigDecimal(),
+        )
+        ledger.insert(catalog, order)
+        ledger.rejectOrderUpdates()
+
+        // When
+        ledger.lookups.applyPaymentMethodEdit(paymentMethod, "無卡", noFlags).failureOrFail()
+
+        // Then
+        assertEquals(catalog, ledger.lookups.fetchCatalog().catalog)
+        assertEquals(listOf(order), ledger.fetchOrders())
+    }
+
+    // spectra-scenario: order-fee-items / A failed rename changes nothing
+    /** 驗證費用項目改名時改寫訂單失敗，費用項目、訂單來源與訂單都留在舊名稱 */
+    @Test
+    fun updateFeeItem_改寫訂單失敗_費用項目訂單來源與訂單都不變() = runTest {
+        // Given
+        val ledger = makeMemoryLedger()
+        val order = makeOrder("A0001").copy(feeEntries = listOf(makeFeeEntry("金流手續費")))
+        ledger.insert(makeCatalog("金流手續費"), order)
+        ledger.rejectOrderUpdates()
+
+        // When
+        ledger.lookups
+            .updateFeeItem(makeFeeItem("金流手續費"), makeFeeItem("金流費"), FeeItemCollisionPolicy.REFUSE)
+            .failureOrFail()
+
+        // Then
+        assertEquals(makeCatalog("金流手續費"), ledger.lookups.fetchCatalog().catalog)
+        assertEquals(listOf(order), ledger.fetchOrders())
+    }
+
+    // spectra-scenario: order-fee-items / Changing a fee item's rate leaves existing orders unchanged
+    /** 驗證改訂單來源的費率時，既有訂單的費率與金額都不變 */
+    @Test
+    fun updateOrderSource_改費率_既有訂單的費用不變() = runTest {
+        // Given
+        val ledger = makeMemoryLedger()
+        val order = makeOrder("A0001").copy(orderSource = "蝦皮", feeEntries = listOf(makeFeeEntry("蝦皮")))
+        ledger.insert(makeCatalog("蝦皮"), order)
+        val edited = makeOrderSource("蝦皮").copy(fees = listOf(FeeItemValue("蝦皮", "0.06".toBigDecimal())))
+
+        // When
+        val outcome = ledger.update("蝦皮", edited, OrderSourceCollisionPolicy.REFUSE)
+
+        // Then
+        assertIs<OrderSourceWriteOutcome.Written>(outcome)
+        assertEquals(listOf(edited), ledger.lookups.fetchCatalog().catalog.orderSourceInfos)
+        assertEquals(listOf(order), ledger.fetchOrders())
+    }
+
+    // spectra-scenario: order-fee-items / A fixed amount item
+    // spectra-scenario: order-fee-items / A rate item with the foreign card payment base
+    /** 驗證固定金額與以外幣刷卡金額為基準的比例項目，新增後讀回相同的設定 */
+    @Test
+    fun addFeeItem_固定金額與外幣刷卡的比例_讀回相同的設定() = runTest {
+        // Given
+        val ledger = makeMemoryLedger()
+        val packing = makeFeeItem("包材費").copy(
+            calculation = FeeCalculation.FIXED_AMOUNT,
+            defaultValue = "30".toBigDecimal(),
+        )
+        val cardFee = makeFeeItem("刷卡手續費").copy(
+            rateBase = FeeRateBase.FOREIGN_CARD_PAYMENT,
+            rounding = FeeRounding.UNROUNDED,
+            defaultValue = "0.015".toBigDecimal(),
+        )
+
+        // When
+        listOf(packing, cardFee).forEach { feeItem ->
+            assertIs<FeeItemWriteOutcome.Written>(ledger.lookups.addFeeItem(feeItem).valueOrFail())
+        }
+
+        // Then
+        assertEquals(setOf(packing, cardFee), ledger.lookups.fetchCatalog().catalog.feeItems.toSet())
     }
 
     /** 驗證讀不懂的訂單沒有引用舊名稱時，改名仍然成功 */
@@ -515,6 +605,11 @@ class LookupRepositoryTest {
             catalog.feeItems.forEach(records::insert)
             orders.forEach(OrderRecords(database)::insert)
         }.valueOrFail()
+    }
+
+    /** 讓之後更新訂單的寫入失敗 */
+    private fun MemoryLedger.rejectOrderUpdates() {
+        execute("CREATE TRIGGER RejectOrder BEFORE UPDATE ON LedgerOrder BEGIN SELECT RAISE(ABORT, 'rejected'); END")
     }
 
     /**

@@ -50,22 +50,6 @@ struct SnapshotSharedTests {
         assertSnapshot(of: view, as: .image)
     }
 
-    // spectra-scenario: app-localization / User data equal to a key stays verbatim in a shared component
-    /// 驗證商品類別名稱是使用者資料，等於本地化鍵時在英文模式仍顯示原文
-    @Test
-    func blTagPill_英文且類別名稱等於本地化鍵_顯示原文() {
-        // Given
-        let categoryName = "orders.list.label.merged"
-
-        // When
-        let view = BLTagPill(categoryName, systemImage: "tag")
-            .environment(\.locale, AppLanguage.english.locale)
-            .fixedSize()
-
-        // Then
-        assertSnapshot(of: view, as: .image)
-    }
-
     /// 驗證資料無法開啟時，阻斷畫面顯示說明文字與「改用空白資料庫繼續」按鈕，畫面符合基準圖
     ///
     /// - Note: 復原按鈕的 prominent 玻璃樣式在離屏渲染會整張變黑，改於 key window 渲染
@@ -202,6 +186,36 @@ struct SnapshotSharedTests {
 
         // Then
         assertSnapshot(of: view, as: .image(drawHierarchyInKeyWindow: true))
+    }
+
+    /// 驗證自己的金鑰被拒絕時說明原因與更換的位置，也能重試，淺色與深色外觀都看得到，畫面符合基準圖
+    ///
+    /// - Note: 尺寸為 iPhone 直向 393 × 852
+    ///
+    /// - Parameter isDark: 是否為深色外觀
+    @Test("自己的金鑰被拒絕時的 AI 總結", arguments: [false, true])
+    func aiSummaryView_自己的金鑰被拒絕_說明更換的位置(isDark: Bool) {
+        // Given
+        let viewState = AISummaryViewState(
+            summaryText: "",
+            phase: .failed(message: "ai.summary.message.ownKeyRejected", canRetry: true)
+        )
+
+        // When
+        let view = AISummaryView(viewState: viewState, send: { _ in })
+            .environment(\.locale, AppLanguage.traditionalChinese.locale)
+            .environment(\.colorScheme, isDark ? .dark : .light)
+            .frame(width: 393, height: 852)
+
+        // Then
+        assertSnapshot(
+            of: view,
+            as: .image(
+                drawHierarchyInKeyWindow: true,
+                traits: UITraitCollection(userInterfaceStyle: isDark ? .dark : .light)
+            ),
+            named: isDark ? "dark" : "light"
+        )
     }
 
     /// 驗證深色外觀與最大字級時，揭露、摘要、截斷說明與 AI 提醒都看得到，畫面符合基準圖

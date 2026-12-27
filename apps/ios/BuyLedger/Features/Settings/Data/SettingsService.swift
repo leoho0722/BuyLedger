@@ -73,7 +73,10 @@ extension SettingsService {
                     isAISummaryEnabled: isAISummaryEnabled,
                     aiSummaryProvider: aiSummaryProvider,
                     aiSummaryModel: aiSummaryModel,
-                    isBiometricUnlockEnabled: isBiometricUnlockEnabled
+                    isBiometricUnlockEnabled: isBiometricUnlockEnabled,
+                    telemetryConsent: TelemetryConsent(
+                        storedValue: userDefaultsStore.string(forKey: Keys.telemetryConsent)
+                    )
                 )
             },
             save: { snapshot in
@@ -100,6 +103,10 @@ extension SettingsService {
                 userDefaultsStore.set(
                     snapshot.isBiometricUnlockEnabled,
                     forKey: Keys.isBiometricUnlockEnabled
+                )
+                userDefaultsStore.set(
+                    snapshot.telemetryConsent.rawValue,
+                    forKey: Keys.telemetryConsent
                 )
             }
         )
@@ -139,6 +146,9 @@ extension SettingsService {
 
         /// App 鎖定開關的 key
         static let isBiometricUnlockEnabled = "settings.isBiometricUnlockEnabled"
+
+        /// 是否同意收集紀錄的 key
+        static let telemetryConsent = "settings.telemetryConsent"
     }
 }
 

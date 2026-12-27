@@ -37,6 +37,8 @@ struct SettingsStoreFactoryTests {
             expected.aiModelOptions = .loading
             expected.biometryType = .faceID
             expected.appVersion = "1.7.0 (312)"
+            // 畫面出現時才讀取金鑰的來源
+            expected.aiKeySource = nil
 
             // When
             let handle = factory.make(makeRequest(appVersion: "1.7.0 (312)"))
@@ -63,7 +65,8 @@ struct SettingsStoreFactoryTests {
                 isAISummaryEnabled: true,
                 aiSummaryProvider: .anthropic,
                 aiSummaryModel: "claude-haiku-5-5",
-                isBiometricUnlockEnabled: true
+                isBiometricUnlockEnabled: true,
+                telemetryConsent: .granted
             )
         )
         let expected = service.load()
@@ -79,10 +82,12 @@ struct SettingsStoreFactoryTests {
             #expect(viewState.isAISummaryEnabled == expected.isAISummaryEnabled)
             #expect(viewState.aiModel.id == expected.aiSummaryModel)
             #expect(viewState.isBiometricUnlockEnabled == expected.isBiometricUnlockEnabled)
+            #expect(viewState.isTelemetryAllowed == expected.telemetryConsent.isAllowed)
             #expect(handle.close() == [])
         }
     }
 
+    // spectra-scenario: migration-diagnostics / A new installation
     // spectra-scenario: shared-presentation-store / A platform without legacy data
     /// 驗證只有回報沒有舊資料時，設定頁不提供資料遷移的入口
     ///
@@ -104,7 +109,7 @@ struct SettingsStoreFactoryTests {
     }
 
     // spectra-scenario: shared-presentation-store / Changing the default currency
-    /// 驗證變更預設幣別後畫面立刻更新並通知父層，寫進 `UserDefaults` 的鍵與值和設定服務寫入的相同
+    /// 驗證變更預設幣別後畫面立刻更新，寫進 `UserDefaults` 的鍵與值和設定服務寫入的相同
     ///
     /// - Throws: 建立或關閉共用物件、等待寫入失敗時丟出錯誤
     @Test("變更預設幣別後寫入的鍵與值和設定服務相同")
@@ -117,41 +122,32 @@ struct SettingsStoreFactoryTests {
         makeService(serviceDefaultsStore).save(expected)
         try await withSettings(defaultsStore: defaultsStore) { environment in
             let handle = makeFactory(environment).make(makeRequest())
-            var outputs: [SettingsViewOutput] = []
 
             // When
-            handle.host.send(
-                SharedPresentation.settings.SettingsIntent.DefaultCurrencySelected(code: "JPY")
-            )
+            handle.host.send(SettingsIntent.DefaultCurrencySelected(code: "JPY"))
             let currency = handle.host.viewState.defaultCurrency
-            handle.deliverOutputs {
-                outputs.append($0)
-            }
             try await environment.object.waitForCommits()
 
             // Then
             #expect(currency == .jpy)
-            #expect(outputs == [.preferencesChanged(expected)])
             #expect(savedValues(in: defaultsStore) == savedValues(in: serviceDefaultsStore))
             #expect(makeService(defaultsStore).load() == expected)
             #expect(handle.close() == [])
         }
     }
 
-    /// 驗證父層還沒取走輸出就關閉時，設定變更由關閉交出，寫入仍然完成
+    /// 驗證修改後立刻關閉時，寫入仍然完成
     ///
     /// - Throws: 建立或關閉共用物件、等待寫入失敗時丟出錯誤
-    @Test("修改後立刻關閉時交出設定變更，而且仍然寫入")
-    func close_修改後立刻關閉_交出設定變更並完成寫入() async throws {
+    @Test("修改後立刻關閉時仍然寫入")
+    func close_修改後立刻關閉_完成寫入() async throws {
         // Given
         let defaultsStore = MockUserDefaultsStore()
         var expected = SettingsSnapshot.default
         expected.monthlyProfitGoalTWD = 120_000
         try await withSettings(defaultsStore: defaultsStore) { environment in
             let handle = makeFactory(environment).make(makeRequest())
-            handle.host.send(
-                SharedPresentation.settings.SettingsIntent.MonthlyGoalChanged(amountTwd: "120000")
-            )
+            handle.host.send(SettingsIntent.MonthlyGoalChanged(amountTwd: "120000"))
 
             // When
             handle.detach()
@@ -159,13 +155,13 @@ struct SettingsStoreFactoryTests {
             try await environment.object.waitForCommits()
 
             // Then
-            #expect(outputs == [.preferencesChanged(expected)])
+            #expect(outputs == [])
             #expect(makeService(defaultsStore).load() == expected)
         }
     }
 
     // spectra-scenario: app-lock / Successful authentication enables protection
-    /// 驗證驗證成功後開關才開啟並通知父層，理由文字使用系統語言而不是 App 的語言偏好
+    /// 驗證驗證成功後開關才開啟，理由文字使用系統語言而不是 App 的語言偏好
     ///
     /// - Parameter scenario: 系統語言與預期的理由文字
     /// - Throws: 建立或關閉共用物件、等待畫面的值失敗時丟出錯誤
@@ -183,25 +179,16 @@ struct SettingsStoreFactoryTests {
             },
             biometryType: { .faceID }
         )
-        var expected = SettingsSnapshot.default
-        expected.isBiometricUnlockEnabled = true
         try await withSettings(biometrics: biometrics, locale: scenario.locale) { environment in
             let handle = makeFactory(environment).make(makeRequest())
-            var outputs: [SettingsViewOutput] = []
 
             // When
-            handle.host.send(
-                SharedPresentation.settings.SettingsIntent.AppLockToggled(isEnabled: true)
-            )
+            handle.host.send(SettingsIntent.AppLockToggled(isEnabled: true))
             try await waitUntil(handle.host) { $0.isBiometricUnlockEnabled }
-            handle.deliverOutputs {
-                outputs.append($0)
-            }
 
             // Then
             #expect(reasons.value == [scenario.expectedReason])
             #expect(handle.host.viewState.alert == nil)
-            #expect(outputs == [.preferencesChanged(expected)])
             #expect(handle.close() == [])
         }
     }
@@ -225,13 +212,11 @@ struct SettingsStoreFactoryTests {
             let handle = makeFactory(environment).make(makeRequest())
 
             // When
-            handle.host.send(
-                SharedPresentation.settings.SettingsIntent.AppLockToggled(isEnabled: true)
-            )
+            handle.host.send(SettingsIntent.AppLockToggled(isEnabled: true))
             let isEnabledAfterToggle = handle.host.viewState.isBiometricUnlockEnabled
             try await waitUntil(handle.host) { $0.alert != nil }
             let rejected = handle.host.viewState
-            handle.host.send(SharedPresentation.settings.SettingsIntent.AlertDismissed.shared)
+            handle.host.send(SettingsIntent.AlertDismissed.shared)
             try await environment.object.waitForCommits()
 
             // Then
@@ -255,12 +240,47 @@ struct SettingsStoreFactoryTests {
             let handle = makeFactory(environment).make(makeRequest())
 
             // When
-            handle.host.send(
-                SharedPresentation.settings.SettingsIntent.MigrationStatusTapped.shared
-            )
+            handle.host.send(SettingsIntent.MigrationStatusTapped.shared)
 
             // Then
             #expect(handle.close() == [.navigate(.migrationStatus)])
+        }
+    }
+
+    // spectra-scenario: api-key-handling / The saved value is never shown
+    /// 驗證儲存自己的金鑰後關閉 sheet 並改用自己的，清除後改回由 BuyLedger 提供
+    ///
+    /// - Throws: 建立或關閉共用物件失敗，或等待期間測試被取消時丟出錯誤
+    @Test("儲存與清除自己的金鑰後，來源跟著改變")
+    func send_儲存後清除自己的金鑰_來源跟著改變() async throws {
+        // Given
+        let credentialStore = MockCredentialStore()
+        try await withSettings(credentialStore: credentialStore) { environment in
+            let handle = makeFactory(environment).make(makeRequest())
+            let host = handle.host
+            host.send(SettingsIntent.ScreenAppeared.shared)
+            try await waitUntil(host) { $0.aiKeySource == .provided }
+
+            // When
+            host.send(SettingsIntent.AiKeyEditorOpened.shared)
+            host.send(
+                SettingsIntent.AiKeySaveTapped(
+                    key: SharedCapabilities.SecretText(value: " test-own-key ")
+                )
+            )
+            try await waitUntil(host) { $0.aiKeyEditor == nil }
+            let sourceAfterSaving = host.viewState.aiKeySource
+            let savedCredentials = await credentialStore.credentials
+            host.send(SettingsIntent.AiKeyEditorOpened.shared)
+            host.send(SettingsIntent.AiKeyClearConfirmed.shared)
+            try await waitUntil(host) { $0.aiKeyEditor == nil }
+
+            // Then
+            #expect(sourceAfterSaving == .own)
+            #expect(savedCredentials == ["anthropic": "test-own-key"])
+            #expect(host.viewState.aiKeySource == .provided)
+            #expect(await credentialStore.credentials == [:])
+            #expect(handle.close() == [])
         }
     }
 
@@ -275,9 +295,7 @@ struct SettingsStoreFactoryTests {
         expected.appVersion = "1.7.0"
 
         // When
-        handle.host.send(
-            SharedPresentation.settings.SettingsIntent.AiSummaryToggled(isEnabled: true)
-        )
+        handle.host.send(SettingsIntent.AiSummaryToggled(isEnabled: true))
 
         // Then
         #expect(handle.host.viewState == expected)
@@ -372,6 +390,12 @@ extension SettingsStoreFactoryTests {
     }
 }
 
+private extension SettingsStoreFactoryTests {
+
+    /// 送給設定頁共用 Store 的意圖
+    typealias SettingsIntent = SharedPresentation.settings.SettingsIntent
+}
+
 // MARK: - Private Method
 
 private extension SettingsStoreFactoryTests {
@@ -380,12 +404,14 @@ private extension SettingsStoreFactoryTests {
     ///
     /// - Parameters:
     ///   - defaultsStore: 共用物件讀寫的偏好儲存
+    ///   - credentialStore: 共用物件讀寫的自填金鑰
     ///   - biometrics: 啟用 App 鎖定時的本機驗證，預設支援 Face ID 而且驗證成功
     ///   - locale: 系統語言
     ///   - body: 使用共用物件的測試
     /// - Throws: 建立暫存目錄、`body`、關閉共用物件或刪除目錄失敗時丟出錯誤
     func withSettings(
         defaultsStore: MockUserDefaultsStore = MockUserDefaultsStore(),
+        credentialStore: MockCredentialStore = MockCredentialStore(),
         biometrics: BiometricAuthService = BiometricAuthService(
             isAvailable: { true },
             authenticate: { _ in .success },
@@ -400,10 +426,10 @@ private extension SettingsStoreFactoryTests {
                 configuration: directory.configuration(),
                 bindings: makeBindings(
                     defaultsStore: defaultsStore,
+                    credentialStore: credentialStore,
                     biometrics: biometrics,
                     locale: locale
-                ),
-                requiresWriteBack: false
+                )
             )
         )
         try await body(environment)
@@ -415,11 +441,13 @@ private extension SettingsStoreFactoryTests {
     ///
     /// - Parameters:
     ///   - defaultsStore: 讀寫的偏好儲存
+    ///   - credentialStore: 讀寫的自填金鑰
     ///   - biometrics: 本機驗證服務
     ///   - locale: 系統語言
     /// - Returns: 不連網也不讀寫真正 `UserDefaults` 的平台功能
     func makeBindings(
         defaultsStore: MockUserDefaultsStore,
+        credentialStore: MockCredentialStore,
         biometrics: BiometricAuthService,
         locale: Locale
     ) -> IosPlatformBindings {
@@ -430,7 +458,10 @@ private extension SettingsStoreFactoryTests {
                 currencyCatalog: StubCurrencyCatalogProvider(),
                 backendAi: StubBackendAiService()
             ),
-            aiSummary: IosAiSummaryBindings(generator: StubAiSummaryGenerator()),
+            aiSummary: IosAiSummaryBindings(
+                generator: StubAiSummaryGenerator(),
+                userCredentials: SharedSecureCredentialStorage(makeStore: { credentialStore })
+            ),
             device: IosDeviceBindings(
                 preferences: SharedPreferenceStorage(
                     makeStore: { defaultsStore },
@@ -440,7 +471,8 @@ private extension SettingsStoreFactoryTests {
                 calendar: StubLedgerCalendarSource(),
                 environmentEvents: StubAppEnvironmentEvents(),
                 calendarReminders: StubCalendarReminderScheduler(),
-                systemSettings: StubSystemSettingsOpener()
+                systemSettings: StubSystemSettingsOpener(),
+                telemetry: StubTelemetryCollector()
             )
         )
     }
@@ -452,7 +484,7 @@ private extension SettingsStoreFactoryTests {
     func makeFactory(
         _ environment: KotlinReference<SharedEnvironment>
     ) -> SettingsStoreFactory {
-        SettingsStoreFactory(environment: environment)
+        SettingsStoreFactory.live(environment: environment)
     }
 
     /// 建立設定頁的要求

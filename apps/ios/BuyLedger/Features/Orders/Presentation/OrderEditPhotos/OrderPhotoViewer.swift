@@ -71,8 +71,8 @@ private extension OrderPhotoViewer {
     NavigationStack {
         OrderPhotoViewer(
             references: [
-                OrderPhotoReference(savedPhotoHash: "first", orderID: nil),
-                OrderPhotoReference(savedPhotoHash: "second", orderID: nil),
+                OrderPhotoReference(savedPhotoHash: "first"),
+                OrderPhotoReference(savedPhotoHash: "second"),
             ],
             initialIndex: 0,
             loader: .fixed()

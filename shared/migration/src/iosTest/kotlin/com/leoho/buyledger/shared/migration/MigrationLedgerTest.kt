@@ -1,5 +1,6 @@
 package com.leoho.buyledger.shared.migration
 
+import com.leoho.buyledger.shared.data.LedgerRecordCounts
 import com.leoho.buyledger.shared.data.MigrationMetaKey
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -78,7 +79,7 @@ class MigrationLedgerTest {
         }
     }
 
-    /** 驗證完成時間、切換時間或寫回時間讀不懂時整份狀態讀不出來，匯入結果讀不懂時當作沒有值 */
+    /** 驗證完成、切換或改回的時間讀不懂時整份狀態讀不出來，匯入結果讀不懂時當作沒有值 */
     @Test
     fun status_保存的內容讀不懂_不當作沒有值() = runTest {
         withTestLedger {
@@ -101,36 +102,25 @@ class MigrationLedgerTest {
                 importCompletedAtEpochMillis = 7,
                 primarySwitchedAtEpochMillis = 7,
                 landedAtEpochMillis = 7,
+                lastMatchedAtEpochMillis = 7,
             )
             assertEquals(expected, status())
         }
     }
 
-    /** 驗證影子期、公式對照、落地與對齊的每一項紀錄都讀得出來 */
+    /** 驗證退役的三個時間、等待重建的標記與之前的版本沒有完成的寫回都讀得出來 */
     @Test
-    fun status_影子期公式與落地的紀錄_讀得到每一項() = runTest {
+    fun status_退役重建與寫回的紀錄_讀得到每一項() = runTest {
         withTestLedger {
             // Given
             assertNull(makeSession().begin())
             state.update(
                 mapOf(
-                    MigrationMetaKey.SHADOW_STARTED_AT to "1",
-                    MigrationMetaKey.SHADOW_WRITE_COUNT to "2",
-                    MigrationMetaKey.SHADOW_CHECK_COUNT to "3",
-                    MigrationMetaKey.SHADOW_MISMATCH_COUNT to "4",
-                    MigrationMetaKey.SHADOW_QUEUE_LOST_COUNT to "5",
-                    MigrationMetaKey.SHADOW_LAST_CHECK_AT to "6",
-                    MigrationMetaKey.SHADOW_LAST_CHECK_RESULT to "queueLost",
+                    MigrationMetaKey.WRITE_BACK_STOPPED_AT to "1",
+                    MigrationMetaKey.LEGACY_STORE_RETIRED_AT to "2",
+                    MigrationMetaKey.LEGACY_DATA_THROUGH to "3",
                     MigrationMetaKey.SHADOW_REBUILD_PENDING to "",
-                    MigrationMetaKey.FORMULA_CHECK_COUNT to "7",
-                    MigrationMetaKey.FORMULA_MISMATCH_COUNT to "8",
-                    MigrationMetaKey.FORMULA_LAST_CHECK_AT to "9",
-                    MigrationMetaKey.LANDING_ATTEMPT_COUNT to "10",
                     MigrationMetaKey.LANDING_BACKUP_NAME to "backup",
-                    MigrationMetaKey.ALIGNMENT_COUNT to "11",
-                    MigrationMetaKey.ALIGNMENT_LAST_AT to "12",
-                    MigrationMetaKey.ALIGNMENT_LAST_RESULT to
-                        """{"inserted":13,"updated":14,"removed":15,"backupName":"backup"}""",
                 ),
             ).valueOrFail()
 
@@ -139,45 +129,94 @@ class MigrationLedgerTest {
 
             // Then
             val expected = emptyStatus.copy(
-                shadow = ShadowStatistics(1, 2, 3, 4, 5, 6, ComparisonOutcome.QUEUE_LOST),
+                retirement = LegacyStoreRetirement(1, 2, 3),
                 isRebuildPending = true,
-                formula = FormulaCheckStatistics(7, 8, 9),
-                landing = LandingProgress(10, "backup", stop = null),
-                lastAlignment = AlignmentSummary(11, 12, 13, 14, 15, "backup"),
+                unfinishedLanding = UnfinishedLanding("backup"),
             )
             assertEquals(expected, status)
         }
     }
 
-    /** 驗證影子期、公式對照、落地與對齊的紀錄讀不懂時，只有那些項目當作沒有，狀態仍然讀得出來 */
+    /** 驗證退役的時間缺少或讀不懂任何一個時當作沒有退役紀錄，狀態仍然讀得出來 */
     @Test
-    fun status_影子期公式與落地的紀錄讀不懂_只有那些項目當作沒有() = runTest {
+    fun status_退役的時間不完整_當作沒有退役紀錄() = runTest {
+        val keys = listOf(
+            MigrationMetaKey.WRITE_BACK_STOPPED_AT,
+            MigrationMetaKey.LEGACY_STORE_RETIRED_AT,
+            MigrationMetaKey.LEGACY_DATA_THROUGH,
+        )
         withTestLedger {
-            // Given
             assertNull(makeSession().begin())
-            val keys = listOf(
-                MigrationMetaKey.SHADOW_STARTED_AT,
-                MigrationMetaKey.SHADOW_WRITE_COUNT,
-                MigrationMetaKey.SHADOW_CHECK_COUNT,
-                MigrationMetaKey.SHADOW_MISMATCH_COUNT,
-                MigrationMetaKey.SHADOW_QUEUE_LOST_COUNT,
-                MigrationMetaKey.SHADOW_LAST_CHECK_AT,
-                MigrationMetaKey.SHADOW_LAST_CHECK_RESULT,
-                MigrationMetaKey.FORMULA_CHECK_COUNT,
-                MigrationMetaKey.FORMULA_MISMATCH_COUNT,
-                MigrationMetaKey.FORMULA_LAST_CHECK_AT,
-                MigrationMetaKey.LANDING_ATTEMPT_COUNT,
-                MigrationMetaKey.ALIGNMENT_COUNT,
-                MigrationMetaKey.ALIGNMENT_LAST_AT,
-                MigrationMetaKey.ALIGNMENT_LAST_RESULT,
-            )
-            state.update(keys.associateWith { "unknown" }).valueOrFail()
+            for (key in keys) {
+                for (value in listOf(null, "unknown")) {
+                    // Given
+                    state.update(keys.associateWith { "1" } + (key to value)).valueOrFail()
 
-            // When
-            val status = status()
+                    // When
+                    val status = status()
 
-            // Then
-            assertEquals(emptyStatus, status)
+                    // Then
+                    assertEquals(emptyStatus, status, "$key $value")
+                }
+            }
+        }
+    }
+
+    /** 驗證沒有完成的寫回只要留下次數、備份名稱或停下的原因其中一個就讀得出來 */
+    @Test
+    fun status_寫回只留下其中一個鍵_當作沒有完成() = runTest {
+        val cases = listOf(
+            MigrationMetaKey.LANDING_ATTEMPT_COUNT to null,
+            MigrationMetaKey.LANDING_BACKUP_NAME to "1",
+            MigrationMetaKey.LANDING_STOP to null,
+        )
+        withTestLedger {
+            assertNull(makeSession().begin())
+            for ((key, backupName) in cases) {
+                // Given
+                state.update(mapOf(key to "1")).valueOrFail()
+
+                // When
+                val landing = status().unfinishedLanding
+
+                // Then
+                assertEquals(UnfinishedLanding(backupName), landing, "$key")
+                state.update(mapOf(key to null)).valueOrFail()
+            }
+        }
+    }
+
+    /** 驗證最近一次相同的時間取匯入、對齊、比對與切換中最晚的一個，不採用沒有比對過或結果不同的時間 */
+    @Test
+    fun status_各種確認過相同的時間_取最晚的一個() = runTest {
+        val importedOnly = mapOf(MigrationMetaKey.IMPORT_COMPLETED_AT to "100")
+        val cases = listOf(
+            emptyMap<MigrationMetaKey, String>() to null,
+            importedOnly to 100L,
+            importedOnly + (MigrationMetaKey.ALIGNMENT_LAST_AT to "300") to 300L,
+            importedOnly + (MigrationMetaKey.ALIGNMENT_LAST_AT to "unknown") to 100L,
+            importedOnly + (MigrationMetaKey.SHADOW_LAST_CHECK_AT to "300") to 100L,
+            importedOnly + lastCheck("300", "matched") to 300L,
+            importedOnly + lastCheck("300", "mismatched") to 100L,
+            importedOnly + lastCheck("300", "resultMismatched") to 100L,
+            importedOnly + (MigrationMetaKey.PRIMARY_SWITCHED_AT to "300") to 100L,
+            importedOnly + comparedSwitch("300") to 300L,
+            importedOnly + comparedSwitch("200") + lastCheck("300", "matched") to 300L,
+            importedOnly + comparedSwitch("300") + lastCheck("200", "matched") to 300L,
+        )
+        withTestLedger {
+            assertNull(makeSession().begin())
+            val keys = cases.flatMap { it.first.keys }.toSet()
+            for ((values, expected) in cases) {
+                // Given
+                state.update(keys.associateWith { values[it] }).valueOrFail()
+
+                // When
+                val lastMatchedAt = status().lastMatchedAtEpochMillis
+
+                // Then
+                assertEquals(expected, lastMatchedAt, "$values")
+            }
         }
     }
 
@@ -197,9 +236,56 @@ class MigrationLedgerTest {
         }
     }
 
-    /** 驗證切換的時間與寫回的時間各自讀出，互不影響 */
+    /** 驗證匯入之後刪除訂單，目前的筆數跟著改變，匯入時的筆數仍是當時的內容 */
     @Test
-    fun status_切換與寫回的時間不同_各自回傳() = runTest {
+    fun status_匯入之後刪除訂單_匯入時的筆數不變() = runTest {
+        val content = TestImport()
+        val source = content.source()
+        withTestLedger {
+            // Given
+            assertEquals(ImportOutcome.COMPLETED, import(content, source))
+
+            // When
+            orders.removeOrder("A2").valueOrFail()
+
+            // Then
+            assertEquals(content.counts.copy(orders = 1), status().recordCounts)
+            assertEquals(content.counts, status().importedRecordCounts)
+        }
+    }
+
+    /** 驗證匯入時的筆數少了一種或讀不懂時只有它當作沒有，狀態仍然讀得出來 */
+    @Test
+    fun status_匯入時的筆數不完整_只有它當作沒有() = runTest {
+        val complete = listOf(
+            "category", "paymentMethod", "orderSource", "reconciliationStatus", "feeItem", "campaign",
+            "campaignReminderLink", "order",
+        ).joinToString(",", prefix = "{", postfix = "}") { "\"$it\":3" }
+        val cases = listOf(
+            complete to LedgerRecordCounts(3, 3, 3, 3, 3, 3, 3, 3),
+            complete.replace("\"order\":3", "\"order\":-1") to null,
+            complete.replace("\"order\":3", "\"order\":99999999999") to null,
+            complete.replace(",\"order\":3", "") to null,
+            "unknown" to null,
+        )
+        withTestLedger {
+            assertNull(makeSession().begin())
+            for ((value, expected) in cases) {
+                // Given
+                state.update(mapOf(MigrationMetaKey.IMPORT_ENTITY_COUNTS to value)).valueOrFail()
+
+                // When
+                val status = status()
+
+                // Then
+                assertEquals(emptyStatus.copy(importedRecordCounts = expected), status, value)
+            }
+        }
+    }
+
+    /** 驗證切換的時間與改回的時間各自讀出，互不影響 */
+    @Test
+    fun status_切換與改回的時間不同_各自回傳() = runTest {
         withTestLedger {
             // Given
             assertNull(makeSession().begin())
@@ -215,27 +301,7 @@ class MigrationLedgerTest {
         }
     }
 
-    /** 驗證重設失敗次數後次數歸零，最近一次的匯入結果保留 */
-    @Test
-    fun resetImportFailures_已有失敗次數_歸零並保留最近的結果() = runTest {
-        withTestLedger {
-            // Given
-            val session = makeSession()
-            assertNull(session.begin())
-            session.abort(ImportAbortReason.EXPORT)
-            assertEquals(1, status().importConsecutiveFailures)
-
-            // When
-            val isReset = ledger.resetImportFailures()
-
-            // Then
-            assertTrue(isReset)
-            assertEquals(0, status().importConsecutiveFailures)
-            assertEquals(ImportOutcome.EXPORT_FAILED, status().importLastOutcome)
-        }
-    }
-
-    /** 驗證資料庫沒有開啟時寫入問題與重設次數都回傳 `false`，開啟之後問題才寫得進去 */
+    /** 驗證資料庫沒有開啟時寫入問題回傳 `false`，開啟之後才寫得進去 */
     @Test
     fun addIssues_資料庫沒有開啟_回傳沒有寫入() = runTest {
         withTestLedger {
@@ -244,7 +310,6 @@ class MigrationLedgerTest {
 
             // When / Then
             assertFalse(ledger.addIssues(findings))
-            assertFalse(ledger.resetImportFailures())
             assertNull(makeSession().begin())
             assertTrue(ledger.addIssues(findings))
             assertEquals(listOf("code"), status().issues.map { it.code })
@@ -278,4 +343,107 @@ class MigrationLedgerTest {
             assertNotNull(status().importCompletedAtEpochMillis)
         }
     }
+
+    /** 驗證新安裝與以空白帳本開始的資料庫沒有匯入過，也會清理照片 */
+    @Test
+    fun cleanUpPhotos_只有其他完成標記_執行清理() = runTest {
+        val markers: List<suspend MigrationLedger.() -> Boolean> =
+            listOf({ markLegacyStoreAbsent() }, { markStartedEmpty() })
+        for (mark in markers) {
+            withTestLedger {
+                // Given
+                assertTrue(ledger.openOrCreate())
+                assertFalse(ledger.cleanUpPhotos())
+                assertTrue(ledger.mark())
+
+                // When
+                val isCleaned = ledger.cleanUpPhotos()
+
+                // Then
+                assertTrue(isCleaned)
+            }
+        }
+    }
+
+    // spectra-scenario: primary-store-switch / A new installation
+    /** 驗證還沒有共用資料庫時建立空的，之後記下的完成標記是現在的時間 */
+    @Test
+    fun openOrCreate_還沒有共用資料庫_建立之後可以記下完成標記() = runTest {
+        withTestLedger {
+            // When
+            val isOpen = ledger.openOrCreate()
+
+            // Then
+            assertTrue(isOpen)
+            assertEquals(emptyStatus, status())
+            assertTrue(ledger.markLegacyStoreAbsent())
+            assertTrue(ledger.markStartedEmpty())
+            val nowMillis = now.toEpochMilliseconds()
+            assertEquals(nowMillis, status().legacyStoreAbsentAtEpochMillis)
+            assertEquals(nowMillis, status().startedEmptyAtEpochMillis)
+        }
+    }
+
+    /** 驗證已經記過的完成標記保留原本的時間 */
+    @Test
+    fun markLegacyStoreAbsent_已經記過_保留原本的時間() = runTest {
+        withTestLedger {
+            // Given
+            assertTrue(ledger.openOrCreate())
+            state.update(
+                mapOf(MigrationMetaKey.LEGACY_STORE_ABSENT to "100", MigrationMetaKey.STARTED_EMPTY_AT to "200"),
+            ).valueOrFail()
+
+            // When
+            val isMarked = ledger.markLegacyStoreAbsent() && ledger.markStartedEmpty()
+
+            // Then
+            assertTrue(isMarked)
+            assertEquals(100L, status().legacyStoreAbsentAtEpochMillis)
+            assertEquals(200L, status().startedEmptyAtEpochMillis)
+        }
+    }
+
+    /** 驗證檔案不是資料庫時不覆寫，回傳不能讀寫，完成標記也寫不進去 */
+    @Test
+    fun openOrCreate_檔案不是資料庫_不覆寫檔案() = runTest {
+        withTestLedger {
+            // Given
+            val databasePath = "${location.databaseDirectory}/BuyLedger-shared.db"
+            val damaged = "not a database".repeat(100)
+            writeFile(databasePath, damaged)
+
+            // When
+            val isOpen = ledger.openOrCreate()
+
+            // Then
+            assertFalse(isOpen)
+            assertFalse(ledger.markLegacyStoreAbsent())
+            assertFalse(ledger.markStartedEmpty())
+            assertEquals(damaged, readFile(databasePath))
+        }
+    }
+
+    /**
+     * 最近一次比對的時間與結果
+     *
+     * @param time 比對的時間
+     * @param result 寫進遷移狀態的結果代碼
+     * @return 要寫入的鍵與值
+     */
+    private fun lastCheck(time: String, result: String) = mapOf(
+        MigrationMetaKey.SHADOW_LAST_CHECK_AT to time,
+        MigrationMetaKey.SHADOW_LAST_CHECK_RESULT to result,
+    )
+
+    /**
+     * 比對過的切換
+     *
+     * @param time 切換的時間
+     * @return 要寫入的鍵與值
+     */
+    private fun comparedSwitch(time: String) = mapOf(
+        MigrationMetaKey.PRIMARY_SWITCHED_AT to time,
+        MigrationMetaKey.PRIMARY_SWITCH_CHECKSUM to "checksum",
+    )
 }

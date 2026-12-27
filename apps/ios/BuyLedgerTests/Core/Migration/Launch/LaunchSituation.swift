@@ -25,10 +25,11 @@ struct LaunchSituation: CustomTestStringConvertible, Sendable {
 
     /// 全部的狀況
     static let situations = unusableStateSituations
-        + legacyPrimarySituations
+        + pendingImportSituations
         + emptyLegacyStoreSituations
+        + newInstallationSituations
+        + retiredStoreSituations
         + unavailableSharedSituations
-        + landingSituations
         + switchSituations
         + switchedSituations
 
@@ -40,9 +41,42 @@ struct LaunchSituation: CustomTestStringConvertible, Sendable {
             .block(.newerState)
         ),
         LaunchSituation(
-            "狀態檔讀不到",
+            "狀態檔讀不到，還沒開啟資料庫",
             LaunchFacts(stateAccess: .unreadable),
-            .block(.stateFileUnavailable)
+            .perform(.openLedger)
+        ),
+        LaunchSituation(
+            "狀態檔讀不到，讀得到共用資料庫的紀錄",
+            LaunchFacts(
+                stateAccess: .unreadable,
+                ledgerAccess: .readable(makeStatus(switchedAt: 2_000))
+            ),
+            .block(.stateFileUnreadable(canRebuildFromLedger: true))
+        ),
+        LaunchSituation(
+            "狀態檔讀不到，共用資料庫記著 SwiftData 已經退役",
+            LaunchFacts(
+                stateAccess: .unreadable,
+                ledgerAccess: .readable(
+                    makeStatus(importCompletedAt: nil, orderCount: 0, retirement: retirement)
+                )
+            ),
+            .block(.stateFileUnreadable(canRebuildFromLedger: true))
+        ),
+        LaunchSituation(
+            "狀態檔讀不到，共用資料庫只匯入過",
+            LaunchFacts(stateAccess: .unreadable, ledgerAccess: .readable(makeStatus())),
+            .block(.stateFileUnreadable(canRebuildFromLedger: false))
+        ),
+        LaunchSituation(
+            "狀態檔讀不到，也讀不到共用資料庫的紀錄",
+            LaunchFacts(stateAccess: .unreadable, ledgerAccess: .unreadable),
+            .block(.stateFileUnreadable(canRebuildFromLedger: false))
+        ),
+        LaunchSituation(
+            "狀態檔讀不到，開啟資料庫時連續終止",
+            LaunchFacts(stateAccess: .unreadable, isLedgerSuspended: true),
+            .block(.stateFileUnreadable(canRebuildFromLedger: false))
         ),
         LaunchSituation(
             "沒有狀態檔，還沒開啟資料庫",
@@ -61,7 +95,7 @@ struct LaunchSituation: CustomTestStringConvertible, Sendable {
                 ledgerAccess: .missing,
                 attemptedSteps: [.openLedger, .establishState]
             ),
-            .enter(.swiftData)
+            .block(.stateFileUnwritable)
         ),
         LaunchSituation(
             "寫不出狀態檔，共用資料庫切換過而沒有寫回",
@@ -70,7 +104,7 @@ struct LaunchSituation: CustomTestStringConvertible, Sendable {
                 ledgerAccess: .readable(makeStatus(switchedAt: 2_000)),
                 attemptedSteps: [.openLedger, .establishState]
             ),
-            .block(.stateFileUnavailable)
+            .block(.stateFileUnwritable)
         ),
         LaunchSituation(
             "寫不出狀態檔，共用資料庫打不開",
@@ -79,150 +113,302 @@ struct LaunchSituation: CustomTestStringConvertible, Sendable {
                 ledgerAccess: .unopenable,
                 attemptedSteps: [.openLedger, .establishState]
             ),
-            .block(.stateFileUnavailable)
+            .block(.stateFileUnwritable)
         ),
         LaunchSituation(
             "沒有狀態檔，開啟資料庫時連續終止",
             LaunchFacts(stateAccess: .notEstablished, isLedgerSuspended: true),
-            .block(.stateFileUnavailable)
+            .perform(.establishState)
+        ),
+        LaunchSituation(
+            "沒有狀態檔，開啟資料庫時連續終止，寫不出狀態檔",
+            LaunchFacts(
+                stateAccess: .notEstablished,
+                isLedgerSuspended: true,
+                attemptedSteps: [.establishState]
+            ),
+            .block(.stateFileUnwritable)
         ),
         LaunchSituation(
             "沒有狀態檔，開啟資料庫時連續終止，使用者重試",
-            LaunchFacts(stateAccess: .notEstablished, isLedgerSuspended: true, isRetrying: true),
+            LaunchFacts(
+                stateAccess: .notEstablished,
+                isLedgerSuspended: true,
+                allowances: LaunchResolution.retry.allowances
+            ),
             .perform(.openLedger)
         ),
     ]
 
-    /// SwiftData 是主要來源
-    private static let legacyPrimarySituations: [LaunchSituation] = [
+    /// SwiftData 等著匯入
+    private static let pendingImportSituations: [LaunchSituation] = [
         LaunchSituation(
-            "SwiftData 為主，開啟資料庫時連續終止",
-            LaunchFacts(stateAccess: .established(makeState()), isLedgerSuspended: true),
+            "等著匯入，還沒開啟 SwiftData",
+            LaunchFacts(stateAccess: .established(makeState()), legacyStore: .notOpened),
+            .perform(.openLegacyStore)
+        ),
+        LaunchSituation(
+            "等著匯入，SwiftData 打不開",
+            LaunchFacts(stateAccess: .established(makeState()), legacyStore: .unopenable),
+            .requireLegacyStoreRecovery
+        ),
+        LaunchSituation(
+            "等著匯入，開啟共用資料庫時連續終止",
+            makeSuspendedFacts(),
+            .perform(.countLegacyOrders)
+        ),
+        LaunchSituation(
+            "等著匯入，開啟共用資料庫時連續終止，已經計算 SwiftData 的訂單",
+            makeSuspendedFacts(legacyOrders: .counted(3)),
             .perform(.protectLedger)
         ),
         LaunchSituation(
-            "SwiftData 為主，開啟資料庫時連續終止，已經保護共用資料庫",
-            LaunchFacts(
-                stateAccess: .established(makeState()),
-                isLedgerSuspended: true,
-                attemptedSteps: [.protectLedger]
-            ),
-            .enter(.swiftData)
-        ),
-        LaunchSituation(
-            "SwiftData 為主，移開沒有做完，開啟資料庫時連續終止",
+            "等著匯入，移開沒有做完，開啟共用資料庫時連續終止",
             LaunchFacts(
                 stateAccess: .established(makeState(movingAsideTo: "backup")),
+                legacyStore: .opened,
                 isLedgerSuspended: true
             ),
-            .perform(.protectLedger)
+            .block(.moveAsideUnfinished)
         ),
         LaunchSituation(
-            "SwiftData 為主，移開沒有做完",
-            LaunchFacts(stateAccess: .established(makeState(movingAsideTo: "backup"))),
+            "等著匯入，移開沒有做完，還沒開啟 SwiftData",
+            LaunchFacts(
+                stateAccess: .established(makeState(movingAsideTo: "backup")),
+                legacyStore: .notOpened
+            ),
             .perform(.moveAside)
         ),
         LaunchSituation(
-            "SwiftData 為主，移開做不完",
-            LaunchFacts(
-                stateAccess: .established(makeState(movingAsideTo: "backup")),
+            "等著匯入，移開做不完",
+            makePendingFacts(
+                .notOpened,
+                state: makeState(movingAsideTo: "backup"),
                 attemptedSteps: [.moveAside]
             ),
-            .enter(.swiftData)
+            .block(.moveAsideUnfinished)
         ),
         LaunchSituation(
-            "SwiftData 為主，還沒開啟資料庫",
-            LaunchFacts(stateAccess: .established(makeState())),
+            "等著匯入，還沒開啟共用資料庫",
+            makePendingFacts(.notOpened),
             .perform(.openLedger)
         ),
         LaunchSituation(
-            "SwiftData 為主，沒有共用資料庫",
-            LaunchFacts(stateAccess: .established(makeState()), ledgerAccess: .missing),
-            .enter(.swiftData)
+            "等著匯入，共用資料庫打不開，還沒計算 SwiftData 的訂單",
+            makePendingFacts(.unopenable),
+            .perform(.countLegacyOrders)
         ),
         LaunchSituation(
-            "SwiftData 為主，共用資料庫打不開",
-            LaunchFacts(stateAccess: .established(makeState()), ledgerAccess: .unopenable),
+            "等著匯入，共用資料庫打不開，SwiftData 有訂單",
+            makePendingFacts(.unopenable, legacyOrders: .counted(1)),
             .perform(.moveAside)
         ),
         LaunchSituation(
-            "SwiftData 為主，共用資料庫打不開，保留的份數到了上限",
-            LaunchFacts(
-                stateAccess: .established(makeState()),
-                ledgerAccess: .unopenable,
+            "等著匯入，共用資料庫打不開，SwiftData 沒有訂單",
+            makePendingFacts(.unopenable, legacyOrders: .counted(0)),
+            .block(.switchAborted(.sharedDatabaseUnreadable))
+        ),
+        LaunchSituation(
+            "等著匯入，共用資料庫由較新的版本寫入，SwiftData 沒有訂單",
+            makePendingFacts(.newerSchema, legacyOrders: .counted(0)),
+            .block(.switchAborted(.sharedDatabaseUnreadable))
+        ),
+        LaunchSituation(
+            "等著匯入，共用資料庫打不開，讀不到 SwiftData 的訂單筆數",
+            makePendingFacts(.unopenable, legacyOrders: .unreadable),
+            .block(.switchAborted(.legacyStoreUnavailable))
+        ),
+        LaunchSituation(
+            "等著匯入，共用資料庫打不開，保留的份數到了上限",
+            makePendingFacts(
+                .unopenable,
+                legacyOrders: .counted(1),
                 canMoveAsideAutomatically: false
             ),
-            .enter(.swiftData)
+            .block(.switchAborted(.tooManyMovedAsideCopies))
         ),
         LaunchSituation(
-            "SwiftData 為主，兩邊記錄的落地時間相同",
-            LaunchFacts(
-                stateAccess: .established(makeState(landedAt: 3_000)),
-                ledgerAccess: .readable(
-                    makeStatus(switchedAt: 2_000, landedAt: 3_000, orderCount: 0)
-                )
+            "等著匯入，兩邊記錄的改回的時間相同",
+            makePendingFacts(
+                .readable(makeStatus(switchedAt: 2_000, landedAt: 3_000, orderCount: 0)),
+                state: makeState(landedAt: 3_000),
+                isLedgerIntact: nil
             ),
-            .enter(.swiftData)
+            .perform(.checkLedger)
         ),
         LaunchSituation(
-            "SwiftData 為主，共用資料庫沒有落地時間",
-            LaunchFacts(
-                stateAccess: .established(makeState(landedAt: 3_000)),
-                ledgerAccess: .readable(makeStatus(switchedAt: 2_000))
+            "等著匯入，共用資料庫沒有改回的時間",
+            makePendingFacts(
+                .readable(makeStatus(switchedAt: 2_000)),
+                state: makeState(landedAt: 3_000)
             ),
             .perform(.repairLandingRecord)
         ),
         LaunchSituation(
-            "SwiftData 為主，落地時間補寫不進去",
-            LaunchFacts(
-                stateAccess: .established(makeState(landedAt: 3_000)),
-                ledgerAccess: .readable(makeStatus(switchedAt: 2_000, orderCount: 0)),
+            "等著匯入，改回的時間補寫不進去",
+            makePendingFacts(
+                .readable(makeStatus(switchedAt: 2_000, orderCount: 0)),
+                state: makeState(landedAt: 3_000),
+                isLedgerIntact: nil,
                 attemptedSteps: [.openLedger, .repairLandingRecord]
             ),
-            .enter(.swiftData)
+            .perform(.checkLedger)
         ),
     ]
 
-    /// SwiftData 是主要來源，它可能沒有訂單而共用資料庫有
+    /// SwiftData 等著匯入，它可能沒有訂單而共用資料庫有
     private static let emptyLegacyStoreSituations: [LaunchSituation] = [
         LaunchSituation(
-            "SwiftData 為主，共用資料庫有訂單，還沒計算 SwiftData 的",
-            makeLegacyFacts(),
-            .perform(.countLegacyOrders)
-        ),
-        LaunchSituation(
-            "SwiftData 為主，落地時間補寫不進去，還沒計算 SwiftData 的訂單",
-            LaunchFacts(
-                stateAccess: .established(makeState(landedAt: 3_000)),
-                ledgerAccess: .readable(makeStatus(switchedAt: 2_000)),
+            "等著匯入，改回的時間補寫不進去，還沒計算 SwiftData 的訂單",
+            makePendingFacts(
+                .readable(makeStatus(switchedAt: 2_000)),
+                state: makeState(landedAt: 3_000),
                 attemptedSteps: [.openLedger, .repairLandingRecord]
             ),
             .perform(.countLegacyOrders)
         ),
         LaunchSituation(
-            "SwiftData 為主，兩邊都有訂單",
-            makeLegacyFacts(legacyOrders: .counted(1)),
-            .enter(.swiftData)
+            "等著匯入，兩邊都沒有訂單",
+            makePendingFacts(.readable(makeStatus(orderCount: 0)), legacyOrders: .counted(0)),
+            .perform(.switchPrimary)
         ),
         LaunchSituation(
-            "SwiftData 為主，兩邊都沒有訂單",
-            makeLegacyFacts(makeStatus(orderCount: 0), legacyOrders: .counted(0)),
-            .enter(.swiftData)
-        ),
-        LaunchSituation(
-            "SwiftData 為主而沒有訂單，共用資料庫有",
-            makeLegacyFacts(legacyOrders: .counted(0)),
-            .block(.legacyStoreEmpty(canRestore: true))
-        ),
-        LaunchSituation(
-            "SwiftData 為主而沒有訂單，共用資料庫有但沒有匯入完成的標記",
-            makeLegacyFacts(makeStatus(importCompletedAt: nil), legacyOrders: .counted(0)),
+            "SwiftData 沒有訂單，共用資料庫有但沒有任何完成標記",
+            makePendingFacts(
+                .readable(makeStatus(importCompletedAt: nil)),
+                legacyOrders: .counted(0)
+            ),
             .block(.legacyStoreEmpty(canRestore: false))
         ),
         LaunchSituation(
-            "SwiftData 為主，讀不到它的訂單筆數",
-            makeLegacyFacts(legacyOrders: .unreadable),
-            .enter(.swiftData)
+            "SwiftData 沒有訂單而共用資料庫有，還沒檢查共用資料庫的檔案",
+            makePendingFacts(
+                .readable(makeStatus()),
+                isLedgerIntact: nil,
+                legacyOrders: .counted(0)
+            ),
+            .perform(.checkLedger)
+        ),
+        LaunchSituation(
+            "SwiftData 沒有訂單而共用資料庫有，共用資料庫的內容毀損",
+            makePendingFacts(
+                .readable(makeStatus()),
+                isLedgerIntact: false,
+                legacyOrders: .counted(0)
+            ),
+            .block(.switchAborted(.sharedDatabaseUnreadable))
+        ),
+    ]
+
+    /// 裝置上沒有 SwiftData，也沒有退役的紀錄
+    private static let newInstallationSituations: [LaunchSituation] = [
+        LaunchSituation(
+            "新安裝，還沒開啟共用資料庫",
+            makeInstallationFacts(.notOpened),
+            .perform(.openLedger)
+        ),
+        LaunchSituation(
+            "新安裝，開啟共用資料庫時連續終止",
+            makeInstallationFacts(.notOpened, isLedgerSuspended: true),
+            .block(.sharedUnavailable(.repeatedInterruptions))
+        ),
+        LaunchSituation(
+            "新安裝，還沒有共用資料庫",
+            makeInstallationFacts(.missing),
+            .perform(.createLedger)
+        ),
+        LaunchSituation(
+            "新安裝，建立不出共用資料庫",
+            makeInstallationFacts(.missing, attemptedSteps: [.createLedger]),
+            .block(.sharedUnavailable(.notCreated))
+        ),
+        LaunchSituation(
+            "新安裝，共用資料庫由較新的版本寫入",
+            makeInstallationFacts(.newerSchema),
+            .block(.sharedUnavailable(.newerSchema))
+        ),
+        LaunchSituation(
+            "新安裝，共用資料庫打不開",
+            makeInstallationFacts(.unopenable),
+            .block(.sharedUnavailable(.unreadable))
+        ),
+        LaunchSituation(
+            "新安裝，還沒檢查共用資料庫的檔案",
+            makeInstallationFacts(
+                .readable(makeStatus(importCompletedAt: nil, orderCount: 0)),
+                isLedgerIntact: nil
+            ),
+            .perform(.checkLedger)
+        ),
+        LaunchSituation(
+            "新安裝，共用資料庫的內容毀損",
+            makeInstallationFacts(
+                .readable(makeStatus(importCompletedAt: nil, orderCount: 0)),
+                isLedgerIntact: false
+            ),
+            .block(.sharedUnavailable(.damaged))
+        ),
+        LaunchSituation(
+            "新安裝，共用資料庫是空的",
+            makeInstallationFacts(.readable(makeStatus(importCompletedAt: nil, orderCount: 0))),
+            .perform(.recordNewInstallation)
+        ),
+        LaunchSituation(
+            "新安裝，記不下以共用資料庫為主",
+            makeInstallationFacts(
+                .readable(makeStatus(importCompletedAt: nil, orderCount: 0)),
+                attemptedSteps: [.recordNewInstallation]
+            ),
+            .block(.stateFileUnwritable)
+        ),
+        LaunchSituation(
+            "裝置上沒有 SwiftData，共用資料庫有匯入過的訂單",
+            makeInstallationFacts(.readable(makeStatus())),
+            .block(.legacyStoreEmpty(canRestore: true))
+        ),
+        LaunchSituation(
+            "裝置上沒有 SwiftData，共用資料庫有訂單而沒有任何完成標記",
+            makeInstallationFacts(.readable(makeStatus(importCompletedAt: nil))),
+            .block(.legacyStoreEmpty(canRestore: false))
+        ),
+    ]
+
+    /// SwiftData 已經退役，共用資料庫又不是主要來源
+    private static let retiredStoreSituations: [LaunchSituation] = [
+        LaunchSituation(
+            "已經退役，還沒開啟共用資料庫",
+            makeRetiredFacts(.notOpened),
+            .perform(.openLedger)
+        ),
+        LaunchSituation(
+            "已經退役，開啟共用資料庫時連續終止",
+            makeRetiredFacts(.notOpened, isLedgerSuspended: true),
+            .block(.legacyStoreRetired)
+        ),
+        LaunchSituation(
+            "已經退役，沒有共用資料庫",
+            makeRetiredFacts(.missing),
+            .block(.legacyStoreRetired)
+        ),
+        LaunchSituation(
+            "已經退役，移開之後的共用資料庫是空的",
+            makeRetiredFacts(.readable(makeStatus(importCompletedAt: nil, orderCount: 0))),
+            .block(.legacyStoreRetired)
+        ),
+        LaunchSituation(
+            "已經退役，裝置上也沒有 SwiftData",
+            makeRetiredFacts(.missing, legacyStore: .missing),
+            .block(.legacyStoreRetired)
+        ),
+        LaunchSituation(
+            "已經退役，移開沒有做完",
+            makeRetiredFacts(.notOpened, state: makeRetiredState(movingAsideTo: "backup")),
+            .perform(.moveAside)
+        ),
+        LaunchSituation(
+            "退役之後又改回以 SwiftData 為主",
+            makeRetiredFacts(.notOpened, state: makeRetiredState(landedAt: 2_500)),
+            .perform(.openLegacyStore)
         ),
     ]
 
@@ -264,108 +450,35 @@ struct LaunchSituation: CustomTestStringConvertible, Sendable {
                 isLedgerIntact: nil,
                 attemptedSteps: [.establishState]
             ),
-            .block(.stateFileUnavailable)
+            .block(.stateFileUnwritable)
         ),
         LaunchSituation(
-            "共用資料庫為主，沒有匯入完成的標記",
+            "共用資料庫為主，沒有任何完成標記",
             makeSharedFacts(makeStatus(importCompletedAt: nil, orderCount: 3)),
             .block(.sharedUnavailable(.importNotCompleted))
         ),
-        LaunchSituation(
-            "共用資料庫為主而沒有訂單，還沒計算 SwiftData 的",
-            makeSharedFacts(makeStatus(orderCount: 0)),
-            .perform(.countLegacyOrders)
-        ),
-        LaunchSituation(
-            "共用資料庫為主，沒有訂單而 SwiftData 有",
-            makeSharedFacts(
-                makeStatus(orderCount: 0),
-                legacyOrders: .counted(3),
-                attemptedSteps: [.countLegacyOrders]
-            ),
-            .block(.sharedUnavailable(.ordersMissing))
-        ),
-        LaunchSituation(
-            "共用資料庫為主，沒有訂單而讀不到 SwiftData 的筆數",
-            makeSharedFacts(
-                makeStatus(orderCount: 0),
-                legacyOrders: .unreadable,
-                attemptedSteps: [.countLegacyOrders]
-            ),
-            .block(.sharedUnavailable(.ordersMissing))
-        ),
     ]
 
-    /// 共用資料庫是主要來源，也可以使用
-    private static let landingSituations: [LaunchSituation] = [
-        LaunchSituation("沒有落地過", makeSharedFacts(), .perform(.land)),
-        LaunchSituation(
-            "兩邊都沒有訂單",
-            makeSharedFacts(
-                makeStatus(orderCount: 0),
-                legacyOrders: .counted(0),
-                attemptedSteps: [.countLegacyOrders]
-            ),
-            .perform(.land)
-        ),
-        LaunchSituation(
-            "落地中斷過一次",
-            makeSharedFacts(makeStatus(attemptCount: 1)),
-            .perform(.land)
-        ),
-        LaunchSituation(
-            "落地中斷過兩次",
-            makeSharedFacts(makeStatus(attemptCount: 2)),
-            .block(.landingFailed(.interrupted, attemptCount: 2))
-        ),
-        LaunchSituation(
-            "落地試過兩次，上一次有照片找不到",
-            makeSharedFacts(
-                makeStatus(attemptCount: 2, landingFailure: .photosMissing(orderIDs: ["A0005"]))
-            ),
-            .block(.landingFailed(.photosMissing(orderIDs: ["A0005"]), attemptCount: 2))
-        ),
-        LaunchSituation(
-            "落地中斷過兩次，使用者要求重試",
-            makeSharedFacts(makeStatus(attemptCount: 2), isRetrying: true),
-            .perform(.land)
-        ),
-        LaunchSituation(
-            "這次落地沒有完成",
-            makeSharedFacts(
-                makeStatus(attemptCount: 1),
-                attemptedSteps: [.land],
-                landingBlockReason: .landingFailed(.notEqual, attemptCount: 1)
-            ),
-            .block(.landingFailed(.notEqual, attemptCount: 1))
-        ),
-        LaunchSituation(
-            "這次落地做完卻仍以共用資料庫為主",
-            makeSharedFacts(makeStatus(attemptCount: 1), attemptedSteps: [.land]),
-            .block(.landingFailed(.failed, attemptCount: 1))
-        ),
-    ]
-
-    /// 要以共用資料庫為主的版本，還沒切換
+    /// 還沒切換，依共用資料庫的狀況決定能不能切換
     private static let switchSituations: [LaunchSituation] = [
         LaunchSituation(
             "還沒切換，沒有共用資料庫",
-            makeSwitchFacts(.missing),
+            makePendingFacts(.missing),
             .perform(.switchPrimary)
         ),
         LaunchSituation(
             "還沒切換，共用資料庫有訂單，還沒計算 SwiftData 的",
-            makeSwitchFacts(.readable(makeStatus())),
+            makePendingFacts(.readable(makeStatus())),
             .perform(.countLegacyOrders)
         ),
         LaunchSituation(
             "還沒切換，兩邊都有訂單",
-            makeSwitchFacts(.readable(makeStatus()), legacyOrders: .counted(1)),
+            makePendingFacts(.readable(makeStatus()), legacyOrders: .counted(1)),
             .perform(.switchPrimary)
         ),
         LaunchSituation(
             "還沒切換，還沒檢查共用資料庫的檔案",
-            makeSwitchFacts(
+            makePendingFacts(
                 .readable(makeStatus()),
                 isLedgerIntact: nil,
                 legacyOrders: .counted(1)
@@ -374,7 +487,7 @@ struct LaunchSituation: CustomTestStringConvertible, Sendable {
         ),
         LaunchSituation(
             "還沒切換，共用資料庫的內容毀損",
-            makeSwitchFacts(
+            makePendingFacts(
                 .readable(makeStatus()),
                 isLedgerIntact: false,
                 legacyOrders: .counted(1)
@@ -383,7 +496,7 @@ struct LaunchSituation: CustomTestStringConvertible, Sendable {
         ),
         LaunchSituation(
             "還沒切換，共用資料庫的內容毀損而且沒有訂單",
-            makeSwitchFacts(
+            makePendingFacts(
                 .readable(makeStatus(orderCount: 0)),
                 isLedgerIntact: false,
                 legacyOrders: .notCounted
@@ -392,7 +505,7 @@ struct LaunchSituation: CustomTestStringConvertible, Sendable {
         ),
         LaunchSituation(
             "還沒切換，共用資料庫的內容毀損而移不開",
-            makeSwitchFacts(
+            makePendingFacts(
                 .readable(makeStatus()),
                 isLedgerIntact: false,
                 legacyOrders: .counted(1),
@@ -402,7 +515,7 @@ struct LaunchSituation: CustomTestStringConvertible, Sendable {
         ),
         LaunchSituation(
             "還沒切換，共用資料庫的內容毀損，保留的份數到了上限",
-            makeSwitchFacts(
+            makePendingFacts(
                 .readable(makeStatus()),
                 isLedgerIntact: false,
                 legacyOrders: .counted(1),
@@ -412,7 +525,7 @@ struct LaunchSituation: CustomTestStringConvertible, Sendable {
         ),
         LaunchSituation(
             "還沒切換，共用資料庫的內容毀損，讀不到 SwiftData 的訂單筆數",
-            makeSwitchFacts(
+            makePendingFacts(
                 .readable(makeStatus()),
                 isLedgerIntact: false,
                 legacyOrders: .unreadable
@@ -421,282 +534,382 @@ struct LaunchSituation: CustomTestStringConvertible, Sendable {
         ),
         LaunchSituation(
             "還沒切換，讀不到 SwiftData 的訂單筆數",
-            makeSwitchFacts(.readable(makeStatus()), legacyOrders: .unreadable),
+            makePendingFacts(.readable(makeStatus()), legacyOrders: .unreadable),
             .perform(.switchPrimary)
         ),
         LaunchSituation(
             "還沒切換，SwiftData 沒有訂單而共用資料庫有",
-            makeSwitchFacts(.readable(makeStatus()), legacyOrders: .counted(0)),
+            makePendingFacts(.readable(makeStatus()), legacyOrders: .counted(0)),
             .block(.legacyStoreEmpty(canRestore: true))
         ),
         LaunchSituation(
             "還沒切換，匯入失敗過兩次",
-            makeSwitchFacts(.readable(makeStatus(orderCount: 0, importFailureCount: 2))),
+            makePendingFacts(.readable(makeStatus(orderCount: 0, importFailureCount: 2))),
             .perform(.switchPrimary)
         ),
         LaunchSituation(
             "還沒切換，匯入連續失敗三次",
-            makeSwitchFacts(.readable(makeStatus(orderCount: 0, importFailureCount: 3))),
+            makePendingFacts(.readable(makeStatus(orderCount: 0, importFailureCount: 3))),
             .block(.switchAborted(.repeatedFailures))
         ),
         LaunchSituation(
             "還沒切換，匯入連續失敗四次",
-            makeSwitchFacts(.readable(makeStatus(orderCount: 0, importFailureCount: 4))),
+            makePendingFacts(.readable(makeStatus(orderCount: 0, importFailureCount: 4))),
             .block(.switchAborted(.repeatedFailures))
         ),
         LaunchSituation(
             "還沒切換，中斷過四次",
-            makeSwitchFacts(.missing, state: makeState(unfinishedImportCount: 4)),
+            makePendingFacts(.missing, state: makeState(unfinishedImportCount: 4)),
             .perform(.switchPrimary)
         ),
         LaunchSituation(
             "還沒切換，連續中斷五次",
-            makeSwitchFacts(.missing, state: makeState(unfinishedImportCount: 5)),
+            makePendingFacts(.missing, state: makeState(unfinishedImportCount: 5)),
             .block(.switchAborted(.repeatedInterruptions))
         ),
         LaunchSituation(
             "這次沒有切換",
-            makeSwitchFacts(.missing, attemptedSteps: [.switchPrimary]),
+            makePendingFacts(.missing, attemptedSteps: [.switchPrimary]),
             .block(.switchAborted(.switchAborted))
-        ),
-        LaunchSituation(
-            "還沒切換，移開沒有做完",
-            makeSwitchFacts(.notOpened, state: makeState(movingAsideTo: "backup")),
-            .perform(.moveAside)
-        ),
-        LaunchSituation(
-            "還沒切換，開啟共用資料庫時連續終止",
-            LaunchFacts(
-                stateAccess: .established(makeState()),
-                buildPrimaryStore: .shared,
-                isLedgerSuspended: true,
-                attemptedSteps: [.protectLedger]
-            ),
-            .block(.switchAborted(.repeatedInterruptions))
-        ),
-        LaunchSituation(
-            "還沒切換，SwiftData 打不開",
-            LaunchFacts(
-                stateAccess: .established(makeState()),
-                buildPrimaryStore: .shared,
-                isLegacyStoreAvailable: false
-            ),
-            .requireLegacyStoreRecovery
         ),
     ]
 
-    /// 要以共用資料庫為主的版本，已經切換過
+    /// 已經切換，共用資料庫也可以使用
     private static let switchedSituations: [LaunchSituation] = [
+        LaunchSituation("已經切換並退役", makeSharedFacts(switchedStatus), .enter),
         LaunchSituation(
-            "已經切換",
-            makeSharedFacts(makeStatus(switchedAt: 2_000), buildPrimaryStore: .shared),
-            .enter(.shared)
+            "已經切換，沒有退役的紀錄",
+            makeSharedFacts(switchedStatus, state: unretiredState),
+            .perform(.retireLegacyStore)
         ),
         LaunchSituation(
-            "推斷以共用資料庫為主，之後讀得到它的紀錄",
-            makeSharedFacts(
-                state: unconfirmedState,
-                isLedgerIntact: nil,
-                buildPrimaryStore: .shared
-            ),
-            .perform(.establishState)
+            "已經切換，退役的紀錄早於這次切換",
+            makeSharedFacts(switchedStatus, state: makeSharedState(retiredAt: 1_999)),
+            .perform(.retireLegacyStore)
         ),
         LaunchSituation(
-            "推斷以共用資料庫為主，重新推斷的結果寫不進去",
+            "已經切換，退役的紀錄早於改回以 SwiftData 為主的時間",
             makeSharedFacts(
-                state: unconfirmedState,
-                isLedgerIntact: nil,
-                attemptedSteps: [.establishState],
-                buildPrimaryStore: .shared
+                switchedStatus,
+                state: makeSharedState(retiredAt: 2_000, landedAt: 2_500)
             ),
-            .block(.stateFileUnavailable)
+            .perform(.retireLegacyStore)
+        ),
+        LaunchSituation(
+            "已經切換，退役之後兩邊又比對相同過",
+            makeSharedFacts(
+                makeStatus(switchedAt: 2_000, retirement: retirement, lastMatchedAt: 2_001)
+            ),
+            .perform(.retireLegacyStore)
+        ),
+        LaunchSituation(
+            "已經切換，沒有退役的紀錄，裝置上也沒有 SwiftData",
+            makeSharedFacts(
+                makeStatus(switchedAt: 2_000),
+                state: unretiredState,
+                legacyStore: .missing
+            ),
+            .enter
+        ),
+        LaunchSituation(
+            "已經切換，退役的紀錄寫不進狀態檔",
+            makeSharedFacts(
+                switchedStatus,
+                state: unretiredState,
+                attemptedSteps: [.retireLegacyStore]
+            ),
+            .block(.retirementNotRecorded)
         ),
         LaunchSituation(
             "已經切換，共用資料庫沒有切換的時間",
-            makeSharedFacts(buildPrimaryStore: .shared),
+            makeSharedFacts(makeStatus(retirement: retirement)),
             .perform(.repairSwitchRecord)
         ),
         LaunchSituation(
             "已經切換，共用資料庫記著較早的時間",
-            makeSharedFacts(makeStatus(switchedAt: 1_999), buildPrimaryStore: .shared),
+            makeSharedFacts(makeStatus(switchedAt: 1_999, retirement: retirement)),
             .perform(.repairSwitchRecord)
         ),
         LaunchSituation(
-            "已經切換，有沒做完的落地",
+            "已經切換，共用資料庫沒有退役的紀錄",
+            makeSharedFacts(makeStatus(switchedAt: 2_000)),
+            .perform(.repairSwitchRecord)
+        ),
+        LaunchSituation(
+            "已經切換，有沒做完的寫回",
             makeSharedFacts(
-                makeStatus(switchedAt: 2_000, attemptCount: 1),
-                buildPrimaryStore: .shared
+                makeStatus(
+                    switchedAt: 2_000,
+                    retirement: retirement,
+                    unfinishedLanding: SharedLedgerStatus.UnfinishedLanding(backupName: "landing-1")
+                )
             ),
             .perform(.repairSwitchRecord)
         ),
         LaunchSituation(
-            "已經切換，切換的時間補寫不進去",
-            makeSharedFacts(attemptedSteps: [.repairSwitchRecord], buildPrimaryStore: .shared),
-            .enter(.shared)
+            "已經切換，還留著寫回的序號",
+            makeSharedFacts(switchedStatus, hasWriteBackRecord: true),
+            .perform(.repairSwitchRecord)
         ),
         LaunchSituation(
-            "已經切換，沒有匯入完成的標記",
+            "已經切換而沒有 SwiftData，還留著寫回的序號",
             makeSharedFacts(
-                makeStatus(importCompletedAt: nil, switchedAt: 2_000),
-                buildPrimaryStore: .shared
+                makeStatus(switchedAt: 2_000),
+                state: unretiredState,
+                legacyStore: .missing,
+                hasWriteBackRecord: true
             ),
-            .block(.sharedUnavailable(.importNotCompleted))
+            .enter
         ),
         LaunchSituation(
-            "已經切換，共用資料庫沒有訂單而 SwiftData 有",
+            "已經切換，切換與退役補寫不進共用資料庫",
+            makeSharedFacts(attemptedSteps: [.repairSwitchRecord]),
+            .enter
+        ),
+        LaunchSituation(
+            "已經切換，共用資料庫沒有訂單",
             makeSharedFacts(
-                makeStatus(switchedAt: 2_000, orderCount: 0),
-                legacyOrders: .counted(3),
-                attemptedSteps: [.countLegacyOrders],
-                buildPrimaryStore: .shared
+                makeStatus(switchedAt: 2_000, orderCount: 0, retirement: retirement)
             ),
-            .block(.sharedUnavailable(.ordersMissing))
+            .enter
         ),
         LaunchSituation(
-            "已經切換，共用資料庫沒有訂單，SwiftData 打不開",
+            "新安裝時就以共用資料庫為主，沒有退役的紀錄",
             makeSharedFacts(
-                makeStatus(switchedAt: 2_000, orderCount: 0),
-                buildPrimaryStore: .shared,
-                isLegacyStoreAvailable: false
+                makeStatus(
+                    importCompletedAt: nil,
+                    switchedAt: 2_000,
+                    orderCount: 0,
+                    legacyStoreAbsentAt: 2_000
+                ),
+                state: unretiredState
             ),
-            .enter(.shared)
+            .enter
         ),
         LaunchSituation(
-            "已經切換，開啟共用資料庫時連續終止",
-            LaunchFacts(
-                stateAccess: .established(sharedState),
-                buildPrimaryStore: .shared,
-                isLedgerSuspended: true
+            "退役之後以空白帳本開始，退役的時間早於這次切換",
+            makeSharedFacts(
+                makeStatus(
+                    importCompletedAt: nil,
+                    switchedAt: 2_000,
+                    orderCount: 0,
+                    retirement: earlierRetirement,
+                    startedEmptyAt: 2_000
+                ),
+                state: makeSharedState(retiredAt: 1_500)
             ),
-            .block(.sharedUnavailable(.repeatedInterruptions))
+            .enter
         ),
         LaunchSituation(
             "已經切換，開啟共用資料庫時連續終止，使用者重試",
             LaunchFacts(
                 stateAccess: .established(sharedState),
-                buildPrimaryStore: .shared,
                 isLedgerSuspended: true,
-                isRetrying: true
+                allowances: LaunchResolution.retry.allowances
             ),
             .perform(.openLedger)
         ),
     ]
 
-    /// 以共用資料庫為主的版本停在阻擋畫面的每一種出口，以及使用者重試時的下一步
-    static let exits: [Exit] = [
+    /// 停在阻擋畫面的每一種出口，以及使用者重試時的下一步
+    static let exits: [Exit] = stateFileExits + suspendedExits + sharedStoreExits + switchExits
+
+    /// 狀態檔讀不到或寫不進去時的出口
+    private static let stateFileExits: [Exit] = [
         Exit(
-            "寫不出狀態檔而確定以 SwiftData 為主",
+            "寫不出狀態檔",
             LaunchFacts(
                 stateAccess: .notEstablished,
-                buildPrimaryStore: .shared,
                 ledgerAccess: .missing,
                 attemptedSteps: [.openLedger, .establishState]
             ),
-            .block(.stateFileUnavailable),
-            resolutions: [.retry, .continueWithLegacyStore],
-            retry: LaunchFacts(
-                stateAccess: .notEstablished,
-                buildPrimaryStore: .shared,
-                isRetrying: true
-            ),
+            .block(.stateFileUnwritable),
+            retry: retrying(LaunchFacts(stateAccess: .notEstablished)),
             .perform(.openLedger)
         ),
         Exit(
-            "SwiftData 打不開",
-            LaunchFacts(
-                stateAccess: .established(makeState()),
-                buildPrimaryStore: .shared,
-                isLegacyStoreAvailable: false
-            ),
-            .requireLegacyStoreRecovery,
-            resolutions: [],
-            retry: LaunchFacts(
-                stateAccess: .established(makeState()),
-                buildPrimaryStore: .shared,
-                isLegacyStoreAvailable: false,
-                isRetrying: true
-            ),
-            .requireLegacyStoreRecovery
+            "狀態檔讀不到",
+            LaunchFacts(stateAccess: .unreadable, ledgerAccess: .missing),
+            .block(.stateFileUnreadable(canRebuildFromLedger: false)),
+            resolutions: [.retry, .continueWithLocalData],
+            retry: retrying(LaunchFacts(stateAccess: .unreadable)),
+            .perform(.openLedger)
         ),
         Exit(
-            "開啟共用資料庫時連續終止，重試先計算 SwiftData 的訂單",
-            makeSuspendedFacts(attemptedSteps: [.protectLedger]),
-            .block(.switchAborted(.repeatedInterruptions)),
-            retry: makeSuspendedFacts(isRetrying: true),
+            "已經切換而退役的紀錄寫不進狀態檔",
+            makeSharedFacts(
+                switchedStatus,
+                state: unretiredState,
+                attemptedSteps: [.retireLegacyStore]
+            ),
+            .block(.retirementNotRecorded),
+            retry: retrying(makeSharedFacts(switchedStatus, state: unretiredState)),
+            .perform(.retireLegacyStore)
+        ),
+    ]
+
+    /// 開啟共用資料庫連續讓 App 終止，或移開沒有做完時的出口
+    private static let suspendedExits: [Exit] = [
+        Exit(
+            "連續終止後重試，先計算 SwiftData 的訂單",
+            makeSuspendedFacts(legacyOrders: .counted(1), attemptedSteps: [.protectLedger]),
+            .block(.openingInterrupted(canMoveAside: false)),
+            retry: retrying(makeSuspendedFacts()),
             .perform(.countLegacyOrders)
         ),
         Exit(
             "連續終止後重試，SwiftData 有訂單就不開啟舊檔移開",
-            makeSuspendedFacts(attemptedSteps: [.protectLedger]),
-            .block(.switchAborted(.repeatedInterruptions)),
-            retry: makeSuspendedFacts(isRetrying: true, legacyOrders: .counted(1)),
+            makeSuspendedFacts(legacyOrders: .counted(1), attemptedSteps: [.protectLedger]),
+            .block(.openingInterrupted(canMoveAside: false)),
+            retry: retrying(makeSuspendedFacts(legacyOrders: .counted(1))),
             .perform(.moveAsideWithoutOpening)
         ),
         Exit(
-            "連續終止後重試，SwiftData 沒有訂單就開啟一次",
-            makeSuspendedFacts(attemptedSteps: [.protectLedger]),
-            .block(.switchAborted(.repeatedInterruptions)),
-            retry: makeSuspendedFacts(isRetrying: true, legacyOrders: .counted(0)),
+            "連續終止後重試，SwiftData 沒有訂單就開啟一次，也可以改為移開",
+            makeSuspendedFacts(legacyOrders: .counted(0), attemptedSteps: [.protectLedger]),
+            .block(.openingInterrupted(canMoveAside: true)),
+            resolutions: [.retry, .moveSharedLedgerAside],
+            retry: retrying(makeSuspendedFacts(legacyOrders: .counted(0))),
             .perform(.openLedger)
         ),
         Exit(
-            "連續終止後重試，讀不到訂單筆數就開啟一次",
-            makeSuspendedFacts(attemptedSteps: [.protectLedger]),
-            .block(.switchAborted(.repeatedInterruptions)),
-            retry: makeSuspendedFacts(isRetrying: true, legacyOrders: .unreadable),
+            "連續終止後重試，讀不到訂單筆數就開啟一次，也可以改為移開",
+            makeSuspendedFacts(legacyOrders: .unreadable, attemptedSteps: [.protectLedger]),
+            .block(.openingInterrupted(canMoveAside: true)),
+            resolutions: [.retry, .moveSharedLedgerAside],
+            retry: retrying(makeSuspendedFacts(legacyOrders: .unreadable)),
             .perform(.openLedger)
         ),
         Exit(
             "移開沒有做完",
-            makeSwitchFacts(
+            makePendingFacts(
                 .notOpened,
                 state: makeState(movingAsideTo: "backup"),
                 attemptedSteps: [.moveAside]
             ),
-            .block(.switchAborted(.moveAsideUnfinished)),
+            .block(.moveAsideUnfinished),
             retry: retrying(
-                makeSwitchFacts(.notOpened, state: makeState(movingAsideTo: "backup"))
+                makePendingFacts(.notOpened, state: makeState(movingAsideTo: "backup"))
+            ),
+            .perform(.moveAside)
+        ),
+    ]
+
+    /// 要使用共用資料庫而它不能使用時的出口
+    private static let sharedStoreExits: [Exit] = [
+        Exit(
+            "找不到共用資料庫",
+            LaunchFacts(stateAccess: .established(sharedState), ledgerAccess: .missing),
+            .block(.sharedUnavailable(.fileMissing)),
+            resolutions: [.retry, .moveSharedLedgerAside],
+            retry: retrying(LaunchFacts(stateAccess: .established(sharedState))),
+            .perform(.openLedger)
+        ),
+        Exit(
+            "已經切換，開啟共用資料庫時連續終止",
+            LaunchFacts(stateAccess: .established(sharedState), isLedgerSuspended: true),
+            .block(.sharedUnavailable(.repeatedInterruptions)),
+            resolutions: [.retry, .moveSharedLedgerAside],
+            retry: retrying(
+                LaunchFacts(stateAccess: .established(sharedState), isLedgerSuspended: true)
+            ),
+            .perform(.openLedger)
+        ),
+        Exit(
+            "新安裝建立不出共用資料庫",
+            makeInstallationFacts(.missing, attemptedSteps: [.createLedger]),
+            .block(.sharedUnavailable(.notCreated)),
+            retry: retrying(makeInstallationFacts(.missing)),
+            .perform(.createLedger)
+        ),
+        Exit(
+            "SwiftData 已經退役",
+            makeRetiredFacts(.missing),
+            .block(.legacyStoreRetired),
+            resolutions: [.startEmpty, .importRetiredStore],
+            retry: retrying(makeRetiredFacts(.missing)),
+            .block(.legacyStoreRetired)
+        ),
+    ]
+
+    /// 還沒切換而不能匯入或切換時的出口
+    private static let switchExits: [Exit] = [
+        Exit(
+            "SwiftData 打不開",
+            LaunchFacts(stateAccess: .established(makeState()), legacyStore: .unopenable),
+            .requireLegacyStoreRecovery,
+            resolutions: [],
+            retry: retrying(
+                LaunchFacts(stateAccess: .established(makeState()), legacyStore: .unopenable)
+            ),
+            .requireLegacyStoreRecovery
+        ),
+        Exit(
+            "共用資料庫打不開而保留的份數到了上限",
+            makePendingFacts(
+                .unopenable,
+                legacyOrders: .counted(1),
+                canMoveAsideAutomatically: false
+            ),
+            .block(.switchAborted(.tooManyMovedAsideCopies)),
+            retry: retrying(
+                makePendingFacts(
+                    .unopenable,
+                    legacyOrders: .counted(1),
+                    canMoveAsideAutomatically: false
+                )
             ),
             .perform(.moveAside)
         ),
         Exit(
-            "共用資料庫打不開而保留的份數到了上限",
-            makeSwitchFacts(.unopenable, canMoveAsideAutomatically: false),
-            .block(.switchAborted(.tooManyMovedAsideCopies)),
-            retry: retrying(makeSwitchFacts(.unopenable, canMoveAsideAutomatically: false)),
+            "移開之後仍然打不開",
+            makePendingFacts(
+                .unopenable,
+                legacyOrders: .counted(1),
+                attemptedSteps: [.moveAside]
+            ),
+            .block(.switchAborted(.sharedDatabaseUnreadable)),
+            resolutions: [.retry, .moveSharedLedgerAside],
+            retry: retrying(makePendingFacts(.unopenable, legacyOrders: .counted(1))),
             .perform(.moveAside)
         ),
         Exit(
-            "移開之後仍然打不開",
-            makeSwitchFacts(.unopenable, attemptedSteps: [.moveAside]),
+            "共用資料庫打不開而 SwiftData 沒有訂單",
+            makePendingFacts(.unopenable, legacyOrders: .counted(0)),
             .block(.switchAborted(.sharedDatabaseUnreadable)),
-            retry: retrying(makeSwitchFacts(.unopenable)),
-            .perform(.moveAside)
+            resolutions: [.retry, .moveSharedLedgerAside],
+            retry: retrying(makePendingFacts(.notOpened)),
+            .perform(.openLedger)
         ),
         makeAbortedExit(.switchAborted),
         makeAbortedExit(.insufficientSpace),
-        makeAbortedExit(.sharedDatabaseUnreadable),
+        makeAbortedExit(
+            .sharedDatabaseUnreadable,
+            resolutions: [.retry, .moveSharedLedgerAside]
+        ),
+        makeAbortedExit(.sharedStoreIsPrimary, resolutions: [.retry, .moveSharedLedgerAside]),
+        makeAbortedExit(.backupFailed, resolutions: [.retry, .recoverLegacyStore]),
         Exit(
             "匯入連續失敗三次",
-            makeSwitchFacts(.readable(makeStatus(orderCount: 0, importFailureCount: 3))),
+            makePendingFacts(.readable(makeStatus(orderCount: 0, importFailureCount: 3))),
             .block(.switchAborted(.repeatedFailures)),
             retry: retrying(
-                makeSwitchFacts(.readable(makeStatus(orderCount: 0, importFailureCount: 3)))
+                makePendingFacts(.readable(makeStatus(orderCount: 0, importFailureCount: 3)))
             ),
             .perform(.switchPrimary)
         ),
         Exit(
             "匯入連續中斷五次",
-            makeSwitchFacts(.missing, state: makeState(unfinishedImportCount: 5)),
+            makePendingFacts(.missing, state: makeState(unfinishedImportCount: 5)),
             .block(.switchAborted(.repeatedInterruptions)),
             retry: retrying(
-                makeSwitchFacts(.missing, state: makeState(unfinishedImportCount: 5))
+                makePendingFacts(.missing, state: makeState(unfinishedImportCount: 5))
             ),
             .perform(.switchPrimary)
         ),
         Exit(
             "切換前毀損而保留的份數到了上限",
-            makeSwitchFacts(
+            makePendingFacts(
                 .readable(makeStatus()),
                 isLedgerIntact: false,
                 legacyOrders: .counted(1),
@@ -704,7 +917,7 @@ struct LaunchSituation: CustomTestStringConvertible, Sendable {
             ),
             .block(.switchAborted(.tooManyMovedAsideCopies)),
             retry: retrying(
-                makeSwitchFacts(
+                makePendingFacts(
                     .readable(makeStatus()),
                     isLedgerIntact: false,
                     legacyOrders: .counted(1),
@@ -715,24 +928,38 @@ struct LaunchSituation: CustomTestStringConvertible, Sendable {
         ),
         Exit(
             "切換前毀損而讀不到 SwiftData 的訂單筆數，重試再算一次",
-            makeSwitchFacts(
+            makePendingFacts(
                 .readable(makeStatus()),
                 isLedgerIntact: false,
                 legacyOrders: .unreadable
             ),
             .block(.switchAborted(.legacyStoreUnavailable)),
-            retry: retrying(makeSwitchFacts(.readable(makeStatus()), isLedgerIntact: false)),
+            resolutions: [.retry, .recoverLegacyStore],
+            retry: retrying(makePendingFacts(.readable(makeStatus()), isLedgerIntact: false)),
             .perform(.countLegacyOrders)
         ),
     ]
 
-    /// 以共用資料庫為主的狀態檔
-    private static let sharedState = MigrationState(
-        primaryStore: .shared,
-        writerBuild: "430",
-        hasUnlandedSharedData: true,
-        switchedAt: EpochMilliseconds(2_000)
+    /// 和切換同時記下的退役
+    private static let retirement = LegacyStoreRetirement(
+        stoppedAt: EpochMilliseconds(2_000),
+        dataThrough: EpochMilliseconds(2_000)
     )
+
+    /// 早於切換的退役，之後以空白帳本開始才會是這樣
+    private static let earlierRetirement = LegacyStoreRetirement(
+        stoppedAt: EpochMilliseconds(1_500),
+        dataThrough: EpochMilliseconds(1_500)
+    )
+
+    /// 以共用資料庫為主、已經退役的狀態檔
+    private static let sharedState = makeSharedState(retiredAt: 2_000)
+
+    /// 之前的版本切換之後留下的狀態檔，沒有退役的紀錄
+    private static let unretiredState = makeSharedState(retiredAt: nil)
+
+    /// 和 `sharedState` 相同的切換與退役
+    private static let switchedStatus = makeStatus(switchedAt: 2_000, retirement: retirement)
 
     /// 沒有狀態檔又打不開共用資料庫時推斷出來的狀態檔，沒有切換的時間
     private static let unconfirmedState = MigrationState(
@@ -812,27 +1039,24 @@ extension LaunchSituation {
 
 private extension LaunchSituation {
 
-    /// 建立開啟共用資料庫連續讓 App 終止之後，以共用資料庫為主的版本看到的狀況
+    /// 建立開啟共用資料庫連續讓 App 終止之後看到的狀況
     ///
     /// - Parameters:
-    ///   - isRetrying: 是否由使用者要求重試
     ///   - legacyOrders: SwiftData 的訂單筆數
     ///   - attemptedSteps: 這次判斷做過的步驟
     /// - Returns: 啟動時的狀況
     static func makeSuspendedFacts(
-        isRetrying: Bool = false,
         legacyOrders: LaunchFacts.LegacyOrderCount = .notCounted,
         attemptedSteps: Set<LaunchStep> = []
     ) -> LaunchFacts {
         LaunchFacts(
             stateAccess: .established(makeState()),
-            buildPrimaryStore: .shared,
+            legacyStore: .opened,
             isLedgerSuspended: true,
             legacyOrders: legacyOrders,
             attemptedSteps: legacyOrders == .notCounted
                 ? attemptedSteps
-                : attemptedSteps.union([.countLegacyOrders]),
-            isRetrying: isRetrying
+                : attemptedSteps.union([.countLegacyOrders])
         )
     }
 
@@ -842,22 +1066,28 @@ private extension LaunchSituation {
     /// - Returns: 重試時的狀況
     static func retrying(_ facts: LaunchFacts) -> LaunchFacts {
         var retryFacts = facts
-        retryFacts.isRetrying = true
+        retryFacts.allowances = LaunchResolution.retry.allowances
         return retryFacts
     }
 
     /// 建立切換沒有通過而中止的出口
     ///
-    /// - Parameter reason: 切換中止的原因
+    /// - Parameters:
+    ///   - reason: 切換中止的原因
+    ///   - resolutions: 預期可以選的動作
     /// - Returns: 帶著這個原因阻擋，重試時再切換一次
-    static func makeAbortedExit(_ reason: MigrationAttentionReason) -> Exit {
-        var facts = makeSwitchFacts(.missing, attemptedSteps: [.switchPrimary])
+    static func makeAbortedExit(
+        _ reason: MigrationAttentionReason,
+        resolutions: [LaunchResolution] = [.retry]
+    ) -> Exit {
+        var facts = makePendingFacts(.missing, attemptedSteps: [.switchPrimary])
         facts.switchOutcome = .aborted(reason)
         return Exit(
             "切換中止，原因 \(reason)",
             facts,
             .block(.switchAborted(reason)),
-            retry: retrying(makeSwitchFacts(.missing)),
+            resolutions: resolutions,
+            retry: retrying(makePendingFacts(.missing)),
             .perform(.switchPrimary)
         )
     }
@@ -866,8 +1096,8 @@ private extension LaunchSituation {
     ///
     /// - Parameters:
     ///   - directoryName: 沒有做完的移開目標，沒有時為 `nil`
-    ///   - landedAt: 落地的時間，沒有落地過時為 `nil`
-    ///   - unfinishedImportCount: 匯入、比對與切換沒有結束的次數
+    ///   - landedAt: 改回以 SwiftData 為主的時間，沒有改回過時為 `nil`
+    ///   - unfinishedImportCount: 匯入與切換沒有結束的次數
     /// - Returns: 狀態檔的內容
     static func makeState(
         movingAsideTo directoryName: String? = nil,
@@ -884,25 +1114,68 @@ private extension LaunchSituation {
         )
     }
 
+    /// 建立在 2000 退役、之後共用資料庫不再是主要來源的狀態檔
+    ///
+    /// - Parameters:
+    ///   - directoryName: 沒有做完的移開目標，沒有時為 `nil`
+    ///   - landedAt: 改回以 SwiftData 為主的時間，沒有改回過時為 `nil`
+    /// - Returns: 狀態檔的內容
+    static func makeRetiredState(
+        movingAsideTo directoryName: String? = nil,
+        landedAt: Int64? = nil
+    ) -> MigrationState {
+        var state = makeState(movingAsideTo: directoryName, landedAt: landedAt)
+        state.retirement = retirement
+        return state
+    }
+
+    /// 建立在 2000 切換、以共用資料庫為主的狀態檔
+    ///
+    /// - Parameters:
+    ///   - retiredAt: 退役的時間，沒有退役的紀錄時為 `nil`
+    ///   - landedAt: 改回以 SwiftData 為主的時間，沒有改回過時為 `nil`
+    /// - Returns: 狀態檔的內容
+    static func makeSharedState(retiredAt: Int64?, landedAt: Int64? = nil) -> MigrationState {
+        MigrationState(
+            primaryStore: .shared,
+            writerBuild: "430",
+            hasUnlandedSharedData: true,
+            switchedAt: EpochMilliseconds(2_000),
+            landedAt: landedAt.map { EpochMilliseconds($0) },
+            retirement: retiredAt.map { time in
+                LegacyStoreRetirement(
+                    stoppedAt: EpochMilliseconds(time),
+                    dataThrough: EpochMilliseconds(time)
+                )
+            }
+        )
+    }
+
     /// 建立共用資料庫的遷移狀態
     ///
     /// - Parameters:
     ///   - importCompletedAt: 匯入完成的時間
     ///   - switchedAt: 改用共用資料庫為主的時間
-    ///   - landedAt: 落地的時間
+    ///   - landedAt: 改回以 SwiftData 為主的時間
     ///   - orderCount: 訂單筆數
-    ///   - attemptCount: 落地開始過幾次
-    ///   - landingFailure: 上一次落地停下的原因，沒有記錄時為 `nil`
     ///   - importFailureCount: 匯入連續失敗的次數
+    ///   - retirement: SwiftData 退役的紀錄
+    ///   - lastMatchedAt: 兩邊上次相同的時間，沒有指定時是匯入完成的時間
+    ///   - unfinishedLanding: 沒有完成的寫回
+    ///   - legacyStoreAbsentAt: 新安裝確認沒有 SwiftData 的時間
+    ///   - startedEmptyAt: 使用者選擇以空白帳本開始的時間
     /// - Returns: 遷移狀態
     static func makeStatus(
         importCompletedAt: Int64? = 1_000,
         switchedAt: Int64? = nil,
         landedAt: Int64? = nil,
         orderCount: Int = 3,
-        attemptCount: Int = 0,
-        landingFailure: LandingFailure? = nil,
-        importFailureCount: Int = 0
+        importFailureCount: Int = 0,
+        retirement: LegacyStoreRetirement? = nil,
+        lastMatchedAt: Int64? = nil,
+        unfinishedLanding: SharedLedgerStatus.UnfinishedLanding? = nil,
+        legacyStoreAbsentAt: Int64? = nil,
+        startedEmptyAt: Int64? = nil
     ) -> SharedLedgerStatus {
         SharedLedgerStatus(
             importCompletedAt: importCompletedAt.map { EpochMilliseconds($0) },
@@ -912,29 +1185,15 @@ private extension LaunchSituation {
             landedAt: landedAt.map { EpochMilliseconds($0) },
             recordCounts: [.order: orderCount],
             issues: [],
-            landing: .init(attemptCount: attemptCount, failure: landingFailure)
+            retirement: retirement,
+            lastMatchedAt: (lastMatchedAt ?? importCompletedAt).map { EpochMilliseconds($0) },
+            unfinishedLanding: unfinishedLanding,
+            legacyStoreAbsentAt: legacyStoreAbsentAt.map { EpochMilliseconds($0) },
+            startedEmptyAt: startedEmptyAt.map { EpochMilliseconds($0) }
         )
     }
 
-    /// 建立以 SwiftData 為主，也讀得出共用資料庫遷移狀態的狀況
-    ///
-    /// - Parameters:
-    ///   - status: 共用資料庫的遷移狀態
-    ///   - legacyOrders: SwiftData 的訂單筆數
-    /// - Returns: 啟動時的狀況
-    static func makeLegacyFacts(
-        _ status: SharedLedgerStatus = makeStatus(),
-        legacyOrders: LaunchFacts.LegacyOrderCount = .notCounted
-    ) -> LaunchFacts {
-        LaunchFacts(
-            stateAccess: .established(makeState()),
-            ledgerAccess: .readable(status),
-            legacyOrders: legacyOrders,
-            attemptedSteps: legacyOrders == .notCounted ? [] : [.countLegacyOrders]
-        )
-    }
-
-    /// 建立要切換而狀態檔仍以 SwiftData 為主的狀況
+    /// 建立已經開啟 SwiftData，等著匯入與切換的狀況
     ///
     /// - Parameters:
     ///   - ledgerAccess: 共用資料庫的開啟與讀取結果
@@ -944,7 +1203,7 @@ private extension LaunchSituation {
     ///   - attemptedSteps: 這次判斷做過的步驟
     ///   - canMoveAsideAutomatically: 移開保留的份數是否還沒到上限
     /// - Returns: 啟動時的狀況
-    static func makeSwitchFacts(
+    static func makePendingFacts(
         _ ledgerAccess: SharedLedgerAccess,
         state: MigrationState = makeState(),
         isLedgerIntact: Bool? = true,
@@ -954,7 +1213,7 @@ private extension LaunchSituation {
     ) -> LaunchFacts {
         LaunchFacts(
             stateAccess: .established(state),
-            buildPrimaryStore: .shared,
+            legacyStore: .opened,
             ledgerAccess: ledgerAccess,
             canMoveAsideAutomatically: canMoveAsideAutomatically,
             isLedgerIntact: isLedgerIntact,
@@ -965,40 +1224,77 @@ private extension LaunchSituation {
         )
     }
 
+    /// 建立裝置上沒有 SwiftData，也沒有退役紀錄的狀況
+    ///
+    /// - Parameters:
+    ///   - ledgerAccess: 共用資料庫的開啟與讀取結果
+    ///   - isLedgerSuspended: 之前是否連續在開啟共用資料庫時終止
+    ///   - isLedgerIntact: 共用資料庫的檔案是否沒有毀損，還沒檢查時為 `nil`
+    ///   - attemptedSteps: 這次判斷做過的步驟
+    /// - Returns: 啟動時的狀況
+    static func makeInstallationFacts(
+        _ ledgerAccess: SharedLedgerAccess,
+        isLedgerSuspended: Bool = false,
+        isLedgerIntact: Bool? = true,
+        attemptedSteps: Set<LaunchStep> = []
+    ) -> LaunchFacts {
+        LaunchFacts(
+            stateAccess: .established(makeState()),
+            legacyStore: .missing,
+            ledgerAccess: ledgerAccess,
+            isLedgerSuspended: isLedgerSuspended,
+            isLedgerIntact: isLedgerIntact,
+            attemptedSteps: attemptedSteps
+        )
+    }
+
+    /// 建立 SwiftData 已經退役，共用資料庫又不是主要來源的狀況
+    ///
+    /// - Parameters:
+    ///   - ledgerAccess: 共用資料庫的開啟與讀取結果
+    ///   - state: 狀態檔的內容
+    ///   - legacyStore: SwiftData 資料庫的狀況
+    ///   - isLedgerSuspended: 之前是否連續在開啟共用資料庫時終止
+    /// - Returns: 啟動時的狀況
+    static func makeRetiredFacts(
+        _ ledgerAccess: SharedLedgerAccess,
+        state: MigrationState = makeRetiredState(),
+        legacyStore: LegacyStoreAccess = .notOpened,
+        isLedgerSuspended: Bool = false
+    ) -> LaunchFacts {
+        LaunchFacts(
+            stateAccess: .established(state),
+            legacyStore: legacyStore,
+            ledgerAccess: ledgerAccess,
+            isLedgerSuspended: isLedgerSuspended
+        )
+    }
+
     /// 建立以共用資料庫為主，也讀得出遷移狀態的狀況
     ///
     /// - Parameters:
     ///   - status: 共用資料庫的遷移狀態
     ///   - state: 狀態檔的內容
+    ///   - legacyStore: SwiftData 資料庫的狀況
     ///   - isLedgerIntact: 共用資料庫的檔案是否沒有毀損，還沒檢查時為 `nil`
-    ///   - legacyOrders: SwiftData 的訂單筆數
     ///   - attemptedSteps: 這次判斷做過的步驟
-    ///   - landingBlockReason: 這次落地沒有完成的原因
-    ///   - isRetrying: 是否由使用者要求重試
-    ///   - buildPrimaryStore: 這個版本要以哪一個資料庫為主
-    ///   - isLegacyStoreAvailable: SwiftData 的資料庫是否正常開啟
+    ///   - hasWriteBackRecord: 是否還留著寫回的序號
     /// - Returns: 啟動時的狀況
     static func makeSharedFacts(
         _ status: SharedLedgerStatus = makeStatus(),
         state: MigrationState = sharedState,
+        legacyStore: LegacyStoreAccess = .notOpened,
         isLedgerIntact: Bool? = true,
-        legacyOrders: LaunchFacts.LegacyOrderCount = .notCounted,
         attemptedSteps: Set<LaunchStep> = [],
-        landingBlockReason: LaunchBlockReason? = nil,
-        isRetrying: Bool = false,
-        buildPrimaryStore: MigrationPrimaryStore = .swiftData,
-        isLegacyStoreAvailable: Bool = true
+        hasWriteBackRecord: Bool = false
     ) -> LaunchFacts {
         LaunchFacts(
             stateAccess: .established(state),
-            buildPrimaryStore: buildPrimaryStore,
-            isLegacyStoreAvailable: isLegacyStoreAvailable,
+            legacyStore: legacyStore,
             ledgerAccess: .readable(status),
+            hasWriteBackRecord: hasWriteBackRecord,
             isLedgerIntact: isLedgerIntact,
-            legacyOrders: legacyOrders,
-            attemptedSteps: attemptedSteps,
-            landingBlockReason: landingBlockReason,
-            isRetrying: isRetrying
+            attemptedSteps: attemptedSteps
         )
     }
 

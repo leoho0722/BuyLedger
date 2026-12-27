@@ -6,6 +6,7 @@
 //
 
 import Foundation
+import OSLog
 
 /// 資料遷移使用的檔案位置，全部放在同一個根目錄之下
 struct MigrationFileLocations: Equatable, Sendable {
@@ -41,5 +42,24 @@ extension MigrationFileLocations {
     /// 移開保留的共用資料庫的目錄名開頭，之後接時間
     var movedAsideDirectoryPrefix: String {
         "BuyLedger-shared-retired-"
+    }
+}
+
+// MARK: - Internal Method
+
+extension MigrationFileLocations {
+
+    /// 列出移開保留的共用資料庫
+    ///
+    /// - Returns: 目錄名，不保證順序；讀不到根目錄時為 `nil`
+    func movedAsideDirectoryNames() -> [String]? {
+        do {
+            return try FileManager.default
+                .contentsOfDirectory(atPath: rootDirectory.path)
+                .filter { $0.hasPrefix(movedAsideDirectoryPrefix) }
+        } catch {
+            AppLogger.persistence.error("讀不到遷移目錄：\(String(describing: error))")
+            return nil
+        }
     }
 }

@@ -160,6 +160,29 @@ extension OrderEditScreen {
         )
     }
 
+    /// 等待商品類別列的標籤包含指定文字
+    ///
+    /// - Parameters:
+    ///   - text: 標籤應包含的文字
+    ///   - timeout: 等待標籤更新的秒數
+    /// - Returns: 商品類別列標籤是否在逾時前包含指定文字
+    func waitForCategoryLabel(containing text: String, timeout: TimeInterval = 10) -> Bool {
+        categoryRow.wait(for: NSPredicate(format: "label CONTAINS %@", text), timeout: timeout)
+    }
+
+    /// 等待對帳狀態列的標籤包含指定文字
+    ///
+    /// - Parameters:
+    ///   - text: 標籤應包含的文字
+    ///   - timeout: 等待標籤更新的秒數
+    /// - Returns: 對帳狀態列標籤是否在逾時前包含指定文字
+    func waitForReconciliationLabel(containing text: String, timeout: TimeInterval = 10) -> Bool {
+        reconciliationRow.wait(
+            for: NSPredicate(format: "label CONTAINS %@", text),
+            timeout: timeout
+        )
+    }
+
     /// 等待幣別列出現後讀取 ISO 幣別代碼
     ///
     /// - Returns: 幣別列的可及性值；找不到列或讀不到值時為缺值
@@ -337,8 +360,7 @@ extension OrderEditScreen {
         file: StaticString = #filePath,
         line: UInt = #line
     ) throws(UITestError) -> OptionPickerScreen {
-        let row = app.descendants(matching: .any)[BLAccessibilityID.OrderEdit.categoryRow]
-        return try tapPickerRow(row, file: file, line: line)
+        return try tapPickerRow(categoryRow, file: file, line: line)
     }
 
     /// 開啟付款方式選擇器
@@ -354,6 +376,20 @@ extension OrderEditScreen {
         line: UInt = #line
     ) throws(UITestError) -> OptionPickerScreen {
         return try tapPickerRow(paymentRow(), file: file, line: line)
+    }
+
+    /// 開啟對帳狀態選擇器，只有付款方式是銀行匯款時才有這一列
+    ///
+    /// - Parameters:
+    ///   - file: 失敗時回報的檔案位置
+    ///   - line: 失敗時回報的行號
+    /// - Returns: 已就緒的目的地 Page Object
+    /// - Throws: 支援的 UI 操作或等待失敗時丟出測試錯誤
+    func openReconciliationPicker(
+        file: StaticString = #filePath,
+        line: UInt = #line
+    ) throws(UITestError) -> OptionPickerScreen {
+        return try tapPickerRow(reconciliationRow, file: file, line: line)
     }
 
     /// 露出付款方式列供讀取狀態，不點擊
@@ -786,6 +822,24 @@ extension OrderEditScreen {
         return screen
     }
 
+    /// 判定工具列的取消目前是否可用
+    ///
+    /// - Parameters:
+    ///   - file: 失敗時回報的檔案位置
+    ///   - line: 失敗時回報的行號
+    /// - Returns: 取消按鈕是否可用
+    /// - Throws: 取消按鈕逾時仍不存在時丟出測試錯誤
+    func isCancelEnabled(
+        file: StaticString = #filePath,
+        line: UInt = #line
+    ) throws(UITestError) -> Bool {
+        let button = app.buttons[BLAccessibilityID.OrderEdit.cancelButton]
+        if !button.waitForExistence(timeout: 10) {
+            try app.stopWithDiagnostics("找不到訂單表單的取消按鈕", file: file, line: line)
+        }
+        return button.isEnabled
+    }
+
     /// 判定儲存按鈕目前是否可用
     ///
     /// - Parameters:
@@ -885,6 +939,16 @@ private extension OrderEditScreen {
     /// 訂單來源選擇列，供點擊與標籤等待共用
     var sourceRow: XCUIElement {
         app.descendants(matching: .any)[BLAccessibilityID.OrderEdit.sourceRow]
+    }
+
+    /// 商品類別選擇列，供點擊與標籤等待共用
+    var categoryRow: XCUIElement {
+        app.descendants(matching: .any)[BLAccessibilityID.OrderEdit.categoryRow]
+    }
+
+    /// 對帳狀態選擇列，供點擊與標籤等待共用
+    var reconciliationRow: XCUIElement {
+        app.descendants(matching: .any)[BLAccessibilityID.OrderEdit.reconciliationRow]
     }
 
     /// 依元素類型取得付款方式選擇列

@@ -2,6 +2,7 @@
 
 package com.leoho.buyledger.shared.data
 
+import com.leoho.buyledger.shared.coremodel.OrderStatus
 import com.leoho.buyledger.shared.coremodel.PhotoRef
 import com.leoho.buyledger.shared.data.photo.PhotoInput
 import kotlin.test.AfterTest
@@ -19,6 +20,8 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
+import kotlinx.io.files.Path
+import kotlinx.io.files.SystemFileSystem
 
 /** 對照檔沒有的行為：照片檔的去向，以及訂單已經在別處改過時不寫入；其餘由 `RepositoryScenariosParity` 驗證 */
 class OrderRepositoryTest {
@@ -109,6 +112,8 @@ class OrderRepositoryTest {
         assertEquals(listOf(sha256(photoA)), photoHashes("A1"))
     }
 
+    // spectra-scenario: persistence-error-contract / A domain write exposes a mapped storage failure / Order save failure
+    // spectra-scenario: persistence-error-contract / A domain write exposes a mapped storage failure
     /** 驗證其中一張暫存檔不存在時寫入失敗，訂單與照片都不變，其餘的暫存檔仍在原處 */
     @Test
     fun saveOrderPersistingPhotos_有一張暫存檔不存在_訂單與照片都不變() = runTest {
@@ -131,6 +136,53 @@ class OrderRepositoryTest {
         assertTrue(fileExists(staged.path))
     }
 
+    // spectra-scenario: order-photo-attachments / Collection read from the shared database opens no photo file
+    /** 驗證讀取全部訂單時不開啟照片檔：檔案都刪除之後仍讀得到訂單，內容不含照片 */
+    @Test
+    fun fetchOrders_照片檔都刪除_仍讀出不含照片的訂單() = runTest {
+        // Given
+        handle.create(ledger.location)
+        val order = makeOrder("A1")
+        repository.createOrder(OrderInput(order, listOf(stage("1", photoA), stage("2", photoB)))).valueOrFail()
+        repository.fetchOrderPhotos("A1").valueOrFail().forEach { SystemFileSystem.delete(Path(it.path)) }
+
+        // When
+        val orders = repository.fetchOrders().valueOrFail()
+
+        // Then
+        assertEquals(listOf(order), orders)
+    }
+
+    // spectra-scenario: order-batch-status-update / Single persistence for a multi-order batch
+    // spectra-scenario: order-batch-status-update / Failed batch changes nothing
+    /** 驗證批次改四筆訂單的狀態時只寫入一次；最後一筆寫不進去時四筆都不變，也不通知其他畫面重新讀取 */
+    @Test
+    fun updateStatus_四筆訂單_只寫入一次而失敗時都不變() = runTest {
+        // Given
+        val memory = makeMemoryLedger()
+        val repository = makeOrderRepository(memory.handle)
+        val orders = (1..4).map { makeOrder("A$it") }
+        orders.forEach { repository.createOrder(OrderInput(it, emptyList())).valueOrFail() }
+        val initialSequence = memory.handle.changes.sequence.value
+
+        // When
+        repository.updateStatus(orders.map { SeenOrder(it.id, it.status) }, OrderStatus.SHIPPING).valueOrFail()
+        val updated = repository.fetchOrders().valueOrFail()
+        val updatedSequence = memory.handle.changes.sequence.value
+        memory.execute(
+            "CREATE TRIGGER RejectLastOrder BEFORE UPDATE ON LedgerOrder WHEN OLD.id = 'A4' " +
+                "BEGIN SELECT RAISE(ABORT, 'rejected'); END",
+        )
+        repository.updateStatus(updated.map { SeenOrder(it.id, it.status) }, OrderStatus.ARRIVED).failureOrFail()
+
+        // Then
+        assertEquals(orders.map { it.copy(status = OrderStatus.SHIPPING) }, updated.sortedBy { it.id })
+        assertEquals(initialSequence + 1, updatedSequence)
+        assertEquals(updated, repository.fetchOrders().valueOrFail())
+        assertEquals(updatedSequence, memory.handle.changes.sequence.value)
+    }
+
+    // spectra-scenario: order-merge / Persistence failure leaves no partial merge
     // spectra-scenario: order-write-ordering / A failed merge leaves the source orders untouched
     // spectra-scenario: order-write-ordering / Another order changes while a merge is being saved
     // spectra-scenario: order-write-ordering / Presented ledger survives a relaunch unchanged
@@ -139,7 +191,7 @@ class OrderRepositoryTest {
     fun mergeOrders_寫入失敗_來源不變且其他訂單的修改保留() = runTest {
         // Given
         handle.create(ledger.location)
-        val writer = makeLedgerWriter(handle, WriteBackPolicy.NOT_USED, StandardTestDispatcher(testScheduler))
+        val writer = makeLedgerWriter(handle, StandardTestDispatcher(testScheduler))
         val repository = makeOrderRepository(handle, writer)
         val sources = listOf("A1", "A2").map(::makeOrder)
         (sources + makeOrder("A3")).forEach { repository.createOrder(OrderInput(it, emptyList())).valueOrFail() }

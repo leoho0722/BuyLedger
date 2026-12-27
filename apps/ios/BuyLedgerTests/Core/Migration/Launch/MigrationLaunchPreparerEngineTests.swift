@@ -24,12 +24,8 @@ struct MigrationLaunchPreparerEngineTests {
     func observe_已經切換_資料可用且已匯入() async throws {
         // Given
         let device = try MigrationTestDevice(inserting: [MigrationTestDevice.makeOrderRecord()])
-        try await device.launchSharedBuild().terminate()
-        let assembly = device.makeAssembly(
-            at: MigrationTestDevice.landingTime,
-            buildPrimaryStore: .shared
-        )
-        let launch = makeLaunch(assembly)
+        try await device.switchToSharedStore()
+        let launch = makeLaunch(device.makeAssembly(at: MigrationTestDevice.nextDayTime))
 
         // When
         let first = RecordingLaunchReadinessEmitter.Record(
@@ -40,34 +36,217 @@ struct MigrationLaunchPreparerEngineTests {
 
         // Then
         #expect(first == .preparing(isUpdatingData: false))
-        #expect(result == .dataAvailable(isLegacyDataImported: true))
+        #expect(result == .dataAvailable(legacyData: .imported))
         try await launch.finish(observation)
         try device.remove()
     }
 
-    // spectra-scenario: legacy-store-import / The move is interrupted between any two steps
-    /// 驗證還沒匯入的裝置先回報資料可用、等待匯入，啟動準備自己不匯入；匯入完成後才更新
+    /// 驗證還沒匯入的裝置回報正在更新資料，匯入並切換之後才回報資料可用
     ///
     /// - Throws: 建立裝置、讀寫任何一個資料庫或刪除目錄失敗時丟出錯誤
-    @Test("還沒匯入的裝置先回報等待匯入，匯入完成後更新")
-    func observe_還沒匯入_匯入完成後更新() async throws {
+    @Test("還沒匯入的裝置匯入並切換之後才回報資料可用")
+    func observe_還沒匯入_匯入並切換後資料可用() async throws {
         // Given
         let device = try MigrationTestDevice(inserting: [MigrationTestDevice.makeOrderRecord()])
         let launch = makeLaunch(device.makeAssembly())
-        let observation = launch.observe()
 
         // When
-        let pending = await launch.firstResult()
-        await launch.runtime.service.waitUntilIdle()
-        let summaryCountBeforeImport = device.summaries.count
-        launch.runtime.service.send(.importLegacyStore)
-        let imported = await launch.nextRecord()
+        let observation = launch.observe()
+        let result = await launch.firstResult()
 
         // Then
-        #expect(pending == .dataAvailable(isLegacyDataImported: false))
-        #expect(summaryCountBeforeImport == 0)
-        #expect(imported == .dataAvailable(isLegacyDataImported: true))
+        #expect(launch.emitter.object.records.contains(.preparing(isUpdatingData: true)))
+        #expect(result == .dataAvailable(legacyData: .imported))
         #expect(device.summaries.map(\.outcome) == [.completed])
+        #expect(device.state?.primaryStore == .shared)
+        try await launch.finish(observation)
+        try device.remove()
+    }
+
+    // spectra-scenario: primary-store-switch / The legacy store is retired when the write-back stops
+    /// 驗證之前的版本切換過的裝置在回報資料可用之前，狀態檔與共用資料庫都記下停止寫回與退役的時間
+    ///
+    /// - Throws: 建立裝置、讀寫任何一個資料庫或刪除目錄失敗時丟出錯誤
+    @Test("之前的版本切換過的裝置在顯示主內容之前記下退役")
+    func observe_之前的版本已經切換_資料可用之前記下退役() async throws {
+        // Given
+        let device = try MigrationTestDevice(inserting: [MigrationTestDevice.makeOrderRecord()])
+        try await device.switchToSharedStore()
+        try WriteBackLeftover().apply(to: device)
+        let launch = makeLaunch(device.makeAssembly(at: MigrationTestDevice.nextDayTime))
+
+        // When
+        let observation = launch.observe()
+        let result = await launch.firstResult()
+        let state = device.state
+        let sharedRetirement = await launch.sharedStatus()?.retirement
+
+        // Then
+        let launchedAt = EpochMilliseconds(MigrationTestDevice.nextDayTime)
+        let retirement = LegacyStoreRetirement(stoppedAt: launchedAt, dataThrough: launchedAt)
+        #expect(result == .dataAvailable(legacyData: .imported))
+        #expect(state?.retirement == retirement)
+        #expect(sharedRetirement == retirement)
+        try await launch.finish(observation)
+        try device.remove()
+    }
+
+    // spectra-scenario: primary-store-switch / The write-back was behind when it stopped
+    /// 驗證寫回落後時停止寫回，資料日期是最後一次比對相同的時間
+    ///
+    /// - Throws: 建立裝置、讀寫任何一個資料庫或刪除目錄失敗時丟出錯誤
+    @Test("停止寫回時還沒寫回最後幾筆，資料日期是最後一次比對相同的時間")
+    func observe_停止寫回時落後_資料日期是上次比對相同的時間() async throws {
+        // Given
+        let lastMatchedAt = Date(timeIntervalSince1970: 1_803_722_400) // 2027-02-27
+        let launchTime = Date(timeIntervalSince1970: 1_803_895_200) // 2027-03-01
+        let device = try MigrationTestDevice(inserting: [MigrationTestDevice.makeOrderRecord()])
+        try await device.switchToSharedStore()
+        try WriteBackLeftover(
+            sequences: MigrationSequences(writeIntent: 9, secondaryApplied: 8),
+            lastMatchedAt: lastMatchedAt
+        ).apply(to: device)
+        let launch = makeLaunch(device.makeAssembly(at: launchTime))
+
+        // When
+        let observation = launch.observe()
+        let result = await launch.firstResult()
+
+        // Then
+        #expect(result == .dataAvailable(legacyData: .imported))
+        #expect(device.state?.isLegacyStoreRetired == true)
+        #expect(
+            device.state?.retirement == LegacyStoreRetirement(
+                stoppedAt: EpochMilliseconds(launchTime),
+                dataThrough: EpochMilliseconds(lastMatchedAt)
+            )
+        )
+        try await launch.finish(observation)
+        try device.remove()
+    }
+
+    // spectra-scenario: primary-store-switch / An outdated retirement is recorded again
+    /// 驗證退役之後又以寫回的版本重新切換過時，重新記下的退役時間與資料日期都晚於那次切換
+    ///
+    /// - Throws: 建立裝置、讀寫任何一個資料庫或刪除目錄失敗時丟出錯誤
+    @Test("退役之後又重新切換過時重新記下退役")
+    func observe_退役之後又重新切換_重新記下退役() async throws {
+        // Given
+        let device = try MigrationTestDevice(inserting: [MigrationTestDevice.makeOrderRecord()])
+        try await device.switchToSharedStore()
+        let previous = try #require(device.state?.retirement)
+        let switchedAt = EpochMilliseconds(
+            MigrationTestDevice.switchTime.addingTimeInterval(7_200)
+        )
+        try device.setStateFields([.switchedAt: switchedAt.value])
+        try device.setSharedMeta("primarySwitchedAt", to: String(switchedAt.value))
+        try MigrationStateStoreTestSupport.writeSequences(
+            MigrationSequences(writeIntent: 3, secondaryApplied: 3),
+            in: device.locations.rootDirectory
+        )
+        let launch = makeLaunch(device.makeAssembly(at: MigrationTestDevice.nextDayTime))
+
+        // When
+        let observation = launch.observe()
+        let result = await launch.firstResult()
+
+        // Then
+        let retirement = try #require(device.state?.retirement)
+        #expect(result == .dataAvailable(legacyData: .imported))
+        #expect(previous.retiredAt < switchedAt)
+        #expect(retirement.retiredAt > switchedAt)
+        #expect(retirement.dataThrough > switchedAt)
+        try await launch.finish(observation)
+        try device.remove()
+    }
+
+    // spectra-scenario: primary-store-switch / A lost state file keeps the retirement
+    /// 驗證退役裝置的狀態檔遺失時由共用資料庫的紀錄重建，仍算退役，也不匯入 SwiftData
+    ///
+    /// - Throws: 建立裝置、讀寫任何一個資料庫或刪除目錄失敗時丟出錯誤
+    @Test("退役裝置的狀態檔遺失時由共用資料庫的紀錄重建")
+    func observe_狀態檔遺失_由共用資料庫重建退役() async throws {
+        // Given
+        let device = try MigrationTestDevice(inserting: [MigrationTestDevice.makeOrderRecord()])
+        try await device.switchToSharedStore()
+        let state = try #require(device.state)
+        try FileManager.default.removeItem(
+            at: MigrationStateStoreTestSupport.stateFileURL(in: device.locations.rootDirectory)
+        )
+        let launch = makeLaunch(device.makeAssembly(at: MigrationTestDevice.nextDayTime))
+
+        // When
+        let observation = launch.observe()
+        let result = await launch.firstResult()
+
+        // Then
+        #expect(result == .dataAvailable(legacyData: .imported))
+        #expect(device.state?.primaryStore == .shared)
+        #expect(device.state?.isLegacyStoreRetired == true)
+        #expect(device.state?.retirement == state.retirement)
+        #expect(device.summaries.count == 1)
+        try await launch.finish(observation)
+        try device.remove()
+    }
+
+    // spectra-scenario: primary-store-switch / A new installation
+    /// 驗證第一次安裝回報沒有舊資料，不顯示正在更新資料，也不建立 SwiftData 的檔案
+    ///
+    /// - Throws: 建立裝置、讀寫共用資料庫或刪除目錄失敗時丟出錯誤
+    @Test("第一次安裝回報沒有舊資料")
+    func observe_第一次安裝_回報沒有舊資料() async throws {
+        // Given
+        let device = try MigrationTestDevice()
+        let launch = makeLaunch(device.makeAssembly())
+
+        // When
+        let observation = launch.observe()
+        let result = await launch.firstResult()
+
+        // Then
+        #expect(result == .dataAvailable(legacyData: .absent))
+        #expect(!launch.emitter.object.records.contains(.preparing(isUpdatingData: true)))
+        #expect(!device.hasLegacyStoreFile)
+        try await launch.finish(observation)
+        try device.remove()
+    }
+
+    // spectra-scenario: primary-store-switch / Moving aside after confirmation
+    // spectra-scenario: primary-store-switch / Starting with an empty ledger
+    /// 驗證退役裝置的共用資料庫打不開時，確認移開之後交出復原畫面，再選擇從空白開始就回報資料可用
+    ///
+    /// - Throws: 建立裝置、讀寫任何一個資料庫或刪除目錄失敗時丟出錯誤
+    @Test("移開共用資料庫之後選擇從空白開始")
+    func resolve_移開後從空白開始_資料可用() async throws {
+        // Given
+        let device = try MigrationTestDevice(inserting: [MigrationTestDevice.makeOrderRecord()])
+        try await device.switchToSharedStore()
+        try SharedStoreDamage.fileTruncated.apply(to: device)
+        let launch = makeLaunch(device.makeAssembly(at: MigrationTestDevice.nextDayTime))
+        let observation = launch.observe()
+        let blocked = try #require(await launch.firstResult()?.prompt)
+
+        // When
+        try await launch.preparer.object.resolve(
+            resolutionCode: "moveSharedLedgerAside",
+            explanation: blocked.explanation
+        )
+        let recovery = try #require(await launch.firstResult()?.prompt)
+        try await launch.preparer.object.resolve(
+            resolutionCode: "startEmpty",
+            explanation: recovery.explanation
+        )
+        let result = await launch.firstResult()
+
+        // Then
+        #expect(blocked.options.map(\.code) == ["retry", "moveSharedLedgerAside"])
+        #expect(!blocked.hidesContentWhileLocked)
+        #expect(recovery.options.map(\.code) == ["startEmpty", "importRetiredStore"])
+        #expect(recovery.hidesContentWhileLocked)
+        #expect(result == .dataAvailable(legacyData: .imported))
+        #expect(await launch.sharedStatus()?.isEmpty == true)
+        #expect(try device.movedAsideDirectoryNames().count == 1)
+        #expect(device.legacyStoreOpenings.last == 0)
         try await launch.finish(observation)
         try device.remove()
     }
@@ -83,7 +262,6 @@ struct MigrationLaunchPreparerEngineTests {
         let launch = makeLaunch(
             device.makeAssembly(
                 at: MigrationTestDevice.switchTime,
-                buildPrimaryStore: .shared,
                 readAvailableCapacity: { capacity.value }
             )
         )
@@ -108,31 +286,27 @@ struct MigrationLaunchPreparerEngineTests {
                 == .switchAborted(.insufficientSpace)
         )
         #expect(primaryStoreBeforeRetry == .swiftData)
-        #expect(result == .dataAvailable(isLegacyDataImported: true))
+        #expect(result == .dataAvailable(legacyData: .imported))
         #expect(device.state?.primaryStore == .shared)
         try await launch.finish(observation)
         try device.remove()
     }
 
-    // spectra-scenario: primary-store-switch / Neither store can be opened
-    /// 驗證兩個資料庫都打不開時不更動任何檔案，復原 SwiftData 之後要求重新啟動
+    // spectra-scenario: primary-store-switch / The legacy orders cannot be read during the switch
+    /// 驗證 SwiftData 打得開卻讀不出來時不切換也不移開檔案，復原 SwiftData 之後要求重新啟動
     ///
     /// - Throws: 建立裝置、讀寫任何一個資料庫或刪除目錄失敗時丟出錯誤
-    @Test("兩個資料庫都打不開時先復原 SwiftData，再要求重新啟動")
-    func resolve_兩個資料庫都打不開_復原後要求重新啟動() async throws {
+    @Test("SwiftData 讀不出來時可以復原它，再要求重新啟動")
+    func resolve_SwiftData讀不出來_復原後要求重新啟動() async throws {
         // Given
         let device = try MigrationTestDevice(inserting: [MigrationTestDevice.makeOrderRecord()])
-        try await device.launchSharedBuild().terminate()
-        try SharedStoreDamage.fileTruncated.apply(to: device)
-        let stateFileData = device.stateFileData
+        try await device.importLegacyStore()
         let filePaths = try device.filePaths()
         let log = EventLog()
         let launch = makeLaunch(
             device.makeAssembly(
-                at: MigrationTestDevice.landingTime,
-                buildPrimaryStore: .shared,
-                isLegacyStoreAvailable: false,
-                database: BuyLedgerDatabaseTestSupport.makeInMemoryDatabase()
+                at: MigrationTestDevice.nextDayTime,
+                database: LegacyDatabaseSpy(device.makeDatabase(), failingFromRead: 1)
             )
         ) { log.append("搬移檔案") }
         let observation = launch.observe()
@@ -150,25 +324,27 @@ struct MigrationLaunchPreparerEngineTests {
         #expect(
             prompt.options == [
                 Option(code: "retry"),
-                Option(code: "recoverLegacyStore", needsConfirmation: true),
+                Option(code: "recoverLegacyStore", needsConfirmation: true, needsUnlock: true),
             ]
         )
         #expect(result == .relaunchRequired)
         #expect(log.events == ["搬移檔案"])
-        #expect(device.stateFileData == stateFileData)
+        #expect(device.state?.primaryStore == .swiftData)
+        #expect(device.summaries.count == 1)
         #expect(try device.filePaths() == filePaths)
         try await launch.finish(observation)
         try device.remove()
     }
 
-    /// 驗證 SwiftData 是主要來源卻打不開時，第一個畫面就只能復原它，也不更動任何檔案
+    // spectra-scenario: persistence-failure-recovery / Degraded launch shows only the failure screen
+    /// 驗證 SwiftData 是主要來源卻打不開時只能復原它，之前沒有顯示過其他內容，也不更動任何檔案
     ///
     /// - Throws: 建立裝置、讀寫任何一個資料庫或刪除目錄失敗時丟出錯誤
     @Test("SwiftData 是主要來源卻打不開時只能復原它")
     func observe_SwiftData是主要來源卻打不開_只能復原() async throws {
         // Given
         let device = try MigrationTestDevice(inserting: [MigrationTestDevice.makeOrderRecord()])
-        try await device.launchAfterImport().terminate()
+        try await device.importLegacyStore()
         let stateFileData = device.stateFileData
         let filePaths = try device.filePaths()
         let launch = makeLaunch(
@@ -201,7 +377,7 @@ struct MigrationLaunchPreparerEngineTests {
     func currentReadiness_狀態檔較新_第一個畫面就阻擋() async throws {
         // Given
         let device = try MigrationTestDevice(inserting: [MigrationTestDevice.makeOrderRecord()])
-        try await device.launchAfterImport().terminate()
+        try await device.importLegacyStore()
         let stateFileURL = MigrationStateStoreTestSupport.stateFileURL(
             in: device.locations.rootDirectory
         )
@@ -243,6 +419,13 @@ private extension MigrationLaunchPreparerEngineTests {
 
         /// 記下結果的接收端
         let emitter = KotlinReference(RecordingLaunchReadinessEmitter())
+
+        /// 讀出共用資料庫的遷移狀態
+        ///
+        /// - Returns: 遷移狀態，讀不出來時為 `nil`
+        func sharedStatus() async -> SharedLedgerStatus? {
+            await SharedLedger(environment: environment).status()
+        }
 
         /// 開始觀察啟動準備
         ///

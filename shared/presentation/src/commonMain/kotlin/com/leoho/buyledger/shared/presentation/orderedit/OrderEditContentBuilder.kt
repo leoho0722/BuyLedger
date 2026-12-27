@@ -148,7 +148,7 @@ private fun OrderEditModel.flags(session: OrderEditSession): OrderEditFlags {
     val (sourceFees, otherFees) = session.input.feeEntries.partition { it.origin != FeeEntryOrigin.OTHER }
     return OrderEditFlags(
         isDirty = isDirty,
-        canSave = !isImportingPhotos && session.canSave(reference.catalog),
+        canSave = !isImportingPhotos && pendingOption == null && session.canSave(reference.catalog),
         hasRequiredFields = session.hasRequiredFields,
         isCardless = payment.isCardless,
         isCardlessDeductionExceeded = session.isDeductionExceeded(payment),
@@ -159,9 +159,10 @@ private fun OrderEditModel.flags(session: OrderEditSession): OrderEditFlags {
         hasSourceFeeRate = sourceFees.any { it.calculation == FeeCalculation.RATE },
         hasOtherFeeRate = otherFees.any { it.calculation == FeeCalculation.RATE },
         isDismissalBlocked = when (phase) {
-            OrderEditPhase.Editing -> isDirty || addOption != null
+            OrderEditPhase.Editing -> isDirty || isAddingOption
             OrderEditPhase.Saving, is OrderEditPhase.Conflict -> true
             else -> false
         },
+        isAddingInBackground = pendingOption != null,
     )
 }

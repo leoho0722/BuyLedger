@@ -92,9 +92,6 @@ extension MigrationEngine {
 
             case (.oncePerLaunch, _):
                 !startedRequests.contains(request)
-
-            case (.always, _):
-                true
             }
         }
     }
@@ -179,7 +176,7 @@ extension MigrationEngine {
         }
 
         // 不保留 Task：遷移做到一半不取消
-        LedgerExclusiveWork.startOutside { [self] in
+        Task {
             await runPendingRequests()
         }
     }

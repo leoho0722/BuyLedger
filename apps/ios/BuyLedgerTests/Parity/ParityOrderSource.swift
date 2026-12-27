@@ -49,20 +49,6 @@ extension ParityOrderSource {
 
 extension ParityOrderSource {
 
-    /// App 使用的訂單來源
-    var orderSourceInfo: OrderSourceInfo {
-        OrderSourceInfo(
-            name: name,
-            fees: fees.map(\.feeItemValue),
-            acceptedPaymentMethods: acceptedPaymentMethods.map {
-                AcceptedPaymentMethod(
-                    paymentMethodName: $0.paymentMethodName,
-                    fees: $0.fees.map(\.feeItemValue)
-                )
-            }
-        )
-    }
-
     /// 資料庫內的紀錄
     var record: OrderSourceRecord {
         let record = OrderSourceRecord(name: name)

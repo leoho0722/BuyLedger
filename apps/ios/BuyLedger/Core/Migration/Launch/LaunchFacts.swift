@@ -13,14 +13,14 @@ struct LaunchFacts: Equatable, Sendable {
     /// 狀態檔的讀取結果
     var stateAccess: MigrationStateStore.Access
 
-    /// 這個版本要以哪一個資料庫為主
-    var buildPrimaryStore = MigrationPrimaryStore.swiftData
-
-    /// SwiftData 的資料庫是否正常開啟
-    var isLegacyStoreAvailable = true
+    /// SwiftData 資料庫的狀況
+    var legacyStore = LegacyStoreAccess.missing
 
     /// 共用資料庫的開啟結果，還沒開啟時為 `.notOpened`
     var ledgerAccess = SharedLedgerAccess.notOpened
+
+    /// 是否還留著之前的版本寫回 SwiftData 時記下的序號
+    var hasWriteBackRecord = false
 
     /// 之前連續幾次在開啟或移開共用資料庫時終止，這次不可以再開啟
     var isLedgerSuspended = false
@@ -37,14 +37,11 @@ struct LaunchFacts: Equatable, Sendable {
     /// 這次判斷做過的步驟
     var attemptedSteps: Set<LaunchStep> = []
 
-    /// 這次落地沒有完成的原因，還沒落地或已經完成時為 `nil`
-    var landingBlockReason: LaunchBlockReason?
-
     /// 這次切換的結果，還沒切換時為 `nil`
     var switchOutcome: SwitchProcedure.Outcome?
 
-    /// 是否由使用者要求重試；這時各種次數與保留份數的上限放行一次
-    var isRetrying = false
+    /// 使用者選了處置之後放行一次的事，自動的啟動是空的
+    var allowances: Set<LaunchAllowance> = []
 }
 
 // MARK: - Nested Types
@@ -64,5 +61,36 @@ extension LaunchFacts {
         ///
         /// - Parameter count: 訂單筆數
         case counted(Int)
+    }
+}
+
+// MARK: - Computed Properties
+
+extension LaunchFacts {
+
+    /// 之前一直在開啟時終止，而且這次還沒有開啟成功
+    var isLedgerAvoided: Bool {
+        isLedgerSuspended && ledgerAccess == .notOpened
+    }
+
+    /// 現在可不可以開啟共用資料庫
+    var canOpenLedger: Bool {
+        !isLedgerSuspended || allowances.contains(.touchSuspendedLedger)
+    }
+
+    /// 現在可不可以再移開一份共用資料庫
+    var canMoveAside: Bool {
+        canMoveAsideAutomatically || allowances.contains(.moveAsidePastLimit)
+    }
+}
+
+extension LaunchFacts.LegacyOrderCount {
+
+    /// 算出的筆數，還沒計算或讀不到時為 `nil`
+    var count: Int? {
+        guard case .counted(let count) = self else {
+            return nil
+        }
+        return count
     }
 }

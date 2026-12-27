@@ -177,9 +177,6 @@ private extension RootNavigationLayout {
 
     RootNavigationLayout(language: .traditionalChinese)
         .environment(coordinator)
-        .onAppear {
-            coordinator.dataAvailabilityChanged()
-        }
 }
 
 #endif

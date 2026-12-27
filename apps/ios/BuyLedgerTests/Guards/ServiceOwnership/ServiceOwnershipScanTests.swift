@@ -46,7 +46,6 @@ struct ServiceOwnershipScanTests {
     }
 
     // spectra-scenario: app-layer-boundaries / A second database-backed service in a feature fails the scan / database-backed services per feature after this change
-    // spectra-scenario: app-layer-boundaries / The lookup kinds share one service
     /// 驗證正式原始碼中各功能的資料庫服務與規格「database-backed services per feature after this change」的對照表完全相同
     ///
     /// - Throws: 原始碼根目錄、宣告收集或檔案讀取失敗時丟出錯誤
@@ -63,14 +62,7 @@ struct ServiceOwnershipScanTests {
         let databaseServices = result.services.filter { $0.isDatabaseBacked && $0.owner != nil }
         let featureServices = Dictionary(grouping: databaseServices) { $0.owner ?? "" }
             .mapValues { $0.map(\.typeName).sorted() }
-        #expect(
-            featureServices == [
-                "App": ["PersistenceRecoveryService"],
-                "Campaigns": ["CampaignService"],
-                "Lookups": ["LookupService"],
-                "Orders": ["OrderService"],
-            ]
-        )
+        #expect(featureServices == ["App": ["PersistenceRecoveryService"]])
     }
 
     /// 驗證根目錄為不存在的路徑或檔案本身時，掃描丟出帶該路徑的 `sourceRootNotFound`，避免掃不到程式碼卻通過

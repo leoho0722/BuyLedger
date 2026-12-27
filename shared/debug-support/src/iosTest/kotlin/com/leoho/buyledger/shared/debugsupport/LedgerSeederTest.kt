@@ -32,7 +32,7 @@ import platform.Foundation.NSFileManager
 /** 把種子寫進共用資料庫的測試 */
 class LedgerSeederTest {
 
-    /** 驗證還沒有資料庫時建立它、寫入種子，並標記為已切換與今天已比對 */
+    /** 驗證還沒有資料庫時建立它、寫入種子，並標記為已切換 */
     @Test
     fun seed_還沒有資料庫_寫入種子並標記為已切換() = runTest {
         withSeededLedger {
@@ -48,9 +48,6 @@ class LedgerSeederTest {
                     MigrationMetaKey.IMPORT_COMPLETED_AT to now,
                     MigrationMetaKey.IMPORT_LAST_OUTCOME to "completed",
                     MigrationMetaKey.PRIMARY_SWITCHED_AT to now,
-                    MigrationMetaKey.SHADOW_STARTED_AT to now,
-                    MigrationMetaKey.SHADOW_LAST_CHECK_AT to now,
-                    MigrationMetaKey.SHADOW_LAST_CHECK_RESULT to "matched",
                 ),
                 state.values().valueOrFail(),
             )

@@ -3,17 +3,20 @@ package com.leoho.buyledger.shared.presentation.session
 import com.leoho.buyledger.shared.capabilities.AppLaunchPreparer
 import com.leoho.buyledger.shared.capabilities.BiometricAuthenticator
 import com.leoho.buyledger.shared.capabilities.PreferencesRepository
+import com.leoho.buyledger.shared.capabilities.TelemetryCollector
+import com.leoho.buyledger.shared.capabilities.TelemetryConsent
 import com.leoho.buyledger.shared.presentation.Effect
 import com.leoho.buyledger.shared.presentation.Next
 import com.leoho.buyledger.shared.presentation.Reducer
 import kotlinx.coroutines.flow.StateFlow
 
 /**
- * 啟動階段、App 鎖定與失敗寫入通知的邏輯
+ * 啟動階段、App 鎖定、介面語言、收集紀錄的同意與失敗寫入通知的邏輯
  *
  * @property preparer 平台的啟動準備
- * @property preferencesRepository 讀取 App 鎖定設定
+ * @property preferencesRepository 讀取保存的設定，並保存同意頁的選擇
  * @property authenticator 解鎖時的本機驗證
+ * @property telemetryCollector 平台收集紀錄的功能
  * @property lateFailureCounts 關閉後失敗、需要告知使用者的寫入總數
  * @property reloadFailedReads 讓之前讀取失敗的帳本查詢再讀一次
  */
@@ -21,6 +24,7 @@ internal class AppSessionReducer(
     private val preparer: AppLaunchPreparer,
     private val preferencesRepository: PreferencesRepository,
     private val authenticator: BiometricAuthenticator,
+    private val telemetryCollector: TelemetryCollector,
     private val lateFailureCounts: StateFlow<Long>,
     private val reloadFailedReads: () -> Unit,
 ) : Reducer<AppSessionState, AppSessionIntent, AppSessionOutput> {
@@ -30,6 +34,7 @@ internal class AppSessionReducer(
         preparer,
         preferencesRepository,
         authenticator,
+        telemetryCollector,
         lateFailureCounts,
         reloadFailedReads,
     )
@@ -40,7 +45,8 @@ internal class AppSessionReducer(
      * @return 依平台目前知道的啟動結果與保存的設定算出的狀態
      */
     override fun initialState(): AppSessionState {
-        val isProtected = preferencesRepository.current().isBiometricUnlockEnabled
+        val preferences = preferencesRepository.current()
+        val isProtected = preferences.isBiometricUnlockEnabled
         val state = AppSessionState(
             phase = LaunchPhase.Preparing(isUpdatingData = false),
             lock = AppLockState(
@@ -48,8 +54,11 @@ internal class AppSessionReducer(
                 isLocked = isProtected,
                 isAuthenticating = false,
                 hasFailedAuthentication = false,
+                isScreenLockMissing = false,
                 biometryKind = authenticator.biometryKind(),
             ),
+            language = preferences.language,
+            telemetryConsent = preferences.telemetryConsent,
             legacyData = null,
             lateFailureCount = lateFailureCounts.value,
         )
@@ -72,11 +81,14 @@ internal class AppSessionReducer(
             effects = listOf(
                 effects.observeLaunch(state.launchReadiness()),
                 effects.observeProtection(state.lock.isEnabled),
+                effects.observeLanguage(state.language),
+                effects.observeTelemetryConsent(state.telemetryConsent),
                 effects.observeLateFailures(state.lateFailureCount),
             ),
         )
         is AppSessionIntent.ScenePhaseChanged -> changeScenePhase(state, intent.phase)
         AppSessionIntent.UnlockRequested -> next(state.requestingUnlock())
+        is AppSessionIntent.TelemetryConsentChosen -> chooseTelemetryConsent(state, intent.isAllowed)
         is AppSessionIntent.ResolutionSelected -> next(state.selectingResolution(intent.code))
         AppSessionIntent.ResolutionConfirmed -> next(state.confirmingResolution())
         AppSessionIntent.ConfirmationDismissed -> Next(state.dismissingConfirmation())
@@ -85,6 +97,9 @@ internal class AppSessionReducer(
         is AppSessionIntent.LateFailureNoticeDismissed -> Next(dismissNotice(state, intent.shownCount))
         is ReadinessReceived -> Next(state.receivingReadiness(intent.readiness))
         is ProtectionChanged -> Next(state.changingProtection(intent.isEnabled))
+        is LanguageChanged -> Next(state.copy(language = intent.language))
+        is TelemetryConsentChanged -> Next(state.copy(telemetryConsent = intent.consent))
+        TelemetryConsentSaveFailed -> Next(state.copy(telemetryConsent = TelemetryConsent.UNDECIDED))
         is LateFailureCountChanged -> Next(state.copy(lateFailureCount = intent.count))
         is UnlockFinished -> next(state.finishingAuthentication(intent.result))
         is BiometryKindRead -> Next(state.copy(lock = state.lock.copy(biometryKind = intent.kind)))
@@ -110,6 +125,23 @@ internal class AppSessionReducer(
         val refresh = mutableListOf(effects.readBiometry())
         if (state.phase == LaunchPhase.DataAvailable) refresh += effects.reloadAfterFailures()
         return next(step, refresh)
+    }
+
+    /**
+     * 採用同意頁的選擇：畫面立刻離開同意頁，接著保存
+     *
+     * @param state 目前的狀態
+     * @param isAllowed 是否同意
+     * @return 新的狀態與寫入的副作用；已經選過時狀態不變
+     */
+    private fun chooseTelemetryConsent(
+        state: AppSessionState,
+        isAllowed: Boolean,
+    ): Next<AppSessionState, AppSessionIntent, AppSessionOutput> {
+        if (state.telemetryConsent != TelemetryConsent.UNDECIDED) return Next(state)
+
+        val consent = if (isAllowed) TelemetryConsent.GRANTED else TelemetryConsent.DENIED
+        return Next(state.copy(telemetryConsent = consent), effects = listOf(effects.saveTelemetryConsent(consent)))
     }
 
     /**

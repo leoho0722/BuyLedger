@@ -6,7 +6,7 @@ import com.leoho.buyledger.buildlogic.KotlinToken.Kind
  * 可以 opt in `@LedgerAssemblyApi` 的模組
  *
  * 它標示建立帳本連線、寫入器、repository 與 Store 執行環境的入口。只靠標註時，任何模組加一行 `@OptIn` 就能建立另一個
- * 寫入器，繞過寫回與排他區段。測試由 `buyledger.shared-module` 外掛整批 opt in，不受限制
+ * 寫入器，繞過帳本唯一的提交佇列。測試由 `buyledger.shared-module` 外掛整批 opt in，不受限制
  */
 internal object AssemblyApiUsers {
 

@@ -43,7 +43,7 @@ struct QuoteStoreBridgeTests {
     func makeQuoteStore_寫入自動帶入的費用_算出售價與明細() async throws {
         try await SharedLedgerTestSupport.withLedger { @MainActor environment in
             // Given
-            _ = try await SharedLookupTestAccess(environment: environment).service.addFeeItem(
+            try await SharedLookupTestAccess(environment: environment).putFeeItem(
                 .fixture(
                     name: "包材費",
                     calculation: .fixedAmount,

@@ -158,13 +158,6 @@ extension OrderRecord {
 
 extension OrderRecord {
 
-    /// 以領域費用快照取代持久化清單
-    ///
-    /// - Parameter entries: 要寫入的領域費用快照
-    func replaceFeeEntries(with entries: [OrderFeeEntry]) {
-        feeEntries = entries.map(Self.persistedFeeEntry)
-    }
-
     /// 將 SwiftData 記錄轉回領域型別
     ///
     /// - Parameter includingPhotos: 是否包含照片；清單傳 false，單筆傳 true
@@ -211,33 +204,6 @@ extension OrderRecord {
             mergedSourceIDs: mergedSourceIDs,
             feeEntries: resolvedFeeEntries
         )
-    }
-
-    /// 將領域型別的內容套用到本記錄 (用於更新意圖的寫入流程)
-    ///
-    /// - Parameter order: 來源 ``LedgerOrder``
-    func apply(_ order: LedgerOrder) {
-        self.customer = order.customer
-        self.status = order.status
-        self.currency = order.currency.rawValue
-        self.date = order.date
-        self.items = order.items
-        self.itemCost = order.itemCost
-        self.domesticShipping = order.domesticShipping
-        self.internationalShipping = order.internationalShipping
-        self.foreignDomesticShipping = order.foreignDomesticShipping
-        self.chargedAmount = order.chargedAmount
-        self.cardlessDeductionAmount = order.cardlessDeductionAmount
-        self.cardlessSupplementAmount = order.cardlessSupplementAmount
-        self.orderSource = order.orderSource
-        self.categories = order.categories
-        self.paymentMethod = order.paymentMethod
-        self.notes = order.notes
-        self.reconciliationStatus = order.reconciliationStatus
-        self.campaignNames = order.campaignNames
-        self.paymentReceiptStatus = order.paymentReceiptStatus.rawValue
-        self.mergedSourceIDs = order.mergedSourceIDs
-        self.feeEntries = order.feeEntries.map(Self.persistedFeeEntry)
     }
 }
 

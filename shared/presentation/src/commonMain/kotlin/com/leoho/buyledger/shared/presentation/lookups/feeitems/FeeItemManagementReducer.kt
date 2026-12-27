@@ -15,6 +15,8 @@ import com.leoho.buyledger.shared.presentation.Next
 import com.leoho.buyledger.shared.presentation.Reducer
 import com.leoho.buyledger.shared.presentation.faultCode
 import com.leoho.buyledger.shared.presentation.lookups.LookupFormProblem
+import com.leoho.buyledger.shared.presentation.lookups.LookupNotice
+import com.leoho.buyledger.shared.presentation.lookups.conflictProblem
 import com.leoho.buyledger.shared.presentation.lookups.fetchCurrentCatalog
 import com.leoho.buyledger.shared.presentation.observeLookupCatalog
 import com.leoho.buyledger.shared.presentation.reloadLedger
@@ -62,12 +64,10 @@ internal class FeeItemManagementReducer(
     /**
      * 還沒讀到主檔的狀態
      *
-     * @return 空清單，沒有表單、確認與通知
+     * @return 載入中，沒有表單、確認與通知
      */
     override fun initialState(): FeeItemManagementState = FeeItemManagementState(
-        items = emptyList(),
-        hasLoaded = false,
-        hasLoadFailed = false,
+        content = FeeItemManagementContent.Loading,
         form = null,
         deletionCandidate = null,
         notice = null,
@@ -86,17 +86,17 @@ internal class FeeItemManagementReducer(
     ): Next<FeeItemManagementState, FeeItemManagementIntent, FeeItemManagementOutput> = when (intent) {
         Started -> Next(state, effects = listOf(observeCatalog()))
         is CatalogReceived -> Next(state.receiving(intent.result, nameCollator))
-        CatalogLoadFailed -> Next(state.copy(hasLoadFailed = true))
+        CatalogLoadFailed -> Next(state.receivingFailure())
         FeeItemManagementIntent.RetryRequested -> Next(state, effects = listOf(reloadCatalog()))
-        FeeItemManagementIntent.AddButtonTapped -> openAdding(state)
-        is FeeItemManagementIntent.EditButtonTapped -> loadForEditing(state, intent.name)
+        FeeItemManagementIntent.AddTapped -> openAdding(state)
+        is FeeItemManagementIntent.EditTapped -> loadForEditing(state, intent.name)
         is EditCatalogReceived -> Next(state.opening(intent.name, intent.result))
-        EditLoadFailed -> Next(if (state.canPresent) state.noticing(FeeItemNotice.CANNOT_OPEN) else state)
-        is FeeItemManagementIntent.DeleteButtonTapped -> confirmDeletion(state, intent.name)
-        FeeItemManagementIntent.DeletionConfirmed -> delete(state)
-        FeeItemManagementIntent.DeletionCancelled -> Next(state.copy(deletionCandidate = null))
-        DeletionSucceeded -> Next(state)
-        DeletionFailed -> Next(state.noticing(FeeItemNotice.DELETE_FAILED))
+        EditLoadFailed -> Next(if (state.canPresent) state.noticing(LookupNotice.OPEN_FAILED) else state)
+        is FeeItemManagementIntent.DeleteTapped -> confirmDeletion(state, intent.name)
+        FeeItemManagementIntent.DeleteConfirmed -> delete(state)
+        FeeItemManagementIntent.DeleteCancelled -> Next(state.copy(deletionCandidate = null))
+        DeleteSucceeded -> Next(state)
+        DeleteFailed -> Next(state.noticing(LookupNotice.DELETE_FAILED))
         FeeItemManagementIntent.NoticeDismissed -> Next(state.copy(notice = null))
         is FeeItemManagementIntent.NameChanged -> Next(state.editingForm { copy(name = intent.name) })
         is FeeItemManagementIntent.CalculationSelected ->
@@ -106,18 +106,18 @@ internal class FeeItemManagementReducer(
         is FeeItemManagementIntent.ValueChanged -> Next(state.typingValue(intent.value))
         is FeeItemManagementIntent.AppliesToNewOrdersChanged ->
             Next(state.editingForm { copy(appliesToNewOrders = intent.isOn) })
-        FeeItemManagementIntent.SaveButtonTapped -> submit(state)
+        FeeItemManagementIntent.SaveTapped -> submit(state)
         FeeItemManagementIntent.MergeKeepingExistingConfirmed ->
             merge(state, FeeItemCollisionPolicy.MERGE_KEEPING_EXISTING)
         FeeItemManagementIntent.MergeUsingEditedConfirmed -> merge(state, FeeItemCollisionPolicy.MERGE_USING_EDITED)
         FeeItemManagementIntent.MergeCancelled ->
             Next(state.updatingForm { copy(isMergeConfirmationPresented = false) })
-        FeeItemManagementIntent.CancelButtonTapped -> cancel(state)
+        FeeItemManagementIntent.CancelTapped -> cancel(state)
         FeeItemManagementIntent.DiscardConfirmed ->
-            if (state.form?.isDiscardConfirmationPresented == true) close(state) else Next(state)
+            if (state.openForm?.isDiscardConfirmationPresented == true) close(state) else Next(state)
         FeeItemManagementIntent.DiscardCancelled ->
             Next(state.updatingForm { copy(isDiscardConfirmationPresented = false) })
-        FeeItemManagementIntent.LatestContentRequested -> loadLatest(state)
+        FeeItemManagementIntent.LoadLatestTapped -> loadLatest(state)
         is LatestCatalogReceived -> Next(state.replacingBase(intent.name, intent.result))
         is LatestLoadFailed -> Next(
             state.updatingForm {
@@ -125,9 +125,8 @@ internal class FeeItemManagementReducer(
             },
         )
         SaveSucceeded -> Next(state.finishingSave { null })
-        SaveFailed -> Next(state.finishingSave { copy(isSaving = false, problem = LookupFormProblem.SAVE_FAILED) })
+        is SaveFailed -> Next(state.finishingSave { copy(isSaving = false, problem = intent.problem) })
         is SaveRejected -> Next(state.finishingSave { copy(isSaving = false, rejection = intent.rejection) })
-        is SaveConflicted -> Next(state.finishingSave { conflicted(intent.isRemoved) })
     }
 
     /**
@@ -166,7 +165,7 @@ internal class FeeItemManagementReducer(
     ): Next<FeeItemManagementState, FeeItemManagementIntent, FeeItemManagementOutput> =
         if (state.canPresent) {
             Next(
-                state.copy(form = addingFeeItemForm(state.catalog)),
+                state.withForm(addingFeeItemForm(state.catalog)),
                 effects = listOf(Effect.Cancel(FeeItemEffectKey.LOAD_FORM)),
             )
         } else {
@@ -224,11 +223,11 @@ internal class FeeItemManagementReducer(
         val name = state.deletionCandidate ?: return Next(state)
         val write = Effect.Commit<FeeItemManagementIntent>(
             key = FeeItemEffectKey.DELETE,
-            failureIntent = DeletionFailed,
+            failureIntent = DeleteFailed,
         ) {
             when (val result = edits.removeFeeItem(name)) {
-                is PersistenceResult.Success -> CommitResult.Completed(DeletionSucceeded)
-                is PersistenceResult.Failure -> CommitResult.Failed(DeletionFailed, result.failure.faultCode)
+                is PersistenceResult.Success -> CommitResult.Completed(DeleteSucceeded)
+                is PersistenceResult.Failure -> CommitResult.Failed(DeleteFailed, result.failure.faultCode)
             }
         }
         return Next(state.copy(deletionCandidate = null), effects = listOf(write))
@@ -243,10 +242,10 @@ internal class FeeItemManagementReducer(
     private fun submit(
         state: FeeItemManagementState,
     ): Next<FeeItemManagementState, FeeItemManagementIntent, FeeItemManagementOutput> {
-        val form = state.form?.takeIf { it.canSubmit }?.copy(rejection = null, problem = null) ?: return Next(state)
+        val form = state.openForm?.takeIf { it.canSubmit }?.copy(rejection = null, problem = null) ?: return Next(state)
         return when (val submission = form.submission(nameCollator)) {
-            is FeeItemSubmission.Reject -> Next(state.copy(form = form.copy(rejection = submission.rejection)))
-            FeeItemSubmission.ConfirmMerge -> Next(state.copy(form = form.copy(isMergeConfirmationPresented = true)))
+            is FeeItemSubmission.Reject -> Next(state.withForm(form.copy(rejection = submission.rejection)))
+            FeeItemSubmission.ConfirmMerge -> Next(state.withForm(form.copy(isMergeConfirmationPresented = true)))
             is FeeItemSubmission.Add -> save(state, form) { edits.addFeeItem(submission.feeItem) }
             is FeeItemSubmission.Update -> save(state, form) {
                 edits.updateFeeItem(submission.base, submission.edited, FeeItemCollisionPolicy.REFUSE)
@@ -265,7 +264,7 @@ internal class FeeItemManagementReducer(
         state: FeeItemManagementState,
         policy: FeeItemCollisionPolicy,
     ): Next<FeeItemManagementState, FeeItemManagementIntent, FeeItemManagementOutput> {
-        val form = state.form?.takeIf { it.isMergeConfirmationPresented } ?: return Next(state)
+        val form = state.openForm?.takeIf { it.isMergeConfirmationPresented } ?: return Next(state)
         val base = form.base ?: return Next(state)
         val edited = form.candidate()
         return save(state, form.copy(isMergeConfirmationPresented = false)) {
@@ -286,11 +285,14 @@ internal class FeeItemManagementReducer(
         form: FeeItemForm,
         write: suspend () -> PersistenceResult<FeeItemWriteOutcome>,
     ): Next<FeeItemManagementState, FeeItemManagementIntent, FeeItemManagementOutput> {
-        val commit = Effect.Commit<FeeItemManagementIntent>(key = FeeItemEffectKey.SAVE, failureIntent = SaveFailed) {
+        val commit = Effect.Commit<FeeItemManagementIntent>(
+            key = FeeItemEffectKey.SAVE,
+            failureIntent = SaveFailed(LookupFormProblem.SAVE_FAILED),
+        ) {
             commitResult(write())
         }
         return Next(
-            state.copy(form = form.copy(isSaving = true, isDiscardConfirmationPresented = false)),
+            state.withForm(form.copy(isSaving = true, isDiscardConfirmationPresented = false)),
             effects = listOf(commit),
         )
     }
@@ -304,13 +306,16 @@ internal class FeeItemManagementReducer(
     private fun commitResult(
         result: PersistenceResult<FeeItemWriteOutcome>,
     ): CommitResult<FeeItemManagementIntent> = when (result) {
-        is PersistenceResult.Failure -> CommitResult.Failed(SaveFailed, result.failure.faultCode)
+        is PersistenceResult.Failure ->
+            CommitResult.Failed(SaveFailed(LookupFormProblem.SAVE_FAILED), result.failure.faultCode)
         is PersistenceResult.Success -> when (val outcome = result.value) {
             is FeeItemWriteOutcome.Written -> CommitResult.Completed(SaveSucceeded)
             is FeeItemWriteOutcome.Rejected ->
                 CommitResult.Failed(SaveRejected(outcome.rejection.toFormRejection()), FEE_ITEM_REJECTED_CODE)
-            is FeeItemWriteOutcome.Conflict ->
-                CommitResult.Failed(SaveConflicted(isRemoved = outcome.current == null), FEE_ITEM_CONFLICT_CODE)
+            is FeeItemWriteOutcome.Conflict -> CommitResult.Failed(
+                SaveFailed(conflictProblem(isRemoved = outcome.current == null)),
+                FEE_ITEM_CONFLICT_CODE,
+            )
         }
     }
 
@@ -323,10 +328,10 @@ internal class FeeItemManagementReducer(
     private fun cancel(
         state: FeeItemManagementState,
     ): Next<FeeItemManagementState, FeeItemManagementIntent, FeeItemManagementOutput> {
-        val form = state.form?.takeIf { !it.isSaving } ?: return Next(state)
+        val form = state.openForm?.takeIf { !it.isSaving } ?: return Next(state)
         if (!form.hasUnsavedChanges) return close(state)
         return Next(
-            state.copy(form = form.copy(isDiscardConfirmationPresented = true)),
+            state.withForm(form.copy(isDiscardConfirmationPresented = true)),
             effects = listOf(Effect.Cancel(FeeItemEffectKey.LOAD_FORM)),
         )
     }
@@ -351,7 +356,7 @@ internal class FeeItemManagementReducer(
     private fun loadLatest(
         state: FeeItemManagementState,
     ): Next<FeeItemManagementState, FeeItemManagementIntent, FeeItemManagementOutput> {
-        val form = state.form?.takeIf { it.isReloadable } ?: return Next(state)
+        val form = state.openForm?.takeIf { it.isReloadable } ?: return Next(state)
         val name = form.originalName ?: return Next(state)
         val load = Effect.Run<FeeItemManagementIntent>(
             key = FeeItemEffectKey.LOAD_FORM,
@@ -361,6 +366,6 @@ internal class FeeItemManagementReducer(
             emit(LatestCatalogReceived(name, fetchCurrentCatalog(edits, listOf(LookupCatalogKind.FEE_ITEM))))
         }
         val reloading = form.copy(problem = LookupFormProblem.CHANGED_ELSEWHERE)
-        return Next(state.copy(form = reloading), effects = listOf(load))
+        return Next(state.withForm(reloading), effects = listOf(load))
     }
 }

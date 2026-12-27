@@ -10,6 +10,7 @@ import com.leoho.buyledger.shared.presentation.CommitResult
 import com.leoho.buyledger.shared.presentation.Effect
 import com.leoho.buyledger.shared.presentation.faultCode
 import com.leoho.buyledger.shared.presentation.lookups.LookupFormProblem
+import com.leoho.buyledger.shared.presentation.lookups.conflictProblem
 
 /**
  * 新增付款方式的寫入
@@ -102,12 +103,10 @@ private suspend fun LookupEdits.writeEdit(
             if (conflict == null) {
                 CommitResult.Completed(SaveSucceeded)
             } else {
-                val problem = if (conflict.current == null) {
-                    LookupFormProblem.REMOVED_ELSEWHERE
-                } else {
-                    LookupFormProblem.CHANGED_ELSEWHERE
-                }
-                CommitResult.Failed(SaveFailed(problem), "PaymentMethodEditConflict")
+                CommitResult.Failed(
+                    SaveFailed(conflictProblem(isRemoved = conflict.current == null)),
+                    "PaymentMethodEditConflict",
+                )
             }
         }
     }

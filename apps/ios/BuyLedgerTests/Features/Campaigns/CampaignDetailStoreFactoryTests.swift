@@ -27,7 +27,7 @@ struct CampaignDetailStoreFactoryTests {
         try await SharedLedgerTestSupport.withLedger { @MainActor environment in
             // Given
             try await seed(environment)
-            let handle = CampaignDetailStoreFactory(environment: environment).make(
+            let handle = CampaignDetailStoreFactory.live(environment: environment).make(
                 CampaignDetailStoreFactory.Request(campaignID: "C1", isShowingUnpaidOnly: true)
             )
             let initial = handle.host.viewState
@@ -56,11 +56,11 @@ struct CampaignDetailStoreFactoryTests {
         try await SharedLedgerTestSupport.withLedger { @MainActor environment in
             // Given
             try await seed(environment)
-            let handle = CampaignDetailStoreFactory(environment: environment).make(
+            let handle = CampaignDetailStoreFactory.live(environment: environment).make(
                 CampaignDetailStoreFactory.Request(campaignID: "C1", isShowingUnpaidOnly: false)
             )
             await handle.host.waitUntil { $0.content != .loading }
-            let service = makeOrderService(environment)
+            let access = makeOrderAccess(environment)
 
             // When
             handle.host.send(Intent.ReceiptToggleTapped(orderId: "PENDING"))
@@ -72,7 +72,7 @@ struct CampaignDetailStoreFactoryTests {
             }
 
             // Then
-            let orders = try await service.fetchOrders()
+            let orders = try await access.fetchOrders()
             let statuses = Dictionary(
                 uniqueKeysWithValues: orders.map { ($0.id, $0.paymentReceiptStatus) }
             )
@@ -91,14 +91,14 @@ struct CampaignDetailStoreFactoryTests {
         try await SharedLedgerTestSupport.withLedger { @MainActor environment in
             // Given
             try await seed(environment)
-            let handle = CampaignDetailStoreFactory(environment: environment).make(
+            let handle = CampaignDetailStoreFactory.live(environment: environment).make(
                 CampaignDetailStoreFactory.Request(campaignID: "C1", isShowingUnpaidOnly: false)
             )
             await handle.host.waitUntil { $0.content != .loading }
 
             // When
-            let service = SharedCampaignTestAccess(environment: environment).service
-            _ = try await service.removeCampaign("C1", "四月韓國團")
+            let access = SharedCampaignTestAccess(environment: environment)
+            try await access.removeCampaign("C1")
             let outputs = await handle.host.waitForOutputs()
 
             // Then
@@ -116,7 +116,7 @@ struct CampaignDetailStoreFactoryTests {
         try await SharedLedgerTestSupport.withLedger { @MainActor environment in
             // Given
             try await seed(environment)
-            let handle = CampaignDetailStoreFactory(environment: environment).make(
+            let handle = CampaignDetailStoreFactory.live(environment: environment).make(
                 CampaignDetailStoreFactory.Request(campaignID: "C1", isShowingUnpaidOnly: false)
             )
             await handle.host.waitUntil { $0.content != .loading }
@@ -128,7 +128,7 @@ struct CampaignDetailStoreFactoryTests {
             await handle.host.waitUntil { loadedContent(of: $0)?.isSettled == true }
 
             // Then
-            let campaigns = try await SharedCampaignTestAccess(environment: environment).service
+            let campaigns = try await SharedCampaignTestAccess(environment: environment)
                 .fetchCampaigns()
             #expect(confirmation == .settlement(campaignName: "四月韓國團"))
             #expect(campaigns.map(\.settledDate) == [Date(timeIntervalSince1970: 1_700_000_000)])
@@ -146,19 +146,19 @@ struct CampaignDetailStoreFactoryTests {
     func make_訂單全部取消或已合併_筆數與比例是零() async throws {
         try await SharedLedgerTestSupport.withLedger { @MainActor environment in
             // Given
-            try await SharedCampaignTestAccess(environment: environment).service.saveCampaign(
+            try await SharedCampaignTestAccess(environment: environment).putCampaign(
                 .fixture(id: "C1", name: "四月韓國團")
             )
-            let orders = makeOrderService(environment)
-            try await orders.upsertOrder(
+            let orders = makeOrderAccess(environment)
+            try await orders.putOrder(
                 .fixture(id: "CANCELLED", status: .cancelled, campaignNames: ["四月韓國團"])
             )
-            try await orders.upsertOrder(
+            try await orders.putOrder(
                 .fixture(id: "MERGED", status: .merged, campaignNames: ["四月韓國團"])
             )
 
             // When
-            let handle = CampaignDetailStoreFactory(environment: environment).make(
+            let handle = CampaignDetailStoreFactory.live(environment: environment).make(
                 CampaignDetailStoreFactory.Request(campaignID: "C1", isShowingUnpaidOnly: false)
             )
             await handle.host.waitUntil { $0.content != .loading }
@@ -208,12 +208,12 @@ private extension CampaignDetailStoreFactoryTests {
     /// - Parameter environment: 共用物件
     /// - Throws: 寫入失敗時丟出錯誤
     func seed(_ environment: KotlinReference<SharedEnvironment>) async throws {
-        let campaigns = SharedCampaignTestAccess(environment: environment).service
-        try await campaigns.saveCampaign(
+        let campaigns = SharedCampaignTestAccess(environment: environment)
+        try await campaigns.putCampaign(
             .fixture(id: "C1", name: "四月韓國團", status: .closed)
         )
-        let orders = makeOrderService(environment)
-        try await orders.upsertOrder(
+        let orders = makeOrderAccess(environment)
+        try await orders.putOrder(
             .fixture(
                 id: "PENDING",
                 customer: LedgerCustomer(name: "陳美惠", initials: "陳", tier: .regular),
@@ -221,7 +221,7 @@ private extension CampaignDetailStoreFactoryTests {
                 paymentReceiptStatus: .pending
             )
         )
-        try await orders.upsertOrder(
+        try await orders.putOrder(
             .fixture(
                 id: "RECEIVED",
                 customer: LedgerCustomer(name: "林書宇", initials: "林", tier: .regular),
@@ -231,12 +231,14 @@ private extension CampaignDetailStoreFactoryTests {
         )
     }
 
-    /// 建立讀寫同一個共用資料庫的訂單 Service
+    /// 建立同一個共用資料庫的訂單讀寫
     ///
     /// - Parameter environment: 共用物件
-    /// - Returns: 訂單 Service
-    func makeOrderService(_ environment: KotlinReference<SharedEnvironment>) -> OrderService {
-        SharedOrderTestAccess(environment: environment, makeUUID: { UUID() }).service
+    /// - Returns: 訂單的讀寫
+    func makeOrderAccess(
+        _ environment: KotlinReference<SharedEnvironment>
+    ) -> SharedOrderTestAccess {
+        SharedOrderTestAccess(environment: environment, makeUUID: { UUID() })
     }
 
     /// 取得已讀到的詳情內容

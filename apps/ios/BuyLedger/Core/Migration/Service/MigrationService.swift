@@ -19,7 +19,7 @@ struct MigrationService: Sendable {
     /// 取得狀態的串流，先收到目前的狀態，之後每次改變收到一次
     var statuses: Statuses
 
-    /// 等到進行中的寫入、重做與遷移工作都結束
+    /// 等到遷移工作都結束
     var waitUntilIdle: WaitUntilIdle
 }
 

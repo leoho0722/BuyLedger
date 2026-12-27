@@ -8,9 +8,9 @@
 import Foundation
 import OSLog
 
-/// 切換：匯入並確認兩邊相同之後，改以共用資料庫為主
+/// 切換：匯入並確認兩邊相同之後，改以共用資料庫為主，SwiftData 就此退役
 ///
-/// 狀態檔改寫之前中斷時，下次啟動重跑；沒有切換時只寫 SwiftData，執行期間兩個資料庫都不可以有其他寫入
+/// 狀態檔改寫之前中斷時，下次啟動重跑；執行期間兩個資料庫都不可以有其他寫入，所以只在主內容出現之前執行
 struct SwitchProcedure: Sendable {
 
     // MARK: - Properties
@@ -23,9 +23,6 @@ struct SwitchProcedure: Sendable {
 
     /// 切換之後不用再保留的共用資料庫
     let preparer: LedgerPreparer
-
-    /// 切換之後要結清的寫入序號
-    let coordinator: LedgerWriteCoordinator
 
     /// 把 SwiftData 匯入共用資料庫的方式
     let importer: LegacyStoreImporter
@@ -66,39 +63,37 @@ extension SwitchProcedure {
     }
 }
 
-private extension SwitchProcedure {
-
-    /// 一次比對的結果
-    struct ComparedStores {
-
-        /// 比對的結果
-        let result: LedgerComparisonResult
-
-        /// 快照包含到哪一筆寫入
-        let baseline: Int64
-    }
-}
-
 // MARK: - Internal Method
 
 extension SwitchProcedure {
 
     /// 執行一次切換；沒有完成時狀態檔仍以 SwiftData 為主
     ///
-    /// - Parameter access: 共用資料庫的開啟與讀取結果
+    /// - Parameters:
+    ///   - access: 共用資料庫的開啟與讀取結果
+    ///   - extent: SwiftData 的資料截至什麼時候；已經退役又再匯入時不是現在
+    ///   - canRebuild: 兩邊不同時是否可以清空匯入過的共用資料庫再匯入；它可能有只存在那裡的訂單時為 `false`
     /// - Returns: 切換的結果
-    func run(from access: SharedLedgerAccess) async -> Outcome {
+    func run(
+        from access: SharedLedgerAccess,
+        legacyData extent: LegacyDataExtent = .upToSwitch,
+        canRebuild: Bool = true
+    ) async -> Outcome {
         let startTime = now()
         var recordCounts: [DatasetEntity: Int] = [:]
         var failure: SwitchFailure?
         do throws(SwitchFailure) {
-            try await switchStores(from: access, counting: &recordCounts)
+            try await switchStores(
+                from: access,
+                legacyData: extent,
+                canRebuild: canRebuild,
+                counting: &recordCounts
+            )
         } catch {
             failure = error
         }
 
         if let failure {
-            await coordinator.stop()
             await ledger.recordIssue(MigrationIssue(.primarySwitchAborted, detail: failure.code))
         }
         clearUnfinishedImports()
@@ -143,10 +138,14 @@ private extension SwitchProcedure {
     ///
     /// - Parameters:
     ///   - access: 共用資料庫的開啟與讀取結果
+    ///   - extent: SwiftData 的資料截至什麼時候
+    ///   - canRebuild: 是否可以清空匯入過的共用資料庫再匯入
     ///   - recordCounts: 讀出的每一種紀錄的筆數
     /// - Throws: 沒有切換時丟出原因
     func switchStores(
         from access: SharedLedgerAccess,
+        legacyData extent: LegacyDataExtent,
+        canRebuild: Bool,
         counting recordCounts: inout [DatasetEntity: Int]
     ) async throws(SwitchFailure) {
         do throws(MigrationStateError) {
@@ -158,36 +157,43 @@ private extension SwitchProcedure {
         }
 
         var hasRebuilt = false
-        if isImportNeeded(for: access) {
+        if isImportNeeded(for: access, canRebuild: canRebuild) {
             try await importLegacyStore()
             // 匯入過的帳本清空再匯入就是一次重建
             hasRebuilt = access.status?.importCompletedAt != nil
         }
-        let stores = try await matchStores(canRebuild: !hasRebuilt, counting: &recordCounts)
+        let result = try await matchStores(
+            canRebuild: canRebuild && !hasRebuilt,
+            counting: &recordCounts
+        )
         try await copyCurrencyCache()
 
-        let switchedAt: EpochMilliseconds
         do throws(MigrationStateError) {
-            switchedAt = try await recorder.record()
+            try await recorder.recordSwitch(legacyData: extent)
         } catch {
             logStateFailure(error)
             throw .stateFileNotWritten
         }
         // 已經切換；以下的紀錄寫不進去時，由下次啟動依狀態檔補寫
-        _ = await ledger.recordSwitch(at: switchedAt, checksum: stores.result.legacyChecksum)
-        await coordinator.resume(settlingThrough: stores.baseline)
+        await recorder.copyToLedger(checksum: result.legacyChecksum)
         preparer.setKeepsLedgerOnRebuild(false)
     }
 
     /// 要不要先匯入才能比對
     ///
-    /// - Parameter access: 共用資料庫的開啟與讀取結果
-    /// - Returns: 沒有匯入過，或之前發現不同卻還沒重建時為 `true`；中止過時先比對，來源有改變才重建
-    func isImportNeeded(for access: SharedLedgerAccess) -> Bool {
-        guard let status = access.status, status.importCompletedAt != nil else {
+    /// - Parameters:
+    ///   - access: 共用資料庫的開啟與讀取結果
+    ///   - canRebuild: 是否可以清空匯入過的共用資料庫再匯入
+    /// - Returns: 沒有匯入過，或之前發現不同卻還沒重建時為 `true`；中止過時先比對，來源有改變才重建；
+    ///   讀不到共用資料庫時，可以清空才匯入
+    func isImportNeeded(for access: SharedLedgerAccess, canRebuild: Bool) -> Bool {
+        guard let status = access.status else {
+            return canRebuild
+        }
+        guard status.importCompletedAt != nil else {
             return true
         }
-        return !status.isImported && lastAttemptChecksum == nil
+        return canRebuild && !status.isImported && lastAttemptChecksum == nil
     }
 
     /// 匯入一次
@@ -220,62 +226,61 @@ private extension SwitchProcedure {
     /// 確認兩邊相同；資料不同時重建一次再比對
     ///
     /// - Parameters:
-    ///   - canRebuild: 這次切換是否還沒重建過
+    ///   - canRebuild: 是否可以重建，而且這次切換還沒重建過
     ///   - recordCounts: 讀出的每一種紀錄的筆數
     /// - Returns: 兩邊相同的那次比對
     /// - Throws: 讀取或記錄失敗，或仍然不同時丟出原因
     func matchStores(
         canRebuild: Bool,
         counting recordCounts: inout [DatasetEntity: Int]
-    ) async throws(SwitchFailure) -> ComparedStores {
-        var stores = try await compareStores(counting: &recordCounts)
-        if canRebuild, stores.result.outcome.isDataDifferent {
+    ) async throws(SwitchFailure) -> LedgerComparisonResult {
+        var result = try await compareStores(counting: &recordCounts)
+        if canRebuild, result.outcome == .mismatched {
             // 來源和上次中止時相同，重建只會得到同樣的結果
-            guard stores.result.legacyChecksum != lastAttemptChecksum else {
+            guard result.legacyChecksum != lastAttemptChecksum else {
                 throw .notEqual
             }
             try await importLegacyStore()
-            stores = try await compareStores(counting: &recordCounts)
+            result = try await compareStores(counting: &recordCounts)
         }
-        guard !stores.result.outcome.isDataDifferent else {
-            recordAttempt(sourceChecksum: stores.result.legacyChecksum)
-            throw .notEqual
-        }
-        // 只剩之前寫入的疑點時沒有問題紀錄，這次已經確認兩邊相同
-        guard stores.result.issues.isEmpty else {
+        switch result.outcome {
+        case .matched:
+            return result
+
+        case .resultMismatched:
             throw .resultsNotEqual
+
+        case .mismatched:
+            recordAttempt(sourceChecksum: result.legacyChecksum)
+            throw .notEqual
+
+        case .legacyStoreEmpty:
+            throw .legacyStoreEmpty
         }
-        return stores
     }
 
     /// 讀過每張照片的內容，比對兩個資料庫一次並記下結果
     ///
     /// - Parameter recordCounts: 讀出的每一種紀錄的筆數
     /// - Returns: 比對的結果
-    /// - Throws: 讀不出 SwiftData、它沒有訂單或記不下結果時丟出原因
+    /// - Throws: 讀不出 SwiftData 或記不下結果時丟出原因
     func compareStores(
         counting recordCounts: inout [DatasetEntity: Int]
-    ) async throws(SwitchFailure) -> ComparedStores {
-        let stores: ComparedStores
+    ) async throws(SwitchFailure) -> LedgerComparisonResult {
+        let result: LedgerComparisonResult
         do throws(PersistenceError) {
-            let snapshot = try await comparison.takeSnapshot()
-            recordCounts = snapshot.content.ledger.recordCounts
-            stores = ComparedStores(
-                result: try await comparison.compare(snapshot, photoCheck: .content),
-                baseline: snapshot.baseline
-            )
+            let baseline = try await comparison.takeSnapshot()
+            recordCounts = baseline.ledger.recordCounts
+            result = try await comparison.compare(baseline)
         } catch {
             AppLogger.persistence.error("切換時讀不出 SwiftData：\(String(describing: error))")
             throw .legacyStoreUnreadable
         }
 
-        guard await ledger.recordComparison(stores.result) else {
+        guard await ledger.recordComparison(result) else {
             throw .comparisonNotRecorded
         }
-        guard stores.result.outcome != .legacyStoreEmpty else {
-            throw .legacyStoreEmpty
-        }
-        return stores
+        return result
     }
 
     /// 記下中止當時的來源，寫不進去時下次啟動會再重建一次

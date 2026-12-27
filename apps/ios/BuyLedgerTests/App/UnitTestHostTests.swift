@@ -38,16 +38,15 @@ struct UnitTestHostTests {
     @Test("單元測試中的啟動設定不呼叫任何服務")
     func configure_單元測試執行_不呼叫任何服務() {
         // Given
-        let status = PersistenceContainer.Status.degraded(reason: "測試用的原因")
+        let signal = LaunchConfigurationSignal()
 
         // When
         AppLaunchConfigurator.configure(
             mode: .current,
+            telemetryConsent: .granted,
             firebaseSetupClient: .unset,
             telemetryService: .unset,
-            crashDiagnosticsClient: .unset,
-            persistenceStatus: status,
-            signal: LaunchConfigurationSignal()
+            signal: signal
         )
 
         // Then
@@ -63,10 +62,9 @@ struct UnitTestHostTests {
         // When
         AppLaunchConfigurator.configure(
             mode: .current,
+            telemetryConsent: .granted,
             firebaseSetupClient: .unset,
             telemetryService: .unset,
-            crashDiagnosticsClient: .unset,
-            persistenceStatus: .healthy,
             signal: signal
         )
 

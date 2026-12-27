@@ -86,7 +86,7 @@ final class BLUITestLedgerWriteFault: KotlinBase, SharedDebugSupport.LedgerWrite
             categoryAdditionSignal.yield(())
             categoryAdditionSignal.finish()
             // 延後新增的回覆，讓刪除在新增表單還開著時先失敗
-            try? await sleep(.seconds(6)) // 失敗可忽略，因為取消延遲後仍回覆寫入失敗
+            try? await sleep(.seconds(10)) // 失敗可忽略，因為取消延遲後仍回覆寫入失敗
             return true
 
         case .CATEGORY_REMOVAL:

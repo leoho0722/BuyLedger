@@ -5,27 +5,28 @@
 //  Created by Leo Ho on 2026/5/2.
 //
 
+import Foundation
 import OSLog
 import SwiftData
 
-/// 建立 BuyLedger 的 `ModelContainer`，並記錄啟動時本機資料庫是否開得起來
+/// 建立 BuyLedger 的 `ModelContainer`，並記錄本機資料庫是否開得起來
 enum PersistenceContainer {}
 
 // MARK: - Nested Types
 
 extension PersistenceContainer {
 
-    /// App 持久層啟動結果
+    /// 開啟磁碟上資料庫的結果
     struct Bootstrap: Sendable {
 
-        /// 可供 SwiftData 使用的 `ModelContainer`；啟動狀態為 `degraded` 時是空的記憶體資料庫
+        /// 可供 SwiftData 使用的 `ModelContainer`；狀態為 `degraded` 時是空的記憶體資料庫
         let container: ModelContainer
 
-        /// 本機資料庫的開啟結果，決定能否呈現正常介面
+        /// 本機資料庫開不開得起來，決定能不能匯入
         let status: Status
     }
 
-    /// App 持久層啟動狀態
+    /// 磁碟上的資料庫開不開得起來
     enum Status: Equatable, Sendable {
 
         /// 本機資料庫正常開啟
@@ -88,6 +89,16 @@ extension PersistenceContainer {
     }
 }
 
+// MARK: - Computed Properties
+
+extension PersistenceContainer {
+
+    /// 正式資料庫的檔案位置；檔案不在代表裝置上沒有 SwiftData 的資料
+    static var storeURL: URL {
+        .applicationSupportDirectory.appending(path: "BuyLedger.store")
+    }
+}
+
 // MARK: - Internal Method
 
 extension PersistenceContainer {
@@ -99,7 +110,7 @@ extension PersistenceContainer {
     /// - Note: 建立失敗代表資料庫定義有誤，會直接中止 App
     static func makeInMemory(for context: InMemoryContext) -> ModelContainer {
         do {
-            return try make(isInMemoryOnly: true, storeURL: nil)
+            return try make(storeURL: nil)
         } catch {
             // 記憶體容器建不起來代表資料庫定義有誤，沒有可退的資料庫，App 無法繼續
             fatalError(
@@ -110,13 +121,13 @@ extension PersistenceContainer {
 
     /// 開啟磁碟上的資料庫，打不開時改用暫存在記憶體的空資料庫
     ///
-    /// - Parameter storeURL: 資料庫位置，測試時指定；預設是系統的位置
+    /// - Parameter storeURL: 資料庫檔案的位置；檔案不存在時會建立
     /// - Returns: 開啟的結果，改用記憶體資料庫時狀態會帶著失敗原因
-    /// - Note: 正式程式只由 `AppLaunchConfigurator` 在啟動時呼叫一次，同時開兩個容器時資料會不一致
-    static func makeBootstrap(storeURL: URL? = nil) -> Bootstrap {
+    /// - Note: 正式程式只在需要匯入時由 `LegacyStore` 呼叫一次，同時開兩個容器時資料會不一致
+    static func makeBootstrap(storeURL: URL) -> Bootstrap {
         do {
             return Bootstrap(
-                container: try make(isInMemoryOnly: false, storeURL: storeURL),
+                container: try make(storeURL: storeURL),
                 status: .healthy
             )
         } catch {
@@ -127,7 +138,7 @@ extension PersistenceContainer {
 
             do {
                 return Bootstrap(
-                    container: try make(isInMemoryOnly: true, storeURL: nil),
+                    container: try make(storeURL: nil),
                     status: .degraded(reason: reason)
                 )
             } catch {
@@ -150,7 +161,7 @@ extension PersistenceContainer {
     /// - Returns: 存在指定路徑的本機 `ModelContainer`
     /// - Throws: 資料庫所在資料夾或資料庫建立失敗時拋出 `.containerCreationFailed(underlying:)`
     static func makePersistentForTesting(storeURL: URL) throws(PersistenceError) -> ModelContainer {
-        try make(isInMemoryOnly: false, storeURL: storeURL)
+        try make(storeURL: storeURL)
     }
 #endif
 }
@@ -161,27 +172,20 @@ private extension PersistenceContainer {
 
     /// 建立 `ModelContainer`，可選擇存在磁碟或記憶體
     ///
-    /// - Parameters:
-    ///   - isInMemoryOnly: 是否只建立記憶體中的資料庫；有指定 `storeURL` 時以路徑為準
-    ///   - storeURL: 資料庫路徑；`nil` 時，磁碟資料庫使用系統預設位置
+    /// - Parameter storeURL: 資料庫檔案的位置；`nil` 時只建立記憶體中的資料庫
     /// - Returns: 對應的 `ModelContainer`
-    /// - Throws: 取得 Application Support、建立資料庫所在資料夾或建立 `ModelContainer` 失敗時拋出
+    /// - Throws: 建立資料庫所在資料夾或建立 `ModelContainer` 失敗時拋出
     ///   `.containerCreationFailed(underlying:)`
-    static func make(
-        isInMemoryOnly: Bool,
-        storeURL: URL?
-    ) throws(PersistenceError) -> ModelContainer {
+    static func make(storeURL: URL?) throws(PersistenceError) -> ModelContainer {
         let schema = Schema(versionedSchema: BuyLedgerSchemaV19.self)
 
         let configuration: ModelConfiguration
-        if let persistentStoreURL = try resolvePersistentStoreURL(
-            requestedURL: storeURL,
-            isInMemoryOnly: isInMemoryOnly
-        ) {
+        if let storeURL {
+            try createDirectory(for: storeURL)
             configuration = ModelConfiguration(
                 "BuyLedger",
                 schema: schema,
-                url: persistentStoreURL,
+                url: storeURL,
                 allowsSave: true,
                 cloudKitDatabase: CloudKitOption.disabled.modelConfigurationValue
             )
@@ -189,7 +193,7 @@ private extension PersistenceContainer {
             configuration = ModelConfiguration(
                 "BuyLedger",
                 schema: schema,
-                isStoredInMemoryOnly: isInMemoryOnly,
+                isStoredInMemoryOnly: true,
                 allowsSave: true,
                 groupContainer: .none,
                 cloudKitDatabase: CloudKitOption.disabled.modelConfigurationValue
@@ -207,39 +211,11 @@ private extension PersistenceContainer {
         return container
     }
 
-    /// 決定磁碟資料庫的檔案路徑並建立其所在資料夾
+    /// 建立資料庫檔案所在的資料夾，已經存在時不變
     ///
-    /// - Parameters:
-    ///   - requestedURL: 呼叫端指定的資料庫路徑；`nil` 時使用 Application Support 資料夾
-    ///   - isInMemoryOnly: 是否只建立記憶體中的資料庫
-    /// - Returns: 磁碟資料庫的檔案路徑；不需要磁碟資料庫時為 `nil`
-    /// - Throws: 取得 Application Support 或建立資料庫所在資料夾失敗時拋出
-    ///   `.containerCreationFailed(underlying:)`
-    static func resolvePersistentStoreURL(
-        requestedURL: URL?,
-        isInMemoryOnly: Bool
-    ) throws(PersistenceError) -> URL? {
-        guard !isInMemoryOnly || requestedURL != nil else {
-            return nil
-        }
-
-        let storeURL: URL
-        if let requestedURL {
-            storeURL = requestedURL
-        } else {
-            do {
-                let applicationSupport = try FileManager.default.url(
-                    for: .applicationSupportDirectory,
-                    in: .userDomainMask,
-                    appropriateFor: nil,
-                    create: true
-                )
-                storeURL = applicationSupport.appendingPathComponent("BuyLedger.store")
-            } catch {
-                throw .containerCreationFailed(underlying: error as NSError)
-            }
-        }
-
+    /// - Parameter storeURL: 資料庫檔案的位置
+    /// - Throws: 建立失敗時拋出 `.containerCreationFailed(underlying:)`
+    static func createDirectory(for storeURL: URL) throws(PersistenceError) {
         do {
             try FileManager.default.createDirectory(
                 at: storeURL.deletingLastPathComponent(),
@@ -248,7 +224,5 @@ private extension PersistenceContainer {
         } catch {
             throw .containerCreationFailed(underlying: error as NSError)
         }
-
-        return storeURL
     }
 }

@@ -51,7 +51,7 @@ shared/
 ├── migration/                      # 把 SwiftData 的資料匯入共用帳本、清空或移開帳本，以及記錄切換與比對的結果
 ├── presentation/                   # 畫面的 Store：每個畫面一個套件，含狀態、意圖、輸出與 reducer
 ├── interop-probe/                  # 驗證 Swift Export 行為的型別，只在 Debug 建置使用
-├── debug-support/                  # UI 測試的種子資料與讀寫失敗的替身，只在 Debug 建置使用
+├── debug-support/                  # 測試的種子資料、寫入內容與讀回照片的入口、讀寫失敗的替身，只在 Debug 建置使用
 ├── bridge/                         # 依賴組裝與 Swift 入口；api/ 是 Swift 介面摘要，src/iosDebugMain/ 只給 Debug 使用
 ├── parity-support/                 # 讀取與比對對照資料的測試程式，直接編進各模組的測試
 ├── backend-contract/               # App 與後端的契約與 JSON 樣本，不屬於 Gradle build，見該目錄的 README.md
@@ -67,16 +67,16 @@ shared/
 | 1 | `:capabilities` | iOS、Android | 平台能力介面與值型別、偏好設定規則、AI 供應商目錄、憑證與模型選單的使用規則 |
 | 1 | `:interop-probe` | iOS | 驗證 Swift Export 行為的型別，只有 Debug 建置的 `:bridge` 會依賴它 |
 | 2 | `:data` | iOS、Android | 共用帳本資料庫、照片檔案與 repository |
-| 3 | `:migration` | iOS | 把 SwiftData 的資料匯入共用帳本、清空或移開帳本，以及記錄切換與比對的結果 |
+| 3 | `:migration` | iOS | 把 SwiftData 的資料匯入共用帳本、清空或移開帳本，以及記錄切換、比對結果與舊資料退役的時間 |
 | 3 | `:presentation` | iOS、Android | 畫面的 Store：狀態、意圖、輸出與 reducer，以及兩個平台共用的導覽目的地 |
-| 3 | `:debug-support` | iOS、Android | UI 測試的種子資料，與讓讀取或寫入失敗的替身，只有 Debug 建置會依賴它 |
+| 3 | `:debug-support` | iOS、Android | UI 測試的種子資料、讓測試寫入內容與讀回照片的入口，與讓讀取或寫入失敗的替身，只有 Debug 建置會依賴它 |
 | 4 | `:bridge` | iOS、Android | 組裝所有模組，提供 Swift 的入口；Android App 建立時加入它的入口 |
 
 其他模組隨功能搬移陸續加入，完整的表見 `openspec/` 的 `kmp-shared-module` 規格。
 
 ## 共用帳本資料庫
 
-`:data` 以 SQLDelight 存取 `BuyLedger-shared.db`，內容和 iOS 的 SwiftData 相同。它是 iOS 的正式資料：App 第一次以它為主之前從 SwiftData 匯入，之後畫面都讀寫這裡，並把每一筆寫入寫回 SwiftData，需要時才能換回前一個版本。
+`:data` 以 SQLDelight 存取 `BuyLedger-shared.db`，是 iOS 的正式資料。裝置上有之前版本留下的 SwiftData 時，App 第一次以它為主之前從 SwiftData 匯入；之後畫面都讀寫這裡，不再使用 SwiftData。
 
 | 目錄 | 內容 |
 | --- | --- |
@@ -98,7 +98,7 @@ shared/
 - **`MigrationMeta` 的鍵**列在 `MigrationMetaKey`，每個鍵都標明清空帳本、移開資料庫之後是否保留。
 - **照片**放在呼叫端指定的照片目錄，檔名是內容的 SHA-256，相同的照片只存一份。App 先把新照片寫進暫存目錄，再把路徑交給 repository。
 - **checksum** 是整份帳本依固定格式序列化後的 SHA-256，用來判斷兩個資料庫的內容是否相同。
-- **寫入**經 `LedgerWriter` 依到達的順序一次提交一筆，提交後變更序號加一，訂閱中的查詢依它重新讀取。iOS 以 `LegacyWriteBack` 接上掛勾，把同一筆寫回 SwiftData；比對與切換這類不可以同時有新寫入的工作放進 `runExclusive`。
+- **寫入**經 `LedgerWriter` 依到達的順序一次提交一筆，提交後變更序號加一，訂閱中的查詢依它重新讀取。
 
 完整規則見 `openspec/` 的 `shared-ledger-database` 與 `ledger-dataset-checksum` 規格。
 
@@ -108,13 +108,10 @@ shared/
 
 | 物件 | 用途 |
 | --- | --- |
-| `MigrationLedger` | 開啟共用資料庫、讀取遷移狀態、記錄問題、清理照片 |
+| `MigrationLedger` | 開啟或建立共用資料庫、讀取遷移狀態、記下沒有舊資料或從空白開始的標記、記錄問題、清理照片 |
 | `LegacyImportSession` | 一次匯入：`begin` 清空帳本，`append…` 依序交付資料，`finish` 在一個交易內寫入並比對 checksum |
 | `LedgerReset` | 清空帳本或移開整個資料庫目錄的唯一入口 |
-| `ShadowJournal` | 記錄雙重儲存的起點、次數與比對結果 |
-| `SharedPrimaryJournal` | 記錄切換到共用資料庫，以及之後每次比對與對齊的結果 |
-| `LandingJournal` | 記錄把資料寫回 SwiftData (換回前一個版本、比對後對齊) 的筆數與完成時間 |
-| `FormulaReconciliation` | 以共用模組的公式計算 Swift 交來的資料，只供比對兩邊的公式 |
+| `PrimarySwitchJournal` | 記錄切換前比對的結果，以及切換與舊資料退役的時間 |
 
 - **照片以檔案路徑交付**：Swift 把照片寫進 `photoStagingDirectory`，`appendPhoto` 移進照片目錄。
 - **checksum 相同才算完成**；不同時清空帳本，並把不同的地方記進 `MigrationIssue`。
@@ -134,7 +131,7 @@ shared/
 
 公式與寫入結果放在 `fixtures/parity/` 與 `fixtures/dataset/`，平台能力的案例放在 `fixtures/platform/`。
 
-`:core-model` 與 `:domain` 的計算要和 Swift 逐位相同，以 [`fixtures/parity/`](fixtures/parity/README.md) 的對照檔驗證：Swift 錄下結果，Kotlin 在 Android host 與 iOS 模擬器各算一次並比對。Swift 版本已移除的主題 (目前是 `campaign-summary`、`customer-rows`、`quote-pricing`、`dashboard-stats` 與 `insights-stats`) 不再重錄，`checkParityFixtures` 檢查它們的案例數，少了案例會失敗；iOS 端另以 `CustomersStoreParityTests` 與 `InsightsStoreParityTests` 經共用 Store 讀出 `customer-rows` 與 `insights-stats` 的案例。`:data` 以同樣的方式驗證每個寫入操作的結果 (`fixtures/parity/repository-scenarios.json`) 與帳本 checksum ([`fixtures/dataset/`](fixtures/dataset/README.md))。
+`:core-model` 與 `:domain` 的計算要和 Swift 逐位相同，以 [`fixtures/parity/`](fixtures/parity/README.md) 的對照檔驗證：Swift 錄下結果，Kotlin 在 Android host 與 iOS 模擬器各算一次並比對。Swift 版本已移除的主題 (目前是 `campaign-summary`、`customer-rows`、`quote-pricing`、`dashboard-stats`、`insights-stats` 與 `repository-scenarios`) 不再重錄，`checkParityFixtures` 檢查它們的案例數，少了案例會失敗；iOS 端另以 `CustomersStoreParityTests` 與 `InsightsStoreParityTests` 經共用 Store 讀出 `customer-rows` 與 `insights-stats` 的案例。`:data` 驗證每個寫入操作的結果 (`fixtures/parity/repository-scenarios.json`) 與帳本 checksum ([`fixtures/dataset/`](fixtures/dataset/README.md))。
 
 `fixtures/platform/` 是平台能力的案例，檔案形狀和 `parity/` 相同，由 `apps/ios/BuyLedgerTests/Parity/Platform/` 的測試產生與比對，不要手改；重錄時同樣設定 `BL_RECORD_PARITY_FIXTURES=1`，`-only-testing` 改成下表的測試型別：
 
@@ -170,7 +167,7 @@ let configuration = SharedConfiguration(
 let bindings = IosPlatformBindings(                            // App 實作的平台功能，App 內由 `PlatformBindingsAssembly` 組成
     storeFaultReporter: SharedStoreFaultReporter(),
     network: IosNetworkBindings(…),                            // 匯率、幣別清單，以及後端發放的 AI 憑證與模型選單
-    aiSummary: IosAiSummaryBindings(…),                        // AI 摘要
+    aiSummary: IosAiSummaryBindings(…),                        // AI 摘要，以及保存使用者自己的金鑰
     device: IosDeviceBindings(…)                               // 偏好、驗證、曆法與環境事件
 )
 let result = initKoin(                                         // App 啟動時呼叫一次
@@ -181,8 +178,7 @@ let ledger = appSharedEnvironment().migrationLedger()          // 取用 App 的
 let store = appSharedEnvironment().makeDashboardStore()        // 每次呼叫建立一個畫面的 Store，用完要 `close()`
 let environment = makeSharedEnvironment(                       // 測試用的獨立環境
     configuration: configuration,
-    bindings: testBindings,                                    // 不和其他環境共用
-    requiresWriteBack: false                                   // `true` 時要先接上寫回掛勾才能寫入
+    bindings: testBindings                                     // 不和其他環境共用
 )
 ```
 
@@ -213,8 +209,6 @@ App 以 `-O` 編譯、Kotlin framework 為 Release，不平行執行；模擬器
 | 同上，主執行緒忙碌的中位數／p95 | 14／16 毫秒 | 14／17 毫秒 | 只記錄 |
 | 報價頁輸入金額與目標毛利，每按一鍵主執行緒執行時間的中位數／p95 (70 次) | 17／27 毫秒 | 35／38 毫秒 | p95 100 毫秒 |
 | AI 摘要連續收到 500 個片段，對映成畫面值的時間總和 | 3.2 毫秒 | 2.2 毫秒 | 只記錄 |
-| 每日比對期間，存檔最久的等待 (1,000 筆訂單) | 0.23 秒 | 0.15 秒 | 1 秒 |
-| 全部訂單都不同時對齊，存檔最久的等待 (同上) | 0.71 秒 | 0.16 秒 | 1 秒 |
 
 - **金額的換算**：清單每次按鍵都重新篩選時，把全部列的金額重新換成 `Decimal` 要 13.2 毫秒，所以沿用同一個 Kotlin 列已經換算好的 Swift 列 (`apps/ios` 的 `Shared/SharedStore/SharedRowCache.swift`)。只有這種長清單需要，其他畫面在對映時直接換算。
 - **訂單清單的基準**：2.8.0 在模擬器以同樣的 2,000 筆訂單逐字搜尋，每按一鍵主執行緒忙碌的 p95 是 151 毫秒。清單的 View 有 `Binding` 欄位時 (以閉包或 `@Bindable` 建立都一樣)，每按一鍵會重算整份清單好幾次，比 2.8.0 還慢。

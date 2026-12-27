@@ -230,7 +230,6 @@ private extension SnapshotOrderMergeTests {
         let selection = OrderMergePhotoSelection(
             photos: images.indices.map {
                 OrderMergePhotoSelection.Photo(
-                    orderID: "A",
                     sha256: "photo-\($0)",
                     isSelected: selectedIndices.contains($0)
                 )

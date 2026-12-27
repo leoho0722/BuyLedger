@@ -4,7 +4,6 @@ package com.leoho.buyledger.shared.presentation.lookups.management
 
 import com.leoho.buyledger.shared.coremodel.LookupCatalog
 import com.leoho.buyledger.shared.coremodel.PaymentMethodFlags
-import com.leoho.buyledger.shared.data.LedgerManagedLookupKind
 import com.leoho.buyledger.shared.data.LookupCatalogKind
 import com.leoho.buyledger.shared.data.LookupCatalogReadResult
 import com.leoho.buyledger.shared.data.LookupRenameOutcome
@@ -24,6 +23,7 @@ import com.leoho.buyledger.shared.presentation.StoreTester
 import com.leoho.buyledger.shared.presentation.lookups.FakeLookupEdits
 import com.leoho.buyledger.shared.presentation.lookups.LookupAddForm
 import com.leoho.buyledger.shared.presentation.lookups.LookupFormProblem
+import com.leoho.buyledger.shared.presentation.lookups.LookupNotice
 import com.leoho.buyledger.shared.presentation.lookups.emptyLookupAddForm
 import com.leoho.buyledger.shared.presentation.makeTestRuntime
 import com.leoho.buyledger.shared.presentation.testStore
@@ -84,7 +84,7 @@ class LookupManagementStoreTest {
     // spectra-scenario: lookup-management / Empty state when no reconciliation statuses exist
     /** 驗證對帳狀態管理畫面沒有任何項目時是空清單 */
     @Test
-    fun results_沒有對帳狀態_顯示空清單() = testReading(LedgerManagedLookupKind.RECONCILIATION_STATUS) {
+    fun results_沒有對帳狀態_顯示空清單() = testReading(LookupManagementKind.RECONCILIATION_STATUS) {
         // Given
         send(Started)
 
@@ -228,18 +228,18 @@ class LookupManagementStoreTest {
     @Test
     fun send_點擊改名_開啟帶原名稱的表單() = testForms {
         // Given / When / Then
-        send(LookupManagementIntent.RenameTapped("服飾")) { copy(form = renameForm()) }
+        send(LookupManagementIntent.EditTapped("服飾")) { copy(form = editForm()) }
     }
 
     /** 驗證改名成空白、原名稱或只多頭尾空白時不寫入，而且不算有未儲存的輸入 */
     @Test
     fun send_改名為空白或原名稱_不寫入且表單保持開啟() = testForms {
         // Given
-        send(LookupManagementIntent.RenameTapped("服飾")) { copy(form = renameForm()) }
+        send(LookupManagementIntent.EditTapped("服飾")) { copy(form = editForm()) }
 
         for (name in listOf("", "  ", "服飾", " 服飾 ")) {
             // When
-            send(LookupManagementIntent.NameChanged(name)) { copy(form = renameForm(name)) }
+            send(LookupManagementIntent.NameChanged(name)) { copy(form = editForm(name)) }
             send(LookupManagementIntent.SaveTapped)
 
             // Then
@@ -253,11 +253,11 @@ class LookupManagementStoreTest {
     @Test
     fun send_改名成功_寫入改名並關閉表單() = testForms {
         // Given
-        send(LookupManagementIntent.RenameTapped("服飾")) { copy(form = renameForm()) }
-        send(LookupManagementIntent.NameChanged(" 衣物 ")) { copy(form = renameForm(" 衣物 ")) }
+        send(LookupManagementIntent.EditTapped("服飾")) { copy(form = editForm()) }
+        send(LookupManagementIntent.NameChanged(" 衣物 ")) { copy(form = editForm(" 衣物 ")) }
 
         // When
-        send(LookupManagementIntent.SaveTapped) { copy(form = renameForm(" 衣物 ", isSaving = true)) }
+        send(LookupManagementIntent.SaveTapped) { copy(form = editForm(" 衣物 ", isSaving = true)) }
 
         // Then
         receive(SaveSucceeded) { copy(form = null) }
@@ -269,15 +269,15 @@ class LookupManagementStoreTest {
     fun send_改名寫入失敗_表單保持開啟並保留輸入() = testForms {
         // Given
         edits.renameResult = PersistenceResult.Failure(failure)
-        send(LookupManagementIntent.RenameTapped("服飾")) { copy(form = renameForm()) }
-        send(LookupManagementIntent.NameChanged("衣物")) { copy(form = renameForm("衣物")) }
+        send(LookupManagementIntent.EditTapped("服飾")) { copy(form = editForm()) }
+        send(LookupManagementIntent.NameChanged("衣物")) { copy(form = editForm("衣物")) }
 
         // When
-        send(LookupManagementIntent.SaveTapped) { copy(form = renameForm("衣物", isSaving = true)) }
+        send(LookupManagementIntent.SaveTapped) { copy(form = editForm("衣物", isSaving = true)) }
 
         // Then
         receive(SaveFailed(LookupFormProblem.SAVE_FAILED)) {
-            copy(form = renameForm("衣物", problem = LookupFormProblem.SAVE_FAILED))
+            copy(form = editForm("衣物", problem = LookupFormProblem.SAVE_FAILED))
         }
     }
 
@@ -286,13 +286,13 @@ class LookupManagementStoreTest {
     fun send_改名時原名稱已在別處改過_保留輸入且不能再送出() = testForms {
         // Given
         edits.renameResult = PersistenceResult.Success(LookupRenameOutcome.Conflict)
-        send(LookupManagementIntent.RenameTapped("服飾")) { copy(form = renameForm()) }
-        send(LookupManagementIntent.NameChanged("衣物")) { copy(form = renameForm("衣物")) }
-        send(LookupManagementIntent.SaveTapped) { copy(form = renameForm("衣物", isSaving = true)) }
+        send(LookupManagementIntent.EditTapped("服飾")) { copy(form = editForm()) }
+        send(LookupManagementIntent.NameChanged("衣物")) { copy(form = editForm("衣物")) }
+        send(LookupManagementIntent.SaveTapped) { copy(form = editForm("衣物", isSaving = true)) }
 
         // When
         receive(SaveFailed(LookupFormProblem.REMOVED_ELSEWHERE)) {
-            copy(form = renameForm("衣物", problem = LookupFormProblem.REMOVED_ELSEWHERE))
+            copy(form = editForm("衣物", problem = LookupFormProblem.REMOVED_ELSEWHERE))
         }
         send(LookupManagementIntent.SaveTapped)
 
@@ -306,7 +306,7 @@ class LookupManagementStoreTest {
         // Given
         send(LookupManagementIntent.AddTapped) { copy(form = addForm()) }
         send(LookupManagementIntent.CancelTapped) { copy(form = null) }
-        send(LookupManagementIntent.RenameTapped("服飾")) { copy(form = renameForm()) }
+        send(LookupManagementIntent.EditTapped("服飾")) { copy(form = editForm()) }
 
         // When / Then
         send(LookupManagementIntent.CancelTapped) { copy(form = null) }
@@ -318,14 +318,14 @@ class LookupManagementStoreTest {
         val cases = listOf(
             Triple(LookupManagementIntent.AddTapped, addForm("衣物"), addForm("衣物", isConfirming = true)),
             Triple(
-                LookupManagementIntent.RenameTapped("服飾"),
-                renameForm("衣物"),
-                renameForm("衣物", isConfirming = true),
+                LookupManagementIntent.EditTapped("服飾"),
+                editForm("衣物"),
+                editForm("衣物", isConfirming = true),
             ),
         )
         for ((open, typed, confirming) in cases) {
             // Given
-            val opened = if (open == LookupManagementIntent.AddTapped) addForm() else renameForm()
+            val opened = if (open == LookupManagementIntent.AddTapped) addForm() else editForm()
             send(open) { copy(form = opened) }
             send(LookupManagementIntent.NameChanged("衣物")) { copy(form = typed) }
             send(LookupManagementIntent.DiscardConfirmed)
@@ -369,9 +369,9 @@ class LookupManagementStoreTest {
         // Given
         val gate = CompletableDeferred<Unit>()
         edits.beforeReturn = { gate.await() }
-        send(LookupManagementIntent.RenameTapped("服飾")) { copy(form = renameForm()) }
-        send(LookupManagementIntent.NameChanged("衣物")) { copy(form = renameForm("衣物")) }
-        send(LookupManagementIntent.SaveTapped) { copy(form = renameForm("衣物", isSaving = true)) }
+        send(LookupManagementIntent.EditTapped("服飾")) { copy(form = editForm()) }
+        send(LookupManagementIntent.NameChanged("衣物")) { copy(form = editForm("衣物")) }
+        send(LookupManagementIntent.SaveTapped) { copy(form = editForm("衣物", isSaving = true)) }
         testScope.testScheduler.runCurrent()
 
         // When
@@ -431,7 +431,7 @@ class LookupManagementStoreTest {
 
         // When
         send(LookupManagementIntent.DeleteConfirmed) { copy(deletionCandidate = null) }
-        receive(DeleteFailed) { copy(notice = LookupManagementNotice.DELETE_FAILED) }
+        receive(DeleteFailed) { copy(notice = LookupNotice.DELETE_FAILED) }
 
         // Then
         send(LookupManagementIntent.NoticeDismissed) { copy(notice = null) }
@@ -451,7 +451,7 @@ class LookupManagementStoreTest {
 
         // When
         removal.complete(Unit)
-        receive(DeleteFailed) { copy(notice = LookupManagementNotice.DELETE_FAILED) }
+        receive(DeleteFailed) { copy(notice = LookupNotice.DELETE_FAILED) }
 
         // Then
         send(LookupManagementIntent.CancelTapped) { copy(form = null) }
@@ -460,7 +460,7 @@ class LookupManagementStoreTest {
 
     /** 驗證對帳狀態管理畫面的讀取與三種寫入都用對帳狀態的種類 */
     @Test
-    fun send_對帳狀態的寫入_使用對帳狀態的種類() = testReading(LedgerManagedLookupKind.RECONCILIATION_STATUS) {
+    fun send_對帳狀態的寫入_使用對帳狀態的種類() = testReading(LookupManagementKind.RECONCILIATION_STATUS) {
         // Given
         send(Started)
         receiveCatalog(catalog) { copy(content = loaded("待對帳")) }
@@ -470,12 +470,12 @@ class LookupManagementStoreTest {
         send(LookupManagementIntent.NameChanged("已對帳")) { copy(form = addForm("已對帳")) }
         send(LookupManagementIntent.SaveTapped) { copy(form = addForm("已對帳", isSaving = true)) }
         receive(SaveSucceeded) { copy(form = null) }
-        send(LookupManagementIntent.RenameTapped("待對帳")) { copy(form = renameForm("待對帳", originalName = "待對帳")) }
+        send(LookupManagementIntent.EditTapped("待對帳")) { copy(form = editForm("待對帳", originalName = "待對帳")) }
         send(LookupManagementIntent.NameChanged("未對帳")) {
-            copy(form = renameForm("未對帳", originalName = "待對帳"))
+            copy(form = editForm("未對帳", originalName = "待對帳"))
         }
         send(LookupManagementIntent.SaveTapped) {
-            copy(form = renameForm("未對帳", originalName = "待對帳", isSaving = true))
+            copy(form = editForm("未對帳", originalName = "待對帳", isSaving = true))
         }
         receive(SaveSucceeded) { copy(form = null) }
         send(LookupManagementIntent.DeleteTapped("待對帳")) { copy(deletionCandidate = "待對帳") }
@@ -501,7 +501,7 @@ class LookupManagementStoreTest {
                 LookupManagementIntent.SaveTapped,
             ),
             listOf(
-                LookupManagementIntent.RenameTapped("服飾"),
+                LookupManagementIntent.EditTapped("服飾"),
                 LookupManagementIntent.NameChanged("衣物"),
                 LookupManagementIntent.SaveTapped,
                 LookupManagementIntent.SaveTapped,
@@ -556,7 +556,7 @@ class LookupManagementStoreTest {
         val reporter = RecordingFaultReporter()
         val runtime = makeTestRuntime(reporter)
         val store = openStore(runtime)
-        store.send(LookupManagementIntent.RenameTapped("服飾"))
+        store.send(LookupManagementIntent.EditTapped("服飾"))
         store.send(LookupManagementIntent.NameChanged("衣物"))
 
         // When
@@ -581,7 +581,7 @@ class LookupManagementStoreTest {
     private fun openStore(
         runtime: StoreRuntime,
     ): Store<LookupManagementState, LookupManagementIntent, LookupManagementOutput> =
-        Store(LookupManagementReducer(source, edits, LedgerManagedLookupKind.CATEGORY), runtime)
+        Store(LookupManagementReducer(source, edits, LookupManagementKind.CATEGORY), runtime)
 
     /**
      * 測試會訂閱主檔的流程，結束時訂閱還在
@@ -591,7 +591,7 @@ class LookupManagementStoreTest {
      * @return 測試的結果
      */
     private fun testReading(
-        kind: LedgerManagedLookupKind = LedgerManagedLookupKind.CATEGORY,
+        kind: LookupManagementKind = LookupManagementKind.CATEGORY,
         body: suspend ManagementTester.() -> Unit,
     ): TestResult = testStore(
         makeReducer = { LookupManagementReducer(source, edits, kind) },
@@ -606,7 +606,7 @@ class LookupManagementStoreTest {
      * @return 測試的結果
      */
     private fun testForms(body: suspend ManagementTester.() -> Unit): TestResult = testStore(
-        makeReducer = { LookupManagementReducer(source, edits, LedgerManagedLookupKind.CATEGORY) },
+        makeReducer = { LookupManagementReducer(source, edits, LookupManagementKind.CATEGORY) },
         body = body,
     )
 
@@ -699,7 +699,7 @@ class LookupManagementStoreTest {
     }
 
     /**
-     * 開啟中的改名表單
+     * 開啟中的編輯表單
      *
      * @param name 輸入中的名稱
      * @param originalName 改名前的名稱
@@ -708,14 +708,14 @@ class LookupManagementStoreTest {
      * @param problem 上次失敗的原因
      * @return 表單
      */
-    private fun renameForm(
+    private fun editForm(
         name: String = "服飾",
         originalName: String = "服飾",
         isSaving: Boolean = false,
         isConfirming: Boolean = false,
         problem: LookupFormProblem? = null,
-    ): LookupManagementForm = LookupManagementForm.Rename(
-        LookupRenameForm(originalName, name, isSaving, isConfirming, problem),
+    ): LookupManagementForm = LookupManagementForm.Edit(
+        LookupEditForm(originalName, name, isSaving, isConfirming, problem),
     )
 }
 

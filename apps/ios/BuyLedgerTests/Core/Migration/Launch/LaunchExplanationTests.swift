@@ -9,7 +9,7 @@ import Testing
 
 @testable import BuyLedger
 
-/// `LaunchExplanation` 的單元測試，涵蓋交給共用模組保管的文字，以及使用者可以選的事
+/// `LaunchExplanation` 的單元測試，涵蓋交給共用模組保管的文字，以及使用者可以選的動作
 struct LaunchExplanationTests {
 
     /// 驗證每一種阻擋原因轉成文字再還原後內容相同，畫面才能顯示原本的說明
@@ -21,10 +21,9 @@ struct LaunchExplanationTests {
         let explanation = LaunchExplanation(
             block: LaunchBlock(
                 reason: reason,
-                legacyOrderCount: 3,
-                sharedOrderCount: nil,
-                hasFailedResolution: true,
-                isLegacyStoreAvailable: false
+                legacyStore: .retired(dataThrough: EpochMilliseconds(2_000), isStored: true),
+                sharedOrderCount: 3,
+                hasFailedResolution: true
             ),
             recoveryFailureReason: "磁碟空間不足"
         )
@@ -76,21 +75,24 @@ struct LaunchExplanationTests {
         #expect(explanation == nil)
     }
 
-    /// 驗證使用者可以選的事、是否說明上次沒有做完，以及狀態頁的入口
+    /// 驗證使用者可以選的動作、哪些要先解鎖、是否說明上次沒有做完、狀態頁的入口，以及鎖定時要不要遮住內容
     ///
     /// - Parameter example: 說明與預期的內容
-    @Test("依說明決定可以選的事與狀態頁入口", arguments: Example.allCases)
-    func selections_各種說明_決定可以選的事與狀態頁入口(example: Example) {
+    @Test("依說明決定可以選的動作、狀態頁入口與鎖定時的顯示", arguments: Example.allCases)
+    func resolutions_各種說明_決定可以選的動作與狀態頁入口(example: Example) {
         // Given
         let explanation = example.explanation
 
         // When
-        let selections = explanation.selections
+        let resolutions = explanation.resolutions
+        let lockedResolutions = resolutions.filter(explanation.needsUnlock(for:))
 
         // Then
-        #expect(selections == example.selections)
+        #expect(resolutions == example.resolutions)
+        #expect(lockedResolutions == example.lockedResolutions)
         #expect(explanation.hasFailedResolution == example.hasFailedResolution)
         #expect(explanation.offersMigrationStatus == example.offersMigrationStatus)
+        #expect(explanation.hidesContentWhileLocked == example.hidesContentWhileLocked)
     }
 }
 
@@ -113,10 +115,13 @@ extension LaunchExplanationTests {
         /// 由較新的版本寫入，沒有可以做的事
         case newerState
 
-        /// 兩個資料庫都打不開
-        case neitherStoreAvailable
+        /// SwiftData 已經退役，由使用者決定怎麼開始
+        case legacyStoreRetired
 
-        /// 兩個資料庫都打不開，復原 SwiftData 失敗過
+        /// 讀不出 SwiftData 的內容而沒有切換
+        case legacyStoreUnreadable
+
+        /// 讀不出 SwiftData 的內容，復原它失敗過
         case failedRecoveryFromBlock
 
         /// SwiftData 是主要來源卻打不開
@@ -135,6 +140,7 @@ extension LaunchExplanationTests {
                 LaunchExplanation(
                     block: LaunchBlock(
                         reason: .legacyStoreEmpty(canRestore: true),
+                        legacyStore: .pending(orderCount: 0),
                         hasFailedResolution: true
                     )
                 )
@@ -145,20 +151,25 @@ extension LaunchExplanationTests {
             case .newerState:
                 LaunchExplanation(block: LaunchBlock(reason: .newerState))
 
-            case .neitherStoreAvailable:
+            case .legacyStoreRetired:
                 LaunchExplanation(
                     block: LaunchBlock(
-                        reason: .sharedUnavailable(.damaged),
-                        isLegacyStoreAvailable: false
+                        reason: .legacyStoreRetired,
+                        legacyStore: .retired(
+                            dataThrough: EpochMilliseconds(2_000),
+                            isStored: true
+                        )
                     )
+                )
+
+            case .legacyStoreUnreadable:
+                LaunchExplanation(
+                    block: LaunchBlock(reason: .switchAborted(.legacyStoreUnavailable))
                 )
 
             case .failedRecoveryFromBlock:
                 LaunchExplanation(
-                    block: LaunchBlock(
-                        reason: .sharedUnavailable(.damaged),
-                        isLegacyStoreAvailable: false
-                    ),
+                    block: LaunchBlock(reason: .switchAborted(.legacyStoreUnavailable)),
                     recoveryFailureReason: "disk is full"
                 )
 
@@ -170,29 +181,49 @@ extension LaunchExplanationTests {
             }
         }
 
-        /// 預期可以選的事
-        var selections: [LaunchSelection] {
+        /// 預期可以選的動作
+        var resolutions: [LaunchResolution] {
             switch self {
             case .sharedUnavailable:
-                [.resolution(.retry), .resolution(.continueWithLegacyStore)]
+                [.retry, .moveSharedLedgerAside]
 
             case .failedResolution:
-                [.resolution(.restoreFromSharedStore), .resolution(.continueEmpty)]
+                [.restoreFromSharedStore, .moveSharedLedgerAside]
 
             case .switchAborted:
-                [.resolution(.retry)]
+                [.retry]
 
             case .newerState:
                 []
 
-            case .neitherStoreAvailable:
-                [.resolution(.retry), .resolution(.recoverLegacyStore)]
+            case .legacyStoreRetired:
+                [.startEmpty, .importRetiredStore]
 
-            case .failedRecoveryFromBlock:
-                [.resolution(.recoverLegacyStore), .recoveryCancellation]
+            case .legacyStoreUnreadable, .failedRecoveryFromBlock:
+                [.retry, .recoverLegacyStore]
 
             case .legacyStoreUnavailable, .failedRecovery:
-                [.resolution(.recoverLegacyStore)]
+                [.recoverLegacyStore]
+            }
+        }
+
+        /// 預期要先解鎖才能執行的動作；SwiftData 打不開時沒有讀得到的內容，復原它不必解鎖
+        var lockedResolutions: [LaunchResolution] {
+            switch self {
+            case .sharedUnavailable:
+                [.moveSharedLedgerAside]
+
+            case .failedResolution:
+                [.restoreFromSharedStore, .moveSharedLedgerAside]
+
+            case .legacyStoreRetired:
+                [.startEmpty, .importRetiredStore]
+
+            case .legacyStoreUnreadable, .failedRecoveryFromBlock:
+                [.recoverLegacyStore]
+
+            case .switchAborted, .newerState, .legacyStoreUnavailable, .failedRecovery:
+                []
             }
         }
 
@@ -202,15 +233,27 @@ extension LaunchExplanationTests {
             case .failedResolution, .failedRecoveryFromBlock, .failedRecovery:
                 true
 
-            case .sharedUnavailable, .switchAborted, .newerState, .neitherStoreAvailable,
-                 .legacyStoreUnavailable:
+            case .sharedUnavailable, .switchAborted, .newerState, .legacyStoreRetired,
+                 .legacyStoreUnreadable, .legacyStoreUnavailable:
                 false
             }
         }
 
         /// 預期是否可以打開資料遷移狀態頁
         var offersMigrationStatus: Bool {
-            self == .switchAborted
+            switch self {
+            case .switchAborted, .legacyStoreUnreadable, .failedRecoveryFromBlock:
+                true
+
+            case .sharedUnavailable, .failedResolution, .newerState, .legacyStoreRetired,
+                 .legacyStoreUnavailable, .failedRecovery:
+                false
+            }
+        }
+
+        /// 預期鎖定時是否要先解鎖才看得到內容
+        var hidesContentWhileLocked: Bool {
+            self == .legacyStoreRetired
         }
     }
 }

@@ -49,7 +49,7 @@ identifier 的定位原則、常數的定義形式與命名、App 端掛載位�
     - 讀值與框線查詢回傳 Optional，區分「不存在」與「空值」。
 - **UI 測試型別繼承 `BLUITestCase`，啟動一律經 `launch(_:)`**，取代 kit 的 `launchApp()`：`BLUITestCase` 設定 `continueAfterFailure = false`，讓失敗在第一個失敗點停止，單次記錄依賴它；會失敗的 helper 只在 `BLUITestCase` 子類別使用。
     - `LaunchPerformanceTests` 與 `AdaptiveLayoutCheckCounterexampleTests` 不繼承它，也不呼叫這些 helper。
-    - `LaunchPerformanceTests` 不經 `BLUITestCase.launch(_:)` 啟動：它量測正式冷啟動路徑，帶 `-BLUITest` 會改量 harness 路徑，這是唯一的啟動例外。
+    - `LaunchPerformanceTests` 不經 `BLUITestCase.launch(_:)` 啟動：它量測正式冷啟動路徑，帶 `-BLUITest` 會改量 harness 路徑，這是唯一的啟動例外；它以 `-settings.telemetryConsent denied` 指定偏好，才不會停在同意頁。
 - **預期失敗的區塊**：區塊前設 `continueAfterFailure = true`，在 `XCTExpectFailure(strict: true)` 內以 `do`／`catch` 接住停止訊號，`issueMatcher` 比對診斷訊息，區塊後設回 `false`。`catch` 只接住這個區塊的停止訊號，接住後接著執行 Then。
 - **測試的 Given 與 When 以 `try requireCondition`／`try requireValue` 建立前置，不用 `XCTAssert*`**：Then 只放斷言，`XCTAssert*` 與需要截圖及可及性樹時的 `failWithDiagnostics(in:_:)` 都放在 Then。Then 內不夾帶動作，動作移到 When 或 Given 的收尾。
 - **`Polling.wait` 的條件 closure 不丟錯**：要丟錯的量測在 closure 外側記下錯誤，輪詢結束後再丟出。
@@ -59,8 +59,8 @@ identifier 的定位原則、常數的定義形式與命名、App 端掛載位�
 - **根導覽可抵達的畫面提供 instance `open(file:line:)`** (Page Object 形狀依 kit)：簽章為 `throws(UITestError) -> Self`，切到目的地並等前景就緒 (載入中、內容、空狀態、載入失敗或已推入的詳情) 才回傳。需要內容的測試再 `try requireCondition(screen.waitUntilReady(), in: app, "...")`；`waitUntilReady` 只等根 identifier，不等內容。
     - 前景就緒判定選固定在畫面上方的元素 (參考 `QuoteScreen.open()` 以幣別選擇鈕判定)：內容下方的卡片在英文或較大字級下可能被推到分頁列後方，就緒判定會失敗。
     - 需要對象參數的畫面多一個參數，如 `try LookupManagementScreen(app: app).open(.categories)`。
-    - 由其他畫面呈現或推入的畫面，由呈現它的 Page Object 動作在新畫面就緒後回傳，如 `OrdersScreen.tapAddOrder(file:line:)` 回傳 `OrderEditScreen`、`CampaignsScreen.openDetail(campaignID:file:line:)`、`OptionPickerScreen.tapAddPaymentMethod(file:line:)` 回傳 `PaymentMethodEditorScreen`、`OrdersScreen.openAISummary(file:line:)` 回傳 `AISummaryScreen`。
-    - 動作可能呈現 alert 或畫面時，依結果拆成兩個動作：以 alert 結束的保留原名 (`OptionPickerScreen.tapAdd` 以名稱 alert 新增，`OrdersScreen.tapAISummary` 在 AI 未開啟時呈現提示 alert)，回傳畫面的另取 `open…`／`tapAdd…` 名稱，讓每個函式的結果只有一種。
+    - 由其他畫面呈現或推入的畫面，由呈現它的 Page Object 動作在新畫面就緒後回傳，如 `OrdersScreen.tapAddOrder(file:line:)` 回傳 `OrderEditScreen`、`CampaignsScreen.openDetail(campaignID:file:line:)`、`OptionPickerScreen.tapAdd(file:line:)` 回傳 `OrderEditAddOptionScreen`、`OptionPickerScreen.tapAddPaymentMethod(file:line:)` 回傳 `PaymentMethodEditorScreen`、`OrdersScreen.openAISummary(file:line:)` 回傳 `AISummaryScreen`。
+    - 動作可能呈現 alert 或畫面時，依結果拆成兩個動作：以 alert 結束的保留原名 (`OrdersScreen.tapAISummary` 在 AI 未開啟時呈現提示 alert)，回傳畫面的另取 `open…`／`tapAdd…` 名稱，讓每個函式的結果只有一種。
     - `RootNavigationScreen.goTo*` 只給各 Page Object 的 `open()` 內部，以及受測對象就是根導覽的測試使用 (切換根分頁本身、「更多」入口清單)；其他測試進畫面一律用 `try <Screen>(app: app).open()`。
     - 測試只有在畫面沒有 Page Object 時才直接以 identifier 查詢 App 元素；有 Page Object 的畫面一律經它。測試裡重寫導覽的本地 helper 改呼叫進入點後刪除；只串接 Page Object 呼叫的多步前置可留作該測試型別的 private 成員。
 - **導覽只放 Page Object**；`XCTestCase` extension 放需要 `XCTestCase` 的 `require*`、共用斷言、版面判定與轉向，`<TypeUnderTest>TestSupport.swift` 只放該資料夾專用的斷言與固定值。
@@ -91,13 +91,15 @@ identifier 的定位原則、常數的定義形式與命名、App 端掛載位�
     - 新增情境時在 `LaunchOptions` 與 `BLUITestConfiguration` 各加對應欄位，不改走環境變數。
     - UIKit 本身認得的系統參數只加在 `LaunchOptions`，不經 `BLUITestConfiguration`：驗證輔助字級用 `LaunchOptions.contentSizeCategory`，序列化為 `-UIPreferredContentSizeCategoryName` (參考 `OrdersRegularAccessibilitySizeUITests`)。
     - 正式啟動與 UI 測試走相同的組裝步驟，只有 `AppPlatform` 不同：固定時間、固定識別碼與外部服務的替身寫在 `AppPlatform(configuration:)`，測試的 container (in-memory 或 persistent) 與啟動掛鉤寫在 `BLUITestHarness`，由 `AppLaunchConfigurator` 呼叫；整套 harness 以 `#if DEBUG` 圈住。
-      - 訂單、開團與主檔的讀取失敗寫在 `BLUITestLedgerQueryFault`，寫入失敗寫在 `BLUITestLedgerWriteFault`；幣別清單與匯率的失敗寫在 `AppPlatform(configuration:)` 的替身，AI 模型選單的失敗寫在 `BackendClient(configuration:)`。
+      - 訂單、開團與主檔的讀取失敗寫在 `BLUITestLedgerQueryFault`，寫入失敗寫在 `BLUITestLedgerWriteFault`；幣別清單與匯率的失敗寫在 `AppPlatform(configuration:)` 的替身，AI 模型選單的失敗寫在 `BackendClient(configuration:credentialRequests:)`。
       - 帳本的失敗要在建立任何 Store 之前以 `injectLedgerFaultsIfNeeded(into:configuration:)` 放進共用物件：查詢建立之後不再改變讀取的方式。
       - `BuyLedgerDatabase` 的 `storeLocation` 如實傳入：in-memory 用 `.inMemory`，persistent 用 `.directory(<store 所在目錄>)`，不一律標成 in-memory。
-      - 測試預設把種子資料直接寫進共用資料庫，不匯入也不比對，SwiftData 是空的。只有驗證匯入、切換或比對的測試帶 `-BLUITestMigration switched` (種子先寫進 SwiftData，啟動時匯入並切換)，驗證沒有完成切換時的阻擋畫面帶 `notSwitched`。
+      - 測試預設把種子資料直接寫進共用資料庫，不開啟 SwiftData (被開啟時 App 直接終止)。只有驗證匯入、切換或復原的測試帶 `-BLUITestMigration switched` (種子先寫進 SwiftData，啟動時匯入並切換)，驗證沒有完成切換時的阻擋畫面帶 `notSwitched`，驗證第一次安裝的正式流程帶 `newInstallation` (沒有種子)。
+      - 驗證共用資料庫不能使用時的畫面，先以檔案資料庫與 `switched` 啟動一次，再以 `LaunchOptions.shouldDamageSharedDatabase` 重新啟動 (參考 `LaunchRecoveryUITests`)。
 - **測試前以 `LaunchOptions` 指定 seed profile 與語言**：模擬器首次啟動是空狀態。
+    - UI 測試預設記為不同意收集紀錄，直接進入主內容；要驗證同意頁時指定 `LaunchOptions.showsOnboarding`，重新啟動時沿用上一次的選擇 (參考 `OnboardingUITests`)。
 - **外部相依一律走 test double**：`PhotoService`／`CalendarReminderService`／`ExchangeRateService` 在 UI 測試模式換成不開系統彈窗、不打網路的替身。
-    - AI 憑證與模型選單由 `BackendClient(configuration:)` 以後端的格式回傳，憑證同樣加密：測試走正式的取得與解封流程，不另外替換 `SharedBackendAiProvider`。憑證被拒絕後換新由 `shared/` 的測試涵蓋，UI 測試沒有這個情境。
+    - AI 憑證與模型選單由 `BackendClient(configuration:credentialRequests:)` 以後端的格式回傳，憑證同樣加密：測試走正式的取得與解封流程，不另外替換 `SharedBackendAiProvider`。憑證被拒絕後換新由 `shared/` 的測試涵蓋，UI 測試沒有這個情境。
 - **延遲讀取秒數由 `LaunchOptions.readDelaySeconds` 傳給 App**：預設 8 秒，只在 `ordersDelayed`、`ordersFirstReadOnly`、`exchangeRatesDelayed` 載入失敗時以 `-BLUITestReadDelaySeconds` 帶入；失敗等待的逾時由 `LaunchOptions.delayedReadFailureTimeout` 推導，不在各測試自行加餘裕。
     - `ordersFirstReadOnly` 只延遲會失敗的那一次，重試不等待。總覽的共用 Store 在啟動時就開始讀取，要在其他畫面看到這次失敗時，把秒數調到足以先開啟那個畫面。
 - **UI 測試模式關閉 UIView 動畫，App 與 harness 都不重新開啟；驗證呈現競態的測試以 `LaunchOptions.shouldKeepViewAnimations` 保留動畫**：iPad 模擬器上轉向、鍵盤輸入或搜尋欄切換之後，同一個 App 程序可能每次等閒置都等滿 60 秒 (log 出現 `App animations complete notification not received`)，直到 App 被終止；關閉動畫後不再出現。

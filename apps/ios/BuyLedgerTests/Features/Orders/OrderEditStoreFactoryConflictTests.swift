@@ -27,21 +27,21 @@ struct OrderEditStoreFactoryConflictTests {
     func conflict_別處改了類別後繼續_保留備註並採用新類別() async throws {
         try await SharedLedgerTestSupport.withLedger { @MainActor environment in
             // Given
-            let service = OrderEditStoreTestSupport.makeOrderService(environment)
+            let access = OrderEditStoreTestSupport.makeOrderAccess(environment)
             let original = OrderEditStoreTestSupport.makeOrder()
             let current = OrderEditStoreTestSupport.makeOrder(categories: ["食品"])
-            try await service.createOrder(original)
+            try await access.putOrder(original)
             let handle = await openExistingForm(in: environment)
             handle.host.send(Intent.NotesChanged(notes: "新的備註"))
             handle.host.focusedField = .notes
-            try await service.saveOrder(current, original)
+            try await access.putOrder(current)
 
             // When
             handle.host.send(Intent.SaveTapped.shared)
             await handle.host.waitUntil { $0.phase.isConflict }
             let conflicted = handle.host.viewState
             let focusInConflict = handle.host.focusedField
-            let ordersInConflict = try await service.fetchOrders()
+            let ordersInConflict = try await access.fetchOrders()
             let outputsInConflict = handle.host.takeOutputs()
             handle.host.send(Intent.ConflictContinueTapped.shared)
             let continued = handle.host.viewState
@@ -49,7 +49,7 @@ struct OrderEditStoreFactoryConflictTests {
             let outputs = await handle.host.waitForOutputs()
 
             // Then
-            let orders = try await service.fetchOrders()
+            let orders = try await access.fetchOrders()
             #expect(
                 conflicted.phase == .conflict(fields: [
                     OrderEditConflictField(
@@ -86,13 +86,13 @@ struct OrderEditStoreFactoryConflictTests {
     func conflict_兩邊改了同一個欄位_繼續後保留輸入() async throws {
         try await SharedLedgerTestSupport.withLedger { @MainActor environment in
             // Given
-            let service = OrderEditStoreTestSupport.makeOrderService(environment)
+            let access = OrderEditStoreTestSupport.makeOrderAccess(environment)
             let original = OrderEditStoreTestSupport.makeOrder()
             let current = OrderEditStoreTestSupport.makeOrder(chargedAmount: 1_100)
-            try await service.createOrder(original)
+            try await access.putOrder(original)
             let handle = await openExistingForm(in: environment)
             handle.host.send(Intent.AmountChanged(field: .CHARGED_AMOUNT, text: "1200"))
-            try await service.saveOrder(current, original)
+            try await access.putOrder(current)
 
             // When
             handle.host.send(Intent.SaveTapped.shared)
@@ -101,7 +101,7 @@ struct OrderEditStoreFactoryConflictTests {
             handle.host.send(Intent.ConflictContinueTapped.shared)
 
             // Then
-            let orders = try await service.fetchOrders()
+            let orders = try await access.fetchOrders()
             #expect(
                 conflicted.phase == .conflict(fields: [
                     OrderEditConflictField(
@@ -127,10 +127,10 @@ struct OrderEditStoreFactoryConflictTests {
     func conflict_捨棄修改_關閉並刪除暫存照片() async throws {
         try await SharedLedgerTestSupport.withLedger { @MainActor environment in
             // Given
-            let service = OrderEditStoreTestSupport.makeOrderService(environment)
+            let access = OrderEditStoreTestSupport.makeOrderAccess(environment)
             let original = OrderEditStoreTestSupport.makeOrder()
             let current = OrderEditStoreTestSupport.makeOrder(notes: "別處的備註")
-            try await service.createOrder(original)
+            try await access.putOrder(original)
             let staged = try OrderEditStoreTestSupport.makeStagedPhoto(
                 id: "P1",
                 content: Data("新照片".utf8),
@@ -141,7 +141,7 @@ struct OrderEditStoreFactoryConflictTests {
             )
             let handle = await openExistingForm(in: environment)
             handle.host.send(PhotoImportResult(photos: [staged], failedCount: 0).importedIntent)
-            try await service.saveOrder(current, original)
+            try await access.putOrder(current)
             handle.host.send(Intent.SaveTapped.shared)
             await handle.host.waitUntil { $0.phase.isConflict }
             let isPhotoKeptInConflict = FileManager.default.fileExists(atPath: staged.path)
@@ -154,8 +154,8 @@ struct OrderEditStoreFactoryConflictTests {
             }
 
             // Then
-            let orders = try await service.fetchOrders()
-            let photos = try await service.fetchOrderPhotos("A0001")
+            let orders = try await access.fetchOrders()
+            let photos = try await access.fetchOrderPhotos("A0001")
             #expect(isPhotoKeptInConflict)
             #expect(outputs == [.stagedPhotosDiscarded(paths: [staged.path]), .closed])
             #expect(!FileManager.default.fileExists(atPath: staged.path))
@@ -173,8 +173,8 @@ struct OrderEditStoreFactoryConflictTests {
     func conflict_兩個表單各換照片_後存的不寫入() async throws {
         try await SharedLedgerTestSupport.withLedger { @MainActor environment in
             // Given
-            let service = OrderEditStoreTestSupport.makeOrderService(environment)
-            try await service.createOrder(OrderEditStoreTestSupport.makeOrder())
+            let access = OrderEditStoreTestSupport.makeOrderAccess(environment)
+            try await access.putOrder(OrderEditStoreTestSupport.makeOrder())
             let firstContent = Data("第一個視窗".utf8)
             let secondContent = Data("第二個視窗".utf8)
             let firstPhoto = try OrderEditStoreTestSupport.makeStagedPhoto(
@@ -201,13 +201,10 @@ struct OrderEditStoreFactoryConflictTests {
             await second.host.waitUntil { $0.phase.isConflict }
 
             // Then
-            let photos = try await service.fetchOrderPhotos("A0001")
+            let photos = try await access.fetchOrderPhotos("A0001")
             let storedPhoto = OrderEditPhoto(
                 id: firstContent.sha256,
-                reference: OrderPhotoReference(
-                    savedPhotoHash: firstContent.sha256,
-                    orderID: "A0001"
-                )
+                reference: OrderPhotoReference(savedPhotoHash: firstContent.sha256)
             )
             let pickedPhoto = OrderEditPhoto(
                 id: "P2",
@@ -239,11 +236,11 @@ struct OrderEditStoreFactoryConflictTests {
     func save_訂單已在別處刪除_說明並只能關閉() async throws {
         try await SharedLedgerTestSupport.withLedger { @MainActor environment in
             // Given
-            let service = OrderEditStoreTestSupport.makeOrderService(environment)
-            try await service.createOrder(OrderEditStoreTestSupport.makeOrder())
+            let access = OrderEditStoreTestSupport.makeOrderAccess(environment)
+            try await access.putOrder(OrderEditStoreTestSupport.makeOrder())
             let handle = await openExistingForm(in: environment)
             handle.host.send(Intent.NotesChanged(notes: "新的備註"))
-            try await service.removeOrder("A0001")
+            try await access.removeOrder("A0001")
 
             // When
             handle.host.send(Intent.SaveTapped.shared)
@@ -252,7 +249,7 @@ struct OrderEditStoreFactoryConflictTests {
             handle.host.send(Intent.CancelTapped.shared)
 
             // Then
-            let orders = try await service.fetchOrders()
+            let orders = try await access.fetchOrders()
             #expect(!deleted.canSave)
             #expect(!deleted.isDiscardConfirmationPresented)
             #expect(handle.host.takeOutputs() == [.closed])
@@ -269,7 +266,7 @@ struct OrderEditStoreFactoryConflictTests {
     func save_合併來源已改過_不合併並只能關閉() async throws {
         try await SharedLedgerTestSupport.withLedger { @MainActor environment in
             // Given
-            let service = OrderEditStoreTestSupport.makeOrderService(environment)
+            let access = OrderEditStoreTestSupport.makeOrderAccess(environment)
             let primary = OrderEditStoreTestSupport.makeOrder()
             let secondary = LedgerOrder.fixture(id: "A0002", customer: primary.customer)
             let changedSecondary = LedgerOrder.fixture(
@@ -277,14 +274,14 @@ struct OrderEditStoreFactoryConflictTests {
                 customer: primary.customer,
                 chargedAmount: 700
             )
-            try await service.upsertOrders([primary, secondary])
+            try await access.putOrders([primary, secondary])
             let seed = OrderEditSeed.Merge(
                 primaryId: "A0001",
                 secondaryId: "A0002",
                 keptPhotoHashes: []
             )
             let handle = await OrderEditStoreTestSupport.openForm(seed, in: environment)
-            try await service.saveOrder(changedSecondary, secondary)
+            try await access.putOrder(changedSecondary)
 
             // When
             handle.host.send(Intent.SaveTapped.shared)
@@ -293,7 +290,7 @@ struct OrderEditStoreFactoryConflictTests {
             handle.host.send(Intent.CancelTapped.shared)
 
             // Then
-            let orders = try await service.fetchOrders().sorted { $0.id < $1.id }
+            let orders = try await access.fetchOrders().sorted { $0.id < $1.id }
             #expect(outputsBeforeClosing == [])
             #expect(handle.host.takeOutputs() == [.closed])
             #expect(orders == [primary, changedSecondary])

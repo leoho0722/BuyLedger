@@ -35,13 +35,13 @@ struct CampaignListStoreBridgeTests {
     func makeCampaignListStore_三個結單日已過的開團_都改為停止收單() async throws {
         try await SharedLedgerTestSupport.withLedger { @MainActor environment in
             // Given
-            let service = SharedCampaignTestAccess(environment: environment).service
+            let access = SharedCampaignTestAccess(environment: environment)
             for id in ["C1", "C2", "C3"] {
-                try await service.saveCampaign(
+                try await access.putCampaign(
                     .fixture(id: id, name: "開團 \(id)", closeDate: pastCloseDate)
                 )
             }
-            try await service.saveCampaign(.fixture(id: "OPEN", name: "持續收單"))
+            try await access.putCampaign(.fixture(id: "OPEN", name: "持續收單"))
 
             // When
             let facade = environment.object.makeCampaignListStore()
@@ -52,7 +52,7 @@ struct CampaignListStoreBridgeTests {
             facade.close()
 
             // Then
-            let campaigns = try await service.fetchCampaigns()
+            let campaigns = try await access.fetchCampaigns()
             let closedIDs = campaigns.filter { $0.status == .closed }.map(\.id)
             #expect(initialContent == .loading)
             #expect(items(in: closed).filter { $0.status == .ongoing }.map(\.id) == ["OPEN"])
@@ -69,8 +69,8 @@ struct CampaignListStoreBridgeTests {
     func state_改回收單中後重新讀取_仍是收單中() async throws {
         try await SharedLedgerTestSupport.withLedger { @MainActor environment in
             // Given
-            let service = SharedCampaignTestAccess(environment: environment).service
-            try await service.saveCampaign(
+            let access = SharedCampaignTestAccess(environment: environment)
+            try await access.putCampaign(
                 .fixture(id: "C1", name: "四月韓國團", closeDate: pastCloseDate, status: .closed)
             )
             let list = environment.object.makeCampaignListStore()
@@ -95,13 +95,13 @@ struct CampaignListStoreBridgeTests {
             _ = try await firstViewState(of: list) {
                 items(in: $0).map(\.status) == [.ongoing]
             }
-            try await service.saveCampaign(.fixture(id: "C2", name: "五月日本團"))
+            try await access.putCampaign(.fixture(id: "C2", name: "五月日本團"))
             let refreshed = try await firstViewState(of: list) { items(in: $0).count == 2 }
             detail.close()
             list.close()
 
             // Then
-            let campaigns = try await service.fetchCampaigns()
+            let campaigns = try await access.fetchCampaigns()
             #expect(items(in: refreshed).map(\.status) == [.ongoing, .ongoing])
             #expect(campaigns.map(\.status) == [.ongoing, .ongoing])
         }

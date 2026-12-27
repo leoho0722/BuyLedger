@@ -15,8 +15,9 @@ import com.leoho.buyledger.shared.data.OrderSnapshot
  * @property reference 主檔、開團、幣別與訂單用過的名稱；重新讀取不影響 [session]
  * @property presentedPicker 目前開啟的選擇器
  * @property addOption 正在新增的主檔選項
+ * @property pendingOption 使用者已經離開新增表單、但還在寫入的主檔選項；和 [addOption] 不會同時存在
  * @property isDiscardConfirmationPresented 是否正在確認捨棄修改
- * @property problem 上次儲存失敗的原因
+ * @property problem 沒有存成功的原因，包含離開之後才新增失敗的選項
  * @property conflictCurrent 衝突時讀到的目前訂單
  * @property failedImportCount 最近一批照片處理失敗的張數
  * @property unavailablePhotoCount 因為已經無法取得而移除的照片張數
@@ -30,6 +31,7 @@ internal data class OrderEditModel(
     val reference: OrderEditReference = OrderEditReference(),
     val presentedPicker: OrderEditPicker? = null,
     val addOption: OrderEditAddOption? = null,
+    val pendingOption: OrderEditAddOption? = null,
     val isDiscardConfirmationPresented: Boolean = false,
     val problem: OrderEditProblem? = null,
     val conflictCurrent: OrderSnapshot? = null,
@@ -42,6 +44,10 @@ internal data class OrderEditModel(
     /** 是否還有照片在處理；處理完之前不能儲存 */
     val isImportingPhotos: Boolean
         get() = importingBatchCount > 0
+
+    /** 是否還有選項沒有新增完；期間不能儲存或關閉表單，寫入失敗時才有畫面可以說明 */
+    val isAddingOption: Boolean
+        get() = addOption != null || pendingOption != null
 
     /**
      * 目前可以保存的草稿

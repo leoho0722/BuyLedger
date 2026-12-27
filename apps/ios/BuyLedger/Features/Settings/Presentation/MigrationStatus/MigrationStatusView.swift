@@ -8,7 +8,7 @@
 import LeoKit
 import SwiftUI
 
-/// 資料遷移狀態頁：狀態、使用中的資料庫、雙重儲存與公式對照的統計、兩個資料庫的筆數與問題清單
+/// 資料遷移狀態頁：先說明資料能不能正常使用，再列出匯入、切換與退役的紀錄
 struct MigrationStatusView: View {
 
     // MARK: - Properties
@@ -16,7 +16,7 @@ struct MigrationStatusView: View {
     /// App 根層依語言偏好注入的 `locale`
     @Environment(\.locale) private var locale
 
-    /// 顯示完成時間使用的時區
+    /// 顯示時間與日期使用的時區
     @Environment(\.timeZone) private var timeZone
 
     /// 狀態頁的模型，由打開狀態頁的一方持有
@@ -31,17 +31,11 @@ struct MigrationStatusView: View {
 
             recheckSection
 
-            primaryStoreSection
-
-            missingPhotosSection
-
-            shadowSection
-
-            alignmentSection
-
-            formulaSection
+            historySection
 
             countsSection
+
+            movedAsideSection
 
             issuesSection
         }
@@ -59,24 +53,14 @@ struct MigrationStatusView: View {
 
 private extension MigrationStatusView {
 
-    /// 目前的模式、需要處理的原因、失敗次數與完成時間
+    /// 目前的模式，以及資料能不能正常使用或需要處理的原因
     var statusSection: some View {
         Section {
             modeRow
 
-            if let message = viewState.attentionMessage(locale: locale) {
+            if let message = viewState.statusMessage(locale: locale) {
                 Text(message)
-                    .accessibilityIdentifier(BLAccessibilityID.MigrationStatus.attentionMessage)
-            }
-
-            failureCountRow
-
-            completionTimeRow
-        } footer: {
-            if let primaryStore = viewState.primaryStore {
-                Text(primaryStore.purposeMessage(isDualSaving: viewState.isDualSaving))
-                    .font(LKFont.footnote)
-                    .foregroundStyle(LKColor.textSecondary)
+                    .accessibilityIdentifier(BLAccessibilityID.MigrationStatus.statusMessage)
             }
         }
     }
@@ -95,32 +79,9 @@ private extension MigrationStatusView {
             }
         }
         .accessibilityElement(children: .combine)
+        .accessibilityLabel("orders.list.label.status")
         .accessibilityValue(modeText)
         .accessibilityIdentifier(BLAccessibilityID.MigrationStatus.modeRow)
-    }
-
-    /// 還會自動重試時，說明已經失敗幾次
-    @ViewBuilder
-    var failureCountRow: some View {
-        if viewState.mode == .notImported,
-           let failureCount = viewState.report?.ledger.status?.consecutiveImportFailures,
-           failureCount > 0 {
-            Text(
-                LocalizedStringResource(
-                    "settings.migration.message.failureCount",
-                    defaultValue: "\(failureCount)"
-                )
-            )
-        }
-    }
-
-    /// 匯入完成的時間，沒有完成時顯示「—」
-    var completionTimeRow: some View {
-        MigrationStatisticRow(
-            title: "settings.migration.label.completionTime",
-            value: timeText(viewState.report?.ledger.status?.importCompletedAt)
-        )
-        .accessibilityIdentifier(BLAccessibilityID.MigrationStatus.completionTimeRow)
     }
 
     /// 需要處理時的重新檢查按鈕，重新檢查不會有作用時不顯示
@@ -136,236 +97,86 @@ private extension MigrationStatusView {
         }
     }
 
-    /// 使用中的資料庫、切換與寫回的狀況，以及能不能換回前一個版本；還沒讀出時不顯示
-    @ViewBuilder
-    var primaryStoreSection: some View {
-        if let primary = viewState.report?.primary {
-            Section {
+    /// 匯入、切換與退役的時間；沒有匯入完成時顯示「—」，還沒切換或退役時不列出那幾列
+    var historySection: some View {
+        Section("settings.migration.label.history") {
+            MigrationStatisticRow(
+                title: "settings.migration.label.completionTime",
+                value: timeText(viewState.report?.ledger.status?.importCompletedAt)
+            )
+            .accessibilityIdentifier(BLAccessibilityID.MigrationStatus.completionTimeRow)
+
+            if let switchedAt = viewState.report?.switchedAt {
                 MigrationStatisticRow(
-                    title: "settings.migration.label.primaryStore",
-                    value: text(primary.store.title)
+                    title: "settings.migration.label.switchTime",
+                    value: timeText(switchedAt)
                 )
-                .accessibilityIdentifier(BLAccessibilityID.MigrationStatus.primaryStoreRow)
+                .accessibilityIdentifier(BLAccessibilityID.MigrationStatus.switchTimeRow)
+            }
 
-                if let writeBackTitle = primary.writeBackTitle {
-                    MigrationStatisticRow(
-                        title: "settings.migration.label.switchTime",
-                        value: timeText(primary.switchedAt)
-                    )
-                    .accessibilityIdentifier(BLAccessibilityID.MigrationStatus.switchTimeRow)
-
-                    MigrationStatisticRow(
-                        title: "settings.migration.label.writeBack",
-                        value: text(writeBackTitle)
-                    )
-                    .accessibilityIdentifier(BLAccessibilityID.MigrationStatus.writeBackRow)
-                }
-
-                MigrationStatisticRow(
-                    title: "settings.migration.label.rollback",
-                    value: text(primary.rollbackTitle)
-                )
-                .accessibilityIdentifier(BLAccessibilityID.MigrationStatus.rollbackRow)
-            } header: {
-                Text("settings.migration.label.database")
-            } footer: {
-                Text(
-                    primary.rollbackMessage(
-                        hasMissingPhotos: !viewState.orderIDsMissingPhotos.isEmpty
-                    )
-                )
-                    .font(LKFont.footnote)
-                    .foregroundStyle(LKColor.textSecondary)
+            if let retirement = viewState.report?.retirement {
+                retirementRows(retirement)
             }
         }
     }
 
-    /// 有照片在兩個資料庫都找不到的訂單，沒有時不顯示
+    /// 每一種紀錄在兩個資料庫的筆數，還沒匯入時顯示說明，讀不到時顯示「—」；帳本從空白開始時沒有筆數，不顯示
     @ViewBuilder
-    var missingPhotosSection: some View {
-        if !viewState.orderIDsMissingPhotos.isEmpty {
-            Section("settings.migration.label.ordersMissingPhotos") {
-                ForEach(viewState.orderIDsMissingPhotos, id: \.self) { orderID in
-                    Text(verbatim: orderID)
-                }
-            }
-        }
-    }
-
-    /// 雙重儲存與比對的統計，還沒開始時不顯示
-    @ViewBuilder
-    var shadowSection: some View {
-        if let shadow = viewState.shadow {
-            Section {
-                MigrationStatisticRow(
-                    title: "settings.migration.label.startTime",
-                    value: timeText(shadow.startedAt)
-                )
-
-                MigrationStatisticRow(
-                    title: "settings.migration.label.dayCount",
-                    value: countText(viewState.shadowDayCount)
-                )
-
-                MigrationStatisticRow(
-                    title: "settings.migration.label.writeCount",
-                    value: countText(shadow.writeCount)
-                )
-                .accessibilityIdentifier(BLAccessibilityID.MigrationStatus.writeCountRow)
-
-                comparisonRows(shadow)
-
-                Button("settings.migration.button.compareNow") {
-                    model.compareStores()
-                }
-                .disabled(!viewState.isCheckAvailable)
-                .accessibilityIdentifier(BLAccessibilityID.MigrationStatus.compareButton)
-            } header: {
-                Text("settings.migration.label.dualSaving")
-            } footer: {
-                if viewState.isDualSaving, let primaryStore = viewState.primaryStore {
-                    Text(primaryStore.dualSavingMessage)
-                        .font(LKFont.footnote)
-                        .foregroundStyle(LKColor.textSecondary)
-                }
-            }
-        }
-    }
-
-    /// 比對的次數與最後一次的結果
-    ///
-    /// - Parameter shadow: 雙重儲存與比對的統計
-    /// - Returns: 每一項統計各一列
-    @ViewBuilder
-    func comparisonRows(_ shadow: ShadowStatistics) -> some View {
-        MigrationStatisticRow(
-            title: "settings.migration.label.comparisonCount",
-            value: countText(shadow.checkCount)
-        )
-        .accessibilityIdentifier(BLAccessibilityID.MigrationStatus.comparisonCountRow)
-
-        MigrationStatisticRow(
-            title: "settings.migration.label.mismatchCount",
-            value: countText(shadow.mismatchCount)
-        )
-
-        MigrationStatisticRow(
-            title: "settings.migration.label.lostWriteCount",
-            value: countText(shadow.queueLostCount)
-        )
-
-        MigrationStatisticRow(
-            title: "settings.migration.label.lastComparisonTime",
-            value: timeText(shadow.lastCheckAt)
-        )
-
-        MigrationStatisticRow(
-            title: "settings.migration.label.lastComparisonResult",
-            value: outcomeText(shadow.lastCheckOutcome)
-        )
-        .accessibilityIdentifier(BLAccessibilityID.MigrationStatus.comparisonResultRow)
-    }
-
-    /// 最近一次以共用資料庫更新 SwiftData 的結果，沒有更新過時不顯示
-    @ViewBuilder
-    var alignmentSection: some View {
-        if let alignment = viewState.lastAlignment {
-            Section {
-                MigrationStatisticRow(
-                    title: "settings.migration.label.completionTime",
-                    value: timeText(alignment.completedAt)
-                )
-
-                MigrationStatisticRow(
-                    title: "settings.migration.label.insertedCount",
-                    value: countText(alignment.counts.insertedCount)
-                )
-
-                MigrationStatisticRow(
-                    title: "settings.migration.label.updatedCount",
-                    value: countText(alignment.counts.updatedCount)
-                )
-
-                MigrationStatisticRow(
-                    title: "settings.migration.label.removedCount",
-                    value: countText(alignment.counts.removedCount)
-                )
-
-                if alignment.counts.removedCount > 0 {
-                    MigrationStatisticRow(
-                        title: "settings.migration.label.alignmentBackup",
-                        value: alignment.backupName
-                    )
-                }
-            } header: {
-                Text("settings.migration.label.lastAlignment")
-            } footer: {
-                if alignment.counts.removedCount > 0 {
-                    Text("settings.migration.message.removedRecords")
-                        .font(LKFont.footnote)
-                        .foregroundStyle(LKColor.textSecondary)
-                }
-            }
-        }
-    }
-
-    /// 公式對照的統計，雙重儲存開始之後才顯示
-    @ViewBuilder
-    var formulaSection: some View {
-        if let formula = viewState.formula {
-            Section {
-                MigrationStatisticRow(
-                    title: "settings.migration.label.formulaCheckCount",
-                    value: countText(formula.checkCount)
-                )
-                .accessibilityIdentifier(BLAccessibilityID.MigrationStatus.formulaCheckCountRow)
-
-                MigrationStatisticRow(
-                    title: "settings.migration.label.mismatchCount",
-                    value: countText(formula.mismatchCount)
-                )
-
-                MigrationStatisticRow(
-                    title: "settings.migration.label.lastFormulaCheckTime",
-                    value: timeText(formula.lastCheckAt)
-                )
-
-                Button("settings.migration.button.checkFormulas") {
-                    model.checkFormulas()
-                }
-                .disabled(!viewState.isCheckAvailable)
-                .accessibilityIdentifier(BLAccessibilityID.MigrationStatus.checkFormulasButton)
-            } header: {
-                Text("settings.migration.label.formulaCheck")
-            } footer: {
-                Text("settings.migration.message.formulaCheck")
-                    .font(LKFont.footnote)
-                    .foregroundStyle(LKColor.textSecondary)
-            }
-        }
-    }
-
-    /// 每一種紀錄在兩個資料庫的筆數，還沒匯入時顯示說明，讀不到時顯示「—」
     var countsSection: some View {
-        Section("settings.migration.label.recordCounts") {
-            switch viewState.countsContent {
-            case .unavailable:
-                placeholderText(unavailableText)
+        if !viewState.isStartedEmpty {
+            Section {
+                switch viewState.countsContent {
+                case .unavailable:
+                    placeholderText(unavailableText)
 
-            case .empty:
-                placeholderText(Text("settings.migration.message.noCounts"))
+                case .empty:
+                    placeholderText(Text("settings.migration.message.noCounts"))
 
-            case .items(let counts):
-                ForEach(counts, id: \.entity) { count in
-                    MigrationCountRow(
-                        entity: count.entity,
-                        legacyCount: count.legacyCount,
-                        sharedCount: count.sharedCount
-                    )
-                    .accessibilityIdentifier(
-                        BLAccessibilityID.MigrationStatus.countRow(count.entity.rawValue)
+                case .items(let counts):
+                    ForEach(counts, id: \.entity) { count in
+                        MigrationCountRow(
+                            entity: count.entity,
+                            legacyCount: count.legacyCount,
+                            sharedCount: count.sharedCount
+                        )
+                        .accessibilityIdentifier(
+                            BLAccessibilityID.MigrationStatus.countRow(count.entity.rawValue)
+                        )
+                    }
+                }
+            } header: {
+                Text("settings.migration.label.recordCounts")
+            } footer: {
+                if viewState.showsImportedCounts {
+                    footerText("settings.migration.message.countsAtImport")
+                }
+            }
+        }
+    }
+
+    /// 移開保留的共用資料庫的數量與移開的時間；沒有移開過或還沒讀出時不顯示，讀不到時數量顯示「—」
+    @ViewBuilder
+    var movedAsideSection: some View {
+        if viewState.showsMovedAsideLedgers {
+            let ledgers = viewState.report?.movedAsideLedgers
+            Section {
+                MigrationStatisticRow(
+                    title: "settings.migration.label.movedAsideCount",
+                    value: countText(ledgers?.count)
+                )
+                .accessibilityIdentifier(BLAccessibilityID.MigrationStatus.movedAsideCountRow)
+
+                // 讀不出時間的可能不只一份，以順序識別
+                ForEach(Array((ledgers ?? []).enumerated()), id: \.offset) { _, ledger in
+                    MigrationStatisticRow(
+                        title: "settings.migration.label.movedAsideTime",
+                        value: timeText(ledger.movedAt)
                     )
                 }
+            } header: {
+                Text("settings.migration.label.movedAsideLedgers")
+            } footer: {
+                footerText("settings.migration.message.movedAsideKept")
             }
         }
     }
@@ -389,12 +200,43 @@ private extension MigrationStatusView {
         }
     }
 
+    /// SwiftData 退役的時間，以及它的資料截至哪一天
+    ///
+    /// - Parameter retirement: 退役的紀錄
+    /// - Returns: 兩列時間
+    @ViewBuilder
+    func retirementRows(_ retirement: LegacyStoreRetirement) -> some View {
+        MigrationStatisticRow(
+            title: "settings.migration.label.retirementTime",
+            value: timeText(retirement.retiredAt)
+        )
+        .accessibilityIdentifier(BLAccessibilityID.MigrationStatus.retirementTimeRow)
+
+        MigrationStatisticRow(
+            title: "settings.migration.label.dataThrough",
+            value: retirement.dataThrough.date.formatted(
+                .gregorianLongDate(timeZone: timeZone, locale: locale)
+            )
+        )
+        .accessibilityIdentifier(BLAccessibilityID.MigrationStatus.dataThroughRow)
+    }
+
     /// 區段沒有可以列出的項目時的文字
     ///
     /// - Parameter text: 要顯示的文字
     /// - Returns: 次要色的文字
     func placeholderText(_ text: Text) -> some View {
         text
+            .foregroundStyle(LKColor.textSecondary)
+    }
+
+    /// 區段下方的說明
+    ///
+    /// - Parameter message: 要顯示的文字資源
+    /// - Returns: 次要色的小字
+    func footerText(_ message: LocalizedStringResource) -> some View {
+        Text(message)
+            .font(LKFont.footnote)
             .foregroundStyle(LKColor.textSecondary)
     }
 }
@@ -432,20 +274,12 @@ private extension MigrationStatusView {
             .format(time?.date)
     }
 
-    /// 依 App 語言格式化次數或筆數
+    /// 依 App 語言格式化數量
     ///
-    /// - Parameter count: 要顯示的數字
-    /// - Returns: 數字文字，沒有值時為「—」
+    /// - Parameter count: 要顯示的數量
+    /// - Returns: 數量文字，沒有值時為「—」
     func countText(_ count: Int?) -> String {
         OptionalPlaceholderFormatStyle(IntegerFormatStyle<Int>.number.locale(locale)).format(count)
-    }
-
-    /// 以 App 語言說明比對的結果
-    ///
-    /// - Parameter outcome: 最後一次比對的結果
-    /// - Returns: 結果文字，沒有比對過時為「—」
-    func outcomeText(_ outcome: ComparisonOutcome?) -> String {
-        outcome.map { text($0.title) } ?? "—"
     }
 
     /// 取得 App 語言的文字

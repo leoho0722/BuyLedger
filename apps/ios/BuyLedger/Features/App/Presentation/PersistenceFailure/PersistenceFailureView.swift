@@ -97,7 +97,7 @@ private extension PersistenceFailureView {
         Button("common.general.label.continueBlankDatabase", role: .destructive) {
             send(
                 AppSessionIntent.ResolutionSelected(
-                    code: LaunchSelection.resolution(.recoverLegacyStore).code
+                    code: LaunchResolution.recoverLegacyStore.rawValue
                 )
             )
         }
@@ -112,9 +112,7 @@ private extension PersistenceFailureView {
             send(AppSessionIntent.ResolutionConfirmed.shared)
         }
 
-        Button("common.action.cancel", role: .cancel) {
-            cancelRecovery()
-        }
+        Button("common.action.cancel", role: .cancel) {}
     }
 }
 
@@ -148,22 +146,6 @@ private extension PersistenceFailureView {
             }
             send(AppSessionIntent.ConfirmationDismissed.shared)
         }
-    }
-}
-
-// MARK: - Private Method
-
-private extension PersistenceFailureView {
-
-    /// 不復原；從阻擋畫面進來而且失敗過時，另外要求回到原本的選擇，其他情況關閉確認就會回去
-    func cancelRecovery() {
-        send(AppSessionIntent.ConfirmationDismissed.shared)
-        guard viewState.returnsToBlockOnCancel else {
-            return
-        }
-        send(
-            AppSessionIntent.ResolutionSelected(code: LaunchSelection.recoveryCancellation.code)
-        )
     }
 }
 

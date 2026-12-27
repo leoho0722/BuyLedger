@@ -8,7 +8,6 @@ import com.leoho.buyledger.shared.capabilities.LaunchReadinessEmitter
 import com.leoho.buyledger.shared.capabilities.LegacyDataState
 import com.leoho.buyledger.shared.coremodel.NameCollator
 import com.leoho.buyledger.shared.data.DriverFactory
-import com.leoho.buyledger.shared.data.LedgerManagedLookupKind
 import com.leoho.buyledger.shared.data.LedgerQueries
 import com.leoho.buyledger.shared.presentation.StoreFaultKind
 import com.leoho.buyledger.shared.presentation.StoreFaultReporter
@@ -23,7 +22,10 @@ import com.leoho.buyledger.shared.presentation.campaigns.CampaignListContent
 import com.leoho.buyledger.shared.presentation.customers.CustomersContent
 import com.leoho.buyledger.shared.presentation.dashboard.DashboardContent
 import com.leoho.buyledger.shared.presentation.insights.InsightsContent
+import com.leoho.buyledger.shared.presentation.lookups.feeitems.FeeItemManagementContent
 import com.leoho.buyledger.shared.presentation.lookups.management.LookupManagementContent
+import com.leoho.buyledger.shared.presentation.lookups.management.LookupManagementKind
+import com.leoho.buyledger.shared.presentation.lookups.ordersources.OrderSourceManagementContent
 import com.leoho.buyledger.shared.presentation.lookups.paymentmethods.PaymentMethodManagementContent
 import com.leoho.buyledger.shared.presentation.orderdetail.OrderDetailContent
 import com.leoho.buyledger.shared.presentation.orderedit.OrderEditPhase
@@ -38,7 +40,6 @@ import com.leoho.buyledger.shared.presentation.settings.AiModelOptions
 import com.leoho.buyledger.shared.presentation.settings.SettingsIntent
 import kotlin.test.Test
 import kotlin.test.assertEquals
-import kotlin.test.assertFalse
 import kotlin.test.assertNull
 import kotlin.test.assertSame
 import kotlinx.coroutines.CoroutineScope
@@ -214,7 +215,7 @@ class StoreBindingsTest {
         val koin = makeKoin(testScheduler)
 
         // When
-        val store = koin.buildLookupManagementStore(LedgerManagedLookupKind.CATEGORY)
+        val store = koin.buildLookupManagementStore(LookupManagementKind.CATEGORY)
         val content = store.state.first { it.content != LookupManagementContent.Loading }.content
 
         // Then
@@ -247,10 +248,10 @@ class StoreBindingsTest {
 
         // When
         val store = koin.buildFeeItemManagementStore()
-        val state = store.state.first { it.hasLoadFailed }
+        val content = store.state.first { it.content != FeeItemManagementContent.Loading }.content
 
         // Then
-        assertFalse(state.hasLoaded)
+        assertEquals(FeeItemManagementContent.Failed, content)
         store.close()
         koin.get<CoroutineScope>(environmentScope).cancel()
     }
@@ -263,10 +264,10 @@ class StoreBindingsTest {
 
         // When
         val store = koin.buildOrderSourceManagementStore()
-        val state = store.state.first { it.hasLoadFailed }
+        val content = store.state.first { it.content != OrderSourceManagementContent.Loading }.content
 
         // Then
-        assertFalse(state.hasLoaded)
+        assertEquals(OrderSourceManagementContent.Failed, content)
         store.close()
         koin.get<CoroutineScope>(environmentScope).cancel()
     }

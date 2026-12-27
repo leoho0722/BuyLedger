@@ -115,6 +115,6 @@ private extension DashboardCoordinatorTests {
     func makeCoordinator(
         navigate: @escaping @MainActor (AppDestination) -> Void = { _ in }
     ) -> DashboardCoordinator {
-        DashboardCoordinator(factories: stores.factories, navigate: navigate)
+        DashboardCoordinator(factory: stores.factories.dashboard, navigate: navigate)
     }
 }

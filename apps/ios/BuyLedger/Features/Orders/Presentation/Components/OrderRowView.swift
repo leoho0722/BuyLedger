@@ -97,12 +97,18 @@ private extension OrderRowView {
         .foregroundStyle(LKColor.textSecondary)
     }
 
-    /// 訂單的商品摘要，每項商品一行
+    /// 訂單的商品摘要，每項商品一行；沒有商品時依畫面語言顯示說明
     var summaryText: some View {
-        Text(content.itemSummary)
-            .fixedSize(horizontal: false, vertical: true)
-            .font(LKFont.footnote)
-            .foregroundStyle(LKColor.textSecondary)
+        Group {
+            if let itemSummary = content.itemSummary {
+                Text(verbatim: itemSummary)
+            } else {
+                Text("orders.general.label.unnamedItem")
+            }
+        }
+        .fixedSize(horizontal: false, vertical: true)
+        .font(LKFont.footnote)
+        .foregroundStyle(LKColor.textSecondary)
     }
 
     /// 商品類別標記，圖示不朗讀

@@ -39,6 +39,9 @@ public data class AiCredential(val type: AiCredentialType, val secret: SecretTex
 /** 憑證的來源，決定被供應商拒絕時怎麼處理 */
 public enum class AiCredentialOrigin {
 
+    /** 使用者自己的金鑰，只有使用者能更換 */
+    OWN,
+
     /** 後端發放，可以換一個新的 */
     ISSUED,
 }

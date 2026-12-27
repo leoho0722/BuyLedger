@@ -306,7 +306,7 @@ internal class CampaignDetailReducer(
             }
             CampaignConfirmationKind.DELETION -> Next(
                 cleared.copy(isWriting = true, inputs = cleared.inputs.copy(isDeleting = true)),
-                effects = listOf(remove(confirmation.campaignName)),
+                effects = listOf(remove()),
             )
         }
     }
@@ -357,14 +357,15 @@ internal class CampaignDetailReducer(
     }
 
     /**
-     * 開團已刪除：通知父層、要求清單提示沒移除的事件，再要求關閉
+     * 開團已刪除：這次有移除開團時通知父層，要求清單提示沒移除的事件，再要求關閉
      *
      * @param state 目前的狀態
      * @param intent 刪除的結果
      * @return 帶有輸出的結果，維持寫入中不能再操作
      */
     private fun deleted(state: CampaignDetailState, intent: DetailDeleted): DetailNext {
-        val outputs = mutableListOf<CampaignDetailOutput>(CampaignDetailOutput.CampaignDeleted(intent.name))
+        val outputs = mutableListOf<CampaignDetailOutput>()
+        intent.name?.let { outputs.add(CampaignDetailOutput.CampaignDeleted(it)) }
         if (!intent.isEventRemoved) {
             val request = CampaignReminderRequest.RemovalFailed(campaignId)
             outputs.add(CampaignDetailOutput.ReminderRequested(request))
@@ -463,10 +464,10 @@ internal class CampaignDetailReducer(
         val updated = change(base) ?: return CommitResult.Completed(saved)
         return when (val result = edits.saveCampaign(updated, base)) {
             is PersistenceResult.Failure -> CommitResult.Failed(failed, result.failure.faultCode)
-            is PersistenceResult.Success -> if (result.value is CampaignSaveOutcome.Conflict) {
-                CommitResult.Failed(failed, "CampaignConflict")
-            } else {
-                CommitResult.Completed(saved)
+            is PersistenceResult.Success -> when (result.value) {
+                CampaignSaveOutcome.Saved -> CommitResult.Completed(saved)
+                CampaignSaveOutcome.NameTaken -> CommitResult.Failed(failed, "CampaignNameTaken")
+                is CampaignSaveOutcome.Conflict -> CommitResult.Failed(failed, "CampaignConflict")
             }
         }
     }
@@ -474,17 +475,16 @@ internal class CampaignDetailReducer(
     /**
      * 刪除開團與它的提醒事件
      *
-     * @param name 開團名稱
      * @return 寫入副作用
      */
-    private fun remove(name: String): Effect<CampaignDetailIntent> = Effect.Commit<CampaignDetailIntent>(
+    private fun remove(): Effect<CampaignDetailIntent> = Effect.Commit<CampaignDetailIntent>(
         key = CampaignDetailEffectKey.DELETE,
         failureIntent = DetailDeletionFailed,
     ) {
         when (val deletion = reconciler.deleteCampaign(campaignId)) {
             is CampaignDeletion.Failed -> CommitResult.Failed(DetailDeletionFailed, deletion.code)
             is CampaignDeletion.Removed -> {
-                val finished = DetailDeleted(name, deletion.isEventRemoved)
+                val finished = DetailDeleted(deletion.name, deletion.isEventRemoved)
                 if (deletion.isEventRemoved) {
                     CommitResult.Completed(finished)
                 } else {

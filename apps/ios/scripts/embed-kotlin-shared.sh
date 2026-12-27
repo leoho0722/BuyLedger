@@ -62,6 +62,8 @@ if [ "$DEBUG_BRIDGE" = false ]; then
         BuyLedgerSharedInteropProbe \
         BuyLedgerSharedDebugSupport \
         seedLedger \
+        makeLedgerContentWriter \
+        makeLedgerPhotoReader \
         injectLedgerQueryFault \
         injectLedgerWriteFault \
         probeLedgerWrite \

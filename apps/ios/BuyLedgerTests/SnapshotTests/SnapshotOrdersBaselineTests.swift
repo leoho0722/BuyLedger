@@ -168,7 +168,7 @@ private extension SnapshotOrdersBaselineTests {
         let order = LedgerOrder.fixture(id: orderID, date: TestEnvironment.fixedNow)
         let listViewState = OrderListViewState.makeSample(orders: [order])
         let detailViewState = OrderDetailViewState.makeSample(content: .loaded(detail))
-        var factories = AppStoreFactories.previewValue
+        var factories = OrdersStoreFactories.previewValue
         factories.orderList = OrderListStoreFactory(make: {
             OrderListStoreFactory.Handle(fixed: listViewState)
         })

@@ -28,15 +28,3 @@ final class CategoryRecord {
         self.name = name
     }
 }
-
-// MARK: - NameLookupRecordProtocol
-
-extension CategoryRecord: NameLookupRecordProtocol {
-
-    /// 以類別名稱比對的查詢條件
-    /// - Parameter name: 要比對的類別名稱
-    /// - Returns: 供 `FetchDescriptor` 使用的查詢條件
-    static func matchingName(_ name: String) -> Predicate<CategoryRecord> {
-        #Predicate { $0.name == name }
-    }
-}

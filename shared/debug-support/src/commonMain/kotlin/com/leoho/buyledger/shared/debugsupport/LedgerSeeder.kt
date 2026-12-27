@@ -24,7 +24,7 @@ import kotlinx.io.files.SystemFileSystem
 /**
  * 把 UI 測試的種子直接寫進共用資料庫，不經平台資料庫匯入
  *
- * 不經過帳本的寫入器，所以不會寫回平台資料庫。要在建立任何 Store 之前完成
+ * 不和帳本的其他寫入排隊，所以要在建立任何 Store 之前完成；之後的改動用 [LedgerContentWriter]
  *
  * @property handle 共用資料庫的連線；還沒有開啟時由它開啟或建立
  * @property location 共用資料庫與照片的位置
@@ -41,7 +41,7 @@ public class LedgerSeeder(
     private val state = MigrationStateRepository(handle)
 
     /**
-     * 寫入 [profile] 的內容，並標記為已經匯入、已經以共用資料庫為主，而且今天比對過
+     * 寫入 [profile] 的內容，並標記為已經匯入、已經以共用資料庫為主
      *
      * 已經放過種子的資料庫保留原本的內容，App 重新啟動時才不會蓋掉測試做過的修改
      *
@@ -125,7 +125,7 @@ public class LedgerSeeder(
     }
 
     /**
-     * 標記為已經匯入、已經以共用資料庫為主，而且今天比對過，啟動時才不會再做這三件事
+     * 標記為已經匯入、已經以共用資料庫為主，啟動時才不會再做這兩件事
      *
      * @return 寫入的結果
      */
@@ -136,9 +136,6 @@ public class LedgerSeeder(
                 MigrationMetaKey.IMPORT_COMPLETED_AT to now,
                 MigrationMetaKey.IMPORT_LAST_OUTCOME to "completed",
                 MigrationMetaKey.PRIMARY_SWITCHED_AT to now,
-                MigrationMetaKey.SHADOW_STARTED_AT to now,
-                MigrationMetaKey.SHADOW_LAST_CHECK_AT to now,
-                MigrationMetaKey.SHADOW_LAST_CHECK_RESULT to "matched",
             ),
         )
         return when (marked) {

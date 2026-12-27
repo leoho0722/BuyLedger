@@ -81,7 +81,7 @@ class OrderSourceEditStoreTest {
         }
 
         // When
-        sendToEditForm(OrderSourceManagementIntent.SaveButtonTapped) { copy(isSaving = true) }
+        sendToEditForm(OrderSourceManagementIntent.SaveTapped) { copy(isSaving = true) }
 
         // Then
         receive(SaveSucceeded) { copy(form = null) }
@@ -100,7 +100,7 @@ class OrderSourceEditStoreTest {
     @Test
     fun send_改名不撞名_設定不變直接寫入() = testOrderSources(edits, renaming) {
         // Given / When
-        sendToEditForm(OrderSourceManagementIntent.SaveButtonTapped) { copy(isSaving = true) }
+        sendToEditForm(OrderSourceManagementIntent.SaveTapped) { copy(isSaving = true) }
 
         // Then
         receive(SaveSucceeded) { copy(form = null) }
@@ -116,12 +116,12 @@ class OrderSourceEditStoreTest {
     @Test
     fun send_改名撞名_取消不寫入確認後合併() = testOrderSources(edits, editingSources { copy(name = "Insta") }) {
         // Given
-        sendToEditForm(OrderSourceManagementIntent.SaveButtonTapped) { copy(isMergeConfirmationPresented = true) }
+        sendToEditForm(OrderSourceManagementIntent.SaveTapped) { copy(isMergeConfirmationPresented = true) }
         sendToEditForm(OrderSourceManagementIntent.MergeCancelled) { copy(isMergeConfirmationPresented = false) }
         sendToEditForm(OrderSourceManagementIntent.MergeConfirmed)
         testScope.testScheduler.runCurrent()
         assertEquals(emptyList(), edits.calls)
-        sendToEditForm(OrderSourceManagementIntent.SaveButtonTapped) { copy(isMergeConfirmationPresented = true) }
+        sendToEditForm(OrderSourceManagementIntent.SaveTapped) { copy(isMergeConfirmationPresented = true) }
 
         // When
         sendToEditForm(OrderSourceManagementIntent.MergeConfirmed) {
@@ -144,7 +144,7 @@ class OrderSourceEditStoreTest {
         sendDraft(OrderSourceManagementIntent.FeeValueChanged("Alpha", "120")) {
             typingFee("Alpha", sourceDecimal("120"))
         }
-        sendToEditForm(OrderSourceManagementIntent.SaveButtonTapped) {
+        sendToEditForm(OrderSourceManagementIntent.SaveTapped) {
             copy(rejection = OrderSourceFormRejection.InvalidFeeValue("Alpha"))
         }
 
@@ -161,12 +161,14 @@ class OrderSourceEditStoreTest {
     fun send_寫入失敗_保留輸入並可再送() = testOrderSources(edits, renaming) {
         // Given
         edits.orderSourceResult = PersistenceResult.Failure(PersistenceFailure.DatabaseUnavailable)
-        sendToEditForm(OrderSourceManagementIntent.SaveButtonTapped) { copy(isSaving = true) }
-        receiveOnEditForm(SaveFailed) { copy(isSaving = false, problem = LookupFormProblem.SAVE_FAILED) }
+        sendToEditForm(OrderSourceManagementIntent.SaveTapped) { copy(isSaving = true) }
+        receiveOnEditForm(SaveFailed(LookupFormProblem.SAVE_FAILED)) {
+            copy(isSaving = false, problem = LookupFormProblem.SAVE_FAILED)
+        }
 
         // When
         edits.orderSourceResult = null
-        sendToEditForm(OrderSourceManagementIntent.SaveButtonTapped) { copy(isSaving = true, problem = null) }
+        sendToEditForm(OrderSourceManagementIntent.SaveTapped) { copy(isSaving = true, problem = null) }
 
         // Then
         receive(SaveSucceeded) { copy(form = null) }
@@ -181,7 +183,7 @@ class OrderSourceEditStoreTest {
             PersistenceResult.Success(OrderSourceWriteOutcome.Rejected(OrderSourceRejection.NameAlreadyUsed))
 
         // When
-        sendToEditForm(OrderSourceManagementIntent.SaveButtonTapped) { copy(isSaving = true) }
+        sendToEditForm(OrderSourceManagementIntent.SaveTapped) { copy(isSaving = true) }
 
         // Then
         receiveOnEditForm(SaveRejected(OrderSourceFormRejection.NameAlreadyUsed)) {
@@ -200,7 +202,7 @@ class OrderSourceEditStoreTest {
             val rejected = OrderSourceWriteOutcome.Rejected(OrderSourceRejection.NameAlreadyUsed)
             edits.orderSourceResult = PersistenceResult.Success(rejected)
             send(Started)
-            sendToEditForm(OrderSourceManagementIntent.SaveButtonTapped) { copy(isSaving = true) }
+            sendToEditForm(OrderSourceManagementIntent.SaveTapped) { copy(isSaving = true) }
             receiveOnEditForm(SaveRejected(OrderSourceFormRejection.NameAlreadyUsed)) {
                 copy(isSaving = false, rejection = OrderSourceFormRejection.NameAlreadyUsed)
             }
@@ -208,10 +210,10 @@ class OrderSourceEditStoreTest {
             // When
             lookups.succeed(sourceReadResult(latest))
             receive(CatalogReceived(sourceReadResult(latest))) {
-                copy(names = latest.orderSources)
+                copy(content = OrderSourceManagementContent.Loaded(latest.orderSources, isRefreshFailed = false))
                     .updatingEditForm { copy(draft = draft.copy(orderSourceNames = latest.orderSources)) }
             }
-            sendToEditForm(OrderSourceManagementIntent.SaveButtonTapped) {
+            sendToEditForm(OrderSourceManagementIntent.SaveTapped) {
                 copy(rejection = null, isMergeConfirmationPresented = true)
             }
 
@@ -237,19 +239,19 @@ class OrderSourceEditStoreTest {
         testOrderSources(edits, renaming) {
             // Given
             edits.orderSourceResult = PersistenceResult.Success(OrderSourceWriteOutcome.Conflict(changed))
-            sendToEditForm(OrderSourceManagementIntent.SaveButtonTapped) { copy(isSaving = true) }
-            receiveOnEditForm(SaveConflicted(isRemoved = false)) {
+            sendToEditForm(OrderSourceManagementIntent.SaveTapped) { copy(isSaving = true) }
+            receiveOnEditForm(SaveFailed(LookupFormProblem.CHANGED_ELSEWHERE)) {
                 copy(isSaving = false, problem = LookupFormProblem.CHANGED_ELSEWHERE)
             }
-            sendToEditForm(OrderSourceManagementIntent.SaveButtonTapped)
+            sendToEditForm(OrderSourceManagementIntent.SaveTapped)
 
             // When
             edits.catalog = latest
-            send(OrderSourceManagementIntent.LatestContentRequested)
+            send(OrderSourceManagementIntent.LoadLatestTapped)
 
             // Then
-            receive(LatestCatalogReceived("Shop", sourceReadResult(latest))) {
-                copy(form = OrderSourceForm.Editing(editingOrderSourceForm(changed, latest, orderSourceCollator)))
+            receiveOnEditForm(LatestCatalogReceived("Shop", sourceReadResult(latest))) {
+                editingOrderSourceForm(changed, latest, orderSourceCollator)
             }
             assertEquals(2, edits.calls.size)
         }
@@ -260,14 +262,14 @@ class OrderSourceEditStoreTest {
     fun send_儲存時已刪除_只能關閉() = testOrderSources(edits, renaming) {
         // Given
         edits.orderSourceResult = PersistenceResult.Success(OrderSourceWriteOutcome.Conflict(current = null))
-        sendToEditForm(OrderSourceManagementIntent.SaveButtonTapped) { copy(isSaving = true) }
-        receiveOnEditForm(SaveConflicted(isRemoved = true)) {
+        sendToEditForm(OrderSourceManagementIntent.SaveTapped) { copy(isSaving = true) }
+        receiveOnEditForm(SaveFailed(LookupFormProblem.REMOVED_ELSEWHERE)) {
             copy(isSaving = false, problem = LookupFormProblem.REMOVED_ELSEWHERE)
         }
 
         // When
-        sendToEditForm(OrderSourceManagementIntent.SaveButtonTapped)
-        sendToEditForm(OrderSourceManagementIntent.LatestContentRequested)
+        sendToEditForm(OrderSourceManagementIntent.SaveTapped)
+        sendToEditForm(OrderSourceManagementIntent.LoadLatestTapped)
 
         // Then
         testScope.testScheduler.runCurrent()
@@ -277,9 +279,9 @@ class OrderSourceEditStoreTest {
     /** 驗證載入最新內容失敗時保留輸入可以再載入，載入時項目不在了只能關閉 */
     @Test
     fun send_載入最新內容失敗後重試_項目不在時只能關閉() {
-        val form = (renaming.form as OrderSourceForm.Editing).form
+        val form = (renaming.form as OrderSourceManagementForm.Edit).form
         val conflicted = renaming.copy(
-            form = OrderSourceForm.Editing(form.copy(problem = LookupFormProblem.CHANGED_ELSEWHERE)),
+            form = OrderSourceManagementForm.Edit(form.copy(problem = LookupFormProblem.CHANGED_ELSEWHERE)),
         )
         testOrderSources(edits, conflicted) {
             // Given
@@ -288,7 +290,7 @@ class OrderSourceEditStoreTest {
                 mapOf(LookupCatalogKind.ORDER_SOURCE to PersistenceFailure.DatabaseUnavailable),
             )
             edits.readResult = failed
-            send(OrderSourceManagementIntent.LatestContentRequested)
+            send(OrderSourceManagementIntent.LoadLatestTapped)
             receiveOnEditForm(LatestCatalogReceived("Shop", failed)) {
                 copy(problem = LookupFormProblem.RELOAD_FAILED)
             }
@@ -296,7 +298,7 @@ class OrderSourceEditStoreTest {
 
             // When
             edits.readResult = sourceReadResult(LookupCatalog())
-            sendToEditForm(OrderSourceManagementIntent.LatestContentRequested) {
+            sendToEditForm(OrderSourceManagementIntent.LoadLatestTapped) {
                 copy(problem = LookupFormProblem.CHANGED_ELSEWHERE)
             }
 
@@ -311,13 +313,13 @@ class OrderSourceEditStoreTest {
     @Test
     fun send_存檔途中再操作_只寫入一次() = testOrderSources(edits, renaming) {
         // Given
-        sendToEditForm(OrderSourceManagementIntent.SaveButtonTapped) { copy(isSaving = true) }
+        sendToEditForm(OrderSourceManagementIntent.SaveTapped) { copy(isSaving = true) }
 
         // When
-        sendToEditForm(OrderSourceManagementIntent.SaveButtonTapped)
+        sendToEditForm(OrderSourceManagementIntent.SaveTapped)
         sendToEditForm(OrderSourceManagementIntent.NameChanged("其他"))
         sendToEditForm(OrderSourceManagementIntent.FeeAddTapped)
-        sendToEditForm(OrderSourceManagementIntent.CancelButtonTapped)
+        sendToEditForm(OrderSourceManagementIntent.CancelTapped)
         sendToEditForm(OrderSourceManagementIntent.DiscardConfirmed)
 
         // Then
@@ -330,14 +332,14 @@ class OrderSourceEditStoreTest {
     fun send_取消編輯表單_有變更時先確認() = testOrderSources(edits) {
         // Given
         openEditing(edits)
-        send(OrderSourceManagementIntent.CancelButtonTapped) { copy(form = null) }
+        send(OrderSourceManagementIntent.CancelTapped) { copy(form = null) }
         openEditing(edits)
         sendDraft(OrderSourceManagementIntent.NameChanged("Store")) { copy(name = "Store") }
 
         // When / Then
-        sendToEditForm(OrderSourceManagementIntent.CancelButtonTapped) { copy(isDiscardConfirmationPresented = true) }
+        sendToEditForm(OrderSourceManagementIntent.CancelTapped) { copy(isDiscardConfirmationPresented = true) }
         sendToEditForm(OrderSourceManagementIntent.DiscardCancelled) { copy(isDiscardConfirmationPresented = false) }
-        sendToEditForm(OrderSourceManagementIntent.CancelButtonTapped) { copy(isDiscardConfirmationPresented = true) }
+        sendToEditForm(OrderSourceManagementIntent.CancelTapped) { copy(isDiscardConfirmationPresented = true) }
         send(OrderSourceManagementIntent.DiscardConfirmed) { copy(form = null) }
     }
 
@@ -350,7 +352,7 @@ class OrderSourceEditStoreTest {
         val store = openStore(runtime)
 
         // When
-        store.send(OrderSourceManagementIntent.SaveButtonTapped)
+        store.send(OrderSourceManagementIntent.SaveTapped)
         store.close()
         testScheduler.runCurrent()
 
@@ -369,7 +371,7 @@ class OrderSourceEditStoreTest {
         val store = openStore(runtime)
 
         // When
-        store.send(OrderSourceManagementIntent.SaveButtonTapped)
+        store.send(OrderSourceManagementIntent.SaveTapped)
         store.close()
         testScheduler.runCurrent()
 

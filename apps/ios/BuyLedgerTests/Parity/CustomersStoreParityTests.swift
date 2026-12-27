@@ -40,12 +40,12 @@ struct CustomersStoreParityTests {
             let orders = parityCase.input.orders
             let expected = parityCase.expected.rows.map(\.summary)
             try await SharedLedgerTestSupport.withLedger { @MainActor environment in
-                let service = SharedOrderTestAccess(
+                let access = SharedOrderTestAccess(
                     environment: environment,
                     makeUUID: { UUID() }
-                ).service
+                )
                 for order in orders {
-                    try await service.createOrder(order.ledgerOrder)
+                    try await access.putOrder(order.ledgerOrder)
                 }
 
                 // When

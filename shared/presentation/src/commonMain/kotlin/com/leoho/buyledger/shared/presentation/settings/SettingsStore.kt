@@ -6,6 +6,7 @@ import com.leoho.buyledger.shared.capabilities.BiometricAuthenticator
 import com.leoho.buyledger.shared.capabilities.CurrencyCatalogProvider
 import com.leoho.buyledger.shared.capabilities.LegacyDataState
 import com.leoho.buyledger.shared.capabilities.PreferencesRepository
+import com.leoho.buyledger.shared.capabilities.SecureCredentialStorage
 import com.leoho.buyledger.shared.coremodel.NameCollator
 import com.leoho.buyledger.shared.presentation.Store
 import com.leoho.buyledger.shared.presentation.StoreRuntime
@@ -20,6 +21,7 @@ import com.leoho.buyledger.shared.presentation.StoreRuntime
  * @param nameCollator 幣別代碼的排序規則
  * @param menus 後端提供的 AI 模型選單
  * @param selection 決定 AI 摘要使用哪一個模型
+ * @param userCredentials 保存使用者自填金鑰的安全儲存
  * @param appVersion 平台提供的 App 版本與建置號
  * @param legacyData 舊版資料的狀態，沒有舊版資料時不顯示資料遷移狀態頁的入口
  * @return 已經有完整設定的新 Store，用完要呼叫 [Store.close]
@@ -32,6 +34,7 @@ public fun makeSettingsStore(
     nameCollator: NameCollator,
     menus: AiModelMenuRepository,
     selection: AiModelSelection,
+    userCredentials: SecureCredentialStorage,
     appVersion: String,
     legacyData: LegacyDataState,
 ): Store<SettingsState, SettingsIntent, SettingsOutput> {
@@ -42,6 +45,7 @@ public fun makeSettingsStore(
         nameCollator = nameCollator,
         menus = menus,
         selection = selection,
+        userCredentials = userCredentials,
         appVersion = appVersion,
         legacyData = legacyData,
     )

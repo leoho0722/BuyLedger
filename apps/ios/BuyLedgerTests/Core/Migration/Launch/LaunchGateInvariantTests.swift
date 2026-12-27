@@ -18,28 +18,19 @@ struct LaunchGateInvariantTests {
     // spectra-scenario: shared-presentation-store / Migration requests after the launch
     /// 驗證關卡變成 `ready` 之後送出每一種工作，關卡都不改變
     ///
-    /// - Parameter buildPrimaryStore: 這個版本要以哪一個資料庫為主
     /// - Throws: 建立裝置、寫入資料或關閉資料庫失敗時丟出錯誤
-    @Test(
-        "主內容出現後送出任何工作，關卡都不改變",
-        .timeLimit(.hangLimit),
-        arguments: [MigrationPrimaryStore.swiftData, .shared]
-    )
-    func send_關卡已經開啟_任何工作都不改變關卡(buildPrimaryStore: MigrationPrimaryStore) async throws {
+    @Test("主內容出現後送出任何工作，關卡都不改變", .timeLimit(.hangLimit))
+    func send_關卡已經開啟_任何工作都不改變關卡() async throws {
         // Given
         let device = try MigrationTestDevice(inserting: [MigrationTestDevice.makeOrderRecord()])
-        let operations = device.makeAssembly(
-            at: MigrationTestDevice.switchTime,
-            buildPrimaryStore: buildPrimaryStore
-        )
-        .makeOperations()
+        let operations = device.makeAssembly(at: MigrationTestDevice.switchTime).makeOperations()
         let gates = LockedValue<[MigrationStatus.LaunchGate]>([])
         let engine = makeEngine(performing: operations, recordingGatesTo: gates)
         engine.send(.prepareLedger)
         await engine.waitUntilIdle()
         let gateAfterLaunch = engine.status.gate
         let updateCountAfterLaunch = gates.value.count
-        // 讓之後的比對與重新檢查有差異要處理
+        // 退役之後 SwiftData 又有新的訂單，之後的工作也不可以因此匯入或阻擋
         try device.insert([MigrationTestDevice.makeOrderRecord(id: "A0002")])
         let requests = makeEveryRequest()
 
@@ -96,12 +87,8 @@ private extension LaunchGateInvariantTests {
             MigrationRequest.resolveBlock($0, reason: .switchAborted(.switchAborted))
         }
         return resolutions + [
-            .recheck,
-            .compareStores,
             .prepareLedger,
-            .compareStoresDaily,
-            .importLegacyStore,
-            .checkFormulas,
+            .cleanUpAfterLaunch,
             .refreshReport,
         ]
     }
@@ -118,20 +105,8 @@ private extension LaunchGateInvariantTests {
         case .resolveBlock:
             .resolveBlock
 
-        case .importLegacyStore:
-            .importLegacyStore
-
-        case .compareStoresDaily:
-            .compareStoresDaily
-
-        case .compareStores:
-            .compareStores
-
-        case .checkFormulas:
-            .checkFormulas
-
-        case .recheck:
-            .recheck
+        case .cleanUpAfterLaunch:
+            .cleanUpAfterLaunch
 
         case .refreshReport:
             .refreshReport
@@ -152,20 +127,8 @@ private extension LaunchGateInvariantTests {
         /// 阻擋畫面的動作
         case resolveBlock
 
-        /// 匯入
-        case importLegacyStore
-
-        /// 每天一次的比對
-        case compareStoresDaily
-
-        /// 立刻比對
-        case compareStores
-
-        /// 對照公式
-        case checkFormulas
-
-        /// 重新檢查
-        case recheck
+        /// 整理啟動留下的檔案
+        case cleanUpAfterLaunch
 
         /// 讀出狀態頁的內容
         case refreshReport

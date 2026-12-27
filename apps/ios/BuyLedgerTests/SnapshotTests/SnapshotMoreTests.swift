@@ -62,12 +62,12 @@ struct SnapshotMoreTests {
         )
     }
 
-    /// 驗證設定頁以預設偏好開啟時，依序顯示語言、AI 摘要、預設幣別、月度目標、App 鎖定與版本等區段，畫面符合基準圖
+    /// 驗證設定頁以預設偏好開啟時，依序顯示語言、AI 摘要、預設幣別、月度目標、App 鎖定、隱私權與版本等區段，畫面符合基準圖
     ///
     /// - Note: 包在 `NavigationStack` 內，與從「更多」推入後的畫面相同
     /// - Note: 使用固定畫面值的宿主，不建立共用 Store 也不讀寫 `UserDefaults`
     /// - Note: 版本以字面值 "1.0" 注入，不讀取 `Bundle`
-    /// - Note: 表單共七個區段，高度加到 1800 露出全部列
+    /// - Note: 表單共八個區段，高度加到 1800 露出全部列
     @Test
     func settingsView_預設偏好_顯示版本與偏好列() {
         // Given
@@ -107,7 +107,7 @@ struct SnapshotMoreTests {
     /// 驗證深色外觀與最大字級時，設定頁各區段的標題、列與說明都看得到，畫面符合基準圖
     ///
     /// - Note: 開啟 AI 摘要與 App 鎖定，以 Face ID 的文案呈現
-    /// - Note: 最大字級的列與說明會換行，高度加到 4800 露出全部區段
+    /// - Note: 最大字級的列與說明會換行，高度加到 3600 露出全部區段
     ///
     /// - Parameter variant: 要驗證的外觀與字級
     @Test("設定頁的深色外觀與最大字級", arguments: SettingsAppearanceVariant.allCases)
@@ -129,6 +129,30 @@ struct SnapshotMoreTests {
             of: view,
             as: .image(traits: UITraitCollection(userInterfaceStyle: variant.interfaceStyle)),
             named: variant.rawValue
+        )
+    }
+
+    /// 驗證使用自己的 AI 摘要金鑰時，金鑰列顯示「自己的金鑰」，淺色與深色外觀都看得到，畫面符合基準圖
+    ///
+    /// - Note: 高度只露出語言與 AI 摘要的區段
+    ///
+    /// - Parameter isDark: 是否為深色外觀
+    @Test("使用自己的 AI 摘要金鑰時的設定頁", arguments: [false, true])
+    func settingsView_使用自己的金鑰_金鑰列顯示自己的(isDark: Bool) {
+        // Given
+        var viewState = SettingsViewState.sample
+        viewState.isAISummaryEnabled = true
+        viewState.aiKeySource = .own
+
+        // When
+        let view = makeSettingsView(viewState, height: 600)
+            .environment(\.colorScheme, isDark ? .dark : .light)
+
+        // Then
+        assertSnapshot(
+            of: view,
+            as: .image(traits: UITraitCollection(userInterfaceStyle: isDark ? .dark : .light)),
+            named: isDark ? "dark" : "light"
         )
     }
 
@@ -168,6 +192,34 @@ struct SnapshotMoreTests {
 
         // Then
         assertSnapshot(of: view, as: .image(drawHierarchyInKeyWindow: true))
+    }
+
+    /// 驗證裝置沒有設定密碼時，App 鎖定畫面說明要先設定，不顯示驗證未完成，解鎖鈕維持可用，畫面符合基準圖
+    ///
+    /// - Note: 解鎖鈕為 `.borderedProminent`，於 key window 渲染
+    /// - Note: 尺寸為 iPhone 直向 393 × 852
+    ///
+    /// - Parameter language: 顯示的語言
+    @Test("裝置沒有設定密碼時說明要先設定", arguments: AppLanguage.allCases)
+    func appLockView_裝置沒有設定密碼_說明要先設定(language: AppLanguage) {
+        // Given
+        let viewState = AppLockViewState(
+            biometryKind: .unavailable,
+            hasFailedAuthentication: true,
+            isScreenLockMissing: true
+        )
+
+        // When
+        let view = AppLockView(viewState: viewState, send: { _ in })
+            .environment(\.locale, language.locale)
+            .frame(width: 393, height: 852)
+
+        // Then
+        assertSnapshot(
+            of: view,
+            as: .image(drawHierarchyInKeyWindow: true),
+            named: language.rawValue
+        )
     }
 
     /// 驗證深色外觀與最大字級時，App 鎖定畫面的標題、說明、失敗訊息與解鎖鈕都看得到，畫面符合基準圖
@@ -248,8 +300,7 @@ private extension SnapshotMoreTests {
             appVersion: "1.0",
             legacyData: { .imported },
             makeMigrationStatusModel: { MigrationStatusModel(fixed: MigrationStatusViewState()) },
-            navigate: { _ in },
-            preferencesChanged: { _ in }
+            navigate: { _ in }
         )
     }
 

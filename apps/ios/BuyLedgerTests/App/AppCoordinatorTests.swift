@@ -35,7 +35,7 @@ struct AppCoordinatorTests {
     // spectra-scenario: shared-presentation-store / An order changes while another tab is on screen
     /// 驗證建立常駐分頁的 Store 之後，只有目前的分頁算在畫面上
     @Test("建立 Store 之後只有目前的分頁算在畫面上")
-    func dataAvailabilityChanged_建立常駐分頁_只有總覽在畫面上() throws {
+    func init_建立常駐分頁_只有總覽在畫面上() throws {
         // Given / When
         let coordinator = support.openWindow()
 
@@ -434,23 +434,20 @@ struct AppCoordinatorTests {
     }
 
     // spectra-scenario: app-settings / A settings write reaches every screen
-    /// 驗證在一個視窗改變語言後，所有視窗都換成新的語言
+    /// 驗證共用狀態的語言改變後，所有視窗都換成新的語言，不關閉任何 Store
     @Test("改變語言後所有視窗都換成新的語言")
-    func receive_設定頁改變語言_所有視窗都更新() {
+    func language_共用狀態改變語言_所有視窗都更新() async {
         // Given
-        let first = support.openWindow()
-        let second = support.openWindow()
-        var preferences = SettingsSnapshot.default
-        preferences.language = .english
-        first.more.open(.settings)
+        let windows = [support.openWindow(), support.openWindow()]
+        let initialLanguages = windows.map(\.language)
 
         // When
-        first.more.receive(.settings(.preferencesChanged(preferences)))
+        await support.updateSession { $0.language = .english }
 
         // Then
-        #expect(first.language == .english)
-        #expect(second.language == .english)
-        #expect(first.selectedTab == .dashboard)
+        #expect(initialLanguages == [.traditionalChinese, .traditionalChinese])
+        #expect(windows.map(\.language) == [.english, .english])
+        #expect(support.stores.dashboard.closeCounts == [0, 0])
     }
 
     /// 驗證任何分頁有呈現中的畫面都算，不只目前的分頁

@@ -27,7 +27,7 @@ struct AppCoordinatorSessionTests {
             .storeUnavailable(PersistenceFailureViewState(phase: .relaunchRequired)),
         ]
     )
-    func dataAvailabilityChanged_資料還不能使用_不建立Store(phase: AppSessionViewState.Phase) {
+    func init_資料還不能使用_不建立Store(phase: AppSessionViewState.Phase) {
         // Given
         let support = AppCoordinatorTestSupport(session: makeSession(phase: phase))
 
@@ -40,17 +40,16 @@ struct AppCoordinatorSessionTests {
     }
 
     // spectra-scenario: shared-presentation-store / The gate becomes ready twice
-    /// 驗證資料可以使用後各建立一個常駐分頁的 Store，重複通知不重新建立，工具不預先建立
-    @Test("資料可以使用後各建立一個常駐 Store，重複通知不重建")
-    func dataAvailabilityChanged_重複通知可以使用_各建立一個Store() async {
+    /// 驗證資料可以使用後各建立一個常駐分頁的 Store，之後狀態再改變也不重新建立，工具不預先建立
+    @Test("資料可以使用後各建立一個常駐 Store，狀態再改變不重建")
+    func session_可以使用之後狀態再改變_各建立一個Store() async {
         // Given
         let support = AppCoordinatorTestSupport(session: makeSession(phase: .preparing))
         let coordinator = support.openWindow()
 
         // When
         await support.updateSession { $0.phase = .ready }
-        coordinator.dataAvailabilityChanged()
-        coordinator.dataAvailabilityChanged()
+        await support.updateSession { $0.legacyData = .pendingImport }
 
         // Then
         #expect(residentStoreCloseCounts(of: support) == [[0], [0], [0], [0]])
@@ -58,9 +57,9 @@ struct AppCoordinatorSessionTests {
         #expect(coordinator.more.path.isEmpty)
     }
 
-    /// 驗證資料變成不能使用時關閉所有 Store，恢復之後建立新的
+    /// 驗證資料變成不能使用時由 `AppSession` 直接關閉所有 Store，不需要畫面通知；恢復之後建立新的
     @Test("資料不能使用時關閉所有 Store，恢復後重新建立")
-    func dataAvailabilityChanged_變成不能使用再恢復_關閉後重新建立() async {
+    func session_變成不能使用再恢復_關閉後重新建立() async {
         // Given
         let support = AppCoordinatorTestSupport()
         let coordinator = support.openWindow()
@@ -70,10 +69,8 @@ struct AppCoordinatorSessionTests {
 
         // When
         await support.updateSession { $0.phase = .checking }
-        coordinator.dataAvailabilityChanged()
         let closeCounts = residentStoreCloseCounts(of: support)
         await support.updateSession { $0.phase = .ready }
-        coordinator.dataAvailabilityChanged()
 
         // Then
         #expect(closeCounts == [[1], [1], [1], [1]])
@@ -83,6 +80,30 @@ struct AppCoordinatorSessionTests {
         #expect(residentStoreCloseCounts(of: support) == [[1, 0], [1, 0], [1, 0], [1, 0]])
         #expect(coordinator.orders.path.isEmpty)
         #expect(coordinator.more.path.isEmpty)
+    }
+
+    /// 驗證資料不能使用時每個視窗的 Store 都關閉，已經關閉的視窗不再收到通知
+    ///
+    /// - Throws: 第二個視窗沒有建立客戶頁的 Store 時丟出錯誤
+    @Test("資料不能使用時每個視窗都關閉 Store")
+    func session_兩個視窗變成不能使用_各自關閉一次() async throws {
+        // Given
+        let support = AppCoordinatorTestSupport()
+        let first = support.openWindow()
+        var second: AppCoordinator? = support.openWindow()
+        first.more.open(.settings)
+        second?.more.open(.customers)
+        let customers = try #require(support.stores.customers.stores.first)
+        second = nil
+        await customers.closed.wait()
+
+        // When
+        await support.updateSession { $0.phase = .checking }
+
+        // Then
+        #expect(residentStoreCloseCounts(of: support) == [[1, 1], [1, 1], [1, 1], [1, 1]])
+        #expect(support.stores.settings.closeCounts == [1])
+        #expect(support.stores.customers.closeCounts == [1])
     }
 
     /// 驗證資料不能使用時，關閉 Store 補送的目的地不會切換分頁或開啟畫面
@@ -96,7 +117,6 @@ struct AppCoordinatorSessionTests {
 
         // When
         await support.updateSession { $0.phase = .checking }
-        coordinator.dataAvailabilityChanged()
         coordinator.navigate(to: .settings)
 
         // Then
@@ -188,7 +208,6 @@ struct AppCoordinatorSessionTests {
         await support.updateSession {
             $0.phase = .storeUnavailable(PersistenceFailureViewState(phase: .relaunchRequired))
         }
-        windows.forEach { $0.dataAvailabilityChanged() }
 
         // Then
         #expect(availabilityBeforeRecovery == [false, false])
@@ -209,7 +228,6 @@ struct AppCoordinatorSessionTests {
         windows[0].orders.showDetail(of: "A1")
         await support.updateSession { $0.showsLockScreen = true }
         let lockedWindows = windows.map(\.session.viewState.showsLockScreen)
-        windows.forEach { $0.dataAvailabilityChanged() }
 
         // When
         await support.updateSession { $0.showsLockScreen = false }

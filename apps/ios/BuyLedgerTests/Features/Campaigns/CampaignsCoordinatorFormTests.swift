@@ -261,7 +261,7 @@ private extension CampaignsCoordinatorFormTests {
     /// - Returns: 受測的 Coordinator
     func makeCoordinator() -> CampaignsCoordinator {
         let coordinator = CampaignsCoordinator(
-            factories: stores.factories,
+            factories: stores.factories.campaigns,
             navigate: { _ in }
         )
         coordinator.open()

@@ -170,7 +170,7 @@ struct BuyLedgerDatabaseQuarantineTests {
     // spectra-scenario: persistence-error-contract / Raw framework errors stop at the persistence boundary / Foundation save error
     // spectra-scenario: persistence-error-contract / A file move failure identifies the file
     // spectra-scenario: persistence-error-contract / A file move failure identifies the file / Store sidecar cannot move
-    /// 驗證 `BuyLedger.store-wal` 被鎖定無法搬移時，錯誤指出該 sidecar 檔名與底層權限錯誤
+    /// 驗證 `BuyLedger.store-wal` 被鎖定無法搬移時，錯誤指出該 sidecar 檔名與底層權限錯誤，已經搬走的檔案搬回原位
     ///
     /// - Throws: 測試檔案建立或鎖定設定失敗時丟出檔案錯誤，未取得預期錯誤時由 `#require` 丟出
     @Test
@@ -219,6 +219,11 @@ struct BuyLedgerDatabaseQuarantineTests {
         let cocoaError = try #require(actualUnderlying) as NSError
         #expect(cocoaError.domain == NSCocoaErrorDomain)
         #expect(cocoaError.code == NSFileWriteNoPermissionError)
+        let directoryContents = try fileManager.contentsOfDirectory(atPath: directory.path)
+        #expect(Set(directoryContents) == Set(storeFiles.keys))
+        for (name, contents) in storeFiles {
+            #expect(try Data(contentsOf: directory.appendingPathComponent(name)) == contents)
+        }
     }
 
     // spectra-scenario: persistence-error-contract / Application Support resolution failure is classified as recovery failure

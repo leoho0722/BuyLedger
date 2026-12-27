@@ -14,6 +14,7 @@ import com.leoho.buyledger.shared.coremodel.nameKey
 import com.leoho.buyledger.shared.data.CampaignEdits
 import com.leoho.buyledger.shared.data.PersistenceFailure
 import com.leoho.buyledger.shared.data.PersistenceResult
+import com.leoho.buyledger.shared.data.ReminderLinkSaveOutcome
 import com.leoho.buyledger.shared.presentation.faultCode
 import kotlin.time.Instant
 import kotlinx.datetime.toLocalDateTime
@@ -70,11 +71,12 @@ internal data class CampaignReminderOutcome(
 internal sealed interface CampaignDeletion {
 
     /**
-     * 開團已刪除
+     * 開團已經不在
      *
+     * @property name 這次移除的開團在資料庫裡的名稱；別處已經先刪除，這次沒有移除任何資料時為 `null`
      * @property isEventRemoved 行事曆事件是否已移除；沒有提醒時為 `true`
      */
-    data class Removed(val isEventRemoved: Boolean) : CampaignDeletion
+    data class Removed(val name: String?, val isEventRemoved: Boolean) : CampaignDeletion
 
     /**
      * 開團沒有刪除成功
@@ -121,7 +123,8 @@ internal class CampaignReminderReconciler(
     /**
      * 建立事件並保存識別碼；重建時新識別碼保存成功後才移除舊事件
      *
-     * 識別碼沒有保存成功時移除剛建立的事件，舊事件與舊識別碼保持不變
+     * 識別碼沒有保存成功時移除剛建立的事件，舊事件與舊識別碼保持不變；開團在建立事件途中被刪除時也不保存識別碼，
+     * 舊事件由刪除的那一方移除
      *
      * @param request 要建立提醒的開團
      * @param previousEventIdentifier 要被取代的舊事件；第一次建立時為 `null`
@@ -148,13 +151,20 @@ internal class CampaignReminderReconciler(
                 return CampaignReminderOutcome(notice = CampaignNotice.REMINDER_CREATION_FAILED)
         }
         val link = CampaignReminderLink(request.campaignId, identifier, timestamp)
-        val saved = edits.saveReminderLink(link)
-        if (saved is PersistenceResult.Failure) {
-            scheduler.removeReminderOrFailure(identifier)
-            return CampaignReminderOutcome(
-                notice = CampaignNotice.REMINDER_CREATION_FAILED,
-                failureCode = saved.failure.faultCode,
-            )
+        when (val saved = edits.saveReminderLink(link)) {
+            is PersistenceResult.Failure -> {
+                scheduler.removeReminderOrFailure(identifier)
+                return CampaignReminderOutcome(
+                    notice = CampaignNotice.REMINDER_CREATION_FAILED,
+                    failureCode = saved.failure.faultCode,
+                )
+            }
+            is PersistenceResult.Success -> if (saved.value == ReminderLinkSaveOutcome.CampaignMissing) {
+                val isRemoved = scheduler.removeReminderOrFailure(identifier)
+                return CampaignReminderOutcome(
+                    notice = if (isRemoved) null else CampaignNotice.REMINDER_REMOVAL_AFTER_DELETE_FAILED,
+                )
+            }
         }
         val isOldEventRemoved =
             previousEventIdentifier == null || scheduler.removeReminderOrFailure(previousEventIdentifier)
@@ -186,16 +196,16 @@ internal class CampaignReminderReconciler(
      * 刪除開團，接著移除它的行事曆事件；和同一個開團的提醒要求排隊
      *
      * @param campaignId 要刪除的開團識別碼
-     * @return 開團是否已刪除，以及事件是否已移除
+     * @return 開團是否已刪除、實際移除的名稱，以及事件是否已移除
      */
     suspend fun deleteCampaign(campaignId: String): CampaignDeletion = queue.inTurn(campaignId) {
         when (val removal = edits.removeCampaign(campaignId)) {
             is PersistenceResult.Failure -> CampaignDeletion.Failed(removal.failure.faultCode)
             is PersistenceResult.Success -> {
-                val eventIdentifier = removal.value
+                val eventIdentifier = removal.value?.eventIdentifier
                 val isEventRemoved =
                     eventIdentifier == null || scheduler.removeReminderOrFailure(eventIdentifier)
-                CampaignDeletion.Removed(isEventRemoved)
+                CampaignDeletion.Removed(removal.value?.name, isEventRemoved)
             }
         }
     }

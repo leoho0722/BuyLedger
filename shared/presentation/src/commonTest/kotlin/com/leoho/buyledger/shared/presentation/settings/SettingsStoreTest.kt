@@ -13,12 +13,15 @@ import com.leoho.buyledger.shared.capabilities.AuthenticationResult
 import com.leoho.buyledger.shared.capabilities.BackendAiService
 import com.leoho.buyledger.shared.capabilities.BiometricAuthenticationPurpose
 import com.leoho.buyledger.shared.capabilities.BiometryKind
+import com.leoho.buyledger.shared.capabilities.CredentialWriteResult
 import com.leoho.buyledger.shared.capabilities.LegacyDataState
 import com.leoho.buyledger.shared.capabilities.NetworkFailure
 import com.leoho.buyledger.shared.capabilities.Preferences
 import com.leoho.buyledger.shared.capabilities.PreferencesCodec
 import com.leoho.buyledger.shared.capabilities.PreferencesRepository
 import com.leoho.buyledger.shared.capabilities.PreferredLanguage
+import com.leoho.buyledger.shared.capabilities.SecretText
+import com.leoho.buyledger.shared.capabilities.TelemetryConsent
 import com.leoho.buyledger.shared.coremodel.NameCollator
 import com.leoho.buyledger.shared.presentation.Destination
 import com.leoho.buyledger.shared.presentation.EffectKey
@@ -55,6 +58,9 @@ class SettingsStoreTest {
     /** 快取的幣別清單，沒有另外指定時讀取不會結束 */
     private val catalog = FakeCurrencyCatalogProvider()
 
+    /** 保存自填金鑰的安全儲存，一開始沒有金鑰 */
+    private val userCredentials = FakeSecureCredentialStorage()
+
     /** 提供 AI 模型選單的後端，沒有另外指定時立刻提供 [menu] */
     private val backend = FakeMenuService()
 
@@ -90,6 +96,7 @@ class SettingsStoreTest {
         aiSummaryProviderId = "anthropic",
         aiSummaryModel = "claude-haiku-5-5",
         isBiometricUnlockEnabled = false,
+        telemetryConsent = TelemetryConsent.GRANTED,
     )
 
     /** 驗證沒有保存過任何設定時，第一個狀態是預設的設定與幣別 */
@@ -112,6 +119,7 @@ class SettingsStoreTest {
                 aiSummaryProviderId = "anthropic",
                 aiSummaryModel = null,
                 isBiometricUnlockEnabled = false,
+                telemetryConsent = TelemetryConsent.UNDECIDED,
             ),
             availableCurrencyCodes = listOf("TWD", "KRW", "JPY", "USD", "CNY"),
             biometryKind = BiometryKind.FACE,
@@ -121,6 +129,8 @@ class SettingsStoreTest {
             aiModelMenu = null,
             isAiModelMenuLoading = true,
             allowsCustomAiModel = false,
+            aiKeySource = null,
+            aiKeyEditor = null,
         )
         assertEquals(expected, state)
         assertEquals(AiMenuModel("claude-sonnet-5-6", "claude-sonnet-5-6"), state.aiModel)
@@ -237,14 +247,17 @@ class SettingsStoreTest {
         receive(CurrencyCodesLoaded(listOf("USD", "TWD", "EUR"))) {
             copy(availableCurrencyCodes = listOf("EUR", "TWD", "USD"))
         }
+        receive(AiKeySourceLoaded(AiKeySource.PROVIDED)) {
+            copy(aiKeySource = AiKeySource.PROVIDED)
+        }
         receive(AiModelMenuLoaded(menu)) { copy(aiModelMenu = menu, isAiModelMenuLoading = false) }
         assertEquals(2, catalog.requestCount)
     }
 
     // spectra-scenario: app-localization / Relaunch restores English
-    /** 驗證選擇語言時保存一次整份設定並通知父層 */
+    /** 驗證選擇語言時保存一次整份設定 */
     @Test
-    fun send_選擇語言_保存整份設定並通知父層() = testSettings {
+    fun send_選擇語言_保存整份設定() = testSettings {
         // Given
         val expected = Preferences.defaults.copy(language = PreferredLanguage.ENGLISH)
 
@@ -256,9 +269,9 @@ class SettingsStoreTest {
     }
 
     // spectra-scenario: ai-order-summary / Toggle persists across launches
-    /** 驗證開啟 AI 摘要時保存一次整份設定並通知父層 */
+    /** 驗證開啟 AI 摘要時保存一次整份設定 */
     @Test
-    fun send_開啟AI摘要_保存整份設定並通知父層() = testSettings {
+    fun send_開啟AI摘要_保存整份設定() = testSettings {
         // Given
         val expected = Preferences.defaults.copy(isAiSummaryEnabled = true)
 
@@ -270,9 +283,9 @@ class SettingsStoreTest {
     }
 
     // spectra-scenario: ai-order-summary / Saving settings writes the provider with the model
-    /** 驗證選擇預設以外的摘要模型時保存一次整份設定並通知父層 */
+    /** 驗證選擇預設以外的摘要模型時保存一次整份設定 */
     @Test
-    fun send_選擇摘要模型_保存選取的模型並通知父層() = testSettings {
+    fun send_選擇摘要模型_保存選取的模型() = testSettings {
         // Given
         val expected = Preferences.defaults.copy(aiSummaryModel = "claude-haiku-5-5")
 
@@ -321,6 +334,32 @@ class SettingsStoreTest {
         // Then
         assertEquals(AiModelOptions.Available(menu.providers.single().models), state.aiModelOptions)
         assertEquals(AiMenuModel("claude-haiku-5-5", "Claude Haiku 5.5"), state.aiModel)
+    }
+
+    // spectra-scenario: ai-order-summary / A user's own key with a model of the menu
+    /** 驗證儲存自己的金鑰之後，選好的模型與可以選擇的模型都和儲存前相同，也不重新取得選單 */
+    @Test
+    fun send_選過模型後儲存自己的金鑰_模型與選單不變() = testSettings(saved = customized) {
+        // Given
+        val before = appear(loaded = menu)
+        send(SettingsIntent.AiKeyEditorOpened) { copy(aiKeyEditor = AiKeyEditor()) }
+
+        // When
+        send(SettingsIntent.AiKeySaveTapped(SecretText("own-key-for-test"))) {
+            copy(aiKeyEditor = AiKeyEditor(operation = AiKeyOperation.SAVE))
+        }
+        lateinit var saved: SettingsState
+        receive(AiKeyWriteFinished(AiKeyOperation.SAVE, CredentialWriteResult.Succeeded)) {
+            saved = copy(aiKeySource = AiKeySource.OWN, aiKeyEditor = null)
+            saved
+        }
+        receive(AiKeySourceLoaded(AiKeySource.OWN))
+
+        // Then
+        assertEquals(AiModelOptions.Available(menu.providers.single().models), saved.aiModelOptions)
+        assertEquals(before.aiModelOptions, saved.aiModelOptions)
+        assertEquals(AiMenuModel("claude-haiku-5-5", "Claude Haiku 5.5"), saved.aiModel)
+        assertEquals(1, backend.requestCount)
     }
 
     // spectra-scenario: ai-order-summary / The menu has never been received
@@ -437,7 +476,7 @@ class SettingsStoreTest {
     }
 
     // spectra-scenario: shared-presentation-store / Changing the default currency
-    /** 驗證選擇日圓後，七個鍵保存的值與格式和原本的設定頁寫入的相同 */
+    /** 驗證選擇日圓後，每個鍵保存的值與格式和原本的設定頁寫入的相同 */
     @Test
     fun send_選擇預設幣別_保存的鍵與格式不變() = testSettings {
         // Given
@@ -455,14 +494,15 @@ class SettingsStoreTest {
             "settings.aiSummaryProvider" to "anthropic",
             "settings.aiSummaryModel" to "",
             "settings.isBiometricUnlockEnabled" to false,
+            "settings.telemetryConsent" to "undecided",
         )
         assertEquals<Map<String, Any>>(expectedValues, storage.values)
     }
 
     // spectra-scenario: app-settings / A settings write reaches every screen
-    /** 驗證修改月目標時保存一次正規化後的整份設定並通知父層 */
+    /** 驗證修改月目標時保存一次正規化後的整份設定 */
     @Test
-    fun send_修改月目標_保存正規化的目標並通知父層() = testSettings {
+    fun send_修改月目標_保存正規化的目標() = testSettings {
         // Given
         val expected = Preferences.defaults.copy(monthlyProfitGoalTwd = "120000")
 
@@ -487,7 +527,6 @@ class SettingsStoreTest {
             send(SettingsIntent.MonthlyGoalChanged(amount)) {
                 copy(preferences = expected, pendingWriteCount = index + 1)
             }
-            expectOutputs(SettingsOutput.PreferencesChanged(expected))
         }
         // 前兩次寫入完成時還有後面的修改，畫面停在最後輸入的值
         amounts.forEachIndexed { index, amount ->
@@ -520,7 +559,7 @@ class SettingsStoreTest {
         assertNothingSaved()
     }
 
-    /** 驗證寫入丟出例外時回報錯誤，畫面改回目前保存的值，並通知父層改回相同的值 */
+    /** 驗證寫入丟出例外時回報錯誤，畫面改回目前保存的值 */
     @Test
     fun send_寫入丟出例外_回報錯誤並改回保存的值() = testSettings {
         // Given
@@ -531,14 +570,12 @@ class SettingsStoreTest {
         send(SettingsIntent.AiSummaryToggled(true)) { copy(preferences = expected, pendingWriteCount = 1) }
 
         // Then
-        expectOutputs(SettingsOutput.PreferencesChanged(expected))
         expectFault(StoreFaultKind.EFFECT_FAILED)
         receive(PreferencesWriteFailed) { copy(pendingWriteCount = 0) }
         receive(SavedPreferencesReloaded(Preferences.defaults)) { copy(preferences = Preferences.defaults) }
-        expectOutputs(SettingsOutput.PreferencesChanged(Preferences.defaults))
     }
 
-    /** 驗證前一次寫入失敗、後一次成功時，全部完成後畫面與父層收到的都是實際保存的內容 */
+    /** 驗證前一次寫入失敗、後一次成功時，全部完成後畫面是實際保存的內容 */
     @Test
     fun send_第一次寫入失敗第二次成功_畫面是保存的內容() = testSettings {
         // Given
@@ -551,19 +588,16 @@ class SettingsStoreTest {
         send(SettingsIntent.LanguageSelected(PreferredLanguage.ENGLISH)) {
             copy(preferences = english, pendingWriteCount = 1)
         }
-        expectOutputs(SettingsOutput.PreferencesChanged(english))
         send(SettingsIntent.DefaultCurrencySelected("JPY")) { copy(preferences = both, pendingWriteCount = 2) }
-        expectOutputs(SettingsOutput.PreferencesChanged(both))
 
         // Then
         expectFault(StoreFaultKind.EFFECT_FAILED)
         receive(PreferencesWriteFailed) { copy(pendingWriteCount = 1) }
         receive(PreferencesWriteFinished(saved)) { copy(preferences = saved, pendingWriteCount = 0) }
-        expectOutputs(SettingsOutput.PreferencesChanged(saved))
         receive(SavedPreferencesReloaded(saved))
     }
 
-    /** 驗證別處修改保存的設定時，開著的設定頁跟著更新，而且不通知父層 */
+    /** 驗證別處修改保存的設定時，開著的設定頁跟著更新 */
     @Test
     fun update_別處修改設定_更新狀態而且不送出輸出() = testSettings(runningEffects = observing) {
         // Given
@@ -577,7 +611,7 @@ class SettingsStoreTest {
         expectOutputs()
     }
 
-    /** 驗證寫入完成前收到不含這次修改的保存內容時不套用，完成後畫面與父層收到的都有兩邊的修改 */
+    /** 驗證寫入完成前收到不含這次修改的保存內容時不套用，完成後畫面有兩邊的修改 */
     @Test
     fun send_寫入完成前收到別處的修改_不回到舊值() = testSettings(runningEffects = observing) {
         // Given
@@ -592,12 +626,10 @@ class SettingsStoreTest {
         send(SettingsIntent.LanguageSelected(PreferredLanguage.ENGLISH)) {
             copy(preferences = edited, pendingWriteCount = 1)
         }
-        expectOutputs(SettingsOutput.PreferencesChanged(edited))
 
         // Then
         receive(SavedPreferencesReceived(elsewhere))
         receive(PreferencesWriteFinished(both)) { copy(preferences = both, pendingWriteCount = 0) }
-        expectOutputs(SettingsOutput.PreferencesChanged(both))
         receive(SavedPreferencesReceived(both))
     }
 
@@ -613,9 +645,7 @@ class SettingsStoreTest {
         send(SettingsIntent.LanguageSelected(PreferredLanguage.ENGLISH)) {
             copy(preferences = english, pendingWriteCount = 1)
         }
-        expectOutputs(SettingsOutput.PreferencesChanged(english))
         send(SettingsIntent.DefaultCurrencySelected("JPY")) { copy(preferences = both, pendingWriteCount = 2) }
-        expectOutputs(SettingsOutput.PreferencesChanged(both))
 
         // Then
         receive(PreferencesWriteFinished(english)) { copy(pendingWriteCount = 1) }
@@ -652,7 +682,7 @@ class SettingsStoreTest {
     }
 
     // spectra-scenario: app-lock / Successful authentication enables protection
-    /** 驗證本機驗證成功後才啟用 App 鎖定，並保存整份設定、通知父層 */
+    /** 驗證本機驗證成功後才啟用 App 鎖定，並保存整份設定 */
     @Test
     fun send_開啟App鎖定而且驗證成功_啟用並保存整份設定() = testSettings(saved = customized) {
         // Given
@@ -665,7 +695,6 @@ class SettingsStoreTest {
         receive(AuthenticationFinished(AuthenticationResult.SUCCESS)) {
             copy(preferences = expected, pendingWriteCount = 1)
         }
-        expectOutputs(SettingsOutput.PreferencesChanged(expected))
         receive(PreferencesWriteFinished(expected)) { copy(pendingWriteCount = 0) }
         assertSavedOnce(expected)
         assertEquals(listOf(BiometricAuthenticationPurpose.ENABLE_APP_LOCK), authenticator.purposes.toList())
@@ -716,7 +745,9 @@ class SettingsStoreTest {
         send(SettingsIntent.AppLockToggled(true))
 
         // Then
-        receive(AuthenticationUnavailable) { copy(alert = SettingsAlert.DEVICE_UNSUPPORTED) }
+        receive(AuthenticationFinished(AuthenticationResult.UNAVAILABLE)) {
+            copy(alert = SettingsAlert.DEVICE_UNSUPPORTED)
+        }
         send(SettingsIntent.AlertDismissed) { copy(alert = null) }
         assertTrue(authenticator.purposes.isEmpty(), "要求了驗證")
         assertNothingSaved()
@@ -746,13 +777,12 @@ class SettingsStoreTest {
         receive(AuthenticationFinished(AuthenticationResult.SUCCESS)) {
             copy(preferences = expected, pendingWriteCount = 1)
         }
-        expectOutputs(SettingsOutput.PreferencesChanged(expected))
         receive(PreferencesWriteFinished(expected)) { copy(pendingWriteCount = 0) }
         assertTrue(isFirstCancelled, "第一次驗證沒有取消")
         assertEquals(2, authenticator.purposes.size)
     }
 
-    /** 驗證關閉 App 鎖定不經驗證，立刻保存整份設定並通知父層 */
+    /** 驗證關閉 App 鎖定不經驗證，立刻保存整份設定 */
     @Test
     fun send_關閉App鎖定_不經驗證立刻保存() = testSettings(saved = customized.copy(isBiometricUnlockEnabled = true)) {
         // Given / When
@@ -761,6 +791,22 @@ class SettingsStoreTest {
         // Then
         assertTrue(authenticator.purposes.isEmpty(), "要求了驗證")
         assertSavedOnce(customized)
+    }
+
+    // spectra-scenario: telemetry-transparency / Changing the choice in settings applies at once
+    /** 驗證切換收集紀錄時保存一次整份設定，開啟與關閉都不需要驗證 */
+    @Test
+    fun send_切換收集紀錄_保存整份設定() = testSettings(saved = customized) {
+        // Given
+        val denied = customized.copy(telemetryConsent = TelemetryConsent.DENIED)
+
+        // When / Then
+        sendEdit(SettingsIntent.TelemetryToggled(false), expected = denied)
+        assertSavedOnce(denied)
+        storage.writes.clear()
+        sendEdit(SettingsIntent.TelemetryToggled(true), expected = customized)
+        assertSavedOnce(customized)
+        assertTrue(authenticator.purposes.isEmpty(), "要求了驗證")
     }
 
     /** 驗證點選資料遷移狀態送出一次前往狀態頁的輸出，狀態不變 */
@@ -805,9 +851,9 @@ class SettingsStoreTest {
         assertEquals(expected, entries)
     }
 
-    /** 驗證修改後立刻離開時，父層仍取得到通知，設定也會寫入 */
+    /** 驗證修改後立刻離開時，設定仍會寫入 */
     @Test
-    fun close_修改後立刻離開_仍通知父層並寫入() = runTest {
+    fun close_修改後立刻離開_仍會寫入() = runTest {
         // 不用 `StoreTester`：它的 `finish` 會先等寫入結束才關閉
         // Given
         val store = openStore()
@@ -815,12 +861,10 @@ class SettingsStoreTest {
 
         // When
         store.send(SettingsIntent.LanguageSelected(PreferredLanguage.ENGLISH))
-        val outputs = store.takeOutputs()
         store.close()
         testScheduler.runCurrent()
 
         // Then
-        assertEquals(listOf<SettingsOutput>(SettingsOutput.PreferencesChanged(expected)), outputs)
         assertSavedOnce(expected)
     }
 
@@ -879,6 +923,7 @@ class SettingsStoreTest {
                     authenticator = authenticator,
                     currencyCatalog = catalog,
                     nameCollator = collator,
+                    userCredentials = userCredentials,
                     menus = makeMenus(),
                     selection = AiModelSelection(allowsCustomModels),
                     appVersion = "3.0.0 (430)",
@@ -905,6 +950,7 @@ class SettingsStoreTest {
         authenticator = authenticator,
         currencyCatalog = catalog,
         nameCollator = collator,
+        userCredentials = userCredentials,
         menus = makeMenus(),
         selection = AiModelSelection(allowsCustomModels = false),
         appVersion = "3.0.0 (430)",
@@ -924,7 +970,7 @@ class SettingsStoreTest {
     }
 
     /**
-     * 送出畫面出現的意圖，並說明取得模型選單的結果；幣別清單以空清單讀完
+     * 送出畫面出現的意圖，並說明取得模型選單的結果；幣別清單以空清單讀完，沒有自己的金鑰
      *
      * @param loaded 取得之後的選單；從未收到時為 `null`
      * @param faultCode 紀錄裡的失敗種類；預期成功時為 `null`
@@ -937,6 +983,7 @@ class SettingsStoreTest {
         catalog.succeed(emptyList())
         send(SettingsIntent.ScreenAppeared) { copy(isAiModelMenuLoading = true) }
         receive(CurrencyCodesLoaded(emptyList()))
+        receive(AiKeySourceLoaded(AiKeySource.PROVIDED)) { copy(aiKeySource = AiKeySource.PROVIDED) }
         val state = receiveModelMenu(loaded)
         if (faultCode != null) {
             expectFault(StoreFaultKind.LOAD_FAILED, detail = "RecordingReducer：LOAD_AI_MODEL_MENU，$faultCode")
@@ -962,7 +1009,7 @@ class SettingsStoreTest {
     }
 
     /**
-     * 送出一個修改，並說明狀態、輸出與寫入
+     * 送出一個修改，並說明狀態與寫入
      *
      * @param intent 使用者的修改
      * @param expected 修改後的整份設定
@@ -973,7 +1020,6 @@ class SettingsStoreTest {
         expected: Preferences,
     ): SettingsState {
         send(intent) { copy(preferences = expected, pendingWriteCount = 1) }
-        expectOutputs(SettingsOutput.PreferencesChanged(expected))
         lateinit var state: SettingsState
         receive(PreferencesWriteFinished(expected)) {
             state = copy(pendingWriteCount = 0)
@@ -1000,14 +1046,14 @@ class SettingsStoreTest {
     }
 
     /**
-     * 確認七個鍵各寫入一次，而且讀回來的內容相同
+     * 確認八個鍵各寫入一次，而且讀回來的內容相同
      *
      * @param expected 預期保存的設定
      */
     private fun assertSavedOnce(expected: Preferences) {
         assertEquals(expected, PreferencesCodec.read(storage))
-        assertEquals(7, storage.writes.size)
-        assertEquals(7, storage.writes.distinctBy { it.first }.size)
+        assertEquals(8, storage.writes.size)
+        assertEquals(8, storage.writes.distinctBy { it.first }.size)
     }
 
     /** 確認沒有任何寫入 */

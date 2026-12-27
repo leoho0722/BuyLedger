@@ -24,14 +24,14 @@ enum OrderEditStoreTestSupport {
 
 extension OrderEditStoreTestSupport {
 
-    /// 建立讀寫同一個共用資料庫的訂單 Service
+    /// 建立同一個共用資料庫的訂單讀寫
     ///
     /// - Parameter environment: 共用物件
-    /// - Returns: 訂單 Service
-    static func makeOrderService(
+    /// - Returns: 訂單的讀寫
+    static func makeOrderAccess(
         _ environment: KotlinReference<SharedEnvironment>
-    ) -> OrderService {
-        SharedOrderTestAccess(environment: environment, makeUUID: { UUID() }).service
+    ) -> SharedOrderTestAccess {
+        SharedOrderTestAccess(environment: environment, makeUUID: { UUID() })
     }
 
     /// 以真的共用 Store 開啟表單，等到可以編輯
@@ -44,7 +44,7 @@ extension OrderEditStoreTestSupport {
         _ seed: any SharedPresentation.orderedit.OrderEditSeed,
         in environment: KotlinReference<SharedEnvironment>
     ) async -> OrderEditStoreFactory.Handle {
-        let handle = OrderEditStoreFactory.live(environment: environment.object).make(seed)
+        let handle = OrderEditStoreFactory.live(environment: environment).make(seed)
         await handle.host.waitUntil { $0.phase == .editing }
         return handle
     }
@@ -83,7 +83,7 @@ extension OrderEditStoreTestSupport {
     /// - Returns: 暫存目錄，資料庫開啟後就存在
     static func photoStagingDirectory(of environment: KotlinReference<SharedEnvironment>) -> URL {
         URL(
-            filePath: environment.object.orderLedger().photoStagingDirectory,
+            filePath: environment.object.photoStagingDirectory(),
             directoryHint: .isDirectory
         )
     }

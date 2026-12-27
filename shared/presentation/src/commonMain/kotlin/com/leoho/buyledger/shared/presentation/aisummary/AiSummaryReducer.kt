@@ -37,6 +37,9 @@ private val MENU_WAIT: Duration = 5.seconds
 /** 供應商拒絕憑證 */
 private val REJECTED: AiSummaryIntent = SummaryFailed(AiSummaryFailure.Service(NetworkFailure.InvalidKey))
 
+/** 供應商沒有給憑證需要的權限 */
+private val DENIED: AiSummaryIntent = SummaryFailed(AiSummaryFailure.Service(NetworkFailure.PermissionDenied))
+
 /** AI 摘要畫面副作用的鍵 */
 internal enum class AiSummaryEffectKey : EffectKey {
 
@@ -115,7 +118,7 @@ internal class AiSummaryReducer(
     /**
      * 同時取得憑證與模型選單，兩者都有結果後產生摘要
      *
-     * 選單更新失敗時以上次收到的決定模型；選單沒有這個供應商時不等憑證
+     * 選單更新失敗時以上次收到的決定模型；選單沒有這個供應商時不等後端的憑證，只使用自己的金鑰
      *
      * @return 完成、截斷或失敗的意圖，由呼叫端回報
      * @throws CancellationException 副作用被取消時
@@ -126,16 +129,17 @@ internal class AiSummaryReducer(
         lookup.failure?.let { reportLoadFailure("AiModelMenu ${it::class.simpleName}") }
 
         val menu = lookup.menu
-        if (menu != null && menu.provider(providerId) == null) {
+        val result = if (menu != null && menu.provider(providerId) == null) {
             credential.cancel()
-            SummaryFailed(AiSummaryFailure.NotOffered)
+            credentials.resolveOwn(providerId)
         } else {
-            summarize(credential.await(), selection.modelInUse(providerId, chosenModel, menu))
+            credential.await()
         }
+        summarize(result, selection.modelInUse(providerId, chosenModel, menu))
     }
 
     /**
-     * 以取得的憑證產生摘要；發放的憑證被拒絕時換新並重做一次
+     * 以取得的憑證產生摘要；發放的憑證被拒絕時換新並重做一次，使用者自己的金鑰只試一次
      *
      * @param result 取得憑證的結果
      * @param model 使用的模型
@@ -152,9 +156,11 @@ internal class AiSummaryReducer(
             is AiCredentialResult.Failed -> return SummaryFailed(AiSummaryFailure.Service(result.failure))
         }
         val ending = streamOnce(first.credential, model)
-        if (ending != REJECTED) return ending
         return when (first.origin) {
-            AiCredentialOrigin.ISSUED -> repeatWithNewCredential(rejected = first.credential, model)
+            AiCredentialOrigin.OWN ->
+                if (ending == REJECTED || ending == DENIED) SummaryFailed(AiSummaryFailure.OwnKeyRejected) else ending
+            AiCredentialOrigin.ISSUED ->
+                if (ending == REJECTED) repeatWithNewCredential(rejected = first.credential, model) else ending
         }
     }
 

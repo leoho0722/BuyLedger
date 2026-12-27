@@ -25,9 +25,9 @@ struct BLUITestHarnessNormalLaunchTests {
     )
 
     // spectra-scenario: ui-test-launch-harness / Normal launch is unaffected
-    /// 驗證一般啟動不改寫使用者設定，也不建立測試資料庫，之後由正式路徑開啟磁碟上的 SwiftData
-    @Test("一般啟動不改寫設定，也不建立測試資料庫")
-    func prepareDatabaseIfNeeded_沒有UI測試參數_由正式路徑開啟資料庫() {
+    /// 驗證一般啟動不改寫使用者設定，也不準備測試的 SwiftData，之後由正式路徑使用磁碟上的檔案
+    @Test("一般啟動不改寫設定，也不準備測試的資料庫")
+    func prepareLegacyStoreIfNeeded_沒有UI測試參數_由正式路徑準備() {
         // Given
         let settingsService = SettingsService.unset
 
@@ -36,14 +36,14 @@ struct BLUITestHarnessNormalLaunchTests {
             settingsService: settingsService,
             configuration: configuration
         )
-        let persistence = BLUITestHarness.prepareDatabaseIfNeeded(configuration: configuration)
+        let legacyStore = BLUITestHarness.prepareLegacyStoreIfNeeded(configuration: configuration)
 
         // Then
-        #expect(persistence == nil)
+        #expect(legacyStore == nil)
     }
 
     // spectra-scenario: ui-test-launch-harness / Normal launch is unaffected
-    /// 驗證一般啟動使用正式的檔案位置與偏好，時間沒有固定
+    /// 驗證一般啟動使用正式的檔案位置與偏好，時間沒有固定，網頁由系統開啟
     @Test("一般啟動使用正式的檔案位置與偏好")
     func init_正式的系統功能_使用正式的位置與來源() {
         // When
@@ -52,6 +52,7 @@ struct BLUITestHarnessNormalLaunchTests {
         // Then
         #expect(platform.fixedTime == nil)
         #expect(platform.fixedTimeZone == nil)
+        #expect(platform.openWebPage == nil)
         #expect(platform.migrationFileLocations == .production)
         #expect(platform.userDefaultsStore is UserDefaultsStore)
     }

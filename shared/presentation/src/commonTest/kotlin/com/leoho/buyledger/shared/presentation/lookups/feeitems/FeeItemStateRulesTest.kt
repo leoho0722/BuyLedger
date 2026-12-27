@@ -31,7 +31,7 @@ class FeeItemStateRulesTest {
         val opened = state.opening(decomposed.name, readResult(spellings))
 
         // Then
-        assertEquals(state.copy(form = editingFeeItemForm(decomposed, spellings)), opened)
+        assertEquals(state.withEditForm(editingFeeItemForm(decomposed, spellings)), opened)
     }
 
     /** 驗證同名但 Unicode 寫法不同時，載入最新內容換成逐字相同的那一筆 */
@@ -39,13 +39,13 @@ class FeeItemStateRulesTest {
     fun replacingBase_同名但寫法不同_換成逐字相同的那一筆() {
         // Given
         val form = editingFeeItemForm(decomposed, spellings).copy(problem = LookupFormProblem.CHANGED_ELSEWHERE)
-        val state = loadedState(spellings).copy(form = form)
+        val state = loadedState(spellings).withEditForm(form)
 
         // When
         val replaced = state.replacingBase(decomposed.name, readResult(spellings))
 
         // Then
-        assertEquals(state.copy(form = editingFeeItemForm(decomposed, spellings)), replaced)
+        assertEquals(state.withEditForm(editingFeeItemForm(decomposed, spellings)), replaced)
     }
 
     /** 驗證刪除確認開著時不開啟編輯表單 */
@@ -65,7 +65,7 @@ class FeeItemStateRulesTest {
     @Test
     fun receiving_訂單來源讀取失敗_保留原本的訂單來源() {
         // Given
-        val state = loadedState().copy(form = editingFeeItemForm(platformFee, feeCatalog))
+        val state = loadedState().withEditForm(editingFeeItemForm(platformFee, feeCatalog))
         val feeItems = listOf(packagingFee, platformFee)
         val result = LookupCatalogReadResult(
             LookupCatalog(feeItems = feeItems),
@@ -77,6 +77,6 @@ class FeeItemStateRulesTest {
 
         // Then
         val expected = feeCatalog.copy(feeItems = feeItems)
-        assertEquals(loadedState(expected).copy(form = editingFeeItemForm(platformFee, expected)), received)
+        assertEquals(loadedState(expected).withEditForm(editingFeeItemForm(platformFee, expected)), received)
     }
 }

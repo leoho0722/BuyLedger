@@ -15,21 +15,8 @@ enum SharedLedgerError: Error, Equatable, Sendable {
     /// - Parameter diagnosticCode: 供診斷的代碼
     case failed(diagnosticCode: String)
 
-    /// 已經寫入，但是交回的內容讀不懂
-    ///
-    /// - Parameter diagnosticCode: 供診斷的代碼
-    case committedWithUnreadableResult(diagnosticCode: String)
-
     /// 等待途中被取消，不能確定有沒有寫入
     case interrupted
-
-    // MARK: - Properties
-
-    /// 照片檔不在、讀不出來，或大小與內容和紀錄不同
-    static let photoFileUnreadable = Self.failed(diagnosticCode: "photoFileUnreadable")
-
-    /// 讀出基底之後內容一直又被改掉，沒有寫入
-    static let outdatedContent = Self.failed(diagnosticCode: "outdatedContent")
 
     // MARK: - Init
 
@@ -80,8 +67,7 @@ extension SharedLedgerError: MirroredOperationError {
     /// 失敗的代碼
     var resultCode: String {
         switch self {
-        case .failed(let diagnosticCode),
-            .committedWithUnreadableResult(let diagnosticCode):
+        case .failed(let diagnosticCode):
             return diagnosticCode
 
         case .interrupted:
@@ -89,14 +75,8 @@ extension SharedLedgerError: MirroredOperationError {
         }
     }
 
-    /// 是否不能確定寫入有沒有完成；已經寫入卻交回失敗時也算，呼叫端才會要求比對
+    /// 是否不能確定操作有沒有完成，只有等待途中被取消時才是
     var isOutcomeUnknown: Bool {
-        switch self {
-        case .failed:
-            return false
-
-        case .committedWithUnreadableResult, .interrupted:
-            return true
-        }
+        self == .interrupted
     }
 }

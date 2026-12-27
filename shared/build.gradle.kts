@@ -13,7 +13,7 @@ plugins {
 
 val checkModuleLayers = tasks.register<CheckModuleLayers>("checkModuleLayers") {
     group = LifecycleBasePlugin.VERIFICATION_GROUP
-    description = "檢查共用模組的依賴方向、第三方函式庫的歸屬、誰可以清空、建立與直接寫入帳本，以及畫面層引用的型別"
+    description = "檢查共用模組的依賴方向、第三方函式庫的歸屬、誰可以清空、建立與直接寫入帳本、畫面層引用的型別，以及計算是否讀取系統時間"
     // 延後到所有模組設定完才讀取，模組在 afterEvaluate 加入的依賴也會檢查
     moduleDependencies = provider { subprojects.associate { it.path to it.declaredModules() } }
     libraryDependencies = provider { subprojects.associate { it.path to it.declaredLibraries() } }

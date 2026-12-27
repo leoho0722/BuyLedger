@@ -78,7 +78,7 @@ struct OrderEditViewStateTests {
         let state = makeState(phase: Shared.OrderEditPhase.Editing.shared, editor: makeEditor())
 
         // When
-        let viewState = OrderEditViewState(state, reader: reader, photoOrderID: "O1")
+        let viewState = OrderEditViewState(state, reader: reader)
 
         // Then
         #expect(viewState.editor?.form == makeExpectedForm())
@@ -105,8 +105,8 @@ struct OrderEditViewStateTests {
     @Test("由共用模組判斷的條件逐一對映")
     func flags_每次一個條件成立_只有同名的欄位成立() {
         // Given
-        let positions = Array(0..<12)
-        let displayedPositions = [0, 1, 2, 3, 4, 5, 7, 8, 9, 10, 11]
+        let positions = Array(0..<13)
+        let displayedPositions = [0, 1, 2, 3, 4, 5, 7, 8, 9, 10, 11, 12]
 
         // When
         let mapped = positions.map { position in
@@ -123,6 +123,7 @@ struct OrderEditViewStateTests {
                 flags.hasSourceFeeRate,
                 flags.hasOtherFeeRate,
                 flags.isDismissalBlocked,
+                flags.isAddingInBackground,
             ]
         }
 
@@ -153,7 +154,7 @@ struct OrderEditViewStateTests {
         )
 
         // When
-        let gallery = OrderEditPhotoGallery(section, orderID: "O1")
+        let gallery = OrderEditPhotoGallery(section)
 
         // Then
         #expect(
@@ -161,15 +162,11 @@ struct OrderEditViewStateTests {
                 photos: [
                     OrderEditPhoto(
                         id: "saved",
-                        reference: OrderPhotoReference(path: "abc", sha256: "abc", orderID: "O1")
+                        reference: OrderPhotoReference(path: "abc", sha256: "abc")
                     ),
                     OrderEditPhoto(
                         id: "staged",
-                        reference: OrderPhotoReference(
-                            path: stagedPath,
-                            sha256: hash,
-                            orderID: nil
-                        )
+                        reference: OrderPhotoReference(path: stagedPath, sha256: hash)
                     ),
                 ],
                 maximumCount: 5,
@@ -308,7 +305,11 @@ struct OrderEditViewStateTests {
         }
 
         // Then
-        #expect(options == kinds.map { OrderEditAddOption(kind: $0, hasFailed: true) })
+        #expect(
+            options == kinds.map {
+                OrderEditAddOption(kind: $0, name: "新選項", canSubmit: true, hasFailed: true)
+            }
+        )
         #expect(kinds.count == Shared.OrderEditOptionKind.allCases.count)
         #expect(
             messages == [
@@ -332,13 +333,58 @@ struct OrderEditViewStateTests {
         let viewState = OrderEditViewState.makeSample(addOption: option)
 
         // Then
+        #expect(
+            option == OrderEditAddOption(
+                kind: .category,
+                name: "新選項",
+                isSaving: true,
+                hasFailed: false
+            )
+        )
         #expect(viewState.addOptionFailureMessage == nil)
         #expect(!viewState.isPresentingModal)
     }
 
-    /// 驗證沒有存成功的三種原因各有自己的說明
-    @Test("新增或修改失敗、合併失敗與照片無法使用各有說明")
-    func problem_三種原因_各有自己的說明() {
+    /// 驗證四種主檔沒有新增成功時，新增選項頁各有自己的說明
+    @Test("新增失敗時頁面說明各種類的原因")
+    func problemNotice_四種主檔新增失敗_各有自己的說明() {
+        // Given
+        let options = OrderEditOptionKind.allCases.map {
+            OrderEditAddOption(kind: $0, hasFailed: true)
+        }
+
+        // When
+        let notices = options.map {
+            $0.problemNotice(locale: AppLanguage.traditionalChinese.locale)
+        }
+
+        // Then
+        #expect(
+            notices == [
+                BLFormProblemNotice(reason: .saveFailed, message: "訂單來源新增失敗，請稍後再試。"),
+                BLFormProblemNotice(reason: .saveFailed, message: "商品類別新增失敗，請稍後再試。"),
+                BLFormProblemNotice(reason: .saveFailed, message: "付款方式新增失敗，請稍後再試。"),
+                BLFormProblemNotice(reason: .saveFailed, message: "對帳狀態新增失敗，請稍後再試。"),
+            ]
+        )
+    }
+
+    /// 驗證沒有失敗時新增選項頁沒有說明可以捲動與朗讀
+    @Test("沒有失敗時新增選項頁沒有說明")
+    func problemNotice_尚未失敗_沒有說明() {
+        // Given
+        let option = OrderEditAddOption(kind: .category, isSaving: true, hasFailed: false)
+
+        // When
+        let notice = option.problemNotice(locale: AppLanguage.traditionalChinese.locale)
+
+        // Then
+        #expect(notice == nil)
+    }
+
+    /// 驗證沒有存成功的四種原因各有自己的說明
+    @Test("新增或修改失敗、合併失敗、照片無法使用與選項沒有新增各有說明")
+    func problem_四種原因_各有自己的說明() {
         // Given
         let problems = Shared.OrderEditProblem.allCases
 
@@ -346,12 +392,13 @@ struct OrderEditViewStateTests {
         let mapped = problems.map { OrderEditProblem($0) }
 
         // Then
-        #expect(mapped == [.saveFailed, .mergeFailed, .photoUnavailable])
+        #expect(mapped == [.saveFailed, .mergeFailed, .photoUnavailable, .optionNotAdded])
         #expect(
             mapped.map(\.message.key) == [
                 "orders.general.message.orderSavedTry",
                 "orders.general.message.mergedOrderSaved",
                 "orders.edit.message.photoUnavailable",
+                "orders.edit.message.optionNotAdded",
             ]
         )
     }
@@ -455,8 +502,8 @@ struct OrderEditViewStateTests {
         #expect(isDisabled == [false, true, false])
     }
 
-    /// 驗證捨棄確認、存檔失敗與新增失敗都算這個畫面自己的對話框，推入的選擇器不算
-    @Test("捨棄確認與失敗說明算對話框，選擇器不算")
+    /// 驗證捨棄確認與存檔失敗算這個畫面自己的對話框，推入的選擇器與新增選項頁不算
+    @Test("捨棄確認與失敗說明算對話框，推入的畫面不算")
     func isPresentingModal_各種呈現_只算自己的對話框() {
         // Given
         let viewStates: [OrderEditViewState] = [
@@ -471,7 +518,7 @@ struct OrderEditViewStateTests {
         let isPresenting = viewStates.map(\.isPresentingModal)
 
         // Then
-        #expect(isPresenting == [false, false, true, true, true])
+        #expect(isPresenting == [false, false, true, true, false])
     }
 
     /// 驗證衝突時不顯示儲存鈕與關閉鈕，只能關閉的階段只留下關閉鈕
@@ -673,7 +720,8 @@ private extension OrderEditViewStateTests {
             isMergeContext: truePosition == 8,
             hasSourceFeeRate: truePosition == 9,
             hasOtherFeeRate: truePosition == 10,
-            isDismissalBlocked: truePosition == 11
+            isDismissalBlocked: truePosition == 11,
+            isAddingInBackground: truePosition == 12
         )
     }
 

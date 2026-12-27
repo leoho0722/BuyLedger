@@ -18,9 +18,6 @@ struct PersistenceFailureViewState: Equatable, Sendable {
 
     /// 是否正在詢問要不要復原
     var isConfirmingRecovery = false
-
-    /// 取消復原時，是否要請共用模組回到原本的阻擋畫面
-    var returnsToBlockOnCancel = false
 }
 
 // MARK: - Nested Types

@@ -11,6 +11,9 @@ internal class FakeUnlockAuthenticator : BiometricAuthenticator {
     /** 裝置目前支援的辨識種類 */
     var kind: BiometryKind = BiometryKind.FACE
 
+    /** 裝置現在能不能進行本機驗證；沒有設定螢幕鎖定時不能 */
+    var canAuthenticate: Boolean = true
+
     /** 要求驗證時執行的內容 */
     var respond: suspend () -> AuthenticationResult = { AuthenticationResult.SUCCESS }
 
@@ -18,11 +21,11 @@ internal class FakeUnlockAuthenticator : BiometricAuthenticator {
     val purposes: MutableList<BiometricAuthenticationPurpose> = mutableListOf()
 
     /**
-     * 固定可以驗證
+     * 測試指定的值
      *
-     * @return `true`
+     * @return 可以驗證時為 `true`
      */
-    override fun isAvailable(): Boolean = true
+    override fun isAvailable(): Boolean = canAuthenticate
 
     /**
      * 測試指定的辨識種類

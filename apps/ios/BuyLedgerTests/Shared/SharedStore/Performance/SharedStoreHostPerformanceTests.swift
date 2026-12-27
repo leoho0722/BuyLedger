@@ -96,9 +96,9 @@ final class SharedStoreHostPerformanceTests: XCTestCase {
     /// - Throws: 建立資料庫、寫入訂單、顯示畫面或寫出結果失敗時丟出錯誤
     func testSend_5000列邊輸入邊重建_記憶體不持續增加() async throws {
         // Given
-        try await withOrderList(rowCount: 5_000) { [self] handle, mapping, service in
+        try await withOrderList(rowCount: 5_000) { [self] handle, mapping, access in
             // When
-            let result = try await typeWhileRebuilding(handle, countedBy: mapping, writing: service)
+            let result = try await typeWhileRebuilding(handle, countedBy: mapping, writing: access)
 
             // Then
             try record("邊輸入邊重建", rowCount: 5_000, result)
@@ -119,7 +119,7 @@ final class SharedStoreHostPerformanceTests: XCTestCase {
             // When
             for round in 0...Self.customersRoundCount {
                 let start = Self.clock.now
-                let handle = CustomersStoreFactory(environment: environment).make()
+                let handle = CustomersStoreFactory.live(environment: environment).make()
                 let window = try await showCustomers(handle)
                 let customers = await waitForCustomers(in: handle.host) { !$0.isEmpty }
                 let wait = start.duration(to: Self.clock.now)
@@ -150,9 +150,9 @@ final class SharedStoreHostPerformanceTests: XCTestCase {
     /// - Throws: 建立資料庫、寫入或讀取訂單、顯示畫面或寫出結果失敗時丟出錯誤
     func testCustomers_寫入一筆訂單_記錄畫面更新的時間() async throws {
         // Given
-        try await withCustomersLedger { [self] environment, service in
+        try await withCustomersLedger { [self] environment, access in
             let ledger = KotlinReference(environment.object.orderLedger())
-            let handle = CustomersStoreFactory(environment: environment).make()
+            let handle = CustomersStoreFactory.live(environment: environment).make()
             let window = try await showCustomers(handle)
             _ = await waitForCustomers(in: handle.host) { !$0.isEmpty }
             var result = CustomersUpdateResult()
@@ -162,7 +162,7 @@ final class SharedStoreHostPerformanceTests: XCTestCase {
                 let index = Self.orderCount + round
                 let expectedCount = 1 + (Self.orderCount + round) / Self.customerCount
                 let order = makeCustomerOrder(at: index)
-                try await service.createOrder(order)
+                try await access.putOrder(order)
                 let busyStart = mainThreadTime
                 let start = Self.clock.now
                 _ = await waitForCustomers(in: handle.host) { customers in
@@ -410,23 +410,22 @@ private extension SharedStoreHostPerformanceTests {
     ///
     /// - Parameters:
     ///   - rowCount: 訂單的筆數
-    ///   - body: 使用訂單清單、對映的包裝與訂單服務的量測
+    ///   - body: 使用訂單清單、對映的包裝與訂單讀寫的量測
     /// - Throws: 建立資料庫、寫入訂單、顯示畫面、`body` 或刪除目錄失敗時丟出錯誤
     func withOrderList(
         rowCount: Int,
         _ body: @escaping @MainActor (
             OrderListStoreFactory.Handle,
             CountingMapping,
-            OrderService
+            SharedOrderTestAccess
         ) async throws -> Void
     ) async throws {
         try await SharedLedgerTestSupport.withLedger { @MainActor [self] environment in
-            let service = try await makeOrderService(environment, writing: rowCount) { index in
+            let access = try await makeOrderAccess(environment, writing: rowCount) { index in
                 makeOrder(at: index, customerName: "customer \(index % Self.listCustomerCount)")
             }
-            _ = try await SharedLookupTestAccess(environment: environment).service.addItem(
-                .paymentMethod,
-                LookupItemAddition(name: Self.unusedPaymentMethod, flags: .none)
+            try await SharedLookupTestAccess(environment: environment).putPaymentMethod(
+                PaymentMethodInfo(name: Self.unusedPaymentMethod, flags: .none)
             )
             let mapping = CountingMapping()
             let handle = SharedStoreHandle(
@@ -440,7 +439,7 @@ private extension SharedStoreHostPerformanceTests {
             defer { hide(window) }
             // 先畫完第一次的畫面，它用掉的時間與記憶體不算在按鍵
             try await Self.clock.sleep(for: Self.keystrokeInterval)
-            try await body(handle, mapping, service)
+            try await body(handle, mapping, access)
             _ = handle.close()
         }
     }
@@ -511,16 +510,17 @@ private extension SharedStoreHostPerformanceTests {
     /// - Parameters:
     ///   - handle: 顯示中的訂單清單
     ///   - mapping: 等待重建完成的包裝
-    ///   - service: 寫入同一個資料庫的訂單服務
+    ///   - access: 寫入同一個資料庫的訂單讀寫
     /// - Returns: 每次重建的量測結果
     /// - Throws: 清單沒有訂單、寫入訂單失敗，或等待畫面時被取消則丟出錯誤
     func typeWhileRebuilding(
         _ handle: OrderListStoreFactory.Handle,
         countedBy mapping: CountingMapping,
-        writing service: OrderService
+        writing access: SharedOrderTestAccess
     ) async throws -> RebuildResult {
         let orderID = try XCTUnwrap(handle.host.viewState.items.first?.id)
-        var statuses: [OrderStatus] = [.delivered, .shipping]
+        // 訂單一開始是 `.delivered`，兩個狀態輪流換，每次都真的有改變
+        var statuses: [OrderStatus] = [.shipping, .delivered]
         makeLifetimeProbe().collectGarbage()
         let baseline = MemoryFootprintSampler.currentFootprint
         var result = RebuildResult()
@@ -528,8 +528,7 @@ private extension SharedStoreHostPerformanceTests {
             let text = String(Self.query.prefix(index % 2 + 1))
             let generation = mapping.latestGeneration
             let footprint = MemoryFootprintSampler()
-            let seenOrder = SeenOrder(id: orderID, status: statuses[0])
-            _ = try await service.updateStatus([seenOrder], statuses[1])
+            try await access.updateStatus(orderID, to: statuses[0])
             statuses.swapAt(0, 1)
             let start = Self.clock.now
             handle.host.send(OrderListIntent.SearchTextChanged(text: text))
@@ -547,43 +546,43 @@ private extension SharedStoreHostPerformanceTests {
 
     /// 建立放好 500 筆訂單的共用資料庫後執行量測，結束時關閉並刪除
     ///
-    /// - Parameter body: 使用共用物件與訂單服務的量測
+    /// - Parameter body: 使用共用物件與訂單讀寫的量測
     /// - Throws: 建立資料庫、寫入訂單、`body` 或刪除目錄失敗時丟出錯誤
     func withCustomersLedger(
         _ body: @escaping @MainActor (
             KotlinReference<SharedEnvironment>,
-            OrderService
+            SharedOrderTestAccess
         ) async throws -> Void
     ) async throws {
         try await SharedLedgerTestSupport.withLedger { @MainActor [self] environment in
-            let service = try await makeOrderService(environment, writing: Self.orderCount) {
+            let access = try await makeOrderAccess(environment, writing: Self.orderCount) {
                 makeCustomerOrder(at: $0)
             }
-            try await body(environment, service)
+            try await body(environment, access)
         }
     }
 
-    /// 建立訂單服務並逐筆寫入訂單
+    /// 逐筆寫入訂單
     ///
     /// - Parameters:
     ///   - environment: 共用物件
     ///   - count: 要寫入的筆數
     ///   - makeOrder: 依順序建立訂單
-    /// - Returns: 寫入完成的訂單服務
+    /// - Returns: 寫入這些訂單的讀寫
     /// - Throws: 寫入失敗時丟出錯誤
-    func makeOrderService(
+    func makeOrderAccess(
         _ environment: KotlinReference<SharedEnvironment>,
         writing count: Int,
         makeOrder: (_ index: Int) -> LedgerOrder
-    ) async throws -> OrderService {
-        let service = SharedOrderTestAccess(
+    ) async throws -> SharedOrderTestAccess {
+        let access = SharedOrderTestAccess(
             environment: environment,
             makeUUID: { UUID() }
-        ).service
+        )
         for index in 0..<count {
-            try await service.createOrder(makeOrder(index))
+            try await access.putOrder(makeOrder(index))
         }
-        return service
+        return access
     }
 
     /// 建立客戶輪流出現的訂單，供客戶頁量測

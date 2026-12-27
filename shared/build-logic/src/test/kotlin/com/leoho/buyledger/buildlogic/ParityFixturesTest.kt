@@ -25,6 +25,7 @@ class ParityFixturesTest {
         "parity/dashboard-stats.json" to 21,
         "parity/insights-stats.json" to 20,
         "parity/quote-pricing.json" to 16,
+        "parity/repository-scenarios.json" to 49,
     )
 
     /** 放測試用檔案的暫存目錄 */

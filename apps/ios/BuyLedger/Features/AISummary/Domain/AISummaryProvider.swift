@@ -25,6 +25,14 @@ enum AISummaryProvider: String, CaseIterable, Sendable {
 
 extension AISummaryProvider {
 
+    /// 供應商的名稱，不翻譯
+    var displayName: String {
+        switch self {
+        case .anthropic:
+            "Anthropic"
+        }
+    }
+
     /// 從未收到後端的模型選單時使用的預設模型
     var defaultModel: String {
         switch self {

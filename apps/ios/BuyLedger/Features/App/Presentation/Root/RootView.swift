@@ -20,22 +20,17 @@ struct RootView: View {
 
     // MARK: - Body
 
-    /// 依啟動階段切換畫面，並套用 App 選用的語系
+    /// 依啟動階段切換畫面，並套用 App 選用的語系；要先解鎖才看得到的復原畫面由鎖定畫面取代
     var body: some View {
-        LaunchPhaseView(
-            phase: coordinator.session.viewState.phase,
-            makeMigrationStatusModel: { [session = coordinator.session] blockReason in
-                session.makeMigrationStatusModel(blockReason: blockReason)
-            },
-            send: coordinator.session.send
-        ) {
-            mainContent
+        ZStack {
+            if coordinator.session.viewState.showsLockScreen, !coordinator.isDataAvailable {
+                lockScreen
+            } else {
+                launchPhase
+            }
         }
         .environment(coordinator)
         .environment(\.locale, coordinator.language.locale)
-        .onChange(of: coordinator.isDataAvailable, initial: true) {
-            coordinator.dataAvailabilityChanged()
-        }
         .onChange(of: scenePhase, initial: true) { _, newPhase in
             coordinator.windowPhaseChanged(to: AppScenePhase(newPhase))
         }
@@ -46,14 +41,34 @@ struct RootView: View {
 
 private extension RootView {
 
-    /// 資料可以使用時的主內容，單一容器包住鎖定畫面與一般佈局的切換；鎖定不會關閉任何共用 Store
+    /// 目前啟動階段的畫面，資料可以使用時是主內容
+    var launchPhase: some View {
+        LaunchPhaseView(
+            phase: coordinator.session.viewState.phase,
+            makeMigrationStatusModel: { [session = coordinator.session] blockReason in
+                session.makeMigrationStatusModel(blockReason: blockReason)
+            },
+            send: coordinator.session.send
+        ) {
+            mainContent
+        }
+    }
+
+    /// App 鎖定畫面
+    var lockScreen: some View {
+        AppLockView(
+            viewState: coordinator.session.viewState.lock,
+            send: coordinator.session.send
+        )
+    }
+
+    /// 資料可以使用時的主內容，單一容器包住鎖定畫面、同意頁與一般佈局的切換；鎖定不會關閉任何共用 Store
     var mainContent: some View {
         ZStack {
             if coordinator.session.viewState.showsLockScreen {
-                AppLockView(
-                    viewState: coordinator.session.viewState.lock,
-                    send: coordinator.session.send
-                )
+                lockScreen
+            } else if coordinator.session.viewState.needsTelemetryConsent {
+                OnboardingView(send: coordinator.session.send)
             } else {
                 RootNavigationLayout(language: coordinator.language)
             }

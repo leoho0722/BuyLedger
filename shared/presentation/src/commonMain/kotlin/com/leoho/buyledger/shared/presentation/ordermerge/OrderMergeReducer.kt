@@ -162,13 +162,12 @@ internal class OrderMergeReducer(
         sources: OrderMergeSources,
     ): Next<OrderMergeState, OrderMergeIntent, OrderMergeOutput> {
         if (sources.photos.size <= MAX_ORDER_PHOTO_COUNT) {
-            return complete(state, sources.secondaryId, sources.photos.map { it.photo.sha256 })
+            return complete(state, sources.secondaryId, sources.photos.map { it.sha256 })
         }
-        val photos = sources.photos.mapIndexed { index, source ->
+        val photos = sources.photos.mapIndexed { index, photo ->
             OrderMergePhoto(
-                orderId = source.orderId,
-                sha256 = source.photo.sha256,
-                byteCount = source.photo.byteCount,
+                sha256 = photo.sha256,
+                byteCount = photo.byteCount,
                 isSelected = index < MAX_ORDER_PHOTO_COUNT,
             )
         }

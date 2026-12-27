@@ -125,9 +125,7 @@ internal fun sourceReadResult(catalog: LookupCatalog): LookupCatalogReadResult =
  */
 internal fun loadedSources(catalog: LookupCatalog = sourceCatalog): OrderSourceManagementState =
     OrderSourceManagementState(
-        names = catalog.orderSources,
-        hasLoaded = true,
-        hasLoadFailed = false,
+        content = OrderSourceManagementContent.Loaded(catalog.orderSources, isRefreshFailed = false),
         form = null,
         deletionCandidate = null,
         notice = null,
@@ -148,7 +146,7 @@ internal fun editingSources(
 ): OrderSourceManagementState {
     val opened = editingOrderSourceForm(base, catalog, orderSourceCollator)
     val form = opened.withDraft(opened.draft.change(), orderSourceCollator)
-    return loadedSources(catalog).copy(form = OrderSourceForm.Editing(form))
+    return loadedSources(catalog).copy(form = OrderSourceManagementForm.Edit(form))
 }
 
 /**
@@ -201,9 +199,9 @@ internal fun OrderSourceTester.openEditing(
     catalog: LookupCatalog = sourceCatalog,
 ) {
     edits.catalog = catalog
-    send(OrderSourceManagementIntent.EditButtonTapped(base.name))
+    send(OrderSourceManagementIntent.EditTapped(base.name))
     receive(EditCatalogReceived(base.name, sourceReadResult(catalog))) {
-        copy(form = OrderSourceForm.Editing(editingOrderSourceForm(base, catalog, orderSourceCollator)))
+        copy(form = OrderSourceManagementForm.Edit(editingOrderSourceForm(base, catalog, orderSourceCollator)))
     }
 }
 
@@ -218,7 +216,7 @@ internal fun OrderSourceTester.sendToEditForm(
     intent: OrderSourceManagementIntent,
     change: OrderSourceEditForm.() -> OrderSourceEditForm = { this },
 ) {
-    send(intent) { copy(form = OrderSourceForm.Editing((form as OrderSourceForm.Editing).form.change())) }
+    send(intent) { changingEditForm(change) }
 }
 
 /**
@@ -245,8 +243,20 @@ internal fun OrderSourceTester.receiveOnEditForm(
     intent: OrderSourceManagementIntent,
     change: OrderSourceEditForm.() -> OrderSourceEditForm,
 ) {
-    receive(intent) { copy(form = OrderSourceForm.Editing((form as OrderSourceForm.Editing).form.change())) }
+    receive(intent) { changingEditForm(change) }
 }
+
+/**
+ * 修改開啟中的編輯表單
+ *
+ * @param change 由目前的表單算出新的表單
+ * @return 換好表單的狀態
+ * @throws ClassCastException 開啟的不是編輯表單時
+ */
+private fun OrderSourceManagementState.changingEditForm(
+    change: OrderSourceEditForm.() -> OrderSourceEditForm,
+): OrderSourceManagementState =
+    copy(form = OrderSourceManagementForm.Edit((form as OrderSourceManagementForm.Edit).form.change()))
 
 /**
  * 從指定狀態開始，其他行為和 [base] 相同

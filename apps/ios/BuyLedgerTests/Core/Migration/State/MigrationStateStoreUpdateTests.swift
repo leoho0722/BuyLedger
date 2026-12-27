@@ -14,69 +14,6 @@ import Testing
 /// `MigrationStateStore` 改寫狀態檔的單元測試
 struct MigrationStateStoreUpdateTests {
 
-    /// 驗證以 SwiftData 為主啟動時寫入目前版號
-    ///
-    /// - Throws: 暫存目錄建立、寫檔或讀檔失敗時丟出錯誤
-    @Test
-    func recordLaunchOnSwiftData_版號不同_寫入目前版號() throws {
-        // Given
-        let directory = try MigrationStateStoreTestSupport.makeDirectory()
-        defer { MigrationStateStoreTestSupport.removeDirectory(directory) }
-        let fileURL = MigrationStateStoreTestSupport.stateFileURL(in: directory)
-        try Data(MigrationStateStoreTestSupport.swiftDataStateJSON.utf8).write(to: fileURL)
-        let store = MigrationStateStoreTestSupport.makeStore(in: directory)
-
-        // When
-        try store.recordLaunchOnSwiftData()
-
-        // Then
-        let object = try MigrationStateStoreTestSupport.readObject(at: fileURL)
-        #expect(object["writerBuild"] as? String == "200")
-    }
-
-    /// 驗證內容沒有改變時不寫檔
-    ///
-    /// - Throws: 暫存目錄建立或寫檔失敗時丟出錯誤
-    @Test
-    func recordLaunchOnSwiftData_版號相同_不寫檔() throws {
-        // Given
-        let directory = try MigrationStateStoreTestSupport.makeDirectory()
-        defer { MigrationStateStoreTestSupport.removeDirectory(directory) }
-        let content = """
-            {"schemaVersion": 1, "primaryStore": "swiftData", "writerBuild": "200",
-            "everSharedPrimary": false}
-            """
-        try Data(content.utf8).write(
-            to: MigrationStateStoreTestSupport.stateFileURL(in: directory)
-        )
-        let store = MigrationStateStoreTestSupport.makeStoreWithFailingWriter(in: directory)
-
-        // When / Then
-        #expect(throws: Never.self) {
-            try store.recordLaunchOnSwiftData()
-        }
-    }
-
-    /// 驗證以共用資料庫為主時不改寫狀態檔
-    ///
-    /// - Throws: 暫存目錄建立、寫檔或讀檔失敗時丟出錯誤
-    @Test
-    func recordLaunchOnSwiftData_共用資料庫為主_不改寫檔案() throws {
-        // Given
-        let directory = try MigrationStateStoreTestSupport.makeDirectory()
-        defer { MigrationStateStoreTestSupport.removeDirectory(directory) }
-        let fileURL = MigrationStateStoreTestSupport.stateFileURL(in: directory)
-        let original = Data(MigrationStateStoreTestSupport.sharedStateJSON.utf8)
-        try original.write(to: fileURL)
-        let store = MigrationStateStoreTestSupport.makeStore(in: directory)
-
-        // When
-        try store.recordLaunchOnSwiftData()
-
-        // Then
-        #expect(try Data(contentsOf: fileURL) == original)
-    }
-
     /// 驗證記錄切換後改為共用資料庫為主，重新建立的儲存讀得回來
     ///
     /// - Throws: 暫存目錄建立或寫檔失敗時丟出錯誤
@@ -98,18 +35,117 @@ struct MigrationStateStoreUpdateTests {
             primaryStore: .shared,
             writerBuild: "200",
             hasUnlandedSharedData: true,
-            switchedAt: EpochMilliseconds(3_000)
+            switchedAt: EpochMilliseconds(3_000),
+            retirement: LegacyStoreRetirement(
+                stoppedAt: EpochMilliseconds(3_000),
+                dataThrough: EpochMilliseconds(3_000)
+            )
         )
         let reloaded = MigrationStateStoreTestSupport.makeStore(in: directory)
         #expect(store.access == .established(expected))
         #expect(reloaded.access == .established(expected))
     }
 
-    /// 驗證寫回完成時在同一次寫檔改回 SwiftData 為主並記下時間，中斷時才不會只改到一部分
+    /// 驗證切換和退役在同一次寫檔記下，中斷時不會只有其中一個；資料的截止時間可以比切換早
     ///
     /// - Throws: 暫存目錄建立或寫檔失敗時丟出錯誤
     @Test
-    func recordLanding_共用資料庫為主_一次寫檔改回SwiftData() throws {
+    func recordSwitch_資料截至較早的時間_一次寫檔記下切換與退役() throws {
+        // Given
+        let directory = try MigrationStateStoreTestSupport.makeDirectory()
+        defer { MigrationStateStoreTestSupport.removeDirectory(directory) }
+        try Data(MigrationStateStoreTestSupport.swiftDataStateJSON.utf8).write(
+            to: MigrationStateStoreTestSupport.stateFileURL(in: directory)
+        )
+        let writeCount = Mutex(0)
+        let store = MigrationStateStore(directory: directory, writerBuild: "200") { data, url in
+            writeCount.withLock { $0 += 1 }
+            try data.write(to: url, options: .atomic)
+        }
+
+        // When
+        try store.recordSwitch(
+            at: EpochMilliseconds(3_000),
+            legacyDataThrough: EpochMilliseconds(2_000)
+        )
+
+        // Then
+        let expected = MigrationState(
+            primaryStore: .shared,
+            writerBuild: "200",
+            hasUnlandedSharedData: true,
+            switchedAt: EpochMilliseconds(3_000),
+            retirement: LegacyStoreRetirement(
+                writeBackStoppedAt: EpochMilliseconds(3_000),
+                retiredAt: EpochMilliseconds(3_000),
+                dataThrough: EpochMilliseconds(2_000)
+            )
+        )
+        let reloaded = MigrationStateStoreTestSupport.makeStore(in: directory)
+        #expect(reloaded.access == .established(expected))
+        #expect(writeCount.withLock { $0 } == 1)
+    }
+
+    // spectra-scenario: primary-store-switch / A new installation
+    /// 驗證裝置上沒有 SwiftData 時只記切換，不記退役，之後不會提供再匯入一次
+    ///
+    /// - Throws: 暫存目錄建立或寫檔失敗時丟出錯誤
+    @Test
+    func recordSwitch_沒有SwiftData_不記退役() throws {
+        // Given
+        let directory = try MigrationStateStoreTestSupport.makeDirectory()
+        defer { MigrationStateStoreTestSupport.removeDirectory(directory) }
+        let store = MigrationStateStoreTestSupport.makeStore(in: directory)
+        try store.establish(from: .missing)
+
+        // When
+        try store.recordSwitch(at: EpochMilliseconds(3_000), legacyDataThrough: nil)
+
+        // Then
+        let expected = MigrationState(
+            primaryStore: .shared,
+            writerBuild: "200",
+            hasUnlandedSharedData: true,
+            switchedAt: EpochMilliseconds(3_000)
+        )
+        let reloaded = MigrationStateStoreTestSupport.makeStore(in: directory)
+        #expect(reloaded.access == .established(expected))
+    }
+
+    /// 驗證已經退役的裝置再記一次切換時，停止寫回的時間與資料截止的時間都不會變晚
+    ///
+    /// - Throws: 暫存目錄建立或寫檔失敗時丟出錯誤
+    @Test
+    func recordSwitch_已經退役_停止寫回的時間不變() throws {
+        // Given
+        let directory = try MigrationStateStoreTestSupport.makeDirectory()
+        defer { MigrationStateStoreTestSupport.removeDirectory(directory) }
+        let store = MigrationStateStoreTestSupport.makeStore(in: directory)
+        try store.establish(from: .missing)
+        try store.recordSwitch(at: EpochMilliseconds(3_000))
+
+        // When
+        try store.recordSwitch(at: EpochMilliseconds(9_000))
+
+        // Then
+        let expected = LegacyStoreRetirement(
+            writeBackStoppedAt: EpochMilliseconds(3_000),
+            retiredAt: EpochMilliseconds(9_000),
+            dataThrough: EpochMilliseconds(3_000)
+        )
+        guard case .established(let state) = store.access else {
+            Issue.record("預期狀態檔讀得出來，實際是 \(store.access)")
+            return
+        }
+        #expect(state.switchedAt == EpochMilliseconds(9_000))
+        #expect(state.retirement == expected)
+    }
+
+    /// 驗證記錄退役時只改變三個時間，相同的紀錄不再寫檔
+    ///
+    /// - Throws: 暫存目錄建立或寫檔失敗時丟出錯誤
+    @Test
+    func recordRetirement_已經切換_只改變退役的時間且相同時不寫檔() throws {
         // Given
         let directory = try MigrationStateStoreTestSupport.makeDirectory()
         defer { MigrationStateStoreTestSupport.removeDirectory(directory) }
@@ -121,17 +157,22 @@ struct MigrationStateStoreUpdateTests {
             writeCount.withLock { $0 += 1 }
             try data.write(to: url, options: .atomic)
         }
+        let retirement = LegacyStoreRetirement(
+            stoppedAt: EpochMilliseconds(5_000),
+            dataThrough: EpochMilliseconds(4_000)
+        )
 
         // When
-        try store.recordLanding(at: EpochMilliseconds(5_000))
+        try store.recordRetirement(retirement)
+        try store.recordRetirement(retirement)
 
         // Then
         let expected = MigrationState(
-            primaryStore: .swiftData,
+            primaryStore: .shared,
             writerBuild: "200",
-            hasUnlandedSharedData: false,
+            hasUnlandedSharedData: true,
             switchedAt: EpochMilliseconds(1_000),
-            landedAt: EpochMilliseconds(5_000)
+            retirement: retirement
         )
         let reloaded = MigrationStateStoreTestSupport.makeStore(in: directory)
         #expect(reloaded.access == .established(expected))
@@ -269,7 +310,73 @@ struct MigrationStateStoreUpdateTests {
         #expect(try Data(contentsOf: fileURL) == original)
     }
 
-    /// 驗證記錄切換時清除之前沒有結束的次數，否則接下來的對齊不會執行
+    /// 驗證確認繼續時讀不到的狀態檔已經不在，直接寫出新的狀態檔，沒有保留的檔案
+    ///
+    /// - Throws: 暫存目錄建立、寫檔或刪檔失敗時丟出錯誤
+    @Test
+    func replaceUnusableState_讀不到的原檔已經不在_寫出新的狀態檔() throws {
+        // Given
+        let directory = try MigrationStateStoreTestSupport.makeDirectory()
+        defer { MigrationStateStoreTestSupport.removeDirectory(directory) }
+        try MigrationStateStoreTestSupport.makeStateFileUnreadable(in: directory)
+        let store = MigrationStateStoreTestSupport.makeStore(in: directory)
+        let originalAccess = store.access
+        try FileManager.default.removeItem(
+            at: MigrationStateStoreTestSupport.stateFileURL(in: directory)
+        )
+
+        // When
+        try store.replaceUnusableState(movingAsideTo: "moved", retainingFileAs: "retained")
+
+        // Then
+        let retainedURL = directory.appending(path: "retained")
+        let reloaded = MigrationStateStoreTestSupport.makeStore(in: directory)
+        #expect(originalAccess == .unreadable)
+        #expect(store.access == .established(movingAsideState))
+        #expect(reloaded.access == .established(movingAsideState))
+        #expect(!FileManager.default.fileExists(atPath: retainedURL.path))
+    }
+
+    /// 驗證換上新的狀態檔之後存不進儲存裝置又換不回來時視為讀不到，再讀一次以檔案實際的內容為準
+    ///
+    /// - Throws: 暫存目錄建立、讀檔或改變權限失敗時丟出錯誤
+    @Test
+    func replaceUnusableState_存不進儲存裝置又換不回來_以檔案實際的內容為準() throws {
+        // Given
+        let directory = try MigrationStateStoreTestSupport.makeDirectory()
+        defer { MigrationStateStoreTestSupport.removeDirectory(directory) }
+        try MigrationStateStoreTestSupport.makeStateFileUnreadable(in: directory)
+        let store = MigrationStateStore(
+            directory: directory,
+            writerBuild: "200",
+            synchronize: { url in
+                guard url.lastPathComponent == directory.lastPathComponent else {
+                    return
+                }
+                // 目錄不能寫入時，兩個檔案不能再交換名稱
+                try MigrationStateStoreTestSupport.setPermissions(0o500, at: directory)
+                throw MigrationStateStoreTestSupport.WriteFailure()
+            }
+        )
+
+        // When
+        let error = #expect(throws: MigrationStateError.self) {
+            try store.replaceUnusableState(movingAsideTo: "moved", retainingFileAs: "retained")
+        }
+        try MigrationStateStoreTestSupport.setPermissions(0o700, at: directory)
+
+        // Then
+        guard case .outcomeUnknown? = error else {
+            Issue.record("預期不能確定結果，實際是 \(String(describing: error))")
+            return
+        }
+
+        let reloaded = MigrationStateStoreTestSupport.makeStore(in: directory)
+        #expect(store.access == .unreadable)
+        #expect(reloaded.access == .established(movingAsideState))
+    }
+
+    /// 驗證記錄切換時清除之前沒有結束的次數，下次改回以 SwiftData 為主時才會自動匯入
     ///
     /// - Throws: 暫存目錄建立或寫檔失敗時丟出錯誤
     @Test
@@ -291,7 +398,11 @@ struct MigrationStateStoreUpdateTests {
             primaryStore: .shared,
             writerBuild: "200",
             hasUnlandedSharedData: true,
-            switchedAt: EpochMilliseconds(3_000)
+            switchedAt: EpochMilliseconds(3_000),
+            retirement: LegacyStoreRetirement(
+                stoppedAt: EpochMilliseconds(3_000),
+                dataThrough: EpochMilliseconds(3_000)
+            )
         )
         #expect(store.access == .established(expected))
     }
@@ -329,7 +440,11 @@ struct MigrationStateStoreUpdateTests {
             primaryStore: .shared,
             writerBuild: "200",
             hasUnlandedSharedData: true,
-            switchedAt: EpochMilliseconds(3_000)
+            switchedAt: EpochMilliseconds(3_000),
+            retirement: LegacyStoreRetirement(
+                stoppedAt: EpochMilliseconds(3_000),
+                dataThrough: EpochMilliseconds(3_000)
+            )
         )
         #expect(store.access == .established(expected))
     }
@@ -355,7 +470,7 @@ struct MigrationStateStoreUpdateTests {
 
         // When
         let laterError = #expect(throws: MigrationStateError.self) {
-            try store.recordLaunchOnSwiftData()
+            try store.recordImportStart()
         }
         try original.write(to: fileURL)
         try store.reloadIfUnreadable()
@@ -510,11 +625,11 @@ struct MigrationStateStoreUpdateTests {
         #expect(object["primaryStore"] as? String == "swiftData")
     }
 
-    /// 驗證開始移開時一次記下目錄、寫回時間，並改回以 SwiftData 為主
+    /// 驗證使用者確認移開時一次記下目錄，並改回以 SwiftData 為主，不寫入改回的時間
     ///
     /// - Throws: 暫存目錄建立或寫檔失敗時丟出錯誤
     @Test
-    func beginMoveAside_帶寫回時間_記下目錄與時間並改回SwiftData() throws {
+    func beginMoveAside_使用者確認_記下目錄並改回SwiftData() throws {
         // Given
         let directory = try MigrationStateStoreTestSupport.makeDirectory()
         defer { MigrationStateStoreTestSupport.removeDirectory(directory) }
@@ -524,7 +639,7 @@ struct MigrationStateStoreUpdateTests {
         let store = MigrationStateStoreTestSupport.makeStore(in: directory)
 
         // When
-        try store.beginMoveAside(to: "moved", landedAt: EpochMilliseconds(2_000))
+        try store.beginMoveAside(to: "moved", isConfirmed: true)
 
         // Then
         let expected = MigrationState(
@@ -532,24 +647,23 @@ struct MigrationStateStoreUpdateTests {
             writerBuild: "200",
             hasUnlandedSharedData: true,
             pendingMoveAsideDirectoryName: "moved",
-            switchedAt: EpochMilliseconds(1_000),
-            landedAt: EpochMilliseconds(2_000)
+            switchedAt: EpochMilliseconds(1_000)
         )
         #expect(store.access == .established(expected))
     }
 
-    /// 驗證由以共用資料庫為主改回時，對齊沒有結束的次數歸零；原本就以 SwiftData 為主時保留匯入的次數
+    /// 驗證由以共用資料庫為主改回時，之前的版本留下的次數歸零；原本就以 SwiftData 為主時保留匯入的次數
     ///
     /// - Parameter scenario: 原本的主要來源、有沒有還沒寫回的資料，與移開之後的次數
     /// - Throws: 暫存目錄建立或寫檔失敗時丟出錯誤
     @Test(
-        "移開時只清除對齊的次數",
+        "移開時只清除之前的版本留下的次數",
         arguments: [
             (primaryStore: "shared", hasUnlandedData: true, expectedCount: 0),
             ("swiftData", false, 5),
         ]
     )
-    func beginMoveAside_有沒有結束的次數_只清除對齊的次數(
+    func beginMoveAside_有沒有結束的次數_改回時才清除(
         scenario: (primaryStore: String, hasUnlandedData: Bool, expectedCount: Int)
     ) throws {
         // Given
@@ -566,7 +680,7 @@ struct MigrationStateStoreUpdateTests {
         let store = MigrationStateStoreTestSupport.makeStore(in: directory)
 
         // When
-        try store.beginMoveAside(to: "moved", landedAt: EpochMilliseconds(2_000))
+        try store.beginMoveAside(to: "moved", isConfirmed: true)
 
         // Then
         guard case .established(let state) = store.access else {
@@ -577,11 +691,11 @@ struct MigrationStateStoreUpdateTests {
         #expect(state.unfinishedImportCount == scenario.expectedCount)
     }
 
-    /// 驗證沒有給寫回時間時保留原本的值
+    /// 驗證移開時保留原本改回以 SwiftData 為主的時間
     ///
     /// - Throws: 暫存目錄建立或寫檔失敗時丟出錯誤
     @Test
-    func beginMoveAside_沒有寫回時間_保留原本的寫回時間() throws {
+    func beginMoveAside_之前改回過_保留改回的時間() throws {
         // Given
         let directory = try MigrationStateStoreTestSupport.makeDirectory()
         defer { MigrationStateStoreTestSupport.removeDirectory(directory) }
@@ -595,7 +709,7 @@ struct MigrationStateStoreUpdateTests {
         let store = MigrationStateStoreTestSupport.makeStore(in: directory)
 
         // When
-        try store.beginMoveAside(to: "moved", landedAt: nil)
+        try store.beginMoveAside(to: "moved", isConfirmed: false)
 
         // Then
         guard case .established(let state) = store.access else {
@@ -606,11 +720,48 @@ struct MigrationStateStoreUpdateTests {
         #expect(state.landedAt == EpochMilliseconds(2_000))
     }
 
-    /// 驗證以共用資料庫為主時，沒有寫回時間就不排定移開，使用者目前的資料才不會被移走
+    /// 驗證移開時保留退役的紀錄而且仍然有效，之後的啟動才不會自動匯入已經過期的 SwiftData
+    ///
+    /// - Throws: 暫存目錄建立或寫檔失敗時丟出錯誤
+    @Test
+    func beginMoveAside_已經退役_保留退役的紀錄() throws {
+        // Given
+        let directory = try MigrationStateStoreTestSupport.makeDirectory()
+        defer { MigrationStateStoreTestSupport.removeDirectory(directory) }
+        let content = """
+            {"schemaVersion": 1, "primaryStore": "shared", "writerBuild": "100",
+            "everSharedPrimary": true, "switchedAt": 1000, "writeBackStoppedAt": 1500,
+            "legacyStoreRetiredAt": 1500, "legacyDataThrough": 1200}
+            """
+        try Data(content.utf8).write(
+            to: MigrationStateStoreTestSupport.stateFileURL(in: directory)
+        )
+        let store = MigrationStateStoreTestSupport.makeStore(in: directory)
+
+        // When
+        try store.beginMoveAside(to: "moved", isConfirmed: true)
+
+        // Then
+        let expected = LegacyStoreRetirement(
+            writeBackStoppedAt: EpochMilliseconds(1_500),
+            retiredAt: EpochMilliseconds(1_500),
+            dataThrough: EpochMilliseconds(1_200)
+        )
+        guard case .established(let state) = store.access else {
+            Issue.record("預期已建立狀態")
+            return
+        }
+
+        #expect(state.pendingMoveAsideDirectoryName == "moved")
+        #expect(state.retirement == expected)
+        #expect(state.isLegacyStoreRetired)
+    }
+
+    /// 驗證以共用資料庫為主而使用者沒有確認時不排定移開，使用者目前的資料才不會被移走
     ///
     /// - Throws: 暫存目錄建立、寫檔或讀檔失敗時丟出錯誤
     @Test
-    func beginMoveAside_共用資料庫為主而沒有寫回時間_拒絕且不改寫檔案() throws {
+    func beginMoveAside_共用資料庫為主而沒有確認_拒絕且不改寫檔案() throws {
         // Given
         let directory = try MigrationStateStoreTestSupport.makeDirectory()
         defer { MigrationStateStoreTestSupport.removeDirectory(directory) }
@@ -621,7 +772,7 @@ struct MigrationStateStoreUpdateTests {
 
         // When
         let error = #expect(throws: MigrationStateError.self) {
-            try store.beginMoveAside(to: "moved", landedAt: nil)
+            try store.beginMoveAside(to: "moved", isConfirmed: false)
         }
 
         // Then
@@ -688,11 +839,11 @@ struct MigrationStateStoreUpdateTests {
     /// - Parameter operation: 改寫狀態的操作
     /// - Throws: 暫存目錄建立失敗時丟出錯誤
     @Test(arguments: [
-        WriteOperation.recordLaunch,
         WriteOperation.recordImportStart,
         WriteOperation.clearUnfinishedImports,
         WriteOperation.recordSwitch,
         WriteOperation.recordSwitchAttempt,
+        WriteOperation.recordRetirement,
         WriteOperation.beginMoveAside,
         WriteOperation.finishMoveAside
     ])
@@ -760,9 +911,6 @@ extension MigrationStateStoreUpdateTests {
         /// 依共用資料庫紀錄建立狀態
         case establish
 
-        /// 記錄以 SwiftData 為主啟動
-        case recordLaunch
-
         /// 計入一次還沒結束的匯入
         case recordImportStart
 
@@ -775,23 +923,20 @@ extension MigrationStateStoreUpdateTests {
         /// 記下中止的切換
         case recordSwitchAttempt
 
+        /// 記錄退役
+        case recordRetirement
+
         /// 開始移開
         case beginMoveAside
 
         /// 完成移開
         case finishMoveAside
 
-        /// 記下打算寫入的序號
-        case recordWriteIntent
-
-        /// 記下第二個資料庫的處理結果
-        case recordSecondaryResult
-
         /// 計入一次沒有做完準備的啟動
         case recordUnfinishedLaunch
 
-        /// 記錄資料已經寫回 SwiftData
-        case recordLanding
+        /// 刪除寫回的序號
+        case removeWriteBackRecord
 
         /// 對儲存執行這個操作
         ///
@@ -801,9 +946,6 @@ extension MigrationStateStoreUpdateTests {
             switch self {
             case .establish:
                 try store.establish(from: .missing)
-
-            case .recordLaunch:
-                try store.recordLaunchOnSwiftData()
 
             case .recordImportStart:
                 try store.recordImportStart()
@@ -817,24 +959,41 @@ extension MigrationStateStoreUpdateTests {
             case .recordSwitchAttempt:
                 try store.recordSwitchAttempt(sourceChecksum: "abc")
 
+            case .recordRetirement:
+                try store.recordRetirement(
+                    LegacyStoreRetirement(
+                        stoppedAt: EpochMilliseconds(3_000),
+                        dataThrough: EpochMilliseconds(3_000)
+                    )
+                )
+
             case .beginMoveAside:
-                try store.beginMoveAside(to: "moved", landedAt: nil)
+                try store.beginMoveAside(to: "moved", isConfirmed: false)
 
             case .finishMoveAside:
                 try store.finishMoveAside()
 
-            case .recordWriteIntent:
-                try store.recordWriteIntent(1)
-
-            case .recordSecondaryResult:
-                try store.recordSecondaryResult(applied: 1, unresolvedMismatch: nil)
-
             case .recordUnfinishedLaunch:
                 try store.recordUnfinishedLaunch()
 
-            case .recordLanding:
-                try store.recordLanding(at: EpochMilliseconds(4_000))
+            case .removeWriteBackRecord:
+                try store.removeWriteBackRecord()
             }
         }
+    }
+}
+
+// MARK: - Computed Properties
+
+private extension MigrationStateStoreUpdateTests {
+
+    /// 讀不到狀態檔時確認繼續，記下要移開共用資料庫的狀態
+    var movingAsideState: MigrationState {
+        MigrationState(
+            primaryStore: .swiftData,
+            writerBuild: "200",
+            hasUnlandedSharedData: true,
+            pendingMoveAsideDirectoryName: "moved"
+        )
     }
 }

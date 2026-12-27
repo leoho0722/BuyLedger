@@ -78,11 +78,7 @@ private extension MergePhotoPickerSheet {
     MergePhotoPickerSheet(
         selection: OrderMergePhotoSelection(
             photos: (0..<7).map {
-                OrderMergePhotoSelection.Photo(
-                    orderID: "BL-2604-016",
-                    sha256: "sample-\($0)",
-                    isSelected: $0 < 5
-                )
+                OrderMergePhotoSelection.Photo(sha256: "sample-\($0)", isSelected: $0 < 5)
             },
             maximumCount: 5
         ),

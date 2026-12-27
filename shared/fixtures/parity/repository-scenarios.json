@@ -2982,8 +2982,7 @@
           {
             "campaigns" : {
               "lines" : [
-                "{\"id\":\"c1\",\"name\":\" Summer \",\"openDate\":1774972800000,\"closeDate\":null,\"status\":\"ongoing\",\"settledDate\":null,\"notes\":\"renamed\"}",
-                "{\"id\":\"c2\",\"name\":\"Summer\",\"openDate\":1774972800000,\"closeDate\":null,\"status\":\"ongoing\",\"settledDate\":null,\"notes\":\"\"}"
+                "{\"id\":\"c1\",\"name\":\" Summer \",\"openDate\":1774972800000,\"closeDate\":null,\"status\":\"ongoing\",\"settledDate\":null,\"notes\":\"renamed\"}"
               ]
             }
           },
@@ -2998,7 +2997,6 @@
         ],
         "snapshot" : [
           "{\"id\":\"c1\",\"name\":\" Summer \",\"openDate\":1774972800000,\"closeDate\":null,\"status\":\"ongoing\",\"settledDate\":null,\"notes\":\"renamed\"}",
-          "{\"id\":\"c2\",\"name\":\"Summer\",\"openDate\":1774972800000,\"closeDate\":null,\"status\":\"ongoing\",\"settledDate\":null,\"notes\":\"\"}",
           "{\"id\":\"A0001\",\"customerName\":\"Amy\",\"customerInitials\":\"AM\",\"customerTier\":\"regular\",\"status\":\"confirmed\",\"currency\":\"TWD\",\"date\":1776225600000,\"items\":[],\"itemCost\":\"0\",\"domesticShipping\":\"0\",\"internationalShipping\":\"0\",\"foreignDomesticShipping\":\"0\",\"chargedAmount\":\"0\",\"cardlessDeductionAmount\":\"0\",\"cardlessSupplementAmount\":\"0\",\"orderSource\":\"Shop\",\"categories\":[],\"paymentMethod\":\"Cash\",\"notes\":\"\",\"reconciliationStatus\":\"\",\"campaignNames\":[\"Summer\",\"Autumn\"],\"paymentReceiptStatus\":\"pending\",\"photos\":[\"317900802a901f2f7bcc8ccf0e4b0d5c0b72b6c13d76f90348e2d4db1085277f\",\"0d93d25b131533c7de704b0f2ee202fe682cfc64be4044fc4b61cbfea15b2a42\"],\"mergedSourceIds\":[],\"feeEntries\":[]}",
           "{\"id\":\"A0002\",\"customerName\":\"Amy\",\"customerInitials\":\"AM\",\"customerTier\":\"regular\",\"status\":\"confirmed\",\"currency\":\"TWD\",\"date\":1776225600000,\"items\":[],\"itemCost\":\"0\",\"domesticShipping\":\"0\",\"internationalShipping\":\"0\",\"foreignDomesticShipping\":\"0\",\"chargedAmount\":\"0\",\"cardlessDeductionAmount\":\"0\",\"cardlessSupplementAmount\":\"0\",\"orderSource\":\"Shop\",\"categories\":[],\"paymentMethod\":\"Cash\",\"notes\":\"\",\"reconciliationStatus\":\"\",\"campaignNames\":[\"Summer\",\"Summer\"],\"paymentReceiptStatus\":\"pending\",\"photos\":[],\"mergedSourceIds\":[],\"feeEntries\":[]}",
           "{\"id\":\"A0003\",\"customerName\":\"Amy\",\"customerInitials\":\"AM\",\"customerTier\":\"regular\",\"status\":\"confirmed\",\"currency\":\"TWD\",\"date\":1776225600000,\"items\":[],\"itemCost\":\"0\",\"domesticShipping\":\"0\",\"internationalShipping\":\"0\",\"foreignDomesticShipping\":\"0\",\"chargedAmount\":\"0\",\"cardlessDeductionAmount\":\"0\",\"cardlessSupplementAmount\":\"0\",\"orderSource\":\"Shop\",\"categories\":[],\"paymentMethod\":\"Cash\",\"notes\":\"\",\"reconciliationStatus\":\"\",\"campaignNames\":[\"Spring sale\"],\"paymentReceiptStatus\":\"pending\",\"photos\":[],\"mergedSourceIds\":[],\"feeEntries\":[]}"
@@ -3011,15 +3009,6 @@
               "closeDateEpochMillis" : null,
               "id" : "c1",
               "name" : "Spring",
-              "notes" : "",
-              "openDateEpochMillis" : 1774972800000,
-              "settledDateEpochMillis" : null,
-              "status" : "ongoing"
-            },
-            {
-              "closeDateEpochMillis" : null,
-              "id" : "c2",
-              "name" : "Summer",
               "notes" : "",
               "openDateEpochMillis" : 1774972800000,
               "settledDateEpochMillis" : null,
@@ -3383,6 +3372,7 @@
         ],
         "snapshot" : [
           "{\"id\":\"c1\",\"name\":\"Spring\",\"openDate\":1774972800000,\"closeDate\":null,\"status\":\"ongoing\",\"settledDate\":null,\"notes\":\"\"}",
+          "{\"id\":\"c2\",\"name\":\"Summer\",\"openDate\":1774972800000,\"closeDate\":null,\"status\":\"ongoing\",\"settledDate\":null,\"notes\":\"\"}",
           "{\"campaignId\":\"c1\",\"eventIdentifier\":\"e4\",\"reminderTimestamp\":1776042000500}",
           "{\"campaignId\":\"c2\",\"eventIdentifier\":\"e2\",\"reminderTimestamp\":1776000000000}"
         ]
@@ -3394,6 +3384,15 @@
               "closeDateEpochMillis" : null,
               "id" : "c1",
               "name" : "Spring",
+              "notes" : "",
+              "openDateEpochMillis" : 1774972800000,
+              "settledDateEpochMillis" : null,
+              "status" : "ongoing"
+            },
+            {
+              "closeDateEpochMillis" : null,
+              "id" : "c2",
+              "name" : "Summer",
               "notes" : "",
               "openDateEpochMillis" : 1774972800000,
               "settledDateEpochMillis" : null,

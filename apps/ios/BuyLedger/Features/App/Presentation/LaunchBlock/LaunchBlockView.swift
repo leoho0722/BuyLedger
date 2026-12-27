@@ -17,6 +17,9 @@ struct LaunchBlockView: View {
     /// App 根層依語言偏好注入的 `locale`
     @Environment(\.locale) private var locale
 
+    /// 顯示舊資料截至哪一天使用的時區
+    @Environment(\.timeZone) private var timeZone
+
     /// 目前的字級，輔助字級時筆數的標籤與數字改為上下排列
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
@@ -51,10 +54,10 @@ struct LaunchBlockView: View {
             confirmationTitle,
             isPresented: isConfirmationPresented,
             presenting: viewState.confirmation
-        ) { _ in
-            confirmationButtons
-        } message: { _ in
-            Text(reason.confirmationMessage)
+        ) { resolution in
+            confirmationButtons(for: resolution)
+        } message: { resolution in
+            confirmationMessage(for: resolution)
         }
         .sheet(isPresented: isMigrationStatusPresented) {
             LaunchMigrationStatusSheet(
@@ -90,32 +93,29 @@ private extension LaunchBlockView {
             }
 
             if let failureMessage {
-                Text(failureMessage)
-                    .font(LKFont.footnote)
-                    .foregroundStyle(LKColor.dangerInk)
-                    .multilineTextAlignment(.center)
-                    .accessibilityIdentifier(BLAccessibilityID.LaunchBlock.failedMessage)
+                VStack(spacing: LKSpacing.spacing4) {
+                    Text(failureMessage)
+                        .accessibilityIdentifier(BLAccessibilityID.LaunchBlock.failedMessage)
+
+                    if let failureDetail {
+                        Text(verbatim: failureDetail)
+                    }
+                }
+                .font(LKFont.footnote)
+                .foregroundStyle(LKColor.dangerInk)
+                .multilineTextAlignment(.center)
             }
 
             actionButtons
         }
     }
 
-    /// 發生了什麼事、受影響的訂單，以及補充說明
+    /// 發生了什麼事，以及補充說明
     var explanation: some View {
         VStack(spacing: LKSpacing.spacing12) {
             Text(reason.message(locale: locale))
 
-            if !reason.orderIDsMissingPhotos.isEmpty {
-                Text(
-                    verbatim: reason.orderIDsMissingPhotos
-                        .formatted(.ideographicCommaList(omitsBlank: false))
-                )
-                .font(LKFont.footnote)
-                .monospacedDigit()
-            }
-
-            if let hint = viewState.block.hint {
+            if let hint = viewState.block.hint(locale: locale, timeZone: timeZone) {
                 Text(hint)
                     .font(LKFont.footnote)
                     .foregroundStyle(LKColor.textSecondary)
@@ -125,10 +125,12 @@ private extension LaunchBlockView {
         .multilineTextAlignment(.center)
     }
 
-    /// 兩個資料庫的訂單筆數，讀不到的一邊顯示「—」
+    /// 資料庫的訂單筆數，讀不到的顯示「—」；沒有 SwiftData 或它已經退役時，只有共用資料庫
     var orderCounts: some View {
         VStack(spacing: LKSpacing.spacing8) {
-            orderCountRow(reason.legacyOrdersTitle, count: viewState.block.legacyOrderCount)
+            if viewState.block.showsLegacyOrderCount {
+                orderCountRow(reason.legacyOrdersTitle, count: viewState.block.legacyOrderCount)
+            }
 
             orderCountRow(reason.sharedOrdersTitle, count: viewState.block.sharedOrderCount)
         }
@@ -136,7 +138,7 @@ private extension LaunchBlockView {
         .monospacedDigit()
     }
 
-    /// 只列出這個原因可以選擇的動作；切換沒有完成時再加上狀態頁入口
+    /// 只列出這個原因可以選擇的動作；遷移還沒完成時再加上狀態頁入口
     @ViewBuilder
     var actionButtons: some View {
         let resolutions = viewState.block.resolutions
@@ -146,11 +148,13 @@ private extension LaunchBlockView {
                     resolutionButton(resolution)
                 }
 
-                if case .switchAborted = reason {
+                if reason.offersMigrationStatus {
                     migrationStatusButton
                 }
             }
             .controlSize(.large)
+            // 文字換成多行時，膠囊形的圓角會貼到第一行與最後一行
+            .buttonBorderShape(dynamicTypeSize.isAccessibilitySize ? .roundedRectangle : .automatic)
         }
     }
 
@@ -167,15 +171,34 @@ private extension LaunchBlockView {
     }
 
     /// 確認視窗的執行與取消按鈕；關閉由 `isConfirmationPresented` 送出
+    ///
+    /// - Parameter resolution: 等使用者確認的動作
+    /// - Returns: 兩個按鈕
     @ViewBuilder
-    var confirmationButtons: some View {
-        Button(role: .destructive) {
+    func confirmationButtons(for resolution: LaunchResolution) -> some View {
+        Button(role: resolution.isDestructive ? .destructive : nil) {
             send(AppSessionIntent.ResolutionConfirmed.shared)
         } label: {
-            Text(reason.confirmationButtonTitle)
+            Text("launch.block.button.confirmContinue")
         }
 
         Button("common.action.cancel", role: .cancel) {}
+    }
+
+    /// 確認視窗的說明：接下來會發生什麼事，以及哪些檔案會留著
+    ///
+    /// - Parameter resolution: 等使用者確認的動作
+    /// - Returns: 說明，不需要確認的動作沒有內容
+    @ViewBuilder
+    func confirmationMessage(for resolution: LaunchResolution) -> some View {
+        let message = viewState.block.confirmationMessage(
+            for: resolution,
+            locale: locale,
+            timeZone: timeZone
+        )
+        if let message {
+            Text(message)
+        }
     }
 
     /// 一個資料庫的訂單筆數，標籤與數字合併朗讀
@@ -203,15 +226,10 @@ private extension LaunchBlockView {
     /// - Returns: 動作按鈕
     @ViewBuilder
     func resolutionButton(_ resolution: LaunchResolution) -> some View {
-        let isDestructive = [.recoverLegacyStore, .continueEmpty].contains(resolution)
-        let button = Button(role: isDestructive ? .destructive : nil) {
-            send(
-                AppSessionIntent.ResolutionSelected(
-                    code: LaunchSelection.resolution(resolution).code
-                )
-            )
+        let button = Button(role: resolution.isDestructive ? .destructive : nil) {
+            send(AppSessionIntent.ResolutionSelected(code: resolution.rawValue))
         } label: {
-            Text(reason.title(of: resolution))
+            Text(viewState.block.title(of: resolution, locale: locale, timeZone: timeZone))
                 .frame(maxWidth: .infinity)
         }
 
@@ -221,10 +239,15 @@ private extension LaunchBlockView {
                 .buttonStyle(.borderedProminent)
                 .accessibilityIdentifier(BLAccessibilityID.LaunchBlock.retryButton)
 
-        case .continueWithLegacyStore:
+        case .continueWithLocalData:
             button
                 .buttonStyle(.bordered)
                 .accessibilityIdentifier(BLAccessibilityID.LaunchBlock.continueButton)
+
+        case .moveSharedLedgerAside:
+            button
+                .buttonStyle(.bordered)
+                .accessibilityIdentifier(BLAccessibilityID.LaunchBlock.moveAsideButton)
 
         case .recoverLegacyStore:
             button
@@ -236,10 +259,15 @@ private extension LaunchBlockView {
                 .buttonStyle(.borderedProminent)
                 .accessibilityIdentifier(BLAccessibilityID.LaunchBlock.restoreButton)
 
-        case .continueEmpty:
+        case .startEmpty:
             button
                 .buttonStyle(.bordered)
-                .accessibilityIdentifier(BLAccessibilityID.LaunchBlock.continueEmptyButton)
+                .accessibilityIdentifier(BLAccessibilityID.LaunchBlock.startEmptyButton)
+
+        case .importRetiredStore:
+            button
+                .buttonStyle(.bordered)
+                .accessibilityIdentifier(BLAccessibilityID.LaunchBlock.importRetiredButton)
         }
     }
 }
@@ -277,7 +305,7 @@ private extension LaunchBlockView {
         guard let resolution = viewState.confirmation else {
             return Text(verbatim: "")
         }
-        return Text(reason.title(of: resolution))
+        return Text(viewState.block.title(of: resolution, locale: locale, timeZone: timeZone))
     }
 
     /// 確認視窗的呈現綁定；關閉時送出取消，已經確認時共用 Store 沒有在詢問，不會有影響
@@ -307,9 +335,18 @@ private extension LaunchBlockView {
     /// 上一次選的動作沒有執行或沒有做完的說明，沒有時為 `nil`
     var failureMessage: LocalizedStringResource? {
         if viewState.hasFailedUnlock {
-            return "settings.preference.message.authenticationCompletedPlease"
+            return viewState.isScreenLockMissing
+                ? "settings.preference.message.screenLockRequired"
+                : "settings.preference.message.authenticationCompletedPlease"
         }
-        return viewState.block.hasFailedResolution ? "launch.block.message.resolutionFailed" : nil
+        return viewState.block.hasFailedResolution || viewState.recoveryFailureReason != nil
+            ? "launch.block.message.resolutionFailed"
+            : nil
+    }
+
+    /// 系統提供的失敗原因，接在 `failureMessage` 之後；沒有或這次是驗證沒有通過時為 `nil`
+    var failureDetail: String? {
+        viewState.hasFailedUnlock ? nil : viewState.recoveryFailureReason
     }
 
     /// 訂單筆數一列的排列方式
@@ -350,7 +387,10 @@ private extension LaunchBlockView {
         viewState: LaunchBlockViewState(
             block: LaunchBlock(
                 reason: .sharedUnavailable(.fileMissing),
-                legacyOrderCount: 1_239,
+                legacyStore: .retired(
+                    dataThrough: EpochMilliseconds(1_803_859_200_000),
+                    isStored: true
+                ),
                 hasFailedResolution: true
             )
         ),
@@ -364,7 +404,7 @@ private extension LaunchBlockView {
         viewState: LaunchBlockViewState(
             block: LaunchBlock(
                 reason: .legacyStoreEmpty(canRestore: true),
-                legacyOrderCount: 0,
+                legacyStore: .pending(orderCount: 0),
                 sharedOrderCount: 1_240
             )
         ),
@@ -378,7 +418,7 @@ private extension LaunchBlockView {
         viewState: LaunchBlockViewState(
             block: LaunchBlock(
                 reason: .switchAborted(.insufficientSpace),
-                legacyOrderCount: 1_240
+                legacyStore: .pending(orderCount: 1_240)
             )
         ),
         makeMigrationStatusModel: { _ in MigrationStatusModel(fixed: MigrationStatusViewState()) },
@@ -386,16 +426,29 @@ private extension LaunchBlockView {
     )
 }
 
-#Preview("缺少照片") {
+#Preview("退役之後選擇怎麼開始") {
     LaunchBlockView(
         viewState: LaunchBlockViewState(
             block: LaunchBlock(
-                reason: .landingFailed(
-                    .photosMissing(orderIDs: ["A0001", "A0002"]),
-                    attemptCount: 1
+                reason: .legacyStoreRetired,
+                legacyStore: .retired(
+                    dataThrough: EpochMilliseconds(1_803_859_200_000),
+                    isStored: true
                 ),
-                legacyOrderCount: 1_240,
-                sharedOrderCount: 1_240
+                sharedOrderCount: 0
+            )
+        ),
+        makeMigrationStatusModel: { _ in MigrationStatusModel(fixed: MigrationStatusViewState()) },
+        send: { _ in }
+    )
+}
+
+#Preview("連續中斷而沒有訂單") {
+    LaunchBlockView(
+        viewState: LaunchBlockViewState(
+            block: LaunchBlock(
+                reason: .openingInterrupted(canMoveAside: true),
+                legacyStore: .pending(orderCount: 0)
             )
         ),
         makeMigrationStatusModel: { _ in MigrationStatusModel(fixed: MigrationStatusViewState()) },

@@ -117,7 +117,8 @@ private extension AppSessionStoreBridgeTests {
                 ],
                 explanation: "原因說明",
                 hasFailedResolution: false,
-                offersMigrationStatus: false
+                offersMigrationStatus: false,
+                hidesContentWhileLocked: false
             )
         }
 

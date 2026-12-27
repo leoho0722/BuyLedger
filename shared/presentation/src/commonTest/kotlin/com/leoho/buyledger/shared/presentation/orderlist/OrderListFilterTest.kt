@@ -187,21 +187,25 @@ class OrderListFilterTest {
     @Test
     fun customerOrdersRequested_整理失敗後離開又回來_等補算完才通知() = withReducer {
         // Given
+        val ledger = newerLedger()
         val returned = reduceAll(
             currentState(),
-            LedgerReceived(newerLedger(), isCampaignReadFailed = false),
+            LedgerReceived(ledger, isCampaignReadFailed = false),
             DerivationFailed,
             OrderListIntent.TabVisibilityChanged(isVisible = false),
-            LedgerReceived(newerLedger(), isCampaignReadFailed = false),
+            LedgerReceived(ledger, isCampaignReadFailed = false),
             OrderListIntent.TabVisibilityChanged(isVisible = true),
         ).state
 
         // When
         val requested = reduceAll(returned, OrderListIntent.CustomerOrdersRequested("Bob"))
+        val derived = reduceAll(requested.state, DataDerived(derivedData(returned, ledger)))
 
         // Then
         assertEquals(emptyList(), requested.outputs)
         assertTrue(requested.state.isFilterResultPending)
+        assertEquals(listOf(OrderListOutput.FiltersChanged), derived.outputs)
+        assertFalse(derived.state.isFilterResultPending)
     }
 
     /** 驗證從來沒有讀到日期脈絡時清掉等待的記號，之後改條件立刻通知 */
@@ -481,6 +485,34 @@ class OrderListFilterTest {
             collapsedPicker.categoryPicker?.categoryGroups,
         )) {
             assertEquals(listOf(false, true), groups?.map { it.isExpanded })
+        }
+    }
+
+    /** 驗證資料載入前就開啟面板或選擇器時，類別到達後依預設規則展開；之後的收合不受更新影響 */
+    @Test
+    fun receivingData_載入前開啟面板_類別到達後展開預設的分組() = withReducer {
+        // Given
+        val data = requireNotNull(twoGroupState().inputs.data)
+        val waiting = OrderListState(inputs = OrderListInputs(moment = makeListMoment()))
+        val ongoing = OrderListCategoryGroupKind.ONGOING
+        val sheet = reduceAll(waiting, OrderListIntent.FilterSheetTapped).state
+        val picker = reduceAll(waiting, OrderListIntent.CategoryPickerTapped).state
+
+        // When
+        val loadedSheet = sheet.receivingData(data).state
+        val loadedPicker = picker.receivingData(data).state
+        val collapsedSheet = reduceAll(loadedSheet, OrderListIntent.SheetCategoryGroupToggled(ongoing)).state
+        val collapsedPicker = reduceAll(loadedPicker, OrderListIntent.PickerCategoryGroupToggled(ongoing)).state
+
+        // Then
+        for (groups in listOf(loadedSheet.filterSheet?.categoryGroups, loadedPicker.categoryPicker?.categoryGroups)) {
+            assertEquals(listOf(true, false), groups?.map { it.isExpanded })
+        }
+        for (groups in listOf(
+            collapsedSheet.receivingData(data).state.filterSheet?.categoryGroups,
+            collapsedPicker.receivingData(data).state.categoryPicker?.categoryGroups,
+        )) {
+            assertEquals(listOf(false, false), groups?.map { it.isExpanded })
         }
     }
 

@@ -11,30 +11,37 @@ enum LaunchResolution: String, CaseIterable, Sendable {
     /// 再試一次
     case retry
 
-    /// 移開共用資料庫，以 SwiftData 現有的資料繼續
-    case continueWithLegacyStore
+    /// 狀態檔讀不到，把它改名保留，依這台裝置上的資料重新判斷
+    case continueWithLocalData
 
-    /// SwiftData 也打不開，把它的檔案移到備份目錄，重新啟動後使用空白的資料庫
+    /// 把共用資料庫移開保留，再重新判斷
+    case moveSharedLedgerAside
+
+    /// SwiftData 打不開或匯入不了，把它的檔案移到備份目錄；重新啟動後，共用資料庫有訂單時再由使用者選擇
     case recoverLegacyStore
 
-    /// 以共用資料庫的資料填回沒有訂單的 SwiftData
+    /// SwiftData 沒有訂單，使用共用資料庫的資料
     case restoreFromSharedStore
 
-    /// 維持 SwiftData 沒有訂單，清空共用資料庫後重新匯入
-    case continueEmpty
+    /// SwiftData 已經退役，以空白帳本開始
+    case startEmpty
+
+    /// 再匯入一次已經退役的 SwiftData
+    case importRetiredStore
 }
 
 // MARK: - Computed Properties
 
 extension LaunchResolution {
 
-    /// 是否會改變主要來源或清空資料；啟用 App 鎖定時，要先解鎖才能執行
+    /// 是否會改變主要來源，或讓目前的資料看不到；啟用 App 鎖定時，要先解鎖才能執行
     var needsUnlock: Bool {
         switch self {
-        case .retry, .recoverLegacyStore:
+        case .retry:
             false
 
-        case .continueWithLegacyStore, .restoreFromSharedStore, .continueEmpty:
+        case .continueWithLocalData, .moveSharedLedgerAside, .recoverLegacyStore,
+             .restoreFromSharedStore, .startEmpty, .importRetiredStore:
             true
         }
     }
@@ -45,8 +52,21 @@ extension LaunchResolution {
         case .retry, .restoreFromSharedStore:
             false
 
-        case .continueWithLegacyStore, .recoverLegacyStore, .continueEmpty:
+        case .continueWithLocalData, .moveSharedLedgerAside, .recoverLegacyStore, .startEmpty,
+             .importRetiredStore:
             true
+        }
+    }
+
+    /// 執行時放行一次的事；只有重試會再開啟之前讓 App 終止的共用資料庫，其他動作不開啟就移開它
+    var allowances: Set<LaunchAllowance> {
+        switch self {
+        case .retry:
+            Set(LaunchAllowance.allCases)
+
+        case .continueWithLocalData, .moveSharedLedgerAside, .recoverLegacyStore,
+             .restoreFromSharedStore, .startEmpty, .importRetiredStore:
+            Set(LaunchAllowance.allCases).subtracting([.touchSuspendedLedger])
         }
     }
 }

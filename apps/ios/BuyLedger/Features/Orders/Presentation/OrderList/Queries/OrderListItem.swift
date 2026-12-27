@@ -27,7 +27,7 @@ struct OrderListItem: Equatable, Identifiable, Sendable {
 
 extension OrderListItem {
 
-    /// 由共用模組的列建立，沒有商品時以替代文字顯示
+    /// 由共用模組的列建立，沒有商品時由訂單列顯示說明
     ///
     /// - Parameters:
     ///   - row: 共用模組的列
@@ -39,7 +39,7 @@ extension OrderListItem {
             content: OrderRowContent(
                 customerName: row.customerName,
                 date: EpochMilliseconds(row.orderedAtEpochMillis).date,
-                itemSummary: row.itemSummary ?? LedgerOrder.emptyItemSummary,
+                itemSummary: row.itemSummary,
                 categories: row.categories,
                 trailing: .statusAndProfit(
                     status: OrderStatus(row.status),

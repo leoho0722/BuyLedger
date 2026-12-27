@@ -11,6 +11,7 @@
 //
 
 // 後端的主機名稱：Debug 連測試環境，Release 連正式環境。只填主機名稱，不含 https 與路徑；
-// 沒有填或格式不對時，匯率、報價與 AI 摘要會顯示網路連線異常，其他功能照常
+// 沒有填或格式不對時，匯率、報價與 AI 摘要會顯示網路連線異常，其他功能照常；
+// 在設定頁儲存自己的 AI 摘要金鑰時，仍可產生摘要
 BACKEND_HOST[config=Debug] = test-backend.invalid
 BACKEND_HOST[config=Release] = production-backend.invalid

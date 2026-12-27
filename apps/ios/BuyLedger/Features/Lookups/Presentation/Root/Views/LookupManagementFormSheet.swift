@@ -8,7 +8,7 @@
 import BuyLedgerSharedPresentation
 import SwiftUI
 
-/// 商品類別與對帳狀態的新增與改名表單 sheet，輸入、焦點與捨棄確認由共用 Store 的宿主持有
+/// 商品類別與對帳狀態的新增與編輯表單 sheet，輸入、焦點與捨棄確認由共用 Store 的宿主持有
 struct LookupManagementFormSheet: View {
 
     // MARK: - Properties
@@ -30,14 +30,14 @@ struct LookupManagementFormSheet: View {
 
     // MARK: - Body
 
-    /// 依開啟的表單顯示新增或改名，存檔成功後由 Store 關閉
+    /// 依開啟的表單顯示新增或編輯，存檔成功後由 Store 關閉
     var body: some View {
         switch host.viewState.form ?? presentedForm {
         case .addition(let form):
             additionSheet(form)
 
-        case .renaming(let form):
-            renamingSheet(form)
+        case .editing(let form):
+            editingSheet(form)
         }
     }
 }
@@ -78,13 +78,13 @@ private extension LookupManagementFormSheet {
         )
     }
 
-    /// 重新命名項目的表單
+    /// 編輯項目名稱的表單
     ///
-    /// - Parameter form: 改名表單的值
+    /// - Parameter form: 編輯表單的值
     /// - Returns: 單欄名稱表單
-    func renamingSheet(_ form: LookupRenameForm) -> some View {
+    func editingSheet(_ form: LookupEditForm) -> some View {
         LookupNameEditorSheet(
-            title: renamingTitle,
+            title: editingTitle,
             message: "orders.lookup.message.ordersReferencingName",
             namePlaceholder: kind.catalogKind.nameFieldPlaceholder,
             submitTitle: "orders.edit.button.save",
@@ -144,8 +144,8 @@ private extension LookupManagementFormSheet {
 
 private extension LookupManagementFormSheet {
 
-    /// 改名表單的標題，依主檔種類決定
-    var renamingTitle: LocalizedStringResource {
+    /// 編輯表單的標題，依主檔種類決定
+    var editingTitle: LocalizedStringResource {
         switch kind {
         case .category:
             "orders.lookup.label.renameProductCategory"
@@ -209,7 +209,7 @@ private extension LookupManagementFormSheet {
 
 #Preview("商品類別改名沒有存成功") {
     formPreview(
-        .renaming(
+        .editing(
             .makeSample(
                 originalName: "服飾",
                 name: "衣服",

@@ -41,8 +41,7 @@ struct SnapshotPaymentMethodManagementTests {
         // Then
         assertSnapshot(
             of: view,
-            as: .image(drawHierarchyInKeyWindow: true),
-            testName: "lookupManagementPaymentMethodBaseline()"
+            as: .image(drawHierarchyInKeyWindow: true)
         )
     }
 

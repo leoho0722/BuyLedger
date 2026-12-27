@@ -6,6 +6,7 @@ import com.leoho.buyledger.shared.data.CreateDatabaseResult
 import com.leoho.buyledger.shared.data.DatabaseHandle
 import com.leoho.buyledger.shared.data.LedgerLifecycleApi
 import com.leoho.buyledger.shared.data.LedgerStorageLocation
+import com.leoho.buyledger.shared.data.MigrationIssue
 import com.leoho.buyledger.shared.data.MigrationMetaKey
 import com.leoho.buyledger.shared.data.MigrationStateRepository
 import com.leoho.buyledger.shared.data.OpenDatabaseResult
@@ -41,30 +42,36 @@ public class LedgerReset internal constructor(
      * 呼叫之前要先在遷移狀態檔記下 [targetName]，而且還沒有畫面使用共用資料庫
      *
      * @param targetName 改名後的目錄名，不是路徑
+     * @param retirement 遷移狀態檔記錄的退役時間，寫進新的資料庫，優先於舊資料庫的紀錄；
+     *     沒有時為 `null`，這時沿用舊資料庫的紀錄
      * @return 移開的結果
      */
-    public suspend fun moveAside(targetName: String): MoveAsideResult =
-        moveAndRecreate(targetName) { retired -> copyRetainedState(targetName, retired) }
+    public suspend fun moveAside(targetName: String, retirement: LegacyStoreRetirement?): MoveAsideResult =
+        moveAndRecreate(targetName) { retired -> copyRetainedState(targetName, retired, retirement) }
 
     /**
-     * 和 [moveAside] 一樣改名並建立空的資料庫，但不開啟被移開的資料庫，也不帶走任何遷移狀態；
+     * 和 [moveAside] 一樣改名並建立空的資料庫，但不開啟被移開的資料庫，也不帶走它的遷移狀態；
      * 有目錄被移開時，在新的資料庫記下遷移狀態遺失
      *
      * 開啟舊的資料庫可能讓 App 終止時使用；重做的規則和 [moveAside] 相同。
      * 呼叫之前要先在遷移狀態檔記下 [targetName]，而且還沒有畫面使用共用資料庫
      *
      * @param targetName 改名後的目錄名，不是路徑
+     * @param retirement 遷移狀態檔記錄的退役時間，寫進新的資料庫；平台資料庫還沒有退役時為 `null`
      * @return 移開的結果
      */
-    public suspend fun moveAsideWithoutOpening(targetName: String): MoveAsideResult =
-        moveAndRecreate(targetName) { retired ->
-            !SystemFileSystem.exists(Path(retired.databaseDirectory)) || recordLostState(targetName)
-        }
+    public suspend fun moveAsideWithoutOpening(
+        targetName: String,
+        retirement: LegacyStoreRetirement?,
+    ): MoveAsideResult = moveAndRecreate(targetName) { retired ->
+        val isMoved = SystemFileSystem.exists(Path(retired.databaseDirectory))
+        writeKnownState(lostStateIssues(targetName).takeIf { isMoved }.orEmpty(), retirement)
+    }
 
     /**
      * 清空帳本與隨帳本清除的遷移狀態 (見 [MigrationMetaKey.isClearedWithLedger])，保留照片檔與其餘的遷移狀態
      *
-     * 共用資料庫是主要來源，或曾經是而資料還沒有寫回時拒絕：這時清空會遺失只存在這裡的資料
+     * 共用資料庫是主要來源，或曾經是而還沒有改回平台資料庫時拒絕：這時清空會遺失只存在這裡的資料
      *
      * @return 清空、拒絕或失敗
      */
@@ -82,11 +89,11 @@ public class LedgerReset internal constructor(
     }
 
     /**
-     * 依遷移狀態判斷共用資料庫是否仍是主要來源，包含曾經是而資料還沒有寫回
+     * 依遷移狀態判斷共用資料庫是否仍是主要來源，包含曾經是而還沒有改回平台資料庫
      *
      * 讀不懂時間時當作仍是主要來源
      *
-     * @return 沒有切換的時間，或寫回的時間晚於切換的時間時為 `false`
+     * @return 沒有切換的時間，或改回的時間晚於切換的時間時為 `false`
      */
     private fun Map<MigrationMetaKey, String>.isLedgerPrimary(): Boolean {
         val switchedAt = this[MigrationMetaKey.PRIMARY_SWITCHED_AT] ?: return false
@@ -133,33 +140,51 @@ public class LedgerReset internal constructor(
      *
      * @param targetName 移開後的目錄名，讀不出狀態時寫在問題裡
      * @param retired 被移開的資料庫與照片的位置
-     * @return 保留的狀態或遺失的紀錄是否已寫進新的資料庫；沒有舊資料庫時是 `true`
+     * @param retirement 要優先於舊資料庫寫入的退役紀錄；沒有時為 `null`
+     * @return 保留的狀態、遺失的紀錄或退役的紀錄是否已寫進新的資料庫
      */
-    private suspend fun copyRetainedState(targetName: String, retired: LedgerStorageLocation): Boolean {
+    private suspend fun copyRetainedState(
+        targetName: String,
+        retired: LedgerStorageLocation,
+        retirement: LegacyStoreRetirement?,
+    ): Boolean {
         val detachedHandle = makeDetachedHandle()
         val retainedState = try {
             when (detachedHandle.openExisting(retired)) {
-                OpenDatabaseResult.Missing -> return true
+                OpenDatabaseResult.Missing -> return writeKnownState(issues = emptyList(), retirement)
                 OpenDatabaseResult.Opened -> MigrationStateRepository(detachedHandle).fetchRetainedState().valueOrNull()
                 else -> null
             }
         } finally {
             withContext(NonCancellable) { detachedHandle.close() }
         }
-        if (retainedState != null) return state.insertMissing(retainedState).isSuccess
-        return recordLostState(targetName)
+        if (retainedState == null) return writeKnownState(lostStateIssues(targetName), retirement)
+        // 先寫狀態檔的退役紀錄，舊資料庫的狀態只補上還沒有的部分
+        return writeKnownState(issues = emptyList(), retirement) && state.insertMissing(retainedState).isSuccess
     }
 
     /**
-     * 在新的資料庫記下遷移狀態遺失；重複呼叫只記一筆
+     * 在新的資料庫寫入不必讀舊資料庫就知道的狀態，同一個交易；重複呼叫的結果相同
      *
-     * @param targetName 移開後的目錄名，寫在問題裡
+     * @param issues 要記錄的問題
+     * @param retirement 平台資料庫退役的紀錄；沒有時為 `null`
      * @return 是否寫進新的資料庫
      */
-    private suspend fun recordLostState(targetName: String): Boolean {
+    private suspend fun writeKnownState(issues: List<MigrationIssue>, retirement: LegacyStoreRetirement?): Boolean =
+        state.edit {
+            addIssues(issues)
+            if (retirement != null) setRetirement(retirement)
+        }.isSuccess
+
+    /**
+     * 遷移狀態遺失的問題
+     *
+     * @param targetName 移開後的目錄名，寫在問題裡
+     * @return 要寫進新的資料庫的問題
+     */
+    private fun lostStateIssues(targetName: String): List<MigrationIssue> {
         val code = SharedFindingCode.MIGRATION_META_LOST.code
-        val finding = MigrationFinding(code, entity = "", reference = targetName, detail = "")
-        return state.addIssues(listOf(finding).toIssues(clock)).isSuccess
+        return listOf(MigrationFinding(code, entity = "", reference = targetName, detail = "")).toIssues(clock)
     }
 
     /**
@@ -215,7 +240,7 @@ public enum class MoveAsideResult {
     /** 已改名，但沒有建立新的資料庫，例如空間不足 */
     DATABASE_NOT_CREATED,
 
-    /** 新的資料庫已建立，但帶過來的遷移狀態或遺失狀態的問題沒有寫進去 */
+    /** 新的資料庫已建立，但帶過來的遷移狀態、遺失狀態的問題或退役的紀錄沒有寫進去 */
     STATE_NOT_COPIED,
 }
 

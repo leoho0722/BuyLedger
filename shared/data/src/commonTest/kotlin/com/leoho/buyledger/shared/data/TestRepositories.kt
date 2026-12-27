@@ -4,19 +4,19 @@ import com.leoho.buyledger.shared.coremodel.NameCollator
 import kotlinx.coroutines.Dispatchers
 
 /**
- * 建立不需要寫回的寫入器
+ * 建立測試用的寫入器
  *
  * @param handle 寫入器使用的資料庫連線
  * @return 新的 [LedgerWriter]
  */
 internal fun makeTestLedgerWriter(handle: DatabaseHandle): LedgerWriter =
-    makeLedgerWriter(handle, WriteBackPolicy.NOT_USED, Dispatchers.Default)
+    makeLedgerWriter(handle, Dispatchers.Default)
 
 /**
  * 建立測試用的訂單 repository
  *
  * @param handle 資料庫連線
- * @param writer 寫入器；沒有傳入時建立不需要寫回的
+ * @param writer 寫入器；沒有傳入時建立新的
  * @return 新的 [OrderRepository]
  */
 internal fun makeOrderRepository(
@@ -28,7 +28,7 @@ internal fun makeOrderRepository(
  * 建立測試用的開團 repository
  *
  * @param handle 資料庫連線
- * @param writer 寫入器；沒有傳入時建立不需要寫回的
+ * @param writer 寫入器；沒有傳入時建立新的
  * @return 新的 [CampaignRepository]
  */
 internal fun makeCampaignRepository(
@@ -41,7 +41,7 @@ internal fun makeCampaignRepository(
  *
  * @param handle 資料庫連線
  * @param collator 名稱的排序規則
- * @param writer 寫入器；沒有傳入時建立不需要寫回的
+ * @param writer 寫入器；沒有傳入時建立新的
  * @return 新的 [LookupRepository]
  */
 internal fun makeLookupRepository(

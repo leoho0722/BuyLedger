@@ -26,6 +26,9 @@ public object PreferencesCodec {
     /** App 鎖定開關的鍵 */
     public const val BIOMETRIC_UNLOCK_KEY: String = "settings.isBiometricUnlockEnabled"
 
+    /** 是否同意收集紀錄的鍵 */
+    public const val TELEMETRY_CONSENT_KEY: String = "settings.telemetryConsent"
+
     /**
      * 讀出目前的偏好
      *
@@ -38,6 +41,7 @@ public object PreferencesCodec {
         val storedProvider = storage.string(AI_SUMMARY_PROVIDER_KEY)?.let { AiSummaryProviderOption.find(it) }
         val storedModel = storedProvider?.let { storage.string(AI_SUMMARY_MODEL_KEY) }
         val storedLanguage = storage.string(LANGUAGE_KEY)
+        val storedConsent = storage.string(TELEMETRY_CONSENT_KEY)
 
         return Preferences(
             language = PreferredLanguage.entries.firstOrNull { it.storedValue == storedLanguage }
@@ -49,6 +53,8 @@ public object PreferencesCodec {
             aiSummaryProviderId = (storedProvider ?: AiSummaryProviderOption.defaultOption).id,
             aiSummaryModel = storedModel?.ifEmpty { null },
             isBiometricUnlockEnabled = storage.boolean(BIOMETRIC_UNLOCK_KEY),
+            telemetryConsent = TelemetryConsent.entries.firstOrNull { it.storedValue == storedConsent }
+                ?: Preferences.defaults.telemetryConsent,
         )
     }
 
@@ -71,6 +77,7 @@ public object PreferencesCodec {
         storage.setString(AI_SUMMARY_PROVIDER_KEY, preferences.aiSummaryProviderId)
         storage.setString(AI_SUMMARY_MODEL_KEY, preferences.aiSummaryModel.orEmpty())
         storage.setBoolean(BIOMETRIC_UNLOCK_KEY, preferences.isBiometricUnlockEnabled)
+        storage.setString(TELEMETRY_CONSENT_KEY, preferences.telemetryConsent.storedValue)
     }
 
     /**

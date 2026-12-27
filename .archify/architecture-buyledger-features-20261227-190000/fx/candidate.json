@@ -1,0 +1,580 @@
+{
+  "schema_version": 1,
+  "diagram_type": "architecture",
+  "meta": {
+    "title": "BuyLedger · FX 匯率架構",
+    "locale": "zh-TW",
+    "output": ".archify/architecture-buyledger-features-20261227-190000/fx/fx.html",
+    "quality_profile": "showcase",
+    "repository": {
+      "url": "https://github.com/leoho0722/BuyLedger.git",
+      "revision": "71ff531436daafe38f2464e0d7ed24ba6b4c180a",
+      "link_mode": "web"
+    },
+    "legend": {
+      "entries": {
+        "frontend": {
+          "label": "iOS 端 (Swift)"
+        },
+        "backend": {
+          "label": "共用邏輯 (Kotlin)"
+        },
+        "database": {
+          "label": "共用資料庫"
+        },
+        "security": {
+          "label": "App 驗證"
+        },
+        "external": {
+          "label": "外部服務"
+        }
+      }
+    }
+  },
+  "layout": {
+    "mode": "auto"
+  },
+  "components": [
+    {
+      "id": "view",
+      "type": "frontend",
+      "label": "FxView",
+      "sublabel": "橫幅、金額與換算結果",
+      "sources": [
+        {
+          "path": "apps/ios/BuyLedger/Features/FX/Presentation/Root/FxView.swift",
+          "line": 40,
+          "end_line": 62,
+          "label": "FxView.body"
+        },
+        {
+          "path": "apps/ios/BuyLedger/Features/FX/Presentation/Root/FxStatusBanner.swift",
+          "line": 38,
+          "end_line": 46,
+          "label": "載入中、失敗與匯率時間"
+        },
+        {
+          "path": "apps/ios/BuyLedger/Features/FX/Presentation/Root/FxView.swift",
+          "line": 213,
+          "end_line": 227,
+          "label": "換算結果與超出範圍"
+        }
+      ]
+    },
+    {
+      "id": "host",
+      "type": "frontend",
+      "label": "SharedStoreHost",
+      "sublabel": "對映成 FxViewState",
+      "sources": [
+        {
+          "path": "apps/ios/BuyLedger/Shared/SharedStore/SharedStoreHost.swift",
+          "line": 11,
+          "end_line": 53,
+          "label": "SharedStoreHost"
+        },
+        {
+          "path": "apps/ios/BuyLedger/Features/FX/Presentation/Root/FxViewState.swift",
+          "line": 64,
+          "end_line": 85,
+          "label": "由 FxState 對映"
+        }
+      ]
+    },
+    {
+      "id": "coordinator",
+      "type": "frontend",
+      "label": "MoreCoordinator",
+      "sublabel": "開啟匯率工具並持有 Store",
+      "sources": [
+        {
+          "path": "apps/ios/BuyLedger/Features/More/Presentation/MoreCoordinator.swift",
+          "line": 264,
+          "end_line": 271,
+          "label": "open 取代目前的工具"
+        },
+        {
+          "path": "apps/ios/BuyLedger/Features/More/Presentation/MoreCoordinator.swift",
+          "line": 528,
+          "end_line": 531,
+          "label": "makeRoute 建立匯率工具"
+        }
+      ]
+    },
+    {
+      "id": "factory",
+      "type": "frontend",
+      "label": "FxStoreFactory",
+      "sublabel": "接上 Kotlin Store 的外觀",
+      "sources": [
+        {
+          "path": "apps/ios/BuyLedger/Features/FX/Presentation/Root/FxStoreFactory.swift",
+          "line": 77,
+          "end_line": 81,
+          "label": "live 呼叫 makeFxStore"
+        },
+        {
+          "path": "apps/ios/BuyLedger/Features/FX/Presentation/Root/FxStoreFactory.swift",
+          "line": 93,
+          "end_line": 107,
+          "label": "接成 SharedStoreSource"
+        }
+      ]
+    },
+    {
+      "id": "store",
+      "type": "backend",
+      "label": "FxStore",
+      "sublabel": "FxReducer 管理匯率與輸入",
+      "detail": "建立後立刻讀取匯率與幣別清單。讀取失敗時保留上一次的匯率，只記下失敗類別，讓畫面顯示原因與重試。",
+      "sources": [
+        {
+          "path": "shared/presentation/src/commonMain/kotlin/com/leoho/buyledger/shared/presentation/fx/FxStore.kt",
+          "line": 18,
+          "end_line": 24,
+          "label": "建立後送出 Started"
+        },
+        {
+          "path": "shared/presentation/src/commonMain/kotlin/com/leoho/buyledger/shared/presentation/fx/FxReducer.kt",
+          "line": 54,
+          "end_line": 80,
+          "label": "FxReducer.reduce"
+        },
+        {
+          "path": "shared/presentation/src/commonMain/kotlin/com/leoho/buyledger/shared/presentation/fx/FxDraft.kt",
+          "line": 26,
+          "end_line": 37,
+          "label": "幣別與金額的初始值"
+        }
+      ]
+    },
+    {
+      "id": "conversion",
+      "type": "backend",
+      "label": "twdAmount",
+      "sublabel": "外幣換算台幣的公式",
+      "detail": "沒有該幣別的匯率，或結果的整數部分超過 38 位時回傳 null；畫面在有匯率卻算不出結果時顯示金額超出範圍。",
+      "sources": [
+        {
+          "path": "shared/domain/src/commonMain/kotlin/com/leoho/buyledger/shared/domain/ExchangeConversion.kt",
+          "line": 22,
+          "end_line": 32,
+          "label": "twdAmount"
+        },
+        {
+          "path": "shared/domain/src/commonMain/kotlin/com/leoho/buyledger/shared/domain/ExchangeConversion.kt",
+          "line": 42,
+          "end_line": 42,
+          "label": "twdRate"
+        },
+        {
+          "path": "shared/presentation/src/commonMain/kotlin/com/leoho/buyledger/shared/presentation/fx/FxDraft.kt",
+          "line": 69,
+          "end_line": 78,
+          "label": "台幣匯率與換算"
+        }
+      ]
+    },
+    {
+      "id": "rates",
+      "type": "frontend",
+      "label": "匯率讀取轉接",
+      "sublabel": "SharedExchangeRateProvider",
+      "sources": [
+        {
+          "path": "apps/ios/BuyLedger/Core/Platform/SharedExchangeRateProvider.swift",
+          "line": 39,
+          "end_line": 53,
+          "label": "fetch 與錯誤轉換"
+        },
+        {
+          "path": "apps/ios/BuyLedger/Core/Currency/ExchangeRateService.swift",
+          "line": 33,
+          "end_line": 41,
+          "label": "ExchangeRateService"
+        },
+        {
+          "path": "apps/ios/BuyLedger/Core/Networking/Backend/Responses/ExchangeRatesResponse.swift",
+          "line": 58,
+          "end_line": 75,
+          "label": "檢查基準幣別與時間"
+        }
+      ]
+    },
+    {
+      "id": "client",
+      "type": "frontend",
+      "label": "BackendClient",
+      "sublabel": "帶 App Check token 送出請求",
+      "sources": [
+        {
+          "path": "apps/ios/BuyLedger/Core/Networking/Backend/BackendClient.swift",
+          "line": 45,
+          "end_line": 76,
+          "label": "送出與 401 換新 token"
+        },
+        {
+          "path": "apps/ios/BuyLedger/Core/Networking/Backend/BackendClient.swift",
+          "line": 181,
+          "end_line": 203,
+          "label": "標頭與 15 秒逾時"
+        }
+      ]
+    },
+    {
+      "id": "appcheck",
+      "type": "security",
+      "label": "Firebase App Check",
+      "sublabel": "提供請求標頭的 token",
+      "sources": [
+        {
+          "path": "apps/ios/BuyLedger/Core/Networking/Backend/AppCheckTokenSource.swift",
+          "line": 109,
+          "end_line": 120,
+          "label": "live 向 App Check 取 token"
+        },
+        {
+          "path": "apps/ios/BuyLedger/Core/Networking/Backend/BackendRoute.swift",
+          "line": 72,
+          "end_line": 92,
+          "label": "快取與換新 token 的時機"
+        }
+      ]
+    },
+    {
+      "id": "api",
+      "type": "external",
+      "label": "BuyLedger 後端",
+      "sublabel": "匯率與幣別清單 API",
+      "sources": [
+        {
+          "path": "apps/ios/BuyLedger/Core/Networking/Backend/BackendRoute.swift",
+          "line": 33,
+          "end_line": 47,
+          "label": "後端路徑"
+        }
+      ]
+    },
+    {
+      "id": "catalog",
+      "type": "frontend",
+      "label": "幣別清單轉接",
+      "sublabel": "CurrencyMetadataService",
+      "sources": [
+        {
+          "path": "apps/ios/BuyLedger/Core/Platform/SharedCurrencyCatalogProvider.swift",
+          "line": 49,
+          "end_line": 58,
+          "label": "讀取失敗回空清單"
+        },
+        {
+          "path": "apps/ios/BuyLedger/Core/Currency/CurrencyMetadataService.swift",
+          "line": 110,
+          "end_line": 122,
+          "label": "CurrencyMetadataService"
+        },
+        {
+          "path": "apps/ios/BuyLedger/Core/Currency/SharedCurrencyCache.swift",
+          "line": 64,
+          "end_line": 80,
+          "label": "SharedCurrencyCache.fetch"
+        }
+      ]
+    },
+    {
+      "id": "db",
+      "type": "database",
+      "label": "BuyLedger-shared.db",
+      "sublabel": "CurrencyMetadata 幣別快取",
+      "sources": [
+        {
+          "path": "shared/data/src/commonMain/kotlin/com/leoho/buyledger/shared/data/CurrencyMetadataRepository.kt",
+          "line": 19,
+          "end_line": 21,
+          "label": "讀取更新時間"
+        },
+        {
+          "path": "shared/data/src/commonMain/kotlin/com/leoho/buyledger/shared/data/CurrencyMetadataRepository.kt",
+          "line": 47,
+          "end_line": 49,
+          "label": "讀取幣別代碼"
+        },
+        {
+          "path": "shared/data/src/commonMain/kotlin/com/leoho/buyledger/shared/data/LedgerStorageLocation.kt",
+          "line": 21,
+          "end_line": 29,
+          "label": "DATABASE_NAME"
+        }
+      ]
+    }
+  ],
+  "connections": [
+    {
+      "id": "view-host",
+      "from": "view",
+      "to": "host",
+      "label": "FxIntent",
+      "variant": "emphasis",
+      "citations": [
+        {
+          "path": "apps/ios/BuyLedger/Features/FX/Presentation/Root/FxView.swift",
+          "line": 51,
+          "end_line": 54,
+          "label": "出現時送出 ScreenAppeared"
+        },
+        {
+          "path": "apps/ios/BuyLedger/Features/FX/Presentation/Root/FxView.swift",
+          "line": 73,
+          "end_line": 80,
+          "label": "RetryRequested"
+        }
+      ]
+    },
+    {
+      "id": "host-view",
+      "from": "host",
+      "to": "view",
+      "label": "FxViewState",
+      "variant": "emphasis",
+      "citations": [
+        {
+          "path": "apps/ios/BuyLedger/Features/FX/Presentation/Root/FxViewState.swift",
+          "line": 64,
+          "end_line": 85,
+          "label": "畫面顯示的值"
+        }
+      ]
+    },
+    {
+      "id": "host-store",
+      "from": "host",
+      "to": "store",
+      "label": "send",
+      "variant": "emphasis",
+      "citations": [
+        {
+          "path": "apps/ios/BuyLedger/Shared/SharedStore/SharedStoreHost.swift",
+          "line": 62,
+          "end_line": 65,
+          "label": "send 後立即 refresh"
+        }
+      ]
+    },
+    {
+      "id": "store-host",
+      "from": "store",
+      "to": "host",
+      "label": "FxState",
+      "variant": "emphasis",
+      "citations": [
+        {
+          "path": "apps/ios/BuyLedger/Shared/SharedStore/SharedStoreHost.swift",
+          "line": 93,
+          "end_line": 99,
+          "label": "observe 訂閱狀態"
+        }
+      ]
+    },
+    {
+      "id": "coordinator-factory",
+      "from": "coordinator",
+      "to": "factory",
+      "label": "開啟時建立",
+      "citations": [
+        {
+          "path": "apps/ios/BuyLedger/Features/More/Presentation/MoreCoordinator.swift",
+          "line": 528,
+          "end_line": 531,
+          "label": "factories.fx.make"
+        }
+      ]
+    },
+    {
+      "id": "factory-store",
+      "from": "factory",
+      "to": "store",
+      "label": "makeFxStore",
+      "citations": [
+        {
+          "path": "apps/ios/BuyLedger/Features/FX/Presentation/Root/FxStoreFactory.swift",
+          "line": 77,
+          "end_line": 81,
+          "label": "建立 Store 與 handle"
+        }
+      ]
+    },
+    {
+      "id": "store-conversion",
+      "from": "store",
+      "to": "conversion",
+      "label": "換算台幣",
+      "citations": [
+        {
+          "path": "shared/presentation/src/commonMain/kotlin/com/leoho/buyledger/shared/presentation/fx/FxDraft.kt",
+          "line": 44,
+          "end_line": 61,
+          "label": "toState 計算結果"
+        },
+        {
+          "path": "shared/presentation/src/commonMain/kotlin/com/leoho/buyledger/shared/presentation/fx/FxReducer.kt",
+          "line": 131,
+          "end_line": 134,
+          "label": "各幣別的匯率"
+        }
+      ]
+    },
+    {
+      "id": "store-rates",
+      "from": "store",
+      "to": "rates",
+      "label": "以 TWD 為基準讀取",
+      "variant": "emphasis",
+      "detail": "讀取中不重複發出；第一次顯示沿用建立時的讀取，再次顯示或按下重試才重新讀取。",
+      "citations": [
+        {
+          "path": "shared/presentation/src/commonMain/kotlin/com/leoho/buyledger/shared/presentation/fx/FxReducer.kt",
+          "line": 88,
+          "end_line": 108,
+          "label": "load"
+        },
+        {
+          "path": "shared/presentation/src/commonMain/kotlin/com/leoho/buyledger/shared/presentation/currency/ExchangeRateLoading.kt",
+          "line": 37,
+          "end_line": 59,
+          "label": "loadExchangeRates"
+        }
+      ]
+    },
+    {
+      "id": "rates-store",
+      "from": "rates",
+      "to": "store",
+      "label": "匯率或失敗類別",
+      "variant": "emphasis",
+      "citations": [
+        {
+          "path": "apps/ios/BuyLedger/Core/Platform/SharedExchangeRateProvider.swift",
+          "line": 39,
+          "end_line": 53,
+          "label": "APIError 轉成共用失敗"
+        },
+        {
+          "path": "shared/presentation/src/commonMain/kotlin/com/leoho/buyledger/shared/presentation/fx/FxReducer.kt",
+          "line": 61,
+          "end_line": 70,
+          "label": "失敗時保留上次匯率"
+        }
+      ]
+    },
+    {
+      "id": "rates-client",
+      "from": "rates",
+      "to": "client",
+      "label": "要求台幣匯率",
+      "variant": "emphasis",
+      "citations": [
+        {
+          "path": "apps/ios/BuyLedger/Core/Currency/ExchangeRateService.swift",
+          "line": 33,
+          "end_line": 41,
+          "label": "backend.value"
+        }
+      ]
+    },
+    {
+      "id": "client-appcheck",
+      "from": "client",
+      "to": "appcheck",
+      "label": "取得 token",
+      "variant": "security",
+      "detail": "後端回 401 時換新 token 再送一次；第二次仍是 401 就回報 App 驗證失敗。",
+      "citations": [
+        {
+          "path": "apps/ios/BuyLedger/Core/Networking/Backend/BackendClient.swift",
+          "line": 45,
+          "end_line": 76,
+          "label": "401 時換新再送一次"
+        }
+      ]
+    },
+    {
+      "id": "client-api",
+      "from": "client",
+      "to": "api",
+      "label": "讀取最新匯率",
+      "variant": "emphasis",
+      "citations": [
+        {
+          "path": "apps/ios/BuyLedger/Core/Networking/Backend/BackendRoute.swift",
+          "line": 33,
+          "end_line": 47,
+          "label": "exchangeRates 路徑"
+        },
+        {
+          "path": "apps/ios/BuyLedger/Core/Networking/Backend/BackendClient.swift",
+          "line": 181,
+          "end_line": 203,
+          "label": "X-Firebase-AppCheck 標頭"
+        }
+      ],
+      "detail": "GET /v1/exchange-rates/TWD，標頭帶 X-Firebase-AppCheck，逾時 15 秒。"
+    },
+    {
+      "id": "store-catalog",
+      "from": "store",
+      "to": "catalog",
+      "label": "讀取幣別清單",
+      "citations": [
+        {
+          "path": "shared/presentation/src/commonMain/kotlin/com/leoho/buyledger/shared/presentation/currency/ExchangeRateLoading.kt",
+          "line": 70,
+          "end_line": 80,
+          "label": "loadCurrencyCodes"
+        },
+        {
+          "path": "shared/presentation/src/commonMain/kotlin/com/leoho/buyledger/shared/presentation/fx/FxReducer.kt",
+          "line": 116,
+          "end_line": 123,
+          "label": "空清單保留原本的清單"
+        }
+      ]
+    },
+    {
+      "id": "catalog-db",
+      "from": "catalog",
+      "to": "db",
+      "label": "讀取快取",
+      "citations": [
+        {
+          "path": "apps/ios/BuyLedger/Core/Currency/SharedCurrencyCache.swift",
+          "line": 64,
+          "end_line": 80,
+          "label": "currencyLedger().fetch"
+        }
+      ]
+    }
+  ],
+  "cards": [
+    {
+      "dot": "cyan",
+      "title": "換算只用台幣匯率",
+      "items": [
+        "匯率以台幣為基準讀取，各幣別直接換成台幣，不經過第三種幣別；台幣固定為 1，不需要匯率。"
+      ]
+    },
+    {
+      "dot": "amber",
+      "title": "失敗時保留上次匯率",
+      "items": [
+        "讀取失敗只更新失敗類別，上次的匯率與換算結果仍在；橫幅依連線、伺服器、內容與 App 驗證說明原因，並提供重試。"
+      ]
+    },
+    {
+      "dot": "emerald",
+      "title": "幣別清單只讀快取",
+      "items": [
+        "匯率頁只讀共用資料庫的幣別快取，讀不到時沿用目前可選的幣別；AppSession 在啟動後檢查，快取超過 7 天才向後端更新。"
+      ]
+    }
+  ]
+}

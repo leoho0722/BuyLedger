@@ -112,12 +112,12 @@ private extension OrderMergeStoreBridgeTests {
         ) async throws -> Void
     ) async throws {
         try await SharedLedgerTestSupport.withLedger { @MainActor environment in
-            let service = SharedOrderTestAccess(
+            let access = SharedOrderTestAccess(
                 environment: environment,
                 makeUUID: { UUID() }
-            ).service
+            )
             for orderID in ["O1", "O2", "O3"] {
-                try await service.createOrder(.fixture(id: orderID, status: .confirmed))
+                try await access.putOrder(.fixture(id: orderID, status: .confirmed))
             }
             let facade = environment.object.makeOrderMergeStore(primaryId: "O1")
             for try await state in facade.state.asAsyncSequence() {

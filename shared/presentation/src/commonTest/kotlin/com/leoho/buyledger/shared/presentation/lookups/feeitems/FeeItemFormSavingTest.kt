@@ -17,6 +17,7 @@ import com.leoho.buyledger.shared.presentation.StoreFaultKind
 import com.leoho.buyledger.shared.presentation.StoreRuntime
 import com.leoho.buyledger.shared.presentation.lookups.FakeLookupEdits
 import com.leoho.buyledger.shared.presentation.lookups.LookupFormProblem
+import com.leoho.buyledger.shared.presentation.lookups.LookupNotice
 import com.leoho.buyledger.shared.presentation.makeTestRuntime
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -45,20 +46,20 @@ class FeeItemFormSavingTest {
 
     /** 打開運費並改名後的狀態 */
     private val editingShipping =
-        loadedState().copy(form = editingFeeItemForm(shippingFee, feeCatalog).copy(name = "郵資"))
+        loadedState().withEditForm(editingFeeItemForm(shippingFee, feeCatalog).copy(name = "郵資"))
 
     /** 驗證讀取途中改點另一個費用項目時只讀取並開啟最後點的 */
     @Test
     fun send_讀取途中改點另一項_只開啟最後點的() = testFeeItems(edits) {
         // Given
-        send(FeeItemManagementIntent.EditButtonTapped("包材費"))
+        send(FeeItemManagementIntent.EditTapped("包材費"))
 
         // When
-        send(FeeItemManagementIntent.EditButtonTapped("運費"))
+        send(FeeItemManagementIntent.EditTapped("運費"))
 
         // Then
         receive(EditCatalogReceived("運費", readResult(feeCatalog))) {
-            copy(form = editingFeeItemForm(shippingFee, feeCatalog))
+            withEditForm(editingFeeItemForm(shippingFee, feeCatalog))
         }
         assertEquals(listOf(listOf<Any>("fetchCurrentCatalog")), edits.calls)
     }
@@ -67,7 +68,7 @@ class FeeItemFormSavingTest {
     @Test
     fun send_讀取途中開新增表單_不讀取編輯內容() = testFeeItems(edits) {
         // Given
-        send(FeeItemManagementIntent.EditButtonTapped("包材費"))
+        send(FeeItemManagementIntent.EditTapped("包材費"))
 
         // When
         openAddingForm()
@@ -82,9 +83,9 @@ class FeeItemFormSavingTest {
     fun send_開啟時項目不在或讀不到_顯示通知() = testFeeItems(edits) {
         // Given
         edits.catalog = LookupCatalog()
-        send(FeeItemManagementIntent.EditButtonTapped("包材費"))
+        send(FeeItemManagementIntent.EditTapped("包材費"))
         receive(EditCatalogReceived("包材費", readResult(LookupCatalog()))) {
-            copy(notice = FeeItemNotice.REMOVED_ELSEWHERE)
+            copy(notice = LookupNotice.REMOVED_ELSEWHERE)
         }
         send(FeeItemManagementIntent.NoticeDismissed) { copy(notice = null) }
 
@@ -94,10 +95,10 @@ class FeeItemFormSavingTest {
             mapOf(LookupCatalogKind.FEE_ITEM to PersistenceFailure.DatabaseUnavailable),
         )
         edits.readResult = failed
-        send(FeeItemManagementIntent.EditButtonTapped("包材費"))
+        send(FeeItemManagementIntent.EditTapped("包材費"))
 
         // Then
-        receive(EditCatalogReceived("包材費", failed)) { copy(notice = FeeItemNotice.CANNOT_OPEN) }
+        receive(EditCatalogReceived("包材費", failed)) { copy(notice = LookupNotice.OPEN_FAILED) }
         expectFault(StoreFaultKind.LOAD_FAILED)
     }
 
@@ -107,12 +108,14 @@ class FeeItemFormSavingTest {
     fun send_寫入失敗_保留輸入並可再送() = testFeeItems(edits, editingShipping) {
         // Given
         edits.feeItemResult = PersistenceResult.Failure(PersistenceFailure.DatabaseUnavailable)
-        sendToForm(FeeItemManagementIntent.SaveButtonTapped) { copy(isSaving = true) }
-        receive(SaveFailed) { copy(form = form!!.copy(isSaving = false, problem = LookupFormProblem.SAVE_FAILED)) }
+        sendToForm(FeeItemManagementIntent.SaveTapped) { copy(isSaving = true) }
+        receiveOnForm(SaveFailed(LookupFormProblem.SAVE_FAILED)) {
+            copy(isSaving = false, problem = LookupFormProblem.SAVE_FAILED)
+        }
 
         // When
         edits.feeItemResult = null
-        sendToForm(FeeItemManagementIntent.SaveButtonTapped) { copy(isSaving = true, problem = null) }
+        sendToForm(FeeItemManagementIntent.SaveTapped) { copy(isSaving = true, problem = null) }
 
         // Then
         receive(SaveSucceeded) { copy(form = null) }
@@ -128,11 +131,11 @@ class FeeItemFormSavingTest {
         edits.feeItemResult = PersistenceResult.Success(FeeItemWriteOutcome.Rejected(rejection))
 
         // When
-        sendToForm(FeeItemManagementIntent.SaveButtonTapped) { copy(isSaving = true) }
+        sendToForm(FeeItemManagementIntent.SaveTapped) { copy(isSaving = true) }
 
         // Then
         val shown = FeeItemFormRejection.CalculationLocked(listOf("蝦皮"))
-        receive(SaveRejected(shown)) { copy(form = form!!.copy(isSaving = false, rejection = shown)) }
+        receiveOnForm(SaveRejected(shown)) { copy(isSaving = false, rejection = shown) }
     }
 
     /** 驗證表單開著時別處新增同名項目，存檔被拒絕後以最新主檔重新判斷，再送出時詢問合併 */
@@ -143,14 +146,14 @@ class FeeItemFormSavingTest {
             val rejected = FeeItemWriteOutcome.Rejected(FeeItemRejection.NameAlreadyUsed)
             edits.feeItemResult = PersistenceResult.Success(rejected)
             send(Started)
-            sendToForm(FeeItemManagementIntent.SaveButtonTapped) { copy(isSaving = true) }
-            receive(SaveRejected(FeeItemFormRejection.NameAlreadyUsed)) {
-                copy(form = form!!.copy(isSaving = false, rejection = FeeItemFormRejection.NameAlreadyUsed))
+            sendToForm(FeeItemManagementIntent.SaveTapped) { copy(isSaving = true) }
+            receiveOnForm(SaveRejected(FeeItemFormRejection.NameAlreadyUsed)) {
+                copy(isSaving = false, rejection = FeeItemFormRejection.NameAlreadyUsed)
             }
 
             // When
             receiveCatalog(postageCatalog)
-            sendToForm(FeeItemManagementIntent.SaveButtonTapped) {
+            sendToForm(FeeItemManagementIntent.SaveTapped) {
                 copy(rejection = null, isMergeConfirmationPresented = true)
             }
 
@@ -175,12 +178,12 @@ class FeeItemFormSavingTest {
 
             // When
             receiveCatalog(postageCatalog)
-            sendToForm(FeeItemManagementIntent.SaveButtonTapped) {
+            sendToForm(FeeItemManagementIntent.SaveTapped) {
                 copy(rejection = FeeItemFormRejection.NameAlreadyUsed)
             }
             assertEquals(emptyList(), edits.calls)
             receiveCatalog(feeCatalog)
-            sendToForm(FeeItemManagementIntent.SaveButtonTapped) { copy(rejection = null, isSaving = true) }
+            sendToForm(FeeItemManagementIntent.SaveTapped) { copy(rejection = null, isSaving = true) }
 
             // Then
             receive(SaveSucceeded) { copy(form = null) }
@@ -194,26 +197,26 @@ class FeeItemFormSavingTest {
     fun send_衝突後載入最新內容再改名_保留別處改過的費率() {
         val changed = platformFee.copy(defaultValue = decimal("0.06"))
         val latest = feeCatalog.copy(feeItems = listOf(packagingFee, changed, shippingFee))
-        val editing = loadedState().copy(form = editingFeeItemForm(platformFee, feeCatalog).copy(name = "平台費用"))
+        val editing = loadedState().withEditForm(editingFeeItemForm(platformFee, feeCatalog).copy(name = "平台費用"))
         testFeeItems(edits, editing) {
             // Given
             edits.feeItemResult = PersistenceResult.Success(FeeItemWriteOutcome.Conflict(changed))
-            sendToForm(FeeItemManagementIntent.SaveButtonTapped) { copy(isSaving = true) }
-            receive(SaveConflicted(isRemoved = false)) {
-                copy(form = form!!.copy(isSaving = false, problem = LookupFormProblem.CHANGED_ELSEWHERE))
+            sendToForm(FeeItemManagementIntent.SaveTapped) { copy(isSaving = true) }
+            receiveOnForm(SaveFailed(LookupFormProblem.CHANGED_ELSEWHERE)) {
+                copy(isSaving = false, problem = LookupFormProblem.CHANGED_ELSEWHERE)
             }
-            sendToForm(FeeItemManagementIntent.SaveButtonTapped)
+            sendToForm(FeeItemManagementIntent.SaveTapped)
             assertEquals(1, edits.calls.size)
 
             // When
             edits.catalog = latest
-            send(FeeItemManagementIntent.LatestContentRequested)
+            send(FeeItemManagementIntent.LoadLatestTapped)
             receive(LatestCatalogReceived("平台手續費", readResult(latest))) {
-                copy(form = editingFeeItemForm(changed, latest))
+                withEditForm(editingFeeItemForm(changed, latest))
             }
             sendToForm(FeeItemManagementIntent.NameChanged("平台費用")) { copy(name = "平台費用") }
             edits.feeItemResult = null
-            sendToForm(FeeItemManagementIntent.SaveButtonTapped) { copy(isSaving = true) }
+            sendToForm(FeeItemManagementIntent.SaveTapped) { copy(isSaving = true) }
 
             // Then
             receive(SaveSucceeded) { copy(form = null) }
@@ -231,14 +234,14 @@ class FeeItemFormSavingTest {
     fun send_儲存時項目已刪除_只能關閉() = testFeeItems(edits, editingShipping) {
         // Given
         edits.feeItemResult = PersistenceResult.Success(FeeItemWriteOutcome.Conflict(current = null))
-        sendToForm(FeeItemManagementIntent.SaveButtonTapped) { copy(isSaving = true) }
-        receive(SaveConflicted(isRemoved = true)) {
-            copy(form = form!!.copy(isSaving = false, problem = LookupFormProblem.REMOVED_ELSEWHERE))
+        sendToForm(FeeItemManagementIntent.SaveTapped) { copy(isSaving = true) }
+        receiveOnForm(SaveFailed(LookupFormProblem.REMOVED_ELSEWHERE)) {
+            copy(isSaving = false, problem = LookupFormProblem.REMOVED_ELSEWHERE)
         }
 
         // When
-        sendToForm(FeeItemManagementIntent.SaveButtonTapped)
-        send(FeeItemManagementIntent.LatestContentRequested)
+        sendToForm(FeeItemManagementIntent.SaveTapped)
+        send(FeeItemManagementIntent.LoadLatestTapped)
 
         // Then
         testScope.testScheduler.runCurrent()
@@ -248,9 +251,7 @@ class FeeItemFormSavingTest {
     /** 驗證載入最新內容失敗時保留輸入可以再載入，載入時項目不在了只能關閉 */
     @Test
     fun send_載入最新內容失敗後重試_項目不在時只能關閉() {
-        val conflicted = editingShipping.copy(
-            form = editingShipping.form!!.copy(problem = LookupFormProblem.CHANGED_ELSEWHERE),
-        )
+        val conflicted = editingShipping.changingForm { copy(problem = LookupFormProblem.CHANGED_ELSEWHERE) }
         testFeeItems(edits, conflicted) {
             // Given
             val failed = LookupCatalogReadResult(
@@ -258,21 +259,21 @@ class FeeItemFormSavingTest {
                 mapOf(LookupCatalogKind.FEE_ITEM to PersistenceFailure.DatabaseUnavailable),
             )
             edits.readResult = failed
-            send(FeeItemManagementIntent.LatestContentRequested)
-            receive(LatestCatalogReceived("運費", failed)) {
-                copy(form = form!!.copy(problem = LookupFormProblem.RELOAD_FAILED))
+            send(FeeItemManagementIntent.LoadLatestTapped)
+            receiveOnForm(LatestCatalogReceived("運費", failed)) {
+                copy(problem = LookupFormProblem.RELOAD_FAILED)
             }
             expectFault(StoreFaultKind.LOAD_FAILED)
 
             // When
             edits.readResult = readResult(LookupCatalog())
-            sendToForm(FeeItemManagementIntent.LatestContentRequested) {
+            sendToForm(FeeItemManagementIntent.LoadLatestTapped) {
                 copy(problem = LookupFormProblem.CHANGED_ELSEWHERE)
             }
 
             // Then
-            receive(LatestCatalogReceived("運費", readResult(LookupCatalog()))) {
-                copy(form = form!!.copy(problem = LookupFormProblem.REMOVED_ELSEWHERE))
+            receiveOnForm(LatestCatalogReceived("運費", readResult(LookupCatalog()))) {
+                copy(problem = LookupFormProblem.REMOVED_ELSEWHERE)
             }
         }
     }
@@ -281,12 +282,12 @@ class FeeItemFormSavingTest {
     @Test
     fun send_存檔途中再操作_只寫入一次() = testFeeItems(edits, editingShipping) {
         // Given
-        sendToForm(FeeItemManagementIntent.SaveButtonTapped) { copy(isSaving = true) }
+        sendToForm(FeeItemManagementIntent.SaveTapped) { copy(isSaving = true) }
 
         // When
-        sendToForm(FeeItemManagementIntent.SaveButtonTapped)
+        sendToForm(FeeItemManagementIntent.SaveTapped)
         sendToForm(FeeItemManagementIntent.NameChanged("其他"))
-        sendToForm(FeeItemManagementIntent.CancelButtonTapped)
+        sendToForm(FeeItemManagementIntent.CancelTapped)
         sendToForm(FeeItemManagementIntent.DiscardConfirmed)
 
         // Then
@@ -303,7 +304,7 @@ class FeeItemFormSavingTest {
         val store = openStore(runtime = runtime)
 
         // When
-        store.send(FeeItemManagementIntent.SaveButtonTapped)
+        store.send(FeeItemManagementIntent.SaveTapped)
         store.close()
         testScheduler.runCurrent()
 
@@ -323,7 +324,7 @@ class FeeItemFormSavingTest {
         val store = openStore(runtime = runtime)
 
         // When
-        store.send(FeeItemManagementIntent.SaveButtonTapped)
+        store.send(FeeItemManagementIntent.SaveTapped)
         store.close()
         testScheduler.runCurrent()
 
@@ -340,7 +341,7 @@ class FeeItemFormSavingTest {
     private fun FeeItemTester.receiveCatalog(catalog: LookupCatalog) {
         lookups.succeed(readResult(catalog))
         receive(CatalogReceived(readResult(catalog))) {
-            loadedState(catalog).copy(form = form!!.copy(catalog = catalog))
+            loadedState(catalog).copy(form = form).changingForm { copy(catalog = catalog) }
         }
     }
 

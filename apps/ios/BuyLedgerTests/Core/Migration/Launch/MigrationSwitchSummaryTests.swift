@@ -43,7 +43,7 @@ struct MigrationSwitchSummaryTests {
         )
 
         // When
-        let launch = await device.launchSharedBuild()
+        let launch = await device.launch()
 
         // Then
         #expect(

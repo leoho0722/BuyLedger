@@ -9,7 +9,6 @@ import com.leoho.buyledger.shared.data.MigrationStateRepository
 import com.leoho.buyledger.shared.data.NativeDriverFactory
 import com.leoho.buyledger.shared.data.OrderRepository
 import com.leoho.buyledger.shared.data.PersistenceResult
-import com.leoho.buyledger.shared.data.WriteBackPolicy
 import com.leoho.buyledger.shared.data.checksum.DatasetReport
 import com.leoho.buyledger.shared.data.makeLedgerWriter
 import kotlin.test.assertEquals
@@ -56,8 +55,8 @@ internal class MigrationTestLedger {
     /** 使用 [handle] 的遷移狀態讀寫 */
     val state = MigrationStateRepository(handle)
 
-    /** 使用 [handle] 的訂單讀寫，不需要寫回 */
-    val orders = OrderRepository(handle, makeLedgerWriter(handle, WriteBackPolicy.NOT_USED, Dispatchers.Default))
+    /** 使用 [handle] 的訂單讀寫 */
+    val orders = OrderRepository(handle, makeLedgerWriter(handle, Dispatchers.Default))
 
     /** 清空與移開共用資料庫的 [LedgerReset] */
     val reset = makeLedgerReset(handle, location, clock, ::makeHandle)
@@ -164,19 +163,19 @@ internal val emptyCounts = LedgerRecordCounts(0, 0, 0, 0, 0, 0, 0, 0)
 /** 剛建立的共用資料庫的狀態 */
 internal val emptyStatus = MigrationLedgerStatus(
     importCompletedAtEpochMillis = null,
+    legacyStoreAbsentAtEpochMillis = null,
+    startedEmptyAtEpochMillis = null,
     importLastOutcome = null,
     importConsecutiveFailures = 0,
     primarySwitchedAtEpochMillis = null,
     landedAtEpochMillis = null,
+    retirement = null,
+    lastMatchedAtEpochMillis = null,
     recordCounts = emptyCounts,
+    importedRecordCounts = null,
     issues = emptyList(),
-    shadow = ShadowStatistics(null, 0, 0, 0, 0, null, null),
     isRebuildPending = false,
-    formula = FormulaCheckStatistics(0, 0, null),
-    landing = LandingProgress(0, null, stop = null),
-    lastAlignment = null,
-    alignmentBackupName = null,
-    orderIdsMissingPhotos = emptyList(),
+    unfinishedLanding = null,
 )
 
 /**

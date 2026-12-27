@@ -15,7 +15,7 @@ enum InterruptedRetry: CaseIterable, Sendable {
     /// 已經以共用資料庫為主，重試會開啟它
     case sharedPrimary
 
-    /// 沒有狀態檔，重試會開啟一次共用資料庫
+    /// 沒有狀態檔，先當成以共用資料庫為主，重試會開啟一次共用資料庫
     case missingStateFile
 
     /// 以 SwiftData 為主而且有訂單，重試不開啟舊檔就移開共用資料庫
@@ -29,14 +29,11 @@ extension InterruptedRetry {
     /// 這個情況的阻擋畫面顯示的原因
     var blockReason: LaunchBlockReason {
         switch self {
-        case .sharedPrimary:
+        case .sharedPrimary, .missingStateFile:
             .sharedUnavailable(.repeatedInterruptions)
 
-        case .missingStateFile:
-            .stateFileUnavailable
-
         case .legacyPrimary:
-            .switchAborted(.repeatedInterruptions)
+            .openingInterrupted(canMoveAside: false)
         }
     }
 }
@@ -63,7 +60,7 @@ extension InterruptedRetry {
             )
 
         case .legacyPrimary:
-            try await device.launchAfterImport().terminate()
+            try await device.importLegacyStore()
         }
     }
 }

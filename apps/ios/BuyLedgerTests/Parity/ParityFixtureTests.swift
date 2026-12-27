@@ -8,7 +8,7 @@
 import Foundation
 import Testing
 
-/// 以現行 Swift 公式與 Service 重算對照檔的每個案例，確認輸入與結果都和檔案相同
+/// 以現行 Swift 公式重算對照檔的每個案例，確認輸入與結果都和檔案相同
 ///
 /// - Note: 環境變數 `BL_RECORD_PARITY_FIXTURES` 為 `1` 時先重寫對照檔再比對，平常與 CI 不寫檔
 struct ParityFixtureTests {
@@ -123,24 +123,6 @@ struct ParityFixtureTests {
     func check_orderSearchSubtotal_和對照檔相同() async {
         // Given
         let subject = OrderSearchSubtotalParity()
-
-        // When
-        let mismatch = await mismatch(in: subject)
-
-        // Then
-        #expect(mismatch == nil)
-    }
-
-    // spectra-scenario: shared-ledger-database / Creating an order with an existing identifier
-    // spectra-scenario: shared-ledger-database / Saving an order with its photos
-    // spectra-scenario: shared-ledger-database / Renaming a fee item used by orders
-    // spectra-scenario: shared-ledger-database / Orders with the same date
-    // spectra-scenario: persistence-error-contract / Successful persistence behavior remains unchanged
-    /// 驗證三個 Service 的回傳內容與寫入後的帳本和對照檔相同
-    @Test
-    func check_repositoryScenarios_和對照檔相同() async {
-        // Given
-        let subject = RepositoryScenariosParity()
 
         // When
         let mismatch = await mismatch(in: subject)

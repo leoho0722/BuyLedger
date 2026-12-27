@@ -39,9 +39,9 @@ struct FeeItemManagementView: View {
         ) {
             feeItemRow(for: $0)
         } onDelete: {
-            send(FeeItemManagementIntent.DeleteButtonTapped(name: $0))
+            send(FeeItemManagementIntent.DeleteTapped(name: $0))
         } onEdit: {
-            send(FeeItemManagementIntent.EditButtonTapped(name: $0))
+            send(FeeItemManagementIntent.EditTapped(name: $0))
         }
         .onAppear {
             // Store 建立時就開始讀取並隨更多堆疊保留，再次出現時只有上次讀取失敗才要重讀
@@ -90,7 +90,7 @@ private extension FeeItemManagementView {
     /// 新增費用項目的入口
     var addButton: some View {
         Button {
-            send(FeeItemManagementIntent.AddButtonTapped.shared)
+            send(FeeItemManagementIntent.AddTapped.shared)
         } label: {
             // icon-only 只留 +，完整標題留作無障礙標籤、新增流程標題仍顯示於 sheet
             Label(LookupCatalogKind.feeItem.addButtonTitle, systemImage: "plus")

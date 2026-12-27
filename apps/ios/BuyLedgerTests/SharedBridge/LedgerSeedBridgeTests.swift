@@ -24,10 +24,10 @@ struct LedgerSeedBridgeTests {
     func seedLedger_寫入兩次_保留第一次的內容() async throws {
         try await SharedLedgerTestSupport.withLedger { environment in
             // Given
-            let service = SharedOrderTestAccess(
+            let access = SharedOrderTestAccess(
                 environment: environment,
                 makeUUID: { UUID() }
-            ).service
+            )
 
             // When
             let first = try await seedLedger(
@@ -46,7 +46,7 @@ struct LedgerSeedBridgeTests {
                 return
             }
             #expect(
-                try await service.fetchOrders().map(\.id).sorted() == [
+                try await access.fetchOrders().map(\.id).sorted() == [
                     "UITEST-MIN-001",
                     "UITEST-MIN-002",
                     "UITEST-MIN-003",

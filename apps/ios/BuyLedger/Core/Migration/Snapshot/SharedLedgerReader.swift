@@ -30,26 +30,6 @@ extension SharedLedgerReader {
         let sha256: String
     }
 
-    /// 檢查照片檔的方式
-    enum PhotoCheck: Sendable {
-
-        /// 只比對檔案大小
-        case size
-
-        /// 讀過每張照片的內容
-        case content
-
-        /// 共用模組的對應值
-        var sharedCheck: SharedData.checksum.PhotoCheck {
-            switch self {
-            case .size:
-                .SIZE
-
-            case .content:
-                .CONTENT
-            }
-        }
-    }
 }
 
 // MARK: - Internal Method
@@ -91,21 +71,18 @@ extension SharedLedgerReader {
         )
     }
 
-    /// 找出快照引用的照片中遺失或毀損的
+    /// 讀過每張照片的內容，找出快照引用的照片中遺失或毀損的
     ///
-    /// - Parameters:
-    ///   - snapshot: 帳本的快照
-    ///   - check: 檢查照片檔的方式
+    /// - Parameter snapshot: 帳本的快照
     /// - Returns: 每筆訂單遺失或毀損的照片
     /// - Throws: 沒有檢查完時丟出 `SharedLedgerError`
     func damagedPhotos(
-        in snapshot: KotlinReference<SharedData.LedgerSnapshot>,
-        check: PhotoCheck
+        in snapshot: KotlinReference<SharedData.LedgerSnapshot>
     ) async throws(SharedLedgerError) -> [DamagedPhoto] {
         let result = try await SharedLedgerError.mapCall {
             try await inspector.object.checkPhotos(
                 snapshot: snapshot.object,
-                check: check.sharedCheck
+                check: .CONTENT
             )
         }
         switch result.sealedType() {

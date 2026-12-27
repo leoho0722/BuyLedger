@@ -64,12 +64,12 @@ extension OrderMergeCandidate {
 
 extension OrderMergeCandidate {
 
-    /// 訂單列顯示的值，右欄是客戶實付；沒有商品時和訂單清單使用同一段文字
+    /// 訂單列顯示的值，右欄是客戶實付；沒有商品時由訂單列顯示說明
     var rowContent: OrderRowContent {
         OrderRowContent(
             customerName: customerName,
             date: date,
-            itemSummary: itemSummary ?? LedgerOrder.emptyItemSummary,
+            itemSummary: itemSummary,
             categories: categories,
             trailing: .chargedAmount(chargedAmount)
         )

@@ -28,7 +28,7 @@ struct OrderListStoreFactoryTests {
     func make_共用資料庫_初始狀態是載入中() async throws {
         try await SharedLedgerTestSupport.withLedger { @MainActor environment in
             // Given
-            let factory = OrderListStoreFactory.live(environment: environment.object)
+            let factory = OrderListStoreFactory.live(environment: environment)
 
             // When
             let handle = factory.make()
@@ -132,13 +132,13 @@ struct OrderListStoreFactoryTests {
     func send_改一筆狀態_寫入並更新清單() async throws {
         // Given
         let order = LedgerOrder.fixture(id: "O1", status: .confirmed)
-        try await OrderListStoreTestSupport.withLoadedList(orders: [order]) { handle, service in
+        try await OrderListStoreTestSupport.withLoadedList(orders: [order]) { handle, access in
             // When
             handle.host.send(OrderListIntent.StatusChangeRequested(orderId: "O1", status: .ARRIVED))
             await handle.host.waitUntil { statuses(in: $0) == [.arrived] }
 
             // Then
-            let stored = try await service.fetchOrders()
+            let stored = try await access.fetchOrders()
             #expect(stored.map(\.status) == [.arrived])
             #expect(handle.host.viewState.notice == nil)
             #expect(handle.host.takeOutputs().isEmpty)
@@ -153,7 +153,7 @@ struct OrderListStoreFactoryTests {
     func send_批次改狀態_只改勾選的訂單() async throws {
         // Given
         let orders = ["A", "B", "C"].map { LedgerOrder.fixture(id: $0, status: .confirmed) }
-        try await OrderListStoreTestSupport.withLoadedList(orders: orders) { handle, service in
+        try await OrderListStoreTestSupport.withLoadedList(orders: orders) { handle, access in
             handle.host.send(OrderListIntent.SelectionModeToggled.shared)
             handle.host.send(OrderListIntent.OrderSelectionToggled(orderId: "A"))
             handle.host.send(OrderListIntent.OrderSelectionToggled(orderId: "C"))
@@ -163,7 +163,7 @@ struct OrderListStoreFactoryTests {
             await handle.host.waitUntil { statuses(in: $0) == [.shipping, .confirmed, .shipping] }
 
             // Then
-            let stored = try await service.fetchOrders()
+            let stored = try await access.fetchOrders()
             #expect(stored.map(\.id) == ["A", "B", "C"])
             #expect(stored.map(\.status) == [.shipping, .confirmed, .shipping])
             #expect(!handle.host.viewState.isSelecting)
@@ -178,14 +178,14 @@ struct OrderListStoreFactoryTests {
     func send_確認刪除_移除訂單並通知父層() async throws {
         // Given
         let orders = [LedgerOrder.fixture(id: "O1"), LedgerOrder.fixture(id: "O2")]
-        try await OrderListStoreTestSupport.withLoadedList(orders: orders) { handle, service in
+        try await OrderListStoreTestSupport.withLoadedList(orders: orders) { handle, access in
             // When
             handle.host.send(OrderListIntent.DeleteOrderTapped(orderId: "O1"))
             handle.host.send(OrderListIntent.DeleteConfirmed.shared)
             let outputs = await handle.host.waitForOutputs()
 
             // Then
-            let stored = try await service.fetchOrders()
+            let stored = try await access.fetchOrders()
             #expect(outputs == [.orderRemoved(orderID: "O1")])
             #expect(stored.map(\.id) == ["O2"])
             #expect(handle.host.viewState.deleteConfirmation == nil)

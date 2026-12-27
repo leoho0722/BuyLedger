@@ -5,6 +5,7 @@
 //  Created by Leo Ho on 2026/12/24.
 //
 
+import BuyLedgerShared
 import Foundation
 import Testing
 
@@ -106,23 +107,27 @@ struct SharedCurrencyCacheTests {
     /// - Throws: 建立或刪除暫存目錄失敗時丟出錯誤
     @Test
     func cache_資料庫沒有開啟_回報無法使用() async throws {
-        try await SharedLedgerTestSupport.withMirroring { _, environment in
-            // Given
-            let cache = SharedCurrencyCache(environment: environment)
+        // Given
+        let directory = try TemporaryLedgerDirectory()
+        let environment = KotlinReference(
+            SharedLedgerTestSupport.makeEnvironment(in: directory)
+        )
+        let cache = SharedCurrencyCache(environment: environment)
 
-            // When
-            let errors = [
-                await #expect(throws: PersistenceError.self) {
-                    try await cache.fetch()
-                },
-                await #expect(throws: PersistenceError.self) {
-                    try await cache.replaceAll(["TWD"], updatedAt: Self.updatedAt)
-                },
-            ]
+        // When
+        let errors = [
+            await #expect(throws: PersistenceError.self) {
+                try await cache.fetch()
+            },
+            await #expect(throws: PersistenceError.self) {
+                try await cache.replaceAll(["TWD"], updatedAt: Self.updatedAt)
+            },
+        ]
 
-            // Then
-            #expect(errors.map { $0?.resultCode } == ["databaseUnavailable", "databaseUnavailable"])
-        }
+        // Then
+        #expect(errors.map { $0?.resultCode } == ["databaseUnavailable", "databaseUnavailable"])
+        try await environment.object.close()
+        try directory.remove()
     }
 }
 

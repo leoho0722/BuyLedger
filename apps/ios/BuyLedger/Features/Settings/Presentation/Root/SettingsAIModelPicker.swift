@@ -31,7 +31,9 @@ struct SettingsAIModelPicker: View {
             addition: addition,
             emptyState: .init(
                 title: "settings.preference.label.modelsAvailable",
-                description: "settings.preference.message.enterCustomModel"
+                description: viewState.allowsCustomAIModel
+                    ? "settings.preference.message.enterCustomModel"
+                    : "settings.preference.message.aiModelsUnavailable"
             ),
             labeling: labeling,
             isEmbedded: true

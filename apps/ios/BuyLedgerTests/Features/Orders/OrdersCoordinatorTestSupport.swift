@@ -37,7 +37,7 @@ final class OrdersCoordinatorTestSupport {
         self.requests = requests
         stores.orderList.initialViewState = .sample
         coordinator = OrdersCoordinator(
-            factories: stores.factories,
+            factories: stores.factories.orders,
             photoService: PhotoService(
                 importPhotos: { _ in
                     PhotoImportResult(photos: [], failedCount: 0)

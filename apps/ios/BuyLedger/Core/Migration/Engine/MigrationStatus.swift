@@ -16,7 +16,10 @@ struct MigrationStatus: Equatable, Sendable {
     /// 目前的階段
     var mode = MigrationMode.notImported
 
-    /// 狀態頁顯示的筆數與遷移紀錄；沒有要求過，或這次啟動還沒有做完匯入或比對時為 `nil`
+    /// SwiftData 的資料有沒有匯入，主內容可以出現之後才有意義
+    var legacyData = LegacyDataState.pendingImport
+
+    /// 狀態頁顯示的筆數與遷移紀錄；沒有要求過，或這次啟動還沒有做完匯入時為 `nil`
     var report: MigrationReport?
 }
 
@@ -30,7 +33,7 @@ extension MigrationStatus {
         /// 正在判斷能不能顯示主內容，通常很快，不顯示任何內容
         case checking
 
-        /// 正在把資料寫回 SwiftData，或執行使用者選的動作
+        /// 正在改以共用資料庫為主，或執行使用者選的動作
         case preparing
 
         /// 不能顯示主內容，由使用者決定

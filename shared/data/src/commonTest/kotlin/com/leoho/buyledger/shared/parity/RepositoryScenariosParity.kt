@@ -18,6 +18,7 @@ import com.leoho.buyledger.shared.data.LookupRepository
 import com.leoho.buyledger.shared.data.OrderInput
 import com.leoho.buyledger.shared.data.OrderRepository
 import com.leoho.buyledger.shared.data.OrderSaveOutcome
+import com.leoho.buyledger.shared.data.ReminderLinkSaveOutcome
 import com.leoho.buyledger.shared.data.SeenOrder
 import com.leoho.buyledger.shared.data.TemporaryLedger
 import com.leoho.buyledger.shared.data.checksum.lines
@@ -49,6 +50,21 @@ internal object RepositoryScenariosParity :
         Expected.serializer(),
     ) {
 
+    // spectra-scenario: lookup-management / A payment method accepted by both sources gains the fees it lacks
+    // spectra-scenario: lookup-management / A rename writes the stored lookup and the stored orders in one transaction / a rename onto an existing name that succeeds
+    // spectra-scenario: lookup-management / Merging fee items keeps the existing name's placement within an order source
+    // spectra-scenario: lookup-management / Merging order sources takes the union
+    // spectra-scenario: lookup-management / Recomputation reads the orders stored when the write runs
+    // spectra-scenario: order-fee-items / Deleting a fee item keeps it on existing orders
+    // spectra-scenario: order-fee-items / Deleting a payment method removes it from accepted lists
+    // spectra-scenario: order-fee-items / Renaming a fee item updates orders and sources
+    // spectra-scenario: order-merge / Identifier collision aborts the merge
+    // spectra-scenario: order-merge / Save commits the merge
+    // spectra-scenario: order-photo-attachments / Photos are retrievable by order identifier
+    // spectra-scenario: order-photo-attachments / Requesting photos for an unknown order is not an error
+    // spectra-scenario: order-write-integrity / Create intent inserts when there is no collision
+    // spectra-scenario: order-write-integrity / Create intent refuses to overwrite
+    // spectra-scenario: order-write-integrity / Update intent still replaces
     // spectra-scenario: shared-ledger-database / Creating an order with an existing identifier
     // spectra-scenario: shared-ledger-database / Saving an order with its photos
     // spectra-scenario: shared-ledger-database / Renaming a fee item used by orders
@@ -198,16 +214,18 @@ private class RepositoryScenarioRunner(handle: DatabaseHandle, private val locat
         is RepositoryOperation.SaveCampaign -> {
             val campaign = operation.campaign.toCampaign()
             val outcome = campaigns.saveCampaign(campaign, base = storedCampaign(campaign.id)).valueOrFail()
-            check(outcome == CampaignSaveOutcome.Saved) { "開團和基底不同：$outcome" }
+            check(outcome == CampaignSaveOutcome.Saved) { "開團沒有寫入：$outcome" }
             RepositoryResult.Completed
         }
-        is RepositoryOperation.RemoveCampaign ->
-            RepositoryResult.CampaignRemoved(listOfNotNull(campaigns.removeCampaign(operation.id).valueOrFail()))
+        is RepositoryOperation.RemoveCampaign -> {
+            val removal = campaigns.removeCampaign(operation.id).valueOrFail()
+            RepositoryResult.CampaignRemoved(listOfNotNull(removal?.eventIdentifier))
+        }
         is RepositoryOperation.RenameCampaign -> {
             val campaign = operation.campaign.toCampaign()
             val base = checkNotNull(storedCampaign(campaign.id)) { "要改名的開團不存在：${campaign.id}" }
             val outcome = campaigns.renameCampaign(campaign, base).valueOrFail()
-            check(outcome == CampaignSaveOutcome.Saved) { "開團和基底不同：$outcome" }
+            check(outcome == CampaignSaveOutcome.Saved) { "開團沒有寫入：$outcome" }
             RepositoryResult.Completed
         }
         RepositoryOperation.FetchReminderLinks -> {
@@ -217,7 +235,9 @@ private class RepositoryScenarioRunner(handle: DatabaseHandle, private val locat
             )
         }
         is RepositoryOperation.SaveReminderLink -> {
-            campaigns.saveReminderLink(operation.link.toCampaignReminderLink()).valueOrFail()
+            val link = operation.link.toCampaignReminderLink()
+            val outcome = campaigns.saveReminderLink(link).valueOrFail()
+            check(outcome == ReminderLinkSaveOutcome.Saved) { "提醒所屬的開團不存在：${link.campaignId}" }
             RepositoryResult.Completed
         }
         is RepositoryOperation.RemoveReminderLink -> {

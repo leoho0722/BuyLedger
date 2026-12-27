@@ -26,11 +26,7 @@ struct SnapshotLaunchBlockTests {
         style: UIUserInterfaceStyle
     ) {
         // Given
-        let block = LaunchBlock(
-            reason: example.reason,
-            legacyOrderCount: example.legacyOrderCount,
-            sharedOrderCount: example.sharedOrderCount
-        )
+        let block = example.block
 
         // When
         let view = makeView(block, language: .traditionalChinese)
@@ -48,17 +44,35 @@ struct SnapshotLaunchBlockTests {
     @Test
     func launchBlockView_英文最大字級且動作沒有做完_文字完整換行() {
         // Given
-        let block = LaunchBlock(
-            reason: Example.photosMissing.reason,
-            legacyOrderCount: 1_239,
-            sharedOrderCount: 1_240,
-            hasFailedResolution: true
-        )
+        var block = Example.stateFileUnreadable.block
+        block.hasFailedResolution = true
 
         // When
         let view = makeView(block, language: .english)
             .dynamicTypeSize(.accessibility5)
             .frame(width: 393, height: 3_200)
+
+        // Then
+        assertSnapshot(
+            of: view,
+            as: .image(traits: UITraitCollection(userInterfaceStyle: .light))
+        )
+    }
+
+    /// 驗證復原失敗時在英文與最大輔助字級下，說明與系統提供的原因都完整換行，不擠掉按鈕
+    @Test("復原失敗的原因在最大字級下完整換行")
+    func launchBlockView_復原失敗且最大字級_文字完整換行() {
+        // Given
+        let reason = "“BuyLedger.store” couldn’t be moved because there isn’t enough space."
+
+        // When
+        let view = makeView(
+            Example.switchBackupFailed.block,
+            recoveryFailureReason: reason,
+            language: .english
+        )
+        .dynamicTypeSize(.accessibility5)
+        .frame(width: 393, height: 3_200)
 
         // Then
         assertSnapshot(
@@ -73,7 +87,7 @@ struct SnapshotLaunchBlockTests {
         // Given
         let block = LaunchBlock(
             reason: .switchAborted(.repeatedInterruptions),
-            legacyOrderCount: 1_239,
+            legacyStore: .pending(orderCount: 1_239),
             sharedOrderCount: 1_240,
             hasFailedResolution: true
         )
@@ -90,27 +104,22 @@ struct SnapshotLaunchBlockTests {
         )
     }
 
-    // spectra-scenario: primary-store-switch / Neither store can be opened
-    /// 驗證兩個資料庫都打不開時，說明兩份資料都無法開啟，並提供改用空白資料庫的按鈕
-    ///
-    /// - Parameter style: 淺色或深色外觀
-    @Test(arguments: [UIUserInterfaceStyle.light, .dark])
-    func launchBlockView_兩個資料庫都打不開_提供復原(style: UIUserInterfaceStyle) {
+    // spectra-scenario: primary-store-switch / Importing the legacy store again
+    /// 驗證復原畫面在英文與最大輔助字級下，資料截止的日期與兩個按鈕仍完整換行
+    @Test("復原畫面在最大字級下完整換行")
+    func launchBlockView_復原畫面且最大字級_文字完整換行() {
         // Given
-        let block = LaunchBlock(
-            reason: Example.unreadable.reason,
-            isLegacyStoreAvailable: false
-        )
+        let block = Example.legacyStoreRetired.block
 
         // When
-        let view = makeView(block, language: .traditionalChinese)
-            .frame(width: 393, height: 852)
+        let view = makeView(block, language: .english)
+            .dynamicTypeSize(.accessibility5)
+            .frame(width: 393, height: 3_200)
 
         // Then
         assertSnapshot(
             of: view,
-            as: .image(traits: UITraitCollection(userInterfaceStyle: style)),
-            named: name(of: style)
+            as: .image(traits: UITraitCollection(userInterfaceStyle: .light))
         )
     }
 
@@ -118,15 +127,33 @@ struct SnapshotLaunchBlockTests {
     @Test
     func launchBlockView_沒有通過裝置驗證_說明需要驗證() {
         // Given
-        let block = LaunchBlock(
-            reason: Example.damaged.reason,
-            legacyOrderCount: 1_239,
-            sharedOrderCount: 1_240
-        )
+        let block = Example.damaged.block
 
         // When
         let view = makeView(block, hasFailedUnlock: true, language: .traditionalChinese)
             .frame(width: 393, height: 852)
+
+        // Then
+        assertSnapshot(
+            of: view,
+            as: .image(traits: UITraitCollection(userInterfaceStyle: .light))
+        )
+    }
+
+    /// 驗證選擇動作後因為裝置沒有設定密碼而沒有執行時，說明要先設定密碼
+    @Test
+    func launchBlockView_裝置沒有設定密碼_說明要先設定() {
+        // Given
+        let block = Example.damaged.block
+
+        // When
+        let view = makeView(
+            block,
+            hasFailedUnlock: true,
+            isScreenLockMissing: true,
+            language: .traditionalChinese
+        )
+        .frame(width: 393, height: 852)
 
         // Then
         assertSnapshot(
@@ -314,7 +341,10 @@ extension SnapshotLaunchBlockTests {
         case newerState
 
         /// 狀態檔讀不到
-        case stateFileUnavailable
+        case stateFileUnreadable
+
+        /// 判斷的結果寫不進狀態檔
+        case stateFileUnwritable
 
         /// 空間不夠寫冷備份
         case insufficientSpace
@@ -334,23 +364,23 @@ extension SnapshotLaunchBlockTests {
         /// 共用資料庫沒有匯入完成
         case importNotCompleted
 
-        /// 共用資料庫沒有訂單
-        case ordersMissing
-
         /// 開啟共用資料庫時連續終止
         case repeatedInterruptions
 
-        /// 寫回第一次沒有完成，只能重試
-        case firstLandingFailed
+        /// 第一次安裝時建立不了共用資料庫
+        case notCreated
 
-        /// 寫回時連續終止
-        case interrupted
+        /// SwiftData 退役的紀錄寫不進狀態檔
+        case retirementNotRecorded
 
-        /// 寫回之後仍然不同
-        case notEqual
+        /// 移開共用資料庫沒有做完
+        case moveAsideUnfinished
 
-        /// 有照片在兩邊都找不到
-        case photosMissing
+        /// 還沒匯入，連續開啟失敗之後先停下
+        case openingInterrupted
+
+        /// 還沒匯入，連續開啟失敗而 SwiftData 沒有訂單
+        case openingInterruptedWithoutOrders
 
         /// SwiftData 沒有訂單，可以用共用資料庫還原
         case ordersRestorable
@@ -358,20 +388,41 @@ extension SnapshotLaunchBlockTests {
         /// SwiftData 沒有訂單，共用資料庫的內容不完整
         case ordersIncomplete
 
+        /// SwiftData 已經退役，由使用者決定怎麼開始
+        case legacyStoreRetired
+
+        /// SwiftData 已經退役而且檔案不在
+        case retiredStoreMissing
+
         /// 匯入或檢查沒有通過而沒有切換
         case switchAborted
 
         /// 空間不足而沒有切換，還沒有遷移後的資料
         case switchInsufficientSpace
 
+        /// 匯入前備份不了 SwiftData，可以選擇復原它
+        case switchBackupFailed
+
+        /// 阻擋畫面的內容
+        var block: LaunchBlock {
+            LaunchBlock(
+                reason: reason,
+                legacyStore: legacyStore,
+                sharedOrderCount: sharedOrderCount
+            )
+        }
+
         /// 阻擋的原因
-        var reason: LaunchBlockReason {
+        private var reason: LaunchBlockReason {
             switch self {
             case .newerState:
                 .newerState
 
-            case .stateFileUnavailable:
-                .stateFileUnavailable
+            case .stateFileUnreadable:
+                .stateFileUnreadable(canRebuildFromLedger: true)
+
+            case .stateFileUnwritable:
+                .stateFileUnwritable
 
             case .insufficientSpace:
                 .insufficientSpace(requiredByteCount: 48_000_000)
@@ -391,26 +442,23 @@ extension SnapshotLaunchBlockTests {
             case .importNotCompleted:
                 .sharedUnavailable(.importNotCompleted)
 
-            case .ordersMissing:
-                .sharedUnavailable(.ordersMissing)
-
             case .repeatedInterruptions:
                 .sharedUnavailable(.repeatedInterruptions)
 
-            case .firstLandingFailed:
-                .landingFailed(.failed, attemptCount: 1)
+            case .notCreated:
+                .sharedUnavailable(.notCreated)
 
-            case .interrupted:
-                .landingFailed(.interrupted, attemptCount: 2)
+            case .retirementNotRecorded:
+                .retirementNotRecorded
 
-            case .notEqual:
-                .landingFailed(.notEqual, attemptCount: 2)
+            case .moveAsideUnfinished:
+                .moveAsideUnfinished
 
-            case .photosMissing:
-                .landingFailed(
-                    .photosMissing(orderIDs: ["A0005", "A0012", "A0107"]),
-                    attemptCount: 1
-                )
+            case .openingInterrupted:
+                .openingInterrupted(canMoveAside: false)
+
+            case .openingInterruptedWithoutOrders:
+                .openingInterrupted(canMoveAside: true)
 
             case .ordersRestorable:
                 .legacyStoreEmpty(canRestore: true)
@@ -418,40 +466,66 @@ extension SnapshotLaunchBlockTests {
             case .ordersIncomplete:
                 .legacyStoreEmpty(canRestore: false)
 
+            case .legacyStoreRetired, .retiredStoreMissing:
+                .legacyStoreRetired
+
             case .switchAborted:
                 .switchAborted(.switchAborted)
 
             case .switchInsufficientSpace:
                 .switchAborted(.insufficientSpace)
+
+            case .switchBackupFailed:
+                .switchAborted(.backupFailed)
             }
         }
 
-        /// SwiftData 的訂單筆數
-        var legacyOrderCount: Int {
+        /// SwiftData 的狀況
+        private var legacyStore: LegacyStoreSummary {
             switch self {
-            case .ordersRestorable, .ordersIncomplete:
-                0
+            case .notCreated:
+                .missing
 
-            default:
-                1_239
+            case .fileMissing, .newerSchema, .unreadable, .damaged, .importNotCompleted,
+                 .repeatedInterruptions, .legacyStoreRetired:
+                .retired(dataThrough: Self.dataThrough, isStored: true)
+
+            case .retiredStoreMissing:
+                .retired(dataThrough: Self.dataThrough, isStored: false)
+
+            case .openingInterruptedWithoutOrders, .ordersRestorable, .ordersIncomplete:
+                .pending(orderCount: 0)
+
+            case .newerState, .stateFileUnreadable, .stateFileUnwritable, .retirementNotRecorded,
+                 .switchBackupFailed:
+                .pending(orderCount: nil)
+
+            case .insufficientSpace, .moveAsideUnfinished, .openingInterrupted, .switchAborted,
+                 .switchInsufficientSpace:
+                .pending(orderCount: 1_239)
             }
         }
 
         /// 共用資料庫的訂單筆數，讀不到時為 `nil`
-        var sharedOrderCount: Int? {
+        private var sharedOrderCount: Int? {
             switch self {
-            case .newerState, .stateFileUnavailable, .fileMissing, .newerSchema, .unreadable,
-                 .repeatedInterruptions, .switchInsufficientSpace:
+            case .newerState, .fileMissing, .newerSchema, .unreadable, .repeatedInterruptions,
+                 .notCreated, .moveAsideUnfinished, .openingInterrupted,
+                 .openingInterruptedWithoutOrders, .switchInsufficientSpace,
+                 .switchBackupFailed:
                 nil
 
-            case .importNotCompleted, .ordersMissing:
+            case .importNotCompleted, .legacyStoreRetired, .retiredStoreMissing:
                 0
 
-            case .insufficientSpace, .damaged, .firstLandingFailed, .interrupted, .notEqual,
-                 .photosMissing, .ordersRestorable, .ordersIncomplete, .switchAborted:
+            case .stateFileUnreadable, .stateFileUnwritable, .insufficientSpace, .damaged,
+                 .retirementNotRecorded, .ordersRestorable, .ordersIncomplete, .switchAborted:
                 1_240
             }
         }
+
+        /// 舊資料截止的時間，GMT 是 2027 年 3 月 1 日
+        private static let dataThrough = EpochMilliseconds(1_803_924_000_000)
     }
 }
 
@@ -463,22 +537,32 @@ private extension SnapshotLaunchBlockTests {
     ///
     /// - Parameters:
     ///   - block: 不能顯示主內容的原因、筆數與動作
+    ///   - recoveryFailureReason: 上一次復原 SwiftData 失敗的原因
     ///   - hasFailedUnlock: 上一次選的動作是否沒有通過驗證
+    ///   - isScreenLockMissing: 沒有通過是不是因為裝置沒有設定密碼
     ///   - language: 顯示的語言
     /// - Returns: 阻擋畫面
     func makeView(
         _ block: LaunchBlock,
+        recoveryFailureReason: String? = nil,
         hasFailedUnlock: Bool = false,
+        isScreenLockMissing: Bool = false,
         language: AppLanguage
     ) -> some View {
         LaunchBlockView(
-            viewState: LaunchBlockViewState(block: block, hasFailedUnlock: hasFailedUnlock),
+            viewState: LaunchBlockViewState(
+                block: block,
+                recoveryFailureReason: recoveryFailureReason,
+                hasFailedUnlock: hasFailedUnlock,
+                isScreenLockMissing: isScreenLockMissing
+            ),
             makeMigrationStatusModel: { _ in
                 MigrationStatusModel(fixed: MigrationStatusViewState())
             },
             send: { _ in }
         )
         .environment(\.locale, language.locale)
+        .environment(\.timeZone, .gmt)
     }
 
     /// 建立根畫面依啟動階段切換的部分，主內容以紅色代替，出現時會和基準圖不同

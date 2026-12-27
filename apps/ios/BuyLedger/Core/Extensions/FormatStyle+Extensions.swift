@@ -33,6 +33,27 @@ extension FormatStyle where Self == FloatingPointFormatStyle<Double>.Percent {
     }
 }
 
+// MARK: - Gregorian Long Date
+
+extension FormatStyle where Self == Date.FormatStyle {
+
+    /// 建立完整年月日的樣式，例如「2026年12月24日」；曆法固定為西曆，不受 `locale` 帶的曆法影響
+    ///
+    /// - Parameters:
+    ///   - timeZone: 判定日期所屬年月日的時區
+    ///   - locale: App 顯示語言對應的 `locale`
+    /// - Returns: 只顯示年月日的西曆樣式
+    static func gregorianLongDate(timeZone: TimeZone, locale: Locale) -> Self {
+        Self(
+            date: .long,
+            time: .omitted,
+            locale: locale,
+            calendar: Calendar(identifier: .gregorian),
+            timeZone: timeZone
+        )
+    }
+}
+
 // MARK: - Compact UTC Timestamp
 
 extension FormatStyle where Self == Date.VerbatimFormatStyle {

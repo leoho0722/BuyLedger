@@ -30,13 +30,17 @@ struct InsightsCostStructureCard: View {
 
     // MARK: - Body
 
-    /// 卡片骨架，由上而下是標題，其下為圈狀圖與圖例
+    /// 卡片骨架，由上而下是標題，其下為圈狀圖與圖例，沒有任何成本時改顯示提示
     var body: some View {
         LKCard {
             VStack(alignment: .leading, spacing: LKSpacing.spacing12) {
                 title
 
-                breakdown
+                if slices.isEmpty {
+                    emptyState
+                } else {
+                    breakdown
+                }
             }
         }
     }
@@ -51,6 +55,13 @@ private extension InsightsCostStructureCard {
         Text("insights.chart.label.costStructure")
             .font(LKFont.label)
             .foregroundStyle(LKColor.textPrimary)
+    }
+
+    /// 沒有任何成本時的提示
+    var emptyState: some View {
+        Text("insights.chart.label.costData")
+            .font(LKFont.footnote)
+            .foregroundStyle(LKColor.textSecondary)
     }
 
     /// 圈狀圖與圖例上下排列
@@ -235,4 +246,9 @@ private extension InsightsCostStructureCard {
         totalCost: 14_400
     )
     .padding()
+}
+
+#Preview("沒有成本") {
+    InsightsCostStructureCard(slices: [], totalCost: 0)
+        .padding()
 }

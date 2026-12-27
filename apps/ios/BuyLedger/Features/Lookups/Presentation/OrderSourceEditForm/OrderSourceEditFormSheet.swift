@@ -99,7 +99,7 @@ private extension OrderSourceEditFormSheet {
                     problem: problem,
                     saveFailedMessage: form.saveFailedMessage
                 ) {
-                    send(OrderSourceManagementIntent.LatestContentRequested.shared)
+                    send(OrderSourceManagementIntent.LoadLatestTapped.shared)
                 }
             }
         }
@@ -386,7 +386,7 @@ private extension OrderSourceEditFormSheet {
     var formToolbar: some ToolbarContent {
         ToolbarItem(placement: .cancellationAction) {
             Button("common.action.cancel") {
-                send(OrderSourceManagementIntent.CancelButtonTapped.shared)
+                send(OrderSourceManagementIntent.CancelTapped.shared)
             }
             .disabled(form.isSaving)
             .accessibilityIdentifier(BLAccessibilityID.OrderSourceEdit.cancelButton)
@@ -394,7 +394,7 @@ private extension OrderSourceEditFormSheet {
 
         ToolbarItem(placement: .confirmationAction) {
             Button {
-                send(OrderSourceManagementIntent.SaveButtonTapped.shared)
+                send(OrderSourceManagementIntent.SaveTapped.shared)
             } label: {
                 Image(systemName: "checkmark")
             }

@@ -18,9 +18,6 @@ struct LaunchLedger: Sendable {
     /// 資料遷移的操作
     let migrationService: MigrationService
 
-    /// 讀不出一筆訂單的照片時，要求由另一個資料庫補回
-    let requestPhotoRepair: LedgerMirroring.RequestPhotoRepair
-
     /// 第一個畫面使用的關卡
     let initialGate: MigrationStatus.LaunchGate
 

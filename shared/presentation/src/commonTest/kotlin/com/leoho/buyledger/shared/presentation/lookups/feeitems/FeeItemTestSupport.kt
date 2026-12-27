@@ -103,9 +103,7 @@ internal fun readResult(catalog: LookupCatalog): LookupCatalogReadResult =
  * @return 清單和 [catalog] 相同的狀態
  */
 internal fun loadedState(catalog: LookupCatalog = feeCatalog): FeeItemManagementState = FeeItemManagementState(
-    items = catalog.feeItems.map { row(it) },
-    hasLoaded = true,
-    hasLoadFailed = false,
+    content = FeeItemManagementContent.Loaded(catalog.feeItems.map { row(it) }, isRefreshFailed = false),
     form = null,
     deletionCandidate = null,
     notice = null,
@@ -164,7 +162,7 @@ internal fun testFeeItems(
  * @param catalog 目前的主檔
  */
 internal fun FeeItemTester.openAddingForm(catalog: LookupCatalog = feeCatalog) {
-    send(FeeItemManagementIntent.AddButtonTapped) { copy(form = addingFeeItemForm(catalog)) }
+    send(FeeItemManagementIntent.AddTapped) { withAddForm(addingFeeItemForm(catalog)) }
 }
 
 /**
@@ -180,8 +178,8 @@ internal fun FeeItemTester.openEditingForm(
     catalog: LookupCatalog = feeCatalog,
 ) {
     edits.catalog = catalog
-    send(FeeItemManagementIntent.EditButtonTapped(base.name))
-    receive(EditCatalogReceived(base.name, readResult(catalog))) { copy(form = editingFeeItemForm(base, catalog)) }
+    send(FeeItemManagementIntent.EditTapped(base.name))
+    receive(EditCatalogReceived(base.name, readResult(catalog))) { withEditForm(editingFeeItemForm(base, catalog)) }
 }
 
 /**
@@ -189,14 +187,60 @@ internal fun FeeItemTester.openEditingForm(
  *
  * @param intent 要送出的意圖
  * @param change 由目前的表單算出預期的表單；不傳代表不變
- * @throws NullPointerException 沒有開啟中的表單時
+ * @throws IllegalStateException 沒有開啟中的表單時
  */
 internal fun FeeItemTester.sendToForm(
     intent: FeeItemManagementIntent,
     change: FeeItemForm.() -> FeeItemForm = { this },
 ) {
-    send(intent) { copy(form = form!!.change()) }
+    send(intent) { changingForm(change) }
 }
+
+/**
+ * 說明副作用回報的意圖與表單的變化
+ *
+ * @param intent 預期回報的意圖
+ * @param change 由目前的表單算出預期的表單
+ * @throws IllegalStateException 沒有開啟中的表單時
+ */
+internal fun FeeItemTester.receiveOnForm(
+    intent: FeeItemManagementIntent,
+    change: FeeItemForm.() -> FeeItemForm,
+) {
+    receive(intent) { changingForm(change) }
+}
+
+/**
+ * 開著新增表單的狀態
+ *
+ * @param form 表單的內容
+ * @return 其他內容不變的狀態
+ */
+internal fun FeeItemManagementState.withAddForm(form: FeeItemForm): FeeItemManagementState =
+    copy(form = FeeItemManagementForm.Add(form))
+
+/**
+ * 開著編輯表單的狀態
+ *
+ * @param form 表單的內容
+ * @return 其他內容不變的狀態
+ */
+internal fun FeeItemManagementState.withEditForm(form: FeeItemForm): FeeItemManagementState =
+    copy(form = FeeItemManagementForm.Edit(form))
+
+/**
+ * 修改開啟中的表單，維持是新增或編輯
+ *
+ * @param change 由目前的表單算出新的表單
+ * @return 換好表單的狀態
+ * @throws IllegalStateException 沒有開啟中的表單時
+ */
+internal fun FeeItemManagementState.changingForm(change: FeeItemForm.() -> FeeItemForm): FeeItemManagementState =
+    when (val current = form) {
+        is FeeItemManagementForm.Add -> withAddForm(current.form.change())
+        is FeeItemManagementForm.Edit -> withEditForm(current.form.change())
+        null -> error("沒有開啟中的表單")
+    }
 
 /**
  * 從指定狀態開始，其他行為和 [base] 相同

@@ -11,7 +11,7 @@ import Testing
 
 @testable import BuyLedger
 
-/// `AppSession` 的單元測試，涵蓋啟動後執行一次的工作、每日比對的時機與資料遷移狀態頁的模型
+/// `AppSession` 的單元測試，涵蓋啟動後執行一次的工作、回到前景的通知與資料遷移狀態頁的模型
 ///
 /// - Note: 等待的事一直沒有發生時不會停止等待，以時間上限讓測試失敗
 @MainActor
@@ -36,9 +36,8 @@ struct AppSessionTests {
         #expect(storeFactory.closeCount == 0)
     }
 
-    // spectra-scenario: shadow-dual-write / The app is closed after every use
-    /// 驗證主內容可以出現之後才先要求匯入再要求每日比對，接著以七天期限更新幣別，不受鎖定影響
-    @Test("主內容可以出現之後依序要求匯入、比對與更新幣別")
+    /// 驗證主內容可以出現之後才要求匯入的收尾，接著以七天期限更新幣別，不受鎖定影響
+    @Test("主內容可以出現之後依序要求匯入的收尾與更新幣別")
     func viewState_主內容可以出現_依序要求啟動工作() async {
         // Given
         let storeFactory = MockAppSessionStoreFactory(viewState: makeViewState(phase: .checking))
@@ -68,7 +67,7 @@ struct AppSessionTests {
         // Then
         #expect(requestsBeforeReady.isEmpty)
         #expect(eventsBeforeReady.isEmpty)
-        #expect(engine.requests == [.importLegacyStore, .compareStoresDaily])
+        #expect(engine.requests == [.cleanUpAfterLaunch])
         #expect(events.events == ["更新幣別 604800"])
         #expect(session.viewState.showsLockScreen)
     }
@@ -98,11 +97,11 @@ struct AppSessionTests {
         await ObservationTestSupport.wait { !session.viewState.showsLockScreen }
 
         // Then
-        #expect(engine.requests == [.importLegacyStore, .compareStoresDaily])
+        #expect(engine.requests == [.cleanUpAfterLaunch])
         #expect(events.events == ["更新幣別"])
     }
 
-    /// 驗證更新幣別失敗時主內容仍然可以使用，匯入與比對照常要求
+    /// 驗證更新幣別失敗時主內容仍然可以使用，匯入的收尾照常要求
     @Test("更新幣別失敗不影響主內容")
     func viewState_更新幣別失敗_主內容不受影響() async {
         // Given
@@ -123,15 +122,14 @@ struct AppSessionTests {
 
         // Then
         #expect(session.viewState == .sample)
-        #expect(engine.requests == [.importLegacyStore, .compareStoresDaily])
+        #expect(engine.requests == [.cleanUpAfterLaunch])
     }
 
-    // spectra-scenario: shadow-dual-write / The app stays open past midnight
-    /// 驗證主內容可以出現時，三種階段都先交給 Store，只有回到前景才接著通知共用模組，最後要求每日比對
+    /// 驗證三種階段都先交給 Store，只有回到前景才接著通知共用模組，遷移不會多出工作
     ///
     /// - Parameter scenePhase: 新的場景階段
-    @Test("主內容可以出現時，回到前景才要求每日比對", arguments: AppScenePhase.allCases)
-    func changeScenePhase_主內容可以出現_回到前景才要求比對(scenePhase: AppScenePhase) async {
+    @Test("回到前景才通知共用模組，不要求遷移工作", arguments: AppScenePhase.allCases)
+    func changeScenePhase_每一種階段_回到前景才通知共用模組(scenePhase: AppScenePhase) async {
         // Given
         let storeFactory = MockAppSessionStoreFactory()
         let engine = FakeMigrationService()
@@ -140,44 +138,35 @@ struct AppSessionTests {
         let session = makeSession(
             storeFactory,
             engine: engine,
-            notifyForeground: {
-                let intentCount = storeFactory.intents.count
-                events.append("回到前景：意圖 \(intentCount)、遷移工作 \(engine.requests.count)")
-            },
+            notifyForeground: { events.append("回到前景：意圖 \(storeFactory.intents.count)") },
             refreshCurrencies: { _ in refreshed.send() }
         )
         await refreshed.wait()
-        let startupCount = engine.requests.count
 
         // When
         session.changeScenePhase(to: scenePhase)
 
         // Then
-        let expected: [MigrationRequest] = scenePhase == .active ? [.compareStoresDaily] : []
-        #expect(Array(engine.requests.dropFirst(startupCount)) == expected)
-        #expect(
-            events.events == (
-                scenePhase == .active ? ["回到前景：意圖 2、遷移工作 \(startupCount)"] : []
-            )
-        )
+        #expect(engine.requests == [.cleanUpAfterLaunch])
+        #expect(events.events == (scenePhase == .active ? ["回到前景：意圖 2"] : []))
         #expect(
             storeFactory.intents == [.scenePhaseChanged(.inactive), .scenePhaseChanged(scenePhase)]
         )
     }
 
-    /// 驗證主內容還不能出現時，回到前景仍交給 Store 並通知共用模組，不要求比對
+    /// 驗證主內容還不能出現時，回到前景仍交給 Store 並通知共用模組，不要求遷移工作
     ///
     /// - Parameter phase: 啟動的階段
     @Test(
-        "主內容還不能出現時，回到前景不要求比對",
+        "主內容還不能出現時，回到前景仍通知共用模組",
         arguments: [
             .checking,
             .preparing,
-            .blocked(LaunchBlockViewState(block: LaunchBlock(reason: .stateFileUnavailable))),
+            .blocked(LaunchBlockViewState(block: LaunchBlock(reason: .stateFileUnwritable))),
             .storeUnavailable(PersistenceFailureViewState()),
         ] as [AppSessionViewState.Phase]
     )
-    func changeScenePhase_主內容不能出現_不要求比對(phase: AppSessionViewState.Phase) {
+    func changeScenePhase_主內容不能出現_仍通知共用模組(phase: AppSessionViewState.Phase) {
         // Given
         let storeFactory = MockAppSessionStoreFactory(viewState: makeViewState(phase: phase))
         let engine = FakeMigrationService()
@@ -218,9 +207,9 @@ struct AppSessionTests {
         )
     }
 
-    /// 驗證從阻擋畫面打開的狀態頁一開始就有同一個原因，重新檢查使用同一組遷移操作，天數以傳入的時間計算
-    @Test("狀態頁的模型帶著阻擋原因，使用同一組操作與時間")
-    func makeMigrationStatusModel_由阻擋畫面打開_帶著原因與相同的操作() async {
+    /// 驗證從阻擋畫面打開的狀態頁一開始就有同一個原因，重新檢查使用同一組遷移操作
+    @Test("狀態頁的模型帶著阻擋原因，使用同一組操作")
+    func makeMigrationStatusModel_由阻擋畫面打開_帶著原因與相同的操作() {
         // Given
         let reason = LaunchBlockReason.switchAborted(.backupFailed)
         let block = LaunchBlock(reason: reason)
@@ -235,16 +224,10 @@ struct AppSessionTests {
         let model = session.makeMigrationStatusModel(blockReason: reason)
         let initialReason = model.viewState.blockReason
         model.recheck()
-        let requestsAfterRecheck = engine.requests
-        let observation = Task { await model.observe() }
-        await ObservationTestSupport.wait { model.viewState.receivedAt != nil }
-        observation.cancel()
-        await observation.value
 
         // Then
         #expect(initialReason == reason)
-        #expect(requestsAfterRecheck == [.resolveBlock(.retry, reason: reason)])
-        #expect(model.viewState.receivedAt == TestEnvironment.fixedNow)
+        #expect(engine.requests == [.resolveBlock(.retry, reason: reason)])
         #expect(session.makeMigrationStatusModel().viewState.blockReason == nil)
     }
 }
@@ -295,8 +278,7 @@ private extension AppSessionTests {
                     return true
                 }
             ),
-            notifyForeground: notifyForeground,
-            now: { TestEnvironment.fixedNow }
+            notifyForeground: notifyForeground
         )
     }
 

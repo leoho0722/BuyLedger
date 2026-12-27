@@ -37,7 +37,10 @@ internal fun makeBindings(
         currencyCatalog = capabilities,
         backendAi = capabilities,
     ),
-    aiSummary = IosAiSummaryBindings(generator = capabilities),
+    aiSummary = IosAiSummaryBindings(
+        generator = capabilities,
+        userCredentials = TestSecureCredentialStorage(),
+    ),
     device = IosDeviceBindings(
         preferences = capabilities,
         biometrics = capabilities,
@@ -45,5 +48,6 @@ internal fun makeBindings(
         environmentEvents = capabilities,
         calendarReminders = capabilities,
         systemSettings = capabilities,
+        telemetry = capabilities,
     ),
 )

@@ -11,6 +11,7 @@ import com.leoho.buyledger.shared.data.PersistenceResult
 import com.leoho.buyledger.shared.presentation.FakeLedgerQuerySource
 import com.leoho.buyledger.shared.presentation.StoreFaultKind
 import com.leoho.buyledger.shared.presentation.lookups.FakeLookupEdits
+import com.leoho.buyledger.shared.presentation.lookups.LookupNotice
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -25,7 +26,11 @@ class FeeItemManagementStoreTest {
     private val lookups = FakeLedgerQuerySource<LookupCatalogReadResult>()
 
     /** 尚未讀取時的狀態 */
-    private val unloaded = loadedState(LookupCatalog()).copy(hasLoaded = false)
+    private val unloaded = loadedState(LookupCatalog()).copy(content = FeeItemManagementContent.Loading)
+
+    /** 讀到過 [feeCatalog]、最近一次讀取失敗的清單 */
+    private val refreshFailed =
+        FeeItemManagementContent.Loaded(feeCatalog.feeItems.map { row(it) }, isRefreshFailed = true)
 
     /** 送出開始的意圖後一直執行的副作用 */
     private val observing = setOf(FeeItemEffectKey.OBSERVE_CATALOG)
@@ -47,15 +52,12 @@ class FeeItemManagementStoreTest {
 
         // Then
         receive(CatalogReceived(readResult(catalog))) {
-            copy(
-                items = listOf(
-                    FeeItemRow("包材費", FeeCalculation.FIXED_AMOUNT, "30"),
-                    FeeItemRow("平台手續費", FeeCalculation.RATE, "0.05"),
-                    FeeItemRow("運費", FeeCalculation.FIXED_AMOUNT, "15"),
-                ),
-                hasLoaded = true,
-                catalog = catalog,
+            val rows = listOf(
+                FeeItemRow("包材費", FeeCalculation.FIXED_AMOUNT, "30"),
+                FeeItemRow("平台手續費", FeeCalculation.RATE, "0.05"),
+                FeeItemRow("運費", FeeCalculation.FIXED_AMOUNT, "15"),
             )
+            copy(content = FeeItemManagementContent.Loaded(rows, isRefreshFailed = false), catalog = catalog)
         }
     }
 
@@ -75,7 +77,7 @@ class FeeItemManagementStoreTest {
         send(Started)
 
         // Then
-        receive(CatalogReceived(readResult(LookupCatalog()))) { copy(hasLoaded = true) }
+        receive(CatalogReceived(readResult(LookupCatalog()))) { loadedState(LookupCatalog()) }
     }
 
     // spectra-scenario: lookup-management / The initial load failure stays above the list
@@ -94,7 +96,7 @@ class FeeItemManagementStoreTest {
         )
         lookups.succeed(failed)
         send(Started)
-        receive(CatalogReceived(failed)) { copy(hasLoadFailed = true) }
+        receive(CatalogReceived(failed)) { copy(content = FeeItemManagementContent.Failed) }
         expectFault(
             StoreFaultKind.LOAD_FAILED,
             detail = "RecordingReducer：OBSERVE_CATALOG，FEE_ITEM，DatabaseUnavailable",
@@ -110,7 +112,7 @@ class FeeItemManagementStoreTest {
         lookups.succeed(failed)
 
         // Then
-        receive(CatalogReceived(failed)) { copy(hasLoadFailed = true) }
+        receive(CatalogReceived(failed)) { copy(content = refreshFailed) }
         expectFault(StoreFaultKind.LOAD_FAILED)
     }
 
@@ -135,7 +137,7 @@ class FeeItemManagementStoreTest {
         lookups.fail()
 
         // Then
-        receive(CatalogLoadFailed) { copy(hasLoadFailed = true) }
+        receive(CatalogLoadFailed) { copy(content = refreshFailed) }
         expectFault(StoreFaultKind.LOAD_FAILED)
     }
 
@@ -154,11 +156,11 @@ class FeeItemManagementStoreTest {
     @Test
     fun send_要求刪除後取消_不寫入() = testFeeItems(edits) {
         // Given
-        send(FeeItemManagementIntent.DeleteButtonTapped("包材費")) { copy(deletionCandidate = "包材費") }
+        send(FeeItemManagementIntent.DeleteTapped("包材費")) { copy(deletionCandidate = "包材費") }
 
         // When
-        send(FeeItemManagementIntent.DeletionCancelled) { copy(deletionCandidate = null) }
-        send(FeeItemManagementIntent.DeletionConfirmed)
+        send(FeeItemManagementIntent.DeleteCancelled) { copy(deletionCandidate = null) }
+        send(FeeItemManagementIntent.DeleteConfirmed)
 
         // Then
         assertEquals(emptyList(), edits.calls)
@@ -168,13 +170,13 @@ class FeeItemManagementStoreTest {
     @Test
     fun send_確認刪除_寫入一次() = testFeeItems(edits) {
         // Given
-        send(FeeItemManagementIntent.DeleteButtonTapped("包材費")) { copy(deletionCandidate = "包材費") }
+        send(FeeItemManagementIntent.DeleteTapped("包材費")) { copy(deletionCandidate = "包材費") }
 
         // When
-        send(FeeItemManagementIntent.DeletionConfirmed) { copy(deletionCandidate = null) }
+        send(FeeItemManagementIntent.DeleteConfirmed) { copy(deletionCandidate = null) }
 
         // Then
-        receive(DeletionSucceeded)
+        receive(DeleteSucceeded)
         assertEquals(listOf(listOf<Any>("removeFeeItem", "包材費")), edits.calls)
     }
 
@@ -185,13 +187,13 @@ class FeeItemManagementStoreTest {
     fun send_刪除失敗_清單不變並通知() = testFeeItems(edits) {
         // Given
         edits.catalogResult = PersistenceResult.Failure(PersistenceFailure.DatabaseUnavailable)
-        send(FeeItemManagementIntent.DeleteButtonTapped("包材費")) { copy(deletionCandidate = "包材費") }
+        send(FeeItemManagementIntent.DeleteTapped("包材費")) { copy(deletionCandidate = "包材費") }
 
         // When
-        send(FeeItemManagementIntent.DeletionConfirmed) { copy(deletionCandidate = null) }
+        send(FeeItemManagementIntent.DeleteConfirmed) { copy(deletionCandidate = null) }
 
         // Then
-        receive(DeletionFailed) { copy(notice = FeeItemNotice.DELETE_FAILED) }
+        receive(DeleteFailed) { copy(notice = LookupNotice.DELETE_FAILED) }
         send(FeeItemManagementIntent.NoticeDismissed) { copy(notice = null) }
     }
 
@@ -200,62 +202,62 @@ class FeeItemManagementStoreTest {
     fun send_表單開著時刪除失敗_通知保留到表單關閉() = testFeeItems(edits) {
         // Given
         edits.catalogResult = PersistenceResult.Failure(PersistenceFailure.DatabaseUnavailable)
-        send(FeeItemManagementIntent.DeleteButtonTapped("包材費")) { copy(deletionCandidate = "包材費") }
-        send(FeeItemManagementIntent.DeletionConfirmed) { copy(deletionCandidate = null) }
+        send(FeeItemManagementIntent.DeleteTapped("包材費")) { copy(deletionCandidate = "包材費") }
+        send(FeeItemManagementIntent.DeleteConfirmed) { copy(deletionCandidate = null) }
         openAddingForm()
 
         // When
-        receive(DeletionFailed) { copy(notice = FeeItemNotice.DELETE_FAILED) }
+        receive(DeleteFailed) { copy(notice = LookupNotice.DELETE_FAILED) }
 
         // Then
-        send(FeeItemManagementIntent.CancelButtonTapped) { copy(form = null) }
+        send(FeeItemManagementIntent.CancelTapped) { copy(form = null) }
     }
 
     /** 驗證正在顯示的通知不被之後的失敗蓋掉 */
     @Test
     fun send_通知顯示中又失敗_保留原本那一則() = testFeeItems(
         edits = edits,
-        initial = loadedState().copy(notice = FeeItemNotice.CANNOT_OPEN),
+        initial = loadedState().copy(notice = LookupNotice.OPEN_FAILED),
     ) {
         // Given
         edits.catalogResult = PersistenceResult.Failure(PersistenceFailure.DatabaseUnavailable)
-        send(FeeItemManagementIntent.DeleteButtonTapped("包材費")) { copy(deletionCandidate = "包材費") }
+        send(FeeItemManagementIntent.DeleteTapped("包材費")) { copy(deletionCandidate = "包材費") }
 
         // When
-        send(FeeItemManagementIntent.DeletionConfirmed) { copy(deletionCandidate = null) }
+        send(FeeItemManagementIntent.DeleteConfirmed) { copy(deletionCandidate = null) }
 
         // Then
-        receive(DeletionFailed)
+        receive(DeleteFailed)
     }
 
     /** 驗證表單開著、通知還沒顯示時，之後的失敗也不蓋掉它 */
     @Test
     fun send_通知等待顯示時又失敗_保留原本那一則() = testFeeItems(
         edits = edits,
-        initial = loadedState().copy(notice = FeeItemNotice.CANNOT_OPEN),
+        initial = loadedState().copy(notice = LookupNotice.OPEN_FAILED),
     ) {
         // Given
         edits.catalogResult = PersistenceResult.Failure(PersistenceFailure.DatabaseUnavailable)
-        send(FeeItemManagementIntent.DeleteButtonTapped("包材費")) { copy(deletionCandidate = "包材費") }
-        send(FeeItemManagementIntent.DeletionConfirmed) { copy(deletionCandidate = null) }
+        send(FeeItemManagementIntent.DeleteTapped("包材費")) { copy(deletionCandidate = "包材費") }
+        send(FeeItemManagementIntent.DeleteConfirmed) { copy(deletionCandidate = null) }
 
         // When
         openAddingForm()
 
         // Then
-        receive(DeletionFailed)
+        receive(DeleteFailed)
     }
 
     /** 驗證刪除確認開著時不開啟表單、不讀取，也不換成另一個要刪除的項目 */
     @Test
     fun send_刪除確認開著時再操作_忽略() = testFeeItems(edits) {
         // Given
-        send(FeeItemManagementIntent.DeleteButtonTapped("包材費")) { copy(deletionCandidate = "包材費") }
+        send(FeeItemManagementIntent.DeleteTapped("包材費")) { copy(deletionCandidate = "包材費") }
 
         // When
-        send(FeeItemManagementIntent.AddButtonTapped)
-        send(FeeItemManagementIntent.EditButtonTapped("運費"))
-        send(FeeItemManagementIntent.DeleteButtonTapped("運費"))
+        send(FeeItemManagementIntent.AddTapped)
+        send(FeeItemManagementIntent.EditTapped("運費"))
+        send(FeeItemManagementIntent.DeleteTapped("運費"))
 
         // Then
         testScope.testScheduler.runCurrent()
@@ -269,9 +271,9 @@ class FeeItemManagementStoreTest {
         openAddingForm()
 
         // When
-        send(FeeItemManagementIntent.DeleteButtonTapped("包材費"))
-        send(FeeItemManagementIntent.AddButtonTapped)
-        send(FeeItemManagementIntent.EditButtonTapped("包材費"))
+        send(FeeItemManagementIntent.DeleteTapped("包材費"))
+        send(FeeItemManagementIntent.AddTapped)
+        send(FeeItemManagementIntent.EditTapped("包材費"))
 
         // Then
         testScope.testScheduler.runCurrent()

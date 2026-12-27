@@ -35,11 +35,6 @@ extension ParityFeeValue {
 
 extension ParityFeeValue {
 
-    /// App 使用的費用項目值
-    var feeItemValue: FeeItemValue {
-        FeeItemValue(feeItemName: feeItemName, value: value.value)
-    }
-
     /// 資料庫內的費用
     var persisted: PersistedFeeItemValue {
         PersistedFeeItemValue(feeItemName: feeItemName, value: value.value)

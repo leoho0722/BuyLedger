@@ -34,9 +34,9 @@ struct DashboardRecentOrderTests {
         )
     }
 
-    /// 驗證沒有商品的近期訂單顯示和訂單頁相同的替代文字
-    @Test("沒有商品的近期訂單顯示替代文字")
-    func rowContent_沒有商品_顯示和訂單頁相同的替代文字() {
+    /// 驗證沒有商品的近期訂單和訂單頁一樣沒有摘要，由訂單列顯示說明
+    @Test("沒有商品的近期訂單和訂單頁一樣沒有摘要")
+    func rowContent_沒有商品_和訂單頁一樣沒有摘要() {
         // Given
         let order = makeOrder(itemSummary: nil)
 
@@ -44,8 +44,8 @@ struct DashboardRecentOrderTests {
         let summary = order.rowContent.itemSummary
 
         // Then
-        #expect(summary == "未命名商品")
-        #expect(summary == OrderRowContent(LedgerOrder.fixture(id: "A1", items: [])).itemSummary)
+        #expect(summary == nil)
+        #expect(OrderRowContent(LedgerOrder.fixture(id: "A1", items: [])).itemSummary == nil)
     }
 }
 

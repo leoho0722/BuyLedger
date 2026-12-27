@@ -38,7 +38,7 @@ paths:
 
 ## 單一來源
 
-- **必須對齊的尺寸由單一來源推導，不各自寫死** (`BLListMetrics.dividerInset` 由 `avatarSize` 推導)：各自寫死會在一方改動時默默錯開。
+- **必須對齊的尺寸由單一來源推導，不各自寫死** (`OrderRowView.dividerInset` 由 `LKSize.avatarMd` 推導)：各自寫死會在一方改動時默默錯開。
 - **給畫面顯示的格式化寫成 `FormatStyle`，位置看它用到的型別與名稱**；DesignSystem 不用 Core 的樣式與存取子 (`LayerBoundaryTests` 守門)。
     - 只用到 Core 看得到的型別，名稱也不帶業務名詞：放 `Core/Formatters/`。
     - 用到 Feature 自己的型別，或名稱離不開業務名詞 (如 `GoalProgressFormatStyle`)：放該 Feature 的 `Presentation/Formatting/`。
@@ -50,7 +50,7 @@ paths:
     - token 沒內建的字重用 `BLTypographyStyle.<case>.font.weight(_:)` 組合。
     - 只有代表獨立具名層級的字重才新增 case；純強調用的組合 (`subheadline` 搭 `.semibold` 等) 不論出現幾次都留在呼叫端。
     - `.bold()` 與 `.weight(.bold)` 的 snapshot 光柵化結果不同，收斂時沿用原寫法，兩者不可互換。
-    - 隨元件尺寸等比縮放的字級 (`BLAvatar` 縮寫、`@ScaledMetric` 驅動的數字) 維持 `.font(.system(size:))`。
+    - 隨元件尺寸等比縮放的字級 (`@ScaledMetric` 驅動的數字) 維持 `.font(.system(size:))`。
 - **版面不以全 App 尺寸分類政策判定**：各功能依自身可用區域與環境調整 (閱讀寬度見下方)，不建立全域的 compact／regular 分類；根導覽的分頁列與側邊欄由原生 `TabView` 決定。
     - split view 的欄位可能回報與視窗不同的尺寸分類 (例如 content 欄的水平分類為 compact)，不以欄位的尺寸分類推導版面。
 - **閱讀寬度依容器選修飾**：`ScrollView`／`List`／`Form` 這類捲動容器用 `blReadableScrollContent(_:)` (以 `contentMargins` 限寬)，非捲動的內容區塊用 `blReadableContent(_:)`；不包整個 `NavigationSplitView` 或導覽列。
@@ -63,18 +63,16 @@ paths:
 
 - **系統色與語意色經 `Color+Semantic.swift` 的色盤成員取用，系統取色介面 (`Color(uiColor: .systemXxx)`) 只出現在該檔**：系統色是隨外觀、增強對比與 vibrancy 調整的動態色，不手抄十六進位值。
     - 成員宣告在 `extension ShapeStyle where Self == Color`：有型別脈絡 (`ShapeStyle` 泛型參數、`Color` 參數或回傳值、`[Color]` 字面值) 時寫前置點 `.blX`，沒有型別脈絡時 (如 `let color = Color.blAccent`) 才寫 `Color.blX`。
-    - 從原始分量建構色彩 (十六進位、RGB、色彩空間) 只允許 `Color+Semantic.swift` 與 `BLAvatar` (演算法漸層)。
+    - 從原始分量建構色彩 (十六進位、RGB、色彩空間) 只允許 `Color+Semantic.swift`。
     - 具名系統色 (強調色、綠、橘、紅、藍等) 不得直接取代色盤色，只有白、黑、透明例外。
 - **資訊性次要文字用 `LKColor.textSecondary` (`Shared/DesignSystem/` 的元件用 `.blSecondaryLabel`)，不用系統 `.secondary`**：系統 `secondaryLabel` 淺色對比低於本專案 4.5:1 的文字地板；section footer 也不豁免。
 - **不設全域 tint，`AccentColor` 資源維持空值**：全域 tint 會把整個 App 強制上色；自訂元件的強調色取 `.blAccent`。
 - **色彩不做亮暗分支，view 不為取色宣告 `@Environment(\.colorScheme)`**：唯一例外是 `BLCardShadow.swift` (深色需要不同陰影不透明度)。
-- **語意色依「疊在什麼底色上」選 `BLTone` 四軌**：
-    - `BLTone` 的軌道都是讀 asset catalog 具名資源的計算屬性，不收色盤參數 (外觀與 Increase Contrast 由系統依 trait 解析)。
-    - 文字疊在卡片、列背景或 `background` 淡底用 `onSurface`。
-    - 本身是圖形 (狀態點、進度填色、實心徽章底) 用 `indicator`；文字疊在 `indicator` 實心底上用 `onIndicator`。
-    - 色值定義在 asset catalog 的 `BLTone<Tone><Role>` (Any／Dark 各含 High Contrast 變體)，不在程式碼計算：程式碼表達不了 Increase Contrast。
-    - 具名色彩資源缺失時 SwiftUI 會靜默回退系統預設色：新增 Color Set 與引用它的程式碼同批合入，並逐一目視確認顏色。
-    - 旁有文字標籤的圖形 (如膠囊色點) 屬裝飾，豁免 3:1 並標 `.accessibilityHidden(true)`；3:1 只約束單獨承載意義的圖形。
+- **狀態、類別與名次的標記一律用 `LKBadge`，以 `LKBadgeTone` 選色，不自己配文字與底色**：六種色調的對比由 `ContrastComplianceTests` 把關。
+    - LeoKit 沒有公開標記的配色，測試照 `LKBadge` 的原始碼寫了一份：升級 LeoKit 時核對 `badgeColors(for:)`。
+    - LeoKit 與系統都沒有的顏色 (主卡漸層、熱力圖) 才定義成 asset catalog 的具名資源，熱力圖另含 High Contrast 變體，不在程式碼計算。
+    - 具名色彩資源缺失時 SwiftUI 會靜默回退系統預設色：新增 Color Set 與引用它的程式碼同批合入，並加進 `components_所有具名色彩資源_皆解析到資源而非系統預設色`。
+    - 旁有文字標籤的圖形 (如標記的圓點) 屬裝飾，豁免 3:1 且不朗讀；3:1 只約束單獨承載意義的圖形。
 - **訂單狀態色由 `OrderStatusStyle.tone(for:)` 統一映射到 `LKBadgeTone`**：依狀態的語意選色，畫面不自己選色。
     - 呼叫端不內嵌狀態到顏色的映射。
 - **資料型別帶語意色調與方向，不持有 `Color`，由畫面換算色彩**：如 `InsightsCostSegment.tone`、走勢方向 `BLTrend` (`init(delta:)` 依差值正負判定)；成功、危險、次要文字色等換算留在畫面的 Private Method。

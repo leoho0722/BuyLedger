@@ -25,9 +25,6 @@ struct MigrationTestLaunch: Sendable {
     /// 到目前為止每次更新後的狀態
     private let recordedStatuses: LockedValue<[MigrationStatus]>
 
-    /// 在 SwiftData 重做寫入的方式
-    private let writeBack = MigrationTestWriteBack()
-
     // MARK: - Init
 
     /// 啟動並做完主內容出現之前的準備
@@ -69,6 +66,11 @@ extension MigrationTestLaunch {
         changes(of: \.gate)
     }
 
+    /// 這次啟動使用的共用資料庫的訂單
+    var orders: SharedOrderTestAccess {
+        SharedOrderTestAccess(environment: operations.ledger.environment, makeUUID: { UUID() })
+    }
+
     /// 目前阻擋主內容的原因，沒有阻擋時為 `nil`
     var blockReason: LaunchBlockReason? {
         guard case .blocked(let block) = status.gate else {
@@ -91,68 +93,6 @@ extension MigrationTestLaunch {
         return status.mode
     }
 
-    /// 建立和正式程式相同的訂單操作，寫回的結果記在共用資料庫
-    ///
-    /// - Parameter database: SwiftData 的資料庫，可以換成會失敗的；之後的寫回都改用它
-    /// - Returns: 訂單操作
-    func makeOrderService(for database: any BuyLedgerDatabaseProtocol) -> OrderService {
-        let mirroring = makeMirroring(writingBackTo: database)
-        return SharedOrderTestAccess(
-            environment: operations.ledger.environment,
-            makeUUID: { UUID() },
-            writeRunner: mirroring.writeRunner,
-            requestPhotoRepair: mirroring.requestPhotoRepair
-        )
-        .service
-    }
-
-    /// 建立和正式程式相同的開團操作，寫回的結果記在共用資料庫
-    ///
-    /// - Parameter database: SwiftData 的資料庫；之後的寫回都改用它
-    /// - Returns: 開團操作
-    func makeCampaignService(for database: any BuyLedgerDatabaseProtocol) -> CampaignService {
-        SharedCampaignTestAccess(
-            environment: operations.ledger.environment,
-            writeRunner: makeMirroring(writingBackTo: database).writeRunner
-        )
-        .service
-    }
-
-    /// 建立和正式程式相同的主檔操作，寫回的結果記在共用資料庫
-    ///
-    /// - Parameter database: SwiftData 的資料庫；之後的寫回都改用它
-    /// - Returns: 主檔操作
-    func makeLookupService(for database: any BuyLedgerDatabaseProtocol) -> LookupService {
-        SharedLookupTestAccess(
-            environment: operations.ledger.environment,
-            writeRunner: makeMirroring(writingBackTo: database).writeRunner
-        )
-        .service
-    }
-
-    /// 重現以 SwiftData 為主的版本的一次存檔：只寫 SwiftData，成功後記下兩個資料庫可能不同
-    ///
-    /// - Parameters:
-    ///   - database: SwiftData 的資料庫
-    ///   - change: 改動訂單的操作
-    /// - Throws: `change` 丟出的錯誤，這時不留下疑點
-    func saveToLegacyStore(
-        _ database: any BuyLedgerDatabaseProtocol,
-        _ change: (OrderService) async throws -> Void
-    ) async throws {
-        try await change(.swiftData(database: database))
-        await operations.coordinator.markUnverified()
-    }
-
-    /// 記下一筆不改變任何資料庫的寫入，等它的重做結果處理完才返回
-    ///
-    /// - Parameter outcome: 在第二個資料庫重做的結果
-    func recordWrite(replaying outcome: MirroredWriteOutcome) async {
-        await KotlinReference(operations.ledger.environment.object.ledgerWriter())
-            .recordWrite(through: operations.coordinator, replaying: outcome)
-        await operations.coordinator.waitUntilIdle()
-    }
-
     /// 讀出共用資料庫的遷移狀態
     ///
     /// - Returns: 遷移狀態
@@ -167,8 +107,8 @@ extension MigrationTestLaunch {
     /// - Throws: 讀取失敗時丟出錯誤
     func sharedChecksum() async throws -> String? {
         let environment = operations.ledger.environment
-        return try await AlignmentTestSupport.sharedChecksum(
-            of: AlignmentTestSupport.takeSnapshot(of: environment),
+        return try await LedgerSnapshotTestSupport.sharedChecksum(
+            of: LedgerSnapshotTestSupport.takeSnapshot(of: environment),
             in: environment
         )
     }
@@ -184,19 +124,6 @@ extension MigrationTestLaunch {
 // MARK: - Private Method
 
 private extension MigrationTestLaunch {
-
-    /// 接上寫回後，建立三個 Service 共用的部分
-    ///
-    /// - Parameter database: 要寫回的 SwiftData 資料庫
-    /// - Returns: 三個 Service 共用的部分
-    func makeMirroring(writingBackTo database: any BuyLedgerDatabaseProtocol) -> LedgerMirroring {
-        writeBack.use(database, for: operations)
-        return LedgerMirroring(
-            coordinator: operations.coordinator,
-            requestComparison: {},
-            requestPhotoRepair: { _ in }
-        )
-    }
 
     /// 取出狀態裡一個內容的每次改變
     ///

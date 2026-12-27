@@ -232,6 +232,9 @@ public sealed interface OrderEditIntent {
     /** 關閉新增選項的表單；有輸入時先確認捨棄 */
     public data object AddOptionCancelled : OrderEditIntent
 
+    /** 不詢問就離開新增選項的表單並放棄輸入；寫入中的選項照常寫完，但不會選起它 */
+    public data object AddOptionLeft : OrderEditIntent
+
     /** 確認捨棄新增選項的輸入 */
     public data object AddOptionDiscardConfirmed : OrderEditIntent
 

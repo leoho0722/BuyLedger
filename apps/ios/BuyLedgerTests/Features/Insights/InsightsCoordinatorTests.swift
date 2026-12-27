@@ -20,7 +20,10 @@ struct InsightsCoordinatorTests {
     @Test("重複開啟只建立一個 Store，關閉後重新建立")
     func open_重複開啟與關閉_只在關閉後重新建立() {
         // Given
-        let coordinator = InsightsCoordinator(factories: stores.factories, navigate: { _ in })
+        let coordinator = InsightsCoordinator(
+            factory: stores.factories.insights,
+            navigate: { _ in }
+        )
         coordinator.open()
 
         // When
@@ -41,7 +44,7 @@ struct InsightsCoordinatorTests {
         // Given
         let destinations = DestinationLog()
         let coordinator = InsightsCoordinator(
-            factories: stores.factories,
+            factory: stores.factories.insights,
             navigate: { destinations.append($0) }
         )
         coordinator.open()

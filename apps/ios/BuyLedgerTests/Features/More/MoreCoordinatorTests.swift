@@ -165,8 +165,8 @@ struct MoreCoordinatorTests {
     @Test("客戶頁的目的地交給根 Coordinator，關閉前的也送達一次")
     func select_客戶頁離開時有等待中的輸出_送達一次() throws {
         // Given
-        let log = RequestLog()
-        let coordinator = makeCoordinator(log: log)
+        let destinations = DestinationLog()
+        let coordinator = makeCoordinator(destinations: destinations)
         coordinator.select(.customers)
         let store = try #require(stores.customers.stores.first)
         coordinator.receive(.customers(.navigate(.ordersOfCustomer(customerName: "Amy"))))
@@ -177,50 +177,12 @@ struct MoreCoordinatorTests {
 
         // Then
         #expect(
-            log.destinations.values == [
+            destinations.values == [
                 .ordersOfCustomer(customerName: "Amy"),
                 .ordersOfCustomer(customerName: "Bo"),
             ]
         )
         #expect(store.closeCount == 1)
-    }
-
-    // spectra-scenario: app-settings / A settings write reaches every screen
-    /// 驗證設定變更交給根層，離開設定頁前還沒取走的也送達一次
-    @Test("設定變更交給根層，離開前還沒取走的也送達一次")
-    func select_設定頁離開時有等待中的設定變更_送達一次() throws {
-        // Given
-        let log = RequestLog()
-        let coordinator = makeCoordinator(log: log)
-        coordinator.select(.settings)
-        let store = try #require(stores.settings.stores.first)
-        var english = SettingsSnapshot.default
-        english.language = .english
-        coordinator.receive(.settings(.preferencesChanged(.default)))
-        store.emit(.preferencesChanged(english))
-
-        // When
-        coordinator.select(.fx)
-
-        // Then
-        #expect(log.preferences == [.default, english])
-        #expect(store.closeCount == 1)
-    }
-}
-
-// MARK: - Nested Types
-
-private extension MoreCoordinatorTests {
-
-    /// 依順序記下交給根層的要求
-    @MainActor
-    final class RequestLog {
-
-        /// 依順序的目的地
-        let destinations = DestinationLog()
-
-        /// 依順序的偏好變更
-        var preferences: [SettingsSnapshot] = []
     }
 }
 
@@ -271,22 +233,22 @@ private extension MoreCoordinatorTests {
 
     /// 建立沒有開啟工具的 Coordinator
     ///
-    /// - Parameter log: 記下交給根層的要求
+    /// - Parameter destinations: 記下交給根 Coordinator 的目的地
     /// - Returns: 受測的 Coordinator
-    func makeCoordinator(log: RequestLog = RequestLog()) -> MoreCoordinator {
+    func makeCoordinator(
+        destinations: DestinationLog = DestinationLog()
+    ) -> MoreCoordinator {
         MoreCoordinator(
-            factories: stores.factories,
+            factories: stores.factories.more,
             appVersion: "2.9.1",
             legacyData: { .pendingImport },
             makeMigrationStatusModel: {
                 MigrationStatusModel(
                     viewState: MigrationStatusViewState(openedFrom: nil),
-                    migrationService: FakeMigrationService().service,
-                    now: { TestEnvironment.fixedNow }
+                    migrationService: FakeMigrationService().service
                 )
             },
-            navigate: { log.destinations.append($0) },
-            preferencesChanged: { log.preferences.append($0) }
+            navigate: { destinations.append($0) }
         )
     }
 }

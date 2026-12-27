@@ -118,12 +118,24 @@ extension MigrationColdBackup {
         }
 
         _ = try writeBackup(named: name)
-        let prefixes = MigrationBackupPurpose.allCases.map { "\($0.rawValue)-" }
-        let names = (try? backupNames(withPrefixes: prefixes)) ?? []  // 失敗可忽略，因為新備份已經寫好
+        let names = (try? replaceableBackupNames()) ?? []  // 失敗可忽略，因為新備份已經寫好
         // 剛寫好的那份一定保留 (裝置時間倒退時它不是最新的)，其他備份只再留最新一份
         for oldName in names.filter({ $0 != name }).dropFirst() {
             // 失敗可忽略，下次再刪
             try? FileManager.default.removeItem(at: directory.appending(path: oldName))
+        }
+    }
+
+    /// 刪掉原始備份以外的冷備份，原始備份一定保留
+    ///
+    /// - Throws: 讀不到備份資料夾時丟 `.directoryReadFailed`，刪不掉時丟 `.removalFailed`
+    func removeReplaceableBackups() throws(MigrationBackupError) {
+        for name in try replaceableBackupNames() {
+            do {
+                try FileManager.default.removeItem(at: directory.appending(path: name))
+            } catch {
+                throw .removalFailed(fileName: name, underlying: error as NSError)
+            }
         }
     }
 }
@@ -147,6 +159,14 @@ private extension MigrationColdBackup {
         } catch {
             throw .directoryReadFailed(underlying: error as NSError)
         }
+    }
+
+    /// 找出原始備份以外的正式備份，由新到舊排列
+    ///
+    /// - Returns: 目錄名
+    /// - Throws: 讀不到備份資料夾時丟 `.directoryReadFailed`
+    func replaceableBackupNames() throws(MigrationBackupError) -> [String] {
+        try backupNames(withPrefixes: MigrationBackupPurpose.allCases.map { "\($0.rawValue)-" })
     }
 
     /// 找出指定開頭的正式備份，依名稱上的時間由新到舊排列

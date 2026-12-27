@@ -5,6 +5,7 @@
 //  Created by Leo Ho on 2026/12/24.
 //
 
+import BuyLedgerShared
 import BuyLedgerSharedMigration
 import Foundation
 import SwiftData
@@ -12,7 +13,7 @@ import Testing
 
 @testable import BuyLedger
 
-/// 匯入、中斷後重做與重新檢查的單元測試，使用真正的共用資料庫、狀態檔與冷備份
+/// 啟動時的匯入、中斷後重做與使用者重試的單元測試，使用真正的共用資料庫、狀態檔與冷備份
 struct MigrationImportFlowTests {
 
     // spectra-scenario: legacy-store-import / A new device
@@ -22,7 +23,7 @@ struct MigrationImportFlowTests {
     ///
     /// - Throws: 建立裝置、讀取狀態或刪除目錄失敗時丟出錯誤
     @Test
-    func perform_全新裝置匯入_先備份再完成匯入() async throws {
+    func perform_全新裝置_先備份再匯入並切換() async throws {
         // Given
         let device = try MigrationTestDevice(
             inserting: [
@@ -31,18 +32,18 @@ struct MigrationImportFlowTests {
                 MigrationTestDevice.makeOrderRecord(id: "A0002", currency: .jpy),
             ]
         )
-        let launch = await device.launch(device.makeAssembly())
 
         // When
-        let mode = await launch.perform(.importLegacyStore)
+        let launch = await device.launch(device.makeAssembly())
+        let mode = await launch.perform(.refreshReport)
 
         // Then
-        let status = try #require(await launch.operations.ledger.status())
-        #expect(launch.modes == [.notImported, .importing, .imported])
-        #expect(mode == .imported)
+        let status = try await launch.sharedStatus()
+        let launchTime = EpochMilliseconds(MigrationTestDevice.launchTime)
+        #expect(launch.modes == [.notImported, .importing, .sharedPrimary])
+        #expect(mode == .sharedPrimary)
         #expect(launch.status.report?.ledger.status == status)
-        #expect(status.importCompletedAt == EpochMilliseconds(MigrationTestDevice.launchTime))
-        #expect(status.shadow.startedAt == EpochMilliseconds(MigrationTestDevice.launchTime))
+        #expect(status.importCompletedAt == launchTime)
         #expect(status.lastImportOutcome == .completed)
         #expect(status.recordCounts[.order] == 2)
         #expect(status.recordCounts[.category] == 1)
@@ -52,9 +53,14 @@ struct MigrationImportFlowTests {
         #expect(
             device.stateAccess == .established(
                 MigrationState(
-                    primaryStore: .swiftData,
-                    writerBuild: "2.7.0 (1)",
-                    hasUnlandedSharedData: false
+                    primaryStore: .shared,
+                    writerBuild: MigrationTestDevice.appVersion,
+                    hasUnlandedSharedData: true,
+                    switchedAt: launchTime,
+                    retirement: LegacyStoreRetirement(
+                        stoppedAt: launchTime,
+                        dataThrough: launchTime
+                    )
                 )
             )
         )
@@ -62,30 +68,30 @@ struct MigrationImportFlowTests {
         try device.remove()
     }
 
-    /// 驗證資料只在記憶體時略過冷備份，仍然完成匯入
+    /// 驗證資料只在記憶體時略過冷備份，仍然匯入並切換
     ///
     /// - Throws: 建立裝置或刪除目錄失敗時丟出錯誤
     @Test
-    func perform_資料只在記憶體_略過備份並完成匯入() async throws {
+    func perform_資料只在記憶體_略過備份並匯入() async throws {
         // Given
         let device = try MigrationTestDevice(
             inserting: [MigrationTestDevice.makeOrderRecord()],
             isStoredInMemoryOnly: true
         )
-        let launch = await device.launch(device.makeAssembly(availableCapacity: nil))
 
         // When
-        let mode = await launch.perform(.importLegacyStore)
+        let launch = await device.launch(device.makeAssembly(availableCapacity: nil))
 
         // Then
-        #expect(mode == .imported)
+        #expect(launch.preparedMode == .sharedPrimary)
+        #expect(device.summaries.map(\.outcome) == [.completed])
         #expect(try device.entryNames(in: device.locations.backupsDirectory).isEmpty)
         try await launch.terminate()
         try device.remove()
     }
 
     // spectra-scenario: legacy-store-import / The app is terminated during the import
-    /// 驗證照片放好之後才中斷的匯入重新做完，照片檔不重寫，也不算一次失敗
+    /// 驗證照片放好之後才中斷的匯入在下次啟動重新做完，照片檔不重寫，也不算一次失敗
     ///
     /// - Throws: 建立裝置、使用共用資料庫、讀寫檔案或刪除目錄失敗時丟出錯誤
     @Test
@@ -98,57 +104,56 @@ struct MigrationImportFlowTests {
         try await interruptImport(on: device, afterStoring: [photo, Data([9])])
         let photoURLs = try makePhotosOld(on: device)
         try #require(photoURLs.count == 2)
+        let failureCount = try device.sharedMeta("importConsecutiveFailures")
+        let outcome = try device.sharedMeta("importLastOutcome")
 
         // When
         let launch = await device.launch(device.makeAssembly())
-        let statusBeforeImport = try #require(await launch.operations.ledger.status())
-        let mode = await launch.perform(.importLegacyStore)
 
         // Then
-        #expect(launch.preparedMode == .notImported)
-        #expect(statusBeforeImport.consecutiveImportFailures == 0)
-        #expect(statusBeforeImport.lastImportOutcome == nil)
-        #expect(mode == .imported)
+        #expect(failureCount == nil)
+        #expect(outcome == nil)
+        #expect(launch.preparedMode == .sharedPrimary)
+        #expect(device.summaries.map(\.outcome) == [.completed])
         // 重做期間不清理照片，沒有訂單使用的那一張也還在
         #expect(try photoURLs.map { try modificationDate(of: $0) } == [oldDate, oldDate])
         try await launch.terminate()
         try device.remove()
     }
 
-    /// 驗證匯入完成之後的啟動會清掉沒有訂單使用的舊照片檔，使用中的照片檔不動
+    /// 驗證主內容出現之後會清掉沒有訂單使用的舊照片檔，使用中的照片檔不動
     ///
     /// - Throws: 建立裝置、使用共用資料庫、讀寫檔案或刪除目錄失敗時丟出錯誤
     @Test
-    func perform_匯入完成後的啟動_清掉沒有使用的舊照片() async throws {
+    func perform_切換完成後的啟動_清掉沒有使用的舊照片() async throws {
         // Given
         let photo = Data([1, 2, 3])
         let device = try MigrationTestDevice(
             inserting: [MigrationTestDevice.makeOrderRecord(photos: [photo])]
         )
         try await interruptImport(on: device, afterStoring: [photo, Data([9])])
-        let firstLaunch = await device.launch(device.makeAssembly())
-        #expect(await firstLaunch.perform(.importLegacyStore) == .imported)
-        try await firstLaunch.terminate()
-        _ = try makePhotosOld(on: device)
+        try await device.switchToSharedStore(at: MigrationTestDevice.launchTime)
+        let photoCount = try makePhotosOld(on: device).count
 
         // When
-        let secondLaunch = await device.launch(device.makeAssembly())
-        let mode = await secondLaunch.perform(.importLegacyStore)
+        let launch = await device.launch(device.makeAssembly())
+        let mode = await launch.perform(.cleanUpAfterLaunch)
 
         // Then
-        #expect(mode == .imported)
+        #expect(photoCount == 2)
+        #expect(mode == .sharedPrimary)
         #expect(try device.entryNames(in: device.locations.photosDirectory) == [photo.sha256])
-        try await secondLaunch.terminate()
+        try await launch.terminate()
         try device.remove()
     }
 
     // spectra-scenario: legacy-store-import / Three failures in a row
     // spectra-scenario: migration-diagnostics / Re-checking after three failures
-    /// 驗證連續失敗三次後不再自動匯入，修正資料並重新檢查後完成
+    /// 驗證連續失敗三次後啟動不再自動匯入，修正資料並重試後完成匯入與切換
     ///
     /// - Throws: 建立裝置、修改資料或刪除目錄失敗時丟出錯誤
     @Test
-    func perform_連續失敗三次_重新檢查才再匯入() async throws {
+    func perform_連續失敗三次_使用者重試才再匯入() async throws {
         // Given
         let device = try MigrationTestDevice(
             inserting: [CategoryRecord(name: "Snacks"), CategoryRecord(name: "Snacks")]
@@ -156,101 +161,102 @@ struct MigrationImportFlowTests {
         var modes: [MigrationMode] = []
         for _ in 1...3 {
             let launch = await device.launch(device.makeAssembly())
-            modes.append(await launch.perform(.importLegacyStore))
+            modes.append(launch.preparedMode)
             try await launch.terminate()
         }
-        let database = LegacyDatabaseSpy(device.makeDatabase())
-        let launch = await device.launch(device.makeAssembly(database: database))
+        let launch = await device.launch(device.makeAssembly())
+        let automaticSummaryCount = device.summaries.count
 
         // When
-        let automaticMode = await launch.perform(.importLegacyStore)
-        let automaticReadCount = database.readCount
         try removeOneCategory(from: device.container)
-        let recheckedMode = await launch.perform(.recheck)
+        let retriedMode = await launch.perform(
+            .resolveBlock(.retry, reason: .switchAborted(.repeatedFailures))
+        )
 
         // Then
-        let status = try #require(await launch.operations.ledger.status())
-        #expect(modes == [.notImported, .notImported, .needsAttention(.repeatedFailures)])
+        #expect(
+            modes == [
+                .needsAttention(.switchAborted),
+                .needsAttention(.switchAborted),
+                .needsAttention(.repeatedFailures),
+            ]
+        )
         #expect(launch.preparedMode == .needsAttention(.repeatedFailures))
-        #expect(automaticMode == .needsAttention(.repeatedFailures))
-        #expect(automaticReadCount == 0)
-        #expect(recheckedMode == .imported)
-        #expect(status.consecutiveImportFailures == 0)
+        #expect(automaticSummaryCount == 3)
+        #expect(launch.modes.contains(.importing))
+        #expect(device.summaries.last?.outcome == .completed)
+        #expect(retriedMode == .sharedPrimary)
+        #expect(try await launch.sharedStatus().consecutiveImportFailures == 0)
         try await launch.terminate()
         try device.remove()
     }
 
-    /// 驗證重新檢查時資料仍有問題，失敗次數從零開始重新計算
+    /// 驗證重試時資料仍有問題，失敗次數接著累計，不從零開始
     ///
     /// - Throws: 建立裝置或刪除目錄失敗時丟出錯誤
     @Test
-    func perform_重新檢查仍然失敗_失敗次數重新計算() async throws {
+    func perform_重試仍然失敗_失敗次數接著累計() async throws {
         // Given
         let device = try MigrationTestDevice(
             inserting: [CategoryRecord(name: "Snacks"), CategoryRecord(name: "Snacks")]
         )
-        let launch = await device.launch(device.makeAssembly())
-        for _ in 1...3 {
-            _ = await launch.perform(.importLegacyStore)
+        for _ in 1...2 {
+            try await device.launch(device.makeAssembly()).terminate()
         }
+        let launch = await device.launch(device.makeAssembly())
 
         // When
-        let mode = await launch.perform(.recheck)
+        let mode = await launch.perform(
+            .resolveBlock(.retry, reason: .switchAborted(.repeatedFailures))
+        )
 
         // Then
-        let status = try #require(await launch.operations.ledger.status())
-        #expect(mode == .notImported)
-        #expect(status.consecutiveImportFailures == 1)
+        let status = try await launch.sharedStatus()
+        #expect(launch.preparedMode == .needsAttention(.repeatedFailures))
+        #expect(mode == .needsAttention(.repeatedFailures))
+        #expect(status.consecutiveImportFailures == 4)
         #expect(status.lastImportOutcome == .anomaliesFound)
         try await launch.terminate()
         try device.remove()
     }
 
     // spectra-scenario: legacy-store-import / Repeated interruptions stop automatic retries
-    /// 驗證連續五次匯入沒有結束就中斷後不再自動匯入，重新檢查後完成並清除次數
+    /// 驗證連續五次匯入沒有結束就中斷後啟動不再自動匯入，使用者重試後完成並清除次數
     ///
     /// - Throws: 建立裝置、寫入狀態檔或刪除目錄失敗時丟出錯誤
     @Test
-    func perform_連續五次匯入中斷_重新檢查才再匯入() async throws {
+    func perform_連續五次匯入中斷_使用者重試才再匯入() async throws {
         // Given
         let device = try MigrationTestDevice(inserting: [MigrationTestDevice.makeOrderRecord()])
-        var modes: [MigrationMode] = []
+        let store = MigrationStateStore(
+            directory: device.locations.rootDirectory,
+            writerBuild: MigrationTestDevice.appVersion
+        )
+        try store.establish(from: .missing)
         for _ in 1...5 {
-            let launch = await device.launch(device.makeAssembly())
-            modes.append(launch.preparedMode)
-            // 只記下開始就結束這次啟動，等同匯入中途被終止
-            try launch.operations.stateStore.recordImportStart()
-            try await launch.terminate()
+            // 只記下開始，等同匯入中途被終止
+            try store.recordImportStart()
         }
-        let database = LegacyDatabaseSpy(device.makeDatabase())
-        let launch = await device.launch(device.makeAssembly(database: database))
+        let launch = await device.launch(device.makeAssembly())
+        let automaticSummaryCount = device.allSummaries.count
 
         // When
-        let automaticMode = await launch.perform(.importLegacyStore)
-        let automaticReadCount = database.readCount
-        let recheckedMode = await launch.perform(.recheck)
+        let retriedMode = await launch.perform(
+            .resolveBlock(.retry, reason: .switchAborted(.repeatedInterruptions))
+        )
 
         // Then
-        #expect(modes.allSatisfy { $0 == .notImported })
         #expect(launch.preparedMode == .needsAttention(.repeatedInterruptions))
-        #expect(automaticMode == .needsAttention(.repeatedInterruptions))
-        #expect(automaticReadCount == 0)
-        #expect(recheckedMode == .imported)
-        #expect(
-            device.stateAccess == .established(
-                MigrationState(
-                    primaryStore: .swiftData,
-                    writerBuild: "2.7.0 (1)",
-                    hasUnlandedSharedData: false
-                )
-            )
-        )
+        #expect(automaticSummaryCount == 0)
+        #expect(device.summaries.map(\.outcome) == [.completed])
+        #expect(retriedMode == .sharedPrimary)
+        #expect(device.state?.unfinishedImportCount == 0)
         try await launch.terminate()
         try device.remove()
     }
 
     // spectra-scenario: legacy-store-import / Repeated interruptions stop automatic retries
-    /// 驗證讀取 SwiftData 時，狀態檔已經計入這次匯入，結束後移除
+    /// 驗證讀取 SwiftData 時，狀態檔已經計入這次匯入，切換之後移除
     ///
     /// - Throws: 建立裝置或刪除目錄失敗時丟出錯誤
     @Test
@@ -258,25 +264,22 @@ struct MigrationImportFlowTests {
         // Given
         let device = try MigrationTestDevice(inserting: [MigrationTestDevice.makeOrderRecord()])
         let accessDuringImport = LockedValue<MigrationStateStore.Access?>(nil)
-        let database = LegacyDatabaseSpy(device.makeDatabase()) {
-            accessDuringImport.setValue(device.stateAccess)
-        }
-        let launch = await device.launch(device.makeAssembly(database: database))
-        let idleState = MigrationState(
-            primaryStore: .swiftData,
-            writerBuild: "2.7.0 (1)",
-            hasUnlandedSharedData: false
+        let database = LegacyDatabaseSpy(
+            device.makeDatabase(),
+            afterRead: {
+                accessDuringImport.setValue(device.stateAccess)
+            }
         )
 
         // When
-        let mode = await launch.perform(.importLegacyStore)
+        let launch = await device.launch(device.makeAssembly(database: database))
 
         // Then
         var importingState = idleState
         importingState.unfinishedImportCount = 1
-        #expect(mode == .imported)
+        #expect(launch.preparedMode == .sharedPrimary)
         #expect(accessDuringImport.value == .established(importingState))
-        #expect(device.stateAccess == .established(idleState))
+        #expect(device.state?.unfinishedImportCount == 0)
         try await launch.terminate()
         try device.remove()
     }
@@ -291,34 +294,24 @@ struct MigrationImportFlowTests {
         let device = try MigrationTestDevice(
             inserting: [CategoryRecord(name: "Snacks"), CategoryRecord(name: "Snacks")]
         )
-        let launch = await device.launch(device.makeAssembly())
 
         // When
-        let mode = await launch.perform(.importLegacyStore)
+        let launch = await device.launch(device.makeAssembly())
 
         // Then
-        let status = try #require(await launch.operations.ledger.status())
-        #expect(mode == .notImported)
-        #expect(status.consecutiveImportFailures == 1)
-        #expect(
-            device.stateAccess == .established(
-                MigrationState(
-                    primaryStore: .swiftData,
-                    writerBuild: "2.7.0 (1)",
-                    hasUnlandedSharedData: false
-                )
-            )
-        )
+        #expect(launch.blockReason == .switchAborted(.switchAborted))
+        #expect(try await launch.sharedStatus().consecutiveImportFailures == 1)
+        #expect(device.stateAccess == .established(idleState))
         try await launch.terminate()
         try device.remove()
     }
 
     // spectra-scenario: legacy-store-import / The backup is interrupted
-    /// 驗證上次寫到一半的冷備份在匯入前刪掉，另外寫出完整的原始備份
+    /// 驗證上次寫到一半的冷備份不當成完整的備份，匯入之前刪掉
     ///
     /// - Throws: 建立裝置、建立目錄或刪除目錄失敗時丟出錯誤
     @Test
-    func perform_有寫到一半的冷備份_刪掉後重新備份() async throws {
+    func perform_有寫到一半的冷備份_重新備份並刪掉() async throws {
         // Given
         let device = try MigrationTestDevice(inserting: [MigrationTestDevice.makeOrderRecord()])
         let unfinishedURL = device.locations.backupsDirectory.appending(path: ".partial-1")
@@ -326,84 +319,32 @@ struct MigrationImportFlowTests {
             at: unfinishedURL,
             withIntermediateDirectories: true
         )
+
+        // When
         let launch = await device.launch(device.makeAssembly())
 
-        // When
-        let mode = await launch.perform(.importLegacyStore)
-
         // Then
-        #expect(mode == .imported)
-        #expect(!FileManager.default.fileExists(atPath: unfinishedURL.path))
-        let backups = try device.entryNames(in: device.locations.backupsDirectory)
-        #expect(backups == ["original-20261224T093015123Z"])
-        try await launch.terminate()
-        try device.remove()
-    }
-
-    // spectra-scenario: legacy-store-import / Saving during an import
-    /// 驗證正在寫冷備份時存檔，不等匯入就返回，這筆訂單也在匯入的內容裡
-    ///
-    /// - Throws: 建立裝置、存檔、讀取狀態或刪除目錄失敗時丟出錯誤
-    @Test(.timeLimit(.hangLimit))
-    func perform_正在寫冷備份時存檔_不等匯入就返回() async throws {
-        // Given
-        let device = try MigrationTestDevice(inserting: [MigrationTestDevice.makeOrderRecord()])
-        let backupStarted = Signal()
-        let hasSaved = LockedValue(false)
-        let hadSavedDuringBackup = LockedValue(false)
-        let storeFile = try makeStoreFile(on: device) {
-            backupStarted.send()
-            hadSavedDuringBackup.setValue(BoundedPolling.blockThread { hasSaved.value })
-        }
-        let launch = await MigrationTestLaunch(
-            device.makeAssembly().makeOperations().replacing(storeFile: storeFile)
+        #expect(launch.preparedMode == .sharedPrimary)
+        #expect(
+            try device.entryNames(in: device.locations.backupsDirectory)
+                == ["original-20261224T093015123Z"]
         )
-
-        // When
-        async let mode = launch.perform(.importLegacyStore)
-        await backupStarted.wait()
-        try await launch.saveToLegacyStore(device.makeDatabase()) { orders in
-            try await orders.createOrder(.fixture(id: "A0002"))
-        }
-        hasSaved.setValue(true)
-
-        // Then
-        #expect(await mode == .imported)
-        #expect(hadSavedDuringBackup.value)
-        #expect(try await launch.sharedStatus().recordCounts[.order] == 2)
+        #expect(!FileManager.default.fileExists(atPath: unfinishedURL.path))
         try await launch.terminate()
         try device.remove()
     }
 }
 
-// MARK: - Private Method
+// MARK: - Computed Properties
 
 private extension MigrationImportFlowTests {
 
-    /// 建立在驗證備份時先執行指定操作的資料庫檔案
-    ///
-    /// - Parameters:
-    ///   - device: 要備份的裝置
-    ///   - action: 備份寫好、驗證之前執行的操作
-    /// - Returns: 資料庫檔案
-    /// - Throws: 裝置的資料只在記憶體時由 `#require` 丟出
-    func makeStoreFile(
-        on device: MigrationTestDevice,
-        beforeVerifying action: @escaping @Sendable () -> Void
-    ) throws -> LegacyStoreFile {
-        let url = try #require(device.container.configurations.first?.url)
-        return LegacyStoreFile(
-            url: url,
-            backup: MigrationColdBackup(
-                storeURL: url,
-                directory: device.locations.backupsDirectory,
-                now: { MigrationTestDevice.launchTime },
-                checkIntegrity: { _ in
-                    action()
-                    return true
-                }
-            ),
-            readAvailableCapacity: { _ in 1_000_000_000 }
+    /// 還沒切換、沒有匯入正在進行時的狀態檔
+    var idleState: MigrationState {
+        MigrationState(
+            primaryStore: .swiftData,
+            writerBuild: MigrationTestDevice.appVersion,
+            hasUnlandedSharedData: false
         )
     }
 
@@ -411,6 +352,11 @@ private extension MigrationImportFlowTests {
     var oldDate: Date {
         Date(timeIntervalSince1970: 1_797_413_415)
     }
+}
+
+// MARK: - Private Method
+
+private extension MigrationImportFlowTests {
 
     /// 在另一次啟動開始匯入，放好照片之後、寫入帳本之前結束
     ///
@@ -422,8 +368,9 @@ private extension MigrationImportFlowTests {
         on device: MigrationTestDevice,
         afterStoring photos: [Data]
     ) async throws {
-        let launch = await device.launch(device.makeAssembly())
-        let session = launch.operations.ledger.makeImportSession()
+        let operations = device.makeAssembly().makeOperations()
+        await operations.preparer.establishState(from: .missing)
+        let session = operations.ledger.makeImportSession()
         let snapshot = try LegacyLedgerSnapshot(context: ModelContext(device.container))
         let converter = LegacyRecordConverter()
         let orders = try snapshot.orders.map { try converter.convert($0, itemID: \.id) }
@@ -440,7 +387,7 @@ private extension MigrationImportFlowTests {
             )
             #expect(outcome == nil)
         }
-        try await launch.terminate()
+        try await operations.ledger.environment.object.close()
     }
 
     /// 把已放好的照片檔的修改時間改到清理期限之前

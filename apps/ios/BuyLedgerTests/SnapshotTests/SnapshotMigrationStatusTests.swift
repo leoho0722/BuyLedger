@@ -11,22 +11,17 @@ import Testing
 
 @testable import BuyLedger
 
-/// `MigrationStatusView` 的快照測試，涵蓋各種狀態、統計與讀不到共用資料庫時的淺色與深色外觀
+/// `MigrationStatusView` 的快照測試，涵蓋各種狀態、讀不到共用資料庫與移開保留的共用資料庫的淺色與深色外觀
 @MainActor
 struct SnapshotMigrationStatusTests {
 
-    // spectra-scenario: migration-diagnostics / Before any import
-    // spectra-scenario: migration-diagnostics / Viewing the shadow period
-    // spectra-scenario: migration-diagnostics / A landing that removed records
-    // spectra-scenario: migration-diagnostics / After a clean switch
-    // spectra-scenario: migration-diagnostics / A photo is missing from both stores
-    // spectra-scenario: migration-diagnostics / An aborted switch
-    // spectra-scenario: migration-diagnostics / SwiftData cannot be opened after the switch
+    // spectra-scenario: migration-diagnostics / A legacy store waiting for import
+    // spectra-scenario: migration-diagnostics / After the retirement
     /// 驗證狀態頁在每一種狀態與外觀下的內容，畫面符合基準圖
     ///
     /// - Note: 使用內容固定的模型，畫面不會送出任何 Service 呼叫
-    /// - Note: 時區固定為 UTC，完成時間不受執行環境影響
-    /// - Note: 高度加到 1800 或 3000 露出全部列
+    /// - Note: 時區固定為 UTC，時間與日期不受執行環境影響
+    /// - Note: 高度加到 1800 露出全部列
     /// - Parameters:
     ///   - example: 要拍攝的狀態
     ///   - style: 淺色或深色外觀
@@ -44,7 +39,7 @@ struct SnapshotMigrationStatusTests {
         }
             .environment(\.locale, AppLanguage.traditionalChinese.locale)
             .environment(\.timeZone, .gmt)
-            .frame(width: 393, height: example.height)
+            .frame(width: 393, height: 1_800)
 
         // Then
         assertSnapshot(
@@ -54,13 +49,14 @@ struct SnapshotMigrationStatusTests {
         )
     }
 
-    /// 驗證英文在最大輔助字級時，整個狀態頁的狀態、統計、筆數與問題清單完整換行
+    /// 驗證英文在最大輔助字級時，需要處理與切換之後的整個狀態頁完整換行
     ///
     /// - Note: 高度加到 7000 露出全部列
-    @Test
-    func migrationStatusView_英文最大字級_內容完整換行() {
+    /// - Parameter example: 要拍攝的狀態
+    @Test(arguments: [Example.needsAttention, .switchedWithMovedAsideLedgers])
+    func migrationStatusView_英文最大字級_內容完整換行(example: Example) {
         // Given
-        let viewState = Example.needsAttention.viewState
+        let viewState = example.viewState
 
         // When
         let view = NavigationStack {
@@ -74,7 +70,8 @@ struct SnapshotMigrationStatusTests {
         // Then
         assertSnapshot(
             of: view,
-            as: .image(traits: UITraitCollection(userInterfaceStyle: .light))
+            as: .image(traits: UITraitCollection(userInterfaceStyle: .light)),
+            named: example.rawValue
         )
     }
 
@@ -104,26 +101,22 @@ struct SnapshotMigrationStatusTests {
 
     /// 驗證英文在最大輔助字級時，較長的統計內容完整換行
     @Test func migrationStatisticRow_英文最大字級_內容完整換行() {
-        // Given
-        let locale = AppLanguage.english.locale
-        let outcome = AppLanguage.resolve(ComparisonOutcome.resultMismatched.title, locale: locale)
-
         // When
         let view = List {
             MigrationStatisticRow(
-                title: "settings.migration.label.lastComparisonResult",
-                value: outcome
-            )
-            MigrationStatisticRow(
-                title: "settings.migration.label.lastComparisonTime",
+                title: "settings.migration.label.completionTime",
                 value: "2027/01/08 09:30:15"
             )
             MigrationStatisticRow(
-                title: "settings.migration.label.alignmentBackup",
-                value: "landing-20261225T093015123Z"
+                title: "settings.migration.label.retirementTime",
+                value: "2027/01/08 09:30:15"
+            )
+            MigrationStatisticRow(
+                title: "settings.migration.label.dataThrough",
+                value: "September 28, 2027"
             )
         }
-            .environment(\.locale, locale)
+            .environment(\.locale, AppLanguage.english.locale)
             .dynamicTypeSize(.accessibility5)
             .frame(width: 393, height: 1_200)
 
@@ -148,15 +141,6 @@ extension SnapshotMigrationStatusTests {
         /// 正在匯入
         case importing
 
-        /// 匯入完成，沒有問題
-        case imported
-
-        /// 雙重儲存進行 15 天，比對都相同
-        case shadowing
-
-        /// 寫回時刪除過紀錄，之後的比對有不同
-        case aligned
-
         /// 連續失敗後需要處理，並列出問題
         case needsAttention
 
@@ -166,29 +150,14 @@ extension SnapshotMigrationStatusTests {
         /// 沒有切換到共用資料庫，需要處理
         case switchAborted
 
-        /// 已經切換，每次寫入都寫回
+        /// 已經切換到共用資料庫，舊資料也停止更新
         case switched
 
-        /// 已經切換，有訂單的照片在兩邊都找不到
-        case photosMissing
+        /// 切換之後，還有移開保留的共用資料庫
+        case switchedWithMovedAsideLedgers
 
-        /// 已經切換，對齊失敗而停止寫回
-        case writeBackStopped
-
-        /// 已經切換，SwiftData 打不開
-        case writeBackUnavailable
-
-        /// 露出全部列需要的高度
-        var height: CGFloat {
-            switch self {
-            case .shadowing, .aligned, .switchAborted, .switched, .photosMissing,
-                 .writeBackStopped, .writeBackUnavailable:
-                3_000
-
-            case .notImported, .importing, .imported, .needsAttention, .unreadable:
-                1_800
-            }
-        }
+        /// 沒有匯入舊資料，帳本從空白開始
+        case startedEmpty
 
         /// 狀態頁的內容
         var viewState: MigrationStatusViewState {
@@ -198,81 +167,6 @@ extension SnapshotMigrationStatusTests {
 
             case .importing:
                 MigrationStatusViewState(mode: .importing, report: nil)
-
-            case .imported:
-                makeViewState(
-                    mode: .imported,
-                    ledger: .readable(
-                        SharedLedgerStatus(
-                            importCompletedAt: EpochMilliseconds(MigrationTestDevice.launchTime),
-                            lastImportOutcome: .completed,
-                            consecutiveImportFailures: 0,
-                            switchedAt: nil,
-                            landedAt: nil,
-                            recordCounts: recordCounts,
-                            issues: []
-                        )
-                    )
-                )
-
-            case .shadowing:
-                makeViewState(
-                    mode: .imported,
-                    ledger: .readable(
-                        makeShadowingStatus(shadow: matchedShadow)
-                    )
-                )
-
-            case .aligned:
-                makeViewState(
-                    mode: .imported,
-                    ledger: .readable(
-                        makeShadowingStatus(
-                            shadow: ShadowStatistics(
-                                startedAt: EpochMilliseconds(MigrationTestDevice.launchTime),
-                                writeCount: 1_280,
-                                checkCount: 40,
-                                mismatchCount: 2,
-                                queueLostCount: 1,
-                                lastCheckAt: EpochMilliseconds(receivedTime),
-                                lastCheckOutcome: .mismatched
-                            ),
-                            lastAlignment: SharedLedgerStatus.Alignment(
-                                completedAt: EpochMilliseconds(MigrationTestDevice.landingTime),
-                                counts: ReverseAlignment.Counts(
-                                    insertedCount: 1,
-                                    updatedCount: 3,
-                                    removedCount: 2
-                                ),
-                                backupName: "landing-20261225T093015123Z"
-                            ),
-                            issues: [
-                                MigrationIssue(
-                                    .alignmentRemoved,
-                                    entity: .order,
-                                    reference: "A0002"
-                                ),
-                                MigrationIssue(
-                                    .alignmentRemoved,
-                                    entity: .order,
-                                    reference: "A0003"
-                                ),
-                                MigrationIssue(
-                                    .shadowRecordMismatch,
-                                    entity: .order,
-                                    reference: "A0001",
-                                    detail: "chargedAmount, photos"
-                                ),
-                                MigrationIssue(
-                                    .shadowResultMismatch,
-                                    detail: "mergeOrders source=succeeded shared=saveFailed "
-                                        + "fields=profit,notes"
-                                ),
-                                MigrationIssue(.shadowResultUnknown, detail: "saveOrder"),
-                            ]
-                        )
-                    )
-                )
 
             case .needsAttention:
                 makeViewState(
@@ -319,8 +213,7 @@ extension SnapshotMigrationStatusTests {
                 makeViewState(
                     mode: .needsAttention(.switchAborted),
                     ledger: .readable(
-                        makeShadowingStatus(
-                            shadow: matchedShadow,
+                        makeImportedStatus(
                             issues: [
                                 MigrationIssue(.primarySwitchAborted, detail: "notEqual"),
                             ]
@@ -329,65 +222,22 @@ extension SnapshotMigrationStatusTests {
                 )
 
             case .switched:
-                makeViewState(
-                    mode: .sharedPrimary,
-                    ledger: .readable(makeShadowingStatus(shadow: matchedShadow)),
-                    primary: makeSwitchedPrimary(writeBack: .active)
+                makeSwitchedViewState(ledger: makeImportedStatus())
+
+            case .switchedWithMovedAsideLedgers:
+                makeSwitchedViewState(
+                    ledger: makeImportedStatus(),
+                    movedAsideLedgers: [
+                        MovedAsideLedger(
+                            movedAt: EpochMilliseconds(MigrationTestDevice.nextDayTime)
+                        ),
+                        MovedAsideLedger(movedAt: nil),
+                    ]
                 )
 
-            case .photosMissing:
-                makeViewState(
-                    mode: .needsAttention(.photosMissing),
-                    ledger: .readable(
-                        makeShadowingStatus(
-                            shadow: matchedShadow,
-                            issues: [
-                                MigrationIssue(
-                                    .photoFileMissing,
-                                    entity: .order,
-                                    reference: "A0005"
-                                ),
-                            ],
-                            orderIDsMissingPhotos: ["A0005"]
-                        )
-                    ),
-                    primary: makeSwitchedPrimary(writeBack: .active)
-                )
-
-            case .writeBackStopped:
-                makeViewState(
-                    mode: .needsAttention(.alignmentFailed),
-                    ledger: .readable(makeShadowingStatus(shadow: matchedShadow)),
-                    primary: makeSwitchedPrimary(writeBack: .stopped)
-                )
-
-            case .writeBackUnavailable:
-                MigrationStatusViewState(
-                    mode: .needsAttention(.writeBackUnavailable),
-                    report: MigrationReport(
-                        legacyRecordCounts: nil,
-                        ledger: .readable(makeShadowingStatus(shadow: matchedShadow)),
-                        primary: makeSwitchedPrimary(writeBack: .unavailable)
-                    ),
-                    receivedAt: receivedTime
-                )
+            case .startedEmpty:
+                makeSwitchedViewState(ledger: makeStatus(importCompletedAt: nil))
             }
-        }
-
-        /// 收到內容的時間，在雙重儲存開始的 15 天之後
-        private var receivedTime: Date {
-            MigrationTestDevice.launchTime.addingTimeInterval(86_400 * 15)
-        }
-
-        /// 雙重儲存進行 15 天，比對都相同的統計
-        private var matchedShadow: ShadowStatistics {
-            ShadowStatistics(
-                startedAt: EpochMilliseconds(MigrationTestDevice.launchTime),
-                writeCount: 1_280,
-                checkCount: 40,
-                lastCheckAt: EpochMilliseconds(receivedTime),
-                lastCheckOutcome: .matched
-            )
         }
 
         /// 每一種紀錄的筆數
@@ -409,67 +259,72 @@ extension SnapshotMigrationStatusTests {
         /// - Parameters:
         ///   - mode: 引擎的模式
         ///   - ledger: 共用資料庫的讀取結果
-        ///   - primary: 目前以哪一個資料庫為主
         /// - Returns: 狀態頁的內容
         private func makeViewState(
             mode: MigrationMode,
-            ledger: SharedLedgerAccess,
-            primary: PrimaryStoreStatus = PrimaryStoreStatus(store: .swiftData)
+            ledger: SharedLedgerAccess
         ) -> MigrationStatusViewState {
             MigrationStatusViewState(
                 mode: mode,
-                report: MigrationReport(
-                    legacyRecordCounts: recordCounts,
-                    ledger: ledger,
-                    primary: primary
-                ),
-                receivedAt: receivedTime
+                report: MigrationReport(legacyRecordCounts: recordCounts, ledger: ledger)
             )
         }
 
-        /// 建立已經改以共用資料庫為主的狀況
-        ///
-        /// - Parameter writeBack: 寫回的狀況
-        /// - Returns: 目前以哪一個資料庫為主
-        private func makeSwitchedPrimary(
-            writeBack: PrimaryStoreStatus.WriteBack
-        ) -> PrimaryStoreStatus {
-            PrimaryStoreStatus(
-                store: .shared,
-                switchedAt: EpochMilliseconds(MigrationTestDevice.switchTime),
-                writeBack: writeBack
-            )
-        }
-
-        /// 建立匯入完成並開始雙重儲存的共用資料庫狀態
+        /// 建立已經切換並退役的畫面值，這次啟動沒有開啟 SwiftData
         ///
         /// - Parameters:
-        ///   - shadow: 雙重儲存與比對的統計
-        ///   - lastAlignment: 最近一次更新 SwiftData 的結果
-        ///   - issues: 記錄過的問題
-        ///   - orderIDsMissingPhotos: 有照片在兩個資料庫都找不到的訂單編號
+        ///   - ledger: 共用資料庫的遷移狀態
+        ///   - movedAsideLedgers: 移開保留的共用資料庫
+        /// - Returns: 狀態頁的內容
+        private func makeSwitchedViewState(
+            ledger: SharedLedgerStatus,
+            movedAsideLedgers: [MovedAsideLedger] = []
+        ) -> MigrationStatusViewState {
+            MigrationStatusViewState(
+                mode: .sharedPrimary,
+                report: MigrationReport(
+                    legacyRecordCounts: nil,
+                    ledger: .readable(ledger),
+                    switchedAt: EpochMilliseconds(MigrationTestDevice.switchTime),
+                    retirement: LegacyStoreRetirement(
+                        stoppedAt: EpochMilliseconds(MigrationTestDevice.nextDayTime),
+                        dataThrough: EpochMilliseconds(MigrationTestDevice.switchTime)
+                    ),
+                    movedAsideLedgers: movedAsideLedgers
+                )
+            )
+        }
+
+        /// 建立匯入完成的共用資料庫狀態
+        ///
+        /// - Parameter issues: 記錄過的問題
         /// - Returns: 共用資料庫的遷移狀態
-        private func makeShadowingStatus(
-            shadow: ShadowStatistics,
-            lastAlignment: SharedLedgerStatus.Alignment? = nil,
-            issues: [MigrationIssue] = [],
-            orderIDsMissingPhotos: [String] = []
+        private func makeImportedStatus(issues: [MigrationIssue] = []) -> SharedLedgerStatus {
+            makeStatus(
+                importCompletedAt: EpochMilliseconds(MigrationTestDevice.launchTime),
+                issues: issues
+            )
+        }
+
+        /// 建立沒有失敗過的共用資料庫狀態
+        ///
+        /// - Parameters:
+        ///   - importCompletedAt: 匯入完成的時間，沒有匯入過時為 `nil`
+        ///   - issues: 記錄過的問題
+        /// - Returns: 共用資料庫的遷移狀態
+        private func makeStatus(
+            importCompletedAt: EpochMilliseconds?,
+            issues: [MigrationIssue] = []
         ) -> SharedLedgerStatus {
             SharedLedgerStatus(
-                importCompletedAt: EpochMilliseconds(MigrationTestDevice.launchTime),
-                lastImportOutcome: .completed,
+                importCompletedAt: importCompletedAt,
+                lastImportOutcome: importCompletedAt == nil ? nil : .completed,
                 consecutiveImportFailures: 0,
                 switchedAt: nil,
                 landedAt: nil,
                 recordCounts: recordCounts,
                 issues: issues,
-                shadow: shadow,
-                formula: FormulaCheckStatistics(
-                    checkCount: 41,
-                    lastCheckAt: EpochMilliseconds(receivedTime)
-                ),
-                lastAlignment: lastAlignment,
-                orderIDsMissingPhotos: orderIDsMissingPhotos
+                importedRecordCounts: importCompletedAt == nil ? nil : recordCounts
             )
         }
     }

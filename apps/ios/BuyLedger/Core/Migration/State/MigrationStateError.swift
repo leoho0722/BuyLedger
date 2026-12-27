@@ -37,6 +37,6 @@ enum MigrationStateError: Error, Sendable {
     /// 還沒做完移開共用資料庫，不可以改用它為主
     case moveAsidePending
 
-    /// 目前以共用資料庫為主，沒有寫回時間時不可以移開它
+    /// 目前以共用資料庫為主，使用者沒有確認時不可以移開它
     case sharedStoreIsPrimary
 }

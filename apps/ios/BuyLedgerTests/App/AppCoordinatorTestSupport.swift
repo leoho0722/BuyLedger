@@ -25,9 +25,6 @@ final class AppCoordinatorTestSupport {
     /// 顯示寫入失敗通知之前等待的時鐘
     let clock = ManualClock()
 
-    /// 目前選用的介面語言
-    let languageSetting = AppLanguageSetting(language: .traditionalChinese)
-
     /// 交給每個視窗的共用物件
     let dependencies: AppCoordinator.Dependencies
 
@@ -52,11 +49,9 @@ final class AppCoordinatorTestSupport {
                     fetchCodes: { [] },
                     refreshIfStale: { _ in true }
                 ),
-                notifyForeground: {},
-                now: { TestEnvironment.fixedNow }
+                notifyForeground: {}
             ),
             factories: stores.factories,
-            languageSetting: languageSetting,
             activeWindow: ActiveWindowTracker(),
             photoService: photoService,
             photoLoader: .fixed(),
@@ -70,16 +65,14 @@ final class AppCoordinatorTestSupport {
 
 extension AppCoordinatorTestSupport {
 
-    /// 開一個視窗；和 `RootView` 第一次出現時相同，資料可以使用時就建立常駐分頁的 Store
+    /// 開一個視窗，資料可以使用時就有常駐分頁的 Store
     ///
     /// - Returns: 這個視窗的 Coordinator
     func openWindow() -> AppCoordinator {
-        let coordinator = AppCoordinator(dependencies: dependencies)
-        coordinator.dataAvailabilityChanged()
-        return coordinator
+        AppCoordinator(dependencies: dependencies)
     }
 
-    /// 改變啟動階段、App 鎖定或寫入失敗的內容，並等到 `AppSession` 換成新的值
+    /// 改變啟動階段、App 鎖定、介面語言或寫入失敗的內容，並等到 `AppSession` 換成新的值
     ///
     /// - Parameter change: 要做的改變
     func updateSession(_ change: (inout AppSessionViewState) -> Void) async {

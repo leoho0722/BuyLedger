@@ -4,6 +4,7 @@ import com.leoho.buyledger.shared.capabilities.AiMenuModel
 import com.leoho.buyledger.shared.capabilities.AiMenuProvider
 import com.leoho.buyledger.shared.capabilities.AiModelMenu
 import com.leoho.buyledger.shared.capabilities.AiModelSelection
+import com.leoho.buyledger.shared.capabilities.AiSummaryProviderOption
 import com.leoho.buyledger.shared.capabilities.BiometryKind
 import com.leoho.buyledger.shared.capabilities.Preferences
 import com.leoho.buyledger.shared.capabilities.provider
@@ -20,6 +21,8 @@ import com.leoho.buyledger.shared.capabilities.provider
  * @property aiModelMenu 上次收到的 AI 模型選單；從未收到時為 `null`，畫面讀 [aiModel] 與 [aiModelOptions]
  * @property isAiModelMenuLoading 是否正在取得選單，畫面讀 [aiModelOptions]
  * @property allowsCustomAiModel 是否可以自行輸入選單以外的模型
+ * @property aiKeySource AI 摘要目前使用誰的金鑰；還沒讀完時為 `null`
+ * @property aiKeyEditor 自填金鑰的輸入畫面；沒有開啟時為 `null`
  * @property pendingWriteCount 還沒完成的寫入數，大於 0 時不套用保存的設定；只給 reducer 使用
  */
 @ConsistentCopyVisibility
@@ -33,6 +36,8 @@ public data class SettingsState internal constructor(
     internal val aiModelMenu: AiModelMenu?,
     internal val isAiModelMenuLoading: Boolean,
     val allowsCustomAiModel: Boolean,
+    val aiKeySource: AiKeySource?,
+    val aiKeyEditor: AiKeyEditor?,
     internal val pendingWriteCount: Int,
 ) {
 
@@ -48,6 +53,8 @@ public data class SettingsState internal constructor(
      * @param aiModelMenu 上次收到的 AI 模型選單；從未收到時為 `null`
      * @param isAiModelMenuLoading 是否正在取得選單
      * @param allowsCustomAiModel 是否可以自行輸入選單以外的模型
+     * @param aiKeySource AI 摘要目前使用誰的金鑰；還沒讀完時為 `null`
+     * @param aiKeyEditor 自填金鑰的輸入畫面；沒有開啟時為 `null`
      */
     public constructor(
         preferences: Preferences,
@@ -59,6 +66,8 @@ public data class SettingsState internal constructor(
         aiModelMenu: AiModelMenu?,
         isAiModelMenuLoading: Boolean,
         allowsCustomAiModel: Boolean,
+        aiKeySource: AiKeySource?,
+        aiKeyEditor: AiKeyEditor?,
     ) : this(
         preferences,
         availableCurrencyCodes,
@@ -69,6 +78,8 @@ public data class SettingsState internal constructor(
         aiModelMenu,
         isAiModelMenuLoading,
         allowsCustomAiModel,
+        aiKeySource,
+        aiKeyEditor,
         pendingWriteCount = 0,
     )
 
@@ -90,6 +101,18 @@ public data class SettingsState internal constructor(
                 else -> AiModelOptions.Unavailable
             }
         }
+
+    /** 能不能清除自填的金鑰；存過自己的才能清除 */
+    public val canClearAiKey: Boolean
+        get() = aiKeySource == AiKeySource.OWN
+
+    /** 自填金鑰的儲存或清除正在進行 */
+    internal val isWritingAiKey: Boolean
+        get() = aiKeyEditor?.isWriting == true
+
+    /** 目前 AI 摘要的供應商 */
+    internal val provider: AiSummaryProviderOption
+        get() = AiSummaryProviderOption.find(preferences.aiSummaryProviderId) ?: AiSummaryProviderOption.defaultOption
 
     /** 目前供應商在選單中的內容；選單沒有它或從未收到選單時為 `null` */
     private val menuProvider: AiMenuProvider?
@@ -119,6 +142,6 @@ public enum class SettingsAlert {
     /** 驗證失敗或取消 */
     AUTHENTICATION_FAILED,
 
-    /** 裝置目前不能進行本機驗證 */
+    /** 裝置沒有設定螢幕鎖定，不能驗證 */
     DEVICE_UNSUPPORTED,
 }

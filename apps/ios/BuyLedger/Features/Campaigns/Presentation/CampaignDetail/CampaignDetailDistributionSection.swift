@@ -97,7 +97,9 @@ private extension CampaignDetailDistributionSection {
         return distributionLayout {
             HStack(spacing: LKSpacing.spacing8) {
                 Image(systemName: row.isFullyReceived ? "checkmark.circle.fill" : "circle")
-                    .foregroundStyle(row.isFullyReceived ? .blGreen : .blSecondaryLabel)
+                    .foregroundStyle(
+                        row.isFullyReceived ? LKColor.success : LKColor.textSecondary
+                    )
                     .accessibilityLabel(Text(row.receiptAccessibilityLabel))
 
                 Text(row.customerName)
@@ -139,9 +141,15 @@ private extension CampaignDetailDistributionSection {
                 .font(LKFont.caption)
                 .foregroundStyle(LKColor.textSecondary)
 
-            Text(order.displayItemSummary)
-                .font(LKFont.footnote)
-                .foregroundStyle(LKColor.textPrimary)
+            Group {
+                if let itemSummary = order.itemSummary {
+                    Text(verbatim: itemSummary)
+                } else {
+                    Text("orders.general.label.unnamedItem")
+                }
+            }
+            .font(LKFont.footnote)
+            .foregroundStyle(LKColor.textPrimary)
 
             amountLayout {
                 Text(order.chargedAmount.formatted(.optionalPlaceholder(.twd(locale: locale))))

@@ -19,7 +19,7 @@ final class DashboardCoordinator {
     private(set) var root: DashboardStoreFactory.Handle?
 
     /// 建立共用 Store 的工廠
-    private let factories: AppStoreFactories
+    private let factory: DashboardStoreFactory
 
     /// 前往其他畫面
     private let navigate: @MainActor (AppDestination) -> Void
@@ -29,13 +29,13 @@ final class DashboardCoordinator {
     /// 建立還沒有共用 Store 的 Coordinator
     ///
     /// - Parameters:
-    ///   - factories: 建立共用 Store 的工廠
+    ///   - factory: 建立共用 Store 的工廠
     ///   - navigate: 前往其他畫面
     init(
-        factories: AppStoreFactories,
+        factory: DashboardStoreFactory,
         navigate: @escaping @MainActor (AppDestination) -> Void
     ) {
-        self.factories = factories
+        self.factory = factory
         self.navigate = navigate
     }
 }
@@ -59,7 +59,7 @@ extension DashboardCoordinator {
         guard root == nil else {
             return
         }
-        update { root = factories.dashboard.make() }
+        update { root = factory.make() }
     }
 
     /// 資料不能使用了：關閉總覽的共用 Store

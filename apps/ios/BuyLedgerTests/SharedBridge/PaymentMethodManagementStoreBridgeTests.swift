@@ -42,7 +42,7 @@ struct PaymentMethodManagementStoreBridgeTests {
 
             // Then
             let expected = PaymentMethodInfo(name: "轉帳", isCardless: false, isBankTransfer: true)
-            let catalog = await SharedLookupTestAccess(environment: environment).service.fetchCatalog()
+            let catalog = await SharedLookupTestAccess(environment: environment).fetchCatalog()
             #expect(saved == .makeSample(paymentMethods: [expected]))
             #expect(catalog.catalog.paymentMethods == [expected])
         }
@@ -60,10 +60,10 @@ struct PaymentMethodManagementStoreBridgeTests {
             let orders = SharedOrderTestAccess(
                 environment: environment,
                 makeUUID: { UUID() }
-            ).service
+            )
             try await addPaymentMethod("轉帳", isBankTransfer: true, to: environment)
             for id in ["A1", "A2"] {
-                try await orders.upsertOrder(
+                try await orders.putOrder(
                     LedgerOrder.fixture(
                         id: id,
                         paymentMethod: "轉帳",
@@ -79,7 +79,9 @@ struct PaymentMethodManagementStoreBridgeTests {
 
             // When
             facade.send(intent: PaymentMethodManagementIntent.SaveTapped.shared)
-            let confirming = try await firstViewState(of: facade) { $0.correctionOrderCount != nil }
+            let confirming = try await firstViewState(of: facade) {
+                $0.form?.correctionOrderCount != nil
+            }
             facade.send(intent: PaymentMethodManagementIntent.CorrectionConfirmed.shared)
             let saved = try await firstViewState(of: facade) {
                 $0.form == nil && $0.names == ["現金"]
@@ -89,9 +91,10 @@ struct PaymentMethodManagementStoreBridgeTests {
             // Then
             let stored = try await orders.fetchOrders()
             #expect(opened.form == .editing(.makeSample(name: "轉帳", isBankTransfer: true)))
-            #expect(confirming.correctionOrderCount == 2)
             #expect(
-                confirming.form == .editing(.makeSample(name: "現金", hasUnsavedChanges: true))
+                confirming.form == .editing(
+                    .makeSample(name: "現金", hasUnsavedChanges: true, correctionOrderCount: 2)
+                )
             )
             #expect(
                 saved == .makeSample(
@@ -116,9 +119,9 @@ struct PaymentMethodManagementStoreBridgeTests {
             let orders = SharedOrderTestAccess(
                 environment: environment,
                 makeUUID: { UUID() }
-            ).service
+            )
             try await addPaymentMethod("轉帳", isBankTransfer: true, to: environment)
-            try await orders.upsertOrder(
+            try await orders.putOrder(
                 LedgerOrder.fixture(
                     id: "A1",
                     paymentMethod: "轉帳",
@@ -130,7 +133,7 @@ struct PaymentMethodManagementStoreBridgeTests {
             _ = try await firstViewState(of: facade) { $0.form != nil }
             facade.send(intent: PaymentMethodManagementIntent.BankTransferChanged(isOn: false))
             facade.send(intent: PaymentMethodManagementIntent.SaveTapped.shared)
-            _ = try await firstViewState(of: facade) { $0.correctionOrderCount != nil }
+            _ = try await firstViewState(of: facade) { $0.form?.correctionOrderCount != nil }
 
             // When
             facade.send(intent: PaymentMethodManagementIntent.CorrectionCancelled.shared)
@@ -138,9 +141,9 @@ struct PaymentMethodManagementStoreBridgeTests {
             facade.close()
 
             // Then
-            let catalog = await SharedLookupTestAccess(environment: environment).service.fetchCatalog()
+            let catalog = await SharedLookupTestAccess(environment: environment).fetchCatalog()
             let stored = try await orders.fetchOrders()
-            #expect(declined.correctionOrderCount == nil)
+            #expect(declined.form?.correctionOrderCount == nil)
             #expect(declined.form == .editing(.makeSample(name: "轉帳", hasUnsavedChanges: true)))
             #expect(
                 catalog.catalog.paymentMethods == [
@@ -163,12 +166,7 @@ struct PaymentMethodManagementStoreBridgeTests {
             let facade = environment.object.makePaymentMethodManagementStore()
             facade.send(intent: PaymentMethodManagementIntent.EditTapped(name: "轉帳"))
             _ = try await firstViewState(of: facade) { $0.form != nil }
-            _ = try await SharedLookupTestAccess(environment: environment).service
-                .applyPaymentMethodEdit(
-                    "轉帳",
-                    "轉帳",
-                    PaymentMethodFlags(isCardless: false, isBankTransfer: true)
-                )
+            try await addPaymentMethod("轉帳", isBankTransfer: true, to: environment)
             facade.send(intent: PaymentMethodManagementIntent.NameChanged(name: "匯款"))
 
             // When
@@ -274,12 +272,8 @@ private extension PaymentMethodManagementStoreBridgeTests {
         isBankTransfer: Bool = false,
         to environment: KotlinReference<SharedEnvironment>
     ) async throws {
-        _ = try await SharedLookupTestAccess(environment: environment).service.addItem(
-            .paymentMethod,
-            LookupItemAddition(
-                name: name,
-                flags: PaymentMethodFlags(isCardless: false, isBankTransfer: isBankTransfer)
-            )
+        try await SharedLookupTestAccess(environment: environment).putPaymentMethod(
+            PaymentMethodInfo(name: name, isCardless: false, isBankTransfer: isBankTransfer)
         )
     }
 

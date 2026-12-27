@@ -23,11 +23,11 @@ struct FeeItemManagementStoreFactoryTests {
     func make_共用資料庫_可以開啟新增表單() async throws {
         try await SharedLedgerTestSupport.withLedger { @MainActor environment in
             // Given
-            let handle = FeeItemManagementStoreFactory(environment: environment).make()
+            let handle = FeeItemManagementStoreFactory.live(environment: environment).make()
             let initial = handle.host.viewState
 
             // When
-            handle.host.send(FeeItemManagementIntent.AddButtonTapped.shared)
+            handle.host.send(FeeItemManagementIntent.AddTapped.shared)
 
             // Then
             #expect(initial == .makeSample(hasLoaded: false))
@@ -44,8 +44,8 @@ struct FeeItemManagementStoreFactoryTests {
     func send_連續輸入名稱與數值_立即更新且焦點不動() async throws {
         try await SharedLedgerTestSupport.withLedger { @MainActor environment in
             // Given
-            let handle = FeeItemManagementStoreFactory(environment: environment).make()
-            handle.host.send(FeeItemManagementIntent.AddButtonTapped.shared)
+            let handle = FeeItemManagementStoreFactory.live(environment: environment).make()
+            handle.host.send(FeeItemManagementIntent.AddTapped.shared)
             handle.host.focusedField = .name
 
             // When
@@ -71,8 +71,8 @@ struct FeeItemManagementStoreFactoryTests {
     func send_切換計算方式_輸入保留並顯示比例基準() async throws {
         try await SharedLedgerTestSupport.withLedger { @MainActor environment in
             // Given
-            let handle = FeeItemManagementStoreFactory(environment: environment).make()
-            handle.host.send(FeeItemManagementIntent.AddButtonTapped.shared)
+            let handle = FeeItemManagementStoreFactory.live(environment: environment).make()
+            handle.host.send(FeeItemManagementIntent.AddTapped.shared)
             handle.host.send(FeeItemManagementIntent.NameChanged(name: "平台手續費"))
             handle.host.send(FeeItemManagementIntent.ValueChanged(value: "5"))
 
@@ -115,12 +115,12 @@ struct FeeItemManagementStoreFactoryTests {
     func send_名稱空白時儲存_留在表單顯示原因() async throws {
         try await SharedLedgerTestSupport.withLedger { @MainActor environment in
             // Given
-            let handle = FeeItemManagementStoreFactory(environment: environment).make()
-            handle.host.send(FeeItemManagementIntent.AddButtonTapped.shared)
+            let handle = FeeItemManagementStoreFactory.live(environment: environment).make()
+            handle.host.send(FeeItemManagementIntent.AddTapped.shared)
             handle.host.focusedField = .name
 
             // When
-            handle.host.send(FeeItemManagementIntent.SaveButtonTapped.shared)
+            handle.host.send(FeeItemManagementIntent.SaveTapped.shared)
             let rejected = handle.host.viewState.form
             let focusAfterRejection = handle.host.focusedField
             handle.host.send(FeeItemManagementIntent.NameChanged(name: "包材費"))
@@ -140,12 +140,12 @@ struct FeeItemManagementStoreFactoryTests {
     func send_沒有輸入時取消_關閉表單並收起鍵盤() async throws {
         try await SharedLedgerTestSupport.withLedger { @MainActor environment in
             // Given
-            let handle = FeeItemManagementStoreFactory(environment: environment).make()
-            handle.host.send(FeeItemManagementIntent.AddButtonTapped.shared)
+            let handle = FeeItemManagementStoreFactory.live(environment: environment).make()
+            handle.host.send(FeeItemManagementIntent.AddTapped.shared)
             handle.host.focusedField = .name
 
             // When
-            handle.host.send(FeeItemManagementIntent.CancelButtonTapped.shared)
+            handle.host.send(FeeItemManagementIntent.CancelTapped.shared)
 
             // Then
             #expect(handle.host.viewState.form == nil)
@@ -161,18 +161,18 @@ struct FeeItemManagementStoreFactoryTests {
     func send_有輸入時取消_先詢問再關閉() async throws {
         try await SharedLedgerTestSupport.withLedger { @MainActor environment in
             // Given
-            let handle = FeeItemManagementStoreFactory(environment: environment).make()
-            handle.host.send(FeeItemManagementIntent.AddButtonTapped.shared)
+            let handle = FeeItemManagementStoreFactory.live(environment: environment).make()
+            handle.host.send(FeeItemManagementIntent.AddTapped.shared)
             handle.host.focusedField = .name
             handle.host.send(FeeItemManagementIntent.NameChanged(name: "包材費"))
 
             // When
-            handle.host.send(FeeItemManagementIntent.CancelButtonTapped.shared)
+            handle.host.send(FeeItemManagementIntent.CancelTapped.shared)
             let asking = handle.host.viewState.form
             handle.host.send(FeeItemManagementIntent.DiscardCancelled.shared)
             let kept = handle.host.viewState.form
             let focusAfterKeeping = handle.host.focusedField
-            handle.host.send(FeeItemManagementIntent.CancelButtonTapped.shared)
+            handle.host.send(FeeItemManagementIntent.CancelTapped.shared)
             handle.host.send(FeeItemManagementIntent.DiscardConfirmed.shared)
 
             // Then
@@ -193,7 +193,7 @@ struct FeeItemManagementStoreFactoryTests {
         let handle = FeeItemManagementStoreFactory.previewValue.make()
 
         // When
-        handle.host.send(FeeItemManagementIntent.AddButtonTapped.shared)
+        handle.host.send(FeeItemManagementIntent.AddTapped.shared)
 
         // Then
         #expect(handle.host.viewState == FeeItemManagementViewState.sample)

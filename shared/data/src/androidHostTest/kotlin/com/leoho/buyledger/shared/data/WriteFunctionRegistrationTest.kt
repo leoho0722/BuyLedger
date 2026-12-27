@@ -7,10 +7,9 @@ import kotlin.test.assertEquals
 /** 只有 JVM 能列出類別的函式，所以在 Android host 執行 */
 class WriteFunctionRegistrationTest {
 
-    // spectra-scenario: primary-store-switch / A new write operation without a write-back
     /** 驗證三個 repository 的非私有函式扣掉讀取函式之後，和 [WriteFunctionTable] 的函式相同；只供模組內使用的多載和公開的同名函式算同一個 */
     @Test
-    fun writeFunctions_每個非私有的寫入函式_都登記了寫回操作() {
+    fun writeFunctions_每個非私有的寫入函式_都登記在測試的清單() {
         // Given
         val table = WriteFunctionTable(LedgerStorageLocation("ledger", "photos"))
         val registeredNames = mapOf(

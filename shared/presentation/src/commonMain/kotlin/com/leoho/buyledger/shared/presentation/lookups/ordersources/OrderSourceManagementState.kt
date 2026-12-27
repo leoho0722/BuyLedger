@@ -3,59 +3,63 @@ package com.leoho.buyledger.shared.presentation.lookups.ordersources
 import com.leoho.buyledger.shared.coremodel.FeeCalculation
 import com.leoho.buyledger.shared.presentation.lookups.LookupAddForm
 import com.leoho.buyledger.shared.presentation.lookups.LookupFormProblem
+import com.leoho.buyledger.shared.presentation.lookups.LookupNotice
 
 /**
  * 訂單來源管理畫面的狀態
  *
- * @property names 訂單來源名稱，依主檔讀到的順序
- * @property hasLoaded 是否成功讀到過訂單來源
- * @property hasLoadFailed 最近一次讀取訂單來源是否失敗；失敗時清單仍是上一次讀到的內容
- * @property form 開啟中的新增或編輯表單；沒開啟時為 `null`
- * @property deletionCandidate 正在確認刪除的訂單來源名稱；沒有時為 `null`
- * @property notice 要告知使用者的失敗；沒有時為 `null`。表單開著時保留在這裡，平台等表單與確認框都關閉後才顯示
+ * [form] 與 [deletionCandidate] 不會同時有值。[notice] 在 [form] 開著時保留在這裡，由平台在 sheet 關閉後才顯示
+ *
+ * @property content 清單要顯示的內容
+ * @property form 開啟中的表單；沒有時是 `null`
+ * @property deletionCandidate 正在確認刪除的訂單來源名稱；沒有時是 `null`
+ * @property notice 還沒關閉的失敗通知；沒有時是 `null`
  */
 public data class OrderSourceManagementState(
-    val names: List<String>,
-    val hasLoaded: Boolean,
-    val hasLoadFailed: Boolean,
-    val form: OrderSourceForm?,
+    val content: OrderSourceManagementContent,
+    val form: OrderSourceManagementForm?,
     val deletionCandidate: String?,
-    val notice: OrderSourceNotice?,
+    val notice: LookupNotice?,
 )
 
-/** 沒有表單可以顯示原因的失敗 */
-public enum class OrderSourceNotice {
+/** 清單顯示的內容 */
+public sealed interface OrderSourceManagementContent {
 
-    /** 刪除失敗，清單沒有改變 */
-    DELETE_FAILED,
+    /** 第一次讀取還沒有結果 */
+    public data object Loading : OrderSourceManagementContent
 
-    /** 讀不到目前的訂單來源、費用項目或付款方式，沒有開啟編輯表單 */
-    CANNOT_OPEN,
+    /** 還沒有讀到任何內容就失敗了；重試途中也是，讀取成功後才離開 */
+    public data object Failed : OrderSourceManagementContent
 
-    /** 要編輯的訂單來源已經在別處刪除，沒有開啟編輯表單 */
-    REMOVED_ELSEWHERE,
+    /**
+     * 讀到的訂單來源
+     *
+     * @property items 依主檔順序排列的名稱；沒有項目時是空清單
+     * @property isRefreshFailed 最近一次讀取是否失敗；失敗時 [items] 是之前讀到的內容
+     */
+    public data class Loaded(val items: List<String>, val isRefreshFailed: Boolean) : OrderSourceManagementContent
 }
 
-/** 開啟中的表單 */
-public sealed interface OrderSourceForm {
+/** 畫面上開啟的表單 */
+public sealed interface OrderSourceManagementForm {
 
     /**
      * 新增訂單來源
      *
-     * @property form 名稱輸入
+     * @property form 新增表單
      */
-    public data class Addition(val form: LookupAddForm) : OrderSourceForm
+    public data class Add(val form: LookupAddForm) : OrderSourceManagementForm
 
     /**
      * 編輯訂單來源
      *
-     * @property form 名稱、費用與接受的付款方式
+     * @property form 編輯表單
      */
-    public data class Editing(val form: OrderSourceEditForm) : OrderSourceForm
+    public data class Edit(val form: OrderSourceEditForm) : OrderSourceManagementForm
 }
 
 /**
- * 編輯訂單來源的表單
+ * 編輯表單
  *
  * @property originalName 編輯前的名稱
  * @property name 輸入中的名稱，保留使用者輸入的空白

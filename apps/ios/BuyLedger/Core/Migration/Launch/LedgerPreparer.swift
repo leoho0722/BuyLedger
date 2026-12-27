@@ -22,9 +22,6 @@ struct LedgerPreparer: Sendable {
     /// 共用資料庫
     let ledger: SharedLedger
 
-    /// 移開之前要先停下的寫入
-    let coordinator: LedgerWriteCoordinator
-
     /// 遷移檔案的位置
     let locations: MigrationFileLocations
 
@@ -41,16 +38,28 @@ extension LedgerPreparer {
         (stateStore.sequences?.unfinishedLaunchCount ?? 0) >= Self.maximumUnfinishedLaunches
     }
 
+    /// 之前連續終止時的共用資料庫是否還在：檔案還在原本的位置，或把它移開的動作還沒做完
+    var hasSuspendedLedger: Bool {
+        guard isSuspended, !hasLedgerDirectory() else {
+            return isSuspended
+        }
+        guard case .established(let state) = stateStore.access else {
+            return false
+        }
+        return state.pendingMoveAsideDirectoryName != nil
+    }
+
     /// 移開保留的共用資料庫有幾份；讀不到目錄時當成已經達到上限，避免一直移開
     var movedAsideCopyCount: Int {
-        do {
-            return try FileManager.default
-                .contentsOfDirectory(atPath: locations.rootDirectory.path)
-                .count { $0.hasPrefix(locations.movedAsideDirectoryPrefix) }
-        } catch {
-            AppLogger.persistence.error("讀不到遷移目錄：\(String(describing: error))")
-            return MigrationMode.maximumMovedAsideCopies
+        locations.movedAsideDirectoryNames()?.count ?? MigrationMode.maximumMovedAsideCopies
+    }
+
+    /// 狀態檔記錄的退役；沒有，或之後又改回以 SwiftData 為主時為 `nil`
+    var validRetirement: LegacyStoreRetirement? {
+        guard case .established(let state) = stateStore.access, state.isLegacyStoreRetired else {
+            return nil
         }
+        return state.retirement
     }
 
     /// 保留的份數還沒到上限，不必等使用者要求就能再移開
@@ -90,11 +99,13 @@ extension LedgerPreparer {
     /// 記下重建共用資料庫時要不要先移開保留，沒有改變時不寫檔
     ///
     /// - Parameter isKept: 共用資料庫可能是唯一有訂單的一份時為 `true`；兩邊確認相同，或它已經移開時為 `false`
-    func setKeepsLedgerOnRebuild(_ isKept: Bool) {
+    /// - Returns: 是否已經記下，原本就相同時也是 `true`
+    @discardableResult
+    func setKeepsLedgerOnRebuild(_ isKept: Bool) -> Bool {
         guard stateStore.sequences?.keepsLedgerOnRebuild ?? false != isKept else {
-            return
+            return true
         }
-        updateState { store throws(MigrationStateError) in
+        return updateState { store throws(MigrationStateError) in
             try store.recordKeepsLedgerOnRebuild(isKept)
         }
     }
@@ -150,6 +161,23 @@ extension LedgerPreparer {
         }
     }
 
+    /// 記下共用資料庫不是主要來源，以及要移開到哪個目錄；已經有進行中的移開時沿用
+    ///
+    /// - Parameter isConfirmed: 是否由使用者確認；沒有確認時不可以移開主要來源
+    /// - Returns: 移開後的目錄名，狀態檔寫不進去時為 `nil`，這時沒有改變
+    func recordMoveAside(isConfirmed: Bool = false) -> String? {
+        if case .established(let state) = stateStore.access,
+           let directoryName = state.pendingMoveAsideDirectoryName {
+            return directoryName
+        }
+
+        let directoryName = makeMovedAsideDirectoryName()
+        let isRecorded = updateState { store throws(MigrationStateError) in
+            try store.beginMoveAside(to: directoryName, isConfirmed: isConfirmed)
+        }
+        return isRecorded ? directoryName : nil
+    }
+
     /// 把共用資料庫移開並建立空的；目錄名先記在狀態檔，中斷後接著做同一個
     ///
     /// - Returns: 之後的開啟與讀取結果，狀態檔寫不進去時為 `nil`，這時沒有移開
@@ -158,8 +186,7 @@ extension LedgerPreparer {
             return nil
         }
 
-        await coordinator.stop()
-        if await ledger.moveAside(to: directoryName) {
+        if await ledger.moveAside(to: directoryName, retirement: validRetirement) {
             updateState { store throws(MigrationStateError) in
                 try store.finishMoveAside()
             }
@@ -168,16 +195,23 @@ extension LedgerPreparer {
         return await ledger.open()
     }
 
+    /// 還沒有共用資料庫時建立空的；之前的中斷和它無關，次數先歸零，下次啟動才不會避開它
+    ///
+    /// - Returns: 之後是否可以讀寫
+    func createLedger() async -> Bool {
+        clearUnfinishedLaunches()
+        return await ledger.openOrCreate()
+    }
+
     /// 不開啟共用資料庫就把它移開並建立空的；整個移開做完才把中斷的次數歸零
     ///
     /// - Returns: 是否全部完成；沒有時下次以同一個目錄名接著做
     func moveAsideWithoutOpening() async -> Bool {
-        guard let directoryName = recordMoveAside() else {
-            return false
-        }
-
-        await coordinator.stop()
-        guard await ledger.moveAsideWithoutOpening(to: directoryName) else {
+        guard let directoryName = recordMoveAside(),
+              await ledger.moveAsideWithoutOpening(
+                  to: directoryName,
+                  retirement: validRetirement
+              ) else {
             return false
         }
         let isFinished = updateState { store throws(MigrationStateError) in
@@ -189,42 +223,6 @@ extension LedgerPreparer {
         setKeepsLedgerOnRebuild(false)
         clearUnfinishedLaunches()
         return true
-    }
-
-    /// 使用者要求重新檢查時再準備一次；開著的資料庫可能有畫面在使用，只記下來由下次啟動移開
-    ///
-    /// - Parameter countLegacyOrders: 計算 SwiftData 的訂單，讀不到時為 `nil`
-    /// - Returns: 開啟與讀取的結果
-    func prepareAgain(
-        countLegacyOrders: () async -> Int?
-    ) async -> SharedLedgerAccess {
-        clearUnfinishedLaunches()
-        recordUnfinishedLaunch()
-        defer {
-            clearUnfinishedLaunches()
-        }
-
-        reloadStateIfUnreadable()
-        let access = await ledger.open()
-        await establishState(from: access)
-        guard case .established(let state) = stateStore.access,
-              state.primaryStore == .swiftData else {
-            return access
-        }
-        var isMoveAsideNeeded = state.pendingMoveAsideDirectoryName != nil || access.isBroken
-        if !isMoveAsideNeeded, case .readable(let status) = access, await !ledger.isIntact() {
-            // 讀寫正常的檔案也可能已經毀損，切換之前會停在這裡；SwiftData 沒有訂單時要由使用者選擇，不可以移開
-            let legacyOrderCount = await countLegacyOrders() ?? 0
-            isMoveAsideNeeded = status.orderCount == 0 || legacyOrderCount > 0
-        }
-        guard isMoveAsideNeeded else {
-            return access
-        }
-        guard !access.isOpen else {
-            _ = recordMoveAside()
-            return access
-        }
-        return await moveAside() ?? access
     }
 
     /// 之前讀不到狀態檔時再讀一次
@@ -245,22 +243,6 @@ extension LedgerPreparer {
 // MARK: - Private Method
 
 private extension LedgerPreparer {
-
-    /// 記下要移開到哪個目錄，已經有進行中的移開時沿用
-    ///
-    /// - Returns: 移開後的目錄名，狀態檔寫不進去時為 `nil`
-    func recordMoveAside() -> String? {
-        if case .established(let state) = stateStore.access,
-           let directoryName = state.pendingMoveAsideDirectoryName {
-            return directoryName
-        }
-
-        let directoryName = makeMovedAsideDirectoryName()
-        let isRecorded = updateState { store throws(MigrationStateError) in
-            try store.beginMoveAside(to: directoryName, landedAt: nil)
-        }
-        return isRecorded ? directoryName : nil
-    }
 
     /// 更新狀態檔或序號檔，失敗時留下紀錄
     ///

@@ -40,14 +40,18 @@ extension PlatformBindingsAssembly {
                 currencyCatalog: makeCurrencyCatalogProvider(),
                 backendAi: makeBackendAiProvider()
             ),
-            aiSummary: IosAiSummaryBindings(generator: makeAiSummaryGenerator()),
+            aiSummary: IosAiSummaryBindings(
+                generator: makeAiSummaryGenerator(),
+                userCredentials: makeUserCredentialStorage()
+            ),
             device: IosDeviceBindings(
                 preferences: makePreferenceStorage(),
                 biometrics: makeBiometricAuthenticator(),
                 calendar: makeLedgerCalendarSource(),
                 environmentEvents: makeEnvironmentEvents(),
                 calendarReminders: makeCalendarReminderScheduler(),
-                systemSettings: makeSystemSettingsOpener()
+                systemSettings: makeSystemSettingsOpener(),
+                telemetry: makeTelemetryCollector()
             )
         )
     }
@@ -82,6 +86,14 @@ extension PlatformBindingsAssembly {
     func makeAiSummaryGenerator() -> SharedAiSummaryGenerator {
         let service = platform.aiSummaryService
         return SharedAiSummaryGenerator { service }
+    }
+
+    /// 建立自填金鑰的安全儲存能力
+    ///
+    /// - Returns: 讀寫 `credentialStore` 的實作
+    func makeUserCredentialStorage() -> SharedSecureCredentialStorage {
+        let store = platform.credentialStore
+        return SharedSecureCredentialStorage(makeStore: { store })
     }
 
     /// 建立偏好儲存能力
@@ -122,6 +134,14 @@ extension PlatformBindingsAssembly {
     func makeSystemSettingsOpener() -> SharedSystemSettingsOpener {
         let service = platform.openSettingsService
         return SharedSystemSettingsOpener { service }
+    }
+
+    /// 建立收集紀錄的能力
+    ///
+    /// - Returns: 包住 `telemetryService` 的實作
+    func makeTelemetryCollector() -> SharedTelemetryCollector {
+        let service = platform.telemetryService
+        return SharedTelemetryCollector { service }
     }
 
     /// 建立環境事件能力

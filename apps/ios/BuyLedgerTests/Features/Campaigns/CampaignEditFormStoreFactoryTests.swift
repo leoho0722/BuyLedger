@@ -26,7 +26,7 @@ struct CampaignEditFormStoreFactoryTests {
     func send_輸入名稱後捨棄_先詢問再要求關閉() async throws {
         try await SharedLedgerTestSupport.withLedger { @MainActor environment in
             // Given
-            let handle = CampaignEditFormStoreFactory(environment: environment).make(nil)
+            let handle = CampaignEditFormStoreFactory.live(environment: environment).make(nil)
             let initial = handle.host.viewState
             handle.host.focusedField = .name
 
@@ -60,7 +60,7 @@ struct CampaignEditFormStoreFactoryTests {
     func send_沒有修改就關閉_直接要求關閉() async throws {
         try await SharedLedgerTestSupport.withLedger { @MainActor environment in
             // Given
-            let handle = CampaignEditFormStoreFactory(environment: environment).make(nil)
+            let handle = CampaignEditFormStoreFactory.live(environment: environment).make(nil)
 
             // When
             handle.host.send(Intent.CloseRequested.shared)
@@ -80,7 +80,7 @@ struct CampaignEditFormStoreFactoryTests {
     func send_儲存新的開團_寫入後交出已儲存() async throws {
         try await SharedLedgerTestSupport.withLedger { @MainActor environment in
             // Given
-            let handle = CampaignEditFormStoreFactory(environment: environment).make(nil)
+            let handle = CampaignEditFormStoreFactory.live(environment: environment).make(nil)
             handle.host.send(Intent.NameChanged(name: "四月韓國團"))
             handle.host.focusedField = .name
 
@@ -91,7 +91,7 @@ struct CampaignEditFormStoreFactoryTests {
             let outputs = await handle.host.waitForOutputs()
 
             // Then
-            let campaigns = try await SharedCampaignTestAccess(environment: environment).service
+            let campaigns = try await SharedCampaignTestAccess(environment: environment)
                 .fetchCampaigns()
             #expect(saving.isSaving)
             #expect(!saving.canSave)
@@ -109,12 +109,12 @@ struct CampaignEditFormStoreFactoryTests {
     func send_別處修改後重新載入_再儲存時交出改名與提醒() async throws {
         try await SharedLedgerTestSupport.withLedger { @MainActor environment in
             // Given
-            let service = SharedCampaignTestAccess(environment: environment).service
-            try await service.saveCampaign(.fixture(id: "C1", name: "三月日本團"))
-            let handle = CampaignEditFormStoreFactory(environment: environment).make("C1")
+            let access = SharedCampaignTestAccess(environment: environment)
+            try await access.putCampaign(.fixture(id: "C1", name: "三月日本團"))
+            let handle = CampaignEditFormStoreFactory.live(environment: environment).make("C1")
             let initialPhase = handle.host.viewState.phase
             await handle.host.waitUntil { $0.phase == .ready }
-            try await service.saveCampaign(.fixture(id: "C1", name: "三月日本團", notes: "別處的備註"))
+            try await access.putCampaign(.fixture(id: "C1", name: "三月日本團", notes: "別處的備註"))
 
             // When
             handle.host.send(Intent.NameChanged(name: "四月韓國團"))
@@ -131,7 +131,7 @@ struct CampaignEditFormStoreFactoryTests {
             let outputs = await handle.host.waitForOutputs()
 
             // Then
-            let campaigns = try await service.fetchCampaigns()
+            let campaigns = try await access.fetchCampaigns()
             #expect(initialPhase == .loading)
             #expect(conflicted.problem == .changedElsewhere)
             #expect(conflicted.draft.name == "四月韓國團")
@@ -169,9 +169,9 @@ struct CampaignEditFormStoreFactoryTests {
     func send_名稱重複_不寫入並說明() async throws {
         try await SharedLedgerTestSupport.withLedger { @MainActor environment in
             // Given
-            let service = SharedCampaignTestAccess(environment: environment).service
-            try await service.saveCampaign(.fixture(id: "C1", name: "四月韓國團"))
-            let handle = CampaignEditFormStoreFactory(environment: environment).make(nil)
+            let access = SharedCampaignTestAccess(environment: environment)
+            try await access.putCampaign(.fixture(id: "C1", name: "四月韓國團"))
+            let handle = CampaignEditFormStoreFactory.live(environment: environment).make(nil)
             handle.host.send(Intent.NameChanged(name: "四月韓國團"))
 
             // When
@@ -181,7 +181,7 @@ struct CampaignEditFormStoreFactoryTests {
             handle.host.send(Intent.NameChanged(name: "五月韓國團"))
 
             // Then
-            let campaigns = try await service.fetchCampaigns()
+            let campaigns = try await access.fetchCampaigns()
             #expect(rejected.isNameTaken)
             #expect(!handle.host.viewState.isNameTaken)
             #expect(campaigns.map(\.id) == ["C1"])

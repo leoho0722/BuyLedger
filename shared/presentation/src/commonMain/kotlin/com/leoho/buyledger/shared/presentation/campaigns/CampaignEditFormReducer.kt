@@ -10,7 +10,6 @@ import com.leoho.buyledger.shared.data.CampaignEdits
 import com.leoho.buyledger.shared.data.CampaignSaveOutcome
 import com.leoho.buyledger.shared.data.LedgerQuerySource
 import com.leoho.buyledger.shared.data.PersistenceResult
-import com.leoho.buyledger.shared.domain.hasNameConflict
 import com.leoho.buyledger.shared.presentation.CommitResult
 import com.leoho.buyledger.shared.presentation.Effect
 import com.leoho.buyledger.shared.presentation.EffectKey
@@ -37,7 +36,7 @@ private typealias FormNext = Next<CampaignEditFormState, CampaignEditFormIntent,
 /**
  * 開團新增與編輯表單的邏輯
  *
- * 儲存時在同一個寫入內讀取目前的開團檢查重名，並以編輯前讀到的內容偵測別處的修改
+ * 寫入時由資料庫檢查重名，並以編輯前讀到的內容偵測別處的修改
  *
  * @property campaignId 要編輯的開團；新增時為 `null`
  * @property edits 開團的寫入
@@ -291,20 +290,13 @@ internal class CampaignEditFormReducer(
         }
 
     /**
-     * 檢查重名後寫入開團；改名時一併更新訂單上的名稱
+     * 寫入開團；改名時一併更新訂單上的名稱
      *
      * @param draft 送出時的表單內容
      * @param base 編輯前讀到的開團；新增時為 `null`
      * @return 寫入的結果
      */
     private suspend fun write(draft: CampaignDraft, base: Campaign?): CommitResult<CampaignEditFormIntent> {
-        val existing = when (val read = edits.fetchCurrentCampaigns()) {
-            is PersistenceResult.Failure -> return CommitResult.Failed(FormSaveFailed, read.failure.faultCode)
-            is PersistenceResult.Success -> read.value
-        }
-        if (existing.hasNameConflict(draft.name, base)) {
-            return CommitResult.Failed(FormNameRejected, "CampaignNameTaken")
-        }
         val campaign = draft.toCampaign(id = base?.id ?: idGenerator.newId(), base = base)
         val isRenamed = base != null && nameKey(base.name) != nameKey(campaign.name)
         val result = if (base != null && isRenamed) {
@@ -316,6 +308,7 @@ internal class CampaignEditFormReducer(
             is PersistenceResult.Failure -> CommitResult.Failed(FormSaveFailed, result.failure.faultCode)
             is PersistenceResult.Success -> when (val outcome = result.value) {
                 CampaignSaveOutcome.Saved -> CommitResult.Completed(FormSaveSucceeded(campaign, base?.name))
+                CampaignSaveOutcome.NameTaken -> CommitResult.Failed(FormNameRejected, "CampaignNameTaken")
                 is CampaignSaveOutcome.Conflict -> if (outcome.current == null) {
                     CommitResult.Failed(FormSaveConflicted(isRemoved = true), "CampaignRemovedElsewhere")
                 } else {

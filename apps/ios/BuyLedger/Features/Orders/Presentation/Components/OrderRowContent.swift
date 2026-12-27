@@ -18,8 +18,8 @@ struct OrderRowContent: Equatable, Sendable {
     /// 訂單日期
     let date: Date
 
-    /// 商品摘要，每項商品一行
-    let itemSummary: String
+    /// 商品摘要，每項商品一行；沒有商品時為 `nil`，由畫面顯示說明
+    let itemSummary: String?
 
     /// 商品類別名稱，可能含有空白的名稱
     let categories: [String]

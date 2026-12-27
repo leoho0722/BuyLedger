@@ -30,10 +30,10 @@ import com.leoho.buyledger.shared.presentation.StoreTester
 import com.leoho.buyledger.shared.presentation.finishHeldComputations
 import com.leoho.buyledger.shared.presentation.makeTestRuntime
 import com.leoho.buyledger.shared.presentation.orderedit.OrderEditSeed
+import com.leoho.buyledger.shared.presentation.settings.FakePreferenceStorage
 import com.leoho.buyledger.shared.presentation.statistics.AdjustableCalendarSource
 import com.leoho.buyledger.shared.presentation.statistics.AdjustableClock
 import com.leoho.buyledger.shared.presentation.statistics.ControlledEnvironmentEvents
-import com.leoho.buyledger.shared.presentation.statistics.ControlledPreferenceStorage
 import com.leoho.buyledger.shared.presentation.statistics.StatisticsLedger
 import com.leoho.buyledger.shared.presentation.statistics.makeCampaign
 import com.leoho.buyledger.shared.presentation.statistics.makeLedgerOrder
@@ -63,7 +63,7 @@ class DashboardStoreTest {
     private val campaignSource = FakeLedgerQuerySource<List<Campaign>>()
 
     /** 保存月目標的地方 */
-    private val storage = ControlledPreferenceStorage()
+    private val storage = FakePreferenceStorage()
 
     /** 由測試送出的環境事件 */
     private val environment = ControlledEnvironmentEvents()

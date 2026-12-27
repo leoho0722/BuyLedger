@@ -13,6 +13,7 @@ import com.leoho.buyledger.shared.coremodel.CampaignStatus
 import com.leoho.buyledger.shared.coremodel.LedgerCalendar
 import com.leoho.buyledger.shared.coremodel.LedgerOrder
 import com.leoho.buyledger.shared.coremodel.NameCollator
+import com.leoho.buyledger.shared.data.CampaignRemoval
 import com.leoho.buyledger.shared.data.CampaignSaveOutcome
 import com.leoho.buyledger.shared.data.PersistenceFailure
 import com.leoho.buyledger.shared.data.PersistenceResult
@@ -727,11 +728,11 @@ class CampaignListStoreTest {
         send(CampaignListIntent.DeleteRequested("missing"))
     }
 
-    /** 驗證確認刪除後移除開團與事件並通知父層，刪除中不能再要求刪除 */
+    /** 驗證確認刪除後移除開團與事件，以資料庫移除的名稱通知父層，刪除中不能再要求刪除 */
     @Test
     fun send_確認刪除_刪除並移除事件() = testList {
         // Given
-        edits.removeResult = PersistenceResult.Success("event-old")
+        edits.removeResult = PersistenceResult.Success(CampaignRemoval("A團改名", "event-old"))
         loadLedger(listOf(campaign))
         requestDeletion()
 
@@ -743,11 +744,31 @@ class CampaignListStoreTest {
         send(CampaignListIntent.DeleteRequested(campaign.id))
 
         // Then
-        receive(CampaignRemovalFinished(campaign.id, "A團", isEventRemoved = true)) {
+        receive(CampaignRemovalFinished(campaign.id, "A團改名", isEventRemoved = true)) {
             copy(inputs = inputs.copy(deletingIds = emptySet()))
         }
-        expectOutputs(CampaignListOutput.CampaignDeleted("A團"))
+        expectOutputs(CampaignListOutput.CampaignDeleted("A團改名"))
         assertEquals(listOf("removeCampaign", "removeReminder"), edits.writes.map { it.first() })
+    }
+
+    /** 驗證開團在別處已經先刪除時結束刪除，不通知父層 */
+    @Test
+    fun send_確認刪除而別處已刪除_不通知父層() = testList {
+        // Given
+        edits.removeResult = PersistenceResult.Success(null)
+        loadLedger(listOf(campaign))
+        requestDeletion()
+
+        // When
+        send(CampaignListIntent.DeleteConfirmed) {
+            copy(deletionCandidate = null, inputs = inputs.copy(deletingIds = setOf(campaign.id)))
+        }
+
+        // Then
+        receive(CampaignRemovalFinished(campaign.id, name = null, isEventRemoved = true)) {
+            copy(inputs = inputs.copy(deletingIds = emptySet()))
+        }
+        assertEquals(listOf("removeCampaign"), edits.writes.map { it.first() })
     }
 
     /** 驗證取消刪除不寫入 */
@@ -792,7 +813,7 @@ class CampaignListStoreTest {
     @Test
     fun send_刪除後事件移除失敗_顯示通知() = testList {
         // Given
-        edits.removeResult = PersistenceResult.Success("event-old")
+        edits.removeResult = PersistenceResult.Success(CampaignRemoval("A團", "event-old"))
         scheduler.isRemovalSuccessful = false
         loadLedger(listOf(campaign))
         requestDeletion()
@@ -1029,7 +1050,7 @@ class CampaignListStoreTest {
     @Test
     fun close_事件移除在關閉後失敗_計入要告知的失敗() = runTest {
         // Given
-        edits.removeResult = PersistenceResult.Success("event-old")
+        edits.removeResult = PersistenceResult.Success(CampaignRemoval("A團", "event-old"))
         scheduler.isRemovalSuccessful = false
         val reporter = RecordingFaultReporter()
         val runtime = makeTestRuntime(reporter)

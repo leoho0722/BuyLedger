@@ -42,6 +42,9 @@ public sealed interface AiSummaryFailure {
     /** 後端不再對這個版本的 App 提供，沒有送出請求 */
     public data object NotOffered : AiSummaryFailure
 
+    /** 供應商拒絕使用者自己的金鑰，或沒有給它需要的權限；只有使用者能更換，不改用後端發放的憑證 */
+    public data object OwnKeyRejected : AiSummaryFailure
+
     /**
      * 取得憑證或產生摘要時失敗
      *

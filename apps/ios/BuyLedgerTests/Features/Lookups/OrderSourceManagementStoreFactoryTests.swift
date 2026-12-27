@@ -27,11 +27,11 @@ struct OrderSourceManagementStoreFactoryTests {
     func make_共用資料庫_可以開啟新增表單() async throws {
         try await SharedLedgerTestSupport.withLedger { @MainActor environment in
             // Given
-            let handle = OrderSourceManagementStoreFactory(environment: environment).make()
+            let handle = OrderSourceManagementStoreFactory.live(environment: environment).make()
             let initial = handle.host.viewState
 
             // When
-            handle.host.send(OrderSourceManagementIntent.AddButtonTapped.shared)
+            handle.host.send(OrderSourceManagementIntent.AddTapped.shared)
 
             // Then
             #expect(initial == .makeSample(hasLoaded: false))
@@ -48,14 +48,14 @@ struct OrderSourceManagementStoreFactoryTests {
     func send_輸入名稱後捨棄_關閉表單並收起鍵盤() async throws {
         try await SharedLedgerTestSupport.withLedger { @MainActor environment in
             // Given
-            let handle = OrderSourceManagementStoreFactory(environment: environment).make()
-            handle.host.send(OrderSourceManagementIntent.AddButtonTapped.shared)
+            let handle = OrderSourceManagementStoreFactory.live(environment: environment).make()
+            handle.host.send(OrderSourceManagementIntent.AddTapped.shared)
             handle.host.focusedField = .name
 
             // When
             handle.host.send(OrderSourceManagementIntent.NameChanged(name: "賣"))
             handle.host.send(OrderSourceManagementIntent.NameChanged(name: "賣貨便"))
-            handle.host.send(OrderSourceManagementIntent.CancelButtonTapped.shared)
+            handle.host.send(OrderSourceManagementIntent.CancelTapped.shared)
             let asking = handle.host.viewState.form?.addition
             let focusWhileAsking = handle.host.focusedField
             handle.host.send(OrderSourceManagementIntent.DiscardConfirmed.shared)
@@ -77,14 +77,11 @@ struct OrderSourceManagementStoreFactoryTests {
     func send_輸入費用後移除該列_收起鍵盤且名稱保留() async throws {
         try await SharedLedgerTestSupport.withLedger { @MainActor environment in
             // Given
-            let service = SharedLookupTestAccess(environment: environment).service
-            _ = try await service.addItem(
-                .orderSource,
-                LookupItemAddition(name: "蝦皮", flags: .none)
-            )
-            _ = try await service.addFeeItem(.fixture(name: "平台手續費", calculation: .rate))
-            let handle = OrderSourceManagementStoreFactory(environment: environment).make()
-            handle.host.send(OrderSourceManagementIntent.EditButtonTapped(name: "蝦皮"))
+            let access = SharedLookupTestAccess(environment: environment)
+            try await access.putOrderSource(.fixture(name: "蝦皮"))
+            try await access.putFeeItem(.fixture(name: "平台手續費", calculation: .rate))
+            let handle = OrderSourceManagementStoreFactory.live(environment: environment).make()
+            handle.host.send(OrderSourceManagementIntent.EditTapped(name: "蝦皮"))
             await waitForForm(of: handle.host)
             handle.host.send(OrderSourceManagementIntent.NameChanged(name: "蝦皮商城"))
             handle.host.send(OrderSourceManagementIntent.FeeAddTapped.shared)
@@ -118,7 +115,7 @@ struct OrderSourceManagementStoreFactoryTests {
         let handle = OrderSourceManagementStoreFactory.previewValue.make()
 
         // When
-        handle.host.send(OrderSourceManagementIntent.AddButtonTapped.shared)
+        handle.host.send(OrderSourceManagementIntent.AddTapped.shared)
 
         // Then
         #expect(handle.host.viewState == OrderSourceManagementViewState.sample)

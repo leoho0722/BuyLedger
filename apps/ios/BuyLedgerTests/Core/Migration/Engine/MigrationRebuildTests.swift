@@ -12,16 +12,14 @@ import Testing
 
 @testable import BuyLedger
 
-/// 比對之後重建共用資料庫、重建中斷與不可以重建的單元測試，使用真正的兩個資料庫與狀態檔
+/// 切換時發現兩邊不同而重建共用資料庫、重建中斷與不可以重建的單元測試，使用真正的兩個資料庫與狀態檔
 struct MigrationRebuildTests {
 
-    // spectra-scenario: shadow-dual-write / A shared rule diverges
-    // spectra-scenario: shadow-dual-write / Recovering from a mismatch
-    /// 驗證共用資料庫刪除開團時漏改訂單，會記下訂單編號與欄位名稱而沒有開團名稱，重建後兩邊相同
+    /// 驗證共用資料庫的訂單少了開團時，會記下訂單編號與欄位名稱而沒有開團名稱，重建後兩邊相同，照片檔不重寫
     ///
     /// - Throws: 建立裝置、讀寫任何一個資料庫或刪除目錄失敗時丟出錯誤
     @Test
-    func perform_共用資料庫少做一步_記下欄位後重建() async throws {
+    func perform_共用資料庫少一個欄位_記下欄位後重建並切換() async throws {
         // Given
         let device = try MigrationTestDevice(
             inserting: [
@@ -30,28 +28,20 @@ struct MigrationRebuildTests {
                 MigrationTestDevice.makeOrderRecord(id: "A2"),
             ]
         )
-        let launch = await device.launchAfterImport()
+        try await device.importLegacyStore()
+        try device.executeOnSharedDatabase("DELETE FROM OrderCampaign")
         let photoURL = device.locations.photosDirectory.appending(path: photo.sha256)
         let photoFileNumber = try fileNumber(of: photoURL)
-        _ = try await CampaignService.swiftData(database: device.makeDatabase())
-            .removeCampaign("C1", "四月團")
-        // 共用資料庫先只改開團的名稱，刪除時就找不到訂單上的舊名稱
-        let sharedCampaigns = SharedCampaignTestAccess(
-            environment: launch.operations.ledger.environment
-        ).service
-        try await sharedCampaigns.saveCampaign(.fixture(id: "C1", name: "其他開團"))
-        _ = try await sharedCampaigns.removeCampaign("C1", "其他開團")
 
         // When
-        let mode = await launch.perform(.compareStores)
+        let launch = await device.launch()
 
         // Then
-        let status = try await launch.sharedStatus()
-        #expect(mode == .imported)
-        #expect(launch.modes.suffix(3) == [.comparing, .importing, .imported])
-        // 重新匯入時另外記下訂單引用不存在的選項
+        #expect(launch.preparedMode == .sharedPrimary)
+        #expect(device.summaries.map(\.outcome) == [.completed, .completed])
+        // 匯入時另外記下訂單引用不存在的選項
         #expect(
-            status.issues.filter { $0.code != "missingReference" } == [
+            try await launch.sharedStatus().issues.filter { $0.code != "missingReference" } == [
                 MigrationIssue(
                     code: "shadowRecordMismatch",
                     entity: "order",
@@ -60,49 +50,34 @@ struct MigrationRebuildTests {
                 ),
             ]
         )
-        #expect(status.shadow.mismatchCount == 1)
-        #expect(!status.isRebuildPending)
         #expect(try await launch.sharedChecksum() == device.legacyChecksum())
         #expect(try fileNumber(of: photoURL) == photoFileNumber)
-        #expect(launch.operations.coordinator.permission == .shadow)
         try await launch.terminate()
         try device.remove()
     }
 
-    // spectra-scenario: shadow-dual-write / Rebuilding after the shared database was primary
-    // spectra-scenario: shadow-dual-write / Statistics after a rebuild
-    /// 驗證落地過的裝置在原地清空後重建，不移開目錄，影子期的統計不變
+    // spectra-scenario: legacy-store-import / Rebuilding after a landing
+    /// 驗證改回以 SwiftData 為主的裝置再切換時，在原地清空後重建，不移開目錄
     ///
-    /// - Throws: 建立裝置、修改共用資料庫或刪除目錄失敗時丟出錯誤
+    /// - Throws: 建立裝置、讀寫任何一個資料庫或刪除目錄失敗時丟出錯誤
     @Test
-    func perform_落地過的裝置不符_就地重建並保留統計() async throws {
+    func perform_改回SwiftData之後兩邊不同_就地重建並切換() async throws {
         // Given
         let device = try MigrationTestDevice(inserting: [MigrationTestDevice.makeOrderRecord()])
-        // 啟動時間的十天前
-        let startTime = Date(timeIntervalSince1970: 1_797_240_615)
-        try await device.launchAfterImport(at: startTime).terminate()
-        try device.executeOnSharedDatabase(
-            """
-            INSERT INTO MigrationMeta(key, value)
-            VALUES ('primarySwitchedAt', '1797300000000'), ('landedAt', '1797400000000')
-            """
-        )
-        let launch = await device.launch(device.makeAssembly())
-        try await AlignmentTestSupport.saveSharedOrders(
-            [.fixture(id: "B1")],
-            in: launch.operations.ledger.environment
-        )
+        try await device.switchToSharedStore { orders in
+            try await orders.putOrder(.fixture(id: "B1"))
+        }
+        try device.rollBackToLegacyStore()
 
         // When
-        let mode = await launch.perform(.compareStores)
+        let launch = await device.launch(
+            at: MigrationTestDevice.nextDayTime.addingTimeInterval(3_600)
+        )
 
         // Then
         let status = try await launch.sharedStatus()
-        #expect(launch.preparedMode == .imported)
-        #expect(mode == .imported)
-        #expect(status.shadow.startedAt == EpochMilliseconds(startTime))
-        #expect(status.shadow.mismatchCount == 1)
-        #expect(status.landedAt == EpochMilliseconds(1_797_400_000_000))
+        #expect(launch.preparedMode == .sharedPrimary)
+        #expect(status.landedAt == EpochMilliseconds(MigrationTestDevice.nextDayTime))
         #expect(
             status.issues.map { [$0.entity, $0.reference, $0.detail] } == [
                 ["order", "B1", "missingInSource"],
@@ -114,100 +89,81 @@ struct MigrationRebuildTests {
         try device.remove()
     }
 
-    // spectra-scenario: shadow-dual-write / Both stores are confirmed equal after a launch that skipped the shared database
-    /// 驗證比對確認兩邊相同之後不再保留共用資料庫，之後不符時就地重建而不移開
+    /// 驗證共用資料庫可能是唯一有訂單的一份，但比對確認兩邊相同時，不移開就切換，之後也不再保留
     ///
     /// - Throws: 建立裝置、讀寫任何一個資料庫或刪除目錄失敗時丟出錯誤
     @Test
-    func perform_保留共用資料庫時比對相同_之後不符就地重建() async throws {
+    func perform_要保留共用資料庫而兩邊相同_不移開就切換() async throws {
         // Given
         let device = try MigrationTestDevice(inserting: [MigrationTestDevice.makeOrderRecord()])
-        let launch = await device.launchAfterImport()
-        let stateStore = launch.operations.stateStore
-        try stateStore.recordKeepsLedgerOnRebuild(true)
+        try await device.importLegacyStore()
+        try MigrationStateStoreTestSupport.writeSequences(
+            MigrationSequences(keepsLedgerOnRebuild: true),
+            in: device.locations.rootDirectory
+        )
 
         // When
-        let matchedMode = await launch.perform(.compareStores)
-        let isKeptAfterMatching = stateStore.sequences?.keepsLedgerOnRebuild
-        try await AlignmentTestSupport.saveSharedOrders(
-            [.fixture(id: "B1")],
-            in: launch.operations.ledger.environment
-        )
-        let rebuiltMode = await launch.perform(.compareStores)
+        let launch = await device.launch()
 
         // Then
-        #expect(matchedMode == .imported)
-        #expect(isKeptAfterMatching == false)
-        #expect(rebuiltMode == .imported)
-        #expect(try await launch.sharedStatus().shadow.mismatchCount == 1)
-        #expect(device.state?.pendingMoveAsideDirectoryName == nil)
+        #expect(launch.preparedMode == .sharedPrimary)
+        #expect(launch.operations.stateStore.sequences == nil)
+        #expect(device.summaries.count == 1)
         #expect(try device.movedAsideDirectoryNames().isEmpty)
-        #expect(try await launch.sharedChecksum() == device.legacyChecksum())
         try await launch.terminate()
         try device.remove()
     }
 
-    // spectra-scenario: shadow-dual-write / Interrupted before the tables are cleared
     // spectra-scenario: legacy-store-import / A rebuild was interrupted before it started
-    /// 驗證記下不符之後、清空之前中斷，下次啟動直接重新匯入，不再計一次不符
+    /// 驗證記下不符之後、清空之前中斷，下次啟動直接重新匯入，不再比對出一次不符
     ///
     /// - Throws: 建立裝置、使用共用資料庫或刪除目錄失敗時丟出錯誤
     @Test
-    func perform_清空之前中斷_下次啟動重新匯入且不再計數() async throws {
+    func perform_清空之前中斷_下次啟動重新匯入並切換() async throws {
         // Given
         let device = try MigrationTestDevice(inserting: [MigrationTestDevice.makeOrderRecord()])
         try await interruptRebuild(on: device, isLedgerCleared: false)
+        let completedAt = try device.sharedMeta("importCompletedAt")
+        let isPending = try device.sharedMeta("shadowRebuildPending") != nil
 
         // When
-        let launch = await device.launch(device.makeAssembly())
-        let permission = launch.operations.coordinator.permission
-        let statusBeforeImport = try await launch.sharedStatus()
-        let mode = await launch.perform(.importLegacyStore)
+        let launch = await device.launch()
 
         // Then
         let status = try await launch.sharedStatus()
-        #expect(launch.preparedMode == .notImported)
-        #expect(permission == .primaryOnly)
-        #expect(statusBeforeImport.importCompletedAt != nil)
-        #expect(statusBeforeImport.isRebuildPending)
-        #expect(mode == .imported)
+        #expect(completedAt != nil)
+        #expect(isPending)
+        #expect(launch.preparedMode == .sharedPrimary)
+        #expect(device.summaries.map(\.outcome) == [.completed, .completed])
         #expect(!status.isRebuildPending)
-        #expect(status.shadow.mismatchCount == 1)
-        #expect(status.shadow.checkCount == 1)
+        #expect(status.issues == [])
         #expect(try await launch.sharedChecksum() == device.legacyChecksum())
         try await launch.terminate()
         try device.remove()
     }
 
-    // spectra-scenario: shadow-dual-write / The rebuild is interrupted
     /// 驗證清空之後、匯入提交之前中斷，下次啟動從 SwiftData 重新匯入，SwiftData 沒有改變
     ///
     /// - Throws: 建立裝置、使用共用資料庫或刪除目錄失敗時丟出錯誤
     @Test
-    func perform_清空之後中斷_下次啟動重新匯入() async throws {
+    func perform_清空之後中斷_下次啟動重新匯入並切換() async throws {
         // Given
         let device = try MigrationTestDevice(inserting: [MigrationTestDevice.makeOrderRecord()])
         let legacyChecksum = try await device.legacyChecksum()
         try await interruptRebuild(on: device, isLedgerCleared: true)
 
         // When
-        let launch = await device.launch(device.makeAssembly())
-        let statusBeforeImport = try await launch.sharedStatus()
-        let mode = await launch.perform(.importLegacyStore)
+        let launch = await device.launch()
 
         // Then
-        #expect(launch.preparedMode == .notImported)
-        #expect(statusBeforeImport.importCompletedAt == nil)
-        #expect(statusBeforeImport.recordCounts[.order] == 0)
-        #expect(mode == .imported)
-        #expect(try await launch.sharedStatus().shadow.mismatchCount == 1)
+        #expect(launch.preparedMode == .sharedPrimary)
+        #expect(device.summaries.map(\.outcome) == [.completed, .completed])
         #expect(try await device.legacyChecksum() == legacyChecksum)
         #expect(try await launch.sharedChecksum() == legacyChecksum)
         try await launch.terminate()
         try device.remove()
     }
 
-    // spectra-scenario: shadow-dual-write / A rebuild cannot read SwiftData
     /// 驗證重建時讀不到 SwiftData 的紀錄或照片，共用資料庫原有的訂單與等待重建的標記都保留
     ///
     /// - Parameters:
@@ -228,17 +184,16 @@ struct MigrationRebuildTests {
             device.makeDatabase(),
             failingFromRead: failingFromRead
         )
-        let launch = await device.launch(device.makeAssembly(database: database))
 
         // When
-        let mode = await launch.perform(.importLegacyStore)
+        let launch = await device.launch(database: database)
 
         // Then
         let status = try await launch.sharedStatus()
-        #expect(mode == .notImported)
+        #expect(launch.blockReason == .switchAborted(.switchAborted))
         #expect(device.summaries.last?.outcome == .exportFailed)
         #expect(device.summaries.last?.recordCounts[.order] == readOrderCount)
-        #expect(status.recordCounts[.order] == 1)
+        #expect(status.orderCount == 1)
         #expect(status.isRebuildPending)
         #expect(try await launch.sharedChecksum() == device.legacyChecksum())
         try await launch.terminate()
@@ -254,18 +209,16 @@ struct MigrationRebuildTests {
         let device = try MigrationTestDevice(
             inserting: [MigrationTestDevice.makeOrderRecord(photos: [photo])]
         )
-        let launch = await device.launchAfterImport()
-        let photoURL = device.locations.photosDirectory.appending(path: photo.sha256)
-        try FileManager.default.removeItem(at: photoURL)
+        try await device.importLegacyStore()
+        try device.removeSharedPhotoFile(of: photo)
 
         // When
-        let mode = await launch.perform(.compareStores)
+        let launch = await device.launch()
 
         // Then
-        let status = try await launch.sharedStatus()
-        #expect(mode == .imported)
+        #expect(launch.preparedMode == .sharedPrimary)
         #expect(
-            status.issues == [
+            try await launch.sharedStatus().issues == [
                 MigrationIssue(
                     code: "shadowRecordMismatch",
                     entity: "order",
@@ -274,8 +227,8 @@ struct MigrationRebuildTests {
                 ),
             ]
         )
-        #expect(status.shadow.mismatchCount == 1)
-        #expect(try Data(contentsOf: photoURL) == photo)
+        #expect(device.hasSharedPhotoFile(of: photo))
+        #expect(try await launch.sharedChecksum() == device.legacyChecksum())
         try await launch.terminate()
         try device.remove()
     }
@@ -287,118 +240,46 @@ struct MigrationRebuildTests {
     func perform_共用資料庫的金額讀不懂_記下原因後重建() async throws {
         // Given
         let device = try MigrationTestDevice(inserting: [MigrationTestDevice.makeOrderRecord()])
-        let launch = await device.launchAfterImport()
+        try await device.importLegacyStore()
         try device.executeOnSharedDatabase("UPDATE LedgerOrder SET itemCost = 'unknown'")
 
         // When
-        let mode = await launch.perform(.compareStores)
+        let launch = await device.launch()
 
         // Then
-        let status = try await launch.sharedStatus()
-        #expect(mode == .imported)
-        #expect(status.issues.map(\.code) == ["checksumUnavailable"])
-        #expect(status.shadow.lastCheckOutcome == .mismatched)
+        #expect(launch.preparedMode == .sharedPrimary)
+        #expect(try await launch.sharedStatus().issues.map(\.code) == ["checksumUnavailable"])
         #expect(try await launch.sharedChecksum() == device.legacyChecksum())
         try await launch.terminate()
         try device.remove()
     }
 
-    /// 驗證資料不同而空間不足時不清空共用資料庫，停止重做；下次啟動空間足夠時重新匯入
+    /// 驗證資料不同而空間不足時不清空共用資料庫，也不切換；下次啟動空間足夠時重新匯入並切換
     ///
     /// - Throws: 建立裝置、讀寫任何一個資料庫或刪除目錄失敗時丟出錯誤
     @Test
     func perform_重建時空間不足_保留資料並等下次啟動() async throws {
         // Given
         let device = try MigrationTestDevice(inserting: [MigrationTestDevice.makeOrderRecord()])
-        try await device.launchAfterImport().terminate()
-        let launch = await device.launch(device.makeAssembly(availableCapacity: 0))
-        try await AlignmentTestSupport.saveSharedOrders(
-            [.fixture(id: "B1")],
-            in: launch.operations.ledger.environment
-        )
+        try await device.importLegacyStore()
+        try device.changeSharedOrders()
 
         // When
-        let mode = await launch.perform(.compareStores)
-        let permission = launch.operations.coordinator.permission
-        let status = try await launch.sharedStatus()
-        try await launch.terminate()
-        let nextLaunch = await device.launch(device.makeAssembly())
-        let nextMode = await nextLaunch.perform(.importLegacyStore)
+        let blockedLaunch = await device.launch(availableCapacity: 0)
+        let status = try await blockedLaunch.sharedStatus()
+        try await blockedLaunch.terminate()
+        let notes = try SQLiteTestDatabase.firstColumnValues(
+            of: "SELECT notes FROM LedgerOrder",
+            at: device.sharedDatabaseURL
+        )
+        let launch = await device.launch()
 
         // Then
-        #expect(mode == .needsAttention(.insufficientSpace))
-        #expect(permission == .primaryOnly)
-        #expect(status.recordCounts[.order] == 2)
+        #expect(blockedLaunch.blockReason == .switchAborted(.insufficientSpace))
         #expect(status.isRebuildPending)
-        #expect(nextLaunch.preparedMode == .notImported)
-        #expect(nextMode == .imported)
-        #expect(try await nextLaunch.sharedChecksum() == device.legacyChecksum())
-        try await nextLaunch.terminate()
-        try device.remove()
-    }
-
-    /// 驗證差異沒有記進共用資料庫時不重建，停止重做並顯示需要處理，差異才不會查不到
-    ///
-    /// - Throws: 建立裝置、修改共用資料庫或刪除目錄失敗時丟出錯誤
-    @Test
-    func perform_差異沒有記下_不重建並停止重做() async throws {
-        // Given
-        let device = try MigrationTestDevice(inserting: [MigrationTestDevice.makeOrderRecord()])
-        let launch = await device.launchAfterImport()
-        try await AlignmentTestSupport.saveSharedOrders(
-            [.fixture(id: "B1")],
-            in: launch.operations.ledger.environment
-        )
-        try device.rejectComparisonRecords()
-
-        // When
-        let mode = await launch.perform(.compareStores)
-
-        // Then
-        let status = try await launch.sharedStatus()
-        #expect(mode == .needsAttention(.sharedDatabaseUnreadable))
-        #expect(launch.operations.coordinator.permission == .primaryOnly)
-        #expect(status.recordCounts[.order] == 2)
-        #expect(status.issues == [])
-        #expect(device.summaries.count == 1)
-        try await launch.terminate()
-        try device.remove()
-    }
-
-    // spectra-scenario: legacy-store-import / SwiftData is empty and the shared database is not
-    /// 驗證 SwiftData 沒有訂單而共用資料庫有時不重建，記下兩邊的筆數並停止重做
-    ///
-    /// - Throws: 建立裝置、讀寫任何一個資料庫或刪除目錄失敗時丟出錯誤
-    @Test
-    func perform_SwiftData沒有訂單_不重建並需要處理() async throws {
-        // Given
-        let device = try MigrationTestDevice(
-            inserting: [MigrationTestDevice.makeOrderRecord(), CategoryRecord(name: "Snacks")]
-        )
-        let launch = await device.launchAfterImport()
-        try device.removeLegacyRecords(of: OrderRecord.self)
-
-        // When
-        let mode = await launch.perform(.compareStores)
-
-        // Then
-        let status = try await launch.sharedStatus()
-        #expect(mode == .needsAttention(.legacyStoreEmpty))
-        #expect(launch.operations.coordinator.permission == .primaryOnly)
-        #expect(
-            status.issues == [
-                MigrationIssue(
-                    code: "legacyStoreEmpty",
-                    entity: "order",
-                    reference: "",
-                    detail: "source=0 shared=1"
-                ),
-            ]
-        )
-        #expect(status.shadow.lastCheckOutcome == .legacyStoreEmpty)
-        #expect(status.shadow.mismatchCount == 0)
-        #expect(status.recordCounts[.order] == 1)
-        #expect(device.summaries.count == 1)
+        #expect(notes == ["changed"])
+        #expect(launch.preparedMode == .sharedPrimary)
+        #expect(try await launch.sharedChecksum() == device.legacyChecksum())
         try await launch.terminate()
         try device.remove()
     }
@@ -409,47 +290,25 @@ struct MigrationRebuildTests {
     /// - Parameter isImportCompleted: 是否有匯入完成的標記，有標記時改成等待重建
     /// - Throws: 建立裝置、修改任何一個資料庫或刪除目錄失敗時丟出錯誤
     @Test(arguments: [false, true])
-    func perform_SwiftData沒有訂單時匯入_不清空共用資料庫(isImportCompleted: Bool) async throws {
+    func perform_SwiftData沒有訂單_不清空共用資料庫(isImportCompleted: Bool) async throws {
         // Given
         let device = try MigrationTestDevice(inserting: [MigrationTestDevice.makeOrderRecord()])
         if isImportCompleted {
             try await interruptRebuild(on: device, isLedgerCleared: false)
         } else {
-            try await device.launchAfterImport().terminate()
-            try device.executeOnSharedDatabase(
-                "DELETE FROM MigrationMeta WHERE key = 'importCompletedAt'"
-            )
+            try await device.importLegacyStore()
+            try device.setSharedMeta("importCompletedAt", to: nil)
         }
         try device.removeLegacyRecords(of: OrderRecord.self)
-        let launch = await device.launch(device.makeAssembly())
 
         // When
-        let mode = await launch.perform(.importLegacyStore)
+        let launch = await device.launch()
 
         // Then
+        #expect(launch.blockReason == .legacyStoreEmpty(canRestore: isImportCompleted))
         #expect(launch.preparedMode == .needsAttention(.legacyStoreEmpty))
-        #expect(mode == .needsAttention(.legacyStoreEmpty))
-        #expect(try await launch.sharedStatus().recordCounts[.order] == 1)
+        #expect(try await launch.sharedStatus().orderCount == 1)
         #expect(device.summaries.count == 1)
-        try await launch.terminate()
-        try device.remove()
-    }
-
-    /// 驗證兩邊都沒有訂單時照常匯入與比對
-    ///
-    /// - Throws: 建立裝置、讀取共用資料庫或刪除目錄失敗時丟出錯誤
-    @Test
-    func perform_兩邊都沒有訂單_照常匯入與比對() async throws {
-        // Given
-        let device = try MigrationTestDevice(inserting: [CategoryRecord(name: "Snacks")])
-        let launch = await device.launchAfterImport()
-
-        // When
-        let mode = await launch.perform(.compareStores)
-
-        // Then
-        #expect(mode == .imported)
-        #expect(try await launch.sharedStatus().shadow.lastCheckOutcome == .matched)
         try await launch.terminate()
         try device.remove()
     }
@@ -474,13 +333,15 @@ private extension MigrationRebuildTests {
     ///   - isLedgerCleared: 是否已經清空共用資料庫的帳本
     /// - Throws: 使用或關閉共用資料庫失敗時丟出錯誤
     func interruptRebuild(on device: MigrationTestDevice, isLedgerCleared: Bool) async throws {
-        let launch = await device.launchAfterImport()
+        try await device.importLegacyStore()
+        let ledger = device.makeAssembly().makeOperations().ledger
+        try #require(await ledger.open().status != nil)
         #expect(
-            await launch.operations.ledger.recordComparison(
+            await ledger.recordComparison(
                 LedgerComparisonResult(outcome: .mismatched, issues: [])
             )
         )
-        try await launch.terminate()
+        try await ledger.environment.object.close()
         if isLedgerCleared {
             // 清空之後、寫入新的資料之前中斷，留下的是空的帳本，而且沒有完成與等待重建的標記
             try device.executeOnSharedDatabase("DELETE FROM LedgerOrder")

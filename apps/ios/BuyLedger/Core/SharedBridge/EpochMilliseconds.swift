@@ -8,7 +8,7 @@
 import Foundation
 
 /// 以 Unix epoch 起算的整數毫秒表示時間點
-struct EpochMilliseconds: Comparable, Sendable {
+struct EpochMilliseconds: Comparable, Hashable, Sendable {
 
     // MARK: - Properties
 
@@ -67,5 +67,27 @@ extension EpochMilliseconds {
     /// - Returns: 左邊較早時為 `true`
     static func < (lhs: Self, rhs: Self) -> Bool {
         lhs.value < rhs.value
+    }
+}
+
+// MARK: - Codable
+
+extension EpochMilliseconds: Codable {
+
+    /// 由整數讀出
+    ///
+    /// - Parameter decoder: 內容是單一整數的 decoder
+    /// - Throws: 內容不是整數時丟出錯誤
+    init(from decoder: any Decoder) throws {
+        value = try decoder.singleValueContainer().decode(Int64.self)
+    }
+
+    /// 寫成整數
+    ///
+    /// - Parameter encoder: 要寫入的 encoder
+    /// - Throws: 寫入失敗時丟出錯誤
+    func encode(to encoder: any Encoder) throws {
+        var container = encoder.singleValueContainer()
+        try container.encode(value)
     }
 }

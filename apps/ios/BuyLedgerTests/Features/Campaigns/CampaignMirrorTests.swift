@@ -16,7 +16,7 @@ struct CampaignMirrorTests {
     /// 驗證讀取探針比較兩邊讀出的內容，開團的順序不同也算不同
     ///
     /// - Parameter comparison: 共用資料庫讀出的內容與預期的結果
-    /// - Throws: 建立或刪除暫存目錄失敗、或讀取失敗時丟出錯誤
+    /// - Throws: SwiftData 讀取失敗時丟出錯誤
     @Test(arguments: [
         ReadComparison(
             testDescription: "內容與順序都相同",
@@ -38,32 +38,27 @@ struct CampaignMirrorTests {
         ),
     ])
     func readProbes_兩邊讀出的內容_回報是否相同(comparison: ReadComparison) async throws {
-        try await SharedLedgerTestSupport.withMirroring { mirroring, _ in
-            // Given
-            let mirror = CampaignMirror(
-                pair: MirroredPair(
-                    legacy: makeReads(campaignIDs: ["C2", "C1"], reminderSeconds: 100),
-                    shared: makeReads(
-                        campaignIDs: comparison.campaignIDs,
-                        reminderSeconds: comparison.reminderSeconds
-                    ),
-                    mirroring: mirroring
+        // Given
+        let mirror = CampaignMirror(
+            pair: MirroredPair(
+                legacy: makeReads(campaignIDs: ["C2", "C1"], reminderSeconds: 100),
+                shared: makeReads(
+                    campaignIDs: comparison.campaignIDs,
+                    reminderSeconds: comparison.reminderSeconds
                 )
             )
+        )
 
-            // When
-            var outcomes: [MirroredWriteOutcome] = []
-            for probe in mirror.readProbes {
-                let compareSecondary = try await probe.readPrimary()
-                outcomes.append(await compareSecondary())
-            }
-
-            // Then
-            #expect(
-                mirror.readProbes.map(\.operationName) == ["fetchCampaigns", "fetchReminderLinks"]
-            )
-            #expect(outcomes == comparison.expectedOutcomes)
+        // When
+        var outcomes: [MirroredReadOutcome] = []
+        for probe in mirror.readProbes {
+            let compareShared = try await probe.readLegacy()
+            outcomes.append(await compareShared())
         }
+
+        // Then
+        #expect(mirror.readProbes.map(\.operationName) == ["fetchCampaigns", "fetchReminderLinks"])
+        #expect(outcomes == comparison.expectedOutcomes)
     }
 }
 
@@ -91,7 +86,7 @@ extension CampaignMirrorTests {
 private extension CampaignMirrorTests.ReadComparison {
 
     /// 每個探針預期的比較結果
-    var expectedOutcomes: [MirroredWriteOutcome] {
+    var expectedOutcomes: [MirroredReadOutcome] {
         expectedFieldNames.map { fieldNames in
             guard !fieldNames.isEmpty else {
                 return .same

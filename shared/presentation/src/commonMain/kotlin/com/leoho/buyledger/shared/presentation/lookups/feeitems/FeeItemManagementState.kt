@@ -8,51 +8,64 @@ import com.leoho.buyledger.shared.coremodel.FeeRateBase
 import com.leoho.buyledger.shared.coremodel.FeeRounding
 import com.leoho.buyledger.shared.coremodel.LookupCatalog
 import com.leoho.buyledger.shared.presentation.lookups.LookupFormProblem
+import com.leoho.buyledger.shared.presentation.lookups.LookupNotice
 
 /**
  * 費用項目管理畫面的狀態
  *
- * @property items 費用項目，依名稱排序
- * @property hasLoaded 是否成功讀到過費用項目
- * @property hasLoadFailed 最近一次讀取費用項目是否失敗；失敗時清單仍是上一次讀到的內容
- * @property form 開啟中的新增或編輯表單；沒開啟時為 `null`
- * @property deletionCandidate 正在確認刪除的費用項目名稱；沒有時為 `null`
- * @property notice 要告知使用者的失敗；沒有時為 `null`。表單開著時保留在這裡，平台等表單與確認框都關閉後才顯示
+ * [form] 與 [deletionCandidate] 不會同時有值。[notice] 在 [form] 開著時保留在這裡，由平台在 sheet 關閉後才顯示
+ *
+ * @property content 清單要顯示的內容
+ * @property form 開啟中的表單；沒有時是 `null`
+ * @property deletionCandidate 正在確認刪除的費用項目名稱；沒有時是 `null`
+ * @property notice 還沒關閉的失敗通知；沒有時是 `null`
  * @property catalog 最近一次成功讀到的主檔，開啟新增表單時帶入；只給 reducer 使用
  */
 @ConsistentCopyVisibility
 public data class FeeItemManagementState internal constructor(
-    val items: List<FeeItemRow>,
-    val hasLoaded: Boolean,
-    val hasLoadFailed: Boolean,
-    val form: FeeItemForm?,
+    val content: FeeItemManagementContent,
+    val form: FeeItemManagementForm?,
     val deletionCandidate: String?,
-    val notice: FeeItemNotice?,
+    val notice: LookupNotice?,
     internal val catalog: LookupCatalog,
 ) {
 
     /**
      * 建立只有畫面內容的狀態，供平台的預覽與測試使用
      *
-     * @param items 費用項目
-     * @param hasLoaded 是否成功讀到過費用項目
-     * @param hasLoadFailed 最近一次讀取是否失敗
+     * @param content 清單要顯示的內容
      * @param form 開啟中的表單
      * @param deletionCandidate 正在確認刪除的費用項目名稱
-     * @param notice 要告知使用者的失敗
+     * @param notice 還沒關閉的失敗通知
      */
     public constructor(
-        items: List<FeeItemRow>,
-        hasLoaded: Boolean,
-        hasLoadFailed: Boolean,
-        form: FeeItemForm?,
+        content: FeeItemManagementContent,
+        form: FeeItemManagementForm?,
         deletionCandidate: String?,
-        notice: FeeItemNotice?,
-    ) : this(items, hasLoaded, hasLoadFailed, form, deletionCandidate, notice, LookupCatalog())
+        notice: LookupNotice?,
+    ) : this(content, form, deletionCandidate, notice, LookupCatalog())
+}
+
+/** 清單顯示的內容 */
+public sealed interface FeeItemManagementContent {
+
+    /** 第一次讀取還沒有結果 */
+    public data object Loading : FeeItemManagementContent
+
+    /** 還沒有讀到任何內容就失敗了；重試途中也是，讀取成功後才離開 */
+    public data object Failed : FeeItemManagementContent
+
+    /**
+     * 讀到的費用項目
+     *
+     * @property items 依名稱排列的費用項目；沒有項目時是空清單
+     * @property isRefreshFailed 最近一次讀取是否失敗；失敗時 [items] 是之前讀到的內容
+     */
+    public data class Loaded(val items: List<FeeItemRow>, val isRefreshFailed: Boolean) : FeeItemManagementContent
 }
 
 /**
- * 費用項目清單的一列
+ * 清單的一列
  *
  * @property name 費用項目名稱
  * @property calculation 計算方式，決定 [defaultValue] 的單位
@@ -60,21 +73,26 @@ public data class FeeItemManagementState internal constructor(
  */
 public data class FeeItemRow(val name: String, val calculation: FeeCalculation, val defaultValue: String)
 
-/** 沒有表單可以顯示原因的失敗 */
-public enum class FeeItemNotice {
+/** 畫面上開啟的表單；新增與編輯的欄位相同，共用 [FeeItemForm] */
+public sealed interface FeeItemManagementForm {
 
-    /** 刪除失敗，清單沒有改變 */
-    DELETE_FAILED,
+    /**
+     * 新增費用項目
+     *
+     * @property form 新增表單
+     */
+    public data class Add(val form: FeeItemForm) : FeeItemManagementForm
 
-    /** 讀不到目前的費用項目，沒有開啟編輯表單 */
-    CANNOT_OPEN,
-
-    /** 要編輯的費用項目已經在別處刪除，沒有開啟編輯表單 */
-    REMOVED_ELSEWHERE,
+    /**
+     * 編輯費用項目
+     *
+     * @property form 編輯表單
+     */
+    public data class Edit(val form: FeeItemForm) : FeeItemManagementForm
 }
 
 /**
- * 新增或編輯費用項目的表單
+ * 新增與編輯共用的表單
  *
  * @property name 輸入中的名稱，保留使用者輸入的空白
  * @property calculation 計算方式，決定 [value] 的單位

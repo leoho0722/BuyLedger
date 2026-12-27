@@ -11,6 +11,7 @@ import com.leoho.buyledger.shared.coremodel.LedgerOrder
 import com.leoho.buyledger.shared.coremodel.NameCollator
 import com.leoho.buyledger.shared.coremodel.OrderStatus
 import com.leoho.buyledger.shared.coremodel.PaymentReceiptStatus
+import com.leoho.buyledger.shared.data.CampaignRemoval
 import com.leoho.buyledger.shared.data.CampaignSaveOutcome
 import com.leoho.buyledger.shared.data.OrderUpdateOutcome
 import com.leoho.buyledger.shared.data.PersistenceFailure
@@ -395,9 +396,12 @@ class CampaignDetailStoreTest {
         receive(DetailStatusFailed) { copy(isWriting = false, notice = CampaignNotice.STATUS_CHANGE_FAILED) }
         send(CampaignDetailIntent.NoticeDismissed) { copy(notice = null) }
 
-        edits.saveResult = PersistenceResult.Success(CampaignSaveOutcome.Conflict(campaign))
-        send(CampaignDetailIntent.StatusSelected(CampaignStatus.CLOSED)) { copy(isWriting = true) }
-        receive(DetailStatusFailed) { copy(isWriting = false, notice = CampaignNotice.STATUS_CHANGE_FAILED) }
+        for (outcome in listOf(CampaignSaveOutcome.Conflict(campaign), CampaignSaveOutcome.NameTaken)) {
+            edits.saveResult = PersistenceResult.Success(outcome)
+            send(CampaignDetailIntent.StatusSelected(CampaignStatus.CLOSED)) { copy(isWriting = true) }
+            receive(DetailStatusFailed) { copy(isWriting = false, notice = CampaignNotice.STATUS_CHANGE_FAILED) }
+            send(CampaignDetailIntent.NoticeDismissed) { copy(notice = null) }
+        }
     }
 
     // spectra-scenario: campaign-management / Settle a closed campaign
@@ -485,11 +489,11 @@ class CampaignDetailStoreTest {
         assertEquals(emptyList(), edits.calls)
     }
 
-    /** 驗證刪除中開團從清單消失不要求關閉，刪除完成後才通知並關閉 */
+    /** 驗證刪除中開團從清單消失不要求關閉，刪除完成後才以資料庫移除的名稱通知並關閉 */
     @Test
     fun send_確認刪除_完成後通知並要求關閉() = testDetail {
         // Given
-        edits.removeResult = PersistenceResult.Success("event-old")
+        edits.removeResult = PersistenceResult.Success(CampaignRemoval("A團改名", "event-old"))
         val gate = CompletableDeferred<Unit>()
         loadDetail()
         edits.beforeReturn = { gate.await() }
@@ -502,18 +506,35 @@ class CampaignDetailStoreTest {
         gate.complete(Unit)
 
         // Then
-        receive(DetailDeleted("A團", isEventRemoved = true)) {
+        receive(DetailDeleted("A團改名", isEventRemoved = true)) {
             copy(inputs = inputs.copy(isCloseRequested = true))
         }
-        expectOutputs(CampaignDetailOutput.CampaignDeleted("A團"), CampaignDetailOutput.CloseRequested)
+        expectOutputs(CampaignDetailOutput.CampaignDeleted("A團改名"), CampaignDetailOutput.CloseRequested)
         assertEquals(listOf("removeCampaign", "removeReminder"), edits.writes.map { it.first() })
+    }
+
+    /** 驗證開團在別處已經先刪除時只要求關閉，不通知父層 */
+    @Test
+    fun send_確認刪除而別處已刪除_只要求關閉() = testDetail {
+        // Given
+        edits.removeResult = PersistenceResult.Success(null)
+        loadDetail()
+
+        // When
+        confirmDeletion()
+
+        // Then
+        receive(DetailDeleted(name = null, isEventRemoved = true)) {
+            copy(inputs = inputs.copy(isCloseRequested = true))
+        }
+        expectOutputs(CampaignDetailOutput.CloseRequested)
     }
 
     /** 驗證刪除後事件沒有移除成功時交給清單提示 */
     @Test
     fun send_刪除後事件移除失敗_要求清單提示() = testDetail {
         // Given
-        edits.removeResult = PersistenceResult.Success("event-old")
+        edits.removeResult = PersistenceResult.Success(CampaignRemoval("A團", "event-old"))
         scheduler.isRemovalSuccessful = false
         loadDetail()
 
@@ -673,7 +694,7 @@ class CampaignDetailStoreTest {
     @Test
     fun close_事件移除在關閉後失敗_計入要告知的失敗() = runTest {
         // Given
-        edits.removeResult = PersistenceResult.Success("event-old")
+        edits.removeResult = PersistenceResult.Success(CampaignRemoval("A團", "event-old"))
         scheduler.isRemovalSuccessful = false
         val reporter = RecordingFaultReporter()
         val runtime = makeTestRuntime(reporter)

@@ -42,7 +42,9 @@ class LegacyImportSessionTest {
             val expected = emptyStatus.copy(
                 importCompletedAtEpochMillis = now.toEpochMilliseconds(),
                 importLastOutcome = ImportOutcome.COMPLETED,
+                lastMatchedAtEpochMillis = now.toEpochMilliseconds(),
                 recordCounts = content.counts,
+                importedRecordCounts = content.counts,
             )
             assertEquals(expected, status())
             val values = state.values().valueOrFail()
@@ -72,6 +74,7 @@ class LegacyImportSessionTest {
             // When / Then
             assertEquals(ImportOutcome.COMPLETED, import(content, source))
             assertEquals(emptyCounts, status().recordCounts)
+            assertEquals(emptyCounts, status().importedRecordCounts)
         }
     }
 
@@ -268,7 +271,7 @@ class LegacyImportSessionTest {
 
     // spectra-scenario: legacy-store-import / Clearing is refused after a recorded switch
     // spectra-scenario: legacy-store-import / Rebuilding after a landing
-    /** 驗證切換為主要來源之後，沒有寫回時間、寫回時間不晚於切換，或任一個時間讀不懂時都拒絕清空，寫回時間晚於切換才能重新匯入 */
+    /** 驗證切換為主要來源之後，沒有改回平台資料庫、改回的時間不晚於切換，或任一個時間讀不懂時都拒絕清空，改回的時間較晚才能重新匯入 */
     @Test
     fun begin_共用資料庫是主要來源_拒絕清空() = runTest {
         val content = TestImport()

@@ -16,7 +16,7 @@ struct MigrationState: Equatable, Sendable {
     /// 最後一次改寫狀態檔的 App 組建版號
     var writerBuild: String
 
-    /// 共用資料庫是否有還沒寫回 SwiftData 的資料
+    /// 共用資料庫是否有 SwiftData 沒有的資料，有時不可以清空它
     var hasUnlandedSharedData: Bool
 
     /// 正在把共用資料庫移到哪個目錄，沒有進行中的移開時為 `nil`
@@ -25,8 +25,11 @@ struct MigrationState: Equatable, Sendable {
     /// 最近一次改用共用資料庫為主的時間
     var switchedAt: EpochMilliseconds?
 
-    /// 最近一次把資料寫回 SwiftData 的時間
+    /// 最近一次改回以 SwiftData 為主的時間
     var landedAt: EpochMilliseconds?
+
+    /// SwiftData 退役的紀錄，還沒有退役時為 `nil`；是否仍然有效由 `isLegacyStoreRetired` 判斷
+    var retirement: LegacyStoreRetirement?
 
     /// 連續幾次匯入開始之後沒有結束，例如 App 在匯入中途被關閉
     var unfinishedImportCount = 0
@@ -60,8 +63,17 @@ extension MigrationState {
         /// 改用共用資料庫的時間
         case switchedAt
 
-        /// 寫回 SwiftData 的時間
+        /// 改回以 SwiftData 為主的時間
         case landedAt
+
+        /// 停止寫回 SwiftData 的時間
+        case writeBackStoppedAt
+
+        /// SwiftData 退役的時間
+        case legacyStoreRetiredAt
+
+        /// SwiftData 的資料截至什麼時候
+        case legacyDataThrough
 
         /// 連續沒有結束的匯入次數
         case unfinishedImportCount
@@ -78,6 +90,28 @@ extension MigrationState {
     /// 推斷時打不開共用資料庫，只能先當成以它為主；讀得到它的紀錄之後要重新推斷
     var isPrimaryUnconfirmed: Bool {
         primaryStore == .shared && switchedAt == nil
+    }
+
+    /// SwiftData 已經退役；之後又改回以它為主時，舊的紀錄不算
+    var isLegacyStoreRetired: Bool {
+        retirement?.isValid(landedAt: landedAt) ?? false
+    }
+}
+
+// MARK: - Internal Method
+
+extension MigrationState {
+
+    /// 以共用資料庫為主時要不要寫入新的退役紀錄：沒有有效的紀錄，或之後又切換或比對過
+    ///
+    /// - Parameter lastMatchedAt: 共用資料庫記錄的兩邊上次相同的時間；退役之後不再比對，比退役晚代表裝回過仍會寫回的版本，
+    ///   SwiftData 有較新的資料
+    /// - Returns: 要寫入時為 `true`
+    func isRetirementNeeded(lastMatchedAt: EpochMilliseconds?) -> Bool {
+        guard isLegacyStoreRetired, let retirement else {
+            return true
+        }
+        return [switchedAt, lastMatchedAt].compactMap(\.self).contains { $0 > retirement.retiredAt }
     }
 }
 
@@ -102,6 +136,16 @@ extension MigrationState: Decodable {
             .map { EpochMilliseconds($0) }
         landedAt = try container.decodeIfPresent(Int64.self, forKey: .landedAt)
             .map { EpochMilliseconds($0) }
+        if let stoppedAt = try container.decodeIfPresent(Int64.self, forKey: .writeBackStoppedAt),
+           let retiredAt = try container.decodeIfPresent(Int64.self, forKey: .legacyStoreRetiredAt),
+           let dataThrough = try container.decodeIfPresent(Int64.self, forKey: .legacyDataThrough) {
+            // 三個時間一起寫入，少了任何一個就當成沒有，之後重新寫入
+            retirement = LegacyStoreRetirement(
+                writeBackStoppedAt: EpochMilliseconds(stoppedAt),
+                retiredAt: EpochMilliseconds(retiredAt),
+                dataThrough: EpochMilliseconds(dataThrough)
+            )
+        }
         unfinishedImportCount = try container.decodeIfPresent(
             Int.self,
             forKey: .unfinishedImportCount

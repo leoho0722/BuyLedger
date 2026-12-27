@@ -18,9 +18,6 @@ struct LegacyLedgerExporter: Sendable {
     /// 要讀出的帳本
     let database: any BuyLedgerDatabaseProtocol
 
-    /// 匯入期間的存檔經過它，才能留到匯入完成後重做
-    let coordinator: LedgerWriteCoordinator
-
     /// 產生商品項目的識別值與照片暫存檔的檔名
     let makeUUID: @Sendable () -> UUID
 
@@ -47,9 +44,6 @@ private extension LegacyLedgerExporter {
 
         /// 掃描到的問題
         var findings: [LegacyLedgerFinding] = []
-
-        /// 讀出的內容包含到哪一筆寫入，還沒讀出時為 `nil`
-        var baseline: Int64?
     }
 }
 
@@ -57,15 +51,13 @@ private extension LegacyLedgerExporter {
 
 extension LegacyLedgerExporter {
 
-    /// 匯入一次；完成後之後的寫入都會在共用資料庫重做，沒有完成時只寫 SwiftData
+    /// 匯入一次
     ///
     /// - Parameter session: 還沒開始的匯入
     /// - Returns: 匯入的結果，任何失敗都寫在結果裡
     func run(
         with session: KotlinReference<SharedMigration.LegacyImportSession>
     ) async -> LegacyImportResult {
-        // 匯入會清空共用資料庫再寫入，不可以同時有寫入在重做
-        await coordinator.stop()
         var content = ExportedContent()
         let outcome: LegacyImportOutcome
         do {
@@ -77,11 +69,6 @@ extension LegacyLedgerExporter {
             outcome = await abort(session)
         }
 
-        if outcome == .completed, let baseline = content.baseline {
-            await coordinator.resume(settlingThrough: baseline)
-        } else {
-            await coordinator.stop()
-        }
         return LegacyImportResult(
             outcome: outcome,
             recordCounts: content.recordCounts,
@@ -106,14 +93,9 @@ private extension LegacyLedgerExporter {
         content: inout ExportedContent
     ) async throws(any Error) -> LegacyImportOutcome {
         try check(await session.object.begin())
-        // 之後才寫進 SwiftData 的改動不在這次匯入內，留到匯入完成後重做
-        let captured = try await coordinator.takeSnapshot { [database] in
-            try await database.read { context throws(PersistenceError) in
-                try LegacyLedgerSnapshot(context: context).sortedByKey()
-            }
+        var snapshot = try await database.read { context throws(PersistenceError) in
+            try LegacyLedgerSnapshot(context: context).sortedByKey()
         }
-        content.baseline = captured.baseline
-        var snapshot = captured.content
         content.recordCounts = snapshot.recordCounts
         content.findings = LegacyLedgerScanner(snapshot: snapshot).findings()
 

@@ -5,7 +5,7 @@
 //  Created by Leo Ho on 2026/12/24.
 //
 
-/// 一次寫入交回的內容，用來比較兩個資料庫的結果
+/// 一次讀取交回的內容，用來比較兩個資料庫的結果
 ///
 /// 逐位元組比較文字：Swift 的字串比較會把不同的 Unicode 寫法視為相同，每次讀出都不同的識別碼也不能放進來
 struct ReturnedContent: Sendable {
@@ -68,13 +68,11 @@ extension ReturnedContent {
 
     /// 接上另一份內容的欄位，結果的代碼不變
     ///
-    /// - Parameters:
-    ///   - other: 要接上的內容
-    ///   - prefix: 加在它每個欄位名稱前面的文字
+    /// - Parameter other: 要接上的內容
     /// - Returns: 接上之後的內容
-    func appending(_ other: Self, prefix: String = "") -> Self {
+    func appending(_ other: Self) -> Self {
         var content = self
-        content.fields += other.fields.map { ("\(prefix)\($0.name)", $0.json) }
+        content.fields += other.fields
         content.records += other.records
         return content
     }

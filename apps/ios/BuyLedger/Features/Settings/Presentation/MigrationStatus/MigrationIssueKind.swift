@@ -99,6 +99,9 @@ enum MigrationIssueKind: String, CaseIterable, Sendable {
 
     /// 沒有改以共用資料庫為主
     case primarySwitchAborted
+
+    /// 停止寫回時 SwiftData 可能少了最後幾筆
+    case legacyStoreBehind
 }
 
 // MARK: - Computed Properties
@@ -197,6 +200,9 @@ extension MigrationIssueKind {
 
         case .primarySwitchAborted:
             "settings.migration.label.primarySwitchAborted"
+
+        case .legacyStoreBehind:
+            "settings.migration.label.legacyStoreBehind"
         }
     }
 }
@@ -219,7 +225,7 @@ extension MigrationIssueKind {
             LedgerDifference.names(in: detail)
 
         case .formulaMismatch:
-            FormulaMismatch.names(in: detail)
+            formulaItemNames(in: detail)
 
         case .shadowResultMismatch, .shadowReadMismatch:
             ReturnedContentDifference.names(in: detail)
@@ -228,8 +234,45 @@ extension MigrationIssueKind {
              .duplicateReferenceName, .caseOnlyNameDifference, .multipleReminderLinks,
              .checksumMismatch, .checksumUnavailable, .constraintViolation, .writeFailed,
              .photoFailed, .migrationMetaLost, .migrationStateMissing, .legacyStoreEmpty,
-             .alignmentRemoved, .photoFileRestored, .photoFileMissing, .primarySwitchAborted:
+             .alignmentRemoved, .photoFileRestored, .photoFileMissing, .primarySwitchAborted,
+             .legacyStoreBehind:
             ""
         }
+    }
+}
+
+// MARK: - Private Method
+
+private extension MigrationIssueKind {
+
+    /// 從公式不同的說明取出項目名稱，哪一邊沒有與無法計算的原因只留在紀錄裡
+    ///
+    /// - Parameter detail: 以 `, ` 分隔的項目，前後可能帶有原因
+    /// - Returns: 項目名稱，或值讀不懂的欄位名稱；其他無法計算的原因為空字串
+    func formulaItemNames(in detail: String) -> String {
+        let separator = ", "
+        return detail
+            .split(separator: separator)
+            .compactMap { formulaItemName(in: $0) }
+            .joined(separator: separator)
+    }
+
+    /// 從公式不同的說明其中一項取出名稱
+    ///
+    /// - Parameter item: 說明以分隔拆開之後的一項
+    /// - Returns: 項目或欄位的名稱，這一項只有原因時為 `nil`
+    func formulaItemName(in item: Substring) -> String? {
+        let fieldPrefix = "unconvertible.unreadableValue."
+        if item.hasPrefix(fieldPrefix) {
+            return String(item.dropFirst(fieldPrefix.count))
+        }
+        guard !item.hasPrefix("unconvertible."), !item.hasPrefix("sharedFailed.") else {
+            return nil
+        }
+
+        for suffix in [".missingInShared", ".missingInApp"] where item.hasSuffix(suffix) {
+            return String(item.dropLast(suffix.count))
+        }
+        return String(item)
     }
 }

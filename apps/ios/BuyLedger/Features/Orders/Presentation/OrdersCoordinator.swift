@@ -52,7 +52,7 @@ final class OrdersCoordinator {
     private var isTabSelected = true
 
     /// 建立共用 Store 的工廠
-    private let factories: AppStoreFactories
+    private let factories: OrdersStoreFactories
 
     /// 匯入照片與刪除暫存檔
     private let photoService: PhotoService
@@ -73,7 +73,7 @@ final class OrdersCoordinator {
     ///   - photoLoader: 讀取並核對訂單的照片
     ///   - navigate: 前往其他畫面
     init(
-        factories: AppStoreFactories,
+        factories: OrdersStoreFactories,
         photoService: PhotoService,
         photoLoader: OrderPhotoLoader,
         navigate: @escaping @MainActor (AppDestination) -> Void

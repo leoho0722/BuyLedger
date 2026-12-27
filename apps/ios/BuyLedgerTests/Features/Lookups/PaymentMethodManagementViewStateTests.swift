@@ -14,7 +14,7 @@ import Testing
 @MainActor
 struct PaymentMethodManagementViewStateTests {
 
-    /// 驗證付款方式與分類依原順序對映，刪除確認帶出名稱，沒有等待確認的更正
+    /// 驗證付款方式與分類依原順序對映，刪除確認帶出名稱
     @Test("清單、分類與刪除確認逐一對映成畫面值")
     func init_有付款方式與刪除確認_欄位逐一對映() {
         // Given
@@ -42,7 +42,6 @@ struct PaymentMethodManagementViewStateTests {
                 ],
                 hasLoaded: true,
                 hasLoadFailed: false,
-                correctionOrderCount: nil,
                 deletionCandidate: "無卡分期",
                 notice: nil
             )
@@ -142,19 +141,21 @@ struct PaymentMethodManagementViewStateTests {
     @Test("等待確認更正時表單保留輸入，帶出訂單筆數")
     func init_等待確認更正_表單保留輸入並帶出筆數() {
         // Given
-        let form = makeEditForm(name: "轉帳", isBankTransfer: true)
-        let state = makeState(
-            form: SharedForm.Edit(form: form),
+        let form = makeEditForm(
+            name: "轉帳",
+            isBankTransfer: true,
             correction: SharedPresentation.lookups.paymentmethods.PaymentMethodCorrection(
                 affectedOrderCount: 30
             )
         )
 
         // When
-        let viewState = PaymentMethodManagementViewState(state)
+        let viewState = PaymentMethodManagementViewState(
+            makeState(form: SharedForm.Edit(form: form))
+        )
 
         // Then
-        #expect(viewState.correctionOrderCount == 30)
+        #expect(viewState.form?.correctionOrderCount == 30)
         #expect(
             viewState.form == .editing(
                 PaymentMethodEditForm(
@@ -165,6 +166,7 @@ struct PaymentMethodManagementViewStateTests {
                     isSaving: false,
                     hasUnsavedChanges: true,
                     isDiscardConfirmationPresented: false,
+                    correctionOrderCount: 30,
                     problem: nil
                 )
             )
@@ -193,6 +195,7 @@ struct PaymentMethodManagementViewStateTests {
                     isSaving: false,
                     hasUnsavedChanges: true,
                     isDiscardConfirmationPresented: false,
+                    correctionOrderCount: nil,
                     problem: .changedElsewhere
                 )
             )
@@ -215,7 +218,7 @@ struct PaymentMethodManagementViewStateTests {
         let notices = states.map { PaymentMethodManagementViewState($0).notice }
 
         // Then
-        #expect(notices == [.deleteFailed, .cannotOpen, .removedElsewhere, nil])
+        #expect(notices == [.deleteFailed, .openFailed, .removedElsewhere, nil])
         #expect(
             notices.map { $0.map { AppLanguage.traditionalChinese.resolve($0.message) } } == [
                 "刪除失敗，請稍後再試。",
@@ -243,15 +246,15 @@ struct PaymentMethodManagementViewStateTests {
         #expect(ids == [.editing, .editing, .addition])
     }
 
-    /// 驗證表單、更正確認、刪除確認與通知任一個呈現時都算正在呈現，讓其他提示等它們關閉
+    /// 驗證表單 (包括等待確認更正時)、刪除確認與通知任一個呈現時都算正在呈現，讓其他提示等它們關閉
     @Test("表單、更正確認、刪除確認或通知任一個都算正在呈現")
     func isPresentingModal_各種呈現_只有都沒有時為否() {
         // Given
         let viewStates: [PaymentMethodManagementViewState] = [
             .makeSample(form: .addition(.makeSample())),
-            .makeSample(correctionOrderCount: 2),
+            .makeSample(form: .editing(.makeSample(name: "信用卡", correctionOrderCount: 2))),
             .makeSample(deletionCandidate: "信用卡"),
-            .makeSample(notice: .cannotOpen),
+            .makeSample(notice: .openFailed),
             .sample,
         ]
 
@@ -270,8 +273,9 @@ struct PaymentMethodManagementViewStateTests {
             form: .editing(.makeSample(name: "信用卡"))
         )
         let correcting = PaymentMethodManagementViewState.makeSample(
-            form: .editing(.makeSample(name: "信用卡", isCardless: true)),
-            correctionOrderCount: 2
+            form: .editing(
+                .makeSample(name: "信用卡", isCardless: true, correctionOrderCount: 2)
+            )
         )
         let closed = PaymentMethodManagementViewState.makeSample()
 
@@ -308,21 +312,18 @@ private extension PaymentMethodManagementViewStateTests {
     /// - Parameters:
     ///   - content: 清單內容，沒有指定時是讀到空的主檔
     ///   - form: 開啟中的表單
-    ///   - correction: 等待確認的更正
     ///   - deletionCandidate: 正在確認刪除的名稱
     ///   - notice: 要告知的失敗
     /// - Returns: 共用模組的狀態
     func makeState(
         content: (any SharedContent)? = nil,
         form: (any SharedForm)? = nil,
-        correction: SharedPresentation.lookups.paymentmethods.PaymentMethodCorrection? = nil,
         deletionCandidate: String? = nil,
-        notice: SharedPresentation.lookups.paymentmethods.PaymentMethodManagementNotice? = nil
+        notice: SharedPresentation.lookups.LookupNotice? = nil
     ) -> SharedPresentation.lookups.paymentmethods.PaymentMethodManagementState {
         SharedPresentation.lookups.paymentmethods.PaymentMethodManagementState(
             content: content ?? SharedContent.Loaded(items: [], isRefreshFailed: false),
             form: form,
-            correction: correction,
             deletionCandidate: deletionCandidate,
             notice: notice
         )
@@ -339,8 +340,8 @@ private extension PaymentMethodManagementViewStateTests {
         name: String,
         isCardless: Bool = false,
         isBankTransfer: Bool = false
-    ) -> SharedPresentation.lookups.paymentmethods.PaymentMethodItem {
-        SharedPresentation.lookups.paymentmethods.PaymentMethodItem(
+    ) -> SharedPresentation.lookups.paymentmethods.PaymentMethodRow {
+        SharedPresentation.lookups.paymentmethods.PaymentMethodRow(
             name: name,
             isCardless: isCardless,
             isBankTransfer: isBankTransfer
@@ -352,11 +353,13 @@ private extension PaymentMethodManagementViewStateTests {
     /// - Parameters:
     ///   - name: 輸入中的名稱
     ///   - isBankTransfer: 輸入中的銀行匯款分類
+    ///   - correction: 等待確認的更正
     ///   - problem: 沒有存成功的原因
     /// - Returns: 共用模組的編輯表單
     func makeEditForm(
         name: String,
         isBankTransfer: Bool,
+        correction: SharedPresentation.lookups.paymentmethods.PaymentMethodCorrection? = nil,
         problem: SharedPresentation.lookups.LookupFormProblem? = nil
     ) -> SharedPresentation.lookups.paymentmethods.PaymentMethodEditForm {
         SharedPresentation.lookups.paymentmethods.PaymentMethodEditForm(
@@ -368,6 +371,7 @@ private extension PaymentMethodManagementViewStateTests {
             isBankTransfer: isBankTransfer,
             isSaving: false,
             isDiscardConfirmationPresented: false,
+            correction: correction,
             problem: problem
         )
     }

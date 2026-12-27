@@ -14,7 +14,7 @@ import UIKit
 
 @testable import BuyLedger
 
-/// Orders 窄版清單與寬版清單欄的快照測試，涵蓋多選模式、深色外觀與最大字級
+/// Orders 窄版清單、寬版清單欄與單一訂單列的快照測試，涵蓋多選模式、深色外觀、最大字級與類別名稱
 @MainActor
 struct SnapshotOrdersTests {
 
@@ -56,6 +56,29 @@ struct SnapshotOrdersTests {
 
         // When
         let view = makeCompactView(viewState)
+
+        // Then
+        assertSnapshot(of: view, as: .image)
+    }
+
+    // spectra-scenario: app-localization / User data equal to a key stays verbatim in a shared component
+    // spectra-scenario: order-row-summary / An order without items in the English interface
+    /// 驗證商品類別名稱是使用者資料，等於本地化鍵時英文的訂單列仍顯示原文，同一列的狀態與沒有商品的說明則是翻譯
+    @Test
+    func orderRowView_英文且類別名稱等於本地化鍵_顯示原文() {
+        // Given
+        let order = LedgerOrder.fixture(
+            id: "BL-KEY-0001",
+            status: .merged,
+            date: TestEnvironment.fixedNow,
+            categories: ["orders.list.label.merged"]
+        )
+
+        // When
+        let view = OrderRowView(content: OrderRowContent(order))
+            .environment(\.locale, AppLanguage.english.locale)
+            .frame(width: 393)
+            .padding()
 
         // Then
         assertSnapshot(of: view, as: .image)
@@ -378,7 +401,7 @@ private extension SnapshotOrdersTests {
     /// - Parameter viewState: 清單顯示的值
     /// - Returns: 還沒開始讀取清單的 Coordinator
     func makeCoordinator(_ viewState: OrderListViewState) -> OrdersCoordinator {
-        var factories = AppStoreFactories.previewValue
+        var factories = OrdersStoreFactories.previewValue
         factories.orderList = OrderListStoreFactory(make: {
             OrderListStoreFactory.Handle(fixed: viewState)
         })

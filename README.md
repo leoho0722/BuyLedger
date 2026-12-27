@@ -49,7 +49,7 @@ BuyLedger (repo)/
 │   ├── migration/                        # 把 iOS 的 SwiftData 資料匯入共用帳本，以及清空或移開帳本
 │   ├── presentation/                     # 畫面的 Store (狀態、意圖、輸出與 reducer)
 │   ├── bridge/                           # 依賴組裝與 Swift 入口，Swift 只看得到這裡公開的內容
-│   ├── debug-support/                    # UI 測試的種子資料與讀寫失敗的替身，只編進 Debug
+│   ├── debug-support/                    # 測試的種子資料、寫入內容與讀回照片的工具、讀寫失敗的替身，只編進 Debug
 │   ├── interop-probe/                    # 驗證 Kotlin 與 Swift 互通的實驗程式，只編進 Debug
 │   ├── build-logic/                      # 各模組共用的建置設定與檢查
 │   ├── backend-contract/                 # App 與後端的契約：路由、錯誤代碼與兩邊測試共用的 JSON 樣本
@@ -86,10 +86,10 @@ BuyLedger (repo)/
 | 3 | 改以共用資料庫為主 | `08-primary-store-switch` | `kmp/phase-3-primary-switch` | 2.8.0 |
 | 4 | 畫面狀態移到共用程式碼 | `09-shared-store-core-and-pilot`、`10-migrate-leaf-features`、`11-migrate-lookups-campaigns`、`12-migrate-orders-and-app-coordinator` | `kmp/phase-4-shared-presentation` | 3.0.0 |
 | 6 | 收尾與 App Store 上架 | `13-finalize-ios-3-0-0` | `kmp/phase-6-finalize` | 3.0.0 |
-| 5 | Android，在階段 6 完成後開始 | `14-android-app-foundation`、`15-android-feature-screens` | `kmp/phase-5-android` | 無 |
+| 5 | Android，可以先開發，等階段 6 完成後才合併 | `14-android-app-foundation`、`15-android-feature-screens` | `kmp/phase-5-android` | 無 |
 
-- **分支**：所有工作經 PR 進 `features/kmp-3.0.0`。每個階段一條分支，每個 change 完成後開一個 PR 合回；前一個 PR 還沒合併時，下一個 change 從它的分支接著開發，不停下來等。3.0.0 上架時才合回 `main`。`main` 在這段期間只收必要的修正，合併後以 PR 併進 `features/kmp-3.0.0`。
-- **build**：TestFlight build 只從 `features/kmp-3.0.0` 出，上傳後在該提交標 `ios-v<版號>-b<build>`。`06` 只完成一半的匯入功能，合併之後到 `07` 合併之前不出 build。
+- **分支**：所有工作經 PR 進 `features/kmp-3.0.0`。每個階段一條分支，每個 change 完成後開一個 PR 合回；前一個 PR 還沒合併時，下一個 change 從它的分支接著開發，不停下來等。3.0.0 上架時才合回 `main`。`main` 在這段期間只收必要的修正，合併後以 PR 併進 `features/kmp-3.0.0`。合回之後從 build 的 tag 切出 `release/ios-3.0`，階段 5 的分支改從 `main` 切出、合回 `main`。
+- **build**：TestFlight build 只從 `features/kmp-3.0.0` 出，上傳後在該提交標 `ios-v<版號>-b<build>`。停止寫回 SwiftData 的第一個 build 標 tag 之後，feature branch 凍結到合回 `main` 為止，只收那個 build 的修正、送審前決定的改動與較早 change 的封存；合回之後 iOS 3.0.x 的 build 只從 `release/ios-3.0` 出，不從 `main` 出，因為 `main` 會先收進 Android 階段對共用程式碼的改動。
 - **收尾順序**：PR 同時帶實作與版號 → 合併 → 打包、上傳並標 tag → 在有正式資料的手機上確認 → 封存 (archive) change。`09` 至 `12` 共用 `12` 的 build：依序合併後只出一個 build，一次確認，再依序封存。
 - **進場條件**：每個階段的第一個 change 先核對規格列出的條件 (例如影子期走完一輪完整代購，而且比對沒有不符)，不成立就不合併、不出 build。`08` 之後的 change 可以在條件成立之前先在自己的分支開發。
 - **回退**：TestFlight build 上傳 90 天後過期，仍要用來回退的 build 在到期前續期。改以共用資料庫為主之後，切換前的版本只能裝回 2.7.0：更早的版本不知道資料庫已經切換，用它們新增的資料之後會被刪除。

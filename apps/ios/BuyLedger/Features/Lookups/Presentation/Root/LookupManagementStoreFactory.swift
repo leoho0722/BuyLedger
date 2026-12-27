@@ -6,7 +6,6 @@
 //
 
 import BuyLedgerShared
-import BuyLedgerSharedData
 import BuyLedgerSharedPresentation
 
 /// 建立商品類別或對帳狀態管理頁的共用 Store 與承接它的 handle
@@ -14,34 +13,11 @@ struct LookupManagementStoreFactory: Sendable {
 
     // MARK: - Properties
 
-    /// 依主檔種類建立一個新的 handle，Store 建立時就開始讀取主檔；在主執行緒呼叫
+    /// 依主檔種類建立一個新的 handle，Store 建立時就開始讀取主檔
     ///
     /// - Parameter kind: 管理頁的主檔種類
     /// - Returns: 新的 handle，由移除元素的父層關閉
     var make: Make
-}
-
-// MARK: - Init
-
-extension LookupManagementStoreFactory {
-
-    /// 以共用物件建立正式的工廠
-    ///
-    /// - Parameter environment: App 的共用物件
-    init(environment: KotlinReference<SharedEnvironment>) {
-        self.init(make: { kind in
-            // 由 Coordinator 在主執行緒呼叫，`Make` 沒有標記 actor
-            MainActor.assumeIsolated {
-                SharedStoreHandle(
-                    source: Self.source(
-                        of: environment.object.makeLookupManagementStore(
-                            kind: Self.sharedKind(of: kind)
-                        )
-                    )
-                )
-            }
-        })
-    }
 }
 
 // MARK: - Nested Types
@@ -72,7 +48,7 @@ extension LookupManagementStoreFactory {
     /// `make` 的函式型別
     ///
     /// - Parameter kind: 管理頁的主檔種類
-    typealias Make = @Sendable (_ kind: LookupManagedKind) -> Handle
+    typealias Make = @MainActor @Sendable (_ kind: LookupManagedKind) -> Handle
 }
 
 // MARK: - Computed Properties
@@ -87,15 +63,32 @@ extension LookupManagementStoreFactory {
             RuntimeEnvironment.allowsPreviewStub,
             "LookupManagementStoreFactory.previewValue 只能在 Preview、UI Test 或單元測試中使用"
         )
-        return Self(make: { _ in
-            MainActor.assumeIsolated {
-                Handle(fixed: .sample)
-            }
-        })
+        return Self(make: { _ in Handle(fixed: .sample) })
     }
 }
 
 #endif
+
+// MARK: - Internal Method
+
+extension LookupManagementStoreFactory {
+
+    /// 以共用物件建立正式的工廠
+    ///
+    /// - Parameter environment: App 的共用物件
+    /// - Returns: 每次建立都使用同一個共用資料庫的工廠
+    static func live(environment: KotlinReference<SharedEnvironment>) -> Self {
+        Self(make: { kind in
+            SharedStoreHandle(
+                source: Self.source(
+                    of: environment.object.makeLookupManagementStore(
+                        kind: Self.sharedKind(of: kind)
+                    )
+                )
+            )
+        })
+    }
+}
 
 // MARK: - Private Method
 
@@ -127,7 +120,9 @@ private extension LookupManagementStoreFactory {
     ///
     /// - Parameter kind: 管理頁的主檔種類
     /// - Returns: 共用模組的主檔種類
-    static func sharedKind(of kind: LookupManagedKind) -> SharedData.LedgerManagedLookupKind {
+    static func sharedKind(
+        of kind: LookupManagedKind
+    ) -> SharedPresentation.lookups.management.LookupManagementKind {
         switch kind {
         case .category:
             return .CATEGORY

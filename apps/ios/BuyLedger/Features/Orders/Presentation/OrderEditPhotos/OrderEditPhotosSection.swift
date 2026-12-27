@@ -210,7 +210,7 @@ private extension OrderEditPhotosSection {
         gallery.photos = [
             OrderEditPhoto(
                 id: "photo-1",
-                reference: OrderPhotoReference(savedPhotoHash: "sample", orderID: nil)
+                reference: OrderPhotoReference(savedPhotoHash: "sample")
             ),
         ]
         gallery.failedImportCount = 2

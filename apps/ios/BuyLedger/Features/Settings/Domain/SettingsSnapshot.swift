@@ -20,7 +20,8 @@ struct SettingsSnapshot: Equatable, Sendable {
         isAISummaryEnabled: false,
         aiSummaryProvider: .default,
         aiSummaryModel: AISummaryProvider.default.defaultModel,
-        isBiometricUnlockEnabled: false
+        isBiometricUnlockEnabled: false,
+        telemetryConsent: .undecided
     )
 
     /// App 介面語言偏好
@@ -43,4 +44,7 @@ struct SettingsSnapshot: Equatable, Sendable {
 
     /// 是否啟用 App 鎖定；離開 App 後需驗證解鎖
     var isBiometricUnlockEnabled: Bool
+
+    /// 是否同意收集使用情形、當機與執行速度的紀錄
+    var telemetryConsent: TelemetryConsent
 }

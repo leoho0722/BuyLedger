@@ -7,11 +7,12 @@ import com.leoho.buyledger.shared.data.records.CampaignRecords
 import com.leoho.buyledger.shared.data.records.OrderRecords
 import com.leoho.buyledger.shared.data.schema.LedgerDatabase
 import com.leoho.buyledger.shared.domain.LookupItemRename
+import com.leoho.buyledger.shared.domain.hasNameConflict
 import com.leoho.buyledger.shared.domain.removingCampaign
 import com.leoho.buyledger.shared.domain.renamingCampaign
 
 /**
- * 開團與行事曆提醒的讀寫；每個函式對應 iOS `CampaignService` 的同名操作，寫入各是一個交易
+ * 開團與行事曆提醒的讀寫；寫入各是一個交易
  *
  * 整筆寫入開團時帶呼叫端讀到的內容，和資料庫目前的內容不同就不寫入，不蓋掉別處的修改
  *
@@ -57,10 +58,10 @@ public class CampaignRepository @LedgerAssemblyApi constructor(
      *
      * @param campaign 要儲存的開團，取代相同編號的開團
      * @param base 編輯前讀到的開團，新增時為 `null`；和資料庫目前的內容不同、已經刪除，或新增時編號已存在，都不寫入
-     * @return 已儲存，或開團已經在別處改過
+     * @return 已儲存；開團已經在別處改過，或名稱和另一個開團重複時沒有寫入
      */
     override suspend fun saveCampaign(campaign: Campaign, base: Campaign?): PersistenceResult<CampaignSaveOutcome> =
-        saveUnchanged(campaign, base) { _, written -> CampaignWriteBackOperation.Save(written.toRawCampaign()) }
+        saveUnchanged(campaign, base)
 
     /**
      * 刪除開團與它的提醒，並從訂單移除開團目前的名稱；開團已不存在時不寫入
@@ -68,9 +69,9 @@ public class CampaignRepository @LedgerAssemblyApi constructor(
      * 另一個開團也叫這個名稱時，仍會移除訂單上的名稱；訂單上的名稱以 Unicode 正規等價比對
      *
      * @param campaignId 要刪除的開團編號
-     * @return 要從行事曆刪除的事件識別碼，有多筆提醒時取最早寫入的那一筆；沒有提醒或開團已不存在時為 `null`
+     * @return 實際移除的名稱與行事曆事件；有多筆提醒時事件取最早寫入的那一筆，開團已不存在時為 `null`
      */
-    override suspend fun removeCampaign(campaignId: String): PersistenceResult<String?> =
+    override suspend fun removeCampaign(campaignId: String): PersistenceResult<CampaignRemoval?> =
         write { database ->
             val records = CampaignRecords(database)
             val name = records.findName(campaignId) ?: return@write LedgerCommit.unchanged(null)
@@ -80,10 +81,7 @@ public class CampaignRepository @LedgerAssemblyApi constructor(
 
             val eventIdentifier = records.fetchEventIdentifiers(campaignId).firstOrNull()
             records.deleteReminderLinks(campaignId)
-            LedgerCommit.written(
-                eventIdentifier,
-                CampaignWriteBackOperation.Remove(campaignId, name, eventIdentifier),
-            )
+            LedgerCommit.written(CampaignRemoval(name, eventIdentifier))
         }
 
     /**
@@ -93,7 +91,7 @@ public class CampaignRepository @LedgerAssemblyApi constructor(
      *
      * @param campaign 改名後的開團
      * @param base 改名前讀到的開團，訂單上要換掉的是它的名稱；和資料庫目前的內容不同或已經刪除時不寫入
-     * @return 已儲存，或開團已經在別處改過
+     * @return 已儲存；開團已經在別處改過，或名稱和另一個開團重複時沒有寫入
      */
     override suspend fun renameCampaign(campaign: Campaign, base: Campaign): PersistenceResult<CampaignSaveOutcome> =
         saveUnchanged(campaign, base) { database, written ->
@@ -101,7 +99,6 @@ public class CampaignRepository @LedgerAssemblyApi constructor(
                 val orders = OrderRecords(database)
                 orders.rewrite(orders.idsInCampaign(base.name)) { it.renamingCampaign(base.name, newName) }
             }
-            CampaignWriteBackOperation.Rename(written.toRawCampaign(), base.name)
         }
 
     /**
@@ -113,15 +110,20 @@ public class CampaignRepository @LedgerAssemblyApi constructor(
         handle.read { database -> CampaignRecords(database).fetchReminderLinks().associateBy { it.campaignId } }
 
     /**
-     * 新增或更新開團的提醒；已有提醒時更新最早寫入的那一筆
+     * 新增或更新開團的提醒；已有提醒時更新最早寫入的那一筆，開團已不存在時不寫入
      *
      * @param link 開團的行事曆事件與提醒時間
-     * @return 寫入的結果
+     * @return 已儲存，或開團已經刪除
      */
-    override suspend fun saveReminderLink(link: CampaignReminderLink): PersistenceResult<Unit> =
+    override suspend fun saveReminderLink(link: CampaignReminderLink): PersistenceResult<ReminderLinkSaveOutcome> =
         write { database ->
-            CampaignRecords(database).save(link)
-            LedgerCommit.written(Unit, CampaignWriteBackOperation.SaveReminderLink(link.toRawReminderLink()))
+            val records = CampaignRecords(database)
+            if (records.findName(link.campaignId) == null) {
+                return@write LedgerCommit.unchanged(ReminderLinkSaveOutcome.CampaignMissing)
+            }
+
+            records.save(link)
+            LedgerCommit.written(ReminderLinkSaveOutcome.Saved)
         }
 
     /**
@@ -133,21 +135,21 @@ public class CampaignRepository @LedgerAssemblyApi constructor(
     override suspend fun removeReminderLink(campaignId: String): PersistenceResult<Unit> =
         write { database ->
             CampaignRecords(database).deleteReminderLinks(campaignId)
-            LedgerCommit.written(Unit, CampaignWriteBackOperation.RemoveReminderLink(campaignId))
+            LedgerCommit.written(Unit)
         }
 
     /**
-     * 資料庫目前的開團仍是呼叫端讀到的內容時，寫入整筆開團
+     * 資料庫目前的開團仍是呼叫端讀到的內容，而且名稱沒有和另一個開團重複時，寫入整筆開團
      *
      * @param campaign 要寫入的開團
      * @param base 編輯前讀到的開團；`null` 表示要新增，編號不可以已經存在
-     * @param complete 寫入開團後在同一個交易內完成其餘的更新，收到實際寫入的開團，回傳寫回操作
-     * @return 已儲存，或開團已經在別處改過
+     * @param complete 寫入開團後在同一個交易內完成其餘的更新，收到實際寫入的開團
+     * @return 已儲存，或沒有寫入的原因
      */
     private suspend fun saveUnchanged(
         campaign: Campaign,
         base: Campaign?,
-        complete: (LedgerDatabase, Campaign) -> CampaignWriteBackOperation,
+        complete: (LedgerDatabase, Campaign) -> Unit = { _, _ -> },
     ): PersistenceResult<CampaignSaveOutcome> = write { database ->
         val records = CampaignRecords(database)
         val stored = records.find(campaign.id)
@@ -157,10 +159,14 @@ public class CampaignRepository @LedgerAssemblyApi constructor(
             stored != null && CampaignBaseComparison.isUnchanged(stored, base)
         }
         if (!isExpected) return@write LedgerCommit.unchanged(CampaignSaveOutcome.Conflict(stored))
+        if (records.fetchAll().hasNameConflict(campaign.name, original = base)) {
+            return@write LedgerCommit.unchanged(CampaignSaveOutcome.NameTaken)
+        }
 
         val written = stored?.let { CampaignBaseComparison.preservingStoredForm(campaign, it) } ?: campaign
         records.save(written)
-        LedgerCommit.written(CampaignSaveOutcome.Saved, complete(database, written))
+        complete(database, written)
+        LedgerCommit.written(CampaignSaveOutcome.Saved)
     }
 
     /**
@@ -186,4 +192,25 @@ public sealed interface CampaignSaveOutcome {
      * @property current 資料庫目前的開團；已經刪除時為 `null`
      */
     public data class Conflict(val current: Campaign?) : CampaignSaveOutcome
+
+    /** 名稱已經是另一個開團的名稱，沒有寫入任何資料；名稱沒有改變時不檢查，既有的同名開團仍可編輯 */
+    public data object NameTaken : CampaignSaveOutcome
+}
+
+/**
+ * 刪除開團時實際移除的內容
+ *
+ * @property name 資料庫中的開團名稱，訂單上移除的也是它；畫面上的名稱可能已經過時
+ * @property eventIdentifier 要從行事曆刪除的事件識別碼；沒有提醒時為 `null`
+ */
+public data class CampaignRemoval(val name: String, val eventIdentifier: String?)
+
+/** 寫入開團提醒的結果 */
+public sealed interface ReminderLinkSaveOutcome {
+
+    /** 已儲存 */
+    public data object Saved : ReminderLinkSaveOutcome
+
+    /** 開團已經刪除，沒有寫入；呼叫端要移除剛建立的行事曆事件 */
+    public data object CampaignMissing : ReminderLinkSaveOutcome
 }

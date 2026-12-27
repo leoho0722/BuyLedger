@@ -12,7 +12,6 @@ internal fun OrderListState.openingFilterSheet(): OrderListState = copy(
         datePeriod = datePeriod,
         categories = selectedCategories,
         paymentMethod = selectedPaymentMethod,
-        expandedKinds = initialExpandedKinds(inputs.data?.categoryLists.orEmpty(), selectedCategories),
     ),
     categoryPicker = null,
 ).withSynchronizedSheets()
@@ -23,10 +22,7 @@ internal fun OrderListState.openingFilterSheet(): OrderListState = copy(
  * @return 開啟選擇器的狀態
  */
 internal fun OrderListState.openingCategoryPicker(): OrderListState = copy(
-    categoryPicker = OrderListCategoryPicker(
-        categories = selectedCategories,
-        expandedKinds = initialExpandedKinds(inputs.data?.categoryLists.orEmpty(), selectedCategories),
-    ),
+    categoryPicker = OrderListCategoryPicker(categories = selectedCategories),
     filterSheet = null,
 ).withSynchronizedSheets()
 
@@ -61,7 +57,7 @@ internal fun OrderListState.updatingPicker(
  * @return 更新展開狀態的面板
  */
 internal fun OrderListFilterSheet.togglingGroup(kind: OrderListCategoryGroupKind): OrderListFilterSheet =
-    if (searchText.isSearchingCategories()) this else copy(expandedKinds = expandedKinds.toggling(kind))
+    if (searchText.isSearchingCategories()) this else copy(expandedKinds = expandedKinds.orEmpty().toggling(kind))
 
 /**
  * 展開或收合一組類別；搜尋中一律展開，不記錄
@@ -70,7 +66,7 @@ internal fun OrderListFilterSheet.togglingGroup(kind: OrderListCategoryGroupKind
  * @return 更新展開狀態的選擇器
  */
 internal fun OrderListCategoryPicker.togglingGroup(kind: OrderListCategoryGroupKind): OrderListCategoryPicker =
-    if (searchText.isSearchingCategories()) this else copy(expandedKinds = expandedKinds.toggling(kind))
+    if (searchText.isSearchingCategories()) this else copy(expandedKinds = expandedKinds.orEmpty().toggling(kind))
 
 /**
  * 依最新的類別、清單條件與暫存內容，重新整理面板與選擇器
@@ -81,23 +77,37 @@ internal fun OrderListState.withSynchronizedSheets(): OrderListState {
     val lists = inputs.data?.categoryLists.orEmpty()
     return copy(
         filterSheet = filterSheet?.let { sheet ->
+            val kinds = sheet.expandedKinds ?: defaultExpandedKinds(lists, sheet.categories)
             sheet.copy(
-                categoryGroups =
-                    displayCategoryGroups(lists, sheet.expandedKinds, sheet.categories, sheet.searchText),
+                expandedKinds = kinds,
+                categoryGroups = displayCategoryGroups(lists, kinds.orEmpty(), sheet.categories, sheet.searchText),
                 hasUnappliedChanges = sheet.datePeriod != datePeriod ||
                     sheet.categories != selectedCategories ||
                     sheet.paymentMethod != selectedPaymentMethod,
             )
         },
         categoryPicker = categoryPicker?.let { picker ->
+            val kinds = picker.expandedKinds ?: defaultExpandedKinds(lists, picker.categories)
             picker.copy(
-                categoryGroups =
-                    displayCategoryGroups(lists, picker.expandedKinds, picker.categories, picker.searchText),
+                expandedKinds = kinds,
+                categoryGroups = displayCategoryGroups(lists, kinds.orEmpty(), picker.categories, picker.searchText),
                 hasUnappliedChanges = picker.categories != selectedCategories,
             )
         },
     )
 }
+
+/**
+ * 第一次有類別時預設展開的分組
+ *
+ * @param lists 目前的分組
+ * @param selected 暫存中勾選的類別
+ * @return 還沒有任何類別時為 `null`
+ */
+private fun defaultExpandedKinds(
+    lists: List<OrderListCategoryList>,
+    selected: Set<String>,
+): Set<OrderListCategoryGroupKind>? = if (lists.isEmpty()) null else initialExpandedKinds(lists, selected)
 
 /**
  * 搜尋框的內容是否算是在搜尋類別

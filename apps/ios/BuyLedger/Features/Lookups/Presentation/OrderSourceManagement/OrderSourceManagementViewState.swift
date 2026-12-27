@@ -29,7 +29,7 @@ struct OrderSourceManagementViewState: SharedViewState, Sendable {
     let deletionCandidate: String?
 
     /// 要告知使用者的失敗；沒有時為 `nil`，表單開著時也可能有值
-    let notice: Notice?
+    let notice: LookupNotice?
 }
 
 // MARK: - Init
@@ -46,13 +46,14 @@ extension OrderSourceManagementViewState {
         _ state: SharedPresentation.lookups.ordersources.OrderSourceManagementState,
         reader: SharedFieldReader
     ) {
+        let content = Content(state.content)
         self.init(
             form: state.form.map { Form($0, reader: reader) },
-            names: state.names,
-            hasLoaded: state.hasLoaded,
-            hasLoadFailed: state.hasLoadFailed,
+            names: content.names,
+            hasLoaded: content.hasLoaded,
+            hasLoadFailed: content.hasLoadFailed,
             deletionCandidate: state.deletionCandidate,
-            notice: state.notice.map { Notice($0) }
+            notice: state.notice.map { LookupNotice($0) }
         )
     }
 }
@@ -93,18 +94,43 @@ extension OrderSourceManagementViewState {
         ///   - feeItemName: 費用項目名稱
         case paymentFee(paymentMethodName: String, feeItemName: String)
     }
+}
 
-    /// 沒有表單可以顯示原因的失敗
-    enum Notice: Equatable, Sendable {
+private extension OrderSourceManagementViewState {
 
-        /// 刪除失敗
-        case deleteFailed
+    /// 清單區塊顯示的值
+    struct Content {
 
-        /// 讀不到目前的內容，沒有開啟編輯表單
-        case cannotOpen
+        /// 訂單來源名稱
+        let names: [String]
 
-        /// 要編輯的訂單來源已經刪除，沒有開啟編輯表單
-        case removedElsewhere
+        /// 是否已經讀到訂單來源
+        let hasLoaded: Bool
+
+        /// 最近一次讀取訂單來源是否失敗
+        let hasLoadFailed: Bool
+
+        /// 由共用模組的清單內容建立；還沒讀到時沒有項目
+        ///
+        /// - Parameter content: 共用模組的清單內容
+        init(_ content: any SharedPresentation.lookups.ordersources.OrderSourceManagementContent) {
+            switch content.sealedType() {
+            case .loading:
+                names = []
+                hasLoaded = false
+                hasLoadFailed = false
+
+            case .failed:
+                names = []
+                hasLoaded = false
+                hasLoadFailed = true
+
+            case .loaded(let loaded):
+                names = loaded.value.items
+                hasLoaded = true
+                hasLoadFailed = loaded.value.isRefreshFailed
+            }
+        }
     }
 }
 
@@ -117,14 +143,14 @@ extension OrderSourceManagementViewState.Form {
     ///   - reader: 讀取以字串交出的數值
     @MainActor
     init(
-        _ form: any SharedPresentation.lookups.ordersources.OrderSourceForm,
+        _ form: any SharedPresentation.lookups.ordersources.OrderSourceManagementForm,
         reader: SharedFieldReader
     ) {
         switch form.sealedType() {
-        case .addition(let addition):
+        case .add(let addition):
             self = .addition(LookupAddForm(addition.value.form))
 
-        case .editing(let editing):
+        case .edit(let editing):
             self = .editing(OrderSourceEditForm(editing.value.form, reader: reader))
         }
     }
@@ -143,39 +169,6 @@ extension OrderSourceManagementViewState.Form {
             return nil
         }
         return form
-    }
-}
-
-extension OrderSourceManagementViewState.Notice {
-
-    /// 由共用模組的通知建立
-    ///
-    /// - Parameter notice: 共用模組的通知
-    init(_ notice: SharedPresentation.lookups.ordersources.OrderSourceNotice) {
-        switch notice {
-        case .DELETE_FAILED:
-            self = .deleteFailed
-
-        case .CANNOT_OPEN:
-            self = .cannotOpen
-
-        case .REMOVED_ELSEWHERE:
-            self = .removedElsewhere
-        }
-    }
-
-    /// 通知的內文
-    var message: LocalizedStringResource {
-        switch self {
-        case .deleteFailed:
-            "orders.lookup.message.itemDeletedTry"
-
-        case .cannotOpen:
-            "common.general.message.contentNotOpened"
-
-        case .removedElsewhere:
-            "common.general.message.itemAlreadyRemoved"
-        }
     }
 }
 
@@ -253,7 +246,7 @@ extension OrderSourceManagementViewState {
         hasLoaded: Bool = true,
         hasLoadFailed: Bool = false,
         deletionCandidate: String? = nil,
-        notice: Notice? = nil
+        notice: LookupNotice? = nil
     ) -> OrderSourceManagementViewState {
         OrderSourceManagementViewState(
             form: form,

@@ -8,7 +8,7 @@ package com.leoho.buyledger.shared.capabilities
 public class SecretText(private val value: String) {
 
     /**
-     * 取得原文，只在組請求時使用
+     * 取得原文，只在組請求與寫進安全儲存時使用
      *
      * @return 原文
      */

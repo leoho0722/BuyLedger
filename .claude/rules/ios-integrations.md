@@ -1,8 +1,10 @@
 ---
 paths:
   - "apps/ios/BuyLedger/Core/Networking/**"
-  - "apps/ios/BuyLedger/Core/Storage/AppConfigurationStore*.swift"
+  - "apps/ios/BuyLedger/Core/Storage/{AppConfigurationStore,KeychainCredentialStore}*.swift"
   - "apps/ios/BuyLedger/Resources/{Info.plist,Config*.xcconfig}"
+  - "apps/ios/BuyLedger/App/Testing/TestDoubles/BLUITestCredentialStore.swift"
+  - "apps/ios/BuyLedgerTests/**/*Credential*.swift"
   - "apps/ios/scripts/upload-testflight*.sh"
   - "apps/ios/BuyLedger/Core/Currency/{CurrencyMetadata,ExchangeRate}Service*.swift"
   - "apps/ios/BuyLedger/Core/Platform/**"
@@ -19,7 +21,7 @@ paths:
 
 ## 外部 API
 
-- **App 不含任何供應商的 Key，匯率與 AI 摘要的憑證只向後端拿**：任何人都能拆開安裝檔，放進去的值等於公開。
+- **App 不含任何供應商的 Key**，匯率與 AI 摘要的憑證向後端拿，AI 摘要也可以使用使用者自己的金鑰：任何人都能拆開安裝檔，放進去的值等於公開。
     - `Info.plist` 引用的設定會進入安裝檔，`Config.xcconfig` 的全部設定會連同值寫進打包的 log，兩處都不放 Key。`BackendHostConfigurationTests` 只允許 `Info.plist` 與範本出現已知的項目，本機的 `Config.xcconfig` 由 `upload-testflight.sh` 檢查。
     - `upload-testflight.sh` 的檢查不為了讓打包通過而放寬；修改後執行 `upload-testflight-tests.sh`。
 - **後端發放的 AI 憑證可以被持有裝置的人取出，這是已評估並接受的風險**：它最多 1 小時後失效，損失由供應商工作區的花費上限限制。
@@ -48,8 +50,12 @@ paths:
     - 結束或到上限時已有內容 (去除空白後不為空) 就保留，到上限的標示截斷；沒有內容時顯示失敗與重試。
     - 摘要指令只留在 reducer、Swift 端的憑證只留在一次請求，不放進狀態、意圖與紀錄；失敗的紀錄只寫類別名稱。
     - 摘要的連線一律用 `AISummaryService.sessionConfiguration`，不用 `URLSession.shared`：後者的快取會把摘要內容寫入磁碟。
-- **新增 AI 摘要供應商要一起改四處**：`AISummaryProvider` 的 case、`AISummaryService` 建立 LKAIKit client 的分支、共用模組的 `AiSummaryProviderOption`，以及發放憑證與模型選單的後端；App 兩邊的目錄由 `ai-summary-provider-catalog` 案例檔比對。
+- **新增 AI 摘要供應商要一起改四處**：`AISummaryProvider` 的 case 與 `displayName` (設定畫面的說明用它稱呼供應商)、`AISummaryService` 建立 LKAIKit client 的分支、共用模組的 `AiSummaryProviderOption`，以及發放憑證與模型選單的後端；App 兩邊的目錄由 `ai-summary-provider-catalog` 案例檔比對。
     - 只有 `AISummaryService` import LKAIKit，並把它的錯誤轉成 `APIError`，再由 `SharedAiSummaryGenerator` 轉成共用模組的失敗種類；畫面與 reducer 只看失敗種類，換供應商不影響 Presentation。
+- **使用者自填的 AI 摘要金鑰只存在 Keychain，經 iCloud 鑰匙圈同步**：讀取、更新與刪除的查詢都帶 `kSecAttrSynchronizableAny`，少了它就找不到同步的項目；accessibility 不可用 `ThisDeviceOnly` 結尾的值，否則不會同步。
+    - 和發放的憑證誰先使用、被拒絕時怎麼處理，由共用模組決定 (`shared/CLAUDE.md` 的「憑證一律經 `AiCredentialResolver` 取得」)，Swift 不自己選；也不可以把這把金鑰送到 BuyLedger 的後端。
+    - 更新與刪除會影響所有同步的裝置：測試一律傳入自己的 service 並在結束時刪除，UI 測試模式只用記憶體內的替身 (`BLUITestCredentialStore`)，不可碰正式的 service。
+    - 失敗的紀錄由 `SharedSecureCredentialStorage` 寫，只含動作與系統錯誤碼。
 
 ## 行事曆 (EventKit)
 

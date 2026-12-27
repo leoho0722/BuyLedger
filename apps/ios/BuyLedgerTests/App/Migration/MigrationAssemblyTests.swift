@@ -14,34 +14,31 @@ import Testing
 /// `MigrationAssembly` 組裝出的服務的單元測試
 struct MigrationAssemblyTests {
 
-    /// 驗證服務依序發布還沒匯入、匯入中與匯入完成，狀態頁的內容是兩邊相同的筆數
+    /// 驗證服務由還沒匯入、進行中到發布已經切換，狀態頁的內容是兩邊相同的筆數
     ///
     /// - Throws: 建立裝置、關閉共用資料庫或刪除目錄失敗時丟出錯誤
     @Test(.timeLimit(.hangLimit))
-    func makeRuntime_準備後要求匯入_依序發布模式並提供筆數() async throws {
+    func makeRuntime_第一次啟動_切換後發布模式並提供筆數() async throws {
         // Given
         let device = try MigrationTestDevice(
             inserting: [CategoryRecord(name: "Snacks"), MigrationTestDevice.makeOrderRecord()]
         )
         let assembly = device.makeAssembly()
         let service = assembly.makeRuntime().service
-        await service.finishPreparing()
-        let reportBeforeImport = try #require(await service.refreshedStatus().report)
 
         // When
-        var modes: [MigrationMode] = []
-        // 先訂閱再要求匯入，匯入很快做完時才不會漏掉中間的狀態
         let statuses = service.statuses()
-        service.send(.importLegacyStore)
+        await service.finishPreparing()
+        var modes: [MigrationMode] = []
         for await status in statuses {
             modes.append(status.mode)
-            if status.mode == .imported {
+            if status.mode == .sharedPrimary {
                 break
             }
         }
+        let report = try #require(await service.refreshedStatus().report)
 
         // Then
-        let report = try #require(await service.currentStatus().report)
         let expectedCounts: [DatasetEntity: Int] = [
             .category: 1,
             .paymentMethod: 0,
@@ -52,9 +49,9 @@ struct MigrationAssemblyTests {
             .campaignReminderLink: 0,
             .order: 1,
         ]
-        #expect(modes == [.notImported, .importing, .imported])
-        #expect(reportBeforeImport.legacyRecordCounts == expectedCounts)
-        #expect(reportBeforeImport.ledger == .missing)
+        #expect(modes.first == .notImported)
+        #expect(modes.dropLast().allSatisfy { [.notImported, .importing].contains($0) })
+        #expect(modes.last == .sharedPrimary)
         #expect(report.legacyRecordCounts == expectedCounts)
         #expect(report.ledger.status?.recordCounts == expectedCounts)
         #expect(report.ledger.status?.lastImportOutcome == .completed)
@@ -62,12 +59,12 @@ struct MigrationAssemblyTests {
         try device.remove()
     }
 
-    /// 驗證從主執行緒要求匯入時，讀取 SwiftData 仍在背景執行
+    /// 驗證從主執行緒開始準備時，讀取 SwiftData 仍在背景執行
     ///
     /// - Throws: 建立裝置、關閉共用資料庫或刪除目錄失敗時丟出錯誤
     @MainActor
     @Test(.timeLimit(.hangLimit))
-    func makeRuntime_從主執行緒要求匯入_在背景讀取() async throws {
+    func makeRuntime_從主執行緒開始準備_在背景讀取() async throws {
         // Given
         let device = try MigrationTestDevice(inserting: [MigrationTestDevice.makeOrderRecord()])
         let isMainThread = LockedValue<Bool?>(nil)
@@ -76,11 +73,9 @@ struct MigrationAssemblyTests {
         }
         let assembly = device.makeAssembly(database: database)
         let service = assembly.makeRuntime().service
-        await service.finishPreparing()
 
         // When
-        service.send(.importLegacyStore)
-        await service.waitUntilIdle()
+        await service.finishPreparing()
 
         // Then
         #expect(isMainThread.value == false)
@@ -100,13 +95,18 @@ struct MigrationAssemblyTests {
             PersistenceContainer.makeInMemory(for: .testing)
         }
         let assembly = MigrationAssembly(
-            buildPrimaryStore: .swiftData,
             environment: environment,
             locations: directory.locations,
-            database: BuyLedgerDatabase(modelContainer: container, storeLocation: .inMemory),
-            legacyStore: .inMemory,
-            appVersion: "2.7.0 (1)",
-            calendar: TestEnvironment.fixedCalendar(),
+            legacyStore: LegacyStore(source: .inMemory) {
+                LegacyStore.Opening(
+                    database: BuyLedgerDatabase(
+                        modelContainer: container,
+                        storeLocation: .inMemory
+                    ),
+                    isAvailable: true
+                )
+            },
+            appVersion: MigrationTestDevice.appVersion,
             now: { MigrationTestDevice.launchTime },
             makeUUID: { UUID(0) },
             recordSummary: { _ in }

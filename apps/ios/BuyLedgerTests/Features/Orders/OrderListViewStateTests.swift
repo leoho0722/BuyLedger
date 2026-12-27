@@ -130,11 +130,11 @@ struct OrderListViewStateTests {
         }
     }
 
-    /// 驗證沒有商品的訂單以替代文字顯示，已取消與已合併的訂單不列出合併
+    /// 驗證沒有商品的訂單沒有摘要、由訂單列顯示說明，已取消與已合併的訂單不列出合併
     ///
     /// - Throws: 建立資料庫、寫入資料或關閉資料庫失敗時丟出錯誤
-    @Test("沒有商品時顯示替代文字，已取消與已合併的訂單不能合併")
-    func init_沒有商品與不能合併的訂單_顯示替代文字並停用合併() async throws {
+    @Test("沒有商品時沒有摘要，已取消與已合併的訂單不能合併")
+    func init_沒有商品與不能合併的訂單_沒有摘要並停用合併() async throws {
         // Given
         let orders = [
             LedgerOrder.fixture(id: "A", status: .confirmed, date: todayStart),
@@ -148,7 +148,7 @@ struct OrderListViewStateTests {
             // Then
             #expect(items.map(\.id) == ["A", "B", "C"])
             #expect(items.map(\.canMerge) == [true, false, false])
-            #expect(items.map(\.content.itemSummary) == ["未命名商品", "未命名商品", "未命名商品"])
+            #expect(items.map(\.content.itemSummary) == [nil, nil, nil])
         }
     }
 
@@ -298,9 +298,9 @@ struct OrderListViewStateTests {
         // Given
         let order = LedgerOrder.fixture(id: "O1", date: todayStart, chargedAmount: 100)
         let edited = LedgerOrder.fixture(id: "O1", date: todayStart, chargedAmount: 250)
-        try await OrderListStoreTestSupport.withLoadedList(orders: [order]) { handle, service in
+        try await OrderListStoreTestSupport.withLoadedList(orders: [order]) { handle, access in
             // When
-            try await service.upsertOrder(edited)
+            try await access.putOrder(edited)
             await handle.host.waitUntil {
                 $0.items.first?.content.trailing
                     == .statusAndProfit(status: .confirmed, revenue: 250, profit: 250)

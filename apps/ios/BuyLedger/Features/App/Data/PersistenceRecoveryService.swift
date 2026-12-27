@@ -5,7 +5,7 @@
 //  Created by Leo Ho on 2026/9/28.
 //
 
-/// 將無法開啟的資料庫 store 移到隔離備份目錄；`init(database:)` 建立正式實作
+/// 將打不開、讀不出來或寫不出備份的資料庫 store 移到隔離備份目錄；`init(database:)` 建立正式實作
 struct PersistenceRecoveryService: Sendable {
 
     // MARK: - Properties

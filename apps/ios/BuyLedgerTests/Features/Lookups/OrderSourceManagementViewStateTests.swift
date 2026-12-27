@@ -39,9 +39,8 @@ struct OrderSourceManagementViewStateTests {
     func init_有新增表單與刪除確認_欄位逐一對映() {
         // Given
         let state = makeState(
-            names: ["蝦皮", "Instagram"],
-            hasLoadFailed: true,
-            form: SharedPresentation.lookups.ordersources.OrderSourceForm.Addition(
+            content: SharedContent.Loaded(items: ["蝦皮", "Instagram"], isRefreshFailed: true),
+            form: SharedForm.Add(
                 form: SharedPresentation.lookups.LookupAddForm(
                     hasClassification: false,
                     name: "賣貨便",
@@ -86,17 +85,19 @@ struct OrderSourceManagementViewStateTests {
     // spectra-scenario: lookup-management / Items have not been read yet
     /// 驗證載入中與第一次讀取失敗時還沒讀到主檔，和讀到空的主檔不同；之後的失敗保留讀過的項目
     @Test("還沒讀到、讀取失敗與讀到空的主檔各自分開")
-    func init_各種讀取結果_決定項目與讀取結果() {
+    func init_各種清單內容_決定項目與讀取結果() {
         // Given
-        let states = [
-            makeState(hasLoaded: false),
-            makeState(hasLoaded: false, hasLoadFailed: true),
-            makeState(names: ["蝦皮"], hasLoadFailed: true),
-            makeState(),
+        let contents: [any SharedContent] = [
+            SharedContent.Loading.shared,
+            SharedContent.Failed.shared,
+            SharedContent.Loaded(items: ["蝦皮"], isRefreshFailed: true),
+            SharedContent.Loaded(items: [], isRefreshFailed: false),
         ]
 
         // When
-        let viewStates = states.map { OrderSourceManagementViewState($0, reader: reader) }
+        let viewStates = contents.map {
+            OrderSourceManagementViewState(makeState(content: $0), reader: reader)
+        }
 
         // Then
         #expect(viewStates.map(\.names) == [[], [], ["蝦皮"], []])
@@ -168,7 +169,7 @@ struct OrderSourceManagementViewStateTests {
         // Given
         let states = [
             makeState(notice: .DELETE_FAILED),
-            makeState(notice: .CANNOT_OPEN),
+            makeState(notice: .OPEN_FAILED),
             makeState(notice: .REMOVED_ELSEWHERE),
             makeState(notice: nil),
         ]
@@ -177,7 +178,7 @@ struct OrderSourceManagementViewStateTests {
         let notices = states.map { OrderSourceManagementViewState($0, reader: reader).notice }
 
         // Then
-        #expect(notices == [.deleteFailed, .cannotOpen, .removedElsewhere, nil])
+        #expect(notices == [.deleteFailed, .openFailed, .removedElsewhere, nil])
         #expect(
             notices.map { $0.map { AppLanguage.traditionalChinese.resolve($0.message) } } == [
                 "刪除失敗，請稍後再試。",
@@ -318,6 +319,17 @@ struct OrderSourceManagementViewStateTests {
     }
 }
 
+// MARK: - Nested Types
+
+private extension OrderSourceManagementViewStateTests {
+
+    /// 共用模組的清單內容
+    typealias SharedContent = SharedPresentation.lookups.ordersources.OrderSourceManagementContent
+
+    /// 共用模組的表單
+    typealias SharedForm = SharedPresentation.lookups.ordersources.OrderSourceManagementForm
+}
+
 // MARK: - Private Method
 
 private extension OrderSourceManagementViewStateTests {
@@ -325,25 +337,19 @@ private extension OrderSourceManagementViewStateTests {
     /// 建立共用模組的狀態，沒有指定的欄位和讀到空的主檔時相同
     ///
     /// - Parameters:
-    ///   - names: 訂單來源名稱
-    ///   - hasLoaded: 是否讀到過主檔
-    ///   - hasLoadFailed: 最近一次讀取是否失敗
+    ///   - content: 清單內容，沒有指定時是讀到空的主檔
     ///   - form: 開啟中的表單
     ///   - deletionCandidate: 正在確認刪除的名稱
     ///   - notice: 要告知的失敗
     /// - Returns: 共用模組的狀態
     func makeState(
-        names: [String] = [],
-        hasLoaded: Bool = true,
-        hasLoadFailed: Bool = false,
-        form: (any SharedPresentation.lookups.ordersources.OrderSourceForm)? = nil,
+        content: (any SharedContent)? = nil,
+        form: (any SharedForm)? = nil,
         deletionCandidate: String? = nil,
-        notice: SharedPresentation.lookups.ordersources.OrderSourceNotice? = nil
+        notice: SharedPresentation.lookups.LookupNotice? = nil
     ) -> SharedPresentation.lookups.ordersources.OrderSourceManagementState {
         SharedPresentation.lookups.ordersources.OrderSourceManagementState(
-            names: names,
-            hasLoaded: hasLoaded,
-            hasLoadFailed: hasLoadFailed,
+            content: content ?? SharedContent.Loaded(items: [], isRefreshFailed: false),
             form: form,
             deletionCandidate: deletionCandidate,
             notice: notice

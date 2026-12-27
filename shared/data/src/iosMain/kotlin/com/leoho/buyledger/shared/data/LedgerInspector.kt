@@ -2,32 +2,18 @@ package com.leoho.buyledger.shared.data
 
 import com.leoho.buyledger.shared.data.checksum.DatasetChecksum
 import com.leoho.buyledger.shared.data.checksum.PhotoCheck
-import com.leoho.buyledger.shared.data.photo.PhotoStore
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
 /**
- * 供平台比對帳本內容、檢查資料庫與補回照片
+ * 供平台比對帳本內容與檢查資料庫
  *
  * @property handle 共用資料庫連線的擁有者
- * @property orders 讀取訂單的照片檔
- * @property location 資料庫與照片的位置
  */
-public class LedgerInspector internal constructor(
-    private val handle: DatabaseHandle,
-    private val orders: OrderRepository,
-    private val location: LedgerStorageLocation,
-) {
+public class LedgerInspector internal constructor(private val handle: DatabaseHandle) {
 
     /** 讀出快照、檢查照片與計算 checksum */
     private val checksum = DatasetChecksum(handle)
-
-    /** 以暫存檔補回照片 */
-    private val photoStore = PhotoStore(handle)
-
-    /** [restorePhoto] 的暫存檔要寫在這個目錄 */
-    public val photoStagingDirectory: String
-        get() = location.photoStagingDirectory
 
     /**
      * 讀出整份帳本，只在讀取期間占用資料庫；不讀照片檔
@@ -67,46 +53,20 @@ public class LedgerInspector internal constructor(
         }
 
     /**
-     * 讀取一筆訂單的照片檔；[excludedHashes] 以外有任何一張照片檔不在或大小不符時失敗
-     *
-     * @param orderId 訂單編號
-     * @param excludedHashes 已經知道找不到的照片，不檢查也不回傳；其餘的照片仍要讀得出來
-     * @return 成功時是照片檔，依顯示的順序，沒有這筆訂單時是空清單；失敗時帶有原因
-     */
-    public suspend fun fetchPhotos(orderId: String, excludedHashes: List<String>): OrderPhotosReadResult =
-        orders.fetchOrderPhotos(orderId, excludedHashes.toSet()).toOrderPhotosReadResult()
-
-    /**
      * 檢查資料庫檔案有沒有毀損
      *
      * @return 檢查結果；執行檢查時出錯也是 [QuickCheckResult.DAMAGED]
      */
     public suspend fun quickCheck(): QuickCheckResult = handle.quickCheck()
-
-    /**
-     * 以暫存檔補回遺失或毀損的照片；暫存檔的內容不是 [sha256] 時失敗，不動既有的檔案
-     *
-     * @param sha256 要補回的照片的雜湊
-     * @param stagingPath 照片暫存檔的路徑，要直接放在 [photoStagingDirectory]；成功後會被移走
-     * @return 寫入結果
-     */
-    public suspend fun restorePhoto(sha256: String, stagingPath: String): LedgerWriteResult =
-        photoStore.restore(sha256, stagingPath).toLedgerWriteResult()
 }
 
 /**
  * 建立 [LedgerInspector]；不寫成公開的建構式，Swift 才不會看到資料庫的型別
  *
  * @param handle 共用資料庫連線的擁有者
- * @param orders 讀取訂單的照片檔
- * @param location 資料庫與照片的位置
  * @return 新的 [LedgerInspector]
  */
-public fun makeLedgerInspector(
-    handle: DatabaseHandle,
-    orders: OrderRepository,
-    location: LedgerStorageLocation,
-): LedgerInspector = LedgerInspector(handle, orders, location)
+public fun makeLedgerInspector(handle: DatabaseHandle): LedgerInspector = LedgerInspector(handle)
 
 /** [LedgerInspector.takeSnapshot] 的結果 */
 public sealed interface LedgerSnapshotResult {

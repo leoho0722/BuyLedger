@@ -15,3 +15,12 @@ public enum class LookupFormProblem {
     /** 項目已經在別處更新，而且最新內容載入失敗；可以再載入一次，或關閉表單 */
     RELOAD_FAILED,
 }
+
+/**
+ * 寫入時發現儲存的項目和開啟表單時不一樣，表單要顯示的原因
+ *
+ * @param isRemoved 項目是否已經刪除
+ * @return 已在別處刪除或已在別處更新
+ */
+internal fun conflictProblem(isRemoved: Boolean): LookupFormProblem =
+    if (isRemoved) LookupFormProblem.REMOVED_ELSEWHERE else LookupFormProblem.CHANGED_ELSEWHERE

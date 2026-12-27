@@ -6,13 +6,22 @@ import com.leoho.buyledger.shared.capabilities.AiModelSelection
 import com.leoho.buyledger.shared.capabilities.AuthenticationResult
 import com.leoho.buyledger.shared.capabilities.BiometricAuthenticationPurpose
 import com.leoho.buyledger.shared.capabilities.BiometricAuthenticator
+import com.leoho.buyledger.shared.capabilities.CredentialStorageFailure
+import com.leoho.buyledger.shared.capabilities.CredentialWriteResult
 import com.leoho.buyledger.shared.capabilities.CurrencyCatalogProvider
 import com.leoho.buyledger.shared.capabilities.LegacyDataState
 import com.leoho.buyledger.shared.capabilities.Preferences
 import com.leoho.buyledger.shared.capabilities.PreferencesRepository
+import com.leoho.buyledger.shared.capabilities.SecretText
+import com.leoho.buyledger.shared.capabilities.SecureCredentialStorage
+import com.leoho.buyledger.shared.capabilities.TelemetryConsent
 import com.leoho.buyledger.shared.capabilities.authenticateOrFailure
+import com.leoho.buyledger.shared.capabilities.deleteOrFailure
+import com.leoho.buyledger.shared.capabilities.readOrNull
+import com.leoho.buyledger.shared.capabilities.saveOrFailure
 import com.leoho.buyledger.shared.coremodel.CanonicalDecimal
 import com.leoho.buyledger.shared.coremodel.NameCollator
+import com.leoho.buyledger.shared.coremodel.trimmedWhitespace
 import com.leoho.buyledger.shared.presentation.CommitResult
 import com.leoho.buyledger.shared.presentation.Destination
 import com.leoho.buyledger.shared.presentation.Effect
@@ -37,6 +46,12 @@ internal enum class SettingsEffectKey : EffectKey {
     /** 取得 AI 模型選單；再次要求時只停止等待，請求照常進行 */
     LOAD_AI_MODEL_MENU,
 
+    /** 讀取 AI 摘要目前使用誰的金鑰 */
+    LOAD_AI_KEY_SOURCE,
+
+    /** 儲存或清除自填的金鑰 */
+    WRITE_AI_KEY,
+
     /** 啟用 App 鎖定前的本機驗證；再次要求時取消上一次 */
     AUTHENTICATE,
 
@@ -48,7 +63,7 @@ internal enum class SettingsEffectKey : EffectKey {
 }
 
 /**
- * 設定頁的邏輯：使用者一修改就以保存的設定為底寫入，並通知父層
+ * 設定頁的邏輯：使用者一修改就以保存的設定為底寫入，其他畫面訂閱保存的設定
  *
  * 別處的修改經訂閱更新畫面；自己的寫入全部完成之前不套用保存的內容，畫面才不會回到舊值
  *
@@ -58,6 +73,7 @@ internal enum class SettingsEffectKey : EffectKey {
  * @property nameCollator 幣別代碼的排序規則
  * @property menus 後端提供的 AI 模型選單
  * @property selection 決定 AI 摘要使用哪一個模型
+ * @property userCredentials 保存使用者自填金鑰的安全儲存
  * @property appVersion 平台提供的 App 版本與建置號
  * @property legacyData 舊版資料的狀態
  */
@@ -68,6 +84,7 @@ internal class SettingsReducer(
     private val nameCollator: NameCollator,
     private val menus: AiModelMenuRepository,
     private val selection: AiModelSelection,
+    private val userCredentials: SecureCredentialStorage,
     private val appVersion: String,
     private val legacyData: LegacyDataState,
 ) : Reducer<SettingsState, SettingsIntent, SettingsOutput> {
@@ -89,6 +106,8 @@ internal class SettingsReducer(
         aiModelMenu = menus.current(),
         isAiModelMenuLoading = true,
         allowsCustomAiModel = selection.allowsCustomModels,
+        aiKeySource = null,
+        aiKeyEditor = null,
     )
 
     /**
@@ -108,7 +127,11 @@ internal class SettingsReducer(
         )
         SettingsIntent.ScreenAppeared -> Next(
             state.copy(isAiModelMenuLoading = true),
-            effects = listOf(readCurrencyCodes(), loadModelMenu(state) { menus.obtain(Duration.INFINITE) }),
+            effects = listOf(
+                readCurrencyCodes(),
+                readAiKeySource(state),
+                loadModelMenu(state) { menus.obtain(Duration.INFINITE) },
+            ),
         )
         is CurrencyCodesLoaded -> Next(
             state.copy(
@@ -128,17 +151,32 @@ internal class SettingsReducer(
             effects = listOf(loadModelMenu(state) { menus.refresh() }),
         )
         is AiModelMenuLoaded -> Next(state.copy(aiModelMenu = intent.menu, isAiModelMenuLoading = false))
+        is AiKeySourceLoaded -> Next(state.copy(aiKeySource = intent.source))
+        // 已經開啟時不重設，寫入中的標記才不會被清掉
+        SettingsIntent.AiKeyEditorOpened ->
+            Next(if (state.aiKeyEditor == null) state.copy(aiKeyEditor = AiKeyEditor()) else state)
+        SettingsIntent.AiKeyEditorDismissed ->
+            if (state.isWritingAiKey) Next(state) else Next(state.copy(aiKeyEditor = null))
+        is SettingsIntent.AiKeySaveTapped -> saveAiKey(state, intent.key)
+        SettingsIntent.AiKeyClearTapped -> confirmAiKeyClear(state, isConfirming = true)
+        SettingsIntent.AiKeyClearCancelled -> confirmAiKeyClear(state, isConfirming = false)
+        SettingsIntent.AiKeyClearConfirmed ->
+            writeAiKey(state, AiKeyOperation.CLEAR) { userCredentials.deleteOrFailure(it) }
+        is AiKeyWriteFinished -> finishAiKeyWrite(state, intent)
         is SettingsIntent.DefaultCurrencySelected -> save(state) { it.copy(defaultCurrencyCode = intent.code) }
         is SettingsIntent.MonthlyGoalChanged -> changeMonthlyGoal(state, intent.amountTwd)
         is SettingsIntent.AppLockToggled -> toggleAppLock(state, intent.isEnabled)
-        AuthenticationUnavailable -> Next(state.copy(alert = SettingsAlert.DEVICE_UNSUPPORTED))
+        // 平台的開關由 App 層級的狀態套用，它訂閱同一份設定
+        is SettingsIntent.TelemetryToggled -> save(state) {
+            it.copy(telemetryConsent = if (intent.isAllowed) TelemetryConsent.GRANTED else TelemetryConsent.DENIED)
+        }
         is AuthenticationFinished -> finishAuthentication(state, intent.result)
         SettingsIntent.AlertDismissed -> Next(state.copy(alert = null))
         SettingsIntent.MigrationStatusTapped -> openMigrationStatus(state)
         is SavedPreferencesReceived -> showSaved(state, intent.preferences)
-        is SavedPreferencesReloaded -> settleWrites(state, intent.saved)
+        is SavedPreferencesReloaded -> showSaved(state, intent.saved)
         is PreferencesWriteFinished ->
-            settleWrites(state.copy(pendingWriteCount = state.pendingWriteCount - 1), intent.saved)
+            showSaved(state.copy(pendingWriteCount = state.pendingWriteCount - 1), intent.saved)
         PreferencesWriteFailed -> Next(
             state.copy(pendingWriteCount = state.pendingWriteCount - 1),
             effects = listOf(reloadPreferences()),
@@ -179,7 +217,7 @@ internal class SettingsReducer(
      *
      * @param state 目前的狀態
      * @param model 選擇或輸入的模型
-     * @return 新的狀態、寫入的副作用與通知父層的輸出
+     * @return 新的狀態與寫入的副作用
      */
     private fun selectModel(
         state: SettingsState,
@@ -190,46 +228,141 @@ internal class SettingsReducer(
     }
 
     /**
-     * 套用一個修改：畫面立刻更新並通知父層，寫入時把同一個修改套用在保存的設定上
+     * 讀取 AI 摘要目前使用誰的金鑰；每次出現都讀，其他裝置同步過來的修改也會反映
      *
      * @param state 目前的狀態
-     * @param change 使用者的修改，只改它要改的欄位
-     * @return 新的狀態、寫入的副作用與通知父層的輸出
+     * @return 讀取的副作用
      */
-    private fun save(
-        state: SettingsState,
-        change: (Preferences) -> Preferences,
-    ): Next<SettingsState, SettingsIntent, SettingsOutput> {
-        val updated = change(state.preferences)
-        return Next(
-            state.copy(preferences = updated, pendingWriteCount = state.pendingWriteCount + 1),
-            effects = listOf(writePreferences(change)),
-            // 不等寫入結束才送出：修改後立刻離開時，寫入結束才送出的輸出會被丟棄，父層收不到
-            outputs = listOf(SettingsOutput.PreferencesChanged(updated)),
-        )
-    }
-
-    /**
-     * 自己的寫入全部結束後以保存的設定為準；和已通知父層的不同時再通知一次，父層才不會留著沒有保存的值
-     *
-     * @param state 目前的狀態
-     * @param saved 寫入結束後保存的設定
-     * @return 還有寫入沒完成時狀態不變，否則換成 [saved]
-     */
-    private fun settleWrites(
-        state: SettingsState,
-        saved: Preferences,
-    ): Next<SettingsState, SettingsIntent, SettingsOutput> {
-        val settled = showSaved(state, saved)
-        return if (settled.state.preferences == state.preferences) {
-            settled
-        } else {
-            Next(settled.state, outputs = listOf(SettingsOutput.PreferencesChanged(saved)))
+    private fun readAiKeySource(state: SettingsState): Effect<SettingsIntent> {
+        val account = state.provider.credentialAccount
+        return Effect.Run<SettingsIntent>(
+            key = SettingsEffectKey.LOAD_AI_KEY_SOURCE,
+            cancelInFlight = true,
+            failureIntent = null,
+        ) {
+            val key = userCredentials.readOrNull(account)
+            emit(AiKeySourceLoaded(if (key == null) AiKeySource.PROVIDED else AiKeySource.OWN))
         }
     }
 
     /**
-     * 換成保存的設定，不通知父層
+     * 開始或取消清除前的確認
+     *
+     * 確認之後平台關閉對話框時也會送出取消，這時寫入已經開始，不影響它
+     *
+     * @param state 目前的狀態
+     * @param isConfirming 是否顯示確認
+     * @return 更新後的狀態；輸入畫面沒有開啟，或寫入進行中時不開始確認
+     */
+    private fun confirmAiKeyClear(
+        state: SettingsState,
+        isConfirming: Boolean,
+    ): Next<SettingsState, SettingsIntent, SettingsOutput> {
+        val editor = state.aiKeyEditor ?: return Next(state)
+        if (state.isWritingAiKey) {
+            return Next(state)
+        }
+        return Next(state.copy(aiKeyEditor = editor.copy(isConfirmingClear = isConfirming)))
+    }
+
+    /**
+     * 儲存輸入的金鑰
+     *
+     * @param state 目前的狀態
+     * @param key 輸入的內容
+     * @return 進行中的狀態與寫入的副作用；去除前後空白後沒有內容時狀態不變
+     */
+    private fun saveAiKey(
+        state: SettingsState,
+        key: SecretText,
+    ): Next<SettingsState, SettingsIntent, SettingsOutput> {
+        val trimmed = key.reveal().trimmedWhitespace()
+        if (trimmed.isEmpty()) {
+            return Next(state)
+        }
+        return writeAiKey(state, AiKeyOperation.SAVE) { userCredentials.saveOrFailure(it, SecretText(trimmed)) }
+    }
+
+    /**
+     * 開始寫入自填的金鑰；畫面關閉後仍會完成
+     *
+     * @param state 目前的狀態
+     * @param operation 要執行的動作
+     * @param write 以帳號名稱執行寫入
+     * @return 進行中的狀態與寫入的副作用；輸入畫面沒有開啟，或已經有寫入進行中時狀態不變
+     */
+    private fun writeAiKey(
+        state: SettingsState,
+        operation: AiKeyOperation,
+        write: suspend (account: String) -> CredentialWriteResult,
+    ): Next<SettingsState, SettingsIntent, SettingsOutput> {
+        if (state.aiKeyEditor == null || state.isWritingAiKey) {
+            return Next(state)
+        }
+        val account = state.provider.credentialAccount
+        val effect = Effect.Commit<SettingsIntent>(
+            key = SettingsEffectKey.WRITE_AI_KEY,
+            failureIntent = AiKeyWriteFinished(
+                operation,
+                CredentialWriteResult.Failed(CredentialStorageFailure.FAILED),
+            ),
+        ) {
+            val result = write(account)
+            val intent = AiKeyWriteFinished(operation, result)
+            when (result) {
+                CredentialWriteResult.Succeeded -> CommitResult.Completed(intent)
+                is CredentialWriteResult.Failed -> CommitResult.Failed(intent, result.reason.name)
+            }
+        }
+        return Next(
+            state.copy(aiKeyEditor = AiKeyEditor(operation = operation)),
+            effects = listOf(effect),
+        )
+    }
+
+    /**
+     * 套用寫入的結果
+     *
+     * @param state 目前的狀態
+     * @param finished 結束的動作與結果
+     * @return 成功時關閉輸入畫面並更新來源，失敗時保持開啟並說明
+     */
+    private fun finishAiKeyWrite(
+        state: SettingsState,
+        finished: AiKeyWriteFinished,
+    ): Next<SettingsState, SettingsIntent, SettingsOutput> = when (val result = finished.result) {
+        CredentialWriteResult.Succeeded -> {
+            val source = when (finished.operation) {
+                AiKeyOperation.SAVE -> AiKeySource.OWN
+                AiKeyOperation.CLEAR -> AiKeySource.PROVIDED
+            }
+            // 寫入之前開始的讀取可能帶著舊的來源，重新讀取時會取消它
+            Next(state.copy(aiKeySource = source, aiKeyEditor = null), effects = listOf(readAiKeySource(state)))
+        }
+        is CredentialWriteResult.Failed -> Next(
+            state.copy(
+                aiKeyEditor = AiKeyEditor(failure = AiKeyFailure(finished.operation, result.reason)),
+            ),
+        )
+    }
+
+    /**
+     * 套用一個修改：畫面立刻更新，寫入時把同一個修改套用在保存的設定上
+     *
+     * @param state 目前的狀態
+     * @param change 使用者的修改，只改它要改的欄位
+     * @return 新的狀態與寫入的副作用
+     */
+    private fun save(
+        state: SettingsState,
+        change: (Preferences) -> Preferences,
+    ): Next<SettingsState, SettingsIntent, SettingsOutput> = Next(
+        state.copy(preferences = change(state.preferences), pendingWriteCount = state.pendingWriteCount + 1),
+        effects = listOf(writePreferences(change)),
+    )
+
+    /**
+     * 換成保存的設定
      *
      * @param state 目前的狀態
      * @param saved 保存的設定
@@ -280,7 +413,7 @@ internal class SettingsReducer(
      *
      * @param state 目前的狀態
      * @param result 驗證結果
-     * @return 成功時啟用並保存；失敗或取消時維持關閉並顯示說明
+     * @return 成功時啟用並保存；其他結果維持關閉並顯示說明
      */
     private fun finishAuthentication(
         state: SettingsState,
@@ -289,6 +422,7 @@ internal class SettingsReducer(
         AuthenticationResult.SUCCESS -> save(state) { it.copy(isBiometricUnlockEnabled = true) }
         AuthenticationResult.FAILURE, AuthenticationResult.CANCELLED ->
             Next(state.copy(alert = SettingsAlert.AUTHENTICATION_FAILED))
+        AuthenticationResult.UNAVAILABLE -> Next(state.copy(alert = SettingsAlert.DEVICE_UNSUPPORTED))
     }
 
     /**
@@ -334,7 +468,7 @@ internal class SettingsReducer(
     }
 
     /**
-     * 確認裝置能進行本機驗證後要求驗證
+     * 要求啟用 App 鎖定前的本機驗證
      *
      * @return 驗證的副作用
      */
@@ -343,12 +477,8 @@ internal class SettingsReducer(
         cancelInFlight = true,
         failureIntent = AuthenticationFinished(AuthenticationResult.FAILURE),
     ) {
-        if (authenticator.isAvailable()) {
-            val result = authenticator.authenticateOrFailure(BiometricAuthenticationPurpose.ENABLE_APP_LOCK)
-            emit(AuthenticationFinished(result))
-        } else {
-            emit(AuthenticationUnavailable)
-        }
+        val result = authenticator.authenticateOrFailure(BiometricAuthenticationPurpose.ENABLE_APP_LOCK)
+        emit(AuthenticationFinished(result))
     }
 
     /**

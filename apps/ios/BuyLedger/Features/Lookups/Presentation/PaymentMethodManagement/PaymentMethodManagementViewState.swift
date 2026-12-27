@@ -25,16 +25,11 @@ struct PaymentMethodManagementViewState: SharedViewState, Sendable {
     /// 最近一次讀取主檔是否失敗
     let hasLoadFailed: Bool
 
-    /// 等待確認的更正要重新計算的訂單筆數；沒有等待確認時為 `nil`
-    ///
-    /// - Note: 有值時編輯表單仍開著，確認框顯示在表單上
-    let correctionOrderCount: Int?
-
     /// 正在確認刪除的付款方式名稱；沒有時為 `nil`
     let deletionCandidate: String?
 
     /// 要告知使用者的失敗；沒有時為 `nil`，表單開著時也可能有值
-    let notice: Notice?
+    let notice: LookupNotice?
 }
 
 // MARK: - Init
@@ -51,9 +46,8 @@ extension PaymentMethodManagementViewState {
             paymentMethods: content.paymentMethods,
             hasLoaded: content.hasLoaded,
             hasLoadFailed: content.hasLoadFailed,
-            correctionOrderCount: state.correction.map { Int($0.affectedOrderCount) },
             deletionCandidate: state.deletionCandidate,
-            notice: state.notice.map { Notice($0) }
+            notice: state.notice.map { LookupNotice($0) }
         )
     }
 }
@@ -81,19 +75,6 @@ extension PaymentMethodManagementViewState {
 
         /// 名稱欄
         case name
-    }
-
-    /// 沒有表單可以顯示原因的失敗
-    enum Notice: Equatable, Sendable {
-
-        /// 刪除失敗
-        case deleteFailed
-
-        /// 讀不到目前的內容，沒有開啟編輯表單
-        case cannotOpen
-
-        /// 要編輯的付款方式已經刪除或改名，沒有開啟編輯表單
-        case removedElsewhere
     }
 }
 
@@ -201,37 +182,15 @@ extension PaymentMethodManagementViewState.Form {
             return form.isDiscardConfirmationPresented
         }
     }
-}
 
-extension PaymentMethodManagementViewState.Notice {
-
-    /// 由共用模組的通知建立
-    ///
-    /// - Parameter notice: 共用模組的通知
-    init(_ notice: SharedPresentation.lookups.paymentmethods.PaymentMethodManagementNotice) {
-        switch notice {
-        case .DELETE_FAILED:
-            self = .deleteFailed
-
-        case .OPEN_FAILED:
-            self = .cannotOpen
-
-        case .REMOVED_ELSEWHERE:
-            self = .removedElsewhere
-        }
-    }
-
-    /// 通知的內文
-    var message: LocalizedStringResource {
+    /// 等待確認的更正要重新計算的訂單筆數；新增表單或沒有等待確認時為 `nil`
+    var correctionOrderCount: Int? {
         switch self {
-        case .deleteFailed:
-            "orders.lookup.message.itemDeletedTry"
+        case .addition:
+            return nil
 
-        case .cannotOpen:
-            "common.general.message.contentNotOpened"
-
-        case .removedElsewhere:
-            "common.general.message.itemAlreadyRemoved"
+        case .editing(let form):
+            return form.correctionOrderCount
         }
     }
 }
@@ -271,9 +230,9 @@ extension PaymentMethodManagementViewState {
         paymentMethods.map(\.name)
     }
 
-    /// 表單、更正確認、刪除確認或通知其中一個正在呈現
+    /// 表單、刪除確認或通知其中一個正在呈現
     var isPresentingModal: Bool {
-        form != nil || correctionOrderCount != nil || deletionCandidate != nil || notice != nil
+        form != nil || deletionCandidate != nil || notice != nil
     }
 
     #if DEBUG
@@ -329,7 +288,6 @@ extension PaymentMethodManagementViewState {
     ///   - paymentMethods: 清單顯示的付款方式與分類
     ///   - hasLoaded: 是否已經讀到主檔
     ///   - hasLoadFailed: 最近一次讀取是否失敗
-    ///   - correctionOrderCount: 等待確認的更正要重新計算的訂單筆數
     ///   - deletionCandidate: 正在確認刪除的付款方式名稱
     ///   - notice: 要告知使用者的失敗
     /// - Returns: 固定內容
@@ -338,16 +296,14 @@ extension PaymentMethodManagementViewState {
         paymentMethods: [PaymentMethodInfo] = [],
         hasLoaded: Bool = true,
         hasLoadFailed: Bool = false,
-        correctionOrderCount: Int? = nil,
         deletionCandidate: String? = nil,
-        notice: Notice? = nil
+        notice: LookupNotice? = nil
     ) -> PaymentMethodManagementViewState {
         PaymentMethodManagementViewState(
             form: form,
             paymentMethods: paymentMethods,
             hasLoaded: hasLoaded,
             hasLoadFailed: hasLoadFailed,
-            correctionOrderCount: correctionOrderCount,
             deletionCandidate: deletionCandidate,
             notice: notice
         )

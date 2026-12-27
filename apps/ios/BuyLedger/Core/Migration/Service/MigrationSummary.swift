@@ -13,21 +13,6 @@ enum MigrationSummary: Equatable, Sendable {
     /// - Parameter summary: 匯入的摘要
     case imported(MigrationImportSummary)
 
-    /// 比對兩個資料庫
-    ///
-    /// - Parameter summary: 比對的摘要
-    case compared(MigrationComparisonSummary)
-
-    /// 把共用資料庫的資料寫回 SwiftData
-    ///
-    /// - Parameter summary: 寫回的摘要
-    case landed(MigrationLandingSummary)
-
-    /// 以共用資料庫為主時的比對，以及它引起的對齊
-    ///
-    /// - Parameter summary: 比對與對齊的摘要
-    case aligned(MigrationAlignmentSummary)
-
     /// 改以共用資料庫為主
     ///
     /// - Parameter summary: 切換的摘要
@@ -44,15 +29,6 @@ extension MigrationSummary {
         case .imported(let summary):
             "LegacyImport.\(summary.outcome.rawValue)"
 
-        case .compared(let summary):
-            "ShadowComparison.\(summary.outcome.rawValue)"
-
-        case .landed(let summary):
-            "Landing.\(summary.outcome.rawValue)"
-
-        case .aligned(let summary):
-            "PrimaryComparison.\(summary.outcomeCode)"
-
         case .switched(let summary):
             "PrimarySwitch.\(summary.outcomeCode)"
         }
@@ -62,15 +38,6 @@ extension MigrationSummary {
     var telemetryValues: [String: String] {
         switch self {
         case .imported(let summary):
-            summary.telemetryValues
-
-        case .compared(let summary):
-            summary.telemetryValues
-
-        case .landed(let summary):
-            summary.telemetryValues
-
-        case .aligned(let summary):
             summary.telemetryValues
 
         case .switched(let summary):

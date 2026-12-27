@@ -271,9 +271,9 @@ private extension CustomersStoreBridgeTests {
         _ orders: [LedgerOrder],
         in environment: KotlinReference<SharedEnvironment>
     ) async throws {
-        let service = SharedOrderTestAccess(environment: environment, makeUUID: { UUID() }).service
+        let access = SharedOrderTestAccess(environment: environment, makeUUID: { UUID() })
         for order in orders {
-            try await service.createOrder(order)
+            try await access.putOrder(order)
         }
     }
 

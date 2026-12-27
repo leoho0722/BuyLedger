@@ -38,6 +38,9 @@ struct AppPlatform: Sendable {
     /// 偏好的儲存
     var userDefaultsStore: any UserDefaultsStoreProtocol
 
+    /// 使用者自填金鑰的安全儲存
+    var credentialStore: any CredentialStoreProtocol
+
     /// 讀寫使用者設定
     var settingsService: SettingsService
 
@@ -58,6 +61,9 @@ struct AppPlatform: Sendable {
 
     /// 開啟系統設定頁
     var openSettingsService: OpenSettingsService
+
+    /// 取代系統開啟網頁的方式，UI 測試用來顯示網址；正式 App 為 `nil`，由系統開啟瀏覽器
+    var openWebPage: (@MainActor @Sendable (_ address: URL) -> Void)?
 
     /// 跨日與校時的通知
     var significantTimeChangeService: SignificantTimeChangeService
@@ -83,6 +89,7 @@ extension AppPlatform {
     init() {
         let now: @Sendable () -> Date = { Date() }
         let userDefaultsStore = UserDefaultsStore(suiteName: nil)
+        let bundleIdentifier = Bundle.main.bundleIdentifier ?? "com.leoho.BuyLedger"
         let backend = BackendClient(
             httpClient: HTTPClient(session: URLSession(configuration: .default)),
             configurationStore: AppConfigurationStore(bundle: .main),
@@ -97,13 +104,18 @@ extension AppPlatform {
             clock: ContinuousClock(),
             migrationFileLocations: .production,
             userDefaultsStore: userDefaultsStore,
+            // 服務名稱決定找不找得到已存的金鑰，發佈後不可以改
+            credentialStore: KeychainCredentialStore(
+                service: "\(bundleIdentifier).user-credentials"
+            ),
             settingsService: SettingsService(userDefaultsStore: userDefaultsStore),
             firebaseSetupClient: .live,
-            telemetryService: TelemetryService(),
-            crashDiagnosticsClient: .live,
+            telemetryService: TelemetryService(sdk: .live),
+            crashDiagnosticsClient: CrashDiagnosticsClient(sdk: .live),
             biometricAuthService: BiometricAuthService(),
             calendarReminderService: CalendarReminderService(),
             openSettingsService: OpenSettingsService(),
+            openWebPage: nil,
             significantTimeChangeService: SignificantTimeChangeService(
                 notificationCenter: .default
             ),
@@ -156,6 +168,7 @@ extension AppPlatform {
             clock: ContinuousClock(),
             migrationFileLocations: .production,
             userDefaultsStore: PreviewUserDefaultsStore(),
+            credentialStore: PreviewCredentialStore(),
             settingsService: .previewValue,
             firebaseSetupClient: .noop,
             telemetryService: .previewValue,
@@ -163,6 +176,7 @@ extension AppPlatform {
             biometricAuthService: .previewValue,
             calendarReminderService: .previewValue,
             openSettingsService: .previewValue,
+            openWebPage: nil,
             significantTimeChangeService: .previewValue,
             backendClient: .previewValue,
             exchangeRateService: .previewValue,

@@ -158,6 +158,55 @@ struct LocalizationCatalogAppLanguageTests {
         #expect(value == scenario.expectedValue, "Key \(key.key) 解析失敗")
     }
 
+    /// 驗證沒有商品與沒有成本時顯示的說明依所選 App 語言解析
+    ///
+    /// - Parameter scenario: 受測語言、輸入情境與固定預期結果
+    @Test(arguments: LocalizedKeyExample.emptyStateExamples)
+    func resolve_空內容說明_依所選語言解析(scenario: LocalizedKeyExample) {
+        // Given
+        let key = scenario.key
+
+        // When
+        let value = scenario.language.resolve(key)
+
+        // Then
+        #expect(value == scenario.expectedValue, "Key \(key.key) 解析失敗")
+    }
+
+    // spectra-scenario: app-localization / Plural substitution adapts to count
+    // spectra-scenario: app-localization / An English count of one is singular
+    /// 驗證帶數量的文字在英文數量為 1 時用單數、其他數量用複數，正體中文不分單複數
+    ///
+    /// - Parameter scenario: 帶數量的 resource 與兩種語言在兩個數量下的固定預期文字
+    @Test(arguments: PluralExample.examples)
+    func resolve_帶數量的文字_英文依單複數解析(scenario: PluralExample) {
+        // Given
+        let resources = [1, 1_234].map { scenario.makeResource($0) }
+
+        // When
+        let english = resources.map { AppLanguage.english.resolve($0) }
+        let chinese = resources.map { AppLanguage.traditionalChinese.resolve($0) }
+
+        // Then
+        #expect(resources.allSatisfy { $0.key == scenario.key })
+        #expect(english == scenario.english, "Key \(scenario.key) 的英文解析失敗")
+        #expect(chinese == scenario.chinese, "Key \(scenario.key) 的正體中文解析失敗")
+    }
+
+    /// 驗證總覽進行中訂單的筆數在兩種語言都不加千分位
+    @Test("總覽進行中訂單的筆數不加千分位")
+    func activeOrderNote_超過一千筆_不加千分位() {
+        // Given
+        let note = DashboardKPITiles.activeOrderNote(count: 1_234)
+
+        // When
+        let texts = [AppLanguage.traditionalChinese, .english].map { $0.resolve(note) }
+
+        // Then
+        #expect(note.key == "dashboard.overview.label.activeCountInProgress")
+        #expect(texts == ["1234 件進行中", "1234 in progress"])
+    }
+
     // spectra-scenario: app-localization / Arguments keep plural and positional behavior
     // spectra-scenario: app-localization / Arguments keep plural and positional behavior / Selected count text
     /// 驗證選取筆數依所選語言與單複數正確解析
@@ -568,6 +617,30 @@ extension LocalizationCatalogAppLanguageTests {
             ),
         ]
 
+        /// 沒有商品與沒有成本的說明在各語言下的固定預期案例
+        static let emptyStateExamples = [
+            Self(
+                language: .english,
+                key: "orders.general.label.unnamedItem",
+                expectedValue: "Unnamed Item"
+            ),
+            Self(
+                language: .traditionalChinese,
+                key: "orders.general.label.unnamedItem",
+                expectedValue: "未命名商品"
+            ),
+            Self(
+                language: .english,
+                key: "insights.chart.label.costData",
+                expectedValue: "No Cost Data"
+            ),
+            Self(
+                language: .traditionalChinese,
+                key: "insights.chart.label.costData",
+                expectedValue: "尚無成本資料"
+            ),
+        ]
+
         /// 此案例使用的 App 語言
         let language: AppLanguage
 
@@ -576,6 +649,222 @@ extension LocalizationCatalogAppLanguageTests {
 
         /// 該語言的字面預期文字
         let expectedValue: String
+    }
+
+    /// 帶數量的 resource 與兩種語言下的固定預期文字
+    struct PluralExample: Sendable {
+
+        /// 每個帶數量的 Key 在數量 1 與 1,234 下的固定預期案例
+        static let examples = [
+            Self(
+                key: "customers.list.label.customerCount",
+                makeResource: {
+                    LocalizedStringResource(
+                        "customers.list.label.customerCount",
+                        defaultValue: "\($0)"
+                    )
+                },
+                english: ["1 customer", "1,234 customers"],
+                chinese: ["1 位", "1,234 位"]
+            ),
+            Self(
+                key: "customers.list.label.orderCount",
+                makeResource: {
+                    LocalizedStringResource(
+                        "customers.list.label.orderCount",
+                        defaultValue: "\($0)"
+                    )
+                },
+                english: ["1 order", "1,234 orders"],
+                chinese: ["1 單", "1,234 單"]
+            ),
+            Self(
+                key: "dashboard.overview.label.orderCount",
+                makeResource: {
+                    LocalizedStringResource(
+                        "dashboard.overview.label.orderCount",
+                        defaultValue: "\($0)"
+                    )
+                },
+                english: ["1 order", "1,234 orders"],
+                chinese: ["1 單", "1,234 單"]
+            ),
+            Self(
+                key: "insights.chart.accessibility.orderCount",
+                makeResource: {
+                    LocalizedStringResource(
+                        "insights.chart.accessibility.orderCount",
+                        defaultValue: "\($0)"
+                    )
+                },
+                english: ["1 order", "1,234 orders"],
+                chinese: ["1 單", "1,234 單"]
+            ),
+            Self(
+                key: "orders.edit.message.photoImportFailedNotice",
+                makeResource: {
+                    LocalizedStringResource(
+                        "orders.edit.message.photoImportFailedNotice",
+                        defaultValue: "\($0)"
+                    )
+                },
+                english: [
+                    "1 photo could not be imported.",
+                    "1,234 photos could not be imported.",
+                ],
+                chinese: ["有 1 張照片無法匯入。", "有 1,234 張照片無法匯入。"]
+            ),
+            Self(
+                key: "orders.edit.message.photosUnavailableNotice",
+                makeResource: {
+                    LocalizedStringResource(
+                        "orders.edit.message.photosUnavailableNotice",
+                        defaultValue: "\($0)"
+                    )
+                },
+                english: [
+                    "1 photo is no longer available and was not restored.",
+                    "1,234 photos are no longer available and were not restored.",
+                ],
+                chinese: ["有 1 張照片已不存在，沒有還原。", "有 1,234 張照片已不存在，沒有還原。"]
+            ),
+            Self(
+                key: "orders.lookup.label.itemsCreated",
+                makeResource: {
+                    LocalizedStringResource(
+                        "orders.lookup.label.itemsCreated",
+                        defaultValue: "\($0)"
+                    )
+                },
+                english: ["1 Item Created", "1,234 Items Created"],
+                chinese: ["目前已建立 1 項", "目前已建立 1,234 項"]
+            ),
+            Self(
+                key: "orders.lookup.message.confirmRecalculateNotice",
+                makeResource: {
+                    LocalizedStringResource(
+                        "orders.lookup.message.confirmRecalculateNotice",
+                        defaultValue: "\($0)"
+                    )
+                },
+                english: [
+                    "After confirmation, 1 existing order will be recalculated for payment flags "
+                        + "and profit. Deduction, top-up, or reconciliation status may be "
+                        + "cleared. This cannot be undone.",
+                    "After confirmation, 1,234 existing orders will be recalculated for payment "
+                        + "flags and profit. Deduction, top-up, or reconciliation status may "
+                        + "be cleared. This cannot be undone.",
+                ],
+                chinese: [
+                    "確認後將重算 1 筆既有訂單的付款旗標與獲利；折抵、補款或對帳狀態可能被清除。此操作無法復原。",
+                    "確認後將重算 1,234 筆既有訂單的付款旗標與獲利；折抵、補款或對帳狀態可能被清除。此操作無法復原。",
+                ]
+            ),
+            Self(
+                key: "campaigns.detail.label.quantityWithAmount",
+                makeResource: { count in
+                    let amount = "NT$3,450"
+                    return LocalizedStringResource(
+                        "campaigns.detail.label.quantityWithAmount",
+                        defaultValue: "\(count)\(amount)"
+                    )
+                },
+                english: ["1 item · NT$3,450", "1,234 items · NT$3,450"],
+                chinese: ["1 件 · NT$3,450", "1,234 件 · NT$3,450"]
+            ),
+            Self(
+                key: "common.general.label.ldOrders2",
+                makeResource: { count in
+                    let amount = "NT$3,450"
+                    return LocalizedStringResource(
+                        "common.general.label.ldOrders2",
+                        defaultValue: "\(count)\(amount)"
+                    )
+                },
+                english: ["1 order · NT$3,450", "1,234 orders · NT$3,450"],
+                chinese: ["1 筆 · NT$3,450", "1,234 筆 · NT$3,450"]
+            ),
+            Self(
+                key: "dashboard.overview.label.campaignOrderSummary",
+                makeResource: { count in
+                    let amount = "NT$3,450"
+                    return LocalizedStringResource(
+                        "dashboard.overview.label.campaignOrderSummary",
+                        defaultValue: "\(count)\(amount)"
+                    )
+                },
+                english: ["1 order · NT$3,450", "1,234 orders · NT$3,450"],
+                chinese: ["1 筆 · NT$3,450", "1,234 筆 · NT$3,450"]
+            ),
+            Self(
+                key: "common.ui.accessibility.barChartSummary",
+                makeResource: { count in
+                    let highest = ("A", "NT$3")
+                    let lowest = ("B", "NT$1")
+                    return LocalizedStringResource(
+                        "common.ui.accessibility.barChartSummary",
+                        defaultValue: "\(count)\(highest.0)\(highest.1)\(lowest.0)\(lowest.1)"
+                    )
+                },
+                english: [
+                    "Bar chart, 1 period in total, highest A NT$3, lowest B NT$1",
+                    "Bar chart, 1,234 periods in total, highest A NT$3, lowest B NT$1",
+                ],
+                chinese: [
+                    "長條圖，共 1 個期間，最高 A NT$3，最低 B NT$1",
+                    "長條圖，共 1,234 個期間，最高 A NT$3，最低 B NT$1",
+                ]
+            ),
+            Self(
+                key: "common.ui.accessibility.donutChartSummary",
+                makeResource: { count in
+                    let largest = ("A", "NT$3")
+                    return LocalizedStringResource(
+                        "common.ui.accessibility.donutChartSummary",
+                        defaultValue: "\(count)\(largest.0)\(largest.1)"
+                    )
+                },
+                english: [
+                    "Donut chart, 1 category in total, highest share is A NT$3",
+                    "Donut chart, 1,234 categories in total, highest share is A NT$3",
+                ],
+                chinese: [
+                    "圈狀圖，共 1 個類別，占比最高為 A NT$3",
+                    "圈狀圖，共 1,234 個類別，占比最高為 A NT$3",
+                ]
+            ),
+            // 數量是第二個參數
+            Self(
+                key: "insights.chart.accessibility.heatmapSummary",
+                makeResource: { count in
+                    let weekCount = 12
+                    return LocalizedStringResource(
+                        "insights.chart.accessibility.heatmapSummary",
+                        defaultValue: "\(weekCount)\(count)"
+                    )
+                },
+                english: [
+                    "Order heatmap covering the past 12 weeks, peaking at 1 order in a day",
+                    "Order heatmap covering the past 12 weeks, peaking at 1,234 orders in a day",
+                ],
+                chinese: [
+                    "下單熱力圖，涵蓋過去 12 週，最高單日 1 單",
+                    "下單熱力圖，涵蓋過去 12 週，最高單日 1,234 單",
+                ]
+            ),
+        ]
+
+        /// 要解析的 Key
+        let key: String
+
+        /// 依數量建立 resource
+        let makeResource: @Sendable (Int) -> LocalizedStringResource
+
+        /// 英文在數量 1 與 1,234 下的字面預期文字
+        let english: [String]
+
+        /// 正體中文在數量 1 與 1,234 下的字面預期文字
+        let chinese: [String]
     }
 
     /// 選取筆數在指定語言下的單複數預期文字

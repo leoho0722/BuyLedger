@@ -31,6 +31,9 @@ final class MigrationStateStore: Sendable {
     /// 把內容寫進指定檔案
     private let writeFile: WriteFile
 
+    /// 刪除指定檔案
+    private let removeFile: RemoveFile
+
     /// 把檔案或資料夾確實存到儲存裝置
     private let synchronize: Synchronize
 
@@ -45,6 +48,7 @@ final class MigrationStateStore: Sendable {
     ///   - directory: 放兩個檔案的資料夾，必須已經存在
     ///   - writerBuild: 目前 App 的組建版號
     ///   - writeFile: 把內容寫進指定檔案，預設一次替換整個檔案
+    ///   - removeFile: 刪除指定檔案，只用在序號檔
     ///   - synchronize: 把檔案或資料夾確實存到儲存裝置，只用在狀態檔
     init(
         directory: URL,
@@ -52,6 +56,7 @@ final class MigrationStateStore: Sendable {
         writeFile: @escaping WriteFile = { data, url in
             try data.write(to: url, options: .atomic)
         },
+        removeFile: @escaping RemoveFile = { try FileManager.default.removeItem(at: $0) },
         synchronize: @escaping Synchronize = { try $0.synchronizeToStorage() }
     ) {
         let stateURL = directory.appending(path: "BuyLedger-migration-state.json")
@@ -71,6 +76,7 @@ final class MigrationStateStore: Sendable {
         sequenceFileURL = sequenceURL
         self.writerBuild = writerBuild
         self.writeFile = writeFile
+        self.removeFile = removeFile
         self.synchronize = synchronize
         storage = Mutex(contents)
     }
@@ -82,6 +88,9 @@ extension MigrationStateStore {
 
     /// 把內容寫進指定檔案
     typealias WriteFile = @Sendable (Data, URL) throws -> Void
+
+    /// 刪除指定檔案
+    typealias RemoveFile = @Sendable (URL) throws -> Void
 
     /// 把檔案或資料夾確實存到儲存裝置
     typealias Synchronize = @Sendable (URL) throws -> Void
@@ -114,6 +123,9 @@ extension MigrationStateStore {
 
         /// 狀態檔的原始內容，改寫時用來保留不認得的欄位
         var stateData: Data?
+
+        /// 寫出新的狀態時，讀不到的原檔要改成的名稱；沒有要保留的檔案時為 `nil`
+        var retainedFileName: String?
 
         /// 序號檔的內容
         var sequences: MigrationSequences?
@@ -193,6 +205,7 @@ extension MigrationStateStore {
                 state.hasUnlandedSharedData = inferredState.hasUnlandedSharedData
                 state.switchedAt = inferredState.switchedAt
                 state.landedAt = inferredState.landedAt
+                state.retirement = inferredState.retirement
                 state.writerBuild = writerBuild
                 try save(state, updating: contents.stateData, in: &contents)
 
@@ -206,15 +219,6 @@ extension MigrationStateStore {
                 let state = Self.makeInferredState(from: markers, writerBuild: writerBuild)
                 try save(state, updating: contents.stateData, in: &contents)
             }
-        }
-    }
-
-    /// 以 SwiftData 為主啟動時記下目前的組建版號
-    ///
-    /// - Throws: 沒有可改寫的狀態檔或寫檔失敗時丟出 `MigrationStateError`
-    func recordLaunchOnSwiftData() throws(MigrationStateError) {
-        try updateState { state in
-            state.primaryStore == .swiftData && state.writerBuild != writerBuild
         }
     }
 
@@ -242,12 +246,18 @@ extension MigrationStateStore {
         }
     }
 
-    /// 記錄改用共用資料庫為主
+    /// 在同一次寫檔記錄改用共用資料庫為主，以及 SwiftData 就此退役
     ///
-    /// - Parameter time: 切換的時間，要晚於上次寫回 SwiftData 的時間，否則看不出還有資料要寫回
+    /// - Parameters:
+    ///   - time: 切換的時間，要晚於上次改回以 SwiftData 為主的時間，否則會被當成還沒切換
+    ///   - dataThrough: SwiftData 的資料截至什麼時候；剛確認兩邊相同時和切換的時間相同，
+    ///     裝置上沒有 SwiftData 時為 `nil`，這時不記退役
     /// - Throws: 還沒做完移開共用資料庫時丟 `.moveAsidePending`；
     ///   沒有可改寫的狀態檔或寫檔失敗時丟出其他的 `MigrationStateError`
-    func recordSwitch(at time: EpochMilliseconds) throws(MigrationStateError) {
+    func recordSwitch(
+        at time: EpochMilliseconds,
+        legacyDataThrough dataThrough: EpochMilliseconds?
+    ) throws(MigrationStateError) {
         try updateState { state throws(MigrationStateError) in
             guard state.pendingMoveAsideDirectoryName == nil else {
                 throw .moveAsidePending
@@ -256,8 +266,18 @@ extension MigrationStateStore {
             state.primaryStore = .shared
             state.hasUnlandedSharedData = true
             state.switchedAt = time
+            if let dataThrough {
+                // 退役之後不再寫入 SwiftData，再次退役時停止寫回的時間不變
+                let stoppedAt = state.isLegacyStoreRetired
+                    ? state.retirement?.writeBackStoppedAt ?? time
+                    : time
+                state.retirement = LegacyStoreRetirement(
+                    writeBackStoppedAt: stoppedAt,
+                    retiredAt: time,
+                    dataThrough: min(dataThrough, stoppedAt)
+                )
+            }
             state.lastSwitchAttemptSourceChecksum = nil
-            // 之前的次數屬於匯入與切換；留著會讓接下來的對齊不執行
             state.unfinishedImportCount = 0
             return true
         }
@@ -278,61 +298,85 @@ extension MigrationStateStore {
         }
     }
 
-    /// 記錄共用資料庫的資料已經全部寫回 SwiftData，改回以 SwiftData 為主
+    /// 記錄 SwiftData 已經退役，其他欄位不變；相同時不寫檔
     ///
-    /// 三個欄位在同一次寫檔改變，中斷時不會只改到一部分
-    ///
-    /// - Parameter time: 寫回完成的時間，要晚於切換的時間
+    /// - Parameter retirement: 退役的紀錄，三個時間在同一次寫檔改變
     /// - Throws: 沒有可改寫的狀態檔或寫檔失敗時丟出 `MigrationStateError`
-    func recordLanding(at time: EpochMilliseconds) throws(MigrationStateError) {
+    func recordRetirement(_ retirement: LegacyStoreRetirement) throws(MigrationStateError) {
         try updateState { state in
-            state.primaryStore = .swiftData
-            state.hasUnlandedSharedData = false
-            state.landedAt = time
+            guard state.retirement != retirement else {
+                return false
+            }
+
+            state.retirement = retirement
             return true
         }
     }
 
-    /// 開始移開共用資料庫，同時改回以 SwiftData 為主
+    /// 開始移開共用資料庫，同時記下它不再是主要來源；退役與改回以 SwiftData 為主的時間都不變
+    ///
+    /// 改寫成有較新的改回時間時，退役會失效，之後的啟動就會自動匯入已經過期的 SwiftData
     ///
     /// - Parameters:
     ///   - directoryName: 移開後存放的目錄名
-    ///   - landedAt: 資料寫回 SwiftData 的時間，`nil` 時保留原本的值
-    /// - Throws: 以共用資料庫為主又沒有寫回時間時丟 `.sharedStoreIsPrimary`，共用資料庫是使用者目前的資料；
+    ///   - isConfirmed: 是否由使用者確認；沒有確認時不可以移開主要來源
+    /// - Throws: 沒有確認又以共用資料庫為主時丟 `.sharedStoreIsPrimary`，共用資料庫是使用者目前的資料；
     ///   沒有可改寫的狀態檔或寫檔失敗時丟出其他的 `MigrationStateError`
     func beginMoveAside(
         to directoryName: String,
-        landedAt: EpochMilliseconds?
+        isConfirmed: Bool
     ) throws(MigrationStateError) {
         try updateState { state throws(MigrationStateError) in
-            guard landedAt != nil || state.primaryStore == .swiftData else {
+            guard isConfirmed || state.primaryStore == .swiftData else {
                 throw .sharedStoreIsPrimary
             }
 
             state.pendingMoveAsideDirectoryName = directoryName
             if state.primaryStore == .shared {
-                // 之前的次數屬於對齊，不可以擋住接下來的重新匯入
+                // 之前的版本以同一個欄位計算對齊，不可以擋住接下來的匯入
                 state.unfinishedImportCount = 0
             }
             state.primaryStore = .swiftData
-            if let landedAt {
-                state.landedAt = landedAt
-            }
             return true
         }
     }
 
-    /// 狀態檔不能用時，保留原本的檔案並寫一份新的：以 SwiftData 為主，接著移開共用資料庫
+    /// 不再使用讀不到的狀態檔，之後視為沒有狀態檔；檔案先不動，`establish(from:)` 寫出新的狀態時才改名保留，
+    /// 寫不出來時回到讀不到
+    ///
+    /// - Parameter retainedFileName: 原本的檔案改成的名稱
+    /// - Throws: 狀態檔可以使用時丟 `.alreadyEstablished`，由較新版本寫入時丟 `.newerSchema`
+    func discardUnreadableFile(
+        retainingAs retainedFileName: String
+    ) throws(MigrationStateError) {
+        try storage.withLock { contents throws(MigrationStateError) in
+            switch contents.access {
+            case .established:
+                throw .alreadyEstablished
+
+            case .newerSchema(let version):
+                throw .newerSchema(version: version)
+
+            case .notEstablished:
+                return
+
+            case .unreadable:
+                contents.access = .notEstablished
+                contents.stateData = nil
+                contents.retainedFileName = retainedFileName
+            }
+        }
+    }
+
+    /// 狀態檔不能用時，保留原本的檔案並寫一份新的：共用資料庫不是主要來源，接著移開它
     ///
     /// - Parameters:
     ///   - directoryName: 移開後存放的目錄名
-    ///   - landedAt: 改回以 SwiftData 為主的時間
     ///   - retainedFileName: 原本的檔案改成的名稱，沒有檔案時不使用
     /// - Throws: 狀態檔可以使用時丟 `.alreadyEstablished`，由較新版本寫入時丟 `.newerSchema`，
-    ///   改名或寫檔失敗時丟 `.writeFailed`，檔案維持原狀；不能還原時丟 `.outcomeUnknown`
+    ///   寫檔或改名失敗時丟 `.writeFailed`，檔案維持原狀；不能還原時丟 `.outcomeUnknown`
     func replaceUnusableState(
         movingAsideTo directoryName: String,
-        landedAt: EpochMilliseconds,
         retainingFileAs retainedFileName: String
     ) throws(MigrationStateError) {
         try storage.withLock { contents throws(MigrationStateError) in
@@ -351,20 +395,10 @@ extension MigrationStateStore {
                 primaryStore: .swiftData,
                 writerBuild: writerBuild,
                 hasUnlandedSharedData: true,
-                pendingMoveAsideDirectoryName: directoryName,
-                landedAt: landedAt
+                pendingMoveAsideDirectoryName: directoryName
             )
-            let retainedURL = stateFileURL.deletingLastPathComponent()
-                .appending(path: retainedFileName)
-            let isRetained = try moveStateFile(to: retainedURL)
-            do throws(MigrationStateError) {
-                try save(state, updating: nil, in: &contents)
-            } catch {
-                if isRetained {
-                    restoreStateFile(from: retainedURL)
-                }
-                throw error
-            }
+            contents.retainedFileName = retainedFileName
+            try save(state, updating: nil, in: &contents)
         }
     }
 
@@ -383,30 +417,11 @@ extension MigrationStateStore {
         }
     }
 
-    /// 記下打算寫入的序號
+    /// 刪除之前的版本寫回時記下的序號；退役的紀錄兩邊都寫好之後才能呼叫，它的截止時間由序號決定
     ///
-    /// - Parameter sequence: 打算寫入的序號
-    /// - Throws: 狀態檔由較新版本寫入時丟 `.newerSchema`，寫檔失敗時丟 `.writeFailed`
-    func recordWriteIntent(_ sequence: Int64) throws(MigrationStateError) {
-        try updateSequences { $0.writeIntent = sequence }
-    }
-
-    /// 記下另一個資料庫處理到哪一筆寫入
-    ///
-    /// - Parameters:
-    ///   - applied: 已經套用到的序號；有寫入沒有套用時為 `nil`，檔案維持原本的值
-    ///   - unresolvedMismatch: 結果不同、還沒比對的最後一筆，沒有時為 `nil`
-    /// - Throws: 狀態檔由較新版本寫入時丟 `.newerSchema`，寫檔失敗時丟 `.writeFailed`
-    func recordSecondaryResult(
-        applied: Int64?,
-        unresolvedMismatch: Int64?
-    ) throws(MigrationStateError) {
-        try updateSequences { sequences in
-            if let applied {
-                sequences.secondaryApplied = applied
-            }
-            sequences.unresolvedMismatch = unresolvedMismatch
-        }
+    /// - Throws: 狀態檔由較新版本寫入時丟 `.newerSchema`，寫檔或刪檔失敗時丟 `.writeFailed`
+    func removeWriteBackRecord() throws(MigrationStateError) {
+        try updateSequences { $0.clearWriteBackRecord() }
     }
 
     /// 開啟或移開共用資料庫之前，計入一次還沒做完準備的啟動
@@ -504,11 +519,34 @@ private extension MigrationStateStore {
             writerBuild: writerBuild,
             hasUnlandedSharedData: markers.indicatesSharedPrimary
         )
-        if case .readable(let switchedAt, let landedAt) = markers {
+        if case .readable(let switchedAt, let landedAt, let retirement) = markers {
             state.switchedAt = switchedAt
             state.landedAt = landedAt
+            state.retirement = retirement
         }
         return state
+    }
+
+    /// 狀態檔裡這個版本認得的欄位
+    ///
+    /// - Parameter state: 要寫入的狀態
+    /// - Returns: 每個欄位的值，值為 `nil` 的欄位不寫入
+    static func makeFields(of state: MigrationState) -> [MigrationState.CodingKeys: Any?] {
+        [
+            .schemaVersion: supportedSchemaVersion,
+            .primaryStore: state.primaryStore.rawValue,
+            .writerBuild: state.writerBuild,
+            .hasUnlandedSharedData: state.hasUnlandedSharedData,
+            .pendingMoveAsideDirectoryName: state.pendingMoveAsideDirectoryName,
+            .switchedAt: state.switchedAt?.value,
+            .landedAt: state.landedAt?.value,
+            .writeBackStoppedAt: state.retirement?.writeBackStoppedAt.value,
+            .legacyStoreRetiredAt: state.retirement?.retiredAt.value,
+            .legacyDataThrough: state.retirement?.dataThrough.value,
+            .unfinishedImportCount: state.unfinishedImportCount == 0
+                ? nil : state.unfinishedImportCount,
+            .lastSwitchAttemptSourceChecksum: state.lastSwitchAttemptSourceChecksum,
+        ]
     }
 
     /// 只改認得的欄位，產生新的檔案內容
@@ -532,12 +570,12 @@ private extension MigrationStateStore {
         return try JSONSerialization.data(withJSONObject: object, options: .sortedKeys)
     }
 
-    /// 寫入狀態檔並更新記憶體的副本；不能確定檔案內容時改為讀不到，之後以檔案實際的內容為準
+    /// 寫入狀態檔並更新記憶體的副本；不能確定檔案內容，或讀不到的原檔沒有換成新的時改為讀不到，之後以檔案實際的內容為準
     ///
     /// - Parameters:
     ///   - state: 要寫入的狀態
     ///   - original: 原本的檔案內容，沒有時為 `nil`
-    ///   - contents: 記憶體的副本，寫檔失敗時維持原狀
+    ///   - contents: 記憶體的副本，其他原因的寫檔失敗時維持原狀
     /// - Throws: 寫檔失敗時丟 `.writeFailed` 或 `.outcomeUnknown`
     private func save(
         _ state: MigrationState,
@@ -545,12 +583,25 @@ private extension MigrationStateStore {
         in contents: inout Contents
     ) throws(MigrationStateError) {
         do throws(MigrationStateError) {
-            contents.stateData = try writeStateFile(state, updating: original)
+            if let retainedFileName = contents.retainedFileName {
+                contents.stateData = try replaceStateFile(
+                    with: state,
+                    retainingFileAs: retainedFileName
+                )
+                contents.retainedFileName = nil
+            } else {
+                contents.stateData = try writeStateFile(state, updating: original)
+            }
             contents.access = .established(state)
         } catch {
+            var isReloadNeeded = contents.retainedFileName != nil
             if case .outcomeUnknown = error {
+                isReloadNeeded = true
+            }
+            if isReloadNeeded {
                 contents.access = .unreadable
                 contents.stateData = nil
+                contents.retainedFileName = nil
             }
             throw error
         }
@@ -567,21 +618,9 @@ private extension MigrationStateStore {
         _ state: MigrationState,
         updating original: Data?
     ) throws(MigrationStateError) -> Data {
-        let fields: [MigrationState.CodingKeys: Any?] = [
-            .schemaVersion: Self.supportedSchemaVersion,
-            .primaryStore: state.primaryStore.rawValue,
-            .writerBuild: state.writerBuild,
-            .hasUnlandedSharedData: state.hasUnlandedSharedData,
-            .pendingMoveAsideDirectoryName: state.pendingMoveAsideDirectoryName,
-            .switchedAt: state.switchedAt?.value,
-            .landedAt: state.landedAt?.value,
-            .unfinishedImportCount: state.unfinishedImportCount == 0
-                ? nil : state.unfinishedImportCount,
-            .lastSwitchAttemptSourceChecksum: state.lastSwitchAttemptSourceChecksum,
-        ]
         let data: Data
         do {
-            data = try Self.makeFileData(updating: original, with: fields)
+            data = try Self.makeFileData(updating: original, with: Self.makeFields(of: state))
             try writeFile(data, stateFileURL)
         } catch {
             throw .writeFailed(underlying: error as NSError)
@@ -599,30 +638,83 @@ private extension MigrationStateStore {
         }
     }
 
-    /// 把狀態檔改名，讓出原本的位置
+    /// 換上新的狀態檔，讀不到的原檔改名保留
     ///
-    /// - Parameter url: 改名後的位置
-    /// - Returns: 是否有檔案可以改名
-    /// - Throws: 改名失敗時丟 `.writeFailed`
-    func moveStateFile(to url: URL) throws(MigrationStateError) -> Bool {
+    /// 新的內容先寫在保留用的名稱，再和原檔交換名稱：交換是檔案系統的一個動作，途中終止時一定有其中一份狀態檔
+    ///
+    /// - Parameters:
+    ///   - state: 要寫入的狀態
+    ///   - fileName: 原檔改成的名稱
+    /// - Returns: 寫入的檔案內容
+    /// - Throws: 沒有換成時丟 `.writeFailed`，原檔維持原本的名稱；沒辦法換回來時丟 `.outcomeUnknown`
+    func replaceStateFile(
+        with state: MigrationState,
+        retainingFileAs fileName: String
+    ) throws(MigrationStateError) -> Data {
+        let folderURL = stateFileURL.deletingLastPathComponent()
+        let retainedURL = folderURL.appending(path: fileName)
+        let data: Data
         do {
-            try FileManager.default.moveItem(at: stateFileURL, to: url)
-            return true
-        } catch let error as CocoaError where error.code == .fileNoSuchFile {
-            return false
+            data = try Self.makeFileData(updating: nil, with: Self.makeFields(of: state))
+            try writeFile(data, retainedURL)
         } catch {
             throw .writeFailed(underlying: error as NSError)
         }
+
+        do {
+            try synchronize(retainedURL)
+            try Self.exchangeFiles(retainedURL, stateFileURL)
+        } catch {
+            removeReplacement(at: retainedURL)
+            throw .writeFailed(underlying: error as NSError)
+        }
+
+        do {
+            try synchronize(folderURL)
+            return data
+        } catch let synchronizationError {
+            do {
+                try Self.exchangeFiles(stateFileURL, retainedURL)
+            } catch {
+                AppLogger.persistence.error("狀態檔沒有換回來：\(String(describing: error))")
+                throw .outcomeUnknown(underlying: synchronizationError as NSError)
+            }
+            removeReplacement(at: retainedURL)
+            throw .writeFailed(underlying: synchronizationError as NSError)
+        }
     }
 
-    /// 新的狀態檔寫不出來時，把改名的檔案放回原本的位置；放不回去時只留下紀錄
+    /// 在檔案系統的一個動作內交換兩個檔案的名稱；第二個檔案不存在時只把第一個改名
     ///
-    /// - Parameter url: 改名後的位置
-    func restoreStateFile(from url: URL) {
+    /// - Parameters:
+    ///   - firstURL: 一定存在的檔案
+    ///   - secondURL: 要交換的檔案
+    /// - Throws: 改名失敗時丟出底層檔案錯誤，兩個檔案都維持原狀
+    static func exchangeFiles(_ firstURL: URL, _ secondURL: URL) throws(any Error) {
+        let result = renamex_np(
+            firstURL.path(percentEncoded: false),
+            secondURL.path(percentEncoded: false),
+            UInt32(RENAME_SWAP)
+        )
+        guard result != 0 else {
+            return
+        }
+
+        let code = POSIXErrorCode(rawValue: errno) ?? .EIO
+        guard code == .ENOENT else {
+            throw POSIXError(code)
+        }
+        try FileManager.default.moveItem(at: firstURL, to: secondURL)
+    }
+
+    /// 刪除沒有換上的新內容；刪不掉時只多一個不會再讀的檔案，留下紀錄
+    ///
+    /// - Parameter url: 新內容的位置
+    func removeReplacement(at url: URL) {
         do {
-            try FileManager.default.moveItem(at: url, to: stateFileURL)
+            try FileManager.default.removeItem(at: url)
         } catch {
-            AppLogger.persistence.error("狀態檔沒有放回原位：\(String(describing: error))")
+            AppLogger.persistence.error("沒有換上的狀態檔沒有刪除：\(String(describing: error))")
         }
     }
 
@@ -653,6 +745,22 @@ private extension MigrationStateStore {
         return true
     }
 
+    /// 刪除序號檔並更新記憶體的副本
+    ///
+    /// - Parameter contents: 記憶體的副本，刪檔失敗時維持原狀
+    /// - Throws: 刪檔失敗時丟 `.writeFailed`
+    private func removeSequenceFile(in contents: inout Contents) throws(MigrationStateError) {
+        do {
+            try removeFile(sequenceFileURL)
+        } catch let error as CocoaError where error.code == .fileNoSuchFile {
+            // 檔案本來就不在
+        } catch {
+            throw .writeFailed(underlying: error as NSError)
+        }
+        contents.sequences = nil
+        contents.sequenceData = nil
+    }
+
     /// 在鎖內改寫狀態，每次寫檔都帶上目前的組建版號
     ///
     /// - Parameter change: 修改狀態，需要寫檔時回傳 `true`，不可以修改時丟出錯誤
@@ -679,10 +787,10 @@ private extension MigrationStateStore {
         }
     }
 
-    /// 在鎖內改寫序號檔的欄位，沒有改變時不寫檔
+    /// 在鎖內改寫序號檔的欄位，沒有改變時不寫檔；每個欄位都是預設值時刪除檔案，兩者的意思相同
     ///
     /// - Parameter change: 修改序號
-    /// - Throws: 狀態檔由較新版本寫入時丟 `.newerSchema`，寫檔失敗時丟 `.writeFailed`
+    /// - Throws: 狀態檔由較新版本寫入時丟 `.newerSchema`，寫檔或刪檔失敗時丟 `.writeFailed`
     func updateSequences(
         _ change: (inout MigrationSequences) -> Void
     ) throws(MigrationStateError) {
@@ -691,9 +799,14 @@ private extension MigrationStateStore {
                 throw .newerSchema(version: version)
             }
 
-            var sequences = contents.sequences ?? MigrationSequences()
+            let current = contents.sequences ?? MigrationSequences()
+            var sequences = current
             change(&sequences)
-            guard sequences != contents.sequences else {
+            guard sequences != current else {
+                return
+            }
+            guard sequences != MigrationSequences() else {
+                try removeSequenceFile(in: &contents)
                 return
             }
 

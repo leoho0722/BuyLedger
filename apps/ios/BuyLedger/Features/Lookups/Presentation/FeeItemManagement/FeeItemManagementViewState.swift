@@ -29,7 +29,7 @@ struct FeeItemManagementViewState: SharedViewState, Sendable {
     let deletionCandidate: String?
 
     /// 要告知使用者的失敗；沒有時為 `nil`，表單開著時也可能有值
-    let notice: Notice?
+    let notice: LookupNotice?
 }
 
 // MARK: - Init
@@ -46,13 +46,14 @@ extension FeeItemManagementViewState {
         _ state: SharedPresentation.lookups.feeitems.FeeItemManagementState,
         reader: SharedFieldReader
     ) {
+        let content = Content(state.content, reader: reader)
         self.init(
             form: state.form.map { FeeItemEditForm($0, reader: reader) },
-            items: state.items.map { FeeItemListRow($0, reader: reader) },
-            hasLoaded: state.hasLoaded,
-            hasLoadFailed: state.hasLoadFailed,
+            items: content.items,
+            hasLoaded: content.hasLoaded,
+            hasLoadFailed: content.hasLoadFailed,
             deletionCandidate: state.deletionCandidate,
-            notice: state.notice.map { Notice($0) }
+            notice: state.notice.map { LookupNotice($0) }
         )
     }
 }
@@ -70,50 +71,48 @@ extension FeeItemManagementViewState {
         /// 預設值欄
         case value
     }
-
-    /// 沒有表單可以顯示原因的失敗
-    enum Notice: Equatable, Sendable {
-
-        /// 刪除失敗
-        case deleteFailed
-
-        /// 讀不到目前的內容，沒有開啟編輯表單
-        case cannotOpen
-
-        /// 要編輯的費用項目已經刪除，沒有開啟編輯表單
-        case removedElsewhere
-    }
 }
 
-extension FeeItemManagementViewState.Notice {
+private extension FeeItemManagementViewState {
 
-    /// 由共用模組的通知建立
-    ///
-    /// - Parameter notice: 共用模組的通知
-    init(_ notice: SharedPresentation.lookups.feeitems.FeeItemNotice) {
-        switch notice {
-        case .DELETE_FAILED:
-            self = .deleteFailed
+    /// 清單區塊顯示的值
+    struct Content {
 
-        case .CANNOT_OPEN:
-            self = .cannotOpen
+        /// 費用項目，依名稱排序
+        let items: [FeeItemListRow]
 
-        case .REMOVED_ELSEWHERE:
-            self = .removedElsewhere
-        }
-    }
+        /// 是否已經讀到費用項目
+        let hasLoaded: Bool
 
-    /// 通知的內文
-    var message: LocalizedStringResource {
-        switch self {
-        case .deleteFailed:
-            "orders.lookup.message.itemDeletedTry"
+        /// 最近一次讀取費用項目是否失敗
+        let hasLoadFailed: Bool
 
-        case .cannotOpen:
-            "common.general.message.contentNotOpened"
+        /// 由共用模組的清單內容建立；還沒讀到時沒有項目
+        ///
+        /// - Parameters:
+        ///   - content: 共用模組的清單內容
+        ///   - reader: 讀取以字串交出的數值
+        @MainActor
+        init(
+            _ content: any SharedPresentation.lookups.feeitems.FeeItemManagementContent,
+            reader: SharedFieldReader
+        ) {
+            switch content.sealedType() {
+            case .loading:
+                items = []
+                hasLoaded = false
+                hasLoadFailed = false
 
-        case .removedElsewhere:
-            "common.general.message.itemAlreadyRemoved"
+            case .failed:
+                items = []
+                hasLoaded = false
+                hasLoadFailed = true
+
+            case .loaded(let loaded):
+                items = loaded.value.items.map { FeeItemListRow($0, reader: reader) }
+                hasLoaded = true
+                hasLoadFailed = loaded.value.isRefreshFailed
+            }
         }
     }
 }
@@ -198,7 +197,7 @@ extension FeeItemManagementViewState {
         hasLoaded: Bool = true,
         hasLoadFailed: Bool = false,
         deletionCandidate: String? = nil,
-        notice: Notice? = nil
+        notice: LookupNotice? = nil
     ) -> FeeItemManagementViewState {
         FeeItemManagementViewState(
             form: form,

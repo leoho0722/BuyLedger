@@ -297,10 +297,11 @@ class CampaignEditFormStoreTest {
 
     // spectra-scenario: campaign-management / Duplicate name is rejected before any write
     // spectra-scenario: campaign-write-ordering / Duplicate name never reaches persistence
-    /** 驗證名稱和其他開團重複時不寫入，只有修改名稱才清除提示 */
+    /** 驗證資料庫回報名稱和其他開團重複時留在表單，也不要求建立提醒，只有修改名稱才清除提示 */
     @Test
-    fun send_名稱重複_不寫入且改名才清除提示() = testForm(campaignId = null) {
+    fun send_名稱重複_留在表單且改名才清除提示() = testForm(campaignId = null) {
         // Given
+        edits.saveResult = PersistenceResult.Success(CampaignSaveOutcome.NameTaken)
         send(FormStarted)
         send(CampaignEditFormIntent.NameChanged(" A團 ")) { copy(draft = newDraft.copy(name = " A團 ")) }
 
@@ -309,7 +310,7 @@ class CampaignEditFormStoreTest {
         receive(FormNameRejected) { copy(isSaving = false, isNameTaken = true) }
 
         // Then
-        assertEquals(emptyList(), edits.writes)
+        assertEquals(listOf("saveCampaign"), edits.calls.map { it.first() })
         send(CampaignEditFormIntent.NotesChanged("新備註")) { copy(draft = draft.copy(notes = "新備註")) }
         send(CampaignEditFormIntent.ReminderToggled(true)) { copy(draft = draft.copy(wantsReminder = true)) }
         send(CampaignEditFormIntent.OpenDateChanged(millis("2026-05-02T00:00:00"))) {
@@ -504,7 +505,7 @@ class CampaignEditFormStoreTest {
             "CampaignConflict" to {
                 edits.saveResult = PersistenceResult.Success(CampaignSaveOutcome.Conflict(campaign))
             },
-            "CampaignNameTaken" to { edits.campaigns = listOf(campaign.copy(name = "B團")) },
+            "CampaignNameTaken" to { edits.saveResult = PersistenceResult.Success(CampaignSaveOutcome.NameTaken) },
         )
         for ((code, arrange) in failures) {
             // Given

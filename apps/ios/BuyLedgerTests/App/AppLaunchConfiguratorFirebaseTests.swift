@@ -13,24 +13,75 @@ import Testing
 @Suite(.timeLimit(.hangLimit))
 struct AppLaunchConfiguratorFirebaseTests {
 
-    /// 驗證 App Check 的提供者與 Performance 的初始狀態都在初始化 Firebase 之前設定，之後設定不會生效
-    @Test("App Check 的提供者在初始化 Firebase 之前設定")
-    func configure_一般啟動_提供者早於初始化() {
+    // spectra-scenario: telemetry-transparency / Telemetry collection follows the stored choice
+    // spectra-scenario: telemetry-transparency / Performance instrumentation is configured before initialisation
+    /// 驗證保存的選擇在初始化 Firebase 前後都套用，App Check 的提供者也在初始化之前設定
+    ///
+    /// - Parameters:
+    ///   - consent: 保存的選擇
+    ///   - isAllowed: 預期是否收集
+    @Test(
+        "保存的選擇與 App Check 的提供者在初始化 Firebase 之前設定",
+        arguments: [
+            (.undecided, false), (.granted, true), (.denied, false),
+        ] as [(TelemetryConsent, Bool)]
+    )
+    func configure_一般啟動_初始化之前設定(consent: TelemetryConsent, isAllowed: Bool) {
         // Given
         let log = EventLog()
 
         // When
         AppLaunchConfigurator.configure(
             mode: .standard,
+            telemetryConsent: consent,
             firebaseSetupClient: makeSetupClient(log: log),
             telemetryService: makeTelemetryService(log: log),
-            crashDiagnosticsClient: .unset,
-            persistenceStatus: .healthy,
             signal: LaunchConfigurationSignal()
         )
 
         // Then
-        #expect(log.events == ["Performance 初始狀態", "App Check 提供者", "Firebase", "遙測"])
+        #expect(
+            log.events
+                == ["初始狀態 \(isAllowed)", "App Check 提供者", "Firebase", "收集 \(isAllowed)"]
+        )
+    }
+
+    // spectra-scenario: telemetry-transparency / A version that collected before is updated
+    /// 驗證只有一般啟動而且沒有同意時，才刪除先前的版本留在裝置上的紀錄
+    ///
+    /// - Parameters:
+    ///   - mode: 這次啟動的執行方式
+    ///   - consent: 保存的選擇
+    ///   - expected: 預期的操作
+    @Test(
+        "沒有同意時刪除先前留下的紀錄",
+        arguments: [
+            (.standard, .undecided, ["刪除先前的紀錄"]),
+            (.standard, .denied, ["刪除先前的紀錄"]),
+            (.standard, .granted, []),
+            (.unitTest, .undecided, []),
+            (.uiTest, .undecided, []),
+        ] as [(LaunchMode, TelemetryConsent, [String])]
+    )
+    func discardRecordsWithoutConsent_依選擇與執行方式_決定是否刪除(
+        mode: LaunchMode,
+        consent: TelemetryConsent,
+        expected: [String]
+    ) {
+        // Given
+        let log = EventLog()
+        var service = TelemetryService.unset
+        service.discardStoredRecords = { log.append("刪除先前的紀錄") }
+
+        // When
+        AppLaunchConfigurator.discardRecordsWithoutConsent(
+            mode: mode,
+            telemetryConsent: consent,
+            telemetryService: service
+        )
+
+        // Then
+        #expect(log.events == expected)
     }
 
     // spectra-scenario: backend-client-access / A UI test launch
@@ -45,10 +96,9 @@ struct AppLaunchConfiguratorFirebaseTests {
         // When
         AppLaunchConfigurator.configure(
             mode: mode,
+            telemetryConsent: .granted,
             firebaseSetupClient: .unset,
             telemetryService: .unset,
-            crashDiagnosticsClient: .unset,
-            persistenceStatus: .degraded(reason: "測試用的原因"),
             signal: signal
         )
 
@@ -85,8 +135,8 @@ private extension AppLaunchConfiguratorFirebaseTests {
     /// - Returns: 不送出資料的替身
     func makeTelemetryService(log: EventLog) -> TelemetryService {
         var service = TelemetryService.unset
-        service.enablePreInitializationCollection = { log.append("Performance 初始狀態") }
-        service.enableCollection = { log.append("遙測") }
+        service.prepareCollection = { log.append("初始狀態 \($0)") }
+        service.setCollectionAllowed = { log.append("收集 \($0)") }
         return service
     }
 }

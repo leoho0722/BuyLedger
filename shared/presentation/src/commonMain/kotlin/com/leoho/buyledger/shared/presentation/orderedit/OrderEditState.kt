@@ -35,7 +35,7 @@ public data class OrderEditState internal constructor(
  * @property presentedPicker 目前開啟的選擇器，一次只有一個；沒有時為 `null`
  * @property addOption 正在新增的主檔選項；沒有時為 `null`
  * @property isDiscardConfirmationPresented 是否正在確認捨棄修改
- * @property problem 上次儲存失敗的原因；沒有失敗或重新儲存後是 `null`
+ * @property problem 沒有存成功的原因，包含離開之後才新增失敗的選項；沒有失敗或重新儲存後是 `null`
  * @property isReferenceLoadFailed 訂單清單、開團清單或任何一種主檔從未讀取成功，選項可能不完整，畫面提供重試
  */
 public data class OrderEditContent(
@@ -104,7 +104,7 @@ public sealed interface OrderEditPhase {
     public data object SourcesChanged : OrderEditPhase
 }
 
-/** 儲存失敗的原因 */
+/** 沒有存成功的原因 */
 public enum class OrderEditProblem {
 
     /** 訂單沒有儲存 */
@@ -115,6 +115,9 @@ public enum class OrderEditProblem {
 
     /** 要沿用的照片檔案遺失或毀損，訂單沒有儲存；使用者移除無法顯示的照片之後才能儲存 */
     PHOTO_UNAVAILABLE,
+
+    /** 使用者離開新增表單之後才寫入失敗，主檔選項沒有新增；訂單的輸入不變 */
+    OPTION_NOT_ADDED,
 }
 
 /** 訂單表單的選擇器 */

@@ -13,36 +13,11 @@ struct AISummaryStoreFactory: Sendable {
 
     // MARK: - Properties
 
-    /// 建立一個新的 handle，Store 建立時就開始產生摘要；在主執行緒呼叫
+    /// 建立一個新的 handle，Store 建立時就開始產生摘要
     ///
     /// - Parameter request: 要產生的摘要
     /// - Returns: 新的 handle，由移除元素的父層關閉
     var make: Make
-}
-
-// MARK: - Init
-
-extension AISummaryStoreFactory {
-
-    /// 以共用物件建立正式的工廠
-    ///
-    /// - Parameter environment: App 的共用物件
-    init(environment: KotlinReference<SharedEnvironment>) {
-        self.init(make: { request in
-            // 由 Coordinator 在主執行緒呼叫，`Make` 沒有標記 actor
-            MainActor.assumeIsolated {
-                SharedStoreHandle(
-                    source: Self.source(
-                        of: environment.object.makeAiSummaryStore(
-                            prompt: request.prompt,
-                            providerId: request.providerID,
-                            chosenModel: request.chosenModel
-                        )
-                    )
-                )
-            }
-        })
-    }
 }
 
 // MARK: - Nested Types
@@ -77,7 +52,7 @@ extension AISummaryStoreFactory {
     >
 
     /// `make` 的函式型別
-    typealias Make = @Sendable (_ request: Request) -> Handle
+    typealias Make = @MainActor @Sendable (_ request: Request) -> Handle
 }
 
 // MARK: - Computed Properties
@@ -92,15 +67,34 @@ extension AISummaryStoreFactory {
             RuntimeEnvironment.allowsPreviewStub,
             "AISummaryStoreFactory.previewValue 只能在 Preview、UI Test 或單元測試中使用"
         )
-        return Self(make: { _ in
-            MainActor.assumeIsolated {
-                Handle(fixed: .sample)
-            }
-        })
+        return Self(make: { _ in Handle(fixed: .sample) })
     }
 }
 
 #endif
+
+// MARK: - Internal Method
+
+extension AISummaryStoreFactory {
+
+    /// 以共用物件建立正式的工廠
+    ///
+    /// - Parameter environment: App 的共用物件
+    /// - Returns: 每次建立都使用同一個共用資料庫的工廠
+    static func live(environment: KotlinReference<SharedEnvironment>) -> Self {
+        Self(make: { request in
+            SharedStoreHandle(
+                source: Self.source(
+                    of: environment.object.makeAiSummaryStore(
+                        prompt: request.prompt,
+                        providerId: request.providerID,
+                        chosenModel: request.chosenModel
+                    )
+                )
+            )
+        })
+    }
+}
 
 // MARK: - Private Method
 

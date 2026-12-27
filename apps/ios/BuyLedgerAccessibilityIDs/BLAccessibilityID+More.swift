@@ -237,8 +237,38 @@ extension BLAccessibilityID {
         /// 重新取得可選擇的 AI 摘要模型
         static let aiSummaryModelsRetryButton = "settings.aiSummaryModelsRetryButton"
 
+        /// AI 摘要金鑰列，點選後開啟自填金鑰的 sheet
+        static let aiKeyRow = "settings.aiKeyRow"
+
+        /// 自填金鑰 sheet 的表單
+        static let aiKeyEditorRoot = "settings.aiKeyEditor.root"
+
+        /// 自填金鑰的輸入欄
+        static let aiKeyField = "settings.aiKeyEditor.keyField"
+
+        /// 自填金鑰 sheet 的取消鍵
+        static let aiKeyCancelButton = "settings.aiKeyEditor.cancelButton"
+
+        /// 自填金鑰 sheet 的儲存鍵
+        static let aiKeySaveButton = "settings.aiKeyEditor.saveButton"
+
+        /// 沒有存成功或沒有清除的說明
+        static let aiKeyProblemMessage = "settings.aiKeyEditor.problemMessage"
+
+        /// 清除自填金鑰的按鈕
+        static let aiKeyClearButton = "settings.aiKeyEditor.clearButton"
+
+        /// 確認清除對話框的清除鍵
+        static let aiKeyClearConfirmButton = "settings.aiKeyEditor.clearConfirmButton"
+
         /// 帳本鎖定功能切換鈕
         static let appLockToggle = "settings.appLockToggle"
+
+        /// 收集紀錄的切換鈕
+        static let telemetryToggle = "settings.telemetryToggle"
+
+        /// 開啟隱私權政策的連結
+        static let privacyPolicyLink = "settings.privacyPolicyLink"
 
         /// App 版本列
         static let versionRow = "settings.versionRow"
@@ -264,44 +294,26 @@ extension BLAccessibilityID {
         /// 目前模式的列
         static let modeRow = "migrationStatus.modeRow"
 
-        /// 需要處理的原因
-        static let attentionMessage = "migrationStatus.attentionMessage"
+        /// 資料能不能正常使用，或需要處理的原因
+        static let statusMessage = "migrationStatus.statusMessage"
 
-        /// 完成時間的列
+        /// 匯入完成時間的列
         static let completionTimeRow = "migrationStatus.completionTimeRow"
 
         /// 重新檢查按鈕
         static let recheckButton = "migrationStatus.recheckButton"
 
-        /// 使用中的資料庫的列
-        static let primaryStoreRow = "migrationStatus.primaryStoreRow"
-
         /// 改用共用資料庫的時間的列
         static let switchTimeRow = "migrationStatus.switchTimeRow"
 
-        /// 寫回原本資料庫的狀況的列
-        static let writeBackRow = "migrationStatus.writeBackRow"
+        /// 舊資料停用時間的列
+        static let retirementTimeRow = "migrationStatus.retirementTimeRow"
 
-        /// 能不能換回前一個版本的列
-        static let rollbackRow = "migrationStatus.rollbackRow"
+        /// 舊資料截止日期的列
+        static let dataThroughRow = "migrationStatus.dataThroughRow"
 
-        /// 寫入次數的列
-        static let writeCountRow = "migrationStatus.writeCountRow"
-
-        /// 比對次數的列
-        static let comparisonCountRow = "migrationStatus.comparisonCountRow"
-
-        /// 最後一次比對結果的列
-        static let comparisonResultRow = "migrationStatus.comparisonResultRow"
-
-        /// 立即比對按鈕
-        static let compareButton = "migrationStatus.compareButton"
-
-        /// 公式對照次數的列
-        static let formulaCheckCountRow = "migrationStatus.formulaCheckCountRow"
-
-        /// 立即對照公式按鈕
-        static let checkFormulasButton = "migrationStatus.checkFormulasButton"
+        /// 移開保留的共用資料庫數量的列
+        static let movedAsideCountRow = "migrationStatus.movedAsideCountRow"
 
         /// 取得筆數列的識別碼，以紀錄種類指定
         ///

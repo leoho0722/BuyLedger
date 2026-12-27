@@ -27,6 +27,13 @@ class LedgerResetTest {
     /** 移開後的目錄名，測試中固定使用這個名稱 */
     private val targetName = "BuyLedger-shared-retired-20261223T000000Z"
 
+    /** 遷移狀態檔記錄的退役時間，和 [fill] 寫進舊資料庫的不同 */
+    private val stateFileRetirement = LegacyStoreRetirement(
+        writeBackStoppedAtEpochMillis = 3_000,
+        legacyStoreRetiredAtEpochMillis = 3_000,
+        legacyDataThroughEpochMillis = 2_000,
+    )
+
     // spectra-scenario: legacy-store-import / Moving the shared database aside
     /** 驗證有資料的帳本移開後整個目錄改名，新的資料庫只沿用規定的狀態與全部問題且沒有紀錄，被移開的資料庫的照片與筆數不變 */
     @Test
@@ -40,7 +47,7 @@ class LedgerResetTest {
             val issues = status().issues
 
             // When
-            val result = reset.moveAside(targetName)
+            val result = reset.moveAside(targetName, retirement = null)
 
             // Then
             assertEquals(MoveAsideResult.MOVED, result)
@@ -70,11 +77,13 @@ class LedgerResetTest {
                 val issues = status().issues
                 handle.moveDirectory(location, "$root/$targetName").valueOrFail()
                 if (completedSteps >= 2) assertEquals(CreateDatabaseResult.Created, handle.create(location))
-                if (completedSteps >= 3) assertEquals(MoveAsideResult.MOVED, reset.moveAside(targetName))
+                if (completedSteps >= 3) {
+                    assertEquals(MoveAsideResult.MOVED, reset.moveAside(targetName, retirement = null))
+                }
                 handle.close()
 
                 // When
-                val result = reset.moveAside(targetName)
+                val result = reset.moveAside(targetName, retirement = null)
 
                 // Then
                 assertEquals(MoveAsideResult.MOVED, result)
@@ -95,7 +104,7 @@ class LedgerResetTest {
             assertIs<OpenLedgerResult.Unreadable>(ledger.open())
 
             // When
-            val results = List(2) { reset.moveAside(targetName) }
+            val results = List(2) { reset.moveAside(targetName, retirement = null) }
 
             // Then
             assertEquals(listOf(MoveAsideResult.MOVED, MoveAsideResult.MOVED), results)
@@ -105,13 +114,107 @@ class LedgerResetTest {
         }
     }
 
+    /** 驗證讀不出舊資料庫的狀態時，新的資料庫同時記下遺失的狀態與狀態檔的退役時間，再呼叫一次的結果相同 */
+    @Test
+    fun moveAside_資料庫打不開而平台資料庫已退役_新的資料庫記下退役的時間() = runTest {
+        withTestLedger {
+            // Given
+            writeFile("${location.databaseDirectory}/BuyLedger-shared.db", "not a database".repeat(100))
+            assertIs<OpenLedgerResult.Unreadable>(ledger.open())
+
+            // When
+            val results = List(2) { reset.moveAside(targetName, stateFileRetirement) }
+
+            // Then
+            assertEquals(listOf(MoveAsideResult.MOVED, MoveAsideResult.MOVED), results)
+            assertEquals(stateFileRetirement, status().retirement)
+            assertEquals(listOf("migrationMetaLost"), status().issues.map { it.code })
+        }
+    }
+
+    /** 驗證沒有舊資料庫時，新的資料庫記下狀態檔的退役時間，不記問題 */
+    @Test
+    fun moveAside_還沒有資料庫而平台資料庫已退役_新的資料庫記下退役的時間() = runTest {
+        withTestLedger {
+            // Given
+            // 資料庫的上層目錄要先存在，和裝過 App 的裝置相同
+            writeFile("$root/other", "")
+
+            // When
+            val result = reset.moveAside(targetName, stateFileRetirement)
+
+            // Then
+            assertEquals(MoveAsideResult.MOVED, result)
+            assertEquals(stateFileRetirement, status().retirement)
+            assertEquals(emptyList(), status().issues)
+        }
+    }
+
+    /** 驗證舊資料庫與狀態檔都記錄了退役時間時，新的資料庫採用狀態檔的，再呼叫一次的結果相同 */
+    @Test
+    fun moveAside_舊資料庫與狀態檔都有退役時間_以狀態檔為準() = runTest {
+        val content = TestImport()
+        val source = content.source()
+        withTestLedger {
+            // Given
+            fill(content, source)
+            val recordedRetirement = status().retirement
+
+            // When
+            val results = List(2) { reset.moveAside(targetName, stateFileRetirement) }
+
+            // Then
+            assertEquals(listOf(MoveAsideResult.MOVED, MoveAsideResult.MOVED), results)
+            assertEquals(LegacyStoreRetirement(1, 1, 1), recordedRetirement)
+            assertEquals(stateFileRetirement, status().retirement)
+        }
+    }
+
+    /** 驗證只有狀態檔記錄了退役時間時，新的資料庫採用狀態檔的，並照樣帶走舊資料庫的問題 */
+    @Test
+    fun moveAside_讀得出舊資料庫但沒有退役時間_採用狀態檔的時間() = runTest {
+        withTestLedger {
+            // Given
+            assertTrue(ledger.openOrCreate())
+            assertTrue(ledger.addIssues(listOf(MigrationFinding("first", "order", "A1", ""))))
+            val recordedRetirement = status().retirement
+
+            // When
+            val result = reset.moveAside(targetName, stateFileRetirement)
+
+            // Then
+            assertEquals(MoveAsideResult.MOVED, result)
+            assertNull(recordedRetirement)
+            assertEquals(stateFileRetirement, status().retirement)
+            assertEquals(listOf("first"), status().issues.map { it.code })
+        }
+    }
+
+    /** 驗證狀態檔沒有記錄退役時間時，新的資料庫沿用舊資料庫的 */
+    @Test
+    fun moveAside_狀態檔沒有退役時間_沿用舊資料庫的時間() = runTest {
+        val content = TestImport()
+        val source = content.source()
+        withTestLedger {
+            // Given
+            fill(content, source)
+
+            // When
+            val result = reset.moveAside(targetName, retirement = null)
+
+            // Then
+            assertEquals(MoveAsideResult.MOVED, result)
+            assertEquals(LegacyStoreRetirement(1, 1, 1), status().retirement)
+        }
+    }
+
     /** 驗證還沒有資料庫時移開回傳 `MOVED`，只建立空的資料庫，而且不產生改名後的目錄 */
     @Test
     fun moveAside_還沒有資料庫_建立空的資料庫() = runTest {
         withTestLedger {
             // When
             writeFile("$root/other", "")
-            val result = reset.moveAside(targetName)
+            val result = reset.moveAside(targetName, retirement = null)
 
             // Then
             assertEquals(MoveAsideResult.MOVED, result)
@@ -131,7 +234,7 @@ class LedgerResetTest {
 
             for (name in listOf("", ".", "..", "a/b", "../outside", "BuyLedger-shared")) {
                 // When
-                val result = reset.moveAside(name)
+                val result = reset.moveAside(name, retirement = null)
 
                 // Then
                 assertEquals(MoveAsideResult.DIRECTORY_NOT_MOVED, result, name)
@@ -150,7 +253,7 @@ class LedgerResetTest {
             val separatedReset = makeLedgerReset(handle, separated, clock, ::makeHandle)
 
             // When
-            val result = separatedReset.moveAside(targetName)
+            val result = separatedReset.moveAside(targetName, retirement = null)
 
             // Then
             assertEquals(MoveAsideResult.DIRECTORY_NOT_MOVED, result)
@@ -171,9 +274,9 @@ class LedgerResetTest {
             writeFile(location.databaseDirectory, "blocks the directory")
 
             // When
-            val blocked = reset.moveAside(targetName)
+            val blocked = reset.moveAside(targetName, retirement = null)
             deleteFile(location.databaseDirectory)
-            val resumed = reset.moveAside(targetName)
+            val resumed = reset.moveAside(targetName, retirement = null)
 
             // Then
             assertEquals(MoveAsideResult.DATABASE_NOT_CREATED, blocked)
@@ -201,14 +304,14 @@ class LedgerResetTest {
             }
 
             // When
-            val result = countingReset.moveAsideWithoutOpening(targetName)
+            val result = countingReset.moveAsideWithoutOpening(targetName, retirement = null)
 
             // Then
             assertEquals(MoveAsideResult.MOVED, result)
             assertEquals(0, detachedHandleCount)
             assertEquals(before, directoryContents(Path("$root/$targetName")))
             assertOnlyLostState()
-            assertEquals(0, status().shadow.checkCount)
+            assertNull(state.value(MigrationMetaKey.SHADOW_CHECK_COUNT).valueOrFail())
         }
     }
 
@@ -255,13 +358,13 @@ class LedgerResetTest {
 
             // When
             // 超過檔案系統的名稱長度上限，改名一定失敗
-            val result = reset.moveAsideWithoutOpening("x".repeat(300))
+            val result = reset.moveAsideWithoutOpening("x".repeat(300), retirement = null)
 
             // Then
             assertEquals(MoveAsideResult.DIRECTORY_NOT_MOVED, result)
             assertEquals(before, directoryContents(Path(root)))
             assertNull(ledger.status())
-            assertEquals(MoveAsideResult.MOVED, reset.moveAsideWithoutOpening(targetName))
+            assertEquals(MoveAsideResult.MOVED, reset.moveAsideWithoutOpening(targetName, retirement = null))
             assertOnlyLostState()
         }
     }
@@ -281,12 +384,12 @@ class LedgerResetTest {
                 handle.moveDirectory(location, "$root/$targetName").valueOrFail()
                 if (completedSteps >= 2) assertEquals(CreateDatabaseResult.Created, handle.create(location))
                 if (completedSteps >= 3) {
-                    assertEquals(MoveAsideResult.MOVED, reset.moveAsideWithoutOpening(targetName))
+                    assertEquals(MoveAsideResult.MOVED, reset.moveAsideWithoutOpening(targetName, retirement = null))
                 }
                 handle.close()
 
                 // When
-                val result = reset.moveAsideWithoutOpening(targetName)
+                val result = reset.moveAsideWithoutOpening(targetName, retirement = null)
 
                 // Then
                 assertEquals(MoveAsideResult.MOVED, result, "$completedSteps")
@@ -301,6 +404,35 @@ class LedgerResetTest {
         }
     }
 
+    // spectra-scenario: primary-store-switch / Moving aside after repeated interruptions
+    /** 驗證帶著狀態檔的退役時間移開時寫進新的資料庫，重做一次的結果相同，完成標記不沿用 */
+    @Test
+    fun moveAsideWithoutOpening_平台資料庫已退役_新的資料庫記下退役的時間() = runTest {
+        val content = TestImport()
+        val source = content.source()
+        withTestLedger {
+            // Given
+            fill(content, source)
+            handle.close()
+
+            // When
+            val results = List(2) { reset.moveAsideWithoutOpening(targetName, stateFileRetirement) }
+
+            // Then
+            assertEquals(listOf(MoveAsideResult.MOVED, MoveAsideResult.MOVED), results)
+            assertEquals(stateFileRetirement, status().retirement)
+            assertEquals(
+                setOf(
+                    MigrationMetaKey.WRITE_BACK_STOPPED_AT,
+                    MigrationMetaKey.LEGACY_STORE_RETIRED_AT,
+                    MigrationMetaKey.LEGACY_DATA_THROUGH,
+                ),
+                state.values().valueOrFail().keys,
+            )
+            assertEquals(listOf("migrationMetaLost"), status().issues.map { it.code })
+        }
+    }
+
     /** 驗證還沒有資料庫時不開啟舊檔的移開只建立空的資料庫，不記問題 */
     @Test
     fun moveAsideWithoutOpening_還沒有資料庫_不記問題() = runTest {
@@ -310,7 +442,7 @@ class LedgerResetTest {
             writeFile("$root/other", "")
 
             // When
-            val result = reset.moveAsideWithoutOpening(targetName)
+            val result = reset.moveAsideWithoutOpening(targetName, retirement = null)
 
             // Then
             assertEquals(MoveAsideResult.MOVED, result)
@@ -331,7 +463,7 @@ class LedgerResetTest {
             makeHandle()
         }
 
-        val result = countingReset.moveAsideWithoutOpening(targetName)
+        val result = countingReset.moveAsideWithoutOpening(targetName, retirement = null)
 
         assertEquals(MoveAsideResult.MOVED, result)
         assertEquals(0, detachedHandleCount)
@@ -393,6 +525,9 @@ class LedgerResetTest {
             setOf(
                 MigrationMetaKey.IMPORT_LAST_OUTCOME,
                 MigrationMetaKey.IMPORT_CONSECUTIVE_FAILURES,
+                MigrationMetaKey.WRITE_BACK_STOPPED_AT,
+                MigrationMetaKey.LEGACY_STORE_RETIRED_AT,
+                MigrationMetaKey.LEGACY_DATA_THROUGH,
                 MigrationMetaKey.SHADOW_STARTED_AT,
                 MigrationMetaKey.SHADOW_WRITE_COUNT,
                 MigrationMetaKey.SHADOW_CHECK_COUNT,

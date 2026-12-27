@@ -7,64 +7,25 @@
 
 import BuyLedgerShared
 
-/// 建立各畫面共用 Store 的工廠，由 App 進入點組成一份，交給各 Coordinator 取用
+/// 建立各畫面共用 Store 的工廠，依分頁分組，每個分頁的 Coordinator 只取得自己的一組
 struct AppStoreFactories: Sendable {
 
     // MARK: - Properties
 
-    /// 總覽
+    /// 總覽分頁
     var dashboard: DashboardStoreFactory
 
-    /// 訂單清單
-    var orderList: OrderListStoreFactory
+    /// 訂單分頁
+    var orders: OrdersStoreFactories
 
-    /// 訂單詳情
-    var orderDetail: OrderDetailStoreFactory
+    /// 開團分頁
+    var campaigns: CampaignsStoreFactories
 
-    /// 訂單表單
-    var orderEdit: OrderEditStoreFactory
-
-    /// 合併候選與照片挑選
-    var orderMerge: OrderMergeStoreFactory
-
-    /// AI 商品明細摘要
-    var aiSummary: AISummaryStoreFactory
-
-    /// 開團清單
-    var campaignList: CampaignStoreFactory
-
-    /// 開團詳情
-    var campaignDetail: CampaignDetailStoreFactory
-
-    /// 開團表單
-    var campaignEditForm: CampaignEditFormStoreFactory
-
-    /// 分析
+    /// 分析分頁
     var insights: InsightsStoreFactory
 
-    /// 匯率
-    var fx: FxStoreFactory
-
-    /// 客戶
-    var customers: CustomersStoreFactory
-
-    /// 報價
-    var quote: QuoteStoreFactory
-
-    /// 商品類別與對帳狀態的管理
-    var lookupManagement: LookupManagementStoreFactory
-
-    /// 訂單來源的管理
-    var orderSourceManagement: OrderSourceManagementStoreFactory
-
-    /// 付款方式的管理
-    var paymentMethodManagement: PaymentMethodManagementStoreFactory
-
-    /// 費用項目的管理
-    var feeItemManagement: FeeItemManagementStoreFactory
-
-    /// 設定
-    var settings: SettingsStoreFactory
+    /// 更多分頁
+    var more: MoreStoreFactories
 }
 
 // MARK: - Computed Properties
@@ -77,23 +38,10 @@ extension AppStoreFactories {
     static var previewValue: Self {
         Self(
             dashboard: .previewValue,
-            orderList: .previewValue,
-            orderDetail: .previewValue,
-            orderEdit: .previewValue,
-            orderMerge: .previewValue,
-            aiSummary: .previewValue,
-            campaignList: .previewValue,
-            campaignDetail: .previewValue,
-            campaignEditForm: .previewValue,
+            orders: .previewValue,
+            campaigns: .previewValue,
             insights: .previewValue,
-            fx: .previewValue,
-            customers: .previewValue,
-            quote: .previewValue,
-            lookupManagement: .previewValue,
-            orderSourceManagement: .previewValue,
-            paymentMethodManagement: .previewValue,
-            feeItemManagement: .previewValue,
-            settings: .previewValue
+            more: .previewValue
         )
     }
 }
@@ -108,27 +56,13 @@ extension AppStoreFactories {
     ///
     /// - Parameter environment: App 的共用物件
     /// - Returns: 每個畫面都使用同一個共用資料庫的工廠
-    static func live(environment: SharedEnvironment) -> Self {
-        let reference = KotlinReference(environment)
-        return Self(
-            dashboard: DashboardStoreFactory(environment: reference),
-            orderList: .live(environment: environment),
-            orderDetail: .live(environment: environment),
-            orderEdit: .live(environment: environment),
-            orderMerge: .live(environment: environment),
-            aiSummary: AISummaryStoreFactory(environment: reference),
-            campaignList: CampaignStoreFactory(environment: reference),
-            campaignDetail: CampaignDetailStoreFactory(environment: reference),
-            campaignEditForm: CampaignEditFormStoreFactory(environment: reference),
-            insights: InsightsStoreFactory(environment: reference),
-            fx: FxStoreFactory(environment: reference),
-            customers: CustomersStoreFactory(environment: reference),
-            quote: QuoteStoreFactory(environment: reference),
-            lookupManagement: LookupManagementStoreFactory(environment: reference),
-            orderSourceManagement: OrderSourceManagementStoreFactory(environment: reference),
-            paymentMethodManagement: PaymentMethodManagementStoreFactory(environment: reference),
-            feeItemManagement: FeeItemManagementStoreFactory(environment: reference),
-            settings: SettingsStoreFactory(environment: reference)
+    static func live(environment: KotlinReference<SharedEnvironment>) -> Self {
+        Self(
+            dashboard: .live(environment: environment),
+            orders: .live(environment: environment),
+            campaigns: .live(environment: environment),
+            insights: .live(environment: environment),
+            more: .live(environment: environment)
         )
     }
 }

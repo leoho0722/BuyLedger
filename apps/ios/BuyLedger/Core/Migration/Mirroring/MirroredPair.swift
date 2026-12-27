@@ -5,7 +5,7 @@
 //  Created by Leo Ho on 2026/12/24.
 //
 
-/// 兩個資料庫的讀取操作，用來比較兩邊的讀取結果
+/// 兩個資料庫的讀取操作，用來在切換之前比較兩邊的讀取結果；直接讀各自的資料庫
 struct MirroredPair<Reads: Sendable>: Sendable {
 
     // MARK: - Properties
@@ -15,16 +15,13 @@ struct MirroredPair<Reads: Sendable>: Sendable {
 
     /// 共用資料庫的讀取操作
     let shared: Reads
-
-    /// 決定先讀哪一個資料庫
-    let mirroring: LedgerMirroring
 }
 
 // MARK: - Internal Method
 
 extension MirroredPair {
 
-    /// 建立一個以兩邊各讀一次並比較的探針
+    /// 建立一個先讀 SwiftData、再讀共用資料庫並比較的探針
     ///
     /// - Parameters:
     ///   - operationName: 寫進問題紀錄的操作名稱
@@ -38,10 +35,9 @@ extension MirroredPair {
     ) -> LedgerReadProbe {
         LedgerReadProbe(operationName: operationName) {
             [self] () async throws(PersistenceError) in
-            let primaryStore = mirroring.coordinator.primaryStore
-            let content = describe(try await operation(reads(of: primaryStore)))
+            let legacyContent = describe(try await operation(legacy))
             return {
-                await compare(content, of: primaryStore, describing: describe, operation)
+                await compare(legacyContent, describing: describe, operation)
             }
         }
     }
@@ -51,48 +47,27 @@ extension MirroredPair {
 
 private extension MirroredPair {
 
-    /// 取得指定資料庫的讀取操作
-    ///
-    /// - Parameter store: 要使用的資料庫
-    /// - Returns: 讀取這個資料庫的操作
-    func reads(of store: MigrationPrimaryStore) -> Reads {
-        switch store {
-        case .swiftData:
-            return legacy
-
-        case .shared:
-            return shared
-        }
-    }
-
-    /// 在第二個資料庫讀取一次，和主要來源的結果比較
+    /// 讀共用資料庫一次，和 SwiftData 的結果比較
     ///
     /// - Parameters:
-    ///   - primaryContent: 主要來源的結果
-    ///   - primaryStore: 作為主要來源的資料庫，另一個就是第二個資料庫
+    ///   - legacyContent: SwiftData 的結果
     ///   - describe: 把回傳內容攤平成可以比較的欄位
-    ///   - operation: 在第二個資料庫執行的讀取
+    ///   - operation: 在共用資料庫執行的讀取
     /// - Returns: 相同、不同或不明；讀取失敗算不同，比較的是失敗的代碼
     func compare<Value, Failure: MirroredOperationError>(
-        _ primaryContent: ReturnedContent,
-        of primaryStore: MigrationPrimaryStore,
+        _ legacyContent: ReturnedContent,
         describing describe: (Value) -> ReturnedContent,
         _ operation: (Reads) async throws(Failure) -> Value
-    ) async -> MirroredWriteOutcome {
-        let secondary = primaryStore == .swiftData ? shared : legacy
-        let secondaryContent: ReturnedContent
+    ) async -> MirroredReadOutcome {
+        let sharedContent: ReturnedContent
         do throws(Failure) {
-            secondaryContent = describe(try await operation(secondary))
+            sharedContent = describe(try await operation(shared))
         } catch {
             guard !error.isOutcomeUnknown else {
                 return .unknown
             }
-            secondaryContent = ReturnedContent(resultCode: error.resultCode)
+            sharedContent = ReturnedContent(resultCode: error.resultCode)
         }
-
-        // 問題紀錄固定先寫 SwiftData 的結果，不隨主要來源改變
-        let legacyContent = primaryStore == .swiftData ? primaryContent : secondaryContent
-        let sharedContent = primaryStore == .swiftData ? secondaryContent : primaryContent
         return legacyContent.difference(from: sharedContent).map { .different($0) } ?? .same
     }
 }

@@ -123,6 +123,9 @@ private extension AISummaryViewState {
         case .notOffered:
             return "ai.summary.message.summariesUnavailable"
 
+        case .ownKeyRejected:
+            return "ai.summary.message.ownKeyRejected"
+
         case .service(let service):
             return serviceFailureMessage(for: service.value.failure)
 

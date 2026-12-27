@@ -65,7 +65,8 @@ struct OrdersCoordinatorDetailTests {
         #expect(support.stores.orderDetail.closeCounts == [0])
     }
 
-    /// 驗證選另一筆訂單時取代目前的詳情並關閉它的 Store，不會疊加
+    // spectra-scenario: navigation-path-integrity / The same order survives both directions of a resize
+    /// 驗證選另一筆訂單時取代目前的詳情並關閉它的 Store，不會疊加；寬版與窄版共用這一份路徑
     @Test("選另一筆訂單時取代目前的詳情")
     func selectOrder_選另一筆_取代目前的詳情() {
         // Given

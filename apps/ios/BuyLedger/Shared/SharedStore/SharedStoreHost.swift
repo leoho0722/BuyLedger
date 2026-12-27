@@ -25,6 +25,9 @@ final class SharedStoreHost<
     /// 目前聚焦的輸入欄，和 Store 一樣長壽；畫面的 `@FocusState` 跟隨它
     var focusedField: ViewState.FocusedField?
 
+    /// `viewState` 換成新值之後立刻呼叫，早於畫面更新，參數是改變之前的值；依這個值建立或關閉其他 Store 時使用
+    @ObservationIgnored var onViewStateChange: (@MainActor (_ previous: ViewState) -> Void)?
+
     /// 上次對映的 Kotlin 狀態；持有它，同一個 Kotlin 物件才會拿到同一個 Swift 物件
     @ObservationIgnored private var mappedState: AnyObject
 
@@ -127,6 +130,7 @@ private extension SharedStoreHost {
         let previousViewState = viewState
         viewState = update.viewState
         updateFocus(from: previousViewState)
+        onViewStateChange?(previousViewState)
     }
 
     /// 依新的畫面值決定聚焦的輸入欄；在畫面值之後更新，新出現的輸入欄才已經存在

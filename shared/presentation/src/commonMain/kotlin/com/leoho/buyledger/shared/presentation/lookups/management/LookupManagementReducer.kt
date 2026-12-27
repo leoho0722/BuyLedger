@@ -1,6 +1,5 @@
 package com.leoho.buyledger.shared.presentation.lookups.management
 
-import com.leoho.buyledger.shared.data.LedgerManagedLookupKind
 import com.leoho.buyledger.shared.data.LedgerQuerySource
 import com.leoho.buyledger.shared.data.LookupCatalogKind
 import com.leoho.buyledger.shared.data.LookupCatalogReadResult
@@ -18,6 +17,7 @@ import com.leoho.buyledger.shared.presentation.Next
 import com.leoho.buyledger.shared.presentation.Reducer
 import com.leoho.buyledger.shared.presentation.faultCode
 import com.leoho.buyledger.shared.presentation.lookups.LookupFormProblem
+import com.leoho.buyledger.shared.presentation.lookups.LookupNotice
 import com.leoho.buyledger.shared.presentation.lookups.emptyLookupAddForm
 import com.leoho.buyledger.shared.presentation.observeLookupCatalog
 import com.leoho.buyledger.shared.presentation.reloadLedger
@@ -53,19 +53,19 @@ internal enum class LookupManagementEffectKey : EffectKey {
 internal class LookupManagementReducer(
     private val lookups: LedgerQuerySource<LookupCatalogReadResult>,
     private val edits: LookupEdits,
-    kind: LedgerManagedLookupKind,
+    kind: LookupManagementKind,
 ) : Reducer<LookupManagementState, LookupManagementIntent, LookupManagementOutput> {
 
     /** 寫入使用的主檔種類 */
     private val managedKind: LookupManagedKind = when (kind) {
-        LedgerManagedLookupKind.CATEGORY -> LookupManagedKind.CATEGORY
-        LedgerManagedLookupKind.RECONCILIATION_STATUS -> LookupManagedKind.RECONCILIATION_STATUS
+        LookupManagementKind.CATEGORY -> LookupManagedKind.CATEGORY
+        LookupManagementKind.RECONCILIATION_STATUS -> LookupManagedKind.RECONCILIATION_STATUS
     }
 
     /** 判斷讀取失敗使用的主檔種類 */
     private val catalogKind: LookupCatalogKind = when (kind) {
-        LedgerManagedLookupKind.CATEGORY -> LookupCatalogKind.CATEGORY
-        LedgerManagedLookupKind.RECONCILIATION_STATUS -> LookupCatalogKind.RECONCILIATION_STATUS
+        LookupManagementKind.CATEGORY -> LookupCatalogKind.CATEGORY
+        LookupManagementKind.RECONCILIATION_STATUS -> LookupCatalogKind.RECONCILIATION_STATUS
     }
 
     /**
@@ -97,7 +97,7 @@ internal class LookupManagementReducer(
         LookupManagementIntent.RetryRequested -> retry(state)
         LookupManagementIntent.AddTapped ->
             Next(state.presenting(LookupManagementForm.Add(emptyLookupAddForm(hasClassification = false))))
-        is LookupManagementIntent.RenameTapped -> Next(state.presenting(renameForm(intent.name)))
+        is LookupManagementIntent.EditTapped -> Next(state.presenting(editForm(intent.name)))
         is LookupManagementIntent.NameChanged -> Next(state.copy(form = state.form?.withName(intent.name)))
         LookupManagementIntent.SaveTapped -> save(state)
         LookupManagementIntent.CancelTapped -> Next(state.copy(form = state.form?.closing()))
@@ -111,7 +111,7 @@ internal class LookupManagementReducer(
         SaveSucceeded -> Next(state.copy(form = null))
         is SaveFailed -> Next(state.copy(form = state.form?.failed(intent.problem)))
         DeleteSucceeded -> Next(state)
-        DeleteFailed -> Next(state.copy(notice = LookupManagementNotice.DELETE_FAILED))
+        DeleteFailed -> Next(state.copy(notice = LookupNotice.DELETE_FAILED))
     }
 
     /**
@@ -191,10 +191,10 @@ internal class LookupManagementReducer(
             } else {
                 Next(state)
             }
-            is LookupManagementForm.Rename -> if (form.form.canSubmit) {
+            is LookupManagementForm.Edit -> if (form.form.canSubmit) {
                 val saving = form.form.copy(isSaving = true, isDiscardConfirmationPresented = false, problem = null)
                 Next(
-                    state.copy(form = LookupManagementForm.Rename(saving)),
+                    state.copy(form = LookupManagementForm.Edit(saving)),
                     effects = listOf(renameItem(form.form.rename)),
                 )
             } else {
@@ -293,20 +293,20 @@ private fun LookupManagementState.presenting(form: LookupManagementForm): Lookup
 private fun LookupManagementState.discardingForm(): LookupManagementState {
     val isConfirming = when (val current = form) {
         is LookupManagementForm.Add -> current.form.isDiscardConfirmationPresented
-        is LookupManagementForm.Rename -> current.form.isDiscardConfirmationPresented
+        is LookupManagementForm.Edit -> current.form.isDiscardConfirmationPresented
         null -> false
     }
     return if (isConfirming) copy(form = null) else this
 }
 
 /**
- * 剛開啟的改名表單
+ * 剛開啟的編輯表單
  *
  * @param name 要改名的項目
  * @return 輸入框帶著原名稱的表單
  */
-private fun renameForm(name: String): LookupManagementForm = LookupManagementForm.Rename(
-    LookupRenameForm(
+private fun editForm(name: String): LookupManagementForm = LookupManagementForm.Edit(
+    LookupEditForm(
         originalName = name,
         name = name,
         isSaving = false,
@@ -323,8 +323,8 @@ private fun renameForm(name: String): LookupManagementForm = LookupManagementFor
  */
 private fun LookupManagementForm.withName(name: String): LookupManagementForm = when (this) {
     is LookupManagementForm.Add -> if (form.isSaving) this else LookupManagementForm.Add(form.copy(name = name))
-    is LookupManagementForm.Rename ->
-        if (form.isSaving) this else LookupManagementForm.Rename(form.copy(name = name))
+    is LookupManagementForm.Edit ->
+        if (form.isSaving) this else LookupManagementForm.Edit(form.copy(name = name))
 }
 
 /**
@@ -334,9 +334,9 @@ private fun LookupManagementForm.withName(name: String): LookupManagementForm = 
  */
 private fun LookupManagementForm.closing(): LookupManagementForm? = when (this) {
     is LookupManagementForm.Add -> form.closing()?.let(LookupManagementForm::Add)
-    is LookupManagementForm.Rename -> when {
+    is LookupManagementForm.Edit -> when {
         form.isSaving -> this
-        form.hasUnsavedChanges -> LookupManagementForm.Rename(form.copy(isDiscardConfirmationPresented = true))
+        form.hasUnsavedChanges -> LookupManagementForm.Edit(form.copy(isDiscardConfirmationPresented = true))
         else -> null
     }
 }
@@ -348,8 +348,8 @@ private fun LookupManagementForm.closing(): LookupManagementForm? = when (this) 
  */
 private fun LookupManagementForm.keepingInput(): LookupManagementForm = when (this) {
     is LookupManagementForm.Add -> LookupManagementForm.Add(form.copy(isDiscardConfirmationPresented = false))
-    is LookupManagementForm.Rename ->
-        LookupManagementForm.Rename(form.copy(isDiscardConfirmationPresented = false))
+    is LookupManagementForm.Edit ->
+        LookupManagementForm.Edit(form.copy(isDiscardConfirmationPresented = false))
 }
 
 /**
@@ -360,6 +360,6 @@ private fun LookupManagementForm.keepingInput(): LookupManagementForm = when (th
  */
 private fun LookupManagementForm.failed(problem: LookupFormProblem): LookupManagementForm = when (this) {
     is LookupManagementForm.Add -> LookupManagementForm.Add(form.failed(problem))
-    is LookupManagementForm.Rename ->
-        LookupManagementForm.Rename(form.copy(isSaving = false, problem = problem))
+    is LookupManagementForm.Edit ->
+        LookupManagementForm.Edit(form.copy(isSaving = false, problem = problem))
 }

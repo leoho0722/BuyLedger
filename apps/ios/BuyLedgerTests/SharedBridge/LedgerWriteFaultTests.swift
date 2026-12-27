@@ -113,7 +113,7 @@ struct LedgerWriteFaultTests {
         // Then
         #expect(events.events == ["addition", "removal"])
         #expect([removalFailed, additionFailed, laterRemovalFailed] == [true, true, true])
-        #expect(durations.value == [.seconds(6)])
+        #expect(durations.value == [.seconds(10)])
     }
 }
 

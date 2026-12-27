@@ -4,6 +4,7 @@ import com.leoho.buyledger.shared.coremodel.FeeCalculation
 import com.leoho.buyledger.shared.coremodel.FeeRateBase
 import com.leoho.buyledger.shared.coremodel.FeeRounding
 import com.leoho.buyledger.shared.data.LookupCatalogReadResult
+import com.leoho.buyledger.shared.presentation.lookups.LookupFormProblem
 
 /** 費用項目管理畫面處理的意圖；副作用回報用的意圖是 `internal`，Swift 看不到也送不出 */
 public sealed interface FeeItemManagementIntent {
@@ -11,36 +12,20 @@ public sealed interface FeeItemManagementIntent {
     /** 使用者要求重新讀取 */
     public data object RetryRequested : FeeItemManagementIntent
 
-    /** 使用者點選新增，開啟新增表單 */
-    public data object AddButtonTapped : FeeItemManagementIntent
+    /** 使用者要求新增，開啟新增表單 */
+    public data object AddTapped : FeeItemManagementIntent
 
     /**
-     * 使用者點選編輯，讀取目前的內容後開啟編輯表單
+     * 使用者要求編輯，讀取目前的內容後開啟編輯表單
      *
-     * @property name 費用項目名稱
+     * @property name 要編輯的費用項目
      */
-    public data class EditButtonTapped(val name: String) : FeeItemManagementIntent
-
-    /**
-     * 使用者要求刪除，開啟刪除確認
-     *
-     * @property name 費用項目名稱
-     */
-    public data class DeleteButtonTapped(val name: String) : FeeItemManagementIntent
-
-    /** 使用者確認刪除 */
-    public data object DeletionConfirmed : FeeItemManagementIntent
-
-    /** 使用者取消刪除 */
-    public data object DeletionCancelled : FeeItemManagementIntent
-
-    /** 使用者關閉失敗通知 */
-    public data object NoticeDismissed : FeeItemManagementIntent
+    public data class EditTapped(val name: String) : FeeItemManagementIntent
 
     /**
      * 使用者修改表單的名稱
      *
-     * @property name 輸入欄目前的文字
+     * @property name 輸入框目前的文字
      */
     public data class NameChanged(val name: String) : FeeItemManagementIntent
 
@@ -79,17 +64,20 @@ public sealed interface FeeItemManagementIntent {
      */
     public data class AppliesToNewOrdersChanged(val isOn: Boolean) : FeeItemManagementIntent
 
-    /** 使用者點選儲存或新增 */
-    public data object SaveButtonTapped : FeeItemManagementIntent
+    /** 使用者送出表單 */
+    public data object SaveTapped : FeeItemManagementIntent
 
-    /** 使用者點選取消或用手勢關閉表單 */
-    public data object CancelButtonTapped : FeeItemManagementIntent
+    /** 使用者按下取消，或以手勢關閉表單的 sheet */
+    public data object CancelTapped : FeeItemManagementIntent
 
-    /** 使用者確認捨棄變更 */
+    /** 使用者確認捨棄表單的輸入 */
     public data object DiscardConfirmed : FeeItemManagementIntent
 
-    /** 使用者選擇繼續編輯 */
+    /** 使用者在捨棄確認選擇繼續編輯 */
     public data object DiscardCancelled : FeeItemManagementIntent
+
+    /** 衝突後使用者要求載入最新內容，會捨棄目前的輸入 */
+    public data object LoadLatestTapped : FeeItemManagementIntent
 
     /** 使用者選擇併入同名的費用項目，保留既有項目的設定 */
     public data object MergeKeepingExistingConfirmed : FeeItemManagementIntent
@@ -100,37 +88,49 @@ public sealed interface FeeItemManagementIntent {
     /** 使用者取消合併，回到表單 */
     public data object MergeCancelled : FeeItemManagementIntent
 
-    /** 衝突後使用者要求載入最新內容，表單的輸入會被取代 */
-    public data object LatestContentRequested : FeeItemManagementIntent
+    /**
+     * 使用者要求刪除，開啟刪除確認
+     *
+     * @property name 要刪除的費用項目
+     */
+    public data class DeleteTapped(val name: String) : FeeItemManagementIntent
+
+    /** 使用者確認刪除 */
+    public data object DeleteConfirmed : FeeItemManagementIntent
+
+    /** 使用者取消刪除 */
+    public data object DeleteCancelled : FeeItemManagementIntent
+
+    /** 使用者關閉失敗通知 */
+    public data object NoticeDismissed : FeeItemManagementIntent
 }
 
-/** 開始訂閱主檔，Store 建立後立刻送出一次 */
+/** 開始讀取主檔，Store 建立後立刻送出一次 */
 internal data object Started : FeeItemManagementIntent
 
 /**
- * 主檔讀取完成
+ * 主檔查詢讀到主檔
  *
  * @property result 讀到的主檔與讀取失敗的種類
  */
 internal data class CatalogReceived(val result: LookupCatalogReadResult) : FeeItemManagementIntent
 
-/** 主檔讀取失敗 */
+/** 主檔查詢整次讀取失敗 */
 internal data object CatalogLoadFailed : FeeItemManagementIntent
 
 /**
- * 開啟編輯表單需要的主檔讀取完成
+ * 讀到開啟編輯表單需要的主檔
  *
- * @property name 要編輯的費用項目名稱
+ * @property name 要編輯的費用項目
  * @property result 讀到的主檔與讀取失敗的種類
  */
-internal data class EditCatalogReceived(val name: String, val result: LookupCatalogReadResult) :
-    FeeItemManagementIntent
+internal data class EditCatalogReceived(val name: String, val result: LookupCatalogReadResult) : FeeItemManagementIntent
 
 /** 開啟編輯表單需要的主檔讀取失敗 */
 internal data object EditLoadFailed : FeeItemManagementIntent
 
 /**
- * 載入最新內容需要的主檔讀取完成
+ * 衝突後讀到最新的主檔
  *
  * @property name 表單編輯前的名稱
  * @property result 讀到的主檔與讀取失敗的種類
@@ -139,34 +139,31 @@ internal data class LatestCatalogReceived(val name: String, val result: LookupCa
     FeeItemManagementIntent
 
 /**
- * 載入最新內容需要的主檔讀取失敗
+ * 衝突後讀取最新的主檔失敗
  *
  * @property name 表單編輯前的名稱
  */
 internal data class LatestLoadFailed(val name: String) : FeeItemManagementIntent
 
-/** 表單的內容已經寫入 */
+/** 表單的寫入完成 */
 internal data object SaveSucceeded : FeeItemManagementIntent
 
-/** 表單的內容寫入失敗 */
-internal data object SaveFailed : FeeItemManagementIntent
+/**
+ * 表單的寫入沒有完成
+ *
+ * @property problem 沒有完成的原因
+ */
+internal data class SaveFailed(val problem: LookupFormProblem) : FeeItemManagementIntent
 
 /**
- * 寫入被業務規則拒絕
+ * 表單的寫入被業務規則拒絕
  *
  * @property rejection 拒絕的原因
  */
 internal data class SaveRejected(val rejection: FeeItemFormRejection) : FeeItemManagementIntent
 
-/**
- * 儲存的費用項目和開啟表單時不一樣，沒有寫入
- *
- * @property isRemoved 費用項目是否已經刪除
- */
-internal data class SaveConflicted(val isRemoved: Boolean) : FeeItemManagementIntent
-
-/** 刪除已經寫入 */
-internal data object DeletionSucceeded : FeeItemManagementIntent
+/** 刪除完成 */
+internal data object DeleteSucceeded : FeeItemManagementIntent
 
 /** 刪除失敗 */
-internal data object DeletionFailed : FeeItemManagementIntent
+internal data object DeleteFailed : FeeItemManagementIntent

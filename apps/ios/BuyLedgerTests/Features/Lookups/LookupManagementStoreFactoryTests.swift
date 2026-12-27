@@ -24,16 +24,10 @@ struct LookupManagementStoreFactoryTests {
     func make_兩種主檔_各自列出自己的項目() async throws {
         try await SharedLedgerTestSupport.withLedger { @MainActor environment in
             // Given
-            let service = SharedLookupTestAccess(environment: environment).service
-            _ = try await service.addItem(
-                .category,
-                LookupItemAddition(name: "服飾", flags: .none)
-            )
-            _ = try await service.addItem(
-                .reconciliationStatus,
-                LookupItemAddition(name: "待對帳", flags: .none)
-            )
-            let factory = LookupManagementStoreFactory(environment: environment)
+            let access = SharedLookupTestAccess(environment: environment)
+            try await access.putCategory("服飾")
+            try await access.putReconciliationStatus("待對帳")
+            let factory = LookupManagementStoreFactory.live(environment: environment)
 
             // When
             var names: [[String]] = []
@@ -55,7 +49,7 @@ struct LookupManagementStoreFactoryTests {
     func send_點擊新增_立即開啟表單() async throws {
         try await SharedLedgerTestSupport.withLedger { @MainActor environment in
             // Given
-            let handle = LookupManagementStoreFactory(environment: environment).make(.category)
+            let handle = LookupManagementStoreFactory.live(environment: environment).make(.category)
             let initial = handle.host.viewState
 
             // When

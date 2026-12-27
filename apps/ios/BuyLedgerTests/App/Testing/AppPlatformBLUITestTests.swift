@@ -55,6 +55,25 @@ struct AppPlatformBLUITestTests {
         #expect(cache.content.updatedAt == referenceTime)
     }
 
+    /// 驗證只有帶參數時才改成顯示網址，沒有帶時不取代系統的方式
+    @Test("帶參數才改成顯示要開啟的網址")
+    func openWebPage_依啟動參數_決定是否取代系統的方式() {
+        // Given
+        let argument = "-BLUITestShowOpenedAddress"
+
+        // When
+        let defaultPlatform = AppPlatform(
+            configuration: BLUITestConfiguration(arguments: ["-BLUITest"])
+        )
+        let recordingPlatform = AppPlatform(
+            configuration: BLUITestConfiguration(arguments: ["-BLUITest", argument])
+        )
+
+        // Then
+        #expect(defaultPlatform.openWebPage == nil)
+        #expect(recordingPlatform.openWebPage != nil)
+    }
+
     // spectra-scenario: ai-order-summary / A custom model is available only in Debug
     /// 驗證 Debug 建置告訴共用模組可以自行輸入選單以外的 AI 摘要模型
     @Test("Debug 建置可以自行輸入 AI 摘要的模型")
@@ -70,13 +89,13 @@ struct AppPlatformBLUITestTests {
     }
 
     // spectra-scenario: app-layer-boundaries / A UI test launches with a fixed time
-    /// 驗證經資料遷移的測試資料日期由指定的時間推算，而且交給 App 的資料庫讀寫放好測試資料的同一個容器
+    /// 驗證經資料遷移的測試資料日期由指定的時間推算，匯入時讀到放好的測試資料
     ///
-    /// - Throws: 讀取資料庫失敗或沒有建立測試資料庫時丟出錯誤
+    /// - Throws: 讀取資料庫失敗或沒有準備測試資料庫時丟出錯誤
     /// - Note: 整個啟動只建立一個容器由 `MigrationOwnershipScanTests` 檢查
     @Test("測試資料的日期由指定的時間推算")
     @MainActor
-    func prepareDatabaseIfNeeded_指定參考時間_資料庫讀到由它推算的測試資料() async throws {
+    func prepareLegacyStoreIfNeeded_指定參考時間_讀到由它推算的測試資料() async throws {
         // Given
         let configuration = BLUITestConfiguration(
             arguments: [
@@ -89,18 +108,19 @@ struct AppPlatformBLUITestTests {
 
         // When
         let prepared = TestContainerCreationLock.withLock {
-            BLUITestHarness.prepareDatabaseIfNeeded(configuration: configuration)
+            BLUITestHarness.prepareLegacyStoreIfNeeded(configuration: configuration)
         }
-        let persistence = try #require(prepared)
-        let dates = try await persistence.database.read { context throws(PersistenceError) in
+        let legacyStore = try #require(prepared)
+        let access = legacyStore.open()
+        let dates = try await legacyStore.read { context throws(PersistenceError) in
             try PersistenceError.mapFetch {
                 try context.fetch(FetchDescriptor<OrderRecord>()).map(\.date).sorted(by: >)
             }
         }
 
         // Then
-        let containerOrderCount = try ModelContext(persistence.container)
-            .fetchCount(FetchDescriptor<OrderRecord>())
+        #expect(legacyStore.source == .inMemory)
+        #expect(access == .opened)
         #expect(
             dates == [
                 Date(timeIntervalSince1970: 1_784_332_800),
@@ -108,30 +128,30 @@ struct AppPlatformBLUITestTests {
                 Date(timeIntervalSince1970: 1_783_728_000),
             ]
         )
-        #expect(containerOrderCount == 3)
     }
 
+    // spectra-scenario: persistence-failure-recovery / A UI test launch does not open the production store
     // spectra-scenario: ui-test-launch-harness / A default UI test launch
-    /// 驗證沒有指定遷移時種子不放進 SwiftData，由共用資料庫直接寫入
+    /// 驗證沒有指定遷移時裝置上沒有 SwiftData，也不使用正式的檔案；種子由共用資料庫直接寫入
     ///
-    /// - Throws: 讀取資料庫失敗或沒有建立測試資料庫時丟出錯誤
-    @Test("沒有指定遷移時 SwiftData 是空的")
+    /// - Throws: 沒有準備測試資料庫時丟出錯誤
+    @Test("沒有指定遷移時裝置上沒有 SwiftData")
     @MainActor
-    func prepareDatabaseIfNeeded_沒有指定遷移_SwiftData是空的() throws {
+    func prepareLegacyStoreIfNeeded_沒有指定遷移_裝置上沒有SwiftData() throws {
         // Given
         let configuration = BLUITestConfiguration(
             arguments: ["-BLUITest", "-BLUITestSeed", "minimalOrders"]
         )
 
         // When
-        let prepared = TestContainerCreationLock.withLock {
-            BLUITestHarness.prepareDatabaseIfNeeded(configuration: configuration)
-        }
+        let legacyStore = try #require(
+            BLUITestHarness.prepareLegacyStoreIfNeeded(configuration: configuration)
+        )
 
         // Then
-        let context = ModelContext(try #require(prepared).container)
-        #expect(try context.fetchCount(FetchDescriptor<OrderRecord>()) == 0)
-        #expect(try context.fetchCount(FetchDescriptor<PaymentMethodRecord>()) == 0)
+        #expect(legacyStore.access == .missing)
+        #expect(legacyStore.source == .file(configuration.unusedLegacyStoreURL))
+        #expect(legacyStore.source != .file(PersistenceContainer.storeURL))
     }
 
     /// 驗證識別碼每次啟動都從零開始依序加一
@@ -151,6 +171,28 @@ struct AppPlatformBLUITestTests {
                 "00000000-0000-0000-0000-000000000002",
             ]
         )
+    }
+
+    // spectra-scenario: ui-test-launch-harness / Starting with a saved key
+    /// 驗證自填金鑰存在記憶體的替身，帶參數時一開始就存過，沒有帶時是空的
+    ///
+    /// - Throws: 讀取金鑰丟出錯誤
+    @Test("自填金鑰存在記憶體，依啟動參數決定一開始有沒有")
+    func credentialStore_依啟動參數_決定一開始有沒有金鑰() async throws {
+        // Given
+        let empty = AppPlatform(configuration: BLUITestConfiguration(arguments: ["-BLUITest"]))
+        let saved = AppPlatform(
+            configuration: BLUITestConfiguration(arguments: ["-BLUITest", "-BLUITestOwnAiKey"])
+        )
+
+        // When
+        let emptyKey = try await empty.credentialStore.credential(for: "anthropic")
+        let savedKey = try await saved.credentialStore.credential(for: "anthropic")
+
+        // Then
+        #expect(empty.credentialStore is BLUITestCredentialStore)
+        #expect(emptyKey == nil)
+        #expect(savedKey == "ui-test-own-key")
     }
 
     // spectra-scenario: ui-test-launch-harness / UI test launch activates the harness
