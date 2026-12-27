@@ -1,7 +1,7 @@
 ## Context
 
-- KMP 遷移第 14 個 change，Phase 5 第一段。工作分支 `kmp/phase-5-android` 從 `main` 切出，PR 目標是 `main` (依 `13` 修改後的 `kmp-migration-governance`)：`13` 在 feature branch 合併回 `main`、上架結果確定之後才 archive，所以本 change 開工時 feature branch 一定已合併並刪除。iOS 3.0.x 的修正版只從 `release/ios-3.0` 出，本 change 併進 `main` 的共用改動不會進入 3.0.x。
-- 進場條件 (使用者決定，2026-12-22)：`13` 已 archive 並合併，對應 `01` 的 `kmp-migration-governance`「Phase 5 starts after the Phase 6 change `13-finalize-ios-3-0-0` has merged and been archived」。此時 iOS 的畫面都已是共用 Store，TCA 共存期結束，共用的平台介面不再隨 Phase 4 變動。
+- KMP 遷移第 14 個 change，Phase 5 第一段。`14` 與 `15` 一起開發，在 iOS 3.0.0 送審之前合併進 `features/kmp-3.0.0` (依 `13` 修改後的 `kmp-migration-governance`)，依內容分成兩個 PR：`kmp/phase-5-shared` 包含對共用模組與 iOS App 的改動和 iOS 的 build 號，先合併並重出 430；`kmp/phase-5-android` 加入 Android App。feature branch 合併回 `main` 之後，Android 的後續工作從 `main` 切出，PR 目標是 `main`。
+- 進場條件 (使用者決定，2026-12-28)：`13` 的 PR 已合併進 feature branch，而且使用者在存放正式資料的手機上確認過含它的第一個 build，對應 `kmp-migration-governance`「Phases start only after their entry gate holds」的 Phase 5。此時 iOS 的畫面都已是共用 Store，TCA 共存期結束，共用的平台介面不再隨 Phase 4 變動。
 - 共用模組現況 (`02` 至 `13` 合併後)：
   - 模組：`:core-model`、`:domain`、`:capabilities` (平台能力介面與值型別，`10` 建立)、`:data`、`:migration` (只有 iOS target)、`:presentation`、`:bridge` (iOS 的 Swift Export 傘模組，同時是兩個平台的組裝根，有 iOS 與 Android target)；`:interop-probe` 只在 Debug。
   - 組裝根：`:bridge` commonMain 的 `sharedModules(configuration)` 回傳基礎、資料庫與畫面三個 Koin 模組；`capabilityModule()` 註冊建在平台能力之上的共用物件 (例如 `PreferencesRepository` 與 `AppEnvironmentEventBus`)，不在 `sharedModules` 裡，由每個平台自己加入。`startSharedKoin(configuration, platformModules)` 建立全域容器，`makeIsolatedKoin(configuration, platformModules)` 建立獨立容器。這些函式都是 `internal`，各平台經自己 source set 的入口呼叫；androidMain 的入口在本 change 實作 (見「組裝根改用 `:bridge` 的 `startSharedKoin`」)。
@@ -287,7 +287,7 @@
 - Google Play 內部測試軌。使用者建立 Play Console 的 App、啟用 Play App Signing，上傳金鑰存在本機 (`~/.gradle/gradle.properties` 指向 repo 外的 keystore)，不進 repo、CI 不簽章。
 - 版本：`versionName` 3.0.0 起 (Android 的第一版)，`versionCode` 每次上傳加 1；版號的修改放在該 change 的 PR 內，tag `android-v<versionName>-b<versionCode>`。
 - 收尾順序 (依 `13` 修改後的「Each phase closes in a fixed order」)：
-  1. 合併 `main` 的最新提交後開 PR (`kmp/phase-5-android` → `main`，含版號)，CI 通過後由使用者合併。
+  1. 併入 feature branch 的最新提交後開兩個 PR，目標都是 `features/kmp-3.0.0`：先 `kmp/phase-5-shared`，再 `kmp/phase-5-android` (含 Android 的版號)。各自審查、CI 通過並經使用者同意後合併；feature branch 合併回 `main` 之後才進行下一步。
   2. 從 `main` 建出 release，在模擬器做一次啟動冒煙測試，使用者確認後上傳內部測試軌並標 tag。本 change 上傳的是第一個內部測試 build，先把簽章與上傳流程走通。
   3. 使用者從內部測試軌安裝並在手機上確認。
   4. 在 `main` 切出的短命分支 archive，經自己的 PR 合併。第 2、3 步不通過時，在 `kmp/phase-5-fix-<m>` 修正、`versionCode` 加 1 重出 build，確認後才 archive。
@@ -331,8 +331,8 @@
 
 ## Migration Plan
 
-- 本 change 的共用改動在下一個排定的 iOS 版本才出貨，不進 `release/ios-3.0` 的 3.0.x 修正版；排定該版本的 change 負責出 build 與實機確認。
+- 本 change 的共用改動隨 iOS 3.0.0 的 430 出貨，由 `13` 的 5.11 負責出 build 與實機確認。
   - iOS 的行為只有兩處改變：有遺失照片的訂單可以存檔與合併並保留那一列，照片檢視對無法顯示的照片加上說明文字。移開資料庫的共用函式只換位置，行為不變；客戶名單強調區塊的名額改由共用模組提供，顯示不變。
   - 以 iOS 單元測試、snapshot 與受影響的 UI 測試類別 (`PhotoViewerUITests`、`MergeFlowUITests`；開工時以實際改到的畫面確認) 確認；安裝該 iOS build 前依 `kmp-migration-governance` 做 Finder 備份。
-- 合併後從 `main` 出第一個 Android 內部測試 build。
+- feature branch 合併回 `main` 之後，從 `main` 出第一個 Android 內部測試 build。
 - 回退：在 Play Console 停用該版本並在手機上解除安裝；共用模組的改動以 revert 該 PR 回退。
