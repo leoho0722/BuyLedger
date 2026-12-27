@@ -53,11 +53,17 @@ Every error that the backend produces SHALL be a JSON object `{"error": {"code":
 
 An error that the API gateway produces before the request reaches the backend, such as status 429 when a request limit is exceeded or status 404 for an unknown path, does not have this shape. The documentation SHALL therefore instruct clients to classify a failure by its status code first and to treat the body as optional.
 
-#### Scenario: The secret store denies access
+#### Scenario: The AI provider refuses the exchange
 
-- **GIVEN** the secret store answers a read with an access denied error that contains the resource name of the secret
+- **GIVEN** the AI provider answers the exchange of the backend with an error that contains the identifier of the federation rule
 - **WHEN** the app requests an AI credential
-- **THEN** the response has status 503 and the code `credential_unavailable`, and contains neither the resource name nor the text of the underlying error
+- **THEN** the response has status 503 and the code `credential_unavailable`, and contains neither the identifier nor the text of the underlying error
+
+#### Scenario: The cloud provider refuses the identity token
+
+- **GIVEN** the cloud provider denies the identity token with a message that contains the name of the role and the account identifier
+- **WHEN** the app requests an AI credential
+- **THEN** the response has status 503 and the code `credential_unavailable`, and contains neither the name of the role nor the account identifier
 
 ##### Example: error codes
 
@@ -71,12 +77,12 @@ An error that the API gateway produces before the request reaches the backend, s
 | 500 | `internal` | an unexpected failure |
 | 503 | `verification_unavailable` | the App Check public keys have never been loaded |
 | 503 | `rates_unavailable` | no exchange rates or currency list have been stored yet |
-| 503 | `credential_unavailable` | the provider key cannot be read |
+| 503 | `credential_unavailable` | no access token of the AI provider can be obtained |
 
 ---
 ### Requirement: Field names in JSON bodies are camelCase
 
-Every field name in a JSON request or response body of the backend SHALL be camelCase: a lowercase first letter, followed only by ASCII letters and digits. The keys inside `rates` are currency codes, which are data and not field names, and SHALL keep their uppercase spelling. An error code is a value, so this rule does not apply to it. The backend tests SHALL check the field names of every sample in `shared/backend-contract/`.
+Every field name in a JSON request or response body of the backend SHALL be camelCase: a lowercase first letter, followed only by ASCII letters and digits. The keys inside `rates` are currency codes, which are data and not field names, and SHALL keep their uppercase spelling. An error code is a value, so this rule does not apply to it, and neither does it apply to the value of `credentialType`. The backend tests SHALL check the field names of every sample in `shared/backend-contract/`.
 
 #### Scenario: A client sends or reads a body
 
@@ -91,7 +97,7 @@ Every field name in a JSON request or response body of the backend SHALL be came
 | response of `GET /v1/currencies` | `updatedAt`, `codes` |
 | response of `GET /v1/ai-models` | `providers`; in each provider `id`, `defaultModel`, `models`; in each model `id`, `name` |
 | request of `POST /v1/ai-credentials` | `provider`, `publicKey` |
-| response of `POST /v1/ai-credentials` | `provider`, `sealedKey`, `refreshAfter` |
+| response of `POST /v1/ai-credentials` | `provider`, `credentialType`, `sealedKey`, `expiresAfter` |
 | error | `error`; in it `code`, `message` |
 
 #### Scenario: A sample uses another spelling
@@ -141,11 +147,11 @@ For every route, `shared/backend-contract/` SHALL contain a sample of the respon
 ---
 ### Requirement: Backend logs carry only diagnostic fields
 
-The backend SHALL write one structured log entry per request that contains the request identifiers of the function runtime and of the gateway, the route, the status code, the duration, the platform of the app when its token was accepted and, for a failure, the error code. A failure of an upstream service SHALL additionally be logged with its category, and so SHALL a rejected token, so that a wrong list of App IDs can be told from a forged or expired token; the response SHALL NOT tell them apart. A failed reload of the token verification keys SHALL be logged even though the request is answered as an invalid token. A log entry SHALL NOT contain an App Check token, a public key sent by the app, a sealed or plain credential, a request or response body, an IP address, or a device identifier.
+The backend SHALL write one structured log entry per request that contains the request identifiers of the function runtime and of the gateway, the route, the status code, the duration, the platform of the app when its token was accepted and, for a failure, the error code. A failure of an upstream service SHALL additionally be logged with its category, and so SHALL a rejected token, so that a wrong list of App IDs can be told from a forged or expired token; the response SHALL NOT tell them apart. A failed reload of the token verification keys SHALL be logged even though the request is answered as an invalid token. A log entry SHALL NOT contain an App Check token, a public key sent by the app, a sealed or plain credential, an identity token of the cloud provider, an identifier of the federation rule or of the organization at the AI provider, a request or response body, an IP address, or a device identifier.
 
 #### Scenario: Inspecting the log of a credential request
 
-- **GIVEN** a request for an AI credential carries a known token and a known public key, and the provider key has a known value
+- **GIVEN** a request for an AI credential carries a known token and a known public key, and the identity token, the access token and the identifiers of the AI provider have known values
 - **WHEN** the request is handled
 - **THEN** the log contains one entry with the request identifier, the route `POST /v1/ai-credentials`, the status and the duration, and none of the known values appears in the log output
 
