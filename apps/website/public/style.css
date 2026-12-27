@@ -1,0 +1,370 @@
+/* 數值與 class 名稱取自 LeoKit 的 Web 版，只放這兩頁用到的部分
+   字級與內容寬度換算成 rem，才會跟著系統的文字大小縮放 */
+
+:root {
+  color-scheme: light dark;
+
+  --bg-canvas: #f5f6f8;
+  --bg-surface: #ffffff;
+  --bg-subtle: #eceef2;
+  --bg-inset: #e3e6eb;
+  --text-primary: #14171a;
+  --text-secondary: #4e555e;
+  --brand: #1e5fcc;
+  --text-link: var(--brand);
+  --border-subtle: #e4e7ec;
+  --border-strong: #aeb5bf;
+  --border-focus: var(--brand);
+
+  --font-display: -apple-system, "SF Pro Display", "Segoe UI Variable Display", Roboto, "PingFang TC", "Noto Sans TC", system-ui, sans-serif;
+  --font-sans: -apple-system, "SF Pro Text", "Segoe UI Variable Text", Roboto, "PingFang TC", "Noto Sans TC", system-ui, sans-serif;
+
+  --spacing-4: 4px;
+  --spacing-8: 8px;
+  --spacing-12: 12px;
+  --spacing-16: 16px;
+  --spacing-24: 24px;
+  --spacing-32: 32px;
+  --spacing-40: 40px;
+  --spacing-48: 48px;
+  --spacing-64: 64px;
+
+  --radius-6: 6px;
+  --radius-10: 10px;
+  --radius-14: 14px;
+
+  --control-h-md: 44px;
+  --control-h-lg: 52px;
+  --hairline: 1px;
+  --focus-ring-w: 2px;
+  --focus-ring-offset: 2px;
+  --opacity-pressed: 0.72;
+  --content-max: 45rem;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg-canvas: #0e1116;
+    --bg-surface: #161a20;
+    --bg-subtle: #232935;
+    --bg-inset: #0a0d11;
+    --text-primary: #ebeef2;
+    --text-secondary: #a6aeb9;
+    --brand: #5b9bff;
+    --border-subtle: #262c36;
+    --border-strong: #4a525e;
+  }
+}
+
+/* 增加對比時，分隔線與按鈕外框改用 LeoKit 的 border-control */
+@media (prefers-contrast: more) {
+  :root {
+    --border-subtle: #7e858f;
+    --border-strong: #7e858f;
+  }
+}
+
+@media (prefers-contrast: more) and (prefers-color-scheme: dark) {
+  :root {
+    --border-subtle: #737c88;
+    --border-strong: #737c88;
+  }
+}
+
+*,
+::before,
+::after {
+  box-sizing: border-box;
+}
+
+/* ---------- 字級 ---------- */
+
+body {
+  margin: 0;
+  background: var(--bg-canvas);
+  color: var(--text-primary);
+  font: 400 1rem/1.5 var(--font-sans);
+  overflow-wrap: break-word;
+}
+
+h1,
+h2 {
+  font-family: var(--font-display);
+  text-wrap: balance;
+}
+
+/* title-1 */
+h1 {
+  margin-block: 0 var(--spacing-4);
+  font-size: 1.75rem;
+  font-weight: 700;
+  line-height: 1.215;
+}
+
+/* title-2 */
+h2 {
+  margin-block: var(--spacing-32) var(--spacing-12);
+  font-size: 1.375rem;
+  font-weight: 600;
+  line-height: 1.275;
+}
+
+.headline {
+  font-size: 1rem;
+  font-weight: 600;
+  line-height: 1.375;
+}
+
+.footnote {
+  font-size: 0.8125rem;
+  line-height: 1.385;
+}
+
+.label {
+  font-size: 0.875rem;
+  font-weight: 600;
+  line-height: 1.15;
+}
+
+/* ---------- 內文 ---------- */
+
+main {
+  max-inline-size: var(--content-max);
+  margin-inline: auto;
+  padding: var(--spacing-32) var(--spacing-16) var(--spacing-64);
+}
+
+article + article {
+  margin-block-start: var(--spacing-48);
+  padding-block-start: var(--spacing-48);
+  border-block-start: var(--hairline) solid var(--border-subtle);
+}
+
+p {
+  margin-block: 0 var(--spacing-12);
+}
+
+p,
+li,
+td {
+  text-wrap: pretty;
+}
+
+ul {
+  margin-block: 0;
+  padding-inline-start: var(--spacing-24);
+}
+
+li + li {
+  margin-block-start: var(--spacing-8);
+}
+
+a {
+  color: var(--text-link);
+  text-underline-offset: 0.2em;
+}
+
+:focus-visible {
+  outline: var(--focus-ring-w) solid var(--border-focus);
+  outline-offset: var(--focus-ring-offset);
+}
+
+.date {
+  margin-block-end: var(--spacing-24);
+  color: var(--text-secondary);
+}
+
+/* ---------- AppBar ---------- */
+
+.lk-appbar {
+  background: var(--bg-surface);
+  border-block-end: var(--hairline) solid var(--border-subtle);
+}
+
+/* 底色滿版，內容與內文對齊；文字放大到放不下時換行，不截斷 */
+.lk-appbar__inner {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--spacing-4) var(--spacing-12);
+  max-inline-size: var(--content-max);
+  min-block-size: var(--control-h-lg);
+  margin-inline: auto;
+  padding: var(--spacing-4) var(--spacing-16);
+}
+
+.lk-appbar img {
+  border-radius: var(--radius-6);
+}
+
+.lk-appbar__actions {
+  display: flex;
+  gap: var(--spacing-8);
+  margin-inline: auto calc(var(--spacing-8) * -1);
+}
+
+/* ---------- Button ---------- */
+
+.lk-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-block-size: var(--control-h-md);
+  padding: var(--spacing-8) var(--spacing-16);
+  border-radius: var(--radius-10);
+  text-decoration: none;
+}
+
+.lk-btn--secondary {
+  background: var(--bg-surface);
+  border: var(--hairline) solid var(--border-strong);
+  color: var(--text-primary);
+}
+
+.lk-btn--secondary:hover {
+  background: var(--bg-subtle);
+}
+
+.lk-btn--secondary:active {
+  background: var(--bg-inset);
+}
+
+.lk-btn--plain {
+  min-inline-size: var(--control-h-md);
+  padding-inline: var(--spacing-8);
+  color: var(--brand);
+}
+
+.lk-btn--plain:hover {
+  background: var(--bg-subtle);
+}
+
+.lk-btn--plain:active {
+  opacity: var(--opacity-pressed);
+}
+
+/* ---------- Table ---------- */
+
+.lk-table-wrap {
+  container-type: inline-size;
+  margin-block: var(--spacing-16) var(--spacing-24);
+  overflow-x: auto;
+  background: var(--bg-surface);
+  border: var(--hairline) solid var(--border-subtle);
+  border-radius: var(--radius-14);
+}
+
+/* callout */
+.lk-table {
+  inline-size: 100%;
+  border-collapse: collapse;
+  font-size: 0.9375rem;
+  line-height: 1.467;
+}
+
+.lk-table caption,
+.lk-table th,
+.lk-table td {
+  padding: var(--spacing-12) var(--spacing-16);
+  text-align: start;
+  vertical-align: top;
+}
+
+.lk-table caption {
+  color: var(--text-secondary);
+}
+
+/* subhead */
+.lk-table thead th {
+  background: var(--bg-subtle);
+  color: var(--text-secondary);
+  font-size: 0.875rem;
+  font-weight: 500;
+  line-height: 1.43;
+  white-space: nowrap;
+}
+
+.lk-table tbody th {
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.lk-table tbody tr:not(:last-child) {
+  border-block-end: var(--hairline) solid var(--border-subtle);
+}
+
+/* 窄畫面不用表格，每筆改成上下排列；單位用 em，文字放大時也會提早切換 */
+@container (width < 32em) {
+  .lk-table,
+  .lk-table caption,
+  .lk-table tbody,
+  .lk-table tr,
+  .lk-table tbody th,
+  .lk-table td {
+    display: block;
+  }
+
+  .lk-table thead {
+    display: none;
+  }
+
+  .lk-table caption {
+    background: var(--bg-subtle);
+  }
+
+  .lk-table tbody tr {
+    padding: var(--spacing-12) var(--spacing-16);
+  }
+
+  .lk-table tbody th,
+  .lk-table td {
+    padding: 0;
+    white-space: normal;
+  }
+
+  .lk-table td {
+    margin-block-start: var(--spacing-4);
+  }
+
+  .lk-table td[data-label] {
+    color: var(--text-secondary);
+  }
+
+  .lk-table td[data-label]::before {
+    content: attr(data-label);
+  }
+}
+
+/* ---------- EmptyState ---------- */
+
+/* 中英文各一組，樣式相同，不分主次 */
+.lk-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--spacing-40);
+  padding-block: var(--spacing-48);
+  text-align: center;
+}
+
+.lk-empty section {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--spacing-16);
+}
+
+.lk-empty section + section {
+  inline-size: min(100%, 20rem);
+  padding-block-start: var(--spacing-40);
+  border-block-start: var(--hairline) solid var(--border-subtle);
+}
+
+/* title-2 */
+.lk-empty h1,
+.lk-empty h2 {
+  margin: 0;
+  font-size: 1.375rem;
+  font-weight: 600;
+  line-height: 1.275;
+}
