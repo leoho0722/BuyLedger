@@ -1,3 +1,7 @@
+## Purpose
+
+定義 iOS 與共用模組計算帳本資料集 checksum 的共同規則：正規化序列化的格式、每個實體的鍵、排序、跳脫、逐筆雜湊、控制總額與照片檔案的兩種檢查，讓匯入與切換之前能以同一個數字判斷兩邊的資料是否相同，不符時能指出是哪幾筆。不涵蓋比對不符時的處置 (見 `legacy-store-import`、`primary-store-switch`)，也不涵蓋資料庫結構 (見 `shared-ledger-database`)。
+
 ## RENAMED Requirements
 
 FROM: ### Requirement: Photo hashes are checked against files in a daily mode and recomputed in a verification mode

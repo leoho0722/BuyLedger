@@ -241,7 +241,7 @@ struct UnreadableStateFileTests {
     }
 
     // spectra-scenario: primary-store-switch / Continuing while only the shared database has orders
-    /// 驗證記不下「重建之前要先保留」時不改變任何檔案，維持同一個原因並說明沒有做成
+    /// 驗證狀態檔寫得出來、只有「重建之前要先保留」記不下時不改變任何檔案，維持同一個原因並說明沒有做成
     ///
     /// - Throws: 建立裝置、讀寫任何一個資料庫或刪除目錄失敗時丟出錯誤
     @Test
@@ -253,15 +253,19 @@ struct UnreadableStateFileTests {
         try replaceStateFileWithUnreadableOne(on: device)
         let filePaths = try device.filePaths()
         let reason = LaunchBlockReason.stateFileUnreadable(canRebuildFromLedger: false)
-        let launch = await device.launchNextDay()
-        let root = device.locations.rootDirectory
-        try MigrationStateStoreTestSupport.setPermissions(0o555, at: root)
+        var assembly = device.makeAssembly(at: MigrationTestDevice.nextDayTime)
+        assembly.makeStateStore = { directory, writerBuild in
+            MigrationStateStoreTestSupport.makeStoreFailingSequenceWrite(
+                in: directory,
+                writerBuild: writerBuild
+            )
+        }
+        let launch = await device.launch(assembly)
 
         // When
         _ = await launch.perform(.resolveBlock(.continueWithLocalData, reason: reason))
 
         // Then
-        try MigrationStateStoreTestSupport.setPermissions(0o755, at: root)
         guard case .blocked(let block) = launch.status.gate else {
             Issue.record("沒有記下要保留卻繼續了")
             return
@@ -269,6 +273,7 @@ struct UnreadableStateFileTests {
         #expect(block.reason == reason)
         #expect(block.hasFailedResolution)
         #expect(try device.filePaths() == filePaths)
+        #expect(try device.movedAsideDirectoryNames() == [])
         try await launch.terminate()
         try device.remove()
     }

@@ -1,3 +1,7 @@
+## Purpose
+
+定義跨平台共用帳本資料庫 `BuyLedger-shared.db` 的結構、照片檔案的存放與跨平台傳遞方式、遷移狀態表、Kotlin repository 的寫入語意、過期內容的處理，以及資料變更如何通知讀取端。不涵蓋舊 SwiftData 資料的匯入 (見 `legacy-store-import`)、寫入的先後順序 (見 `primary-store-switch`)，也不涵蓋資料集 checksum 的計算規則 (見 `ledger-dataset-checksum`)。
+
 ## MODIFIED Requirements
 
 ### Requirement: Migration state is kept in key-value tables that survive clearing the ledger
@@ -109,3 +113,61 @@ The shared database SHALL provide one change sequence that only increases and th
 
 - **WHEN** an import commits
 - **THEN** the change sequence increases, and a reader that reads afterwards receives the imported orders
+
+### Requirement: Order photos are stored once per content hash
+
+Each order photo SHALL be stored as one file in the photo directory named by the lowercase hexadecimal SHA-256 of its bytes, and the database SHALL store only the order, the position, the hash and the byte count. Photos SHALL enter and leave the shared module as file paths: a caller SHALL hand over a new photo as the path of a staging file in the photo directory, which the photo store SHALL hash as a stream and atomically move to the hash name, and photo reads SHALL return file paths with their hashes and byte counts. A path that does not lie directly in the staging directory SHALL be refused with a failure before any file or row changes. Placing files, the transaction that references them, deleting files that lost their last reference, and cleanup SHALL run in one critical section per database, so that they never interleave. A photo file SHALL be deleted only after the transaction that removed its last reference has committed and a fresh check inside the critical section finds no reference. The contents and the directory entry of a placed photo SHALL be flushed to the storage device before the transaction that references it commits, and every database connection SHALL be configured so that a commit returns only after its contents are flushed to the storage device, so that a power loss never restores a reference to a deleted file. A failure while checking references or deleting files after the commit SHALL NOT change the result of the write, and SHALL leave the file for cleanup. Cleanup SHALL run only when the caller requests it, SHALL NOT run as part of opening a database, so that the photos of an interrupted import remain available to the next one, and SHALL delete only unreferenced hash files older than seven days and staging files older than one day. When a file with the same hash name already exists, the photo store SHALL keep it if its size matches and SHALL replace it atomically with the staging file otherwise; when the caller requires verification, it SHALL also recompute the hash of the existing file and replace it on a difference. The photo store SHALL offer a restore operation that places a staging file under an expected hash only when the hash of the staging file equals the expected hash.
+
+#### Scenario: Two orders share a photo
+
+- **GIVEN** two orders that contain the same photo bytes
+- **WHEN** both orders are saved
+- **THEN** the photo directory contains one file for those bytes, and removing one order leaves the file in place while removing both deletes it
+
+#### Scenario: Interruption between the file and the rows
+
+- **GIVEN** a photo file was moved into place eight days ago but the transaction that references it failed
+- **WHEN** the database is opened again and cleanup is requested
+- **THEN** opening deletes nothing, and cleanup deletes the unreferenced file and any staging file older than one day, and no photo row refers to a missing file
+
+#### Scenario: A commit waits for the storage device
+
+- **GIVEN** a database opened with the iOS driver
+- **WHEN** the settings of the connection used by transactions and of the connection used by other reads are inspected
+- **THEN** both use write-ahead logging, full synchronization and full flushing to the storage device
+
+#### Scenario: A stored photo is handed over as a staging file
+
+- **GIVEN** an order with a stored photo
+- **WHEN** the path of that stored photo is handed over as the staging file of another order
+- **THEN** the write fails, no row changes, and the photo of the first order can still be read
+
+#### Scenario: Checking references fails after the commit
+
+- **GIVEN** an order whose photo is replaced and a reference check that fails after the commit
+- **WHEN** the write returns
+- **THEN** it reports success, the order refers to the new photo, and the replaced file is still in the directory
+
+#### Scenario: Cleanup does not race a write
+
+- **GIVEN** a write has moved its photo into place and has not yet committed its rows
+- **WHEN** cleanup is requested at the same moment
+- **THEN** cleanup waits for the write, and after both finish the photo file exists and is referenced
+
+#### Scenario: Another transaction reuses a photo that lost its last reference
+
+- **GIVEN** transaction T1 removes the last reference to hash `H` and transaction T2 saves an order with a staging file whose hash is `H`, or, when T2 runs first, an order that reuses hash `H`
+- **WHEN** both transactions finish in either order
+- **THEN** the file for `H` exists and is referenced by the order saved in T2
+
+#### Scenario: Restoring a missing photo file
+
+- **GIVEN** a photo row with hash `H` whose file is missing
+- **WHEN** a staging file whose hash is `H` is restored, and then a staging file with another hash is restored for `H`
+- **THEN** the first restore places the file and the photos of the order can be read again, and the second restore fails and leaves the file unchanged
+
+#### Scenario: A damaged file is replaced during a verified adoption
+
+- **GIVEN** a file named `H` whose bytes changed while its size stayed the same
+- **WHEN** a staging file whose hash is `H` is adopted with verification required
+- **THEN** the damaged file is replaced and the dataset checksum with the content check reports no corruption

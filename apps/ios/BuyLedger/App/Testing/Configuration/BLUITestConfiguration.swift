@@ -160,7 +160,7 @@ extension BLUITestConfiguration {
 
     /// 啟動前是否清除上一次啟動留下的遷移檔案
     ///
-    /// - Note: 留著已經切換的紀錄時不會再切換，也就不會中止
+    /// - Note: 留著已經切換的紀錄時不會再切換，也就不會中止，也不是第一次安裝
     var shouldRemoveMigrationFiles: Bool {
         switch persistenceMode {
         case .inMemory:
@@ -168,6 +168,7 @@ extension BLUITestConfiguration {
 
         case .persistent:
             shouldResetPersistentStore || migration == .notSwitched
+                || migration == .newInstallation
         }
     }
 

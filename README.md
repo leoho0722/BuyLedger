@@ -86,7 +86,7 @@ BuyLedger (repo)/
 | 3 | 改以共用資料庫為主 | `08-primary-store-switch` | `kmp/phase-3-primary-switch` | 2.8.0 |
 | 4 | 畫面狀態移到共用程式碼 | `09-shared-store-core-and-pilot`、`10-migrate-leaf-features`、`11-migrate-lookups-campaigns`、`12-migrate-orders-and-app-coordinator` | `kmp/phase-4-shared-presentation` | 3.0.0 |
 | 6 | 收尾與 App Store 上架 | `13-finalize-ios-3-0-0` | `kmp/phase-6-finalize` | 3.0.0 |
-| 5 | Android，在階段 6 完成後開始 | `14-android-app-foundation`、`15-android-feature-screens` | `kmp/phase-5-android` | 無 |
+| 5 | Android，可以先開發，等階段 6 完成後才合併 | `14-android-app-foundation`、`15-android-feature-screens` | `kmp/phase-5-android` | 無 |
 
 - **分支**：所有工作經 PR 進 `features/kmp-3.0.0`。每個階段一條分支，每個 change 完成後開一個 PR 合回；前一個 PR 還沒合併時，下一個 change 從它的分支接著開發，不停下來等。3.0.0 上架時才合回 `main`。`main` 在這段期間只收必要的修正，合併後以 PR 併進 `features/kmp-3.0.0`。合回之後從 build 的 tag 切出 `release/ios-3.0`，階段 5 的分支改從 `main` 切出、合回 `main`。
 - **build**：TestFlight build 只從 `features/kmp-3.0.0` 出，上傳後在該提交標 `ios-v<版號>-b<build>`。最後一個 build 標 tag 之後，feature branch 凍結到合回 `main` 為止；合回之後 iOS 3.0.x 的 build 只從 `release/ios-3.0` 出，不從 `main` 出，因為 `main` 會先收進 Android 階段對共用程式碼的改動。

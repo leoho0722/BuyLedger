@@ -650,7 +650,33 @@
 
 審查之外自己發現：阻擋畫面的次要按鈕也用系統的外框樣式。它在切出點就有，樣式和同意頁原本的按鈕相同，所以淺色的對比同樣不足；留給之後和其他還在用系統按鈕樣式的畫面一起改用 LeoKit 按鈕。
 
-封存時要注意：`spectra archive` 不更新既有規格的 Purpose。這個 change 的 `kmp-migration-governance`、`legacy-store-import`、`migration-diagnostics`、`primary-store-switch` 與 `shadow-dual-write` 封存後要手動同步並逐份比對。
+封存時要注意：`spectra archive` 不更新既有規格的 Purpose。這個 change 的 `kmp-migration-governance`、`ledger-dataset-checksum`、`legacy-store-import`、`migration-diagnostics`、`primary-store-switch`、`shadow-dual-write` 與 `shared-ledger-database` 封存後要手動同步並逐份比對。
+
+#### 修正的複查 (2026-12-27)
+
+沒有寫這些修正的 `opus-xhigh-reviewer` 兩位，分別看遷移與其餘部分。沒有發現會遺失資料的路徑，採用的發現都已修正，沒有採用的理由也成立；另有必修 1 項、建議 10 項。
+
+必修：`ui-test-launch-harness` 的「Deterministic data seeding by profile」仍寫帶 `-BLUITestMigration` 就把種子放進 SwiftData，和第一次安裝的啟動不放種子矛盾。已改寫並補上情境，「Test isolation between launches」也一起補上第一次安裝。
+
+採用的建議：
+
+| 發現 | 修正 |
+| --- | --- |
+| 「記不下要保留共用資料庫」的測試把整個目錄設成唯讀，狀態檔也寫不進去，拿掉新的檢查時測試仍會通過 | 只讓序號檔寫不進去，狀態檔照常寫入 |
+| 繼續之前的確認文字說會匯入舊資料，新的例外卻不會 | 補上「舊資料沒有訂單或讀不到時，會再請你選擇。」 |
+| 以檔案資料庫啟動第一次安裝時，會沿用上一次留下的遷移檔案 | 啟動前一律清除，和切換中止的啟動相同 |
+| `design.md` 沒寫不移開的例外、退役紀錄的優先順序寫反，Phase 5 的開工條件和治理規格不同 | 逐處改正，root `README.md` 一起改 |
+| 只有共用資料庫有訂單的情境沒寫要有匯入完成的紀錄；SwiftData 打不開時接到哪個畫面沒寫清楚 | 規格與 `apps/ios/README.md` 補上 |
+| 「決定路徑之後才開啟 SwiftData」沒有寫出先數訂單的例外 | 規格與規則檔補上 |
+| `legacy-store-import` 與 `shared-ledger-database` 還有「驗證模式」的說法 | 改寫這兩個需求，並更新 `ledger-dataset-checksum` 與 `shared-ledger-database` 的 Purpose |
+| 移開時寫進新資料庫的退役沒說明必須有效；`shared/CLAUDE.md` 只提到不開啟舊檔的移開 | 兩處都改正 |
+
+這次不改：
+
+| 發現 | 理由 |
+| --- | --- |
+| 記錄切換之後立刻中斷時，可能少記一筆「舊資料落後」的問題 | 只影響狀態頁的問題清單，資料截止的日期仍然正確；審查者也認為可以保留 |
+| 無卡付款的說明用「折抵」「補款」兩個簡稱 | 使用者看得懂，留到下次修改那段文字時一起調整 |
 
 ## 驗收 (2026-12-26)
 

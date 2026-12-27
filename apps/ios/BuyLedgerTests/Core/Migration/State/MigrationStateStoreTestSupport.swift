@@ -122,6 +122,29 @@ extension MigrationStateStoreTestSupport {
         )
     }
 
+    /// 建立序號檔寫不進去、狀態檔照常寫入的儲存
+    ///
+    /// - Parameters:
+    ///   - directory: 放狀態檔與序號檔的目錄
+    ///   - writerBuild: 目前 App 的組建版號
+    /// - Returns: 讀取過該目錄的儲存
+    static func makeStoreFailingSequenceWrite(
+        in directory: URL,
+        writerBuild: String
+    ) -> MigrationStateStore {
+        let sequenceFileURL = Self.sequenceFileURL(in: directory)
+        return MigrationStateStore(
+            directory: directory,
+            writerBuild: writerBuild,
+            writeFile: { data, url in
+                guard url != sequenceFileURL else {
+                    throw WriteFailure()
+                }
+                try data.write(to: url, options: .atomic)
+            }
+        )
+    }
+
     /// 建立指定的檔案或資料夾沒辦法存到儲存裝置、其他動作照常的儲存
     ///
     /// - Parameters:

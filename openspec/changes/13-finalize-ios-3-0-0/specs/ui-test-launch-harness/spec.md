@@ -64,6 +64,73 @@ The app SHALL enter UI test mode only when a dedicated launch argument is presen
 - **WHEN** the app is built in the release configuration
 - **THEN** the UI test harness symbols are absent from the product, and launching it with the UI test launch argument behaves the same as launching it without that argument
 
+### Requirement: Deterministic data seeding by profile
+
+The app SHALL accept a seed profile name as a launch argument and SHALL populate the ledger of the launch with the fixed data set that the profile declares: the shared database by default, and the SwiftData store of the UI test when `-BLUITestMigration` is `switched` or `notSwitched`. A launch that passes `newInstallation` SHALL ignore the seed profile, so that the device stays without data, and SHALL log a warning when the profile is not the empty one. A launch whose file-based UI test store already holds the data of a previous launch SHALL keep that data instead of seeding again. Every seeded date SHALL be derived from the injected reference time rather than from the system clock, so the same profile yields structurally identical data on any calendar day. An unknown or absent profile name SHALL be treated as the empty profile. Seeded master data names (order sources, categories, payment methods, reconciliation statuses, fee items) and the master data values that seeded orders reference, including the fee entry names on seeded orders and the fee item and payment method names in seeded order source configurations, SHALL be user data as a user would type it, and SHALL NOT be String Catalog keys.
+
+#### Scenario: Empty profile yields empty states
+
+- **WHEN** the app launches in UI test mode with the empty seed profile
+- **THEN** the overview screen shows its onboarding empty state and the orders list shows its no-matching-orders empty state
+
+#### Scenario: Populated profile yields content
+
+- **WHEN** the app launches in UI test mode with a populated seed profile
+- **THEN** the orders list shows exactly the number of orders the profile declares, and the overview screen shows content instead of the onboarding empty state
+
+#### Scenario: Populated profile seeds fee configuration
+
+- **WHEN** the app launches in UI test mode with a populated seed profile
+- **THEN** the fee item lookup contains fee items, at least one of them applied to new orders, and at least one seeded order source has a fee and accepts at least one payment method with its own fee, so that selecting that order source and payment method in the order editor brings in fees
+
+#### Scenario: Seeded dates follow the injected reference time
+
+- **WHEN** the app launches in UI test mode with a populated seed profile and a given reference time
+- **THEN** the order whose profile position is "today" is grouped under the relative today section, and the order whose profile position is "yesterday" is grouped under the relative yesterday section
+
+#### Scenario: Unknown profile falls back to empty
+
+- **WHEN** the app launches in UI test mode with a seed profile name that no profile declares
+- **THEN** the ledger is left empty, a warning is logged, and the app continues launching without crashing
+
+#### Scenario: A new installation ignores the profile
+
+- **WHEN** the app launches in UI test mode with a populated seed profile and `-BLUITestMigration newInstallation`
+- **THEN** no seed data is written, a warning is logged, and the screens show their empty states
+
+#### Scenario: Seeded master data names are user data
+
+- **GIVEN** any declared seed profile
+- **WHEN** the profile is seeded into an in-memory store
+- **THEN** no seeded master data name and no order source, category, payment method, reconciliation status or fee entry name referenced by a seeded order or an order source configuration has the dotted shape of a String Catalog key (three or four lowerCamelCase segments, the same format the String Catalog key test enforces)
+
+##### Example: payment method names seeded with master data
+
+| Seeded payment method name | Cardless | Bank transfer |
+| --- | --- | --- |
+| 信用卡 | no | no |
+| 銀行轉帳 | no | yes |
+| 無卡 | yes | no |
+| 貨到付款 | no | no |
+| LINE Pay | no | no |
+| Apple Pay | no | no |
+
+A value such as `orders.list.label.cashDelivery` in place of 貨到付款 violates this scenario.
+
+### Requirement: Test isolation between launches
+
+Each UI test mode launch SHALL start with the settings declared by its launch arguments and the default value of every other setting. A launch with an in-memory store SHALL also start from a ledger that holds only the seed. A launch with a file-based UI test store SHALL keep the ledger data of the previous launch unless the launch asks to reset the store, to abort the switch or to start as a new installation. The app SHALL NOT read or write the production SwiftData store in UI test mode.
+
+#### Scenario: Data created in one launch does not survive
+
+- **WHEN** a test creates an order in UI test mode with an in-memory store and the app is relaunched with the same launch arguments
+- **THEN** the orders list contains only the orders declared by the seed profile, and the created order is absent
+
+#### Scenario: Settings do not leak between launches
+
+- **WHEN** a test switches the app language to English and the app is relaunched without a language launch argument
+- **THEN** the app displays its default language
+
 ### Requirement: UI test seeds are written to the shared database
 
 A UI test launch without the `-BLUITestMigration` argument SHALL write its seed data directly to the shared database through a debug-only entry of the shared code, using seed definitions kept in shared code, and SHALL record the device as switched without opening SwiftData. A launch that passes `-BLUITestMigration` with `switched` or `notSwitched` SHALL seed SwiftData and run the import or switch that the argument names, and with `newInstallation` it SHALL write no seed data. For every seed profile, both ways SHALL produce the same content in the shared database.
@@ -85,7 +152,7 @@ A UI test launch without the `-BLUITestMigration` argument SHALL write its seed 
 
 ### Requirement: UI test launches isolate migration files and use the primary store of the build
 
-In UI test mode, the app SHALL place the shared database, the photo directory, the migration state file, the moved-aside directories and the cold backups in a migration directory owned by the UI test store, and SHALL NOT read or write the production locations of these files. An in-memory UI test store SHALL get a new migration directory on every launch, and resetting a file-based UI test store SHALL remove its migration directory. With an in-memory UI test store, the cold backup step SHALL be recorded as skipped.
+In UI test mode, the app SHALL place the shared database, the photo directory, the migration state file, the moved-aside directories and the cold backups in a migration directory owned by the UI test store, and SHALL NOT read or write the production locations of these files. An in-memory UI test store SHALL get a new migration directory on every launch, and resetting a file-based UI test store, or launching it with `notSwitched` or `newInstallation`, SHALL remove its migration directory. With an in-memory UI test store, the cold backup step SHALL be recorded as skipped.
 
 A UI test launch SHALL use the shared database as its primary store before the root screen appears, so that the app runs with the same primary store as the build under test. The launch argument `-BLUITestMigration` SHALL accept `switched`, which SHALL complete the import from the seeded SwiftData store, record the switch and record the legacy store as retired, `notSwitched`, which SHALL use a file-based UI test store and SHALL report no free space, so that the switch is aborted by the same check as on a device and the blocking screen appears, and `newInstallation`, which SHALL start without a SwiftData store, a shared database or a migration state, so that the launch takes the same path as the first launch after an installation. Without the argument, the launch SHALL seed the shared database directly as required by "UI test seeds are written to the shared database".
 

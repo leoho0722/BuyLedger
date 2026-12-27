@@ -316,6 +316,7 @@ struct BLUITestConfigurationTests {
         #expect(hasLegacyStore == expected)
     }
 
+    // spectra-scenario: ui-test-launch-harness / A new installation ignores the profile
     /// 驗證第一次安裝的啟動忽略種子，其他啟動使用指定的種子
     ///
     /// - Parameters:
@@ -416,7 +417,7 @@ struct BLUITestConfigurationTests {
         #expect(!configuration.shouldDamageSharedDatabase)
     }
 
-    /// 驗證只有沒有要求重設也沒有要求切換中止的重新啟動，才沿用上一次啟動留下的遷移檔案
+    /// 驗證沒有要求重設、切換中止或第一次安裝的重新啟動，才沿用上一次啟動留下的遷移檔案
     ///
     /// - Parameters:
     ///   - arguments: App 啟動參數
@@ -439,9 +440,23 @@ struct BLUITestConfigurationTests {
                 ],
                 true
             ),
+            (
+                [
+                    "-BLUITest", "-BLUITestPersistence", "persistent",
+                    "-BLUITestMigration", "newInstallation",
+                ],
+                true
+            ),
+            (
+                [
+                    "-BLUITest", "-BLUITestPersistence", "persistent",
+                    "-BLUITestMigration", "switched",
+                ],
+                false
+            ),
         ] as [([String], Bool)]
     )
-    func shouldRemoveMigrationFiles_各種啟動_只在沒有重設或中止時沿用(
+    func shouldRemoveMigrationFiles_各種啟動_只在沒有要求從頭開始時沿用(
         arguments: [String],
         isRemoved: Bool
     ) {

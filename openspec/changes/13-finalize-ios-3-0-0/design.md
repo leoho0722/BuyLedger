@@ -1,7 +1,7 @@
 ## Context
 
 - KMP 遷移第 13 個 change，Phase 6 唯一的 change。工作分支 `kmp/phase-6-finalize`，自 `features/kmp-3.0.0` 切出。
-- 進場條件 (`kmp-migration-governance`)：切換 (`08`) 之後至少兩個 TestFlight build、橫跨至少兩週、沒有回退；含最後一個 Phase 4 change 的 build (`12`，或之後的 `03-ios-backend-credentials`，兩者寫入帳本的方式相同) 走完一輪完整代購 (開團、接單、對帳，含照片與合併)，期間每天比對相同，不設天數 (使用者決定 (2026-12-22))；最後一個 build 安裝後做過 Finder 本機備份。Phase 5 在本 change archive 並合併後才開始 (使用者決定 (2026-12-22))。
+- 進場條件 (`kmp-migration-governance`)：切換 (`08`) 之後至少兩個 TestFlight build、橫跨至少兩週、沒有回退；含最後一個 Phase 4 change 的 build (`12`，或之後的 `03-ios-backend-credentials`，兩者寫入帳本的方式相同) 走完一輪完整代購 (開團、接單、對帳，含照片與合併)，期間每天比對相同，不設天數 (使用者決定 (2026-12-22))；最後一個 build 安裝後做過 Finder 本機備份。Phase 5 的 PR 在本 change archive 並合併後才能合併 (使用者決定 (2026-12-22))；開發可以先開始，見「分支銜接」。
 - 現況 (`09` 至 `12` 與 `03-ios-backend-credentials` 之後)：
   - iOS 所有畫面是 Kotlin Store + SwiftUI + LeoKit，導覽是每個視窗一份的 `AppCoordinator` 與各分頁的 Coordinator；啟動經 `:capabilities` 的 `AppLaunchPreparer` (iOS 實作在 `Core/Migration/`) 對應成啟動階段，舊資料狀態是平台中立的 `LegacyDataState`。
   - 寫入經 `09` 的 Kotlin 提交佇列 (`LedgerWriter`)。iOS 啟動時以 `attachWriteBack(_:)` 接上 Swift 的 `LedgerWriteBackHook`，由 `LedgerWriteCoordinator` 執行寫回並保存 `writeIntentSequence`、`secondaryAppliedSequence` 與 `unresolvedMismatchSequence`；排他區段只讀共用資料庫的快照，SwiftData 的讀取與對齊在區段之外。寫回掛勾不是 `IosPlatformBindings` 的成員。
@@ -120,7 +120,7 @@
 - 第 3 種只會出現在「從切換前的裝置備份還原」或「落地後再升級」的裝置；以 V19 測試 store 驗證。V16 至 V18 的 store 由既有的 `SchemaMigrationTests` 涵蓋開啟時的遷移，本 change 不另測。
 - 出口一，狀態檔存在但讀不出來：不進四種情況的判斷，也不改寫任何檔案。阻擋畫面提供「重試」與「以這台裝置上的資料繼續」。使用者確認繼續後，讀不出來的檔案改名保留，再依共用資料庫的紀錄決定：
   - 紀錄能確定主要來源，或記錄過有效的退役：以它重建狀態檔，已切換的裝置照常開啟共用資料庫，已退役的不會自動匯入。
-  - 不能確定而 `BuyLedger.store` 存在：確認文字先寫明舊資料可能不是最新，使用者確認後移開共用資料庫 (保留檔案)，再匯入 SwiftData。
+  - 不能確定而 `BuyLedger.store` 存在：確認文字先寫明舊資料可能不是最新，使用者確認後移開共用資料庫 (保留檔案)，再匯入 SwiftData。例外是共用資料庫有訂單，而 SwiftData 沒有訂單、打不開或讀不到筆數：它可能是唯一有訂單的一份，所以不移開，先記下之後重建要移開，再重建狀態檔重新判斷；記不下時不改變任何檔案。
   - 兩者都沒有：當成狀態檔遺失，照新安裝處理。
   - 新的狀態檔先寫在保留用的檔名，再和原檔一次互換；任何一步失敗都維持原檔，下次啟動仍看到同一個畫面。
   - 理由：`09` 的「以這台裝置上的資料繼續」會移開共用資料庫並從 SwiftData 匯入，因為當時 SwiftData 由寫回保持最新；停止寫回之後照做，會以凍結的舊資料取代目前的帳本。
@@ -137,7 +137,7 @@
 
 - 適用：遷移狀態記錄共用資料庫為主要來源，但它不在、打不開、`quick_check` 不是 ok、沒有完成標記，或連續三次在開啟它時中斷。失敗畫面提供重試 (再開啟一次) 與移開，使用者確認「移開」後依序執行：
   1. 決定目標目錄名 `BuyLedger-shared-retired-<UTC 時間>`，在一次原子寫入內把狀態檔改成不再以共用資料庫為主要來源，並寫入 `pendingMoveAside` (`06`)。其他欄位不變，含退役標記；不寫 `landedAt`，寫了會讓退役標記失效，下次啟動就會自動匯入舊資料。
-  2. 再以 `06` 的 `LedgerReset.moveAside` 把整個 `BuyLedger-shared/` (含 `OrderPhotos/`) 改名，在原位置建立新的空資料庫、複製統計與 `MigrationIssue`，最後清掉 `pendingMoveAside`。退役的三個鍵一起複製 (舊資料庫不在或讀不出來時，由狀態檔寫進新資料庫)；三種完成標記、匯入內容與主要來源的鍵都不複製 (`06` 已排除匯入完成標記，本 change 加上 `legacyStoreAbsent` 與 `startedEmptyAt`)。原因是連續三次中斷時改用 `09` 不讀舊檔的移開方式：只改名並建立新的資料庫，記下 `MIGRATION_META_LOST`，退役的三個鍵改由狀態檔寫進新資料庫。
+  2. 再以 `06` 的 `LedgerReset.moveAside` 把整個 `BuyLedger-shared/` (含 `OrderPhotos/`) 改名，在原位置建立新的空資料庫、複製統計與 `MigrationIssue`，最後清掉 `pendingMoveAside`。退役的三個鍵以狀態檔中有效的退役為準寫進新資料庫，狀態檔沒有時才沿用舊資料庫的紀錄；三種完成標記、匯入內容與主要來源的鍵都不複製 (`06` 已排除匯入完成標記，本 change 加上 `legacyStoreAbsent` 與 `startedEmptyAt`)。原因是連續三次中斷時改用 `09` 不讀舊檔的移開方式：只改名並建立新的資料庫，記下 `MIGRATION_META_LOST`，退役的三個鍵改由狀態檔寫進新資料庫。
   3. 在同一次啟動重新判斷：有有效退役標記的裝置進第 4 種 (復原畫面)；沒有退役標記也沒有 `BuyLedger.store` 的新安裝進第 2 種，以空白帳本開始，不顯示復原畫面；還沒退役而有 `BuyLedger.store` 的裝置進第 3 種，匯入並切換。
 - 狀態檔寫不進去時，移開沒有開始，檔案都不變，維持原本的畫面。
 - 為什麼先寫狀態檔：先搬檔時，兩步之間行程結束會留下「狀態為 `shared` 加上一個新的空資料庫」，和正常的主要來源分不開；裝回 2.7.0 時落地會以空資料庫為準清掉 SwiftData。先寫狀態檔時，中斷只會留下「狀態不是 `shared`、`pendingMoveAside` 有值」。
@@ -283,7 +283,7 @@
   - 上架後的 3.0.x 修正走同一條路。每次修正上架後，`release/ios-3.0` 以 PR 合併回 `main`。
   - 上傳腳本接受 `features/kmp-3.0.0` 與 `release/ios-3.0` 兩個分支；改腳本的提交要在最後一個 build 之前合併，`release/ios-3.0` 才會帶著它。
   - `14`、`15` 的共用改動等下一個排定的 iOS 版本才出貨，那個版本的 change 決定出版分支並修改腳本與治理規格。
-- 分支銜接：Phase 5 在本 change archive 之後才開始，`kmp/phase-5-android` 一律從 `main` 切出，PR 目標是 `main`。
+- 分支銜接：feature branch 合併回 `main` 之前，`kmp/phase-5-android` 從 `kmp/phase-6-finalize` 的最新提交切出，先開發、測試與審查，等本 change archive 並合併後才合併；合併回 `main` 之後改從 `main` 切出，PR 目標是 `main`。
 - 收尾時清掉已刪除的 feature branch：`ci.yml` 與 `backend-deploy.yml` 移除 `features/kmp-3.0.0`，使用者在 GitHub 的 `backend-production` 環境移除同名的分支限制。之後正式環境只接受 `main`。
 - root `CLAUDE.md` 的「遷移期間功能開發只進 feature branch」硬規則在合併回 `main` 後移除；`.claude/rules/ios-data-layer.md` 的「遷移期間不新增 SwiftData 版本」保留 (SwiftData 仍是升級匯入的來源)。
 - 決策來源：出版分支、`ios-v3.0.0` 的時點是使用者決定 (2026-12-22)；收尾順序、凍結、退件流程與送審前逐項核對發放憑證的前提由主對話代選，依架構審查建議。未採用「合併前就標 `ios-v3.0.0`」：之後發現問題或退件時得移動 tag。
@@ -318,7 +318,7 @@
 - [停止寫回的 build 寫出 2.7.0 或前一個 3.0.0 build 讀不懂的狀態] → 出 build 前以凍結的 2.7.0 (build 425 以後的 tag) 與 `03-ios-backend-credentials` 的 build 在模擬器演練一次回退與再升級。從空白開始的帳本不能換回，見「Migration Plan」的回退。
 - [SwiftData 每次開啟都讓 App 閃退時沒有出口] → 連續中斷的次數只涵蓋共用資料庫；讀不出來而會回報錯誤的有出口。只有還沒切換或正在重新匯入的裝置會開啟 SwiftData，發生時資料仍留在裝置上，需要 App 更新。
 - [匯入連續失敗，或匯入後兩邊始終不同時只能重試] → 畫面說明資料仍保留在這台裝置上；可能要等 App 更新才能解決。
-- [審查退件讓收尾停在中途] → `release/ios-3.0` 讓修正不受 `main` 影響；Phase 5 要等 archive，審查期間不開工。
+- [審查退件讓收尾停在中途] → `release/ios-3.0` 讓修正不受 `main` 影響；Phase 5 的 PR 要等 archive，審查期間只在自己的分支開發。
 - [新安裝的判斷誤把「store 檔暫時讀不到」當成沒有舊資料] → 只以檔案是否存在判斷 (不以開啟是否成功判斷)；檔案存在但開不了照舊走 `06` 的前提檢查與失敗畫面。
 - [`original-` 冷備份與移開目錄持續佔用空間] → 單一使用者、資料量小；移除 SwiftData 的 change 一併處理。
 - [上架後，能控制裝置的陌生人可以取出發放的憑證] → 使用者已知情並決定接受 (`01-backend-service`)；憑證最多 1 小時就失效，損失由正式工作區的花費上限封住，懷疑有人持續取得時暫停發放，不必出新版。
