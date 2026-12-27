@@ -59,7 +59,7 @@ A precondition that only requires an earlier change to be merged SHALL count as 
 
 - **GIVEN** the pull request of `13-finalize-ios-3-0-0` is open and its checks have passed
 - **WHEN** the Android foundation change is ready to start
-- **THEN** it waits, because the entry gate of Phase 5 requires that change to be merged
+- **THEN** it starts on `kmp/phase-5-android`, created from the tip of `kmp/phase-6-finalize`, and its own pull request does not merge before the entry gate of Phase 5 holds
 
 #### Scenario: A change is developed ahead of its gate
 
@@ -497,15 +497,17 @@ code:
 
 A migration phase SHALL start when the pull request of the change that opens it merges into the feature branch, and that pull request SHALL NOT merge until the entry gate of the phase holds. The change that opens the phase SHALL verify the gate and record the evidence before that merge.
 
-The changes of Phases 3 and 4 MAY be implemented, tested and reviewed on their own branches before the gate of their phase holds. Until it holds, their pull requests SHALL NOT merge into the feature branch, and no build that contains them SHALL be uploaded to TestFlight or installed on a device that holds the user's records. When the use of an installed build finds a problem in an earlier change, the fix SHALL be merged into every branch that was created on top of that change, and the tests that the fix affects SHALL pass again on each of them before its pull request merges. When the fix changes a requirement that the delta spec of a later change also contains, including a parked change, that copy SHALL be updated before the later change merges, because archiving it would restore the earlier text. When the fix produces a new build of the rollback target, a later change SHALL repeat its rollback rehearsal with the tag of that build before it merges.
+The changes of Phase 3 and of every later phase MAY be implemented, tested and reviewed on their own branches before the gate of their phase holds, and such a branch is created from the tip of the branch of the change it follows. Until the gate holds, their pull requests SHALL NOT merge into the feature branch, and no build that contains them SHALL be uploaded to TestFlight or installed on a device that holds the user's records. When the use of an installed build finds a problem in an earlier change, the fix SHALL be merged into every branch that was created on top of that change, and the tests that the fix affects SHALL pass again on each of them before its pull request merges. When the fix changes a requirement that the delta spec of a later change also contains, including a parked change, that copy SHALL be updated before the later change merges, because archiving it would restore the earlier text. When the fix produces a new build of the rollback target, a later change SHALL repeat its rollback rehearsal with the tag of that build before it merges.
 
-The changes of every other phase SHALL NOT start their implementation until the gate of their phase holds, and the change that opens such a phase SHALL verify the gate in its first task. The gates are:
+An Android change that is developed ahead SHALL NOT change the behaviour of the iOS app, and before its pull request opens its branch SHALL merge the base branch that then contains the finished Phase 6 change, adopt every change that the merge brings to the shared interfaces, and pass its tests again.
+
+The changes of Phase 2 SHALL NOT start their implementation until the gate of their phase holds, and the change that opens it SHALL verify the gate in its first task. The gates are:
 
 - Phase 2 starts after the Phase 1 build has been used without a rollback and the interoperability findings of the Swift Export spike are recorded.
 - Phase 3 starts after the shadow-phase build, on the device that holds the user's records, has completed one full purchasing cycle (open a campaign, take orders, reconcile) that includes adding and replacing an order photo, editing an order, changing the status of an order, merging orders and deleting an order; a comparison that ran after the last of these operations reported that both databases are equal; and every verification run reported zero mismatches or every mismatch has a recorded cause and fix. No minimum number of days applies.
-- Phase 4 starts after the Phase 3 build has been used for at least two weeks without a rollback; the Swift Export spike findings cover exceptions, cancellation, `suspend` members implemented in Swift, sink callbacks, `StateFlow` export, the transfer of binary content, and the use from Swift of interfaces and types that another shared module than the bridge declares; the formula reconciliation, which computes the device's own data with both the Swift and the Kotlin formulas, has reported zero mismatches; and the LeoKit release that Phase 4 adopts is published with the dark appearance and Dynamic Type support the plan requires.
+- Phase 4 starts after the Phase 3 build, on the device that holds the user's records, has been used without a rollback and has completed the purchasing cycle that the gate of Phase 3 describes, including every operation it lists; a comparison that ran after the last of these operations reported that both databases are equal; every verification run reported zero mismatches or every mismatch has a recorded cause and fix; the Swift Export spike findings cover exceptions, cancellation, `suspend` members implemented in Swift, sink callbacks, `StateFlow` export, the transfer of binary content, and the use from Swift of interfaces and types that another shared module than the bridge declares; the formula reconciliation, which computes the device's own data with both the Swift and the Kotlin formulas, has reported zero mismatches; and the LeoKit release that Phase 4 adopts is published with the dark appearance and Dynamic Type support the plan requires. No minimum number of days applies.
 - Phase 6 starts after at least two TestFlight builds spanning at least two weeks since the primary-store switch required no rollback; the build that contains the last Phase 4 change has completed one full purchasing cycle (open a campaign, take orders, reconcile) that includes order photos and an order merge, with every daily comparison during that cycle reporting no mismatch, and no minimum number of days applies to that build; and a device backup was made after the last of these builds was installed.
-- Phase 5 starts after the Phase 6 change `13-finalize-ios-3-0-0` has merged and been archived, so that the shared interfaces Android binds no longer change while TCA and shared stores coexist; Phase 5 does not gate Phase 6.
+- Phase 5 starts after the Phase 6 change `13-finalize-ios-3-0-0` has merged and been archived, so that the shared interfaces Android binds no longer change; Phase 5 does not gate Phase 6.
 
 A change whose design depends on an interoperability finding SHALL, in its first task, compare that finding with its design and SHALL be updated through an ingest before implementation when they disagree.
 
@@ -521,6 +523,12 @@ A change whose design depends on an interoperability finding SHALL, in its first
 - **WHEN** the comparison after the last operation reports that both databases are equal and no earlier run reported a mismatch
 - **THEN** the gate of Phase 3 is recorded as met with the reported statistics, without waiting for more days
 
+#### Scenario: The primary-store build covers every listed operation within a few days
+
+- **GIVEN** the Phase 3 build completed a purchasing cycle with every listed operation in four days without a rollback, and the other conditions of the Phase 4 gate hold
+- **WHEN** the comparison after the last operation reports that both databases are equal and no run on that build reported a mismatch
+- **THEN** the gate of Phase 4 is recorded as met with the reported statistics, without waiting for more days
+
 #### Scenario: The shadow phase finds a problem while a later change is in development
 
 - **GIVEN** `08-primary-store-switch` is being developed on a branch created from the branch of `07-shadow-dual-write`
@@ -529,8 +537,9 @@ A change whose design depends on an interoperability finding SHALL, in its first
 
 #### Scenario: Starting Android before the iOS release change
 
-- **WHEN** the Android foundation change is about to start while `13-finalize-ios-3-0-0` is still open
-- **THEN** the first task records the Phase 5 gate as unmet and the change does not proceed
+- **GIVEN** `13-finalize-ios-3-0-0` is still open
+- **WHEN** the Android foundation change is implemented on its own branch
+- **THEN** the Phase 5 gate is recorded as unmet, no pull request of the change merges, and its branch adopts the shared interfaces of the finished `13-finalize-ios-3-0-0` before that pull request opens
 
 #### Scenario: A finding contradicts a later design
 
@@ -938,121 +947,24 @@ code:
 
 The change that closes a phase with a build SHALL proceed in this order: its pull request carries the implementation together with the version and build number change; the pull request merges into the feature branch; the build is archived from the feature branch and tagged; the user confirms the build on the device that holds the production data; only then is the change archived, on a short-lived branch from the feature branch merged through its own pull request. A fix to a build that has already shipped SHALL be made on a branch named `kmp/phase-<n>-fix-<m>` created from the feature branch, and SHALL increment only the build number.
 
+Consecutive changes of one phase MAY share one build and be confirmed on the device together. The design of each of these changes SHALL name the change whose build they share, which is the last of them, and the shared build SHALL follow these rules:
+
+- The first of their pull requests SHALL merge only when every one of them has met all its merge conditions except the merge of the previous one, so that they merge one after another and the feature branch can produce a fix of the build in use until then. Only the pull request of the last change carries the version and build number change.
+- From the first of these merges until the last one, no build SHALL be uploaded from the feature branch and no other pull request SHALL merge into it. After the first merge, a problem of the build in use is fixed in the shared build, or the device returns to the rollback target.
+- The confirmation of the shared build SHALL cover what each of these changes asks to be confirmed on the device, and the result SHALL be recorded for each of them.
+- After the confirmation, the changes SHALL be archived in the order in which they merged. One pull request MAY carry these archives.
+
 #### Scenario: The device check of a phase build fails
 
 - **GIVEN** the Phase 2 build has been uploaded and tagged, and the change that closes Phase 2 is not yet archived
 - **WHEN** the user reports a problem on the device
 - **THEN** the fix is made on `kmp/phase-2-fix-1`, the next build keeps version 2.7.0 with a higher build number, and the change is archived only after the fixed build is confirmed
 
+#### Scenario: Several changes of a phase share one build
 
-<!-- @trace
-source: 01-kmp-migration-baseline
-updated: 2026-12-23
-code:
-  - CLAUDE.md
-  - README.md
-  - apps/ios/BuyLedger/Core/Domain/CampaignSummary.swift
-  - apps/ios/BuyLedger/Core/Domain/CustomerTier.swift
-  - apps/ios/BuyLedger/Core/Domain/FeeRounding.swift
-  - apps/ios/BuyLedger/Core/Domain/FxRateSnapshot.swift
-  - apps/ios/BuyLedger/Core/Domain/LedgerOrder.swift
-  - apps/ios/BuyLedger/Core/Domain/LedgerReadOrder.swift
-  - apps/ios/BuyLedger/Core/Domain/LookupNameOrdering.swift
-  - apps/ios/BuyLedger/Core/Domain/OrderFeeEntry.swift
-  - apps/ios/BuyLedger/Core/Domain/OrderSummary.swift
-  - apps/ios/BuyLedger/Core/Extensions/Decimal+Extensions.swift
-  - apps/ios/BuyLedger/Core/Networking/ExchangeRate/ExchangeRateLatestResponse.swift
-  - apps/ios/BuyLedger/Features/Campaigns/Data/CampaignService.swift
-  - apps/ios/BuyLedger/Features/Campaigns/Presentation/CampaignWrites/CampaignWritesFeature.swift
-  - apps/ios/BuyLedger/Features/Customers/Presentation/Root/CustomerRow.swift
-  - apps/ios/BuyLedger/Features/Dashboard/Domain/DashboardStats.swift
-  - apps/ios/BuyLedger/Features/Dashboard/Presentation/Formatting/GoalProgressFormatStyle.swift
-  - apps/ios/BuyLedger/Features/Dashboard/Presentation/Root/Views/DashboardHeroCard.swift
-  - apps/ios/BuyLedger/Features/FX/Presentation/Root/FxFeature.swift
-  - apps/ios/BuyLedger/Features/Insights/Domain/CampaignProfitRank.swift
-  - apps/ios/BuyLedger/Features/Insights/Domain/InsightsStats.swift
-  - apps/ios/BuyLedger/Features/Lookups/Presentation/FeeItemEditForm/FeeItemEditFormFeature.swift
-  - apps/ios/BuyLedger/Features/Lookups/Presentation/OrderSourceEditForm/AcceptedPaymentMethodDraft.swift
-  - apps/ios/BuyLedger/Features/Lookups/Presentation/OrderSourceEditForm/OrderSourceEditFormFeature.swift
-  - apps/ios/BuyLedger/Features/Orders/Data/OrderService.swift
-  - apps/ios/BuyLedger/Features/Orders/Presentation/OrderList/Queries/OrderDateSection.swift
-  - apps/ios/BuyLedger/Features/Quote/Presentation/QuoteRate/QuoteRateFeature.swift
-  - apps/ios/BuyLedger/Features/Quote/Presentation/Root/QuoteFeature.swift
-  - apps/ios/BuyLedgerTests/Core/Currency/ExchangeRateServiceTests.swift
-  - apps/ios/BuyLedgerTests/Core/Domain/CampaignSummaryTests.swift
-  - apps/ios/BuyLedgerTests/Core/Domain/FxRateSnapshotTests.swift
-  - apps/ios/BuyLedgerTests/Core/Domain/LedgerOrderMergeTests.swift
-  - apps/ios/BuyLedgerTests/Core/Domain/OrderCalculationTests.swift
-  - apps/ios/BuyLedgerTests/Core/Domain/OrderFeeEntryAmountTests.swift
-  - apps/ios/BuyLedgerTests/Core/Persistence/SchemaMigrationTests.swift
-  - apps/ios/BuyLedgerTests/Features/Campaigns/CampaignServiceTests.swift
-  - apps/ios/BuyLedgerTests/Features/Campaigns/CampaignWritesFeatureSaveTests.swift
-  - apps/ios/BuyLedgerTests/Features/Customers/CustomerRowTests.swift
-  - apps/ios/BuyLedgerTests/Features/Customers/CustomersFeatureTests.swift
-  - apps/ios/BuyLedgerTests/Features/Dashboard/DashboardStatsComparisonTests.swift
-  - apps/ios/BuyLedgerTests/Features/Dashboard/DashboardStatsProgressTests.swift
-  - apps/ios/BuyLedgerTests/Features/Dashboard/GoalProgressFormatStyleTests.swift
-  - apps/ios/BuyLedgerTests/Features/FX/FxFeatureTests.swift
-  - apps/ios/BuyLedgerTests/Features/Insights/InsightsStatsBreakdownTests.swift
-  - apps/ios/BuyLedgerTests/Features/Insights/InsightsStatsTests.swift
-  - apps/ios/BuyLedgerTests/Features/Lookups/FeeItemEditFormFeatureTests.swift
-  - apps/ios/BuyLedgerTests/Features/Lookups/OrderSourceEditFormFeatureTests.swift
-  - apps/ios/BuyLedgerTests/Features/Lookups/OrderSourceManagementFeatureTests.swift
-  - apps/ios/BuyLedgerTests/Features/Orders/OrderDateSectionTests.swift
-  - apps/ios/BuyLedgerTests/Features/Orders/OrderServiceReadsTests.swift
-  - apps/ios/BuyLedgerTests/Features/Quote/QuoteFeaturePricingTests.swift
-  - apps/ios/BuyLedgerTests/Guards/LegacyStoreAuditScriptTests.swift
-  - apps/ios/BuyLedgerTests/Parity/CanonicalDecimal.swift
-  - apps/ios/BuyLedgerTests/Parity/CanonicalDecimalError.swift
-  - apps/ios/BuyLedgerTests/Parity/CanonicalDecimalTests.swift
-  - apps/ios/BuyLedgerTests/Parity/EpochMilliseconds.swift
-  - apps/ios/BuyLedgerTests/Parity/EpochMillisecondsTests.swift
-  - apps/ios/BuyLedgerTests/Parity/ExplicitNull.swift
-  - apps/ios/BuyLedgerTests/Parity/ParityCampaign.swift
-  - apps/ios/BuyLedgerTests/Parity/ParityCase.swift
-  - apps/ios/BuyLedgerTests/Parity/ParityDatedInput.swift
-  - apps/ios/BuyLedgerTests/Parity/ParityDatedInputProtocol.swift
-  - apps/ios/BuyLedgerTests/Parity/ParityFeeEntry.swift
-  - apps/ios/BuyLedgerTests/Parity/ParityFixture.swift
-  - apps/ios/BuyLedgerTests/Parity/ParityFixtureError.swift
-  - apps/ios/BuyLedgerTests/Parity/ParityFixtureLibrary.swift
-  - apps/ios/BuyLedgerTests/Parity/ParityFixtureLibraryTests.swift
-  - apps/ios/BuyLedgerTests/Parity/ParityFixtureTests.swift
-  - apps/ios/BuyLedgerTests/Parity/ParityInputRules.swift
-  - apps/ios/BuyLedgerTests/Parity/ParityInputRulesTests.swift
-  - apps/ios/BuyLedgerTests/Parity/ParityJSON.swift
-  - apps/ios/BuyLedgerTests/Parity/ParityJSONTests.swift
-  - apps/ios/BuyLedgerTests/Parity/ParityOrder.swift
-  - apps/ios/BuyLedgerTests/Parity/ParityOrderTests.swift
-  - apps/ios/BuyLedgerTests/Parity/ParitySubject.swift
-  - apps/ios/BuyLedgerTests/Parity/ParitySubjectProtocol.swift
-  - apps/ios/BuyLedgerTests/Parity/Subjects/CampaignAutoCloseParity.swift
-  - apps/ios/BuyLedgerTests/Parity/Subjects/CampaignSummaryParity.swift
-  - apps/ios/BuyLedgerTests/Parity/Subjects/CustomerRowsParity.swift
-  - apps/ios/BuyLedgerTests/Parity/Subjects/DashboardStatsParity.swift
-  - apps/ios/BuyLedgerTests/Parity/Subjects/DecimalArithmeticParity.swift
-  - apps/ios/BuyLedgerTests/Parity/Subjects/FeeEntryResolutionParity.swift
-  - apps/ios/BuyLedgerTests/Parity/Subjects/InsightsStatsParity.swift
-  - apps/ios/BuyLedgerTests/Parity/Subjects/OrderSummaryParity.swift
-  - apps/ios/BuyLedgerTests/Parity/Subjects/QuotePricingParity.swift
-  - apps/ios/BuyLedgerTests/Parity/Subjects/RevenueAttributionParity.swift
-  - apps/ios/BuyLedgerUITests/Tests/More/FeeItemEditUITests.swift
-  - apps/ios/CLAUDE.md
-  - apps/ios/README.md
-  - apps/ios/scripts/legacy-store-audit.sh
-  - apps/ios/scripts/upload-testflight.sh
-  - shared/fixtures/parity/README.md
-  - shared/fixtures/parity/campaign-auto-close.json
-  - shared/fixtures/parity/campaign-summary.json
-  - shared/fixtures/parity/customer-rows.json
-  - shared/fixtures/parity/dashboard-stats.json
-  - shared/fixtures/parity/decimal-arithmetic.json
-  - shared/fixtures/parity/fee-entry-resolution.json
-  - shared/fixtures/parity/insights-stats.json
-  - shared/fixtures/parity/order-summary.json
-  - shared/fixtures/parity/quote-pricing.json
-  - shared/fixtures/parity/revenue-attribution.json
--->
+- **GIVEN** `09-shared-store-core-and-pilot` to `12-migrate-orders-and-app-coordinator` share the build of the last one, and the pull request of `12-migrate-orders-and-app-coordinator` still waits for a check
+- **WHEN** the pull request of `09-shared-store-core-and-pilot` meets every merge condition of its own
+- **THEN** it does not merge yet; once the pull requests of all four changes only wait for the previous one, they merge in order, one build is uploaded from the feature branch, and the four changes are archived in order after the user has confirmed that build for each of them
 
 ---
 ### Requirement: Every pull request of a phase branch is reviewed independently before it opens
@@ -1193,7 +1105,7 @@ A pull request into `features/kmp-3.0.0` that the agent carrying out the migrati
 - The entry gate of the phase to which the change belongs holds, and so does every installation, observation period and user confirmation that "Migration work flows through one feature branch and per-phase branches" requires before the merge; the evidence is recorded.
 - The feature branch accepts merges. It does not while the release steps of a change have frozen it.
 
-It SHALL be merged with a merge commit and only at the commit for which these conditions were checked. The pull request of a change whose behavior a later change of the same phase completes SHALL stay open until the pull request of that later change meets every condition except that the earlier one has merged. Both SHALL then merge in order, so that a fix can still ship from the feature branch in the meantime. Any other pull request SHALL NOT be merged without the user.
+It SHALL be merged with a merge commit and only at the commit for which these conditions were checked. The pull request of a change whose behavior a later change of the same phase completes SHALL stay open until the pull request of that later change meets every condition except that the earlier one has merged. The pull requests of consecutive changes that share one build, as "Each phase closes in a fixed order" allows, SHALL likewise stay open until every one of them meets every condition except that the previous one has merged. In both cases they SHALL then merge in order, so that a fix can still ship from the feature branch in the meantime. Any other pull request SHALL NOT be merged without the user.
 
 Every decision made on the user's behalf during a change SHALL be recorded in `decisions.md` of that change when it is made, with the item, the decision, the reason, the alternatives that were considered together with whether a better approach exists and why it was not taken, and the evidence that the result works. The final report of the change SHALL point to that file.
 

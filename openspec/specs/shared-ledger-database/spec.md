@@ -2,7 +2,7 @@
 
 ## Purpose
 
-定義跨平台共用帳本資料庫 `BuyLedger-shared.db` 的結構、照片檔案的存放與跨平台傳遞方式、遷移狀態表，以及 Kotlin repository 必須與 iOS 現行 Service 一致的寫入語意。不涵蓋舊 SwiftData 資料的匯入 (見 `legacy-store-import`)，也不涵蓋資料集 checksum 的計算規則 (見 `ledger-dataset-checksum`)。
+定義跨平台共用帳本資料庫 `BuyLedger-shared.db` 的結構、照片檔案的存放與跨平台傳遞方式、遷移狀態表、Kotlin repository 的寫入語意、過期內容的處理，以及資料變更如何通知讀取端。不涵蓋舊 SwiftData 資料的匯入 (見 `legacy-store-import`)、寫入的先後順序與寫回 (見 `primary-store-switch`)，也不涵蓋資料集 checksum 的計算規則 (見 `ledger-dataset-checksum`)。
 
 ## Requirements
 
@@ -1161,19 +1161,13 @@ tests:
 ---
 ### Requirement: Repository writes match the Swift services
 
-The shared repositories SHALL provide one operation for each operation of the Swift `OrderService`, `CampaignService` and `LookupService`, with the same name, the same failure cases, the same returned content and the same resulting data, with photo parameters and photo results expressed as file paths. Orders SHALL be read by date in descending order and campaigns by open date in descending order, and records with equal dates SHALL be ordered by identifier in ascending byte order. The catalog SHALL be ordered by the injected name collator, and callers SHALL NOT need to sort any read again. Names SHALL be matched, checked for conflicts and counted by Unicode canonical equivalence in every operation, including the operations in which the Swift services compare the stored bytes in a database query, and SHALL be stored and returned unchanged. When a name matches an existing category, payment method, order source, reconciliation status or fee item, the record SHALL keep its stored form, and the references that the operation rewrites SHALL use that stored form. A campaign, which is identified by its identifier, SHALL store its name in the submitted form. The fee and payment method names in the settings submitted by an order source edit SHALL be stored in the submitted form, except that merging into an existing order source SHALL keep the settings that the existing order source already stores. A payment method added to the accepted payment methods of an order source SHALL use the stored form of that payment method. The recorded scenarios SHALL NOT contain two names that differ only in their Unicode form, because the Swift services treat them as equal in some operations and as different in others. Each write operation SHALL run in one database transaction and SHALL return failures as values. The shared repositories SHALL differ from the Swift services in two cases that the app does not reach: a batch that contains the same new order identifier more than once SHALL store one order with the content and the photos of the last entry, and an operation that rewrites an order whose stored values cannot be parsed SHALL fail as a whole and name that order. Renaming or removing reference data SHALL update the affected orders through the shared order transformations. The currency metadata repository SHALL provide only data primitives, namely reading the last update time, replacing all records and reading all records, and SHALL NOT decide staleness or access the network. The fixture subject `repository-scenarios` SHALL record, from the Swift services running on an in-memory SwiftData store, sequences of operations with their results, including the returned content, and the final dataset snapshot, and the Kotlin repositories SHALL reproduce every recorded result and snapshot on every target.
+The shared repositories SHALL provide one operation for each operation of the Swift `OrderService`, `CampaignService` and `LookupService`, with the same name, the same failure cases, the same returned content and the same resulting data, with photo parameters and photo results expressed as file paths. Orders SHALL be read by date in descending order and campaigns by open date in descending order, and records with equal dates SHALL be ordered by identifier in ascending byte order. The catalog SHALL be ordered by the injected name collator, and callers SHALL NOT need to sort any read again. Names SHALL be matched, checked for conflicts and counted by Unicode canonical equivalence in every operation, including the operations in which the Swift services compare the stored bytes in a database query, and SHALL be stored and returned unchanged. When a name matches an existing category, payment method, order source, reconciliation status or fee item, the record SHALL keep its stored form, and the references that the operation rewrites SHALL use that stored form. A campaign, which is identified by its identifier, SHALL store its name in the submitted form. The fee and payment method names in the settings submitted by an order source edit SHALL be stored in the submitted form, except that merging into an existing order source SHALL keep the settings that the existing order source already stores. A payment method added to the accepted payment methods of an order source SHALL use the stored form of that payment method. The recorded scenarios SHALL NOT contain two names that differ only in their Unicode form, because the Swift services treat them as equal in some operations and as different in others, and SHALL NOT contain a write that is based on outdated content or that changes an order, a campaign or a lookup item that does not exist, because the SwiftData implementation repeats writes that the shared database has already accepted and does not check what the caller saw. Each write operation SHALL run in one database transaction and SHALL return failures as values. The shared repositories SHALL differ from the SwiftData implementation in three cases: an order write that is based on outdated content SHALL be rejected as defined by "A whole-order save is checked against the content it was based on" and "A status update changes one field inside its transaction", a write of a campaign or a lookup item that is based on outdated content SHALL be rejected as defined by "Campaigns and lookup items are written on top of the content the caller saw", and an operation that rewrites an order whose stored values cannot be parsed SHALL fail as a whole and name that order. Renaming or removing reference data SHALL update the affected orders through the shared order transformations. The currency metadata repository SHALL provide only data primitives, namely reading the last update time, replacing all records and reading all records, and SHALL NOT decide staleness or access the network. The fixture subject `repository-scenarios` SHALL record, from the Swift services running on an in-memory SwiftData store, sequences of operations with their results, including the returned content, and the final dataset snapshot, and the Kotlin repositories SHALL reproduce every recorded result and snapshot on every target.
 
 #### Scenario: Creating an order with an existing identifier
 
 - **GIVEN** an order with identifier `A0001` exists
 - **WHEN** another order with identifier `A0001` is created
 - **THEN** the repository returns the identifier collision failure for `A0001` and the stored orders are unchanged, as in the recorded Swift scenario
-
-#### Scenario: Saving an order whose identifier does not exist
-
-- **GIVEN** no order with identifier `A0009` exists
-- **WHEN** an order `A0009` with one photo is saved through the single-order save operation
-- **THEN** the order and its photo are inserted, as in the recorded Swift scenario
 
 #### Scenario: Renaming a fee item used by orders
 
@@ -1205,12 +1199,6 @@ The shared repositories SHALL provide one operation for each operation of the Sw
 - **WHEN** `Snacks` is renamed
 - **THEN** the operation fails and names `A0001`, and the category and all orders are unchanged
 
-#### Scenario: A batch repeats a new identifier
-
-- **GIVEN** no order with identifier `A0001` exists
-- **WHEN** two orders with identifier `A0001` are saved in one batch
-- **THEN** one order `A0001` exists with the content and the photos of the second entry
-
 #### Scenario: A read returns a different order
 
 - **GIVEN** the Kotlin order fetch returns orders in a different order than the Swift service
@@ -1229,237 +1217,11 @@ The shared repositories SHALL provide one operation for each operation of the Sw
 - **WHEN** the Kotlin repository scenario tests run
 - **THEN** the scenario for campaign removal fails and names the first differing record
 
+#### Scenario: Saving an order with its photos
 
-<!-- @trace
-source: 06-legacy-store-import
-updated: 2026-12-24
-code:
-  - .github/workflows/ci.yml
-  - README.md
-  - apps/ios/BuyLedger/App/AppLaunchConfigurator.swift
-  - apps/ios/BuyLedger/App/BuyLedgerApp.swift
-  - apps/ios/BuyLedger/App/Migration/MigrationAssembly.swift
-  - apps/ios/BuyLedger/App/Testing/BLUITestHarness.swift
-  - apps/ios/BuyLedger/App/Testing/Configuration/BLUITestConfiguration.swift
-  - apps/ios/BuyLedger/App/Testing/Configuration/BLUITestMigration.swift
-  - apps/ios/BuyLedger/App/Testing/Overrides/DependencyValues+BLUITestOverrides.swift
-  - apps/ios/BuyLedger/Core/Extensions/String+Extensions.swift
-  - apps/ios/BuyLedger/Core/Extensions/URL+Extensions.swift
-  - apps/ios/BuyLedger/Core/Migration/Backup/MigrationBackupError.swift
-  - apps/ios/BuyLedger/Core/Migration/Backup/MigrationBackupPurpose.swift
-  - apps/ios/BuyLedger/Core/Migration/Backup/MigrationColdBackup.swift
-  - apps/ios/BuyLedger/Core/Migration/Backup/SQLiteConnection.swift
-  - apps/ios/BuyLedger/Core/Migration/Checksum/CanonicalDecimal.swift
-  - apps/ios/BuyLedger/Core/Migration/Checksum/CanonicalDecimalError.swift
-  - apps/ios/BuyLedger/Core/Migration/Checksum/Data+SHA256.swift
-  - apps/ios/BuyLedger/Core/Migration/Checksum/DatasetEntity.swift
-  - apps/ios/BuyLedger/Core/Migration/Checksum/DatasetLine.swift
-  - apps/ios/BuyLedger/Core/Migration/Checksum/DatasetValue.swift
-  - apps/ios/BuyLedger/Core/Migration/Checksum/EpochMilliseconds.swift
-  - apps/ios/BuyLedger/Core/Migration/Checksum/LedgerDatasetChecksum.swift
-  - apps/ios/BuyLedger/Core/Migration/Checksum/LedgerDatasetReport.swift
-  - apps/ios/BuyLedger/Core/Migration/Engine/MigrationAttentionReason.swift
-  - apps/ios/BuyLedger/Core/Migration/Engine/MigrationEngine.swift
-  - apps/ios/BuyLedger/Core/Migration/Engine/MigrationMode.swift
-  - apps/ios/BuyLedger/Core/Migration/Engine/MigrationOperations.swift
-  - apps/ios/BuyLedger/Core/Migration/Engine/MigrationRequest.swift
-  - apps/ios/BuyLedger/Core/Migration/FormatStyle+MigrationTimestamp.swift
-  - apps/ios/BuyLedger/Core/Migration/Import/LegacyImportOutcome.swift
-  - apps/ios/BuyLedger/Core/Migration/Import/LegacyImportResult.swift
-  - apps/ios/BuyLedger/Core/Migration/Import/LegacyLedgerExporter.swift
-  - apps/ios/BuyLedger/Core/Migration/Import/LegacyLedgerFinding.swift
-  - apps/ios/BuyLedger/Core/Migration/Import/LegacyLedgerScanner.swift
-  - apps/ios/BuyLedger/Core/Migration/Import/LegacyNameScanner.swift
-  - apps/ios/BuyLedger/Core/Migration/Import/LegacyRecordConverter.swift
-  - apps/ios/BuyLedger/Core/Migration/Import/LegacyRecordScanner.swift
-  - apps/ios/BuyLedger/Core/Migration/Import/LegacyStoreFile.swift
-  - apps/ios/BuyLedger/Core/Migration/Import/LegacyStoreImporter.swift
-  - apps/ios/BuyLedger/Core/Migration/Import/MigrationImportSummary.swift
-  - apps/ios/BuyLedger/Core/Migration/Ledger/MigrationIssue.swift
-  - apps/ios/BuyLedger/Core/Migration/Ledger/SharedLedger.swift
-  - apps/ios/BuyLedger/Core/Migration/Ledger/SharedLedgerAccess.swift
-  - apps/ios/BuyLedger/Core/Migration/Ledger/SharedLedgerStatus.swift
-  - apps/ios/BuyLedger/Core/Migration/MigrationFileLocations.swift
-  - apps/ios/BuyLedger/Core/Migration/Service/MigrationReport.swift
-  - apps/ios/BuyLedger/Core/Migration/Service/MigrationReporter.swift
-  - apps/ios/BuyLedger/Core/Migration/Service/MigrationService.swift
-  - apps/ios/BuyLedger/Core/Migration/Snapshot/LegacyCampaign.swift
-  - apps/ios/BuyLedger/Core/Migration/Snapshot/LegacyFeeItem.swift
-  - apps/ios/BuyLedger/Core/Migration/Snapshot/LegacyLedgerSnapshot.swift
-  - apps/ios/BuyLedger/Core/Migration/Snapshot/LegacyOrder.swift
-  - apps/ios/BuyLedger/Core/Migration/Snapshot/LegacyOrderSource.swift
-  - apps/ios/BuyLedger/Core/Migration/Snapshot/LegacyPaymentMethod.swift
-  - apps/ios/BuyLedger/Core/Migration/Snapshot/LegacyReminderLink.swift
-  - apps/ios/BuyLedger/Core/Migration/State/MigrationPrimaryStore.swift
-  - apps/ios/BuyLedger/Core/Migration/State/MigrationSequences.swift
-  - apps/ios/BuyLedger/Core/Migration/State/MigrationState.swift
-  - apps/ios/BuyLedger/Core/Migration/State/MigrationStateError.swift
-  - apps/ios/BuyLedger/Core/Migration/State/MigrationStateStore.swift
-  - apps/ios/BuyLedger/Core/Migration/State/SharedDatabaseMarkers.swift
-  - apps/ios/BuyLedger/Core/SharedBridge/KotlinReference.swift
-  - apps/ios/BuyLedger/Core/SharedBridge/SharedNamespaces.swift
-  - apps/ios/BuyLedger/Core/Telemetry/TelemetryService.swift
-  - apps/ios/BuyLedger/Features/App/Presentation/Root/RootFeature.swift
-  - apps/ios/BuyLedger/Features/App/Presentation/Root/RootView.swift
-  - apps/ios/BuyLedger/Features/App/Presentation/RootLaunch/RootLaunchFeature.swift
-  - apps/ios/BuyLedger/Features/App/Presentation/RootLaunch/RootLaunchOperations.swift
-  - apps/ios/BuyLedger/Features/Settings/Presentation/MigrationStatus/MigrationCountRow.swift
-  - apps/ios/BuyLedger/Features/Settings/Presentation/MigrationStatus/MigrationIssueKind.swift
-  - apps/ios/BuyLedger/Features/Settings/Presentation/MigrationStatus/MigrationIssueRow.swift
-  - apps/ios/BuyLedger/Features/Settings/Presentation/MigrationStatus/MigrationModeStyle.swift
-  - apps/ios/BuyLedger/Features/Settings/Presentation/MigrationStatus/MigrationStatusFeature.swift
-  - apps/ios/BuyLedger/Features/Settings/Presentation/MigrationStatus/MigrationStatusView.swift
-  - apps/ios/BuyLedger/Features/Settings/Presentation/Root/SettingsFeature.swift
-  - apps/ios/BuyLedger/Features/Settings/Presentation/Root/SettingsView.swift
-  - apps/ios/BuyLedger/Resources/Localizable.xcstrings
-  - apps/ios/BuyLedger/Resources/PrivacyInfo.xcprivacy
-  - apps/ios/BuyLedgerAccessibilityIDs/BLAccessibilityID+More.swift
-  - apps/ios/BuyLedgerTests/App/Migration/MigrationAssemblyTests.swift
-  - apps/ios/BuyLedgerTests/App/Testing/BLUITestConfigurationTests.swift
-  - apps/ios/BuyLedgerTests/App/Testing/BLUITestHarnessMigrationTests.swift
-  - apps/ios/BuyLedgerTests/Core/Migration/Backup/MigrationColdBackupTests.swift
-  - apps/ios/BuyLedgerTests/Core/Migration/Checksum/CanonicalDecimalTests.swift
-  - apps/ios/BuyLedgerTests/Core/Migration/Checksum/EpochMillisecondsTests.swift
-  - apps/ios/BuyLedgerTests/Core/Migration/Engine/MigrationEngineModeStreamTests.swift
-  - apps/ios/BuyLedgerTests/Core/Migration/Engine/MigrationEngineProbe.swift
-  - apps/ios/BuyLedgerTests/Core/Migration/Engine/MigrationEngineTests.swift
-  - apps/ios/BuyLedgerTests/Core/Migration/Engine/MigrationImportFlowTests.swift
-  - apps/ios/BuyLedgerTests/Core/Migration/Engine/MigrationModeTests.swift
-  - apps/ios/BuyLedgerTests/Core/Migration/Engine/MigrationMoveAsideTests.swift
-  - apps/ios/BuyLedgerTests/Core/Migration/Engine/MigrationOperations+TestSupport.swift
-  - apps/ios/BuyLedgerTests/Core/Migration/Engine/MigrationPreconditionTests.swift
-  - apps/ios/BuyLedgerTests/Core/Migration/Import/LegacyDatabaseSpy.swift
-  - apps/ios/BuyLedgerTests/Core/Migration/Import/LegacyImportOutcomeTests.swift
-  - apps/ios/BuyLedgerTests/Core/Migration/Import/LegacyLedgerExporterTests.swift
-  - apps/ios/BuyLedgerTests/Core/Migration/Import/LegacyLedgerScannerTests.swift
-  - apps/ios/BuyLedgerTests/Core/Migration/Import/LegacyStoreFileTests.swift
-  - apps/ios/BuyLedgerTests/Core/Migration/Import/MigrationImportSummaryTests.swift
-  - apps/ios/BuyLedgerTests/Core/Migration/Ledger/SharedLedgerAccessTests.swift
-  - apps/ios/BuyLedgerTests/Core/Migration/MigrationFileLocationsTests.swift
-  - apps/ios/BuyLedgerTests/Core/Migration/MigrationTestDevice.swift
-  - apps/ios/BuyLedgerTests/Core/Migration/Snapshot/LegacyLedgerSnapshotTests.swift
-  - apps/ios/BuyLedgerTests/Core/Migration/State/MigrationStateStoreEstablishTests.swift
-  - apps/ios/BuyLedgerTests/Core/Migration/State/MigrationStateStoreReadTests.swift
-  - apps/ios/BuyLedgerTests/Core/Migration/State/MigrationStateStoreSequenceTests.swift
-  - apps/ios/BuyLedgerTests/Core/Migration/State/MigrationStateStoreTestSupport.swift
-  - apps/ios/BuyLedgerTests/Core/Migration/State/MigrationStateStoreUpdateTests.swift
-  - apps/ios/BuyLedgerTests/Features/App/RootFeatureCampaignLoadingTests.swift
-  - apps/ios/BuyLedgerTests/Features/App/RootFeatureCurrencyCodesTests.swift
-  - apps/ios/BuyLedgerTests/Features/App/RootFeatureForegroundTests.swift
-  - apps/ios/BuyLedgerTests/Features/App/RootFeatureLoadRequestsTests.swift
-  - apps/ios/BuyLedgerTests/Features/App/RootFeatureLookupCatalogTests.swift
-  - apps/ios/BuyLedgerTests/Features/App/RootFeatureTests.swift
-  - apps/ios/BuyLedgerTests/Features/App/RootLaunchFeatureTests.swift
-  - apps/ios/BuyLedgerTests/Features/Settings/MigrationStatus/MigrationIssueKindTests.swift
-  - apps/ios/BuyLedgerTests/Features/Settings/MigrationStatus/MigrationStatusFeatureTests.swift
-  - apps/ios/BuyLedgerTests/Fixtures/LegacyLedgerSnapshot+Fixture.swift
-  - apps/ios/BuyLedgerTests/Guards/DatasetSerializationKeysTests.swift
-  - apps/ios/BuyLedgerTests/Guards/PrivacyManifestTests.swift
-  - apps/ios/BuyLedgerTests/Guards/UncheckedSendableScanTests.swift
-  - apps/ios/BuyLedgerTests/Parity/CanonicalDecimal+Parity.swift
-  - apps/ios/BuyLedgerTests/Parity/CanonicalDecimal.swift
-  - apps/ios/BuyLedgerTests/Parity/CanonicalDecimalError.swift
-  - apps/ios/BuyLedgerTests/Parity/CanonicalDecimalTests.swift
-  - apps/ios/BuyLedgerTests/Parity/Dataset/Data+SHA256.swift
-  - apps/ios/BuyLedgerTests/Parity/Dataset/DatasetEntity+Parity.swift
-  - apps/ios/BuyLedgerTests/Parity/Dataset/DatasetEntity.swift
-  - apps/ios/BuyLedgerTests/Parity/Dataset/DatasetLine.swift
-  - apps/ios/BuyLedgerTests/Parity/Dataset/DatasetValue.swift
-  - apps/ios/BuyLedgerTests/Parity/Dataset/LedgerDatasetChecksum.swift
-  - apps/ios/BuyLedgerTests/Parity/Dataset/LedgerDatasetReport.swift
-  - apps/ios/BuyLedgerTests/Parity/Dataset/LegacyLedgerSnapshot+PhotoHashes.swift
-  - apps/ios/BuyLedgerTests/Parity/Dataset/LegacyOrder+PhotoHashes.swift
-  - apps/ios/BuyLedgerTests/Parity/Dataset/ParityDatasetReport.swift
-  - apps/ios/BuyLedgerTests/Parity/EpochMilliseconds+Parity.swift
-  - apps/ios/BuyLedgerTests/Parity/EpochMilliseconds.swift
-  - apps/ios/BuyLedgerTests/Parity/EpochMillisecondsTests.swift
-  - apps/ios/BuyLedgerTests/Parity/ParityDatedInputProtocol.swift
-  - apps/ios/BuyLedgerTests/Parity/ParityFixtureLibraryTests.swift
-  - apps/ios/BuyLedgerTests/Parity/ParityInputRules.swift
-  - apps/ios/BuyLedgerTests/Parity/ParityReminderLink.swift
-  - apps/ios/BuyLedgerTests/Parity/RepositoryScenarios/RepositoryResult.swift
-  - apps/ios/BuyLedgerTests/Parity/RepositoryScenarios/RepositoryScenarioRunner.swift
-  - apps/ios/BuyLedgerTests/Parity/Subjects/DatasetChecksumParity.swift
-  - apps/ios/BuyLedgerTests/Parity/Subjects/RepositoryScenariosParity.swift
-  - apps/ios/BuyLedgerTests/SharedBridge/KotlinReference.swift
-  - apps/ios/BuyLedgerTests/SharedBridge/SharedBridgeTests.swift
-  - apps/ios/BuyLedgerTests/SharedBridge/SharedInteropProbe.swift
-  - apps/ios/BuyLedgerTests/SharedBridge/SwiftExportCoroutineTests.swift
-  - apps/ios/BuyLedgerTests/SharedBridge/SwiftExportLifetimeTests.swift
-  - apps/ios/BuyLedgerTests/SharedBridge/SwiftExportPlatformTests.swift
-  - apps/ios/BuyLedgerTests/SharedBridge/SwiftExportValueTests.swift
-  - apps/ios/BuyLedgerTests/SnapshotTests/SnapshotMigrationStatusTests.swift
-  - apps/ios/BuyLedgerTests/SnapshotTests/SnapshotMoreTests.swift
-  - apps/ios/BuyLedgerTests/SnapshotTests/__Snapshots__/SnapshotMigrationStatusTests/migrationCountRow_英文最大字級_筆數完整換行.1.png
-  - apps/ios/BuyLedgerTests/SnapshotTests/__Snapshots__/SnapshotMigrationStatusTests/migrationStatusView_四種狀態_顯示對應內容-example-style.imported-dark.png
-  - apps/ios/BuyLedgerTests/SnapshotTests/__Snapshots__/SnapshotMigrationStatusTests/migrationStatusView_四種狀態_顯示對應內容-example-style.imported-light.png
-  - apps/ios/BuyLedgerTests/SnapshotTests/__Snapshots__/SnapshotMigrationStatusTests/migrationStatusView_四種狀態_顯示對應內容-example-style.importing-dark.png
-  - apps/ios/BuyLedgerTests/SnapshotTests/__Snapshots__/SnapshotMigrationStatusTests/migrationStatusView_四種狀態_顯示對應內容-example-style.importing-light.png
-  - apps/ios/BuyLedgerTests/SnapshotTests/__Snapshots__/SnapshotMigrationStatusTests/migrationStatusView_四種狀態_顯示對應內容-example-style.needsAttention-dark.png
-  - apps/ios/BuyLedgerTests/SnapshotTests/__Snapshots__/SnapshotMigrationStatusTests/migrationStatusView_四種狀態_顯示對應內容-example-style.needsAttention-light.png
-  - apps/ios/BuyLedgerTests/SnapshotTests/__Snapshots__/SnapshotMigrationStatusTests/migrationStatusView_四種狀態_顯示對應內容-example-style.notImported-dark.png
-  - apps/ios/BuyLedgerTests/SnapshotTests/__Snapshots__/SnapshotMigrationStatusTests/migrationStatusView_四種狀態_顯示對應內容-example-style.notImported-light.png
-  - apps/ios/BuyLedgerTests/SnapshotTests/__Snapshots__/SnapshotMoreTests/settingsView_開啟AI摘要與生物辨識_顯示對應列.1.png
-  - apps/ios/BuyLedgerTests/SnapshotTests/__Snapshots__/SnapshotMoreTests/settingsView_預設偏好_顯示版本與偏好列.1.png
-  - apps/ios/BuyLedgerTests/Support/TemporaryLedgerDirectory.swift
-  - apps/ios/BuyLedgerUITests/Screens/More/DataMigrationStatusScreen.swift
-  - apps/ios/BuyLedgerUITests/Screens/More/SettingsScreen.swift
-  - apps/ios/BuyLedgerUITests/Support/LaunchOptions.swift
-  - apps/ios/BuyLedgerUITests/Tests/More/DataMigrationStatusUITests.swift
-  - apps/ios/CLAUDE.md
-  - apps/ios/README.md
-  - shared/CLAUDE.md
-  - shared/README.md
-  - shared/bridge/api/BuyLedgerShared.swift-api.txt
-  - shared/bridge/build.gradle.kts
-  - shared/bridge/src/commonMain/kotlin/com/leoho/buyledger/shared/bridge/CoreModule.kt
-  - shared/bridge/src/commonMain/kotlin/com/leoho/buyledger/shared/bridge/DataModule.kt
-  - shared/bridge/src/commonMain/kotlin/com/leoho/buyledger/shared/bridge/SharedConfiguration.kt
-  - shared/bridge/src/commonMain/kotlin/com/leoho/buyledger/shared/bridge/SharedKoin.kt
-  - shared/bridge/src/commonTest/kotlin/com/leoho/buyledger/shared/bridge/TestConfigurations.kt
-  - shared/bridge/src/iosMain/kotlin/com/leoho/buyledger/shared/bridge/IosPlatformModule.kt
-  - shared/bridge/src/iosMain/kotlin/com/leoho/buyledger/shared/bridge/MigrationModule.kt
-  - shared/bridge/src/iosMain/kotlin/com/leoho/buyledger/shared/bridge/SharedEntryPoints.kt
-  - shared/bridge/src/iosMain/kotlin/com/leoho/buyledger/shared/bridge/SharedEnvironment.kt
-  - shared/build-logic/src/main/kotlin/buyledger.shared-module.gradle.kts
-  - shared/build-logic/src/main/kotlin/com/leoho/buyledger/buildlogic/CheckModuleLayers.kt
-  - shared/build-logic/src/main/kotlin/com/leoho/buyledger/buildlogic/LifecycleApiUsers.kt
-  - shared/build.gradle.kts
-  - shared/data/src/commonMain/kotlin/com/leoho/buyledger/shared/data/DatabaseHandle.kt
-  - shared/data/src/commonMain/kotlin/com/leoho/buyledger/shared/data/LedgerDatasetRepository.kt
-  - shared/data/src/commonMain/kotlin/com/leoho/buyledger/shared/data/MigrationState.kt
-  - shared/data/src/commonMain/kotlin/com/leoho/buyledger/shared/data/MigrationStateRepository.kt
-  - shared/data/src/commonMain/kotlin/com/leoho/buyledger/shared/data/RawLedgerRecordMapping.kt
-  - shared/data/src/commonMain/kotlin/com/leoho/buyledger/shared/data/RawLedgerRecords.kt
-  - shared/data/src/commonMain/kotlin/com/leoho/buyledger/shared/data/checksum/LedgerDataset.kt
-  - shared/data/src/commonMain/sqldelight/com/leoho/buyledger/shared/data/schema/MigrationState.sq
-  - shared/data/src/iosMain/kotlin/com/leoho/buyledger/shared/data/ConstraintViolation.kt
-  - shared/migration/build.gradle.kts
-  - shared/migration/src/iosMain/kotlin/com/leoho/buyledger/shared/migration/ImportComparison.kt
-  - shared/migration/src/iosMain/kotlin/com/leoho/buyledger/shared/migration/ImportOutcome.kt
-  - shared/migration/src/iosMain/kotlin/com/leoho/buyledger/shared/migration/ImportSource.kt
-  - shared/migration/src/iosMain/kotlin/com/leoho/buyledger/shared/migration/LedgerReset.kt
-  - shared/migration/src/iosMain/kotlin/com/leoho/buyledger/shared/migration/LegacyImportSession.kt
-  - shared/migration/src/iosMain/kotlin/com/leoho/buyledger/shared/migration/MigrationFinding.kt
-  - shared/migration/src/iosMain/kotlin/com/leoho/buyledger/shared/migration/MigrationLedger.kt
-  - shared/migration/src/iosTest/kotlin/com/leoho/buyledger/shared/migration/MigrationTestLedger.kt
-  - shared/migration/src/iosTest/kotlin/com/leoho/buyledger/shared/migration/TestImport.kt
-  - shared/settings.gradle.kts
-tests:
-  - shared/bridge/src/androidHostTest/kotlin/com/leoho/buyledger/shared/bridge/CoreModuleVerifyTest.kt
-  - shared/bridge/src/commonTest/kotlin/com/leoho/buyledger/shared/bridge/CoreModuleTest.kt
-  - shared/bridge/src/commonTest/kotlin/com/leoho/buyledger/shared/bridge/SharedKoinTest.kt
-  - shared/bridge/src/iosTest/kotlin/com/leoho/buyledger/shared/bridge/SharedEntryPointsTest.kt
-  - shared/build-logic/src/test/kotlin/com/leoho/buyledger/buildlogic/LifecycleApiUsersTest.kt
-  - shared/data/src/commonTest/kotlin/com/leoho/buyledger/shared/data/DatabaseHandleTest.kt
-  - shared/data/src/commonTest/kotlin/com/leoho/buyledger/shared/data/LedgerDatasetRepositoryTest.kt
-  - shared/data/src/commonTest/kotlin/com/leoho/buyledger/shared/data/MigrationStateRepositoryTest.kt
-  - shared/data/src/commonTest/kotlin/com/leoho/buyledger/shared/data/RawLedgerRecordMappingTest.kt
-  - shared/data/src/iosTest/kotlin/com/leoho/buyledger/shared/data/ConstraintViolationTest.kt
-  - shared/migration/src/iosTest/kotlin/com/leoho/buyledger/shared/migration/LedgerResetTest.kt
-  - shared/migration/src/iosTest/kotlin/com/leoho/buyledger/shared/migration/LegacyImportSessionTest.kt
-  - shared/migration/src/iosTest/kotlin/com/leoho/buyledger/shared/migration/MigrationLedgerTest.kt
--->
+- **GIVEN** an order `A0009` with one photo
+- **WHEN** it is saved with another photo and its stored content as the base
+- **THEN** the order has only the new photo, as in the recorded Swift scenario
 
 ---
 ### Requirement: The shared database schema evolves only through verified migrations
@@ -1637,3 +1399,193 @@ tests:
   - shared/domain/src/commonTest/kotlin/com/leoho/buyledger/shared/domain/OrderSourceEditingTest.kt
   - shared/domain/src/commonTest/kotlin/com/leoho/buyledger/shared/domain/OrderStatusRulesTest.kt
 -->
+
+---
+### Requirement: A whole-order save is checked against the content it was based on
+
+Every operation that stores the whole content of an existing order SHALL take the content that the caller read before editing as its base, and SHALL compare that base with the stored order inside the transaction that performs the write. It SHALL write only when both are equal. The comparison SHALL cover every stored field except the photos, and SHALL ignore the letter case of item identifiers. Two dates SHALL be equal only when they are the same instant. An operation that also replaces the photos of the order SHALL take the hashes of the photos that the caller read, in their stored order, and SHALL write only when they equal the hashes stored for the order. An operation that leaves the photos unchanged SHALL NOT compare them.
+
+When the base or the photo hashes differ, or when the order no longer exists, the operation SHALL change no row and no stored photo and SHALL return a conflict that carries the current order and its current photo references, or no order when it was deleted. The staged photo files SHALL stay in place for the caller to remove. A merge SHALL first check the identifier of the new order and SHALL then compare every source order with the content that the merge was calculated from; when any source differs or no longer exists, it SHALL write nothing and SHALL return the current content of the sources that still exist. No operation SHALL insert an order through a save, and no operation SHALL store the whole content of an existing order without a base.
+
+#### Scenario: Saving with an outdated base
+
+- **GIVEN** an order `A0001` that was read with the category `Snacks`, after which the category was renamed to `Food`
+- **WHEN** `A0001` is saved with new notes and the content read earlier as its base
+- **THEN** the save returns a conflict that carries `A0001` with the category `Food`, and the stored order keeps its notes
+
+#### Scenario: Saving an order that was deleted
+
+- **GIVEN** an order `A0001` that was read and then removed
+- **WHEN** `A0001` is saved with the content read earlier as its base
+- **THEN** the save returns a conflict without a current order, and no order `A0001` exists
+
+#### Scenario: A merge source changed
+
+- **GIVEN** a merge calculated from the orders `A0001` and `A0002`, after which the charged amount of `A0002` changed
+- **WHEN** the merge is saved
+- **THEN** the merge returns the current `A0001` and `A0002`, no merged order exists, and both sources keep their status
+
+#### Scenario: A rejected save with a new photo
+
+- **GIVEN** an order with one stored photo, an outdated base and a staged photo file
+- **WHEN** the order is saved with the staged photo
+- **THEN** the save returns a conflict, the stored photo is unchanged, and the staged file still exists
+
+#### Scenario: Only the photos changed elsewhere
+
+- **GIVEN** an order whose photo `P1` was read and then replaced by `P2`, while every other field is unchanged
+- **WHEN** the order is saved with a new photo and the hash of `P1` as the photos that the caller read
+- **THEN** the save returns a conflict that carries the reference of `P2`, and `P2` is still stored
+
+#### Scenario: Saving without touching the photos
+
+- **GIVEN** the same order after `P1` was replaced by `P2`
+- **WHEN** the notes of the order are saved without replacing the photos
+- **THEN** the save succeeds, and `P2` is still stored
+
+---
+### Requirement: A status update changes one field inside its transaction
+
+Updating the status or the receipt status of orders SHALL read each order inside the transaction, SHALL change only that field, SHALL skip identifiers that no longer exist, and SHALL return the orders as stored. The caller SHALL pass the status that it saw for every order. When an order is stored as merged and the caller saw another status, the operation SHALL write nothing for the whole batch and SHALL return a conflict that carries the current orders. When the caller saw merged, the status MAY be changed. Setting the status merged SHALL be refused, because only a merge produces it.
+
+#### Scenario: Status and receipt status change at the same time
+
+- **WHEN** the status and the receipt status of the same order are changed before either write has returned
+- **THEN** the stored order carries both changes
+
+#### Scenario: An update after another field changed
+
+- **GIVEN** an order whose notes changed after the caller read it
+- **WHEN** the caller sets its status to purchased
+- **THEN** the stored order has the status purchased and the changed notes
+
+#### Scenario: One order of a batch has been merged
+
+- **GIVEN** the orders `A0001` and `A0002`, which the caller saw as confirmed, after which `A0002` was merged into another order
+- **WHEN** the caller sets both to purchased
+- **THEN** the update returns a conflict that carries `A0002` as merged, and both orders keep their stored status
+
+#### Scenario: Changing an order that is shown as merged
+
+- **GIVEN** an order that is stored as merged and that the caller saw as merged
+- **WHEN** the caller sets its status to purchased
+- **THEN** the order is stored as purchased
+
+#### Scenario: Setting the status merged
+
+- **WHEN** a status update asks for the status merged
+- **THEN** it is refused and no order changes
+
+---
+### Requirement: Every change of the ledger content advances one change sequence
+
+The shared database SHALL provide one change sequence that only increases and that says nothing about what changed. It SHALL advance after a ledger write has changed the database and has been handed to the write-back, after the ledger was imported or cleared, and after the database was opened, created, closed or moved aside. A write that changed nothing, that is, one that inserted, rewrote and deleted no row, SHALL NOT advance it, and neither SHALL statistics, migration records or cached currency metadata; rewriting a row with the same content counts as a change. Every reader of the ledger SHALL use this one sequence to decide whether its content is current.
+
+#### Scenario: A write that changes the ledger
+
+- **GIVEN** a reader that observes the change sequence
+- **WHEN** a campaign is renamed
+- **THEN** the sequence increases by 1, and the write-back of the rename has been queued when the reader is told
+
+#### Scenario: A write that is rejected
+
+- **WHEN** an order is saved with an outdated base, or a new order uses an existing identifier
+- **THEN** the change sequence stays the same
+
+#### Scenario: A write that changes nothing
+
+- **WHEN** a fee item that does not exist is removed, or a category that already exists is added
+- **THEN** the write succeeds, the change sequence stays the same, and nothing is written back
+
+#### Scenario: Recording statistics
+
+- **WHEN** the number of write-backs is recorded in the migration state
+- **THEN** the change sequence stays the same
+
+#### Scenario: Importing the ledger
+
+- **WHEN** an import commits
+- **THEN** the change sequence increases, and a reader that reads afterwards receives the imported orders
+
+---
+### Requirement: Readers of a query share one source that reads again after changes
+
+For every ledger query that a shared store observes, the shared module SHALL provide one source. All subscribers of a source SHALL receive the result of the same read, and a subscriber that joins while others are subscribed SHALL receive the latest result immediately, except that a fetch failure from before it joined SHALL NOT be delivered to it: the source SHALL read again instead, and the subscriber SHALL receive that result. A subscriber that is still handling a result when further reads finish SHALL then receive only the newest of their results, whether it is content or a failure, so that outdated results do not pile up. The source SHALL read again after the change sequence advanced and when a retry is requested; changes that arrive during a read SHALL lead to one further read. Each result SHALL carry the change sequence from before its read. A read that fails, also with an unexpected exception, SHALL deliver a fetch failure and SHALL NOT end the source. When the app returns to the foreground and its data can be used, every source whose latest read failed, completely or for some of the lookup kinds, SHALL read once more; the other sources SHALL NOT read. When the last subscriber leaves, the source SHALL stop reading and SHALL drop its result, so that the next subscriber never receives outdated content.
+
+#### Scenario: Two subscribers
+
+- **GIVEN** two subscribers of the order query
+- **WHEN** an order is created
+- **THEN** the orders are read once and both subscribers receive the new order
+
+#### Scenario: Several changes during one read
+
+- **GIVEN** a read of the orders in progress
+- **WHEN** three orders are created before it returns
+- **THEN** one further read runs, and its result contains the three orders
+
+#### Scenario: A read fails unexpectedly
+
+- **GIVEN** a source whose read raises an unexpected exception once
+- **WHEN** a subscriber receives the failure and requests a retry
+- **THEN** the source reads again and delivers the orders
+
+#### Scenario: Joining after a failed read
+
+- **GIVEN** a source with one subscriber whose latest read failed
+- **WHEN** another subscriber joins
+- **THEN** the orders are read once more, and the first result of the new subscriber is the result of that read
+
+#### Scenario: Subscribing again later
+
+- **GIVEN** a source whose only subscriber left, after which an order was created
+- **WHEN** a new subscriber arrives
+- **THEN** its first result contains the new order
+
+#### Scenario: A subscriber that cannot keep up
+
+- **GIVEN** a subscriber that is still handling its first result
+- **WHEN** a read delivers the order A1, the following read fails, and the subscriber then continues
+- **THEN** it receives only the failure, and a requested retry delivers the current orders
+
+#### Scenario: Returning to the foreground after a failed read
+
+- **GIVEN** a screen that keeps showing its previous orders because the read after a change failed
+- **WHEN** the app returns to the foreground
+- **THEN** the orders are read once more and the screen shows the changed order, and returning to the foreground again reads nothing
+
+---
+### Requirement: Campaigns and lookup items are written on top of the content the caller saw
+
+Saving or renaming a campaign, and updating a fee item, an order source or a payment method, SHALL take the content that the caller read before the change as its base, and SHALL compare that base with the stored content in the same transaction as the write. It SHALL write only when both are equal. Two dates SHALL be equal only when they are the same instant. When the stored content differs, or when the record no longer exists, the operation SHALL change no row, SHALL NOT create a record, and SHALL return a conflict that carries the current record, or no record when it was deleted. A new campaign SHALL be written without a base, and SHALL be refused with a conflict when its identifier is already used. Renaming a category or a reconciliation status SHALL return a conflict in the same way when the original name no longer exists.
+
+Renaming or removing a campaign SHALL rewrite the orders that hold the name stored in the database, and SHALL NOT use a name supplied by the caller. Removing a campaign that no longer exists SHALL succeed without changing any row. A conflict that meets the automatic closing of a campaign SHALL be skipped without a message, and the campaign SHALL be evaluated again only at the next time that `campaign-management` defines.
+
+#### Scenario: Saving a campaign that was closed automatically
+
+- **GIVEN** a campaign that was read as ongoing and was closed automatically afterwards
+- **WHEN** the campaign is saved with new notes and the content read earlier as its base
+- **THEN** the save returns a conflict that carries the closed campaign, and the stored campaign keeps its closed status and its notes
+
+#### Scenario: Removing a campaign that was renamed
+
+- **GIVEN** the campaign `Spring` was renamed to `Summer`, and its orders hold the name `Summer`
+- **WHEN** a screen that still shows `Spring` removes the campaign
+- **THEN** the campaign no longer exists, and no order holds the name `Summer`
+
+#### Scenario: Updating a fee item that was removed
+
+- **GIVEN** a fee item `Shipping` that was read and then removed
+- **WHEN** `Shipping` is updated with the content read earlier as its base
+- **THEN** the update returns a conflict without a current record, and no fee item is created
+
+#### Scenario: Renaming a category that was renamed elsewhere
+
+- **GIVEN** the category `Snacks` was renamed to `Food` after the caller read it
+- **WHEN** the caller renames `Snacks` to `Sweets`
+- **THEN** the rename returns a conflict, and the categories contain `Food` and not `Sweets`
+
+#### Scenario: Automatic closing meets a newer change
+
+- **WHEN** a campaign is edited after the campaign list read it and before its automatic closing is written
+- **THEN** the closing writes nothing and shows no message, and the edited campaign stays ongoing until the closing is evaluated after the next launch or on the next day
