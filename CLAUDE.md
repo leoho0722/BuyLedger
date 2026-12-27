@@ -55,6 +55,12 @@ Changes can be parked（暫存）— temporarily moved out of `openspec/changes/
 - **前一個 change 的 PR 還沒合併時不停下來等**：下一個 change 從那個 PR 的分支切出接著做，PR 描述寫明要先合併哪一個；同一階段內的分支名是 phase branch 加兩位數的 change 編號 (`kmp/phase-1-shared-foundation-03`)。階段的進場條件、觀察期與使用者確認限制的是合併與出 build：`08` 之後的 change 都可以先在自己的分支實作、測試與審查，條件成立後才依序合併。Android 的 change 提前開發時不改變 iOS App 的行為，開 PR 前先併入完成後的 `13`。
   - 前面的 change 出了修正時，併入之後每個分支並重跑受影響的測試；修正改到需求時，以 `spectra list --parked` 與 `spectra show <name> --deltas-only` 找出之後的 change (包含暫存的) 內同名需求的複本一起更新：複本是整段取代，封存時會把舊文字寫回去。
 - **phase branch 開 PR 前，由未參與實作的獨立子代理以 `/code-review` 審完整 diff (以分支切出點為基準)**：動到模組或依賴方向、跨模組或跨平台的介面、資料或畫面狀態的歸屬、兩個平台都讀的檔案格式時，另由 `fable-arch-reviewer` 審查；不需要架構審查時寫明理由。
+  - 呼叫時寫明等級，符合多項取最高的，並把等級與理由寫進紀錄：
+    - `xhigh`：金額計算、資料的匯入／寫入／遷移／還原、資料庫版本、憑證與後端權限、發版流程。
+    - `high`：其他程式與測試的修改，以及 `openspec/` 的規格。
+    - `medium`：只改說明文件、文案或註解。
+  - 一次審查預設一個審查者看完整 diff；大到一個審查者讀不完時才依模組分組，每個檔案只歸一組。架構審查另計。
+  - 只另派審查者驗證列為必修、而且主對話無法自行確認的發現，同一組的放在同一次驗證；建議由主對話判斷。
   - 審查者、每項發現與取捨寫進該 change 的紀錄；必修項目修正並重跑受影響的測試後才開 PR。
   - 代替使用者做的決定，當下寫進該 change 的 `decisions.md`：項目、決定、理由、替代或更佳做法、證據。財務公式、會改變或刪除既有資料的處理、新的外部服務與合併進 `main` 的 PR 仍由使用者決定；審查與測試通過後，提交、推送與開 PR 直接進行，不再詢問。
 - **合併進 `features/kmp-3.0.0` 的 PR 由主對話合併，不再詢問**：只限主對話為遷移開的 PR，其他人開的 PR 與合併進 `main` 的 PR 由使用者決定。下列條件都成立才合併，用 `gh pr merge --merge --match-head-commit <SHA>` 鎖定確認過的提交：
@@ -73,6 +79,10 @@ Changes can be parked（暫存）— temporarily moved out of `openspec/changes/
 - **`CLAUDE.md` 與 `.claude/rules/` 只寫現行規則與理由**：事件經過、日期、實測數字、「曾經／先前／已推翻」的沿革不寫進來，沿革留在 commit 與 openspec。
   - 新增條目前先確認刪掉它會讓 Claude 出錯；讀程式碼就能知道的事不寫。
 
+- **一個 change 用一個對話**：change 的 PR 開好、紀錄寫完後，下一個 change 在新對話進行；同一個 change 不為了換對話而中斷。
+  - 換對話前，把進度、還沒完成的檢查、背景工作與下一步寫進該 change 的 `tasks.md` 與 `decisions.md`，新對話只靠 repo 與這些紀錄就能接手。
+  - 移交不停下來等：能開新對話的工具就直接開並交代起點；不能時，給使用者一行可以直接貼上的開工指示。
+
 ## 平行開發 (Herdr)
 
 實作預設由主對話自己做，派工只在下列情況，且各項改動的檔案不重疊：使用者要求派工或平行開發；KMP 遷移期間有彼此獨立的工作時，可直接派工，不必再問。在 Herdr 內 (`HC_TERMINAL_ID` 有值) 由主對話把這些實作與唯讀審查分派給其他 agent 終端。
@@ -84,6 +94,7 @@ Changes can be parked（暫存）— temporarily moved out of `openspec/changes/
   - agent 停在選擇題時 (狀態為 blocked) 以 `hc read` 看畫面、`hc keys` 選定後再補充。
   - agent 回報 API 或網路等環境錯誤時告知使用者，不反覆重派。
 - **agent 只改檔案，不 build、不跑測試、不做 git 寫入**：Codex 只允許語法檢查 (Swift 為 `swiftc -parse`)；建置、測試與勾選 task 由主對話依序執行，同一時間只跑一組測試。
+- **以子代理實作時指定實作用的 agent**：一般修改用 `sonnet-xhigh-implementer`，機械式修改用 `haiku-max-implementer`；`general-purpose` 沿用主對話的模型，用量較高，只用在需要跨檔案設計判斷、又必須平行進行的工作，並在紀錄寫明理由。
 - **同時進行的任務改的檔案不可重疊**：每次派工前後比對 `git status --short`，確認改動歸屬。
   - 會自動接受修改的 agent 做唯讀審查時，前後另比對檔案雜湊，確認沒被改。
 - **審查 (含 style 閘門) 交給未參與該次實作的 agent，主對話同時審查**：審查者唯讀檢查並逐檔逐條做 style 閘門，主對話自行審查架構、正確性、測試與風格，再合併取捨。
