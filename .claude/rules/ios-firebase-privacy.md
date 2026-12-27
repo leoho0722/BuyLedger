@@ -28,7 +28,7 @@ paths:
 - **使用者同意之後才收集紀錄** (Analytics、Crashlytics、Performance)：同意頁與設定的開關寫入同一個偏好，還沒選擇視為不收集。改動收集的內容時，同意頁與設定的說明、隱私權政策 (`apps/website`)、`PrivacyInfo.xcprivacy` 與 App Store 的隱私標示要一起更新。
     - `Info.plist` 的三個收集開關維持 `false` (`PrivacyManifestTests` 守門)：SDK 在 App 的程式碼執行之前就會讀取。
     - `GOOGLE_ANALYTICS_IDFV_COLLECTION_ENABLED` 也維持 `false`：同意頁與隱私權政策寫的是「這次安裝的識別碼」，SDK 取不到廣告識別碼時預設會收集同一開發者的 App 共用的供應商識別碼。
-    - 對使用者只保證「不傳出紀錄」，不寫成「不連線」：App Check 不受這個選擇影響，SDK 也可能自行連線取得設定。
+    - 對使用者只保證「不傳出紀錄」，不寫成「不連線」：App Check 不受這個選擇影響；Analytics 每次初始化都會要求安裝識別碼，沒有同意時仍會向 Firebase 登記並定期更新；SDK 也可能自行連線取得設定。
     - `GoogleService-Info.plist` 的 `IS_ANALYTICS_ENABLED` 在 iOS 無效，重新下載設定檔帶回時要移除，避免暗示它能關閉 Analytics。
 - **Firebase 遙測的 API 只在 `TelemetrySDK.live` 呼叫** (`TelemetryImportScanTests` 守門)，`TelemetryService` 與 `CrashDiagnosticsClient` 決定什麼時候呼叫，順序與條件由 `TelemetryServiceTests` 以替身確認。
 - **`TelemetryService.setCollectionAllowed(_:)` 每次啟動初始化後都依保存的選擇呼叫**：Analytics／Crashlytics 的執行期開關會保存在裝置上並優先於 `Info.plist`，要覆寫之前留下的狀態。

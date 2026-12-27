@@ -725,7 +725,7 @@ SwiftData 只到停止寫回時為止 (狀態檔的 `legacyDataThrough`)，之�
 - `AppLaunchConfigurator` 在每次啟動初始化 Firebase 前後依保存的選擇重新套用。沒有同意時，`BuyLedgerApp.init` 一開始就刪除 Crashlytics 自己保存的開關與 Firebase 的傳送佇列，2.x 留下的當機與執行速度紀錄才不會在使用者回答之前傳出。
 - Analytics 的紀錄不在這個佇列，存在它自己的資料庫；初始化之後套用「不收集」時，才以 `resetAnalyticsData()` 刪除。
 - `Info.plist` 的三個收集開關都是關閉，使用者同意之前 SDK 不收集。
-- 「不收集」指不傳出紀錄。App Check 不受這個選擇影響，SDK 本身的連線 (例如取得設定) 也可能發生。
+- 「不收集」指不傳出紀錄。App Check 不受這個選擇影響；不論是否同意，Analytics 都會在第一次啟動時向 Firebase 登記這次安裝的識別碼，之後啟動時憑證過期 (預設一週) 再更新一次，都不附帶紀錄；隱私權政策有寫明。SDK 本身的其他連線 (例如取得設定) 也可能發生。
 - UI 測試預設記為不同意，直接進入主內容；`-BLUITestOnboarding` 才顯示同意頁。`-BLUITestShowOpenedAddress` 讓連結改成在提示框顯示網址，不開啟瀏覽器。
 - 裝回同意頁之前的 build 時，它會重新開啟收集；再升級後依保存的選擇套用。
 
