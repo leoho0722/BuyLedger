@@ -1354,15 +1354,29 @@ iOS 的 330 個 UI 測試逐一對照 Android 的測試，結果寫在 `ui-test-
 - iOS 的客戶頁改用共用狀態的 `topCustomers`，不自己取前幾名。
 - `LedgerLifecycleApi` 的說明補上 Android App 的啟動準備。
 
-修正由沒有寫這些修正的審查者複查 (`high`，只看差異)：沒有必修，2 項文字建議都已採用。
+修正由沒有寫這些修正的審查者複查 (`high`，只看差異)：沒有必修，2 項文字建議都已採用；`.archify/` 的過時句子留到遷移完成後重畫時一起改。測試與演練的紀錄另由同一位審查者複查 (`medium`)：必修 1 項，是演練少了在 2.7.0 新增再升級的一輪，已經補跑；7 項建議都已處理。補上的內容再複查一次：沒有必修，3 項文字建議都已採用。
 
 驗證 (程式與 build 號都是要合併的內容)：
 
 - **共用模組**：`check`、`checkKDoc`、`checkParityFixtures`、`checkModuleLayers` 與 `:data:compileAndroidDeviceTest` 通過，沒有失敗的測試；Swift 介面摘要沒有差異。
 - **iOS 單元測試與 snapshot**：2,347 項通過、1 項失敗、1 項略過。失敗的是已決定不處理的 issue #19 (`insightsTrendCard_393點寬最大輔助字級_走勢軸標不重疊`)。
-- **UI 測試**：只跑受影響的類別，iPhone 17 有 73 項、iPad Air 11 有 10 項，全部通過。涵蓋開團的詳情與編輯、總覽與分析的朗讀、主檔管理、訂單的新增、編輯與合併、照片檢視、導覽與語言、收鍵盤，以及 iPad 的訂單清單。
-- **第一次執行有 2 項失敗，原因是模擬器**：`LookupManagementInputFocusUITests` 等不到鍵盤，同一時間 Safari 的網址列也沒有鍵盤，Device Hub 的「Simulate Hardware Keyboard」是勾選的。從選單取消之後重跑，連同 `OrderEditKeyboardDismissUITests` 共 6 項都通過，測試與程式都沒有修改。
-- **換回演練**：430 的候選版本、429、428 與 2.7.0 之間換回再升級，10 步全部通過，見 `13` 的 `decisions.md`「出 430 之前的換回演練」。
+- **UI 測試**：只跑受影響的類別，iPhone 17 有 75 項、iPad Air 11 有 10 項，全部通過。
+
+  | 選擇的理由 | 類別 |
+  | --- | --- |
+  | 改到開團的提醒與儲存途中關閉 | `CampaignDetailUITests`、`CampaignEditUITests`、`CampaignEditDateRowUITests` |
+  | 新增的圖表與進度朗讀測試；熱度圖的朗讀由單元測試 `InsightsHeatmapTests` 驗證 | `DashboardAccessibilityUITests`、`InsightsChartAccessibilityUITests` |
+  | 改到照片遺失時的儲存，以及訂單的新增、編輯與合併 | `OrderEditCreateUITests`、`OrderEditDirtyUITests`、`OrderEditAddOptionUITests`、`MergeFlowUITests`、`PhotoViewerUITests` |
+  | 改到寫入失敗的測試替身，主檔管理的測試會用到 | `LookupManagementUITests`、`LookupManagementInputFocusUITests` |
+  | 新增的測試：重新啟動後回到總覽、英文介面沒有中文 | `RootNavigationTabRestorationUITests`、`RootNavigationEnglishResidueUITests` |
+  | 改到開啟資料庫的判斷與移開帳本 | `LaunchRecoveryUITests` |
+  | 確認 iPad 的訂單清單沒有受影響 | `OrdersRegularColumnScopeUITests` (iPad) |
+  | 確認模擬器的鍵盤已經恢復 | `OrderEditKeyboardDismissUITests` |
+
+  客戶頁前三名的名額改由共用模組提供，顯示結果不變，由單元測試與 snapshot 涵蓋，沒有跑 `CustomersUITests`。
+
+- **執行途中的失敗，原因是模擬器**：第一次執行到 `LookupManagementInputFocusUITests` 時 2 項等不到鍵盤，所以中斷，其餘類別分次補完。以指令切換硬體鍵盤之後重跑，仍有 3 項同樣的失敗；當時 Safari 的網址列也沒有鍵盤，Device Hub 的「Simulate Hardware Keyboard」是勾選的。改從選單取消之後，連同 `OrderEditKeyboardDismissUITests` 共 6 項都通過，測試與程式都沒有修改。
+- **換回演練**：430 的候選版本、429、428 與 2.7.0 之間換回再升級，13 步全部通過，見 `13` 的 `decisions.md`「出 430 之前的換回演練」。
 
 ## 第二個 PR 的審查與驗證 (2026-12-28)
 

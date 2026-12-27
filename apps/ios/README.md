@@ -681,10 +681,14 @@ SwiftData 只到停止寫回時為止 (狀態檔的 `legacyDataThrough`)，之�
 1. 以 `git worktree add` 取出 2.7.0 最後一個 build 的 tag，複製 `Config.xcconfig` 與 `GoogleService-Info.plist`，先刪除模擬器上的 App，再建置並安裝。啟動時不帶 `-BLUITest`。
 2. 建立含照片、多幣別、合併訂單與各種主檔的資料，等匯入完成並比對一次。
 3. 以同樣的方式建置最後一個仍會更新 SwiftData 的 3.0.0 build 並覆蓋安裝，等切換完成後再存幾筆訂單。
-4. 覆蓋安裝新的 build。確認狀態檔記下 SwiftData 退役的時間，再新增帶照片的訂單、改狀態、換照片、刪除一筆訂單與一個主檔，最後一筆存檔後立刻強制結束 App。
-5. 覆蓋安裝回第 3 步的 build，依「換回之前的 build」第 1 步等更新完成後重新開啟，再按「立即比對」，確認兩邊相同。
+4. 換到新的 build，依序：
+   - 已經出過不再更新 SwiftData 的 build 時，先覆蓋安裝最近的一個並新增一筆訂單；沒有就略過。
+   - 覆蓋安裝新的 build。確認狀態檔有 SwiftData 退役的時間 (前一個 build 已經記下時不會改變)，再新增帶照片的訂單、改狀態、換照片、刪除一筆訂單與一個主檔，最後一筆存檔後立刻強制結束 App。
+   - 做過第一項時，換回那個 build，確認內容相同再改幾筆，然後升級回新的 build。
+5. 覆蓋安裝回第 3 步的 build，依「換回之前的 build」第 1 步等更新完成後重新開啟，再按「立即比對」，確認兩邊相同。結束 App 後複製一份 App 的資料 (狀態檔、兩個資料庫與它們的 `-wal`、照片)，第 8 步會用到。
 6. 覆蓋安裝回 2.7.0。確認訂單、照片與主檔和第 4 步最後的內容相同，狀態檔的 `primaryStore` 是 `swiftData`，而且有 `landing-` 冷備份。
 7. 在 2.7.0 新增一筆訂單並強制結束，再覆蓋安裝新的 build。確認重新切換並重新記下退役的時間，兩段期間的變更都在。
+8. 還原第 5 步複製的資料，直接覆蓋安裝新的 build。確認內容相同，而且沒有重新切換，只重新記下停止更新與退役的時間。
 
 改到切換、狀態檔或阻擋畫面時，另外演練移開與復原：讓共用資料庫打不開，走完「移開目前的帳本」再選「從舊資料重新匯入」，確認移開的檔案還在，而且重新啟動後不再詢問。
 
@@ -800,6 +804,6 @@ mobilebuildmcp simulator-management boot
 模擬器處於硬體鍵盤狀態時軟體鍵盤不出現：數字欄的 `Keyboard` 只剩全寬、高約 64 的工具列，同樣會被判成浮動面板；文字欄與搜尋欄的 `Keyboard` 高度為 0。UI 測試的失敗訊息為「數字鍵盤未呈現，無法收起」、「數字鍵盤或 Popover 未能收起 (呈現方式：浮動數字面板)」或「點欄位左側後，未取得鍵盤焦點或鍵盤與數字 Popover 框線未穩定」。這屬於環境狀態，不用改測試 helper 或 App，依下列順序處理：
 
 1. 先在該台模擬器的 Safari 聚焦網址列：同樣沒有軟體鍵盤就確定是環境狀態。
-2. 先以 CLI 切換，不必先手動操作 Device Hub：`mobilebuildmcp simulator-management toggle-connect-hardware-keyboard --simulator-id <模擬器識別碼>`。這個指令需要輔助使用權限，而且只送出快捷鍵，回報成功也不一定生效：Device Hub 的選單仍有勾就是沒有生效。
+2. 先以 CLI 切換，不必先手動操作 Device Hub：`mobilebuildmcp simulator-management toggle-connect-hardware-keyboard --simulator-id <模擬器識別碼>`。這個指令需要輔助使用權限，而且只送出快捷鍵，回報成功也不一定生效：Device Hub 選單的勾選和執行前相同，就是沒有生效。
 3. 沒有生效再到 Device Hub 的 Device 選單處理：Simulate Hardware Keyboard 有勾就取消，沒勾也先勾上再取消 (顯示未勾不代表已生效)；仍沒有鍵盤再切換軟體鍵盤 (`toggle-software-keyboard`)。
 4. 重開模擬器不會清除這個狀態；以 Safari 出現軟體鍵盤，且重跑 `OrderEditKeyboardDismissUITests` 通過判定已恢復。
