@@ -328,9 +328,9 @@ iOS 的 UI 測試逐一對照 Android 的測試，結果寫在 `ui-test-mapping.
 - **規格**：現行的 90 份與還沒封存的 change 新增的 2 份都有判定，沒有空白列 (`spec-inventory.md`)。新增的是後端的 5 份、`leokit-adoption`、`primary-store-switch` 與 `shared-presentation-store`；`order-campaign-filter` 已經刪除。沒有找到要補的實作。
 - **共用 Store**：`:bridge` commonMain 的 19 個建立函式和 design「Store 與輸出的歸屬」的 19 列相同：`AiSummary`、`AppSession`、`CampaignDetail`、`CampaignEditForm`、`CampaignList`、`Customers`、`Dashboard`、`FeeItemManagement`、`Fx`、`Insights`、`LookupManagement`、`OrderDetail`、`OrderEdit`、`OrderList`、`OrderMerge`、`OrderSourceManagement`、`PaymentMethodManagement`、`Quote`、`Settings`。
 - **iOS 的 UI 測試**：以腳本比對，92 個類別的 356 項都在對照表內，表內也沒有已經刪除的測試：307 項對到 Android 測試，49 項寫明不適用的理由 (`ui-test-mapping.md`)。
-- **`spectra validate`**：通過。只有「封存時找不到目標需求」的提醒，目標在還沒封存的 `08` 至 `14` 與 `03`。
-- **`spectra analyze`**：沒有 Critical。15 個「需求沒有對應的 task」是盤點後補的 delta，已把需求寫進 2.2、2.3、3.2 與 3.5；其餘 Warning 都是目標規格還沒封存，封存後再核對。
-- `13`、`14` 與 `03` 合併後要再核對一次，只看新增與改過的規格、Store 與 UI 測試。
+- **`spectra validate`**：通過。只有「封存時找不到目標需求」的提醒，目標在還沒封存的 `13` 與 `14`。
+- **`spectra analyze`**：沒有 Critical，10 個 Warning。3 個「需求沒有對應的 task」是 `telemetry-transparency` 的 Android 需求，5.5 以「三個 Android 需求」合寫，工具找不到完整的名稱；其餘 7 個是目標規格由還沒封存的 `13` 與 `14` 新增，或 `android-backup-and-transfer` 的 Purpose 寫在 `14`。
+- `13` 與 `14` 封存之後，封存 `15` 之前再執行一次 `spectra validate`，確認提醒都已消失。
 
 ## 第一次在模擬器上執行後的修正 (2026-12-26)
 
@@ -1440,6 +1440,8 @@ PR #70 與 #71 合併之後核對，做法見 `14` 的 `decisions.md`「任務�
 
 - **種子的使用** (2.4)：`mergePhotos` 只有 iOS 的 UI 測試使用，其他種子與替身在 Android 都有測試使用。
 - **LKAIKit 的解析** (6.3)：以空的 `GRADLE_USER_HOME` 從 Maven Central 解析還沒有紀錄 (`14` 的乾淨環境建置只記錄了 LeoKit)，和 6.3 其他要連測試環境的項目一起確認，所以還沒勾選。
+
+- **先勾選 5.5 與 6.6**：兩項都排在還沒勾選的任務之後 (5.4、6.2)。它們依賴的程式都已完成，5.4 與 6.2 只剩連到測試環境的確認，不影響這兩項的結果。之後如果為了那些確認改到畫面，CI 的截圖比對會失敗，再補測試。
 
 ### 還沒勾選的項目
 
