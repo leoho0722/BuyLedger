@@ -241,9 +241,9 @@ Secret 的內容就是 Key 本身，不是 JSON，不含空白與換行。
 6. **Anthropic**：需要組織的 admin 角色。每個環境各做一次。issuer 兩個環境共用，名稱在組織內不能重複，所以第二個環境的做法不同。
    1. 建立只給這個環境使用的工作區，並確認三件事，發放期間都要一直成立：**工作區沒有其他用途、設好每月花費上限與通知、選單以外的模型群組速率上限是 0**。token 會發給 App，也就可能被取出，能用掉多少由這三件事限制。速率上限約 1 小時後才生效。
    2. 建立這個環境專用的 service account 與規則，名稱都用 `buyledger-backend-<環境>`。service account 只加入這個環境的工作區，角色是 Workspace Developer。
-      - **還沒有登記 issuer 時**：在 Workload identity 頁面選 Connect workload → AWS，精靈會一次建立 issuer (上一步的網址)、service account 與規則。要求確認的兩件事都勾選：帳戶已啟用對外身分 (第 5 步)、角色已附加設定指南的政策 (`bootstrap.yaml` 與 `service.yaml` 已包含)。權限與對象在進階選項裡，要展開才看得到。
-      - **已經登記時** (第二個環境)：不用精靈。先在 Service accounts 頁面建立 service account，再到 Workload identity 頁面的 Rules 分頁新增規則，issuer 選已登記的那一個。
-   3. 規則的每一欄都照下表填。畫面預填的不是我們要的，尤其是權限 (`workspace:developer`) 與工作區 (預設工作區)：
+      - **還沒有登記 issuer 時**：在 Workload identity 頁面選 Connect workload → AWS，精靈會一次建立 issuer (第 5 步的網址)、service account (選新增) 與規則。要求確認的兩件事都勾選：帳戶已啟用對外身分 (第 5 步)、角色已附加設定指南的政策 (`bootstrap.yaml` 與 `service.yaml` 已包含)。權限與對象在進階選項裡，要展開才看得到。
+      - **已經登記時** (第二個環境，或重建規則)：不用精靈。先在 Service accounts (服務帳戶) 頁面建立 service account，再到 Workload identity (工作負載身分) 頁面的「規則」分頁選「新增規則」，issuer (簽發者) 選已登記的那一個。重建規則時沿用原本的 service account，不必再建立。
+   3. 規則的每一欄都照下表填，不要沿用畫面預填的值。兩種做法預填的權限都是 `workspace:developer`；精靈預填的期限是 600 秒；「新增規則」預填的工作區是預設工作區，對象是空的，標成選填也要填：
 
       | 欄位 | 值 |
       | --- | --- |
@@ -337,7 +337,7 @@ aws cloudformation describe-stacks --region ap-northeast-1 \
 
 ### 操作
 
-寫著「尚未演練」的步驟是依設計寫成的，還沒有實際執行過。其餘的只在測試環境執行過：正式環境只做過第一次的核准與部署，祖先檢查只在測試環境演練過，停用舊的 Key 還沒有實際做過。
+寫著「尚未演練」的步驟是依設計寫成的，還沒有實際執行過。其餘的都在測試環境執行過，正式環境只做過第一次的核准與部署。停用舊的 Key 在兩個環境都還沒有實際做過。
 
 **同一時間只有一個正式部署在等待核准**：它會擋住較新的部署與回復，所以要部署別的版本時，先拒絕 (Reject) 或取消舊的那一個。沒有處理的核准在 30 天後失敗。
 
@@ -394,13 +394,13 @@ iOS App 目前也內建 ExchangeRate-API 的 Key，可能和後端用的是同�
 | 情況 | 做法 | 恢復 |
 | --- | --- | --- |
 | 暫停 | 在 Anthropic 主控台的 Service accounts 頁面 (`platform.claude.com/keys/service-accounts`) 點選這個環境的帳戶，在工作區清單那一列的選單選「從工作區移除」 | 確認三件事都成立後，在同一頁選「新增至工作區」，角色選 Workspace Developer，不必部署。暫停期間部署過時 (尚未演練)，另外重新執行最後那一次，它成功之後才能回復到那個版本 |
-| 永久停用 (尚未演練) | 在 Anthropic 封存這個環境的規則 | 建立新的規則，更新 `ANTHROPIC_FEDERATION_RULE_ID`，再重新部署 |
+| 永久停用 (尚未演練) | 在 Anthropic 封存這個環境的規則 | 依第一次設定第 6 步「已經登記時」的做法建立新的規則，更新 `ANTHROPIC_FEDERATION_RULE_ID`，再重新部署 |
 
 - 移出工作區後，已發出的 token 約 1 至 2 分鐘內就會被 Anthropic 以 403 拒絕；加回後約 1 分鐘恢復，還沒到期的 token 也能繼續使用。主控台的說明寫已發出的 token 在到期前仍有效，所以確定全部失效的時間以移出後 1 小時為準。
 - 後端最慢約 30 分鐘後才會發現：在那之前它照常發放記憶體內的 token，App 從 Anthropic 得到 403。之後每次換發都以 `exchange-rejected` 失敗，1 小時內第三次失敗時寄出警報，屬於正常；記憶體內的 token 剩不到 5 分鐘時改回 503，之後 5 分鐘內有 5 次以上時，後端錯誤的警報也會寄出，同樣屬於正常。
 - 期間 AI 摘要會失敗，匯率與帳本不受影響。
 - 花費上限涵蓋這種 token，但不當成停用方式：它只接受整數，最低 US$1，達到上限的回應與多久生效還沒有實測。
-- 期間部署的結果如下，部署最後失敗不代表新版沒有上線。還沒有在暫停期間實際部署過，測試環境的結果是以填錯規則識別碼的部署確認的，「不會出現核准」則由 workflow 的設定與測試確認：
+- 期間部署的結果如下，部署最後失敗不代表新版沒有上線。還沒有在暫停期間實際部署過，測試環境的結果是以填錯規則識別碼的部署確認的，「不會出現核准」由 workflow 的設定與測試確認，正式環境的結果依兩個環境共用的步驟推得：
 
 | 暫停的環境 | 測試環境的部署 | 正式環境的部署 |
 | --- | --- | --- |
@@ -413,7 +413,7 @@ iOS App 目前也內建 ExchangeRate-API 的 Key，可能和後端用的是同�
 
 | 分類 | 處理 |
 | --- | --- |
-| `exchange-rejected` | 刻意暫停時屬於正常，不要改設定。其他情況到 Anthropic 的 Workload identity 頁面查看 authentication history：`match_subject_prefix` 是規則的身分和函式的角色不符，改過 `ApiRole` 的名稱時要建立新的規則；service account 沒有加入規則的工作區時也換不到；完全沒有紀錄時，通常是 `ANTHROPIC_FEDERATION_RULE_ID` 或 `ANTHROPIC_ORGANIZATION_ID` 填錯 |
+| `exchange-rejected` | 刻意暫停時屬於正常，不要改設定。其他情況到 Anthropic 的 Workload identity 頁面查看 authentication history：`match_subject_prefix` 是規則的身分和函式的角色不符，先確認 `ANTHROPIC_FEDERATION_RULE_ID` 沒有填成另一個環境的，改過 `ApiRole` 的名稱時才建立新的規則；service account 沒有加入規則的工作區時也換不到；完全沒有紀錄時，通常是 `ANTHROPIC_FEDERATION_RULE_ID` 不存在，或 `ANTHROPIC_ORGANIZATION_ID` 填錯 |
 | `wrong-scope`、`short-lifetime` | 規則的權限或期限和第一次設定第 6 步的表不同。規則已經設成 3600 仍出現 `short-lifetime` 時，是 JWT 的期限太短，從程式查起 |
 | `credential-rejected` | 換得到 token，但 Anthropic 不接受它。確認規則的工作區，以及 service account 還在這個工作區 |
 | `federation-disabled` | 執行第一次設定的第 5 步 |
