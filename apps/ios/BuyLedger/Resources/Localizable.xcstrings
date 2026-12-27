@@ -3544,13 +3544,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "The app can't confirm which copy of your data to use, so it imports the older data on this device. It may not be up to date, and later changes won't appear. The app backs up the older data first, and keeps the unreadable record file and the files of the other copy. If the older data has no orders or can't be read, you'll be asked to choose again."
+            "value" : "The app can't confirm which copy of your data to use, so it imports the older data on this device. It may not be up to date, and later changes won't appear. The app backs up the older data first, and keeps the unreadable record file and the files of the other copy. If the other copy has orders and the older data has none or can't be read, the app asks you to choose."
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "App 無法確定該使用哪一份資料，因此會匯入這台裝置上的舊資料。舊資料可能不是最新的，之後的變更不會出現。App 會先備份舊資料，也會保留無法讀取的紀錄檔和另一份資料的檔案。舊資料沒有訂單或讀不到時，會再請你選擇。"
+            "value" : "App 無法確定該使用哪一份資料，因此會匯入這台裝置上的舊資料。舊資料可能不是最新的，之後的變更不會出現。App 會先備份舊資料，也會保留無法讀取的紀錄檔和另一份資料的檔案。另一份資料有訂單，而舊資料沒有訂單或讀不到時，會再請你選擇。"
           }
         }
       }

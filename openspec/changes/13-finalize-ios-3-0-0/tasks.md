@@ -108,7 +108,7 @@ KMP 遷移第 13 個 change (Phase 6 唯一的 change)，工作分支 `kmp/phase
   - 退件但不必改程式：使用者修正中繼資料或說明後以同一個 build 重送，本 task 繼續等結果。
   - 退件且要改程式：從 `release/ios-3.0` 切短命分支修正，經 PR 合併回去，build 號改為最大的 build tag 加 1，出 build、標 build tag、使用者實機確認後重送；通過後標 `ios-v3.0.0`，再以 PR 把 `release/ios-3.0` 合併回 `main`。
   - 驗證：紀錄寫明每次送審的 build 號、結果與日期；`git tag --points-at ios-v3.0.0` 同時列出上架的 build tag；有修正時 `git log main` 含該修正。
-- [ ] 5.10 [after: 5.9] (依固定收尾順序，archive 在最後) 在 `main` 切出的短命分支 archive 本 change；`shadow-dual-write` 的需求全部移除後只剩空的規格檔，`spectra validate --specs` 會失敗，同一個 PR 一併刪除這份規格，並移除 root `CLAUDE.md` 的遷移期間分支硬規則，以及 `ci.yml` 與 `backend-deploy.yml` 中的 `features/kmp-3.0.0`，並更新 root `README.md` 的遷移進度，由使用者合併進 `main` (改到 `backend-deploy.yml` 會再觸發一次部署，正式環境同樣等使用者核准)；使用者在 GitHub 的 `backend-production` 環境移除同名的分支限制。讓 spec「Each phase closes in a fixed order」(MODIFIED) 成立。驗證：PR 的 CI 通過並合併；`grep -rn "features/kmp-3.0.0" .github` 沒有結果；使用者回報分支限制已移除；`spectra validate --all` 沒有新的警告；之後才能開始 `14` (Phase 5 的進場條件)。
+- [ ] 5.10 [after: 5.9] (依固定收尾順序，archive 在最後) 在 `main` 切出的短命分支 archive 本 change；`shadow-dual-write` 的需求全部移除後只剩空的規格檔，`spectra validate --specs` 會失敗，同一個 PR 一併刪除這份規格，並移除 root `CLAUDE.md` 的遷移期間分支硬規則，以及 `ci.yml` 與 `backend-deploy.yml` 中的 `features/kmp-3.0.0`，並更新 root `README.md` 的遷移進度，由使用者合併進 `main` (改到 `backend-deploy.yml` 會再觸發一次部署，正式環境同樣等使用者核准)；使用者在 GitHub 的 `backend-production` 環境移除同名的分支限制。讓 spec「Each phase closes in a fixed order」(MODIFIED) 成立。驗證：PR 的 CI 通過並合併；`grep -rn "features/kmp-3.0.0" .github` 沒有結果；使用者回報分支限制已移除；`spectra validate --all` 沒有新的警告；之後 `14` 的 PR 才能合併 (Phase 5 的進場條件)。
 
 ## 6. 使用者確認後加上的項目
 
