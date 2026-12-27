@@ -46,7 +46,10 @@ struct CampaignEditFormStoreBridgeTests {
             )
 
             // When
-            let facade = environment.object.makeCampaignEditFormStore(campaignId: "C1")
+            let facade = environment.object.makeCampaignEditFormStore(
+                windowId: "window",
+                campaignId: "C1"
+            )
             let initial = CampaignEditFormViewState(facade.currentState())
             let ready = try await firstViewState(of: facade) { $0.phase == .ready }
             facade.close()
@@ -77,7 +80,10 @@ struct CampaignEditFormStoreBridgeTests {
     func send_逐欄輸入後儲存_寫入同樣內容() async throws {
         try await SharedLedgerTestSupport.withLedger { @MainActor environment in
             // Given
-            let facade = environment.object.makeCampaignEditFormStore(campaignId: nil)
+            let facade = environment.object.makeCampaignEditFormStore(
+                windowId: "window",
+                campaignId: nil
+            )
             facade.send(intent: CampaignEditFormIntent.NameChanged(name: "五月日本團"))
             facade.send(
                 intent: CampaignEditFormIntent.OpenDateChanged(epochMillis: 1_777_593_600_000)
@@ -123,7 +129,10 @@ struct CampaignEditFormStoreBridgeTests {
     func close_有還沒取走的輸出_關閉後沒有輸出() async throws {
         try await SharedLedgerTestSupport.withLedger { @MainActor environment in
             // Given
-            let facade = environment.object.makeCampaignEditFormStore(campaignId: nil)
+            let facade = environment.object.makeCampaignEditFormStore(
+                windowId: "window",
+                campaignId: nil
+            )
             facade.send(intent: CampaignEditFormIntent.CloseRequested.shared)
 
             // When

@@ -248,8 +248,8 @@ struct PlatformBindingsAssemblyTests {
         let opened = Signal()
         var platform = AppPlatform.unset
         platform.calendarReminderService = CalendarReminderService(
-            currentAccess: { .restricted },
-            requestAccess: { .granted },
+            currentAccess: { .granted },
+            requestAccess: { .restricted },
             addReminder: { title, _, _ in
                 calls.append(title)
                 return "event-1"
@@ -265,18 +265,22 @@ struct PlatformBindingsAssemblyTests {
         let requested = try await scheduler.object.requestAccess()
         _ = try await scheduler.object.addReminder(
             reminder: SharedCapabilities.CalendarReminder(
+                campaignId: "C1",
                 campaignName: "四月團",
                 dayStartEpochMillis: 0,
                 alarmMinuteOfDay: 540
             )
         )
-        _ = try await scheduler.object.removeReminder(eventIdentifier: "event-1")
+        _ = try await scheduler.object.removeReminder(
+            campaignId: "C1",
+            eventIdentifier: "event-1"
+        )
         assembly.makeSystemSettingsOpener().open()
         await opened.wait()
 
         // Then
-        #expect(access == .RESTRICTED)
-        #expect(requested == .GRANTED)
+        #expect(access == .GRANTED)
+        #expect(requested == .RESTRICTED)
         #expect(calls.events == ["「四月團」訂購提醒", "event-1"])
     }
 

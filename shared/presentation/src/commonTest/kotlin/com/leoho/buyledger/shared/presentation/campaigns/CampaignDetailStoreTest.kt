@@ -39,6 +39,8 @@ import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.TestResult
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runTest
@@ -69,6 +71,9 @@ class CampaignDetailStoreTest {
 
     /** 和寫入共用呼叫紀錄的行事曆 */
     private val scheduler = FakeCalendarReminderScheduler(edits.calls)
+
+    /** 詳情使用的行事曆提醒，建立詳情時一起建立 */
+    private lateinit var reminderQueue: CampaignReminderQueue
 
     /** 現在時間 */
     private val clock = AdjustableClock(taipeiTime("2026-05-12T10:00:00"))
@@ -530,12 +535,13 @@ class CampaignDetailStoreTest {
         expectOutputs(CampaignDetailOutput.CloseRequested)
     }
 
-    /** 驗證刪除後事件沒有移除成功時交給清單提示 */
+    /** 驗證刪除後事件沒有移除成功時，交給清單告知一次 */
     @Test
-    fun send_刪除後事件移除失敗_要求清單提示() = testDetail {
+    fun send_刪除後事件移除失敗_交給清單告知一次() = testDetail {
         // Given
         edits.removeResult = PersistenceResult.Success(CampaignRemoval("A團", "event-old"))
         scheduler.isRemovalSuccessful = false
+        val notices = testScope.collectNotices(reminderQueue)
         loadDetail()
 
         // When
@@ -545,11 +551,34 @@ class CampaignDetailStoreTest {
         receive(DetailDeleted("A團", isEventRemoved = false)) {
             copy(inputs = inputs.copy(isCloseRequested = true))
         }
-        expectOutputs(
-            CampaignDetailOutput.CampaignDeleted("A團"),
-            CampaignDetailOutput.ReminderRequested(CampaignReminderRequest.RemovalFailed(campaign.id)),
-            CampaignDetailOutput.CloseRequested,
-        )
+        expectOutputs(CampaignDetailOutput.CampaignDeleted("A團"), CampaignDetailOutput.CloseRequested)
+        receive(DetailRemovalFailureReported)
+        assertEquals(listOf(CampaignNotice.REMINDER_REMOVAL_AFTER_DELETE_FAILED), notices)
+    }
+
+    /** 驗證事件移除失敗後畫面立刻關閉詳情，清單仍告知一次，不另外計入關閉後的失敗 */
+    @Test
+    fun close_刪除完成後立刻關閉_清單仍告知一次() = runTest {
+        // Given
+        edits.removeResult = PersistenceResult.Success(CampaignRemoval("A團", "event-old"))
+        scheduler.isRemovalSuccessful = false
+        val runtime = makeTestRuntime()
+        val store = openStore(runtime)
+        val notices = collectNotices(reminderQueue)
+        val closing = backgroundScope.launch {
+            store.outputSequence.first { it > 0 }
+            store.close()
+        }
+        store.send(CampaignDetailIntent.DeleteTapped)
+
+        // When
+        store.send(CampaignDetailIntent.ConfirmationAccepted)
+        testScheduler.runCurrent()
+
+        // Then
+        assertTrue(closing.isCompleted)
+        assertEquals(listOf(CampaignNotice.REMINDER_REMOVAL_AFTER_DELETE_FAILED), notices)
+        assertEquals(0L, runtime.lateFailureCount.value)
     }
 
     /** 驗證刪除沒有寫入成功時顯示通知，留在詳情 */
@@ -690,7 +719,7 @@ class CampaignDetailStoreTest {
 
     // spectra-scenario: shared-presentation-store / Leaving the campaign detail while its deletion is running
     // spectra-scenario: campaign-write-ordering / Calendar failure does not resurrect the campaign
-    /** 驗證刪除在詳情關閉後只有事件沒有移除時，仍計入要告知使用者的失敗 */
+    /** 驗證刪除在詳情關閉後只有事件沒有移除時，計入要告知使用者的失敗，不再由清單告知 */
     @Test
     fun close_事件移除在關閉後失敗_計入要告知的失敗() = runTest {
         // Given
@@ -699,6 +728,7 @@ class CampaignDetailStoreTest {
         val reporter = RecordingFaultReporter()
         val runtime = makeTestRuntime(reporter)
         val store = openStore(runtime)
+        val notices = collectNotices(reminderQueue)
         store.send(CampaignDetailIntent.DeleteTapped)
 
         // When
@@ -713,6 +743,7 @@ class CampaignDetailStoreTest {
             listOf(StoreFaultKind.LATE_COMMIT_FAILED to "CampaignDetailReducer：DELETE，ReminderRemovalFailed"),
             reporter.faults.map { it.kind to it.detail },
         )
+        assertEquals(emptyList(), notices)
     }
 
     /**
@@ -754,7 +785,7 @@ class CampaignDetailStoreTest {
     }
 
     /**
-     * 建立已經讀到 [campaign] 的 Store
+     * 建立已經讀到 [campaign] 的 Store，並建立它使用的 [reminderQueue]
      *
      * @param runtime 執行環境
      * @return 新的 Store
@@ -763,8 +794,10 @@ class CampaignDetailStoreTest {
         runtime: StoreRuntime,
     ): Store<CampaignDetailState, CampaignDetailIntent, CampaignDetailOutput> {
         edits.campaigns = listOf(campaign)
+        reminderQueue = makeReminderQueue(edits, scheduler, runtime)
         val store = makeCampaignDetailStore(
             runtime = runtime,
+            windowId = TEST_WINDOW,
             campaignId = campaign.id,
             isShowingUnpaidOnly = false,
             edits = edits,
@@ -772,8 +805,7 @@ class CampaignDetailStoreTest {
             orders = orderSource,
             campaigns = campaignSource,
             reminderLinks = linkSource,
-            scheduler = scheduler,
-            reminderQueue = CampaignReminderQueue(),
+            reminderQueue = reminderQueue,
             clock = clock,
             nameCollator = collator,
         )
@@ -791,7 +823,9 @@ class CampaignDetailStoreTest {
      */
     private fun testDetail(body: suspend DetailTester.() -> Unit): TestResult = testStore(
         makeReducer = {
+            reminderQueue = makeReminderQueue(edits, scheduler)
             CampaignDetailReducer(
+                windowId = TEST_WINDOW,
                 campaignId = campaign.id,
                 isShowingUnpaidOnly = false,
                 edits = edits,
@@ -799,8 +833,7 @@ class CampaignDetailStoreTest {
                 orders = orderSource,
                 campaigns = campaignSource,
                 reminderLinks = linkSource,
-                scheduler = scheduler,
-                reminderQueue = CampaignReminderQueue(),
+                reminderQueue = reminderQueue,
                 clock = clock,
                 nameCollator = collator,
             )

@@ -44,7 +44,7 @@ struct CampaignListStoreBridgeTests {
             try await access.putCampaign(.fixture(id: "OPEN", name: "持續收單"))
 
             // When
-            let facade = environment.object.makeCampaignListStore()
+            let facade = environment.object.makeCampaignListStore(windowId: "window")
             let initialContent = makeViewState(facade.currentState()).content
             let closed = try await firstViewState(of: facade) {
                 items(in: $0).filter { $0.status == .closed }.count == 3
@@ -73,9 +73,10 @@ struct CampaignListStoreBridgeTests {
             try await access.putCampaign(
                 .fixture(id: "C1", name: "四月韓國團", closeDate: pastCloseDate, status: .closed)
             )
-            let list = environment.object.makeCampaignListStore()
+            let list = environment.object.makeCampaignListStore(windowId: "window")
             _ = try await firstViewState(of: list) { items(in: $0).count == 1 }
             let detail = environment.object.makeCampaignDetailStore(
+                windowId: "window",
                 campaignId: "C1",
                 isShowingUnpaidOnly: false
             )
@@ -114,7 +115,7 @@ struct CampaignListStoreBridgeTests {
     func send_點新增後關閉_只取得一次輸出() async throws {
         try await SharedLedgerTestSupport.withLedger { @MainActor environment in
             // Given
-            let facade = environment.object.makeCampaignListStore()
+            let facade = environment.object.makeCampaignListStore(windowId: "window")
             var outputCount: Int64 = 0
 
             // When

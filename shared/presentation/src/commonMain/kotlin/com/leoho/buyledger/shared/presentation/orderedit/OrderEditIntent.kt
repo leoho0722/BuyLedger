@@ -310,6 +310,9 @@ internal data object OpenFoundMissing : OrderEditIntent
 /** 合併來源在選擇之後改過 */
 internal data object OpenFoundSourcesChanged : OrderEditIntent
 
+/** 還原的草稿在行程終止前已經寫入 */
+internal data object OpenFoundAlreadySaved : OrderEditIntent
+
 /**
  * 主檔查詢讀到內容
  *
@@ -403,3 +406,6 @@ internal data class OptionAdded(
 
 /** 新的主檔選項沒有寫入 */
 internal data object AddOptionFailed : OrderEditIntent
+
+/** 不會存檔的暫存照片已經處理，不改變畫面 */
+internal data object StagedPhotosDiscarded : OrderEditIntent

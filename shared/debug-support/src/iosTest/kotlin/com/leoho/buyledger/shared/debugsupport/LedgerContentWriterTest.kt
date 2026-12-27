@@ -54,7 +54,7 @@ class LedgerContentWriterTest {
             // Then
             assertAllWritten(created, replaced, removed)
             assertEquals("小華", saved.customer.name)
-            assertEquals(listOf(2L), photos.map { it.byteCount })
+            assertEquals(listOf(2L), photos.map { it.photo.byteCount })
             assertEquals(emptyList(), orders.fetchOrders().valueOrFail())
         }
     }

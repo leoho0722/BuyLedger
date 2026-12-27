@@ -9,7 +9,7 @@ import Testing
 
 @testable import BuyLedger
 
-/// `InsightsHeatmap` 的單元測試，涵蓋星期標籤的語言與順序
+/// `InsightsHeatmap` 的單元測試，涵蓋星期標籤的語言與順序，以及無障礙摘要
 struct InsightsHeatmapTests {
 
     // spectra-scenario: analytics-trend-comparison / Heatmap weekday labels follow the app language
@@ -39,6 +39,27 @@ struct InsightsHeatmapTests {
 
         // Then
         #expect(labels == scenario.expected)
+    }
+
+    // spectra-scenario: chart-accessibility / Empty chart announces absence of data
+    /// 驗證期間內沒有訂單時，摘要說明沒有訂單，不朗讀最高筆數
+    @Test("沒有訂單時摘要不朗讀最高筆數")
+    func accessibilitySummary_有沒有訂單_沒有時說明沒有訂單() {
+        // Given
+        let language = AppLanguage.traditionalChinese
+        let empty = InsightsHeatmap(cells: [:], maxCount: 1)
+        let filled = InsightsHeatmap(cells: [.init(week: 7, weekday: 0): 3], maxCount: 3)
+
+        // When
+        let summaries = [empty, filled].map { language.resolve($0.accessibilitySummary) }
+
+        // Then
+        #expect(
+            summaries == [
+                "下單熱力圖，過去 8 週沒有訂單",
+                "下單熱力圖，涵蓋過去 8 週，最高單日 3 單",
+            ]
+        )
     }
 }
 

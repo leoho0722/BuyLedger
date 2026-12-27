@@ -36,19 +36,23 @@ private typealias FormNext = Next<CampaignEditFormState, CampaignEditFormIntent,
 /**
  * 開團新增與編輯表單的邏輯
  *
- * 寫入時由資料庫檢查重名，並以編輯前讀到的內容偵測別處的修改
+ * 寫入時由資料庫檢查重名，以編輯前讀到的內容偵測別處的修改，並在寫入成功後要求行事曆提醒
  *
+ * @property windowId 表單所屬的視窗
  * @property campaignId 要編輯的開團；新增時為 `null`
  * @property edits 開團的寫入
  * @property reminderLinks 提醒的查詢，只讀取一次決定表單的提醒欄位
+ * @property reminderQueue App 共用的行事曆提醒
  * @property clock 現在時間的來源
  * @property calendarSource 裝置曆法設定的來源
  * @property idGenerator 新開團的識別碼
  */
 internal class CampaignEditFormReducer(
+    private val windowId: String,
     private val campaignId: String?,
     private val edits: CampaignEdits,
     private val reminderLinks: LedgerQuerySource<Map<String, CampaignReminderLink>>,
+    private val reminderQueue: CampaignReminderQueue,
     private val clock: Clock,
     private val calendarSource: LedgerCalendarSource,
     private val idGenerator: IdGenerator,
@@ -168,7 +172,7 @@ internal class CampaignEditFormReducer(
         if (!state.canSave) return Next(state)
         return Next(
             state.copy(isSaving = true, problem = null, isNameTaken = false, isDiscardConfirmationPresented = false),
-            effects = listOf(saveEffect(state.draft, state.inputs.base)),
+            effects = listOf(saveEffect(state.draft, state.inputs)),
         )
     }
 
@@ -186,7 +190,7 @@ internal class CampaignEditFormReducer(
     }
 
     /**
-     * 寫入成功：通知改名與提醒，再要求關閉；狀態保持儲存中，不能再送出
+     * 寫入成功：通知改名，再要求關閉；狀態保持儲存中，不能再送出
      *
      * @param state 目前的狀態
      * @param intent 寫入的開團與原本的名稱
@@ -198,17 +202,6 @@ internal class CampaignEditFormReducer(
         val outputs = mutableListOf<CampaignEditFormOutput>()
         if (previousName != null && nameKey(previousName) != nameKey(campaign.name)) {
             outputs.add(CampaignEditFormOutput.CampaignRenamed(previousName, campaign.name))
-        }
-        // 表單沒看到提醒、使用者也沒開啟時不送要求，讀取提醒失敗才不會把既有提醒移除
-        if (state.draft.wantsReminder || state.inputs.hadReminder) {
-            val request = CampaignReminderRequest.Saved(
-                campaignId = campaign.id,
-                campaignName = campaign.name,
-                previousName = previousName,
-                wantsReminder = state.draft.wantsReminder,
-                reminderEpochMillis = state.draft.reminderEpochMillis,
-            )
-            outputs.add(CampaignEditFormOutput.ReminderRequested(request))
         }
         outputs.add(CampaignEditFormOutput.Saved)
         return Next(state, outputs = outputs)
@@ -281,22 +274,23 @@ internal class CampaignEditFormReducer(
      * 儲存表單內容的寫入
      *
      * @param draft 送出時的表單內容
-     * @param base 編輯前讀到的開團；新增時為 `null`
+     * @param inputs 編輯前讀到的內容
      * @return 寫入副作用
      */
-    private fun saveEffect(draft: CampaignDraft, base: Campaign?): Effect<CampaignEditFormIntent> =
+    private fun saveEffect(draft: CampaignDraft, inputs: CampaignFormInputs): Effect<CampaignEditFormIntent> =
         Effect.Commit<CampaignEditFormIntent>(key = CampaignFormEffectKey.SAVE, failureIntent = FormSaveFailed) {
-            write(draft, base)
+            write(draft, inputs)
         }
 
     /**
-     * 寫入開團；改名時一併更新訂單上的名稱
+     * 寫入開團，改名時一併更新訂單上的名稱；寫入成功後在同一個寫入內要求提醒，表單關閉也不會漏掉
      *
      * @param draft 送出時的表單內容
-     * @param base 編輯前讀到的開團；新增時為 `null`
+     * @param inputs 編輯前讀到的內容
      * @return 寫入的結果
      */
-    private suspend fun write(draft: CampaignDraft, base: Campaign?): CommitResult<CampaignEditFormIntent> {
+    private suspend fun write(draft: CampaignDraft, inputs: CampaignFormInputs): CommitResult<CampaignEditFormIntent> {
+        val base = inputs.base
         val campaign = draft.toCampaign(id = base?.id ?: idGenerator.newId(), base = base)
         val isRenamed = base != null && nameKey(base.name) != nameKey(campaign.name)
         val result = if (base != null && isRenamed) {
@@ -307,7 +301,10 @@ internal class CampaignEditFormReducer(
         return when (result) {
             is PersistenceResult.Failure -> CommitResult.Failed(FormSaveFailed, result.failure.faultCode)
             is PersistenceResult.Success -> when (val outcome = result.value) {
-                CampaignSaveOutcome.Saved -> CommitResult.Completed(FormSaveSucceeded(campaign, base?.name))
+                CampaignSaveOutcome.Saved -> {
+                    requestReminder(campaign, draft, inputs)
+                    CommitResult.Completed(FormSaveSucceeded(campaign, base?.name))
+                }
                 CampaignSaveOutcome.NameTaken -> CommitResult.Failed(FormNameRejected, "CampaignNameTaken")
                 is CampaignSaveOutcome.Conflict -> if (outcome.current == null) {
                     CommitResult.Failed(FormSaveConflicted(isRemoved = true), "CampaignRemovedElsewhere")
@@ -316,5 +313,25 @@ internal class CampaignEditFormReducer(
                 }
             }
         }
+    }
+
+    /**
+     * 要求建立、重建或移除行事曆提醒；結果由同一個視窗的清單告知
+     *
+     * @param campaign 寫入的開團
+     * @param draft 送出時的表單內容
+     * @param inputs 編輯前讀到的內容
+     */
+    private fun requestReminder(campaign: Campaign, draft: CampaignDraft, inputs: CampaignFormInputs) {
+        // 表單沒看到提醒、使用者也沒開啟時不要求，讀取提醒失敗才不會把既有提醒移除
+        if (!draft.wantsReminder && !inputs.hadReminder) return
+        val request = CampaignReminderRequest(
+            campaignId = campaign.id,
+            campaignName = campaign.name,
+            previousName = inputs.base?.name,
+            wantsReminder = draft.wantsReminder,
+            reminderEpochMillis = draft.reminderEpochMillis,
+        )
+        reminderQueue.request(request, windowId)
     }
 }

@@ -63,14 +63,7 @@ private extension InsightsHeatmapCard {
         gridLayout
             // 整圖摘要：讓使用者不必逐格走過就能理解這張圖的範圍與規模
             .accessibilityElement(children: .contain)
-            .accessibilityLabel(
-                Text(
-                    LocalizedStringResource(
-                        "insights.chart.accessibility.heatmapSummary",
-                        defaultValue: "\(weekCount)\(maxCount)"
-                    )
-                )
-            )
+            .accessibilityLabel(Text(heatmap.accessibilitySummary))
             .accessibilityIdentifier(BLAccessibilityID.Insights.heatmap)
     }
 

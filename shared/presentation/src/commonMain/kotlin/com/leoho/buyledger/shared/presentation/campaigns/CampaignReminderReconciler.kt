@@ -43,7 +43,7 @@ internal enum class CampaignReminderAction {
  * @return 事件標題帶開團名稱，改名或改時間時要重建
  */
 internal fun reminderAction(
-    request: CampaignReminderRequest.Saved,
+    request: CampaignReminderRequest,
     link: CampaignReminderLink?,
 ): CampaignReminderAction {
     if (link == null) {
@@ -89,18 +89,18 @@ internal sealed interface CampaignDeletion {
 /**
  * 建立、重建與移除行事曆事件，並保存事件識別碼
  *
- * [reconcile] 與 [deleteCampaign] 在 [queue] 內依開團逐一執行
+ * [reconcile] 與 [deleteCampaign] 依 [turns] 的順序，同一個開團逐一執行
  *
  * 會寫入的函式只能在寫入副作用內呼叫，事件與識別碼才不會只完成一半
  *
  * @property edits 開團與提醒的讀寫
  * @property scheduler 系統行事曆
- * @property queue App 共用的提醒排隊
+ * @property turns 每個開團的先後
  */
 internal class CampaignReminderReconciler(
     private val edits: CampaignEdits,
     private val scheduler: CalendarReminderScheduler,
-    private val queue: CampaignReminderQueue,
+    private val turns: CampaignTurns,
 ) {
 
     /**
@@ -113,11 +113,11 @@ internal class CampaignReminderReconciler(
      * @return 處理的結果
      */
     suspend fun reconcile(
-        request: CampaignReminderRequest.Saved,
+        request: CampaignReminderRequest,
         calendarSource: LedgerCalendarSource,
     ): CampaignReminderOutcome {
         val askedAccess = askAccessIfNeeded(request)
-        return queue.inTurn(request.campaignId) { reconcileInTurn(request, calendarSource, askedAccess) }
+        return turns.inTurn(request.campaignId) { reconcileInTurn(request, calendarSource, askedAccess) }
     }
 
     /**
@@ -132,13 +132,14 @@ internal class CampaignReminderReconciler(
      * @return 失敗的種類；沒有問題時是空的結果
      */
     suspend fun create(
-        request: CampaignReminderRequest.Saved,
+        request: CampaignReminderRequest,
         previousEventIdentifier: String?,
         calendar: LedgerCalendar,
     ): CampaignReminderOutcome {
         val timestamp = Instant.fromEpochMilliseconds(request.reminderEpochMillis)
         val time = timestamp.toLocalDateTime(calendar.timeZone)
         val reminder = CalendarReminder(
+            campaignId = request.campaignId,
             campaignName = request.campaignName,
             dayStartEpochMillis = calendar.startOfDay(time.date).toEpochMilliseconds(),
             alarmMinuteOfDay = time.hour * MINUTES_PER_HOUR + time.minute,
@@ -153,35 +154,35 @@ internal class CampaignReminderReconciler(
         val link = CampaignReminderLink(request.campaignId, identifier, timestamp)
         when (val saved = edits.saveReminderLink(link)) {
             is PersistenceResult.Failure -> {
-                scheduler.removeReminderOrFailure(identifier)
+                scheduler.removeReminderOrFailure(request.campaignId, identifier)
                 return CampaignReminderOutcome(
                     notice = CampaignNotice.REMINDER_CREATION_FAILED,
                     failureCode = saved.failure.faultCode,
                 )
             }
             is PersistenceResult.Success -> if (saved.value == ReminderLinkSaveOutcome.CampaignMissing) {
-                val isRemoved = scheduler.removeReminderOrFailure(identifier)
+                val isRemoved = scheduler.removeReminderOrFailure(request.campaignId, identifier)
                 return CampaignReminderOutcome(
                     notice = if (isRemoved) null else CampaignNotice.REMINDER_REMOVAL_AFTER_DELETE_FAILED,
                 )
             }
         }
-        val isOldEventRemoved =
-            previousEventIdentifier == null || scheduler.removeReminderOrFailure(previousEventIdentifier)
+        val isOldEventRemoved = previousEventIdentifier == null ||
+            scheduler.removeReminderOrFailure(request.campaignId, previousEventIdentifier)
         return CampaignReminderOutcome(
             notice = if (isOldEventRemoved) null else CampaignNotice.OLD_REMINDER_REMOVAL_FAILED,
         )
     }
 
     /**
-     * 移除事件與保存的識別碼；事件移除失敗時照常清除識別碼
+     * 移除事件與保存的識別碼；事件移除失敗時照常清除識別碼，並告知使用者自行刪除
      *
      * @param campaignId 開團的識別碼
      * @param eventIdentifier 要移除的事件
-     * @return 識別碼清除失敗時帶原因
+     * @return 失敗的種類；沒有問題時是空的結果
      */
     suspend fun remove(campaignId: String, eventIdentifier: String): CampaignReminderOutcome {
-        scheduler.removeReminderOrFailure(eventIdentifier)
+        val isEventRemoved = scheduler.removeReminderOrFailure(campaignId, eventIdentifier)
         val removed = edits.removeReminderLink(campaignId)
         if (removed is PersistenceResult.Failure) {
             return CampaignReminderOutcome(
@@ -189,7 +190,9 @@ internal class CampaignReminderReconciler(
                 failureCode = removed.failure.faultCode,
             )
         }
-        return CampaignReminderOutcome()
+        return CampaignReminderOutcome(
+            notice = if (isEventRemoved) null else CampaignNotice.REMINDER_EVENT_REMOVAL_FAILED,
+        )
     }
 
     /**
@@ -198,13 +201,13 @@ internal class CampaignReminderReconciler(
      * @param campaignId 要刪除的開團識別碼
      * @return 開團是否已刪除、實際移除的名稱，以及事件是否已移除
      */
-    suspend fun deleteCampaign(campaignId: String): CampaignDeletion = queue.inTurn(campaignId) {
+    suspend fun deleteCampaign(campaignId: String): CampaignDeletion = turns.inTurn(campaignId) {
         when (val removal = edits.removeCampaign(campaignId)) {
             is PersistenceResult.Failure -> CampaignDeletion.Failed(removal.failure.faultCode)
             is PersistenceResult.Success -> {
                 val eventIdentifier = removal.value?.eventIdentifier
                 val isEventRemoved =
-                    eventIdentifier == null || scheduler.removeReminderOrFailure(eventIdentifier)
+                    eventIdentifier == null || scheduler.removeReminderOrFailure(campaignId, eventIdentifier)
                 CampaignDeletion.Removed(removal.value?.name, isEventRemoved)
             }
         }
@@ -218,7 +221,7 @@ internal class CampaignReminderReconciler(
      * @param request 儲存後的提醒設定
      * @return 詢問之後的權限；不需要詢問時為 `null`
      */
-    private suspend fun askAccessIfNeeded(request: CampaignReminderRequest.Saved): CalendarAccess? {
+    private suspend fun askAccessIfNeeded(request: CampaignReminderRequest): CalendarAccess? {
         if (!request.wantsReminder || scheduler.access() != CalendarAccess.NOT_DETERMINED) return null
         val link = (edits.fetchCurrentReminderLink(request.campaignId) as? PersistenceResult.Success)?.value
         if (reminderAction(request, link) == CampaignReminderAction.NONE) return null
@@ -234,7 +237,7 @@ internal class CampaignReminderReconciler(
      * @return 處理的結果
      */
     private suspend fun reconcileInTurn(
-        request: CampaignReminderRequest.Saved,
+        request: CampaignReminderRequest,
         calendarSource: LedgerCalendarSource,
         askedAccess: CalendarAccess?,
     ): CampaignReminderOutcome {
@@ -270,7 +273,7 @@ internal class CampaignReminderReconciler(
      * @return 失敗的種類；沒有問題時是空的結果
      */
     private suspend fun createWithAccess(
-        request: CampaignReminderRequest.Saved,
+        request: CampaignReminderRequest,
         previousEventIdentifier: String?,
         access: CalendarAccess,
         calendarSource: LedgerCalendarSource,
@@ -299,16 +302,10 @@ internal class CampaignReminderReconciler(
      * @return 依使用者要的是建立或移除提醒回報
      */
     private fun readFailure(
-        request: CampaignReminderRequest.Saved,
+        request: CampaignReminderRequest,
         failure: PersistenceFailure,
-    ): CampaignReminderOutcome = CampaignReminderOutcome(
-        notice = if (request.wantsReminder) {
-            CampaignNotice.REMINDER_CREATION_FAILED
-        } else {
-            CampaignNotice.REMINDER_LINK_REMOVAL_FAILED
-        },
-        failureCode = failure.faultCode,
-    )
+    ): CampaignReminderOutcome =
+        CampaignReminderOutcome(notice = request.failureNotice, failureCode = failure.faultCode)
 
     /** 換算提示時間用的常數 */
     private companion object {

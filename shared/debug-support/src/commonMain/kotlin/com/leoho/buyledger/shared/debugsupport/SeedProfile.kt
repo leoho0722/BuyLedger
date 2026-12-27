@@ -27,6 +27,9 @@ public enum class SeedProfile {
     /** 3 筆可合併的訂單，供合併流程測試 */
     MERGE_CANDIDATES,
 
+    /** 2 筆可合併的訂單，照片合計超過一筆訂單的上限，供挑選照片的步驟測試 */
+    MERGE_PHOTOS,
+
     /** 1 筆含 5 張照片的訂單，供照片上限測試 */
     PHOTOS,
 

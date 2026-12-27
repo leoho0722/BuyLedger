@@ -6,6 +6,7 @@
 //
 
 import Accessibility
+import Foundation
 import SwiftUI
 import Testing
 
@@ -183,11 +184,12 @@ struct BLDonutChartTests {
     }
 
     // spectra-scenario: order-fee-items / A fee item named like a fixed segment stays separate
-    /// 驗證兩個區段名稱相同但識別不同時，無障礙描述保留兩個資料點，類別軸列出的是顯示名稱而不是識別值
+    // spectra-scenario: chart-accessibility / A chart is navigable as a chart
+    /// 驗證兩個區段名稱相同但識別不同時，無障礙描述保留兩個資料點，類別軸列出的是顯示名稱而不是識別值，並帶有座標軸名稱、資料序列與依序的數值
     ///
     /// - Throws: 取不到類別軸或資料序列時由 `#require` 丟出
     /// - Note: 描述的類別值是 VoiceOver 會念出的文字，所以用名稱；配色才以識別值區分，同名的兩個資料點不去重
-    /// - Note: `AXDataPointValue.category` 在 Swift 不公開，資料點以朗讀標籤確認兩筆都在
+    /// - Note: `AXDataPointValue.category` 在 Swift 不公開，資料點以朗讀標籤確認兩筆都在；數值以 KVC 讀取
     @Test
     func makeChartDescriptor_名稱相同但識別不同的區段_類別軸列出兩個顯示名稱() throws {
         // Given
@@ -220,8 +222,17 @@ struct BLDonutChartTests {
         // Then
         let categoryAxis = try #require(chartDescriptor.xAxis as? AXCategoricalDataAxisDescriptor)
         let series = try #require(chartDescriptor.series.first)
+        let valueAxis = try #require(chartDescriptor.yAxis)
+        #expect(categoryAxis.title == "類別")
         #expect(categoryAxis.categoryOrder == ["國際運費", "國際運費"])
+        #expect(valueAxis.title == "占比")
+        #expect(chartDescriptor.series.count == 1)
+        #expect(series.name == "成本結構")
         #expect(series.dataPoints.map(\.label) == ["NT$320", "NT$50"])
+        #expect(
+            series.dataPoints.map { $0.yValue?.value(forKey: "number") as? Double }
+                == [320, 50]
+        )
     }
 
     /// 驗證兩個區段名稱相同時，無障礙摘要仍以名稱朗讀占比最高的區段，且類別數為 2

@@ -176,14 +176,8 @@ private extension CampaignListLanguageSwitchTests {
     /// - Parameter window: 顯示中的視窗
     /// - Returns: 最上層畫面的標題；找不到導覽控制器時為 `nil`
     func navigationTitle(in window: UIWindow) -> String? {
-        var pending = [window.rootViewController].compactMap { $0 }
-        while let controller = pending.popLast() {
-            if let navigation = controller as? UINavigationController {
-                return navigation.topViewController?.navigationItem.title
-            }
-            pending.append(contentsOf: controller.children)
-        }
-        return nil
+        ViewLayoutMeasurementSupport.navigationController(in: window)?
+            .topViewController?.navigationItem.title
     }
 
     /// 隱藏視窗並釋放畫面

@@ -35,6 +35,9 @@ extension LookupManagementScreen {
 
         /// 費用項目
         case feeItems
+
+        /// 對帳狀態
+        case reconciliationStatuses
     }
 
     /// 刪除主檔項目的觸發方式
@@ -150,6 +153,9 @@ extension LookupManagementScreen {
 
         case .feeItems:
             row = .feeItems
+
+        case .reconciliationStatuses:
+            row = .reconciliationStatuses
         }
         let entry = app.descendants(matching: .any)[BLAccessibilityID.More.row(row)]
         try entry.tapAfterWaiting(in: app, file: file, line: line)

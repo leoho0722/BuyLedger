@@ -124,6 +124,9 @@ extension LaunchOptions {
         /// 同客戶同幣別的可合併候選訂單
         case mergeCandidates
 
+        /// 兩筆可合併訂單的照片合計超過上限
+        case mergePhotos
+
         /// 一筆帶滿張照片的訂單
         case photos
 

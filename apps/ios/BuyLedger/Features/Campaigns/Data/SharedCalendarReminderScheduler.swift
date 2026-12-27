@@ -86,13 +86,21 @@ final class SharedCalendarReminderScheduler: KotlinBase,
         }
     }
 
-    /// 移除提醒事件，事件已經不存在時也算成功
+    /// 移除提醒事件，事件已經不存在時也算成功；沒有完整權限時不詢問，直接回報失敗
     ///
-    /// - Parameter eventIdentifier: 事件識別碼
-    /// - Returns: 移除失敗時為 `false`
+    /// 系統的事件識別碼不會指向別的事件，不需要再以開團確認
+    ///
+    /// - Parameters:
+    ///   - campaignId: 事件所屬開團的識別碼，不使用
+    ///   - eventIdentifier: 事件識別碼
+    /// - Returns: 沒有完整權限或移除失敗時為 `false`
     /// - Throws: 不丟出錯誤
-    func removeReminder(eventIdentifier: String) async throws -> Bool {
+    func removeReminder(campaignId: String, eventIdentifier: String) async throws -> Bool {
         let service = makeService()
+        // 沒有完整權限時系統查不到事件，不能當成事件已經不存在
+        guard service.currentAccess() == .granted else {
+            return false
+        }
         do throws(CalendarReminderError) {
             try await service.removeReminder(eventIdentifier)
             return true

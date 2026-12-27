@@ -11,6 +11,7 @@ import XCTest
 @MainActor
 final class LookupManagementInputFocusUITests: BLUITestCase {
 
+    // spectra-scenario: standard-navigation-affordance / Renaming a lookup item uses a form sheet
     /// 驗證分類名稱「服飾」失焦後從左側重新聚焦輸入「類」，欄位值為「服飾類」，游標在名稱尾端
     ///
     /// - Throws: 必要的 UI 操作或前置條件失敗時丟出 UITestError.stopped

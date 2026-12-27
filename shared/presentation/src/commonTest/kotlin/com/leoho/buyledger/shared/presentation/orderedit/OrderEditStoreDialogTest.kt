@@ -133,7 +133,7 @@ class OrderEditStoreDialogTest {
     }
 
     // spectra-scenario: sheet-dismissal-safeguard / Discard confirmed dismisses without saving
-    /** 驗證確認捨棄後關閉而且不寫入，暫存照片交給平台刪除 */
+    /** 驗證確認捨棄後關閉而且不寫入，並刪除暫存照片 */
     @Test
     fun discard_確認捨棄_關閉而且刪除暫存照片() = orderEditTest {
         // Given
@@ -147,13 +147,59 @@ class OrderEditStoreDialogTest {
         // Then
         assertEquals(OrderEditPhase.Closed, content.phase)
         assertTrue(writes.calls.isEmpty())
-        assertEquals(
-            listOf(OrderEditOutput.StagedPhotosDiscarded(listOf("/staging/1.jpg")), OrderEditOutput.Closed),
-            outputs(),
-        )
+        assertEquals(listOf(listOf("/staging/1.jpg")), stagedPhotos.discarded)
+        assertEquals(listOf<OrderEditOutput>(OrderEditOutput.Closed), outputs())
+    }
+
+    /** 驗證確認捨棄後同一輪關閉 Store，仍刪除暫存照片一次 */
+    @Test
+    fun close_捨棄後同一輪關閉_仍刪除暫存照片() = orderEditTest {
+        // Given
+        send(OrderEditIntent.PhotosImported(listOf(picked(1)), failedCount = 0), OrderEditIntent.CancelTapped)
+
+        // When
+        store.send(OrderEditIntent.DiscardConfirmed)
+        store.close()
+        run()
+
+        // Then
+        assertEquals(listOf(listOf("/staging/1.jpg")), stagedPhotos.discarded)
+        assertEquals(0L, runtime.lateFailureCount.value)
+    }
+
+    /** 驗證沒有確認捨棄就關閉 Store 時不刪除暫存照片，草稿還能還原 */
+    @Test
+    fun close_沒有捨棄就關閉_保留暫存照片() = orderEditTest {
+        // Given
+        send(OrderEditIntent.PhotosImported(listOf(picked(1)), failedCount = 0))
+
+        // When
+        store.close()
+        run()
+
+        // Then
+        assertEquals(emptyList(), stagedPhotos.discarded)
+    }
+
+    /** 驗證刪除暫存照片失敗時照常關閉，只記錄而不告知使用者 */
+    @Test
+    fun discard_刪除暫存照片失敗_照常關閉並只記錄() = orderEditTest {
+        // Given
+        send(OrderEditIntent.PhotosImported(listOf(picked(1)), failedCount = 0), OrderEditIntent.CancelTapped)
+        stagedPhotos.discardFailure = IllegalStateException("刪不掉")
+
+        // When
+        send(OrderEditIntent.DiscardConfirmed)
+
+        // Then
+        assertEquals(OrderEditPhase.Closed, content.phase)
+        assertEquals(listOf<OrderEditOutput>(OrderEditOutput.Closed), outputs())
+        assertEquals(0L, runtime.lateFailureCount.value)
+        expectFault(StoreFaultKind.EFFECT_FAILED)
     }
 
     // spectra-scenario: order-editor-options / A payment method added from the picker is accepted by the current source
+    // spectra-scenario: sheet-nested-presentation / Adding an option on Android selects it
     /** 驗證在付款方式選擇器新增的付款方式由目前訂單來源接受並選起，帶入新組合的費用 */
     @Test
     fun addOption_新增付款方式_來源接受並選取() = orderEditTest {
@@ -617,7 +663,7 @@ class OrderEditStoreDialogTest {
     // spectra-scenario: order-photo-attachments / Cap is enforced at 5 photos
     // spectra-scenario: order-photo-attachments / Add control unavailable when full
     // spectra-scenario: order-photo-attachments / Cap is enforced at 5 photos / boundary cases for the photo cap
-    /** 驗證超過五張的部分不加入並要求刪除暫存檔，已滿時不再加入 */
+    /** 驗證超過五張的部分不加入並刪除暫存檔，已滿時不再加入 */
     @Test
     fun photos_超過上限_只留五張() = existingTest(formOrder(), photoHashes = listOf("a", "b", "c")) {
         // Given / When
@@ -626,18 +672,11 @@ class OrderEditStoreDialogTest {
         // Then
         assertEquals(5, editor.photos.photos.size)
         assertEquals(0, editor.photos.remainingCount)
-        assertEquals(
-            listOf<OrderEditOutput>(
-                OrderEditOutput.StagedPhotosDiscarded(listOf("/staging/3.jpg", "/staging/4.jpg")),
-            ),
-            outputs(),
-        )
+        assertEquals(listOf(listOf("/staging/3.jpg", "/staging/4.jpg")), stagedPhotos.discarded)
         send(OrderEditIntent.PhotosImported(listOf(picked(5)), failedCount = 0))
         assertEquals(5, editor.photos.photos.size)
-        assertEquals(
-            listOf<OrderEditOutput>(OrderEditOutput.StagedPhotosDiscarded(listOf("/staging/5.jpg"))),
-            outputs(),
-        )
+        assertEquals(listOf("/staging/5.jpg"), stagedPhotos.discarded.last())
+        assertTrue(outputs().isEmpty())
     }
 
     /** 驗證照片已滿或整批失敗而沒有收下照片時不算修改 */
@@ -693,7 +732,7 @@ class OrderEditStoreDialogTest {
         // Then
         assertEquals(listOf("a", "c"), editor.photos.photos.map { it.id })
         assertTrue(flags.isDirty)
-        assertTrue(outputs().isEmpty())
+        assertEquals(emptyList(), stagedPhotos.discarded)
     }
 
     /** 驗證同一張照片出現兩次時可以個別刪除 */
@@ -709,7 +748,7 @@ class OrderEditStoreDialogTest {
         assertEquals(listOf("a"), editor.photos.photos.map { it.id })
     }
 
-    /** 驗證刪除剛挑選的照片時要求刪除它的暫存檔 */
+    /** 驗證刪除剛挑選的照片時刪除它的暫存檔 */
     @Test
     fun photos_刪除剛挑選的照片_刪除暫存檔() = orderEditTest {
         // Given
@@ -720,10 +759,7 @@ class OrderEditStoreDialogTest {
 
         // Then
         assertTrue(editor.photos.photos.isEmpty())
-        assertEquals(
-            listOf<OrderEditOutput>(OrderEditOutput.StagedPhotosDiscarded(listOf("/staging/1.jpg"))),
-            outputs(),
-        )
+        assertEquals(listOf(listOf("/staging/1.jpg")), stagedPhotos.discarded)
     }
 
     // spectra-scenario: order-photo-attachments / Saving while photos are being added
@@ -754,7 +790,7 @@ class OrderEditStoreDialogTest {
     }
 
     // spectra-scenario: order-photo-attachments / Cancelling while photos are being added
-    /** 驗證照片處理途中仍可以取消，關閉後才處理好的照片要求刪除暫存檔 */
+    /** 驗證照片處理途中仍可以取消，關閉後才處理好的照片刪除暫存檔 */
     @Test
     fun photos_處理途中取消_完成後刪除暫存檔() = orderEditTest {
         // Given
@@ -768,10 +804,8 @@ class OrderEditStoreDialogTest {
 
         // Then
         assertEquals(OrderEditPhase.Closed, content.phase)
-        assertEquals(
-            listOf(OrderEditOutput.Closed, OrderEditOutput.StagedPhotosDiscarded(listOf("/staging/1.jpg"))),
-            outputs(),
-        )
+        assertEquals(listOf(listOf("/staging/1.jpg")), stagedPhotos.discarded)
+        assertEquals(listOf<OrderEditOutput>(OrderEditOutput.Closed), outputs())
     }
 
     /** 驗證存檔途中收到的照片在存檔失敗後還在，再次儲存時一起寫入 */
@@ -819,7 +853,7 @@ class OrderEditStoreDialogTest {
         assertTrue(outputs().isEmpty())
     }
 
-    /** 驗證存檔途中收到照片而存檔成功時，沒有寫進訂單的暫存檔要求刪除 */
+    /** 驗證存檔途中收到照片而存檔成功時，只刪除沒有寫進訂單的暫存檔 */
     @Test
     fun photos_存檔途中匯入而存檔成功_刪除暫存檔() = orderEditTest {
         // Given
@@ -833,13 +867,8 @@ class OrderEditStoreDialogTest {
 
         // Then
         assertEquals(OrderEditPhase.Saved, content.phase)
-        assertEquals(
-            listOf(
-                OrderEditOutput.StagedPhotosDiscarded(listOf("/staging/2.jpg")),
-                OrderEditOutput.OrderCreated("BL-DRAFT-ID1"),
-            ),
-            outputs(),
-        )
+        assertEquals(listOf(listOf("/staging/2.jpg")), stagedPhotos.discarded)
+        assertEquals(listOf<OrderEditOutput>(OrderEditOutput.OrderCreated("BL-DRAFT-ID1")), outputs())
     }
 
     /**

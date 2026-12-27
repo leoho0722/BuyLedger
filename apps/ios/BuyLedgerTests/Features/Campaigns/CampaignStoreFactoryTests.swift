@@ -12,7 +12,7 @@ import Testing
 
 @testable import BuyLedger
 
-/// `CampaignStoreFactory` 的單元測試，涵蓋正式工廠的讀取、導覽、刪除與提醒通知，以及 Preview 的固定資料
+/// `CampaignStoreFactory` 的單元測試，涵蓋正式工廠的讀取、導覽與刪除，以及 Preview 的固定資料
 ///
 /// - Note: 狀態或輸出沒有出現時以時間上限讓測試失敗
 @MainActor
@@ -29,7 +29,7 @@ struct CampaignStoreFactoryTests {
             let factory = CampaignStoreFactory.live(environment: environment)
 
             // When
-            let handle = factory.make()
+            let handle = factory.make("window")
             let initial = handle.host.viewState
             await handle.host.waitUntil { $0.content != .loading }
 
@@ -49,7 +49,7 @@ struct CampaignStoreFactoryTests {
             // Given
             let access = SharedCampaignTestAccess(environment: environment)
             try await access.putCampaign(.fixture(id: "C1", name: "四月韓國團"))
-            let handle = CampaignStoreFactory.live(environment: environment).make()
+            let handle = CampaignStoreFactory.live(environment: environment).make("window")
             await handle.host.waitUntil { $0.content != .loading }
             var outputs: [CampaignListViewOutput] = []
 
@@ -82,7 +82,7 @@ struct CampaignStoreFactoryTests {
             // Given
             let access = SharedCampaignTestAccess(environment: environment)
             try await access.putCampaign(.fixture(id: "C1", name: "四月韓國團"))
-            let handle = CampaignStoreFactory.live(environment: environment).make()
+            let handle = CampaignStoreFactory.live(environment: environment).make("window")
             await handle.host.waitUntil { $0.content != .loading }
 
             // When
@@ -102,33 +102,11 @@ struct CampaignStoreFactoryTests {
         }
     }
 
-    /// 驗證詳情刪除開團後事件沒有移除的要求，由清單顯示通知，關閉後清除
-    ///
-    /// - Throws: 建立或關閉資料庫失敗時丟出錯誤
-    @Test("事件沒有移除的要求由清單顯示通知")
-    func send_事件沒有移除的要求_顯示通知後可以關閉() async throws {
-        try await SharedLedgerTestSupport.withLedger { @MainActor environment in
-            // Given
-            let handle = CampaignStoreFactory.live(environment: environment).make()
-            let request = CampaignReminderRequest.removalFailed(campaignID: "C1")
-
-            // When
-            handle.host.send(Intent.ReminderRequested(request: request.sharedReminderRequest))
-            let notice = handle.host.viewState.notice
-            handle.host.send(Intent.NoticeDismissed.shared)
-
-            // Then
-            #expect(notice == .reminderRemovalAfterDeleteFailed)
-            #expect(handle.host.viewState.notice == nil)
-            #expect(handle.close().isEmpty)
-        }
-    }
-
     /// 驗證 Preview 的 handle 顯示固定內容，送出意圖沒有輸出
     @Test("Preview 的 handle 顯示固定內容")
     func previewValue_固定資料_送出意圖沒有輸出() {
         // Given
-        let handle = CampaignStoreFactory.previewValue.make()
+        let handle = CampaignStoreFactory.previewValue.make("window")
 
         // When
         handle.host.send(Intent.CreateTapped.shared)

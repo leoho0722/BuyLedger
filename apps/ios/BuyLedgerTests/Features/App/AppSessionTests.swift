@@ -36,39 +36,27 @@ struct AppSessionTests {
         #expect(storeFactory.closeCount == 0)
     }
 
-    /// 驗證主內容可以出現之後才要求匯入的收尾，接著以七天期限更新幣別，不受鎖定影響
-    @Test("主內容可以出現之後依序要求匯入的收尾與更新幣別")
-    func viewState_主內容可以出現_依序要求啟動工作() async {
+    /// 驗證主內容可以出現之後才要求匯入的收尾，不受鎖定影響
+    @Test("主內容可以出現之後要求匯入的收尾")
+    func viewState_主內容可以出現_要求匯入的收尾() async {
         // Given
         let storeFactory = MockAppSessionStoreFactory(viewState: makeViewState(phase: .checking))
         let engine = FakeMigrationService()
-        let events = EventLog()
-        let refreshed = Signal()
-        let session = makeSession(
-            storeFactory,
-            engine: engine,
-            refreshCurrencies: { ttl in
-                events.append("更新幣別 \(Int(ttl))")
-                refreshed.send()
-            }
-        )
+        let session = makeSession(storeFactory, engine: engine)
 
         // When
         storeFactory.update { $0.phase = .preparing }
         await ObservationTestSupport.wait { session.viewState.phase == .preparing }
         let requestsBeforeReady = engine.requests
-        let eventsBeforeReady = events.events
         storeFactory.update {
             $0.phase = .ready
             $0.showsLockScreen = true
         }
-        await refreshed.wait()
+        await waitForStartupRequests(engine)
 
         // Then
         #expect(requestsBeforeReady.isEmpty)
-        #expect(eventsBeforeReady.isEmpty)
         #expect(engine.requests == [.cleanUpAfterLaunch])
-        #expect(events.events == ["更新幣別 604800"])
         #expect(session.viewState.showsLockScreen)
     }
 
@@ -78,17 +66,8 @@ struct AppSessionTests {
         // Given
         let storeFactory = MockAppSessionStoreFactory()
         let engine = FakeMigrationService()
-        let events = EventLog()
-        let refreshed = Signal()
-        let session = makeSession(
-            storeFactory,
-            engine: engine,
-            refreshCurrencies: { _ in
-                events.append("更新幣別")
-                refreshed.send()
-            }
-        )
-        await refreshed.wait()
+        let session = makeSession(storeFactory, engine: engine)
+        await waitForStartupRequests(engine)
 
         // When
         storeFactory.update { $0.showsLockScreen = true }
@@ -97,31 +76,6 @@ struct AppSessionTests {
         await ObservationTestSupport.wait { !session.viewState.showsLockScreen }
 
         // Then
-        #expect(engine.requests == [.cleanUpAfterLaunch])
-        #expect(events.events == ["更新幣別"])
-    }
-
-    /// 驗證更新幣別失敗時主內容仍然可以使用，匯入的收尾照常要求
-    @Test("更新幣別失敗不影響主內容")
-    func viewState_更新幣別失敗_主內容不受影響() async {
-        // Given
-        let storeFactory = MockAppSessionStoreFactory()
-        let engine = FakeMigrationService()
-        let refreshed = Signal()
-
-        // When
-        let session = makeSession(
-            storeFactory,
-            engine: engine,
-            refreshCurrencies: { _ throws(CurrencyMetadataServiceError) in
-                refreshed.send()
-                throw .persistence(.emptyCodeList)
-            }
-        )
-        await refreshed.wait()
-
-        // Then
-        #expect(session.viewState == .sample)
         #expect(engine.requests == [.cleanUpAfterLaunch])
     }
 
@@ -134,14 +88,12 @@ struct AppSessionTests {
         let storeFactory = MockAppSessionStoreFactory()
         let engine = FakeMigrationService()
         let events = EventLog()
-        let refreshed = Signal()
         let session = makeSession(
             storeFactory,
             engine: engine,
-            notifyForeground: { events.append("回到前景：意圖 \(storeFactory.intents.count)") },
-            refreshCurrencies: { _ in refreshed.send() }
+            notifyForeground: { events.append("回到前景：意圖 \(storeFactory.intents.count)") }
         )
-        await refreshed.wait()
+        await waitForStartupRequests(engine)
 
         // When
         session.changeScenePhase(to: scenePhase)
@@ -238,13 +190,6 @@ private extension AppSessionTests {
 
     /// 共用 Store 收到的意圖
     typealias AppSessionIntent = SharedPresentation.session.AppSessionIntent
-
-    /// 更新幣別清單時執行的動作
-    ///
-    /// - Parameter ttl: 快取的期限
-    typealias RefreshCurrencies = @Sendable (
-        _ ttl: TimeInterval
-    ) async throws(CurrencyMetadataServiceError) -> Void
 }
 
 // MARK: - Private Method
@@ -258,28 +203,27 @@ private extension AppSessionTests {
     ///   - engine: 記下工作的替身引擎
     ///   - scenePhase: 建立時的場景階段
     ///   - notifyForeground: 通知共用模組回到前景時執行的動作，預設不做事
-    ///   - refreshCurrencies: 更新幣別清單時執行的動作，預設不做事
     /// - Returns: 已經建立 Store 的 `AppSession`
     func makeSession(
         _ storeFactory: MockAppSessionStoreFactory,
         engine: FakeMigrationService = FakeMigrationService(),
         scenePhase: AppScenePhase = .inactive,
-        notifyForeground: @escaping () -> Void = {},
-        refreshCurrencies: @escaping RefreshCurrencies = { _ in }
+        notifyForeground: @escaping () -> Void = {}
     ) -> AppSession {
         AppSession(
             storeFactory: storeFactory.factory,
             scenePhase: scenePhase,
             migrationService: engine.service,
-            currencyMetadataService: CurrencyMetadataService(
-                fetchCodes: { [] },
-                refreshIfStale: { ttl throws(CurrencyMetadataServiceError) in
-                    try await refreshCurrencies(ttl)
-                    return true
-                }
-            ),
             notifyForeground: notifyForeground
         )
+    }
+
+    /// 等到啟動時的收尾已經要求
+    ///
+    /// - Parameter engine: 記下工作的替身引擎
+    func waitForStartupRequests(_ engine: FakeMigrationService) async {
+        var arrivals = engine.arrivals.makeAsyncIterator()
+        while engine.requests.isEmpty, await arrivals.next() != nil {}
     }
 
     /// 建立指定啟動階段的畫面內容，沒有鎖定

@@ -21,7 +21,7 @@ public data class OrderEditState internal constructor(
      */
     public constructor(content: OrderEditContent) : this(content, OrderEditModel(OrderEditSeed.New(null)))
 
-    /** 目前可以保存的草稿；還沒讀到內容，或表單已經結束時為 `null` */
+    /** 目前可以保存的草稿；還沒讀到內容，或表單結束後不需要還原時為 `null` */
     public val draft: OrderDraft?
         get() = model.makeDraft()
 }

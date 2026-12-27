@@ -25,6 +25,7 @@ class LedgerSeedTest {
             SeedProfile.REVENUE_ATTRIBUTION to Triple(4, 2, 3),
             SeedProfile.CAMPAIGNS_WITH_ORDERS to Triple(4, 2, 8),
             SeedProfile.MERGE_CANDIDATES to Triple(4, 0, 3),
+            SeedProfile.MERGE_PHOTOS to Triple(4, 0, 2),
             SeedProfile.PHOTOS to Triple(4, 0, 1),
             SeedProfile.CUSTOMER_RANKING to Triple(4, 0, 5),
             SeedProfile.INSIGHTS_RANGE to Triple(4, 0, 12),
@@ -83,6 +84,18 @@ class LedgerSeedTest {
         assertEquals("2026-04-30T00:00:00Z", dates.first())
         assertEquals("2026-02-28T00:00:00Z", dates[2])
         assertEquals("2025-05-30T00:00:00Z", dates.last())
+    }
+
+    /** 驗證合併照片情境的 2 筆訂單各有 3 張內容不同的照片，合計超過一筆訂單的上限 */
+    @Test
+    fun makeLedgerSeed_合併照片_兩筆合計六張不同的照片() {
+        // When
+        val seed = makeLedgerSeed(SeedProfile.MERGE_PHOTOS, referenceTime)
+
+        // Then
+        val photos = seed.orders.map { seed.photosByOrderId.getValue(it.id) }
+        assertEquals(listOf(3, 3), photos.map { it.size })
+        assertEquals(6, photos.flatten().map { it.toList() }.toSet().size)
     }
 
     /** 驗證照片情境的 5 張照片都是 JPEG，而且內容各不相同 */

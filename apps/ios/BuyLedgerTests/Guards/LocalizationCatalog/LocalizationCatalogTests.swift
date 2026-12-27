@@ -100,6 +100,7 @@ struct LocalizationCatalogTests {
         #expect(untranslatedChineseKeys.isEmpty, "英文翻譯仍與中文來源相同：\(untranslatedChineseKeys)")
     }
 
+    // spectra-scenario: app-localization / Both supported localizations are complete
     /// 驗證需要翻譯的條目都有非空白的正體中文與英文值，缺漏時列出該 key 與語言
     ///
     /// - Throws: 讀取字串目錄失敗時丟出錯誤
@@ -114,6 +115,86 @@ struct LocalizationCatalogTests {
 
         // Then
         #expect(blankLocalizations.isEmpty, "缺少或空白的本地化值：\(blankLocalizations)")
+    }
+
+    // spectra-scenario: app-localization / Both supported localizations are complete
+    /// 驗證需要翻譯的條目，正體中文與英文值都不是 key 字面值
+    ///
+    /// - Throws: 讀取字串目錄失敗時丟出錯誤
+    @Test
+    func findRawKeyLocalizations_每個需翻譯條目_中英文值不是原始key() throws {
+        // Given
+        let strings = try Self.catalogStrings(atRelativePath: Self.localizableCatalogPath)
+        try #require(!strings.isEmpty)
+
+        // When
+        let rawKeyLocalizations = Self.findRawKeyLocalizations(in: strings)
+
+        // Then
+        #expect(rawKeyLocalizations.isEmpty, "翻譯值仍是 key 字面值：\(rawKeyLocalizations)")
+    }
+
+    /// 驗證缺少英文與中文只有空白的合成條目都會回報，完整的條目不回報
+    @Test
+    func findBlankLocalizations_合成缺值與空白的條目_逐一回報() {
+        // Given
+        let strings: [String: Any] = [
+            "common.action.blank": Self.catalogEntry(chinese: "  ", english: "Save"),
+            "common.action.complete": Self.catalogEntry(chinese: "刪除", english: "Delete"),
+            "common.action.missing": Self.catalogEntry(chinese: "儲存", english: nil),
+        ]
+
+        // When
+        let blankLocalizations = Self.findBlankLocalizations(in: strings)
+
+        // Then
+        #expect(
+            blankLocalizations
+                == ["common.action.blank [zh-Hant]", "common.action.missing [en]"]
+        )
+    }
+
+    /// 驗證合成條目的值等於自己的 key、是其他結構化 key 或藏在複數變化裡時都會回報
+    @Test
+    func findRawKeyLocalizations_合成原始key的條目_逐一回報() {
+        // Given
+        let pluralEntry: [String: Any] = [
+            "localizations": [
+                "en": [
+                    "variations": [
+                        "plural": [
+                            "one": ["stringUnit": ["value": "orders.list.count"]],
+                            "other": ["stringUnit": ["value": "%lld orders"]],
+                        ]
+                    ]
+                ]
+            ]
+        ]
+        let strings: [String: Any] = [
+            "common.action.cancel": Self.catalogEntry(
+                chinese: "common.action.cancel",
+                english: "Cancel"
+            ),
+            "common.action.save": Self.catalogEntry(
+                chinese: "儲存",
+                english: " common.action.cancel "
+            ),
+            "orders.list.count": pluralEntry,
+            "save_button": Self.catalogEntry(chinese: "儲存", english: "save_button"),
+        ]
+
+        // When
+        let rawKeyLocalizations = Self.findRawKeyLocalizations(in: strings)
+
+        // Then
+        #expect(
+            rawKeyLocalizations == [
+                "common.action.cancel [zh-Hant]",
+                "common.action.save [en]",
+                "orders.list.count [en]",
+                "save_button [en]",
+            ]
+        )
     }
 
     /// 驗證字串目錄的 `sourceLanguage` 為 `zh-Hant`，其餘語言以此為翻譯基準
@@ -727,6 +808,51 @@ private extension LocalizationCatalogTests {
             }
         }
         return blankLocalizations
+    }
+
+    /// 找出需要翻譯、但某語言的值仍是 key 字面值的條目；值等於自己的 key，或整個值是結構化 key 的格式都算
+    ///
+    /// - Parameter strings: 字串目錄的 `strings` 內容
+    /// - Returns: 依 key 排序，每筆格式為 key [語言]
+    static func findRawKeyLocalizations(in strings: [String: Any]) -> [String] {
+        let structuredKeyPattern = "^[a-z]+(\\.[a-z][a-zA-Z0-9]*){2,3}$"
+        var rawKeyLocalizations: [String] = []
+        for key in strings.keys.sorted() {
+            let record = strings[key] as? [String: Any]
+            guard record?["shouldTranslate"] as? Bool != false,
+                  let localizations = record?["localizations"] as? [String: Any] else {
+                continue
+            }
+            for language in ["zh-Hant", "en"] {
+                let values = localizations[language].map { Self.stringUnitValues(in: $0) } ?? []
+                let holdsRawKey = values.contains { value in
+                    let text = value.trimmingCharacters(in: .whitespacesAndNewlines)
+                    return text == key
+                        || text.range(of: structuredKeyPattern, options: .regularExpression) != nil
+                }
+                if holdsRawKey {
+                    rawKeyLocalizations.append("\(key) [\(language)]")
+                }
+            }
+        }
+        return rawKeyLocalizations
+    }
+
+    /// 組出一個合成的字串目錄條目
+    ///
+    /// - Parameters:
+    ///   - chinese: 正體中文值；`nil` 時沒有正體中文
+    ///   - english: 英文值；`nil` 時沒有英文
+    /// - Returns: 與字串目錄相同結構的條目
+    static func catalogEntry(chinese: String?, english: String?) -> [String: Any] {
+        var localizations: [String: Any] = [:]
+        if let chinese {
+            localizations["zh-Hant"] = ["stringUnit": ["value": chinese]]
+        }
+        if let english {
+            localizations["en"] = ["stringUnit": ["value": english]]
+        }
+        return ["localizations": localizations]
     }
 
     /// 找出 `extractionState` 為 `stale` 的條目 key，依字母序排列

@@ -107,6 +107,7 @@ final class OrdersRegularColumnScopeUITests: BLUITestCase {
     ///
     /// - Throws: 版面不適用、詳情導覽列缺少或操作越界時丟出測試錯誤
     // spectra-scenario: navigation-path-integrity / The selected order row looks like the other rows
+    // spectra-scenario: material-and-bar-treatment / Title and actions are carried by system presentation
     func testDetailSelectionChanged_選取訂單_詳情導覽列承載客戶與選單() throws {
         // Given
         let app = try launch(LaunchOptions(seed: .mergeCandidates))

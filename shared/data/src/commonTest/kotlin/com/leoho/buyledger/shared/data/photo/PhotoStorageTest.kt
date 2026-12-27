@@ -26,6 +26,7 @@ import kotlin.test.AfterTest
 import kotlin.test.Test
 import kotlin.test.assertContentEquals
 import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
 import kotlin.test.assertFalse
 import kotlin.test.assertIs
 import kotlin.test.assertTrue
@@ -192,12 +193,45 @@ class PhotoStorageTest {
         handle.create(ledger.location)
         save("A1", stage("1", photoA)).valueOrFail()
         val staged = stage("2", photoB)
-        val presence = makeStagedPhotoPresence(ledger.location, Dispatchers.Default)
+        val stagedPhotos = makeStagedPhotos(ledger.location, Dispatchers.Default)
 
         // When / Then
-        assertTrue(presence.exists(staged.path))
-        assertFalse(presence.exists("${ledger.location.photoStagingDirectory}/1"))
-        assertFalse(presence.exists(photoPath(photoA)))
+        assertTrue(stagedPhotos.exists(staged.path))
+        assertFalse(stagedPhotos.exists("${ledger.location.photoStagingDirectory}/1"))
+        assertFalse(stagedPhotos.exists(photoPath(photoA)))
+    }
+
+    /** 驗證只刪除指定的暫存檔，已經不在的不算失敗 */
+    @Test
+    fun discard_暫存目錄的檔案_只刪除指定的() = runTest {
+        // Given
+        handle.create(ledger.location)
+        val discarded = stage("1", photoA)
+        stage("2", photoB)
+        val missing = "${ledger.location.photoStagingDirectory}/missing"
+
+        // When
+        makeStagedPhotos(ledger.location, Dispatchers.Default).discard(listOf(missing, discarded.path))
+
+        // Then
+        assertEquals(listOf("2"), stagingFiles())
+    }
+
+    /** 驗證要刪除的檔案有一個是已保存的照片時丟出例外，任何檔案都沒有刪除 */
+    @Test
+    fun discard_其中一個不在暫存目錄_沒有刪除任何檔案() = runTest {
+        // Given
+        handle.create(ledger.location)
+        save("A1", stage("1", photoA)).valueOrFail()
+        val staged = stage("2", photoB)
+        val stagedPhotos = makeStagedPhotos(ledger.location, Dispatchers.Default)
+
+        // When
+        assertFailsWith<IllegalArgumentException> { stagedPhotos.discard(listOf(staged.path, photoPath(photoA))) }
+
+        // Then
+        assertEquals(listOf("2"), stagingFiles())
+        assertEquals(listOf(sha256(photoA)), photoFiles())
     }
 
     // spectra-scenario: shared-ledger-database / A stored photo is handed over as a staging file
@@ -268,6 +302,8 @@ class PhotoStorageTest {
             override fun readSchemaVersion(location: LedgerStorageLocation) = base.readSchemaVersion(location)
 
             override fun open(location: LedgerStorageLocation) = FailingQueryDriver(base.open(location)).also { driver = it }
+
+            override fun indicatesDamage(error: Throwable) = base.indicatesDamage(error)
         }
         val handle = DatabaseHandle(factory, clock, Dispatchers.Default)
         handle.create(ledger.location)
@@ -325,13 +361,12 @@ class PhotoStorageTest {
         assertEquals(listOf(sha256(photoA)), readPhotos("A2").valueOrFail().map { it.sha256 })
     }
 
-    /** 驗證沿用的照片檔已經不在時，寫入失敗且沒有寫入任何列 */
+    /** 驗證沿用的照片沒有任何訂單引用、檔案也不在時，寫入失敗且沒有寫入任何列 */
     @Test
-    fun write_沿用的照片檔已經不在_失敗且沒有寫入任何列() = runTest {
+    fun write_沿用的照片沒有訂單引用而且檔案不在_失敗且沒有寫入任何列() = runTest {
         // Given
         handle.create(ledger.location)
-        save("A1", stage("1", photoA)).valueOrFail()
-        deletePhoto(photoA)
+        save("A1").valueOrFail()
 
         // When
         val failure = save("A2", stage("2", photoB), PhotoInput.Stored(sha256(photoA))).failureOrFail()
@@ -381,7 +416,6 @@ class PhotoStorageTest {
 
     // region 讀取
 
-    // spectra-scenario: shared-ledger-database / One of two photo files was deleted
     /** 驗證其中一張照片檔被刪除時，回傳帶有訂單編號與雜湊的 [PersistenceFailure.PhotoCorruption] */
     @Test
     fun files_其中一張照片檔被刪除_回傳帶編號與雜湊的失敗() = runTest {
@@ -657,7 +691,7 @@ class PhotoStorageTest {
         }
 
     /**
-     * 讀出訂單的照片檔，檔案不在或大小不符時是失敗
+     * 讀出訂單的照片檔，任何一張的檔案不在或大小不符時是失敗
      *
      * @param id 訂單編號
      * @param on 讀取的連線，預設是 [handle]

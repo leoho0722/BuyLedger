@@ -11,6 +11,7 @@ import com.leoho.buyledger.shared.presentation.EffectKey
 import com.leoho.buyledger.shared.presentation.Store
 import com.leoho.buyledger.shared.presentation.StoreRuntime
 import com.leoho.buyledger.shared.presentation.StoreTester
+import com.leoho.buyledger.shared.presentation.currency.FakeCurrencyCatalogProvider
 import com.leoho.buyledger.shared.presentation.makeTestRuntime
 import com.leoho.buyledger.shared.presentation.settings.FakePreferenceStorage
 import com.leoho.buyledger.shared.presentation.testStore
@@ -86,6 +87,8 @@ internal class AppSessionFixture {
     /** 解鎖時的本機驗證 */
     val authenticator: FakeUnlockAuthenticator = FakeUnlockAuthenticator()
 
+    /** 幣別清單的快取 */
+    val currencyCatalog: FakeCurrencyCatalogProvider = FakeCurrencyCatalogProvider()
     /** 平台收集紀錄的功能 */
     val telemetryCollector: FakeTelemetryCollector = FakeTelemetryCollector()
 
@@ -123,6 +126,7 @@ internal class AppSessionFixture {
             preparer = preparer,
             preferencesRepository = repository,
             authenticator = authenticator,
+            currencyCatalog = currencyCatalog,
             telemetryCollector = telemetryCollector,
             lateFailureCounts = lateFailureCounts,
             reloadFailedReads = ::countReload,
@@ -146,6 +150,7 @@ internal class AppSessionFixture {
             preparer = preparer,
             preferencesRepository = repository,
             authenticator = authenticator,
+            currencyCatalog = currencyCatalog,
             telemetryCollector = telemetryCollector,
             reloadFailedReads = ::countReload,
         )

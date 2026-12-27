@@ -440,7 +440,7 @@ class OrderBaseCheckTest {
 
         // Then
         assertEquals(OrderSnapshot(order, listOf(photoRef("photo A"), photoRef("photo B"))), snapshot)
-        assertTrue(repository.fetchOrderPhotos("A1") !is PersistenceResult.Success)
+        assertTrue(repository.fetchPhotoFiles("A1") !is PersistenceResult.Success)
         assertNull(repository.fetchCurrentOrder("missing").valueOrFail())
     }
 
@@ -486,7 +486,7 @@ class OrderBaseCheckTest {
      * @return 照片的內容，依顯示的順序
      */
     private suspend fun storedPhotos(orderId: String): List<String> =
-        repository.fetchOrderPhotos(orderId).valueOrFail().map { readFile(it.path).decodeToString() }
+        repository.fetchPhotoFiles(orderId).valueOrFail().map { readFile(it.path).decodeToString() }
 
     /**
      * 照片存好之後的雜湊與大小

@@ -92,6 +92,12 @@ extension BLUITestSeedData {
                 BLUITestSeedOrders().makeMergeCandidateOrders(referenceDate: referenceDate)
             )
 
+        case .mergePhotos:
+            insertLookups()
+            insertOrders(
+                BLUITestSeedOrders().makeMergePhotoOrders(referenceDate: referenceDate)
+            )
+
         case .photos:
             insertLookups()
             insertOrders(BLUITestSeedOrders().makePhotoOrders(referenceDate: referenceDate))

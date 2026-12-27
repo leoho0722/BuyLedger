@@ -15,6 +15,7 @@ struct CampaignStoreFactory: Sendable {
 
     /// 建立一個新的 handle，Store 建立時就開始讀取開團並判斷自動停止收單
     ///
+    /// - Parameter windowID: 清單所在視窗的識別值，同一個視窗的詳情與表單使用相同的值
     /// - Returns: 新的 handle，由移除元素的父層關閉
     var make: Make
 }
@@ -45,7 +46,7 @@ extension CampaignStoreFactory {
     >
 
     /// `make` 的函式型別
-    typealias Make = @MainActor @Sendable () -> Handle
+    typealias Make = @MainActor @Sendable (_ windowID: String) -> Handle
 }
 
 // MARK: - Computed Properties
@@ -60,7 +61,7 @@ extension CampaignStoreFactory {
             RuntimeEnvironment.allowsPreviewStub,
             "CampaignStoreFactory.previewValue 只能在 Preview、UI Test 或單元測試中使用"
         )
-        return Self(make: { Handle(fixed: .sample) })
+        return Self(make: { _ in Handle(fixed: .sample) })
     }
 }
 
@@ -75,8 +76,12 @@ extension CampaignStoreFactory {
     /// - Parameter environment: App 的共用物件
     /// - Returns: 每次建立都使用同一個共用資料庫的工廠
     static func live(environment: KotlinReference<SharedEnvironment>) -> Self {
-        Self(make: {
-            SharedStoreHandle(source: Self.source(of: environment.object.makeCampaignListStore()))
+        Self(make: { windowID in
+            SharedStoreHandle(
+                source: Self.source(
+                    of: environment.object.makeCampaignListStore(windowId: windowID)
+                )
+            )
         })
     }
 }

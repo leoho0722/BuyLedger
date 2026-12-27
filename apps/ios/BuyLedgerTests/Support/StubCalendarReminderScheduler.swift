@@ -42,9 +42,11 @@ final class StubCalendarReminderScheduler: KotlinBase,
 
     /// 固定回報移除成功
     ///
-    /// - Parameter eventIdentifier: 不使用
+    /// - Parameters:
+    ///   - campaignId: 不使用
+    ///   - eventIdentifier: 不使用
     /// - Returns: `true`
-    func removeReminder(eventIdentifier: String) async throws -> Bool {
+    func removeReminder(campaignId: String, eventIdentifier: String) async throws -> Bool {
         true
     }
 }

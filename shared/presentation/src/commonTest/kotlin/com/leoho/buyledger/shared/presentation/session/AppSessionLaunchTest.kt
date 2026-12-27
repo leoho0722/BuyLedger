@@ -187,6 +187,60 @@ class AppSessionLaunchTest {
         store.close()
     }
 
+    /** 驗證資料可以使用之後才要求更新幣別清單，期限是 7 天，之後收到其他舊版資料狀態或回到前景都不再要求 */
+    @Test
+    fun send_資料變成可用_要求更新一次幣別清單() = fixture.test {
+        // Given
+        send(Started)
+        deliver(fixture, LaunchReadiness.Preparing(isUpdatingData = true)) {
+            copy(phase = LaunchPhase.Preparing(isUpdatingData = true))
+        }
+        assertEquals(emptyList(), fixture.currencyCatalog.refreshMaxAges)
+
+        // When
+        deliver(fixture, LaunchReadiness.DataAvailable(LegacyDataState.PENDING_IMPORT)) {
+            copy(phase = LaunchPhase.DataAvailable, legacyData = LegacyDataState.PENDING_IMPORT)
+        }
+        deliver(fixture, LaunchReadiness.DataAvailable(LegacyDataState.IMPORTED)) {
+            copy(legacyData = LegacyDataState.IMPORTED)
+        }
+        activate(fixture)
+
+        // Then
+        assertEquals(listOf(604_800L), fixture.currencyCatalog.refreshMaxAges)
+    }
+
+    /** 驗證第一個狀態就可以使用時也要求更新一次，平台再送出相同的結果時不重複要求 */
+    @Test
+    fun makeAppSessionStore_第一個狀態就可用_要求更新一次幣別清單() = runTest {
+        // 不用 `StoreTester`：受測的是建立 Store 的函式要求的工作
+        // Given
+        fixture.preparer.current = LaunchReadiness.DataAvailable(LegacyDataState.ABSENT)
+        fixture.preparer.results.trySend(LaunchReadiness.DataAvailable(LegacyDataState.ABSENT))
+
+        // When
+        val store = fixture.openStore(this)
+        testScheduler.runCurrent()
+
+        // Then
+        assertEquals(listOf(604_800L), fixture.currencyCatalog.refreshMaxAges)
+        store.close()
+    }
+
+    /** 驗證更新幣別清單失敗時主內容照常可以使用，也不記錄讀取失敗 */
+    @Test
+    fun send_更新幣別清單失敗_主內容照常可用() = fixture.test {
+        // Given
+        fixture.currencyCatalog.refreshError = IllegalStateException("更新失敗")
+        send(Started)
+
+        // When / Then：結束時 `StoreTester` 確認狀態沒有其他改變，也沒有記錄錯誤
+        deliver(fixture, LaunchReadiness.DataAvailable(LegacyDataState.IMPORTED)) {
+            copy(phase = LaunchPhase.DataAvailable, legacyData = LegacyDataState.IMPORTED)
+        }
+        assertEquals(1, fixture.currencyCatalog.refreshMaxAges.size)
+    }
+
     /** 驗證平台在資料可用之前就結束時記錄讀取失敗，畫面停在原處 */
     @Test
     fun send_準備結束但資料不可用_記錄讀取失敗() = fixture.test(

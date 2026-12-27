@@ -10,7 +10,7 @@
 import BuyLedgerSharedDebugSupport
 import KotlinRuntime
 
-/// 依啟動參數決定共用 Store 的主檔、開團與刪除訂單的寫入要不要失敗
+/// 依啟動參數決定共用 Store 的主檔、開團與刪除訂單的寫入要不要失敗，訂單的其他寫入照常
 final class BLUITestLedgerWriteFault: KotlinBase, SharedDebugSupport.LedgerWriteFault {
 
     // MARK: - Properties
@@ -75,6 +75,11 @@ final class BLUITestLedgerWriteFault: KotlinBase, SharedDebugSupport.LedgerWrite
 
         case .ORDER_REMOVAL:
             return failsOrderDeletion
+
+        case .ORDER_CREATION, .ORDER_SAVE, .ORDER_STATUS_UPDATE, .ORDER_RECEIPT_STATUS_UPDATE,
+             .ORDER_MERGE:
+            // 沒有對應的啟動參數
+            return false
 
         case .CATEGORY_ADDITION:
             guard !failsLookupWrites else {

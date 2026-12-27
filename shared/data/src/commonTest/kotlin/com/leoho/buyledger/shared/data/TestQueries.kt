@@ -6,12 +6,16 @@ import app.cash.sqldelight.db.SqlDriver
 /**
  * 列出資料庫中的資料表名稱
  *
- * @return App 建立的資料表名稱，依名稱排序；不含 SQLite 內部資料表 (`sqlite_` 開頭)
+ * @return App 建立的資料表名稱，依名稱排序；不含 SQLite (`sqlite_` 開頭) 與 Android 系統 (`android_metadata`) 的資料表
  * @throws IllegalArgumentException 查詢結果的名稱是 `null` 時
  */
 internal fun SqlDriver.tableNames(): List<String> = executeQuery(
     identifier = null,
-    sql = "SELECT name FROM sqlite_master WHERE type = 'table' AND name NOT LIKE 'sqlite_%' ORDER BY name",
+    sql = """
+        SELECT name FROM sqlite_master
+        WHERE type = 'table' AND name NOT LIKE 'sqlite_%' AND name <> 'android_metadata'
+        ORDER BY name
+    """,
     mapper = { cursor ->
         val names = mutableListOf<String>()
         while (cursor.next().value) names += requireNotNull(cursor.getString(0))

@@ -135,10 +135,12 @@ jobs:
         uses: ./.github/actions/setup-shared-build
 
       - name: Run Android host tests, module, fixture, KDoc and database schema checks
+        # `:data` 的裝置測試只編譯：執行需要模擬器，但共用型別改變時要在這裡就發現它編不過
         working-directory: shared
         run: >-
           ./gradlew testAndroidHostTest checkModuleLayers checkParityFixtures checkKDoc
-          :data:verifySqlDelightMigration :data:checkSchemaSnapshots :build-logic:check
+          :data:verifySqlDelightMigration :data:checkSchemaSnapshots :data:compileAndroidDeviceTest
+          :build-logic:check
 
   shared-ios-tests:
     name: Shared Tests (iOS simulator)

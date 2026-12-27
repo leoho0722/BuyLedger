@@ -95,6 +95,7 @@ struct SharedCalendarReminderSchedulerTests {
         // When
         let creation = try await scheduler.addReminder(
             reminder: SharedCapabilities.CalendarReminder(
+                campaignId: "C1",
                 campaignName: "四月團",
                 dayStartEpochMillis: EpochMilliseconds(eventDay).value,
                 alarmMinuteOfDay: 18 * 60
@@ -149,6 +150,7 @@ struct SharedCalendarReminderSchedulerTests {
             withUnsafeCurrentTask { $0?.cancel() }
             let creation = try await scheduler.object.addReminder(
                 reminder: SharedCapabilities.CalendarReminder(
+                    campaignId: "C1",
                     campaignName: reminderName,
                     dayStartEpochMillis: 0,
                     alarmMinuteOfDay: 540
@@ -181,11 +183,48 @@ struct SharedCalendarReminderSchedulerTests {
         })
 
         // When
-        let isRemoved = try await scheduler.removeReminder(eventIdentifier: "event-1")
+        let isRemoved = try await scheduler.removeReminder(
+            campaignId: "C1",
+            eventIdentifier: "event-1"
+        )
 
         // Then
         #expect(isRemoved == !isFailing)
         #expect(removed.value == ["event-1"])
+    }
+
+    // spectra-scenario: campaign-calendar-reminder / Reminder removal without calendar access tells the user
+    /// 驗證沒有完整權限時回報移除失敗，不詢問權限，也不呼叫服務移除
+    ///
+    /// - Parameter currentAccess: 服務回報的目前權限
+    /// - Throws: 移除提醒丟出錯誤時
+    @Test(
+        "沒有完整權限時回報移除失敗且不詢問",
+        arguments: [nil, .denied, .restricted] as [CalendarAccessResult?]
+    )
+    func removeReminder_沒有完整權限_回報失敗且不詢問(
+        currentAccess: CalendarAccessResult?
+    ) async throws {
+        // Given
+        let calls = EventLog()
+        let scheduler = makeScheduler(
+            currentAccess: currentAccess,
+            requestAccess: {
+                calls.append("requestAccess")
+                return .granted
+            },
+            removeReminder: { calls.append($0) }
+        )
+
+        // When
+        let isRemoved = try await scheduler.removeReminder(
+            campaignId: "C1",
+            eventIdentifier: "event-1"
+        )
+
+        // Then
+        #expect(!isRemoved)
+        #expect(calls.events.isEmpty)
     }
 
     /// 驗證建立能力時不取用行事曆提醒服務
@@ -299,6 +338,7 @@ private extension SharedCalendarReminderSchedulerTests {
     /// - Returns: 提醒
     func makeReminder() -> SharedCapabilities.CalendarReminder {
         SharedCapabilities.CalendarReminder(
+            campaignId: "C1",
             campaignName: "四月團",
             dayStartEpochMillis: 1_774_972_800_000,
             alarmMinuteOfDay: 540

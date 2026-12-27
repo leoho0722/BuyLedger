@@ -17,6 +17,10 @@ kotlin {
             // 訂單表單的草稿以 JSON 保存
             implementation(libs.kotlinx.serialization.json)
         }
+        androidMain.dependencies {
+            // 提供 `makeStoreRuntime` 使用的 `Dispatchers.Main`；沒有它時 App 一啟動就失敗
+            implementation(libs.kotlinx.coroutines.android)
+        }
         commonTest.dependencies {
             implementation(libs.kotlinx.coroutines.test)
         }

@@ -54,7 +54,11 @@ class OrderDraftCodecTest {
         )
         val sources = listOf(formOrder(id = "O1"), formOrder(id = "O2"))
         val merged = OrderEditSession(OrderEditMode.Merge("BL-DRAFT-1", sources), input, input)
-        val drafts = listOf(OrderDraft(existing), OrderDraft(merged))
+        val drafts = listOf(
+            OrderDraft(existing, OrderDraftProgress.EDITING),
+            OrderDraft(merged, OrderDraftProgress.SAVING),
+            OrderDraft(merged, OrderDraftProgress.SAVED),
+        )
 
         // When
         val decoded = drafts.map { decodeOrderDraft(it.encoded()) }
@@ -63,17 +67,17 @@ class OrderDraftCodecTest {
         assertEquals<List<OrderDraftDecoding>>(drafts.map { OrderDraftDecoding.Decoded(it) }, decoded)
     }
 
-    /** 驗證格式版本不認得時回報不支援 */
+    /** 驗證格式版本比較舊或比較新時都回報不支援 */
     @Test
     fun decodeOrderDraft_版本不認得_不支援() {
         // Given
-        val text = validText().replace("\"version\":1", "\"version\":2")
+        val texts = listOf(1, 3).map { validText().replace("\"version\":2", "\"version\":$it") }
 
         // When
-        val decoded = decodeOrderDraft(text)
+        val decoded = texts.map(::decodeOrderDraft)
 
         // Then
-        assertEquals(OrderDraftDecoding.UnsupportedVersion, decoded)
+        assertEquals<List<OrderDraftDecoding>>(List(texts.size) { OrderDraftDecoding.UnsupportedVersion }, decoded)
     }
 
     /** 驗證不是草稿、缺欄位、有不認得的值或來源筆數不對時回報讀不懂 */
@@ -84,13 +88,16 @@ class OrderDraftCodecTest {
         val input = formOrder().toEditInput(emptyList())
         val oneSource = OrderDraft(
             OrderEditSession(OrderEditMode.Merge("BL-DRAFT-1", listOf(formOrder())), input, input),
+            OrderDraftProgress.EDITING,
         )
         val texts = listOf(
             "",
             "不是 JSON",
             "[1]",
             "{}",
-            "{\"version\":1}",
+            "{\"version\":2}",
+            valid.replace("\"progress\":\"editing\",", ""),
+            valid.replace("\"progress\":\"editing\"", "\"progress\":\"unknown-progress\""),
             valid.replace("\"hasEditedPhotos\":false,", ""),
             valid.replace(",\"knownPaymentMethod\":null", ""),
             valid.replace("\"status\":\"quoting\"", "\"status\":\"unknown-status\""),
@@ -115,6 +122,6 @@ class OrderDraftCodecTest {
         val base = formOrder()
         val input = base.toEditInput(emptyList())
         val session = OrderEditSession(OrderEditMode.Existing(base, emptyList()), input, input)
-        return OrderDraft(session).encoded()
+        return OrderDraft(session, OrderDraftProgress.EDITING).encoded()
     }
 }

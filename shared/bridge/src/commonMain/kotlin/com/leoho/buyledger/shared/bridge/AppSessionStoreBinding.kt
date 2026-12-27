@@ -23,6 +23,7 @@ internal fun Koin.buildAppSessionStore(
         preparer = preparer,
         preferencesRepository = get(),
         authenticator = get(),
+        currencyCatalog = get(),
         telemetryCollector = get(),
         // 呼叫時才取得：建立查詢會開啟資料庫，啟動準備結束之前不可以
         reloadFailedReads = { get<LedgerQueries>().reloadAfterFailures() },

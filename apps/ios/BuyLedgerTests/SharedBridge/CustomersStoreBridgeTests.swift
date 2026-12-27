@@ -252,7 +252,7 @@ struct CustomersStoreBridgeTests {
             // Then
             let viewState = CustomersViewState(facade.currentState(), reader: .failingOnUnreadable)
             #expect(outputs == [])
-            #expect(viewState.content == .loaded([]))
+            #expect(viewState.content == .loaded([], topCustomerLimit: 3))
         }
     }
 }

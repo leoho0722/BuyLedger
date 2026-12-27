@@ -121,6 +121,35 @@ class CustomersStoreTest {
         receiveOrders(orders.reversed(), expected)
     }
 
+    /** 驗證客戶多於名額時，強調區塊依清單的順序取前三位 */
+    @Test
+    fun topCustomers_多於三位客戶_依清單的順序取前三位() {
+        // Given
+        val names = listOf("Dora", "Amy", "Cara", "Bob")
+        val customers = names.map { makeItem(name = it, orderCount = 1, totalSpent = "300") }
+
+        // When
+        val content = CustomersContent.Loaded(customers)
+
+        // Then
+        assertEquals(names.take(3), content.topCustomers.map { it.name })
+        assertEquals(3, content.topCustomerLimit)
+    }
+
+    /** 驗證客戶不到名額時，強調區塊列出全部客戶，名額不變 */
+    @Test
+    fun topCustomers_不到三位客戶_全部列出而且名額不變() {
+        // Given
+        val customers = listOf("Bob", "Amy").map { makeItem(name = it, orderCount = 1, totalSpent = "300") }
+
+        // When
+        val content = CustomersContent.Loaded(customers)
+
+        // Then
+        assertEquals(customers, content.topCustomers)
+        assertEquals(3, content.topCustomerLimit)
+    }
+
     // spectra-scenario: customer-summary / Orders change while the screen is open
     /** 驗證顯示中收到變更後的訂單時直接換成新的彙總，中間不回到載入中 */
     @Test

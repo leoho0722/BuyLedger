@@ -21,6 +21,11 @@ struct DashboardScreen {
 
 extension DashboardScreen {
 
+    /// 本月摘要卡的月目標進度條，只有系統進度列會以進度指示器呈現
+    var goalProgressIndicator: XCUIElement {
+        app.progressIndicators.firstMatch
+    }
+
     /// 是否正顯示尚無資料的引導空狀態
     var isEmptyStateShown: Bool {
         app.descendants(matching: .any)[BLAccessibilityID.Dashboard.emptyState].exists

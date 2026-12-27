@@ -22,11 +22,13 @@ public enum class CalendarAccess {
 /**
  * 一個要加進系統行事曆的全天提醒；顯示的標題由平台以開團名稱組成
  *
+ * @property campaignId 開團的識別碼，平台可以記在事件上，移除時確認事件屬於這個開團
  * @property campaignName 開團的名稱
  * @property dayStartEpochMillis 提醒當天在裝置時區的零點 (Unix 毫秒)
  * @property alarmMinuteOfDay 從當天零點到提示時間的分鐘數
  */
 public data class CalendarReminder(
+    val campaignId: String,
     val campaignName: String,
     val dayStartEpochMillis: Long,
     val alarmMinuteOfDay: Int,
@@ -77,10 +79,16 @@ public interface CalendarReminderScheduler {
     /**
      * 移除提醒；事件已經不存在時也算成功
      *
+     * 不詢問權限；沒有完整權限時查不到事件，要回報失敗，不能當成事件已經不存在
+     *
+     * 保存的識別碼會隨備份帶到另一台裝置。識別碼只在一台裝置內唯一的平台要先確認事件是為這個開團建立的，不是時
+     * 不移除並回報成功
+     *
+     * @param campaignId 事件所屬開團的識別碼
      * @param eventIdentifier 建立時得到的事件識別碼
-     * @return 移除失敗時為 `false`
+     * @return 沒有完整權限或移除失敗時為 `false`
      */
-    public suspend fun removeReminder(eventIdentifier: String): Boolean
+    public suspend fun removeReminder(campaignId: String, eventIdentifier: String): Boolean
 }
 
 /**
@@ -107,9 +115,12 @@ public suspend fun CalendarReminderScheduler.addReminderOrFailure(
 /**
  * 移除提醒，平台丟出的錯誤視為移除失敗
  *
+ * @param campaignId 事件所屬開團的識別碼
  * @param eventIdentifier 建立時得到的事件識別碼
  * @return 移除失敗時為 `false`
  * @throws CancellationException 呼叫端被取消時
  */
-public suspend fun CalendarReminderScheduler.removeReminderOrFailure(eventIdentifier: String): Boolean =
-    callPlatform(onFailure = { false }) { removeReminder(eventIdentifier) }
+public suspend fun CalendarReminderScheduler.removeReminderOrFailure(
+    campaignId: String,
+    eventIdentifier: String,
+): Boolean = callPlatform(onFailure = { false }) { removeReminder(campaignId, eventIdentifier) }

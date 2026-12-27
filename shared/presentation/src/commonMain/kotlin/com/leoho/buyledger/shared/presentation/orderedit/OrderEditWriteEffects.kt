@@ -9,6 +9,7 @@ import com.leoho.buyledger.shared.data.PersistenceResult
 import com.leoho.buyledger.shared.domain.LookupItemAddition
 import com.leoho.buyledger.shared.presentation.CommitResult
 import com.leoho.buyledger.shared.presentation.Effect
+import com.leoho.buyledger.shared.presentation.LateFailureNotice
 import com.leoho.buyledger.shared.presentation.faultCode
 
 /**
@@ -55,6 +56,25 @@ internal fun OrderEditDependencies.addLookupOption(
             CommitResult.Completed(OptionAdded(kind, addition.name, orderSourceName, result.value))
         is PersistenceResult.Failure -> CommitResult.Failed(AddOptionFailed, result.failure.faultCode)
     }
+}
+
+/**
+ * 刪除不會存檔的暫存照片；表單關閉後仍會做完，沒有刪掉時由定期清理處理，不告知使用者
+ *
+ * @param paths 暫存檔路徑
+ * @return 有路徑時是一個副作用，沒有時是空清單
+ */
+internal fun OrderEditDependencies.discardPhotos(paths: List<String>): List<Effect<OrderEditIntent>> {
+    if (paths.isEmpty()) return emptyList()
+    val discard = Effect.Commit<OrderEditIntent>(
+        key = OrderEditEffectKey.DISCARD_PHOTOS,
+        failureIntent = StagedPhotosDiscarded,
+        lateFailure = LateFailureNotice.LOG_ONLY,
+    ) {
+        stagedPhotos.discard(paths)
+        CommitResult.Completed(StagedPhotosDiscarded)
+    }
+    return listOf(discard)
 }
 
 /**

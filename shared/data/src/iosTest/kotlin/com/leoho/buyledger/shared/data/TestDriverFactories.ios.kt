@@ -21,6 +21,8 @@ internal actual fun memoryDriverFactory(): DriverFactory = object : DriverFactor
 
     override fun readSchemaVersion(location: LedgerStorageLocation): Long = 0
 
+    override fun indicatesDamage(error: Throwable): Boolean = false
+
     override fun open(location: LedgerStorageLocation): SqlDriver =
         inMemoryDriver(LedgerDatabase.Schema, DatabaseConfiguration.Extended(foreignKeyConstraints = true))
 }

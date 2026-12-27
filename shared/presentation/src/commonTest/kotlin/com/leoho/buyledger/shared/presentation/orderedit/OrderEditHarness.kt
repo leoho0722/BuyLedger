@@ -10,7 +10,6 @@ import com.leoho.buyledger.shared.coremodel.LedgerOrder
 import com.leoho.buyledger.shared.coremodel.NameCollator
 import com.leoho.buyledger.shared.data.LookupCatalogReadResult
 import com.leoho.buyledger.shared.data.OrderSnapshot
-import com.leoho.buyledger.shared.data.photo.StagedPhotoPresence
 import com.leoho.buyledger.shared.presentation.FakeLedgerQuerySource
 import com.leoho.buyledger.shared.presentation.RecordingFaultReporter
 import com.leoho.buyledger.shared.presentation.Store
@@ -65,8 +64,8 @@ internal class OrderEditHarness(
     /** 幣別清單 */
     val currencyCatalog = FakeCurrencyCatalogProvider()
 
-    /** 還在的暫存照片路徑 */
-    val existingStagedPhotos = mutableSetOf<String>()
+    /** 暫存照片的查詢與刪除 */
+    val stagedPhotos = FakeStagedPhotos()
 
     /** 現在時間 */
     val clock = AdjustableClock(taipeiTime("2026-05-12T10:00:42"))
@@ -97,7 +96,7 @@ internal class OrderEditHarness(
             currencyCatalog = currencyCatalog,
             preferences = PreferencesRepository(storage, scope.backgroundScope),
             calendarSource = AdjustableCalendarSource(),
-            stagedPhotos = StagedPhotoPresence { it in existingStagedPhotos },
+            stagedPhotos = stagedPhotos,
             clock = clock,
             idGenerator = IdGenerator { "ID${++identifierCount}" },
             nameCollator = formCollator,

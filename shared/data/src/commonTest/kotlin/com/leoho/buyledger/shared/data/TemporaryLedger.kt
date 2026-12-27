@@ -29,6 +29,17 @@ internal class TemporaryLedger {
         photosDirectory = Path(root, "$name-photos").toString(),
     )
 
+    /**
+     * 照片目錄在資料庫目錄裡的位置，和 App 的配置相同；目錄還不存在
+     *
+     * @param path 資料庫目錄在暫存目錄下的相對路徑
+     * @return 照片目錄是資料庫目錄下的 `OrderPhotos` 的 [LedgerStorageLocation]
+     */
+    fun nestedLocation(path: String): LedgerStorageLocation {
+        val databaseDirectory = Path(root, path).toString()
+        return LedgerStorageLocation(databaseDirectory, photosDirectory = "$databaseDirectory/OrderPhotos")
+    }
+
     /** 刪除暫存目錄 */
     fun delete() {
         deleteRecursively(root)

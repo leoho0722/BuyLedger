@@ -40,6 +40,8 @@ internal suspend fun makeMemoryLedger(dispatcher: CoroutineDispatcher = Dispatch
         override fun readSchemaVersion(location: LedgerStorageLocation) = base.readSchemaVersion(location)
 
         override fun open(location: LedgerStorageLocation) = base.open(location).also { openedDriver = it }
+
+        override fun indicatesDamage(error: Throwable) = base.indicatesDamage(error)
     }
     val handle = DatabaseHandle(factory, Clock.System, dispatcher)
     val temporary = TemporaryLedger()

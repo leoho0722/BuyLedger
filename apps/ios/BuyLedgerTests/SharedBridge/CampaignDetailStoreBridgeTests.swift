@@ -202,7 +202,11 @@ private extension CampaignDetailStoreBridgeTests {
     func makeFacade(
         _ environment: KotlinReference<SharedEnvironment>
     ) -> SharedPresentation.campaigns.CampaignDetailStoreFacade {
-        environment.object.makeCampaignDetailStore(campaignId: "C1", isShowingUnpaidOnly: false)
+        environment.object.makeCampaignDetailStore(
+            windowId: "window",
+            campaignId: "C1",
+            isShowingUnpaidOnly: false
+        )
     }
 
     /// 把共用模組的狀態對映成畫面值

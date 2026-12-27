@@ -23,11 +23,6 @@ enum CampaignDetailViewOutput: Equatable, Sendable {
     /// - Parameter name: 已刪除的開團名稱
     case campaignDeleted(name: String)
 
-    /// 有提醒的事要交給開團清單
-    ///
-    /// - Parameter request: 提醒要求
-    case reminderRequested(CampaignReminderRequest)
-
     /// 使用者切換只看未收款，父層保存後建立下一個詳情時帶入
     ///
     /// - Parameter isShowingUnpaidOnly: 是否只顯示尚未全部收款的客戶
@@ -51,9 +46,6 @@ extension CampaignDetailViewOutput {
 
         case .campaignDeleted(let campaignDeleted):
             self = .campaignDeleted(name: campaignDeleted.value.name)
-
-        case .reminderRequested(let reminderRequested):
-            self = .reminderRequested(CampaignReminderRequest(reminderRequested.value.request))
 
         case .unpaidOnlyChanged(let unpaidOnlyChanged):
             self = .unpaidOnlyChanged(unpaidOnlyChanged.value.isShowingUnpaidOnly)

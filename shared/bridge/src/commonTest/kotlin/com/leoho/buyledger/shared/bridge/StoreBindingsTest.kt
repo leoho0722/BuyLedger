@@ -279,7 +279,7 @@ class StoreBindingsTest {
         val koin = makeKoin(testScheduler)
 
         // When
-        val store = koin.buildCampaignListStore()
+        val store = koin.buildCampaignListStore(windowId = "window")
         val content = store.state.first { it.content != CampaignListContent.Loading }.content
 
         // Then
@@ -295,7 +295,11 @@ class StoreBindingsTest {
         val koin = makeKoin(testScheduler)
 
         // When
-        val store = koin.buildCampaignDetailStore(campaignId = "campaign", isShowingUnpaidOnly = false)
+        val store = koin.buildCampaignDetailStore(
+            windowId = "window",
+            campaignId = "campaign",
+            isShowingUnpaidOnly = false,
+        )
         val content = store.state.first { it.content != CampaignDetailContent.Loading }.content
 
         // Then
@@ -311,7 +315,7 @@ class StoreBindingsTest {
         val koin = makeKoin(testScheduler)
 
         // When
-        val store = koin.buildCampaignEditFormStore(campaignId = "campaign")
+        val store = koin.buildCampaignEditFormStore(windowId = "window", campaignId = "campaign")
         val phase = store.state.first { it.phase != CampaignFormPhase.LOADING }.phase
 
         // Then
@@ -434,9 +438,9 @@ class StoreBindingsTest {
         koin.get<CoroutineScope>(environmentScope).cancel()
     }
 
-    /** 驗證兩個視窗的 Store 取得同一個提醒排隊，同一個開團才不會同時建立兩個事件 */
+    /** 驗證每個 Store 取得同一份行事曆提醒：同一個開團不會同時建立兩個事件，清單也收得到表單與詳情的結果 */
     @Test
-    fun presentationModule_取得兩次_是同一個提醒排隊() {
+    fun presentationModule_取得兩次_是同一份行事曆提醒() {
         // Given
         val koin = makeKoin(TestCoroutineScheduler())
 

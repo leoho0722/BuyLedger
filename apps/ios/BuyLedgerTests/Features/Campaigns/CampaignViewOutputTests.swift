@@ -38,7 +38,7 @@ struct CampaignViewOutputTests {
         )
     }
 
-    /// 驗證詳情的五種輸出各對映成同一種，並保留各自的內容
+    /// 驗證詳情的四種輸出各對映成同一種，並保留各自的內容
     @Test("詳情的每種輸出各對映成一種")
     func init_詳情的輸出_逐一對映() {
         // Given
@@ -48,11 +48,6 @@ struct CampaignViewOutputTests {
             ),
             SharedPresentation.campaigns.CampaignDetailOutput.CloseRequested.shared,
             SharedPresentation.campaigns.CampaignDetailOutput.CampaignDeleted(name: "四月韓國團"),
-            SharedPresentation.campaigns.CampaignDetailOutput.ReminderRequested(
-                request: SharedPresentation.campaigns.CampaignReminderRequest.RemovalFailed(
-                    campaignId: "C1"
-                )
-            ),
             SharedPresentation.campaigns.CampaignDetailOutput.UnpaidOnlyChanged(
                 isShowingUnpaidOnly: true
             ),
@@ -67,13 +62,12 @@ struct CampaignViewOutputTests {
                 .navigate(.campaignForm(campaignID: "C1")),
                 .closeRequested,
                 .campaignDeleted(name: "四月韓國團"),
-                .reminderRequested(.removalFailed(campaignID: "C1")),
                 .unpaidOnlyChanged(true),
             ]
         )
     }
 
-    /// 驗證表單的四種輸出各對映成同一種，並保留各自的內容
+    /// 驗證表單的三種輸出各對映成同一種，並保留各自的內容
     @Test("表單的每種輸出各對映成一種")
     func init_表單的輸出_逐一對映() {
         // Given
@@ -81,15 +75,6 @@ struct CampaignViewOutputTests {
             SharedPresentation.campaigns.CampaignEditFormOutput.CampaignRenamed(
                 previousName: "三月日本團",
                 name: "四月韓國團"
-            ),
-            SharedPresentation.campaigns.CampaignEditFormOutput.ReminderRequested(
-                request: SharedPresentation.campaigns.CampaignReminderRequest.Saved(
-                    campaignId: "C1",
-                    campaignName: "四月韓國團",
-                    previousName: "三月日本團",
-                    wantsReminder: false,
-                    reminderEpochMillis: 1_777_712_400_000
-                )
             ),
             SharedPresentation.campaigns.CampaignEditFormOutput.Saved.shared,
             SharedPresentation.campaigns.CampaignEditFormOutput.CloseRequested.shared,
@@ -102,15 +87,6 @@ struct CampaignViewOutputTests {
         #expect(
             mapped == [
                 .campaignRenamed(previousName: "三月日本團", name: "四月韓國團"),
-                .reminderRequested(
-                    .saved(
-                        campaignID: "C1",
-                        campaignName: "四月韓國團",
-                        previousName: "三月日本團",
-                        wantsReminder: false,
-                        reminderEpochMillis: 1_777_712_400_000
-                    )
-                ),
                 .saved,
                 .closeRequested,
             ]

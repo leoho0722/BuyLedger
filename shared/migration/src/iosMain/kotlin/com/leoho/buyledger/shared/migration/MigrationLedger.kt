@@ -2,6 +2,7 @@ package com.leoho.buyledger.shared.migration
 
 import com.leoho.buyledger.shared.data.DatabaseHandle
 import com.leoho.buyledger.shared.data.LedgerDatasetRepository
+import com.leoho.buyledger.shared.data.LedgerLifecycleApi
 import com.leoho.buyledger.shared.data.LedgerRecordCounts
 import com.leoho.buyledger.shared.data.LedgerStorageLocation
 import com.leoho.buyledger.shared.data.MigrationMetaKey
@@ -38,7 +39,8 @@ public class MigrationLedger internal constructor(
      */
     public suspend fun open(): OpenLedgerResult = when (val result = handle.openExisting(location)) {
         OpenDatabaseResult.Opened, OpenDatabaseResult.AlreadyOpen -> OpenLedgerResult.Opened
-        OpenDatabaseResult.Missing -> OpenLedgerResult.Missing
+        // 檔案不在和內容不見，平台的處理相同：匯入可以重建，切換之後才當成遺失
+        OpenDatabaseResult.Missing, OpenDatabaseResult.ContentLost -> OpenLedgerResult.Missing
         is OpenDatabaseResult.NewerSchema -> OpenLedgerResult.NewerSchema(result.version)
         // 和讀寫失敗採用同一套代碼；例外的訊息可能帶有路徑或資料的內容，不交給平台
         is OpenDatabaseResult.Unreadable ->
@@ -50,6 +52,7 @@ public class MigrationLedger internal constructor(
      *
      * @return 之後是否可以讀寫；檔案打不開、由較新的版本寫入或建立失敗時為 `false`
      */
+    @OptIn(LedgerLifecycleApi::class)
     public suspend fun openOrCreate(): Boolean = handle.openOrCreate(location)
 
     /**

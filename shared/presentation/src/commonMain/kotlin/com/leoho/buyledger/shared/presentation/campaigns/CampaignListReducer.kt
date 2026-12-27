@@ -1,7 +1,6 @@
 package com.leoho.buyledger.shared.presentation.campaigns
 
 import com.leoho.buyledger.shared.capabilities.AppEnvironmentEventBus
-import com.leoho.buyledger.shared.capabilities.CalendarReminderScheduler
 import com.leoho.buyledger.shared.capabilities.LedgerCalendarSource
 import com.leoho.buyledger.shared.capabilities.SystemSettingsOpener
 import com.leoho.buyledger.shared.coremodel.Campaign
@@ -44,8 +43,8 @@ internal enum class CampaignListEffectKey : EffectKey {
     /** 刪除開團的寫入 */
     DELETE,
 
-    /** 提醒的寫入 */
-    REMINDER,
+    /** 收取行事曆提醒的結果，直到 Store 關閉 */
+    OBSERVE_REMINDERS,
 
     /** 開啟系統設定 */
     OPEN_SETTINGS,
@@ -55,7 +54,7 @@ internal enum class CampaignListEffectKey : EffectKey {
 private typealias ListNext = Next<CampaignListState, CampaignListIntent, CampaignListOutput>
 
 /**
- * 開團清單的邏輯：訂閱帳本、分組、刪除、自動停止收單與行事曆提醒
+ * 開團清單的邏輯：訂閱帳本、分組、刪除、自動停止收單，並告知行事曆提醒的結果
  *
  * 開團第一次讀取成功後、回到前景與裝置時間大幅改變時評估自動停止收單，同一個本地日只評估一次
  *
@@ -63,37 +62,31 @@ private typealias ListNext = Next<CampaignListState, CampaignListIntent, Campaig
  *
  * 所在的分頁離開畫面時，已經顯示的清單等回到畫面才重新計算；自動停止收單與提醒照常處理
  *
- * @property edits 開團與提醒的寫入
+ * @property windowId 清單所屬的視窗
+ * @param edits 開團的寫入
  * @property orders 全部訂單的查詢
  * @property campaigns 全部開團的查詢
- * @param scheduler 系統行事曆
  * @property settingsOpener 開啟系統設定
  * @param schedule 自動停止收單的評估紀錄
- * @param reminderQueue App 共用的提醒排隊
+ * @property reminderQueue App 共用的行事曆提醒
  * @property environmentEvents App 共用的環境事件
  * @property clock 現在時間的來源
  * @property calendarSource 裝置曆法設定的來源
  * @property nameCollator 名稱的排序規則
  */
 internal class CampaignListReducer(
-    private val edits: CampaignEdits,
+    private val windowId: String,
+    edits: CampaignEdits,
     private val orders: LedgerQuerySource<List<LedgerOrder>>,
     private val campaigns: LedgerQuerySource<List<Campaign>>,
-    scheduler: CalendarReminderScheduler,
     private val settingsOpener: SystemSettingsOpener,
     schedule: CampaignAutoCloseSchedule,
-    reminderQueue: CampaignReminderQueue,
+    private val reminderQueue: CampaignReminderQueue,
     private val environmentEvents: AppEnvironmentEventBus,
     private val clock: Clock,
     private val calendarSource: LedgerCalendarSource,
     private val nameCollator: NameCollator,
 ) : Reducer<CampaignListState, CampaignListIntent, CampaignListOutput> {
-
-    /** 刪除開團與提醒事件 */
-    private val reconciler = CampaignReminderReconciler(edits, scheduler, reminderQueue)
-
-    /** 行事曆提醒的轉移 */
-    private val reminders = CampaignListReminders(reconciler, calendarSource)
 
     /** 自動停止收單的寫入 */
     private val autoCloser = CampaignAutoCloser(edits, schedule, clock, calendarSource)
@@ -145,7 +138,7 @@ internal class CampaignListReducer(
                 inputs = state.inputs.copy(deletingIds = state.inputs.deletingIds - intent.campaignId),
             ),
         )
-        is ReminderFinished -> Next(state.copy(notice = intent.notice ?: state.notice))
+        is ReminderNoticeReceived -> Next(state.copy(notice = intent.notice))
         CampaignListIntent.ScreenAppeared -> refresh(state, isCatchUpRunning = state.inputs.tab.isCatchingUp)
         CampaignListIntent.RetryRequested -> refresh(state, isCatchUpRunning = false)
         is CampaignListIntent.TabVisibilityChanged -> changeVisibility(state, intent.isVisible)
@@ -161,7 +154,6 @@ internal class CampaignListReducer(
         CampaignListIntent.DeleteCancelled -> Next(state.copy(deletionCandidate = null))
         CampaignListIntent.NoticeDismissed -> Next(state.copy(notice = null))
         CampaignListIntent.OpenSettingsTapped -> Next(state.copy(notice = null), effects = listOf(openSettings()))
-        is CampaignListIntent.ReminderRequested -> reminders.request(state, intent.request)
     }
 
     /**
@@ -361,7 +353,7 @@ internal class CampaignListReducer(
     /**
      * 訂閱清單需要的全部來源
      *
-     * @return 兩個訂閱的副作用
+     * @return 三個訂閱的副作用
      */
     private fun observeEverything(): List<Effect<CampaignListIntent>> = listOf(
         observeCampaignLedger<CampaignListIntent>(
@@ -376,7 +368,21 @@ internal class CampaignListReducer(
             events = environmentEvents,
             changed = ListEnvironmentChanged,
         ),
+        observeReminders(),
     )
+
+    /**
+     * 收取行事曆提醒要告知使用者的結果，包含清單建立之前就完成的
+     *
+     * @return 收取的副作用
+     */
+    private fun observeReminders(): Effect<CampaignListIntent> = Effect.Run<CampaignListIntent>(
+        key = CampaignListEffectKey.OBSERVE_REMINDERS,
+        cancelInFlight = false,
+        failureIntent = null,
+    ) {
+        reminderQueue.receiveNotices(windowId) { emit(ReminderNoticeReceived(it)) }
+    }
 
     /**
      * 在計算用的派送器分組清單
@@ -426,7 +432,7 @@ internal class CampaignListReducer(
     private fun removeCampaign(candidate: CampaignDeletionCandidate): Effect<CampaignListIntent> {
         val failed = CampaignRemovalFailed(candidate.campaignId)
         return Effect.Commit<CampaignListIntent>(key = CampaignListEffectKey.DELETE, failureIntent = failed) {
-            when (val deletion = reconciler.deleteCampaign(candidate.campaignId)) {
+            when (val deletion = reminderQueue.reconciler.deleteCampaign(candidate.campaignId)) {
                 is CampaignDeletion.Failed -> CommitResult.Failed(failed, deletion.code)
                 is CampaignDeletion.Removed -> {
                     val finished =

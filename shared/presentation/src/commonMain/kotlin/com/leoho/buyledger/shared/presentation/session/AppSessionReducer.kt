@@ -2,6 +2,8 @@ package com.leoho.buyledger.shared.presentation.session
 
 import com.leoho.buyledger.shared.capabilities.AppLaunchPreparer
 import com.leoho.buyledger.shared.capabilities.BiometricAuthenticator
+import com.leoho.buyledger.shared.capabilities.CurrencyCatalogProvider
+import com.leoho.buyledger.shared.capabilities.LaunchReadiness
 import com.leoho.buyledger.shared.capabilities.PreferencesRepository
 import com.leoho.buyledger.shared.capabilities.TelemetryCollector
 import com.leoho.buyledger.shared.capabilities.TelemetryConsent
@@ -11,11 +13,12 @@ import com.leoho.buyledger.shared.presentation.Reducer
 import kotlinx.coroutines.flow.StateFlow
 
 /**
- * 啟動階段、App 鎖定、介面語言、收集紀錄的同意與失敗寫入通知的邏輯
+ * 啟動階段、App 鎖定、介面語言、收集紀錄的同意、失敗寫入通知與啟動後更新幣別清單的邏輯
  *
  * @property preparer 平台的啟動準備
  * @property preferencesRepository 讀取保存的設定，並保存同意頁的選擇
  * @property authenticator 解鎖時的本機驗證
+ * @property currencyCatalog 資料可以使用之後更新的幣別清單快取
  * @property telemetryCollector 平台收集紀錄的功能
  * @property lateFailureCounts 關閉後失敗、需要告知使用者的寫入總數
  * @property reloadFailedReads 讓之前讀取失敗的帳本查詢再讀一次
@@ -24,6 +27,7 @@ internal class AppSessionReducer(
     private val preparer: AppLaunchPreparer,
     private val preferencesRepository: PreferencesRepository,
     private val authenticator: BiometricAuthenticator,
+    private val currencyCatalog: CurrencyCatalogProvider,
     private val telemetryCollector: TelemetryCollector,
     private val lateFailureCounts: StateFlow<Long>,
     private val reloadFailedReads: () -> Unit,
@@ -34,6 +38,7 @@ internal class AppSessionReducer(
         preparer,
         preferencesRepository,
         authenticator,
+        currencyCatalog,
         telemetryCollector,
         lateFailureCounts,
         reloadFailedReads,
@@ -78,12 +83,14 @@ internal class AppSessionReducer(
     ): Next<AppSessionState, AppSessionIntent, AppSessionOutput> = when (intent) {
         Started -> Next(
             state,
-            effects = listOf(
+            effects = listOfNotNull(
                 effects.observeLaunch(state.launchReadiness()),
                 effects.observeProtection(state.lock.isEnabled),
                 effects.observeLanguage(state.language),
                 effects.observeTelemetryConsent(state.telemetryConsent),
                 effects.observeLateFailures(state.lateFailureCount),
+                // 第一個狀態就可以使用時，之後不會再有階段的改變
+                if (state.phase == LaunchPhase.DataAvailable) effects.refreshCurrencyCatalog() else null,
             ),
         )
         is AppSessionIntent.ScenePhaseChanged -> changeScenePhase(state, intent.phase)
@@ -95,7 +102,7 @@ internal class AppSessionReducer(
         AppSessionIntent.MigrationStatusRequested -> next(state.requestingMigrationStatus())
         AppSessionIntent.MigrationStatusClosed -> Next(state.closingMigrationStatus())
         is AppSessionIntent.LateFailureNoticeDismissed -> Next(dismissNotice(state, intent.shownCount))
-        is ReadinessReceived -> Next(state.receivingReadiness(intent.readiness))
+        is ReadinessReceived -> receiveReadiness(state, intent.readiness)
         is ProtectionChanged -> Next(state.changingProtection(intent.isEnabled))
         is LanguageChanged -> Next(state.copy(language = intent.language))
         is TelemetryConsentChanged -> Next(state.copy(telemetryConsent = intent.consent))
@@ -104,6 +111,24 @@ internal class AppSessionReducer(
         is UnlockFinished -> next(state.finishingAuthentication(intent.result))
         is BiometryKindRead -> Next(state.copy(lock = state.lock.copy(biometryKind = intent.kind)))
         ResolutionFailed -> Next(state.failingResolution())
+    }
+
+    /**
+     * 套用平台送出的啟動準備結果，資料變成可以使用時要求更新幣別清單
+     *
+     * 主內容已經出現之後再收到相同的階段時不重複要求
+     *
+     * @param state 目前的狀態
+     * @param readiness 目前的結果
+     * @return 新的狀態與要啟動的副作用
+     */
+    private fun receiveReadiness(
+        state: AppSessionState,
+        readiness: LaunchReadiness,
+    ): Next<AppSessionState, AppSessionIntent, AppSessionOutput> {
+        val next = state.receivingReadiness(readiness)
+        val becomesAvailable = state.phase != LaunchPhase.DataAvailable && next.phase == LaunchPhase.DataAvailable
+        return Next(next, effects = if (becomesAvailable) listOf(effects.refreshCurrencyCatalog()) else emptyList())
     }
 
     /**

@@ -22,7 +22,7 @@ public class LedgerPhotoReader internal constructor(private val orders: OrderRep
      *     [PhotoPathsReadResult.Failed]
      */
     public suspend fun readPhotoPaths(orderId: String): PhotoPathsReadResult =
-        when (val read = orders.fetchOrderPhotos(orderId)) {
+        when (val read = orders.fetchPhotoFiles(orderId)) {
             is PersistenceResult.Success -> PhotoPathsReadResult.Loaded(read.value.map { it.path })
             is PersistenceResult.Failure -> PhotoPathsReadResult.Failed("${read.failure}")
         }

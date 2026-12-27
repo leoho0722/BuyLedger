@@ -126,7 +126,7 @@ extension AppCoordinator {
         /// 哪一個視窗正在使用
         let activeWindow: ActiveWindowTracker
 
-        /// 匯入照片與刪除暫存檔
+        /// 匯入選取的照片
         let photoService: PhotoService
 
         /// 讀取並核對訂單的照片
@@ -202,7 +202,6 @@ extension AppCoordinator {
                     storeFactory: .previewValue,
                     scenePhase: .active,
                     migrationService: .previewValue,
-                    currencyMetadataService: .previewValue,
                     notifyForeground: {}
                 ),
                 factories: .previewValue,

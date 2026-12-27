@@ -150,7 +150,7 @@ public data class OrderEditPhotoSection(
 /**
  * 各選擇器可以選的內容；開啟表單時的值與目前的值即使不在主檔也列在裡面
  *
- * 付款方式例外，只列目前訂單來源接受的
+ * 付款方式與費用項目例外：前者只列目前訂單來源接受的，後者只列還沒加入的
  *
  * @property orderSources 訂單來源名稱，依名稱排序
  * @property categories 商品類別名稱，依名稱排序

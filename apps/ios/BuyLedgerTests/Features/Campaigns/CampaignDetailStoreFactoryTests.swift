@@ -28,7 +28,7 @@ struct CampaignDetailStoreFactoryTests {
             // Given
             try await seed(environment)
             let handle = CampaignDetailStoreFactory.live(environment: environment).make(
-                CampaignDetailStoreFactory.Request(campaignID: "C1", isShowingUnpaidOnly: true)
+                makeRequest(isShowingUnpaidOnly: true)
             )
             let initial = handle.host.viewState
             await handle.host.waitUntil { $0.content != .loading }
@@ -56,9 +56,8 @@ struct CampaignDetailStoreFactoryTests {
         try await SharedLedgerTestSupport.withLedger { @MainActor environment in
             // Given
             try await seed(environment)
-            let handle = CampaignDetailStoreFactory.live(environment: environment).make(
-                CampaignDetailStoreFactory.Request(campaignID: "C1", isShowingUnpaidOnly: false)
-            )
+            let handle = CampaignDetailStoreFactory.live(environment: environment)
+                .make(makeRequest())
             await handle.host.waitUntil { $0.content != .loading }
             let access = makeOrderAccess(environment)
 
@@ -91,9 +90,8 @@ struct CampaignDetailStoreFactoryTests {
         try await SharedLedgerTestSupport.withLedger { @MainActor environment in
             // Given
             try await seed(environment)
-            let handle = CampaignDetailStoreFactory.live(environment: environment).make(
-                CampaignDetailStoreFactory.Request(campaignID: "C1", isShowingUnpaidOnly: false)
-            )
+            let handle = CampaignDetailStoreFactory.live(environment: environment)
+                .make(makeRequest())
             await handle.host.waitUntil { $0.content != .loading }
 
             // When
@@ -116,9 +114,8 @@ struct CampaignDetailStoreFactoryTests {
         try await SharedLedgerTestSupport.withLedger { @MainActor environment in
             // Given
             try await seed(environment)
-            let handle = CampaignDetailStoreFactory.live(environment: environment).make(
-                CampaignDetailStoreFactory.Request(campaignID: "C1", isShowingUnpaidOnly: false)
-            )
+            let handle = CampaignDetailStoreFactory.live(environment: environment)
+                .make(makeRequest())
             await handle.host.waitUntil { $0.content != .loading }
 
             // When
@@ -158,9 +155,8 @@ struct CampaignDetailStoreFactoryTests {
             )
 
             // When
-            let handle = CampaignDetailStoreFactory.live(environment: environment).make(
-                CampaignDetailStoreFactory.Request(campaignID: "C1", isShowingUnpaidOnly: false)
-            )
+            let handle = CampaignDetailStoreFactory.live(environment: environment)
+                .make(makeRequest())
             await handle.host.waitUntil { $0.content != .loading }
 
             // Then
@@ -178,9 +174,7 @@ struct CampaignDetailStoreFactoryTests {
     @Test("Preview 的 handle 顯示固定內容")
     func previewValue_固定資料_送出意圖沒有輸出() {
         // Given
-        let handle = CampaignDetailStoreFactory.previewValue.make(
-            CampaignDetailStoreFactory.Request(campaignID: "C1", isShowingUnpaidOnly: false)
-        )
+        let handle = CampaignDetailStoreFactory.previewValue.make(makeRequest())
 
         // When
         handle.host.send(Intent.EditTapped.shared)
@@ -202,6 +196,18 @@ private extension CampaignDetailStoreFactoryTests {
 // MARK: - Private Method
 
 private extension CampaignDetailStoreFactoryTests {
+
+    /// 建立開團 `C1` 詳情的要求，視窗固定
+    ///
+    /// - Parameter isShowingUnpaidOnly: 開啟時是否只顯示尚未全部收款的客戶
+    /// - Returns: 建立 Store 時決定的內容
+    func makeRequest(isShowingUnpaidOnly: Bool = false) -> CampaignDetailStoreFactory.Request {
+        CampaignDetailStoreFactory.Request(
+            windowID: "window",
+            campaignID: "C1",
+            isShowingUnpaidOnly: isShowingUnpaidOnly
+        )
+    }
 
     /// 寫入已收單的開團 `C1` 與兩位客戶的訂單，一筆待收款、一筆已收款
     ///

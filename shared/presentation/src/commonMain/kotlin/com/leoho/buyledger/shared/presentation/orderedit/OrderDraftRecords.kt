@@ -9,6 +9,7 @@ import kotlinx.serialization.Serializable
  * 整份草稿
  *
  * @property version 格式版本
+ * @property progress 產生草稿時的儲存進度
  * @property mode 儲存的方式與基底
  * @property input 使用者的輸入
  * @property initial 開啟表單時的輸入
@@ -19,6 +20,7 @@ import kotlinx.serialization.Serializable
 @Serializable
 internal data class DraftRecord(
     val version: Int,
+    val progress: OrderDraftProgress,
     val mode: DraftModeRecord,
     val input: DraftInputRecord,
     val initial: DraftInputRecord,

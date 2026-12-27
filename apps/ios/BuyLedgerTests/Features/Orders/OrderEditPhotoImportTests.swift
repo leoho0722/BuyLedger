@@ -21,6 +21,14 @@ import Testing
 @Suite(.timeLimit(.hangLimit))
 struct OrderEditPhotoImportTests {
 
+    // MARK: - Properties
+
+    /// 遺失照片的測試使用的訂單照片，依顯示順序
+    private let originalPhotos = ["第一張", "第二張"].map { Data($0.utf8) }
+
+    /// 編輯 `OrderEditStoreTestSupport.makeOrder` 建立的訂單
+    private let existingOrder = OrderEditSeed.Existing(orderId: "A0001")
+
     // spectra-scenario: order-photo-attachments / Normalization failure counts as skipped
     /// 驗證匯入的照片依選取順序接在最後並記下失敗張數，儲存後照片存進訂單，顯示用的檔案位置都讀得到
     ///
@@ -59,9 +67,6 @@ struct OrderEditPhotoImportTests {
 
             // Then
             let savedContents = try await access.fetchOrderPhotos("A0001")
-            let leftoverPaths = staged.map(\.path).filter {
-                FileManager.default.fileExists(atPath: $0)
-            }
             #expect(gallery?.photos.map(\.id) == [contents[0].sha256, "B", "C"])
             #expect(
                 gallery?.photos.map(\.reference.path)
@@ -72,7 +77,7 @@ struct OrderEditPhotoImportTests {
             #expect(displayedContents == contents)
             #expect(outputs == [.orderUpdated(orderID: "A0001")])
             #expect(savedContents == contents)
-            #expect(leftoverPaths == [])
+            #expect(existingPaths(of: staged) == [])
             #expect(handle.close().isEmpty)
         }
     }
@@ -181,45 +186,95 @@ struct OrderEditPhotoImportTests {
         }
     }
 
-    /// 驗證已存檔的照片檔不見時儲存失敗並說明是照片的問題，移除那張照片後可以儲存
+    // spectra-scenario: order-photo-attachments / Opening the edit form of an order with a missing photo
+    /// 驗證第二張照片的檔案不見時表單仍列出兩張照片，只有第一張讀得出來
     ///
-    /// - Throws: 建立資料庫、讀寫訂單、刪除照片檔或關閉資料庫失敗時丟出錯誤
-    @Test("照片檔不見時移除照片後可以儲存")
-    func saveTapped_照片檔不見_移除照片後可以儲存() async throws {
+    /// - Throws: 建立資料庫、寫入訂單、刪除照片檔或關閉資料庫失敗時丟出錯誤
+    @Test("照片檔不見時表單仍列出全部照片")
+    func openForm_第二張照片檔不見_列出兩張而且只讀得出第一張() async throws {
         try await SharedLedgerTestSupport.withLedger { @MainActor environment in
             // Given
-            let access = OrderEditStoreTestSupport.makeOrderAccess(environment)
-            let contents = ["第一張", "第二張"].map { Data($0.utf8) }
-            try await access.putOrder(OrderEditStoreTestSupport.makeOrder(photos: contents))
-            let seed = OrderEditSeed.Existing(orderId: "A0001")
-            let handle = await OrderEditStoreTestSupport.openForm(seed, in: environment)
-            try FileManager.default.removeItem(
-                at: OrderEditStoreTestSupport.photosDirectory(of: environment)
-                    .appending(path: contents[0].sha256)
+            try await makeOrderMissingSecondPhoto(in: environment)
+            let loader = OrderPhotoLoader.live(
+                photosDirectory: OrderEditStoreTestSupport.photosDirectory(of: environment)
             )
 
             // When
-            handle.host.send(Intent.PhotoRemoved(photoId: contents[1].sha256))
-            handle.host.send(Intent.SaveTapped.shared)
-            await handle.host.waitUntil { $0.problem != nil }
-            let failed = handle.host.viewState
-            handle.host.send(Intent.ProblemDismissed.shared)
-            handle.host.send(Intent.PhotoRemoved(photoId: contents[0].sha256))
+            let handle = await OrderEditStoreTestSupport.openForm(existingOrder, in: environment)
+            let references = handle.host.viewState.editor?.photos.photos.map(\.reference) ?? []
+
+            // Then
+            try #require(references.map(\.sha256) == originalPhotos.map(\.sha256))
+            #expect(try await loader.load(references[0]) == originalPhotos[0])
+            await #expect(throws: PhotoLoadError.unreadable) {
+                try await loader.load(references[1])
+            }
+            #expect(handle.close().isEmpty)
+        }
+    }
+
+    // spectra-scenario: order-photo-attachments / Adding a photo to an order with a missing photo
+    /// 驗證第二張照片的檔案不見時，加入一張照片仍可儲存，三張照片都在，第二張仍然遺失
+    ///
+    /// - Throws: 建立資料庫、讀寫訂單、刪除照片檔或關閉資料庫失敗時丟出錯誤
+    @Test("照片檔不見時仍可加入照片並儲存")
+    func saveTapped_照片檔不見時加入照片_三張都保留() async throws {
+        try await SharedLedgerTestSupport.withLedger { @MainActor environment in
+            // Given
+            try await makeOrderMissingSecondPhoto(in: environment)
+            let added = Data("第三張".utf8)
+            let staged = try OrderEditStoreTestSupport.makeStagedPhoto(
+                id: "C",
+                content: added,
+                in: environment
+            )
+            let handle = await OrderEditStoreTestSupport.openForm(existingOrder, in: environment)
+
+            // When
+            handle.host.send(PhotoImportResult(photos: [staged], failedCount: 0).importedIntent)
             handle.host.send(Intent.SaveTapped.shared)
             let outputs = await handle.host.waitForOutputs()
 
             // Then
-            let savedContents = try await access.fetchOrderPhotos("A0001")
-            #expect(failed.phase == .editing)
-            #expect(failed.problem == .photoUnavailable)
+            let reopened = await OrderEditStoreTestSupport.openForm(existingOrder, in: environment)
+            let savedHashes = reopened.host.viewState.editor?.photos.photos.map(\.reference.sha256)
             #expect(outputs == [.orderUpdated(orderID: "A0001")])
-            #expect(savedContents == [])
+            #expect(savedHashes == (originalPhotos + [added]).map(\.sha256))
+            #expect(try await missingPhotoHashes(in: environment) == [originalPhotos[1].sha256])
+            #expect(handle.close().isEmpty)
+            #expect(reopened.close().isEmpty)
+        }
+    }
+
+    // spectra-scenario: order-photo-attachments / Deleting a missing photo while editing
+    /// 驗證刪除遺失的照片後可以儲存，訂單只留下另一張照片，不再有遺失的照片
+    ///
+    /// - Throws: 建立資料庫、讀寫訂單、刪除照片檔或關閉資料庫失敗時丟出錯誤
+    @Test("刪除遺失的照片後不再有遺失的照片")
+    func photoRemoved_遺失的照片_儲存後沒有遺失的照片() async throws {
+        try await SharedLedgerTestSupport.withLedger { @MainActor environment in
+            // Given
+            try await makeOrderMissingSecondPhoto(in: environment)
+            let missingHashesBeforeRemoval = try await missingPhotoHashes(in: environment)
+            let handle = await OrderEditStoreTestSupport.openForm(existingOrder, in: environment)
+
+            // When
+            handle.host.send(Intent.PhotoRemoved(photoId: originalPhotos[1].sha256))
+            handle.host.send(Intent.SaveTapped.shared)
+            let outputs = await handle.host.waitForOutputs()
+
+            // Then
+            let access = OrderEditStoreTestSupport.makeOrderAccess(environment)
+            #expect(missingHashesBeforeRemoval == [originalPhotos[1].sha256])
+            #expect(outputs == [.orderUpdated(orderID: "A0001")])
+            #expect(try await access.fetchOrderPhotos("A0001") == [originalPhotos[0]])
+            #expect(try await missingPhotoHashes(in: environment) == [])
             #expect(handle.close().isEmpty)
         }
     }
 
     // spectra-scenario: order-photo-attachments / Cap is enforced at 5 photos / boundary cases for the photo cap
-    /// 驗證空白表單匯入剛好五張時全部依序加入，沒有要求刪除的暫存檔
+    /// 驗證空白表單匯入剛好五張時全部依序加入，沒有刪除任何暫存檔
     ///
     /// - Throws: 建立資料庫、寫入照片或關閉資料庫失敗時丟出錯誤
     @Test("空白表單匯入五張照片全部加入")
@@ -239,21 +294,21 @@ struct OrderEditPhotoImportTests {
             // When
             handle.host.send(PhotoImportResult(photos: staged, failedCount: 0).importedIntent)
             let gallery = handle.host.viewState.editor?.photos
-            let outputs = handle.host.takeOutputs()
+            try await environment.object.waitForCommits()
 
             // Then
             #expect(gallery?.photos.map(\.id) == ["P1", "P2", "P3", "P4", "P5"])
             #expect(gallery?.remainingCount == 0)
-            #expect(outputs == [])
-            _ = handle.close()
+            #expect(existingPaths(of: staged) == staged.map(\.path))
+            #expect(handle.close().isEmpty)
         }
     }
 
-    /// 驗證超過張數上限的照片不加入並要求刪除，移除剛匯入的照片時也要求刪除它的暫存檔，取消時刪除其餘的
+    /// 驗證超過張數上限的照片不加入並刪除，移除剛匯入的照片時也刪除它的暫存檔，捨棄後立刻關閉仍刪除其餘的
     ///
     /// - Throws: 建立資料庫、寫入照片或關閉資料庫失敗時丟出錯誤
-    @Test("放不下、移除與捨棄的照片都要求刪除暫存檔")
-    func importedIntent_超過上限後移除與捨棄_要求刪除暫存檔() async throws {
+    @Test("放不下、移除與捨棄的照片都刪除暫存檔")
+    func importedIntent_超過上限後移除與捨棄_刪除暫存檔() async throws {
         try await SharedLedgerTestSupport.withLedger { @MainActor environment in
             // Given
             let staged = try (1...6).map { index in
@@ -270,25 +325,23 @@ struct OrderEditPhotoImportTests {
             // When
             handle.host.send(PhotoImportResult(photos: staged, failedCount: 0).importedIntent)
             let gallery = handle.host.viewState.editor?.photos
-            let outputsAfterImport = handle.host.takeOutputs()
+            try await environment.object.waitForCommits()
+            let pathsAfterImport = existingPaths(of: staged)
             handle.host.send(Intent.PhotoRemoved(photoId: "P1"))
-            let outputsAfterRemoval = handle.host.takeOutputs()
+            try await environment.object.waitForCommits()
+            let pathsAfterRemoval = existingPaths(of: staged)
             handle.host.send(Intent.CancelTapped.shared)
             handle.host.send(Intent.DiscardConfirmed.shared)
-            let outputsAfterDiscard = handle.host.takeOutputs()
+            let outputs = handle.close()
+            try await environment.object.waitForCommits()
 
             // Then
             #expect(gallery?.photos.map(\.id) == ["P1", "P2", "P3", "P4", "P5"])
             #expect(gallery?.remainingCount == 0)
-            #expect(outputsAfterImport == [.stagedPhotosDiscarded(paths: [paths[5]])])
-            #expect(outputsAfterRemoval == [.stagedPhotosDiscarded(paths: [paths[0]])])
-            #expect(
-                outputsAfterDiscard == [
-                    .stagedPhotosDiscarded(paths: Array(paths[1...4])),
-                    .closed,
-                ]
-            )
-            #expect(handle.close().isEmpty)
+            #expect(pathsAfterImport == Array(paths[0...4]))
+            #expect(pathsAfterRemoval == Array(paths[1...4]))
+            #expect(outputs == [.closed])
+            #expect(existingPaths(of: staged) == [])
         }
     }
 
@@ -321,6 +374,48 @@ struct OrderEditPhotoImportTests {
             #expect(savedContents == [contents[1]])
             #expect(handle.close().isEmpty)
         }
+    }
+}
+
+// MARK: - Private Method
+
+private extension OrderEditPhotoImportTests {
+
+    /// 列出檔案還在的暫存檔
+    ///
+    /// - Parameter photos: 要檢查的照片暫存檔
+    /// - Returns: 還在的檔案的完整路徑，依傳入的順序
+    func existingPaths(of photos: [StagedPhoto]) -> [String] {
+        photos.map(\.path).filter { FileManager.default.fileExists(atPath: $0) }
+    }
+
+    /// 建立有兩張照片的訂單 `A0001`，再刪除第二張照片的檔案
+    ///
+    /// - Parameter environment: 共用物件
+    /// - Throws: 寫入訂單或刪除檔案失敗時丟出錯誤
+    func makeOrderMissingSecondPhoto(
+        in environment: KotlinReference<SharedEnvironment>
+    ) async throws {
+        let access = OrderEditStoreTestSupport.makeOrderAccess(environment)
+        try await access.putOrder(OrderEditStoreTestSupport.makeOrder(photos: originalPhotos))
+        try FileManager.default.removeItem(
+            at: OrderEditStoreTestSupport.photosDirectory(of: environment)
+                .appending(path: originalPhotos[1].sha256)
+        )
+    }
+
+    /// 列出訂單引用而遺失或毀損的照片
+    ///
+    /// - Parameter environment: 共用物件
+    /// - Returns: 遺失照片的雜湊，每筆引用一個
+    /// - Throws: 讀取資料庫或檢查照片失敗時丟出 `SharedLedgerError`
+    func missingPhotoHashes(
+        in environment: KotlinReference<SharedEnvironment>
+    ) async throws(SharedLedgerError) -> [String] {
+        let reader = SharedLedgerReader(
+            inspector: KotlinReference(environment.object.ledgerInspector())
+        )
+        return try await reader.damagedPhotos(in: try await reader.takeSnapshot()).map(\.sha256)
     }
 }
 

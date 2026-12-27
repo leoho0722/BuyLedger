@@ -15,7 +15,7 @@ struct CampaignEditFormStoreFactory: Sendable {
 
     /// 建立一個新的 handle，編輯時 Store 建立後就開始讀取開團
     ///
-    /// - Parameter campaignID: 要編輯的開團識別值；新增時為 `nil`
+    /// - Parameter request: 所在的視窗與要編輯的開團
     /// - Returns: 新的 handle，由移除元素的父層關閉
     var make: Make
 }
@@ -23,6 +23,16 @@ struct CampaignEditFormStoreFactory: Sendable {
 // MARK: - Nested Types
 
 extension CampaignEditFormStoreFactory {
+
+    /// 建立 Store 時決定的內容
+    struct Request: Equatable, Sendable {
+
+        /// 表單所在視窗的識別值，和同一個視窗的清單相同
+        let windowID: String
+
+        /// 要編輯的開團識別值；新增時為 `nil`
+        let campaignID: Campaign.ID?
+    }
 
     /// 開團表單的 handle 型別
     typealias Handle = SharedStoreHandle<
@@ -46,7 +56,7 @@ extension CampaignEditFormStoreFactory {
     >
 
     /// `make` 的函式型別
-    typealias Make = @MainActor @Sendable (_ campaignID: Campaign.ID?) -> Handle
+    typealias Make = @MainActor @Sendable (_ request: Request) -> Handle
 }
 
 // MARK: - Computed Properties
@@ -76,10 +86,13 @@ extension CampaignEditFormStoreFactory {
     /// - Parameter environment: App 的共用物件
     /// - Returns: 每次建立都使用同一個共用資料庫的工廠
     static func live(environment: KotlinReference<SharedEnvironment>) -> Self {
-        Self(make: { campaignID in
+        Self(make: { request in
             SharedStoreHandle(
                 source: Self.source(
-                    of: environment.object.makeCampaignEditFormStore(campaignId: campaignID)
+                    of: environment.object.makeCampaignEditFormStore(
+                        windowId: request.windowID,
+                        campaignId: request.campaignID
+                    )
                 )
             )
         })

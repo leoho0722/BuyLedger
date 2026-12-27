@@ -2,6 +2,7 @@
 
 package com.leoho.buyledger.shared.presentation.campaigns
 
+import com.leoho.buyledger.shared.capabilities.CalendarReminder
 import com.leoho.buyledger.shared.coremodel.Campaign
 import com.leoho.buyledger.shared.coremodel.CampaignReminderLink
 import com.leoho.buyledger.shared.coremodel.CampaignStatus
@@ -32,7 +33,7 @@ import kotlinx.coroutines.test.runTest
 /** 開團表單的 `StoreTester` */
 private typealias FormTester = StoreTester<CampaignEditFormState, CampaignEditFormIntent, CampaignEditFormOutput>
 
-/** 測試開團新增與編輯表單的 Store：讀取、輸入、重名、儲存、衝突與關閉 */
+/** 測試開團新增與編輯表單的 Store：讀取、輸入、重名、儲存、要求行事曆提醒、衝突與關閉 */
 class CampaignEditFormStoreTest {
 
     /** 現在時間，台北 2026-05-12 10:00 */
@@ -49,6 +50,12 @@ class CampaignEditFormStoreTest {
 
     /** 開團寫入的替身 */
     private val edits = FakeCampaignEdits(listOf(campaign))
+
+    /** 處理提醒時的讀寫，和表單的寫入分開，沒有要求提醒時就沒有任何呼叫 */
+    private val reminderEdits = FakeCampaignEdits(listOf(campaign))
+
+    /** 和 [reminderEdits] 共用呼叫紀錄的行事曆 */
+    private val scheduler = FakeCalendarReminderScheduler(reminderEdits.calls)
 
     /** [campaign] 的提醒 */
     private val oldLink = CampaignReminderLink(campaign.id, "event-old", taipeiTime("2026-05-19T20:15:00"))
@@ -180,10 +187,12 @@ class CampaignEditFormStoreTest {
     }
 
     // spectra-scenario: campaign-management / Create a campaign
-    /** 驗證新增時寫入後送出提醒要求與已儲存，寫入中再送出或關閉都沒有作用 */
+    // spectra-scenario: shared-presentation-store / A parent request is handled once
+    /** 驗證新增時寫入後要求一個提醒並送出已儲存，寫入中再送出或關閉都沒有作用 */
     @Test
-    fun send_新增儲存_寫入一次並送出提醒與已儲存() = testForm(campaignId = null) {
+    fun send_新增儲存_寫入一次並要求一個提醒() = testForm(campaignId = null) {
         // Given
+        reminderEdits.campaigns = listOf(newCampaign("B團"))
         send(FormStarted)
         val draft = newDraft.copy(name = "B團", wantsReminder = true)
         send(CampaignEditFormIntent.NameChanged("B團")) { copy(draft = newDraft.copy(name = "B團")) }
@@ -198,16 +207,14 @@ class CampaignEditFormStoreTest {
         // Then
         val saved = newCampaign("B團")
         receive(FormSaveSucceeded(saved, previousName = null))
-        expectOutputs(
-            CampaignEditFormOutput.ReminderRequested(
-                CampaignReminderRequest.Saved("new-id", "B團", null, true, newDraft.reminderEpochMillis),
-            ),
-            CampaignEditFormOutput.Saved,
-        )
+        expectOutputs(CampaignEditFormOutput.Saved)
         assertEquals(listOf(listOf<Any?>("saveCampaign", saved, null)), edits.writes)
+        testScope.testScheduler.runCurrent()
+        assertEquals(listOf(CalendarReminder("new-id", "B團", millis("2026-05-12T00:00:00"), 540)), scheduler.added)
+        assertEquals(emptyList(), scheduler.removed)
     }
 
-    /** 驗證改名時改用改名寫入，通知改名，沒有提醒時不送提醒要求 */
+    /** 驗證改名時改用改名寫入，通知改名，沒有提醒時不要求提醒 */
     @Test
     fun send_改名_改用改名寫入並通知改名() = testForm {
         // Given
@@ -222,13 +229,36 @@ class CampaignEditFormStoreTest {
         receive(FormSaveSucceeded(renamed, previousName = "A團"))
         expectOutputs(CampaignEditFormOutput.CampaignRenamed("A團", "B團"), CampaignEditFormOutput.Saved)
         assertEquals(listOf(listOf<Any?>("renameCampaign", renamed, campaign)), edits.writes)
+        testScope.testScheduler.runCurrent()
+        assertEquals(emptyList(), reminderEdits.calls)
     }
 
-    /** 驗證有提醒的開團改了提醒時間時送出帶新時間的要求 */
+    /** 驗證有提醒的開團改名時，以新名稱重建一次提醒 */
     @Test
-    fun send_修改提醒時間_送出新的提醒要求() = testForm {
+    fun send_有提醒時改名_以新名稱重建提醒() = testForm {
         // Given
         loadCampaign()
+        reminderEdits.reminderLinks[campaign.id] = oldLink
+        reminderEdits.campaigns = listOf(campaign.copy(name = "B團"))
+        send(CampaignEditFormIntent.NameChanged("B團")) { copy(draft = editDraft.copy(name = "B團")) }
+
+        // When
+        send(CampaignEditFormIntent.SaveTapped) { copy(isSaving = true) }
+
+        // Then
+        receive(FormSaveSucceeded(campaign.copy(name = "B團"), previousName = "A團"))
+        expectOutputs(CampaignEditFormOutput.CampaignRenamed("A團", "B團"), CampaignEditFormOutput.Saved)
+        testScope.testScheduler.runCurrent()
+        assertEquals(listOf(campaign.id to "B團"), scheduler.added.map { it.campaignId to it.campaignName })
+        assertEquals(listOf("event-old"), scheduler.removed)
+    }
+
+    /** 驗證有提醒的開團改了提醒時間時，以新時間重建一次提醒 */
+    @Test
+    fun send_修改提醒時間_以新時間重建提醒() = testForm {
+        // Given
+        loadCampaign()
+        reminderEdits.reminderLinks[campaign.id] = oldLink
         val time = millis("2026-05-18T08:00:00")
         send(CampaignEditFormIntent.ReminderTimeChanged(time)) {
             copy(draft = editDraft.copy(reminderEpochMillis = time))
@@ -239,20 +269,19 @@ class CampaignEditFormStoreTest {
 
         // Then
         receive(FormSaveSucceeded(campaign, previousName = "A團"))
-        expectOutputs(
-            CampaignEditFormOutput.ReminderRequested(
-                CampaignReminderRequest.Saved(campaign.id, "A團", "A團", true, time),
-            ),
-            CampaignEditFormOutput.Saved,
-        )
+        expectOutputs(CampaignEditFormOutput.Saved)
+        testScope.testScheduler.runCurrent()
+        assertEquals(listOf(CalendarReminder(campaign.id, "A團", millis("2026-05-18T00:00:00"), 480)), scheduler.added)
+        assertEquals(listOf("event-old"), scheduler.removed)
     }
 
     // spectra-scenario: campaign-calendar-reminder / Clearing intent removes an existing reminder on save
-    /** 驗證有提醒的開團關閉提醒後儲存，送出不需要提醒的要求 */
+    /** 驗證有提醒的開團關閉提醒後儲存，移除這個開團的提醒 */
     @Test
-    fun send_關閉提醒後儲存_送出移除要求() = testForm {
+    fun send_關閉提醒後儲存_移除提醒() = testForm {
         // Given
         loadCampaign()
+        reminderEdits.reminderLinks[campaign.id] = oldLink
         send(CampaignEditFormIntent.ReminderToggled(false)) { copy(draft = editDraft.copy(wantsReminder = false)) }
 
         // When
@@ -260,12 +289,12 @@ class CampaignEditFormStoreTest {
 
         // Then
         receive(FormSaveSucceeded(campaign, previousName = "A團"))
-        expectOutputs(
-            CampaignEditFormOutput.ReminderRequested(
-                CampaignReminderRequest.Saved(campaign.id, "A團", "A團", false, editDraft.reminderEpochMillis),
-            ),
-            CampaignEditFormOutput.Saved,
-        )
+        expectOutputs(CampaignEditFormOutput.Saved)
+        testScope.testScheduler.runCurrent()
+        assertEquals(emptyList(), scheduler.added)
+        assertEquals(listOf("event-old"), scheduler.removed)
+        assertEquals(listOf(campaign.id), scheduler.removedCampaignIds)
+        assertEquals(emptyMap(), reminderEdits.reminderLinks)
     }
 
     /** 驗證編輯已結團的開團時保留結團日期，備註去掉頭尾空白 */
@@ -343,7 +372,7 @@ class CampaignEditFormStoreTest {
     }
 
     // spectra-scenario: campaign-write-ordering / A failed save keeps the form open
-    /** 驗證寫入失敗時保留輸入並可以再送出 */
+    /** 驗證寫入失敗時保留輸入並可以再送出，不要求提醒 */
     @Test
     fun send_寫入失敗_保留輸入() = testForm {
         // Given
@@ -359,6 +388,8 @@ class CampaignEditFormStoreTest {
         receive(FormSaveFailed) { copy(isSaving = false, problem = CampaignFormProblem.SAVE_FAILED) }
         send(CampaignEditFormIntent.SaveTapped) { copy(isSaving = true, problem = null) }
         receive(FormSaveFailed) { copy(isSaving = false, problem = CampaignFormProblem.SAVE_FAILED) }
+        testScope.testScheduler.runCurrent()
+        assertEquals(emptyList(), reminderEdits.calls)
     }
 
     /** 驗證在別處改過時保留輸入且不能再送出，載入最新內容後換成最新的值 */
@@ -460,9 +491,9 @@ class CampaignEditFormStoreTest {
 
     // spectra-scenario: campaign-calendar-reminder / Canceling the form makes no calendar change
     // spectra-scenario: campaign-calendar-reminder / Chosen timestamp is draft state until save
-    /** 驗證調整提醒後捨棄表單，不寫入也不送出提醒要求 */
+    /** 驗證調整提醒後捨棄表單，不寫入也不要求提醒 */
     @Test
-    fun send_調整提醒後捨棄_不送出提醒要求() = testForm {
+    fun send_調整提醒後捨棄_不要求提醒() = testForm {
         // Given
         loadCampaign()
         val time = millis("2026-05-18T08:00:00")
@@ -476,7 +507,9 @@ class CampaignEditFormStoreTest {
 
         // Then
         expectOutputs(CampaignEditFormOutput.CloseRequested)
+        testScope.testScheduler.runCurrent()
         assertEquals(listOf("fetchCurrentCampaigns"), edits.calls.map { it.first() })
+        assertEquals(emptyList(), reminderEdits.calls)
     }
 
     /** 驗證送出後同一輪關閉，仍寫入一次 */
@@ -493,6 +526,25 @@ class CampaignEditFormStoreTest {
 
         // Then
         assertEquals(1, edits.writes.size)
+    }
+
+    // spectra-scenario: campaign-calendar-reminder / The form closes while the campaign is being saved
+    /** 驗證送出後同一輪關閉，寫入成功後仍要求一個提醒 */
+    @Test
+    fun close_送出後同一輪關閉_仍要求提醒() = runTest {
+        // Given
+        reminderEdits.campaigns = listOf(newCampaign("B團"))
+        val store = openNewForm()
+        store.send(CampaignEditFormIntent.ReminderToggled(true))
+
+        // When
+        store.send(CampaignEditFormIntent.SaveTapped)
+        store.close()
+        testScheduler.runCurrent()
+
+        // Then
+        assertEquals(listOf("new-id" to "B團"), scheduler.added.map { it.campaignId to it.campaignName })
+        assertEquals("event-new", reminderEdits.reminderLinks["new-id"]?.eventIdentifier)
     }
 
     /** 驗證關閉後才知道寫入失敗、衝突或重名時，都告知使用者一次 */
@@ -536,9 +588,11 @@ class CampaignEditFormStoreTest {
         runtime: StoreRuntime = makeTestRuntime(),
     ): Store<CampaignEditFormState, CampaignEditFormIntent, CampaignEditFormOutput> = makeCampaignEditFormStore(
         runtime = runtime,
+        windowId = TEST_WINDOW,
         campaignId = null,
         edits = edits,
         reminderLinks = linkSource,
+        reminderQueue = makeReminderQueue(reminderEdits, scheduler, runtime),
         clock = clock,
         calendarSource = calendarSource,
         idGenerator = IdGenerator { "new-id" },
@@ -553,10 +607,12 @@ class CampaignEditFormStoreTest {
      * @param campaignId 要編輯的開團；新增時為 `null`
      * @return 新的 reducer
      */
-    private fun makeReducer(campaignId: String?): CampaignEditFormReducer = CampaignEditFormReducer(
+    private fun TestScope.makeReducer(campaignId: String?): CampaignEditFormReducer = CampaignEditFormReducer(
+        windowId = TEST_WINDOW,
         campaignId = campaignId,
         edits = edits,
         reminderLinks = linkSource,
+        reminderQueue = makeReminderQueue(reminderEdits, scheduler),
         clock = clock,
         calendarSource = calendarSource,
         idGenerator = IdGenerator { "new-id" },

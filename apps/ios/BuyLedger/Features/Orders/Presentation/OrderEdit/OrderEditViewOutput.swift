@@ -29,11 +29,6 @@ enum OrderEditViewOutput: Equatable, Sendable {
     ///   - orderID: 合併後的訂單編號
     ///   - sourceIDs: 兩筆來源訂單的編號
     case ordersMerged(orderID: String, sourceIDs: [String])
-
-    /// 有不會存檔的照片暫存檔，要交給 `PhotoService` 刪除
-    ///
-    /// - Parameter paths: 暫存檔的完整路徑
-    case stagedPhotosDiscarded(paths: [String])
 }
 
 // MARK: - Init
@@ -59,9 +54,6 @@ extension OrderEditViewOutput {
                 orderID: merged.value.orderId,
                 sourceIDs: merged.value.sourceIds
             )
-
-        case .stagedPhotosDiscarded(let discarded):
-            self = .stagedPhotosDiscarded(paths: discarded.value.paths)
         }
     }
 }

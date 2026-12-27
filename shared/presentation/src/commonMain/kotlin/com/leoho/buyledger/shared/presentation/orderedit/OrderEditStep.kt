@@ -49,12 +49,3 @@ internal fun OrderEditModel.editingSession(change: (OrderEditSession) -> OrderEd
  */
 internal fun OrderEditModel.editingInput(change: (OrderEditInput) -> OrderEditInput): OrderEditStep =
     editingSession { it.copy(input = change(it.input)) }
-
-/**
- * 通知平台刪除不再需要的暫存照片
- *
- * @param paths 暫存檔路徑
- * @return 有路徑時是一則輸出，沒有時是空清單
- */
-internal fun discardedPhotos(paths: List<String>): List<OrderEditOutput> =
-    if (paths.isEmpty()) emptyList() else listOf(OrderEditOutput.StagedPhotosDiscarded(paths))

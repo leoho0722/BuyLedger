@@ -107,12 +107,15 @@ struct SettingsServiceTests {
     // spectra-scenario: app-localization / Relaunch restores English
     // spectra-scenario: ai-order-summary / Toggle persists across launches
     // spectra-scenario: ai-order-summary / A toggle saved before an identifier rename is still read
-    /// 驗證以既有偏好 key 寫入的各項值，載入時能還原為完整的設定快照
-    @Test
-    func load_既有偏好鍵_還原完整設定快照() {
+    // spectra-scenario: app-localization / Invalid persisted preference falls back safely
+    /// 驗證以既有偏好 key 寫入的各項值載入時能還原為完整的設定快照，語言是不支援的值時只有語言退回正體中文
+    ///
+    /// - Parameter scenario: 保存的語言偏好與預期讀回的語言
+    @Test(arguments: StoredLanguageScenario.allCases)
+    func load_既有偏好鍵_還原完整設定快照(scenario: StoredLanguageScenario) {
         // Given
         let userDefaultsStore = MockUserDefaultsStore()
-        userDefaultsStore.set("english", forKey: "settings.language")
+        userDefaultsStore.set(scenario.storedValue, forKey: "settings.language")
         userDefaultsStore.set("USD", forKey: "settings.defaultCurrency")
         userDefaultsStore.set(120_000.0, forKey: "settings.monthlyProfitGoalTwd")
         userDefaultsStore.set(true, forKey: "settings.useAiSummary")
@@ -129,7 +132,7 @@ struct SettingsServiceTests {
         #expect(
             snapshot
                 == SettingsSnapshot(
-                    language: .english,
+                    language: scenario.expectedLanguage,
                     defaultCurrency: .usd,
                     monthlyProfitGoalTWD: 120_000,
                     isAISummaryEnabled: true,
@@ -310,6 +313,38 @@ extension SettingsServiceTests {
 
             case .customModel:
                 "claude-haiku-5-5"
+            }
+        }
+    }
+
+    /// 保存的語言偏好情境
+    enum StoredLanguageScenario: CaseIterable, Sendable {
+
+        /// 支援的英文
+        case english
+
+        /// 不支援的值
+        case unsupported
+
+        /// 預先寫入 `settings.language` 的值
+        var storedValue: String {
+            switch self {
+            case .english:
+                "english"
+
+            case .unsupported:
+                "french"
+            }
+        }
+
+        /// 此情境預期讀回的語言
+        var expectedLanguage: AppLanguage {
+            switch self {
+            case .english:
+                .english
+
+            case .unsupported:
+                .traditionalChinese
             }
         }
     }

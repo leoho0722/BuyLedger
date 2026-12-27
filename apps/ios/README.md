@@ -80,14 +80,13 @@ apps/ios/
 │   │   │   ├── Domain/           # RootTab、AppScenePhase
 │   │   │   └── Data/             # PersistenceRecoveryService、SignificantTimeChangeService、AppForegroundSignal，以及把前景與時間變更交給 shared/ 的 SharedAppEnvironmentEvents
 │   │   ├── Campaigns/            # 開團管理
-│   │   │   ├── Presentation/     # CampaignsCoordinator (詳情、表單與提醒要求)
+│   │   │   ├── Presentation/     # CampaignsCoordinator (詳情與表單)
 │   │   │   │   ├── Root/         # CampaignView 與清單的共用 Store 工廠 (資料來自 shared/ 的開團 Store)
 │   │   │   │   ├── CampaignList/ # 清單的畫面狀態與輸出
 │   │   │   │   │   ├── Views/    # 列表、區段與列
 │   │   │   │   │   └── Queries/  # 日期區段與分組
 │   │   │   │   ├── CampaignDetail/ # 詳情畫面、畫面狀態與共用 Store 工廠
 │   │   │   │   ├── CampaignEdit/ # 編輯表單、CampaignDraft、畫面狀態與共用 Store 工廠
-│   │   │   │   ├── CampaignReminder/ # 表單與詳情交給清單處理的提醒要求
 │   │   │   │   ├── CampaignPresentation/ # 確認框與通知
 │   │   │   │   ├── Components/   # 跨畫面共用的進度與金額排版元件
 │   │   │   │   └── Formatting/   # CampaignSectionTitleFormatStyle 與狀態樣式
@@ -573,7 +572,7 @@ App 沒有出現資料庫無法開啟的畫面，而且訂單清單有資料，�
 版面不以全 App 的尺寸分類政策判定，各功能依自身可用區域與環境調整，捲動內容以 `blReadableScrollContent`、一般內容以 `blReadableContent` 限制閱讀寬度。
 
 - **訂單**：`OrdersView` 以 `NavigationSplitView` 呈現清單欄與詳情欄，目前詳情只存在 `OrdersCoordinator` 的 `path`；寬度不足時由系統收合為堆疊並提供原生返回。清單欄依自身環境選呈現：水平 compact 用窄版清單，水平 regular 用寬版清單欄，垂直 compact 時寬版清單欄改用精簡篩選。編輯、合併與 AI 摘要 sheet 綁定 `OrdersCoordinator` 的單一 `sheet`，掛在 `OrdersView` 外層；前一張的關閉動畫結束後才呈現下一張。清單、詳情與每張 sheet 各持有一個 `shared/` 的 Store。
-- **開團**：`CampaignView` 以 `NavigationSplitView` 呈現開團清單與目前詳情，詳情只存在 `CampaignsCoordinator` 的 `path`；清單選取由該路徑算出，未選取時詳情欄顯示提示。清單、詳情與編輯表單各持有一個 `shared/` 的 Store：清單的 Store 在資料可以使用時建立，切分頁時保留，也處理表單與詳情交來的行事曆提醒；詳情與表單的 Store 在開啟時建立，離開堆疊或關閉表單時關閉。
+- **開團**：`CampaignView` 以 `NavigationSplitView` 呈現開團清單與目前詳情，詳情只存在 `CampaignsCoordinator` 的 `path`；清單選取由該路徑算出，未選取時詳情欄顯示提示。清單、詳情與編輯表單各持有一個 `shared/` 的 Store：清單的 Store 在資料可以使用時建立，切分頁時保留，表單與詳情要求的行事曆提醒也由它告知結果；詳情與表單的 Store 在開啟時建立，離開堆疊或關閉表單時關閉。
 - **總覽與分析**：所有寬度都依同一順序垂直排列 (總覽為日期、本月摘要、含成本的四項 KPI、進行中開團、近期訂單；分析為期間、走勢、類別、成本、有資料才出現的開團毛利、熱力圖)，KPI 標準字級兩欄、輔助字級單欄；捲動內容以閱讀寬度限寬置中。兩頁各持有一個 `shared/` 的 Store，統計、月目標與日期都由它提供；資料可以使用時建立並立刻開始讀取，切分頁時保留，資料不能使用時關閉。
 - **更多**：`MoreView` 以 `NavigationSplitView` 呈現入口清單與目前工具 (匯率工具、客戶名單、報價試算、五種主檔管理與設定)，目前工具是 `MoreCoordinator` 的 `path`；重選同一工具保留狀態，改選其他工具才替換。切分頁時保留，回到「更多」時仍在原目的地。每個工具各持有一個 `shared/` 的 Store，改選工具或返回時關閉。設定頁另有自己的 `NavigationStack`，資料遷移狀態頁由 `MoreCoordinator` 推入，離開設定頁時收起。
 
@@ -582,8 +581,9 @@ App 沒有出現資料庫無法開啟的畫面，而且訂單清單有資料，�
 - **讀寫**：畫面不直接讀寫資料庫，查詢與寫入都由 `shared/` 的 Store 經 Kotlin repository 執行。帳本變更後，用到它的 Store 自行重新查詢。
 - **SwiftData**：只在匯入到共用資料庫時讀取，由各 Feature 的 `Legacy…Reader` 與匯入程式使用，App 不寫入帳本。SwiftData 經 `BuyLedgerDatabase` 操作，每次讀寫使用一次性 context。正式 App 唯一的 `ModelContainer` 在需要匯入時由 `LegacyStore` 建立並保管；裝置上沒有 SwiftData 或已經切換時不建立。
 - **系統能力**：匯率、幣別清單、行事曆、照片、本機驗證等由 Swift 的 Service 實作，放在各 Feature 的 `Data/`，跨 Feature 共用的放 `Core/` (依能力分資料夾)；Kotlin 需要的由 `PlatformBindingsAssembly` 轉接後交給 `shared/`。
+- **照片檔遺失或毀損時**：開啟訂單的照片時一律核對內容，縮圖顯示佔位圖示、檢視器說明原因；訂單的其他內容照常編輯與存檔，照片的紀錄會保留。
 - **主檔** (訂單來源／商品類別／付款方式／對帳狀態／費用項目)：改名與整筆編輯在同一筆交易內改主檔與引用訂單。訂單表單的選項 (主檔、開團與幣別) 由表單的 Store 讀取，畫面不自行查詢。
-- **啟動之後**：主內容可以出現時，`AppSession` 要求一次收尾 (清理暫時檔案、過期的冷備份與沒有訂單使用的照片)，並更新幣別清單；自動停止收單由 `shared/` 的開團清單 Store 負責。
+- **啟動之後**：主內容可以出現時，`AppSession` 要求一次收尾 (清理暫時檔案、過期的冷備份與沒有訂單使用的照片)；更新幣別清單由 `shared/` 的 `AppSessionStore` 要求，自動停止收單由 `shared/` 的開團清單 Store 負責。
 - **範例資料**：正式資料只在本機、**不自動 seed**，首次啟動是真正的空狀態；`BuyLedgerDatabase.previewValue` 是 seed 過 `LedgerOrder.sampleOrders` 與 `CurrencyCode.defaults` 的記憶體資料庫，只能在 Preview 與測試使用。`LedgerOrder.sampleOrders` 與 `FxRateSnapshot.fallback` 正式執行時不讀取。
 - **Schema 版本化**：`BuyLedgerSchema.swift` 以 `VersionedSchema` (floor `BuyLedgerSchemaV16` → target `BuyLedgerSchemaV19`) 與 `BuyLedgerMigrationPlan` 管理遷移，新增欄位／表走 lightweight；要搬移既有值 (改 `@Model` 類別名、改欄位的表示方式) 時，新舊形式先在一個版本並存，值留在資料庫內補齊後再移除舊形式；移除欄位而遷移時要讀舊欄位、或需由既有資料列回填衍生資料時走 custom；硬規則見 [`.claude/rules/ios-data-layer.md`](../../.claude/rules/ios-data-layer.md) 的「Schema 與遷移」。行事曆事件識別碼是裝置本機資料，存在獨立的 `CampaignReminderRecord`，不進 `Campaign` 領域型別。
 
@@ -764,7 +764,7 @@ AI 摘要的商品明細由 App 直接送到 Anthropic，不經過後端。
 
 ### 外部 API
 
-- **BuyLedger 後端**：匯率 (`GET /v1/exchange-rates/TWD`)、幣別清單 (`GET /v1/currencies`)、AI 摘要的模型選單 (`GET /v1/ai-models`) 與憑證 (`POST /v1/ai-credentials`)，契約見 [`shared/backend-contract/`](../../shared/backend-contract/README.md)，請求一律經 `BackendClient`。`shared/` 的匯率與報價 Store 經 `SharedExchangeRateProvider` 呼叫 `ExchangeRateService.fetchLatest`，以新台幣為基準取最新匯率；主內容可以出現時經 `CurrencyMetadataService.refreshIfStale` 載入幣別主檔，在共用資料庫快取 7 天。
+- **BuyLedger 後端**：匯率 (`GET /v1/exchange-rates/TWD`)、幣別清單 (`GET /v1/currencies`)、AI 摘要的模型選單 (`GET /v1/ai-models`) 與憑證 (`POST /v1/ai-credentials`)，契約見 [`shared/backend-contract/`](../../shared/backend-contract/README.md)，請求一律經 `BackendClient`。`shared/` 的匯率與報價 Store 經 `SharedExchangeRateProvider` 呼叫 `ExchangeRateService.fetchLatest`，以新台幣為基準取最新匯率；主內容可以出現時，`shared/` 的 `AppSessionStore` 經 `SharedCurrencyCatalogProvider` 呼叫 `CurrencyMetadataService.refreshIfStale` 載入幣別主檔，在共用資料庫快取 7 天。
 - **Anthropic (經 LKAIKit)**：`AISummaryService` 依 `AISummaryProvider` 建立 LKAIKit 的 chat client (Anthropic 為 `LKAnthropicClient`)，串流 `POST https://api.anthropic.com/v1/messages`，從「訂單」分頁清單的工具列開啟，依目前篩選結果串流產生 Markdown 商品明細總結 (可選擇的模型與預設模型由後端提供，在「更多」分頁的「設定」選擇，從未收到選單時使用 `claude-sonnet-5-6`；只有 Debug 可以自行輸入模型)；使用者在「更多 → 設定」儲存自己的金鑰時使用它，而且不向後端取得憑證，沒有才用後端發放的。憑證的取得與換新、30 秒的時間上限與失敗的呈現由 `shared/` 的 AI 摘要 Store 負責：取不到憑證或服務錯誤時進入失敗狀態並提供重試，後端不再提供時沒有重試，自己的金鑰被拒絕時說明到哪裡更換，面板關閉時取消串流。
 
 **Fallback 原則**：遵循 root [README.md › 產品政策](../../README.md#產品政策)，匯率與分析 UI 顯示「—」、「尚無可用匯率資料」、「尚未有足夠可用於分析的資料」等空狀態，避免使用者誤信過期或內建匯率。

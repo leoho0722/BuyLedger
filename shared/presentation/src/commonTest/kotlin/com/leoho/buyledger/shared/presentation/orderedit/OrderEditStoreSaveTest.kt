@@ -49,7 +49,7 @@ class OrderEditStoreSaveTest {
     }
 
     // spectra-scenario: order-editor-options / A complete draft is saved once
-    /** 驗證必填齊全時寫入一次，名稱去掉前後空白、新客戶取縮寫，回報新訂單編號後不能再送出 */
+    /** 驗證必填齊全時寫入一次，名稱去掉前後空白、新客戶取縮寫，回報新訂單編號後不能再送出，草稿仍記下已經送出 */
     @Test
     fun save_必填齊全_寫入一次並回報新增() = orderEditTest {
         // Given
@@ -67,11 +67,11 @@ class OrderEditStoreSaveTest {
         assertEquals(CustomerTier.NEW, call.input.order.customer.tier)
         assertEquals(listOf("食品"), call.input.order.categories)
         assertEquals(OrderEditPhase.Saved, content.phase)
-        assertNull(store.state.value.draft)
+        assertEquals(OrderDraftProgress.SAVED, assertNotNull(store.state.value.draft).progress)
         assertEquals(listOf<OrderEditOutput>(OrderEditOutput.OrderCreated("BL-DRAFT-ID1")), outputs())
     }
 
-    /** 驗證存檔途中再按儲存不會寫第二次，取消也不會關閉 */
+    /** 驗證存檔途中再按儲存不會寫第二次，取消也不會關閉，這時的草稿記下正在儲存 */
     @Test
     fun save_存檔途中再送出與取消_只寫入一次而且不關閉() = orderEditTest {
         // Given
@@ -85,7 +85,7 @@ class OrderEditStoreSaveTest {
         // Then
         assertEquals(OrderEditPhase.Saving, content.phase)
         assertTrue(flags.isDismissalBlocked)
-        assertNotNull(store.state.value.draft)
+        assertEquals(OrderDraftProgress.SAVING, assertNotNull(store.state.value.draft).progress)
         assertTrue(outputs().isEmpty())
         run()
         assertEquals(1, writes.calls.size)
@@ -247,7 +247,7 @@ class OrderEditStoreSaveTest {
     }
 
     // spectra-scenario: order-photo-attachments / Saving before the photo load completes keeps stored photos
-    /** 驗證沒改照片時以開啟表單時的訂單當基底，只寫訂單欄位 */
+    /** 驗證沒改照片時以開啟表單時的訂單當基底，只寫訂單欄位；存好之後仍保留草稿，還原時才知道已經寫入 */
     @Test
     fun save_沒改照片_以開啟時內容為基底不寫照片() = existingTest(photoHashes = listOf("a")) {
         // Given
@@ -257,6 +257,7 @@ class OrderEditStoreSaveTest {
         send(OrderEditIntent.SaveTapped)
 
         // Then
+        assertEquals(OrderDraftProgress.SAVED, assertNotNull(store.state.value.draft).progress)
         val call = assertIs<OrderWriteCall.Save>(writes.calls.single())
         assertEquals(formOrder(), call.base)
         assertEquals("改過的備註", call.input.order.notes)
@@ -313,7 +314,7 @@ class OrderEditStoreSaveTest {
         )
         assertEquals("我改的", form.customerName)
         assertTrue(flags.isDismissalBlocked)
-        assertNotNull(store.state.value.draft)
+        assertEquals(OrderDraftProgress.EDITING, assertNotNull(store.state.value.draft).progress)
         assertTrue(outputs().isEmpty())
         send(OrderEditIntent.CancelTapped, OrderEditIntent.SaveTapped)
         assertIs<OrderEditPhase.Conflict>(content.phase)
@@ -387,12 +388,13 @@ class OrderEditStoreSaveTest {
         assertEquals("我改的", form.customerName)
     }
 
-    /** 驗證衝突時放棄修改會關閉表單，不再寫入 */
+    /** 驗證衝突時放棄修改會關閉表單並刪除暫存照片，不再寫入 */
     @Test
     fun conflictDiscard_放棄修改_關閉而且不再寫入() = existingTest {
         // Given
         writes.saveResult = conflict(formOrder(chargedAmount = "2000"))
-        send(OrderEditIntent.SaveTapped)
+        val photo = OrderPickedPhoto("P1", "/staging/1.jpg")
+        send(OrderEditIntent.PhotosImported(listOf(photo), failedCount = 0), OrderEditIntent.SaveTapped)
 
         // When
         send(OrderEditIntent.ConflictDiscardTapped)
@@ -400,6 +402,7 @@ class OrderEditStoreSaveTest {
         // Then
         assertEquals(OrderEditPhase.Closed, content.phase)
         assertEquals(1, writes.calls.size)
+        assertEquals(listOf(listOf("/staging/1.jpg")), stagedPhotos.discarded)
         assertEquals(listOf<OrderEditOutput>(OrderEditOutput.Closed), outputs())
     }
 
