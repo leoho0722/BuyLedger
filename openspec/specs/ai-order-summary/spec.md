@@ -479,7 +479,7 @@ code:
 ---
 ### Requirement: AI summary provider is a configured value with a single extension point
 
-The AI summary SHALL be produced by an AI provider selected from a closed list of supported providers, together with a model name for that provider. Each supported provider SHALL define the name of its API key configuration, its default model, and its Debug candidate models, and the summary request SHALL be sent through a provider-neutral chat client built for the selected provider. Supporting an additional provider SHALL require adding it to the provider list and to the client construction for providers, and SHALL NOT require changing the summary sheet's reducer or view. In this version the only supported provider SHALL be Anthropic, with default model `claude-haiku-5-5`, Debug candidates `claude-haiku-5-5`, `claude-sonnet-5-5` and `claude-opus-5-5`, and API key configuration `ANTHROPIC_API_KEY`.
+The AI summary SHALL be produced by an AI provider selected from a closed list of supported providers, together with a model name for that provider. Each supported provider SHALL define the name of its API key configuration, its default model, and its Debug candidate models, and the summary request SHALL be sent through a provider-neutral chat client built for the selected provider. Supporting an additional provider SHALL require adding it to the provider list and to the client construction for providers, and SHALL NOT require changing the summary sheet's store or view. In this version the only supported provider SHALL be Anthropic, with default model `claude-haiku-5-5`, Debug candidates `claude-haiku-5-5`, `claude-sonnet-5-5` and `claude-opus-5-5`, and API key configuration `ANTHROPIC_API_KEY`.
 
 The request for the selected provider SHALL carry the summary prompt as a single user message, SHALL carry the selected model, and SHALL carry its API key only in a request header, never in the request URL.
 
@@ -490,52 +490,5 @@ The request for the selected provider SHALL carry the summary prompt as a single
 
 #### Scenario: The summary sheet passes the configured provider and model
 
-- **WHEN** the orders container presents the AI summary sheet while the settings hold provider `anthropic` and model `claude-sonnet-5-5`
+- **WHEN** the orders tab presents the AI summary sheet while the settings hold provider `anthropic` and model `claude-sonnet-5-5`
 - **THEN** the sheet requests the summary from provider `anthropic` with model `claude-sonnet-5-5` and reads the API key configured for `anthropic`
-
-<!-- @trace
-source: ai-summary-lkaikit-provider
-updated: 2026-11-25
-code:
-  - apps/ios/BuyLedgerTests/Features/Orders/OrdersContainerPlanCategoriesTests.swift
-  - apps/ios/BuyLedgerTests/Features/AISummary/AISummaryServiceTests.swift
-  - apps/ios/BuyLedgerTests/Features/AISummary/AISummaryServiceTransportTests.swift
-  - apps/ios/BuyLedger/Features/AISummary/Data/AISummaryService.swift
-  - apps/ios/BuyLedgerTests/Features/App/RootFeatureAISummaryProjectionTests.swift
-  - apps/ios/BuyLedger/Features/AISummary/Presentation/Root/AISummaryView.swift
-  - apps/ios/BuyLedger.xcodeproj/project.xcworkspace/xcshareddata/swiftpm/Package.resolved
-  - apps/ios/BuyLedgerTests/SnapshotTests/__Snapshots__/SnapshotMoreTests/settingsView_開啟AI摘要與生物辨識_顯示對應列.1.png
-  - apps/ios/BuyLedger/Features/AISummary/Domain/AISummaryProvider.swift
-  - apps/ios/BuyLedgerTests/Features/More/MoreFeatureTests.swift
-  - apps/ios/BuyLedgerTests/Core/Storage/AppConfigurationStoreTests.swift
-  - apps/ios/BuyLedger/Resources/Info.plist
-  - apps/ios/BuyLedger/Features/Settings/Domain/SettingsSnapshot.swift
-  - apps/ios/BuyLedgerTests/Features/Orders/OrdersFeatureAISummaryProjectionTests.swift
-  - apps/ios/BuyLedger/Features/Orders/Presentation/Root/Plans/OrdersContainerPlan+Requests.swift
-  - apps/ios/BuyLedger/Features/App/Presentation/Root/RootFeature.swift
-  - apps/ios/BuyLedger/Features/Settings/Data/SettingsService.swift
-  - apps/ios/BuyLedgerTests/Features/AISummary/AISummaryServiceTestSupport.swift
-  - apps/ios/BuyLedger/Features/AISummary/Presentation/Root/AISummaryFeature.swift
-  - apps/ios/BuyLedgerTests/Features/More/MoreFeatureRelaysTests.swift
-  - apps/ios/BuyLedgerTests/Features/Settings/SettingsFeatureTests.swift
-  - apps/ios/BuyLedgerTests/SnapshotTests/__Snapshots__/SnapshotMoreTests/settingsView_預設偏好_顯示版本與偏好列.1.png
-  - apps/ios/CLAUDE.md
-  - apps/ios/README.md
-  - apps/ios/BuyLedger/Features/Settings/Presentation/Root/SettingsView.swift
-  - apps/ios/BuyLedgerTests/Features/Orders/OrdersFeatureLoadAndSummaryTests.swift
-  - apps/ios/BuyLedger/Resources/Config.example.xcconfig
-  - apps/ios/BuyLedgerTests/Features/App/RootFeatureDeepLinksTests.swift
-  - apps/ios/BuyLedger/App/Testing/TestDoubles/BLUITestStubs.swift
-  - apps/ios/BuyLedger/Resources/Localizable.xcstrings
-  - apps/ios/BuyLedgerTests/Mocks/MockChatURLProtocol.swift
-  - apps/ios/BuyLedger.xcodeproj/project.xcproj
-  - apps/ios/BuyLedger/Features/Settings/Presentation/Root/SettingsFeature.swift
-  - apps/ios/BuyLedgerTests/Features/Settings/SettingsFeatureAppLockTests.swift
-  - apps/ios/BuyLedger/Features/Orders/Domain/OrderAISummarySettings.swift
-  - apps/ios/BuyLedgerTests/Features/AISummary/AISummaryFeatureTests.swift
-  - apps/ios/BuyLedger/Features/Orders/Presentation/Root/OrdersFeature.swift
-  - apps/ios/BuyLedgerTests/Features/Orders/OrdersFeatureFailureTimingTests.swift
-  - apps/ios/BuyLedgerTests/Features/Settings/SettingsServiceTests.swift
-  - apps/ios/BuyLedgerTests/Features/Orders/OrdersContainerPlanRequestPresentationTests.swift
-  - apps/ios/BuyLedgerTests/SnapshotTests/SnapshotSharedTests.swift
--->

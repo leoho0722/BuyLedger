@@ -844,20 +844,20 @@ code:
 ---
 ### Requirement: Category filter is presented as a trigger button with a searchable picker sheet
 
-In this requirement "iPadOS" means the regular-width orders layout; an iPad window that uses the compact orders layout exposes the category filter through the unified filter sheet instead. On iPadOS the orders list category filter SHALL be rendered as a single capsule-shaped trigger button. The trigger button SHALL summarize the committed category selection in its label so the user can identify it without opening the picker. The category filter SHALL NOT be rendered as a horizontally scrolling row of capsule chips and SHALL NOT be rendered as an inline Menu.
+In this requirement "iPadOS" means the regular-width orders layout; an iPad window that uses the compact orders layout exposes the category filter through the unified filter sheet instead. On iPadOS the orders list category filter SHALL be rendered as a single full-width trigger button. The trigger button SHALL summarize the committed category selection in its label so the user can identify it without opening the picker. The category filter SHALL NOT be rendered as a horizontally scrolling row of capsule chips and SHALL NOT be rendered as an inline Menu.
 
 On iOS in the Compact size class the orders list category filter SHALL instead be folded into the unified filter sheet defined by the `order-filter-sheet` capability. The dedicated category trigger described in this requirement SHALL NOT be rendered in that size class.
 
 The trigger button SHALL occupy the full available horizontal width of the orders filter area on every platform where it is rendered, so its left and right edges align with the search field and other full-width controls above it.
 
 The trigger button label SHALL be composed of, in order:
-1. A leading tag icon consistent with the icon previously used by the category chips.
-2. A text segment of the form `類別：<current>`, where `<current>` is `全部` when the selected set is empty, the category name when exactly one category is selected, and `<N> 項` when N ≥ 2 categories are selected. The text segment SHALL support multi-line wrapping when the category name exceeds the available single-line width — the capsule SHALL grow vertically to fit the wrapped text rather than truncating it.
+1. A leading tag icon, which SHALL be omitted at accessibility text sizes so that the text keeps the width.
+2. A text segment of the form `類別：<current>`, where `<current>` is `全部` when the selected set is empty, the category name when exactly one category is selected, and `<N> 項` when N ≥ 2 categories are selected. The text segment SHALL support multi-line wrapping when the category name exceeds the available single-line width: the button SHALL grow vertically to fit the wrapped text rather than truncating it.
 3. A trailing chevron-down indicator that communicates the control opens a picker sheet.
 
-When the label wraps to multiple lines, the leading tag icon and the trailing chevron-down icon SHALL align to the first text baseline rather than the vertical center of the capsule.
+When the label wraps to multiple lines, the leading tag icon and the trailing chevron-down icon SHALL align to the first text baseline rather than the vertical center of the button.
 
-The trigger button SHALL apply a filled capsule background. The fill SHALL be the active-selection style when at least one category is selected and the inactive-selection style otherwise, so the user can tell from the trigger alone whether a category filter is currently applied.
+The trigger button SHALL use the LeoKit tonal button style when at least one category is selected (the active-selection style) and the LeoKit secondary button style otherwise (the inactive-selection style), so the user can tell from the trigger alone whether a category filter is currently applied.
 
 The trigger button SHALL only be rendered when the set of available categories is non-empty. When no categories are available, the category filter UI on iPadOS SHALL be hidden, matching the prior behavior.
 
@@ -949,156 +949,14 @@ Tapping the trigger button SHALL present a category picker sheet titled `選擇�
 - **AND** after the search text is cleared the pending set is still {"美妝", "書籍"}
 
 
-<!-- @trace
-source: order-filter-sheet-redesign
-updated: 2026-10-19
-code:
-  - apps/ios/BuyLedgerTests/OrdersContainerPlanTests+Categories.swift
-  - apps/ios/BuyLedgerTests/OrderListFeatureTests+ClearFilterPresentation.swift
-  - apps/ios/BuyLedgerTests/OrdersFeaturePerformanceTests+FilterSheet.swift
-  - apps/ios/BuyLedgerTests/OrderListFeatureTests+CategoryPickerRoot.swift
-  - apps/ios/BuyLedgerTests/OrderCategoryPickerFeatureTests+Dismissal.swift
-  - apps/ios/BuyLedgerTests/OrderCategoryPickerFeatureTests+Groups.swift
-  - apps/ios/BuyLedgerTests/RootFeatureTests+DetailNavigation.swift
-  - apps/ios/BuyLedgerUITests/Support/LaunchOptions.swift
-  - apps/ios/CLAUDE.md
-  - apps/ios/BuyLedgerTests/OrderCategoryGroupsTests+Expansion.swift
-  - apps/ios/BuyLedger/Features/Orders/Components/OrderFilterPreviewFixtures.swift
-  - apps/ios/BuyLedgerTests/__Snapshots__/SnapshotTests+OrderFilterEmptyStates/orderCategoryPickerSheet_搜尋無符合類別_符合基準圖.1.png
-  - apps/ios/BuyLedgerUITests/Tests/Orders/OrderFilterSheetTests+Assertions.swift
-  - apps/ios/BuyLedgerTests/CampaignIntegrationTests.swift
-  - apps/ios/BuyLedgerTests/OrderCategoryGridTests.swift
-  - apps/ios/BuyLedgerTests/OrderEditFeatureTests+Campaigns.swift
-  - apps/ios/BuyLedgerTests/OrderListFeatureTests+FilterLabels.swift
-  - apps/ios/BuyLedgerTests/OrderListFeatureTests+FilterSummary.swift
-  - apps/ios/BuyLedgerTests/BLUITestSeedDataTests+CategoryFilter.swift
-  - apps/ios/BuyLedger/Features/Orders/OrderFilterSelection.swift
-  - apps/ios/BuyLedgerTests/OrderFilterFeatureTests+Categories.swift
-  - apps/ios/BuyLedgerTests/OrderFilterFeatureTests+Clear.swift
-  - apps/ios/BuyLedgerUITests/Screens/OrdersScreen+CategoryPicker.swift
-  - apps/ios/BuyLedgerTests/CampaignIntegrationTests+Fixtures.swift
-  - apps/ios/BuyLedger/Features/Orders/Components/OrderFilterSheet.swift
-  - apps/ios/BuyLedgerTests/OrderListFeatureTests+CategoryPicker.swift
-  - apps/ios/BuyLedgerTests/ProjectionWriteBoundaryTests+Orders.swift
-  - apps/ios/BuyLedgerTests/OrderCategoryPickerFeatureTests+Selection.swift
-  - apps/ios/BuyLedgerUITests/Support/AppNavigator.swift
-  - apps/ios/BuyLedger/Features/Orders/OrdersView.swift
-  - apps/ios/BuyLedgerTests/OrdersFilterOperationsTests.swift
-  - apps/ios/BuyLedgerUITests/Tests/Orders/OrderFilterSheetLargeTests.swift
-  - apps/ios/BuyLedgerTests/SnapshotTests+OrderFilterEmptyStates.swift
-  - apps/ios/BuyLedger/Features/Orders/Components/OrderFilterDateSection.swift
-  - apps/ios/BuyLedger/Features/Orders/Components/OrderFilterPaymentMethodSection.swift
-  - apps/ios/BuyLedger/Features/Orders/OrderCategoryGroups.swift
-  - apps/ios/BuyLedgerTests/__Snapshots__/SnapshotTests+OrderFilterEmptyStates/ordersView_寬版無付款方式與類別_符合基準圖.1.png
-  - apps/ios/BuyLedger/Features/Orders/Components/OrderCategoryGrid.swift
-  - apps/ios/BuyLedgerUITests/Tests/Orders/OrderRegularClearFiltersTests.swift
-  - apps/ios/BuyLedgerTests/RootFeatureTests+DeepLinks.swift
-  - apps/ios/BuyLedgerUITests/Screens/OrdersScreen+FilterSheet.swift
-  - apps/ios/BuyLedger/Features/Orders/OrdersFeature.swift
-  - apps/ios/BuyLedger/App/Testing/BLUITestSeedProfile.swift
-  - apps/ios/BuyLedger/Features/Orders/OrdersListQuery.swift
-  - apps/ios/BuyLedgerTests/OrderListFeatureTests+Selection.swift
-  - apps/ios/BuyLedgerTests/__Snapshots__/SnapshotTests+Orders/ordersView_大尺寸iPhone橫向_顯示單欄清單與整合篩選鈕.1.png
-  - apps/ios/BuyLedgerUITests/Screens/OrdersScreen+RegularFilters.swift
-  - apps/ios/BuyLedgerTests/RootFeatureTests+OrderFilters.swift
-  - apps/ios/BuyLedger/Features/Orders/OrderFilterFeature.swift
-  - apps/ios/BuyLedger/Features/Orders/OrderFilterConfirmations.swift
-  - apps/ios/BuyLedgerUITests/Screens/OrdersScreen+CategoryReveal.swift
-  - apps/ios/BuyLedgerTests/__Snapshots__/SnapshotTests+OrderCategoryGrid/orderCategoryGrid_長名稱同列等高_符合基準圖.1.png
-  - apps/ios/BuyLedger/Shared/DesignSystem/Components/Chips/BLFilterChip.swift
-  - apps/ios/BuyLedgerTests/OrderCategoryGroupsTests+Display.swift
-  - apps/ios/BuyLedgerTests/OrderFilterFeatureTests+Queries.swift
-  - apps/ios/BuyLedgerTests/OrderListFeatureTests+FilterPending.swift
-  - apps/ios/BuyLedgerTests/__Snapshots__/SnapshotTests+Orders/ordersView_寬版多選模式_顯示選取列.1.png
-  - apps/ios/BuyLedger/Features/App/RootFeature.swift
-  - apps/ios/BuyLedgerTests/OrdersFeaturePerformanceTests.swift
-  - apps/ios/BuyLedgerTests/OrderListFeatureTests+CategoryPickerSync.swift
-  - apps/ios/BuyLedgerTests/ProjectionWriteBoundaryTests+Patterns.swift
-  - apps/ios/BuyLedger/App/Testing/BLUITestSeedData+CategoryFilter.swift
-  - apps/ios/BuyLedgerTests/__Snapshots__/SnapshotTests+OrderCategoryGrid/orderCategoryGrid_無障礙字級單欄_符合基準圖.1.png
-  - apps/ios/BuyLedger/Resources/Localizable.xcstrings
-  - apps/ios/BuyLedger/App/Testing/BLUITestSeedData+CategoryFilterLarge.swift
-  - apps/ios/BuyLedger/Features/Orders/Components/OrderFormatters.swift
-  - apps/ios/BuyLedger/Features/Orders/OrdersRegularListColumn.swift
-  - apps/ios/BuyLedgerTests/OrderEditCampaignOptionsTests.swift
-  - apps/ios/BuyLedgerTests/RootFeatureTests+Campaigns.swift
-  - apps/ios/BuyLedger/App/Testing/BLUITestSeedData.swift
-  - apps/ios/BuyLedgerTests/OrderFilterFeatureTests+Search.swift
-  - apps/ios/BuyLedger/Features/Orders/OrdersCompactView.swift
-  - apps/ios/BuyLedger/Features/Orders/OrderListFeature.swift
-  - apps/ios/BuyLedgerTests/__Snapshots__/SnapshotTests+OrdersBaseline/ordersView_寬版選取含成本明細訂單_符合基準圖.1.png
-  - apps/ios/BuyLedgerTests/OrderListFeatureTests+Destination.swift
-  - apps/ios/BuyLedgerUITests/Tests/Orders/OrderCategoryPickerTests.swift
-  - apps/ios/BuyLedger/Features/Orders/OrderListFeature+Destination.swift
-  - apps/ios/BuyLedger.xcodeproj/project.pbxproj
-  - apps/ios/BuyLedgerTests/OrderCategoryPickerFeatureTests.swift
-  - apps/ios/BuyLedgerTests/__Snapshots__/SnapshotTests+Orders/ordersCompactView_一般訂單清單_符合基準圖.1.png
-  - apps/ios/BuyLedgerUITests/Tests/Orders/OrderFilterSheetTests.swift
-  - apps/ios/BuyLedgerTests/OrdersQueryTests.swift
-  - apps/ios/BuyLedgerTests/OrderSummaryPromptTests.swift
-  - apps/ios/BuyLedgerTests/OrdersFeatureTests.swift
-  - apps/ios/BuyLedgerTests/OrderListFeatureTests+FilterSheet.swift
-  - apps/ios/BuyLedgerTests/OrderListSnapshotSourceScanTests.swift
-  - apps/ios/BuyLedgerTests/OrderListFeatureTests+Snapshot.swift
-  - apps/ios/BuyLedgerTests/ProjectionWriteBoundaryTests+SharedCampaignScenarios.swift
-  - apps/ios/BuyLedgerTests/OrderFilterFeatureTests.swift
-  - apps/ios/BuyLedger/Features/Orders/Components/OrderCategoryPickerSheet.swift
-  - apps/ios/BuyLedgerTests/__Snapshots__/SnapshotTests+OrdersBaseline/orderFilterSheet_已選日期類別付款方式_符合基準圖.1.png
-  - apps/ios/BuyLedgerTests/OrderCategoryPickerFeatureTests+Search.swift
-  - apps/ios/BuyLedgerTests/OrderListFeatureTests+FilterDelegates.swift
-  - apps/ios/BuyLedger/Features/Orders/OrderListInteraction.swift
-  - apps/ios/BuyLedgerTests/OrderCategoryGroupsTests.swift
-  - apps/ios/BuyLedgerTests/OrderListFeatureTests+CategoryPickerApply.swift
-  - apps/ios/BuyLedger/Features/Orders/Components/OrderCategoryFilterRows.swift
-  - apps/ios/BuyLedgerTests/OrderListFeatureTests+ClearFilterFixtures.swift
-  - apps/ios/BuyLedgerTests/RootFeatureTests+NewOrderOptions.swift
-  - apps/ios/BuyLedgerTests/SnapshotTests+OrderCategoryGrid.swift
-  - apps/ios/BuyLedgerUITests/Tests/Orders/OrderPaymentMethodMenuTests.swift
-  - apps/ios/BuyLedger/Features/Orders/OrderSummaryPrompt.swift
-  - apps/ios/BuyLedgerTests/OrderListFeatureTests+Filters.swift
-  - apps/ios/BuyLedgerTests/ProjectionWriteBoundaryTests+Scanner.swift
-  - apps/ios/BuyLedgerTests/RootFeatureTests+CampaignLoading.swift
-  - apps/ios/BuyLedgerTests/SnapshotTests+OrdersBaseline.swift
-  - apps/ios/BuyLedgerTests/OrdersFilterOperationsTests+FilterSheet.swift
-  - apps/ios/BuyLedger/Features/Orders/OrderCategoryPickerFeature.swift
-  - apps/ios/BuyLedgerTests/OrderListFeatureTests+Presentation.swift
-  - apps/ios/BuyLedgerTests/OrdersSearchCancellationTests.swift
-  - apps/ios/README.md
-  - apps/ios/BuyLedgerTests/__Snapshots__/SnapshotTests+Orders/ordersCompactView_多選模式_顯示勾選與工具列.1.png
-  - apps/ios/BuyLedger/Shared/DesignSystem/Components/Chips/BLFilterChipLabel.swift
-  - apps/ios/BuyLedgerTests/OrderListFeatureTests+Dates.swift
-  - apps/ios/BuyLedgerTests/OrdersFilterOperationsTests+ClearFilters.swift
-  - apps/ios/BuyLedger/Features/Orders/OrderListDestinationOperations.swift
-  - apps/ios/BuyLedger/Features/Orders/Components/OrderFilterCategorySection.swift
-  - apps/ios/BuyLedgerTests/ProjectionWriteBoundaryTests+SharedCampaigns.swift
-  - apps/ios/BuyLedgerTests/OrdersQueryTests+Categories.swift
-  - apps/ios/BuyLedger/Features/Orders/OrderEditFeature.swift
-  - apps/ios/BuyLedgerTests/__Snapshots__/SnapshotTests+OrdersBaseline/orderFilterSheet_已收單展開含長名稱_符合基準圖.1.png
-  - apps/ios/BuyLedgerTests/CampaignIntegrationTests+Delete.swift
-  - apps/ios/BuyLedgerTests/OrderListFeatureTests+ClearFilters.swift
-  - apps/ios/BuyLedgerTests/OrdersFilterOperationsTests+FilteredOrders.swift
-  - apps/ios/BuyLedger/Features/Orders/OrdersFilterOperations.swift
-  - apps/ios/BuyLedgerTests/__Snapshots__/SnapshotTests+Orders/ordersCompactView_長內容訂單清單_避免撐寬版面.1.png
-  - apps/ios/BuyLedgerTests/OrdersFeatureTests+LoadAndSummary.swift
-  - apps/ios/BuyLedgerUITests/Tests/Orders/OrderCategoryPickerLargeTests.swift
-  - apps/ios/BuyLedgerAccessibilityIDs/BLAccessibilityID+Orders.swift
-  - apps/ios/BuyLedgerTests/__Snapshots__/SnapshotTests+OrderCategoryGrid/orderCategoryGrid_單一類別保留一欄寬_符合基準圖.1.png
-  - apps/ios/BuyLedger/Features/Orders/OrdersQuery.swift
-  - apps/ios/BuyLedger/Features/Orders/OrderListSnapshot.swift
-  - apps/ios/BuyLedgerTests/__Snapshots__/SnapshotTests+OrderFilterEmptyStates/orderFilterSheet_搜尋無符合類別_符合基準圖.1.png
-  - apps/ios/BuyLedgerTests/__Snapshots__/SnapshotTests+OrderCategoryGrid/orderCategoryGrid_欄數減一_符合基準圖.1.png
-  - apps/ios/BuyLedgerUITests/Support/PlatformScope.swift
-  - apps/ios/BuyLedger/Features/Orders/OrdersContainerPlan+Requests.swift
-  - apps/ios/BuyLedgerTests/OrderCategoryGroupsTests+EntryPoint.swift
-  - apps/ios/BuyLedgerTests/CampaignIntegrationTests+Rename.swift
--->
+
 
 ---
 ### Requirement: Category options are grouped by campaign activity
 
 Wherever the category filter options are offered (the iPhone unified filter sheet and the iPadOS category picker sheet), the available categories SHALL be split into two groups derived from the orders, without any stored grouping:
 
-- The `開團中` group SHALL contain every available category for which at least one order whose category list contains it is assigned to a campaign that is ongoing. Whether a campaign is ongoing SHALL be evaluated with `Campaign.evaluatingAutoClose(asOf:calendar:)` using the orders list's recorded current time and calendar; a campaign name that matches no known campaign SHALL NOT count as ongoing.
+- The `開團中` group SHALL contain every available category for which at least one order whose category list contains it is assigned to a campaign that is ongoing. Whether a campaign is ongoing SHALL be evaluated with the shared auto-close rule `Campaign.evaluatingAutoClose(now, calendar)` using the orders list's recorded current time and calendar; a campaign name that matches no known campaign SHALL NOT count as ongoing.
 - The `已收單` group SHALL contain every other available category, including master categories that no order uses and categories used only by orders without an ongoing campaign.
 
 Each category SHALL appear in exactly one group. Within a group, categories SHALL be ordered by name using a locale-aware standard comparison. The `開團中` group SHALL be listed before the `已收單` group.
@@ -1183,149 +1041,7 @@ Toggling a header SHALL change only that group's expansion for the current prese
 - **THEN** the 開團中 group is expanded
 
 
-<!-- @trace
-source: order-filter-sheet-redesign
-updated: 2026-10-19
-code:
-  - apps/ios/BuyLedgerTests/OrdersContainerPlanTests+Categories.swift
-  - apps/ios/BuyLedgerTests/OrderListFeatureTests+ClearFilterPresentation.swift
-  - apps/ios/BuyLedgerTests/OrdersFeaturePerformanceTests+FilterSheet.swift
-  - apps/ios/BuyLedgerTests/OrderListFeatureTests+CategoryPickerRoot.swift
-  - apps/ios/BuyLedgerTests/OrderCategoryPickerFeatureTests+Dismissal.swift
-  - apps/ios/BuyLedgerTests/OrderCategoryPickerFeatureTests+Groups.swift
-  - apps/ios/BuyLedgerTests/RootFeatureTests+DetailNavigation.swift
-  - apps/ios/BuyLedgerUITests/Support/LaunchOptions.swift
-  - apps/ios/CLAUDE.md
-  - apps/ios/BuyLedgerTests/OrderCategoryGroupsTests+Expansion.swift
-  - apps/ios/BuyLedger/Features/Orders/Components/OrderFilterPreviewFixtures.swift
-  - apps/ios/BuyLedgerTests/__Snapshots__/SnapshotTests+OrderFilterEmptyStates/orderCategoryPickerSheet_搜尋無符合類別_符合基準圖.1.png
-  - apps/ios/BuyLedgerUITests/Tests/Orders/OrderFilterSheetTests+Assertions.swift
-  - apps/ios/BuyLedgerTests/CampaignIntegrationTests.swift
-  - apps/ios/BuyLedgerTests/OrderCategoryGridTests.swift
-  - apps/ios/BuyLedgerTests/OrderEditFeatureTests+Campaigns.swift
-  - apps/ios/BuyLedgerTests/OrderListFeatureTests+FilterLabels.swift
-  - apps/ios/BuyLedgerTests/OrderListFeatureTests+FilterSummary.swift
-  - apps/ios/BuyLedgerTests/BLUITestSeedDataTests+CategoryFilter.swift
-  - apps/ios/BuyLedger/Features/Orders/OrderFilterSelection.swift
-  - apps/ios/BuyLedgerTests/OrderFilterFeatureTests+Categories.swift
-  - apps/ios/BuyLedgerTests/OrderFilterFeatureTests+Clear.swift
-  - apps/ios/BuyLedgerUITests/Screens/OrdersScreen+CategoryPicker.swift
-  - apps/ios/BuyLedgerTests/CampaignIntegrationTests+Fixtures.swift
-  - apps/ios/BuyLedger/Features/Orders/Components/OrderFilterSheet.swift
-  - apps/ios/BuyLedgerTests/OrderListFeatureTests+CategoryPicker.swift
-  - apps/ios/BuyLedgerTests/ProjectionWriteBoundaryTests+Orders.swift
-  - apps/ios/BuyLedgerTests/OrderCategoryPickerFeatureTests+Selection.swift
-  - apps/ios/BuyLedgerUITests/Support/AppNavigator.swift
-  - apps/ios/BuyLedger/Features/Orders/OrdersView.swift
-  - apps/ios/BuyLedgerTests/OrdersFilterOperationsTests.swift
-  - apps/ios/BuyLedgerUITests/Tests/Orders/OrderFilterSheetLargeTests.swift
-  - apps/ios/BuyLedgerTests/SnapshotTests+OrderFilterEmptyStates.swift
-  - apps/ios/BuyLedger/Features/Orders/Components/OrderFilterDateSection.swift
-  - apps/ios/BuyLedger/Features/Orders/Components/OrderFilterPaymentMethodSection.swift
-  - apps/ios/BuyLedger/Features/Orders/OrderCategoryGroups.swift
-  - apps/ios/BuyLedgerTests/__Snapshots__/SnapshotTests+OrderFilterEmptyStates/ordersView_寬版無付款方式與類別_符合基準圖.1.png
-  - apps/ios/BuyLedger/Features/Orders/Components/OrderCategoryGrid.swift
-  - apps/ios/BuyLedgerUITests/Tests/Orders/OrderRegularClearFiltersTests.swift
-  - apps/ios/BuyLedgerTests/RootFeatureTests+DeepLinks.swift
-  - apps/ios/BuyLedgerUITests/Screens/OrdersScreen+FilterSheet.swift
-  - apps/ios/BuyLedger/Features/Orders/OrdersFeature.swift
-  - apps/ios/BuyLedger/App/Testing/BLUITestSeedProfile.swift
-  - apps/ios/BuyLedger/Features/Orders/OrdersListQuery.swift
-  - apps/ios/BuyLedgerTests/OrderListFeatureTests+Selection.swift
-  - apps/ios/BuyLedgerTests/__Snapshots__/SnapshotTests+Orders/ordersView_大尺寸iPhone橫向_顯示單欄清單與整合篩選鈕.1.png
-  - apps/ios/BuyLedgerUITests/Screens/OrdersScreen+RegularFilters.swift
-  - apps/ios/BuyLedgerTests/RootFeatureTests+OrderFilters.swift
-  - apps/ios/BuyLedger/Features/Orders/OrderFilterFeature.swift
-  - apps/ios/BuyLedger/Features/Orders/OrderFilterConfirmations.swift
-  - apps/ios/BuyLedgerUITests/Screens/OrdersScreen+CategoryReveal.swift
-  - apps/ios/BuyLedgerTests/__Snapshots__/SnapshotTests+OrderCategoryGrid/orderCategoryGrid_長名稱同列等高_符合基準圖.1.png
-  - apps/ios/BuyLedger/Shared/DesignSystem/Components/Chips/BLFilterChip.swift
-  - apps/ios/BuyLedgerTests/OrderCategoryGroupsTests+Display.swift
-  - apps/ios/BuyLedgerTests/OrderFilterFeatureTests+Queries.swift
-  - apps/ios/BuyLedgerTests/OrderListFeatureTests+FilterPending.swift
-  - apps/ios/BuyLedgerTests/__Snapshots__/SnapshotTests+Orders/ordersView_寬版多選模式_顯示選取列.1.png
-  - apps/ios/BuyLedger/Features/App/RootFeature.swift
-  - apps/ios/BuyLedgerTests/OrdersFeaturePerformanceTests.swift
-  - apps/ios/BuyLedgerTests/OrderListFeatureTests+CategoryPickerSync.swift
-  - apps/ios/BuyLedgerTests/ProjectionWriteBoundaryTests+Patterns.swift
-  - apps/ios/BuyLedger/App/Testing/BLUITestSeedData+CategoryFilter.swift
-  - apps/ios/BuyLedgerTests/__Snapshots__/SnapshotTests+OrderCategoryGrid/orderCategoryGrid_無障礙字級單欄_符合基準圖.1.png
-  - apps/ios/BuyLedger/Resources/Localizable.xcstrings
-  - apps/ios/BuyLedger/App/Testing/BLUITestSeedData+CategoryFilterLarge.swift
-  - apps/ios/BuyLedger/Features/Orders/Components/OrderFormatters.swift
-  - apps/ios/BuyLedger/Features/Orders/OrdersRegularListColumn.swift
-  - apps/ios/BuyLedgerTests/OrderEditCampaignOptionsTests.swift
-  - apps/ios/BuyLedgerTests/RootFeatureTests+Campaigns.swift
-  - apps/ios/BuyLedger/App/Testing/BLUITestSeedData.swift
-  - apps/ios/BuyLedgerTests/OrderFilterFeatureTests+Search.swift
-  - apps/ios/BuyLedger/Features/Orders/OrdersCompactView.swift
-  - apps/ios/BuyLedger/Features/Orders/OrderListFeature.swift
-  - apps/ios/BuyLedgerTests/__Snapshots__/SnapshotTests+OrdersBaseline/ordersView_寬版選取含成本明細訂單_符合基準圖.1.png
-  - apps/ios/BuyLedgerTests/OrderListFeatureTests+Destination.swift
-  - apps/ios/BuyLedgerUITests/Tests/Orders/OrderCategoryPickerTests.swift
-  - apps/ios/BuyLedger/Features/Orders/OrderListFeature+Destination.swift
-  - apps/ios/BuyLedger.xcodeproj/project.pbxproj
-  - apps/ios/BuyLedgerTests/OrderCategoryPickerFeatureTests.swift
-  - apps/ios/BuyLedgerTests/__Snapshots__/SnapshotTests+Orders/ordersCompactView_一般訂單清單_符合基準圖.1.png
-  - apps/ios/BuyLedgerUITests/Tests/Orders/OrderFilterSheetTests.swift
-  - apps/ios/BuyLedgerTests/OrdersQueryTests.swift
-  - apps/ios/BuyLedgerTests/OrderSummaryPromptTests.swift
-  - apps/ios/BuyLedgerTests/OrdersFeatureTests.swift
-  - apps/ios/BuyLedgerTests/OrderListFeatureTests+FilterSheet.swift
-  - apps/ios/BuyLedgerTests/OrderListSnapshotSourceScanTests.swift
-  - apps/ios/BuyLedgerTests/OrderListFeatureTests+Snapshot.swift
-  - apps/ios/BuyLedgerTests/ProjectionWriteBoundaryTests+SharedCampaignScenarios.swift
-  - apps/ios/BuyLedgerTests/OrderFilterFeatureTests.swift
-  - apps/ios/BuyLedger/Features/Orders/Components/OrderCategoryPickerSheet.swift
-  - apps/ios/BuyLedgerTests/__Snapshots__/SnapshotTests+OrdersBaseline/orderFilterSheet_已選日期類別付款方式_符合基準圖.1.png
-  - apps/ios/BuyLedgerTests/OrderCategoryPickerFeatureTests+Search.swift
-  - apps/ios/BuyLedgerTests/OrderListFeatureTests+FilterDelegates.swift
-  - apps/ios/BuyLedger/Features/Orders/OrderListInteraction.swift
-  - apps/ios/BuyLedgerTests/OrderCategoryGroupsTests.swift
-  - apps/ios/BuyLedgerTests/OrderListFeatureTests+CategoryPickerApply.swift
-  - apps/ios/BuyLedger/Features/Orders/Components/OrderCategoryFilterRows.swift
-  - apps/ios/BuyLedgerTests/OrderListFeatureTests+ClearFilterFixtures.swift
-  - apps/ios/BuyLedgerTests/RootFeatureTests+NewOrderOptions.swift
-  - apps/ios/BuyLedgerTests/SnapshotTests+OrderCategoryGrid.swift
-  - apps/ios/BuyLedgerUITests/Tests/Orders/OrderPaymentMethodMenuTests.swift
-  - apps/ios/BuyLedger/Features/Orders/OrderSummaryPrompt.swift
-  - apps/ios/BuyLedgerTests/OrderListFeatureTests+Filters.swift
-  - apps/ios/BuyLedgerTests/ProjectionWriteBoundaryTests+Scanner.swift
-  - apps/ios/BuyLedgerTests/RootFeatureTests+CampaignLoading.swift
-  - apps/ios/BuyLedgerTests/SnapshotTests+OrdersBaseline.swift
-  - apps/ios/BuyLedgerTests/OrdersFilterOperationsTests+FilterSheet.swift
-  - apps/ios/BuyLedger/Features/Orders/OrderCategoryPickerFeature.swift
-  - apps/ios/BuyLedgerTests/OrderListFeatureTests+Presentation.swift
-  - apps/ios/BuyLedgerTests/OrdersSearchCancellationTests.swift
-  - apps/ios/README.md
-  - apps/ios/BuyLedgerTests/__Snapshots__/SnapshotTests+Orders/ordersCompactView_多選模式_顯示勾選與工具列.1.png
-  - apps/ios/BuyLedger/Shared/DesignSystem/Components/Chips/BLFilterChipLabel.swift
-  - apps/ios/BuyLedgerTests/OrderListFeatureTests+Dates.swift
-  - apps/ios/BuyLedgerTests/OrdersFilterOperationsTests+ClearFilters.swift
-  - apps/ios/BuyLedger/Features/Orders/OrderListDestinationOperations.swift
-  - apps/ios/BuyLedger/Features/Orders/Components/OrderFilterCategorySection.swift
-  - apps/ios/BuyLedgerTests/ProjectionWriteBoundaryTests+SharedCampaigns.swift
-  - apps/ios/BuyLedgerTests/OrdersQueryTests+Categories.swift
-  - apps/ios/BuyLedger/Features/Orders/OrderEditFeature.swift
-  - apps/ios/BuyLedgerTests/__Snapshots__/SnapshotTests+OrdersBaseline/orderFilterSheet_已收單展開含長名稱_符合基準圖.1.png
-  - apps/ios/BuyLedgerTests/CampaignIntegrationTests+Delete.swift
-  - apps/ios/BuyLedgerTests/OrderListFeatureTests+ClearFilters.swift
-  - apps/ios/BuyLedgerTests/OrdersFilterOperationsTests+FilteredOrders.swift
-  - apps/ios/BuyLedger/Features/Orders/OrdersFilterOperations.swift
-  - apps/ios/BuyLedgerTests/__Snapshots__/SnapshotTests+Orders/ordersCompactView_長內容訂單清單_避免撐寬版面.1.png
-  - apps/ios/BuyLedgerTests/OrdersFeatureTests+LoadAndSummary.swift
-  - apps/ios/BuyLedgerUITests/Tests/Orders/OrderCategoryPickerLargeTests.swift
-  - apps/ios/BuyLedgerAccessibilityIDs/BLAccessibilityID+Orders.swift
-  - apps/ios/BuyLedgerTests/__Snapshots__/SnapshotTests+OrderCategoryGrid/orderCategoryGrid_單一類別保留一欄寬_符合基準圖.1.png
-  - apps/ios/BuyLedger/Features/Orders/OrdersQuery.swift
-  - apps/ios/BuyLedger/Features/Orders/OrderListSnapshot.swift
-  - apps/ios/BuyLedgerTests/__Snapshots__/SnapshotTests+OrderFilterEmptyStates/orderFilterSheet_搜尋無符合類別_符合基準圖.1.png
-  - apps/ios/BuyLedgerTests/__Snapshots__/SnapshotTests+OrderCategoryGrid/orderCategoryGrid_欄數減一_符合基準圖.1.png
-  - apps/ios/BuyLedgerUITests/Support/PlatformScope.swift
-  - apps/ios/BuyLedger/Features/Orders/OrdersContainerPlan+Requests.swift
-  - apps/ios/BuyLedgerTests/OrderCategoryGroupsTests+EntryPoint.swift
-  - apps/ios/BuyLedgerTests/CampaignIntegrationTests+Rename.swift
--->
+
 
 ---
 ### Requirement: Category options render as an equal-height fixed-column grid

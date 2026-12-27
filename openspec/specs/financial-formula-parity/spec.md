@@ -8,12 +8,12 @@
 
 ### Requirement: Parity fixtures are recorded from the current Swift implementation
 
-The repository SHALL keep one JSON fixture file per formula subject under `shared/fixtures/parity/`: `order-summary`, `fee-entry-resolution`, `quote-pricing`, `dashboard-stats`, `insights-stats`, `campaign-summary`, `customer-rows`, `revenue-attribution`, `campaign-auto-close` and `decimal-arithmetic`. Each file SHALL contain `formatVersion`, `subject` and a list of cases, each with a `name`, an `input` and an `expected` object. The `expected` objects SHALL be produced by running the current Swift implementation in an explicitly enabled recording mode; the inputs SHALL be built by literal constructors in the test code. Names in fixture cases SHALL use ASCII letters, digits and spaces only, and no two names in a case SHALL differ only in letter case, so that the expected name order is the same under every locale. In `customer-rows` and in the category breakdown and the campaign profit ranking of `insights-stats`, items with equal amounts SHALL be ordered by name with the lookup name ordering, and by the Unicode scalar values of the names when that ordering finds them equal; each of these three results SHALL be covered by at least one case with equal amounts. Every amount, fee rate and exchange rate in the input of a case SHALL have at most five decimal places and at most twelve integer digits, so that the sums and products of such values stay far below 38 significant digits and exact arithmetic gives the same digits as Swift `Decimal`. Continuous integration SHALL never run in recording mode.
+The repository SHALL keep one JSON fixture file per formula subject under `shared/fixtures/parity/`: `order-summary`, `fee-entry-resolution`, `quote-pricing`, `dashboard-stats`, `insights-stats`, `campaign-summary`, `customer-rows`, `revenue-attribution`, `campaign-auto-close` and `decimal-arithmetic`. Each file SHALL contain `formatVersion`, `subject` and a list of cases, each with a `name`, an `input` and an `expected` object. While a subject has a Swift implementation, its `expected` objects SHALL be produced by running that implementation in an explicitly enabled recording mode, and its inputs SHALL be built by literal constructors in the test code. The fixture file of a subject whose Swift implementation has been removed SHALL NOT be recorded again: its existing expected values SHALL change only as the requirement "A fixture outlives the Swift implementation of its subject" allows, and a case that is added to it or removed from it SHALL be edited directly in the file together with the recorded number of its cases. Names in fixture cases SHALL use ASCII letters, digits and spaces only, and no two names in a case SHALL differ only in letter case, so that the expected name order is the same under every locale. In `customer-rows` and in the category breakdown and the campaign profit ranking of `insights-stats`, items with equal amounts SHALL be ordered by name with the lookup name ordering, and by the Unicode scalar values of the names when that ordering finds them equal; each of these three results SHALL be covered by at least one case with equal amounts. Every amount, fee rate and exchange rate in the input of a case SHALL have at most five decimal places and at most twelve integer digits, so that the sums and products of such values stay far below 38 significant digits and exact arithmetic gives the same digits as Swift `Decimal`. Continuous integration SHALL never run in recording mode.
 
 #### Scenario: Recording the fixtures
 
 - **WHEN** the parity tests run with recording mode explicitly enabled
-- **THEN** each fixture file is rewritten with the inputs from the test constructors and the outputs of the current Swift implementation
+- **THEN** the fixture file of every subject that still has a Swift implementation is rewritten with the inputs from the test constructors and the outputs of that implementation, and the other fixture files stay unchanged
 
 #### Scenario: Continuous integration runs the parity tests
 
@@ -28,118 +28,11 @@ The repository SHALL keep one JSON fixture file per formula subject under `share
 #### Scenario: Two customers with the same total
 
 - **GIVEN** a `customer-rows` case in which the customers `Bob` and `Amy` have the same total spent
-- **WHEN** the case is recorded
-- **THEN** its expected rows place `Amy` before `Bob`, and recording the case again produces the same order
+- **WHEN** the case is compared
+- **THEN** its expected rows place `Amy` before `Bob`, and every implementation that is compared with it returns the same order
 
 
-<!-- @trace
-source: 01-kmp-migration-baseline
-updated: 2026-12-23
-code:
-  - CLAUDE.md
-  - README.md
-  - apps/ios/BuyLedger/Core/Domain/CampaignSummary.swift
-  - apps/ios/BuyLedger/Core/Domain/CustomerTier.swift
-  - apps/ios/BuyLedger/Core/Domain/FeeRounding.swift
-  - apps/ios/BuyLedger/Core/Domain/FxRateSnapshot.swift
-  - apps/ios/BuyLedger/Core/Domain/LedgerOrder.swift
-  - apps/ios/BuyLedger/Core/Domain/LedgerReadOrder.swift
-  - apps/ios/BuyLedger/Core/Domain/LookupNameOrdering.swift
-  - apps/ios/BuyLedger/Core/Domain/OrderFeeEntry.swift
-  - apps/ios/BuyLedger/Core/Domain/OrderSummary.swift
-  - apps/ios/BuyLedger/Core/Extensions/Decimal+Extensions.swift
-  - apps/ios/BuyLedger/Core/Networking/ExchangeRate/ExchangeRateLatestResponse.swift
-  - apps/ios/BuyLedger/Features/Campaigns/Data/CampaignService.swift
-  - apps/ios/BuyLedger/Features/Campaigns/Presentation/CampaignWrites/CampaignWritesFeature.swift
-  - apps/ios/BuyLedger/Features/Customers/Presentation/Root/CustomerRow.swift
-  - apps/ios/BuyLedger/Features/Dashboard/Domain/DashboardStats.swift
-  - apps/ios/BuyLedger/Features/Dashboard/Presentation/Formatting/GoalProgressFormatStyle.swift
-  - apps/ios/BuyLedger/Features/Dashboard/Presentation/Root/Views/DashboardHeroCard.swift
-  - apps/ios/BuyLedger/Features/FX/Presentation/Root/FxFeature.swift
-  - apps/ios/BuyLedger/Features/Insights/Domain/CampaignProfitRank.swift
-  - apps/ios/BuyLedger/Features/Insights/Domain/InsightsStats.swift
-  - apps/ios/BuyLedger/Features/Lookups/Presentation/FeeItemEditForm/FeeItemEditFormFeature.swift
-  - apps/ios/BuyLedger/Features/Lookups/Presentation/OrderSourceEditForm/AcceptedPaymentMethodDraft.swift
-  - apps/ios/BuyLedger/Features/Lookups/Presentation/OrderSourceEditForm/OrderSourceEditFormFeature.swift
-  - apps/ios/BuyLedger/Features/Orders/Data/OrderService.swift
-  - apps/ios/BuyLedger/Features/Orders/Presentation/OrderList/Queries/OrderDateSection.swift
-  - apps/ios/BuyLedger/Features/Quote/Presentation/QuoteRate/QuoteRateFeature.swift
-  - apps/ios/BuyLedger/Features/Quote/Presentation/Root/QuoteFeature.swift
-  - apps/ios/BuyLedgerTests/Core/Currency/ExchangeRateServiceTests.swift
-  - apps/ios/BuyLedgerTests/Core/Domain/CampaignSummaryTests.swift
-  - apps/ios/BuyLedgerTests/Core/Domain/FxRateSnapshotTests.swift
-  - apps/ios/BuyLedgerTests/Core/Domain/LedgerOrderMergeTests.swift
-  - apps/ios/BuyLedgerTests/Core/Domain/OrderCalculationTests.swift
-  - apps/ios/BuyLedgerTests/Core/Domain/OrderFeeEntryAmountTests.swift
-  - apps/ios/BuyLedgerTests/Core/Persistence/SchemaMigrationTests.swift
-  - apps/ios/BuyLedgerTests/Features/Campaigns/CampaignServiceTests.swift
-  - apps/ios/BuyLedgerTests/Features/Campaigns/CampaignWritesFeatureSaveTests.swift
-  - apps/ios/BuyLedgerTests/Features/Customers/CustomerRowTests.swift
-  - apps/ios/BuyLedgerTests/Features/Customers/CustomersFeatureTests.swift
-  - apps/ios/BuyLedgerTests/Features/Dashboard/DashboardStatsComparisonTests.swift
-  - apps/ios/BuyLedgerTests/Features/Dashboard/DashboardStatsProgressTests.swift
-  - apps/ios/BuyLedgerTests/Features/Dashboard/GoalProgressFormatStyleTests.swift
-  - apps/ios/BuyLedgerTests/Features/FX/FxFeatureTests.swift
-  - apps/ios/BuyLedgerTests/Features/Insights/InsightsStatsBreakdownTests.swift
-  - apps/ios/BuyLedgerTests/Features/Insights/InsightsStatsTests.swift
-  - apps/ios/BuyLedgerTests/Features/Lookups/FeeItemEditFormFeatureTests.swift
-  - apps/ios/BuyLedgerTests/Features/Lookups/OrderSourceEditFormFeatureTests.swift
-  - apps/ios/BuyLedgerTests/Features/Lookups/OrderSourceManagementFeatureTests.swift
-  - apps/ios/BuyLedgerTests/Features/Orders/OrderDateSectionTests.swift
-  - apps/ios/BuyLedgerTests/Features/Orders/OrderServiceReadsTests.swift
-  - apps/ios/BuyLedgerTests/Features/Quote/QuoteFeaturePricingTests.swift
-  - apps/ios/BuyLedgerTests/Guards/LegacyStoreAuditScriptTests.swift
-  - apps/ios/BuyLedgerTests/Parity/CanonicalDecimal.swift
-  - apps/ios/BuyLedgerTests/Parity/CanonicalDecimalError.swift
-  - apps/ios/BuyLedgerTests/Parity/CanonicalDecimalTests.swift
-  - apps/ios/BuyLedgerTests/Parity/EpochMilliseconds.swift
-  - apps/ios/BuyLedgerTests/Parity/EpochMillisecondsTests.swift
-  - apps/ios/BuyLedgerTests/Parity/ExplicitNull.swift
-  - apps/ios/BuyLedgerTests/Parity/ParityCampaign.swift
-  - apps/ios/BuyLedgerTests/Parity/ParityCase.swift
-  - apps/ios/BuyLedgerTests/Parity/ParityDatedInput.swift
-  - apps/ios/BuyLedgerTests/Parity/ParityDatedInputProtocol.swift
-  - apps/ios/BuyLedgerTests/Parity/ParityFeeEntry.swift
-  - apps/ios/BuyLedgerTests/Parity/ParityFixture.swift
-  - apps/ios/BuyLedgerTests/Parity/ParityFixtureError.swift
-  - apps/ios/BuyLedgerTests/Parity/ParityFixtureLibrary.swift
-  - apps/ios/BuyLedgerTests/Parity/ParityFixtureLibraryTests.swift
-  - apps/ios/BuyLedgerTests/Parity/ParityFixtureTests.swift
-  - apps/ios/BuyLedgerTests/Parity/ParityInputRules.swift
-  - apps/ios/BuyLedgerTests/Parity/ParityInputRulesTests.swift
-  - apps/ios/BuyLedgerTests/Parity/ParityJSON.swift
-  - apps/ios/BuyLedgerTests/Parity/ParityJSONTests.swift
-  - apps/ios/BuyLedgerTests/Parity/ParityOrder.swift
-  - apps/ios/BuyLedgerTests/Parity/ParityOrderTests.swift
-  - apps/ios/BuyLedgerTests/Parity/ParitySubject.swift
-  - apps/ios/BuyLedgerTests/Parity/ParitySubjectProtocol.swift
-  - apps/ios/BuyLedgerTests/Parity/Subjects/CampaignAutoCloseParity.swift
-  - apps/ios/BuyLedgerTests/Parity/Subjects/CampaignSummaryParity.swift
-  - apps/ios/BuyLedgerTests/Parity/Subjects/CustomerRowsParity.swift
-  - apps/ios/BuyLedgerTests/Parity/Subjects/DashboardStatsParity.swift
-  - apps/ios/BuyLedgerTests/Parity/Subjects/DecimalArithmeticParity.swift
-  - apps/ios/BuyLedgerTests/Parity/Subjects/FeeEntryResolutionParity.swift
-  - apps/ios/BuyLedgerTests/Parity/Subjects/InsightsStatsParity.swift
-  - apps/ios/BuyLedgerTests/Parity/Subjects/OrderSummaryParity.swift
-  - apps/ios/BuyLedgerTests/Parity/Subjects/QuotePricingParity.swift
-  - apps/ios/BuyLedgerTests/Parity/Subjects/RevenueAttributionParity.swift
-  - apps/ios/BuyLedgerUITests/Tests/More/FeeItemEditUITests.swift
-  - apps/ios/CLAUDE.md
-  - apps/ios/README.md
-  - apps/ios/scripts/legacy-store-audit.sh
-  - apps/ios/scripts/upload-testflight.sh
-  - shared/fixtures/parity/README.md
-  - shared/fixtures/parity/campaign-auto-close.json
-  - shared/fixtures/parity/campaign-summary.json
-  - shared/fixtures/parity/customer-rows.json
-  - shared/fixtures/parity/dashboard-stats.json
-  - shared/fixtures/parity/decimal-arithmetic.json
-  - shared/fixtures/parity/fee-entry-resolution.json
-  - shared/fixtures/parity/insights-stats.json
-  - shared/fixtures/parity/order-summary.json
-  - shared/fixtures/parity/quote-pricing.json
-  - shared/fixtures/parity/revenue-attribution.json
--->
+
 
 ---
 ### Requirement: The Swift implementation is verified against the committed fixtures
@@ -269,7 +162,7 @@ code:
 ---
 ### Requirement: Fixtures express decimal values as canonical decimal strings
 
-Every amount, rate and `Decimal` ratio in a fixture SHALL be a canonical decimal string, and every `Decimal` ratio SHALL be the value that the Swift formula returns after its rounding to ten decimal places: plain notation with `.` as the decimal separator, a leading `-` for negative values, no exponent, no grouping separators, no trailing fractional zeros and no trailing decimal point, with zero and negative zero both written as `0`. Amounts that a quote derives from a foreign amount divided by an exchange rate, whose quotient may not terminate, SHALL be recorded rounded to four decimal places with halves rounded away from zero, and both implementations SHALL apply the same rounding before comparing them; the quoted price and the ratios SHALL be recorded as the formulas return them. A value that does not exist SHALL be JSON `null`. Display ratios that the Swift implementation computes as `Double`, including the length of the monthly goal bar, SHALL be recorded as JSON numbers and compared with a relative tolerance of `1e-12`; the monthly goal percentage that the overview shows SHALL be recorded as an integer. A canonical decimal string SHALL be read only by a parser that accepts an optional leading `-`, digits, and an optional `.` followed by digits over the whole string with at most 38 significant digits, and that reports a failure for any other input instead of returning the value of a leading part or a shortened value. Instants SHALL be integer milliseconds since the Unix epoch, converted from a `Date` by multiplying its seconds since the Unix epoch by 1000 and rounding down to the whole millisecond, so that converting a millisecond value to a `Date` and back returns the same value, and subjects that depend on the current time or a calendar SHALL carry `nowEpochMillis`, an IANA `timeZone` and the calendar `firstWeekday` in their input. The conversion SHALL produce identical output regardless of the process locale.
+Every amount, rate and `Decimal` ratio in a fixture SHALL be a canonical decimal string, and every `Decimal` ratio SHALL be the value that the formula returns after its rounding to ten decimal places: plain notation with `.` as the decimal separator, a leading `-` for negative values, no exponent, no grouping separators, no trailing fractional zeros and no trailing decimal point, with zero and negative zero both written as `0`. Amounts that a quote derives from a foreign amount divided by an exchange rate, whose quotient may not terminate, SHALL be recorded rounded to four decimal places with halves rounded away from zero, and every implementation that is compared with them SHALL apply the same rounding before the comparison; the quoted price and the ratios SHALL be recorded as the formulas return them. A value that does not exist SHALL be JSON `null`. Display ratios that the formulas compute as floating-point numbers, including the length of the monthly goal bar, SHALL be recorded as JSON numbers and compared with a relative tolerance of `1e-12`; the monthly goal percentage that the overview shows SHALL be recorded as an integer. A canonical decimal string SHALL be read only by a parser that accepts an optional leading `-`, digits, and an optional `.` followed by digits over the whole string with at most 38 significant digits, and that reports a failure for any other input instead of returning the value of a leading part or a shortened value. Instants SHALL be integer milliseconds since the Unix epoch, converted from a `Date` by multiplying its seconds since the Unix epoch by 1000 and rounding down to the whole millisecond, so that converting a millisecond value to a `Date` and back returns the same value, and subjects that depend on the current time or a calendar SHALL carry `nowEpochMillis`, an IANA `timeZone` and the calendar `firstWeekday` in their input. The conversion SHALL produce identical output regardless of the process locale.
 
 #### Scenario: Converting decimal values
 
@@ -315,119 +208,12 @@ Every amount, rate and `Decimal` ratio in a fixture SHALL be a canonical decimal
 - **THEN** its expected revenue delta is JSON `null`, while an order summary case with zero revenue keeps the margin `0` that the Swift implementation returns
 
 
-<!-- @trace
-source: 01-kmp-migration-baseline
-updated: 2026-12-23
-code:
-  - CLAUDE.md
-  - README.md
-  - apps/ios/BuyLedger/Core/Domain/CampaignSummary.swift
-  - apps/ios/BuyLedger/Core/Domain/CustomerTier.swift
-  - apps/ios/BuyLedger/Core/Domain/FeeRounding.swift
-  - apps/ios/BuyLedger/Core/Domain/FxRateSnapshot.swift
-  - apps/ios/BuyLedger/Core/Domain/LedgerOrder.swift
-  - apps/ios/BuyLedger/Core/Domain/LedgerReadOrder.swift
-  - apps/ios/BuyLedger/Core/Domain/LookupNameOrdering.swift
-  - apps/ios/BuyLedger/Core/Domain/OrderFeeEntry.swift
-  - apps/ios/BuyLedger/Core/Domain/OrderSummary.swift
-  - apps/ios/BuyLedger/Core/Extensions/Decimal+Extensions.swift
-  - apps/ios/BuyLedger/Core/Networking/ExchangeRate/ExchangeRateLatestResponse.swift
-  - apps/ios/BuyLedger/Features/Campaigns/Data/CampaignService.swift
-  - apps/ios/BuyLedger/Features/Campaigns/Presentation/CampaignWrites/CampaignWritesFeature.swift
-  - apps/ios/BuyLedger/Features/Customers/Presentation/Root/CustomerRow.swift
-  - apps/ios/BuyLedger/Features/Dashboard/Domain/DashboardStats.swift
-  - apps/ios/BuyLedger/Features/Dashboard/Presentation/Formatting/GoalProgressFormatStyle.swift
-  - apps/ios/BuyLedger/Features/Dashboard/Presentation/Root/Views/DashboardHeroCard.swift
-  - apps/ios/BuyLedger/Features/FX/Presentation/Root/FxFeature.swift
-  - apps/ios/BuyLedger/Features/Insights/Domain/CampaignProfitRank.swift
-  - apps/ios/BuyLedger/Features/Insights/Domain/InsightsStats.swift
-  - apps/ios/BuyLedger/Features/Lookups/Presentation/FeeItemEditForm/FeeItemEditFormFeature.swift
-  - apps/ios/BuyLedger/Features/Lookups/Presentation/OrderSourceEditForm/AcceptedPaymentMethodDraft.swift
-  - apps/ios/BuyLedger/Features/Lookups/Presentation/OrderSourceEditForm/OrderSourceEditFormFeature.swift
-  - apps/ios/BuyLedger/Features/Orders/Data/OrderService.swift
-  - apps/ios/BuyLedger/Features/Orders/Presentation/OrderList/Queries/OrderDateSection.swift
-  - apps/ios/BuyLedger/Features/Quote/Presentation/QuoteRate/QuoteRateFeature.swift
-  - apps/ios/BuyLedger/Features/Quote/Presentation/Root/QuoteFeature.swift
-  - apps/ios/BuyLedgerTests/Core/Currency/ExchangeRateServiceTests.swift
-  - apps/ios/BuyLedgerTests/Core/Domain/CampaignSummaryTests.swift
-  - apps/ios/BuyLedgerTests/Core/Domain/FxRateSnapshotTests.swift
-  - apps/ios/BuyLedgerTests/Core/Domain/LedgerOrderMergeTests.swift
-  - apps/ios/BuyLedgerTests/Core/Domain/OrderCalculationTests.swift
-  - apps/ios/BuyLedgerTests/Core/Domain/OrderFeeEntryAmountTests.swift
-  - apps/ios/BuyLedgerTests/Core/Persistence/SchemaMigrationTests.swift
-  - apps/ios/BuyLedgerTests/Features/Campaigns/CampaignServiceTests.swift
-  - apps/ios/BuyLedgerTests/Features/Campaigns/CampaignWritesFeatureSaveTests.swift
-  - apps/ios/BuyLedgerTests/Features/Customers/CustomerRowTests.swift
-  - apps/ios/BuyLedgerTests/Features/Customers/CustomersFeatureTests.swift
-  - apps/ios/BuyLedgerTests/Features/Dashboard/DashboardStatsComparisonTests.swift
-  - apps/ios/BuyLedgerTests/Features/Dashboard/DashboardStatsProgressTests.swift
-  - apps/ios/BuyLedgerTests/Features/Dashboard/GoalProgressFormatStyleTests.swift
-  - apps/ios/BuyLedgerTests/Features/FX/FxFeatureTests.swift
-  - apps/ios/BuyLedgerTests/Features/Insights/InsightsStatsBreakdownTests.swift
-  - apps/ios/BuyLedgerTests/Features/Insights/InsightsStatsTests.swift
-  - apps/ios/BuyLedgerTests/Features/Lookups/FeeItemEditFormFeatureTests.swift
-  - apps/ios/BuyLedgerTests/Features/Lookups/OrderSourceEditFormFeatureTests.swift
-  - apps/ios/BuyLedgerTests/Features/Lookups/OrderSourceManagementFeatureTests.swift
-  - apps/ios/BuyLedgerTests/Features/Orders/OrderDateSectionTests.swift
-  - apps/ios/BuyLedgerTests/Features/Orders/OrderServiceReadsTests.swift
-  - apps/ios/BuyLedgerTests/Features/Quote/QuoteFeaturePricingTests.swift
-  - apps/ios/BuyLedgerTests/Guards/LegacyStoreAuditScriptTests.swift
-  - apps/ios/BuyLedgerTests/Parity/CanonicalDecimal.swift
-  - apps/ios/BuyLedgerTests/Parity/CanonicalDecimalError.swift
-  - apps/ios/BuyLedgerTests/Parity/CanonicalDecimalTests.swift
-  - apps/ios/BuyLedgerTests/Parity/EpochMilliseconds.swift
-  - apps/ios/BuyLedgerTests/Parity/EpochMillisecondsTests.swift
-  - apps/ios/BuyLedgerTests/Parity/ExplicitNull.swift
-  - apps/ios/BuyLedgerTests/Parity/ParityCampaign.swift
-  - apps/ios/BuyLedgerTests/Parity/ParityCase.swift
-  - apps/ios/BuyLedgerTests/Parity/ParityDatedInput.swift
-  - apps/ios/BuyLedgerTests/Parity/ParityDatedInputProtocol.swift
-  - apps/ios/BuyLedgerTests/Parity/ParityFeeEntry.swift
-  - apps/ios/BuyLedgerTests/Parity/ParityFixture.swift
-  - apps/ios/BuyLedgerTests/Parity/ParityFixtureError.swift
-  - apps/ios/BuyLedgerTests/Parity/ParityFixtureLibrary.swift
-  - apps/ios/BuyLedgerTests/Parity/ParityFixtureLibraryTests.swift
-  - apps/ios/BuyLedgerTests/Parity/ParityFixtureTests.swift
-  - apps/ios/BuyLedgerTests/Parity/ParityInputRules.swift
-  - apps/ios/BuyLedgerTests/Parity/ParityInputRulesTests.swift
-  - apps/ios/BuyLedgerTests/Parity/ParityJSON.swift
-  - apps/ios/BuyLedgerTests/Parity/ParityJSONTests.swift
-  - apps/ios/BuyLedgerTests/Parity/ParityOrder.swift
-  - apps/ios/BuyLedgerTests/Parity/ParityOrderTests.swift
-  - apps/ios/BuyLedgerTests/Parity/ParitySubject.swift
-  - apps/ios/BuyLedgerTests/Parity/ParitySubjectProtocol.swift
-  - apps/ios/BuyLedgerTests/Parity/Subjects/CampaignAutoCloseParity.swift
-  - apps/ios/BuyLedgerTests/Parity/Subjects/CampaignSummaryParity.swift
-  - apps/ios/BuyLedgerTests/Parity/Subjects/CustomerRowsParity.swift
-  - apps/ios/BuyLedgerTests/Parity/Subjects/DashboardStatsParity.swift
-  - apps/ios/BuyLedgerTests/Parity/Subjects/DecimalArithmeticParity.swift
-  - apps/ios/BuyLedgerTests/Parity/Subjects/FeeEntryResolutionParity.swift
-  - apps/ios/BuyLedgerTests/Parity/Subjects/InsightsStatsParity.swift
-  - apps/ios/BuyLedgerTests/Parity/Subjects/OrderSummaryParity.swift
-  - apps/ios/BuyLedgerTests/Parity/Subjects/QuotePricingParity.swift
-  - apps/ios/BuyLedgerTests/Parity/Subjects/RevenueAttributionParity.swift
-  - apps/ios/BuyLedgerUITests/Tests/More/FeeItemEditUITests.swift
-  - apps/ios/CLAUDE.md
-  - apps/ios/README.md
-  - apps/ios/scripts/legacy-store-audit.sh
-  - apps/ios/scripts/upload-testflight.sh
-  - shared/fixtures/parity/README.md
-  - shared/fixtures/parity/campaign-auto-close.json
-  - shared/fixtures/parity/campaign-summary.json
-  - shared/fixtures/parity/customer-rows.json
-  - shared/fixtures/parity/dashboard-stats.json
-  - shared/fixtures/parity/decimal-arithmetic.json
-  - shared/fixtures/parity/fee-entry-resolution.json
-  - shared/fixtures/parity/insights-stats.json
-  - shared/fixtures/parity/order-summary.json
-  - shared/fixtures/parity/quote-pricing.json
-  - shared/fixtures/parity/revenue-attribution.json
--->
+
 
 ---
 ### Requirement: Fixture cases cover the boundaries of every subject
 
-The committed fixtures SHALL include cases for: orders in more than one currency; an order with zero revenue; a margin and a growth ratio whose quotients do not terminate; a cardless deduction that would exceed the charged amount; every combination of fee calculation, rate base and rounding that the fee entry model allows; a merged proportional fee entry whose order summary is then computed under each rounding mode; two orders merged with the same fee rate of three percentage decimals; a quote whose converted amount is a whole number and one whose item price and shipping add up to a whole number only together, each with a fee that rounds down; the sum and the product of an amount with four decimal places and an amount with twelve integer digits, which verify that no digit is dropped; a merged result together with its source orders; a cancelled merged result; month boundaries evaluated in two different time zones; stepping back whole months from the last day of a month; a thirty-day window that crosses a daylight saving change in `America/Los_Angeles`; a previous month with zero revenue; a monthly goal percentage that a floating-point calculation would report one lower, a percentage just below 100 and a loss against a goal; two orders with the same date among the recent orders; heatmap inputs that differ only in `firstWeekday`, which the Swift heatmap ignores because it always starts weeks on Monday; customer and category names with leading or trailing spaces and names made only of spaces; a campaign that is ongoing on its close date and closed the day after, in the `campaign-auto-close` subject; a customer whose orders are all cancelled; and two customers and two categories with equal amounts whose names sort differently under natural number ordering and plain character ordering. The `decimal-arithmetic` subject SHALL record the Swift results of the decimal operations that the formulas use: a division followed by rounding to ten decimal places for quotients such as `2 / 3`, `1 / 6` and `137 / 1290` and their negatives, for a quotient greater than one, a quotient below one tenth and quotients that lie exactly halfway between two values of ten decimal places, so that rounding to ten significant digits or rounding halves to even fails at least one case; the rounding of a percentage to two decimal places, and the rounding of positive and negative amounts to whole numbers with each rounding mode.
+The committed fixtures SHALL include cases for: orders in more than one currency; an order with zero revenue; a margin and a growth ratio whose quotients do not terminate; a cardless deduction that would exceed the charged amount; every combination of fee calculation, rate base and rounding that the fee entry model allows; a merged proportional fee entry whose order summary is then computed under each rounding mode; two orders merged with the same fee rate of three percentage decimals; a quote whose converted amount is a whole number and one whose item price and shipping add up to a whole number only together, each with a fee that rounds down; the sum and the product of an amount with four decimal places and an amount with twelve integer digits, which verify that no digit is dropped; a merged result together with its source orders; a cancelled merged result; month boundaries evaluated in two different time zones; stepping back whole months from the last day of a month; a thirty-day window that crosses a daylight saving change in `America/Los_Angeles`; a previous month with zero revenue; a monthly goal percentage that a floating-point calculation would report one lower, a percentage just below 100 and a loss against a goal; two orders with the same date among the recent orders; heatmap inputs that differ only in `firstWeekday`, which the heatmap ignores because it always starts weeks on Monday; customer and category names with leading or trailing spaces and names made only of spaces; a campaign that is ongoing on its close date and closed the day after, in the `campaign-auto-close` subject; a customer whose orders are all cancelled; and two customers and two categories with equal amounts whose names sort differently under natural number ordering and plain character ordering. The `decimal-arithmetic` subject SHALL record the Swift results of the decimal operations that the formulas use: a division followed by rounding to ten decimal places for quotients such as `2 / 3`, `1 / 6` and `137 / 1290` and their negatives, for a quotient greater than one, a quotient below one tenth and quotients that lie exactly halfway between two values of ten decimal places, so that rounding to ten significant digits or rounding halves to even fails at least one case; the rounding of a percentage to two decimal places, and the rounding of positive and negative amounts to whole numbers with each rounding mode.
 
 #### Scenario: Reviewing fixture coverage
 
@@ -461,114 +247,7 @@ The committed fixtures SHALL include cases for: orders in more than one currency
 - **WHEN** the case is recorded from the Swift implementation
 - **THEN** its expected value is `999999999999.0001`
 
-<!-- @trace
-source: 01-kmp-migration-baseline
-updated: 2026-12-23
-code:
-  - CLAUDE.md
-  - README.md
-  - apps/ios/BuyLedger/Core/Domain/CampaignSummary.swift
-  - apps/ios/BuyLedger/Core/Domain/CustomerTier.swift
-  - apps/ios/BuyLedger/Core/Domain/FeeRounding.swift
-  - apps/ios/BuyLedger/Core/Domain/FxRateSnapshot.swift
-  - apps/ios/BuyLedger/Core/Domain/LedgerOrder.swift
-  - apps/ios/BuyLedger/Core/Domain/LedgerReadOrder.swift
-  - apps/ios/BuyLedger/Core/Domain/LookupNameOrdering.swift
-  - apps/ios/BuyLedger/Core/Domain/OrderFeeEntry.swift
-  - apps/ios/BuyLedger/Core/Domain/OrderSummary.swift
-  - apps/ios/BuyLedger/Core/Extensions/Decimal+Extensions.swift
-  - apps/ios/BuyLedger/Core/Networking/ExchangeRate/ExchangeRateLatestResponse.swift
-  - apps/ios/BuyLedger/Features/Campaigns/Data/CampaignService.swift
-  - apps/ios/BuyLedger/Features/Campaigns/Presentation/CampaignWrites/CampaignWritesFeature.swift
-  - apps/ios/BuyLedger/Features/Customers/Presentation/Root/CustomerRow.swift
-  - apps/ios/BuyLedger/Features/Dashboard/Domain/DashboardStats.swift
-  - apps/ios/BuyLedger/Features/Dashboard/Presentation/Formatting/GoalProgressFormatStyle.swift
-  - apps/ios/BuyLedger/Features/Dashboard/Presentation/Root/Views/DashboardHeroCard.swift
-  - apps/ios/BuyLedger/Features/FX/Presentation/Root/FxFeature.swift
-  - apps/ios/BuyLedger/Features/Insights/Domain/CampaignProfitRank.swift
-  - apps/ios/BuyLedger/Features/Insights/Domain/InsightsStats.swift
-  - apps/ios/BuyLedger/Features/Lookups/Presentation/FeeItemEditForm/FeeItemEditFormFeature.swift
-  - apps/ios/BuyLedger/Features/Lookups/Presentation/OrderSourceEditForm/AcceptedPaymentMethodDraft.swift
-  - apps/ios/BuyLedger/Features/Lookups/Presentation/OrderSourceEditForm/OrderSourceEditFormFeature.swift
-  - apps/ios/BuyLedger/Features/Orders/Data/OrderService.swift
-  - apps/ios/BuyLedger/Features/Orders/Presentation/OrderList/Queries/OrderDateSection.swift
-  - apps/ios/BuyLedger/Features/Quote/Presentation/QuoteRate/QuoteRateFeature.swift
-  - apps/ios/BuyLedger/Features/Quote/Presentation/Root/QuoteFeature.swift
-  - apps/ios/BuyLedgerTests/Core/Currency/ExchangeRateServiceTests.swift
-  - apps/ios/BuyLedgerTests/Core/Domain/CampaignSummaryTests.swift
-  - apps/ios/BuyLedgerTests/Core/Domain/FxRateSnapshotTests.swift
-  - apps/ios/BuyLedgerTests/Core/Domain/LedgerOrderMergeTests.swift
-  - apps/ios/BuyLedgerTests/Core/Domain/OrderCalculationTests.swift
-  - apps/ios/BuyLedgerTests/Core/Domain/OrderFeeEntryAmountTests.swift
-  - apps/ios/BuyLedgerTests/Core/Persistence/SchemaMigrationTests.swift
-  - apps/ios/BuyLedgerTests/Features/Campaigns/CampaignServiceTests.swift
-  - apps/ios/BuyLedgerTests/Features/Campaigns/CampaignWritesFeatureSaveTests.swift
-  - apps/ios/BuyLedgerTests/Features/Customers/CustomerRowTests.swift
-  - apps/ios/BuyLedgerTests/Features/Customers/CustomersFeatureTests.swift
-  - apps/ios/BuyLedgerTests/Features/Dashboard/DashboardStatsComparisonTests.swift
-  - apps/ios/BuyLedgerTests/Features/Dashboard/DashboardStatsProgressTests.swift
-  - apps/ios/BuyLedgerTests/Features/Dashboard/GoalProgressFormatStyleTests.swift
-  - apps/ios/BuyLedgerTests/Features/FX/FxFeatureTests.swift
-  - apps/ios/BuyLedgerTests/Features/Insights/InsightsStatsBreakdownTests.swift
-  - apps/ios/BuyLedgerTests/Features/Insights/InsightsStatsTests.swift
-  - apps/ios/BuyLedgerTests/Features/Lookups/FeeItemEditFormFeatureTests.swift
-  - apps/ios/BuyLedgerTests/Features/Lookups/OrderSourceEditFormFeatureTests.swift
-  - apps/ios/BuyLedgerTests/Features/Lookups/OrderSourceManagementFeatureTests.swift
-  - apps/ios/BuyLedgerTests/Features/Orders/OrderDateSectionTests.swift
-  - apps/ios/BuyLedgerTests/Features/Orders/OrderServiceReadsTests.swift
-  - apps/ios/BuyLedgerTests/Features/Quote/QuoteFeaturePricingTests.swift
-  - apps/ios/BuyLedgerTests/Guards/LegacyStoreAuditScriptTests.swift
-  - apps/ios/BuyLedgerTests/Parity/CanonicalDecimal.swift
-  - apps/ios/BuyLedgerTests/Parity/CanonicalDecimalError.swift
-  - apps/ios/BuyLedgerTests/Parity/CanonicalDecimalTests.swift
-  - apps/ios/BuyLedgerTests/Parity/EpochMilliseconds.swift
-  - apps/ios/BuyLedgerTests/Parity/EpochMillisecondsTests.swift
-  - apps/ios/BuyLedgerTests/Parity/ExplicitNull.swift
-  - apps/ios/BuyLedgerTests/Parity/ParityCampaign.swift
-  - apps/ios/BuyLedgerTests/Parity/ParityCase.swift
-  - apps/ios/BuyLedgerTests/Parity/ParityDatedInput.swift
-  - apps/ios/BuyLedgerTests/Parity/ParityDatedInputProtocol.swift
-  - apps/ios/BuyLedgerTests/Parity/ParityFeeEntry.swift
-  - apps/ios/BuyLedgerTests/Parity/ParityFixture.swift
-  - apps/ios/BuyLedgerTests/Parity/ParityFixtureError.swift
-  - apps/ios/BuyLedgerTests/Parity/ParityFixtureLibrary.swift
-  - apps/ios/BuyLedgerTests/Parity/ParityFixtureLibraryTests.swift
-  - apps/ios/BuyLedgerTests/Parity/ParityFixtureTests.swift
-  - apps/ios/BuyLedgerTests/Parity/ParityInputRules.swift
-  - apps/ios/BuyLedgerTests/Parity/ParityInputRulesTests.swift
-  - apps/ios/BuyLedgerTests/Parity/ParityJSON.swift
-  - apps/ios/BuyLedgerTests/Parity/ParityJSONTests.swift
-  - apps/ios/BuyLedgerTests/Parity/ParityOrder.swift
-  - apps/ios/BuyLedgerTests/Parity/ParityOrderTests.swift
-  - apps/ios/BuyLedgerTests/Parity/ParitySubject.swift
-  - apps/ios/BuyLedgerTests/Parity/ParitySubjectProtocol.swift
-  - apps/ios/BuyLedgerTests/Parity/Subjects/CampaignAutoCloseParity.swift
-  - apps/ios/BuyLedgerTests/Parity/Subjects/CampaignSummaryParity.swift
-  - apps/ios/BuyLedgerTests/Parity/Subjects/CustomerRowsParity.swift
-  - apps/ios/BuyLedgerTests/Parity/Subjects/DashboardStatsParity.swift
-  - apps/ios/BuyLedgerTests/Parity/Subjects/DecimalArithmeticParity.swift
-  - apps/ios/BuyLedgerTests/Parity/Subjects/FeeEntryResolutionParity.swift
-  - apps/ios/BuyLedgerTests/Parity/Subjects/InsightsStatsParity.swift
-  - apps/ios/BuyLedgerTests/Parity/Subjects/OrderSummaryParity.swift
-  - apps/ios/BuyLedgerTests/Parity/Subjects/QuotePricingParity.swift
-  - apps/ios/BuyLedgerTests/Parity/Subjects/RevenueAttributionParity.swift
-  - apps/ios/BuyLedgerUITests/Tests/More/FeeItemEditUITests.swift
-  - apps/ios/CLAUDE.md
-  - apps/ios/README.md
-  - apps/ios/scripts/legacy-store-audit.sh
-  - apps/ios/scripts/upload-testflight.sh
-  - shared/fixtures/parity/README.md
-  - shared/fixtures/parity/campaign-auto-close.json
-  - shared/fixtures/parity/campaign-summary.json
-  - shared/fixtures/parity/customer-rows.json
-  - shared/fixtures/parity/dashboard-stats.json
-  - shared/fixtures/parity/decimal-arithmetic.json
-  - shared/fixtures/parity/fee-entry-resolution.json
-  - shared/fixtures/parity/insights-stats.json
-  - shared/fixtures/parity/order-summary.json
-  - shared/fixtures/parity/quote-pricing.json
-  - shared/fixtures/parity/revenue-attribution.json
--->
+
 
 ---
 ### Requirement: The Kotlin implementation is verified against the committed fixtures on every target
@@ -841,3 +520,30 @@ code:
   - shared/README.md
   - CLAUDE.md
 -->
+
+---
+### Requirement: A fixture subject without a Swift comparison keeps its cases
+
+When a fixture subject is no longer compared with a Swift implementation, the shared build SHALL record the number of its cases and SHALL fail when the fixture file contains a different number, so that a case cannot disappear unnoticed. The Kotlin comparison of the subject SHALL stay. When the expected order depends on the name ordering of the platform, the Kotlin comparison on the `iosSimulatorArm64` target SHALL use the production ordering of iOS, as the requirement "Name ordering in shared formulas is supplied by the platform" states; for `customer-rows` and `insights-stats`, a Swift test SHALL in addition verify through the shared store that iOS produces the recorded order.
+
+#### Scenario: A case is deleted
+
+- **GIVEN** the `customer-rows` subject, whose Swift comparison has been removed
+- **WHEN** one case is deleted from its fixture file
+- **THEN** the shared build fails and names `customer-rows` with the expected and the actual number of cases
+
+#### Scenario: Two customers with equal totals on iOS
+
+- **GIVEN** the orders of the `customer-rows` case in which `Bob` and `Amy` have the same total spent
+- **WHEN** they are stored in a shared database and the customers store reads them on iOS
+- **THEN** the rows have the recorded order, with `Amy` before `Bob`
+
+---
+### Requirement: A fixture outlives the Swift implementation of its subject
+
+When the Swift implementation of a fixture subject is removed because the app uses the Kotlin implementation instead, its Swift parity test SHALL be removed in the same change and its fixture file SHALL remain as the reference for the Kotlin implementation. After that, the expected values of the fixture SHALL change only together with a recorded decision about the formula, and the Kotlin implementation and the fixture SHALL change in the same pull request.
+
+#### Scenario: Removing the Swift dashboard statistics
+
+- **WHEN** the Swift dashboard statistics are deleted
+- **THEN** the Swift parity test for `dashboard-stats` is deleted in the same change, `dashboard-stats.json` stays, and the Kotlin parity tests still pass
