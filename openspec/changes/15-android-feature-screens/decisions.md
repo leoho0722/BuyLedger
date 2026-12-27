@@ -1348,7 +1348,7 @@ iOS 的 330 個 UI 測試逐一對照 Android 的測試，結果寫在 `ui-test-
 
 下列建議要改程式，430 都用不到，也不影響目前的結果，所以沒有在這個 PR 處理，留到 3.0.0 之後 (主對話代選；替代做法是現在一起改，但 `shared/` 是 iOS 的建置輸入，已經做過的測試與演練都要重做)：
 
-- `openOrCreate` 的說明補上「內容遺失時也會建立」；`moveDirectory` 只剩一個呼叫端，改成 `internal`。
+- `openOrCreate` 的說明補上「內容遺失時也會建立」；`moveDirectory` 在正式程式只剩一個呼叫端，改成 `internal`；`:migration` 的 `LedgerResetTest` 有三處直接呼叫，要一起改。
 - `navigation-cases.json` 由人工維護，加上案例數的檢查；案例的平台差異選定一種寫法。
 - 顯示格式的案例表有一部分樣式由測試自己重組，畫面改了格式時不會失敗：把這些樣式抽成具名的 `FormatStyle`，畫面與案例表用同一個。
 - iOS 的客戶頁改用共用狀態的 `topCustomers`，不自己取前幾名。
