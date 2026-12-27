@@ -17,11 +17,6 @@ enum CampaignEditFormViewOutput: Equatable, Sendable {
     ///   - name: 改名後的名稱
     case campaignRenamed(previousName: String, name: String)
 
-    /// 儲存後要處理行事曆提醒，交給開團清單
-    ///
-    /// - Parameter request: 提醒要求
-    case reminderRequested(CampaignReminderRequest)
-
     /// 開團已儲存，要關閉表單
     case saved
 
@@ -43,9 +38,6 @@ extension CampaignEditFormViewOutput {
                 previousName: campaignRenamed.value.previousName,
                 name: campaignRenamed.value.name
             )
-
-        case .reminderRequested(let reminderRequested):
-            self = .reminderRequested(CampaignReminderRequest(reminderRequested.value.request))
 
         case .saved:
             self = .saved

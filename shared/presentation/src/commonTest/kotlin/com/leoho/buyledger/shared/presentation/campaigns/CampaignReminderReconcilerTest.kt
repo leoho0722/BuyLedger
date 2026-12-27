@@ -30,7 +30,7 @@ class CampaignReminderReconcilerTest {
     private val scheduler = FakeCalendarReminderScheduler(edits.calls)
 
     /** 受測物件 */
-    private val reconciler = CampaignReminderReconciler(edits, scheduler, CampaignReminderQueue())
+    private val reconciler = CampaignReminderReconciler(edits, scheduler, CampaignTurns())
 
     /** 要提醒的開團，沒有改名 */
     private val request = makeRequest()
@@ -55,7 +55,7 @@ class CampaignReminderReconcilerTest {
     }
 
     // spectra-scenario: campaign-calendar-reminder / All-day event on the chosen date with alert at the chosen time
-    /** 驗證以曆法時區的當天零點與分鐘數建立事件，再保存識別碼 */
+    /** 驗證以曆法時區的當天零點與分鐘數建立屬於這個開團的事件，再保存識別碼 */
     @Test
     fun create_建立成功_以當地日期與分鐘數建立並保存識別碼() = runTest {
         // Given / When
@@ -65,7 +65,7 @@ class CampaignReminderReconcilerTest {
         val link = CampaignReminderLink("a-id", "event-new", reminderTime)
         assertEquals(CampaignReminderOutcome(), outcome)
         assertEquals(
-            listOf(CalendarReminder("A團", taipeiTime("2026-05-20T00:00:00").toEpochMilliseconds(), 570)),
+            listOf(CalendarReminder("a-id", "A團", taipeiTime("2026-05-20T00:00:00").toEpochMilliseconds(), 570)),
             scheduler.added,
         )
         assertEquals(listOf<Any?>("saveReminderLink", link), edits.calls.last())
@@ -85,6 +85,7 @@ class CampaignReminderReconcilerTest {
         assertEquals(CampaignNotice.REMINDER_CREATION_FAILED, outcome.notice)
         assertEquals("DatabaseUnavailable", outcome.failureCode)
         assertEquals(listOf("event-new"), scheduler.removed)
+        assertEquals(listOf("a-id"), scheduler.removedCampaignIds)
     }
 
     /** 驗證建立事件途中開團被刪除時移除剛建立的事件，移除成功時不打擾使用者，失敗時才回報 */
@@ -107,7 +108,7 @@ class CampaignReminderReconcilerTest {
         }
     }
 
-    /** 驗證重建時新識別碼保存之後才移除舊事件 */
+    /** 驗證重建時新識別碼保存之後才移除同一個開團的舊事件 */
     @Test
     fun create_重建_新識別碼保存後才移除舊事件() = runTest {
         // Given / When
@@ -116,6 +117,7 @@ class CampaignReminderReconcilerTest {
         // Then
         assertEquals(listOf("addReminder", "saveReminderLink", "removeReminder"), edits.calls.map { it.first() })
         assertEquals(listOf("event-old"), scheduler.removed)
+        assertEquals(listOf("a-id"), scheduler.removedCampaignIds)
     }
 
     // spectra-scenario: campaign-calendar-reminder / Interrupted rebuild leaves a resolvable link
@@ -154,11 +156,12 @@ class CampaignReminderReconcilerTest {
         }
     }
 
-    /** 驗證移除提醒時事件移除失敗仍清除識別碼，不回報 */
+    // spectra-scenario: campaign-calendar-reminder / The event is already gone when the reminder is removed
+    /** 驗證事件已經移除或原本就不在時清除識別碼，而且不通知使用者 */
     @Test
-    fun remove_事件移除失敗_仍清除識別碼且不回報() = runTest {
+    fun remove_事件已經不在_清除識別碼而且沒有通知() = runTest {
         // Given
-        scheduler.isRemovalSuccessful = false
+        scheduler.isRemovalSuccessful = true
 
         // When
         val outcome = reconciler.remove("a-id", "event-old")
@@ -166,7 +169,23 @@ class CampaignReminderReconcilerTest {
         // Then
         assertEquals(CampaignReminderOutcome(), outcome)
         assertEquals(listOf<Any?>("removeReminderLink", "a-id"), edits.calls.last())
+    }
+
+    // spectra-scenario: campaign-calendar-reminder / Reminder removal without calendar access tells the user
+    /** 驗證移除提醒時事件移除失敗仍清除識別碼，並告知使用者 */
+    @Test
+    fun remove_事件移除失敗_仍清除識別碼並告知() = runTest {
+        // Given
+        scheduler.isRemovalSuccessful = false
+
+        // When
+        val outcome = reconciler.remove("a-id", "event-old")
+
+        // Then
+        assertEquals(CampaignReminderOutcome(CampaignNotice.REMINDER_EVENT_REMOVAL_FAILED), outcome)
+        assertEquals(listOf<Any?>("removeReminderLink", "a-id"), edits.calls.last())
         assertEquals(listOf("event-old"), scheduler.removed)
+        assertEquals(listOf("a-id"), scheduler.removedCampaignIds)
     }
 
     /** 驗證識別碼清除失敗時保留提醒並回報 */
@@ -183,7 +202,7 @@ class CampaignReminderReconcilerTest {
         assertEquals("DatabaseUnavailable", outcome.failureCode)
     }
 
-    /** 驗證刪除成功後才移除回傳的事件，移除失敗時照實回報 */
+    /** 驗證刪除成功後才以被刪除的開團移除回傳的事件，移除失敗時照實回報 */
     @Test
     fun deleteCampaign_有提醒_刪除後移除事件() = runTest {
         // Given
@@ -197,6 +216,7 @@ class CampaignReminderReconcilerTest {
         assertEquals(CampaignDeletion.Removed("A團", isEventRemoved = false), deletion)
         assertEquals(listOf("removeCampaign", "removeReminder"), edits.calls.map { it.first() })
         assertEquals(listOf("event-old"), scheduler.removed)
+        assertEquals(listOf("a-id"), scheduler.removedCampaignIds)
     }
 
     /** 驗證別處已經先刪除開團時沒有名稱，也不移除任何事件 */
@@ -267,7 +287,7 @@ class CampaignReminderReconcilerTest {
      *
      * @return 沒有改名的要求
      */
-    private fun makeRequest(): CampaignReminderRequest.Saved = CampaignReminderRequest.Saved(
+    private fun makeRequest(): CampaignReminderRequest = CampaignReminderRequest(
         campaignId = "a-id",
         campaignName = "A團",
         previousName = "A團",

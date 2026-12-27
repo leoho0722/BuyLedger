@@ -1,0 +1,67 @@
+# 只有 Android App 使用的版本；Kotlin、AGP、SDK、Koin、coroutines、serialization 與 test runner 讀共用版本目錄 (`sharedLibs`)，不在這裡重複
+[versions]
+# 測試的 `PendingActivityResult.kt` 讀取它沒有公開的鍵名，升級時在模擬器跑一次 `ActivityResultRequestTest`
+activity = "1.13.1"
+# LeoKit 以 Android 37.2 編譯，它的 AAR 要求使用端的次版本不可以更低
+androidCompileSdkMinor = "2"
+androidxTestCore = "1.7.0"
+appcompat = "1.8.0"
+biometric = "1.4.0"
+blockstore = "16.4.0"
+# 和 LeoKit 建置、測試時使用的版本相同，換 LeoKit 的版本時一起更新
+composeBom = "2026.09.00"
+# 不再維護，但取代它的 AGP test suites 要 AGP 9.5 以上；升級或更換時在本機與 CI 各比對一次
+composeScreenshot = "0.0.1-alpha16"
+datastore = "1.3.0"
+# Compose 的測試工具帶入的舊版在 Android 16 以後找不到系統的輸入服務，所有畫面測試都會失敗
+espresso = "3.7.0"
+# App Check、Analytics、Crashlytics 與 Performance 的版本都由它決定。升級時重新確認 Performance 外掛讀取請求的哪些內容、
+# Crashlytics 只在初始化時同步登記 Android 17 以上的記憶體快照而且預設不上傳，以及建立具名的 FirebaseApp 不會啟動收集紀錄的 SDK (測試只看得出 Crashlytics)，都寫在 `CLAUDE.md` 的「平台能力」；
+# `data_extraction_rules.xml` 排除的 Firebase 檔名也要重新確認
+firebaseBom = "35.3.0"
+# 上傳還原當機紀錄用的 mapping，只在發佈時手動執行
+firebaseCrashlyticsBuildtools = "3.0.8"
+firebasePerfPlugin = "2.0.2"
+leokit = "0.3.0"
+# 使用的 Ktor 要和 shared 的版本目錄相同，兩者一起升級
+lkaikit = "0.1.3"
+lifecycle = "2.11.1"
+navigation3 = "1.2.2"
+# `firebase-appcheck-playintegrity` 使用的版本，只用來判讀它的錯誤代碼
+playIntegrity = "1.4.0"
+uiautomator = "2.4.1"
+
+[libraries]
+androidx-activity-compose = { module = "androidx.activity:activity-compose", version.ref = "activity" }
+androidx-appcompat = { module = "androidx.appcompat:appcompat", version.ref = "appcompat" }
+androidx-biometric = { module = "androidx.biometric:biometric", version.ref = "biometric" }
+androidx-datastore-preferences = { module = "androidx.datastore:datastore-preferences", version.ref = "datastore" }
+androidx-lifecycle-process = { module = "androidx.lifecycle:lifecycle-process", version.ref = "lifecycle" }
+androidx-lifecycle-runtime-compose = { module = "androidx.lifecycle:lifecycle-runtime-compose", version.ref = "lifecycle" }
+androidx-lifecycle-viewmodel-compose = { module = "androidx.lifecycle:lifecycle-viewmodel-compose", version.ref = "lifecycle" }
+androidx-lifecycle-viewmodel-navigation3 = { module = "androidx.lifecycle:lifecycle-viewmodel-navigation3", version.ref = "lifecycle" }
+androidx-navigation3-runtime = { module = "androidx.navigation3:navigation3-runtime", version.ref = "navigation3" }
+androidx-navigation3-ui = { module = "androidx.navigation3:navigation3-ui", version.ref = "navigation3" }
+androidx-test-core = { module = "androidx.test:core", version.ref = "androidxTestCore" }
+androidx-test-espresso-core = { module = "androidx.test.espresso:espresso-core", version.ref = "espresso" }
+androidx-test-uiautomator = { module = "androidx.test.uiautomator:uiautomator", version.ref = "uiautomator" }
+compose-bom = { module = "androidx.compose:compose-bom", version.ref = "composeBom" }
+compose-foundation = { module = "androidx.compose.foundation:foundation" }
+compose-material3 = { module = "androidx.compose.material3:material3" }
+compose-screenshot-api = { module = "com.android.tools.screenshot:screenshot-validation-api", version.ref = "composeScreenshot" }
+compose-ui = { module = "androidx.compose.ui:ui" }
+compose-ui-test-junit4 = { module = "androidx.compose.ui:ui-test-junit4" }
+compose-ui-test-manifest = { module = "androidx.compose.ui:ui-test-manifest" }
+compose-ui-tooling = { module = "androidx.compose.ui:ui-tooling" }
+compose-ui-tooling-preview = { module = "androidx.compose.ui:ui-tooling-preview" }
+firebase-analytics = { module = "com.google.firebase:firebase-analytics" }
+firebase-appcheck-debug = { module = "com.google.firebase:firebase-appcheck-debug" }
+firebase-appcheck-playintegrity = { module = "com.google.firebase:firebase-appcheck-playintegrity" }
+firebase-bom = { module = "com.google.firebase:firebase-bom", version.ref = "firebaseBom" }
+firebase-crashlytics = { module = "com.google.firebase:firebase-crashlytics" }
+firebase-crashlytics-buildtools = { module = "com.google.firebase:firebase-crashlytics-buildtools", version.ref = "firebaseCrashlyticsBuildtools" }
+firebase-perf = { module = "com.google.firebase:firebase-perf" }
+google-blockstore = { module = "com.google.android.gms:play-services-auth-blockstore", version.ref = "blockstore" }
+google-play-integrity = { module = "com.google.android.play:integrity", version.ref = "playIntegrity" }
+leokit = { module = "io.github.leoho0722:leokit", version.ref = "leokit" }
+lkaikit = { module = "io.github.leoho0722:lkaikit", version.ref = "lkaikit" }

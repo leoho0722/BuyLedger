@@ -2,6 +2,9 @@ package com.leoho.buyledger.shared.presentation.customers
 
 import com.leoho.buyledger.shared.coremodel.CustomerTier
 
+/** 強調區塊最多顯示的客戶數 */
+private const val TOP_CUSTOMER_LIMIT = 3
+
 /**
  * 客戶頁的狀態
  *
@@ -23,7 +26,16 @@ public sealed interface CustomersContent {
      *
      * @property customers 依累計消費由高到低排列的客戶，消費相同時依名稱；沒有訂單時是空清單
      */
-    public data class Loaded(val customers: List<CustomerItem>) : CustomersContent
+    public data class Loaded(val customers: List<CustomerItem>) : CustomersContent {
+
+        /** 強調區塊的名額，顯示在標題；客戶比較少時也不變 */
+        public val topCustomerLimit: Int
+            get() = TOP_CUSTOMER_LIMIT
+
+        /** 強調區塊的客戶，依名次排列；不到 [topCustomerLimit] 位時全部列出 */
+        public val topCustomers: List<CustomerItem>
+            get() = customers.take(TOP_CUSTOMER_LIMIT)
+    }
 }
 
 /**

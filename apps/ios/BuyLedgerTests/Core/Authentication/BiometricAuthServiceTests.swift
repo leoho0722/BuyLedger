@@ -97,6 +97,9 @@ struct BiometricAuthServiceTests {
         #expect(result == scenario.expectedKind)
     }
 
+    // spectra-scenario: app-lock / Device supports Face ID
+    // spectra-scenario: app-lock / Device supports Touch ID
+    // spectra-scenario: app-lock / No biometric hardware available
     /// 驗證各生物辨識種類取得各自的解鎖按鈕標題，Face ID、Touch ID 與不可用使用不同的本地化鍵
     ///
     /// - Parameter scenario: 生物辨識種類與預期的標題本地化鍵

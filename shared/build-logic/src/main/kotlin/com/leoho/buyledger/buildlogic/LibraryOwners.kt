@@ -12,8 +12,10 @@ internal object LibraryOwners {
     private val ownerByGroup = mapOf(
         "io.insert-koin" to ":bridge",
         "app.cash.sqldelight" to ":data",
+        "androidx.sqlite" to ":data",
         // SQLDelight 的 iOS 驅動使用的 SQLite 包裝
         "co.touchlab" to ":data",
+        "com.google.crypto.tink" to ":network",
     )
 
     /**

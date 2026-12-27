@@ -47,11 +47,7 @@ public class DatabaseHandle @LedgerAssemblyApi constructor(
      * @return 開啟的結果；已經開啟任何位置的資料庫時是 [OpenDatabaseResult.AlreadyOpen]
      */
     public suspend fun openExisting(location: LedgerStorageLocation): OpenDatabaseResult = exclusively {
-        when {
-            connection != null -> OpenDatabaseResult.AlreadyOpen
-            !SystemFileSystem.exists(Path(location.databasePath)) -> OpenDatabaseResult.Missing
-            else -> openExistingFile(location)
-        }
+        if (connection != null) OpenDatabaseResult.AlreadyOpen else openFile(location)
     }
 
     /**
@@ -69,6 +65,20 @@ public class DatabaseHandle @LedgerAssemblyApi constructor(
         }
     }
 
+    /**
+     * 開啟 [location] 的資料庫，還沒有時建立空的
+     *
+     * @param location 資料庫與照片的位置
+     * @return 之後是否可以讀寫；schema 較新、打不開或建立失敗時為 `false`
+     */
+    @LedgerLifecycleApi
+    public suspend fun openOrCreate(location: LedgerStorageLocation): Boolean = when (openExisting(location)) {
+        OpenDatabaseResult.Opened, OpenDatabaseResult.AlreadyOpen -> true
+        OpenDatabaseResult.Missing, OpenDatabaseResult.ContentLost ->
+            create(location) == CreateDatabaseResult.Created
+        is OpenDatabaseResult.NewerSchema, is OpenDatabaseResult.Unreadable -> false
+    }
+
     /** 等進行中的操作結束後關閉連線；之後的操作都失敗，直到再次開啟 */
     public suspend fun close() {
         exclusively { closeConnection() }
@@ -77,10 +87,11 @@ public class DatabaseHandle @LedgerAssemblyApi constructor(
     /**
      * 關閉連線，再把 [location] 的資料庫目錄改名為 [targetDirectory]；之後要再開啟或建立才能讀寫
      *
-     * [targetDirectory] 已經存在，或原本的目錄不存在時不改名，所以中斷後可以重做
+     * [targetDirectory] 已經存在，或原本的目錄不存在時不改名，所以中斷後可以重做。
+     * 要移開帳本並接著使用空的資料庫時，改用 [moveLedgerAside]
      *
      * @param location 目前的資料庫位置
-     * @param targetDirectory 改名後的目錄路徑
+     * @param targetDirectory 改名後的目錄路徑；上層目錄不存在時會建立
      * @return 改名的結果，不需改名也算成功；檔案系統操作失敗時是 [PersistenceFailure.SaveFailed]
      */
     @LedgerLifecycleApi
@@ -92,11 +103,12 @@ public class DatabaseHandle @LedgerAssemblyApi constructor(
         catchingFailure(PersistenceFailure::SaveFailed) {
             val source = Path(location.databaseDirectory)
             val target = Path(targetDirectory)
+            target.parent?.let(SystemFileSystem::createDirectories)
             if (!SystemFileSystem.exists(target) && SystemFileSystem.exists(source)) {
                 SystemFileSystem.atomicMove(source, target)
             }
-            target.parent?.let(::synchronizeToStorage)
-            Unit
+            // 改名會更動兩邊的上層目錄；兩邊相同時只同步一次
+            setOfNotNull(target.parent, source.parent).forEach(::synchronizeToStorage)
         }
     }
 
@@ -112,23 +124,38 @@ public class DatabaseHandle @LedgerAssemblyApi constructor(
         access(PersistenceFailure::SaveFailed) { it.photos.cleanUp(clock.now()) }
 
     /**
-     * 檢查資料庫檔案有沒有毀損
+     * 檢查資料庫檔案有沒有毀損，並分出檢查沒有完成的情況
      *
-     * @return 檢查的結果；沒有開啟時是 [QuickCheckResult.DATABASE_UNAVAILABLE]，檢查本身執行失敗時是 [QuickCheckResult.DAMAGED]
+     * @return 檢查的結果；沒有開啟時是 [IntegrityCheckResult.DATABASE_UNAVAILABLE]
      */
-    public suspend fun quickCheck(): QuickCheckResult = exclusively {
-        val driver = connection?.driver ?: return@exclusively QuickCheckResult.DATABASE_UNAVAILABLE
-        val report = try {
-            driver.executeQuery(
+    public suspend fun checkIntegrity(): IntegrityCheckResult = exclusively {
+        val driver = connection?.driver ?: return@exclusively IntegrityCheckResult.DATABASE_UNAVAILABLE
+        try {
+            val report = driver.executeQuery(
                 identifier = null,
                 sql = "PRAGMA quick_check(1)",
                 mapper = { cursor -> QueryResult.Value(if (cursor.next().value) cursor.getString(0) else null) },
                 parameters = 0,
             ).value
-        } catch (_: Exception) {
-            null
+            if (report == "ok") IntegrityCheckResult.PASSED else IntegrityCheckResult.DAMAGED
+        } catch (error: Exception) {
+            if (driverFactory.indicatesDamage(error)) {
+                IntegrityCheckResult.DAMAGED
+            } else {
+                IntegrityCheckResult.NOT_COMPLETED
+            }
         }
-        if (report == "ok") QuickCheckResult.PASSED else QuickCheckResult.DAMAGED
+    }
+
+    /**
+     * 檢查資料庫檔案有沒有毀損；檢查沒有完成也算毀損，要分開處理時改用 [checkIntegrity]
+     *
+     * @return 檢查的結果；沒有開啟時是 [QuickCheckResult.DATABASE_UNAVAILABLE]
+     */
+    public suspend fun quickCheck(): QuickCheckResult = when (checkIntegrity()) {
+        IntegrityCheckResult.PASSED -> QuickCheckResult.PASSED
+        IntegrityCheckResult.DAMAGED, IntegrityCheckResult.NOT_COMPLETED -> QuickCheckResult.DAMAGED
+        IntegrityCheckResult.DATABASE_UNAVAILABLE -> QuickCheckResult.DATABASE_UNAVAILABLE
     }
 
     /**
@@ -252,27 +279,66 @@ public class DatabaseHandle @LedgerAssemblyApi constructor(
     /**
      * 依檔案的 schema 版本決定是否開啟，開啟成功後補建照片暫存目錄
      *
-     * @param location 資料庫與照片的位置，資料庫檔案要已經存在
-     * @return 開啟的結果；schema 版本是 0 時是 [OpenDatabaseResult.Missing]
+     * @param location 資料庫與照片的位置
+     * @return 開啟的結果；檔案不存在或 schema 版本是 0 時，是 [OpenDatabaseResult.Missing] 或 [OpenDatabaseResult.ContentLost]
      */
-    private fun openExistingFile(location: LedgerStorageLocation): OpenDatabaseResult {
+    private fun openFile(location: LedgerStorageLocation): OpenDatabaseResult {
         val version = try {
-            driverFactory.readSchemaVersion(location)
+            // SQLite 開啟 0 位元組的檔案時會寫入檔頭，也會刪除 `-wal`，所以只看大小，不開啟它
+            val recordedVersion = if (isAbsentOrEmpty(location)) 0L else driverFactory.readSchemaVersion(location)
+            if (recordedVersion == 0L) return withoutSchema(location)
+            recordedVersion
         } catch (error: Exception) {
-            return OpenDatabaseResult.Unreadable(error)
+            return makeUnreadable(error)
         }
         return when {
-            version == 0L -> OpenDatabaseResult.Missing
             version > LedgerDatabase.Schema.version -> OpenDatabaseResult.NewerSchema(version)
             else -> connect(location).fold(
                 onSuccess = {
                     createStagingDirectory(location)
                     OpenDatabaseResult.Opened
                 },
-                onFailure = { OpenDatabaseResult.Unreadable(it) },
+                onFailure = ::makeUnreadable,
             )
         }
     }
+
+    /**
+     * 判斷檔案不存在或沒有 schema，是還沒有建立完，還是原本的內容不見了
+     *
+     * 建立時先寫入檔頭才使用 `-wal`，schema 與版本在同一個交易寫入，照片在那之後才會有；
+     * 所以還沒有建立完時，檔案不存在或是 0 位元組而且沒有 `-wal`，或有檔頭但沒有 schema，都沒有照片
+     *
+     * @param location 資料庫與照片的位置，資料庫檔案不存在或沒有 schema
+     * @return [OpenDatabaseResult.ContentLost] 或 [OpenDatabaseResult.Missing]
+     * @throws kotlinx.io.IOException 讀不到照片目錄時
+     */
+    private fun withoutSchema(location: LedgerStorageLocation): OpenDatabaseResult {
+        val logSize = SystemFileSystem.metadataOrNull(Path("${location.databasePath}-wal"))?.size ?: 0
+        val hasUnreadLog = isAbsentOrEmpty(location) && logSize > 0
+        val hasContent = hasUnreadLog || PhotoDirectory(location.photosDirectory).hasPhotos()
+        return if (hasContent) OpenDatabaseResult.ContentLost else OpenDatabaseResult.Missing
+    }
+
+    /**
+     * 資料庫檔案是不是沒有任何內容
+     *
+     * @param location 資料庫與照片的位置
+     * @return 檔案不存在，或是 0 位元組時為 `true`
+     */
+    private fun isAbsentOrEmpty(location: LedgerStorageLocation): Boolean =
+        (SystemFileSystem.metadataOrNull(Path(location.databasePath))?.size ?: 0L) == 0L
+
+    /**
+     * 既有的檔案沒有開啟，原因由平台的驅動判斷
+     *
+     * @param error 開啟或讀取時丟出的例外
+     * @return 帶有原因的結果
+     */
+    private fun makeUnreadable(error: Throwable): OpenDatabaseResult = OpenDatabaseResult.Unreadable(
+        reason = if (driverFactory.indicatesDamage(error)) UnreadableReason.DAMAGED else UnreadableReason.NOT_OPENED,
+        cause = error,
+    )
 
     /**
      * 判斷 [location] 是否已有不可以更動的資料庫

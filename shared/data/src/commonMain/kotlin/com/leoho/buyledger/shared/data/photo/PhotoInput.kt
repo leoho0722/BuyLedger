@@ -1,10 +1,12 @@
 package com.leoho.buyledger.shared.data.photo
 
+import com.leoho.buyledger.shared.coremodel.PhotoRef
+
 /** 寫入訂單時的一張照片 */
 public sealed interface PhotoInput {
 
     /**
-     * 沿用已保存的照片
+     * 沿用已保存的照片；有訂單引用它時檔案不必存在，遺失的照片才不會讓整筆訂單存不了
      *
      * @property sha256 照片的雜湊
      */
@@ -22,7 +24,15 @@ public sealed interface PhotoInput {
 }
 
 /**
- * 讀出的一張照片
+ * 訂單的一張照片，不論檔案在不在都會列出
+ *
+ * @property photo 紀錄的雜湊與大小
+ * @property path 照片檔的路徑；檔案不在或大小和紀錄不符時為 `null`
+ */
+public data class OrderPhotoFile(val photo: PhotoRef, val path: String?)
+
+/**
+ * 讀出的一張照片，檔案確定存在
  *
  * @property sha256 照片的雜湊
  * @property byteCount 照片的大小

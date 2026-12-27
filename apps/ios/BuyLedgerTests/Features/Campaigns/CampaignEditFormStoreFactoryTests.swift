@@ -26,7 +26,8 @@ struct CampaignEditFormStoreFactoryTests {
     func send_輸入名稱後捨棄_先詢問再要求關閉() async throws {
         try await SharedLedgerTestSupport.withLedger { @MainActor environment in
             // Given
-            let handle = CampaignEditFormStoreFactory.live(environment: environment).make(nil)
+            let handle = CampaignEditFormStoreFactory.live(environment: environment)
+                .make(makeRequest())
             let initial = handle.host.viewState
             handle.host.focusedField = .name
 
@@ -60,7 +61,8 @@ struct CampaignEditFormStoreFactoryTests {
     func send_沒有修改就關閉_直接要求關閉() async throws {
         try await SharedLedgerTestSupport.withLedger { @MainActor environment in
             // Given
-            let handle = CampaignEditFormStoreFactory.live(environment: environment).make(nil)
+            let handle = CampaignEditFormStoreFactory.live(environment: environment)
+                .make(makeRequest())
 
             // When
             handle.host.send(Intent.CloseRequested.shared)
@@ -80,7 +82,8 @@ struct CampaignEditFormStoreFactoryTests {
     func send_儲存新的開團_寫入後交出已儲存() async throws {
         try await SharedLedgerTestSupport.withLedger { @MainActor environment in
             // Given
-            let handle = CampaignEditFormStoreFactory.live(environment: environment).make(nil)
+            let handle = CampaignEditFormStoreFactory.live(environment: environment)
+                .make(makeRequest())
             handle.host.send(Intent.NameChanged(name: "四月韓國團"))
             handle.host.focusedField = .name
 
@@ -102,16 +105,18 @@ struct CampaignEditFormStoreFactoryTests {
         }
     }
 
-    /// 驗證開團在編輯途中被別處修改時說明原因並停用儲存，載入最新內容後可以再儲存，改名與提醒依序交出
+    /// 驗證開團在編輯途中被別處修改時說明原因並停用儲存，載入最新內容後可以再儲存，交出改名並建立提醒
     ///
     /// - Throws: 建立資料庫、讀寫開團或關閉資料庫失敗時丟出錯誤
-    @Test("別處修改後載入最新內容，再儲存時依序交出改名與提醒")
-    func send_別處修改後重新載入_再儲存時交出改名與提醒() async throws {
+    @Test("別處修改後載入最新內容，再儲存時交出改名並建立提醒")
+    func send_別處修改後重新載入_再儲存時交出改名並建立提醒() async throws {
         try await SharedLedgerTestSupport.withLedger { @MainActor environment in
             // Given
             let access = SharedCampaignTestAccess(environment: environment)
             try await access.putCampaign(.fixture(id: "C1", name: "三月日本團"))
-            let handle = CampaignEditFormStoreFactory.live(environment: environment).make("C1")
+            let handle = CampaignEditFormStoreFactory.live(environment: environment).make(
+                makeRequest(campaignID: "C1")
+            )
             let initialPhase = handle.host.viewState.phase
             await handle.host.waitUntil { $0.phase == .ready }
             try await access.putCampaign(.fixture(id: "C1", name: "三月日本團", notes: "別處的備註"))
@@ -129,6 +134,16 @@ struct CampaignEditFormStoreFactoryTests {
             handle.host.send(Intent.ReminderTimeChanged(epochMillis: 1_777_420_800_000))
             handle.host.send(Intent.SaveTapped.shared)
             let outputs = await handle.host.waitForOutputs()
+            let detail = CampaignDetailStoreFactory.live(environment: environment).make(
+                CampaignDetailStoreFactory.Request(
+                    windowID: "window",
+                    campaignID: "C1",
+                    isShowingUnpaidOnly: false
+                )
+            )
+            await detail.host.waitUntil {
+                reminderTimestamp(in: $0) == Date(timeIntervalSince1970: 1_777_420_800)
+            }
 
             // Then
             let campaigns = try await access.fetchCampaigns()
@@ -143,21 +158,13 @@ struct CampaignEditFormStoreFactoryTests {
             #expect(
                 outputs == [
                     .campaignRenamed(previousName: "三月日本團", name: "四月韓國團"),
-                    .reminderRequested(
-                        .saved(
-                            campaignID: "C1",
-                            campaignName: "四月韓國團",
-                            previousName: "三月日本團",
-                            wantsReminder: true,
-                            reminderEpochMillis: 1_777_420_800_000
-                        )
-                    ),
                     .saved,
                 ]
             )
             #expect(campaigns.map(\.name) == ["四月韓國團"])
             #expect(campaigns.map(\.notes) == ["別處的備註"])
             #expect(handle.close().isEmpty)
+            #expect(detail.close().isEmpty)
         }
     }
 
@@ -171,7 +178,8 @@ struct CampaignEditFormStoreFactoryTests {
             // Given
             let access = SharedCampaignTestAccess(environment: environment)
             try await access.putCampaign(.fixture(id: "C1", name: "四月韓國團"))
-            let handle = CampaignEditFormStoreFactory.live(environment: environment).make(nil)
+            let handle = CampaignEditFormStoreFactory.live(environment: environment)
+                .make(makeRequest())
             handle.host.send(Intent.NameChanged(name: "四月韓國團"))
 
             // When
@@ -193,7 +201,7 @@ struct CampaignEditFormStoreFactoryTests {
     @Test("Preview 的 handle 顯示固定內容")
     func previewValue_固定資料_送出意圖沒有輸出() {
         // Given
-        let handle = CampaignEditFormStoreFactory.previewValue.make(nil)
+        let handle = CampaignEditFormStoreFactory.previewValue.make(makeRequest())
 
         // When
         handle.host.send(Intent.CloseRequested.shared)
@@ -210,4 +218,28 @@ private extension CampaignEditFormStoreFactoryTests {
 
     /// 送給共用 Store 的意圖
     typealias Intent = SharedPresentation.campaigns.CampaignEditFormIntent
+}
+
+// MARK: - Private Method
+
+private extension CampaignEditFormStoreFactoryTests {
+
+    /// 建立表單的要求，視窗固定
+    ///
+    /// - Parameter campaignID: 要編輯的開團識別值；新增時為 `nil`
+    /// - Returns: 建立 Store 時決定的內容
+    func makeRequest(campaignID: Campaign.ID? = nil) -> CampaignEditFormStoreFactory.Request {
+        CampaignEditFormStoreFactory.Request(windowID: "window", campaignID: campaignID)
+    }
+
+    /// 詳情顯示的提醒時間
+    ///
+    /// - Parameter viewState: 詳情的畫面值
+    /// - Returns: 提醒的時間；還沒讀到開團或沒有提醒時為 `nil`
+    func reminderTimestamp(in viewState: CampaignDetailViewState) -> Date? {
+        guard case .loaded(let content) = viewState.content else {
+            return nil
+        }
+        return content.reminderTimestamp
+    }
 }

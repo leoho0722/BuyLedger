@@ -72,13 +72,6 @@ public sealed interface CampaignListIntent {
 
     /** 使用者在權限被拒的說明上選擇前往系統設定 */
     public data object OpenSettingsTapped : CampaignListIntent
-
-    /**
-     * 表單或詳情要求處理行事曆提醒
-     *
-     * @property request 提醒要求
-     */
-    public data class ReminderRequested(val request: CampaignReminderRequest) : CampaignListIntent
 }
 
 /** 開始訂閱帳本與環境事件，Store 建立後立刻送出一次 */
@@ -135,8 +128,8 @@ internal data class CampaignRemovalFinished(val campaignId: String, val name: St
 internal data class CampaignRemovalFailed(val campaignId: String) : CampaignListIntent
 
 /**
- * 一個提醒要求處理完
+ * 行事曆提醒處理完，有要告知使用者的事
  *
- * @property notice 要告知使用者的事；沒有時為 `null`
+ * @property notice 要告知使用者的事
  */
-internal data class ReminderFinished(val notice: CampaignNotice?) : CampaignListIntent
+internal data class ReminderNoticeReceived(val notice: CampaignNotice) : CampaignListIntent

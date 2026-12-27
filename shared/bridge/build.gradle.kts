@@ -56,6 +56,14 @@ kotlin {
             implementation(libs.koin.core)
             implementation(libs.kotlinx.coroutines.core)
         }
+        androidMain.dependencies {
+            // Android App 經入口直接使用這些模組的型別；只在 androidMain 用 `api`，Swift 介面不受影響
+            api(projects.capabilities)
+            api(projects.coreModel)
+            api(projects.data)
+            api(projects.network)
+            api(projects.presentation)
+        }
         iosMain.dependencies {
             implementation(projects.migration)
         }
@@ -64,6 +72,7 @@ kotlin {
         }
         getByName("androidHostTest").dependencies {
             implementation(libs.koin.test)
+            implementation(libs.ktor.client.mock)
         }
     }
 }

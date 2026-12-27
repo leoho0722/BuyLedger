@@ -11,7 +11,7 @@ import com.leoho.buyledger.shared.data.LedgerQuerySource
 import com.leoho.buyledger.shared.data.LookupCatalogReadResult
 import com.leoho.buyledger.shared.data.LookupEdits
 import com.leoho.buyledger.shared.data.OrderEdits
-import com.leoho.buyledger.shared.data.photo.StagedPhotoPresence
+import com.leoho.buyledger.shared.data.photo.StagedPhotos
 import com.leoho.buyledger.shared.presentation.Store
 import com.leoho.buyledger.shared.presentation.StoreRuntime
 import kotlin.time.Clock
@@ -29,7 +29,7 @@ import kotlin.time.Clock
  * @param currencyCatalog 快取的幣別清單
  * @param preferences 新訂單的預設幣別
  * @param calendarSource 判斷開團結單日的曆法
- * @param stagedPhotos 草稿的暫存照片是否還在
+ * @param stagedPhotos 查詢與刪除照片的暫存檔
  * @param clock 現在時間
  * @param idGenerator 訂單與商品的編號
  * @param nameCollator 名稱的排序規則
@@ -46,7 +46,7 @@ public fun makeOrderEditStore(
     currencyCatalog: CurrencyCatalogProvider,
     preferences: PreferencesRepository,
     calendarSource: LedgerCalendarSource,
-    stagedPhotos: StagedPhotoPresence,
+    stagedPhotos: StagedPhotos,
     clock: Clock,
     idGenerator: IdGenerator,
     nameCollator: NameCollator,

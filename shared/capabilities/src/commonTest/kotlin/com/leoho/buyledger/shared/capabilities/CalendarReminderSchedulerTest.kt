@@ -16,8 +16,8 @@ class CalendarReminderSchedulerTest {
 
         // When
         val access = scheduler.requestAccessOrDenied()
-        val creation = scheduler.addReminderOrFailure(CalendarReminder("日本連線", 0, 540))
-        val isRemoved = scheduler.removeReminderOrFailure("event-1")
+        val creation = scheduler.addReminderOrFailure(CalendarReminder("C1", "日本連線", 0, 540))
+        val isRemoved = scheduler.removeReminderOrFailure("C1", "event-1")
 
         // Then
         assertEquals(CalendarAccess.DENIED, access)
@@ -53,9 +53,10 @@ class CalendarReminderSchedulerTest {
         /**
          * 丟出錯誤
          *
+         * @param campaignId 沒有使用
          * @param eventIdentifier 沒有使用
          * @return 不會返回
          */
-        override suspend fun removeReminder(eventIdentifier: String): Boolean = error("platform")
+        override suspend fun removeReminder(campaignId: String, eventIdentifier: String): Boolean = error("platform")
     }
 }

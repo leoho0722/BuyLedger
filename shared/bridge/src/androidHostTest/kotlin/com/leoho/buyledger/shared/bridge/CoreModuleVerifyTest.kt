@@ -6,7 +6,9 @@ import com.leoho.buyledger.shared.capabilities.AiModelSelection
 import com.leoho.buyledger.shared.capabilities.AppEnvironmentEventBus
 import com.leoho.buyledger.shared.capabilities.AppEnvironmentEvents
 import com.leoho.buyledger.shared.capabilities.BackendAiService
+import com.leoho.buyledger.shared.capabilities.CalendarReminderScheduler
 import com.leoho.buyledger.shared.capabilities.IssuedAiCredentialSource
+import com.leoho.buyledger.shared.capabilities.LedgerCalendarSource
 import com.leoho.buyledger.shared.capabilities.PreferenceStorage
 import com.leoho.buyledger.shared.capabilities.PreferencesRepository
 import com.leoho.buyledger.shared.capabilities.SecureCredentialStorage
@@ -24,7 +26,8 @@ import com.leoho.buyledger.shared.data.LookupEdits
 import com.leoho.buyledger.shared.data.LookupRepository
 import com.leoho.buyledger.shared.data.OrderEdits
 import com.leoho.buyledger.shared.data.OrderRepository
-import com.leoho.buyledger.shared.data.photo.StagedPhotoPresence
+import com.leoho.buyledger.shared.data.photo.StagedPhotos
+import com.leoho.buyledger.shared.presentation.StoreRuntime
 import com.leoho.buyledger.shared.presentation.campaigns.CampaignAutoCloseSchedule
 import com.leoho.buyledger.shared.presentation.campaigns.CampaignReminderQueue
 import kotlin.test.Test
@@ -57,7 +60,7 @@ class CoreModuleVerifyTest {
 
         // When / Then
         module.verify(
-            // `DriverFactory`、`NameCollator` 與平台能力由各平台的模組註冊，執行緒與每種查詢的來源由定義直接傳入，
+            // `DriverFactory`、`NameCollator`、`StoreRuntime` 與平台能力由各平台的模組註冊，執行緒與每種查詢的來源由定義直接傳入，
             // 都不在共用模組的註冊裡
             injections = injectedParameters(
                 definition<DatabaseHandle>(DriverFactory::class, CoroutineDispatcher::class),
@@ -69,6 +72,11 @@ class CoreModuleVerifyTest {
                 definition<AiCredentialResolver>(SecureCredentialStorage::class),
                 definition<AiModelMenuRepository>(BackendAiService::class, PreferenceStorage::class),
                 definition<AiModelSelection>(Boolean::class),
+                definition<CampaignReminderQueue>(
+                    StoreRuntime::class,
+                    CalendarReminderScheduler::class,
+                    LedgerCalendarSource::class,
+                ),
             ),
         )
     }
@@ -86,7 +94,7 @@ class CoreModuleVerifyTest {
      * @property campaignEdits 畫面使用的開團寫入
      * @property lookupEdits 畫面使用的主檔寫入
      * @property orderEdits 畫面使用的訂單寫入
-     * @property stagedPhotoPresence 查詢暫存照片還在不在
+     * @property stagedPhotos 查詢與刪除暫存照片
      * @property ledgerQueries 帳本每一種查詢的來源
      * @property ledgerQueryLoader 帳本查詢讀取一次的方式
      * @property preferencesRepository 偏好設定目前的值
@@ -95,7 +103,7 @@ class CoreModuleVerifyTest {
      * @property modelMenus 後端提供的 AI 模型選單
      * @property modelSelection 決定 AI 摘要使用哪一個模型
      * @property autoCloseSchedule 自動停止收單最後一次評估的日期
-     * @property reminderQueue 行事曆提醒的排隊
+     * @property reminderQueue 行事曆提醒
      */
     @Suppress("unused")
     private class ExposedTypes(
@@ -109,7 +117,7 @@ class CoreModuleVerifyTest {
         val campaignEdits: CampaignEdits,
         val lookupEdits: LookupEdits,
         val orderEdits: OrderEdits,
-        val stagedPhotoPresence: StagedPhotoPresence,
+        val stagedPhotos: StagedPhotos,
         val ledgerQueries: LedgerQueries,
         val ledgerQueryLoader: LedgerQueryLoader,
         val preferencesRepository: PreferencesRepository,

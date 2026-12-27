@@ -66,7 +66,7 @@ extension PlatformBindingsAssembly {
 
     /// 建立幣別清單能力
     ///
-    /// - Returns: 包住 `currencyMetadataService` 的實作
+    /// - Returns: 使用 `currencyMetadata` 目前的服務的實作
     func makeCurrencyCatalogProvider() -> SharedCurrencyCatalogProvider {
         let currencyMetadata = currencyMetadata
         return SharedCurrencyCatalogProvider(makeService: { currencyMetadata.current() })

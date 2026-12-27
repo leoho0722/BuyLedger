@@ -90,7 +90,7 @@ public class LedgerSeeder(
      */
     private suspend fun prepareDatabase(): SeedResult.Failed? = when (val opened = handle.openExisting(location)) {
         OpenDatabaseResult.Opened, OpenDatabaseResult.AlreadyOpen -> null
-        OpenDatabaseResult.Missing -> when (val created = handle.create(location)) {
+        OpenDatabaseResult.Missing, OpenDatabaseResult.ContentLost -> when (val created = handle.create(location)) {
             CreateDatabaseResult.Created, CreateDatabaseResult.AlreadyOpen -> null
             CreateDatabaseResult.AlreadyExists -> SeedResult.Failed("資料庫讀不出來")
             is CreateDatabaseResult.Failed -> SeedResult.Failed("建立資料庫失敗：${created.cause}")

@@ -19,7 +19,7 @@ public data class LedgerStorageLocation(
         get() = Path(photosDirectory, STAGING_DIRECTORY_NAME).toString()
 
     /** 資料庫檔案的路徑，在 [databaseDirectory] 底下 */
-    internal val databasePath: String
+    val databasePath: String
         get() = "$databaseDirectory/$DATABASE_NAME"
 
     /** 資料庫與照片暫存目錄的固定名稱 */

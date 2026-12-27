@@ -114,14 +114,21 @@ extension AppNavigator {
         file: StaticString = #filePath,
         line: UInt = #line
     ) throws(UITestError) {
-        let matchingTabs = app.descendants(matching: .any)
-            .matching(identifier: BLAccessibilityID.Root.tab(tab.identifierKey))
-            .allElementsBoundByIndex
-        let isTabSelected = matchingTabs.contains { $0.isSelected && $0.isHittableOnScreen }
-        if isTabSelected {
+        if isTabSelected(tab) {
             return
         }
         try tapRootTab(tab, file: file, line: line)
+    }
+
+    /// 指定根分頁是否在前景且為選取狀態
+    ///
+    /// - Parameter tab: 要查詢的根分頁
+    /// - Returns: 任一個帶有該分頁 identifier 的元素可互動且已選取時為 `true`
+    func isTabSelected(_ tab: Tab) -> Bool {
+        app.descendants(matching: .any)
+            .matching(identifier: BLAccessibilityID.Root.tab(tab.identifierKey))
+            .allElementsBoundByIndex
+            .contains { $0.isSelected && $0.isHittableOnScreen }
     }
 
     /// 讀取目前根導覽的原生呈現模式

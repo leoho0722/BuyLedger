@@ -4,6 +4,7 @@ import com.leoho.buyledger.shared.coremodel.LedgerOrder
 import com.leoho.buyledger.shared.coremodel.OrderStatus
 import com.leoho.buyledger.shared.coremodel.PaymentReceiptStatus
 import com.leoho.buyledger.shared.coremodel.PhotoRef
+import com.leoho.buyledger.shared.data.photo.OrderPhotoFile
 import com.leoho.buyledger.shared.data.photo.PhotoFile
 import com.leoho.buyledger.shared.data.photo.PhotoFiles
 import com.leoho.buyledger.shared.data.photo.PhotoInput
@@ -32,12 +33,24 @@ public class OrderRepository @LedgerAssemblyApi constructor(
         handle.read { OrderRecords(it).fetchAll() }
 
     /**
-     * 讀取一筆訂單的照片檔
+     * 讀取一筆訂單的照片清單，並標出檔案遺失的照片
      *
      * @param orderId 訂單編號
-     * @return 照片依原本的順序，沒有這筆訂單時是空清單；有任何一張檔案不在或大小不符時失敗
+     * @return 全部照片，依原本的順序，不省略遺失的照片；沒有這筆訂單時是空清單
      */
-    public suspend fun fetchOrderPhotos(orderId: String): PersistenceResult<List<PhotoFile>> =
+    public suspend fun fetchOrderPhotos(orderId: String): PersistenceResult<List<OrderPhotoFile>> =
+        handle.readPhotos { database, photoFiles ->
+            OrderRecords(database).fetchPhotos(orderId).map(photoFiles::marked)
+        }
+
+    /**
+     * 讀取一筆訂單的照片檔，每一張都要讀得到；要列出遺失的照片時改用 [fetchOrderPhotos]
+     *
+     * @param orderId 訂單編號
+     * @return 照片檔，依原本的順序，沒有這筆訂單時是空清單；有任何一張檔案不在或大小不符時，
+     *     失敗原因是第一張的 [PersistenceFailure.PhotoCorruption]
+     */
+    public suspend fun fetchPhotoFiles(orderId: String): PersistenceResult<List<PhotoFile>> =
         handle.readPhotos { database, photoFiles ->
             photoFiles.files(orderId, OrderRecords(database).fetchPhotos(orderId))
         }

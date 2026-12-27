@@ -194,32 +194,30 @@ extension BLUITestSeedOrders {
         ]
     }
 
+    /// 產生 `mergePhotos` 的 2 筆可合併訂單，各帶 3 張內容不同的照片，合計超過張數上限
+    ///
+    /// - Parameter referenceDate: 推導日期的基準時間點
+    /// - Returns: 帶照片的可合併訂單種子
+    func makeMergePhotoOrders(referenceDate: Date) -> [LedgerOrder] {
+        let photoCount = 3
+        return makeMergeCandidateOrders(referenceDate: referenceDate)
+            .prefix(2)
+            .enumerated()
+            .map { position, order in
+                order.rebuilt(
+                    photos: (0..<photoCount).map {
+                        makePhoto(index: position * photoCount + $0)
+                    }
+                )
+            }
+    }
+
     /// 產生 `photos` 的訂單：帶 5 張照片 (達張數上限) 的單筆訂單
     ///
     /// - Parameter referenceDate: 推導日期的基準時間點
     /// - Returns: 帶照片的訂單種子
     func makePhotoOrders(referenceDate: Date) -> [LedgerOrder] {
-        let photos = (0..<LedgerOrder.maxPhotoCount).map { index in
-            // 1×1 灰階 JPEG，作為每張照片的位元資料基底
-            let minimalJPEGBase64 = """
-                    /9j/2wBDAFA3PEY8MlBGQUZaVVBfeMiCeG5uePWvuZHI////////////////////\
-                    ////////////////////////////////wAALCAABAAEBAREA/8QAFAABAAAAAAAA\
-                    AAAAAAAAAAAAA//EABQQAQAAAAAAAAAAAAAAAAAAAAD/2gAIAQEAAD8Ad//Z
-                    """
-            guard let base = Data(base64Encoded: minimalJPEGBase64), base.count > 2 else {
-                print("[BuyLedger][UITest] 內建 JPEG base64 解碼失敗，第 \(index) 張照片改寫入空資料")
-
-                return Data()
-            }
-
-            var data = Data(base.prefix(2))
-            data.append(contentsOf: [0xFF, 0xFE, 0x00, 0x03, UInt8(index & 0xFF)])
-            data.append(Data(base.dropFirst(2)))
-
-            return data
-        }
-
-        return [
+        [
             orderValues.makeOrder(
                 id: "UITEST-PHT-001",
                 customer: orderValues.makeCustomer("Joyce 黃", "JH", tier: .vip),
@@ -236,9 +234,37 @@ extension BLUITestSeedOrders {
                 itemCost: 13_700,
                 categories: ["精品"],
                 chargedAmount: 18_500,
-                photos: photos
+                photos: (0..<LedgerOrder.maxPhotoCount).map(makePhoto(index:))
             ),
         ]
+    }
+}
+
+// MARK: - Private Method
+
+private extension BLUITestSeedOrders {
+
+    /// 產生一張照片，每個序號的內容都不同
+    ///
+    /// - Parameter index: 照片的序號
+    /// - Returns: 1×1 灰階 JPEG，註解區段帶有序號；內建的資料解碼失敗時為空資料
+    func makePhoto(index: Int) -> Data {
+        let minimalJPEGBase64 = """
+                /9j/2wBDAFA3PEY8MlBGQUZaVVBfeMiCeG5uePWvuZHI////////////////////\
+                ////////////////////////////////wAALCAABAAEBAREA/8QAFAABAAAAAAAA\
+                AAAAAAAAAAAAA//EABQQAQAAAAAAAAAAAAAAAAAAAAD/2gAIAQEAAD8Ad//Z
+                """
+        guard let base = Data(base64Encoded: minimalJPEGBase64), base.count > 2 else {
+            print("[BuyLedger][UITest] 內建 JPEG base64 解碼失敗，第 \(index) 張照片改寫入空資料")
+
+            return Data()
+        }
+
+        var data = Data(base.prefix(2))
+        data.append(contentsOf: [0xFF, 0xFE, 0x00, 0x03, UInt8(index & 0xFF)])
+        data.append(Data(base.dropFirst(2)))
+
+        return data
     }
 }
 

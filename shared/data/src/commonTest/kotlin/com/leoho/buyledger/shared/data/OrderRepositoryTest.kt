@@ -10,6 +10,7 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertIs
+import kotlin.test.assertNotNull
 import kotlin.test.assertTrue
 import kotlin.time.Clock
 import kotlinx.coroutines.CompletableDeferred
@@ -100,7 +101,7 @@ class OrderRepositoryTest {
         // Given
         handle.create(ledger.location)
         repository.createOrder(OrderInput(makeOrder("A1"), listOf(stage("1", photoA)))).valueOrFail()
-        val storedPath = repository.fetchOrderPhotos("A1").valueOrFail().single().path
+        val storedPath = repository.fetchPhotoFiles("A1").valueOrFail().single().path
 
         // When
         val edited = OrderInput(makeOrder("A1").copy(notes = "new"), listOf(PhotoInput.Staged(storedPath)))
@@ -144,7 +145,7 @@ class OrderRepositoryTest {
         handle.create(ledger.location)
         val order = makeOrder("A1")
         repository.createOrder(OrderInput(order, listOf(stage("1", photoA), stage("2", photoB)))).valueOrFail()
-        repository.fetchOrderPhotos("A1").valueOrFail().forEach { SystemFileSystem.delete(Path(it.path)) }
+        repository.fetchPhotoFiles("A1").valueOrFail().forEach { SystemFileSystem.delete(Path(it.path)) }
 
         // When
         val orders = repository.fetchOrders().valueOrFail()
@@ -242,7 +243,7 @@ class OrderRepositoryTest {
         // Then
         assertEquals(
             listOf(photoA.decodeToString(), photoB.decodeToString()),
-            stored.map { readFile(it.path).decodeToString() },
+            stored.map { readFile(assertNotNull(it.path)).decodeToString() },
         )
         reopened.close()
     }
@@ -267,5 +268,5 @@ class OrderRepositoryTest {
      * @return 照片的雜湊，依訂單中照片的順序
      */
     private suspend fun photoHashes(orderId: String): List<String> =
-        repository.fetchOrderPhotos(orderId).valueOrFail().map { sha256(readFile(it.path)) }
+        repository.fetchPhotoFiles(orderId).valueOrFail().map { sha256(readFile(it.path)) }
 }

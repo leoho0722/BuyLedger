@@ -71,6 +71,26 @@ struct CampaignsCoordinatorTests {
         #expect(stores.campaignEditForm.requests.isEmpty)
     }
 
+    /// 驗證清單、詳情與表單都帶入所在視窗的識別值，另一個視窗的識別值不同
+    @Test("清單、詳情與表單帶入同一個視窗的識別值")
+    func open_兩個視窗_各自帶入所在視窗的識別值() {
+        // Given
+        let coordinator = makeCoordinator()
+        let otherCoordinator = makeCoordinator()
+
+        // When
+        coordinator.showDetail(of: "C1")
+        coordinator.showForm(for: nil)
+
+        // Then
+        #expect(coordinator.windowID != otherCoordinator.windowID)
+        #expect(
+            stores.campaignList.requests == [coordinator.windowID, otherCoordinator.windowID]
+        )
+        #expect(stores.campaignDetail.requests.map(\.windowID) == [coordinator.windowID])
+        #expect(stores.campaignEditForm.requests.map(\.windowID) == [coordinator.windowID])
+    }
+
     // spectra-scenario: campaign-management / Unpaid-only filter persists across leaving and re-entering detail
     /// 驗證「只看未收款」在返回清單、換另一個開團與重新建立 Store 之後都沿用
     @Test("只看未收款在之後開啟的詳情沿用")
@@ -90,13 +110,9 @@ struct CampaignsCoordinatorTests {
         coordinator.showDetail(of: "C1")
 
         // Then
-        #expect(
-            stores.campaignDetail.requests == [
-                CampaignDetailStoreFactory.Request(campaignID: "C1", isShowingUnpaidOnly: false),
-                CampaignDetailStoreFactory.Request(campaignID: "C2", isShowingUnpaidOnly: true),
-                CampaignDetailStoreFactory.Request(campaignID: "C1", isShowingUnpaidOnly: true),
-            ]
-        )
+        let requests = stores.campaignDetail.requests
+        #expect(requests.map(\.campaignID) == ["C1", "C2", "C1"])
+        #expect(requests.map(\.isShowingUnpaidOnly) == [false, true, true])
     }
 
     /// 驗證在清單選取開團時送給清單的 Store，由它的輸出決定前往哪裡
@@ -190,15 +206,13 @@ struct CampaignsCoordinatorTests {
         #expect(stores.campaignDetail.closeCounts == [1, 1])
     }
 
-    /// 驗證資料不能使用時關閉清單、詳情與表單各一次，還沒處理的提醒要求先交給清單
+    /// 驗證資料不能使用時關閉清單、詳情與表單各一次
     @Test("資料不能使用時關閉所有 Store")
-    func close_有詳情與表單_全部關閉() throws {
+    func close_有詳情與表單_全部關閉() {
         // Given
         let coordinator = makeCoordinator()
         coordinator.showDetail(of: "C1")
         coordinator.showForm(for: "C1")
-        let form = try #require(stores.campaignEditForm.stores.first)
-        form.emit(.reminderRequested(.removalFailed(campaignID: "C1")), .saved)
 
         // When
         coordinator.close()
@@ -211,14 +225,6 @@ struct CampaignsCoordinatorTests {
         #expect(stores.campaignList.closeCounts == [1])
         #expect(stores.campaignDetail.closeCounts == [1])
         #expect(stores.campaignEditForm.closeCounts == [1])
-        #expect(
-            stores.campaignList.stores[0].hasReceived([
-                CampaignListIntent.ReminderRequested(
-                    request: CampaignReminderRequest.removalFailed(campaignID: "C1")
-                        .sharedReminderRequest
-                ),
-            ])
-        )
     }
 
     /// 驗證已經有清單時不重新建立

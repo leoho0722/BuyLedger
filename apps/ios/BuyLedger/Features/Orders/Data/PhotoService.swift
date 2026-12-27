@@ -8,7 +8,9 @@
 import PhotosUI
 import SwiftUI
 
-/// 從 `PhotosPicker` 選取的項目匯入照片，以及刪除不會存檔的暫存檔
+/// 從 `PhotosPicker` 選取的項目匯入照片
+///
+/// 交給訂單表單之後的暫存檔由表單的共用 Store 刪除，這裡只刪除沒有交出去的
 struct PhotoService: Sendable {
 
     // MARK: - Properties
@@ -19,7 +21,7 @@ struct PhotoService: Sendable {
     /// - Returns: 寫好的暫存檔與失敗張數
     let importPhotos: ImportPhotos
 
-    /// 刪除不會存檔的暫存檔
+    /// 刪除匯入完成時表單已經關閉、沒有交出去的暫存檔
     ///
     /// - Parameter paths: 暫存檔的完整路徑
     let discardStagedPhotos: DiscardStagedPhotos

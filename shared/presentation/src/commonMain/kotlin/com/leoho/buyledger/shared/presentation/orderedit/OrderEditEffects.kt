@@ -7,6 +7,7 @@ import com.leoho.buyledger.shared.coremodel.Campaign
 import com.leoho.buyledger.shared.coremodel.IdGenerator
 import com.leoho.buyledger.shared.coremodel.LedgerOrder
 import com.leoho.buyledger.shared.coremodel.NameCollator
+import com.leoho.buyledger.shared.coremodel.OrderStatus
 import com.leoho.buyledger.shared.data.LedgerQuerySource
 import com.leoho.buyledger.shared.data.LookupCatalogKind
 import com.leoho.buyledger.shared.data.LookupCatalogReadResult
@@ -15,7 +16,7 @@ import com.leoho.buyledger.shared.data.OrderEdits
 import com.leoho.buyledger.shared.data.OrderSnapshot
 import com.leoho.buyledger.shared.data.PersistenceFailure
 import com.leoho.buyledger.shared.data.PersistenceResult
-import com.leoho.buyledger.shared.data.photo.StagedPhotoPresence
+import com.leoho.buyledger.shared.data.photo.StagedPhotos
 import com.leoho.buyledger.shared.domain.canMergeInto
 import com.leoho.buyledger.shared.domain.merged
 import com.leoho.buyledger.shared.domain.paymentMethodFlags
@@ -68,6 +69,9 @@ internal enum class OrderEditEffectKey : EffectKey {
 
     /** 新增主檔選項 */
     ADD_OPTION,
+
+    /** 刪除不會存檔的暫存照片 */
+    DISCARD_PHOTOS,
 }
 
 /**
@@ -81,7 +85,7 @@ internal enum class OrderEditEffectKey : EffectKey {
  * @property currencyCatalog 快取的幣別清單
  * @property preferences 新訂單的預設幣別
  * @property calendarSource 判斷開團結單日的曆法
- * @property stagedPhotos 草稿的暫存照片是否還在
+ * @property stagedPhotos 查詢與刪除照片的暫存檔
  * @property clock 現在時間
  * @property idGenerator 訂單與商品的編號
  * @property nameCollator 名稱的排序規則
@@ -95,7 +99,7 @@ internal class OrderEditDependencies(
     val currencyCatalog: CurrencyCatalogProvider,
     val preferences: PreferencesRepository,
     val calendarSource: LedgerCalendarSource,
-    val stagedPhotos: StagedPhotoPresence,
+    val stagedPhotos: StagedPhotos,
     val clock: Clock,
     val idGenerator: IdGenerator,
     val nameCollator: NameCollator,
@@ -157,7 +161,7 @@ private suspend fun OrderEditDependencies.loadSession(
     is OrderEditSeed.New -> openNew(scope, seed)
     is OrderEditSeed.Existing -> openExisting(scope, seed)
     is OrderEditSeed.Merge -> openMerge(scope, seed)
-    is OrderEditSeed.Restored -> openRestored(scope, seed.draft.session)
+    is OrderEditSeed.Restored -> openRestored(scope, seed.draft)
 }
 
 /**
@@ -242,16 +246,22 @@ private suspend fun OrderEditDependencies.openMerge(
 }
 
 /**
- * 還原草稿：只移除已經不在的暫存照片
+ * 還原草稿：已經存好的直接結束，正在儲存的先確認有沒有寫入，沒有寫入時只移除已經不在的暫存照片
  *
  * @param scope 記錄讀取失敗
- * @param session 草稿保存的內容
- * @return 還原的內容與少掉的照片張數
+ * @param draft 保存的草稿
+ * @return 還原的內容與少掉的照片張數，或不需要再開啟表單的原因
  */
 private suspend fun OrderEditDependencies.openRestored(
     scope: EffectScope<OrderEditIntent>,
-    session: OrderEditSession,
+    draft: OrderDraft,
 ): OrderEditIntent {
+    val session = draft.session
+    when (draft.progress) {
+        OrderDraftProgress.EDITING -> Unit
+        OrderDraftProgress.SAVING -> findInterruptedSave(scope, session)?.let { return it }
+        OrderDraftProgress.SAVED -> return OpenFoundAlreadySaved
+    }
     val read = readCatalog(scope) ?: return OpenFailed
     val missing = session.input.photos
         .filterIsInstance<OrderEditPhoto.Staged>()
@@ -259,6 +269,96 @@ private suspend fun OrderEditDependencies.openRestored(
         .toSet()
     val input = session.input.copy(photos = session.input.photos.filterNot { it in missing })
     return Opened(session.copy(input = input), read, unavailablePhotoCount = missing.size)
+}
+
+/**
+ * 確認草稿產生時正在進行的儲存有沒有寫入
+ *
+ * 新增與合併的編號在開啟表單時就決定，同一個編號已經存在就是那次寫入的結果。讀取排在先前送出的寫入之後，
+ * 寫入還沒結束時會等它
+ *
+ * @param scope 記錄讀取失敗
+ * @param session 草稿的內容
+ * @return 已經寫入、合併來源對不上或讀取失敗的意圖；沒有寫入時為 `null`
+ */
+private suspend fun OrderEditDependencies.findInterruptedSave(
+    scope: EffectScope<OrderEditIntent>,
+    session: OrderEditSession,
+): OrderEditIntent? {
+    val (orderId, sourceIds) = when (val mode = session.mode) {
+        is OrderEditMode.New -> mode.orderId to emptyList<String>()
+        is OrderEditMode.Merge -> mode.orderId to mode.sources.map { it.id }
+        is OrderEditMode.Existing -> return findInterruptedUpdate(scope, session, mode)
+    }
+    when (val read = orderEdits.fetchCurrentOrder(orderId)) {
+        is PersistenceResult.Failure -> return scope.openFailed(read.failure)
+        is PersistenceResult.Success -> if (read.value == null) return null
+    }
+    for (sourceId in sourceIds) {
+        when (val read = orderEdits.fetchCurrentOrder(sourceId)) {
+            is PersistenceResult.Failure -> return scope.openFailed(read.failure)
+            // 合併後的訂單已經存在，再寫一次會多出一筆，所以只能關閉
+            is PersistenceResult.Success ->
+                if (read.value?.order?.status != OrderStatus.MERGED) return OpenFoundSourcesChanged
+        }
+    }
+    return OpenFoundAlreadySaved
+}
+
+/**
+ * 確認草稿產生時正在進行的更新有沒有寫入
+ *
+ * 目前的訂單和當時要保存的內容相同就是已經寫入。寫入會移走新照片的暫存檔，沒有先確認時，
+ * 還原的表單會說照片已經不在，再次儲存也會和自己寫入的內容衝突
+ *
+ * @param scope 記錄讀取失敗
+ * @param session 草稿的內容
+ * @param mode 開啟表單時讀到的訂單與照片
+ * @return 已經寫入或讀取失敗的意圖；沒有寫入，或之後又有其他修改時為 `null`
+ */
+private suspend fun OrderEditDependencies.findInterruptedUpdate(
+    scope: EffectScope<OrderEditIntent>,
+    session: OrderEditSession,
+    mode: OrderEditMode.Existing,
+): OrderEditIntent? {
+    val current = when (val read = orderEdits.fetchCurrentOrder(mode.base.id)) {
+        is PersistenceResult.Failure -> return scope.openFailed(read.failure)
+        is PersistenceResult.Success -> read.value ?: return null
+    }
+    val read = readCatalog(scope) ?: return OpenFailed
+    if (!session.hasSameValues(current.order, read.catalog)) return null
+    val hasChangedValues = !session.hasSameValues(mode.base, read.catalog)
+    return if (hasSavedPhotos(session, mode, current, hasChangedValues)) OpenFoundAlreadySaved else null
+}
+
+/**
+ * 判斷草稿的照片是不是已經寫入訂單
+ *
+ * 新照片的雜湊在寫入時才算出，所以改用張數、沿用的照片與暫存檔是否移走來判斷。照片和開啟表單時相同，可能是沒有寫入，
+ * 也可能是換成了同一張；欄位和照片在同一個交易寫入，所以改過的欄位已經寫入時就是後者
+ *
+ * @param session 草稿的內容
+ * @param mode 開啟表單時讀到的照片
+ * @param current 目前的訂單與照片，欄位和草稿相同
+ * @param hasChangedValues 草稿的欄位是否和開啟表單時不同
+ * @return 沒有改過照片，或目前的照片符合草稿時為 `true`
+ */
+private suspend fun OrderEditDependencies.hasSavedPhotos(
+    session: OrderEditSession,
+    mode: OrderEditMode.Existing,
+    current: OrderSnapshot,
+    hasChangedValues: Boolean,
+): Boolean {
+    val photos = session.input.photos
+    if (session.input.photoKeys() == session.initial.photoKeys()) return true
+    val hashes = current.photos.map { it.sha256 }
+    if (hashes.size != photos.size || (hashes == mode.basePhotoHashes && !hasChangedValues)) return false
+    return photos.zip(hashes).all { (photo, hash) ->
+        when (photo) {
+            is OrderEditPhoto.Saved -> photo.sha256 == hash
+            is OrderEditPhoto.Staged -> !stagedPhotos.exists(photo.path)
+        }
+    }
 }
 
 /**

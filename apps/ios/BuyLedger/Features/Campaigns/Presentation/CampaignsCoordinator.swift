@@ -7,10 +7,9 @@
 
 import BuyLedgerSharedPresentation
 import Observation
-import OSLog
 import SwiftUI
 
-/// 開團分頁的 Coordinator：決定目前的詳情與表單，並把提醒要求交給清單的共用 Store
+/// 開團分頁的 Coordinator：決定目前的詳情與表單
 @MainActor
 @Observable
 final class CampaignsCoordinator {
@@ -114,6 +113,13 @@ extension CampaignsCoordinator {
 
 extension CampaignsCoordinator {
 
+    /// 所在視窗的識別值，每個視窗各有一個 Coordinator
+    ///
+    /// 清單、詳情與表單都帶入它，行事曆提醒的結果才會由同一個視窗的清單告知
+    var windowID: String {
+        String(UInt(bitPattern: ObjectIdentifier(self)))
+    }
+
     /// 目前詳情的開團識別值；沒有開啟詳情時為 `nil`
     var selectedCampaignID: Campaign.ID? {
         switch path.last {
@@ -169,18 +175,16 @@ extension CampaignsCoordinator {
         guard list == nil else {
             return
         }
-        update { list = factories.campaignList.make() }
+        update { list = factories.campaignList.make(windowID) }
     }
 
     /// 資料不能使用了：關閉所有共用 Store；「只看未收款」保留
-    ///
-    /// 清單最後才關閉：詳情與表單還沒取走的提醒要求由它處理
     func close() {
         update {
             path = []
             sheet = nil
+            list = nil
         }
-        update { list = nil }
         isSheetClosing = false
     }
 
@@ -207,6 +211,7 @@ extension CampaignsCoordinator {
             return
         }
         let request = CampaignDetailStoreFactory.Request(
+            windowID: windowID,
             campaignID: campaignID,
             isShowingUnpaidOnly: isShowingUnpaidOnly
         )
@@ -220,7 +225,11 @@ extension CampaignsCoordinator {
         guard list != nil, sheet == nil else {
             return
         }
-        present(.form(handle: factories.campaignEditForm.make(campaignID)))
+        let request = CampaignEditFormStoreFactory.Request(
+            windowID: windowID,
+            campaignID: campaignID
+        )
+        present(.form(handle: factories.campaignEditForm.make(request)))
     }
 
     /// 彈出 sheet
@@ -389,9 +398,6 @@ extension CampaignsCoordinator: SharedStoreOwner {
         case .detail(.unpaidOnlyChanged(let isShowingUnpaidOnly), _):
             self.isShowingUnpaidOnly = isShowingUnpaidOnly
 
-        case .detail(.reminderRequested(let request), _), .form(.reminderRequested(let request), _):
-            deliver(request)
-
         case .form(.closeRequested, let id), .form(.saved, let id):
             closeSheet(id: id)
         }
@@ -446,21 +452,5 @@ private extension CampaignsCoordinator {
         }
         isSheetClosing = true
         update { sheet = nil }
-    }
-
-    /// 把表單或詳情的提醒要求交給清單的共用 Store，每個要求一次；清單不在畫面上時也會處理
-    ///
-    /// - Parameter request: 提醒要求
-    func deliver(_ request: CampaignReminderRequest) {
-        guard list != nil else {
-            // 表單與詳情只在清單存在時開啟，走到這裡代表寫入途中資料變成不能使用
-            AppLogger.sharedStore.error("開團清單不存在，提醒要求沒有處理")
-            return
-        }
-        sendToList(
-            SharedPresentation.campaigns.CampaignListIntent.ReminderRequested(
-                request: request.sharedReminderRequest
-            )
-        )
     }
 }

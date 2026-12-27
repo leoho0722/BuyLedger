@@ -38,6 +38,9 @@ enum CampaignNotice: Equatable, Sendable {
     /// 提醒的對應紀錄沒有清除
     case reminderLinkRemovalFailed
 
+    /// 提醒已關閉，但行事曆事件沒有移除
+    case reminderEventRemovalFailed
+
     /// 提醒已更新，但舊的行事曆事件沒有移除
     case oldReminderRemovalFailed
 
@@ -89,6 +92,9 @@ extension CampaignNotice {
         case .REMINDER_LINK_REMOVAL_FAILED:
             self = .reminderLinkRemovalFailed
 
+        case .REMINDER_EVENT_REMOVAL_FAILED:
+            self = .reminderEventRemovalFailed
+
         case .OLD_REMINDER_REMOVAL_FAILED:
             self = .oldReminderRemovalFailed
 
@@ -125,8 +131,8 @@ extension CampaignNotice {
 
         case .autoCloseFailed, .deleteFailed, .oldReminderRemovalFailed,
                 .receiptChangeFailed, .receiptOrderChangedElsewhere,
-                .reminderLinkRemovalFailed, .reminderRemovalAfterDeleteFailed,
-                .settlementFailed, .statusChangeFailed:
+                .reminderEventRemovalFailed, .reminderLinkRemovalFailed,
+                .reminderRemovalAfterDeleteFailed, .settlementFailed, .statusChangeFailed:
             "orders.list.label.operationFailed"
         }
     }
@@ -160,6 +166,9 @@ extension CampaignNotice {
 
         case .reminderLinkRemovalFailed:
             "campaigns.general.message.removingReminderLink"
+
+        case .reminderEventRemovalFailed:
+            "campaigns.general.message.reminderTurnedOff"
 
         case .oldReminderRemovalFailed:
             "campaigns.general.message.reminderUpdatedBut"

@@ -1,0 +1,57 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 和 iOS 的圖示相同，中央的 1024 x 1024 對應遮罩裡看得到的範圍 -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="1536"
+    android:viewportHeight="1536">
+
+    <!-- 紙張 -->
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M588,388h360a94,94 0,0 1,94 94v502a94,94 0,0 1,-94 94h-360a94,94 0,0 1,-94 -94v-502a94,94 0,0 1,94 -94z" />
+
+    <!-- 左側的狀態欄 -->
+    <path
+        android:fillColor="#D7EAFF"
+        android:pathData="M586,468h0a32,32 0,0 1,32 32v328a32,32 0,0 1,-32 32h0a32,32 0,0 1,-32 -32v-328a32,32 0,0 1,32 -32z" />
+
+    <!-- 三種狀態 -->
+    <path
+        android:fillColor="#FF9500"
+        android:pathData="M560,555a17,17 0,1 1,34 0a17,17 0,1 1,-34 0z" />
+    <path
+        android:fillColor="#34C759"
+        android:pathData="M560,647a17,17 0,1 1,34 0a17,17 0,1 1,-34 0z" />
+    <path
+        android:fillColor="#8797AF"
+        android:pathData="M560,739a17,17 0,1 1,34 0a17,17 0,1 1,-34 0z" />
+
+    <!-- 三筆內容 -->
+    <path
+        android:fillColor="#CAD5E5"
+        android:pathData="M686,543h256a14,14 0,0 1,14 14a14,14 0,0 1,-14 14h-256a14,14 0,0 1,-14 -14a14,14 0,0 1,14 -14z" />
+    <path
+        android:fillColor="#CAD5E5"
+        android:pathData="M686,635h308a14,14 0,0 1,14 14a14,14 0,0 1,-14 14h-308a14,14 0,0 1,-14 -14a14,14 0,0 1,14 -14z" />
+    <path
+        android:fillColor="#8797AF"
+        android:pathData="M686,727h210a14,14 0,0 1,14 14a14,14 0,0 1,-14 14h-210a14,14 0,0 1,-14 -14a14,14 0,0 1,14 -14z" />
+
+    <!-- 向上的走勢 -->
+    <path
+        android:pathData="M586,963L730,885L864,918L978,781"
+        android:strokeWidth="62"
+        android:strokeColor="#BBD7C5"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round" />
+    <path
+        android:pathData="M586,949L730,871L864,904L978,767"
+        android:strokeWidth="52"
+        android:strokeColor="#34C759"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round" />
+    <path
+        android:fillColor="#34C759"
+        android:pathData="M948,767a30,30 0,1 1,60 0a30,30 0,1 1,-60 0z" />
+</vector>

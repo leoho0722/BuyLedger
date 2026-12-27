@@ -22,11 +22,11 @@ BuyLedger (repo)/
 │   ├── actions/setup-shared-build/       # 各 job 共用的步驟：安裝 JDK、還原 Gradle 與 Kotlin/Native 快取、關閉 Gradle 常駐
 │   ├── scripts/                          # CI 使用的腳本：停用和測試無關的背景服務再開啟模擬器、依內容設定原始碼的修改時間
 │   └── workflows/
-│       ├── ci.yml                        # iOS 單元測試、共用模組測試與後端檢查 (push / PR 依改動的檔案決定要跑的測試，手動觸發時全部執行)
+│       ├── ci.yml                        # iOS 單元測試、共用模組測試、Android App 與後端的檢查 (push / PR 依改動的檔案決定要跑的測試，手動觸發時全部執行)
 │       └── backend-deploy.yml            # 後端部署：測試環境自動，正式環境由開發者核准
 ├── .claude/                              # AI 協作設定：rules/ (依目錄載入的規則)、skills/
 ├── .archify/                             # 整體與各 Feature 的架構圖 (HTML) 與繪製來源
-├── apps/                                 # 可部署單元 (每個平台、後端服務或網站一個子目錄)
+├── apps/                                 # 可部署單元 (每個平台或後端服務一個子目錄)
 │   ├── ios/                              # Apple 平台 App (iOS / iPadOS)
 │   │   ├── BuyLedger.xcodeproj/          # Xcode 專案；project.xcproj (JSON 格式) 提交、xcuserdata/ 不提交
 │   │   ├── BuyLedger/                    # App source root (App / Core / Features / Shared / Resources)
@@ -39,8 +39,7 @@ BuyLedger (repo)/
 │   │   ├── infra/                        # AWS 資源的 CloudFormation 模板
 │   │   ├── internal/                     # App Check 驗證、匯率、模型選單、Key 的讀取與加密
 │   │   └── scripts/                      # 部署流程使用的腳本
-│   ├── website/                          # buyledger.leoho.app 的靜態網頁 (隱私權政策)，由 CloudFront 提供
-│   └── android/                          # (未來，尚未建立) Android App
+│   └── android/                          # Android App (開發中)：獨立的 Gradle build，以組合建置編譯 shared/
 ├── shared/                               # 跨平台共享內容，同時是獨立的 Gradle build (Kotlin Multiplatform)
 │   ├── core-model/                       # 領域值型別與基礎介面
 │   ├── domain/                           # 財務公式、統計、訂單值的變換與主檔規則
@@ -48,8 +47,9 @@ BuyLedger (repo)/
 │   ├── data/                             # 共用帳本資料庫、照片檔案與 repository
 │   ├── migration/                        # 把 iOS 的 SwiftData 資料匯入共用帳本，以及清空或移開帳本
 │   ├── presentation/                     # 畫面的 Store (狀態、意圖、輸出與 reducer)
+│   ├── network/                          # Android 向後端取得的內容：網址、回應的解碼與解開加密的金鑰
 │   ├── bridge/                           # 依賴組裝與 Swift 入口，Swift 只看得到這裡公開的內容
-│   ├── debug-support/                    # 測試的種子資料、寫入內容與讀回照片的工具、讀寫失敗的替身，只編進 Debug
+│   ├── debug-support/                    # 測試的種子資料、寫入內容與讀回照片的工具、讀寫失敗的替身，只給 iOS 的 Debug 建置與 Android 的裝置測試使用
 │   ├── interop-probe/                    # 驗證 Kotlin 與 Swift 互通的實驗程式，只編進 Debug
 │   ├── build-logic/                      # 各模組共用的建置設定與檢查
 │   ├── backend-contract/                 # App 與後端的契約：路由、錯誤代碼與兩邊測試共用的 JSON 樣本
@@ -59,7 +59,7 @@ BuyLedger (repo)/
 └── assets/                               # README 圖片等共用素材
 ```
 
-**佈局契約**：可部署單元 (平台 App、後端服務與網站) 各自放在 `apps/` 底下的一個目錄，跨平台共享內容放 `shared/`，管轄所有平台的 `openspec/`、`assets/`、`.github/` 留在根目錄。尚未動工的平台 (如 `apps/android`) 只在文件中保留位置，動工時才建立目錄，repo 不放 stub。
+**佈局契約**：可部署單元 (平台 App 與後端服務) 各自放在 `apps/` 底下的一個目錄，跨平台共享內容放 `shared/`，管轄所有平台的 `openspec/`、`assets/`、`.github/` 留在根目錄。新平台動工時才建立目錄，repo 不放 stub。
 
 ## 平台導覽
 
@@ -67,8 +67,7 @@ BuyLedger (repo)/
 | --- | --- | --- |
 | Apple (iOS / iPadOS) | `apps/ios/` | [apps/ios/README.md](apps/ios/README.md)：技術棧、環境設定、build / test、CI、發佈、架構速覽 |
 | 後端 | `apps/backend/` | [apps/backend/README.md](apps/backend/README.md)：開發與測試、環境變數、log、部署與操作手冊 |
-| 網站 | `apps/website/` | [apps/website/README.md](apps/website/README.md)：隱私權政策的頁面、部署到 CloudFront 的步驟 |
-| Android | `apps/android/` | (未來，尚未建立) |
+| Android (開發中) | `apps/android/` | [apps/android/README.md](apps/android/README.md)：環境設定、build / test、目錄結構 |
 
 共用模組的開發指南見 [shared/README.md](shared/README.md)：JDK 與 Android SDK 需求、build / test、模組分層、Swift 介面摘要。建置 iOS App 也需要其中的 JDK。App 與後端之間的契約見 [shared/backend-contract/README.md](shared/backend-contract/README.md)。
 

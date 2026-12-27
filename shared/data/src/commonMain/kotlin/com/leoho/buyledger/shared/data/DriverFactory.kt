@@ -28,4 +28,14 @@ public abstract class DriverFactory internal constructor() {
      * @return 資料庫驅動
      */
     internal abstract fun open(location: LedgerStorageLocation): SqlDriver
+
+    /**
+     * 判斷開啟或讀取資料庫時的例外，是不是代表檔案本身已經毀損
+     *
+     * 只認 SQLite 的 `SQLITE_CORRUPT` 與 `SQLITE_NOTADB`；其他錯誤可能只是這次失敗，不可以當成毀損
+     *
+     * @param error 開啟或讀取時丟出的例外
+     * @return 例外或它的原因是上述兩種錯誤時為 `true`
+     */
+    internal abstract fun indicatesDamage(error: Throwable): Boolean
 }

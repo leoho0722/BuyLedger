@@ -2,14 +2,15 @@
 
 package com.leoho.buyledger.shared.migration
 
-import com.leoho.buyledger.shared.data.CreateDatabaseResult
 import com.leoho.buyledger.shared.data.DatabaseHandle
 import com.leoho.buyledger.shared.data.LedgerLifecycleApi
 import com.leoho.buyledger.shared.data.LedgerStorageLocation
 import com.leoho.buyledger.shared.data.MigrationIssue
 import com.leoho.buyledger.shared.data.MigrationMetaKey
 import com.leoho.buyledger.shared.data.MigrationStateRepository
+import com.leoho.buyledger.shared.data.MoveLedgerAsideResult
 import com.leoho.buyledger.shared.data.OpenDatabaseResult
+import com.leoho.buyledger.shared.data.moveLedgerAside
 import kotlin.time.Clock
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.withContext
@@ -114,25 +115,27 @@ public class LedgerReset internal constructor(
         carryState: suspend (LedgerStorageLocation) -> Boolean,
     ): MoveAsideResult {
         val target = targetDirectory(targetName) ?: return MoveAsideResult.DIRECTORY_NOT_MOVED
-        if (!handle.moveDirectory(location, target).isSuccess) return MoveAsideResult.DIRECTORY_NOT_MOVED
-        if (!handle.openOrCreate(location)) return MoveAsideResult.DATABASE_NOT_CREATED
-        val isCarried = carryState(location.moved(target))
-        return if (isCarried) MoveAsideResult.MOVED else MoveAsideResult.STATE_NOT_COPIED
+        return when (moveLedgerAside(handle, location, target)) {
+            MoveLedgerAsideResult.DIRECTORY_NOT_MOVED -> MoveAsideResult.DIRECTORY_NOT_MOVED
+            MoveLedgerAsideResult.DATABASE_NOT_CREATED -> MoveAsideResult.DATABASE_NOT_CREATED
+            MoveLedgerAsideResult.MOVED -> {
+                val isCarried = carryState(location.moved(target))
+                if (isCarried) MoveAsideResult.MOVED else MoveAsideResult.STATE_NOT_COPIED
+            }
+        }
     }
 
     /**
      * 資料庫目錄移開後的路徑
      *
      * @param name 移開後的目錄名；不可以是空字串、`.`、`..`、含 `/` 或和資料庫目錄同名
-     * @return 和資料庫目錄同一層的路徑；名稱不能用、資料庫目錄沒有上層，或照片不在資料庫目錄裡
-     *     而不會一起移開時為 `null`
+     * @return 和資料庫目錄同一層的路徑；名稱不能用或資料庫目錄沒有上層時為 `null`
      */
     private fun targetDirectory(name: String): String? {
         val source = Path(location.databaseDirectory)
         val parent = source.parent ?: return null
         val isUsableName = name.isNotEmpty() && '/' !in name && name != "." && name != ".." && name != source.name
-        val containsPhotos = location.photosDirectory.startsWith("$source/")
-        return if (isUsableName && containsPhotos) Path(parent, name).toString() else null
+        return if (isUsableName) Path(parent, name).toString() else null
     }
 
     /**
@@ -151,7 +154,8 @@ public class LedgerReset internal constructor(
         val detachedHandle = makeDetachedHandle()
         val retainedState = try {
             when (detachedHandle.openExisting(retired)) {
-                OpenDatabaseResult.Missing -> return writeKnownState(issues = emptyList(), retirement)
+                OpenDatabaseResult.Missing, OpenDatabaseResult.ContentLost ->
+                    return writeKnownState(issues = emptyList(), retirement)
                 OpenDatabaseResult.Opened -> MigrationStateRepository(detachedHandle).fetchRetainedState().valueOrNull()
                 else -> null
             }
@@ -215,19 +219,6 @@ public fun makeLedgerReset(
     makeDetachedHandle: () -> DatabaseHandle,
 ): LedgerReset = LedgerReset(handle, location, clock, makeDetachedHandle)
 
-/**
- * 以這個連線開啟 [location] 的資料庫，還沒有時建立
- *
- * @param location 資料庫與照片的位置
- * @return 之後是否可以讀寫；schema 較新、打不開或建立失敗時為 `false`
- */
-internal suspend fun DatabaseHandle.openOrCreate(location: LedgerStorageLocation): Boolean =
-    when (openExisting(location)) {
-        OpenDatabaseResult.Opened, OpenDatabaseResult.AlreadyOpen -> true
-        OpenDatabaseResult.Missing -> create(location) == CreateDatabaseResult.Created
-        is OpenDatabaseResult.NewerSchema, is OpenDatabaseResult.Unreadable -> false
-    }
-
 /** [LedgerReset.moveAside] 與 [LedgerReset.moveAsideWithoutOpening] 的結果；沒有完成時以同一個名稱再呼叫一次會接著做 */
 public enum class MoveAsideResult {
 
@@ -237,7 +228,7 @@ public enum class MoveAsideResult {
     /** 目錄沒有改名：目標的名稱不能用，或檔案系統回報失敗 */
     DIRECTORY_NOT_MOVED,
 
-    /** 已改名，但沒有建立新的資料庫，例如空間不足 */
+    /** 已改名，但新的資料庫還不能使用：改名沒有寫進儲存裝置，或建立不出資料庫，例如空間不足 */
     DATABASE_NOT_CREATED,
 
     /** 新的資料庫已建立，但帶過來的遷移狀態、遺失狀態的問題或退役的紀錄沒有寫進去 */

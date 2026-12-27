@@ -1,6 +1,7 @@
 package com.leoho.buyledger.shared.debugsupport
 
 import com.leoho.buyledger.shared.coremodel.Campaign
+import com.leoho.buyledger.shared.coremodel.CampaignReminderLink
 import com.leoho.buyledger.shared.coremodel.LedgerOrder
 import com.leoho.buyledger.shared.coremodel.LookupCatalog
 import com.leoho.buyledger.shared.data.LedgerQueryLoader
@@ -47,13 +48,15 @@ public fun makeFaultyLedgerQueryLoader(delegate: LedgerQueryLoader, fault: Ledge
 /**
  * 讀取依 [fault] 失敗的查詢方式，提醒連結照常讀取
  *
+ * 逐一實作介面、不用 `by delegate`：介面新增查詢時編譯失敗，不會悄悄略過注入
+ *
  * @property delegate 原本的查詢方式
  * @property fault 決定每次讀取要不要失敗
  */
 private class FaultyLedgerQueryLoader(
     private val delegate: LedgerQueryLoader,
     private val fault: LedgerQueryFault,
-) : LedgerQueryLoader by delegate {
+) : LedgerQueryLoader {
 
     /**
      * 讀取全部訂單，可能注入失敗
@@ -93,6 +96,14 @@ private class FaultyLedgerQueryLoader(
         } else {
             delegate.loadLookups()
         }
+
+    /**
+     * 讀取開團與行事曆提醒的對應，不注入失敗
+     *
+     * @return 以開團編號為鍵的對應，或讀取失敗的原因
+     */
+    override suspend fun loadReminderLinks(): PersistenceResult<Map<String, CampaignReminderLink>> =
+        delegate.loadReminderLinks()
 
     /**
      * 注入的失敗原因

@@ -3,6 +3,9 @@
 agp = "9.4.1"
 androidCompileSdk = "37"
 androidMinSdk = "31"
+# 和 SQLDelight 的 Android 驅動使用的版本相同
+androidxSqlite = "2.7.1"
+androidxTestRunner = "1.7.0"
 bignum = "0.4.0"
 coroutines = "1.11.0"
 datetime = "0.9.1"
@@ -10,27 +13,38 @@ jvmTarget = "17"
 koin = "4.2.2"
 kotlin = "2.5.0"
 kotlinxIo = "0.9.3"
+# 和 LKAIKit 使用的版本相同，升級時一起升；App 的 HTTP engine 也用這個版本
+ktor = "3.6.3"
 serialization = "1.13.0"
 sqldelight = "2.4.1"
+tink = "1.24.0"
 
 [libraries]
 android-gradlePlugin = { module = "com.android.tools.build:gradle", version.ref = "agp" }
+androidx-sqlite-framework = { module = "androidx.sqlite:sqlite-framework", version.ref = "androidxSqlite" }
+androidx-test-runner = { module = "androidx.test:runner", version.ref = "androidxTestRunner" }
 bignum = { module = "com.ionspin.kotlin:bignum", version.ref = "bignum" }
 koin-core = { module = "io.insert-koin:koin-core", version.ref = "koin" }
 koin-test = { module = "io.insert-koin:koin-test", version.ref = "koin" }
 kotlin-gradlePlugin = { module = "org.jetbrains.kotlin:kotlin-gradle-plugin", version.ref = "kotlin" }
 kotlin-serializationPlugin = { module = "org.jetbrains.kotlin:kotlin-serialization", version.ref = "kotlin" }
+kotlinx-coroutines-android = { module = "org.jetbrains.kotlinx:kotlinx-coroutines-android", version.ref = "coroutines" }
 kotlinx-coroutines-core = { module = "org.jetbrains.kotlinx:kotlinx-coroutines-core", version.ref = "coroutines" }
 kotlinx-coroutines-test = { module = "org.jetbrains.kotlinx:kotlinx-coroutines-test", version.ref = "coroutines" }
 kotlinx-datetime = { module = "org.jetbrains.kotlinx:kotlinx-datetime", version.ref = "datetime" }
 kotlinx-io-core = { module = "org.jetbrains.kotlinx:kotlinx-io-core", version.ref = "kotlinxIo" }
 kotlinx-serialization-json = { module = "org.jetbrains.kotlinx:kotlinx-serialization-json", version.ref = "serialization" }
+ktor-client-core = { module = "io.ktor:ktor-client-core", version.ref = "ktor" }
+# 只有 Android App 使用；放在這裡才會和 `ktor-client-core` 是同一個版本，Gradle 不會跟著提高它
+ktor-client-okhttp = { module = "io.ktor:ktor-client-okhttp", version.ref = "ktor" }
+ktor-client-mock = { module = "io.ktor:ktor-client-mock", version.ref = "ktor" }
 sqldelight-androidDriver = { module = "app.cash.sqldelight:android-driver", version.ref = "sqldelight" }
 # Android 12 到 13 內建 SQLite 3.32，較新的語法要在建置時就擋下，所以選不高於 3.32 的最新一個
 sqldelight-dialect = { module = "app.cash.sqldelight:sqlite-3-30-dialect", version.ref = "sqldelight" }
 sqldelight-gradlePlugin = { module = "app.cash.sqldelight:gradle-plugin", version.ref = "sqldelight" }
 sqldelight-jdbcDriver = { module = "app.cash.sqldelight:sqlite-driver", version.ref = "sqldelight" }
 sqldelight-nativeDriver = { module = "app.cash.sqldelight:native-driver", version.ref = "sqldelight" }
+tink-android = { module = "com.google.crypto.tink:tink-android", version.ref = "tink" }
 
 [plugins]
 parity-fixtures = { id = "buyledger.parity-fixtures" }

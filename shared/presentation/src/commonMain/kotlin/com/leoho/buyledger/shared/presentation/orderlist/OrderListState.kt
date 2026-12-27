@@ -56,6 +56,71 @@ public data class OrderListState internal constructor(
 ) {
 
     /**
+     * 建立只有畫面內容的狀態，供平台的預覽與測試使用
+     *
+     * @param searchText 搜尋框的文字
+     * @param statusFilter 只列出的狀態
+     * @param datePeriod 只列出的日期區間
+     * @param selectedCategories 只列出的類別
+     * @param selectedPaymentMethod 只列出的付款方式
+     * @param loadState 讀取訂單的進度
+     * @param rows 符合篩選的列
+     * @param sections 依日期分組的列
+     * @param timeZoneId 日期分組採用的時區識別碼
+     * @param options 篩選可以選的內容
+     * @param isSelecting 是否在多選模式
+     * @param selectedOrderIds 勾選的訂單編號
+     * @param isAllSelected 列出的訂單是否全部勾選
+     * @param filterSheet 篩選面板
+     * @param categoryPicker 類別選擇器
+     * @param deleteConfirmation 等待使用者確認刪除的訂單
+     * @param notice 要告知使用者的事
+     * @param isAiSummaryDisabledAlertShown 是否提示 AI 摘要還沒啟用
+     * @param isFilterResultPending 條件已經改變，但列還沒跟上帳本
+     */
+    public constructor(
+        searchText: String,
+        statusFilter: OrderStatus?,
+        datePeriod: OrderListDatePeriod,
+        selectedCategories: Set<String>,
+        selectedPaymentMethod: String?,
+        loadState: OrderListLoadState,
+        rows: List<OrderListRow>,
+        sections: List<OrderListSection>,
+        timeZoneId: String?,
+        options: OrderListFilterOptions,
+        isSelecting: Boolean,
+        selectedOrderIds: Set<String>,
+        isAllSelected: Boolean,
+        filterSheet: OrderListFilterSheet?,
+        categoryPicker: OrderListCategoryPicker?,
+        deleteConfirmation: OrderListDeleteConfirmation?,
+        notice: OrderListNotice?,
+        isAiSummaryDisabledAlertShown: Boolean,
+        isFilterResultPending: Boolean,
+    ) : this(
+        searchText = searchText,
+        statusFilter = statusFilter,
+        datePeriod = datePeriod,
+        selectedCategories = selectedCategories,
+        selectedPaymentMethod = selectedPaymentMethod,
+        loadState = loadState,
+        rows = rows,
+        sections = sections,
+        timeZoneId = timeZoneId,
+        options = options,
+        isSelecting = isSelecting,
+        selectedOrderIds = selectedOrderIds,
+        isAllSelected = isAllSelected,
+        filterSheet = filterSheet,
+        categoryPicker = categoryPicker,
+        deleteConfirmation = deleteConfirmation,
+        notice = notice,
+        isAiSummaryDisabledAlertShown = isAiSummaryDisabledAlertShown,
+        inputs = OrderListInputs(isFilterResultPending = isFilterResultPending),
+    )
+
+    /**
      * 條件已經改變，但列還沒跟上帳本
      *
      * 為 `true` 時平台不要依 [rows] 收合詳情，等 [OrderListOutput.FiltersChanged]；整理失敗時回到 `false`，不送出通知

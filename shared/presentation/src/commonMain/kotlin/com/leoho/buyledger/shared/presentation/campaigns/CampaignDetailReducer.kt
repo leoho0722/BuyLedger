@@ -1,6 +1,5 @@
 package com.leoho.buyledger.shared.presentation.campaigns
 
-import com.leoho.buyledger.shared.capabilities.CalendarReminderScheduler
 import com.leoho.buyledger.shared.coremodel.Campaign
 import com.leoho.buyledger.shared.coremodel.CampaignReminderLink
 import com.leoho.buyledger.shared.coremodel.CampaignStatus
@@ -18,6 +17,7 @@ import com.leoho.buyledger.shared.presentation.CommitResult
 import com.leoho.buyledger.shared.presentation.Destination
 import com.leoho.buyledger.shared.presentation.Effect
 import com.leoho.buyledger.shared.presentation.EffectKey
+import com.leoho.buyledger.shared.presentation.LateFailureNotice
 import com.leoho.buyledger.shared.presentation.Next
 import com.leoho.buyledger.shared.presentation.Reducer
 import com.leoho.buyledger.shared.presentation.faultCode
@@ -51,6 +51,9 @@ internal enum class CampaignDetailEffectKey : EffectKey {
 
     /** 刪除開團的寫入 */
     DELETE,
+
+    /** 把沒有移除的行事曆事件交給清單告知 */
+    REPORT_REMOVAL_FAILURE,
 }
 
 /** 詳情轉移的結果 */
@@ -59,6 +62,7 @@ private typealias DetailNext = Next<CampaignDetailState, CampaignDetailIntent, C
 /**
  * 開團詳情的邏輯：訂閱開團、訂單與提醒，變更狀態與訂單的收款狀態、結團、刪除，開團消失時要求關閉
  *
+ * @property windowId 詳情所屬的視窗
  * @property campaignId 要顯示的開團
  * @property isShowingUnpaidOnly 開啟時是否只顯示未收款
  * @property edits 開團的寫入
@@ -66,12 +70,12 @@ private typealias DetailNext = Next<CampaignDetailState, CampaignDetailIntent, C
  * @property orders 全部訂單的查詢
  * @property campaigns 全部開團的查詢
  * @property reminderLinks 提醒的查詢
- * @param scheduler 系統行事曆
- * @param reminderQueue App 共用的提醒排隊
+ * @property reminderQueue App 共用的行事曆提醒
  * @property clock 結團日期的來源
  * @property nameCollator 名稱的排序規則
  */
 internal class CampaignDetailReducer(
+    private val windowId: String,
     private val campaignId: String,
     private val isShowingUnpaidOnly: Boolean,
     private val edits: CampaignEdits,
@@ -79,14 +83,10 @@ internal class CampaignDetailReducer(
     private val orders: LedgerQuerySource<List<LedgerOrder>>,
     private val campaigns: LedgerQuerySource<List<Campaign>>,
     private val reminderLinks: LedgerQuerySource<Map<String, CampaignReminderLink>>,
-    scheduler: CalendarReminderScheduler,
-    reminderQueue: CampaignReminderQueue,
+    private val reminderQueue: CampaignReminderQueue,
     private val clock: Clock,
     private val nameCollator: NameCollator,
 ) : Reducer<CampaignDetailState, CampaignDetailIntent, CampaignDetailOutput> {
-
-    /** 刪除開團與提醒事件 */
-    private val reconciler = CampaignReminderReconciler(edits, scheduler, reminderQueue)
 
     /**
      * 還沒有讀到帳本的狀態
@@ -122,6 +122,7 @@ internal class CampaignDetailReducer(
         DetailSettlementFailed -> Next(state.copy(isWriting = false, notice = CampaignNotice.SETTLEMENT_FAILED))
         is DetailReceiptFinished -> finishReceipt(state, intent)
         is DetailDeleted -> deleted(state, intent)
+        DetailRemovalFailureReported -> Next(state)
         DetailDeletionFailed -> closeIfMissing(
             Next(
                 state.copy(
@@ -357,22 +358,20 @@ internal class CampaignDetailReducer(
     }
 
     /**
-     * 開團已刪除：這次有移除開團時通知父層，要求清單提示沒移除的事件，再要求關閉
+     * 開團已刪除：沒有移除的事件交給清單告知，這次有移除開團時通知父層，再要求關閉
      *
      * @param state 目前的狀態
      * @param intent 刪除的結果
      * @return 帶有輸出的結果，維持寫入中不能再操作
      */
-    private fun deleted(state: CampaignDetailState, intent: DetailDeleted): DetailNext {
-        val outputs = mutableListOf<CampaignDetailOutput>()
-        intent.name?.let { outputs.add(CampaignDetailOutput.CampaignDeleted(it)) }
-        if (!intent.isEventRemoved) {
-            val request = CampaignReminderRequest.RemovalFailed(campaignId)
-            outputs.add(CampaignDetailOutput.ReminderRequested(request))
-        }
-        outputs.add(CampaignDetailOutput.CloseRequested)
-        return Next(state.copy(inputs = state.inputs.copy(isCloseRequested = true)), outputs = outputs)
-    }
+    private fun deleted(state: CampaignDetailState, intent: DetailDeleted): DetailNext = Next(
+        state.copy(inputs = state.inputs.copy(isCloseRequested = true)),
+        effects = if (intent.isEventRemoved) emptyList() else listOf(reportRemovalFailure()),
+        outputs = listOfNotNull(
+            intent.name?.let { CampaignDetailOutput.CampaignDeleted(it) },
+            CampaignDetailOutput.CloseRequested,
+        ),
+    )
 
     /**
      * 訂閱詳情需要的來源
@@ -473,7 +472,7 @@ internal class CampaignDetailReducer(
     }
 
     /**
-     * 刪除開團與它的提醒事件
+     * 刪除開團與它的提醒事件；詳情在途中關閉時，沒有移除的事件算成關閉後的失敗
      *
      * @return 寫入副作用
      */
@@ -481,7 +480,7 @@ internal class CampaignDetailReducer(
         key = CampaignDetailEffectKey.DELETE,
         failureIntent = DetailDeletionFailed,
     ) {
-        when (val deletion = reconciler.deleteCampaign(campaignId)) {
+        when (val deletion = reminderQueue.reconciler.deleteCampaign(campaignId)) {
             is CampaignDeletion.Failed -> CommitResult.Failed(DetailDeletionFailed, deletion.code)
             is CampaignDeletion.Removed -> {
                 val finished = DetailDeleted(deletion.name, deletion.isEventRemoved)
@@ -492,5 +491,19 @@ internal class CampaignDetailReducer(
                 }
             }
         }
+    }
+
+    /**
+     * 把沒有移除的事件交給清單告知；詳情接著就會關閉，所以用不會取消的副作用
+     *
+     * @return 不寫入帳本的寫入副作用
+     */
+    private fun reportRemovalFailure(): Effect<CampaignDetailIntent> = Effect.Commit<CampaignDetailIntent>(
+        key = CampaignDetailEffectKey.REPORT_REMOVAL_FAILURE,
+        failureIntent = DetailRemovalFailureReported,
+        lateFailure = LateFailureNotice.LOG_ONLY,
+    ) {
+        reminderQueue.reportRemovalFailure(windowId)
+        CommitResult.Completed(DetailRemovalFailureReported)
     }
 }

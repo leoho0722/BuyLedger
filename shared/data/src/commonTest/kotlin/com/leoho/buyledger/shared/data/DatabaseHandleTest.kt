@@ -69,6 +69,92 @@ class DatabaseHandleTest {
         handle.close()
     }
 
+    /** 驗證建立到一半只留下檔頭的檔案回傳 [OpenDatabaseResult.Missing]，照片目錄裡只有暫存檔時也一樣，之後仍可以建立 */
+    @Test
+    fun openExisting_建立到一半只有檔頭_回傳missing且之後可以建立() = runTest {
+        // Given
+        writeHeaderOnly(ledger.location)
+        writeFile("${ledger.location.photoStagingDirectory}/photo", byteArrayOf(1))
+
+        // When
+        val openResult = handle.openExisting(ledger.location)
+        val createResult = handle.create(ledger.location)
+
+        // Then
+        assertEquals(OpenDatabaseResult.Missing, openResult)
+        assertEquals(CreateDatabaseResult.Created, createResult)
+        handle.close()
+    }
+
+    // spectra-scenario: shared-ledger-database / The database file lost its content
+    /** 驗證 0 位元組的檔案旁邊有照片時回傳 [OpenDatabaseResult.ContentLost]，而且不更動檔案與照片 */
+    @Test
+    fun openExisting_檔案是0位元組但有照片_回傳contentLost且不更動檔案() = runTest {
+        // Given
+        writeFile(ledger.location.databasePath, ByteArray(0))
+        val photo = "${ledger.location.photosDirectory}/photo"
+        writeFile(photo, byteArrayOf(1))
+
+        // When
+        val result = handle.openExisting(ledger.location)
+
+        // Then
+        assertEquals(OpenDatabaseResult.ContentLost, result)
+        assertEquals(0, readFile(ledger.location.databasePath).size)
+        assertTrue(fileExists(photo))
+    }
+
+    /** 驗證檔案只有檔頭、沒有 schema，但有照片時回傳 [OpenDatabaseResult.ContentLost] */
+    @Test
+    fun openExisting_只有檔頭但有照片_回傳contentLost() = runTest {
+        // Given
+        writeHeaderOnly(ledger.location)
+        writeFile("${ledger.location.photosDirectory}/photo", byteArrayOf(1))
+
+        // When
+        val result = handle.openExisting(ledger.location)
+
+        // Then
+        assertEquals(OpenDatabaseResult.ContentLost, result)
+    }
+
+    /** 驗證 0 位元組的檔案旁邊有還沒併入的 `-wal` 時回傳 [OpenDatabaseResult.ContentLost]，而且保留 `-wal` */
+    @Test
+    fun openExisting_檔案是0位元組但wal有內容_回傳contentLost且保留wal() = runTest {
+        // Given
+        val log = "${ledger.location.databasePath}-wal"
+        writeFile(ledger.location.databasePath, ByteArray(0))
+        writeFile(log, byteArrayOf(1, 2, 3))
+
+        // When
+        val result = handle.openExisting(ledger.location)
+
+        // Then
+        assertEquals(OpenDatabaseResult.ContentLost, result)
+        assertEquals(3, readFile(log).size)
+    }
+
+    // spectra-scenario: shared-ledger-database / The database file is missing but photos remain
+    /** 驗證資料庫檔案不見了但有照片時回傳 [OpenDatabaseResult.ContentLost]，而且不建立檔案；換成 `-wal` 有內容時也一樣 */
+    @Test
+    fun openExisting_檔案不存在但有照片或wal_回傳contentLost且不建立檔案() = runTest {
+        val leftovers = listOf("${ledger.location.photosDirectory}/photo", "${ledger.location.databasePath}-wal")
+        for (path in leftovers) {
+            // Given
+            writeFile(path, byteArrayOf(1))
+
+            // When
+            val result = handle.openExisting(ledger.location)
+
+            // Then
+            assertEquals(OpenDatabaseResult.ContentLost, result, path)
+            assertFalse(fileExists(ledger.location.databasePath))
+            assertEquals(1, readFile(path).size)
+            SystemFileSystem.delete(Path(path))
+        }
+        assertEquals(OpenDatabaseResult.Missing, handle.openExisting(ledger.location))
+    }
+
     /** 驗證資料庫已開啟時，移動目錄會先關閉連線，再把整個目錄 (包括照片) 改名 */
     @Test
     fun moveDirectory_資料庫已開啟_關閉後整個目錄改名() = runTest {
@@ -113,14 +199,15 @@ class DatabaseHandleTest {
         handle.close()
     }
 
-    /** 驗證目標的上層目錄不存在時，改名失敗並回傳 [PersistenceFailure.SaveFailed]，原本的資料庫檔案仍在 */
+    /** 驗證目標的上層路徑是一般檔案時，改名失敗並回傳 [PersistenceFailure.SaveFailed]，原本的資料庫檔案仍在 */
     @Test
     fun moveDirectory_無法改名_回傳失敗() = runTest {
         // Given
         handle.create(ledger.location)
+        writeFile(ledger.location("blocked").databaseDirectory, ByteArray(1))
 
         // When
-        val result = handle.moveDirectory(ledger.location, ledger.location("missing/child").databaseDirectory)
+        val result = handle.moveDirectory(ledger.location, ledger.location("blocked/child").databaseDirectory)
 
         // Then
         assertIs<PersistenceFailure.SaveFailed>(result.failureOrFail())
@@ -155,7 +242,7 @@ class DatabaseHandleTest {
     }
 
     // spectra-scenario: shared-ledger-database / Opening a truncated file
-    /** 驗證檔案被截斷時回傳 [OpenDatabaseResult.Unreadable]，之後的讀取回報資料庫無法使用 */
+    /** 驗證檔案被截斷時回傳 [OpenDatabaseResult.Unreadable]，原因是檔案毀損，之後的讀取回報資料庫無法使用 */
     @Test
     fun openExisting_檔案被截斷_回傳unreadable() = runTest {
         // Given
@@ -169,11 +256,11 @@ class DatabaseHandleTest {
         val result = handle.openExisting(ledger.location)
 
         // Then
-        assertIs<OpenDatabaseResult.Unreadable>(result)
+        assertEquals(UnreadableReason.DAMAGED, assertIs<OpenDatabaseResult.Unreadable>(result).reason)
         assertEquals(PersistenceResult.Failure(PersistenceFailure.DatabaseUnavailable), readOrderIds())
     }
 
-    /** 驗證不是資料庫的檔案回傳 [OpenDatabaseResult.Unreadable]，建立時回傳 [CreateDatabaseResult.AlreadyExists]，而且不更動檔案內容 */
+    /** 驗證不是資料庫的檔案以毀損回傳 [OpenDatabaseResult.Unreadable]，建立時回傳 [CreateDatabaseResult.AlreadyExists]，而且不更動檔案內容 */
     @Test
     fun openExisting_檔案不是資料庫_回傳unreadable且不更動檔案() = runTest {
         // Given
@@ -185,12 +272,26 @@ class DatabaseHandleTest {
         val createResult = handle.create(ledger.location)
 
         // Then
-        assertIs<OpenDatabaseResult.Unreadable>(openResult)
+        assertEquals(UnreadableReason.DAMAGED, assertIs<OpenDatabaseResult.Unreadable>(openResult).reason)
         assertEquals(CreateDatabaseResult.AlreadyExists, createResult)
         assertTrue(content.contentEquals(readFile(ledger.location.databasePath)))
     }
 
-    /** 驗證 schema 版本正確但缺少訂單資料表時，回傳 [OpenDatabaseResult.Unreadable] */
+    // spectra-scenario: shared-ledger-database / The system cannot open the file
+    /** 驗證系統打不開檔案時回傳 [OpenDatabaseResult.Unreadable]，但不當成檔案毀損 */
+    @Test
+    fun openExisting_系統打不開檔案_不當成毀損() = runTest {
+        // Given：資料庫檔案的位置是目錄
+        SystemFileSystem.createDirectories(Path(ledger.location.databasePath))
+
+        // When
+        val result = handle.openExisting(ledger.location)
+
+        // Then
+        assertEquals(UnreadableReason.NOT_OPENED, assertIs<OpenDatabaseResult.Unreadable>(result).reason)
+    }
+
+    /** 驗證 schema 版本正確但缺少訂單資料表時，回傳 [OpenDatabaseResult.Unreadable]，SQLite 沒有回報毀損所以不當成毀損 */
     @Test
     fun openExisting_版本正確但缺少訂單的資料表_回傳unreadable() = runTest {
         // Given
@@ -204,7 +305,7 @@ class DatabaseHandleTest {
         val result = handle.openExisting(ledger.location)
 
         // Then
-        assertIs<OpenDatabaseResult.Unreadable>(result)
+        assertEquals(UnreadableReason.NOT_OPENED, assertIs<OpenDatabaseResult.Unreadable>(result).reason)
     }
 
     // spectra-scenario: shared-ledger-database / The database was written by a newer version
@@ -464,25 +565,49 @@ class DatabaseHandleTest {
         handle.close()
     }
 
-    /** 驗證商品類別的資料頁毀損時，開啟仍然成功 (開啟只查訂單數)，但 [DatabaseHandle.quickCheck] 回傳 [QuickCheckResult.DAMAGED] */
+    /** 驗證開啟之後商品類別的資料頁毀損時，兩種檢查都回報毀損 */
     @Test
     fun quickCheck_帳本以外的頁面毀損_回傳damaged() = runTest {
-        // Given：類別的資料在檔案最後，開啟時的查詢讀不到
+        // Given：類別的資料在檔案最後，開啟時的查詢只讀訂單，不會留在這個連線的快取
         handle.create(ledger.location)
         handle.write { database -> repeat(500) { LookupRecords(database).insertCategory("Category $it") } }.valueOrFail()
         handle.close()
+        assertEquals(OpenDatabaseResult.Opened, handle.openExisting(ledger.location))
         val content = readFile(ledger.location.databasePath)
         content.fill(element = 0x5A, fromIndex = content.size - 4096)
         writeFile(ledger.location.databasePath, content)
-        val openResult = handle.openExisting(ledger.location)
 
         // When
         val result = handle.quickCheck()
+        val detailedResult = handle.checkIntegrity()
 
         // Then
-        assertEquals(OpenDatabaseResult.Opened, openResult)
         assertEquals(QuickCheckResult.DAMAGED, result)
+        assertEquals(IntegrityCheckResult.DAMAGED, detailedResult)
         handle.close()
+    }
+
+    // spectra-scenario: shared-ledger-database / The integrity check does not complete
+    /** 驗證檢查途中失敗時，由驅動判斷是檔案毀損還是沒有檢查完；[DatabaseHandle.quickCheck] 兩種都回報毀損 */
+    @Test
+    fun checkIntegrity_檢查途中失敗_區分毀損與沒有檢查完() = runTest {
+        for ((isDamaged, expected) in listOf(
+            true to IntegrityCheckResult.DAMAGED,
+            false to IntegrityCheckResult.NOT_COMPLETED,
+        )) {
+            // Given
+            val handle = DatabaseHandle(FailingCheckDriverFactory(isDamaged), Clock.System, Dispatchers.Default)
+            handle.create(ledger.location)
+
+            // When
+            val result = handle.checkIntegrity()
+            val simpleResult = handle.quickCheck()
+
+            // Then
+            assertEquals(expected, result)
+            assertEquals(QuickCheckResult.DAMAGED, simpleResult)
+            handle.close()
+        }
     }
 
     /**
@@ -517,6 +642,23 @@ class DatabaseHandleTest {
         assertIs<PersistenceResult.Success<List<String>>>(readOrderIds(source)).value
 
     /**
+     * 留下建立資料庫時在寫入 schema 之前中斷的檔案
+     *
+     * @param location 資料庫與照片的位置
+     */
+    private fun writeHeaderOnly(location: LedgerStorageLocation) {
+        // 讀取版本的連線不一定會寫入檔案，所以直接寫出 SQLite 的格式：一頁 4,096 個位元組，日誌模式是 WAL
+        val page = ByteArray(4_096)
+        val fileHeader = "SQLite format 3\u0000".encodeToByteArray() + byteArrayOf(0x10, 0, 2, 2, 0, 64, 32, 32)
+        // 接在 100 個位元組的檔頭之後，代表沒有任何資料表
+        val emptyTableList = byteArrayOf(0x0D, 0, 0, 0, 0, 0x10)
+        fileHeader.copyInto(page)
+        emptyTableList.copyInto(page, destinationOffset = 100)
+        writeFile(location.databasePath, page)
+        assertEquals(0, fileDriverFactory().readSchemaVersion(location))
+    }
+
+    /**
      * 把 [location] 的 schema 版本寫成 [version]
      *
      * @param location 資料庫與照片的位置
@@ -526,5 +668,41 @@ class DatabaseHandleTest {
         val driver = fileDriverFactory().open(location)
         driver.execute(null, "PRAGMA user_version = $version", 0)
         driver.close()
+    }
+
+    /**
+     * 只有完整性檢查會失敗的記憶體連線
+     *
+     * @property isDamaged 失敗時是否代表檔案毀損
+     */
+    private class FailingCheckDriverFactory(private val isDamaged: Boolean) : DriverFactory() {
+
+        /** 實際建立連線的工廠 */
+        private val base = memoryDriverFactory()
+
+        /**
+         * 讀取記憶體資料庫的版本
+         *
+         * @param location 資料庫與照片的位置
+         * @return 和 [base] 相同
+         */
+        override fun readSchemaVersion(location: LedgerStorageLocation) = base.readSchemaVersion(location)
+
+        /**
+         * 開啟記憶體的資料庫
+         *
+         * @param location 資料庫與照片的位置
+         * @return 執行 `PRAGMA quick_check` 會失敗的連線
+         */
+        override fun open(location: LedgerStorageLocation) =
+            FailingQueryDriver(base.open(location)).apply { failingSql = "PRAGMA quick_check" }
+
+        /**
+         * 判斷是否毀損
+         *
+         * @param error 開啟或讀取時丟出的例外
+         * @return [isDamaged]
+         */
+        override fun indicatesDamage(error: Throwable) = isDamaged
     }
 }

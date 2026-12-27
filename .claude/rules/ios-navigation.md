@@ -20,7 +20,7 @@ paths:
 - **啟動的組裝步驟都在 `AppLaunchConfigurator`，由 `BuyLedgerApp.init` 依序呼叫，順序不可調換**：`makePlatform()` → `prepareUITestEnvironmentIfNeeded(platform:)` → `discardRecordsWithoutConsent(mode:telemetryConsent:telemetryService:)` → `startSharedContainer(configuration:bindings:)` → `prepareLegacyStore(crashDiagnosticsClient:)` → `prepareMigrationService(_:platform:currencyMetadata:configurationSignal:)` → `makeCoordinatorDependencies(platform:legacyStore:ledger:notifyForeground:)`。共用容器建立時就會讀取偏好，UI 測試清除舊資料與寫入設定要早於它，也要早於依保存的選擇刪除使用紀錄 (要盡早執行的理由見 `ios-firebase-privacy.md`)；之後每一步都用到前一步的結果。`prepareLegacyStore` 只備妥開啟的方式，不在這裡開啟 SwiftData。
     - Firebase 與遙測的初始化在 `AppLaunchConfigurator.configure(mode:telemetryConsent:firebaseSetupClient:telemetryService:signal:)`，由 `AppDelegate` 在 `didFinishLaunching` 執行；新增 SDK 的啟動設定加在這裡。資料遷移等它送出 `LaunchConfigurationSignal` 才開始準備，遷移的摘要才送得到 Crashlytics；提早返回的路徑也要送出訊號，否則主內容不會出現。
     - 單元測試 host 不執行這些步驟，測試以 `makeSharedEnvironment` 建立自己的環境。
-- **每次啟動只做一次的工作 (主內容出現後的清理、更新幣別清單) 放在 `AppSession`**，不放在視窗或畫面：iPad 可以同時開兩個視窗，根畫面也會重建，放在那裡會重複執行。
+- **每次啟動只做一次的工作 (主內容出現後的清理) 放在 `AppSession`**，不放在視窗或畫面：iPad 可以同時開兩個視窗，根畫面也會重建，放在那裡會重複執行。幣別清單的更新由共用的 `AppSessionStore` 要求，iOS 不另外觸發。
 - **接共用 Store 的畫面，`.task` 掛在 body 根為單一、非條件容器的 view 上，只送出 `ScreenAppeared` 意圖；Store 沒有這個意圖時不掛**：
     - 不掛在 `Group`、`switch`、`if` 等條件內容上 (body 本身是條件內容的自訂 View 也算)：官方註明 `Group` 的修飾器套用到各成員，載入中與失敗互換時 `.task` 重跑並再次要求讀取；沒有 `Group` 的條件內容官方沒有保證行為，一律比照處理。總覽與分析掛在 `NavigationStack` 這一層，開團清單掛在包住條件內容的單一容器上。
     - 必須比畫面活得久的工作放在共用 Store 的副作用或 `AppSession`，不放在 `.task`：view 消失或身分改變時 SwiftUI 會取消它。

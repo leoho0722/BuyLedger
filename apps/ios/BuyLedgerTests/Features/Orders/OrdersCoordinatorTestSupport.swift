@@ -20,9 +20,6 @@ final class OrdersCoordinatorTestSupport {
     /// 各畫面的 Store 工廠替身
     let stores = MockAppStoreFactories()
 
-    /// 依刪除順序的照片暫存檔，每次刪除一筆
-    let photoDiscards = EventLog()
-
     /// 受測的 Coordinator，已經建立清單的 Store
     let coordinator: OrdersCoordinator
 
@@ -38,14 +35,7 @@ final class OrdersCoordinatorTestSupport {
         stores.orderList.initialViewState = .sample
         coordinator = OrdersCoordinator(
             factories: stores.factories.orders,
-            photoService: PhotoService(
-                importPhotos: { _ in
-                    PhotoImportResult(photos: [], failedCount: 0)
-                },
-                discardStagedPhotos: { [photoDiscards] paths in
-                    photoDiscards.append(paths.joined(separator: ","))
-                }
-            ),
+            photoService: .previewValue,
             photoLoader: .fixed(),
             navigate: { requests.destinations.append($0) }
         )

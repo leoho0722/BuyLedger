@@ -20,7 +20,7 @@ import Testing
 @Suite(.timeLimit(.hangLimit))
 struct LedgerWriteFaultTests {
 
-    /// 驗證注入之後，各啟動參數只讓對應的寫入失敗
+    /// 驗證注入之後，各啟動參數只讓對應的寫入失敗，其他的訂單寫入都不失敗
     ///
     /// - Parameters:
     ///   - arguments: App 啟動參數
@@ -64,10 +64,31 @@ struct LedgerWriteFaultTests {
             )
 
             // When
-            let failures = try await probeFailures(of: environment)
+            let failures = try await probeFailures(
+                of: environment,
+                targets: [
+                    .CATEGORY_ADDITION,
+                    .CATEGORY_REMOVAL,
+                    .OTHER_LOOKUP,
+                    .CAMPAIGN,
+                    .ORDER_REMOVAL,
+                ]
+            )
+            // 沒有注入故障時新增訂單會留下一筆訂單，排在最後
+            let otherOrderFailures = try await probeFailures(
+                of: environment,
+                targets: [
+                    .ORDER_SAVE,
+                    .ORDER_STATUS_UPDATE,
+                    .ORDER_RECEIPT_STATUS_UPDATE,
+                    .ORDER_MERGE,
+                    .ORDER_CREATION,
+                ]
+            )
 
             // Then
             #expect(failures == expected)
+            #expect(otherOrderFailures == [false, false, false, false, false])
         }
     }
 
@@ -121,22 +142,18 @@ struct LedgerWriteFaultTests {
 
 private extension LedgerWriteFaultTests {
 
-    /// 對每一種寫入各執行一次找不到對象的寫入
+    /// 對指定的寫入各執行一次
     ///
-    /// - Parameter environment: 已經注入故障的共用物件
-    /// - Returns: 依新增類別、刪除類別、其他主檔寫入、開團寫入、刪除訂單的順序是否失敗
+    /// - Parameters:
+    ///   - environment: 已經注入故障的共用物件
+    ///   - targets: 要執行的寫入
+    /// - Returns: 依 `targets` 的順序是否失敗
     /// - Throws: 呼叫共用模組失敗時丟出錯誤
     @concurrent
     nonisolated func probeFailures(
-        of environment: KotlinReference<SharedEnvironment>
+        of environment: KotlinReference<SharedEnvironment>,
+        targets: [SharedDebugSupport.LedgerWriteTarget]
     ) async throws -> [Bool] {
-        let targets: [SharedDebugSupport.LedgerWriteTarget] = [
-            .CATEGORY_ADDITION,
-            .CATEGORY_REMOVAL,
-            .OTHER_LOOKUP,
-            .CAMPAIGN,
-            .ORDER_REMOVAL,
-        ]
         var failures: [Bool] = []
         for target in targets {
             let failed = try await probeLedgerWrite(environment: environment.object, target: target)

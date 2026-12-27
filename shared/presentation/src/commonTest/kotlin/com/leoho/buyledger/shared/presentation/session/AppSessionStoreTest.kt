@@ -31,6 +31,27 @@ class AppSessionStoreTest {
         hidesContentWhileLocked = true,
     )
 
+    // spectra-scenario: app-localization / First launch uses Traditional Chinese
+    /** 驗證沒有保存語言或保存未知的值時，第一個狀態是正體中文 */
+    @Test
+    fun makeAppSessionStore_語言缺值或未知_第一個狀態是正體中文() = runTest {
+        for (stored in listOf(null, "", "french")) {
+            // Given
+            val fixture = AppSessionFixture()
+            if (stored != null) fixture.storage.setString(PreferencesCodec.LANGUAGE_KEY, stored)
+
+            // When
+            val store = fixture.openStore(this)
+            val language = store.state.value.language
+            store.close()
+            testScheduler.runCurrent()
+
+            // Then
+            assertEquals(PreferredLanguage.TRADITIONAL_CHINESE, language, "保存的值：$stored")
+        }
+    }
+
+    // spectra-scenario: app-localization / Relaunch restores English
     /** 驗證第一個狀態就是保存的語言，資料可用之前的畫面也用得到 */
     @Test
     fun makeAppSessionStore_保存過英文_第一個狀態就是英文() = runTest {

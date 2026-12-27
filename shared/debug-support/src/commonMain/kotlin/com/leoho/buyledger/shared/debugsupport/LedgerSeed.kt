@@ -39,6 +39,7 @@ internal fun makeLedgerSeed(profile: SeedProfile, referenceTime: Instant): Ledge
         SeedProfile.CAMPAIGNS_WITH_ORDERS -> SeedCampaigns(values).campaignsWithOrders()
         SeedProfile.MERGE_CANDIDATES ->
             LedgerSeed(SeedLookups.basic(), orders = SeedOrders(values).mergeCandidateOrders())
+        SeedProfile.MERGE_PHOTOS -> SeedOrders(values).mergePhotoOrders()
         SeedProfile.PHOTOS -> SeedOrders(values).photographedOrder()
         SeedProfile.CUSTOMER_RANKING ->
             LedgerSeed(SeedLookups.basic(), orders = SeedAnalytics(values).customerRankingOrders())

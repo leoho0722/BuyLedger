@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 系統選用的字串是哪一種語言，由 DeviceAppLanguage 與畫面的格式 (currentLocale) 讀取，不顯示在畫面上；新增語言時每一份 values 都要有 -->
+<resources>
+    <string name="app_language_tag">en</string>
+</resources>

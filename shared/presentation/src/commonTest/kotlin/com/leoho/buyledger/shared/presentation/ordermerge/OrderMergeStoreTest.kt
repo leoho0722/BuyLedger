@@ -157,11 +157,13 @@ class OrderMergeStoreTest {
         assertEquals(listOf(0, 1, 3, 4, 5), selected(store))
     }
 
-    /** 驗證返回候選清單後丟棄挑選中的照片，可以改選另一筆 */
+    /** 驗證返回候選清單後丟棄挑選中的照片，再點選同一筆時回到預設的前五張 */
     @Test
     fun send_返回候選清單_清掉挑選() = runTest {
         // Given
         val store = openPhotoStep()
+        store.send(OrderMergeIntent.PhotoToggled(0))
+        assertEquals(listOf(1, 2, 3, 4), selected(store))
 
         // When
         store.send(OrderMergeIntent.BackToCandidatesTapped)
@@ -172,6 +174,9 @@ class OrderMergeStoreTest {
         assertEquals(OrderMergeStep.SelectCandidate, store.state.value.step)
         assertNull(store.state.value.pendingSecondaryId)
         assertEquals(emptyList(), store.takeOutputs())
+        store.send(OrderMergeIntent.CandidateTapped("O2"))
+        testScheduler.runCurrent()
+        assertEquals(listOf(0, 1, 2, 3, 4), selected(store))
     }
 
     /** 驗證讀取來源訂單失敗時停在候選清單並說明，看完後可以重新點選 */

@@ -27,11 +27,4 @@ public sealed interface OrderEditOutput {
      * @property sourceIds 兩筆來源的編號，主訂單在前
      */
     public data class OrdersMerged(val orderId: String, val sourceIds: List<String>) : OrderEditOutput
-
-    /**
-     * 這些暫存照片不會再用到，由平台刪除
-     *
-     * @property paths 暫存檔路徑
-     */
-    public data class StagedPhotosDiscarded(val paths: List<String>) : OrderEditOutput
 }

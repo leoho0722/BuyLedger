@@ -5,6 +5,8 @@
 //  Created by Leo Ho on 2026/11/8.
 //
 
+import Accessibility
+import Foundation
 import Testing
 
 @testable import BuyLedger
@@ -102,5 +104,46 @@ struct BLSparklineTests {
 
         // Then
         #expect(text == "第 2 筆")
+    }
+
+    // spectra-scenario: chart-accessibility / A chart is navigable as a chart
+    /// 驗證走勢圖描述帶有兩個座標軸的名稱、連續的資料序列，以及依繪製順序排列的位置與數值
+    ///
+    /// - Throws: 取不到座標軸或資料序列時由 `#require` 丟出
+    /// - Note: 資料點的數值在 Swift 不公開，以 KVC 讀取
+    @Test
+    func makeChartDescriptor_多筆資料_描述含座標軸名稱資料序列與依序的數值() throws {
+        // Given
+        let descriptor = BLSparkline.ChartAccessibilityDescriptor(
+            data: [12, 8, 15],
+            axisXTitle: "順序",
+            axisYTitle: "淨獲利",
+            seriesName: "近一年",
+            pointOrdinalDescription: { "第 \($0) 筆" }
+        )
+
+        // When
+        let chartDescriptor = descriptor.makeChartDescriptor()
+
+        // Then
+        let positionAxis = try #require(chartDescriptor.xAxis as? AXNumericDataAxisDescriptor)
+        let valueAxis = try #require(chartDescriptor.yAxis)
+        let series = try #require(chartDescriptor.series.first)
+        #expect(positionAxis.title == "順序")
+        #expect(positionAxis.range == 0...2)
+        #expect(positionAxis.valueDescriptionProvider(1) == "第 2 筆")
+        #expect(valueAxis.title == "淨獲利")
+        #expect(valueAxis.range == 8...15)
+        #expect(chartDescriptor.series.count == 1)
+        #expect(series.name == "近一年")
+        #expect(series.isContinuous)
+        #expect(
+            series.dataPoints.map { $0.xValue.value(forKey: "number") as? Double }
+                == [0, 1, 2]
+        )
+        #expect(
+            series.dataPoints.map { $0.yValue?.value(forKey: "number") as? Double }
+                == [12, 8, 15]
+        )
     }
 }

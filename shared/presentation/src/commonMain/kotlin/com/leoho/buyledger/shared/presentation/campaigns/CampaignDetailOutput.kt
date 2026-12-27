@@ -23,13 +23,6 @@ public sealed interface CampaignDetailOutput {
     public data class CampaignDeleted(val name: String) : CampaignDetailOutput
 
     /**
-     * 有提醒的事要交給開團清單
-     *
-     * @property request 提醒要求
-     */
-    public data class ReminderRequested(val request: CampaignReminderRequest) : CampaignDetailOutput
-
-    /**
      * 使用者切換只看未收款，父層保存後建立下一個詳情時帶入
      *
      * @property isShowingUnpaidOnly 是否只顯示未收款

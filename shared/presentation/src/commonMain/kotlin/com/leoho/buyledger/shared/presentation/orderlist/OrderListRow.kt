@@ -37,7 +37,47 @@ public data class OrderListRow internal constructor(
     internal val searchKey: String,
     internal val categoryKeys: Set<String>,
     internal val paymentKey: String,
-)
+) {
+
+    /**
+     * 建立只有畫面內容的列，供平台的預覽與測試使用
+     *
+     * @param id 訂單編號
+     * @param customerName 客戶名稱
+     * @param status 訂單狀態
+     * @param orderedAtEpochMillis 訂單日期 (Unix 毫秒)
+     * @param itemSummary 商品摘要，沒有商品時為 `null`
+     * @param categories 類別名稱
+     * @param revenue 實際收款的正規化十進位字串
+     * @param profit 淨獲利的正規化十進位字串
+     * @param canMerge 能不能從這筆訂單開始合併
+     */
+    public constructor(
+        id: String,
+        customerName: String,
+        status: OrderStatus,
+        orderedAtEpochMillis: Long,
+        itemSummary: String?,
+        categories: List<String>,
+        revenue: String,
+        profit: String,
+        canMerge: Boolean,
+    ) : this(
+        id,
+        customerName,
+        status,
+        orderedAtEpochMillis,
+        itemSummary,
+        categories,
+        revenue,
+        profit,
+        canMerge,
+        date = Instant.fromEpochMilliseconds(orderedAtEpochMillis),
+        searchKey = "",
+        categoryKeys = emptySet(),
+        paymentKey = "",
+    )
+}
 
 /**
  * 同一天的列

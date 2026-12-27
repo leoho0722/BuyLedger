@@ -12,6 +12,7 @@ import XCTest
 final class OrderEditAddOptionUITests: BLUITestCase {
 
     // spectra-scenario: sheet-nested-presentation / Submitting a new option selects it and shows the order editor
+    // spectra-scenario: standard-navigation-affordance / Adding an option with only a name from the order editor
     /// 驗證從訂單來源選擇器推入的新增頁送出 Pinkoi 後，回到表單且表單選取新增的來源
     ///
     /// - Throws: 必要的 UI 操作或新增來源前置不成立時丟出 UITestError.stopped

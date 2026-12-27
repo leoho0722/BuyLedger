@@ -132,6 +132,7 @@ struct SnapshotMoreTests {
         )
     }
 
+    // spectra-scenario: app-lock / Device supports Face ID
     /// 驗證使用自己的 AI 摘要金鑰時，金鑰列顯示「自己的金鑰」，淺色與深色外觀都看得到，畫面符合基準圖
     ///
     /// - Note: 高度只露出語言與 AI 摘要的區段

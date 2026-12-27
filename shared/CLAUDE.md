@@ -4,8 +4,9 @@
 
 ## 模組與依賴
 
-- **模組只能依賴較低層的模組，Koin 只由 `:bridge`、SQLDelight 與 SQLiter 只由 `:data` 依賴**，`./gradlew checkModuleLayers` 會擋下違規。
-  - `ModuleLayers` 也決定模組要編譯哪些平台，`buyledger.shared-module` 依它建立 target；只給 Debug 使用的模組標 `isDebugOnly`，只有 `:bridge` 可以依賴。
+- **模組只能依賴較低層的模組，Koin 只由 `:bridge`、SQLDelight 與 SQLiter 只由 `:data`、Tink 只由 `:network` 依賴**，`./gradlew checkModuleLayers` 會擋下違規。
+  - `ModuleLayers` 也決定模組要編譯哪些平台，`buyledger.shared-module` 依它建立 target；只給 Debug 建置與測試使用的模組標 `isDebugOnly`，共用模組裡只有 `:bridge` 可以依賴。
+  - `apps/android` 不在這個檢查的範圍：它只能以 `debugImplementation` 或 `androidTestImplementation` 依賴標了 `isDebugOnly` 的模組，由 `:app:checkReleaseModules` 擋下進入 release 的依賴；新增或刪除這種模組時，一起改 `apps/android/app/build.gradle.kts` 的清單。
   - 新增模組時同時改三處：`settings.gradle.kts`、`build-logic` 的 `ModuleLayers`、`kmp-shared-module` 規格的模組表。
 - **模組一律套用 `buyledger.shared-module` 外掛**，target、SDK 版本與 Swift 模組名稱都由它決定，各模組不自行設定。
   - 套件是 `com.leoho.buyledger.shared.<模組名去掉連字號>`，Swift 模組名是 `BuyLedgerShared<模組名的大駝峰>`，例如 `:core-model` 是 `BuyLedgerSharedCoreModel`；`:bridge` 是 `BuyLedgerShared`。
@@ -37,24 +38,33 @@
   - `.sq` 與 `.sqm` 只用 SQLite 3.32 以前的語法，dialect 不可高於 `sqlite-3-30-dialect`：iOS 的 SQLite 比較新，在 iOS 測試通過的語法，Android 12 可能無法執行。
   - 原生的 `PRAGMA` 只寫在 `DatabaseHandle` 與各平台的 `DriverFactory` (連線的設定)。
   - 連線的 `synchronous = FULL` 與 iOS 的 `fullfsync` 不可拿掉：照片在提交後立刻刪除，提交還沒寫進儲存裝置就斷電時，訂單會指向已經刪除的照片。
+  - Android 在開啟之前就指定 WAL，不在 `onConfigure` 切換：切換會在每次開啟時改寫檔頭，只是讀取也會改變檔案。
+  - Android 在開啟之前檢查帳本用唯讀的連線：可寫的連線關閉時會把 WAL 併入主檔，毀損或版本較新的檔案就會改變。只有 `-journal` 還有內容時例外，要由可寫的連線復原。
 - **連線只由 `DatabaseHandle` 擁有**，repository 每次操作都向它取用，不保存連線或查詢物件：資料庫會在 App 執行中關閉再開啟，保存的連線會寫進已經搬走的檔案。
-  - 標註 `@LedgerLifecycleApi` 的操作 (建立資料庫、整份寫入、清空帳本、移開目錄) 只給 `:migration` 與只在 Debug 建置使用的 `:debug-support` 使用，其他模組的正式原始碼或建置設定 opt in 時 `checkModuleLayers` 失敗。
+  - 標註 `@LedgerLifecycleApi` 的操作 (建立資料庫、整份寫入、清空帳本、移開目錄) 只給 `:migration`、只給 Debug 建置與測試使用的 `:debug-support`，以及 Android App 的 `AndroidLaunchPreparer` 使用，其他共用模組的正式原始碼或建置設定 opt in 時 `checkModuleLayers` 失敗；`apps/android` 由它的 `SourceRulesTest` 檢查。
   - `:data` 不提供刪除資料庫檔案的操作。
 - **`DatabaseHandle`、寫入器、repository 與 `StoreRuntime` 只由 `:bridge` 建立**，其他模組以參數接收：另外建立的寫入器不和原本那一個排隊。
-  - 建立入口標示 `@LedgerAssemblyApi`，新增同性質的公開入口時一起標示；`:bridge` 以外的正式原始碼或建置設定 opt in 時 `checkModuleLayers` 失敗。測試由 `buyledger.shared-module` 整批 opt in，測試檔不寫 `@OptIn`。
+  - 建立入口標示 `@LedgerAssemblyApi`，新增同性質的公開入口時一起標示；`:bridge` 以外的正式原始碼或建置設定 opt in 時 `checkModuleLayers` 失敗，`apps/android` 由它的 `SourceRulesTest` 檢查。共用模組的測試由 `buyledger.shared-module` 整批 opt in，測試檔不寫 `@OptIn`。
 - **帳本的寫入一律包在 `LedgerWriter.write` 內**，不在外面呼叫 `DatabaseHandle` 的寫入函式：繞過它的寫入不排隊，畫面也不會重新讀取。
   - 會寫資料庫的檔案都要登記在 `build-logic` 的 `LedgerWriteCallers`，否則 `checkModuleLayers` 失敗；帳本的 repository 與不屬於帳本的內容 (例如快取) 分開列。
   - 新增帳本的 repository 時，另外加進 `WriteFunctionTable` 與 `WriteFunctionRegistrationTest`：這兩處漏加時沒有檢查會提醒。
-- **清空或移開帳本一律經 `:migration` 的 `LedgerReset`**，不另寫刪除資料表或檔案的程式：它會擋下仍是主要來源的帳本，清掉後資料救不回來。
-  - 移開時先把目標目錄名稱寫進平台的遷移狀態檔，再搬檔案：順序相反時，App 中斷後不知道要接著做，會把新的空資料庫當成原本的帳本。
+- **iOS 清空或移開帳本一律經 `:migration` 的 `LedgerReset`**，不另寫刪除資料表或檔案的程式：它會擋下仍是主要來源的帳本，清掉後資料救不回來。
   - 移開時 (`moveAside` 與 `moveAsideWithoutOpening` 都是) 呼叫端要交出平台狀態檔中有效的退役時間，沒有時才傳 `null`：舊檔讀不到或沒有這筆紀錄時，新的資料庫就不知道平台資料庫已經退役，之後遺失平台的狀態檔會自動匯入過期的資料。
-  - `LedgerReset` 的每一步都要能以同一個目標名稱重做，新增步驟時一起補中斷後重做的測試。
+- **移開帳本一律用 `moveLedgerAside`，兩個平台都不自己組合關閉連線、改名與建立**：它不開啟也不讀取被移開的資料庫，檔案毀損時也能用，中斷後可以重做。
+  - 移開前先把目標記在資料庫目錄之外 (iOS 是遷移狀態檔)，回傳 `MOVED` 之前不清除紀錄：順序相反時，App 中斷後不知道要接著做，會把新的空資料庫當成原本的帳本。
+  - 重做要在開啟資料庫之前，用紀錄的同一個目標：換成新的目標時，剛建立的資料庫會再被移開一次。
+  - `LedgerReset` 與 `moveLedgerAside` 新增步驟時，一起補中斷後重做的測試。
+- **要分辨檔案毀損與沒有檢查完時用 `checkIntegrity()`**：`quickCheck()` 把兩者都算毀損，只留給 iOS 的遷移流程。
 - **複製或搬移資料庫檔案時，`-wal` 與 `-shm` 一起處理**，而且先關閉連線：最近的寫入可能只在 `-wal`。
 - **金額、費率與比例的欄位一律是 `TEXT`，內容是 `CanonicalDecimal` 的字串**；讀不懂的值回報資料毀損，不以 0 代替。
 - **repository 的公開函式不出現 SQLDelight 的型別**，失敗以 `PersistenceResult` 回傳，不丟出例外。
 - **查詢不以 SQL 的 `=` 比對名稱**：先讀出名稱，用 `nameKey` 比對，再以讀到的原字串刪改。編號可以用 `=`。
 - **照片只以檔案路徑進出** (`PhotoInput`、`PhotoFile`)；放置檔案、寫入資料列與刪除檔案都經 `DatabaseHandle.writePhotos`，分開做會刪到別的訂單正要使用的檔案。
   - `PhotoInput.Staged` 只接受直接位於 `.staging/` 的檔案，讀出的 `PhotoFile` 路徑不可當成暫存檔交回。
+  - **交給 `OrderEditStore` 的暫存檔由它以 `StagedPhotos.discard` 刪除，平台只刪除沒有交出去的** (匯入完成時表單已經關閉)：表單還在使用的檔案被平台刪掉時，訂單就存不了檔。
+  - 只呼叫 `close()` 不刪除暫存檔：畫面可能是被系統收起，之後還要用草稿還原；沒有還原的由開啟資料庫之後的定期清理刪除。
+- **檔案不在的照片仍屬於訂單**：雲端備份不含照片，還原後只有資料列。存檔沿用有資料列引用的照片時不檢查檔案，也不因為檔案不在而刪除資料列，否則使用者改一個欄位就會失去照片的紀錄或存不了檔。
+  - 顯示與編輯用 `fetchOrderPhotos`，它列出全部照片，遺失的 `path` 是 `null`；需要每一張內容的流程 (iOS 的 `OrderLedger`) 用 `fetchPhotoFiles`，有一張讀不到就失敗，才不會把少了照片的訂單當成完整的。
 - **`MigrationMeta` 只用 `MigrationMetaKey` 列出的鍵**，新增鍵時決定清空帳本與移開資料庫之後是否保留；`MigrationIssue` 不可寫入名稱、備註與金額，主檔以 `#<位置>` 指出。值的格式要讓回退目標讀得懂，條件見根目錄 `.claude/rules/ios-data-migration.md`。
   - 描述帳本內容或哪一邊是主要來源的鍵，讀取時要以 `importCompletedAt` 或 `landedAt` 判斷是否已過時：回退用的 2.7.0 不認得新的鍵，清空與移開時會原樣保留，內容卻已經換掉。
   - 帳本能不能當成主要來源，以 `completionMarkerKeys` 列出的完成標記判斷 (匯入完成、裝置上沒有舊資料、使用者選擇從空白開始)，不只看 `importCompletedAt`；三種都沒有時，內容可能只寫了一半。
@@ -85,9 +95,13 @@
 - **帳本的訂閱與重新讀取用 `observeLedger`、`observeLookupCatalog` (主檔) 與 `reloadLedger`**，不自己收集 `results`。主檔可能只有部分種類讀取失敗：reducer 要逐種看 `failures`，失敗的種類保留原本的內容，不換成空清單。訂閱與之後的計算是兩個副作用：寫在一起時，計算失敗會連訂閱一起結束，之後的變更畫面都收不到。
 - **一個 Store 需要多個查詢的結果彼此一致時，用 `observeStatisticsLedger` 合成一個訂閱** (總覽與分析的訂單和開團)，不各自訂閱：它等兩個查詢讀到同一個變更序號才回報。開團改名同時改訂單與開團，各自訂閱時會用新的訂單配舊的開團算出錯誤的結果。
   - 需要其他查詢的組合時，照它的做法比對 `LedgerQueryResult.changeSequence`。
-- **新增一種帳本查詢時一起改三處**：`LedgerQueries` 的屬性與 `makeLedgerQueries`、`LedgerQueryLoader` 的讀取函式，以及 `:debug-support` 的 `LedgerQueryTarget` 與 `FaultyLedgerQueryLoader`：漏了最後一處時，UI 測試模擬不出它讀取失敗的畫面，編譯不會提醒。
-- **`CampaignListStore` 由平台在帳本可以使用時建立，不等開團畫面出現，並比開團的詳情與表單存在得久**：自動收單與行事曆提醒由它執行，畫面第一次出現才建立時，啟動時不會收單，從總覽開啟的表單存檔後提醒沒有人處理，而且不會有任何錯誤。
-  - 平台收到詳情與表單的 `ReminderRequested` 時，直接以 `send` 交給 `CampaignListStore`：由它要求提醒並顯示失敗。
+- **新增一種帳本查詢時一起改三處**：`LedgerQueries` 的屬性與 `makeLedgerQueries`、`LedgerQueryLoader` 的讀取函式，以及 `:debug-support` 的 `LedgerQueryTarget` 與 `FaultyLedgerQueryLoader`：替身逐一實作介面、不用 `by delegate`，漏寫時編譯失敗；`LedgerQueryTarget` 指定錯時編譯不會提醒，UI 測試模擬不出它讀取失敗的畫面。
+- **`OrderEdits`、`CampaignEdits` 或 `LookupEdits` 新增寫入函式時，在 `:debug-support` 的替身指定它的 `LedgerWriteTarget`**：替身逐一實作介面、不用 `by delegate`，漏寫時編譯失敗；改回委派時，新增的寫入會悄悄略過故障注入。新增寫入目標時，iOS 的 `BLUITestLedgerWriteFault` 一起補。
+- **`CampaignListStore` 由平台在帳本可以使用時建立，不等開團畫面出現，並比開團的詳情與表單存在得久**：自動收單由它執行，行事曆提醒的結果也由它告知，畫面第一次出現才建立時，啟動時不會收單，從總覽開啟的表單存檔後提醒失敗也沒有人告知。
+- **常駐分頁 (總覽、訂單、開團、分析) 的 Store 建立之後，平台要對不在畫面上的分頁先送一次 `TabVisibilityChanged(false)`**，之後切換分頁時告知離開與顯示的分頁：Store 沒有收到之前視為自己在畫面上，帳本每次改變時，看不到的分頁也會重新計算。漏掉顯示的那一次時，畫面會停在離開時的內容。
+- **`OrderListState.isFilterResultPending` 是 `true` 時，平台不可以依 `rows` 收合訂單詳情**，等 `OrderListOutput.FiltersChanged` 送出再檢查：這時的列還是舊的內容，會把符合新條件的詳情關掉。整理失敗時它回到 `false`，不會送出通知。
+- **表單在存檔成功的同一個 `Commit` 內直接要求 `CampaignReminderQueue`，不經輸出與平台的 Coordinator**：表單可能在存檔途中關閉，關閉後輸出不會送出，提醒就不會建立。
+  - 結果由要求的那個視窗的清單告知一次；那個視窗沒有清單時由其他視窗代收，都沒有時留到下一個清單建立。開團的三個 Store 因此都要帶同一個 `windowId`，帶錯時通知會出現在別的視窗。
 - **建立、重建、移除開團的提醒事件與刪除開團，一律經 `CampaignReminderReconciler` 的 `reconcile` 與 `deleteCampaign`**：它們在整個 App 共用的 `CampaignReminderQueue` 內依開團逐一執行；繞過時兩個視窗會各建一個事件，而且只有一個事件的識別碼會留下，另一個再也移除不掉。
 - **畫面出現時送 `ScreenAppeared`，由 reducer 決定要不要讀取**：Store 建立時就開始讀取，會發出網路請求的畫面以 `hasAppeared` 略過第一次出現，否則開啟時送出兩次請求；只讀本機資料的畫面不必略過。
 - **輸入欄的文字以狀態為準，焦點與開關鍵盤由平台持有**：reducer 收到每次按鍵的完整文字，讀不懂時狀態不變；不把焦點放進狀態。唯一的例外是輸入中的自填金鑰，它只留在平台的畫面，儲存時才送出一次。
@@ -109,12 +123,12 @@
     | `ExchangeRateProvider` | `suspend` | 請求、解析與錯誤分類 |
     | `CurrencyCatalogProvider` | `suspend` | 請求、快取、過期判斷與錯誤分類 |
     | `AiSummaryGenerator` | `suspend` 加 `emit` | 憑證依種類放進對應的標頭、串流與錯誤分類，不設時間上限 |
-    | `SecureCredentialStorage` | `suspend` | 依帳號名稱讀寫使用者自填的金鑰，失敗分類並寫紀錄 |
     | `BackendAiService` | `suspend` | 向後端取得一次憑證或模型選單、每次產生新的金鑰對並解開內容；保存、到期與換新由共用程式碼決定 |
+    | `SecureCredentialStorage` | `suspend` | 依帳號名稱讀寫使用者自填的金鑰，失敗分類並寫紀錄 |
     | `PreferenceStorage` | 同步，變更通知用 `suspend` 加 `emit` | 依鍵讀寫原始值 |
     | `BiometricAuthenticator` | 同步查詢，驗證用 `suspend` | 系統驗證畫面 |
     | `TelemetryCollector` | `suspend` | 執行期間套用使用者對收集紀錄的選擇，沒有同意時刪除裝置上還沒傳出、刪得掉的紀錄；啟動時由平台自己依保存的選擇設定 |
-    | `CalendarReminderScheduler` | 同步查詢權限，其餘 `suspend` | 要求權限、建立與移除事件 |
+    | `CalendarReminderScheduler` | 同步查詢權限，其餘 `suspend` | 要求權限、建立與移除事件；兩者都帶開團識別碼，給要自己記錄事件屬於哪個開團的平台使用 |
     | `SystemSettingsOpener` | 同步，不等待結果 | 開啟 App 的系統設定頁 |
     | `LedgerCalendarSource` | 同步 | 目前的時區與一週的第一天 |
     | `AppEnvironmentEvents` | `suspend` 加 `emit` | 回到前景、時區與日期改變 |
@@ -122,10 +136,11 @@
 
 - **主內容能不能顯示由 `AppSessionStore` 依 `LaunchReadiness` 決定，平台只回報結果與執行處置**：平台自己判斷時，App 鎖定與啟動準備的先後兩個平台各寫一份。
   - `DataAvailable` 之前不建立其他 Store：帳本可能還在匯入或搬移。
+  - 主內容可以顯示之後，更新幣別清單由它要求，平台不另外觸發；更新失敗不影響主內容。
   - 處置帶著使用者做選擇時的 `explanation`，原因已經改變時不執行：否則針對舊原因選的處置 (例如移開資料庫) 會用在新的狀態。
 - **有沒有舊版資料以 `LegacyDataState` 交給畫面**，沒有舊版資料的平台回報 `ABSENT`：畫面不依平台名稱決定要不要提供資料遷移的入口。
 - **Store 呼叫會等待的能力時用 `…OrFailure`、`…OrEmpty` 或轉成串流的擴充函式**，不直接呼叫介面的成員：平台丟出的錯誤要先轉成失敗結果。匯率與幣別清單轉成 `NetworkFailure.Unclassified`，不借用 `Api` 的代碼，否則畫面會把不存在的代碼顯示給使用者。
-- **平台能力只經 `IosPlatformBindings` 交給共用模組**，新的能力加進它的分組。
+- **平台能力只經 `IosPlatformBindings` 與 `AndroidPlatformBindings` 交給共用模組**，兩者的分組相同，新的能力兩邊都加：每個能力是一個沒有預設值的參數，少給一個就不能編譯。
 - **能力介面不用 `Store` 後綴**，它留給 `:presentation` 的畫面；例外是 `:data` 的 `PhotoStore`。
 - **金鑰以 `SecretText` 傳遞，不放進狀態、輸出、例外訊息與紀錄**。意圖只有一個例外：儲存自填金鑰的 `SettingsIntent.AiKeySaveTapped`，處理後不保留。
 - **憑證一律經 `AiCredentialResolver` 取得：使用者自己的金鑰優先，沒有或讀不到才用後端發放的**。自己的金鑰不送到 BuyLedger 的後端。
@@ -135,6 +150,10 @@
   - 供應商回報驗證失敗時才呼叫 `replace`，每個摘要一次；回報沒有權限時不呼叫，換新也不會成功。
   - 換到的憑證又被拒絕時呼叫 `discard`，不再換新：留著它，下一次摘要會先用一次已知無效的憑證。
   - `scope` 傳入壽命和 App 相同的範圍：用畫面的範圍時，關閉一個視窗會讓另一個視窗的摘要失敗。
+- **Android 讀取後端的回應只經 `:network` 的 `BackendResponseDecoder`，不另外建立 `Json`**：kotlinx.serialization 預設遇到不認得的欄位就失敗，後端多加一個欄位，已安裝的 App 就讀不到內容。讀不懂時回傳 `null`，不把例外往外傳，它的訊息會引用回應的內容。
+  - 請求只經 `BackendClient` 送出，不另外建立 `HttpClient`：App Check、逾時、重試與錯誤分類都在它裡面。網址只由 `BackendUrls.forHost` 組成；主機不能使用時沒有網址，也就不會送出請求。
+  - `:app` 只經 `makeBackendNetworkBindings` 交出 HTTP engine、主機與 `AppCheckTokenSource`，不自己組裝 `BackendServices`，組裝才只有 `:bridge` 一處。
+  - 每次取得 AI 憑證都以 `AiCredentialKeyPair.generate()` 產生新的金鑰對，不保存也不重複使用。
 - **AI 摘要的模型只經 `AiModelSelection` 決定**：`Preferences.aiSummaryModel` 是使用者的選擇，`null` 代表跟隨預設，不是實際使用的模型。
   - 選擇模型時保存 `AiModelSelection.choice(…)` 的結果：直接保存預設模型的代碼，之後後端換了預設也不會跟著換。
   - 選單沒有保存的模型時改用預設，不改寫保存的值：後端重新開放時選擇就會恢復。
@@ -148,6 +167,7 @@
 - **AI 憑證與模型選單 (`backend-ai-service-cases.json`)**：
   - 憑證只有狀態碼 400 而且錯誤代碼是 `unsupported_provider` 時是 `NotOffered`；401 依上面的規則，其他非 2xx 都是 `Http`，讀不懂或解不開是 `Decoding`。
   - 模型選單由平台交出回應中的全部供應商，包含這個版本不支援的：共用程式碼照樣保存，讀取時以 `AiModelMenu.provider(id)` 找，App 更新後不必重新取得就能使用。
+  - 憑證的種類不認得時照樣解開並交出原文，由共用程式碼決定能不能使用。
 - **AI 摘要的失敗分類 (`ai-summary-failure-cases.json`)**：
   - 憑證無效是 `InvalidKey`，沒有權限是 `PermissionDenied`，不可合併：共用程式碼只在前者換新憑證，後端暫停發放時供應商回報的是後者，換新也不會成功。
   - 串流途中的錯誤事件和錯誤回應用相同的分類，之前收到的片段照樣交出；例外是認不得的錯誤類型：錯誤回應依狀態碼分類，串流途中沒有狀態碼，是 `Decoding`。
@@ -166,7 +186,7 @@
 ## 對 Swift 公開的介面
 
 - **只有 `:bridge` 決定 Swift 看得到什麼**：它的公開宣告，加上這些宣告提到的其他模組型別。
-  - `:bridge` 以 `implementation` 依賴其他模組；改成 `api` 會把整個模組匯出。
+  - `:bridge` 以 `implementation` 依賴其他模組；改成 `api` 會把整個模組匯出給 Swift。只有 `androidMain` 用 `api`：Android App 直接使用這些模組的型別，不影響 Swift 介面。
   - `commonMain` 與 `iosMain` 中不給 Swift 用的宣告寫 `internal`，包含只給 `androidMain` 或測試用的。
   - `data class` 的屬性寫 `internal` 只隱藏屬性：建構式與 `copy` 仍會把參數的型別匯出，只給 Kotlin 用的內容放進狀態時要看介面摘要確認。
 - **`:bridge` 只放 Koin 定義、轉呼叫的入口與組態值型別**：跨平台介面、值型別與對映放在擁有該概念的模組，不為了讓 Swift 測試比對結果而新增入口，兩端的一致性以 `fixtures/` 的對照資料各自驗證。
@@ -225,6 +245,9 @@
 - **Swift 只透過 `SharedEnvironment` 不帶泛型的函式取用物件**：App 用 `initKoin(configuration:bindings:)` 建立一次全域容器，再以 `appSharedEnvironment()` 取用；測試用 `makeSharedEnvironment(configuration:bindings:)` 建立自己的環境，不重設全域容器。
   - 儲存位置與固定時間由 `SharedConfiguration` 傳入，共用模組不自行決定檔案放在哪裡。
   - 測試刪除暫存目錄之前先 `close()`，否則連線還開著。
+- **Android 只透過 `AndroidSharedEnvironment` 取用物件，公開介面不出現 Koin 的型別**：App 用 `startSharedKoin(context, configuration, bindings)`，測試用 `makeSharedEnvironment(context, configuration, bindings)`，以 `copy` 換掉 bindings 裡的平台能力。
+  - 測試需要共用模組自己建立的物件時，用標示 `@SharedTestingApi` 的函式取出或取代，不讓測試直接操作容器；新增這種入口時一起標示。
+- **兩個平台的 `close()` 都呼叫 `closeSharedObjects`**，關閉的步驟只加在那裡。
 - **對外提供的型別都要加進 `CoreModuleVerifyTest` 的 `ExposedTypes`**：Koin 的 `verify()` 只檢查建構子參數，沒有列進去的型別漏註冊時測試不會失敗。
 - **時間與識別碼一律注入 `Clock` 與 `IdGenerator`**：`Clock.System` 與 `Uuid.random()` 只出現在 `CoreModule.kt`。
   - 識別碼用大寫 UUID，和 Swift 的 `UUID().uuidString` 相同，兩端寫進同一份資料時才比得起來。
@@ -240,6 +263,10 @@
 ## 測試
 
 - 兩個平台都要成立的行為寫在 `commonTest`；Koin 的 `verify()` 只能在 JVM 執行，放 `androidHostTest`。
+- **`:data` 的 `commonTest` 也在 Android 裝置上執行**，只在裝置上成立的行為放 `androidDeviceTest`：電腦上的測試用 JDBC，不會用到 Android 的驅動與系統內建的 SQLite。
+  - 改到 `.sq`、`.sqm`、`AndroidDriverFactory` 或照片檔案的操作時，在 API 31 與最新版的模擬器各跑一次 `./gradlew :data:connectedAndroidDeviceTest`；CI 只編譯它，不執行。
+  - `commonTest` 要自己建立資料庫時用 `fileDriverFactory()` 或 `memoryDriverFactory()`，不直接使用平台的驅動；`androidHostTest` 與 `androidDeviceTest` 各有一份實作。
+  - 測試不假設資料庫裡只有自己的資料表：Android 會另外建立 `android_metadata`。
 - **讀取對照檔的模組套用 `buyledger.parity-fixtures` 外掛**，載入與比對的程式共用 `parity-support/`，不在模組裡另寫一份。
-  - Android host 沒有 Apple 的名稱排序，對照測試改用只支援英數名稱的 `NaturalAsciiCollator`，正式程式不可使用它。
+  - Android 的名稱排序由 App 實作，共用模組在 Android 的對照測試改用只支援英數名稱的 `NaturalAsciiCollator`，正式程式不可使用它。
 - 測試命名與結構比照 iOS：`方法_情境_預期結果`，本體分 Given / When / Then。

@@ -39,6 +39,15 @@ internal class PhotoDirectory(photosDirectory: String) {
     }
 
     /**
+     * 檢查目錄裡有沒有照片檔
+     *
+     * @return 有任何照片檔時為 `true`；目錄不存在，或只有子目錄裡的暫存檔時為 `false`
+     * @throws kotlinx.io.IOException 讀不到目錄時
+     */
+    fun hasPhotos(): Boolean =
+        SystemFileSystem.exists(root) && SystemFileSystem.list(root).any { byteCount(it) != null }
+
+    /**
      * 讀取檔案的大小
      *
      * @param path 檔案路徑

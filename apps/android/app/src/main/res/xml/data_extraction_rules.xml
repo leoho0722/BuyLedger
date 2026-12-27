@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 系統備份的範圍；路徑從 filesDir 開始算，目錄名稱要和 LedgerPaths 相同 -->
+<data-extraction-rules>
+    <!-- 只有能端對端加密的裝置 (設有螢幕鎖定) 才備份到雲端；沒有列出的檔案都會備份 -->
+    <cloud-backup disableIfNoEncryptionCapabilities="true">
+        <!-- 雲端備份的上限是 25 MB，超過時整份都不備份，所以不放照片與移開的帳本 -->
+        <exclude domain="file" path="BuyLedger-shared/OrderPhotos/" />
+        <exclude domain="file" path="LedgerMovedAside/" />
+        <!-- Crashlytics 的當機紀錄，以及 Android 17 以上由系統產生的記憶體快照，一份可能有十幾 MB；App 已經取消快照，這裡以防萬一 -->
+        <exclude domain="file" path=".crashlytics.v3/" />
+        <exclude domain="file" path="profiling/" />
+        <!-- 等待送出的紀錄 (最多 10 MB) 與 Analytics 的使用情形，系統會一起排除它們的 journal 與 WAL。檔名由函式庫決定 -->
+        <exclude domain="database" path="com.google.android.datatransport.events" />
+        <exclude domain="database" path="google_app_measurement.db" />
+        <exclude domain="database" path="google_app_measurement_local.db" />
+    </cloud-backup>
+    <!-- 刻意不寫 device-transfer：沒有這個區段時，換機會轉移全部的檔案，包含照片 -->
+</data-extraction-rules>

@@ -197,18 +197,18 @@ extension AppLaunchConfigurator {
         service = BLUITestHarness.applyMigrationPolicy(to: service, environment: reference)
 #endif
         service = deferPreparation(of: service) { await configurationSignal.wait() }
-        let currencyMetadataService = platform.makeCurrencyMetadataService(
-            makeCurrencyCache(environment: reference, legacyStore: legacyStore)
+        currencyMetadata.provide(
+            platform.makeCurrencyMetadataService(
+                makeCurrencyCache(environment: reference, legacyStore: legacyStore)
+            )
         )
-        currencyMetadata.provide(currencyMetadataService)
 #if DEBUG
         BLUITestHarness.injectLedgerFaultsIfNeeded(into: environment)
 #endif
         return LaunchLedger(
             environment: reference,
             migrationService: service,
-            initialGate: runtime.initialGate,
-            currencyMetadataService: currencyMetadataService
+            initialGate: runtime.initialGate
         )
     }
 
@@ -340,7 +340,6 @@ private extension AppLaunchConfigurator {
             ),
             scenePhase: .inactive,
             migrationService: ledger.migrationService,
-            currencyMetadataService: ledger.currencyMetadataService,
             notifyForeground: notifyForeground
         )
     }

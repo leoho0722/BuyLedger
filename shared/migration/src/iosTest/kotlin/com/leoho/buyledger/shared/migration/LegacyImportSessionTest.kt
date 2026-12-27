@@ -57,7 +57,7 @@ class LegacyImportSessionTest {
             )
             // 兩筆訂單共用的照片只存一份
             assertEquals(2, storedPhotoNames().size)
-            val photos = orders.fetchOrderPhotos("A1").valueOrFail()
+            val photos = orders.fetchPhotoFiles("A1").valueOrFail()
             assertEquals(listOf("photo one", "photo two"), photos.map { readFile(it.path) })
         }
     }

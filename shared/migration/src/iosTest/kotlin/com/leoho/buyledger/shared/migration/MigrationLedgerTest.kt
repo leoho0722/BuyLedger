@@ -62,6 +62,41 @@ class MigrationLedgerTest {
         }
     }
 
+    /** 驗證資料庫檔案沒有內容但有照片時，`open` 仍回傳 `Missing`，匯入可以接著建立資料庫 */
+    @Test
+    fun open_檔案沒有內容但有照片_回傳missing而且可以匯入() = runTest {
+        withTestLedger {
+            // Given
+            writeFile("${location.databaseDirectory}/BuyLedger-shared.db", "")
+            writeFile("${location.photosDirectory}/photo", "photo")
+
+            // When
+            val result = ledger.open()
+            val outcome = makeSession().begin()
+
+            // Then
+            assertEquals(OpenLedgerResult.Missing, result)
+            assertNull(outcome)
+        }
+    }
+
+    /** 驗證沒有資料庫檔案但有照片時，`open` 仍回傳 `Missing`，匯入可以接著建立資料庫 */
+    @Test
+    fun open_沒有檔案但有照片_回傳missing而且可以匯入() = runTest {
+        withTestLedger {
+            // Given
+            writeFile("${location.photosDirectory}/photo", "photo")
+
+            // When
+            val result = ledger.open()
+            val outcome = makeSession().begin()
+
+            // Then
+            assertEquals(OpenLedgerResult.Missing, result)
+            assertNull(outcome)
+        }
+    }
+
     /** 驗證檔案的 schema 版本比目前支援的版本新時，`open` 回傳 `NewerSchema` 與檔案的版本 */
     @Test
     fun open_schema版本較新_回傳newerSchema與檔案的版本() = runTest {

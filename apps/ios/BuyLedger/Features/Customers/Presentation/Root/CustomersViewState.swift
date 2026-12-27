@@ -13,9 +13,6 @@ struct CustomersViewState: SharedViewState, Sendable {
 
     // MARK: - Properties
 
-    /// 強調區塊顯示的前幾名客戶數量
-    private static let topHighlightCount = 3
-
     /// 訂單讀取的結果與讀到的客戶列
     let content: Content
 }
@@ -39,7 +36,10 @@ extension CustomersViewState {
             content = .failed
 
         case .loaded(let loaded):
-            content = .loaded(loaded.value.customers.map { CustomerSummary($0, reader: reader) })
+            content = .loaded(
+                loaded.value.customers.map { CustomerSummary($0, reader: reader) },
+                topCustomerLimit: Int(loaded.value.topCustomerLimit)
+            )
         }
     }
 }
@@ -69,8 +69,10 @@ extension CustomersViewState {
 
         /// 已讀到客戶列，沒有客戶時是空清單
         ///
-        /// - Parameter customers: 依累計消費由高到低的客戶列
-        case loaded([CustomerSummary])
+        /// - Parameters:
+        ///   - customers: 依累計消費由高到低的客戶列
+        ///   - topCustomerLimit: 強調區塊的名額，由共用模組決定
+        case loaded([CustomerSummary], topCustomerLimit: Int)
     }
 
     /// 客戶頁依讀取結果顯示的內容種類
@@ -98,25 +100,33 @@ extension CustomersViewState {
 
     /// 依累計消費由高到低排列的客戶列，沒有讀到時是空清單
     var customers: [CustomerSummary] {
-        guard case .loaded(let customers) = content else {
+        guard case .loaded(let customers, _) = content else {
             return []
         }
         return customers
     }
 
+    /// 強調區塊的名額，沒有讀到時是 0，這時不顯示強調區塊
+    var topCustomerLimit: Int {
+        guard case .loaded(_, let topCustomerLimit) = content else {
+            return 0
+        }
+        return topCustomerLimit
+    }
+
     /// 強調區塊的前幾名客戶，沿用客戶列的順序標示名次 (由 1 起算)
     var topCustomers: [TopCustomer] {
         customers
-            .prefix(Self.topHighlightCount)
+            .prefix(topCustomerLimit)
             .enumerated()
             .map { TopCustomer(rank: $0.offset + 1, customer: $0.element) }
     }
 
-    /// 強調區塊標題，顯示固定名額的前三名
+    /// 強調區塊標題，名額固定，客戶比較少時也不變
     var topCountLabel: LocalizedStringResource {
         LocalizedStringResource(
             "customers.list.label.topCount",
-            defaultValue: "\(Self.topHighlightCount)"
+            defaultValue: "\(topCustomerLimit)"
         )
     }
 
@@ -129,7 +139,7 @@ extension CustomersViewState {
         case .failed:
             return .failed("orders.general.message.ordersLoadedTry")
 
-        case .loaded(let customers):
+        case .loaded(let customers, _):
             return customers.isEmpty ? .empty : .customers
         }
     }
@@ -139,22 +149,25 @@ extension CustomersViewState {
     /// Preview 使用的固定客戶清單
     static var sample: CustomersViewState {
         CustomersViewState(
-            content: .loaded([
-                CustomerSummary(
-                    name: "陳小美",
-                    tier: .vip,
-                    orderCount: 12,
-                    totalSpent: 48_600,
-                    lastOrderDate: Date(timeIntervalSince1970: 1_777_000_000)
-                ),
-                CustomerSummary(
-                    name: "林大同",
-                    tier: .regular,
-                    orderCount: 3,
-                    totalSpent: 5_200,
-                    lastOrderDate: Date(timeIntervalSince1970: 1_776_000_000)
-                ),
-            ])
+            content: .loaded(
+                [
+                    CustomerSummary(
+                        name: "陳小美",
+                        tier: .vip,
+                        orderCount: 12,
+                        totalSpent: 48_600,
+                        lastOrderDate: Date(timeIntervalSince1970: 1_777_000_000)
+                    ),
+                    CustomerSummary(
+                        name: "林大同",
+                        tier: .regular,
+                        orderCount: 3,
+                        totalSpent: 5_200,
+                        lastOrderDate: Date(timeIntervalSince1970: 1_776_000_000)
+                    ),
+                ],
+                topCustomerLimit: 3
+            )
         )
     }
 

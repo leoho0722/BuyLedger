@@ -4,6 +4,7 @@ import java.io.File
 import kotlin.io.path.createTempDirectory
 import kotlin.test.AfterTest
 import kotlin.test.Test
+import kotlin.test.assertContains
 import kotlin.test.assertEquals
 
 /** 對照檔與模組對應表的單元測試 */
@@ -116,9 +117,9 @@ class ParityFixturesTest {
         assertEquals(listOf("parity/order-summary.json 沒有驗證的模組"), violations)
     }
 
-    /** 驗證只由 Swift 比對的案例表不需要驗證的模組 */
+    /** 驗證不由模組驗證的案例表不需要驗證的模組 */
     @Test
-    fun violations_只由Swift比對的案例表_沒有違規() {
+    fun violations_不由模組驗證的案例表_沒有違規() {
         // Given
         val withCases = files + "platform/exchange-rate-cases.json"
 
@@ -129,9 +130,9 @@ class ParityFixturesTest {
         assertEquals(emptyList(), violations)
     }
 
-    /** 驗證只由 Swift 比對的清單列了不存在的檔案時指出路徑 */
+    /** 驗證不由模組驗證的清單列了不存在的檔案時指出路徑 */
     @Test
-    fun violations_只由Swift比對的案例表不存在_列出路徑() {
+    fun violations_不由模組驗證的案例表不存在_列出路徑() {
         // When
         val violations = ParityFixtures.violations(files, assignment, platformCases("exchange-rate-cases"))
 
@@ -139,9 +140,9 @@ class ParityFixturesTest {
         assertEquals(listOf("platform/exchange-rate-cases.json 列在對應表，但沒有這個檔案"), violations)
     }
 
-    /** 驗證模組開始驗證後，仍留在只由 Swift 比對清單的檔案會被指出 */
+    /** 驗證模組開始驗證後，仍留在不由模組驗證清單的檔案會被指出 */
     @Test
-    fun violations_模組驗證的案例表仍在Swift清單_列出路徑() {
+    fun violations_模組驗證的案例表仍在清單_列出路徑() {
         // Given
         val path = "platform/exchange-rate-cases.json"
         val withModule = mapOf(":data" to ModuleFixtures(verified = platformCases("exchange-rate-cases")))
@@ -150,7 +151,17 @@ class ParityFixturesTest {
         val violations = ParityFixtures.violations(setOf(path), withModule, platformCases("exchange-rate-cases"))
 
         // Then
-        assertEquals(listOf("$path 已由模組驗證，要從只由 Swift 比對的清單移除"), violations)
+        assertEquals(listOf("$path 已由模組驗證，要從不由模組驗證的清單移除"), violations)
+    }
+
+    /** 驗證專案的對應表登記了顯示格式的案例表，檔案不見時會列出路徑 */
+    @Test
+    fun violations_專案沒有顯示格式的案例表_列出路徑() {
+        // When
+        val violations = ParityFixtures.violations(emptySet())
+
+        // Then
+        assertContains(violations, "platform/formatting-cases.json 列在對應表，但沒有這個檔案")
     }
 
     /** 驗證其他目錄的檔案也要列在對應表，不會因為不在 `parity/` 就略過 */
@@ -208,7 +219,7 @@ class ParityFixturesTest {
             val violations = ParityFixtures.caseCountViolations { if (it == path) json else null }
 
             // Then
-            val subject = path.removePrefix("parity/").removeSuffix(".json")
+            val subject = path.substringAfterLast("/").removeSuffix(".json")
             assertEquals(listOf("$subject 的案例數不符：預期 $count 筆，實際 ${count - 1} 筆"), violations)
         }
     }

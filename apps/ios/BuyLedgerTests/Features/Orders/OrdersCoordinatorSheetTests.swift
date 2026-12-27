@@ -396,27 +396,6 @@ struct OrdersCoordinatorSheetTests {
         #expect(coordinator.selectedOrderID == scenario.expectedOrderID)
     }
 
-    /// 驗證不會存檔的照片暫存檔依要求的順序刪除，表單關閉之後也會處理
-    @Test("不會存檔的照片暫存檔依順序刪除")
-    func receive_有不會存檔的照片_依順序刪除() async throws {
-        // Given
-        coordinator.present(.edit(support.newOrder))
-        let store = try #require(support.stores.orderEdit.stores.first)
-        store.outputsOnIntent = [
-            .stagedPhotosDiscarded(paths: ["/tmp/1.jpg", "/tmp/2.jpg"]),
-            .closed,
-            .stagedPhotosDiscarded(paths: ["/tmp/3.jpg"]),
-        ]
-
-        // When
-        coordinator.dismissSheet()
-        await coordinator.pendingPhotoDiscard?.value
-
-        // Then
-        #expect(coordinator.sheet == nil)
-        #expect(support.photoDiscards.events == ["/tmp/1.jpg,/tmp/2.jpg", "/tmp/3.jpg"])
-    }
-
     /// 驗證資料不能使用時關閉清單、詳情與 sheet 各一次，並放棄等待中的呈現
     @Test("資料不能使用時關閉所有 Store 並放棄等待中的呈現")
     func close_有詳情與sheet_全部關閉() throws {

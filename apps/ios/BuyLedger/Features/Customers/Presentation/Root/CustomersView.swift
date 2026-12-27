@@ -237,7 +237,10 @@ private extension CustomersView {
 
 #Preview("客戶名單空狀態") {
     NavigationStack {
-        CustomersView(viewState: CustomersViewState(content: .loaded([])), send: { _ in })
+        CustomersView(
+            viewState: CustomersViewState(content: .loaded([], topCustomerLimit: 3)),
+            send: { _ in }
+        )
     }
 }
 

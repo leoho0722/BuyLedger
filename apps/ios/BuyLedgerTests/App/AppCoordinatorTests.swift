@@ -17,6 +17,7 @@ struct AppCoordinatorTests {
     /// 所有視窗共用的物件替身
     private let support = AppCoordinatorTestSupport()
 
+    // spectra-scenario: interface-consistency / First launch uses the default tab
     /// 驗證一開始在總覽，選擇其他分頁後換到該分頁
     @Test("一開始在總覽，選擇後換到該分頁")
     func select_選擇其他分頁_換到該分頁() {
@@ -335,7 +336,7 @@ struct AppCoordinatorTests {
         // Then
         #expect(coordinator.selectedTab == .campaigns)
         #expect(coordinator.campaigns.sheet != nil)
-        #expect(support.stores.campaignEditForm.requests == ["C1"])
+        #expect(support.stores.campaignEditForm.requests.map(\.campaignID) == ["C1"])
     }
 
     /// 驗證從其他分頁前往資料遷移狀態頁時，開啟設定頁並在它之上推入

@@ -110,6 +110,7 @@ final class OrderEditCreateUITests: BLUITestCase {
         XCTAssertTrue(edit.waitForSaveEnabled(), "填完客戶名、來源與類別後儲存仍不可用")
     }
 
+    // spectra-scenario: sheet-nested-presentation / Save closes the order editor after selecting through pickers
     /// 驗證填完必填與實付金額後儲存，表單關閉且清單出現客戶為測試客戶的新訂單列
     ///
     /// - Throws: 必要的 UI 操作或欄位輸入失敗時丟出 UITestError.stopped

@@ -10,7 +10,7 @@ import Testing
 
 @testable import BuyLedger
 
-/// `CampaignsCoordinator` 表單、確認框與通知，以及提醒要求的單元測試
+/// `CampaignsCoordinator` 表單、確認框與通知的單元測試
 @MainActor
 struct CampaignsCoordinatorFormTests {
 
@@ -30,7 +30,14 @@ struct CampaignsCoordinatorFormTests {
         coordinator.showForm(for: "C9")
 
         // Then
-        #expect(stores.campaignEditForm.requests == [campaignID])
+        #expect(
+            stores.campaignEditForm.requests == [
+                CampaignEditFormStoreFactory.Request(
+                    windowID: coordinator.windowID,
+                    campaignID: campaignID
+                ),
+            ]
+        )
         #expect(coordinator.sheet?.id == stores.campaignEditForm.stores.first?.handle.id)
         #expect(coordinator.isPresentingModal)
     }
@@ -56,7 +63,7 @@ struct CampaignsCoordinatorFormTests {
 
         // Then
         #expect(isRemoved)
-        #expect(stores.campaignEditForm.requests == [nil, "C1"])
+        #expect(stores.campaignEditForm.requests.map(\.campaignID) == [nil, "C1"])
         #expect(stores.campaignEditForm.closeCounts == [1, 0])
     }
 
@@ -157,69 +164,6 @@ struct CampaignsCoordinatorFormTests {
         #expect(!coordinator.isPresentingModal)
     }
 
-    // spectra-scenario: shared-presentation-store / A parent request is handled once
-    /// 驗證詳情蓋住清單時，表單與詳情的提醒要求各送給清單的 Store 一次
-    @Test("清單不在畫面上時，提醒要求各送到一次")
-    func receive_詳情蓋住清單時要求提醒_各送到清單一次() throws {
-        // Given
-        let coordinator = makeCoordinator()
-        coordinator.showDetail(of: "C1")
-        coordinator.showForm(for: "C1")
-        let form = try #require(stores.campaignEditForm.stores.first)
-        let detail = try #require(stores.campaignDetail.stores.first)
-        let saved = CampaignReminderRequest.saved(
-            campaignID: "C1",
-            campaignName: "四月韓國團",
-            previousName: nil,
-            wantsReminder: true,
-            reminderEpochMillis: 1_777_507_200_000
-        )
-        form.outputsOnIntent = [.reminderRequested(saved), .saved]
-        detail.outputsOnIntent = [.reminderRequested(.removalFailed(campaignID: "C1"))]
-
-        // When
-        coordinator.dismissSheet()
-        coordinator.sendToDetail(
-            SharedPresentation.campaigns.CampaignDetailIntent.ConfirmationAccepted.shared
-        )
-
-        // Then
-        #expect(
-            stores.campaignList.stores[0].hasReceived([
-                CampaignListIntent.ReminderRequested(request: saved.sharedReminderRequest),
-                CampaignListIntent.ReminderRequested(
-                    request: CampaignReminderRequest.removalFailed(campaignID: "C1")
-                        .sharedReminderRequest
-                ),
-            ])
-        )
-        #expect(coordinator.sheet == nil)
-    }
-
-    /// 驗證表單移除之後才取走的提醒要求仍送達一次
-    @Test("表單移除前還沒取走的提醒要求仍送達一次")
-    func receive_表單移除時有等待中的提醒要求_送達一次() throws {
-        // Given
-        let coordinator = makeCoordinator()
-        coordinator.showForm(for: "C1")
-        let form = try #require(stores.campaignEditForm.stores.first)
-        form.emit(.reminderRequested(.removalFailed(campaignID: "C1")))
-
-        // When
-        coordinator.receive(.form(.saved, from: form.handle.id))
-
-        // Then
-        #expect(
-            stores.campaignList.stores[0].hasReceived([
-                CampaignListIntent.ReminderRequested(
-                    request: CampaignReminderRequest.removalFailed(campaignID: "C1")
-                        .sharedReminderRequest
-                ),
-            ])
-        )
-        #expect(form.closeCount == 1)
-    }
-
     /// 驗證改名與刪除不需要導覽，訂單上的名稱已在同一次寫入內更新
     @Test("開團改名或刪除時不改變導覽")
     func receive_開團改名或刪除_不改變導覽() throws {
@@ -244,9 +188,6 @@ struct CampaignsCoordinatorFormTests {
 // MARK: - Nested Types
 
 private extension CampaignsCoordinatorFormTests {
-
-    /// 清單收到的意圖
-    typealias CampaignListIntent = SharedPresentation.campaigns.CampaignListIntent
 
     /// 表單收到的意圖
     typealias CampaignEditFormIntent = SharedPresentation.campaigns.CampaignEditFormIntent

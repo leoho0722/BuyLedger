@@ -143,6 +143,7 @@ struct LocalizationCatalogAppLanguageTests {
         )
     }
 
+    // spectra-scenario: app-localization / Both supported localizations are complete / Dashboard title has both values
     /// 驗證結構化英文 Key 依所選 App 語言正確解析為中英文
     ///
     /// - Parameter scenario: 受測語言、輸入情境與固定預期結果

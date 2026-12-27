@@ -36,6 +36,9 @@ public enum class CampaignNotice {
     /** 移除提醒時，保存的事件識別碼沒有清除成功 */
     REMINDER_LINK_REMOVAL_FAILED,
 
+    /** 提醒已關閉，但行事曆事件沒有移除成功 */
+    REMINDER_EVENT_REMOVAL_FAILED,
+
     /** 新的提醒已生效，但舊事件沒有移除成功 */
     OLD_REMINDER_REMOVAL_FAILED,
 

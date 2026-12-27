@@ -68,9 +68,9 @@ extension ExportedKotlinPackages.com.leoho.buyledger.shared.bridge {
         public func lookupLedger() -> ExportedKotlinPackages.com.leoho.buyledger.shared.data.LookupLedger
         public func makeAiSummaryStore(prompt: Swift.String, providerId: Swift.String, chosenModel: Swift.String?) -> ExportedKotlinPackages.com.leoho.buyledger.shared.presentation.aisummary.AiSummaryStoreFacade
         public func makeAppSessionStore(preparer: any ExportedKotlinPackages.com.leoho.buyledger.shared.capabilities.AppLaunchPreparer) -> ExportedKotlinPackages.com.leoho.buyledger.shared.presentation.session.AppSessionStoreFacade
-        public func makeCampaignDetailStore(campaignId: Swift.String, isShowingUnpaidOnly: Swift.Bool) -> ExportedKotlinPackages.com.leoho.buyledger.shared.presentation.campaigns.CampaignDetailStoreFacade
-        public func makeCampaignEditFormStore(campaignId: Swift.String?) -> ExportedKotlinPackages.com.leoho.buyledger.shared.presentation.campaigns.CampaignEditFormStoreFacade
-        public func makeCampaignListStore() -> ExportedKotlinPackages.com.leoho.buyledger.shared.presentation.campaigns.CampaignListStoreFacade
+        public func makeCampaignDetailStore(windowId: Swift.String, campaignId: Swift.String, isShowingUnpaidOnly: Swift.Bool) -> ExportedKotlinPackages.com.leoho.buyledger.shared.presentation.campaigns.CampaignDetailStoreFacade
+        public func makeCampaignEditFormStore(windowId: Swift.String, campaignId: Swift.String?) -> ExportedKotlinPackages.com.leoho.buyledger.shared.presentation.campaigns.CampaignEditFormStoreFacade
+        public func makeCampaignListStore(windowId: Swift.String) -> ExportedKotlinPackages.com.leoho.buyledger.shared.presentation.campaigns.CampaignListStoreFacade
         public func makeCustomersStore() -> ExportedKotlinPackages.com.leoho.buyledger.shared.presentation.customers.CustomersStoreFacade
         public func makeDashboardStore() -> ExportedKotlinPackages.com.leoho.buyledger.shared.presentation.dashboard.DashboardStoreFacade
         public func makeFeeItemManagementStore() -> ExportedKotlinPackages.com.leoho.buyledger.shared.presentation.lookups.feeitems.FeeItemManagementStoreFacade
@@ -454,7 +454,7 @@ extension ExportedKotlinPackages.com.leoho.buyledger.shared.capabilities.Calenda
 extension ExportedKotlinPackages.com.leoho.buyledger.shared.capabilities.CalendarReminderScheduler where Self : ExportedKotlinPackages.com.leoho.buyledger.shared.capabilities.__CalendarReminderScheduler {
     public func access() -> ExportedKotlinPackages.com.leoho.buyledger.shared.capabilities.CalendarAccess
     public func addReminder(reminder: ExportedKotlinPackages.com.leoho.buyledger.shared.capabilities.CalendarReminder) async throws -> any ExportedKotlinPackages.com.leoho.buyledger.shared.capabilities.CalendarReminderCreation
-    public func removeReminder(eventIdentifier: Swift.String) async throws -> Swift.Bool
+    public func removeReminder(campaignId: Swift.String, eventIdentifier: Swift.String) async throws -> Swift.Bool
     public func requestAccess() async throws -> ExportedKotlinPackages.com.leoho.buyledger.shared.capabilities.CalendarAccess
 }
 extension ExportedKotlinPackages.com.leoho.buyledger.shared.capabilities.CredentialReadResult where Self : ExportedKotlinPackages.com.leoho.buyledger.shared.capabilities.__CredentialReadResult {
@@ -771,7 +771,7 @@ extension ExportedKotlinPackages.com.leoho.buyledger.shared.capabilities {
     public protocol CalendarReminderScheduler: KotlinRuntime.KotlinBase, ExportedKotlinPackages.com.leoho.buyledger.shared.capabilities._CalendarReminderScheduler {
         func access() -> ExportedKotlinPackages.com.leoho.buyledger.shared.capabilities.CalendarAccess
         func addReminder(reminder: ExportedKotlinPackages.com.leoho.buyledger.shared.capabilities.CalendarReminder) async throws -> any ExportedKotlinPackages.com.leoho.buyledger.shared.capabilities.CalendarReminderCreation
-        func removeReminder(eventIdentifier: Swift.String) async throws -> Swift.Bool
+        func removeReminder(campaignId: Swift.String, eventIdentifier: Swift.String) async throws -> Swift.Bool
         func requestAccess() async throws -> ExportedKotlinPackages.com.leoho.buyledger.shared.capabilities.CalendarAccess
     }
     public protocol CredentialReadResult: KotlinRuntime.KotlinBase, ExportedKotlinPackages.com.leoho.buyledger.shared.capabilities._CredentialReadResult {
@@ -971,10 +971,11 @@ extension ExportedKotlinPackages.com.leoho.buyledger.shared.capabilities {
     }
     public final class CalendarReminder: KotlinRuntime.KotlinBase {
         public var alarmMinuteOfDay: Swift.Int32 { get }
+        public var campaignId: Swift.String { get }
         public var campaignName: Swift.String { get }
         public var dayStartEpochMillis: Swift.Int64 { get }
-        public init(campaignName: Swift.String, dayStartEpochMillis: Swift.Int64, alarmMinuteOfDay: Swift.Int32)
-        public func copy(campaignName: Swift.String, dayStartEpochMillis: Swift.Int64, alarmMinuteOfDay: Swift.Int32) -> ExportedKotlinPackages.com.leoho.buyledger.shared.capabilities.CalendarReminder
+        public init(campaignId: Swift.String, campaignName: Swift.String, dayStartEpochMillis: Swift.Int64, alarmMinuteOfDay: Swift.Int32)
+        public func copy(campaignId: Swift.String, campaignName: Swift.String, dayStartEpochMillis: Swift.Int64, alarmMinuteOfDay: Swift.Int32) -> ExportedKotlinPackages.com.leoho.buyledger.shared.capabilities.CalendarReminder
     }
     public final class ExchangeRate: KotlinRuntime.KotlinBase {
         public var currencyCode: Swift.String { get }
@@ -2103,12 +2104,6 @@ public final class _ExportedKotlinPackages_com_leoho_buyledger_shared_presentati
     public func copy(destination: any ExportedKotlinPackages.com.leoho.buyledger.shared.presentation.Destination) -> BuyLedgerSharedPresentation._ExportedKotlinPackages_com_leoho_buyledger_shared_presentation_campaigns_CampaignDetailOutput_Navigate
     public func sealedType() -> ExportedKotlinPackages.com.leoho.buyledger.shared.presentation.campaigns.CampaignDetailOutput_SealedType
 }
-public final class _ExportedKotlinPackages_com_leoho_buyledger_shared_presentation_campaigns_CampaignDetailOutput_ReminderRequested: KotlinRuntime.KotlinBase, ExportedKotlinPackages.com.leoho.buyledger.shared.presentation.campaigns.CampaignDetailOutput, ExportedKotlinPackages.com.leoho.buyledger.shared.presentation.campaigns.__CampaignDetailOutput {
-    public var request: any ExportedKotlinPackages.com.leoho.buyledger.shared.presentation.campaigns.CampaignReminderRequest { get }
-    public init(request: any ExportedKotlinPackages.com.leoho.buyledger.shared.presentation.campaigns.CampaignReminderRequest)
-    public func copy(request: any ExportedKotlinPackages.com.leoho.buyledger.shared.presentation.campaigns.CampaignReminderRequest) -> BuyLedgerSharedPresentation._ExportedKotlinPackages_com_leoho_buyledger_shared_presentation_campaigns_CampaignDetailOutput_ReminderRequested
-    public func sealedType() -> ExportedKotlinPackages.com.leoho.buyledger.shared.presentation.campaigns.CampaignDetailOutput_SealedType
-}
 public final class _ExportedKotlinPackages_com_leoho_buyledger_shared_presentation_campaigns_CampaignDetailOutput_UnpaidOnlyChanged: KotlinRuntime.KotlinBase, ExportedKotlinPackages.com.leoho.buyledger.shared.presentation.campaigns.CampaignDetailOutput, ExportedKotlinPackages.com.leoho.buyledger.shared.presentation.campaigns.__CampaignDetailOutput {
     public var isShowingUnpaidOnly: Swift.Bool { get }
     public init(isShowingUnpaidOnly: Swift.Bool)
@@ -2192,12 +2187,6 @@ public final class _ExportedKotlinPackages_com_leoho_buyledger_shared_presentati
     public static var shared: BuyLedgerSharedPresentation._ExportedKotlinPackages_com_leoho_buyledger_shared_presentation_campaigns_CampaignEditFormOutput_CloseRequested { get }
     public func sealedType() -> ExportedKotlinPackages.com.leoho.buyledger.shared.presentation.campaigns.CampaignEditFormOutput_SealedType
 }
-public final class _ExportedKotlinPackages_com_leoho_buyledger_shared_presentation_campaigns_CampaignEditFormOutput_ReminderRequested: KotlinRuntime.KotlinBase, ExportedKotlinPackages.com.leoho.buyledger.shared.presentation.campaigns.CampaignEditFormOutput, ExportedKotlinPackages.com.leoho.buyledger.shared.presentation.campaigns.__CampaignEditFormOutput {
-    public var request: any ExportedKotlinPackages.com.leoho.buyledger.shared.presentation.campaigns.CampaignReminderRequest { get }
-    public init(request: any ExportedKotlinPackages.com.leoho.buyledger.shared.presentation.campaigns.CampaignReminderRequest)
-    public func copy(request: any ExportedKotlinPackages.com.leoho.buyledger.shared.presentation.campaigns.CampaignReminderRequest) -> BuyLedgerSharedPresentation._ExportedKotlinPackages_com_leoho_buyledger_shared_presentation_campaigns_CampaignEditFormOutput_ReminderRequested
-    public func sealedType() -> ExportedKotlinPackages.com.leoho.buyledger.shared.presentation.campaigns.CampaignEditFormOutput_SealedType
-}
 public final class _ExportedKotlinPackages_com_leoho_buyledger_shared_presentation_campaigns_CampaignEditFormOutput_Saved: KotlinRuntime.KotlinBase, ExportedKotlinPackages.com.leoho.buyledger.shared.presentation.campaigns.CampaignEditFormOutput, ExportedKotlinPackages.com.leoho.buyledger.shared.presentation.campaigns.__CampaignEditFormOutput {
     public static var shared: BuyLedgerSharedPresentation._ExportedKotlinPackages_com_leoho_buyledger_shared_presentation_campaigns_CampaignEditFormOutput_Saved { get }
     public func sealedType() -> ExportedKotlinPackages.com.leoho.buyledger.shared.presentation.campaigns.CampaignEditFormOutput_SealedType
@@ -2264,12 +2253,6 @@ public final class _ExportedKotlinPackages_com_leoho_buyledger_shared_presentati
     public static var shared: BuyLedgerSharedPresentation._ExportedKotlinPackages_com_leoho_buyledger_shared_presentation_campaigns_CampaignListIntent_OpenSettingsTapped { get }
     public func sealedType() -> ExportedKotlinPackages.com.leoho.buyledger.shared.presentation.campaigns.CampaignListIntent_SealedType
 }
-public final class _ExportedKotlinPackages_com_leoho_buyledger_shared_presentation_campaigns_CampaignListIntent_ReminderRequested: KotlinRuntime.KotlinBase, ExportedKotlinPackages.com.leoho.buyledger.shared.presentation.campaigns.CampaignListIntent, ExportedKotlinPackages.com.leoho.buyledger.shared.presentation.campaigns.__CampaignListIntent {
-    public var request: any ExportedKotlinPackages.com.leoho.buyledger.shared.presentation.campaigns.CampaignReminderRequest { get }
-    public init(request: any ExportedKotlinPackages.com.leoho.buyledger.shared.presentation.campaigns.CampaignReminderRequest)
-    public func copy(request: any ExportedKotlinPackages.com.leoho.buyledger.shared.presentation.campaigns.CampaignReminderRequest) -> BuyLedgerSharedPresentation._ExportedKotlinPackages_com_leoho_buyledger_shared_presentation_campaigns_CampaignListIntent_ReminderRequested
-    public func sealedType() -> ExportedKotlinPackages.com.leoho.buyledger.shared.presentation.campaigns.CampaignListIntent_SealedType
-}
 public final class _ExportedKotlinPackages_com_leoho_buyledger_shared_presentation_campaigns_CampaignListIntent_RetryRequested: KotlinRuntime.KotlinBase, ExportedKotlinPackages.com.leoho.buyledger.shared.presentation.campaigns.CampaignListIntent, ExportedKotlinPackages.com.leoho.buyledger.shared.presentation.campaigns.__CampaignListIntent {
     public static var shared: BuyLedgerSharedPresentation._ExportedKotlinPackages_com_leoho_buyledger_shared_presentation_campaigns_CampaignListIntent_RetryRequested { get }
     public func sealedType() -> ExportedKotlinPackages.com.leoho.buyledger.shared.presentation.campaigns.CampaignListIntent_SealedType
@@ -2302,28 +2285,14 @@ public final class _ExportedKotlinPackages_com_leoho_buyledger_shared_presentati
     public func copy(destination: any ExportedKotlinPackages.com.leoho.buyledger.shared.presentation.Destination) -> BuyLedgerSharedPresentation._ExportedKotlinPackages_com_leoho_buyledger_shared_presentation_campaigns_CampaignListOutput_Navigate
     public func sealedType() -> ExportedKotlinPackages.com.leoho.buyledger.shared.presentation.campaigns.CampaignListOutput_SealedType
 }
-public final class _ExportedKotlinPackages_com_leoho_buyledger_shared_presentation_campaigns_CampaignReminderRequest_RemovalFailed: KotlinRuntime.KotlinBase, ExportedKotlinPackages.com.leoho.buyledger.shared.presentation.campaigns.CampaignReminderRequest, ExportedKotlinPackages.com.leoho.buyledger.shared.presentation.campaigns.__CampaignReminderRequest {
-    public var campaignId: Swift.String { get }
-    public init(campaignId: Swift.String)
-    public func copy(campaignId: Swift.String) -> BuyLedgerSharedPresentation._ExportedKotlinPackages_com_leoho_buyledger_shared_presentation_campaigns_CampaignReminderRequest_RemovalFailed
-    public func sealedType() -> ExportedKotlinPackages.com.leoho.buyledger.shared.presentation.campaigns.CampaignReminderRequest_SealedType
-}
-public final class _ExportedKotlinPackages_com_leoho_buyledger_shared_presentation_campaigns_CampaignReminderRequest_Saved: KotlinRuntime.KotlinBase, ExportedKotlinPackages.com.leoho.buyledger.shared.presentation.campaigns.CampaignReminderRequest, ExportedKotlinPackages.com.leoho.buyledger.shared.presentation.campaigns.__CampaignReminderRequest {
-    public var campaignId: Swift.String { get }
-    public var campaignName: Swift.String { get }
-    public var previousName: Swift.String? { get }
-    public var reminderEpochMillis: Swift.Int64 { get }
-    public var wantsReminder: Swift.Bool { get }
-    public init(campaignId: Swift.String, campaignName: Swift.String, previousName: Swift.String?, wantsReminder: Swift.Bool, reminderEpochMillis: Swift.Int64)
-    public func copy(campaignId: Swift.String, campaignName: Swift.String, previousName: Swift.String?, wantsReminder: Swift.Bool, reminderEpochMillis: Swift.Int64) -> BuyLedgerSharedPresentation._ExportedKotlinPackages_com_leoho_buyledger_shared_presentation_campaigns_CampaignReminderRequest_Saved
-    public func sealedType() -> ExportedKotlinPackages.com.leoho.buyledger.shared.presentation.campaigns.CampaignReminderRequest_SealedType
-}
 public final class _ExportedKotlinPackages_com_leoho_buyledger_shared_presentation_customers_CustomersContent_Failed: KotlinRuntime.KotlinBase, ExportedKotlinPackages.com.leoho.buyledger.shared.presentation.customers.CustomersContent, ExportedKotlinPackages.com.leoho.buyledger.shared.presentation.customers.__CustomersContent {
     public static var shared: BuyLedgerSharedPresentation._ExportedKotlinPackages_com_leoho_buyledger_shared_presentation_customers_CustomersContent_Failed { get }
     public func sealedType() -> ExportedKotlinPackages.com.leoho.buyledger.shared.presentation.customers.CustomersContent_SealedType
 }
 public final class _ExportedKotlinPackages_com_leoho_buyledger_shared_presentation_customers_CustomersContent_Loaded: KotlinRuntime.KotlinBase, ExportedKotlinPackages.com.leoho.buyledger.shared.presentation.customers.CustomersContent, ExportedKotlinPackages.com.leoho.buyledger.shared.presentation.customers.__CustomersContent {
     public var customers: [ExportedKotlinPackages.com.leoho.buyledger.shared.presentation.customers.CustomerItem] { get }
+    public var topCustomerLimit: Swift.Int32 { get }
+    public var topCustomers: [ExportedKotlinPackages.com.leoho.buyledger.shared.presentation.customers.CustomerItem] { get }
     public init(customers: [ExportedKotlinPackages.com.leoho.buyledger.shared.presentation.customers.CustomerItem])
     public func copy(customers: [ExportedKotlinPackages.com.leoho.buyledger.shared.presentation.customers.CustomerItem]) -> BuyLedgerSharedPresentation._ExportedKotlinPackages_com_leoho_buyledger_shared_presentation_customers_CustomersContent_Loaded
     public func sealedType() -> ExportedKotlinPackages.com.leoho.buyledger.shared.presentation.customers.CustomersContent_SealedType
@@ -3388,12 +3357,6 @@ public final class _ExportedKotlinPackages_com_leoho_buyledger_shared_presentati
     public func copy(orderId: Swift.String, sourceIds: [Swift.String]) -> BuyLedgerSharedPresentation._ExportedKotlinPackages_com_leoho_buyledger_shared_presentation_orderedit_OrderEditOutput_OrdersMerged
     public func sealedType() -> ExportedKotlinPackages.com.leoho.buyledger.shared.presentation.orderedit.OrderEditOutput_SealedType
 }
-public final class _ExportedKotlinPackages_com_leoho_buyledger_shared_presentation_orderedit_OrderEditOutput_StagedPhotosDiscarded: KotlinRuntime.KotlinBase, ExportedKotlinPackages.com.leoho.buyledger.shared.presentation.orderedit.OrderEditOutput, ExportedKotlinPackages.com.leoho.buyledger.shared.presentation.orderedit.__OrderEditOutput {
-    public var paths: [Swift.String] { get }
-    public init(paths: [Swift.String])
-    public func copy(paths: [Swift.String]) -> BuyLedgerSharedPresentation._ExportedKotlinPackages_com_leoho_buyledger_shared_presentation_orderedit_OrderEditOutput_StagedPhotosDiscarded
-    public func sealedType() -> ExportedKotlinPackages.com.leoho.buyledger.shared.presentation.orderedit.OrderEditOutput_SealedType
-}
 public final class _ExportedKotlinPackages_com_leoho_buyledger_shared_presentation_orderedit_OrderEditPhase_Closed: KotlinRuntime.KotlinBase, ExportedKotlinPackages.com.leoho.buyledger.shared.presentation.orderedit.OrderEditPhase, ExportedKotlinPackages.com.leoho.buyledger.shared.presentation.orderedit.__OrderEditPhase {
     public static var shared: BuyLedgerSharedPresentation._ExportedKotlinPackages_com_leoho_buyledger_shared_presentation_orderedit_OrderEditPhase_Closed { get }
     public func sealedType() -> ExportedKotlinPackages.com.leoho.buyledger.shared.presentation.orderedit.OrderEditPhase_SealedType
@@ -4286,9 +4249,6 @@ public struct _ExportedKotlinPackages_com_leoho_buyledger_shared_presentation_ca
 public struct _ExportedKotlinPackages_com_leoho_buyledger_shared_presentation_campaigns_CampaignDetailOutput_Navigate_SealedType: KotlinRuntimeSupport.SealedType {
     public let value: BuyLedgerSharedPresentation._ExportedKotlinPackages_com_leoho_buyledger_shared_presentation_campaigns_CampaignDetailOutput_Navigate
 }
-public struct _ExportedKotlinPackages_com_leoho_buyledger_shared_presentation_campaigns_CampaignDetailOutput_ReminderRequested_SealedType: KotlinRuntimeSupport.SealedType {
-    public let value: BuyLedgerSharedPresentation._ExportedKotlinPackages_com_leoho_buyledger_shared_presentation_campaigns_CampaignDetailOutput_ReminderRequested
-}
 public struct _ExportedKotlinPackages_com_leoho_buyledger_shared_presentation_campaigns_CampaignDetailOutput_UnpaidOnlyChanged_SealedType: KotlinRuntimeSupport.SealedType {
     public let value: BuyLedgerSharedPresentation._ExportedKotlinPackages_com_leoho_buyledger_shared_presentation_campaigns_CampaignDetailOutput_UnpaidOnlyChanged
 }
@@ -4337,9 +4297,6 @@ public struct _ExportedKotlinPackages_com_leoho_buyledger_shared_presentation_ca
 public struct _ExportedKotlinPackages_com_leoho_buyledger_shared_presentation_campaigns_CampaignEditFormOutput_CloseRequested_SealedType: KotlinRuntimeSupport.SealedType {
     public let value: BuyLedgerSharedPresentation._ExportedKotlinPackages_com_leoho_buyledger_shared_presentation_campaigns_CampaignEditFormOutput_CloseRequested
 }
-public struct _ExportedKotlinPackages_com_leoho_buyledger_shared_presentation_campaigns_CampaignEditFormOutput_ReminderRequested_SealedType: KotlinRuntimeSupport.SealedType {
-    public let value: BuyLedgerSharedPresentation._ExportedKotlinPackages_com_leoho_buyledger_shared_presentation_campaigns_CampaignEditFormOutput_ReminderRequested
-}
 public struct _ExportedKotlinPackages_com_leoho_buyledger_shared_presentation_campaigns_CampaignEditFormOutput_Saved_SealedType: KotlinRuntimeSupport.SealedType {
     public let value: BuyLedgerSharedPresentation._ExportedKotlinPackages_com_leoho_buyledger_shared_presentation_campaigns_CampaignEditFormOutput_Saved
 }
@@ -4379,9 +4336,6 @@ public struct _ExportedKotlinPackages_com_leoho_buyledger_shared_presentation_ca
 public struct _ExportedKotlinPackages_com_leoho_buyledger_shared_presentation_campaigns_CampaignListIntent_OpenSettingsTapped_SealedType: KotlinRuntimeSupport.SealedType {
     public let value: BuyLedgerSharedPresentation._ExportedKotlinPackages_com_leoho_buyledger_shared_presentation_campaigns_CampaignListIntent_OpenSettingsTapped
 }
-public struct _ExportedKotlinPackages_com_leoho_buyledger_shared_presentation_campaigns_CampaignListIntent_ReminderRequested_SealedType: KotlinRuntimeSupport.SealedType {
-    public let value: BuyLedgerSharedPresentation._ExportedKotlinPackages_com_leoho_buyledger_shared_presentation_campaigns_CampaignListIntent_ReminderRequested
-}
 public struct _ExportedKotlinPackages_com_leoho_buyledger_shared_presentation_campaigns_CampaignListIntent_RetryRequested_SealedType: KotlinRuntimeSupport.SealedType {
     public let value: BuyLedgerSharedPresentation._ExportedKotlinPackages_com_leoho_buyledger_shared_presentation_campaigns_CampaignListIntent_RetryRequested
 }
@@ -4399,12 +4353,6 @@ public struct _ExportedKotlinPackages_com_leoho_buyledger_shared_presentation_ca
 }
 public struct _ExportedKotlinPackages_com_leoho_buyledger_shared_presentation_campaigns_CampaignListOutput_Navigate_SealedType: KotlinRuntimeSupport.SealedType {
     public let value: BuyLedgerSharedPresentation._ExportedKotlinPackages_com_leoho_buyledger_shared_presentation_campaigns_CampaignListOutput_Navigate
-}
-public struct _ExportedKotlinPackages_com_leoho_buyledger_shared_presentation_campaigns_CampaignReminderRequest_RemovalFailed_SealedType: KotlinRuntimeSupport.SealedType {
-    public let value: BuyLedgerSharedPresentation._ExportedKotlinPackages_com_leoho_buyledger_shared_presentation_campaigns_CampaignReminderRequest_RemovalFailed
-}
-public struct _ExportedKotlinPackages_com_leoho_buyledger_shared_presentation_campaigns_CampaignReminderRequest_Saved_SealedType: KotlinRuntimeSupport.SealedType {
-    public let value: BuyLedgerSharedPresentation._ExportedKotlinPackages_com_leoho_buyledger_shared_presentation_campaigns_CampaignReminderRequest_Saved
 }
 public struct _ExportedKotlinPackages_com_leoho_buyledger_shared_presentation_customers_CustomersContent_Failed_SealedType: KotlinRuntimeSupport.SealedType {
     public let value: BuyLedgerSharedPresentation._ExportedKotlinPackages_com_leoho_buyledger_shared_presentation_customers_CustomersContent_Failed
@@ -5036,9 +4984,6 @@ public struct _ExportedKotlinPackages_com_leoho_buyledger_shared_presentation_or
 public struct _ExportedKotlinPackages_com_leoho_buyledger_shared_presentation_orderedit_OrderEditOutput_OrdersMerged_SealedType: KotlinRuntimeSupport.SealedType {
     public let value: BuyLedgerSharedPresentation._ExportedKotlinPackages_com_leoho_buyledger_shared_presentation_orderedit_OrderEditOutput_OrdersMerged
 }
-public struct _ExportedKotlinPackages_com_leoho_buyledger_shared_presentation_orderedit_OrderEditOutput_StagedPhotosDiscarded_SealedType: KotlinRuntimeSupport.SealedType {
-    public let value: BuyLedgerSharedPresentation._ExportedKotlinPackages_com_leoho_buyledger_shared_presentation_orderedit_OrderEditOutput_StagedPhotosDiscarded
-}
 public struct _ExportedKotlinPackages_com_leoho_buyledger_shared_presentation_orderedit_OrderEditPhase_Closed_SealedType: KotlinRuntimeSupport.SealedType {
     public let value: BuyLedgerSharedPresentation._ExportedKotlinPackages_com_leoho_buyledger_shared_presentation_orderedit_OrderEditPhase_Closed
 }
@@ -5618,12 +5563,10 @@ extension ExportedKotlinPackages.com.leoho.buyledger.shared.presentation.campaig
     public typealias CampaignDeleted = BuyLedgerSharedPresentation._ExportedKotlinPackages_com_leoho_buyledger_shared_presentation_campaigns_CampaignDetailOutput_CampaignDeleted
     public typealias CloseRequested = BuyLedgerSharedPresentation._ExportedKotlinPackages_com_leoho_buyledger_shared_presentation_campaigns_CampaignDetailOutput_CloseRequested
     public typealias Navigate = BuyLedgerSharedPresentation._ExportedKotlinPackages_com_leoho_buyledger_shared_presentation_campaigns_CampaignDetailOutput_Navigate
-    public typealias ReminderRequested = BuyLedgerSharedPresentation._ExportedKotlinPackages_com_leoho_buyledger_shared_presentation_campaigns_CampaignDetailOutput_ReminderRequested
     public typealias UnpaidOnlyChanged = BuyLedgerSharedPresentation._ExportedKotlinPackages_com_leoho_buyledger_shared_presentation_campaigns_CampaignDetailOutput_UnpaidOnlyChanged
     public typealias _ExportedKotlinPackages_com_leoho_buyledger_shared_presentation_campaigns_CampaignDetailOutput_CampaignDeleted_SealedType = BuyLedgerSharedPresentation._ExportedKotlinPackages_com_leoho_buyledger_shared_presentation_campaigns_CampaignDetailOutput_CampaignDeleted_SealedType
     public typealias _ExportedKotlinPackages_com_leoho_buyledger_shared_presentation_campaigns_CampaignDetailOutput_CloseRequested_SealedType = BuyLedgerSharedPresentation._ExportedKotlinPackages_com_leoho_buyledger_shared_presentation_campaigns_CampaignDetailOutput_CloseRequested_SealedType
     public typealias _ExportedKotlinPackages_com_leoho_buyledger_shared_presentation_campaigns_CampaignDetailOutput_Navigate_SealedType = BuyLedgerSharedPresentation._ExportedKotlinPackages_com_leoho_buyledger_shared_presentation_campaigns_CampaignDetailOutput_Navigate_SealedType
-    public typealias _ExportedKotlinPackages_com_leoho_buyledger_shared_presentation_campaigns_CampaignDetailOutput_ReminderRequested_SealedType = BuyLedgerSharedPresentation._ExportedKotlinPackages_com_leoho_buyledger_shared_presentation_campaigns_CampaignDetailOutput_ReminderRequested_SealedType
     public typealias _ExportedKotlinPackages_com_leoho_buyledger_shared_presentation_campaigns_CampaignDetailOutput_UnpaidOnlyChanged_SealedType = BuyLedgerSharedPresentation._ExportedKotlinPackages_com_leoho_buyledger_shared_presentation_campaigns_CampaignDetailOutput_UnpaidOnlyChanged_SealedType
 }
 extension ExportedKotlinPackages.com.leoho.buyledger.shared.presentation.campaigns.CampaignEditFormIntent where Self : ExportedKotlinPackages.com.leoho.buyledger.shared.presentation.campaigns.__CampaignEditFormIntent {
@@ -5663,11 +5606,9 @@ extension ExportedKotlinPackages.com.leoho.buyledger.shared.presentation.campaig
 extension ExportedKotlinPackages.com.leoho.buyledger.shared.presentation.campaigns.CampaignEditFormOutput {
     public typealias CampaignRenamed = BuyLedgerSharedPresentation._ExportedKotlinPackages_com_leoho_buyledger_shared_presentation_campaigns_CampaignEditFormOutput_CampaignRenamed
     public typealias CloseRequested = BuyLedgerSharedPresentation._ExportedKotlinPackages_com_leoho_buyledger_shared_presentation_campaigns_CampaignEditFormOutput_CloseRequested
-    public typealias ReminderRequested = BuyLedgerSharedPresentation._ExportedKotlinPackages_com_leoho_buyledger_shared_presentation_campaigns_CampaignEditFormOutput_ReminderRequested
     public typealias Saved = BuyLedgerSharedPresentation._ExportedKotlinPackages_com_leoho_buyledger_shared_presentation_campaigns_CampaignEditFormOutput_Saved
     public typealias _ExportedKotlinPackages_com_leoho_buyledger_shared_presentation_campaigns_CampaignEditFormOutput_CampaignRenamed_SealedType = BuyLedgerSharedPresentation._ExportedKotlinPackages_com_leoho_buyledger_shared_presentation_campaigns_CampaignEditFormOutput_CampaignRenamed_SealedType
     public typealias _ExportedKotlinPackages_com_leoho_buyledger_shared_presentation_campaigns_CampaignEditFormOutput_CloseRequested_SealedType = BuyLedgerSharedPresentation._ExportedKotlinPackages_com_leoho_buyledger_shared_presentation_campaigns_CampaignEditFormOutput_CloseRequested_SealedType
-    public typealias _ExportedKotlinPackages_com_leoho_buyledger_shared_presentation_campaigns_CampaignEditFormOutput_ReminderRequested_SealedType = BuyLedgerSharedPresentation._ExportedKotlinPackages_com_leoho_buyledger_shared_presentation_campaigns_CampaignEditFormOutput_ReminderRequested_SealedType
     public typealias _ExportedKotlinPackages_com_leoho_buyledger_shared_presentation_campaigns_CampaignEditFormOutput_Saved_SealedType = BuyLedgerSharedPresentation._ExportedKotlinPackages_com_leoho_buyledger_shared_presentation_campaigns_CampaignEditFormOutput_Saved_SealedType
 }
 extension ExportedKotlinPackages.com.leoho.buyledger.shared.presentation.campaigns.CampaignListContent where Self : ExportedKotlinPackages.com.leoho.buyledger.shared.presentation.campaigns.__CampaignListContent {
@@ -5694,7 +5635,6 @@ extension ExportedKotlinPackages.com.leoho.buyledger.shared.presentation.campaig
     public typealias GroupingSelected = BuyLedgerSharedPresentation._ExportedKotlinPackages_com_leoho_buyledger_shared_presentation_campaigns_CampaignListIntent_GroupingSelected
     public typealias NoticeDismissed = BuyLedgerSharedPresentation._ExportedKotlinPackages_com_leoho_buyledger_shared_presentation_campaigns_CampaignListIntent_NoticeDismissed
     public typealias OpenSettingsTapped = BuyLedgerSharedPresentation._ExportedKotlinPackages_com_leoho_buyledger_shared_presentation_campaigns_CampaignListIntent_OpenSettingsTapped
-    public typealias ReminderRequested = BuyLedgerSharedPresentation._ExportedKotlinPackages_com_leoho_buyledger_shared_presentation_campaigns_CampaignListIntent_ReminderRequested
     public typealias RetryRequested = BuyLedgerSharedPresentation._ExportedKotlinPackages_com_leoho_buyledger_shared_presentation_campaigns_CampaignListIntent_RetryRequested
     public typealias ScreenAppeared = BuyLedgerSharedPresentation._ExportedKotlinPackages_com_leoho_buyledger_shared_presentation_campaigns_CampaignListIntent_ScreenAppeared
     public typealias StatusFilterSelected = BuyLedgerSharedPresentation._ExportedKotlinPackages_com_leoho_buyledger_shared_presentation_campaigns_CampaignListIntent_StatusFilterSelected
@@ -5708,7 +5648,6 @@ extension ExportedKotlinPackages.com.leoho.buyledger.shared.presentation.campaig
     public typealias _ExportedKotlinPackages_com_leoho_buyledger_shared_presentation_campaigns_CampaignListIntent_GroupingSelected_SealedType = BuyLedgerSharedPresentation._ExportedKotlinPackages_com_leoho_buyledger_shared_presentation_campaigns_CampaignListIntent_GroupingSelected_SealedType
     public typealias _ExportedKotlinPackages_com_leoho_buyledger_shared_presentation_campaigns_CampaignListIntent_NoticeDismissed_SealedType = BuyLedgerSharedPresentation._ExportedKotlinPackages_com_leoho_buyledger_shared_presentation_campaigns_CampaignListIntent_NoticeDismissed_SealedType
     public typealias _ExportedKotlinPackages_com_leoho_buyledger_shared_presentation_campaigns_CampaignListIntent_OpenSettingsTapped_SealedType = BuyLedgerSharedPresentation._ExportedKotlinPackages_com_leoho_buyledger_shared_presentation_campaigns_CampaignListIntent_OpenSettingsTapped_SealedType
-    public typealias _ExportedKotlinPackages_com_leoho_buyledger_shared_presentation_campaigns_CampaignListIntent_ReminderRequested_SealedType = BuyLedgerSharedPresentation._ExportedKotlinPackages_com_leoho_buyledger_shared_presentation_campaigns_CampaignListIntent_ReminderRequested_SealedType
     public typealias _ExportedKotlinPackages_com_leoho_buyledger_shared_presentation_campaigns_CampaignListIntent_RetryRequested_SealedType = BuyLedgerSharedPresentation._ExportedKotlinPackages_com_leoho_buyledger_shared_presentation_campaigns_CampaignListIntent_RetryRequested_SealedType
     public typealias _ExportedKotlinPackages_com_leoho_buyledger_shared_presentation_campaigns_CampaignListIntent_ScreenAppeared_SealedType = BuyLedgerSharedPresentation._ExportedKotlinPackages_com_leoho_buyledger_shared_presentation_campaigns_CampaignListIntent_ScreenAppeared_SealedType
     public typealias _ExportedKotlinPackages_com_leoho_buyledger_shared_presentation_campaigns_CampaignListIntent_StatusFilterSelected_SealedType = BuyLedgerSharedPresentation._ExportedKotlinPackages_com_leoho_buyledger_shared_presentation_campaigns_CampaignListIntent_StatusFilterSelected_SealedType
@@ -5722,16 +5661,6 @@ extension ExportedKotlinPackages.com.leoho.buyledger.shared.presentation.campaig
     public typealias Navigate = BuyLedgerSharedPresentation._ExportedKotlinPackages_com_leoho_buyledger_shared_presentation_campaigns_CampaignListOutput_Navigate
     public typealias _ExportedKotlinPackages_com_leoho_buyledger_shared_presentation_campaigns_CampaignListOutput_CampaignDeleted_SealedType = BuyLedgerSharedPresentation._ExportedKotlinPackages_com_leoho_buyledger_shared_presentation_campaigns_CampaignListOutput_CampaignDeleted_SealedType
     public typealias _ExportedKotlinPackages_com_leoho_buyledger_shared_presentation_campaigns_CampaignListOutput_Navigate_SealedType = BuyLedgerSharedPresentation._ExportedKotlinPackages_com_leoho_buyledger_shared_presentation_campaigns_CampaignListOutput_Navigate_SealedType
-}
-extension ExportedKotlinPackages.com.leoho.buyledger.shared.presentation.campaigns.CampaignReminderRequest where Self : ExportedKotlinPackages.com.leoho.buyledger.shared.presentation.campaigns.__CampaignReminderRequest {
-    public var campaignId: Swift.String { get }
-    public func sealedType() -> ExportedKotlinPackages.com.leoho.buyledger.shared.presentation.campaigns.CampaignReminderRequest_SealedType
-}
-extension ExportedKotlinPackages.com.leoho.buyledger.shared.presentation.campaigns.CampaignReminderRequest {
-    public typealias RemovalFailed = BuyLedgerSharedPresentation._ExportedKotlinPackages_com_leoho_buyledger_shared_presentation_campaigns_CampaignReminderRequest_RemovalFailed
-    public typealias Saved = BuyLedgerSharedPresentation._ExportedKotlinPackages_com_leoho_buyledger_shared_presentation_campaigns_CampaignReminderRequest_Saved
-    public typealias _ExportedKotlinPackages_com_leoho_buyledger_shared_presentation_campaigns_CampaignReminderRequest_RemovalFailed_SealedType = BuyLedgerSharedPresentation._ExportedKotlinPackages_com_leoho_buyledger_shared_presentation_campaigns_CampaignReminderRequest_RemovalFailed_SealedType
-    public typealias _ExportedKotlinPackages_com_leoho_buyledger_shared_presentation_campaigns_CampaignReminderRequest_Saved_SealedType = BuyLedgerSharedPresentation._ExportedKotlinPackages_com_leoho_buyledger_shared_presentation_campaigns_CampaignReminderRequest_Saved_SealedType
 }
 extension ExportedKotlinPackages.com.leoho.buyledger.shared.presentation.customers.CustomersContent where Self : ExportedKotlinPackages.com.leoho.buyledger.shared.presentation.customers.__CustomersContent {
     public func sealedType() -> ExportedKotlinPackages.com.leoho.buyledger.shared.presentation.customers.CustomersContent_SealedType
@@ -6181,12 +6110,10 @@ extension ExportedKotlinPackages.com.leoho.buyledger.shared.presentation.ordered
     public typealias OrderCreated = BuyLedgerSharedPresentation._ExportedKotlinPackages_com_leoho_buyledger_shared_presentation_orderedit_OrderEditOutput_OrderCreated
     public typealias OrderUpdated = BuyLedgerSharedPresentation._ExportedKotlinPackages_com_leoho_buyledger_shared_presentation_orderedit_OrderEditOutput_OrderUpdated
     public typealias OrdersMerged = BuyLedgerSharedPresentation._ExportedKotlinPackages_com_leoho_buyledger_shared_presentation_orderedit_OrderEditOutput_OrdersMerged
-    public typealias StagedPhotosDiscarded = BuyLedgerSharedPresentation._ExportedKotlinPackages_com_leoho_buyledger_shared_presentation_orderedit_OrderEditOutput_StagedPhotosDiscarded
     public typealias _ExportedKotlinPackages_com_leoho_buyledger_shared_presentation_orderedit_OrderEditOutput_Closed_SealedType = BuyLedgerSharedPresentation._ExportedKotlinPackages_com_leoho_buyledger_shared_presentation_orderedit_OrderEditOutput_Closed_SealedType
     public typealias _ExportedKotlinPackages_com_leoho_buyledger_shared_presentation_orderedit_OrderEditOutput_OrderCreated_SealedType = BuyLedgerSharedPresentation._ExportedKotlinPackages_com_leoho_buyledger_shared_presentation_orderedit_OrderEditOutput_OrderCreated_SealedType
     public typealias _ExportedKotlinPackages_com_leoho_buyledger_shared_presentation_orderedit_OrderEditOutput_OrderUpdated_SealedType = BuyLedgerSharedPresentation._ExportedKotlinPackages_com_leoho_buyledger_shared_presentation_orderedit_OrderEditOutput_OrderUpdated_SealedType
     public typealias _ExportedKotlinPackages_com_leoho_buyledger_shared_presentation_orderedit_OrderEditOutput_OrdersMerged_SealedType = BuyLedgerSharedPresentation._ExportedKotlinPackages_com_leoho_buyledger_shared_presentation_orderedit_OrderEditOutput_OrdersMerged_SealedType
-    public typealias _ExportedKotlinPackages_com_leoho_buyledger_shared_presentation_orderedit_OrderEditOutput_StagedPhotosDiscarded_SealedType = BuyLedgerSharedPresentation._ExportedKotlinPackages_com_leoho_buyledger_shared_presentation_orderedit_OrderEditOutput_StagedPhotosDiscarded_SealedType
 }
 extension ExportedKotlinPackages.com.leoho.buyledger.shared.presentation.orderedit.OrderEditPhase where Self : ExportedKotlinPackages.com.leoho.buyledger.shared.presentation.orderedit.__OrderEditPhase {
     public func sealedType() -> ExportedKotlinPackages.com.leoho.buyledger.shared.presentation.orderedit.OrderEditPhase_SealedType
@@ -6811,7 +6738,6 @@ extension ExportedKotlinPackages.com.leoho.buyledger.shared.presentation.campaig
         case campaignDeleted(BuyLedgerSharedPresentation._ExportedKotlinPackages_com_leoho_buyledger_shared_presentation_campaigns_CampaignDetailOutput_CampaignDeleted_SealedType)
         case closeRequested(BuyLedgerSharedPresentation._ExportedKotlinPackages_com_leoho_buyledger_shared_presentation_campaigns_CampaignDetailOutput_CloseRequested_SealedType)
         case navigate(BuyLedgerSharedPresentation._ExportedKotlinPackages_com_leoho_buyledger_shared_presentation_campaigns_CampaignDetailOutput_Navigate_SealedType)
-        case reminderRequested(BuyLedgerSharedPresentation._ExportedKotlinPackages_com_leoho_buyledger_shared_presentation_campaigns_CampaignDetailOutput_ReminderRequested_SealedType)
         case unpaidOnlyChanged(BuyLedgerSharedPresentation._ExportedKotlinPackages_com_leoho_buyledger_shared_presentation_campaigns_CampaignDetailOutput_UnpaidOnlyChanged_SealedType)
         public var value: ExportedKotlinPackages.com.leoho.buyledger.shared.presentation.campaigns.CampaignDetailOutput { get }
     }
@@ -6838,7 +6764,6 @@ extension ExportedKotlinPackages.com.leoho.buyledger.shared.presentation.campaig
     public enum CampaignEditFormOutput_SealedType: KotlinRuntimeSupport.SealedType {
         case campaignRenamed(BuyLedgerSharedPresentation._ExportedKotlinPackages_com_leoho_buyledger_shared_presentation_campaigns_CampaignEditFormOutput_CampaignRenamed_SealedType)
         case closeRequested(BuyLedgerSharedPresentation._ExportedKotlinPackages_com_leoho_buyledger_shared_presentation_campaigns_CampaignEditFormOutput_CloseRequested_SealedType)
-        case reminderRequested(BuyLedgerSharedPresentation._ExportedKotlinPackages_com_leoho_buyledger_shared_presentation_campaigns_CampaignEditFormOutput_ReminderRequested_SealedType)
         case saved(BuyLedgerSharedPresentation._ExportedKotlinPackages_com_leoho_buyledger_shared_presentation_campaigns_CampaignEditFormOutput_Saved_SealedType)
         public var value: ExportedKotlinPackages.com.leoho.buyledger.shared.presentation.campaigns.CampaignEditFormOutput { get }
     }
@@ -6886,7 +6811,6 @@ extension ExportedKotlinPackages.com.leoho.buyledger.shared.presentation.campaig
         case groupingSelected(BuyLedgerSharedPresentation._ExportedKotlinPackages_com_leoho_buyledger_shared_presentation_campaigns_CampaignListIntent_GroupingSelected_SealedType)
         case noticeDismissed(BuyLedgerSharedPresentation._ExportedKotlinPackages_com_leoho_buyledger_shared_presentation_campaigns_CampaignListIntent_NoticeDismissed_SealedType)
         case openSettingsTapped(BuyLedgerSharedPresentation._ExportedKotlinPackages_com_leoho_buyledger_shared_presentation_campaigns_CampaignListIntent_OpenSettingsTapped_SealedType)
-        case reminderRequested(BuyLedgerSharedPresentation._ExportedKotlinPackages_com_leoho_buyledger_shared_presentation_campaigns_CampaignListIntent_ReminderRequested_SealedType)
         case retryRequested(BuyLedgerSharedPresentation._ExportedKotlinPackages_com_leoho_buyledger_shared_presentation_campaigns_CampaignListIntent_RetryRequested_SealedType)
         case screenAppeared(BuyLedgerSharedPresentation._ExportedKotlinPackages_com_leoho_buyledger_shared_presentation_campaigns_CampaignListIntent_ScreenAppeared_SealedType)
         case statusFilterSelected(BuyLedgerSharedPresentation._ExportedKotlinPackages_com_leoho_buyledger_shared_presentation_campaigns_CampaignListIntent_StatusFilterSelected_SealedType)
@@ -6914,17 +6838,13 @@ extension ExportedKotlinPackages.com.leoho.buyledger.shared.presentation.campaig
         case CALENDAR_UNAVAILABLE
         case REMINDER_CREATION_FAILED
         case REMINDER_LINK_REMOVAL_FAILED
+        case REMINDER_EVENT_REMOVAL_FAILED
         case OLD_REMINDER_REMOVAL_FAILED
         case REMINDER_REMOVAL_AFTER_DELETE_FAILED
         public var description: Swift.String { get }
         public var rawValue: Swift.Int32 { get }
         public init?(_ description: Swift.String)
         public init?(rawValue: Swift.Int32)
-    }
-    public enum CampaignReminderRequest_SealedType: KotlinRuntimeSupport.SealedType {
-        case removalFailed(BuyLedgerSharedPresentation._ExportedKotlinPackages_com_leoho_buyledger_shared_presentation_campaigns_CampaignReminderRequest_RemovalFailed_SealedType)
-        case saved(BuyLedgerSharedPresentation._ExportedKotlinPackages_com_leoho_buyledger_shared_presentation_campaigns_CampaignReminderRequest_Saved_SealedType)
-        public var value: ExportedKotlinPackages.com.leoho.buyledger.shared.presentation.campaigns.CampaignReminderRequest { get }
     }
     public enum CampaignSectionTitleKind: KotlinRuntimeSupport._KotlinBridgeable, Swift.CaseIterable, Swift.LosslessStringConvertible, Swift.RawRepresentable {
         case DAY
@@ -6960,10 +6880,6 @@ extension ExportedKotlinPackages.com.leoho.buyledger.shared.presentation.campaig
     public protocol CampaignListOutput: KotlinRuntime.KotlinBase, ExportedKotlinPackages.com.leoho.buyledger.shared.presentation.campaigns._CampaignListOutput {
         func sealedType() -> ExportedKotlinPackages.com.leoho.buyledger.shared.presentation.campaigns.CampaignListOutput_SealedType
     }
-    public protocol CampaignReminderRequest: KotlinRuntime.KotlinBase, ExportedKotlinPackages.com.leoho.buyledger.shared.presentation.campaigns._CampaignReminderRequest {
-        var campaignId: Swift.String { get }
-        func sealedType() -> ExportedKotlinPackages.com.leoho.buyledger.shared.presentation.campaigns.CampaignReminderRequest_SealedType
-    }
     public protocol _CampaignDetailContent {
     }
     public protocol _CampaignDetailIntent {
@@ -6980,8 +6896,6 @@ extension ExportedKotlinPackages.com.leoho.buyledger.shared.presentation.campaig
     }
     public protocol _CampaignListOutput {
     }
-    public protocol _CampaignReminderRequest {
-    }
     public protocol __CampaignDetailContent: KotlinRuntimeSupport._KotlinBridgeable {
     }
     public protocol __CampaignDetailIntent: KotlinRuntimeSupport._KotlinBridgeable {
@@ -6997,8 +6911,6 @@ extension ExportedKotlinPackages.com.leoho.buyledger.shared.presentation.campaig
     public protocol __CampaignListIntent: KotlinRuntimeSupport._KotlinBridgeable {
     }
     public protocol __CampaignListOutput: KotlinRuntimeSupport._KotlinBridgeable {
-    }
-    public protocol __CampaignReminderRequest: KotlinRuntimeSupport._KotlinBridgeable {
     }
     public final class CampaignDeletionCandidate: KotlinRuntime.KotlinBase {
         public var campaignId: Swift.String { get }
@@ -8009,7 +7921,6 @@ extension ExportedKotlinPackages.com.leoho.buyledger.shared.presentation.ordered
         case orderCreated(BuyLedgerSharedPresentation._ExportedKotlinPackages_com_leoho_buyledger_shared_presentation_orderedit_OrderEditOutput_OrderCreated_SealedType)
         case orderUpdated(BuyLedgerSharedPresentation._ExportedKotlinPackages_com_leoho_buyledger_shared_presentation_orderedit_OrderEditOutput_OrderUpdated_SealedType)
         case ordersMerged(BuyLedgerSharedPresentation._ExportedKotlinPackages_com_leoho_buyledger_shared_presentation_orderedit_OrderEditOutput_OrdersMerged_SealedType)
-        case stagedPhotosDiscarded(BuyLedgerSharedPresentation._ExportedKotlinPackages_com_leoho_buyledger_shared_presentation_orderedit_OrderEditOutput_StagedPhotosDiscarded_SealedType)
         public var value: ExportedKotlinPackages.com.leoho.buyledger.shared.presentation.orderedit.OrderEditOutput { get }
     }
     public enum OrderEditPhase_SealedType: KotlinRuntimeSupport.SealedType {
@@ -8402,6 +8313,7 @@ extension ExportedKotlinPackages.com.leoho.buyledger.shared.presentation.orderli
         public var hasUnappliedChanges: Swift.Bool { get }
         public var isDiscardConfirmationShown: Swift.Bool { get }
         public var searchText: Swift.String { get }
+        public init(categories: Swift.Set<Swift.String>, searchText: Swift.String, categoryGroups: [ExportedKotlinPackages.com.leoho.buyledger.shared.presentation.orderlist.OrderListCategoryGroup], hasUnappliedChanges: Swift.Bool, isDiscardConfirmationShown: Swift.Bool)
     }
     public final class OrderListDeleteConfirmation: KotlinRuntime.KotlinBase {
         public var customerName: Swift.String { get }
@@ -8426,6 +8338,7 @@ extension ExportedKotlinPackages.com.leoho.buyledger.shared.presentation.orderli
         public var isDiscardConfirmationShown: Swift.Bool { get }
         public var paymentMethod: Swift.String? { get }
         public var searchText: Swift.String { get }
+        public init(datePeriod: ExportedKotlinPackages.com.leoho.buyledger.shared.presentation.orderlist.OrderListDatePeriod, categories: Swift.Set<Swift.String>, paymentMethod: Swift.String?, searchText: Swift.String, categoryGroups: [ExportedKotlinPackages.com.leoho.buyledger.shared.presentation.orderlist.OrderListCategoryGroup], hasUnappliedChanges: Swift.Bool, isDiscardConfirmationShown: Swift.Bool)
     }
     public final class OrderListRow: KotlinRuntime.KotlinBase {
         public var canMerge: Swift.Bool { get }
@@ -8437,6 +8350,7 @@ extension ExportedKotlinPackages.com.leoho.buyledger.shared.presentation.orderli
         public var profit: Swift.String { get }
         public var revenue: Swift.String { get }
         public var status: ExportedKotlinPackages.com.leoho.buyledger.shared.coremodel.OrderStatus { get }
+        public init(id: Swift.String, customerName: Swift.String, status: ExportedKotlinPackages.com.leoho.buyledger.shared.coremodel.OrderStatus, orderedAtEpochMillis: Swift.Int64, itemSummary: Swift.String?, categories: [Swift.String], revenue: Swift.String, profit: Swift.String, canMerge: Swift.Bool)
     }
     public final class OrderListSection: KotlinRuntime.KotlinBase {
         public var dayStartEpochMillis: Swift.Int64 { get }
@@ -8469,6 +8383,7 @@ extension ExportedKotlinPackages.com.leoho.buyledger.shared.presentation.orderli
         public var statusFilter: ExportedKotlinPackages.com.leoho.buyledger.shared.coremodel.OrderStatus? { get }
         public var statusFilterOptions: [ExportedKotlinPackages.com.leoho.buyledger.shared.presentation.OrderStatusOption] { get }
         public var timeZoneId: Swift.String? { get }
+        public init(searchText: Swift.String, statusFilter: ExportedKotlinPackages.com.leoho.buyledger.shared.coremodel.OrderStatus?, datePeriod: ExportedKotlinPackages.com.leoho.buyledger.shared.presentation.orderlist.OrderListDatePeriod, selectedCategories: Swift.Set<Swift.String>, selectedPaymentMethod: Swift.String?, loadState: ExportedKotlinPackages.com.leoho.buyledger.shared.presentation.orderlist.OrderListLoadState, rows: [ExportedKotlinPackages.com.leoho.buyledger.shared.presentation.orderlist.OrderListRow], sections: [ExportedKotlinPackages.com.leoho.buyledger.shared.presentation.orderlist.OrderListSection], timeZoneId: Swift.String?, options: ExportedKotlinPackages.com.leoho.buyledger.shared.presentation.orderlist.OrderListFilterOptions, isSelecting: Swift.Bool, selectedOrderIds: Swift.Set<Swift.String>, isAllSelected: Swift.Bool, filterSheet: ExportedKotlinPackages.com.leoho.buyledger.shared.presentation.orderlist.OrderListFilterSheet?, categoryPicker: ExportedKotlinPackages.com.leoho.buyledger.shared.presentation.orderlist.OrderListCategoryPicker?, deleteConfirmation: ExportedKotlinPackages.com.leoho.buyledger.shared.presentation.orderlist.OrderListDeleteConfirmation?, notice: ExportedKotlinPackages.com.leoho.buyledger.shared.presentation.orderlist.OrderListNotice?, isAiSummaryDisabledAlertShown: Swift.Bool, isFilterResultPending: Swift.Bool)
     }
     public final class OrderListStoreFacade: KotlinRuntime.KotlinBase {
         public var outputSequence: any KotlinCoroutineSupport.KotlinTypedFlow<Swift.Int64> { get }
@@ -8595,6 +8510,7 @@ extension ExportedKotlinPackages.com.leoho.buyledger.shared.presentation.orderme
         public var notice: ExportedKotlinPackages.com.leoho.buyledger.shared.presentation.ordermerge.OrderMergeNotice? { get }
         public var searchText: Swift.String { get }
         public var step: any ExportedKotlinPackages.com.leoho.buyledger.shared.presentation.ordermerge.OrderMergeStep { get }
+        public init(content: any ExportedKotlinPackages.com.leoho.buyledger.shared.presentation.ordermerge.OrderMergeContent, searchText: Swift.String, step: any ExportedKotlinPackages.com.leoho.buyledger.shared.presentation.ordermerge.OrderMergeStep, loadingCandidateId: Swift.String?, notice: ExportedKotlinPackages.com.leoho.buyledger.shared.presentation.ordermerge.OrderMergeNotice?, isFinished: Swift.Bool)
     }
     public final class OrderMergeStoreFacade: KotlinRuntime.KotlinBase {
         public var outputSequence: any KotlinCoroutineSupport.KotlinTypedFlow<Swift.Int64> { get }

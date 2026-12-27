@@ -1,3 +1,4 @@
+import com.android.build.api.dsl.KotlinMultiplatformAndroidLibraryTarget
 import com.leoho.buyledger.buildlogic.CheckSchemaSnapshots
 
 plugins {
@@ -10,6 +11,11 @@ plugins {
 val schemaDirectory: Directory = layout.projectDirectory.dir("src/commonMain/sqldelight")
 
 kotlin {
+    targets.withType<KotlinMultiplatformAndroidLibraryTarget>().configureEach {
+        // `commonTest` 也在裝置上執行：正式的資料庫驅動與系統的 SQLite 只有那裡才有
+        withDeviceTestBuilder { sourceSetTreeName = "test" }
+    }
+
     sourceSets {
         commonMain.dependencies {
             // repository 的參數與結果使用這兩個模組的型別
@@ -19,6 +25,7 @@ kotlin {
             implementation(libs.kotlinx.io.core)
         }
         androidMain.dependencies {
+            implementation(libs.androidx.sqlite.framework)
             implementation(libs.sqldelight.androidDriver)
         }
         iosMain.dependencies {
@@ -26,6 +33,11 @@ kotlin {
         }
         getByName("androidHostTest").dependencies {
             implementation(libs.sqldelight.jdbcDriver)
+        }
+        getByName("androidDeviceTest").dependencies {
+            // Kotlin 外掛依 Gradle 的測試任務選擇測試框架，裝置上的測試沒有這個任務
+            implementation(kotlin("test-junit"))
+            implementation(libs.androidx.test.runner)
         }
     }
 }

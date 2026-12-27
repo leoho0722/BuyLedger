@@ -4,7 +4,8 @@ name: CI
 # iOS 單元測試只在 apps/ios/、shared/ 或 .github/ 有 Markdown 以外的變動時執行；
 # 共用模組的 Android host 與 iOS 模擬器測試只在 shared/ 或 .github/ 有 Markdown 以外的變動時執行；
 # 後端檢查只在 apps/backend/、shared/backend-contract/ 或 .github/ 有 Markdown 以外的變動時執行；
-# .github/ 底下的 backend-deploy.yml 只影響後端，改到它時不因此執行 iOS 與共用模組的測試；
+# .github/ 底下的 backend-deploy.yml 只影響後端，改到它時不因此執行兩個 App 與共用模組的測試；
+# Android App 的單元測試、Lint 與建置只在 apps/android/、shared/ 或 .github/ 有 Markdown 以外的變動，或 iOS 的 Localizable.xcstrings 改變時執行，需要模擬器的測試不在這裡執行；
 # 以上依改動決定的測試在手動觸發時一律執行；UI 回歸僅在手動觸發時執行 (需 macOS runner 與模擬器、單輪約數十分鐘，故不掛 push/PR)
 on:
   push:
@@ -38,6 +39,7 @@ jobs:
       shared: ${{ steps.compare.outputs.shared }}
       ios: ${{ steps.compare.outputs.ios }}
       backend: ${{ steps.compare.outputs.backend }}
+      android: ${{ steps.compare.outputs.android }}
     steps:
       - name: Checkout
         uses: actions/checkout@v7
@@ -68,6 +70,8 @@ jobs:
           report shared shared .github "$backend_only"
           # App 的建置會編譯 shared/，因此 shared/ 有變動時也要跑 iOS 單元測試
           report ios apps/ios shared .github "$backend_only"
+          # Android App 以組合建置編譯 shared/，條件和 iOS 相同；單元測試另外比對兩個平台的文字，只改 iOS 的文字時也要跑
+          report android apps/android shared .github apps/ios/BuyLedger/Resources/Localizable.xcstrings "$backend_only"
           # 契約樣本由後端與各 App 的測試共用，改到樣本時後端也要重新比對
           report backend apps/backend shared/backend-contract .github
 
@@ -135,10 +139,12 @@ jobs:
         uses: ./.github/actions/setup-shared-build
 
       - name: Run Android host tests, module, fixture, KDoc and database schema checks
+        # `:data` 的裝置測試只編譯：執行需要模擬器，但共用型別改變時要在這裡就發現它編不過
         working-directory: shared
         run: >-
           ./gradlew testAndroidHostTest checkModuleLayers checkParityFixtures checkKDoc
-          :data:verifySqlDelightMigration :data:checkSchemaSnapshots :build-logic:check
+          :data:verifySqlDelightMigration :data:checkSchemaSnapshots :data:compileAndroidDeviceTest
+          :build-logic:check
 
   shared-ios-tests:
     name: Shared Tests (iOS simulator)
@@ -156,6 +162,49 @@ jobs:
       - name: Run iOS simulator tests and Swift interface check
         working-directory: shared
         run: ./gradlew iosSimulatorArm64Test linkDebugTestIosArm64 :bridge:checkSwiftInterface
+
+  android:
+    name: Android App
+    needs: changes
+    if: needs.changes.outputs.android == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Set up shared Kotlin build
+        # App 的建置會編譯 shared/，JDK 也使用相同的版本
+        uses: ./.github/actions/setup-shared-build
+
+      - name: Check build versions
+        # 放在最前面：版本不同時先指出原因，不必等建置失敗
+        working-directory: apps/android
+        run: ./gradlew checkBuildVersions
+
+      - name: Run unit tests, compile instrumented tests, lint, and build debug and unsigned release
+        # 裝置測試與縮減過的 App 的測試只編譯：執行需要模擬器，但共用型別或函式庫改變時要在這裡就發現它們編不過。
+        # 上傳到 Google Play 的是 AAB，所以除了 APK 也建置 AAB；沒有設定上傳金鑰時產物不簽章，所以不需要 secret
+        working-directory: apps/android
+        run: >-
+          ./gradlew :app:testDebugUnitTest :app:compileDebugAndroidTestKotlin :app:lintDebug
+          :app:checkReleaseModules :app:assembleDebug :app:assembleRelease :app:checkPlayBundle
+          :optimized-test:compileOptimizedKotlin
+
+      - name: Compare screenshots with references
+        working-directory: apps/android
+        run: ./gradlew :app:validateDebugScreenshotTest
+
+      - name: Upload screenshot comparison report
+        # 報告並列參考圖、目前的畫面與差異，失敗時才需要
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: android-screenshot-report
+          path: |
+            apps/android/app/build/reports/screenshotTest
+            apps/android/app/build/outputs/screenshotTest-results
+          if-no-files-found: ignore
 
   ios-unit-tests:
     name: iOS Unit Tests
