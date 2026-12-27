@@ -6,7 +6,7 @@
 
 ### Requirement: Migration work flows through one feature branch and per-phase branches
 
-All work of the Kotlin Multiplatform migration SHALL land on the feature branch `features/kmp-3.0.0`, which is created from `main`, until that branch merges into `main`. Each migration phase SHALL use one phase branch named `kmp/phase-<n>-<name>`. Each completed change SHALL be merged through its own pull request, opened from the branch on which the change was implemented. The feature branch SHALL be merged into `main` with a merge commit only after the release conditions of the iOS 3.0.0 build hold, SHALL be frozen from the tag of its last TestFlight build until that merge, and SHALL be deleted after that merge. While it is frozen it SHALL accept only a fix from a branch named `kmp/phase-6-fix-<m>` for a problem found in that build; the fix ships in a new build, and the freeze starts again from the tag of that build. Fixes made on `main` during the migration SHALL be merged into the feature branch before the next pull request of an active phase branch, except during that freeze.
+All work of the Kotlin Multiplatform migration SHALL land on the feature branch `features/kmp-3.0.0`, which is created from `main`, until that branch merges into `main`. Each migration phase SHALL use one phase branch named `kmp/phase-<n>-<name>`. Each completed change SHALL be merged through its own pull request, opened from the branch on which the change was implemented. The feature branch SHALL be merged into `main` with a merge commit only after the release conditions of the iOS 3.0.0 build hold, SHALL be frozen from the tag of the first TestFlight build that contains the Phase 6 change until that merge, and SHALL be deleted after that merge. While it is frozen it SHALL accept only a fix from a branch named `kmp/phase-6-fix-<m>` for a problem found in that build, a change that the developer decides on before the submission, such as the production host name or the version of the build tools, and the archive of an earlier change, which changes only files under `openspec/`. A fix or a change that the developer decided on ships in a new build, and the freeze starts again from the tag of that build; an archive needs no new build. Fixes made on `main` during the migration SHALL be merged into the feature branch before the next pull request of an active phase branch, except during that freeze.
 
 The target branch of a pull request SHALL be `features/kmp-3.0.0` until that branch merges into `main`, and `main` afterwards. The branch on which a change starts SHALL depend on the pull request of the previous change:
 
@@ -74,7 +74,13 @@ A precondition that only requires an earlier change to be merged SHALL count as 
 
 - **GIVEN** the last TestFlight build of the feature branch has been tagged
 - **WHEN** a fix is merged into `main` before the feature branch merges into `main`
-- **THEN** the fix is not merged into the feature branch, and the feature branch merges into `main` with only the commits that the tagged build contains
+- **THEN** the fix is not merged into the feature branch, and the feature branch merges into `main` with only the commits that the tagged build contains and the archives of earlier changes
+
+#### Scenario: The developer chooses a domain after the first frozen build
+
+- **GIVEN** the first TestFlight build that contains the Phase 6 change has been tagged with the default host name
+- **WHEN** the developer chooses a domain of their own for production
+- **THEN** the change that adds the domain merges into the frozen feature branch, a new build that contains the chosen host name is uploaded and tagged, and the freeze starts again from that tag
 
 #### Scenario: Phase 5 continues after the feature branch merged
 
@@ -243,9 +249,9 @@ Consecutive changes of one phase MAY share one build and be confirmed on the dev
 
 #### Scenario: Archiving the change that ends the feature branch
 
-- **GIVEN** the last build of the feature branch has been tagged and the feature branch accepts no other merge
+- **GIVEN** the last build of the feature branch has been tagged and the feature branch is frozen
 - **WHEN** the Phase 6 change is ready to be archived
-- **THEN** the feature branch has already merged into `main` with only the commits the tagged build contains, and the archive commit reaches `main` through a pull request of its own
+- **THEN** the feature branch has already merged into `main` with only the commits the tagged build contains and the archives of earlier changes, and the archive commit of the Phase 6 change reaches `main` through a pull request of its own
 
 #### Scenario: The device check of an Android build fails
 

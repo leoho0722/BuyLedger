@@ -10,7 +10,7 @@ Phase 6：停止 SwiftData 寫回並把舊 store 標記為退役 (之後不會�
 
 3.0.0 是 BuyLedger 第一次上架 App Store (2.x 只發佈到 TestFlight，使用者只有開發者本人)，App Store 的使用者都是新安裝、沒有 SwiftData 資料，啟動流程要改成「沒有舊 store 就不碰 SwiftData」。開發者本人的裝置在 `08` 已切換；匯入與切換的路徑留給還有未切換舊資料的裝置，SwiftData 的程式碼依 `schema-migration-plan` 在 3.0.0 之後另開 change 移除。
 
-上架後，拿到 App 的人不再只有開發者。使用者在 2026-12-22 決定維持內建金鑰並可自填 AI 摘要金鑰，2026-12-24 改為由 BuyLedger 後端提供金鑰 (`01-backend-service`「API Key 改由後端提供 (使用者決定)」)，自填的部分保留。`03-ios-backend-credentials` 完成後，安裝檔已不含任何供應商的金鑰，匯率只向後端查，AI 摘要使用後端發放的短效憑證，只放在記憶體 (使用者決定 (2026-12-26)，`03-ios-backend-credentials`)。本 change 加上自填金鑰的保存與畫面，金鑰不進共用 Store 的狀態，並把「發放憑證給 App」的前提列為送審條件。後端的主機名稱寫在 App 裡，上架後就不能再換，所以正式主機名稱也在出送審用的 build 之前由使用者決定。
+上架後，拿到 App 的人不再只有開發者。使用者在 2026-12-22 決定維持內建金鑰並可自填 AI 摘要金鑰，2026-12-24 改為由 BuyLedger 後端提供金鑰 (`01-backend-service`「API Key 改由後端提供 (使用者決定)」)，自填的部分保留。`03-ios-backend-credentials` 完成後，安裝檔已不含任何供應商的金鑰，匯率只向後端查，AI 摘要使用後端發放的短效憑證，只放在記憶體 (使用者決定 (2026-12-26)，`03-ios-backend-credentials`)。本 change 加上自填金鑰的保存與畫面，金鑰不進共用 Store 的狀態，並把「發放憑證給 App」的前提列為送審條件。後端的主機名稱寫在 App 裡，上架後就不能再換，所以正式主機名稱也在送審之前由使用者決定。
 
 收集使用紀錄在 2.x 是強制開啟，因為 App 只裝在開發者自己的裝置。上架後 App Store 審查規範要求收集前取得同意並提供撤回的方式，使用者決定兩個平台都先詢問。
 
@@ -31,7 +31,7 @@ Phase 6：停止 SwiftData 寫回並把舊 store 標記為退役 (之後不會�
 - App 鎖定而裝置沒有螢幕鎖定：維持鎖定，說明要先設定密碼。
 - 「不還原並繼續」：再確認一次後移開保留，不再清空。
 - 和 Android 一致：訂單表單新增選項改成推入一頁，失敗時保留輸入，成功後選取並回到表單；沒有商品的訂單依語言顯示說明；英文的 1 用單數；沒有成本時不畫圓環。
-- 發佈與分支：最後一個 build 標 build tag 後 feature branch 凍結；實機確認與上架條件核對後合併回 `main`，並從 build tag 切出 `release/ios-3.0` 供退件修正與 3.0.x 使用；上傳腳本改為接受這兩個分支；審核通過才標 `ios-v3.0.0`；archive 在最後，從 `main` 進行。
+- 發佈與分支：停止寫回的第一個 build 標 build tag 後 feature branch 凍結，只收那個 build 的修正、使用者送審前決定的改動與較早 change 的封存；實機確認與上架條件核對後合併回 `main`，並從 build tag 切出 `release/ios-3.0` 供退件修正與 3.0.x 使用；上傳腳本改為接受這兩個分支；審核通過才標 `ios-v3.0.0`；archive 在最後，從 `main` 進行。
 
 ## Non-Goals (optional)
 

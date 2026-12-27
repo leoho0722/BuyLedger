@@ -15,7 +15,7 @@ The request for the selected provider SHALL carry the summary prompt as a single
 #### Scenario: The summary sheet passes the configured provider and model
 
 - **GIVEN** the user has saved no key of their own
-- **WHEN** the orders screen presents the AI summary sheet while the settings hold provider `anthropic` and model `claude-haiku-5-5`
+- **WHEN** the orders tab presents the AI summary sheet while the settings hold provider `anthropic` and model `claude-haiku-5-5`
 - **THEN** the sheet requests the summary from provider `anthropic` with model `claude-haiku-5-5` and uses the credential issued for `anthropic`
 
 #### Scenario: A user's own key with a model of the menu
