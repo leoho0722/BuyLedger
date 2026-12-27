@@ -43,12 +43,9 @@ extension SwiftSourceFiles {
     static func strippedSources(under root: URL) throws -> [String: String] {
         var sources: [String: String] = [:]
         for file in try swiftFiles(under: root) {
-            var mode = SwiftSourceStripping.StripMode.normal
+            let source = try String(contentsOf: file, encoding: .utf8)
             sources[relativePath(of: file, under: root)] =
-                try String(contentsOf: file, encoding: .utf8)
-                    .components(separatedBy: "\n")
-                    .map { SwiftSourceStripping.stripCommentsAndStrings(from: $0, mode: &mode) }
-                    .joined(separator: "\n")
+                SwiftSourceStripping.strippedLines(of: source).joined(separator: "\n")
         }
         return sources
     }

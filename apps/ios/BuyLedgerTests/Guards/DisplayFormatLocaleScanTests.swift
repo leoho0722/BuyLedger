@@ -506,10 +506,7 @@ private extension DisplayFormatLocaleScanTests {
     /// - Parameter content: 原始碼內容
     /// - Returns: 逐行剝除並以換行接回的原始碼
     func strippedSource(of content: String) -> String {
-        var mode = SwiftSourceStripping.StripMode.normal
-        return content
-            .components(separatedBy: "\n")
-            .map { SwiftSourceStripping.stripCommentsAndStrings(from: $0, mode: &mode) }
+        SwiftSourceStripping.strippedLines(of: content)
             .joined(separator: "\n")
     }
 

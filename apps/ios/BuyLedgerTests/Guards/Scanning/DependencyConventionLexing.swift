@@ -6,7 +6,13 @@
 //
 
 /// 把 Swift 原始碼的註解、字串與正規表示式內容換成空格，供依賴規範與服務擁有權守門只比對程式碼本身
-enum DependencyConventionLexing {}
+enum DependencyConventionLexing {
+
+    // MARK: - Properties
+
+    /// 已把註解與字串換成空格的原始碼
+    private static let blankedSourceCache = SourceScanCache<String>()
+}
 
 // MARK: - Nested Types
 
@@ -47,6 +53,19 @@ extension DependencyConventionLexing {
     /// - Parameter source: 要處理的 Swift 原始碼
     /// - Returns: 非程式碼文字換成空格後、字元位置仍可對應原文的內容
     static func blankedCommentsAndStrings(in source: String) -> String {
+        blankedSourceCache.value(for: source, transform: makeBlankedSource(from:))
+    }
+}
+
+// MARK: - Private Method
+
+private extension DependencyConventionLexing {
+
+    /// 逐字元掃描原始碼，將註解、字串與 `#/…/#` 正規表示式中的內容換成空格
+    ///
+    /// - Parameter source: 要處理的 Swift 原始碼
+    /// - Returns: 非程式碼文字換成空格後的內容
+    static func makeBlankedSource(from source: String) -> String {
         var characters = Array(source)
         var index = 0
         var isInLineComment = false
