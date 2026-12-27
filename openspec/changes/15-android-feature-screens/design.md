@@ -249,8 +249,8 @@
   - `ExchangeRateProvider`、`CurrencyCatalogProvider` 與 `BackendAiService` 都經過它，其他程式不組後端網址。
   - 測試以 Ktor 的 `MockEngine` 逐列執行 `backend-client-cases.json`，和 Swift 的用戶端讀同一份。日後改重試或分類的規則時，兩個平台的測試會一起失敗。
 - 讀取後端的回應：
-  - kotlinx.serialization 預設遇到不認得的欄位就丟錯，所以要設定忽略 (`ignoreUnknownKeys`)。沒有這個設定時，後端多加一個欄位，已安裝的 App 就讀不到匯率。選單內不認得的供應商照樣交出，由共用的 `supportedProviders` 略過。
-  - `shared/backend-contract/` 的每個回應樣本都和 `future/` 的同一份各讀一次，結果要相同 (選單比較 `supportedProviders`)，和 iOS 的測試一樣。
+  - kotlinx.serialization 預設遇到不認得的欄位就丟錯，所以要設定忽略 (`ignoreUnknownKeys`)。沒有這個設定時，後端多加一個欄位，已安裝的 App 就讀不到匯率。選單內不認得的供應商照樣交出，由共用模組以 `AiModelMenu.provider(id)` 略過。
+  - `shared/backend-contract/` 的每個回應樣本都和 `future/` 的同一份各讀一次，結果要相同，和 iOS 的測試一樣。
   - 匯率先以 `shared/backend-contract/README.md` 定義的寫法檢查整段文字，再把原文交給共用程式碼，Android 不自訂規則。
   - 選填的 `source` 原樣放進 `ExchangeRateProvider` 的結果，匯率頁顯示它；沒有時只顯示更新時間。
 - `AppCheckTokenSource` 的介面在 `:network`，實作在 `:app` 的 `platform/`，經平台綁定交給 `:bridge`；Firebase 的相依只在 `:app`：
@@ -537,7 +537,7 @@
 - [Block Store 不在兩台使用中的 Android 裝置之間同步，與 iOS 的 iCloud 鑰匙圈不同] → 只在設定新裝置時還原；設定畫面不宣稱「已同步到其他裝置」。
 - [還原後舊裝置的行事曆事件經 Google 帳號同步到新裝置，識別碼不同，改期時建立了新事件而舊事件沒有移除] → 重複的事件由使用者在行事曆刪除；寧可重複也不刪錯事件。
 - [啟動時同步讀 DataStore 拖慢冷啟動] → 只有一個小檔；以冷啟動時間的量測寫進紀錄，過慢時再評估。
-- [Android 的行事曆 App 不一定顯示全天事件的提醒，負的提醒分鐘數也沒有官方說明] → 前者是系統 App 的行為，以模擬器的 Google 行事曆實測並記錄；後者不行時改成在提示時間開始的定時事件。
+- [Android 的行事曆 App 不一定顯示全天事件的提醒，負的提醒分鐘數也沒有官方說明] → 前者是系統 App 的行為，模擬器只確認系統行事曆的資料與排定的時間，顯示與通知在實機的內部測試確認 (7.5)；後者不行時改成在提示時間開始的定時事件。
 - [兩個平台的日期輸出無法完全對齊] → 只接受空白與標點的差異並註明理由；超出這個範圍時在 Android 指定樣式對齊，仍做不到才請使用者決定。
 - [`navigation-cases.json` 由人工維護，iOS 改導覽時不會自動發現不同] → 案例的規則逐條對照 iOS 的 Coordinator 測試寫成；改 `12` 的導覽規則時要一起改案例表 (寫進 `shared/README.md`)，iOS 之後也可以用同一份檔案驗證。
 - [Android 12 為了遮住最近使用畫面而不能截圖] → 只有開啟 App 鎖時才會；沒有其他公開的 API。

@@ -195,7 +195,7 @@ apps/android/
 | `files/datastore/telemetry-consent` | 是否同意收集使用紀錄；沒有這個檔案時，開啟 App 會詢問 |
 | `no_backup/ledger-move.txt` | 還沒做完的移開；下次啟動時接著做 |
 
-使用者自填的 AI 摘要金鑰不在 App 的檔案裡，由 Google Play services 的 Block Store 保存。
+使用者自填的 AI 摘要金鑰不在 App 的檔案裡，由 Google Play services 的 Block Store 保存；後端發放的短效憑證只放在記憶體，App 結束就消失。
 
 啟動行程時讀取使用者的偏好設定，已經同意時也開始收集使用紀錄；資料庫只決定位置，不建立或開啟。
 

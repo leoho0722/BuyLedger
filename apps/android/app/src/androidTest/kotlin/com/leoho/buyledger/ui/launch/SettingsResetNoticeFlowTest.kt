@@ -126,6 +126,29 @@ class SettingsResetNoticeFlowTest {
         assertFalse(screen.isShown(screen.string(R.string.settings_reset_message_app_lock)))
     }
 
+    /** 驗證帳本同時打不開時先顯示帳本的畫面，帳本恢復之後才說明設定已經重設 */
+    @Test
+    fun launch_帳本也打不開_先顯示帳本的畫面才說明() {
+        // Given
+        installation.directories.userPreferences.delete()
+        startWithRealPreferences().openLedger()
+        installation.stop()
+        damagePreferences()
+        val databaseFile = installation.paths.databaseFile
+        assertTrue(databaseFile.setReadable(false), "測試沒有移除讀取權限")
+
+        // When
+        val screen = launch()
+        screen.waitForText(R.string.ledger_failure_unreadable)
+        val isNoticeShownFirst = screen.isShown(screen.string(R.string.settings_reset_title))
+        assertTrue(databaseFile.setReadable(true), "測試沒有恢復讀取權限")
+        screen.scrollAndClick(screen.string(R.string.common_action_button_retry))
+
+        // Then
+        screen.waitForText(R.string.settings_reset_title)
+        assertFalse(isNoticeShownFirst)
+    }
+
     /** 驗證旋轉之後仍顯示說明，按返回離開 App 時不會當成已經看過 */
     @Test
     fun rotateAndGoBack_還沒看過說明_不當成已經看過() {
