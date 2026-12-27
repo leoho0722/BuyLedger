@@ -707,6 +707,14 @@
 - UI 測試 (iPhone 17)：`OnboardingUITests` 3 項、`OrderEditAddOptionUITests` 7 項、`OrderEditDirtyUITests` 3 項、`OrderEditCreateUITests` 6 項、`OrderEditPaymentMethodUITests` 2 項全部通過。`OrderEditDirtyUITests` 有一項在機器負載高時失敗過：測試的輔助方法只等欄位 1 秒，之後往下滑，把還沒修改的表單關掉；負載降低後重跑通過，沒有改輔助方法。
 - 逐一改壞 14 處，確認都有測試失敗，改完都已還原：刪除 Analytics 的紀錄、進入點刪除舊紀錄的呼叫、兩處刪除傳送佇列的呼叫、佇列與 Crashlytics 設定檔的名稱、實際刪除檔案的動作、「還沒回答」也要刪除、寫入途中不能取消與「新增」的狀態計算、關閉收集時才刪除當機紀錄、AI 總結的說明列出欄位、訂單數不加千分位，以及離開新增頁的處理。
 
+開 PR 之前的最後一次 (任務 5.3，2026-12-27，程式碼是併入後端移除內建 Key 之後的版本)：
+
+- iOS 單元測試與 snapshot：2,335 項通過、1 項失敗 (已接受的 issue #19)、1 項略過。
+- UI 測試 (iPhone 17)：`LaunchRecoveryUITests`、`DataMigrationStatusUITests`、`OnboardingUITests`、`SettingsPreferenceUITests`、`SettingsAIModelUITests`、`AISummaryUITests`、`AppLockUITests`、`OrderEditAddOptionUITests`、`OrderEditCreateUITests`、`OrderEditPaymentMethodUITests`，41 項全部通過。
+- `shared/` 的 `:bridge:updateSwiftInterface` 沒有產生差異，`./gradlew check checkKDoc` 通過，測試 3,551 項全部通過。
+- 任務寫「全部 0 失敗」，唯一的失敗是使用者已接受不處理的 issue #19，視為成立。
+- 審查等級：依根目錄 `CLAUDE.md` 的「程式碼審查」是 `xhigh`，因為改到資料的寫入、匯入與還原。
+
 ### 快照審查
 
 新錄 29 張、更新 40 張，逐張看過，沒有空白、截斷或重疊：
