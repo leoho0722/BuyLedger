@@ -54,18 +54,6 @@ extension ParityFeeItem {
 
 extension ParityFeeItem {
 
-    /// App 使用的費用項目
-    var feeItemInfo: FeeItemInfo {
-        FeeItemInfo(
-            name: name,
-            calculation: calculation,
-            rateBase: rateBase,
-            rounding: rounding,
-            defaultValue: defaultValue.value,
-            appliesToNewOrders: appliesToNewOrders
-        )
-    }
-
     /// 資料庫內的紀錄
     var record: FeeItemRecord {
         FeeItemRecord(

@@ -151,18 +151,16 @@ private extension MoreCoordinatorMigrationStatusTests {
         destinations: DestinationLog = DestinationLog()
     ) -> MoreCoordinator {
         MoreCoordinator(
-            factories: stores.factories,
+            factories: stores.factories.more,
             appVersion: "1.0",
             legacyData: { .imported },
             makeMigrationStatusModel: {
                 MigrationStatusModel(
                     viewState: MigrationStatusViewState(openedFrom: nil),
-                    migrationService: FakeMigrationService().service,
-                    now: { TestEnvironment.fixedNow }
+                    migrationService: FakeMigrationService().service
                 )
             },
-            navigate: { destinations.append($0) },
-            preferencesChanged: { _ in }
+            navigate: { destinations.append($0) }
         )
     }
 }

@@ -21,8 +21,8 @@ extension LaunchBlockReason {
         case .newerState:
             "launch.block.message.newerState"
 
-        case .stateFileUnavailable:
-            "launch.block.message.stateFileUnavailable"
+        case .stateFileUnreadable:
+            "launch.block.message.stateFileUnreadable"
 
         case .insufficientSpace(let byteCount):
             LocalizedStringResource(
@@ -33,13 +33,22 @@ extension LaunchBlockReason {
         case .sharedUnavailable(let cause):
             cause.message
 
-        case .landingFailed(let failure, _):
-            failure.message
+        case .stateFileUnwritable, .retirementNotRecorded:
+            "launch.block.message.migrationStateFileUnavailable"
+
+        case .moveAsideUnfinished:
+            "launch.block.message.migrationMoveAsideUnfinished"
+
+        case .openingInterrupted:
+            "launch.block.message.openingInterrupted"
 
         case .legacyStoreEmpty(let canRestore):
             canRestore
                 ? "launch.block.message.emptyWithRestorableOrders"
                 : "launch.block.message.emptyWithIncompleteOrders"
+
+        case .legacyStoreRetired:
+            "launch.block.message.legacyStoreRetired"
 
         case .switchAborted(let reason):
             reason.blockMessage
@@ -69,18 +78,18 @@ private extension SharedUnavailableCause {
         case .importNotCompleted:
             "launch.block.message.sharedImportNotCompleted"
 
-        case .ordersMissing:
-            "launch.block.message.sharedOrdersMissing"
-
         case .repeatedInterruptions:
             "launch.block.message.sharedRepeatedInterruptions"
+
+        case .notCreated:
+            "launch.block.message.sharedNotCreated"
         }
     }
 }
 
 private extension MigrationAttentionReason {
 
-    /// 阻擋畫面的說明；狀態頁的說明以 App 仍能使用為前提，不能用在這裡
+    /// 還沒改以共用資料庫為主的說明
     var blockMessage: LocalizedStringResource {
         switch self {
         case .newerStateFile:
@@ -121,35 +130,6 @@ private extension MigrationAttentionReason {
 
         case .switchAborted:
             "launch.block.message.migrationSwitchAborted"
-
-        case .alignmentFailed:
-            "launch.block.message.migrationAlignmentFailed"
-
-        case .writeBackUnavailable:
-            "launch.block.message.migrationWriteBackUnavailable"
-
-        case .photosMissing:
-            "launch.block.message.migrationPhotosMissing"
-        }
-    }
-}
-
-private extension LandingFailure {
-
-    /// 資料沒有更新完成的說明
-    var message: LocalizedStringResource {
-        switch self {
-        case .interrupted:
-            "launch.block.message.updateInterrupted"
-
-        case .notEqual:
-            "launch.block.message.updateNotEqual"
-
-        case .photosMissing:
-            "launch.block.message.photosMissing"
-
-        case .failed:
-            "launch.block.message.updateFailed"
         }
     }
 }

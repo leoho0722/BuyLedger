@@ -1,6 +1,5 @@
 package com.leoho.buyledger.shared.presentation.lookups.management
 
-import com.leoho.buyledger.shared.data.LedgerManagedLookupKind
 import com.leoho.buyledger.shared.data.LedgerQuerySource
 import com.leoho.buyledger.shared.data.LookupCatalogReadResult
 import com.leoho.buyledger.shared.data.LookupEdits
@@ -20,6 +19,6 @@ public fun makeLookupManagementStore(
     runtime: StoreRuntime,
     lookups: LedgerQuerySource<LookupCatalogReadResult>,
     edits: LookupEdits,
-    kind: LedgerManagedLookupKind,
+    kind: LookupManagementKind,
 ): Store<LookupManagementState, LookupManagementIntent, LookupManagementOutput> =
     Store(LookupManagementReducer(lookups, edits, kind), runtime).also { it.send(Started) }

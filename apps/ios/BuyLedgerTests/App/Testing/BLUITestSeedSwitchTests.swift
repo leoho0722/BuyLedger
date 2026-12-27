@@ -22,35 +22,35 @@ import Testing
 struct BLUITestSeedSwitchTests {
 
     // spectra-scenario: ui-test-launch-harness / A default UI test launch
-    /// 驗證沒有指定遷移時種子直接寫進共用資料庫，主內容出現之後要求匯入與比對也不會執行
+    /// 驗證沒有指定遷移時種子直接寫進共用資料庫，不開啟 SwiftData，主內容出現之後要求匯入也不會執行
     ///
     /// - Throws: 建立裝置、關閉共用資料庫或刪除目錄失敗時丟出錯誤
-    @Test("沒有指定遷移時種子直接寫進共用資料庫，不匯入也不比對")
-    func prepare_沒有指定遷移_直接寫入而不匯入也不比對() async throws {
+    @Test("沒有指定遷移時種子直接寫進共用資料庫，不匯入也不切換")
+    func prepare_沒有指定遷移_直接寫入而不匯入也不切換() async throws {
         // Given
-        let device = try MigrationTestDevice(inserting: [], isStoredInMemoryOnly: true)
+        let device = try MigrationTestDevice()
         let launch = await makeLaunch(on: device, seeding: .minimalOrders)
 
         // When
         let gate = await launch.service.finishPreparing()
-        // 主內容出現之後 App 都會送出這兩件工作
-        launch.service.send(.importLegacyStore)
-        launch.service.send(.compareStoresDaily)
+        // 主內容出現之後 App 都會送出這件工作
+        launch.service.send(.cleanUpAfterLaunch)
         await launch.service.waitUntilIdle()
 
         // Then
         let status = await launch.service.refreshedStatus()
         let report = try #require(status.report)
         let ledger = try #require(report.ledger.status)
-        let legacyCounts = try #require(report.legacyRecordCounts)
         #expect(gate == .ready)
         #expect(status.mode == .sharedPrimary)
-        #expect(report.primary.store == .shared)
-        #expect(report.primary.writeBack == .active)
+        #expect(report.switchedAt != nil)
+        #expect(report.switchedAt == device.state?.switchedAt)
         #expect(ledger.recordCounts[.order] == 3)
-        #expect(ledger.shadow.checkCount == 0)
+        #expect(ledger.importedRecordCounts == nil)
+        #expect(ledger.retirement == device.state?.retirement)
         #expect(ledger.issues.isEmpty)
-        #expect(legacyCounts.values.allSatisfy { $0 == 0 })
+        #expect(report.legacyRecordCounts == nil)
+        #expect(device.legacyStoreOpenings == [0])
         #expect(device.allSummaries.isEmpty)
         try await launch.environment.object.close()
         try device.remove()
@@ -76,13 +76,15 @@ struct BLUITestSeedSwitchTests {
         let ledger = try #require(report.ledger.status)
         #expect(status.gate == .ready)
         #expect(status.mode == .sharedPrimary)
-        #expect(report.primary.store == .shared)
-        #expect(report.primary.writeBack == .active)
+        #expect(report.switchedAt != nil)
+        #expect(report.switchedAt == device.state?.switchedAt)
         #expect(report.legacyRecordCounts == ledger.recordCounts)
-        #expect(ledger.shadow.lastCheckOutcome == .matched)
+        #expect(ledger.importedRecordCounts == ledger.recordCounts)
+        #expect(ledger.retirement == device.state?.retirement)
+        #expect(ledger.retirement?.isLegacyStoreBehind == false)
         #expect(ledger.issues.isEmpty)
-        // 主內容出現之後再要求比對也不會改變狀態頁
-        launch.service.send(.compareStoresDaily)
+        // 主內容出現之後再要求重新檢查也不會改變狀態頁
+        launch.service.send(.refreshReport)
         await launch.service.waitUntilIdle()
         #expect(await launch.service.refreshedStatus() == status)
         try await launch.environment.object.close()
@@ -97,7 +99,7 @@ struct BLUITestSeedSwitchTests {
     @Test("同一組種子直接寫入與匯入的內容相同", arguments: BLUITestSeedProfile.allCases)
     func prepare_同一組種子_直接寫入與匯入的內容相同(profile: BLUITestSeedProfile) async throws {
         // Given
-        let directDevice = try MigrationTestDevice(inserting: [], isStoredInMemoryOnly: true)
+        let directDevice = try MigrationTestDevice()
         let importedDevice = try makeDevice(seededWith: profile)
         let directLaunch = await makeLaunch(on: directDevice, seeding: profile)
         let importedLaunch = await makeLaunch(
@@ -188,7 +190,7 @@ private extension BLUITestSeedSwitchTests {
         let configuration = BLUITestConfiguration(
             arguments: ["-BLUITest", "-BLUITestSeed", profile.rawValue] + migrationArguments
         )
-        var assembly = device.makeAssembly(buildPrimaryStore: .shared, requiresWriteBack: true)
+        var assembly = device.makeAssembly()
         assembly.makeStateStore = await BLUITestHarness.stateStoreFactory(
             replacing: assembly.makeStateStore,
             now: assembly.now,
@@ -209,8 +211,11 @@ private extension BLUITestSeedSwitchTests {
     /// - Returns: 整體的 checksum 與逐筆的雜湊
     /// - Throws: 讀取失敗時丟出錯誤
     func readContent(of environment: KotlinReference<SharedEnvironment>) async throws -> Content {
-        let snapshot = try await AlignmentTestSupport.takeSnapshot(of: environment)
-        let checksum = try await AlignmentTestSupport.sharedChecksum(of: snapshot, in: environment)
+        let snapshot = try await LedgerSnapshotTestSupport.takeSnapshot(of: environment)
+        let checksum = try await LedgerSnapshotTestSupport.sharedChecksum(
+            of: snapshot,
+            in: environment
+        )
         let report = try await environment.object.ledgerInspector().report(
             snapshot: snapshot.object,
             damagedPhotos: []

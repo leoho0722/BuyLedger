@@ -13,27 +13,10 @@ struct FxStoreFactory: Sendable {
 
     // MARK: - Properties
 
-    /// 建立一個新的 handle，Store 建立時就開始讀取匯率；在主執行緒呼叫
+    /// 建立一個新的 handle，Store 建立時就開始讀取匯率
     ///
     /// - Returns: 新的 handle，由移除元素的父層關閉
     var make: Make
-}
-
-// MARK: - Init
-
-extension FxStoreFactory {
-
-    /// 以共用物件建立正式的工廠
-    ///
-    /// - Parameter environment: App 的共用物件
-    init(environment: KotlinReference<SharedEnvironment>) {
-        self.init(make: {
-            // 由 Coordinator 在主執行緒呼叫，`Make` 沒有標記 actor
-            MainActor.assumeIsolated {
-                SharedStoreHandle(source: Self.source(of: environment.object.makeFxStore()))
-            }
-        })
-    }
 }
 
 // MARK: - Nested Types
@@ -62,7 +45,7 @@ extension FxStoreFactory {
     >
 
     /// `make` 的函式型別
-    typealias Make = @Sendable () -> Handle
+    typealias Make = @MainActor @Sendable () -> Handle
 }
 
 // MARK: - Computed Properties
@@ -77,15 +60,26 @@ extension FxStoreFactory {
             RuntimeEnvironment.allowsPreviewStub,
             "FxStoreFactory.previewValue 只能在 Preview、UI Test 或單元測試中使用"
         )
-        return Self(make: {
-            MainActor.assumeIsolated {
-                Handle(fixed: .sample)
-            }
-        })
+        return Self(make: { Handle(fixed: .sample) })
     }
 }
 
 #endif
+
+// MARK: - Internal Method
+
+extension FxStoreFactory {
+
+    /// 以共用物件建立正式的工廠
+    ///
+    /// - Parameter environment: App 的共用物件
+    /// - Returns: 每次建立都使用同一個共用資料庫的工廠
+    static func live(environment: KotlinReference<SharedEnvironment>) -> Self {
+        Self(make: {
+            SharedStoreHandle(source: Self.source(of: environment.object.makeFxStore()))
+        })
+    }
+}
 
 // MARK: - Private Method
 

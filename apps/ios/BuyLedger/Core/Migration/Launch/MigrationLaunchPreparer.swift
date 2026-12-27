@@ -17,10 +17,10 @@ final class MigrationLaunchPreparer: KotlinBase, SharedCapabilities.AppLaunchPre
     /// 資料遷移的操作
     private let migrationService: MigrationService
 
-    /// 把打不開的 SwiftData 檔案移到備份目錄
+    /// 把 SwiftData 的檔案移到備份目錄
     private let quarantineStore: QuarantineStore
 
-    /// 是否要開始準備；第一個畫面就確定不能繼續時不開始，不碰任何一個資料庫
+    /// 是否要開始準備；第一個畫面就確定不能繼續時不開始，不碰共用資料庫
     private let needsPreparation: Bool
 
     /// 由鎖保護的進度與接收端
@@ -33,7 +33,7 @@ final class MigrationLaunchPreparer: KotlinBase, SharedCapabilities.AppLaunchPre
     /// - Parameters:
     ///   - migrationService: 資料遷移的操作
     ///   - initialGate: 第一個畫面使用的關卡
-    ///   - quarantineStore: 把打不開的 SwiftData 檔案移到備份目錄
+    ///   - quarantineStore: 把 SwiftData 的檔案移到備份目錄
     init(
         migrationService: MigrationService,
         initialGate: MigrationStatus.LaunchGate,
@@ -85,30 +85,28 @@ final class MigrationLaunchPreparer: KotlinBase, SharedCapabilities.AppLaunchPre
     /// 執行使用者選的事，做完才返回；目前的原因和說明的不同時不執行
     ///
     /// - Parameters:
-    ///   - resolutionCode: `LaunchSelection` 的代碼
+    ///   - resolutionCode: `LaunchResolution` 的 `rawValue`
     ///   - explanation: 使用者做選擇時的 `LaunchExplanation` 文字
     /// - Throws: 讀不懂代碼或說明時丟出 `ResolutionError.unreadable`
     func resolve(resolutionCode: String, explanation: String) async throws {
-        guard let selection = LaunchSelection(code: resolutionCode),
+        guard let resolution = LaunchResolution(rawValue: resolutionCode),
               let explanation = LaunchExplanation(text: explanation) else {
             throw ResolutionError.unreadable
         }
 
-        switch selection {
-        case .recoveryCancellation:
-            update { $0.cancelRecovery() }
-
-        case .resolution(.recoverLegacyStore):
+        guard resolution != .recoverLegacyStore else {
             await recoverLegacyStore(for: explanation)
-
-        case .resolution(let resolution):
-            guard let reason = explanation.block?.reason else {
-                throw ResolutionError.unreadable
-            }
-            migrationService.send(.resolveBlock(resolution, reason: reason))
-            // 結果由 `prepare` 的關卡送出；等引擎做完，畫面在這之前不能再選一次
-            await migrationService.waitUntilIdle()
+            return
         }
+        guard let reason = explanation.block?.reason else {
+            throw ResolutionError.unreadable
+        }
+
+        // 這時還沒開始，不送出改變的內容，否則畫面會以為已經做完
+        lockedState.withLock { $0.progress.clearRecoveryFailure() }
+        migrationService.send(.resolveBlock(resolution, reason: reason))
+        // 結果由 `prepare` 的關卡送出；等引擎做完，畫面在這之前不能再選一次
+        await migrationService.waitUntilIdle()
     }
 }
 
@@ -116,7 +114,7 @@ final class MigrationLaunchPreparer: KotlinBase, SharedCapabilities.AppLaunchPre
 
 extension MigrationLaunchPreparer {
 
-    /// 把打不開的 SwiftData 檔案移到備份目錄
+    /// 把 SwiftData 的檔案移到備份目錄
     ///
     /// - Throws: 沒有搬完時丟出 `PersistenceRecoveryError`
     typealias QuarantineStore = @Sendable () async throws(PersistenceRecoveryError) -> Void
@@ -204,17 +202,23 @@ private extension MigrationLaunchPreparer {
             guard gate != .ready else {
                 return true
             }
-            update { $0.gate = gate }
+            update { progress in
+                if gate == .preparing {
+                    // 狀態頁的重新檢查不經過 `resolve(resolutionCode:explanation:)`
+                    progress.clearRecoveryFailure()
+                }
+                progress.gate = gate
+            }
         }
         return false
     }
 
-    /// 主內容可以出現之後，持續回報 SwiftData 的資料匯入了沒有
+    /// 主內容可以出現之後，持續回報 SwiftData 的資料有沒有匯入
     func followImport() async {
         for await status in migrationService.statuses() {
             update {
                 $0.gate = .ready
-                $0.isLegacyDataImported = status.mode.hasImportedLegacyData
+                $0.legacyData = status.legacyData
             }
         }
     }
@@ -234,22 +238,6 @@ private extension MigrationLaunchPreparer {
         } catch {
             let failureReason = error.localizedDescription
             update { $0.finishRecovery(failureReason: failureReason) }
-        }
-    }
-}
-
-private extension MigrationMode {
-
-    /// SwiftData 的資料是否已經匯入共用資料庫；不能確定時視為還沒有
-    var hasImportedLegacyData: Bool {
-        switch self {
-        case .imported, .comparing, .sharedPrimary,
-             .needsAttention(.sharedStoreIsPrimary), .needsAttention(.alignmentFailed),
-             .needsAttention(.writeBackUnavailable), .needsAttention(.photosMissing):
-            true
-
-        case .notImported, .importing, .needsAttention:
-            false
         }
     }
 }

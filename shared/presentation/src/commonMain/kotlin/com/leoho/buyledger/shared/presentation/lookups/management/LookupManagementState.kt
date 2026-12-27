@@ -5,6 +5,7 @@ import com.leoho.buyledger.shared.coremodel.trimmedWhitespace
 import com.leoho.buyledger.shared.domain.LookupItemRename
 import com.leoho.buyledger.shared.presentation.lookups.LookupAddForm
 import com.leoho.buyledger.shared.presentation.lookups.LookupFormProblem
+import com.leoho.buyledger.shared.presentation.lookups.LookupNotice
 
 /**
  * 類別與對帳狀態管理畫面的狀態
@@ -20,7 +21,7 @@ public data class LookupManagementState(
     val content: LookupManagementContent,
     val form: LookupManagementForm?,
     val deletionCandidate: String?,
-    val notice: LookupManagementNotice?,
+    val notice: LookupNotice?,
 )
 
 /** 清單顯示的內容 */
@@ -35,10 +36,10 @@ public sealed interface LookupManagementContent {
     /**
      * 讀到的項目
      *
-     * @property names 依主檔順序排列的名稱；沒有項目時是空清單
-     * @property isRefreshFailed 最近一次讀取是否失敗；失敗時 [names] 是之前讀到的內容
+     * @property items 依主檔順序排列的名稱；沒有項目時是空清單
+     * @property isRefreshFailed 最近一次讀取是否失敗；失敗時 [items] 是之前讀到的內容
      */
-    public data class Loaded(val names: List<String>, val isRefreshFailed: Boolean) : LookupManagementContent
+    public data class Loaded(val items: List<String>, val isRefreshFailed: Boolean) : LookupManagementContent
 }
 
 /** 畫面上開啟的表單 */
@@ -52,15 +53,15 @@ public sealed interface LookupManagementForm {
     public data class Add(val form: LookupAddForm) : LookupManagementForm
 
     /**
-     * 改名
+     * 編輯項目
      *
-     * @property form 改名表單
+     * @property form 編輯表單
      */
-    public data class Rename(val form: LookupRenameForm) : LookupManagementForm
+    public data class Edit(val form: LookupEditForm) : LookupManagementForm
 }
 
 /**
- * 改名表單
+ * 編輯表單，只能改名
  *
  * @property originalName 改名前的名稱
  * @property name 輸入中的名稱，保留使用者輸入的空白
@@ -68,7 +69,7 @@ public sealed interface LookupManagementForm {
  * @property isDiscardConfirmationPresented 是否正在確認捨棄輸入
  * @property problem 上次存檔失敗的原因；沒有失敗或重新送出後是 `null`
  */
-public data class LookupRenameForm(
+public data class LookupEditForm(
     val originalName: String,
     val name: String,
     val isSaving: Boolean,
@@ -87,11 +88,4 @@ public data class LookupRenameForm(
     /** 要寫入的改名，新名稱已去掉頭尾空白 */
     internal val rename: LookupItemRename
         get() = LookupItemRename(oldName = originalName, newName = name.trimmedWhitespace())
-}
-
-/** 沒有表單可以顯示原因的失敗 */
-public enum class LookupManagementNotice {
-
-    /** 刪除失敗，項目還在 */
-    DELETE_FAILED,
 }

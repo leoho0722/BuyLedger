@@ -13,8 +13,8 @@ struct LaunchProgress: Equatable, Sendable {
     /// 主內容能不能出現
     var gate: MigrationStatus.LaunchGate
 
-    /// SwiftData 的資料是否已經匯入共用資料庫，主內容可以出現之後才有意義
-    var isLegacyDataImported = false
+    /// SwiftData 的資料有沒有匯入，主內容可以出現之後才有意義
+    var legacyData = LegacyDataState.pendingImport
 
     /// 復原 SwiftData 的狀況
     private(set) var recovery = Recovery.idle(failureReason: nil)
@@ -29,7 +29,7 @@ extension LaunchProgress {
 
         /// 沒有在搬移檔案
         ///
-        /// - Parameter failureReason: 上一次失敗的原因，沒有失敗過或已經取消時為 `nil`
+        /// - Parameter failureReason: 上一次失敗的原因，沒有失敗過或已經改選其他動作時為 `nil`
         case idle(failureReason: String?)
 
         /// 正在搬移檔案，畫面保留上一次失敗的原因
@@ -75,7 +75,7 @@ extension LaunchProgress {
             )
 
         case .ready:
-            return .dataAvailable(isLegacyDataImported: isLegacyDataImported)
+            return .dataAvailable(legacyData: legacyData)
         }
     }
 }
@@ -92,7 +92,7 @@ extension LaunchProgress {
         guard case .idle(let failureReason) = recovery,
               case .needsResolution(let current) = outcome,
               current.block?.reason == explanation.block?.reason,
-              current.selections.contains(.resolution(.recoverLegacyStore)) else {
+              current.resolutions.contains(.recoverLegacyStore) else {
             return false
         }
 
@@ -111,8 +111,8 @@ extension LaunchProgress {
         recovery = .idle(failureReason: failureReason)
     }
 
-    /// 不再嘗試復原，回到原本的阻擋畫面；檔案已經搬走或正在搬移時沒有作用
-    mutating func cancelRecovery() {
+    /// 改選其他動作，不再說明上一次復原失敗的原因；檔案已經搬走或正在搬移時沒有作用
+    mutating func clearRecoveryFailure() {
         guard case .idle = recovery else {
             return
         }

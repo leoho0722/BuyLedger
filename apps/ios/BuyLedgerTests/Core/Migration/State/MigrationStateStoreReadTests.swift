@@ -42,6 +42,10 @@ struct MigrationStateStoreReadTests {
         """
         {"schemaVersion": 1, "primaryStore": "swiftData", "everSharedPrimary": false,
         "lastSwitchAttemptSourceChecksum": 7}
+        """,
+        """
+        {"schemaVersion": 1, "primaryStore": "shared", "everSharedPrimary": true,
+        "writeBackStoppedAt": "today"}
         """
     ]
 
@@ -92,7 +96,8 @@ struct MigrationStateStoreReadTests {
         let content = """
             {"schemaVersion": 1, "primaryStore": "swiftData", "writerBuild": "100",
             "everSharedPrimary": true, "pendingMoveAside": "moved", "switchedAt": 1000,
-            "landedAt": 2000, "unfinishedImportCount": 2,
+            "landedAt": 2000, "writeBackStoppedAt": 3000, "legacyStoreRetiredAt": 4000,
+            "legacyDataThrough": 2500, "unfinishedImportCount": 2,
             "lastSwitchAttemptSourceChecksum": "abc"}
             """
         try Data(content.utf8).write(
@@ -110,8 +115,47 @@ struct MigrationStateStoreReadTests {
             pendingMoveAsideDirectoryName: "moved",
             switchedAt: EpochMilliseconds(1_000),
             landedAt: EpochMilliseconds(2_000),
+            retirement: LegacyStoreRetirement(
+                writeBackStoppedAt: EpochMilliseconds(3_000),
+                retiredAt: EpochMilliseconds(4_000),
+                dataThrough: EpochMilliseconds(2_500)
+            ),
             unfinishedImportCount: 2,
             lastSwitchAttemptSourceChecksum: "abc"
+        )
+        #expect(store.access == .established(expected))
+    }
+
+    /// 驗證三個退役的時間少了任何一個時當成沒有退役，之後才會重新記下
+    ///
+    /// - Parameter fields: 狀態檔有的退役欄位
+    /// - Throws: 暫存目錄建立或寫檔失敗時丟出錯誤
+    @Test(arguments: [
+        #""legacyStoreRetiredAt": 4000, "legacyDataThrough": 2500"#,
+        #""writeBackStoppedAt": 3000, "legacyDataThrough": 2500"#,
+        #""writeBackStoppedAt": 3000, "legacyStoreRetiredAt": 4000"#,
+    ])
+    func access_退役的時間不完整_當成沒有退役(fields: String) throws {
+        // Given
+        let directory = try MigrationStateStoreTestSupport.makeDirectory()
+        defer { MigrationStateStoreTestSupport.removeDirectory(directory) }
+        let content = """
+            {"schemaVersion": 1, "primaryStore": "shared", "writerBuild": "100",
+            "everSharedPrimary": true, "switchedAt": 1000, \(fields)}
+            """
+        try Data(content.utf8).write(
+            to: MigrationStateStoreTestSupport.stateFileURL(in: directory)
+        )
+
+        // When
+        let store = MigrationStateStoreTestSupport.makeStore(in: directory)
+
+        // Then
+        let expected = MigrationState(
+            primaryStore: .shared,
+            writerBuild: "100",
+            hasUnlandedSharedData: true,
+            switchedAt: EpochMilliseconds(1_000)
         )
         #expect(store.access == .established(expected))
     }

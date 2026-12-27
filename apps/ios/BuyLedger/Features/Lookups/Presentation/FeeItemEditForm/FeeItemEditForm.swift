@@ -63,10 +63,29 @@ struct FeeItemEditForm: Equatable, Sendable {
 
 extension FeeItemEditForm {
 
-    /// 由共用模組的表單建立
+    /// 由開啟中的表單建立；新增與編輯的欄位相同，以 `originalName` 分辨
     ///
     /// - Parameters:
-    ///   - form: 共用模組的表單
+    ///   - form: 共用模組開啟中的表單
+    ///   - reader: 讀取以字串交出的數值
+    @MainActor
+    init(
+        _ form: any SharedPresentation.lookups.feeitems.FeeItemManagementForm,
+        reader: SharedFieldReader
+    ) {
+        switch form.sealedType() {
+        case .add(let addition):
+            self.init(addition.value.form, reader: reader)
+
+        case .edit(let editing):
+            self.init(editing.value.form, reader: reader)
+        }
+    }
+
+    /// 由共用模組的表單欄位建立
+    ///
+    /// - Parameters:
+    ///   - form: 共用模組的表單欄位
     ///   - reader: 讀取以字串交出的數值
     @MainActor
     init(_ form: SharedPresentation.lookups.feeitems.FeeItemForm, reader: SharedFieldReader) {

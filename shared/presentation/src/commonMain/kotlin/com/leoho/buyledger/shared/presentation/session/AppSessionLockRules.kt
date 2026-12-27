@@ -15,7 +15,17 @@ internal fun AppSessionState.changingScenePhase(scenePhase: SessionScenePhase): 
         if (lock.isEnabled && lock.isLocked) authenticating(clearsFailure = false) else SessionStep(this)
     SessionScenePhase.INACTIVE -> SessionStep(this)
     SessionScenePhase.BACKGROUND ->
-        SessionStep(copy(lock = lock.copy(isLocked = lock.isLocked || lock.isEnabled)).closingMigrationStatus())
+        SessionStep(copy(lock = lock.copy(isLocked = lock.isLocked || lock.isEnabled)).closingPresentedContent())
+}
+
+/**
+ * 進入背景時收起開著的內容：狀態頁一律關閉，要先解鎖才能看的畫面連同確認訊息一起關閉
+ *
+ * @return 沒有開著內容的狀態
+ */
+private fun AppSessionState.closingPresentedContent(): AppSessionState {
+    val closed = closingMigrationStatus()
+    return if (closed.showsLockScreen) closed.dismissingConfirmation() else closed
 }
 
 /**
@@ -57,6 +67,7 @@ internal fun AppSessionState.finishingAuthentication(result: AuthenticationResul
             isLocked = lock.isLocked && !isSuccess,
             isAuthenticating = false,
             hasFailedAuthentication = !isSuccess,
+            isScreenLockMissing = result == AuthenticationResult.UNAVAILABLE,
         ),
         pendingUnlock = null,
     )
@@ -78,6 +89,11 @@ internal fun AppSessionState.changingProtection(isEnabled: Boolean): AppSessionS
     lock = if (isEnabled) {
         lock.copy(isEnabled = true)
     } else {
-        lock.copy(isEnabled = false, isLocked = false, hasFailedAuthentication = false)
+        lock.copy(
+            isEnabled = false,
+            isLocked = false,
+            hasFailedAuthentication = false,
+            isScreenLockMissing = false,
+        )
     },
 )

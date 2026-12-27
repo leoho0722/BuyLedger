@@ -7,7 +7,7 @@
 
 import SwiftUI
 
-/// 說明訂單或主檔選項沒有存成功的 alert，按下「知道了」之後才移除
+/// 說明訂單沒有存成功的 alert，按下「知道了」之後才移除
 private struct OrderEditFailureAlertModifier: ViewModifier {
 
     // MARK: - Properties
@@ -42,7 +42,7 @@ private struct OrderEditFailureAlertModifier: ViewModifier {
 
 private extension OrderEditFailureAlertModifier {
 
-    /// alert 的呈現綁定；說明由另一層畫面接手時不當成使用者已確認
+    /// alert 的呈現綁定；說明已經清除時不當成使用者已確認
     var isPresented: Binding<Bool> {
         Binding {
             message != nil

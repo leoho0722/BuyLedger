@@ -12,15 +12,14 @@ import Testing
 /// `MirroredPair` 的單元測試
 struct MirroredPairTests {
 
-    /// 驗證讀取探針先讀主要來源，不同的欄位與方向無關
+    /// 驗證先讀 SwiftData、之後才讀共用資料庫，內容不同時列出欄位
     ///
-    /// - Parameter direction: 以哪一個資料庫為主
-    /// - Throws: 建立或刪除暫存目錄、或讀取失敗時丟出錯誤
-    @Test(arguments: MirrorDirection.allCases)
-    func readProbe_兩個方向_先讀主要來源(direction: MirrorDirection) async throws {
+    /// - Throws: 讀取失敗時丟出 `PersistenceError`
+    @Test
+    func readProbe_兩邊內容不同_先讀SwiftData並列出欄位() async throws {
+        // Given
         let log = EventLog()
-        try await withPair(
-            direction: direction,
+        let probe = makeProbe(
             legacy: { name in
                 log.append("SwiftData")
                 return "\(name)!"
@@ -29,28 +28,63 @@ struct MirroredPairTests {
                 log.append("共用")
                 return "\(name)?"
             }
-        ) { pair in
-            // Given
-            let probe = pair.readProbe("fetch", describing: describe) {
-                service throws(PersistenceError) in
-                try await service.fetch("A1")
+        )
+
+        // When
+        let compareShared = try await probe.readLegacy()
+        let eventsAfterLegacy = log.events
+        let outcome = await compareShared()
+
+        // Then
+        let difference = ReturnedContentDifference(
+            legacyCode: "succeeded",
+            sharedCode: "succeeded",
+            fieldNames: ["name"]
+        )
+        #expect(eventsAfterLegacy == ["SwiftData"])
+        #expect(log.events == ["SwiftData", "共用"])
+        #expect(outcome == .different(difference))
+    }
+
+    /// 驗證兩邊讀出相同的內容時沒有差異
+    ///
+    /// - Throws: 讀取失敗時丟出 `PersistenceError`
+    @Test
+    func readProbe_兩邊內容相同_沒有差異() async throws {
+        // Given
+        let probe = makeProbe(legacy: { $0 }, shared: { $0 })
+
+        // When
+        let outcome = try await probe.readLegacy()()
+
+        // Then
+        #expect(outcome == .same)
+    }
+
+    /// 驗證共用資料庫讀取失敗時算不同，等待途中取消時結果不明
+    ///
+    /// - Parameters:
+    ///   - error: 共用資料庫丟出的錯誤
+    ///   - expected: 預期的結果
+    /// - Throws: SwiftData 讀取失敗時丟出 `PersistenceError`
+    @Test(arguments: MirroredPairTests.failureCases)
+    func readProbe_共用資料庫讀取失敗_依能否確定結果區分(
+        error: SharedLedgerError,
+        expected: MirroredReadOutcome
+    ) async throws {
+        // Given
+        let probe = makeProbe(
+            legacy: { $0 },
+            shared: { _ throws(PersistenceError) in
+                throw .fetchFailed(underlying: error)
             }
+        )
 
-            // When
-            let compareSecondary = try await probe.readPrimary()
-            let eventsAfterPrimary = log.events
-            let outcome = await compareSecondary()
+        // When
+        let outcome = try await probe.readLegacy()()
 
-            // Then
-            let difference = ReturnedContentDifference(
-                legacyCode: "succeeded",
-                sharedCode: "succeeded",
-                fieldNames: ["name"]
-            )
-            #expect(eventsAfterPrimary == [direction.storeNames[0]])
-            #expect(log.events == direction.storeNames)
-            #expect(outcome == .different(difference))
-        }
+        // Then
+        #expect(outcome == expected)
     }
 }
 
@@ -58,8 +92,8 @@ struct MirroredPairTests {
 
 private extension MirroredPairTests {
 
-    /// 只有一個讀取操作的 Service
-    struct Service: Sendable {
+    /// 只有一個讀取操作的一組讀取
+    struct Reads: Sendable {
 
         /// 以編號讀出名稱
         typealias Fetch = @Sendable (String) async throws(PersistenceError) -> String
@@ -69,39 +103,45 @@ private extension MirroredPairTests {
     }
 }
 
+// MARK: - Computed Properties
+
+private extension MirroredPairTests {
+
+    /// 共用資料庫的失敗與預期的結果
+    static var failureCases: [(SharedLedgerError, MirroredReadOutcome)] {
+        let failure = SharedLedgerError.failed(diagnosticCode: "databaseUnavailable")
+        let difference = ReturnedContentDifference(
+            legacyCode: "succeeded",
+            sharedCode: PersistenceError.fetchFailed(underlying: failure).resultCode,
+            fieldNames: []
+        )
+        return [
+            (failure, .different(difference)),
+            (.interrupted, .unknown),
+        ]
+    }
+}
+
 // MARK: - Private Method
 
 private extension MirroredPairTests {
 
-    /// 把讀出的名稱攤平成可以比較的欄位
-    ///
-    /// - Parameter name: 讀出的名稱
-    /// - Returns: 可以比較的內容
-    func describe(_ name: String) -> ReturnedContent {
-        ReturnedContent(fields: ["name": .string(name)])
-    }
-
-    /// 以兩個假的 Service 組成一組配對
+    /// 以兩個假的讀取操作建立探針
     ///
     /// - Parameters:
-    ///   - direction: 以哪一個資料庫為主
     ///   - legacy: SwiftData 的讀取
     ///   - shared: 共用資料庫的讀取
-    ///   - body: 使用這個配對的測試
-    /// - Throws: 建立或刪除暫存目錄、或 `body` 失敗時丟出錯誤
-    func withPair(
-        direction: MirrorDirection,
-        legacy: @escaping Service.Fetch,
-        shared: @escaping Service.Fetch,
-        _ body: (MirroredPair<Service>) async throws -> Void
-    ) async throws {
-        try await SharedLedgerTestSupport.withMirroring(direction: direction) { mirroring, _ in
-            let pair = MirroredPair(
-                legacy: Service(fetch: legacy),
-                shared: Service(fetch: shared),
-                mirroring: mirroring
-            )
-            try await body(pair)
-        }
+    /// - Returns: 讀取探針
+    func makeProbe(
+        legacy: @escaping Reads.Fetch,
+        shared: @escaping Reads.Fetch
+    ) -> LedgerReadProbe {
+        MirroredPair(legacy: Reads(fetch: legacy), shared: Reads(fetch: shared)).readProbe(
+            "fetch",
+            describing: { ReturnedContent(fields: ["name": .string($0)]) },
+            { reads throws(PersistenceError) in
+                try await reads.fetch("A1")
+            }
+        )
     }
 }

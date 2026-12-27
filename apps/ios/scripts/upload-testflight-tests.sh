@@ -1,6 +1,6 @@
 #!/bin/bash
 #
-# 測試 upload-testflight.sh 對設定與產物的檢查
+# 測試 upload-testflight.sh 對分支、設定、產物與 build 號的檢查
 #
 # 在暫存目錄建立假的 repo，以假的 xcodebuild 代替建置與上傳，不讀取本機設定，也不會連線
 # 用法：apps/ios/scripts/upload-testflight-tests.sh，全部通過時結束碼為 0
@@ -13,6 +13,9 @@ readonly SCRIPT_DIR WORK_DIR
 trap 'rm -rf "$WORK_DIR"' EXIT
 
 readonly REPO="$WORK_DIR/repo"
+readonly REMOTE="$WORK_DIR/remote.git"
+readonly PROJECT_FILE="apps/ios/BuyLedger.xcodeproj/project.xcproj"
+readonly SHARED_FILE="shared/Shared.kt"
 readonly RESOURCES="$REPO/apps/ios/BuyLedger/Resources"
 readonly CONFIG="$RESOURCES/Config.xcconfig"
 readonly HOST="production.example.com"
@@ -23,17 +26,37 @@ failures=0
 output=""
 status=0
 
-# 建立只有打包腳本與設定檔的 repo，遠端是它自己
+# 在假的 repo 執行 git，不使用本機的使用者設定與簽章
+repo_git() {
+    git -C "$REPO" -c user.name=test -c user.email=test@example.invalid -c commit.gpgsign=false \
+        -c tag.gpgsign=false "$@"
+}
+
+# 建立只有打包腳本、專案檔與設定檔的 repo，遠端是另一個目錄
 create_repo() {
-    mkdir -p "$REPO/apps/ios/scripts" "$RESOURCES" "$WORK_DIR/bin"
+    mkdir -p "$REPO/apps/ios/scripts" "$REPO/apps/ios/BuyLedger.xcodeproj" "$REPO/shared" \
+        "$RESOURCES" "$WORK_DIR/bin"
     cp "$SCRIPT_DIR/upload-testflight.sh" "$REPO/apps/ios/scripts/"
     printf '%s\n' "Config.xcconfig" "GoogleService-Info.plist" "build/" >"$REPO/.gitignore"
     touch "$RESOURCES/GoogleService-Info.plist"
+    printf '%s\n' '"CURRENT_PROJECT_VERSION": "430"' '"SDKROOT": "iphoneos"' >"$REPO/$PROJECT_FILE"
+    echo "original" >"$REPO/$SHARED_FILE"
     git init --quiet --initial-branch features/kmp-3.0.0 "$REPO"
-    git -C "$REPO" add .
-    git -C "$REPO" -c user.name=test -c user.email=test@example.invalid -c commit.gpgsign=false \
-        commit --quiet --message "test"
-    git -C "$REPO" remote add origin "$REPO"
+    repo_git add .
+    repo_git commit --quiet --message "test"
+    repo_git tag initial
+    git clone --quiet --bare "$REPO" "$REMOTE"
+    repo_git remote add origin "$REMOTE"
+}
+
+# 切到指定的分支，內容和最初的提交相同，沒有未提交的變更
+use_branch() {
+    repo_git checkout --quiet --force -B "$1" initial
+}
+
+# 提交目前的變更，不推送到遠端
+commit_changes() {
+    repo_git commit --quiet --all --message "change"
 }
 
 # 建立假的 xcodebuild：設定、App 與 log 的內容都由案例的檔案決定，並記錄執行過的動作
@@ -83,6 +106,7 @@ prepare_case() {
     export CASE_DIR
     rm -rf "$CASE_DIR" "${WORK_DIR:?}/home"
     mkdir -p "$CASE_DIR/BuyLedger.app/Frameworks"
+    : >"$CASE_DIR/actions"
     printf '%s\n' \
         "// ANTHROPIC_API_KEY = $FAKE_KEY" \
         "BACKEND_HOST[config=Release] = $HOST" >"$CONFIG"
@@ -119,7 +143,7 @@ report_failure() {
 expect() {
     local name="$1" expected_status="$2" expected_actions="$3" expected_text="$4" actions
     local before="$failures"
-    actions="$(tr '\n' ' ' <"$CASE_DIR/actions" 2>/dev/null || true)"
+    actions="$(tr '\n' ' ' <"$CASE_DIR/actions")"
     [[ "$status" == "$expected_status" ]] || report_failure "$name" "結束碼是 ${status}"
     [[ "${actions% }" == "$expected_actions" ]] || report_failure "$name" "執行了「${actions% }」"
     [[ "$output" == *"$expected_text"* ]] || report_failure "$name" "輸出沒有「${expected_text}」"
@@ -142,10 +166,10 @@ run_script --check-config
 expect "只檢查設定時不打包" 0 "Release Debug" "本機設定可以打包"
 
 prepare_case
-git -C "$REPO" checkout --quiet -b other
+use_branch other
 run_script --check-config
 expect "只檢查設定時不限分支" 0 "Release Debug" "本機設定可以打包"
-git -C "$REPO" checkout --quiet features/kmp-3.0.0
+use_branch features/kmp-3.0.0
 
 # 1. 打包前的設定
 
@@ -252,6 +276,87 @@ prepare_case
 echo "    export CLAUDE_KEY=$FAKE_KEY" >>"$CASE_DIR/archive.log"
 run_script --export-only
 expect "打包的 log 有 Anthropic 憑證時不匯出" 1 "Release Debug archive" "打包的 log 還有 sk-ant-"
+
+# 5. 分支與未提交的變更
+
+prepare_case
+use_branch release/ios-3.0
+repo_git push --quiet origin release/ios-3.0
+run_script --export-only
+expect "在 release/ios-3.0 可以打包" 0 "Release Debug archive export" "已匯出"
+
+# spectra-scenario: kmp-migration-governance / Uploading from a phase branch
+# spectra-scenario: kmp-migration-governance / Uploading from main after the merge
+for branch in kmp/phase-2-shadow main release/ios-3.0.1; do
+    prepare_case
+    use_branch "$branch"
+    repo_git push --quiet origin "$branch"
+    run_script --export-only
+    expect "在 $branch 不打包" 1 "" "只能在這些分支打包：features/kmp-3.0.0、release/ios-3.0，目前在 $branch"
+done
+
+prepare_case
+repo_git checkout --quiet --force --detach initial
+run_script --export-only
+expect "沒有在分支上時不打包" 1 "" "目前在 未指向分支的提交"
+
+# spectra-scenario: kmp-migration-governance / Uncommitted shared code
+prepare_case
+use_branch features/kmp-3.0.0
+echo "changed" >"$REPO/$SHARED_FILE"
+run_script --export-only
+expect "shared/ 有未提交的變更時不打包" 1 "" "$SHARED_FILE"
+
+# spectra-scenario: kmp-migration-governance / Local commits that have not been merged through a pull request
+for branch in features/kmp-3.0.0 release/ios-3.0; do
+    prepare_case
+    use_branch "$branch"
+    echo "changed" >"$REPO/$SHARED_FILE"
+    commit_changes
+    run_script --export-only
+    expect "本機的 $branch 有遠端沒有的提交時不打包" 1 "" "本機的 $branch 和遠端不同"
+done
+
+# 6. 續期與 build 號
+
+# 切到續期用的分支，專案檔的 build 號改成 441，但不提交
+prepare_renewal() {
+    prepare_case
+    sed -i '' -e 's/= 428$/= 441/' -e 's/= 3\.0\.0$/= 2.7.0/' "$CASE_DIR/settings"
+    use_branch renew-2.7.0
+    sed -i '' 's/"430"/"441"/' "$REPO/$PROJECT_FILE"
+}
+
+repo_git tag ios-v2.7.0-b430 initial
+repo_git push --quiet origin ios-v2.7.0-b430
+
+# spectra-scenario: kmp-migration-governance / Renewing a rollback target
+prepare_renewal
+commit_changes
+run_script --renew=ios-v2.7.0-b430 --yes
+expect "續期只改 build 號時可以上傳" 0 "Release Debug archive export" "ios-v2.7.0-b441"
+
+# spectra-scenario: kmp-migration-governance / Renewing with other changes
+prepare_renewal
+echo "changed" >"$REPO/$SHARED_FILE"
+commit_changes
+run_script --renew=ios-v2.7.0-b430 --yes
+expect "續期另外改了一個檔案時不打包" 1 "" "$SHARED_FILE"
+
+prepare_renewal
+sed -i '' 's/iphoneos/macosx/' "$REPO/$PROJECT_FILE"
+commit_changes
+run_script --renew=ios-v2.7.0-b430 --yes
+expect "續期另外改了專案檔的其他設定時不打包" 1 "" "續期只能改 build 號"
+
+# 遠端才有的 tag 也要算進去
+# spectra-scenario: kmp-migration-governance / A build number that a renewal already used
+prepare_case
+use_branch release/ios-3.0
+git -C "$REMOTE" -c tag.gpgsign=false tag ios-v2.7.0-b441 initial
+sed -i '' 's/= 428$/= 441/' "$CASE_DIR/settings"
+run_script --yes
+expect "build 號已經用過時不打包" 1 "Release Debug" "請改為 442"
 
 if ((failures > 0)); then
     echo "❌ $failures 項不符預期"

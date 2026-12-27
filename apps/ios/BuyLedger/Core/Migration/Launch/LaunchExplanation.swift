@@ -15,7 +15,7 @@ struct LaunchExplanation: Codable, Hashable, Sendable {
     /// 阻擋畫面的內容；SwiftData 是主要來源卻打不開，只能復原它時為 `nil`
     let block: LaunchBlock?
 
-    /// 上一次復原 SwiftData 失敗的原因，沒有失敗過或已經取消時為 `nil`
+    /// 上一次復原 SwiftData 失敗的原因，沒有失敗過或已經改選其他動作時為 `nil`
     var recoveryFailureReason: String?
 }
 
@@ -49,27 +49,38 @@ extension LaunchExplanation {
         return String(decoding: data, as: UTF8.self)
     }
 
-    /// 使用者可以選的事；復原失敗過時只能再試一次，或回到原本的阻擋畫面
-    var selections: [LaunchSelection] {
-        guard let block else {
-            return [.resolution(.recoverLegacyStore)]
-        }
-        guard recoveryFailureReason == nil else {
-            return [.resolution(.recoverLegacyStore), .recoveryCancellation]
-        }
-        return block.resolutions.map { .resolution($0) }
+    /// 使用者可以選的動作；共用模組以 `rawValue` 當作代碼
+    var resolutions: [LaunchResolution] {
+        block?.resolutions ?? [.recoverLegacyStore]
     }
 
-    /// 上一次選的事是否沒有做完
+    /// 上一次選的動作是否沒有做完
     var hasFailedResolution: Bool {
         recoveryFailureReason != nil || block?.hasFailedResolution == true
     }
 
-    /// 是否可以打開資料遷移狀態頁；只有切換沒有完成時，狀態頁有阻擋畫面沒寫的內容
+    /// 是否可以打開資料遷移狀態頁
     var offersMigrationStatus: Bool {
-        guard case .switchAborted? = block?.reason else {
-            return false
-        }
-        return true
+        block?.reason.offersMigrationStatus ?? false
+    }
+
+    /// 啟用 App 鎖定時，是否要先解鎖才看得到內容；復原畫面會顯示資料截止的日期
+    var hidesContentWhileLocked: Bool {
+        block?.reason == .legacyStoreRetired
+    }
+}
+
+// MARK: - Internal Method
+
+extension LaunchExplanation {
+
+    /// 啟用 App 鎖定時，執行這個動作之前是否要先解鎖
+    ///
+    /// SwiftData 打不開時，復原它不會顯示或移走讀得到的內容，不必解鎖
+    ///
+    /// - Parameter resolution: `resolutions` 列出的動作
+    /// - Returns: 是否要先解鎖
+    func needsUnlock(for resolution: LaunchResolution) -> Bool {
+        block != nil && resolution.needsUnlock
     }
 }

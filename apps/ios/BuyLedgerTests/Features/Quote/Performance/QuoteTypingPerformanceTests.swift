@@ -45,7 +45,7 @@ final class QuoteTypingPerformanceTests: XCTestCase {
     func testSend_連續輸入金額與目標毛利_主執行緒執行時間不超過門檻() async throws {
         try await SharedLedgerTestSupport.withLedger { @MainActor [self] environment in
             // Given
-            let handle = QuoteStoreFactory(environment: environment).make()
+            let handle = QuoteStoreFactory.live(environment: environment).make()
             // 新台幣不用等匯率，每次輸入都會重算建議售價與成本拆解
             handle.host.send(SharedPresentation.quote.QuoteIntent.CurrencySelected(code: "TWD"))
             let window = try await ViewLayoutMeasurementSupport.show(

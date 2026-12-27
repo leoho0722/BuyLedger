@@ -15,6 +15,7 @@ import com.leoho.buyledger.shared.presentation.StoreFaultKind
 import com.leoho.buyledger.shared.presentation.lookups.FakeLookupEdits
 import com.leoho.buyledger.shared.presentation.lookups.LookupAddForm
 import com.leoho.buyledger.shared.presentation.lookups.LookupFormProblem
+import com.leoho.buyledger.shared.presentation.lookups.LookupNotice
 import com.leoho.buyledger.shared.presentation.lookups.emptyLookupAddForm
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -30,7 +31,11 @@ class OrderSourceManagementStoreTest {
     private val lookups = FakeLedgerQuerySource<LookupCatalogReadResult>()
 
     /** 尚未讀取時的狀態 */
-    private val unloaded = loadedSources(LookupCatalog()).copy(hasLoaded = false)
+    private val unloaded = loadedSources().copy(content = OrderSourceManagementContent.Loading)
+
+    /** 讀到過 [sourceCatalog]、最近一次讀取失敗的清單 */
+    private val refreshFailed =
+        OrderSourceManagementContent.Loaded(sourceCatalog.orderSources, isRefreshFailed = true)
 
     /** 送出開始的意圖後一直執行的副作用 */
     private val observing = setOf(OrderSourceEffectKey.OBSERVE_CATALOG)
@@ -54,7 +59,7 @@ class OrderSourceManagementStoreTest {
 
         // Then
         receive(CatalogReceived(sourceReadResult(sourceCatalog))) {
-            copy(names = listOf("Shop", "Insta"), hasLoaded = true)
+            copy(content = OrderSourceManagementContent.Loaded(listOf("Shop", "Insta"), isRefreshFailed = false))
         }
     }
 
@@ -74,7 +79,7 @@ class OrderSourceManagementStoreTest {
         )
         lookups.succeed(failed)
         send(Started)
-        receive(CatalogReceived(failed)) { copy(hasLoadFailed = true) }
+        receive(CatalogReceived(failed)) { copy(content = OrderSourceManagementContent.Failed) }
         expectFault(
             StoreFaultKind.LOAD_FAILED,
             detail = "RecordingReducer：OBSERVE_CATALOG，ORDER_SOURCE，DatabaseUnavailable",
@@ -108,7 +113,7 @@ class OrderSourceManagementStoreTest {
         lookups.succeed(failed)
 
         // Then
-        receive(CatalogReceived(failed)) { copy(hasLoadFailed = true) }
+        receive(CatalogReceived(failed)) { copy(content = refreshFailed) }
         expectFault(
             StoreFaultKind.LOAD_FAILED,
             detail = "RecordingReducer：OBSERVE_CATALOG，ORDER_SOURCE，DatabaseUnavailable",
@@ -136,7 +141,7 @@ class OrderSourceManagementStoreTest {
         lookups.fail()
 
         // Then
-        receive(CatalogLoadFailed) { copy(hasLoadFailed = true) }
+        receive(CatalogLoadFailed) { copy(content = refreshFailed) }
         expectFault(StoreFaultKind.LOAD_FAILED)
     }
 
@@ -160,7 +165,7 @@ class OrderSourceManagementStoreTest {
         sendToAddForm(OrderSourceManagementIntent.NameChanged(" 蝦皮 ")) { copy(name = " 蝦皮 ") }
 
         // When
-        sendToAddForm(OrderSourceManagementIntent.SaveButtonTapped) { copy(isSaving = true) }
+        sendToAddForm(OrderSourceManagementIntent.SaveTapped) { copy(isSaving = true) }
 
         // Then
         receive(SaveSucceeded) { copy(form = null) }
@@ -176,7 +181,7 @@ class OrderSourceManagementStoreTest {
         sendToAddForm(OrderSourceManagementIntent.NameChanged("  ")) { copy(name = "  ") }
 
         // When
-        sendToAddForm(OrderSourceManagementIntent.SaveButtonTapped)
+        sendToAddForm(OrderSourceManagementIntent.SaveTapped)
 
         // Then
         testScope.testScheduler.runCurrent()
@@ -190,13 +195,13 @@ class OrderSourceManagementStoreTest {
         edits.catalogResult = PersistenceResult.Failure(PersistenceFailure.DatabaseUnavailable)
         openAdding()
         sendToAddForm(OrderSourceManagementIntent.NameChanged("蝦皮")) { copy(name = "蝦皮") }
-        sendToAddForm(OrderSourceManagementIntent.SaveButtonTapped) { copy(isSaving = true) }
+        sendToAddForm(OrderSourceManagementIntent.SaveTapped) { copy(isSaving = true) }
         val kept = emptyAddition.copy(name = "蝦皮", problem = LookupFormProblem.SAVE_FAILED)
-        receive(SaveFailed) { copy(form = OrderSourceForm.Addition(kept)) }
+        receive(SaveFailed(LookupFormProblem.SAVE_FAILED)) { copy(form = OrderSourceManagementForm.Add(kept)) }
 
         // When
         edits.catalogResult = null
-        sendToAddForm(OrderSourceManagementIntent.SaveButtonTapped) { copy(isSaving = true, problem = null) }
+        sendToAddForm(OrderSourceManagementIntent.SaveTapped) { copy(isSaving = true, problem = null) }
 
         // Then
         receive(SaveSucceeded) { copy(form = null) }
@@ -209,12 +214,12 @@ class OrderSourceManagementStoreTest {
         // Given
         openAdding()
         sendToAddForm(OrderSourceManagementIntent.NameChanged("蝦皮")) { copy(name = "蝦皮") }
-        sendToAddForm(OrderSourceManagementIntent.SaveButtonTapped) { copy(isSaving = true) }
+        sendToAddForm(OrderSourceManagementIntent.SaveTapped) { copy(isSaving = true) }
 
         // When
-        sendToAddForm(OrderSourceManagementIntent.SaveButtonTapped)
+        sendToAddForm(OrderSourceManagementIntent.SaveTapped)
         sendToAddForm(OrderSourceManagementIntent.NameChanged("其他"))
-        sendToAddForm(OrderSourceManagementIntent.CancelButtonTapped)
+        sendToAddForm(OrderSourceManagementIntent.CancelTapped)
         sendToAddForm(OrderSourceManagementIntent.DiscardConfirmed)
 
         // Then
@@ -227,14 +232,14 @@ class OrderSourceManagementStoreTest {
     fun send_取消新增表單_有輸入時先確認() = testOrderSources(edits) {
         // Given
         openAdding()
-        send(OrderSourceManagementIntent.CancelButtonTapped) { copy(form = null) }
+        send(OrderSourceManagementIntent.CancelTapped) { copy(form = null) }
         openAdding()
         sendToAddForm(OrderSourceManagementIntent.NameChanged("蝦皮")) { copy(name = "蝦皮") }
 
         // When / Then
-        sendToAddForm(OrderSourceManagementIntent.CancelButtonTapped) { copy(isDiscardConfirmationPresented = true) }
+        sendToAddForm(OrderSourceManagementIntent.CancelTapped) { copy(isDiscardConfirmationPresented = true) }
         sendToAddForm(OrderSourceManagementIntent.DiscardCancelled) { copy(isDiscardConfirmationPresented = false) }
-        sendToAddForm(OrderSourceManagementIntent.CancelButtonTapped) { copy(isDiscardConfirmationPresented = true) }
+        sendToAddForm(OrderSourceManagementIntent.CancelTapped) { copy(isDiscardConfirmationPresented = true) }
         send(OrderSourceManagementIntent.DiscardConfirmed) { copy(form = null) }
     }
 
@@ -243,16 +248,16 @@ class OrderSourceManagementStoreTest {
     @Test
     fun send_刪除確認_取消不寫入確認後寫入一次() = testOrderSources(edits) {
         // Given
-        send(OrderSourceManagementIntent.DeleteButtonTapped("Insta")) { copy(deletionCandidate = "Insta") }
-        send(OrderSourceManagementIntent.DeletionCancelled) { copy(deletionCandidate = null) }
-        send(OrderSourceManagementIntent.DeletionConfirmed)
-        send(OrderSourceManagementIntent.DeleteButtonTapped("Insta")) { copy(deletionCandidate = "Insta") }
+        send(OrderSourceManagementIntent.DeleteTapped("Insta")) { copy(deletionCandidate = "Insta") }
+        send(OrderSourceManagementIntent.DeleteCancelled) { copy(deletionCandidate = null) }
+        send(OrderSourceManagementIntent.DeleteConfirmed)
+        send(OrderSourceManagementIntent.DeleteTapped("Insta")) { copy(deletionCandidate = "Insta") }
 
         // When
-        send(OrderSourceManagementIntent.DeletionConfirmed) { copy(deletionCandidate = null) }
+        send(OrderSourceManagementIntent.DeleteConfirmed) { copy(deletionCandidate = null) }
 
         // Then
-        receive(DeletionSucceeded)
+        receive(DeleteSucceeded)
         assertEquals(listOf(listOf<Any>("removeItem", LookupKind.ORDER_SOURCE, "Insta")), edits.calls)
     }
 
@@ -263,13 +268,13 @@ class OrderSourceManagementStoreTest {
     fun send_刪除失敗_清單不變並通知() = testOrderSources(edits) {
         // Given
         edits.catalogResult = PersistenceResult.Failure(PersistenceFailure.DatabaseUnavailable)
-        send(OrderSourceManagementIntent.DeleteButtonTapped("Insta")) { copy(deletionCandidate = "Insta") }
+        send(OrderSourceManagementIntent.DeleteTapped("Insta")) { copy(deletionCandidate = "Insta") }
 
         // When
-        send(OrderSourceManagementIntent.DeletionConfirmed) { copy(deletionCandidate = null) }
+        send(OrderSourceManagementIntent.DeleteConfirmed) { copy(deletionCandidate = null) }
 
         // Then
-        receive(DeletionFailed) { copy(notice = OrderSourceNotice.DELETE_FAILED) }
+        receive(DeleteFailed) { copy(notice = LookupNotice.DELETE_FAILED) }
         send(OrderSourceManagementIntent.NoticeDismissed) { copy(notice = null) }
     }
 
@@ -277,32 +282,32 @@ class OrderSourceManagementStoreTest {
     @Test
     fun send_已有通知時又失敗_保留原本那一則() = testOrderSources(
         edits = edits,
-        initial = loadedSources().copy(notice = OrderSourceNotice.CANNOT_OPEN),
+        initial = loadedSources().copy(notice = LookupNotice.OPEN_FAILED),
     ) {
         // Given
         edits.catalogResult = PersistenceResult.Failure(PersistenceFailure.DatabaseUnavailable)
-        send(OrderSourceManagementIntent.DeleteButtonTapped("Insta")) { copy(deletionCandidate = "Insta") }
-        send(OrderSourceManagementIntent.DeletionConfirmed) { copy(deletionCandidate = null) }
+        send(OrderSourceManagementIntent.DeleteTapped("Insta")) { copy(deletionCandidate = "Insta") }
+        send(OrderSourceManagementIntent.DeleteConfirmed) { copy(deletionCandidate = null) }
 
         // When / Then
-        receive(DeletionFailed)
-        send(OrderSourceManagementIntent.DeleteButtonTapped("Insta")) { copy(deletionCandidate = "Insta") }
-        send(OrderSourceManagementIntent.DeletionConfirmed) { copy(deletionCandidate = null) }
+        receive(DeleteFailed)
+        send(OrderSourceManagementIntent.DeleteTapped("Insta")) { copy(deletionCandidate = "Insta") }
+        send(OrderSourceManagementIntent.DeleteConfirmed) { copy(deletionCandidate = null) }
         openAdding()
-        receive(DeletionFailed)
-        send(OrderSourceManagementIntent.CancelButtonTapped) { copy(form = null) }
+        receive(DeleteFailed)
+        send(OrderSourceManagementIntent.CancelTapped) { copy(form = null) }
     }
 
     /** 驗證刪除確認開著時不開啟表單、不讀取，也不換成另一個要刪除的項目 */
     @Test
     fun send_刪除確認開著時再操作_忽略() = testOrderSources(edits) {
         // Given
-        send(OrderSourceManagementIntent.DeleteButtonTapped("Insta")) { copy(deletionCandidate = "Insta") }
+        send(OrderSourceManagementIntent.DeleteTapped("Insta")) { copy(deletionCandidate = "Insta") }
 
         // When
-        send(OrderSourceManagementIntent.AddButtonTapped)
-        send(OrderSourceManagementIntent.EditButtonTapped("Shop"))
-        send(OrderSourceManagementIntent.DeleteButtonTapped("Shop"))
+        send(OrderSourceManagementIntent.AddTapped)
+        send(OrderSourceManagementIntent.EditTapped("Shop"))
+        send(OrderSourceManagementIntent.DeleteTapped("Shop"))
 
         // Then
         testScope.testScheduler.runCurrent()
@@ -318,18 +323,18 @@ class OrderSourceManagementStoreTest {
             mapOf(LookupCatalogKind.PAYMENT_METHOD to PersistenceFailure.DatabaseUnavailable),
         )
         edits.readResult = failed
-        send(OrderSourceManagementIntent.EditButtonTapped("Shop"))
-        receive(EditCatalogReceived("Shop", failed)) { copy(notice = OrderSourceNotice.CANNOT_OPEN) }
+        send(OrderSourceManagementIntent.EditTapped("Shop"))
+        receive(EditCatalogReceived("Shop", failed)) { copy(notice = LookupNotice.OPEN_FAILED) }
         expectFault(StoreFaultKind.LOAD_FAILED)
         send(OrderSourceManagementIntent.NoticeDismissed) { copy(notice = null) }
 
         // When
         edits.readResult = sourceReadResult(LookupCatalog())
-        send(OrderSourceManagementIntent.EditButtonTapped("Shop"))
+        send(OrderSourceManagementIntent.EditTapped("Shop"))
 
         // Then
         receive(EditCatalogReceived("Shop", sourceReadResult(LookupCatalog()))) {
-            copy(notice = OrderSourceNotice.REMOVED_ELSEWHERE)
+            copy(notice = LookupNotice.REMOVED_ELSEWHERE)
         }
     }
 
@@ -337,15 +342,13 @@ class OrderSourceManagementStoreTest {
     @Test
     fun send_讀取途中改點另一項_只開啟最後點的() = testOrderSources(edits) {
         // Given
-        send(OrderSourceManagementIntent.EditButtonTapped("Shop"))
+        send(OrderSourceManagementIntent.EditTapped("Shop"))
 
         // When
-        send(OrderSourceManagementIntent.EditButtonTapped("Insta"))
+        send(OrderSourceManagementIntent.EditTapped("Insta"))
 
         // Then
-        receive(EditCatalogReceived("Insta", sourceReadResult(sourceCatalog))) {
-            copy(form = OrderSourceForm.Editing(editingOrderSourceForm(insta, sourceCatalog, orderSourceCollator)))
-        }
+        receive(EditCatalogReceived("Insta", sourceReadResult(sourceCatalog))) { editingSources(insta) }
         assertEquals(listOf(listOf<Any>("fetchCurrentCatalog")), edits.calls)
     }
 
@@ -355,7 +358,7 @@ class OrderSourceManagementStoreTest {
      * @receiver 測試工具
      */
     private fun OrderSourceTester.openAdding() {
-        send(OrderSourceManagementIntent.AddButtonTapped) { copy(form = OrderSourceForm.Addition(emptyAddition)) }
+        send(OrderSourceManagementIntent.AddTapped) { copy(form = OrderSourceManagementForm.Add(emptyAddition)) }
     }
 
     /**
@@ -370,6 +373,8 @@ class OrderSourceManagementStoreTest {
         intent: OrderSourceManagementIntent,
         change: LookupAddForm.() -> LookupAddForm = { this },
     ) {
-        send(intent) { copy(form = OrderSourceForm.Addition((form as OrderSourceForm.Addition).form.change())) }
+        send(intent) {
+            copy(form = OrderSourceManagementForm.Add((form as OrderSourceManagementForm.Add).form.change()))
+        }
     }
 }

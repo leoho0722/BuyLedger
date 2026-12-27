@@ -5,6 +5,7 @@
 //  Created by Leo Ho on 2026/5/1.
 //
 
+import BuyLedgerSharedCapabilities
 import BuyLedgerSharedPresentation
 import LeoKit
 import SwiftUI
@@ -30,7 +31,7 @@ struct SettingsView: View {
 
     // MARK: - Body
 
-    /// 只組合設定頁的七個區段與整頁修飾器
+    /// 只組合設定頁的八個區段與整頁修飾器
     var body: some View {
         Form {
             languageSection
@@ -42,6 +43,8 @@ struct SettingsView: View {
             monthlyGoalSection
 
             appLockSection
+
+            privacySection
 
             aboutSection
 
@@ -69,6 +72,9 @@ struct SettingsView: View {
             Button("common.action.label.close", role: .cancel) {}
         } message: { alert in
             Text(alert.message)
+        }
+        .sheet(item: aiKeyEditor) { editor in
+            aiKeyEditorSheet(editor)
         }
     }
 }
@@ -105,13 +111,54 @@ private extension SettingsView {
             if viewState.aiModelOptions == .unavailable {
                 modelsUnavailableRows
             }
+
+            aiKeyRow
         } header: {
             Text("orders.general.label.aiItemSummary")
         } footer: {
-            Text("settings.preference.message.tapAiSummary")
+            Text(viewState.aiSummaryDisclosure)
                 .font(LKFont.footnote)
                 .foregroundStyle(LKColor.textSecondary)
         }
+    }
+
+    /// AI 總結使用誰的金鑰，點選後開啟自填金鑰的 sheet；不顯示金鑰的內容
+    var aiKeyRow: some View {
+        let source = viewState.aiKeySource.map { Text($0.title) } ?? Text(verbatim: "—")
+        return Button {
+            send(SettingsIntent.AiKeyEditorOpened.shared)
+        } label: {
+            LabeledContent {
+                source
+                    .foregroundStyle(LKColor.textSecondary)
+            } label: {
+                Text("settings.preference.label.aiKey")
+                    .foregroundStyle(LKColor.textPrimary)
+            }
+        }
+        .accessibilityIdentifier(BLAccessibilityID.Settings.aiKeyRow)
+        .accessibilityLabel(Text("settings.preference.label.aiKey"))
+        .accessibilityValue(source)
+    }
+
+    /// 自填金鑰的 sheet
+    ///
+    /// - Parameter editor: sheet 顯示的值，關閉動畫期間維持最後的內容
+    /// - Returns: 輸入、儲存與清除金鑰的 sheet
+    func aiKeyEditorSheet(_ editor: SettingsViewState.AIKeyEditor) -> some View {
+        AIKeyEditorSheet(
+            editor: editor,
+            isClearConfirmationPresented: isAIKeyClearConfirmationPresented,
+            onCancel: {
+                send(SettingsIntent.AiKeyEditorDismissed.shared)
+            },
+            onSave: {
+                send(SettingsIntent.AiKeySaveTapped(key: SharedCapabilities.SecretText(value: $0)))
+            },
+            onClear: {
+                send(SettingsIntent.AiKeyClearConfirmed.shared)
+            }
+        )
     }
 
     /// AI 摘要目前使用的模型；可以選擇或自行輸入時，點選後推入選擇畫面
@@ -246,6 +293,27 @@ private extension SettingsView {
         }
     }
 
+    /// 要不要收集使用情形、當機與執行速度紀錄，以及隱私權政策的區段
+    var privacySection: some View {
+        Section {
+            Toggle("settings.preference.label.shareUsageRecords", isOn: isTelemetryAllowed)
+                .accessibilityIdentifier(BLAccessibilityID.Settings.telemetryToggle)
+
+            Link(
+                "settings.preference.label.privacyPolicy",
+                destination: AppLanguage(locale: locale).privacyPolicyURL
+            )
+            .foregroundStyle(LKColor.textLink)
+            .accessibilityIdentifier(BLAccessibilityID.Settings.privacyPolicyLink)
+        } header: {
+            Text("settings.preference.label.privacy")
+        } footer: {
+            Text("settings.preference.message.shareUsageRecords")
+                .font(LKFont.footnote)
+                .foregroundStyle(LKColor.textSecondary)
+        }
+    }
+
     /// App 版本與作者資訊區段
     var aboutSection: some View {
         Section("settings.preference.label.about") {
@@ -354,6 +422,34 @@ private extension SettingsView {
         host.binding(
             { $0.isBiometricUnlockEnabled },
             send: { SettingsIntent.AppLockToggled(isEnabled: $0) }
+        )
+    }
+
+    /// 收集紀錄開關的綁定
+    var isTelemetryAllowed: Binding<Bool> {
+        host.binding(
+            { $0.isTelemetryAllowed },
+            send: { SettingsIntent.TelemetryToggled(isAllowed: $0) }
+        )
+    }
+
+    /// 自填金鑰 sheet 的綁定，往下滑關閉時請 Store 關閉
+    var aiKeyEditor: Binding<SettingsViewState.AIKeyEditor?> {
+        host.binding(
+            { $0.aiKeyEditor },
+            send: { _ in SettingsIntent.AiKeyEditorDismissed.shared }
+        )
+    }
+
+    /// 清除自填金鑰的確認是否呈現
+    var isAIKeyClearConfirmationPresented: Binding<Bool> {
+        host.binding(
+            { $0.aiKeyEditor?.isConfirmingClear == true },
+            send: { isPresented -> any SharedPresentation.settings.SettingsIntent in
+                isPresented
+                    ? SettingsIntent.AiKeyClearTapped.shared
+                    : SettingsIntent.AiKeyClearCancelled.shared
+            }
         )
     }
 

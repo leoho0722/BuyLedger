@@ -29,11 +29,65 @@ import kotlin.test.assertTrue
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.test.runTest
 
+/** 寫入途中離開新增表單的測試使用的選項名稱 */
+private const val PENDING_NAME = "新選項"
+
 /** 沒有任何分類的付款方式 */
 private val noFlags = PaymentMethodFlags(isCardless = false, isBankTransfer = false)
 
+/**
+ * 寫入途中離開新增表單的一種主檔
+ *
+ * @property kind 主檔種類
+ * @property picker 按下新增的選擇器
+ * @property written 寫入成功之後的主檔
+ * @property laterChoice 離開之後使用者另外選的內容
+ * @property options 這種主檔可以選的名稱
+ */
+private class PendingOption(
+    val kind: OrderEditOptionKind,
+    val picker: OrderEditPicker,
+    val written: LookupCatalog,
+    val laterChoice: OrderEditIntent,
+    val options: (OrderEditOptions) -> List<String>,
+)
+
 /** 測試訂單表單的捨棄確認、新增主檔選項與照片 */
 class OrderEditStoreDialogTest {
+
+    /** 四種主檔寫入途中離開的內容；訂單來源先選好蝦皮 */
+    private val pendingOptions = listOf(
+        PendingOption(
+            kind = OrderEditOptionKind.ORDER_SOURCE,
+            picker = OrderEditPicker.ORDER_SOURCE,
+            written = formCatalog.copy(
+                orderSourceInfos = formCatalog.orderSourceInfos + OrderSourceInfo(PENDING_NAME, emptyList(), emptyList()),
+            ),
+            laterChoice = OrderEditIntent.OrderSourceSelected("官網"),
+            options = OrderEditOptions::orderSources,
+        ),
+        PendingOption(
+            kind = OrderEditOptionKind.CATEGORY,
+            picker = OrderEditPicker.CATEGORY,
+            written = formCatalog.copy(categories = formCatalog.categories + PENDING_NAME),
+            laterChoice = OrderEditIntent.CategorySelected("玩具"),
+            options = OrderEditOptions::categories,
+        ),
+        PendingOption(
+            kind = OrderEditOptionKind.PAYMENT_METHOD,
+            picker = OrderEditPicker.PAYMENT_METHOD,
+            written = catalogAccepting(PENDING_NAME, "蝦皮", "0.03"),
+            laterChoice = OrderEditIntent.PaymentMethodSelected("信用卡"),
+            options = OrderEditOptions::paymentMethods,
+        ),
+        PendingOption(
+            kind = OrderEditOptionKind.RECONCILIATION_STATUS,
+            picker = OrderEditPicker.RECONCILIATION_STATUS,
+            written = formCatalog.copy(reconciliationStatuses = formCatalog.reconciliationStatuses + PENDING_NAME),
+            laterChoice = OrderEditIntent.ReconciliationStatusSelected("待對帳"),
+            options = OrderEditOptions::reconciliationStatuses,
+        ),
+    )
 
     // spectra-scenario: sheet-dismissal-safeguard / Cancel without changes dismisses directly
     // spectra-scenario: sheet-dismissal-safeguard / Presentation state does not make the sheet dirty
@@ -363,6 +417,8 @@ class OrderEditStoreDialogTest {
         second.finish()
     }
 
+    // spectra-scenario: sheet-dismissal-safeguard / Swiping down while an option is being added
+    // spectra-scenario: sheet-dismissal-safeguard / The add-option page is closed without adding
     /** 驗證開啟新增選項的表單時不能下滑關閉，關掉之後恢復，表單本身不算修改 */
     @Test
     fun addOption_開啟新增表單_不能下滑關閉() = orderEditTest {
@@ -405,6 +461,116 @@ class OrderEditStoreDialogTest {
         assertEquals("新類別", content.addOption?.form?.name)
         send(OrderEditIntent.AddOptionCancelled, OrderEditIntent.AddOptionDiscardConfirmed)
         assertNull(content.addOption)
+    }
+
+    /** 驗證四種主檔輸入到一半離開新增表單時不詢問，直接放棄輸入 */
+    @Test
+    fun leaveOption_輸入中離開_不詢問就放棄() = orderEditTest {
+        for (kind in OrderEditOptionKind.entries) {
+            // Given
+            send(OrderEditIntent.AddOptionTapped(kind), OrderEditIntent.AddOptionNameChanged("新選項"))
+            assertEquals(kind, content.addOption?.kind)
+
+            // When
+            send(OrderEditIntent.AddOptionLeft)
+
+            // Then
+            assertNull(content.addOption)
+            assertFalse(flags.isDismissalBlocked)
+            assertFalse(flags.isDirty)
+        }
+        assertTrue(lookupEdits.writes.isEmpty())
+    }
+
+    // spectra-scenario: order-write-integrity / Leaving the add form does not cancel the write
+    /** 驗證四種主檔寫入途中離開而寫入成功時，新選項出現在清單，選擇器與之後選的內容不變 */
+    @Test
+    fun leaveOption_寫入途中離開而成功_只更新選項() {
+        for (pending in pendingOptions) {
+            orderEditTest {
+                // Given
+                val gate = submitPending(pending)
+                send(OrderEditIntent.AddOptionLeft)
+                assertNull(content.addOption)
+                assertEquals(pending.picker, content.presentedPicker)
+                send(pending.laterChoice)
+                val formBefore = form
+
+                // When
+                gate.complete(Unit)
+                run()
+
+                // Then
+                assertTrue(PENDING_NAME in pending.options(editor.options), pending.picker.name)
+                assertEquals(formBefore, form)
+                assertNull(content.presentedPicker)
+                assertNull(content.problem)
+                assertTrue(flags.canSave)
+            }
+        }
+    }
+
+    // spectra-scenario: order-write-integrity / A write that fails after leaving the add form is reported
+    /** 驗證四種主檔寫入途中離開而寫入失敗時，訂單表單說明沒有新增，輸入與選擇器不變 */
+    @Test
+    fun leaveOption_寫入途中離開而失敗_由訂單表單說明() {
+        for (pending in pendingOptions) {
+            orderEditTest {
+                // Given
+                val gate = submitPending(pending)
+                lookupEdits.catalogResult = PersistenceResult.Failure(PersistenceFailure.DatabaseUnavailable)
+                val formBefore = form
+                send(OrderEditIntent.AddOptionLeft)
+
+                // When
+                gate.complete(Unit)
+                run()
+
+                // Then
+                assertEquals(OrderEditProblem.OPTION_NOT_ADDED, content.problem)
+                assertNull(content.addOption)
+                assertEquals(pending.picker, content.presentedPicker)
+                assertEquals(formBefore, form)
+                assertFalse(PENDING_NAME in pending.options(editor.options), pending.picker.name)
+                send(OrderEditIntent.ProblemDismissed, OrderEditIntent.PickerDismissed)
+                assertNull(content.problem)
+                assertTrue(flags.canSave)
+            }
+        }
+    }
+
+    /** 驗證離開之後寫入結束之前不能關閉、儲存或再新增，寫完之後不選起它，也恢復可以新增 */
+    @Test
+    fun leaveOption_寫入途中離開_寫完之前不能關閉也不能儲存() = orderEditTest {
+        // Given
+        val gate = submitPending(pendingOptions.first { it.kind == OrderEditOptionKind.CATEGORY })
+        val formBefore = form
+        send(OrderEditIntent.AddOptionLeft, OrderEditIntent.PickerDismissed)
+        assertNull(content.presentedPicker)
+
+        // When
+        send(OrderEditIntent.SaveTapped, OrderEditIntent.CancelTapped)
+        val phase = content.phase
+        val pendingFlags = flags
+        val reopened = OrderEditOptionKind.entries.map { kind ->
+            send(OrderEditIntent.AddOptionTapped(kind))
+            content.addOption
+        }
+        gate.complete(Unit)
+        run()
+
+        // Then
+        assertEquals(OrderEditPhase.Editing, phase)
+        assertTrue(writes.calls.isEmpty())
+        assertFalse(pendingFlags.canSave)
+        assertTrue(pendingFlags.isDismissalBlocked)
+        assertTrue(pendingFlags.isAddingInBackground)
+        assertTrue(reopened.all { it == null })
+        assertEquals(formBefore, form)
+        assertTrue(PENDING_NAME in editor.options.categories)
+        assertFalse(flags.isAddingInBackground)
+        send(OrderEditIntent.AddOptionTapped(OrderEditOptionKind.CATEGORY))
+        assertEquals(OrderEditOptionKind.CATEGORY, content.addOption?.kind)
     }
 
     /** 驗證關閉表單之後新增失敗時記入關閉後失敗次數 */
@@ -712,6 +878,26 @@ class OrderEditStoreDialogTest {
             },
             paymentMethods = formCatalog.paymentMethods + PaymentMethodInfo(method, noFlags),
         )
+    }
+
+    /**
+     * 填好必填欄位，由選擇器開啟新增表單並送出，停在寫入途中
+     *
+     * @param pending 要新增的主檔
+     * @return 完成之後寫入才會結束
+     */
+    private fun OrderEditHarness.submitPending(pending: PendingOption): CompletableDeferred<Unit> {
+        fillRequiredFields()
+        val gate = CompletableDeferred<Unit>()
+        lookupEdits.beforeReturn = { gate.await() }
+        lookupEdits.catalogResult = PersistenceResult.Success(pending.written)
+        send(
+            OrderEditIntent.PickerOpened(pending.picker),
+            OrderEditIntent.AddOptionTapped(pending.kind),
+            OrderEditIntent.AddOptionNameChanged(PENDING_NAME),
+            OrderEditIntent.AddOptionSubmitted,
+        )
+        return gate
     }
 
     /**

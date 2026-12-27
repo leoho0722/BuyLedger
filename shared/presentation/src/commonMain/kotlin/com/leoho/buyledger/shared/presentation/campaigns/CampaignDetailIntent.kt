@@ -103,12 +103,12 @@ internal data object DetailSettlementSaved : CampaignDetailIntent
 internal data object DetailSettlementFailed : CampaignDetailIntent
 
 /**
- * 開團已刪除
+ * 開團已經不在
  *
- * @property name 開團名稱
+ * @property name 這次移除的開團名稱；別處已經先刪除時為 `null`
  * @property isEventRemoved 行事曆事件是否已移除
  */
-internal data class DetailDeleted(val name: String, val isEventRemoved: Boolean) : CampaignDetailIntent
+internal data class DetailDeleted(val name: String?, val isEventRemoved: Boolean) : CampaignDetailIntent
 
 /** 開團沒有刪除成功 */
 internal data object DetailDeletionFailed : CampaignDetailIntent

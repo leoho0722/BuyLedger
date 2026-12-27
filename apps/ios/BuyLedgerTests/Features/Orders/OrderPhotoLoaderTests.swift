@@ -10,7 +10,7 @@ import Testing
 
 @testable import BuyLedger
 
-/// `OrderPhotoLoader` 的單元測試，涵蓋檔案位置、內容核對與要求補回
+/// `OrderPhotoLoader` 的單元測試，涵蓋檔案位置與內容核對
 struct OrderPhotoLoaderTests {
 
     // MARK: - Properties
@@ -21,21 +21,21 @@ struct OrderPhotoLoaderTests {
     /// 照片的內容
     private let content = Data("照片".utf8)
 
-    /// 記下讀了哪個檔案與要求補回的訂單
+    /// 記下讀了哪個檔案
     private let log = EventLog()
 
-    /// 驗證已存檔的照片從照片目錄讀取，暫存檔用自己的完整路徑，內容相符時不要求補回
+    /// 驗證已存檔的照片從照片目錄讀取，暫存檔用自己的完整路徑
     ///
     /// - Throws: 照片無法載入時丟出錯誤
     @Test("已存檔與暫存的照片各從自己的位置讀出")
-    func load_內容相符_讀出內容且不要求補回() async throws {
+    func load_內容相符_讀出內容() async throws {
         // Given
         let loader = makeLoader { _ in content }
         let stagedPath = "/photos/.staging/P1-\(content.sha256)"
 
         // When
         let saved = try await loader.load(
-            OrderPhotoReference(savedPhotoHash: content.sha256, orderID: "A0001")
+            OrderPhotoReference(savedPhotoHash: content.sha256)
         )
         let staged = try await loader.load(OrderPhotoReference(stagedPhotoPath: stagedPath))
 
@@ -45,48 +45,34 @@ struct OrderPhotoLoaderTests {
         #expect(log.events == ["讀取 /photos/\(content.sha256)", "讀取 \(stagedPath)"])
     }
 
-    /// 驗證檔案不在時說明讀不到，並以訂單編號要求補回一次
-    @Test("檔案不在時說明讀不到並要求補回")
-    func load_檔案不在_丟出讀不到並要求補回一次() async {
+    /// 驗證檔案不在時說明讀不到
+    @Test("檔案不在時說明讀不到")
+    func load_檔案不在_丟出讀不到() async {
         // Given
         let loader = makeLoader { _ in throw CocoaError(.fileReadNoSuchFile) }
 
         // When / Then
         await #expect(throws: PhotoLoadError.unreadable) {
             try await loader.load(
-                OrderPhotoReference(savedPhotoHash: content.sha256, orderID: "A0001")
+                OrderPhotoReference(savedPhotoHash: content.sha256)
             )
         }
-        #expect(log.events == ["讀取 /photos/\(content.sha256)", "補回 A0001"])
+        #expect(log.events == ["讀取 /photos/\(content.sha256)"])
     }
 
-    /// 驗證檔案內容和紀錄的雜湊不同時不交出內容，並以訂單編號要求補回一次
-    @Test("檔案內容和紀錄不符時不顯示並要求補回")
-    func load_內容不符_丟出毀損並要求補回一次() async {
+    /// 驗證檔案內容和紀錄的雜湊不同時不交出內容
+    @Test("檔案內容和紀錄不符時不顯示")
+    func load_內容不符_丟出毀損() async {
         // Given
         let loader = makeLoader { _ in Data("被改過的內容".utf8) }
 
         // When / Then
         await #expect(throws: PhotoLoadError.damaged) {
             try await loader.load(
-                OrderPhotoReference(savedPhotoHash: content.sha256, orderID: "A0001")
+                OrderPhotoReference(savedPhotoHash: content.sha256)
             )
         }
-        #expect(log.events == ["讀取 /photos/\(content.sha256)", "補回 A0001"])
-    }
-
-    /// 驗證還沒存檔的照片沒有訂單可以補回，只說明原因
-    @Test("還沒存檔的照片讀不到時不要求補回")
-    func load_暫存檔不在_只丟出讀不到() async {
-        // Given
-        let loader = makeLoader { _ in throw CocoaError(.fileReadNoSuchFile) }
-        let stagedPath = "/photos/.staging/P1-\(content.sha256)"
-
-        // When / Then
-        await #expect(throws: PhotoLoadError.unreadable) {
-            try await loader.load(OrderPhotoReference(stagedPhotoPath: stagedPath))
-        }
-        #expect(log.events == ["讀取 \(stagedPath)"])
+        #expect(log.events == ["讀取 /photos/\(content.sha256)"])
     }
 
     /// 驗證預設的讀檔方式讀出磁碟上的檔案
@@ -98,20 +84,16 @@ struct OrderPhotoLoaderTests {
         let directory = try TemporaryLedgerDirectory()
         let photosDirectory = directory.locations.rootDirectory
         try content.write(to: photosDirectory.appending(path: content.sha256))
-        let loader = OrderPhotoLoader.live(
-            photosDirectory: photosDirectory,
-            requestPhotoRepair: { [log] orderID in log.append("補回 \(orderID)") }
-        )
+        let loader = OrderPhotoLoader.live(photosDirectory: photosDirectory)
 
         // When
         let loaded = try await loader.load(
-            OrderPhotoReference(savedPhotoHash: content.sha256, orderID: "A0001")
+            OrderPhotoReference(savedPhotoHash: content.sha256)
         )
 
         // Then
         try directory.remove()
         #expect(loaded == content)
-        #expect(log.events.isEmpty)
     }
 
     /// 驗證固定資料的載入器只交出列出的照片
@@ -124,13 +106,13 @@ struct OrderPhotoLoaderTests {
 
         // When
         let listed = try await loader.load(
-            OrderPhotoReference(savedPhotoHash: content.sha256, orderID: "A0001")
+            OrderPhotoReference(savedPhotoHash: content.sha256)
         )
 
         // Then
         #expect(listed == content)
         await #expect(throws: PhotoLoadError.unreadable) {
-            try await loader.load(OrderPhotoReference(savedPhotoHash: "沒有列出", orderID: "A0001"))
+            try await loader.load(OrderPhotoReference(savedPhotoHash: "沒有列出"))
         }
     }
 }
@@ -139,14 +121,13 @@ struct OrderPhotoLoaderTests {
 
 private extension OrderPhotoLoaderTests {
 
-    /// 建立會記下讀取與補回的載入器
+    /// 建立會記下讀取的載入器
     ///
     /// - Parameter readFile: 讀取檔案的替身
     /// - Returns: 載入器
     func makeLoader(readFile: @escaping OrderPhotoLoader.ReadFile) -> OrderPhotoLoader {
         .live(
             photosDirectory: photosDirectory,
-            requestPhotoRepair: { [log] orderID in log.append("補回 \(orderID)") },
             readFile: { [log] url in
                 log.append("讀取 \(url.path)")
                 return try readFile(url)

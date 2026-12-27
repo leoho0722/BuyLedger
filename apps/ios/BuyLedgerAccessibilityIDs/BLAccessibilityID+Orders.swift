@@ -325,6 +325,15 @@ extension BLAccessibilityID {
         /// 其他成本區的新增費用按鈕
         static let addOtherCostButton = "orderEdit.addOtherCostButton"
 
+        /// 新增選項頁的根，付款方式沿用付款方式表單的識別碼
+        static let addOptionRoot = "orderEdit.addOption.root"
+
+        /// 新增選項頁的名稱欄
+        static let addOptionNameField = "orderEdit.addOption.nameField"
+
+        /// 新增選項頁的新增鈕
+        static let addOptionConfirmButton = "orderEdit.addOption.confirmButton"
+
         /// 取得照片縮圖的識別碼，以序位 (0 起算) 識別
         ///
         /// - Parameter index: 照片序位
@@ -410,8 +419,13 @@ extension BLAccessibilityID {
         /// 照片檢視器的根 accessibility identifier
         static let root = "photoViewer.root"
 
-        /// 照片檢視器中的圖片
-        static let image = "photoViewer.image"
+        /// 取得檢視器中照片的識別碼，以序位 (0 起算) 識別
+        ///
+        /// - Parameter index: 照片序位
+        /// - Returns: 對應照片的 accessibility identifier
+        static func image(index: Int) -> String {
+            indexed("photoViewer.image", index: index)
+        }
     }
 
     /// AI 商品明細總結 sheet

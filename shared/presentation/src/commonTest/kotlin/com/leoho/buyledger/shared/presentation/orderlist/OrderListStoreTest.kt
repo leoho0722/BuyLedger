@@ -139,12 +139,14 @@ class OrderListStoreTest {
         val ledger = StatisticsLedger(orders, emptyList())
         receive(LedgerReceived(ledger, isCampaignReadFailed = false)) { copy(inputs = inputs.copy(ledger = ledger)) }
         val data = makeOrderListData(orders, emptyList(), OrderListCatalog(), moment, null, listCollator)
-        receive(DataDerived(data)) { receivingData(data).state }
+        var listed: OrderListState? = null
+        receive(DataDerived(data)) { receivingData(data).state.also { listed = it } }
 
         // Then
         assertEquals(1, orderSource.reloadCount)
         assertEquals(1, campaignSource.reloadCount)
-        assertEquals(listOf("A"), data.rows.map { it.id })
+        assertEquals(listOf("A"), listed?.listedIds())
+        assertEquals(OrderListLoadState.LOADED, listed?.loadState)
     }
 
     /** 驗證已經顯示內容後讀取失敗保留內容，下次畫面出現時重新讀取 */
@@ -951,6 +953,7 @@ class OrderListStoreTest {
         }
     }
 
+    // spectra-scenario: order-batch-status-update / Failed batch changes nothing
     /** 驗證批次寫入失敗時顯示批次失敗通知，多選模式仍然離開 */
     @Test
     fun send_批次寫入失敗_顯示批次失敗() = testList {

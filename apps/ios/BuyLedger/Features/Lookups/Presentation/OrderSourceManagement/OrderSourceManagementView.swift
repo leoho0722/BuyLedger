@@ -35,9 +35,9 @@ struct OrderSourceManagementView: View {
         ) {
             Text($0)
         } onDelete: {
-            send(OrderSourceManagementIntent.DeleteButtonTapped(name: $0))
+            send(OrderSourceManagementIntent.DeleteTapped(name: $0))
         } onEdit: {
-            send(OrderSourceManagementIntent.EditButtonTapped(name: $0))
+            send(OrderSourceManagementIntent.EditTapped(name: $0))
         }
         .onAppear {
             // Store 建立時就開始讀取並隨更多堆疊保留，再次出現時只有上次讀取失敗才要重讀
@@ -64,7 +64,7 @@ private extension OrderSourceManagementView {
     /// 新增訂單來源的入口
     var addButton: some View {
         Button {
-            send(OrderSourceManagementIntent.AddButtonTapped.shared)
+            send(OrderSourceManagementIntent.AddTapped.shared)
         } label: {
             // icon-only 只留 +，完整標題留作無障礙標籤、新增流程標題仍顯示於 sheet
             Label(LookupCatalogKind.orderSource.addButtonTitle, systemImage: "plus")

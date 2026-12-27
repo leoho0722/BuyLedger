@@ -11,9 +11,9 @@ import com.leoho.buyledger.shared.presentation.lookups.firstNamed
  *
  * @return 依主檔順序排列的列
  */
-internal fun LookupCatalog.paymentMethodItems(): List<PaymentMethodItem> = paymentMethods.map { method ->
+internal fun LookupCatalog.paymentMethodRows(): List<PaymentMethodRow> = paymentMethods.map { method ->
     val flags = paymentMethodFlags(method.name)
-    PaymentMethodItem(method.name, flags.isCardless, flags.isBankTransfer)
+    PaymentMethodRow(method.name, flags.isCardless, flags.isBankTransfer)
 }
 
 /**
@@ -40,6 +40,7 @@ internal fun editForm(base: PaymentMethodInfo): PaymentMethodEditForm = PaymentM
     isBankTransfer = base.flags.isBankTransfer,
     isSaving = false,
     isDiscardConfirmationPresented = false,
+    correction = null,
     problem = null,
 )
 

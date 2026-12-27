@@ -106,6 +106,7 @@ struct MigrationIssueKindTests {
             (.checksumMismatch, "039058c6 787c798e", ""),
             (.writeFailed, "insertAll diskFull", ""),
             (.legacyStoreEmpty, "source=0 shared=12", ""),
+            (.legacyStoreBehind, "writeBackBehind", ""),
             (.alignmentRemoved, "landing-20261225T093015123Z", ""),
             (.photoFileRestored, "039058c6", ""),
             (.photoFileMissing, "039058c6", ""),

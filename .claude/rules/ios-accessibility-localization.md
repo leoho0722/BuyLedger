@@ -34,7 +34,7 @@ paths:
     - 套用在同一個 `NavigationStack` 之內。表單會被讀取中的畫面整個換掉時，套用在不會被換掉的外層，換掉的期間給 `nil` (參考 `CampaignEditView`)。
     - 公告的優先順序設為 `.high`：儲存鍵同時恢復可用，預設的公告可能被它的朗讀打斷。
 - **複合列 (訂單列、開團列、KPI 格) 加 `.accessibilityElement(children: .combine)` 合併為單一朗讀單位**，合併前把純裝飾元素標 `.accessibilityHidden(true)`。
-    - 可重用元件以參數表達是否裝飾 (`BLAvatar.isDecorative`)，不在呼叫端外層硬蓋。
+    - 可重用元件以參數表達是否裝飾 (`LKAvatar` 的 `isDecorative`)，不在呼叫端外層硬蓋。
     - 帶標題的進度列整列以 `.accessibilityElement(children: .combine)` 合併 (參考 `CampaignProgressItem`)，可見文字不隱藏：父層合併朗讀讀的是實際畫出的文字；隱藏文字再給 `ProgressView` 加 `.accessibilityLabel`／`.accessibilityValue`，合併朗讀會缺目前值 (由 `CampaignsProgressAccessibilityUITests` 守住)。
 - **格狀資料每格的 label 帶列與欄座標**；空值格排除於無障礙樹，整張圖另給一句摘要。
 - **可選取的列於選取時加 `.accessibilityAddTraits(.isSelected)`**，條件式勾號本身標 `.accessibilityHidden(true)`。
@@ -59,8 +59,10 @@ paths:
 - **catalog key 一律以 `LocalizedStringResource` 攜帶**：State、共享值、列舉屬性、回傳值與元件參數都不以 `String` 攜帶 key；字面值呼叫端才會被編譯器抽取、讓 Xcode 追蹤 key 的使用。
   - `LocalizedStringKey` 只以字串字面值建構 (`Text("orders.list.title")`)，`LocalizedStringKey(變數)` 等同以 `String` 攜帶，`LocalizationCatalogSourceGuardsTests` 守門。
   - 帶參數用明確 key＋defaultValue：`LocalizedStringResource("<key>", defaultValue: "\(count)\(amount)")`，插值順序就是參數序號，必須對齊 catalog 值的位置標記；數量以 `Int` 插值 (維持單複數)，金額、百分比、日期先格式化成 `String` 再插值。
+    - 例外：總覽「進行中訂單」的件數以 `String` 帶入 (`DashboardKPITiles.activeOrderNote`)，和同一格的大字一樣不加千分位；`Int` 插值會由系統加上。
   - `Text(someString)` (型別 `String`) 走 verbatim：使用者資料 (主檔名稱、`customer.name`、商品類別) 與格式化後的數字、日期以 `Text(verbatim:)` 或 `String` 呈現，即使等於某個 key 也不查表。
-  - 共用元件同時接收 key 與使用者資料時分成 resource 與 `verbatim:` 兩種輸入 (參考 `BLStatusPill`)；混用的值以 enum 區分 (參考 `CustomerTier.DisplayTitle`)。
+  - 共用元件同時接收 key 與使用者資料時分成 resource 與 `verbatim:` 兩種輸入；混用的值以 enum 區分 (參考 `CustomerTier.DisplayTitle`)。
+  - LeoKit 的元件只收 `String`：本地化文字先以 `AppLanguage.resolve(_:locale:)` 取出，使用者資料直接傳入 (參考 `OrderRowView`)。
 - **resource 轉 `String` 只經 `AppLanguage.resolve(_:)`／`AppLanguage.resolve(_:locale:)`**：`String(localized:` 只能出現在 `AppLanguage.swift` (守門)，畫面一般文字直接 `Text(resource)` (跟隨畫面的 `\.locale`，即 App 語言)。
   - 讀 `@Environment(\.locale)` 的畫面用 `resolve(_:locale:)`；傳給系統對話框的文字 (如 Face ID 理由) 依系統語言，共用 Store 只傳驗證的用途，由 `SharedBiometricAuthenticator` 以注入的系統 `locale` 經 `resolve(_:locale:)` 解析。
   - `LocalizedStringResource` 的相等比較含 defaultValue 與參數：帶參數的 resource 在測試中以 `.key` 斷言 key，再以 `resolve` 斷言兩種語言的完整文字；不顯示的識別值可由 `.key` 衍生。

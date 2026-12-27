@@ -39,6 +39,9 @@ final class MockScreenStore<
     /// 狀態與輸出都有訂閱者時送出
     let observed = Signal()
 
+    /// 關閉時送出
+    let closed = Signal()
+
     /// 目前顯示的內容
     private var viewState: ViewState
 
@@ -122,7 +125,7 @@ private extension MockScreenStore {
                 takeOutputs: { [weak self] in self?.takeOutputs() ?? [] },
                 observeState: { [weak self] in await self?.observeState($0) },
                 observeOutputs: { [weak self] in await self?.observeOutputs($0) },
-                close: { [weak self] in self?.closeCount += 1 }
+                close: { [weak self] in self?.receiveClose() }
             )
         )
     }
@@ -140,6 +143,12 @@ private extension MockScreenStore {
             state = NSObject()
         }
         pendingOutputs += outputsOnIntent
+    }
+
+    /// 記下關閉並通知等待的測試
+    func receiveClose() {
+        closeCount += 1
+        closed.send()
     }
 
     /// 取走全部等待中的輸出

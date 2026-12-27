@@ -9,6 +9,7 @@ import com.leoho.buyledger.shared.presentation.EffectKey
 import com.leoho.buyledger.shared.presentation.Next
 import com.leoho.buyledger.shared.presentation.Reducer
 import com.leoho.buyledger.shared.presentation.lookups.LookupFormProblem
+import com.leoho.buyledger.shared.presentation.lookups.LookupNotice
 import com.leoho.buyledger.shared.presentation.lookups.emptyLookupAddForm
 import com.leoho.buyledger.shared.presentation.lookups.fetchCurrentCatalog
 import com.leoho.buyledger.shared.presentation.observeLookupCatalog
@@ -57,7 +58,6 @@ internal class PaymentMethodManagementReducer(
     override fun initialState(): PaymentMethodManagementState = PaymentMethodManagementState(
         content = PaymentMethodManagementContent.Loading,
         form = null,
-        correction = null,
         deletionCandidate = null,
         notice = null,
     )
@@ -81,9 +81,8 @@ internal class PaymentMethodManagementReducer(
             PaymentMethodManagementIntent.RetryRequested -> retry(state)
             PaymentMethodManagementIntent.AddTapped -> add(state)
             is PaymentMethodManagementIntent.EditTapped -> requestEdit(state, intent.name)
-            is FormLoaded -> Next(state.openingEditForm(intent.name, intent.result))
-            FormLoadFailed ->
-                Next(if (state.canPresent) state.noticing(PaymentMethodManagementNotice.OPEN_FAILED) else state)
+            is EditCatalogReceived -> Next(state.openingEditForm(intent.name, intent.result))
+            EditLoadFailed -> Next(if (state.canPresent) state.noticing(LookupNotice.OPEN_FAILED) else state)
             is PaymentMethodManagementIntent.NameChanged ->
                 Next(state.copy(form = state.form?.withName(intent.name)))
             is PaymentMethodManagementIntent.CardlessChanged ->
@@ -96,18 +95,19 @@ internal class PaymentMethodManagementReducer(
                 if (state.form?.isConfirmingDiscard == true) closeForm(state, form = null) else Next(state)
             PaymentMethodManagementIntent.DiscardCancelled -> Next(state.copy(form = state.form?.keepingInput()))
             PaymentMethodManagementIntent.LoadLatestTapped -> requestLatest(state)
-            is LatestLoaded -> Next(state.applyingLatest(intent.result))
-            LatestLoadFailed -> Next(state.copy(form = state.form?.failed(LookupFormProblem.RELOAD_FAILED)))
+            is LatestCatalogReceived -> Next(state.applyingLatest(intent.name, intent.result))
+            is LatestLoadFailed -> Next(state.failingLatest(intent.name))
             SaveSucceeded -> Next(state.copy(form = null))
             is SaveFailed -> Next(state.copy(form = state.form?.failed(intent.problem)))
             is CorrectionRequired -> Next(state.requiringConfirmation(intent.affectedOrderCount))
             PaymentMethodManagementIntent.CorrectionConfirmed -> confirmCorrection(state)
-            PaymentMethodManagementIntent.CorrectionCancelled -> Next(state.copy(correction = null))
+            PaymentMethodManagementIntent.CorrectionCancelled ->
+                Next(state.copy(form = state.form?.withEdit { it.copy(correction = null) }))
             is PaymentMethodManagementIntent.DeleteTapped -> requestDelete(state, intent.name)
             PaymentMethodManagementIntent.DeleteConfirmed -> delete(state)
             PaymentMethodManagementIntent.DeleteCancelled -> Next(state.copy(deletionCandidate = null))
             DeleteSucceeded -> Next(state)
-            DeleteFailed -> Next(state.noticing(PaymentMethodManagementNotice.DELETE_FAILED))
+            DeleteFailed -> Next(state.noticing(LookupNotice.DELETE_FAILED))
             PaymentMethodManagementIntent.NoticeDismissed -> Next(state.copy(notice = null))
         }
     }
@@ -165,9 +165,9 @@ internal class PaymentMethodManagementReducer(
         val load = Effect.Run<PaymentMethodManagementIntent>(
             key = PaymentMethodManagementEffectKey.LOAD_FORM,
             cancelInFlight = true,
-            failureIntent = FormLoadFailed,
+            failureIntent = EditLoadFailed,
         ) {
-            emit(FormLoaded(name, fetchCurrentCatalog(edits, listOf(LookupCatalogKind.PAYMENT_METHOD))))
+            emit(EditCatalogReceived(name, fetchCurrentCatalog(edits, listOf(LookupCatalogKind.PAYMENT_METHOD))))
         }
         return Next(state, effects = listOf(load))
     }
@@ -179,13 +179,13 @@ internal class PaymentMethodManagementReducer(
      * @return 清掉上一次載入失敗的原因並啟動讀取；表單不需要載入最新內容時不變
      */
     private fun requestLatest(state: PaymentMethodManagementState): Step {
-        if (state.outdatedForm() == null) return Next(state)
+        val name = state.outdatedForm()?.originalName ?: return Next(state)
         val load = Effect.Run<PaymentMethodManagementIntent>(
             key = PaymentMethodManagementEffectKey.LOAD_FORM,
             cancelInFlight = true,
-            failureIntent = LatestLoadFailed,
+            failureIntent = LatestLoadFailed(name),
         ) {
-            emit(LatestLoaded(fetchCurrentCatalog(edits, listOf(LookupCatalogKind.PAYMENT_METHOD))))
+            emit(LatestCatalogReceived(name, fetchCurrentCatalog(edits, listOf(LookupCatalogKind.PAYMENT_METHOD))))
         }
         val reloading = state.form?.failed(LookupFormProblem.CHANGED_ELSEWHERE)
         return Next(state.copy(form = reloading), effects = listOf(load))
@@ -245,12 +245,12 @@ internal class PaymentMethodManagementReducer(
      * @return 收起確認、表單改成存檔中並啟動寫入；沒有等待確認的更正時不變
      */
     private fun confirmCorrection(state: PaymentMethodManagementState): Step {
-        val form = state.form as? PaymentMethodManagementForm.Edit
-        if (state.correction == null || form == null) return Next(state)
-        val saving = form.form.copy(isSaving = true, isDiscardConfirmationPresented = false)
+        val form = (state.form as? PaymentMethodManagementForm.Edit)?.form
+            ?.takeIf { it.correction != null } ?: return Next(state)
+        val saving = form.copy(isSaving = true, isDiscardConfirmationPresented = false, correction = null)
         return Next(
-            state.copy(form = PaymentMethodManagementForm.Edit(saving), correction = null),
-            effects = listOf(edits.confirmedEditCommit(form.form)),
+            state.copy(form = PaymentMethodManagementForm.Edit(saving)),
+            effects = listOf(edits.confirmedEditCommit(form)),
         )
     }
 

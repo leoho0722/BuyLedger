@@ -42,7 +42,7 @@ struct LookupManagementStoreBridgeTests {
             facade.close()
 
             // Then
-            let catalog = await SharedLookupTestAccess(environment: environment).service.fetchCatalog()
+            let catalog = await SharedLookupTestAccess(environment: environment).fetchCatalog()
             #expect(
                 edited.form
                     == .addition(
@@ -64,21 +64,18 @@ struct LookupManagementStoreBridgeTests {
     func send_對帳狀態改名_訂單一起改寫() async throws {
         try await SharedLedgerTestSupport.withLedger { @MainActor environment in
             // Given
-            let service = SharedLookupTestAccess(environment: environment).service
+            let access = SharedLookupTestAccess(environment: environment)
             let orders = SharedOrderTestAccess(
                 environment: environment,
                 makeUUID: { UUID() }
-            ).service
-            _ = try await service.addItem(
-                .reconciliationStatus,
-                LookupItemAddition(name: "待對帳", flags: .none)
             )
-            try await orders.upsertOrder(
+            try await access.putReconciliationStatus("待對帳")
+            try await orders.putOrder(
                 LedgerOrder.fixture(id: "A1", reconciliationStatus: "待對帳")
             )
             let facade = environment.object.makeLookupManagementStore(kind: .RECONCILIATION_STATUS)
             _ = try await firstViewState(of: facade) { !$0.names.isEmpty }
-            facade.send(intent: LookupManagementIntent.RenameTapped(name: "待對帳"))
+            facade.send(intent: LookupManagementIntent.EditTapped(name: "待對帳"))
             let opened = LookupManagementViewState(facade.currentState())
             facade.send(intent: LookupManagementIntent.NameChanged(name: "對帳中"))
 
@@ -91,7 +88,7 @@ struct LookupManagementStoreBridgeTests {
 
             // Then
             let stored = try await orders.fetchOrders()
-            #expect(opened.form == .renaming(.makeSample(originalName: "待對帳")))
+            #expect(opened.form == .editing(.makeSample(originalName: "待對帳")))
             #expect(saved == .makeSample(names: ["對帳中"]))
             #expect(stored.map(\.reconciliationStatus) == ["對帳中"])
         }
@@ -105,21 +102,18 @@ struct LookupManagementStoreBridgeTests {
     func send_改名的項目已刪除_表單標示原因() async throws {
         try await SharedLedgerTestSupport.withLedger { @MainActor environment in
             // Given
-            let service = SharedLookupTestAccess(environment: environment).service
-            _ = try await service.addItem(
-                .category,
-                LookupItemAddition(name: "服飾", flags: .none)
-            )
+            let access = SharedLookupTestAccess(environment: environment)
+            try await access.putCategory("服飾")
             let facade = environment.object.makeLookupManagementStore(kind: .CATEGORY)
             _ = try await firstViewState(of: facade) { !$0.names.isEmpty }
-            facade.send(intent: LookupManagementIntent.RenameTapped(name: "服飾"))
+            facade.send(intent: LookupManagementIntent.EditTapped(name: "服飾"))
             facade.send(intent: LookupManagementIntent.NameChanged(name: "衣服"))
-            _ = try await service.removeItem(.category, "服飾")
+            try await access.removeCategory("服飾")
 
             // When
             facade.send(intent: LookupManagementIntent.SaveTapped.shared)
             let rejected = try await firstViewState(of: facade) {
-                guard case .renaming(let form) = $0.form else {
+                guard case .editing(let form) = $0.form else {
                     return false
                 }
                 return form.problem != nil
@@ -129,7 +123,7 @@ struct LookupManagementStoreBridgeTests {
             // Then
             #expect(
                 rejected.form
-                    == .renaming(
+                    == .editing(
                         .makeSample(
                             originalName: "服飾",
                             name: "衣服",
@@ -149,10 +143,7 @@ struct LookupManagementStoreBridgeTests {
     func send_確認刪除_清單移除項目() async throws {
         try await SharedLedgerTestSupport.withLedger { @MainActor environment in
             // Given
-            _ = try await SharedLookupTestAccess(environment: environment).service.addItem(
-                .category,
-                LookupItemAddition(name: "服飾", flags: .none)
-            )
+            try await SharedLookupTestAccess(environment: environment).putCategory("服飾")
             let facade = environment.object.makeLookupManagementStore(kind: .CATEGORY)
             _ = try await firstViewState(of: facade) { !$0.names.isEmpty }
             facade.send(intent: LookupManagementIntent.DeleteTapped(name: "服飾"))
@@ -177,19 +168,13 @@ struct LookupManagementStoreBridgeTests {
     func state_其他畫面新增類別_清單出現新名稱() async throws {
         try await SharedLedgerTestSupport.withLedger { @MainActor environment in
             // Given
-            let service = SharedLookupTestAccess(environment: environment).service
-            _ = try await service.addItem(
-                .category,
-                LookupItemAddition(name: "服飾", flags: .none)
-            )
+            let access = SharedLookupTestAccess(environment: environment)
+            try await access.putCategory("服飾")
             let facade = environment.object.makeLookupManagementStore(kind: .CATEGORY)
             let opened = try await firstViewState(of: facade) { !$0.names.isEmpty }
 
             // When
-            _ = try await service.addItem(
-                .category,
-                LookupItemAddition(name: "精品", flags: .none)
-            )
+            try await access.putCategory("精品")
             let updated = try await firstViewState(of: facade) { $0.names.count == 2 }
             facade.close()
 

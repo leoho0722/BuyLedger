@@ -66,7 +66,7 @@ public class MigrationStateRepository(private val handle: DatabaseHandle) {
     public suspend fun fetchIssues(): PersistenceResult<List<MigrationIssue>> = handle.read { it.selectIssueList() }
 
     /**
-     * 清空帳本，並移除隨帳本清除的鍵 (見 [MigrationMetaKey.isClearedWithLedger]，包含匯入完成的標記)
+     * 清空帳本，並移除隨帳本清除的鍵 (見 [MigrationMetaKey.isClearedWithLedger]，包含三種完成標記)
      *
      * 其餘的遷移狀態與問題都保留；照片檔由照片的清理處理
      *
@@ -143,29 +143,6 @@ public class MigrationStateEditor internal constructor(private val database: Led
         } else {
             database.migrationStateQueries.upsertValue(key.storedValue, value)
         }
-    }
-
-    /**
-     * 只在 [key] 沒有值時寫入
-     *
-     * @param key 要寫入的鍵
-     * @param value 要寫入的值
-     */
-    public fun setIfAbsent(key: MigrationMetaKey, value: String) {
-        database.migrationStateQueries.insertValueIfMissing(key.storedValue, value)
-    }
-
-    /**
-     * [key] 的計數加一；讀不懂的值當成 0
-     *
-     * @param key 保存次數的鍵
-     * @return 加完的次數
-     */
-    public fun increment(key: MigrationMetaKey): Int {
-        // 移開資料庫時會沿用次數，讀不懂時回報失敗會讓之後每一次都失敗
-        val count = (value(key)?.toIntOrNull() ?: 0) + 1
-        set(key, count.toString())
-        return count
     }
 
     /**

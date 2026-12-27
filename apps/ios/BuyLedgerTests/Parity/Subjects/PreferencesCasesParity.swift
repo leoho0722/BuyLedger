@@ -9,7 +9,7 @@ import Foundation
 
 @testable import BuyLedger
 
-/// 偏好設定的案例表：七個鍵的原始值讀成設定快照，以及設定快照寫回原始值
+/// 偏好設定的案例表：各個鍵的原始值讀成設定快照，以及設定快照寫回原始值
 ///
 /// - Note: 浮點數寫成字串；寫成 JSON 數字時，比對會放過最後幾位的差異，也寫不出非數字
 struct PreferencesCasesParity {
@@ -73,6 +73,9 @@ extension PreferencesCasesParity {
 
         /// 是否啟用 App 鎖定
         var isBiometricUnlockEnabled: Bool
+
+        /// 收集紀錄的選擇保存的字串
+        var telemetryConsent: String
     }
 
     /// 案例輸入
@@ -153,12 +156,13 @@ private extension PreferencesCasesParity {
         [
             read("no stored values"),
             read(
-                "all seven keys",
+                "every key",
                 strings: [
                     "settings.language": "english",
                     "settings.defaultCurrency": "JPY",
                     "settings.aiSummaryProvider": "anthropic",
                     "settings.aiSummaryModel": "claude-opus-5-5",
+                    "settings.telemetryConsent": "granted",
                 ],
                 booleans: [
                     "settings.useAiSummary": true,
@@ -224,6 +228,9 @@ private extension PreferencesCasesParity {
                     "settings.aiSummaryModel": "custom-model",
                 ]
             ),
+            read("declined telemetry", strings: ["settings.telemetryConsent": "denied"]),
+            read("undecided telemetry", strings: ["settings.telemetryConsent": "undecided"]),
+            read("unknown telemetry choice", strings: ["settings.telemetryConsent": "maybe"]),
             readGoal("0"),
             readGoal("12345.67"),
             readGoal("120000"),
@@ -253,7 +260,8 @@ private extension PreferencesCasesParity {
                     isAiSummaryEnabled: true,
                     aiSummaryProviderId: "anthropic",
                     aiSummaryModel: "claude-opus-5-5",
-                    isBiometricUnlockEnabled: true
+                    isBiometricUnlockEnabled: true,
+                    telemetryConsent: "granted"
                 )
             ),
             write("model outside the candidates", defaultSnapshot(model: "custom-model")),
@@ -343,7 +351,8 @@ private extension PreferencesCasesParity {
             isAiSummaryEnabled: false,
             aiSummaryProviderId: "anthropic",
             aiSummaryModel: model,
-            isBiometricUnlockEnabled: false
+            isBiometricUnlockEnabled: false,
+            telemetryConsent: "undecided"
         )
     }
 
@@ -359,7 +368,8 @@ private extension PreferencesCasesParity {
             isAiSummaryEnabled: settings.isAISummaryEnabled,
             aiSummaryProviderId: settings.aiSummaryProvider.rawValue,
             aiSummaryModel: settings.aiSummaryModel,
-            isBiometricUnlockEnabled: settings.isBiometricUnlockEnabled
+            isBiometricUnlockEnabled: settings.isBiometricUnlockEnabled,
+            telemetryConsent: settings.telemetryConsent.rawValue
         )
     }
 
@@ -381,7 +391,8 @@ private extension PreferencesCasesParity {
             isAISummaryEnabled: snapshot.isAiSummaryEnabled,
             aiSummaryProvider: provider,
             aiSummaryModel: snapshot.aiSummaryModel,
-            isBiometricUnlockEnabled: snapshot.isBiometricUnlockEnabled
+            isBiometricUnlockEnabled: snapshot.isBiometricUnlockEnabled,
+            telemetryConsent: TelemetryConsent(storedValue: snapshot.telemetryConsent)
         )
     }
 

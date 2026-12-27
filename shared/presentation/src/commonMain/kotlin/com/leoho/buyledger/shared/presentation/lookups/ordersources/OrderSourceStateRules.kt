@@ -6,6 +6,7 @@ import com.leoho.buyledger.shared.coremodel.NameCollator
 import com.leoho.buyledger.shared.data.LookupCatalogKind
 import com.leoho.buyledger.shared.data.LookupCatalogReadResult
 import com.leoho.buyledger.shared.presentation.lookups.LookupFormProblem
+import com.leoho.buyledger.shared.presentation.lookups.LookupNotice
 import com.leoho.buyledger.shared.presentation.lookups.firstNamed
 
 // 訂單來源管理畫面只改狀態的規則
@@ -19,10 +20,10 @@ internal val OrderSourceManagementState.canPresent: Boolean
     get() = form == null && deletionCandidate == null
 
 /** 開啟中的表單是否正在存檔 */
-internal val OrderSourceForm.isSaving: Boolean
+internal val OrderSourceManagementForm.isSaving: Boolean
     get() = when (this) {
-        is OrderSourceForm.Addition -> form.isSaving
-        is OrderSourceForm.Editing -> form.isSaving
+        is OrderSourceManagementForm.Add -> form.isSaving
+        is OrderSourceManagementForm.Edit -> form.isSaving
     }
 
 /** 表單能不能載入最新內容 */
@@ -36,10 +37,26 @@ internal val OrderSourceEditForm.isReloadable: Boolean
  * @return 新的狀態
  */
 internal fun OrderSourceManagementState.receiving(result: LookupCatalogReadResult): OrderSourceManagementState {
-    if (LookupCatalogKind.ORDER_SOURCE in result.failures) return copy(hasLoadFailed = true)
+    if (LookupCatalogKind.ORDER_SOURCE in result.failures) return receivingFailure()
     val names = result.catalog.orderSources
-    return copy(names = names, hasLoaded = true, hasLoadFailed = false)
+    return copy(content = OrderSourceManagementContent.Loaded(names, isRefreshFailed = false))
         .updatingEditForm { copy(draft = draft.copy(orderSourceNames = names)) }
+}
+
+/**
+ * 讀取失敗
+ *
+ * @return 清單已經有內容時保留並標示失敗，否則是載入失敗
+ */
+internal fun OrderSourceManagementState.receivingFailure(): OrderSourceManagementState {
+    val current = content
+    return copy(
+        content = if (current is OrderSourceManagementContent.Loaded) {
+            current.copy(isRefreshFailed = true)
+        } else {
+            OrderSourceManagementContent.Failed
+        },
+    )
 }
 
 /**
@@ -56,10 +73,10 @@ internal fun OrderSourceManagementState.opening(
     collator: NameCollator,
 ): OrderSourceManagementState {
     if (!canPresent) return this
-    if (editedKinds.any { it in result.failures }) return noticing(OrderSourceNotice.CANNOT_OPEN)
+    if (editedKinds.any { it in result.failures }) return noticing(LookupNotice.OPEN_FAILED)
     val base = result.catalog.orderSourceInfos.firstNamed(name) { it.name }
-        ?: return noticing(OrderSourceNotice.REMOVED_ELSEWHERE)
-    return copy(form = OrderSourceForm.Editing(editingOrderSourceForm(base, result.catalog, collator)))
+        ?: return noticing(LookupNotice.REMOVED_ELSEWHERE)
+    return copy(form = OrderSourceManagementForm.Edit(editingOrderSourceForm(base, result.catalog, collator)))
 }
 
 /**
@@ -95,12 +112,12 @@ internal fun OrderSourceManagementState.typingName(
     text: String,
     collator: NameCollator,
 ): OrderSourceManagementState = when (val current = form) {
-    is OrderSourceForm.Addition -> if (current.form.isSaving) {
+    is OrderSourceManagementForm.Add -> if (current.form.isSaving) {
         this
     } else {
-        copy(form = OrderSourceForm.Addition(current.form.copy(name = text)))
+        copy(form = OrderSourceManagementForm.Add(current.form.copy(name = text)))
     }
-    is OrderSourceForm.Editing -> editingDraft(collator) { copy(name = text) }
+    is OrderSourceManagementForm.Edit -> editingDraft(collator) { copy(name = text) }
     null -> this
 }
 
@@ -144,8 +161,8 @@ internal fun OrderSourceManagementState.typingNumber(
 internal fun OrderSourceManagementState.updatingEditForm(
     change: OrderSourceEditForm.() -> OrderSourceEditForm,
 ): OrderSourceManagementState {
-    val current = form as? OrderSourceForm.Editing ?: return this
-    return copy(form = OrderSourceForm.Editing(current.form.change()))
+    val current = form as? OrderSourceManagementForm.Edit ?: return this
+    return copy(form = OrderSourceManagementForm.Edit(current.form.change()))
 }
 
 /**
@@ -159,31 +176,23 @@ internal fun OrderSourceManagementState.finishingSave(
 ): OrderSourceManagementState = updatingEditForm { if (isSaving) change() else this }
 
 /**
- * 寫入失敗後保留輸入
+ * 寫入沒有完成，保留輸入並顯示原因
  *
+ * @param problem 沒有完成的原因
  * @return 沒有正在存檔的表單時不變
  */
-internal fun OrderSourceManagementState.failingSave(): OrderSourceManagementState = when (val current = form) {
-    is OrderSourceForm.Addition ->
+internal fun OrderSourceManagementState.failingSave(
+    problem: LookupFormProblem,
+): OrderSourceManagementState = when (val current = form) {
+    is OrderSourceManagementForm.Add ->
         if (current.form.isSaving) {
-            copy(form = OrderSourceForm.Addition(current.form.failed(LookupFormProblem.SAVE_FAILED)))
+            copy(form = OrderSourceManagementForm.Add(current.form.failed(problem)))
         } else {
             this
         }
-    is OrderSourceForm.Editing -> finishingSave { copy(isSaving = false, problem = LookupFormProblem.SAVE_FAILED) }
+    is OrderSourceManagementForm.Edit -> finishingSave { copy(isSaving = false, problem = problem) }
     null -> this
 }
-
-/**
- * 衝突後的表單
- *
- * @param isRemoved 訂單來源是否已經刪除
- * @return 停止存檔並標示衝突的表單
- */
-internal fun OrderSourceEditForm.conflicted(isRemoved: Boolean): OrderSourceEditForm = copy(
-    isSaving = false,
-    problem = if (isRemoved) LookupFormProblem.REMOVED_ELSEWHERE else LookupFormProblem.CHANGED_ELSEWHERE,
-)
 
 /**
  * 使用者選擇繼續編輯
@@ -191,9 +200,9 @@ internal fun OrderSourceEditForm.conflicted(isRemoved: Boolean): OrderSourceEdit
  * @return 收起捨棄確認的狀態
  */
 internal fun OrderSourceManagementState.keepingEditing(): OrderSourceManagementState = when (val current = form) {
-    is OrderSourceForm.Addition ->
-        copy(form = OrderSourceForm.Addition(current.form.copy(isDiscardConfirmationPresented = false)))
-    is OrderSourceForm.Editing -> updatingEditForm { copy(isDiscardConfirmationPresented = false) }
+    is OrderSourceManagementForm.Add ->
+        copy(form = OrderSourceManagementForm.Add(current.form.copy(isDiscardConfirmationPresented = false)))
+    is OrderSourceManagementForm.Edit -> updatingEditForm { copy(isDiscardConfirmationPresented = false) }
     null -> this
 }
 
@@ -203,5 +212,5 @@ internal fun OrderSourceManagementState.keepingEditing(): OrderSourceManagementS
  * @param notice 要告知的失敗
  * @return 有通知的狀態
  */
-internal fun OrderSourceManagementState.noticing(notice: OrderSourceNotice): OrderSourceManagementState =
+internal fun OrderSourceManagementState.noticing(notice: LookupNotice): OrderSourceManagementState =
     copy(notice = this.notice ?: notice)

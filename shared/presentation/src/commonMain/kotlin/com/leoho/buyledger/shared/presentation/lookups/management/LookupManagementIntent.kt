@@ -6,21 +6,21 @@ import com.leoho.buyledger.shared.presentation.lookups.LookupFormProblem
 /** 類別與對帳狀態管理畫面處理的意圖；副作用回報用的意圖是 `internal`，Swift 看不到也送不出 */
 public sealed interface LookupManagementIntent {
 
-    /** 讀取失敗後使用者要求重試 */
+    /** 使用者要求重新讀取 */
     public data object RetryRequested : LookupManagementIntent
 
-    /** 使用者要求新增項目 */
+    /** 使用者要求新增，開啟新增表單 */
     public data object AddTapped : LookupManagementIntent
 
     /**
-     * 使用者要求改名
+     * 使用者要求編輯，開啟編輯表單
      *
-     * @property name 要改名的項目
+     * @property name 要編輯的項目
      */
-    public data class RenameTapped(val name: String) : LookupManagementIntent
+    public data class EditTapped(val name: String) : LookupManagementIntent
 
     /**
-     * 表單的名稱輸入改變
+     * 使用者修改表單的名稱
      *
      * @property name 輸入框目前的文字
      */
@@ -39,7 +39,7 @@ public sealed interface LookupManagementIntent {
     public data object DiscardCancelled : LookupManagementIntent
 
     /**
-     * 使用者要求刪除項目
+     * 使用者要求刪除，開啟刪除確認
      *
      * @property name 要刪除的項目
      */
@@ -59,13 +59,13 @@ public sealed interface LookupManagementIntent {
 internal data object Started : LookupManagementIntent
 
 /**
- * 帳本查詢讀到主檔
+ * 主檔查詢讀到主檔
  *
- * @property result 讀到的主檔與失敗的種類
+ * @property result 讀到的主檔與讀取失敗的種類
  */
 internal data class CatalogReceived(val result: LookupCatalogReadResult) : LookupManagementIntent
 
-/** 整次讀取失敗 */
+/** 主檔查詢整次讀取失敗 */
 internal data object CatalogLoadFailed : LookupManagementIntent
 
 /** 表單的寫入完成 */

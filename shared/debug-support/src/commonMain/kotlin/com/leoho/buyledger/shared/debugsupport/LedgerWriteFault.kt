@@ -7,6 +7,7 @@ import com.leoho.buyledger.shared.coremodel.OrderSourceInfo
 import com.leoho.buyledger.shared.coremodel.PaymentMethodFlags
 import com.leoho.buyledger.shared.coremodel.PaymentMethodInfo
 import com.leoho.buyledger.shared.data.CampaignEdits
+import com.leoho.buyledger.shared.data.CampaignRemoval
 import com.leoho.buyledger.shared.data.CampaignSaveOutcome
 import com.leoho.buyledger.shared.data.FeeItemWriteOutcome
 import com.leoho.buyledger.shared.data.LookupEdits
@@ -138,7 +139,7 @@ private class FaultyCampaignEdits(
      * @param campaignId 要刪除的開團編號
      * @return 注入的失敗，或原本的結果
      */
-    override suspend fun removeCampaign(campaignId: String): PersistenceResult<String?> =
+    override suspend fun removeCampaign(campaignId: String): PersistenceResult<CampaignRemoval?> =
         fault.attempt(LedgerWriteTarget.CAMPAIGN) { delegate.removeCampaign(campaignId) }
 }
 

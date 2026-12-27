@@ -4,18 +4,14 @@ import com.leoho.buyledger.shared.capabilities.BackendAiService
 import com.leoho.buyledger.shared.coremodel.LedgerOrder
 import com.leoho.buyledger.shared.coremodel.LocalizedStandardNameCollator
 import com.leoho.buyledger.shared.coremodel.NameCollator
-import com.leoho.buyledger.shared.data.CatalogWriteResult
 import com.leoho.buyledger.shared.data.CreateDatabaseResult
 import com.leoho.buyledger.shared.data.DatabaseHandle
-import com.leoho.buyledger.shared.data.LedgerFailureKind
 import com.leoho.buyledger.shared.data.LedgerLifecycleApi
-import com.leoho.buyledger.shared.data.LedgerLookupKind
 import com.leoho.buyledger.shared.data.LedgerQueries
 import com.leoho.buyledger.shared.data.LedgerQueryResult
 import com.leoho.buyledger.shared.data.LedgerStorageLocation
 import com.leoho.buyledger.shared.data.PersistenceResult
 import com.leoho.buyledger.shared.data.QuickCheckResult
-import com.leoho.buyledger.shared.data.WriteBackPolicy
 import com.leoho.buyledger.shared.migration.OpenLedgerResult
 import com.leoho.buyledger.shared.presentation.Next
 import com.leoho.buyledger.shared.presentation.Reducer
@@ -46,8 +42,7 @@ class SharedEntryPointsTest {
     // spectra-scenario: kmp-shared-module / Calling the entry function twice
     // spectra-scenario: kmp-shared-module / Calling every accessor on iOS
     // spectra-scenario: kmp-shared-module / Two tests need different clocks
-    // spectra-scenario: primary-store-switch / A write before the write-back is attached
-    /** 驗證第二次呼叫回傳失敗結果、全域容器仍可取用而且含有 iOS 的綁定，獨立環境不影響它，接上寫回掛勾前不能寫入 */
+    /** 驗證第二次呼叫回傳失敗結果、全域容器仍可取用而且含有 iOS 的綁定，獨立環境不影響它 */
     @Test
     fun initKoin_呼叫兩次_第二次回傳已建立而且容器仍可使用() = runTest {
         // Given
@@ -58,11 +53,7 @@ class SharedEntryPointsTest {
             initKoin(makeConfiguration(), makeBindings()),
             initKoin(makeConfiguration(clockEpochMillis = 1), makeBindings()),
         )
-        val environment = makeSharedEnvironment(
-            makeConfiguration(clockEpochMillis = fixedMillis),
-            makeBindings(),
-            requiresWriteBack = false,
-        )
+        val environment = makeSharedEnvironment(makeConfiguration(clockEpochMillis = fixedMillis), makeBindings())
 
         // Then
         assertEquals(listOf(SharedStartResult.STARTED, SharedStartResult.ALREADY_STARTED), results)
@@ -70,25 +61,18 @@ class SharedEntryPointsTest {
         val appTime = appSharedEnvironment().clock().now().toEpochMilliseconds()
         assertFalse(appTime in setOf(1, fixedMillis), "App 的時鐘被其他設定改變：$appTime")
         assertIs<LocalizedStandardNameCollator>(KoinPlatform.getKoin().get<NameCollator>())
-        val write = appSharedEnvironment().lookupLedger()
-            .addItem(LedgerLookupKind.CATEGORY, "服飾", isCardless = false, isBankTransfer = false)
-        // 資料庫沒有開啟；因為還沒接上掛勾而先被擋下時才是 SAVE_FAILED
-        assertEquals(LedgerFailureKind.SAVE_FAILED, assertIs<CatalogWriteResult.Failed>(write).failure.kind)
         // App 用到的物件都在全域容器取得到；只取得物件，不會建立資料庫
         appSharedEnvironment().run {
             migrationLedger()
             ledgerReset()
             makeLegacyImportSession()
-            ledgerWriter()
             orderLedger()
             campaignLedger()
             lookupLedger()
             currencyLedger()
             ledgerInspector()
-            shadowJournal()
-            landingJournal()
-            sharedPrimaryJournal()
-            formulaReconciliation()
+            primarySwitchJournal()
+            photoStagingDirectory()
             close()
         }
     }
@@ -99,7 +83,7 @@ class SharedEntryPointsTest {
     fun makeSharedEnvironment_不同的固定時間_各自回傳自己的時間() {
         // Given
         val environments = listOf(1_000L, 2_000L).map {
-            makeSharedEnvironment(makeConfiguration(clockEpochMillis = it), makeBindings(), requiresWriteBack = false)
+            makeSharedEnvironment(makeConfiguration(clockEpochMillis = it), makeBindings())
         }
 
         // When
@@ -119,7 +103,7 @@ class SharedEntryPointsTest {
             databaseDirectory = directory,
             photosDirectory = "$directory/photos",
         )
-        val platformModule = iosPlatformModule(WriteBackPolicy.NOT_USED, makeBindings())
+        val platformModule = iosPlatformModule(makeBindings())
         val koin = makeIsolatedKoin(configuration, listOf(platformModule))
         val handle = koin.get<DatabaseHandle>()
         assertEquals(CreateDatabaseResult.Created, handle.create(koin.get<LedgerStorageLocation>()))
@@ -144,7 +128,7 @@ class SharedEntryPointsTest {
             databaseDirectory = directory,
             photosDirectory = "$directory/photos",
         )
-        val koin = makeIsolatedKoin(configuration, listOf(iosPlatformModule(WriteBackPolicy.NOT_USED, makeBindings())))
+        val koin = makeIsolatedKoin(configuration, listOf(iosPlatformModule(makeBindings())))
         val handle = koin.get<DatabaseHandle>()
         assertEquals(CreateDatabaseResult.Created, handle.create(koin.get<LedgerStorageLocation>()))
         val results = mutableListOf<LedgerQueryResult<List<LedgerOrder>>>()
@@ -173,7 +157,7 @@ class SharedEntryPointsTest {
     @Test
     fun migrationLedger_獨立環境_取得遷移用的物件() = runTest {
         // Given
-        val environment = makeSharedEnvironment(makeConfiguration(), makeBindings(), requiresWriteBack = false)
+        val environment = makeSharedEnvironment(makeConfiguration(), makeBindings())
 
         // When
         val sessions = List(2) { environment.makeLegacyImportSession() }
@@ -182,7 +166,7 @@ class SharedEntryPointsTest {
         assertEquals(OpenLedgerResult.Missing, environment.migrationLedger().open())
         assertSame(environment.migrationLedger(), environment.migrationLedger())
         assertSame(environment.ledgerReset(), environment.ledgerReset())
-        assertSame(environment.ledgerWriter(), environment.ledgerWriter())
+        assertSame(environment.primarySwitchJournal(), environment.primarySwitchJournal())
         assertNotSame(sessions.first(), sessions.last())
     }
 
@@ -191,7 +175,7 @@ class SharedEntryPointsTest {
     fun iosPlatformModule_後端AI能力_取得App傳入的實作() {
         // Given
         val capabilities = TestCapabilities()
-        val platformModule = iosPlatformModule(WriteBackPolicy.NOT_USED, makeBindings(capabilities = capabilities))
+        val platformModule = iosPlatformModule(makeBindings(capabilities = capabilities))
 
         // When
         val koin = makeIsolatedKoin(makeConfiguration(), listOf(platformModule))
@@ -207,7 +191,7 @@ class SharedEntryPointsTest {
         // Given
         val reporters = List(2) { RecordingStoreFaultReporter() }
         val environments = reporters.map {
-            makeSharedEnvironment(makeConfiguration(), makeBindings(it), requiresWriteBack = false)
+            makeSharedEnvironment(makeConfiguration(), makeBindings(it))
         }
 
         // When
@@ -225,7 +209,7 @@ class SharedEntryPointsTest {
     fun storeRuntime_兩個環境_各自只有一個() {
         // Given
         val environments = List(2) {
-            makeSharedEnvironment(makeConfiguration(), makeBindings(), requiresWriteBack = false)
+            makeSharedEnvironment(makeConfiguration(), makeBindings())
         }
 
         // When

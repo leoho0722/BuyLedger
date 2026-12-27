@@ -103,12 +103,20 @@ extension FakeMigrationService {
     /// - Parameters:
     ///   - gate: 新的關卡
     ///   - mode: 新的模式，`nil` 時不改變
-    func update(gate: MigrationStatus.LaunchGate, mode: MigrationMode? = nil) {
+    ///   - legacyData: SwiftData 的資料有沒有匯入，`nil` 時不改變
+    func update(
+        gate: MigrationStatus.LaunchGate,
+        mode: MigrationMode? = nil,
+        legacyData: LegacyDataState? = nil
+    ) {
         lockedState.withLock { state in
             let hasChangedGate = gate != state.status.gate
             state.status.gate = gate
             if let mode {
                 state.status.mode = mode
+            }
+            if let legacyData {
+                state.status.legacyData = legacyData
             }
             for continuation in state.statusContinuations {
                 continuation.yield(state.status)

@@ -29,10 +29,9 @@ struct MigrationImportSummaryTests {
                 ),
             ]
         )
-        let launch = await device.launch(device.makeAssembly())
 
         // When
-        _ = await launch.perform(.importLegacyStore)
+        let launch = await device.launch(device.makeAssembly())
 
         // Then
         #expect(
@@ -40,7 +39,7 @@ struct MigrationImportSummaryTests {
                 [
                     "outcome": "completed",
                     "durationSeconds": "0",
-                    "appVersion": "2.7.0 (1)",
+                    "appVersion": MigrationTestDevice.appVersion,
                     "records.category": "1",
                     "records.paymentMethod": "0",
                     "records.orderSource": "0",
@@ -69,10 +68,9 @@ struct MigrationImportSummaryTests {
                 MigrationTestDevice.makeOrderRecord(customerName: "Wang Xiaoming"),
             ]
         )
-        let launch = await device.launch(device.makeAssembly())
 
         // When
-        _ = await launch.perform(.importLegacyStore)
+        let launch = await device.launch(device.makeAssembly())
 
         // Then
         let values = try #require(device.summaries.first?.telemetryValues)
@@ -99,7 +97,7 @@ struct MigrationImportSummaryTests {
         let summary = MigrationImportSummary(
             result: result,
             duration: duration,
-            appVersion: "2.7.0 (1)"
+            appVersion: MigrationTestDevice.appVersion
         )
 
         // Then

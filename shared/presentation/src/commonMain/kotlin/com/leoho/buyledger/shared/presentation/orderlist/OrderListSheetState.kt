@@ -37,7 +37,7 @@ public data class OrderListCategoryGroup(
  * @property categoryGroups 依搜尋與展開狀態整理好的類別
  * @property hasUnappliedChanges 暫存內容是否和清單目前的條件不同；不同時不能直接滑掉面板
  * @property isDiscardConfirmationShown 是否詢問要不要捨棄修改
- * @property expandedKinds 使用者展開的分組
+ * @property expandedKinds 展開的分組；還沒有任何類別時為 `null`，類別到達後才依預設規則決定
  */
 @ConsistentCopyVisibility
 public data class OrderListFilterSheet internal constructor(
@@ -48,7 +48,7 @@ public data class OrderListFilterSheet internal constructor(
     val categoryGroups: List<OrderListCategoryGroup> = emptyList(),
     val hasUnappliedChanges: Boolean = false,
     val isDiscardConfirmationShown: Boolean = false,
-    internal val expandedKinds: Set<OrderListCategoryGroupKind> = emptySet(),
+    internal val expandedKinds: Set<OrderListCategoryGroupKind>? = null,
 ) {
 
     /** 暫存內容是否有任一項不是全部；面板的清除按鈕只在這時可以按 */
@@ -64,7 +64,7 @@ public data class OrderListFilterSheet internal constructor(
  * @property categoryGroups 依搜尋與展開狀態整理好的類別
  * @property hasUnappliedChanges 暫存內容是否和清單目前的類別不同；不同時不能直接滑掉選擇器
  * @property isDiscardConfirmationShown 是否詢問要不要捨棄修改
- * @property expandedKinds 使用者展開的分組
+ * @property expandedKinds 展開的分組；還沒有任何類別時為 `null`，類別到達後才依預設規則決定
  */
 @ConsistentCopyVisibility
 public data class OrderListCategoryPicker internal constructor(
@@ -73,5 +73,5 @@ public data class OrderListCategoryPicker internal constructor(
     val categoryGroups: List<OrderListCategoryGroup> = emptyList(),
     val hasUnappliedChanges: Boolean = false,
     val isDiscardConfirmationShown: Boolean = false,
-    internal val expandedKinds: Set<OrderListCategoryGroupKind> = emptySet(),
+    internal val expandedKinds: Set<OrderListCategoryGroupKind>? = null,
 )

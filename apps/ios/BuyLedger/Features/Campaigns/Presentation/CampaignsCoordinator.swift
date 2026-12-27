@@ -33,7 +33,7 @@ final class CampaignsCoordinator {
     private(set) var isShowingUnpaidOnly = false
 
     /// 建立共用 Store 的工廠
-    private let factories: AppStoreFactories
+    private let factories: CampaignsStoreFactories
 
     /// 前往其他畫面，開團自己的目的地也經過它，再回到這裡
     private let navigate: @MainActor (AppDestination) -> Void
@@ -46,7 +46,7 @@ final class CampaignsCoordinator {
     ///   - factories: 建立共用 Store 的工廠
     ///   - navigate: 前往其他畫面
     init(
-        factories: AppStoreFactories,
+        factories: CampaignsStoreFactories,
         navigate: @escaping @MainActor (AppDestination) -> Void
     ) {
         self.factories = factories

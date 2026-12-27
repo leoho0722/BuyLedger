@@ -176,7 +176,7 @@ struct OrderEditBindingsTests {
                     LedgerOrderItem(id: UUID(id), name: name, quantity: 1, unitPrice: 100)
                 }
             )
-            try await OrderEditStoreTestSupport.makeOrderService(environment).createOrder(order)
+            try await OrderEditStoreTestSupport.makeOrderAccess(environment).putOrder(order)
             let seed = OrderEditSeed.Existing(orderId: "A0001")
             let handle = await OrderEditStoreTestSupport.openForm(seed, in: environment)
             let form = try #require(handle.host.viewState.editor?.form)
@@ -207,7 +207,7 @@ struct OrderEditBindingsTests {
                     .fixture(name: "包材費", calculation: .fixedAmount, value: 30),
                 ]
             )
-            try await OrderEditStoreTestSupport.makeOrderService(environment).createOrder(order)
+            try await OrderEditStoreTestSupport.makeOrderAccess(environment).putOrder(order)
             let seed = OrderEditSeed.Existing(orderId: "A0001")
             let handle = await OrderEditStoreTestSupport.openForm(seed, in: environment)
             let bindings = try makeBindings(of: handle.host)
@@ -231,6 +231,72 @@ struct OrderEditBindingsTests {
             #expect(handle.host.viewState.editor?.flags.isDirty == true)
             #expect(handle.close().isEmpty)
         }
+    }
+
+    /// 驗證新增選項頁的名稱與付款方式分類寫入後立即讀回，沒有新增中的選項時是空值
+    ///
+    /// - Throws: 建立或關閉資料庫失敗時丟出錯誤，表單沒有內容時由 `#require` 丟出
+    @Test("新增選項頁的名稱與分類寫入後立即讀回")
+    func addOption_寫入名稱與分類_立即讀回() async throws {
+        try await SharedLedgerTestSupport.withLedger { @MainActor environment in
+            // Given
+            let seed = OrderEditSeed.New(campaignName: nil)
+            let handle = await OrderEditStoreTestSupport.openForm(seed, in: environment)
+            let bindings = try makeBindings(of: handle.host)
+            let nameBefore = bindings.addOptionName.wrappedValue
+            let flagsBefore = [
+                bindings.addOptionIsCardless.wrappedValue,
+                bindings.addOptionIsBankTransfer.wrappedValue,
+            ]
+            handle.host.send(Intent.AddOptionTapped(kind: .PAYMENT_METHOD))
+
+            // When
+            bindings.addOptionName.wrappedValue = "無卡分期"
+            bindings.addOptionIsCardless.wrappedValue = true
+            bindings.addOptionIsBankTransfer.wrappedValue = true
+
+            // Then
+            let addOption = handle.host.viewState.addOption
+            #expect(nameBefore == "")
+            #expect(flagsBefore == [false, false])
+            #expect(bindings.addOptionName.wrappedValue == "無卡分期")
+            #expect(bindings.addOptionIsCardless.wrappedValue)
+            #expect(bindings.addOptionIsBankTransfer.wrappedValue)
+            #expect(
+                addOption == OrderEditAddOption(
+                    kind: .paymentMethod,
+                    name: "無卡分期",
+                    isCardless: true,
+                    isBankTransfer: true,
+                    canSubmit: true,
+                    hasFailed: false
+                )
+            )
+            #expect(handle.close().isEmpty)
+        }
+    }
+
+    /// 驗證名稱欄的焦點綁定讀寫宿主的焦點，取消聚焦時不清掉別欄的焦點
+    @Test("名稱欄的焦點綁定讀寫宿主的焦點")
+    func isAddOptionNameFocused_寫入_只改名稱欄的焦點() {
+        // Given
+        let editor = OrderEditEditor.sample
+        let host = OrderEditStoreFactory.Handle(fixed: .makeSample(editor: editor)).host
+        let binding = OrderEditBindings(host: host, editor: editor).isAddOptionNameFocused
+
+        // When
+        binding.wrappedValue = true
+        let focused = host.focusedField
+        binding.wrappedValue = false
+        let released = host.focusedField
+        host.focusedField = .notes
+        binding.wrappedValue = false
+
+        // Then
+        #expect(focused == .newOptionName)
+        #expect(released == nil)
+        #expect(host.focusedField == .notes)
+        #expect(!binding.wrappedValue)
     }
 
     /// 驗證文字欄、已移除的項目與讀不懂的數值都不提供數字綁定，商品數量讀不懂時也不提供

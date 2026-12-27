@@ -9,7 +9,8 @@
           "isAiSummaryEnabled" : false,
           "isBiometricUnlockEnabled" : false,
           "language" : "traditionalChinese",
-          "monthlyProfitGoalTwd" : "80000"
+          "monthlyProfitGoalTwd" : "80000",
+          "telemetryConsent" : "undecided"
         },
         "stored" : null
       },
@@ -39,7 +40,8 @@
           "isAiSummaryEnabled" : true,
           "isBiometricUnlockEnabled" : true,
           "language" : "english",
-          "monthlyProfitGoalTwd" : "12345.67"
+          "monthlyProfitGoalTwd" : "12345.67",
+          "telemetryConsent" : "granted"
         },
         "stored" : null
       },
@@ -58,11 +60,12 @@
             "settings.aiSummaryModel" : "claude-opus-5-5",
             "settings.aiSummaryProvider" : "anthropic",
             "settings.defaultCurrency" : "JPY",
-            "settings.language" : "english"
+            "settings.language" : "english",
+            "settings.telemetryConsent" : "granted"
           }
         }
       },
-      "name" : "read all seven keys"
+      "name" : "read every key"
     },
     {
       "expected" : {
@@ -73,7 +76,8 @@
           "isAiSummaryEnabled" : false,
           "isBiometricUnlockEnabled" : false,
           "language" : "traditionalChinese",
-          "monthlyProfitGoalTwd" : "80000"
+          "monthlyProfitGoalTwd" : "80000",
+          "telemetryConsent" : "undecided"
         },
         "stored" : null
       },
@@ -103,7 +107,8 @@
           "isAiSummaryEnabled" : true,
           "isBiometricUnlockEnabled" : true,
           "language" : "traditionalChinese",
-          "monthlyProfitGoalTwd" : "12345.67"
+          "monthlyProfitGoalTwd" : "12345.67",
+          "telemetryConsent" : "undecided"
         },
         "stored" : null
       },
@@ -137,7 +142,8 @@
           "isAiSummaryEnabled" : false,
           "isBiometricUnlockEnabled" : false,
           "language" : "traditionalChinese",
-          "monthlyProfitGoalTwd" : "80000"
+          "monthlyProfitGoalTwd" : "80000",
+          "telemetryConsent" : "undecided"
         },
         "stored" : null
       },
@@ -167,7 +173,8 @@
           "isAiSummaryEnabled" : false,
           "isBiometricUnlockEnabled" : false,
           "language" : "traditionalChinese",
-          "monthlyProfitGoalTwd" : "80000"
+          "monthlyProfitGoalTwd" : "80000",
+          "telemetryConsent" : "undecided"
         },
         "stored" : null
       },
@@ -197,7 +204,8 @@
           "isAiSummaryEnabled" : false,
           "isBiometricUnlockEnabled" : false,
           "language" : "traditionalChinese",
-          "monthlyProfitGoalTwd" : "80000"
+          "monthlyProfitGoalTwd" : "80000",
+          "telemetryConsent" : "undecided"
         },
         "stored" : null
       },
@@ -227,7 +235,8 @@
           "isAiSummaryEnabled" : false,
           "isBiometricUnlockEnabled" : false,
           "language" : "traditionalChinese",
-          "monthlyProfitGoalTwd" : "80000"
+          "monthlyProfitGoalTwd" : "80000",
+          "telemetryConsent" : "undecided"
         },
         "stored" : null
       },
@@ -258,7 +267,8 @@
           "isAiSummaryEnabled" : false,
           "isBiometricUnlockEnabled" : false,
           "language" : "traditionalChinese",
-          "monthlyProfitGoalTwd" : "80000"
+          "monthlyProfitGoalTwd" : "80000",
+          "telemetryConsent" : "undecided"
         },
         "stored" : null
       },
@@ -289,7 +299,8 @@
           "isAiSummaryEnabled" : false,
           "isBiometricUnlockEnabled" : false,
           "language" : "traditionalChinese",
-          "monthlyProfitGoalTwd" : "80000"
+          "monthlyProfitGoalTwd" : "80000",
+          "telemetryConsent" : "undecided"
         },
         "stored" : null
       },
@@ -320,7 +331,8 @@
           "isAiSummaryEnabled" : false,
           "isBiometricUnlockEnabled" : false,
           "language" : "traditionalChinese",
-          "monthlyProfitGoalTwd" : "80000"
+          "monthlyProfitGoalTwd" : "80000",
+          "telemetryConsent" : "undecided"
         },
         "stored" : null
       },
@@ -350,7 +362,8 @@
           "isAiSummaryEnabled" : false,
           "isBiometricUnlockEnabled" : false,
           "language" : "traditionalChinese",
-          "monthlyProfitGoalTwd" : "80000"
+          "monthlyProfitGoalTwd" : "80000",
+          "telemetryConsent" : "undecided"
         },
         "stored" : null
       },
@@ -380,7 +393,8 @@
           "isAiSummaryEnabled" : false,
           "isBiometricUnlockEnabled" : false,
           "language" : "traditionalChinese",
-          "monthlyProfitGoalTwd" : "80000"
+          "monthlyProfitGoalTwd" : "80000",
+          "telemetryConsent" : "undecided"
         },
         "stored" : null
       },
@@ -411,7 +425,8 @@
           "isAiSummaryEnabled" : false,
           "isBiometricUnlockEnabled" : false,
           "language" : "traditionalChinese",
-          "monthlyProfitGoalTwd" : "80000"
+          "monthlyProfitGoalTwd" : "80000",
+          "telemetryConsent" : "undecided"
         },
         "stored" : null
       },
@@ -442,7 +457,101 @@
           "isAiSummaryEnabled" : false,
           "isBiometricUnlockEnabled" : false,
           "language" : "traditionalChinese",
-          "monthlyProfitGoalTwd" : "0"
+          "monthlyProfitGoalTwd" : "80000",
+          "telemetryConsent" : "denied"
+        },
+        "stored" : null
+      },
+      "input" : {
+        "operation" : "read",
+        "preferences" : null,
+        "stored" : {
+          "booleans" : {
+
+          },
+          "doubles" : {
+
+          },
+          "strings" : {
+            "settings.telemetryConsent" : "denied"
+          }
+        }
+      },
+      "name" : "read declined telemetry"
+    },
+    {
+      "expected" : {
+        "preferences" : {
+          "aiSummaryModel" : "claude-sonnet-5-6",
+          "aiSummaryProviderId" : "anthropic",
+          "defaultCurrencyCode" : "TWD",
+          "isAiSummaryEnabled" : false,
+          "isBiometricUnlockEnabled" : false,
+          "language" : "traditionalChinese",
+          "monthlyProfitGoalTwd" : "80000",
+          "telemetryConsent" : "undecided"
+        },
+        "stored" : null
+      },
+      "input" : {
+        "operation" : "read",
+        "preferences" : null,
+        "stored" : {
+          "booleans" : {
+
+          },
+          "doubles" : {
+
+          },
+          "strings" : {
+            "settings.telemetryConsent" : "undecided"
+          }
+        }
+      },
+      "name" : "read undecided telemetry"
+    },
+    {
+      "expected" : {
+        "preferences" : {
+          "aiSummaryModel" : "claude-sonnet-5-6",
+          "aiSummaryProviderId" : "anthropic",
+          "defaultCurrencyCode" : "TWD",
+          "isAiSummaryEnabled" : false,
+          "isBiometricUnlockEnabled" : false,
+          "language" : "traditionalChinese",
+          "monthlyProfitGoalTwd" : "80000",
+          "telemetryConsent" : "undecided"
+        },
+        "stored" : null
+      },
+      "input" : {
+        "operation" : "read",
+        "preferences" : null,
+        "stored" : {
+          "booleans" : {
+
+          },
+          "doubles" : {
+
+          },
+          "strings" : {
+            "settings.telemetryConsent" : "maybe"
+          }
+        }
+      },
+      "name" : "read unknown telemetry choice"
+    },
+    {
+      "expected" : {
+        "preferences" : {
+          "aiSummaryModel" : "claude-sonnet-5-6",
+          "aiSummaryProviderId" : "anthropic",
+          "defaultCurrencyCode" : "TWD",
+          "isAiSummaryEnabled" : false,
+          "isBiometricUnlockEnabled" : false,
+          "language" : "traditionalChinese",
+          "monthlyProfitGoalTwd" : "0",
+          "telemetryConsent" : "undecided"
         },
         "stored" : null
       },
@@ -472,7 +581,8 @@
           "isAiSummaryEnabled" : false,
           "isBiometricUnlockEnabled" : false,
           "language" : "traditionalChinese",
-          "monthlyProfitGoalTwd" : "12345.67"
+          "monthlyProfitGoalTwd" : "12345.67",
+          "telemetryConsent" : "undecided"
         },
         "stored" : null
       },
@@ -502,7 +612,8 @@
           "isAiSummaryEnabled" : false,
           "isBiometricUnlockEnabled" : false,
           "language" : "traditionalChinese",
-          "monthlyProfitGoalTwd" : "120000"
+          "monthlyProfitGoalTwd" : "120000",
+          "telemetryConsent" : "undecided"
         },
         "stored" : null
       },
@@ -532,7 +643,8 @@
           "isAiSummaryEnabled" : false,
           "isBiometricUnlockEnabled" : false,
           "language" : "traditionalChinese",
-          "monthlyProfitGoalTwd" : "10000000"
+          "monthlyProfitGoalTwd" : "10000000",
+          "telemetryConsent" : "undecided"
         },
         "stored" : null
       },
@@ -562,7 +674,8 @@
           "isAiSummaryEnabled" : false,
           "isBiometricUnlockEnabled" : false,
           "language" : "traditionalChinese",
-          "monthlyProfitGoalTwd" : "-500"
+          "monthlyProfitGoalTwd" : "-500",
+          "telemetryConsent" : "undecided"
         },
         "stored" : null
       },
@@ -592,7 +705,8 @@
           "isAiSummaryEnabled" : false,
           "isBiometricUnlockEnabled" : false,
           "language" : "traditionalChinese",
-          "monthlyProfitGoalTwd" : "12345.67"
+          "monthlyProfitGoalTwd" : "12345.67",
+          "telemetryConsent" : "undecided"
         },
         "stored" : null
       },
@@ -622,7 +736,8 @@
           "isAiSummaryEnabled" : false,
           "isBiometricUnlockEnabled" : false,
           "language" : "traditionalChinese",
-          "monthlyProfitGoalTwd" : "1.0049999999999997952"
+          "monthlyProfitGoalTwd" : "1.0049999999999997952",
+          "telemetryConsent" : "undecided"
         },
         "stored" : null
       },
@@ -652,7 +767,8 @@
           "isAiSummaryEnabled" : false,
           "isBiometricUnlockEnabled" : false,
           "language" : "traditionalChinese",
-          "monthlyProfitGoalTwd" : "33.32999999999999488"
+          "monthlyProfitGoalTwd" : "33.32999999999999488",
+          "telemetryConsent" : "undecided"
         },
         "stored" : null
       },
@@ -682,7 +798,8 @@
           "isAiSummaryEnabled" : false,
           "isBiometricUnlockEnabled" : false,
           "language" : "traditionalChinese",
-          "monthlyProfitGoalTwd" : "1234567.8899999997952"
+          "monthlyProfitGoalTwd" : "1234567.8899999997952",
+          "telemetryConsent" : "undecided"
         },
         "stored" : null
       },
@@ -712,7 +829,8 @@
           "isAiSummaryEnabled" : false,
           "isBiometricUnlockEnabled" : false,
           "language" : "traditionalChinese",
-          "monthlyProfitGoalTwd" : "9999999.990000001024"
+          "monthlyProfitGoalTwd" : "9999999.990000001024",
+          "telemetryConsent" : "undecided"
         },
         "stored" : null
       },
@@ -742,7 +860,8 @@
           "isAiSummaryEnabled" : false,
           "isBiometricUnlockEnabled" : false,
           "language" : "traditionalChinese",
-          "monthlyProfitGoalTwd" : "NaN"
+          "monthlyProfitGoalTwd" : "NaN",
+          "telemetryConsent" : "undecided"
         },
         "stored" : null
       },
@@ -772,7 +891,8 @@
           "isAiSummaryEnabled" : false,
           "isBiometricUnlockEnabled" : false,
           "language" : "traditionalChinese",
-          "monthlyProfitGoalTwd" : "10000000000000004096000000000000000000000"
+          "monthlyProfitGoalTwd" : "10000000000000004096000000000000000000000",
+          "telemetryConsent" : "undecided"
         },
         "stored" : null
       },
@@ -802,7 +922,8 @@
           "isAiSummaryEnabled" : false,
           "isBiometricUnlockEnabled" : false,
           "language" : "traditionalChinese",
-          "monthlyProfitGoalTwd" : "80000"
+          "monthlyProfitGoalTwd" : "80000",
+          "telemetryConsent" : "undecided"
         },
         "stored" : {
           "booleans" : {
@@ -816,7 +937,8 @@
             "settings.aiSummaryModel" : "",
             "settings.aiSummaryProvider" : "anthropic",
             "settings.defaultCurrency" : "TWD",
-            "settings.language" : "traditionalChinese"
+            "settings.language" : "traditionalChinese",
+            "settings.telemetryConsent" : "undecided"
           }
         }
       },
@@ -829,7 +951,8 @@
           "isAiSummaryEnabled" : false,
           "isBiometricUnlockEnabled" : false,
           "language" : "traditionalChinese",
-          "monthlyProfitGoalTwd" : "80000"
+          "monthlyProfitGoalTwd" : "80000",
+          "telemetryConsent" : "undecided"
         },
         "stored" : {
           "booleans" : {
@@ -854,7 +977,8 @@
           "isAiSummaryEnabled" : true,
           "isBiometricUnlockEnabled" : true,
           "language" : "english",
-          "monthlyProfitGoalTwd" : "12345.67"
+          "monthlyProfitGoalTwd" : "12345.67",
+          "telemetryConsent" : "granted"
         },
         "stored" : {
           "booleans" : {
@@ -868,7 +992,8 @@
             "settings.aiSummaryModel" : "claude-opus-5-5",
             "settings.aiSummaryProvider" : "anthropic",
             "settings.defaultCurrency" : "JPY",
-            "settings.language" : "english"
+            "settings.language" : "english",
+            "settings.telemetryConsent" : "granted"
           }
         }
       },
@@ -881,7 +1006,8 @@
           "isAiSummaryEnabled" : true,
           "isBiometricUnlockEnabled" : true,
           "language" : "english",
-          "monthlyProfitGoalTwd" : "12345.67"
+          "monthlyProfitGoalTwd" : "12345.67",
+          "telemetryConsent" : "granted"
         },
         "stored" : {
           "booleans" : {
@@ -906,7 +1032,8 @@
           "isAiSummaryEnabled" : false,
           "isBiometricUnlockEnabled" : false,
           "language" : "traditionalChinese",
-          "monthlyProfitGoalTwd" : "80000"
+          "monthlyProfitGoalTwd" : "80000",
+          "telemetryConsent" : "undecided"
         },
         "stored" : {
           "booleans" : {
@@ -920,7 +1047,8 @@
             "settings.aiSummaryModel" : "custom-model",
             "settings.aiSummaryProvider" : "anthropic",
             "settings.defaultCurrency" : "TWD",
-            "settings.language" : "traditionalChinese"
+            "settings.language" : "traditionalChinese",
+            "settings.telemetryConsent" : "undecided"
           }
         }
       },
@@ -933,7 +1061,8 @@
           "isAiSummaryEnabled" : false,
           "isBiometricUnlockEnabled" : false,
           "language" : "traditionalChinese",
-          "monthlyProfitGoalTwd" : "80000"
+          "monthlyProfitGoalTwd" : "80000",
+          "telemetryConsent" : "undecided"
         },
         "stored" : {
           "booleans" : {
@@ -958,7 +1087,8 @@
           "isAiSummaryEnabled" : false,
           "isBiometricUnlockEnabled" : false,
           "language" : "traditionalChinese",
-          "monthlyProfitGoalTwd" : "0"
+          "monthlyProfitGoalTwd" : "0",
+          "telemetryConsent" : "undecided"
         },
         "stored" : {
           "booleans" : {
@@ -972,7 +1102,8 @@
             "settings.aiSummaryModel" : "",
             "settings.aiSummaryProvider" : "anthropic",
             "settings.defaultCurrency" : "TWD",
-            "settings.language" : "traditionalChinese"
+            "settings.language" : "traditionalChinese",
+            "settings.telemetryConsent" : "undecided"
           }
         }
       },
@@ -985,7 +1116,8 @@
           "isAiSummaryEnabled" : false,
           "isBiometricUnlockEnabled" : false,
           "language" : "traditionalChinese",
-          "monthlyProfitGoalTwd" : "0"
+          "monthlyProfitGoalTwd" : "0",
+          "telemetryConsent" : "undecided"
         },
         "stored" : {
           "booleans" : {
@@ -1010,7 +1142,8 @@
           "isAiSummaryEnabled" : false,
           "isBiometricUnlockEnabled" : false,
           "language" : "traditionalChinese",
-          "monthlyProfitGoalTwd" : "12345.67"
+          "monthlyProfitGoalTwd" : "12345.67",
+          "telemetryConsent" : "undecided"
         },
         "stored" : {
           "booleans" : {
@@ -1024,7 +1157,8 @@
             "settings.aiSummaryModel" : "",
             "settings.aiSummaryProvider" : "anthropic",
             "settings.defaultCurrency" : "TWD",
-            "settings.language" : "traditionalChinese"
+            "settings.language" : "traditionalChinese",
+            "settings.telemetryConsent" : "undecided"
           }
         }
       },
@@ -1037,7 +1171,8 @@
           "isAiSummaryEnabled" : false,
           "isBiometricUnlockEnabled" : false,
           "language" : "traditionalChinese",
-          "monthlyProfitGoalTwd" : "12345.67"
+          "monthlyProfitGoalTwd" : "12345.67",
+          "telemetryConsent" : "undecided"
         },
         "stored" : {
           "booleans" : {
@@ -1062,7 +1197,8 @@
           "isAiSummaryEnabled" : false,
           "isBiometricUnlockEnabled" : false,
           "language" : "traditionalChinese",
-          "monthlyProfitGoalTwd" : "10000000"
+          "monthlyProfitGoalTwd" : "10000000",
+          "telemetryConsent" : "undecided"
         },
         "stored" : {
           "booleans" : {
@@ -1076,7 +1212,8 @@
             "settings.aiSummaryModel" : "",
             "settings.aiSummaryProvider" : "anthropic",
             "settings.defaultCurrency" : "TWD",
-            "settings.language" : "traditionalChinese"
+            "settings.language" : "traditionalChinese",
+            "settings.telemetryConsent" : "undecided"
           }
         }
       },
@@ -1089,7 +1226,8 @@
           "isAiSummaryEnabled" : false,
           "isBiometricUnlockEnabled" : false,
           "language" : "traditionalChinese",
-          "monthlyProfitGoalTwd" : "10000000"
+          "monthlyProfitGoalTwd" : "10000000",
+          "telemetryConsent" : "undecided"
         },
         "stored" : {
           "booleans" : {
@@ -1114,7 +1252,8 @@
           "isAiSummaryEnabled" : false,
           "isBiometricUnlockEnabled" : false,
           "language" : "traditionalChinese",
-          "monthlyProfitGoalTwd" : "-500"
+          "monthlyProfitGoalTwd" : "-500",
+          "telemetryConsent" : "undecided"
         },
         "stored" : {
           "booleans" : {
@@ -1128,7 +1267,8 @@
             "settings.aiSummaryModel" : "",
             "settings.aiSummaryProvider" : "anthropic",
             "settings.defaultCurrency" : "TWD",
-            "settings.language" : "traditionalChinese"
+            "settings.language" : "traditionalChinese",
+            "settings.telemetryConsent" : "undecided"
           }
         }
       },
@@ -1141,7 +1281,8 @@
           "isAiSummaryEnabled" : false,
           "isBiometricUnlockEnabled" : false,
           "language" : "traditionalChinese",
-          "monthlyProfitGoalTwd" : "-500"
+          "monthlyProfitGoalTwd" : "-500",
+          "telemetryConsent" : "undecided"
         },
         "stored" : {
           "booleans" : {
@@ -1166,7 +1307,8 @@
           "isAiSummaryEnabled" : false,
           "isBiometricUnlockEnabled" : false,
           "language" : "traditionalChinese",
-          "monthlyProfitGoalTwd" : "0.07"
+          "monthlyProfitGoalTwd" : "0.07",
+          "telemetryConsent" : "undecided"
         },
         "stored" : {
           "booleans" : {
@@ -1180,7 +1322,8 @@
             "settings.aiSummaryModel" : "",
             "settings.aiSummaryProvider" : "anthropic",
             "settings.defaultCurrency" : "TWD",
-            "settings.language" : "traditionalChinese"
+            "settings.language" : "traditionalChinese",
+            "settings.telemetryConsent" : "undecided"
           }
         }
       },
@@ -1193,7 +1336,8 @@
           "isAiSummaryEnabled" : false,
           "isBiometricUnlockEnabled" : false,
           "language" : "traditionalChinese",
-          "monthlyProfitGoalTwd" : "0.07"
+          "monthlyProfitGoalTwd" : "0.07",
+          "telemetryConsent" : "undecided"
         },
         "stored" : {
           "booleans" : {
@@ -1218,7 +1362,8 @@
           "isAiSummaryEnabled" : false,
           "isBiometricUnlockEnabled" : false,
           "language" : "traditionalChinese",
-          "monthlyProfitGoalTwd" : "1.005"
+          "monthlyProfitGoalTwd" : "1.005",
+          "telemetryConsent" : "undecided"
         },
         "stored" : {
           "booleans" : {
@@ -1232,7 +1377,8 @@
             "settings.aiSummaryModel" : "",
             "settings.aiSummaryProvider" : "anthropic",
             "settings.defaultCurrency" : "TWD",
-            "settings.language" : "traditionalChinese"
+            "settings.language" : "traditionalChinese",
+            "settings.telemetryConsent" : "undecided"
           }
         }
       },
@@ -1245,7 +1391,8 @@
           "isAiSummaryEnabled" : false,
           "isBiometricUnlockEnabled" : false,
           "language" : "traditionalChinese",
-          "monthlyProfitGoalTwd" : "1.005"
+          "monthlyProfitGoalTwd" : "1.005",
+          "telemetryConsent" : "undecided"
         },
         "stored" : {
           "booleans" : {
@@ -1270,7 +1417,8 @@
           "isAiSummaryEnabled" : false,
           "isBiometricUnlockEnabled" : false,
           "language" : "traditionalChinese",
-          "monthlyProfitGoalTwd" : "1234567.8900000002048"
+          "monthlyProfitGoalTwd" : "1234567.8900000002048",
+          "telemetryConsent" : "undecided"
         },
         "stored" : {
           "booleans" : {
@@ -1284,7 +1432,8 @@
             "settings.aiSummaryModel" : "",
             "settings.aiSummaryProvider" : "anthropic",
             "settings.defaultCurrency" : "TWD",
-            "settings.language" : "traditionalChinese"
+            "settings.language" : "traditionalChinese",
+            "settings.telemetryConsent" : "undecided"
           }
         }
       },
@@ -1297,7 +1446,8 @@
           "isAiSummaryEnabled" : false,
           "isBiometricUnlockEnabled" : false,
           "language" : "traditionalChinese",
-          "monthlyProfitGoalTwd" : "1234567.89"
+          "monthlyProfitGoalTwd" : "1234567.89",
+          "telemetryConsent" : "undecided"
         },
         "stored" : {
           "booleans" : {
@@ -1322,7 +1472,8 @@
           "isAiSummaryEnabled" : false,
           "isBiometricUnlockEnabled" : false,
           "language" : "traditionalChinese",
-          "monthlyProfitGoalTwd" : "12345678901234567.168"
+          "monthlyProfitGoalTwd" : "12345678901234567.168",
+          "telemetryConsent" : "undecided"
         },
         "stored" : {
           "booleans" : {
@@ -1336,7 +1487,8 @@
             "settings.aiSummaryModel" : "",
             "settings.aiSummaryProvider" : "anthropic",
             "settings.defaultCurrency" : "TWD",
-            "settings.language" : "traditionalChinese"
+            "settings.language" : "traditionalChinese",
+            "settings.telemetryConsent" : "undecided"
           }
         }
       },
@@ -1349,7 +1501,8 @@
           "isAiSummaryEnabled" : false,
           "isBiometricUnlockEnabled" : false,
           "language" : "traditionalChinese",
-          "monthlyProfitGoalTwd" : "12345678901234567.89"
+          "monthlyProfitGoalTwd" : "12345678901234567.89",
+          "telemetryConsent" : "undecided"
         },
         "stored" : {
           "booleans" : {
@@ -1374,7 +1527,8 @@
           "isAiSummaryEnabled" : false,
           "isBiometricUnlockEnabled" : false,
           "language" : "traditionalChinese",
-          "monthlyProfitGoalTwd" : "NaN"
+          "monthlyProfitGoalTwd" : "NaN",
+          "telemetryConsent" : "undecided"
         },
         "stored" : {
           "booleans" : {
@@ -1388,7 +1542,8 @@
             "settings.aiSummaryModel" : "",
             "settings.aiSummaryProvider" : "anthropic",
             "settings.defaultCurrency" : "TWD",
-            "settings.language" : "traditionalChinese"
+            "settings.language" : "traditionalChinese",
+            "settings.telemetryConsent" : "undecided"
           }
         }
       },
@@ -1401,7 +1556,8 @@
           "isAiSummaryEnabled" : false,
           "isBiometricUnlockEnabled" : false,
           "language" : "traditionalChinese",
-          "monthlyProfitGoalTwd" : "NaN"
+          "monthlyProfitGoalTwd" : "NaN",
+          "telemetryConsent" : "undecided"
         },
         "stored" : {
           "booleans" : {

@@ -62,7 +62,8 @@ struct SettingsViewStateTests {
                 isAiSummaryEnabled: true,
                 aiSummaryProviderId: "anthropic",
                 aiSummaryModel: "claude-haiku-5-5",
-                isBiometricUnlockEnabled: true
+                isBiometricUnlockEnabled: true,
+                telemetryConsent: .GRANTED
             ),
             availableCurrencyCodes: ["AUD", "TWD", "USD"],
             biometryKind: .FACE,
@@ -71,7 +72,13 @@ struct SettingsViewStateTests {
             showsMigrationStatusEntry: false,
             aiModelMenu: menu,
             isAiModelMenuLoading: false,
-            allowsCustomAiModel: true
+            allowsCustomAiModel: true,
+            aiKeySource: .OWN,
+            aiKeyEditor: SharedPresentation.settings.AiKeyEditor(
+                isConfirmingClear: true,
+                operation: nil,
+                failure: nil
+            )
         )
 
         // When
@@ -82,6 +89,7 @@ struct SettingsViewStateTests {
             viewState == SettingsViewState(
                 language: .english,
                 isAISummaryEnabled: true,
+                aiSummaryProviderName: "Anthropic",
                 aiModel: SettingsViewState.AIModel(
                     id: "claude-haiku-5-5",
                     name: "Claude Haiku 5.5"
@@ -91,16 +99,89 @@ struct SettingsViewStateTests {
                     SettingsViewState.AIModel(id: "claude-haiku-5-5", name: "Claude Haiku 5.5"),
                 ]),
                 allowsCustomAIModel: true,
+                aiKeySource: .own,
+                aiKeyEditor: SettingsViewState.AIKeyEditor(
+                    providerName: "Anthropic",
+                    hasOwnKey: true,
+                    isConfirmingClear: true,
+                    isWriting: false,
+                    problem: nil
+                ),
                 defaultCurrency: .usd,
                 availableCurrencies: [CurrencyCode(rawValue: "AUD"), .twd, .usd],
                 monthlyProfitGoalTWD: .literal("12345.67"),
                 isBiometricUnlockEnabled: true,
+                isTelemetryAllowed: true,
                 biometryType: .faceID,
                 alert: nil,
                 appVersion: "1.7.0 (312)",
                 showsMigrationStatusEntry: false
             )
         )
+    }
+
+    // spectra-scenario: telemetry-transparency / The setting names the recipient before it is turned on
+    /// 驗證從未開啟 AI 總結時開關是關閉的，下方的說明以兩種語言寫明供應商、傳出的欄位與不含的內容
+    ///
+    /// - Parameters:
+    ///   - language: 顯示的語言
+    ///   - sent: 說明要列出的供應商與欄位
+    ///   - excluded: 說明要列為不含的內容
+    @Test(
+        "開啟 AI 總結之前就寫明傳給誰、傳出什麼",
+        arguments: [
+            (
+                .traditionalChinese,
+                ["Anthropic", "類別", "品名", "數量", "單價", "幣別"],
+                "不含客戶姓名、備註和照片"
+            ),
+            (
+                .english,
+                ["Anthropic", "category", "product name", "quantity", "unit price", "currency"],
+                "customer names, notes, and photos are not included"
+            ),
+        ] as [(AppLanguage, [String], String)]
+    )
+    func aiSummaryDisclosure_從未開啟_寫明供應商與欄位(
+        language: AppLanguage,
+        sent: [String],
+        excluded: String
+    ) {
+        // Given
+        let viewState = SettingsViewState(makeState(), reader: .failingOnUnreadable)
+
+        // When
+        let message = language.resolve(viewState.aiSummaryDisclosure)
+
+        // Then
+        #expect(!viewState.isAISummaryEnabled)
+        #expect(sent.filter { !message.contains($0) } == [])
+        #expect(message.contains(excluded))
+    }
+
+    /// 驗證只有同意時收集紀錄的開關是開的，還沒選擇和不同意都是關的
+    ///
+    /// - Parameters:
+    ///   - consent: 保存的選擇
+    ///   - expected: 預期開關是否開啟
+    @Test(
+        "只有同意時收集紀錄的開關是開的",
+        arguments: [
+            (.undecided, false), (.granted, true), (.denied, false),
+        ] as [(TelemetryConsent, Bool)]
+    )
+    func init_各種收集紀錄的選擇_只有同意時開啟(
+        consent: TelemetryConsent,
+        expected: Bool
+    ) {
+        // Given
+        let state = makeState(telemetryConsent: consent.shared)
+
+        // When
+        let viewState = SettingsViewState(state, reader: .failingOnUnreadable)
+
+        // Then
+        #expect(viewState.isTelemetryAllowed == expected)
     }
 
     // spectra-scenario: ai-order-summary / The menu has never been received
@@ -218,13 +299,86 @@ struct SettingsViewStateTests {
         )
     }
 
-    /// 驗證兩種說明呈現時都算正在呈現，讓其他提示等它關閉
-    @Test("出現無法啟用的說明時算正在呈現")
-    func isPresentingModal_各種說明_只有沒有時為否() {
+    // spectra-scenario: api-key-handling / The saved value is never shown
+    /// 驗證金鑰的來源只對映成使用誰的金鑰，還沒讀完時沒有來源
+    @Test("金鑰的來源對映成對應的文字")
+    func init_金鑰的來源_對映成對應文字() {
+        // Given
+        let states = [
+            makeState(aiKeySource: nil),
+            makeState(aiKeySource: .OWN),
+            makeState(aiKeySource: .PROVIDED),
+        ]
+
+        // When
+        let sources = states.map {
+            SettingsViewState($0, reader: .failingOnUnreadable).aiKeySource
+        }
+
+        // Then
+        #expect(sources == [nil, .own, .provided])
+        #expect(
+            sources.map { $0?.title.key } == [
+                nil,
+                "settings.preference.label.ownAiKey",
+                "settings.preference.label.providedAiKey",
+            ]
+        )
+    }
+
+    /// 驗證儲存與清除的每種失敗各對映成一段說明，寫入進行中時沒有說明
+    ///
+    /// - Parameter scenario: 沒有完成的動作、原因與預期的說明
+    @Test("自填金鑰的每種失敗各有對應的說明", arguments: KeyProblemScenario.allCases)
+    func init_自填金鑰的失敗_對映成對應說明(scenario: KeyProblemScenario) {
+        // Given
+        let failed = makeState(
+            aiKeySource: .PROVIDED,
+            aiKeyEditor: SharedPresentation.settings.AiKeyEditor(
+                isConfirmingClear: false,
+                operation: nil,
+                failure: SharedPresentation.settings.AiKeyFailure(
+                    operation: scenario.operation,
+                    reason: scenario.reason
+                )
+            )
+        )
+        let writing = makeState(
+            aiKeySource: .PROVIDED,
+            aiKeyEditor: SharedPresentation.settings.AiKeyEditor(
+                isConfirmingClear: false,
+                operation: scenario.operation,
+                failure: nil
+            )
+        )
+
+        // When
+        let failedEditor = SettingsViewState(failed, reader: .failingOnUnreadable).aiKeyEditor
+        let writingEditor = SettingsViewState(writing, reader: .failingOnUnreadable).aiKeyEditor
+
+        // Then
+        #expect(failedEditor?.problem == scenario.expectedProblem)
+        #expect(failedEditor?.problem?.message.key == scenario.expectedMessageKey)
+        #expect(failedEditor?.isWriting == false)
+        #expect(failedEditor?.hasOwnKey == false)
+        #expect(writingEditor?.isWriting == true)
+        #expect(writingEditor?.problem == nil)
+    }
+
+    /// 驗證兩種說明與自填金鑰的 sheet 呈現時都算正在呈現，讓其他提示等它關閉
+    @Test("出現無法啟用的說明或自填金鑰的 sheet 時算正在呈現")
+    func isPresentingModal_各種呈現_只有沒有時為否() {
         // Given
         let states = [
             makeState(alert: .AUTHENTICATION_FAILED),
             makeState(alert: .DEVICE_UNSUPPORTED),
+            makeState(
+                aiKeyEditor: SharedPresentation.settings.AiKeyEditor(
+                    isConfirmingClear: false,
+                    operation: nil,
+                    failure: nil
+                )
+            ),
             makeState(alert: nil),
         ]
 
@@ -234,7 +388,7 @@ struct SettingsViewStateTests {
         }
 
         // Then
-        #expect(results == [true, true, false])
+        #expect(results == [true, true, true, false])
     }
 
     /// 驗證月度目標格式錯誤時沒有金額而不是 0，並記一筆只有欄位名稱的紀錄
@@ -274,6 +428,27 @@ struct SettingsViewStateTests {
         let previous = SettingsViewState.sample
         var viewState = previous
         viewState.monthlyProfitGoalTWD = nil
+
+        // When
+        let field = viewState.resolvedFocus(from: previous, current: .monthlyGoal)
+
+        // Then
+        #expect(field == nil)
+    }
+
+    /// 驗證開啟自填金鑰的 sheet 時收起月度目標欄的鍵盤
+    @Test("開啟自填金鑰的 sheet 時取消聚焦")
+    func resolvedFocus_開啟自填金鑰的sheet_取消聚焦() {
+        // Given
+        let previous = SettingsViewState.sample
+        var viewState = previous
+        viewState.aiKeyEditor = SettingsViewState.AIKeyEditor(
+            providerName: "Anthropic",
+            hasOwnKey: false,
+            isConfirmingClear: false,
+            isWriting: false,
+            problem: nil
+        )
 
         // When
         let field = viewState.resolvedFocus(from: previous, current: .monthlyGoal)
@@ -374,6 +549,81 @@ private extension SettingsViewStateTests.BiometryScenario {
     }
 }
 
+extension SettingsViewStateTests {
+
+    /// 自填金鑰沒有完成的動作、原因與預期的說明
+    enum KeyProblemScenario: CaseIterable {
+
+        /// 沒有存成功
+        case saveFailed
+
+        /// 不能使用鑰匙圈，沒有存成功
+        case saveUnavailable
+
+        /// 沒有清除
+        case clearFailed
+
+        /// 不能使用鑰匙圈，沒有清除
+        case clearUnavailable
+
+        /// 沒有完成的動作
+        var operation: SharedPresentation.settings.AiKeyOperation {
+            switch self {
+            case .saveFailed, .saveUnavailable:
+                .SAVE
+
+            case .clearFailed, .clearUnavailable:
+                .CLEAR
+            }
+        }
+
+        /// 失敗的原因
+        var reason: SharedCapabilities.CredentialStorageFailure {
+            switch self {
+            case .saveFailed, .clearFailed:
+                .FAILED
+
+            case .saveUnavailable, .clearUnavailable:
+                .UNAVAILABLE
+            }
+        }
+
+        /// 預期的說明
+        var expectedProblem: SettingsViewState.AIKeyProblem {
+            switch self {
+            case .saveFailed:
+                .saveFailed
+
+            case .saveUnavailable:
+                .saveUnavailable
+
+            case .clearFailed:
+                .clearFailed
+
+            case .clearUnavailable:
+                .clearUnavailable
+            }
+        }
+
+        /// 預期說明的本地化鍵
+        var expectedMessageKey: String {
+            switch self {
+            case .saveFailed:
+                "settings.preference.message.aiKeySaveFailed"
+
+            case .saveUnavailable:
+                "settings.preference.message.aiKeySaveUnavailable"
+
+            case .clearFailed:
+                "settings.preference.message.aiKeyClearFailed"
+
+            case .clearUnavailable:
+                "settings.preference.message.aiKeyClearUnavailable"
+            }
+        }
+    }
+}
+
 // MARK: - Private Method
 
 private extension SettingsViewStateTests {
@@ -385,12 +635,18 @@ private extension SettingsViewStateTests {
     ///   - biometryKind: 裝置支援的辨識類型
     ///   - alert: 無法啟用 App 鎖定的說明
     ///   - isAiModelMenuLoading: 是否正在取得 AI 模型選單
+    ///   - aiKeySource: 使用誰的金鑰
+    ///   - aiKeyEditor: 自填金鑰的輸入畫面
+    ///   - telemetryConsent: 是否同意收集紀錄
     /// - Returns: 還沒有收到選單的設定頁狀態
     func makeState(
         monthlyProfitGoalTwd: String = "80000",
         biometryKind: SharedCapabilities.BiometryKind = .UNAVAILABLE,
         alert: SharedPresentation.settings.SettingsAlert? = nil,
-        isAiModelMenuLoading: Bool = false
+        isAiModelMenuLoading: Bool = false,
+        aiKeySource: SharedPresentation.settings.AiKeySource? = nil,
+        aiKeyEditor: SharedPresentation.settings.AiKeyEditor? = nil,
+        telemetryConsent: SharedCapabilities.TelemetryConsent = .UNDECIDED
     ) -> SharedPresentation.settings.SettingsState {
         SharedPresentation.settings.SettingsState(
             preferences: SharedCapabilities.Preferences(
@@ -400,7 +656,8 @@ private extension SettingsViewStateTests {
                 isAiSummaryEnabled: false,
                 aiSummaryProviderId: "anthropic",
                 aiSummaryModel: nil,
-                isBiometricUnlockEnabled: false
+                isBiometricUnlockEnabled: false,
+                telemetryConsent: telemetryConsent
             ),
             availableCurrencyCodes: ["TWD"],
             biometryKind: biometryKind,
@@ -409,7 +666,9 @@ private extension SettingsViewStateTests {
             showsMigrationStatusEntry: true,
             aiModelMenu: nil,
             isAiModelMenuLoading: isAiModelMenuLoading,
-            allowsCustomAiModel: false
+            allowsCustomAiModel: false,
+            aiKeySource: aiKeySource,
+            aiKeyEditor: aiKeyEditor
         )
     }
 }

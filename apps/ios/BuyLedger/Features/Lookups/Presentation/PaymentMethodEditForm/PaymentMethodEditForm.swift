@@ -34,6 +34,9 @@ struct PaymentMethodEditForm: Equatable, Sendable {
     /// 是否正在確認捨棄輸入
     let isDiscardConfirmationPresented: Bool
 
+    /// 等待確認的更正要重新計算的訂單筆數；沒有等待確認時為 `nil`
+    let correctionOrderCount: Int?
+
     /// 沒有存成功的原因；沒有時為 `nil`
     let problem: LookupFormProblem?
 }
@@ -54,6 +57,7 @@ extension PaymentMethodEditForm {
             isSaving: form.isSaving,
             hasUnsavedChanges: form.hasUnsavedChanges,
             isDiscardConfirmationPresented: form.isDiscardConfirmationPresented,
+            correctionOrderCount: form.correction.map { Int($0.affectedOrderCount) },
             problem: form.problem.map { LookupFormProblem($0) }
         )
     }
@@ -85,6 +89,7 @@ extension PaymentMethodEditForm {
     ///   - isSaving: 是否正在存檔
     ///   - hasUnsavedChanges: 是否有還沒儲存的輸入
     ///   - isDiscardConfirmationPresented: 是否正在確認捨棄輸入
+    ///   - correctionOrderCount: 等待確認的更正要重新計算的訂單筆數
     ///   - problem: 沒有存成功的原因
     /// - Returns: 固定內容
     static func makeSample(
@@ -95,6 +100,7 @@ extension PaymentMethodEditForm {
         isSaving: Bool = false,
         hasUnsavedChanges: Bool = false,
         isDiscardConfirmationPresented: Bool = false,
+        correctionOrderCount: Int? = nil,
         problem: LookupFormProblem? = nil
     ) -> PaymentMethodEditForm {
         PaymentMethodEditForm(
@@ -105,6 +111,7 @@ extension PaymentMethodEditForm {
             isSaving: isSaving,
             hasUnsavedChanges: hasUnsavedChanges,
             isDiscardConfirmationPresented: isDiscardConfirmationPresented,
+            correctionOrderCount: correctionOrderCount,
             problem: problem
         )
     }

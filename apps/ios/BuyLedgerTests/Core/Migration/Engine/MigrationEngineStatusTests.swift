@@ -21,7 +21,7 @@ struct MigrationEngineStatusTests {
         var starts = probe.starts.makeAsyncIterator()
 
         // When
-        engine.send(.importLegacyStore)
+        engine.send(.cleanUpAfterLaunch)
         _ = await starts.next()
 
         // Then
@@ -36,15 +36,15 @@ struct MigrationEngineStatusTests {
     func status_工作完成_是最後一次更新的狀態() async {
         // Given
         let probe = MigrationEngineProbe()
-        let engine = probe.makeEngine(reporting: .importing, finalMode: .imported)
+        let engine = probe.makeEngine(reporting: .importing, finalMode: .sharedPrimary)
         await probe.open()
 
         // When
-        engine.send(.importLegacyStore)
+        engine.send(.cleanUpAfterLaunch)
         await engine.waitUntilIdle()
 
         // Then
-        #expect(engine.status.mode == .imported)
+        #expect(engine.status.mode == .sharedPrimary)
         #expect(engine.isIdle)
     }
 
@@ -53,20 +53,20 @@ struct MigrationEngineStatusTests {
     func statuses_兩位訂閱者_各自依序收到每次改變() async {
         // Given
         let probe = MigrationEngineProbe()
-        let engine = probe.makeEngine(reporting: .importing, finalMode: .imported)
+        let engine = probe.makeEngine(reporting: .importing, finalMode: .sharedPrimary)
         await probe.open()
         let first = engine.statuses()
         let second = engine.statuses()
 
         // When
-        engine.send(.importLegacyStore)
+        engine.send(.cleanUpAfterLaunch)
         await engine.waitUntilIdle()
 
         // Then
         let firstModes = await collectModes(from: first, count: 3)
         let secondModes = await collectModes(from: second, count: 3)
-        #expect(firstModes == [.notImported, .importing, .imported])
-        #expect(secondModes == [.notImported, .importing, .imported])
+        #expect(firstModes == [.notImported, .importing, .sharedPrimary])
+        #expect(secondModes == [.notImported, .importing, .sharedPrimary])
     }
 
     /// 驗證更新後的狀態與目前相同時不重複送出
@@ -74,17 +74,17 @@ struct MigrationEngineStatusTests {
     func statuses_狀態沒有改變_不重複送出() async {
         // Given
         let probe = MigrationEngineProbe()
-        let engine = probe.makeEngine(reporting: .notImported, finalMode: .imported)
+        let engine = probe.makeEngine(reporting: .notImported, finalMode: .sharedPrimary)
         await probe.open()
         let stream = engine.statuses()
 
         // When
-        engine.send(.importLegacyStore)
+        engine.send(.cleanUpAfterLaunch)
         await engine.waitUntilIdle()
 
         // Then
         let modes = await collectModes(from: stream, count: 2)
-        #expect(modes == [.notImported, .imported])
+        #expect(modes == [.notImported, .sharedPrimary])
     }
 
     /// 驗證工作執行中才訂閱時，先收到當下的狀態
@@ -94,7 +94,7 @@ struct MigrationEngineStatusTests {
         let probe = MigrationEngineProbe()
         let engine = probe.makeEngine(reporting: .importing, finalMode: .notImported)
         var starts = probe.starts.makeAsyncIterator()
-        engine.send(.importLegacyStore)
+        engine.send(.cleanUpAfterLaunch)
         _ = await starts.next()
 
         // When
@@ -107,7 +107,6 @@ struct MigrationEngineStatusTests {
         #expect(modes == [.importing, .notImported])
     }
 
-    // spectra-scenario: shadow-dual-write / The app is closed after every use
     /// 驗證主內容可以出現時關卡的串流就結束，不等正在執行的工作結束
     @Test(.timeLimit(.hangLimit))
     func launchGates_工作還在執行_主內容可以出現就結束() async {
@@ -165,12 +164,12 @@ struct MigrationEngineStatusTests {
     @Test(.timeLimit(.hangLimit))
     func launchGates_先阻擋再放行_收到每次改變() async {
         // Given
-        let block = LaunchBlock(reason: .stateFileUnavailable)
+        let block = LaunchBlock(reason: .stateFileUnwritable)
         let engine = MigrationEngine { request, update in
             update { $0.gate = request == .prepareLedger ? .blocked(block) : .preparing }
             if request != .prepareLedger {
                 update { status in
-                    status.mode = .imported
+                    status.mode = .sharedPrimary
                     status.gate = .ready
                 }
             }

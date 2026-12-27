@@ -13,6 +13,7 @@ import Testing
 /// `PersistenceError` 的單元測試，涵蓋來源錯誤資訊的保留
 struct PersistenceErrorTests {
 
+    // spectra-scenario: persistence-error-contract / The original failure survives the boundary
     /// 驗證 `mapFetch` 把讀取失敗的錯誤包成 `.fetchFailed`，且保留來源錯誤的網域、代碼與說明
     ///
     /// - Throws: 錯誤不是 `.fetchFailed` 時由 `#require` 丟出測試斷言錯誤
@@ -51,6 +52,7 @@ struct PersistenceErrorTests {
         #expect(actualBridgedError.localizedDescription == sourceError.localizedDescription)
     }
 
+    // spectra-scenario: persistence-error-contract / The original failure survives the boundary
     /// 驗證 `mapSave` 把寫入失敗的錯誤包成 `.saveFailed`，且保留來源錯誤的網域、代碼與說明
     ///
     /// - Throws: 錯誤不是 `.saveFailed` 時由 `#require` 丟出測試斷言錯誤

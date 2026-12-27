@@ -5,6 +5,8 @@ package com.leoho.buyledger.shared.presentation.session
 import com.leoho.buyledger.shared.capabilities.BiometryKind
 import com.leoho.buyledger.shared.capabilities.LaunchReadiness
 import com.leoho.buyledger.shared.capabilities.LegacyDataState
+import com.leoho.buyledger.shared.capabilities.PreferredLanguage
+import com.leoho.buyledger.shared.capabilities.TelemetryConsent
 import com.leoho.buyledger.shared.presentation.StoreFaultKind
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -37,8 +39,11 @@ class AppSessionLaunchTest {
                 isLocked = false,
                 isAuthenticating = false,
                 hasFailedAuthentication = false,
+                isScreenLockMissing = false,
                 biometryKind = BiometryKind.FACE,
             ),
+            language = PreferredLanguage.TRADITIONAL_CHINESE,
+            telemetryConsent = TelemetryConsent.UNDECIDED,
             legacyData = null,
             lateFailureCount = 0,
         )

@@ -39,19 +39,21 @@ struct FeeItemManagementViewStateTests {
     func init_有費用項目與刪除確認_欄位逐一對映() {
         // Given
         let state = makeState(
-            items: [
-                SharedPresentation.lookups.feeitems.FeeItemRow(
-                    name: "包材費",
-                    calculation: .FIXED_AMOUNT,
-                    defaultValue: "30"
-                ),
-                SharedPresentation.lookups.feeitems.FeeItemRow(
-                    name: "平台手續費",
-                    calculation: .RATE,
-                    defaultValue: "0.05"
-                ),
-            ],
-            hasLoadFailed: true,
+            content: SharedContent.Loaded(
+                items: [
+                    SharedPresentation.lookups.feeitems.FeeItemRow(
+                        name: "包材費",
+                        calculation: .FIXED_AMOUNT,
+                        defaultValue: "30"
+                    ),
+                    SharedPresentation.lookups.feeitems.FeeItemRow(
+                        name: "平台手續費",
+                        calculation: .RATE,
+                        defaultValue: "0.05"
+                    ),
+                ],
+                isRefreshFailed: true
+            ),
             deletionCandidate: "包材費"
         )
 
@@ -86,22 +88,24 @@ struct FeeItemManagementViewStateTests {
     // spectra-scenario: lookup-management / Items have not been read yet
     /// 驗證載入中與第一次讀取失敗時還沒讀到主檔，和讀到空的主檔不同；之後的失敗保留讀過的項目
     @Test("還沒讀到、讀取失敗與讀到空的主檔各自分開")
-    func init_各種讀取結果_決定項目與讀取結果() {
+    func init_各種清單內容_決定項目與讀取結果() {
         // Given
         let item = SharedPresentation.lookups.feeitems.FeeItemRow(
             name: "包材費",
             calculation: .FIXED_AMOUNT,
             defaultValue: "30"
         )
-        let states = [
-            makeState(hasLoaded: false),
-            makeState(hasLoaded: false, hasLoadFailed: true),
-            makeState(items: [item], hasLoadFailed: true),
-            makeState(),
+        let contents: [any SharedContent] = [
+            SharedContent.Loading.shared,
+            SharedContent.Failed.shared,
+            SharedContent.Loaded(items: [item], isRefreshFailed: true),
+            SharedContent.Loaded(items: [], isRefreshFailed: false),
         ]
 
         // When
-        let viewStates = states.map { FeeItemManagementViewState($0, reader: reader) }
+        let viewStates = contents.map {
+            FeeItemManagementViewState(makeState(content: $0), reader: reader)
+        }
 
         // Then
         #expect(viewStates.map(\.itemNames) == [[], [], ["包材費"], []])
@@ -113,13 +117,14 @@ struct FeeItemManagementViewStateTests {
     @Test("預設值格式錯誤時沒有數值，紀錄只寫欄位名稱")
     func init_預設值格式錯誤_沒有數值並只記欄位名稱() {
         // Given
-        let state = makeState(items: [
-            SharedPresentation.lookups.feeitems.FeeItemRow(
-                name: "包材費",
-                calculation: .FIXED_AMOUNT,
-                defaultValue: "1,5"
-            ),
-        ])
+        let item = SharedPresentation.lookups.feeitems.FeeItemRow(
+            name: "包材費",
+            calculation: .FIXED_AMOUNT,
+            defaultValue: "1,5"
+        )
+        let state = makeState(
+            content: SharedContent.Loaded(items: [item], isRefreshFailed: false)
+        )
 
         // When
         let viewState = FeeItemManagementViewState(state, reader: reader)
@@ -136,7 +141,7 @@ struct FeeItemManagementViewStateTests {
         // Given
         let states = [
             makeState(notice: .DELETE_FAILED),
-            makeState(notice: .CANNOT_OPEN),
+            makeState(notice: .OPEN_FAILED),
             makeState(notice: .REMOVED_ELSEWHERE),
             makeState(notice: nil),
         ]
@@ -145,7 +150,7 @@ struct FeeItemManagementViewStateTests {
         let notices = states.map { FeeItemManagementViewState($0, reader: reader).notice }
 
         // Then
-        #expect(notices == [.deleteFailed, .cannotOpen, .removedElsewhere, nil])
+        #expect(notices == [.deleteFailed, .openFailed, .removedElsewhere, nil])
         #expect(
             notices.map { $0.map { AppLanguage.traditionalChinese.resolve($0.message) } } == [
                 "刪除失敗，請稍後再試。",
@@ -331,6 +336,12 @@ extension FeeItemManagementViewStateTests {
     }
 }
 
+private extension FeeItemManagementViewStateTests {
+
+    /// 共用模組的清單內容
+    typealias SharedContent = SharedPresentation.lookups.feeitems.FeeItemManagementContent
+}
+
 // MARK: - Private Method
 
 private extension FeeItemManagementViewStateTests {
@@ -338,23 +349,17 @@ private extension FeeItemManagementViewStateTests {
     /// 建立共用模組的狀態，沒有指定的欄位和讀到空的主檔時相同
     ///
     /// - Parameters:
-    ///   - items: 清單的列
-    ///   - hasLoaded: 是否讀到過主檔
-    ///   - hasLoadFailed: 最近一次讀取是否失敗
+    ///   - content: 清單內容，沒有指定時是讀到空的主檔
     ///   - deletionCandidate: 正在確認刪除的名稱
     ///   - notice: 要告知的失敗
     /// - Returns: 共用模組的狀態
     func makeState(
-        items: [SharedPresentation.lookups.feeitems.FeeItemRow] = [],
-        hasLoaded: Bool = true,
-        hasLoadFailed: Bool = false,
+        content: (any SharedContent)? = nil,
         deletionCandidate: String? = nil,
-        notice: SharedPresentation.lookups.feeitems.FeeItemNotice? = nil
+        notice: SharedPresentation.lookups.LookupNotice? = nil
     ) -> SharedPresentation.lookups.feeitems.FeeItemManagementState {
         SharedPresentation.lookups.feeitems.FeeItemManagementState(
-            items: items,
-            hasLoaded: hasLoaded,
-            hasLoadFailed: hasLoadFailed,
+            content: content ?? SharedContent.Loaded(items: [], isRefreshFailed: false),
             form: nil,
             deletionCandidate: deletionCandidate,
             notice: notice

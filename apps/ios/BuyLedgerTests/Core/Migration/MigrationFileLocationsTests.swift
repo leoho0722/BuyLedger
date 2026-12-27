@@ -36,4 +36,19 @@ struct MigrationFileLocationsTests {
             ]
         )
     }
+
+    /// 驗證讀不到根目錄時分得出來，不當成沒有移開過
+    @Test
+    func movedAsideDirectoryNames_根目錄不存在_回傳沒有結果() {
+        // Given
+        let locations = MigrationFileLocations(
+            rootDirectory: URL.temporaryDirectory.appending(path: UUID().uuidString)
+        )
+
+        // When
+        let names = locations.movedAsideDirectoryNames()
+
+        // Then
+        #expect(names == nil)
+    }
 }

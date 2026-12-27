@@ -8,6 +8,10 @@ package com.leoho.buyledger.shared.capabilities
  */
 public data class AiSummaryProviderOption(val id: String, val defaultModel: String) {
 
+    /** 使用者自填的金鑰在安全儲存裡的帳號名稱；發佈後不可改，否則找不到已經存過的金鑰 */
+    public val credentialAccount: String
+        get() = id
+
     /** 供應商目錄 */
     public companion object {
 

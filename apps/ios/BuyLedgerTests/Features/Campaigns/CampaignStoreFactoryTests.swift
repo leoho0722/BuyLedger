@@ -26,7 +26,7 @@ struct CampaignStoreFactoryTests {
     func make_空的共用資料庫_讀完後沒有開團() async throws {
         try await SharedLedgerTestSupport.withLedger { @MainActor environment in
             // Given
-            let factory = CampaignStoreFactory(environment: environment)
+            let factory = CampaignStoreFactory.live(environment: environment)
 
             // When
             let handle = factory.make()
@@ -47,9 +47,9 @@ struct CampaignStoreFactoryTests {
     func send_新增與點選與編輯_依序交出目的地() async throws {
         try await SharedLedgerTestSupport.withLedger { @MainActor environment in
             // Given
-            let service = SharedCampaignTestAccess(environment: environment).service
-            try await service.saveCampaign(.fixture(id: "C1", name: "四月韓國團"))
-            let handle = CampaignStoreFactory(environment: environment).make()
+            let access = SharedCampaignTestAccess(environment: environment)
+            try await access.putCampaign(.fixture(id: "C1", name: "四月韓國團"))
+            let handle = CampaignStoreFactory.live(environment: environment).make()
             await handle.host.waitUntil { $0.content != .loading }
             var outputs: [CampaignListViewOutput] = []
 
@@ -80,9 +80,9 @@ struct CampaignStoreFactoryTests {
     func send_確認刪除_移除開團並交出名稱() async throws {
         try await SharedLedgerTestSupport.withLedger { @MainActor environment in
             // Given
-            let service = SharedCampaignTestAccess(environment: environment).service
-            try await service.saveCampaign(.fixture(id: "C1", name: "四月韓國團"))
-            let handle = CampaignStoreFactory(environment: environment).make()
+            let access = SharedCampaignTestAccess(environment: environment)
+            try await access.putCampaign(.fixture(id: "C1", name: "四月韓國團"))
+            let handle = CampaignStoreFactory.live(environment: environment).make()
             await handle.host.waitUntil { $0.content != .loading }
 
             // When
@@ -93,7 +93,7 @@ struct CampaignStoreFactoryTests {
             await handle.host.waitUntil { $0.content == .empty }
 
             // Then
-            let campaigns = try await service.fetchCampaigns()
+            let campaigns = try await access.fetchCampaigns()
             #expect(confirmation == .listDeletion(campaignName: "四月韓國團"))
             #expect(outputs == [.campaignDeleted(name: "四月韓國團")])
             #expect(handle.host.viewState.confirmation == nil)
@@ -109,7 +109,7 @@ struct CampaignStoreFactoryTests {
     func send_事件沒有移除的要求_顯示通知後可以關閉() async throws {
         try await SharedLedgerTestSupport.withLedger { @MainActor environment in
             // Given
-            let handle = CampaignStoreFactory(environment: environment).make()
+            let handle = CampaignStoreFactory.live(environment: environment).make()
             let request = CampaignReminderRequest.removalFailed(campaignID: "C1")
 
             // When

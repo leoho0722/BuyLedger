@@ -58,6 +58,7 @@ struct AppSessionViewStateTests {
             isLocked: true,
             isAuthenticating: true,
             hasFailedAuthentication: true,
+            isScreenLockMissing: false,
             biometryKind: .FINGERPRINT
         )
         let block = LaunchBlock(reason: .sharedUnavailable(.fileMissing))
@@ -85,6 +86,135 @@ struct AppSessionViewStateTests {
         #expect(blocked.phase == .blocked(LaunchBlockViewState(block: block)))
     }
 
+    // spectra-scenario: app-lock / Protection stays on without a device screen lock
+    /// 驗證裝置沒有設定密碼時鎖定畫面帶著原因；阻擋畫面只有上一次的動作沒有通過驗證才帶
+    ///
+    /// - Parameter hasFailedUnlock: 上一次選的動作是否沒有通過驗證
+    @Test("裝置沒有設定密碼時帶著原因", arguments: [true, false])
+    func init_裝置沒有設定密碼_帶著原因(hasFailedUnlock: Bool) {
+        // Given
+        let lock = SharedPresentation.session.AppLockState(
+            isEnabled: true,
+            isLocked: true,
+            isAuthenticating: false,
+            hasFailedAuthentication: true,
+            isScreenLockMissing: true,
+            biometryKind: .UNAVAILABLE
+        )
+        let block = LaunchBlock(reason: .sharedUnavailable(.fileMissing))
+        let prompt = makePrompt(LaunchExplanation(block: block), hasFailedUnlock: hasFailedUnlock)
+
+        // When
+        let viewState = AppSessionViewState(makeState(phase: prompt, lock: lock), reader: reader)
+
+        // Then
+        #expect(
+            viewState.lock == AppLockViewState(
+                biometryKind: .unavailable,
+                hasFailedAuthentication: true,
+                isScreenLockMissing: true
+            )
+        )
+        #expect(
+            viewState.phase == .blocked(
+                LaunchBlockViewState(
+                    block: block,
+                    hasFailedUnlock: hasFailedUnlock,
+                    isScreenLockMissing: hasFailedUnlock
+                )
+            )
+        )
+    }
+
+    // spectra-scenario: telemetry-transparency / The app lock comes before the question
+    /// 驗證還沒選擇時請使用者選擇，選過就不再詢問，鎖定時先解鎖；三種選擇都對映成 App 的型別
+    ///
+    /// - Parameters:
+    ///   - consent: 共用模組的選擇
+    ///   - isLocked: 是否鎖住
+    @Test(
+        "只有還沒選擇而且沒有鎖住時才詢問",
+        arguments: [TelemetryConsent.undecided, .granted, .denied], [true, false]
+    )
+    func init_各種收集紀錄的選擇_還沒選擇而且解鎖後才詢問(consent: TelemetryConsent, isLocked: Bool) {
+        // Given
+        let lock = SharedPresentation.session.AppLockState(
+            isEnabled: isLocked,
+            isLocked: isLocked,
+            isAuthenticating: false,
+            hasFailedAuthentication: false,
+            isScreenLockMissing: false,
+            biometryKind: .FACE
+        )
+        let state = makeState(
+            phase: LaunchPhase.DataAvailable.shared,
+            lock: lock,
+            telemetryConsent: consent.shared
+        )
+
+        // When
+        let viewState = AppSessionViewState(state, reader: reader)
+
+        // Then
+        #expect(viewState.telemetryConsent == consent)
+        #expect(viewState.needsTelemetryConsent == (consent == .undecided && !isLocked))
+        #expect(viewState.showsLockScreen == isLocked)
+    }
+
+    // spectra-scenario: primary-store-switch / The app lock comes first
+    /// 驗證復原畫面會顯示資料截止的日期，鎖定時由鎖定畫面蓋住，解鎖後才看得到
+    ///
+    /// - Parameter isLocked: 是否鎖住
+    @Test("復原畫面在鎖定時由鎖定畫面蓋住", arguments: [true, false])
+    func init_復原畫面_鎖定時由鎖定畫面蓋住(isLocked: Bool) {
+        // Given
+        let lock = SharedPresentation.session.AppLockState(
+            isEnabled: true,
+            isLocked: isLocked,
+            isAuthenticating: false,
+            hasFailedAuthentication: false,
+            isScreenLockMissing: false,
+            biometryKind: .FACE
+        )
+        let explanation = LaunchExplanation(
+            block: LaunchBlock(
+                reason: .legacyStoreRetired,
+                legacyStore: .retired(
+                    dataThrough: EpochMilliseconds(1_803_924_000_000),
+                    isStored: true
+                )
+            )
+        )
+
+        // When
+        let viewState = AppSessionViewState(
+            makeState(phase: makePrompt(explanation), lock: lock),
+            reader: reader
+        )
+
+        // Then
+        #expect(viewState.showsLockScreen == isLocked)
+    }
+
+    /// 驗證介面語言照共用模組的狀態，資料可以使用之前的畫面也一樣
+    ///
+    /// - Parameter language: 使用者選用的語言
+    @Test("介面語言照共用模組的狀態", arguments: [AppLanguage.traditionalChinese, .english])
+    func init_選用的語言_照共用模組的狀態(language: AppLanguage) {
+        // Given
+        let state = makeState(
+            phase: LaunchPhase.Preparing(isUpdatingData: false),
+            language: language.sharedLanguage
+        )
+
+        // When
+        let viewState = AppSessionViewState(state, reader: reader)
+
+        // Then
+        #expect(viewState.language == language)
+        #expect(!viewState.isDataAvailable)
+    }
+
     /// 驗證裝置支援的生物辨識種類逐一對映
     ///
     /// - Parameter example: 共用模組的種類與預期的種類
@@ -96,6 +226,7 @@ struct AppSessionViewStateTests {
             isLocked: true,
             isAuthenticating: false,
             hasFailedAuthentication: false,
+            isScreenLockMissing: false,
             biometryKind: example.sharedKind
         )
 
@@ -138,11 +269,11 @@ struct AppSessionViewStateTests {
         #expect(viewState.lateFailureCount == 3)
     }
 
-    /// 驗證要由使用者決定時，依說明、詢問中的事與正在執行的處置，選擇阻擋畫面或失敗畫面
+    /// 驗證要由使用者決定時，SwiftData 打不開才使用失敗畫面，其他原因從詢問到執行都停在阻擋畫面
     ///
     /// - Parameter example: 共用模組的處置畫面與預期的畫面
     @Test(
-        "處置畫面依說明、詢問中的事與正在執行的處置選擇阻擋或失敗畫面",
+        "SwiftData 打不開時使用失敗畫面，其他原因停在阻擋畫面",
         arguments: PromptExample.allCases
     )
     func init_要由使用者決定_選擇阻擋或失敗畫面(example: PromptExample) {
@@ -167,7 +298,8 @@ struct AppSessionViewStateTests {
                 resolutions: [],
                 explanation: "不是說明",
                 hasFailedResolution: false,
-                offersMigrationStatus: false
+                offersMigrationStatus: false,
+                hidesContentWhileLocked: false
             ),
             confirmation: nil,
             hasFailedUnlock: false,
@@ -179,11 +311,8 @@ struct AppSessionViewStateTests {
         let viewState = AppSessionViewState(makeState(phase: phase), reader: reader)
 
         // Then
-        #expect(
-            viewState.phase == .blocked(
-                LaunchBlockViewState(block: LaunchBlock(reason: .stateFileUnavailable))
-            )
-        )
+        let expectedBlock = LaunchBlock(reason: .stateFileUnreadable(canRebuildFromLedger: false))
+        #expect(viewState.phase == .blocked(LaunchBlockViewState(block: expectedBlock)))
         #expect(faults.events == ["啟動的欄位讀不懂：explanation"])
     }
 }
@@ -342,8 +471,8 @@ extension AppSessionViewStateTests {
         /// 共用模組表示上次選的事沒有做完
         case failedResolution
 
-        /// 正在詢問要不要以舊資料繼續
-        case confirmingContinue
+        /// 正在詢問要不要移開共用資料庫
+        case confirmingMoveAside
 
         /// 開著資料遷移狀態頁
         case migrationStatus
@@ -366,7 +495,7 @@ extension AppSessionViewStateTests {
         /// 交給共用模組保管的說明
         var explanation: LaunchExplanation {
             switch self {
-            case .blocked, .failedResolution, .confirmingContinue:
+            case .blocked, .failedResolution, .confirmingMoveAside:
                 LaunchExplanation(block: LaunchBlock(reason: .sharedUnavailable(.fileMissing)))
 
             case .migrationStatus:
@@ -392,8 +521,8 @@ extension AppSessionViewStateTests {
         /// 正在詢問的處置代碼，沒有在詢問時為 `nil`
         var confirmationCode: String? {
             switch self {
-            case .confirmingContinue:
-                "continueWithLegacyStore"
+            case .confirmingMoveAside:
+                "moveSharedLedgerAside"
 
             case .confirmingRecovery, .confirmingRetriedRecovery:
                 "recoverLegacyStore"
@@ -425,11 +554,11 @@ extension AppSessionViewStateTests {
                     )
                 )
 
-            case .confirmingContinue:
+            case .confirmingMoveAside:
                 .blocked(
                     LaunchBlockViewState(
                         block: LaunchBlock(reason: .sharedUnavailable(.fileMissing)),
-                        confirmation: .continueWithLegacyStore
+                        confirmation: .moveSharedLedgerAside
                     )
                 )
 
@@ -442,18 +571,26 @@ extension AppSessionViewStateTests {
                 )
 
             case .confirmingRecovery:
-                .storeUnavailable(PersistenceFailureViewState(isConfirmingRecovery: true))
-
-            case .recovering, .legacyStoreUnavailable:
-                .storeUnavailable(PersistenceFailureViewState())
-
-            case .failedRecovery:
-                .storeUnavailable(
-                    PersistenceFailureViewState(
-                        recoveryFailureReason: "disk is full",
-                        returnsToBlockOnCancel: true
+                .blocked(
+                    LaunchBlockViewState(
+                        block: Self.unavailableBlock,
+                        confirmation: .recoverLegacyStore
                     )
                 )
+
+            case .recovering:
+                .blocked(LaunchBlockViewState(block: Self.unavailableBlock))
+
+            case .failedRecovery:
+                .blocked(
+                    LaunchBlockViewState(
+                        block: Self.unavailableBlock,
+                        recoveryFailureReason: "disk is full"
+                    )
+                )
+
+            case .legacyStoreUnavailable:
+                .storeUnavailable(PersistenceFailureViewState())
 
             case .confirmingRetriedRecovery:
                 .storeUnavailable(
@@ -468,7 +605,7 @@ extension AppSessionViewStateTests {
         /// 預期是否正在呈現確認視窗或狀態頁
         var isPresentingModal: Bool {
             switch self {
-            case .confirmingContinue, .migrationStatus, .confirmingRecovery,
+            case .confirmingMoveAside, .migrationStatus, .confirmingRecovery,
                  .confirmingRetriedRecovery:
                 true
 
@@ -478,10 +615,10 @@ extension AppSessionViewStateTests {
             }
         }
 
-        /// 兩個資料庫都打不開的阻擋畫面
+        /// 匯入前備份不了 SwiftData，可以選擇復原它的阻擋畫面
         private static let unavailableBlock = LaunchBlock(
-            reason: .sharedUnavailable(.damaged),
-            isLegacyStoreAvailable: false
+            reason: .switchAborted(.backupFailed),
+            legacyStore: .pending(orderCount: nil)
         )
     }
 }
@@ -495,12 +632,16 @@ private extension AppSessionViewStateTests {
     /// - Parameters:
     ///   - phase: 啟動階段
     ///   - lock: 鎖定狀態，預設沒有啟用 App 鎖定
+    ///   - language: 使用者選用的語言，預設是正體中文
+    ///   - telemetryConsent: 是否同意收集紀錄，預設是已經選了不同意
     ///   - legacyData: 舊資料的狀態
     ///   - lateFailureCount: 畫面關閉後才失敗的寫入總數
     /// - Returns: 共用模組的 App 狀態
     func makeState(
         phase: any LaunchPhase,
         lock: SharedPresentation.session.AppLockState? = nil,
+        language: SharedCapabilities.PreferredLanguage = .TRADITIONAL_CHINESE,
+        telemetryConsent: SharedCapabilities.TelemetryConsent = .DENIED,
         legacyData: SharedCapabilities.LegacyDataState? = nil,
         lateFailureCount: Int64 = 0
     ) -> SharedPresentation.session.AppSessionState {
@@ -511,8 +652,11 @@ private extension AppSessionViewStateTests {
                 isLocked: false,
                 isAuthenticating: false,
                 hasFailedAuthentication: false,
+                isScreenLockMissing: false,
                 biometryKind: .FACE
             ),
+            language: language,
+            telemetryConsent: telemetryConsent,
             legacyData: legacyData,
             lateFailureCount: lateFailureCount
         )
@@ -520,18 +664,24 @@ private extension AppSessionViewStateTests {
 
     /// 建立沒有在詢問的處置畫面
     ///
-    /// - Parameter explanation: 交給共用模組保管的說明
+    /// - Parameters:
+    ///   - explanation: 交給共用模組保管的說明
+    ///   - hasFailedUnlock: 上一次選的動作是否沒有通過驗證
     /// - Returns: 共用模組的處置畫面
-    func makePrompt(_ explanation: LaunchExplanation) -> LaunchPhase.NeedsResolution {
+    func makePrompt(
+        _ explanation: LaunchExplanation,
+        hasFailedUnlock: Bool = false
+    ) -> LaunchPhase.NeedsResolution {
         LaunchPhase.NeedsResolution(
             details: SharedCapabilities.LaunchReadiness.NeedsResolution(
                 resolutions: [],
                 explanation: explanation.text,
                 hasFailedResolution: false,
-                offersMigrationStatus: false
+                offersMigrationStatus: false,
+                hidesContentWhileLocked: explanation.hidesContentWhileLocked
             ),
             confirmation: nil,
-            hasFailedUnlock: false,
+            hasFailedUnlock: hasFailedUnlock,
             resolvingCode: nil,
             isMigrationStatusPresented: false
         )
@@ -547,7 +697,8 @@ private extension AppSessionViewStateTests {
                 resolutions: [],
                 explanation: example.explanation.text,
                 hasFailedResolution: example == .failedResolution,
-                offersMigrationStatus: example == .migrationStatus
+                offersMigrationStatus: example == .migrationStatus,
+                hidesContentWhileLocked: false
             ),
             confirmation: example.confirmationCode.map {
                 SharedCapabilities.LaunchResolutionOption(

@@ -40,7 +40,7 @@ struct LookupManagementView: View {
         } onDelete: {
             send(LookupManagementIntent.DeleteTapped(name: $0))
         } onEdit: {
-            send(LookupManagementIntent.RenameTapped(name: $0))
+            send(LookupManagementIntent.EditTapped(name: $0))
         }
         .onAppear {
             // Store 建立時就開始讀取並隨更多堆疊保留，再次出現時只有上次讀取失敗才要重讀

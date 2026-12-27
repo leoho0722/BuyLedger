@@ -26,7 +26,7 @@ final class MoreCoordinator {
     private(set) var migrationStatus: MigrationStatusModel?
 
     /// 建立共用 Store 的工廠
-    private let factories: AppStoreFactories
+    private let factories: MoreStoreFactories
 
     /// 設定頁顯示的 App 版本
     private let appVersion: String
@@ -40,9 +40,6 @@ final class MoreCoordinator {
     /// 前往更多分頁以外的畫面
     private let navigate: @MainActor (AppDestination) -> Void
 
-    /// 使用者在設定頁改了偏好
-    private let preferencesChanged: @MainActor (SettingsSnapshot) -> Void
-
     // MARK: - Init
 
     /// 建立沒有開啟任何工具的 Coordinator
@@ -53,21 +50,18 @@ final class MoreCoordinator {
     ///   - legacyData: 取得裝置上舊資料的狀態
     ///   - makeMigrationStatusModel: 建立資料遷移狀態頁的模型
     ///   - navigate: 前往更多分頁以外的畫面
-    ///   - preferencesChanged: 使用者在設定頁改了偏好
     init(
-        factories: AppStoreFactories,
+        factories: MoreStoreFactories,
         appVersion: String,
         legacyData: @escaping @MainActor () -> LegacyDataState,
         makeMigrationStatusModel: @escaping @MainActor () -> MigrationStatusModel,
-        navigate: @escaping @MainActor (AppDestination) -> Void,
-        preferencesChanged: @escaping @MainActor (SettingsSnapshot) -> Void
+        navigate: @escaping @MainActor (AppDestination) -> Void
     ) {
         self.factories = factories
         self.appVersion = appVersion
         self.legacyData = legacyData
         self.makeMigrationStatusModel = makeMigrationStatusModel
         self.navigate = navigate
-        self.preferencesChanged = preferencesChanged
     }
 }
 
@@ -453,9 +447,6 @@ extension MoreCoordinator: SharedStoreOwner {
                 return
             }
             navigate(destination)
-
-        case .settings(.preferencesChanged(let snapshot)):
-            preferencesChanged(snapshot)
         }
     }
 }

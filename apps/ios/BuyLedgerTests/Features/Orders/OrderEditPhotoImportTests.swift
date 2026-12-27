@@ -29,9 +29,9 @@ struct OrderEditPhotoImportTests {
     func importedIntent_匯入後儲存_照片存進訂單() async throws {
         try await SharedLedgerTestSupport.withLedger { @MainActor environment in
             // Given
-            let service = OrderEditStoreTestSupport.makeOrderService(environment)
+            let access = OrderEditStoreTestSupport.makeOrderAccess(environment)
             let contents = ["第一張", "第二張", "第三張"].map { Data($0.utf8) }
-            try await service.createOrder(
+            try await access.putOrder(
                 OrderEditStoreTestSupport.makeOrder(photos: [contents[0]])
             )
             let staged = try zip(["B", "C"], contents.dropFirst()).map { id, content in
@@ -44,10 +44,7 @@ struct OrderEditPhotoImportTests {
             let seed = OrderEditSeed.Existing(orderId: "A0001")
             let handle = await OrderEditStoreTestSupport.openForm(seed, in: environment)
             let loader = OrderPhotoLoader.live(
-                photosDirectory: OrderEditStoreTestSupport.photosDirectory(of: environment),
-                requestPhotoRepair: { orderID in
-                    Issue.record("不應該要求補回 \(orderID) 的照片")
-                }
+                photosDirectory: OrderEditStoreTestSupport.photosDirectory(of: environment)
             )
 
             // When
@@ -61,12 +58,15 @@ struct OrderEditPhotoImportTests {
             let outputs = await handle.host.waitForOutputs()
 
             // Then
-            let savedContents = try await service.fetchOrderPhotos("A0001")
+            let savedContents = try await access.fetchOrderPhotos("A0001")
             let leftoverPaths = staged.map(\.path).filter {
                 FileManager.default.fileExists(atPath: $0)
             }
             #expect(gallery?.photos.map(\.id) == [contents[0].sha256, "B", "C"])
-            #expect(gallery?.photos.map(\.reference.orderID) == ["A0001", nil, nil])
+            #expect(
+                gallery?.photos.map(\.reference.path)
+                    == [contents[0].sha256] + staged.map(\.path)
+            )
             #expect(gallery?.remainingCount == 2)
             #expect(gallery?.failedImportCount == 1)
             #expect(displayedContents == contents)
@@ -84,8 +84,8 @@ struct OrderEditPhotoImportTests {
     func photoImportStarted_匯入途中_完成後才能儲存() async throws {
         try await SharedLedgerTestSupport.withLedger { @MainActor environment in
             // Given
-            let service = OrderEditStoreTestSupport.makeOrderService(environment)
-            try await service.createOrder(OrderEditStoreTestSupport.makeOrder())
+            let access = OrderEditStoreTestSupport.makeOrderAccess(environment)
+            try await access.putOrder(OrderEditStoreTestSupport.makeOrder())
             let seed = OrderEditSeed.Existing(orderId: "A0001")
             let handle = await OrderEditStoreTestSupport.openForm(seed, in: environment)
             let canSaveBeforeImport = handle.host.viewState.canSave
@@ -188,9 +188,9 @@ struct OrderEditPhotoImportTests {
     func saveTapped_照片檔不見_移除照片後可以儲存() async throws {
         try await SharedLedgerTestSupport.withLedger { @MainActor environment in
             // Given
-            let service = OrderEditStoreTestSupport.makeOrderService(environment)
+            let access = OrderEditStoreTestSupport.makeOrderAccess(environment)
             let contents = ["第一張", "第二張"].map { Data($0.utf8) }
-            try await service.createOrder(OrderEditStoreTestSupport.makeOrder(photos: contents))
+            try await access.putOrder(OrderEditStoreTestSupport.makeOrder(photos: contents))
             let seed = OrderEditSeed.Existing(orderId: "A0001")
             let handle = await OrderEditStoreTestSupport.openForm(seed, in: environment)
             try FileManager.default.removeItem(
@@ -209,7 +209,7 @@ struct OrderEditPhotoImportTests {
             let outputs = await handle.host.waitForOutputs()
 
             // Then
-            let savedContents = try await service.fetchOrderPhotos("A0001")
+            let savedContents = try await access.fetchOrderPhotos("A0001")
             #expect(failed.phase == .editing)
             #expect(failed.problem == .photoUnavailable)
             #expect(outputs == [.orderUpdated(orderID: "A0001")])
@@ -299,9 +299,9 @@ struct OrderEditPhotoImportTests {
     func photoRemoved_已存檔的照片_儲存後只留下其他照片() async throws {
         try await SharedLedgerTestSupport.withLedger { @MainActor environment in
             // Given
-            let service = OrderEditStoreTestSupport.makeOrderService(environment)
+            let access = OrderEditStoreTestSupport.makeOrderAccess(environment)
             let contents = ["第一張", "第二張"].map { Data($0.utf8) }
-            try await service.createOrder(OrderEditStoreTestSupport.makeOrder(photos: contents))
+            try await access.putOrder(OrderEditStoreTestSupport.makeOrder(photos: contents))
             let seed = OrderEditSeed.Existing(orderId: "A0001")
             let handle = await OrderEditStoreTestSupport.openForm(seed, in: environment)
             let photo = try #require(handle.host.viewState.editor?.photos.photos.first)
@@ -314,7 +314,7 @@ struct OrderEditPhotoImportTests {
             let outputs = await handle.host.waitForOutputs()
 
             // Then
-            let savedContents = try await service.fetchOrderPhotos("A0001")
+            let savedContents = try await access.fetchOrderPhotos("A0001")
             #expect(isDirty == true)
             #expect(outputsAfterRemoval == [])
             #expect(outputs == [.orderUpdated(orderID: "A0001")])

@@ -41,10 +41,12 @@ final class AISummaryStorePerformanceTests: XCTestCase {
                 configuration: directory.configuration(),
                 bindings: SharedLedgerTestSupport.makeBindings(
                     aiSummary: IosAiSummaryBindings(
-                        generator: SharedAiSummaryGenerator { service }
+                        generator: SharedAiSummaryGenerator { service },
+                        userCredentials: SharedSecureCredentialStorage(
+                            makeStore: { MockCredentialStore() }
+                        )
                     )
-                ),
-                requiresWriteBack: false
+                )
             )
         )
         let mapping = TimedMapping()

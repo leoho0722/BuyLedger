@@ -113,7 +113,7 @@ struct OrderMergeViewStateTests {
 
     // spectra-scenario: order-merge / Candidate row shows the item summary
     // spectra-scenario: order-row-summary / Charged-amount variant
-    /// 驗證候選列列出每項商品與客戶實付；沒有商品時使用訂單清單的文字，讀不懂的金額沒有值
+    /// 驗證候選列列出每項商品與客戶實付；沒有商品時沒有摘要，讀不懂的金額沒有值
     @Test("候選列顯示商品摘要與客戶實付")
     func rowContent_有無商品與金額_顯示摘要與客戶實付() {
         // Given
@@ -133,21 +133,21 @@ struct OrderMergeViewStateTests {
                     itemSummary: "藍牙耳機 x2\n保護殼 x1",
                     chargedAmount: .literal("4980.5")
                 ),
-                makeRowContent(itemSummary: LedgerOrder.emptyItemSummary, chargedAmount: nil),
+                makeRowContent(itemSummary: nil, chargedAmount: nil),
             ]
         )
         #expect(faults.events == ["合併流程的欄位讀不懂：sections.candidates.chargedAmount"])
     }
 
-    /// 驗證選擇訂單時沒有照片可挑，挑選照片時每張的所屬訂單、雜湊、勾選與上限都對映
-    @Test("挑選照片的步驟保留每張的所屬訂單、雜湊、勾選與上限")
+    /// 驗證選擇訂單時沒有照片可挑，挑選照片時每張的雜湊、勾選與上限都對映
+    @Test("挑選照片的步驟保留每張的雜湊、勾選與上限")
     func step_兩種步驟_逐一對映() {
         // Given
         let selectPhotos = Shared.OrderMergeStep.SelectPhotos(
             photos: [
-                Shared.OrderMergePhoto(orderId: "A", sha256: "aa", byteCount: 1, isSelected: true),
-                Shared.OrderMergePhoto(orderId: "B", sha256: "aa", byteCount: 1, isSelected: false),
-                Shared.OrderMergePhoto(orderId: "B", sha256: "bb", byteCount: 2, isSelected: true),
+                Shared.OrderMergePhoto(sha256: "aa", byteCount: 1, isSelected: true),
+                Shared.OrderMergePhoto(sha256: "aa", byteCount: 1, isSelected: false),
+                Shared.OrderMergePhoto(sha256: "bb", byteCount: 2, isSelected: true),
             ],
             maximumCount: 5
         )
@@ -163,9 +163,9 @@ struct OrderMergeViewStateTests {
         // Then
         let expected = OrderMergePhotoSelection(
             photos: [
-                OrderMergePhotoSelection.Photo(orderID: "A", sha256: "aa", isSelected: true),
-                OrderMergePhotoSelection.Photo(orderID: "B", sha256: "aa", isSelected: false),
-                OrderMergePhotoSelection.Photo(orderID: "B", sha256: "bb", isSelected: true),
+                OrderMergePhotoSelection.Photo(sha256: "aa", isSelected: true),
+                OrderMergePhotoSelection.Photo(sha256: "aa", isSelected: false),
+                OrderMergePhotoSelection.Photo(sha256: "bb", isSelected: true),
             ],
             maximumCount: 5
         )
@@ -181,11 +181,7 @@ struct OrderMergeViewStateTests {
         // Given
         let selection = OrderMergePhotoSelection(
             photos: (0..<7).map {
-                OrderMergePhotoSelection.Photo(
-                    orderID: "A",
-                    sha256: "\($0)",
-                    isSelected: $0 < 3
-                )
+                OrderMergePhotoSelection.Photo(sha256: "\($0)", isSelected: $0 < 3)
             },
             maximumCount: 5
         )
@@ -282,7 +278,7 @@ private extension OrderMergeViewStateTests {
     ///   - itemSummary: 商品摘要
     ///   - chargedAmount: 客戶實付金額
     /// - Returns: 訂單列顯示的值
-    func makeRowContent(itemSummary: String, chargedAmount: Decimal?) -> OrderRowContent {
+    func makeRowContent(itemSummary: String?, chargedAmount: Decimal?) -> OrderRowContent {
         OrderRowContent(
             customerName: "陳美惠",
             date: Date(timeIntervalSince1970: 1_777_507_200),

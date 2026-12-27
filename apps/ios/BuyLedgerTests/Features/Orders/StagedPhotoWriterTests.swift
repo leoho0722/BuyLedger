@@ -151,7 +151,7 @@ struct StagedPhotoWriterTests {
     func init_共用物件_使用共用模組的規格與目錄() async throws {
         try await SharedLedgerTestSupport.withLedger { @MainActor environment in
             // Given
-            let directory = environment.object.orderLedger().photoStagingDirectory
+            let directory = environment.object.photoStagingDirectory()
 
             // When
             let writer = StagedPhotoWriter(environment: environment.object, makeUUID: { UUID() })

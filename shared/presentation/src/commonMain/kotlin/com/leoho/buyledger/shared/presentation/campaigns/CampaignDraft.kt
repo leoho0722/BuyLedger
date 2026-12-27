@@ -9,6 +9,7 @@ import com.leoho.buyledger.shared.coremodel.trimmedWhitespace
 import kotlin.time.Instant
 import kotlinx.datetime.LocalDateTime
 import kotlinx.datetime.LocalTime
+import kotlinx.datetime.TransitionHandler
 import kotlinx.datetime.toInstant
 
 /**
@@ -53,7 +54,8 @@ internal fun campaignDraft(
     val closeDate = campaign?.closeDate ?: now
     val reminderTime = link?.reminderTimestamp
         ?: calendar?.let {
-            LocalDateTime(it.localDate(closeDate), LocalTime(DEFAULT_REMINDER_HOUR, 0)).toInstant(it.timeZone)
+            LocalDateTime(it.localDate(closeDate), LocalTime(DEFAULT_REMINDER_HOUR, 0))
+                .toInstant(it.timeZone, TransitionHandler.USE_OFFSET_BEFORE)
         }
         ?: closeDate
     return CampaignDraft(

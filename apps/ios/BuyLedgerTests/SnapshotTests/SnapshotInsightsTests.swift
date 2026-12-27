@@ -342,6 +342,22 @@ struct SnapshotInsightsTests {
         assertSnapshot(of: view, as: .image)
     }
 
+    // spectra-scenario: content-truthfulness / A cost breakdown without costs
+    /// 驗證沒有任何成本時，成本結構卡只顯示標題與尚無成本資料的說明，不畫圓環與圖例，畫面符合基準圖
+    @Test
+    func insightsCostStructureCard_沒有成本_顯示說明而不畫圓環() {
+        // Given
+        let slices: [InsightsCostSlice] = []
+
+        // When
+        let view = InsightsCostStructureCard(slices: slices, totalCost: 0)
+            .environment(\.locale, AppLanguage.traditionalChinese.locale)
+            .frame(width: 393, height: 160, alignment: .top)
+
+        // Then
+        assertSnapshot(of: view, as: .image)
+    }
+
     /// 驗證 393 點寬最大輔助字級下，走勢卡的長條圖軸標依放大後的間距抽樣，不互相重疊
     ///
     /// - Note: 標籤採正式 `.twelveMonths` 的 `yy/MM` 格式，結束於 `fixedNow` 所在的 2026/04

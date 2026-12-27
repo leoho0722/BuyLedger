@@ -7,7 +7,7 @@
 
 import BuyLedgerShared
 
-/// 比較兩個資料庫讀取訂單的結果，只用在資料遷移的比對
+/// 比較兩個資料庫讀取訂單的結果，只用在切換之前的比對
 struct OrderMirror: Sendable {
 
     // MARK: - Properties
@@ -24,7 +24,7 @@ extension OrderMirror {
     struct Reads: Sendable {
 
         /// 讀取全部訂單
-        let fetchOrders: OrderService.FetchOrders
+        let fetchOrders: @Sendable () async throws(PersistenceError) -> [LedgerOrder]
     }
 }
 
@@ -37,18 +37,15 @@ extension OrderMirror {
     /// - Parameters:
     ///   - database: SwiftData 的資料庫
     ///   - environment: 共用模組的物件
-    ///   - mirroring: 決定先讀哪一個資料庫
     init(
         database: any BuyLedgerDatabaseProtocol,
-        environment: KotlinReference<SharedEnvironment>,
-        mirroring: LedgerMirroring
+        environment: KotlinReference<SharedEnvironment>
     ) {
-        let legacy = OrderService.swiftData(database: database)
+        let legacy = LegacyOrderReader(database: database)
         let shared = SharedOrderReader(environment: environment)
         pair = MirroredPair(
             legacy: Reads(fetchOrders: legacy.fetchOrders),
-            shared: Reads(fetchOrders: shared.fetchOrders),
-            mirroring: mirroring
+            shared: Reads(fetchOrders: shared.fetchOrders)
         )
     }
 }

@@ -58,11 +58,11 @@ private extension AppLockView {
                 .foregroundStyle(LKColor.textPrimary)
                 .multilineTextAlignment(.center)
 
-            Text("settings.preference.message.completeAuthenticationContinue")
+            Text(message)
                 .foregroundStyle(LKColor.textPrimary)
                 .multilineTextAlignment(.center)
 
-            if viewState.hasFailedAuthentication {
+            if viewState.hasFailedAuthentication, !viewState.isScreenLockMissing {
                 failedMessage
             }
 
@@ -87,6 +87,18 @@ private extension AppLockView {
         .buttonStyle(.borderedProminent)
         .disabled(viewState.isAuthenticating)
         .accessibilityIdentifier(BLAccessibilityID.AppLock.retryButton)
+    }
+}
+
+// MARK: - Computed Properties
+
+private extension AppLockView {
+
+    /// 怎麼解鎖的說明；裝置沒有設定密碼時請使用者先設定
+    var message: LocalizedStringResource {
+        viewState.isScreenLockMissing
+            ? "settings.preference.message.screenLockRequired"
+            : "settings.preference.message.completeAuthenticationContinue"
     }
 }
 
@@ -116,6 +128,17 @@ private extension AppLockView {
 #Preview("驗證失敗") {
     AppLockView(
         viewState: AppLockViewState(biometryKind: .faceID, hasFailedAuthentication: true),
+        send: { _ in }
+    )
+}
+
+#Preview("裝置沒有設定密碼") {
+    AppLockView(
+        viewState: AppLockViewState(
+            biometryKind: .unavailable,
+            hasFailedAuthentication: true,
+            isScreenLockMissing: true
+        ),
         send: { _ in }
     )
 }

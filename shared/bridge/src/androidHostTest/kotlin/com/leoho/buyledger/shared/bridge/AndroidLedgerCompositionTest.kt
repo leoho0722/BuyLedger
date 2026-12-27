@@ -39,9 +39,9 @@ class AndroidLedgerCompositionTest {
         assertEquals(listOf(unavailable, unavailable), results.map { it.value.content })
     }
 
-    /** 驗證 Android 的組裝沒有寫回掛勾也能寫入，結果只反映資料庫沒有開啟 */
+    /** 驗證 Android 的組裝取得可以寫入的 repository，結果只反映資料庫沒有開啟 */
     @Test
-    fun removeOrder_android組裝沒有寫回掛勾_不因缺少掛勾而失敗() = runTest {
+    fun removeOrder_android組裝_只因資料庫沒有開啟而失敗() = runTest {
         // Given
         val repository = makeAndroidKoin().get<OrderRepository>()
 

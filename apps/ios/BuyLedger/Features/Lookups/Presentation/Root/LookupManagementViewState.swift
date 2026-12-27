@@ -13,7 +13,7 @@ struct LookupManagementViewState: SharedViewState, Sendable {
 
     // MARK: - Properties
 
-    /// 開啟中的新增或改名表單；宣告在第一個，每次按鍵都不同，比較相等時不必比到清單
+    /// 開啟中的新增或編輯表單；宣告在第一個，每次按鍵都不同，比較相等時不必比到清單
     let form: Form?
 
     /// 主檔項目的名稱
@@ -29,7 +29,7 @@ struct LookupManagementViewState: SharedViewState, Sendable {
     let deletionCandidate: String?
 
     /// 要告知使用者的失敗；沒有時為 `nil`，表單開著時也可能有值
-    let notice: Notice?
+    let notice: LookupNotice?
 }
 
 // MARK: - Init
@@ -47,7 +47,7 @@ extension LookupManagementViewState {
             hasLoaded: content.hasLoaded,
             hasLoadFailed: content.hasLoadFailed,
             deletionCandidate: state.deletionCandidate,
-            notice: state.notice.map { Notice($0) }
+            notice: state.notice.map { LookupNotice($0) }
         )
     }
 }
@@ -64,10 +64,10 @@ extension LookupManagementViewState {
         /// - Parameter form: 新增表單的值
         case addition(LookupAddForm)
 
-        /// 重新命名項目
+        /// 編輯項目的名稱
         ///
-        /// - Parameter form: 改名表單的值
-        case renaming(LookupRenameForm)
+        /// - Parameter form: 編輯表單的值
+        case editing(LookupEditForm)
     }
 
     /// 表單中可以取得鍵盤焦點的輸入欄
@@ -75,13 +75,6 @@ extension LookupManagementViewState {
 
         /// 名稱欄
         case name
-    }
-
-    /// 沒有表單可以顯示原因的失敗
-    enum Notice: Equatable, Sendable {
-
-        /// 刪除失敗
-        case deleteFailed
     }
 }
 
@@ -115,7 +108,7 @@ private extension LookupManagementViewState {
                 hasLoadFailed = true
 
             case .loaded(let loaded):
-                names = loaded.value.names
+                names = loaded.value.items
                 hasLoaded = true
                 hasLoadFailed = loaded.value.isRefreshFailed
             }
@@ -133,8 +126,8 @@ extension LookupManagementViewState.Form {
         case .add(let addition):
             self = .addition(LookupAddForm(addition.value.form))
 
-        case .rename(let renaming):
-            self = .renaming(LookupRenameForm(renaming.value.form))
+        case .edit(let editing):
+            self = .editing(LookupEditForm(editing.value.form))
         }
     }
 
@@ -144,7 +137,7 @@ extension LookupManagementViewState.Form {
         case .addition(let form):
             return form.name
 
-        case .renaming(let form):
+        case .editing(let form):
             return form.name
         }
     }
@@ -155,29 +148,8 @@ extension LookupManagementViewState.Form {
         case .addition(let form):
             return form.isDiscardConfirmationPresented
 
-        case .renaming(let form):
+        case .editing(let form):
             return form.isDiscardConfirmationPresented
-        }
-    }
-}
-
-extension LookupManagementViewState.Notice {
-
-    /// 由共用模組的通知建立
-    ///
-    /// - Parameter notice: 共用模組的通知
-    init(_ notice: SharedPresentation.lookups.management.LookupManagementNotice) {
-        switch notice {
-        case .DELETE_FAILED:
-            self = .deleteFailed
-        }
-    }
-
-    /// 通知的內文
-    var message: LocalizedStringResource {
-        switch self {
-        case .deleteFailed:
-            "orders.lookup.message.itemDeletedTry"
         }
     }
 }
@@ -186,13 +158,13 @@ extension LookupManagementViewState.Notice {
 
 extension LookupManagementViewState.Form: Identifiable {
 
-    /// 以改名前的名稱為識別值，新增時為 `nil`
+    /// 以編輯前的名稱為識別值，新增時為 `nil`
     var id: String? {
         switch self {
         case .addition:
             return nil
 
-        case .renaming(let form):
+        case .editing(let form):
             return form.originalName
         }
     }
@@ -249,7 +221,7 @@ extension LookupManagementViewState {
         hasLoaded: Bool = true,
         hasLoadFailed: Bool = false,
         deletionCandidate: String? = nil,
-        notice: Notice? = nil
+        notice: LookupNotice? = nil
     ) -> LookupManagementViewState {
         LookupManagementViewState(
             form: form,

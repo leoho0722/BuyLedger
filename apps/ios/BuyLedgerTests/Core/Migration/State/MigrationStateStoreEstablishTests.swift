@@ -37,7 +37,11 @@ struct MigrationStateStoreEstablishTests {
 
         // When
         try store.establish(
-            from: .readable(switchedAt: EpochMilliseconds(1_000), landedAt: nil)
+            from: .readable(
+                switchedAt: EpochMilliseconds(1_000),
+                landedAt: nil,
+                retirement: nil
+            )
         )
 
         // Then
@@ -65,7 +69,8 @@ struct MigrationStateStoreEstablishTests {
         try store.establish(
             from: .readable(
                 switchedAt: EpochMilliseconds(1_000),
-                landedAt: EpochMilliseconds(2_000)
+                landedAt: EpochMilliseconds(2_000),
+                retirement: nil
             )
         )
 
@@ -95,7 +100,8 @@ struct MigrationStateStoreEstablishTests {
         try store.establish(
             from: .readable(
                 switchedAt: timeCase.switchedAt.map { EpochMilliseconds($0) },
-                landedAt: timeCase.landedAt.map { EpochMilliseconds($0) }
+                landedAt: timeCase.landedAt.map { EpochMilliseconds($0) },
+                retirement: nil
             )
         )
 
@@ -150,7 +156,8 @@ struct MigrationStateStoreEstablishTests {
         try store.establish(
             from: .readable(
                 switchedAt: timeCase.switchedAt.map { EpochMilliseconds($0) },
-                landedAt: timeCase.landedAt.map { EpochMilliseconds($0) }
+                landedAt: timeCase.landedAt.map { EpochMilliseconds($0) },
+                retirement: nil
             )
         )
 
@@ -182,11 +189,46 @@ struct MigrationStateStoreEstablishTests {
         let store = MigrationStateStoreTestSupport.makeStore(in: directory)
 
         // When
-        try store.establish(from: .readable(switchedAt: nil, landedAt: nil))
+        try store.establish(from: .readable(switchedAt: nil, landedAt: nil, retirement: nil))
 
         // Then
         #expect(!store.isInferenceNeeded)
         #expect(try Data(contentsOf: fileURL) == original)
+    }
+
+    /// 驗證沒有狀態檔而共用資料庫記著退役時，三個時間都寫進狀態檔，重新建立的儲存讀得回來
+    ///
+    /// - Throws: 暫存目錄建立或寫檔失敗時丟出錯誤
+    @Test
+    func establish_共用資料庫記著退役_寫進狀態檔() throws {
+        // Given
+        let directory = try MigrationStateStoreTestSupport.makeDirectory()
+        defer { MigrationStateStoreTestSupport.removeDirectory(directory) }
+        let store = MigrationStateStoreTestSupport.makeStore(in: directory)
+        let retirement = LegacyStoreRetirement(
+            stoppedAt: EpochMilliseconds(2_000),
+            dataThrough: EpochMilliseconds(1_500)
+        )
+
+        // When
+        try store.establish(
+            from: .readable(
+                switchedAt: EpochMilliseconds(1_000),
+                landedAt: nil,
+                retirement: retirement
+            )
+        )
+
+        // Then
+        let expected = MigrationState(
+            primaryStore: .shared,
+            writerBuild: "200",
+            hasUnlandedSharedData: true,
+            switchedAt: EpochMilliseconds(1_000),
+            retirement: retirement
+        )
+        #expect(store.access == .established(expected))
+        #expect(MigrationStateStoreTestSupport.makeStore(in: directory).access == store.access)
     }
 
     // spectra-scenario: legacy-store-import / A new device

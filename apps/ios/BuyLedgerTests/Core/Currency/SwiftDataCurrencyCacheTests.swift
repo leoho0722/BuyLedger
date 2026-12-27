@@ -20,6 +20,8 @@ struct SwiftDataCurrencyCacheTests {
     /// 快取的更新時間
     private let updatedAt = Date(timeIntervalSince1970: 1_700_000_000)
 
+    // spectra-scenario: persistence-error-contract / Successful persistence behavior remains unchanged
+    // spectra-scenario: persistence-error-contract / Successful persistence behavior remains unchanged / Successful replacement of the currency cache
     /// 驗證取代快取後只讀回新的內容，沒有快取時是空的
     ///
     /// - Throws: 讀寫快取失敗時丟出持久化錯誤
@@ -42,6 +44,10 @@ struct SwiftDataCurrencyCacheTests {
         #expect(content.updatedAt == updatedAt)
     }
 
+    // spectra-scenario: persistence-error-contract / A failed transactional write leaves no pending mutation
+    // spectra-scenario: persistence-error-contract / A failed transactional write leaves no pending mutation / Replacing the currency cache is discarded
+    // spectra-scenario: persistence-error-contract / A save failure is classified as a save failure
+    // spectra-scenario: persistence-error-contract / A save failure is classified as a save failure / Saving a currency cache that SwiftData rejects
     /// 驗證儲存失敗時丟出儲存錯誤，底層錯誤為 `NSCocoaErrorDomain` 的關聯數量超過上限，且舊快取原樣保留
     ///
     /// - Throws: 建立磁碟資料庫或快取失敗時丟出持久化錯誤；未取得預期的儲存錯誤時丟出測試斷言錯誤

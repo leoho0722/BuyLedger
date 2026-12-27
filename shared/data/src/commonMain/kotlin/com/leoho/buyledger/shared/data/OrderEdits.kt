@@ -13,7 +13,7 @@ import com.leoho.buyledger.shared.coremodel.PhotoRef
 public interface OrderEdits {
 
     /**
-     * 讀取一筆訂單與它的照片清單，排在先前送出的寫入之後；[ExclusiveWork] 內不可以呼叫，會永遠等不到
+     * 讀取一筆訂單與它的照片清單，排在先前送出的寫入之後
      *
      * @param orderId 訂單編號
      * @return 目前的內容；訂單已經不存在時為 `null`

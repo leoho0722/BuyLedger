@@ -5,7 +5,6 @@
 //  Created by Leo Ho on 2026/12/25.
 //
 
-import Foundation
 import Observation
 
 /// 資料遷移狀態頁的模型：接收引擎目前的狀態，每個按鈕都只送出請求
@@ -21,9 +20,6 @@ final class MigrationStatusModel {
     /// 資料遷移的操作
     private let migrationService: MigrationService
 
-    /// 取得目前時間
-    private let now: @Sendable () -> Date
-
     // MARK: - Init
 
     /// 建立還沒開始接收狀態的模型
@@ -31,15 +27,9 @@ final class MigrationStatusModel {
     /// - Parameters:
     ///   - viewState: 收到引擎的狀態之前顯示的值
     ///   - migrationService: 資料遷移的操作
-    ///   - now: 取得目前時間
-    init(
-        viewState: MigrationStatusViewState,
-        migrationService: MigrationService,
-        now: @escaping @Sendable () -> Date
-    ) {
+    init(viewState: MigrationStatusViewState, migrationService: MigrationService) {
         self.viewState = viewState
         self.migrationService = migrationService
-        self.now = now
     }
 }
 
@@ -51,27 +41,17 @@ extension MigrationStatusModel {
     func observe() async {
         migrationService.send(.refreshReport)
         for await status in migrationService.statuses() {
-            viewState.receive(status, at: now())
+            viewState.receive(status)
         }
     }
 
     /// 要求重新檢查；阻擋時引擎只接受帶目前原因的動作，和阻擋畫面的重試是同一個流程
     func recheck() {
         guard let reason = viewState.blockReason else {
-            migrationService.send(.recheck)
+            migrationService.send(.refreshReport)
             return
         }
         migrationService.send(.resolveBlock(.retry, reason: reason))
-    }
-
-    /// 要求立刻比對兩個資料庫
-    func compareStores() {
-        migrationService.send(.compareStores)
-    }
-
-    /// 要求立刻對照兩邊的公式
-    func checkFormulas() {
-        migrationService.send(.checkFormulas)
     }
 }
 
@@ -100,8 +80,7 @@ extension MigrationStatusModel {
                     }
                 },
                 waitUntilIdle: {}
-            ),
-            now: { .distantPast }
+            )
         )
     }
 }

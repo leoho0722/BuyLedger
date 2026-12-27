@@ -21,7 +21,7 @@ final class MockBuyLedgerDatabase: Sendable {
     /// 目前的失敗模式，決定讀寫是否注入失敗
     private let modeState = LockedValue(Mode.passthrough)
 
-    /// 讀寫與隔離 store 的呼叫次數
+    /// 讀取與隔離 store 的呼叫次數
     private let callCounts = LockedValue(CallCounts())
 
     // MARK: - Init
@@ -62,14 +62,11 @@ extension MockBuyLedgerDatabase {
         case saveFailureAfterBody
     }
 
-    /// 讀取、寫入與隔離 store 各自的呼叫次數
+    /// 讀取與隔離 store 各自的呼叫次數
     private struct CallCounts: Sendable {
 
         /// 已呼叫的讀取次數
         var read = 0
-
-        /// 已呼叫的寫入次數
-        var write = 0
 
         /// 已呼叫的 store 隔離次數
         var quarantineStore = 0
@@ -93,11 +90,6 @@ extension MockBuyLedgerDatabase {
     /// 讀取呼叫次數
     var readCallCount: Int {
         callCounts.withValue { $0.read }
-    }
-
-    /// 寫入呼叫次數
-    var writeCallCount: Int {
-        callCounts.withValue { $0.write }
     }
 
     /// store 隔離呼叫次數
@@ -136,7 +128,7 @@ extension MockBuyLedgerDatabase: BuyLedgerDatabaseProtocol {
         return try await database.read(body)
     }
 
-    /// 記錄寫入呼叫，依模式注入失敗或交給正式資料庫執行
+    /// 依模式注入失敗，或交給正式資料庫執行寫入
     ///
     /// - Parameter body: 要在底層資料庫執行的寫入操作
     /// - Returns: 寫入操作的領域資料
@@ -148,9 +140,6 @@ extension MockBuyLedgerDatabase: BuyLedgerDatabaseProtocol {
     func write<Value: Sendable, Failure: StorageFailureWrapping>(
         _ body: @Sendable (ModelContext) throws(Failure) -> Value
     ) async throws(Failure) -> Value {
-        callCounts.withValue {
-            $0.write += 1
-        }
         let mode = modeState.withValue {
             $0
         }

@@ -59,8 +59,17 @@ struct BLUITestConfiguration: Equatable, Sendable {
     /// 是否使用 AI 商品明細替身
     let shouldUseAISummary: Bool
 
+    /// 啟動時是否已經存過自填的 AI 摘要金鑰 (`-BLUITestOwnAiKey`)
+    let hasOwnAIKey: Bool
+
     /// 是否在啟動時開啟 App 鎖定 (`-BLUITestAppLockEnabled`)
     let isAppLockEnabled: Bool
+
+    /// 還沒選過要不要收集紀錄時是否顯示同意頁 (`-BLUITestOnboarding`)；未帶時記為不同意，直接進入主內容
+    let shouldShowOnboarding: Bool
+
+    /// 開啟網頁時是否改成在提示框顯示網址 (`-BLUITestShowOpenedAddress`)；未帶時照常開啟瀏覽器
+    let shouldShowOpenedAddress: Bool
 
     /// UI 測試用的生物辨識情境；預設成功
     let biometricScenario: BLUITestBiometricScenario
@@ -73,6 +82,10 @@ struct BLUITestConfiguration: Equatable, Sendable {
 
     /// 資料遷移要做到哪裡 (`-BLUITestMigration`)；`nil` 代表不經過遷移，種子直接寫進共用資料庫
     let migration: BLUITestMigration?
+
+    /// 啟動前是否讓上一次啟動留下的共用資料庫打不開 (`-BLUITestDamageSharedDatabase`)；
+    /// 只在使用檔案資料庫並匯入與切換時有效
+    let shouldDamageSharedDatabase: Bool
 
     /// 是否保留 UIView 動畫 (`-BLUITestKeepViewAnimations`)；未帶時 UI 測試模式會關閉動畫
     let shouldKeepViewAnimations: Bool
@@ -100,11 +113,19 @@ struct BLUITestConfiguration: Equatable, Sendable {
         defaultCurrencyCode = Self.currencyCode(in: arguments)
         monthlyProfitGoalTWD = Self.monthlyProfitGoal(in: arguments)
         shouldUseAISummary = arguments.contains("-BLUITestAiSummary")
+        hasOwnAIKey = arguments.contains("-BLUITestOwnAiKey")
         isAppLockEnabled = arguments.contains("-BLUITestAppLockEnabled")
+        shouldShowOnboarding = arguments.contains("-BLUITestOnboarding")
+        shouldShowOpenedAddress = arguments.contains("-BLUITestShowOpenedAddress")
         biometricScenario = Self.option(for: "-BLUITestBiometricScenario", in: arguments)
             ?? .success
         migration = Self.option(for: "-BLUITestMigration", in: arguments)
         persistenceMode = Self.persistenceMode(for: migration, in: arguments)
+        shouldDamageSharedDatabase = Self.shouldDamageSharedDatabase(
+            migration: migration,
+            persistenceMode: persistenceMode,
+            in: arguments
+        )
         shouldResetPersistentStore = arguments.contains("-BLUITestResetPersistentStore")
         shouldKeepViewAnimations = arguments.contains("-BLUITestKeepViewAnimations")
     }
@@ -119,7 +140,7 @@ extension BLUITestConfiguration {
         Self(arguments: ProcessInfo.processInfo.arguments)
     }
 
-    /// 種子是否直接寫進共用資料庫，SwiftData 維持空的
+    /// 種子是否直接寫進共用資料庫，這時不開啟 SwiftData
     ///
     /// - Note: 指定資料遷移要做到哪裡時，種子才寫進 SwiftData，由正式的匯入與切換帶進共用資料庫
     var shouldSeedSharedDatabase: Bool {
@@ -145,9 +166,15 @@ extension BLUITestConfiguration {
             .appending(path: "BuyLedgerUITest/\(seedProfile.rawValue).store")
     }
 
-    /// 啟動時的使用者設定：從預設值開始，依啟動參數改變語言、預設幣別、月目標、AI 總結與 App 鎖定
+    /// 不經過遷移時 SwiftData 的位置；放在測試自己的遷移目錄，永遠沒有這個檔案
+    var unusedLegacyStoreURL: URL {
+        migrationFileLocations.rootDirectory.appending(path: "BuyLedger.store")
+    }
+
+    /// 啟動時的使用者設定：從預設值開始，依啟動參數改變語言、預設幣別、月目標、AI 總結、App 鎖定與收集紀錄的選擇
     var initialSettings: SettingsSnapshot {
         var snapshot = SettingsSnapshot.default
+        snapshot.telemetryConsent = shouldShowOnboarding ? .undecided : .denied
 
         // `language` 為 `nil` 代表不覆寫，沿用 `SettingsSnapshot` 的預設語言
         if let language {
@@ -184,6 +211,23 @@ extension BLUITestConfiguration {
                 .appending(path: "BuyLedgerUITest/\(seedProfile.rawValue)-migration")
         }
         return MigrationFileLocations(rootDirectory: rootDirectory)
+    }
+}
+
+// MARK: - Internal Method
+
+extension BLUITestConfiguration {
+
+    /// 決定這次啟動要寫入的使用者設定；要顯示同意頁時沿用上一次啟動的選擇，才測得到選擇有保存
+    ///
+    /// - Parameter previous: 偏好儲存目前的內容，清除過時是預設值
+    /// - Returns: 要寫入的使用者設定
+    func settings(replacing previous: SettingsSnapshot) -> SettingsSnapshot {
+        var snapshot = initialSettings
+        if shouldShowOnboarding {
+            snapshot.telemetryConsent = previous.telemetryConsent
+        }
+        return snapshot
     }
 }
 
@@ -275,6 +319,29 @@ private extension BLUITestConfiguration {
             warn("\(flag) 的值「inMemory」不能讓切換中止，改用檔案資料庫")
         }
         return .persistent
+    }
+
+    /// 解析要不要讓共用資料庫打不開；沒有上一次啟動留下的檔案，或種子要直接寫進共用資料庫時不能使用
+    ///
+    /// - Parameters:
+    ///   - migration: 資料遷移要做到哪裡；不經過遷移時為 `nil`
+    ///   - persistenceMode: 資料庫的儲存方式
+    ///   - arguments: App 啟動參數
+    /// - Returns: 要讓共用資料庫打不開時為 `true`
+    static func shouldDamageSharedDatabase(
+        migration: BLUITestMigration?,
+        persistenceMode: BLUITestPersistenceMode,
+        in arguments: [String]
+    ) -> Bool {
+        let flag = "-BLUITestDamageSharedDatabase"
+        guard arguments.contains(flag) else {
+            return false
+        }
+        guard migration == .switched, persistenceMode == .persistent else {
+            warn("\(flag) 要和檔案資料庫與「-BLUITestMigration switched」一起使用，忽略此旗標")
+            return false
+        }
+        return true
     }
 
     /// 解析 `-BLUITestNow`，失敗時退回 ``defaultReferenceDate``

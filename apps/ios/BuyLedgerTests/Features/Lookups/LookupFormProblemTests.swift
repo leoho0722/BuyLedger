@@ -68,7 +68,7 @@ struct LookupFormProblemTests {
         // Given
         let resources = [
             LookupAddForm.makeSample().saveFailedMessage,
-            LookupRenameForm.makeSample(originalName: "服飾").saveFailedMessage,
+            LookupEditForm.makeSample(originalName: "服飾").saveFailedMessage,
             PaymentMethodEditForm.makeSample(name: "信用卡").saveFailedMessage,
             OrderSourceEditForm.makeSample().saveFailedMessage,
         ]

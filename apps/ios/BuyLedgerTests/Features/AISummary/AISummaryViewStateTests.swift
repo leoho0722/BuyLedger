@@ -112,6 +112,9 @@ extension AISummaryViewStateTests {
         /// 後端不再對這個版本的 App 提供
         case notOffered
 
+        /// 使用者自己的金鑰被拒絕
+        case ownKeyRejected
+
         /// 憑證無效
         case invalidKey
 
@@ -158,6 +161,9 @@ private extension AISummaryViewStateTests.FailureScenario {
         case .notOffered:
             "ai.summary.message.summariesUnavailable"
 
+        case .ownKeyRejected:
+            "ai.summary.message.ownKeyRejected"
+
         case .invalidKey, .permissionDenied:
             "ai.summary.message.aiServiceAuthentication"
 
@@ -189,6 +195,9 @@ private extension AISummaryViewStateTests.FailureScenario {
         switch self {
         case .notOffered:
             "目前無法使用總結功能。"
+
+        case .ownKeyRejected:
+            "AI 服務驗證失敗，你的 API 金鑰沒有被接受。請到「更多」分頁的「設定」更換或清除金鑰。"
 
         case .invalidKey, .permissionDenied:
             "AI 服務驗證失敗，目前無法使用總結功能。"
@@ -227,6 +236,12 @@ private extension AISummaryViewStateTests.FailureScenario {
         switch self {
         case .notOffered:
             "Summaries are unavailable right now."
+
+        case .ownKeyRejected:
+            """
+            AI service authentication failed because your own API key wasn’t accepted. \
+            Replace or clear the key in Settings on the More tab.
+            """
 
         case .invalidKey, .permissionDenied:
             "AI service authentication failed; summaries are unavailable right now."
@@ -293,6 +308,9 @@ private extension AISummaryViewStateTests {
         switch scenario {
         case .notOffered:
             return SharedPresentation.aisummary.AiSummaryFailure.NotOffered.shared
+
+        case .ownKeyRejected:
+            return SharedPresentation.aisummary.AiSummaryFailure.OwnKeyRejected.shared
 
         case .invalidKey:
             return makeServiceFailure(SharedCapabilities.NetworkFailure.InvalidKey.shared)

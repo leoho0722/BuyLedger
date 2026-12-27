@@ -45,6 +45,9 @@ struct OrderEditFlags: Equatable, Sendable {
 
     /// 是否擋下以手勢關閉表單
     var isDismissalBlocked: Bool
+
+    /// 離開新增選項頁之後選項是否還在寫入，期間不能再新增，也不能儲存或關閉
+    var isAddingInBackground: Bool
 }
 
 // MARK: - Init
@@ -66,7 +69,8 @@ extension OrderEditFlags {
             isMergeContext: flags.isMergeContext,
             hasSourceFeeRate: flags.hasSourceFeeRate,
             hasOtherFeeRate: flags.hasOtherFeeRate,
-            isDismissalBlocked: flags.isDismissalBlocked
+            isDismissalBlocked: flags.isDismissalBlocked,
+            isAddingInBackground: flags.isAddingInBackground
         )
     }
 }
@@ -90,7 +94,8 @@ extension OrderEditFlags {
             isMergeContext: false,
             hasSourceFeeRate: false,
             hasOtherFeeRate: false,
-            isDismissalBlocked: false
+            isDismissalBlocked: false,
+            isAddingInBackground: false
         )
     }
 }

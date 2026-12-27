@@ -45,7 +45,7 @@ struct FeeItemManagementStoreBridgeTests {
         try await SharedLedgerTestSupport.withLedger { @MainActor environment in
             // Given
             let facade = environment.object.makeFeeItemManagementStore()
-            facade.send(intent: FeeItemManagementIntent.AddButtonTapped.shared)
+            facade.send(intent: FeeItemManagementIntent.AddTapped.shared)
             let opened = FeeItemManagementViewState(facade.currentState(), reader: reader)
             facade.send(intent: FeeItemManagementIntent.NameChanged(name: "平台手續費"))
             facade.send(
@@ -57,14 +57,14 @@ struct FeeItemManagementStoreBridgeTests {
             let edited = FeeItemManagementViewState(facade.currentState(), reader: reader)
 
             // When
-            facade.send(intent: FeeItemManagementIntent.SaveButtonTapped.shared)
+            facade.send(intent: FeeItemManagementIntent.SaveTapped.shared)
             let saved = try await firstViewState(of: facade) {
                 $0.form == nil && !$0.items.isEmpty
             }
             facade.close()
 
             // Then
-            let catalog = await SharedLookupTestAccess(environment: environment).service.fetchCatalog()
+            let catalog = await SharedLookupTestAccess(environment: environment).fetchCatalog()
             #expect(opened.form == .makeSample())
             #expect(edited.form?.showsRateBase == true)
             #expect(edited.form?.value == 5)
@@ -91,7 +91,7 @@ struct FeeItemManagementStoreBridgeTests {
     func send_編輯既有費用項目_表單逐欄帶入設定() async throws {
         try await SharedLedgerTestSupport.withLedger { @MainActor environment in
             // Given
-            _ = try await SharedLookupTestAccess(environment: environment).service.addFeeItem(
+            try await SharedLookupTestAccess(environment: environment).putFeeItem(
                 .fixture(
                     name: "金流手續費",
                     calculation: .rate,
@@ -104,7 +104,7 @@ struct FeeItemManagementStoreBridgeTests {
             let facade = environment.object.makeFeeItemManagementStore()
 
             // When
-            facade.send(intent: FeeItemManagementIntent.EditButtonTapped(name: "金流手續費"))
+            facade.send(intent: FeeItemManagementIntent.EditTapped(name: "金流手續費"))
             let opened = try await firstViewState(of: facade) { $0.form != nil }
             facade.close()
 
@@ -141,7 +141,7 @@ struct FeeItemManagementStoreBridgeTests {
         try await SharedLedgerTestSupport.withLedger { @MainActor environment in
             // Given
             let facade = environment.object.makeFeeItemManagementStore()
-            facade.send(intent: FeeItemManagementIntent.AddButtonTapped.shared)
+            facade.send(intent: FeeItemManagementIntent.AddTapped.shared)
             facade.send(intent: FeeItemManagementIntent.NameChanged(name: "平台手續費"))
             facade.send(
                 intent: FeeItemManagementIntent.CalculationSelected(
@@ -151,7 +151,7 @@ struct FeeItemManagementStoreBridgeTests {
             facade.send(intent: FeeItemManagementIntent.ValueChanged(value: "150"))
 
             // When
-            facade.send(intent: FeeItemManagementIntent.SaveButtonTapped.shared)
+            facade.send(intent: FeeItemManagementIntent.SaveTapped.shared)
             let rejected = FeeItemManagementViewState(facade.currentState(), reader: reader)
             facade.send(intent: FeeItemManagementIntent.ValueChanged(value: "15"))
             let corrected = FeeItemManagementViewState(facade.currentState(), reader: reader)
@@ -173,24 +173,22 @@ struct FeeItemManagementStoreBridgeTests {
     func send_別處已修改_標示原因並載入最新內容() async throws {
         try await SharedLedgerTestSupport.withLedger { @MainActor environment in
             // Given
-            let service = SharedLookupTestAccess(environment: environment).service
-            _ = try await service.addFeeItem(
+            let access = SharedLookupTestAccess(environment: environment)
+            try await access.putFeeItem(
                 .fixture(name: "包材費", calculation: .fixedAmount, defaultValue: 30)
             )
             let facade = environment.object.makeFeeItemManagementStore()
-            facade.send(intent: FeeItemManagementIntent.EditButtonTapped(name: "包材費"))
+            facade.send(intent: FeeItemManagementIntent.EditTapped(name: "包材費"))
             _ = try await firstViewState(of: facade) { $0.form != nil }
-            _ = try await service.updateFeeItem(
-                "包材費",
-                .fixture(name: "包材費", calculation: .fixedAmount, defaultValue: 45),
-                .refuse
+            try await access.putFeeItem(
+                .fixture(name: "包材費", calculation: .fixedAmount, defaultValue: 45)
             )
             facade.send(intent: FeeItemManagementIntent.ValueChanged(value: "50"))
 
             // When
-            facade.send(intent: FeeItemManagementIntent.SaveButtonTapped.shared)
+            facade.send(intent: FeeItemManagementIntent.SaveTapped.shared)
             let conflicted = try await firstViewState(of: facade) { $0.form?.problem != nil }
-            facade.send(intent: FeeItemManagementIntent.LatestContentRequested.shared)
+            facade.send(intent: FeeItemManagementIntent.LoadLatestTapped.shared)
             let reloaded = try await firstViewState(of: facade) {
                 $0.form != nil && $0.form?.problem == nil
             }
@@ -214,7 +212,7 @@ struct FeeItemManagementStoreBridgeTests {
             // Given
             let facade = environment.object.makeFeeItemManagementStore()
             var outputCount: Int64?
-            facade.send(intent: FeeItemManagementIntent.AddButtonTapped.shared)
+            facade.send(intent: FeeItemManagementIntent.AddTapped.shared)
             facade.send(intent: FeeItemManagementIntent.NameChanged(name: "關閉前"))
             for try await count in facade.outputSequence.asAsyncSequence() {
                 outputCount = count

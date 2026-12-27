@@ -78,10 +78,10 @@ extension OrderSourceManagementPresentations {
     func intent(for action: LookupManagementAction) -> any OrderSourceManagementIntent {
         switch action {
         case .formCancelTapped:
-            return OrderSourceManagementIntent.CancelButtonTapped.shared
+            return OrderSourceManagementIntent.CancelTapped.shared
 
         case .formSaveTapped:
-            return OrderSourceManagementIntent.SaveButtonTapped.shared
+            return OrderSourceManagementIntent.SaveTapped.shared
 
         case .discardConfirmed:
             return OrderSourceManagementIntent.DiscardConfirmed.shared
@@ -90,10 +90,10 @@ extension OrderSourceManagementPresentations {
             return OrderSourceManagementIntent.DiscardCancelled.shared
 
         case .deletionConfirmed:
-            return OrderSourceManagementIntent.DeletionConfirmed.shared
+            return OrderSourceManagementIntent.DeleteConfirmed.shared
 
         case .deletionCancelled:
-            return OrderSourceManagementIntent.DeletionCancelled.shared
+            return OrderSourceManagementIntent.DeleteCancelled.shared
 
         case .noticeDismissed:
             return OrderSourceManagementIntent.NoticeDismissed.shared

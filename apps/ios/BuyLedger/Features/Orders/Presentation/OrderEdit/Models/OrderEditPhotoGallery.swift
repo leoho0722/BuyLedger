@@ -38,12 +38,10 @@ extension OrderEditPhotoGallery {
 
     /// 由共用模組的照片區段建立
     ///
-    /// - Parameters:
-    ///   - section: 共用模組的照片區段
-    ///   - orderID: 已存檔的照片所屬的訂單編號
-    init(_ section: SharedPresentation.orderedit.OrderEditPhotoSection, orderID: String?) {
+    /// - Parameter section: 共用模組的照片區段
+    init(_ section: SharedPresentation.orderedit.OrderEditPhotoSection) {
         self.init(
-            photos: section.photos.map { OrderEditPhoto($0, orderID: orderID) },
+            photos: section.photos.map { OrderEditPhoto($0) },
             maximumCount: Int(section.maximumCount),
             remainingCount: Int(section.remainingCount),
             failedImportCount: Int(section.failedImportCount),

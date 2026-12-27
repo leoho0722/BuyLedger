@@ -46,12 +46,12 @@ struct LookupPresentationIntentTests {
         )
 
         // When / Then
-        #expect(presentations.intent(for: .formCancelTapped) is Intent.CancelButtonTapped)
-        #expect(presentations.intent(for: .formSaveTapped) is Intent.SaveButtonTapped)
+        #expect(presentations.intent(for: .formCancelTapped) is Intent.CancelTapped)
+        #expect(presentations.intent(for: .formSaveTapped) is Intent.SaveTapped)
         #expect(presentations.intent(for: .discardConfirmed) is Intent.DiscardConfirmed)
         #expect(presentations.intent(for: .discardCancelled) is Intent.DiscardCancelled)
-        #expect(presentations.intent(for: .deletionConfirmed) is Intent.DeletionConfirmed)
-        #expect(presentations.intent(for: .deletionCancelled) is Intent.DeletionCancelled)
+        #expect(presentations.intent(for: .deletionConfirmed) is Intent.DeleteConfirmed)
+        #expect(presentations.intent(for: .deletionCancelled) is Intent.DeleteCancelled)
         #expect(presentations.intent(for: .noticeDismissed) is Intent.NoticeDismissed)
     }
 
@@ -86,12 +86,12 @@ struct LookupPresentationIntentTests {
         )
 
         // When / Then
-        #expect(presentations.intent(for: .formCancelTapped) is Intent.CancelButtonTapped)
-        #expect(presentations.intent(for: .formSaveTapped) is Intent.SaveButtonTapped)
+        #expect(presentations.intent(for: .formCancelTapped) is Intent.CancelTapped)
+        #expect(presentations.intent(for: .formSaveTapped) is Intent.SaveTapped)
         #expect(presentations.intent(for: .discardConfirmed) is Intent.DiscardConfirmed)
         #expect(presentations.intent(for: .discardCancelled) is Intent.DiscardCancelled)
-        #expect(presentations.intent(for: .deletionConfirmed) is Intent.DeletionConfirmed)
-        #expect(presentations.intent(for: .deletionCancelled) is Intent.DeletionCancelled)
+        #expect(presentations.intent(for: .deletionConfirmed) is Intent.DeleteConfirmed)
+        #expect(presentations.intent(for: .deletionCancelled) is Intent.DeleteCancelled)
         #expect(presentations.intent(for: .noticeDismissed) is Intent.NoticeDismissed)
     }
 }

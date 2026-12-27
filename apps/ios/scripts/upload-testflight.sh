@@ -18,7 +18,7 @@ usage() {
   --check-config 只檢查本機設定能不能打包，不限分支，也不打包
   -h, --help     顯示此說明
 
-KMP 遷移期間只能在 features/kmp-3.0.0 打包，其他分支會被拒絕
+只能在 features/kmp-3.0.0 或 release/ios-3.0 打包，其他分支會被拒絕
 
 驗證方式 (擇一)：
   - 預設沿用 Xcode Settings › Accounts 已登入、可發佈 team 23JEQ2524P 的帳號
@@ -47,19 +47,34 @@ uncommitted_build_inputs() {
         || fail "無法讀取 git 狀態"
 }
 
+# 印出允許打包的分支，以頓號隔開
+release_branch_names() {
+    local names
+    names="$(printf '、%s' "${RELEASE_BRANCHES[@]}")"
+    printf '%s' "${names#、}"
+}
+
+# 確認指定的分支在允許打包的清單內，要完全相同
+is_release_branch() {
+    local allowed
+    for allowed in "${RELEASE_BRANCHES[@]}"; do
+        [[ "$1" == "$allowed" ]] && return 0
+    done
+    return 1
+}
+
 # 確認目前分支是發版分支，而且和遠端相同：只有經 PR 合併的提交跑過 CI
 require_release_branch() {
     local branch head remote
     branch="$(git -C "$REPO_ROOT" branch --show-current)" || fail "無法讀取目前分支"
-    [[ "$branch" == "$RELEASE_BRANCH" ]] \
-        || fail "只能在 ${RELEASE_BRANCH} 打包，目前在 ${branch:-未指向分支的提交}"
+    is_release_branch "$branch" \
+        || fail "只能在這些分支打包：$(release_branch_names)，目前在 ${branch:-未指向分支的提交}"
 
-    git -C "$REPO_ROOT" fetch --quiet origin "$RELEASE_BRANCH" \
-        || fail "無法取得遠端的 ${RELEASE_BRANCH}"
+    git -C "$REPO_ROOT" fetch --quiet origin "$branch" || fail "無法取得遠端的 ${branch}"
     head="$(git -C "$REPO_ROOT" rev-parse HEAD)"
     remote="$(git -C "$REPO_ROOT" rev-parse FETCH_HEAD)"
     [[ "$head" == "$remote" ]] \
-        || fail "本機的 ${RELEASE_BRANCH} 和遠端不同，先更新或經 PR 合併後再打包"
+        || fail "本機的 ${branch} 和遠端不同，先更新或經 PR 合併後再打包"
 }
 
 # 印出指定提交的專案檔，build 號以固定文字取代
@@ -172,8 +187,13 @@ readonly SCRIPT_DIR IOS_DIR REPO_ROOT
 readonly PROJECT="$IOS_DIR/BuyLedger.xcodeproj"
 readonly SCHEME="BuyLedger"
 readonly TEAM_ID="23JEQ2524P"
-readonly RELEASE_BRANCH="features/kmp-3.0.0"
 readonly PROJECT_FILE="apps/ios/BuyLedger.xcodeproj/project.xcproj"
+
+# 允許打包的分支，增減時一併更新 usage
+readonly RELEASE_BRANCHES=(
+    "features/kmp-3.0.0"
+    "release/ios-3.0"
+)
 
 # 會進入 App 產物的路徑，打包前必須與 HEAD 一致；打包後的變更只提示
 readonly BUILD_INPUTS=(

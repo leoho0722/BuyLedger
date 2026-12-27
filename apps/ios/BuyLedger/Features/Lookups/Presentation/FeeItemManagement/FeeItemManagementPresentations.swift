@@ -59,10 +59,10 @@ extension FeeItemManagementPresentations {
     func intent(for action: LookupManagementAction) -> any FeeItemManagementIntent {
         switch action {
         case .formCancelTapped:
-            return FeeItemManagementIntent.CancelButtonTapped.shared
+            return FeeItemManagementIntent.CancelTapped.shared
 
         case .formSaveTapped:
-            return FeeItemManagementIntent.SaveButtonTapped.shared
+            return FeeItemManagementIntent.SaveTapped.shared
 
         case .discardConfirmed:
             return FeeItemManagementIntent.DiscardConfirmed.shared
@@ -71,10 +71,10 @@ extension FeeItemManagementPresentations {
             return FeeItemManagementIntent.DiscardCancelled.shared
 
         case .deletionConfirmed:
-            return FeeItemManagementIntent.DeletionConfirmed.shared
+            return FeeItemManagementIntent.DeleteConfirmed.shared
 
         case .deletionCancelled:
-            return FeeItemManagementIntent.DeletionCancelled.shared
+            return FeeItemManagementIntent.DeleteCancelled.shared
 
         case .noticeDismissed:
             return FeeItemManagementIntent.NoticeDismissed.shared

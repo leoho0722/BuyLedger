@@ -66,8 +66,7 @@ struct SharedBridgeTests {
         let environments = [Int64(1_000), 2_000].map { milliseconds in
             makeSharedEnvironment(
                 configuration: directory.configuration(clockEpochMillis: milliseconds),
-                bindings: SharedLedgerTestSupport.makeBindings(),
-                requiresWriteBack: false
+                bindings: SharedLedgerTestSupport.makeBindings()
             )
         }
 
@@ -196,7 +195,10 @@ struct SharedBridgeTests {
         )
         let abortOutcome = try await session.abort(reason: .EXPORT)
         let status = try #require(try await ledger.status())
-        let moveResult = try await environment.ledgerReset().moveAside(targetName: "moved")
+        let moveResult = try await environment.ledgerReset().moveAside(
+            targetName: "moved",
+            retirement: nil
+        )
 
         // Then
         guard case .missing = resultBeforeImport.sealedType() else {
@@ -210,6 +212,36 @@ struct SharedBridgeTests {
         #expect(status.importConsecutiveFailures == 1)
         #expect(status.recordCounts.campaigns == 0)
         #expect(moveResult == .MOVED)
+        try await environment.close()
+        try directory.remove()
+    }
+
+    /// 驗證沒有共用資料庫時可以建立空的，並記下沒有 SwiftData 資料與選擇以空白開始的時間
+    ///
+    /// - Throws: 呼叫共用物件或刪除目錄失敗時丟出錯誤
+    @Test
+    func sharedEnvironment_建立空白帳本_記下兩種開始方式() async throws {
+        // Given
+        let directory = try TemporaryLedgerDirectory()
+        let environment = SharedLedgerTestSupport.makeEnvironment(in: directory)
+        let ledger = environment.migrationLedger()
+
+        // When
+        let isOpen = try await ledger.openOrCreate()
+        let emptyStatus = try #require(try await ledger.status())
+        let isAbsenceRecorded = try await ledger.markLegacyStoreAbsent()
+        let isStartRecorded = try await ledger.markStartedEmpty()
+        let status = try #require(try await ledger.status())
+
+        // Then
+        #expect(isOpen)
+        #expect(emptyStatus.legacyStoreAbsentAtEpochMillis == nil)
+        #expect(emptyStatus.startedEmptyAtEpochMillis == nil)
+        #expect(isAbsenceRecorded)
+        #expect(isStartRecorded)
+        #expect(status.legacyStoreAbsentAtEpochMillis != nil)
+        #expect(status.startedEmptyAtEpochMillis != nil)
+        #expect(status.recordCounts.orders == 0)
         try await environment.close()
         try directory.remove()
     }

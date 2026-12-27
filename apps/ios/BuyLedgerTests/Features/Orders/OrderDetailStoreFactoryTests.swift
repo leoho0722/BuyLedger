@@ -28,10 +28,10 @@ struct OrderDetailStoreFactoryTests {
     func send_編輯與合併_交出目的地而且不寫入訂單() async throws {
         try await SharedLedgerTestSupport.withLedger { @MainActor environment in
             // Given
-            let service = makeOrderService(environment)
-            try await service.createOrder(makeOrder())
-            let ordersBefore = try await service.fetchOrders()
-            let handle = OrderDetailStoreFactory.live(environment: environment.object).make("O1")
+            let access = makeOrderAccess(environment)
+            try await access.putOrder(makeOrder())
+            let ordersBefore = try await access.fetchOrders()
+            let handle = OrderDetailStoreFactory.live(environment: environment).make("O1")
             let initial = handle.host.viewState
             await handle.host.waitUntil { $0.loadedContent != nil }
 
@@ -40,7 +40,7 @@ struct OrderDetailStoreFactoryTests {
             handle.host.send(Intent.MergeTapped.shared)
 
             // Then
-            let ordersAfter = try await service.fetchOrders()
+            let ordersAfter = try await access.fetchOrders()
             let content = handle.host.viewState.loadedContent
             #expect(initial == .makeSample())
             #expect(content?.customerName == "陳美惠")
@@ -66,9 +66,9 @@ struct OrderDetailStoreFactoryTests {
     func send_選擇新狀態_寫入並更新詳情() async throws {
         try await SharedLedgerTestSupport.withLedger { @MainActor environment in
             // Given
-            let service = makeOrderService(environment)
-            try await service.createOrder(makeOrder())
-            let handle = OrderDetailStoreFactory.live(environment: environment.object).make("O1")
+            let access = makeOrderAccess(environment)
+            try await access.putOrder(makeOrder())
+            let handle = OrderDetailStoreFactory.live(environment: environment).make("O1")
             await handle.host.waitUntil { $0.loadedContent != nil }
 
             // When
@@ -77,7 +77,7 @@ struct OrderDetailStoreFactoryTests {
             await handle.host.waitUntil { $0.loadedContent?.status == .arrived && !$0.isSaving }
 
             // Then
-            let orders = try await service.fetchOrders()
+            let orders = try await access.fetchOrders()
             #expect(isSavingAfterTap)
             #expect(orders.map(\.status) == [.arrived])
             #expect(handle.host.viewState.notice == nil)
@@ -92,9 +92,9 @@ struct OrderDetailStoreFactoryTests {
     func send_選擇已合併_告知使用者而且不寫入() async throws {
         try await SharedLedgerTestSupport.withLedger { @MainActor environment in
             // Given
-            let service = makeOrderService(environment)
-            try await service.createOrder(makeOrder())
-            let handle = OrderDetailStoreFactory.live(environment: environment.object).make("O1")
+            let access = makeOrderAccess(environment)
+            try await access.putOrder(makeOrder())
+            let handle = OrderDetailStoreFactory.live(environment: environment).make("O1")
             await handle.host.waitUntil { $0.loadedContent != nil }
 
             // When
@@ -103,7 +103,7 @@ struct OrderDetailStoreFactoryTests {
             handle.host.send(Intent.NoticeDismissed.shared)
 
             // Then
-            let orders = try await service.fetchOrders()
+            let orders = try await access.fetchOrders()
             #expect(notice == .mergedStatusRejected)
             #expect(handle.host.viewState.notice == nil)
             #expect(orders.map(\.status) == [.confirmed])
@@ -118,23 +118,23 @@ struct OrderDetailStoreFactoryTests {
     func send_確認刪除_移除訂單並要求關閉() async throws {
         try await SharedLedgerTestSupport.withLedger { @MainActor environment in
             // Given
-            let service = makeOrderService(environment)
-            try await service.createOrder(makeOrder())
-            let handle = OrderDetailStoreFactory.live(environment: environment.object).make("O1")
+            let access = makeOrderAccess(environment)
+            try await access.putOrder(makeOrder())
+            let handle = OrderDetailStoreFactory.live(environment: environment).make("O1")
             await handle.host.waitUntil { $0.loadedContent != nil }
 
             // When
             handle.host.send(Intent.DeleteTapped.shared)
             handle.host.send(Intent.DeletionDismissed.shared)
             let isConfirmingAfterDismissal = handle.host.viewState.isConfirmingDeletion
-            let ordersAfterDismissal = try await service.fetchOrders()
+            let ordersAfterDismissal = try await access.fetchOrders()
             handle.host.send(Intent.DeleteTapped.shared)
             let isConfirming = handle.host.viewState.isConfirmingDeletion
             handle.host.send(Intent.DeletionConfirmed.shared)
             let outputs = await handle.host.waitForOutputs()
 
             // Then
-            let orders = try await service.fetchOrders()
+            let orders = try await access.fetchOrders()
             #expect(!isConfirmingAfterDismissal)
             #expect(ordersAfterDismissal.map(\.id) == ["O1"])
             #expect(isConfirming)
@@ -151,13 +151,13 @@ struct OrderDetailStoreFactoryTests {
     func make_訂單在別處刪除_交出關閉的要求() async throws {
         try await SharedLedgerTestSupport.withLedger { @MainActor environment in
             // Given
-            let service = makeOrderService(environment)
-            try await service.createOrder(makeOrder())
-            let handle = OrderDetailStoreFactory.live(environment: environment.object).make("O1")
+            let access = makeOrderAccess(environment)
+            try await access.putOrder(makeOrder())
+            let handle = OrderDetailStoreFactory.live(environment: environment).make("O1")
             await handle.host.waitUntil { $0.loadedContent != nil }
 
             // When
-            try await service.removeOrder("O1")
+            try await access.removeOrder("O1")
             let outputs = await handle.host.waitForOutputs()
 
             // Then
@@ -205,11 +205,13 @@ private extension OrderDetailStoreFactoryTests {
         )
     }
 
-    /// 建立讀寫同一個共用資料庫的訂單 Service
+    /// 建立同一個共用資料庫的訂單讀寫
     ///
     /// - Parameter environment: 共用物件
-    /// - Returns: 訂單 Service
-    func makeOrderService(_ environment: KotlinReference<SharedEnvironment>) -> OrderService {
-        SharedOrderTestAccess(environment: environment, makeUUID: { UUID() }).service
+    /// - Returns: 訂單的讀寫
+    func makeOrderAccess(
+        _ environment: KotlinReference<SharedEnvironment>
+    ) -> SharedOrderTestAccess {
+        SharedOrderTestAccess(environment: environment, makeUUID: { UUID() })
     }
 }

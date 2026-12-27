@@ -12,7 +12,7 @@ import Testing
 
 @testable import BuyLedger
 
-/// `AISummaryStoreFactory` 的單元測試，涵蓋建立的 handle、關閉時取消請求與 Preview 的固定資料
+/// `AISummaryStoreFactory` 的單元測試，涵蓋建立的 handle、使用的憑證、關閉時取消請求與 Preview 的固定資料
 ///
 /// - Note: 文字沒有到達預期的值時等待不會結束，以時間上限讓測試失敗
 @MainActor
@@ -45,7 +45,7 @@ struct AISummaryStoreFactoryTests {
             }
         ) { environment in
             // When
-            let handle = AISummaryStoreFactory(environment: environment).make(request)
+            let handle = AISummaryStoreFactory.live(environment: environment).make(request)
             let observation = Task { await handle.host.observe {} }
             defer { observation.cancel() }
 
@@ -58,6 +58,45 @@ struct AISummaryStoreFactoryTests {
             #expect(handle.host.viewState.phase == .streaming)
             #expect(requests.value == [request])
             #expect(handle.close() == [])
+        }
+    }
+
+    // spectra-scenario: api-key-handling / A saved key is used for the summary
+    // spectra-scenario: api-key-handling / Clearing the saved key returns to the issued credential
+    /// 驗證存過自己的金鑰時以 API Key 送出，清除後以後端發放的短效 token 送出
+    ///
+    /// - Throws: 清除金鑰、建立或關閉共用物件失敗時丟出錯誤
+    @Test("存過自己的金鑰時使用它，清除後使用後端發放的憑證")
+    func make_存過再清除自己的金鑰_依序使用自己的與發放的() async throws {
+        // Given
+        let credentials = LockedValue<[AISummaryCredential]>([])
+        let ownKeys = MockCredentialStore(credentials: ["anthropic": "test-own-key"])
+        try await withEnvironment(
+            streamSummary: { _, _, _, credential in
+                credentials.withValue { $0.append(credential) }
+                return AsyncThrowingStream { continuation in
+                    continuation.yield("第一段")
+                    continuation.finish()
+                }
+            },
+            ownKeys: ownKeys
+        ) { environment in
+            // When
+            for _ in 0..<2 {
+                let handle = AISummaryStoreFactory.live(environment: environment)
+                    .make(makeRequest())
+                let observation = Task { await handle.host.observe {} }
+                await waitForText("第一段", on: handle.host)
+                observation.cancel()
+                #expect(handle.close() == [])
+                try await ownKeys.deleteCredential(for: "anthropic")
+            }
+
+            // Then
+            // 印出憑證時只有種類，逐一比對內容
+            #expect(credentials.value.first == .apiKey("test-own-key"))
+            #expect(credentials.value.last == .accessToken("stub-credential"))
+            #expect(credentials.value.count == 2)
         }
     }
 
@@ -77,7 +116,7 @@ struct AISummaryStoreFactoryTests {
                 }
             }
         ) { environment in
-            let handle = AISummaryStoreFactory(environment: environment).make(makeRequest())
+            let handle = AISummaryStoreFactory.live(environment: environment).make(makeRequest())
             let observation = Task { await handle.host.observe {} }
             defer { observation.cancel() }
             await waitForText("第一段", on: handle.host)
@@ -99,7 +138,7 @@ struct AISummaryStoreFactoryTests {
     func send_點關閉_交出關閉要求() async throws {
         try await SharedLedgerTestSupport.withLedger { @MainActor environment in
             // Given
-            let handle = AISummaryStoreFactory(environment: environment).make(makeRequest())
+            let handle = AISummaryStoreFactory.live(environment: environment).make(makeRequest())
             var outputs: [AISummaryViewOutput] = []
 
             // When
@@ -148,10 +187,12 @@ private extension AISummaryStoreFactoryTests {
     ///
     /// - Parameters:
     ///   - streamSummary: AI 服務的串流行為
+    ///   - ownKeys: 保存使用者自己的金鑰的安全儲存，預設沒有存過
     ///   - body: 使用共用物件的測試
     /// - Throws: 建立暫存目錄、`body`、關閉共用物件或刪除目錄失敗時丟出錯誤
     func withEnvironment(
         streamSummary: @escaping AISummaryService.StreamSummary,
+        ownKeys: MockCredentialStore = MockCredentialStore(),
         _ body: (KotlinReference<SharedEnvironment>) async throws -> Void
     ) async throws {
         let directory = try TemporaryLedgerDirectory()
@@ -161,10 +202,10 @@ private extension AISummaryStoreFactoryTests {
                 configuration: directory.configuration(),
                 bindings: SharedLedgerTestSupport.makeBindings(
                     aiSummary: IosAiSummaryBindings(
-                        generator: SharedAiSummaryGenerator { service }
+                        generator: SharedAiSummaryGenerator { service },
+                        userCredentials: SharedSecureCredentialStorage(makeStore: { ownKeys })
                     )
-                ),
-                requiresWriteBack: false
+                )
             )
         )
         try await body(environment)

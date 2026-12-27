@@ -8,7 +8,7 @@
 /// 可以交給遷移引擎執行的工作
 enum MigrationRequest: Hashable, Sendable {
 
-    /// 啟動時讀取遷移狀態，需要時把資料寫回 SwiftData 或移開不能使用的共用資料庫；兩邊可能不同時接著比對
+    /// 啟動時讀取遷移狀態，需要時匯入 SwiftData 並改以共用資料庫為主，或移開不能使用的共用資料庫
     case prepareLedger
 
     /// 使用者在阻擋畫面選了一個動作
@@ -18,20 +18,8 @@ enum MigrationRequest: Hashable, Sendable {
     ///   - reason: 做選擇時畫面顯示的原因，和目前的不同時不執行
     case resolveBlock(LaunchResolution, reason: LaunchBlockReason)
 
-    /// 前提成立時把 SwiftData 的資料匯入共用資料庫
-    case importLegacyStore
-
-    /// 今天還沒比對過，或兩邊可能不同時比對
-    case compareStoresDaily
-
-    /// 立刻比對：重做的寫入結果不同或不明，或使用者要求
-    case compareStores
-
-    /// 使用者要求立刻對照兩邊的公式，不比對資料庫
-    case checkFormulas
-
-    /// 使用者要求重新檢查：不管之前失敗或中斷過幾次，再匯入或比對一次
-    case recheck
+    /// 主內容出現之後整理啟動留下的檔案：寫到一半與過期的冷備份，以及沒有訂單使用的照片
+    case cleanUpAfterLaunch
 
     /// 重新讀出狀態頁顯示的筆數與遷移紀錄
     case refreshReport
@@ -55,12 +43,9 @@ extension MigrationRequest {
         /// 每次啟動只執行一次
         case oncePerLaunch
 
-        /// 不限制次數
-        case always
-
         /// 只讀出筆數與紀錄，不改變任何一邊的帳本；阻擋畫面顯示時也接受
         ///
-        /// - Note: 以 SwiftData 為主而共用資料庫還沒開啟時 (包含阻擋畫面) 會開啟它，並計入一次還沒做完的啟動
+        /// - Note: 還沒切換而共用資料庫還沒開啟時 (包含阻擋畫面) 會開啟它，並計入一次還沒做完的啟動
         case readOnly
     }
 }
@@ -78,12 +63,9 @@ extension MigrationRequest {
         case .resolveBlock(_, let reason):
             .whileBlocked(reason)
 
-        case .importLegacyStore:
-            // 每個視窗都會送出，重複執行會很快用完自動重試的次數
+        case .cleanUpAfterLaunch:
+            // 每個視窗都會送出，一次啟動整理一次就夠
             .oncePerLaunch
-
-        case .compareStoresDaily, .compareStores, .checkFormulas, .recheck:
-            .always
 
         case .refreshReport:
             .readOnly

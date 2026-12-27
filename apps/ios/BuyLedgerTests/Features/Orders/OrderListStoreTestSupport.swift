@@ -29,28 +29,31 @@ extension OrderListStoreTestSupport {
     /// - Parameters:
     ///   - orders: 要寫入的訂單
     ///   - campaigns: 要寫入的開團
-    ///   - body: 使用清單的測試，另外收到寫入同一個資料庫的訂單 Service
+    ///   - body: 使用清單的測試，另外收到同一個資料庫的訂單讀寫
     /// - Throws: 建立資料庫、寫入資料、`body` 或關閉資料庫失敗時丟出錯誤
     static func withLoadedList(
         orders: [LedgerOrder],
         campaigns: [Campaign] = [],
-        _ body: @MainActor (OrderListStoreFactory.Handle, OrderService) async throws -> Void
+        _ body: @MainActor (
+            OrderListStoreFactory.Handle,
+            SharedOrderTestAccess
+        ) async throws -> Void
     ) async throws {
         try await SharedLedgerTestSupport.withLedger(
             clockEpochMillis: 1_777_507_200_000
         ) { @MainActor environment in
-            let campaignService = SharedCampaignTestAccess(environment: environment).service
+            let campaignAccess = SharedCampaignTestAccess(environment: environment)
             for campaign in campaigns {
-                try await campaignService.saveCampaign(campaign)
+                try await campaignAccess.putCampaign(campaign)
             }
-            let orderService = SharedOrderTestAccess(
+            let orderAccess = SharedOrderTestAccess(
                 environment: environment,
                 makeUUID: { UUID() }
-            ).service
-            try await orderService.upsertOrders(orders)
-            let handle = OrderListStoreFactory.live(environment: environment.object).make()
+            )
+            try await orderAccess.putOrders(orders)
+            let handle = OrderListStoreFactory.live(environment: environment).make()
             await handle.host.waitUntil { $0.loadState == .loaded }
-            try await body(handle, orderService)
+            try await body(handle, orderAccess)
             _ = handle.close()
         }
     }

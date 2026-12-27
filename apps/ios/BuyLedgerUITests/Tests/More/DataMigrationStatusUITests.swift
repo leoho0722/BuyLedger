@@ -13,7 +13,7 @@ final class DataMigrationStatusUITests: BLUITestCase {
 
     // spectra-scenario: ui-test-launch-harness / A default UI test launch
     // spectra-scenario: ui-test-launch-harness / Seeded orders appear with the shared database as primary
-    /// 驗證沒有指定資料遷移的啟動直接使用共用資料庫，訂單清單看得到種子訂單，原本的資料庫沒有任何訂單
+    /// 驗證沒有指定資料遷移的啟動直接使用共用資料庫，訂單清單看得到種子訂單，沒有匯入過舊資料
     ///
     /// - Throws: 啟動、導覽或捲動失敗時丟出測試錯誤
     func testOpenDataMigration_預設啟動_種子只在共用資料庫() throws {
@@ -26,22 +26,20 @@ final class DataMigrationStatusUITests: BLUITestCase {
         // When
         let status = try settings.openDataMigration()
         let modeText = status.modeText
-        let primaryStoreText = status.primaryStoreText
         try status.revealCount(of: "order")
 
         // Then
         XCTAssertEqual(modeText, "已完成")
-        XCTAssertEqual(primaryStoreText, "新資料庫")
-        XCTAssertEqual(status.countText(of: "order"), "原本的資料庫 0，新資料庫 3")
+        XCTAssertEqual(status.countText(of: "order"), "舊資料 —，新帳本 —")
     }
 
     // spectra-scenario: ui-test-launch-harness / A migration scenario
-    // spectra-scenario: migration-diagnostics / After a clean switch
-    /// 驗證匯入並切換的啟動看得到種子訂單，狀態頁顯示使用中的資料庫、完成與切換的時間、
-    /// 寫回進行中、可以換回與兩邊相同的訂單筆數
+    // spectra-scenario: migration-diagnostics / After a completed import
+    // spectra-scenario: migration-diagnostics / After the retirement
+    /// 驗證匯入並切換的啟動看得到種子訂單，狀態頁顯示匯入、切換與停用舊資料的時間，以及兩邊相同的訂單筆數
     ///
     /// - Throws: 啟動、導覽或捲動失敗時丟出測試錯誤
-    func testOpenDataMigration_匯入並切換的啟動_顯示已切換到共用資料庫() throws {
+    func testOpenDataMigration_匯入並切換的啟動_顯示匯入切換與停用的時間() throws {
         // Given
         let app = try launch(LaunchOptions(seed: .minimalOrders, migration: .switched))
         let orders = try OrdersScreen(app: app).open()
@@ -51,23 +49,23 @@ final class DataMigrationStatusUITests: BLUITestCase {
         // When
         let status = try settings.openDataMigration()
         let modeText = status.modeText
-        let primaryStoreText = status.primaryStoreText
-        let switchTimeText = status.switchTimeText
-        let writeBackText = status.writeBackText
-        let rollbackText = status.rollbackText
+        let statusText = status.statusText
         let completionTimeText = status.completionTimeText
+        let switchTimeText = status.switchTimeText
+        let retirementTimeText = status.retirementTimeText
+        let dataThroughText = status.dataThroughText
         let hasRecheckButton = status.hasRecheckButton
         try status.revealCount(of: "order")
 
         // Then
         XCTAssertEqual(modeText, "已完成")
-        XCTAssertEqual(primaryStoreText, "新資料庫")
+        XCTAssertEqual(statusText, "資料都在新帳本裡，可以正常使用。舊資料不再更新。")
         XCTAssertNotEqual(try XCTUnwrap(completionTimeText), "—")
         XCTAssertNotEqual(try XCTUnwrap(switchTimeText), "—")
-        XCTAssertEqual(writeBackText, "進行中")
-        XCTAssertEqual(rollbackText, "可以")
+        XCTAssertEqual(try XCTUnwrap(retirementTimeText), switchTimeText)
+        XCTAssertFalse(try XCTUnwrap(dataThroughText).isEmpty)
         XCTAssertFalse(hasRecheckButton)
-        XCTAssertEqual(status.countText(of: "order"), "原本的資料庫 3，新資料庫 3")
+        XCTAssertEqual(status.countText(of: "order"), "舊資料 3，新帳本 3")
     }
 
     // spectra-scenario: honest-state-feedback / Launch failure is distinguished from screen load failure / failure scope resolution
@@ -105,34 +103,14 @@ final class DataMigrationStatusUITests: BLUITestCase {
         XCTAssertFalse(isSidebarMarkerVisible)
         XCTAssertFalse(isDashboardDisplayed)
         XCTAssertTrue(
-            Polling.wait(timeout: 10) { status.attentionText == reason },
-            "狀態頁的原因為 \(status.attentionText ?? "無")"
-        )
-    }
-
-    // spectra-scenario: ui-test-launch-harness / Saving an order in a UI test launch
-    /// 驗證以共用資料庫為主時，新增並儲存一筆訂單會寫回一次，狀態頁的寫入次數為 1
-    ///
-    /// - Throws: 啟動、導覽、填寫表單或儲存失敗時丟出測試錯誤
-    func testSaveOrder_預設啟動_寫入次數加一() throws {
-        // Given
-        let app = try launch(LaunchOptions(seed: .minimalOrders))
-
-        // When
-        try createOrder(customerName: "測試客戶", in: app)
-
-        // Then
-        let status = try SettingsScreen(app: app).open().openDataMigration()
-        try status.revealWriteCount()
-        XCTAssertTrue(
-            Polling.wait(timeout: 10) { status.writeCountText == "1" },
-            "儲存訂單後寫入次數為 \(status.writeCountText ?? "無")"
+            Polling.wait(timeout: 10) { status.statusText == reason },
+            "狀態頁的原因為 \(status.statusText ?? "無")"
         )
     }
 
     // spectra-scenario: ui-test-launch-harness / Migration files do not survive a relaunch
     // spectra-scenario: ui-test-launch-harness / Data created in one launch does not survive
-    /// 驗證新增過訂單的啟動，以相同種子重新啟動後只剩種子訂單，寫入次數也重新計算
+    /// 驗證新增過訂單的啟動，以相同種子重新啟動後只剩種子訂單
     ///
     /// - Throws: 啟動、導覽、填寫表單或儲存失敗時丟出測試錯誤
     func testLaunch_新增訂單後以相同種子重新啟動_不保留上次的遷移檔案() throws {
@@ -155,13 +133,10 @@ final class DataMigrationStatusUITests: BLUITestCase {
         let hasSeededOrder = orders.orderRow(orderID: "UITEST-MIN-001")
             .waitForExistence(timeout: 10)
         let hasSavedOrder = orders.orderRow(customerName: customerName).exists
-        let status = try SettingsScreen(app: app).open().openDataMigration()
-        try status.revealWriteCount()
 
         // Then
         XCTAssertTrue(hasSeededOrder)
         XCTAssertFalse(hasSavedOrder)
-        XCTAssertEqual(status.writeCountText, "0")
     }
 }
 

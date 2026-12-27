@@ -116,16 +116,40 @@ extension OptionPickerScreen {
         optionRow(value).waitForDisappearance(timeout: timeout)
     }
 
-    /// 點「新增」開啟新增流程
+    /// 判定「新增」目前是否可用
     ///
     /// - Parameters:
     ///   - file: 失敗時回報的檔案位置
     ///   - line: 失敗時回報的行號
-    /// - Throws: 支援的 UI 操作或等待失敗時丟出測試錯誤
-    /// - Note: 付款方式選擇器改用 `tapAddPaymentMethod`
-    func tapAdd(file: StaticString = #filePath, line: UInt = #line) throws(UITestError) {
+    /// - Returns: 「新增」是否可用
+    /// - Throws: 「新增」逾時仍不存在時丟出測試錯誤
+    func isAddEnabled(
+        file: StaticString = #filePath,
+        line: UInt = #line
+    ) throws(UITestError) -> Bool {
         let button = app.buttons[BLAccessibilityID.OptionPicker.addButton]
-        try button.tapAfterWaiting(in: app, file: file, line: line)
+        if !button.waitForExistence(timeout: 10) {
+            try app.stopWithDiagnostics("找不到選擇器的「新增」", file: file, line: line)
+        }
+        return button.isEnabled
+    }
+
+    /// 點「新增」並等待訂單表單推入的新增選項頁
+    ///
+    /// - Parameters:
+    ///   - file: 失敗時回報的檔案位置
+    ///   - line: 失敗時回報的行號
+    /// - Returns: 已就緒的新增選項頁
+    /// - Throws: 新增按鈕無法互動或新增選項頁未就緒時丟出測試錯誤
+    /// - Note: 付款方式選擇器改用 `tapAddPaymentMethod`
+    func tapAdd(
+        file: StaticString = #filePath,
+        line: UInt = #line
+    ) throws(UITestError) -> OrderEditAddOptionScreen {
+        try tapAddButton(file: file, line: line)
+        let screen = OrderEditAddOptionScreen(app: app)
+        try screen.requireReady(file: file, line: line)
+        return screen
     }
 
     /// 點付款方式選擇器的「新增」並開啟付款方式編輯器
@@ -139,46 +163,10 @@ extension OptionPickerScreen {
         file: StaticString = #filePath,
         line: UInt = #line
     ) throws(UITestError) -> PaymentMethodEditorScreen {
-        try tapAdd(file: file, line: line)
+        try tapAddButton(file: file, line: line)
         let screen = PaymentMethodEditorScreen(app: app)
         try screen.requireReady(file: file, line: line)
         return screen
-    }
-
-    /// 清空新增 alert 的名稱欄並填入名稱
-    ///
-    /// - Parameters:
-    ///   - name: 要新增的選項名稱
-    ///   - file: 失敗時回報的檔案位置
-    ///   - line: 失敗時回報的行號
-    /// - Throws: 支援的 UI 操作或等待失敗時丟出測試錯誤
-    func typeNewOptionName(
-        _ name: String,
-        file: StaticString = #filePath,
-        line: UInt = #line
-    ) throws(UITestError) {
-        // SwiftUI alert 內的 `TextField` 不帶 identifier，改取唯一的文字欄
-        let field = app.alerts.firstMatch.textFields.firstMatch
-        try field.clearAndType(
-            name,
-            in: app,
-            file: file,
-            line: line
-        )
-    }
-
-    /// 點新增 alert 的確認鍵送出名稱
-    ///
-    /// - Parameters:
-    ///   - file: 失敗時回報的檔案位置
-    ///   - line: 失敗時回報的行號
-    /// - Throws: 支援的 UI 操作或等待失敗時丟出測試錯誤
-    func confirmAdd(file: StaticString = #filePath, line: UInt = #line) throws(UITestError) {
-        try app.tapAlertButton(
-            BLAccessibilityID.OptionPicker.addAlertConfirmButton,
-            file: file,
-            line: line
-        )
     }
 
     /// 判定指定標題的導覽列是否有系統返回鍵
@@ -216,6 +204,17 @@ extension OptionPickerScreen: ScreenProtocol {
 // MARK: - Private Method
 
 private extension OptionPickerScreen {
+
+    /// 點選擇器的「新增」
+    ///
+    /// - Parameters:
+    ///   - file: 失敗時回報的檔案位置
+    ///   - line: 失敗時回報的行號
+    /// - Throws: 支援的 UI 操作或等待失敗時丟出測試錯誤
+    func tapAddButton(file: StaticString, line: UInt) throws(UITestError) {
+        let button = app.buttons[BLAccessibilityID.OptionPicker.addButton]
+        try button.tapAfterWaiting(in: app, file: file, line: line)
+    }
 
     /// 取指定原始值的選項列
     ///

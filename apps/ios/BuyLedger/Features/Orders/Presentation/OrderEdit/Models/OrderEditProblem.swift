@@ -8,7 +8,7 @@
 import BuyLedgerSharedPresentation
 import Foundation
 
-/// 訂單沒有存成功的原因，輸入都還在
+/// 沒有存成功的原因，訂單的輸入都還在
 enum OrderEditProblem: Equatable, Sendable {
 
     /// 新增或修改訂單失敗
@@ -19,6 +19,9 @@ enum OrderEditProblem: Equatable, Sendable {
 
     /// 有照片的檔案遺失或毀損，移除之後才能儲存或合併
     case photoUnavailable
+
+    /// 離開新增選項頁之後才寫入失敗，選項沒有新增
+    case optionNotAdded
 }
 
 // MARK: - Init
@@ -38,6 +41,9 @@ extension OrderEditProblem {
 
         case .PHOTO_UNAVAILABLE:
             self = .photoUnavailable
+
+        case .OPTION_NOT_ADDED:
+            self = .optionNotAdded
         }
     }
 }
@@ -57,6 +63,9 @@ extension OrderEditProblem {
 
         case .photoUnavailable:
             "orders.edit.message.photoUnavailable"
+
+        case .optionNotAdded:
+            "orders.edit.message.optionNotAdded"
         }
     }
 }

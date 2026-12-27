@@ -81,7 +81,10 @@ internal object ParityFixtures {
             ),
         ),
         ":data" to ModuleFixtures(
-            verified = listOf(FixtureFile("dataset", "dataset-checksum")) + parity("repository-scenarios"),
+            verified = listOf(
+                FixtureFile("dataset", "dataset-checksum"),
+                FixtureFile("parity", "repository-scenarios", caseCount = 49),
+            ),
             read = parity("order-mutation"),
         ),
         ":capabilities" to ModuleFixtures(

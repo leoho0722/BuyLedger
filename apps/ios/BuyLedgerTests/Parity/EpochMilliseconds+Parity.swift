@@ -10,29 +10,6 @@ import Testing
 
 @testable import BuyLedger
 
-// MARK: - Codable
-
-extension EpochMilliseconds: @retroactive Codable {
-
-    /// 由 JSON 整數讀出
-    ///
-    /// - Parameter decoder: 對照檔的 decoder
-    /// - Throws: 欄位不是整數時拋出錯誤
-    public init(from decoder: Decoder) throws(any Error) {
-        let value = try decoder.singleValueContainer().decode(Int64.self)
-        self.init(value)
-    }
-
-    /// 寫成 JSON 整數
-    ///
-    /// - Parameter encoder: 對照檔的 encoder
-    /// - Throws: 寫入失敗時拋出錯誤
-    public func encode(to encoder: Encoder) throws(any Error) {
-        var container = encoder.singleValueContainer()
-        try container.encode(value)
-    }
-}
-
 // MARK: - ExpressibleByStringLiteral
 
 extension EpochMilliseconds: @retroactive ExpressibleByStringLiteral {

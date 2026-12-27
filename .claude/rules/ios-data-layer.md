@@ -4,7 +4,7 @@ paths:
   - "apps/ios/BuyLedger/Features/*/{Data,Domain}/**"
   - "apps/ios/BuyLedger/Features/**/*ViewState.swift"
   - "apps/ios/BuyLedgerTests/**/*{Persistence,Migration,Database,Residue,Shape,Backfill}*.swift"
-  - "apps/ios/BuyLedgerTests/**/{Order,Campaign,Lookup}Service*.swift"
+  - "apps/ios/BuyLedgerTests/**/Legacy{Order,Campaign,Lookup}Reader*.swift"
   - "apps/ios/BuyLedgerTests/Guards/ServiceOwnership/**"
 ---
 
@@ -13,45 +13,37 @@ paths:
 ## 容器與注入
 
 - **容器共用、依賴經 `init` 傳入與正式 App 不載入範例資料的規則在 `apps/ios/CLAUDE.md` 的「環境相依性與依賴注入」**。
-- **帳本的寫入與業務規則都在共用模組的 repository，畫面經共用 Store 使用，Swift 不另寫一份**：Feature 內讀取共用資料庫的只有 `SharedOrderReader`、`SharedCampaignReader` 與 `SharedLookupReader`，用於兩個資料庫的比對。
-    - `OrderService`、`CampaignService` 與 `LookupService` 只有讀寫 SwiftData 的 `.swiftData(database:)`，用於寫回與比對，畫面不使用；新增或修改操作時兩邊要一起補的項目見 [`ios-data-migration.md`](ios-data-migration.md)。
-- **持久層是普通 `actor` 的 `BuyLedgerDatabase`，不用 `@ModelActor`**：macro 綁定單一長命 `modelContext`，正是 save 失敗後殘留的成因 (見「SwiftData 的讀寫」)；`@ModelActor` 的 init 還帶 main actor 隔離，只能在 `async` context 建立，同步的啟動組裝 (`LaunchPersistence`) 無法建立它。
+- **帳本的寫入與業務規則都在共用模組的 repository，畫面經共用 Store 使用，Swift 不另寫一份**：Feature 內的 `SharedOrderReader`、`SharedCampaignReader` 與 `SharedLookupReader` (讀共用資料庫)，以及 `Legacy…Reader` (讀 SwiftData) 只用於切換之前的比對，畫面不使用；規則見 [`ios-data-migration.md`](ios-data-migration.md)。
+- **持久層是普通 `actor` 的 `BuyLedgerDatabase`，不用 `@ModelActor`**：macro 綁定單一長命 `modelContext`，正是 save 失敗後殘留的成因 (見「SwiftData 的讀寫」)；`@ModelActor` 的 init 還帶 main actor 隔離，只能在 `async` context 建立，`LegacyStore` 同步開啟資料庫，無法建立它。
 
 ## SwiftData 的讀寫
 
-- **寫回 SwiftData 時不核對編輯前的內容** (`.swiftData(database:)` 忽略傳入的基底，訂單不存在時存檔會新增它)：內容衝突已經由共用資料庫在提交前判斷，寫回只重做已經成立的結果；在這裡再擋一次，兩邊就會不同。
 - **每次讀寫都經 `BuyLedgerDatabase.read`／`write` 取得一次性 `ModelContext`；`write` 成功只呼叫一次 `save()`，closure 拋錯或 `save()` 失敗就丟棄該 context，不呼叫 `rollback()`**：長命 context 在 save 失敗後，即使 `rollback()` 讓 `hasChanges` 變回 `false`，model 實例仍留著改過的值或刪除標記，之後對同一筆資料的寫入會把殘留帶進 store。
-    - Service 不持有跨呼叫的 `ModelContext`／`ModelContainer`，closure 內只回傳 `Sendable` 的 domain 值，不回傳 `@Model`。
+    - 使用它的型別不持有跨呼叫的 `ModelContext`／`ModelContainer`，closure 內只回傳 `Sendable` 的 domain 值，不回傳 `@Model`。
     - 一次性 context 建立後設 `autosaveEnabled = false`，不可移除：存檔失敗而被丟棄的 context 會被 SwiftData 在主執行緒反覆重存 (`Code=1560`)，撞上同一 process 內遷移測試的容器時整個測試 process 崩潰。
     - closure 是同步的，網路等 `await` 步驟留在呼叫端，分成多次 `read`／`write`。
-    - 改動 `BuyLedgerDatabase` 的 context 生命週期或錯誤處理後跑 `OrderServiceResidueTests` 與 `CampaignServiceTests` 的 `renameCampaign_訂單更新儲存失敗後_改名不帶入失敗欄位`。
-- **資料表沒有唯一性約束，「查撞號再插入」必須在同一個 `write` closure 內完成**：`BuyLedgerDatabase` 是 actor 且 closure 同步執行，其他寫入插不進查詢與插入之間；拆成兩次呼叫會讓同編號並發寫入各自查無、各自插入。
-    - 正式 App 只有一個 `BuyLedgerDatabase` 實例 (`LaunchPersistence.database`，由啟動組裝傳給使用它的物件)，Service 內不另建；`MigrationOwnershipScanTests` 守門開啟的位置，`OrderServiceConcurrencyTests` 只驗證共用同一個實例時不撞號。
+    - 改動 `BuyLedgerDatabase` 的 context 生命週期或錯誤處理後跑 `BuyLedgerDatabaseWriteFailuresTests`。
 - **`LedgerOrder.id` 存完整長度的隨機識別碼，不截短**；需要短碼顯示時用共用模組算好的 `displayId`。
 - **`LedgerOrder` 是 immutable struct**：改欄位用 `rebuilt(...)` 只帶要改的欄位重建整筆 (參考 `renaming*`／`removingCampaign` 系列擴充方法)。
     - 新增 stored property 時同步補 `rebuilt` 的參數，並在 `LedgerOrderRebuildTests.makeOrder` 給非預設值：漏補時新欄位每次重建都靜默回到預設值，`makeOrder` 只用預設值時測試抓不到。
-    - 新欄位帶預設值時，以下逐欄對映漏傳照樣編得過，要逐一補上：`SharedRecordDecoder` 的 `LedgerOrder(...)`，以及 `OrderRecord` 的 `init(order:)`、`apply(_:)` 與 `toDomain`。
-- **照片位元組不隨訂單列常駐**：`OrderService.fetchOrders` 以 `propertiesToFetch` 排除 `photos` (回傳空陣列不代表沒有照片)，需要時用 `fetchOrderPhotos`；高頻的整表或多筆讀取路徑不得碰 `photos`。
-    - `OrderRecord` 新增欄位要同步加進 `OrderRecord.propertiesToFetchExcludingPhotos`：漏加時讀回的值仍正確，讀取效能卻無聲退化 (`OrderServicePropertiesToFetchTests` 守門)。
+    - 新欄位帶預設值時，以下逐欄對映漏傳照樣編得過，要逐一補上：`SharedRecordDecoder` 的 `LedgerOrder(...)`，以及 `OrderRecord` 的 `init(order:)` 與 `toDomain`。
+- **照片位元組不隨訂單列常駐**：共用模組的查詢只帶照片的參照，需要顯示時才由 `OrderPhotoLoader` 讀出並核對內容。`LegacyOrderReader.fetchOrders` 以 `propertiesToFetch` 排除 `photos` (回傳空陣列不代表沒有照片)；整表或多筆的讀取路徑不得碰 `photos`。
+    - `OrderRecord` 新增欄位要同步加進 `OrderRecord.propertiesToFetchExcludingPhotos`：漏加時讀回的值仍正確，讀取效能卻無聲退化 (`OrderRecordPropertiesToFetchTests` 守門)。
     - `@Attribute(.externalStorage)` 對 `[Data]` 陣列不生效，不要依賴它。
-- **`OrderRecord.apply(_:)` 永不寫照片**：照片只在插入 (`OrderRecord.init(order:)`) 與 `saveOrderPersistingPhotos` 的顯式覆寫時落地；不要把 `photos` 併進 `apply(_:)`，否則漏改的路徑會讓照片消失。
 
 ## 跨檔不變式
 
 - **`ParityFixtureTests` 失敗代表財務公式的結果改變，不可直接重錄讓它通過**：`shared/fixtures/parity/` 是兩個平台共用的期望值。
     - 不是刻意改公式時修正程式；刻意改公式時先取得使用者同意，再於同一個 PR 重錄並列出改變的期望值 (做法見該目錄的 `README.md`)，並修改 `shared/domain/` 的 Kotlin 公式，直到 `cd shared && ./gradlew :core-model:allTests :domain:allTests` 通過。
     - 它只涵蓋還有 Swift 版本的主題。客戶列、總覽、分析、報價與開團彙總的公式只有 Kotlin 版本，沒有辦法重錄：改公式時一起改 `shared/domain/`、對照檔的 JSON 與 `ParityFixtures` 的案例數，規則見 `shared/CLAUDE.md` 的「公式 (`:domain`)」。
-    - `repository-scenarios` 失敗代表 `OrderService`、`CampaignService` 或 `LookupService` 寫回 SwiftData 的結果或回傳內容改變：刻意改動時在同一個 PR 重錄，並讓 `shared/data/` 的 repository 得到相同結果 (`./gradlew :data:allTests`)；三個 Service 新增操作時，加進 `Parity/RepositoryScenarios/` 並補 Kotlin 的對應函式。
-- **五種主檔 (訂單來源、商品類別、付款方式、對帳狀態、費用項目) 的入口與管理畫面文字由 `LookupCatalogKind` 提供**，`LookupKind` 只留訂單引用的種類，`LookupManagedKind` 只列只有名稱的種類。
+    - `repository-scenarios` 也只有 Kotlin 版本，由 `:data` 驗證：失敗代表 repository 寫入的結果或回傳內容改變，刻意改動時在同一個 PR 直接改 JSON 的期望值。
+- **五種主檔 (訂單來源、商品類別、付款方式、對帳狀態、費用項目) 的入口與管理畫面文字由 `LookupCatalogKind` 提供**，`LookupManagedKind` 只列只有名稱的種類。
     - 商品類別與對帳狀態共用同一種管理 Store：`LookupManagementStoreFactory` 只接受 `LookupManagedKind`，建不出已有自己管理 Store 的種類。新增主檔種類時先決定加進 `LookupManagedKind` 走共用管理，或另立管理 Store。
-    - 新增主檔種類時，對 `LookupCatalogKind`、`LookupManagedKind`、`LookupKind` 與 `MoreCoordinator.Route` 窮舉的 `switch` 由編譯器標出；`MoreCoordinator.Entry`、`Route` 的 case 與 `MoreView.entryList` 的入口列是手寫的，編譯器不會提醒。
-    - 五種主檔由 `LookupService.fetchCatalog` 一次讀出，讀取失敗的種類記在 `LookupCatalogReadResult.failedKinds`，呼叫端要一起檢查：只看空清單分不出讀取失敗和沒有資料。
-    - `NameLookupRecordProtocol` 協定遵循放各記錄檔尾端的 extension，不碰型別主體：主體變動會改變 SwiftData 指紋、破壞 migration。
-- **付款方式旗標正規化在 Swift 只有 `LedgerOrder.applyingPaymentMethodFlags(...)` 一處**：折抵上限與對帳狀態清空兩條規則都在這裡，用於寫回付款方式的更正；共用模組有同名的規則，兩邊由 `order-mutation` 對照，要一起改。
-- **主檔改名與付款方式更正是一次原子操作**：`LookupService.renameItem`、`updateOrderSource`、`applyPaymentMethodEdit` 與 `updateFeeItem` 都在一次 `database.write` 內改主檔與引用它的訂單，任一步失敗就丟棄整個 context，不能讓主檔與訂單只改一邊。
-    - `renameItem` 只接受 `LookupManagedKind`，附帶設定的主檔由各自的整筆寫入改名，才不會丟失設定；沒有只改主檔不改訂單的操作，否則會留下孤兒引用。
-    - 付款方式更正只更新既有訂單、不插入；刪除主檔項目 (費用項目、付款方式、訂單來源) 不改寫訂單。
-- **開團的刪除與改名在單一 `database.write` 交易內完成**：`CampaignService.removeCampaign` 移除 `CampaignRecord`、剝除所有訂單 `campaignNames` 中的該名稱並移除 `CampaignReminderRecord`；`renameCampaign` 同時更新開團與訂單的 `campaignNames`。
+    - 新增主檔種類時，對 `LookupCatalogKind`、`LookupManagedKind` 與 `MoreCoordinator.Route` 窮舉的 `switch` 由編譯器標出；`MoreCoordinator.Entry`、`Route` 的 case 與 `MoreView.entryList` 的入口列是手寫的，編譯器不會提醒。
+    - 五種主檔由 `LegacyLookupReader` 與 `SharedLookupReader` 的 `fetchCatalog` 一次讀出，讀取失敗的種類記在 `LookupCatalogReadResult.failedKinds`，比對時要一起檢查：只看空清單分不出讀取失敗和沒有資料。
+- **付款方式旗標正規化由共用模組負責**：折抵上限與對帳狀態清空兩條規則都在那裡；Swift 的 `LedgerOrder.applyingPaymentMethodFlags(...)` 與改名的擴充方法只供 `order-mutation` 對照，兩邊要一起改。
+- **主檔改名、付款方式更正，以及開團的改名與刪除，都在一次交易內同時改主檔與引用它的訂單**：由共用模組的 `LookupRepository` 與 `CampaignRepository` 負責，任一步失敗就全部不寫入；分開寫入會留下孤兒引用。
+    - 付款方式更正只更新既有訂單、不插入；刪除主檔項目 (費用項目、付款方式、訂單來源) 不改寫訂單。刪除開團時從所有訂單移除這個名稱，並移除它的提醒連結。
 - **開團是否已收單只由共用模組的 `Campaign.evaluatingAutoClose` 判斷**，畫面使用狀態帶出來的結果，不自己比對日期；Swift 的 `Campaign.evaluatingAutoClose(asOf:calendar:)` 只供 `campaign-auto-close` 對照，兩邊要一起改。
     - 結單日當天仍進行中，隔天 00:00 才轉已收單。
     - 自動結單的更新與存檔只由共用模組的 `CampaignAutoCloser` 負責 (開團清單的 Store 呼叫，同一個本地日只評估一次)；訂單的篩選與表單選項只評估、不寫回。
@@ -64,8 +56,8 @@ paths:
 
 ## Schema 與遷移
 
-- **KMP 遷移期間不新增 SwiftData 版本，也不改任何保留版本的形狀，target 停在 V19**：匯入、雙寫與寫回都對應 V19 的形狀，改一次就三處都要跟著改。這段期間的新欄位只加在共用資料庫，而且要等停止寫回 SwiftData 之後：在那之前，新欄位的值寫不回去，換回 2.7.0 就會遺失。
-    - 落盤 enum 與內嵌值型別同樣不新增 case、欄位或值的格式，兩邊與 Kotlin 端都一樣：2.7.0 讀不懂的那筆訂單會整筆讀取失敗。
+- **SwiftData 移除之前不新增版本，也不改任何保留版本的形狀，target 停在 V19**：從之前的版本升級時，匯入讀取的就是 V19 的形狀，而且只要還有裝置等著匯入就需要它。新欄位只加在共用資料庫，經過驗證的遷移才可以發出。
+    - 還需要能換回之前的 build 時，共用資料庫也不升版，落盤 enum 與內嵌值型別不新增 case、欄位或值的格式：那些 build 讀的是同一個檔案，讀不懂就換不回去。
 - **改 schema 前先 invoke `/swiftdata-schema-migration`**：schema 全定義在 `Core/Persistence/Database/BuyLedgerSchema.swift` (`VersionedSchema` + `BuyLedgerMigrationPlan`)，目前的 floor 與 target 以 `BuyLedgerMigrationPlan.schemas` 為準。
 - **top-level `@Model` 要改形狀時，每個引用它的保留版本 (含 floor) 先各自凍結一份內嵌 shadow，不只上一版**：target 的 `models` 引用 top-level `@Model`，沒改過形狀的型別可由多個版本共用 top-level (各版本引用的是 shadow 還是 top-level 看 `BuyLedgerSchema.swift` 各版本的 `models`；`SchemaShapeGuardTests` 的字面值在兩者形狀相同時一樣，分不出來)；直接改 top-level 會破壞仍引用它的舊版指紋、導致遷移失敗。
     - 凍結後檢查在該版本 context 內執行的遷移程式 (`BuyLedgerMigrationPlan.stages` 的 closure 與 `Core/Persistence/Database/` 的遷移專用 Records)，對該型別的引用改成該版本的 shadow：只用到型別名稱的引用 (`FetchDescriptor<X>`、`X(name:)`) 改形狀後照樣編得過，形狀守門也不檢查這裡。
@@ -102,5 +94,5 @@ paths:
 - **移除舊版本會抬高 floor，單向不可逆**：停在低於新 floor 的 store 會失去遷移路徑 (啟動時保留原始檔案並顯示阻斷式復原畫面)。
     - 只在確定沒有 store 停在被移除版本時才可移除，這個前提由使用者確認：提議前列出被移除版本最後作為 target 的發行版與日期、保留它的維護成本；agent 不自行認定前提成立，也不預設不可行。
     - 「已在 target 就安全」是單一裝置的結論，建立在 CloudKit `.disabled` 上；啟用同步前要重新評估。
-- **store 開不起來時保留檔案、退到 in-memory；SwiftData 是主要來源時阻斷正常介面**，以共用資料庫為主時照常使用但停止寫回，任何資料都不可寫進這個 in-memory 容器：恢復資料要補正確的 migration stage，或經使用者確認後搬移 store 改用空白資料庫 (`PersistenceFailureView`)。
+- **store 開不起來時保留檔案、退到 in-memory；還沒切換時阻斷正常介面**，已經切換時不開啟它，不受影響。任何資料都不可寫進這個 in-memory 容器：恢復資料要補正確的 migration stage，或經使用者確認後搬移 store 改用空白資料庫 (`PersistenceFailureView`)。
     - 搬移走 `PersistenceRecoveryService.quarantineStore`，由 `BuyLedgerDatabase.quarantineStore()` 依建立時給定的 `StoreLocation` 處理 (production 為 `.applicationSupport`)，不從 container 推斷：降級後 container 是 in-memory，仍要能隔離磁碟上的 store。

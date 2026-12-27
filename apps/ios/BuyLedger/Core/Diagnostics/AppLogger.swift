@@ -36,4 +36,9 @@ extension AppLogger {
     static var sharedStore: Logger {
         Logger(subsystem: Bundle.main.bundleIdentifier ?? "BuyLedger", category: "SharedStore")
     }
+
+    /// 遙測日誌，只留在裝置上
+    static var telemetry: Logger {
+        Logger(subsystem: Bundle.main.bundleIdentifier ?? "BuyLedger", category: "Telemetry")
+    }
 }

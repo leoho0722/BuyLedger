@@ -78,7 +78,7 @@ internal fun AppSessionState.dismissingConfirmation(): AppSessionState {
 }
 
 /**
- * 使用者要開啟資料遷移狀態頁；頁面可以刪除備份，鎖定時要先解鎖
+ * 使用者要開啟資料遷移狀態頁；頁面會顯示各種資料的筆數與有問題的編號，鎖定時要先解鎖
  *
  * @return 開啟狀態頁，或記下這件事並要求解鎖；沒有這個入口時狀態不變
  */

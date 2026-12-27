@@ -78,10 +78,9 @@ extension AppSessionStoreFactory {
     ///   - preparer: 啟動準備的實作
     /// - Returns: 使用同一個啟動準備的工廠
     static func live(
-        environment: SharedEnvironment,
+        environment: KotlinReference<SharedEnvironment>,
         preparer: any SharedCapabilities.AppLaunchPreparer
     ) -> Self {
-        let environment = KotlinReference(environment)
         let preparer = KotlinReference(preparer)
         return Self(make: {
             SharedStoreHandle(

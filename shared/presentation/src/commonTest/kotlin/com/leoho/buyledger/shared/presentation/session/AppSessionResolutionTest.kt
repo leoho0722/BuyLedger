@@ -57,7 +57,7 @@ class AppSessionResolutionTest {
         startBlocked(fixture, blocked(retryOption))
 
         // When
-        send(AppSessionIntent.ResolutionSelected(continueEmptyOption.code))
+        send(AppSessionIntent.ResolutionSelected(moveAsideOption.code))
 
         // Then
         assertEquals(emptyList(), fixture.preparer.resolutions)
@@ -167,7 +167,6 @@ class AppSessionResolutionTest {
     }
 
     /** 驗證關閉確認訊息後停在處置畫面，不執行 */
-    // spectra-scenario: primary-store-switch / Neither store can be opened
     @Test
     fun send_關閉確認訊息_停在處置畫面且不執行() = fixture.test {
         // Given
@@ -229,14 +228,14 @@ class AppSessionResolutionTest {
     fun send_鎖定時驗證失敗_不執行並提示() = fixture.test(isProtected = true) {
         // Given
         fixture.authenticator.respond = { AuthenticationResult.FAILURE }
-        startBlocked(fixture, blocked(continueEmptyOption))
-        send(AppSessionIntent.ResolutionSelected(continueEmptyOption.code)) {
-            prompting { copy(confirmation = continueEmptyOption) }
+        startBlocked(fixture, blocked(moveAsideOption))
+        send(AppSessionIntent.ResolutionSelected(moveAsideOption.code)) {
+            prompting { copy(confirmation = moveAsideOption) }
         }
 
         // When
         send(AppSessionIntent.ResolutionConfirmed) {
-            copy(pendingUnlock = PendingUnlock.Resolution("continueEmpty", "emptyStore"))
+            copy(pendingUnlock = PendingUnlock.Resolution("moveSharedLedgerAside", "emptyStore"))
                 .whileAuthenticating()
                 .prompting { copy(confirmation = null) }
         }
@@ -268,34 +267,62 @@ class AppSessionResolutionTest {
         assertEquals(emptyList(), fixture.preparer.resolutions)
     }
 
+    /** 驗證裝置沒有設定螢幕鎖定時不執行要解鎖的處置並記下原因，重試仍然可以執行 */
+    // spectra-scenario: app-lock / Protection stays on without a device screen lock
+    @Test
+    fun send_鎖定時裝置沒有螢幕鎖定_不執行並記下原因() = fixture.test(isProtected = true) {
+        // Given
+        fixture.authenticator.canAuthenticate = false
+        startBlocked(fixture, blocked(retryOption, restoreOption))
+
+        // When
+        send(AppSessionIntent.ResolutionSelected(restoreOption.code)) {
+            copy(pendingUnlock = PendingUnlock.Resolution("restoreFromSharedStore", "emptyStore"))
+                .whileAuthenticating()
+        }
+
+        // Then
+        receive(UnlockFinished(AuthenticationResult.UNAVAILABLE)) {
+            copy(pendingUnlock = null)
+                .rejected(isScreenLockMissing = true)
+                .prompting { copy(hasFailedUnlock = true) }
+        }
+        assertEquals(emptyList(), fixture.preparer.resolutions)
+        assertEquals(emptyList(), fixture.authenticator.purposes)
+        send(AppSessionIntent.ResolutionSelected(retryOption.code)) {
+            prompting { copy(hasFailedUnlock = false, resolvingCode = retryOption.code) }
+        }
+        finishResolving(fixture)
+        assertEquals(listOf("retry" to "emptyStore"), fixture.preparer.resolutions)
+    }
+
     /** 驗證解鎖成功後執行記住的處置一次，之後顯示主內容 */
-    // spectra-scenario: shadow-dual-write / The user continues empty
     @Test
     fun send_鎖定時解鎖成功_執行一次後顯示主內容() = fixture.test(isProtected = true) {
         // Given
         val available = LaunchReadiness.DataAvailable(LegacyDataState.IMPORTED)
         fixture.preparer.whileResolving = { fixture.preparer.report(available) }
-        startBlocked(fixture, blocked(continueEmptyOption))
-        send(AppSessionIntent.ResolutionSelected(continueEmptyOption.code)) {
-            prompting { copy(confirmation = continueEmptyOption) }
+        startBlocked(fixture, blocked(moveAsideOption))
+        send(AppSessionIntent.ResolutionSelected(moveAsideOption.code)) {
+            prompting { copy(confirmation = moveAsideOption) }
         }
 
         // When
         send(AppSessionIntent.ResolutionConfirmed) {
-            copy(pendingUnlock = PendingUnlock.Resolution("continueEmpty", "emptyStore"))
+            copy(pendingUnlock = PendingUnlock.Resolution("moveSharedLedgerAside", "emptyStore"))
                 .whileAuthenticating()
                 .prompting { copy(confirmation = null) }
         }
 
         // Then
         receive(UnlockFinished(AuthenticationResult.SUCCESS)) {
-            copy(pendingUnlock = null).unlocked().prompting { copy(resolvingCode = continueEmptyOption.code) }
+            copy(pendingUnlock = null).unlocked().prompting { copy(resolvingCode = moveAsideOption.code) }
         }
         receive(ReadinessReceived(available)) {
             copy(phase = LaunchPhase.DataAvailable, legacyData = LegacyDataState.IMPORTED)
         }
         receive(ReadinessReceived(available))
-        assertEquals(listOf("continueEmpty" to "emptyStore"), fixture.preparer.resolutions)
+        assertEquals(listOf("moveSharedLedgerAside" to "emptyStore"), fixture.preparer.resolutions)
     }
 
     /** 驗證已經解鎖時要解鎖的處置直接執行，不再驗證 */
@@ -462,9 +489,9 @@ class AppSessionResolutionTest {
     @Test
     fun send_確認訊息開著時進入背景_保留確認訊息() = fixture.test {
         // Given
-        startBlocked(fixture, blocked(continueEmptyOption))
-        send(AppSessionIntent.ResolutionSelected(continueEmptyOption.code)) {
-            prompting { copy(confirmation = continueEmptyOption) }
+        startBlocked(fixture, blocked(moveAsideOption))
+        send(AppSessionIntent.ResolutionSelected(moveAsideOption.code)) {
+            prompting { copy(confirmation = moveAsideOption) }
         }
 
         // When / Then

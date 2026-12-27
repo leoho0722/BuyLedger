@@ -259,7 +259,7 @@ struct SnapshotOrderEditSectionsTests {
         let thumbnail = OrderEditPhotoThumbnail(
             photo: OrderEditPhoto(
                 id: "photo-1",
-                reference: OrderPhotoReference(savedPhotoHash: "missing", orderID: nil)
+                reference: OrderPhotoReference(savedPhotoHash: "missing")
             ),
             index: 0,
             loader: loader,
@@ -597,7 +597,6 @@ struct SnapshotOrderEditSectionsTests {
                 editor: editor,
                 photoLoader: .fixed(),
                 send: { _ in },
-                onSelectionFinished: {},
                 onAddOption: { _ in }
             )
         }
@@ -606,6 +605,54 @@ struct SnapshotOrderEditSectionsTests {
 
         // Then
         assertSnapshot(of: view, as: .image(drawHierarchyInKeyWindow: true))
+    }
+
+    /// 驗證新增選項失敗時，新增選項頁在深色外觀與最大字級下仍看得到名稱與失敗原因，畫面符合基準圖
+    ///
+    /// - Parameter variant: 要驗證的外觀與字級
+    @Test("新增選項失敗的深色外觀與最大字級", arguments: AppearanceVariant.allCases)
+    func orderEditAddOptionView_寫入失敗_顯示原因(variant: AppearanceVariant) {
+        // Given
+        let addOption = OrderEditAddOption(
+            kind: .category,
+            name: "美妝",
+            canSubmit: true,
+            hasFailed: true
+        )
+        let editor = makeEditor(order: LedgerOrder.sampleOrders[0])
+        let viewState = OrderEditViewState.makeSample(
+            editor: editor,
+            presentedPicker: .category,
+            addOption: addOption
+        )
+        let bindings = OrderEditBindings(
+            host: OrderEditStoreFactory.Handle(fixed: viewState).host,
+            editor: editor
+        )
+
+        // When
+        let view = NavigationStack {
+            OrderEditAddOptionView(
+                kind: .category,
+                addOption: addOption,
+                bindings: bindings,
+                send: { _ in }
+            )
+        }
+            .environment(\.locale, AppLanguage.traditionalChinese.locale)
+            .environment(\.colorScheme, variant.colorScheme)
+            .environment(\.dynamicTypeSize, variant.dynamicTypeSize)
+            .frame(width: 393, height: variant.height(regular: 852, largest: 1_800))
+
+        // Then
+        assertSnapshot(
+            of: view,
+            as: .image(
+                drawHierarchyInKeyWindow: true,
+                traits: UITraitCollection(userInterfaceStyle: variant.interfaceStyle)
+            ),
+            named: variant.rawValue
+        )
     }
 
     /// 驗證深色外觀與最大字級時，付款方式編輯表單的欄位、開關與頁尾說明都看得到，畫面符合基準圖

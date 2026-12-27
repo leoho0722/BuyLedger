@@ -6,8 +6,6 @@ import com.leoho.buyledger.shared.capabilities.AppEnvironmentEventEmitter
 import com.leoho.buyledger.shared.capabilities.AppEnvironmentEvents
 import com.leoho.buyledger.shared.capabilities.LedgerCalendarSettings
 import com.leoho.buyledger.shared.capabilities.LedgerCalendarSource
-import com.leoho.buyledger.shared.capabilities.PreferenceChangeEmitter
-import com.leoho.buyledger.shared.capabilities.PreferenceStorage
 import com.leoho.buyledger.shared.coremodel.Campaign
 import com.leoho.buyledger.shared.coremodel.CampaignStatus
 import com.leoho.buyledger.shared.coremodel.CurrencyCode
@@ -92,95 +90,6 @@ internal class ControlledEnvironmentEvents : AppEnvironmentEvents {
      */
     override suspend fun observe(emitter: AppEnvironmentEventEmitter) {
         for (event in pending) emitter.emit(event)
-    }
-}
-
-/** 以記憶體保存、由測試通知外部變更的偏好儲存 */
-internal class ControlledPreferenceStorage : PreferenceStorage {
-
-    /** 目前保存的內容 */
-    private val values = mutableMapOf<String, Any>()
-
-    /** 還沒交給觀察者的變更通知 */
-    private val changes = Channel<Unit>(Channel.UNLIMITED)
-
-    /** 讀過值的鍵名，依讀取順序 */
-    val readKeys = mutableListOf<String>()
-
-    /** 通知內容已經被其他程式碼改變 */
-    fun notifyExternalChange() {
-        changes.trySend(Unit)
-    }
-
-    /**
-     * 讀取字串
-     *
-     * @param key 鍵名
-     * @return 保存的字串；沒有時為 `null`
-     */
-    override fun string(key: String): String? = values[key.also { readKeys += it }] as? String
-
-    /**
-     * 讀取布林值
-     *
-     * @param key 鍵名
-     * @return 保存的布林值；沒有時為 `false`
-     */
-    override fun boolean(key: String): Boolean = values[key.also { readKeys += it }] as? Boolean ?: false
-
-    /**
-     * 讀取浮點數
-     *
-     * @param key 鍵名
-     * @return 保存的浮點數；沒有時為 0
-     */
-    override fun double(key: String): Double = values[key.also { readKeys += it }] as? Double ?: 0.0
-
-    /**
-     * 是否有值
-     *
-     * @param key 鍵名
-     * @return 有值時為 `true`
-     */
-    override fun hasValue(key: String): Boolean = key in values
-
-    /**
-     * 保存字串
-     *
-     * @param key 鍵名
-     * @param value 字串
-     */
-    override fun setString(key: String, value: String) {
-        values[key] = value
-    }
-
-    /**
-     * 保存布林值
-     *
-     * @param key 鍵名
-     * @param value 布林值
-     */
-    override fun setBoolean(key: String, value: Boolean) {
-        values[key] = value
-    }
-
-    /**
-     * 保存浮點數
-     *
-     * @param key 鍵名
-     * @param value 浮點數
-     */
-    override fun setDouble(key: String, value: Double) {
-        values[key] = value
-    }
-
-    /**
-     * 每次 [notifyExternalChange] 回報一次，直到被取消
-     *
-     * @param emitter 接收通知的物件
-     */
-    override suspend fun observeExternalChanges(emitter: PreferenceChangeEmitter) {
-        for (change in changes) emitter.emit()
     }
 }
 

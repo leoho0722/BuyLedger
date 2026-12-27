@@ -97,7 +97,7 @@ private extension FeeItemEditFormSheet {
                     problem: problem,
                     saveFailedMessage: form.saveFailedMessage
                 ) {
-                    send(FeeItemManagementIntent.LatestContentRequested.shared)
+                    send(FeeItemManagementIntent.LoadLatestTapped.shared)
                 }
             }
         }
@@ -201,7 +201,7 @@ private extension FeeItemEditFormSheet {
     var formToolbar: some ToolbarContent {
         ToolbarItem(placement: .cancellationAction) {
             Button("common.action.cancel") {
-                send(FeeItemManagementIntent.CancelButtonTapped.shared)
+                send(FeeItemManagementIntent.CancelTapped.shared)
             }
             .disabled(form.isSaving)
             .accessibilityIdentifier(BLAccessibilityID.FeeItemEdit.cancelButton)
@@ -209,7 +209,7 @@ private extension FeeItemEditFormSheet {
 
         ToolbarItem(placement: .confirmationAction) {
             Button {
-                send(FeeItemManagementIntent.SaveButtonTapped.shared)
+                send(FeeItemManagementIntent.SaveTapped.shared)
             } label: {
                 Image(systemName: "checkmark")
             }

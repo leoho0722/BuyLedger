@@ -7,7 +7,7 @@
 | 規則檔 | 涵蓋 |
 | --- | --- |
 | `ios-data-layer.md` | 容器與注入、帳本的讀取與寫入、跨檔不變式、SwiftData 遷移 |
-| `ios-data-migration.md` | SwiftData 與共用資料庫：匯入、切換、雙寫、比對、對齊、回退、狀態檔、遠端紀錄 |
+| `ios-data-migration.md` | SwiftData 與共用資料庫：匯入、比對、切換、退役、啟動判斷與復原、狀態檔、遠端紀錄 |
 | `ios-navigation.md` | 根導覽與啟動、App 鎖定、呈現、焦點與鍵盤 |
 | `ios-design-system.md` | Design System 結構、格式化與字級、色彩、系統元件 |
 | `ios-accessibility-localization.md` | Dynamic Type、無障礙、本地化 |
@@ -29,7 +29,7 @@
 - **`mobilebuildmcp` 做不到或無法使用時改用 Xcode 27 MCP (`mcp__xcode__*`)**，原生指令的明文例外只有四項：
   - 發版一律跑 `scripts/upload-testflight.sh` (以 `xcodebuild archive`／`-exportArchive` 打包上傳，MobileBuildMCP 沒有對應工具)，不另寫 xcodebuild 指令。
     - 腳本不遞增 build 號，執行前先提交版號；代為上傳前先取得使用者確認。
-    - KMP 遷移期間只在 `features/kmp-3.0.0` 打包，其他分支會被拒絕；唯一例外是以 `--renew=<tag>` 續期回退用的 build。`--check-config` 只檢查本機設定、不打包，任何分支都能執行。
+    - 只在 `features/kmp-3.0.0` 或 `release/ios-3.0` 打包，其他分支會被拒絕；唯一例外是以 `--renew=<tag>` 續期回退用的 build。`--check-config` 只檢查本機設定、不打包，任何分支都能執行。
   - CI (`.github/workflows/ci.yml`) 以 `npm install -g mobilebuildmcp@<釘選版本>` 安裝 CLI，build 與 test 仍經它執行；升級 CLI 時同步更新釘選版本。
   - CI 的 `.github/scripts/boot-quiet-simulator.sh` 以 `xcrun simctl` 開啟模擬器並確認背景服務已停用 (MobileBuildMCP 不能等候開機完成，也不能在模擬器內執行指令)；App 開始用到清單內的系統服務時，把它從清單移除。
   - 唯讀讀取 result bundle：摘要用 `xcrun xcresulttool get test-results summary --path <bundle>`，匯出截圖等附件用 `xcrun xcresulttool export attachments --path <bundle> --output-path <資料夾>` (MobileBuildMCP 與 Xcode MCP 都沒有等價工具)。
@@ -111,9 +111,9 @@
 
 - **每個分頁一個 Coordinator，`AppCoordinator` 每個視窗一份**：分頁的 Coordinator 持有自己的 `path`、`sheet`、提示與共用 Store 的 handle，不引用其他分頁的 Coordinator。
   - 「更多」底下的 Feature 共用 `MoreCoordinator` 的堆疊，不另立 Coordinator：同一個分頁只有一個導覽堆疊。
-  - 跨視窗共用的狀態 (啟動、App 鎖定、寫入失敗通知、介面語言) 放在整個行程只有一份的物件 (`AppSession`、`AppLanguageSetting`)，不放進 `AppCoordinator`。
+  - 跨視窗共用的狀態 (啟動、App 鎖定、同意頁、寫入失敗通知、介面語言) 放在整個行程只有一份的 `AppSession`，不放進 `AppCoordinator`。
   - `AppCoordinator` 只由組裝根與根畫面使用 (`AppCoordinatorReferenceTests` 的允許清單守門)，其他畫面與分頁的 Coordinator 以注入的 `navigate` 交出目的地；分頁之間不互相引用由 `FeatureCoordinatorReferenceTests` 守門。
-  - 目前的介面語言只由 `RootView` 讀 `AppCoordinator.language`，再以建構參數往下傳；其他畫面使用這個參數或 `@Environment(\.locale)`，不從根 Coordinator 讀 (`LanguageProjectionBoundaryTests` 守門)。
+  - 目前的介面語言來自 `AppSession` 的狀態，只由 `RootView` 讀 `AppCoordinator.language`，再以建構參數往下傳；其他畫面使用這個參數或 `@Environment(\.locale)`，不從根 Coordinator 讀 (`LanguageProjectionBoundaryTests` 守門)。
   - 常駐分頁 (總覽、訂單、開團、分析) 的 Coordinator 在 `tabSelected()` 與 `tabDeselected()` 把 `TabVisibilityChanged` 交給它的共用 Store：Store 在離開期間不重新計算，漏掉顯示的那一次會停在舊的內容。
 - **`path` 的元素與 sheet 持有 `SharedStoreHandle`，以識別值比較**：Store 的壽命等於導覽元素，移除元素就關閉 Store。
 - **關閉動畫期間可能收到下一個呈現要求的 Coordinator，要先保留要求** (目前是 `OrdersCoordinator`)：關閉完成前呈現的項目會被系統丟棄，寫法見 `.claude/rules/ios-navigation.md`。
@@ -124,10 +124,12 @@
 - **接共用 Store 的畫面只收 `viewState` 與 `send`，有輸入欄或自己的呈現時改收 `SharedStoreHost`** (參考 `CustomersView`)：不持有 Store、不讀 Kotlin 的狀態，Preview 與快照才能直接傳入固定的值。
   - Kotlin 狀態只在 `<Feature>ViewState` 的 init 對映一次，內容都是 Swift 的值型別；金額讀不懂時是 `nil` 並記下欄位名稱，畫面顯示「—」。
   - `<Feature>ViewState`、`<Feature>StoreFactory` 和根畫面放同一個資料夾；沒有輸出的畫面 (如匯率頁與報價頁) 輸出型別用 `Never`。
+  - 工廠的 `make` 標 `@MainActor @Sendable`，正式的工廠由 `static func live(environment:)` 建立，不用 `MainActor.assumeIsolated`。
+  - 工廠依分頁分組 (`OrdersStoreFactories`、`CampaignsStoreFactories`、`MoreStoreFactories`)，Coordinator 只收自己分頁的一組：新增畫面時把工廠加進所屬分頁的那一組，不把整份 `AppStoreFactories` 傳給分頁。
   - Coordinator 要寫單元測試 (如 `AppCoordinatorTests`、`MoreCoordinatorTests`)：導覽與呈現的規則只在這裡，沒有其他單元測試。測試以 `MockAppStoreFactories` 交出固定的狀態與輸出，真的 Store 只用在驗證對映與接線的測試 (如 `OrderEditStoreFactoryTests` 與 `SharedBridge/`)。
 - **畫面的共用 Store 的 handle 只由 Coordinator 以工廠建立，放進它的屬性、`path` 或 `sheet`，每次改變都包在 `update(_:)`**：`SharedStoreOwner` 比對前後的 `sharedStores`，關閉移除的 Store 並補送還沒取走的輸出；沒有經過 `update(_:)` 時不會關閉。
 - **新增接共用 Store 的畫面時，兩處漏掉不會編譯失敗**：Coordinator 有新的地方放 handle 時，它的 `sharedStores` 要列出，否則畫面關閉後 Store 不會立刻關閉，還沒取走的輸出也不會送達；新增只給 Debug 使用的 Kotlin 入口時，`scripts/embed-kotlin-shared.sh` 的名單要加上它。
-- **第一個畫面需要的值在建立物件時就帶齊**：保存的語言與 App 版本由 `AppLaunchConfigurator.makeCoordinatorDependencies(platform:persistence:ledger:notifyForeground:)` 讀出後傳入，不等畫面出現才載入，否則啟動時會先以錯的語言顯示一次。
+- **第一個畫面需要的值在建立物件時就帶齊**：保存的語言由 `AppSessionStore` 建立時讀出，`AppSession` 的第一份狀態就有；App 版本由 `AppLaunchConfigurator.makeCoordinatorDependencies(platform:legacyStore:ledger:notifyForeground:)` 傳入。等畫面出現才載入時，啟動會先以錯的語言顯示一次。
 
 ### 錯誤與診斷訊息
 
@@ -148,22 +150,25 @@
 - **Client 與 Store 只提供技術操作**：`HTTPClient` 負責 HTTP 傳輸，`UserDefaultsStore` 只讀寫偏好值，`AppConfigurationStore` 只讀取並正規化 Info.plist 設定；設定 key 與快照組裝留在 `SettingsService` (和 `shared/` 的 `PreferencesCodec` 讀寫同一份內容，key 與格式要一起改，`preferences-cases` 案例檔比對兩邊)，設定的名稱留在使用端 (後端主機名稱是 `BackendClient.hostConfigurationKey`)。
   - 只有會失敗的操作才用 typed throws，不為符合型別樣板加 `throws` (如 `UserDefaultsStore`、`AppConfigurationStore`、`SettingsService.load`／`save`)。
 - **Feature 專屬 Service 只被所屬 Feature 引用**：每個畫面的共用 Store 自己讀取需要的帳本內容，不為了資料取用其他 Feature 的 Service。
-- **每個 Feature 至多一個以資料庫為下層的 Service** (`Features/<Feature>/Data/` 內使用 `BuyLedgerDatabaseProtocol` 者)：同一交易要同時改主檔與訂單時，寫入必須在擁有者 Service 的同一次 `database.write` 內 (如 `LookupService.renameItem`、`CampaignService.renameCampaign`)。
-  - 系統 framework 的 Service (`CalendarReminderService`、`OpenSettingsService`、`PhotoService`) 不以資料庫為下層，不計入。
+- **帳本的讀寫由 `shared/` 的 repository 負責，Feature 不新增以資料庫為下層的 Service**：同一筆資料只有一個寫入的地方，同一次交易要同時改主檔與訂單的規則也只寫在那裡。
+  - `Features/<Feature>/Data/Legacy…Reader` 只在匯入前後讀取 SwiftData 供比對，不寫入。
+  - `PersistenceRecoveryService` 搬移打不開的 SwiftData 檔案，是唯一以資料庫為下層的 Service。
   - 以上兩條由 `BuyLedgerTests/Guards/ServiceOwnership/ServiceOwnershipScanTests.swift` 掃描 production 程式碼守門；`Core/` 的共用 Service 與 `App/` 組合根 (含 `App/Testing/`) 不受限。
 
 ### SwiftData 容器與範例資料
 
-- **Production 的 SwiftData 容器在同一 process 只建立一個**：多個容器會讓同一 process 的資料狀態不一致 (即使 SQLite 同名)。`BuyLedgerApp.init` 以 `AppLaunchConfigurator.preparePersistence()` 建立一次 `LaunchPersistence`，資料庫由它傳給遷移引擎與需要的 Service，不另建容器或存取全域單例。
+- **Production 的 SwiftData 容器在同一 process 最多建立一個，需要匯入時才建立**：多個容器會讓同一 process 的資料狀態不一致 (即使 SQLite 同名)。`BuyLedgerApp.init` 以 `AppLaunchConfigurator.prepareLegacyStore(crashDiagnosticsClient:)` 取得還沒開啟的 `LegacyStore`，由它開啟一次並保管；不另建容器或存取全域單例。
+  - 啟動時不先開啟：已經切換的裝置不需要它，打不開或開啟時終止都不應該擋住帳本。
   - `makeBootstrap` 只由 `AppLaunchConfigurator` 呼叫，`make` 維持 `private`。
 - **正式 App 不載入範例資料**，首次啟動是真正的空狀態；`LedgerOrder.sampleOrders`、`FxRateSnapshot.fallback` 只用於 Preview 與測試。
   - Preview 的記憶體 Database 只 seed 一次 `LedgerOrder.sampleOrders` 與 `CurrencyCode.defaults`，幣別快取標成永不過期，Preview 不發網路請求；`previewValue` 寫在型別的主檔，以 `#if DEBUG` 包住。
 
 ### 資料遷移 (SwiftData → 共用資料庫)
 
-- **以哪一個資料庫為主只由版本內的常數 `PrimaryLedgerStore.current` 與遷移狀態檔決定**，不加 App 內的開關或遠端設定：在執行中改變，進行中的寫入會寫到已經不是主要來源的一邊。
-- **切換到共用資料庫之後，不得清空、移開或重建它**：它是唯一最新的一份。只有使用者在阻擋畫面選擇「以舊資料繼續」時才移開，檔案仍保留。
-- **每次出 build 之前以 2.7.0 的 tag 演練換回與再升級**，步驟見 `README.md` 的「換回 2.7.0」：2.7.0 的程式碼不會再改，只在目前的程式碼模擬驗不到它讀不讀得懂新的檔案。
+- **以哪一個資料庫為主只由遷移狀態檔決定**，不加 App 內的開關或遠端設定：在執行中改變，進行中的寫入會寫到已經不是主要來源的一邊。
+- **切換到共用資料庫之後，不得自動清空、移開或重建它**：它是唯一最新的一份。只有使用者在阻擋畫面選擇並確認之後才移開，檔案仍保留。
+- **退役的 SwiftData 不自動匯入、不刪除**：它只到停止寫回時為止 (狀態檔的 `legacyDataThrough`)，自動匯入會讓舊資料看起來像目前的帳本。要再匯入一次只能由使用者在復原畫面選擇，畫面要寫出資料截止的日期。
+- **每次出 build 之前以之前的 build 演練換回與再升級**，步驟見 `README.md` 的「換回之前的 build」：它們的程式碼不會再改，只在目前的程式碼模擬驗不到讀不讀得懂新的檔案。
 - **對遷移的操作一律以 `MigrationService.send` 交給 `MigrationEngine`**，不直接呼叫匯入、移開共用資料庫或搬移檔案的程式：引擎一次只執行一項請求，同時執行兩項會互相改掉對方正在使用的檔案。其他規則見 `ios-data-migration.md`。
 
 ### 時間、地區與識別碼
@@ -187,19 +192,18 @@
 
 - **Feature 分 `Presentation/`、`Domain/`、`Data/`，沒有內容的層不建資料夾**：根畫面放 `Presentation/Root/`。
   - 檔案多的畫面資料夾再依用途分 `Views/`、`Queries/`、`Models/` 等子資料夾，`<Feature>ViewState`、`<Feature>StoreFactory` 與輸出型別留在畫面資料夾最上層 (如 `Orders/Presentation/OrderEdit/`)。
-  - `Data/` 只平放 Service 主檔與只給 Service 內部用的型別 (傳輸型別、依主檔種類拆出的 `<Name>Records`、讀取共用資料庫的 `SharedOrderReader`，以及遷移期間的 `<Feature>Mirror` 與 `<Feature>WriteBack` 等)，有多個 Service 也不分子資料夾；Records 對外只放同步 `static func`，最外層入口限 Service 主檔讀寫 SwiftData 的實作 (`.swiftData(database:)`)、Database 實作與版本化 migration callback (Records 之間傳同一個 `context` 互呼也算)。
+  - `Data/` 只平放 Service 主檔、只給 Service 內部用的型別 (如傳輸型別)、轉接 `shared/` 介面的型別，以及遷移比對使用的 `Legacy…Reader`、`Shared…Reader` 與 `<Feature>Mirror`；有多個 Service 也不分子資料夾。
 
 ### 既有架構 (新程式碼沿用現行寫法)
 
 - **`MoreCoordinator` 是 App 殼層的分頁宿主**，沒有自己的領域資料，目錄放在 `Features/More/`。分頁的 Coordinator 只有它可以在 `Route` 引用其他 Feature 的型別。
-- **使用者的設定只由 `shared/` 的設定頁 Store 寫入**：每次修改同時以 `SettingsViewOutput.preferencesChanged` 交給 `AppLanguageSetting`，介面語言才會立刻改變；從別處寫入偏好時它不會知道。
+- **使用者的設定只由 `shared/` 的 Store 寫入** (設定頁，以及同意頁使用的 `AppSessionStore`)：`AppSessionStore` 觀察同一份偏好，介面語言與收集紀錄的選擇在寫入後立刻套用；其他地方不直接寫 `UserDefaults`，值的格式與寫入失敗的處理只在共用的偏好儲存。
 
 ### 過渡例外
 
 局部改動沿用各項的現行位置與寫法，不順手遷移，避免混用架構。
 
 - **待另開 change 處理**：
-  - 錯誤型別：Orders 的 Service 用 `OrderError`，Campaigns 與 Lookups 沿用共用的 `PersistenceError`，不另立 `<Feature>Error`。
   - Service 直接呼叫系統 framework (例如 EventKit、PhotosUI、LocalAuthentication、UIApplication)。
 - **暫不遷移**：跨檔 extension 自己型別的既有檔 (`LedgerOrder+OrderMutation`、`LedgerOrder+Samples`) 維持現狀；新程式不再新增這類檔。
 - **已決定改依 kit、尚未遷移**：`BLUITestHarness` 的 static I/O 函式。

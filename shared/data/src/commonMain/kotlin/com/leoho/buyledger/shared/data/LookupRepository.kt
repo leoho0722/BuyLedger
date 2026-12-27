@@ -22,7 +22,7 @@ import com.leoho.buyledger.shared.domain.OrderSourceRejection
 import com.leoho.buyledger.shared.domain.violation
 
 /**
- * 主檔的讀寫；每個函式對應 iOS `LookupService` 的同名操作，寫入各是一個交易，連同訂單一起更新
+ * 主檔的讀寫；寫入各是一個交易，連同訂單一起更新
  *
  * 名稱以 Unicode 正規等價比對，回傳的主檔都已依名稱排序。更新既有的主檔時帶呼叫端讀到的內容，
  * 和資料庫目前的內容不同就不寫入，也不新增
@@ -79,14 +79,7 @@ public class LookupRepository @LedgerAssemblyApi constructor(
      * @return 寫入後的主檔
      */
     override suspend fun addItem(kind: LookupKind, addition: LookupItemAddition): PersistenceResult<LookupCatalog> =
-        edit(
-            LookupWriteBackOperation.AddItem(
-                kind = kind.toLedgerLookupKind(),
-                itemName = addition.name,
-                isCardless = addition.flags.isCardless,
-                isBankTransfer = addition.flags.isBankTransfer,
-            ),
-        ) { it.addItem(kind, addition) }
+        edit { it.addItem(kind, addition) }
 
     /**
      * 刪除主檔項目；訂單保留原本的名稱，付款方式另外從訂單來源移除
@@ -96,7 +89,7 @@ public class LookupRepository @LedgerAssemblyApi constructor(
      * @return 刪除後的主檔
      */
     override suspend fun removeItem(kind: LookupKind, name: String): PersistenceResult<LookupCatalog> =
-        edit(LookupWriteBackOperation.RemoveItem(kind.toLedgerLookupKind(), name)) { it.removeItem(kind, name) }
+        edit { it.removeItem(kind, name) }
 
     /**
      * 改名並更新訂單；新名稱已存在時併入它
@@ -110,11 +103,9 @@ public class LookupRepository @LedgerAssemblyApi constructor(
         rename: LookupItemRename,
     ): PersistenceResult<LookupRenameOutcome?> {
         val newName = rename.normalizedNewName ?: return PersistenceResult.Success(null)
-        val operation =
-            LookupWriteBackOperation.RenameItem(kind.toLedgerManagedLookupKind(), rename.oldName, rename.newName)
         return write { editor ->
             when (val outcome = editor.renameItem(kind.lookupKind, rename.oldName, newName)) {
-                is LookupRenameOutcome.Written -> LedgerCommit.written(outcome, operation)
+                is LookupRenameOutcome.Written -> LedgerCommit.written(outcome)
                 LookupRenameOutcome.Conflict -> LedgerCommit.unchanged(outcome)
             }
         }
@@ -147,15 +138,7 @@ public class LookupRepository @LedgerAssemblyApi constructor(
         if (name.isEmpty()) return PersistenceResult.Success(null)
         return write { editor ->
             when (val outcome = editor.editPaymentMethod(base, name, flags)) {
-                is PaymentMethodEditResult.Written -> LedgerCommit.written(
-                    outcome,
-                    LookupWriteBackOperation.ApplyPaymentMethodEdit(
-                        originalName = base.name,
-                        newName = newName,
-                        isCardless = flags.isCardless,
-                        isBankTransfer = flags.isBankTransfer,
-                    ),
-                )
+                is PaymentMethodEditResult.Written -> LedgerCommit.written(outcome)
                 is PaymentMethodEditResult.Conflict -> LedgerCommit.unchanged(outcome)
             }
         }
@@ -168,9 +151,7 @@ public class LookupRepository @LedgerAssemblyApi constructor(
      * @return 寫入的結果；被拒絕時帶原因
      */
     override suspend fun addFeeItem(feeItem: FeeItemInfo): PersistenceResult<FeeItemWriteOutcome> =
-        writeValid(feeItem, LookupWriteBackOperation::AddFeeItem) { editor, normalized ->
-            editor.addFeeItem(normalized)
-        }
+        writeValid(feeItem) { editor, normalized -> editor.addFeeItem(normalized) }
 
     /**
      * 刪除費用項目，並從訂單來源移除；訂單的費用不變
@@ -179,7 +160,7 @@ public class LookupRepository @LedgerAssemblyApi constructor(
      * @return 刪除後的主檔
      */
     override suspend fun removeFeeItem(name: String): PersistenceResult<LookupCatalog> =
-        edit(LookupWriteBackOperation.RemoveFeeItem(name)) { it.removeFeeItem(name) }
+        edit { it.removeFeeItem(name) }
 
     /**
      * 更新費用項目，改名時一起更新訂單來源與訂單的費用
@@ -193,12 +174,8 @@ public class LookupRepository @LedgerAssemblyApi constructor(
         base: FeeItemInfo,
         edited: FeeItemInfo,
         onCollision: FeeItemCollisionPolicy,
-    ): PersistenceResult<FeeItemWriteOutcome> = writeValid(
-        edited,
-        makeOperation = {
-            LookupWriteBackOperation.UpdateFeeItem(base.name, it, onCollision.toLedgerFeeItemCollision())
-        },
-    ) { editor, normalized -> editor.updateFeeItem(base, normalized, onCollision) }
+    ): PersistenceResult<FeeItemWriteOutcome> =
+        writeValid(edited) { editor, normalized -> editor.updateFeeItem(base, normalized, onCollision) }
 
     /**
      * 更新訂單來源，改名時一起更新訂單
@@ -219,14 +196,7 @@ public class LookupRepository @LedgerAssemblyApi constructor(
         }
         return write { editor ->
             when (val outcome = editor.updateOrderSource(base, edited.copy(name = name), onCollision)) {
-                is OrderSourceWriteOutcome.Written -> LedgerCommit.written(
-                    outcome,
-                    LookupWriteBackOperation.UpdateOrderSource(
-                        originalName = base.name,
-                        edited = edited.toRawOrderSource(),
-                        onCollision = onCollision.toLedgerOrderSourceCollision(),
-                    ),
-                )
+                is OrderSourceWriteOutcome.Written -> LedgerCommit.written(outcome)
                 is OrderSourceWriteOutcome.Rejected,
                 is OrderSourceWriteOutcome.Conflict,
                 -> LedgerCommit.unchanged(outcome)
@@ -246,14 +216,7 @@ public class LookupRepository @LedgerAssemblyApi constructor(
     override suspend fun addAcceptedPaymentMethod(
         orderSourceName: String,
         addition: LookupItemAddition,
-    ): PersistenceResult<LookupCatalog> = edit(
-        LookupWriteBackOperation.AddAcceptedPaymentMethod(
-            orderSourceName = orderSourceName,
-            paymentMethodName = addition.name,
-            isCardless = addition.flags.isCardless,
-            isBankTransfer = addition.flags.isBankTransfer,
-        ),
-    ) { it.addAcceptedPaymentMethod(orderSourceName, addition) }
+    ): PersistenceResult<LookupCatalog> = edit { it.addAcceptedPaymentMethod(orderSourceName, addition) }
 
     /**
      * 在一個交易內執行 [block]，並經過寫入器提交
@@ -268,29 +231,23 @@ public class LookupRepository @LedgerAssemblyApi constructor(
     /**
      * 在一個交易內執行 [change]，並讀回主檔
      *
-     * @param operation 這筆寫入的寫回操作
      * @param change 以主檔編輯器執行的寫入
      * @return 執行後的主檔
      */
-    private suspend fun edit(
-        operation: LookupWriteBackOperation,
-        change: (LookupEditor) -> Unit,
-    ): PersistenceResult<LookupCatalog> = write { editor ->
+    private suspend fun edit(change: (LookupEditor) -> Unit): PersistenceResult<LookupCatalog> = write { editor ->
         change(editor)
-        LedgerCommit.written(editor.catalog(), operation)
+        LedgerCommit.written(editor.catalog())
     }
 
     /**
      * 去掉名稱的頭尾空白並檢查 [feeItem]，合法時才開始交易
      *
      * @param feeItem 要寫入的費用項目
-     * @param makeOperation 以去掉頭尾空白的費用項目建立寫回操作
      * @param change 在交易內執行的寫入，收到的費用項目名稱已去掉頭尾空白
      * @return [change] 的結果；值不合法時是被拒絕
      */
     private suspend fun writeValid(
         feeItem: FeeItemInfo,
-        makeOperation: (RawFeeItem) -> LookupWriteBackOperation,
         change: (LookupEditor, FeeItemInfo) -> FeeItemWriteOutcome,
     ): PersistenceResult<FeeItemWriteOutcome> {
         val normalized = feeItem.copy(name = feeItem.name.trimmedWhitespace())
@@ -300,8 +257,7 @@ public class LookupRepository @LedgerAssemblyApi constructor(
         }
         return write { editor ->
             when (val outcome = change(editor, normalized)) {
-                is FeeItemWriteOutcome.Written ->
-                    LedgerCommit.written(outcome, makeOperation(normalized.toRawFeeItem()))
+                is FeeItemWriteOutcome.Written -> LedgerCommit.written(outcome)
                 is FeeItemWriteOutcome.Rejected,
                 is FeeItemWriteOutcome.Conflict,
                 -> LedgerCommit.unchanged(outcome)

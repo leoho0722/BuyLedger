@@ -56,8 +56,17 @@ struct LaunchOptions {
     /// 是否開啟 AI 商品明細總結，開啟後 AI 走固定輸出的替身
     var shouldUseAISummary: Bool = false
 
+    /// 啟動時是否已經存過自填的 AI 摘要金鑰
+    var hasOwnAIKey: Bool = false
+
     /// App 鎖定是否於啟動時已開啟，開啟時鎖定相關測試不必先走一遍設定頁
     var isAppLockEnabled: Bool = false
+
+    /// 還沒選過要不要收集紀錄時是否顯示同意頁；預設記為不同意，直接進入主內容
+    var showsOnboarding: Bool = false
+
+    /// 開啟網頁時是否改成在提示框顯示網址；預設照常開啟瀏覽器
+    var showsOpenedAddress: Bool = false
 
     /// 本機驗證替身的情境
     var biometricScenario: BiometricScenario = .success
@@ -68,6 +77,10 @@ struct LaunchOptions {
     /// 是否清除本機測試資料庫 (`-BLUITestResetPersistentStore`)；只在使用本機資料庫時有效
     var shouldResetPersistentStore = false
 
+    /// 是否讓上一次啟動留下的共用資料庫打不開 (`-BLUITestDamageSharedDatabase`)；
+    /// 只在使用本機資料庫並指定 `Migration.switched` 時有效
+    var shouldDamageSharedDatabase = false
+
     /// 是否保留 UIView 動畫 (`-BLUITestKeepViewAnimations`)；只給驗證關閉後接著呈現提示或確認框的測試使用
     var shouldKeepViewAnimations = false
 
@@ -76,7 +89,7 @@ struct LaunchOptions {
 
     /// 啟動時的資料遷移要做到哪裡，`nil` 代表不經過遷移，種子直接寫進共用資料庫
     ///
-    /// - Note: 只有要驗證匯入、切換或比對的測試才指定
+    /// - Note: 只有要驗證匯入或切換的測試才指定
     var migration: Migration?
 }
 
@@ -267,8 +280,17 @@ extension LaunchOptions {
         if shouldUseAISummary {
             arguments.append("-BLUITestAiSummary")
         }
+        if hasOwnAIKey {
+            arguments.append("-BLUITestOwnAiKey")
+        }
         if isAppLockEnabled {
             arguments.append("-BLUITestAppLockEnabled")
+        }
+        if showsOnboarding {
+            arguments.append("-BLUITestOnboarding")
+        }
+        if showsOpenedAddress {
+            arguments.append("-BLUITestShowOpenedAddress")
         }
         arguments += ["-BLUITestBiometricScenario", biometricScenario.rawValue]
         if persistenceMode != .inMemory {
@@ -276,6 +298,9 @@ extension LaunchOptions {
         }
         if shouldResetPersistentStore {
             arguments.append("-BLUITestResetPersistentStore")
+        }
+        if shouldDamageSharedDatabase {
+            arguments.append("-BLUITestDamageSharedDatabase")
         }
         if shouldKeepViewAnimations {
             arguments.append("-BLUITestKeepViewAnimations")

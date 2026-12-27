@@ -88,13 +88,13 @@ struct OrderListStoreBridgeTests {
     /// - Throws: 建立資料庫、寫入訂單或讀取串流失敗時丟出錯誤
     @Test("離開分頁期間訂單有變更時，整理好才交出篩選改變的輸出")
     func send_離開期間訂單變更後指定客戶_整理好才交出輸出() async throws {
-        try await withLoadedList(orderIDs: ["O1"]) { facade, service in
+        try await withLoadedList(orderIDs: ["O1"]) { facade, access in
             // Given
             let request = OrderListIntent.CustomerOrdersRequested(
                 customerName: LedgerOrder.fixture().customer.name
             )
             facade.send(intent: OrderListIntent.TabVisibilityChanged(isVisible: false))
-            try await service.createOrder(.fixture(id: "O2", status: .confirmed))
+            try await access.putOrder(.fixture(id: "O2", status: .confirmed))
 
             // When
             // 讀到新的訂單時狀態會改變；相同的條件不改變狀態，所以只會再收到讀到訂單的那一次
@@ -175,28 +175,28 @@ private extension OrderListStoreBridgeTests {
     ///
     /// - Parameters:
     ///   - orderIDs: 要寫入的訂單編號，狀態都是已確認
-    ///   - body: 使用訂單清單共用 Store 的測試，另外收到寫入同一個資料庫的訂單 Service
+    ///   - body: 使用訂單清單共用 Store 的測試，另外收到同一個資料庫的寫入工具
     /// - Throws: 建立資料庫、寫入訂單、讀取串流或 `body` 失敗時丟出錯誤
     func withLoadedList(
         orderIDs: [LedgerOrder.ID],
         _ body: @MainActor (
             SharedPresentation.orderlist.OrderListStoreFacade,
-            OrderService
+            SharedOrderTestAccess
         ) async throws -> Void
     ) async throws {
         try await SharedLedgerTestSupport.withLedger { @MainActor environment in
-            let service = SharedOrderTestAccess(
+            let access = SharedOrderTestAccess(
                 environment: environment,
                 makeUUID: { UUID() }
-            ).service
+            )
             for orderID in orderIDs {
-                try await service.createOrder(.fixture(id: orderID, status: .confirmed))
+                try await access.putOrder(.fixture(id: orderID, status: .confirmed))
             }
             let facade = environment.object.makeOrderListStore()
             for try await state in facade.state.asAsyncSequence() where state.loadState == .LOADED {
                 break
             }
-            try await body(facade, service)
+            try await body(facade, access)
             facade.close()
         }
     }

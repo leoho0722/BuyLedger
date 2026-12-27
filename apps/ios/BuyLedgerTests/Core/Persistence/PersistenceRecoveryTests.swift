@@ -117,6 +117,8 @@ struct PersistenceRecoveryTests {
         withExtendedLifetime(container) {}
     }
 
+    // spectra-scenario: persistence-error-contract / A container creation failure is classified as a container failure
+    // spectra-scenario: persistence-error-contract / A container creation failure is classified as a container failure / Store parent path is a file
     /// 驗證父路徑是檔案時，建立持久化容器失敗並分類為 `containerCreationFailed`
     ///
     /// - Throws: 測試檔案建立失敗，或未取得預期錯誤時由 `#require` 丟出錯誤

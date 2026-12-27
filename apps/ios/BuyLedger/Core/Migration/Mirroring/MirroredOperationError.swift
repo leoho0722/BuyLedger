@@ -11,6 +11,6 @@ protocol MirroredOperationError: Error {
     /// 失敗的代碼，會寫進問題紀錄，不可以含使用者輸入的內容
     var resultCode: String { get }
 
-    /// 是否不能確定寫入有沒有完成，例如等待途中被取消
+    /// 是否不能確定操作有沒有完成，例如等待途中被取消
     var isOutcomeUnknown: Bool { get }
 }

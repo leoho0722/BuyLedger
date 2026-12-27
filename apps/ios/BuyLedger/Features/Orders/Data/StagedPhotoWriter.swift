@@ -42,7 +42,7 @@ extension StagedPhotoWriter {
         let spec = environment.photoNormalizationSpec()
         self.init(
             directory: URL(
-                filePath: environment.orderLedger().photoStagingDirectory,
+                filePath: environment.photoStagingDirectory(),
                 directoryHint: .isDirectory
             ),
             maxPixelSize: CGFloat(spec.maxPixelSize),

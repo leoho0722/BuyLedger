@@ -119,9 +119,9 @@ private extension OrderDetailStoreBridgeTests {
         _ orderIDs: [LedgerOrder.ID],
         in environment: KotlinReference<SharedEnvironment>
     ) async throws {
-        let service = SharedOrderTestAccess(environment: environment, makeUUID: { UUID() }).service
+        let access = SharedOrderTestAccess(environment: environment, makeUUID: { UUID() })
         for orderID in orderIDs {
-            try await service.createOrder(.fixture(id: orderID, status: .confirmed))
+            try await access.putOrder(.fixture(id: orderID, status: .confirmed))
         }
     }
 

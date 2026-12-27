@@ -5,7 +5,7 @@ paths:
 
 # iOS 單元測試
 
-- **單元測試的資料夾鏡像正式程式碼到 Feature 層** (`Core/<能力>/`、`Shared/<模組>/`、`App/Testing/` 同樣鏡像)：原始碼掃描與守門測試放 `Guards/`，snapshot 測試放 `SnapshotTests/`，財務公式、寫入結果與帳本 checksum 的跨平台對照測試與其支援型別放 `Parity/` (匯率、幣別清單、AI 憑證、AI 摘要的失敗分類、偏好與 AI 供應商目錄的案例放 `Parity/Platform/`)，從 Swift 呼叫共用 Kotlin 模組的測試放 `SharedBridge/`。
+- **單元測試的資料夾鏡像正式程式碼到 Feature 層** (`Core/<能力>/`、`Shared/<模組>/`、`App/Testing/` 同樣鏡像)：原始碼掃描與守門測試放 `Guards/`，snapshot 測試放 `SnapshotTests/`，財務公式與帳本 checksum 的跨平台對照測試與其支援型別放 `Parity/` (匯率、幣別清單、AI 憑證、AI 摘要的失敗分類、偏好與 AI 供應商目錄的案例放 `Parity/Platform/`)，從 Swift 呼叫共用 Kotlin 模組的測試放 `SharedBridge/`。
 - **Guards 子資料夾之間共用的掃描型別放 `Guards/Scanning/`**：Guards 的掃描 helper 被多個型別使用時才依職責獨立成型別 (如 `LayerBoundaryScanner`)，只給一個測試型別用的寫成該測試型別的 `private` 成員 (kit `static` 的判斷順序)；都不併進 TestSupport。
 - **讀原始碼或設定檔的測試以 `TestPaths.iosRoot` 取得 `apps/ios`**，不以 `#filePath` 往上退固定層數：測試檔搬到其他層級時，固定層數會指錯目錄。
     - 多個測試共用一次掃描結果時依 kit 的 `static let` 例外寫法，目錄讀到 0 個檔也包成自有錯誤 (參考 `AccessibilityIdentifierScanTests` 的 `ProductionScanError`)。
@@ -15,7 +15,7 @@ paths:
     - 變動的部分寫成字面值，以測試在 Given 自己建的輸入為底，只改要驗證的欄位；不把整筆資料展開成全欄位字面值，那只增加新增欄位時的修改量。
     - 要和預期值比對的資料不帶預設隨機值：`LedgerOrderItem` 等型別的 `id` 在 Given 固定 (如 `UUID(0)`)。
 - **Swift Testing 的方法層 `-only-testing` 必須帶完整的參數列**。
-    - 無參數寫 `()`，例如 `BuyLedgerTests/OrderServiceReadsTests/fetchOrders_讀取清單_不載入照片位元組()`；省略括號會安靜地選不到方法。
+    - 無參數寫 `()`，例如 `BuyLedgerTests/LegacyOrderReaderTests/fetchOrders_讀取清單_不載入照片位元組()`；省略括號會安靜地選不到方法。
     - 參數化測試 (`@Test(arguments:)`) 要寫出參數標籤，例如 `refreshIfStale_快取年齡在七天門檻前後_依門檻決定是否刷新(scenario:)`；只寫 `()` 同樣會選到 0 條。
 - **選擇性測試與變異驗證必須確認實際執行數大於 0 (從 xcresult 確認 `totalTestCount` ≥ 1)**：`0 tests executed` 不是通過，不能用成功退出碼判定測試有效。
     - 參數化測試有多筆案例失敗時，xcresult 摘要的 `testFailures` 只列一筆；要確認 RED 涵蓋哪些案例，在同目錄放量完即刪的探針測試，逐筆比對後以一個 `Issue.record` 列出全部不符的案例。
@@ -27,11 +27,11 @@ paths:
 ## 依賴與替身
 
 - **會拋錯的 typed throws 測試替身一律明確標註 `throws(E)`，即使區域 `let` 已指定 Service 函式型別**：不同 Swift 工具鏈的推斷結果可能不同，單一 `throw` 敘述也可能受影響；省略時 CI 可能將 closure 推成 `throws(any Error)`，讓 `.fetchFailed` 等錯誤 case 無法編譯。
-- **替身從 `.unset` 開始，只換掉用到的操作** (如 `OrderService.unset`、`AppPlatform.unset`)：沒有指定的操作被呼叫時以 `Issue.record` 讓測試失敗並指名操作，才看得出受測程式多呼叫了什麼；不寫安靜回傳空值的替身。
+- **替身從 `.unset` 開始，只換掉用到的操作** (如 `CurrencyMetadataService.unset`、`AppPlatform.unset`)：沒有指定的操作被呼叫時以 `Issue.record` 讓測試失敗並指名操作，才看得出受測程式多呼叫了什麼；不寫安靜回傳空值的替身。
     - 新增 Service 或操作時，在 `Support/<名稱>+TestSupport.swift` 的 `unset` 以 `UnsetOperation` 補上。
 - **共用資料庫的內容以 `SharedOrderTestAccess`、`SharedCampaignTestAccess` 與 `SharedLookupTestAccess` 準備與讀回**，不為了測試在正式程式新增寫入入口；環境以 `SharedLedgerTestSupport.withLedger` 建立，結束時會關閉並刪除檔案。
 - **驗證「寫入失敗不落盤」用 `MockBuyLedgerDatabase` 的 `.saveFailureAfterBody` 搭磁碟 store，不用直接拋錯的替身**：拋錯替身不碰資料庫，「沒留下半套資料」恆真。
-    - `.saveFailureAfterBody` 要求容器 schema 含 `ResidueProbeModels` 的探測 model，磁碟 store 以 `ResidueProbeModels.makeDiskFixture` 建立 (參考 `OrderServiceTestSupport.makeSaveFailingService(orders:)`)。
+    - `.saveFailureAfterBody` 要求容器 schema 含 `ResidueProbeModels` 的探測 model，磁碟 store 以 `ResidueProbeModels.makeDiskFixture` 建立 (參考 `BuyLedgerDatabaseWriteFailuresTests`)。
 - **現在時間、曆法、時區與語系以參數傳入固定值** (`TestEnvironment.fixedNow`、`TestEnvironment.fixedCalendar()`)，不讀取執行環境的值 (`DependencyConventionScanTests` 守門)；需要多個識別碼時用 `UUIDSequence`。
     - 例外：驗證「依傳入的時區或曆法格式化」的測試不用這組固定值：傳入的值要與執行環境不同，才分得出傳入值與裝置值 (如 `DaySectionTitleFormatStyleTests`、`FullTimestampFormatStyleTests` 的 `Pacific/Kiritimati` 與民國曆)。
 - **單元測試 host 不建立根畫面**：`BuyLedgerApp.init` 在 `RuntimeEnvironment.isUnitTesting` 時、`AppLaunchConfigurator.configure` 在 `LaunchMode` 不是 `.standard` 時直接略過；新增的啟動工作若寫在略過條件之外，會在每次測試時讀寫 host App 的正式資料。

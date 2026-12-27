@@ -20,18 +20,6 @@ struct SharedLedger: Sendable {
     let environment: KotlinReference<SharedEnvironment>
 }
 
-// MARK: - Nested Types
-
-extension SharedLedger {
-
-    /// 記錄一次切換後的比對之後的狀態
-    struct RecordedComparison: Equatable, Sendable {
-
-        /// 進行中的對齊使用的冷備份目錄名，沒有進行中的對齊時為 `nil`
-        let backupName: String?
-    }
-}
-
 // MARK: - Internal Method
 
 extension SharedLedger {
@@ -64,6 +52,22 @@ extension SharedLedger {
         } catch {
             logFailure(of: "開啟共用資料庫", error)
             return .unopenable
+        }
+    }
+
+    /// 開啟共用資料庫，還沒有時建立空的；已經有檔案卻打不開時不會覆寫
+    ///
+    /// - Returns: 之後是否可以讀寫
+    func openOrCreate() async -> Bool {
+        do {
+            let isOpen = try await environment.object.migrationLedger().openOrCreate()
+            if !isOpen {
+                AppLogger.persistence.error("共用資料庫沒有建立")
+            }
+            return isOpen
+        } catch {
+            logFailure(of: "建立共用資料庫", error)
+            return false
         }
     }
 
@@ -100,12 +104,19 @@ extension SharedLedger {
 
     /// 把整個共用資料庫的目錄改名，並在原本的位置建立空的資料庫；中斷後以同一個名稱再呼叫會接著做
     ///
-    /// - Parameter directoryName: 移開後的目錄名，要先記在狀態檔
+    /// - Parameters:
+    ///   - directoryName: 移開後的目錄名，要先記在狀態檔
+    ///   - retirement: 狀態檔記錄的退役，讀不到被移開的資料庫時寫進新的資料庫；沒有時為 `nil`
     /// - Returns: 是否全部完成
-    func moveAside(to directoryName: String) async -> Bool {
+    func moveAside(
+        to directoryName: String,
+        retirement: LegacyStoreRetirement?
+    ) async -> Bool {
         do {
-            let result = try await environment.object.ledgerReset()
-                .moveAside(targetName: directoryName)
+            let result = try await environment.object.ledgerReset().moveAside(
+                targetName: directoryName,
+                retirement: retirement?.sharedRetirement
+            )
             if result != .MOVED {
                 AppLogger.persistence.error("共用資料庫沒有移開：\(result.description, privacy: .public)")
             }
@@ -116,20 +127,51 @@ extension SharedLedger {
         }
     }
 
-    /// 和 `moveAside(to:)` 相同，但不開啟被移開的資料庫，也不帶走遷移紀錄；開啟它可能讓 App 終止時使用
+    /// 和 `moveAside(to:retirement:)` 相同，但不開啟被移開的資料庫，也不帶走它的遷移紀錄；開啟它可能讓 App 終止時使用
     ///
-    /// - Parameter directoryName: 移開後的目錄名，要先記在狀態檔
+    /// - Parameters:
+    ///   - directoryName: 移開後的目錄名，要先記在狀態檔
+    ///   - retirement: 狀態檔記錄的退役，寫進新的資料庫；沒有時為 `nil`
     /// - Returns: 是否全部完成
-    func moveAsideWithoutOpening(to directoryName: String) async -> Bool {
+    func moveAsideWithoutOpening(
+        to directoryName: String,
+        retirement: LegacyStoreRetirement?
+    ) async -> Bool {
         do {
-            let result = try await environment.object.ledgerReset()
-                .moveAsideWithoutOpening(targetName: directoryName)
+            let result = try await environment.object.ledgerReset().moveAsideWithoutOpening(
+                targetName: directoryName,
+                retirement: retirement?.sharedRetirement
+            )
             if result != .MOVED {
                 AppLogger.persistence.error("共用資料庫沒有移開：\(result.description, privacy: .public)")
             }
             return result == .MOVED
         } catch {
             logFailure(of: "移開共用資料庫", error)
+            return false
+        }
+    }
+
+    /// 記下這台裝置沒有 SwiftData 資料庫，帳本從空白開始；已經記過時保留原本的時間
+    ///
+    /// - Returns: 是否已經寫入
+    func markLegacyStoreAbsent() async -> Bool {
+        do {
+            return try await environment.object.migrationLedger().markLegacyStoreAbsent()
+        } catch {
+            logFailure(of: "記錄沒有 SwiftData 資料庫", error)
+            return false
+        }
+    }
+
+    /// 記下使用者選擇以空白帳本開始；已經記過時保留原本的時間
+    ///
+    /// - Returns: 是否已經寫入
+    func markStartedEmpty() async -> Bool {
+        do {
+            return try await environment.object.migrationLedger().markStartedEmpty()
+        } catch {
+            logFailure(of: "記錄以空白帳本開始", error)
             return false
         }
     }
@@ -145,57 +187,13 @@ extension SharedLedger {
         }
     }
 
-    /// 記錄一次在共用資料庫重做的寫入，結果不同或不明時連同問題一起記錄
-    ///
-    /// - Parameters:
-    ///   - operationName: 操作名稱
-    ///   - outcome: 重做的結果
-    func recordWrite(_ operationName: String, _ outcome: MirroredWriteOutcome) async {
-        var issue: MigrationIssue?
-        switch outcome {
-        case .same:
-            break
-
-        case .different(let difference):
-            issue = MigrationIssue(
-                .shadowResultMismatch,
-                detail: difference.detail(of: operationName)
-            )
-
-        case .unknown:
-            issue = MigrationIssue(.shadowResultUnknown, detail: operationName)
-        }
-
-        do {
-            let isRecorded = try await environment.object.shadowJournal()
-                .recordWrite(finding: issue?.finding)
-            if !isRecorded {
-                AppLogger.persistence.error("重做的寫入沒有記錄")
-            }
-        } catch {
-            logFailure(of: "記錄重做的寫入", error)
-        }
-    }
-
-    /// 記下影子期開始的時間，已經記過時不改
-    func recordShadowStart() async {
-        do {
-            let isRecorded = try await environment.object.shadowJournal().recordStart()
-            if !isRecorded {
-                AppLogger.persistence.error("影子期開始的時間沒有記錄")
-            }
-        } catch {
-            logFailure(of: "記錄影子期開始的時間", error)
-        }
-    }
-
-    /// 在同一個交易記下一次比對的結果、差異與次數；資料不同時也標記為待重建
+    /// 在同一個交易記下切換之前一次比對的結果與差異；資料不同時也標記為待重建
     ///
     /// - Parameter result: 比對的結果
     /// - Returns: 是否已經寫入；沒有寫入時不可以重建，否則差異就查不到了
     func recordComparison(_ result: LedgerComparisonResult) async -> Bool {
         do {
-            let isRecorded = try await environment.object.shadowJournal().recordComparison(
+            let isRecorded = try await environment.object.primarySwitchJournal().recordComparison(
                 outcome: result.outcome.sharedOutcome,
                 findings: result.issues.map(\.finding)
             )
@@ -209,134 +207,43 @@ extension SharedLedger {
         }
     }
 
-    /// 記下一次公式對照的次數與不同的項目
+    /// 記下改回以 SwiftData 為主的時間，並清除之前的版本沒有完成的寫回
     ///
-    /// - Parameter mismatches: 不同的訂單，全部相同時是空的
-    func recordFormulaCheck(_ mismatches: [FormulaMismatch]) async {
+    /// - Parameter landedAt: 狀態檔記錄的時間
+    func recordLanding(at landedAt: EpochMilliseconds) async {
         do {
-            let isRecorded = try await environment.object.shadowJournal()
-                .recordFormulaCheck(findings: mismatches.map(\.finding))
+            let isRecorded = try await environment.object.primarySwitchJournal()
+                .recordLanding(landedAtEpochMillis: landedAt.value)
             if !isRecorded {
-                AppLogger.persistence.error("公式對照的結果沒有記錄")
+                AppLogger.persistence.error("改回以 SwiftData 為主的時間沒有記錄")
             }
         } catch {
-            logFailure(of: "記錄公式對照的結果", error)
+            logFailure(of: "記錄改回以 SwiftData 為主的時間", error)
         }
     }
 
-    /// 把匯入連續失敗的次數歸零
-    func resetImportFailures() async {
-        do {
-            _ = try await environment.object.migrationLedger().resetImportFailures()
-        } catch {
-            logFailure(of: "重設匯入失敗次數", error)
-        }
-    }
-
-    /// 記下一次落地的開始：次數加一，第一次時也記下冷備份的目錄名
-    ///
-    /// - Parameters:
-    ///   - backupName: 還沒有記過目錄名時使用的名稱
-    ///   - switchedAt: 改用共用資料庫為主的時間，資料庫記錄的較舊時補上
-    /// - Returns: 包含這一次的次數與冷備份的目錄名，沒有寫入時為 `nil`
-    func recordLandingAttempt(
-        backupName: String,
-        switchedAt: EpochMilliseconds
-    ) async -> SharedLedgerStatus.Landing? {
-        do {
-            let attempt = try await environment.object.landingJournal().recordAttempt(
-                plannedBackupName: backupName,
-                switchedAtEpochMillis: switchedAt.value
-            )
-            guard let attempt else {
-                AppLogger.persistence.error("落地的次數沒有記錄")
-                return nil
-            }
-            return SharedLedgerStatus.Landing(
-                attemptCount: Int(attempt.attemptCount),
-                backupName: attempt.backupName
-            )
-        } catch {
-            logFailure(of: "記錄落地的次數", error)
-            return nil
-        }
-    }
-
-    /// 記下對齊改動的筆數與冷備份的目錄名
-    ///
-    /// - Parameters:
-    ///   - counts: 改動的筆數
-    ///   - backupName: 落地之前的冷備份
-    func recordAlignment(_ counts: ReverseAlignment.Counts, backupName: String) async {
-        do {
-            let isRecorded = try await environment.object.landingJournal().recordAlignment(
-                insertedCount: Int32(clamping: counts.insertedCount),
-                updatedCount: Int32(clamping: counts.updatedCount),
-                removedCount: Int32(clamping: counts.removedCount),
-                backupName: backupName
-            )
-            if !isRecorded {
-                AppLogger.persistence.error("對齊的筆數沒有記錄")
-            }
-        } catch {
-            logFailure(of: "記錄對齊的筆數", error)
-        }
-    }
-
-    /// 記下落地沒有完成的原因，之後的啟動不再自動執行時仍說得出來
-    ///
-    /// - Parameter failure: 沒有完成的原因
-    func recordLandingStop(_ failure: LandingFailure) async {
-        guard let stop = failure.sharedStop.map({ KotlinReference($0) }) else {
-            return
-        }
-        do {
-            let isRecorded = try await environment.object.landingJournal()
-                .recordStop(stop: stop.object)
-            if !isRecorded {
-                AppLogger.persistence.error("落地停下的原因沒有記錄")
-            }
-        } catch {
-            logFailure(of: "記錄落地停下的原因", error)
-        }
-    }
-
-    /// 計算同一次落地從 SwiftData 刪除了幾筆紀錄，包含中斷之前刪除的
-    ///
-    /// - Parameter backupName: 這次落地的冷備份目錄名，刪除的紀錄以它區分是哪一次
-    /// - Returns: 記錄過的筆數，讀不到時為 0
-    func countRemovals(recordedWith backupName: String) async -> Int {
-        await status()?.issues.count { issue in
-            issue.code == MigrationFindingCode.alignmentRemoved.rawValue
-                && issue.detail == backupName
-        } ?? 0
-    }
-
-    /// 記下資料已經寫回 SwiftData 的時間，並清掉還沒完成的落地
-    ///
-    /// - Parameter landedAt: 寫回完成的時間
-    func finishLanding(at landedAt: EpochMilliseconds) async {
-        do {
-            let isRecorded = try await environment.object.landingJournal()
-                .finish(landedAtEpochMillis: landedAt.value)
-            if !isRecorded {
-                AppLogger.persistence.error("寫回的時間沒有記錄")
-            }
-        } catch {
-            logFailure(of: "記錄寫回的時間", error)
-        }
-    }
-
-    /// 記下已經改用共用資料庫為主，並清除沒有完成的落地；中斷後可以重做
+    /// 在同一個交易記下已經改用共用資料庫為主與 SwiftData 的退役，並清除之前的版本的統計與沒有完成的寫回；
+    /// 中斷後可以重做
     ///
     /// - Parameters:
     ///   - switchedAt: 狀態檔記錄的切換時間，資料庫記錄的較舊時才改寫
     ///   - checksum: 切換當時的資料集 checksum，補寫時不知道，為 `nil`
-    /// - Returns: 是否已經寫入；匯入沒有完成時不寫入
-    func recordSwitch(at switchedAt: EpochMilliseconds, checksum: String?) async -> Bool {
+    ///   - retirement: 狀態檔記錄的退役，沒有時為 `nil`，這時不改動資料庫的退役與統計
+    ///   - issue: 退役時要記錄的問題，沒有時為 `nil`
+    /// - Returns: 是否已經寫入；沒有任何完成標記時不寫入
+    func recordSwitch(
+        at switchedAt: EpochMilliseconds,
+        checksum: String?,
+        retirement: LegacyStoreRetirement?,
+        issue: MigrationIssue? = nil
+    ) async -> Bool {
         do {
-            let isRecorded = try await environment.object.sharedPrimaryJournal()
-                .recordSwitch(switchedAtEpochMillis: switchedAt.value, checksum: checksum)
+            let isRecorded = try await environment.object.primarySwitchJournal().recordSwitch(
+                switchedAtEpochMillis: switchedAt.value,
+                checksum: checksum,
+                retirement: retirement?.sharedRetirement,
+                findings: [issue?.finding].compactMap(\.self)
+            )
             if !isRecorded {
                 AppLogger.persistence.error("切換的時間沒有記錄")
             }
@@ -347,52 +254,7 @@ extension SharedLedger {
         }
     }
 
-    /// 在同一個交易記下切換後一次比對的結果、差異與次數，不標記為待重建
-    ///
-    /// - Parameters:
-    ///   - result: 比對的結果
-    ///   - plannedBackupName: 接著要對齊時使用的冷備份目錄名，不需要對齊時為 `nil`
-    /// - Returns: 記錄之後的狀態；沒有寫入時為 `nil`，這時不可以對齊，否則差異就查不到了
-    func recordPrimaryComparison(
-        _ result: LedgerComparisonResult,
-        plannedBackupName: String?
-    ) async -> RecordedComparison? {
-        do {
-            let record = try await environment.object.sharedPrimaryJournal().recordComparison(
-                outcome: result.outcome.sharedOutcome,
-                findings: result.issues.map(\.finding),
-                plannedBackupName: plannedBackupName
-            )
-            guard let record else {
-                AppLogger.persistence.error("切換後比對的結果沒有記錄")
-                return nil
-            }
-            return RecordedComparison(backupName: record.backupName)
-        } catch {
-            logFailure(of: "記錄切換後比對的結果", error)
-            return nil
-        }
-    }
-
-    /// 兩邊已經相同時結束對齊，並取代照片找不到的訂單清單
-    ///
-    /// - Parameter orderIDsMissingPhotos: 兩邊都沒有照片檔的訂單編號
-    /// - Returns: 是否已經寫入
-    func finishAlignment(orderIDsMissingPhotos: [String]) async -> Bool {
-        do {
-            let isRecorded = try await environment.object.sharedPrimaryJournal()
-                .finishAlignment(orderIdsMissingPhotos: orderIDsMissingPhotos)
-            if !isRecorded {
-                AppLogger.persistence.error("對齊的結束沒有記錄")
-            }
-            return isRecorded
-        } catch {
-            logFailure(of: "記錄對齊的結束", error)
-            return false
-        }
-    }
-
-    /// 清理沒有訂單使用的照片檔；匯入還沒完成時共用模組不會清理
+    /// 清理沒有訂單使用的照片檔；沒有任何完成標記時共用模組不會清理
     func cleanUpPhotos() async {
         do {
             _ = try await environment.object.migrationLedger().cleanUpPhotos()

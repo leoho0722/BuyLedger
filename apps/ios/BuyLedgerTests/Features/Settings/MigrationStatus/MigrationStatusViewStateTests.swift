@@ -11,7 +11,7 @@ import Testing
 
 @testable import BuyLedger
 
-/// `MigrationStatusViewState` 的單元測試，涵蓋各種模式的呈現內容、統計、阻擋原因與可以使用的按鈕
+/// `MigrationStatusViewState` 的單元測試，涵蓋各種模式的呈現內容、說明、阻擋原因與可以使用的按鈕
 struct MigrationStatusViewStateTests {
 
     // MARK: - Properties
@@ -46,10 +46,22 @@ struct MigrationStatusViewStateTests {
             issuesContent: .items([issue])
         ),
         ContentCase(
-            mode: .imported,
+            mode: .sharedPrimary,
             ledger: makeLedger(isImportCompleted: true),
-            orderCount: .init(entity: .order, legacyCount: 121, sharedCount: 120),
+            orderCount: .init(entity: .order, legacyCount: 120, sharedCount: 120),
             issuesContent: .empty
+        ),
+        ContentCase(
+            mode: .sharedPrimary,
+            ledger: makeLedger(isImportCompleted: true, importedOrderCount: nil),
+            orderCount: .init(entity: .order, legacyCount: nil, sharedCount: nil),
+            issuesContent: .empty
+        ),
+        ContentCase(
+            mode: .needsAttention(.switchAborted),
+            ledger: makeLedger(isImportCompleted: true, issues: [issue]),
+            orderCount: .init(entity: .order, legacyCount: 120, sharedCount: 120),
+            issuesContent: .items([issue])
         ),
         ContentCase(
             mode: .needsAttention(.repeatedFailures),
@@ -71,9 +83,42 @@ struct MigrationStatusViewStateTests {
         ),
     ]
 
-    // spectra-scenario: migration-diagnostics / Before any import
-    // spectra-scenario: migration-diagnostics / The shared database cannot be read
-    /// 驗證兩個區段分得出讀不到、還沒有內容與有內容，沒有完成的匯入不顯示共用資料庫的筆數
+    /// 各種模式與共用資料庫紀錄的說明
+    private static let messageCases: [MessageCase] = [
+        MessageCase(mode: nil, ledger: nil, expectedKey: nil),
+        MessageCase(
+            mode: .notImported,
+            ledger: .missing,
+            expectedKey: "settings.migration.message.purpose"
+        ),
+        MessageCase(
+            mode: .importing,
+            ledger: nil,
+            expectedKey: "settings.migration.message.purpose"
+        ),
+        MessageCase(mode: .sharedPrimary, ledger: nil, expectedKey: nil),
+        MessageCase(mode: .sharedPrimary, ledger: .unreadable, expectedKey: nil),
+        MessageCase(
+            mode: .sharedPrimary,
+            ledger: makeLedger(isImportCompleted: true),
+            expectedKey: "settings.migration.message.migrated"
+        ),
+        MessageCase(
+            mode: .sharedPrimary,
+            ledger: makeLedger(isImportCompleted: false),
+            expectedKey: "settings.migration.message.startedEmpty"
+        ),
+        MessageCase(
+            mode: .needsAttention(.legacyStoreUnavailable),
+            ledger: .missing,
+            expectedKey: "launch.block.message.migrationLegacyStoreUnavailable"
+        ),
+    ]
+
+    // spectra-scenario: migration-diagnostics / After a completed import
+    // spectra-scenario: migration-diagnostics / A legacy store waiting for import
+    // spectra-scenario: migration-diagnostics / The shared database cannot be read before the switch
+    /// 驗證兩個區段分得出讀不到、還沒有內容與有內容；匯入完成後兩邊都是匯入當時的筆數，完成之前不顯示共用資料庫的筆數
     ///
     /// - Parameter contentCase: 模式、共用資料庫的紀錄與預期的內容
     @Test(arguments: MigrationStatusViewStateTests.contentCases)
@@ -117,298 +162,153 @@ struct MigrationStatusViewStateTests {
         // Then
         #expect(issuesContent == .unavailable)
         #expect(state.countsContent == .unavailable)
+        #expect(!state.showsMovedAsideLedgers)
     }
 
-    // spectra-scenario: migration-diagnostics / Viewing the shadow period
-    /// 驗證雙重儲存開始滿 15 天時，顯示開始時間、天數與每一項次數
-    @Test
-    func receive_雙重儲存滿十五天_顯示天數與次數() {
-        // Given
-        let startTime = MigrationTestDevice.launchTime
-        let shadow = ShadowStatistics(
-            startedAt: EpochMilliseconds(startTime),
-            writeCount: 128,
-            checkCount: 40,
-            mismatchCount: 0,
-            queueLostCount: 0,
-            lastCheckAt: EpochMilliseconds(startTime.addingTimeInterval(86_400 * 14)),
-            lastCheckOutcome: .matched
-        )
-        let formula = FormulaCheckStatistics(checkCount: 41, mismatchCount: 1)
-        let report = MigrationReport(
-            legacyRecordCounts: [.order: 121],
-            ledger: Self.makeLedger(isImportCompleted: true, shadow: shadow, formula: formula)
-        )
-        let receivedTime = startTime.addingTimeInterval(86_400 * 15)
-        var state = MigrationStatusViewState()
-
-        // When
-        state.receive(
-            MigrationStatus(gate: .ready, mode: .imported, report: report),
-            at: receivedTime
-        )
-
-        // Then
-        #expect(
-            state == MigrationStatusViewState(
-                mode: .imported,
-                report: report,
-                receivedAt: receivedTime
-            )
-        )
-        #expect(state.shadow == shadow)
-        #expect(state.shadowDayCount == 15)
-        #expect(state.formula == formula)
-    }
-
-    /// 驗證還沒開始雙重儲存，或讀不到共用資料庫時，不顯示統計
+    /// 驗證每一種狀態都先說明資料能不能正常使用；讀不出共用資料庫時不說成正常
     ///
-    /// - Parameter ledger: 共用資料庫的讀取結果
-    @Test(arguments: [makeLedger(isImportCompleted: true), .missing, .unopenable])
-    func shadow_還沒開始或讀不到_不顯示統計(ledger: SharedLedgerAccess) {
+    /// - Parameter messageCase: 模式、共用資料庫的紀錄與預期的說明
+    @Test(arguments: MigrationStatusViewStateTests.messageCases)
+    func statusMessage_各種模式與紀錄_說明資料能不能正常使用(messageCase: MessageCase) {
         // Given
-        let report = MigrationReport(legacyRecordCounts: [.order: 121], ledger: ledger)
-
-        // When
         let state = MigrationStatusViewState(
-            mode: .imported,
-            report: report,
-            receivedAt: MigrationTestDevice.launchTime
+            mode: messageCase.mode,
+            report: messageCase.ledger.map {
+                MigrationReport(legacyRecordCounts: nil, ledger: $0)
+            }
         )
 
+        // When
+        let message = state.statusMessage(locale: Locale(identifier: "zh_TW"))
+
         // Then
-        #expect(state.shadow == nil)
-        #expect(state.shadowDayCount == nil)
-        #expect(state.formula == nil)
-        #expect(state.lastAlignment == nil)
+        #expect(message?.key == messageCase.expectedKey)
     }
 
-    /// 驗證只有匯入完成、正在比對，或切換之後仍在寫回時可以要求比對，其他模式下引擎不會執行
+    // spectra-scenario: migration-diagnostics / A ledger that was started empty
+    /// 驗證匯入過才說明筆數是匯入當時的，從空白開始的帳本不當成等待匯入
+    @Test
+    func isStartedEmpty_沒有匯入過的帳本_不說明匯入時的筆數() {
+        // Given
+        let imported = makeState(ledger: Self.makeLedger(isImportCompleted: true))
+        let startedEmpty = makeState(ledger: Self.makeLedger(isImportCompleted: false))
+        let unreadable = makeState(ledger: .unreadable)
+
+        // When
+        let isStartedEmpty = [imported, startedEmpty, unreadable].map(\.isStartedEmpty)
+
+        // Then
+        #expect(isStartedEmpty == [false, true, false])
+        #expect(imported.showsImportedCounts)
+        #expect(!startedEmpty.showsImportedCounts)
+        #expect(!unreadable.showsImportedCounts)
+    }
+
+    /// 驗證有移開保留的共用資料庫，或讀不到有沒有時才顯示那個區段
     ///
     /// - Parameters:
-    ///   - mode: 引擎的模式
-    ///   - isAvailable: 預期能不能要求比對
+    ///   - ledgers: 移開保留的共用資料庫，讀不到時為 `nil`
+    ///   - isShown: 預期是否顯示
     @Test(
         arguments: [
-            (nil, false),
-            (.notImported, false),
-            (.importing, false),
-            (.imported, true),
-            (.comparing, true),
-            (.sharedPrimary, true),
-            (.needsAttention(.photosMissing), true),
-            (.needsAttention(.alignmentFailed), false),
-            (.needsAttention(.repeatedInterruptions), false),
-        ] as [(MigrationMode?, Bool)]
+            ([], false),
+            ([MovedAsideLedger(movedAt: nil)], true),
+            (nil, true),
+        ] as [([MovedAsideLedger]?, Bool)]
     )
-    func isCheckAvailable_各種模式_只在引擎會執行時可以比對(
-        mode: MigrationMode?,
-        isAvailable: Bool
+    func showsMovedAsideLedgers_各種讀取結果_有內容或讀不到才顯示(
+        ledgers: [MovedAsideLedger]?,
+        isShown: Bool
     ) {
         // Given
-        let state = MigrationStatusViewState(mode: mode)
-
-        // When
-        let isCheckAvailable = state.isCheckAvailable
-
-        // Then
-        #expect(isCheckAvailable == isAvailable)
-    }
-
-    /// 驗證每次儲存是否寫入兩個資料庫：切換前看模式，切換後看有沒有寫回
-    ///
-    /// - Parameter example: 狀態頁收到的內容與預期的結果
-    @Test(arguments: DualSavingExample.allCases)
-    func isDualSaving_各種狀況_只在兩邊都寫入時成立(example: DualSavingExample) {
-        // Given
         let state = MigrationStatusViewState(
-            mode: example.mode,
-            report: example.primary.map {
-                MigrationReport(
-                    legacyRecordCounts: nil,
-                    ledger: Self.makeLedger(isImportCompleted: true),
-                    primary: $0
-                )
-            }
-        )
-
-        // When
-        let isDualSaving = state.isDualSaving
-
-        // Then
-        #expect(isDualSaving == example.isDualSaving)
-        #expect(state.primaryStore == example.primary?.store)
-    }
-
-    // spectra-scenario: migration-diagnostics / A landing that removed records
-    /// 驗證最近一次寫回刪除過紀錄時，顯示刪除的筆數與冷備份，問題清單列出編號
-    ///
-    /// - Throws: 建立裝置、讀寫任何一個資料庫或刪除目錄失敗時丟出錯誤
-    @Test(.timeLimit(.hangLimit))
-    func lastAlignment_寫回刪除過紀錄_顯示筆數備份與編號() async throws {
-        // Given
-        let device = try MigrationTestDevice(
-            inserting: ["A0001", "A0002", "A0003"].map {
-                MigrationTestDevice.makeOrderRecord(id: $0)
-            }
-        )
-        try await device.switchToSharedStore { orders in
-            try await orders.removeOrder("A0002")
-            try await orders.removeOrder("A0003")
-        }
-        let assembly = device.makeAssembly(at: MigrationTestDevice.landingTime)
-        let service = assembly.makeRuntime().service
-        await service.finishPreparing()
-
-        // When
-        let status = await service.refreshedStatus()
-        let state = makeState(from: status)
-
-        // Then
-        #expect(
-            state.lastAlignment == SharedLedgerStatus.Alignment(
-                completedAt: EpochMilliseconds(MigrationTestDevice.landingTime),
-                counts: ReverseAlignment.Counts(removedCount: 2),
-                backupName: "landing-20261225T093015123Z"
+            mode: .sharedPrimary,
+            report: MigrationReport(
+                legacyRecordCounts: nil,
+                ledger: .missing,
+                movedAsideLedgers: ledgers
             )
         )
-        guard case .items(let issues) = state.issuesContent else {
-            Issue.record("預期列出問題，實際是 \(state.issuesContent)")
-            return
-        }
-        #expect(
-            issues.filter { $0.code == "alignmentRemoved" }.map(\.reference).sorted()
-                == ["A0002", "A0003"]
-        )
-        try await assembly.environment.close()
-        try device.remove()
+
+        // When
+        let showsMovedAsideLedgers = state.showsMovedAsideLedgers
+
+        // Then
+        #expect(showsMovedAsideLedgers == isShown)
     }
 
-    // spectra-scenario: migration-diagnostics / After a clean switch
-    /// 驗證切換之後以共用資料庫為主，顯示切換時間、寫回進行中，而且可以換回前一個版本
+    // spectra-scenario: migration-diagnostics / After the retirement
+    /// 驗證切換並退役之後列出匯入時的筆數、切換與退役的時間，不需要重新檢查
     ///
     /// - Throws: 建立裝置、讀寫任何一個資料庫或刪除目錄失敗時丟出錯誤
     @Test(.timeLimit(.hangLimit))
-    func primary_切換之後_寫回進行中且可以換回() async throws {
+    func receive_切換並退役之後_列出切換與退役的時間() async throws {
         // Given
         let device = try MigrationTestDevice(inserting: [MigrationTestDevice.makeOrderRecord()])
-        let assembly = device.makeAssembly(
-            at: MigrationTestDevice.switchTime,
-            buildPrimaryStore: .shared
-        )
+        let assembly = device.makeAssembly(at: MigrationTestDevice.switchTime)
 
         // When
         let state = await makeStateAfterLaunch(assembly)
 
         // Then
+        let switchedAt = EpochMilliseconds(MigrationTestDevice.switchTime)
+        let retirement = LegacyStoreRetirement(stoppedAt: switchedAt, dataThrough: switchedAt)
         #expect(state.mode == .sharedPrimary)
-        #expect(
-            state.report?.primary == PrimaryStoreStatus(
-                store: .shared,
-                switchedAt: EpochMilliseconds(MigrationTestDevice.switchTime),
-                writeBack: .active
-            )
-        )
-        #expect(state.report?.primary.isRollbackAvailable == true)
-        #expect(state.orderIDsMissingPhotos == [])
-        #expect(state.lastAlignment == nil)
+        #expect(state.report?.switchedAt == switchedAt)
+        #expect(state.report?.retirement == retirement)
+        #expect(state.report?.movedAsideLedgers == [])
+        #expect(state.issuesContent == .empty)
         #expect(!state.isRecheckAvailable)
+        #expect(orderCount(in: state) == makeOrderCount(legacy: 1, shared: 1))
         try await assembly.environment.close()
         try device.remove()
     }
 
-    // spectra-scenario: migration-diagnostics / An alignment removed a record
-    /// 驗證對齊刪除過訂單時，顯示刪除的筆數與冷備份，問題清單列出編號
+    // spectra-scenario: migration-diagnostics / After a completed import
+    /// 驗證切換之後的啟動不開啟 SwiftData，新增訂單後兩邊仍是匯入當時的筆數，也列出匯入完成的時間
     ///
     /// - Throws: 建立裝置、讀寫任何一個資料庫或刪除目錄失敗時丟出錯誤
     @Test(.timeLimit(.hangLimit))
-    func lastAlignment_對齊刪除過訂單_顯示筆數備份與編號() async throws {
+    func countsContent_切換之後再啟動_仍是匯入當時的筆數() async throws {
         // Given
-        let device = try MigrationTestDevice(
-            inserting: ["A0001", "A0002"].map { MigrationTestDevice.makeOrderRecord(id: $0) }
-        )
-        try await device.terminateBeforeWriteBack { orders in
-            try await orders.removeOrder("A0002")
-        }
+        let device = try MigrationTestDevice(inserting: [MigrationTestDevice.makeOrderRecord()])
+        let firstLaunch = await device.launch()
+        try await firstLaunch.orders.putOrder(.fixture(id: "B0001"))
+        try await firstLaunch.terminate()
         let assembly = device.makeAssembly(
-            at: MigrationTestDevice.landingTime,
-            buildPrimaryStore: .shared
+            at: MigrationTestDevice.nextDayTime,
+            isLegacyStoreAvailable: false
         )
 
         // When
         let state = await makeStateAfterLaunch(assembly)
 
         // Then
+        let status = try #require(state.report?.ledger.status)
         #expect(state.mode == .sharedPrimary)
-        #expect(
-            state.lastAlignment == SharedLedgerStatus.Alignment(
-                completedAt: EpochMilliseconds(MigrationTestDevice.landingTime),
-                counts: ReverseAlignment.Counts(removedCount: 1),
-                backupName: "alignment-20261225T093015123Z"
-            )
-        )
-        #expect(state.report?.primary.writeBack == .active)
-        #expect(state.report?.primary.isRollbackAvailable == true)
-        guard case .items(let issues) = state.issuesContent else {
-            Issue.record("預期列出問題，實際是 \(state.issuesContent)")
-            return
-        }
-        #expect(
-            issues.filter { $0.code == "alignmentRemoved" }.map(\.reference) == ["A0002"]
-        )
+        #expect(status.orderCount == 2)
+        #expect(status.importCompletedAt == EpochMilliseconds(MigrationTestDevice.switchTime))
+        #expect(orderCount(in: state) == makeOrderCount(legacy: 1, shared: 1))
+        #expect(!state.isRecheckAvailable)
+        #expect(device.legacyStoreOpenings.last == 0)
         try await assembly.environment.close()
         try device.remove()
     }
 
-    // spectra-scenario: migration-diagnostics / A photo is missing from both stores
-    /// 驗證照片在兩邊都找不到時列出訂單編號，仍然可以換回前一個版本
-    ///
-    /// - Throws: 建立裝置、讀寫任何一個資料庫或刪除目錄失敗時丟出錯誤
-    @Test(.timeLimit(.hangLimit))
-    func orderIDsMissingPhotos_照片在兩邊都找不到_列出編號且可以換回() async throws {
-        // Given
-        let photo = Data([1, 2, 3])
-        let device = try MigrationTestDevice(
-            inserting: [MigrationTestDevice.makeOrderRecord(id: "A0005", photos: [photo])]
-        )
-        try await device.launchSharedBuild().terminate()
-        try device.removeSharedPhotoFile(of: photo)
-        try device.replaceLegacyPhotos(ofOrder: "A0005", with: [])
-        let assembly = device.makeAssembly(
-            at: MigrationTestDevice.landingTime,
-            buildPrimaryStore: .shared
-        )
-
-        // When
-        let state = await makeStateAfterLaunch(assembly, sending: .compareStoresDaily)
-
-        // Then
-        #expect(state.mode == .needsAttention(.photosMissing))
-        #expect(state.orderIDsMissingPhotos == ["A0005"])
-        #expect(state.report?.primary.writeBack == .active)
-        #expect(state.report?.primary.isRollbackAvailable == true)
-        #expect(state.isCheckAvailable)
-        #expect(state.isRecheckAvailable)
-        try await assembly.environment.close()
-        try device.remove()
-    }
-
-    // spectra-scenario: migration-diagnostics / An aborted switch
     // spectra-scenario: primary-store-switch / Opening the status screen from the blocking screen
-    /// 驗證切換因為資料不同而中止時，狀態頁顯示和阻擋畫面相同的原因與兩邊的筆數，可以重新檢查、
-    /// 不能比對，打開它不改變任何一邊
+    /// 驗證切換因為資料不同而中止時，狀態頁顯示和阻擋畫面相同的原因與匯入時的筆數，可以重新檢查，
+    /// 打開它不改變任何一邊
     ///
     /// - Throws: 建立裝置、讀寫任何一個資料庫或刪除目錄失敗時丟出錯誤
     @Test(.timeLimit(.hangLimit))
-    func primary_切換中止_仍以SwiftData為主且可以重新檢查() async throws {
+    func receive_切換中止_顯示阻擋的原因且可以重新檢查() async throws {
         // Given
         let device = try MigrationTestDevice(inserting: [MigrationTestDevice.makeOrderRecord()])
-        try await device.launchAfterImport().terminate()
+        try await device.importLegacyStore()
         try device.changeSharedOrdersAfterEachImport()
         let checksum = try await device.legacyChecksum()
         let assembly = device.makeAssembly(
-            at: MigrationTestDevice.switchTime,
-            buildPrimaryStore: .shared
+            at: MigrationTestDevice.switchTime
         )
 
         // When
@@ -416,44 +316,29 @@ struct MigrationStatusViewStateTests {
 
         // Then
         let locale = Locale(identifier: "zh_TW")
-        let orderCount = MigrationStatusViewState.RecordCount(
-            entity: .order,
-            legacyCount: 1,
-            sharedCount: 1
-        )
         #expect(state.mode == .needsAttention(.switchAborted))
         #expect(state.blockReason == .switchAborted(.switchAborted))
         #expect(
-            state.attentionMessage(locale: locale)?.key
+            state.statusMessage(locale: locale)?.key
                 == "launch.block.message.migrationSwitchAborted"
         )
-        guard case .items(let counts) = state.countsContent else {
-            Issue.record("筆數區段沒有列出紀錄：\(state.countsContent)")
-            return
-        }
-        #expect(counts.contains(orderCount))
-        #expect(state.report?.primary == PrimaryStoreStatus(store: .swiftData))
+        #expect(orderCount(in: state) == makeOrderCount(legacy: 1, shared: 1))
+        #expect(state.report?.switchedAt == nil)
+        #expect(state.report?.retirement == nil)
         #expect(state.isRecheckAvailable)
-        #expect(!state.isCheckAvailable)
-        // 第一次是 2.7.0 的匯入，第二次是切換時的重建；打開狀態頁不再匯入
+        // 第一次是之前的匯入，第二次是切換時的重建；打開狀態頁不再匯入
         #expect(device.summaries.count == 2)
         #expect(try await device.legacyChecksum() == checksum)
         try await assembly.environment.close()
         try device.remove()
     }
 
-    /// 驗證阻擋中收到狀態時帶出阻擋原因，列出讀得到的筆數、不能比對；主內容出現後清除
-    @Test("阻擋中收到狀態時帶出阻擋原因且不能比對")
-    func receive_阻擋中_帶出阻擋原因且不能比對() {
+    /// 驗證阻擋中收到狀態時帶出阻擋原因，列出讀得到的筆數；主內容出現後清除
+    @Test("阻擋中收到狀態時帶出阻擋原因")
+    func receive_阻擋中_帶出阻擋原因() {
         // Given
         let report = MigrationReport(legacyRecordCounts: [.order: 121], ledger: .missing)
         let reason = LaunchBlockReason.switchAborted(.insufficientSpace)
-        let receivedTime = MigrationTestDevice.launchTime
-        let orderCount = MigrationStatusViewState.RecordCount(
-            entity: .order,
-            legacyCount: 121,
-            sharedCount: nil
-        )
         var state = MigrationStatusViewState()
 
         // When
@@ -462,35 +347,25 @@ struct MigrationStatusViewStateTests {
                 gate: .blocked(LaunchBlock(reason: reason)),
                 mode: .needsAttention(.insufficientSpace),
                 report: report
-            ),
-            at: receivedTime
+            )
         )
         let blockedState = state
-        state.receive(
-            MigrationStatus(gate: .ready, mode: .sharedPrimary, report: report),
-            at: receivedTime
-        )
+        state.receive(MigrationStatus(gate: .ready, mode: .sharedPrimary, report: report))
 
         // Then
         #expect(
             blockedState == MigrationStatusViewState(
                 mode: .needsAttention(.insufficientSpace),
                 report: report,
-                receivedAt: receivedTime,
                 blockReason: reason
             )
         )
-        #expect(!blockedState.isCheckAvailable)
         #expect(blockedState.isRecheckAvailable)
         #expect(
-            blockedState.attentionMessage(locale: Locale(identifier: "zh_TW"))?.key
+            blockedState.statusMessage(locale: Locale(identifier: "zh_TW"))?.key
                 == "launch.block.message.migrationInsufficientSpace"
         )
-        if case .items(let counts) = blockedState.countsContent {
-            #expect(counts.contains(orderCount))
-        } else {
-            Issue.record("筆數區段沒有列出紀錄：\(blockedState.countsContent)")
-        }
+        #expect(orderCount(in: blockedState) == makeOrderCount(legacy: 121, shared: nil))
         #expect(state.mode == .sharedPrimary)
         #expect(state.blockReason == nil)
         #expect(state.countsContent == .empty)
@@ -512,7 +387,13 @@ struct MigrationStatusViewStateTests {
                     blockReason: .switchAborted(.insufficientSpace)
                 )
             ),
-            (.newerState, MigrationStatusViewState(blockReason: .newerState)),
+            (
+                .newerState,
+                MigrationStatusViewState(
+                    mode: .needsAttention(.newerStateFile),
+                    blockReason: .newerState
+                )
+            ),
         ] as [(LaunchBlockReason?, MigrationStatusViewState)]
     )
     func init_由阻擋畫面打開_一開始就顯示同一個原因(
@@ -524,62 +405,6 @@ struct MigrationStatusViewStateTests {
 
         // Then
         #expect(state == expected)
-    }
-
-    // spectra-scenario: migration-diagnostics / SwiftData cannot be opened after the switch
-    /// 驗證切換後 SwiftData 打不開時，不能寫回也不能換回；重新檢查不會有作用，因此不提供
-    ///
-    /// - Throws: 建立裝置、讀寫任何一個資料庫或刪除目錄失敗時丟出錯誤
-    @Test(.timeLimit(.hangLimit))
-    func primary_切換後SwiftData打不開_不能寫回也不能換回() async throws {
-        // Given
-        let device = try MigrationTestDevice(inserting: [MigrationTestDevice.makeOrderRecord()])
-        try await device.launchSharedBuild().terminate()
-        let assembly = device.makeAssembly(
-            at: MigrationTestDevice.landingTime,
-            buildPrimaryStore: .shared,
-            isLegacyStoreAvailable: false
-        )
-
-        // When
-        let state = await makeStateAfterLaunch(assembly)
-
-        // Then
-        #expect(state.mode == .needsAttention(.writeBackUnavailable))
-        #expect(state.report?.primary.writeBack == .unavailable)
-        #expect(state.report?.primary.isRollbackAvailable == false)
-        #expect(!state.isCheckAvailable)
-        #expect(!state.isRecheckAvailable)
-        try await assembly.environment.close()
-        try device.remove()
-    }
-
-    /// 驗證對齊失敗而停止寫回時，不能換回前一個版本，但可以重新檢查
-    ///
-    /// - Throws: 建立裝置、讀寫任何一個資料庫或刪除目錄失敗時丟出錯誤
-    @Test(.timeLimit(.hangLimit))
-    func primary_對齊空間不足_停止寫回且可以重新檢查() async throws {
-        // Given
-        let device = try MigrationTestDevice(inserting: [MigrationTestDevice.makeOrderRecord()])
-        try await device.launchSharedBuild().terminate()
-        try device.changeSharedOrders()
-        let assembly = device.makeAssembly(
-            at: MigrationTestDevice.landingTime,
-            buildPrimaryStore: .shared,
-            availableCapacity: 0
-        )
-
-        // When
-        let state = await makeStateAfterLaunch(assembly, sending: .compareStoresDaily)
-
-        // Then
-        #expect(state.mode == .needsAttention(.insufficientSpace))
-        #expect(state.report?.primary.writeBack == .stopped)
-        #expect(state.report?.primary.isRollbackAvailable == false)
-        #expect(!state.isCheckAvailable)
-        #expect(state.isRecheckAvailable)
-        try await assembly.environment.close()
-        try device.remove()
     }
 }
 
@@ -603,93 +428,17 @@ extension MigrationStatusViewStateTests {
         let issuesContent: MigrationStatusViewState.SectionContent<MigrationIssue>
     }
 
-    /// 是否寫入兩個資料庫的一種狀況
-    enum DualSavingExample: CaseIterable, Sendable {
+    /// 模式與共用資料庫的紀錄，以及預期的說明
+    struct MessageCase: Sendable {
 
-        /// 還沒讀出內容
-        case notLoaded
+        /// 引擎的模式，還沒收到時為 `nil`
+        let mode: MigrationMode?
 
-        /// 還沒匯入
-        case notImported
+        /// 共用資料庫的讀取結果，還沒讀出內容時為 `nil`
+        let ledger: SharedLedgerAccess?
 
-        /// 匯入完成
-        case imported
-
-        /// 切換中止，只寫 SwiftData
-        case switchAborted
-
-        /// 已經切換，每次寫入都寫回
-        case writingBack
-
-        /// 已經切換，有照片在兩邊都找不到，仍然寫回
-        case photosMissing
-
-        /// 已經切換，停止寫回
-        case writeBackStopped
-
-        /// 已經切換，SwiftData 打不開
-        case writeBackUnavailable
-
-        /// 引擎的模式
-        var mode: MigrationMode? {
-            switch self {
-            case .notLoaded:
-                nil
-
-            case .notImported:
-                .notImported
-
-            case .imported:
-                .imported
-
-            case .switchAborted:
-                .needsAttention(.switchAborted)
-
-            case .writingBack:
-                .sharedPrimary
-
-            case .photosMissing:
-                .needsAttention(.photosMissing)
-
-            case .writeBackStopped:
-                .needsAttention(.alignmentFailed)
-
-            case .writeBackUnavailable:
-                .needsAttention(.writeBackUnavailable)
-            }
-        }
-
-        /// 目前以哪一個資料庫為主，還沒讀出時為 `nil`
-        var primary: PrimaryStoreStatus? {
-            switch self {
-            case .notLoaded:
-                nil
-
-            case .notImported, .imported, .switchAborted:
-                PrimaryStoreStatus(store: .swiftData)
-
-            case .writingBack, .photosMissing:
-                PrimaryStoreStatus(store: .shared, writeBack: .active)
-
-            case .writeBackStopped:
-                PrimaryStoreStatus(store: .shared, writeBack: .stopped)
-
-            case .writeBackUnavailable:
-                PrimaryStoreStatus(store: .shared, writeBack: .unavailable)
-            }
-        }
-
-        /// 預期是否寫入兩個資料庫
-        var isDualSaving: Bool {
-            switch self {
-            case .imported, .writingBack, .photosMissing:
-                true
-
-            case .notLoaded, .notImported, .switchAborted, .writeBackStopped,
-                 .writeBackUnavailable:
-                false
-            }
-        }
+        /// 預期說明的字串鍵，不說明時為 `nil`
+        let expectedKey: String?
     }
 }
 
@@ -697,19 +446,17 @@ extension MigrationStatusViewStateTests {
 
 private extension MigrationStatusViewStateTests {
 
-    /// 組出訂單有 120 筆的共用資料庫紀錄
+    /// 組出訂單目前有 122 筆的共用資料庫紀錄
     ///
     /// - Parameters:
     ///   - isImportCompleted: 匯入是否完成
+    ///   - importedOrderCount: 匯入完成時的訂單筆數，讀不懂時為 `nil`；沒有完成時不使用
     ///   - issues: 記錄過的問題
-    ///   - shadow: 雙重儲存與比對的統計
-    ///   - formula: 公式對照的統計
     /// - Returns: 讀得出狀態的讀取結果
     static func makeLedger(
         isImportCompleted: Bool,
-        issues: [MigrationIssue] = [],
-        shadow: ShadowStatistics = ShadowStatistics(),
-        formula: FormulaCheckStatistics = FormulaCheckStatistics()
+        importedOrderCount: Int? = 120,
+        issues: [MigrationIssue] = []
     ) -> SharedLedgerAccess {
         .readable(
             SharedLedgerStatus(
@@ -718,40 +465,63 @@ private extension MigrationStatusViewStateTests {
                 consecutiveImportFailures: 0,
                 switchedAt: nil,
                 landedAt: nil,
-                recordCounts: [.order: 120],
+                recordCounts: [.order: 122],
                 issues: issues,
-                shadow: shadow,
-                formula: formula
+                importedRecordCounts: isImportCompleted
+                    ? importedOrderCount.map { [.order: $0] }
+                    : nil
             )
         )
     }
 
-    /// 啟動 App 並做完一件工作，取得狀態頁收到的內容
+    /// 組出以共用資料庫為主時的內容
     ///
-    /// - Parameters:
-    ///   - assembly: 這次啟動的組裝
-    ///   - request: 進入主內容之後執行的工作，`nil` 時只重新讀出內容
+    /// - Parameter ledger: 共用資料庫的讀取結果
     /// - Returns: 狀態頁的內容
-    func makeStateAfterLaunch(
-        _ assembly: MigrationAssembly,
-        sending request: MigrationRequest? = nil
-    ) async -> MigrationStatusViewState {
-        let service = assembly.makeRuntime().service
-        await service.finishPreparing()
-        if let request {
-            service.send(request)
-        }
-        await service.waitUntilIdle()
-        return makeState(from: await service.refreshedStatus())
+    func makeState(ledger: SharedLedgerAccess) -> MigrationStatusViewState {
+        MigrationStatusViewState(
+            mode: .sharedPrimary,
+            report: MigrationReport(legacyRecordCounts: nil, ledger: ledger)
+        )
     }
 
-    /// 依引擎的狀態組出狀態頁的內容，阻擋中時帶著阻擋原因
+    /// 組出訂單的筆數
     ///
-    /// - Parameter status: 引擎目前的狀態
+    /// - Parameters:
+    ///   - legacyCount: SwiftData 的筆數
+    ///   - sharedCount: 共用資料庫的筆數
+    /// - Returns: 訂單在兩個資料庫的筆數
+    func makeOrderCount(
+        legacy legacyCount: Int?,
+        shared sharedCount: Int?
+    ) -> MigrationStatusViewState.RecordCount {
+        MigrationStatusViewState.RecordCount(
+            entity: .order,
+            legacyCount: legacyCount,
+            sharedCount: sharedCount
+        )
+    }
+
+    /// 取出筆數區段列出的訂單筆數
+    ///
+    /// - Parameter state: 狀態頁的內容
+    /// - Returns: 訂單在兩個資料庫的筆數，沒有列出筆數時為 `nil`
+    func orderCount(in state: MigrationStatusViewState) -> MigrationStatusViewState.RecordCount? {
+        guard case .items(let counts) = state.countsContent else {
+            return nil
+        }
+        return counts.first { $0.entity == .order }
+    }
+
+    /// 啟動 App 並取得狀態頁收到的內容，阻擋中時帶著阻擋原因
+    ///
+    /// - Parameter assembly: 這次啟動的組裝
     /// - Returns: 狀態頁的內容
-    func makeState(from status: MigrationStatus) -> MigrationStatusViewState {
+    func makeStateAfterLaunch(_ assembly: MigrationAssembly) async -> MigrationStatusViewState {
+        let service = assembly.makeRuntime().service
+        await service.finishPreparing()
         var state = MigrationStatusViewState()
-        state.receive(status, at: MigrationTestDevice.launchTime)
+        state.receive(await service.refreshedStatus())
         return state
     }
 }

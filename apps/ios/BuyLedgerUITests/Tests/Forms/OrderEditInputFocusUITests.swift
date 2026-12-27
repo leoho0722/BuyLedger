@@ -308,7 +308,7 @@ final class OrderEditInputFocusUITests: BLUITestCase {
         let isKeyboardDismissed = Polling.wait(timeout: 5) {
             !app.keyboards.firstMatch.exists
         }
-        try requireCondition(isKeyboardDismissed, in: app, "從付款方式選擇器返回後不應有欄位持有焦點")
+        try requireCondition(isKeyboardDismissed, in: app, "新增付款方式回到表單後不應有欄位持有焦點")
         try requireCondition(edit.chargedAmountValue == "1000", in: app, "實付金額應維持輸入值 1000")
 
         // When
@@ -355,7 +355,7 @@ final class OrderEditInputFocusUITests: BLUITestCase {
         let isKeyboardDismissed = Polling.wait(timeout: 5) {
             !app.keyboards.firstMatch.exists
         }
-        try requireCondition(isKeyboardDismissed, in: app, "從付款方式選擇器返回後不應有欄位持有焦點")
+        try requireCondition(isKeyboardDismissed, in: app, "新增付款方式回到表單後不應有欄位持有焦點")
         try requireCondition(edit.chargedAmountValue == "1000", in: app, "實付金額應維持輸入值 1000")
         try edit.focusFromLeft(edit.cardlessDeductionField, isSwipingUp: true)
         edit.cardlessDeductionField.typeText("5000")
@@ -532,14 +532,14 @@ final class OrderEditInputFocusUITests: BLUITestCase {
 
 private extension OrderEditInputFocusUITests {
 
-    /// 把無卡加進目前訂單來源接受的付款方式並選取，返回訂單表單
+    /// 把無卡加進目前訂單來源接受的付款方式並選取，回到訂單表單
     ///
     /// - Parameters:
     ///   - edit: 已開啟、訂單來源已選的訂單編輯表單
     ///   - app: 受測 App
     ///   - file: 失敗時回報的檔案位置
     ///   - line: 失敗時回報的行號
-    /// - Throws: UI 操作失敗或未返回訂單表單時丟出 UITestError.stopped
+    /// - Throws: UI 操作失敗或未回到訂單表單時丟出 UITestError.stopped
     /// - Note: 種子沒有任何訂單來源接受無卡，選擇器不列它，只能經選擇器的新增流程加入
     func selectCardlessPaymentMethod(
         on edit: OrderEditScreen,
@@ -554,22 +554,14 @@ private extension OrderEditInputFocusUITests {
         try requireCondition(
             editor.rootElement.waitForDisappearance(),
             in: app,
-            "送出後付款方式編輯器未收起",
+            "送出後付款方式新增頁未收起",
             file: file,
             line: line
         )
-        try requireCondition(
-            picker.waitUntilReady(),
-            in: app,
-            "送出後沒有回到付款方式選擇器",
-            file: file,
-            line: line
-        )
-        try picker.tapBack(file: file, line: line)
         try requireCondition(
             edit.waitUntilReady(),
             in: app,
-            "返回訂單編輯表單後尚未就緒",
+            "送出後沒有回到訂單編輯表單",
             file: file,
             line: line
         )

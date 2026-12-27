@@ -30,11 +30,7 @@ extension OrderMergePhotoSelection {
     init(_ step: SharedPresentation.ordermerge.OrderMergeStep.SelectPhotos) {
         self.init(
             photos: step.photos.map { photo in
-                Photo(
-                    orderID: photo.orderId,
-                    sha256: photo.sha256,
-                    isSelected: photo.isSelected
-                )
+                Photo(sha256: photo.sha256, isSelected: photo.isSelected)
             },
             maximumCount: Int(step.maximumCount)
         )
@@ -47,9 +43,6 @@ extension OrderMergePhotoSelection {
 
     /// 一張可以保留的照片；兩筆訂單可能有相同的照片，以位置識別而不是雜湊
     struct Photo: Equatable, Sendable {
-
-        /// 照片所屬訂單的編號，照片檔不在時依它補回
-        let orderID: String
 
         /// 照片內容的雜湊，也是照片檔的檔名
         let sha256: String

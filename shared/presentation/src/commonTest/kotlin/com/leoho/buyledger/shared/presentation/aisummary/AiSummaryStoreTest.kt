@@ -29,6 +29,7 @@ import com.leoho.buyledger.shared.presentation.StoreFaultKind
 import com.leoho.buyledger.shared.presentation.StoreTester
 import com.leoho.buyledger.shared.presentation.makeTestRuntime
 import com.leoho.buyledger.shared.presentation.settings.FakePreferenceStorage
+import com.leoho.buyledger.shared.presentation.settings.FakeSecureCredentialStorage
 import com.leoho.buyledger.shared.presentation.testStore
 import kotlin.test.Test
 import kotlin.test.assertContains
@@ -66,6 +67,9 @@ class AiSummaryStoreTest {
 
     /** 保存模型選單的地方；每個測試各有一個 */
     private val storage = FakePreferenceStorage()
+
+    /** 保存使用者自己的金鑰，預設沒有存過；每個測試各有一個 */
+    private val ownKeys = FakeSecureCredentialStorage()
 
     /** 由測試決定內容的產生器；每個測試各有一個 */
     private val generator = FakeAiSummaryGenerator()
@@ -286,6 +290,96 @@ class AiSummaryStoreTest {
             }
             storage.values.clear()
         }
+    }
+
+    // spectra-scenario: ai-order-summary / A user's own key with a model of the menu
+    /** 驗證有自己的金鑰而且從選單選過模型時，以選擇的模型與自己的金鑰送出，不向後端取得憑證 */
+    @Test
+    fun send_有自己的金鑰而且選過模型_以選擇的模型與自己的金鑰送出() = testSummary(chosenModel = "claude-haiku-5-5") {
+        // Given
+        val ownKey = SecretText("$plainKey-own")
+        ownKeys.credentials["anthropic"] = ownKey
+        backend.menu = { makeMenu("claude-sonnet-5-6", "claude-haiku-5-5") }
+        generator.script = { emitter ->
+            emitter.emit("內容")
+            AiSummaryResult.Completed
+        }
+
+        // When
+        send(Started)
+        receiveCompleteSummary()
+
+        // Then
+        val expected = AiSummaryRequest(
+            prompt = prompt,
+            providerId = "anthropic",
+            model = "claude-haiku-5-5",
+            credential = AiCredential(AiCredentialType.API_KEY, ownKey),
+        )
+        assertEquals(listOf(expected), generator.requests)
+        assertEquals(emptyList(), backend.requestedProviderIds)
+    }
+
+    // spectra-scenario: api-key-handling / The backend no longer serves this app version and a key is saved
+    /** 驗證選單只剩這個版本不支援的供應商時，仍以自己的金鑰產生：使用選擇的模型，沒有選過時使用內建的預設模型 */
+    @Test
+    fun send_選單沒有支援的供應商但有自己的金鑰_以自己的金鑰產生() {
+        val ownKey = SecretText("$plainKey-own")
+        ownKeys.credentials["anthropic"] = ownKey
+        for ((chosenModel, model) in listOf("claude-haiku-5-5" to "claude-haiku-5-5", null to "claude-sonnet-5-6")) {
+            testSummary(chosenModel) {
+                // Given
+                backend.menu = { makeMenu("example-model", providerId = "example-provider") }
+                generator.script = { emitter ->
+                    emitter.emit("內容")
+                    AiSummaryResult.Completed
+                }
+
+                // When
+                send(Started)
+                receiveCompleteSummary()
+
+                // Then
+                val request = generator.requests.last()
+                assertEquals(AiCredential(AiCredentialType.API_KEY, ownKey), request.credential)
+                assertEquals(model, request.model)
+                assertEquals(emptyList(), backend.requestedProviderIds)
+            }
+        }
+    }
+
+    // spectra-scenario: api-key-handling / The backend cannot be reached and a key is saved
+    /** 驗證選單過期而且後端沒有回應時，5 秒後以自己的金鑰與上次選單的預設模型送出 */
+    @Test
+    fun send_後端沒有回應但有自己的金鑰_5秒後以自己的金鑰送出() = testSummary {
+        // Given
+        var requestedAt = 0L
+        val ownKey = SecretText("$plainKey-own")
+        ownKeys.credentials["anthropic"] = ownKey
+        backend.menu = { makeMenu("claude-haiku-5-5", "claude-sonnet-5-6") }
+        generator.script = { emitter ->
+            requestedAt = testScope.currentTime
+            emitter.emit("內容")
+            AiSummaryResult.Completed
+        }
+        send(Started)
+        receiveCompleteSummary()
+        testScope.testScheduler.advanceTimeBy(25.hours)
+        backend.menu = { awaitCancellation() }
+
+        // When
+        val retriedAt = testScope.currentTime
+        send(AiSummaryIntent.RetryRequested) { copy(summaryText = "", phase = AiSummaryPhase.Streaming) }
+        testScope.testScheduler.advanceTimeBy(6.seconds)
+
+        // Then
+        expectMenuFault("Transport")
+        receiveCompleteSummary()
+        val request = generator.requests.last()
+        assertEquals(5_000, requestedAt - retriedAt)
+        assertEquals(AiCredential(AiCredentialType.API_KEY, ownKey), request.credential)
+        assertEquals("claude-haiku-5-5", request.model)
+        assertEquals(emptyList(), backend.requestedProviderIds)
     }
 
     // spectra-scenario: ai-order-summary / Service or transport error / failure while obtaining the credential
@@ -526,6 +620,74 @@ class AiSummaryStoreTest {
         assertEquals(1, requestCount)
         assertEquals(List(2) { makeCredential(1) }, generator.requests.map { it.credential })
         assertEquals(1, backend.requestedProviderIds.size)
+    }
+
+    // spectra-scenario: api-key-handling / The provider rejects the user's key
+    // spectra-scenario: api-key-handling / The provider denies permission to the user's key
+    /** 驗證自己的金鑰被拒絕或沒有權限時只送出一次請求，不向後端取得憑證，存過的金鑰不變 */
+    @Test
+    fun send_自己的金鑰被拒絕_不改用發放的憑證而且金鑰不變() {
+        val ownKey = SecretText("$plainKey-own")
+        for (failure in listOf(NetworkFailure.InvalidKey, NetworkFailure.PermissionDenied)) {
+            testSummary {
+                // Given
+                ownKeys.credentials["anthropic"] = ownKey
+                generator.script = { AiSummaryResult.Failed(failure) }
+                generator.requests.clear()
+
+                // When
+                send(Started)
+                receiveFailure(AiSummaryFailure.OwnKeyRejected, code = "OwnKeyRejected")
+
+                // Then
+                assertEquals(
+                    listOf(AiCredential(AiCredentialType.API_KEY, ownKey)),
+                    generator.requests.map { it.credential },
+                )
+                assertEquals(emptyList(), backend.requestedProviderIds)
+                assertEquals(mapOf("anthropic" to ownKey), ownKeys.credentials.toMap())
+            }
+        }
+    }
+
+    /** 驗證更換自己的金鑰之後，重試使用新的那一把 */
+    @Test
+    fun send_更換自己的金鑰後重試_使用新的金鑰() = testSummary {
+        // Given
+        ownKeys.credentials["anthropic"] = SecretText("$plainKey-old")
+        generator.script = { AiSummaryResult.Failed(NetworkFailure.InvalidKey) }
+        send(Started)
+        receiveFailure(AiSummaryFailure.OwnKeyRejected, code = "OwnKeyRejected")
+        ownKeys.credentials["anthropic"] = SecretText("$plainKey-new")
+        generator.script = { emitter ->
+            emitter.emit("內容")
+            AiSummaryResult.Completed
+        }
+
+        // When
+        send(AiSummaryIntent.RetryRequested) { copy(phase = AiSummaryPhase.Streaming) }
+        receiveText("內容")
+        receive(SummaryFinished(isTruncated = false)) { copy(phase = AiSummaryPhase.Finished(isTruncated = false)) }
+
+        // Then
+        assertEquals(
+            listOf("$plainKey-old", "$plainKey-new"),
+            generator.requests.map { it.credential.secret.reveal() },
+        )
+    }
+
+    /** 驗證使用自己的金鑰時，和憑證無關的失敗顯示原本的原因 */
+    @Test
+    fun send_使用自己的金鑰遇到配額用完_顯示配額用完() = testSummary {
+        // Given
+        ownKeys.credentials["anthropic"] = SecretText("$plainKey-own")
+        generator.script = { AiSummaryResult.Failed(NetworkFailure.QuotaExceeded) }
+
+        // When
+        send(Started)
+
+        // Then
+        receiveFailure(AiSummaryFailure.Service(NetworkFailure.QuotaExceeded), code = "QuotaExceeded")
     }
 
     // spectra-scenario: ai-order-summary / Service or transport error / chat client failure mapping
@@ -925,12 +1087,12 @@ class AiSummaryStoreTest {
     )
 
     /**
-     * 建立使用 [backend] 的憑證規則，時間是測試的虛擬時間
+     * 建立使用 [ownKeys] 與 [backend] 的憑證規則，時間是測試的虛擬時間
      *
      * @return 記憶體內還沒有憑證的 [AiCredentialResolver]
      */
     private fun TestScope.makeResolver(): AiCredentialResolver =
-        AiCredentialResolver(IssuedAiCredentialSource(backend, backgroundScope, makeClock()))
+        AiCredentialResolver(ownKeys, IssuedAiCredentialSource(backend, backgroundScope, makeClock()))
 
     /**
      * 建立使用 [backend] 與 [storage] 的模型選單，時間是測試的虛擬時間

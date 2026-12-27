@@ -53,9 +53,6 @@ extension StorageFailureWrappingTests {
         /// 基礎持久化錯誤
         case persistence
 
-        /// 訂單持久化錯誤
-        case order
-
         /// 幣別快取持久化錯誤
         case currencyMetadata
 
@@ -67,13 +64,6 @@ extension StorageFailureWrappingTests {
             switch self {
             case .persistence:
                 return StorageFailureWrappingTests.wrapped(error, as: PersistenceError.self)
-
-            case .order:
-                let wrapped = StorageFailureWrappingTests.wrapped(error, as: OrderError.self)
-                guard case .storage(let persistenceError) = wrapped else {
-                    return nil
-                }
-                return persistenceError
 
             case .currencyMetadata:
                 let wrapped = StorageFailureWrappingTests.wrapped(

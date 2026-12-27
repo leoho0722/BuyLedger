@@ -117,18 +117,18 @@ class FeeItemFormTest {
         sendToForm(FeeItemManagementIntent.NameChanged(" \n ")) { copy(name = " \n ") }
 
         // When / Then
-        sendToForm(FeeItemManagementIntent.SaveButtonTapped) { copy(rejection = FeeItemFormRejection.EmptyName) }
+        sendToForm(FeeItemManagementIntent.SaveTapped) { copy(rejection = FeeItemFormRejection.EmptyName) }
         sendToForm(FeeItemManagementIntent.NameChanged("手續費")) { copy(name = "手續費", rejection = null) }
         sendToForm(FeeItemManagementIntent.CalculationSelected(FeeCalculation.RATE)) {
             copy(calculation = FeeCalculation.RATE)
         }
         sendToForm(FeeItemManagementIntent.ValueChanged("120")) { copy(input = decimal("120")) }
-        sendToForm(FeeItemManagementIntent.SaveButtonTapped) { copy(rejection = FeeItemFormRejection.RateOutOfRange) }
+        sendToForm(FeeItemManagementIntent.SaveTapped) { copy(rejection = FeeItemFormRejection.RateOutOfRange) }
         sendToForm(FeeItemManagementIntent.CalculationSelected(FeeCalculation.FIXED_AMOUNT)) {
             copy(calculation = FeeCalculation.FIXED_AMOUNT, rejection = null)
         }
         sendToForm(FeeItemManagementIntent.ValueChanged("-1")) { copy(input = decimal("-1")) }
-        sendToForm(FeeItemManagementIntent.SaveButtonTapped) {
+        sendToForm(FeeItemManagementIntent.SaveTapped) {
             copy(rejection = FeeItemFormRejection.NegativeFixedAmount)
         }
         assertEquals(emptyList(), edits.writes)
@@ -142,7 +142,7 @@ class FeeItemFormTest {
         sendToForm(FeeItemManagementIntent.NameChanged(" 包材費 ")) { copy(name = " 包材費 ") }
 
         // When
-        sendToForm(FeeItemManagementIntent.SaveButtonTapped) { copy(rejection = FeeItemFormRejection.NameAlreadyUsed) }
+        sendToForm(FeeItemManagementIntent.SaveTapped) { copy(rejection = FeeItemFormRejection.NameAlreadyUsed) }
 
         // Then
         assertEquals(emptyList(), edits.writes)
@@ -159,7 +159,7 @@ class FeeItemFormTest {
         sendToForm(FeeItemManagementIntent.AppliesToNewOrdersChanged(true)) { copy(appliesToNewOrders = true) }
 
         // When
-        sendToForm(FeeItemManagementIntent.SaveButtonTapped) { copy(isSaving = true) }
+        sendToForm(FeeItemManagementIntent.SaveTapped) { copy(isSaving = true) }
 
         // Then
         receive(SaveSucceeded) { copy(form = null) }
@@ -179,7 +179,7 @@ class FeeItemFormTest {
         sendToForm(FeeItemManagementIntent.ValueChanged("3.666")) { copy(input = decimal("3.666")) }
 
         // When
-        sendToForm(FeeItemManagementIntent.SaveButtonTapped) { copy(isSaving = true) }
+        sendToForm(FeeItemManagementIntent.SaveTapped) { copy(isSaving = true) }
 
         // Then
         receive(SaveSucceeded) { copy(form = null) }
@@ -200,7 +200,7 @@ class FeeItemFormTest {
         }
 
         // When
-        sendToForm(FeeItemManagementIntent.SaveButtonTapped) { copy(isSaving = true) }
+        sendToForm(FeeItemManagementIntent.SaveTapped) { copy(isSaving = true) }
 
         // Then
         receive(SaveSucceeded) { copy(form = null) }
@@ -218,7 +218,7 @@ class FeeItemFormTest {
         sendToForm(FeeItemManagementIntent.NameChanged("國外手續費")) { copy(name = "國外手續費") }
 
         // When
-        sendToForm(FeeItemManagementIntent.SaveButtonTapped) { copy(isSaving = true) }
+        sendToForm(FeeItemManagementIntent.SaveTapped) { copy(isSaving = true) }
 
         // Then
         receive(SaveSucceeded) { copy(form = null) }
@@ -259,7 +259,7 @@ class FeeItemFormTest {
         sendToForm(FeeItemManagementIntent.ValueChanged("100.004")) { copy(input = decimal("100.004")) }
 
         // When
-        sendToForm(FeeItemManagementIntent.SaveButtonTapped) { copy(isSaving = true) }
+        sendToForm(FeeItemManagementIntent.SaveTapped) { copy(isSaving = true) }
 
         // Then
         receive(SaveSucceeded) { copy(form = null) }
@@ -277,7 +277,7 @@ class FeeItemFormTest {
         sendToForm(FeeItemManagementIntent.ValueChanged("30.555")) { copy(input = decimal("30.555")) }
 
         // When
-        sendToForm(FeeItemManagementIntent.SaveButtonTapped) { copy(isSaving = true) }
+        sendToForm(FeeItemManagementIntent.SaveTapped) { copy(isSaving = true) }
 
         // Then
         receive(SaveSucceeded) { copy(form = null) }
@@ -296,7 +296,7 @@ class FeeItemFormTest {
         }
 
         // When
-        sendToForm(FeeItemManagementIntent.SaveButtonTapped) {
+        sendToForm(FeeItemManagementIntent.SaveTapped) {
             copy(rejection = FeeItemFormRejection.CalculationLocked(listOf("蝦皮")))
         }
 
@@ -316,7 +316,7 @@ class FeeItemFormTest {
             sendToForm(FeeItemManagementIntent.NameChanged("平台手續費")) { copy(name = "平台手續費") }
 
             // When
-            sendToForm(FeeItemManagementIntent.SaveButtonTapped) {
+            sendToForm(FeeItemManagementIntent.SaveTapped) {
                 copy(rejection = FeeItemFormRejection.CalculationLocked(listOf("蝦皮")))
             }
 
@@ -340,7 +340,7 @@ class FeeItemFormTest {
             }
 
             // When
-            sendToForm(FeeItemManagementIntent.SaveButtonTapped) {
+            sendToForm(FeeItemManagementIntent.SaveTapped) {
                 copy(rejection = FeeItemFormRejection.CalculationLocked(listOf("蝦皮")))
             }
 
@@ -355,7 +355,7 @@ class FeeItemFormTest {
         // Given
         openEditingForm(edits, shippingFee)
         sendToForm(FeeItemManagementIntent.NameChanged("包材費")) { copy(name = "包材費") }
-        sendToForm(FeeItemManagementIntent.SaveButtonTapped) { copy(isMergeConfirmationPresented = true) }
+        sendToForm(FeeItemManagementIntent.SaveTapped) { copy(isMergeConfirmationPresented = true) }
 
         // When
         sendToForm(FeeItemManagementIntent.MergeCancelled) { copy(isMergeConfirmationPresented = false) }
@@ -403,7 +403,7 @@ class FeeItemFormTest {
         sendToForm(FeeItemManagementIntent.AppliesToNewOrdersChanged(true)) { copy(appliesToNewOrders = true) }
 
         // When
-        sendToForm(FeeItemManagementIntent.SaveButtonTapped) { copy(isSaving = true) }
+        sendToForm(FeeItemManagementIntent.SaveTapped) { copy(isSaving = true) }
 
         // Then
         receive(SaveSucceeded) { copy(form = null) }
@@ -419,15 +419,15 @@ class FeeItemFormTest {
     fun send_取消表單_有變更時先確認() = testFeeItems(edits) {
         // Given
         openAddingForm()
-        send(FeeItemManagementIntent.CancelButtonTapped) { copy(form = null) }
+        send(FeeItemManagementIntent.CancelTapped) { copy(form = null) }
         openAddingForm()
         sendToForm(FeeItemManagementIntent.NameChanged("x")) { copy(name = "x") }
 
         // When / Then
         sendToForm(FeeItemManagementIntent.DiscardConfirmed)
-        sendToForm(FeeItemManagementIntent.CancelButtonTapped) { copy(isDiscardConfirmationPresented = true) }
+        sendToForm(FeeItemManagementIntent.CancelTapped) { copy(isDiscardConfirmationPresented = true) }
         sendToForm(FeeItemManagementIntent.DiscardCancelled) { copy(isDiscardConfirmationPresented = false) }
-        sendToForm(FeeItemManagementIntent.CancelButtonTapped) { copy(isDiscardConfirmationPresented = true) }
+        sendToForm(FeeItemManagementIntent.CancelTapped) { copy(isDiscardConfirmationPresented = true) }
         send(FeeItemManagementIntent.DiscardConfirmed) { copy(form = null) }
     }
 
@@ -439,7 +439,7 @@ class FeeItemFormTest {
     private fun FeeItemTester.openMergeConfirmation() {
         openEditingForm(edits, shippingFee)
         sendToForm(FeeItemManagementIntent.NameChanged("包材費")) { copy(name = "包材費") }
-        sendToForm(FeeItemManagementIntent.SaveButtonTapped) { copy(isMergeConfirmationPresented = true) }
+        sendToForm(FeeItemManagementIntent.SaveTapped) { copy(isMergeConfirmationPresented = true) }
     }
 
     /**

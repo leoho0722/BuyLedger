@@ -52,13 +52,3 @@ extension CampaignOrderItem {
         )
     }
 }
-
-// MARK: - Computed Properties
-
-extension CampaignOrderItem {
-
-    /// 列上顯示的商品摘要，沒有商品時和訂單清單使用同一段文字
-    var displayItemSummary: String {
-        itemSummary ?? LedgerOrder.emptyItemSummary
-    }
-}

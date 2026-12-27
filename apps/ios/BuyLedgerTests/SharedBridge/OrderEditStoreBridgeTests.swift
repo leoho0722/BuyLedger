@@ -43,8 +43,8 @@ struct OrderEditStoreBridgeTests {
     func makeOrderEditStore_編輯既有訂單_逐欄帶入內容() async throws {
         try await SharedLedgerTestSupport.withLedger { @MainActor environment in
             // Given
-            try await OrderEditStoreTestSupport.makeOrderService(environment)
-                .createOrder(fullOrder)
+            try await OrderEditStoreTestSupport.makeOrderAccess(environment)
+                .putOrder(fullOrder)
 
             // When
             let facade = environment.object.makeOrderEditStore(
@@ -74,17 +74,14 @@ struct OrderEditStoreBridgeTests {
     func makeOrderEditStore_既有訂單的組合沒有設定_付款方式與費用照原樣() async throws {
         try await SharedLedgerTestSupport.withLedger { @MainActor environment in
             // Given
-            let lookupService = SharedLookupTestAccess(environment: environment).service
-            _ = try await lookupService.addItem(
-                .orderSource,
-                LookupItemAddition(name: "IG", flags: .none)
+            let lookupAccess = SharedLookupTestAccess(environment: environment)
+            try await lookupAccess.putOrderSource(.fixture(name: "IG"))
+            try await lookupAccess.acceptPaymentMethod(
+                PaymentMethodInfo(name: "銀行轉帳", flags: .none),
+                for: "IG"
             )
-            _ = try await lookupService.addAcceptedPaymentMethod(
-                "IG",
-                LookupItemAddition(name: "銀行轉帳", flags: .none)
-            )
-            try await OrderEditStoreTestSupport.makeOrderService(environment)
-                .createOrder(fullOrder)
+            try await OrderEditStoreTestSupport.makeOrderAccess(environment)
+                .putOrder(fullOrder)
             let facade = environment.object.makeOrderEditStore(
                 seed: OrderEditSeed.Existing(orderId: "A0001")
             )
@@ -142,7 +139,7 @@ struct OrderEditStoreBridgeTests {
             facade.close()
 
             // Then
-            let orders = try await OrderEditStoreTestSupport.makeOrderService(environment)
+            let orders = try await OrderEditStoreTestSupport.makeOrderAccess(environment)
                 .fetchOrders()
             let order = try #require(orders.first)
             #expect(edited.isNewOrder)

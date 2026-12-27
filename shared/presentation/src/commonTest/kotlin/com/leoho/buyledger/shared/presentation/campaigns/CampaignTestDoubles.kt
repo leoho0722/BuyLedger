@@ -8,9 +8,11 @@ import com.leoho.buyledger.shared.capabilities.SystemSettingsOpener
 import com.leoho.buyledger.shared.coremodel.Campaign
 import com.leoho.buyledger.shared.coremodel.CampaignReminderLink
 import com.leoho.buyledger.shared.data.CampaignEdits
+import com.leoho.buyledger.shared.data.CampaignRemoval
 import com.leoho.buyledger.shared.data.CampaignSaveOutcome
 import com.leoho.buyledger.shared.data.PersistenceFailure
 import com.leoho.buyledger.shared.data.PersistenceResult
+import com.leoho.buyledger.shared.data.ReminderLinkSaveOutcome
 
 /**
  * 由測試決定結果的開團寫入，依呼叫順序記下函式與參數
@@ -36,11 +38,14 @@ internal class FakeCampaignEdits(var campaigns: List<Campaign> = emptyList()) : 
     /** 新增、更新與改名的結果 */
     var saveResult: PersistenceResult<CampaignSaveOutcome> = PersistenceResult.Success(CampaignSaveOutcome.Saved)
 
-    /** 刪除的結果，成功時的值是要移除的事件識別碼；`null` 時成功回傳 [reminderLinks] 裡的識別碼 */
-    var removeResult: PersistenceResult<String?>? = null
+    /** 刪除的結果；`null` 時成功，內容是 [campaigns] 裡的名稱與 [reminderLinks] 裡的識別碼 */
+    var removeResult: PersistenceResult<CampaignRemoval?>? = null
 
     /** 保存與清除提醒的結果 */
     var linkResult: PersistenceResult<Unit> = PersistenceResult.Success(Unit)
+
+    /** 保存提醒時開團是否已經被別處刪除 */
+    var isCampaignMissing = false
 
     /** 讀取提醒失敗的原因；`null` 時成功讀到 [reminderLinks] 裡的提醒 */
     var linkReadFailure: PersistenceFailure? = null
@@ -99,11 +104,13 @@ internal class FakeCampaignEdits(var campaigns: List<Campaign> = emptyList()) : 
      * 測試指定的結果
      *
      * @param campaignId 開團編號
-     * @return [removeResult]，沒有指定時是保存的提醒的事件識別碼
+     * @return [removeResult]，沒有指定時是目前的名稱與提醒的事件識別碼，沒有這筆開團時是 `null`
      */
-    override suspend fun removeCampaign(campaignId: String): PersistenceResult<String?> {
+    override suspend fun removeCampaign(campaignId: String): PersistenceResult<CampaignRemoval?> {
         record("removeCampaign", campaignId)
-        val result = removeResult ?: PersistenceResult.Success(reminderLinks[campaignId]?.eventIdentifier)
+        val removal = campaigns.firstOrNull { it.id == campaignId }
+            ?.let { CampaignRemoval(it.name, reminderLinks[campaignId]?.eventIdentifier) }
+        val result = removeResult ?: PersistenceResult.Success(removal)
         if (result is PersistenceResult.Success) {
             campaigns = campaigns.filterNot { it.id == campaignId }
             reminderLinks.remove(campaignId)
@@ -115,12 +122,14 @@ internal class FakeCampaignEdits(var campaigns: List<Campaign> = emptyList()) : 
      * 測試指定的結果
      *
      * @param link 提醒
-     * @return [linkResult]
+     * @return [linkResult] 的失敗；成功時依 [isCampaignMissing] 決定是否保存
      */
-    override suspend fun saveReminderLink(link: CampaignReminderLink): PersistenceResult<Unit> {
+    override suspend fun saveReminderLink(link: CampaignReminderLink): PersistenceResult<ReminderLinkSaveOutcome> {
         record("saveReminderLink", link)
-        if (linkResult is PersistenceResult.Success) reminderLinks[link.campaignId] = link
-        return linkResult
+        (linkResult as? PersistenceResult.Failure)?.let { return PersistenceResult.Failure(it.failure) }
+        if (isCampaignMissing) return PersistenceResult.Success(ReminderLinkSaveOutcome.CampaignMissing)
+        reminderLinks[link.campaignId] = link
+        return PersistenceResult.Success(ReminderLinkSaveOutcome.Saved)
     }
 
     /**

@@ -96,14 +96,12 @@ struct CurrencyMetadataServiceRefreshTests {
         }
     }
 
-    // spectra-scenario: primary-store-switch / Refreshing currency metadata after the switch
-    /// 驗證刷新只寫共用資料庫的快取，不寫回 SwiftData
+    /// 驗證還沒有快取時取得清單並寫進共用資料庫，期限內不再取得
     ///
     /// - Throws: 建立、讀取或寫入快取失敗時丟出錯誤
-    /// - Note: 服務只收到共用資料庫的快取，沒有 SwiftData 的資料庫可以讀寫
-    @Test("刷新只寫共用資料庫的快取")
-    func refreshIfStale_沒有快取_只寫共用資料庫() async throws {
-        try await SharedLedgerTestSupport.withWriteBackRecorder { environment, recorder in
+    @Test("沒有快取時寫進共用資料庫，期限內不再取得")
+    func refreshIfStale_沒有快取_寫進共用資料庫且期限內不再取得() async throws {
+        try await SharedLedgerTestSupport.withLedger { environment in
             // Given
             let responseBody = Data(#"{"updatedAt":1700000000,"codes":["JPY","EUR"]}"#.utf8)
             let httpClient = MockHTTPClient()
@@ -127,10 +125,10 @@ struct CurrencyMetadataServiceRefreshTests {
             #expect(try await service.fetchCodes() == [CurrencyCode(rawValue: "EUR"), .jpy])
             #expect(Set(content.codes) == ["EUR", "JPY"])
             #expect(content.updatedAt == Date(timeIntervalSince1970: 1_700_000_100))
-            #expect(recorder.entries.isEmpty)
         }
     }
 
+    // spectra-scenario: persistence-error-contract / A combined service exposes its complete error union / Distinguishing API and cache failures
     // spectra-scenario: persistence-error-contract / An API failure is not classified as persistence failure
     // spectra-scenario: persistence-error-contract / A combined service exposes its complete error union
     // spectra-scenario: persistence-error-contract / A combined service exposes its complete error union / Distinguishing API and cache failures

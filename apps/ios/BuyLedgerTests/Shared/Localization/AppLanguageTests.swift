@@ -55,6 +55,27 @@ struct AppLanguageTests {
         #expect(locale.identifier == scenario.expectedIdentifier)
     }
 
+    /// 驗證隱私權政策開到 App 語言的段落
+    ///
+    /// - Parameters:
+    ///   - language: App 語言
+    ///   - expectedAddress: 應開啟的網址
+    @Test(
+        arguments: [
+            (AppLanguage.traditionalChinese, "https://buyledger.leoho.app/privacy"),
+            (.english, "https://buyledger.leoho.app/privacy#en"),
+        ]
+    )
+    func privacyPolicyURL_支援的各語言_開到對應的段落(language: AppLanguage, expectedAddress: String) {
+        // Given
+
+        // When
+        let address = language.privacyPolicyURL.absoluteString
+
+        // Then
+        #expect(address == expectedAddress)
+    }
+
     /// 驗證各支援語言的 `title` 以原文自稱顯示，即「正體中文」與 English
     ///
     /// - Parameter scenario: App 語言與對應的識別字、顯示名稱

@@ -26,14 +26,15 @@ extension DataMigrationStatusScreen {
         valueText(of: BLAccessibilityID.MigrationStatus.modeRow)
     }
 
-    /// 完成時間的文字；列不存在或值不是字串時為 `nil`
-    var completionTimeText: String? {
-        valueText(of: BLAccessibilityID.MigrationStatus.completionTimeRow)
+    /// 資料能不能正常使用的說明，需要處理時是原因；沒有說明時為 `nil`
+    var statusText: String? {
+        let message = element(BLAccessibilityID.MigrationStatus.statusMessage)
+        return message.exists ? message.label : nil
     }
 
-    /// 使用中的資料庫的文字；列不存在或值不是字串時為 `nil`
-    var primaryStoreText: String? {
-        valueText(of: BLAccessibilityID.MigrationStatus.primaryStoreRow)
+    /// 匯入完成時間的文字；列不存在或值不是字串時為 `nil`
+    var completionTimeText: String? {
+        valueText(of: BLAccessibilityID.MigrationStatus.completionTimeRow)
     }
 
     /// 改用共用資料庫的時間的文字；列不存在或值不是字串時為 `nil`
@@ -41,25 +42,14 @@ extension DataMigrationStatusScreen {
         valueText(of: BLAccessibilityID.MigrationStatus.switchTimeRow)
     }
 
-    /// 寫回原本資料庫的狀況的文字；列不存在或值不是字串時為 `nil`
-    var writeBackText: String? {
-        valueText(of: BLAccessibilityID.MigrationStatus.writeBackRow)
+    /// 舊資料停用時間的文字；列不存在或值不是字串時為 `nil`
+    var retirementTimeText: String? {
+        valueText(of: BLAccessibilityID.MigrationStatus.retirementTimeRow)
     }
 
-    /// 能不能換回前一個版本的文字；列不存在或值不是字串時為 `nil`
-    var rollbackText: String? {
-        valueText(of: BLAccessibilityID.MigrationStatus.rollbackRow)
-    }
-
-    /// 每次儲存寫入另一個資料庫的次數的文字；列不存在或值不是字串時為 `nil`
-    var writeCountText: String? {
-        valueText(of: BLAccessibilityID.MigrationStatus.writeCountRow)
-    }
-
-    /// 需要處理的原因的文字；沒有需要處理的事時為 `nil`
-    var attentionText: String? {
-        let message = element(BLAccessibilityID.MigrationStatus.attentionMessage)
-        return message.exists ? message.label : nil
+    /// 舊資料截止日期的文字；列不存在或值不是字串時為 `nil`
+    var dataThroughText: String? {
+        valueText(of: BLAccessibilityID.MigrationStatus.dataThroughRow)
     }
 
     /// 重新檢查按鈕是否出現
@@ -93,19 +83,6 @@ extension DataMigrationStatusScreen {
         line: UInt = #line
     ) throws(UITestError) {
         try reveal(BLAccessibilityID.MigrationStatus.countRow(entity), file: file, line: line)
-    }
-
-    /// 捲動到寫入次數列
-    ///
-    /// - Parameters:
-    ///   - file: 失敗時回報的檔案位置
-    ///   - line: 失敗時回報的行號
-    /// - Throws: 支援的 UI 操作或等待失敗時丟出測試錯誤
-    func revealWriteCount(
-        file: StaticString = #filePath,
-        line: UInt = #line
-    ) throws(UITestError) {
-        try reveal(BLAccessibilityID.MigrationStatus.writeCountRow, file: file, line: line)
     }
 }
 

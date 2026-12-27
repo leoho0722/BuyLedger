@@ -25,6 +25,11 @@ extension AppPlatform {
         var calendar = Calendar(identifier: .gregorian)
         calendar.timeZone = .gmt
         let identifiers = BLUITestIdentifierSequence()
+        let credentialRequests = BLUITestCredentialRequestCounter()
+        let backendClient = BackendClient(
+            configuration: configuration,
+            credentialRequests: credentialRequests
+        )
         let production = AppPlatform()
         self.init(
             now: now,
@@ -35,6 +40,11 @@ extension AppPlatform {
             clock: production.clock,
             migrationFileLocations: configuration.migrationFileLocations,
             userDefaultsStore: production.userDefaultsStore,
+            credentialStore: BLUITestCredentialStore(
+                credentials: configuration.hasOwnAIKey
+                    ? [AISummaryProvider.default.rawValue: BLUITestStubs.stubOwnAPIKey]
+                    : [:]
+            ),
             settingsService: production.settingsService,
             // UI 測試模式不初始化 Firebase，不可呼叫正式的遙測
             firebaseSetupClient: .noop,
@@ -47,12 +57,19 @@ extension AppPlatform {
                 access: configuration.calendarAccess
             ),
             openSettingsService: OpenSettingsService(open: { }),
+            openWebPage: configuration.shouldShowOpenedAddress
+                ? BLUITestOpenedAddressAlert.show
+                : nil,
             significantTimeChangeService: production.significantTimeChangeService,
-            backendClient: BackendClient(configuration: configuration),
+            backendClient: backendClient,
             exchangeRateService: Self.makeExchangeRateService(configuration),
-            aiSummaryService: Self.makeAISummaryService(),
+            aiSummaryService: Self.makeAISummaryService(credentialRequests: credentialRequests),
             makeCurrencyMetadataService: { cache in
-                Self.makeCurrencyMetadataService(configuration, cache: cache)
+                Self.makeCurrencyMetadataService(
+                    configuration,
+                    cache: cache,
+                    backend: backendClient
+                )
             }
         )
     }
@@ -154,18 +171,33 @@ private extension AppPlatform {
         )
     }
 
-    /// 建立回傳固定文字的 AI 摘要 Service
+    /// 建立回傳固定文字的 AI 摘要 Service，最後兩段說明用了誰的憑證、向後端取得的次數與使用的模型
     ///
-    /// - Returns: 固定段落一次送完即結束的 AI 摘要 Service；最後一段是請求使用的模型，讓測試確認選擇有生效
-    static func makeAISummaryService() -> AISummaryService {
+    /// - Parameter credentialRequests: 後端替身收到幾次憑證請求
+    /// - Returns: 固定段落一次送完即結束的 AI 摘要 Service
+    static func makeAISummaryService(
+        credentialRequests: BLUITestCredentialRequestCounter
+    ) -> AISummaryService {
         AISummaryService(
-            streamSummary: { _, _, model, _ in
-                AsyncThrowingStream<String, any Error> { continuation in
+            streamSummary: { _, _, model, credential in
+                let source = switch credential {
+                case .apiKey(BLUITestStubs.stubOwnAPIKey):
+                    "自己的金鑰"
+
+                case .accessToken(BLUITestStubs.aiCredential):
+                    "BuyLedger 提供"
+
+                default:
+                    "不明"
+                }
+                let issueCount = credentialRequests.count
+                return AsyncThrowingStream<String, any Error> { continuation in
                     for chunk in [
                         "## 商品明細總結\n\n",
                         "本批訂單以 3C 配件為主，重點如下：\n\n",
                         "- **熱門品項**：藍牙耳機 x3、保溫瓶 x2\n",
                         "- **金額區間**：單價集中在 NT$300–1,200\n\n",
+                        "憑證：\(source)，向後端取得 \(issueCount) 次\n\n",
                         "使用的模型：\(model)\n",
                     ] {
                         continuation.yield(chunk)
@@ -181,10 +213,12 @@ private extension AppPlatform {
     /// - Parameters:
     ///   - configuration: UI 測試設定
     ///   - cache: 存放幣別快取的位置
+    ///   - backend: 提供幣別清單的後端替身
     /// - Returns: 已套用測試失敗設定的幣別主檔 Service
     static func makeCurrencyMetadataService(
         _ configuration: BLUITestConfiguration,
-        cache: any CurrencyCacheProtocol
+        cache: any CurrencyCacheProtocol,
+        backend: BackendClient
     ) -> CurrencyMetadataService {
         guard configuration.loadFailure != .lookups else {
             let loadError: CurrencyMetadataServiceError = .persistence(
@@ -202,7 +236,7 @@ private extension AppPlatform {
         }
         return CurrencyMetadataService(
             cache: cache,
-            backend: BackendClient(configuration: configuration),
+            backend: backend,
             now: { configuration.referenceDate }
         )
     }

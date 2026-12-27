@@ -73,13 +73,11 @@ extension OrderEditConflictValue {
     ///   - value: 共用模組的欄位內容
     ///   - field: 內容所屬的欄位；幣別以文字交出，要靠它分辨
     ///   - reader: 讀取以字串交出的數值
-    ///   - photoOrderID: 已存檔的照片所屬的訂單編號
     @MainActor
     init(
         _ value: any SharedPresentation.orderedit.OrderFieldValue,
         field: SharedPresentation.orderedit.OrderEditField,
-        reader: SharedFieldReader,
-        photoOrderID: String?
+        reader: SharedFieldReader
     ) {
         switch value.sealedType() {
         case .text(let text):
@@ -107,7 +105,7 @@ extension OrderEditConflictValue {
             self = .fees(fees.value.fees.map { OrderEditFee($0, reader: reader) })
 
         case .photos(let photos):
-            self = .photos(photos.value.photos.map { OrderEditPhoto($0, orderID: photoOrderID) })
+            self = .photos(photos.value.photos.map { OrderEditPhoto($0) })
         }
     }
 }

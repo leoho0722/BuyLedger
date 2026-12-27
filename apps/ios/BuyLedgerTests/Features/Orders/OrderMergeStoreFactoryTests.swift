@@ -30,7 +30,7 @@ struct OrderMergeStoreFactoryTests {
         try await SharedLedgerTestSupport.withLedger { @MainActor environment in
             // Given
             try await seedCandidates(environment)
-            let handle = OrderMergeStoreFactory.live(environment: environment.object).make("O1")
+            let handle = OrderMergeStoreFactory.live(environment: environment).make("O1")
             let initial = handle.host.viewState
 
             // When
@@ -66,7 +66,7 @@ struct OrderMergeStoreFactoryTests {
         try await SharedLedgerTestSupport.withLedger { @MainActor environment in
             // Given
             try await seedCandidates(environment)
-            let handle = OrderMergeStoreFactory.live(environment: environment.object).make("O1")
+            let handle = OrderMergeStoreFactory.live(environment: environment).make("O1")
             await handle.host.waitUntil { $0.content != .loading }
             let searchText = handle.host.binding(
                 { $0.searchText },
@@ -97,7 +97,7 @@ struct OrderMergeStoreFactoryTests {
             // Given
             let photos = makePhotos(count: 5)
             try await seedSources(environment, primary: photos[..<2], secondary: photos[2...])
-            let handle = OrderMergeStoreFactory.live(environment: environment.object).make("O1")
+            let handle = OrderMergeStoreFactory.live(environment: environment).make("O1")
             await handle.host.waitUntil { $0.content != .loading }
 
             // When
@@ -125,7 +125,7 @@ struct OrderMergeStoreFactoryTests {
             // Given
             let photos = makePhotos(count: 7)
             try await seedSources(environment, primary: photos[..<4], secondary: photos[4...])
-            let handle = OrderMergeStoreFactory.live(environment: environment.object).make("O1")
+            let handle = OrderMergeStoreFactory.live(environment: environment).make("O1")
             await handle.host.waitUntil { $0.content != .loading }
 
             // When
@@ -166,7 +166,7 @@ struct OrderMergeStoreFactoryTests {
             // Given
             let photos = makePhotos(count: 6)
             try await seedSources(environment, primary: photos[..<3], secondary: photos[3...])
-            let handle = OrderMergeStoreFactory.live(environment: environment.object).make("O1")
+            let handle = OrderMergeStoreFactory.live(environment: environment).make("O1")
             await handle.host.waitUntil { $0.content != .loading }
             handle.host.send(Intent.CandidateTapped(orderId: "O2"))
             await handle.host.waitUntil { $0.photoSelection != nil }
@@ -218,7 +218,7 @@ private extension OrderMergeStoreFactoryTests {
     /// - Parameter environment: 共用物件
     /// - Throws: 寫入失敗時丟出錯誤
     func seedCandidates(_ environment: KotlinReference<SharedEnvironment>) async throws {
-        let service = makeOrderService(environment)
+        let access = makeOrderAccess(environment)
         let today = Date(timeIntervalSince1970: 1_700_000_000)
         let orders = [
             makeOrder(id: "O1", date: today),
@@ -230,7 +230,7 @@ private extension OrderMergeStoreFactoryTests {
             makeOrder(id: "CANCELLED", status: .cancelled, date: today),
         ]
         for order in orders {
-            try await service.createOrder(order)
+            try await access.putOrder(order)
         }
     }
 
@@ -246,10 +246,10 @@ private extension OrderMergeStoreFactoryTests {
         primary: ArraySlice<Data>,
         secondary: ArraySlice<Data>
     ) async throws {
-        let service = makeOrderService(environment)
+        let access = makeOrderAccess(environment)
         let date = Date(timeIntervalSince1970: 1_700_000_000)
-        try await service.createOrder(makeOrder(id: "O1", date: date, photos: Array(primary)))
-        try await service.createOrder(makeOrder(id: "O2", date: date, photos: Array(secondary)))
+        try await access.putOrder(makeOrder(id: "O1", date: date, photos: Array(primary)))
+        try await access.putOrder(makeOrder(id: "O2", date: date, photos: Array(secondary)))
     }
 
     /// 建立測試用的訂單
@@ -288,12 +288,14 @@ private extension OrderMergeStoreFactoryTests {
         (0..<count).map { Data([$0]) }
     }
 
-    /// 建立讀寫同一個共用資料庫的訂單 Service
+    /// 建立同一個共用資料庫的訂單讀寫
     ///
     /// - Parameter environment: 共用物件
-    /// - Returns: 訂單 Service
-    func makeOrderService(_ environment: KotlinReference<SharedEnvironment>) -> OrderService {
-        SharedOrderTestAccess(environment: environment, makeUUID: { UUID() }).service
+    /// - Returns: 訂單的讀寫
+    func makeOrderAccess(
+        _ environment: KotlinReference<SharedEnvironment>
+    ) -> SharedOrderTestAccess {
+        SharedOrderTestAccess(environment: environment, makeUUID: { UUID() })
     }
 
     /// 取得目前列出的候選區段

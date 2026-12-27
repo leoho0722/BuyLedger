@@ -38,18 +38,16 @@ extension OrderEditEditor {
     /// - Parameters:
     ///   - editor: 共用模組的表單
     ///   - reader: 讀取以字串交出的數值
-    ///   - photoOrderID: 已存檔的照片所屬的訂單編號
     @MainActor
     init(
         _ editor: SharedPresentation.orderedit.OrderEditEditor,
-        reader: SharedFieldReader,
-        photoOrderID: String?
+        reader: SharedFieldReader
     ) {
         self.init(
             form: OrderEditForm(editor.form, reader: reader),
             options: OrderEditOptions(editor.options),
             flags: OrderEditFlags(editor.flags),
-            photos: OrderEditPhotoGallery(editor.photos, orderID: photoOrderID),
+            photos: OrderEditPhotoGallery(editor.photos),
             originalDisplayID: editor.originalDisplayId
         )
     }
@@ -162,7 +160,7 @@ extension OrderEditEditor {
         case .itemUnitPrice(let id):
             form.items.first { $0.id == id }?.unitPrice
 
-        case .customerName, .itemName, .notes:
+        case .customerName, .itemName, .notes, .newOptionName:
             nil
         }
     }
@@ -175,6 +173,9 @@ extension OrderEditEditor {
         switch field {
         case .customerName, .notes:
             true
+
+        case .newOptionName:
+            false
 
         case .itemName(let id):
             form.items.contains { $0.id == id }

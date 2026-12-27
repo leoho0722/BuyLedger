@@ -16,9 +16,14 @@ extension BackendClient {
 
     /// 建立 UI 測試使用、不連線的後端，以後端的格式回傳固定的幣別清單、模型選單與假憑證
     ///
-    /// - Parameter configuration: UI 測試設定
+    /// - Parameters:
+    ///   - configuration: UI 測試設定
+    ///   - credentialRequests: 記下收到幾次憑證請求
     /// - Note: 匯率由匯率服務的替身提供，這裡直接失敗
-    init(configuration: BLUITestConfiguration) {
+    init(
+        configuration: BLUITestConfiguration,
+        credentialRequests: BLUITestCredentialRequestCounter
+    ) {
         let firstModelsReadGate = BLUITestFirstReadGate()
         self.init(
             respond: { route throws(APIError) in
@@ -36,6 +41,7 @@ extension BackendClient {
                     return BackendResponse(statusCode: 200, body: Data(BLUITestStubs.aiModels.utf8))
 
                 case .aiCredentials(let body):
+                    credentialRequests.increment()
                     return try Self.makeCredentialResponse(
                         to: body,
                         credential: BLUITestStubs.aiCredential,

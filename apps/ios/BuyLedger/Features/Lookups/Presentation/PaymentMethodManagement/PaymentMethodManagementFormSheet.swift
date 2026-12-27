@@ -40,7 +40,7 @@ struct PaymentMethodManagementFormSheet: View {
                 .alert(
                     "orders.lookup.label.correctPaymentMethod",
                     isPresented: isCorrectionConfirmationPresented,
-                    presenting: host.viewState.correctionOrderCount
+                    presenting: host.viewState.form?.correctionOrderCount
                 ) { _ in
                     correctionButtons
                 } message: {
@@ -233,7 +233,7 @@ private extension PaymentMethodManagementFormSheet {
     /// 更正確認的呈現綁定；alert 只能以按鈕關閉，結果由按鈕送出
     var isCorrectionConfirmationPresented: Binding<Bool> {
         Binding {
-            host.viewState.correctionOrderCount != nil
+            host.viewState.form?.correctionOrderCount != nil
         } set: { _ in
         }
     }
@@ -245,18 +245,11 @@ private extension PaymentMethodManagementFormSheet {
 
 /// 組出預覽用的付款方式表單
 ///
-/// - Parameters:
-///   - form: 預覽顯示的固定內容
-///   - correctionOrderCount: 等待確認的更正要重新計算的訂單筆數
+/// - Parameter form: 預覽顯示的固定內容
 /// - Returns: 付款方式的表單
-@MainActor private func formPreview(
-    _ form: PaymentMethodManagementViewState.Form,
-    correctionOrderCount: Int? = nil
-) -> some View {
+@MainActor private func formPreview(_ form: PaymentMethodManagementViewState.Form) -> some View {
     PaymentMethodManagementFormSheet(
-        host: PaymentMethodManagementStoreFactory.Handle(
-            fixed: .makeSample(form: form, correctionOrderCount: correctionOrderCount)
-        ).host,
+        host: PaymentMethodManagementStoreFactory.Handle(fixed: .makeSample(form: form)).host,
         presentedForm: form,
         send: { _ in }
     )
@@ -282,8 +275,14 @@ private extension PaymentMethodManagementFormSheet {
 
 #Preview("付款方式的更正確認") {
     formPreview(
-        .editing(.makeSample(name: "銀行匯款", isBankTransfer: true, hasUnsavedChanges: true)),
-        correctionOrderCount: 3
+        .editing(
+            .makeSample(
+                name: "銀行匯款",
+                isBankTransfer: true,
+                hasUnsavedChanges: true,
+                correctionOrderCount: 3
+            )
+        )
     )
 }
 

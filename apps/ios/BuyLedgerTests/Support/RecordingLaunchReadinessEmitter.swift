@@ -57,8 +57,8 @@ extension RecordingLaunchReadinessEmitter {
 
         /// 可以顯示主內容
         ///
-        /// - Parameter isLegacyDataImported: SwiftData 的資料是否已經匯入
-        case dataAvailable(isLegacyDataImported: Bool)
+        /// - Parameter legacyData: SwiftData 的資料有沒有匯入
+        case dataAvailable(legacyData: LegacyDataState)
     }
 
     /// 處置畫面的內容
@@ -75,6 +75,9 @@ extension RecordingLaunchReadinessEmitter {
 
         /// 是否可以打開資料遷移狀態頁
         var offersMigrationStatus = false
+
+        /// 鎖定時是否改為顯示鎖定畫面
+        var hidesContentWhileLocked = false
     }
 
     /// 處置畫面的一個選項
@@ -115,7 +118,8 @@ extension RecordingLaunchReadinessEmitter.Record {
                     },
                     explanation: prompt.value.explanation,
                     hasFailedResolution: prompt.value.hasFailedResolution,
-                    offersMigrationStatus: prompt.value.offersMigrationStatus
+                    offersMigrationStatus: prompt.value.offersMigrationStatus,
+                    hidesContentWhileLocked: prompt.value.hidesContentWhileLocked
                 )
             )
 
@@ -123,7 +127,7 @@ extension RecordingLaunchReadinessEmitter.Record {
             self = .relaunchRequired
 
         case .dataAvailable(let data):
-            self = .dataAvailable(isLegacyDataImported: data.value.legacyData == .IMPORTED)
+            self = .dataAvailable(legacyData: LegacyDataState(data.value.legacyData))
         }
     }
 }

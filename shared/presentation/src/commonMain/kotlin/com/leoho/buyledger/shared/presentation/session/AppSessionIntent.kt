@@ -3,6 +3,8 @@ package com.leoho.buyledger.shared.presentation.session
 import com.leoho.buyledger.shared.capabilities.AuthenticationResult
 import com.leoho.buyledger.shared.capabilities.BiometryKind
 import com.leoho.buyledger.shared.capabilities.LaunchReadiness
+import com.leoho.buyledger.shared.capabilities.PreferredLanguage
+import com.leoho.buyledger.shared.capabilities.TelemetryConsent
 
 /** 整個 App 所在的場景階段，由平台彙整所有視窗後回報 */
 public enum class SessionScenePhase {
@@ -31,6 +33,13 @@ public sealed interface AppSessionIntent {
     public data object UnlockRequested : AppSessionIntent
 
     /**
+     * 使用者在同意頁選擇要不要收集紀錄；已經選過時不處理
+     *
+     * @property isAllowed 是否同意
+     */
+    public data class TelemetryConsentChosen(val isAllowed: Boolean) : AppSessionIntent
+
+    /**
      * 使用者選了一個處置
      *
      * @property code 處置代碼
@@ -57,7 +66,7 @@ public sealed interface AppSessionIntent {
     public data class LateFailureNoticeDismissed(val shownCount: Long) : AppSessionIntent
 }
 
-/** 開始訂閱啟動準備、App 鎖定設定與失敗寫入次數，Store 建立後立刻送出一次 */
+/** 開始訂閱啟動準備、保存的設定與失敗寫入次數，Store 建立後立刻送出一次 */
 internal data object Started : AppSessionIntent
 
 /**
@@ -73,6 +82,23 @@ internal data class ReadinessReceived(val readiness: LaunchReadiness) : AppSessi
  * @property isEnabled 是否啟用
  */
 internal data class ProtectionChanged(val isEnabled: Boolean) : AppSessionIntent
+
+/**
+ * 保存的介面語言改變
+ *
+ * @property language 使用者選用的語言
+ */
+internal data class LanguageChanged(val language: PreferredLanguage) : AppSessionIntent
+
+/**
+ * 保存的收集紀錄選擇改變，或同意頁的選擇已經保存
+ *
+ * @property consent 保存的選擇
+ */
+internal data class TelemetryConsentChanged(val consent: TelemetryConsent) : AppSessionIntent
+
+/** 同意頁的選擇沒有保存，要再問一次 */
+internal data object TelemetryConsentSaveFailed : AppSessionIntent
 
 /**
  * 需要告知使用者的失敗寫入總數改變

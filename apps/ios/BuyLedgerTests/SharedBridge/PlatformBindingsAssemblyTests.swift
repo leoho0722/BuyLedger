@@ -77,6 +77,33 @@ struct PlatformBindingsAssemblyTests {
         #expect(calls.events == ["fetchLatest:JPY", "refreshIfStale"])
     }
 
+    /// 驗證自填金鑰的能力呼叫交給組裝的安全儲存
+    ///
+    /// - Throws: 能力呼叫失敗時丟出錯誤
+    @Test("自填金鑰呼叫交給組裝的安全儲存")
+    func makeUserCredentialStorage_指定儲存_讀寫指定的儲存() async throws {
+        // Given
+        let credentialStore = MockCredentialStore()
+        var platform = AppPlatform.unset
+        platform.credentialStore = credentialStore
+        let storage = makeAssembly(platform: platform).makeUserCredentialStorage()
+
+        // When
+        _ = try await storage.save(
+            account: "anthropic",
+            credential: SharedCapabilities.SecretText(value: "test-own-key")
+        )
+        let saved = await credentialStore.credentials
+        let found = try await storage.read(account: "anthropic")
+        _ = try await storage.delete(account: "anthropic")
+
+        // Then
+        #expect(saved == ["anthropic": "test-own-key"])
+        let foundKey = (found as? SharedCapabilities.CredentialReadResult.Found)?.credential
+        #expect(foundKey?.reveal() == "test-own-key")
+        #expect(await credentialStore.credentials == [:])
+    }
+
     /// 驗證 AI 憑證與模型選單的能力呼叫交給組裝的後端用戶端
     ///
     /// - Throws: 能力呼叫失敗時丟出錯誤
@@ -251,6 +278,39 @@ struct PlatformBindingsAssemblyTests {
         #expect(access == .RESTRICTED)
         #expect(requested == .GRANTED)
         #expect(calls.events == ["「四月團」訂購提醒", "event-1"])
+    }
+
+    // spectra-scenario: telemetry-transparency / Allowing starts collection at once
+    // spectra-scenario: telemetry-transparency / Changing the choice in settings applies at once
+    /// 驗證只有同意時請組裝的遙測服務開始收集，還沒選擇和不同意都是停止收集
+    ///
+    /// - Parameters:
+    ///   - consent: 使用者的選擇
+    ///   - expected: 預期是否收集
+    /// - Throws: 能力呼叫失敗時丟出錯誤
+    @Test(
+        "收集紀錄的選擇交給組裝的遙測服務",
+        arguments: [
+            (.undecided, false), (.granted, true), (.denied, false),
+        ] as [(TelemetryConsent, Bool)]
+    )
+    func makeTelemetryCollector_指定服務_套用選擇(
+        consent: TelemetryConsent,
+        expected: Bool
+    ) async throws {
+        // Given
+        let changes = LockedValue<[Bool]>([])
+        var platform = AppPlatform.unset
+        platform.telemetryService.setCollectionAllowed = { isAllowed in
+            changes.withValue { $0.append(isAllowed) }
+        }
+        let collector = makeAssembly(platform: platform).makeTelemetryCollector()
+
+        // When
+        try await collector.applyConsent(consent: consent.shared)
+
+        // Then
+        #expect(changes.value == [expected])
     }
 
     /// 驗證環境事件的能力回報前景訊號與交給組裝的重大時間變更服務

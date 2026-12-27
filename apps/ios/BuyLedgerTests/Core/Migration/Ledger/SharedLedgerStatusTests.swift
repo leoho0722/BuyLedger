@@ -5,7 +5,7 @@
 //  Created by Leo Ho on 2026/12/24.
 //
 
-import SQLite3
+import BuyLedgerShared
 import Testing
 
 @testable import BuyLedger
@@ -13,85 +13,203 @@ import Testing
 /// `SharedLedgerStatus` 由共用模組的狀態轉換的單元測試
 struct SharedLedgerStatusTests {
 
-    /// 驗證切換與寫回的時間各自對應到自己的欄位
+    /// 驗證切換、改回與退役的時間各自對應到自己的欄位
     ///
-    /// - Throws: 建立裝置、寫入共用資料庫或刪除目錄失敗時丟出錯誤
+    /// - Throws: 建立裝置、讀寫共用資料庫或刪除目錄失敗時丟出錯誤
     @Test
-    func init_記錄過切換與寫回_時間對應到各自的欄位() async throws {
+    func init_記錄過切換改回與退役_時間對應到各自的欄位() async throws {
         // Given
         let device = try MigrationTestDevice(inserting: [MigrationTestDevice.makeOrderRecord()])
-        let firstLaunch = await device.launch(device.makeAssembly())
-        #expect(await firstLaunch.perform(.importLegacyStore) == .imported)
-        try await firstLaunch.terminate()
-        _ = try SQLiteTestDatabase.firstColumnValues(
-            of: """
-                INSERT INTO MigrationMeta(key, value)
-                VALUES ('primarySwitchedAt', '2000'), ('landedAt', '3000')
-                """,
-            at: device.sharedDatabaseURL,
-            flags: SQLITE_OPEN_READWRITE
-        )
+        try await device.importLegacyStore()
+        let values = [
+            "primarySwitchedAt": "2000",
+            "landedAt": "3000",
+            "writeBackStoppedAt": "5000",
+            "legacyStoreRetiredAt": "6000",
+            "legacyDataThrough": "4000",
+        ]
+        for (key, value) in values {
+            try device.setSharedMeta(key, to: value)
+        }
 
         // When
-        let launch = await device.launch(device.makeAssembly())
+        let status = try await readStatus(on: device)
 
         // Then
-        let status = try #require(await launch.operations.ledger.status())
         #expect(status.switchedAt == EpochMilliseconds(2_000))
         #expect(status.landedAt == EpochMilliseconds(3_000))
-        try await launch.terminate()
-        try device.remove()
-    }
-
-    /// 驗證最近一次寫回的時間、三種筆數與備份各自對應到自己的欄位
-    ///
-    /// - Throws: 建立裝置、寫入共用資料庫或刪除目錄失敗時丟出錯誤
-    @Test
-    func init_記錄過寫回的結果_內容對應到各自的欄位() async throws {
-        // Given
-        let device = try MigrationTestDevice(inserting: [MigrationTestDevice.makeOrderRecord()])
-        try await device.launchAfterImport().terminate()
-        try device.setSharedMeta("alignmentCount", to: "4")
-        try device.setSharedMeta("alignmentLastAt", to: "5000")
-        try device.setSharedMeta(
-            "alignmentLastResult",
-            to: #"{"inserted":1,"updated":2,"removed":3,"backupName":"landing-1"}"#
-        )
-
-        // When
-        let launch = await device.launch(device.makeAssembly())
-
-        // Then
         #expect(
-            try await launch.sharedStatus().lastAlignment == SharedLedgerStatus.Alignment(
-                completedAt: EpochMilliseconds(5_000),
-                counts: ReverseAlignment.Counts(insertedCount: 1, updatedCount: 2, removedCount: 3),
-                backupName: "landing-1"
+            status.retirement == LegacyStoreRetirement(
+                writeBackStoppedAt: EpochMilliseconds(5_000),
+                retiredAt: EpochMilliseconds(6_000),
+                dataThrough: EpochMilliseconds(4_000)
             )
         )
-        try await launch.terminate()
         try device.remove()
     }
 
-    /// 驗證還沒完成的對齊與照片找不到的訂單各自對應到自己的欄位
+    /// 驗證三種完成標記有任何一種就算已經填入資料；匯入過之後，之前沒有 SwiftData 的紀錄不再算數
     ///
-    /// - Throws: 建立裝置、寫入共用資料庫或刪除目錄失敗時丟出錯誤
-    @Test
-    func init_記錄過切換後的對齊_內容對應到各自的欄位() async throws {
+    /// - Parameter example: 完成標記與預期的判斷
+    /// - Throws: 建立裝置、讀寫共用資料庫或刪除目錄失敗時丟出錯誤
+    @Test(arguments: MarkerExample.allCases)
+    func isFilled_各種完成標記_有任何一種就算填入資料(example: MarkerExample) async throws {
         // Given
         let device = try MigrationTestDevice(inserting: [MigrationTestDevice.makeOrderRecord()])
-        try await device.launchAfterImport().terminate()
-        try device.setSharedMeta("alignmentBackupName", to: "alignment-1")
-        try device.setSharedMeta("ordersMissingPhotos", to: #"["A1","A2"]"#)
+        try await device.importLegacyStore()
+        for (key, value) in example.changes {
+            try device.setSharedMeta(key, to: value)
+        }
 
         // When
-        let launch = await device.launch(device.makeAssembly())
+        let status = try await readStatus(on: device)
 
         // Then
-        let status = try await launch.sharedStatus()
-        #expect(status.alignmentBackupName == "alignment-1")
-        #expect(status.orderIDsMissingPhotos == ["A1", "A2"])
-        try await launch.terminate()
+        #expect(status.isFilled == example.isFilled)
+        #expect(status.isLegacyStoreAbsent == example.isLegacyStoreAbsent)
+        #expect((status.startedEmptyAt != nil) == (example == .startedEmpty))
         try device.remove()
+    }
+
+    /// 驗證之前的版本最後一次比對相同的時間與沒有完成的寫回各自對應到自己的欄位
+    ///
+    /// - Throws: 建立裝置、讀寫共用資料庫或刪除目錄失敗時丟出錯誤
+    @Test
+    func init_之前的版本留下比對與寫回的紀錄_內容對應到各自的欄位() async throws {
+        // Given
+        let device = try MigrationTestDevice(inserting: [MigrationTestDevice.makeOrderRecord()])
+        try await device.importLegacyStore()
+        let matchedAt = EpochMilliseconds(MigrationTestDevice.nextDayTime)
+        try device.setSharedMeta("shadowLastCheckAt", to: String(matchedAt.value))
+        try device.setSharedMeta("shadowLastCheckResult", to: "matched")
+        try device.setSharedMeta("landingBackupName", to: "landing-1")
+
+        // When
+        let status = try await readStatus(on: device)
+
+        // Then
+        #expect(status.lastMatchedAt == matchedAt)
+        #expect(status.unfinishedLanding?.backupName == "landing-1")
+        try device.remove()
+    }
+
+    /// 驗證只匯入過時沒有退役與沒有完成的寫回，匯入完成的時間就是兩邊上次相同的時間
+    ///
+    /// - Throws: 建立裝置、讀取共用資料庫或刪除目錄失敗時丟出錯誤
+    @Test
+    func init_只匯入過_沒有退役的紀錄() async throws {
+        // Given
+        let device = try MigrationTestDevice(inserting: [MigrationTestDevice.makeOrderRecord()])
+        try await device.importLegacyStore()
+
+        // When
+        let status = try await readStatus(on: device)
+
+        // Then
+        #expect(status.importCompletedAt == EpochMilliseconds(MigrationTestDevice.launchTime))
+        #expect(status.lastMatchedAt == status.importCompletedAt)
+        #expect(status.retirement == nil)
+        #expect(status.unfinishedLanding == nil)
+        #expect(status.switchedAt == nil)
+        #expect(status.orderCount == 1)
+        try device.remove()
+    }
+
+    /// 驗證匯入時的筆數每一種紀錄各自對應，和帳本目前的筆數分開；讀不懂時只有它是 `nil`
+    ///
+    /// - Throws: 建立裝置、讀寫共用資料庫或刪除目錄失敗時丟出錯誤
+    @Test
+    func init_記錄過匯入時的筆數_對應到各自的紀錄種類() async throws {
+        // Given
+        let device = try MigrationTestDevice(inserting: [MigrationTestDevice.makeOrderRecord()])
+        try await device.importLegacyStore()
+        let expected = Dictionary(
+            uniqueKeysWithValues: DatasetEntity.allCases.enumerated().map { ($1, $0 + 2) }
+        )
+        let entries = expected.map { "\"\($0.key.rawValue)\":\($0.value)" }
+
+        // When
+        try device.setSharedMeta("importEntityCounts", to: "{\(entries.joined(separator: ","))}")
+        let status = try await readStatus(on: device)
+        try device.setSharedMeta("importEntityCounts", to: "unknown")
+        let unreadableStatus = try await readStatus(on: device)
+
+        // Then
+        #expect(status.importedRecordCounts == expected)
+        #expect(status.orderCount == 1)
+        #expect(unreadableStatus.importedRecordCounts == nil)
+        #expect(unreadableStatus.importCompletedAt == status.importCompletedAt)
+        try device.remove()
+    }
+}
+
+// MARK: - Nested Types
+
+extension SharedLedgerStatusTests {
+
+    /// 共用資料庫記下的完成標記
+    enum MarkerExample: CaseIterable, Sendable {
+
+        /// 沒有任何標記
+        case none
+
+        /// 匯入完成
+        case imported
+
+        /// 新安裝，裝置上沒有 SwiftData
+        case legacyStoreAbsent
+
+        /// 使用者選擇以空白帳本開始
+        case startedEmpty
+
+        /// 新安裝之後又匯入過
+        case importedAfterAbsence
+
+        /// 在匯入完成的資料庫上要改變的欄位，`nil` 代表刪除
+        var changes: [String: String?] {
+            switch self {
+            case .none:
+                ["importCompletedAt": nil]
+
+            case .imported:
+                [:]
+
+            case .legacyStoreAbsent:
+                ["importCompletedAt": nil, "legacyStoreAbsent": "2000"]
+
+            case .startedEmpty:
+                ["importCompletedAt": nil, "startedEmptyAt": "2000"]
+
+            case .importedAfterAbsence:
+                ["legacyStoreAbsent": "2000"]
+            }
+        }
+
+        /// 預期是否算填入資料
+        var isFilled: Bool {
+            self != .none
+        }
+
+        /// 預期是否當成裝置上沒有 SwiftData
+        var isLegacyStoreAbsent: Bool {
+            self == .legacyStoreAbsent
+        }
+    }
+}
+
+// MARK: - Private Method
+
+private extension SharedLedgerStatusTests {
+
+    /// 開啟共用資料庫，讀出遷移狀態後關閉
+    ///
+    /// - Parameter device: 已經匯入的裝置
+    /// - Returns: 遷移狀態
+    /// - Throws: 讀不出來時由 `#require` 丟出，關閉失敗時丟出錯誤
+    func readStatus(on device: MigrationTestDevice) async throws -> SharedLedgerStatus {
+        let ledger = device.makeAssembly().makeOperations().ledger
+        let status = try #require(await ledger.open().status)
+        try await ledger.environment.object.close()
+        return status
     }
 }

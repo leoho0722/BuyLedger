@@ -17,12 +17,14 @@ public sealed interface LaunchReadiness {
      * @property explanation 原因與要顯示的內容，只有產生它的平台解讀；內容相同時字串也要相同
      * @property hasFailedResolution 上一次選的處置是否沒有做完
      * @property offersMigrationStatus 是否提供資料遷移狀態頁的入口
+     * @property hidesContentWhileLocked App 鎖定時要先解鎖才能看到這個畫面；`false` 時不蓋鎖定畫面，只在執行處置前要求解鎖
      */
     public data class NeedsResolution(
         val resolutions: List<LaunchResolutionOption>,
         val explanation: String,
         val hasFailedResolution: Boolean,
         val offersMigrationStatus: Boolean,
+        val hidesContentWhileLocked: Boolean,
     ) : LaunchReadiness
 
     /** 資料檔案已經處理好，關閉 App 再開啟後才能使用 */

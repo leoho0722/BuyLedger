@@ -25,8 +25,8 @@ enum LaunchOutcome: Equatable, Sendable {
 
     /// 可以顯示主內容
     ///
-    /// - Parameter isLegacyDataImported: SwiftData 的資料是否已經匯入共用資料庫
-    case dataAvailable(isLegacyDataImported: Bool)
+    /// - Parameter legacyData: SwiftData 的資料有沒有匯入
+    case dataAvailable(legacyData: LegacyDataState)
 }
 
 // MARK: - Computed Properties
@@ -41,25 +41,24 @@ extension LaunchOutcome {
 
         case .needsResolution(let explanation):
             SharedCapabilities.LaunchReadiness.NeedsResolution(
-                resolutions: explanation.selections.map {
+                resolutions: explanation.resolutions.map {
                     SharedCapabilities.LaunchResolutionOption(
-                        code: $0.code,
+                        code: $0.rawValue,
                         needsConfirmation: $0.needsConfirmation,
-                        needsUnlock: $0.needsUnlock
+                        needsUnlock: explanation.needsUnlock(for: $0)
                     )
                 },
                 explanation: explanation.text,
                 hasFailedResolution: explanation.hasFailedResolution,
-                offersMigrationStatus: explanation.offersMigrationStatus
+                offersMigrationStatus: explanation.offersMigrationStatus,
+                hidesContentWhileLocked: explanation.hidesContentWhileLocked
             )
 
         case .relaunchRequired:
             SharedCapabilities.LaunchReadiness.RelaunchRequired.shared
 
-        case .dataAvailable(let isLegacyDataImported):
-            SharedCapabilities.LaunchReadiness.DataAvailable(
-                legacyData: isLegacyDataImported ? .IMPORTED : .PENDING_IMPORT
-            )
+        case .dataAvailable(let legacyData):
+            SharedCapabilities.LaunchReadiness.DataAvailable(legacyData: legacyData.sharedState)
         }
     }
 }

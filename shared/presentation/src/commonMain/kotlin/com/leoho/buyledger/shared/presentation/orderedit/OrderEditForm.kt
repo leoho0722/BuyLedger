@@ -148,7 +148,9 @@ public data class OrderEditPhotoSection(
 )
 
 /**
- * 各選擇器可以選的內容；目前的值即使不在主檔也列在裡面
+ * 各選擇器可以選的內容；開啟表單時的值與目前的值即使不在主檔也列在裡面
+ *
+ * 付款方式例外，只列目前訂單來源接受的
  *
  * @property orderSources 訂單來源名稱，依名稱排序
  * @property categories 商品類別名稱，依名稱排序
@@ -185,6 +187,7 @@ public data class OrderEditOptions(
  * @property hasSourceFeeRate 訂單來源與付款方式的費用是否有比例費用
  * @property hasOtherFeeRate 其他費用是否有比例費用
  * @property isDismissalBlocked 是否不可以用下滑手勢關閉表單
+ * @property isAddingInBackground 離開新增表單之後，選項是否還在寫入；期間不能再新增選項，也不能儲存或關閉表單
  */
 public data class OrderEditFlags(
     val isDirty: Boolean,
@@ -199,6 +202,7 @@ public data class OrderEditFlags(
     val hasSourceFeeRate: Boolean,
     val hasOtherFeeRate: Boolean,
     val isDismissalBlocked: Boolean,
+    val isAddingInBackground: Boolean,
 )
 
 /** 衝突比對的欄位，依表單由上而下的順序 */

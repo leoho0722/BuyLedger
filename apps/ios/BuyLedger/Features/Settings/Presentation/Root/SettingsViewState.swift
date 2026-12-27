@@ -20,7 +20,10 @@ struct SettingsViewState: SharedViewState, Sendable {
     /// 是否啟用 AI 商品明細總結
     var isAISummaryEnabled: Bool
 
-    /// AI 摘要目前使用的模型
+    /// AI 總結的供應商名稱，商品明細會傳給它
+    var aiSummaryProviderName: String
+
+    /// AI 總結目前使用的模型
     var aiModel: AIModel
 
     /// 可以選擇的 AI 摘要模型
@@ -28,6 +31,12 @@ struct SettingsViewState: SharedViewState, Sendable {
 
     /// 是否可以自行輸入選單以外的模型
     var allowsCustomAIModel: Bool
+
+    /// AI 總結目前使用誰的金鑰；還沒讀完時為 `nil`
+    var aiKeySource: AIKeySource?
+
+    /// 自填金鑰的輸入 sheet，沒有開啟時為 `nil`
+    var aiKeyEditor: AIKeyEditor?
 
     /// 預設訂單幣別
     var defaultCurrency: CurrencyCode
@@ -40,6 +49,9 @@ struct SettingsViewState: SharedViewState, Sendable {
 
     /// 是否已通過驗證並啟用 App 鎖定
     var isBiometricUnlockEnabled: Bool
+
+    /// 是否同意收集使用情形、當機與執行速度的紀錄
+    var isTelemetryAllowed: Bool
 
     /// 開啟設定頁當時裝置支援的辨識類型
     var biometryType: BiometricAuthService.BiometryKind
@@ -66,6 +78,7 @@ extension SettingsViewState {
     @MainActor
     init(_ state: SharedPresentation.settings.SettingsState, reader: SharedFieldReader) {
         let preferences = state.preferences
+        let provider = AISummaryProvider(rawValue: preferences.aiSummaryProviderId) ?? .default
         let biometryType: BiometricAuthService.BiometryKind
         switch state.biometryKind {
         case .FACE:
@@ -80,9 +93,18 @@ extension SettingsViewState {
         self.init(
             language: AppLanguage(preferences.language),
             isAISummaryEnabled: preferences.isAiSummaryEnabled,
+            aiSummaryProviderName: provider.displayName,
             aiModel: AIModel(state.aiModel),
             aiModelOptions: AIModelOptions(state.aiModelOptions),
             allowsCustomAIModel: state.allowsCustomAiModel,
+            aiKeySource: state.aiKeySource.map { AIKeySource($0) },
+            aiKeyEditor: state.aiKeyEditor.map {
+                AIKeyEditor(
+                    $0,
+                    hasOwnKey: state.canClearAiKey,
+                    providerName: provider.displayName
+                )
+            },
             defaultCurrency: CurrencyCode(rawValue: preferences.defaultCurrencyCode),
             availableCurrencies: state.availableCurrencyCodes.map { CurrencyCode(rawValue: $0) },
             monthlyProfitGoalTWD: reader.decimal(
@@ -90,6 +112,7 @@ extension SettingsViewState {
                 field: "monthlyProfitGoalTwd"
             ),
             isBiometricUnlockEnabled: preferences.isBiometricUnlockEnabled,
+            isTelemetryAllowed: TelemetryConsent(preferences.telemetryConsent).isAllowed,
             biometryType: biometryType,
             alert: state.alert.map { Alert($0) },
             appVersion: state.appVersion,
@@ -109,7 +132,7 @@ extension SettingsViewState {
         case monthlyGoal
     }
 
-    /// 後端提供的一個 AI 摘要模型
+    /// 後端提供的一個 AI 總結模型
     struct AIModel: Identifiable, Equatable, Sendable {
 
         /// 模型代碼
@@ -119,7 +142,7 @@ extension SettingsViewState {
         let name: String
     }
 
-    /// 可以選擇的 AI 摘要模型
+    /// 可以選擇的 AI 總結模型
     enum AIModelOptions: Equatable, Sendable {
 
         /// 沒有選單可以使用，正在取得
@@ -159,6 +182,56 @@ extension SettingsViewState {
         }
     }
 
+    /// AI 總結使用的金鑰來源
+    enum AIKeySource: Equatable, Sendable {
+
+        /// 使用者自己存的金鑰
+        case own
+
+        /// 由 BuyLedger 提供
+        case provided
+    }
+
+    /// 自填金鑰的輸入 sheet；輸入中的金鑰只留在 sheet，不放在這裡
+    struct AIKeyEditor: Equatable, Identifiable, Sendable {
+
+        /// 同一時間只有一張，內容改變時沿用同一張 sheet
+        var id: String {
+            "aiKeyEditor"
+        }
+
+        /// 金鑰的供應商名稱
+        var providerName: String
+
+        /// 是否已經存過自己的金鑰，存過才能清除
+        var hasOwnKey: Bool
+
+        /// 是否正在確認要不要清除
+        var isConfirmingClear: Bool
+
+        /// 儲存或清除是否正在進行，這段期間不能關閉
+        var isWriting: Bool
+
+        /// 沒有完成的動作與原因，沒有時為 `nil`
+        var problem: AIKeyProblem?
+    }
+
+    /// 自填金鑰沒有存成功或沒有清除的原因
+    enum AIKeyProblem: Equatable, Sendable {
+
+        /// 沒有存成功，可以再試
+        case saveFailed
+
+        /// 裝置不能使用鑰匙圈，沒有存成功
+        case saveUnavailable
+
+        /// 沒有清除，可以再試
+        case clearFailed
+
+        /// 裝置不能使用鑰匙圈，沒有清除
+        case clearUnavailable
+    }
+
     /// 無法啟用 App 鎖定的說明
     enum Alert: Equatable, Sendable {
 
@@ -190,6 +263,95 @@ extension SettingsViewState {
             case .deviceUnsupported:
                 "settings.preference.message.deviceCannotCurrently"
             }
+        }
+    }
+}
+
+extension SettingsViewState.AIKeySource {
+
+    /// 由共用模組的來源建立
+    ///
+    /// - Parameter source: 共用模組的來源
+    init(_ source: SharedPresentation.settings.AiKeySource) {
+        switch source {
+        case .OWN:
+            self = .own
+
+        case .PROVIDED:
+            self = .provided
+        }
+    }
+
+    /// 設定頁顯示的來源
+    var title: LocalizedStringResource {
+        switch self {
+        case .own:
+            "settings.preference.label.ownAiKey"
+
+        case .provided:
+            "settings.preference.label.providedAiKey"
+        }
+    }
+}
+
+extension SettingsViewState.AIKeyEditor {
+
+    /// 由共用模組的輸入畫面建立
+    ///
+    /// - Parameters:
+    ///   - editor: 共用模組的輸入畫面
+    ///   - hasOwnKey: 是否已經存過自己的金鑰
+    ///   - providerName: 供應商的顯示名稱
+    init(
+        _ editor: SharedPresentation.settings.AiKeyEditor,
+        hasOwnKey: Bool,
+        providerName: String
+    ) {
+        self.init(
+            providerName: providerName,
+            hasOwnKey: hasOwnKey,
+            isConfirmingClear: editor.isConfirmingClear,
+            isWriting: editor.isWriting,
+            problem: editor.failure.map { SettingsViewState.AIKeyProblem($0) }
+        )
+    }
+}
+
+extension SettingsViewState.AIKeyProblem {
+
+    /// 由共用模組的失敗建立
+    ///
+    /// - Parameter failure: 共用模組的失敗
+    init(_ failure: SharedPresentation.settings.AiKeyFailure) {
+        switch (failure.operation, failure.reason) {
+        case (.SAVE, .FAILED):
+            self = .saveFailed
+
+        case (.SAVE, .UNAVAILABLE):
+            self = .saveUnavailable
+
+        case (.CLEAR, .FAILED):
+            self = .clearFailed
+
+        case (.CLEAR, .UNAVAILABLE):
+            self = .clearUnavailable
+        }
+    }
+
+    /// sheet 裡顯示的說明
+    var message: LocalizedStringResource {
+        switch self {
+        case .saveFailed:
+            "settings.preference.message.aiKeySaveFailed"
+
+        case .saveUnavailable:
+            "settings.preference.message.aiKeySaveUnavailable"
+
+        case .clearFailed:
+            "settings.preference.message.aiKeyClearFailed"
+
+        case .clearUnavailable:
+            "settings.preference.message.aiKeyClearUnavailable"
         }
     }
 }
@@ -238,9 +400,17 @@ extension SettingsViewState {
         }
     }
 
-    /// 無法啟用 App 鎖定的說明正在呈現；語言、幣別與模型的選項是推入的頁面，不算在內
+    /// AI 總結開關下方的說明：開啟後會把哪些欄位傳給哪個供應商，以及不含什麼
+    var aiSummaryDisclosure: LocalizedStringResource {
+        LocalizedStringResource(
+            "settings.preference.message.tapAiSummary",
+            defaultValue: "\(aiSummaryProviderName)"
+        )
+    }
+
+    /// 無法啟用 App 鎖定的說明或自填金鑰的 sheet 正在呈現；語言、幣別與模型的選項是推入的頁面，不算在內
     var isPresentingModal: Bool {
-        alert != nil
+        alert != nil || aiKeyEditor != nil
     }
 
     #if DEBUG
@@ -252,6 +422,7 @@ extension SettingsViewState {
         return SettingsViewState(
             language: snapshot.language,
             isAISummaryEnabled: snapshot.isAISummaryEnabled,
+            aiSummaryProviderName: snapshot.aiSummaryProvider.displayName,
             aiModel: defaultModel,
             aiModelOptions: .available([
                 AIModel(id: "claude-haiku-5-5", name: "Claude Haiku 5.5"),
@@ -259,10 +430,13 @@ extension SettingsViewState {
                 AIModel(id: "claude-opus-5-6", name: "Claude Opus 5.6"),
             ]),
             allowsCustomAIModel: false,
+            aiKeySource: .provided,
+            aiKeyEditor: nil,
             defaultCurrency: snapshot.defaultCurrency,
             availableCurrencies: CurrencyCode.defaults,
             monthlyProfitGoalTWD: snapshot.monthlyProfitGoalTWD,
             isBiometricUnlockEnabled: snapshot.isBiometricUnlockEnabled,
+            isTelemetryAllowed: snapshot.telemetryConsent.isAllowed,
             biometryType: .unavailable,
             alert: nil,
             appVersion: "1.0",
@@ -277,13 +451,13 @@ extension SettingsViewState {
 
 extension SettingsViewState {
 
-    /// 狀態改變之後應該聚焦的輸入欄；月度目標讀不懂時欄位消失，收起鍵盤
+    /// 狀態改變之後應該聚焦的輸入欄；月度目標讀不懂時欄位消失，開啟自填金鑰的 sheet 時蓋住欄位，都收起鍵盤
     ///
     /// - Parameters:
     ///   - previous: 改變之前的畫面值
     ///   - current: 目前聚焦的輸入欄
     /// - Returns: 應該聚焦的輸入欄，`nil` 時收起鍵盤
     func resolvedFocus(from previous: Self, current: FocusedField?) -> FocusedField? {
-        monthlyProfitGoalTWD == nil ? nil : current
+        monthlyProfitGoalTWD == nil || aiKeyEditor != nil ? nil : current
     }
 }

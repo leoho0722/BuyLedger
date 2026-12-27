@@ -19,83 +19,8 @@ struct ContrastComplianceTests {
     /// 承載資訊的文字對比下限
     private static let textFloor = 4.5
 
-    /// 所有需要驗證的外觀情境
-    private static let appearances = ColorContrast.Appearance.allCases
-
-    /// 驗證狀態膠囊文字疊在膠囊底色上，每種語意色軌與外觀情境都達到文字對比下限
-    ///
-    /// - Parameters:
-    ///   - tone: 要驗證的語意色軌
-    ///   - appearance: 要驗證的外觀情境
-    @Test(arguments: BLTone.allCases, ColorContrast.Appearance.allCases)
-    func onSurface_膠囊文字疊在膠囊底色_對比達文字下限(tone: BLTone, appearance: ColorContrast.Appearance) {
-        // Given
-        let text = tone.onSurface
-        let background = tone.background
-
-        // When
-        let ratio = ColorContrast.ratio(text, on: background, appearance: appearance)
-
-        // Then
-        #expect(ratio >= Self.textFloor, "\(tone) 膠囊文字在 \(appearance) 下僅 \(ratio)")
-    }
-
-    /// 驗證計數徽章數字疊在實心底色上，每種語意色軌與外觀情境都達到文字對比下限
-    ///
-    /// - Parameters:
-    ///   - tone: 要驗證的語意色軌
-    ///   - appearance: 要驗證的外觀情境
-    @Test(arguments: BLTone.allCases, ColorContrast.Appearance.allCases)
-    func onIndicator_計數徽章數字疊在實心底_對比達文字下限(tone: BLTone, appearance: ColorContrast.Appearance) {
-        // Given
-        let numeral = tone.onIndicator
-        let indicator = tone.indicator
-
-        // When
-        let ratio = ColorContrast.ratio(numeral, on: indicator, appearance: appearance)
-
-        // Then
-        #expect(ratio >= Self.textFloor, "\(tone) 計數徽章數字在 \(appearance) 下僅 \(ratio)")
-    }
-
-    /// 驗證表面文字疊在卡片表面上，每種語意色軌與外觀情境都達到文字對比下限
-    ///
-    /// - Parameters:
-    ///   - tone: 要驗證的語意色軌
-    ///   - appearance: 要驗證的外觀情境
-    @Test(arguments: BLTone.allCases, ColorContrast.Appearance.allCases)
-    func onSurface_文字疊在卡片表面_對比達文字下限(tone: BLTone, appearance: ColorContrast.Appearance) {
-        // Given
-        let text = tone.onSurface
-        let surface = Color.blSurface
-
-        // When
-        let ratio = ColorContrast.ratio(text, on: surface, appearance: appearance)
-
-        // Then
-        #expect(ratio >= Self.textFloor, "\(tone) 表面文字疊在卡片上在 \(appearance) 下僅 \(ratio)")
-    }
-
+    // spectra-scenario: design-system-color-contrast / Initials are legible in every appearance
     // spectra-scenario: design-system-color-contrast / Increased contrast is honored
-    /// 驗證開啟提高對比時，每種語意色軌的表面文字在淺色與深色外觀都換成高對比的色值
-    ///
-    /// - Parameter tone: 要驗證的語意色軌
-    @Test(arguments: BLTone.allCases)
-    func onSurface_開啟提高對比_換成高對比的色值(tone: BLTone) {
-        // Given
-        let text = tone.onSurface
-
-        // When
-        let light = ColorContrast.components(of: text, appearance: .light)
-        let lightIncreased = ColorContrast.components(of: text, appearance: .lightIncreasedContrast)
-        let dark = ColorContrast.components(of: text, appearance: .dark)
-        let darkIncreased = ColorContrast.components(of: text, appearance: .darkIncreasedContrast)
-
-        // Then
-        #expect(lightIncreased != light, "\(tone) 在淺色外觀沒有高對比的色值")
-        #expect(darkIncreased != dark, "\(tone) 在深色外觀沒有高對比的色值")
-    }
-
     /// 驗證已套 LeoKit 的畫面用到的文字與底色組合，每個外觀情境都達到文字對比下限
     ///
     /// LeoKit 的顏色沒有高對比的色值，開啟提高對比時以一般色值達到下限
@@ -127,6 +52,7 @@ struct ContrastComplianceTests {
                 [LKColor.bgSurface, LKColor.bgCanvas, LKColor.brandSubtle, .blSurface]
             ),
             ("品牌色按鈕", LKColor.brand, [LKColor.bgSurface, LKColor.bgCanvas, LKColor.warningSubtle]),
+            ("連結", LKColor.textLink, [LKColor.bgSurface, LKColor.bgCanvas, .blSurface]),
             ("品牌底色上的文字", LKColor.textOnBrand, [LKColor.brand]),
             ("成功或上升", LKColor.successInk, [LKColor.bgSurface, LKColor.successSubtle, .blSurface]),
             ("錯誤或下降", LKColor.dangerInk, [LKColor.bgSurface, .blSurface]),
@@ -177,10 +103,34 @@ struct ContrastComplianceTests {
         #expect(borderRatio >= 3, "按鈕外框在 \(appearance) 下僅 \(borderRatio)")
     }
 
+    // spectra-scenario: design-system-color-contrast / Badge text is legible in every tone
+    // spectra-scenario: design-system-color-contrast / Badge text is legible in every tone / badge tones of LeoKit 0.3.0 over the card surface
+    // spectra-scenario: design-system-color-contrast / Increased contrast is honored
+    /// 驗證標記的文字疊在標記底色與卡片上，每種色調與外觀情境都達到文字對比下限
+    ///
+    /// 圓點和文字同一個顏色，所以也達到圖形的下限；深色外觀的底色是半透明的，要連同卡片一起合成
+    ///
+    /// - Parameters:
+    ///   - tone: 要驗證的標記色調
+    ///   - appearance: 要驗證的外觀情境
+    @Test(arguments: LKBadgeTone.allCases, ColorContrast.Appearance.allCases)
+    func badgeTone_標記文字疊在標記底色_對比達文字下限(tone: LKBadgeTone, appearance: ColorContrast.Appearance) {
+        // Given
+        let colors = badgeColors(for: tone)
+
+        // When
+        let ratio = ColorContrast.ratio(
+            colors.text,
+            on: [colors.background, LKColor.bgSurface],
+            appearance: appearance
+        )
+
+        // Then
+        #expect(ratio >= Self.textFloor, "\(tone) 標記的文字在 \(appearance) 下僅 \(ratio)")
+    }
+
     // spectra-scenario: design-system-color-contrast / Customer rank badge is legible at every rank
     /// 驗證前三名的名次疊在標記底色與卡片上，每個名次與外觀情境都達到文字對比下限
-    ///
-    /// 數字與底色照 `LKBadge` 0.3.0 的配色，LeoKit 沒有公開它們
     ///
     /// - Parameters:
     ///   - rank: 要驗證的名次
@@ -188,27 +138,12 @@ struct ContrastComplianceTests {
     @Test(arguments: [1, 2, 3], ColorContrast.Appearance.allCases)
     func rankTone_名次疊在標記底色_對比達文字下限(rank: Int, appearance: ColorContrast.Appearance) {
         // Given
-        let tone = CustomerTopCard.badgeTone(forRank: rank)
-        let numeral: Color
-        let background: Color
-        switch tone {
-        case .brand:
-            numeral = LKColor.brandInk
-            background = LKColor.brandSubtle
-
-        case .neutral:
-            numeral = LKColor.textSecondary
-            background = LKColor.bgSubtle
-
-        default:
-            Issue.record("第 \(rank) 名用了沒有驗證過對比的色調 \(tone)")
-            return
-        }
+        let colors = badgeColors(for: CustomerTopCard.badgeTone(forRank: rank))
 
         // When
         let ratio = ColorContrast.ratio(
-            numeral,
-            on: [background, LKColor.bgSurface],
+            colors.text,
+            on: [colors.background, LKColor.bgSurface],
             appearance: appearance
         )
 
@@ -256,30 +191,6 @@ struct ContrastComplianceTests {
         }
     }
 
-    /// 驗證頭像白色縮寫在色輪八個代表色相與黃綠區段的漸層上，都達到文字對比下限
-    ///
-    /// - Parameter hue: 要驗證的色相
-    @Test(arguments: [0.0, 0.125, 0.166, 0.25, 0.375, 0.5, 0.625, 0.75, 0.875])
-    @MainActor
-    func gradientColors_代表色相的頭像漸層_白色縮寫達文字對比下限(hue: Double) {
-        // Given
-        let colors = BLAvatar.gradientColors(forHue: hue)
-
-        // When
-        let ratios = Self.appearances.map { appearance in
-            colors.map {
-                ColorContrast.ratio(.white, on: $0, appearance: appearance)
-            }
-        }
-
-        // Then
-        for (appearance, appearanceRatios) in zip(Self.appearances, ratios) {
-            for ratio in appearanceRatios {
-                #expect(ratio >= Self.textFloor, "色相 \(hue) 的頭像縮寫在 \(appearance) 下僅 \(ratio)")
-            }
-        }
-    }
-
     /// 驗證彩底主卡的白字疊在漸層兩端時，每種外觀情境都達到文字對比下限
     ///
     /// - Parameter appearance: 要驗證的外觀情境
@@ -300,6 +211,7 @@ struct ContrastComplianceTests {
         }
     }
 
+    // spectra-scenario: design-system-color-contrast / Every named color resolves to its resource
     /// 驗證每個具名色彩資源都解析到資源，而非靜默回退成系統預設色
     ///
     /// - Parameter appearance: 要驗證的外觀情境
@@ -308,19 +220,13 @@ struct ContrastComplianceTests {
     func components_所有具名色彩資源_皆解析到資源而非系統預設色(appearance: ColorContrast.Appearance) {
         // Given
         let fallback = ColorContrast.components(
-            of: Color("BLToneResourceThatDoesNotExist", bundle: .assets),
+            of: Color("BLResourceThatDoesNotExist", bundle: .assets),
             appearance: appearance
         )
         var resources: [(name: String, color: Color)] = [
             ("BLHeroGradientStart", BLHeroCardBackground.gradientColors[0]),
             ("BLHeroGradientEnd", BLHeroCardBackground.gradientColors[1]),
         ]
-        for tone in BLTone.allCases {
-            resources.append(("\(tone) onSurface", tone.onSurface))
-            resources.append(("\(tone) background", tone.background))
-            resources.append(("\(tone) indicator", tone.indicator))
-            resources.append(("\(tone) onIndicator", tone.onIndicator))
-        }
         for depth in BLHeatmapDepth.allCases {
             resources.append(("熱力圖第 \(depth.rawValue) 級底色", depth.background))
             resources.append(("熱力圖第 \(depth.rawValue) 級數字", depth.numeral))
@@ -337,6 +243,7 @@ struct ContrastComplianceTests {
         }
     }
 
+    // spectra-scenario: design-system-color-contrast / Form and list footers are held to the floor
     /// 驗證改走次要標籤色的圖表軸標籤與區段標題，疊在三種背景上都達到文字對比下限
     ///
     /// - Parameter appearance: 要驗證的外觀情境
@@ -356,19 +263,81 @@ struct ContrastComplianceTests {
         }
     }
 
-    /// 驗證兩個不同的姓名對應到不同的頭像色相
-    @Test
-    @MainActor
-    func hueValue_兩個不同姓名_色相不同() {
+    // spectra-scenario: color-system-foundation / Palette colors respond to increased contrast
+    /// 驗證色盤的語意色在開啟提高對比後換成另一組色值，淺色與深色都一樣，不需要 App 判斷
+    ///
+    /// - Parameter pair: 一般與提高對比的外觀情境
+    @Test(arguments: [
+        ContrastPair(standard: .light, increased: .lightIncreasedContrast),
+        ContrastPair(standard: .dark, increased: .darkIncreasedContrast),
+    ])
+    func components_開啟提高對比_語意色換成另一組色值(pair: ContrastPair) {
         // Given
-        let firstName = "王小明"
-        let secondName = "李大華"
+        let colors: [(name: String, color: Color)] = [
+            ("blAccent", .blAccent),
+            ("blGreen", .blGreen),
+            ("blRed", .blRed),
+            ("blOrange", .blOrange),
+            ("blYellow", .blYellow),
+            ("blPurple", .blPurple),
+            ("blPink", .blPink),
+            ("blTeal", .blTeal),
+            ("blIndigo", .blIndigo),
+        ]
 
         // When
-        let firstHue = BLAvatar.hueValue(for: firstName)
-        let secondHue = BLAvatar.hueValue(for: secondName)
+        let unchanged = colors.filter {
+            ColorContrast.components(of: $0.color, appearance: pair.standard)
+                == ColorContrast.components(of: $0.color, appearance: pair.increased)
+        }
 
         // Then
-        #expect(firstHue != secondHue)
+        #expect(unchanged.isEmpty, "\(unchanged.map(\.name)) 在 \(pair.increased) 下沒有改變")
+    }
+}
+
+// MARK: - Nested Types
+
+extension ContrastComplianceTests {
+
+    /// 同一種外觀的一般與提高對比情境
+    struct ContrastPair {
+
+        /// 沒有開啟提高對比的情境
+        let standard: ColorContrast.Appearance
+
+        /// 開啟提高對比的情境
+        let increased: ColorContrast.Appearance
+    }
+}
+
+// MARK: - Private Method
+
+private extension ContrastComplianceTests {
+
+    /// 標記的文字與底色，照 `LKBadge` 0.3.0 的配色，LeoKit 沒有公開它們
+    ///
+    /// - Parameter tone: 標記色調
+    /// - Returns: 文字與底色
+    func badgeColors(for tone: LKBadgeTone) -> (text: Color, background: Color) {
+        switch tone {
+        case .neutral:
+            (LKColor.textSecondary, LKColor.bgSubtle)
+
+        case .brand:
+            (LKColor.brandInk, LKColor.brandSubtle)
+
+        case .success:
+            (LKColor.successInk, LKColor.successSubtle)
+
+        case .warning:
+            (LKColor.warningInk, LKColor.warningSubtle)
+
+        case .danger:
+            (LKColor.dangerInk, LKColor.dangerSubtle)
+
+        case .count:
+            (LKColor.textOnDanger, LKColor.danger)
+        }
     }
 }

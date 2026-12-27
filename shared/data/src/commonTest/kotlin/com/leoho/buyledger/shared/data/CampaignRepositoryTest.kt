@@ -1,3 +1,5 @@
+@file:OptIn(LedgerLifecycleApi::class)
+
 package com.leoho.buyledger.shared.data
 
 import com.leoho.buyledger.shared.coremodel.CampaignReminderLink
@@ -6,10 +8,17 @@ import com.leoho.buyledger.shared.data.records.OrderRecords
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
+import kotlin.time.Clock
 import kotlin.time.Instant
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.test.runTest
 
-/** 對照檔沒有的行為：同一個開團有多筆提醒，以及名稱只差 Unicode 寫法；其餘由 `RepositoryScenariosParity` 驗證 */
+/**
+ * 對照檔沒有的行為：同一個開團有多筆提醒、名稱只差 Unicode 寫法，以及在寫入交易內才看得到的變化；
+ * 其餘由 `RepositoryScenariosParity` 驗證
+ */
 class CampaignRepositoryTest {
 
     // spectra-scenario: order-campaign-assignment / Cascade rename
@@ -59,7 +68,7 @@ class CampaignRepositoryTest {
         assertEquals(listOf("\u304C"), ledger.fetchCampaignNames())
     }
 
-    /** 驗證同一個開團有多筆提醒時，儲存會更新最早寫入的一筆，刪除開團時回傳那一筆的行事曆事件識別碼，並刪掉全部提醒 */
+    /** 驗證同一個開團有多筆提醒時，儲存會更新最早寫入的一筆，刪除開團時回傳那一筆的事件，並刪掉全部提醒 */
     @Test
     fun saveReminderLink與removeCampaign_同一個開團有兩筆提醒_更新最早的一筆並全部刪除() = runTest {
         // Given
@@ -73,12 +82,12 @@ class CampaignRepositoryTest {
         repository.saveReminderLink(makeLink("E3")).valueOrFail()
         val storedLinks = ledger.handle.read { CampaignRecords(it).fetchReminderLinks() }.valueOrFail()
         val currentLinks = repository.fetchReminderLinks().valueOrFail()
-        val removedEvent = repository.removeCampaign("C1").valueOrFail()
+        val removal = repository.removeCampaign("C1").valueOrFail()
 
         // Then
         assertEquals(listOf(makeLink("E3"), makeLink("E2")), storedLinks)
         assertEquals(mapOf("C1" to makeLink("E2")), currentLinks)
-        assertEquals("E3", removedEvent)
+        assertEquals(CampaignRemoval("Campaign", "E3"), removal)
         assertEquals(emptyMap(), repository.fetchReminderLinks().valueOrFail())
     }
 
@@ -98,6 +107,111 @@ class CampaignRepositoryTest {
         // Then
         assertEquals(makeLink("E2"), current)
         assertNull(missing)
+    }
+
+    /** 驗證畫面讀取之後開團改了名稱，刪除時回傳資料庫實際移除的名稱 */
+    @Test
+    fun removeCampaign_讀取之後改過名_回傳資料庫目前的名稱() = runTest {
+        // Given
+        val repository = makeCampaignRepository(makeMemoryLedger().handle)
+        val campaign = makeCampaign("C1", name = "四月團")
+        repository.saveCampaign(campaign, base = null).valueOrFail()
+        repository.renameCampaign(campaign.copy(name = "五月團"), base = campaign).valueOrFail()
+
+        // When
+        val removals = List(2) { repository.removeCampaign("C1").valueOrFail() }
+
+        // Then：第二次刪除時開團已經不在，沒有移除任何名稱
+        assertEquals(listOf(CampaignRemoval("五月團", eventIdentifier = null), null), removals)
+    }
+
+    // spectra-scenario: campaign-management / Duplicate name is rejected before any write
+    /** 驗證同時送出兩筆同名的開團時，在寫入交易內檢查名稱，後到的一筆不寫入，也不通知讀取端 */
+    @Test
+    fun saveCampaign與renameCampaign_另一筆寫入先用了名稱_不寫入() = runTest {
+        // Given
+        val handle = makeMemoryLedger().handle
+        val repository = makeCampaignRepository(handle)
+        val renamed = makeCampaign("C1", name = "四月團")
+        repository.saveCampaign(renamed, base = null).valueOrFail()
+        val initialSequence = handle.changes.sequence.value
+
+        // When
+        val outcomes = listOf(
+            async { repository.saveCampaign(makeCampaign("C2", name = "五月團"), base = null) },
+            async { repository.saveCampaign(makeCampaign("C3", name = " 五月團 "), base = null) },
+            async { repository.renameCampaign(renamed.copy(name = "五月團"), base = renamed) },
+        ).awaitAll().map { it.valueOrFail() }
+
+        // Then
+        val expected = listOf(CampaignSaveOutcome.Saved, CampaignSaveOutcome.NameTaken, CampaignSaveOutcome.NameTaken)
+        assertEquals(expected, outcomes)
+        assertEquals(setOf("C1" to "四月團", "C2" to "五月團"), repository.fetchNames())
+        assertEquals(initialSequence + 1, handle.changes.sequence.value)
+    }
+
+    // spectra-scenario: campaign-management / Pre-existing duplicates remain usable
+    /** 驗證舊資料已有兩個同名的開團時，名稱沒有改變的編輯仍可以儲存 */
+    @Test
+    fun saveCampaign_舊資料已有同名而名稱沒有改_照常儲存() = runTest {
+        // Given
+        val handle = makeMemoryLedger().handle
+        val repository = makeCampaignRepository(handle)
+        val campaigns = listOf("C1", "C2").map { makeCampaign(it, name = "四月團") }
+        handle.write { database -> campaigns.forEach(CampaignRecords(database)::save) }.valueOrFail()
+
+        // When
+        val outcome = repository
+            .saveCampaign(campaigns.first().copy(notes = "備註"), base = campaigns.first())
+            .valueOrFail()
+
+        // Then
+        assertEquals(CampaignSaveOutcome.Saved, outcome)
+        assertEquals("備註", repository.fetchCampaigns().valueOrFail().first { it.id == "C1" }.notes)
+    }
+
+    // spectra-scenario: campaign-calendar-reminder / Link and timestamp persist across launches
+    /** 驗證提醒的識別碼與時間保存在自己的紀錄，關閉後重新開啟資料庫仍讀得到 */
+    @Test
+    fun saveReminderLink_重新開啟資料庫_讀得到識別碼與時間() = runTest {
+        // Given
+        val temporary = TemporaryLedger()
+        val handle = DatabaseHandle(fileDriverFactory(), Clock.System, Dispatchers.Default)
+        handle.create(temporary.location)
+        val repository = makeCampaignRepository(handle)
+        val campaign = makeCampaign("C1")
+        repository.saveCampaign(campaign, base = null).valueOrFail()
+
+        // When
+        repository.saveReminderLink(makeLink("E1")).valueOrFail()
+        handle.close()
+        handle.openExisting(temporary.location)
+
+        // Then
+        assertEquals(mapOf("C1" to makeLink("E1")), repository.fetchReminderLinks().valueOrFail())
+        assertEquals(listOf(campaign), repository.fetchCampaigns().valueOrFail())
+        handle.close()
+        temporary.delete()
+    }
+
+    // spectra-scenario: campaign-calendar-reminder / Deleting the campaign removes its link
+    /** 驗證提醒寫入之前開團先被刪除時，不寫入提醒，也不通知讀取端 */
+    @Test
+    fun saveReminderLink_開團先被刪除_不寫入提醒() = runTest {
+        // Given
+        val handle = makeMemoryLedger().handle
+        val repository = makeCampaignRepository(handle)
+        repository.saveCampaign(makeCampaign("C1"), base = null).valueOrFail()
+        repository.removeCampaign("C1").valueOrFail()
+        val initialSequence = handle.changes.sequence.value
+
+        // When
+        val outcome = repository.saveReminderLink(makeLink("E1")).valueOrFail()
+
+        // Then
+        assertEquals(ReminderLinkSaveOutcome.CampaignMissing, outcome)
+        assertEquals(emptyMap(), repository.fetchReminderLinks().valueOrFail())
+        assertEquals(initialSequence, handle.changes.sequence.value)
     }
 
     // spectra-scenario: campaign-write-ordering / Local deletion is all or nothing
@@ -165,6 +279,14 @@ class CampaignRepositoryTest {
      */
     private suspend fun MemoryLedger.fetchCampaignNames(): List<String> =
         makeOrderRepository(handle).fetchOrders().valueOrFail().single().campaignNames
+
+    /**
+     * 讀取全部開團的編號與名稱
+     *
+     * @return 編號與名稱的配對
+     */
+    private suspend fun CampaignRepository.fetchNames(): Set<Pair<String, String>> =
+        fetchCampaigns().valueOrFail().map { it.id to it.name }.toSet()
 
     /**
      * 建立開團 `C1` 的提醒，提醒時間固定

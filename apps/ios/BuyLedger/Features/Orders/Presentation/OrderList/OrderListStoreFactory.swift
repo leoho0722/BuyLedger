@@ -74,9 +74,8 @@ extension OrderListStoreFactory {
     ///
     /// - Parameter environment: App 的共用物件
     /// - Returns: 每次建立都使用同一個共用資料庫的工廠
-    static func live(environment: SharedEnvironment) -> Self {
-        let environment = KotlinReference(environment)
-        return Self(make: {
+    static func live(environment: KotlinReference<SharedEnvironment>) -> Self {
+        Self(make: {
             SharedStoreHandle(source: Self.source(of: environment.object.makeOrderListStore()))
         })
     }

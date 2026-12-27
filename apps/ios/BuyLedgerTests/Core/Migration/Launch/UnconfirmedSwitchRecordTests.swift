@@ -22,7 +22,7 @@ struct UnconfirmedSwitchRecordTests {
     func perform_切換的紀錄不能確認_重試後依檔案的內容繼續(isWritten: Bool) async throws {
         // Given
         let device = try MigrationTestDevice(inserting: [MigrationTestDevice.makeOrderRecord()])
-        try await device.launchAfterImport().terminate()
+        try await device.importLegacyStore()
         let checksum = try await device.legacyChecksum()
         let launch = await device.launch(
             makeAssembly(on: device, isSwitchRecordWritten: isWritten)
@@ -31,14 +31,14 @@ struct UnconfirmedSwitchRecordTests {
         let recordedStore = device.state?.primaryStore
 
         // When
-        let mode = await launch.perform(.resolveBlock(.retry, reason: .stateFileUnavailable))
+        let mode = await launch.perform(.resolveBlock(.retry, reason: unreadableReason))
 
         // Then
         #expect(
             gate == .blocked(
                 LaunchBlock(
-                    reason: .stateFileUnavailable,
-                    legacyOrderCount: 1,
+                    reason: unreadableReason,
+                    legacyStore: .pending(orderCount: 1),
                     sharedOrderCount: 1
                 )
             )
@@ -50,8 +50,6 @@ struct UnconfirmedSwitchRecordTests {
             device.switchSummaries.map(\.outcomeCode)
                 == (isWritten ? ["stateFileNotWritten"] : ["stateFileNotWritten", "switched"])
         )
-        #expect(launch.operations.coordinator.primaryStore == .shared)
-        #expect(launch.operations.coordinator.permission == .shadow)
         #expect(device.state?.primaryStore == .shared)
         #expect(try await launch.sharedStatus().switchedAt == device.state?.switchedAt)
         #expect(try await launch.sharedChecksum() == checksum)
@@ -60,7 +58,7 @@ struct UnconfirmedSwitchRecordTests {
         try device.remove()
     }
 
-    /// 驗證還原的紀錄不能確認時改為顯示狀態檔不能使用；重試後依檔案的內容填回 SwiftData，或回到原本的選擇
+    /// 驗證還原的紀錄不能確認時改為顯示狀態檔讀不到；重試後依檔案的內容使用共用資料庫，或回到原本的選擇
     ///
     /// - Parameter isWritten: 失敗之後檔案是否已經是新的內容
     /// - Throws: 建立裝置、讀寫任何一個資料庫或刪除目錄失敗時丟出錯誤
@@ -68,7 +66,7 @@ struct UnconfirmedSwitchRecordTests {
     func perform_還原的紀錄不能確認_重試後依檔案的內容繼續(isWritten: Bool) async throws {
         // Given
         let device = try MigrationTestDevice(inserting: [MigrationTestDevice.makeOrderRecord()])
-        try await device.launchAfterImport().terminate()
+        try await device.importLegacyStore()
         try device.removeLegacyRecords(of: OrderRecord.self)
         let launch = await device.launch(
             makeAssembly(on: device, isSwitchRecordWritten: isWritten)
@@ -79,14 +77,15 @@ struct UnconfirmedSwitchRecordTests {
         let restoredReason = launch.blockReason
 
         // When
-        _ = await launch.perform(.resolveBlock(.retry, reason: .stateFileUnavailable))
+        _ = await launch.perform(.resolveBlock(.retry, reason: unreadableReason))
 
         // Then
         #expect(firstReason == reason)
-        #expect(restoredReason == .stateFileUnavailable)
+        #expect(restoredReason == unreadableReason)
         #expect(launch.blockReason == (isWritten ? nil : reason))
         #expect(device.state?.primaryStore == (isWritten ? .shared : .swiftData))
-        #expect(try device.legacyPhotos().keys.sorted() == (isWritten ? ["A0001"] : []))
+        #expect(device.state?.isLegacyStoreRetired == isWritten)
+        #expect(try device.legacyPhotos().isEmpty)
         #expect(try await launch.sharedStatus().orderCount == 1)
         try await launch.terminate()
         try device.remove()
@@ -97,7 +96,12 @@ struct UnconfirmedSwitchRecordTests {
 
 private extension UnconfirmedSwitchRecordTests {
 
-    /// 建立隔天啟動、以共用資料庫為主的組裝，記下切換時不能確認狀態檔的內容
+    /// 狀態檔讀不到、共用資料庫還沒有記下切換時的阻擋原因
+    var unreadableReason: LaunchBlockReason {
+        .stateFileUnreadable(canRebuildFromLedger: false)
+    }
+
+    /// 建立隔天啟動的組裝，記下切換時不能確認狀態檔的內容
     ///
     /// - Parameters:
     ///   - device: 要啟動的裝置
@@ -107,10 +111,7 @@ private extension UnconfirmedSwitchRecordTests {
         on device: MigrationTestDevice,
         isSwitchRecordWritten: Bool
     ) -> MigrationAssembly {
-        var assembly = device.makeAssembly(
-            at: MigrationTestDevice.landingTime,
-            buildPrimaryStore: .shared
-        )
+        var assembly = device.makeAssembly(at: MigrationTestDevice.nextDayTime)
         assembly.makeStateStore = { directory, writerBuild in
             MigrationStateStoreTestSupport.makeStoreLosingSwitchRecord(
                 in: directory,

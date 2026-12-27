@@ -20,7 +20,7 @@ import com.leoho.buyledger.shared.domain.OrderSourceCollisionPolicy
 public interface LookupEdits {
 
     /**
-     * 讀取全部主檔，排在先前送出的寫入之後；[ExclusiveWork] 內不可以呼叫，會永遠等不到
+     * 讀取全部主檔，排在先前送出的寫入之後
      *
      * @return 讀到的主檔與失敗原因，規則和 [LookupRepository.fetchCatalog] 相同
      */

@@ -57,7 +57,7 @@ struct SnapshotSettingsAIModelTests {
     }
 
     // spectra-scenario: ai-order-summary / A custom model is available only in Debug
-    /// 驗證選擇畫面以選單的名稱列出模型並勾選目前的模型，只有可以自行輸入時才有輸入的入口，畫面符合基準圖
+    /// 驗證選擇畫面以選單的名稱列出模型並勾選目前的模型，只有可以自行輸入時才有輸入的入口與說明，畫面符合基準圖
     ///
     /// - Parameters:
     ///   - example: 可以選擇的模型與是否可以自行輸入
@@ -167,6 +167,9 @@ extension SnapshotSettingsAIModelTests {
         /// Debug 版，還沒有收到選單
         case customOnly
 
+        /// 正式版，畫面開啟之後選單不能再使用
+        case noModels
+
         /// 可以選擇的模型
         @MainActor
         var aiModelOptions: SettingsViewState.AIModelOptions {
@@ -174,14 +177,14 @@ extension SnapshotSettingsAIModelTests {
             case .menuOnly, .menuAndCustom:
                 return .available(SnapshotSettingsAIModelTests.models)
 
-            case .customOnly:
+            case .customOnly, .noModels:
                 return .unavailable
             }
         }
 
         /// 是否可以自行輸入
         var allowsCustomAIModel: Bool {
-            self != .menuOnly
+            self == .menuAndCustom || self == .customOnly
         }
     }
 }

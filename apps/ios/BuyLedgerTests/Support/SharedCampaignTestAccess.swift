@@ -7,11 +7,12 @@
 
 import BuyLedgerShared
 import BuyLedgerSharedData
+import BuyLedgerSharedDebugSupport
 import Foundation
 
 @testable import BuyLedger
 
-/// 測試準備與讀回共用資料庫的開團，以 `CampaignService` 的操作呼叫共用模組的讀寫入口
+/// 測試準備與讀回共用資料庫的開團與行事曆提醒
 struct SharedCampaignTestAccess: Sendable {
 
     // MARK: - Properties
@@ -19,236 +20,99 @@ struct SharedCampaignTestAccess: Sendable {
     /// 讀取開團與提醒的方式，和正式程式相同
     private let reader: SharedCampaignReader
 
-    /// 共用模組的開團讀寫
-    private let ledger: KotlinReference<SharedData.CampaignLedger>
-
-    /// 執行寫入的方式
-    private let writeRunner: SharedWriteRunner
+    /// 寫入內容的方式
+    private let writer: SharedContentTestWriter
 
     // MARK: - Init
 
     /// 以共用模組的物件建立
     ///
-    /// - Parameters:
-    ///   - environment: 共用模組的物件
-    ///   - writeRunner: 執行寫入的方式
-    init(
-        environment: KotlinReference<SharedEnvironment>,
-        writeRunner: SharedWriteRunner
-    ) {
-        reader = SharedCampaignReader(environment: environment)
-        ledger = KotlinReference(environment.object.campaignLedger())
-        self.writeRunner = writeRunner
-    }
-
-    /// 以不處理讀不懂的寫入結果的方式建立，測試只在意寫入本身時使用
-    ///
-    /// - Parameter environment: 共用物件
+    /// - Parameter environment: 共用模組的物件，資料庫要已經開啟
     init(environment: KotlinReference<SharedEnvironment>) {
-        self.init(environment: environment, writeRunner: .untracked)
+        reader = SharedCampaignReader(environment: environment)
+        writer = SharedContentTestWriter(environment: environment)
     }
 }
 
-// MARK: - Computed Properties
+// MARK: - Internal Method
 
 extension SharedCampaignTestAccess {
 
-    /// 讀寫共用資料庫的開團 Service
-    var service: CampaignService {
-        CampaignService(
-            fetchCampaigns: reader.fetchCampaigns,
-            saveCampaign: { campaign throws(PersistenceError) in
-                try await writeRunner.run { () async throws(PersistenceError) in
-                    try await saveCampaign(campaign)
-                }
-            },
-            // 共用模組以資料庫目前的名稱改寫訂單，不需要呼叫端給的原名稱
-            removeCampaign: { id, _ throws(PersistenceError) in
-                try await writeRunner.run { () async throws(PersistenceError) in
-                    try await removeCampaign(id: id)
-                }
-            },
-            renameCampaign: { campaign, _ throws(PersistenceError) in
-                try await writeRunner.run { () async throws(PersistenceError) in
-                    try await renameCampaign(campaign)
-                }
-            },
-            fetchReminderLinks: reader.fetchReminderLinks,
-            saveReminderLink: { campaignID, link throws(PersistenceError) in
-                try await writeRunner.run { () async throws(PersistenceError) in
-                    try await saveReminderLink(campaignID: campaignID, link: link)
-                }
-            },
-            removeReminderLink: { campaignID throws(PersistenceError) in
-                try await writeRunner.run { () async throws(PersistenceError) in
-                    try await removeReminderLink(campaignID: campaignID)
-                }
-            }
-        )
-    }
-}
-
-// MARK: - Private Method
-
-private extension SharedCampaignTestAccess {
-
-    /// 新增或更新一筆開團
+    /// 讀取全部開團
     ///
-    /// - Parameter campaign: 要新增或更新的開團
-    /// - Throws: 寫入失敗時丟出 `.saveFailed(underlying: SharedLedgerError)`
-    func saveCampaign(_ campaign: Campaign) async throws(PersistenceError) {
-        try await writeCampaign(id: campaign.id) { base throws(SharedLedgerError) in
-            try await SharedLedgerError.mapCall {
-                try await ledger.object.saveCampaign(
-                    campaign: rawCampaign(campaign),
-                    base: base?.object
-                )
-            }
-        }
+    /// - Returns: 開團
+    /// - Throws: 讀取失敗時丟出 `.fetchFailed(underlying: SharedLedgerError)`
+    func fetchCampaigns() async throws(PersistenceError) -> [Campaign] {
+        try await reader.fetchCampaigns()
     }
 
-    /// 刪除開團並清理訂單歸屬與提醒
+    /// 讀取全部行事曆提醒
     ///
-    /// - Parameter id: 開團編號
-    /// - Returns: 被刪除的行事曆事件識別碼；沒有提醒時為 `nil`
-    /// - Throws: 寫入失敗時丟出 `.saveFailed(underlying: SharedLedgerError)`
-    func removeCampaign(id: String) async throws(PersistenceError) -> String? {
-        do throws(SharedLedgerError) {
-            let result = try await SharedLedgerError.mapCall {
-                try await ledger.object.removeCampaign(campaignId: id)
-            }
-            switch result.sealedType() {
-            case .removed(let result):
-                return result.value.eventIdentifier
-
-            case .failed(let result):
-                throw SharedLedgerError(result.value.failure)
-            }
-        } catch {
-            throw .saveFailed(underlying: error)
-        }
+    /// - Returns: 開團編號對應的行事曆提醒
+    /// - Throws: 讀取失敗時丟出 `.fetchFailed(underlying: SharedLedgerError)`
+    func fetchReminderLinks() async throws(PersistenceError) -> [String: CampaignReminderLink] {
+        try await reader.fetchReminderLinks()
     }
 
-    /// 儲存改名後的開團，並更新訂單上的開團名稱
-    ///
-    /// - Parameter campaign: 改名後的開團
-    /// - Throws: 寫入失敗或開團已經不存在時丟出 `.saveFailed(underlying: SharedLedgerError)`
-    func renameCampaign(_ campaign: Campaign) async throws(PersistenceError) {
-        try await writeCampaign(id: campaign.id) { base throws(SharedLedgerError) in
-            guard let base else {
-                throw .missingItem
-            }
-            return try await SharedLedgerError.mapCall {
-                try await ledger.object.renameCampaign(
-                    campaign: rawCampaign(campaign),
-                    base: base.object
-                )
-            }
-        }
-    }
-
-    /// 新增或更新開團的提醒
-    ///
-    /// - Parameters:
-    ///   - campaignID: 開團編號
-    ///   - link: 行事曆事件與提醒時間
-    /// - Throws: 寫入失敗時丟出 `.saveFailed(underlying: SharedLedgerError)`
-    func saveReminderLink(
-        campaignID: String,
-        link: CampaignReminderLink
-    ) async throws(PersistenceError) {
-        let record = LegacyReminderLink(
-            campaignID: campaignID,
-            eventIdentifier: link.eventIdentifier,
-            reminderTimestamp: link.reminderTimestamp
-        )
-        try await write {
-            try await ledger.object.saveReminderLink(link: LegacyRecordConverter().convert(record))
-        }
-    }
-
-    /// 刪除開團的全部提醒
-    ///
-    /// - Parameter campaignID: 開團編號；沒有提醒時不變更資料
-    /// - Throws: 寫入失敗時丟出 `.saveFailed(underlying: SharedLedgerError)`
-    func removeReminderLink(campaignID: String) async throws(PersistenceError) {
-        try await write {
-            try await ledger.object.removeReminderLink(campaignId: campaignID)
-        }
-    }
-
-    /// 執行一次沒有回傳內容的寫入
-    ///
-    /// - Parameter operation: 呼叫共用模組的操作
-    /// - Throws: 寫入失敗時丟出 `.saveFailed(underlying: SharedLedgerError)`
-    func write(
-        _ operation: () async throws(any Error) -> any SharedData.LedgerWriteResult
-    ) async throws(PersistenceError) {
-        do throws(SharedLedgerError) {
-            try await SharedLedgerError.mapWrite(operation)
-        } catch {
-            throw .saveFailed(underlying: error)
-        }
-    }
-
-    /// 以目前保存的開團當基底寫入
-    ///
-    /// - Parameters:
-    ///   - campaignID: 開團編號
-    ///   - operation: 以基底呼叫共用模組的操作，沒有這筆開團時基底是 `nil`
-    /// - Throws: 讀寫失敗，或重讀後基底仍然不同時丟出 `.saveFailed(underlying: SharedLedgerError)`
-    func writeCampaign(
-        id campaignID: String,
-        _ operation: (KotlinReference<SharedData.RawCampaign>?) async throws(SharedLedgerError)
-            -> any SharedData.CampaignSaveResult
-    ) async throws(PersistenceError) {
-        do throws(SharedLedgerError) {
-            try await writeRunner.writeWithLatestBase {
-                () async throws(SharedLedgerError) -> Void? in
-                let base = try await currentCampaign(id: campaignID)
-                switch try await operation(base).sealedType() {
-                case .saved:
-                    return ()
-
-                case .conflict:
-                    return nil
-
-                case .failed(let result):
-                    throw SharedLedgerError(result.value.failure)
-                }
-            }
-        } catch {
-            throw .saveFailed(underlying: error)
-        }
-    }
-
-    /// 讀出目前保存的開團
-    ///
-    /// - Parameter campaignID: 開團編號
-    /// - Returns: 目前保存的內容，沒有這筆開團時是 `nil`
-    /// - Throws: 讀取失敗時丟出錯誤
-    func currentCampaign(
-        id campaignID: String
-    ) async throws(SharedLedgerError) -> KotlinReference<SharedData.RawCampaign>? {
-        let result = try await SharedLedgerError.mapCall {
-            try await ledger.object.fetchCampaigns()
-        }
-        switch result.sealedType() {
-        case .loaded(let result):
-            return result.value.campaigns
-                .first { $0.id == campaignID }
-                .map { KotlinReference($0) }
-
-        case .failed(let result):
-            throw SharedLedgerError(result.value.failure)
-        }
-    }
-
-    /// 組成交給共用模組的開團，經過的轉換和匯入相同
+    /// 放進一筆開團，名稱改變時訂單上的名稱跟著改
     ///
     /// - Parameter campaign: 開團
-    /// - Returns: 交給共用模組的開團
-    func rawCampaign(_ campaign: Campaign) -> SharedData.RawCampaign {
-        LegacyRecordConverter().convert(LegacyCampaign(CampaignRecord(campaign: campaign)))
+    /// - Throws: 名稱已經被另一筆開團使用，或內容沒有寫入時丟出錯誤
+    func putCampaign(_ campaign: Campaign) async throws {
+        try await writer.write { writer in
+            try await writer.object.putCampaign(
+                campaign: LegacyRecordConverter().convert(
+                    LegacyCampaign(CampaignRecord(campaign: campaign))
+                )
+            )
+        }
+    }
+
+    /// 像匯入之前的帳本一樣放進新的開團，允許名稱相同；已經建立的 Store 不會收到變更
+    ///
+    /// - Parameter campaigns: 開團，編號都還不存在
+    /// - Throws: 編號已經存在，或內容沒有寫入時丟出錯誤
+    func importCampaigns(_ campaigns: [Campaign]) async throws {
+        try await writer.write { writer in
+            let converter = LegacyRecordConverter()
+            return try await writer.object.importCampaigns(
+                campaigns: campaigns.map {
+                    converter.convert(LegacyCampaign(CampaignRecord(campaign: $0)))
+                }
+            )
+        }
+    }
+
+    /// 刪除一筆開團，訂單上的名稱與行事曆提醒一起移除
+    ///
+    /// - Parameter id: 開團編號；不存在時不改變內容
+    /// - Throws: 內容沒有寫入時丟出錯誤
+    func removeCampaign(_ id: Campaign.ID) async throws {
+        try await writer.write { writer in
+            try await writer.object.removeCampaign(campaignId: id)
+        }
+    }
+
+    /// 放進一筆開團的行事曆提醒
+    ///
+    /// - Parameters:
+    ///   - link: 行事曆提醒
+    ///   - campaignID: 開團編號
+    /// - Throws: 沒有這筆開團或內容沒有寫入時丟出錯誤
+    func putReminderLink(
+        _ link: CampaignReminderLink,
+        forCampaign campaignID: Campaign.ID
+    ) async throws {
+        try await writer.write { writer in
+            try await writer.object.putReminderLink(
+                link: LegacyRecordConverter().convert(
+                    LegacyReminderLink(
+                        campaignID: campaignID,
+                        eventIdentifier: link.eventIdentifier,
+                        reminderTimestamp: link.reminderTimestamp
+                    )
+                )
+            )
+        }
     }
 }

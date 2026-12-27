@@ -7,7 +7,7 @@
 
 import BuyLedgerSharedData
 
-/// 在主檔的 App 型別與共用模組的型別之間轉換
+/// 把共用模組交出的主檔轉成 App 的型別
 struct SharedLookupConverter: Sendable {
 
 }
@@ -43,71 +43,6 @@ extension SharedLookupConverter {
             ),
             failedKinds: failedKinds
         )
-    }
-
-    /// 轉換共用模組的主檔種類
-    ///
-    /// - Parameter kind: 共用模組的主檔種類
-    /// - Returns: 主檔種類
-    func decode(_ kind: SharedData.LedgerLookupKind) -> LookupKind {
-        switch kind {
-        case .ORDER_SOURCE:
-            return .orderSource
-
-        case .CATEGORY:
-            return .category
-
-        case .PAYMENT_METHOD:
-            return .paymentMethod
-
-        case .RECONCILIATION_STATUS:
-            return .reconciliationStatus
-        }
-    }
-
-    /// 轉換共用模組可以直接改名的主檔種類
-    ///
-    /// - Parameter kind: 共用模組的主檔種類
-    /// - Returns: 主檔種類
-    func decode(_ kind: SharedData.LedgerManagedLookupKind) -> LookupManagedKind {
-        switch kind {
-        case .CATEGORY:
-            return .category
-
-        case .RECONCILIATION_STATUS:
-            return .reconciliationStatus
-        }
-    }
-
-    /// 轉換共用模組對費用項目撞名的處理方式
-    ///
-    /// - Parameter policy: 共用模組的處理方式
-    /// - Returns: 處理方式
-    func decode(_ policy: SharedData.LedgerFeeItemCollision) -> FeeItemCollisionPolicy {
-        switch policy {
-        case .REFUSE:
-            return .refuse
-
-        case .MERGE_KEEPING_EXISTING:
-            return .mergeKeepingExisting
-
-        case .MERGE_USING_EDITED:
-            return .mergeUsingEdited
-        }
-    }
-
-    /// 轉換共用模組對訂單來源撞名的處理方式
-    ///
-    /// - Parameter policy: 共用模組的處理方式
-    /// - Returns: 處理方式
-    func decode(_ policy: SharedData.LedgerOrderSourceCollision) -> OrderSourceCollisionPolicy {
-        switch policy {
-        case .REFUSE:
-            return .refuse
-
-        case .MERGE:
-            return .merge
-        }
     }
 }
 

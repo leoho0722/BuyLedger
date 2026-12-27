@@ -12,14 +12,15 @@ paths:
 ## 根導覽與啟動
 
 - **根導覽是 `RootNavigationLayout` 的原生 `TabView` + `.tabViewStyle(.sidebarAdaptable)`**：iPad 初始為頂部分頁列，叫出後為側邊欄，品牌 header 只在側邊欄 (`tabViewSidebarHeader`)。
-    - 主內容能不能出現由 `LaunchPhaseView` 依啟動階段決定，鎖定畫面與語系由 `RootView` 套用，兩者都不決定版面。
-    - 啟動階段 (`AppSessionViewState.Phase`) 依序是 `.checking` (判斷中，只顯示背景)、`.preparing` (正在更新資料)、`.blocked` (由使用者選擇) 與 `.ready`；還沒切換而 SwiftData 打不開時停在 `.storeUnavailable`，由使用者復原它的檔案。在 `.ready` 之前完成的工作只有五種：開啟或移開共用資料庫、切換到共用資料庫 (包含需要的匯入與比對)、備份並寫回 SwiftData、執行使用者選的動作，以及兩邊可能不同時取得比對用的快照。它們都不能和畫面的讀寫同時進行。
-    - 切換以外的比對與更新 SwiftData 在主內容出現後於背景執行，不加進啟動階段，否則使用者每次啟動都要等到它們結束。遷移的規則見 `ios-data-migration.md`。
+    - 主內容能不能出現由 `LaunchPhaseView` 依啟動階段決定，鎖定畫面、同意頁與語系由 `RootView` 套用，兩者都不決定版面。
+    - 還沒選擇要不要收集紀錄時，`RootView` 以 `OnboardingView` 取代主內容，順序在鎖定畫面之後：鎖定時不可看到 App 的其他畫面。
+    - 啟動階段 (`AppSessionViewState.Phase`) 依序是 `.checking` (判斷中，只顯示背景)、`.preparing` (正在更新資料)、`.blocked` (由使用者選擇) 與 `.ready`；還沒切換而 SwiftData 打不開時停在 `.storeUnavailable`，由使用者復原它的檔案。在 `.ready` 之前完成的工作只有三種：開啟或移開共用資料庫、切換到共用資料庫 (包含需要的匯入與比對)，以及執行使用者選的動作。它們都不能和畫面的讀寫同時進行。
+    - 清理暫時檔案、過期的冷備份與沒有訂單使用的照片，在主內容出現後於背景執行，不加進啟動階段，否則使用者每次啟動都要等到它們結束。遷移的規則見 `ios-data-migration.md`。
     - 常駐分頁的共用 Store 在 `.ready` 之後才由 `AppCoordinator.dataAvailabilityChanged()` 建立，不能使用時全部關閉：在那之前建立會讀到還沒準備好的資料庫。新增常駐的 Store 要加進這個方法。
-- **啟動的組裝步驟都在 `AppLaunchConfigurator`，由 `BuyLedgerApp.init` 依序呼叫，順序不可調換**：`makePlatform()` → `prepareUITestEnvironmentIfNeeded(platform:)` → `startSharedContainer(configuration:bindings:)` → `preparePersistence()` → `prepareMigrationService(_:platform:currencyMetadata:configurationSignal:)` → `makeCoordinatorDependencies(platform:persistence:ledger:notifyForeground:)`。共用容器建立時就會讀取偏好，UI 測試清除舊資料與寫入設定要早於它；之後每一步都用到前一步的結果。
-    - Firebase 與遙測的初始化在 `AppLaunchConfigurator.configure(mode:firebaseSetupClient:telemetryService:crashDiagnosticsClient:persistenceStatus:signal:)`，由 `AppDelegate` 在 `didFinishLaunching` 執行；新增 SDK 的啟動設定加在這裡。資料遷移等它送出 `LaunchConfigurationSignal` 才開始準備，遷移的摘要才送得到 Crashlytics；提早返回的路徑也要送出訊號，否則主內容不會出現。
+- **啟動的組裝步驟都在 `AppLaunchConfigurator`，由 `BuyLedgerApp.init` 依序呼叫，順序不可調換**：`makePlatform()` → `prepareUITestEnvironmentIfNeeded(platform:)` → `startSharedContainer(configuration:bindings:)` → `prepareLegacyStore(crashDiagnosticsClient:)` → `prepareMigrationService(_:platform:currencyMetadata:configurationSignal:)` → `makeCoordinatorDependencies(platform:legacyStore:ledger:notifyForeground:)`。共用容器建立時就會讀取偏好，UI 測試清除舊資料與寫入設定要早於它；之後每一步都用到前一步的結果。`prepareLegacyStore` 只備妥開啟的方式，不在這裡開啟 SwiftData。
+    - Firebase 與遙測的初始化在 `AppLaunchConfigurator.configure(mode:telemetryConsent:firebaseSetupClient:telemetryService:signal:)`，由 `AppDelegate` 在 `didFinishLaunching` 執行；新增 SDK 的啟動設定加在這裡。資料遷移等它送出 `LaunchConfigurationSignal` 才開始準備，遷移的摘要才送得到 Crashlytics；提早返回的路徑也要送出訊號，否則主內容不會出現。
     - 單元測試 host 不執行這些步驟，測試以 `makeSharedEnvironment` 建立自己的環境。
-- **每次啟動只做一次的工作 (匯入、比對、更新幣別清單) 放在 `AppSession`**，不放在視窗或畫面：iPad 可以同時開兩個視窗，根畫面也會重建，放在那裡會重複執行。
+- **每次啟動只做一次的工作 (主內容出現後的清理、更新幣別清單) 放在 `AppSession`**，不放在視窗或畫面：iPad 可以同時開兩個視窗，根畫面也會重建，放在那裡會重複執行。
 - **接共用 Store 的畫面，`.task` 掛在 body 根為單一、非條件容器的 view 上，只送出 `ScreenAppeared` 意圖；Store 沒有這個意圖時不掛**：
     - 不掛在 `Group`、`switch`、`if` 等條件內容上 (body 本身是條件內容的自訂 View 也算)：官方註明 `Group` 的修飾器套用到各成員，載入中與失敗互換時 `.task` 重跑並再次要求讀取；沒有 `Group` 的條件內容官方沒有保證行為，一律比照處理。總覽與分析掛在 `NavigationStack` 這一層，開團清單掛在包住條件內容的單一容器上。
     - 必須比畫面活得久的工作放在共用 Store 的副作用或 `AppSession`，不放在 `.task`：view 消失或身分改變時 SwiftUI 會取消它。
@@ -63,16 +64,19 @@ paths:
 - **啟用帳本保護前先通過一次驗證**：設定頁的共用 Store 收到 `AppLockToggled` 先要求平台驗證，成功才啟用並寫入，失敗、取消或裝置不支援時開關維持關閉並顯示對話框；未驗證就開啟可能讓使用者無法進入 App，只能重裝並失去資料。
     - 設定頁 Toggle 用 `host.binding` (讀已生效的值，寫入時只送出意圖)，不在畫面另存開關的值，驗證失敗時開關才會自動彈回。
     - 啟用驗證與失敗說明留在設定頁，不放進 `AppSession`，因為 alert 要掛在推入的設定頁之上。
+- **阻擋畫面在鎖定時照常顯示，會改變資料的動作先解鎖才執行；只有寫出舊資料日期的復原畫面由鎖定畫面蓋住** (`LaunchReadiness.NeedsResolution` 的 `hidesContentWhileLocked`)：資料不能使用時使用者至少要知道原因，但日期屬於帳本的內容。
 - **鎖定與解鎖只切換顯示內容，不關閉 Store，也不發起、取消或重試資料讀取**：鎖定畫面與主內容在 `RootView` 的同一個 `ZStack` 內切換，解鎖後回到原本的畫面。
     - 回到前景時，帳本查詢失敗的重讀由 `AppSessionStore` 統一要求，各畫面的 Store 只處理自己的網路請求，兩者都不加在鎖定的流程：開鎖與不開鎖的使用者維持同一套恢復行為。
 
 ## 呈現
 
 - **畫面不持有 presentation 狀態**：sheet／picker 開關、編輯草稿與提示放共用 Store 的狀態，以 `host.binding` 綁定，導覽路徑與 sheet 放 Coordinator，不留 `@State`；焦點放在宿主 (見「焦點與鍵盤」)。
-    - 例外只限系統的呈現過程或畫面才知道的事：`LookupPresentationHost` 的 sheet 是否還在畫面上 (只決定通知何時呈現)，`OrderEditView` 的照片檢視器 (`localRoute`) 與關閉動畫期間要維持的內容 (`phaseBeforeClosing`)，以及 `OrderEditPhotosSection` 的系統照片選擇器選取 (`pickedItems`)。
+    - 例外只限系統的呈現過程或畫面才知道的事：`LookupPresentationHost` 的 sheet 是否還在畫面上 (只決定通知何時呈現)，`OrderEditView` 的照片檢視器 (`localRoute`) 與關閉或返回動畫期間要維持的內容 (`phaseBeforeClosing`、`lastAddOption`)，`OrderEditPhotosSection` 的系統照片選擇器選取 (`pickedItems`)，以及 `AIKeyEditorSheet` 輸入中的金鑰 (金鑰不可放進共用 Store 的狀態，儲存時才以 `SecretText` 送一次)。
 - **不綁 Store 的可重用 sheet 元件** (`PaymentMethodEditorSheet`、`LookupNameEditorSheet`) 只以 `Binding` 與 closure 和呼叫端溝通，草稿、焦點真值與捨棄確認由呼叫端持有，例外如下：
-    - `OptionPickerSheet` 的本地 `@State` 只限搜尋與推入等互動狀態。
-    - 嵌入式付款方式編輯器的草稿也在其元件內，每次推入重建。
+    - `OptionPickerSheet` 的本地 `@State` 只限搜尋與 DEBUG 的名稱輸入。
+- **訂單表單的新增選項頁由共用 Store 的 `addOption` 狀態推入** (`OrderEditViewState.visiblePath`)：輸入內容在共用 Store，寫入失敗時留在頁內，成功時由共用 Store 連選擇器一起清掉。
+    - 按返回時依離開的層數送出意圖 (`OrderEditViewState.leaveIntents(to:)`)；寫入中返回也由共用 Store 處理，失敗時顯示表單的通知。
+    - 表單的失敗通知 (`orderEditFailureAlert`) 掛在 `NavigationStack` 外：寫入可能在選擇器開著時才失敗，掛在根畫面會被推入的畫面擋住。
 - **`BLTextField`、`BLNumberField` 同屬不綁 Store 的元件**：文字或金額由呼叫端 `Binding` 持有，`BLNumberField` 只在內部持有字串草稿 (`@State`)，焦點由呼叫端的 `FocusState` 傳入。
     - 金額 `Binding` 的 getter 要以 `host.binding` 讀目前狀態，不可讀列建立時捕捉的副本：`BLNumberField` 寫入後立即讀回，讀到舊值會被 `BLNumberFieldDraft.synchronizeValue` 當成外部修改，重排輸入中的文字 (參考 `OrderEditBindings.number(for:)`)。
 - **任一時刻只呈現一層 modal**：同一個分頁的 sheet 併進 Coordinator 的單一 `sheet`；確認框與通知留在共用 Store 的狀態，由呈現計畫決定這一刻顯示哪一個。
@@ -113,6 +117,7 @@ paths:
     - `.scrollDismissesKeyboard(.interactively)` 對真實使用者有效，即使沒有 UI 測試能守它也要保留。
     - 收鍵盤時把焦點設為 `nil`／`false`，不呼叫 UIKit 的 `endEditing`：焦點真值在共用 Store 的宿主 (見下條)，經它收鍵盤才能由單元測試涵蓋；`.searchable` 畫面由系統提供 Cancel 鈕與捲動收合。
 - **焦點由 `SharedStoreHost.focusedField` 持有**，view 的 `@FocusState` 只當鏡像，以 `.sharedFocus($focusedField, host: host)` 連結，讓自動聚焦與清除焦點能由單元測試涵蓋。
+    - 焦點屬於推入頁面的欄位時，下層畫面的鏡像以 `excluding:` 排除它。
     - 自動聚焦、聚焦的輸入欄消失或開啟選擇器時收起鍵盤，都寫在 `ViewState.resolvedFocus(from:current:)`，不寫在畫面的 `onChange` 或 `.task`：表單推入選擇器再返回時 `.task` 會重跑，再次聚焦會升起鍵盤，蓋住表單下方的列。
     - Design System 元件的焦點由呼叫端以 `FocusState` 傳入，元件不另建焦點狀態 (`BLTextField`、`BLNumberField`)；`PaymentMethodEditorSheet` 持有自己的 `@FocusState` 鏡像並手寫雙向同步 (還原邏輯見其 `body` 的註解)，`onChange` 以相等判斷避免回寫迴圈。
     - 焦點 enum case 依畫面視覺順序宣告 (參考 `OrderEditViewState.FocusedField`)。

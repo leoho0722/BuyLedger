@@ -9,6 +9,7 @@ import com.leoho.buyledger.shared.capabilities.BackendAiService
 import com.leoho.buyledger.shared.capabilities.IssuedAiCredentialSource
 import com.leoho.buyledger.shared.capabilities.PreferenceStorage
 import com.leoho.buyledger.shared.capabilities.PreferencesRepository
+import com.leoho.buyledger.shared.capabilities.SecureCredentialStorage
 import com.leoho.buyledger.shared.coremodel.IdGenerator
 import com.leoho.buyledger.shared.coremodel.NameCollator
 import com.leoho.buyledger.shared.data.CampaignEdits
@@ -65,6 +66,7 @@ class CoreModuleVerifyTest {
                 definition<PreferencesRepository>(PreferenceStorage::class),
                 definition<AppEnvironmentEventBus>(AppEnvironmentEvents::class),
                 definition<IssuedAiCredentialSource>(BackendAiService::class),
+                definition<AiCredentialResolver>(SecureCredentialStorage::class),
                 definition<AiModelMenuRepository>(BackendAiService::class, PreferenceStorage::class),
                 definition<AiModelSelection>(Boolean::class),
             ),

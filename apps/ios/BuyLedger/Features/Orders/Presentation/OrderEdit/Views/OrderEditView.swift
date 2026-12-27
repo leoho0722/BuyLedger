@@ -13,8 +13,11 @@ struct OrderEditView: View {
 
     // MARK: - Properties
 
-    /// 只有畫面知道的目的地：照片檢視器，或新增付款方式之後要留著的選擇器
+    /// 只有畫面知道的目的地：照片檢視器
     @State private var localRoute: OrderEditRoute?
+
+    /// 最近一次的新增內容；共用 Store 結束新增後就沒有內容，頁面返回期間要靠它維持原本的輸入
+    @State private var lastAddOption: OrderEditAddOption?
 
     /// 關閉之前顯示的階段；`Store` 關閉後只留下已關閉，關閉動畫期間要靠它維持原本的畫面
     @State private var phaseBeforeClosing: OrderEditViewState.Phase?
@@ -56,12 +59,10 @@ struct OrderEditView: View {
                 } message: {
                     Text("orders.edit.message.orderHasUnsaved")
                 }
-                .orderEditFailureAlert(problemMessage) {
-                    send(OrderEditIntent.ProblemDismissed.shared)
-                }
-                .orderEditFailureAlert(additionFailureMessage(isPushed: false)) {
-                    dismissAdditionFailure()
-                }
+        }
+        // 新增選項的失敗可能在選擇器開著時才發生，掛在導覽堆疊外才不會被推入的畫面擋住
+        .orderEditFailureAlert(problemMessage) {
+            send(OrderEditIntent.ProblemDismissed.shared)
         }
         // 有未儲存變更時阻擋下滑關閉，取消鍵由共用 Store 決定要不要詢問
         .interactiveDismissDisabled(host.viewState.isDismissDisabled)
@@ -70,6 +71,13 @@ struct OrderEditView: View {
                 return
             }
             phaseBeforeClosing = previous
+        }
+        .onChange(of: host.viewState.addOption) { _, current in
+            // 有內容時就先記下；等到結束才記，返回的第一次更新會沒有內容
+            guard let current else {
+                return
+            }
+            lastAddOption = current
         }
     }
 }
@@ -137,7 +145,8 @@ private extension OrderEditView {
                     localRoute = .photoViewer(index: $0)
                 }
             )
-            .sharedFocus($focusedField, host: host)
+            // 名稱欄在推入的新增選項頁上，由那一頁跟隨
+            .sharedFocus($focusedField, host: host, excluding: .newOptionName)
         }
     }
 
@@ -160,27 +169,36 @@ private extension OrderEditView {
         .accessibilityIdentifier(BLAccessibilityID.OrderEdit.closedOnlyMessage)
     }
 
-    /// 推入的選擇器或照片檢視器；新增選項失敗的說明要掛在最上層的畫面
+    /// 推入的選擇器、新增選項頁或照片檢視器
     ///
     /// - Parameter route: 推入的目的地
     /// - Returns: 目的地的畫面
     @ViewBuilder
     func destination(for route: OrderEditRoute) -> some View {
         if let editor = host.viewState.editor {
-            OrderEditPickerDestination(
-                route: route,
-                editor: editor,
-                photoLoader: photoLoader,
-                send: send,
-                onSelectionFinished: {
-                    localRoute = nil
-                },
-                onAddOption: { draft in
-                    addOption(draft)
-                }
-            )
-            .orderEditFailureAlert(additionFailureMessage(isPushed: true)) {
-                dismissAdditionFailure()
+            switch route {
+            case .addOption(let kind):
+                OrderEditAddOptionView(
+                    kind: kind,
+                    addOption: displayedAddOption,
+                    bindings: OrderEditBindings(
+                        host: host,
+                        editor: editor,
+                        addOption: displayedAddOption
+                    ),
+                    send: send
+                )
+
+            case .picker, .photoViewer:
+                OrderEditPickerDestination(
+                    route: route,
+                    editor: editor,
+                    photoLoader: photoLoader,
+                    send: send,
+                    onAddOption: {
+                        send(OrderEditIntent.AddOptionTapped(kind: $0.sharedKind))
+                    }
+                )
             }
         }
     }
@@ -197,7 +215,7 @@ private extension OrderEditView {
                 }
                 .accessibilityLabel(Text(closeButtonLabel))
                 .accessibilityIdentifier(BLAccessibilityID.OrderEdit.cancelButton)
-                .disabled(host.viewState.isSaving)
+                .disabled(host.viewState.isCloseDisabled)
             }
         }
 
@@ -260,6 +278,11 @@ private extension OrderEditView {
         host.viewState.displayedPhase(beforeClosing: phaseBeforeClosing)
     }
 
+    /// 新增選項頁要顯示的內容；新增結束、頁面返回的期間沿用結束之前的內容
+    var displayedAddOption: OrderEditAddOption? {
+        host.viewState.addOption ?? lastAddOption
+    }
+
     /// 關閉鈕的無障礙名稱；沒有內容可以取消時是「關閉」
     var closeButtonLabel: LocalizedStringResource {
         displayedPhase.showsSaveButton ? "common.action.cancel" : "common.action.label.close"
@@ -270,17 +293,16 @@ private extension OrderEditView {
         host.viewState.problem?.message
     }
 
-    /// 選擇器與照片檢視器的導覽路徑，一次最多一個
+    /// 選擇器、新增選項頁與照片檢視器的導覽路徑，只有按返回會寫入
     var routePath: Binding<[OrderEditRoute]> {
         Binding {
-            host.viewState.visibleRoute(localRoute: localRoute).map { [$0] } ?? []
+            host.viewState.visiblePath(localRoute: localRoute)
         } set: { path in
-            guard path.isEmpty else {
-                return
+            if path.isEmpty {
+                localRoute = nil
             }
-            localRoute = nil
-            if host.viewState.presentedPicker != nil {
-                send(OrderEditIntent.PickerDismissed.shared)
+            for intent in host.viewState.leaveIntents(to: path) {
+                send(intent)
             }
         }
     }
@@ -295,34 +317,6 @@ private extension OrderEditView {
             }
             send(OrderEditIntent.DiscardDismissed.shared)
         }
-    }
-
-    /// 這一層畫面要顯示的新增失敗說明；同一個說明只交給目前最上層的畫面
-    ///
-    /// - Parameter isPushed: 是否為推入的目的地
-    /// - Returns: 要顯示的說明；沒有失敗或由另一層顯示時為 `nil`
-    func additionFailureMessage(isPushed: Bool) -> LocalizedStringResource? {
-        let hasPushedScreen = host.viewState.visibleRoute(localRoute: localRoute) != nil
-        guard hasPushedScreen == isPushed else {
-            return nil
-        }
-        return host.viewState.addOptionFailureMessage
-    }
-
-    /// 新增選擇器裡填好的主檔選項
-    ///
-    /// - Parameter draft: 要新增的選項
-    func addOption(_ draft: OrderEditOptionDraft) {
-        localRoute = draft.routeAfterSubmission
-        for intent in draft.submissionIntents {
-            send(intent)
-        }
-    }
-
-    /// 使用者看過新增失敗的說明後放棄這次新增；名稱在選擇器裡輸入，沒有要保留的內容
-    func dismissAdditionFailure() {
-        send(OrderEditIntent.AddOptionCancelled.shared)
-        send(OrderEditIntent.AddOptionDiscardConfirmed.shared)
     }
 }
 

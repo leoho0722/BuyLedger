@@ -7,17 +7,13 @@ import com.leoho.buyledger.shared.data.CampaignLedger
 import com.leoho.buyledger.shared.data.CurrencyLedger
 import com.leoho.buyledger.shared.data.DatabaseHandle
 import com.leoho.buyledger.shared.data.LedgerInspector
-import com.leoho.buyledger.shared.data.LedgerManagedLookupKind
-import com.leoho.buyledger.shared.data.LedgerWriter
+import com.leoho.buyledger.shared.data.LedgerStorageLocation
 import com.leoho.buyledger.shared.data.LookupLedger
 import com.leoho.buyledger.shared.data.OrderLedger
-import com.leoho.buyledger.shared.migration.FormulaReconciliation
-import com.leoho.buyledger.shared.migration.LandingJournal
 import com.leoho.buyledger.shared.migration.LedgerReset
 import com.leoho.buyledger.shared.migration.LegacyImportSession
 import com.leoho.buyledger.shared.migration.MigrationLedger
-import com.leoho.buyledger.shared.migration.ShadowJournal
-import com.leoho.buyledger.shared.migration.SharedPrimaryJournal
+import com.leoho.buyledger.shared.migration.PrimarySwitchJournal
 import com.leoho.buyledger.shared.presentation.StoreRuntime
 import com.leoho.buyledger.shared.presentation.aisummary.AiSummaryStoreFacade
 import com.leoho.buyledger.shared.presentation.aisummary.makeAiSummaryStoreFacade
@@ -37,6 +33,7 @@ import com.leoho.buyledger.shared.presentation.insights.InsightsStoreFacade
 import com.leoho.buyledger.shared.presentation.insights.makeInsightsStoreFacade
 import com.leoho.buyledger.shared.presentation.lookups.feeitems.FeeItemManagementStoreFacade
 import com.leoho.buyledger.shared.presentation.lookups.feeitems.makeFeeItemManagementStoreFacade
+import com.leoho.buyledger.shared.presentation.lookups.management.LookupManagementKind
 import com.leoho.buyledger.shared.presentation.lookups.management.LookupManagementStoreFacade
 import com.leoho.buyledger.shared.presentation.lookups.management.makeLookupManagementStoreFacade
 import com.leoho.buyledger.shared.presentation.lookups.ordersources.OrderSourceManagementStoreFacade
@@ -163,7 +160,7 @@ public class SharedEnvironment internal constructor(internal val koin: Koin) {
      * @param kind 要管理的主檔種類
      * @return 每次呼叫都是新的 [LookupManagementStoreFacade]，用完要呼叫它的 `close()`
      */
-    public fun makeLookupManagementStore(kind: LedgerManagedLookupKind): LookupManagementStoreFacade =
+    public fun makeLookupManagementStore(kind: LookupManagementKind): LookupManagementStoreFacade =
         makeLookupManagementStoreFacade(koin.buildLookupManagementStore(kind))
 
     /**
@@ -270,28 +267,28 @@ public class SharedEnvironment internal constructor(internal val koin: Koin) {
     public fun photoNormalizationSpec(): PhotoNormalizationSpec = PhotoNormalizationSpec
 
     /**
-     * 帳本寫入的唯一入口，用來接上寫回掛勾與執行排他的工作
+     * 照片存進帳本之前放置暫存檔的目錄，交給 Store 與匯入的路徑都要在這裡
      *
-     * @return 這個環境唯一的 [LedgerWriter]
+     * @return 目錄的路徑；目錄不一定已經建立
      */
-    public fun ledgerWriter(): LedgerWriter = koin.get()
+    public fun photoStagingDirectory(): String = koin.get<LedgerStorageLocation>().photoStagingDirectory
 
     /**
-     * 讀寫訂單
+     * 讀取訂單
      *
      * @return 這個環境唯一的 [OrderLedger]
      */
     public fun orderLedger(): OrderLedger = koin.get()
 
     /**
-     * 讀寫開團與行事曆提醒的對應
+     * 讀取開團與行事曆提醒的對應
      *
      * @return 這個環境唯一的 [CampaignLedger]
      */
     public fun campaignLedger(): CampaignLedger = koin.get()
 
     /**
-     * 讀寫主檔
+     * 讀取主檔
      *
      * @return 這個環境唯一的 [LookupLedger]
      */
@@ -312,32 +309,11 @@ public class SharedEnvironment internal constructor(internal val koin: Koin) {
     public fun ledgerInspector(): LedgerInspector = koin.get()
 
     /**
-     * 影子期的紀錄
+     * 改變主要來源的紀錄
      *
-     * @return 這個環境唯一的 [ShadowJournal]
+     * @return 這個環境唯一的 [PrimarySwitchJournal]
      */
-    public fun shadowJournal(): ShadowJournal = koin.get()
-
-    /**
-     * 把資料寫回平台資料庫的紀錄
-     *
-     * @return 這個環境唯一的 [LandingJournal]
-     */
-    public fun landingJournal(): LandingJournal = koin.get()
-
-    /**
-     * 以共用資料庫為主要來源之後的紀錄
-     *
-     * @return 這個環境唯一的 [SharedPrimaryJournal]
-     */
-    public fun sharedPrimaryJournal(): SharedPrimaryJournal = koin.get()
-
-    /**
-     * 以共用模組的公式計算平台交來的資料
-     *
-     * @return 這個環境唯一的 [FormulaReconciliation]
-     */
-    public fun formulaReconciliation(): FormulaReconciliation = koin.get()
+    public fun primarySwitchJournal(): PrimarySwitchJournal = koin.get()
 
     /**
      * 等到畫面的 Store 啟動的寫入全部結束；App 進入背景時呼叫

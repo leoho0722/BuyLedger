@@ -258,7 +258,7 @@ private extension CampaignsCoordinatorTests {
         navigate: @escaping @MainActor (AppDestination) -> Void = { _ in }
     ) -> CampaignsCoordinator {
         let coordinator = CampaignsCoordinator(
-            factories: stores.factories,
+            factories: stores.factories.campaigns,
             navigate: navigate
         )
         coordinator.open()

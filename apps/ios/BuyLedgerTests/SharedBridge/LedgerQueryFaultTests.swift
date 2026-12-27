@@ -53,8 +53,8 @@ struct LedgerQueryFaultTests {
             let orders = SharedOrderTestAccess(
                 environment: environment,
                 makeUUID: { UUID() }
-            ).service
-            try await orders.createOrder(makeOrder(id: "A1"))
+            )
+            try await orders.putOrder(makeOrder(id: "A1"))
             BLUITestHarness.injectLedgerQueryFaultIfNeeded(
                 into: environment.object,
                 configuration: BLUITestConfiguration(arguments: arguments)
@@ -169,8 +169,8 @@ struct LedgerQueryFaultTests {
             let orders = SharedOrderTestAccess(
                 environment: environment,
                 makeUUID: { UUID() }
-            ).service
-            try await orders.createOrder(makeOrder(id: "A1"))
+            )
+            try await orders.putOrder(makeOrder(id: "A1"))
             let durations = LockedValue<[Duration]>([])
             let sleepStarted = Signal()
             let sleepFinished = Signal()
@@ -259,11 +259,11 @@ struct LedgerQueryFaultTests {
     }
 
     // spectra-scenario: ui-test-launch-harness / A failing order read does not block the launch
-    /// 驗證查詢每次都失敗時，匯入、切換、比對與之後寫入的寫回仍然完成，沒有留下疑點
+    /// 驗證查詢每次都失敗時，匯入、切換與之後的寫入仍然完成，沒有留下問題紀錄
     ///
     /// - Throws: 建立裝置、寫入訂單、讀取串流、關閉共用資料庫或刪除目錄失敗時丟出錯誤
-    @Test("訂單查詢失敗時仍完成切換、比對與寫回")
-    func injectLedgerQueryFault_每次都失敗_切換比對與寫回仍然完成() async throws {
+    @Test("訂單查詢失敗時仍完成切換與寫入")
+    func injectLedgerQueryFault_每次都失敗_切換與寫入仍然完成() async throws {
         // Given
         let device = try MigrationTestDevice(inserting: [MigrationTestDevice.makeOrderRecord()])
         let configuration = BLUITestConfiguration(
@@ -275,32 +275,27 @@ struct LedgerQueryFaultTests {
                 "switched",
             ]
         )
-        let assembly = device.makeAssembly(buildPrimaryStore: .shared, requiresWriteBack: true)
+        let assembly = device.makeAssembly()
         let environment = KotlinReference(assembly.environment)
         BLUITestHarness.injectLedgerQueryFaultIfNeeded(
             into: environment.object,
             configuration: configuration
         )
-        let runtime = assembly.makeRuntime()
         let service = BLUITestHarness.applyMigrationPolicy(
-            to: runtime.service,
+            to: assembly.makeRuntime().service,
             environment: environment,
             configuration: configuration
         )
         let orders = SharedOrderTestAccess(
             environment: environment,
-            makeUUID: { UUID() },
-            writeRunner: runtime.mirroring.writeRunner,
-            requestPhotoRepair: runtime.mirroring.requestPhotoRepair
+            makeUUID: { UUID() }
         )
-        .service
 
         // When
         let gate = await service.finishPreparing()
         let facade = environment.object.makeCustomersStore()
         let outcome = try await waitForOutcome(of: facade)
-        try await orders.createOrder(makeOrder(id: "A2"))
-        await service.waitUntilIdle()
+        try await orders.putOrder(makeOrder(id: "A2"))
         let status = await service.refreshedStatus()
         facade.close()
 
@@ -311,11 +306,9 @@ struct LedgerQueryFaultTests {
         #expect(gate == .ready)
         #expect(status.mode == .sharedPrimary)
         #expect(device.state?.primaryStore == .shared)
-        #expect(ledger.shadow.lastCheckOutcome == .matched)
         #expect(ledger.issues.isEmpty)
         #expect(ledger.recordCounts[.order] == 2)
-        #expect(report.legacyRecordCounts == ledger.recordCounts)
-        #expect(runtime.mirroring.coordinator.suspicion == nil)
+        #expect(report.legacyRecordCounts?[.order] == 1)
         try await environment.object.close()
         try device.remove()
     }

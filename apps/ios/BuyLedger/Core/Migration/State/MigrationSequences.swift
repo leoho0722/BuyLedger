@@ -5,20 +5,21 @@
 //  Created by Leo Ho on 2026/12/23.
 //
 
-/// 序號檔記錄的內容：寫入的序號，以及啟動時的準備有沒有做完
+/// 序號檔記錄的內容：之前的版本把寫入寫回 SwiftData 時留下的序號，以及啟動時的準備有沒有做完
 ///
-/// 預設值的兩個序號不相等：檔案不在時不能確定兩邊相同，先寫其他欄位也不可以把這個事實蓋掉
+/// 預設值的兩個序號不相等：檔案不在時不能確定兩邊相同，先寫其他欄位也不可以把這個事實蓋掉；
+/// 裝回仍會寫回的版本時，它也由此知道要先對齊
 struct MigrationSequences: Hashable, Sendable {
 
     // MARK: - Properties
 
-    /// 最後一筆打算寫入的序號
+    /// 之前的版本最後一筆打算寫入的序號
     var writeIntent: Int64 = 1
 
-    /// 另一個資料庫已經套用到的序號
+    /// SwiftData 已經套用到的序號
     var secondaryApplied: Int64 = 0
 
-    /// 另一個資料庫的結果不同、還沒比對的最後一筆，沒有時為 `nil`
+    /// 寫回的結果不同、還沒比對的最後一筆，沒有時為 `nil`
     var unresolvedMismatch: Int64?
 
     /// 連續幾次啟動沒有做完共用資料庫的準備
@@ -49,6 +50,31 @@ extension MigrationSequences {
 
         /// 重建時要保留共用資料庫
         case keepsLedgerOnRebuild
+    }
+}
+
+// MARK: - Computed Properties
+
+extension MigrationSequences {
+
+    /// 是否還留著之前的版本寫回時記下的序號
+    var hasWriteBackRecord: Bool {
+        var cleared = self
+        cleared.clearWriteBackRecord()
+        return cleared != self
+    }
+}
+
+// MARK: - Internal Method
+
+extension MigrationSequences {
+
+    /// 清除寫回的序號，回到不能確定兩邊相同的預設值；其他欄位不變
+    mutating func clearWriteBackRecord() {
+        let initial = Self()
+        writeIntent = initial.writeIntent
+        secondaryApplied = initial.secondaryApplied
+        unresolvedMismatch = initial.unresolvedMismatch
     }
 }
 

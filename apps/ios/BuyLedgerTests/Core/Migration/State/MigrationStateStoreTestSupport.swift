@@ -97,7 +97,7 @@ extension MigrationStateStoreTestSupport {
         }
     }
 
-    /// 建立狀態檔可以改成寫不進去、序號檔照常寫入的儲存
+    /// 建立狀態檔可以改成寫不進去、序號檔照常寫入的儲存；換上新的狀態檔之前先寫的內容也寫不進去
     ///
     /// - Parameters:
     ///   - directory: 放狀態檔與序號檔的目錄
@@ -109,15 +109,39 @@ extension MigrationStateStoreTestSupport {
         writerBuild: String,
         isFailing: @escaping @Sendable () -> Bool
     ) -> MigrationStateStore {
-        let stateFileURL = Self.stateFileURL(in: directory)
+        let sequenceFileURL = Self.sequenceFileURL(in: directory)
         return MigrationStateStore(
             directory: directory,
             writerBuild: writerBuild,
             writeFile: { data, url in
-                guard url != stateFileURL || !isFailing() else {
+                guard url == sequenceFileURL || !isFailing() else {
                     throw WriteFailure()
                 }
                 try data.write(to: url, options: .atomic)
+            }
+        )
+    }
+
+    /// 建立指定的檔案或資料夾沒辦法存到儲存裝置、其他動作照常的儲存
+    ///
+    /// - Parameters:
+    ///   - directory: 放狀態檔與序號檔的目錄
+    ///   - writerBuild: 目前 App 的組建版號
+    ///   - isFailing: 收到檔案或資料夾的位置，存不進去時為 `true`
+    /// - Returns: 讀取過該目錄的儲存
+    static func makeStoreFailingSynchronization(
+        in directory: URL,
+        writerBuild: String,
+        isFailing: @escaping @Sendable (URL) -> Bool
+    ) -> MigrationStateStore {
+        MigrationStateStore(
+            directory: directory,
+            writerBuild: writerBuild,
+            synchronize: { url in
+                guard !isFailing(url) else {
+                    throw WriteFailure()
+                }
+                try url.synchronizeToStorage()
             }
         )
     }
@@ -242,6 +266,41 @@ extension MigrationStateStoreTestSupport {
                 if isTerminating(), url == sequenceFileURL {
                     isTerminated.withLock { $0 = true }
                 }
+            },
+            removeFile: { url in
+                guard !isTerminated.withLock({ $0 }) else {
+                    throw WriteFailure()
+                }
+                try FileManager.default.removeItem(at: url)
+            }
+        )
+    }
+
+    /// 建立清除寫回的序號時失敗、其他寫檔照常的儲存；留在檔案裡的內容和清除之前就終止相同
+    ///
+    /// - Parameters:
+    ///   - directory: 放狀態檔與序號檔的目錄
+    ///   - writerBuild: 目前 App 的組建版號
+    /// - Returns: 讀取過該目錄的儲存
+    static func makeStoreKeepingWriteBackRecord(
+        in directory: URL,
+        writerBuild: String
+    ) -> MigrationStateStore {
+        let sequenceFileURL = Self.sequenceFileURL(in: directory)
+        return MigrationStateStore(
+            directory: directory,
+            writerBuild: writerBuild,
+            writeFile: { data, url in
+                if url == sequenceFileURL {
+                    let sequences = try JSONDecoder().decode(MigrationSequences.self, from: data)
+                    guard sequences.hasWriteBackRecord else {
+                        throw WriteFailure()
+                    }
+                }
+                try data.write(to: url, options: .atomic)
+            },
+            removeFile: { _ in
+                throw WriteFailure()
             }
         )
     }
@@ -268,6 +327,28 @@ extension MigrationStateStoreTestSupport {
             [.posixPermissions: permissions],
             ofItemAtPath: url.path
         )
+    }
+
+    /// 寫出序號檔，內容和之前的版本寫的相同
+    ///
+    /// - Parameters:
+    ///   - sequences: 要寫出的內容
+    ///   - directory: 放序號檔的目錄
+    /// - Throws: 編碼或寫檔失敗時丟出錯誤
+    static func writeSequences(_ sequences: MigrationSequences, in directory: URL) throws {
+        let fields: [MigrationSequences.CodingKeys: Any?] = [
+            .writeIntent: sequences.writeIntent,
+            .secondaryApplied: sequences.secondaryApplied,
+            .unresolvedMismatch: sequences.unresolvedMismatch,
+            .unfinishedLaunchCount: sequences.unfinishedLaunchCount,
+            .keepsLedgerOnRebuild: sequences.keepsLedgerOnRebuild,
+        ]
+        var object: [String: Any] = [:]
+        for (key, value) in fields {
+            object[key.stringValue] = value
+        }
+        try JSONSerialization.data(withJSONObject: object)
+            .write(to: sequenceFileURL(in: directory), options: .atomic)
     }
 
     /// 取得狀態檔的位置

@@ -12,7 +12,6 @@ import com.leoho.buyledger.shared.data.LookupEdits
 import com.leoho.buyledger.shared.data.LookupRepository
 import com.leoho.buyledger.shared.data.OrderEdits
 import com.leoho.buyledger.shared.data.OrderRepository
-import com.leoho.buyledger.shared.data.WriteBackPolicy
 import com.leoho.buyledger.shared.data.makeLedgerQueries
 import com.leoho.buyledger.shared.data.makeLedgerQueryLoader
 import com.leoho.buyledger.shared.data.makeLedgerWriter
@@ -26,8 +25,7 @@ import org.koin.dsl.module
 /**
  * 共用帳本資料庫的綁定
  *
- * 建立連線的 `DriverFactory` 與排序名稱的 `NameCollator` 由各平台的模組提供。平台有原有的資料庫時另外註冊
- * [WriteBackPolicy.REQUIRED]，沒有註冊就視為不需要寫回
+ * 建立連線的 `DriverFactory` 與排序名稱的 `NameCollator` 由各平台的模組提供
  *
  * @param location 資料庫與照片的位置
  * @return 註冊 [location]、[DatabaseHandle]、[LedgerWriter]、三個 repository、[OrderEdits]、[CampaignEdits]、
@@ -37,13 +35,7 @@ import org.koin.dsl.module
 internal fun dataModule(location: LedgerStorageLocation): Module = module {
     single { location }
     single { DatabaseHandle(driverFactory = get(), clock = get(), dispatcher = Dispatchers.IO) }
-    single<LedgerWriter> {
-        makeLedgerWriter(
-            handle = get(),
-            writeBackPolicy = getOrNull<WriteBackPolicy>() ?: WriteBackPolicy.NOT_USED,
-            dispatcher = Dispatchers.IO,
-        )
-    }
+    single<LedgerWriter> { makeLedgerWriter(handle = get(), dispatcher = Dispatchers.IO) }
     single { OrderRepository(handle = get(), writer = get()) }
     single { CampaignRepository(handle = get(), writer = get()) }
     single { LookupRepository(handle = get(), writer = get(), collator = get()) }

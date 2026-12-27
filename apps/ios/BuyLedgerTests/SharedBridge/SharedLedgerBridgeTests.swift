@@ -7,202 +7,96 @@
 
 import BuyLedgerShared
 import BuyLedgerSharedData
+import BuyLedgerSharedDebugSupport
 import BuyLedgerSharedMigration
 import Foundation
 import Testing
 
 @testable import BuyLedger
 
-/// Swift 端讀寫共用帳本、記錄影子期與對照公式的單元測試，每個入口至少呼叫一次
+/// Swift 端讀取共用帳本與記錄切換的單元測試，每個入口至少呼叫一次
 struct SharedLedgerBridgeTests {
 
     // spectra-scenario: kmp-shared-module / Calling every accessor on iOS
-    // spectra-scenario: kmp-shared-module / An environment without a write-back
-    /// 驗證訂單連同照片寫入後讀得回相同內容，編號重複與讀不懂的金額都以結果回報
+    /// 驗證訂單讀得回相同的內容
     ///
-    /// - Throws: 呼叫共用物件或存取檔案失敗時丟出錯誤
+    /// - Throws: 呼叫共用物件失敗時丟出錯誤
     @Test
-    func orderLedger_寫入一筆訂單_讀回相同的內容與照片() async throws {
+    func orderLedger_已有一筆訂單_讀回相同的內容() async throws {
         try await SharedLedgerTestSupport.withLedger { environment in
             // Given
             let ledger = KotlinReference(environment.object.orderLedger())
-            let photoPath = try stagePhoto(Data([1, 2, 3]), in: ledger.object.photoStagingDirectory)
             let order = SharedData.RawOrder.fixture(id: "A1")
-            let unreadableOrder = SharedData.RawOrder.fixture(id: "A1", chargedAmount: "abc")
+            try await putOrder(order, photos: [], in: environment)
 
             // When
-            let created = try await ledger.object.createOrder(
-                order: SharedData.StagedOrder(order: order, stagedPhotoPaths: [photoPath])
-            )
-            let collided = try await ledger.object.createOrder(
-                order: SharedData.StagedOrder(order: order, stagedPhotoPaths: [])
-            )
-            let rejected = try await ledger.object.saveOrder(
-                order: SharedData.StagedOrder(order: unreadableOrder, stagedPhotoPaths: []),
-                base: order
-            )
+            let fetchedOrders = try await ledger.object.fetchOrders()
 
             // Then
-            guard case .created = created.sealedType(),
-                  case .identifierCollision(let collision) = collided.sealedType(),
-                  case .failed(let failed) = rejected.sealedType(),
-                  case .loaded(let orders) = try await ledger.object.fetchOrders().sealedType(),
-                  case .loaded(let photos) = try await ledger.object.fetchOrderPhotos(orderId: "A1")
-                      .sealedType() else {
-                Issue.record("有一個操作的結果不是預期的種類")
+            guard case .loaded(let orders) = fetchedOrders.sealedType() else {
+                Issue.record("讀不到剛寫入的訂單：\(fetchedOrders)")
                 return
             }
-            #expect(collision.value.orderId == "A1")
-            #expect(failed.value.failure.kind == .DATA_CORRUPTION)
-            #expect(failed.value.failure.reference == "A1")
-            #expect(failed.value.failure.field == "chargedAmount")
             #expect(orders.value.orders == [order])
-            let photo = try #require(photos.value.photos.first)
-            #expect(photos.value.photos.count == 1)
-            #expect(try Data(contentsOf: URL(filePath: photo.path)) == Data([1, 2, 3]))
         }
     }
 
-    /// 驗證存檔、合併、取代照片與刪除訂單都能由 Swift 呼叫
+    /// 驗證開團與行事曆提醒讀得回相同的內容
     ///
     /// - Throws: 呼叫共用物件失敗時丟出錯誤
     @Test
-    func orderLedger_合併後刪除_只留下已合併的來源() async throws {
-        try await SharedLedgerTestSupport.withLedger { environment in
-            // Given
-            let ledger = KotlinReference(environment.object.orderLedger())
-            _ = try await ledger.object.createOrder(
-                order: SharedData.StagedOrder(order: .fixture(id: "A1"), stagedPhotoPaths: [])
-            )
-
-            // When
-            let saved = try await ledger.object.saveOrder(
-                order: SharedData.StagedOrder(
-                    order: .fixture(id: "A1", chargedAmount: "2000"),
-                    stagedPhotoPaths: []
-                ),
-                base: .fixture(id: "A1")
-            )
-            let merged = try await ledger.object.mergeOrders(
-                newOrder: SharedData.StagedOrder(order: .fixture(id: "M1"), stagedPhotoPaths: []),
-                sources: [.fixture(id: "A1", chargedAmount: "2000")]
-            )
-            let replaced = try await ledger.object.saveOrderPersistingPhotos(
-                order: SharedData.StagedOrder(order: .fixture(id: "M1"), stagedPhotoPaths: []),
-                base: .fixture(id: "M1")
-            )
-            let removed = try await ledger.object.removeOrder(orderId: "M1")
-
-            // Then
-            guard case .saved = saved.sealedType(),
-                  case .created = merged.sealedType(),
-                  case .saved = replaced.sealedType(),
-                  case .completed = removed.sealedType(),
-                  case .loaded(let orders) = try await ledger.object.fetchOrders()
-                      .sealedType() else {
-                Issue.record("有一個操作的結果不是預期的種類")
-                return
-            }
-            #expect(orders.value.orders.map(\.id) == ["A1"])
-            #expect(orders.value.orders.map(\.status) == ["merged"])
-            #expect(orders.value.orders.map(\.chargedAmount) == ["2000"])
-        }
-    }
-
-    /// 驗證只更新訂單狀態與收款狀態都能由 Swift 呼叫，回傳更新後的訂單
-    ///
-    /// - Throws: 呼叫共用物件失敗時丟出錯誤
-    @Test
-    func orderLedger_更新狀態與收款狀態_回傳更新後的訂單() async throws {
-        try await SharedLedgerTestSupport.withLedger { environment in
-            // Given
-            let ledger = KotlinReference(environment.object.orderLedger())
-            _ = try await ledger.object.createOrder(
-                order: SharedData.StagedOrder(order: .fixture(id: "A1"), stagedPhotoPaths: [])
-            )
-
-            // When
-            let updated = try await ledger.object.updateStatus(
-                orders: [SharedData.RawSeenOrder(orderId: "A1", status: "confirmed")],
-                status: "delivered"
-            )
-            let received = try await ledger.object.updateReceiptStatus(
-                order: SharedData.RawSeenOrder(orderId: "A1", status: "delivered"),
-                receiptStatus: "received"
-            )
-
-            // Then
-            guard case .updated(let updatedResult) = updated.sealedType(),
-                  case .updated(let receivedResult) = received.sealedType() else {
-                Issue.record("有一個操作的結果不是預期的種類")
-                return
-            }
-            #expect(updatedResult.value.orders.map(\.status) == ["delivered"])
-            #expect(receivedResult.value.orders.map(\.status) == ["delivered"])
-            #expect(receivedResult.value.orders.map(\.paymentReceiptStatus) == ["received"])
-        }
-    }
-
-    /// 驗證開團與提醒寫入、改名與刪除的結果
-    ///
-    /// - Throws: 呼叫共用物件失敗時丟出錯誤
-    @Test
-    func campaignLedger_改名後刪除_回傳提醒的行事曆識別碼() async throws {
+    func campaignLedger_已有開團與提醒_讀回相同的內容() async throws {
         try await SharedLedgerTestSupport.withLedger { environment in
             // Given
             let ledger = KotlinReference(environment.object.campaignLedger())
+            let writer = SharedContentTestWriter(environment: environment)
+            let campaign = SharedData.RawCampaign(
+                id: "C1",
+                name: "Spring",
+                openDateEpochMillis: 1_000,
+                closeDateEpochMillis: nil,
+                status: "ongoing",
+                settledDateEpochMillis: nil,
+                notes: ""
+            )
             let link = SharedData.RawReminderLink(
                 campaignId: "C1",
                 eventIdentifier: "event-1",
                 reminderEpochMillis: 5_000
             )
+            let campaignInput = KotlinReference(campaign)
+            let linkInput = KotlinReference(link)
+            try await writer.write { writer in
+                try await writer.object.putCampaign(campaign: campaignInput.object)
+            }
+            try await writer.write { writer in
+                try await writer.object.putReminderLink(link: linkInput.object)
+            }
 
             // When
-            let saved = try await ledger.object.saveCampaign(
-                campaign: makeCampaign(name: "Spring"),
-                base: nil
-            )
-            let linked = try await ledger.object.saveReminderLink(link: link)
-            let renamed = try await ledger.object.renameCampaign(
-                campaign: makeCampaign(name: "Summer"),
-                base: makeCampaign(name: "Spring")
-            )
-            let stale = try await ledger.object.saveCampaign(
-                campaign: makeCampaign(name: "Winter"),
-                base: makeCampaign(name: "Spring")
-            )
-            let campaigns = try await ledger.object.fetchCampaigns()
-            let links = try await ledger.object.fetchReminderLinks()
-            let removed = try await ledger.object.removeCampaign(campaignId: "C1")
-            let unlinked = try await ledger.object.removeReminderLink(campaignId: "C1")
+            let fetchedCampaigns = try await ledger.object.fetchCampaigns()
+            let fetchedLinks = try await ledger.object.fetchReminderLinks()
 
             // Then
-            guard case .saved = saved.sealedType(),
-                  case .completed = linked.sealedType(),
-                  case .saved = renamed.sealedType(),
-                  case .conflict(let conflict) = stale.sealedType(),
-                  case .completed = unlinked.sealedType(),
-                  case .loaded(let loadedCampaigns) = campaigns.sealedType(),
-                  case .loaded(let loadedLinks) = links.sealedType(),
-                  case .removed(let removal) = removed.sealedType() else {
+            guard case .loaded(let campaigns) = fetchedCampaigns.sealedType(),
+                  case .loaded(let links) = fetchedLinks.sealedType() else {
                 Issue.record("有一個操作的結果不是預期的種類")
                 return
             }
-            #expect(conflict.value.current == makeCampaign(name: "Summer"))
-            #expect(loadedCampaigns.value.campaigns == [makeCampaign(name: "Summer")])
-            #expect(loadedLinks.value.links == [link])
-            #expect(removal.value.eventIdentifier == "event-1")
+            #expect(campaigns.value.campaigns == [campaign])
+            #expect(links.value.links == [link])
         }
     }
 
-    /// 驗證新增主檔後回傳整份目錄，重複的名稱回傳拒絕的原因，空白的新名稱回傳沒有變更
+    /// 驗證整份主檔目錄與使用付款方式的訂單筆數都讀得到
     ///
     /// - Throws: 呼叫共用物件失敗時丟出錯誤
     @Test
-    func lookupLedger_各種寫入_回傳目錄或拒絕的原因() async throws {
+    func lookupLedger_已有主檔_讀回目錄與使用筆數() async throws {
         try await SharedLedgerTestSupport.withLedger { environment in
             // Given
             let ledger = KotlinReference(environment.object.lookupLedger())
+            let writer = SharedContentTestWriter(environment: environment)
             let feeItem = SharedData.RawFeeItem(
                 name: "Fee",
                 calculation: "rate",
@@ -211,271 +105,162 @@ struct SharedLedgerBridgeTests {
                 defaultValue: "0.015",
                 appliesToNewOrders: true
             )
-            let source = SharedData.RawOrderSource(
-                name: "Shop",
-                fees: [],
-                acceptedPaymentMethods: []
-            )
-
-            // When
-            let added = try await ledger.object.addFeeItem(feeItem: feeItem)
-            let repeated = try await ledger.object.addFeeItem(feeItem: feeItem)
-            let unchanged = try await ledger.object.renameItem(
-                kind: .CATEGORY,
-                oldName: "Bag",
-                newName: " "
-            )
-            _ = try await ledger.object.addItem(
-                kind: .CATEGORY,
-                name: "Bag",
-                isCardless: false,
-                isBankTransfer: false
-            )
-            _ = try await ledger.object.addItem(
-                kind: .ORDER_SOURCE,
-                name: "Shop",
-                isCardless: false,
-                isBankTransfer: false
-            )
-            _ = try await ledger.object.updateOrderSource(
-                base: source,
-                edited: source,
-                onCollision: .REFUSE
-            )
-            _ = try await ledger.object.addAcceptedPaymentMethod(
-                orderSourceName: "Shop",
+            let paymentMethod = SharedData.RawPaymentMethod(
                 name: "Card",
                 isCardless: false,
                 isBankTransfer: true
             )
-            _ = try await ledger.object.applyPaymentMethodEdit(
-                base: SharedData.RawPaymentMethod(
-                    name: "Card",
-                    isCardless: false,
-                    isBankTransfer: true
-                ),
-                newName: "Transfer",
-                isCardless: false,
-                isBankTransfer: true
-            )
-            let counted = try await ledger.object.countOrders(paymentMethod: "Transfer")
+            try await writer.write { try await $0.object.putCategory(name: "Bag") }
+            let feeItemInput = KotlinReference(feeItem)
+            let methodInput = KotlinReference(paymentMethod)
+            try await writer.write { try await $0.object.putFeeItem(feeItem: feeItemInput.object) }
+            try await writer.write {
+                try await $0.object.putPaymentMethod(paymentMethod: methodInput.object)
+            }
+
+            // When
             let read = try await ledger.object.fetchCatalog()
-            _ = try await ledger.object.updateFeeItem(
-                base: feeItem,
-                edited: feeItem,
-                onCollision: .MERGE_KEEPING_EXISTING
-            )
-            let removedFee = try await ledger.object.removeFeeItem(name: "Fee")
-            let removedCategory = try await ledger.object.removeItem(kind: .CATEGORY, name: "Bag")
+            let counted = try await ledger.object.countOrders(paymentMethod: "Card")
 
             // Then
-            guard case .written(let addition) = added.sealedType(),
-                  case .rejected(let rejection) = repeated.sealedType(),
-                  case .unchanged = unchanged.sealedType(),
-                  case .counted(let count) = counted.sealedType(),
-                  case .written(let feeRemoval) = removedFee.sealedType(),
-                  case .written(let categoryRemoval) = removedCategory.sealedType() else {
-                Issue.record("有一個操作的結果不是預期的種類")
+            guard case .counted(let count) = counted.sealedType() else {
+                Issue.record("沒有取得使用筆數：\(counted)")
                 return
             }
-            #expect(addition.value.catalog.feeItems == [feeItem])
-            #expect(addition.value.affectedOrders.isEmpty)
-            #expect(rejection.value.reason == "nameAlreadyUsed")
-            #expect(count.value.count == 0)
             #expect(read.failures.isEmpty)
             #expect(read.catalog.categories == ["Bag"])
-            #expect(read.catalog.orderSources.map(\.name) == ["Shop"])
-            #expect(read.catalog.paymentMethods.map(\.name) == ["Transfer"])
-            #expect(feeRemoval.value.catalog.feeItems.isEmpty)
-            #expect(categoryRemoval.value.catalog.categories.isEmpty)
+            #expect(read.catalog.feeItems == [feeItem])
+            #expect(read.catalog.paymentMethods == [paymentMethod])
+            #expect(count.value.count == 0)
         }
     }
 
-    /// 驗證快照不受之後的寫入影響，照片檔不見時指出訂單，補回後檢查通過
+    /// 驗證快照不受之後的寫入影響，照片檔不見時指出訂單
     ///
     /// - Throws: 呼叫共用物件或存取檔案失敗時丟出錯誤
     @Test
-    func ledgerInspector_照片檔不見_指出訂單並可以補回() async throws {
+    func ledgerInspector_照片檔不見_指出訂單() async throws {
         try await SharedLedgerTestSupport.withLedger { environment in
             // Given
-            let ledger = KotlinReference(environment.object.orderLedger())
-            let inspector = KotlinReference(environment.object.ledgerInspector())
-            let photo = Data([1, 2, 3])
-            let photoPath = try stagePhoto(photo, in: ledger.object.photoStagingDirectory)
-            _ = try await ledger.object.createOrder(
-                order: SharedData.StagedOrder(
-                    order: .fixture(id: "A1"),
-                    stagedPhotoPaths: [photoPath]
-                )
+            let photoReader = KotlinReference(
+                makeLedgerPhotoReader(environment: environment.object)
             )
+            let inspector = KotlinReference(environment.object.ledgerInspector())
+            try await putOrder(.fixture(id: "A1"), photos: [Data([1, 2, 3])], in: environment)
             guard case .loaded(let loaded) = try await inspector.object.takeSnapshot().sealedType(),
-                  case .loaded(let photos) = try await ledger.object.fetchOrderPhotos(orderId: "A1")
+                  case .loaded(let photos) = try await photoReader.object
+                      .readPhotoPaths(orderId: "A1")
                       .sealedType() else {
                 Issue.record("讀不到剛寫入的訂單")
                 return
             }
             let snapshot = loaded.value.snapshot
-            let storedPhoto = try #require(photos.value.photos.first)
-            _ = try await ledger.object.createOrder(
-                order: SharedData.StagedOrder(order: .fixture(id: "A2"), stagedPhotoPaths: [])
-            )
-            try FileManager.default.removeItem(atPath: storedPhoto.path)
+            let storedPhotoPath = try #require(photos.value.paths.first)
+            try await putOrder(.fixture(id: "A2"), photos: [], in: environment)
 
             // When
-            let damaged = try await inspector.object.checkPhotos(snapshot: snapshot, check: .SIZE)
-            let restoringPath = try stagePhoto(photo, in: inspector.object.photoStagingDirectory)
-            let restored = try await inspector.object.restorePhoto(
-                sha256: storedPhoto.sha256,
-                stagingPath: restoringPath
-            )
             let intact = try await inspector.object.checkPhotos(snapshot: snapshot, check: .CONTENT)
+            try FileManager.default.removeItem(atPath: storedPhotoPath)
+            let damaged = try await inspector.object.checkPhotos(snapshot: snapshot, check: .SIZE)
             let report = try await inspector.object.report(snapshot: snapshot, damagedPhotos: [])
             let quickCheck = try await inspector.object.quickCheck()
-            let allPhotos = try await inspector.object.fetchPhotos(
-                orderId: "A1",
-                excludedHashes: []
-            )
-            let otherPhotos = try await inspector.object.fetchPhotos(
-                orderId: "A1",
-                excludedHashes: [storedPhoto.sha256]
-            )
 
             // Then
-            guard case .checked(let damagedCheck) = damaged.sealedType(),
-                  case .completed = restored.sealedType(),
-                  case .checked(let intactCheck) = intact.sealedType(),
-                  case .loaded(let loadedPhotos) = allPhotos.sealedType(),
-                  case .loaded(let loadedOtherPhotos) = otherPhotos.sealedType() else {
+            guard case .checked(let intactCheck) = intact.sealedType(),
+                  case .checked(let damagedCheck) = damaged.sealedType() else {
                 Issue.record("有一個操作的結果不是預期的種類")
                 return
             }
-            #expect(damagedCheck.value.damagedPhotos.map(\.orderId) == ["A1"])
             #expect(intactCheck.value.damagedPhotos.isEmpty)
+            #expect(damagedCheck.value.damagedPhotos.map(\.orderId) == ["A1"])
             #expect(snapshot.orderCount == 1)
-            #expect(snapshot.orders(ids: ["A1", "A2"]).map(\.id) == ["A1"])
-            #expect(snapshot.photoHashes(orderId: "A1") == [storedPhoto.sha256])
             #expect(!snapshot.fieldHashes(entity: "order", key: "A1").isEmpty)
             #expect(report.checksum != nil)
             #expect(report.records.map(\.key) == ["A1"])
             #expect(quickCheck == .PASSED)
-            #expect(loadedPhotos.value.photos.map(\.sha256) == [storedPhoto.sha256])
-            #expect(loadedOtherPhotos.value.photos.isEmpty)
         }
     }
 
-    /// 驗證影子期與落地的紀錄都能從遷移狀態讀回
+    /// 驗證比對、切換、退役與改回的紀錄都能從遷移狀態讀回
     ///
-    /// - Throws: 呼叫共用物件失敗時丟出錯誤
+    /// - Throws: 寫入種子或呼叫共用物件失敗時丟出錯誤
     @Test
-    func journals_記錄影子期與落地_遷移狀態讀得到() async throws {
+    func primarySwitchJournal_匯入完成_遷移狀態讀得到每一項() async throws {
         try await SharedLedgerTestSupport.withLedger { environment in
             // Given
-            let shadow = KotlinReference(environment.object.shadowJournal())
-            let landing = KotlinReference(environment.object.landingJournal())
+            let journal = KotlinReference(environment.object.primarySwitchJournal())
+            let ledger = KotlinReference(environment.object.migrationLedger())
             let finding = SharedMigration.MigrationFinding(
-                code: "shadowMismatch",
+                code: "shadowRecordMismatch",
                 entity: "order",
                 reference: "A1",
                 detail: "chargedAmount"
             )
+            let retirement = SharedMigration.LegacyStoreRetirement(
+                writeBackStoppedAtEpochMillis: 1_800_000_000_000,
+                legacyStoreRetiredAtEpochMillis: 1_800_000_000_000,
+                legacyDataThroughEpochMillis: 1_750_000_000_000
+            )
+            // 種子會記為已經匯入
+            _ = try await seedLedger(environment: environment.object, profile: .MINIMAL_ORDERS)
 
             // When
-            let results = [
-                try await shadow.object.recordStart(),
-                try await shadow.object.recordWrite(finding: nil),
-                try await shadow.object.recordComparison(outcome: .MISMATCHED, findings: [finding]),
-                try await shadow.object.recordFormulaCheck(findings: []),
-                try await landing.object.recordRemovals(findings: [finding]),
-                try await landing.object.recordAlignment(
-                    insertedCount: 1,
-                    updatedCount: 2,
-                    removedCount: 3,
-                    backupName: "landing-1"
-                ),
-            ]
-            let attempt = try await landing.object.recordAttempt(
-                plannedBackupName: "landing-1",
-                switchedAtEpochMillis: 2_000
-            )
-            let isStopRecorded = try await landing.object.recordStop(
-                stop: SharedMigration.LandingStop(code: "photosMissing", orderIds: ["A1", "A2"])
-            )
-            let runningStatus = try #require(
-                try await environment.object.migrationLedger().status()
-            )
-            let isFinished = try await landing.object.finish(landedAtEpochMillis: 3_000)
-            let finishedStatus = try #require(
-                try await environment.object.migrationLedger().status()
-            )
-
-            // Then
-            #expect(results == [true, true, true, true, true, true])
-            #expect(attempt?.backupName == "landing-1")
-            #expect(runningStatus.shadow.startedAtEpochMillis == 1_700_000_000_000)
-            #expect(runningStatus.shadow.writeCount == 1)
-            #expect(runningStatus.shadow.mismatchCount == 1)
-            #expect(runningStatus.shadow.lastCheckOutcome == .MISMATCHED)
-            #expect(runningStatus.isRebuildPending)
-            #expect(runningStatus.formula.checkCount == 1)
-            #expect(isStopRecorded)
-            #expect(runningStatus.landing.attemptCount == 1)
-            #expect(runningStatus.landing.stop?.code == "photosMissing")
-            #expect(runningStatus.landing.stop?.orderIds == ["A1", "A2"])
-            #expect(runningStatus.lastAlignment?.removedCount == 3)
-            #expect(runningStatus.issues.map(\.code) == ["shadowMismatch"])
-            #expect(isFinished)
-            #expect(finishedStatus.landing.attemptCount == 0)
-            #expect(finishedStatus.landing.stop == nil)
-            #expect(finishedStatus.landedAtEpochMillis == 3_000)
-        }
-    }
-
-    /// 驗證切換後的紀錄都能從遷移狀態讀回；匯入沒有完成時不記錄切換
-    ///
-    /// - Throws: 呼叫共用物件失敗時丟出錯誤
-    @Test
-    func sharedPrimaryJournal_記錄比對與對齊_遷移狀態讀得到() async throws {
-        try await SharedLedgerTestSupport.withLedger { environment in
-            // Given
-            let journal = KotlinReference(environment.object.sharedPrimaryJournal())
-            let finding = SharedMigration.MigrationFinding(
-                code: "shadowMismatch",
-                entity: "order",
-                reference: "A1",
-                detail: "chargedAmount"
-            )
-
-            // When
-            let isSwitchRecorded = try await journal.object.recordSwitch(
-                switchedAtEpochMillis: 2_000,
-                checksum: nil
-            )
-            let record = try await journal.object.recordComparison(
+            let isComparisonRecorded = try await journal.object.recordComparison(
                 outcome: .MISMATCHED,
-                findings: [finding],
-                plannedBackupName: "alignment-1"
+                findings: [finding]
             )
-            let runningStatus = try #require(
-                try await environment.object.migrationLedger().status()
+            let comparedStatus = try #require(try await ledger.object.status())
+            let isSwitchRecorded = try await journal.object.recordSwitch(
+                switchedAtEpochMillis: 1_800_000_000_000,
+                checksum: "0123",
+                retirement: retirement,
+                findings: []
             )
-            let isFinished = try await journal.object.finishAlignment(
-                orderIdsMissingPhotos: ["A1", "A2"]
+            let isLandingRecorded = try await journal.object.recordLanding(
+                landedAtEpochMillis: 1_900_000_000_000
             )
-            let finishedStatus = try #require(
-                try await environment.object.migrationLedger().status()
-            )
+            let finalStatus = try #require(try await ledger.object.status())
 
             // Then
-            #expect(!isSwitchRecorded)
-            #expect(record?.backupName == "alignment-1")
-            #expect(runningStatus.primarySwitchedAtEpochMillis == nil)
-            #expect(runningStatus.shadow.mismatchCount == 1)
-            #expect(!runningStatus.isRebuildPending)
-            #expect(runningStatus.alignmentBackupName == "alignment-1")
-            #expect(runningStatus.issues.map(\.code) == ["shadowMismatch"])
-            #expect(isFinished)
-            #expect(finishedStatus.alignmentBackupName == nil)
-            #expect(finishedStatus.orderIdsMissingPhotos == ["A1", "A2"])
+            #expect(isComparisonRecorded)
+            #expect(isSwitchRecorded)
+            #expect(isLandingRecorded)
+            #expect(comparedStatus.isRebuildPending)
+            #expect(comparedStatus.issues.map(\.code) == ["shadowRecordMismatch"])
+            #expect(finalStatus.primarySwitchedAtEpochMillis == 1_800_000_000_000)
+            #expect(finalStatus.retirement == retirement)
+            #expect(finalStatus.landedAtEpochMillis == 1_900_000_000_000)
+            #expect(finalStatus.unfinishedLanding == nil)
+        }
+    }
+
+    /// 驗證匯入沒有完成時不記錄切換與退役
+    ///
+    /// - Throws: 呼叫共用物件失敗時丟出錯誤
+    @Test
+    func primarySwitchJournal_匯入沒有完成_不記錄切換() async throws {
+        try await SharedLedgerTestSupport.withLedger { environment in
+            // Given
+            let journal = KotlinReference(environment.object.primarySwitchJournal())
+            let retirement = SharedMigration.LegacyStoreRetirement(
+                writeBackStoppedAtEpochMillis: 2_000,
+                legacyStoreRetiredAtEpochMillis: 2_000,
+                legacyDataThroughEpochMillis: 2_000
+            )
+
+            // When
+            let isRecorded = try await journal.object.recordSwitch(
+                switchedAtEpochMillis: 2_000,
+                checksum: nil,
+                retirement: retirement,
+                findings: []
+            )
+            let status = try #require(try await environment.object.migrationLedger().status())
+
+            // Then
+            #expect(!isRecorded)
+            #expect(status.primarySwitchedAtEpochMillis == nil)
+            #expect(status.retirement == nil)
         }
     }
 
@@ -506,34 +291,7 @@ struct SharedLedgerBridgeTests {
         }
     }
 
-    /// 驗證共用模組的公式可以計算 Swift 交出的訂單，讀不懂的金額以結果回報
-    ///
-    /// - Throws: 呼叫共用物件失敗時丟出錯誤
-    @Test
-    func formulaReconciliation_一筆訂單_回傳每一項結果() async throws {
-        try await SharedLedgerTestSupport.withLedger { environment in
-            // Given
-            let reconciliation = environment.object.formulaReconciliation()
-            let order = SharedData.RawOrder.fixture(id: "A1")
-
-            // When
-            let evaluated = reconciliation.evaluateOrder(order: order)
-            let failed = reconciliation.evaluateOrder(
-                order: .fixture(id: "A2", chargedAmount: "abc")
-            )
-
-            // Then
-            guard case .evaluated(let orderResult) = evaluated.sealedType(),
-                  case .failed(let failure) = failed.sealedType() else {
-                Issue.record("有一個操作的結果不是預期的種類")
-                return
-            }
-            let profit = orderResult.value.values.first { $0.name == "profit" }
-            #expect(profit?.value == "400")
-            #expect(failure.value.failure.field == "chargedAmount")
-        }
-    }
-
+    // spectra-scenario: swift-export-interop / A shared operation fails
     /// 驗證資料庫沒有開啟時以結果回報，不會丟出錯誤或終止
     ///
     /// - Throws: 呼叫共用物件或刪除目錄失敗時丟出錯誤
@@ -561,37 +319,30 @@ struct SharedLedgerBridgeTests {
 
 private extension SharedLedgerBridgeTests {
 
-    /// 把照片放進暫存目錄
+    /// 放進一筆訂單與它的照片
     ///
     /// - Parameters:
-    ///   - photo: 照片的內容
-    ///   - directory: 共用模組指定的暫存目錄
-    /// - Returns: 暫存檔的路徑
-    /// - Throws: 建立目錄或寫入檔案失敗時丟出錯誤
-    func stagePhoto(_ photo: Data, in directory: String) throws -> String {
-        let directoryURL = URL(filePath: directory)
-        try FileManager.default.createDirectory(
-            at: directoryURL,
-            withIntermediateDirectories: true
-        )
-        let fileURL = directoryURL.appending(path: UUID().uuidString)
-        try photo.write(to: fileURL)
-        return fileURL.path
-    }
-
-    /// 建立編號固定的進行中開團
-    ///
-    /// - Parameter name: 開團名稱
-    /// - Returns: 開團
-    func makeCampaign(name: String) -> SharedData.RawCampaign {
-        SharedData.RawCampaign(
-            id: "C1",
-            name: name,
-            openDateEpochMillis: 1_000,
-            closeDateEpochMillis: nil,
-            status: "ongoing",
-            settledDateEpochMillis: nil,
-            notes: ""
-        )
+    ///   - order: 共用模組的訂單，不含照片
+    ///   - photos: 依顯示順序的照片內容
+    ///   - environment: 資料庫已經開啟的共用物件
+    /// - Throws: 寫不出照片暫存檔，或內容沒有寫入時丟出錯誤
+    func putOrder(
+        _ order: SharedData.RawOrder,
+        photos: [Data],
+        in environment: KotlinReference<SharedEnvironment>
+    ) async throws {
+        let directoryURL = URL(filePath: environment.object.photoStagingDirectory())
+        let stagedPhotoPaths = try photos.map { photo in
+            let fileURL = directoryURL.appending(path: UUID().uuidString)
+            try photo.write(to: fileURL)
+            return fileURL.path
+        }
+        let orderInput = KotlinReference(order)
+        try await SharedContentTestWriter(environment: environment).write { writer in
+            try await writer.object.putOrder(
+                order: orderInput.object,
+                stagedPhotoPaths: stagedPhotoPaths
+            )
+        }
     }
 }

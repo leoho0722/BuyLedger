@@ -444,11 +444,3 @@ public fun makeLegacyImportSession(
     reset: LedgerReset,
     clock: Clock,
 ): LegacyImportSession = LegacyImportSession(handle, location, reset, clock)
-
-/**
- * 每一種紀錄的筆數，寫成 JSON；鍵只有固定的英文名稱，不需要跳脫
- *
- * @return 以紀錄種類名稱為鍵、筆數為值的 JSON 物件
- */
-private fun DatasetReport.entityCountsJson(): String =
-    entities.joinToString(",", prefix = "{", postfix = "}") { "\"${it.entity.storedValue}\":${it.recordCount}" }

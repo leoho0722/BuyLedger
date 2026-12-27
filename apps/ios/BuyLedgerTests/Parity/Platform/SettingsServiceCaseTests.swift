@@ -18,6 +18,7 @@ struct SettingsServiceCaseTests {
     // spectra-scenario: app-settings / A model equal to the provider default follows the default
     // spectra-scenario: app-settings / A model stored without a provider is not read back
     // spectra-scenario: app-settings / Values written under the existing keys are read after a rename
+    // spectra-scenario: app-settings / Values written under the existing keys are read after a rename / the stored keys that stay fixed
     // spectra-scenario: ai-order-summary / A model saved before providers existed is not sent to the new provider
     // spectra-scenario: ai-order-summary / Saving settings writes the provider with the model
     /// 驗證偏好儲存的原始值與設定快照之間的讀寫結果和案例表相同

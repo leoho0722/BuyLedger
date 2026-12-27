@@ -35,12 +35,10 @@ extension OrderEditConflictField {
     /// - Parameters:
     ///   - conflict: 共用模組的衝突欄位
     ///   - reader: 讀取以字串交出的數值
-    ///   - photoOrderID: 已存檔的照片所屬的訂單編號
     @MainActor
     init(
         _ conflict: SharedPresentation.orderedit.OrderConflictField,
-        reader: SharedFieldReader,
-        photoOrderID: String?
+        reader: SharedFieldReader
     ) {
         self.init(
             id: conflict.field.description,
@@ -48,14 +46,12 @@ extension OrderEditConflictField {
             current: OrderEditConflictValue(
                 conflict.current,
                 field: conflict.field,
-                reader: reader,
-                photoOrderID: photoOrderID
+                reader: reader
             ),
             entered: OrderEditConflictValue(
                 conflict.entered,
                 field: conflict.field,
-                reader: reader,
-                photoOrderID: photoOrderID
+                reader: reader
             )
         )
     }

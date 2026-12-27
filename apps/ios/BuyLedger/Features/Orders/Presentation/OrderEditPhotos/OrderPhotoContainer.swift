@@ -62,7 +62,7 @@ private extension OrderPhotoContainer {
 
 #Preview("載入失敗") {
     OrderPhotoContainer(
-        reference: OrderPhotoReference(savedPhotoHash: "sample", orderID: nil),
+        reference: OrderPhotoReference(savedPhotoHash: "sample"),
         loader: .fixed()
     ) { phase in
         Text(verbatim: String(describing: phase))

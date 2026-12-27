@@ -32,6 +32,22 @@ extension BLAccessibilityID {
         static let failedMessage = "appLock.failedMessage"
     }
 
+    /// 詢問要不要收集紀錄的同意頁
+    enum Onboarding {
+
+        /// 同意頁的根 accessibility identifier
+        static let root = "onboarding.root"
+
+        /// 開啟隱私權政策的連結
+        static let privacyPolicyLink = "onboarding.privacyPolicyLink"
+
+        /// 同意的按鈕
+        static let allowButton = "onboarding.allowButton"
+
+        /// 不同意的按鈕
+        static let declineButton = "onboarding.declineButton"
+    }
+
     /// 資料遷移不能讓主內容出現時的阻擋畫面
     enum LaunchBlock {
 
@@ -44,14 +60,20 @@ extension BLAccessibilityID {
         /// 以這台裝置上的資料繼續的按鈕
         static let continueButton = "launchBlock.continueButton"
 
+        /// 把共用資料庫移開保留的按鈕
+        static let moveAsideButton = "launchBlock.moveAsideButton"
+
+        /// SwiftData 退役之後，以空白帳本開始的按鈕
+        static let startEmptyButton = "launchBlock.startEmptyButton"
+
+        /// SwiftData 退役之後，再匯入一次舊資料的按鈕
+        static let importRetiredButton = "launchBlock.importRetiredButton"
+
         /// 用共用資料庫的資料還原的按鈕
         static let restoreButton = "launchBlock.restoreButton"
 
         /// 復原打不開的 SwiftData 並改用空白資料庫的按鈕
         static let recoverButton = "launchBlock.recoverButton"
-
-        /// 維持沒有訂單並繼續的按鈕
-        static let continueEmptyButton = "launchBlock.continueEmptyButton"
 
         /// 上一次選的動作沒有做完的提示文字
         static let failedMessage = "launchBlock.failedMessage"

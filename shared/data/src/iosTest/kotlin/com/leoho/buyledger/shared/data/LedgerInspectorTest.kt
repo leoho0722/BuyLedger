@@ -16,7 +16,6 @@ import com.leoho.buyledger.shared.data.records.LookupRecords
 import com.leoho.buyledger.shared.data.records.OrderRecords
 import kotlin.test.AfterTest
 import kotlin.test.Test
-import kotlin.test.assertContentEquals
 import kotlin.test.assertEquals
 import kotlin.test.assertIs
 import kotlin.test.assertNotNull
@@ -37,8 +36,8 @@ class LedgerInspectorTest {
     /** 測試用的共用資料庫連線 */
     private val handle = DatabaseHandle(fileDriverFactory(), Clock.System, Dispatchers.Default)
 
-    /** 被測試的帳本檢查器，使用 [ledger] 的位置 */
-    private val inspector = makeLedgerInspector(handle, makeOrderRepository(handle), ledger.location)
+    /** 被測試的帳本檢查器 */
+    private val inspector = makeLedgerInspector(handle)
 
     /** 資料庫沒有開啟或已經關閉時，[inspector] 的函式應回傳的失敗原因 */
     private val databaseUnavailable = LedgerFailure(
@@ -103,36 +102,6 @@ class LedgerInspectorTest {
         assertEquals(emptyList(), report.records)
         assertEquals(emptyList(), report.controlTotals)
         assertEquals(emptyList(), report.damagedPhotos)
-    }
-
-    /** 驗證快照依給定的編號回傳存在的訂單，依序回傳照片雜湊，並讀出各種主檔與開團的內容 */
-    @Test
-    fun takeSnapshot_各種紀錄_依快照的內容回傳() = runTest {
-        // Given
-        handle.create(ledger.location)
-        insertLookups()
-        val photoA = savePhoto("photo A")
-        val photoB = savePhoto("photo B")
-        save(makeOrder("A1").copy(photos = listOf(photoB, photoA)), makeOrder("A2"))
-
-        // When
-        val snapshot = takeSnapshot()
-
-        // Then
-        assertEquals(2, snapshot.orderCount)
-        assertEquals(listOf("A2", "A1"), snapshot.orders(listOf("A2", "missing", "A1")).map { it.id })
-        assertEquals(listOf(photoB.sha256, photoA.sha256), snapshot.photoHashes("A1"))
-        assertEquals(emptyList(), snapshot.photoHashes("missing"))
-        assertEquals(listOf("C1"), snapshot.campaigns.map { it.id })
-        assertEquals(listOf("event", "event"), snapshot.reminderLinks.map { it.eventIdentifier })
-        assertEquals(listOf("A"), snapshot.categories)
-        assertEquals(listOf("Done"), snapshot.reconciliationStatuses)
-        assertEquals(
-            listOf(RawPaymentMethod("Cash", isCardless = true, isBankTransfer = false)),
-            snapshot.paymentMethods,
-        )
-        assertEquals(listOf("Fee"), snapshot.feeItems.map { it.name })
-        assertEquals(listOf(RawOrderSource("Shop", emptyList(), emptyList())), snapshot.orderSources)
     }
 
     /** 驗證資料庫沒有開啟時，取得快照回傳資料庫無法使用的失敗 */
@@ -277,60 +246,6 @@ class LedgerInspectorTest {
         assertEquals(QuickCheckResult.PASSED, result)
     }
 
-    /** 驗證排除找不到的照片時，其餘照片依順序回傳；排除清單沒有列出它時回報照片毀損 */
-    @Test
-    fun fetchPhotos_略過找不到的照片_其餘依順序回傳() = runTest {
-        // Given
-        handle.create(ledger.location)
-        val photos = listOf("photo A", "photo B", "photo C").map(::savePhoto)
-        save(makeOrder("A1").copy(photos = photos))
-        SystemFileSystem.delete(Path(path(photos[1])))
-
-        // When
-        val failed = inspector.fetchPhotos("A1", excludedHashes = listOf(photos[0].sha256))
-        val loaded = inspector.fetchPhotos("A1", excludedHashes = listOf(photos[1].sha256))
-
-        // Then
-        val failure = assertIs<OrderPhotosReadResult.Failed>(failed).failure
-        assertEquals(LedgerFailureKind.PHOTO_CORRUPTION, failure.kind)
-        val expected = listOf(photos[0], photos[2]).map { it.sha256 to path(it) }
-        assertEquals(expected, assertIs<OrderPhotosReadResult.Loaded>(loaded).photos.map { it.sha256 to it.path })
-    }
-
-    /** 驗證交出內容相符的暫存檔時，照片檔會補回照片目錄 */
-    @Test
-    fun restorePhoto_交出原本的內容_補回照片檔() = runTest {
-        // Given
-        handle.create(ledger.location)
-        val photo = savePhoto("photo A")
-        save(makeOrder("A1").copy(photos = listOf(photo)))
-        SystemFileSystem.delete(Path(path(photo)))
-
-        // When
-        val result = inspector.restorePhoto(photo.sha256, stage("photo A"))
-
-        // Then
-        assertEquals(LedgerWriteResult.Completed, result)
-        assertContentEquals("photo A".encodeToByteArray(), readFile(path(photo)))
-    }
-
-    /** 驗證交出的暫存檔內容和雜湊不符時，回報內容不符，且不改動既有的照片檔 */
-    @Test
-    fun restorePhoto_交出別的內容_回傳內容不符且不動既有的檔案() = runTest {
-        // Given
-        handle.create(ledger.location)
-        val photo = savePhoto("photo A")
-        writeFile(path(photo), "damaged".encodeToByteArray())
-
-        // When
-        val result = inspector.restorePhoto(photo.sha256, stage("photo B"))
-
-        // Then
-        val failure = assertIs<LedgerWriteResult.Failed>(result).failure
-        assertEquals(LedgerFailureKind.PHOTO_CONTENT_MISMATCH, failure.kind)
-        assertContentEquals("damaged".encodeToByteArray(), readFile(path(photo)))
-    }
-
     // endregion
 
     /** 每一種主檔各一筆、一個開團與它的兩筆識別碼相同的提醒 */
@@ -384,13 +299,4 @@ class LedgerInspectorTest {
      * @return 照片檔的路徑
      */
     private fun path(photo: PhotoRef) = "${ledger.location.photosDirectory}/${photo.sha256}"
-
-    /**
-     * 把內容寫成暫存檔
-     *
-     * @param content 要寫入暫存檔的內容
-     * @return 暫存檔的路徑
-     */
-    private fun stage(content: String): String =
-        "${inspector.photoStagingDirectory}/restore".also { writeFile(it, content.encodeToByteArray()) }
 }

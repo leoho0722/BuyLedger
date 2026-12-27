@@ -34,6 +34,9 @@ enum BLUITestStubs {
         }
         """#
 
+    /// 自填的假金鑰，啟動時就存過或由測試輸入，不會送給 AI 供應商
+    static let stubOwnAPIKey = "ui-test-own-key"
+
     /// 以 TWD 為基準的固定測試匯率 (非真實匯率，僅供畫面對照)
     static let twdBasedRates: [CurrencyCode: Decimal] = [
         .twd: 1,

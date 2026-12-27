@@ -31,11 +31,8 @@ enum SharedStoreDamage: CaseIterable, Sendable {
     /// 結構版本比這個版本認得的新
     case schemaVersionRaised
 
-    /// 匯入完成的標記不見
+    /// 完成標記不見
     case completionMarkerRemoved
-
-    /// 訂單全部不見
-    case ordersRemoved
 }
 
 // MARK: - Computed Properties
@@ -59,9 +56,6 @@ extension SharedStoreDamage {
 
         case .completionMarkerRemoved:
             .importNotCompleted
-
-        case .ordersRemoved:
-            .ordersMissing
         }
     }
 }
@@ -82,9 +76,6 @@ extension SharedStoreDamage {
 
         case .freePageCountChanged, .completionMarkerRemoved:
             orderCount
-
-        case .ordersRemoved:
-            0
         }
     }
 
@@ -122,9 +113,6 @@ extension SharedStoreDamage {
 
         case .completionMarkerRemoved:
             try device.setSharedMeta("importCompletedAt", to: nil)
-
-        case .ordersRemoved:
-            try device.executeOnSharedDatabase("DELETE FROM LedgerOrder")
         }
     }
 }

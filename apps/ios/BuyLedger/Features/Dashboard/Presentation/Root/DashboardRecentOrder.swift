@@ -66,12 +66,12 @@ extension DashboardRecentOrder {
 
 extension DashboardRecentOrder {
 
-    /// 訂單列顯示的值，和訂單頁使用同一種列；沒有商品時以替代文字顯示
+    /// 訂單列顯示的值，和訂單頁使用同一種列；沒有商品時由訂單列顯示說明
     var rowContent: OrderRowContent {
         OrderRowContent(
             customerName: customerName,
             date: date,
-            itemSummary: itemSummary ?? LedgerOrder.emptyItemSummary,
+            itemSummary: itemSummary,
             categories: categories,
             trailing: .statusAndProfit(status: status, revenue: revenue, profit: profit)
         )

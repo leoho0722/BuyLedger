@@ -23,10 +23,10 @@ extension MigrationModeStyle {
         case .notImported:
             .neutral
 
-        case .importing, .comparing:
+        case .importing:
             .brand
 
-        case .imported, .sharedPrimary:
+        case .sharedPrimary:
             .success
 
         case .needsAttention:

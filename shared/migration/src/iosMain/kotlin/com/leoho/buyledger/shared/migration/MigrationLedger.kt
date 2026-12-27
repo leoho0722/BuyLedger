@@ -46,11 +46,18 @@ public class MigrationLedger internal constructor(
     }
 
     /**
+     * 開啟共用資料庫，還沒有時建立空的；新安裝與以空白帳本開始時使用
+     *
+     * @return 之後是否可以讀寫；檔案打不開、由較新的版本寫入或建立失敗時為 `false`
+     */
+    public suspend fun openOrCreate(): Boolean = handle.openOrCreate(location)
+
+    /**
      * 讀取目前的遷移狀態
      *
-     * 最近一次匯入的結果、連續失敗的次數，以及影子期、公式對照、落地與對齊的紀錄讀不懂時，只有那一項當作沒有
+     * 最近一次匯入的結果、匯入時的筆數、連續失敗的次數、退役與比對的時間讀不懂時，只有那一項當作沒有
      *
-     * @return 目前的遷移狀態；資料庫沒有開啟、讀取失敗，或匯入完成、切換、寫回的時間讀不懂時為 `null`
+     * @return 目前的遷移狀態；資料庫沒有開啟、讀取失敗，或完成標記、切換、改回的時間讀不懂時為 `null`
      */
     public suspend fun status(): MigrationLedgerStatus? {
         val values = state.values().valueOrNull() ?: return null
@@ -59,6 +66,8 @@ public class MigrationLedger internal constructor(
         return try {
             MigrationLedgerStatus(
                 importCompletedAtEpochMillis = values[MigrationMetaKey.IMPORT_COMPLETED_AT]?.toLong(),
+                legacyStoreAbsentAtEpochMillis = values[MigrationMetaKey.LEGACY_STORE_ABSENT]?.toLong(),
+                startedEmptyAtEpochMillis = values[MigrationMetaKey.STARTED_EMPTY_AT]?.toLong(),
                 importLastOutcome = ImportOutcome.entries
                     .firstOrNull { it.code == values[MigrationMetaKey.IMPORT_LAST_OUTCOME] },
                 // 移開資料庫時會沿用次數，讀不懂時當成 0，新的資料庫才不會也讀不出來
@@ -66,26 +75,34 @@ public class MigrationLedger internal constructor(
                     values[MigrationMetaKey.IMPORT_CONSECUTIVE_FAILURES]?.toIntOrNull() ?: 0,
                 primarySwitchedAtEpochMillis = values[MigrationMetaKey.PRIMARY_SWITCHED_AT]?.toLong(),
                 landedAtEpochMillis = values[MigrationMetaKey.LANDED_AT]?.toLong(),
+                retirement = values.retirement(),
+                lastMatchedAtEpochMillis = values.lastMatchedAt(),
                 recordCounts = counts,
+                importedRecordCounts = values[MigrationMetaKey.IMPORT_ENTITY_COUNTS]?.let(::parseEntityCounts),
                 issues = issues.map {
                     RecordedIssue(it.createdAt.toEpochMilliseconds(), it.code, it.entity, it.reference, it.detail)
                 },
-                shadow = values.shadowStatistics(),
                 isRebuildPending = values.isRebuildPending(),
-                formula = values.formulaCheckStatistics(),
-                landing = LandingProgress(
-                    attemptCount = values.counter(MigrationMetaKey.LANDING_ATTEMPT_COUNT),
-                    backupName = values[MigrationMetaKey.LANDING_BACKUP_NAME],
-                    stop = values[MigrationMetaKey.LANDING_STOP]?.let(::landingStop),
-                ),
-                lastAlignment = values.lastAlignment(),
-                alignmentBackupName = values[MigrationMetaKey.ALIGNMENT_BACKUP_NAME],
-                orderIdsMissingPhotos = values[MigrationMetaKey.ORDERS_MISSING_PHOTOS]?.let(::jsonStrings).orEmpty(),
+                unfinishedLanding = values.unfinishedLanding(),
             )
         } catch (_: NumberFormatException) {
             null
         }
     }
+
+    /**
+     * 記下這台裝置沒有平台資料庫，帳本從空白開始；已經記過時保留原本的時間
+     *
+     * @return 是否已寫入
+     */
+    public suspend fun markLegacyStoreAbsent(): Boolean = markFilled(MigrationMetaKey.LEGACY_STORE_ABSENT)
+
+    /**
+     * 記下使用者選擇以空白帳本開始；已經記過時保留原本的時間
+     *
+     * @return 是否已寫入
+     */
+    public suspend fun markStartedEmpty(): Boolean = markFilled(MigrationMetaKey.STARTED_EMPTY_AT)
 
     /**
      * 記錄問題，已經記錄過的略過
@@ -97,24 +114,27 @@ public class MigrationLedger internal constructor(
         state.addIssues(findings.toIssues(clock)).isSuccess
 
     /**
-     * 連續匯入失敗的次數歸零，使用者要求重新檢查時使用
-     *
-     * @return 是否已寫入
-     */
-    public suspend fun resetImportFailures(): Boolean =
-        state.update(mapOf(MigrationMetaKey.IMPORT_CONSECUTIVE_FAILURES to null)).isSuccess
-
-    /**
      * 清理沒有訂單使用的照片檔，App 每次啟動、開啟共用資料庫之後呼叫一次
      *
-     * 匯入還沒有完成時不清理：照片比訂單先放好，這時清理會刪掉下次匯入要沿用的檔案
+     * 帳本還沒有填入資料時不清理：匯入時照片比訂單先放好，這時清理會刪掉下次匯入要沿用的檔案
      *
-     * @return 是否執行了清理；匯入還沒有完成、讀不出狀態或清理失敗時為 `false`
+     * @return 是否執行了清理；帳本還沒有填入資料、讀不出狀態或清理失敗時為 `false`
      */
     public suspend fun cleanUpPhotos(): Boolean {
-        if (state.value(MigrationMetaKey.IMPORT_COMPLETED_AT).valueOrNull() == null) return false
+        val values = state.values().valueOrNull() ?: return false
+        if (completionMarkerKeys.none(values::containsKey)) return false
         return handle.cleanUpPhotos().isSuccess
     }
+
+    /**
+     * 記下帳本已填入資料的時間；已經有值時不改動
+     *
+     * @param marker 完成標記的鍵
+     * @return 是否已寫入
+     */
+    private suspend fun markFilled(marker: MigrationMetaKey): Boolean = state.edit {
+        if (value(marker) == null) set(marker, clock.now().toEpochMilliseconds().toString())
+    }.isSuccess
 }
 
 /**
@@ -130,6 +150,13 @@ public fun makeMigrationLedger(
     location: LedgerStorageLocation,
     clock: Clock,
 ): MigrationLedger = MigrationLedger(handle, location, clock)
+
+/** 代表帳本已填入資料的鍵，有其中一個就算完成；都沒有的資料庫不能當成使用者的帳本 */
+internal val completionMarkerKeys = listOf(
+    MigrationMetaKey.IMPORT_COMPLETED_AT,
+    MigrationMetaKey.LEGACY_STORE_ABSENT,
+    MigrationMetaKey.STARTED_EMPTY_AT,
+)
 
 /** 開啟共用資料庫的結果 */
 public sealed interface OpenLedgerResult {
@@ -159,103 +186,44 @@ public sealed interface OpenLedgerResult {
  * 共用資料庫裡的遷移狀態；時間都是 epoch 毫秒
  *
  * @property importCompletedAtEpochMillis 匯入完成的時間；沒有完成時為 `null`
+ * @property legacyStoreAbsentAtEpochMillis 新安裝確認沒有平台資料庫的時間；沒有記過時為 `null`
+ * @property startedEmptyAtEpochMillis 使用者選擇以空白帳本開始的時間；沒有選過時為 `null`
  * @property importLastOutcome 最近一次完成或算作失敗的匯入結果；沒有這樣的結果或讀不懂時為 `null`
  * @property importConsecutiveFailures 連續匯入失敗的次數
  * @property primarySwitchedAtEpochMillis 改以共用資料庫為主要來源的時間；沒有紀錄時為 `null`
- * @property landedAtEpochMillis 資料寫回平台資料庫的時間，沒有紀錄時為 `null`；晚於切換的時間時，
+ * @property landedAtEpochMillis 改回以平台資料庫為主的時間，沒有紀錄時為 `null`；晚於切換的時間時，
  *     共用資料庫不再是主要來源
- * @property recordCounts 帳本每一種紀錄的筆數
+ * @property retirement 平台資料庫退役的紀錄；沒有，或有任何一個時間讀不懂時為 `null`
+ * @property lastMatchedAtEpochMillis 最近一次確定兩邊相同的時間；從來沒有相同過時為 `null`
+ * @property recordCounts 帳本目前每一種紀錄的筆數
+ * @property importedRecordCounts 匯入完成時每一種紀錄的筆數，當時兩邊相同；沒有匯入完成過或讀不懂時為 `null`
  * @property issues 記錄過的問題，依記錄的順序
- * @property shadow 影子期的統計
  * @property isRebuildPending 帳本和平台資料庫不一致，要清空後重新匯入
- * @property formula 公式對照的統計
- * @property landing 進行中的落地；沒有時次數為 0
- * @property lastAlignment 最近一次完成的對齊；沒有或讀不懂時為 `null`
- * @property alignmentBackupName 切換後還沒完成的對齊使用的冷備份目錄名；沒有時為 `null`
- * @property orderIdsMissingPhotos 兩邊都沒有照片檔的訂單編號；沒有或讀不懂時是空清單
+ * @property unfinishedLanding 之前的版本沒有完成的寫回；沒有時為 `null`
  */
 public data class MigrationLedgerStatus(
     val importCompletedAtEpochMillis: Long?,
+    val legacyStoreAbsentAtEpochMillis: Long?,
+    val startedEmptyAtEpochMillis: Long?,
     val importLastOutcome: ImportOutcome?,
     val importConsecutiveFailures: Int,
     val primarySwitchedAtEpochMillis: Long?,
     val landedAtEpochMillis: Long?,
+    val retirement: LegacyStoreRetirement?,
+    val lastMatchedAtEpochMillis: Long?,
     val recordCounts: LedgerRecordCounts,
+    val importedRecordCounts: LedgerRecordCounts?,
     val issues: List<RecordedIssue>,
-    val shadow: ShadowStatistics,
     val isRebuildPending: Boolean,
-    val formula: FormulaCheckStatistics,
-    val landing: LandingProgress,
-    val lastAlignment: AlignmentSummary?,
-    val alignmentBackupName: String?,
-    val orderIdsMissingPhotos: List<String>,
+    val unfinishedLanding: UnfinishedLanding?,
 )
 
 /**
- * 影子期的統計；沒有值或讀不懂時，次數是 0，時間與比對結果是 `null`
+ * 之前的版本把資料寫回平台資料庫，還沒完成就停下；平台資料庫可能已經改寫了一部分
  *
- * @property startedAtEpochMillis 第一次開始重做寫入的時間
- * @property writeCount 重做寫入的次數
- * @property checkCount 比對的次數
- * @property mismatchCount 比對結果不符的次數
- * @property queueLostCount 有寫入沒有重做到的次數
- * @property lastCheckAtEpochMillis 最近一次比對的時間
- * @property lastCheckOutcome 最近一次比對的結果
+ * @property backupName 寫回之前的冷備份目錄名；沒有紀錄時為 `null`
  */
-public data class ShadowStatistics(
-    val startedAtEpochMillis: Long?,
-    val writeCount: Int,
-    val checkCount: Int,
-    val mismatchCount: Int,
-    val queueLostCount: Int,
-    val lastCheckAtEpochMillis: Long?,
-    val lastCheckOutcome: ComparisonOutcome?,
-)
-
-/**
- * 公式對照的統計；沒有值或讀不懂時，次數是 0，時間是 `null`
- *
- * @property checkCount 對照的次數
- * @property mismatchCount 有任何不同的次數
- * @property lastCheckAtEpochMillis 最近一次對照的時間
- */
-public data class FormulaCheckStatistics(
-    val checkCount: Int,
-    val mismatchCount: Int,
-    val lastCheckAtEpochMillis: Long?,
-)
-
-/**
- * 進行中的落地
- *
- * @property attemptCount 已經試過的次數
- * @property backupName 冷備份的目錄名；沒有紀錄時為 `null`
- * @property stop 上一次停下的原因；執行到一半就終止、沒有試過或讀不懂時為 `null`
- */
-public data class LandingProgress(
-    val attemptCount: Int,
-    val backupName: String?,
-    val stop: LandingStop?,
-)
-
-/**
- * 最近一次完成的對齊
- *
- * @property count 完成對齊的次數
- * @property completedAtEpochMillis 完成的時間
- * @property insertedCount 新增的筆數
- * @property updatedCount 改寫的筆數
- * @property removedCount 刪除的筆數
- * @property backupName 對齊之前的冷備份目錄名
- */
-public data class AlignmentSummary(
-    val count: Int,
-    val completedAtEpochMillis: Long,
-    val insertedCount: Int,
-    val updatedCount: Int,
-    val removedCount: Int,
-    val backupName: String,
-)
+public data class UnfinishedLanding(val backupName: String?)
 
 /**
  * 記錄在共用資料庫的一個問題；內容欄位的填寫規則見 [MigrationFinding]
@@ -275,14 +243,6 @@ public data class RecordedIssue(
 )
 
 /**
- * 讀出 [key] 保存的次數
- *
- * @param key 保存次數的鍵
- * @return 保存的次數；沒有值或讀不懂時為 0
- */
-private fun Map<MigrationMetaKey, String>.counter(key: MigrationMetaKey): Int = this[key]?.toIntOrNull() ?: 0
-
-/**
  * 讀出 [key] 保存的時間
  *
  * @param key 保存時間的鍵
@@ -291,20 +251,43 @@ private fun Map<MigrationMetaKey, String>.counter(key: MigrationMetaKey): Int = 
 private fun Map<MigrationMetaKey, String>.epochMillis(key: MigrationMetaKey): Long? = this[key]?.toLongOrNull()
 
 /**
- * 從遷移狀態取出影子期的統計
+ * 從遷移狀態取出平台資料庫退役的紀錄
  *
- * @return 影子期的統計；沒有值或讀不懂時，次數是 0，時間與比對結果是 `null`
+ * @return 退役的紀錄；三個時間有任何一個沒有或讀不懂時為 `null`，由平台依狀態檔整組補寫
  */
-private fun Map<MigrationMetaKey, String>.shadowStatistics() = ShadowStatistics(
-    startedAtEpochMillis = epochMillis(MigrationMetaKey.SHADOW_STARTED_AT),
-    writeCount = counter(MigrationMetaKey.SHADOW_WRITE_COUNT),
-    checkCount = counter(MigrationMetaKey.SHADOW_CHECK_COUNT),
-    mismatchCount = counter(MigrationMetaKey.SHADOW_MISMATCH_COUNT),
-    queueLostCount = counter(MigrationMetaKey.SHADOW_QUEUE_LOST_COUNT),
-    lastCheckAtEpochMillis = epochMillis(MigrationMetaKey.SHADOW_LAST_CHECK_AT),
-    lastCheckOutcome = ComparisonOutcome.entries
-        .firstOrNull { it.code == this[MigrationMetaKey.SHADOW_LAST_CHECK_RESULT] },
+private fun Map<MigrationMetaKey, String>.retirement(): LegacyStoreRetirement? = LegacyStoreRetirement(
+    writeBackStoppedAtEpochMillis = epochMillis(MigrationMetaKey.WRITE_BACK_STOPPED_AT) ?: return null,
+    legacyStoreRetiredAtEpochMillis = epochMillis(MigrationMetaKey.LEGACY_STORE_RETIRED_AT) ?: return null,
+    legacyDataThroughEpochMillis = epochMillis(MigrationMetaKey.LEGACY_DATA_THROUGH) ?: return null,
 )
+
+/**
+ * 最近一次確定兩個資料庫內容相同的時間
+ *
+ * 匯入、對齊與切換都在確認兩邊相同之後才記下時間。沒有 checksum 的切換是補寫或由使用者選擇，沒有比對過，不採用
+ *
+ * @return 各項時間中最晚的一個 (epoch 毫秒)；都沒有時為 `null`
+ */
+private fun Map<MigrationMetaKey, String>.lastMatchedAt(): Long? {
+    val hasMatched = this[MigrationMetaKey.SHADOW_LAST_CHECK_RESULT] == ComparisonOutcome.MATCHED.code
+    val isSwitchCompared = MigrationMetaKey.PRIMARY_SWITCH_CHECKSUM in this
+    return listOfNotNull(
+        epochMillis(MigrationMetaKey.IMPORT_COMPLETED_AT),
+        epochMillis(MigrationMetaKey.ALIGNMENT_LAST_AT),
+        epochMillis(MigrationMetaKey.SHADOW_LAST_CHECK_AT).takeIf { hasMatched },
+        epochMillis(MigrationMetaKey.PRIMARY_SWITCHED_AT).takeIf { isSwitchCompared },
+    ).maxOrNull()
+}
+
+/**
+ * 從遷移狀態取出之前的版本沒有完成的寫回
+ *
+ * @return 沒有完成的寫回；次數、備份名稱與停下的原因都不存在時為 `null`
+ */
+private fun Map<MigrationMetaKey, String>.unfinishedLanding(): UnfinishedLanding? {
+    if (unfinishedLandingKeys.none(::containsKey)) return null
+    return UnfinishedLanding(this[MigrationMetaKey.LANDING_BACKUP_NAME])
+}
 
 /**
  * 判斷帳本是否標記為待重建
@@ -316,28 +299,6 @@ private fun Map<MigrationMetaKey, String>.shadowStatistics() = ShadowStatistics(
 private fun Map<MigrationMetaKey, String>.isRebuildPending(): Boolean {
     val markedImport = this[MigrationMetaKey.SHADOW_REBUILD_PENDING] ?: return false
     return markedImport == this[MigrationMetaKey.IMPORT_COMPLETED_AT].orEmpty()
-}
-
-/**
- * 從遷移狀態取出公式對照的統計
- *
- * @return 公式對照的統計；沒有值或讀不懂時，次數是 0，時間是 `null`
- */
-private fun Map<MigrationMetaKey, String>.formulaCheckStatistics() = FormulaCheckStatistics(
-    checkCount = counter(MigrationMetaKey.FORMULA_CHECK_COUNT),
-    mismatchCount = counter(MigrationMetaKey.FORMULA_MISMATCH_COUNT),
-    lastCheckAtEpochMillis = epochMillis(MigrationMetaKey.FORMULA_LAST_CHECK_AT),
-)
-
-/**
- * 從遷移狀態取出最近一次完成的對齊
- *
- * @return 對齊的紀錄；沒有完成時間或結果，或其中一項讀不懂時為 `null`
- */
-private fun Map<MigrationMetaKey, String>.lastAlignment(): AlignmentSummary? {
-    val completedAt = epochMillis(MigrationMetaKey.ALIGNMENT_LAST_AT) ?: return null
-    val result = this[MigrationMetaKey.ALIGNMENT_LAST_RESULT] ?: return null
-    return alignmentSummary(result, counter(MigrationMetaKey.ALIGNMENT_COUNT), completedAt)
 }
 
 /**

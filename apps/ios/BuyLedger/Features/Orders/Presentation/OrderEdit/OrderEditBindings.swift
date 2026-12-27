@@ -20,6 +20,9 @@ struct OrderEditBindings {
 
     /// 畫面目前顯示的內容；宿主已經沒有內容而畫面還沒移除時沿用它
     let editor: OrderEditEditor
+
+    /// 畫面目前顯示的新增內容；新增已經結束而頁面還在返回時沿用它
+    var addOption: OrderEditAddOption?
 }
 
 // MARK: - Computed Properties
@@ -84,6 +87,51 @@ extension OrderEditBindings {
             { [editor] in ($0.editor ?? editor).form.notes },
             send: { SharedPresentation.orderedit.OrderEditIntent.NotesChanged(notes: $0) }
         )
+    }
+
+    /// 新增中選項名稱的綁定
+    var addOptionName: Binding<String> {
+        host.binding(
+            { [addOption] in ($0.addOption ?? addOption)?.name ?? "" },
+            send: { SharedPresentation.orderedit.OrderEditIntent.AddOptionNameChanged(name: $0) }
+        )
+    }
+
+    /// 新增中付款方式無卡標記的綁定
+    var addOptionIsCardless: Binding<Bool> {
+        host.binding(
+            { [addOption] in ($0.addOption ?? addOption)?.isCardless ?? false },
+            send: {
+                SharedPresentation.orderedit.OrderEditIntent.AddOptionCardlessChanged(
+                    isCardless: $0
+                )
+            }
+        )
+    }
+
+    /// 新增中付款方式銀行匯款標記的綁定
+    var addOptionIsBankTransfer: Binding<Bool> {
+        host.binding(
+            { [addOption] in ($0.addOption ?? addOption)?.isBankTransfer ?? false },
+            send: {
+                SharedPresentation.orderedit.OrderEditIntent.AddOptionBankTransferChanged(
+                    isBankTransfer: $0
+                )
+            }
+        )
+    }
+
+    /// 新增選項名稱欄是否持有焦點的綁定，給只收 `Bool` 的付款方式表單使用
+    var isAddOptionNameFocused: Binding<Bool> {
+        Binding {
+            host.focusedField == .newOptionName
+        } set: { isFocused in
+            if isFocused {
+                host.focusedField = .newOptionName
+            } else if host.focusedField == .newOptionName {
+                host.focusedField = nil
+            }
+        }
     }
 }
 

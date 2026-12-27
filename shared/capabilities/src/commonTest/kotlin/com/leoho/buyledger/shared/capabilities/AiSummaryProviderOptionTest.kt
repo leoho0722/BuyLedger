@@ -17,6 +17,16 @@ class AiSummaryProviderOptionTest {
         assertEquals(ids.distinct(), ids)
     }
 
+    /** 驗證帳號名稱和已經發佈的相同，改掉就找不到使用者存過的金鑰 */
+    @Test
+    fun credentialAccount_每個供應商_和發佈的名稱相同() {
+        // When
+        val accounts = AiSummaryProviderOption.all.map { it.credentialAccount }
+
+        // Then
+        assertEquals(listOf("anthropic"), accounts)
+    }
+
     /** 驗證依代碼找到供應商，認不得的代碼沒有結果 */
     @Test
     fun find_認得與認不得的代碼_依目錄回傳() {

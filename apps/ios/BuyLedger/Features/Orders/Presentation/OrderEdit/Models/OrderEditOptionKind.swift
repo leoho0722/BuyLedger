@@ -69,6 +69,74 @@ extension OrderEditOptionKind {
         }
     }
 
+    /// 選擇器上新增按鈕的文字
+    var pickerButtonTitle: LocalizedStringResource {
+        switch self {
+        case .orderSource:
+            "orders.edit.label.addSource"
+
+        case .category:
+            "orders.edit.label.addCategory"
+
+        case .paymentMethod:
+            "orders.edit.label.addPaymentMethod"
+
+        case .reconciliationStatus:
+            "orders.edit.label.addStatus"
+        }
+    }
+
+    /// 新增選項頁的導覽標題
+    var title: LocalizedStringResource {
+        switch self {
+        case .orderSource:
+            "orders.edit.label.addOrderSource"
+
+        case .category:
+            "orders.edit.label.addItemCategory"
+
+        case .paymentMethod:
+            "orders.edit.label.addPaymentMethod"
+
+        case .reconciliationStatus:
+            "orders.edit.label.addStatus"
+        }
+    }
+
+    /// 新增選項頁上說明要輸入什麼的文字
+    var message: LocalizedStringResource {
+        switch self {
+        case .orderSource:
+            "orders.edit.message.enterNewOrder"
+
+        case .category:
+            "orders.edit.message.enterNewProduct"
+
+        case .paymentMethod:
+            "orders.edit.message.enterNewPayment"
+
+        case .reconciliationStatus:
+            "orders.edit.message.enterNewReconciliation"
+        }
+    }
+
+    /// 名稱欄的提示文字
+    var namePlaceholder: LocalizedStringResource {
+        switch self {
+        case .orderSource:
+            "orders.edit.label.sourceName"
+
+        case .category:
+            "orders.edit.label.categoryName"
+
+        case .paymentMethod:
+            "orders.detail.label.paymentMethodName"
+
+        case .reconciliationStatus:
+            "orders.edit.label.reconciliationStatusName"
+        }
+    }
+
     /// 新增失敗時顯示給使用者的說明
     var additionFailureMessage: LocalizedStringResource {
         switch self {

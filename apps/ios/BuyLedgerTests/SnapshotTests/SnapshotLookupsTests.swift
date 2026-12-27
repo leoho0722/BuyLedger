@@ -36,8 +36,7 @@ struct SnapshotLookupsTests {
         // Then
         assertSnapshot(
             of: view,
-            as: .image(drawHierarchyInKeyWindow: true),
-            testName: "lookupManagementCategoryBaseline()"
+            as: .image(drawHierarchyInKeyWindow: true)
         )
     }
 
@@ -57,8 +56,7 @@ struct SnapshotLookupsTests {
         // Then
         assertSnapshot(
             of: view,
-            as: .image(drawHierarchyInKeyWindow: true),
-            testName: "lookupManagementEmptyBaseline()"
+            as: .image(drawHierarchyInKeyWindow: true)
         )
     }
 
@@ -79,8 +77,7 @@ struct SnapshotLookupsTests {
         // Then
         assertSnapshot(
             of: view,
-            as: .image(drawHierarchyInKeyWindow: true),
-            testName: "feeItemManagementEmptyBaseline()"
+            as: .image(drawHierarchyInKeyWindow: true)
         )
     }
 
@@ -103,8 +100,7 @@ struct SnapshotLookupsTests {
         // Then
         assertSnapshot(
             of: view,
-            as: .image(drawHierarchyInKeyWindow: true),
-            testName: "lookupManagementLoadingBaseline()"
+            as: .image(drawHierarchyInKeyWindow: true)
         )
     }
 
@@ -130,8 +126,7 @@ struct SnapshotLookupsTests {
         // Then
         assertSnapshot(
             of: view,
-            as: .image(drawHierarchyInKeyWindow: true),
-            testName: "lookupManagementLoadFailureBaseline()"
+            as: .image(drawHierarchyInKeyWindow: true)
         )
     }
 
@@ -155,8 +150,7 @@ struct SnapshotLookupsTests {
         // Then
         assertSnapshot(
             of: view,
-            as: .image(drawHierarchyInKeyWindow: true),
-            testName: "lookupNameEditorSheetRenameBaseline()"
+            as: .image(drawHierarchyInKeyWindow: true)
         )
     }
 

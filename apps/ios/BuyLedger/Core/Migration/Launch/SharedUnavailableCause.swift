@@ -5,7 +5,7 @@
 //  Created by Leo Ho on 2026/12/24.
 //
 
-/// 共用資料庫是主要來源，這個版本卻不能使用它的原因
+/// 要使用共用資料庫，這個版本卻不能使用它的原因
 enum SharedUnavailableCause: CaseIterable, Codable, Hashable, Sendable {
 
     /// 找不到檔案
@@ -20,12 +20,12 @@ enum SharedUnavailableCause: CaseIterable, Codable, Hashable, Sendable {
     /// 檔案的內容毀損
     case damaged
 
-    /// 沒有匯入完成的標記，還沒填入完整的資料
+    /// 三種完成標記都沒有，不是完整的帳本
     case importNotCompleted
-
-    /// 沒有訂單，SwiftData 卻有
-    case ordersMissing
 
     /// 連續幾次開啟或移開時 App 都被終止，這次沒有開啟
     case repeatedInterruptions
+
+    /// 還沒有共用資料庫，也建立不起來
+    case notCreated
 }

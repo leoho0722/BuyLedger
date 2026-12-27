@@ -20,10 +20,10 @@ struct OrderPhotoReferenceTests {
         let hash = Data("照片".utf8).sha256
 
         // When
-        let reference = OrderPhotoReference(savedPhotoHash: hash, orderID: "A0001")
+        let reference = OrderPhotoReference(savedPhotoHash: hash)
 
         // Then
-        #expect(reference == OrderPhotoReference(path: hash, sha256: hash, orderID: "A0001"))
+        #expect(reference == OrderPhotoReference(path: hash, sha256: hash))
     }
 
     /// 驗證暫存照片從檔名取得雜湊，沒有所屬的訂單
@@ -37,7 +37,7 @@ struct OrderPhotoReferenceTests {
         let reference = OrderPhotoReference(stagedPhotoPath: stagedPath)
 
         // Then
-        #expect(reference == OrderPhotoReference(path: stagedPath, sha256: hash, orderID: nil))
+        #expect(reference == OrderPhotoReference(path: stagedPath, sha256: hash))
     }
 
     /// 驗證檔名格式不符時雜湊為空字串，載入時才會當成毀損，不會顯示沒有核對過的內容
@@ -50,6 +50,6 @@ struct OrderPhotoReferenceTests {
         let reference = OrderPhotoReference(stagedPhotoPath: stagedPath)
 
         // Then
-        #expect(reference == OrderPhotoReference(path: stagedPath, sha256: "", orderID: nil))
+        #expect(reference == OrderPhotoReference(path: stagedPath, sha256: ""))
     }
 }

@@ -28,6 +28,7 @@ struct MigrationStatisticRow: View {
             Text(title)
         }
         .accessibilityElement(children: .combine)
+        .accessibilityLabel(Text(title))
         .accessibilityValue(Text(verbatim: value))
     }
 }
@@ -36,6 +37,6 @@ struct MigrationStatisticRow: View {
 
 #Preview {
     List {
-        MigrationStatisticRow(title: "settings.migration.label.writeCount", value: "128")
+        MigrationStatisticRow(title: "settings.migration.label.completionTime", value: "—")
     }
 }

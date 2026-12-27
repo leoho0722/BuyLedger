@@ -340,7 +340,7 @@ internal class CampaignListReducer(
      *
      * @param state 目前的狀態
      * @param intent 刪除的結果
-     * @return 通知父層，事件沒有移除時告知使用者
+     * @return 這次有移除開團時通知父層，事件沒有移除時告知使用者
      */
     private fun removalFinished(state: CampaignListState, intent: CampaignRemovalFinished): ListNext {
         val id = intent.campaignId
@@ -354,7 +354,7 @@ internal class CampaignListReducer(
                 notice = notice,
                 inputs = state.inputs.copy(deletingIds = state.inputs.deletingIds - id),
             ),
-            outputs = listOf(CampaignListOutput.CampaignDeleted(intent.name)),
+            outputs = listOfNotNull(intent.name?.let(CampaignListOutput::CampaignDeleted)),
         )
     }
 
@@ -430,7 +430,7 @@ internal class CampaignListReducer(
                 is CampaignDeletion.Failed -> CommitResult.Failed(failed, deletion.code)
                 is CampaignDeletion.Removed -> {
                     val finished =
-                        CampaignRemovalFinished(candidate.campaignId, candidate.name, deletion.isEventRemoved)
+                        CampaignRemovalFinished(candidate.campaignId, deletion.name, deletion.isEventRemoved)
                     if (deletion.isEventRemoved) {
                         CommitResult.Completed(finished)
                     } else {

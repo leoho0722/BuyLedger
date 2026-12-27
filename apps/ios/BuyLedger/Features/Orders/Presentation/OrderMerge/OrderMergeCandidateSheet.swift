@@ -180,10 +180,7 @@ private extension OrderMergeCandidateSheet {
                 }
             ) { photo in
                 OrderPhotoView(
-                    reference: OrderPhotoReference(
-                        savedPhotoHash: photo.sha256,
-                        orderID: photo.orderID
-                    ),
+                    reference: OrderPhotoReference(savedPhotoHash: photo.sha256),
                     loader: photoLoader
                 )
             }

@@ -16,6 +16,8 @@ import Testing
 /// `CurrencyMetadataService` 的單元測試，涵蓋快取寫入失敗
 struct CurrencyMetadataServiceSaveFailureTests {
 
+    // spectra-scenario: persistence-error-contract / A combined service exposes its complete error union / Distinguishing API and cache failures
+    // spectra-scenario: persistence-error-contract / A combined service exposes its complete error union
     // spectra-scenario: persistence-error-contract / A cache failure is not classified as an API failure
     // spectra-scenario: persistence-error-contract / A cache failure is not classified as an API failure / Cache save failure
     // spectra-scenario: persistence-error-contract / A combined service exposes its complete error union

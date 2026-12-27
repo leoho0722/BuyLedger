@@ -47,19 +47,17 @@ extension OrderEditViewState {
     /// - Parameters:
     ///   - state: 共用模組的表單狀態
     ///   - reader: 讀取以字串交出的數值
-    ///   - photoOrderID: 已存檔的照片所屬的訂單編號，讀不到照片時用它要求補回
     @MainActor
     init(
         _ state: SharedPresentation.orderedit.OrderEditState,
-        reader: SharedFieldReader,
-        photoOrderID: String? = nil
+        reader: SharedFieldReader
     ) {
         let content = state.content
         self.init(
-            phase: Phase(content.phase, reader: reader, photoOrderID: photoOrderID),
+            phase: Phase(content.phase, reader: reader),
             isNewOrder: content.isNewOrder,
             editor: content.editor.map {
-                OrderEditEditor($0, reader: reader, photoOrderID: photoOrderID)
+                OrderEditEditor($0, reader: reader)
             },
             presentedPicker: content.presentedPicker.map { OrderEditPicker($0) },
             addOption: content.addOption.map { OrderEditAddOption($0) },
@@ -154,6 +152,9 @@ extension OrderEditViewState {
 
         /// 備註
         case notes
+
+        /// 新增選項頁的名稱
+        case newOptionName
     }
 }
 
@@ -164,12 +165,10 @@ private extension OrderEditViewState.Phase {
     /// - Parameters:
     ///   - phase: 共用模組的階段
     ///   - reader: 讀取以字串交出的數值
-    ///   - photoOrderID: 已存檔的照片所屬的訂單編號
     @MainActor
     init(
         _ phase: any SharedPresentation.orderedit.OrderEditPhase,
-        reader: SharedFieldReader,
-        photoOrderID: String?
+        reader: SharedFieldReader
     ) {
         switch phase.sealedType() {
         case .loading:
@@ -196,7 +195,7 @@ private extension OrderEditViewState.Phase {
         case .conflict(let conflict):
             self = .conflict(
                 fields: conflict.value.fields.map {
-                    OrderEditConflictField($0, reader: reader, photoOrderID: photoOrderID)
+                    OrderEditConflictField($0, reader: reader)
                 }
             )
 
@@ -228,6 +227,11 @@ extension OrderEditViewState {
         editor?.flags.isDismissalBlocked ?? false
     }
 
+    /// 是否不可以按下關閉；儲存中，或離開新增選項頁之後還在寫入時不可以
+    var isCloseDisabled: Bool {
+        isSaving || editor?.flags.isAddingInBackground == true
+    }
+
     /// 是否可以按下儲存；有讀不懂的數值時不可以
     var canSave: Bool {
         guard phase == .editing, let editor else {
@@ -246,15 +250,12 @@ extension OrderEditViewState {
 
     /// 選項沒有新增成功時顯示給使用者的說明；沒有失敗時為 `nil`
     var addOptionFailureMessage: LocalizedStringResource? {
-        guard let addOption, addOption.hasFailed else {
-            return nil
-        }
-        return addOption.kind.additionFailureMessage
+        addOption?.failureMessage
     }
 
-    /// 這個畫面自己是否正在顯示對話框；推入的選擇器與照片不算
+    /// 這個畫面自己是否正在顯示對話框；推入的選擇器、新增選項頁與照片不算
     var isPresentingModal: Bool {
-        isDiscardConfirmationPresented || problem != nil || addOptionFailureMessage != nil
+        isDiscardConfirmationPresented || problem != nil
     }
 }
 
@@ -294,7 +295,7 @@ extension OrderEditViewState.FocusedField {
                 .itemUnitPrice:
             true
 
-        case .customerName, .itemName, .notes:
+        case .customerName, .itemName, .notes, .newOptionName:
             false
         }
     }
@@ -315,27 +316,65 @@ extension OrderEditViewState {
         return phaseBeforeClosing
     }
 
-    /// 表單上目前推入的目的地
+    /// 表單上目前推入的畫面，由下而上排列
     ///
-    /// - Parameter localRoute: 只有畫面知道的目的地：照片檢視器，或新增付款方式之後要留著的選擇器
-    /// - Returns: 要顯示的目的地；沒有推入任何畫面時為 `nil`
-    func visibleRoute(localRoute: OrderEditRoute?) -> OrderEditRoute? {
+    /// - Parameter localRoute: 只有畫面知道的目的地：照片檢視器
+    /// - Returns: 導覽路徑；沒有推入任何畫面時為空陣列
+    func visiblePath(localRoute: OrderEditRoute?) -> [OrderEditRoute] {
         guard phase == .editing else {
-            return nil
+            return []
         }
-        return presentedPicker.map { .picker($0) } ?? localRoute
+        var path: [OrderEditRoute] = []
+        if let presentedPicker {
+            path.append(.picker(presentedPicker))
+        }
+        if let addOption {
+            path.append(.addOption(addOption.kind))
+        }
+        guard path.isEmpty, let localRoute else {
+            return path
+        }
+        return [localRoute]
+    }
+
+    /// 使用者按返回之後要送出的意圖，離開幾層就送出幾個
+    ///
+    /// - Parameter path: 返回後的導覽路徑
+    /// - Returns: 依序送給共用 Store 的意圖；沒有離開選擇器或新增選項頁時為空陣列
+    func leaveIntents(
+        to path: [OrderEditRoute]
+    ) -> [any SharedPresentation.orderedit.OrderEditIntent] {
+        var intents: [any SharedPresentation.orderedit.OrderEditIntent] = []
+        if let addOption, !path.contains(.addOption(addOption.kind)) {
+            intents.append(SharedPresentation.orderedit.OrderEditIntent.AddOptionLeft.shared)
+        }
+        if presentedPicker != nil, path.isEmpty {
+            intents.append(SharedPresentation.orderedit.OrderEditIntent.PickerDismissed.shared)
+        }
+        return intents
     }
 
     /// 內容改變後應該聚焦的輸入欄
     ///
-    /// 新訂單第一次可以編輯時聚焦客戶名稱；開啟選擇器、離開編輯或輸入欄移除後清除焦點
+    /// 新訂單第一次可以編輯時聚焦客戶名稱，新增選項頁出現時聚焦名稱欄；
+    /// 開啟選擇器、離開編輯或輸入欄移除後清除焦點
     ///
     /// - Parameters:
     ///   - previous: 改變前的值
     ///   - current: 目前聚焦的輸入欄
     /// - Returns: 應該聚焦的輸入欄；不該聚焦任何欄位時為 `nil`
     func resolvedFocus(from previous: Self, current: FocusedField?) -> FocusedField? {
-        guard phase == .editing, presentedPicker == nil, let editor else {
+        guard phase == .editing else {
+            return nil
+        }
+        // 新增選項頁蓋在選擇器上；只在剛出現時聚焦，使用者收起鍵盤後不再搶回
+        if addOption != nil {
+            guard previous.addOption != nil else {
+                return .newOptionName
+            }
+            return current == .newOptionName ? current : nil
+        }
+        guard presentedPicker == nil, let editor else {
             return nil
         }
         guard previous.phase != .loading else {
@@ -442,7 +481,7 @@ extension OrderEditViewState.FocusedField {
                 text: text
             )
 
-        case .customerName, .itemName, .notes:
+        case .customerName, .itemName, .notes, .newOptionName:
             return nil
         }
     }

@@ -104,8 +104,8 @@ struct BuyLedgerDatabaseTests {
         let outcomes = await withTaskGroup(of: WriteOutcome.self) { group in
             for _ in 0..<20 {
                 group.addTask {
-                    do throws(OrderError) {
-                        try await database.write { context throws(OrderError) in
+                    do throws(WriteError) {
+                        try await database.write { context throws(WriteError) in
                             let storedIDs: [String]
                             do {
                                 storedIDs = try context
@@ -115,13 +115,13 @@ struct BuyLedgerDatabaseTests {
                                 throw .storage(.fetchFailed(underlying: error as NSError))
                             }
                             if storedIDs.contains(orderID) {
-                                throw .identifierCollision(id: orderID)
+                                throw .identifierCollision
                             }
                             context.insert(OrderRecord(order: LedgerOrder.fixture(id: orderID)))
                         }
                         return .created
                     } catch {
-                        if case .identifierCollision(let id) = error, id == orderID {
+                        if case .identifierCollision = error {
                             return .collision
                         }
                         return .unexpected
@@ -161,5 +161,17 @@ extension BuyLedgerDatabaseTests {
 
         /// 發生非預期錯誤
         case unexpected
+    }
+
+    /// 並發寫入使用的錯誤，除了資料庫的錯誤也有自己的失敗原因
+    private enum WriteError: StorageFailureWrapping {
+
+        /// 編號已經存在
+        case identifierCollision
+
+        /// 資料庫讀寫失敗
+        ///
+        /// - Parameter error: 資料庫的錯誤
+        case storage(PersistenceError)
     }
 }

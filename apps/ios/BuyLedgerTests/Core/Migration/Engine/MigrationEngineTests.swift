@@ -13,25 +13,25 @@ import Testing
 struct MigrationEngineTests {
 
     // spectra-scenario: legacy-store-import / Re-check during an import
-    /// 驗證匯入中送兩次重新檢查時，匯入結束後只重新檢查一次
+    /// 驗證匯入中送兩次重新讀取狀態時，匯入結束後只讀取一次
     @Test
-    func send_匯入中送兩次重新檢查_之後只執行一次() async {
+    func send_匯入中送兩次重新讀取_之後只執行一次() async {
         // Given
         let probe = MigrationEngineProbe()
         let engine = probe.makeEngine()
         var starts = probe.starts.makeAsyncIterator()
-        engine.send(.importLegacyStore)
+        engine.send(.prepareLedger)
         _ = await starts.next()
 
         // When
-        engine.send(.recheck)
-        engine.send(.recheck)
+        engine.send(.refreshReport)
+        engine.send(.refreshReport)
         await probe.open()
         await engine.waitUntilIdle()
 
         // Then
         let performed = await probe.performedRequests
-        #expect(performed == [.importLegacyStore, .recheck])
+        #expect(performed == [.prepareLedger, .refreshReport])
     }
 
     // spectra-scenario: legacy-store-import / Requests run in the order they were sent
@@ -43,14 +43,14 @@ struct MigrationEngineTests {
         let engine = probe.makeEngine()
 
         // When
-        engine.send(.recheck)
-        engine.send(.importLegacyStore)
+        engine.send(.refreshReport)
+        engine.send(.cleanUpAfterLaunch)
         await probe.open()
         await engine.waitUntilIdle()
 
         // Then
         let performed = await probe.performedRequests
-        #expect(performed == [.recheck, .importLegacyStore])
+        #expect(performed == [.refreshReport, .cleanUpAfterLaunch])
     }
 
     /// 驗證前一件工作還沒結束時不開始下一件
@@ -60,11 +60,11 @@ struct MigrationEngineTests {
         let probe = MigrationEngineProbe()
         let engine = probe.makeEngine()
         var starts = probe.starts.makeAsyncIterator()
-        engine.send(.importLegacyStore)
+        engine.send(.cleanUpAfterLaunch)
         _ = await starts.next()
 
         // When
-        engine.send(.recheck)
+        engine.send(.refreshReport)
         await probe.open()
         await engine.waitUntilIdle()
 
@@ -80,38 +80,38 @@ struct MigrationEngineTests {
         let probe = MigrationEngineProbe()
         let engine = probe.makeEngine()
         var starts = probe.starts.makeAsyncIterator()
-        engine.send(.recheck)
+        engine.send(.refreshReport)
         _ = await starts.next()
 
         // When
-        engine.send(.recheck)
+        engine.send(.refreshReport)
         await probe.open()
         await engine.waitUntilIdle()
 
         // Then
         let performed = await probe.performedRequests
-        #expect(performed == [.recheck, .recheck])
+        #expect(performed == [.refreshReport, .refreshReport])
     }
 
     // spectra-scenario: legacy-store-import / A second window requests the import
-    /// 驗證同一次啟動重複要求匯入時只匯入一次，重新檢查不受限
+    /// 驗證同一次啟動重複要求整理時只整理一次，重新讀取狀態不受限
     @Test
-    func send_匯入結束後再要求匯入_不再執行() async {
+    func send_整理結束後再要求整理_不再執行() async {
         // Given
         let probe = MigrationEngineProbe()
         let engine = probe.makeEngine()
         await probe.open()
-        engine.send(.importLegacyStore)
+        engine.send(.cleanUpAfterLaunch)
         await engine.waitUntilIdle()
 
         // When
-        engine.send(.importLegacyStore)
-        engine.send(.recheck)
+        engine.send(.cleanUpAfterLaunch)
+        engine.send(.refreshReport)
         await engine.waitUntilIdle()
 
         // Then
         let performed = await probe.performedRequests
-        #expect(performed == [.importLegacyStore, .recheck])
+        #expect(performed == [.cleanUpAfterLaunch, .refreshReport])
     }
 
     // spectra-scenario: legacy-store-import / A second window prepares the shared database
@@ -150,23 +150,23 @@ struct MigrationEngineTests {
 
         // When
         engine.send(.prepareLedger)
-        engine.send(.importLegacyStore)
+        engine.send(.cleanUpAfterLaunch)
         await probe.open()
         await engine.waitUntilIdle()
 
         // Then
         let performed = await probe.performedRequests
-        #expect(performed == [.prepareLedger, .importLegacyStore])
+        #expect(performed == [.prepareLedger, .cleanUpAfterLaunch])
     }
 
-    // spectra-scenario: shadow-dual-write / Two windows offer different actions
+    // spectra-scenario: primary-store-switch / Two windows offer different actions
     /// 驗證一個視窗重試後阻擋原因改變時，另一個視窗依舊原因確認的動作不執行
     @Test(.timeLimit(.hangLimit))
     func send_阻擋原因改變後依舊原因選擇動作_不執行() async {
         // Given
         let probe = MigrationEngineProbe()
         let firstReason = LaunchBlockReason.sharedUnavailable(.fileMissing)
-        let secondReason = LaunchBlockReason.landingFailed(.notEqual, attemptCount: 2)
+        let secondReason = LaunchBlockReason.switchAborted(.switchAborted)
         let engine = MigrationEngine { request, update in
             let reason = request == .prepareLedger ? firstReason : secondReason
             update { $0.gate = .blocked(LaunchBlock(reason: reason)) }
@@ -178,7 +178,7 @@ struct MigrationEngineTests {
 
         // When
         engine.send(.resolveBlock(.retry, reason: firstReason))
-        engine.send(.resolveBlock(.continueWithLegacyStore, reason: firstReason))
+        engine.send(.resolveBlock(.moveSharedLedgerAside, reason: firstReason))
         await engine.waitUntilIdle()
 
         // Then
@@ -187,8 +187,7 @@ struct MigrationEngineTests {
         #expect(engine.status.gate == .blocked(LaunchBlock(reason: secondReason)))
     }
 
-    // spectra-scenario: legacy-store-import / A comparison is requested while a blocking screen is shown
-    /// 驗證阻擋畫面顯示時只讀出狀態頁的內容，匯入、比對、公式對照與重新檢查都不執行
+    /// 驗證阻擋畫面顯示時只讀出狀態頁的內容，準備與整理都不執行
     @Test("阻擋畫面顯示時只執行讀出內容的工作", .timeLimit(.hangLimit))
     func send_阻擋畫面顯示時_只讀出內容() async {
         // Given
@@ -200,10 +199,7 @@ struct MigrationEngineTests {
             await probe.perform(request)
         }
         await probe.open()
-        let requests: [MigrationRequest] = [
-            .compareStores, .compareStoresDaily, .checkFormulas, .importLegacyStore, .recheck,
-            .refreshReport,
-        ]
+        let requests: [MigrationRequest] = [.prepareLedger, .cleanUpAfterLaunch, .refreshReport]
 
         // When
         for request in requests {
@@ -224,16 +220,16 @@ struct MigrationEngineTests {
         let probe = MigrationEngineProbe()
         let engine = probe.makeEngine()
         await probe.open()
-        engine.send(.importLegacyStore)
+        engine.send(.cleanUpAfterLaunch)
         await engine.waitUntilIdle()
 
         // When
-        engine.send(.recheck)
+        engine.send(.refreshReport)
         await engine.waitUntilIdle()
 
         // Then
         let performed = await probe.performedRequests
-        #expect(performed == [.importLegacyStore, .recheck])
+        #expect(performed == [.cleanUpAfterLaunch, .refreshReport])
     }
 
     /// 驗證沒有任何工作時不會停住

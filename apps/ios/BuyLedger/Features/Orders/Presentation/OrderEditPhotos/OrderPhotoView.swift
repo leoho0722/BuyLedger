@@ -90,7 +90,7 @@ private extension OrderPhotoView {
 
 #Preview("無法顯示的照片") {
     OrderPhotoView(
-        reference: OrderPhotoReference(savedPhotoHash: "sample", orderID: nil),
+        reference: OrderPhotoReference(savedPhotoHash: "sample"),
         loader: .fixed()
     )
     .frame(width: 96, height: 96)

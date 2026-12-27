@@ -62,15 +62,15 @@ final class ResidentTabsPerformanceTests: XCTestCase {
     func testLedgerChange_其他分頁不在畫面上_回來才重算而且多用的時間不超過門檻() async throws {
         try await SharedLedgerTestSupport.withLedger { @MainActor [self] environment in
             // Given
-            let service = try await makeLedger(environment)
-            let live = AppStoreFactories.live(environment: environment.object)
+            let orders = try await makeLedger(environment)
+            let live = AppStoreFactories.live(environment: environment)
 
             // When
             let ordersOnly = try await measure(
                 factories: withFixedHiddenTabs(live),
-                service: service
+                orders: orders
             )
-            let allTabs = try await measure(factories: live, service: service)
+            let allTabs = try await measure(factories: live, orders: orders)
 
             // Then
             try record("只有訂單分頁", ordersOnly)
@@ -177,14 +177,14 @@ private extension ResidentTabsPerformanceTests {
     /// 寫入開團與訂單，每筆訂單屬於一個開團與一個商品類別
     ///
     /// - Parameter environment: 共用物件
-    /// - Returns: 寫入完成的訂單服務
+    /// - Returns: 之後改變訂單使用的寫入方式
     /// - Throws: 寫入失敗時丟出錯誤
     func makeLedger(
         _ environment: KotlinReference<SharedEnvironment>
-    ) async throws -> OrderService {
-        let campaigns = SharedCampaignTestAccess(environment: environment).service
+    ) async throws -> SharedOrderTestAccess {
+        let campaigns = SharedCampaignTestAccess(environment: environment)
         for index in 0..<Self.groupCount {
-            try await campaigns.saveCampaign(
+            try await campaigns.putCampaign(
                 .fixture(
                     id: "campaign-\(index)",
                     name: "開團 \(index)",
@@ -192,9 +192,9 @@ private extension ResidentTabsPerformanceTests {
                 )
             )
         }
-        let orders = SharedOrderTestAccess(environment: environment, makeUUID: { UUID() }).service
+        let orders = SharedOrderTestAccess(environment: environment, makeUUID: { UUID() })
         for index in 0..<Self.orderCount {
-            try await orders.createOrder(makeOrder(at: index))
+            try await orders.putOrder(makeOrder(at: index))
         }
         return orders
     }
@@ -239,7 +239,7 @@ private extension ResidentTabsPerformanceTests {
     func withFixedHiddenTabs(_ factories: AppStoreFactories) -> AppStoreFactories {
         var factories = factories
         factories.dashboard = .previewValue
-        factories.campaignList = .previewValue
+        factories.campaigns = .previewValue
         factories.insights = .previewValue
         return factories
     }
@@ -260,12 +260,12 @@ private extension ResidentTabsPerformanceTests {
     ///
     /// - Parameters:
     ///   - factories: 建立各畫面共用 Store 的工廠
-    ///   - service: 寫入同一個資料庫的訂單服務
+    ///   - orders: 寫入同一個資料庫的訂單
     /// - Returns: 量測結果
     /// - Throws: 顯示畫面、寫入訂單失敗，或等待時被取消則丟出錯誤
     func measure(
         factories: AppStoreFactories,
-        service: OrderService
+        orders: SharedOrderTestAccess
     ) async throws -> Measurement {
         let coordinator = AppCoordinator(dependencies: makeDependencies(factories: factories))
         let window = try await ViewLayoutMeasurementSupport.show(
@@ -285,20 +285,14 @@ private extension ResidentTabsPerformanceTests {
             let hiddenContent = hiddenTabContent(of: coordinator)
             let processStart = processTime
             let busyStart = mainThreadTime
-            _ = try await service.updateStatus(
-                [SeenOrder(id: orderID, status: statuses[0])],
-                statuses[1]
-            )
+            try await orders.updateStatus(orderID, to: statuses[1])
             try await Self.clock.sleep(for: Self.settlingTime)
             let usedProcessTime = processTime - processStart
             let usedBusyTime = mainThreadTime - busyStart
             if hiddenTabContent(of: coordinator) != hiddenContent {
                 measurement.hiddenTabChangeCount += 1
             }
-            _ = try await service.updateStatus(
-                [SeenOrder(id: orderID, status: statuses[1])],
-                statuses[0]
-            )
+            try await orders.updateStatus(orderID, to: statuses[0])
             let typing = try await typeQuery(in: list)
             // 第一次是暖機
             if round > 0 {
@@ -310,18 +304,12 @@ private extension ResidentTabsPerformanceTests {
         }
 
         let staleOverview = coordinator.dashboard.root?.host.viewState.content
-        _ = try await service.updateStatus(
-            [SeenOrder(id: orderID, status: statuses[0])],
-            statuses[1]
-        )
+        try await orders.updateStatus(orderID, to: statuses[1])
         coordinator.select(.dashboard)
         try await Self.clock.sleep(for: Self.settlingTime)
         measurement.isUpdatedAfterReturning =
             coordinator.dashboard.root?.host.viewState.content != staleOverview
-        _ = try await service.updateStatus(
-            [SeenOrder(id: orderID, status: statuses[1])],
-            statuses[0]
-        )
+        try await orders.updateStatus(orderID, to: statuses[0])
 
         window.isHidden = true
         window.rootViewController = nil
@@ -366,11 +354,9 @@ private extension ResidentTabsPerformanceTests {
                 scenePhase: .active,
                 migrationService: .previewValue,
                 currencyMetadataService: .previewValue,
-                notifyForeground: {},
-                now: { Self.newestOrderTime }
+                notifyForeground: {}
             ),
             factories: factories,
-            languageSetting: AppLanguageSetting(language: .traditionalChinese),
             activeWindow: ActiveWindowTracker(),
             photoService: .previewValue,
             photoLoader: .fixed(),

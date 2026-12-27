@@ -19,7 +19,7 @@ struct LookupManagementViewStateTests {
     func init_有項目與刪除確認_欄位逐一對映() {
         // Given
         let state = makeState(
-            content: SharedContent.Loaded(names: ["美妝", "服飾"], isRefreshFailed: false),
+            content: SharedContent.Loaded(items: ["美妝", "服飾"], isRefreshFailed: false),
             deletionCandidate: "服飾"
         )
 
@@ -48,8 +48,8 @@ struct LookupManagementViewStateTests {
         let contents: [any SharedContent] = [
             SharedContent.Loading.shared,
             SharedContent.Failed.shared,
-            SharedContent.Loaded(names: ["服飾"], isRefreshFailed: true),
-            SharedContent.Loaded(names: [], isRefreshFailed: false),
+            SharedContent.Loaded(items: ["服飾"], isRefreshFailed: true),
+            SharedContent.Loaded(items: [], isRefreshFailed: false),
         ]
 
         // When
@@ -95,11 +95,11 @@ struct LookupManagementViewStateTests {
         )
     }
 
-    /// 驗證改名表單逐欄對映，存檔中不能再送出
-    @Test("改名表單逐欄對映，存檔中不能再送出")
-    func init_存檔中的改名表單_欄位逐一對映() {
+    /// 驗證編輯表單逐欄對映，存檔中不能再送出
+    @Test("編輯表單逐欄對映，存檔中不能再送出")
+    func init_存檔中的編輯表單_欄位逐一對映() {
         // Given
-        let form = SharedPresentation.lookups.management.LookupRenameForm(
+        let form = SharedPresentation.lookups.management.LookupEditForm(
             originalName: "服飾",
             name: "衣服",
             isSaving: true,
@@ -108,12 +108,12 @@ struct LookupManagementViewStateTests {
         )
 
         // When
-        let viewState = LookupManagementViewState(makeState(form: SharedForm.Rename(form: form)))
+        let viewState = LookupManagementViewState(makeState(form: SharedForm.Edit(form: form)))
 
         // Then
         #expect(
-            viewState.form == .renaming(
-                LookupRenameForm(
+            viewState.form == .editing(
+                LookupEditForm(
                     originalName: "服飾",
                     name: "衣服",
                     canSubmit: false,
@@ -153,19 +153,19 @@ struct LookupManagementViewStateTests {
             .addition(.makeSample()),
             .addition(.makeSample(name: "精品", isSaving: true)),
         ]
-        let renamings: [LookupManagementViewState.Form] = [
-            .renaming(.makeSample(originalName: "服飾")),
-            .renaming(.makeSample(originalName: "服飾", name: "衣服", problem: .saveFailed)),
+        let edits: [LookupManagementViewState.Form] = [
+            .editing(.makeSample(originalName: "服飾")),
+            .editing(.makeSample(originalName: "服飾", name: "衣服", problem: .saveFailed)),
         ]
 
         // When
         let additionIDs = Set(additions.map(\.id))
-        let renamingIDs = Set(renamings.map(\.id))
+        let editIDs = Set(edits.map(\.id))
 
         // Then
         #expect(additionIDs.count == 1)
-        #expect(renamingIDs.count == 1)
-        #expect(additionIDs.isDisjoint(with: renamingIDs))
+        #expect(editIDs.count == 1)
+        #expect(additionIDs.isDisjoint(with: editIDs))
     }
 
     /// 驗證表單、刪除確認與通知任一個呈現時都算正在呈現，讓其他提示等它們關閉
@@ -235,10 +235,10 @@ private extension LookupManagementViewStateTests {
         content: (any SharedContent)? = nil,
         form: (any SharedForm)? = nil,
         deletionCandidate: String? = nil,
-        notice: SharedPresentation.lookups.management.LookupManagementNotice? = nil
+        notice: SharedPresentation.lookups.LookupNotice? = nil
     ) -> SharedPresentation.lookups.management.LookupManagementState {
         SharedPresentation.lookups.management.LookupManagementState(
-            content: content ?? SharedContent.Loaded(names: [], isRefreshFailed: false),
+            content: content ?? SharedContent.Loaded(items: [], isRefreshFailed: false),
             form: form,
             deletionCandidate: deletionCandidate,
             notice: notice

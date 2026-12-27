@@ -28,6 +28,7 @@ extension AppPlatform {
                 rootDirectory: .temporaryDirectory.appending(path: "AppPlatform-unset")
             ),
             userDefaultsStore: UnsetUserDefaultsStore(),
+            credentialStore: UnsetCredentialStore(),
             settingsService: .unset,
             firebaseSetupClient: .unset,
             telemetryService: .unset,

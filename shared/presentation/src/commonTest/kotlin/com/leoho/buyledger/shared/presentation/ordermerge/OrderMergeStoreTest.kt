@@ -113,7 +113,7 @@ class OrderMergeStoreTest {
     }
 
     // spectra-scenario: order-merge / Combined photos exceed the limit
-    /** 驗證照片超過上限時進入挑選步驟，每張帶有所屬訂單；預選前五張、勾滿後不能再加，確認後依順序保留 */
+    /** 驗證照片超過上限時進入挑選步驟，主訂單的照片在前；預選前五張、勾滿後不能再加，確認後依順序保留 */
     @Test
     fun send_照片超過上限_挑選後依順序保留() = runTest {
         // Given
@@ -123,7 +123,7 @@ class OrderMergeStoreTest {
         store.send(OrderMergeIntent.CandidateTapped("O2"))
         testScheduler.runCurrent()
         assertEquals(listOf(0, 1, 2, 3, 4), selected(store))
-        assertEquals(List(4) { "O1" } + List(3) { "O2" }, photoStep(store).photos.map { it.orderId })
+        assertEquals(listOf("p1", "p2", "p3", "p4", "s1", "s2", "s3"), photoStep(store).photos.map { it.sha256 })
         assertEquals(5, photoStep(store).maximumCount)
 
         // When

@@ -55,4 +55,42 @@ final class AISummaryUITests: BLUITestCase {
         // Then
         XCTAssertTrue(summary.rootElement.waitForDisappearance(), "點關閉後總結 sheet 未收回")
     }
+
+    // spectra-scenario: api-key-handling / A saved key is used for the summary
+    // spectra-scenario: api-key-handling / Clearing the saved key returns to the issued credential
+    /// 驗證在設定頁儲存自己的金鑰後摘要使用它、不向後端取得憑證，清除後改用後端發放的憑證
+    ///
+    /// - Throws: 必要的 UI 操作失敗、設定頁或總結未就緒時丟出 UITestError.stopped
+    func testAiSummaryTapped_儲存再清除自己的金鑰_依序使用自己的與發放的憑證() throws {
+        // Given
+        let app = try launch(LaunchOptions(seed: .fullOrders, shouldUseAISummary: true))
+        let settings = try SettingsScreen(app: app).open()
+        let editor = try settings.openAIKeyEditor()
+        // 和 UI 測試替身認得的自填金鑰相同
+        try editor.type("ui-test-own-key")
+        try editor.save()
+
+        // When
+        let orders = try OrdersScreen(app: app).open()
+        let ownKeySummary = try orders.openAISummary()
+        let isOwnKeyUsed = ownKeySummary.summaryText("憑證：自己的金鑰，向後端取得 0 次")
+            .waitForExistence(timeout: 10)
+        try ownKeySummary.tapClose()
+        try requireCondition(
+            ownKeySummary.rootElement.waitForDisappearance(),
+            in: app,
+            "點關閉後總結 sheet 未收回"
+        )
+        try RootNavigationScreen(app: app).goToMore()
+        try settings.openAIKeyEditor().confirmClear()
+        try orders.open()
+        let issuedSummary = try orders.openAISummary()
+        let isIssuedCredentialUsed = issuedSummary
+            .summaryText("憑證：BuyLedger 提供，向後端取得 1 次")
+            .waitForExistence(timeout: 10)
+
+        // Then
+        XCTAssertTrue(isOwnKeyUsed, "存過自己的金鑰時摘要應使用它，而且不向後端取得憑證")
+        XCTAssertTrue(isIssuedCredentialUsed, "清除自己的金鑰後摘要應使用後端發放的憑證")
+    }
 }

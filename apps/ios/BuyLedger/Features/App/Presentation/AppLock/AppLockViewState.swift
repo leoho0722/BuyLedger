@@ -21,6 +21,9 @@ struct AppLockViewState: Equatable, Sendable {
 
     /// 上一次驗證是否沒有通過
     var hasFailedAuthentication = false
+
+    /// 沒有通過是不是因為裝置沒有設定密碼，要先設定才能解鎖
+    var isScreenLockMissing = false
 }
 
 // MARK: - Init
@@ -45,7 +48,8 @@ extension AppLockViewState {
         self.init(
             biometryKind: biometryKind,
             isAuthenticating: state.isAuthenticating,
-            hasFailedAuthentication: state.hasFailedAuthentication
+            hasFailedAuthentication: state.hasFailedAuthentication,
+            isScreenLockMissing: state.isScreenLockMissing
         )
     }
 }

@@ -117,10 +117,10 @@ struct ReturnedContentTests {
         Comparison(
             testDescription: "同一筆訂單的付款方式不同",
             primary: ReturnedContent(orders: [
-                OrderServiceTestSupport.makeOrder(id: "A1", paymentMethod: "轉帳"),
+                OrderTestSupport.makeOrder(id: "A1", paymentMethod: "轉帳"),
             ]),
             secondary: ReturnedContent(orders: [
-                OrderServiceTestSupport.makeOrder(id: "A1", paymentMethod: "現金"),
+                OrderTestSupport.makeOrder(id: "A1", paymentMethod: "現金"),
             ]),
             expected: ReturnedContentDifference(
                 legacyCode: "succeeded",
@@ -129,15 +129,15 @@ struct ReturnedContentTests {
             )
         ),
         Comparison(
-            testDescription: "接上的內容不同時欄位帶前綴",
+            testDescription: "接上的內容不同",
             primary: ReturnedContent(fields: ["name": .string("甲")])
-                .appending(ReturnedContent(fields: ["name": .string("乙")]), prefix: "orders."),
+                .appending(ReturnedContent(fields: ["name": .string("乙")])),
             secondary: ReturnedContent(fields: ["name": .string("甲")])
-                .appending(ReturnedContent(fields: ["name": .string("丙")]), prefix: "orders."),
+                .appending(ReturnedContent(fields: ["name": .string("丙")])),
             expected: ReturnedContentDifference(
                 legacyCode: "succeeded",
                 sharedCode: "succeeded",
-                fieldNames: ["orders.name"]
+                fieldNames: ["name"]
             )
         ),
         Comparison(

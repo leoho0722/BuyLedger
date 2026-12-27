@@ -82,14 +82,10 @@ extension OrderEditStoreFactory {
     ///
     /// - Parameter environment: App 的共用物件
     /// - Returns: 每次建立都使用同一個共用資料庫的工廠
-    static func live(environment: SharedEnvironment) -> Self {
-        let environment = KotlinReference(environment)
-        return Self(make: { seed in
+    static func live(environment: KotlinReference<SharedEnvironment>) -> Self {
+        Self(make: { seed in
             let handle = SharedStoreHandle(
-                source: Self.source(
-                    of: environment.object.makeOrderEditStore(seed: seed),
-                    photoOrderID: Self.photoOrderID(of: seed)
-                )
+                source: Self.source(of: environment.object.makeOrderEditStore(seed: seed))
             )
             // 讀取完成得夠快時，第一份狀態就可以編輯，不會再有「讀取中變成可以編輯」的改變
             handle.host.focusedField = handle.host.viewState.initialFocus
@@ -104,14 +100,11 @@ private extension OrderEditStoreFactory {
 
     /// 把外觀類別的成員接成宿主的入口
     ///
-    /// - Parameters:
-    ///   - facade: 訂單編輯表單的共用 Store
-    ///   - photoOrderID: 已存檔的照片所屬的訂單編號
+    /// - Parameter facade: 訂單編輯表單的共用 Store
     /// - Returns: 宿主的入口
     @MainActor
     static func source(
-        of facade: SharedPresentation.orderedit.OrderEditStoreFacade,
-        photoOrderID: String?
+        of facade: SharedPresentation.orderedit.OrderEditStoreFacade
     ) -> Source {
         let reader = SharedFieldReader(screenName: "訂單編輯表單")
         return Source(
@@ -120,33 +113,12 @@ private extension OrderEditStoreFactory {
             currentState: {
                 facade.currentState()
             },
-            makeViewState: {
-                OrderEditViewState($0, reader: reader, photoOrderID: photoOrderID)
-            },
+            makeViewState: { OrderEditViewState($0, reader: reader) },
             send: { facade.send(intent: $0) },
             takeOutputs: {
                 facade.takeOutputs().map { OrderEditViewOutput($0) }
             },
             close: { facade.close() }
         )
-    }
-
-    /// 開啟時已存檔的照片屬於哪一筆訂單；補回時會比對整個帳本，合併確認使用主訂單即可
-    ///
-    /// - Parameter seed: 開啟表單的方式
-    /// - Returns: 訂單編號；新訂單沒有已存檔的照片時為 `nil`
-    static func photoOrderID(
-        of seed: any SharedPresentation.orderedit.OrderEditSeed
-    ) -> String? {
-        switch seed.sealedType() {
-        case .existing(let existing):
-            existing.value.orderId
-
-        case .merge(let merge):
-            merge.value.primaryId
-
-        case .new, .restored:
-            nil
-        }
     }
 }

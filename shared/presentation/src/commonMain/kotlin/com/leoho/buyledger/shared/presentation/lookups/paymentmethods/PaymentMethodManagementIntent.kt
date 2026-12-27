@@ -6,35 +6,35 @@ import com.leoho.buyledger.shared.presentation.lookups.LookupFormProblem
 /** 付款方式管理畫面處理的意圖；副作用回報用的意圖是 `internal`，Swift 看不到也送不出 */
 public sealed interface PaymentMethodManagementIntent {
 
-    /** 讀取失敗後使用者要求重試 */
+    /** 使用者要求重新讀取 */
     public data object RetryRequested : PaymentMethodManagementIntent
 
-    /** 使用者要求新增付款方式 */
+    /** 使用者要求新增，開啟新增表單 */
     public data object AddTapped : PaymentMethodManagementIntent
 
     /**
-     * 使用者要求編輯付款方式
+     * 使用者要求編輯，讀取目前的內容後開啟編輯表單
      *
      * @property name 要編輯的付款方式
      */
     public data class EditTapped(val name: String) : PaymentMethodManagementIntent
 
     /**
-     * 表單的名稱輸入改變
+     * 使用者修改表單的名稱
      *
      * @property name 輸入框目前的文字
      */
     public data class NameChanged(val name: String) : PaymentMethodManagementIntent
 
     /**
-     * 表單的無卡開關改變
+     * 使用者切換表單的無卡開關
      *
      * @property isOn 開關是否開啟
      */
     public data class CardlessChanged(val isOn: Boolean) : PaymentMethodManagementIntent
 
     /**
-     * 表單的銀行匯款開關改變
+     * 使用者切換表單的銀行匯款開關
      *
      * @property isOn 開關是否開啟
      */
@@ -58,11 +58,11 @@ public sealed interface PaymentMethodManagementIntent {
     /** 使用者確認回溯更正 */
     public data object CorrectionConfirmed : PaymentMethodManagementIntent
 
-    /** 使用者取消回溯更正 */
+    /** 使用者取消回溯更正，回到表單 */
     public data object CorrectionCancelled : PaymentMethodManagementIntent
 
     /**
-     * 使用者要求刪除付款方式
+     * 使用者要求刪除，開啟刪除確認
      *
      * @property name 要刪除的付款方式
      */
@@ -82,35 +82,42 @@ public sealed interface PaymentMethodManagementIntent {
 internal data object Started : PaymentMethodManagementIntent
 
 /**
- * 帳本查詢讀到主檔
+ * 主檔查詢讀到主檔
  *
- * @property result 讀到的主檔與失敗的種類
+ * @property result 讀到的主檔與讀取失敗的種類
  */
 internal data class CatalogReceived(val result: LookupCatalogReadResult) : PaymentMethodManagementIntent
 
-/** 整次讀取失敗 */
+/** 主檔查詢整次讀取失敗 */
 internal data object CatalogLoadFailed : PaymentMethodManagementIntent
 
 /**
- * 開啟編輯表單用的主檔讀到了
+ * 讀到開啟編輯表單需要的主檔
  *
  * @property name 要編輯的付款方式
- * @property result 讀到的主檔與失敗的種類
+ * @property result 讀到的主檔與讀取失敗的種類
  */
-internal data class FormLoaded(val name: String, val result: LookupCatalogReadResult) : PaymentMethodManagementIntent
+internal data class EditCatalogReceived(val name: String, val result: LookupCatalogReadResult) :
+    PaymentMethodManagementIntent
 
-/** 開啟編輯表單用的讀取發生未預期的錯誤 */
-internal data object FormLoadFailed : PaymentMethodManagementIntent
+/** 開啟編輯表單需要的主檔讀取失敗 */
+internal data object EditLoadFailed : PaymentMethodManagementIntent
 
 /**
- * 衝突後的最新主檔讀到了
+ * 衝突後讀到最新的主檔
  *
- * @property result 讀到的主檔與失敗的種類
+ * @property name 表單編輯前的名稱
+ * @property result 讀到的主檔與讀取失敗的種類
  */
-internal data class LatestLoaded(val result: LookupCatalogReadResult) : PaymentMethodManagementIntent
+internal data class LatestCatalogReceived(val name: String, val result: LookupCatalogReadResult) :
+    PaymentMethodManagementIntent
 
-/** 衝突後的讀取發生未預期的錯誤 */
-internal data object LatestLoadFailed : PaymentMethodManagementIntent
+/**
+ * 衝突後讀取最新的主檔失敗
+ *
+ * @property name 表單編輯前的名稱
+ */
+internal data class LatestLoadFailed(val name: String) : PaymentMethodManagementIntent
 
 /** 表單的寫入完成 */
 internal data object SaveSucceeded : PaymentMethodManagementIntent

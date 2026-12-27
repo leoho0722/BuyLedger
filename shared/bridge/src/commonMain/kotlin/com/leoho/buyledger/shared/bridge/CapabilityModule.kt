@@ -22,7 +22,7 @@ internal fun capabilityModule(configuration: SharedConfiguration): Module = modu
     single(createdAtStart = true) { PreferencesRepository(storage = get(), scope = get(environmentScope)) }
     single(createdAtStart = true) { AppEnvironmentEventBus(source = get(), scope = get(environmentScope)) }
     single { IssuedAiCredentialSource(service = get(), scope = get(environmentScope), clock = get()) }
-    single { AiCredentialResolver(issued = get()) }
+    single { AiCredentialResolver(ownKeys = get(), issued = get()) }
     single {
         AiModelMenuRepository(service = get(), storage = get(), scope = get(environmentScope), clock = get())
     }

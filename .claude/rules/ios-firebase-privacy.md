@@ -1,11 +1,16 @@
 ---
 paths:
   - "apps/ios/BuyLedger/App/AppLaunchConfigurator.swift"
+  - "apps/ios/BuyLedger/App/BuyLedgerApp.swift"
   - "apps/ios/BuyLedger/App/LaunchMode.swift"
+  - "apps/ios/BuyLedger/Core/Diagnostics/**"
   - "apps/ios/BuyLedger/Core/Firebase/**"
-  - "apps/ios/BuyLedger/Core/Telemetry/TelemetryService*.swift"
+  - "apps/ios/BuyLedger/Core/Platform/SharedTelemetryCollector.swift"
+  - "apps/ios/BuyLedger/Core/Telemetry/**"
+  - "apps/ios/BuyLedger/Features/App/Presentation/Onboarding/**"
   - "apps/ios/BuyLedger/Resources/**"
   - "apps/ios/BuyLedger.xcodeproj/project.xcproj"
+  - "apps/ios/BuyLedgerTests/Core/Telemetry/**"
   - "apps/ios/BuyLedgerTests/Guards/AppCheckConfigurationTests.swift"
   - "apps/ios/BuyLedgerTests/Guards/PrivacyManifestTests.swift"
   - ".github/workflows/**"
@@ -17,14 +22,26 @@ paths:
     - `GoogleService-Info.plist` 放在 `BuyLedger/Resources/` (gitignored)。
     - 已連結的產品即使只用 SDK 預設收集也刻意保留，是否縮減由使用者重新評估。
 - **改動 Firebase 產品組合時同步更新 `PrivacyInfo.xcprivacy`**：`NSPrivacyCollectedDataTypes` 與 `NSPrivacyTrackingDomains` 要與實際連結的產品逐項相符，不多不漏 (`PrivacyManifestTests` 守門)。
+    - 不是 Firebase 收集的也要列：AI 總結傳出的商品明細，供應商保留的時間超過處理請求所需。改動傳出的欄位或供應商時，設定頁與 sheet 的說明、清單和 `README.md` 的表單對照表一起改。
 - **`NSPrivacyAccessedAPITypes` 要涵蓋 Swift 與共用 Kotlin 模組實際呼叫的 API**：共用模組編進同一個執行檔，沒有自己的隱私清單；兩邊任一處新增或移除需申報原因的 API (檔案時間戳、磁碟空間、`UserDefaults` 等) 時，同步更新清單與 `PrivacyManifestTests` 的預期。
 - **`PrivacyInfo.xcprivacy` 不可加進 `project.xcproj` 中 `BuyLedger` 資料夾 `membership-exceptions` 的 `exclusions`**：它靠不在排除清單內才被收進 bundle；同目錄的 `Info.plist`、`BuyLedger.entitlements`、`Config*.xcconfig` 與範本檔都在清單內，「為了一致」加進去不會報錯，直到送審才被 Apple 擋下。
-- **遙測強制開啟，設定頁不提供任何遙測 UI**：產物不對外散布，揭露只放在 `PrivacyInfo.xcprivacy`。
+- **使用者同意之後才收集紀錄** (Analytics、Crashlytics、Performance)：同意頁與設定的開關寫入同一個偏好，還沒選擇視為不收集。改動收集的內容時，同意頁與設定的說明、隱私權政策 (`apps/website`)、`PrivacyInfo.xcprivacy` 與 App Store 的隱私標示要一起更新。
+    - `Info.plist` 的三個收集開關維持 `false` (`PrivacyManifestTests` 守門)：SDK 在 App 的程式碼執行之前就會讀取。
+    - `GOOGLE_ANALYTICS_IDFV_COLLECTION_ENABLED` 也維持 `false`：同意頁與隱私權政策寫的是「這次安裝的識別碼」，SDK 取不到廣告識別碼時預設會收集同一開發者的 App 共用的供應商識別碼。
+    - 對使用者只保證「不傳出紀錄」，不寫成「不連線」：App Check 不受這個選擇影響，SDK 也可能自行連線取得設定。
     - `GoogleService-Info.plist` 的 `IS_ANALYTICS_ENABLED` 在 iOS 無效，重新下載設定檔帶回時要移除，避免暗示它能關閉 Analytics。
-- **`TelemetryService.enableCollection()` 每次啟動初始化後都呼叫**：Analytics／Crashlytics 的執行期開關會持久化，要覆寫裝置上殘留的停用狀態。
-- **Performance 的初始狀態與 App Check 的提供者都必須在 `FirebaseApp.configure()` 之前設定**：`AppLaunchConfigurator.configure(mode:firebaseSetupClient:telemetryService:crashDiagnosticsClient:persistenceStatus:signal:)` 依序為 `LaunchMode` 判斷 (單元測試與 UI 測試直接略過)、`enablePreInitializationCollection()`、`installAppCheckProvider()`、`configureApp()`、`enableCollection()`；之後才設定提供者不會生效，也沒有錯誤。
-    - 值是常數也不能把第一步移到初始化之後。
-    - `Performance.sharedInstance()` 只在 `TelemetryService` 內呼叫，`AppLaunchConfigurator` 不直接呼叫 Performance API。
+- **Firebase 遙測的 API 只在 `TelemetrySDK.live` 呼叫** (`TelemetryImportScanTests` 守門)，`TelemetryService` 與 `CrashDiagnosticsClient` 決定什麼時候呼叫，順序與條件由 `TelemetryServiceTests` 以替身確認。
+- **`TelemetryService.setCollectionAllowed(_:)` 每次啟動初始化後都依保存的選擇呼叫**：Analytics／Crashlytics 的執行期開關會保存在裝置上並優先於 `Info.plist`，要覆寫之前留下的狀態。
+    - 關閉時一併刪除使用紀錄、當機紀錄與傳送佇列：收集關閉時當機仍會寫在裝置上，不刪除的話，之後同意就會一起送出；Analytics 保存的紀錄與佇列則不看收集的開關就會送出。
+    - Analytics 的紀錄不在共用的佇列，只能以 `resetAnalyticsData()` 刪除，而且要等 `FirebaseApp.configure()` 之後。
+    - 正在傳送的紀錄攔不回來，Android 的佇列也刪不掉，所以兩個平台的介面都寫「關閉前已準備傳送的紀錄仍可能送出」，不寫「不會傳出」。
+    - 主動送進 Crashlytics 的紀錄先看 `isCrashlyticsCollectionEnabled()`，沒有同意時不記錄。
+- **遙測的初始狀態與 App Check 的提供者都必須在 `FirebaseApp.configure()` 之前設定**：`AppLaunchConfigurator.configure(mode:telemetryConsent:firebaseSetupClient:telemetryService:signal:)` 依序為 `LaunchMode` 判斷 (單元測試與 UI 測試直接略過)、`prepareCollection(_:)`、`installAppCheckProvider()`、`configureApp()`、`setCollectionAllowed(_:)`；之後才設定提供者不會生效，也沒有錯誤。
+    - 自動量測在初始化之後才關閉時，到下次啟動才停止，所以不同意的使用者要在初始化之前就關閉。
+- **沒有同意時，`BuyLedgerApp.init` 要在建立共用容器之前呼叫 `discardRecordsWithoutConsent(mode:telemetryConsent:telemetryService:)`**：2.x 不詢問就收集，升級後留在裝置上的紀錄會在使用者回答之前傳出。前面不可加入耗時的工作。
+    - 傳送佇列 (`TelemetrySDK.queuedRecordsDirectoryURL`) 在 SDK 載入後 0.5 秒就開始送出，不等 `FirebaseApp.configure()`。
+    - Crashlytics 保存開關的檔案 (`TelemetrySDK.crashSettingsFileURL`) 是「開啟」時，SDK 一初始化就傳出舊的當機紀錄，之後再關閉攔不住。
+    - 兩個位置都由 SDK 決定，升級後 `TelemetrySDKTests` 失敗時要重新確認。
 - **App Check 的提供者由建置設定決定**：Release 用 App Attest，Debug 用除錯用的提供者 (模擬器不支援 App Attest)；除錯用的提供者只能出現在 `#if DEBUG` 之內，否則 Release 的每個後端請求都會被拒絕 (`AppCheckConfigurationTests` 守門)。
     - token 的自動更新只由 `Info.plist` 的 `FirebaseAppCheckTokenAutoRefreshEnabled` 關閉，程式碼不可設定 `isTokenAutoRefreshEnabled`：SDK 會把程式碼設定的值存進偏好並優先使用。
 - **`OTHER_LDFLAGS = "-ObjC"` (Firebase 所需) 與「Run Script: Crashlytics Symbol Upload」build phase 不可移除**：移除 Crashlytics 產品時要一併刪掉該 build phase，否則腳本路徑消失、build 失敗。

@@ -8,6 +8,90 @@ import kotlinx.coroutines.test.runTest
 /** 測試 [AiCredentialResolver] 決定使用哪一個憑證 */
 class AiCredentialResolverTest {
 
+    /** 使用者自己的假金鑰 */
+    private val ownKey = SecretText("example-own-key")
+
+    // spectra-scenario: api-key-handling / A saved key is used for the summary
+    /** 驗證存過自己的金鑰時直接使用，以供應商的帳號名稱讀取，不向後端取得憑證 */
+    @Test
+    fun resolve_存過自己的金鑰_直接使用而且不詢問後端() = runTest {
+        // Given
+        val accounts = mutableListOf<String>()
+        val service = FakeBackendAiService { makeIssued("example-token-$it") }
+        val resolver = makeResolver(service) { account ->
+            accounts += account
+            CredentialReadResult.Found(ownKey)
+        }
+
+        // When
+        val result = resolver.resolve("anthropic")
+
+        // Then
+        assertEquals(makeOwn(), result)
+        assertEquals(listOf(AiSummaryProviderOption.ANTHROPIC.credentialAccount), accounts)
+        assertEquals(emptyList(), service.requestedProviderIds)
+    }
+
+    // spectra-scenario: api-key-handling / Clearing the saved key returns to the issued credential
+    /** 驗證每次都重新讀取自己的金鑰，清除後改用發放的憑證，記憶體內原本的那一個還能使用 */
+    @Test
+    fun resolve_清除自己的金鑰_沿用記憶體內發放的憑證() = runTest {
+        // Given
+        var saved: CredentialReadResult = CredentialReadResult.Missing
+        val service = FakeBackendAiService { makeIssued("example-token-$it") }
+        val resolver = makeResolver(service) { saved }
+
+        // When
+        val before = resolver.resolve("anthropic")
+        saved = CredentialReadResult.Found(ownKey)
+        val whileSaved = resolver.resolve("anthropic")
+        saved = CredentialReadResult.Missing
+        val afterClearing = resolver.resolve("anthropic")
+
+        // Then
+        val issued = makeAvailable("example-token-1")
+        assertEquals(listOf(issued, makeOwn(), issued), listOf(before, whileSaved, afterClearing))
+        assertEquals(1, service.requestedProviderIds.size)
+    }
+
+    // spectra-scenario: api-key-handling / The saved key cannot be read
+    /** 驗證讀不出自己的金鑰時使用發放的憑證，平台回報失敗與丟出錯誤都一樣 */
+    @Test
+    fun resolve_讀不出自己的金鑰_使用發放的憑證() = runTest {
+        // Given
+        val reads = listOf<(String) -> CredentialReadResult>(
+            { CredentialReadResult.Failed(CredentialStorageFailure.UNAVAILABLE) },
+            { CredentialReadResult.Failed(CredentialStorageFailure.FAILED) },
+            { error("platform") },
+        )
+
+        for (read in reads) {
+            val resolver = makeResolver(FakeBackendAiService { makeIssued("example-token-$it") }, read)
+
+            // When
+            val result = resolver.resolve("anthropic")
+
+            // Then
+            assertEquals(makeAvailable("example-token-1"), result)
+        }
+    }
+
+    /** 驗證只取得自己的金鑰時，不論有沒有存過都不詢問後端 */
+    @Test
+    fun resolveOwn_有或沒有自己的金鑰_不詢問後端() = runTest {
+        // Given
+        val service = FakeBackendAiService { makeIssued("example-token-$it") }
+        val saved = makeResolver(service) { CredentialReadResult.Found(ownKey) }
+        val missing = makeResolver(service)
+
+        // When
+        val results = listOf(saved.resolveOwn("anthropic"), missing.resolveOwn("anthropic"), saved.resolveOwn("openai"))
+
+        // Then
+        assertEquals(listOf(makeOwn(), AiCredentialResult.NotOffered, AiCredentialResult.NotOffered), results)
+        assertEquals(emptyList(), service.requestedProviderIds)
+    }
+
     /** 驗證使用後端發放的憑證，並標明來源與種類 */
     @Test
     fun resolve_後端發放憑證_回傳憑證與來源() = runTest {
@@ -66,17 +150,32 @@ class AiCredentialResolverTest {
         val next = resolver.resolve("anthropic")
 
         // Then
-        assertEquals(listOf(makeAvailable("example-token-2"), makeAvailable("example-token-3")), listOf(replacement, next))
+        assertEquals(makeAvailable("example-token-2"), replacement)
+        assertEquals(makeAvailable("example-token-3"), next)
     }
 
     /**
      * 建立受測的物件
      *
      * @param service 後端的替身
+     * @param readOwnKey 讀取使用者自己的金鑰的結果，參數是帳號名稱；預設沒有存過
      * @return 記憶體內沒有憑證的 [AiCredentialResolver]
      */
-    private fun TestScope.makeResolver(service: BackendAiService): AiCredentialResolver =
-        AiCredentialResolver(IssuedAiCredentialSource(service, backgroundScope, VirtualClock(this)))
+    private fun TestScope.makeResolver(
+        service: BackendAiService,
+        readOwnKey: (String) -> CredentialReadResult = { CredentialReadResult.Missing },
+    ): AiCredentialResolver = AiCredentialResolver(
+        ownKeys = StubSecureCredentialStorage(onRead = readOwnKey),
+        issued = IssuedAiCredentialSource(service, backgroundScope, VirtualClock(this)),
+    )
+
+    /**
+     * 建立使用自己的金鑰的結果
+     *
+     * @return 內容是 [ownKey]，種類是 API Key
+     */
+    private fun makeOwn(): AiCredentialResult =
+        AiCredentialResult.Available(AiCredential(AiCredentialType.API_KEY, ownKey), AiCredentialOrigin.OWN)
 
     /**
      * 建立後端發放憑證的回應

@@ -39,13 +39,15 @@ struct PlatformCapabilityBridgeTests {
             }
         )
         let bindings = makeBindings(
-            aiSummary: IosAiSummaryBindings(generator: SharedAiSummaryGenerator { service })
+            aiSummary: IosAiSummaryBindings(
+                generator: SharedAiSummaryGenerator { service },
+                userCredentials: SharedSecureCredentialStorage(makeStore: { MockCredentialStore() })
+            )
         )
         let environment = KotlinReference(
             makeSharedEnvironment(
                 configuration: directory.configuration(),
-                bindings: bindings,
-                requiresWriteBack: false
+                bindings: bindings
             )
         )
         let store = KotlinReference(
@@ -114,14 +116,14 @@ struct PlatformCapabilityBridgeTests {
                 calendar: SharedLedgerCalendarSource { Calendar(identifier: .gregorian) },
                 environmentEvents: StubAppEnvironmentEvents(),
                 calendarReminders: StubCalendarReminderScheduler(),
-                systemSettings: StubSystemSettingsOpener()
+                systemSettings: StubSystemSettingsOpener(),
+                telemetry: StubTelemetryCollector()
             )
         )
         let environment = KotlinReference(
             makeSharedEnvironment(
                 configuration: directory.configuration(),
-                bindings: bindings,
-                requiresWriteBack: false
+                bindings: bindings
             )
         )
         let store = KotlinReference(
@@ -141,6 +143,9 @@ struct PlatformCapabilityBridgeTests {
         )
         try await waitForSettings(of: store) { $0.preferences.isBiometricUnlockEnabled }
         try await environment.object.waitForCommits()
+        store.object.send(
+            intent: SharedPresentation.settings.SettingsIntent.MigrationStatusTapped.shared
+        )
 
         // Then
         #expect(
@@ -154,7 +159,7 @@ struct PlatformCapabilityBridgeTests {
             }
         )
         #expect(store.object.currentState().preferences.defaultCurrencyCode == "AUD")
-        #expect(!store.object.takeOutputs().isEmpty)
+        #expect(store.object.takeOutputs().count == 1)
         store.object.close()
         try await environment.object.close()
         try directory.remove()
@@ -172,7 +177,8 @@ struct PlatformCapabilityBridgeTests {
         let environmentObserved = Signal()
         let bindings = makeBindings(
             aiSummary: IosAiSummaryBindings(
-                generator: StubAiSummaryGenerator(push: { $0.emit(chunk: "推送的片段") })
+                generator: StubAiSummaryGenerator(push: { $0.emit(chunk: "推送的片段") }),
+                userCredentials: SharedSecureCredentialStorage(makeStore: { MockCredentialStore() })
             ),
             device: IosDeviceBindings(
                 preferences: InMemoryPreferenceStorage(push: { emitter in
@@ -186,14 +192,14 @@ struct PlatformCapabilityBridgeTests {
                     environmentObserved.send()
                 }),
                 calendarReminders: StubCalendarReminderScheduler(),
-                systemSettings: StubSystemSettingsOpener()
+                systemSettings: StubSystemSettingsOpener(),
+                telemetry: StubTelemetryCollector()
             )
         )
         let environment = KotlinReference(
             makeSharedEnvironment(
                 configuration: directory.configuration(),
-                bindings: bindings,
-                requiresWriteBack: false
+                bindings: bindings
             )
         )
         let store = KotlinReference(
@@ -253,7 +259,8 @@ private extension PlatformCapabilityBridgeTests {
             backendAi: StubBackendAiService()
         ),
         aiSummary: IosAiSummaryBindings = IosAiSummaryBindings(
-            generator: StubAiSummaryGenerator()
+            generator: StubAiSummaryGenerator(),
+            userCredentials: SharedSecureCredentialStorage(makeStore: { MockCredentialStore() })
         ),
         device: IosDeviceBindings = IosDeviceBindings(
             preferences: InMemoryPreferenceStorage(),
@@ -261,7 +268,8 @@ private extension PlatformCapabilityBridgeTests {
             calendar: StubLedgerCalendarSource(),
             environmentEvents: StubAppEnvironmentEvents(),
             calendarReminders: StubCalendarReminderScheduler(),
-            systemSettings: StubSystemSettingsOpener()
+            systemSettings: StubSystemSettingsOpener(),
+            telemetry: StubTelemetryCollector()
         )
     ) -> IosPlatformBindings {
         IosPlatformBindings(

@@ -28,27 +28,25 @@ struct SwitchAbortTests {
         try device.changeSharedOrdersAfterEachImport()
 
         // When
-        let firstLaunch = await device.launchSharedBuild()
+        let firstLaunch = await device.launch()
         let issues = try await firstLaunch.sharedStatus().issues
         let countAfterFirstLaunch = device.summaries.count
         let attemptChecksum = device.state?.lastSwitchAttemptSourceChecksum
         try await firstLaunch.terminate()
-        let secondLaunch = await device.launchSharedBuild()
+        let secondLaunch = await device.launch()
         let countAfterSecondLaunch = device.summaries.count
         try await secondLaunch.terminate()
         try device.insert([MigrationTestDevice.makeOrderRecord(id: "A0002")])
-        let thirdLaunch = await device.launchSharedBuild()
+        let thirdLaunch = await device.launch()
 
         // Then
         for launch in [firstLaunch, secondLaunch, thirdLaunch] {
             #expect(Array(launch.gates.dropLast()) == [.checking, .preparing])
             #expect(launch.blockReason == .switchAborted(.switchAborted))
             #expect(launch.preparedMode == .needsAttention(.switchAborted))
-            #expect(launch.operations.coordinator.primaryStore == .swiftData)
-            #expect(launch.operations.coordinator.permission == .primaryOnly)
         }
         #expect(issues.filter { $0.code == "primarySwitchAborted" }.map(\.detail) == ["notEqual"])
-        // 第一次是 2.7.0 的匯入
+        // 第一次是切換之前的匯入
         #expect(countAfterFirstLaunch == 2)
         #expect(countAfterSecondLaunch == 2)
         #expect(device.summaries.count == 3)
@@ -63,42 +61,34 @@ struct SwitchAbortTests {
         try device.remove()
     }
 
-    // spectra-scenario: legacy-store-import / A comparison is requested while a blocking screen is shown
-    /// 驗證切換中止而阻擋時，之後要求的匯入、比對、公式對照與重新檢查都不執行，兩邊的資料不變
+    /// 驗證切換中止而阻擋時，之後要求的整理不執行，重新讀取狀態也不再匯入，兩邊的資料不變
     ///
     /// - Throws: 建立裝置、讀寫任何一個資料庫或刪除目錄失敗時丟出錯誤
-    @Test("切換中止而阻擋時，之後要求的工作都不執行", .timeLimit(.hangLimit))
-    func makeRuntime_切換中止而阻擋_之後的工作都不執行() async throws {
+    @Test("切換中止而阻擋時，之後要求的工作都不改變資料", .timeLimit(.hangLimit))
+    func makeRuntime_切換中止而阻擋_之後的工作都不改變資料() async throws {
         // Given
         let device = try await makeImportedDevice()
         try device.rejectSharedCurrencies()
         try device.insert([
             CurrencyMetadataRecord(code: "TWD", lastUpdated: MigrationTestDevice.launchTime),
         ])
-        let assembly = device.makeAssembly(
-            at: MigrationTestDevice.switchTime,
-            buildPrimaryStore: .shared
-        )
+        let assembly = device.makeAssembly(at: MigrationTestDevice.switchTime)
         let service = assembly.makeRuntime().service
         let gate = await service.finishPreparing()
         let report = try #require(await service.refreshedStatus().report)
         let summaryCount = device.allSummaries.count
         let legacyChecksum = try await device.legacyChecksum()
-        let requests: [MigrationRequest] = [
-            .importLegacyStore, .compareStoresDaily, .compareStores, .checkFormulas, .recheck,
-        ]
 
         // When
-        for request in requests {
-            service.send(request)
-        }
+        service.send(.cleanUpAfterLaunch)
+        service.send(.refreshReport)
         await service.waitUntilIdle()
 
         // Then
         let status = await service.refreshedStatus()
         let block = LaunchBlock(
             reason: .switchAborted(.switchAborted),
-            legacyOrderCount: 1,
+            legacyStore: .pending(orderCount: 1),
             sharedOrderCount: 1
         )
         #expect(gate == .blocked(block))
@@ -125,7 +115,6 @@ struct SwitchAbortTests {
         let launch = await device.launch(
             device.makeAssembly(
                 at: MigrationTestDevice.switchTime,
-                buildPrimaryStore: .shared,
                 readAvailableCapacity: { capacity.value }
             )
         )
@@ -162,12 +151,8 @@ struct SwitchAbortTests {
         let probe = LedgerReadProbe(operationName: "fetchOrders") {
             { .unknown }
         }
-        let operations = device.makeAssembly(
-            at: MigrationTestDevice.switchTime,
-            buildPrimaryStore: .shared
-        )
-        .makeOperations()
-        .replacing(readProbes: [probe])
+        let operations = device.makeAssembly(at: MigrationTestDevice.switchTime).makeOperations()
+            .replacing(readProbes: [probe])
 
         // When
         let launch = await MigrationTestLaunch(operations)
@@ -193,12 +178,55 @@ struct SwitchAbortTests {
         try device.rejectComparisonRecords()
 
         // When
-        let launch = await device.launchSharedBuild()
+        let launch = await device.launch()
 
         // Then
         #expect(launch.blockReason == .switchAborted(.sharedDatabaseUnreadable))
         #expect(launch.preparedMode == .needsAttention(.sharedDatabaseUnreadable))
         #expect(device.switchSummaries.map(\.outcomeCode) == ["comparisonNotRecorded"])
+        #expect(device.state?.primaryStore == .swiftData)
+        try await launch.terminate()
+        try device.remove()
+    }
+
+    /// 驗證移開共用資料庫之後仍然記不下比對的結果時，維持同一個原因並說明沒有做成
+    ///
+    /// - Throws: 建立裝置、讀寫任何一個資料庫或刪除目錄失敗時丟出錯誤
+    @Test
+    func perform_移開之後仍記不下比對的結果_說明沒有做成() async throws {
+        // Given
+        let device = try await makeImportedDevice()
+        try device.rejectComparisonRecords()
+        let reason = LaunchBlockReason.switchAborted(.sharedDatabaseUnreadable)
+        let launch = await device.launch(
+            device.makeAssembly(
+                at: MigrationTestDevice.switchTime,
+                readAvailableCapacity: {
+                    // 移開之後重新匯入才會檢查空間，這時新的共用資料庫已經建立
+                    do {
+                        try device.rejectComparisonRecords()
+                    } catch {
+                        Issue.record(error)
+                    }
+                    return 1_000_000_000
+                }
+            )
+        )
+        let gate = launch.status.gate
+
+        // When
+        _ = await launch.perform(.resolveBlock(.moveSharedLedgerAside, reason: reason))
+
+        // Then
+        var block = LaunchBlock(
+            reason: reason,
+            legacyStore: .pending(orderCount: 1),
+            sharedOrderCount: 1
+        )
+        #expect(gate == .blocked(block))
+        block.hasFailedResolution = true
+        #expect(launch.status.gate == .blocked(block))
+        #expect(try device.movedAsideDirectoryNames().count == 1)
         #expect(device.state?.primaryStore == .swiftData)
         try await launch.terminate()
         try device.remove()
@@ -215,7 +243,7 @@ struct SwitchAbortTests {
         let database = LegacyDatabaseSpy(device.makeDatabase(), failingFromRead: 2)
 
         // When
-        let launch = await device.launchSharedBuild(database: database)
+        let launch = await device.launch(database: database)
 
         // Then
         #expect(launch.blockReason == .switchAborted(.legacyStoreUnavailable))
@@ -223,6 +251,39 @@ struct SwitchAbortTests {
         #expect(device.switchSummaries.map(\.outcomeCode) == ["legacyStoreUnreadable"])
         #expect(device.state?.primaryStore == .swiftData)
         try await launch.terminate()
+        try device.remove()
+    }
+
+    /// 驗證讀不出共用資料庫的狀態時，可以清空才重新匯入；不可以清空時只比對，共用資料庫的內容不變
+    ///
+    /// - Parameter canRebuild: 是否可以清空共用資料庫再匯入
+    /// - Throws: 建立裝置、讀寫任何一個資料庫或刪除目錄失敗時丟出錯誤
+    @Test("讀不出共用資料庫的狀態時，可以清空才重新匯入", arguments: [true, false])
+    func run_讀不出共用資料庫的狀態_可以清空才匯入(canRebuild: Bool) async throws {
+        // Given
+        let device = try await makeImportedDevice()
+        try device.changeSharedOrders()
+        let operations = device.makeAssembly(at: MigrationTestDevice.switchTime).makeOperations()
+        operations.launch.legacyStore.open()
+        try #require(await operations.ledger.open().status != nil)
+        let orders = SharedOrderTestAccess(
+            environment: operations.ledger.environment,
+            makeUUID: { UUID() }
+        )
+
+        // When
+        let outcome = await operations.launch.switching.run(
+            from: .unreadable,
+            canRebuild: canRebuild
+        )
+
+        // Then
+        let isChangeKept = try await orders.fetchOrders().map(\.notes) == ["changed"]
+        #expect(outcome == (canRebuild ? .switched : .aborted(.switchAborted)))
+        #expect(isChangeKept == !canRebuild)
+        #expect(device.summaries.count == (canRebuild ? 2 : 1))
+        #expect(device.state?.primaryStore == (canRebuild ? .shared : .swiftData))
+        try await operations.ledger.environment.object.close()
         try device.remove()
     }
 
@@ -234,18 +295,18 @@ struct SwitchAbortTests {
     func perform_連續中斷五次_重試才切換() async throws {
         // Given
         let device = try MigrationTestDevice(inserting: [MigrationTestDevice.makeOrderRecord()])
-        try await device.launch(device.makeAssembly()).terminate()
         let store = MigrationStateStore(
             directory: device.locations.rootDirectory,
-            writerBuild: "2.7.0 (1)"
+            writerBuild: MigrationTestDevice.appVersion
         )
+        try store.establish(from: .missing)
         for _ in 1...5 {
             try store.recordImportStart()
         }
-        let firstLaunch = await device.launchSharedBuild()
+        let firstLaunch = await device.launch()
         let firstReason = firstLaunch.blockReason
         try await firstLaunch.terminate()
-        let launch = await device.launchSharedBuild()
+        let launch = await device.launch()
         let automaticReason = launch.blockReason
         let automaticSummaryCount = device.allSummaries.count
 
@@ -276,8 +337,8 @@ struct SwitchAbortTests {
         // Given
         let device = try await makeImportedDevice()
         try device.changeSharedOrdersAfterEachImport()
-        try await device.launchSharedBuild().terminate()
-        let launch = await device.launchSharedBuild()
+        try await device.launch().terminate()
+        let launch = await device.launch()
         let countBeforeRetry = device.summaries.count
         if isEqualAfterRebuild {
             try device.executeOnSharedDatabase("DROP TRIGGER changeOrders")
@@ -289,7 +350,7 @@ struct SwitchAbortTests {
         )
 
         // Then
-        // 第一次是 2.7.0 的匯入，第二次是第一次切換的重建
+        // 第一次是切換之前的匯入，第二次是第一次切換的重建
         #expect(countBeforeRetry == 2)
         #expect(device.summaries.count == 3)
         #expect(
@@ -306,13 +367,13 @@ struct SwitchAbortTests {
 
 private extension SwitchAbortTests {
 
-    /// 建立已經由 2.7.0 匯入一筆訂單的裝置
+    /// 建立已經匯入一筆訂單、還沒切換的裝置
     ///
     /// - Returns: 兩邊相同、以 SwiftData 為主的裝置
     /// - Throws: 建立裝置或關閉資料庫失敗時丟出錯誤
     func makeImportedDevice() async throws -> MigrationTestDevice {
         let device = try MigrationTestDevice(inserting: [MigrationTestDevice.makeOrderRecord()])
-        try await device.launchAfterImport().terminate()
+        try await device.importLegacyStore()
         return device
     }
 }

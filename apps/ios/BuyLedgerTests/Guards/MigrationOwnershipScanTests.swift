@@ -15,11 +15,22 @@ struct MigrationOwnershipScanTests {
 
     // MARK: - Properties
 
-    /// 只能在組裝的位置建立或取用的元件，以及可以出現的檔案；每個檔案只能出現一次
+    /// 只能在組裝的位置建立或取用的元件，以及每一次呼叫所在的檔案
     private static let owners = [
         Owner(expression: "makePlatform", paths: ["App/BuyLedgerApp.swift"]),
         Owner(expression: "makeBootstrap", paths: ["App/AppLaunchConfigurator.swift"]),
-        Owner(expression: "preparePersistence", paths: ["App/BuyLedgerApp.swift"]),
+        Owner(expression: "prepareLegacyStore", paths: ["App/BuyLedgerApp.swift"]),
+        Owner(expression: "makeLegacyStore", paths: ["App/AppLaunchConfigurator.swift"]),
+        // Preview 與正式的資料庫各一次，UI 測試的兩種啟動各一次
+        Owner(
+            expression: "LegacyStore",
+            paths: [
+                "App/AppLaunchConfigurator.swift",
+                "App/AppLaunchConfigurator.swift",
+                "App/Testing/BLUITestHarness.swift",
+                "App/Testing/BLUITestHarness.swift",
+            ]
+        ),
         Owner(expression: "MigrationAssembly", paths: ["App/AppLaunchConfigurator.swift"]),
         Owner(expression: "appSharedEnvironment", paths: ["App/AppLaunchConfigurator.swift"]),
         Owner(expression: "makeRuntime", paths: ["App/AppLaunchConfigurator.swift"]),
@@ -28,18 +39,12 @@ struct MigrationOwnershipScanTests {
         Owner(expression: "makeCoordinatorDependencies", paths: ["App/BuyLedgerApp.swift"]),
         Owner(expression: "MigrationEngine", paths: [assemblyPath]),
         Owner(expression: "MigrationStateStore", paths: [assemblyPath]),
-        Owner(expression: "LedgerWriteCoordinator", paths: [assemblyPath]),
-        Owner(expression: "LedgerWriteBack", paths: [assemblyPath]),
-        Owner(expression: "LedgerWriteBackHook", paths: [assemblyPath]),
-        // 一次接上掛勾，一次交給協調者；畫面取得寫入器就能繞過排他區段的檢查
-        Owner(expression: "ledgerWriter", paths: [assemblyPath, assemblyPath]),
         Owner(expression: "makeOperations", paths: [assemblyPath]),
         Owner(expression: "LedgerComparison", paths: [assemblyPath]),
         Owner(expression: "SwitchProcedure", paths: [assemblyPath]),
-        Owner(expression: "AlignmentProcedure", paths: [assemblyPath]),
         // 畫面不直接取用 SwiftData 的容器
         Owner(expression: "modelContainer", paths: []),
-        // 只用在比對；畫面從這裡讀寫會繞過正式的 Service
+        // 只用在切換之前的比對；畫面只讀共用資料庫
         Owner(expression: "OrderMirror", paths: [assemblyPath]),
         Owner(expression: "CampaignMirror", paths: [assemblyPath]),
         Owner(expression: "LookupMirror", paths: [assemblyPath]),
@@ -48,16 +53,13 @@ struct MigrationOwnershipScanTests {
     /// 組裝遷移元件的檔案
     private static let assemblyPath = "App/Migration/MigrationAssembly.swift"
 
-    // spectra-scenario: persistence-failure-recovery / The app opens the store once
-    // spectra-scenario: persistence-failure-recovery / Services do not construct or share their own production container
-    // spectra-scenario: persistence-failure-recovery / The app scene does not attach the production container
     // spectra-scenario: order-write-integrity / Database instance is reused
-    /// 驗證 App 的正式原始碼只在組裝的位置開啟資料庫與建立遷移的元件，每個位置一次
+    /// 驗證 App 的正式原始碼只在組裝的位置開啟資料庫與建立遷移的元件，次數也相同
     ///
     /// - Parameter owner: 元件與可以出現的檔案
     /// - Throws: 目錄或原始檔讀取失敗時丟出錯誤
     @Test(arguments: MigrationOwnershipScanTests.owners)
-    func callPaths_App原始碼_只在組裝的位置出現一次(owner: Owner) throws {
+    func callPaths_App原始碼_只在組裝的位置出現(owner: Owner) throws {
         // Given
         let root = TestPaths.iosRoot.appending(path: "BuyLedger")
         let sources = try SwiftSourceFiles.strippedSources(under: root)
@@ -70,86 +72,94 @@ struct MigrationOwnershipScanTests {
     }
 
     // spectra-scenario: primary-store-switch / Looking for a switch in the interface
-    /// 驗證要以哪一個資料庫為主只在啟動時決定，任何畫面都不讀取也不改變它
+    /// 驗證只有啟動時的準備會改用共用資料庫，任何畫面都不改變以哪一個資料庫為主
     ///
     /// - Throws: 目錄或原始檔讀取失敗時丟出錯誤
     @Test
-    func primaryStore_App原始碼_只在啟動時決定() throws {
+    func recordSwitch_App原始碼_只在啟動時呼叫() throws {
         // Given
         let root = TestPaths.iosRoot.appending(path: "BuyLedger")
         let sources = try SwiftSourceFiles.strippedSources(under: root)
 
         // When
-        let readers = sources.filter { readsPrimaryStore($0.value) }.keys.sorted()
-        let writers = sources.filter { changesPrimaryStore($0.value) }.keys.sorted()
+        let paths = Set(try callPaths(of: "recordSwitch", in: sources))
 
         // Then
-        #expect(readers == ["App/AppLaunchConfigurator.swift"])
-        #expect(writers == ["Core/Migration/Engine/MigrationOperations.swift"])
+        #expect(
+            paths == [
+                "Core/Migration/Launch/LaunchPreparation+Resolution.swift",
+                "Core/Migration/Launch/PrimarySwitchRecorder.swift",
+                "Core/Migration/Launch/SwitchProcedure.swift",
+                "Core/Migration/Ledger/SharedLedger.swift",
+            ]
+        )
     }
 
-    /// 驗證只有比對用的鏡像與寫回建立只讀寫 SwiftData 的版本，畫面的讀寫一定來自共用資料庫
+    /// 驗證只有切換前的比對讀取 SwiftData 的訂單、開團與主檔，畫面的內容一定來自共用資料庫
     ///
     /// - Throws: 目錄或原始檔讀取失敗時丟出錯誤
     @Test
-    func swiftDataServices_App原始碼_只在鏡像和寫回建立() throws {
+    func legacyReaders_App原始碼_只在比對使用() throws {
         // Given
         let root = TestPaths.iosRoot.appending(path: "BuyLedger")
         let sources = try SwiftSourceFiles.strippedSources(under: root)
 
         // When
-        let paths = sources.filter { $0.value.contains(/\.swiftData\s*\(/) }.keys.sorted()
+        let paths = try ["LegacyCampaignReader", "LegacyLookupReader", "LegacyOrderReader"]
+            .flatMap { try callPaths(of: $0, in: sources) }
 
         // Then
         #expect(
             paths == [
                 "Features/Campaigns/Data/CampaignMirror.swift",
-                "Features/Campaigns/Data/CampaignWriteBack.swift",
                 "Features/Lookups/Data/LookupMirror.swift",
-                "Features/Lookups/Data/LookupWriteBack.swift",
                 "Features/Orders/Data/OrderMirror.swift",
-                "Features/Orders/Data/OrderWriteBack.swift",
             ]
         )
     }
 
-    /// 驗證資料遷移只在對齊時改寫 SwiftData，其他步驟都只讀取
+    /// 驗證 App 只在 Preview 使用的幣別快取寫入 SwiftData，訂單、開團與主檔都不寫回；
+    /// 延後開啟資料庫的 `LegacyStore` 只轉交呼叫，自己不寫入
     ///
     /// - Throws: 目錄或原始檔讀取失敗時丟出錯誤
     @Test
-    func databaseWrites_遷移原始碼_只在對齊改寫SwiftData() throws {
+    func databaseWrites_App原始碼_不寫回訂單開團與主檔() throws {
         // Given
-        let root = TestPaths.iosRoot.appending(path: "BuyLedger/Core/Migration")
+        let root = TestPaths.iosRoot.appending(path: "BuyLedger")
         let sources = try SwiftSourceFiles.strippedSources(under: root)
 
         // When
         let paths = sources.filter { writesDatabase($0.value) }.keys.sorted()
 
         // Then
-        #expect(paths == ["Alignment/ReverseAlignment.swift"])
+        #expect(
+            paths == [
+                "Core/Currency/SwiftDataCurrencyCache.swift",
+                "Core/Migration/Import/LegacyStore.swift",
+            ]
+        )
     }
 
     /// 驗證前面接著其他物件的寫法也找得到，名稱相近的不算
     @Test
-    func rules_合成原始碼_不受前綴影響() {
+    func writesDatabase_合成原始碼_不受前綴影響() {
         // Given
-        let reads = ["PrimaryLedgerStore.current", "BuyLedger.PrimaryLedgerStore\n    .current"]
-        let changes = ["coordinator.use(store)", "await preparer.coordinator.use (store)"]
-        let writes = ["database.write { }", "try await preparer.database\n    .write { }"]
+        let writes = [
+            "database.write { }",
+            "try await preparer.database\n    .write { }",
+            "try await reporter.legacyStore.write { }",
+            "try await openedDatabase.write(body)",
+        ]
 
         // When
         let unrelatedMatches = [
-            readsPrimaryStore("MigrationPrimaryLedgerStore.current"),
-            changesPrimaryStore("coordinator.useCache(store)"),
             writesDatabase("sharedDatabase.write { }"),
             writesDatabase("database.writeCount"),
         ]
 
         // Then
-        #expect(reads.map(readsPrimaryStore) == [true, true])
-        #expect(changes.map(changesPrimaryStore) == [true, true])
-        #expect(writes.map(writesDatabase) == [true, true])
-        #expect(unrelatedMatches == [false, false, false, false])
+        #expect(writes.map(writesDatabase) == [true, true, true, true])
+        #expect(unrelatedMatches == [false, false])
     }
 
     /// 驗證同一個檔案呼叫兩次會列出兩次，名稱相近、宣告與只提到型別的寫法不算
@@ -196,28 +206,18 @@ extension MigrationOwnershipScanTests {
 
 private extension MigrationOwnershipScanTests {
 
-    /// 是否讀取這個版本要以哪一個資料庫為主
-    ///
-    /// - Parameter source: 去掉註解與字串的原始碼
-    /// - Returns: 有讀取時為 `true`
-    func readsPrimaryStore(_ source: String) -> Bool {
-        source.contains(/(?:^|[^A-Za-z0-9_])PrimaryLedgerStore\s*\./)
-    }
-
-    /// 是否改變寫入的方向
-    ///
-    /// - Parameter source: 去掉註解與字串的原始碼
-    /// - Returns: 有改變時為 `true`
-    func changesPrimaryStore(_ source: String) -> Bool {
-        source.contains(/\.\s*use\s*\(/)
-    }
-
     /// 是否直接寫入 SwiftData 的資料庫
     ///
     /// - Parameter source: 去掉註解與字串的原始碼
     /// - Returns: 有寫入時為 `true`
     func writesDatabase(_ source: String) -> Bool {
-        source.contains(/(?:^|[^A-Za-z0-9_])database\s*\.\s*write(?![A-Za-z0-9_])/)
+        source.contains(
+            #/
+            (?:^|[^A-Za-z0-9_])
+            (?:database|openedDatabase|legacyStore)\s*\.\s*write
+            (?![A-Za-z0-9_])
+            /#
+        )
     }
 
     /// 呼叫指定型別的建構式或函式的檔案；找不到只寫 `.init(` 而型別標註在別處的建構

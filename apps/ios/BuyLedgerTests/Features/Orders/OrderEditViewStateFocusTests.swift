@@ -10,7 +10,7 @@ import Testing
 
 @testable import BuyLedger
 
-/// 訂單表單焦點規則的單元測試，涵蓋第一次自動聚焦、離開編輯、開啟選擇器與輸入欄移除
+/// 訂單表單焦點規則的單元測試，涵蓋第一次自動聚焦、離開編輯、開啟選擇器、新增選項頁與輸入欄移除
 ///
 /// - Note: 由真的 Store 觸發的焦點變化在 `OrderEditStoreFactoryFocusTests`
 struct OrderEditViewStateFocusTests {
@@ -77,6 +77,49 @@ struct OrderEditViewStateFocusTests {
         // Then
         #expect(whilePicking == nil)
         #expect(afterReturning == nil)
+    }
+
+    /// 驗證新增選項頁出現時聚焦名稱欄，之後鍵盤收起或焦點移開時不搶回
+    @Test("新增選項頁出現時聚焦名稱欄")
+    func resolvedFocus_新增選項頁出現_聚焦名稱欄() {
+        // Given
+        let picker = OrderEditViewState.makeSample(presentedPicker: .category)
+        let adding = OrderEditViewState.makeSample(
+            presentedPicker: .category,
+            addOption: OrderEditAddOption(kind: .category, hasFailed: false)
+        )
+
+        // When
+        let onAppear = adding.resolvedFocus(from: picker, current: nil)
+        let afterKeyboardDismissed = adding.resolvedFocus(from: adding, current: nil)
+        let whileTyping = adding.resolvedFocus(from: adding, current: .newOptionName)
+        let otherField = adding.resolvedFocus(from: adding, current: .customerName)
+
+        // Then
+        #expect(onAppear == .newOptionName)
+        #expect(afterKeyboardDismissed == nil)
+        #expect(whileTyping == .newOptionName)
+        #expect(otherField == nil)
+    }
+
+    /// 驗證新增選項頁關閉後清除名稱欄的焦點
+    @Test("新增選項頁關閉後清除焦點")
+    func resolvedFocus_新增選項頁關閉_清除焦點() {
+        // Given
+        let adding = OrderEditViewState.makeSample(
+            presentedPicker: .category,
+            addOption: OrderEditAddOption(kind: .category, hasFailed: false)
+        )
+        let picker = OrderEditViewState.makeSample(presentedPicker: .category)
+        let form = OrderEditViewState.makeSample()
+
+        // When
+        let backToPicker = picker.resolvedFocus(from: adding, current: .newOptionName)
+        let backToForm = form.resolvedFocus(from: adding, current: .newOptionName)
+
+        // Then
+        #expect(backToPicker == nil)
+        #expect(backToForm == nil)
     }
 
     /// 驗證儲存途中、關閉與不能編輯的階段都收起鍵盤，衝突後以最新內容繼續時不自動聚焦
@@ -189,6 +232,7 @@ struct OrderEditViewStateFocusTests {
             .customerName,
             .itemName(id: "item-1"),
             .notes,
+            .newOptionName,
         ]
 
         // When

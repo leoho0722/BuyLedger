@@ -111,6 +111,8 @@ class MigrationStateRepositoryTest {
         val remainingKeys = MigrationMetaKey.entries.filter { repository.value(it).valueOrFail() != null }
         val clearedKeys = setOf(
             MigrationMetaKey.IMPORT_COMPLETED_AT,
+            MigrationMetaKey.LEGACY_STORE_ABSENT,
+            MigrationMetaKey.STARTED_EMPTY_AT,
             MigrationMetaKey.IMPORT_SOURCE_CHECKSUM,
             MigrationMetaKey.IMPORT_APP_VERSION,
             MigrationMetaKey.IMPORT_ENTITY_COUNTS,
@@ -181,6 +183,9 @@ class MigrationStateRepositoryTest {
             mapOf(
                 MigrationMetaKey.IMPORT_LAST_OUTCOME to "new",
                 MigrationMetaKey.IMPORT_CONSECUTIVE_FAILURES to "old",
+                MigrationMetaKey.WRITE_BACK_STOPPED_AT to "old",
+                MigrationMetaKey.LEGACY_STORE_RETIRED_AT to "old",
+                MigrationMetaKey.LEGACY_DATA_THROUGH to "old",
                 MigrationMetaKey.SHADOW_STARTED_AT to "old",
                 MigrationMetaKey.SHADOW_WRITE_COUNT to "old",
                 MigrationMetaKey.SHADOW_CHECK_COUNT to "old",
@@ -198,47 +203,16 @@ class MigrationStateRepositoryTest {
             targetRepository.values().valueOrFail(),
         )
         assertEquals("x", target.driver.text("SELECT value FROM MigrationMeta WHERE key = 'addedLater'"))
-        assertEquals(16, target.driver.rowCount("MigrationMeta"))
+        assertEquals(19, target.driver.rowCount("MigrationMeta"))
         assertEquals(
             listOf(issue.copy(code = "recordedEarlier")) + issues + issue.copy(reference = "A3"),
             targetRepository.fetchIssues().valueOrFail(),
         )
     }
 
-    /** 驗證 [MigrationStateEditor.increment] 把讀不懂的計數當成 0，連續加兩次得到 1 與 2 */
+    /** 驗證 [MigrationStateRepository.edit] 中途失敗時，值與問題都沒有寫入 */
     @Test
-    fun edit_計數讀不懂_當成0再加一() = runTest {
-        // Given
-        val repository = MigrationStateRepository(makeMemoryLedger().handle)
-        val key = MigrationMetaKey.SHADOW_WRITE_COUNT
-        repository.update(mapOf(key to "unknown")).valueOrFail()
-
-        // When
-        val counts = repository.edit { listOf(increment(key), increment(key)) }.valueOrFail()
-
-        // Then
-        assertEquals(listOf(1, 2), counts)
-        assertEquals("2", repository.value(key).valueOrFail())
-    }
-
-    /** 驗證 [MigrationStateEditor.setIfAbsent] 只在沒有值時寫入，已經有值時維持原值 */
-    @Test
-    fun edit_只在沒有值時寫入_已經有值時維持原值() = runTest {
-        // Given
-        val repository = MigrationStateRepository(makeMemoryLedger().handle)
-        val key = MigrationMetaKey.SHADOW_STARTED_AT
-
-        // When
-        repository.edit { setIfAbsent(key, "1") }.valueOrFail()
-        repository.edit { setIfAbsent(key, "2") }.valueOrFail()
-
-        // Then
-        assertEquals("1", repository.value(key).valueOrFail())
-    }
-
-    /** 驗證 [MigrationStateRepository.edit] 中途失敗時，計數與問題都沒有寫入 */
-    @Test
-    fun edit_交易中途失敗_次數與問題都沒有寫入() = runTest {
+    fun edit_交易中途失敗_值與問題都沒有寫入() = runTest {
         // Given
         lateinit var driver: FailingQueryDriver
         val factory = object : DriverFactory() {
@@ -255,12 +229,12 @@ class MigrationStateRepositoryTest {
         // 記憶體的連線不使用目錄
         temporary.delete()
         val repository = MigrationStateRepository(handle)
-        val key = MigrationMetaKey.SHADOW_WRITE_COUNT
+        val key = MigrationMetaKey.PRIMARY_SWITCHED_AT
 
         // When
         driver.failingSql = "SELECT MigrationIssue."
         val result = repository.edit {
-            increment(key)
+            set(key, "1")
             addIssues(listOf(issue))
         }
         driver.failingSql = null

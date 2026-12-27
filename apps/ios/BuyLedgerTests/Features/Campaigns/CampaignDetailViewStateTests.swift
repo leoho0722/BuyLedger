@@ -250,21 +250,6 @@ struct CampaignDetailViewStateTests {
         #expect(texts == expected)
     }
 
-    /// 驗證沒有商品的訂單和訂單清單使用同一段文字
-    @Test("沒有商品的訂單顯示和訂單清單相同的文字")
-    func displayItemSummary_沒有商品_使用訂單清單的文字() {
-        // Given
-        let withItems = makeOrder(itemSummary: "香水 x1")
-        let withoutItems = makeOrder(itemSummary: nil)
-
-        // When
-        let texts = [withItems, withoutItems].map {
-            CampaignOrderItem($0, reader: reader).displayItemSummary
-        }
-
-        // Then
-        #expect(texts == ["香水 x1", LedgerOrder.emptyItemSummary])
-    }
 }
 
 // MARK: - Nested Types

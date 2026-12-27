@@ -308,8 +308,7 @@ private extension MoreView {
         appVersion: "1.0",
         legacyData: { .imported },
         makeMigrationStatusModel: { MigrationStatusModel(fixed: MigrationStatusViewState()) },
-        navigate: { _ in },
-        preferencesChanged: { _ in }
+        navigate: { _ in }
     )
 
     MoreView(language: .traditionalChinese)

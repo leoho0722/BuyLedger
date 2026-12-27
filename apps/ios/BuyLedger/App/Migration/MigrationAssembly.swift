@@ -14,26 +14,17 @@ struct MigrationAssembly {
 
     // MARK: - Properties
 
-    /// 這個版本要以哪一個資料庫為主
-    let buildPrimaryStore: MigrationPrimaryStore
-
     /// 共用模組的物件，儲存位置要和 `locations` 相同
     let environment: SharedEnvironment
 
     /// 遷移檔案的位置
     let locations: MigrationFileLocations
 
-    /// SwiftData 的資料庫
-    let database: any BuyLedgerDatabaseProtocol
-
-    /// 匯入時讀取的 SwiftData 資料庫，不能使用時為 `nil`，這時不匯入
-    let legacyStore: LegacyStoreSource?
+    /// 切換之前使用的 SwiftData；只有要匯入時才開啟
+    let legacyStore: LegacyStore
 
     /// 目前的 App 版本與組建版號
     let appVersion: String
-
-    /// 裝置的曆法與時區，判斷今天是否比對過
-    let calendar: Calendar
 
     /// 取得目前時間
     let now: @Sendable () -> Date
@@ -56,32 +47,20 @@ struct MigrationAssembly {
     var makeStateStore: @Sendable (URL, String) -> MigrationStateStore = { directory, writerBuild in
         MigrationStateStore(directory: directory, writerBuild: writerBuild)
     }
-
-    /// 在第二個資料庫重做寫入的優先權；預設讓畫面與使用者的操作先執行
-    var writeBackPriority = TaskPriority.utility
 }
 
 // MARK: - Internal Method
 
 extension MigrationAssembly {
 
-    /// 建立遷移服務與它使用的引擎，並接上在 SwiftData 重做寫入的掛勾
+    /// 建立遷移服務與它使用的引擎
     ///
     /// - Returns: 一次啟動使用的遷移物件
-    /// - Important: 同一個 `environment` 只能呼叫一次
     func makeRuntime() -> MigrationRuntime {
         let operations = makeOperations()
-        let coordinator = operations.coordinator
-        let ledger = operations.ledger
         let initialGate = operations.launch.initialGate
         let engine = MigrationEngine(initialGate: initialGate) { request, update in
             await operations.perform(request, update: update)
-        }
-        attachWriteBack(to: coordinator) { operationName, outcome in
-            await ledger.recordWrite(operationName, outcome)
-            if outcome != .same {
-                engine.send(.compareStores)
-            }
         }
         return MigrationRuntime(
             service: MigrationService(
@@ -91,48 +70,10 @@ extension MigrationAssembly {
                 },
                 send: { engine.send($0) },
                 statuses: { engine.statuses() },
-                waitUntilIdle: {
-                    // 重做的結果可能要求比對，比對期間的寫入又要等比對結束才重做
-                    repeat {
-                        await coordinator.waitUntilIdle()
-                        await engine.waitUntilIdle()
-                        await coordinator.waitUntilIdle()
-                    } while !engine.isIdle
-                }
-            ),
-            mirroring: LedgerMirroring(
-                coordinator: coordinator,
-                requestComparison: { engine.send(.compareStores) },
-                requestPhotoRepair: { orderID in
-                    guard coordinator.primaryStore == .shared,
-                          let status = await ledger.status(),
-                          !status.orderIDsMissingPhotos.contains(orderID) else {
-                        return
-                    }
-                    engine.send(.compareStores)
-                }
+                waitUntilIdle: { await engine.waitUntilIdle() }
             ),
             initialGate: initialGate
         )
-    }
-
-    /// 讓共用資料庫的每筆寫入，依提交的順序在 SwiftData 重做；接上之前的寫入都失敗
-    ///
-    /// - Parameters:
-    ///   - coordinator: 記住序號，並依序重做寫入
-    ///   - recordWrite: 記錄一次重做的結果
-    func attachWriteBack(
-        to coordinator: LedgerWriteCoordinator,
-        recordWrite: @escaping LedgerWriteBackHook.RecordWrite
-    ) {
-        let writeBack = LedgerWriteBack(database: database)
-        let hook = LedgerWriteBackHook(
-            coordinator: coordinator,
-            replay: { operation in await writeBack.replay(operation.object) },
-            recordWrite: recordWrite
-        )
-        let isAttached = environment.ledgerWriter().attachWriteBack(writeBack: hook)
-        precondition(isAttached, "同一組共用物件只能接上一次寫回掛勾")
     }
 
     /// 建立引擎交付工作時執行的操作，並備妥放遷移檔案的目錄
@@ -146,28 +87,16 @@ extension MigrationAssembly {
         )
         let ledger = SharedLedger(environment: KotlinReference(environment))
         let stateStore = makeStateStore(locations.rootDirectory, appVersion)
-        let coordinator = LedgerWriteCoordinator(
-            stateStore: stateStore,
-            writer: KotlinReference(environment.ledgerWriter()),
-            writeBackPriority: writeBackPriority
-        )
         let preparer = LedgerPreparer(
             stateStore: stateStore,
             ledger: ledger,
-            coordinator: coordinator,
             locations: locations,
             now: now
         )
-        let legacyReader = LegacyLedgerReader(database: database)
-        let sharedReader = SharedLedgerReader(
-            inspector: KotlinReference(environment.ledgerInspector())
-        )
-        let storeFile = legacyStoreURL.map { makeStoreFile(at: $0) }
         let importer = LegacyStoreImporter(
-            storeFile: storeFile,
+            storeFile: legacyStore.fileURL.map { makeStoreFile(at: $0) },
             exporter: LegacyLedgerExporter(
-                database: database,
-                coordinator: coordinator,
+                database: legacyStore,
                 makeUUID: makeUUID,
                 appVersion: appVersion
             ),
@@ -175,76 +104,18 @@ extension MigrationAssembly {
             now: now,
             recordSummary: recordSummary
         )
-        let readProbes = makeReadProbes(coordinator: coordinator, ledger: ledger)
-        let comparison = LedgerComparison(
-            coordinator: coordinator,
-            legacyReader: legacyReader,
-            sharedReader: sharedReader,
-            readProbes: readProbes
-        )
-        let formulaCheck = FormulaCheck(ledger: ledger)
-        let photoRestorer = LedgerPhotoRestorer(
-            inspector: sharedReader.inspector,
-            ledger: KotlinReference(environment.migrationLedger()),
-            database: database,
-            makeUUID: makeUUID
-        )
-        let reverseAlignment = ReverseAlignment(
-            inspector: sharedReader.inspector,
-            journal: KotlinReference(environment.landingJournal()),
-            database: database
-        )
-        let backup = LegacyStoreBackup(storeFile: storeFile, purpose: .landing)
         return MigrationOperations(
-            isLegacyStoreAvailable: legacyStore != nil,
             stateStore: stateStore,
             ledger: ledger,
             preparer: preparer,
-            launch: makeLaunchPreparation(
-                preparer: preparer,
-                backup: backup,
-                landing: LandingProcedure(
-                    stateStore: stateStore,
-                    ledger: ledger,
-                    backup: backup,
-                    sharedReader: sharedReader,
-                    photoRestorer: photoRestorer,
-                    alignment: reverseAlignment,
-                    coordinator: coordinator,
-                    now: now,
-                    recordSummary: recordSummary
-                ),
-                switching: makeSwitchProcedure(
-                    preparer: preparer,
-                    importer: importer,
-                    comparison: comparison
-                )
-            ),
-            coordinator: coordinator,
+            launch: makeLaunchPreparation(preparer: preparer, importer: importer),
             importer: importer,
-            comparison: comparison,
-            alignment: AlignmentProcedure(
-                ledger: ledger,
-                coordinator: coordinator,
-                backup: LegacyStoreBackup(storeFile: storeFile, purpose: .alignment),
-                sharedReader: sharedReader,
-                legacyReader: legacyReader,
-                readProbes: readProbes,
-                photoRestorer: photoRestorer,
-                alignment: reverseAlignment,
-                formulaCheck: formulaCheck,
-                now: now,
-                recordSummary: recordSummary
-            ),
-            formulaCheck: formulaCheck,
+            backupRetention: ColdBackupRetention(backup: importer.storeFile?.backup, now: now),
             reporter: MigrationReporter(
-                isLegacyStoreAvailable: legacyStore != nil,
-                legacyReader: legacyReader,
+                legacyStore: legacyStore,
+                legacyReader: LegacyLedgerReader(database: legacyStore),
                 preparer: preparer
-            ),
-            calendar: calendar,
-            now: now,
-            recordSummary: recordSummary
+            )
         )
     }
 }
@@ -253,43 +124,24 @@ extension MigrationAssembly {
 
 private extension MigrationAssembly {
 
-    /// SwiftData 的資料庫檔案，不能使用或資料只在記憶體時為 `nil`
-    var legacyStoreURL: URL? {
-        guard case .file(let url) = legacyStore else {
-            return nil
-        }
-        return url
-    }
-
     /// 建立主內容出現之前的準備
     ///
     /// - Parameters:
     ///   - preparer: 開啟與移開共用資料庫的方式
-    ///   - backup: 改回以 SwiftData 為主之前的冷備份
-    ///   - landing: 把共用資料庫的資料寫回 SwiftData 的流程
-    ///   - switching: 改以共用資料庫為主的流程
+    ///   - importer: 把 SwiftData 匯入共用資料庫的方式
     /// - Returns: 主內容出現之前的準備
     func makeLaunchPreparation(
         preparer: LedgerPreparer,
-        backup: LegacyStoreBackup,
-        landing: LandingProcedure,
-        switching: SwitchProcedure
+        importer: LegacyStoreImporter
     ) -> LaunchPreparation {
         LaunchPreparation(
-            buildPrimaryStore: buildPrimaryStore,
-            isLegacyStoreAvailable: legacyStore != nil,
+            legacyStore: legacyStore,
             stateStore: preparer.stateStore,
             preparer: preparer,
             ledger: preparer.ledger,
-            legacyReader: LegacyLedgerReader(database: database),
-            landing: landing,
-            switching: switching,
-            continuation: LegacyStoreContinuation(
-                stateStore: preparer.stateStore,
-                preparer: preparer,
-                backup: backup,
-                now: now
-            )
+            legacyReader: LegacyLedgerReader(database: legacyStore),
+            switching: makeSwitchProcedure(preparer: preparer, importer: importer),
+            now: now
         )
     }
 
@@ -298,64 +150,43 @@ private extension MigrationAssembly {
     /// - Parameters:
     ///   - preparer: 開啟與移開共用資料庫的方式
     ///   - importer: 把 SwiftData 匯入共用資料庫的方式
-    ///   - comparison: 比對兩個資料庫的方式
     /// - Returns: 切換的流程
     func makeSwitchProcedure(
         preparer: LedgerPreparer,
-        importer: LegacyStoreImporter,
-        comparison: LedgerComparison
+        importer: LegacyStoreImporter
     ) -> SwitchProcedure {
         SwitchProcedure(
             stateStore: preparer.stateStore,
             ledger: preparer.ledger,
             preparer: preparer,
-            coordinator: preparer.coordinator,
             importer: importer,
-            comparison: comparison,
+            comparison: LedgerComparison(
+                legacyReader: LegacyLedgerReader(database: legacyStore),
+                sharedReader: SharedLedgerReader(
+                    inspector: KotlinReference(environment.ledgerInspector())
+                ),
+                readProbes: makeReadProbes(environment: preparer.ledger.environment)
+            ),
             recorder: PrimarySwitchRecorder(
                 stateStore: preparer.stateStore,
                 ledger: preparer.ledger,
                 now: now
             ),
-            legacyCurrencyCache: SwiftDataCurrencyCache(database: database),
+            legacyCurrencyCache: SwiftDataCurrencyCache(database: legacyStore),
             sharedCurrencyCache: SharedCurrencyCache(environment: preparer.ledger.environment),
             now: now,
             recordSummary: recordSummary
         )
     }
 
-    /// 建立三個 Service 的讀取探針
+    /// 建立訂單、主檔與開團的讀取探針
     ///
-    /// - Parameters:
-    ///   - coordinator: 依序執行寫入
-    ///   - ledger: 共用資料庫
+    /// - Parameter environment: 共用模組的物件
     /// - Returns: 比較兩邊讀取結果的探針
-    func makeReadProbes(
-        coordinator: LedgerWriteCoordinator,
-        ledger: SharedLedger
-    ) -> [LedgerReadProbe] {
-        // 探針只讀取，不會要求比對
-        let mirroring = LedgerMirroring(
-            coordinator: coordinator,
-            requestComparison: {},
-            requestPhotoRepair: { _ in }
-        )
-        let orders = OrderMirror(
-            database: database,
-            environment: ledger.environment,
-            mirroring: mirroring
-        )
-        let lookups = LookupMirror(
-            database: database,
-            environment: ledger.environment,
-            mirroring: mirroring
-        )
-        let campaigns = CampaignMirror(
-            database: database,
-            environment: ledger.environment,
-            mirroring: mirroring
-        )
-        return orders.readProbes + lookups.readProbes + campaigns.readProbes
+    func makeReadProbes(environment: KotlinReference<SharedEnvironment>) -> [LedgerReadProbe] {
+        OrderMirror(database: legacyStore, environment: environment).readProbes
+            + LookupMirror(database: legacyStore, environment: environment).readProbes
+            + CampaignMirror(database: legacyStore, environment: environment).readProbes
     }
 
     /// 建立 SwiftData 資料庫檔案的檢查與備份方式

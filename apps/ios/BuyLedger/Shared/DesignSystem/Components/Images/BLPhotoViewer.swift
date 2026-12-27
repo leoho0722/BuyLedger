@@ -17,8 +17,8 @@ struct BLPhotoViewer: View {
     /// 是否已開啟「減少動態效果」
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
-    /// 目前聚焦的照片 index；由 paging `ScrollView` 的 `scrollPosition` 驅動
-    @State private var currentIndex: Int?
+    /// 目前聚焦的照片 index，換頁時由 `TabView` 更新
+    @State private var currentIndex: Int
 
     /// 手勢進行中的暫時位移，手勢結束後併入 ``panOffset``
     @State private var gesturePanOffset: CGSize = .zero
@@ -51,7 +51,7 @@ struct BLPhotoViewer: View {
 
     /// 檢視器的畫面內容
     var body: some View {
-        // `ScrollView` 需留邊距，避免延伸到 navigation bar 下方
+        // 留邊距，避免照片延伸到 navigation bar 下方
         pager
             .padding(BLSpacing.small)
             .accessibilityIdentifier(BLAccessibilityID.PhotoViewer.root)
@@ -67,18 +67,15 @@ private extension BLPhotoViewer {
     /// 左右滑動的分頁影像列；每頁填滿可視範圍
     @ViewBuilder
     var pager: some View {
-        ScrollView(.horizontal) {
-            LazyHStack(spacing: 0) {
-                ForEach(Array(photos.enumerated()), id: \.offset) { _, data in
-                    photoPage(data: data)
-                        .containerRelativeFrame([.horizontal, .vertical])
-                }
+        // 不用 `ScrollView` 搭配 `scrollPosition`：檢視器被推進時，它不會捲到初始的第二張
+        TabView(selection: $currentIndex) {
+            ForEach(Array(photos.enumerated()), id: \.offset) { index, data in
+                photoPage(data: data, index: index)
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+                    .tag(index)
             }
-            .scrollTargetLayout()
         }
-        .scrollIndicators(.hidden)
-        .scrollTargetBehavior(.paging)
-        .scrollPosition(id: $currentIndex)
+        .tabViewStyle(.page(indexDisplayMode: .never))
         // 只有倍率為 1 時允許換頁
         .scrollDisabled(isZoomedIn)
         .onChange(of: currentIndex) { _, _ in
@@ -88,10 +85,12 @@ private extension BLPhotoViewer {
 
     /// 顯示單頁影像或 placeholder
     ///
-    /// - Parameter data: 該頁的影像 data
+    /// - Parameters:
+    ///   - data: 該頁的影像 data
+    ///   - index: 該頁照片的序位
     /// - Returns: 對應照片或 placeholder 的畫面內容
     @ViewBuilder
-    func photoPage(data: Data) -> some View {
+    func photoPage(data: Data, index: Int) -> some View {
         if let image = Image(photoData: data) {
             image
                 .resizable()
@@ -107,14 +106,14 @@ private extension BLPhotoViewer {
                 .offset(currentPanOffset)
                 .gesture(magnifyGesture)
                 // 平移手勢只在放大後掛上
-                // 不常駐 `simultaneousGesture`，避免未放大時攔截 `ScrollView` 捲動
+                // 不常駐 `simultaneousGesture`，避免未放大時攔截換頁
                 .simultaneousGesture(panGesture, isEnabled: isZoomedIn)
                 .onTapGesture(count: 2) {
                     toggleZoom()
                 }
                 .animation(Self.zoomAnimation(reduceMotion: reduceMotion), value: zoomScale)
                 .accessibilityLabel("orders.edit.label.orderPhotos")
-                .accessibilityIdentifier(BLAccessibilityID.PhotoViewer.image)
+                .accessibilityIdentifier(BLAccessibilityID.PhotoViewer.image(index: index))
         } else {
             Image(systemName: "photo")
                 // 保持一般字重，避免 placeholder 圖示過粗
@@ -209,7 +208,7 @@ private extension BLPhotoViewer {
 
     /// 計數文字 (目前第幾張/總張數)；navigation title 使用
     var counterText: String {
-        "\((currentIndex ?? 0) + 1)/\(photos.count)"
+        "\(currentIndex + 1)/\(photos.count)"
     }
 
     /// 清除平移位移

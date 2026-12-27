@@ -57,17 +57,47 @@ struct BLUITestConfigurationTests {
         #expect(Set(locations + [MigrationFileLocations.production.rootDirectory]).count == 3)
     }
 
-    /// 驗證沒有帶設定旗標時，啟動時的使用者設定是預設值
+    // spectra-scenario: ui-test-launch-harness / A default UI test launch goes straight to the main content
+    /// 驗證沒有帶設定旗標時，啟動時的使用者設定是預設值，並記為不同意收集紀錄，不會先看到同意頁
     @Test
-    func initialSettings_沒有帶設定旗標_使用預設值() {
+    func initialSettings_沒有帶設定旗標_使用預設值而且不同意收集() {
         // Given
         let configuration = BLUITestConfiguration(arguments: ["-BLUITest"])
+        var expected = SettingsSnapshot.default
+        expected.telemetryConsent = .denied
 
         // When
         let settings = configuration.initialSettings
 
         // Then
-        #expect(settings == .default)
+        #expect(settings == expected)
+        #expect(!configuration.shouldShowOnboarding)
+    }
+
+    /// 驗證要顯示同意頁時，沒有選過就維持還沒選擇，選過就沿用，其他設定照啟動參數
+    ///
+    /// - Parameter stored: 上一次啟動留下的選擇
+    @Test(
+        "要顯示同意頁時沿用上一次啟動的選擇",
+        arguments: [TelemetryConsent.undecided, .granted, .denied]
+    )
+    func settings_要顯示同意頁_沿用上一次的選擇(stored: TelemetryConsent) {
+        // Given
+        let configuration = BLUITestConfiguration(
+            arguments: ["-BLUITest", "-BLUITestOnboarding", "-BLUITestLanguage", "english"]
+        )
+        var previous = SettingsSnapshot.default
+        previous.defaultCurrency = .jpy
+        previous.telemetryConsent = stored
+        var expected = SettingsSnapshot.default
+        expected.language = .english
+        expected.telemetryConsent = stored
+
+        // When
+        let settings = configuration.settings(replacing: previous)
+
+        // Then
+        #expect(settings == expected)
     }
 
     /// 驗證設定旗標各自改變一項使用者設定，其他項目維持預設值
@@ -85,6 +115,7 @@ struct BLUITestConfigurationTests {
             ]
         )
         var expected = SettingsSnapshot.default
+        expected.telemetryConsent = .denied
         expected.language = .english
         expected.defaultCurrency = .jpy
         expected.monthlyProfitGoalTWD = 50_000
@@ -176,7 +207,9 @@ struct BLUITestConfigurationTests {
         #expect(configuration.defaultCurrencyCode == nil)
         #expect(configuration.monthlyProfitGoalTWD == nil)
         #expect(configuration.shouldUseAISummary == false)
+        #expect(configuration.hasOwnAIKey == false)
         #expect(configuration.isAppLockEnabled == false)
+        #expect(configuration.shouldShowOnboarding == false)
         #expect(configuration.biometricScenario == .success)
         #expect(configuration.persistenceMode == .inMemory)
         #expect(configuration.shouldResetPersistentStore == false)
@@ -287,6 +320,45 @@ struct BLUITestConfigurationTests {
 
         // Then
         #expect(persistenceMode == expected)
+    }
+
+    /// 驗證只有使用檔案資料庫並匯入與切換的 UI 測試能讓共用資料庫打不開，其他啟動忽略這個參數
+    ///
+    /// - Parameters:
+    ///   - arguments: App 啟動參數，不含讓共用資料庫打不開的參數
+    ///   - expected: 帶上這個參數時預期是否生效
+    @Test(
+        "只有檔案資料庫並要切換時能讓共用資料庫打不開",
+        arguments: [
+            ([], false),
+            (["-BLUITest"], false),
+            (["-BLUITest", "-BLUITestMigration", "switched"], false),
+            (["-BLUITest", "-BLUITestPersistence", "persistent"], false),
+            (["-BLUITest", "-BLUITestMigration", "notSwitched"], false),
+            (
+                [
+                    "-BLUITest", "-BLUITestPersistence", "persistent",
+                    "-BLUITestMigration", "switched",
+                ],
+                true
+            ),
+        ] as [([String], Bool)]
+    )
+    func shouldDamageSharedDatabase_各種啟動_只在檔案資料庫並切換時生效(
+        arguments: [String],
+        expected: Bool
+    ) {
+        // Given
+        let damagingConfiguration = BLUITestConfiguration(
+            arguments: arguments + ["-BLUITestDamageSharedDatabase"]
+        )
+
+        // When
+        let configuration = BLUITestConfiguration(arguments: arguments)
+
+        // Then
+        #expect(damagingConfiguration.shouldDamageSharedDatabase == expected)
+        #expect(!configuration.shouldDamageSharedDatabase)
     }
 
     /// 驗證只有沒有要求重設也沒有要求切換中止的重新啟動，才沿用上一次啟動留下的遷移檔案

@@ -6,6 +6,7 @@
 //
 
 import Foundation
+import os
 import SwiftData
 
 // MARK: - Protocol
@@ -192,7 +193,7 @@ private extension BuyLedgerDatabase {
     /// - Parameter directory: 資料庫和復原子目錄所在的資料夾
     /// - Returns: 建立的隔離備份目錄。沒有可搬移的檔案時為 `nil`
     /// - Throws: 建立復原目錄失敗時丟出 `.directoryCreationFailed`，搬移檔案失敗時丟出 `.fileMoveFailed`
-    /// - Note: 搬移中途失敗時，之前搬移的檔案會留在隔離備份目錄
+    /// - Note: 搬移中途失敗時，之前搬移的檔案會搬回原位，下次啟動仍看得到同一個資料庫
     func quarantine(in directory: URL) throws(PersistenceRecoveryError) -> URL? {
         let fileManager = FileManager.default
         let storeFiles = [
@@ -229,6 +230,7 @@ private extension BuyLedgerDatabase {
             throw .directoryCreationFailed(underlying: error as NSError)
         }
 
+        var movedFileNames: [String] = []
         for storeFile in storeFiles {
             let fileName = storeFile.lastPathComponent
             do {
@@ -237,10 +239,35 @@ private extension BuyLedgerDatabase {
                     to: recoveredDirectory.appendingPathComponent(fileName)
                 )
             } catch {
+                restore(movedFileNames, from: recoveredDirectory, to: directory)
                 throw .fileMoveFailed(fileName: fileName, underlying: error as NSError)
             }
+            movedFileNames.append(fileName)
         }
 
         return recoveredDirectory
+    }
+
+    /// 搬移中途失敗時，把已經搬走的檔案搬回原位，並移除空的隔離備份目錄
+    ///
+    /// 搬不回去時停下，剩下的檔案與資料庫主檔一起留在隔離備份目錄
+    ///
+    /// - Parameters:
+    ///   - fileNames: 已經搬走的檔案，依搬走的順序
+    ///   - recoveredDirectory: 隔離備份目錄
+    ///   - directory: 檔案原本所在的資料夾
+    func restore(_ fileNames: [String], from recoveredDirectory: URL, to directory: URL) {
+        let fileManager = FileManager.default
+        do {
+            for fileName in fileNames.reversed() {
+                try fileManager.moveItem(
+                    at: recoveredDirectory.appendingPathComponent(fileName),
+                    to: directory.appendingPathComponent(fileName)
+                )
+            }
+            try fileManager.removeItem(at: recoveredDirectory)
+        } catch {
+            AppLogger.persistence.error("資料庫檔案沒有全部搬回原位：\(error)")
+        }
     }
 }

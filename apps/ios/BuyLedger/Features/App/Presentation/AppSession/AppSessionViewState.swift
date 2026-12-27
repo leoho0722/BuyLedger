@@ -8,7 +8,7 @@
 import BuyLedgerSharedCapabilities
 import BuyLedgerSharedPresentation
 
-/// App 層級的值：啟動階段、App 鎖定與寫入失敗的通知，所有視窗共用一份
+/// App 層級的值：啟動階段、App 鎖定、介面語言、收集紀錄的同意與寫入失敗的通知，所有視窗共用一份
 struct AppSessionViewState: SharedViewState, Equatable, Sendable {
 
     // MARK: - Properties
@@ -19,8 +19,17 @@ struct AppSessionViewState: SharedViewState, Equatable, Sendable {
     /// App 鎖定畫面的內容
     var lock: AppLockViewState
 
-    /// 是否以鎖定畫面蓋住主內容
+    /// 是否以鎖定畫面蓋住主內容，或要先解鎖才看得到的復原畫面
     var showsLockScreen: Bool
+
+    /// 目前選用的介面語言
+    var language: AppLanguage
+
+    /// 是否同意收集使用情形、當機與執行速度的紀錄；第一個值就是保存的選擇
+    var telemetryConsent: TelemetryConsent
+
+    /// 是否要先請使用者選擇要不要收集紀錄，選了才顯示主內容
+    var needsTelemetryConsent: Bool
 
     /// 裝置上舊資料的狀態；主內容可以出現之前視為沒有
     var legacyData: LegacyDataState
@@ -47,9 +56,16 @@ extension AppSessionViewState {
         reader: SharedFieldReader
     ) {
         self.init(
-            phase: Phase(state.phase, reader: reader),
+            phase: Phase(
+                state.phase,
+                isScreenLockMissing: state.lock.isScreenLockMissing,
+                reader: reader
+            ),
             lock: AppLockViewState(state.lock),
             showsLockScreen: state.showsLockScreen,
+            language: AppLanguage(state.language),
+            telemetryConsent: TelemetryConsent(state.telemetryConsent),
+            needsTelemetryConsent: state.needsTelemetryConsent,
             legacyData: state.legacyData.map { LegacyDataState($0) } ?? .absent,
             lateFailureCount: state.lateFailureCount,
             showsLateFailureNotice: state.showsLateFailureNotice
@@ -91,10 +107,12 @@ private extension AppSessionViewState.Phase {
     ///
     /// - Parameters:
     ///   - phase: 共用模組的啟動階段
+    ///   - isScreenLockMissing: 上一次驗證時裝置是否沒有設定密碼
     ///   - reader: 記下讀不懂的欄位
     @MainActor
     init(
         _ phase: any SharedPresentation.session.LaunchPhase,
+        isScreenLockMissing: Bool,
         reader: SharedFieldReader
     ) {
         switch phase.sealedType() {
@@ -102,7 +120,11 @@ private extension AppSessionViewState.Phase {
             self = preparing.value.isUpdatingData ? .preparing : .checking
 
         case .needsResolution(let prompt):
-            self.init(prompt: prompt.value, reader: reader)
+            self.init(
+                prompt: prompt.value,
+                isScreenLockMissing: isScreenLockMissing,
+                reader: reader
+            )
 
         case .relaunchRequired:
             self = .storeUnavailable(PersistenceFailureViewState(phase: .relaunchRequired))
@@ -112,53 +134,48 @@ private extension AppSessionViewState.Phase {
         }
     }
 
-    /// 由共用模組的處置畫面建立；復原 SwiftData 從確認到結束都在失敗畫面進行
+    /// 由共用模組的處置畫面建立；SwiftData 打不開時使用失敗畫面，其他原因使用阻擋畫面
     ///
     /// - Parameters:
     ///   - prompt: 共用模組的處置畫面
+    ///   - isScreenLockMissing: 上一次驗證時裝置是否沒有設定密碼
     ///   - reader: 記下讀不懂的欄位
     @MainActor
     init(
         prompt: SharedPresentation.session.LaunchPhase.NeedsResolution,
+        isScreenLockMissing: Bool,
         reader: SharedFieldReader
     ) {
         let details = prompt.details
-        let confirmation = prompt.confirmation.flatMap { LaunchSelection(code: $0.code) }
-        let isConfirmingRecovery = confirmation == .resolution(.recoverLegacyStore)
-        let resolving = prompt.resolvingCode.flatMap { LaunchSelection(code: $0) }
+        let confirmation = prompt.confirmation.flatMap { LaunchResolution(rawValue: $0.code) }
         guard let explanation = LaunchExplanation(text: details.explanation) else {
             reader.reportUnreadable("explanation")
             self = .blocked(
-                LaunchBlockViewState(block: LaunchBlock(reason: .stateFileUnavailable))
+                LaunchBlockViewState(
+                    block: LaunchBlock(reason: .stateFileUnreadable(canRebuildFromLedger: false))
+                )
             )
             return
         }
 
-        guard var block = explanation.block,
-              explanation.recoveryFailureReason == nil,
-              !isConfirmingRecovery,
-              resolving != .resolution(.recoverLegacyStore) else {
+        guard var block = explanation.block else {
             self = .storeUnavailable(
                 PersistenceFailureViewState(
                     recoveryFailureReason: explanation.recoveryFailureReason,
-                    isConfirmingRecovery: isConfirmingRecovery,
-                    returnsToBlockOnCancel: explanation.block != nil
-                        && explanation.recoveryFailureReason != nil
+                    isConfirmingRecovery: confirmation == .recoverLegacyStore
                 )
             )
             return
         }
 
         block.hasFailedResolution = details.hasFailedResolution
-        var resolution: LaunchResolution?
-        if case .resolution(let selected) = confirmation {
-            resolution = selected
-        }
         self = .blocked(
             LaunchBlockViewState(
                 block: block,
-                confirmation: resolution,
+                confirmation: confirmation,
+                recoveryFailureReason: explanation.recoveryFailureReason,
                 hasFailedUnlock: prompt.hasFailedUnlock,
+                isScreenLockMissing: prompt.hasFailedUnlock && isScreenLockMissing,
                 isMigrationStatusPresented: prompt.isMigrationStatusPresented
             )
         )
@@ -168,6 +185,11 @@ private extension AppSessionViewState.Phase {
 // MARK: - Computed Properties
 
 extension AppSessionViewState {
+
+    /// 主內容能不能出現、能不能讀取資料庫；鎖定時仍為 `true`
+    var isDataAvailable: Bool {
+        phase == .ready
+    }
 
     /// 是否正在呈現處置的確認視窗或資料遷移狀態頁；主內容可以出現之後固定為 `false`
     var isPresentingModal: Bool {
@@ -191,6 +213,9 @@ extension AppSessionViewState {
             phase: .ready,
             lock: AppLockViewState(biometryKind: .faceID),
             showsLockScreen: false,
+            language: .traditionalChinese,
+            telemetryConsent: .denied,
+            needsTelemetryConsent: false,
             legacyData: .imported,
             lateFailureCount: 0,
             showsLateFailureNotice: false

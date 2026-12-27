@@ -60,6 +60,36 @@ struct FormatStyleExtensionsTests {
         // Then
         #expect(text == scenario.expected)
     }
+
+    /// 驗證完整年月日依指定的時區判定日期，語系帶民國曆時仍是西曆
+    ///
+    /// - Parameters:
+    ///   - localeIdentifier: 地區識別字
+    ///   - timeZone: 判定日期的時區
+    ///   - expected: 預期顯示的日期
+    @Test(
+        arguments: [
+            ("zh_TW", TimeZone.gmt, "2026年12月24日"),
+            ("zh_TW@calendar=roc", TimeZone.gmt, "2026年12月24日"),
+            ("zh_TW", TimeZone(secondsFromGMT: 15 * 3_600) ?? .gmt, "2026年12月25日"),
+            ("en_US", TimeZone.gmt, "December 24, 2026"),
+        ] as [(String, TimeZone, String)]
+    )
+    func gregorianLongDate_各種語系與時區_顯示西曆年月日(
+        localeIdentifier: String,
+        timeZone: TimeZone,
+        expected: String
+    ) {
+        // Given
+        let date = Date(timeIntervalSince1970: 1_798_104_615.123)  // 2026-12-24T09:30:15.123Z
+        let locale = Locale(identifier: localeIdentifier)
+
+        // When
+        let text = date.formatted(.gregorianLongDate(timeZone: timeZone, locale: locale))
+
+        // Then
+        #expect(text == expected)
+    }
 }
 
 // MARK: - Nested Types

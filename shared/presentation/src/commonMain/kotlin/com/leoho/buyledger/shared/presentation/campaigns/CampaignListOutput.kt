@@ -15,7 +15,7 @@ public sealed interface CampaignListOutput {
     /**
      * 開團已刪除，訂單上的名稱已一併移除；依名稱篩選訂單的畫面要跟著清掉
      *
-     * @property name 刪除的開團名稱
+     * @property name 資料庫實際移除的開團名稱
      */
     public data class CampaignDeleted(val name: String) : CampaignListOutput
 }

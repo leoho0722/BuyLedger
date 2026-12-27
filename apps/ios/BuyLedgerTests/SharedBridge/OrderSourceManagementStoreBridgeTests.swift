@@ -45,20 +45,20 @@ struct OrderSourceManagementStoreBridgeTests {
         try await SharedLedgerTestSupport.withLedger { @MainActor environment in
             // Given
             let facade = environment.object.makeOrderSourceManagementStore()
-            facade.send(intent: OrderSourceManagementIntent.AddButtonTapped.shared)
+            facade.send(intent: OrderSourceManagementIntent.AddTapped.shared)
             let opened = OrderSourceManagementViewState(facade.currentState(), reader: reader)
             facade.send(intent: OrderSourceManagementIntent.NameChanged(name: "賣貨便"))
             let edited = OrderSourceManagementViewState(facade.currentState(), reader: reader)
 
             // When
-            facade.send(intent: OrderSourceManagementIntent.SaveButtonTapped.shared)
+            facade.send(intent: OrderSourceManagementIntent.SaveTapped.shared)
             let saved = try await firstViewState(of: facade) {
                 $0.form == nil && !$0.names.isEmpty
             }
             facade.close()
 
             // Then
-            let catalog = await SharedLookupTestAccess(environment: environment).service.fetchCatalog()
+            let catalog = await SharedLookupTestAccess(environment: environment).fetchCatalog()
             #expect(opened.form == .addition(.makeSample()))
             #expect(
                 edited.form == .addition(
@@ -78,10 +78,10 @@ struct OrderSourceManagementStoreBridgeTests {
     func send_設定費用與付款方式_寫入後關閉表單() async throws {
         try await SharedLedgerTestSupport.withLedger { @MainActor environment in
             // Given
-            let service = SharedLookupTestAccess(environment: environment).service
-            try await seedCatalog(service)
+            let access = SharedLookupTestAccess(environment: environment)
+            try await seedCatalog(access)
             let facade = environment.object.makeOrderSourceManagementStore()
-            facade.send(intent: OrderSourceManagementIntent.EditButtonTapped(name: "蝦皮"))
+            facade.send(intent: OrderSourceManagementIntent.EditTapped(name: "蝦皮"))
             _ = try await firstViewState(of: facade) { $0.form != nil }
             facade.send(intent: OrderSourceManagementIntent.FeeAddTapped.shared)
             let added = OrderSourceManagementViewState(facade.currentState(), reader: reader)
@@ -112,12 +112,12 @@ struct OrderSourceManagementStoreBridgeTests {
             let edited = OrderSourceManagementViewState(facade.currentState(), reader: reader)
 
             // When
-            facade.send(intent: OrderSourceManagementIntent.SaveButtonTapped.shared)
+            facade.send(intent: OrderSourceManagementIntent.SaveTapped.shared)
             _ = try await firstViewState(of: facade) { $0.form == nil }
             facade.close()
 
             // Then
-            let catalog = await service.fetchCatalog()
+            let catalog = await access.fetchCatalog()
             #expect(edited.form?.editing?.feeValue(of: "平台手續費") == 5)
             #expect(
                 edited.form?.editing?.paymentFeeValue(of: "金流手續費", under: "信用卡")
@@ -157,14 +157,10 @@ struct OrderSourceManagementStoreBridgeTests {
     func send_編輯既有訂單來源_表單逐欄帶入設定() async throws {
         try await SharedLedgerTestSupport.withLedger { @MainActor environment in
             // Given
-            let service = SharedLookupTestAccess(environment: environment).service
-            try await seedCatalog(service)
-            _ = try await service.addItem(
-                .paymentMethod,
-                LookupItemAddition(name: "銀行轉帳", flags: .none)
-            )
-            _ = try await service.updateOrderSource(
-                "蝦皮",
+            let access = SharedLookupTestAccess(environment: environment)
+            try await seedCatalog(access)
+            try await access.putPaymentMethod(PaymentMethodInfo(name: "銀行轉帳", flags: .none))
+            try await access.putOrderSource(
                 .fixture(
                     name: "蝦皮",
                     fees: [FeeItemValue(feeItemName: "平台手續費", value: .literal("0.05"))],
@@ -182,13 +178,12 @@ struct OrderSourceManagementStoreBridgeTests {
                             ]
                         ),
                     ]
-                ),
-                .refuse
+                )
             )
             let facade = environment.object.makeOrderSourceManagementStore()
 
             // When
-            facade.send(intent: OrderSourceManagementIntent.EditButtonTapped(name: "蝦皮"))
+            facade.send(intent: OrderSourceManagementIntent.EditTapped(name: "蝦皮"))
             let opened = try await firstViewState(of: facade) { $0.form != nil }
             facade.close()
 
@@ -248,20 +243,17 @@ struct OrderSourceManagementStoreBridgeTests {
     func send_改成既有名稱_詢問後合併() async throws {
         try await SharedLedgerTestSupport.withLedger { @MainActor environment in
             // Given
-            let service = SharedLookupTestAccess(environment: environment).service
+            let access = SharedLookupTestAccess(environment: environment)
             for name in ["蝦皮", "賣貨便"] {
-                _ = try await service.addItem(
-                    .orderSource,
-                    LookupItemAddition(name: name, flags: .none)
-                )
+                try await access.putOrderSource(.fixture(name: name))
             }
             let facade = environment.object.makeOrderSourceManagementStore()
-            facade.send(intent: OrderSourceManagementIntent.EditButtonTapped(name: "賣貨便"))
+            facade.send(intent: OrderSourceManagementIntent.EditTapped(name: "賣貨便"))
             _ = try await firstViewState(of: facade) { $0.form != nil }
             facade.send(intent: OrderSourceManagementIntent.NameChanged(name: "蝦皮"))
 
             // When
-            facade.send(intent: OrderSourceManagementIntent.SaveButtonTapped.shared)
+            facade.send(intent: OrderSourceManagementIntent.SaveTapped.shared)
             let asking = OrderSourceManagementViewState(facade.currentState(), reader: reader)
             facade.send(intent: OrderSourceManagementIntent.MergeConfirmed.shared)
             let merged = try await firstViewState(of: facade) {
@@ -284,16 +276,16 @@ struct OrderSourceManagementStoreBridgeTests {
     func send_別處已刪除_標示原因且不能送出() async throws {
         try await SharedLedgerTestSupport.withLedger { @MainActor environment in
             // Given
-            let service = SharedLookupTestAccess(environment: environment).service
-            try await seedCatalog(service)
+            let access = SharedLookupTestAccess(environment: environment)
+            try await seedCatalog(access)
             let facade = environment.object.makeOrderSourceManagementStore()
-            facade.send(intent: OrderSourceManagementIntent.EditButtonTapped(name: "蝦皮"))
+            facade.send(intent: OrderSourceManagementIntent.EditTapped(name: "蝦皮"))
             _ = try await firstViewState(of: facade) { $0.form != nil }
-            _ = try await service.removeItem(.orderSource, "蝦皮")
+            try await access.removeOrderSource("蝦皮")
             facade.send(intent: OrderSourceManagementIntent.NameChanged(name: "賣貨便"))
 
             // When
-            facade.send(intent: OrderSourceManagementIntent.SaveButtonTapped.shared)
+            facade.send(intent: OrderSourceManagementIntent.SaveTapped.shared)
             let conflicted = try await firstViewState(of: facade) {
                 $0.form?.editing?.problem != nil
             }
@@ -315,7 +307,7 @@ struct OrderSourceManagementStoreBridgeTests {
             // Given
             let facade = environment.object.makeOrderSourceManagementStore()
             var outputCount: Int64?
-            facade.send(intent: OrderSourceManagementIntent.AddButtonTapped.shared)
+            facade.send(intent: OrderSourceManagementIntent.AddTapped.shared)
             facade.send(intent: OrderSourceManagementIntent.NameChanged(name: "關閉前"))
             for try await count in facade.outputSequence.asAsyncSequence() {
                 outputCount = count
@@ -351,19 +343,13 @@ private extension OrderSourceManagementStoreBridgeTests {
 
     /// 寫入一個訂單來源、一個付款方式與兩個比例費用項目
     ///
-    /// - Parameter service: 主檔的寫入
+    /// - Parameter access: 主檔的寫入
     /// - Throws: 寫入失敗時丟出錯誤
-    func seedCatalog(_ service: LookupService) async throws {
-        _ = try await service.addItem(
-            .orderSource,
-            LookupItemAddition(name: "蝦皮", flags: .none)
-        )
-        _ = try await service.addItem(
-            .paymentMethod,
-            LookupItemAddition(name: "信用卡", flags: .none)
-        )
+    func seedCatalog(_ access: SharedLookupTestAccess) async throws {
+        try await access.putOrderSource(.fixture(name: "蝦皮"))
+        try await access.putPaymentMethod(PaymentMethodInfo(name: "信用卡", flags: .none))
         for name in ["平台手續費", "金流手續費"] {
-            _ = try await service.addFeeItem(.fixture(name: name, calculation: .rate))
+            try await access.putFeeItem(.fixture(name: name, calculation: .rate))
         }
     }
 

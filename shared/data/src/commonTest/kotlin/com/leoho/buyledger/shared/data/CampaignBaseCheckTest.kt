@@ -174,9 +174,10 @@ class CampaignBaseCheckTest {
         repository.renameCampaign(detailedCampaign.copy(name = "Summer"), base = detailedCampaign).valueOrFail()
 
         // When
-        repository.removeCampaign("C1").valueOrFail()
+        val removal = repository.removeCampaign("C1").valueOrFail()
 
         // Then
+        assertEquals("Summer", removal?.name)
         assertEquals(emptyList(), repository.fetchCampaigns().valueOrFail())
         assertEquals(
             listOf("other"),
@@ -199,10 +200,10 @@ class CampaignBaseCheckTest {
         val initialSequence = ledger.handle.changes.sequence.value
 
         // When
-        val eventIdentifier = repository.removeCampaign("C1").valueOrFail()
+        val removal = repository.removeCampaign("C1").valueOrFail()
 
         // Then
-        assertNull(eventIdentifier)
+        assertNull(removal)
         assertEquals(listOf(order), makeOrderRepository(ledger.handle).fetchOrders().valueOrFail())
         assertEquals(mapOf("C1" to link), repository.fetchReminderLinks().valueOrFail())
         assertEquals(initialSequence, ledger.handle.changes.sequence.value)

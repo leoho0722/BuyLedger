@@ -34,7 +34,7 @@ struct AppCoordinatorInsightsRangeTests {
         try await SharedLedgerTestSupport.withLedger { @MainActor environment in
             // Given
             let coordinator = makeCoordinator(
-                insights: InsightsStoreFactory(environment: environment)
+                insights: InsightsStoreFactory.live(environment: environment)
             )
             coordinator.select(.insights)
             let handle = try #require(coordinator.insights.root)
@@ -70,11 +70,10 @@ private extension AppCoordinatorInsightsRangeTests {
         let shared = support.dependencies
         var factories = shared.factories
         factories.insights = insights
-        let coordinator = AppCoordinator(
+        return AppCoordinator(
             dependencies: AppCoordinator.Dependencies(
                 session: shared.session,
                 factories: factories,
-                languageSetting: shared.languageSetting,
                 activeWindow: shared.activeWindow,
                 photoService: shared.photoService,
                 photoLoader: shared.photoLoader,
@@ -82,7 +81,5 @@ private extension AppCoordinatorInsightsRangeTests {
                 clock: shared.clock
             )
         )
-        coordinator.dataAvailabilityChanged()
-        return coordinator
     }
 }

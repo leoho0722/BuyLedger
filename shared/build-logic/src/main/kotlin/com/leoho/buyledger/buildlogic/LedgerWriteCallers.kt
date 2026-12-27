@@ -3,8 +3,8 @@ package com.leoho.buyledger.buildlogic
 /**
  * `:data` 內可以直接寫入資料庫的檔案
  *
- * 帳本的寫入都要經過 `LedgerWriter`，才會依序提交、寫回平台資料庫並通知畫面重新讀取。新增的類別直接呼叫 `DatabaseHandle` 時
- * 這三件事都不會發生，其他測試也不會失敗
+ * 帳本的寫入都要經過 `LedgerWriter`，才會依序提交並通知畫面重新讀取。新增的類別直接呼叫 `DatabaseHandle` 時
+ * 這兩件事都不會發生，其他測試也不會失敗
  */
 internal object LedgerWriteCallers {
 
@@ -21,8 +21,8 @@ internal object LedgerWriteCallers {
         "$PACKAGE_DIRECTORY/OrderRepository.kt",
     )
 
-    /** 不寫回平台資料庫的內容：整份匯入、遷移狀態、幣別快取與照片檔案 */
-    private val unmirroredStores = setOf(
+    /** 不經過 `LedgerWriter` 的內容：整份匯入、遷移狀態、幣別快取與照片檔案 */
+    private val separateStores = setOf(
         "$PACKAGE_DIRECTORY/CurrencyMetadataRepository.kt",
         "$PACKAGE_DIRECTORY/LedgerDatasetRepository.kt",
         "$PACKAGE_DIRECTORY/MigrationStateRepository.kt",
@@ -48,7 +48,7 @@ internal object LedgerWriteCallers {
         sources.toSortedMap().mapNotNull { (path, content) ->
             val isViolation = checkedSource.matches(path) &&
                 path !in ledgerRepositories &&
-                path !in unmirroredStores &&
+                path !in separateStores &&
                 writesDatabase(content)
             if (isViolation) "$path 直接寫入資料庫，卻沒有登記到 LedgerWriteCallers；帳本的寫入要包在 LedgerWriter.write 內" else null
         }

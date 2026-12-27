@@ -5,7 +5,7 @@ import com.leoho.buyledger.shared.debugsupport.SeedProfile
 import com.leoho.buyledger.shared.debugsupport.SeedResult
 
 /**
- * 把 UI 測試的種子直接寫進 [environment] 的共用資料庫，並標記為已切換、今天已比對
+ * 把 UI 測試的種子直接寫進 [environment] 的共用資料庫，並標記為已切換
  *
  * 還沒有資料庫時會建立；已經放過種子時保留原本的內容。要在開始啟動準備與建立任何 Store 之前完成
  *

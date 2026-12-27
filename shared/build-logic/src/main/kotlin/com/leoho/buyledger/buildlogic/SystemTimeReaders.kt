@@ -6,6 +6,8 @@ import com.leoho.buyledger.buildlogic.KotlinToken.Kind
  * `:core-model` 與 `:domain` 讀取系統時鐘或時區的位置
  *
  * 這兩個模組的計算以參數接收現在的時間與時區，測試注入固定值才會每次相同；直接讀取時仍能編譯，測試只在特定的時間或時區失敗
+ *
+ * 依名稱判斷，看不出改名匯入 `Clock` 之後的使用、字串範本內的程式，以及平台自己的時間 API
  */
 internal object SystemTimeReaders {
 

@@ -37,9 +37,15 @@ struct SettingsServiceTests {
         #expect(snapshot.aiSummaryProvider == .anthropic)
         #expect(snapshot.aiSummaryModel == "claude-sonnet-5-6")
         #expect(snapshot.isBiometricUnlockEnabled == false)
+        #expect(snapshot.telemetryConsent == .undecided)
         #expect(
             userDefaultsStore.stringReceivedArguments
-                == ["settings.language", "settings.defaultCurrency", "settings.aiSummaryProvider"]
+                == [
+                    "settings.language",
+                    "settings.defaultCurrency",
+                    "settings.aiSummaryProvider",
+                    "settings.telemetryConsent",
+                ]
         )
         #expect(userDefaultsStore.hasValueReceivedArguments == ["settings.monthlyProfitGoalTwd"])
         #expect(userDefaultsStore.doubleReceivedArguments == scenario.expectedDoubleReadKeys)
@@ -62,7 +68,8 @@ struct SettingsServiceTests {
             isAISummaryEnabled: true,
             aiSummaryProvider: .anthropic,
             aiSummaryModel: "claude-haiku-5-5",
-            isBiometricUnlockEnabled: true
+            isBiometricUnlockEnabled: true,
+            telemetryConsent: .granted
         )
 
         // When
@@ -78,11 +85,12 @@ struct SettingsServiceTests {
                     "settings.defaultCurrency",
                     "settings.aiSummaryProvider",
                     "settings.aiSummaryModel",
+                    "settings.telemetryConsent",
                 ]
         )
         #expect(
             userDefaultsStore.stringSetReceivedArguments.map(\.value)
-                == ["english", "JPY", "anthropic", "claude-haiku-5-5"]
+                == ["english", "JPY", "anthropic", "claude-haiku-5-5", "granted"]
         )
         #expect(
             userDefaultsStore.doubleSetReceivedArguments.map(\.key)
@@ -111,6 +119,7 @@ struct SettingsServiceTests {
         userDefaultsStore.set("anthropic", forKey: "settings.aiSummaryProvider")
         userDefaultsStore.set("claude-haiku-5-5", forKey: "settings.aiSummaryModel")
         userDefaultsStore.set(true, forKey: "settings.isBiometricUnlockEnabled")
+        userDefaultsStore.set("denied", forKey: "settings.telemetryConsent")
         let service = SettingsService(userDefaultsStore: userDefaultsStore)
 
         // When
@@ -126,7 +135,8 @@ struct SettingsServiceTests {
                     isAISummaryEnabled: true,
                     aiSummaryProvider: .anthropic,
                     aiSummaryModel: "claude-haiku-5-5",
-                    isBiometricUnlockEnabled: true
+                    isBiometricUnlockEnabled: true,
+                    telemetryConsent: .denied
                 )
         )
         #expect(
@@ -136,6 +146,7 @@ struct SettingsServiceTests {
                     "settings.defaultCurrency",
                     "settings.aiSummaryProvider",
                     "settings.aiSummaryModel",
+                    "settings.telemetryConsent",
                 ]
         )
         #expect(userDefaultsStore.hasValueReceivedArguments == ["settings.monthlyProfitGoalTwd"])
@@ -185,7 +196,8 @@ struct SettingsServiceTests {
             isAISummaryEnabled: false,
             aiSummaryProvider: .anthropic,
             aiSummaryModel: scenario.model,
-            isBiometricUnlockEnabled: false
+            isBiometricUnlockEnabled: false,
+            telemetryConsent: .undecided
         )
 
         // When
@@ -199,11 +211,12 @@ struct SettingsServiceTests {
                     "settings.defaultCurrency",
                     "settings.aiSummaryProvider",
                     "settings.aiSummaryModel",
+                    "settings.telemetryConsent",
                 ]
         )
         #expect(
             userDefaultsStore.stringSetReceivedArguments.map(\.value)
-                == ["english", "JPY", "anthropic", scenario.expectedStoredModel]
+                == ["english", "JPY", "anthropic", scenario.expectedStoredModel, "undecided"]
         )
     }
 }
@@ -374,6 +387,7 @@ extension SettingsServiceTests {
                     "settings.defaultCurrency",
                     "settings.aiSummaryProvider",
                     "settings.aiSummaryModel",
+                    "settings.telemetryConsent",
                 ]
 
             case .neverWritten, .legacyModelOnly, .unrecognizedProvider:
@@ -381,6 +395,7 @@ extension SettingsServiceTests {
                     "settings.language",
                     "settings.defaultCurrency",
                     "settings.aiSummaryProvider",
+                    "settings.telemetryConsent",
                 ]
             }
         }

@@ -38,7 +38,7 @@ struct OrderEditStoreFactoryTests {
             let outputs = await handle.host.waitForOutputs()
 
             // Then
-            let orders = try await OrderEditStoreTestSupport.makeOrderService(environment)
+            let orders = try await OrderEditStoreTestSupport.makeOrderAccess(environment)
                 .fetchOrders()
             let order = try #require(orders.first)
             #expect(opened.isNewOrder)
@@ -64,8 +64,8 @@ struct OrderEditStoreFactoryTests {
     func send_編輯既有訂單後儲存_寫入並交出更新() async throws {
         try await SharedLedgerTestSupport.withLedger { @MainActor environment in
             // Given
-            let service = OrderEditStoreTestSupport.makeOrderService(environment)
-            try await service.createOrder(OrderEditStoreTestSupport.makeOrder())
+            let access = OrderEditStoreTestSupport.makeOrderAccess(environment)
+            try await access.putOrder(OrderEditStoreTestSupport.makeOrder())
             let seed = OrderEditSeed.Existing(orderId: "A0001")
             let handle = await OrderEditStoreTestSupport.openForm(seed, in: environment)
             let opened = handle.host.viewState
@@ -77,7 +77,7 @@ struct OrderEditStoreFactoryTests {
             let outputs = await handle.host.waitForOutputs()
 
             // Then
-            let orders = try await service.fetchOrders()
+            let orders = try await access.fetchOrders()
             #expect(!opened.isNewOrder)
             #expect(opened.editor?.flags.isDirty == false)
             #expect(isDirty == true)
@@ -94,7 +94,7 @@ struct OrderEditStoreFactoryTests {
     func send_合併確認後儲存_寫入並交出合併() async throws {
         try await SharedLedgerTestSupport.withLedger { @MainActor environment in
             // Given
-            let service = OrderEditStoreTestSupport.makeOrderService(environment)
+            let access = OrderEditStoreTestSupport.makeOrderAccess(environment)
             let primary = OrderEditStoreTestSupport.makeOrder(chargedAmount: 1_000)
             let secondary = LedgerOrder.fixture(
                 id: "A0002",
@@ -103,7 +103,7 @@ struct OrderEditStoreFactoryTests {
                 orderSource: "IG",
                 categories: ["服飾"]
             )
-            try await service.upsertOrders([primary, secondary])
+            try await access.putOrders([primary, secondary])
             let seed = OrderEditSeed.Merge(
                 primaryId: "A0001",
                 secondaryId: "A0002",
@@ -117,7 +117,7 @@ struct OrderEditStoreFactoryTests {
             let outputs = await handle.host.waitForOutputs()
 
             // Then
-            let orders = try await service.fetchOrders()
+            let orders = try await access.fetchOrders()
             let merged = try #require(orders.first { !["A0001", "A0002"].contains($0.id) })
             #expect(opened.isNewOrder)
             #expect(opened.editor?.flags.isMergeContext == true)
@@ -168,11 +168,10 @@ struct OrderEditStoreFactoryTests {
     /// 驗證寫入失敗時表單留在畫面上並說明原因，輸入都還在，看過說明後可以再儲存
     ///
     /// - Throws: 建立或關閉資料庫失敗時丟出錯誤
-    /// - Note: 還沒接上寫回掛勾時，共用資料庫的寫入都會失敗
     @Test("寫入失敗時說明原因並保留輸入")
     func send_寫入失敗_說明原因並保留輸入() async throws {
         try await SharedLedgerTestSupport.withLedger(
-            requiresWriteBack: true
+            rejectingInsertsInto: "LedgerOrder"
         ) { @MainActor environment in
             // Given
             let seed = OrderEditSeed.New(campaignName: nil)
@@ -203,7 +202,7 @@ struct OrderEditStoreFactoryTests {
     func make_訂單不存在_只能關閉() async throws {
         try await SharedLedgerTestSupport.withLedger { @MainActor environment in
             // Given
-            let handle = OrderEditStoreFactory.live(environment: environment.object).make(
+            let handle = OrderEditStoreFactory.live(environment: environment).make(
                 OrderEditSeed.Existing(orderId: "不存在")
             )
 

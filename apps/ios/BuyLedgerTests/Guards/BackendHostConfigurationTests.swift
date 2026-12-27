@@ -47,6 +47,9 @@ struct BackendHostConfigurationTests {
             Set(keys) == [
                 "BACKEND_HOST", "FIREBASE_ANALYTICS_COLLECTION_ENABLED",
                 "FirebaseAppCheckTokenAutoRefreshEnabled",
+                "FirebaseCrashlyticsCollectionEnabled",
+                "GOOGLE_ANALYTICS_IDFV_COLLECTION_ENABLED",
+                "firebase_performance_collection_enabled",
             ]
         )
     }

@@ -75,9 +75,8 @@ extension OrderMergeStoreFactory {
     ///
     /// - Parameter environment: App 的共用物件
     /// - Returns: 每次建立都使用同一個共用資料庫的工廠
-    static func live(environment: SharedEnvironment) -> Self {
-        let environment = KotlinReference(environment)
-        return Self(make: { primaryID in
+    static func live(environment: KotlinReference<SharedEnvironment>) -> Self {
+        Self(make: { primaryID in
             SharedStoreHandle(
                 source: Self.source(
                     of: environment.object.makeOrderMergeStore(primaryId: primaryID)

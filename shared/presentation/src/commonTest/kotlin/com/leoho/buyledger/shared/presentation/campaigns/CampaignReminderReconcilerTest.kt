@@ -4,6 +4,7 @@ import com.leoho.buyledger.shared.capabilities.CalendarReminder
 import com.leoho.buyledger.shared.capabilities.CalendarReminderCreation
 import com.leoho.buyledger.shared.coremodel.CampaignReminderLink
 import com.leoho.buyledger.shared.coremodel.LedgerCalendar
+import com.leoho.buyledger.shared.data.CampaignRemoval
 import com.leoho.buyledger.shared.data.PersistenceFailure
 import com.leoho.buyledger.shared.data.PersistenceResult
 import com.leoho.buyledger.shared.presentation.statistics.AdjustableCalendarSource
@@ -86,6 +87,26 @@ class CampaignReminderReconcilerTest {
         assertEquals(listOf("event-new"), scheduler.removed)
     }
 
+    /** 驗證建立事件途中開團被刪除時移除剛建立的事件，移除成功時不打擾使用者，失敗時才回報 */
+    @Test
+    fun create_途中開團被刪除_移除剛建立的事件() = runTest {
+        val cases = listOf(true to null, false to CampaignNotice.REMINDER_REMOVAL_AFTER_DELETE_FAILED)
+        for ((isRemovalSuccessful, notice) in cases) {
+            // Given
+            edits.isCampaignMissing = true
+            scheduler.isRemovalSuccessful = isRemovalSuccessful
+            scheduler.removed.clear()
+
+            // When
+            val outcome = reconciler.create(request, previousEventIdentifier = "event-old", calendar = calendar)
+
+            // Then
+            assertEquals(CampaignReminderOutcome(notice = notice), outcome)
+            assertEquals(listOf("event-new"), scheduler.removed)
+            assertEquals(emptyMap(), edits.reminderLinks)
+        }
+    }
+
     /** 驗證重建時新識別碼保存之後才移除舊事件 */
     @Test
     fun create_重建_新識別碼保存後才移除舊事件() = runTest {
@@ -166,16 +187,30 @@ class CampaignReminderReconcilerTest {
     @Test
     fun deleteCampaign_有提醒_刪除後移除事件() = runTest {
         // Given
-        edits.removeResult = PersistenceResult.Success("event-old")
+        edits.removeResult = PersistenceResult.Success(CampaignRemoval("A團", "event-old"))
         scheduler.isRemovalSuccessful = false
 
         // When
         val deletion = reconciler.deleteCampaign("a-id")
 
         // Then
-        assertEquals(CampaignDeletion.Removed(isEventRemoved = false), deletion)
+        assertEquals(CampaignDeletion.Removed("A團", isEventRemoved = false), deletion)
         assertEquals(listOf("removeCampaign", "removeReminder"), edits.calls.map { it.first() })
         assertEquals(listOf("event-old"), scheduler.removed)
+    }
+
+    /** 驗證別處已經先刪除開團時沒有名稱，也不移除任何事件 */
+    @Test
+    fun deleteCampaign_別處已刪除_沒有名稱也不移除事件() = runTest {
+        // Given
+        edits.removeResult = PersistenceResult.Success(null)
+
+        // When
+        val deletion = reconciler.deleteCampaign("a-id")
+
+        // Then
+        assertEquals(CampaignDeletion.Removed(name = null, isEventRemoved = true), deletion)
+        assertEquals(emptyList(), scheduler.removed)
     }
 
     /** 驗證刪除沒有寫入成功時不移除任何事件 */

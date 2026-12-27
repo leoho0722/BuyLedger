@@ -108,7 +108,7 @@ struct SharedImportBridgeTests {
         }
     }
 
-    /// 驗證可以記錄問題、把連續失敗的次數歸零，匯入還沒完成時不清理照片
+    /// 驗證可以記錄問題，匯入還沒完成時不清理照片
     ///
     /// - Throws: 呼叫共用物件失敗時丟出錯誤
     @Test
@@ -118,7 +118,6 @@ struct SharedImportBridgeTests {
             let ledger = KotlinReference(environment.object.migrationLedger())
             let session = KotlinReference(environment.object.makeLegacyImportSession())
             _ = try await session.object.abort(reason: .EXPORT)
-            let failureCount = try await ledger.object.status()?.importConsecutiveFailures
             let finding = SharedMigration.MigrationFinding(
                 code: "migrationStateMissing",
                 entity: "",
@@ -128,16 +127,13 @@ struct SharedImportBridgeTests {
 
             // When
             let isAdded = try await ledger.object.addIssues(findings: [finding])
-            let isReset = try await ledger.object.resetImportFailures()
             let isCleaned = try await ledger.object.cleanUpPhotos()
 
             // Then
             let status = try await ledger.object.status()
-            #expect(failureCount == 1)
             #expect(isAdded)
-            #expect(isReset)
             #expect(!isCleaned)
-            #expect(status?.importConsecutiveFailures == 0)
+            #expect(status?.importConsecutiveFailures == 1)
             #expect(status?.issues.map(\.code) == ["migrationStateMissing"])
         }
     }
@@ -161,7 +157,10 @@ struct SharedImportBridgeTests {
             let isAdded = try await ledger.object.addIssues(findings: [finding])
 
             // When
-            let result = try await reset.object.moveAsideWithoutOpening(targetName: "moved")
+            let result = try await reset.object.moveAsideWithoutOpening(
+                targetName: "moved",
+                retirement: nil
+            )
 
             // Then
             let status = try await ledger.object.status()

@@ -39,6 +39,26 @@ class BiometricAuthenticatorTest {
         }
     }
 
+    /** 驗證裝置沒有設定螢幕鎖定時不要求驗證，每種用途都回報不能驗證 */
+    @Test
+    fun authenticateOrFailure_裝置沒有螢幕鎖定_不要求驗證並回報不能驗證() = runTest {
+        for (purpose in BiometricAuthenticationPurpose.entries) {
+            // Given
+            var requestCount = 0
+            val authenticator = FakeBiometricAuthenticator(canAuthenticate = false) {
+                requestCount += 1
+                AuthenticationResult.SUCCESS
+            }
+
+            // When
+            val result = authenticator.authenticateOrFailure(purpose)
+
+            // Then
+            assertEquals(AuthenticationResult.UNAVAILABLE, result)
+            assertEquals(0, requestCount)
+        }
+    }
+
     /** 驗證平台丟出錯誤或自行丟出取消時視為驗證失敗 */
     @Test
     fun authenticateOrFailure_平台丟出錯誤_回傳失敗() = runTest {
@@ -83,18 +103,20 @@ class BiometricAuthenticatorTest {
     /**
      * 依腳本回應的本機驗證平台
      *
+     * @property canAuthenticate 裝置能不能進行本機驗證
      * @property script 要求驗證時執行的內容
      */
     private class FakeBiometricAuthenticator(
+        private val canAuthenticate: Boolean = true,
         private val script: suspend (BiometricAuthenticationPurpose) -> AuthenticationResult,
     ) : BiometricAuthenticator {
 
         /**
-         * 固定可以驗證
+         * 測試指定的值
          *
-         * @return `true`
+         * @return 可以驗證時為 `true`
          */
-        override fun isAvailable(): Boolean = true
+        override fun isAvailable(): Boolean = canAuthenticate
 
         /**
          * 固定是臉部辨識
