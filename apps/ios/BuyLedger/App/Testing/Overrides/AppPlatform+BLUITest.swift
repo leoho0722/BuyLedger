@@ -158,16 +158,17 @@ private extension AppPlatform {
 
     /// 建立回傳固定文字的 AI 摘要 Service
     ///
-    /// - Returns: 固定段落一次送完即結束的 AI 摘要 Service
+    /// - Returns: 固定段落一次送完即結束的 AI 摘要 Service；最後一段是請求使用的模型，讓測試確認選擇有生效
     static func makeAISummaryService() -> AISummaryService {
         AISummaryService(
-            streamSummary: { _, _, _, _ in
+            streamSummary: { _, _, model, _ in
                 AsyncThrowingStream<String, any Error> { continuation in
                     for chunk in [
                         "## 商品明細總結\n\n",
                         "本批訂單以 3C 配件為主，重點如下：\n\n",
                         "- **熱門品項**：藍牙耳機 x3、保溫瓶 x2\n",
-                        "- **金額區間**：單價集中在 NT$300–1,200\n",
+                        "- **金額區間**：單價集中在 NT$300–1,200\n\n",
+                        "使用的模型：\(model)\n",
                     ] {
                         continuation.yield(chunk)
                     }

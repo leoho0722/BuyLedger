@@ -304,6 +304,32 @@ struct AppPlatformBLUITestTests {
         }
         #expect(NetworkFailureTestSupport.label(of: failed.value.failure) == "transport")
     }
+
+    /// 驗證要求只有第一次取得選單失敗時，第二次就取得選單
+    ///
+    /// - Throws: 取得選單的請求被取消時丟出錯誤
+    @Test("要求只有第一次取得選單失敗時第二次成功")
+    func backendClient_要求第一次選單讀取失敗_第二次取得選單() async throws {
+        // Given
+        let platform = AppPlatform(
+            configuration: BLUITestConfiguration(
+                arguments: ["-BLUITest", "-BLUITestLoadFailure", "aiModelsFirstReadOnly"]
+            )
+        )
+        let client = platform.backendClient
+        let provider = SharedBackendAiProvider(makeClient: { client })
+
+        // When
+        let firstResult = try await provider.fetchModelMenu()
+        let secondResult = try await provider.fetchModelMenu()
+
+        // Then
+        guard case .failed = firstResult.sealedType(),
+              case .success = secondResult.sealedType() else {
+            Issue.record("第一次沒有失敗，或第二次沒有取得選單")
+            return
+        }
+    }
 }
 
 #endif

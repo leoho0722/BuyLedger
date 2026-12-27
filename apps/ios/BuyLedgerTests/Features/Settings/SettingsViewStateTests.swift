@@ -119,6 +119,62 @@ struct SettingsViewStateTests {
         #expect(viewStates.map(\.aiModel.id) == ["claude-sonnet-5-6", "claude-sonnet-5-6"])
     }
 
+    // spectra-scenario: ai-order-summary / A custom model is available only in Debug
+    /// 驗證有選單或可以自行輸入時才能進入選擇模型的畫面
+    ///
+    /// - Parameter scenario: 選單狀態、是否可以自行輸入與預期結果
+    @Test("有選單或可以自行輸入時才能選擇模型", arguments: ModelChoiceScenario.examples)
+    func canChooseAIModel_各種選單狀態_有選項或可輸入時為真(scenario: ModelChoiceScenario) {
+        // Given
+        var viewState = SettingsViewState.sample
+        viewState.aiModelOptions = scenario.options
+        viewState.allowsCustomAIModel = scenario.allowsCustomModel
+
+        // When
+        let canChoose = viewState.canChooseAIModel
+
+        // Then
+        #expect(canChoose == scenario.expectedResult)
+    }
+
+    /// 驗證正在取得選單時，「模型」列朗讀的值除了目前的模型還包含載入中，兩種語言都有翻譯
+    ///
+    /// - Throws: 載入中卻沒有朗讀的值時丟出錯誤
+    @Test("載入中的朗讀值包含模型與載入中")
+    func aiModelLoadingDescription_載入中_包含模型與載入中() throws {
+        // Given
+        let viewState = SettingsViewState(
+            makeState(isAiModelMenuLoading: true),
+            reader: .failingOnUnreadable
+        )
+
+        // When
+        let description = try #require(viewState.aiModelLoadingDescription)
+
+        // Then
+        #expect(
+            AppLanguage.traditionalChinese.resolve(description) == "claude-sonnet-5-6，載入中"
+        )
+        #expect(AppLanguage.english.resolve(description) == "claude-sonnet-5-6, loading")
+    }
+
+    /// 驗證收到選單或無法取得時不念出載入中
+    @Test("不是載入中時沒有載入中的朗讀值")
+    func aiModelLoadingDescription_不是載入中_為nil() {
+        // Given
+        let available = SettingsViewState.sample
+        let unavailable = SettingsViewState(
+            makeState(isAiModelMenuLoading: false),
+            reader: .failingOnUnreadable
+        )
+
+        // When
+        let descriptions = [available, unavailable].map(\.aiModelLoadingDescription)
+
+        // Then
+        #expect(descriptions == [nil, nil])
+    }
+
     // spectra-scenario: app-lock / Settings screen names Face ID
     // spectra-scenario: app-lock / Settings screen names Touch ID
     // spectra-scenario: app-lock / Settings screen falls back to a neutral label
@@ -242,6 +298,34 @@ extension SettingsViewStateTests {
 
         /// 裝置沒有可用的生物辨識
         case unavailable
+    }
+
+    /// 是否可以選擇模型的一種情況
+    struct ModelChoiceScenario: Sendable {
+
+        /// 三種選單狀態在正式版與 Debug 版的結果
+        static let examples = [
+            Self(options: menu, allowsCustomModel: false, expectedResult: true),
+            Self(options: .loading, allowsCustomModel: false, expectedResult: false),
+            Self(options: .unavailable, allowsCustomModel: false, expectedResult: false),
+            Self(options: menu, allowsCustomModel: true, expectedResult: true),
+            Self(options: .loading, allowsCustomModel: true, expectedResult: true),
+            Self(options: .unavailable, allowsCustomModel: true, expectedResult: true),
+        ]
+
+        /// 只有一個模型的選單
+        private static let menu = SettingsViewState.AIModelOptions.available([
+            SettingsViewState.AIModel(id: "claude-sonnet-5-6", name: "Claude Sonnet 5.6"),
+        ])
+
+        /// 可以選擇的模型
+        let options: SettingsViewState.AIModelOptions
+
+        /// 是否可以自行輸入
+        let allowsCustomModel: Bool
+
+        /// 是否可以進入選擇模型的畫面
+        let expectedResult: Bool
     }
 }
 

@@ -137,6 +137,7 @@ struct BLUITestConfigurationInvalidValuesTests {
         ["-BLUITestLoadFailure", "campaigns"],
         ["-BLUITestLoadFailure", "lookups"],
         ["-BLUITestLoadFailure", "aiModels"],
+        ["-BLUITestLoadFailure", "aiModelsFirstReadOnly"],
     ])
     func init_秒數沒有延遲情境可套用_忽略延遲(loadFailureArguments: [String]) {
         // Given

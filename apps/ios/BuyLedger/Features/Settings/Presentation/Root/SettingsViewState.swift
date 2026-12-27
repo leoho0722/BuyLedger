@@ -208,6 +208,22 @@ extension SettingsViewState.AIModel {
 
 extension SettingsViewState {
 
+    /// 是否可以進入選擇模型的畫面：選單有模型，或可以自行輸入
+    var canChooseAIModel: Bool {
+        allowsCustomAIModel || !aiModelOptions.models.isEmpty
+    }
+
+    /// 正在取得選單時「模型」列朗讀的值，包含轉圈代表的載入中；其他時候為 `nil`
+    var aiModelLoadingDescription: LocalizedStringResource? {
+        guard aiModelOptions == .loading else {
+            return nil
+        }
+        return LocalizedStringResource(
+            "settings.preference.accessibility.modelLoading",
+            defaultValue: "\(aiModel.name)"
+        )
+    }
+
     /// 依裝置辨識類型顯示的 App 鎖定說明
     var protectionDescription: LocalizedStringResource {
         switch biometryType {
@@ -229,14 +245,19 @@ extension SettingsViewState {
 
     #if DEBUG
 
-    /// Preview 與畫面快照使用的固定內容，偏好是還沒改過任何設定時的值
+    /// Preview 與畫面快照使用的固定內容，偏好是還沒改過任何設定時的值，並已收到模型選單
     static var sample: SettingsViewState {
         let snapshot = SettingsSnapshot.default
+        let defaultModel = AIModel(id: snapshot.aiSummaryModel, name: "Claude Sonnet 5.6")
         return SettingsViewState(
             language: snapshot.language,
             isAISummaryEnabled: snapshot.isAISummaryEnabled,
-            aiModel: AIModel(id: snapshot.aiSummaryModel, name: snapshot.aiSummaryModel),
-            aiModelOptions: .loading,
+            aiModel: defaultModel,
+            aiModelOptions: .available([
+                AIModel(id: "claude-haiku-5-5", name: "Claude Haiku 5.5"),
+                defaultModel,
+                AIModel(id: "claude-opus-5-6", name: "Claude Opus 5.6"),
+            ]),
             allowsCustomAIModel: false,
             defaultCurrency: snapshot.defaultCurrency,
             availableCurrencies: CurrencyCode.defaults,

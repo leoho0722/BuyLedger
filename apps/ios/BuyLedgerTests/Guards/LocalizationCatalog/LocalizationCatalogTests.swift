@@ -57,6 +57,9 @@ struct LocalizationCatalogTests {
         #expect(englishValue == example.expectedEnglishValue, "字串目錄條目缺少英文值或與驗收值不同：\(example.key)")
     }
 
+    // spectra-scenario: app-localization / Component parameter literal is extracted
+    // spectra-scenario: app-localization / Resource returned from a function is extracted
+    // spectra-scenario: app-localization / A key that Release starts to use loses the manual mark
     /// 驗證規格範例的字串目錄條目，`extractionState` 與正體中文、英文值皆與規格相同
     ///
     /// - Parameter example: 規格範例的 key、`extractionState` 與中英文值
@@ -239,6 +242,7 @@ struct LocalizationCatalogTests {
         )
     }
 
+    // spectra-scenario: app-localization / Unreferenced key is removed
     /// 驗證已清理的死碼 key (歷史廢棄、重複的通用 key 與無程式引用的條目) 不存在於字串目錄
     ///
     /// - Throws: 讀取字串目錄失敗時丟出錯誤
@@ -282,6 +286,7 @@ struct LocalizationCatalogTests {
         #expect(foundDeadKeys.isEmpty, "已清理之死碼 Key 不得存在於目錄：\(foundDeadKeys)")
     }
 
+    // spectra-scenario: app-localization / Catalog has no stale entries
     /// 驗證字串目錄沒有 `extractionState` 為 `stale` 的條目，殘留的條目需改為 manual 或刪除
     ///
     /// - Throws: 讀取字串目錄失敗時丟出錯誤
@@ -559,7 +564,7 @@ extension LocalizationCatalogTests {
     /// 規格範例的字串目錄條目，每筆為一組 key、狀態與中英文值，供參數化測試逐一驗證
     struct SpecCatalogEntryExample: Sendable {
 
-        /// 規格範例的三筆條目，兩筆沒有 `extractionState`，一筆為 manual
+        /// 規格範例的三筆條目，Debug 與 Release 都會抽取，都沒有 `extractionState`
         static let examples = [
             Self(
                 key: "dashboard.overview.label.revenue",
@@ -575,7 +580,7 @@ extension LocalizationCatalogTests {
             ),
             Self(
                 key: "orders.general.label.model",
-                expectedExtractionState: "manual",
+                expectedExtractionState: nil,
                 expectedChineseValue: "模型",
                 expectedEnglishValue: "Model"
             ),

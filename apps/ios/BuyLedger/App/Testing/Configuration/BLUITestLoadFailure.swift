@@ -33,6 +33,9 @@ enum BLUITestLoadFailure: String, CaseIterable, Sendable {
 
     /// 從未取得 AI 模型選單，每次讀取都失敗
     case aiModels
+
+    /// 只有第一次取得 AI 模型選單失敗，重試即成功
+    case aiModelsFirstReadOnly
 }
 
 #endif

@@ -100,14 +100,11 @@ private extension SettingsView {
             Toggle("settings.preference.label.enableAiSummary", isOn: isAISummaryEnabled)
                 .accessibilityIdentifier(BLAccessibilityID.Settings.aiSummaryToggle)
 
-#if DEBUG
-            NavigationLink {
-                modelPicker
-            } label: {
-                LabeledContent("orders.general.label.model", value: viewState.aiModel.name)
+            modelRow
+
+            if viewState.aiModelOptions == .unavailable {
+                modelsUnavailableRows
             }
-            .accessibilityIdentifier(BLAccessibilityID.Settings.aiSummaryModelRow)
-#endif
         } header: {
             Text("orders.general.label.aiItemSummary")
         } footer: {
@@ -117,37 +114,53 @@ private extension SettingsView {
         }
     }
 
-#if DEBUG
-    /// AI 總結模型選擇器 (僅 DEBUG 建置提供)
+    /// AI 摘要目前使用的模型；可以選擇或自行輸入時，點選後推入選擇畫面
     @ViewBuilder
-    var modelPicker: some View {
-        OptionPickerSheet(
-            title: "settings.preference.label.selectAiModel",
-            options: viewState.aiModelOptions.models.map(\.id),
-            selection: .single(
-                selected: viewState.aiModel.id,
-                onSelect: {
+    var modelRow: some View {
+        if viewState.canChooseAIModel {
+            NavigationLink {
+                SettingsAIModelPicker(viewState: viewState) {
                     send(SettingsIntent.AiSummaryModelSelected(model: $0))
                 }
-            ),
-            addition: .prompt(
-                .init(
-                    buttonTitle: "settings.preference.label.customModel",
-                    title: "settings.preference.label.customAiModel",
-                    message: "settings.preference.message.enterModelName",
-                    placeholder: "settings.preference.message.modelNameFor"
-                )
-            ) {
-                send(SettingsIntent.AiSummaryModelSelected(model: $0))
-            },
-            emptyState: .init(
-                title: "settings.preference.label.modelsAvailable",
-                description: "settings.preference.message.enterCustomModel"
-            ),
-            isEmbedded: true
-        )
+            } label: {
+                modelLabel
+            }
+            .accessibilityIdentifier(BLAccessibilityID.Settings.aiSummaryModelRow)
+        } else {
+            modelLabel
+                .accessibilityIdentifier(BLAccessibilityID.Settings.aiSummaryModelRow)
+        }
     }
-#endif
+
+    /// 目前模型的名稱，還沒收到選單時加上載入中的指示
+    var modelLabel: some View {
+        LabeledContent("orders.general.label.model") {
+            HStack(spacing: LKSpacing.spacing8) {
+                Text(verbatim: viewState.aiModel.name)
+
+                if viewState.aiModelOptions == .loading {
+                    ProgressView()
+                        .controlSize(.small)
+                }
+            }
+        }
+        .accessibilityElement(children: .combine)
+        .accessibilityLabel(Text("orders.general.label.model"))
+        .accessibilityValue(modelAccessibilityValue)
+    }
+
+    /// 沒有選單可以使用時的說明與重試
+    @ViewBuilder
+    var modelsUnavailableRows: some View {
+        Text("settings.preference.message.aiModelsUnavailable")
+            .foregroundStyle(LKColor.textSecondary)
+            .accessibilityIdentifier(BLAccessibilityID.Settings.aiSummaryModelsUnavailable)
+
+        Button("common.action.button.retry") {
+            send(SettingsIntent.AiModelMenuRetryTapped.shared)
+        }
+        .accessibilityIdentifier(BLAccessibilityID.Settings.aiSummaryModelsRetryButton)
+    }
 
     /// 預設幣別設定區段
     var defaultCurrencySection: some View {
@@ -312,6 +325,14 @@ private extension SettingsView {
             { $0.isAISummaryEnabled },
             send: { SettingsIntent.AiSummaryToggled(isEnabled: $0) }
         )
+    }
+
+    /// 「模型」列朗讀的值
+    var modelAccessibilityValue: Text {
+        guard let loadingDescription = viewState.aiModelLoadingDescription else {
+            return Text(verbatim: viewState.aiModel.name)
+        }
+        return Text(loadingDescription)
     }
 
     /// 每月目標金額欄的綁定，金額讀不懂時為 `nil`

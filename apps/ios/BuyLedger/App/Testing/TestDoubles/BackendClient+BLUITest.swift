@@ -19,6 +19,7 @@ extension BackendClient {
     /// - Parameter configuration: UI 測試設定
     /// - Note: 匯率由匯率服務的替身提供，這裡直接失敗
     init(configuration: BLUITestConfiguration) {
+        let firstModelsReadGate = BLUITestFirstReadGate()
         self.init(
             respond: { route throws(APIError) in
                 switch route {
@@ -26,7 +27,10 @@ extension BackendClient {
                     return Self.makeCurrenciesResponse()
 
                 case .aiModels:
-                    guard configuration.loadFailure != .aiModels else {
+                    guard !Self.shouldFailModels(
+                        configuration.loadFailure,
+                        firstReadGate: firstModelsReadGate
+                    ) else {
                         throw Self.makeTransportError()
                     }
                     return BackendResponse(statusCode: 200, body: Data(BLUITestStubs.aiModels.utf8))
@@ -141,6 +145,30 @@ private extension BackendClient {
             statusCode: 200,
             body: Data("{\"updatedAt\":0,\"codes\":[\(codes)]}".utf8)
         )
+    }
+
+    /// 判斷這次取得模型選單要不要失敗
+    ///
+    /// - Parameters:
+    ///   - loadFailure: 要模擬的載入失敗情境
+    ///   - firstReadGate: 只讓第一次讀取失敗的旗標
+    /// - Returns: 這次是否失敗
+    /// - Note: 為什麼是 `static`：呼叫點在 `respond` 的 closure 內，沒有實例可用
+    static func shouldFailModels(
+        _ loadFailure: BLUITestLoadFailure,
+        firstReadGate: BLUITestFirstReadGate
+    ) -> Bool {
+        switch loadFailure {
+        case .aiModels:
+            true
+
+        case .aiModelsFirstReadOnly:
+            firstReadGate.consumeFailure()
+
+        case .none, .orders, .ordersFirstReadOnly, .ordersDelayed, .campaigns, .lookups,
+                .exchangeRatesDelayed:
+            false
+        }
     }
 
     /// 建立連線失敗的錯誤

@@ -255,6 +255,7 @@ class SettingsStoreTest {
         assertSavedOnce(expected)
     }
 
+    // spectra-scenario: ai-order-summary / Toggle persists across launches
     /** 驗證開啟 AI 摘要時保存一次整份設定並通知父層 */
     @Test
     fun send_開啟AI摘要_保存整份設定並通知父層() = testSettings {

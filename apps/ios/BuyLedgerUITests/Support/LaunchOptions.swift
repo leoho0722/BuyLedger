@@ -206,6 +206,9 @@ extension LaunchOptions {
 
         /// 從未取得 AI 模型選單，每次讀取都失敗
         case aiModels
+
+        /// 只有第一次取得 AI 模型選單失敗，重試即成功
+        case aiModelsFirstReadOnly
     }
 
     /// 啟動時的資料遷移，`rawValue` 對齊 App 端 `BLUITestMigration`

@@ -6550,7 +6550,6 @@
       }
     },
     "orders.general.label.model" : {
-      "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -11074,6 +11073,22 @@
         }
       }
     },
+    "settings.preference.accessibility.modelLoading" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@, loading"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@，載入中"
+          }
+        }
+      }
+    },
     "settings.preference.label.about" : {
       "localizations" : {
         "en" : {
@@ -11155,7 +11170,6 @@
       }
     },
     "settings.preference.label.customAiModel" : {
-      "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -11172,7 +11186,6 @@
       }
     },
     "settings.preference.label.customModel" : {
-      "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -11205,7 +11218,6 @@
       }
     },
     "settings.preference.label.modelsAvailable" : {
-      "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -11238,7 +11250,6 @@
       }
     },
     "settings.preference.label.selectAiModel" : {
-      "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -11350,6 +11361,22 @@
         }
       }
     },
+    "settings.preference.message.aiModelsUnavailable" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The available models could not be loaded"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "無法取得可選擇的模型"
+          }
+        }
+      }
+    },
     "settings.preference.message.authenticationCompletedPlease" : {
       "localizations" : {
         "en" : {
@@ -11431,7 +11458,6 @@
       }
     },
     "settings.preference.message.enterCustomModel" : {
-      "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -11448,7 +11474,6 @@
       }
     },
     "settings.preference.message.enterModelName" : {
-      "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -11465,18 +11490,17 @@
       }
     },
     "settings.preference.message.modelNameFor" : {
-      "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Model name (for example, claude-sonnet-5-5)"
+            "value" : "Model name (for example, claude-sonnet-5-6)"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "模型名稱 (例如 claude-sonnet-5-5)"
+            "value" : "模型名稱 (例如 claude-sonnet-5-6)"
           }
         }
       }

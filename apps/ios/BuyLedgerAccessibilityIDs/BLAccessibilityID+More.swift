@@ -231,6 +231,12 @@ extension BLAccessibilityID {
         /// AI 摘要模型選擇列
         static let aiSummaryModelRow = "settings.aiSummaryModelRow"
 
+        /// 無法取得可選擇的 AI 摘要模型時的說明
+        static let aiSummaryModelsUnavailable = "settings.aiSummaryModelsUnavailable"
+
+        /// 重新取得可選擇的 AI 摘要模型
+        static let aiSummaryModelsRetryButton = "settings.aiSummaryModelsRetryButton"
+
         /// 帳本鎖定功能切換鈕
         static let appLockToggle = "settings.appLockToggle"
 
