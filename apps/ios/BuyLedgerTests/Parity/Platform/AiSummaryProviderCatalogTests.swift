@@ -11,7 +11,7 @@ import Testing
 struct AiSummaryProviderCatalogTests {
 
     // spectra-scenario: ai-order-summary / The default configuration summarizes with Claude Sonnet 5.6
-    /// 驗證供應商代碼、預設模型、候選模型與金鑰設定名稱和案例表相同
+    /// 驗證預設供應商、供應商代碼與預設模型和案例表相同
     @Test("供應商目錄和案例表相同")
     func allCases_供應商目錄案例表_和案例表相同() async {
         // Given

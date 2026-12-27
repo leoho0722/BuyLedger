@@ -38,9 +38,6 @@ struct AppPlatform: Sendable {
     /// 偏好的儲存
     var userDefaultsStore: any UserDefaultsStoreProtocol
 
-    /// `Info.plist` 的設定，讀取後端的主機名稱
-    var appConfigurationStore: any AppConfigurationStoreProtocol
-
     /// 讀寫使用者設定
     var settingsService: SettingsService
 
@@ -86,10 +83,9 @@ extension AppPlatform {
     init() {
         let now: @Sendable () -> Date = { Date() }
         let userDefaultsStore = UserDefaultsStore(suiteName: nil)
-        let appConfigurationStore = AppConfigurationStore(bundle: .main)
         let backend = BackendClient(
             httpClient: HTTPClient(session: URLSession(configuration: .default)),
-            configurationStore: appConfigurationStore,
+            configurationStore: AppConfigurationStore(bundle: .main),
             tokenSource: .live(clock: ContinuousClock())
         )
         self.init(
@@ -101,7 +97,6 @@ extension AppPlatform {
             clock: ContinuousClock(),
             migrationFileLocations: .production,
             userDefaultsStore: userDefaultsStore,
-            appConfigurationStore: appConfigurationStore,
             settingsService: SettingsService(userDefaultsStore: userDefaultsStore),
             firebaseSetupClient: .live,
             telemetryService: TelemetryService(),
@@ -161,7 +156,6 @@ extension AppPlatform {
             clock: ContinuousClock(),
             migrationFileLocations: .production,
             userDefaultsStore: PreviewUserDefaultsStore(),
-            appConfigurationStore: PreviewAppConfigurationStore(),
             settingsService: .previewValue,
             firebaseSetupClient: .noop,
             telemetryService: .previewValue,

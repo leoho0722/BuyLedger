@@ -36,13 +36,18 @@ extension AISummaryService {
 
     /// 建立正式 App 使用的實作，連線設定是 `sessionConfiguration`
     init() {
-        self.init(urlSession: URLSession(configuration: Self.sessionConfiguration))
+        self.init(sessionConfiguration: Self.sessionConfiguration)
     }
 
-    /// 建立正式實作，經 LKAIKit 呼叫供應商串流摘要
+    /// 建立正式實作，經 LKAIKit 呼叫供應商串流摘要；不跟隨轉址
     ///
-    /// - Parameter urlSession: 送出請求的 `URLSession`
-    init(urlSession: URLSession) {
+    /// - Parameter sessionConfiguration: 送出請求的連線設定
+    init(sessionConfiguration: URLSessionConfiguration) {
+        let urlSession = URLSession(
+            configuration: sessionConfiguration,
+            delegate: RedirectRefusingDelegate(),
+            delegateQueue: nil
+        )
         self.init(
             streamSummary: { prompt, provider, model, credential in
                 let client = Self.makeClient(
@@ -143,7 +148,7 @@ private extension AISummaryService {
     ///   - credential: 送給供應商的憑證
     ///   - urlSession: 送出請求的 `URLSession`
     /// - Returns: 供應商的用戶端
-    /// - Note: 為什麼是 `static`：呼叫點在 `init(urlSession:)` 建立的 closure 內，沒有實例可用
+    /// - Note: 為什麼是 `static`：呼叫點在 `init(sessionConfiguration:)` 建立的 closure 內，沒有實例可用
     static func makeClient(
         for provider: AISummaryProvider,
         credential: AISummaryCredential,
@@ -210,7 +215,7 @@ private extension AISummaryService {
     /// 記錄串流失敗的種類，不記錄供應商的說明、提示內容或模型回覆
     ///
     /// - Parameter error: LKAIKit 丟出的錯誤
-    /// - Note: 為什麼是 `static`：呼叫點在 `init(urlSession:)` 建立的 closure 內，沒有實例可用
+    /// - Note: 為什麼是 `static`：呼叫點在 `init(sessionConfiguration:)` 建立的 closure 內，沒有實例可用
     /// - Note: `.transport` 只記 `URLError` 的代碼，`URLError` 的描述含完整請求網址
     /// - Note: `.invalidRequest`、`.refused` 與 `.invalidResponse` 帶的文字可能引用使用者內容或網址，
     ///   只記種類名稱

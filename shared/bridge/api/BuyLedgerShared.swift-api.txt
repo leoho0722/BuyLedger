@@ -23,9 +23,8 @@ extension ExportedKotlinPackages.com.leoho.buyledger.shared.bridge {
         public init?(rawValue: Swift.Int32)
     }
     public final class IosAiSummaryBindings: KotlinRuntime.KotlinBase {
-        public var credentialReader: any ExportedKotlinPackages.com.leoho.buyledger.shared.capabilities.BuiltInCredentialReader { get }
         public var generator: any ExportedKotlinPackages.com.leoho.buyledger.shared.capabilities.AiSummaryGenerator { get }
-        public init(generator: any ExportedKotlinPackages.com.leoho.buyledger.shared.capabilities.AiSummaryGenerator, credentialReader: any ExportedKotlinPackages.com.leoho.buyledger.shared.capabilities.BuiltInCredentialReader)
+        public init(generator: any ExportedKotlinPackages.com.leoho.buyledger.shared.capabilities.AiSummaryGenerator)
     }
     public final class IosDeviceBindings: KotlinRuntime.KotlinBase {
         public var biometrics: any ExportedKotlinPackages.com.leoho.buyledger.shared.capabilities.BiometricAuthenticator { get }
@@ -400,9 +399,6 @@ extension ExportedKotlinPackages.com.leoho.buyledger.shared.capabilities.Biometr
     public func biometryKind() -> ExportedKotlinPackages.com.leoho.buyledger.shared.capabilities.BiometryKind
     public func isAvailable() -> Swift.Bool
 }
-extension ExportedKotlinPackages.com.leoho.buyledger.shared.capabilities.BuiltInCredentialReader where Self : ExportedKotlinPackages.com.leoho.buyledger.shared.capabilities.__BuiltInCredentialReader {
-    public func read(name: Swift.String) -> ExportedKotlinPackages.com.leoho.buyledger.shared.capabilities.SecretText?
-}
 extension ExportedKotlinPackages.com.leoho.buyledger.shared.capabilities.CalendarReminderCreation where Self : ExportedKotlinPackages.com.leoho.buyledger.shared.capabilities.__CalendarReminderCreation {
     public func sealedType() -> ExportedKotlinPackages.com.leoho.buyledger.shared.capabilities.CalendarReminderCreation_SealedType
 }
@@ -670,9 +666,6 @@ extension ExportedKotlinPackages.com.leoho.buyledger.shared.capabilities {
         func biometryKind() -> ExportedKotlinPackages.com.leoho.buyledger.shared.capabilities.BiometryKind
         func isAvailable() -> Swift.Bool
     }
-    public protocol BuiltInCredentialReader: KotlinRuntime.KotlinBase, ExportedKotlinPackages.com.leoho.buyledger.shared.capabilities._BuiltInCredentialReader {
-        func read(name: Swift.String) -> ExportedKotlinPackages.com.leoho.buyledger.shared.capabilities.SecretText?
-    }
     public protocol CalendarReminderCreation: KotlinRuntime.KotlinBase, ExportedKotlinPackages.com.leoho.buyledger.shared.capabilities._CalendarReminderCreation {
         func sealedType() -> ExportedKotlinPackages.com.leoho.buyledger.shared.capabilities.CalendarReminderCreation_SealedType
     }
@@ -743,8 +736,6 @@ extension ExportedKotlinPackages.com.leoho.buyledger.shared.capabilities {
     }
     public protocol _BiometricAuthenticator {
     }
-    public protocol _BuiltInCredentialReader {
-    }
     public protocol _CalendarReminderCreation {
     }
     public protocol _CalendarReminderScheduler {
@@ -790,8 +781,6 @@ extension ExportedKotlinPackages.com.leoho.buyledger.shared.capabilities {
     public protocol __BackendAiService: KotlinRuntimeSupport._KotlinBridgeable {
     }
     public protocol __BiometricAuthenticator: KotlinRuntimeSupport._KotlinBridgeable {
-    }
-    public protocol __BuiltInCredentialReader: KotlinRuntimeSupport._KotlinBridgeable {
     }
     public protocol __CalendarReminderCreation: KotlinRuntimeSupport._KotlinBridgeable {
     }

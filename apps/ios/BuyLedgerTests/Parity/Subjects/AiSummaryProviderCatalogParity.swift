@@ -7,7 +7,7 @@
 
 @testable import BuyLedger
 
-/// AI 摘要供應商目錄的案例表：代碼、模型與內建金鑰的設定名稱
+/// AI 摘要供應商目錄的案例表：代碼與預設模型
 struct AiSummaryProviderCatalogParity {
 
     // MARK: - Properties
@@ -29,14 +29,8 @@ extension AiSummaryProviderCatalogParity {
         /// 供應商代碼，也是偏好設定保存的字串
         var id: String
 
-        /// 沒有指定模型時使用的模型
+        /// 從未收到後端的選單時使用的模型
         var defaultModel: String
-
-        /// 模型選單的候選模型
-        var candidateModels: [String]
-
-        /// 內建金鑰的設定名稱
-        var credentialName: String
     }
 
     /// 整份目錄
@@ -67,12 +61,7 @@ extension AiSummaryProviderCatalogParity: ParitySubjectProtocol {
         Expected(
             defaultProviderId: AISummaryProvider.default.rawValue,
             providers: AISummaryProvider.allCases.map { provider in
-                Provider(
-                    id: provider.rawValue,
-                    defaultModel: provider.defaultModel,
-                    candidateModels: provider.candidateModels,
-                    credentialName: provider.apiKeyConfigurationKey
-                )
+                Provider(id: provider.rawValue, defaultModel: provider.defaultModel)
             }
         )
     }

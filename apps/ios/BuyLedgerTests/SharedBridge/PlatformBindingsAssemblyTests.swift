@@ -101,17 +101,14 @@ struct PlatformBindingsAssemblyTests {
         #expect(paths.events == ["/v1/ai-credentials", "/v1/ai-models"])
     }
 
-    /// 驗證 AI 摘要與內建金鑰的能力呼叫交給組裝的服務與設定來源，摘要使用請求帶的憑證
+    /// 驗證 AI 摘要的能力呼叫交給組裝的服務，並使用請求帶的憑證
     ///
     /// - Throws: 能力呼叫失敗時丟出錯誤
-    @Test("AI 摘要與內建金鑰呼叫交給組裝的服務與設定來源")
-    func makeAiCapabilities_指定服務_呼叫指定的服務() async throws {
+    @Test("AI 摘要呼叫交給組裝的服務")
+    func makeAiSummaryGenerator_指定服務_呼叫指定的服務() async throws {
         // Given
-        let configurationStore = MockAppConfigurationStore()
-        configurationStore.stringResult = ["ANTHROPIC_API_KEY": "sk-test"]
         let credentials = LockedValue<[AISummaryCredential]>([])
         var platform = AppPlatform.unset
-        platform.appConfigurationStore = configurationStore
         platform.aiSummaryService = AISummaryService(
             streamSummary: { _, _, _, credential in
                 credentials.withValue { $0.append(credential) }
@@ -121,12 +118,11 @@ struct PlatformBindingsAssemblyTests {
                 }
             }
         )
-        let assembly = makeAssembly(platform: platform)
-        let generator = assembly.makeAiSummaryGenerator()
+        let generator = makeAssembly(platform: platform).makeAiSummaryGenerator()
+        let secret = SharedCapabilities.SecretText(value: "fake-credential")
         let emitter = RecordingAiSummaryEmitter()
 
         // When
-        let secret = try #require(assembly.makeCredentialReader().read(name: "ANTHROPIC_API_KEY"))
         _ = try await generator.generate(
             request: SharedCapabilities.AiSummaryRequest(
                 prompt: "整理訂單",
@@ -134,7 +130,7 @@ struct PlatformBindingsAssemblyTests {
                 model: "claude-haiku-5-5",
                 credential: SharedCapabilities.AiCredential(
                     type: .ACCESS_TOKEN,
-                    secret: SharedCapabilities.SecretText(value: "fake-credential")
+                    secret: secret
                 )
             ),
             emitter: emitter
@@ -142,9 +138,9 @@ struct PlatformBindingsAssemblyTests {
 
         // Then
         #expect(generator.isAvailable())
-        #expect(secret.reveal() == "sk-test")
         #expect(emitter.received == ["第一段"])
         #expect(credentials.value == [.accessToken("fake-credential")])
+        #expect(secret.reveal() == "fake-credential")
     }
 
     /// 驗證偏好儲存的能力讀寫交給組裝的儲存，並回報 `UserDefaults` 的變更

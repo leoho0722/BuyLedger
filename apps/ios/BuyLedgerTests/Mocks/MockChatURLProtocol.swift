@@ -39,6 +39,11 @@ extension MockChatURLProtocol {
         ///   - finishesLoading: 送完本文後是否結束載入；`false` 時連線維持開啟，等請求被取消
         case response(statusCode: Int, body: Data, finishesLoading: Bool)
 
+        /// 以狀態碼 307 要求帶著原本的方法與本文改向另一個網址請求
+        ///
+        /// - Parameter destination: 新的網址
+        case redirect(to: URL)
+
         /// 回應前就以傳輸錯誤結束
         ///
         /// - Parameter failure: 要回報的傳輸錯誤
@@ -97,6 +102,17 @@ extension MockChatURLProtocol {
     static func setUnfinishedStub(credential: String, statusCode: Int, body: Data) {
         responsesState.withValue {
             $0[credential] = .response(statusCode: statusCode, body: body, finishesLoading: false)
+        }
+    }
+
+    /// 設定指定憑證的請求收到轉址
+    ///
+    /// - Parameters:
+    ///   - credential: 要比對的憑證內容
+    ///   - destination: 要求改向哪一個網址請求
+    static func setRedirectStub(credential: String, to destination: URL) {
+        responsesState.withValue {
+            $0[credential] = .redirect(to: destination)
         }
     }
 
@@ -168,6 +184,24 @@ extension MockChatURLProtocol {
                 self,
                 didFailWithError: NSError(domain: failure.domain, code: failure.code)
             )
+
+        case .redirect(let destination):
+            guard let url = request.url,
+                  let head = HTTPURLResponse(
+                      url: url,
+                      statusCode: 307,
+                      httpVersion: "HTTP/1.1",
+                      headerFields: ["Location": destination.absoluteString]
+                  ) else {
+                client?.urlProtocol(self, didFailWithError: makeMissingStubError())
+                return
+            }
+            var redirectedRequest = request
+            redirectedRequest.url = destination
+            client?.urlProtocol(self, wasRedirectedTo: redirectedRequest, redirectResponse: head)
+            // 用戶端拒絕轉址時，系統改用這個回應結束請求
+            client?.urlProtocol(self, didReceive: head, cacheStoragePolicy: .notAllowed)
+            client?.urlProtocolDidFinishLoading(self)
 
         case .response(let statusCode, let body, let finishesLoading):
             guard let url = request.url,

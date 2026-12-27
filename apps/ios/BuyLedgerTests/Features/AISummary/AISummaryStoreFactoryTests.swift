@@ -161,8 +161,7 @@ private extension AISummaryStoreFactoryTests {
                 configuration: directory.configuration(),
                 bindings: SharedLedgerTestSupport.makeBindings(
                     aiSummary: IosAiSummaryBindings(
-                        generator: SharedAiSummaryGenerator { service },
-                        credentialReader: StubBuiltInCredentialReader()
+                        generator: SharedAiSummaryGenerator { service }
                     )
                 ),
                 requiresWriteBack: false

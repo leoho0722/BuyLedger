@@ -61,6 +61,7 @@ extension SharedLedgerTestSupport {
     ///   - reporter: 收畫面 Store 錯誤回報的物件
     ///   - backendAi: 向後端取得 AI 憑證與模型選單的能力，預設固定發放假憑證
     ///   - aiSummary: AI 摘要相關的能力，預設不送出任何片段
+    ///   - preferences: 偏好儲存，預設只放在記憶體
     /// - Returns: 以 `reporter` 與替身組成的平台功能
     static func makeBindings(
         timeZoneID: String = "Asia/Taipei",
@@ -68,9 +69,9 @@ extension SharedLedgerTestSupport {
         reporter: any SharedPresentation.StoreFaultReporter = RecordingStoreFaultReporter(),
         backendAi: any SharedCapabilities.BackendAiService = StubBackendAiService(),
         aiSummary: IosAiSummaryBindings = IosAiSummaryBindings(
-            generator: StubAiSummaryGenerator(),
-            credentialReader: StubBuiltInCredentialReader()
-        )
+            generator: StubAiSummaryGenerator()
+        ),
+        preferences: any SharedCapabilities.PreferenceStorage = InMemoryPreferenceStorage()
     ) -> IosPlatformBindings {
         IosPlatformBindings(
             storeFaultReporter: reporter,
@@ -81,7 +82,7 @@ extension SharedLedgerTestSupport {
             ),
             aiSummary: aiSummary,
             device: IosDeviceBindings(
-                preferences: InMemoryPreferenceStorage(),
+                preferences: preferences,
                 biometrics: StubBiometricAuthenticator(),
                 calendar: StubLedgerCalendarSource(
                     timeZoneID: timeZoneID,

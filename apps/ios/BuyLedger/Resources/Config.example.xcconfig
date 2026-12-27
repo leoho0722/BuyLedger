@@ -5,17 +5,12 @@
 //  將此檔複製成 `Config.xcconfig` (已加入 .gitignore) 並填入後端的主機名稱；
 //  app target 的 Debug 與 Release configuration 已指向 `Config.xcconfig`，不需另外設定
 //
-//  Info.plist 已經以 `$(BACKEND_HOST)`、`$(EXCHANGE_RATE_API_KEY)` 與 `$(ANTHROPIC_API_KEY)` 引用這些變數，App 執行時由
-//  `AppPlatform` 建立的 `AppConfigurationStore` 從 `Bundle.main` 的 Info.plist 讀回
+//  Info.plist 以 `$(BACKEND_HOST)` 引用這個變數，App 執行時由 `AppConfigurationStore` 讀回
+//
+//  這裡的值會進入安裝檔或打包的 log，所以不可以放供應商的 Key；匯率與 AI 摘要的憑證由後端提供
 //
 
 // 後端的主機名稱：Debug 連測試環境，Release 連正式環境。只填主機名稱，不含 https 與路徑；
 // 沒有填或格式不對時，匯率、報價與 AI 摘要會顯示網路連線異常，其他功能照常
 BACKEND_HOST[config=Debug] = test-backend.invalid
 BACKEND_HOST[config=Release] = production-backend.invalid
-
-// App 不再使用，匯率改由後端提供；保留空值即可
-EXCHANGE_RATE_API_KEY =
-
-// App 不再使用，AI 摘要的憑證改由後端發放；保留空值即可
-ANTHROPIC_API_KEY =

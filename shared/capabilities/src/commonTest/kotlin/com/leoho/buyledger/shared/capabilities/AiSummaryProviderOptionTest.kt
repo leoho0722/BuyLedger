@@ -7,18 +7,14 @@ import kotlin.test.assertNull
 /** 測試 AI 摘要的供應商目錄 */
 class AiSummaryProviderOptionTest {
 
-    /** 驗證每個供應商的預設模型是第一個候選模型，代碼不重複 */
+    /** 驗證供應商的代碼不重複 */
     @Test
-    fun all_每個供應商_預設模型是第一個候選模型() {
-        // Given
-        val providers = AiSummaryProviderOption.all
-
+    fun all_每個供應商_代碼不重複() {
         // When
-        val firstCandidates = providers.map { it.candidateModels.first() }
+        val ids = AiSummaryProviderOption.all.map { it.id }
 
         // Then
-        assertEquals(providers.map { it.defaultModel }, firstCandidates)
-        assertEquals(providers.size, providers.map { it.id }.toSet().size)
+        assertEquals(ids.distinct(), ids)
     }
 
     /** 驗證依代碼找到供應商，認不得的代碼沒有結果 */

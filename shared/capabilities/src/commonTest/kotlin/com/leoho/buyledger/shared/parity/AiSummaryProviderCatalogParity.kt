@@ -18,9 +18,7 @@ internal object AiSummaryProviderCatalogParity :
      */
     override fun compute(input: Input): Catalog = Catalog(
         defaultProviderId = AiSummaryProviderOption.defaultOption.id,
-        providers = AiSummaryProviderOption.all.map {
-            Provider(it.id, it.defaultModel, it.candidateModels, it.credentialName)
-        },
+        providers = AiSummaryProviderOption.all.map { Provider(it.id, it.defaultModel) },
     )
 
     /** 目錄沒有輸入 */
@@ -40,15 +38,8 @@ internal object AiSummaryProviderCatalogParity :
      * 一個供應商的設定
      *
      * @property id 供應商代碼
-     * @property defaultModel 沒有指定模型時使用的模型
-     * @property candidateModels 模型選單的候選模型
-     * @property credentialName 內建金鑰的設定名稱
+     * @property defaultModel 從未收到後端的選單時使用的模型
      */
     @Serializable
-    class Provider(
-        val id: String,
-        val defaultModel: String,
-        val candidateModels: List<String>,
-        val credentialName: String,
-    )
+    class Provider(val id: String, val defaultModel: String)
 }

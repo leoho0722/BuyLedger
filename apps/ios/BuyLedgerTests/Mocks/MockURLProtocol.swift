@@ -7,45 +7,42 @@
 
 import Foundation
 
-/// 依授權標頭回傳固定 HTTP 狀態、本文或傳輸錯誤的 `URLProtocol` 替身
+/// 依授權標頭回傳固定 HTTP 回應或傳輸錯誤的 `URLProtocol` 替身
 ///
 /// - Note: URL Loading System 在其他執行緒呼叫，可變狀態只有 `LockedValue` 保護的靜態回應表，故標記 `@unchecked Sendable`
 final class MockURLProtocol: URLProtocol, @unchecked Sendable {
 
     // MARK: - Properties
 
-    /// 依授權標頭索引、尚未被請求取用的回應
-    private static let responsesState = LockedValue<[String: StubResponse]>([:])
+    /// 依授權標頭索引、尚未被請求取用的結果
+    private static let resultsState = LockedValue<[String: StubResult]>([:])
 }
 
 // MARK: - Nested Types
 
 extension MockURLProtocol {
 
-    /// 單次回應的狀態碼、本文與可選的傳輸失敗
-    private struct StubResponse: Sendable {
+    /// 單次請求的結果
+    enum StubResult: Sendable {
 
-        /// 測試請求收到的 HTTP 狀態碼
-        let statusCode: Int
+        /// 收到完整的回應
+        ///
+        /// - Parameters:
+        ///   - statusCode: HTTP 狀態碼
+        ///   - body: 回應內容
+        case response(statusCode: Int, body: Data)
 
-        /// 無傳輸錯誤時送出的本文；有錯誤時只送出前 `afterByteCount` 個位元組
-        let body: Data
+        /// 收到狀態碼 302 的回應，要求改向另一個網址請求
+        ///
+        /// - Parameter destination: 新的網址
+        case redirect(to: URL)
 
-        /// 本文部分送出後要回報的傳輸錯誤
-        let failure: StubFailure?
-    }
-
-    /// 部分本文送出後回報的傳輸錯誤
-    struct StubFailure: Sendable {
-
-        /// 傳輸失敗前送出的位元組數
-        let afterByteCount: Int
-
-        /// 傳給底層 `NSError` 的錯誤分類識別字
-        let domain: String
-
-        /// 傳給底層 `NSError` 的錯誤碼
-        let code: Int
+        /// 收到回應之前傳輸失敗
+        ///
+        /// - Parameters:
+        ///   - domain: 底層 `NSError` 的網域
+        ///   - code: 底層 `NSError` 的代碼
+        case failure(domain: String, code: Int)
     }
 }
 
@@ -53,22 +50,16 @@ extension MockURLProtocol {
 
 extension MockURLProtocol {
 
-    /// 設定指定授權標頭的回應
+    /// 設定指定請求的結果，以授權標頭比對
     ///
     /// - Parameters:
-    ///   - authorization: 要比對的授權標頭
-    ///   - statusCode: 固定回傳的 HTTP 狀態碼
-    ///   - body: 固定回傳的回應本文
-    ///   - failure: 部分本文送出後回報的錯誤，預設為 `nil`
-    static func setStub(
-        authorization: String,
-        statusCode: Int,
-        body: Data,
-        failure: StubFailure? = nil
-    ) {
-        responsesState.withValue {
-            $0[authorization] = StubResponse(statusCode: statusCode, body: body, failure: failure)
+    ///   - request: 之後會送出的請求；沒有授權標頭時不設定，送出時會失敗
+    ///   - result: 固定的結果
+    static func setStub(for request: URLRequest, result: StubResult) {
+        guard let authorization = request.value(forHTTPHeaderField: "Authorization") else {
+            return
         }
+        resultsState.withValue { $0[authorization] = result }
     }
 }
 
@@ -92,42 +83,73 @@ extension MockURLProtocol {
         request
     }
 
-    /// 取出並移除授權標頭對應的預先設定回應，回傳其狀態、本文與可選傳輸錯誤；找不到回應時回報錯誤
+    /// 取出並移除授權標頭對應的結果並回報；找不到結果時回報錯誤
     override func startLoading() {
-        if let authorization = request.value(forHTTPHeaderField: "Authorization"),
-           let stub = Self.responsesState.withValue({ $0.removeValue(forKey: authorization) }),
-           let url = request.url,
-           let response = HTTPURLResponse(
-               url: url,
-               statusCode: stub.statusCode,
-               httpVersion: "HTTP/1.1",
-               headerFields: ["Content-Type": "application/x-ndjson"]
-           ) {
-            client?.urlProtocol(self, didReceive: response, cacheStoragePolicy: .notAllowed)
-            if let failure = stub.failure {
-                let partialBody = Data(stub.body.prefix(failure.afterByteCount))
-                client?.urlProtocol(self, didLoad: partialBody)
-                client?.urlProtocol(
-                    self,
-                    didFailWithError: NSError(domain: failure.domain, code: failure.code)
-                )
+        let authorization = request.value(forHTTPHeaderField: "Authorization") ?? ""
+        switch Self.resultsState.withValue({ $0.removeValue(forKey: authorization) }) {
+        case .response(let statusCode, let body):
+            guard let url = request.url,
+                  let response = HTTPURLResponse(
+                      url: url,
+                      statusCode: statusCode,
+                      httpVersion: "HTTP/1.1",
+                      headerFields: nil
+                  ) else {
+                reportMissingResult()
                 return
             }
-            client?.urlProtocol(self, didLoad: stub.body)
+            client?.urlProtocol(self, didReceive: response, cacheStoragePolicy: .notAllowed)
+            client?.urlProtocol(self, didLoad: body)
             client?.urlProtocolDidFinishLoading(self)
-        } else {
+
+        case .redirect(let destination):
+            guard let url = request.url,
+                  let response = HTTPURLResponse(
+                      url: url,
+                      statusCode: 302,
+                      httpVersion: "HTTP/1.1",
+                      headerFields: ["Location": destination.absoluteString]
+                  ) else {
+                reportMissingResult()
+                return
+            }
+            var redirectedRequest = request
+            redirectedRequest.url = destination
             client?.urlProtocol(
                 self,
-                didFailWithError: NSError(
-                    domain: "com.leoho.BuyLedgerTests.mock-url-protocol",
-                    code: 1,
-                    userInfo: [NSLocalizedDescriptionKey: "找不到符合授權標頭的 URLProtocol 回應。"]
-                )
+                wasRedirectedTo: redirectedRequest,
+                redirectResponse: response
             )
+            // 用戶端拒絕轉址時，系統改用這個回應結束請求
+            client?.urlProtocol(self, didReceive: response, cacheStoragePolicy: .notAllowed)
+            client?.urlProtocolDidFinishLoading(self)
+
+        case .failure(let domain, let code):
+            client?.urlProtocol(self, didFailWithError: NSError(domain: domain, code: code))
+
+        case nil:
+            reportMissingResult()
         }
     }
 
-    /// 略過停止載入的處理，回應已於 `startLoading()` 中同步送出
+    /// 略過停止載入的處理，結果已於 `startLoading()` 中同步回報
     override func stopLoading() {
+    }
+}
+
+// MARK: - Private Method
+
+private extension MockURLProtocol {
+
+    /// 回報沒有設定結果的錯誤
+    func reportMissingResult() {
+        client?.urlProtocol(
+            self,
+            didFailWithError: NSError(
+                domain: "com.leoho.BuyLedgerTests.mock-url-protocol",
+                code: 1,
+                userInfo: [NSLocalizedDescriptionKey: "找不到符合授權標頭的 URLProtocol 回應。"]
+            )
+        )
     }
 }

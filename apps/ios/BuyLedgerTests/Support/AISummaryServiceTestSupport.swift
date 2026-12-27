@@ -89,9 +89,9 @@ extension AISummaryServiceTestSupport {
 
     /// 建立使用 `MockChatURLProtocol` 的正式 Service
     ///
-    /// - Returns: 以替身 `URLSession` 建立的 `AISummaryService`
+    /// - Returns: 以替身的連線設定建立的 `AISummaryService`
     static func makeService() -> AISummaryService {
-        AISummaryService(urlSession: makeURLSession())
+        AISummaryService(sessionConfiguration: makeSessionConfiguration())
     }
 
     /// 組出一次完整回答的 SSE 事件：開始、各段文字、結束原因與結束
@@ -121,12 +121,12 @@ extension AISummaryServiceTestSupport {
 
 private extension AISummaryServiceTestSupport {
 
-    /// 建立使用 `MockChatURLProtocol` 的 `URLSession`
+    /// 建立使用 `MockChatURLProtocol` 的連線設定
     ///
-    /// - Returns: 除了替身 `URLProtocol`，其他設定和正式 App 相同的 `URLSession`
-    static func makeURLSession() -> URLSession {
+    /// - Returns: 除了替身 `URLProtocol`，其他設定和正式 App 相同的連線設定
+    static func makeSessionConfiguration() -> URLSessionConfiguration {
         let configuration = AISummaryService.sessionConfiguration
         configuration.protocolClasses = [MockChatURLProtocol.self]
-        return URLSession(configuration: configuration)
+        return configuration
     }
 }

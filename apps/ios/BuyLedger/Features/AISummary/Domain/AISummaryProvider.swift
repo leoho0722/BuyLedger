@@ -25,27 +25,11 @@ enum AISummaryProvider: String, CaseIterable, Sendable {
 
 extension AISummaryProvider {
 
-    /// API 金鑰在 Info.plist 中的設定名稱
-    var apiKeyConfigurationKey: String {
-        switch self {
-        case .anthropic:
-            "ANTHROPIC_API_KEY"
-        }
-    }
-
     /// 從未收到後端的模型選單時使用的預設模型
     var defaultModel: String {
         switch self {
         case .anthropic:
             "claude-sonnet-5-6"
-        }
-    }
-
-    /// 內建的候選模型，第一個等於預設模型
-    var candidateModels: [String] {
-        switch self {
-        case .anthropic:
-            ["claude-sonnet-5-6", "claude-haiku-5-5", "claude-opus-5-6"]
         }
     }
 }

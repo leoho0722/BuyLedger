@@ -39,10 +39,7 @@ struct PlatformCapabilityBridgeTests {
             }
         )
         let bindings = makeBindings(
-            aiSummary: IosAiSummaryBindings(
-                generator: SharedAiSummaryGenerator { service },
-                credentialReader: StubBuiltInCredentialReader()
-            )
+            aiSummary: IosAiSummaryBindings(generator: SharedAiSummaryGenerator { service })
         )
         let environment = KotlinReference(
             makeSharedEnvironment(
@@ -175,8 +172,7 @@ struct PlatformCapabilityBridgeTests {
         let environmentObserved = Signal()
         let bindings = makeBindings(
             aiSummary: IosAiSummaryBindings(
-                generator: StubAiSummaryGenerator(push: { $0.emit(chunk: "推送的片段") }),
-                credentialReader: StubBuiltInCredentialReader()
+                generator: StubAiSummaryGenerator(push: { $0.emit(chunk: "推送的片段") })
             ),
             device: IosDeviceBindings(
                 preferences: InMemoryPreferenceStorage(push: { emitter in
@@ -257,8 +253,7 @@ private extension PlatformCapabilityBridgeTests {
             backendAi: StubBackendAiService()
         ),
         aiSummary: IosAiSummaryBindings = IosAiSummaryBindings(
-            generator: StubAiSummaryGenerator(),
-            credentialReader: StubBuiltInCredentialReader()
+            generator: StubAiSummaryGenerator()
         ),
         device: IosDeviceBindings = IosDeviceBindings(
             preferences: InMemoryPreferenceStorage(),

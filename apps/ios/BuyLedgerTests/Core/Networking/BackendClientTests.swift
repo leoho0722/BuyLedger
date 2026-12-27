@@ -327,6 +327,31 @@ struct BackendClientTests {
         #expect(!String(reflecting: error).contains(AppCheckTestSupport.token))
     }
 
+    /// 驗證傳輸失敗時原樣交出底層的錯誤，網域、代碼與說明都不變
+    ///
+    /// - Throws: 沒有丟出錯誤或沒有底層錯誤時丟出錯誤
+    @Test
+    func respond_傳輸失敗_保留底層的錯誤() async throws {
+        // Given
+        let expected = TestErrors.makeUnderlyingError(message: "連線中斷")
+        let httpClient = MockHTTPClient()
+        httpClient.dataResult = .failure(.transport(underlying: expected))
+        let client = BackendClientTestSupport.makeClient(httpClient: httpClient)
+
+        // When
+        let failure = await failure { () async throws(APIError) in
+            _ = try await client.respond(.currencies)
+        }
+
+        // Then
+        let error = try #require(failure)
+        #expect(ParityNetworkFailure(error).kind == .transport)
+        let underlying = try #require(error.underlyingError)
+        #expect(underlying.domain == expected.domain)
+        #expect(underlying.code == expected.code)
+        #expect(underlying.localizedDescription == expected.localizedDescription)
+    }
+
     // spectra-scenario: network-error-handling / An app verification failure keeps the App Check error
     /// 驗證後端拒絕換新的 token 時沒有底層錯誤，診斷時才分得出不是 App Check 給不出 token
     ///

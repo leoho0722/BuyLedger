@@ -50,6 +50,28 @@ struct StoredContentSearchTests {
         )
     }
 
+    /// 驗證寫進指定 suite 的文字找得到，使用獨立 suite 的測試才不會漏掉
+    ///
+    /// - Throws: 搜尋失敗時丟出錯誤
+    @Test("寫進指定 suite 的文字找得到")
+    func locations_寫進指定的suite_找得到() throws {
+        // Given
+        let text = "text-written-to-suite"
+        let suiteName = "BuyLedgerTests.StoredContentSearchTests.suite"
+        let defaults = try #require(UserDefaults(suiteName: suiteName))
+        defer {
+            defaults.removePersistentDomain(forName: suiteName)
+        }
+        defaults.removePersistentDomain(forName: suiteName)
+        defaults.set(text, forKey: "key")
+
+        // When
+        let locations = try StoredContentSearch(text: text, suiteNames: [suiteName]).locations()
+
+        // Then
+        #expect(locations.contains(.userDefaults))
+    }
+
     /// 驗證容器內有列不出的資料夾時丟出錯誤，不當成沒有找到
     ///
     /// - Throws: 建立資料夾失敗時丟出錯誤

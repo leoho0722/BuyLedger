@@ -4,7 +4,6 @@ import com.leoho.buyledger.shared.capabilities.AiSummaryGenerator
 import com.leoho.buyledger.shared.capabilities.AppEnvironmentEvents
 import com.leoho.buyledger.shared.capabilities.BackendAiService
 import com.leoho.buyledger.shared.capabilities.BiometricAuthenticator
-import com.leoho.buyledger.shared.capabilities.BuiltInCredentialReader
 import com.leoho.buyledger.shared.capabilities.CalendarReminderScheduler
 import com.leoho.buyledger.shared.capabilities.CurrencyCatalogProvider
 import com.leoho.buyledger.shared.capabilities.ExchangeRateProvider
@@ -47,12 +46,8 @@ public class IosNetworkBindings(
  * 產生 AI 摘要的能力
  *
  * @property generator 向供應商要求摘要
- * @property credentialReader 讀取隨 App 提供的金鑰
  */
-public class IosAiSummaryBindings(
-    public val generator: AiSummaryGenerator,
-    public val credentialReader: BuiltInCredentialReader,
-)
+public class IosAiSummaryBindings(public val generator: AiSummaryGenerator)
 
 /**
  * 裝置與 App 執行環境的能力

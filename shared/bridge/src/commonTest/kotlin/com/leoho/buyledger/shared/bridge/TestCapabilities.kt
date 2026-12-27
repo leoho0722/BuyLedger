@@ -15,7 +15,6 @@ import com.leoho.buyledger.shared.capabilities.BackendAiService
 import com.leoho.buyledger.shared.capabilities.BiometricAuthenticationPurpose
 import com.leoho.buyledger.shared.capabilities.BiometricAuthenticator
 import com.leoho.buyledger.shared.capabilities.BiometryKind
-import com.leoho.buyledger.shared.capabilities.BuiltInCredentialReader
 import com.leoho.buyledger.shared.capabilities.CalendarAccess
 import com.leoho.buyledger.shared.capabilities.CalendarReminder
 import com.leoho.buyledger.shared.capabilities.CalendarReminderCreation
@@ -29,7 +28,6 @@ import com.leoho.buyledger.shared.capabilities.LedgerCalendarSettings
 import com.leoho.buyledger.shared.capabilities.LedgerCalendarSource
 import com.leoho.buyledger.shared.capabilities.PreferenceChangeEmitter
 import com.leoho.buyledger.shared.capabilities.PreferenceStorage
-import com.leoho.buyledger.shared.capabilities.SecretText
 import com.leoho.buyledger.shared.capabilities.SystemSettingsOpener
 import kotlinx.coroutines.awaitCancellation
 import org.koin.core.module.Module
@@ -41,7 +39,6 @@ internal class TestCapabilities :
     CurrencyCatalogProvider,
     BackendAiService,
     AiSummaryGenerator,
-    BuiltInCredentialReader,
     PreferenceStorage,
     BiometricAuthenticator,
     LedgerCalendarSource,
@@ -112,14 +109,6 @@ internal class TestCapabilities :
      * @return 固定為 `true`
      */
     override fun isAvailable(): Boolean = true
-
-    /**
-     * 沒有內建金鑰
-     *
-     * @param name 金鑰名稱
-     * @return 固定為 `null`
-     */
-    override fun read(name: String): SecretText? = null
 
     /**
      * 讀取字串
@@ -270,7 +259,6 @@ internal fun makeCapabilityBindings(capabilities: TestCapabilities = TestCapabil
     single<CurrencyCatalogProvider> { capabilities }
     single<BackendAiService> { capabilities }
     single<AiSummaryGenerator> { capabilities }
-    single<BuiltInCredentialReader> { capabilities }
     single<PreferenceStorage> { capabilities }
     single<BiometricAuthenticator> { capabilities }
     single<LedgerCalendarSource> { capabilities }

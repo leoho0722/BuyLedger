@@ -40,10 +40,7 @@ extension PlatformBindingsAssembly {
                 currencyCatalog: makeCurrencyCatalogProvider(),
                 backendAi: makeBackendAiProvider()
             ),
-            aiSummary: IosAiSummaryBindings(
-                generator: makeAiSummaryGenerator(),
-                credentialReader: makeCredentialReader()
-            ),
+            aiSummary: IosAiSummaryBindings(generator: makeAiSummaryGenerator()),
             device: IosDeviceBindings(
                 preferences: makePreferenceStorage(),
                 biometrics: makeBiometricAuthenticator(),
@@ -85,14 +82,6 @@ extension PlatformBindingsAssembly {
     func makeAiSummaryGenerator() -> SharedAiSummaryGenerator {
         let service = platform.aiSummaryService
         return SharedAiSummaryGenerator { service }
-    }
-
-    /// 建立內建金鑰能力
-    ///
-    /// - Returns: 讀取 `appConfigurationStore` 的實作
-    func makeCredentialReader() -> SharedBuiltInCredentialReader {
-        let store = platform.appConfigurationStore
-        return SharedBuiltInCredentialReader(makeStore: { store })
     }
 
     /// 建立偏好儲存能力

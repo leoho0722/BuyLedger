@@ -220,9 +220,6 @@ private extension UnsetOperationTests {
             UnsetCall(operation: "UserDefaultsStoreProtocol.set") {
                 $0.userDefaultsStore.set(true, forKey: "key")
             },
-            UnsetCall(operation: "AppConfigurationStoreProtocol.string") {
-                _ = $0.appConfigurationStore.string(forKey: "key")
-            },
         ]
     }
 

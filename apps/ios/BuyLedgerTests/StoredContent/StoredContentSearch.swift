@@ -15,6 +15,9 @@ struct StoredContentSearch {
 
     /// 要搜尋的文字
     let text: String
+
+    /// 標準 UserDefaults 以外也要搜尋的 suite
+    var suiteNames: [String] = []
 }
 
 // MARK: - Nested Types
@@ -62,7 +65,9 @@ extension StoredContentSearch {
         if try isInKeychain() {
             locations.insert(.keychain)
         }
-        if contains(UserDefaults.standard.dictionaryRepresentation()) {
+        let suites = suiteNames.compactMap(UserDefaults.init(suiteName:))
+        let defaults = [UserDefaults.standard] + suites
+        if defaults.contains(where: { contains($0.dictionaryRepresentation()) }) {
             locations.insert(.userDefaults)
         }
         return locations

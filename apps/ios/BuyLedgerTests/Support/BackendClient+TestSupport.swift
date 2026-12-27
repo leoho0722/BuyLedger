@@ -39,20 +39,25 @@ extension BackendClient {
 
 extension BackendClient {
 
-    /// 建立和後端一樣以請求的公鑰加密憑證的替身，只回答憑證的請求
+    /// 建立和後端一樣以請求的公鑰加密憑證的替身，其他請求都是解析失敗
     ///
     /// - Parameters:
     ///   - credential: 要發放的假憑證
     ///   - type: 憑證種類
+    ///   - modelMenu: 模型選單的回應內容；`nil` 時選單的請求也是解析失敗
     ///   - publicKeys: 依序記錄收到的公鑰
     /// - Returns: 不連線的用戶端
     static func issuing(
         _ credential: String,
         type: String = "api_key",
+        modelMenu: Data? = nil,
         recording publicKeys: LockedValue<[Data]> = LockedValue([])
     ) -> Self {
         Self(
             respond: { route throws(APIError) in
+                if case .aiModels = route, let modelMenu {
+                    return BackendResponse(statusCode: 200, body: modelMenu)
+                }
                 let body = route.body ?? Data()
                 do {
                     let request = try JSONDecoder().decode(PublicKeyRequest.self, from: body)

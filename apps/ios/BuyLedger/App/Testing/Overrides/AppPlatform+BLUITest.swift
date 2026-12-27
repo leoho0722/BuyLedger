@@ -35,8 +35,6 @@ extension AppPlatform {
             clock: production.clock,
             migrationFileLocations: configuration.migrationFileLocations,
             userDefaultsStore: production.userDefaultsStore,
-            // 後端主機名稱等設定都是固定的假值，不讀這台機器的設定
-            appConfigurationStore: PreviewAppConfigurationStore(),
             settingsService: production.settingsService,
             // UI 測試模式不初始化 Firebase，不可呼叫正式的遙測
             firebaseSetupClient: .noop,

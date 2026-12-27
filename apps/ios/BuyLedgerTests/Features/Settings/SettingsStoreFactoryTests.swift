@@ -430,10 +430,7 @@ private extension SettingsStoreFactoryTests {
                 currencyCatalog: StubCurrencyCatalogProvider(),
                 backendAi: StubBackendAiService()
             ),
-            aiSummary: IosAiSummaryBindings(
-                generator: StubAiSummaryGenerator(),
-                credentialReader: StubBuiltInCredentialReader()
-            ),
+            aiSummary: IosAiSummaryBindings(generator: StubAiSummaryGenerator()),
             device: IosDeviceBindings(
                 preferences: SharedPreferenceStorage(
                     makeStore: { defaultsStore },
