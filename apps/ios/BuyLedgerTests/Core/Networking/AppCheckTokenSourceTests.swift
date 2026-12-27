@@ -11,7 +11,7 @@ import Testing
 @testable import BuyLedger
 
 /// `AppCheckTokenSource` 的單元測試，涵蓋等待上限、取消與錯誤分類
-@Suite(.timeLimit(.minutes(1)))
+@Suite(.timeLimit(.hangLimit))
 struct AppCheckTokenSourceTests {
 
     /// 驗證取得的 token 原樣交回，重複的答覆不影響結果

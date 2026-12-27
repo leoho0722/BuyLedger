@@ -10,7 +10,7 @@ import Testing
 @testable import BuyLedger
 
 /// 啟動時設定 Firebase 與 App Check 的單元測試
-@Suite(.timeLimit(.minutes(1)))
+@Suite(.timeLimit(.hangLimit))
 struct AppLaunchConfiguratorFirebaseTests {
 
     /// 驗證 App Check 的提供者與 Performance 的初始狀態都在初始化 Firebase 之前設定，之後設定不會生效

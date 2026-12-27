@@ -12,7 +12,7 @@ import Testing
 
 /// 確認後端發放的憑證沒有留在裝置上
 @MainActor
-@Suite(.timeLimit(.minutes(1)))
+@Suite(.timeLimit(.hangLimit))
 struct SharedBackendAiProviderStorageTests {
 
     // spectra-scenario: api-key-handling / Searching the device for the credential

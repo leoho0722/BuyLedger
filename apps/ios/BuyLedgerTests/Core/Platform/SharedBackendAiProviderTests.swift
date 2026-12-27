@@ -12,7 +12,7 @@ import Testing
 @testable import BuyLedger
 
 /// `SharedBackendAiProvider` 的單元測試，涵蓋請求內容、金鑰對、契約樣本與取消；由一次回應決定的結果由案例表涵蓋
-@Suite(.timeLimit(.minutes(1)))
+@Suite(.timeLimit(.hangLimit))
 struct SharedBackendAiProviderTests {
 
     /// 驗證憑證請求的內容和契約樣本相同

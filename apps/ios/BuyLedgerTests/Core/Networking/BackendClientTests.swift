@@ -11,7 +11,7 @@ import Testing
 @testable import BuyLedger
 
 /// `BackendClient` 的單元測試，涵蓋請求的組成、主機名稱的檢查與取消；重試與錯誤分類由案例表涵蓋
-@Suite(.timeLimit(.minutes(1)))
+@Suite(.timeLimit(.hangLimit))
 struct BackendClientTests {
 
     // spectra-scenario: backend-client-access / Loading exchange rates
