@@ -550,7 +550,7 @@
 | 時點 | 服務 | 動作 |
 | --- | --- | --- |
 | 接上 App Check 前 | Firebase | 在既有的專案登記 Android App (`com.leoho.buyledger`)，不需要下載設定檔；確認它在 Google Analytics 有自己的資料串流，「Google 信號」與 Crashlytics 的記憶體快照收集都是關閉 |
-| 接上 App Check 前 | GitHub | 在 `backend-test` 新增 secret `FIREBASE_ANDROID_APP_ID`，再以一次測試環境的部署套用：合併回 `main` 之前，由 Android App 的 PR 合併時觸發，或重新執行最近一次的部署；合併回 `main` 之後才能從 `main` 手動執行 (手動執行只有預設分支上的流程才有)。正式環境會停在等待核准，這時不必核准 |
+| 接上 App Check 前 | GitHub | 在 `backend-test` 新增 secret `FIREBASE_ANDROID_APP_ID`，再以一次測試環境的部署套用：合併回 `main` 之前，由 Android App 的 PR 合併時觸發，或在最近一次的部署選 `Deploy Test` 的 Re-run job (只限 30 天內的部署)；合併回 `main` 之後才能從 `main` 手動執行 (手動執行只有預設分支上的流程才有)。正式環境會停在等待核准，這時先拒絕，不要放著：它會擋住之後的部署，也不能重新執行 |
 | 接上 App Check 前 | 本機 | 在 `~/.gradle/gradle.properties` 加上「建置設定：後端主機與 Firebase 識別碼」的六個屬性 |
 | 第一次執行後 | Firebase | 登記模擬器的 debug token |
 | 出 build 前 | Google Play Console | 把 App 連結到 Firebase 專案的 Google Cloud 專案 (操作的帳號要是該專案的擁有者) |
