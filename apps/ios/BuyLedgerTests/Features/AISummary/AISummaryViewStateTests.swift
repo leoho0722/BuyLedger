@@ -240,7 +240,7 @@ private extension AISummaryViewStateTests.FailureScenario {
         case .ownKeyRejected:
             """
             AI service authentication failed because your own API key wasn’t accepted. \
-            Replace or clear the key in Settings on the More tab.
+            Replace or remove the key in Settings on the More tab.
             """
 
         case .invalidKey, .permissionDenied:

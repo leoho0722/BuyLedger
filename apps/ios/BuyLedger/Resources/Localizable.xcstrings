@@ -166,7 +166,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "AI service authentication failed because your own API key wasn’t accepted. Replace or clear the key in Settings on the More tab."
+            "value" : "AI service authentication failed because your own API key wasn’t accepted. Replace or remove the key in Settings on the More tab."
           }
         },
         "zh-Hant" : {
@@ -1942,7 +1942,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "When enabled, orders using this payment method show Cardless Deduction and Cardless Supplemental Payment fields in Received Amount, and include them in the total received formula."
+            "value" : "When enabled, orders using this payment method show the Cardless Deduction and Cardless Top-Up fields in Received Amount, and include them in the total received formula."
           }
         },
         "zh-Hant" : {
@@ -6260,7 +6260,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Only cardless payment methods enable Deduction and Supplemental Payment. Total received = customer payment + supplemental payment − deduction."
+            "value" : "Only cardless payment methods enable Deduction and Top-Up. Total received = customer payment + top-up − deduction."
           }
         },
         "zh-Hant" : {
@@ -6676,13 +6676,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Try another search term, or add a category in Settings."
+            "value" : "Try another search term, or add a category under Item Category on the More tab."
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "試試其他搜尋關鍵字，或回到設定頁新增類別。"
+            "value" : "試試其他搜尋關鍵字，或到「更多」分頁的「商品類別」新增類別。"
           }
         }
       }
@@ -8419,13 +8419,13 @@
               "one" : {
                 "stringUnit" : {
                   "state" : "translated",
-                  "value" : "After confirmation, %lld existing order will be recalculated for payment flags and profit. Deduction, supplement, or reconciliation status may be cleared. This cannot be undone."
+                  "value" : "After confirmation, %lld existing order will be recalculated for payment flags and profit. Deduction, top-up, or reconciliation status may be cleared. This cannot be undone."
                 }
               },
               "other" : {
                 "stringUnit" : {
                   "state" : "translated",
-                  "value" : "After confirmation, %lld existing orders will be recalculated for payment flags and profit. Deduction, supplement, or reconciliation status may be cleared. This cannot be undone."
+                  "value" : "After confirmation, %lld existing orders will be recalculated for payment flags and profit. Deduction, top-up, or reconciliation status may be cleared. This cannot be undone."
                 }
               }
             }
@@ -8972,7 +8972,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "The “No Card” tag shows cardless discount and top-up fields in order edit; the “Bank Transfer” tag shows reconciliation status. To edit names or categories, select “Edit” on the row."
+            "value" : "The “Cardless” tag shows the Cardless Deduction and Cardless Top-Up fields in order edit; the “Bank Transfer” tag shows reconciliation status. To edit names or categories, select “Edit” on the row."
           }
         },
         "zh-Hant" : {
@@ -9036,7 +9036,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Use Add Reconciliation Status above to create the first status. You can also add one while editing an order."
+            "value" : "Use Add Status above to create the first status. You can also add one while editing an order."
           }
         },
         "zh-Hant" : {

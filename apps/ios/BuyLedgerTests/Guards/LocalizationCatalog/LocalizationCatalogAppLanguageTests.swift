@@ -749,10 +749,10 @@ extension LocalizationCatalogAppLanguageTests {
                 },
                 english: [
                     "After confirmation, 1 existing order will be recalculated for payment flags "
-                        + "and profit. Deduction, supplement, or reconciliation status may be "
+                        + "and profit. Deduction, top-up, or reconciliation status may be "
                         + "cleared. This cannot be undone.",
                     "After confirmation, 1,234 existing orders will be recalculated for payment "
-                        + "flags and profit. Deduction, supplement, or reconciliation status may "
+                        + "flags and profit. Deduction, top-up, or reconciliation status may "
                         + "be cleared. This cannot be undone.",
                 ],
                 chinese: [

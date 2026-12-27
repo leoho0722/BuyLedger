@@ -747,6 +747,7 @@ App Store Connect 的「App 隱私權」依下表填寫，每一類都選「不�
 | App Check 送出的資料 | 問卷的類別 |
 | --- | --- |
 | Firebase user agent | 其他診斷資料 |
+| 最近使用 App 的日期，和 user agent 一起送出 | 還沒決定：Firebase 的文件沒有列出這一項，填寫前再確認一次 |
 | App Attest 的 attestation 與 assertion | 裝置 ID |
 
 AI 摘要的商品明細由 App 直接送到 Anthropic，不經過後端。
