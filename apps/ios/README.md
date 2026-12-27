@@ -5,7 +5,7 @@ BuyLedger 的 Apple 平台實作。產品介紹與 monorepo 結構見 repo 根�
 ## 技術棧
 
 - **Swift 6 + SwiftUI**：strict concurrency；導覽由 `@Observable` 的 Coordinator 決定，畫面狀態與商業邏輯在共用 Kotlin 模組的 Store，依賴一律由 `init` 傳入
-- **SwiftData**：切換到共用資料庫之前的資料庫；切換之後 App 不再開啟與寫入，檔案留在裝置上。CloudKit 同步介面 (`PersistenceContainer.CloudKitOption`) 已預留，待 Apple Developer 帳號 provision 後接上
+- **SwiftData**：切換到共用資料庫之前的資料庫；切換之後 App 不再寫入，只有使用者選擇從舊資料重新匯入時才再開啟，檔案留在裝置上。CloudKit 同步介面 (`PersistenceContainer.CloudKitOption`) 已預留，待 Apple Developer 帳號 provision 後接上
 - **[LeoKit](https://github.com/leoho0722/LeoKit)**：設計系統的 tokens 與元件，所有畫面都使用；`Shared/DesignSystem/` 只留 LeoKit 沒有提供的元件，以及這些元件自己使用的 token
 - **Swift Charts**：Insights 頁的趨勢、類別與成本結構視覺化
 - **EventKit**：開團訂購提醒寫入／移除系統行事曆 (`CalendarReminderService`)；因需移除既有事件而請求 full access
@@ -333,7 +333,7 @@ mobilebuildmcp simulator test \
   --extra-args -skip-testing:BuyLedgerUITests/LaunchPerformanceTests
 ```
 
-UI 測試以啟動參數宣告前置條件：測試端用 `LaunchOptions` 組出、App 端由 `BLUITestConfiguration` 解析，常用旗標為 `-BLUITest` (開啟測試模式)、`-BLUITestSeed <profile>` (種子資料)、`-BLUITestNow <ISO8601>` (固定時間)、`-BLUITestLanguage <traditionalChinese|english>`、`-BLUITestLoadFailure <orders|...>` (模擬載入失敗；訂單、開團與主檔的情境只作用於共用 Store 的查詢，不影響匯入與切換)、`-BLUITestReadDelaySeconds <秒數>` (只在 `ordersDelayed`、`ordersFirstReadOnly` 與 `exchangeRatesDelayed` 帶入，失敗前先等待，預設 8 秒)、`-BLUITestMigration <switched|notSwitched>` (資料遷移做到哪裡；不帶時種子資料直接寫進共用資料庫並標記為已切換，不開啟 SwiftData。`switched` 把種子資料寫進 SwiftData，顯示第一個畫面之前匯入並改以共用資料庫為主，只用在驗證遷移本身的測試；`notSwitched` 改用檔案資料庫並回報沒有可用空間，切換中止而顯示阻擋畫面，用來驗證沒有完成切換時的畫面)、`-BLUITestDamageSharedDatabase` (啟動前讓上一次啟動留下的共用資料庫打不開，用來驗證移開與復原；只能和檔案資料庫及 `-BLUITestMigration switched` 一起使用)。整套 harness 以 `#if DEBUG` 圈住、不進 Release。UI 測試模式會關閉 UIView 動畫，驗證呈現競態的測試以 `-BLUITestKeepViewAnimations` 保留。硬規則 (一律用 identifier 定位、測試前必 seed、找不到元素不得 skip 掩蓋) 見 [`.claude/rules/ios-ui-tests.md`](../../.claude/rules/ios-ui-tests.md)。
+UI 測試以啟動參數宣告前置條件：測試端用 `LaunchOptions` 組出、App 端由 `BLUITestConfiguration` 解析，常用旗標為 `-BLUITest` (開啟測試模式)、`-BLUITestSeed <profile>` (種子資料)、`-BLUITestNow <ISO8601>` (固定時間)、`-BLUITestLanguage <traditionalChinese|english>`、`-BLUITestLoadFailure <orders|...>` (模擬載入失敗；訂單、開團與主檔的情境只作用於共用 Store 的查詢，不影響匯入與切換)、`-BLUITestReadDelaySeconds <秒數>` (只在 `ordersDelayed`、`ordersFirstReadOnly` 與 `exchangeRatesDelayed` 帶入，失敗前先等待，預設 8 秒)、`-BLUITestMigration <switched|notSwitched|newInstallation>` (資料遷移從哪一種狀況開始；不帶時種子資料直接寫進共用資料庫並標記為已切換，不開啟 SwiftData。`switched` 把種子資料寫進 SwiftData，顯示第一個畫面之前匯入並改以共用資料庫為主，只用在驗證遷移本身的測試；`notSwitched` 改用檔案資料庫並回報沒有可用空間，切換中止而顯示阻擋畫面，用來驗證沒有完成切換時的畫面；`newInstallation` 不寫入種子資料，裝置上沒有任何資料庫與遷移紀錄，用來驗證第一次安裝)、`-BLUITestDamageSharedDatabase` (啟動前讓上一次啟動留下的共用資料庫打不開，用來驗證移開與復原；只能和檔案資料庫及 `-BLUITestMigration switched` 一起使用)。整套 harness 以 `#if DEBUG` 圈住、不進 Release。UI 測試模式會關閉 UIView 動畫，驗證呈現競態的測試以 `-BLUITestKeepViewAnimations` 保留。硬規則 (一律用 identifier 定位、測試前必 seed、找不到元素不得 skip 掩蓋) 見 [`.claude/rules/ios-ui-tests.md`](../../.claude/rules/ios-ui-tests.md)。
 
 測試模式的設定寫進 App 真正的偏好儲存，測試結束後會留著：改用一般模式開啟同一個安裝時，可能看到英文介面或 App 鎖，在設定頁改回或重新安裝即可。
 
@@ -586,7 +586,7 @@ App 沒有出現資料庫無法開啟的畫面，而且訂單清單有資料，�
 
 ### 資料遷移
 
-正式資料在 Kotlin 與 Android 共用的資料庫，畫面也只讀寫它。裝置上有之前版本留下的 SwiftData 而還沒切換時，App 在主內容出現之前匯入資料、確認兩邊相同，才改以共用資料庫為主，並在同一次寫入記下 SwiftData 已經退役。之後不再開啟與寫入 SwiftData，檔案留在裝置上，不刪除。第一次安裝的裝置沒有 SwiftData，直接從空的共用資料庫開始。
+正式資料在 Kotlin 與 Android 共用的資料庫，畫面也只讀寫它。裝置上有之前版本留下的 SwiftData 而還沒切換時，App 在主內容出現之前匯入資料、確認兩邊相同，才改以共用資料庫為主，並在同一次寫入記下 SwiftData 已經退役。之後不再寫入 SwiftData，也不再開啟它，除非使用者在阻擋畫面選擇從舊資料重新匯入；檔案留在裝置上，不刪除。第一次安裝的裝置沒有 SwiftData，直接從空的共用資料庫開始。
 
 以哪一個資料庫為主只看狀態檔記下的內容。App 內沒有開關，也沒有遠端設定。
 
@@ -607,7 +607,7 @@ App 沒有出現資料庫無法開啟的畫面，而且訂單清單有資料，�
 - **匯入以一次讀出的快照為準**：SwiftData 的紀錄與照片全部讀出之後才清空共用資料庫並寫入，兩邊的 checksum 相同才算完成。發現編號重複、未知狀態等資料時中止並記錄，不自行修改。
 - **切換之後不自動清空、移開或重建共用資料庫**：它是唯一最新的一份，不能使用時由使用者在阻擋畫面決定。
 - **SwiftData 退役之後不自動匯入**：它只到停止寫回時為止 (狀態檔的 `legacyDataThrough`)，自動匯入會讓舊資料看起來像目前的帳本。共用資料庫不在時，由使用者選擇從空白開始或再匯入一次。狀態檔與共用資料庫同時不見時是例外：App 看不出 SwiftData 已經退役，會當成從之前的版本升級而匯入它。
-- **遠端只收到摘要**：匯入與切換結束時各送一次，內容是結果、筆數、耗時與問題代碼的數量；都不含名稱、編號與金額。
+- **遠端只收到摘要**：使用者已經同意分享使用紀錄時，匯入與切換結束時各送一次；剛升級的裝置在詢問之前就匯入完，那一次不會送出。內容是結果、筆數、耗時與問題代碼的數量；都不含名稱、編號與金額。
 
 #### 切換到共用資料庫
 
@@ -631,7 +631,7 @@ App 沒有出現資料庫無法開啟的畫面，而且訂單清單有資料，�
 | 狀態 | 目前的階段，以及資料能不能正常使用；需要處理時是原因，和阻擋畫面相同 | 需要處理時才有「重新檢查」 |
 | 遷移紀錄 | 匯入完成的時間；切換後多了切換時間、舊資料停用時間與舊資料截止日期 | 無 |
 | 筆數 | 匯入當時每一種紀錄在兩個資料庫的筆數，切換後的變更不算在內；匯入沒有完成而需要處理時，只列出 SwiftData 目前的筆數。讀不到或沒有記下時顯示「—」，從空白開始的帳本沒有這個區段 | 無 |
-| 移開保留的共用資料庫 | 保留了幾份與各自移開的時間；沒有移開過就沒有這個區段 | 無 |
+| 移開保留的帳本 | 保留了幾份與各自移開的時間；沒有移開過就沒有這個區段 | 無 |
 | 問題 | 說明、紀錄種類與編號，以及不同的欄位或操作名稱；不含姓名、備註、金額與名稱 | 無 |
 
 #### 啟動時的阻擋畫面
@@ -641,24 +641,24 @@ App 沒有出現資料庫無法開啟的畫面，而且訂單清單有資料，�
 | 標題 | 發生的情況 | 可以選的動作 |
 | --- | --- | --- |
 | 需要較新版本的 App | 狀態檔由較新的版本寫入 | 無，要安裝較新的版本 |
-| 需要較新版本的 App | 共用資料庫為主，但由較新的版本寫入 | 重試、移開共用資料庫 |
+| 需要較新版本的 App | 共用資料庫為主，但由較新的版本寫入 | 重試、移開目前的帳本 |
 | 資料無法開啟 | 狀態檔讀不到，因此不能確定哪一份較新 | 重試、以這台裝置上的資料繼續 |
 | 資料無法開啟 | 狀態檔或退役的紀錄寫不進去，或共用資料庫建立不出來 | 重試 |
-| 資料無法開啟 | 共用資料庫為主，但檔案不見、讀不到、毀損、內容不完整，或開啟時連續中斷三次 | 重試、移開共用資料庫 |
+| 資料無法開啟 | 共用資料庫為主，但檔案不見、讀不到、毀損、內容不完整，或開啟時連續中斷三次 | 重試、移開目前的帳本 |
 | 資料無法開啟 (資料庫的復原畫面) | 還沒切換，而 SwiftData 打不開 | 改用空白資料庫繼續 |
 | 選擇怎麼開始 | SwiftData 已經退役，而共用資料庫已經移開；啟用 App 鎖定時要先解鎖才看得到 | 以空白帳本開始、從舊資料重新匯入 (寫出資料截止的日期；SwiftData 的檔案不在時沒有這一項) |
 | 儲存空間不足 | 使用者選的動作需要匯入，但空間不夠寫冷備份與匯入 | 重試，回到原本的選擇 |
-| 這台裝置上沒有訂單 | 還沒切換，SwiftData 沒有訂單或不在，共用資料庫卻有訂單，而且檔案沒有毀損 | 用共用資料庫的資料還原 (曾經完整匯入過才有)、不還原並繼續 (就是移開共用資料庫) |
-| 資料遷移沒有完成 | 還沒切換，而這次的匯入、比對、切換或移開沒有做完，或開啟共用資料庫時連續中斷三次；畫面說明原因 | 重試、查看資料遷移狀態；依原因另有移開共用資料庫，或復原 SwiftData |
+| 這台裝置上沒有訂單 | 還沒切換，SwiftData 沒有訂單或不在，共用資料庫卻有訂單，而且檔案沒有毀損 | 用另一份資料還原 (共用資料庫有完成標記才有：匯入完成、新安裝，或選擇以空白帳本開始)、不還原並繼續 (就是移開目前的帳本) |
+| 資料遷移沒有完成 | 還沒切換，而這次的匯入、比對、切換或移開沒有做完，或開啟共用資料庫時連續中斷三次；畫面說明原因 | 重試、查看資料遷移狀態；依原因另有移開目前的帳本，或改用空白資料庫繼續 |
 
 每個動作的後果 (重試與還原以外都要再確認一次)：
 
-- **以這台裝置上的資料繼續**：把讀不到的狀態檔改名保留，再重新判斷。共用資料庫的紀錄能確定它是正式資料時繼續使用它；不能確定而裝置上有 SwiftData 時，移開共用資料庫再匯入 SwiftData。
-- **移開共用資料庫**：把整個目錄連同照片改名保留在 `BuyLedger-shared-retired-<時間>/`，再重新判斷：SwiftData 已經退役時顯示「選擇怎麼開始」，還沒切換時匯入 SwiftData，沒有 SwiftData 時從空的帳本開始。
+- **以這台裝置上的資料繼續**：把讀不到的狀態檔改名保留，再重新判斷。共用資料庫的紀錄能確定它是正式資料時繼續使用它；不能確定而裝置上有 SwiftData 時，移開共用資料庫再匯入 SwiftData；但共用資料庫有訂單，而 SwiftData 沒有訂單或讀不到時不移開，改由使用者選擇要不要還原。
+- **移開目前的帳本**：把共用資料庫的整個目錄連同照片改名保留在 `BuyLedger-shared-retired-<時間>/`，再重新判斷：SwiftData 已經退役時顯示「選擇怎麼開始」，還沒切換時匯入 SwiftData，沒有 SwiftData 時從空的帳本開始。
 - **以空白帳本開始**：建立空的共用資料庫並以它為主。SwiftData 與移開的檔案都保留。
 - **從舊資料重新匯入**：先寫一份冷備份，再匯入 SwiftData 並切換。畫面顯示的資料日期之後的變更不在裡面。
-- **用共用資料庫的資料還原**：改以共用資料庫為主，SwiftData 記為退役，內容不變。
-- **不還原並繼續**：和「移開共用資料庫」相同，訂單與照片都保留在改名後的目錄；接著匯入沒有訂單的 SwiftData，裝置上沒有 SwiftData 時從空的帳本開始。App 內沒有把移開的帳本放回來的入口。
+- **用另一份資料還原**：改以共用資料庫為主，SwiftData 記為退役，內容不變。
+- **不還原並繼續**：和「移開目前的帳本」相同，訂單與照片都保留在改名後的目錄；接著匯入沒有訂單的 SwiftData，裝置上沒有 SwiftData 時從空的帳本開始。App 內沒有把移開的帳本放回來的入口。
 - **改用空白資料庫繼續**：把 SwiftData 的檔案搬到 `Recovered-<編號>`。重新啟動後，共用資料庫沒有訂單時從空的帳本開始，有訂單時再由使用者選擇怎麼開始。
 
 #### 換回之前的 build

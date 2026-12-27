@@ -42,8 +42,8 @@ public class LedgerReset internal constructor(
      * 呼叫之前要先在遷移狀態檔記下 [targetName]，而且還沒有畫面使用共用資料庫
      *
      * @param targetName 改名後的目錄名，不是路徑
-     * @param retirement 遷移狀態檔記錄的退役時間；沒有舊資料庫或讀不出它的狀態時寫進新的資料庫，
-     *     讀得出來時以舊資料庫的紀錄為準。平台資料庫還沒有退役時為 `null`
+     * @param retirement 遷移狀態檔記錄的退役時間，寫進新的資料庫，優先於舊資料庫的紀錄；
+     *     沒有時為 `null`，這時沿用舊資料庫的紀錄
      * @return 移開的結果
      */
     public suspend fun moveAside(targetName: String, retirement: LegacyStoreRetirement?): MoveAsideResult =
@@ -140,7 +140,7 @@ public class LedgerReset internal constructor(
      *
      * @param targetName 移開後的目錄名，讀不出狀態時寫在問題裡
      * @param retired 被移開的資料庫與照片的位置
-     * @param retirement 沒有舊資料庫或讀不出狀態時要寫入的退役紀錄；沒有時為 `null`
+     * @param retirement 要優先於舊資料庫寫入的退役紀錄；沒有時為 `null`
      * @return 保留的狀態、遺失的紀錄或退役的紀錄是否已寫進新的資料庫
      */
     private suspend fun copyRetainedState(
@@ -158,8 +158,9 @@ public class LedgerReset internal constructor(
         } finally {
             withContext(NonCancellable) { detachedHandle.close() }
         }
-        if (retainedState != null) return state.insertMissing(retainedState).isSuccess
-        return writeKnownState(lostStateIssues(targetName), retirement)
+        if (retainedState == null) return writeKnownState(lostStateIssues(targetName), retirement)
+        // 先寫狀態檔的退役紀錄，舊資料庫的狀態只補上還沒有的部分
+        return writeKnownState(issues = emptyList(), retirement) && state.insertMissing(retainedState).isSuccess
     }
 
     /**

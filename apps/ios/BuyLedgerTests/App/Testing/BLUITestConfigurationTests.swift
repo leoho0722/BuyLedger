@@ -168,6 +168,7 @@ struct BLUITestConfigurationTests {
             (["-BLUITest"], true),
             (["-BLUITest", "-BLUITestMigration", "switched"], false),
             (["-BLUITest", "-BLUITestMigration", "notSwitched"], false),
+            (["-BLUITest", "-BLUITestMigration", "newInstallation"], false),
         ] as [([String], Bool)]
     )
     func shouldSeedSharedDatabase_各種啟動_只有沒指定遷移的UI測試直接寫入(
@@ -290,6 +291,59 @@ struct BLUITestConfigurationTests {
         #expect(configuration.shouldKeepViewAnimations)
     }
 
+    /// 驗證只有要匯入與切換的啟動，裝置上才有等著匯入的 SwiftData
+    ///
+    /// - Parameters:
+    ///   - arguments: 接在測試旗標之後的啟動參數
+    ///   - expected: 預期裝置上是否有 SwiftData
+    @Test(
+        "只有要匯入與切換的啟動才有 SwiftData",
+        arguments: [
+            ([], false),
+            (["-BLUITestMigration", "switched"], true),
+            (["-BLUITestMigration", "notSwitched"], true),
+            (["-BLUITestMigration", "newInstallation"], false),
+        ] as [([String], Bool)]
+    )
+    func hasLegacyStore_各種啟動_只有要匯入時才有(arguments: [String], expected: Bool) {
+        // Given
+        let configuration = BLUITestConfiguration(arguments: ["-BLUITest"] + arguments)
+
+        // When
+        let hasLegacyStore = configuration.hasLegacyStore
+
+        // Then
+        #expect(hasLegacyStore == expected)
+    }
+
+    /// 驗證第一次安裝的啟動忽略種子，其他啟動使用指定的種子
+    ///
+    /// - Parameters:
+    ///   - migration: 資料遷移從哪一種狀況開始
+    ///   - expected: 預期的種子資料組合
+    @Test(
+        "第一次安裝的啟動沒有種子",
+        arguments: [
+            ("switched", .minimalOrders),
+            ("notSwitched", .minimalOrders),
+            ("newInstallation", .empty),
+        ] as [(String, BLUITestSeedProfile)]
+    )
+    func seedProfile_各種遷移_第一次安裝忽略種子(migration: String, expected: BLUITestSeedProfile) {
+        // Given
+        let configuration = BLUITestConfiguration(
+            arguments: [
+                "-BLUITest", "-BLUITestSeed", "minimalOrders", "-BLUITestMigration", migration,
+            ]
+        )
+
+        // When
+        let seedProfile = configuration.seedProfile
+
+        // Then
+        #expect(seedProfile == expected)
+    }
+
     /// 驗證切換要中止時一律使用檔案資料庫，其他啟動照參數指定
     ///
     /// - Parameters:
@@ -302,6 +356,7 @@ struct BLUITestConfigurationTests {
             (["-BLUITestPersistence", "persistent"], .persistent),
             (["-BLUITestMigration", "switched"], .inMemory),
             (["-BLUITestMigration", "notSwitched"], .persistent),
+            (["-BLUITestMigration", "newInstallation"], .inMemory),
             (
                 ["-BLUITestPersistence", "inMemory", "-BLUITestMigration", "notSwitched"],
                 .persistent

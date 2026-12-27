@@ -33,6 +33,7 @@ struct BLUITestHarnessMigrationTests {
             (["-BLUITestMigration", "switched"], []),
             (["-BLUITest"], []),
             (["-BLUITest", "-BLUITestMigration", "switched"], [.cleanUpAfterLaunch]),
+            (["-BLUITest", "-BLUITestMigration", "newInstallation"], [.cleanUpAfterLaunch]),
         ] as [([String], [MigrationRequest])]
     )
     func applyMigrationPolicy_各種啟動_只有指定遷移的UI測試先做完收尾(
@@ -70,6 +71,7 @@ struct BLUITestHarnessMigrationTests {
             (["-BLUITest"], true),
             (["-BLUITest", "-BLUITestMigration", "switched"], false),
             (["-BLUITest", "-BLUITestMigration", "notSwitched"], false),
+            (["-BLUITest", "-BLUITestMigration", "newInstallation"], false),
         ] as [([String], Bool)]
     )
     func stateStoreFactory_各種啟動_只有沒指定遷移的UI測試記為已切換(
@@ -156,6 +158,7 @@ struct BLUITestHarnessMigrationTests {
             ([], 512),
             (["-BLUITestMigration", "notSwitched"], 512),
             (["-BLUITest"], 512),
+            (["-BLUITest", "-BLUITestMigration", "newInstallation"], 512),
             (["-BLUITest", "-BLUITestMigration", "notSwitched"], 0),
         ] as [([String], Int64)]
     )

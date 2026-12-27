@@ -99,11 +99,13 @@ extension LedgerPreparer {
     /// 記下重建共用資料庫時要不要先移開保留，沒有改變時不寫檔
     ///
     /// - Parameter isKept: 共用資料庫可能是唯一有訂單的一份時為 `true`；兩邊確認相同，或它已經移開時為 `false`
-    func setKeepsLedgerOnRebuild(_ isKept: Bool) {
+    /// - Returns: 是否已經記下，原本就相同時也是 `true`
+    @discardableResult
+    func setKeepsLedgerOnRebuild(_ isKept: Bool) -> Bool {
         guard stateStore.sequences?.keepsLedgerOnRebuild ?? false != isKept else {
-            return
+            return true
         }
-        updateState { store throws(MigrationStateError) in
+        return updateState { store throws(MigrationStateError) in
             try store.recordKeepsLedgerOnRebuild(isKept)
         }
     }

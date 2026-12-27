@@ -25,7 +25,7 @@ extension LaunchPreparation {
     ) async -> Outcome {
         switch resolution {
         case .retry, .recoverLegacyStore:
-            // 復原由畫面完成，之後要重新啟動；送到這裡時只再判斷一次
+            // SwiftData 的檔案由 `MigrationLaunchPreparer` 直接搬移，之後要重新啟動；送到這裡時只再判斷一次
             await run(allowing: resolution.allowances)
 
         case .continueWithLocalData:
@@ -53,16 +53,23 @@ private extension LaunchPreparation {
     /// 狀態檔讀不到：依這台裝置上的資料寫一份新的，原本的檔案改名保留，再重新判斷
     ///
     /// 共用資料庫的紀錄能確定它是主要來源或 SwiftData 已經退役時，只用紀錄重建狀態檔；不能確定又有 SwiftData 時，
-    /// 移開共用資料庫保留，之後匯入 SwiftData
+    /// 移開共用資料庫保留，之後匯入 SwiftData。共用資料庫可能是唯一有訂單的一份時不移開，重建狀態檔之後由使用者選擇
     ///
     /// - Parameter reason: 做選擇時畫面顯示的原因
     /// - Returns: 準備的結果；新的狀態檔寫不出來時沒有改變，維持同一個原因
     func continueWithLocalData(from reason: LaunchBlockReason) async -> Outcome {
         let timestamp = now().formatted(.compactUTCTimestamp)
         let fileName = "BuyLedger-migration-state-unreadable-\(timestamp).json"
-        let canRebuildState = await ledger.status()?.canRebuildState ?? false
-        let isMoveNeeded = legacyStore.hasStore && preparer.hasLedgerDirectory()
-            && !canRebuildState
+        let status = await ledger.status()
+        var isMoveNeeded = legacyStore.hasStore && preparer.hasLedgerDirectory()
+            && status?.canRebuildState != true
+        if isMoveNeeded, let status, await isOnlyLedgerWithOrders(status) {
+            // 之後 SwiftData 又讀得到訂單時，重建之前也要先移開，不就地清空
+            guard preparer.setKeepsLedgerOnRebuild(true) else {
+                return .blocked(await makeUnrecordedBlock(reason))
+            }
+            isMoveNeeded = false
+        }
         do throws(MigrationStateError) {
             if isMoveNeeded {
                 try stateStore.replaceUnusableState(
@@ -77,6 +84,18 @@ private extension LaunchPreparation {
             return .blocked(await makeUnrecordedBlock(reason))
         }
         return await finish(with: finishMove(for: .continueWithLocalData), from: reason)
+    }
+
+    /// 開啟 SwiftData 計算訂單，判斷共用資料庫是不是可能唯一有訂單的一份
+    ///
+    /// - Parameter status: 共用資料庫的遷移狀態
+    /// - Returns: 共用資料庫有訂單，而 SwiftData 沒有訂單、打不開或讀不到筆數時為 `true`
+    func isOnlyLedgerWithOrders(_ status: SharedLedgerStatus) async -> Bool {
+        guard status.orderCount > 0 else {
+            return false
+        }
+        legacyStore.open()
+        return await legacyOrderCount() ?? 0 == 0
     }
 
     /// 把共用資料庫移開保留，再重新判斷；依 SwiftData 的狀況接著匯入、全新開始，或再由使用者決定

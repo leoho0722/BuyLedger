@@ -114,10 +114,8 @@ private extension OnboardingView {
             )
         } label: {
             Text(title)
-                .frame(maxWidth: .infinity)
         }
-        .buttonStyle(.bordered)
-        .controlSize(.large)
+        .buttonStyle(.lk(.secondary, size: .large, fullWidth: true))
     }
 }
 

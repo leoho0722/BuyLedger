@@ -63,6 +63,26 @@ final class OnboardingUITests: BLUITestCase {
         XCTAssertEqual(relaunchedSettings.telemetryValue(), "0", "重新啟動後應維持關閉")
     }
 
+    // spectra-scenario: ui-test-launch-harness / A test that needs a new installation
+    /// 驗證第一次安裝經過正式的準備流程：先看到同意頁，選擇之後從空白帳本開始，設定沒有資料遷移的入口
+    ///
+    /// - Throws: 同意頁沒有出現、無法選擇或導覽失敗時丟出測試錯誤
+    func testLaunch_第一次安裝_選擇之後從空白帳本開始而且沒有資料遷移入口() throws {
+        // Given
+        let app = try launch(LaunchOptions(showsOnboarding: true, migration: .newInstallation))
+        let onboarding = OnboardingScreen(app: app)
+        try requireCondition(onboarding.waitUntilReady(), in: app, "第一次安裝沒有顯示同意頁")
+
+        // When
+        try onboarding.choose(isAllowed: false)
+        let isOrderListEmpty = try OrdersScreen(app: app).open().hasEmptyState()
+        let hasMigrationEntry = try SettingsScreen(app: app).open().hasDataMigrationEntry()
+
+        // Then
+        XCTAssertTrue(isOrderListEmpty, "第一次安裝應從空白帳本開始")
+        XCTAssertFalse(hasMigrationEntry, "沒有舊資料的裝置不應看到資料遷移的入口")
+    }
+
     // spectra-scenario: telemetry-transparency / The policy is opened before answering
     // spectra-scenario: ui-test-launch-harness / A UI test launch without the argument opens the browser
     /// 驗證還沒選擇時可以用瀏覽器開啟隱私權政策，回到 App 後仍在詢問

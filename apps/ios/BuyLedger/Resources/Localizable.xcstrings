@@ -3624,13 +3624,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "This moves the ledger files on this device to a backup folder without deleting them. After you reopen the app, it no longer uses them. Your current orders won't appear, and you can't bring them back in the app. The app starts with an empty ledger, or asks you to choose if the other copy of your data has orders. Free up storage space and tap Retry first."
+            "value" : "This moves the files of the existing data on this device to a backup folder without deleting them. After you reopen the app, it no longer uses them. Your current orders won't appear, and you can't bring them back in the app. The app starts with an empty ledger, or asks you to choose if the other copy of your data has orders. Free up storage space and tap Retry first."
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "這會把這台裝置上的帳本檔案移到備份目錄，不會刪除。重新開啟 App 後不會再使用它，現在的訂單不會出現，也不能在 App 裡搬回來。另一份資料沒有訂單時會從空白帳本開始，有訂單時會再請你選擇。建議先清出儲存空間，再按「重試」。"
+            "value" : "這會把這台裝置上原有資料的檔案移到備份目錄，不會刪除。重新開啟 App 後不會再使用它，現在的訂單不會出現，也不能在 App 裡搬回來。另一份資料沒有訂單時會從空白帳本開始，有訂單時會再請你選擇。建議先清出儲存空間，再按「重試」。"
           }
         }
       }
@@ -3640,13 +3640,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "The ledger on this device can't be read. Continuing moves its files to a backup folder without deleting them. After you reopen the app, it no longer uses them. Your orders won't appear, and you can't bring them back in the app. The app starts with an empty ledger, or asks you to choose if the other copy of your data has orders."
+            "value" : "The existing data on this device can't be read. Continuing moves its files to a backup folder without deleting them. After you reopen the app, it no longer uses them. Your orders won't appear, and you can't bring them back in the app. The app starts with an empty ledger, or asks you to choose if the other copy of your data has orders."
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "這台裝置上的帳本讀不出來。繼續會把帳本檔案移到備份目錄，不會刪除。重新開啟 App 後不會再使用它，原本的訂單不會出現，也不能在 App 裡搬回來。另一份資料沒有訂單時會從空白帳本開始，有訂單時會再請你選擇。"
+            "value" : "這台裝置上的原有資料讀不出來。繼續會把它的檔案移到備份目錄，不會刪除。重新開啟 App 後不會再使用它，原本的訂單不會出現，也不能在 App 裡搬回來。另一份資料沒有訂單時會從空白帳本開始，有訂單時會再請你選擇。"
           }
         }
       }
@@ -10172,13 +10172,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "A photo is missing from both databases"
+            "value" : "A photo is missing from both the older data and the new ledger"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "兩個資料庫都找不到這張照片"
+            "value" : "舊資料與新帳本都找不到這張照片"
           }
         }
       }
@@ -10268,13 +10268,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Reading the two databases gave different results"
+            "value" : "Reading the older data and the new ledger gave different results"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "從兩個資料庫讀出的結果不同"
+            "value" : "從舊資料與新帳本讀出的結果不同"
           }
         }
       }
@@ -10284,13 +10284,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "This record differs between the two databases"
+            "value" : "This record differs between the older data and the new ledger"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "兩個資料庫的這筆紀錄不同"
+            "value" : "舊資料與新帳本的這筆紀錄不同"
           }
         }
       }
@@ -10300,13 +10300,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "A save had different results in the two databases"
+            "value" : "A save had different results in the older data and the new ledger"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "同一次儲存在兩個資料庫的結果不同"
+            "value" : "同一次儲存在舊資料與新帳本的結果不同"
           }
         }
       }
@@ -10332,13 +10332,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Totals differ between the two databases"
+            "value" : "Totals differ between the older data and the new ledger"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "兩個資料庫的金額合計不同"
+            "value" : "舊資料與新帳本的金額合計不同"
           }
         }
       }

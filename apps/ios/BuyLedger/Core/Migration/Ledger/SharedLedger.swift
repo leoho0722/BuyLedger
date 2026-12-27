@@ -106,7 +106,7 @@ extension SharedLedger {
     ///
     /// - Parameters:
     ///   - directoryName: 移開後的目錄名，要先記在狀態檔
-    ///   - retirement: 狀態檔記錄的退役，讀不到被移開的資料庫時寫進新的資料庫；沒有時為 `nil`
+    ///   - retirement: 狀態檔記錄的退役，優先於被移開的資料庫的紀錄；沒有時為 `nil`，這時沿用被移開的資料庫的紀錄
     /// - Returns: 是否全部完成
     func moveAside(
         to directoryName: String,

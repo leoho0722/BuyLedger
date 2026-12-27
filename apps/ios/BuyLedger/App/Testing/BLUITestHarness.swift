@@ -53,7 +53,7 @@ extension BLUITestHarness {
     /// 帶 UI 測試啟動參數時準備測試的 SwiftData，否則不影響正式路徑
     ///
     /// - Parameter configuration: UI 測試啟動設定
-    /// - Returns: 要經過資料遷移時是已經放好種子的資料庫；不經過時裝置上沒有 SwiftData，開啟它代表 App 有錯；
+    /// - Returns: 要匯入時是已經放好種子的資料庫；其他啟動的裝置上沒有 SwiftData，開啟它代表 App 有錯；
     ///   不是 UI 測試時為 `nil`
     /// - Note: 要在 `prepareEnvironmentIfNeeded(settingsService:configuration:)` 之後呼叫，
     ///   需要重設的檔案那時已經刪除
@@ -63,9 +63,9 @@ extension BLUITestHarness {
         guard configuration.isEnabled else {
             return nil
         }
-        guard configuration.migration != nil else {
+        guard configuration.hasLegacyStore else {
             return LegacyStore(source: .file(configuration.unusedLegacyStoreURL)) {
-                fatalError("[BuyLedger][UITest] 種子直接寫進共用資料庫的啟動不可以開啟 SwiftData")
+                fatalError("[BuyLedger][UITest] 裝置上沒有 SwiftData 的啟動不可以開啟它")
             }
         }
 
@@ -254,7 +254,7 @@ extension BLUITestHarness {
 
     /// 讓 UI 測試的主內容出現之前先放好資料，非 UI 測試模式原樣返回
     ///
-    /// 沒有指定資料遷移要做到哪裡時，種子直接寫進共用資料庫，不匯入也不比對；指定時先匯入並比對完
+    /// 沒有指定資料遷移時，種子直接寫進共用資料庫，不匯入也不比對；指定時經過正式的準備流程，並做完收尾
     ///
     /// - Parameters:
     ///   - service: 正式的遷移服務
@@ -428,7 +428,7 @@ private extension BLUITestHarness {
                 resetPersistedState()
                 removePersistentStore(at: storeURL)
             }
-            if !configuration.shouldSeedSharedDatabase,
+            if configuration.hasLegacyStore,
                !FileManager.default.fileExists(atPath: storeURL.path) {
                 // SwiftData 重新建立時，不可以沿用上一個 SwiftData 切換過的共用資料庫
                 shouldRemoveMigrationFiles = true

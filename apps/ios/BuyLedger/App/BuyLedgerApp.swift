@@ -45,7 +45,8 @@ struct BuyLedgerApp: App {
         }
 
         // 順序不可調換：UI 測試清除舊資料與寫入設定早於共用容器，容器建立時就會讀取偏好；
-        // 共用容器與 SwiftData 早於資料遷移，資料遷移早於建立共用的物件，它們都要用到前一步的結果
+        // 共用容器與 SwiftData 早於資料遷移，資料遷移早於建立共用的物件，它們都要用到前一步的結果；
+        // 沒有同意時刪除留下的紀錄要在寫入測試設定之後盡早執行，避免紀錄先送出
         let platform = AppLaunchConfigurator.makePlatform()
         fixedTimeZone = platform.fixedTimeZone
         openWebPage = platform.openWebPage

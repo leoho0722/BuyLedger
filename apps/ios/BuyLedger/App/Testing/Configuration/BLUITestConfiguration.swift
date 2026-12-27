@@ -80,7 +80,7 @@ struct BLUITestConfiguration: Equatable, Sendable {
     /// 是否清除本機測試資料庫 (`-BLUITestResetPersistentStore`)；僅在 `.persistent` 模式有效
     let shouldResetPersistentStore: Bool
 
-    /// 資料遷移要做到哪裡 (`-BLUITestMigration`)；`nil` 代表不經過遷移，種子直接寫進共用資料庫
+    /// 資料遷移從哪一種狀況開始 (`-BLUITestMigration`)；`nil` 代表不經過遷移，種子直接寫進共用資料庫
     let migration: BLUITestMigration?
 
     /// 啟動前是否讓上一次啟動留下的共用資料庫打不開 (`-BLUITestDamageSharedDatabase`)；
@@ -97,7 +97,8 @@ struct BLUITestConfiguration: Equatable, Sendable {
     /// - Parameter arguments: App 啟動參數
     init(arguments: [String]) {
         isEnabled = arguments.contains("-BLUITest")
-        seedProfile = Self.option(for: "-BLUITestSeed", in: arguments) ?? .empty
+        migration = Self.option(for: "-BLUITestMigration", in: arguments)
+        seedProfile = Self.seedProfile(for: migration, in: arguments)
         referenceDate = Self.referenceDate(in: arguments)
         language = Self.option(for: "-BLUITestLanguage", in: arguments)
         calendarAccess = Self.option(for: "-BLUITestCalendarAccess", in: arguments) ?? .granted
@@ -119,7 +120,6 @@ struct BLUITestConfiguration: Equatable, Sendable {
         shouldShowOpenedAddress = arguments.contains("-BLUITestShowOpenedAddress")
         biometricScenario = Self.option(for: "-BLUITestBiometricScenario", in: arguments)
             ?? .success
-        migration = Self.option(for: "-BLUITestMigration", in: arguments)
         persistenceMode = Self.persistenceMode(for: migration, in: arguments)
         shouldDamageSharedDatabase = Self.shouldDamageSharedDatabase(
             migration: migration,
@@ -142,9 +142,20 @@ extension BLUITestConfiguration {
 
     /// 種子是否直接寫進共用資料庫，這時不開啟 SwiftData
     ///
-    /// - Note: 指定資料遷移要做到哪裡時，種子才寫進 SwiftData，由正式的匯入與切換帶進共用資料庫
+    /// - Note: 要經過匯入與切換時，種子寫進 SwiftData，由正式的流程帶進共用資料庫；第一次安裝沒有種子
     var shouldSeedSharedDatabase: Bool {
         isEnabled && migration == nil
+    }
+
+    /// 裝置上是否有放好種子的 SwiftData，等著匯入
+    var hasLegacyStore: Bool {
+        switch migration {
+        case .switched, .notSwitched:
+            true
+
+        case .newInstallation, nil:
+            false
+        }
     }
 
     /// 啟動前是否清除上一次啟動留下的遷移檔案
@@ -166,7 +177,7 @@ extension BLUITestConfiguration {
             .appending(path: "BuyLedgerUITest/\(seedProfile.rawValue).store")
     }
 
-    /// 不經過遷移時 SwiftData 的位置；放在測試自己的遷移目錄，永遠沒有這個檔案
+    /// 裝置上沒有 SwiftData 時它的位置；放在測試自己的遷移目錄，永遠沒有這個檔案
     var unusedLegacyStoreURL: URL {
         migrationFileLocations.rootDirectory.appending(path: "BuyLedger.store")
     }
@@ -300,10 +311,29 @@ private extension BLUITestConfiguration {
         return Double(value) == nil
     }
 
+    /// 解析種子資料組合；第一次安裝的裝置上沒有資料，這時忽略種子
+    ///
+    /// - Parameters:
+    ///   - migration: 資料遷移從哪一種狀況開始；不經過遷移時為 `nil`
+    ///   - arguments: App 啟動參數
+    /// - Returns: 種子資料組合
+    static func seedProfile(
+        for migration: BLUITestMigration?,
+        in arguments: [String]
+    ) -> BLUITestSeedProfile {
+        let flag = "-BLUITestSeed"
+        let profile: BLUITestSeedProfile = option(for: flag, in: arguments) ?? .empty
+        guard migration == .newInstallation, profile != .empty else {
+            return profile
+        }
+        warn("\(flag) 的值「\(profile.rawValue)」不能和第一次安裝一起使用，忽略種子")
+        return .empty
+    }
+
     /// 解析資料庫的儲存方式；切換靠檔案的空間檢查中止，這時不使用記憶體資料庫
     ///
     /// - Parameters:
-    ///   - migration: 資料遷移要做到哪裡；不經過遷移時為 `nil`
+    ///   - migration: 資料遷移從哪一種狀況開始；不經過遷移時為 `nil`
     ///   - arguments: App 啟動參數
     /// - Returns: 資料庫的儲存方式
     static func persistenceMode(
@@ -324,7 +354,7 @@ private extension BLUITestConfiguration {
     /// 解析要不要讓共用資料庫打不開；沒有上一次啟動留下的檔案，或種子要直接寫進共用資料庫時不能使用
     ///
     /// - Parameters:
-    ///   - migration: 資料遷移要做到哪裡；不經過遷移時為 `nil`
+    ///   - migration: 資料遷移從哪一種狀況開始；不經過遷移時為 `nil`
     ///   - persistenceMode: 資料庫的儲存方式
     ///   - arguments: App 啟動參數
     /// - Returns: 要讓共用資料庫打不開時為 `true`

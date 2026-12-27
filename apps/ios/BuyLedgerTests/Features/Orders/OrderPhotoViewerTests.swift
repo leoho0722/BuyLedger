@@ -99,20 +99,22 @@ private extension OrderPhotoViewerTests {
     ///
     /// - Parameter window: 顯示中的視窗
     /// - Returns: 紅、綠、藍依序為 0、1、2
-    /// - Throws: 五秒內沒有畫出照片時 `#require` 丟出錯誤；等待被取消時丟出 `CancellationError`
+    /// - Throws: 檢查 50 次後仍沒有穩定的照片時 `#require` 丟出錯誤；等待被取消時丟出 `CancellationError`
     @MainActor
     func waitForDominantChannel(atCenterOf window: UIWindow) async throws -> Int {
         var previous: Int?
+        var stableChannel: Int?
         for _ in 0..<50 {
             try await ContinuousClock().sleep(for: .milliseconds(100))
             let current = try dominantChannel(atCenterOf: window)
             // 連續兩次相同才算穩定，避免讀到推進途中的畫面
             if let current, current == previous {
-                return current
+                stableChannel = current
+                break
             }
             previous = current
         }
-        return try #require(previous, "照片沒有畫出來")
+        return try #require(stableChannel, "檢查 50 次後，照片仍沒有畫出來或畫面還沒有穩定")
     }
 
     /// 畫出單色的照片

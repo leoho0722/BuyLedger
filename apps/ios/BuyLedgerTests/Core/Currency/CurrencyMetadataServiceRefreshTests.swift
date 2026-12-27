@@ -128,7 +128,6 @@ struct CurrencyMetadataServiceRefreshTests {
         }
     }
 
-    // spectra-scenario: persistence-error-contract / A combined service exposes its complete error union / Distinguishing API and cache failures
     // spectra-scenario: persistence-error-contract / An API failure is not classified as persistence failure
     // spectra-scenario: persistence-error-contract / A combined service exposes its complete error union
     // spectra-scenario: persistence-error-contract / A combined service exposes its complete error union / Distinguishing API and cache failures

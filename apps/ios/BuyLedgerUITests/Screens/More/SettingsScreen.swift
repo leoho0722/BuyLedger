@@ -157,6 +157,28 @@ extension SettingsScreen {
         try button.tapAfterWaiting(in: app, file: file, line: line)
     }
 
+    /// 捲到設定頁最底部，找出有沒有資料遷移的入口
+    ///
+    /// - Parameters:
+    ///   - file: 失敗時回報的檔案位置
+    ///   - line: 失敗時回報的行號
+    /// - Returns: 捲動途中與最底部有沒有出現資料遷移列
+    /// - Throws: 捲不到最底部的版本列時丟出測試錯誤
+    func hasDataMigrationEntry(
+        file: StaticString = #filePath,
+        line: UInt = #line
+    ) throws(UITestError) -> Bool {
+        let row = element(BLAccessibilityID.Settings.dataMigrationRow)
+        guard !row.exists else {
+            return true
+        }
+        let versionRow = element(BLAccessibilityID.Settings.versionRow)
+        try app.scrollToHittable(versionRow, within: rootElement, file: file, line: line)
+        // 入口在版本列下面，再捲一次才會載入
+        rootElement.swipeUp()
+        return row.exists
+    }
+
     /// 捲動露出資料遷移列後點入，並等待狀態頁就緒
     ///
     /// - Parameters:

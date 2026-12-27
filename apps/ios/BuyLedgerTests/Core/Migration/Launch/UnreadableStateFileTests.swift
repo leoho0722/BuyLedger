@@ -166,6 +166,113 @@ struct UnreadableStateFileTests {
         try device.remove()
     }
 
+    // spectra-scenario: primary-store-switch / Continuing while only the shared database has orders
+    /// 驗證只有共用資料庫有訂單時，確認之後不移開它，由使用者選擇要不要還原；選擇之前不匯入
+    ///
+    /// - Throws: 建立裝置、讀寫任何一個資料庫或刪除目錄失敗時丟出錯誤
+    @Test
+    func perform_只有共用資料庫有訂單_確認後由使用者選擇() async throws {
+        // Given
+        let device = try MigrationTestDevice(inserting: [MigrationTestDevice.makeOrderRecord()])
+        try await device.importLegacyStore()
+        try device.removeLegacyRecords(of: OrderRecord.self)
+        try replaceStateFileWithUnreadableOne(on: device)
+        let reason = LaunchBlockReason.stateFileUnreadable(canRebuildFromLedger: false)
+        let launch = await device.launchNextDay()
+        let blockReason = launch.blockReason
+
+        // When
+        _ = await launch.perform(.resolveBlock(.continueWithLocalData, reason: reason))
+
+        // Then
+        #expect(blockReason == reason)
+        #expect(
+            launch.status.gate == .blocked(
+                LaunchBlock(
+                    reason: .legacyStoreEmpty(canRestore: true),
+                    legacyStore: .pending(orderCount: 0),
+                    sharedOrderCount: 1
+                )
+            )
+        )
+        #expect(device.state?.primaryStore == .swiftData)
+        #expect(try device.movedAsideDirectoryNames() == [])
+        #expect(try rootEntryNames(of: device).contains(retainedFileName))
+        #expect(device.summaries.count == 1)
+        try await launch.terminate()
+        try device.remove()
+    }
+
+    // spectra-scenario: primary-store-switch / Continuing while only the shared database has orders
+    /// 驗證 SwiftData 打不開時，確認之後不移開共用資料庫；之後 SwiftData 又打得開而且和它不同時，先移開保留才重新匯入
+    ///
+    /// - Throws: 建立裝置、讀寫任何一個資料庫或刪除目錄失敗時丟出錯誤
+    @Test
+    func perform_SwiftData打不開_確認後不移開共用資料庫() async throws {
+        // Given
+        let device = try MigrationTestDevice(inserting: [MigrationTestDevice.makeOrderRecord()])
+        try await device.importLegacyStore()
+        try device.insert([MigrationTestDevice.makeOrderRecord(id: "A0002")])
+        try replaceStateFileWithUnreadableOne(on: device)
+        let reason = LaunchBlockReason.stateFileUnreadable(canRebuildFromLedger: false)
+        let blockedLaunch = await device.launchNextDay(isLegacyStoreAvailable: false)
+
+        // When
+        _ = await blockedLaunch.perform(.resolveBlock(.continueWithLocalData, reason: reason))
+
+        // Then
+        let gate = blockedLaunch.status.gate
+        let movedNamesWhileBlocked = try device.movedAsideDirectoryNames()
+        try await blockedLaunch.terminate()
+        #expect(gate == .legacyStoreUnavailable)
+        #expect(movedNamesWhileBlocked == [])
+        #expect(try rootEntryNames(of: device).contains(retainedFileName))
+
+        let launch = await device.launch(
+            at: MigrationTestDevice.nextDayTime.addingTimeInterval(60)
+        )
+        #expect(launch.status.gate == .ready)
+        #expect(try device.movedAsideDirectoryNames().count == 1)
+        #expect(
+            try await launch.orders.fetchOrders().map(\.id).sorted() == ["A0001", "A0002"]
+        )
+        try await launch.terminate()
+        try device.remove()
+    }
+
+    // spectra-scenario: primary-store-switch / Continuing while only the shared database has orders
+    /// 驗證記不下「重建之前要先保留」時不改變任何檔案，維持同一個原因並說明沒有做成
+    ///
+    /// - Throws: 建立裝置、讀寫任何一個資料庫或刪除目錄失敗時丟出錯誤
+    @Test
+    func perform_記不下要保留共用資料庫_不改變任何檔案() async throws {
+        // Given
+        let device = try MigrationTestDevice(inserting: [MigrationTestDevice.makeOrderRecord()])
+        try await device.importLegacyStore()
+        try device.removeLegacyRecords(of: OrderRecord.self)
+        try replaceStateFileWithUnreadableOne(on: device)
+        let filePaths = try device.filePaths()
+        let reason = LaunchBlockReason.stateFileUnreadable(canRebuildFromLedger: false)
+        let launch = await device.launchNextDay()
+        let root = device.locations.rootDirectory
+        try MigrationStateStoreTestSupport.setPermissions(0o555, at: root)
+
+        // When
+        _ = await launch.perform(.resolveBlock(.continueWithLocalData, reason: reason))
+
+        // Then
+        try MigrationStateStoreTestSupport.setPermissions(0o755, at: root)
+        guard case .blocked(let block) = launch.status.gate else {
+            Issue.record("沒有記下要保留卻繼續了")
+            return
+        }
+        #expect(block.reason == reason)
+        #expect(block.hasFailedResolution)
+        #expect(try device.filePaths() == filePaths)
+        try await launch.terminate()
+        try device.remove()
+    }
+
     /// 驗證狀態檔讀不到而裝置上沒有任何資料庫時，確認之後保留原本的檔案，以空白帳本開始
     ///
     /// - Throws: 建立裝置、讀寫共用資料庫或刪除目錄失敗時丟出錯誤

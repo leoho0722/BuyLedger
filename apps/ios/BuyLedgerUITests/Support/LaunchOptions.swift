@@ -87,9 +87,9 @@ struct LaunchOptions {
     /// 訂單或匯率讀取失敗前等待的秒數
     var readDelaySeconds: Int = 8
 
-    /// 啟動時的資料遷移要做到哪裡，`nil` 代表不經過遷移，種子直接寫進共用資料庫
+    /// 啟動時的資料遷移從哪一種狀況開始，`nil` 代表不經過遷移，種子直接寫進共用資料庫
     ///
-    /// - Note: 只有要驗證匯入或切換的測試才指定
+    /// - Note: 只有要驗證匯入、切換或第一次安裝的測試才指定
     var migration: Migration?
 }
 
@@ -232,6 +232,9 @@ extension LaunchOptions {
 
         /// 使用檔案資料庫並回報沒有可用空間，切換中止而顯示阻擋畫面
         case notSwitched
+
+        /// 裝置上沒有任何資料庫與遷移紀錄，和第一次安裝相同；不寫入種子
+        case newInstallation
     }
 }
 

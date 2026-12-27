@@ -150,9 +150,9 @@ class LedgerResetTest {
         }
     }
 
-    /** 驗證讀得出舊資料庫的狀態時沿用它記錄的退役時間，不改用狀態檔的 */
+    /** 驗證舊資料庫與狀態檔都記錄了退役時間時，新的資料庫採用狀態檔的，再呼叫一次的結果相同 */
     @Test
-    fun moveAside_讀得出舊資料庫的退役時間_以舊資料庫為準() = runTest {
+    fun moveAside_舊資料庫與狀態檔都有退役時間_以狀態檔為準() = runTest {
         val content = TestImport()
         val source = content.source()
         withTestLedger {
@@ -161,12 +161,50 @@ class LedgerResetTest {
             val recordedRetirement = status().retirement
 
             // When
+            val results = List(2) { reset.moveAside(targetName, stateFileRetirement) }
+
+            // Then
+            assertEquals(listOf(MoveAsideResult.MOVED, MoveAsideResult.MOVED), results)
+            assertEquals(LegacyStoreRetirement(1, 1, 1), recordedRetirement)
+            assertEquals(stateFileRetirement, status().retirement)
+        }
+    }
+
+    /** 驗證只有狀態檔記錄了退役時間時，新的資料庫採用狀態檔的，並照樣帶走舊資料庫的問題 */
+    @Test
+    fun moveAside_讀得出舊資料庫但沒有退役時間_採用狀態檔的時間() = runTest {
+        withTestLedger {
+            // Given
+            assertTrue(ledger.openOrCreate())
+            assertTrue(ledger.addIssues(listOf(MigrationFinding("first", "order", "A1", ""))))
+            val recordedRetirement = status().retirement
+
+            // When
             val result = reset.moveAside(targetName, stateFileRetirement)
 
             // Then
             assertEquals(MoveAsideResult.MOVED, result)
-            assertEquals(LegacyStoreRetirement(1, 1, 1), recordedRetirement)
-            assertEquals(recordedRetirement, status().retirement)
+            assertNull(recordedRetirement)
+            assertEquals(stateFileRetirement, status().retirement)
+            assertEquals(listOf("first"), status().issues.map { it.code })
+        }
+    }
+
+    /** 驗證狀態檔沒有記錄退役時間時，新的資料庫沿用舊資料庫的 */
+    @Test
+    fun moveAside_狀態檔沒有退役時間_沿用舊資料庫的時間() = runTest {
+        val content = TestImport()
+        val source = content.source()
+        withTestLedger {
+            // Given
+            fill(content, source)
+
+            // When
+            val result = reset.moveAside(targetName, retirement = null)
+
+            // Then
+            assertEquals(MoveAsideResult.MOVED, result)
+            assertEquals(LegacyStoreRetirement(1, 1, 1), status().retirement)
         }
     }
 

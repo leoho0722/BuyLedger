@@ -152,7 +152,7 @@
 - **Feature 專屬 Service 只被所屬 Feature 引用**：每個畫面的共用 Store 自己讀取需要的帳本內容，不為了資料取用其他 Feature 的 Service。
 - **帳本的讀寫由 `shared/` 的 repository 負責，Feature 不新增以資料庫為下層的 Service**：同一筆資料只有一個寫入的地方，同一次交易要同時改主檔與訂單的規則也只寫在那裡。
   - `Features/<Feature>/Data/Legacy…Reader` 只在匯入前後讀取 SwiftData 供比對，不寫入。
-  - `PersistenceRecoveryService` 搬移打不開的 SwiftData 檔案，是唯一以資料庫為下層的 Service。
+  - `PersistenceRecoveryService` 搬移打不開、讀不出來或寫不出備份的 SwiftData 檔案，是唯一以資料庫為下層的 Service。
   - 以上兩條由 `BuyLedgerTests/Guards/ServiceOwnership/ServiceOwnershipScanTests.swift` 掃描 production 程式碼守門；`Core/` 的共用 Service 與 `App/` 組合根 (含 `App/Testing/`) 不受限。
 
 ### SwiftData 容器與範例資料
@@ -169,7 +169,7 @@
 - **切換到共用資料庫之後，不得自動清空、移開或重建它**：它是唯一最新的一份。只有使用者在阻擋畫面選擇並確認之後才移開，檔案仍保留。
 - **退役的 SwiftData 不自動匯入、不刪除**：它只到停止寫回時為止 (狀態檔的 `legacyDataThrough`)，自動匯入會讓舊資料看起來像目前的帳本。要再匯入一次只能由使用者在復原畫面選擇，畫面要寫出資料截止的日期。
 - **每次出 build 之前以之前的 build 演練換回與再升級**，步驟見 `README.md` 的「換回之前的 build」：它們的程式碼不會再改，只在目前的程式碼模擬驗不到讀不讀得懂新的檔案。
-- **對遷移的操作一律以 `MigrationService.send` 交給 `MigrationEngine`**，不直接呼叫匯入、移開共用資料庫或搬移檔案的程式：引擎一次只執行一項請求，同時執行兩項會互相改掉對方正在使用的檔案。其他規則見 `ios-data-migration.md`。
+- **對遷移的操作一律以 `MigrationService.send` 交給 `MigrationEngine`**，不直接呼叫匯入、移開共用資料庫或搬移檔案的程式：引擎一次只執行一項請求，同時執行兩項會互相改掉對方正在使用的檔案。唯一的例外是使用者選擇把 SwiftData 的檔案移到備份目錄 (`recoverLegacyStore`)，由 `MigrationLaunchPreparer` 直接執行：SwiftData 打不開的失敗畫面出現時引擎不接受處置，執行期間畫面不能再選其他動作，做完一定要重新啟動。其他規則見 `ios-data-migration.md`。
 
 ### 時間、地區與識別碼
 
