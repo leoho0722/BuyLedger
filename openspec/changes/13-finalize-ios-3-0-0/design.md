@@ -1,7 +1,7 @@
 ## Context
 
 - KMP 遷移第 13 個 change，Phase 6 唯一的 change。工作分支 `kmp/phase-6-finalize`，自 `features/kmp-3.0.0` 切出。
-- 進場條件 (`kmp-migration-governance`)：切換 (`08`) 之後至少兩個 TestFlight build、橫跨至少兩週、沒有回退；含最後一個 Phase 4 change 的 build (`12`，或之後的 `03-ios-backend-credentials`，兩者寫入帳本的方式相同) 走完一輪完整代購 (開團、接單、對帳，含照片與合併)，期間每天比對相同，不設天數 (使用者決定 (2026-12-22))；最後一個 build 安裝後做過 Finder 本機備份。Phase 5 的 PR 在本 change archive 並合併後才能合併 (使用者決定 (2026-12-22))；開發可以先開始，見「分支銜接」。
+- 進場條件 (`kmp-migration-governance`)：含最後一個 Phase 4 change 的 build (`12`，或之後的 `03-ios-backend-credentials`，兩者寫入帳本的方式相同) 走完一輪完整代購 (開團、接單、對帳，含照片與合併)，期間每天比對相同，而且沒有回退 (使用者決定 (2026-12-22))；使用者已實機確認 `03-ios-backend-credentials` 的 build。不設天數與 build 數 (使用者決定 (2026-12-27))。安裝本 change 的第一個 build 之前，再比對一次確認相同，並做 Finder 本機備份。Phase 5 的 PR 在本 change archive 並合併後才能合併 (使用者決定 (2026-12-22))；開發可以先開始，見「分支銜接」。
 - 現況 (`09` 至 `12` 與 `03-ios-backend-credentials` 之後)：
   - iOS 所有畫面是 Kotlin Store + SwiftUI + LeoKit，導覽是每個視窗一份的 `AppCoordinator` 與各分頁的 Coordinator；啟動經 `:capabilities` 的 `AppLaunchPreparer` (iOS 實作在 `Core/Migration/`) 對應成啟動階段，舊資料狀態是平台中立的 `LegacyDataState`。
   - 寫入經 `09` 的 Kotlin 提交佇列 (`LedgerWriter`)。iOS 啟動時以 `attachWriteBack(_:)` 接上 Swift 的 `LedgerWriteBackHook`，由 `LedgerWriteCoordinator` 執行寫回並保存 `writeIntentSequence`、`secondaryAppliedSequence` 與 `unresolvedMismatchSequence`；排他區段只讀共用資料庫的快照，SwiftData 的讀取與對齊在區段之外。寫回掛勾不是 `IosPlatformBindings` 的成員。
@@ -312,7 +312,7 @@
 
 ## Risks / Trade-offs
 
-- [停止寫回後無法再裝回 2.x 取得最新資料] → Phase 6 進場條件 (兩個 build、兩週、沒有回退、`12` 或之後的 build 走完一輪完整代購) 要排除的風險；TestFlight 期間可裝回 `03-ios-backend-credentials` 的 build (仍寫回並對齊)，另有 Finder 備份。
+- [停止寫回後無法再裝回 2.x 取得最新資料] → Phase 6 進場條件 (`12` 或之後的 build 走完一輪完整代購、每天比對相同、沒有回退) 要排除的風險；不設天數，要時間久了才會出現的問題可能在停止寫回之後才發現；TestFlight 期間可裝回 `03-ios-backend-credentials` 的 build (仍寫回並對齊)，另有 Finder 備份。
 - [狀態檔與共用資料庫同時遺失，退役標記跟著不見] → 兩處互為備援；兩者同時遺失時會走第 3 種情況而匯入凍結的舊資料，這是已知的殘留風險，記在 `apps/ios/README.md` 的遷移說明。狀態檔還在但讀不出來時不會自動匯入，要使用者確認。
 - [移除寫回操作時把某個寫入函式改成 `unchanged`，畫面停在舊內容] → `09` 以 Java 反射列出寫入函式的測試留下，確認每個函式成功後變更序號前進一次。
 - [停止寫回的 build 寫出 2.7.0 或前一個 3.0.0 build 讀不懂的狀態] → 出 build 前以凍結的 2.7.0 (build 425 以後的 tag) 與 `03-ios-backend-credentials` 的 build 在模擬器演練一次回退與再升級。從空白開始的帳本不能換回，見「Migration Plan」的回退。
