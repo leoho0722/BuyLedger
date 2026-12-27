@@ -114,8 +114,8 @@
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/leoho0722/LKAIKit",
       "state" : {
-        "revision" : "dbec73b7eae3e217ed06a8bf20b6a4b291f74f87",
-        "version" : "0.1.0"
+        "revision" : "56f777bd5c07b87456bed278fcf25f9e907375cb",
+        "version" : "0.3.3"
       }
     },
     {

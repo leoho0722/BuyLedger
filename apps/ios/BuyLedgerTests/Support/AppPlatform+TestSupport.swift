@@ -28,14 +28,15 @@ extension AppPlatform {
                 rootDirectory: .temporaryDirectory.appending(path: "AppPlatform-unset")
             ),
             userDefaultsStore: UnsetUserDefaultsStore(),
-            appConfigurationStore: UnsetAppConfigurationStore(),
             settingsService: .unset,
+            firebaseSetupClient: .unset,
             telemetryService: .unset,
             crashDiagnosticsClient: .unset,
             biometricAuthService: .unset,
             calendarReminderService: .unset,
             openSettingsService: .unset,
             significantTimeChangeService: .unset,
+            backendClient: .unset,
             exchangeRateService: .unset,
             aiSummaryService: .unset,
             makeCurrencyMetadataService: UnsetOperation(

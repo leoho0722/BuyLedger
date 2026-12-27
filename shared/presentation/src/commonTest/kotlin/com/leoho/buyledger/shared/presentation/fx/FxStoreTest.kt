@@ -63,6 +63,7 @@ class FxStoreTest {
             isLoading = false,
             loadFailure = null,
             rateEpochMillis = null,
+            rateSource = null,
             fromCurrencyCode = "KRW",
             amount = "150000",
             rate = null,
@@ -100,6 +101,7 @@ class FxStoreTest {
             isLoading = false,
             loadFailure = null,
             rateEpochMillis = FIXTURE_RATE_EPOCH_MILLIS,
+            rateSource = null,
             fromCurrencyCode = "KRW",
             amount = "150000",
             rate = "8",
@@ -114,6 +116,42 @@ class FxStoreTest {
             presentedPicker = null,
         )
         assertEquals(expected, content)
+    }
+
+    // spectra-scenario: backend-client-access / The backend has moved to another provider
+    /** 驗證顯示服務提供的來源名稱，重新讀取後換成新的名稱 */
+    @Test
+    fun results_重新讀取後換了來源_顯示新的來源() = testFx {
+        // Given
+        val first = loadRates(makeRateTable("KRW" to "0.125", source = "ExchangeRate-API"))
+        update(FxIntent.RetryRequested) { copy(isLoading = true) }
+        currencyCatalog.succeed(emptyList())
+        receiveUpdate(CurrencyCodesReceived(emptyList()))
+
+        // When
+        val second = receiveRates(makeRateTable("KRW" to "0.25", source = "Another Provider"))
+
+        // Then
+        assertEquals("ExchangeRate-API", first.rateSource)
+        assertEquals("Another Provider", second.rateSource)
+    }
+
+    // spectra-scenario: backend-client-access / The response names no provider
+    /** 驗證服務沒有提供來源名稱時匯率照常使用，也不沿用上一次的名稱 */
+    @Test
+    fun results_重新讀取後沒有來源_不沿用上一次的來源() = testFx {
+        // Given
+        loadRates(makeRateTable("KRW" to "0.125", source = "ExchangeRate-API"))
+        update(FxIntent.RetryRequested) { copy(isLoading = true) }
+        currencyCatalog.succeed(emptyList())
+        receiveUpdate(CurrencyCodesReceived(emptyList()))
+
+        // When
+        val content = receiveRates(makeRateTable("KRW" to "0.25"))
+
+        // Then
+        assertNull(content.rateSource)
+        assertEquals("600000", content.convertedTwd)
     }
 
     /** 驗證切換來源幣別時以已經讀到的匯率重算，不重新讀取 */
@@ -304,6 +342,25 @@ class FxStoreTest {
         assertNull(content.convertedTwd)
     }
 
+    // spectra-scenario: network-error-handling / A platform implementation raises an unexpected error
+    /** 驗證平台丟出約定以外的錯誤時結束載入並帶出無法分類的失敗 */
+    @Test
+    fun results_平台丟出約定以外的錯誤_結束載入並帶出無法分類() = testFx {
+        // Given
+        start()
+
+        // When
+        exchangeRates.failUnexpectedly(IllegalStateException("error"))
+        val content = receiveUpdate(RatesLoadFailed(NetworkFailure.Unclassified)) {
+            copy(isLoading = false, loadFailure = NetworkFailure.Unclassified)
+        }
+
+        // Then
+        expectFault(StoreFaultKind.LOAD_FAILED, detail = "RecordingReducer：LOAD_RATES，Unclassified")
+        assertFalse(content.isLoading)
+        assertEquals(NetworkFailure.Unclassified, content.loadFailure)
+    }
+
     // spectra-scenario: content-truthfulness / Retry restores content on success
     /** 驗證失敗後重試會重新讀取匯率與幣別清單，成功後清除失敗並顯示換算金額 */
     @Test
@@ -367,11 +424,11 @@ class FxStoreTest {
         assertEquals(2, exchangeRates.requestedBaseCodes.size)
     }
 
-    /** 驗證已經有匯率時重新讀取失敗，保留原本的匯率並帶出失敗的類別 */
+    /** 驗證已經有匯率時重新讀取失敗，保留原本的匯率與它的來源，並帶出失敗的類別 */
     @Test
     fun results_重新讀取失敗_保留原本的匯率() = testFx {
         // Given
-        loadRates(rateTable)
+        loadRates(makeRateTable("KRW" to "0.125", source = "ExchangeRate-API"))
         update(FxIntent.RetryRequested) { copy(isLoading = true) }
         currencyCatalog.succeed(emptyList())
         receiveUpdate(CurrencyCodesReceived(emptyList()))
@@ -383,6 +440,7 @@ class FxStoreTest {
         assertEquals(NetworkFailure.QuotaExceeded, content.loadFailure)
         assertEquals("1200000", content.convertedTwd)
         assertEquals(FIXTURE_RATE_EPOCH_MILLIS, content.rateEpochMillis)
+        assertEquals("ExchangeRate-API", content.rateSource)
     }
 
     /** 驗證匯率表裡讀不懂的匯率略過並記錄一次，那個幣別沒有匯率，其他幣別照常換算 */
@@ -395,6 +453,7 @@ class FxStoreTest {
         val readable = RatesReceived(
             snapshot = makeSnapshot("KRW" to "0.125"),
             twdRates = mapOf("TWD" to "1", "KRW" to "8"),
+            source = null,
         )
         exchangeRates.succeed(makeRateTable("KRW" to "0.125", "JPY" to "abc"))
         val content = receiveUpdate(readable) {
@@ -526,8 +585,14 @@ class FxStoreTest {
         val twdRates = mapOf("TWD" to "1") +
             table.rates.associate { it.currencyCode to expectedTwdRates.getValue(it.rate) }
         exchangeRates.succeed(table)
-        return receiveUpdate(RatesReceived(snapshot, twdRates)) {
-            copy(isLoading = false, loadFailure = null, snapshot = snapshot, twdRates = twdRates)
+        return receiveUpdate(RatesReceived(snapshot, twdRates, table.source)) {
+            copy(
+                isLoading = false,
+                loadFailure = null,
+                snapshot = snapshot,
+                twdRates = twdRates,
+                rateSource = table.source,
+            )
         }
     }
 

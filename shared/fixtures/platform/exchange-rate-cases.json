@@ -8,35 +8,34 @@
           "baseCurrencyCode" : "TWD",
           "rates" : [
             {
+              "currencyCode" : "BTC",
+              "rate" : "0.000012"
+            },
+            {
               "currencyCode" : "JPY",
               "rate" : "4.7123"
             },
             {
               "currencyCode" : "KRW",
-              "rate" : "42.1537"
+              "rate" : "44.05"
             },
             {
               "currencyCode" : "TWD",
               "rate" : "1"
-            },
-            {
-              "currencyCode" : "USD",
-              "rate" : "0.0308"
             }
           ],
+          "source" : "Example Rates",
           "timestampEpochMillis" : 1700000000000
         }
       },
       "input" : {
-        "apiKey" : "test-api-key",
         "baseCurrencyCode" : "TWD",
-        "nowEpochMillis" : 1800000000000,
         "response" : {
-          "body" : "{\"result\":\"success\",\"time_last_update_unix\":1700000000,\"base_code\":\"TWD\",\"conversion_rates\":{\"TWD\":1,\"JPY\":4.7123,\"KRW\":42.1537,\"USD\":0.0308}}",
+          "body" : "{\"base\":\"TWD\",\"updatedAt\":1700000000,\"nextUpdateAt\":1700086400,\"source\":\"Example Rates\",\"rates\":{\"BTC\":\"0.000012\",\"JPY\":\"4.7123\",\"KRW\":\"44.0500\",\"TWD\":\"1\"}}",
           "statusCode" : 200
         }
       },
-      "name" : "rates keep their text"
+      "name" : "rates keep their value"
     },
     {
       "expected" : {
@@ -50,15 +49,14 @@
               "rate" : "1.2345678901234567891"
             }
           ],
+          "source" : "Example Rates",
           "timestampEpochMillis" : 1700000000000
         }
       },
       "input" : {
-        "apiKey" : "test-api-key",
         "baseCurrencyCode" : "TWD",
-        "nowEpochMillis" : 1800000000000,
         "response" : {
-          "body" : "{\"result\":\"success\",\"time_last_update_unix\":1700000000,\"base_code\":\"TWD\",\"conversion_rates\":{\"USD\":1.2345678901234567891}}",
+          "body" : "{\"base\":\"TWD\",\"updatedAt\":1700000000,\"nextUpdateAt\":1700086400,\"source\":\"Example Rates\",\"rates\":{\"USD\":\"1.2345678901234567891\"}}",
           "statusCode" : 200
         }
       },
@@ -72,53 +70,26 @@
           "baseCurrencyCode" : "TWD",
           "rates" : [
             {
-              "currencyCode" : "JPY",
-              "rate" : "0.000025"
+              "currencyCode" : "BTC",
+              "rate" : "0.00000000000000000001"
             },
             {
               "currencyCode" : "VND",
-              "rate" : "800"
+              "rate" : "999999999999999.99999999999999999999"
             }
           ],
+          "source" : "Example Rates",
           "timestampEpochMillis" : 1700000000000
         }
       },
       "input" : {
-        "apiKey" : "test-api-key",
         "baseCurrencyCode" : "TWD",
-        "nowEpochMillis" : 1800000000000,
         "response" : {
-          "body" : "{\"result\":\"success\",\"time_last_update_unix\":1700000000,\"base_code\":\"TWD\",\"conversion_rates\":{\"JPY\":2.5E-5,\"VND\":8E2}}",
+          "body" : "{\"base\":\"TWD\",\"updatedAt\":1700000000,\"nextUpdateAt\":1700086400,\"source\":\"Example Rates\",\"rates\":{\"BTC\":\"0.00000000000000000001\",\"VND\":\"999999999999999.99999999999999999999\"}}",
           "statusCode" : 200
         }
       },
-      "name" : "rates in exponent notation"
-    },
-    {
-      "expected" : {
-        "failure" : null,
-        "requestCount" : 1,
-        "table" : {
-          "baseCurrencyCode" : "TWD",
-          "rates" : [
-            {
-              "currencyCode" : "USD",
-              "rate" : "0"
-            }
-          ],
-          "timestampEpochMillis" : 1700000000000
-        }
-      },
-      "input" : {
-        "apiKey" : "test-api-key",
-        "baseCurrencyCode" : "TWD",
-        "nowEpochMillis" : 1800000000000,
-        "response" : {
-          "body" : "{\"result\":\"success\",\"time_last_update_unix\":1700000000,\"base_code\":\"TWD\",\"conversion_rates\":{\"USD\":0}}",
-          "statusCode" : 200
-        }
-      },
-      "name" : "zero rate"
+      "name" : "smallest and largest rate"
     },
     {
       "expected" : {
@@ -132,45 +103,18 @@
               "rate" : "4.7123"
             }
           ],
-          "timestampEpochMillis" : 1800000000000
-        }
-      },
-      "input" : {
-        "apiKey" : "test-api-key",
-        "baseCurrencyCode" : "TWD",
-        "nowEpochMillis" : 1800000000000,
-        "response" : {
-          "body" : "{\"result\":\"success\",\"conversion_rates\":{\"JPY\":4.7123}}",
-          "statusCode" : 200
-        }
-      },
-      "name" : "missing timestamp"
-    },
-    {
-      "expected" : {
-        "failure" : null,
-        "requestCount" : 1,
-        "table" : {
-          "baseCurrencyCode" : "USD",
-          "rates" : [
-            {
-              "currencyCode" : "JPY",
-              "rate" : "152.5"
-            }
-          ],
+          "source" : "Another Provider",
           "timestampEpochMillis" : 1700000000000
         }
       },
       "input" : {
-        "apiKey" : "test-api-key",
-        "baseCurrencyCode" : "USD",
-        "nowEpochMillis" : 1800000000000,
+        "baseCurrencyCode" : "TWD",
         "response" : {
-          "body" : "{\"result\":\"success\",\"time_last_update_unix\":1700000000,\"base_code\":\"TWD\",\"conversion_rates\":{\"JPY\":152.5}}",
+          "body" : "{\"base\":\"TWD\",\"updatedAt\":1700000000,\"nextUpdateAt\":1700086400,\"source\":\"Another Provider\",\"rates\":{\"JPY\":\"4.7123\"}}",
           "statusCode" : 200
         }
       },
-      "name" : "response base differs from the request"
+      "name" : "another provider"
     },
     {
       "expected" : {
@@ -179,17 +123,316 @@
         "table" : {
           "baseCurrencyCode" : "TWD",
           "rates" : [
-
+            {
+              "currencyCode" : "JPY",
+              "rate" : "4.7123"
+            }
           ],
-          "timestampEpochMillis" : 1800000000000
+          "source" : null,
+          "timestampEpochMillis" : 1700000000000
         }
       },
       "input" : {
-        "apiKey" : "test-api-key",
         "baseCurrencyCode" : "TWD",
-        "nowEpochMillis" : 1800000000000,
         "response" : {
-          "body" : "{\"result\":\"success\"}",
+          "body" : "{\"base\":\"TWD\",\"updatedAt\":1700000000,\"nextUpdateAt\":1700086400,\"rates\":{\"JPY\":\"4.7123\"}}",
+          "statusCode" : 200
+        }
+      },
+      "name" : "no source"
+    },
+    {
+      "expected" : {
+        "failure" : null,
+        "requestCount" : 1,
+        "table" : {
+          "baseCurrencyCode" : "TWD",
+          "rates" : [
+            {
+              "currencyCode" : "JPY",
+              "rate" : "4.7123"
+            }
+          ],
+          "source" : null,
+          "timestampEpochMillis" : 1700000000000
+        }
+      },
+      "input" : {
+        "baseCurrencyCode" : "TWD",
+        "response" : {
+          "body" : "{\"base\":\"TWD\",\"updatedAt\":1700000000,\"rates\":{\"JPY\":\"4.7123\"}}",
+          "statusCode" : 200
+        }
+      },
+      "name" : "no time of the next update"
+    },
+    {
+      "expected" : {
+        "failure" : null,
+        "requestCount" : 1,
+        "table" : {
+          "baseCurrencyCode" : "TWD",
+          "rates" : [
+            {
+              "currencyCode" : "JPY",
+              "rate" : "4.7123"
+            }
+          ],
+          "source" : "Example Rates",
+          "timestampEpochMillis" : 1700000000000
+        }
+      },
+      "input" : {
+        "baseCurrencyCode" : "TWD",
+        "response" : {
+          "body" : "{\"base\":\"TWD\",\"updatedAt\":1700000000,\"nextUpdateAt\":1700086400,\"source\":\"Example Rates\",\"rates\":{\"JPY\":\"4.7123\"},\"added\":{\"later\":[1]}}",
+          "statusCode" : 200
+        }
+      },
+      "name" : "unknown fields"
+    },
+    {
+      "expected" : {
+        "failure" : {
+          "code" : null,
+          "kind" : "decoding",
+          "statusCode" : null
+        },
+        "requestCount" : 1,
+        "table" : null
+      },
+      "input" : {
+        "baseCurrencyCode" : "TWD",
+        "response" : {
+          "body" : "{\"base\":\"TWD\",\"updatedAt\":1700000000,\"nextUpdateAt\":1700086400,\"source\":\"Example Rates\",\"rates\":{\"JPY\":\"4.7abc\"}}",
+          "statusCode" : 200
+        }
+      },
+      "name" : "rate with a trailing letter"
+    },
+    {
+      "expected" : {
+        "failure" : {
+          "code" : null,
+          "kind" : "decoding",
+          "statusCode" : null
+        },
+        "requestCount" : 1,
+        "table" : null
+      },
+      "input" : {
+        "baseCurrencyCode" : "TWD",
+        "response" : {
+          "body" : "{\"base\":\"TWD\",\"updatedAt\":1700000000,\"nextUpdateAt\":1700086400,\"source\":\"Example Rates\",\"rates\":{\"JPY\":\"04.7\"}}",
+          "statusCode" : 200
+        }
+      },
+      "name" : "rate with a leading zero"
+    },
+    {
+      "expected" : {
+        "failure" : {
+          "code" : null,
+          "kind" : "decoding",
+          "statusCode" : null
+        },
+        "requestCount" : 1,
+        "table" : null
+      },
+      "input" : {
+        "baseCurrencyCode" : "TWD",
+        "response" : {
+          "body" : "{\"base\":\"TWD\",\"updatedAt\":1700000000,\"nextUpdateAt\":1700086400,\"source\":\"Example Rates\",\"rates\":{\"JPY\":\"+4.7\"}}",
+          "statusCode" : 200
+        }
+      },
+      "name" : "rate with a plus sign"
+    },
+    {
+      "expected" : {
+        "failure" : {
+          "code" : null,
+          "kind" : "decoding",
+          "statusCode" : null
+        },
+        "requestCount" : 1,
+        "table" : null
+      },
+      "input" : {
+        "baseCurrencyCode" : "TWD",
+        "response" : {
+          "body" : "{\"base\":\"TWD\",\"updatedAt\":1700000000,\"nextUpdateAt\":1700086400,\"source\":\"Example Rates\",\"rates\":{\"JPY\":\"1e-5\"}}",
+          "statusCode" : 200
+        }
+      },
+      "name" : "rate in exponent notation"
+    },
+    {
+      "expected" : {
+        "failure" : {
+          "code" : null,
+          "kind" : "decoding",
+          "statusCode" : null
+        },
+        "requestCount" : 1,
+        "table" : null
+      },
+      "input" : {
+        "baseCurrencyCode" : "TWD",
+        "response" : {
+          "body" : "{\"base\":\"TWD\",\"updatedAt\":1700000000,\"nextUpdateAt\":1700086400,\"source\":\"Example Rates\",\"rates\":{\"JPY\":\"0\"}}",
+          "statusCode" : 200
+        }
+      },
+      "name" : "zero rate"
+    },
+    {
+      "expected" : {
+        "failure" : {
+          "code" : null,
+          "kind" : "decoding",
+          "statusCode" : null
+        },
+        "requestCount" : 1,
+        "table" : null
+      },
+      "input" : {
+        "baseCurrencyCode" : "TWD",
+        "response" : {
+          "body" : "{\"base\":\"TWD\",\"updatedAt\":1700000000,\"nextUpdateAt\":1700086400,\"source\":\"Example Rates\",\"rates\":{\"JPY\":\"\"}}",
+          "statusCode" : 200
+        }
+      },
+      "name" : "empty rate"
+    },
+    {
+      "expected" : {
+        "failure" : {
+          "code" : null,
+          "kind" : "decoding",
+          "statusCode" : null
+        },
+        "requestCount" : 1,
+        "table" : null
+      },
+      "input" : {
+        "baseCurrencyCode" : "TWD",
+        "response" : {
+          "body" : "{\"base\":\"TWD\",\"updatedAt\":1700000000,\"nextUpdateAt\":1700086400,\"source\":\"Example Rates\",\"rates\":{\"JPY\":4.7123}}",
+          "statusCode" : 200
+        }
+      },
+      "name" : "rate written as a number"
+    },
+    {
+      "expected" : {
+        "failure" : {
+          "code" : null,
+          "kind" : "decoding",
+          "statusCode" : null
+        },
+        "requestCount" : 1,
+        "table" : null
+      },
+      "input" : {
+        "baseCurrencyCode" : "TWD",
+        "response" : {
+          "body" : "{\"base\":\"TWD\",\"updatedAt\":1700000000,\"nextUpdateAt\":1700086400,\"source\":\"Example Rates\",\"rates\":{\"JPY\":\"4.7123\",\"USD\":\"abc\"}}",
+          "statusCode" : 200
+        }
+      },
+      "name" : "one unreadable rate among readable ones"
+    },
+    {
+      "expected" : {
+        "failure" : {
+          "code" : null,
+          "kind" : "decoding",
+          "statusCode" : null
+        },
+        "requestCount" : 1,
+        "table" : null
+      },
+      "input" : {
+        "baseCurrencyCode" : "USD",
+        "response" : {
+          "body" : "{\"base\":\"TWD\",\"updatedAt\":1700000000,\"nextUpdateAt\":1700086400,\"source\":\"Example Rates\",\"rates\":{\"JPY\":\"4.7123\"}}",
+          "statusCode" : 200
+        }
+      },
+      "name" : "response base differs from the request"
+    },
+    {
+      "expected" : {
+        "failure" : {
+          "code" : null,
+          "kind" : "decoding",
+          "statusCode" : null
+        },
+        "requestCount" : 1,
+        "table" : null
+      },
+      "input" : {
+        "baseCurrencyCode" : "TWD",
+        "response" : {
+          "body" : "{\"updatedAt\":1700000000,\"rates\":{\"JPY\":\"4.7123\"}}",
+          "statusCode" : 200
+        }
+      },
+      "name" : "missing base"
+    },
+    {
+      "expected" : {
+        "failure" : {
+          "code" : null,
+          "kind" : "decoding",
+          "statusCode" : null
+        },
+        "requestCount" : 1,
+        "table" : null
+      },
+      "input" : {
+        "baseCurrencyCode" : "TWD",
+        "response" : {
+          "body" : "{\"base\":\"TWD\",\"rates\":{\"JPY\":\"4.7123\"}}",
+          "statusCode" : 200
+        }
+      },
+      "name" : "missing time of the rates"
+    },
+    {
+      "expected" : {
+        "failure" : {
+          "code" : null,
+          "kind" : "decoding",
+          "statusCode" : null
+        },
+        "requestCount" : 1,
+        "table" : null
+      },
+      "input" : {
+        "baseCurrencyCode" : "TWD",
+        "response" : {
+          "body" : "{\"base\":\"TWD\",\"updatedAt\":9223372036854775807,\"rates\":{\"JPY\":\"4.7123\"}}",
+          "statusCode" : 200
+        }
+      },
+      "name" : "time of the rates out of range"
+    },
+    {
+      "expected" : {
+        "failure" : {
+          "code" : null,
+          "kind" : "decoding",
+          "statusCode" : null
+        },
+        "requestCount" : 1,
+        "table" : null
+      },
+      "input" : {
+        "baseCurrencyCode" : "TWD",
+        "response" : {
+          "body" : "{\"base\":\"TWD\",\"updatedAt\":1700000000}",
           "statusCode" : 200
         }
       },
@@ -199,174 +442,6 @@
       "expected" : {
         "failure" : {
           "code" : null,
-          "kind" : "invalidKey",
-          "statusCode" : null
-        },
-        "requestCount" : 1,
-        "table" : null
-      },
-      "input" : {
-        "apiKey" : "test-api-key",
-        "baseCurrencyCode" : "TWD",
-        "nowEpochMillis" : 1800000000000,
-        "response" : {
-          "body" : "{\"result\":\"error\",\"error-type\":\"invalid-key\"}",
-          "statusCode" : 200
-        }
-      },
-      "name" : "invalid key"
-    },
-    {
-      "expected" : {
-        "failure" : {
-          "code" : null,
-          "kind" : "invalidKey",
-          "statusCode" : null
-        },
-        "requestCount" : 1,
-        "table" : null
-      },
-      "input" : {
-        "apiKey" : "test-api-key",
-        "baseCurrencyCode" : "TWD",
-        "nowEpochMillis" : 1800000000000,
-        "response" : {
-          "body" : "{\"result\":\"error\",\"error-type\":\"inactive-account\"}",
-          "statusCode" : 200
-        }
-      },
-      "name" : "inactive account"
-    },
-    {
-      "expected" : {
-        "failure" : {
-          "code" : null,
-          "kind" : "quotaExceeded",
-          "statusCode" : null
-        },
-        "requestCount" : 1,
-        "table" : null
-      },
-      "input" : {
-        "apiKey" : "test-api-key",
-        "baseCurrencyCode" : "TWD",
-        "nowEpochMillis" : 1800000000000,
-        "response" : {
-          "body" : "{\"result\":\"error\",\"error-type\":\"quota-reached\"}",
-          "statusCode" : 200
-        }
-      },
-      "name" : "quota reached"
-    },
-    {
-      "expected" : {
-        "failure" : {
-          "code" : "unsupported-code",
-          "kind" : "api",
-          "statusCode" : null
-        },
-        "requestCount" : 1,
-        "table" : null
-      },
-      "input" : {
-        "apiKey" : "test-api-key",
-        "baseCurrencyCode" : "TWD",
-        "nowEpochMillis" : 1800000000000,
-        "response" : {
-          "body" : "{\"result\":\"error\",\"error-type\":\"unsupported-code\"}",
-          "statusCode" : 200
-        }
-      },
-      "name" : "unsupported code"
-    },
-    {
-      "expected" : {
-        "failure" : {
-          "code" : "unknown",
-          "kind" : "api",
-          "statusCode" : null
-        },
-        "requestCount" : 1,
-        "table" : null
-      },
-      "input" : {
-        "apiKey" : "test-api-key",
-        "baseCurrencyCode" : "TWD",
-        "nowEpochMillis" : 1800000000000,
-        "response" : {
-          "body" : "{\"result\":\"error\"}",
-          "statusCode" : 200
-        }
-      },
-      "name" : "error without a type"
-    },
-    {
-      "expected" : {
-        "failure" : {
-          "code" : "unexpected-result-partial",
-          "kind" : "api",
-          "statusCode" : null
-        },
-        "requestCount" : 1,
-        "table" : null
-      },
-      "input" : {
-        "apiKey" : "test-api-key",
-        "baseCurrencyCode" : "TWD",
-        "nowEpochMillis" : 1800000000000,
-        "response" : {
-          "body" : "{\"result\":\"partial\"}",
-          "statusCode" : 200
-        }
-      },
-      "name" : "unrecognized result"
-    },
-    {
-      "expected" : {
-        "failure" : {
-          "code" : null,
-          "kind" : "http",
-          "statusCode" : 403
-        },
-        "requestCount" : 1,
-        "table" : null
-      },
-      "input" : {
-        "apiKey" : "test-api-key",
-        "baseCurrencyCode" : "TWD",
-        "nowEpochMillis" : 1800000000000,
-        "response" : {
-          "body" : "",
-          "statusCode" : 403
-        }
-      },
-      "name" : "forbidden"
-    },
-    {
-      "expected" : {
-        "failure" : {
-          "code" : null,
-          "kind" : "http",
-          "statusCode" : 500
-        },
-        "requestCount" : 1,
-        "table" : null
-      },
-      "input" : {
-        "apiKey" : "test-api-key",
-        "baseCurrencyCode" : "TWD",
-        "nowEpochMillis" : 1800000000000,
-        "response" : {
-          "body" : "",
-          "statusCode" : 500
-        }
-      },
-      "name" : "server error"
-    },
-    {
-      "expected" : {
-        "failure" : {
-          "code" : null,
           "kind" : "decoding",
           "statusCode" : null
         },
@@ -374,30 +449,7 @@
         "table" : null
       },
       "input" : {
-        "apiKey" : "test-api-key",
         "baseCurrencyCode" : "TWD",
-        "nowEpochMillis" : 1800000000000,
-        "response" : {
-          "body" : "{\"base_code\":\"TWD\"}",
-          "statusCode" : 200
-        }
-      },
-      "name" : "missing result"
-    },
-    {
-      "expected" : {
-        "failure" : {
-          "code" : null,
-          "kind" : "decoding",
-          "statusCode" : null
-        },
-        "requestCount" : 1,
-        "table" : null
-      },
-      "input" : {
-        "apiKey" : "test-api-key",
-        "baseCurrencyCode" : "TWD",
-        "nowEpochMillis" : 1800000000000,
         "response" : {
           "body" : "<html></html>",
           "statusCode" : 200
@@ -409,22 +461,96 @@
       "expected" : {
         "failure" : {
           "code" : null,
-          "kind" : "decoding",
-          "statusCode" : null
+          "kind" : "http",
+          "statusCode" : 404
         },
         "requestCount" : 1,
         "table" : null
       },
       "input" : {
-        "apiKey" : "test-api-key",
-        "baseCurrencyCode" : "TWD",
-        "nowEpochMillis" : 1800000000000,
+        "baseCurrencyCode" : "USD",
         "response" : {
-          "body" : "{\"result\":\"success\",\"time_last_update_unix\":1700000000,\"base_code\":\"TWD\",\"conversion_rates\":{\"JPY\":\"4.7123\"}}",
-          "statusCode" : 200
+          "body" : "{\"error\":{\"code\":\"unsupported_base\",\"message\":\"Test error.\"}}",
+          "statusCode" : 404
         }
       },
-      "name" : "rate written as a string"
+      "name" : "unsupported base"
+    },
+    {
+      "expected" : {
+        "failure" : {
+          "code" : null,
+          "kind" : "http",
+          "statusCode" : 503
+        },
+        "requestCount" : 1,
+        "table" : null
+      },
+      "input" : {
+        "baseCurrencyCode" : "TWD",
+        "response" : {
+          "body" : "{\"error\":{\"code\":\"rates_unavailable\",\"message\":\"Test error.\"}}",
+          "statusCode" : 503
+        }
+      },
+      "name" : "rates unavailable"
+    },
+    {
+      "expected" : {
+        "failure" : {
+          "code" : null,
+          "kind" : "http",
+          "statusCode" : 500
+        },
+        "requestCount" : 1,
+        "table" : null
+      },
+      "input" : {
+        "baseCurrencyCode" : "TWD",
+        "response" : {
+          "body" : "{\"error\":{\"code\":\"added_later\",\"message\":\"Test error.\"}}",
+          "statusCode" : 500
+        }
+      },
+      "name" : "unknown error code"
+    },
+    {
+      "expected" : {
+        "failure" : {
+          "code" : null,
+          "kind" : "http",
+          "statusCode" : 429
+        },
+        "requestCount" : 1,
+        "table" : null
+      },
+      "input" : {
+        "baseCurrencyCode" : "TWD",
+        "response" : {
+          "body" : "{\"message\":\"Too Many Requests\"}",
+          "statusCode" : 429
+        }
+      },
+      "name" : "too many requests at the API gateway"
+    },
+    {
+      "expected" : {
+        "failure" : {
+          "code" : null,
+          "kind" : "appVerification",
+          "statusCode" : null
+        },
+        "requestCount" : 2,
+        "table" : null
+      },
+      "input" : {
+        "baseCurrencyCode" : "TWD",
+        "response" : {
+          "body" : "{\"error\":{\"code\":\"app_check_invalid\",\"message\":\"Test error.\"}}",
+          "statusCode" : 401
+        }
+      },
+      "name" : "every request answered with status 401"
     },
     {
       "expected" : {
@@ -437,54 +563,10 @@
         "table" : null
       },
       "input" : {
-        "apiKey" : "test-api-key",
         "baseCurrencyCode" : "TWD",
-        "nowEpochMillis" : 1800000000000,
         "response" : null
       },
       "name" : "transport failure"
-    },
-    {
-      "expected" : {
-        "failure" : {
-          "code" : null,
-          "kind" : "invalidKey",
-          "statusCode" : null
-        },
-        "requestCount" : 0,
-        "table" : null
-      },
-      "input" : {
-        "apiKey" : null,
-        "baseCurrencyCode" : "TWD",
-        "nowEpochMillis" : 1800000000000,
-        "response" : {
-          "body" : "{\"result\":\"success\",\"time_last_update_unix\":1700000000,\"base_code\":\"TWD\",\"conversion_rates\":{}}",
-          "statusCode" : 200
-        }
-      },
-      "name" : "missing api key"
-    },
-    {
-      "expected" : {
-        "failure" : {
-          "code" : null,
-          "kind" : "transport",
-          "statusCode" : null
-        },
-        "requestCount" : 0,
-        "table" : null
-      },
-      "input" : {
-        "apiKey" : "test-api\nkey",
-        "baseCurrencyCode" : "TWD",
-        "nowEpochMillis" : 1800000000000,
-        "response" : {
-          "body" : "{\"result\":\"success\",\"time_last_update_unix\":1700000000,\"base_code\":\"TWD\",\"conversion_rates\":{}}",
-          "statusCode" : 200
-        }
-      },
-      "name" : "api key with a control character"
     }
   ],
   "formatVersion" : 1,

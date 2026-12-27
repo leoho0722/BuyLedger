@@ -14,22 +14,22 @@ import kotlinx.coroutines.flow.channelFlow
  * @property prompt 已組好的摘要指令
  * @property providerId 供應商代碼
  * @property model 供應商的模型名稱
- * @property apiKey 供應商的金鑰
+ * @property credential 送給供應商的憑證
  */
 public data class AiSummaryRequest(
     val prompt: String,
     val providerId: String,
     val model: String,
-    val apiKey: SecretText,
+    val credential: AiCredential,
 ) {
 
     /**
      * 轉成可以寫進紀錄與測試訊息的字串
      *
-     * @return 指令含有訂單內容，只印長度；金鑰由 [SecretText] 遮蔽
+     * @return 指令含有訂單內容，只印長度；憑證由 [SecretText] 遮蔽
      */
     override fun toString(): String =
-        "AiSummaryRequest(prompt=${prompt.length} 字, providerId=$providerId, model=$model, apiKey=$apiKey)"
+        "AiSummaryRequest(prompt=${prompt.length} 字, providerId=$providerId, model=$model, credential=$credential)"
 }
 
 /** 一次摘要的整體結果 */
@@ -39,14 +39,11 @@ public sealed interface AiSummaryResult {
     public data object Completed : AiSummaryResult
 
     /**
-     * 可以分類的失敗
+     * 失敗
      *
-     * @property failure 失敗的類別
+     * @property failure 失敗的類別；不是供應商或網路回報的錯誤時是 [NetworkFailure.Unclassified]
      */
     public data class Failed(val failure: NetworkFailure) : AiSummaryResult
-
-    /** 無法分類的失敗 */
-    public data object UnknownFailure : AiSummaryResult
 }
 
 /** 接收產生器送出的文字片段 */
@@ -75,7 +72,7 @@ public interface AiSummaryGenerator {
     public suspend fun generate(request: AiSummaryRequest, emitter: AiSummaryEmitter): AiSummaryResult
 
     /**
-     * 這個平台能不能產生摘要，和金鑰有沒有設定無關
+     * 這個平台能不能產生摘要，和有沒有憑證無關
      *
      * @return 可以產生時為 `true`
      */
@@ -111,7 +108,9 @@ public sealed interface AiSummaryEvent {
 public fun AiSummaryGenerator.summaryEvents(request: AiSummaryRequest): Flow<AiSummaryEvent> =
     channelFlow<AiSummaryEvent> {
         val emitter = ChannelAiSummaryEmitter(channel)
-        val result = callPlatform<AiSummaryResult>(onFailure = { AiSummaryResult.UnknownFailure }) {
+        val result = callPlatform<AiSummaryResult>(
+            onFailure = { AiSummaryResult.Failed(NetworkFailure.Unclassified) },
+        ) {
             generate(request, emitter)
         }
         send(AiSummaryEvent.Finished(result))

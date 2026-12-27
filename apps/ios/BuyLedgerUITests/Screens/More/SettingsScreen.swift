@@ -26,6 +26,11 @@ extension SettingsScreen {
         element(BLAccessibilityID.Settings.defaultCurrencyRow)
     }
 
+    /// 無法取得可選擇的 AI 摘要模型時的說明
+    var modelsUnavailableMessage: XCUIElement {
+        element(BLAccessibilityID.Settings.aiSummaryModelsUnavailable)
+    }
+
     /// 每月目標金額欄位
     var monthlyGoalField: XCUIElement {
         app.textFields[BLAccessibilityID.Settings.monthlyGoalField].firstMatch
@@ -105,6 +110,51 @@ extension SettingsScreen {
         let picker = OptionPickerScreen(app: app)
         try picker.requireReady(file: file, line: line)
         return picker
+    }
+
+    /// 點 AI 摘要的模型列並等待選擇畫面就緒
+    ///
+    /// - Parameters:
+    ///   - file: 失敗時回報的檔案位置
+    ///   - line: 失敗時回報的行號
+    /// - Returns: 已就緒的模型選擇畫面
+    /// - Throws: 支援的 UI 操作或等待失敗時丟出測試錯誤
+    func openAIModelPicker(
+        file: StaticString = #filePath,
+        line: UInt = #line
+    ) throws(UITestError) -> OptionPickerScreen {
+        let row = element(BLAccessibilityID.Settings.aiSummaryModelRow)
+        try row.tapAfterWaiting(in: app, file: file, line: line)
+        let picker = OptionPickerScreen(app: app)
+        try picker.requireReady(file: file, line: line)
+        return picker
+    }
+
+    /// 等待 AI 摘要的模型列顯示指定的模型
+    ///
+    /// - Parameters:
+    ///   - name: 模型在畫面上的名稱
+    ///   - timeout: 等待的秒數
+    /// - Returns: 模型列是否在逾時前顯示這個名稱
+    func hasAIModel(named name: String, timeout: TimeInterval = 10) -> Bool {
+        let row = element(BLAccessibilityID.Settings.aiSummaryModelRow)
+        return Polling.wait(timeout: timeout) {
+            row.exists && row.value as? String == name
+        }
+    }
+
+    /// 點重試，重新取得可選擇的 AI 摘要模型
+    ///
+    /// - Parameters:
+    ///   - file: 失敗時回報的檔案位置
+    ///   - line: 失敗時回報的行號
+    /// - Throws: 支援的 UI 操作或等待失敗時丟出測試錯誤
+    func tapModelsRetry(
+        file: StaticString = #filePath,
+        line: UInt = #line
+    ) throws(UITestError) {
+        let button = app.buttons[BLAccessibilityID.Settings.aiSummaryModelsRetryButton]
+        try button.tapAfterWaiting(in: app, file: file, line: line)
     }
 
     /// 捲動露出資料遷移列後點入，並等待狀態頁就緒
@@ -221,6 +271,28 @@ extension SettingsScreen {
     /// - Throws: 支援的 UI 操作或等待失敗時丟出測試錯誤
     func goBack(file: StaticString = #filePath, line: UInt = #line) throws(UITestError) {
         try app.tapUniqueNativeBackButton(file: file, line: line)
+    }
+
+    /// 離開設定頁，讓下一次開啟時重新建立內容
+    ///
+    /// - Parameters:
+    ///   - layout: 「更多」分頁目前的版面，由測試以 `moreLayout(in:)` 判定
+    ///   - file: 失敗時回報的檔案位置
+    ///   - line: 失敗時回報的行號
+    /// - Throws: 返回鍵或匯率工具無法點擊時丟出測試錯誤
+    /// - Note: 清單與詳情並排時設定頁沒有返回鍵，再點一次「設定」也不會重建，所以改開匯率工具取代它
+    func leave(
+        from layout: XCTestCase.ListDetailLayout,
+        file: StaticString = #filePath,
+        line: UInt = #line
+    ) throws(UITestError) {
+        switch layout {
+        case .compact:
+            try goBack(file: file, line: line)
+
+        case .regular:
+            try FxScreen(app: app).open(file: file, line: line)
+        }
     }
 
     /// 判定每月目標金額欄是否取得鍵盤焦點

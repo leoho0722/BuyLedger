@@ -46,7 +46,8 @@ extension TemporaryLedgerDirectory {
         SharedConfiguration(
             databaseDirectory: locations.sharedDatabaseDirectory.path,
             photosDirectory: locations.photosDirectory.path,
-            clockEpochMillis: clockEpochMillis
+            clockEpochMillis: clockEpochMillis,
+            allowsCustomAiModels: false
         )
     }
 

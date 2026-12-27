@@ -131,6 +131,24 @@ class QuoteStoreTest {
         assertEquals(QuoteEstimate.RateUnavailable, content.estimate)
     }
 
+    // spectra-scenario: network-error-handling / A platform implementation raises an unexpected error
+    /** 驗證平台丟出約定以外的錯誤時結束載入並帶出無法分類的失敗 */
+    @Test
+    fun results_平台丟出約定以外的錯誤_結束載入並帶出無法分類() = testStarted {
+        // Given
+        start()
+
+        // When
+        exchangeRates.failUnexpectedly(IllegalStateException("error"))
+        val content = receiveUpdate(RatesLoadFailed(NetworkFailure.Unclassified)) {
+            copy(isLoadingRates = false, rateFailure = NetworkFailure.Unclassified)
+        }
+
+        // Then
+        expectFault(StoreFaultKind.LOAD_FAILED, detail = "RecordingReducer：LOAD_RATES，Unclassified")
+        assertEquals(QuoteRateStatus.Unavailable(NetworkFailure.Unclassified), content.rateStatus)
+    }
+
     // spectra-scenario: content-truthfulness / Retry restores content on success
     /** 驗證失敗後重試只重新讀取匯率，成功後恢復報價 */
     @Test

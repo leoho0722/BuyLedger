@@ -36,6 +36,24 @@ struct SettingsViewStateTests {
     @Test("設定頁狀態的每個欄位逐一對映")
     func init_設定頁狀態_欄位逐一對映() {
         // Given
+        let menu = SharedCapabilities.AiModelMenu(
+            providers: [
+                SharedCapabilities.AiMenuProvider(
+                    id: "anthropic",
+                    defaultModel: "claude-sonnet-5-6",
+                    models: [
+                        SharedCapabilities.AiMenuModel(
+                            id: "claude-sonnet-5-6",
+                            name: "Claude Sonnet 5.6"
+                        ),
+                        SharedCapabilities.AiMenuModel(
+                            id: "claude-haiku-5-5",
+                            name: "Claude Haiku 5.5"
+                        ),
+                    ]
+                ),
+            ]
+        )
         let state = SharedPresentation.settings.SettingsState(
             preferences: SharedCapabilities.Preferences(
                 language: .ENGLISH,
@@ -43,14 +61,17 @@ struct SettingsViewStateTests {
                 monthlyProfitGoalTwd: "12345.67",
                 isAiSummaryEnabled: true,
                 aiSummaryProviderId: "anthropic",
-                aiSummaryModel: "claude-sonnet-5-5",
+                aiSummaryModel: "claude-haiku-5-5",
                 isBiometricUnlockEnabled: true
             ),
             availableCurrencyCodes: ["AUD", "TWD", "USD"],
             biometryKind: .FACE,
             alert: nil,
             appVersion: "1.7.0 (312)",
-            showsMigrationStatusEntry: false
+            showsMigrationStatusEntry: false,
+            aiModelMenu: menu,
+            isAiModelMenuLoading: false,
+            allowsCustomAiModel: true
         )
 
         // When
@@ -61,8 +82,15 @@ struct SettingsViewStateTests {
             viewState == SettingsViewState(
                 language: .english,
                 isAISummaryEnabled: true,
-                aiSummaryModel: "claude-sonnet-5-5",
-                candidateModels: ["claude-haiku-5-5", "claude-sonnet-5-5", "claude-opus-5-5"],
+                aiModel: SettingsViewState.AIModel(
+                    id: "claude-haiku-5-5",
+                    name: "Claude Haiku 5.5"
+                ),
+                aiModelOptions: .available([
+                    SettingsViewState.AIModel(id: "claude-sonnet-5-6", name: "Claude Sonnet 5.6"),
+                    SettingsViewState.AIModel(id: "claude-haiku-5-5", name: "Claude Haiku 5.5"),
+                ]),
+                allowsCustomAIModel: true,
                 defaultCurrency: .usd,
                 availableCurrencies: [CurrencyCode(rawValue: "AUD"), .twd, .usd],
                 monthlyProfitGoalTWD: .literal("12345.67"),
@@ -73,6 +101,78 @@ struct SettingsViewStateTests {
                 showsMigrationStatusEntry: false
             )
         )
+    }
+
+    // spectra-scenario: ai-order-summary / The menu has never been received
+    /// 驗證還沒有收到選單時，正在取得與取得失敗各對映成一種狀態，兩者都沒有可選擇的模型，但仍顯示目前的模型
+    @Test("沒有模型選單時分成載入中與無法取得")
+    func init_沒有模型選單_分成載入中與無法取得() {
+        // Given
+        let states = [true, false].map { makeState(isAiModelMenuLoading: $0) }
+
+        // When
+        let viewStates = states.map { SettingsViewState($0, reader: .failingOnUnreadable) }
+
+        // Then
+        #expect(viewStates.map(\.aiModelOptions) == [.loading, .unavailable])
+        #expect(viewStates.allSatisfy { $0.aiModelOptions.models.isEmpty })
+        #expect(viewStates.map(\.aiModel.id) == ["claude-sonnet-5-6", "claude-sonnet-5-6"])
+    }
+
+    // spectra-scenario: ai-order-summary / A custom model is available only in Debug
+    /// 驗證有選單或可以自行輸入時才能進入選擇模型的畫面
+    ///
+    /// - Parameter scenario: 選單狀態、是否可以自行輸入與預期結果
+    @Test("有選單或可以自行輸入時才能選擇模型", arguments: ModelChoiceScenario.examples)
+    func canChooseAIModel_各種選單狀態_有選項或可輸入時為真(scenario: ModelChoiceScenario) {
+        // Given
+        var viewState = SettingsViewState.sample
+        viewState.aiModelOptions = scenario.options
+        viewState.allowsCustomAIModel = scenario.allowsCustomModel
+
+        // When
+        let canChoose = viewState.canChooseAIModel
+
+        // Then
+        #expect(canChoose == scenario.expectedResult)
+    }
+
+    /// 驗證正在取得選單時，「模型」列朗讀的值除了目前的模型還包含載入中，兩種語言都有翻譯
+    ///
+    /// - Throws: 載入中卻沒有朗讀的值時丟出錯誤
+    @Test("載入中的朗讀值包含模型與載入中")
+    func aiModelLoadingDescription_載入中_包含模型與載入中() throws {
+        // Given
+        let viewState = SettingsViewState(
+            makeState(isAiModelMenuLoading: true),
+            reader: .failingOnUnreadable
+        )
+
+        // When
+        let description = try #require(viewState.aiModelLoadingDescription)
+
+        // Then
+        #expect(
+            AppLanguage.traditionalChinese.resolve(description) == "claude-sonnet-5-6，載入中"
+        )
+        #expect(AppLanguage.english.resolve(description) == "claude-sonnet-5-6, loading")
+    }
+
+    /// 驗證收到選單或無法取得時不念出載入中
+    @Test("不是載入中時沒有載入中的朗讀值")
+    func aiModelLoadingDescription_不是載入中_為nil() {
+        // Given
+        let available = SettingsViewState.sample
+        let unavailable = SettingsViewState(
+            makeState(isAiModelMenuLoading: false),
+            reader: .failingOnUnreadable
+        )
+
+        // When
+        let descriptions = [available, unavailable].map(\.aiModelLoadingDescription)
+
+        // Then
+        #expect(descriptions == [nil, nil])
     }
 
     // spectra-scenario: app-lock / Settings screen names Face ID
@@ -199,6 +299,34 @@ extension SettingsViewStateTests {
         /// 裝置沒有可用的生物辨識
         case unavailable
     }
+
+    /// 是否可以選擇模型的一種情況
+    struct ModelChoiceScenario: Sendable {
+
+        /// 三種選單狀態在正式版與 Debug 版的結果
+        static let examples = [
+            Self(options: menu, allowsCustomModel: false, expectedResult: true),
+            Self(options: .loading, allowsCustomModel: false, expectedResult: false),
+            Self(options: .unavailable, allowsCustomModel: false, expectedResult: false),
+            Self(options: menu, allowsCustomModel: true, expectedResult: true),
+            Self(options: .loading, allowsCustomModel: true, expectedResult: true),
+            Self(options: .unavailable, allowsCustomModel: true, expectedResult: true),
+        ]
+
+        /// 只有一個模型的選單
+        private static let menu = SettingsViewState.AIModelOptions.available([
+            SettingsViewState.AIModel(id: "claude-sonnet-5-6", name: "Claude Sonnet 5.6"),
+        ])
+
+        /// 可以選擇的模型
+        let options: SettingsViewState.AIModelOptions
+
+        /// 是否可以自行輸入
+        let allowsCustomModel: Bool
+
+        /// 是否可以進入選擇模型的畫面
+        let expectedResult: Bool
+    }
 }
 
 private extension SettingsViewStateTests.BiometryScenario {
@@ -256,11 +384,13 @@ private extension SettingsViewStateTests {
     ///   - monthlyProfitGoalTwd: 月度目標的字串
     ///   - biometryKind: 裝置支援的辨識類型
     ///   - alert: 無法啟用 App 鎖定的說明
-    /// - Returns: 共用模組的設定頁狀態
+    ///   - isAiModelMenuLoading: 是否正在取得 AI 模型選單
+    /// - Returns: 還沒有收到選單的設定頁狀態
     func makeState(
         monthlyProfitGoalTwd: String = "80000",
         biometryKind: SharedCapabilities.BiometryKind = .UNAVAILABLE,
-        alert: SharedPresentation.settings.SettingsAlert? = nil
+        alert: SharedPresentation.settings.SettingsAlert? = nil,
+        isAiModelMenuLoading: Bool = false
     ) -> SharedPresentation.settings.SettingsState {
         SharedPresentation.settings.SettingsState(
             preferences: SharedCapabilities.Preferences(
@@ -269,14 +399,17 @@ private extension SettingsViewStateTests {
                 monthlyProfitGoalTwd: monthlyProfitGoalTwd,
                 isAiSummaryEnabled: false,
                 aiSummaryProviderId: "anthropic",
-                aiSummaryModel: "claude-haiku-5-5",
+                aiSummaryModel: nil,
                 isBiometricUnlockEnabled: false
             ),
             availableCurrencyCodes: ["TWD"],
             biometryKind: biometryKind,
             alert: alert,
             appVersion: "1.0",
-            showsMigrationStatusEntry: true
+            showsMigrationStatusEntry: true,
+            aiModelMenu: nil,
+            isAiModelMenuLoading: isAiModelMenuLoading,
+            allowsCustomAiModel: false
         )
     }
 }

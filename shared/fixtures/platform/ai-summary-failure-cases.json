@@ -1,0 +1,642 @@
+{
+  "cases" : [
+    {
+      "expected" : {
+        "chunks" : [
+          "First ",
+          "second"
+        ],
+        "failure" : null
+      },
+      "input" : {
+        "response" : {
+          "body" : "event: message_start\ndata: {\"type\":\"message_start\",\"message\":{\"id\":\"msg_1\",\"type\":\"message\",\"role\":\"assistant\",\"content\":[],\"model\":\"claude-haiku-5-5\",\"stop_reason\":null,\"stop_sequence\":null}}\n\nevent: content_block_start\ndata: {\"type\":\"content_block_start\",\"index\":0,\"content_block\":{\"type\":\"text\",\"text\":\"\"}}\n\nevent: content_block_delta\ndata: {\"type\":\"content_block_delta\",\"index\":0,\"delta\":{\"type\":\"text_delta\",\"text\":\"First \"}}\n\nevent: content_block_delta\ndata: {\"type\":\"content_block_delta\",\"index\":0,\"delta\":{\"type\":\"text_delta\",\"text\":\"second\"}}\n\nevent: content_block_stop\ndata: {\"type\":\"content_block_stop\",\"index\":0}\n\nevent: message_delta\ndata: {\"type\":\"message_delta\",\"delta\":{\"stop_reason\":\"end_turn\",\"stop_sequence\":null}}\n\nevent: message_stop\ndata: {\"type\":\"message_stop\"}\n\n",
+          "statusCode" : 200
+        }
+      },
+      "name" : "stream: complete answer"
+    },
+    {
+      "expected" : {
+        "chunks" : [
+          "First"
+        ],
+        "failure" : null
+      },
+      "input" : {
+        "response" : {
+          "body" : "event: message_start\ndata: {\"type\":\"message_start\",\"message\":{\"id\":\"msg_1\",\"type\":\"message\",\"role\":\"assistant\",\"content\":[],\"model\":\"claude-haiku-5-5\",\"stop_reason\":null,\"stop_sequence\":null}}\n\nevent: content_block_start\ndata: {\"type\":\"content_block_start\",\"index\":0,\"content_block\":{\"type\":\"text\",\"text\":\"\"}}\n\nevent: content_block_delta\ndata: {\"type\":\"content_block_delta\",\"index\":0,\"delta\":{\"type\":\"text_delta\",\"text\":\"First\"}}\n\nevent: content_block_stop\ndata: {\"type\":\"content_block_stop\",\"index\":0}\n\nevent: message_delta\ndata: {\"type\":\"message_delta\",\"delta\":{\"stop_reason\":\"max_tokens\",\"stop_sequence\":null}}\n\nevent: message_stop\ndata: {\"type\":\"message_stop\"}\n\n",
+          "statusCode" : 200
+        }
+      },
+      "name" : "stream: answer that reached the output limit"
+    },
+    {
+      "expected" : {
+        "chunks" : [
+          "First"
+        ],
+        "failure" : {
+          "code" : "refused",
+          "kind" : "api",
+          "statusCode" : null
+        }
+      },
+      "input" : {
+        "response" : {
+          "body" : "event: message_start\ndata: {\"type\":\"message_start\",\"message\":{\"id\":\"msg_1\",\"type\":\"message\",\"role\":\"assistant\",\"content\":[],\"model\":\"claude-haiku-5-5\",\"stop_reason\":null,\"stop_sequence\":null}}\n\nevent: content_block_start\ndata: {\"type\":\"content_block_start\",\"index\":0,\"content_block\":{\"type\":\"text\",\"text\":\"\"}}\n\nevent: content_block_delta\ndata: {\"type\":\"content_block_delta\",\"index\":0,\"delta\":{\"type\":\"text_delta\",\"text\":\"First\"}}\n\nevent: content_block_stop\ndata: {\"type\":\"content_block_stop\",\"index\":0}\n\nevent: message_delta\ndata: {\"type\":\"message_delta\",\"delta\":{\"stop_reason\":\"refusal\",\"stop_sequence\":null}}\n\nevent: message_stop\ndata: {\"type\":\"message_stop\"}\n\n",
+          "statusCode" : 200
+        }
+      },
+      "name" : "stream: refusal after the first text"
+    },
+    {
+      "expected" : {
+        "chunks" : [
+          "First"
+        ],
+        "failure" : {
+          "code" : null,
+          "kind" : "decoding",
+          "statusCode" : null
+        }
+      },
+      "input" : {
+        "response" : {
+          "body" : "event: message_start\ndata: {\"type\":\"message_start\",\"message\":{\"id\":\"msg_1\",\"type\":\"message\",\"role\":\"assistant\",\"content\":[],\"model\":\"claude-haiku-5-5\",\"stop_reason\":null,\"stop_sequence\":null}}\n\nevent: content_block_start\ndata: {\"type\":\"content_block_start\",\"index\":0,\"content_block\":{\"type\":\"text\",\"text\":\"\"}}\n\nevent: content_block_delta\ndata: {\"type\":\"content_block_delta\",\"index\":0,\"delta\":{\"type\":\"text_delta\",\"text\":\"First\"}}\n\n",
+          "statusCode" : 200
+        }
+      },
+      "name" : "stream: ends before the answer is complete"
+    },
+    {
+      "expected" : {
+        "chunks" : [
+
+        ],
+        "failure" : {
+          "code" : null,
+          "kind" : "decoding",
+          "statusCode" : null
+        }
+      },
+      "input" : {
+        "response" : {
+          "body" : "event: message_start\ndata: {\"type\":\"message_start\",\"message\":{\"id\":\"msg_1\",\"type\":\"message\",\"role\":\"assistant\",\"content\":[],\"model\":\"claude-haiku-5-5\",\"stop_reason\":null,\"stop_sequence\":null}}\n\nevent: content_block_delta\ndata: First\n\n",
+          "statusCode" : 200
+        }
+      },
+      "name" : "stream: event that is not JSON"
+    },
+    {
+      "expected" : {
+        "chunks" : [
+
+        ],
+        "failure" : {
+          "code" : null,
+          "kind" : "decoding",
+          "statusCode" : null
+        }
+      },
+      "input" : {
+        "response" : {
+          "body" : "First",
+          "statusCode" : 200
+        }
+      },
+      "name" : "status 200 without events"
+    },
+    {
+      "expected" : {
+        "chunks" : [
+          "First"
+        ],
+        "failure" : {
+          "code" : null,
+          "kind" : "invalidKey",
+          "statusCode" : null
+        }
+      },
+      "input" : {
+        "response" : {
+          "body" : "event: message_start\ndata: {\"type\":\"message_start\",\"message\":{\"id\":\"msg_1\",\"type\":\"message\",\"role\":\"assistant\",\"content\":[],\"model\":\"claude-haiku-5-5\",\"stop_reason\":null,\"stop_sequence\":null}}\n\nevent: content_block_start\ndata: {\"type\":\"content_block_start\",\"index\":0,\"content_block\":{\"type\":\"text\",\"text\":\"\"}}\n\nevent: content_block_delta\ndata: {\"type\":\"content_block_delta\",\"index\":0,\"delta\":{\"type\":\"text_delta\",\"text\":\"First\"}}\n\nevent: error\ndata: {\"type\":\"error\",\"error\":{\"type\":\"authentication_error\",\"message\":\"Example.\"}}\n\n",
+          "statusCode" : 200
+        }
+      },
+      "name" : "stream: error event authentication_error after the first text"
+    },
+    {
+      "expected" : {
+        "chunks" : [
+          "First"
+        ],
+        "failure" : {
+          "code" : null,
+          "kind" : "permissionDenied",
+          "statusCode" : null
+        }
+      },
+      "input" : {
+        "response" : {
+          "body" : "event: message_start\ndata: {\"type\":\"message_start\",\"message\":{\"id\":\"msg_1\",\"type\":\"message\",\"role\":\"assistant\",\"content\":[],\"model\":\"claude-haiku-5-5\",\"stop_reason\":null,\"stop_sequence\":null}}\n\nevent: content_block_start\ndata: {\"type\":\"content_block_start\",\"index\":0,\"content_block\":{\"type\":\"text\",\"text\":\"\"}}\n\nevent: content_block_delta\ndata: {\"type\":\"content_block_delta\",\"index\":0,\"delta\":{\"type\":\"text_delta\",\"text\":\"First\"}}\n\nevent: error\ndata: {\"type\":\"error\",\"error\":{\"type\":\"permission_error\",\"message\":\"Example.\"}}\n\n",
+          "statusCode" : 200
+        }
+      },
+      "name" : "stream: error event permission_error after the first text"
+    },
+    {
+      "expected" : {
+        "chunks" : [
+          "First"
+        ],
+        "failure" : {
+          "code" : null,
+          "kind" : "quotaExceeded",
+          "statusCode" : null
+        }
+      },
+      "input" : {
+        "response" : {
+          "body" : "event: message_start\ndata: {\"type\":\"message_start\",\"message\":{\"id\":\"msg_1\",\"type\":\"message\",\"role\":\"assistant\",\"content\":[],\"model\":\"claude-haiku-5-5\",\"stop_reason\":null,\"stop_sequence\":null}}\n\nevent: content_block_start\ndata: {\"type\":\"content_block_start\",\"index\":0,\"content_block\":{\"type\":\"text\",\"text\":\"\"}}\n\nevent: content_block_delta\ndata: {\"type\":\"content_block_delta\",\"index\":0,\"delta\":{\"type\":\"text_delta\",\"text\":\"First\"}}\n\nevent: error\ndata: {\"type\":\"error\",\"error\":{\"type\":\"billing_error\",\"message\":\"Example.\"}}\n\n",
+          "statusCode" : 200
+        }
+      },
+      "name" : "stream: error event billing_error after the first text"
+    },
+    {
+      "expected" : {
+        "chunks" : [
+          "First"
+        ],
+        "failure" : {
+          "code" : null,
+          "kind" : "http",
+          "statusCode" : 429
+        }
+      },
+      "input" : {
+        "response" : {
+          "body" : "event: message_start\ndata: {\"type\":\"message_start\",\"message\":{\"id\":\"msg_1\",\"type\":\"message\",\"role\":\"assistant\",\"content\":[],\"model\":\"claude-haiku-5-5\",\"stop_reason\":null,\"stop_sequence\":null}}\n\nevent: content_block_start\ndata: {\"type\":\"content_block_start\",\"index\":0,\"content_block\":{\"type\":\"text\",\"text\":\"\"}}\n\nevent: content_block_delta\ndata: {\"type\":\"content_block_delta\",\"index\":0,\"delta\":{\"type\":\"text_delta\",\"text\":\"First\"}}\n\nevent: error\ndata: {\"type\":\"error\",\"error\":{\"type\":\"rate_limit_error\",\"message\":\"Example.\"}}\n\n",
+          "statusCode" : 200
+        }
+      },
+      "name" : "stream: error event rate_limit_error after the first text"
+    },
+    {
+      "expected" : {
+        "chunks" : [
+          "First"
+        ],
+        "failure" : {
+          "code" : "invalid_request",
+          "kind" : "api",
+          "statusCode" : null
+        }
+      },
+      "input" : {
+        "response" : {
+          "body" : "event: message_start\ndata: {\"type\":\"message_start\",\"message\":{\"id\":\"msg_1\",\"type\":\"message\",\"role\":\"assistant\",\"content\":[],\"model\":\"claude-haiku-5-5\",\"stop_reason\":null,\"stop_sequence\":null}}\n\nevent: content_block_start\ndata: {\"type\":\"content_block_start\",\"index\":0,\"content_block\":{\"type\":\"text\",\"text\":\"\"}}\n\nevent: content_block_delta\ndata: {\"type\":\"content_block_delta\",\"index\":0,\"delta\":{\"type\":\"text_delta\",\"text\":\"First\"}}\n\nevent: error\ndata: {\"type\":\"error\",\"error\":{\"type\":\"invalid_request_error\",\"message\":\"Example.\"}}\n\n",
+          "statusCode" : 200
+        }
+      },
+      "name" : "stream: error event invalid_request_error after the first text"
+    },
+    {
+      "expected" : {
+        "chunks" : [
+          "First"
+        ],
+        "failure" : {
+          "code" : null,
+          "kind" : "http",
+          "statusCode" : 500
+        }
+      },
+      "input" : {
+        "response" : {
+          "body" : "event: message_start\ndata: {\"type\":\"message_start\",\"message\":{\"id\":\"msg_1\",\"type\":\"message\",\"role\":\"assistant\",\"content\":[],\"model\":\"claude-haiku-5-5\",\"stop_reason\":null,\"stop_sequence\":null}}\n\nevent: content_block_start\ndata: {\"type\":\"content_block_start\",\"index\":0,\"content_block\":{\"type\":\"text\",\"text\":\"\"}}\n\nevent: content_block_delta\ndata: {\"type\":\"content_block_delta\",\"index\":0,\"delta\":{\"type\":\"text_delta\",\"text\":\"First\"}}\n\nevent: error\ndata: {\"type\":\"error\",\"error\":{\"type\":\"api_error\",\"message\":\"Example.\"}}\n\n",
+          "statusCode" : 200
+        }
+      },
+      "name" : "stream: error event api_error after the first text"
+    },
+    {
+      "expected" : {
+        "chunks" : [
+          "First"
+        ],
+        "failure" : {
+          "code" : null,
+          "kind" : "http",
+          "statusCode" : 504
+        }
+      },
+      "input" : {
+        "response" : {
+          "body" : "event: message_start\ndata: {\"type\":\"message_start\",\"message\":{\"id\":\"msg_1\",\"type\":\"message\",\"role\":\"assistant\",\"content\":[],\"model\":\"claude-haiku-5-5\",\"stop_reason\":null,\"stop_sequence\":null}}\n\nevent: content_block_start\ndata: {\"type\":\"content_block_start\",\"index\":0,\"content_block\":{\"type\":\"text\",\"text\":\"\"}}\n\nevent: content_block_delta\ndata: {\"type\":\"content_block_delta\",\"index\":0,\"delta\":{\"type\":\"text_delta\",\"text\":\"First\"}}\n\nevent: error\ndata: {\"type\":\"error\",\"error\":{\"type\":\"timeout_error\",\"message\":\"Example.\"}}\n\n",
+          "statusCode" : 200
+        }
+      },
+      "name" : "stream: error event timeout_error after the first text"
+    },
+    {
+      "expected" : {
+        "chunks" : [
+          "First"
+        ],
+        "failure" : {
+          "code" : null,
+          "kind" : "http",
+          "statusCode" : 529
+        }
+      },
+      "input" : {
+        "response" : {
+          "body" : "event: message_start\ndata: {\"type\":\"message_start\",\"message\":{\"id\":\"msg_1\",\"type\":\"message\",\"role\":\"assistant\",\"content\":[],\"model\":\"claude-haiku-5-5\",\"stop_reason\":null,\"stop_sequence\":null}}\n\nevent: content_block_start\ndata: {\"type\":\"content_block_start\",\"index\":0,\"content_block\":{\"type\":\"text\",\"text\":\"\"}}\n\nevent: content_block_delta\ndata: {\"type\":\"content_block_delta\",\"index\":0,\"delta\":{\"type\":\"text_delta\",\"text\":\"First\"}}\n\nevent: error\ndata: {\"type\":\"error\",\"error\":{\"type\":\"overloaded_error\",\"message\":\"Example.\"}}\n\n",
+          "statusCode" : 200
+        }
+      },
+      "name" : "stream: error event overloaded_error after the first text"
+    },
+    {
+      "expected" : {
+        "chunks" : [
+          "First"
+        ],
+        "failure" : {
+          "code" : null,
+          "kind" : "decoding",
+          "statusCode" : null
+        }
+      },
+      "input" : {
+        "response" : {
+          "body" : "event: message_start\ndata: {\"type\":\"message_start\",\"message\":{\"id\":\"msg_1\",\"type\":\"message\",\"role\":\"assistant\",\"content\":[],\"model\":\"claude-haiku-5-5\",\"stop_reason\":null,\"stop_sequence\":null}}\n\nevent: content_block_start\ndata: {\"type\":\"content_block_start\",\"index\":0,\"content_block\":{\"type\":\"text\",\"text\":\"\"}}\n\nevent: content_block_delta\ndata: {\"type\":\"content_block_delta\",\"index\":0,\"delta\":{\"type\":\"text_delta\",\"text\":\"First\"}}\n\nevent: error\ndata: {\"type\":\"error\",\"error\":{\"type\":\"example_future_error\",\"message\":\"Example.\"}}\n\n",
+          "statusCode" : 200
+        }
+      },
+      "name" : "stream: error event example_future_error after the first text"
+    },
+    {
+      "expected" : {
+        "chunks" : [
+
+        ],
+        "failure" : {
+          "code" : null,
+          "kind" : "invalidKey",
+          "statusCode" : null
+        }
+      },
+      "input" : {
+        "response" : {
+          "body" : "{\"type\":\"error\",\"error\":{\"type\":\"authentication_error\",\"message\":\"Example.\"}}",
+          "statusCode" : 401
+        }
+      },
+      "name" : "status 401: the token has expired"
+    },
+    {
+      "expected" : {
+        "chunks" : [
+
+        ],
+        "failure" : {
+          "code" : null,
+          "kind" : "invalidKey",
+          "statusCode" : null
+        }
+      },
+      "input" : {
+        "response" : {
+          "body" : "Unauthorized",
+          "statusCode" : 401
+        }
+      },
+      "name" : "status 401 that is not JSON"
+    },
+    {
+      "expected" : {
+        "chunks" : [
+
+        ],
+        "failure" : {
+          "code" : null,
+          "kind" : "permissionDenied",
+          "statusCode" : null
+        }
+      },
+      "input" : {
+        "response" : {
+          "body" : "{\"type\":\"error\",\"error\":{\"type\":\"permission_error\",\"message\":\"Example.\"}}",
+          "statusCode" : 403
+        }
+      },
+      "name" : "status 403: the backend paused issuing"
+    },
+    {
+      "expected" : {
+        "chunks" : [
+
+        ],
+        "failure" : {
+          "code" : null,
+          "kind" : "permissionDenied",
+          "statusCode" : null
+        }
+      },
+      "input" : {
+        "response" : {
+          "body" : "Forbidden",
+          "statusCode" : 403
+        }
+      },
+      "name" : "status 403 that is not JSON"
+    },
+    {
+      "expected" : {
+        "chunks" : [
+
+        ],
+        "failure" : {
+          "code" : null,
+          "kind" : "quotaExceeded",
+          "statusCode" : null
+        }
+      },
+      "input" : {
+        "response" : {
+          "body" : "{\"type\":\"error\",\"error\":{\"type\":\"invalid_request_error\",\"message\":\"You have reached your specified workspace API usage limits.\"}}",
+          "statusCode" : 400
+        }
+      },
+      "name" : "status 400: the spend limit of the workspace is reached"
+    },
+    {
+      "expected" : {
+        "chunks" : [
+
+        ],
+        "failure" : {
+          "code" : "invalid_request",
+          "kind" : "api",
+          "statusCode" : null
+        }
+      },
+      "input" : {
+        "response" : {
+          "body" : "{\"type\":\"error\",\"error\":{\"type\":\"invalid_request_error\",\"message\":\"Example.\"}}",
+          "statusCode" : 400
+        }
+      },
+      "name" : "status 400: another invalid request"
+    },
+    {
+      "expected" : {
+        "chunks" : [
+
+        ],
+        "failure" : {
+          "code" : "invalid_request",
+          "kind" : "api",
+          "statusCode" : null
+        }
+      },
+      "input" : {
+        "response" : {
+          "body" : "Bad Request",
+          "statusCode" : 400
+        }
+      },
+      "name" : "status 400 that is not JSON"
+    },
+    {
+      "expected" : {
+        "chunks" : [
+
+        ],
+        "failure" : {
+          "code" : null,
+          "kind" : "quotaExceeded",
+          "statusCode" : null
+        }
+      },
+      "input" : {
+        "response" : {
+          "body" : "{\"type\":\"error\",\"error\":{\"type\":\"billing_error\",\"message\":\"Example.\"}}",
+          "statusCode" : 402
+        }
+      },
+      "name" : "status 402: billing"
+    },
+    {
+      "expected" : {
+        "chunks" : [
+
+        ],
+        "failure" : {
+          "code" : "invalid_request",
+          "kind" : "api",
+          "statusCode" : null
+        }
+      },
+      "input" : {
+        "response" : {
+          "body" : "{\"type\":\"error\",\"error\":{\"type\":\"not_found_error\",\"message\":\"Example.\"}}",
+          "statusCode" : 404
+        }
+      },
+      "name" : "status 404: the model does not exist"
+    },
+    {
+      "expected" : {
+        "chunks" : [
+
+        ],
+        "failure" : {
+          "code" : "invalid_request",
+          "kind" : "api",
+          "statusCode" : null
+        }
+      },
+      "input" : {
+        "response" : {
+          "body" : "{\"type\":\"error\",\"error\":{\"type\":\"request_too_large\",\"message\":\"Example.\"}}",
+          "statusCode" : 413
+        }
+      },
+      "name" : "status 413: the request is too large"
+    },
+    {
+      "expected" : {
+        "chunks" : [
+
+        ],
+        "failure" : {
+          "code" : null,
+          "kind" : "http",
+          "statusCode" : 429
+        }
+      },
+      "input" : {
+        "response" : {
+          "body" : "{\"type\":\"error\",\"error\":{\"type\":\"rate_limit_error\",\"message\":\"Example.\"}}",
+          "statusCode" : 429
+        }
+      },
+      "name" : "status 429: rate limited"
+    },
+    {
+      "expected" : {
+        "chunks" : [
+
+        ],
+        "failure" : {
+          "code" : null,
+          "kind" : "quotaExceeded",
+          "statusCode" : null
+        }
+      },
+      "input" : {
+        "response" : {
+          "body" : "{\"type\":\"error\",\"error\":{\"type\":\"rate_limit_error\",\"message\":\"Example.\",\"details\":{\"error_code\":\"enforced_spend_limit_reached\"}}}",
+          "statusCode" : 429
+        }
+      },
+      "name" : "status 429: the spend limit of the organization is reached"
+    },
+    {
+      "expected" : {
+        "chunks" : [
+
+        ],
+        "failure" : {
+          "code" : null,
+          "kind" : "http",
+          "statusCode" : 429
+        }
+      },
+      "input" : {
+        "response" : {
+          "body" : "Too Many Requests",
+          "statusCode" : 429
+        }
+      },
+      "name" : "status 429 that is not JSON"
+    },
+    {
+      "expected" : {
+        "chunks" : [
+
+        ],
+        "failure" : {
+          "code" : null,
+          "kind" : "http",
+          "statusCode" : 500
+        }
+      },
+      "input" : {
+        "response" : {
+          "body" : "{\"type\":\"error\",\"error\":{\"type\":\"api_error\",\"message\":\"Example.\"}}",
+          "statusCode" : 500
+        }
+      },
+      "name" : "status 500: internal error"
+    },
+    {
+      "expected" : {
+        "chunks" : [
+
+        ],
+        "failure" : {
+          "code" : null,
+          "kind" : "http",
+          "statusCode" : 503
+        }
+      },
+      "input" : {
+        "response" : {
+          "body" : "Service Unavailable",
+          "statusCode" : 503
+        }
+      },
+      "name" : "status 503 that is not JSON"
+    },
+    {
+      "expected" : {
+        "chunks" : [
+
+        ],
+        "failure" : {
+          "code" : null,
+          "kind" : "http",
+          "statusCode" : 503
+        }
+      },
+      "input" : {
+        "response" : {
+          "body" : "{\"type\":\"error\",\"error\":{\"type\":\"example_future_error\",\"message\":\"Example.\"}}",
+          "statusCode" : 503
+        }
+      },
+      "name" : "status 503 with an error type that the app does not know"
+    },
+    {
+      "expected" : {
+        "chunks" : [
+
+        ],
+        "failure" : {
+          "code" : null,
+          "kind" : "http",
+          "statusCode" : 504
+        }
+      },
+      "input" : {
+        "response" : {
+          "body" : "{\"type\":\"error\",\"error\":{\"type\":\"timeout_error\",\"message\":\"Example.\"}}",
+          "statusCode" : 504
+        }
+      },
+      "name" : "status 504: timeout"
+    },
+    {
+      "expected" : {
+        "chunks" : [
+
+        ],
+        "failure" : {
+          "code" : null,
+          "kind" : "http",
+          "statusCode" : 529
+        }
+      },
+      "input" : {
+        "response" : {
+          "body" : "{\"type\":\"error\",\"error\":{\"type\":\"overloaded_error\",\"message\":\"Example.\"}}",
+          "statusCode" : 529
+        }
+      },
+      "name" : "status 529: overloaded"
+    },
+    {
+      "expected" : {
+        "chunks" : [
+
+        ],
+        "failure" : {
+          "code" : null,
+          "kind" : "transport",
+          "statusCode" : null
+        }
+      },
+      "input" : {
+        "response" : null
+      },
+      "name" : "no connection"
+    }
+  ],
+  "formatVersion" : 1,
+  "subject" : "ai-summary-failure-cases"
+}

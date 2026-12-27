@@ -83,18 +83,20 @@ private extension AISummaryView {
     @ViewBuilder
     var content: some View {
         switch viewState.phase {
-        case .failed(let message):
+        case .failed(let message, let canRetry):
             ContentUnavailableView {
                 Label("ai.summary.label.summaryFailed", systemImage: "exclamationmark.triangle")
             } description: {
                 Text(message)
                     .foregroundStyle(LKColor.textSecondary)
             } actions: {
-                Button("common.action.button.retry") {
-                    send(SharedPresentation.aisummary.AiSummaryIntent.RetryRequested.shared)
+                if canRetry {
+                    Button("common.action.button.retry") {
+                        send(SharedPresentation.aisummary.AiSummaryIntent.RetryRequested.shared)
+                    }
+                    .buttonStyle(.borderedProminent)
+                    .accessibilityIdentifier(BLAccessibilityID.AISummary.retryButton)
                 }
-                .buttonStyle(.borderedProminent)
-                .accessibilityIdentifier(BLAccessibilityID.AISummary.retryButton)
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity)
 
@@ -152,6 +154,8 @@ private extension AISummaryView {
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(LKSpacing.spacing16)
+        .accessibilityElement(children: .contain)
+        .accessibilityIdentifier(BLAccessibilityID.AISummary.summary)
     }
 
     /// 內容生成完成後附在最末的提醒：告知此為 AI 生成內容、可能有誤
@@ -214,7 +218,17 @@ private extension AISummaryView {
     AISummaryView(
         viewState: AISummaryViewState(
             summaryText: "",
-            phase: .failed(message: "ai.summary.message.summaryFailedTry")
+            phase: .failed(message: "ai.summary.message.summaryFailedTry", canRetry: true)
+        ),
+        send: { _ in }
+    )
+}
+
+#Preview("AI 總結不再提供") {
+    AISummaryView(
+        viewState: AISummaryViewState(
+            summaryText: "",
+            phase: .failed(message: "ai.summary.message.summariesUnavailable", canRetry: false)
         ),
         send: { _ in }
     )

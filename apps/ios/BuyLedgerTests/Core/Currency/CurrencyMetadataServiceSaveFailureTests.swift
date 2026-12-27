@@ -35,7 +35,7 @@ struct CurrencyMetadataServiceSaveFailureTests {
             updatedAt: Date(timeIntervalSince1970: 1_700_000_000)
         )
         try rejectCurrencies(in: directory)
-        let responseJSON = #"{"result":"success","supported_codes":[["JPY","Japanese Yen"]]}"#
+        let responseJSON = #"{"updatedAt":1700000000,"codes":["JPY"]}"#
         let responseBody = Data(responseJSON.utf8)
         let httpClient = MockHTTPClient()
         httpClient.dataResult = .success(
@@ -44,7 +44,6 @@ struct CurrencyMetadataServiceSaveFailureTests {
         let service = CurrencyMetadataServiceTestSupport.makeService(
             environment: environment,
             httpClient: httpClient,
-            apiKey: "network-test-key",
             now: Date(timeIntervalSince1970: 1_700_000_100)
         )
         var actualError: CurrencyMetadataServiceError?

@@ -38,11 +38,11 @@ struct AppPlatform: Sendable {
     /// 偏好的儲存
     var userDefaultsStore: any UserDefaultsStoreProtocol
 
-    /// `Info.plist` 的設定，讀取內建的 API 金鑰
-    var appConfigurationStore: any AppConfigurationStoreProtocol
-
     /// 讀寫使用者設定
     var settingsService: SettingsService
+
+    /// 啟動時設定 Firebase 與 App Check
+    var firebaseSetupClient: FirebaseSetupClient
 
     /// 啟用遙測並送出資料遷移的摘要
     var telemetryService: TelemetryService
@@ -62,6 +62,9 @@ struct AppPlatform: Sendable {
     /// 跨日與校時的通知
     var significantTimeChangeService: SignificantTimeChangeService
 
+    /// 呼叫後端，取得 AI 摘要的憑證與模型選單
+    var backendClient: BackendClient
+
     /// 讀取匯率
     var exchangeRateService: ExchangeRateService
 
@@ -80,8 +83,11 @@ extension AppPlatform {
     init() {
         let now: @Sendable () -> Date = { Date() }
         let userDefaultsStore = UserDefaultsStore(suiteName: nil)
-        let appConfigurationStore = AppConfigurationStore(bundle: .main)
-        let httpClient = HTTPClient(session: URLSession(configuration: .default))
+        let backend = BackendClient(
+            httpClient: HTTPClient(session: URLSession(configuration: .default)),
+            configurationStore: AppConfigurationStore(bundle: .main),
+            tokenSource: .live(clock: ContinuousClock())
+        )
         self.init(
             now: now,
             fixedTime: nil,
@@ -91,8 +97,8 @@ extension AppPlatform {
             clock: ContinuousClock(),
             migrationFileLocations: .production,
             userDefaultsStore: userDefaultsStore,
-            appConfigurationStore: appConfigurationStore,
             settingsService: SettingsService(userDefaultsStore: userDefaultsStore),
+            firebaseSetupClient: .live,
             telemetryService: TelemetryService(),
             crashDiagnosticsClient: .live,
             biometricAuthService: BiometricAuthService(),
@@ -101,19 +107,11 @@ extension AppPlatform {
             significantTimeChangeService: SignificantTimeChangeService(
                 notificationCenter: .default
             ),
-            exchangeRateService: ExchangeRateService(
-                httpClient: httpClient,
-                configurationStore: appConfigurationStore,
-                now: now
-            ),
-            aiSummaryService: AISummaryService(urlSession: .shared),
+            backendClient: backend,
+            exchangeRateService: ExchangeRateService(backend: backend),
+            aiSummaryService: AISummaryService(),
             makeCurrencyMetadataService: { cache in
-                CurrencyMetadataService(
-                    cache: cache,
-                    httpClient: httpClient,
-                    configurationStore: appConfigurationStore,
-                    now: now
-                )
+                CurrencyMetadataService(cache: cache, backend: backend, now: now)
             }
         )
     }
@@ -158,23 +156,19 @@ extension AppPlatform {
             clock: ContinuousClock(),
             migrationFileLocations: .production,
             userDefaultsStore: PreviewUserDefaultsStore(),
-            appConfigurationStore: PreviewAppConfigurationStore(),
             settingsService: .previewValue,
+            firebaseSetupClient: .noop,
             telemetryService: .previewValue,
             crashDiagnosticsClient: .noop,
             biometricAuthService: .previewValue,
             calendarReminderService: .previewValue,
             openSettingsService: .previewValue,
             significantTimeChangeService: .previewValue,
+            backendClient: .previewValue,
             exchangeRateService: .previewValue,
             aiSummaryService: .previewValue,
             makeCurrencyMetadataService: { cache in
-                CurrencyMetadataService(
-                    cache: cache,
-                    httpClient: PreviewHTTPClient(),
-                    configurationStore: PreviewAppConfigurationStore(),
-                    now: now
-                )
+                CurrencyMetadataService(cache: cache, backend: .previewValue, now: now)
             }
         )
     }

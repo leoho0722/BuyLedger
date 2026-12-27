@@ -14,8 +14,25 @@ enum BLUITestStubs {
 
     // MARK: - Properties
 
-    /// 僅供替身通過 API key 檢查，不會送出請求
-    static let stubAPIKey = "ui-test-stub-key"
+    /// 後端替身發放的假憑證，不會送給 AI 供應商
+    static let aiCredential = "ui-test-fake-credential"
+
+    /// 後端替身回傳的模型選單
+    static let aiModels = #"""
+        {
+          "providers": [
+            {
+              "id": "anthropic",
+              "defaultModel": "claude-sonnet-5-6",
+              "models": [
+                { "id": "claude-haiku-5-5", "name": "Claude Haiku 5.5" },
+                { "id": "claude-sonnet-5-6", "name": "Claude Sonnet 5.6" },
+                { "id": "claude-opus-5-6", "name": "Claude Opus 5.6" }
+              ]
+            }
+          ]
+        }
+        """#
 
     /// 以 TWD 為基準的固定測試匯率 (非真實匯率，僅供畫面對照)
     static let twdBasedRates: [CurrencyCode: Decimal] = [

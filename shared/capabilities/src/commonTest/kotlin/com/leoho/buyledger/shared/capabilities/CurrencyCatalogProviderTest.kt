@@ -72,9 +72,9 @@ class CurrencyCatalogProviderTest {
         }
     }
 
-    /** 驗證平台丟出錯誤或自行丟出取消時回傳無法分類的服務錯誤 */
+    /** 驗證平台丟出錯誤或自行丟出取消時回傳無法分類的失敗 */
     @Test
-    fun refreshIfStaleOrFailure_平台丟出錯誤_回傳服務錯誤() = runTest {
+    fun refreshIfStaleOrFailure_平台丟出錯誤_回傳無法分類() = runTest {
         for (error in listOf(IllegalStateException("error"), CancellationException("cancelled"))) {
             // Given
             val provider = FakeCurrencyCatalogProvider { throw error }
@@ -83,7 +83,7 @@ class CurrencyCatalogProviderTest {
             val result = provider.refreshIfStaleOrFailure(maxAgeSeconds = 1)
 
             // Then
-            assertEquals(CurrencyRefreshResult.NetworkFailed(NetworkFailure.Api(code = "unknown")), result)
+            assertEquals(CurrencyRefreshResult.NetworkFailed(NetworkFailure.Unclassified), result)
         }
     }
 

@@ -26,9 +26,15 @@ public sealed interface NetworkFailure {
     /** 配額用盡 */
     public data object QuotaExceeded : NetworkFailure
 
-    /** 沒有金鑰或金鑰無效 */
+    /** 沒有憑證，或憑證無效、過期 */
     public data object InvalidKey : NetworkFailure
-}
 
-/** 平台實作丟出沒有分類的錯誤時使用的類別 */
-internal val unclassifiedNetworkFailure: NetworkFailure = NetworkFailure.Api(code = "unknown")
+    /** 憑證有效，但沒有使用這項服務的權限 */
+    public data object PermissionDenied : NetworkFailure
+
+    /** 後端無法確認請求來自沒有被改過的 App */
+    public data object AppVerificationFailed : NetworkFailure
+
+    /** 平台的實作丟出約定以外的錯誤 */
+    public data object Unclassified : NetworkFailure
+}

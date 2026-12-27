@@ -17,11 +17,13 @@ public data class ExchangeRate(val currencyCode: String, val rate: String)
  * @property timestampEpochMillis 匯率的時間 (Unix 毫秒)
  * @property baseCurrencyCode 基準幣別代碼
  * @property rates 各幣別的匯率，沒有固定順序
+ * @property source 匯率的來源名稱；服務沒有提供時為 `null`
  */
 public data class ExchangeRateTable(
     val timestampEpochMillis: Long,
     val baseCurrencyCode: String,
     val rates: List<ExchangeRate>,
+    val source: String?,
 )
 
 /** 取得匯率表的結果 */
@@ -62,6 +64,6 @@ public interface ExchangeRateProvider {
  * @throws CancellationException 呼叫端被取消時
  */
 public suspend fun ExchangeRateProvider.fetchLatestOrFailure(baseCurrencyCode: String): ExchangeRateResult =
-    callPlatform<ExchangeRateResult>(onFailure = { ExchangeRateResult.Failed(unclassifiedNetworkFailure) }) {
+    callPlatform<ExchangeRateResult>(onFailure = { ExchangeRateResult.Failed(NetworkFailure.Unclassified) }) {
         fetchLatest(baseCurrencyCode)
     }

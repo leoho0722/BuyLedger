@@ -37,12 +37,10 @@ extension PlatformBindingsAssembly {
             storeFaultReporter: SharedStoreFaultReporter(),
             network: IosNetworkBindings(
                 exchangeRates: makeExchangeRateProvider(),
-                currencyCatalog: makeCurrencyCatalogProvider()
+                currencyCatalog: makeCurrencyCatalogProvider(),
+                backendAi: makeBackendAiProvider()
             ),
-            aiSummary: IosAiSummaryBindings(
-                generator: makeAiSummaryGenerator(),
-                credentialReader: makeCredentialReader()
-            ),
+            aiSummary: IosAiSummaryBindings(generator: makeAiSummaryGenerator()),
             device: IosDeviceBindings(
                 preferences: makePreferenceStorage(),
                 biometrics: makeBiometricAuthenticator(),
@@ -70,20 +68,20 @@ extension PlatformBindingsAssembly {
         return SharedCurrencyCatalogProvider(makeService: { currencyMetadata.current() })
     }
 
+    /// 建立向後端取得 AI 憑證與模型選單的能力
+    ///
+    /// - Returns: 包住 `backendClient` 的實作
+    func makeBackendAiProvider() -> SharedBackendAiProvider {
+        let client = platform.backendClient
+        return SharedBackendAiProvider(makeClient: { client })
+    }
+
     /// 建立 AI 摘要能力
     ///
     /// - Returns: 包住 `aiSummaryService` 的實作
     func makeAiSummaryGenerator() -> SharedAiSummaryGenerator {
         let service = platform.aiSummaryService
         return SharedAiSummaryGenerator { service }
-    }
-
-    /// 建立內建金鑰能力
-    ///
-    /// - Returns: 讀取 `appConfigurationStore` 的實作
-    func makeCredentialReader() -> SharedBuiltInCredentialReader {
-        let store = platform.appConfigurationStore
-        return SharedBuiltInCredentialReader(makeStore: { store })
     }
 
     /// 建立偏好儲存能力

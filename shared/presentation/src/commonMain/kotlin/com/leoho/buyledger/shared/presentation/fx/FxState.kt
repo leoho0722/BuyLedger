@@ -25,6 +25,7 @@ public data class FxState internal constructor(val content: FxContent, internal 
  * @property isLoading 是否正在讀取匯率；重新讀取時仍顯示上一次的匯率
  * @property loadFailure 最近一次讀取匯率失敗的類別；讀取中或讀取成功後為 `null`
  * @property rateEpochMillis 目前匯率的時間 (Unix 毫秒)；還沒讀到匯率時為 `null`
+ * @property rateSource 目前匯率的來源名稱；還沒讀到匯率，或服務沒有提供時為 `null`
  * @property fromCurrencyCode 來源幣別代碼
  * @property amount 輸入的金額，單位是來源幣別
  * @property rate 1 單位來源幣別換得的新台幣；沒有這個幣別的匯率時為 `null`
@@ -37,6 +38,7 @@ public data class FxContent(
     val isLoading: Boolean,
     val loadFailure: NetworkFailure?,
     val rateEpochMillis: Long?,
+    val rateSource: String?,
     val fromCurrencyCode: String,
     val amount: String,
     val rate: String?,

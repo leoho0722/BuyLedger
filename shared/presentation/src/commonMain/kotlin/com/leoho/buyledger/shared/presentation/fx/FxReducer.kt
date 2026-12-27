@@ -64,6 +64,7 @@ internal class FxReducer(
                     loadFailure = null,
                     snapshot = intent.snapshot,
                     twdRates = intent.twdRates,
+                    rateSource = intent.source,
                 ).toState(),
             )
             is RatesLoadFailed -> Next(draft.copy(isLoading = false, loadFailure = intent.failure).toState())
@@ -97,7 +98,9 @@ internal class FxReducer(
                 loadExchangeRates<FxIntent>(
                     key = FxEffectKey.LOAD_RATES,
                     provider = exchangeRates,
-                    onLoaded = { RatesReceived(snapshot = it, twdRates = it.twdRatesByCode()) },
+                    onLoaded = { snapshot, source ->
+                        RatesReceived(snapshot = snapshot, twdRates = snapshot.twdRatesByCode(), source = source)
+                    },
                     onFailed = { RatesLoadFailed(it) },
                 ),
             ),

@@ -12,7 +12,7 @@ import kotlinx.coroutines.channels.Channel
 internal class FakeExchangeRateProvider : ExchangeRateProvider {
 
     /** 已經送出、還沒被讀取的結果 */
-    private val results = Channel<ExchangeRateResult>(Channel.UNLIMITED)
+    private val results = Channel<Result<ExchangeRateResult>>(Channel.UNLIMITED)
 
     /** 每次讀取要求的基準幣別代碼，依讀取的順序 */
     val requestedBaseCodes = mutableListOf<String>()
@@ -27,15 +27,17 @@ internal class FakeExchangeRateProvider : ExchangeRateProvider {
      * @param baseCurrencyCode 基準幣別代碼
      * @return 測試送出的下一個結果
      * @throws CancellationException 等待時被取消
+     * @throws Throwable 測試以 [failUnexpectedly] 指定的錯誤
      */
     override suspend fun fetchLatest(baseCurrencyCode: String): ExchangeRateResult {
         requestedBaseCodes += baseCurrencyCode
-        try {
-            return results.receive()
+        val result = try {
+            results.receive()
         } catch (exception: CancellationException) {
             cancelledCount += 1
             throw exception
         }
+        return result.getOrThrow()
     }
 
     /**
@@ -44,7 +46,7 @@ internal class FakeExchangeRateProvider : ExchangeRateProvider {
      * @param table 讀到的匯率表
      */
     fun succeed(table: ExchangeRateTable) {
-        publish(ExchangeRateResult.Success(table))
+        publish(Result.success(ExchangeRateResult.Success(table)))
     }
 
     /**
@@ -53,16 +55,25 @@ internal class FakeExchangeRateProvider : ExchangeRateProvider {
      * @param failure 失敗的類別
      */
     fun fail(failure: NetworkFailure) {
-        publish(ExchangeRateResult.Failed(failure))
+        publish(Result.success(ExchangeRateResult.Failed(failure)))
+    }
+
+    /**
+     * 讓一次讀取丟出約定以外的錯誤，代表平台的實作有缺陷
+     *
+     * @param error 平台丟出的錯誤
+     */
+    fun failUnexpectedly(error: Throwable) {
+        publish(Result.failure(error))
     }
 
     /**
      * 送出一個結果
      *
-     * @param result 匯率表或失敗的類別
+     * @param result 匯率表、失敗的類別或平台丟出的錯誤
      * @throws AssertionError 結果送不出去時
      */
-    private fun publish(result: ExchangeRateResult) {
+    private fun publish(result: Result<ExchangeRateResult>) {
         assertTrue(results.trySend(result).isSuccess, "結果送不出去")
     }
 }

@@ -22,7 +22,7 @@ final class SettingsPreferenceUITests: BLUITestCase {
 
         // When
         let toggledValue = try settings.toggleAISummary()
-        try settings.goBack()
+        try settings.leave(from: moreLayout(in: app))
         try settings.open()
 
         // Then

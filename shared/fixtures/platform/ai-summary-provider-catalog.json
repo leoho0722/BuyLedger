@@ -5,13 +5,7 @@
         "defaultProviderId" : "anthropic",
         "providers" : [
           {
-            "candidateModels" : [
-              "claude-haiku-5-5",
-              "claude-sonnet-5-5",
-              "claude-opus-5-5"
-            ],
-            "credentialName" : "ANTHROPIC_API_KEY",
-            "defaultModel" : "claude-haiku-5-5",
+            "defaultModel" : "claude-sonnet-5-6",
             "id" : "anthropic"
           }
         ]

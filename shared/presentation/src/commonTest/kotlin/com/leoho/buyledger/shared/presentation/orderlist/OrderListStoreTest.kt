@@ -1150,7 +1150,7 @@ class OrderListStoreTest {
     }
 
     /**
-     * 驗證 AI 摘要啟用時以目前列出的訂單組提示，送出供應商與模型
+     * 驗證 AI 摘要啟用時以目前列出的訂單組提示；沒有選過模型時送出跟隨預設
      *
      * @return 測試的結果
      */
@@ -1175,10 +1175,10 @@ class OrderListStoreTest {
             send(OrderListIntent.AiSummaryTapped)
             val provider = AiSummaryProviderOption.defaultOption
             val prompt = summaryPrompt(orders.take(1), setOf("美妝"), listCollator)
-            receive(AiSummaryPrepared(prompt, provider.id, provider.defaultModel))
+            receive(AiSummaryPrepared(prompt, provider.id, chosenModel = null))
 
             // Then
-            expectOutputs(OrderListOutput.AiSummaryRequested(prompt, provider.id, provider.defaultModel))
+            expectOutputs(OrderListOutput.AiSummaryRequested(prompt, provider.id, chosenModel = null))
         }
     }
 
@@ -1190,7 +1190,7 @@ class OrderListStoreTest {
     @Test
     fun send_選了其他模型_摘要使用該模型(): TestResult {
         val provider = AiSummaryProviderOption.defaultOption
-        val model = provider.candidateModels.first { it != provider.defaultModel }
+        val model = "claude-haiku-5-5"
         preferenceStorage.values[PreferencesCodec.AI_SUMMARY_ENABLED_KEY] = true
         preferenceStorage.values[PreferencesCodec.AI_SUMMARY_PROVIDER_KEY] = provider.id
         preferenceStorage.values[PreferencesCodec.AI_SUMMARY_MODEL_KEY] = model

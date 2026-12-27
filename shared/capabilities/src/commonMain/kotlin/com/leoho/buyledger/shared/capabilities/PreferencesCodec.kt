@@ -29,15 +29,14 @@ public object PreferencesCodec {
     /**
      * 讀出目前的偏好
      *
-     * 沒有值或認不得的內容使用 [Preferences.defaults]；沒有供應商或認不得時，已保存的模型也不採用
+     * 沒有值或認不得的內容使用 [Preferences.defaults]；沒有供應商或認不得時，已保存的模型也不採用，改為跟隨預設
      *
      * @param storage 平台的鍵值儲存
      * @return 目前的偏好
      */
     public fun read(storage: PreferenceStorage): Preferences {
         val storedProvider = storage.string(AI_SUMMARY_PROVIDER_KEY)?.let { AiSummaryProviderOption.find(it) }
-        val storedModel = storedProvider?.let { storage.string(AI_SUMMARY_MODEL_KEY) }.orEmpty()
-        val provider = storedProvider ?: AiSummaryProviderOption.defaultOption
+        val storedModel = storedProvider?.let { storage.string(AI_SUMMARY_MODEL_KEY) }
         val storedLanguage = storage.string(LANGUAGE_KEY)
 
         return Preferences(
@@ -47,8 +46,8 @@ public object PreferencesCodec {
                 .ifEmpty { Preferences.defaults.defaultCurrencyCode },
             monthlyProfitGoalTwd = readMonthlyProfitGoal(storage),
             isAiSummaryEnabled = storage.boolean(AI_SUMMARY_ENABLED_KEY),
-            aiSummaryProviderId = provider.id,
-            aiSummaryModel = storedModel.ifEmpty { provider.defaultModel },
+            aiSummaryProviderId = (storedProvider ?: AiSummaryProviderOption.defaultOption).id,
+            aiSummaryModel = storedModel?.ifEmpty { null },
             isBiometricUnlockEnabled = storage.boolean(BIOMETRIC_UNLOCK_KEY),
         )
     }
@@ -56,7 +55,7 @@ public object PreferencesCodec {
     /**
      * 保存整份偏好
      *
-     * 模型等於供應商的預設模型時保存空字串；月目標不是正規化十進位字串時不寫入，保留原本的值
+     * 月目標不是正規化十進位字串時不寫入，保留原本的值
      *
      * @param preferences 要保存的偏好
      * @param storage 平台的鍵值儲存
@@ -70,9 +69,7 @@ public object PreferencesCodec {
         }
         storage.setBoolean(AI_SUMMARY_ENABLED_KEY, preferences.isAiSummaryEnabled)
         storage.setString(AI_SUMMARY_PROVIDER_KEY, preferences.aiSummaryProviderId)
-        val defaultModel = AiSummaryProviderOption.find(preferences.aiSummaryProviderId)?.defaultModel
-        val modelToStore = if (preferences.aiSummaryModel == defaultModel) "" else preferences.aiSummaryModel
-        storage.setString(AI_SUMMARY_MODEL_KEY, modelToStore)
+        storage.setString(AI_SUMMARY_MODEL_KEY, preferences.aiSummaryModel.orEmpty())
         storage.setBoolean(BIOMETRIC_UNLOCK_KEY, preferences.isBiometricUnlockEnabled)
     }
 

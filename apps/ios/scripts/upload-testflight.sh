@@ -11,9 +11,11 @@ set -euo pipefail
 usage() {
     cat <<'EOF'
 用法：apps/ios/scripts/upload-testflight.sh [--export-only] [--renew=<tag>] [--yes]
+      apps/ios/scripts/upload-testflight.sh --check-config
   --export-only  只打包並匯出 .ipa 到本機，不上傳
   --renew=<tag>  重新上傳快過期的回退用 build；不限分支，但 HEAD 與 <tag> 只能差 build 號
   --yes          上傳前不再詢問確認
+  --check-config 只檢查本機設定能不能打包，不限分支，也不打包
   -h, --help     顯示此說明
 
 KMP 遷移期間只能在 features/kmp-3.0.0 打包，其他分支會被拒絕
@@ -93,6 +95,76 @@ require_unused_build_number() {
         || fail "build 號 ${build} 沒有大於已用過的 ${highest}，請改為 $((highest + 1))"
 }
 
+# 印出設定檔中每個設定的名稱；不是設定的行可能含有 Key，只印固定文字
+setting_names_in() {
+    sed -nE \
+        -e '/^[[:space:]]*(\/\/.*)?$/d' \
+        -e 's/^[[:space:]]*([A-Za-z_][A-Za-z0-9_]*)[[:space:]]*(\[[^]]*\][[:space:]]*)*=.*/\1/p' \
+        -e 't' \
+        -e 's/.*/不是設定的內容/p' \
+        "$1"
+}
+
+# 確認本機設定沒有供應商的 Key，而且有正式環境的主機名稱；失敗訊息只寫設定名稱，不寫值
+#
+# 設定檔只接受 BACKEND_HOST：全部設定都會連同值寫進打包的 log，換了名稱的 Key 也不可以留著
+require_packable_configuration() {
+    local config="$1" settings="$2" host="$3" debug_host="$4" names name
+    names="$(setting_names_in "$config")" || fail "無法讀取 Config.xcconfig"
+    names="$(sort -u <<<"$names" | sed -e '/^BACKEND_HOST$/d' -e '/^$/d')"
+    [[ -z "$names" ]] \
+        || fail "Config.xcconfig 只能有 BACKEND_HOST，請移除：${names//$'\n'/、}；是 Key 時先存進密碼管理工具"
+    for name in "${PROVIDER_KEY_NAMES[@]}"; do
+        ! grep -qE "^ *${name} =" <<<"$settings" \
+            || fail "Release 的建置設定還有 ${name}，App 不再使用，請移除"
+    done
+    [[ "$host" =~ ^[A-Za-z0-9-]+(\.[A-Za-z0-9-]+)+$ && "$host" != *.invalid ]] \
+        || fail "Release 的 BACKEND_HOST 沒有填正式環境的主機名稱，或格式不對"
+    [[ "$host" != "$debug_host" ]] \
+        || fail "Release 的 BACKEND_HOST 和 Debug 相同，正式的 App 不可以連到測試環境"
+}
+
+# 確認 App 的 Info.plist 沒有供應商的 Key，主機名稱和設定相同
+require_clean_info_plist() {
+    local plist="$1/Info.plist" host="$2" name
+    plutil -lint -s "$plist" || fail "讀不到 App 的 Info.plist"
+    for name in "${PROVIDER_KEY_NAMES[@]}"; do
+        ! plutil -type "$name" "$plist" >/dev/null 2>&1 \
+            || fail "App 的 Info.plist 還有 ${name}；${DISCARD_HINT}"
+    done
+    [[ "$(plutil -extract BACKEND_HOST raw -o - "$plist" 2>/dev/null)" == "$host" ]] \
+        || fail "App 的 Info.plist 的 BACKEND_HOST 和建置設定不同"
+}
+
+# 確認 App 的每個檔案都沒有 Anthropic 憑證開頭的文字
+require_no_anthropic_credential() {
+    local app="$1" prefix="$1/" files status=0
+    files="$(LC_ALL=C grep -rlaF -e "$ANTHROPIC_CREDENTIAL_PREFIX" "$app")" || status=$?
+    ((status <= 1)) || fail "無法檢查 App 內的檔案"
+    [[ -z "$files" ]] || fail "App 內有 Anthropic 憑證：${files//"$prefix"/}；${DISCARD_HINT}"
+}
+
+# 印出 BuyLedger target 在指定組態的建置設定
+build_settings() {
+    xcodebuild -project "$PROJECT" -target "$SCHEME" -configuration "$1" -showBuildSettings
+}
+
+# 從建置設定取出後端的主機名稱，沒有設定時是空的
+backend_host_in() {
+    awk -F' = ' '/^ *BACKEND_HOST = / { print $2; exit }' <<<"$1"
+}
+
+# 確認打包的 log 沒有供應商的 Key；xcodebuild 會把全部建置設定連同值寫進 log
+require_clean_archive_log() {
+    local log="$1" text status
+    for text in "${PROVIDER_KEY_NAMES[@]}" "$ANTHROPIC_CREDENTIAL_PREFIX"; do
+        status=0
+        grep -qF -e "$text" "$log" || status=$?
+        ((status != 0)) || fail "打包的 log 還有 ${text}；${DISCARD_HINT}"
+        ((status == 1)) || fail "無法檢查打包的 log"
+    done
+}
+
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 IOS_DIR="$(dirname "$SCRIPT_DIR")"
 REPO_ROOT="$(git -C "$IOS_DIR" rev-parse --show-toplevel)"
@@ -112,7 +184,14 @@ readonly BUILD_INPUTS=(
     "shared"
 )
 
+# 以前隨 App 打包的 Key，設定、產物與 log 都不可以再出現
+readonly PROVIDER_KEY_NAMES=("EXCHANGE_RATE_API_KEY" "ANTHROPIC_API_KEY")
+# Anthropic 的 Key 與短效憑證都以這段文字開頭
+readonly ANTHROPIC_CREDENTIAL_PREFIX="sk-ant-"
+readonly DISCARD_HINT="這次的 archive 與 log 含有 Key，修正後一併刪除"
+
 destination="upload"
+check_config_only=false
 assume_yes=false
 renewed_tag=""
 for arg in "$@"; do
@@ -120,6 +199,7 @@ for arg in "$@"; do
         --export-only) destination="export" ;;
         --renew=?*) renewed_tag="${arg#*=}" ;;
         --yes) assume_yes=true ;;
+        --check-config) check_config_only=true ;;
         -h | --help)
             usage
             exit 0
@@ -130,22 +210,34 @@ done
 
 # 1. 前置檢查
 
-dirty="$(uncommitted_build_inputs)"
-if [[ -n "$dirty" ]]; then
-    printf '%s\n' "$dirty" >&2
-    fail "App 原始碼、專案檔、embed-kotlin-shared.sh 或 shared/ 有未提交的變更，請先 commit 或 stash"
-fi
+if [[ "$check_config_only" != true ]]; then
+    dirty="$(uncommitted_build_inputs)"
+    if [[ -n "$dirty" ]]; then
+        printf '%s\n' "$dirty" >&2
+        fail "App 原始碼、專案檔、embed-kotlin-shared.sh 或 shared/ 有未提交的變更，請先 commit 或 stash"
+    fi
 
-if [[ -n "$renewed_tag" ]]; then
-    require_renewal_of "$renewed_tag"
-else
-    require_release_branch
+    if [[ -n "$renewed_tag" ]]; then
+        require_renewal_of "$renewed_tag"
+    else
+        require_release_branch
+    fi
 fi
 
 for file in Config.xcconfig GoogleService-Info.plist; do
     [[ -f "$IOS_DIR/BuyLedger/Resources/$file" ]] \
         || fail "缺少 BuyLedger/Resources/${file}，範本見同目錄的 example 檔"
 done
+
+settings="$(build_settings Release)" || fail "讀取 build settings 失敗"
+debug_settings="$(build_settings Debug)" || fail "讀取 Debug 的 build settings 失敗"
+backend_host="$(backend_host_in "$settings")"
+require_packable_configuration "$IOS_DIR/BuyLedger/Resources/Config.xcconfig" \
+    "$settings" "$backend_host" "$(backend_host_in "$debug_settings")"
+if [[ "$check_config_only" == true ]]; then
+    echo "✅ 本機設定可以打包"
+    exit 0
+fi
 
 auth_args=()
 if [[ -n "${ASC_KEY_PATH:-}${ASC_KEY_ID:-}${ASC_ISSUER_ID:-}" ]]; then
@@ -162,9 +254,6 @@ else
     auth_label="Xcode 已登入的帳號"
 fi
 
-settings="$(
-    xcodebuild -project "$PROJECT" -target "$SCHEME" -configuration Release -showBuildSettings
-)" || fail "讀取 build settings 失敗"
 version="$(awk -F' = ' '/^ *MARKETING_VERSION = / { print $2; exit }' <<<"$settings")"
 build="$(awk -F' = ' '/^ *CURRENT_PROJECT_VERSION = / { print $2; exit }' <<<"$settings")"
 [[ -n "$version" && -n "$build" ]] || fail "讀不到 MARKETING_VERSION 或 CURRENT_PROJECT_VERSION"
@@ -204,7 +293,15 @@ run_logged "$WORK_DIR/archive.log" archive \
     ${auth_args[@]+"${auth_args[@]}"}
 echo "✅ 封存完成：${ARCHIVE_PATH}"
 
-# 3. 匯出或上傳
+# 3. 匯出前檢查
+
+readonly ARCHIVED_APP="$ARCHIVE_PATH/Products/Applications/BuyLedger.app"
+require_clean_info_plist "$ARCHIVED_APP" "$backend_host"
+require_no_anthropic_credential "$ARCHIVED_APP"
+require_clean_archive_log "$WORK_DIR/archive.log"
+echo "✅ App 與打包的 log 都沒有供應商的 Key"
+
+# 4. 匯出或上傳
 
 # 關閉 manageAppVersionAndBuildNumber，避免上傳時 build 號被改成與提交內容不同
 cat >"$WORK_DIR/ExportOptions.plist" <<EOF
@@ -243,7 +340,7 @@ else
     echo "✅ 已匯出：${WORK_DIR}/export"
 fi
 
-# 4. 打包後檢查
+# 5. 打包後檢查
 
 # 打包後這些路徑不應變動；.xcstrings 被改寫代表 catalog 抽取狀態與程式碼不一致
 dirty="$(uncommitted_build_inputs)"

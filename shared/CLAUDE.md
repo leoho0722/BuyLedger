@@ -98,15 +98,15 @@
 
 ## 平台能力 (`:capabilities`)
 
-- **介面只留原始能力，會影響保存的值或顯示結果的規則放在共用程式碼**：偏好的鍵名、預設值與格式在 `PreferencesCodec`，AI 摘要的時間上限、截斷與金鑰選擇在 `AiSummaryReducer` 與 `AiCredentialResolver`。
-  - 平台實作一定得帶規則時 (下面的匯率與幣別清單)，規則寫在這一節，並錄成 `fixtures/platform/` 的案例表，每個平台的實作都要通過同一份。
+- **介面只留原始能力，會影響保存的值或顯示結果的規則放在共用程式碼**：偏好的鍵名、預設值與格式在 `PreferencesCodec`，AI 摘要的時間上限、截斷與憑證選擇在 `AiSummaryReducer` 與 `AiCredentialResolver`，後端憑證的保留、期限與換新在 `IssuedAiCredentialSource`，模型選單的保存與更新在 `AiModelMenuRepository`，實際使用的模型由 `AiModelSelection` 決定。
+  - 平台實作一定得帶規則時 (下面的後端請求、AI 憑證與模型選單、AI 摘要的失敗分類、匯率與幣別清單)，規則寫在這一節，並錄成 `fixtures/platform/` 的案例表，每個平台的實作都要通過同一份。
 
     | 介面 | 形狀 | 平台負責 |
     | --- | --- | --- |
     | `ExchangeRateProvider` | `suspend` | 請求、解析與錯誤分類 |
     | `CurrencyCatalogProvider` | `suspend` | 請求、快取、過期判斷與錯誤分類 |
-    | `AiSummaryGenerator` | `suspend` 加 `emit` | 串流與錯誤分類，不設時間上限 |
-    | `BuiltInCredentialReader` | 同步 | 讀取隨 App 打包的金鑰 |
+    | `AiSummaryGenerator` | `suspend` 加 `emit` | 憑證依種類放進對應的標頭、串流與錯誤分類，不設時間上限 |
+    | `BackendAiService` | `suspend` | 向後端取得一次憑證或模型選單、每次產生新的金鑰對並解開內容；保存、到期與換新由共用程式碼決定 |
     | `PreferenceStorage` | 同步，變更通知用 `suspend` 加 `emit` | 依鍵讀寫原始值 |
     | `BiometricAuthenticator` | 同步查詢，驗證用 `suspend` | 系統驗證畫面 |
     | `CalendarReminderScheduler` | 同步查詢權限，其餘 `suspend` | 要求權限、建立與移除事件 |
@@ -119,21 +119,41 @@
   - `DataAvailable` 之前不建立其他 Store：帳本可能還在匯入或搬移。
   - 處置帶著使用者做選擇時的 `explanation`，原因已經改變時不執行：否則針對舊原因選的處置 (例如移開資料庫) 會用在新的狀態。
 - **有沒有舊版資料以 `LegacyDataState` 交給畫面**，沒有舊版資料的平台回報 `ABSENT`：畫面不依平台名稱決定要不要提供資料遷移的入口。
-- **Store 呼叫會等待的能力時用 `…OrFailure`、`…OrEmpty` 或轉成串流的擴充函式**，不直接呼叫介面的成員：平台丟出的錯誤要先轉成失敗結果。
+- **Store 呼叫會等待的能力時用 `…OrFailure`、`…OrEmpty` 或轉成串流的擴充函式**，不直接呼叫介面的成員：平台丟出的錯誤要先轉成失敗結果。匯率與幣別清單轉成 `NetworkFailure.Unclassified`，不借用 `Api` 的代碼，否則畫面會把不存在的代碼顯示給使用者。
 - **平台能力只經 `IosPlatformBindings` 交給共用模組**，新的能力加進它的分組。寫回 SwiftData 不在其中，由 `SharedEnvironment` 掛上。
 - **能力介面不用 `Store` 後綴**，它留給 `:presentation` 的畫面；例外是 `:data` 的 `PhotoStore` 與平台保存金鑰的 `SecureCredentialStore`。
 - **金鑰以 `SecretText` 傳遞，不放進狀態、意圖、例外訊息與紀錄**。
+- **後端發放的 AI 憑證只經 `IssuedAiCredentialSource` 取得，整個 App 共用一份**：各自建立時，同時開始的兩個摘要會各取一次憑證。
+  - 憑證只放在記憶體，不寫進檔案、Keychain 或偏好設定。
+  - 供應商回報驗證失敗時才呼叫 `replace`，每個摘要一次；回報沒有權限時不呼叫，換新也不會成功。
+  - 換到的憑證又被拒絕時呼叫 `discard`，不再換新：留著它，下一次摘要會先用一次已知無效的憑證。
+  - `scope` 傳入壽命和 App 相同的範圍：用畫面的範圍時，關閉一個視窗會讓另一個視窗的摘要失敗。
+- **AI 摘要的模型只經 `AiModelSelection` 決定**：`Preferences.aiSummaryModel` 是使用者的選擇，`null` 代表跟隨預設，不是實際使用的模型。
+  - 選擇模型時保存 `AiModelSelection.choice(…)` 的結果：直接保存預設模型的代碼，之後後端換了預設也不會跟著換。
+  - 選單沒有保存的模型時改用預設，不改寫保存的值：後端重新開放時選擇就會恢復。
+  - 整個 App 共用一份 `AiModelMenuRepository`，`scope` 傳入壽命和 App 相同的範圍：畫面關閉或等待逾時之後才收到的選單仍會保存。
+- **後端請求 (`backend-client-cases.json`)**：
+  - 每個請求附上 App Check token；AI 憑證用 limited-use token，其他路由用一般的 token。
+  - 只有回應 401 時換新 token 再送一次，其他結果都不重試；第二次仍是 401 時是 `AppVerificationFailed`。
+  - 拿不到 token 時不送請求：連不上 App Check 或逾時是 `Transport`，其他原因是 `AppVerificationFailed`。
+  - 先看狀態碼再讀內容：API Gateway 自己回的錯誤沒有後端的格式。
+- **AI 憑證與模型選單 (`backend-ai-service-cases.json`)**：
+  - 憑證只有狀態碼 400 而且錯誤代碼是 `unsupported_provider` 時是 `NotOffered`；401 依上面的規則，其他非 2xx 都是 `Http`，讀不懂或解不開是 `Decoding`。
+  - 模型選單由平台交出回應中的全部供應商，包含這個版本不支援的：共用程式碼照樣保存，讀取時以 `AiModelMenu.provider(id)` 找，App 更新後不必重新取得就能使用。
+- **AI 摘要的失敗分類 (`ai-summary-failure-cases.json`)**：
+  - 憑證無效是 `InvalidKey`，沒有權限是 `PermissionDenied`，不可合併：共用程式碼只在前者換新憑證，後端暫停發放時供應商回報的是後者，換新也不會成功。
+  - 串流途中的錯誤事件和錯誤回應用相同的分類，之前收到的片段照樣交出；例外是認不得的錯誤類型：錯誤回應依狀態碼分類，串流途中沒有狀態碼，是 `Decoding`。
+  - 案例的輸入是供應商的回應原文。升級 LKAIKit 後失敗代表它的分類改變，先確認畫面與換新憑證的行為再重錄。
 - **匯率 (`exchange-rate-cases.json`)**：
-  - 匯率取回應文字的十進位寫法，全程不經過浮點數；數字以字串寫成時算讀不懂。
-  - 結果的基準幣別是請求的那一個，不看回應的 `base_code`；沒有時間時用現在的時間；沒有匯率表時是空的表，不算失敗。
+  - 匯率在回應中是字串，整段文字符合 [`backend-contract/README.md`](backend-contract/README.md) 的寫法才轉成數值，全程不經過浮點數；其他寫法與 JSON 數字都算讀不懂。寫法只在契約定義，平台不另訂。
+  - 回應的基準幣別和請求的不同，或缺少 `base`、`updatedAt`、`rates` 時算讀不懂：用現在的時間代替會讓舊匯率看起來剛更新。
+  - 來源是選填，沒有時交出 `null`，不補上供應商名稱：後端可能已經換了供應商。
 - **幣別清單 (`currency-catalog-cases.json`)**：
   - 有效時間由呼叫端傳入，剛好到期算過期；快取的時間比現在晚時算沒有過期。
   - 只有拿到非空的清單才替換快取並更新時間：空清單、請求失敗與寫入失敗都保留原本的內容。讀不到快取時不送請求。
-  - 沒有代碼的項目略過；讀取快取時依名稱規則排序，不論有沒有過期。
-- **兩個服務的錯誤分類相同**：
-  - 沒有金鑰、`invalid-key` 與 `inactive-account` 是 `InvalidKey`，沒有金鑰時不送請求；金鑰含控制字元時也不送請求，是 `Transport`。
-  - `quota-reached` 是 `QuotaExceeded`；其他 `error-type` 原樣放進 `Api`，沒有寫時是 `unknown`；`result` 不是 `success` 也不是 `error` 時是 `unexpected-result-<值>`。
-  - 狀態碼不是 2xx 是 `Http`，內容讀不懂是 `Decoding`，連線失敗是 `Transport`。
+  - 缺少 `codes` 算讀不懂，不當成空清單；讀取快取時依名稱規則排序，不論有沒有過期。
+- **匯率與幣別清單的失敗只有四種**：連線失敗是 `Transport`、無法完成 App 驗證是 `AppVerificationFailed`、狀態碼不是 2xx 是 `Http`、內容讀不懂是 `Decoding`。後端的錯誤代碼不交給畫面。
+- **案例表由平台交給共用模組的實作執行** (iOS 是 `SharedExchangeRateProvider`、`SharedCurrencyCatalogProvider`、`SharedBackendAiProvider` 與 `SharedAiSummaryGenerator`)，不是它們底下的 Service：轉成共用失敗類別的那一段寫錯時，案例表才會失敗。
 
 ## 對 Swift 公開的介面
 

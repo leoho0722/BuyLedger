@@ -359,9 +359,10 @@ aws cloudformation describe-stacks --region ap-northeast-1 \
 
 #### 停用舊的 Key 之前
 
-iOS App 目前也內建 ExchangeRate-API 的 Key，可能和後端用的是同一把。停用之後，已安裝的 App 會立刻失去匯率與幣別清單。
+先確認還有沒有 App 直接使用這把 Key：
 
-要停用的 Key 也在 App 內時，依 [`apps/ios/README.md`](../ios/README.md) 的「撤換金鑰」同時換掉 App 內的，使用中的裝置都裝了新的 build，才停用舊的。只有疑似外洩時不等這一步。
+- **改用後端的 App 不含 Key**，後端換成新的之後不受影響。
+- **3.0.0 (427) 與更早的 iOS App 內建同一把 Key**，停用之後立刻失去匯率與幣別清單。這些版本還要用來回退時先不要停用，做法見 [`apps/ios/README.md`](../ios/README.md) 的「內建 Key 的舊版 App」。只有疑似外洩時不等這一步。
 
 #### 撤換 ExchangeRate-API Key (尚未演練)
 
@@ -379,7 +380,7 @@ iOS App 目前也內建 ExchangeRate-API 的 Key，可能和後端用的是同�
 
 #### ExchangeRate-API Key 疑似外洩 (尚未演練)
 
-先停用舊的 Key，再依上面的步驟換新，不必等新的通過驗證。期間後端沿用已存的匯率。App 內建同一把 Key 時，已安裝的 App 要換成新的 build 才會恢復。
+先停用舊的 Key，再依上面的步驟換新，不必等新的通過驗證。期間後端沿用已存的匯率，改用後端的 App 不受影響。內建同一把 Key 的舊版 App 從那時起沒有匯率，要以新的 Key 重新打包才會恢復。
 
 #### AI 摘要的 token 疑似外洩
 

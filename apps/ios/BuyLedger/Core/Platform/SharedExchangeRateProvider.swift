@@ -80,7 +80,8 @@ private extension SharedExchangeRateProvider {
                     currencyCode: currency.rawValue,
                     rate: CanonicalDecimal(rate).text
                 )
-            }
+            },
+            source: snapshot.source
         )
     }
 }

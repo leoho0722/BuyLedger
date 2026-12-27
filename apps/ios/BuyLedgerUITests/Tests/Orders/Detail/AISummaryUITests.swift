@@ -32,16 +32,24 @@ final class AISummaryUITests: BLUITestCase {
         XCTAssertTrue(app.alertDismissed(), "點「關閉」後未開啟提示 alert 未收回")
     }
 
-    /// 驗證開啟 AI 時點總結入口會呈現總結 sheet，關閉後可返回原畫面
+    // spectra-scenario: ui-test-launch-harness / Opening the AI summary in a UI test
+    /// 驗證開啟 AI 時點總結入口會顯示替身的摘要，關閉後可返回原畫面
     ///
-    /// - Throws: 必要的 UI 操作或總結未就緒時丟出 UITestError.stopped
-    func testAiSummaryTapped_AI已開啟_推出總結且可關閉() throws {
+    /// - Throws: 必要的 UI 操作失敗、總結未就緒或沒有出現摘要文字時丟出 UITestError.stopped
+    func testAiSummaryTapped_AI已開啟_顯示摘要且可關閉() throws {
         // Given
+        // 摘要替身的第二段文字
+        let expectedText = "本批訂單以 3C 配件為主，重點如下："
         let app = try launch(LaunchOptions(seed: .fullOrders, shouldUseAISummary: true))
         let orders = try OrdersScreen(app: app).open()
 
         // When
         let summary = try orders.openAISummary()
+        try requireCondition(
+            summary.summaryText(expectedText).waitForExistence(timeout: 10),
+            in: app,
+            "總結 sheet 沒有顯示替身的摘要"
+        )
         try summary.tapClose()
 
         // Then

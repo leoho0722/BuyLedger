@@ -10,70 +10,48 @@ import Testing
 
 @testable import BuyLedger
 
-/// `CurrencyMetadataService` 的單元測試，涵蓋 API 錯誤分類與快取行為，使用真的共用資料庫
+/// `CurrencyMetadataService` 的單元測試，涵蓋契約樣本的解碼與請求的對象，使用真的共用資料庫；錯誤分類由案例表涵蓋
 struct CurrencyMetadataServiceTests {
 
-    /// 驗證金鑰含控制字元時，請求在送出前就被拒絕，底層錯誤為 `com.leoho.BuyLedger.networking` 網域的 URL 組合失敗，且不發出請求
+    // spectra-scenario: backend-client-access / Observing the network traffic
+    /// 驗證只送出一個請求，對象是後端，不是匯率供應商
     ///
-    /// - Throws: 建立共用資料庫失敗，或沒有取得預期的 API 傳輸錯誤時丟出錯誤
+    /// - Throws: 建立共用資料庫、讀取契約的樣本或刷新失敗時丟出錯誤
     @Test
-    func refreshIfStale_金鑰含控制字元_送出前拒絕且不洩漏憑證() async throws {
+    func refreshIfStale_沒有快取_只向後端送出一個請求() async throws {
         try await SharedLedgerTestSupport.withLedger { environment in
             // Given
-            let httpClient = MockHTTPClient()
+            let httpClient = try makeHTTPClient(sample: "currencies.json")
             let service = CurrencyMetadataServiceTestSupport.makeService(
                 environment: environment,
                 httpClient: httpClient,
-                apiKey: "network-test-fake-key\u{0000}",
                 now: TestEnvironment.fixedNow
             )
-            var actualError: CurrencyMetadataServiceError?
 
             // When
-            do throws(CurrencyMetadataServiceError) {
-                _ = try await service.refreshIfStale(0)
-            } catch {
-                actualError = error
-            }
+            _ = try await service.refreshIfStale(0)
 
             // Then
-            let error = try #require(actualError)
-            let underlying: (any Error & Sendable)?
-            switch error {
-            case .api(.transport(let actualUnderlying)):
-                underlying = actualUnderlying
-
-            case .api(.http), .api(.decoding), .api(.apiError), .api(.quotaExceeded),
-                    .api(.invalidKey), .persistence:
-                underlying = nil
-            }
-            let diagnosticError = try #require(underlying) as NSError
-            #expect(diagnosticError.domain == "com.leoho.BuyLedger.networking")
-            #expect(diagnosticError.code == 1)
-            #expect(diagnosticError.localizedDescription == "URL 組合失敗。")
-            #expect(httpClient.dataCallCount == 0)
-            #expect(httpClient.dataReceivedArguments.isEmpty)
+            #expect(
+                httpClient.dataReceivedArguments.map { $0.url?.absoluteString }
+                    == ["https://backend.example.invalid/v1/currencies"]
+            )
         }
     }
 
-    /// 驗證成功取得支援幣別時，金鑰只放在 Authorization header，請求網址不含金鑰
+    // spectra-scenario: backend-client-access / The backend adds fields and a provider
+    // spectra-scenario: backend-client-access / The published contract changes
+    /// 驗證契約的樣本和多了不認得欄位的未來版讀出相同的清單，更新時間是 App 取得清單的時間
     ///
-    /// - Throws: 連線、回應或服務端驗證失敗時丟出 API 錯誤；快取讀取、寫入或清單為空時丟出持久化錯誤；回應資料或請求不符時丟出測試斷言錯誤
-    @Test
-    func refreshIfStale_成功請求_金鑰只放授權標頭() async throws {
+    /// - Parameter sample: 樣本的檔名
+    /// - Throws: 建立共用資料庫、讀取契約的樣本或刷新失敗時丟出錯誤
+    @Test(arguments: ["currencies.json", "future/currencies.json"])
+    func refreshIfStale_契約樣本與未來版_存下相同的清單(sample: String) async throws {
         try await SharedLedgerTestSupport.withLedger { environment in
             // Given
-            let key = "unit-test-live-key-codes"
-            let responseJSON = #"{"result":"success","supported_codes":[["USD","US Dollar"]]}"#
-            let responseBody = Data(responseJSON.utf8)
-            let httpClient = MockHTTPClient()
-            httpClient.dataResult = .success(
-                try CurrencyMetadataServiceTestSupport.makeHTTPResponse(body: responseBody)
-            )
             let service = CurrencyMetadataServiceTestSupport.makeService(
                 environment: environment,
-                httpClient: httpClient,
-                apiKey: key,
+                httpClient: try makeHTTPClient(sample: sample),
                 now: TestEnvironment.fixedNow
             )
 
@@ -81,100 +59,32 @@ struct CurrencyMetadataServiceTests {
             let isRefreshed = try await service.refreshIfStale(0)
 
             // Then
-            let codes = try await service.fetchCodes()
+            let content = try await SharedCurrencyCache(environment: environment).fetch()
             #expect(isRefreshed)
-            #expect(codes == [.usd])
-            let request = try #require(httpClient.dataReceivedArguments.first)
-            let requestURLString = try #require(request.url?.absoluteString)
-            #expect(requestURLString == "https://v6.exchangerate-api.com/v6/codes")
-            #expect(!requestURLString.contains(key))
-            #expect(request.value(forHTTPHeaderField: "Authorization") == "Bearer \(key)")
+            #expect(try await service.fetchCodes() == [
+                CurrencyCode(rawValue: "AED"), .jpy, .twd, .usd,
+            ])
+            #expect(content.updatedAt == TestEnvironment.fixedNow)
         }
     }
+}
 
-    /// 驗證 API 回報配額用盡時歸類為 `.quotaExceeded`，且只送出一次請求
+// MARK: - Private Method
+
+private extension CurrencyMetadataServiceTests {
+
+    /// 建立以契約樣本作答的 HTTP client
     ///
-    /// - Throws: 建立共用資料庫失敗、`refreshIfStale` 沒有丟出錯誤，或 fixture 建立失敗時丟出錯誤
-    @Test
-    func refreshIfStale_配額耗盡回應_歸類為配額錯誤() async throws {
-        try await SharedLedgerTestSupport.withLedger { environment in
-            // Given
-            let responseBody = Data(#"{"result":"error","error-type":"quota-reached"}"#.utf8)
-            let httpClient = MockHTTPClient()
-            httpClient.dataResult = .success(
-                try CurrencyMetadataServiceTestSupport.makeHTTPResponse(body: responseBody)
+    /// - Parameter sample: 樣本的檔名
+    /// - Returns: 已設定回應的 HTTP client
+    /// - Throws: 讀不到樣本或無法建立回應時丟出錯誤
+    func makeHTTPClient(sample: String) throws -> MockHTTPClient {
+        let httpClient = MockHTTPClient()
+        httpClient.dataResult = .success(
+            try CurrencyMetadataServiceTestSupport.makeHTTPResponse(
+                body: BackendClientTestSupport.contractSample(sample)
             )
-            let service = CurrencyMetadataServiceTestSupport.makeService(
-                environment: environment,
-                httpClient: httpClient,
-                apiKey: "network-test-key",
-                now: TestEnvironment.fixedNow
-            )
-            var actualError: CurrencyMetadataServiceError?
-
-            // When
-            do throws(CurrencyMetadataServiceError) {
-                _ = try await service.refreshIfStale(0)
-            } catch {
-                actualError = error
-            }
-
-            // Then
-            let error = try #require(actualError)
-            let isQuotaExceeded: Bool
-            switch error {
-            case .api(.quotaExceeded):
-                isQuotaExceeded = true
-
-            case .api(.transport), .api(.http), .api(.decoding), .api(.apiError), .api(.invalidKey),
-                    .persistence:
-                isQuotaExceeded = false
-            }
-            #expect(isQuotaExceeded)
-            #expect(httpClient.dataCallCount == 1)
-        }
-    }
-
-    /// 驗證無法辨識的回應結果值歸類為 `.apiError`，錯誤碼保留原始結果字串，且只送出一次請求
-    ///
-    /// - Throws: 建立共用資料庫失敗、`refreshIfStale` 沒有丟出錯誤，或 fixture 建立失敗時丟出錯誤
-    @Test
-    func refreshIfStale_未知結果_分類為服務錯誤() async throws {
-        try await SharedLedgerTestSupport.withLedger { environment in
-            // Given
-            let responseBody = Data(#"{"result":"partial"}"#.utf8)
-            let httpClient = MockHTTPClient()
-            httpClient.dataResult = .success(
-                try CurrencyMetadataServiceTestSupport.makeHTTPResponse(body: responseBody)
-            )
-            let service = CurrencyMetadataServiceTestSupport.makeService(
-                environment: environment,
-                httpClient: httpClient,
-                apiKey: "network-test-key",
-                now: TestEnvironment.fixedNow
-            )
-            var actualError: CurrencyMetadataServiceError?
-
-            // When
-            do throws(CurrencyMetadataServiceError) {
-                _ = try await service.refreshIfStale(0)
-            } catch {
-                actualError = error
-            }
-
-            // Then
-            let error = try #require(actualError)
-            let actualCode: String?
-            switch error {
-            case .api(.apiError(let code)):
-                actualCode = code
-
-            case .api(.transport), .api(.http), .api(.decoding), .api(.quotaExceeded),
-                    .api(.invalidKey), .persistence:
-                actualCode = nil
-            }
-            #expect(actualCode == "unexpected-result-partial")
-            #expect(httpClient.dataCallCount == 1)
-        }
+        )
+        return httpClient
     }
 }

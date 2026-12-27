@@ -20,6 +20,9 @@ internal data object Started : AiSummaryIntent
  */
 internal data class SummaryTextReceived(val text: String) : AiSummaryIntent
 
+/** 換了憑證重新產生，清除上一次請求收到的文字 */
+internal data object SummaryRestarted : AiSummaryIntent
+
 /**
  * 摘要結束，而且收到空白以外的內容
  *

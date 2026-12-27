@@ -9,7 +9,7 @@ import Foundation
 import LKAIKit
 import OSLog
 
-/// AI 摘要的串流入口；`init(urlSession:)` 建立正式實作
+/// AI 摘要的串流入口；`init()` 建立正式 App 使用的實作
 struct AISummaryService: Sendable {
 
     // MARK: - Properties
@@ -20,10 +20,10 @@ struct AISummaryService: Sendable {
     ///   - prompt: 已組好的商品明細總結指令
     ///   - provider: 產生摘要的 AI 供應商
     ///   - model: 供應商的模型名稱
-    ///   - apiKey: 供應商的 API 金鑰
+    ///   - credential: 送給供應商的憑證
     /// - Returns: 文字片段的串流，依序接起來就是完整摘要
-    /// - Note: 迭代摘要串流時，金鑰無效或沒有權限會丟出 `.invalidKey`；傳輸失敗會丟出
-    ///   `.transport(underlying:)`；其他錯誤依 LKAIKit 的錯誤種類轉成 `APIError`；
+    /// - Note: 迭代摘要串流時，憑證無效會丟出 `.invalidKey`；憑證有效但沒有權限會丟出
+    ///   `.permissionDenied`；傳輸失敗會丟出 `.transport(underlying:)`；其他錯誤依 LKAIKit 的錯誤種類轉成 `APIError`；
     ///   呼叫被取消時正常結束，不丟出錯誤
     /// - Note: Service 內建立的 `Task` 只為把 LKAIKit 串流接到回傳的 `AsyncThrowingStream`，
     ///   生命週期只由 `onTermination` 取消，不另外保存
@@ -34,21 +34,29 @@ struct AISummaryService: Sendable {
 
 extension AISummaryService {
 
-    /// 建立正式實作，經 LKAIKit 呼叫供應商串流摘要
-    ///
-    /// - Parameter urlSession: 送出請求的 `URLSession`
-    init(urlSession: URLSession) {
-        self.init(
-            streamSummary: { prompt, provider, model, apiKey in
-                // 新增供應商時在這裡加對應的 case；Haiku 5.5 沒有伺服器端的拒答備援，
-                // 拒答備援維持預設的 `.disabled`
-                let client: any LKAIChatClientProtocol
-                switch provider {
-                case .anthropic:
-                    client = LKAnthropicClient(apiKey: apiKey, urlSession: urlSession)
-                }
+    /// 建立正式 App 使用的實作，連線設定是 `sessionConfiguration`
+    init() {
+        self.init(sessionConfiguration: Self.sessionConfiguration)
+    }
 
-                // maxOutputTokens 是 Anthropic 必填；Haiku 5.5 的 thinking 計入此上限，
+    /// 建立正式實作，經 LKAIKit 呼叫供應商串流摘要；不跟隨轉址
+    ///
+    /// - Parameter sessionConfiguration: 送出請求的連線設定
+    init(sessionConfiguration: URLSessionConfiguration) {
+        let urlSession = URLSession(
+            configuration: sessionConfiguration,
+            delegate: RedirectRefusingDelegate(),
+            delegateQueue: nil
+        )
+        self.init(
+            streamSummary: { prompt, provider, model, credential in
+                let client = Self.makeClient(
+                    for: provider,
+                    credential: credential,
+                    urlSession: urlSession
+                )
+
+                // maxOutputTokens 是 Anthropic 必填；選單中每個模型的 thinking 都計入此上限，
                 // 實際長度由 30 秒整體上限決定
                 let request = LKAIChatRequest(
                     model: model,
@@ -79,11 +87,23 @@ extension AISummaryService {
         _ prompt: String,
         _ provider: AISummaryProvider,
         _ model: String,
-        _ apiKey: String
+        _ credential: AISummaryCredential
     ) -> AsyncThrowingStream<String, any Error>
 }
 
 // MARK: - Computed Properties
+
+extension AISummaryService {
+
+    /// 正式 App 的連線設定：不使用快取，摘要內容與 cookie 都不寫入磁碟
+    ///
+    /// - Note: 為什麼是 `static`：`init()` 建立 `URLSession` 時還沒有實例可用
+    static var sessionConfiguration: URLSessionConfiguration {
+        let configuration = URLSessionConfiguration.ephemeral
+        configuration.urlCache = nil
+        return configuration
+    }
+}
 
 #if DEBUG
 
@@ -120,6 +140,33 @@ extension AISummaryService {
 // MARK: - Private Method
 
 private extension AISummaryService {
+
+    /// 建立供應商的用戶端，憑證依種類放進不同的請求標頭
+    ///
+    /// - Parameters:
+    ///   - provider: 產生摘要的 AI 供應商
+    ///   - credential: 送給供應商的憑證
+    ///   - urlSession: 送出請求的 `URLSession`
+    /// - Returns: 供應商的用戶端
+    /// - Note: 為什麼是 `static`：呼叫點在 `init(sessionConfiguration:)` 建立的 closure 內，沒有實例可用
+    static func makeClient(
+        for provider: AISummaryProvider,
+        credential: AISummaryCredential,
+        urlSession: URLSession
+    ) -> any LKAIChatClientProtocol {
+        // 新增供應商時在這裡加對應的 case
+        // 拒答備援維持預設的 `.disabled`：備援會改用選單以外、使用者沒有選擇的模型
+        switch provider {
+        case .anthropic:
+            switch credential {
+            case .accessToken(let token):
+                return LKAnthropicClient(accessToken: token, urlSession: urlSession)
+
+            case .apiKey(let key):
+                return LKAnthropicClient(apiKey: key, urlSession: urlSession)
+            }
+        }
+    }
 
     /// 把 LKAIKit 的串流事件轉成摘要文字片段，依序交給 `continuation` 並在結束或失敗時收尾
     ///
@@ -168,7 +215,7 @@ private extension AISummaryService {
     /// 記錄串流失敗的種類，不記錄供應商的說明、提示內容或模型回覆
     ///
     /// - Parameter error: LKAIKit 丟出的錯誤
-    /// - Note: 為什麼是 `static`：呼叫點在 `init(urlSession:)` 建立的 closure 內，沒有實例可用
+    /// - Note: 為什麼是 `static`：呼叫點在 `init(sessionConfiguration:)` 建立的 closure 內，沒有實例可用
     /// - Note: `.transport` 只記 `URLError` 的代碼，`URLError` 的描述含完整請求網址
     /// - Note: `.invalidRequest`、`.refused` 與 `.invalidResponse` 帶的文字可能引用使用者內容或網址，
     ///   只記種類名稱
@@ -219,8 +266,11 @@ private extension AISummaryService {
     /// - Returns: 對應的 `APIError`；呼叫被取消時為 `nil`，由呼叫端視為正常結束
     static func apiError(from error: LKAIError) -> APIError? {
         switch error {
-        case .invalidAPIKey, .permissionDenied:
+        case .invalidAPIKey:
             .invalidKey
+
+        case .permissionDenied:
+            .permissionDenied
 
         case .quotaExceeded:
             .quotaExceeded

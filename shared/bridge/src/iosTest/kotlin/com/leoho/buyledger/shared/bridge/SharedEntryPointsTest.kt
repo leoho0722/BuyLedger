@@ -1,5 +1,6 @@
 package com.leoho.buyledger.shared.bridge
 
+import com.leoho.buyledger.shared.capabilities.BackendAiService
 import com.leoho.buyledger.shared.coremodel.LedgerOrder
 import com.leoho.buyledger.shared.coremodel.LocalizedStandardNameCollator
 import com.leoho.buyledger.shared.coremodel.NameCollator
@@ -114,7 +115,10 @@ class SharedEntryPointsTest {
     fun close_資料庫已開啟_關閉連線() = runTest {
         // Given
         val directory = NSTemporaryDirectory() + NSUUID().UUIDString
-        val configuration = SharedConfiguration(directory, "$directory/photos", clockEpochMillis = null)
+        val configuration = makeConfiguration().copy(
+            databaseDirectory = directory,
+            photosDirectory = "$directory/photos",
+        )
         val platformModule = iosPlatformModule(WriteBackPolicy.NOT_USED, makeBindings())
         val koin = makeIsolatedKoin(configuration, listOf(platformModule))
         val handle = koin.get<DatabaseHandle>()
@@ -136,7 +140,10 @@ class SharedEntryPointsTest {
     fun close_帳本查詢有訂閱者_讀取停止() = runTest {
         // Given
         val directory = NSTemporaryDirectory() + NSUUID().UUIDString
-        val configuration = SharedConfiguration(directory, "$directory/photos", clockEpochMillis = null)
+        val configuration = makeConfiguration().copy(
+            databaseDirectory = directory,
+            photosDirectory = "$directory/photos",
+        )
         val koin = makeIsolatedKoin(configuration, listOf(iosPlatformModule(WriteBackPolicy.NOT_USED, makeBindings())))
         val handle = koin.get<DatabaseHandle>()
         assertEquals(CreateDatabaseResult.Created, handle.create(koin.get<LedgerStorageLocation>()))
@@ -177,6 +184,20 @@ class SharedEntryPointsTest {
         assertSame(environment.ledgerReset(), environment.ledgerReset())
         assertSame(environment.ledgerWriter(), environment.ledgerWriter())
         assertNotSame(sessions.first(), sessions.last())
+    }
+
+    /** 驗證後端的 AI 能力是 App 傳入的實作 */
+    @Test
+    fun iosPlatformModule_後端AI能力_取得App傳入的實作() {
+        // Given
+        val capabilities = TestCapabilities()
+        val platformModule = iosPlatformModule(WriteBackPolicy.NOT_USED, makeBindings(capabilities = capabilities))
+
+        // When
+        val koin = makeIsolatedKoin(makeConfiguration(), listOf(platformModule))
+
+        // Then
+        assertSame<Any>(capabilities, koin.get<BackendAiService>())
     }
 
     // spectra-scenario: kmp-shared-module / Two environments with their own reporter

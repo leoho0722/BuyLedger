@@ -123,7 +123,7 @@ internal class OrderListReducer(
         is AiSummaryPrepared -> Next(
             state,
             outputs = listOf(
-                OrderListOutput.AiSummaryRequested(intent.prompt, intent.providerId, intent.model),
+                OrderListOutput.AiSummaryRequested(intent.prompt, intent.providerId, intent.chosenModel),
             ),
         )
         AiSummaryUnavailable -> Next(state.copy(isAiSummaryDisabledAlertShown = true))

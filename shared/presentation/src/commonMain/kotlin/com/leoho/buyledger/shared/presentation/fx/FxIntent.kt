@@ -48,8 +48,13 @@ internal data class CurrencyCodesReceived(val codes: List<String>) : FxIntent
  *
  * @property snapshot 換算金額用的匯率
  * @property twdRates 各幣別代碼 1 單位換得的新台幣
+ * @property source 匯率的來源名稱；服務沒有提供時為 `null`
  */
-internal data class RatesReceived(val snapshot: FxRateSnapshot, val twdRates: Map<String, String>) : FxIntent
+internal data class RatesReceived(
+    val snapshot: FxRateSnapshot,
+    val twdRates: Map<String, String>,
+    val source: String?,
+) : FxIntent
 
 /**
  * 讀取匯率失敗

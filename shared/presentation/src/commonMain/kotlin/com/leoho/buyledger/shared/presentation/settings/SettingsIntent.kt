@@ -1,5 +1,6 @@
 package com.leoho.buyledger.shared.presentation.settings
 
+import com.leoho.buyledger.shared.capabilities.AiModelMenu
 import com.leoho.buyledger.shared.capabilities.AuthenticationResult
 import com.leoho.buyledger.shared.capabilities.Preferences
 import com.leoho.buyledger.shared.capabilities.PreferredLanguage
@@ -7,7 +8,7 @@ import com.leoho.buyledger.shared.capabilities.PreferredLanguage
 /** 設定頁處理的意圖；副作用回報用的意圖是 `internal`，Swift 看不到也送不出 */
 public sealed interface SettingsIntent {
 
-    /** 畫面出現，每次出現都送；重新讀取快取的幣別清單 */
+    /** 畫面出現，每次出現都送；重新讀取快取的幣別清單，AI 模型選單過期或從未收到時向後端取得 */
     public data object ScreenAppeared : SettingsIntent
 
     /**
@@ -30,6 +31,9 @@ public sealed interface SettingsIntent {
      * @property model 模型名稱
      */
     public data class AiSummaryModelSelected(val model: String) : SettingsIntent
+
+    /** 使用者要求重新取得 AI 模型選單 */
+    public data object AiModelMenuRetryTapped : SettingsIntent
 
     /**
      * 使用者選擇新訂單的預設幣別
@@ -68,6 +72,13 @@ internal data object Started : SettingsIntent
  * @property codes 快取的幣別代碼；沒有快取或讀取失敗時是空清單
  */
 internal data class CurrencyCodesLoaded(val codes: List<String>) : SettingsIntent
+
+/**
+ * 取得 AI 模型選單的工作結束
+ *
+ * @property menu 可以使用的選單，更新失敗時是上次收到的；從未收到時為 `null`
+ */
+internal data class AiModelMenuLoaded(val menu: AiModelMenu?) : SettingsIntent
 
 /** 裝置目前不能進行本機驗證，沒有要求驗證 */
 internal data object AuthenticationUnavailable : SettingsIntent

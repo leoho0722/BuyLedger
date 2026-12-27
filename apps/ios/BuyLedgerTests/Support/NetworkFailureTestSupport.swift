@@ -28,6 +28,8 @@ enum NetworkFailureTestSupport {
         Case(error: .apiError(code: "unsupported-code"), label: "api(unsupported-code)"),
         Case(error: .quotaExceeded, label: "quotaExceeded"),
         Case(error: .invalidKey, label: "invalidKey"),
+        Case(error: .permissionDenied, label: "permissionDenied"),
+        Case(error: .appVerificationFailed(underlying: nil), label: "appVerificationFailed"),
     ]
 }
 
@@ -73,6 +75,15 @@ extension NetworkFailureTestSupport {
 
         case .invalidKey:
             return "invalidKey"
+
+        case .permissionDenied:
+            return "permissionDenied"
+
+        case .appVerificationFailed:
+            return "appVerificationFailed"
+
+        case .unclassified:
+            return "unclassified"
         }
     }
 }

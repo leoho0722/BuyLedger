@@ -24,4 +24,12 @@ extension TestPaths {
         }
         return directory.deletingLastPathComponent()
     }
+
+    /// 後端回應的固定樣本，App 與後端共用 (`shared/backend-contract`)
+    static var backendContract: URL {
+        iosRoot
+            .deletingLastPathComponent()
+            .deletingLastPathComponent()
+            .appending(path: "shared/backend-contract", directoryHint: .isDirectory)
+    }
 }

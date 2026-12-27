@@ -65,7 +65,7 @@ public suspend fun CurrencyCatalogProvider.cachedCodesOrEmpty(): List<String> =
  */
 public suspend fun CurrencyCatalogProvider.refreshIfStaleOrFailure(maxAgeSeconds: Long): CurrencyRefreshResult =
     callPlatform<CurrencyRefreshResult>(
-        onFailure = { CurrencyRefreshResult.NetworkFailed(unclassifiedNetworkFailure) },
+        onFailure = { CurrencyRefreshResult.NetworkFailed(NetworkFailure.Unclassified) },
     ) {
         refreshIfStale(maxAgeSeconds)
     }

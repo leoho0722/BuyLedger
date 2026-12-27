@@ -35,10 +35,9 @@ extension AppPlatform {
             clock: production.clock,
             migrationFileLocations: configuration.migrationFileLocations,
             userDefaultsStore: production.userDefaultsStore,
-            // 只有 AI 摘要的金鑰由共用模組經設定來源讀取，匯率與幣別的服務都已另外替換
-            appConfigurationStore: BLUITestAISummaryConfigurationStore(),
             settingsService: production.settingsService,
-            // UI 測試模式沒有初始化 Firebase，不可呼叫正式的遙測
+            // UI 測試模式不初始化 Firebase，不可呼叫正式的遙測
+            firebaseSetupClient: .noop,
             telemetryService: .previewValue,
             crashDiagnosticsClient: .noop,
             biometricAuthService: Self.makeBiometricAuthService(
@@ -49,6 +48,7 @@ extension AppPlatform {
             ),
             openSettingsService: OpenSettingsService(open: { }),
             significantTimeChangeService: production.significantTimeChangeService,
+            backendClient: BackendClient(configuration: configuration),
             exchangeRateService: Self.makeExchangeRateService(configuration),
             aiSummaryService: Self.makeAISummaryService(),
             makeCurrencyMetadataService: { cache in
@@ -134,14 +134,21 @@ private extension AppPlatform {
             fetchLatest: { base throws(APIError) in
                 // 固定表以 TWD 為基準，改用其他基準時整表除以該幣別的 TWD 匯率
                 guard let baseRate = BLUITestStubs.twdBasedRates[base], baseRate > 0 else {
-                    throw .apiError(code: "unsupported-base-\(base.rawValue)")
+                    throw .decoding(
+                        underlying: NSError(
+                            domain: "com.leoho.BuyLedger.ui-test",
+                            code: 4,
+                            userInfo: [NSLocalizedDescriptionKey: "UI 測試的匯率表沒有這個基準幣別。"]
+                        )
+                    )
                 }
                 return FxRateSnapshot(
                     date: configuration.referenceDate,
                     base: base,
                     rates: BLUITestStubs.twdBasedRates.mapValues {
                         $0 / baseRate
-                    }
+                    },
+                    source: "Example Rates"
                 )
             }
         )
@@ -149,16 +156,17 @@ private extension AppPlatform {
 
     /// 建立回傳固定文字的 AI 摘要 Service
     ///
-    /// - Returns: 固定段落一次送完即結束的 AI 摘要 Service
+    /// - Returns: 固定段落一次送完即結束的 AI 摘要 Service；最後一段是請求使用的模型，讓測試確認選擇有生效
     static func makeAISummaryService() -> AISummaryService {
         AISummaryService(
-            streamSummary: { _, _, _, _ in
+            streamSummary: { _, _, model, _ in
                 AsyncThrowingStream<String, any Error> { continuation in
                     for chunk in [
                         "## 商品明細總結\n\n",
                         "本批訂單以 3C 配件為主，重點如下：\n\n",
                         "- **熱門品項**：藍牙耳機 x3、保溫瓶 x2\n",
-                        "- **金額區間**：單價集中在 NT$300–1,200\n",
+                        "- **金額區間**：單價集中在 NT$300–1,200\n\n",
+                        "使用的模型：\(model)\n",
                     ] {
                         continuation.yield(chunk)
                     }
@@ -194,8 +202,7 @@ private extension AppPlatform {
         }
         return CurrencyMetadataService(
             cache: cache,
-            httpClient: BLUITestCurrencyMetadataHTTPClient(),
-            configurationStore: BLUITestCurrencyMetadataConfigurationStore(),
+            backend: BackendClient(configuration: configuration),
             now: { configuration.referenceDate }
         )
     }

@@ -129,9 +129,9 @@ struct SnapshotToolsTests {
         assertSnapshot(of: view, as: .image)
     }
 
-    /// 驗證匯率工具已有匯率資料時顯示已連線狀態，畫面符合基準圖
+    /// 驗證匯率工具已有匯率資料時顯示匯率的來源與時間，畫面符合基準圖
     @Test
-    func fxView_已載入匯率快照_顯示連線狀態() {
+    func fxView_已載入匯率快照_顯示來源與時間() {
         // Given
         let viewState = makeLoadedRates()
 
@@ -142,6 +142,31 @@ struct SnapshotToolsTests {
 
         // Then
         assertSnapshot(of: view, as: .image)
+    }
+
+    // spectra-scenario: backend-client-access / The response names no provider
+    /// 驗證後端沒有提供來源時只顯示匯率的時間，沒有任何供應商名稱，畫面符合基準圖
+    ///
+    /// - Parameter colorScheme: 淺色或深色外觀
+    @Test(arguments: [ColorScheme.light, .dark])
+    func fxView_沒有來源名稱_只顯示時間(colorScheme: ColorScheme) {
+        // Given
+        let viewState = makeLoadedRates(source: nil)
+
+        // When
+        let view = fxView(viewState)
+            .environment(\.locale, AppLanguage.traditionalChinese.locale)
+            .environment(\.colorScheme, colorScheme)
+            .frame(width: 393, height: 852)
+
+        // Then
+        assertSnapshot(
+            of: view,
+            as: .image(
+                traits: UITraitCollection(userInterfaceStyle: colorScheme == .dark ? .dark : .light)
+            ),
+            named: colorScheme == .dark ? "dark" : "light"
+        )
     }
 
     /// 驗證匯率工具載入失敗時顯示錯誤橫幅與重試鍵，畫面符合基準圖
@@ -157,6 +182,7 @@ struct SnapshotToolsTests {
             isLoading: false,
             loadFailureMessage: "fx.rates.message.networkErrorOccurred",
             rateDate: nil,
+            rateSource: nil,
             listedRates: ["KRW", "JPY", "USD", "CNY"].map {
                 FxRateRow(currencyCode: $0, rate: nil)
             },
@@ -208,14 +234,19 @@ struct SnapshotToolsTests {
     /// 驗證深色外觀與最大字級時，換算卡片、快速金額與匯率列表的文字都看得到，畫面符合基準圖
     ///
     /// - Note: 最大字級的內容改為上下排列，加高畫面露出完整內容
-    /// - Note: 最大字級的換算結果比卡片寬，看得出縮小後仍是完整的一行
+    /// - Note: 最大字級的換算結果比卡片寬，看得出縮小後仍是完整的一行；來源名稱較長，看得出換行後的內容
     ///
     /// - Parameter variant: 要驗證的外觀與字級
     @Test("匯率工具的深色外觀與最大字級", arguments: AppearanceVariant.allCases)
     func fxView_不同外觀與字級_文字都看得到(variant: AppearanceVariant) {
         // Given
         let viewState = variant == .largestText
-            ? makeLoadedRates(amount: 12_345_678, currencyCode: "USD", rate: .literal("32.45"))
+            ? makeLoadedRates(
+                amount: 12_345_678,
+                currencyCode: "USD",
+                rate: .literal("32.45"),
+                source: "Example Exchange Rates International"
+            )
             : makeLoadedRates()
 
         // When
@@ -300,11 +331,13 @@ private extension SnapshotToolsTests {
     ///   - amount: 要換算的金額，預設換算為 3,420 元
     ///   - currencyCode: 來源幣別，預設是韓圓
     ///   - rate: 來源幣別對新台幣的匯率，預設每韓圓 0.0228 元
+    ///   - source: 匯率供應商的顯示名稱，`nil` 代表後端沒有提供
     /// - Returns: 顯示換算結果的匯率工具內容
     func makeLoadedRates(
         amount: Decimal = 150_000,
         currencyCode: String = "KRW",
-        rate: Decimal = .literal("0.0228")
+        rate: Decimal = .literal("0.0228"),
+        source: String? = "Example Rates"
     ) -> FxViewState {
         FxViewState(
             amount: amount,
@@ -315,6 +348,7 @@ private extension SnapshotToolsTests {
             isLoading: false,
             loadFailureMessage: nil,
             rateDate: Date(timeIntervalSince1970: 0),
+            rateSource: source,
             listedRates: [
                 FxRateRow(currencyCode: "KRW", rate: .literal("0.0228")),
                 FxRateRow(currencyCode: "JPY", rate: Decimal.literal("0.2105")),
