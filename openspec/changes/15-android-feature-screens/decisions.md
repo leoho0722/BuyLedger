@@ -1354,6 +1354,16 @@ iOS 的 330 個 UI 測試逐一對照 Android 的測試，結果寫在 `ui-test-
 - iOS 的客戶頁改用共用狀態的 `topCustomers`，不自己取前幾名。
 - `LedgerLifecycleApi` 的說明補上 Android App 的啟動準備。
 
+修正由沒有寫這些修正的審查者複查 (`high`，只看差異)：沒有必修，2 項文字建議都已採用。
+
+驗證 (程式與 build 號都是要合併的內容)：
+
+- **共用模組**：`check`、`checkKDoc`、`checkParityFixtures`、`checkModuleLayers` 與 `:data:compileAndroidDeviceTest` 通過，沒有失敗的測試；Swift 介面摘要沒有差異。
+- **iOS 單元測試與 snapshot**：2,347 項通過、1 項失敗、1 項略過。失敗的是已決定不處理的 issue #19 (`insightsTrendCard_393點寬最大輔助字級_走勢軸標不重疊`)。
+- **UI 測試**：只跑受影響的類別，iPhone 17 有 73 項、iPad Air 11 有 10 項，全部通過。涵蓋開團的詳情與編輯、總覽與分析的朗讀、主檔管理、訂單的新增、編輯與合併、照片檢視、導覽與語言、收鍵盤，以及 iPad 的訂單清單。
+- **第一次執行有 2 項失敗，原因是模擬器**：`LookupManagementInputFocusUITests` 等不到鍵盤，同一時間 Safari 的網址列也沒有鍵盤，Device Hub 的「Simulate Hardware Keyboard」是勾選的。從選單取消之後重跑，連同 `OrderEditKeyboardDismissUITests` 共 6 項都通過，測試與程式都沒有修改。
+- **換回演練**：430 的候選版本、429、428 與 2.7.0 之間換回再升級，10 步全部通過，見 `13` 的 `decisions.md`「出 430 之前的換回演練」。
+
 ## 第二個 PR 的審查與驗證 (2026-12-28)
 
 對象是 `kmp/phase-5-android` (Android App)，疊在 `kmp/phase-5-shared` 上。

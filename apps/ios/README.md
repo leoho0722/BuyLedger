@@ -800,6 +800,6 @@ mobilebuildmcp simulator-management boot
 模擬器處於硬體鍵盤狀態時軟體鍵盤不出現：數字欄的 `Keyboard` 只剩全寬、高約 64 的工具列，同樣會被判成浮動面板；文字欄與搜尋欄的 `Keyboard` 高度為 0。UI 測試的失敗訊息為「數字鍵盤未呈現，無法收起」、「數字鍵盤或 Popover 未能收起 (呈現方式：浮動數字面板)」或「點欄位左側後，未取得鍵盤焦點或鍵盤與數字 Popover 框線未穩定」。這屬於環境狀態，不用改測試 helper 或 App，依下列順序處理：
 
 1. 先在該台模擬器的 Safari 聚焦網址列：同樣沒有軟體鍵盤就確定是環境狀態。
-2. 先以 CLI 切換，不必先手動操作 Device Hub：`mobilebuildmcp simulator-management toggle-connect-hardware-keyboard --simulator-id <模擬器識別碼>`。這個指令需要輔助使用權限，回報成功也不一定生效。
+2. 先以 CLI 切換，不必先手動操作 Device Hub：`mobilebuildmcp simulator-management toggle-connect-hardware-keyboard --simulator-id <模擬器識別碼>`。這個指令需要輔助使用權限，而且只送出快捷鍵，回報成功也不一定生效：Device Hub 的選單仍有勾就是沒有生效。
 3. 沒有生效再到 Device Hub 的 Device 選單處理：Simulate Hardware Keyboard 有勾就取消，沒勾也先勾上再取消 (顯示未勾不代表已生效)；仍沒有鍵盤再切換軟體鍵盤 (`toggle-software-keyboard`)。
 4. 重開模擬器不會清除這個狀態；以 Safari 出現軟體鍵盤，且重跑 `OrderEditKeyboardDismissUITests` 通過判定已恢復。
