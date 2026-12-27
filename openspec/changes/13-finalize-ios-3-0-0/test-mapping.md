@@ -1,6 +1,6 @@
 # 被刪測試的對照
 
-以 change 12 完成時的測試為基準，逐一對照這個 change 刪除或改名的 746 個測試。使用者 2026-12-27 回覆之後改寫的測試另列在「使用者回覆之後改寫的測試」，不計入統計。「處理」一欄的意思：
+以 change 12 完成時的測試為基準，逐一對照這個 change 刪除或改名的 748 個測試。使用者 2026-12-27 回覆之後改寫的測試另列在「使用者回覆之後改寫的測試」，不計入統計。「處理」一欄的意思：
 
 - 接手：其他測試驗證同一個行為，寫出測試名稱。
 - 改名：同一個測試換了名稱或檔案，期望值有改變時寫在後面。
@@ -25,10 +25,10 @@
 | 開團 | 28 | 3 | 2 | 33 |
 | 主檔 | 143 | 1 | 13 | 157 |
 | 訂單 | 48 | 11 | 11 | 70 |
-| 設定、狀態頁與其他 | 9 | 13 | 14 | 36 |
+| 設定、狀態頁與其他 | 10 | 14 | 14 | 38 |
 | 守門、對照檔與快照 | 1 | 7 | 3 | 11 |
 | 共用模組 | 30 | 30 | 33 | 93 |
-| 合計 | 318 | 148 | 280 | 746 |
+| 合計 | 319 | 149 | 280 | 748 |
 
 ## 舊元件的樣式
 
@@ -1097,6 +1097,13 @@
 | `init_共用模組的偏好_欄位逐一對映`、`init_共用模組的預設偏好_和預設快照相同` | 行為不再存在 | 設定不再轉成 Swift 的快照交給父層。保存與讀出的內容由 Kotlin `PreferencesCodecTest.read_偏好案例表_讀寫結果和現行設定服務相同`、`read_沒有任何值_回傳預設偏好` 驗證 |
 | `init_月度目標格式錯誤_使用預設目標並只記欄位名稱` | 接手 | Kotlin `PreferencesCodecTest.read_月目標無法寫成十進位字串_使用預設值` |
 | `init_供應商讀不懂_供應商與模型都使用預設值` | 接手 | Kotlin `PreferencesCodecTest.read_偏好案例表_讀寫結果和現行設定服務相同` |
+| `init_沒有選過模型_使用內建的預設模型` | 接手 | `SettingsServiceTests.load_已存供應商與模型的各種組合_依規則還原供應商與模型` 的 `neverWritten`，與 Kotlin `AiModelSelectionTest.modelInUse_保存的內容與選單的每種組合_使用對應的模型` |
+
+### `SettingsViewStateTests`
+
+| 被刪的測試 | 處理 | 接手的測試或理由 |
+| --- | --- | --- |
+| `isPresentingModal_各種說明_只有沒有時為否` | 改名 | `isPresentingModal_各種呈現_只有沒有時為否`，多了自填金鑰的 sheet |
 
 ### `SettingsStoreFactoryTests`
 
@@ -1339,6 +1346,7 @@
 
 | 被刪的測試 | 處理 | 接手的測試或理由 |
 | --- | --- | --- |
+| `OrderEditViewStateTests.problem_三種原因_各有自己的說明` | 改名 | `problem_四種原因_各有自己的說明`，多了選項沒有新增的說明 |
 | `OrderEditOptionDraftTests` 的 `submissionIntents_名稱主檔_寫入並選起`、`submissionIntents_無卡付款方式_選起並連到訂單來源`、`submissionIntents_匯款付款方式_寫入分類` | 接手 | `OrderEditAddOptionTests` 的 `addOption_名稱主檔_寫入並選起後回到表單`、`addOption_無卡付款方式_選起並連到訂單來源`、`addOption_匯款付款方式_寫入分類`。輸入內容改由共用 Store 保存，畫面不再有草稿型別 |
 | `OrderEditOptionDraftTests.submissionIntents_寫入失敗_說明原因並可以放棄` | 接手 | `OrderEditAddOptionTests` 的 `addOption_寫入失敗_保留輸入並說明原因`、`addOption_失敗後再送_寫入並選起` |
 | `OrderEditRouteTests.routeAfterSubmission_每一種主檔_只有付款方式留在清單` | 行為改變 | 四種主檔成功後都回到表單：`OrderEditAddOptionTests.addOption_名稱主檔_寫入並選起後回到表單` 與 `addOption_無卡付款方式_選起並連到訂單來源` |

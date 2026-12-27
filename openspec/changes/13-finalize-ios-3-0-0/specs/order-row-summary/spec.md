@@ -2,7 +2,7 @@
 
 ### Requirement: Row shows item details below the customer
 
-The order list row SHALL display the order's item summary below the customer name and the date when one is shown, listing each item name on its own line. An order without items SHALL show a text in the interface language that says so in place of the item names.
+The order list row SHALL display the order's item summary below the customer name and the date when one is shown, listing each item name on its own line. An order without items SHALL show a substitute item name in the interface language in place of the item names, and the substitute SHALL be the same on both platforms.
 
 #### Scenario: Item summary rendering
 
