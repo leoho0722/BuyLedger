@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+
+    <!-- 讀取 App 的字串資源要先看得到它 -->
+    <queries>
+        <package android:name="com.leoho.buyledger.optimized" />
+    </queries>
+</manifest>

@@ -274,9 +274,9 @@
 
 ### CI 加不簽章的 release 建置
 
-- `.github/workflows/ci.yml` 新增 `android` job (ubuntu)：先以 `checkBuildVersions` 比對 wrapper 與 JDK 的版本，再執行 `cd apps/android && ./gradlew :app:testDebugUnitTest :app:compileDebugAndroidTestKotlin :app:lintDebug :app:checkReleaseModules :app:assembleDebug :app:assembleRelease :app:bundleRelease`；release 不簽章 (Gradle 設定在沒有簽章屬性時產生未簽章的產物)，讓縮減過的變體在 CI 就建得出來，不等到發佈才第一次建置。上傳 Google Play 的是 AAB，所以 APK 與 AAB 都建置。
+- `.github/workflows/ci.yml` 新增 `android` job (ubuntu)：先以 `checkBuildVersions` 比對 wrapper 與 JDK 的版本，再執行 `cd apps/android && ./gradlew :app:testDebugUnitTest :app:compileDebugAndroidTestKotlin :app:lintDebug :app:checkReleaseModules :app:assembleDebug :app:assembleRelease :app:checkPlayBundle`；release 不簽章 (Gradle 設定在沒有簽章屬性時產生未簽章的產物)，讓縮減過的變體在 CI 就建得出來，不等到發佈才第一次建置。上傳 Google Play 的是 AAB，所以 APK 與 AAB 都建置，`checkPlayBundle` 會先建出 AAB 再檢查內容。
   - `:app:checkReleaseModules` 檢查 release 的依賴圖，含有只給 Debug 與測試使用的共用模組 (`:debug-support`、`:interop-probe`) 時失敗並指出模組；它也接進 `preReleaseBuild`，在本機建置 release 時同樣會擋下。
-- 執行條件比照現有的測試 job：在 `changes` job 加一個輸出 `report android apps/android shared .github "$backend_only"`，`android` job 以 `needs: changes` 與 `if: needs.changes.outputs.android == 'true'` 決定要不要跑。
+- 執行條件比照現有的測試 job：在 `changes` job 加一個輸出 `report android apps/android shared .github "$backend_only"` (`15` 再加上 iOS 的字串目錄)，`android` job 以 `needs: changes` 與 `if: needs.changes.outputs.android == 'true'` 決定要不要跑。
   - `apps/android/`、`shared/` 或 `.github/` 有 Markdown 以外的檔案變動時執行，後端的部署流程 `backend-deploy.yml` 不算 (`02-backend-deployment` 的規則)；手動觸發或找不到基準提交時一律執行；其餘情況整個 job 略過 (skipped)。
   - 設 `timeout-minutes`，不需 repo secrets；`ci.yml` 開頭說明各 job 執行條件的註解一起更新。
 - 需要模擬器的測試 (instrumented、Compose UI、備份流程) 在 CI 只編譯、不執行，由主對話在本機執行並記錄 (與 iOS 的模擬器回歸只在手動觸發一致)。`:data` 的裝置測試由 `shared-tests` job 以 `:data:compileAndroidDeviceTest` 編譯。

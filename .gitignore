@@ -105,6 +105,10 @@ apps/ios/BuyLedger/Resources/GoogleService-Info.plist
 .kotlin/
 local.properties
 
+# Android 的簽章金鑰
+*.jks
+*.keystore
+
 # 後端的建置產物
 apps/backend/bin/
 apps/backend/dist/

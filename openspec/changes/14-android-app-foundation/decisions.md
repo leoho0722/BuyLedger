@@ -29,8 +29,8 @@
 | 呈現項目的 Store 由誰持有 | sheet 與對話框也是返回堆疊的 entry，由 `OverlaySceneStrategy` 顯示；每個分頁各自裝飾自己的 entry | 放在返回堆疊之外：關閉時機與輸出沒有依據 | Store 的持有方式與 Navigation 3 | `StoreLifecycleTest`、`StoreViewModelTest`、`TabNavigationTest` |
 | 需要 Activity 的能力 | `ActivityBridge` 保存等待中的請求，旋轉後接到新的 Activity，Activity 結束時回報取消 | 綁定直接持有 Activity：旋轉後會用到已經結束的 Activity | 需要 Activity 的能力經 `ActivityBridge` | `ActivityBridgeTest`、`ActivityResultRequestTest` |
 | 資料層的情境程式 | 放在 `:data` 的 Android device test，直接執行 commonTest | 抽成測試支援模組：要公開只給測試用的型別 | 建置版本的單一來源與 Android 上的資料層驗證 | `:data:connectedAndroidDeviceTest` |
-| CI 也建 AAB | `android` job 另跑 `:app:checkPlayBundle`，它會先建出 AAB 再檢查內容 | 只建 APK：上傳的產物要等發佈當天才第一次建置 | CI 加不簽章的 release 建置 | PR 的 CI；增加的時間在第一個 PR 記錄 |
-| 文字輸入欄位 | 欄位自己保存文字、游標與組字，每次改變立刻送出完整的文字；只有別處改變或 Store 調整過的文字才取代它 | 送出意圖後立刻讀回 Store 的文字：取得焦點時不能決定游標的位置，較晚送達的舊狀態會蓋掉組字。`TextFieldState` 加 `snapshotFlow`：晚一次派送，立刻離開可能掉字 | Store 的持有方式與 Navigation 3 | `FieldInputStateTest`、`BLTextFieldTest`、`BLSearchFieldTest`、`TextInputTest`、`OrderEditInputTest`；裝置的注音輸入法還要在模擬器上確認 |
+| CI 也建 AAB | `android` job 另跑 `:app:checkPlayBundle`，它會先建出 AAB 再檢查內容 | 只建 APK：上傳的產物要等發佈當天才第一次建置 | CI 加不簽章的 release 建置 | PR 的 CI：整個 `android` job 13 分 18 秒，時限 30 分鐘 |
+| 文字輸入欄位 | 欄位自己保存文字、游標與組字，每次改變立刻送出完整的文字；只有別處改變或 Store 調整過的文字才取代它 | 送出意圖後立刻讀回 Store 的文字：取得焦點時不能決定游標的位置，較晚送達的舊狀態會蓋掉組字。`TextFieldState` 加 `snapshotFlow`：晚一次派送，立刻離開可能掉字 | Store 的持有方式與 Navigation 3 | `FieldInputStateTest`、`BLTextFieldTest`、`BLSearchFieldTest`、`TextInputTest`、`OrderEditInputTest`；以 Gboard 的注音鍵盤逐鍵輸入、選字與刪除都正常 (`15` 的 `decisions.md`「自動測試與建置」的手動檢查) |
 | 幣別主檔的更新時機 | `AppSessionStore` 在主內容可以使用之後要求一次 | 兩個平台各寫一份：時機會不同 | 幣別清單由 `AppSessionStore` 要求更新 | `AppSessionLaunchTest` |
 | `:debug-support` 支援 Android | 模組加上 Android target，只給 Debug 與測試使用 | Android 另寫種子：兩個平台的測試資料會不同 | CI 加不簽章的 release 建置 | `checkModuleLayers`、`:app:checkReleaseModules` |
 
@@ -88,7 +88,7 @@
 | 備份期間開啟 App (6 次備份、48 次開啟) | 6 次都是 `Success` | 沒有閃退 |
 
 - **官方的 `test_d2d.sh` 不能代表換機**：它靠重新安裝時的自動還原，系統這時套用雲端備份的排除規則 (AOSP `FullRestoreEngine` 只在還原的資料組是直傳、而且由還原工作指定時才套用直傳規則)，照片只剩下第一張。改以 `bmgr restore` 指定資料組，design、tasks 與 README 已改。決策來源：主對話依 AOSP 原始碼與實測代選。
-- **毀損時直傳得到空的新裝置**：符合 design 的「不交出任何檔案」。替代做法是照樣傳送毀損的檔案，讓使用者在新裝置處理；沒有採用，因為舊裝置上的檔案仍在，而且 App 會在舊裝置顯示資料庫不能使用的畫面。這一項要在合併前向使用者說明 (4.2)。
+- **毀損時直傳得到空的新裝置**：符合 design 的「不交出任何檔案」。替代做法是照樣傳送毀損的檔案，讓使用者在新裝置處理；沒有採用，因為舊裝置上的檔案仍在，而且 App 會在舊裝置顯示資料庫不能使用的畫面。這一項已在 2026-12-27 告知使用者 (4.2)。
 - Android 12 的映像沒有登入帳號，Google 的傳輸不列出直傳的資料組，所以改用本機傳輸 (`is_device_transfer=true`)，再以 `bmgr restore` 指定資料組。
 - 還沒做：登入 Google 帳號後以 Google Play 服務的傳輸做一次中止 (要使用者登入)。
 
@@ -107,7 +107,7 @@
 | `countMissingPhotos` | 移除 | 只給還原後的提示使用 | 保留：沒有使用處 | 主對話代選 |
 
 - 下面各表的 B3、B4、B7、B8、N5、N6、X1-1、X2-2、X2-7 與 X2-8 因此不再適用；X1-8、Y1 至 Y5 仍然有效，其中提到匯出的部分除外。「備份與還原的實測」提到的紀錄檔與說明是移除之前的版本，備份與還原的結果本身不受影響。
-- 毀損時換手機，裝置直傳會得到空的新裝置 (Android 37 實測)；舊裝置上的檔案仍在，App 會在舊裝置說明帳本不能使用。使用者若已經清除舊裝置，資料就找不回來；這一點在合併前告知使用者。
+- 毀損時換手機，裝置直傳會得到空的新裝置 (Android 37 實測)；舊裝置上的檔案仍在，App 會在舊裝置說明帳本不能使用。使用者若已經清除舊裝置，資料就找不回來；這一點已在 2026-12-27 告知使用者。
 
 ## 先行部分：專案骨架 (2026-12-25)
 
@@ -361,4 +361,21 @@
 ### 進場條件的核對 (1.1)
 
 - `13` 的 PR #66 已合併進 `features/kmp-3.0.0`，429 含它；使用者 2026-12-27 在存放正式資料的手機上回報 429 正常。
-- `kmp/phase-5-android` 已併入 feature branch 的 `e70866e9`，只有 `13` 的文件改用 feature branch 的版本。
+- `kmp/phase-5-android` 已併入 feature branch 的 `7cfdd9871` (PR #70 與 #71 合併之後)，`git merge-base` 的結果就是這個提交，併入沒有改變任何檔案。
+- `:bridge` 有 Android target；commonMain 的 `sharedModules`、`capabilityModule`、`startSharedKoin`、`makeIsolatedKoin` 與 19 個 `Koin.build<X>Store` 都在。
+- 寫回已移除：`shared/` 找不到 `WriteBackPolicy`。
+- SQL：2026-12-26 的複查之後，`.sq` 沒有再改變；以關鍵字搜尋，沒有 SQLite 3.33 以後才有的語法。dialect 仍是 `sqlite-3-30-dialect`。
+- `spectra validate 14-android-app-foundation`：通過，沒有警告。
+
+### 任務的勾選
+
+由沒有參與實作的 4 位 `opus-xhigh-reviewer` 分組，把 `14` 與 `15` 每個任務的條件逐項對照程式碼、測試與紀錄，主對話再處理缺少的項目。
+
+- **勾選**：1.1 至 4.1 與 4.3。每一項的條件都有證據；和實際做法不同的句子改成現況，沒有降低要求。
+- **4.3 的三種情況** (以 `kmp/phase-5-android` 為目標的暫時 PR，已關閉，分支已刪除)：
+  - 只改一個 iOS 的 Swift 檔：`android` job 略過 ([PR #74](https://github.com/leoho0722/BuyLedger/pull/74)、[執行結果](https://github.com/leoho0722/BuyLedger/actions/runs/52188536618))。
+  - 只改 `apps/android/README.md`：略過 ([PR #75](https://github.com/leoho0722/BuyLedger/pull/75)、[執行結果](https://github.com/leoho0722/BuyLedger/actions/runs/52188542418))。
+  - 只有 `apps/android` 的 wrapper 改成 9.8.0：`checkBuildVersions` 失敗，列出兩邊的 Gradle 版本與 SHA-256 ([PR #76](https://github.com/leoho0722/BuyLedger/pull/76)、[執行結果](https://github.com/leoho0722/BuyLedger/actions/runs/52188546886))。
+- **還沒勾選**：4.2 要使用者在模擬器登入 Google 帳號後才能完成。4.4 至 4.6 的文件、測試與審查在開 PR 前都已完成，但它們排在 4.2 之後，4.2 的結果可能要改備份的說明，所以等它完成再一起勾選。
+- **iOS 單元測試的例外**：全集唯一的失敗是已決定不處理的 issue #19，和 `13` 的做法相同，視為符合「0 失敗」。
+- **裝置測試的範圍** (主對話代選)：4.5 與 `15` 的 7.2 不再把全部的裝置測試重跑一次，採用「全部執行過一次，之後每次修改只重跑受影響的類別」的結果，見 `15` 的 `decisions.md`「自動測試與建置」與「完整差異的審查」。理由是使用者已決定 UI 測試在最終驗收也只跑必要的類別；替代做法是在兩個模擬器各重跑全部，時間長，能多發現的問題有限。

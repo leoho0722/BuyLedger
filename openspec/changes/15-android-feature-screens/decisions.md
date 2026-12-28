@@ -270,7 +270,7 @@
 
 ## UI 測試的對照與補上的測試 (2026-12-26)
 
-iOS 的 330 個 UI 測試逐一對照 Android 的測試，結果寫在 `ui-test-mapping.md`：284 個有驗證同一個行為的 Android 測試，46 個不適用，各自寫出理由。對照時有 33 個還沒有測試，全部補上；其中 10 個是本 change 替 iOS 補的 UI 測試。
+iOS 的 UI 測試逐一對照 Android 的測試，結果寫在 `ui-test-mapping.md`。目前 356 個：307 個有驗證同一個行為的 Android 測試，49 個不適用，各自寫出理由。第一次對照時有 33 個還沒有測試，全部補上；其中 10 個是本 change 替 iOS 補的 UI 測試。
 
 補測試時修正一個產品的錯誤：無卡的折抵超過客戶實付時，提示原本夾在欄位和它的說明之間；改成放在說明之後，和 `order-financial-formula` 規格與 iOS 相同。
 
@@ -286,7 +286,7 @@ iOS 的 330 個 UI 測試逐一對照 Android 的測試，結果寫在 `ui-test-
 
 ## 規格盤點後補上的實作 (2026-12-26)
 
-逐份對照 83 份規格後 (見 `spec-inventory.md`)，把沒有實作或沒有測試的地方補上；測試檔怎麼拆、共用步驟放哪裡這類決定寫在程式碼，不逐項列出。
+逐份對照當時的 83 份規格後 (見 `spec-inventory.md`)，把沒有實作或沒有測試的地方補上；測試檔怎麼拆、共用步驟放哪裡這類決定寫在程式碼，不逐項列出。
 
 | 編號 | 項目 | 決定 | 理由 | 替代做法 | 決策來源 |
 | --- | --- | --- | --- | --- | --- |
@@ -323,12 +323,14 @@ iOS 的 330 個 UI 測試逐一對照 Android 的測試，結果寫在 `ui-test-
 
 ### 盤點的核對結果
 
-- **規格**：83 份都有判定，沒有空白列 (`spec-inventory.md`)。
+合併 PR #70 與 #71 之後，在 `7cfdd9871` 上重新核對 (2026-12-28)。
+
+- **規格**：現行的 90 份與還沒封存的 change 新增的 2 份都有判定，沒有空白列 (`spec-inventory.md`)。新增的是後端的 5 份、`leokit-adoption`、`primary-store-switch` 與 `shared-presentation-store`；`order-campaign-filter` 已經刪除。沒有找到要補的實作。
 - **共用 Store**：`:bridge` commonMain 的 19 個建立函式和 design「Store 與輸出的歸屬」的 19 列相同：`AiSummary`、`AppSession`、`CampaignDetail`、`CampaignEditForm`、`CampaignList`、`Customers`、`Dashboard`、`FeeItemManagement`、`Fx`、`Insights`、`LookupManagement`、`OrderDetail`、`OrderEdit`、`OrderList`、`OrderMerge`、`OrderSourceManagement`、`PaymentMethodManagement`、`Quote`、`Settings`。
-- **iOS 的 UI 測試**：330 項都對到 Android 測試或寫明不適用的理由 (`ui-test-mapping.md`)。
-- **`spectra validate`**：通過。只有「封存時找不到目標需求」的提醒，目標在還沒封存的 `08` 至 `14` 與 `03`。
-- **`spectra analyze`**：沒有 Critical。15 個「需求沒有對應的 task」是盤點後補的 delta，已把需求寫進 2.2、2.3、3.2 與 3.5；其餘 Warning 都是目標規格還沒封存，封存後再核對。
-- `13`、`14` 與 `03` 合併後要再核對一次，只看新增與改過的規格、Store 與 UI 測試。
+- **iOS 的 UI 測試**：以腳本比對，92 個類別的 356 項都在對照表內，表內也沒有已經刪除的測試：307 項對到 Android 測試，49 項寫明不適用的理由 (`ui-test-mapping.md`)。
+- **`spectra validate`**：通過。只有「封存時找不到目標需求」的提醒，目標在還沒封存的 `13` 與 `14`。
+- **`spectra analyze`**：沒有 Critical，10 個 Warning。3 個「需求沒有對應的 task」是 `telemetry-transparency` 的 Android 需求，5.5 以「三個 Android 需求」合寫，工具找不到完整的名稱；其餘 7 個是目標規格由還沒封存的 `13` 與 `14` 新增，或 `android-backup-and-transfer` 的 Purpose 寫在 `14`。
+- `13` 與 `14` 封存之後，封存 `15` 之前再執行一次 `spectra validate`，確認提醒都已消失。
 
 ## 第一次在模擬器上執行後的修正 (2026-12-26)
 
@@ -453,7 +455,7 @@ iOS 的 330 個 UI 測試逐一對照 Android 的測試，結果寫在 `ui-test-
 | AAB 依語言分開下載 | `checkPlayBundle` |
 | AAB 含有 `sk-ant-` 開頭的文字：放在 assets 的檔案，或經建置設定編進程式碼 | `checkPlayBundle`：指出 `base/assets/…` 或 `base/dex/classes.dex`，不輸出內容。放在沒有使用的資源檔時不會失敗，因為壓縮資源時已經移除，AAB 裡沒有這段文字 |
 | CI 判斷要跑哪些工作時漏掉 iOS 的文字檔 | `TestChangedFilesDecideWhichTestsRun` |
-| 拿掉 DataStore 的 R8 規則 | `:optimized-test` 的 4 項全部失敗 |
+| 以 `ignoreFrom` 忽略 DataStore 的 R8 規則 | `:optimized-test` 的 4 項全部失敗 |
 | 離開 App 時不結束驗證 | `DeviceBiometricAuthenticatorTest` |
 | `preReleaseBuild` 改名 | 直接建置的 `bundleRelease` 不會再執行檢查，也不會報錯；上架使用的 `checkPlayBundle` 直接依賴這些檢查，仍會執行 (以 `--dry-run` 確認)，符合設計 |
 
@@ -474,7 +476,7 @@ iOS 的 330 個 UI 測試逐一對照 Android 的測試，結果寫在 `ui-test-
 - `SecureCredentialStorage` 只剩保存自填金鑰的 Block Store 實作，介面由 `13` 的 4.1 建立 (主對話代選)。
 - LKAIKit 要先升級到支援 access token 的版本；釘選的 0.1.2 只接受 API Key。版本和 iOS 一起由 `04-ai-access-tokens` 選定。
 
-### 後端的用戶端、匯率與幣別清單 (5.1，2026-12-26，進行中)
+### 後端的用戶端、匯率與幣別清單 (5.1，2026-12-26)
 
 `03-ios-backend-credentials` 的 2.4 (提交 `a743693d`) 已經併進這個分支：兩份案例表用它重錄的版本，由 `:network` 比對；匯率頁顯示後端提供的來源，沒有來源時只顯示時間，文字和 iOS 相同。
 
@@ -499,7 +501,7 @@ iOS 的 330 個 UI 測試逐一對照 Android 的測試，結果寫在 `ui-test-
 | 回應中沒有使用的欄位 | 不宣告 `nextUpdateAt` 與幣別清單的 `updatedAt` | 宣告成必要欄位時，後端日後拿掉它，已安裝的 App 會讀不到內容 | 宣告成選填：多出沒有人讀的屬性 | 主對話代選 |
 | 只有 Android 的模組怎麼執行案例表 | 產生的測試放進 `androidHostTest` | `commonTest` 看不到 `androidMain` 的宣告 | 把用戶端搬到 `commonMain`：design 已決定不和 iOS 共用 | 主對話代選 |
 
-### AI 摘要的憑證與模型選單 (5.2，2026-12-26，進行中)
+### AI 摘要的憑證與模型選單 (5.2，2026-12-26)
 
 `BackendAiService` 的介面由 `03-ios-backend-credentials` 的 3.1 建立。Android 先依 03 的 design 與 `04-ai-access-tokens` 分支上的契約寫好介面與實作，把形狀交給後端的工作階段；3.1 直接沿用這份介面，只在檔尾加上把平台丟出的錯誤轉成失敗的 `issueCredentialOrFailure`，所以 Android 的實作不必調整。3.1 的檔案 (提交 `51dc23f2`) 已原樣放進這個分支，`:capabilities` 的 Android host 測試通過；決定何時重新取得憑證的 `IssuedAiCredentialSource` 由 03 審查。`BackendAiService` 已經接進容器，換掉暫時的實作等 03 的 3.3。
 
@@ -511,7 +513,7 @@ iOS 的 330 個 UI 測試逐一對照 Android 的測試，結果寫在 `ui-test-
 | 不認得的憑證種類 | 照樣解開並交出原文，由共用程式碼判斷 | 種類的判讀只寫一次，兩個平台不會不同 | 在這裡直接回報不再提供：兩個平台各寫一次 | 主對話代選，依 03 的 design |
 | 哪個狀態碼才看錯誤代碼 | 只有 400；其他狀態碼帶著 `unsupported_provider` 時仍是依狀態碼分類的失敗 | 契約把這個代碼列在 400，而且規定先看狀態碼；5xx 是可以重試的錯誤，不可以顯示成不再提供 | 任何失敗都看代碼：後端目前只在 400 使用它，結果相同，但契約沒有這樣承諾 | 審查建議，主對話採用；iOS 端已請後端的工作階段用相同的判斷 |
 | `BackendAiService` 放在哪一組平台綁定 | 兩個平台都放網路這一組 (`AndroidNetworkBindings.backendAi`、iOS 由 03 的 3.2 加上 `IosNetworkBindings.backendAi`) | Android 的三個後端能力來自同一個 `BackendServices`，一次交出，App 不必改呼叫方式 | 放進 AI 摘要那一組：`makeBackendNetworkBindings` 交不出去，App 要再建立一份後端的用戶端 | 架構審查建議，主對話採用，後端的工作階段同意 |
-| 不支援的供應商由誰略過 | 平台交出回應中的全部供應商，由共用的 `AiModelMenuResult.Success.supportedProviders` 略過 | 規則決定設定頁列出什麼，只寫一次兩個平台才會相同 | 每個平台各自過濾：新增供應商時要改幾處說不準 | 架構審查建議，主對話採用，後端的工作階段同意 |
+| 不支援的供應商由誰略過 | 平台交出回應中的全部供應商，由共用模組以 `AiModelMenu.provider(id)` 略過 | 規則決定設定頁列出什麼，只寫一次兩個平台才會相同 | 每個平台各自過濾：新增供應商時要改幾處說不準 | 架構審查建議，主對話採用，後端的工作階段同意 |
 | 回應分類的案例表 | 新增 `backend-ai-service-cases.json` (28 列)，Android 以它取代測試裡的表；iOS 的比對由 03 的 3.2 加上，在那之前以案例數檢查有沒有少列 | 只有一份表，哪一邊改了分類，另一邊的測試才會失敗；每個 token 都得到 401 的結果放一列，重試的次數仍只由 `backend-client-cases.json` 驗證 | 把分類移進共用程式碼：要改 03 已採用的介面 | 架構審查建議，主對話採用，後端的工作階段同意 |
 
 已經驗證的部分：`:network` 37 個測試與 `:bridge` 74 個測試 0 失敗，`checkKDoc` 通過 (逐列的回應移到案例表後，測試數比原本少)。三份憑證樣本與選單的樣本都和 `future/` 的同一份得到相同的結果，送出的內容和 `ai-credentials-request.json` 相同，結果轉成文字時看不到憑證。每次只改一處的反向檢查都如預期失敗：
@@ -662,7 +664,7 @@ iOS 的 330 個 UI 測試逐一對照 Android 的測試，結果寫在 `ui-test-
 
 同一位審查者複查修正，沒有必修項目，建議 2 項都採用：測試替身停住選單的方式改用其他替身共用的 `TestGate`；`apps/android/README.md` 補上沒有設定後端時，仍可用自己的金鑰產生摘要。
 
-### 使用統計、當機與效能紀錄 (5.5，2026-12-27，進行中)
+### 使用統計、當機與效能紀錄 (5.5，2026-12-27)
 
 要不要收集、收集的種類、先取得同意與不使用廣告識別碼是使用者的決定 (2026-12-27)，以下是做法。
 
@@ -1377,3 +1379,72 @@ iOS 的 330 個 UI 測試逐一對照 Android 的測試，結果寫在 `ui-test-
 
 - **執行途中的失敗，原因是模擬器**：第一次執行到 `LookupManagementInputFocusUITests` 時 2 項等不到鍵盤，所以中斷，其餘類別分次補完。以指令切換硬體鍵盤之後重跑，仍有 3 項同樣的失敗；當時 Safari 的網址列也沒有鍵盤，Device Hub 的「Simulate Hardware Keyboard」是勾選的。改從選單取消之後，連同 `OrderEditKeyboardDismissUITests` 共 6 項都通過，測試與程式都沒有修改。
 - **換回演練**：430 的候選版本、429、428 與 2.7.0 之間換回再升級，13 步全部通過，見 `13` 的 `decisions.md`「出 430 之前的換回演練」。
+
+## 第二個 PR 的審查與驗證 (2026-12-28)
+
+對象是 `kmp/phase-5-android` (Android App)，疊在 `kmp/phase-5-shared` 上。
+
+- **`apps/android` 沿用先前的審查**：內容和 2026-12-27「完整差異的審查」與三次複查之後的版本相同 (`git diff` 沒有差異)，所以不重審 713 個檔案 (主對話代選；替代做法是全部再審一次，內容沒有改變，效益低)。第三次複查之後採用的 3 項建議當時沒有再複查，由這次的複查補看，沒有發現問題。架構審查也已在當時完成。
+- **這次審查的範圍** (`high`，CI 與規格)：`apps/android` 以外的 8 個檔案、三次合併有沒有遺失或帶回舊內容、文件和新計畫是否一致，以及整個 PR 的公開資料。審查的提交是 `012606105`，基準是 `3ce5862a3`；審查者是 `opus-xhigh-reviewer`，沒有參與實作。
+- **結果**：沒有必修。合併沒有遺失內容，沒有改到 iOS App 的建置輸入，所以合併後不必重出 iOS 的 build；沒有發現金鑰、本機路徑、裝置識別碼或個人資料。
+- **複查** (`high`)：同一位審查者只看修正的差異 (`ffe2b1f39`)，沒有必修，4 項建議都是文件，都已處理。
+
+| 建議 | 處理 |
+| --- | --- |
+| CI 的 `android` job 失敗時只保留截圖的報告，單元測試與 Lint 失敗時看不到完整原因 | 一起保留 |
+| 只改後端的測試檔也會觸發部署；這個 PR 合併時會重新部署測試環境一次，部署的程式不變，正式環境停在等待核准 | 這次照常，正式環境等待核准時由使用者拒絕，不要放著，否則會擋住之後的部署；排除測試檔放進 `13` 的 5.10，連同後端 README 的觸發條件，那時本來就要改這個流程，現在改會再多觸發一次 |
+| `design.md` 要使用者從 `main` 手動執行部署，合併回 `main` 之前做不到 | 改成由這個 PR 合併時的部署套用，或重新執行最近一次 |
+| 7.1 仍要求更新 `.archify/`，和使用者的決定不同 | 移除，寫明延後 |
+| 兩份 `tasks.md` 寫合併由使用者進行，和 root `CLAUDE.md` 不同 | 改成一致 |
+| `android` job 第一次在 GitHub 上執行，158 張參考圖與 30 分鐘的時限都還沒有驗證過 | 第一次執行的結果與時間寫進紀錄 |
+| 現行的 `monorepo-layout` 規格仍寫 `apps/android` 尚未建立 | 不處理，`14` 封存時更新 |
+
+**CI 第一次執行** (`c0cc1bb65`)：`android` job 花了 11 分 33 秒，遠低於 30 分鐘的時限；其他檢查都通過，截圖比對的 158 張有 1 張不同，是淺色的「選擇保留照片」。
+
+- **差異**：以暫時的 PR 印出像素。沒選的那張照片整塊差一個色階，占整張圖的 3.75%；另外 7 張各差 1 至 11 個像素，都在容差內。重跑一次結果完全相同，不是隨機的。
+- **原因**：沒選的照片以透明度圖層變淡，圖層混合的捨入在 Mac (ARM) 與 GitHub 的 Linux (x86) 不同。
+- **修正**：改成在照片上疊一層半透明的頁面底色；這是審查之後 `apps/android` 唯一的程式改動。畫面的底色就是同一個顏色，結果和原本相同：新舊參考圖只有圓角邊緣的 152 與 189 個像素不同，最多差 3 個色階。暫時的 PR 也在 Linux 試過疊底色，和舊參考圖同樣只差這些像素，整塊的色階差消失。規則寫進 `apps/android/CLAUDE.md`。
+- **決定** (主對話代選)：不放寬容差，因為要放寬到 4% 才會通過，改掉一個數字就抓不到了；不改用逐個元件調整透明度，縮圖的底色與照片會疊在一起，外觀會改變；不改在 Linux 錄製參考圖，因為本機會無法確認自己的改動。
+
+驗證 (修正後)：
+
+- **單元測試**：421 項全部通過。
+- **截圖比對**：在本機重錄 158 張，只有這個畫面的兩張改變，已看過；CI 比對全部通過，`android` job 花了 13 分 18 秒 (`52bcb4318`)。
+- **Lint**：沒有錯誤。
+- **正式版**：Release 與 AAB 的建置，以及模組、隱私權與 AAB 的檢查，在本機 (修正前的 `c0cc1bb65`) 與 CI (修正後) 都通過；縮減版只在本機建置過，修正後沒有重建。
+- **裝置測試**：Android 17 模擬器執行 `OrderMergeFlowTest`，11 項通過；錄影確認載入照片之後，沒選的照片會變淡，換選之後跟著改變。其他裝置測試在 2026-12-27 執行過，程式沒有改變。
+- **後端的測試**：`go test ./scripts/...` 通過。
+
+這次修正與兩次合併由同一位審查者複查 (`high`，只看差異)：沒有必修，外觀、點擊與朗讀都和原本相同；2 項文件建議已採用，是規則改寫成背後的底色，以及上面幾項證據的說明。
+
+## 任務的勾選 (2026-12-28)
+
+PR #70 與 #71 合併之後核對，做法見 `14` 的 `decisions.md`「任務的勾選」。
+
+### 進場條件的核對 (1.1)
+
+- `13` 的 PR #66 與 `14`、`15` 的第一個 PR #71 都已合併；`kmp/phase-5-android` 已併入 feature branch 的 `7cfdd9871`，`14` 的程式在同一條分支上。
+- `spectra validate 15-android-feature-screens`：通過。3 個警告都是「封存時找不到目標需求」：`telemetry-transparency` 與 `api-key-handling` 的需求由 `13` 新增，`ci-guardrails` 的由 `14` 新增，兩個 change 都還沒封存。
+- MODIFIED 條文：以腳本比對合併後的規格與 `13`、`14` 的 delta，每一條原有的情境都還在。唯一拿掉的是 `android-app` 的「A capability that is not provided yet」，因為 `15` 已經換掉全部的暫時實作，是刻意的。
+
+### 補上與改寫的項目
+
+| 任務 | 缺少的 | 處理 |
+| --- | --- | --- |
+| 1.2 | 盤點停在 2026-12-26，少了之後封存的 8 份規格 | 更新 `spec-inventory.md` 與 UI 測試的筆數，沒有找到要補的實作 |
+| 4.3 | 沒有測試「偏好設定檔與帳本同時不能使用」；設定重設的說明頁沒有用 TalkBack 實際走過 | 補 `SettingsResetNoticeFlowTest.launch_帳本也打不開_先顯示帳本的畫面才說明`，同一個類別的 6 項在 Android 17 模擬器通過；以毀損的設定檔開啟 App，TalkBack 依序讀出標題、兩段說明與「我知道了」 |
+| 3.3 | Google 日曆 App 的畫面要登入帳號才看得到 | 模擬器以系統行事曆的資料與排定的時間確認，App 內的顯示與通知加進 7.5，由使用者在實機確認 (主對話代選；替代做法是在模擬器登入 Google 帳號) |
+| 6.6 | 沒有為了確認而讓 CI 的截圖比對失敗 | 不另外做：本機改一個色值時比對失敗，CI 第一次執行時也因為一張圖不同而失敗，兩件事都已經證明 (主對話代選；替代做法是再推一個暫時的分支) |
+| 6.1 | 紀錄沒有寫明結果是以截圖確認 | 「手動檢查」各表的畫面都以模擬器的截圖看過；截圖只留在本機，這裡寫結果 |
+| 7.1 | 文件少了設定檔毀損的處理與發放憑證的保存方式 | 補進 `apps/android` 的 `CLAUDE.md` 與 `README.md`；「後端請求只經 `BackendClient`」已經寫在 `shared/CLAUDE.md`，不重複 |
+
+- **種子的使用** (2.4)：`mergePhotos` 只有 iOS 的 UI 測試使用，其他種子與替身在 Android 都有測試使用。
+- **LKAIKit 的解析** (6.3)：以空的 `GRADLE_USER_HOME` 從 Maven Central 解析還沒有紀錄 (`14` 的乾淨環境建置只記錄了 LeoKit)，和 6.3 其他要連測試環境的項目一起確認，所以還沒勾選。
+
+- **先勾選 5.5 與 6.6**：兩項都排在還沒勾選的任務之後 (5.4、6.2)。它們依賴的程式都已完成，5.4 與 6.2 只剩連到測試環境的確認，不影響這兩項的結果。之後如果為了那些確認改到畫面，CI 的截圖比對會失敗，再補測試。
+
+### 還沒勾選的項目
+
+- **1.4、5.4、6.2 至 6.4**：畫面、程式與自動測試都已完成，剩下連到測試環境的確認，要使用者先在 Firebase 登記 Android App，並完成 GitHub 與本機的設定。
+- **7.1 至 7.3**：開 PR 前的文件、測試與審查都已完成；7.1 要等 6.4 選定可用的模型，之後如果有改動，再補測試與複查後一起勾選。
+- **7.4 至 7.7**：feature branch 併回 `main` 之後的發佈步驟。

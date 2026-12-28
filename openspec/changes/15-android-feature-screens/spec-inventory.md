@@ -1,14 +1,13 @@
-# 規格盤點 (2026-12-26)
+# 規格盤點 (2026-12-28)
 
-逐份對照 `openspec/specs/` 與進行中 change 的規格，確認 Android 有沒有實作與測試。盤點由 6 個子代理分組進行，主對話合併；補測後的內容由主對話更新。
+逐份對照 `openspec/specs/` 與進行中 change 的規格，確認 Android 有沒有實作與測試。盤點由 6 個子代理分組進行，主對話合併；補測後的內容，以及前面的 change 封存後新增的規格，由主對話更新。
 
 - **Android 要實作**：畫面或平台行為由 Android 負責。
 - **共用 Store 已涵蓋**：規則與測試都在共用模組，Android 沒有自己的部分。
-- **等前置 change**：要等後端的 iOS change (`03-ios-backend-credentials`) 完成。
 - **不適用**：只規範 iOS、文件或建置流程。
 - 需要裝置的測試 (`androidTest`) 已寫好並通過編譯；執行結果記在 `tasks.md` 與 `decisions.md` 的驗收紀錄，本表只寫有沒有對應的測試。
 
-## Android 要實作 (60)
+## Android 要實作 (65)
 
 | 規格 | 實作與測試的依據 | 盤點後補上 | 還沒完成 |
 | --- | --- | --- | --- |
@@ -19,18 +18,20 @@
 | `app-localization` | Android：SettingsFlowTest (切換語言、系統 App 語言)、DeviceAppLanguageTest、CurrentLocaleTest、LocalizedTextScanTest、CrossPlatformTextTest、CountTextsTest、LedgerFormatsTest、BLOrderRowTest、OrderDetailFlowTest (setAppLanguage 後同一筆以英文顯示)、AppTabBarTest | `AppTabBarTest` 兩個方向切換語言；日期與金額由 `FormattingCaseTableTest` 比對 iOS 錄製的文字 | 無 |
 | `app-lock` | AppLockScreen、DeviceBiometricAuthenticator、RecentsPrivacy；AppLockFlowTest、AppLockScreenTest、AppLockLoadFailureTest、RecentsPrivacyTest、SettingsFlowTest (toggleAppLock_ 三項)、SettingsSectionsTest、BiometricRulesTest、DeviceBiometricAuthenticatorTest；shared 的 AppSessionLockTest、SettingsStoreTest、AppSessionResolutionTest | `LedgerFailureFlowTest` 驗證鎖定開啟時，移開帳本要先通過驗證 | 無 |
 | `app-settings` | Android：DevicePreferenceStorage、StoredPreferences、DeviceAppLanguage、DefaultPreferenceValues、UserPreferencesFile、SettingsResetNotice；DevicePreferenceStorageTest、StoredPreferencesTest、PreferencesCasesTest、SavedPreferencesTest、SettingsFlowTest、DashboardFlowTest、OrderEditCreateTest、UserPreferencesFileTest、SettingsResetNoticeTest、SettingsResetNoticeFlowTest。shared：PreferencesRepositoryTest、PreferencesCodecTest、SettingsStoreTest | 設定檔毀損時以預設值開啟並說明一次 (`UserPreferencesFile`、`SettingsResetNotice`) | 無 |
-| `assistive-announcement-hygiene` | Android：BLOptionPickerTest、OrderCategoryGridTest、BLFormRowsTest、ChartAccessibilityTest、BLOrderRowTest、InsightsFlowTest (選取狀態與合併朗讀) | `DashboardScreenTest`、`InsightsScreenTest`、`BLFormRowsTest` 驗證插圖與揭露圖示不朗讀 | TalkBack 逐畫面檢查 (6.5) |
+| `assistive-announcement-hygiene` | Android：BLOptionPickerTest、OrderCategoryGridTest、BLFormRowsTest、ChartAccessibilityTest、BLOrderRowTest、InsightsFlowTest (選取狀態與合併朗讀) | `DashboardScreenTest`、`InsightsScreenTest`、`BLFormRowsTest` 驗證插圖與揭露圖示不朗讀 | 無 |
 | `assistive-element-grouping` | BLOrderRow、CampaignRow、DashboardKpiGrid、BLHeatmap；BLOrderRowTest、CampaignListFlowTest (semantics_正體中文、semantics_英文)、ChartAccessibilityTest (heatmap_部分日期有訂單)、DashboardFlowTest (kpi_標準與兩倍字級) | `DashboardScreenTest.kpi_四張卡片_各自朗讀成一個元素` | 無 |
+| `backend-client-access` | Android：BackendClient、BackendUrls、BackendResponseDecoder、HttpBackendAiService、BackendSettings、DeviceAppCheckTokenSource；BackendClientTest、BackendUrlsTest、BackendResponseDecoderTest、BackendNetworkBindingsTest、DeviceAppCheckTokenSourceTest、FirebaseInitializationTest | `BackendClientCasesParity` 逐列比對；`checkBackendSettings` 檢查六個屬性 | 以登記過的 debug token 連測試環境 (6.2)；Play Integrity 由內部測試軌確認 (7.5) |
 | `campaign-analytics-surfaces` | Android：DashboardCampaignsSection、InsightsRankingCards、AppCoordinator；DashboardFlowTest、InsightsFlowTest、AppCoordinatorTest。shared：DashboardStoreTest、InsightsStoreTest、CampaignListStoreTest、CampaignSummaryParity、RevenueAttributionParity | 無 | 無 |
 | `campaign-calendar-reminder` | Android：DeviceCalendarReminderScheduler、CalendarEventFields、CalendarEventFieldsTest、CalendarReminderFlowTest、DeviceCalendarReminderSchedulerTest、CampaignCalendarFlowTest、CampaignEditFlowTest、CampaignListFlowTest。shared：CampaignReminderReconcilerTest、CampaignReminderQueueTest、CampaignListStoreTest、CampaignEditFormStoreTest、CampaignDetailStoreTest | 無 | 無 |
 | `campaign-management` | CampaignListScreen、CampaignDetailScreen、CampaignEditFormScreen；CampaignListFlowTest、CampaignDetailFlowTest、CampaignEditFlowTest、CampaignTextsTest、CampaignDialogTest、LedgerFormatsTest；shared 的 CampaignListStoreTest、CampaignListCalculationTest、CampaignDetailStoreTest、CampaignEditFormStoreTest、CampaignAutoCloseTest、CampaignSummaryTest、CampaignRepositoryTest | 無 | 無 |
 | `campaign-write-ordering` | Android：CampaignDialogs；CampaignDialogTest、CampaignTextsTest、CampaignListFlowTest、CampaignDetailFlowTest、CampaignEditFlowTest。shared：CampaignListStoreTest、CampaignDetailStoreTest、CampaignEditFormStoreTest、CampaignRepositoryTest | 無 | 無 |
 | `chart-accessibility` | Android：BLBarChart、BLDonutChart、BLSparkline、BLHeatmap、ChartAccessibilityTest、InsightsChartDataTest、ProfitTrendDirectionTest | 無 | 無 |
-| `ci-guardrails` | CI 的 Android App job；CheckBuildVersions、CheckReleaseModules、CheckPlayBundle；job 執行 Android 單元測試、instrumented 測試的編譯、Lint 與 debug、release 建置 | 畫面的截圖參考圖已錄製並接進 CI | CI 上第一次比對的結果 (開 PR 時) |
+| `ci-guardrails` | CI 的 Android App job；CheckBuildVersions、CheckReleaseModules、CheckPlayBundle；job 執行 Android 單元測試、instrumented 測試的編譯、Lint 與 debug、release 建置 | 畫面的截圖參考圖已錄製並接進 CI | 無 |
 | `color-system-foundation` | Android：LedgerPalette、AndroidVisualTokenScanTest、LedgerPaletteTest (主卡片文字與熱度圖的對比)、LeoKitThemeTest、ChartDefaultsTest、OrderCostColorTest、QuoteBreakdownCardTest、InsightsChartDataTest | 無 | 無 |
 | `content-truthfulness` | Android：QuoteStatusBanner、QuotePriceCard、FxStatusBanner、BLLoadState、DashboardScreen、InsightsScreen、AiSummaryFailureTexts；QuoteFlowTest、FxFlowTest、BLLoadStateTest、AiSummaryFailureTextsTest | `DashboardScreenTest`、`InsightsScreenTest` 驗證讀取中不顯示數字 | 無 |
 | `control-interaction-feedback` | Android：OrderEditPhotosSection 與 BLPhotoThumbnail (縮圖以 clickable 開啟)、BLIconButton、BLFormRowsTest、BLPaymentMethodEditorTest (儲存中全部停用)、BLDialogsTest、PhotoViewerTest | `BLPhotoThumbnailTest` 以鍵盤開啟照片；停用的外觀有截圖參考圖 | 無 |
 | `control-touch-target` | BLIconButton、BLSearchField、OrderEditPhotosSection；BLFormRowsTest、BLNumberFieldTest、MoreScreenTest (都斷言至少 48dp)；BLSearchFieldTest (clear_有文字時按清除)、OrderEditPhotosTest (deletePhoto_檔案不在的照片) | `ScreenDriver.assertTouchTargets()` 檢查每個畫面，包含照片刪除鈕與搜尋清除鈕 | 無 |
+| `currency-metadata-cache` | shared：CurrencyCatalogProvider、CurrencyCatalogProviderTest、CurrencyMetadataRepositoryTest。Android：BackendCurrencyCatalogProvider、BackendCurrencyCatalogProviderTest | `:network` 的請求、快取與更新 | 以測試環境實際取得一次 (5.4、6.2) |
 | `design-system-color-contrast` | LedgerPalette、BLStatusBadge、BLHeatmap；LedgerPaletteTest (總覽漸層與熱度圖每一級的文字對比至少 4.5)、AndroidVisualTokenScanTest | `ThemeContrastTest`、`LedgerPaletteTest` | 無 |
 | `design-system-hygiene` | Android：LedgerFormats、AmountFormats、NameFormats、BLOrderRow (orderRowDividerInset)、BLStatusBadge；AndroidVisualTokenScanTest、SourceRulesTest、LocalizedTextScanTest、FormattingCaseTableTest、LedgerFormatsTest | 無 | `LKBadge` 的內距與圓點不隨字級放大，要在 LeoKit 修正；沒有使用的 Compose 元件沒有檢查 |
 | `destructive-action-safeguard` | Android：OrdersDialogs、LookupManagementFlowTest、LookupWriteFailureTest、PaymentMethodFlowTest、CampaignDetailFlowTest、CampaignListFlowTest、OrderDetailFlowTest、OrderListFlowTest。shared：OrderListStoreTest、OrderDetailStoreTest | 無 | 無 |
@@ -42,10 +43,12 @@
 | `irreversible-action-safeguard` | CampaignDialogs、OrderFilterSheet、BLOptionPicker；CampaignDetailFlowTest (confirmSettle_已收單的開團、cancelSettle_結團確認選取消)、OrderFilterFlowTest (dismiss_有還沒套用的變更、cancel_有變更時選繼續編輯、goBack_有變更時選捨棄、dismiss_沒有變更或改回原狀)、BLOptionPickerTest (toggle_複選時勾選與取消) | 無 | 無 |
 | `keyboard-dismissal-paths` | Android：KeyboardDismissal、BLTextField、BLNumberField、BLSearchField、OrderEditForm；KeyboardDismissalTest、BLTextFieldTest、BLNumberFieldTest、BLSearchFieldTest、OrderEditInputTest | `KeyboardDismissalTest` 驗證系統的貼上選單與重新開啟；規格寫明 Android 的做法 | 無 |
 | `kmp-shared-module` | PlatformBindingsAssembly；shared 的 CoreModuleVerifyTest、AndroidSharedEnvironmentTest、AndroidEntryPointsTest；Android 的 AndroidPlatformStoresTest | 無 | 無 |
+| `leokit-adoption` | Android：LeoKitThemeTest (主題對應)、AndroidVisualTokenScanTest (數值只取自 tokens)、SourceRulesTest (限定的按鈕樣式)。沒有對應元件時放在 App 的設計系統 (`ui/designsystem/`) | 無 | 無 |
 | `lookup-management` | Android：LookupManagementScreen、LookupListScreen、PaymentMethodsScreen、OrderSourcesScreen、FeeItemsScreen、LookupFormSheet、LookupPresentations；LookupManagementFlowTest、PaymentMethodFlowTest、OrderSourceFlowTest、FeeItemFlowTest、LookupWriteFailureTest、LookupListScreenTest、LookupFormSheetTest、LookupDialogTest。shared：LookupManagementStoreTest、PaymentMethodManagementStoreTest、OrderSourceEditStoreTest、FeeItemFormTest、LookupRepositoryTest | `PaymentMethodFlowTest` 驗證讀到後顯示說明 | 無 |
 | `material-and-bar-treatment` | BLScreen (LKAppBar，字級放大時改用 Material 3 的標題列)；BLScreenTest (title_大字級_標題列變高且標題與動作看得到)、SourceRulesTest (titleBarRules_畫面自己放標題列_全部找到而且不誤判)、AndroidVisualTokenScanTest | 規格寫明 Android 的標題列由 LeoKit 或 Material 3 的元件呈現 | 無 |
 | `motion-preference-adaptation` | Android：BLPhotoViewer (縮放)、BLFormRows 的 BLExpandableRow (展開) 都用 Compose 的標準動畫，時間由系統的動畫倍率決定；BLPhotoViewerTest 只驗證縮放的結果 | `BLReducedMotionTest`；規格寫明 Android 的做法 | 無 |
 | `navigation-path-integrity` | AppCoordinator、TabBackStack、OrdersCoordinator、CampaignsCoordinator；AppCoordinatorTest (navigate_案例表的每一個案例)、TabBackStackTest、OrdersCoordinatorTest、CampaignsCoordinatorTest、AppNavigationFlowTest、CustomersFlowTest、CampaignDetailFlowTest (selectTab_旋轉後往返分頁)、OrderDetailFlowTest (deleteElsewhere_正在看這筆訂單)、OrderEditInputTest (navigate_編輯途中要求另一筆訂單的詳情) | 無 | 無 |
+| `network-error-handling` | shared：NetworkFailure、ExchangeRateProviderTest、CurrencyCatalogProviderTest。Android：BackendExchangeRateProvider、BackendExchangeRateProviderTest、BackendClient、BackendClientTest | `BackendResponseDecoderTest`、`BackendUrlsTest`；`BackendClientCasesParity` 逐列比對失敗的分類 | 以測試環境實際取得一次 (5.4、6.2) |
 | `option-picker` | Android：BLOptionPicker、CurrencyPicker、BLOptionPickerTest (搜尋、不選擇、新增、複選、長名稱換行)、CurrencyPickerTest、CurrencySearchTermsTest、OptionFilteringTest、BLDialogsTest、OrderEditCreateTest、BLPaymentMethodEditorTest | `BLOptionPickerTest` 驗證很長的「不選擇」一列換行，勾選圖示對齊第一行；規格寫明 Android 的做法 | 無 |
 | `order-batch-status-update` | OrdersScreen；OrderSelectionFlowTest (進入多選、選取、全選後清除、改狀態、寫入失敗、返回)、OrdersScreenTest；shared 的 OrderListStoreTest、OrderListFilterTest (statusOptions_固定清單)、OrderRepositoryTest | 無 | 無 |
 | `order-campaign-assignment` | Android：OrderEditSections、OrderEditPickers。shared：OrderEditStoreOpenTest、OrderEditStoreInputTest、CampaignRepositoryTest、CampaignEditFormStoreTest、OrderMergingTest | `OrderEditStatusTest` 與 `OrderMergeFlowTest` 驗證單選、改回未歸團與合併時的複選；開啟表單時的開團改選其他後仍可選回，由共用模組修正 (`12`) | 無 |
@@ -64,6 +67,7 @@
 | `persistence-failure-recovery` | Android：AndroidLaunchPreparer、LedgerFailureScreen、AndroidLaunchPreparerTest、LedgerFailureFlowTest、LedgerMoveRecordTest。shared：AppSessionLaunchTest、AppSessionResolutionTest、LedgerFailureTest、LedgerMoveAsideTest、LedgerMoveAsideFailureTest | `AndroidLaunchPreparer` 每次失敗寫一則 log，內容不含例外的訊息，並有測試；規格寫明 Android 的做法 | 無 |
 | `progress-indicator` | BLLabeledProgress、BLTintedProgress；CampaignListFlowTest (semantics_正體中文、semantics_英文)、BLTintedProgressTest | 標題列與進度的截圖參考圖 | 無 |
 | `quote-pricing-formula` | Android：QuoteFeesCard、QuotePriceCard、QuoteBreakdownCard；QuoteFeesFlowTest、QuoteFlowTest。shared：QuotePricing、QuotePricingTest、QuotePricingParity、ExchangeConversionTest、QuoteEstimateTest、QuoteStoreFeesTest | 無 | 無 |
+| `shared-presentation-store` | 規則與測試在 shared (StoreRuntimeTest、StoreBindingsTest 與各 Store 的測試)；Android 的持有方式：StoreViewModel、StoreLifecycleTest、StoreViewModelTest、AndroidPlatformStoresTest、LateFailureNoticeTest | 無 | 無 |
 | `sheet-dismissal-safeguard` | Android：BLSheet、BLSheetTest、LookupFormSheetTest、OrderEditDiscardTest、CampaignEditFlowTest、PaymentMethodFlowTest、OrderFilterFlowTest、OrderMergeFlowTest、LookupManagementFlowTest。shared：OrderEditStoreDialogTest、OrderEditStoreInputTest、OrderEditStoreOpenTest、OrderListFilterTest | 無 | 無 |
 | `sheet-nested-presentation` | OrderEditPickers、BLOptionPicker、BLSheet、BLPhotoViewer、OrderMergeScreen；OrderEditDiscardTest (cancel_進過選擇器沒有修改)、OrderEditCreateTest (save_填寫必填與實付金額、addPaymentMethod_選蝦皮後新增)、CampaignEditFlowTest (toggleReminder_開啟訂購提醒)、PhotoViewerTest、OrderMergeFlowTest (goBack_捲動清單後進照片步驟再返回)、BLOptionPickerTest | 規格寫明 Android 的做法 | 無 |
 | `standard-navigation-affordance` | Android：OrdersScreen、LookupFormSheet、BLScreen、TabbedNavDisplay、OrderEditPickers、BLDialogs；OrderSelectionFlowTest、AppNavigationFlowTest、OrdersScreenTest、LookupFormSheetTest、OrderListFlowTest、BLDialogsTest | 規格寫明 Android 以對話框新增選項的例外 | 無 |
@@ -72,13 +76,6 @@
 | `telemetry-transparency` | Android：TelemetryConsentFile、DeviceTelemetryCollector、OnboardingScreen、PrivacySection、AiSummarySheet；TelemetryConsentFileTest、DeviceTelemetryCollectorTest、FirebaseInitializationTest、OnboardingFlowTest、SettingsFlowTest (toggleTelemetry)、AiSummarySheetTest (每一種進度都看得到揭露)、CrossPlatformTextTest、CheckReleasePrivacy (建置任務)。shared：AppSessionTelemetryConsentTest、SettingsStoreTest、OrderListSummaryPromptTest | 同意之後才收集使用統計、當機與效能紀錄；`AiSummaryDisclosureTest` 對照揭露的欄位與提示送出的欄位，並確認設定頁的開關下方寫明欄位與供應商 | 在裝置上以實際的 Firebase 專案確認同意前後的傳送 (7.5) |
 | `text-input-ergonomics` | Android：BLTextField、BLNumberField、BLSearchField、FieldInputState、NumberFieldDraft、OrderEditForm；BLTextFieldTest、BLNumberFieldTest、BLSearchFieldTest、FieldInputStateTest、NumberFieldDraftTest、BLFormRowsTest、OrderEditInputTest、OrderEditDiscardTest、TextInputTest | `OrderEditInputTest.pressTab_新增訂單_焦點依畫面順序移到下一個欄位` | 無 |
 | `ui-test-element-identity` | Android：OrderListFlowTest (沒有篩選時選取全部)、InsightsFlowTest (期間是選取狀態)、BLOptionPickerTest、AppTabBarTest | 無 | 無 |
-
-## 等前置 change (2)
-
-| 規格 | 實作與測試的依據 | 盤點後補上 | 還沒完成 |
-| --- | --- | --- | --- |
-| `currency-metadata-cache` | shared：CurrencyCatalogProvider、CurrencyCatalogProviderTest、CurrencyMetadataRepositoryTest。Android：BackendCurrencyCatalogProvider、BackendCurrencyCatalogProviderTest | `:network` 的請求、快取與更新 | 以測試環境實際取得一次 (5.4、7.x) |
-| `network-error-handling` | shared：NetworkFailure、ExchangeRateProviderTest、CurrencyCatalogProviderTest。Android：BackendExchangeRateProvider、BackendExchangeRateProviderTest、BackendClient、BackendClientTest | `BackendResponseDecoderTest`、`BackendUrlsTest`；`BackendClientCasesParity` 逐列比對失敗的分類 | 以測試環境實際取得一次 (5.4、7.x) |
 
 ## 共用 Store 已涵蓋 (6)
 
@@ -91,22 +88,33 @@
 | `order-write-integrity` | 寫入、復原、新增選項與編輯畫面關閉後的結果都由共用模組處理，Android 只顯示。SwiftData 的 context 規則不適用 | shared：OrderLedgerTest、OrderRepositoryTest、LookupRepositoryTest、LedgerWriterTest、OrderEditStoreDialogTest。Android 顯示：OrderEditCreateTest (新增選項失敗時保留輸入) |
 | `shared-ledger-database` | 資料表、交易、照片檔案與兩個平台的 driver 都在 shared 的 data 模組並有測試。14 改了缺照片與開啟資料庫兩項需求；Android 啟動失敗的畫面由 android-app 規格規範。SwiftData 匯入的部分只屬 iOS | shared：DatabaseHandle、AndroidDriverFactory；AndroidDriverFactoryTest、DatabaseHandleTest、PhotoStorageTest、OrderRepositoryTest、LedgerWriterTest、MissingOrderPhotosTest、SchemaSnapshotsTest。Android：AndroidLaunchPreparer、LedgerFailureFlowTest |
 
-## 不適用 (15)
+## 不適用 (19)
 
 | 規格 | 判斷的理由 | 依據 |
 | --- | --- | --- |
 | `app-layer-boundaries` | 只規範 iOS 的 Core、Shared、Features 分層、TCA 依賴與 Swift 原始碼掃描；Android 的分層由 android-app 規格規範。09、12、13 會改這份規格，內容仍屬 iOS | Android 與 shared 的對應守門：SourceRulesTest、ModuleLayersTest、PresentationDataAccessTest、LedgerWriteCallersTest |
+| `backend-ai-service` | 只規範後端發放憑證與模型選單的方式；App 怎麼使用由 `backend-client-access` 與 `api-key-handling` 規範 | 後端的測試；契約樣本由 HttpBackendAiServiceTest 讀取 |
+| `backend-api-access` | 只規範後端的驗證、錯誤格式與 log | 後端的測試；錯誤格式由 BackendClientCasesParity 比對 |
+| `backend-deployment` | 只規範後端的部署、監控與金鑰更換 | 後端的 workflow 測試 |
+| `backend-exchange-rates` | 只規範後端更新與提供匯率的方式；App 的部分見 `backend-client-access` | 後端的測試；契約樣本由 BackendExchangeRateProviderTest 讀取 |
 | `code-comment-currency` | 規範的是註解時效的稽核流程，不是產品行為，沒有對應的程式或測試 | 無 |
 | `documentation-currency` | 規範文件與規則檔的維護流程，不是 App 行為。Android 的 README 與 CLAUDE.md 由 15 的任務 7.1 更新 | 無 |
 | `kmp-migration-governance` | 只規範遷移的分支、PR、build 來源、觀察期與審查流程，不是 App 的行為 | 沒有對應的產品程式；change 14 的 delta 只加上 Android build 的來源與 tag 規則 |
 | `legacy-store-import` | 規範 SwiftData 匯入共用資料庫的過程，Android 沒有舊資料。移開毀損帳本的共用步驟由 android-app 規格規範，Android 以 LedgerFailureFlowTest、AndroidLaunchPreparerTest 測試 | AndroidLaunchPreparer (固定回報沒有舊資料)；shared 的 LegacyImportSessionTest、LedgerResetTest |
 | `migration-diagnostics` | 規範 iOS 遷移期間的診斷畫面與紀錄，Android 沒有資料搬移，15 的 Non-Goals 也排除遷移狀態頁 | SettingsFlowTest (launch_顯示設定頁_沒有資料遷移的入口) |
 | `monorepo-layout` | 規範儲存庫的目錄與文件，不是 App 行為。14 修改了預留目錄的需求；W15 已有 apps/android，root README 的平台表也已列出 | 無 |
-| `order-campaign-filter` | 這份規格只剩樣板的 Purpose，Requirements 是空的，沒有可以實作或測試的內容 | 規格沒有需求可以對應 |
 | `persistence-error-contract` | 規範 SwiftData 與 Swift 的 typed throws，08、09、13 會改寫；Android 經 shared 的 PersistenceResult 取得失敗，畫面的呈現由 honest-state-feedback 與 android-app 規格規範 | shared 的對應：PersistenceResult、LedgerFailureTest、RawLedgerRecordMappingTest |
+| `primary-store-switch` | 規範 iOS 從 SwiftData 切換到共用資料庫的過程，Android 從第一版就只有共用資料庫；13 會改寫 | 「帳本打不開時不進入一般介面」在 Android 由 android-app 規格規範 |
 | `schema-migration-plan` | 只規範 SwiftData 的 schema 版本、遷移鏈與凍結；Android 從空的帳本開始，共用資料庫的版本由 shared-ledger-database 規範 | Android 沒有 SwiftData，帳本由共用資料庫建立 |
 | `shadow-dual-write` | 規範 iOS 影子期 SwiftData 與共用資料庫的雙寫與比對，Android 只有一個資料庫；13 會移除大部分需求 | 無 |
 | `swift-export-interop` | 只規範 Swift 與 Kotlin 的邊界：匯出的型別、執行緒與 iOS 的建置檢查 | Android 直接使用 Kotlin 的共用模組，不經過 Swift 匯出 |
 | `test-guard-effectiveness` | 規範 iOS 測試的寫法：TestStore、依賴覆寫、snapshot 與 UI 測試的命名掃描，不是 App 行為。Android 的掃描測試依 android-app 與 leokit-adoption 規格建立 | SourceRulesTest、LocalizedTextScanTest、AndroidVisualTokenScanTest (同類原則的 Android 掃描測試) |
 | `ui-test-launch-harness` | 規範 iOS UI 測試的啟動參數、種子資料與固定時間。Android 的測試和 App 在同一個行程，直接注入替身與種子資料，不需要啟動參數 | TestInstallation、SeededAppRule、TestGate、LedgerFaults、FakeBiometricAuthenticator (Android 的測試工具) |
 | `ui-test-support-layer` | 規範 XCUITest 的測試基底、page object 與 test plan；Android 另有自己的測試工具，iOS UI 測試的對照由 15 的對照表記錄 | Android 的對應：ScreenDriver、LedgerFlow、SeededAppRule、TestInstallation、TestGate |
+
+## 還沒封存的 change 新增的規格 (2)
+
+| 規格 | 判斷 | 依據 |
+| --- | --- | --- |
+| `android-app` (`14`、`15`) | Android 要實作 | 每個情境的測試以 `spectra-scenario` 標記，不測的寫在 `tasks.md` 的 `spectra-exclude` |
+| `android-backup-and-transfer` (`14`、`15`) | Android 要實作 | LedgerBackupAgentTest、LedgerBackupDatabaseTest、LedgerBackupOperationTest；還原與直傳在兩個版本的模擬器實測 |

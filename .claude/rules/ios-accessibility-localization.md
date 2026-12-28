@@ -78,6 +78,7 @@ paths:
   - 不用 `Text("key \(value, format: .percent)")`：編譯器會抽出帶空白的 key，違反結構化 key 規範。
 - **根分頁標題用 `rootNavigationTitle(_:language:)`**：`navigationTitle` 不會隨 `\.locale` 可靠地重新解析 String Catalog，它接 `LocalizedStringResource` 並經 `AppLanguage.resolve` 先解析。
   - Orders 的多選三態標題由 `OrderListViewState.navigationTitle` 衍生；根分頁的 `Tab(LocalizedStringResource, …)` 不需要此處理。
+- **改 `Localizable.xcstrings` 的文字或鍵名時，一起改 Android 的 `values/strings.xml` 與 `values-en/strings.xml`**：同名的文字由 Android 的 `CrossPlatformTextTest` 比對，只改一邊時 CI 的 `android` job 失敗。
 - **新增任何 UI 字串 (含提示與確認框的文字、`accessibilityLabel`) 都補 `Localizable.xcstrings` 的 `en`**，否則英文模式露出中文。
   - 手動補 catalog 用文字插入展開格式的 entry，不整檔 `json.dump` 重寫：`.xcstrings` 是 Xcode 自訂序列化，重寫會產生巨量 diff。
   - 插入的條目依 key 字母序放在正確位置：位置不對時 Xcode IDE 建置會重排條目。
