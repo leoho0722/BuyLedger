@@ -52,6 +52,12 @@ Debug 以 debug token 通過 App Check。每台裝置或模擬器第一次使用
 adb logcat | grep "App Check debug token:"
 ```
 
+也可以用 [Firebase CLI](https://firebase.google.com/docs/cli) 登記。debug token 等於測試環境的通行憑證，不要提交或貼到公開的地方：
+
+```bash
+firebase appcheck:debugtokens:create <debug token> --app <Android App 的 App ID> --no-save-local
+```
+
 `optimized` (給測試使用的縮減版本) 預設沒有後端的設定。要確認縮減後的 App 能使用後端時，加上屬性再安裝，同樣要登記 debug token：
 
 ```bash

@@ -301,7 +301,7 @@
 
 - `backend-ai-service`「The backend provides the menu of selectable AI models」要求新平台的 App 在上架前對選單內的每個模型實測。請求由各平台的 App 組成，iOS 通過不代表 Android 也通過：LKAIKit 的 Android 版是另一份實作，版本也不同。
 - 提示與通過條件和 `01-backend-service` 相同：每個模型各用 8 筆範例訂單與 200 個品項的提示執行三次，六次都在 30 秒的上限內完成而且沒有失敗才算通過。
-- 以量完即刪的 instrumented 測試在模擬器執行，使用正式的 `LkaiSummaryGenerator` 與 OkHttp engine。金鑰用 debug build 已經從測試環境取得並存在模擬器的那一把，測試因此不必初始化 Firebase；主對話不讀取也不印出它。
+- 以量完即刪的 instrumented 測試在模擬器執行，使用正式的 `LkaiSummaryGenerator` 與 OkHttp engine。發放的憑證只放在記憶體，所以測試經正式的 `BackendAiService` 向測試環境取得，App 驗證使用模擬器上已經登記的 debug token；憑證與 token 都不寫進檔案、log 與輸出。
 - 費用算在測試環境使用的 Anthropic Key，以目前的三個模型計算最多約 US$3 (計算值：18 次都用滿 16,000 個輸出 token)。這把 Key 的用量限制不夠時，先請使用者提高。
 - 有模型沒通過時不出 build，由使用者決定做法：從選單移除 (iOS 也不能再選)、調整 Android 請求的思考程度，或放寬 30 秒的上限 (兩個平台一起改)。
 - 決策來源：每個平台都要實測依架構審查的建議 (2026-12-25)，做法由主對話代選。
