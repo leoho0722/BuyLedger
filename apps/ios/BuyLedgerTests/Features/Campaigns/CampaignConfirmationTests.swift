@@ -12,7 +12,6 @@ import Testing
 @testable import BuyLedger
 
 /// `CampaignConfirmation` 的單元測試，涵蓋共用確認的對映與確認框的文字
-@MainActor
 struct CampaignConfirmationTests {
 
     /// 驗證詳情的結團確認說明無法復原，按鈕不標成破壞性操作

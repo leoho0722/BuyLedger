@@ -13,7 +13,6 @@ enum RootNavigationOrientationUITestSupport {}
 
 // MARK: - Internal Method
 
-@MainActor
 extension RootNavigationOrientationUITestSupport {
 
     /// 確認視窗仍是橫向後附上 App 的截圖 (橫向時只擷取到部分畫面)，附件保留在 result bundle

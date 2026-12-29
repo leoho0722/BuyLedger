@@ -9,7 +9,6 @@ import XCTest
 
 // MARK: - Computed Properties
 
-@MainActor
 extension XCUIApplication {
 
     /// 目前第一個可互動的系統搜尋欄；沒有時為 `nil`
@@ -26,7 +25,6 @@ extension XCUIApplication {
 // MARK: - Internal Method
 
 /// 集中查詢與操作目前前景畫面的搜尋欄
-@MainActor
 extension XCUIApplication {
 
     /// 等待並取得目前前景可互動的系統搜尋欄

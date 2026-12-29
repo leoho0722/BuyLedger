@@ -138,7 +138,6 @@ private extension OrderPhotoViewerTests {
     ///
     /// - Parameter color: 照片的顏色
     /// - Returns: PNG 資料
-    @MainActor
     func makePhoto(color: UIColor) -> Data {
         let size = CGSize(width: 120, height: 120)
         return UIGraphicsImageRenderer(size: size).pngData { context in

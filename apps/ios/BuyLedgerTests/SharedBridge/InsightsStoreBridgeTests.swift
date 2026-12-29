@@ -30,7 +30,7 @@ struct InsightsStoreBridgeTests {
     /// - Throws: 建立資料庫、寫入資料或讀取串流失敗時丟出錯誤
     @Test("讀到訂單與開團後顯示過去 12 個月的統計")
     func makeInsightsStore_寫入訂單與開團_顯示過去十二個月的統計() async throws {
-        try await SharedLedgerTestSupport.withLedger { @MainActor environment in
+        try await SharedLedgerTestSupport.withLedger { environment in
             // Given
             try await InsightsStoreTestSupport.save(
                 orders: [
@@ -97,7 +97,7 @@ struct InsightsStoreBridgeTests {
     /// - Throws: 建立資料庫或讀取串流失敗時丟出錯誤
     @Test("沒有訂單時顯示空狀態")
     func makeInsightsStore_沒有訂單_顯示空狀態() async throws {
-        try await SharedLedgerTestSupport.withLedger { @MainActor environment in
+        try await SharedLedgerTestSupport.withLedger { environment in
             // Given
             let facade = environment.object.makeInsightsStore()
             defer { facade.close() }
@@ -115,7 +115,7 @@ struct InsightsStoreBridgeTests {
     /// - Throws: 建立資料庫、寫入資料或讀取串流失敗時丟出錯誤
     @Test("選擇過去 30 天後走勢換成逐日資料")
     func send_選擇過去30天_走勢換成逐日資料() async throws {
-        try await SharedLedgerTestSupport.withLedger { @MainActor environment in
+        try await SharedLedgerTestSupport.withLedger { environment in
             // Given
             try await InsightsStoreTestSupport.save(
                 orders: [LedgerOrder.fixture(id: "1", date: now, chargedAmount: 1_000)],
@@ -154,7 +154,7 @@ struct InsightsStoreBridgeTests {
     /// - Throws: 建立資料庫、寫入資料或讀取串流失敗時丟出錯誤
     @Test("顯示中新增訂單時直接換成新的統計")
     func state_顯示中新增訂單_直接換成新的統計() async throws {
-        try await SharedLedgerTestSupport.withLedger { @MainActor environment in
+        try await SharedLedgerTestSupport.withLedger { environment in
             // Given
             try await InsightsStoreTestSupport.save(
                 orders: [LedgerOrder.fixture(id: "1", date: now, chargedAmount: 1_000)],
@@ -188,7 +188,7 @@ struct InsightsStoreBridgeTests {
     /// - Throws: 建立資料庫或讀取串流失敗時丟出錯誤
     @Test("點類別後取得一次導覽輸出，畫面出現沒有輸出")
     func send_畫面出現後點類別_只取得一次導覽輸出() async throws {
-        try await SharedLedgerTestSupport.withLedger { @MainActor environment in
+        try await SharedLedgerTestSupport.withLedger { environment in
             // Given
             let facade = environment.object.makeInsightsStore()
             defer { facade.close() }
@@ -220,7 +220,7 @@ struct InsightsStoreBridgeTests {
     /// - Throws: 建立資料庫失敗時丟出錯誤
     @Test("重試沒有輸出，點開團與點類別依序交出輸出")
     func send_重試與點選_依序交出輸出() async throws {
-        try await SharedLedgerTestSupport.withLedger { @MainActor environment in
+        try await SharedLedgerTestSupport.withLedger { environment in
             // Given
             let facade = environment.object.makeInsightsStore()
             defer { facade.close() }
@@ -250,7 +250,7 @@ struct InsightsStoreBridgeTests {
     /// - Throws: 建立資料庫或讀取串流失敗時丟出錯誤
     @Test("關閉後沒有輸出而且送出意圖沒有作用")
     func close_關閉後_沒有輸出而且送出意圖沒有作用() async throws {
-        try await SharedLedgerTestSupport.withLedger { @MainActor environment in
+        try await SharedLedgerTestSupport.withLedger { environment in
             // Given
             let facade = environment.object.makeInsightsStore()
             _ = try await InsightsStoreTestSupport.settledContent(of: facade)

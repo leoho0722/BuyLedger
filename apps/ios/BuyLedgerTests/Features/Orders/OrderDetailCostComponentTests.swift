@@ -12,11 +12,11 @@ import Testing
 @testable import BuyLedger
 
 /// `OrderDetailCostComponent` 的單元測試，涵蓋種類的對映、標題與色調
-@MainActor
 struct OrderDetailCostComponentTests {
 
     /// 驗證四種固定項目與費用項目各對映成一種，識別與金額原樣保留
     @Test("四種固定項目與費用項目逐一對映")
+    @MainActor
     func init_共用模組的每個種類_逐一對映() {
         // Given
         let components = [
@@ -84,6 +84,7 @@ struct OrderDetailCostComponentTests {
     // spectra-scenario: order-fee-items / A fee item named like a fixed segment stays separate
     /// 驗證費用項目和國際運費同名時兩項都保留，識別與色調各自獨立
     @Test("費用項目和國際運費同名時各自獨立")
+    @MainActor
     func init_費用與國際運費同名_識別與色調各自獨立() {
         // Given
         let breakdown = SharedPresentation.orderdetail.OrderDetailCostBreakdown(
@@ -167,6 +168,7 @@ struct OrderDetailCostComponentTests {
 private extension OrderDetailCostComponentTests {
 
     /// 讀取以字串交出的金額，讀不懂時記錄測試問題
+    @MainActor
     var reader: SharedFieldReader {
         SharedFieldReader(
             screenName: "訂單詳情",

@@ -20,7 +20,7 @@ struct CustomersStoreFactoryTests {
     /// - Throws: 建立或關閉資料庫失敗時丟出錯誤
     @Test("正式工廠建立的 handle 一開始是載入中")
     func make_共用資料庫_初始狀態是載入中() async throws {
-        try await SharedLedgerTestSupport.withLedger { @MainActor environment in
+        try await SharedLedgerTestSupport.withLedger { environment in
             // Given
             let factory = CustomersStoreFactory.live(environment: environment)
 
@@ -38,7 +38,7 @@ struct CustomersStoreFactoryTests {
     /// - Throws: 建立或關閉資料庫失敗時丟出錯誤
     @Test("點客戶後 handle 交出前往該客戶訂單的輸出")
     func send_點客戶_交出對映後的輸出() async throws {
-        try await SharedLedgerTestSupport.withLedger { @MainActor environment in
+        try await SharedLedgerTestSupport.withLedger { environment in
             // Given
             let handle = CustomersStoreFactory.live(environment: environment).make()
             var outputs: [CustomersViewOutput] = []

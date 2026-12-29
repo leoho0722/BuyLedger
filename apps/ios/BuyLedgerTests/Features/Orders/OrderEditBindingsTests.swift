@@ -25,7 +25,7 @@ struct OrderEditBindingsTests {
     /// - Throws: 建立或關閉資料庫失敗時丟出錯誤，表單沒有內容時由 `#require` 丟出
     @Test("文字與選單寫入後立即讀回")
     func bindings_寫入文字與選單_立即讀回新值() async throws {
-        try await SharedLedgerTestSupport.withLedger { @MainActor environment in
+        try await SharedLedgerTestSupport.withLedger { environment in
             // Given
             let seed = OrderEditSeed.New(campaignName: nil)
             let handle = await OrderEditStoreTestSupport.openForm(seed, in: environment)
@@ -61,7 +61,7 @@ struct OrderEditBindingsTests {
     /// - Note: 現在時間固定在 1,700,000,000 秒，也就是 20 秒的位置
     @Test("選擇日期後補上目前的秒數")
     func date_選擇另一個日期_採用選到的分鐘() async throws {
-        try await SharedLedgerTestSupport.withLedger { @MainActor environment in
+        try await SharedLedgerTestSupport.withLedger { environment in
             // Given
             let seed = OrderEditSeed.New(campaignName: nil)
             let handle = await OrderEditStoreTestSupport.openForm(seed, in: environment)
@@ -84,7 +84,7 @@ struct OrderEditBindingsTests {
     /// - Throws: 建立或關閉資料庫失敗時丟出錯誤，表單或輸入欄不存在時由 `#require` 丟出
     @Test("每個金額欄寫到自己的欄位")
     func number_寫入每個金額欄_只改自己的欄位() async throws {
-        try await SharedLedgerTestSupport.withLedger { @MainActor environment in
+        try await SharedLedgerTestSupport.withLedger { environment in
             // Given
             let seed = OrderEditSeed.New(campaignName: nil)
             let handle = await OrderEditStoreTestSupport.openForm(seed, in: environment)
@@ -124,7 +124,7 @@ struct OrderEditBindingsTests {
     /// - Throws: 建立或關閉資料庫失敗時丟出錯誤，商品或輸入欄不存在時由 `#require` 丟出
     @Test("商品的名稱、數量與單價各自寫入")
     func item_新增後逐欄寫入_讀回新值() async throws {
-        try await SharedLedgerTestSupport.withLedger { @MainActor environment in
+        try await SharedLedgerTestSupport.withLedger { environment in
             // Given
             let seed = OrderEditSeed.New(campaignName: nil)
             let handle = await OrderEditStoreTestSupport.openForm(seed, in: environment)
@@ -168,7 +168,7 @@ struct OrderEditBindingsTests {
     /// - Throws: 建立資料庫、寫入訂單或關閉資料庫失敗時丟出錯誤，表單沒有內容時由 `#require` 丟出
     @Test("刪除中間的商品列只刪除該商品")
     func itemIDs_刪除中間的列_只刪除該商品() async throws {
-        try await SharedLedgerTestSupport.withLedger { @MainActor environment in
+        try await SharedLedgerTestSupport.withLedger { environment in
             // Given
             let order = LedgerOrder.fixture(
                 id: "A0001",
@@ -197,7 +197,7 @@ struct OrderEditBindingsTests {
     /// - Throws: 建立資料庫、寫入訂單或關閉資料庫失敗時丟出錯誤，輸入欄不存在時由 `#require` 丟出
     @Test("比例費用以百分比讀寫，寫回同樣的值不算修改")
     func number_比例費用_寫回同樣的值不算修改() async throws {
-        try await SharedLedgerTestSupport.withLedger { @MainActor environment in
+        try await SharedLedgerTestSupport.withLedger { environment in
             // Given
             let order = LedgerOrder.fixture(
                 id: "A0001",
@@ -238,7 +238,7 @@ struct OrderEditBindingsTests {
     /// - Throws: 建立或關閉資料庫失敗時丟出錯誤，表單沒有內容時由 `#require` 丟出
     @Test("新增選項頁的名稱與分類寫入後立即讀回")
     func addOption_寫入名稱與分類_立即讀回() async throws {
-        try await SharedLedgerTestSupport.withLedger { @MainActor environment in
+        try await SharedLedgerTestSupport.withLedger { environment in
             // Given
             let seed = OrderEditSeed.New(campaignName: nil)
             let handle = await OrderEditStoreTestSupport.openForm(seed, in: environment)

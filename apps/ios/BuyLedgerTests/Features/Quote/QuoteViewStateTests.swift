@@ -14,13 +14,12 @@ import Testing
 @testable import BuyLedger
 
 /// `QuoteViewState` 的單元測試，涵蓋共用狀態的對映、焦點規則、輸入欄的意圖與在地化文字
-@MainActor
 struct QuoteViewStateTests {
 
     // MARK: - Properties
 
     /// 依畫面順序逐一驗證的六個輸入欄，最後一個是費用清單內的費用數值欄
-    private nonisolated static let focusFields: [QuoteViewState.FocusedField] = [
+    private static let focusFields: [QuoteViewState.FocusedField] = [
         .itemPrice,
         .foreignDomesticShipping,
         .domesticShippingTWD,
@@ -38,6 +37,7 @@ struct QuoteViewStateTests {
     // MARK: - Init
 
     /// 建立把紀錄寫進 `faults` 的讀取器
+    @MainActor
     init() {
         let faults = faults
         reader = SharedFieldReader(screenName: "報價頁", record: { faults.append($0) })
@@ -45,6 +45,7 @@ struct QuoteViewStateTests {
 
     /// 驗證輸入、選項與費用逐欄對映，五個金額各自讀進自己的欄位
     @Test("輸入、選項與費用逐欄對映成畫面值")
+    @MainActor
     func init_已選來源與費用_欄位逐一對映() {
         // Given
         let state = makeState(
@@ -108,6 +109,7 @@ struct QuoteViewStateTests {
     // spectra-scenario: quote-pricing-formula / The payment method waits for the order source
     /// 驗證還沒選訂單來源時，付款方式標示為不可選擇
     @Test("還沒選訂單來源時付款方式不可選擇")
+    @MainActor
     func init_還沒選訂單來源_付款方式不可選擇() {
         // Given
         let state = makeState(orderSource: "")
@@ -122,6 +124,7 @@ struct QuoteViewStateTests {
 
     /// 驗證共用模組的四種選擇器各對映成畫面的選擇器
     @Test("四種選擇器各自對映")
+    @MainActor
     func init_四種選擇器_對映成畫面的選擇器() {
         // Given
         let states = [
@@ -213,6 +216,7 @@ struct QuoteViewStateTests {
             expected: "目前無法計算建議售價，請稍後再試。"
         ),
     ])
+    @MainActor
     func rateUnavailableReason_匯率不可用_顯示對應說明(scenario: UnavailableScenario) throws {
         // Given
         let state = makeState(
@@ -235,6 +239,7 @@ struct QuoteViewStateTests {
     ///
     /// - Throws: 沒有說明時由 `#require` 丟出
     @Test("無法分類的失敗顯示通用說明")
+    @MainActor
     func rateUnavailableReason_無法分類的失敗_顯示通用說明() throws {
         // Given
         let state = makeState(
@@ -253,6 +258,7 @@ struct QuoteViewStateTests {
 
     /// 驗證匯率載入中與可用時都沒有不可用的原因
     @Test("匯率載入中與可用時沒有不可用的原因")
+    @MainActor
     func rateUnavailableReason_載入中或可用_沒有原因() {
         // Given
         let loading = makeState(
@@ -271,6 +277,7 @@ struct QuoteViewStateTests {
     // spectra-scenario: content-truthfulness / Quote shows an empty state without a usable rate
     /// 驗證三種算不出售價的結果都沒有建議售價而不是 0，只有比例用盡時標示沒有可用比例
     @Test("算不出售價時沒有建議售價")
+    @MainActor
     func suggestedTWD_三種算不出的結果_沒有數字() {
         // Given
         let states = [
@@ -295,6 +302,7 @@ struct QuoteViewStateTests {
     ///
     /// - Throws: 沒有報價結果時由 `#require` 丟出
     @Test("成本明細的標題與色調依種類決定，費用輪流配色")
+    @MainActor
     func init_算出售價_明細標題與色調依種類決定() throws {
         // Given
         let state = makeState(
@@ -356,6 +364,7 @@ struct QuoteViewStateTests {
     ///
     /// - Throws: 沒有報價結果時由 `#require` 丟出
     @Test("售價是 0 時沒有獲利")
+    @MainActor
     func init_售價是零_沒有獲利() throws {
         // Given
         let state = makeState(
@@ -380,6 +389,7 @@ struct QuoteViewStateTests {
     ///
     /// - Throws: 沒有報價結果時由 `#require` 丟出
     @Test("數值格式錯誤時沒有值，紀錄只寫欄位名稱")
+    @MainActor
     func init_數值格式錯誤_沒有值並只記欄位名稱() throws {
         // Given
         let state = makeState(

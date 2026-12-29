@@ -41,7 +41,7 @@ struct OrderEditStoreBridgeTests {
     /// - Throws: 建立資料庫、寫入訂單或讀取串流失敗時丟出錯誤
     @Test("開啟既有訂單時逐欄帶入資料庫的內容")
     func makeOrderEditStore_編輯既有訂單_逐欄帶入內容() async throws {
-        try await SharedLedgerTestSupport.withLedger { @MainActor environment in
+        try await SharedLedgerTestSupport.withLedger { environment in
             // Given
             try await OrderEditStoreTestSupport.makeOrderAccess(environment)
                 .putOrder(fullOrder)
@@ -72,7 +72,7 @@ struct OrderEditStoreBridgeTests {
     /// - Throws: 建立資料庫、寫入主檔與訂單或讀取串流失敗時丟出錯誤
     @Test("既有訂單的組合沒有設定時照原樣顯示")
     func makeOrderEditStore_既有訂單的組合沒有設定_付款方式與費用照原樣() async throws {
-        try await SharedLedgerTestSupport.withLedger { @MainActor environment in
+        try await SharedLedgerTestSupport.withLedger { environment in
             // Given
             let lookupAccess = SharedLookupTestAccess(environment: environment)
             try await lookupAccess.putOrderSource(.fixture(name: "IG"))
@@ -114,7 +114,7 @@ struct OrderEditStoreBridgeTests {
     /// - Throws: 建立資料庫、讀取訂單或讀取串流失敗時丟出錯誤，沒有新增訂單時由 `#require` 丟出
     @Test("新增表單逐欄輸入後儲存，資料庫有同樣內容的訂單")
     func send_逐欄輸入後儲存_寫入同樣內容() async throws {
-        try await SharedLedgerTestSupport.withLedger { @MainActor environment in
+        try await SharedLedgerTestSupport.withLedger { environment in
             // Given
             let facade = environment.object.makeOrderEditStore(
                 seed: OrderEditSeed.New(campaignName: nil)
@@ -163,7 +163,7 @@ struct OrderEditStoreBridgeTests {
     /// - Throws: 建立資料庫或讀取串流失敗時丟出錯誤
     @Test("備註頭尾的空白原樣保留")
     func send_頭尾有空白的文字_原樣保留() async throws {
-        try await SharedLedgerTestSupport.withLedger { @MainActor environment in
+        try await SharedLedgerTestSupport.withLedger { environment in
             // Given
             let facade = environment.object.makeOrderEditStore(
                 seed: OrderEditSeed.New(campaignName: nil)
@@ -188,7 +188,7 @@ struct OrderEditStoreBridgeTests {
     /// - Throws: 建立資料庫或讀取串流失敗時丟出錯誤，表單沒有內容時由 `#require` 丟出
     @Test("金額欄輸入小數點後再輸入數字，依序保存 12 與 12.5")
     func send_輸入小數點再輸入數字_依序保存數值() async throws {
-        try await SharedLedgerTestSupport.withLedger { @MainActor environment in
+        try await SharedLedgerTestSupport.withLedger { environment in
             // Given
             let facade = environment.object.makeOrderEditStore(
                 seed: OrderEditSeed.New(campaignName: nil)
@@ -215,7 +215,7 @@ struct OrderEditStoreBridgeTests {
     /// - Throws: 建立資料庫或讀取串流失敗時丟出錯誤，沒有草稿時由 `#require` 丟出
     @Test("以草稿重新開啟表單時保留還沒儲存的輸入")
     func makeOrderEditStore_以草稿開啟_保留輸入的內容() async throws {
-        try await SharedLedgerTestSupport.withLedger { @MainActor environment in
+        try await SharedLedgerTestSupport.withLedger { environment in
             // Given
             let facade = environment.object.makeOrderEditStore(
                 seed: OrderEditSeed.New(campaignName: nil)
@@ -244,7 +244,7 @@ struct OrderEditStoreBridgeTests {
     /// - Throws: 建立資料庫或讀取串流失敗時丟出錯誤
     @Test("關閉後沒有輸出而且送出意圖沒有作用")
     func close_有還沒取走的輸出_關閉後沒有輸出() async throws {
-        try await SharedLedgerTestSupport.withLedger { @MainActor environment in
+        try await SharedLedgerTestSupport.withLedger { environment in
             // Given
             let facade = environment.object.makeOrderEditStore(
                 seed: OrderEditSeed.New(campaignName: nil)

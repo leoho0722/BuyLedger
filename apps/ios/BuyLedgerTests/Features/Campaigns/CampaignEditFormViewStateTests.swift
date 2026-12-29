@@ -13,7 +13,6 @@ import Testing
 @testable import BuyLedger
 
 /// `CampaignEditFormViewState` 的單元測試，涵蓋表單欄位的對映、標題與焦點
-@MainActor
 struct CampaignEditFormViewStateTests {
 
     /// 驗證讀取進度的三種值各對映成一種

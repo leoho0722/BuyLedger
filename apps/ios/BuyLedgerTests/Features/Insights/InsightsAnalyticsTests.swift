@@ -12,13 +12,13 @@ import Testing
 @testable import BuyLedger
 
 /// `InsightsAnalytics` 的單元測試，涵蓋成本區塊的標題與色調，以及圖表與成長率的文字
-@MainActor
 struct InsightsAnalyticsTests {
 
     // spectra-scenario: color-system-foundation / Data types describe colors with tones
     // spectra-scenario: color-system-foundation / Data types describe colors with tones / cost segment tones
     /// 驗證四個固定區塊與三項費用帶入表列的標題與語意色調，費用依順序為橘、粉、黃
     @Test("固定成本與三項費用帶入各自的標題與色調")
+    @MainActor
     func init_四固定區塊與三費用_帶入對應標題與語意色調() {
         // Given
         let items = [
@@ -72,6 +72,7 @@ struct InsightsAnalyticsTests {
 
     /// 驗證費用的色調只依費用之間的順序輪流，前面有幾個固定區塊都從橘色開始，第四項費用回到橘色
     @Test("費用輪流使用橘、粉、黃，第四項回到橘色")
+    @MainActor
     func init_四項費用_第四項回到橘色() {
         // Given
         let items = [
@@ -91,6 +92,7 @@ struct InsightsAnalyticsTests {
 
     /// 驗證費用名稱與固定區塊相同時，兩個項目的識別值不同，費用標題原樣保留
     @Test("費用和固定區塊同名時，識別值與標題各自區分")
+    @MainActor
     func costSlices_費用與固定區塊同名_識別值與標題各自區分() {
         // Given
         let analytics = makeAnalytics(costSegments: [
@@ -290,6 +292,7 @@ private extension InsightsAnalyticsTests {
     ///
     /// - Parameter costSegments: 依顯示順序的成本區塊
     /// - Returns: 只有成本結構的統計
+    @MainActor
     func makeAnalytics(
         costSegments: [SharedPresentation.insights.InsightsCostItem]
     ) -> InsightsAnalytics {

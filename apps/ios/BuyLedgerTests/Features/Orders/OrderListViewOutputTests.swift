@@ -11,7 +11,6 @@ import Testing
 @testable import BuyLedger
 
 /// `OrderListViewOutput` 的單元測試，涵蓋共用模組每種輸出的對映
-@MainActor
 struct OrderListViewOutputTests {
 
     /// 驗證清單的五種輸出各對映成同一種，並保留各自的內容；沒有選過模型時仍是 `nil`

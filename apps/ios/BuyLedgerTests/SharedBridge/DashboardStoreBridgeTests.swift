@@ -30,7 +30,7 @@ struct DashboardStoreBridgeTests {
     /// - Throws: 建立資料庫、寫入資料或讀取串流失敗時丟出錯誤
     @Test("讀到訂單與開團後顯示本月的統計")
     func makeDashboardStore_寫入訂單與開團_顯示本月的統計() async throws {
-        try await SharedLedgerTestSupport.withLedger { @MainActor environment in
+        try await SharedLedgerTestSupport.withLedger { environment in
             // Given
             try await InsightsStoreTestSupport.save(
                 orders: [
@@ -74,7 +74,7 @@ struct DashboardStoreBridgeTests {
     /// - Throws: 建立資料庫或讀取串流失敗時丟出錯誤
     @Test("沒有訂單時顯示首次使用畫面")
     func makeDashboardStore_沒有訂單_顯示首次使用畫面() async throws {
-        try await SharedLedgerTestSupport.withLedger { @MainActor environment in
+        try await SharedLedgerTestSupport.withLedger { environment in
             // Given
             let facade = environment.object.makeDashboardStore()
             defer { facade.close() }
@@ -92,7 +92,7 @@ struct DashboardStoreBridgeTests {
     /// - Throws: 建立資料庫失敗時丟出錯誤
     @Test("重試沒有輸出，點開團與全部訂單依序交出輸出")
     func send_重試與點選開團_依序交出輸出() async throws {
-        try await SharedLedgerTestSupport.withLedger { @MainActor environment in
+        try await SharedLedgerTestSupport.withLedger { environment in
             // Given
             let facade = environment.object.makeDashboardStore()
             defer { facade.close() }
@@ -125,7 +125,7 @@ struct DashboardStoreBridgeTests {
     /// - Throws: 建立資料庫、寫入資料或讀取串流失敗時丟出錯誤
     @Test("分頁不在畫面上時新增訂單，回到畫面才換成新的統計")
     func send_分頁不在畫面上時新增訂單_回到畫面才更新統計() async throws {
-        try await SharedLedgerTestSupport.withLedger { @MainActor environment in
+        try await SharedLedgerTestSupport.withLedger { environment in
             // Given
             try await InsightsStoreTestSupport.save(
                 orders: [makeOrder(id: "1")],

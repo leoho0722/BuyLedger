@@ -41,7 +41,7 @@ struct QuoteStoreBridgeTests {
     /// - Throws: 建立資料庫、寫入主檔或讀取串流失敗時丟出錯誤
     @Test("讀到主檔與匯率後，以新台幣輸入算出售價與明細")
     func makeQuoteStore_寫入自動帶入的費用_算出售價與明細() async throws {
-        try await SharedLedgerTestSupport.withLedger { @MainActor environment in
+        try await SharedLedgerTestSupport.withLedger { environment in
             // Given
             try await SharedLookupTestAccess(environment: environment).putFeeItem(
                 .fixture(
@@ -97,7 +97,7 @@ struct QuoteStoreBridgeTests {
     /// - Throws: 建立資料庫或讀取串流失敗時丟出錯誤
     @Test("沒有輸出，關閉後送出意圖沒有作用")
     func close_關閉後_沒有輸出而且送出意圖沒有作用() async throws {
-        try await SharedLedgerTestSupport.withLedger { @MainActor environment in
+        try await SharedLedgerTestSupport.withLedger { environment in
             // Given
             let field = QuoteViewState.FocusedField.itemPrice
             let facade = environment.object.makeQuoteStore()

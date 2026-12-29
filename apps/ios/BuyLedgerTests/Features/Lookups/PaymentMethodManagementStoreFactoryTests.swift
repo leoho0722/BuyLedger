@@ -20,7 +20,7 @@ struct PaymentMethodManagementStoreFactoryTests {
     /// - Throws: 建立或關閉資料庫失敗時丟出錯誤
     @Test("正式工廠建立的 handle 還沒讀到主檔，送出新增後立即開啟表單")
     func make_共用資料庫_送出新增後立即開啟表單() async throws {
-        try await SharedLedgerTestSupport.withLedger { @MainActor environment in
+        try await SharedLedgerTestSupport.withLedger { environment in
             // Given
             let handle = PaymentMethodManagementStoreFactory.live(environment: environment).make()
             let initial = handle.host.viewState

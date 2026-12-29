@@ -196,6 +196,7 @@ struct LocalizationCatalogAppLanguageTests {
 
     /// 驗證總覽進行中訂單的筆數在兩種語言都不加千分位
     @Test("總覽進行中訂單的筆數不加千分位")
+    @MainActor
     func activeOrderNote_超過一千筆_不加千分位() {
         // Given
         let note = DashboardKPITiles.activeOrderNote(count: 1_234)

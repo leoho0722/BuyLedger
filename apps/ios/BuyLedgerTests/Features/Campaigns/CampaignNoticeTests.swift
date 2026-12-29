@@ -12,7 +12,6 @@ import Testing
 @testable import BuyLedger
 
 /// `CampaignNotice` 的單元測試，涵蓋共用通知的對映、標題、內文與前往設定的按鈕
-@MainActor
 struct CampaignNoticeTests {
 
     /// 驗證共用模組的每個通知各對映成一種

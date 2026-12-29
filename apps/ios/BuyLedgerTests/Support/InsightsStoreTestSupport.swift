@@ -15,7 +15,6 @@ import KotlinCoroutineSupport
 /// 使用分析頁共用 Store 的測試共用的資料準備與等待
 ///
 /// - Note: 等不到結果時串流不會結束，使用的 suite 要設時間上限
-@MainActor
 enum InsightsStoreTestSupport {}
 
 // MARK: - Internal Method
@@ -51,6 +50,7 @@ extension InsightsStoreTestSupport {
     ///   - range: 要等的趨勢期間
     /// - Returns: 指定期間的統計、空狀態或失敗；串流提早結束時為 `nil`
     /// - Throws: 讀取狀態串流失敗時丟出錯誤
+    @MainActor
     static func settledContent(
         of facade: SharedPresentation.insights.InsightsStoreFacade,
         range: InsightsDateRange = .twelveMonths
@@ -78,6 +78,7 @@ extension InsightsStoreTestSupport {
     ///   - range: 要等的趨勢期間
     /// - Returns: 指定期間的統計；沒有訂單或讀取失敗時為 `nil`
     /// - Throws: 讀取狀態串流失敗時丟出錯誤
+    @MainActor
     static func settledAnalytics(
         of facade: SharedPresentation.insights.InsightsStoreFacade,
         range: InsightsDateRange = .twelveMonths

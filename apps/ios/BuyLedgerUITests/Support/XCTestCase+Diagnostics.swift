@@ -18,6 +18,7 @@ extension XCTestCase {
     ///   - message: 失敗訊息
     ///   - file: 失敗時回報的檔案位置
     ///   - line: 失敗時回報的行號
+    @MainActor
     func failWithDiagnostics(
         in app: XCUIApplication,
         _ message: String,

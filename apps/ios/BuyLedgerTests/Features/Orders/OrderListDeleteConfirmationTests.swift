@@ -12,7 +12,6 @@ import Testing
 @testable import BuyLedger
 
 /// `OrderListDeleteConfirmation` 的單元測試，涵蓋對映與確認框的文字
-@MainActor
 struct OrderListDeleteConfirmationTests {
 
     // spectra-scenario: interface-consistency / Order deletion confirmation names the customer

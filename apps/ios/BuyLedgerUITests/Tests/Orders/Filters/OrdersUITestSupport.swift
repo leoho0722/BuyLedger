@@ -13,7 +13,6 @@ enum OrdersUITestSupport {}
 
 // MARK: - Internal Method
 
-@MainActor
 extension OrdersUITestSupport {
 
     /// 確認觸發鈕標題包含指定文字

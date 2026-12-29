@@ -420,7 +420,7 @@ private extension SharedStoreHostPerformanceTests {
             SharedOrderTestAccess
         ) async throws -> Void
     ) async throws {
-        try await SharedLedgerTestSupport.withLedger { @MainActor [self] environment in
+        try await SharedLedgerTestSupport.withLedger { [self] environment in
             let access = try await makeOrderAccess(environment, writing: rowCount) { index in
                 makeOrder(at: index, customerName: "customer \(index % Self.listCustomerCount)")
             }
@@ -554,7 +554,7 @@ private extension SharedStoreHostPerformanceTests {
             SharedOrderTestAccess
         ) async throws -> Void
     ) async throws {
-        try await SharedLedgerTestSupport.withLedger { @MainActor [self] environment in
+        try await SharedLedgerTestSupport.withLedger { [self] environment in
             let access = try await makeOrderAccess(environment, writing: Self.orderCount) {
                 makeCustomerOrder(at: $0)
             }

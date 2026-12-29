@@ -8,7 +8,6 @@
 @testable import BuyLedger
 
 /// 依順序記下 Coordinator 交給根層的目的地
-@MainActor
 final class DestinationLog {
 
     // MARK: - Properties

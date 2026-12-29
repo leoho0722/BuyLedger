@@ -35,7 +35,7 @@ struct OrderEditPhotoImportTests {
     /// - Throws: 建立資料庫、寫入照片、讀寫訂單或關閉資料庫失敗時丟出錯誤
     @Test("匯入的照片可以顯示，儲存後存進訂單")
     func importedIntent_匯入後儲存_照片存進訂單() async throws {
-        try await SharedLedgerTestSupport.withLedger { @MainActor environment in
+        try await SharedLedgerTestSupport.withLedger { environment in
             // Given
             let access = OrderEditStoreTestSupport.makeOrderAccess(environment)
             let contents = ["第一張", "第二張", "第三張"].map { Data($0.utf8) }
@@ -87,7 +87,7 @@ struct OrderEditPhotoImportTests {
     /// - Throws: 建立資料庫、寫入訂單或關閉資料庫失敗時丟出錯誤
     @Test("照片匯入途中不能儲存")
     func photoImportStarted_匯入途中_完成後才能儲存() async throws {
-        try await SharedLedgerTestSupport.withLedger { @MainActor environment in
+        try await SharedLedgerTestSupport.withLedger { environment in
             // Given
             let access = OrderEditStoreTestSupport.makeOrderAccess(environment)
             try await access.putOrder(OrderEditStoreTestSupport.makeOrder())
@@ -117,7 +117,7 @@ struct OrderEditPhotoImportTests {
     /// - Throws: 建立或關閉資料庫失敗時丟出錯誤
     @Test("選取照片後先通知開始，再交出匯入結果")
     func startImport_選取兩張照片_先通知開始再交出結果() async throws {
-        try await SharedLedgerTestSupport.withLedger { @MainActor environment in
+        try await SharedLedgerTestSupport.withLedger { environment in
             // Given
             let items = ["A", "B"].map { PhotosPickerItem(itemIdentifier: $0) }
             let receivedItems = LockedValue<[PhotosPickerItem]>([])
@@ -153,7 +153,7 @@ struct OrderEditPhotoImportTests {
     /// - Throws: 建立或關閉資料庫失敗時丟出錯誤
     @Test("照片處理途中關閉表單，完成後刪除暫存檔")
     func startImport_處理途中關閉表單_完成後刪除暫存檔() async throws {
-        try await SharedLedgerTestSupport.withLedger { @MainActor environment in
+        try await SharedLedgerTestSupport.withLedger { environment in
             // Given
             let importFinished = Signal()
             let discardedPaths = LockedValue<[String]>([])
@@ -192,7 +192,7 @@ struct OrderEditPhotoImportTests {
     /// - Throws: 建立資料庫、寫入訂單、刪除照片檔或關閉資料庫失敗時丟出錯誤
     @Test("照片檔不見時表單仍列出全部照片")
     func openForm_第二張照片檔不見_列出兩張而且只讀得出第一張() async throws {
-        try await SharedLedgerTestSupport.withLedger { @MainActor environment in
+        try await SharedLedgerTestSupport.withLedger { environment in
             // Given
             try await makeOrderMissingSecondPhoto(in: environment)
             let loader = OrderPhotoLoader.live(
@@ -219,7 +219,7 @@ struct OrderEditPhotoImportTests {
     /// - Throws: 建立資料庫、讀寫訂單、刪除照片檔或關閉資料庫失敗時丟出錯誤
     @Test("照片檔不見時仍可加入照片並儲存")
     func saveTapped_照片檔不見時加入照片_三張都保留() async throws {
-        try await SharedLedgerTestSupport.withLedger { @MainActor environment in
+        try await SharedLedgerTestSupport.withLedger { environment in
             // Given
             try await makeOrderMissingSecondPhoto(in: environment)
             let added = Data("第三張".utf8)
@@ -252,7 +252,7 @@ struct OrderEditPhotoImportTests {
     /// - Throws: 建立資料庫、讀寫訂單、刪除照片檔或關閉資料庫失敗時丟出錯誤
     @Test("刪除遺失的照片後不再有遺失的照片")
     func photoRemoved_遺失的照片_儲存後沒有遺失的照片() async throws {
-        try await SharedLedgerTestSupport.withLedger { @MainActor environment in
+        try await SharedLedgerTestSupport.withLedger { environment in
             // Given
             try await makeOrderMissingSecondPhoto(in: environment)
             let missingHashesBeforeRemoval = try await missingPhotoHashes(in: environment)
@@ -279,7 +279,7 @@ struct OrderEditPhotoImportTests {
     /// - Throws: 建立資料庫、寫入照片或關閉資料庫失敗時丟出錯誤
     @Test("空白表單匯入五張照片全部加入")
     func importedIntent_空白表單匯入五張_全部加入() async throws {
-        try await SharedLedgerTestSupport.withLedger { @MainActor environment in
+        try await SharedLedgerTestSupport.withLedger { environment in
             // Given
             let staged = try (1...5).map { index in
                 try OrderEditStoreTestSupport.makeStagedPhoto(
@@ -309,7 +309,7 @@ struct OrderEditPhotoImportTests {
     /// - Throws: 建立資料庫、寫入照片或關閉資料庫失敗時丟出錯誤
     @Test("放不下、移除與捨棄的照片都刪除暫存檔")
     func importedIntent_超過上限後移除與捨棄_刪除暫存檔() async throws {
-        try await SharedLedgerTestSupport.withLedger { @MainActor environment in
+        try await SharedLedgerTestSupport.withLedger { environment in
             // Given
             let staged = try (1...6).map { index in
                 try OrderEditStoreTestSupport.makeStagedPhoto(
@@ -350,7 +350,7 @@ struct OrderEditPhotoImportTests {
     /// - Throws: 建立資料庫、讀寫訂單或關閉資料庫失敗時丟出錯誤，照片不存在時由 `#require` 丟出
     @Test("移除已存檔的照片後儲存")
     func photoRemoved_已存檔的照片_儲存後只留下其他照片() async throws {
-        try await SharedLedgerTestSupport.withLedger { @MainActor environment in
+        try await SharedLedgerTestSupport.withLedger { environment in
             // Given
             let access = OrderEditStoreTestSupport.makeOrderAccess(environment)
             let contents = ["第一張", "第二張"].map { Data($0.utf8) }

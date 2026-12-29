@@ -12,7 +12,6 @@ import Testing
 @testable import BuyLedger
 
 /// `CampaignFormProblem` 的單元測試，涵蓋共用原因的對映與說明文字
-@MainActor
 struct CampaignFormProblemTests {
 
     // spectra-scenario: campaign-write-ordering / Silent failure is not possible

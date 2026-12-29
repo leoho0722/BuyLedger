@@ -40,7 +40,7 @@ struct InsightsStoreParityTests {
                 clockEpochMillis: input.nowEpochMillis.value,
                 timeZoneID: input.timeZone,
                 firstWeekday: input.firstWeekday
-            ) { @MainActor environment in
+            ) { environment in
                 try await InsightsStoreTestSupport.save(
                     orders: input.orders.map(\.ledgerOrder),
                     campaigns: input.campaigns.map(\.campaign),

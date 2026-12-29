@@ -15,7 +15,6 @@ import Foundation
 /// 使用訂單表單共用 Store 的測試共用的資料準備與等待
 ///
 /// - Note: 等不到結果時不會返回，使用的 suite 要設時間上限
-@MainActor
 enum OrderEditStoreTestSupport {
 
 }
@@ -40,6 +39,7 @@ extension OrderEditStoreTestSupport {
     ///   - seed: 開啟表單的方式
     ///   - environment: 共用物件
     /// - Returns: 可以編輯的表單
+    @MainActor
     static func openForm(
         _ seed: any SharedPresentation.orderedit.OrderEditSeed,
         in environment: KotlinReference<SharedEnvironment>
@@ -52,6 +52,7 @@ extension OrderEditStoreTestSupport {
     /// 填好新訂單的必填欄位：客戶、訂單來源與類別
     ///
     /// - Parameter host: 可以編輯的表單
+    @MainActor
     static func fillRequiredFields(of host: OrderEditStoreFactory.Host) {
         host.send(SharedPresentation.orderedit.OrderEditIntent.CustomerNameChanged(name: "陳美惠"))
         host.send(SharedPresentation.orderedit.OrderEditIntent.OrderSourceSelected(name: "IG"))

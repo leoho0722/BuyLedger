@@ -12,7 +12,6 @@ import Testing
 @testable import BuyLedger
 
 /// 開團清單、詳情與表單輸出的單元測試，涵蓋共用模組每種輸出的對映
-@MainActor
 struct CampaignViewOutputTests {
 
     /// 驗證清單的導覽與刪除輸出各對映成同一種，並保留目的地與名稱

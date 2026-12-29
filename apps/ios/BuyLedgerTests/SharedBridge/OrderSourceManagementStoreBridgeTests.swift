@@ -42,7 +42,7 @@ struct OrderSourceManagementStoreBridgeTests {
     /// - Throws: 建立資料庫或讀取串流失敗時丟出錯誤
     @Test("新增訂單來源後表單關閉，清單出現新名稱")
     func makeOrderSourceManagementStore_新增訂單來源_寫入後關閉表單() async throws {
-        try await SharedLedgerTestSupport.withLedger { @MainActor environment in
+        try await SharedLedgerTestSupport.withLedger { environment in
             // Given
             let facade = environment.object.makeOrderSourceManagementStore()
             facade.send(intent: OrderSourceManagementIntent.AddTapped.shared)
@@ -76,7 +76,7 @@ struct OrderSourceManagementStoreBridgeTests {
     /// - Throws: 建立資料庫、寫入主檔或讀取串流失敗時丟出錯誤
     @Test("設定平台費用與接受的付款方式後，資料庫存成小數")
     func send_設定費用與付款方式_寫入後關閉表單() async throws {
-        try await SharedLedgerTestSupport.withLedger { @MainActor environment in
+        try await SharedLedgerTestSupport.withLedger { environment in
             // Given
             let access = SharedLookupTestAccess(environment: environment)
             try await seedCatalog(access)
@@ -155,7 +155,7 @@ struct OrderSourceManagementStoreBridgeTests {
     /// - Throws: 建立資料庫、寫入主檔或讀取串流失敗時丟出錯誤
     @Test("編輯表單逐欄帶入設定，付款方式各自保留數值")
     func send_編輯既有訂單來源_表單逐欄帶入設定() async throws {
-        try await SharedLedgerTestSupport.withLedger { @MainActor environment in
+        try await SharedLedgerTestSupport.withLedger { environment in
             // Given
             let access = SharedLookupTestAccess(environment: environment)
             try await seedCatalog(access)
@@ -241,7 +241,7 @@ struct OrderSourceManagementStoreBridgeTests {
     /// - Throws: 建立資料庫、寫入主檔或讀取串流失敗時丟出錯誤
     @Test("改成既有名稱時先詢問，確認後合併成一筆")
     func send_改成既有名稱_詢問後合併() async throws {
-        try await SharedLedgerTestSupport.withLedger { @MainActor environment in
+        try await SharedLedgerTestSupport.withLedger { environment in
             // Given
             let access = SharedLookupTestAccess(environment: environment)
             for name in ["蝦皮", "賣貨便"] {
@@ -274,7 +274,7 @@ struct OrderSourceManagementStoreBridgeTests {
     /// - Throws: 建立資料庫、寫入主檔或讀取串流失敗時丟出錯誤
     @Test("別處刪除後存檔時標示原因，不能再送出")
     func send_別處已刪除_標示原因且不能送出() async throws {
-        try await SharedLedgerTestSupport.withLedger { @MainActor environment in
+        try await SharedLedgerTestSupport.withLedger { environment in
             // Given
             let access = SharedLookupTestAccess(environment: environment)
             try await seedCatalog(access)
@@ -303,7 +303,7 @@ struct OrderSourceManagementStoreBridgeTests {
     /// - Throws: 建立資料庫或讀取串流失敗時丟出錯誤
     @Test("沒有輸出，關閉後送出意圖沒有作用")
     func close_關閉後_沒有輸出而且送出意圖沒有作用() async throws {
-        try await SharedLedgerTestSupport.withLedger { @MainActor environment in
+        try await SharedLedgerTestSupport.withLedger { environment in
             // Given
             let facade = environment.object.makeOrderSourceManagementStore()
             var outputCount: Int64?

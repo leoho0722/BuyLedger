@@ -33,7 +33,7 @@ struct CampaignListStoreBridgeTests {
     /// - Throws: 建立資料庫、讀寫開團或讀取串流失敗時丟出錯誤
     @Test("第一次讀取時把結單日已過的開團改為停止收單")
     func makeCampaignListStore_三個結單日已過的開團_都改為停止收單() async throws {
-        try await SharedLedgerTestSupport.withLedger { @MainActor environment in
+        try await SharedLedgerTestSupport.withLedger { environment in
             // Given
             let access = SharedCampaignTestAccess(environment: environment)
             for id in ["C1", "C2", "C3"] {
@@ -67,7 +67,7 @@ struct CampaignListStoreBridgeTests {
     /// - Note: 另外新增一個開團並等到清單列出它，確認改回之後的重新讀取已經完成
     @Test("手動改回收單中的開團在重新讀取後仍是收單中")
     func state_改回收單中後重新讀取_仍是收單中() async throws {
-        try await SharedLedgerTestSupport.withLedger { @MainActor environment in
+        try await SharedLedgerTestSupport.withLedger { environment in
             // Given
             let access = SharedCampaignTestAccess(environment: environment)
             try await access.putCampaign(
@@ -113,7 +113,7 @@ struct CampaignListStoreBridgeTests {
     /// - Throws: 建立資料庫或讀取串流失敗時丟出錯誤
     @Test("點新增後取得一次輸出，關閉後沒有輸出")
     func send_點新增後關閉_只取得一次輸出() async throws {
-        try await SharedLedgerTestSupport.withLedger { @MainActor environment in
+        try await SharedLedgerTestSupport.withLedger { environment in
             // Given
             let facade = environment.object.makeCampaignListStore(windowId: "window")
             var outputCount: Int64 = 0

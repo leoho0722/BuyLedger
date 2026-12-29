@@ -42,7 +42,7 @@ struct FxStoreBridgeTests {
     /// - Note: 替身的匯率表是空的，只有新台幣可以換算
     @Test("讀完匯率後改選新台幣，換算金額等於輸入金額")
     func makeFxStore_讀完匯率後選新台幣_換算金額等於輸入金額() async throws {
-        try await SharedLedgerTestSupport.withLedger { @MainActor environment in
+        try await SharedLedgerTestSupport.withLedger { environment in
             // Given
             let facade = environment.object.makeFxStore()
             let initial = FxViewState(facade.currentState(), reader: reader)
@@ -78,7 +78,7 @@ struct FxStoreBridgeTests {
     /// - Throws: 建立資料庫或讀取串流失敗時丟出錯誤
     @Test("沒有輸出，關閉後送出意圖沒有作用")
     func close_關閉後_沒有輸出而且送出意圖沒有作用() async throws {
-        try await SharedLedgerTestSupport.withLedger { @MainActor environment in
+        try await SharedLedgerTestSupport.withLedger { environment in
             // Given
             let facade = environment.object.makeFxStore()
             var outputCount: Int64?

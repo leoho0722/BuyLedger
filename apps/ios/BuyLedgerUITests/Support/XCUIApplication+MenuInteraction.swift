@@ -9,7 +9,6 @@ import XCTest
 
 // MARK: - Internal Method
 
-@MainActor
 extension XCUIApplication {
 
     /// 點選單項目，可在 identifier 缺失時以可見標籤回退
@@ -76,7 +75,6 @@ extension XCUIApplication {
 
 // MARK: - Private Method
 
-@MainActor
 private extension XCUIApplication {
 
     /// 排除的選單觸發鈕 identifier，標籤回退時不可點擊觸發鈕本身或其子元素

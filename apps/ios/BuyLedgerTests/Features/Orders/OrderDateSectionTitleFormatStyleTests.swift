@@ -12,7 +12,6 @@ import Testing
 @testable import BuyLedger
 
 /// `OrderDateSectionTitleFormatStyle` 與區段標題內容對映的單元測試
-@MainActor
 struct OrderDateSectionTitleFormatStyleTests {
 
     /// 驗證今天與昨天顯示相對日期，同年顯示月日與星期，其他年份顯示年月日，都依 App 語言顯示

@@ -55,7 +55,7 @@ struct LedgerWriteFaultTests {
         arguments: [String],
         expected: [Bool]
     ) async throws {
-        try await SharedLedgerTestSupport.withLedger { @MainActor environment in
+        try await SharedLedgerTestSupport.withLedger { environment in
             // Given
             BLUITestHarness.injectLedgerWriteFaultIfNeeded(
                 into: environment.object,

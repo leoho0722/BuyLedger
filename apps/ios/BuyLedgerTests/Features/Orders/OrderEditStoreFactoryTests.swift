@@ -24,7 +24,7 @@ struct OrderEditStoreFactoryTests {
     /// - Throws: 建立資料庫、讀取訂單或關閉資料庫失敗時丟出錯誤，沒有新增訂單時由 `#require` 丟出
     @Test("新增訂單儲存後交出新訂單的編號")
     func send_填好必填欄位後儲存_寫入並交出新增() async throws {
-        try await SharedLedgerTestSupport.withLedger { @MainActor environment in
+        try await SharedLedgerTestSupport.withLedger { environment in
             // Given
             let seed = OrderEditSeed.New(campaignName: "四月韓國團")
             let handle = await OrderEditStoreTestSupport.openForm(seed, in: environment)
@@ -62,7 +62,7 @@ struct OrderEditStoreFactoryTests {
     /// - Throws: 建立資料庫、讀寫訂單或關閉資料庫失敗時丟出錯誤
     @Test("編輯訂單儲存後交出更新")
     func send_編輯既有訂單後儲存_寫入並交出更新() async throws {
-        try await SharedLedgerTestSupport.withLedger { @MainActor environment in
+        try await SharedLedgerTestSupport.withLedger { environment in
             // Given
             let access = OrderEditStoreTestSupport.makeOrderAccess(environment)
             try await access.putOrder(OrderEditStoreTestSupport.makeOrder())
@@ -92,7 +92,7 @@ struct OrderEditStoreFactoryTests {
     /// - Throws: 建立資料庫、讀寫訂單或關閉資料庫失敗時丟出錯誤，沒有合併後的訂單時由 `#require` 丟出
     @Test("合併確認儲存後交出合併的結果")
     func send_合併確認後儲存_寫入並交出合併() async throws {
-        try await SharedLedgerTestSupport.withLedger { @MainActor environment in
+        try await SharedLedgerTestSupport.withLedger { environment in
             // Given
             let access = OrderEditStoreTestSupport.makeOrderAccess(environment)
             let primary = OrderEditStoreTestSupport.makeOrder(chargedAmount: 1_000)
@@ -138,7 +138,7 @@ struct OrderEditStoreFactoryTests {
     /// - Throws: 建立或關閉資料庫失敗時丟出錯誤
     @Test("有修改時取消先詢問，確認捨棄後交出關閉")
     func send_有修改時取消_先詢問再關閉() async throws {
-        try await SharedLedgerTestSupport.withLedger { @MainActor environment in
+        try await SharedLedgerTestSupport.withLedger { environment in
             // Given
             let seed = OrderEditSeed.New(campaignName: nil)
             let handle = await OrderEditStoreTestSupport.openForm(seed, in: environment)
@@ -172,7 +172,7 @@ struct OrderEditStoreFactoryTests {
     func send_寫入失敗_說明原因並保留輸入() async throws {
         try await SharedLedgerTestSupport.withLedger(
             rejectingInsertsInto: "LedgerOrder"
-        ) { @MainActor environment in
+        ) { environment in
             // Given
             let seed = OrderEditSeed.New(campaignName: nil)
             let handle = await OrderEditStoreTestSupport.openForm(seed, in: environment)
@@ -200,7 +200,7 @@ struct OrderEditStoreFactoryTests {
     /// - Throws: 建立或關閉資料庫失敗時丟出錯誤
     @Test("要編輯的訂單不存在時只能關閉")
     func make_訂單不存在_只能關閉() async throws {
-        try await SharedLedgerTestSupport.withLedger { @MainActor environment in
+        try await SharedLedgerTestSupport.withLedger { environment in
             // Given
             let handle = OrderEditStoreFactory.live(environment: environment).make(
                 OrderEditSeed.Existing(orderId: "不存在")

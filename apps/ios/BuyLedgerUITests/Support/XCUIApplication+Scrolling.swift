@@ -10,7 +10,6 @@ import XCTest
 // MARK: - Internal Method
 
 /// 把離屏元素捲進可點位置的捲動 helper
-@MainActor
 extension XCUIApplication {
 
     /// 讓缺少有效框線的目標元素進入樹中，盡力向下捲到可點位置
@@ -205,7 +204,6 @@ extension XCUIApplication {
 
 // MARK: - Private Method
 
-@MainActor
 private extension XCUIApplication {
 
     /// 反覆對容器施加捲動手勢，每次捲動後等待目標穩定且可點，內容不再移動時停止

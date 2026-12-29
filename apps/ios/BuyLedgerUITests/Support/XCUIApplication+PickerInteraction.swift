@@ -9,7 +9,6 @@ import XCTest
 
 // MARK: - Internal Method
 
-@MainActor
 extension XCUIApplication {
 
     /// 展開選單式 Picker，依可見標籤點選一個選項
@@ -61,7 +60,6 @@ extension XCUIApplication {
 
 // MARK: - Private Method
 
-@MainActor
 private extension XCUIApplication {
 
     /// 在目前展開的選單內找出第一個可點且標籤相符的選項

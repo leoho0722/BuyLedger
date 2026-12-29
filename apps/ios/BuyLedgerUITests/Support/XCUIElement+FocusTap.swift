@@ -9,7 +9,6 @@ import XCTest
 
 // MARK: - Internal Method
 
-@MainActor
 extension XCUIElement {
 
     /// 點欄位左側取得焦點，等鍵盤或數字面板就位後返回

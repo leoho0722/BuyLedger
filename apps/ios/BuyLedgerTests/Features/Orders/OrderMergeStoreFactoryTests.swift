@@ -27,7 +27,7 @@ struct OrderMergeStoreFactoryTests {
     /// - Throws: 建立資料庫、寫入資料或關閉資料庫失敗時丟出錯誤
     @Test("候選訂單依日期分組，最後一段附上篩選說明")
     func make_讀到訂單_依日期列出候選() async throws {
-        try await SharedLedgerTestSupport.withLedger { @MainActor environment in
+        try await SharedLedgerTestSupport.withLedger { environment in
             // Given
             try await seedCandidates(environment)
             let handle = OrderMergeStoreFactory.live(environment: environment).make("O1")
@@ -63,7 +63,7 @@ struct OrderMergeStoreFactoryTests {
     /// - Throws: 建立資料庫、寫入資料或關閉資料庫失敗時丟出錯誤
     @Test("搜尋時立即讀回文字並只留下符合的訂單")
     func binding_輸入搜尋文字_只留下符合的訂單() async throws {
-        try await SharedLedgerTestSupport.withLedger { @MainActor environment in
+        try await SharedLedgerTestSupport.withLedger { environment in
             // Given
             try await seedCandidates(environment)
             let handle = OrderMergeStoreFactory.live(environment: environment).make("O1")
@@ -93,7 +93,7 @@ struct OrderMergeStoreFactoryTests {
     /// - Throws: 建立資料庫、寫入資料或關閉資料庫失敗時丟出錯誤
     @Test("照片沒有超過上限時直接交出兩筆訂單與全部照片")
     func send_照片沒有超過上限_直接交出全部照片() async throws {
-        try await SharedLedgerTestSupport.withLedger { @MainActor environment in
+        try await SharedLedgerTestSupport.withLedger { environment in
             // Given
             let photos = makePhotos(count: 5)
             try await seedSources(environment, primary: photos[..<2], secondary: photos[2...])
@@ -121,7 +121,7 @@ struct OrderMergeStoreFactoryTests {
     /// - Throws: 建立資料庫、寫入資料或關閉資料庫失敗時丟出錯誤
     @Test("照片超過上限時先挑選，確認後交出保留的照片")
     func send_照片超過上限_挑選後交出保留的照片() async throws {
-        try await SharedLedgerTestSupport.withLedger { @MainActor environment in
+        try await SharedLedgerTestSupport.withLedger { environment in
             // Given
             let photos = makePhotos(count: 7)
             try await seedSources(environment, primary: photos[..<4], secondary: photos[4...])
@@ -162,7 +162,7 @@ struct OrderMergeStoreFactoryTests {
     /// - Throws: 建立資料庫、寫入資料或關閉資料庫失敗時丟出錯誤
     @Test("由挑選照片返回候選清單，取消時要求關閉")
     func send_返回後取消_回到候選清單並要求關閉() async throws {
-        try await SharedLedgerTestSupport.withLedger { @MainActor environment in
+        try await SharedLedgerTestSupport.withLedger { environment in
             // Given
             let photos = makePhotos(count: 6)
             try await seedSources(environment, primary: photos[..<3], secondary: photos[3...])
