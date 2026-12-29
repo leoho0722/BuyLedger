@@ -3,15 +3,6 @@
 package com.leoho.buyledger.shared.presentation
 
 import com.leoho.buyledger.shared.presentation.RecordingFaultReporter.Fault
-import kotlin.coroutines.Continuation
-import kotlin.coroutines.CoroutineContext
-import kotlin.coroutines.resume
-import kotlin.coroutines.suspendCoroutine
-import kotlin.test.Test
-import kotlin.test.assertEquals
-import kotlin.test.assertFailsWith
-import kotlin.test.assertFalse
-import kotlin.test.assertTrue
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineDispatcher
@@ -33,6 +24,15 @@ import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeout
+import kotlin.coroutines.Continuation
+import kotlin.coroutines.CoroutineContext
+import kotlin.coroutines.resume
+import kotlin.coroutines.suspendCoroutine
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
+import kotlin.test.assertFalse
+import kotlin.test.assertTrue
 
 /** 測試 [Store] 處理意圖、副作用、寫入、輸出、關閉與錯誤回報的規則 */
 class StoreTest {
@@ -147,12 +147,14 @@ class StoreTest {
                         }
                     },
                 )
+
                 "save" -> listOf(
                     commitEffect {
                         compute { record("commit compute") }
                         CommitResult.Completed("saved")
                     },
                 )
+
                 else -> emptyList()
             }
         }
@@ -254,7 +256,9 @@ class StoreTest {
                         }
                     },
                 )
+
                 "cancel" -> listOf(Effect.Cancel(TestKey.LOAD))
+
                 else -> emptyList()
             }
         }
@@ -287,7 +291,9 @@ class StoreTest {
                     waiting(TestKey.LOAD, ended),
                     waiting(TestKey.SAVE, ended),
                 )
+
                 "cancel" -> listOf(Effect.Cancel(TestKey.LOAD))
+
                 else -> emptyList()
             }
         }
@@ -546,10 +552,12 @@ class StoreTest {
                         CommitResult.Completed("saved")
                     },
                 )
+
                 "restart" -> listOf(
                     runEffect(TestKey.SAVE, cancelInFlight = true) { awaitCancellation() },
                     Effect.Cancel(TestKey.SAVE),
                 )
+
                 else -> emptyList()
             }
         }
@@ -735,12 +743,14 @@ class StoreTest {
                         CommitResult.Completed("save again")
                     },
                 )
+
                 "save again" -> listOf(
                     commitEffect {
                         second.await()
                         CommitResult.Completed("saved")
                     },
                 )
+
                 else -> emptyList()
             }
         }
@@ -1150,5 +1160,11 @@ private enum class LateFailureCase(
     OPEN(LateFailureNotice.TELL_USER, isClosed = false, isFailing = true, writeCount = 1, expectedCount = 0),
 
     /** 關閉後寫入成功 */
-    CLOSED_SUCCEEDED(LateFailureNotice.TELL_USER, isClosed = true, isFailing = false, writeCount = 1, expectedCount = 0),
+    CLOSED_SUCCEEDED(
+        LateFailureNotice.TELL_USER,
+        isClosed = true,
+        isFailing = false,
+        writeCount = 1,
+        expectedCount = 0,
+    ),
 }

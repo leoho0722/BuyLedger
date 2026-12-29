@@ -44,15 +44,16 @@ private class JdbcDriverFactory(private val url: (LedgerStorageLocation) -> Stri
      */
     override fun readSchemaVersion(location: LedgerStorageLocation): Long {
         val driver = JdbcSqliteDriver(url(location), properties)
-        return driver.executeQuery(
-            identifier = null,
-            sql = "PRAGMA user_version",
-            mapper = { cursor ->
-                cursor.next()
-                QueryResult.Value(requireNotNull(cursor.getLong(0)))
-            },
-            parameters = 0,
-        ).value
+        return driver
+            .executeQuery(
+                identifier = null,
+                sql = "PRAGMA user_version",
+                mapper = { cursor ->
+                    cursor.next()
+                    QueryResult.Value(requireNotNull(cursor.getLong(0)))
+                },
+                parameters = 0,
+            ).value
     }
 
     /**

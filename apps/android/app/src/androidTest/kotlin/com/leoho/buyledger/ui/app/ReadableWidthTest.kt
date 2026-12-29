@@ -19,10 +19,10 @@ import com.leoho.buyledger.testing.openNewOrder
 import com.leoho.buyledger.testing.openOrder
 import com.leoho.buyledger.testing.openOrders
 import com.leoho.buyledger.ui.components.BLTestTags
+import org.junit.Rule
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
-import org.junit.Rule
 
 /** 以正式 App 驗證寬的畫面上，訂單與開團的畫面限制內容寬度並置中，以及訂單詳情的區段排列 */
 class ReadableWidthTest {

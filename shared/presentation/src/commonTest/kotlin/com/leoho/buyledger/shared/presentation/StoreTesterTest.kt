@@ -1,13 +1,13 @@
 package com.leoho.buyledger.shared.presentation
 
-import kotlin.test.Test
-import kotlin.test.assertContains
-import kotlin.test.assertFailsWith
-import kotlin.test.assertFalse
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.withContext
+import kotlin.test.Test
+import kotlin.test.assertContains
+import kotlin.test.assertFailsWith
+import kotlin.test.assertFalse
 
 /** 測試 [StoreTester]：說明完整的測試通過，有遺漏時失敗並指出是哪一項 */
 class StoreTesterTest {
@@ -232,13 +232,18 @@ class StoreTesterTest {
                     },
                 ),
             )
+
             "loaded" -> Next(copy(name = "Amy"))
+
             "save" -> Next(
                 copy(revision = revision + 1),
                 effects = listOf(commitEffect { CommitResult.Completed("saved") }),
             )
+
             "saved" -> Next(this, outputs = listOf("closed"))
+
             "bad" -> error("unexpected")
+
             else -> Next(this)
         }
     }
@@ -250,16 +255,19 @@ class StoreTesterTest {
      * @property revision 修改次數
      * @property note 沒有意圖會改的欄位
      */
-    private data class FormState(val name: String = "", val revision: Int = 0, val note: String = "")
+    private data class FormState(
+        val name: String = "",
+        val revision: Int = 0,
+        val note: String = "",
+    )
 
     /**
      * 由傳入的函式決定結果的 reducer
      *
      * @property reducing 由目前的狀態與意圖算出結果
      */
-    private class FormReducer(
-        private val reducing: FormState.(String) -> Next<FormState, String, String>,
-    ) : Reducer<FormState, String, String> {
+    private class FormReducer(private val reducing: FormState.(String) -> Next<FormState, String, String>) :
+        Reducer<FormState, String, String> {
 
         /**
          * 空白的表單

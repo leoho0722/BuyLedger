@@ -8,15 +8,15 @@ import com.leoho.buyledger.shared.capabilities.IssuedAiCredential
 import com.leoho.buyledger.shared.capabilities.NetworkFailure
 import com.leoho.buyledger.shared.capabilities.SecretText
 import io.ktor.http.HttpMethod
+import kotlinx.coroutines.test.runTest
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.jsonObject
+import kotlinx.serialization.json.jsonPrimitive
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertIs
 import kotlin.test.assertNotEquals
-import kotlinx.coroutines.test.runTest
-import kotlinx.serialization.json.Json
-import kotlinx.serialization.json.jsonObject
-import kotlinx.serialization.json.jsonPrimitive
 
 /** 以契約的樣本測試 [HttpBackendAiService]；回應的分類見 `backend-ai-service-cases.json`，重試與時限由 [BackendClientTest] 涵蓋 */
 class HttpBackendAiServiceTest {
@@ -85,7 +85,11 @@ class HttpBackendAiServiceTest {
 
         // Then
         val (first, second) = engine.requestHistory.map {
-            Json.parseToJsonElement(it.bodyText()).jsonObject.getValue("publicKey").jsonPrimitive.content
+            Json
+                .parseToJsonElement(it.bodyText())
+                .jsonObject
+                .getValue("publicKey")
+                .jsonPrimitive.content
         }
         assertNotEquals(first, second)
     }

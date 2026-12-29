@@ -4,9 +4,6 @@ package com.leoho.buyledger.shared.capabilities
 
 import com.leoho.buyledger.shared.capabilities.AiSummaryEvent.Chunk
 import com.leoho.buyledger.shared.capabilities.AiSummaryEvent.Finished
-import kotlin.test.Test
-import kotlin.test.assertEquals
-import kotlin.test.assertTrue
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.awaitCancellation
@@ -16,6 +13,9 @@ import kotlinx.coroutines.flow.toList
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertTrue
 
 /** 測試 [summaryEvents] 把產生器包成的串流 */
 class AiSummaryGeneratorTest {
@@ -146,9 +146,8 @@ class AiSummaryGeneratorTest {
      *
      * @property script 收到請求時執行的內容
      */
-    private class FakeAiSummaryGenerator(
-        private val script: suspend (AiSummaryEmitter) -> AiSummaryResult,
-    ) : AiSummaryGenerator {
+    private class FakeAiSummaryGenerator(private val script: suspend (AiSummaryEmitter) -> AiSummaryResult) :
+        AiSummaryGenerator {
 
         /** 收到的請求 */
         val requests = mutableListOf<AiSummaryRequest>()

@@ -17,8 +17,11 @@ class BuyLedgerTestRunner : AndroidJUnitRunner() {
      * @param context 受測 App 的 context
      * @return [TestBuyLedgerApplication]
      */
-    override fun newApplication(classLoader: ClassLoader?, className: String?, context: Context?): Application =
-        super.newApplication(classLoader, TestBuyLedgerApplication::class.java.name, context)
+    override fun newApplication(
+        classLoader: ClassLoader?,
+        className: String?,
+        context: Context?,
+    ): Application = super.newApplication(classLoader, TestBuyLedgerApplication::class.java.name, context)
 
     /** 先還原上次中斷的測試停用的輸入法，再執行測試 */
     override fun onStart() {

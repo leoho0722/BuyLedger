@@ -7,14 +7,14 @@ import com.leoho.buyledger.shared.capabilities.CredentialStorageFailure
 import com.leoho.buyledger.shared.capabilities.CredentialWriteResult
 import com.leoho.buyledger.shared.capabilities.SecretText
 import com.leoho.buyledger.testing.namesOfFilesContaining
+import kotlinx.coroutines.runBlocking
+import org.junit.Assume.assumeTrue
 import java.io.File
 import java.util.UUID
 import kotlin.test.AfterTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
-import kotlinx.coroutines.runBlocking
-import org.junit.Assume.assumeTrue
 
 /** 測試在裝置上真的存取 Block Store；使用自己的鍵，不碰使用者的金鑰 */
 class BlockstoreCredentialEntryStoreTest {

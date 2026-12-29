@@ -4,11 +4,11 @@ import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
-import java.time.ZoneId
-import java.util.TimeZone
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import java.time.ZoneId
+import java.util.TimeZone
 
 /**
  * 裝置目前的時區；畫面顯示日期、共用模組分日分月與時間變更的事件都讀同一個 [zone]

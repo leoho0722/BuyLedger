@@ -25,11 +25,11 @@ import com.leoho.buyledger.testing.SeededAppRule
 import com.leoho.buyledger.testing.openOrders
 import com.leoho.buyledger.ui.components.BLTestTags
 import com.leoho.buyledger.ui.components.titleId
+import org.junit.Rule
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
-import org.junit.Rule
 
 /** 測試訂單清單的多選與批次改狀態 */
 class OrderSelectionFlowTest {
@@ -220,7 +220,8 @@ class OrderSelectionFlowTest {
     private fun changeStatus(screen: ScreenDriver, status: OrderStatus) {
         screen.clickDescription(screen.string(R.string.orders_general_label_change_status))
         // 清單上的訂單也有狀態的名稱
-        composeRule.onNode(hasText(screen.string(status.titleId)) and hasClickAction() and hasAnyAncestor(isPopup()))
+        composeRule
+            .onNode(hasText(screen.string(status.titleId)) and hasClickAction() and hasAnyAncestor(isPopup()))
             .performClick()
     }
 
@@ -230,10 +231,9 @@ class OrderSelectionFlowTest {
      * @param screen 讀取字串的畫面
      * @return 唯一的按鈕
      */
-    private fun changeStatusButton(screen: ScreenDriver): SemanticsNodeInteraction =
-        composeRule.onNode(
-            hasContentDescription(screen.string(R.string.orders_general_label_change_status)) and hasClickAction(),
-        )
+    private fun changeStatusButton(screen: ScreenDriver): SemanticsNodeInteraction = composeRule.onNode(
+        hasContentDescription(screen.string(R.string.orders_general_label_change_status)) and hasClickAction(),
+    )
 
     /**
      * 找出一筆訂單的列

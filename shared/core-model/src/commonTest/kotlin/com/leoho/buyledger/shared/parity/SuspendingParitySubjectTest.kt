@@ -1,12 +1,12 @@
 package com.leoho.buyledger.shared.parity
 
+import kotlinx.coroutines.yield
+import kotlinx.serialization.Serializable
 import kotlin.test.Test
 import kotlin.test.assertContains
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 import kotlin.test.assertNotNull
-import kotlinx.coroutines.yield
-import kotlinx.serialization.Serializable
 
 /** 計算需要等待的主題的單元測試；和 [ParitySubjectTest] 共用比對的程式，這裡只驗證等待之後仍會比對 */
 class SuspendingParitySubjectTest {

@@ -1,9 +1,9 @@
 package com.leoho.buyledger.ui.navigation
 
-import java.io.File
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
+import java.io.File
 
 /** 案例表的位置；單元測試的工作目錄是模組的目錄 */
 private val tableFile = File("../../../shared/fixtures/platform/navigation-cases.json")

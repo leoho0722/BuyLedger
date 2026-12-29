@@ -8,5 +8,4 @@ import com.google.firebase.appcheck.playintegrity.PlayIntegrityAppCheckProviderF
  *
  * @return Play Integrity 的驗證方式
  */
-internal fun makeAppCheckProviderFactory(): AppCheckProviderFactory =
-    PlayIntegrityAppCheckProviderFactory.getInstance()
+internal fun makeAppCheckProviderFactory(): AppCheckProviderFactory = PlayIntegrityAppCheckProviderFactory.getInstance()

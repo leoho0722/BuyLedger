@@ -16,8 +16,8 @@ import com.leoho.buyledger.shared.data.PersistenceFailure
 import com.leoho.buyledger.shared.data.PersistenceResult
 import com.leoho.buyledger.shared.data.ReminderLinkSaveOutcome
 import com.leoho.buyledger.shared.presentation.faultCode
-import kotlin.time.Instant
 import kotlinx.datetime.toLocalDateTime
+import kotlin.time.Instant
 
 /** 依儲存結果要對系統行事曆做的事 */
 internal enum class CampaignReminderAction {
@@ -42,10 +42,7 @@ internal enum class CampaignReminderAction {
  * @param link 目前保存的提醒；沒有時為 `null`
  * @return 事件標題帶開團名稱，改名或改時間時要重建
  */
-internal fun reminderAction(
-    request: CampaignReminderRequest,
-    link: CampaignReminderLink?,
-): CampaignReminderAction {
+internal fun reminderAction(request: CampaignReminderRequest, link: CampaignReminderLink?): CampaignReminderAction {
     if (link == null) {
         return if (request.wantsReminder) CampaignReminderAction.CREATE else CampaignReminderAction.NONE
     }
@@ -62,10 +59,7 @@ internal fun reminderAction(
  * @property notice 要告知使用者的事；沒有時為 `null`
  * @property failureCode 資料讀寫失敗時記進 log 的代碼
  */
-internal data class CampaignReminderOutcome(
-    val notice: CampaignNotice? = null,
-    val failureCode: String? = null,
-)
+internal data class CampaignReminderOutcome(val notice: CampaignNotice? = null, val failureCode: String? = null)
 
 /** 刪除開團的結果 */
 internal sealed interface CampaignDeletion {
@@ -146,8 +140,10 @@ internal class CampaignReminderReconciler(
         )
         val identifier = when (val creation = scheduler.addReminderOrFailure(reminder)) {
             is CalendarReminderCreation.Created -> creation.eventIdentifier
+
             CalendarReminderCreation.NoWritableCalendar ->
                 return CampaignReminderOutcome(notice = CampaignNotice.CALENDAR_UNAVAILABLE)
+
             CalendarReminderCreation.Failed ->
                 return CampaignReminderOutcome(notice = CampaignNotice.REMINDER_CREATION_FAILED)
         }
@@ -160,6 +156,7 @@ internal class CampaignReminderReconciler(
                     failureCode = saved.failure.faultCode,
                 )
             }
+
             is PersistenceResult.Success -> if (saved.value == ReminderLinkSaveOutcome.CampaignMissing) {
                 val isRemoved = scheduler.removeReminderOrFailure(request.campaignId, identifier)
                 return CampaignReminderOutcome(
@@ -204,6 +201,7 @@ internal class CampaignReminderReconciler(
     suspend fun deleteCampaign(campaignId: String): CampaignDeletion = turns.inTurn(campaignId) {
         when (val removal = edits.removeCampaign(campaignId)) {
             is PersistenceResult.Failure -> CampaignDeletion.Failed(removal.failure.faultCode)
+
             is PersistenceResult.Success -> {
                 val eventIdentifier = removal.value?.eventIdentifier
                 val isEventRemoved =
@@ -280,8 +278,10 @@ internal class CampaignReminderReconciler(
     ): CampaignReminderOutcome {
         when (access) {
             CalendarAccess.GRANTED -> Unit
+
             CalendarAccess.RESTRICTED ->
                 return CampaignReminderOutcome(notice = CampaignNotice.CALENDAR_ACCESS_RESTRICTED)
+
             CalendarAccess.DENIED, CalendarAccess.NOT_DETERMINED ->
                 return CampaignReminderOutcome(notice = CampaignNotice.CALENDAR_ACCESS_DENIED)
         }
@@ -301,10 +301,7 @@ internal class CampaignReminderReconciler(
      * @param failure 讀取失敗的原因
      * @return 依使用者要的是建立或移除提醒回報
      */
-    private fun readFailure(
-        request: CampaignReminderRequest,
-        failure: PersistenceFailure,
-    ): CampaignReminderOutcome =
+    private fun readFailure(request: CampaignReminderRequest, failure: PersistenceFailure): CampaignReminderOutcome =
         CampaignReminderOutcome(notice = request.failureNotice, failureCode = failure.faultCode)
 
     /** 換算提示時間用的常數 */

@@ -17,14 +17,14 @@ import com.leoho.buyledger.testing.withFakePlatform
 import com.leoho.buyledger.ui.navigation.AppTab
 import com.leoho.buyledger.ui.navigation.TestScreenIntent
 import com.leoho.buyledger.ui.navigation.TestScreenReducer
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.runBlocking
+import org.junit.Rule
 import kotlin.test.AfterTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
-import kotlinx.coroutines.CompletableDeferred
-import kotlinx.coroutines.runBlocking
-import org.junit.Rule
 
 /** 測試離開的畫面寫入失敗時，正式的 App 在根畫面告知一次 */
 class LateFailureNoticeTest {

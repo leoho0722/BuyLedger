@@ -8,11 +8,11 @@ import com.leoho.buyledger.R
 import com.leoho.buyledger.shared.capabilities.AiModelMenu
 import com.leoho.buyledger.testing.ScreenDriver
 import com.leoho.buyledger.ui.designsystem.ComponentRule
+import org.junit.Rule
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
-import org.junit.Rule
 
 /** 測試 AI 摘要模型的選擇器 */
 class AiModelPickerTest {

@@ -18,16 +18,15 @@ import org.koin.core.Koin
 internal fun Koin.buildSettingsStore(
     appVersion: String,
     legacyData: LegacyDataState,
-): Store<SettingsState, SettingsIntent, SettingsOutput> =
-    makeSettingsStore(
-        runtime = get(),
-        preferencesRepository = get(),
-        authenticator = get(),
-        currencyCatalog = get(),
-        nameCollator = get(),
-        menus = get(),
-        selection = get(),
-        userCredentials = get(),
-        appVersion = appVersion,
-        legacyData = legacyData,
-    )
+): Store<SettingsState, SettingsIntent, SettingsOutput> = makeSettingsStore(
+    runtime = get(),
+    preferencesRepository = get(),
+    authenticator = get(),
+    currencyCatalog = get(),
+    nameCollator = get(),
+    menus = get(),
+    selection = get(),
+    userCredentials = get(),
+    appVersion = appVersion,
+    legacyData = legacyData,
+)

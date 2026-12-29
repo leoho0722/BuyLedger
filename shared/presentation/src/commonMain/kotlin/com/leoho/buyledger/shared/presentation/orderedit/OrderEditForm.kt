@@ -109,7 +109,11 @@ public sealed interface OrderEditPhoto {
      * @property sha256 照片內容的雜湊
      * @property byteCount 照片的位元組數
      */
-    public data class Saved(override val id: String, val sha256: String, val byteCount: Long) : OrderEditPhoto
+    public data class Saved(
+        override val id: String,
+        val sha256: String,
+        val byteCount: Long,
+    ) : OrderEditPhoto
 
     /**
      * 剛挑選、還在暫存目錄的照片

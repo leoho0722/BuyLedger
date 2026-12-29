@@ -29,8 +29,7 @@ public class OrderRepository @LedgerAssemblyApi constructor(
      *
      * @return 訂單依日期由新到舊，日期相同時依編號；不含照片，照片以 [fetchOrderPhotos] 讀取
      */
-    public suspend fun fetchOrders(): PersistenceResult<List<LedgerOrder>> =
-        handle.read { OrderRecords(it).fetchAll() }
+    public suspend fun fetchOrders(): PersistenceResult<List<LedgerOrder>> = handle.read { OrderRecords(it).fetchAll() }
 
     /**
      * 讀取一筆訂單的照片清單，並標出檔案遺失的照片
@@ -111,13 +110,12 @@ public class OrderRepository @LedgerAssemblyApi constructor(
         input: OrderInput,
         base: LedgerOrder,
         basePhotoHashes: List<String>,
-    ): PersistenceResult<OrderSaveOutcome> =
-        saveUnchanged(input, base, basePhotoHashes) { records, order, photoFiles ->
-            photoFiles.write(mapOf(order.id to input.photos)) { photos ->
-                records.delete(order.id)
-                records.insert(order.copy(photos = photos.getValue(order.id)))
-            }
+    ): PersistenceResult<OrderSaveOutcome> = saveUnchanged(input, base, basePhotoHashes) { records, order, photoFiles ->
+        photoFiles.write(mapOf(order.id to input.photos)) { photos ->
+            records.delete(order.id)
+            records.insert(order.copy(photos = photos.getValue(order.id)))
         }
+    }
 
     /**
      * 只更新訂單狀態，其他內容維持資料庫目前的值
@@ -291,10 +289,7 @@ private fun OrderRecords.insertWithPhotos(
  * @property order 訂單的內容；寫入時不使用它的 `photos`
  * @property photos 訂單的照片，依顯示的順序
  */
-public data class OrderInput(
-    val order: LedgerOrder,
-    val photos: List<PhotoInput>,
-)
+public data class OrderInput(val order: LedgerOrder, val photos: List<PhotoInput>)
 
 /**
  * 呼叫端看到的一筆訂單

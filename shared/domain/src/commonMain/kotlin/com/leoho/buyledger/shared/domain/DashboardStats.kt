@@ -5,10 +5,10 @@ import com.leoho.buyledger.shared.coremodel.LedgerCalendar
 import com.leoho.buyledger.shared.coremodel.LedgerDecimal
 import com.leoho.buyledger.shared.coremodel.LedgerOrder
 import com.leoho.buyledger.shared.coremodel.OrderStatus
-import kotlin.time.Instant
 import kotlinx.datetime.DateTimeUnit
 import kotlinx.datetime.minus
 import kotlinx.datetime.yearMonth
+import kotlin.time.Instant
 
 /**
  * 總覽頁的本月統計與走勢
@@ -71,7 +71,8 @@ public data class DashboardStats(
             now: Instant,
             calendar: LedgerCalendar,
         ): DashboardStats {
-            val summariesByMonth = orders.revenueAttributionOrders()
+            val summariesByMonth = orders
+                .revenueAttributionOrders()
                 .groupBy({ calendar.localDate(it.date).yearMonth }, { it.summary })
             val thisMonth = calendar.localDate(now).yearMonth
             // 由新到舊，第一個是本月
@@ -109,7 +110,8 @@ public data class DashboardStats(
          */
         private fun goalPercent(profit: BigDecimal, goal: BigDecimal): Int {
             if (goal.isZero()) return 0
-            return LedgerDecimal.wholePercent(profit, goal)
+            return LedgerDecimal
+                .wholePercent(profit, goal)
                 .coerceIn(BigDecimal.ZERO, BigDecimal.fromInt(100))
                 .intValue(exactRequired = true)
         }

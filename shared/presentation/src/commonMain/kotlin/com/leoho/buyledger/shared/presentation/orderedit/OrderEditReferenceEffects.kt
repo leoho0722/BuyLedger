@@ -64,6 +64,7 @@ private fun OrderEditDependencies.observeLookups(): Effect<OrderEditIntent> = Ef
                 }
                 emit(CatalogReceived(content.value))
             }
+
             is PersistenceResult.Failure -> reportLoadFailure(content.failure.faultCode)
         }
     }
@@ -82,6 +83,7 @@ private fun OrderEditDependencies.observeOrders(): Effect<OrderEditIntent> = Eff
     orders.results.collect { result ->
         when (val content = result.content) {
             is PersistenceResult.Success -> emit(UsedNamesReceived(compute { content.value.usedNames() }))
+
             is PersistenceResult.Failure -> {
                 reportLoadFailure(content.failure.faultCode)
                 emit(OrdersLoadFailed)
@@ -108,6 +110,7 @@ private fun OrderEditDependencies.observeCampaigns(): Effect<OrderEditIntent> = 
                 if (moment != null) lastSettings = moment.calendarSettings
                 emit(CampaignsReceived(compute { content.value.ongoingNames(moment) }))
             }
+
             is PersistenceResult.Failure -> {
                 reportLoadFailure(content.failure.faultCode)
                 emit(CampaignsLoadFailed)

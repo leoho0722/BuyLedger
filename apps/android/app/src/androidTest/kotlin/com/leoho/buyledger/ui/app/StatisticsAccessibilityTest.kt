@@ -8,8 +8,8 @@ import com.leoho.buyledger.testing.SeededAppRule
 import com.leoho.buyledger.testing.openTab
 import com.leoho.buyledger.ui.format.formatTwd
 import com.leoho.buyledger.ui.navigation.AppTab
-import kotlin.test.Test
 import org.junit.Rule
+import kotlin.test.Test
 
 /** 測試總覽與分析都點得到、朗讀得出名稱，字級兩倍時分析的期間與金額也看得完整 */
 class StatisticsAccessibilityTest {

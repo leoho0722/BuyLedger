@@ -1,10 +1,10 @@
 package com.leoho.buyledger.shared.parity
 
-import kotlin.test.assertTrue
 import kotlinx.coroutines.test.TestResult
 import kotlinx.coroutines.test.runTest
 import kotlinx.serialization.KSerializer
 import kotlinx.serialization.json.Json
+import kotlin.test.assertTrue
 
 /**
  * 一個主題的 Kotlin 實作，以它重算對照檔的每個案例

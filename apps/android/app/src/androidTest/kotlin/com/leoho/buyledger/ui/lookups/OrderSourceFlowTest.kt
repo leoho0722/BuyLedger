@@ -17,11 +17,11 @@ import com.leoho.buyledger.testing.SeedFixtures
 import com.leoho.buyledger.testing.SeededAppRule
 import com.leoho.buyledger.testing.openLookups
 import com.leoho.buyledger.ui.format.joinNames
+import org.junit.Rule
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
-import org.junit.Rule
 
 /** 測試訂單來源的費用、接受的付款方式、同名合併與刪除；帳本有 4 個訂單來源 */
 class OrderSourceFlowTest {
@@ -276,7 +276,12 @@ class OrderSourceFlowTest {
      * @param platformFee 平台手續費的百分比
      * @param creditCardFee 信用卡的金流手續費百分比
      */
-    private fun assertConfiguration(screen: ScreenDriver, name: String, platformFee: String, creditCardFee: String) {
+    private fun assertConfiguration(
+        screen: ScreenDriver,
+        name: String,
+        platformFee: String,
+        creditCardFee: String,
+    ) {
         val paymentLabel = screen.string(R.string.orders_list_label_payment_method)
         val paymentRow = hasText(paymentLabel) and hasClickAction()
         assertEquals(name, screen.fieldText(screen.nameLabel))

@@ -106,6 +106,7 @@ private fun QuotePickers(content: QuoteContent, onIntent: (QuoteIntent) -> Unit)
             onSelect = { onIntent(QuoteIntent.CurrencySelected(it)) },
             onDismissRequest = onDismiss,
         )
+
         QuotePicker.ORDER_SOURCE -> NamePicker(
             title = stringResource(R.string.orders_edit_label_select_order_source),
             names = content.orderSourceOptions,
@@ -117,6 +118,7 @@ private fun QuotePickers(content: QuoteContent, onIntent: (QuoteIntent) -> Unit)
             onSelect = { onIntent(QuoteIntent.OrderSourceSelected(it)) },
             onDismiss = onDismiss,
         )
+
         QuotePicker.PAYMENT_METHOD -> NamePicker(
             title = stringResource(R.string.orders_list_label_select_payment_method),
             names = content.paymentMethodOptions,
@@ -128,6 +130,7 @@ private fun QuotePickers(content: QuoteContent, onIntent: (QuoteIntent) -> Unit)
             onSelect = { onIntent(QuoteIntent.PaymentMethodSelected(it)) },
             onDismiss = onDismiss,
         )
+
         QuotePicker.FEE_ITEM -> NamePicker(
             title = stringResource(R.string.orders_lookup_label_fee_item),
             names = content.feeItemOptions,
@@ -140,6 +143,7 @@ private fun QuotePickers(content: QuoteContent, onIntent: (QuoteIntent) -> Unit)
             onSelect = { onIntent(QuoteIntent.FeeItemSelected(it)) },
             onDismiss = onDismiss,
         )
+
         null -> Unit
     }
 }

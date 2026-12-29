@@ -65,6 +65,7 @@ internal fun FeeItemFormSheet(form: FeeItemManagementForm?, onIntent: (FeeItemMa
         when (shownForm) {
             is FeeItemManagementForm.Add ->
                 FeeItemFormContent(shownForm.form, R.string.orders_lookup_message_item_added_try, onIntent)
+
             is FeeItemManagementForm.Edit ->
                 FeeItemFormContent(shownForm.form, R.string.orders_lookup_message_fee_item_updated_try, onIntent)
         }
@@ -263,14 +264,18 @@ private val FeeRounding.titleId: Int
 @Composable
 private fun feeItemRejectionText(rejection: FeeItemFormRejection): String = when (rejection) {
     FeeItemFormRejection.EmptyName -> stringResource(R.string.orders_lookup_message_fee_item_name_required)
+
     FeeItemFormRejection.RateOutOfRange -> stringResource(
         R.string.orders_lookup_message_fee_item_rate_range,
         formatPercent(LOWEST_RATE, fractionDigits = 0..0),
         formatPercent(HIGHEST_RATE, fractionDigits = 0..0),
     )
+
     FeeItemFormRejection.NegativeFixedAmount ->
         stringResource(R.string.orders_lookup_message_fee_item_amount_negative)
+
     FeeItemFormRejection.NameAlreadyUsed -> stringResource(R.string.orders_lookup_message_fee_item_name_exists)
+
     is FeeItemFormRejection.CalculationLocked -> stringResource(
         R.string.orders_lookup_message_fee_item_calculation_locked,
         rejection.referencingOrderSources.joinToString("\n"),

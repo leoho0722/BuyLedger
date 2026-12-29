@@ -26,8 +26,7 @@ internal class RecordValues(private val entity: String, private val identifier: 
      * @throws PersistenceFailureException [CanonicalDecimal.parse] 讀不懂 [text] 時
      *     ([PersistenceFailure.DataCorruption])
      */
-    fun decimal(field: String, text: String): BigDecimal =
-        CanonicalDecimal.parse(text) ?: throw corruption(field)
+    fun decimal(field: String, text: String): BigDecimal = CanonicalDecimal.parse(text) ?: throw corruption(field)
 
     /**
      * 讀取列舉

@@ -5,12 +5,12 @@ import com.leoho.buyledger.shared.coremodel.CampaignReminderLink
 import com.leoho.buyledger.shared.coremodel.CampaignStatus
 import com.leoho.buyledger.shared.data.records.CampaignRecords
 import com.leoho.buyledger.shared.data.records.OrderRecords
+import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Instant
-import kotlinx.coroutines.test.runTest
 
 /** 測試 [CampaignRepository] 的寫入和呼叫端看到的內容不同時，不以過期的內容蓋掉開團 */
 class CampaignBaseCheckTest {
@@ -181,7 +181,11 @@ class CampaignBaseCheckTest {
         assertEquals(emptyList(), repository.fetchCampaigns().valueOrFail())
         assertEquals(
             listOf("other"),
-            makeOrderRepository(ledger.handle).fetchOrders().valueOrFail().single().campaignNames,
+            makeOrderRepository(ledger.handle)
+                .fetchOrders()
+                .valueOrFail()
+                .single()
+                .campaignNames,
         )
     }
 
@@ -193,10 +197,11 @@ class CampaignBaseCheckTest {
         val repository = makeCampaignRepository(ledger.handle)
         val order = makeOrder("A0001").copy(campaignNames = listOf("Spring"))
         val link = CampaignReminderLink("C1", "event", Instant.fromEpochMilliseconds(1_700_000_000_000))
-        ledger.handle.write { database ->
-            OrderRecords(database).insert(order)
-            CampaignRecords(database).insert(link)
-        }.valueOrFail()
+        ledger.handle
+            .write { database ->
+                OrderRecords(database).insert(order)
+                CampaignRecords(database).insert(link)
+            }.valueOrFail()
         val initialSequence = ledger.handle.changes.sequence.value
 
         // When

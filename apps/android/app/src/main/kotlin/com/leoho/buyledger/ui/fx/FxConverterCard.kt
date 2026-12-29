@@ -37,7 +37,11 @@ import io.github.leoho0722.leokit.tokens.LKSpacing
  * @param onCurrencyClick 使用者要選擇來源幣別
  */
 @Composable
-internal fun FxConverterCard(content: FxContent, onAmountChange: (String) -> Unit, onCurrencyClick: () -> Unit) {
+internal fun FxConverterCard(
+    content: FxContent,
+    onAmountChange: (String) -> Unit,
+    onCurrencyClick: () -> Unit,
+) {
     val enterAmount = stringResource(R.string.fx_rates_action_enter_amount)
     LKCard(Modifier.fillMaxWidth()) {
         Column(verticalArrangement = Arrangement.spacedBy(LKSpacing.spacing12)) {

@@ -33,7 +33,8 @@ class WrittenTextScanTest {
         // Given
         // 單元測試的工作目錄是模組的目錄
         val root = File(SOURCE_ROOT, "ui")
-        val sources = root.walkTopDown()
+        val sources = root
+            .walkTopDown()
             .filter { it.extension == "kt" && it.name !in allowedFiles }
             .filterNot { it.startsWith(File(root, FORMAT_DIRECTORY)) }
             .associate { it.name to it.readText() }
@@ -96,11 +97,9 @@ class WrittenTextScanTest {
             .filterNot { string ->
                 val name = declarations.lastOrNull { it.range.first < string.start }?.groupValues?.get(1)
                 name != null && previewName.containsMatchIn(name)
-            }
-            .filterNot { string ->
+            }.filterNot { string ->
                 val lineStart = source.lastIndexOf('\n', string.start) + 1
                 developerMessage.containsMatchIn(source.substring(lineStart, string.start))
-            }
-            .map { it.text }
+            }.map { it.text }
     }
 }

@@ -10,12 +10,12 @@ import com.leoho.buyledger.shared.capabilities.CredentialReadResult
 import com.leoho.buyledger.shared.capabilities.CredentialStorageFailure
 import com.leoho.buyledger.shared.capabilities.CredentialWriteResult
 import com.leoho.buyledger.shared.capabilities.SecretText
+import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.test.assertContentEquals
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
-import kotlinx.coroutines.test.runTest
 
 /** 測試保存自填金鑰的規則；Block Store 使用替身 */
 class DeviceCredentialStorageTest {
@@ -237,7 +237,11 @@ private class FakeCredentialEntryStore : CredentialEntryStore {
      * @param isBackedUpToCloud 是否一起備份到雲端
      * @throws Exception 設定了 [failure] 時
      */
-    override suspend fun write(key: String, bytes: ByteArray, isBackedUpToCloud: Boolean) {
+    override suspend fun write(
+        key: String,
+        bytes: ByteArray,
+        isBackedUpToCloud: Boolean,
+    ) {
         call()
         saved[key] = SavedEntry(bytes, isBackedUpToCloud)
     }

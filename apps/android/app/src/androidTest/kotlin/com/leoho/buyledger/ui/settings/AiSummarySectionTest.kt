@@ -5,8 +5,8 @@ import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createEmptyComposeRule
 import com.leoho.buyledger.R
 import com.leoho.buyledger.ui.designsystem.ComponentRule
-import kotlin.test.Test
 import org.junit.Rule
+import kotlin.test.Test
 
 /** 測試設定頁的 AI 摘要設定還沒讀完時顯示的內容 */
 class AiSummarySectionTest {

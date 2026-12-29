@@ -17,10 +17,9 @@ import org.koin.core.Koin
  */
 internal fun Koin.buildLookupManagementStore(
     kind: LookupManagementKind,
-): Store<LookupManagementState, LookupManagementIntent, LookupManagementOutput> =
-    makeLookupManagementStore(
-        runtime = get(),
-        lookups = get<LedgerQueries>().lookups,
-        edits = get(),
-        kind = kind,
-    )
+): Store<LookupManagementState, LookupManagementIntent, LookupManagementOutput> = makeLookupManagementStore(
+    runtime = get(),
+    lookups = get<LedgerQueries>().lookups,
+    edits = get(),
+    kind = kind,
+)

@@ -10,11 +10,11 @@ import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.unit.dp
 import com.leoho.buyledger.testing.isTruncated
 import io.github.leoho0722.leokit.LKTheme
+import org.junit.Rule
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
-import org.junit.Rule
 
 /** 測試金額放不下時先縮小，縮到最小仍放不下才以刪節號結尾 */
 class BLAmountTextTest {
@@ -65,7 +65,8 @@ class BLAmountTextTest {
             )
         }
         val results = mutableListOf<TextLayoutResult>()
-        composeRule.onNodeWithText(amount)
+        composeRule
+            .onNodeWithText(amount)
             .performSemanticsAction(SemanticsActions.GetTextLayoutResult) { read -> read(results) }
         return results.single()
     }

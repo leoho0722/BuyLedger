@@ -1,7 +1,6 @@
 package com.leoho.buyledger.ui.orders
 
 import android.text.format.DateFormat
-import androidx.compose.material3.R as MaterialR
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.junit4.v2.createEmptyComposeRule
@@ -12,13 +11,14 @@ import com.leoho.buyledger.testing.ScreenDriver
 import com.leoho.buyledger.testing.SeedFixtures
 import com.leoho.buyledger.testing.SeededAppRule
 import com.leoho.buyledger.testing.clickDay
+import org.junit.Rule
 import java.time.Instant
 import java.time.LocalDate
 import java.time.LocalDateTime
 import java.time.LocalTime
 import kotlin.test.Test
 import kotlin.test.assertEquals
-import org.junit.Rule
+import androidx.compose.material3.R as MaterialR
 
 /** 測試訂單表單先選日期再選時間的訂購日期 */
 class OrderEditDateTest {

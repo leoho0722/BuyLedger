@@ -254,7 +254,11 @@ class ThemeContrastTest {
      * @property foreground 文字、邊框或圖示的顏色
      * @property background 底色
      */
-    private data class ColorPair(val name: String, val foreground: Color, val background: Color)
+    private data class ColorPair(
+        val name: String,
+        val foreground: Color,
+        val background: Color,
+    )
 
     /** 測試共用的標準 */
     private companion object {

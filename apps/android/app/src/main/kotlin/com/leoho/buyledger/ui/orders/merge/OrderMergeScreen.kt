@@ -122,6 +122,7 @@ private fun CandidatePicker(
             OrderMergeContent.Loading -> BLCenteredContent(padding) {
                 LKSpinner(contentDescription = stringResource(R.string.common_action_label_loading))
             }
+
             OrderMergeContent.Failed -> BLCenteredContent(padding) {
                 BLLoadFailure(
                     title = stringResource(R.string.common_ui_label_unable_load),
@@ -129,6 +130,7 @@ private fun CandidatePicker(
                     onRetry = { onIntent(OrderMergeIntent.RetryRequested) },
                 )
             }
+
             is OrderMergeContent.Loaded -> Column(
                 modifier = Modifier.fillMaxSize().padding(top = padding.calculateTopPadding()),
                 horizontalAlignment = Alignment.CenterHorizontally,
@@ -198,7 +200,11 @@ private fun CandidateList(
  * @param timeZone 顯示日期的時區
  * @param onSelect 使用者選了一筆訂單，參數是訂單編號
  */
-private fun LazyListScope.candidateSection(section: OrderMergeSection, timeZone: ZoneId, onSelect: (String) -> Unit) {
+private fun LazyListScope.candidateSection(
+    section: OrderMergeSection,
+    timeZone: ZoneId,
+    onSelect: (String) -> Unit,
+) {
     item(key = "day/${section.dayStartEpochMillis}", contentType = "day") {
         BLSectionHeader(dayTitle(section, timeZone), columnModifier)
     }
@@ -245,9 +251,12 @@ private fun LazyListScope.candidateSection(section: OrderMergeSection, timeZone:
 @Composable
 private fun dayTitle(section: OrderMergeSection, timeZone: ZoneId): String = when (section.dayKind) {
     OrderMergeDayKind.TODAY -> stringResource(R.string.common_date_today)
+
     OrderMergeDayKind.YESTERDAY -> stringResource(R.string.common_date_yesterday)
+
     OrderMergeDayKind.SAME_YEAR ->
         formatDate(section.dayStartEpochMillis, DateStyle.DAY_TITLE, timeZone, currentLocale)
+
     OrderMergeDayKind.OTHER_YEAR ->
         formatDate(section.dayStartEpochMillis, DateStyle.DAY_TITLE_WITH_YEAR, timeZone, currentLocale)
 }

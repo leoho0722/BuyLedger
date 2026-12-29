@@ -35,20 +35,21 @@ internal fun updateOrderStatus(
         notice: OrderListNotice,
         code: String,
         removedIds: List<String> = emptyList(),
-    ): CommitResult<OrderListIntent> =
-        CommitResult.Failed(StatusWriteFinished(releasedIds, notice, removedIds), code)
+    ): CommitResult<OrderListIntent> = CommitResult.Failed(StatusWriteFinished(releasedIds, notice, removedIds), code)
     return Effect.Commit<OrderListIntent>(
         key = key,
         failureIntent = StatusWriteFinished(releasedIds, failureNotice, emptyList()),
     ) {
         when (val result = edits.updateStatus(orders, status)) {
             is PersistenceResult.Failure -> failed(failureNotice, result.failure.faultCode)
+
             is PersistenceResult.Success -> when (val outcome = result.value) {
                 is OrderUpdateOutcome.Conflict -> {
                     val remaining = outcome.current.mapTo(mutableSetOf()) { it.id }
                     val removedIds = ids.filter { it !in remaining }
                     failed(OrderListNotice.CHANGED_ELSEWHERE, "OrderStatusConflict", removedIds)
                 }
+
                 is OrderUpdateOutcome.Updated -> if (outcome.orders.isEmpty()) {
                     failed(OrderListNotice.NO_LONGER_EXISTS, "OrderNoLongerExists", ids)
                 } else {
@@ -67,14 +68,14 @@ internal fun updateOrderStatus(
  * @param orderId 訂單編號
  * @return 寫入的副作用
  */
-internal fun deleteOrder(edits: OrderEdits, orderId: String): Effect<OrderListIntent> =
-    Effect.Commit<OrderListIntent>(
-        key = OrderListEffectKey.DELETE_WRITE,
-        failureIntent = OrderDeleteFailed(orderId),
-    ) {
-        when (val result = edits.removeOrder(orderId)) {
-            is PersistenceResult.Success -> CommitResult.Completed(OrderDeleted(orderId))
-            is PersistenceResult.Failure ->
-                CommitResult.Failed(OrderDeleteFailed(orderId), result.failure.faultCode)
-        }
+internal fun deleteOrder(edits: OrderEdits, orderId: String): Effect<OrderListIntent> = Effect.Commit<OrderListIntent>(
+    key = OrderListEffectKey.DELETE_WRITE,
+    failureIntent = OrderDeleteFailed(orderId),
+) {
+    when (val result = edits.removeOrder(orderId)) {
+        is PersistenceResult.Success -> CommitResult.Completed(OrderDeleted(orderId))
+
+        is PersistenceResult.Failure ->
+            CommitResult.Failed(OrderDeleteFailed(orderId), result.failure.faultCode)
     }
+}

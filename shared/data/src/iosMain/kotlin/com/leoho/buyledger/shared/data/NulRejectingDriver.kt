@@ -75,9 +75,8 @@ internal class NulRejectingDriver(private val driver: SqlDriver) : SqlDriver by 
      *
      * @property statement 實際綁定參數的陳述式
      */
-    private class NulRejectingStatement(
-        private val statement: SqlPreparedStatement,
-    ) : SqlPreparedStatement by statement {
+    private class NulRejectingStatement(private val statement: SqlPreparedStatement) :
+        SqlPreparedStatement by statement {
 
         /**
          * 綁定文字參數

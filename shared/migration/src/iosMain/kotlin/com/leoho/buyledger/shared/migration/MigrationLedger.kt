@@ -39,9 +39,12 @@ public class MigrationLedger internal constructor(
      */
     public suspend fun open(): OpenLedgerResult = when (val result = handle.openExisting(location)) {
         OpenDatabaseResult.Opened, OpenDatabaseResult.AlreadyOpen -> OpenLedgerResult.Opened
+
         // 檔案不在和內容不見，平台的處理相同：匯入可以重建，切換之後才當成遺失
         OpenDatabaseResult.Missing, OpenDatabaseResult.ContentLost -> OpenLedgerResult.Missing
+
         is OpenDatabaseResult.NewerSchema -> OpenLedgerResult.NewerSchema(result.version)
+
         // 和讀寫失敗採用同一套代碼；例外的訊息可能帶有路徑或資料的內容，不交給平台
         is OpenDatabaseResult.Unreadable ->
             OpenLedgerResult.Unreadable(PersistenceFailure.FetchFailed(result.cause).diagnosticCode)
@@ -75,7 +78,7 @@ public class MigrationLedger internal constructor(
                     .firstOrNull { it.code == values[MigrationMetaKey.IMPORT_LAST_OUTCOME] },
                 // 移開資料庫時會沿用次數，讀不懂時當成 0，新的資料庫才不會也讀不出來
                 importConsecutiveFailures =
-                    values[MigrationMetaKey.IMPORT_CONSECUTIVE_FAILURES]?.toIntOrNull() ?: 0,
+                values[MigrationMetaKey.IMPORT_CONSECUTIVE_FAILURES]?.toIntOrNull() ?: 0,
                 primarySwitchedAtEpochMillis = values[MigrationMetaKey.PRIMARY_SWITCHED_AT]?.toLong(),
                 landedAtEpochMillis = values[MigrationMetaKey.LANDED_AT]?.toLong(),
                 retirement = values.retirement(),
@@ -135,9 +138,10 @@ public class MigrationLedger internal constructor(
      * @param marker 完成標記的鍵
      * @return 是否已寫入
      */
-    private suspend fun markFilled(marker: MigrationMetaKey): Boolean = state.edit {
-        if (value(marker) == null) set(marker, clock.now().toEpochMilliseconds().toString())
-    }.isSuccess
+    private suspend fun markFilled(marker: MigrationMetaKey): Boolean = state
+        .edit {
+            if (value(marker) == null) set(marker, clock.now().toEpochMilliseconds().toString())
+        }.isSuccess
 }
 
 /**

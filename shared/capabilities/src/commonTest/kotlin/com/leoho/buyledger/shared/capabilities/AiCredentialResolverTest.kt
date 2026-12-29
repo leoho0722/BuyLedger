@@ -1,9 +1,9 @@
 package com.leoho.buyledger.shared.capabilities
 
-import kotlin.test.Test
-import kotlin.test.assertEquals
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runTest
+import kotlin.test.Test
+import kotlin.test.assertEquals
 
 /** 測試 [AiCredentialResolver] 決定使用哪一個憑證 */
 class AiCredentialResolverTest {

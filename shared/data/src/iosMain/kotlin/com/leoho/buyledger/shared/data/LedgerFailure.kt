@@ -51,14 +51,20 @@ public enum class LedgerFailureKind {
  */
 public fun PersistenceFailure.toLedgerFailure(): LedgerFailure = when (this) {
     PersistenceFailure.DatabaseUnavailable -> makeLedgerFailure(LedgerFailureKind.DATABASE_UNAVAILABLE)
+
     is PersistenceFailure.DataCorruption ->
         makeLedgerFailure(LedgerFailureKind.DATA_CORRUPTION, entity, identifier, field)
+
     is PersistenceFailure.UnstorableValue ->
         makeLedgerFailure(LedgerFailureKind.UNSTORABLE_VALUE, entity, identifier, field)
+
     is PersistenceFailure.PhotoCorruption ->
         makeLedgerFailure(LedgerFailureKind.PHOTO_CORRUPTION, "LedgerOrder", orderId, "photos")
+
     is PersistenceFailure.PhotoContentMismatch -> makeLedgerFailure(LedgerFailureKind.PHOTO_CONTENT_MISMATCH)
+
     is PersistenceFailure.FetchFailed -> makeLedgerFailure(LedgerFailureKind.FETCH_FAILED)
+
     is PersistenceFailure.SaveFailed -> makeLedgerFailure(LedgerFailureKind.SAVE_FAILED)
 }
 

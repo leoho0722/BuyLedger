@@ -13,11 +13,11 @@ import android.provider.CalendarContract
 import androidx.test.platform.app.InstrumentationRegistry
 import com.leoho.buyledger.platform.ActivityBridge
 import com.leoho.buyledger.shared.capabilities.CalendarReminderScheduler
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.StateFlow
 import java.time.ZoneId
 import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.flow.StateFlow
 
 /**
  * 測試在裝置上自己建立的本機行事曆，用完連同事件刪除；受測的程式只看得到它，不會寫進裝置上其他的行事曆
@@ -76,16 +76,14 @@ internal class TestCalendar : AutoCloseable {
      * @param events 讀寫行事曆的方式，由 [makeStore] 建立
      * @return 已經有權限的實作
      */
-    fun makeScheduler(
-        timeZone: StateFlow<ZoneId>,
-        events: CalendarEventStore = store,
-    ): CalendarReminderScheduler = DeviceCalendarReminderScheduler(
-        permission = DeviceCalendarPermission(context, ActivityBridge()),
-        events = events,
-        packageName = context.packageName,
-        timeZone = timeZone,
-        ioDispatcher = Dispatchers.IO,
-    )
+    fun makeScheduler(timeZone: StateFlow<ZoneId>, events: CalendarEventStore = store): CalendarReminderScheduler =
+        DeviceCalendarReminderScheduler(
+            permission = DeviceCalendarPermission(context, ActivityBridge()),
+            events = events,
+            packageName = context.packageName,
+            timeZone = timeZone,
+            ioDispatcher = Dispatchers.IO,
+        )
 
     /**
      * 讀取行事曆裡的事件
@@ -211,7 +209,8 @@ internal class TestCalendar : AutoCloseable {
         const val ACCOUNT_NAME = "BuyLedgerInstrumentedTest"
 
         /** 增減行事曆的位址；系統只接受以同步程式的身分增減行事曆 */
-        val calendarsUri: Uri = CalendarContract.Calendars.CONTENT_URI.buildUpon()
+        val calendarsUri: Uri = CalendarContract.Calendars.CONTENT_URI
+            .buildUpon()
             .appendQueryParameter(CalendarContract.CALLER_IS_SYNCADAPTER, "true")
             .appendQueryParameter(CalendarContract.Calendars.ACCOUNT_NAME, ACCOUNT_NAME)
             .appendQueryParameter(CalendarContract.Calendars.ACCOUNT_TYPE, CalendarContract.ACCOUNT_TYPE_LOCAL)
@@ -270,7 +269,8 @@ internal class FailingReminderProvider(private val systemResolver: ContentResolv
         operations: ArrayList<ContentProviderOperation>,
     ): Array<ContentProviderResult> {
         batchCount++
-        val invalidReminder = ContentProviderOperation.newInsert(CalendarContract.Reminders.CONTENT_URI)
+        val invalidReminder = ContentProviderOperation
+            .newInsert(CalendarContract.Reminders.CONTENT_URI)
             .withValue(CalendarContract.Reminders.MINUTES, 0)
             .build()
         return systemResolver.applyBatch(authority, ArrayList(operations.dropLast(1) + invalidReminder))
@@ -296,8 +296,12 @@ internal class FailingReminderProvider(private val systemResolver: ContentResolv
      * @return 不會回傳
      * @throws UnsupportedOperationException 一律丟出
      */
-    override fun update(uri: Uri, values: ContentValues?, selection: String?, selectionArgs: Array<String>?): Int =
-        throw UnsupportedOperationException()
+    override fun update(
+        uri: Uri,
+        values: ContentValues?,
+        selection: String?,
+        selectionArgs: Array<String>?,
+    ): Int = throw UnsupportedOperationException()
 
     /**
      * 不支援
@@ -308,8 +312,11 @@ internal class FailingReminderProvider(private val systemResolver: ContentResolv
      * @return 不會回傳
      * @throws UnsupportedOperationException 一律丟出
      */
-    override fun delete(uri: Uri, selection: String?, selectionArgs: Array<String>?): Int =
-        throw UnsupportedOperationException()
+    override fun delete(
+        uri: Uri,
+        selection: String?,
+        selectionArgs: Array<String>?,
+    ): Int = throw UnsupportedOperationException()
 
     /**
      * 不提供資料的種類

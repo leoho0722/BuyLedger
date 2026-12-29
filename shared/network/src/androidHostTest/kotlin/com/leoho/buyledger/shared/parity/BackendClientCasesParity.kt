@@ -50,7 +50,11 @@ internal object BackendClientCasesParity :
      * @return 標記；內容沒有標記或不是 JSON 時為 `null`
      */
     private fun marker(body: String): String? = try {
-        Json.parseToJsonElement(body).jsonObject["marker"]?.jsonPrimitive?.content
+        Json
+            .parseToJsonElement(body)
+            .jsonObject["marker"]
+            ?.jsonPrimitive
+            ?.content
     } catch (_: IllegalArgumentException) {
         null
     }
@@ -145,7 +149,11 @@ internal object BackendClientCasesParity :
      * @property responses 依序收到的回應；`null` 代表連線中斷
      */
     @Serializable
-    class Input(val route: Route, val tokens: List<TokenOutcome>, val responses: List<ParityHttpResponse?>)
+    class Input(
+        val route: Route,
+        val tokens: List<TokenOutcome>,
+        val responses: List<ParityHttpResponse?>,
+    )
 
     /**
      * 案例結果

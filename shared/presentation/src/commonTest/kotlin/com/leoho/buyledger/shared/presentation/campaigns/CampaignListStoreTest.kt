@@ -39,15 +39,15 @@ import com.leoho.buyledger.shared.presentation.statistics.publishLedger
 import com.leoho.buyledger.shared.presentation.statistics.taipeiCalendar
 import com.leoho.buyledger.shared.presentation.statistics.taipeiTime
 import com.leoho.buyledger.shared.presentation.testStore
-import kotlin.test.Test
-import kotlin.test.assertEquals
-import kotlin.test.assertNull
-import kotlin.time.Instant
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.TestResult
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runTest
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertNull
+import kotlin.time.Instant
 
 /** 開團清單的 `StoreTester` */
 private typealias ListTester = StoreTester<CampaignListState, CampaignListIntent, CampaignListOutput>
@@ -1317,8 +1317,7 @@ class CampaignListStoreTest {
         grouping: CampaignGrouping = CampaignGrouping.DAY,
         now: Instant = clock.instant,
         orders: List<LedgerOrder>? = emptyList(),
-    ): CampaignListContent.Loaded =
-        expectedContent(CampaignLedger(campaigns, orders), statusFilter, grouping, now)
+    ): CampaignListContent.Loaded = expectedContent(CampaignLedger(campaigns, orders), statusFilter, grouping, now)
 
     /**
      * 由讀到的帳本計算清單內容

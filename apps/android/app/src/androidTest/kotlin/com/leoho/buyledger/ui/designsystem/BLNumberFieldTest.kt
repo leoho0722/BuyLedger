@@ -17,12 +17,12 @@ import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.unit.dp
 import com.leoho.buyledger.testing.ScreenDriver
 import io.github.leoho0722.leokit.LKTheme
+import org.junit.Rule
 import java.math.RoundingMode
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
-import org.junit.Rule
 
 /** 測試數字欄位取得焦點時清空、離開時還原或套用格式，以及收起鍵盤 */
 class BLNumberFieldTest {
@@ -301,7 +301,11 @@ class BLNumberFieldTest {
      * @param initialValue 一開始的值
      * @property fractionDigits 顯示的小數位數
      */
-    private class NumberInput(val label: String, initialValue: String, val fractionDigits: IntRange) {
+    private class NumberInput(
+        val label: String,
+        initialValue: String,
+        val fractionDigits: IntRange,
+    ) {
 
         /** 目前的值 */
         var value by mutableStateOf(initialValue)
@@ -330,7 +334,12 @@ class BLNumberFieldTest {
      * @property finalText 離開後顯示的文字
      * @property value 送出的值
      */
-    private class Example(val input: NumberInput, val typedText: String, val finalText: String, val value: String)
+    private class Example(
+        val input: NumberInput,
+        val typedText: String,
+        val finalText: String,
+        val value: String,
+    )
 
     /** 測試共用的內容 */
     private companion object {

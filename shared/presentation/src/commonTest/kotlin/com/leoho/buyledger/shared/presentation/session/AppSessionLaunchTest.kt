@@ -8,12 +8,12 @@ import com.leoho.buyledger.shared.capabilities.LegacyDataState
 import com.leoho.buyledger.shared.capabilities.PreferredLanguage
 import com.leoho.buyledger.shared.capabilities.TelemetryConsent
 import com.leoho.buyledger.shared.presentation.StoreFaultKind
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
-import kotlinx.coroutines.ExperimentalCoroutinesApi
-import kotlinx.coroutines.test.runTest
 
 /** 測試 App 層級 Store 的啟動階段與舊版資料狀態 */
 class AppSessionLaunchTest {

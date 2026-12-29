@@ -54,13 +54,33 @@ class LedgerSeedTest {
             val categories = seed.orders.flatMap { it.categories }.toSet()
             val sources = seed.orders.map { it.orderSource }.toSet()
             // 報價中的訂單還沒有付款方式
-            val paymentMethods = seed.orders.map { it.paymentMethod }.filter { it.isNotEmpty() }.toSet()
+            val paymentMethods = seed.orders
+                .map { it.paymentMethod }
+                .filter { it.isNotEmpty() }
+                .toSet()
             val campaigns = seed.orders.flatMap { it.campaignNames }.toSet()
             assertTrue(seed.lookups.categories.containsAll(categories), "$profile 的商品類別")
-            assertTrue(seed.lookups.orderSources.map { it.name }.containsAll(sources), "$profile 的訂單來源")
-            assertTrue(seed.lookups.paymentMethods.map { it.name }.containsAll(paymentMethods), "$profile 的付款方式")
+            assertTrue(
+                seed.lookups.orderSources
+                    .map { it.name }
+                    .containsAll(sources),
+                "$profile 的訂單來源",
+            )
+            assertTrue(
+                seed.lookups.paymentMethods
+                    .map { it.name }
+                    .containsAll(paymentMethods),
+                "$profile 的付款方式",
+            )
             assertTrue(seed.campaigns.map { it.name }.containsAll(campaigns), "$profile 的開團")
-            assertEquals(seed.orders.size, seed.orders.map { it.id }.toSet().size, "$profile 的訂單編號")
+            assertEquals(
+                seed.orders.size,
+                seed.orders
+                    .map { it.id }
+                    .toSet()
+                    .size,
+                "$profile 的訂單編號",
+            )
         }
     }
 
@@ -95,7 +115,14 @@ class LedgerSeedTest {
         // Then
         val photos = seed.orders.map { seed.photosByOrderId.getValue(it.id) }
         assertEquals(listOf(3, 3), photos.map { it.size })
-        assertEquals(6, photos.flatten().map { it.toList() }.toSet().size)
+        assertEquals(
+            6,
+            photos
+                .flatten()
+                .map { it.toList() }
+                .toSet()
+                .size,
+        )
     }
 
     /** 驗證照片情境的 5 張照片都是 JPEG，而且內容各不相同 */

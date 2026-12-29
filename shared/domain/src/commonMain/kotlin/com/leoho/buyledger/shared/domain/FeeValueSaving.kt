@@ -27,6 +27,7 @@ public fun FeeCalculation.editorValue(storedValue: BigDecimal): BigDecimal = whe
  */
 public fun FeeCalculation.savedValue(inputValue: BigDecimal, openedValue: BigDecimal?): BigDecimal = when (this) {
     FeeCalculation.FIXED_AMOUNT -> inputValue
+
     FeeCalculation.RATE ->
         openedValue?.takeIf { editorValue(it) == inputValue } ?: LedgerDecimal.rateFromPercent(inputValue)
 }

@@ -14,10 +14,10 @@ import com.leoho.buyledger.shared.data.makeFeeItem
 import com.leoho.buyledger.shared.data.makeFullOrder
 import com.leoho.buyledger.shared.data.makeMemoryLedger
 import com.leoho.buyledger.shared.data.tableNames
+import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.time.Instant
-import kotlinx.coroutines.test.runTest
 
 /** 資料表新增了欄位卻沒有寫進資料集時，兩個資料庫的 checksum 會在內容不同時仍然相同 */
 class DatasetSerializationKeysTest {
@@ -71,7 +71,9 @@ class DatasetSerializationKeysTest {
         val driver = makeMemoryLedger().driver
 
         // When
-        val storedColumns = driver.tableNames().filterNot(excludedTables::containsKey)
+        val storedColumns = driver
+            .tableNames()
+            .filterNot(excludedTables::containsKey)
             .associateWith { table -> driver.columnNames(table).filterNot { "$table.$it" in excludedColumns }.toSet() }
 
         // Then
@@ -102,7 +104,9 @@ class DatasetSerializationKeysTest {
      */
     private fun makeFullDataset() = LedgerDataset(
         categories = listOf("Tea"),
-        paymentMethods = listOf(PaymentMethodInfo("Cash", PaymentMethodFlags(isCardless = false, isBankTransfer = false))),
+        paymentMethods = listOf(
+            PaymentMethodInfo("Cash", PaymentMethodFlags(isCardless = false, isBankTransfer = false)),
+        ),
         orderSources = listOf(
             OrderSourceInfo(
                 name = "Shop",
@@ -124,7 +128,8 @@ class DatasetSerializationKeysTest {
      *
      * @return 這些欄位的名稱
      */
-    private fun DatasetFields.valueNames(): Set<String> = fields.filter { it.second !is List<*> }.map { it.first }.toSet()
+    private fun DatasetFields.valueNames(): Set<String> =
+        fields.filter { it.second !is List<*> }.map { it.first }.toSet()
 
     /**
      * 只取出清單的欄位

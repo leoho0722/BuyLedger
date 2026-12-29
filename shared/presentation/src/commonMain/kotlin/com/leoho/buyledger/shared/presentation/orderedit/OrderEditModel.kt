@@ -64,9 +64,13 @@ internal data class OrderEditModel(
     fun makeDraft(): OrderDraft? = when (phase) {
         OrderEditPhase.Editing, is OrderEditPhase.Conflict ->
             session?.let { OrderDraft(it, OrderDraftProgress.EDITING) }
+
         OrderEditPhase.Saving -> session?.let { OrderDraft(it, OrderDraftProgress.SAVING) }
+
         OrderEditPhase.Saved -> currentSession?.let { OrderDraft(it, OrderDraftProgress.SAVED) }
+
         OrderEditPhase.Loading, OrderEditPhase.LoadFailed -> (seed as? OrderEditSeed.Restored)?.draft
+
         else -> null
     }
 }

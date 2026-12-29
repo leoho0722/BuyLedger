@@ -16,9 +16,9 @@ import com.leoho.buyledger.shared.coremodel.OrderStatus
 import com.leoho.buyledger.shared.coremodel.PaymentReceiptStatus
 import com.leoho.buyledger.shared.data.PersistenceFailure
 import com.leoho.buyledger.shared.presentation.FakeLedgerQuerySource
+import kotlinx.coroutines.channels.Channel
 import kotlin.time.Clock
 import kotlin.time.Instant
-import kotlinx.coroutines.channels.Channel
 
 /** 台北時區的曆法設定，一週從週日開始 */
 internal val taipeiCalendar = LedgerCalendarSettings(timeZoneId = "Asia/Taipei", firstWeekday = 1)

@@ -37,10 +37,13 @@ public class LedgerQueries(
  * @return 都還沒有開始讀取的來源
  */
 @LedgerAssemblyApi
-public fun makeLedgerQueries(changes: LedgerChanges, scope: CoroutineScope, loader: LedgerQueryLoader): LedgerQueries =
-    LedgerQueries(
-        orders = LedgerQuery(changes, scope, load = loader::loadOrders),
-        campaigns = LedgerQuery(changes, scope, load = loader::loadCampaigns),
-        lookups = LedgerQuery(changes, scope, isComplete = { it.failures.isEmpty() }, load = loader::loadLookups),
-        reminderLinks = LedgerQuery(changes, scope, load = loader::loadReminderLinks),
-    )
+public fun makeLedgerQueries(
+    changes: LedgerChanges,
+    scope: CoroutineScope,
+    loader: LedgerQueryLoader,
+): LedgerQueries = LedgerQueries(
+    orders = LedgerQuery(changes, scope, load = loader::loadOrders),
+    campaigns = LedgerQuery(changes, scope, load = loader::loadCampaigns),
+    lookups = LedgerQuery(changes, scope, isComplete = { it.failures.isEmpty() }, load = loader::loadLookups),
+    reminderLinks = LedgerQuery(changes, scope, load = loader::loadReminderLinks),
+)

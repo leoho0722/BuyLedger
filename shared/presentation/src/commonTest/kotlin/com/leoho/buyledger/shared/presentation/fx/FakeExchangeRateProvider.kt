@@ -4,9 +4,9 @@ import com.leoho.buyledger.shared.capabilities.ExchangeRateProvider
 import com.leoho.buyledger.shared.capabilities.ExchangeRateResult
 import com.leoho.buyledger.shared.capabilities.ExchangeRateTable
 import com.leoho.buyledger.shared.capabilities.NetworkFailure
-import kotlin.test.assertTrue
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.channels.Channel
+import kotlin.test.assertTrue
 
 /** 由測試送出結果的匯率來源；還沒有結果時，讀取會一直等到測試送出為止 */
 internal class FakeExchangeRateProvider : ExchangeRateProvider {

@@ -114,7 +114,12 @@ internal fun CampaignReminderFields(
  * @param onClick 使用者點了這一列
  */
 @Composable
-private fun DateRow(label: String, text: String, isEditable: Boolean, onClick: () -> Unit) {
+private fun DateRow(
+    label: String,
+    text: String,
+    isEditable: Boolean,
+    onClick: () -> Unit,
+) {
     // 一定有值，所以沒有提示文字
     BLSelectionRow(label = label, value = text, placeholder = "", onClick = onClick, enabled = isEditable)
 }

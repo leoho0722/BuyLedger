@@ -55,26 +55,35 @@ internal class FxReducer(
         val draft = state.draft
         return when (intent) {
             Started, FxIntent.RetryRequested -> load(state)
+
             FxIntent.ScreenAppeared ->
                 if (draft.hasAppeared) load(state) else Next(draft.copy(hasAppeared = true).toState())
+
             is CurrencyCodesReceived -> Next(draft.withCurrencyCodes(intent.codes).toState())
+
             is RatesReceived -> Next(
-                draft.copy(
-                    isLoading = false,
-                    loadFailure = null,
-                    snapshot = intent.snapshot,
-                    twdRates = intent.twdRates,
-                    rateSource = intent.source,
-                ).toState(),
+                draft
+                    .copy(
+                        isLoading = false,
+                        loadFailure = null,
+                        snapshot = intent.snapshot,
+                        twdRates = intent.twdRates,
+                        rateSource = intent.source,
+                    ).toState(),
             )
+
             is RatesLoadFailed -> Next(draft.copy(isLoading = false, loadFailure = intent.failure).toState())
+
             is FxIntent.AmountChanged -> {
                 val amount = CanonicalDecimal.parse(intent.amount) ?: return Next(state)
                 Next(draft.copy(amount = amount).toState())
             }
+
             FxIntent.CurrencyPickerTapped -> Next(draft.copy(presentedPicker = FxPicker.CURRENCY).toState())
+
             is FxIntent.CurrencySelected ->
                 Next(draft.copy(fromCurrency = CurrencyCode(intent.code), presentedPicker = null).toState())
+
             FxIntent.PickerDismissed -> Next(draft.copy(presentedPicker = null).toState())
         }
     }
@@ -128,7 +137,7 @@ internal class FxReducer(
  *
  * @return 幣別代碼與 1 單位換得的新台幣，只含算得出匯率的幣別
  */
-private fun FxRateSnapshot.twdRatesByCode(): Map<String, String> =
-    (rates.keys + base).mapNotNull { currency ->
+private fun FxRateSnapshot.twdRatesByCode(): Map<String, String> = (rates.keys + base)
+    .mapNotNull { currency ->
         twdRate(currency)?.let { currency.storedValue to CanonicalDecimal.format(it) }
     }.toMap()

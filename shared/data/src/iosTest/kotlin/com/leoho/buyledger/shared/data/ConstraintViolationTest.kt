@@ -1,10 +1,10 @@
 package com.leoho.buyledger.shared.data
 
 import com.leoho.buyledger.shared.data.records.OrderRecords
+import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertIs
-import kotlinx.coroutines.test.runTest
 
 /** [PersistenceFailure.SaveFailed.isConstraintViolation] 的測試 */
 class ConstraintViolationTest {

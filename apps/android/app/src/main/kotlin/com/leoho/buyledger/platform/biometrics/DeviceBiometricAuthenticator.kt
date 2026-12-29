@@ -24,10 +24,8 @@ internal const val ALLOWED_AUTHENTICATORS = BIOMETRIC_STRONG or DEVICE_CREDENTIA
  * @property context application context
  * @property activityBridge 取得目前 Activity 的途徑，驗證畫面顯示在它上面
  */
-class DeviceBiometricAuthenticator(
-    private val context: Context,
-    private val activityBridge: ActivityBridge,
-) : BiometricAuthenticator {
+class DeviceBiometricAuthenticator(private val context: Context, private val activityBridge: ActivityBridge) :
+    BiometricAuthenticator {
 
     /** 讓前後兩次要求依序顯示驗證畫面 */
     private val turns = PromptTurns()

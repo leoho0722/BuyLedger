@@ -23,8 +23,7 @@ public enum class AiCredentialType(internal val contractValue: String) {
          * @param contractValue 後端回應中的寫法
          * @return 憑證的種類；不認得時為 `null`
          */
-        fun find(contractValue: String): AiCredentialType? =
-            entries.firstOrNull { it.contractValue == contractValue }
+        fun find(contractValue: String): AiCredentialType? = entries.firstOrNull { it.contractValue == contractValue }
     }
 }
 

@@ -2,12 +2,12 @@ package com.leoho.buyledger.shared.domain
 
 import com.leoho.buyledger.shared.coremodel.LedgerCalendar
 import com.leoho.buyledger.shared.coremodel.LedgerOrder
-import kotlin.time.Instant
 import kotlinx.datetime.DateTimeUnit
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.daysUntil
 import kotlinx.datetime.isoDayNumber
 import kotlinx.datetime.minus
+import kotlin.time.Instant
 
 /**
  * 近 8 週每天的下單筆數
@@ -41,15 +41,18 @@ public data class InsightsHeatmap(val cells: Map<Key, Int>, val maxCount: Int) {
          * @param calendar 劃分日期的時區
          * @return 熱力圖；早於或晚於這個範圍的訂單不列入
          */
-        public fun calculate(orders: List<LedgerOrder>, now: Instant, calendar: LedgerCalendar): InsightsHeatmap {
+        public fun calculate(
+            orders: List<LedgerOrder>,
+            now: Instant,
+            calendar: LedgerCalendar,
+        ): InsightsHeatmap {
             val thisMonday = calendar.localDate(now).monday
             val cells = orders
                 .map { order ->
                     val date = calendar.localDate(order.date)
                     val weeksAgo = date.monday.daysUntil(thisMonday) / 7
                     Key(week = WEEK_COUNT - 1 - weeksAgo, weekday = date.dayOfWeek.isoDayNumber - 1)
-                }
-                .filter { it.week in 0 until WEEK_COUNT }
+                }.filter { it.week in 0 until WEEK_COUNT }
                 .groupingBy { it }
                 .eachCount()
             return InsightsHeatmap(cells = cells, maxCount = cells.values.maxOrNull() ?: 1)

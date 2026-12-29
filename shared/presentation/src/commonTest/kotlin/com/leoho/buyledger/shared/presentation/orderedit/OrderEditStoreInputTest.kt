@@ -354,7 +354,10 @@ class OrderEditStoreInputTest {
             send(OrderEditIntent.FeeValueChanged("刷卡手續費", typed))
 
             // Then
-            val entry = store.state.value.model.session?.input?.feeEntries?.single()
+            val entry = store.state.value.model.session
+                ?.input
+                ?.feeEntries
+                ?.single()
             assertEquals(amount(stored), entry?.value, typed)
             assertEquals(OrderEditNumber(shown, shown), form.otherFees.single().value, typed)
         }
@@ -373,7 +376,12 @@ class OrderEditStoreInputTest {
 
         // Then
         assertFalse(flags.isDirty)
-        assertEquals("1.5", form.otherFees.single().value.value)
+        assertEquals(
+            "1.5",
+            form.otherFees
+                .single()
+                .value.value,
+        )
     }
 
     /** 驗證固定金額費用照輸入的金額保存 */
@@ -387,7 +395,14 @@ class OrderEditStoreInputTest {
 
         // Then
         assertEquals(OrderEditNumber("45.5", "45.5"), form.otherFees.single().value)
-        assertEquals(amount("45.5"), store.state.value.model.session?.input?.feeEntries?.single()?.value)
+        assertEquals(
+            amount("45.5"),
+            store.state.value.model.session
+                ?.input
+                ?.feeEntries
+                ?.single()
+                ?.value,
+        )
     }
 
     // spectra-scenario: order-financial-formula / Excessive deduction is kept and blocks saving
@@ -622,7 +637,12 @@ class OrderEditStoreInputTest {
         assertEquals(listOf("夏季團"), form.campaignNames)
         assertEquals(OrderEditPicker.CAMPAIGN, content.presentedPicker)
         send(OrderEditIntent.FeeValueChanged("包材費", "40"))
-        assertEquals("40", form.otherFees.single().value.value)
+        assertEquals(
+            "40",
+            form.otherFees
+                .single()
+                .value.value,
+        )
     }
 
     /** 驗證合併確認修改預填的費用數值後才算修改，取消時先確認 */

@@ -21,12 +21,12 @@ import com.leoho.buyledger.ui.format.currencyName
 import com.leoho.buyledger.ui.format.currencySearchName
 import io.github.leoho0722.leokit.tokens.LKSize
 import io.github.leoho0722.leokit.tokens.LKSpacing
+import org.junit.Rule
 import java.util.Locale
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
-import org.junit.Rule
 
 /** 測試選擇器顯示的選項、搜尋、單選與複選 */
 class BLOptionPickerTest {
@@ -339,7 +339,12 @@ class BLOptionPickerTest {
         .onAllNodes(matcher)
         .fetchSemanticsNodes(atLeastOneRootRequired = false)
         .sortedBy { it.positionInRoot.y }
-        .flatMap { node -> node.config.getOrNull(SemanticsProperties.Text).orEmpty().map { it.text } }
+        .flatMap { node ->
+            node.config
+                .getOrNull(SemanticsProperties.Text)
+                .orEmpty()
+                .map { it.text }
+        }
 
     /** 測試共用的名稱 */
     private companion object {

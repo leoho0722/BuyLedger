@@ -5,12 +5,12 @@ package com.leoho.buyledger.shared.presentation.session
 import com.leoho.buyledger.shared.capabilities.AuthenticationResult
 import com.leoho.buyledger.shared.capabilities.LaunchReadiness
 import com.leoho.buyledger.shared.capabilities.LegacyDataState
-import kotlin.test.Test
-import kotlin.test.assertEquals
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.TestResult
 import kotlinx.coroutines.test.runTest
+import kotlin.test.Test
+import kotlin.test.assertEquals
 
 /** 測試 App 層級 Store 的啟動處置：確認、執行、失敗與資料遷移狀態頁 */
 class AppSessionResolutionTest {

@@ -4,8 +4,8 @@ import com.leoho.buyledger.shared.capabilities.PreferenceChangeEmitter
 import com.leoho.buyledger.shared.capabilities.PreferenceStorage
 import com.leoho.buyledger.shared.capabilities.Preferences
 import com.leoho.buyledger.shared.capabilities.PreferencesCodec
-import java.io.File
 import kotlinx.coroutines.awaitCancellation
+import java.io.File
 
 /**
  * 每一項設定都是預設值時保存的內容；由共用模組寫出，不在這裡另外列出鍵名與預設值

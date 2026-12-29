@@ -41,7 +41,9 @@ internal fun OrderListState.togglingSelection(orderId: String): OrderListState {
  */
 internal fun OrderListState.changingSelectedStatus(status: OrderStatus, edits: OrderEdits): OrderListNext {
     if (status == OrderStatus.MERGED) return Next(this)
-    val changed = inputs.data?.rows.orEmpty()
+    val changed = inputs.data
+        ?.rows
+        .orEmpty()
         .filter { it.id in selectedOrderIds && it.status != status }
         .map { SeenOrder(it.id, it.status) }
     val cleared = copy(isSelecting = false).selecting(emptySet())

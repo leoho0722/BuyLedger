@@ -3,16 +3,16 @@
 package com.leoho.buyledger.shared.data
 
 import com.leoho.buyledger.shared.data.records.OrderRecords
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.test.runTest
+import kotlinx.io.files.Path
+import kotlinx.io.files.SystemFileSystem
 import kotlin.test.AfterTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertIs
 import kotlin.time.Clock
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.test.runTest
-import kotlinx.io.files.Path
-import kotlinx.io.files.SystemFileSystem
 
 /** 移開帳本並建立空的資料庫；以真實檔案執行，照片目錄和 App 相同，放在資料庫的目錄裡 */
 class LedgerMoveAsideTest {
@@ -228,8 +228,9 @@ class LedgerMoveAsideTest {
      * @param directory 要讀的目錄
      * @return 檔案路徑中 [directory] 之後的部分對應內容；空目錄不列入
      */
-    private fun contents(directory: String): Map<String, List<Byte>> =
-        SystemFileSystem.list(Path(directory)).flatMap { entry ->
+    private fun contents(directory: String): Map<String, List<Byte>> = SystemFileSystem
+        .list(Path(directory))
+        .flatMap { entry ->
             val isDirectory = SystemFileSystem.metadataOrNull(entry)?.isDirectory == true
             if (isDirectory) {
                 contents(entry.toString()).map { (name, content) -> "${entry.name}/$name" to content }

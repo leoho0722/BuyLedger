@@ -16,13 +16,13 @@ import com.leoho.buyledger.shared.presentation.Store
 import com.leoho.buyledger.shared.presentation.session.AppSessionIntent
 import com.leoho.buyledger.shared.presentation.session.AppSessionOutput
 import com.leoho.buyledger.shared.presentation.session.AppSessionState
+import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.flow.StateFlow
 import java.io.File
 import java.time.ZoneId
 import java.util.UUID
 import kotlin.time.Clock
-import kotlinx.coroutines.CoroutineDispatcher
-import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.flow.StateFlow
 
 /**
  * 整個行程共用的物件，在第一個 Activity 建立時才建立；畫面與 Coordinator 由參數取得需要的部分

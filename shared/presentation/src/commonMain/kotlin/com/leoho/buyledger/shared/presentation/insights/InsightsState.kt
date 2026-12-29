@@ -94,7 +94,11 @@ public data class InsightsTrendItem(val label: String, val profit: String)
  * @property profit 累計獲利的正規化十進位字串，單位是新台幣
  * @property ratio 相對第一名的比例，0 到 1，只用於進度條長度
  */
-public data class InsightsCategoryItem(val name: String, val profit: String, val ratio: Double)
+public data class InsightsCategoryItem(
+    val name: String,
+    val profit: String,
+    val ratio: Double,
+)
 
 /**
  * 成本結構的一項
@@ -159,4 +163,8 @@ public data class InsightsOrderHeatmap(val cells: List<InsightsHeatmapCell>, val
  * @property weekday 星期幾，0 是週一，6 是週日
  * @property orderCount 下單筆數
  */
-public data class InsightsHeatmapCell(val week: Int, val weekday: Int, val orderCount: Int)
+public data class InsightsHeatmapCell(
+    val week: Int,
+    val weekday: Int,
+    val orderCount: Int,
+)

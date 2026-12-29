@@ -95,11 +95,10 @@ public interface PreferenceStorage {
  *
  * @return 開始收集時才呼叫 [PreferenceStorage.observeExternalChanges] 的串流
  */
-public fun PreferenceStorage.externalChanges(): Flow<Unit> =
-    channelFlow<Unit> {
-        val emitter = ChannelPreferenceChangeEmitter(channel)
-        callPlatform(onFailure = {}) { observeExternalChanges(emitter) }
-    }.buffer(Channel.CONFLATED).cancellable()
+public fun PreferenceStorage.externalChanges(): Flow<Unit> = channelFlow<Unit> {
+    val emitter = ChannelPreferenceChangeEmitter(channel)
+    callPlatform(onFailure = {}) { observeExternalChanges(emitter) }
+}.buffer(Channel.CONFLATED).cancellable()
 
 /**
  * 把通知寫入通道的 [PreferenceChangeEmitter]

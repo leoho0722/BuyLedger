@@ -5,6 +5,10 @@ import androidx.test.platform.app.InstrumentationRegistry
 import com.leoho.buyledger.shared.capabilities.CalendarAccess
 import com.leoho.buyledger.shared.capabilities.CalendarReminder
 import com.leoho.buyledger.shared.capabilities.CalendarReminderCreation
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.withTimeoutOrNull
 import java.time.LocalDate
 import java.time.ZoneId
 import java.time.ZoneOffset
@@ -18,10 +22,6 @@ import kotlin.test.assertIs
 import kotlin.test.assertTrue
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.seconds
-import kotlinx.coroutines.delay
-import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.runBlocking
-import kotlinx.coroutines.withTimeoutOrNull
 
 /** 測試提醒實際寫進裝置行事曆的內容，以及系統排定的提示時間 */
 class DeviceCalendarReminderSchedulerTest {
@@ -70,7 +70,11 @@ class DeviceCalendarReminderSchedulerTest {
             isAllDay = true,
             timeZoneId = "UTC",
             startUtcMillis = date.atStartOfDay(ZoneOffset.UTC).toInstant().toEpochMilli(),
-            endUtcMillis = date.plusDays(1).atStartOfDay(ZoneOffset.UTC).toInstant().toEpochMilli(),
+            endUtcMillis = date
+                .plusDays(1)
+                .atStartOfDay(ZoneOffset.UTC)
+                .toInstant()
+                .toEpochMilli(),
             reminderMinutes = listOf(-1_080),
         )
         assertEquals(expected, event)
@@ -85,7 +89,8 @@ class DeviceCalendarReminderSchedulerTest {
         val events = calendar.makeStore(ContentResolver.wrap(provider))
 
         // When
-        val creation = calendar.makeScheduler(timeZone, events)
+        val creation = calendar
+            .makeScheduler(timeZone, events)
             .addReminder(makeReminder(LocalDate.of(2026, 4, 20), minuteOfDay = 540))
 
         // Then
@@ -156,7 +161,11 @@ class DeviceCalendarReminderSchedulerTest {
      * @param campaignId 開團的識別碼
      * @return 提醒
      */
-    private fun makeReminder(date: LocalDate, minuteOfDay: Int, campaignId: String = CAMPAIGN_ID) = CalendarReminder(
+    private fun makeReminder(
+        date: LocalDate,
+        minuteOfDay: Int,
+        campaignId: String = CAMPAIGN_ID,
+    ) = CalendarReminder(
         campaignId = campaignId,
         campaignName = "四月韓國團",
         dayStartEpochMillis = date.atStartOfDay(timeZone.value).toInstant().toEpochMilli(),

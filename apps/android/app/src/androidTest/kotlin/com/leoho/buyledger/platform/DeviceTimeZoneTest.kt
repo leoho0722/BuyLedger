@@ -3,15 +3,15 @@ package com.leoho.buyledger.platform
 import android.Manifest
 import android.app.AlarmManager
 import androidx.test.platform.app.InstrumentationRegistry
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.withTimeout
 import java.time.ZoneId
 import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.time.Duration.Companion.seconds
-import kotlinx.coroutines.flow.first
-import kotlinx.coroutines.runBlocking
-import kotlinx.coroutines.withTimeout
 
 /** 測試裝置更改時區；會真的更改裝置的時區，結束時改回原本的 */
 class DeviceTimeZoneTest {

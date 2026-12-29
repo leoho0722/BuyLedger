@@ -88,63 +88,100 @@ internal class OrderSourceManagementReducer(
         intent: OrderSourceManagementIntent,
     ): Next<OrderSourceManagementState, OrderSourceManagementIntent, OrderSourceManagementOutput> = when (intent) {
         Started -> Next(state, effects = listOf(observeCatalog()))
+
         is CatalogReceived -> Next(state.receiving(intent.result))
+
         CatalogLoadFailed -> Next(state.receivingFailure())
+
         OrderSourceManagementIntent.RetryRequested -> Next(state, effects = listOf(reloadCatalog()))
+
         OrderSourceManagementIntent.AddTapped -> openAdding(state)
+
         is OrderSourceManagementIntent.EditTapped -> loadForEditing(state, intent.name)
+
         is EditCatalogReceived -> Next(state.opening(intent.name, intent.result, nameCollator))
+
         EditLoadFailed -> Next(if (state.canPresent) state.noticing(LookupNotice.OPEN_FAILED) else state)
+
         is OrderSourceManagementIntent.DeleteTapped -> confirmDeletion(state, intent.name)
+
         OrderSourceManagementIntent.DeleteConfirmed -> delete(state)
+
         OrderSourceManagementIntent.DeleteCancelled -> Next(state.copy(deletionCandidate = null))
+
         DeleteSucceeded -> Next(state)
+
         DeleteFailed -> Next(state.noticing(LookupNotice.DELETE_FAILED))
+
         OrderSourceManagementIntent.NoticeDismissed -> Next(state.copy(notice = null))
+
         is OrderSourceManagementIntent.NameChanged -> Next(state.typingName(intent.name, nameCollator))
+
         OrderSourceManagementIntent.FeeAddTapped -> Next(state.editingDraft(nameCollator) { addingFee(nameCollator) })
+
         is OrderSourceManagementIntent.FeeRemoved ->
             Next(state.editingDraft(nameCollator) { removingFee(intent.feeItemName) })
+
         is OrderSourceManagementIntent.FeeItemSelected ->
             Next(state.editingDraft(nameCollator) { selectingFeeItem(intent.previous, intent.selected) })
+
         is OrderSourceManagementIntent.FeeValueChanged ->
             Next(state.typingNumber(intent.value, nameCollator) { typingFee(intent.feeItemName, it) })
+
         OrderSourceManagementIntent.PaymentMethodAddTapped ->
             Next(state.editingDraft(nameCollator) { addingPaymentMethod(nameCollator) })
+
         is OrderSourceManagementIntent.PaymentMethodRemoved ->
             Next(state.editingDraft(nameCollator) { removingPaymentMethod(intent.paymentMethodName) })
+
         is OrderSourceManagementIntent.PaymentMethodSelected ->
             Next(state.editingDraft(nameCollator) { selectingPaymentMethod(intent.previous, intent.selected) })
+
         is OrderSourceManagementIntent.PaymentFeeAddTapped ->
             Next(state.editingDraft(nameCollator) { addingPaymentFee(nameCollator, intent.paymentMethodName) })
+
         is OrderSourceManagementIntent.PaymentFeeRemoved ->
             Next(state.editingDraft(nameCollator) { removingPaymentFee(intent.paymentMethodName, intent.feeItemName) })
+
         is OrderSourceManagementIntent.PaymentFeeItemSelected -> Next(
             state.editingDraft(nameCollator) {
                 selectingPaymentFeeItem(intent.paymentMethodName, intent.previous, intent.selected)
             },
         )
+
         is OrderSourceManagementIntent.PaymentFeeValueChanged -> Next(
             state.typingNumber(intent.value, nameCollator) {
                 typingPaymentFee(intent.paymentMethodName, intent.feeItemName, it)
             },
         )
+
         OrderSourceManagementIntent.SaveTapped -> submit(state)
+
         OrderSourceManagementIntent.MergeConfirmed -> merge(state)
+
         OrderSourceManagementIntent.MergeCancelled ->
             Next(state.updatingEditForm { copy(isMergeConfirmationPresented = false) })
+
         OrderSourceManagementIntent.CancelTapped -> cancel(state)
+
         OrderSourceManagementIntent.DiscardConfirmed -> discard(state)
+
         OrderSourceManagementIntent.DiscardCancelled -> Next(state.keepingEditing())
+
         OrderSourceManagementIntent.LoadLatestTapped -> loadLatest(state)
+
         is LatestCatalogReceived -> Next(state.replacingBase(intent.name, intent.result, nameCollator))
+
         is LatestLoadFailed -> Next(
             state.updatingEditForm {
                 if (originalName == intent.name) copy(problem = LookupFormProblem.RELOAD_FAILED) else this
             },
         )
+
         SaveSucceeded -> Next(if (state.form?.isSaving == true) state.copy(form = null) else state)
+
         is SaveFailed -> Next(state.failingSave(intent.problem))
+
         is SaveRejected ->
             Next(state.finishingSave { copy(isSaving = false, rejection = intent.rejection) })
     }
@@ -285,6 +322,7 @@ internal class OrderSourceManagementReducer(
         ) {
             when (val result = edits.addItem(LookupKind.ORDER_SOURCE, addition)) {
                 is PersistenceResult.Success -> CommitResult.Completed(SaveSucceeded)
+
                 is PersistenceResult.Failure ->
                     CommitResult.Failed(SaveFailed(LookupFormProblem.SAVE_FAILED), result.failure.faultCode)
             }
@@ -309,9 +347,11 @@ internal class OrderSourceManagementReducer(
             is OrderSourceSubmission.Reject -> Next(
                 state.copy(form = OrderSourceManagementForm.Edit(cleared.copy(rejection = submission.rejection))),
             )
+
             OrderSourceSubmission.ConfirmMerge -> Next(
                 state.copy(form = OrderSourceManagementForm.Edit(cleared.copy(isMergeConfirmationPresented = true))),
             )
+
             is OrderSourceSubmission.Update ->
                 save(state, cleared, submission.base, submission.edited, OrderSourceCollisionPolicy.REFUSE)
         }
@@ -326,7 +366,8 @@ internal class OrderSourceManagementReducer(
     private fun merge(
         state: OrderSourceManagementState,
     ): Next<OrderSourceManagementState, OrderSourceManagementIntent, OrderSourceManagementOutput> {
-        val form = (state.form as? OrderSourceManagementForm.Edit)?.form
+        val form = (state.form as? OrderSourceManagementForm.Edit)
+            ?.form
             ?.takeIf { it.isMergeConfirmationPresented } ?: return Next(state)
         val cleared = form.copy(isMergeConfirmationPresented = false)
         return save(state, cleared, form.draft.base, form.draft.candidate(), OrderSourceCollisionPolicy.MERGE)
@@ -370,10 +411,13 @@ internal class OrderSourceManagementReducer(
     ): CommitResult<OrderSourceManagementIntent> = when (result) {
         is PersistenceResult.Failure ->
             CommitResult.Failed(SaveFailed(LookupFormProblem.SAVE_FAILED), result.failure.faultCode)
+
         is PersistenceResult.Success -> when (val outcome = result.value) {
             is OrderSourceWriteOutcome.Written -> CommitResult.Completed(SaveSucceeded)
+
             is OrderSourceWriteOutcome.Rejected ->
                 CommitResult.Failed(SaveRejected(outcome.rejection.toFormRejection()), ORDER_SOURCE_REJECTED_CODE)
+
             is OrderSourceWriteOutcome.Conflict -> CommitResult.Failed(
                 SaveFailed(conflictProblem(isRemoved = outcome.current == null)),
                 ORDER_SOURCE_CONFLICT_CODE,
@@ -399,7 +443,9 @@ internal class OrderSourceManagementReducer(
                     Next(state.copy(form = OrderSourceManagementForm.Add(remaining)))
                 }
             }
+
             is OrderSourceManagementForm.Edit -> cancelEditing(state, current.form)
+
             null -> Next(state)
         }
 
@@ -415,7 +461,9 @@ internal class OrderSourceManagementReducer(
         form: OrderSourceEditForm,
     ): Next<OrderSourceManagementState, OrderSourceManagementIntent, OrderSourceManagementOutput> = when {
         form.isSaving -> Next(state)
+
         !form.hasUnsavedChanges -> close(state)
+
         else -> Next(
             state.copy(form = OrderSourceManagementForm.Edit(form.copy(isDiscardConfirmationPresented = true))),
             effects = listOf(Effect.Cancel(OrderSourceEffectKey.LOAD_FORM)),
@@ -459,7 +507,8 @@ internal class OrderSourceManagementReducer(
     private fun loadLatest(
         state: OrderSourceManagementState,
     ): Next<OrderSourceManagementState, OrderSourceManagementIntent, OrderSourceManagementOutput> {
-        val form = (state.form as? OrderSourceManagementForm.Edit)?.form
+        val form = (state.form as? OrderSourceManagementForm.Edit)
+            ?.form
             ?.takeIf { it.isReloadable } ?: return Next(state)
         val name = form.originalName
         val load = Effect.Run<OrderSourceManagementIntent>(

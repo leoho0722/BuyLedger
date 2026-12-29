@@ -63,10 +63,8 @@ data class TestScreenOutput(val screenIndex: Int, val value: String)
  * @property screenIndex 這個畫面是第幾個建立的，寫進每個輸出
  * @property onClosed Store 關閉時在主執行緒呼叫；沒有送出 [TestScreenIntent.Opened] 時不呼叫
  */
-class TestScreenReducer(
-    private val screenIndex: Int,
-    private val onClosed: () -> Unit,
-) : Reducer<TestScreenState, TestScreenIntent, TestScreenOutput> {
+class TestScreenReducer(private val screenIndex: Int, private val onClosed: () -> Unit) :
+    Reducer<TestScreenState, TestScreenIntent, TestScreenOutput> {
 
     /**
      * 還沒有操作過
@@ -87,11 +85,16 @@ class TestScreenReducer(
         intent: TestScreenIntent,
     ): Next<TestScreenState, TestScreenIntent, TestScreenOutput> = when (intent) {
         TestScreenIntent.Opened -> Next(state, effects = listOf(observeClosing()))
+
         TestScreenIntent.Tapped -> Next(state.copy(tapCount = state.tapCount + 1))
+
         is TestScreenIntent.TextChanged -> Next(state.copy(text = intent.text))
+
         is TestScreenIntent.OutputRequested ->
             Next(state, outputs = listOf(TestScreenOutput(screenIndex, intent.value)))
+
         is TestScreenIntent.WriteRequested -> Next(state, effects = listOf(write(intent.write)))
+
         TestScreenIntent.WriteFinished -> Next(state)
     }
 

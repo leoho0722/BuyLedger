@@ -6,6 +6,10 @@ import com.leoho.buyledger.testing.ScreenDriver
 import com.leoho.buyledger.testing.TestInstallation
 import com.leoho.buyledger.testing.TestProcess
 import com.leoho.buyledger.testing.withFakePlatform
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.withTimeout
+import org.junit.Rule
 import kotlin.test.AfterTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -13,10 +17,6 @@ import kotlin.test.assertFalse
 import kotlin.test.assertNotSame
 import kotlin.test.assertTrue
 import kotlin.time.Duration.Companion.seconds
-import kotlinx.coroutines.CompletableDeferred
-import kotlinx.coroutines.runBlocking
-import kotlinx.coroutines.withTimeout
-import org.junit.Rule
 
 /** 以測試畫面檢查返回堆疊的每一層怎麼持有與關閉 Store */
 class StoreLifecycleTest {
@@ -197,7 +197,13 @@ class StoreLifecycleTest {
 
         // Then
         assertEquals(listOf("首頁", "篩選"), createdNames(screen))
-        assertEquals(1, screen.onMain { host.screens[1].store.state.value.tapCount })
+        assertEquals(
+            1,
+            screen.onMain {
+                host.screens[1]
+                    .store.state.value.tapCount
+            },
+        )
         assertEquals(listOf(0, 0), closedCounts(screen))
     }
 
@@ -304,7 +310,10 @@ class StoreLifecycleTest {
         screen.waitUntil { host.screens[2].closedCount > 0 }
 
         // Then
-        val names = screen.onMain { host.navigation.selectedBackStack.entries.map { it.key.name } }
+        val names = screen.onMain {
+            host.navigation.selectedBackStack.entries
+                .map { it.key.name }
+        }
         assertEquals(listOf("首頁", "明細"), names)
         assertEquals(listOf(0, 0, 1), closedCounts(screen))
         assertTrue(screen.isShown("明細"))
@@ -372,7 +381,11 @@ class StoreLifecycleTest {
      */
     private fun hideContent(screen: ScreenDriver) {
         screen.onMain { host.isContentVisible = false }
-        screen.onMain { host.navigation.selectedBackStack.entries.map { it.key.name } }.forEach(screen::waitUntilGone)
+        screen
+            .onMain {
+                host.navigation.selectedBackStack.entries
+                    .map { it.key.name }
+            }.forEach(screen::waitUntilGone)
     }
 
     /**

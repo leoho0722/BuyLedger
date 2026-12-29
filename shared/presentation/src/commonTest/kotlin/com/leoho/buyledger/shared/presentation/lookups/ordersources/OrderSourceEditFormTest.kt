@@ -239,7 +239,8 @@ class OrderSourceEditFormTest {
     @Test
     fun candidate_固定金額超過兩位小數_維持原值() {
         // Given
-        val draft = draftOf(insta, sourceCatalog).addingFee(collator)
+        val draft = draftOf(insta, sourceCatalog)
+            .addingFee(collator)
             .selectingFeeItem("Alpha", "Gamma")
             .typingFee("Gamma", sourceDecimal("30.555"))
 
@@ -255,7 +256,8 @@ class OrderSourceEditFormTest {
     @Test
     fun submission_同一費用項目在不同付款方式_各自保存數值() {
         // Given
-        val draft = shopDraft.addingPaymentMethod(collator)
+        val draft = shopDraft
+            .addingPaymentMethod(collator)
             .addingPaymentFee(collator, "Cash")
             .typingPaymentFee("Cash", "Beta", sourceDecimal("1"))
 

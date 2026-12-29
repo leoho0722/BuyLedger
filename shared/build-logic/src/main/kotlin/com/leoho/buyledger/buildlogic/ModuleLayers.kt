@@ -1,7 +1,13 @@
 package com.leoho.buyledger.buildlogic
 
 /** 共用模組會編譯的平台 */
-internal enum class ModulePlatform { /** iOS 實機與 arm64 模擬器 */ IOS, /** Android 函式庫 */ ANDROID }
+internal enum class ModulePlatform {
+    /** iOS 實機與 arm64 模擬器 */
+    IOS,
+
+    /** Android 函式庫 */
+    ANDROID,
+}
 
 /**
  * 共用模組的分層表：模組只能依賴較低層的模組
@@ -37,8 +43,7 @@ internal object ModuleLayers {
      * @return 要編譯的平台
      * @throws IllegalArgumentException 模組不在分層表時，會讓建置失敗
      */
-    fun platforms(module: String): Set<ModulePlatform> =
-        requireNotNull(modules[module]) { "$module 不在模組分層表" }.platforms
+    fun platforms(module: String): Set<ModulePlatform> = requireNotNull(modules[module]) { "$module 不在模組分層表" }.platforms
 
     /**
      * 找出分層表不允許的依賴
@@ -51,7 +56,8 @@ internal object ModuleLayers {
             if (module !in modules) {
                 listOf("$module 不在模組分層表")
             } else {
-                targets.sorted()
+                targets
+                    .sorted()
                     .filterNot { target -> isAllowed(module, target) }
                     .map { target -> "$module 不可依賴 $target" }
             }
@@ -88,5 +94,9 @@ internal object ModuleLayers {
      * @property platforms 要編譯的平台
      * @property isDebugOnly 是否只在 Debug 建置使用；這種模組只有 `:bridge` 可以依賴
      */
-    private class Module(val layer: Int, val platforms: Set<ModulePlatform>, val isDebugOnly: Boolean = false)
+    private class Module(
+        val layer: Int,
+        val platforms: Set<ModulePlatform>,
+        val isDebugOnly: Boolean = false,
+    )
 }

@@ -37,9 +37,13 @@ internal val CampaignGrouping.titleId: Int
 internal val CampaignNotice.titleId: Int
     get() = when (this) {
         CampaignNotice.CALENDAR_ACCESS_DENIED -> R.string.campaigns_general_label_calendar_access_required
+
         CampaignNotice.CALENDAR_ACCESS_RESTRICTED -> R.string.campaigns_general_label_calendar_unavailable
+
         CampaignNotice.CALENDAR_UNAVAILABLE -> R.string.campaigns_reminder_label_writable_calendar_found
+
         CampaignNotice.REMINDER_CREATION_FAILED -> R.string.campaigns_general_label_unable_create_reminder
+
         CampaignNotice.STATUS_CHANGE_FAILED,
         CampaignNotice.SETTLEMENT_FAILED,
         CampaignNotice.DELETE_FAILED,

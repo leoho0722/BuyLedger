@@ -83,8 +83,13 @@ internal class SeedCategoryFilter(private val values: SeedOrderValues) {
      * @param campaign 歸屬的開團；沒有歸團時為 `null`
      * @return 訂單
      */
-    private fun makeOrder(number: Int, category: String, daysBefore: Int, campaign: Campaign?): LedgerOrder =
-        values.makeOrder(
+    private fun makeOrder(
+        number: Int,
+        category: String,
+        daysBefore: Int,
+        campaign: Campaign?,
+    ): LedgerOrder = values
+        .makeOrder(
             id = seedId("UITEST-CF", number),
             customer = values.makeCustomer("分類驗收客", "CF"),
             status = OrderStatus.CONFIRMED,

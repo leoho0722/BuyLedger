@@ -1,13 +1,13 @@
 package com.leoho.buyledger.shared.network
 
-import kotlin.test.Test
-import kotlin.test.assertEquals
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.jsonObject
+import kotlin.test.Test
+import kotlin.test.assertEquals
 
 /** 以契約的樣本測試 [BackendResponseDecoder] */
 class BackendResponseDecoderTest {

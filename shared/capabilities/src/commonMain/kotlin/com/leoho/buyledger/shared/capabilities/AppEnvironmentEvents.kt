@@ -47,20 +47,18 @@ public interface AppEnvironmentEvents {
  *
  * @return 開始收集時才呼叫 [AppEnvironmentEvents.observe] 的串流
  */
-public fun AppEnvironmentEvents.environmentEvents(): Flow<AppEnvironmentEvent> =
-    channelFlow<AppEnvironmentEvent> {
-        val emitter = ChannelAppEnvironmentEventEmitter(channel)
-        callPlatform(onFailure = {}) { observe(emitter) }
-    }.buffer(Channel.UNLIMITED).cancellable()
+public fun AppEnvironmentEvents.environmentEvents(): Flow<AppEnvironmentEvent> = channelFlow<AppEnvironmentEvent> {
+    val emitter = ChannelAppEnvironmentEventEmitter(channel)
+    callPlatform(onFailure = {}) { observe(emitter) }
+}.buffer(Channel.UNLIMITED).cancellable()
 
 /**
  * 把事件寫入通道的 [AppEnvironmentEventEmitter]
  *
  * @property channel 事件寫入的通道
  */
-private class ChannelAppEnvironmentEventEmitter(
-    private val channel: SendChannel<AppEnvironmentEvent>,
-) : AppEnvironmentEventEmitter {
+private class ChannelAppEnvironmentEventEmitter(private val channel: SendChannel<AppEnvironmentEvent>) :
+    AppEnvironmentEventEmitter {
 
     /**
      * 把事件寫入通道；串流已經結束時丟棄

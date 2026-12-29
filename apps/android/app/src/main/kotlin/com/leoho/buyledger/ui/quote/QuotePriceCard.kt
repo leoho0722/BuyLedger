@@ -49,8 +49,11 @@ internal fun QuotePriceCard(estimate: QuoteEstimate) {
 @Composable
 private fun priceMessage(estimate: QuoteEstimate): String? = when (estimate) {
     QuoteEstimate.RateUnavailable -> stringResource(R.string.quote_calculator_message_exchange_rate_available)
+
     QuoteEstimate.ShareUnavailable -> shareLimitMessage()
+
     QuoteEstimate.OutOfRange -> stringResource(R.string.quote_calculator_message_amount_out_of_range)
+
     is QuoteEstimate.Available -> estimate.profit?.let { profit ->
         stringResource(
             R.string.quote_calculator_label_estimated_profit,

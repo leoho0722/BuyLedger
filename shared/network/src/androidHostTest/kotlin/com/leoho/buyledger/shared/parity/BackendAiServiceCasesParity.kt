@@ -43,7 +43,9 @@ internal object BackendAiServiceCasesParity :
             val credential = with(result.credential) { Credential(type, secret.reveal(), expiresAfterSeconds) }
             Expected(Outcome.ISSUED, credential, providers = null, failure = null)
         }
+
         AiCredentialIssueResult.NotOffered -> Expected(Outcome.NOT_OFFERED, null, providers = null, failure = null)
+
         is AiCredentialIssueResult.Failed -> expected(result.failure)
     }
 
@@ -56,6 +58,7 @@ internal object BackendAiServiceCasesParity :
     private fun expected(result: AiModelMenuResult): Expected = when (result) {
         is AiModelMenuResult.Success ->
             Expected(Outcome.MENU, credential = null, result.providers.map(::provider), failure = null)
+
         is AiModelMenuResult.Failed -> expected(result.failure)
     }
 
@@ -119,7 +122,11 @@ internal object BackendAiServiceCasesParity :
      * @property response 後端對每個請求的回應；`null` 代表連線中斷
      */
     @Serializable
-    class Input(val operation: Operation, val providerId: String?, val response: ParityHttpResponse?)
+    class Input(
+        val operation: Operation,
+        val providerId: String?,
+        val response: ParityHttpResponse?,
+    )
 
     /**
      * 解開的憑證
@@ -129,7 +136,11 @@ internal object BackendAiServiceCasesParity :
      * @property expiresAfterSeconds 幾秒後不可以再使用
      */
     @Serializable
-    class Credential(val type: String, val secret: String, val expiresAfterSeconds: Long)
+    class Credential(
+        val type: String,
+        val secret: String,
+        val expiresAfterSeconds: Long,
+    )
 
     /**
      * 選單的一個模型
@@ -148,7 +159,11 @@ internal object BackendAiServiceCasesParity :
      * @property models 可以選擇的模型
      */
     @Serializable
-    class Provider(val id: String, val defaultModel: String, val models: List<Model>)
+    class Provider(
+        val id: String,
+        val defaultModel: String,
+        val models: List<Model>,
+    )
 
     /**
      * 案例結果

@@ -18,10 +18,10 @@ import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.unit.dp
 import com.leoho.buyledger.R
 import com.leoho.buyledger.testing.ScreenDriver
+import org.junit.Rule
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
-import org.junit.Rule
 
 /** 測試系統移除動畫時，照片的縮放與列的展開直接到位 */
 class BLReducedMotionTest {
@@ -142,7 +142,10 @@ class BLReducedMotionTest {
         val description = screen.string(R.string.orders_edit_label_order_photos)
         val pager = composeRule.onNode(SemanticsMatcher.keyIsDefined(SemanticsProperties.HorizontalScrollAxisRange))
         return readProgress(start = { pager.performTouchInput { doubleClick() } }) {
-            composeRule.onNode(hasContentDescription(description)).fetchSemanticsNode().boundsInRoot.height
+            composeRule
+                .onNode(hasContentDescription(description))
+                .fetchSemanticsNode()
+                .boundsInRoot.height
         }
     }
 
@@ -171,7 +174,11 @@ class BLReducedMotionTest {
      * @property afterFrames 固定次數的畫面更新後
      * @property settled 結束後
      */
-    private data class Progress(val original: Float, val afterFrames: Float, val settled: Float)
+    private data class Progress(
+        val original: Float,
+        val afterFrames: Float,
+        val settled: Float,
+    )
 
     /** 可以在各個測試改變倍率的 [MotionDurationScale] */
     private class AdjustableMotionScale : MotionDurationScale {

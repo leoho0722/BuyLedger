@@ -17,7 +17,11 @@ internal class SwiftInterface(private val modules: Map<String, List<String>>) {
                 appendLine()
                 appendLine("## $module")
                 appendLine()
-                val lines = if (module in librariesUsedByPublicApi) SwiftDeclarations.typeNames(declarations) else declarations
+                val lines = if (module in librariesUsedByPublicApi) {
+                    SwiftDeclarations.typeNames(declarations)
+                } else {
+                    declarations
+                }
                 lines.forEach(::appendLine)
             }
         }
@@ -34,9 +38,12 @@ internal class SwiftInterface(private val modules: Map<String, List<String>>) {
         return modules.flatMap { (module, declarations) ->
             when {
                 module in librariesUsedByPublicApi -> emptyList()
+
                 module == FORMULA_MODULE -> listOf("$module：公式不對 Swift 公開，改由 :bridge 提供入口")
+
                 !module.startsWith(MODULE_PREFIX) ->
                     listOf("$module：公開介面提到了這個套件的型別，或共用模組沒有以 $MODULE_PREFIX 開頭命名")
+
                 else -> declarations.flatMap { declaration ->
                     reasons(declaration, enums).map { reason -> "$module：$reason：${declaration.trim()}" }
                 }
@@ -53,7 +60,8 @@ internal class SwiftInterface(private val modules: Map<String, List<String>>) {
      */
     private fun reasons(declaration: String, enums: Set<String>): List<String> {
         val forbidden = forbiddenTypes.filter { (pattern, _) -> pattern.containsMatchIn(declaration) }.map { it.second }
-        val hasEnumElement = containerElements.findAll(declaration)
+        val hasEnumElement = containerElements
+            .findAll(declaration)
             .flatMap { typeName.findAll(it.value) }
             .any { it.value.removePrefix("ExportedKotlinPackages.") in enums }
         return if (hasEnumElement) forbidden + ENUM_ELEMENT_REASON else forbidden
@@ -106,7 +114,9 @@ internal class SwiftInterface(private val modules: Map<String, List<String>>) {
          * @throws IllegalStateException 沒有名為 [MODULE_PREFIX] 的模組，或 [SwiftDeclarations.extract] 失敗時
          */
         fun read(sourcesDirectory: File): SwiftInterface {
-            val modules = sourcesDirectory.listFiles(File::isDirectory).orEmpty()
+            val modules = sourcesDirectory
+                .listFiles(File::isDirectory)
+                .orEmpty()
                 .filterNot { it.name in runtimeModules }
                 .associate { directory -> directory.name to swiftFiles(directory) }
                 .filterValues { it.isNotEmpty() }
@@ -121,7 +131,10 @@ internal class SwiftInterface(private val modules: Map<String, List<String>>) {
          * @param directory 一個 Swift 模組的原始碼目錄
          * @return 任何一層的 `.swift` 檔，依路徑排序；沒有時是空清單
          */
-        private fun swiftFiles(directory: File): List<File> =
-            directory.walk().filter { it.extension == "swift" }.sortedBy(File::getPath).toList()
+        private fun swiftFiles(directory: File): List<File> = directory
+            .walk()
+            .filter { it.extension == "swift" }
+            .sortedBy(File::getPath)
+            .toList()
     }
 }

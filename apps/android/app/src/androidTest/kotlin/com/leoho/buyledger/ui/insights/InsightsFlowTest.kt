@@ -33,12 +33,12 @@ import com.leoho.buyledger.ui.orders.filterEntryText
 import com.leoho.buyledger.ui.orders.orderListState
 import com.leoho.buyledger.ui.orders.topScreen
 import com.leoho.buyledger.ui.orders.waitForOrderCount
+import org.junit.Rule
 import kotlin.test.AfterTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
-import org.junit.Rule
 
 /** 測試分析：開啟時的內容、讀取失敗與重試、切換期間、卡片的順序與金額，以及從排行前往其他畫面 */
 class InsightsFlowTest {

@@ -19,6 +19,8 @@ import com.leoho.buyledger.shared.presentation.FakeLedgerQuerySource
 import com.leoho.buyledger.shared.presentation.StoreFaultKind
 import com.leoho.buyledger.shared.presentation.lookups.FakeLookupEdits
 import com.leoho.buyledger.shared.presentation.lookups.LookupFormProblem
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -26,8 +28,6 @@ import kotlin.test.assertIs
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
-import kotlinx.coroutines.CompletableDeferred
-import kotlinx.coroutines.test.runTest
 
 /** 寫入途中離開新增表單的測試使用的選項名稱 */
 private const val PENDING_NAME = "新選項"
@@ -61,7 +61,8 @@ class OrderEditStoreDialogTest {
             kind = OrderEditOptionKind.ORDER_SOURCE,
             picker = OrderEditPicker.ORDER_SOURCE,
             written = formCatalog.copy(
-                orderSourceInfos = formCatalog.orderSourceInfos + OrderSourceInfo(PENDING_NAME, emptyList(), emptyList()),
+                orderSourceInfos =
+                formCatalog.orderSourceInfos + OrderSourceInfo(PENDING_NAME, emptyList(), emptyList()),
             ),
             laterChoice = OrderEditIntent.OrderSourceSelected("官網"),
             options = OrderEditOptions::orderSources,
@@ -895,7 +896,11 @@ class OrderEditStoreDialogTest {
      * @param rate 這個組合的金流手續費比例
      * @return 加上新組合的主檔
      */
-    private fun catalogAccepting(method: String, orderSource: String, rate: String): LookupCatalog {
+    private fun catalogAccepting(
+        method: String,
+        orderSource: String,
+        rate: String,
+    ): LookupCatalog {
         val accepted = AcceptedPaymentMethod(method, listOf(FeeItemValue("金流手續費", amount(rate))))
         return formCatalog.copy(
             orderSourceInfos = formCatalog.orderSourceInfos.map { source ->

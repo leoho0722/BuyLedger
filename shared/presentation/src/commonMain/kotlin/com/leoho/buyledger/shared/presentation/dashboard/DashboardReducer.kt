@@ -20,10 +20,10 @@ import com.leoho.buyledger.shared.presentation.statistics.StatisticsLedger
 import com.leoho.buyledger.shared.presentation.statistics.observeEnvironment
 import com.leoho.buyledger.shared.presentation.statistics.observeStatisticsLedger
 import com.leoho.buyledger.shared.presentation.statistics.readLedgerMoment
-import kotlin.time.Clock
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.dropWhile
 import kotlinx.coroutines.flow.map
+import kotlin.time.Clock
 
 /** 總覽頁副作用的鍵 */
 internal enum class DashboardEffectKey : EffectKey {
@@ -93,14 +93,18 @@ internal class DashboardReducer(
         intent: DashboardIntent,
     ): Next<DashboardState, DashboardIntent, DashboardOutput> = when (intent) {
         Started -> Next(state, effects = observeEverything(state.monthlyGoalTwd))
+
         is LedgerReceived -> recalculate(
             state.copy(
                 activeOrderCount = intent.ledger.orders.activeOrderCount(),
                 inputs = state.inputs.copy(ledger = intent.ledger, isReloadNeeded = intent.isCampaignReadFailed),
             ),
         )
+
         is MonthlyGoalChanged -> recalculate(state.copy(monthlyGoalTwd = intent.goalTwd))
+
         EnvironmentChanged -> recalculate(state)
+
         is OverviewCalculated -> Next(
             state.copy(
                 content = intent.overview,
@@ -110,18 +114,26 @@ internal class DashboardReducer(
                 ),
             ),
         )
+
         DashboardLoadFailed -> Next(afterFailure(state.copy(inputs = state.inputs.copy(isReloadNeeded = true))))
+
         DashboardCalculationFailed ->
             Next(afterFailure(state.copy(inputs = state.inputs.copy(tab = state.inputs.tab.finishingCatchUp()))))
+
         DashboardIntent.ScreenAppeared -> refresh(state, isCatchUpRunning = state.inputs.tab.isCatchingUp)
+
         DashboardIntent.RetryRequested -> refresh(state, isCatchUpRunning = false)
+
         is DashboardIntent.TabVisibilityChanged -> changeVisibility(state, intent.isVisible)
+
         is DashboardIntent.CampaignTapped -> navigate(
             state,
             state.inputs.ledger?.destinationOfCampaign(intent.name) ?: Destination.AllCampaigns,
         )
+
         DashboardIntent.NewOrderTapped ->
             navigate(state, Destination.OrderForm(OrderEditSeed.New(campaignName = null)))
+
         DashboardIntent.AllOrdersTapped -> navigate(state, Destination.AllOrders)
     }
 
@@ -274,22 +286,20 @@ internal class DashboardReducer(
      * @param state 提供月目標與上一次曆法的狀態
      * @return 計算的副作用；沒有有效的曆法時回報失敗
      */
-    private fun calculate(
-        ledger: StatisticsLedger,
-        state: DashboardState,
-    ): Effect<DashboardIntent> = Effect.Run<DashboardIntent>(
-        key = DashboardEffectKey.CALCULATE,
-        cancelInFlight = true,
-        failureIntent = DashboardCalculationFailed,
-    ) {
-        val moment = readLedgerMoment(clock, calendarSource, state.inputs.calendarSettings)
-        if (moment == null) {
-            emit(DashboardCalculationFailed)
-        } else {
-            val overview = compute {
-                calculateOverview(ledger.orders, ledger.campaigns, state.monthlyGoalTwd, moment, nameCollator)
+    private fun calculate(ledger: StatisticsLedger, state: DashboardState): Effect<DashboardIntent> =
+        Effect.Run<DashboardIntent>(
+            key = DashboardEffectKey.CALCULATE,
+            cancelInFlight = true,
+            failureIntent = DashboardCalculationFailed,
+        ) {
+            val moment = readLedgerMoment(clock, calendarSource, state.inputs.calendarSettings)
+            if (moment == null) {
+                emit(DashboardCalculationFailed)
+            } else {
+                val overview = compute {
+                    calculateOverview(ledger.orders, ledger.campaigns, state.monthlyGoalTwd, moment, nameCollator)
+                }
+                emit(OverviewCalculated(overview, moment.calendarSettings))
             }
-            emit(OverviewCalculated(overview, moment.calendarSettings))
         }
-    }
 }

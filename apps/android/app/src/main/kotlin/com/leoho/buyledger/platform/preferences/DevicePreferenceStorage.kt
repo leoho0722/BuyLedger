@@ -71,7 +71,9 @@ class DevicePreferenceStorage(
         when (key) {
             PreferencesCodec.LANGUAGE_KEY ->
                 PreferredLanguage.entries.firstOrNull { it.storedValue == value }?.let(appLanguage::change)
+
             PreferencesCodec.TELEMETRY_CONSENT_KEY -> telemetryConsent.change(value)
+
             else -> values[key] = value
         }
     }

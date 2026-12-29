@@ -11,10 +11,10 @@ import com.leoho.buyledger.testing.ScreenDriver
 import com.leoho.buyledger.testing.TestInstallation
 import com.leoho.buyledger.testing.launchMainActivity
 import com.leoho.buyledger.testing.withFakePlatform
+import org.junit.Rule
 import kotlin.test.AfterTest
 import kotlin.test.Test
 import kotlin.test.assertTrue
-import org.junit.Rule
 
 /** 測試進入 App 之前的畫面都點得到、朗讀得出名稱，字級兩倍時說明與按鈕也看得完整 */
 class LaunchAccessibilityTest {

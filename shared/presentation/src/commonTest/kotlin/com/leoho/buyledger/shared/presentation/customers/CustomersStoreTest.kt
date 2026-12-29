@@ -21,13 +21,13 @@ import com.leoho.buyledger.shared.presentation.StoreRuntime
 import com.leoho.buyledger.shared.presentation.StoreTester
 import com.leoho.buyledger.shared.presentation.makeTestRuntime
 import com.leoho.buyledger.shared.presentation.testStore
-import kotlin.test.Test
-import kotlin.test.assertEquals
-import kotlin.time.Instant
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestResult
 import kotlinx.coroutines.test.runTest
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.time.Instant
 
 /** 測試客戶頁的 Store：讀取、彙總、失敗、重試與輸出 */
 class CustomersStoreTest {
@@ -452,7 +452,12 @@ class CustomersStoreTest {
      * @param day 2026 年 3 月的第幾天
      * @return 一般客戶的 [LedgerOrder]
      */
-    private fun makeOrder(id: String, customerName: String, chargedAmount: String, day: Int = 1) = LedgerOrder(
+    private fun makeOrder(
+        id: String,
+        customerName: String,
+        chargedAmount: String,
+        day: Int = 1,
+    ) = LedgerOrder(
         id = id,
         customer = LedgerCustomer(name = customerName, initials = customerName.take(1), tier = CustomerTier.REGULAR),
         status = OrderStatus.CONFIRMED,
@@ -487,7 +492,12 @@ class CustomersStoreTest {
      * @param day 最近一筆訂單是 2026 年 3 月的第幾天
      * @return 預期的 [CustomerItem]
      */
-    private fun makeItem(name: String, orderCount: Int, totalSpent: String, day: Int = 1) = CustomerItem(
+    private fun makeItem(
+        name: String,
+        orderCount: Int,
+        totalSpent: String,
+        day: Int = 1,
+    ) = CustomerItem(
         name = name,
         tier = CustomerTier.REGULAR,
         orderCount = orderCount,

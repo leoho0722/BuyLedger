@@ -124,7 +124,9 @@ internal fun OrderSourceDraft.paymentFeeOptions(
 ): List<String> {
     val sameMethod = acceptedPaymentMethods
         .firstOrNull { nameKey(it.paymentMethodName) == nameKey(paymentMethodName) }
-        ?.fees.orEmpty().map { it.feeItemName }
+        ?.fees
+        .orEmpty()
+        .map { it.feeItemName }
     val excluded = keys(fees.map { it.feeItemName }, current = null) + keys(sameMethod, current)
     return catalog.feeItems.map { it.name }.sortedExcluding(excluded, collator)
 }
@@ -223,10 +225,7 @@ internal fun OrderSourceDraft.selectingPaymentMethod(previous: String, selected:
  * @param paymentMethodName 付款方式名稱
  * @return 沒有可用的費用項目時不變
  */
-internal fun OrderSourceDraft.addingPaymentFee(
-    collator: NameCollator,
-    paymentMethodName: String,
-): OrderSourceDraft {
+internal fun OrderSourceDraft.addingPaymentFee(collator: NameCollator, paymentMethodName: String): OrderSourceDraft {
     val item = paymentFeeOptions(collator, paymentMethodName, current = null).firstOrNull()?.let(catalog::feeItem)
         ?: return this
     return updatingPaymentMethod(paymentMethodName) { it.copy(fees = it.fees + item.defaultDraft()) }

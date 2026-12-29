@@ -15,10 +15,10 @@ import com.leoho.buyledger.shared.data.checksum.readDataset
 import com.leoho.buyledger.shared.data.fileDriverFactory
 import com.leoho.buyledger.shared.data.valueOrFail
 import com.leoho.buyledger.shared.data.writeFile
-import kotlin.time.Clock
 import kotlinx.coroutines.Dispatchers
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.UseSerializers
+import kotlin.time.Clock
 
 /** 把資料集寫進真實的資料庫與照片目錄，再計算 checksum */
 internal object DatasetChecksumParity : SuspendingParitySubject<ParityDataset, DatasetChecksumParity.Expected>(
@@ -51,7 +51,7 @@ internal object DatasetChecksumParity : SuspendingParitySubject<ParityDataset, D
             check(report.corruptedPhotos.isEmpty()) { "照片毀損：${report.corruptedPhotos}" }
             return Expected(
                 report = report,
-                serialization = handle.read { database -> database.readDataset().lines().map { it.text } }.valueOrFail(),
+                serialization = handle.read { it.readDataset().lines().map { line -> line.text } }.valueOrFail(),
             )
         } finally {
             handle.close()
@@ -102,7 +102,11 @@ internal object DatasetChecksumParity : SuspendingParitySubject<ParityDataset, D
      * @property checksum 這種紀錄的 checksum；只有訂單在有照片毀損時為 `null`
      */
     @Serializable
-    class Entity(private val entity: String, private val recordCount: Int, private val checksum: String?)
+    class Entity(
+        private val entity: String,
+        private val recordCount: Int,
+        private val checksum: String?,
+    )
 
     /**
      * 一筆紀錄的雜湊
@@ -112,7 +116,11 @@ internal object DatasetChecksumParity : SuspendingParitySubject<ParityDataset, D
      * @property sha256 這一筆在資料集中那一行的 SHA-256，不含換行
      */
     @Serializable
-    class Record(private val entity: String, private val key: String, private val sha256: String)
+    class Record(
+        private val entity: String,
+        private val key: String,
+        private val sha256: String,
+    )
 
     /**
      * 一種幣別的訂單筆數與金額合計

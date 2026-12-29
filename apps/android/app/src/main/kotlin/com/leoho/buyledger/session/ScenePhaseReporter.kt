@@ -26,7 +26,9 @@ class ScenePhaseReporter(private val report: (SessionScenePhase) -> Unit) : Life
     override fun onStateChanged(source: LifecycleOwner, event: Lifecycle.Event) {
         val phase = when (source.lifecycle.currentState) {
             Lifecycle.State.RESUMED -> SessionScenePhase.ACTIVE
+
             Lifecycle.State.STARTED -> SessionScenePhase.INACTIVE
+
             Lifecycle.State.CREATED, Lifecycle.State.INITIALIZED, Lifecycle.State.DESTROYED ->
                 SessionScenePhase.BACKGROUND
         }

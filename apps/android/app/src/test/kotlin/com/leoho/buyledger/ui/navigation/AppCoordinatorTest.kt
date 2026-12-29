@@ -9,6 +9,11 @@ import com.leoho.buyledger.shared.presentation.orderlist.OrderListOutput
 import com.leoho.buyledger.shared.presentation.session.AppSessionIntent
 import com.leoho.buyledger.shared.presentation.session.LaunchPhase
 import com.leoho.buyledger.ui.overlay.PresentationTracker
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.test.TestScope
+import kotlinx.coroutines.test.advanceTimeBy
+import kotlinx.coroutines.test.runCurrent
+import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
@@ -16,11 +21,6 @@ import kotlin.test.assertNull
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.seconds
-import kotlinx.coroutines.ExperimentalCoroutinesApi
-import kotlinx.coroutines.test.TestScope
-import kotlinx.coroutines.test.advanceTimeBy
-import kotlinx.coroutines.test.runCurrent
-import kotlinx.coroutines.test.runTest
 
 /** 測試 App 的導覽、四個根畫面的 Store 與寫入失敗的通知 */
 class AppCoordinatorTest {
@@ -180,7 +180,8 @@ class AppCoordinatorTest {
         settle(Duration.ZERO)
 
         // Then
-        val shownKeys = coordinator.navigation.backStacks.values.flatMap { stack -> stack.entries.map { it.key } }
+        val shownKeys = coordinator.navigation.backStacks.values
+            .flatMap { stack -> stack.entries.map { it.key } }
         assertEquals(AppTab.entries.map { it.root }, shownKeys)
         assertNull(coordinator.rootStores)
         assertEquals(List(ROOT_STORE_COUNT) { true }, rootStores.closedStates)
@@ -257,7 +258,9 @@ class AppCoordinatorTest {
         val whileFormIsOpen = coordinator.shownLateFailureCount
 
         // When
-        coordinator.navigation.backStacks.getValue(AppTab.CAMPAIGNS.name).pop()
+        coordinator.navigation.backStacks
+            .getValue(AppTab.CAMPAIGNS.name)
+            .pop()
         settle(1.seconds)
 
         // Then
@@ -357,9 +360,7 @@ class AppCoordinatorTest {
      * @param restored 之前保存的返回堆疊
      * @return 正在追蹤啟動階段與通知的導覽
      */
-    private fun TestScope.makeCoordinator(
-        restored: TabNavigationSnapshot<AppScreenKey>? = null,
-    ): AppCoordinator {
+    private fun TestScope.makeCoordinator(restored: TabNavigationSnapshot<AppScreenKey>? = null): AppCoordinator {
         val coordinator = AppCoordinator(
             sessionState = session.state,
             sendToSession = session::send,

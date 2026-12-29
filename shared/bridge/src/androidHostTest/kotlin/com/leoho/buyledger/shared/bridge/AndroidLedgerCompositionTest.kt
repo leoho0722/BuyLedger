@@ -4,14 +4,14 @@ import com.leoho.buyledger.shared.data.LedgerQueries
 import com.leoho.buyledger.shared.data.OrderRepository
 import com.leoho.buyledger.shared.data.PersistenceFailure
 import com.leoho.buyledger.shared.data.PersistenceResult
-import kotlin.test.Test
-import kotlin.test.assertEquals
 import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.take
 import kotlinx.coroutines.flow.toList
 import kotlinx.coroutines.flow.withIndex
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.runTest
+import kotlin.test.Test
+import kotlin.test.assertEquals
 
 /** 共用模組在 Android 的組裝；測試沒有裝置，所以資料庫不開啟，有資料庫的行為由 `:data` 的測試在這個目標執行 */
 class AndroidLedgerCompositionTest {

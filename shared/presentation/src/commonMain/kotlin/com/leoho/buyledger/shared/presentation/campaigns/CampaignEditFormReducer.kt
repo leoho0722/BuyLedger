@@ -17,8 +17,8 @@ import com.leoho.buyledger.shared.presentation.EffectScope
 import com.leoho.buyledger.shared.presentation.Next
 import com.leoho.buyledger.shared.presentation.Reducer
 import com.leoho.buyledger.shared.presentation.faultCode
-import kotlin.time.Clock
 import kotlinx.coroutines.flow.first
+import kotlin.time.Clock
 
 /** 開團表單副作用的鍵 */
 internal enum class CampaignFormEffectKey : EffectKey {
@@ -86,22 +86,32 @@ internal class CampaignEditFormReducer(
      */
     override fun reduce(state: CampaignEditFormState, intent: CampaignEditFormIntent): FormNext = when (intent) {
         FormStarted -> load(state, isReload = false)
+
         is CampaignEditFormIntent.NameChanged -> if (state.isEditable) {
             Next(state.copy(draft = state.draft.copy(name = intent.name), isNameTaken = false))
         } else {
             Next(state)
         }
+
         is CampaignEditFormIntent.OpenDateChanged ->
             edit(state) { it.copy(openDateEpochMillis = intent.epochMillis) }
+
         is CampaignEditFormIntent.CloseDateChanged ->
             edit(state) { it.copy(closeDateEpochMillis = intent.epochMillis) }
+
         is CampaignEditFormIntent.StatusSelected -> edit(state) { it.copy(status = intent.status) }
+
         is CampaignEditFormIntent.NotesChanged -> edit(state) { it.copy(notes = intent.notes) }
+
         is CampaignEditFormIntent.ReminderToggled -> edit(state) { it.copy(wantsReminder = intent.isEnabled) }
+
         is CampaignEditFormIntent.ReminderTimeChanged ->
             edit(state) { it.copy(reminderEpochMillis = intent.epochMillis) }
+
         CampaignEditFormIntent.SaveTapped -> save(state)
+
         CampaignEditFormIntent.CloseRequested -> close(state)
+
         CampaignEditFormIntent.DiscardConfirmed -> if (state.isDiscardConfirmationPresented) {
             Next(
                 state.copy(isDiscardConfirmationPresented = false),
@@ -110,11 +120,15 @@ internal class CampaignEditFormReducer(
         } else {
             Next(state)
         }
+
         CampaignEditFormIntent.DiscardCancelled -> Next(state.copy(isDiscardConfirmationPresented = false))
+
         CampaignEditFormIntent.LatestContentRequested ->
             if (state.canLoadLatest) load(state, isReload = true) else Next(state)
+
         CampaignEditFormIntent.RetryRequested ->
             if (state.phase == CampaignFormPhase.LOAD_FAILED) load(state, isReload = false) else Next(state)
+
         is FormLoaded -> Next(
             state.copy(
                 phase = CampaignFormPhase.READY,
@@ -129,17 +143,25 @@ internal class CampaignEditFormReducer(
                 ),
             ),
         )
+
         FormLoadFailed -> Next(state.copy(phase = CampaignFormPhase.LOAD_FAILED))
+
         FormCampaignMissing -> Next(state, outputs = listOf(CampaignEditFormOutput.CloseRequested))
+
         FormReloadFailed -> Next(
             state.copy(phase = CampaignFormPhase.READY, problem = CampaignFormProblem.RELOAD_FAILED),
         )
+
         FormReloadedMissing -> Next(
             state.copy(phase = CampaignFormPhase.READY, problem = CampaignFormProblem.REMOVED_ELSEWHERE),
         )
+
         is FormSaveSucceeded -> saved(state, intent)
+
         FormNameRejected -> Next(state.copy(isSaving = false, isNameTaken = true))
+
         FormSaveFailed -> Next(state.copy(isSaving = false, problem = CampaignFormProblem.SAVE_FAILED))
+
         is FormSaveConflicted -> Next(
             state.copy(
                 isSaving = false,
@@ -184,8 +206,10 @@ internal class CampaignEditFormReducer(
      */
     private fun close(state: CampaignEditFormState): FormNext = when {
         state.isSaving -> Next(state)
+
         state.phase == CampaignFormPhase.READY && state.isDirty ->
             Next(state.copy(isDiscardConfirmationPresented = true))
+
         else -> Next(state, outputs = listOf(CampaignEditFormOutput.CloseRequested))
     }
 
@@ -228,6 +252,7 @@ internal class CampaignEditFormReducer(
                     reportLoadFailure(read.failure.faultCode)
                     emit(failed)
                 }
+
                 is PersistenceResult.Success -> {
                     val campaign = read.value.firstOrNull { it.id == id }
                     if (campaign == null) {
@@ -251,6 +276,7 @@ internal class CampaignEditFormReducer(
     private suspend fun EffectScope<CampaignEditFormIntent>.readReminderLink(id: String): CampaignReminderLink? =
         when (val content = reminderLinks.results.first().content) {
             is PersistenceResult.Success -> content.value[id]
+
             is PersistenceResult.Failure -> {
                 reportLoadFailure(content.failure.faultCode)
                 null
@@ -300,12 +326,15 @@ internal class CampaignEditFormReducer(
         }
         return when (result) {
             is PersistenceResult.Failure -> CommitResult.Failed(FormSaveFailed, result.failure.faultCode)
+
             is PersistenceResult.Success -> when (val outcome = result.value) {
                 CampaignSaveOutcome.Saved -> {
                     requestReminder(campaign, draft, inputs)
                     CommitResult.Completed(FormSaveSucceeded(campaign, base?.name))
                 }
+
                 CampaignSaveOutcome.NameTaken -> CommitResult.Failed(FormNameRejected, "CampaignNameTaken")
+
                 is CampaignSaveOutcome.Conflict -> if (outcome.current == null) {
                     CommitResult.Failed(FormSaveConflicted(isRemoved = true), "CampaignRemovedElsewhere")
                 } else {
@@ -322,7 +351,11 @@ internal class CampaignEditFormReducer(
      * @param draft 送出時的表單內容
      * @param inputs 編輯前讀到的內容
      */
-    private fun requestReminder(campaign: Campaign, draft: CampaignDraft, inputs: CampaignFormInputs) {
+    private fun requestReminder(
+        campaign: Campaign,
+        draft: CampaignDraft,
+        inputs: CampaignFormInputs,
+    ) {
         // 表單沒看到提醒、使用者也沒開啟時不要求，讀取提醒失敗才不會把既有提醒移除
         if (!draft.wantsReminder && !inputs.hadReminder) return
         val request = CampaignReminderRequest(

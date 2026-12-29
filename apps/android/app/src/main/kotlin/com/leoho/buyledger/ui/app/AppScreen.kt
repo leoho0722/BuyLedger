@@ -50,47 +50,59 @@ internal fun AppScreen(
         AppScreenKey.Dashboard -> coordinator.rootStores?.let {
             DashboardRoute(store = it.dashboard, timeZone = timeZone)
         }
+
         AppScreenKey.OrderList -> coordinator.rootStores?.let {
             OrdersRoute(list = it.orderList, coordinator = coordinator.orders, timeZone = timeZone)
         }
+
         AppScreenKey.CampaignList -> coordinator.rootStores?.let {
             CampaignListRoute(list = it.campaignList, coordinator = coordinator.campaigns)
         }
+
         AppScreenKey.Insights -> coordinator.rootStores?.let { InsightsRoute(store = it.insights) }
+
         AppScreenKey.More -> MoreRoute(coordinator.more)
+
         AppScreenKey.Settings -> SettingsRoute(
             makeStore = { dependencies.environment.makeSettingsStore(dependencies.appVersion) },
             coordinator = coordinator.more,
             onBack = back,
         )
+
         AppScreenKey.Customers -> CustomersRoute(
             makeStore = dependencies.environment::makeCustomersStore,
             timeZone = timeZone,
             coordinator = coordinator.more,
             onBack = back,
         )
+
         AppScreenKey.ProductCategories -> LookupManagementRoute(
             kind = LookupManagementKind.CATEGORY,
             makeStore = dependencies.environment::makeLookupManagementStore,
             onBack = back,
         )
+
         AppScreenKey.ReconciliationStatuses -> LookupManagementRoute(
             kind = LookupManagementKind.RECONCILIATION_STATUS,
             makeStore = dependencies.environment::makeLookupManagementStore,
             onBack = back,
         )
+
         AppScreenKey.PaymentMethods -> PaymentMethodsRoute(
             makeStore = dependencies.environment::makePaymentMethodManagementStore,
             onBack = back,
         )
+
         AppScreenKey.OrderSources -> OrderSourcesRoute(
             makeStore = dependencies.environment::makeOrderSourceManagementStore,
             onBack = back,
         )
+
         AppScreenKey.FeeItems -> FeeItemsRoute(
             makeStore = dependencies.environment::makeFeeItemManagementStore,
             onBack = back,
         )
+
         is AppScreenKey.CampaignDetail -> coordinator.rootStores?.let { stores ->
             CampaignDetailRoute(
                 entryId = entry.id,
@@ -104,12 +116,14 @@ internal fun AppScreen(
                 onBack = back,
             )
         }
+
         is AppScreenKey.CampaignForm -> CampaignEditFormRoute(
             entryId = entry.id,
             makeStore = { dependencies.environment.makeCampaignEditFormStore(key.campaignId) },
             timeZone = timeZone,
             coordinator = coordinator.campaigns,
         )
+
         is AppScreenKey.OrderDetail -> coordinator.rootStores?.let { stores ->
             OrderDetailRoute(
                 entryId = entry.id,
@@ -121,6 +135,7 @@ internal fun AppScreen(
                 onBack = back,
             )
         }
+
         is AppScreenKey.OrderForm -> OrderEditRoute(
             entryId = entry.id,
             opening = key.opening,
@@ -130,6 +145,7 @@ internal fun AppScreen(
             photoWriter = dependencies.stagedPhotoWriter,
             coordinator = coordinator.orders,
         )
+
         is AppScreenKey.OrderMerge -> OrderMergeRoute(
             entryId = entry.id,
             makeStore = { dependencies.environment.makeOrderMergeStore(key.primaryId) },
@@ -137,12 +153,15 @@ internal fun AppScreen(
             photoLoader = dependencies.orderPhotoLoader,
             coordinator = coordinator.orders,
         )
+
         AppScreenKey.ExchangeRates -> FxRoute(
             makeStore = dependencies.environment::makeFxStore,
             timeZone = timeZone,
             onBack = back,
         )
+
         AppScreenKey.Quote -> QuoteRoute(makeStore = dependencies.environment::makeQuoteStore, onBack = back)
+
         is AppScreenKey.AiSummary -> {
             // 內容關閉後就清掉，只在第一次顯示時讀取
             val request = remember(key) { coordinator.orders.aiSummaryRequest(key.requestId) }

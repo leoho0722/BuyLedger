@@ -54,8 +54,7 @@ public object CustomerRows {
                     totalSpent = attributed.total { it.summary.revenue },
                     lastOrderDate = customerOrders.maxOf(LedgerOrder::date),
                 )
-            }
-            .sortedWith(
+            }.sortedWith(
                 compareByDescending(CustomerRow::totalSpent)
                     .thenBy(LookupNameOrdering(collator), CustomerRow::name),
             )

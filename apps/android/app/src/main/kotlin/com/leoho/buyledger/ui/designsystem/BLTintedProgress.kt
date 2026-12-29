@@ -33,7 +33,13 @@ fun BLTintedProgress(
     modifier: Modifier = Modifier,
     track: Color = LKTheme.colors.bgInset,
 ) {
-    Box(modifier.fillMaxWidth().height(LKSize.trackH).clip(LKShapes.pill).background(track)) {
+    Box(
+        modifier
+            .fillMaxWidth()
+            .height(LKSize.trackH)
+            .clip(LKShapes.pill)
+            .background(track),
+    ) {
         Box(Modifier.fillMaxWidth(progressFraction(value)).fillMaxHeight().background(tint, LKShapes.pill))
     }
 }

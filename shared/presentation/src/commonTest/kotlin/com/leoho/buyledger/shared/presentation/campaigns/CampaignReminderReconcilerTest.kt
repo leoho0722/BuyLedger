@@ -10,9 +10,9 @@ import com.leoho.buyledger.shared.data.PersistenceResult
 import com.leoho.buyledger.shared.presentation.statistics.AdjustableCalendarSource
 import com.leoho.buyledger.shared.presentation.statistics.makeCampaign
 import com.leoho.buyledger.shared.presentation.statistics.taipeiTime
+import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
-import kotlinx.coroutines.test.runTest
 
 /** 測試開團提醒的決定、建立、重建、移除與刪除 */
 class CampaignReminderReconcilerTest {

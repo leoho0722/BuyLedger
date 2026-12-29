@@ -30,11 +30,11 @@ import com.leoho.buyledger.testing.TestGate
 import com.leoho.buyledger.testing.openOrders
 import com.leoho.buyledger.ui.app.coordinator
 import com.leoho.buyledger.ui.components.BLTestTags
+import org.junit.Rule
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
-import org.junit.Rule
 
 /** 測試訂單的篩選面板：日期、付款方式與類別先記在草稿，套用之後才改變清單 */
 class OrderFilterFlowTest {
@@ -67,7 +67,9 @@ class OrderFilterFlowTest {
         screen.waitForOrderCount(2)
         assertEquals(
             SeedFixtures.Orders.CATEGORY_FILTER_LARGE_MATCHES.toSet(),
-            screen.orderListState.rows.map { it.id }.toSet(),
+            screen.orderListState.rows
+                .map { it.id }
+                .toSet(),
         )
     }
 
@@ -249,7 +251,9 @@ class OrderFilterFlowTest {
         screen.waitForOrderCount(4)
         assertEquals(
             SeedFixtures.Orders.CATEGORY_FILTER_MATCHES.toSet(),
-            screen.orderListState.rows.map { it.id }.toSet(),
+            screen.orderListState.rows
+                .map { it.id }
+                .toSet(),
         )
     }
 
@@ -320,7 +324,8 @@ class OrderFilterFlowTest {
         composeRule.onNodeWithTag(lastTag).performClick()
         screen.applyFilters()
         screen.openFilterSheet(lastCategory)
-        val closedGroup = checkNotNull(screen.orderListState.filterSheet).categoryGroups
+        val closedGroup = checkNotNull(screen.orderListState.filterSheet)
+            .categoryGroups
             .single { it.kind == OrderListCategoryGroupKind.CLOSED }
         assertTrue(closedGroup.isExpanded, "已收單沒有展開，清單太短")
         assertFalse(screen.isTagged(lastTag), "再次開啟時停在上次的位置")
@@ -378,9 +383,14 @@ class OrderFilterFlowTest {
         screen.openOrders()
         screen.setFontScale(2f)
         screen.openFilterSheet()
-        val first = composeRule.categoryCell(DIGITAL).fetchSemanticsNode().size.width
-        val sheetWidth = composeRule.categoryCell(screen.string(R.string.common_action_label_all))
-            .fetchSemanticsNode().size.width
+        val first = composeRule
+            .categoryCell(DIGITAL)
+            .fetchSemanticsNode()
+            .size.width
+        val sheetWidth = composeRule
+            .categoryCell(screen.string(R.string.common_action_label_all))
+            .fetchSemanticsNode()
+            .size.width
         assertEquals(sheetWidth, first, "類別沒有佔滿一列")
         composeRule.toggleCategories(BEAUTY)
         screen.applyFilters()

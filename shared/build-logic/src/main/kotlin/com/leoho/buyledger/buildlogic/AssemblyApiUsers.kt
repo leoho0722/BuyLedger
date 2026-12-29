@@ -52,10 +52,13 @@ internal object AssemblyApiUsers {
     private fun linesUsing(path: String, content: String): List<Int> {
         val lines = when {
             // 建置設定以字串指定要 opt in 的標註，所以字串也要看
-            path.endsWith(".gradle.kts") -> KotlinLexer(content).tokens()
+            path.endsWith(".gradle.kts") -> KotlinLexer(content)
+                .tokens()
                 .filter { it.kind != Kind.KDOC && ANNOTATION in it.text }
                 .map { it.line }
+
             mainSource.matches(path) -> optInLines(KotlinLexer(content).tokens())
+
             else -> emptyList()
         }
         return lines.distinct()

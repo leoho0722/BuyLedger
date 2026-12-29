@@ -299,6 +299,10 @@ internal fun LookupListScreenFailedPreview() {
  * @param guide 清單下方的補充說明
  */
 @Composable
-private fun LookupListPreviewContent(kind: LookupListKind, content: LookupListContent, guide: String? = null) {
+private fun LookupListPreviewContent(
+    kind: LookupListKind,
+    content: LookupListContent,
+    guide: String? = null,
+) {
     LKTheme { LookupListScreen(kind, content, onAdd = {}, onEdit = {}, onDelete = {}, onBack = {}, guide = guide) }
 }

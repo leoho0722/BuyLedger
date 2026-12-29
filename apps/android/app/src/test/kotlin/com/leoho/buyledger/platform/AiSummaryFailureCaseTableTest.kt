@@ -11,16 +11,16 @@ import io.ktor.client.engine.mock.MockEngine
 import io.ktor.client.engine.mock.MockEngineConfig
 import io.ktor.client.engine.mock.respond
 import io.ktor.http.HttpStatusCode
-import java.io.File
-import java.io.IOException
-import kotlin.test.Test
-import kotlin.test.assertEquals
-import kotlin.test.assertTrue
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runTest
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
+import java.io.File
+import java.io.IOException
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertTrue
 
 /** 以 iOS 錄製的案例表測試 Android 讀取供應商回應的結果：依序交出的片段，以及失敗的類別 */
 class AiSummaryFailureCaseTableTest {
@@ -97,7 +97,11 @@ class AiSummaryFailureCaseTableTest {
  * @property cases 全部案例
  */
 @Serializable
-private data class CaseTable(val formatVersion: Int, val subject: String, val cases: List<Case>)
+private data class CaseTable(
+    val formatVersion: Int,
+    val subject: String,
+    val cases: List<Case>,
+)
 
 /**
  * 一個案例
@@ -107,7 +111,11 @@ private data class CaseTable(val formatVersion: Int, val subject: String, val ca
  * @property expected iOS 的結果
  */
 @Serializable
-private data class Case(val name: String, val input: CaseInput, val expected: CaseOutput)
+private data class Case(
+    val name: String,
+    val input: CaseInput,
+    val expected: CaseOutput,
+)
 
 /**
  * 案例的輸入
@@ -143,7 +151,11 @@ private data class CaseOutput(val chunks: List<String>, val failure: CaseFailure
  * @property statusCode HTTP 狀態碼，只有 `http` 有
  */
 @Serializable
-private data class CaseFailure(val kind: String, val code: String?, val statusCode: Int?)
+private data class CaseFailure(
+    val kind: String,
+    val code: String?,
+    val statusCode: Int?,
+)
 
 /**
  * 換成案例表的寫法

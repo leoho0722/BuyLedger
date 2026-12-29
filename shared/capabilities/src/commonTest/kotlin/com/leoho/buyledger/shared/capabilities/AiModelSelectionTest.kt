@@ -113,8 +113,7 @@ class AiModelSelectionTest {
      * @param models 模型代碼，第一個是預設
      * @return 選單
      */
-    private fun makeMenu(vararg models: String): AiModelMenu =
-        AiModelMenu(listOf(makeProvider("anthropic", *models)))
+    private fun makeMenu(vararg models: String): AiModelMenu = AiModelMenu(listOf(makeProvider("anthropic", *models)))
 
     /**
      * 建立一個供應商

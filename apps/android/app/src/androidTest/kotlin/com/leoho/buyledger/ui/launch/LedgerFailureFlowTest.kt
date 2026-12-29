@@ -29,14 +29,14 @@ import com.leoho.buyledger.testing.sha256
 import com.leoho.buyledger.testing.truncateDatabase
 import com.leoho.buyledger.testing.withFakePlatform
 import com.leoho.buyledger.ui.app.showCustomers
+import kotlinx.coroutines.runBlocking
+import org.junit.Rule
 import java.io.File
 import kotlin.test.AfterTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
-import kotlinx.coroutines.runBlocking
-import org.junit.Rule
 
 /** 測試帳本不能使用時的畫面，以及重試與移開帳本的流程 */
 class LedgerFailureFlowTest {
@@ -119,7 +119,8 @@ class LedgerFailureFlowTest {
         screen.waitForText(R.string.launch_block_label_newer_version_required)
 
         // Then
-        composeRule.onNodeWithText(screen.string(R.string.ledger_failure_move_action))
+        composeRule
+            .onNodeWithText(screen.string(R.string.ledger_failure_move_action))
             .performScrollTo()
             .assertIsDisplayed()
         assertFalse(screen.isShown(screen.string(R.string.common_action_button_retry)), "提供了沒有用的重試")
@@ -454,7 +455,13 @@ class LedgerFailureFlowTest {
      */
     private fun assertMovedLedger(name: String, originalHash: String) {
         val directory = File(installation.paths.movedAsideDirectory, name)
-        assertEquals(listOf(name), installation.paths.movedAsideDirectory.list().orEmpty().toList())
+        assertEquals(
+            listOf(name),
+            installation.paths.movedAsideDirectory
+                .list()
+                .orEmpty()
+                .toList(),
+        )
         assertEquals(originalHash, File(directory, databaseFile.name).sha256())
         assertEquals("photo", File(directory, "OrderPhotos/$PHOTO_NAME").readText())
         assertFalse(installation.directories.ledgerMoveRecord.exists(), "沒有刪除紀錄")

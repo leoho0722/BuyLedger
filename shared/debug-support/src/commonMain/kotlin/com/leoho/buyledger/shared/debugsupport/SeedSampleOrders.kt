@@ -246,7 +246,12 @@ internal class SeedSampleOrders(private val values: SeedOrderValues) {
      * @param quantity 數量
      * @return 商品
      */
-    private fun makeItem(number: Int, name: String, unitPrice: Int, quantity: Int = 1) = LedgerOrderItem(
+    private fun makeItem(
+        number: Int,
+        name: String,
+        unitPrice: Int,
+        quantity: Int = 1,
+    ) = LedgerOrderItem(
         id = "00000000-0000-0000-0000-${number.toString(radix = 16).uppercase().padStart(length = 12, padChar = '0')}",
         name = name,
         quantity = quantity,

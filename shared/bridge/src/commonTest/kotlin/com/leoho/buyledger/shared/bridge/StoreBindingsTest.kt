@@ -15,10 +15,10 @@ import com.leoho.buyledger.shared.presentation.StoreRuntime
 import com.leoho.buyledger.shared.presentation.aisummary.AiSummaryFailure
 import com.leoho.buyledger.shared.presentation.aisummary.AiSummaryPhase
 import com.leoho.buyledger.shared.presentation.campaigns.CampaignAutoCloseSchedule
-import com.leoho.buyledger.shared.presentation.campaigns.CampaignReminderQueue
 import com.leoho.buyledger.shared.presentation.campaigns.CampaignDetailContent
 import com.leoho.buyledger.shared.presentation.campaigns.CampaignFormPhase
 import com.leoho.buyledger.shared.presentation.campaigns.CampaignListContent
+import com.leoho.buyledger.shared.presentation.campaigns.CampaignReminderQueue
 import com.leoho.buyledger.shared.presentation.customers.CustomersContent
 import com.leoho.buyledger.shared.presentation.dashboard.DashboardContent
 import com.leoho.buyledger.shared.presentation.insights.InsightsContent
@@ -38,10 +38,6 @@ import com.leoho.buyledger.shared.presentation.session.LaunchPhase
 import com.leoho.buyledger.shared.presentation.session.SessionScenePhase
 import com.leoho.buyledger.shared.presentation.settings.AiModelOptions
 import com.leoho.buyledger.shared.presentation.settings.SettingsIntent
-import kotlin.test.Test
-import kotlin.test.assertEquals
-import kotlin.test.assertNull
-import kotlin.test.assertSame
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.SupervisorJob
@@ -56,6 +52,10 @@ import kotlinx.coroutines.test.runTest
 import org.koin.core.Koin
 import org.koin.core.module.Module
 import org.koin.dsl.module
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertNull
+import kotlin.test.assertSame
 
 /** 各畫面的 Store 由容器組裝的單元測試；漏登記依賴時建立失敗 */
 class StoreBindingsTest {
@@ -138,9 +138,10 @@ class StoreBindingsTest {
 
         // When
         val store = koin.buildQuoteStore()
-        val content = store.state.first {
-            it.content.rateStatus != QuoteRateStatus.Loading && it.content.availableCurrencyCodes.size == 2
-        }.content
+        val content = store.state
+            .first {
+                it.content.rateStatus != QuoteRateStatus.Loading && it.content.availableCurrencyCodes.size == 2
+            }.content
 
         // Then
         // 平台回傳的匯率表是空的，所以來源幣別沒有匯率
@@ -380,7 +381,9 @@ class StoreBindingsTest {
 
         // When
         val store = koin.buildOrderEditStore(OrderEditSeed.Existing("order"))
-        val phase = store.state.first { it.content.phase != OrderEditPhase.Loading }.content.phase
+        val phase = store.state
+            .first { it.content.phase != OrderEditPhase.Loading }
+            .content.phase
 
         // Then
         assertEquals(OrderEditPhase.LoadFailed, phase)
@@ -411,7 +414,10 @@ class StoreBindingsTest {
         val koin = makeKoin(testScheduler)
         val readCount = MutableStateFlow(0)
         val subscription = launch {
-            koin.get<LedgerQueries>().orders.results.collect { readCount.update { it + 1 } }
+            koin
+                .get<LedgerQueries>()
+                .orders.results
+                .collect { readCount.update { it + 1 } }
         }
         readCount.first { it == 1 }
         val store = koin.buildAppSessionStore(ReadyLaunchPreparer())

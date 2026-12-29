@@ -28,11 +28,11 @@ import androidx.compose.ui.unit.dp
 import com.leoho.buyledger.R
 import com.leoho.buyledger.ui.overlay.LocalPresentationTracker
 import com.leoho.buyledger.ui.overlay.PresentationTracker
+import org.junit.Rule
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
-import org.junit.Rule
 
 /** 測試表單各種列的操作、朗讀的內容與觸控的高度 */
 class BLFormRowsTest {
@@ -206,7 +206,8 @@ class BLFormRowsTest {
 
         // Then
         val loading = screen.string(R.string.common_action_label_loading)
-        composeRule.onNode(hasText("模型") and hasText("Claude Sonnet 5.6") and hasStateDescription(loading))
+        composeRule
+            .onNode(hasText("模型") and hasText("Claude Sonnet 5.6") and hasStateDescription(loading))
             .assertIsDisplayed()
             .assertHasNoClickAction()
         assertFalse(screen.isShown(loading), "載入中不應該另外朗讀")

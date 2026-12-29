@@ -122,8 +122,7 @@ fun formatFeePercent(percent: String?): String {
  * @param change 變化比值的十進位字串；來源讀不懂時為 `null`
  * @return 例如「↓ 12.3%」；不是數字時為「—」
  */
-fun formatTrendPercent(change: String?): String =
-    change?.toBigDecimalOrNull()?.let(::trendText) ?: UNAVAILABLE_TEXT
+fun formatTrendPercent(change: String?): String = change?.toBigDecimalOrNull()?.let(::trendText) ?: UNAVAILABLE_TEXT
 
 /**
  * 顯示和上個月比較的變化；兩種語言的結果相同
@@ -137,7 +136,9 @@ fun formatMonthOverMonth(change: String?, style: MonthOverMonthStyle): String {
         val plusSign = if (value.signum() < 0) "" else "+"
         when (style) {
             MonthOverMonthStyle.ARROW_PERCENT -> trendText(value)
+
             MonthOverMonthStyle.SIGNED_PERCENT -> plusSign + percentText(value, changeFractionDigits)
+
             MonthOverMonthStyle.SIGNED_POINTS -> {
                 val points = value.movePointRight(PERCENT_SCALE)
                 plusSign + points.minusSign() + points.toUnsignedText(changeFractionDigits) + " pt"

@@ -17,7 +17,11 @@ public class AiModelSelection(public val allowsCustomModels: Boolean) {
      * @param menu 上次收到的選單；從未收到時為 `null`
      * @return 模型代碼
      */
-    public fun modelInUse(providerId: String, chosenModel: String?, menu: AiModelMenu?): String {
+    public fun modelInUse(
+        providerId: String,
+        chosenModel: String?,
+        menu: AiModelMenu?,
+    ): String {
         val provider = menu?.provider(providerId)
         val canUse = provider == null || allowsCustomModels || provider.models.any { it.id == chosenModel }
         return if (chosenModel != null && canUse) chosenModel else defaultModel(providerId, menu)
@@ -31,8 +35,11 @@ public class AiModelSelection(public val allowsCustomModels: Boolean) {
      * @param menu 上次收到的選單；從未收到時為 `null`
      * @return 選擇的模型；空白或等於預設模型時為 `null`，之後預設模型改變時才會跟著改變
      */
-    public fun choice(providerId: String, model: String, menu: AiModelMenu?): String? =
-        model.takeUnless { it.isBlank() || it == defaultModel(providerId, menu) }
+    public fun choice(
+        providerId: String,
+        model: String,
+        menu: AiModelMenu?,
+    ): String? = model.takeUnless { it.isBlank() || it == defaultModel(providerId, menu) }
 
     /**
      * 跟隨預設時使用的模型
@@ -41,7 +48,6 @@ public class AiModelSelection(public val allowsCustomModels: Boolean) {
      * @param menu 上次收到的選單；從未收到時為 `null`
      * @return 選單的預設模型；選單沒有這個供應商時是內建的預設模型
      */
-    private fun defaultModel(providerId: String, menu: AiModelMenu?): String =
-        menu?.provider(providerId)?.defaultModel
-            ?: (AiSummaryProviderOption.find(providerId) ?: AiSummaryProviderOption.defaultOption).defaultModel
+    private fun defaultModel(providerId: String, menu: AiModelMenu?): String = menu?.provider(providerId)?.defaultModel
+        ?: (AiSummaryProviderOption.find(providerId) ?: AiSummaryProviderOption.defaultOption).defaultModel
 }

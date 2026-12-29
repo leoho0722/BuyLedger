@@ -63,10 +63,8 @@ internal fun testQuote(
  * @property base 受測的 reducer
  * @property draft 開始時的輸入
  */
-private class StartingReducer(
-    private val base: QuoteReducer,
-    private val draft: QuoteDraft,
-) : Reducer<QuoteState, QuoteIntent, QuoteOutput> by base {
+private class StartingReducer(private val base: QuoteReducer, private val draft: QuoteDraft) :
+    Reducer<QuoteState, QuoteIntent, QuoteOutput> by base {
 
     /**
      * 由 [draft] 算出的狀態
@@ -83,10 +81,7 @@ private class StartingReducer(
  * @param change 由目前的輸入算出預期的輸入；不傳代表不變
  * @return 處理後的畫面內容
  */
-internal fun QuoteTester.update(
-    intent: QuoteIntent,
-    change: QuoteDraft.() -> QuoteDraft = { this },
-): QuoteContent {
+internal fun QuoteTester.update(intent: QuoteIntent, change: QuoteDraft.() -> QuoteDraft = { this }): QuoteContent {
     lateinit var content: QuoteContent
     send(intent) { draft.change().toState(quoteCollator).also { content = it.content } }
     return content

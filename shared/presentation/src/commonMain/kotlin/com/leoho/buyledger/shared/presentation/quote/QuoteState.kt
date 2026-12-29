@@ -115,7 +115,11 @@ public enum class QuotePicker {
  * @property calculation 計算方式，決定 [value] 的單位
  * @property value 數值欄的正規化十進位字串：比例費用是百分比 (4.56 是 4.56%)，固定金額是新台幣金額
  */
-public data class QuoteFee(val name: String, val calculation: FeeCalculation, val value: String)
+public data class QuoteFee(
+    val name: String,
+    val calculation: FeeCalculation,
+    val value: String,
+)
 
 /** 來源幣別的匯率能不能使用 */
 public sealed interface QuoteRateStatus {

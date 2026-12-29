@@ -20,7 +20,11 @@ interface ActivityRequest<R : Any> {
      * @param isFirstConnection 是不是第一次；Activity 重建之後為 `false`，系統的畫面仍在原本的位置
      * @param report 回報結果，`null` 代表使用者取消；只有第一次呼叫有作用
      */
-    fun connect(activity: AppCompatActivity, isFirstConnection: Boolean, report: (R?) -> Unit)
+    fun connect(
+        activity: AppCompatActivity,
+        isFirstConnection: Boolean,
+        report: (R?) -> Unit,
+    )
 
     /** 放開目前的 Activity：要重建、已經有結果，或不再需要結果 */
     fun disconnect()
@@ -46,10 +50,8 @@ class ActivityResultType<I, R : Any>(val key: String, val contract: ActivityResu
  * @property type 要開啟的畫面
  * @property input 開啟畫面時的輸入
  */
-class ActivityResultRequest<I, R : Any>(
-    val type: ActivityResultType<I, R>,
-    private val input: I,
-) : ActivityRequest<R> {
+class ActivityResultRequest<I, R : Any>(val type: ActivityResultType<I, R>, private val input: I) :
+    ActivityRequest<R> {
 
     /** 目前的 Activity 上的註冊 */
     private var launcher: ActivityResultLauncher<I>? = null
@@ -64,7 +66,11 @@ class ActivityResultRequest<I, R : Any>(
      * @param report 回報結果
      * @throws android.content.ActivityNotFoundException 裝置沒有可以處理的 App 時
      */
-    override fun connect(activity: AppCompatActivity, isFirstConnection: Boolean, report: (R?) -> Unit) {
+    override fun connect(
+        activity: AppCompatActivity,
+        isFirstConnection: Boolean,
+        report: (R?) -> Unit,
+    ) {
         var isAccepting = !isFirstConnection
         val launcher = activity.activityResultRegistry.register(type.key, type.contract) {
             if (isAccepting) report(it)

@@ -17,12 +17,12 @@ import com.leoho.buyledger.testing.TestInstallation
 import com.leoho.buyledger.testing.TestProcess
 import com.leoho.buyledger.testing.launchMainActivity
 import com.leoho.buyledger.testing.withFakePlatform
+import org.junit.Rule
 import kotlin.test.AfterTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
 import kotlin.test.assertSame
-import org.junit.Rule
 
 /** 以測試用的驗證能力，檢查共用 Store 要求的能力怎麼取得正式的 `MainActivity` */
 class ActivityBridgeTest {

@@ -297,6 +297,7 @@ private suspend fun OrderEditDependencies.findInterruptedSave(
     for (sourceId in sourceIds) {
         when (val read = orderEdits.fetchCurrentOrder(sourceId)) {
             is PersistenceResult.Failure -> return scope.openFailed(read.failure)
+
             // 合併後的訂單已經存在，再寫一次會多出一筆，所以只能關閉
             is PersistenceResult.Success ->
                 if (read.value?.order?.status != OrderStatus.MERGED) return OpenFoundSourcesChanged
@@ -367,9 +368,7 @@ private suspend fun OrderEditDependencies.hasSavedPhotos(
  * @param scope 記錄讀取失敗
  * @return 讀取結果；一定要有的種類讀不到時是 `null`
  */
-private suspend fun OrderEditDependencies.readCatalog(
-    scope: EffectScope<OrderEditIntent>,
-): LookupCatalogReadResult? {
+private suspend fun OrderEditDependencies.readCatalog(scope: EffectScope<OrderEditIntent>): LookupCatalogReadResult? {
     val result = lookupEdits.fetchCurrentCatalog()
     val failure = essentialCatalogKinds.firstNotNullOfOrNull { result.failures[it] }
     if (failure != null) {

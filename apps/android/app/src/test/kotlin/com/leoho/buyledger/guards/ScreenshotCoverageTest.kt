@@ -25,10 +25,12 @@ class ScreenshotCoverageTest {
     fun uncoveredPreviews_全部畫面_沒有缺漏() {
         // Given
         // 單元測試的工作目錄是模組的目錄
-        val screens = File(SOURCE_ROOT, "ui").walkTopDown()
+        val screens = File(SOURCE_ROOT, "ui")
+            .walkTopDown()
             .filter { it.name.endsWith("Screen.kt") && it.name !in containerScreens }
             .associate { it.name to it.readText() }
-        val screenshots = File("src/screenshotTest").walkTopDown()
+        val screenshots = File("src/screenshotTest")
+            .walkTopDown()
             .filter { it.extension == "kt" }
             .joinToString("\n") { it.readText() }
 

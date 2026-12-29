@@ -11,11 +11,11 @@ import com.leoho.buyledger.testing.ScreenDriver
 import com.leoho.buyledger.testing.ScriptedQueryFault
 import com.leoho.buyledger.testing.SeededAppRule
 import com.leoho.buyledger.testing.TestGate
+import org.junit.Rule
 import kotlin.test.AfterTest
 import kotlin.test.Test
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
-import org.junit.Rule
 
 /** 測試 App 鎖定期間還在讀取訂單時，解鎖後總覽仍收到那一次讀取的結果 */
 class AppLockLoadFailureTest {

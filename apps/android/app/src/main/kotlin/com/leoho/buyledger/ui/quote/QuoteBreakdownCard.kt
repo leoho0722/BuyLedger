@@ -43,16 +43,19 @@ internal fun QuoteBreakdownCard(estimate: QuoteEstimate) {
                 message = stringResource(R.string.quote_calculator_message_network_connection_needed),
                 icon = BLIcons.CurrencyExchange,
             )
+
             QuoteEstimate.ShareUnavailable -> UnavailableBreakdown(
                 title = stringResource(R.string.quote_calculator_label_breakdown_unavailable),
                 message = shareLimitMessage(),
                 icon = BLIcons.Percent,
             )
+
             QuoteEstimate.OutOfRange -> UnavailableBreakdown(
                 title = stringResource(R.string.quote_calculator_label_breakdown_unavailable),
                 message = stringResource(R.string.quote_calculator_message_amount_out_of_range),
                 icon = BLIcons.Percent,
             )
+
             is QuoteEstimate.Available -> CostLines(estimate)
         }
     }
@@ -66,7 +69,11 @@ internal fun QuoteBreakdownCard(estimate: QuoteEstimate) {
  * @param icon 圖示，只是裝飾
  */
 @Composable
-private fun UnavailableBreakdown(title: String, message: String, icon: ImageVector) {
+private fun UnavailableBreakdown(
+    title: String,
+    message: String,
+    icon: ImageVector,
+) {
     LKEmptyState(title = title, message = message, icon = icon, compact = true)
 }
 
@@ -167,14 +174,21 @@ private fun costName(kind: QuoteCostKind): String = when (kind) {
  * @param palette 目前主題的顏色
  * @return 長條的顏色
  */
-internal fun costColor(kind: QuoteCostKind, feeKinds: List<QuoteCostKind.Fee>, palette: LedgerPalette): Color =
-    when (kind) {
-        QuoteCostKind.ItemCost -> palette.accent
-        QuoteCostKind.DomesticShipping -> palette.indigo
-        QuoteCostKind.InternationalShipping -> palette.purple
-        QuoteCostKind.ForeignDomesticShipping -> palette.teal
-        is QuoteCostKind.Fee -> {
-            val feeColors = listOf(palette.orange, palette.pink, palette.yellow)
-            feeColors[feeKinds.indexOf(kind).mod(feeColors.size)]
-        }
+internal fun costColor(
+    kind: QuoteCostKind,
+    feeKinds: List<QuoteCostKind.Fee>,
+    palette: LedgerPalette,
+): Color = when (kind) {
+    QuoteCostKind.ItemCost -> palette.accent
+
+    QuoteCostKind.DomesticShipping -> palette.indigo
+
+    QuoteCostKind.InternationalShipping -> palette.purple
+
+    QuoteCostKind.ForeignDomesticShipping -> palette.teal
+
+    is QuoteCostKind.Fee -> {
+        val feeColors = listOf(palette.orange, palette.pink, palette.yellow)
+        feeColors[feeKinds.indexOf(kind).mod(feeColors.size)]
     }
+}

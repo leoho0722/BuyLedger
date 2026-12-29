@@ -88,7 +88,11 @@ internal fun OrderCostBreakdownCard(breakdown: OrderDetailCostBreakdown) {
  * @param color 和圖上這一段相同的顏色
  */
 @Composable
-private fun CostLegendRow(name: String, amount: String, color: Color) {
+private fun CostLegendRow(
+    name: String,
+    amount: String,
+    color: Color,
+) {
     Row(
         modifier = Modifier.fillMaxWidth().semantics(mergeDescendants = true) {},
         horizontalArrangement = Arrangement.spacedBy(LKSpacing.spacing8),
@@ -136,10 +140,14 @@ private fun CostLegendTexts(
 @Composable
 private fun costName(component: OrderDetailCostComponent): String = when (component.kind) {
     OrderDetailCostKind.ITEM_COST -> stringResource(R.string.orders_detail_label_item_cost)
+
     OrderDetailCostKind.DOMESTIC_SHIPPING -> stringResource(R.string.orders_detail_label_local_shipping)
+
     OrderDetailCostKind.INTERNATIONAL_SHIPPING -> stringResource(R.string.orders_detail_label_international_shipping)
+
     OrderDetailCostKind.FOREIGN_DOMESTIC_SHIPPING ->
         stringResource(R.string.orders_detail_label_foreign_local_shipping)
+
     OrderDetailCostKind.FEE -> component.feeName.orEmpty()
 }
 
@@ -153,9 +161,13 @@ private fun costName(component: OrderDetailCostComponent): String = when (compon
 internal fun orderCostColor(component: OrderDetailCostComponent, palette: LedgerPalette): Color =
     when (component.kind) {
         OrderDetailCostKind.ITEM_COST -> palette.accent
+
         OrderDetailCostKind.DOMESTIC_SHIPPING -> palette.indigo
+
         OrderDetailCostKind.INTERNATIONAL_SHIPPING -> palette.pink
+
         OrderDetailCostKind.FOREIGN_DOMESTIC_SHIPPING -> palette.yellow
+
         OrderDetailCostKind.FEE -> {
             val feeColors = listOf(palette.orange, palette.teal, palette.purple)
             feeColors[(component.feeIndex ?: 0) % feeColors.size]

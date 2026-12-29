@@ -85,6 +85,7 @@ fun DashboardScreen(
     BLScreen(title = stringResource(R.string.dashboard_overview_title_overview), modifier = modifier) { padding ->
         when (content) {
             DashboardContent.Loading -> DashboardLoading(padding)
+
             DashboardContent.Failed -> BLCenteredContent(padding) {
                 BLLoadFailure(
                     title = stringResource(R.string.common_ui_label_unable_load),
@@ -92,9 +93,11 @@ fun DashboardScreen(
                     onRetry = { onIntent(DashboardIntent.RetryRequested) },
                 )
             }
+
             DashboardContent.Onboarding -> BLCenteredContent(padding) {
                 DashboardOnboarding(onCreateOrder = { onIntent(DashboardIntent.NewOrderTapped) })
             }
+
             is DashboardContent.Overview -> DashboardOverview(content, timeZone, padding, onIntent)
         }
     }

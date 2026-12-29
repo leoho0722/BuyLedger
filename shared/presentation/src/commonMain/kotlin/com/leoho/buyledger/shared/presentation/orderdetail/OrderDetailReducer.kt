@@ -49,11 +49,15 @@ internal class OrderDetailReducer(
         intent: OrderDetailIntent,
     ): Next<OrderDetailState, OrderDetailIntent, OrderDetailOutput> = when (intent) {
         Started -> Next(state, effects = listOf(observeOrders()))
+
         is OrdersReceived -> receiveOrders(state, intent.orders)
+
         is DetailBuilt -> Next(state.copy(content = OrderDetailContent.Loaded(intent.detail)))
+
         OrdersLoadFailed -> Next(
             if (state.content is OrderDetailContent.Loaded) state else state.copy(content = OrderDetailContent.Failed),
         )
+
         OrderDetailIntent.RetryRequested -> Next(
             // 按下重試之前可能已經讀到新的內容，這時保留它
             if (state.content is OrderDetailContent.Loaded) state else state.copy(content = OrderDetailContent.Loading),
@@ -61,26 +65,40 @@ internal class OrderDetailReducer(
                 reloadLedger<OrderDetailIntent>(OrderDetailEffectKey.RELOAD_ORDERS, listOf(orders), OrdersLoadFailed),
             ),
         )
+
         OrderMissingConfirmed -> close(state)
+
         is OrderDetailIntent.StatusSelected -> selectStatus(state, intent.status)
+
         is StatusUpdated -> showSaved(state.copy(isSaving = false), intent.detail)
+
         is StatusConflicted -> showSaved(
             state.copy(isSaving = false, notice = OrderDetailNotice.CHANGED_ELSEWHERE),
             intent.detail,
         )
+
         StatusTargetMissing -> reportRemoved(state.copy(isSaving = false))
+
         StatusUpdateFailed -> Next(
             state.copy(isSaving = false, notice = OrderDetailNotice.STATUS_UPDATE_FAILED),
         )
+
         OrderDetailIntent.DeleteTapped -> Next(
             if (acceptsWrite(state)) state.copy(isConfirmingDeletion = true) else state,
         )
+
         OrderDetailIntent.DeletionDismissed -> Next(state.copy(isConfirmingDeletion = false))
+
         OrderDetailIntent.DeletionConfirmed -> confirmDeletion(state)
+
         OrderDeleted -> close(state.copy(isSaving = false))
+
         DeletionFailed -> Next(state.copy(isSaving = false, notice = OrderDetailNotice.DELETE_FAILED))
+
         OrderDetailIntent.EditTapped -> edit(state)
+
         OrderDetailIntent.MergeTapped -> merge(state)
+
         OrderDetailIntent.NoticeDismissed -> Next(state.copy(notice = null))
     }
 

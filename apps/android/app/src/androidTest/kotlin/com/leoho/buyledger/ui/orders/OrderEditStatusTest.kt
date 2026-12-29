@@ -19,11 +19,11 @@ import com.leoho.buyledger.testing.SeedFixtures
 import com.leoho.buyledger.testing.SeedFixtures.Lookups
 import com.leoho.buyledger.testing.SeededAppRule
 import com.leoho.buyledger.testing.openOrders
+import org.junit.Rule
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
-import org.junit.Rule
 
 /** 測試訂單表單上的收款狀態、對帳狀態與開團 */
 class OrderEditStatusTest {
@@ -249,7 +249,8 @@ class OrderEditStatusTest {
      *
      * @return 顯示著編輯表單的畫面
      */
-    private fun launchCardlessOrder(): ScreenDriver = app.launch(SeedProfile.PAYMENT_METHOD_CORRECTION)
+    private fun launchCardlessOrder(): ScreenDriver = app
+        .launch(SeedProfile.PAYMENT_METHOD_CORRECTION)
         .also { it.openOrderForm(SeedFixtures.Orders.PAYMENT_METHOD_CORRECTION) }
 
     /**
@@ -275,10 +276,10 @@ class OrderEditStatusTest {
      * @param screen 顯示著訂單表單的畫面
      * @return 有這一列時為 `true`
      */
-    private fun hasReconciliationRow(screen: ScreenDriver): Boolean =
-        composeRule.onAllNodes(hasText(screen.reconciliationLabel) and hasClickAction())
-            .fetchSemanticsNodes()
-            .isNotEmpty()
+    private fun hasReconciliationRow(screen: ScreenDriver): Boolean = composeRule
+        .onAllNodes(hasText(screen.reconciliationLabel) and hasClickAction())
+        .fetchSemanticsNodes()
+        .isNotEmpty()
 
     /**
      * 讀取對帳狀態的主檔，可以先刪除一些項目；不經過畫面

@@ -67,7 +67,9 @@ private val importRules = listOf(
 )
 
 /** `ui/` 裡每個功能的目錄；依實際的目錄列出，新增功能時自動檢查。`ui/app/` 組裝全部的功能，不算在內 */
-private val featureDirectories = File(SOURCE_ROOT, "ui").listFiles().orEmpty()
+private val featureDirectories = File(SOURCE_ROOT, "ui")
+    .listFiles()
+    .orEmpty()
     .filter { it.isDirectory }
     .map { "ui/${it.name}/" }
     .sorted() - importRules.map { it.directory }.toSet() - "ui/app/"
@@ -122,8 +124,8 @@ internal val keyboardInterceptionRules = listOf(
                 // 名稱在比較的左邊，中間可以先轉換大小寫
                 """|\b$TYPE_NAME(?:\s*\??\.\s*\w+\(\s*\))*""" +
                 """\s*(?:[!=]=|!?\bin\b|\??\.\s*(?:contains|startsWith|endsWith|equals|matches)\b)""" +
-                // 名稱在比較的右邊，或是拿去查清單
-                """|(?:[!=]=|\bcontains(?:Key)?\s*\()\s*[\w.:?!]*\b$TYPE_NAME""" +
+                // 名稱在比較的右邊，或是拿去查清單；串接可以在點之前換行
+                """|(?:[!=]=|\bcontains(?:Key)?\s*\()\s*(?:[\w.:?!]|\s+(?=\??\.))*\b$TYPE_NAME""" +
                 """|\bwhen\s*\([^()]*\b$TYPE_NAME\s*\)""",
         ),
         sample = """if (view.javaClass.name == "PopupLayout") return""",

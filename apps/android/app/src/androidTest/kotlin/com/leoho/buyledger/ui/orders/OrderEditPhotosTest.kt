@@ -8,12 +8,12 @@ import com.leoho.buyledger.shared.debugsupport.SeedProfile
 import com.leoho.buyledger.shared.presentation.orderedit.OrderEditPhoto
 import com.leoho.buyledger.testing.SeedFixtures
 import com.leoho.buyledger.testing.SeededAppRule
+import org.junit.Rule
 import java.io.File
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
-import org.junit.Rule
 
 /** 測試訂單表單的照片：加入的順序、張數上限、挑選時旋轉與連點、捨棄之後的暫存檔與檔案不在的照片 */
 class OrderEditPhotosTest {
@@ -256,7 +256,9 @@ class OrderEditPhotosTest {
         val orderId = SeedFixtures.Orders.MINIMAL_TODAY
         val screen = app.launch(SeedProfile.MINIMAL_ORDERS)
         screen.addPhotosElsewhere(app, orderId, count = 2)
-        val (kept, missing) = screen.readOrder(app.process, orderId).photos.photos.hashes
+        val (kept, missing) = screen
+            .readOrder(app.process, orderId)
+            .photos.photos.hashes
         assertTrue(File(app.installation.paths.photosDirectory, missing).delete())
         screen.openOrderForm(orderId)
         composeRule.waitForThumbnails(screen, count = 1, descriptionId = R.string.common_ui_label_photo_unavailable)
@@ -268,7 +270,12 @@ class OrderEditPhotosTest {
 
         // Then
         assertFalse(isViewerOpen, "刪除照片時打開了檢視")
-        assertEquals(listOf(kept), screen.readOrder(app.process, orderId).photos.photos.hashes)
+        assertEquals(
+            listOf(kept),
+            screen
+                .readOrder(app.process, orderId)
+                .photos.photos.hashes,
+        )
     }
 
     /** 每一張已存照片的雜湊，依顯示的順序 */

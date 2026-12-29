@@ -110,6 +110,7 @@ internal class OrderMergeEffects(
                     reportLoadFailure(result.failure.faultCode)
                     return SourcesLoadFailed
                 }
+
                 is PersistenceResult.Success -> snapshots.add(result.value ?: return SourcesChanged)
             }
         }

@@ -40,8 +40,8 @@ import io.github.leoho0722.leokit.tokens.LKOpacity
 import io.github.leoho0722.leokit.tokens.LKShapes
 import io.github.leoho0722.leokit.tokens.LKSize
 import io.github.leoho0722.leokit.tokens.LKSpacing
-import kotlin.time.Duration.Companion.milliseconds
 import kotlinx.coroutines.delay
+import kotlin.time.Duration.Companion.milliseconds
 
 /** 使用者收起 sheet 之後，呼叫端沒有關閉時重新顯示的等待時間 */
 private val reopenDelay = 500.milliseconds
@@ -177,7 +177,11 @@ internal fun SheetHeader(
  * @param modifier 套用在標題的 modifier
  */
 @Composable
-private fun SheetTitle(title: String, alignment: TextAlign, modifier: Modifier) {
+private fun SheetTitle(
+    title: String,
+    alignment: TextAlign,
+    modifier: Modifier,
+) {
     Text(
         text = title,
         modifier = modifier.semantics { heading() },

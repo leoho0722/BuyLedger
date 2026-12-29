@@ -19,14 +19,14 @@ import com.leoho.buyledger.shared.presentation.EffectKey
 import com.leoho.buyledger.shared.presentation.EffectScope
 import com.leoho.buyledger.shared.presentation.Next
 import com.leoho.buyledger.shared.presentation.Reducer
-import kotlin.time.Duration
-import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.async
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.filterIsInstance
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.withTimeoutOrNull
+import kotlin.time.Duration
+import kotlin.time.Duration.Companion.seconds
 
 /** 一次請求從送出到結束的時間上限 */
 private val TIME_LIMIT: Duration = 30.seconds
@@ -89,10 +89,15 @@ internal class AiSummaryReducer(
         intent: AiSummaryIntent,
     ): Next<AiSummaryState, AiSummaryIntent, AiSummaryOutput> = when (intent) {
         Started, AiSummaryIntent.RetryRequested -> Next(initialState(), effects = listOf(streamSummary()))
+
         is SummaryTextReceived -> Next(state.copy(summaryText = state.summaryText + intent.text))
+
         SummaryRestarted -> Next(state.copy(summaryText = ""))
+
         is SummaryFinished -> Next(state.copy(phase = AiSummaryPhase.Finished(intent.isTruncated)))
+
         is SummaryFailed -> Next(state.copy(phase = AiSummaryPhase.Failed(intent.reason)))
+
         AiSummaryIntent.CloseTapped -> Next(
             state,
             effects = listOf(Effect.Cancel(AiSummaryEffectKey.STREAM_SUMMARY)),
@@ -159,6 +164,7 @@ internal class AiSummaryReducer(
         return when (first.origin) {
             AiCredentialOrigin.OWN ->
                 if (ending == REJECTED || ending == DENIED) SummaryFailed(AiSummaryFailure.OwnKeyRejected) else ending
+
             AiCredentialOrigin.ISSUED ->
                 if (ending == REJECTED) repeatWithNewCredential(rejected = first.credential, model) else ending
         }
@@ -205,15 +211,15 @@ internal class AiSummaryReducer(
 
         var hasContent = false
         val result = withTimeoutOrNull(TIME_LIMIT) {
-            generator.summaryEvents(request)
+            generator
+                .summaryEvents(request)
                 .onEach { event ->
                     if (event is AiSummaryEvent.Chunk) {
                         emit(SummaryTextReceived(event.text))
                         // 文字進入狀態之後才算有內容，達到時間上限時兩者才一致
                         if (event.text.trimmedWhitespace().isNotEmpty()) hasContent = true
                     }
-                }
-                .filterIsInstance<AiSummaryEvent.Finished>()
+                }.filterIsInstance<AiSummaryEvent.Finished>()
                 .first()
                 .result
         }
@@ -226,6 +232,7 @@ internal class AiSummaryReducer(
                 } else {
                     SummaryFailed(AiSummaryFailure.EmptySummary)
                 }
+
             is AiSummaryResult.Failed -> SummaryFailed(AiSummaryFailure.Service(result.failure))
         }
     }

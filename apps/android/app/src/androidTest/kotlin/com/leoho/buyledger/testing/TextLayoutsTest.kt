@@ -18,12 +18,12 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.leoho.buyledger.ui.designsystem.ComponentRule
+import org.junit.Rule
 import kotlin.math.abs
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 import kotlin.test.assertTrue
-import org.junit.Rule
 
 /** 測試分辨文字有沒有被截斷，以及讀取文字位置的方式 */
 class TextLayoutsTest {
@@ -78,7 +78,10 @@ class TextLayoutsTest {
 
         // Then
         val textWidth = exact.first().width
-        val extraWidth = composeRule.onNodeWithTag("較寬 ${TextAlign.Start}").fetchSemanticsNode().size.width - textWidth
+        val extraWidth = composeRule
+            .onNodeWithTag("較寬 ${TextAlign.Start}")
+            .fetchSemanticsNode()
+            .size.width - textWidth
         assertPositions(listOf(0f, 0f, 0f), exact)
         assertPositions(listOf(0f, extraWidth / 2, extraWidth), wide)
     }
@@ -133,7 +136,8 @@ class TextLayoutsTest {
      */
     private fun readLayout(tag: String): TextLayoutResult {
         val results = mutableListOf<TextLayoutResult>()
-        composeRule.onNodeWithTag(tag)
+        composeRule
+            .onNodeWithTag(tag)
             .performSemanticsAction(SemanticsActions.GetTextLayoutResult) { read -> read(results) }
         return results.single()
     }

@@ -44,12 +44,12 @@ import com.leoho.buyledger.ui.format.currencyName
 import com.leoho.buyledger.ui.format.currencySearchName
 import com.leoho.buyledger.ui.format.formatDate
 import com.leoho.buyledger.ui.navigation.AppScreenKey
+import org.junit.Rule
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertIs
 import kotlin.test.assertTrue
-import org.junit.Rule
 
 /** 測試新增訂單：預設值、各種選擇器、從選擇器新增選項，以及儲存之後出現在清單 */
 class OrderEditCreateTest {
@@ -175,7 +175,8 @@ class OrderEditCreateTest {
         val keptName = screen.fieldText(fieldLabel)
         val failureInForm = composeRule.onAllNodes(hasText(failure) and isInDialog(addTitle)).fetchSemanticsNodes()
         val isPickerOpen = screen.isShown(pickerTitle)
-        val optionSelections = composeRule.onAllNodes(isSelectable() and hasPaneAncestor)
+        val optionSelections = composeRule
+            .onAllNodes(isSelectable() and hasPaneAncestor)
             .fetchSemanticsNodes()
             .map { it.config[SemanticsProperties.Selected] }
         val sourceLabel = screen.string(R.string.orders_detail_label_order_source)
@@ -475,7 +476,8 @@ class OrderEditCreateTest {
      * @param label 開關的名稱
      * @return 目前的狀態
      */
-    private fun toggleState(label: String): ToggleableState = composeRule.onNode(isToggleable() and hasText(label))
+    private fun toggleState(label: String): ToggleableState = composeRule
+        .onNode(isToggleable() and hasText(label))
         .fetchSemanticsNode()
         .config[SemanticsProperties.ToggleableState]
 
@@ -516,7 +518,11 @@ class OrderEditCreateTest {
      * @param name 目前的名稱
      * @param newName 新的名稱
      */
-    private fun renameCategory(screen: ScreenDriver, name: String, newName: String) {
+    private fun renameCategory(
+        screen: ScreenDriver,
+        name: String,
+        newName: String,
+    ) {
         val environment = app.process.dependencies.environment
         val store = screen.onMain { environment.makeLookupManagementStore(LookupManagementKind.CATEGORY) }
         screen.waitUntil { store.state.value.content is LookupManagementContent.Loaded }

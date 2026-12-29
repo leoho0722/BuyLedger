@@ -37,13 +37,17 @@ internal class LookupCatalogReader(private val records: LookupRecords, collator:
         LookupCatalogKind.ORDER_SOURCE -> catalog.copy(
             orderSourceInfos = records.fetchOrderSources().sortedWith(compareBy(ordering) { it.name }),
         )
+
         LookupCatalogKind.CATEGORY -> catalog.copy(categories = records.fetchCategories().sortedWith(ordering))
+
         LookupCatalogKind.PAYMENT_METHOD -> catalog.copy(
             paymentMethods = records.fetchPaymentMethods().sortedWith(compareBy(ordering) { it.name }),
         )
+
         LookupCatalogKind.RECONCILIATION_STATUS -> catalog.copy(
             reconciliationStatuses = records.fetchReconciliationStatuses().sortedWith(ordering),
         )
+
         LookupCatalogKind.FEE_ITEM -> catalog.copy(
             feeItems = records.fetchFeeItems().sortedWith(compareBy(ordering) { it.name }),
         )

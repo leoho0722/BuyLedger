@@ -77,30 +77,49 @@ internal class QuoteReducer(
         val draft = state.draft
         return when (intent) {
             Started -> start(draft)
+
             QuoteIntent.ScreenAppeared ->
                 if (draft.hasAppeared) reloadMissing(draft) else next(draft.copy(hasAppeared = true))
+
             QuoteIntent.RetryRequested -> reloadRates(draft)
+
             is CatalogReceived -> next(draft.withCatalog(intent.result))
+
             CatalogLoadFailed -> next(draft.copy(needsCatalogReload = true))
+
             is CurrencyCodesReceived -> next(draft.withCurrencyCodes(intent.codes))
+
             is RatesReceived ->
                 next(draft.copy(isLoadingRates = false, rateFailure = null, snapshot = intent.snapshot))
+
             is RatesLoadFailed -> next(draft.copy(isLoadingRates = false, rateFailure = intent.failure))
+
             is QuoteIntent.AmountChanged -> next(draft.withAmount(intent.field, intent.value))
+
             QuoteIntent.CurrencyPickerTapped -> next(draft.presenting(QuotePicker.CURRENCY))
+
             is QuoteIntent.CurrencySelected ->
                 next(draft.copy(fromCurrency = CurrencyCode(intent.code), presentedPicker = null))
+
             QuoteIntent.OrderSourcePickerTapped -> next(draft.presenting(QuotePicker.ORDER_SOURCE))
+
             is QuoteIntent.OrderSourceSelected ->
                 next(draft.withOrderSource(intent.name).copy(presentedPicker = null))
+
             QuoteIntent.PaymentMethodPickerTapped ->
                 next(if (draft.orderSource.isEmpty()) draft else draft.presenting(QuotePicker.PAYMENT_METHOD))
+
             is QuoteIntent.PaymentMethodSelected ->
                 next(draft.withPaymentMethod(intent.name).copy(presentedPicker = null))
+
             is QuoteIntent.FeeValueChanged -> next(draft.withFeeValue(intent.name, intent.value))
+
             is QuoteIntent.FeeDeleted -> next(draft.withoutFee(intent.name))
+
             QuoteIntent.FeeItemPickerTapped -> next(draft.presenting(QuotePicker.FEE_ITEM))
+
             is QuoteIntent.FeeItemSelected -> next(draft.withFeeItem(intent.name).copy(presentedPicker = null))
+
             QuoteIntent.PickerDismissed -> next(draft.copy(presentedPicker = null))
         }
     }
@@ -213,7 +232,7 @@ internal class QuoteReducer(
         val catalog = result.catalog
         val updated = copy(
             orderSources =
-                if (LookupCatalogKind.ORDER_SOURCE in result.failures) orderSources else catalog.orderSourceInfos,
+            if (LookupCatalogKind.ORDER_SOURCE in result.failures) orderSources else catalog.orderSourceInfos,
             feeItems = if (hasNewFeeItems) catalog.feeItems else feeItems,
             needsCatalogReload = usedCatalogKinds.any { it in result.failures },
         )

@@ -1,13 +1,13 @@
 package com.leoho.buyledger.shared.parity
 
-import kotlin.math.abs
-import kotlin.math.max
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.doubleOrNull
 import kotlinx.serialization.json.longOrNull
+import kotlin.math.abs
+import kotlin.math.max
 
 /** 顯示用比例的容許誤差；兩個平台把十進位轉成浮點數時，最後一位可能不同 */
 private const val RELATIVE_TOLERANCE = 1e-12
@@ -20,7 +20,11 @@ private const val RELATIVE_TOLERANCE = 1e-12
  * @param path [expected] 在整份結果中的位置
  * @return 第一個不同之處的說明，含欄位路徑，值不同時也列出兩邊的值；沒有不同時為 `null`，非整數的數字在相對誤差內視為相同
  */
-internal fun firstDifference(expected: JsonElement, actual: JsonElement, path: String = ""): String? = when {
+internal fun firstDifference(
+    expected: JsonElement,
+    actual: JsonElement,
+    path: String = "",
+): String? = when {
     expected is JsonObject && actual is JsonObject ->
         (expected.keys + actual.keys).firstNotNullOfOrNull { key ->
             val keyPath = if (path.isEmpty()) key else "$path.$key"

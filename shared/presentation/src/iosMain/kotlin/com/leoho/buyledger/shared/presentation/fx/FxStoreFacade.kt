@@ -10,9 +10,7 @@ import kotlinx.coroutines.flow.Flow
  *
  * @property store 實際處理意圖的 Store
  */
-public class FxStoreFacade internal constructor(
-    private val store: Store<FxState, FxIntent, FxOutput>,
-) {
+public class FxStoreFacade internal constructor(private val store: Store<FxState, FxIntent, FxOutput>) {
 
     /** 收集時先送出目前的狀態，之後狀態每次改變送出新值；關閉後不會結束 */
     public val state: Flow<FxState> = store.state
@@ -55,6 +53,4 @@ public class FxStoreFacade internal constructor(
  * @param store 匯率頁的 Store
  * @return 供 Swift 使用的外觀類別
  */
-public fun makeFxStoreFacade(
-    store: Store<FxState, FxIntent, FxOutput>,
-): FxStoreFacade = FxStoreFacade(store)
+public fun makeFxStoreFacade(store: Store<FxState, FxIntent, FxOutput>): FxStoreFacade = FxStoreFacade(store)

@@ -57,6 +57,7 @@ public class LookupRepository @LedgerAssemblyApi constructor(
         }
         return when (result) {
             is PersistenceResult.Success -> result.value
+
             is PersistenceResult.Failure -> LookupCatalogReadResult(
                 catalog = LookupCatalog(),
                 failures = LookupCatalogKind.entries.associateWith { result.failure },
@@ -159,8 +160,7 @@ public class LookupRepository @LedgerAssemblyApi constructor(
      * @param name 費用項目的名稱
      * @return 刪除後的主檔
      */
-    override suspend fun removeFeeItem(name: String): PersistenceResult<LookupCatalog> =
-        edit { it.removeFeeItem(name) }
+    override suspend fun removeFeeItem(name: String): PersistenceResult<LookupCatalog> = edit { it.removeFeeItem(name) }
 
     /**
      * 更新費用項目，改名時一起更新訂單來源與訂單的費用
@@ -197,6 +197,7 @@ public class LookupRepository @LedgerAssemblyApi constructor(
         return write { editor ->
             when (val outcome = editor.updateOrderSource(base, edited.copy(name = name), onCollision)) {
                 is OrderSourceWriteOutcome.Written -> LedgerCommit.written(outcome)
+
                 is OrderSourceWriteOutcome.Rejected,
                 is OrderSourceWriteOutcome.Conflict,
                 -> LedgerCommit.unchanged(outcome)
@@ -258,6 +259,7 @@ public class LookupRepository @LedgerAssemblyApi constructor(
         return write { editor ->
             when (val outcome = change(editor, normalized)) {
                 is FeeItemWriteOutcome.Written -> LedgerCommit.written(outcome)
+
                 is FeeItemWriteOutcome.Rejected,
                 is FeeItemWriteOutcome.Conflict,
                 -> LedgerCommit.unchanged(outcome)

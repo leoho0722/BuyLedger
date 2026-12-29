@@ -104,16 +104,19 @@ internal fun OrdersDialogs(
 ) {
     when (val dialog = ordersDialog(list, detail, closedDetailNotice)) {
         null -> Unit
+
         is OrdersDialog.ListDeletion -> DeletionDialog(
             customerName = dialog.customerName,
             onConfirm = { onListIntent(OrderListIntent.DeleteConfirmed) },
             onCancel = { onListIntent(OrderListIntent.DeleteDismissed) },
         )
+
         is OrdersDialog.DetailDeletion -> DeletionDialog(
             customerName = dialog.customerName,
             onConfirm = { onDetailIntent(OrderDetailIntent.DeletionConfirmed) },
             onCancel = { onDetailIntent(OrderDetailIntent.DeletionDismissed) },
         )
+
         OrdersDialog.AiSummaryDisabled -> BLNoticeDialog(
             title = stringResource(R.string.orders_general_label_ai_item_summary),
             message = stringResource(R.string.orders_general_message_enable_ai_item),
@@ -123,9 +126,12 @@ internal fun OrdersDialogs(
                 onListIntent(OrderListIntent.AiSettingsTapped)
             },
         )
+
         is OrdersDialog.DetailNotice ->
             FailureDialog(dialog.notice.messageId) { onDetailIntent(OrderDetailIntent.NoticeDismissed) }
+
         is OrdersDialog.ClosedDetailNotice -> FailureDialog(dialog.notice.messageId, onClosedDetailNoticeDismiss)
+
         is OrdersDialog.ListNotice ->
             FailureDialog(dialog.notice.messageId) { onListIntent(OrderListIntent.NoticeDismissed) }
     }
@@ -139,7 +145,11 @@ internal fun OrdersDialogs(
  * @param onCancel 使用者取消
  */
 @Composable
-private fun DeletionDialog(customerName: String, onConfirm: () -> Unit, onCancel: () -> Unit) {
+private fun DeletionDialog(
+    customerName: String,
+    onConfirm: () -> Unit,
+    onCancel: () -> Unit,
+) {
     BLConfirmDialog(
         title = stringResource(R.string.orders_detail_label_delete_order),
         message = stringResource(R.string.orders_detail_message_delete_undone_notice, customerName),
@@ -177,9 +187,13 @@ internal val OrderListNotice.messageId: Int
         OrderListNotice.MERGED_STATUS_REJECTED,
         OrderListNotice.STATUS_UPDATE_FAILED,
         -> R.string.orders_general_message_order_status_updated
+
         OrderListNotice.BATCH_STATUS_UPDATE_FAILED -> R.string.orders_general_message_batch_status_update
+
         OrderListNotice.DELETE_FAILED -> R.string.orders_general_message_order_deleted_try
+
         OrderListNotice.CHANGED_ELSEWHERE -> R.string.orders_general_message_order_changed_elsewhere
+
         OrderListNotice.NO_LONGER_EXISTS -> R.string.orders_general_message_order_no_longer_exists
     }
 
@@ -190,8 +204,11 @@ internal val OrderDetailNotice.messageId: Int
         OrderDetailNotice.MERGED_STATUS_REJECTED,
         OrderDetailNotice.STATUS_UPDATE_FAILED,
         -> R.string.orders_general_message_order_status_updated
+
         OrderDetailNotice.DELETE_FAILED -> R.string.orders_general_message_order_deleted_try
+
         OrderDetailNotice.CHANGED_ELSEWHERE -> R.string.orders_general_message_order_changed_elsewhere
+
         OrderDetailNotice.REMOVED_ELSEWHERE -> R.string.orders_general_message_order_no_longer_exists
     }
 

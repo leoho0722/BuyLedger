@@ -115,7 +115,13 @@ class ModuleLayersTest {
             ":network" to setOf(ModulePlatform.ANDROID),
         )
         val sharedModules = listOf(
-            ":core-model", ":domain", ":capabilities", ":data", ":presentation", ":debug-support", ":bridge",
+            ":core-model",
+            ":domain",
+            ":capabilities",
+            ":data",
+            ":presentation",
+            ":debug-support",
+            ":bridge",
         )
         val everyPlatform = setOf(ModulePlatform.IOS, ModulePlatform.ANDROID)
 

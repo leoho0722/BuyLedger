@@ -34,8 +34,8 @@ import io.github.leoho0722.leokit.components.LKSpinner
 import io.github.leoho0722.leokit.tokens.LKShapes
 import io.github.leoho0722.leokit.tokens.LKSize
 import io.github.leoho0722.leokit.tokens.LKSpacing
-import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.delay
+import kotlin.time.Duration.Companion.seconds
 
 /** 讀取超過這段時間才顯示轉圈，和 iOS 相同 */
 private val spinnerDelay = 1.seconds
@@ -71,7 +71,12 @@ fun BLCenteredContent(
  * @param modifier 套用在整個說明的 modifier
  */
 @Composable
-fun BLLoadFailure(title: String, message: String, onRetry: (() -> Unit)?, modifier: Modifier = Modifier) {
+fun BLLoadFailure(
+    title: String,
+    message: String,
+    onRetry: (() -> Unit)?,
+    modifier: Modifier = Modifier,
+) {
     LKEmptyState(
         title = title,
         modifier = modifier,

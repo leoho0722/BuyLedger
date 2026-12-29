@@ -46,7 +46,9 @@ public object PreferencesCodec {
         return Preferences(
             language = PreferredLanguage.entries.firstOrNull { it.storedValue == storedLanguage }
                 ?: Preferences.defaults.language,
-            defaultCurrencyCode = storage.string(DEFAULT_CURRENCY_KEY).orEmpty()
+            defaultCurrencyCode = storage
+                .string(DEFAULT_CURRENCY_KEY)
+                .orEmpty()
                 .ifEmpty { Preferences.defaults.defaultCurrencyCode },
             monthlyProfitGoalTwd = readMonthlyProfitGoal(storage),
             isAiSummaryEnabled = storage.boolean(AI_SUMMARY_ENABLED_KEY),

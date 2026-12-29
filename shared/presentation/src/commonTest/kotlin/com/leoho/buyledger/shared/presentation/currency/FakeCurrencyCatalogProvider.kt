@@ -2,8 +2,8 @@ package com.leoho.buyledger.shared.presentation.currency
 
 import com.leoho.buyledger.shared.capabilities.CurrencyCatalogProvider
 import com.leoho.buyledger.shared.capabilities.CurrencyRefreshResult
-import kotlin.test.assertTrue
 import kotlinx.coroutines.channels.Channel
+import kotlin.test.assertTrue
 
 /** 由測試送出快取內容的幣別清單，並記下更新的要求；還沒有內容時，讀取會一直等到測試送出為止 */
 internal class FakeCurrencyCatalogProvider : CurrencyCatalogProvider {

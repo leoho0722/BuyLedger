@@ -9,9 +9,9 @@ import com.leoho.buyledger.shared.capabilities.CalendarReminderScheduler
 import com.leoho.buyledger.shared.capabilities.SecureCredentialStorage
 import com.leoho.buyledger.shared.capabilities.SystemSettingsOpener
 import com.leoho.buyledger.shared.debugsupport.SeedProfile
+import org.junit.rules.ExternalResource
 import kotlin.time.Duration
 import kotlin.time.Instant
-import org.junit.rules.ExternalResource
 
 /**
  * 以種子資料與平台功能的替身開啟正式的 App，測試結束時關閉畫面並刪除檔案

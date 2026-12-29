@@ -41,24 +41,26 @@ internal class SeedOrders(private val values: SeedOrderValues) {
             itemCost = 2_800,
             chargedAmount = 4_200,
         ),
-        values.makeOrder(
-            id = "UITEST-MIN-002",
-            customer = values.makeCustomer("Mika 周", "MZ"),
-            status = OrderStatus.SHIPPING,
-            date = values.daysBefore(1),
-            item = values.makeItem(102, "春季針織外套 (M)", unitPrice = 3_600),
-            itemCost = 3_600,
-            chargedAmount = 5_400,
-        ).copy(categories = listOf("服飾"), paymentMethod = "LINE Pay"),
-        values.makeOrder(
-            id = "UITEST-MIN-003",
-            customer = values.makeCustomer("Ariel 陳", "AC"),
-            status = OrderStatus.DELIVERED,
-            date = values.daysBefore(7),
-            item = values.makeItem(103, "氣墊粉餅 #21", unitPrice = 1_500, quantity = 2),
-            itemCost = 3_000,
-            chargedAmount = 4_800,
-        ).copy(orderSource = "Instagram"),
+        values
+            .makeOrder(
+                id = "UITEST-MIN-002",
+                customer = values.makeCustomer("Mika 周", "MZ"),
+                status = OrderStatus.SHIPPING,
+                date = values.daysBefore(1),
+                item = values.makeItem(102, "春季針織外套 (M)", unitPrice = 3_600),
+                itemCost = 3_600,
+                chargedAmount = 5_400,
+            ).copy(categories = listOf("服飾"), paymentMethod = "LINE Pay"),
+        values
+            .makeOrder(
+                id = "UITEST-MIN-003",
+                customer = values.makeCustomer("Ariel 陳", "AC"),
+                status = OrderStatus.DELIVERED,
+                date = values.daysBefore(7),
+                item = values.makeItem(103, "氣墊粉餅 #21", unitPrice = 1_500, quantity = 2),
+                itemCost = 3_000,
+                chargedAmount = 4_800,
+            ).copy(orderSource = "Instagram"),
     )
 
     /**
@@ -67,20 +69,21 @@ internal class SeedOrders(private val values: SeedOrderValues) {
      * @return 1 筆訂單
      */
     fun paymentMethodCorrectionOrders(): List<LedgerOrder> = listOf(
-        values.makeOrder(
-            id = "UITEST-PMC-001",
-            customer = values.makeCustomer("回溯驗收", "PM"),
-            status = OrderStatus.DELIVERED,
-            date = values.daysBefore(1),
-            item = values.makeItem(601, "貨到付款驗收商品", unitPrice = 1_000),
-            itemCost = 1_000,
-            chargedAmount = 2_000,
-        ).copy(
-            paymentMethod = "無卡",
-            cardlessDeductionAmount = 100.toBigDecimal(),
-            cardlessSupplementAmount = 30.toBigDecimal(),
-            foreignDomesticShipping = 120.toBigDecimal(),
-        ),
+        values
+            .makeOrder(
+                id = "UITEST-PMC-001",
+                customer = values.makeCustomer("回溯驗收", "PM"),
+                status = OrderStatus.DELIVERED,
+                date = values.daysBefore(1),
+                item = values.makeItem(601, "貨到付款驗收商品", unitPrice = 1_000),
+                itemCost = 1_000,
+                chargedAmount = 2_000,
+            ).copy(
+                paymentMethod = "無卡",
+                cardlessDeductionAmount = 100.toBigDecimal(),
+                cardlessSupplementAmount = 30.toBigDecimal(),
+                foreignDomesticShipping = 120.toBigDecimal(),
+            ),
     )
 
     /**
@@ -100,24 +103,26 @@ internal class SeedOrders(private val values: SeedOrderValues) {
                 itemCost = 502,
                 chargedAmount = 1_200,
             ),
-            values.makeOrder(
-                id = "UITEST-MRG-002",
-                customer = customer,
-                status = OrderStatus.PURCHASED,
-                date = values.daysBefore(2),
-                item = values.makeItem(202, "標準 Logo Tee 黑", unitPrice = 89_000, quantity = 2),
-                itemCost = 4_058,
-                chargedAmount = 5_680,
-            ).copy(categories = listOf("服飾")),
-            values.makeOrder(
-                id = "UITEST-MRG-003",
-                customer = customer,
-                status = OrderStatus.SHIPPING,
-                date = values.daysBefore(4),
-                item = values.makeItem(203, "寬版牛仔褲 (S)", unitPrice = 79_000),
-                itemCost = 1_801,
-                chargedAmount = 3_100,
-            ).copy(categories = listOf("服飾")),
+            values
+                .makeOrder(
+                    id = "UITEST-MRG-002",
+                    customer = customer,
+                    status = OrderStatus.PURCHASED,
+                    date = values.daysBefore(2),
+                    item = values.makeItem(202, "標準 Logo Tee 黑", unitPrice = 89_000, quantity = 2),
+                    itemCost = 4_058,
+                    chargedAmount = 5_680,
+                ).copy(categories = listOf("服飾")),
+            values
+                .makeOrder(
+                    id = "UITEST-MRG-003",
+                    customer = customer,
+                    status = OrderStatus.SHIPPING,
+                    date = values.daysBefore(4),
+                    item = values.makeItem(203, "寬版牛仔褲 (S)", unitPrice = 79_000),
+                    itemCost = 1_801,
+                    chargedAmount = 3_100,
+                ).copy(categories = listOf("服飾")),
         ).map { it.copy(currency = CurrencyCode("KRW")) }
     }
 
@@ -143,15 +148,16 @@ internal class SeedOrders(private val values: SeedOrderValues) {
      * @return 主檔、1 筆訂單與它的 5 張照片
      */
     fun photographedOrder(): LedgerSeed {
-        val order = values.makeOrder(
-            id = "UITEST-PHT-001",
-            customer = values.makeCustomer("Joyce 黃", "JH", CustomerTier.VIP),
-            status = OrderStatus.ARRIVED,
-            date = values.daysBefore(1),
-            item = values.makeItem(301, "手拿包 米色", unitPrice = 13_700),
-            itemCost = 13_700,
-            chargedAmount = 18_500,
-        ).copy(categories = listOf("精品"))
+        val order = values
+            .makeOrder(
+                id = "UITEST-PHT-001",
+                customer = values.makeCustomer("Joyce 黃", "JH", CustomerTier.VIP),
+                status = OrderStatus.ARRIVED,
+                date = values.daysBefore(1),
+                item = values.makeItem(301, "手拿包 米色", unitPrice = 13_700),
+                itemCost = 13_700,
+                chargedAmount = 18_500,
+            ).copy(categories = listOf("精品"))
         return LedgerSeed(
             lookups = SeedLookups.basic(),
             orders = listOf(order),

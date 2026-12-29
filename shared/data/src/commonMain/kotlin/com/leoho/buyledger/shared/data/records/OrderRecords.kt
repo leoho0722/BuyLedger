@@ -88,7 +88,9 @@ internal class OrderRecords(database: LedgerDatabase) {
      *
      * @return 照片的雜湊與大小，以訂單編號分組，各組依原本的順序；沒有照片的訂單不在裡面
      */
-    fun fetchAllPhotos(): Map<String, List<PhotoRef>> = queries.selectPhotos().executeAsList()
+    fun fetchAllPhotos(): Map<String, List<PhotoRef>> = queries
+        .selectPhotos()
+        .executeAsList()
         .groupBy({ it.orderId }, { PhotoRef(it.sha256, it.byteCount) })
 
     /**
@@ -216,7 +218,11 @@ internal class OrderRecords(database: LedgerDatabase) {
      */
     private fun ids(name: String, references: Query<NameReference>): List<String> {
         val key = nameKey(name)
-        return references.executeAsList().filter { nameKey(it.name) == key }.map { it.orderId }.distinct()
+        return references
+            .executeAsList()
+            .filter { nameKey(it.name) == key }
+            .map { it.orderId }
+            .distinct()
     }
 
     /**

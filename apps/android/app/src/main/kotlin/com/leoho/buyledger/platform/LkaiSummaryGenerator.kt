@@ -27,10 +27,8 @@ private const val MAX_OUTPUT_TOKENS = 16_000
  * @property engine 送出請求的 engine，由呼叫端擁有，這裡不關閉
  * @property logWarning 記錄失敗的種類，不含憑證、指令與模型的回覆
  */
-internal class LkaiSummaryGenerator(
-    private val engine: HttpClientEngine,
-    private val logWarning: (String) -> Unit,
-) : AiSummaryGenerator {
+internal class LkaiSummaryGenerator(private val engine: HttpClientEngine, private val logWarning: (String) -> Unit) :
+    AiSummaryGenerator {
 
     /**
      * 產生摘要，文字片段經 [emitter] 送出；被取消時請求一起中止
@@ -101,6 +99,7 @@ internal class LkaiSummaryGenerator(
     private fun handle(event: LKAIChatStreamEvent, emitter: AiSummaryEmitter) {
         when (event) {
             is LKAIChatStreamEvent.TextDelta -> if (event.text.isNotEmpty()) emitter.emit(event.text)
+
             is LKAIChatStreamEvent.Finished -> {
                 val reason = event.completion.finishReason
                 if (reason != LKAIFinishReason.COMPLETED) logWarning("AI 摘要未完整結束：$reason")

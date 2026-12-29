@@ -24,7 +24,13 @@ public data class ProbeRecord(
 )
 
 /** 對應到 Swift 的列舉 */
-public enum class ProbeKind { /** 第一個項目 */ FIRST, /** 第二個項目 */ SECOND }
+public enum class ProbeKind {
+    /** 第一個項目 */
+    FIRST,
+
+    /** 第二個項目 */
+    SECOND,
+}
 
 /** 對應到 Swift 的 sealed 型別 */
 public sealed interface ProbeOutcome {
@@ -108,7 +114,12 @@ public data class ProbeOrder(
  * @property quantity 數量
  * @property unitPrice 商品單價的十進位文字
  */
-public data class ProbeOrderItem(val id: String, val name: String, val quantity: Int, val unitPrice: String)
+public data class ProbeOrderItem(
+    val id: String,
+    val name: String,
+    val quantity: Int,
+    val unitPrice: String,
+)
 
 /**
  * 從檔案路徑讀到的內容

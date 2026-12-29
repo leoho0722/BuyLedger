@@ -7,13 +7,13 @@ import com.leoho.buyledger.shared.coremodel.PaymentMethodInfo
 import com.leoho.buyledger.shared.data.records.LookupRecords
 import com.leoho.buyledger.shared.data.records.OrderRecords
 import com.leoho.buyledger.shared.parity.NaturalAsciiCollator
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.test.runTest
 import kotlin.test.AfterTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.time.Clock
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.runBlocking
-import kotlinx.coroutines.test.runTest
 
 /** [LookupLedger] 的測試，使用暫存目錄裡的真實資料庫檔案，名稱排序使用 `NaturalAsciiCollator` */
 class LookupLedgerTest {
@@ -51,14 +51,15 @@ class LookupLedgerTest {
             ),
         )
         val feeItems = listOf(rawFeeItem("Fee 1"), rawFeeItem("Fee 2", "10", "fixedAmount"))
-        handle.write { database ->
-            val records = LookupRecords(database)
-            listOf("Item 10", "Item 2").forEach(records::insertCategory)
-            records.insert(PaymentMethodInfo("card", PaymentMethodFlags(isCardless = true, isBankTransfer = false)))
-            records.insertReconciliationStatus("done")
-            feeItems.forEach { records.insert(it.toFeeItemInfo().valueOrFail()) }
-            records.insert(source.toOrderSourceInfo().valueOrFail())
-        }.valueOrFail()
+        handle
+            .write { database ->
+                val records = LookupRecords(database)
+                listOf("Item 10", "Item 2").forEach(records::insertCategory)
+                records.insert(PaymentMethodInfo("card", PaymentMethodFlags(isCardless = true, isBankTransfer = false)))
+                records.insertReconciliationStatus("done")
+                feeItems.forEach { records.insert(it.toFeeItemInfo().valueOrFail()) }
+                records.insert(source.toOrderSourceInfo().valueOrFail())
+            }.valueOrFail()
 
         // When
         val result = lookups.fetchCatalog()
@@ -79,12 +80,13 @@ class LookupLedgerTest {
     fun countOrders_部分訂單使用這個付款方式_只計入這些訂單() = runTest {
         // Given
         handle.create(temporary.location)
-        handle.write { database ->
-            val orders = OrderRecords(database)
-            listOf("A2" to "card", "A1" to "card", "A3" to "other").forEach { (id, paymentMethod) ->
-                orders.insert(makeOrder(id).copy(paymentMethod = paymentMethod))
-            }
-        }.valueOrFail()
+        handle
+            .write { database ->
+                val orders = OrderRecords(database)
+                listOf("A2" to "card", "A1" to "card", "A3" to "other").forEach { (id, paymentMethod) ->
+                    orders.insert(makeOrder(id).copy(paymentMethod = paymentMethod))
+                }
+            }.valueOrFail()
 
         // When
         val count = lookups.countOrders("card")
@@ -140,7 +142,11 @@ class LookupLedgerTest {
      * @param calculation 計算方式的保存值，`rate` 或 `fixedAmount`
      * @return 比例基準是收款金額、尾數無條件進位，而且新訂單會自動帶入的 [RawFeeItem]
      */
-    private fun rawFeeItem(name: String, defaultValue: String = "0.05", calculation: String = "rate") = RawFeeItem(
+    private fun rawFeeItem(
+        name: String,
+        defaultValue: String = "0.05",
+        calculation: String = "rate",
+    ) = RawFeeItem(
         name = name,
         calculation = calculation,
         rateBase = "chargedAmount",

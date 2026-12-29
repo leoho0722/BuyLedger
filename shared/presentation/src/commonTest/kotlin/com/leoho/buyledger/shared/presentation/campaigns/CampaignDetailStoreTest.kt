@@ -33,10 +33,6 @@ import com.leoho.buyledger.shared.presentation.statistics.makeLedgerOrder
 import com.leoho.buyledger.shared.presentation.statistics.publishLedger
 import com.leoho.buyledger.shared.presentation.statistics.taipeiTime
 import com.leoho.buyledger.shared.presentation.testStore
-import kotlin.test.Test
-import kotlin.test.assertEquals
-import kotlin.test.assertNull
-import kotlin.test.assertTrue
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.first
@@ -44,6 +40,10 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.TestResult
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runTest
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertNull
+import kotlin.test.assertTrue
 
 /** 開團詳情的 `StoreTester` */
 private typealias DetailTester = StoreTester<CampaignDetailState, CampaignDetailIntent, CampaignDetailOutput>
@@ -752,9 +752,7 @@ class CampaignDetailStoreTest {
      * @param campaigns 讀到的開團，第一個是詳情顯示的開團
      * @return 算好的內容
      */
-    private fun DetailTester.loadDetail(
-        campaigns: List<Campaign> = listOf(campaign),
-    ): CampaignDetailContent.Loaded {
+    private fun DetailTester.loadDetail(campaigns: List<Campaign> = listOf(campaign)): CampaignDetailContent.Loaded {
         edits.campaigns = campaigns
         val ledger = CampaignLedger(campaigns, orders)
         val content = calculateCampaignDetail(campaigns.first { it.id == campaign.id }, ledger, null, false, collator)

@@ -67,12 +67,11 @@ private val minCellWidth = LKSpacing.spacing64 + LKSpacing.spacing32
  * @return 至少是 1
  */
 @Composable
-internal fun categoryColumnCount(availableWidth: Dp): Int =
-    if (usesStackedLayout()) {
-        1
-    } else {
-        fittingColumnCount(availableWidth, minCellWidth.scaledWithFont(), LKSpacing.spacing8)
-    }
+internal fun categoryColumnCount(availableWidth: Dp): Int = if (usesStackedLayout()) {
+    1
+} else {
+    fittingColumnCount(availableWidth, minCellWidth.scaledWithFont(), LKSpacing.spacing8)
+}
 
 /**
  * 計算一列放得下幾格
@@ -82,8 +81,11 @@ internal fun categoryColumnCount(availableWidth: Dp): Int =
  * @param spacing 相鄰兩格的距離
  * @return 放得下的格數；一格都放不下時仍是 1
  */
-internal fun fittingColumnCount(availableWidth: Dp, cellWidth: Dp, spacing: Dp): Int =
-    ((availableWidth + spacing) / (cellWidth + spacing)).toInt().coerceAtLeast(1)
+internal fun fittingColumnCount(
+    availableWidth: Dp,
+    cellWidth: Dp,
+    spacing: Dp,
+): Int = ((availableWidth + spacing) / (cellWidth + spacing)).toInt().coerceAtLeast(1)
 
 /**
  * 篩選面板裡的類別：搜尋、「全部」，以及開團中與已收單的類別格
@@ -193,7 +195,11 @@ private fun AllCategoriesRow(isSelected: Boolean, onClick: () -> Unit) {
  * @param modifier 套用在整列的 modifier
  */
 @Composable
-private fun CategoryGroupHeader(group: OrderListCategoryGroup, onToggle: () -> Unit, modifier: Modifier) {
+private fun CategoryGroupHeader(
+    group: OrderListCategoryGroup,
+    onToggle: () -> Unit,
+    modifier: Modifier,
+) {
     val name = stringResource(
         when (group.kind) {
             OrderListCategoryGroupKind.ONGOING -> R.string.common_general_label_active
@@ -226,7 +232,11 @@ private fun CategoryGroupHeader(group: OrderListCategoryGroup, onToggle: () -> U
  * @param titleModifier 套用在名稱的 modifier
  */
 @Composable
-private fun CategoryGroupTexts(title: String, selectedCount: Int, titleModifier: Modifier = Modifier) {
+private fun CategoryGroupTexts(
+    title: String,
+    selectedCount: Int,
+    titleModifier: Modifier = Modifier,
+) {
     Text(title, titleModifier, color = LKTheme.colors.textPrimary, style = LKTheme.typography.label)
     if (selectedCount > 0) {
         LKBadge(
@@ -278,7 +288,12 @@ private fun CategoryRow(
  * @param modifier 決定大小的 modifier
  */
 @Composable
-private fun CategoryCell(category: String, isSelected: Boolean, onToggle: () -> Unit, modifier: Modifier) {
+private fun CategoryCell(
+    category: String,
+    isSelected: Boolean,
+    onToggle: () -> Unit,
+    modifier: Modifier,
+) {
     val colors = LKTheme.colors
     Row(
         modifier = modifier

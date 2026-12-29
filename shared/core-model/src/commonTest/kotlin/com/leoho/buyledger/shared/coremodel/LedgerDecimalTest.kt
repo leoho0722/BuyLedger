@@ -125,7 +125,8 @@ class LedgerDecimalTest {
     @Test
     fun roundedUpToTens_各種金額_進位到十元() {
         // Given
-        val expected = mapOf("0" to "0", "0.01" to "10", "10" to "10", "10.0001" to "20", "1428.57" to "1430", "-15" to "-10")
+        val expected =
+            mapOf("0" to "0", "0.01" to "10", "10" to "10", "10.0001" to "20", "1428.57" to "1430", "-15" to "-10")
 
         // When
         val actual = expected.mapValues { (amount, _) ->

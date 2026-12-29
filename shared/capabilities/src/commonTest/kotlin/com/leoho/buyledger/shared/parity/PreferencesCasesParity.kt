@@ -8,10 +8,10 @@ import com.leoho.buyledger.shared.capabilities.PreferencesCodec
 import com.leoho.buyledger.shared.capabilities.PreferredLanguage
 import com.leoho.buyledger.shared.capabilities.TelemetryConsent
 import com.leoho.buyledger.shared.coremodel.CanonicalDecimal
-import kotlin.test.assertTrue
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
+import kotlin.test.assertTrue
 
 /**
  * 以 [PreferencesCodec] 重算偏好設定的案例表，對照檔由 Swift 的設定服務錄製
@@ -162,10 +162,12 @@ internal object PreferencesCasesParity {
     private enum class Operation {
 
         /** 讀出偏好 */
-        @SerialName("read") READ,
+        @SerialName("read")
+        READ,
 
         /** 寫入偏好後再讀回 */
-        @SerialName("write") WRITE,
+        @SerialName("write")
+        WRITE,
     }
 
     /**
@@ -214,7 +216,11 @@ internal object PreferencesCasesParity {
      * @property preferences 要寫入的偏好，讀取案例是 `null`
      */
     @Serializable
-    private class Input(val operation: Operation, val stored: StoredValues, val preferences: Snapshot?)
+    private class Input(
+        val operation: Operation,
+        val stored: StoredValues,
+        val preferences: Snapshot?,
+    )
 
     /**
      * 案例的結果

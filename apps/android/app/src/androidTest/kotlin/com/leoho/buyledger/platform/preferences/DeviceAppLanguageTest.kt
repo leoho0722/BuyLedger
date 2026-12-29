@@ -5,10 +5,10 @@ import android.content.res.Configuration
 import android.os.LocaleList
 import androidx.test.platform.app.InstrumentationRegistry
 import com.leoho.buyledger.shared.capabilities.PreferredLanguage
-import kotlin.test.Test
-import kotlin.test.assertEquals
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlin.test.Test
+import kotlin.test.assertEquals
 
 /** 測試還沒選過 App 語言時，怎麼由裝置的語言得知目前的語言 */
 class DeviceAppLanguageTest {

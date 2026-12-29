@@ -284,13 +284,17 @@ internal fun PaymentMethodEditResult.toRepositoryResult(): RepositoryResult = wh
  */
 internal fun FeeItemWriteOutcome.toRepositoryResult(): RepositoryResult = when (this) {
     is FeeItemWriteOutcome.Conflict -> error("要更新的費用項目不存在或和基底不同：$current")
+
     is FeeItemWriteOutcome.Written -> catalogAndOrders(catalog, affectedOrders)
+
     is FeeItemWriteOutcome.Rejected -> when (val rejection = rejection) {
         FeeItemRejection.NameAlreadyUsed -> rejected(RepositoryResult.Reason.NAME_ALREADY_USED)
+
         is FeeItemRejection.CalculationLocked -> RepositoryResult.Rejected(
             RepositoryResult.Reason.CALCULATION_LOCKED,
             rejection.referencingOrderSources,
         )
+
         is FeeItemRejection.InvalidValue -> rejected(
             when (rejection.violation) {
                 FeeItemViolation.EMPTY_NAME -> RepositoryResult.Reason.EMPTY_NAME
@@ -309,7 +313,9 @@ internal fun FeeItemWriteOutcome.toRepositoryResult(): RepositoryResult = when (
  */
 internal fun OrderSourceWriteOutcome.toRepositoryResult(): RepositoryResult = when (this) {
     is OrderSourceWriteOutcome.Conflict -> error("要更新的訂單來源不存在或和基底不同：$current")
+
     is OrderSourceWriteOutcome.Written -> catalog.toRepositoryResult()
+
     is OrderSourceWriteOutcome.Rejected -> when (val rejection = rejection) {
         OrderSourceRejection.EmptyName -> rejected(RepositoryResult.Reason.EMPTY_NAME)
         OrderSourceRejection.NameAlreadyUsed -> rejected(RepositoryResult.Reason.NAME_ALREADY_USED)
@@ -325,14 +331,19 @@ internal fun OrderSourceWriteOutcome.toRepositoryResult(): RepositoryResult = wh
 private fun OrderSourceConfigurationViolation.toRepositoryResult(): RepositoryResult = when (this) {
     is OrderSourceConfigurationViolation.FeeItemOnSourceAndPaymentMethod ->
         rejected(RepositoryResult.Reason.FEE_ITEM_ON_SOURCE_AND_PAYMENT_METHOD, feeItemName)
+
     is OrderSourceConfigurationViolation.DuplicateFeeItem ->
         rejected(RepositoryResult.Reason.DUPLICATE_FEE_ITEM, feeItemName)
+
     is OrderSourceConfigurationViolation.DuplicateAcceptedPaymentMethod ->
         rejected(RepositoryResult.Reason.DUPLICATE_ACCEPTED_PAYMENT_METHOD, paymentMethodName)
+
     is OrderSourceConfigurationViolation.UnknownFeeItem ->
         rejected(RepositoryResult.Reason.UNKNOWN_FEE_ITEM, feeItemName)
+
     is OrderSourceConfigurationViolation.UnknownPaymentMethod ->
         rejected(RepositoryResult.Reason.UNKNOWN_PAYMENT_METHOD, paymentMethodName)
+
     is OrderSourceConfigurationViolation.InvalidValue ->
         rejected(RepositoryResult.Reason.INVALID_VALUE, feeItemName)
 }

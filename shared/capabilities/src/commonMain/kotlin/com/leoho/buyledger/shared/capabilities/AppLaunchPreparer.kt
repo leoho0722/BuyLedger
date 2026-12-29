@@ -1,13 +1,13 @@
 package com.leoho.buyledger.shared.capabilities
 
 import com.leoho.buyledger.shared.coremodel.callPlatform
-import kotlin.coroutines.cancellation.CancellationException
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.channels.SendChannel
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.buffer
 import kotlinx.coroutines.flow.cancellable
 import kotlinx.coroutines.flow.channelFlow
+import kotlin.coroutines.cancellation.CancellationException
 
 /** 接收平台送出的啟動準備結果 */
 public interface LaunchReadinessEmitter {
@@ -61,11 +61,10 @@ public interface AppLaunchPreparer {
  *
  * @return 開始收集時才呼叫 [AppLaunchPreparer.observe] 的串流
  */
-public fun AppLaunchPreparer.launchReadiness(): Flow<LaunchReadiness> =
-    channelFlow<LaunchReadiness> {
-        val emitter = ChannelLaunchReadinessEmitter(channel)
-        callPlatform(onFailure = {}) { observe(emitter) }
-    }.buffer(Channel.UNLIMITED).cancellable()
+public fun AppLaunchPreparer.launchReadiness(): Flow<LaunchReadiness> = channelFlow<LaunchReadiness> {
+    val emitter = ChannelLaunchReadinessEmitter(channel)
+    callPlatform(onFailure = {}) { observe(emitter) }
+}.buffer(Channel.UNLIMITED).cancellable()
 
 /**
  * 執行使用者選的處置，平台丟出的錯誤轉成失敗
@@ -86,9 +85,8 @@ public suspend fun AppLaunchPreparer.resolveOrFailure(resolutionCode: String, ex
  *
  * @property channel 結果寫入的通道
  */
-private class ChannelLaunchReadinessEmitter(
-    private val channel: SendChannel<LaunchReadiness>,
-) : LaunchReadinessEmitter {
+private class ChannelLaunchReadinessEmitter(private val channel: SendChannel<LaunchReadiness>) :
+    LaunchReadinessEmitter {
 
     /**
      * 把結果寫入通道；串流已經結束時丟棄

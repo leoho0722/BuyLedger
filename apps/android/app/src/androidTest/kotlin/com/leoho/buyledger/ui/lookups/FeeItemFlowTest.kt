@@ -25,11 +25,11 @@ import com.leoho.buyledger.testing.SeedFixtures
 import com.leoho.buyledger.testing.SeededAppRule
 import com.leoho.buyledger.testing.openFeeItems
 import com.leoho.buyledger.ui.format.formatPercent
+import org.junit.Rule
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
-import org.junit.Rule
 
 /** 測試費用項目的新增、編輯、同名合併與刪除；帳本有 4 個費用項目 */
 class FeeItemFlowTest {

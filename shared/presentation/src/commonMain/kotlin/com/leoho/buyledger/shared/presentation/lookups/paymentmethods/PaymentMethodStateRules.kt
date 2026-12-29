@@ -24,6 +24,7 @@ internal fun PaymentMethodManagementState.ignores(intent: PaymentMethodManagemen
         PaymentMethodManagementIntent.CancelTapped,
         PaymentMethodManagementIntent.DiscardConfirmed,
         -> true
+
         else -> false
     }
 

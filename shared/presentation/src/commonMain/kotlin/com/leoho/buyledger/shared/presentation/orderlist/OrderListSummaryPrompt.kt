@@ -47,7 +47,8 @@ internal fun summaryPrompt(
  * @return 每行一項的明細；超過上限時結尾註明沒有列出的筆數
  */
 private fun itemsDigest(orders: List<LedgerOrder>): String {
-    val lines = orders.asSequence()
+    val lines = orders
+        .asSequence()
         .flatMap { order ->
             val categoryNames = order.categories.map { it.trimmedWhitespace() }.filter { it.isNotEmpty() }
             val categoryTag = if (categoryNames.isEmpty()) "未分類" else categoryNames.joinToString("、")
@@ -56,8 +57,7 @@ private fun itemsDigest(orders: List<LedgerOrder>): String {
                 val name = item.name.trimmedWhitespace().ifEmpty { "未命名商品" }
                 "- [$categoryTag] $name x${item.quantity} @ ${item.unitPrice.toCanonicalText()} $currency"
             }
-        }
-        .take(MAX_PROMPT_ITEMS)
+        }.take(MAX_PROMPT_ITEMS)
         .toList()
     if (lines.isEmpty()) return "(目前列表沒有任何商品明細)"
 

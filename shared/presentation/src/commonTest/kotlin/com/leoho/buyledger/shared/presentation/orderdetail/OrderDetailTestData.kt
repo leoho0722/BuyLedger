@@ -23,7 +23,8 @@ private val textRuns = Regex("[0-9]+|[^0-9]+")
 internal val numericCollator = NameCollator { lhs, rhs ->
     val left = textRuns.findAll(lhs).map { it.value }.toList()
     val right = textRuns.findAll(rhs).map { it.value }.toList()
-    left.zip(right)
+    left
+        .zip(right)
         .map { (leftRun, rightRun) ->
             val leftNumber = leftRun.toLongOrNull()
             val rightNumber = rightRun.toLongOrNull()
@@ -32,8 +33,7 @@ internal val numericCollator = NameCollator { lhs, rhs ->
             } else {
                 leftRun.compareTo(rightRun)
             }
-        }
-        .firstOrNull { it != 0 } ?: left.size.compareTo(right.size)
+        }.firstOrNull { it != 0 } ?: left.size.compareTo(right.size)
 }
 
 /**

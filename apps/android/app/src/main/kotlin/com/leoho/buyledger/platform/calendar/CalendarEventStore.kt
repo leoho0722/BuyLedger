@@ -107,7 +107,8 @@ internal class ContentResolverCalendarEventStore(
      * @return 事件的識別碼；沒有新增成功時為 `null`
      */
     override fun insertEvent(calendarId: Long, fields: CalendarEventFields): Long? = resultOrNull("新增事件與提示") {
-        val event = ContentProviderOperation.newInsert(CalendarContract.Events.CONTENT_URI)
+        val event = ContentProviderOperation
+            .newInsert(CalendarContract.Events.CONTENT_URI)
             .withValue(CalendarContract.Events.CALENDAR_ID, calendarId)
             .withValue(CalendarContract.Events.TITLE, fields.title)
             .withValue(CalendarContract.Events.ALL_DAY, 1)
@@ -117,7 +118,8 @@ internal class ContentResolverCalendarEventStore(
             .withValue(CalendarContract.Events.CUSTOM_APP_PACKAGE, packageName)
             .withValue(CalendarContract.Events.CUSTOM_APP_URI, fields.campaignId)
             .build()
-        val reminder = ContentProviderOperation.newInsert(CalendarContract.Reminders.CONTENT_URI)
+        val reminder = ContentProviderOperation
+            .newInsert(CalendarContract.Reminders.CONTENT_URI)
             // 同一批裡第一個操作新增的事件
             .withValueBackReference(CalendarContract.Reminders.EVENT_ID, 0)
             .withValue(CalendarContract.Reminders.MINUTES, fields.reminderMinutes)

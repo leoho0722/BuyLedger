@@ -24,11 +24,11 @@ import com.leoho.buyledger.ui.navigation.AppTab
 import com.leoho.buyledger.ui.orders.changeOrderElsewhere
 import com.leoho.buyledger.ui.orders.readOrder
 import com.leoho.buyledger.ui.orders.topScreen
+import org.junit.Rule
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
-import org.junit.Rule
 
 /** 測試開團詳情的狀態、結團、刪除與客戶分貨 */
 class CampaignDetailFlowTest {
@@ -301,7 +301,10 @@ class CampaignDetailFlowTest {
         val screen = app.launch(SeedProfile.CAMPAIGNS_WITH_ORDERS)
         screen.setAppLanguage("en")
         screen.openKoreaCampaign()
-        val itemIds = screen.readOrder(app.process, UNPAID_ORDER_ID).form.items.map { it.id }
+        val itemIds = screen
+            .readOrder(app.process, UNPAID_ORDER_ID)
+            .form.items
+            .map { it.id }
         screen.changeOrderElsewhere(app.process, UNPAID_ORDER_ID, OrderEditIntent.ItemsDeleted(itemIds))
         screen.scrollAndClick(SeedFixtures.Campaigns.KOREA_UNPAID_CUSTOMER)
         screen.waitForText("Unnamed Item")

@@ -19,13 +19,13 @@ import com.leoho.buyledger.ui.format.DateStyle
 import com.leoho.buyledger.ui.format.formatDate
 import com.leoho.buyledger.ui.format.formatTwd
 import com.leoho.buyledger.ui.navigation.AppTab
+import org.junit.Rule
 import kotlin.test.AfterTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 import kotlin.time.Duration.Companion.days
-import org.junit.Rule
 
 /** 測試開團清單的內容、篩選、刪除與讀取失敗 */
 class CampaignListFlowTest {

@@ -351,6 +351,8 @@ adb install app/build/outputs/apk/release/app-release.apk            # 裝到模
 
 `.github/workflows/ci.yml` 的 `android` job 在 Linux 執行建置版本的檢查、JVM 單元測試、Lint、截圖比對，以及 Debug 與未簽章的 Release 建置，檢查 AAB 沒有 AI 供應商的金鑰，也沒有依語言分割，並編譯 instrumented 測試與 `:optimized-test`。改到 `apps/android/`、`shared/` 或 `.github/` 的 Markdown 以外的檔案 (後端的部署流程 `backend-deploy.yml` 不算)，或 iOS 的字串目錄 `apps/ios/BuyLedger/Resources/Localizable.xcstrings` (單元測試比對兩個平台的文字) 時才執行 (由 `changes` job 判斷)，手動觸發時一律執行；不使用 repository secret。執行 instrumented 測試需要模擬器，只在本機跑。
 
+Kotlin 的排版由 `kotlin-format` job 檢查，不在 `android` job 裡；本機在 `shared/` 執行 `./gradlew ktlintCheck` 檢查、`./gradlew ktlintFormat` 修正，範圍包含這個目錄。
+
 ## 排錯
 
 | 現象 | 處理 |

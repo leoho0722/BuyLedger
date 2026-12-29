@@ -103,10 +103,7 @@ fun combineFaults(vararg faults: LedgerWriteFault): LedgerWriteFault = object : 
  * @property query 讀取的失敗；照常讀取時為 `null`
  * @property write 寫入的失敗，各寫入目標見 [LedgerWriteTarget]；照常寫入時為 `null`
  */
-class LedgerFaults(
-    private val query: LedgerQueryFault? = null,
-    private val write: LedgerWriteFault? = null,
-) {
+class LedgerFaults(private val query: LedgerQueryFault? = null, private val write: LedgerWriteFault? = null) {
 
     /**
      * 讓畫面的 Store 讀寫帳本時發生這些失敗

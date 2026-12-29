@@ -5,11 +5,11 @@ import com.leoho.buyledger.shared.data.LedgerStorageLocation
 import com.leoho.buyledger.shared.data.PersistenceFailure
 import com.leoho.buyledger.shared.data.PersistenceFailureException
 import com.leoho.buyledger.shared.data.schema.LedgerDatabase
+import kotlinx.io.files.Path
+import kotlinx.io.files.SystemFileSystem
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.days
 import kotlin.time.Instant
-import kotlinx.io.files.Path
-import kotlinx.io.files.SystemFileSystem
 
 /**
  * 一個照片目錄的檔案，以內容的雜湊命名，相同的照片只存一份
@@ -22,10 +22,7 @@ import kotlinx.io.files.SystemFileSystem
  * @param location 照片目錄與暫存目錄的位置
  * @property database 照片的列所在的資料庫
  */
-internal class PhotoFiles(
-    location: LedgerStorageLocation,
-    private val database: LedgerDatabase,
-) {
+internal class PhotoFiles(location: LedgerStorageLocation, private val database: LedgerDatabase) {
 
     /** 這個照片目錄的讀取，可以在獨占操作之外使用 */
     val directory = PhotoDirectory(location.photosDirectory)
@@ -129,16 +126,18 @@ internal class PhotoFiles(
         writeRows: (Map<String, List<PhotoRef>>) -> T,
     ): T {
         // 動到任何檔案之前，先確認全部暫存檔的路徑
-        val stagingPaths = photosByOrder.values.flatten()
+        val stagingPaths = photosByOrder.values
+            .flatten()
             .filterIsInstance<PhotoInput.Staged>()
             .associateWith(::stagingPath)
         val unusedStagingPaths = unusedPhotos.filterIsInstance<PhotoInput.Staged>().map(::stagingPath)
         val previousHashes = photosByOrder.keys
             .flatMap { orderId -> queries.selectPhotosOf(orderId).executeAsList() }
             .map { it.sha256 }
-        val storedPhotos = photosByOrder.flatMap { (orderId, inputs) ->
-            inputs.filterIsInstance<PhotoInput.Stored>().map { storedPhoto(orderId, it.sha256) }
-        }.associateBy { it.sha256 }
+        val storedPhotos = photosByOrder
+            .flatMap { (orderId, inputs) ->
+                inputs.filterIsInstance<PhotoInput.Stored>().map { storedPhoto(orderId, it.sha256) }
+            }.associateBy { it.sha256 }
 
         val placements = mutableListOf<Placement>()
         val result: T = try {
@@ -186,8 +185,13 @@ internal class PhotoFiles(
      * @param isRemovable 以檔名判斷是否可以刪除
      * @throws kotlinx.io.IOException 讀不出目錄的內容，或在 iOS 讀不出檔案的時間時
      */
-    private fun deleteOldFiles(directory: Path, deadline: Instant, isRemovable: (String) -> Boolean) {
-        SystemFileSystem.list(directory)
+    private fun deleteOldFiles(
+        directory: Path,
+        deadline: Instant,
+        isRemovable: (String) -> Boolean,
+    ) {
+        SystemFileSystem
+            .list(directory)
             .filter { isRemovable(it.name) && lastModified(it) < deadline }
             .forEach(::deleteQuietly)
     }
@@ -293,7 +297,11 @@ internal class PhotoFiles(
      * @property stagingPath 暫存檔原本的路徑
      * @property isMoved 暫存檔是否已搬進照片目錄；`false` 代表已有相同的照片，暫存檔還在原處
      */
-    private class Placement(val photo: PhotoRef, val stagingPath: Path, val isMoved: Boolean)
+    private class Placement(
+        val photo: PhotoRef,
+        val stagingPath: Path,
+        val isMoved: Boolean,
+    )
 
     /** 保留期限與檔名格式 */
     private companion object {

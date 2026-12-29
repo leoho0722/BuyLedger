@@ -156,6 +156,7 @@ private val AiKeyFailure.messageId: Int
             CredentialStorageFailure.UNAVAILABLE -> R.string.settings_ai_key_save_unavailable
             CredentialStorageFailure.FAILED -> R.string.settings_preference_message_ai_key_save_failed
         }
+
         AiKeyOperation.CLEAR -> when (reason) {
             CredentialStorageFailure.UNAVAILABLE -> R.string.settings_ai_key_clear_unavailable
             CredentialStorageFailure.FAILED -> R.string.settings_preference_message_ai_key_clear_failed

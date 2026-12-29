@@ -49,6 +49,7 @@ internal fun OrderSourceFormSheet(form: OrderSourceManagementForm?, onIntent: (O
         frameOf = { shownForm ->
             when (shownForm) {
                 is OrderSourceManagementForm.Add -> shownForm.form.toFrame(addTitle, addLabel)
+
                 is OrderSourceManagementForm.Edit -> LookupFormFrame(
                     title = editTitle,
                     submitLabel = saveLabel,
@@ -76,6 +77,7 @@ internal fun OrderSourceFormSheet(form: OrderSourceManagementForm?, onIntent: (O
                 saveFailedId = R.string.orders_lookup_message_item_added_try,
                 onNameChange = { onIntent(OrderSourceManagementIntent.NameChanged(it)) },
             )
+
             is OrderSourceManagementForm.Edit -> OrderSourceEditContent(shownForm.form, onIntent)
         }
     }
@@ -229,17 +231,24 @@ private fun AddPaymentMethodSection(isEnabled: Boolean, onIntent: (OrderSourceMa
 @Composable
 private fun orderSourceRejectionText(rejection: OrderSourceFormRejection): String = when (rejection) {
     OrderSourceFormRejection.EmptyName -> stringResource(R.string.orders_lookup_message_order_source_name_required)
+
     OrderSourceFormRejection.NameAlreadyUsed -> stringResource(R.string.orders_lookup_message_order_source_name_exists)
+
     is OrderSourceFormRejection.FeeItemOnSourceAndPaymentMethod ->
         stringResource(R.string.orders_lookup_message_order_source_fee_on_both, rejection.feeItemName)
+
     is OrderSourceFormRejection.DuplicateFeeItem ->
         stringResource(R.string.orders_lookup_message_order_source_fee_duplicate, rejection.feeItemName)
+
     is OrderSourceFormRejection.DuplicateAcceptedPaymentMethod ->
         stringResource(R.string.orders_lookup_message_order_source_payment_duplicate, rejection.paymentMethodName)
+
     is OrderSourceFormRejection.UnknownFeeItem ->
         stringResource(R.string.orders_lookup_message_order_source_fee_unknown, rejection.feeItemName)
+
     is OrderSourceFormRejection.UnknownPaymentMethod ->
         stringResource(R.string.orders_lookup_message_order_source_payment_unknown, rejection.paymentMethodName)
+
     is OrderSourceFormRejection.InvalidFeeValue ->
         stringResource(R.string.orders_lookup_message_order_source_fee_invalid_value, rejection.feeItemName)
 }

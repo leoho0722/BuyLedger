@@ -41,7 +41,11 @@ import kotlinx.coroutines.flow.first
  * @property isDestructive 是否會刪除或捨棄內容，按鈕使用危險色
  * @property onClick 使用者點了按鈕；由呼叫端的狀態關閉對話框
  */
-class BLDialogAction(val label: String, val isDestructive: Boolean = false, val onClick: () -> Unit)
+class BLDialogAction(
+    val label: String,
+    val isDestructive: Boolean = false,
+    val onClick: () -> Unit,
+)
 
 /**
  * 需要使用者決定的對話框；返回鍵與點外側等於取消
@@ -264,7 +268,12 @@ private fun DialogActionButton(action: BLDialogAction) {
  * @param isEnabled 是否可以點擊
  */
 @Composable
-internal fun DialogButton(label: String, color: Color, onClick: () -> Unit, isEnabled: Boolean = true) {
+internal fun DialogButton(
+    label: String,
+    color: Color,
+    onClick: () -> Unit,
+    isEnabled: Boolean = true,
+) {
     TextButton(
         onClick = onClick,
         enabled = isEnabled,

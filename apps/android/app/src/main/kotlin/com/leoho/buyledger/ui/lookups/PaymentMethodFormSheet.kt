@@ -44,6 +44,7 @@ internal fun PaymentMethodFormSheet(
         frameOf = { shownForm ->
             when (shownForm) {
                 is PaymentMethodManagementForm.Add -> shownForm.form.toFrame(addTitle, addLabel)
+
                 is PaymentMethodManagementForm.Edit -> LookupFormFrame(
                     title = editTitle,
                     submitLabel = saveLabel,
@@ -74,6 +75,7 @@ internal fun PaymentMethodFormSheet(
                 onReload = null,
                 onIntent = onIntent,
             )
+
             is PaymentMethodManagementForm.Edit -> PaymentMethodFields(
                 message = stringResource(R.string.orders_lookup_message_edit_name_tags),
                 name = shownForm.form.name,

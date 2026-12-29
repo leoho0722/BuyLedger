@@ -5,15 +5,15 @@ package com.leoho.buyledger.shared.data
 import com.leoho.buyledger.shared.coremodel.CampaignReminderLink
 import com.leoho.buyledger.shared.data.records.CampaignRecords
 import com.leoho.buyledger.shared.data.records.OrderRecords
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
+import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
 import kotlin.time.Clock
 import kotlin.time.Instant
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.async
-import kotlinx.coroutines.awaitAll
-import kotlinx.coroutines.test.runTest
 
 /**
  * 對照檔沒有的行為：同一個開團有多筆提醒、名稱只差 Unicode 寫法，以及在寫入交易內才看得到的變化；
@@ -167,7 +167,14 @@ class CampaignRepositoryTest {
 
         // Then
         assertEquals(CampaignSaveOutcome.Saved, outcome)
-        assertEquals("備註", repository.fetchCampaigns().valueOrFail().first { it.id == "C1" }.notes)
+        assertEquals(
+            "備註",
+            repository
+                .fetchCampaigns()
+                .valueOrFail()
+                .first { it.id == "C1" }
+                .notes,
+        )
     }
 
     // spectra-scenario: campaign-calendar-reminder / Link and timestamp persist across launches
@@ -277,8 +284,11 @@ class CampaignRepositoryTest {
      *
      * @return 那筆訂單的開團名稱
      */
-    private suspend fun MemoryLedger.fetchCampaignNames(): List<String> =
-        makeOrderRepository(handle).fetchOrders().valueOrFail().single().campaignNames
+    private suspend fun MemoryLedger.fetchCampaignNames(): List<String> = makeOrderRepository(handle)
+        .fetchOrders()
+        .valueOrFail()
+        .single()
+        .campaignNames
 
     /**
      * 讀取全部開團的編號與名稱

@@ -213,7 +213,9 @@ public class LedgerContentWriter internal constructor(
      */
     public suspend fun putFeeItem(feeItem: RawFeeItem): ContentWriteResult = attempt {
         val edited = feeItem.toFeeItemInfo().valueOrThrow()
-        val current = lookups.fetchCurrentCatalog().catalog.feeItems
+        val current = lookups
+            .fetchCurrentCatalog()
+            .catalog.feeItems
             .firstOrNull { nameKey(it.name) == nameKey(edited.name) }
         val written = if (current == null) {
             lookups.addFeeItem(edited)

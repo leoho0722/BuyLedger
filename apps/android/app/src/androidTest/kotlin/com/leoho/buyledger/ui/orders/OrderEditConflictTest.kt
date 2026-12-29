@@ -10,11 +10,11 @@ import com.leoho.buyledger.testing.SeedFixtures
 import com.leoho.buyledger.testing.SeededAppRule
 import com.leoho.buyledger.ui.navigation.AppScreenKey
 import com.leoho.buyledger.ui.navigation.OrderFormOpening
+import org.junit.Rule
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
-import org.junit.Rule
 
 /** 測試訂單在表單開啟之後於別處更新、刪除，或合併來源改變時的處理 */
 class OrderEditConflictTest {

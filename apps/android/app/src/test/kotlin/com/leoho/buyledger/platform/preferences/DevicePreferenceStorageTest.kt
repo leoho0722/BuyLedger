@@ -7,6 +7,11 @@ import com.leoho.buyledger.shared.capabilities.PreferencesCodec
 import com.leoho.buyledger.shared.capabilities.PreferencesRepository
 import com.leoho.buyledger.shared.capabilities.PreferredLanguage
 import com.leoho.buyledger.shared.capabilities.TelemetryConsent
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.cancel
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.runBlocking
 import java.io.File
 import java.io.IOException
 import kotlin.io.path.createTempDirectory
@@ -14,11 +19,6 @@ import kotlin.test.AfterTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
-import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.cancel
-import kotlinx.coroutines.launch
-import kotlinx.coroutines.runBlocking
 
 /** 測試語言由系統保存，收集紀錄的選擇有自己的檔案，其他偏好設定在同一個檔案 */
 class DevicePreferenceStorageTest {
@@ -168,11 +168,10 @@ class DevicePreferenceStorageTest {
      * @param launch 這次執行的偏好設定檔
      * @return 已經讀過一次偏好的入口
      */
-    private fun makeRepository(launch: PreferencesFile) =
-        PreferencesRepository(
-            DevicePreferenceStorage(launch.preferences, telemetryConsent, FakeAppLanguage()),
-            repositoryScope,
-        )
+    private fun makeRepository(launch: PreferencesFile) = PreferencesRepository(
+        DevicePreferenceStorage(launch.preferences, telemetryConsent, FakeAppLanguage()),
+        repositoryScope,
+    )
 
     /** 檔案原本的內容 */
     private companion object {

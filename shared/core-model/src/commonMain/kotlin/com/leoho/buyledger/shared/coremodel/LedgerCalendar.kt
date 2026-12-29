@@ -1,6 +1,5 @@
 package com.leoho.buyledger.shared.coremodel
 
-import kotlin.time.Instant
 import kotlinx.datetime.DateTimeUnit
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.TimeZone
@@ -8,6 +7,7 @@ import kotlinx.datetime.TimeZoneContext
 import kotlinx.datetime.atStartOfDayIn
 import kotlinx.datetime.plus
 import kotlinx.datetime.toLocalDateTime
+import kotlin.time.Instant
 
 /**
  * 公式計算日期時使用的時區與一週起始日；一律以西曆計算
@@ -43,8 +43,11 @@ public data class LedgerCalendar(val timeZone: TimeZone, val firstWeekday: Int) 
      * @param instant 起算的時間
      * @return 加上間隔之後的時間
      */
-    public fun adding(value: Int, unit: DateTimeUnit.DateBased, instant: Instant): Instant =
-        instant.plus(value, unit, timeZone)
+    public fun adding(
+        value: Int,
+        unit: DateTimeUnit.DateBased,
+        instant: Instant,
+    ): Instant = instant.plus(value, unit, timeZone)
 
     /** 由平台提供的設定值建立日曆 */
     public companion object {

@@ -49,6 +49,7 @@ public class LedgerInspector internal constructor(private val handle: DatabaseHa
         when (val result = checksum.checkPhotos(snapshot.dataset, check)) {
             is PersistenceResult.Success ->
                 PhotoCheckResult.Checked(result.value.map { RawPhotoReference(it.orderId, it.sha256) })
+
             is PersistenceResult.Failure -> PhotoCheckResult.Failed(result.failure.toLedgerFailure())
         }
 

@@ -51,6 +51,7 @@ internal fun <I : Any> loadExchangeRates(
             if (snapshot.rates.size < result.table.rates.size) reportLoadFailure("UnreadableRate")
             emit(compute { onLoaded(snapshot, result.table.source) })
         }
+
         is ExchangeRateResult.Failed -> {
             reportLoadFailure("${result.failure::class.simpleName}")
             emit(onFailed(result.failure))
@@ -104,7 +105,8 @@ internal fun mergedCurrencyCodes(
 private fun ExchangeRateTable.toSnapshot(): FxRateSnapshot = FxRateSnapshot(
     date = Instant.fromEpochMilliseconds(timestampEpochMillis),
     base = CurrencyCode(baseCurrencyCode),
-    rates = rates.mapNotNull { rate ->
-        CanonicalDecimal.parse(rate.rate)?.let { CurrencyCode(rate.currencyCode) to it }
-    }.toMap(),
+    rates = rates
+        .mapNotNull { rate ->
+            CanonicalDecimal.parse(rate.rate)?.let { CurrencyCode(rate.currencyCode) to it }
+        }.toMap(),
 )

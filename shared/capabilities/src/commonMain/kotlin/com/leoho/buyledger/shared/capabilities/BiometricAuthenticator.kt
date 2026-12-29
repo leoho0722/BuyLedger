@@ -77,7 +77,6 @@ public interface BiometricAuthenticator {
  */
 public suspend fun BiometricAuthenticator.authenticateOrFailure(
     purpose: BiometricAuthenticationPurpose,
-): AuthenticationResult =
-    callPlatform(onFailure = { AuthenticationResult.FAILURE }) {
-        if (isAvailable()) authenticate(purpose) else AuthenticationResult.UNAVAILABLE
-    }
+): AuthenticationResult = callPlatform(onFailure = { AuthenticationResult.FAILURE }) {
+    if (isAvailable()) authenticate(purpose) else AuthenticationResult.UNAVAILABLE
+}

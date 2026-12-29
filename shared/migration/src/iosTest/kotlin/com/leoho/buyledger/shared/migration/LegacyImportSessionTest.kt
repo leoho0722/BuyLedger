@@ -7,17 +7,17 @@ import com.leoho.buyledger.shared.data.RawCampaign
 import com.leoho.buyledger.shared.data.RawReminderLink
 import com.leoho.buyledger.shared.data.checksum.DatasetChecksum
 import com.leoho.buyledger.shared.data.checksum.PhotoCheck
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.awaitCancellation
+import kotlinx.coroutines.cancelAndJoin
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertNotEquals
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
-import kotlinx.coroutines.CompletableDeferred
-import kotlinx.coroutines.awaitCancellation
-import kotlinx.coroutines.cancelAndJoin
-import kotlinx.coroutines.launch
-import kotlinx.coroutines.test.runTest
 
 /** 匯入流程的單元測試，使用真實的資料庫檔案與照片檔 */
 class LegacyImportSessionTest {
@@ -111,7 +111,12 @@ class LegacyImportSessionTest {
                 records.map { Triple(it.entity, it.reference, it.detail) },
             )
             assertEquals(listOf("", "category", "order"), (status.issues - records.toSet()).map { it.entity })
-            assertTrue(status.issues.first().detail.startsWith("source=${source.checksum} shared="))
+            assertTrue(
+                status.issues
+                    .first()
+                    .detail
+                    .startsWith("source=${source.checksum} shared="),
+            )
             assertNoPersonalContent(status.issues, imported)
         }
     }
@@ -253,7 +258,8 @@ class LegacyImportSessionTest {
             val session = makeSession()
             assertNull(session.begin())
             assertNull(append(session, content))
-            val path = storedPhotoNames().map { "${location.photosDirectory}/$it" }.single { readFile(it) == "photo two" }
+            val path =
+                storedPhotoNames().map { "${location.photosDirectory}/$it" }.single { readFile(it) == "photo two" }
             writeFile(path, "photo 2wo")
 
             // When
@@ -288,9 +294,13 @@ class LegacyImportSessionTest {
             )
 
             for ((switchedAt, landedAt) in markers) {
-                state.update(
-                    mapOf(MigrationMetaKey.PRIMARY_SWITCHED_AT to switchedAt, MigrationMetaKey.LANDED_AT to landedAt),
-                ).valueOrFail()
+                state
+                    .update(
+                        mapOf(
+                            MigrationMetaKey.PRIMARY_SWITCHED_AT to switchedAt,
+                            MigrationMetaKey.LANDED_AT to landedAt,
+                        ),
+                    ).valueOrFail()
 
                 // When
                 val session = makeSession()
@@ -306,9 +316,10 @@ class LegacyImportSessionTest {
             }
 
             // When
-            state.update(
-                mapOf(MigrationMetaKey.PRIMARY_SWITCHED_AT to "2000", MigrationMetaKey.LANDED_AT to "2001"),
-            ).valueOrFail()
+            state
+                .update(
+                    mapOf(MigrationMetaKey.PRIMARY_SWITCHED_AT to "2000", MigrationMetaKey.LANDED_AT to "2001"),
+                ).valueOrFail()
 
             // Then
             assertEquals(ImportOutcome.COMPLETED, import(TestImport(), source))
@@ -353,6 +364,7 @@ class LegacyImportSessionTest {
         val order = content.orders.first()
         val feeItem = content.feeItems.single()
         val orderSource = content.orderSources.single()
+        val sourceWithoutFeeValue = orderSource.copy(fees = orderSource.fees.map { it.copy(value = "") })
         val cases = listOf(
             content.copy(orders = listOf(order, order.copy(id = "A3", status = "lost"))) to
                 Triple("order", "A3", "status"),
@@ -360,7 +372,7 @@ class LegacyImportSessionTest {
                 Triple("campaign", "C1", "status"),
             content.copy(feeItems = listOf(feeItem, feeItem.copy(name = "Fee 2", defaultValue = "1e5"))) to
                 Triple("feeItem", "#2", "defaultValue"),
-            content.copy(orderSources = listOf(orderSource.copy(fees = orderSource.fees.map { it.copy(value = "") }))) to
+            content.copy(orderSources = listOf(sourceWithoutFeeValue)) to
                 Triple("orderSource", "#1", "fees.value"),
         )
         for ((imported, expected) in cases) {
@@ -392,7 +404,8 @@ class LegacyImportSessionTest {
         val source = content.source()
         withTestLedger {
             // Given：SQLite 的文字不能含有 NUL
-            val imported = content.copy(orders = content.orders.map { if (it.id == "A2") it.copy(notes = "a\u0000b") else it })
+            val imported =
+                content.copy(orders = content.orders.map { if (it.id == "A2") it.copy(notes = "a\u0000b") else it })
 
             // When
             val outcome = import(imported, source)
@@ -574,7 +587,8 @@ class LegacyImportSessionTest {
         }
         withTestLedger {
             // When：其中一筆的時間不同，編號相同的兩筆要一起比較
-            val changed = content.copy(reminderLinks = listOf(links.first(), links.last().copy(reminderEpochMillis = 3_000)))
+            val changed =
+                content.copy(reminderLinks = listOf(links.first(), links.last().copy(reminderEpochMillis = 3_000)))
             assertEquals(ImportOutcome.CHECKSUM_MISMATCH, import(changed, source))
 
             // Then

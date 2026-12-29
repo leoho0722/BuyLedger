@@ -44,8 +44,7 @@ internal object SystemTimeReaders {
         .filter { index ->
             val token = tokens[index]
             token.kind == Kind.WORD && (token.text in timeZoneReaders || isSystemClock(tokens, index))
-        }
-        .map { tokens[it].line }
+        }.map { tokens[it].line }
         .distinct()
 
     /**
@@ -55,8 +54,7 @@ internal object SystemTimeReaders {
      * @param index 詞的位置
      * @return 接著的兩個詞是 `.` 與 `System` 時是 `true`
      */
-    private fun isSystemClock(tokens: List<KotlinToken>, index: Int): Boolean =
-        tokens[index].text == "Clock" &&
-            tokens.getOrNull(index + 1)?.text == "." &&
-            tokens.getOrNull(index + 2)?.text == "System"
+    private fun isSystemClock(tokens: List<KotlinToken>, index: Int): Boolean = tokens[index].text == "Clock" &&
+        tokens.getOrNull(index + 1)?.text == "." &&
+        tokens.getOrNull(index + 2)?.text == "System"
 }

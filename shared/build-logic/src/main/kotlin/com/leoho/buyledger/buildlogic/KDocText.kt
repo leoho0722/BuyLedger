@@ -56,7 +56,10 @@ internal data class KDocText(val summary: String, val tags: List<Tag>) {
          * @param source KDoc 原文
          * @return 每一行的文字
          */
-        private fun lines(source: String): List<String> = source.removePrefix("/**").removeSuffix("*/").lines()
+        private fun lines(source: String): List<String> = source
+            .removePrefix("/**")
+            .removeSuffix("*/")
+            .lines()
             .mapIndexed { index, line -> if (index == 0) line.trim() else line.trim().removePrefix("*").trim() }
 
         /**

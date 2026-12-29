@@ -70,6 +70,7 @@ fun CustomersScreen(
             CustomersContent.Loading -> BLCenteredContent(padding) {
                 LKSpinner(contentDescription = stringResource(R.string.common_action_label_loading))
             }
+
             CustomersContent.Failed -> BLCenteredContent(padding) {
                 BLLoadFailure(
                     title = stringResource(R.string.common_ui_label_unable_load),
@@ -77,6 +78,7 @@ fun CustomersScreen(
                     onRetry = { onIntent(CustomersIntent.RetryRequested) },
                 )
             }
+
             is CustomersContent.Loaded -> if (content.customers.isEmpty()) {
                 BLCenteredContent(padding) {
                     LKEmptyState(

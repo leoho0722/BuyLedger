@@ -4,14 +4,14 @@ import com.leoho.buyledger.shared.coremodel.OrderStatus
 import com.leoho.buyledger.shared.data.PersistenceFailure
 import com.leoho.buyledger.shared.data.photo.PhotoInput
 import com.leoho.buyledger.shared.presentation.StoreFaultKind
+import kotlinx.coroutines.test.TestResult
+import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertIs
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
-import kotlinx.coroutines.test.TestResult
-import kotlinx.coroutines.test.runTest
 
 /** 第一個表單的新增或合併使用的訂單編號 */
 private const val SAVED_ORDER_ID = "BL-DRAFT-ID1"
@@ -297,23 +297,21 @@ class OrderEditStoreRestoreTest {
      * @param body 還原之後的測試內容
      * @return 測試結果
      */
-    private fun restoreEditTest(
-        reopen: OrderEditHarness.() -> Unit,
-        body: OrderEditHarness.() -> Unit,
-    ): TestResult = restoreTest(
-        seed = OrderEditSeed.Existing("BL-001"),
-        prepare = {
-            register(formOrder(), "a", "b")
-            run()
-            send(
-                OrderEditIntent.CustomerNameChanged("新名稱"),
-                OrderEditIntent.PhotoRemoved("b"),
-                OrderEditIntent.PhotosImported(listOf(OrderPickedPhoto("P1", "/staging/1.jpg")), failedCount = 0),
-            )
-        },
-        reopen = reopen,
-        body = body,
-    )
+    private fun restoreEditTest(reopen: OrderEditHarness.() -> Unit, body: OrderEditHarness.() -> Unit): TestResult =
+        restoreTest(
+            seed = OrderEditSeed.Existing("BL-001"),
+            prepare = {
+                register(formOrder(), "a", "b")
+                run()
+                send(
+                    OrderEditIntent.CustomerNameChanged("新名稱"),
+                    OrderEditIntent.PhotoRemoved("b"),
+                    OrderEditIntent.PhotosImported(listOf(OrderPickedPhoto("P1", "/staging/1.jpg")), failedCount = 0),
+                )
+            },
+            reopen = reopen,
+            body = body,
+        )
 
     /** 開啟 `BL-001` 並把唯一的照片換成同一張，其他欄位不變 */
     private fun OrderEditHarness.replacePhotoWithSameImage() {
@@ -353,19 +351,17 @@ class OrderEditStoreRestoreTest {
      * @param body 還原之後的測試內容
      * @return 測試結果
      */
-    private fun restoreMergeTest(
-        reopen: OrderEditHarness.() -> Unit,
-        body: OrderEditHarness.() -> Unit,
-    ): TestResult = restoreTest(
-        seed = OrderEditSeed.Merge("O1", "O2", keptPhotoHashes = emptyList()),
-        prepare = {
-            register(formOrder(id = "O1"))
-            register(formOrder(id = "O2"))
-            run()
-        },
-        reopen = reopen,
-        body = body,
-    )
+    private fun restoreMergeTest(reopen: OrderEditHarness.() -> Unit, body: OrderEditHarness.() -> Unit): TestResult =
+        restoreTest(
+            seed = OrderEditSeed.Merge("O1", "O2", keptPhotoHashes = emptyList()),
+            prepare = {
+                register(formOrder(id = "O1"))
+                register(formOrder(id = "O2"))
+                run()
+            },
+            reopen = reopen,
+            body = body,
+        )
 
     /**
      * 在第一個表單送出儲存並保存草稿，再以序列化過的草稿開啟第二個表單

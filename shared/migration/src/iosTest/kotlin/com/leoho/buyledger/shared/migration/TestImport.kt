@@ -63,7 +63,8 @@ internal data class TestImport(
         listOf(RawCampaign("C1", "Spring", 1_700_000_000_000, null, "ongoing", null, notes = "")),
     val reminderLinks: List<RawReminderLink> = listOf(RawReminderLink("C1", "event-1", 1_700_000_000_000)),
     val orders: List<RawOrder> = listOf(makeRawOrder("A1"), makeRawOrder("A2")),
-    val photos: Map<String, List<String>> = mapOf("A1" to listOf("photo one", "photo two"), "A2" to listOf("photo one")),
+    val photos: Map<String, List<String>> =
+        mapOf("A1" to listOf("photo one", "photo two"), "A2" to listOf("photo one")),
 ) {
 
     /** 每一種紀錄的筆數，依各欄位的數量算出 */

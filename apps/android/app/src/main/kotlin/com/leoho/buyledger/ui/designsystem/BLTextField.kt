@@ -142,7 +142,11 @@ fun BLTextField(
  * @param modifier 套用在整段說明的 modifier
  */
 @Composable
-private fun SupportingText(text: String, isError: Boolean, modifier: Modifier = Modifier) {
+private fun SupportingText(
+    text: String,
+    isError: Boolean,
+    modifier: Modifier = Modifier,
+) {
     val color = if (isError) LKTheme.colors.dangerInk else LKTheme.colors.textSecondary
     Row(
         modifier = modifier.semantics(mergeDescendants = true) {

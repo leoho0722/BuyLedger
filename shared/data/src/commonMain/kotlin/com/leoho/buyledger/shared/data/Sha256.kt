@@ -32,5 +32,4 @@ internal expect fun startSha256(): Sha256
  * @param bytes 要計算的全部內容
  * @return 小寫十六進位的雜湊
  */
-internal fun sha256(bytes: ByteArray): String =
-    startSha256().apply { update(bytes, bytes.size) }.finish().toHexString()
+internal fun sha256(bytes: ByteArray): String = startSha256().apply { update(bytes, bytes.size) }.finish().toHexString()

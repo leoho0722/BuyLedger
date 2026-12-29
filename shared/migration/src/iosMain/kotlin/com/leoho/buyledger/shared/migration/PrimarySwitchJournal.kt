@@ -13,10 +13,7 @@ import kotlin.time.Clock
  * @param handle 共用資料庫的連線
  * @property clock 問題紀錄與比對時間的來源
  */
-public class PrimarySwitchJournal internal constructor(
-    handle: DatabaseHandle,
-    private val clock: Clock,
-) {
+public class PrimarySwitchJournal internal constructor(handle: DatabaseHandle, private val clock: Clock) {
 
     /** 遷移狀態與問題的讀寫 */
     private val state = MigrationStateRepository(handle)
@@ -32,15 +29,16 @@ public class PrimarySwitchJournal internal constructor(
      */
     public suspend fun recordComparison(outcome: ComparisonOutcome, findings: List<MigrationFinding>): Boolean {
         val issues = findings.toIssues(clock)
-        return state.edit {
-            if (outcome.isRebuildRequired) {
-                val importCompletedAt = value(MigrationMetaKey.IMPORT_COMPLETED_AT).orEmpty()
-                set(MigrationMetaKey.SHADOW_REBUILD_PENDING, importCompletedAt)
-            }
-            set(MigrationMetaKey.SHADOW_LAST_CHECK_AT, clock.now().toEpochMilliseconds().toString())
-            set(MigrationMetaKey.SHADOW_LAST_CHECK_RESULT, outcome.code)
-            addIssues(issues)
-        }.isSuccess
+        return state
+            .edit {
+                if (outcome.isRebuildRequired) {
+                    val importCompletedAt = value(MigrationMetaKey.IMPORT_COMPLETED_AT).orEmpty()
+                    set(MigrationMetaKey.SHADOW_REBUILD_PENDING, importCompletedAt)
+                }
+                set(MigrationMetaKey.SHADOW_LAST_CHECK_AT, clock.now().toEpochMilliseconds().toString())
+                set(MigrationMetaKey.SHADOW_LAST_CHECK_RESULT, outcome.code)
+                addIssues(issues)
+            }.isSuccess
     }
 
     /**
@@ -62,21 +60,22 @@ public class PrimarySwitchJournal internal constructor(
         findings: List<MigrationFinding>,
     ): Boolean {
         val issues = findings.toIssues(clock)
-        return state.edit {
-            if (completionMarkerKeys.none { value(it) != null }) return@edit false
-            val recordedSwitch = value(MigrationMetaKey.PRIMARY_SWITCHED_AT)?.toLongOrNull()
-            if (recordedSwitch == null || recordedSwitch < switchedAtEpochMillis) {
-                set(MigrationMetaKey.PRIMARY_SWITCHED_AT, switchedAtEpochMillis.toString())
-                set(MigrationMetaKey.PRIMARY_SWITCH_CHECKSUM, checksum)
-            }
-            for (key in unfinishedLandingKeys) set(key, null)
-            if (retirement != null) {
-                setRetirement(retirement)
-                for (key in statisticKeys) set(key, null)
-            }
-            addIssues(issues)
-            true
-        }.valueOrNull() ?: false
+        return state
+            .edit {
+                if (completionMarkerKeys.none { value(it) != null }) return@edit false
+                val recordedSwitch = value(MigrationMetaKey.PRIMARY_SWITCHED_AT)?.toLongOrNull()
+                if (recordedSwitch == null || recordedSwitch < switchedAtEpochMillis) {
+                    set(MigrationMetaKey.PRIMARY_SWITCHED_AT, switchedAtEpochMillis.toString())
+                    set(MigrationMetaKey.PRIMARY_SWITCH_CHECKSUM, checksum)
+                }
+                for (key in unfinishedLandingKeys) set(key, null)
+                if (retirement != null) {
+                    setRetirement(retirement)
+                    for (key in statisticKeys) set(key, null)
+                }
+                addIssues(issues)
+                true
+            }.valueOrNull() ?: false
     }
 
     /**
@@ -85,10 +84,11 @@ public class PrimarySwitchJournal internal constructor(
      * @param landedAtEpochMillis 改回的時間 (epoch 毫秒)；要晚於切換的時間，否則共用資料庫仍被當作主要來源
      * @return 是否已寫入
      */
-    public suspend fun recordLanding(landedAtEpochMillis: Long): Boolean = state.edit {
-        set(MigrationMetaKey.LANDED_AT, landedAtEpochMillis.toString())
-        for (key in unfinishedLandingKeys) set(key, null)
-    }.isSuccess
+    public suspend fun recordLanding(landedAtEpochMillis: Long): Boolean = state
+        .edit {
+            set(MigrationMetaKey.LANDED_AT, landedAtEpochMillis.toString())
+            for (key in unfinishedLandingKeys) set(key, null)
+        }.isSuccess
 }
 
 /**
@@ -107,10 +107,7 @@ public fun makePrimarySwitchJournal(handle: DatabaseHandle, clock: Clock): Prima
  * @property code 寫進遷移狀態的代碼
  * @property isRebuildRequired 是否標記帳本待重建
  */
-public enum class ComparisonOutcome(
-    internal val code: String,
-    internal val isRebuildRequired: Boolean,
-) {
+public enum class ComparisonOutcome(internal val code: String, internal val isRebuildRequired: Boolean) {
 
     /** 兩邊相同 */
     MATCHED("matched", isRebuildRequired = false),

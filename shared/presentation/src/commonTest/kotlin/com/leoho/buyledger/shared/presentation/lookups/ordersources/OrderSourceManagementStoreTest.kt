@@ -17,9 +17,9 @@ import com.leoho.buyledger.shared.presentation.lookups.LookupAddForm
 import com.leoho.buyledger.shared.presentation.lookups.LookupFormProblem
 import com.leoho.buyledger.shared.presentation.lookups.LookupNotice
 import com.leoho.buyledger.shared.presentation.lookups.emptyLookupAddForm
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlin.test.Test
 import kotlin.test.assertEquals
-import kotlinx.coroutines.ExperimentalCoroutinesApi
 
 /** 測試訂單來源管理的清單、新增表單、刪除與失敗通知 */
 class OrderSourceManagementStoreTest {

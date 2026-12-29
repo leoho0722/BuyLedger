@@ -2,11 +2,11 @@
 
 package com.leoho.buyledger.shared.presentation
 
-import kotlin.test.fail
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.TestResult
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runTest
+import kotlin.test.fail
 
 /**
  * 以窮舉的方式測試 [Store]：每個意圖造成的狀態變化、副作用回報的意圖、輸出與錯誤都要說明
@@ -245,7 +245,9 @@ private fun outermostFields(text: String): Map<String, String>? {
     for (index in 0..body.length) {
         when (val character = body.getOrNull(index)) {
             '(', '[', '{' -> depth++
+
             ')', ']', '}' -> depth--
+
             null, ',' -> if (character == null || depth == 0) {
                 val field = body.substring(start, index).trim()
                 val name = field.substringBefore('=', missingDelimiterValue = "")

@@ -5,13 +5,13 @@ import android.util.Log
 import android.util.Size
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
+import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.withContext
 import java.io.File
 import java.io.IOException
 import java.nio.ByteBuffer
 import java.security.MessageDigest
 import kotlin.math.roundToInt
-import kotlinx.coroutines.CoroutineDispatcher
-import kotlinx.coroutines.withContext
 
 /** 訂單照片的檔案 */
 sealed interface OrderPhotoReference {
@@ -37,10 +37,7 @@ sealed interface OrderPhotoReference {
  * @property photosDirectory 已存照片的目錄
  * @property ioDispatcher 讀檔與解碼使用的派送器
  */
-class OrderPhotoLoader(
-    private val photosDirectory: File,
-    private val ioDispatcher: CoroutineDispatcher,
-) {
+class OrderPhotoLoader(private val photosDirectory: File, private val ioDispatcher: CoroutineDispatcher) {
 
     /**
      * 讀取一張照片；原圖比較小時不放大
@@ -88,8 +85,8 @@ class OrderPhotoLoader(
      * @return 解碼後的照片
      * @throws IOException 內容不能解碼
      */
-    private fun decode(source: ImageDecoder.Source, maxPixelSize: Int): ImageBitmap =
-        ImageDecoder.decodeBitmap(source) { decoder, info, _ ->
+    private fun decode(source: ImageDecoder.Source, maxPixelSize: Int): ImageBitmap = ImageDecoder
+        .decodeBitmap(source) { decoder, info, _ ->
             decoder.limitLongestSide(info.size, maxPixelSize)
         }.asImageBitmap()
 
@@ -123,7 +120,11 @@ internal fun ImageDecoder.limitLongestSide(size: Size, maxPixelSize: Int) {
  * @param maxPixelSize 最長邊的像素上限
  * @return 縮小後的寬與高，每一邊至少 1；原圖沒有超過上限時為 `null`
  */
-internal fun scaledPhotoSize(width: Int, height: Int, maxPixelSize: Int): Pair<Int, Int>? {
+internal fun scaledPhotoSize(
+    width: Int,
+    height: Int,
+    maxPixelSize: Int,
+): Pair<Int, Int>? {
     val longestSide = maxOf(width, height)
     if (longestSide <= maxPixelSize) return null
     val scale = maxPixelSize.toDouble() / longestSide

@@ -15,11 +15,11 @@ import com.leoho.buyledger.shared.data.PersistenceFailure
 import com.leoho.buyledger.shared.data.PersistenceResult
 import com.leoho.buyledger.shared.data.checksum.LedgerDataset
 import com.leoho.buyledger.shared.data.photo.PhotoStore
-import kotlin.time.Clock
 import kotlinx.io.IOException
 import kotlinx.io.buffered
 import kotlinx.io.files.Path
 import kotlinx.io.files.SystemFileSystem
+import kotlin.time.Clock
 
 /**
  * 把 UI 測試的種子直接寫進共用資料庫，不經平台資料庫匯入
@@ -90,12 +90,15 @@ public class LedgerSeeder(
      */
     private suspend fun prepareDatabase(): SeedResult.Failed? = when (val opened = handle.openExisting(location)) {
         OpenDatabaseResult.Opened, OpenDatabaseResult.AlreadyOpen -> null
+
         OpenDatabaseResult.Missing, OpenDatabaseResult.ContentLost -> when (val created = handle.create(location)) {
             CreateDatabaseResult.Created, CreateDatabaseResult.AlreadyOpen -> null
             CreateDatabaseResult.AlreadyExists -> SeedResult.Failed("資料庫讀不出來")
             is CreateDatabaseResult.Failed -> SeedResult.Failed("建立資料庫失敗：${created.cause}")
         }
+
         is OpenDatabaseResult.NewerSchema -> SeedResult.Failed("資料庫由較新的版本 (${opened.version}) 寫入")
+
         is OpenDatabaseResult.Unreadable -> SeedResult.Failed("開啟資料庫失敗：${opened.cause}")
     }
 

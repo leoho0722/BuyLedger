@@ -2,10 +2,6 @@
 
 package com.leoho.buyledger.shared.capabilities
 
-import kotlin.test.Test
-import kotlin.test.assertEquals
-import kotlin.test.assertNull
-import kotlin.test.assertTrue
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -16,6 +12,10 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.withContext
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertNull
+import kotlin.test.assertTrue
 
 /** 測試 [fetchLatestOrFailure] 交付平台的匯率結果 */
 class ExchangeRateProviderTest {
@@ -138,9 +138,8 @@ class ExchangeRateProviderTest {
      *
      * @property script 收到要求時執行的內容
      */
-    private class FakeExchangeRateProvider(
-        private val script: suspend (String) -> ExchangeRateResult,
-    ) : ExchangeRateProvider {
+    private class FakeExchangeRateProvider(private val script: suspend (String) -> ExchangeRateResult) :
+        ExchangeRateProvider {
 
         /**
          * 執行腳本

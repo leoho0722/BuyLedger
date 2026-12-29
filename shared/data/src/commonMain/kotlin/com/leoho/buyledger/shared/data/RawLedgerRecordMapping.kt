@@ -211,8 +211,7 @@ internal fun FeeItemInfo.toRawFeeItem(): RawFeeItem = RawFeeItem(
  * @return 交給平台的訂單來源
  */
 internal fun OrderSourceInfo.toRawOrderSource(): RawOrderSource {
-    fun convert(fees: List<FeeItemValue>) =
-        fees.map { RawFeeValue(it.feeItemName, CanonicalDecimal.format(it.value)) }
+    fun convert(fees: List<FeeItemValue>) = fees.map { RawFeeValue(it.feeItemName, CanonicalDecimal.format(it.value)) }
 
     return RawOrderSource(
         name = name,

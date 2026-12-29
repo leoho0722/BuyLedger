@@ -120,8 +120,11 @@ class BLMarkdownTextTest {
      * @param isNested 是否在下一層
      * @return 清單的一項
      */
-    private fun item(text: MarkdownText, number: String? = null, isNested: Boolean = false): MarkdownBlock.ListItem =
-        MarkdownBlock.ListItem(number, isNested, text)
+    private fun item(
+        text: MarkdownText,
+        number: String? = null,
+        isNested: Boolean = false,
+    ): MarkdownBlock.ListItem = MarkdownBlock.ListItem(number, isNested, text)
 
     /**
      * 沒有粗體的整段文字

@@ -32,7 +32,11 @@ import io.github.leoho0722.leokit.LKTheme
  * @param onDismissRequest 使用者沒有選擇就關閉時呼叫
  */
 @Composable
-internal fun AiModelPicker(state: SettingsState, onSelect: (String) -> Unit, onDismissRequest: () -> Unit) {
+internal fun AiModelPicker(
+    state: SettingsState,
+    onSelect: (String) -> Unit,
+    onDismissRequest: () -> Unit,
+) {
     var customName by rememberSaveable { mutableStateOf<String?>(null) }
     BLOptionPicker(
         title = stringResource(R.string.settings_preference_label_select_ai_model),

@@ -72,7 +72,11 @@ enum class TestDismissal {
  * @param index 是第幾個建立的
  * @param runtime Store 的執行環境
  */
-class TestScreen(val key: TestScreenKey, index: Int, runtime: StoreRuntime) {
+class TestScreen(
+    val key: TestScreenKey,
+    index: Int,
+    runtime: StoreRuntime,
+) {
 
     /** Store 關閉的次數 */
     var closedCount = 0
@@ -150,7 +154,13 @@ class TestNavigationHost(
      * @param keys 第一個畫面之上，由下而上的畫面
      */
     fun push(screen: ScreenDriver, vararg keys: TestScreenKey) {
-        screen.waitForText(screen.onMain { navigation.selectedBackStack.entries.first().key.name })
+        screen.waitForText(
+            screen.onMain {
+                navigation.selectedBackStack.entries
+                    .first()
+                    .key.name
+            },
+        )
         keys.forEach { key ->
             screen.onMain { navigation.selectedBackStack.push(key) }
             screen.waitForText(key.name)
@@ -194,10 +204,12 @@ class TestNavigationHost(
         when (key.body) {
             TestScreenBody.BUTTON ->
                 LKButton(label = key.name, onClick = { model.store.send(TestScreenIntent.Tapped) })
+
             TestScreenBody.TEXT_FIELD_READING_BACK ->
                 ReadingBackTextField(state.text, readText = { model.store.state.value.text }) {
                     model.store.send(TestScreenIntent.TextChanged(it))
                 }
+
             TestScreenBody.TEXT_FIELD_OWNING_TEXT ->
                 OwningTextField(initialText = state.text) { model.store.send(TestScreenIntent.TextChanged(it)) }
         }
@@ -240,7 +252,11 @@ class TestNavigationHost(
  * @param onTextChange 送出修改後的文字
  */
 @Composable
-private fun ReadingBackTextField(text: String, readText: () -> String, onTextChange: (String) -> Unit) {
+private fun ReadingBackTextField(
+    text: String,
+    readText: () -> String,
+    onTextChange: (String) -> Unit,
+) {
     var shownText by remember { mutableStateOf(text) }
     // 收集到的可能是舊的文字，所以只當作通知，內容仍從 Store 讀取
     LaunchedEffect(text) { shownText = readText() }

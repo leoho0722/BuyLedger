@@ -500,7 +500,8 @@ class ScreenDriver(
         waitUntil { !isKeyboardShown() }
         composeRule.waitForIdle()
         val connection = onMain {
-            WindowInspector.getGlobalWindowViews()
+            WindowInspector
+                .getGlobalWindowViews()
                 .firstOrNull { it.hasWindowFocus() }
                 ?.findFocus()
                 ?.onCreateInputConnection(EditorInfo())
@@ -754,7 +755,8 @@ class ScreenDriver(
      * @return 導覽列在任何一側佔有空間時為 `true`
      */
     private fun hasNavigationBarInset(): Boolean {
-        val insets = activity.window.decorView.rootWindowInsets?.getInsets(WindowInsets.Type.navigationBars())
+        val insets = activity.window.decorView.rootWindowInsets
+            ?.getInsets(WindowInsets.Type.navigationBars())
         return insets != null && insets != Insets.NONE
     }
 
@@ -810,7 +812,8 @@ class ScreenDriver(
 
     /** 確認目前已經排進畫面的每個觸控目標與看得到的內容；捲動到外面的觸控目標也算 */
     private fun assertPlacedTouchTargets() {
-        val targets = composeRule.onAllNodes(hasClickAction())
+        val targets = composeRule
+            .onAllNodes(hasClickAction())
             .fetchSemanticsNodes()
             .filter { it.layoutInfo.isPlaced }
             .map(::TouchTarget)
@@ -927,16 +930,19 @@ private class TouchTarget(private val node: SemanticsNode) {
         node.ancestors().firstOrNull { SemanticsProperties.VerticalScrollAxisRange in it.config }
 
     /** 是否有一部分捲動到外面，這時實際的觸控範圍也被裁切 */
-    private val isCutByScrolling = node.ancestors()
+    private val isCutByScrolling = node
+        .ancestors()
         .filter {
             SemanticsProperties.VerticalScrollAxisRange in it.config ||
                 SemanticsProperties.HorizontalScrollAxisRange in it.config
-        }
-        .any { !it.boundsInRoot.encloses(layout) }
+        }.any { !it.boundsInRoot.encloses(layout) }
 
     /** 朗讀得出的文字、說明與狀態；欄位裡輸入的內容不能代替名稱 */
     private val names = listOf(
-        node.config.getOrNull(SemanticsProperties.Text).orEmpty().map { it.text },
+        node.config
+            .getOrNull(SemanticsProperties.Text)
+            .orEmpty()
+            .map { it.text },
         node.config.getOrNull(SemanticsProperties.ContentDescription).orEmpty(),
         listOfNotNull(node.config.getOrNull(SemanticsProperties.StateDescription)),
     ).flatten().filter { it.isNotBlank() }

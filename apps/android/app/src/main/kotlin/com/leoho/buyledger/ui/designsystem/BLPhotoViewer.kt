@@ -71,7 +71,12 @@ private const val LIGHT_BACKGROUND_LUMINANCE = 0.5f
  * @param onClose 使用者關閉檢視，由呼叫端的狀態移除這個元件
  */
 @Composable
-fun BLPhotoViewer(count: Int, initialIndex: Int, load: suspend (Int, Int) -> ImageBitmap?, onClose: () -> Unit) {
+fun BLPhotoViewer(
+    count: Int,
+    initialIndex: Int,
+    load: suspend (Int, Int) -> ImageBitmap?,
+    onClose: () -> Unit,
+) {
     TrackPresentation(isPresented = true)
     val savedContent = rememberSaveableStateHolder()
     Dialog(
@@ -191,7 +196,11 @@ private fun PhotoPage(
  * @param onZoomChange 使用者縮放、平移或點兩下
  */
 @Composable
-private fun ZoomablePhoto(image: ImageBitmap, zoom: PhotoZoom, onZoomChange: ((PhotoZoom) -> PhotoZoom) -> Unit) {
+private fun ZoomablePhoto(
+    image: ImageBitmap,
+    zoom: PhotoZoom,
+    onZoomChange: ((PhotoZoom) -> PhotoZoom) -> Unit,
+) {
     val gesture = rememberTransformableState { _, zoomChange, panChange, _ ->
         onZoomChange { it.transformed(zoomChange, panChange) }
     }
@@ -217,8 +226,7 @@ private fun ZoomablePhoto(image: ImageBitmap, zoom: PhotoZoom, onZoomChange: ((P
                     scaleY = scale
                     translationX = offset.x
                     translationY = offset.y
-                }
-                .aspectRatio(image.width.toFloat() / image.height)
+                }.aspectRatio(image.width.toFloat() / image.height)
                 .clip(LKShapes.md),
         )
     }

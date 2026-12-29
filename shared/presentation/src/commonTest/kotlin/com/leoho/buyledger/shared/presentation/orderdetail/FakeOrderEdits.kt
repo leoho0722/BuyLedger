@@ -83,8 +83,7 @@ internal class FakeOrderEdits : OrderEdits {
      * @param base 編輯前的訂單
      * @return 不會返回
      */
-    override suspend fun saveOrder(input: OrderInput, base: LedgerOrder): PersistenceResult<OrderSaveOutcome> =
-        unused()
+    override suspend fun saveOrder(input: OrderInput, base: LedgerOrder): PersistenceResult<OrderSaveOutcome> = unused()
 
     /**
      * 這兩個畫面不儲存照片

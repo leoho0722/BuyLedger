@@ -86,18 +86,25 @@ internal class KotlinLexer(private val source: String) {
         val character = source[position]
         return when {
             character.isWhitespace() -> null.also { position++ }
+
             isAt("//") -> null.also { while (position < source.length && !isAt("\n")) position++ }
+
             isAt("/*") -> {
                 val isKDoc = isAt("/**") && !isAt("/**/")
                 skipComment()
                 Kind.KDOC.takeIf { isKDoc }
             }
+
             character == '"' -> Kind.LITERAL.also { skipString() }
+
             character == '\'' -> Kind.LITERAL.also { skipCharacter() }
+
             character == '`' -> Kind.WORD.also { skipQuotedName() }
+
             isNamePart(character) -> Kind.WORD.also {
                 while (position < source.length && isNamePart(source[position])) position++
             }
+
             else -> Kind.SYMBOL.also { position += if (isAt("->")) 2 else 1 }
         }
     }
@@ -117,10 +124,12 @@ internal class KotlinLexer(private val source: String) {
                     depth++
                     position += 2
                 }
+
                 isAt("*/") -> {
                     depth--
                     position += 2
                 }
+
                 else -> position++
             }
         } while (depth > 0)

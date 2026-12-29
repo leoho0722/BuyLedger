@@ -15,7 +15,8 @@ public class CampaignLedger internal constructor(private val repository: Campaig
      * @return 成功時是全部開團，順序和 [CampaignRepository.fetchCampaigns] 相同；失敗時帶有原因
      */
     public suspend fun fetchCampaigns(): CampaignsReadResult {
-        val read = repository.fetchCampaigns()
+        val read = repository
+            .fetchCampaigns()
             .mapSuccess(PersistenceFailure::FetchFailed) { campaigns -> campaigns.map { it.toRawCampaign() } }
         return when (read) {
             is PersistenceResult.Success -> CampaignsReadResult.Loaded(read.value)

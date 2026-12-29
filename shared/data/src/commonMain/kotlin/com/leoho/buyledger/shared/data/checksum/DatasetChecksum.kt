@@ -55,6 +55,7 @@ public class DatasetChecksum(private val handle: DatabaseHandle) {
                 is PersistenceResult.Success -> withContext(Dispatchers.Default) {
                     catchingFailure(PersistenceFailure::FetchFailed) { report(dataset, result.value) }
                 }
+
                 is PersistenceResult.Failure -> result
             }
         }
@@ -123,9 +124,10 @@ public class DatasetChecksum(private val handle: DatabaseHandle) {
         directory: PhotoDirectory,
         verifiesContent: Boolean,
         afterEachPhoto: suspend (PhotoRef) -> Unit,
-    ): Set<PhotoRef> =
+    ): Set<PhotoRef> {
         // 多筆訂單共用的照片只讀一次
-        dataset.orders.flatMap { it.photos }.distinct().filterTo(mutableSetOf()) { photo ->
+        val photos = dataset.orders.flatMap { it.photos }.distinct()
+        return photos.filterTo(mutableSetOf()) { photo ->
             currentCoroutineContext().ensureActive()
             val isIntact = try {
                 directory.isStored(photo, verifiesContent)
@@ -135,6 +137,7 @@ public class DatasetChecksum(private val handle: DatabaseHandle) {
             afterEachPhoto(photo)
             !isIntact
         }
+    }
 
     /**
      * 在一次獨占操作內複查可疑的照片：訂單現在仍引用，而且仍不符，才是毀損
@@ -162,8 +165,7 @@ public class DatasetChecksum(private val handle: DatabaseHandle) {
             suspected
                 .filter { photo ->
                     current.any { it.sha256 == photo.sha256 && !directory.isStored(it, verifiesContent) }
-                }
-                .map { PersistenceFailure.PhotoCorruption(order.id, it.sha256) }
+                }.map { PersistenceFailure.PhotoCorruption(order.id, it.sha256) }
         }
     }
 }
@@ -191,7 +193,8 @@ internal fun makeReport(
         records = lines
             .filterNot { it.entity == DatasetEntity.ORDER && it.key in corruptedOrderIds }
             .map { RecordHash(it.entity, it.key, sha256(it.text.encodeToByteArray())) },
-        controlTotals = dataset.orders.groupBy { it.currency }
+        controlTotals = dataset.orders
+            .groupBy { it.currency }
             .map { (currency, orders) ->
                 CurrencyTotal(
                     currency = currency,
@@ -199,8 +202,7 @@ internal fun makeReport(
                     chargedAmount = orders.fold(BigDecimal.ZERO) { total, order -> total + order.chargedAmount },
                     itemCost = orders.fold(BigDecimal.ZERO) { total, order -> total + order.itemCost },
                 )
-            }
-            .sortedWith { a, b -> compareCodePoints(a.currency.storedValue, b.currency.storedValue) },
+            }.sortedWith { a, b -> compareCodePoints(a.currency.storedValue, b.currency.storedValue) },
         corruptedPhotos = corruptedPhotos,
     )
 }

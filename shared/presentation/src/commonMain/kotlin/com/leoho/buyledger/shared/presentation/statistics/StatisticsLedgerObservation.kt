@@ -31,6 +31,7 @@ internal fun <I : Any> observeStatisticsLedger(
         when (val content = orderRead.content) {
             is PersistenceResult.Success ->
                 emit(received(StatisticsLedger(content.value, campaignRead.campaigns.orEmpty()), campaignRead.isFailed))
+
             // 重試時開團可能先到，舊的訂單失敗不可以再回報一次
             is PersistenceResult.Failure -> if (orderRead !== reportedFailure) {
                 reportedFailure = orderRead

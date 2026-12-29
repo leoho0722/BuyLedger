@@ -3,12 +3,6 @@
 package com.leoho.buyledger.shared.data
 
 import com.leoho.buyledger.shared.coremodel.LedgerOrder
-import kotlin.test.Test
-import kotlin.test.assertEquals
-import kotlin.test.assertIs
-import kotlin.test.assertNotSame
-import kotlin.test.assertSame
-import kotlin.time.Clock
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
@@ -23,6 +17,12 @@ import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.withContext
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertIs
+import kotlin.test.assertNotSame
+import kotlin.test.assertSame
+import kotlin.time.Clock
 
 /** 查詢的熱來源的單元測試；讀寫與讀取都在虛擬時間上執行 */
 class LedgerQueryTest {
@@ -132,7 +132,13 @@ class LedgerQueryTest {
 
         // Then
         assertEquals(1, loadCount)
-        assertEquals(PersistenceFailure.DatabaseUnavailable, first.results.single().content.failureOrFail())
+        assertEquals(
+            PersistenceFailure.DatabaseUnavailable,
+            first.results
+                .single()
+                .content
+                .failureOrFail(),
+        )
         assertSame(first.results.single(), second.results.single())
     }
 
@@ -161,7 +167,13 @@ class LedgerQueryTest {
 
         // Then
         assertEquals(2, loadCount)
-        assertEquals(PersistenceFailure.DatabaseUnavailable, first.results.first().content.failureOrFail())
+        assertEquals(
+            PersistenceFailure.DatabaseUnavailable,
+            first.results
+                .first()
+                .content
+                .failureOrFail(),
+        )
         assertEquals(listOf(listOf("A1")), second.orderIds())
         assertSame(first.results.last(), second.results.single())
     }
@@ -186,7 +198,13 @@ class LedgerQueryTest {
         // Then
         assertEquals(2, loadCount)
         assertNotSame(first.results.first(), second.results.single())
-        assertEquals(PersistenceFailure.DatabaseUnavailable, second.results.single().content.failureOrFail())
+        assertEquals(
+            PersistenceFailure.DatabaseUnavailable,
+            second.results
+                .single()
+                .content
+                .failureOrFail(),
+        )
     }
 
     // spectra-scenario: shared-ledger-database / Several changes during one read
@@ -271,7 +289,10 @@ class LedgerQueryTest {
             runCurrent()
 
             // Then
-            val failure = subscriber.results.first().content.failureOrFail()
+            val failure = subscriber.results
+                .first()
+                .content
+                .failureOrFail()
             assertEquals(error.message, assertIs<PersistenceFailure.FetchFailed>(failure).cause.message)
             assertEquals(listOf("A1"), subscriber.results.last().orderIds())
             subscriber.job.cancel()
@@ -300,7 +321,13 @@ class LedgerQueryTest {
         runCurrent()
 
         // Then
-        assertEquals(PersistenceFailure.DatabaseUnavailable, subscriber.results.first().content.failureOrFail())
+        assertEquals(
+            PersistenceFailure.DatabaseUnavailable,
+            subscriber.results
+                .first()
+                .content
+                .failureOrFail(),
+        )
         assertEquals(listOf("A1"), subscriber.results.last().orderIds())
     }
 

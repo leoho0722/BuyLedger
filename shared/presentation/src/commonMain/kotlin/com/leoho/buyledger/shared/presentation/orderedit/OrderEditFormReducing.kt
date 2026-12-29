@@ -17,37 +17,52 @@ private const val NEW_ITEM_QUANTITY = 1
 internal fun OrderEditDependencies.reduceForm(model: OrderEditModel, intent: OrderEditIntent): OrderEditStep =
     when (intent) {
         is OrderEditIntent.CustomerNameChanged -> model.editingInput { it.copy(customerName = intent.name) }
+
         is OrderEditIntent.NotesChanged -> model.editingInput { it.copy(notes = intent.notes) }
+
         is OrderEditIntent.AmountChanged -> model.editingInput { it.changingAmount(intent.field, intent.text) }
+
         is OrderEditIntent.DateChanged -> requestDate(model, intent.epochMillis)
+
         is DatePicked -> model.editingSession { it.pickingDate(intent.pickedEpochMillis, intent.nowEpochMillis) }
+
         is OrderEditIntent.StatusSelected -> model.editingInput {
             if (intent.status in it.status.selectableStatuses()) it.copy(status = intent.status) else it
         }
+
         is OrderEditIntent.ReceiptStatusSelected -> model.editingInput { it.copy(paymentReceiptStatus = intent.status) }
 
         OrderEditIntent.ItemAddRequested -> requestItem(model)
+
         is ItemIdGenerated -> model.editingInput { it.copy(items = it.items + newItem(intent.id)) }
+
         is OrderEditIntent.ItemNameChanged -> model.editingInput { input ->
             input.updatingItem(intent.itemId) { it.copy(name = intent.name) }
         }
+
         is OrderEditIntent.ItemQuantityChanged -> model.editingInput { input ->
             input.updatingItem(intent.itemId) { it.copy(quantity = it.quantity.typing(intent.text)) }
         }
+
         is OrderEditIntent.ItemUnitPriceChanged -> model.editingInput { input ->
             input.updatingItem(intent.itemId) { it.copy(unitPrice = it.unitPrice.typing(intent.text)) }
         }
+
         is OrderEditIntent.ItemsDeleted -> model.editingInput { input ->
             input.copy(items = input.items.filterNot { it.id in intent.itemIds })
         }
+
         is OrderEditIntent.FeeValueChanged -> model.editingInput { it.replacingFeeValue(intent.name, intent.text) }
+
         is OrderEditIntent.FeeDeleted -> model.editingInput { input ->
             input.withFeeEntries(input.feeEntries.filterNot { it.name == intent.name })
         }
 
         is OrderEditIntent.PickerOpened -> openPicker(model, intent.picker)
+
         OrderEditIntent.PickerDismissed ->
             if (model.addOption == null) model.copy(presentedPicker = null).step() else model.unchanged()
+
         // 選到目前已選的訂單來源或付款方式不算變更，保留既有的付款方式與費用
         is OrderEditIntent.OrderSourceSelected -> selecting(model) {
             if (intent.name == it.input.orderSource) {
@@ -56,6 +71,7 @@ internal fun OrderEditDependencies.reduceForm(model: OrderEditModel, intent: Ord
                 it.selectingOrderSource(intent.name, model.reference.catalog)
             }
         }
+
         is OrderEditIntent.PaymentMethodSelected -> selecting(model) {
             if (intent.name == it.input.paymentMethod) {
                 it
@@ -63,32 +79,41 @@ internal fun OrderEditDependencies.reduceForm(model: OrderEditModel, intent: Ord
                 it.selectingPaymentMethod(intent.name, model.reference.catalog)
             }
         }
+
         is OrderEditIntent.CategorySelected -> selecting(model) {
             it.copy(input = it.input.copy(categories = listOf(intent.name)))
         }
+
         is OrderEditIntent.CampaignSelected -> selecting(model) {
             it.copy(input = it.input.copy(campaignNames = listOfNotNull(intent.name.ifEmpty { null })))
         }
+
         is OrderEditIntent.ReconciliationStatusSelected -> selecting(model) {
             it.copy(input = it.input.copy(reconciliationStatus = intent.name))
         }
+
         is OrderEditIntent.CurrencySelected -> selecting(model) {
             it.copy(input = it.input.copy(currency = CurrencyCode(intent.code)))
         }
+
         is OrderEditIntent.FeeItemSelected -> selecting(model) {
             it.copy(input = it.input.addingFeeItem(intent.name, model.reference.catalog, nameCollator))
         }
+
         // 複選時保留選擇器
         is OrderEditIntent.CategoryToggled -> model.editingInput {
             it.copy(categories = it.categories.toggling(intent.name))
         }
+
         is OrderEditIntent.CampaignToggled -> model.editingInput {
             it.copy(campaignNames = it.campaignNames.toggling(intent.name))
         }
 
         OrderEditIntent.PhotoImportStarted ->
             model.copy(importingBatchCount = model.importingBatchCount + 1).step()
+
         is OrderEditIntent.PhotosImported -> importPhotos(model, intent)
+
         is OrderEditIntent.PhotoRemoved -> removePhoto(model, intent.photoId)
 
         else -> model.unchanged()

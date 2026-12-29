@@ -34,7 +34,11 @@ internal class OptimizedApp {
 
     /** App 的字串資源，語言和裝置相同 */
     private val resources: Resources =
-        InstrumentationRegistry.getInstrumentation().context.createPackageContext(PACKAGE_NAME, 0).resources
+        InstrumentationRegistry
+            .getInstrumentation()
+            .context
+            .createPackageContext(PACKAGE_NAME, 0)
+            .resources
 
     /** 清除 App 的資料，再像第一次安裝一樣開啟 */
     fun startFresh() {
@@ -222,8 +226,7 @@ internal class OptimizedApp {
      *
      * @return 工作編號；沒有開著的工作時為 `null`
      */
-    private fun taskId(): String? =
-        taskPattern.find(device.executeShellCommand("am stack list"))?.groupValues?.get(1)
+    private fun taskId(): String? = taskPattern.find(device.executeShellCommand("am stack list"))?.groupValues?.get(1)
 
     /**
      * 重複檢查到條件成立

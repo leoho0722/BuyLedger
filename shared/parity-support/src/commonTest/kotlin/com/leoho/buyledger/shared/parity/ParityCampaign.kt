@@ -4,9 +4,9 @@ package com.leoho.buyledger.shared.parity
 
 import com.leoho.buyledger.shared.coremodel.Campaign
 import com.leoho.buyledger.shared.coremodel.CampaignStatus
-import kotlin.time.Instant
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.UseSerializers
+import kotlin.time.Instant
 
 /**
  * 開團在對照檔的形式，欄位意義見 [Campaign]

@@ -31,6 +31,8 @@ import com.leoho.buyledger.ui.navigation.AppTab
 import com.leoho.buyledger.ui.orders.orderSearchLabel
 import com.leoho.buyledger.ui.orders.waitForOrderCount
 import io.github.leoho0722.leokit.tokens.lkDarkColorScheme
+import kotlinx.coroutines.runBlocking
+import org.junit.Rule
 import java.time.ZoneId
 import java.util.concurrent.atomic.AtomicInteger
 import kotlin.test.AfterTest
@@ -38,8 +40,6 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
-import kotlinx.coroutines.runBlocking
-import org.junit.Rule
 
 /** 測試客戶名單顯示帳本的內容、切到客戶的訂單，以及旋轉與切換深色 */
 class CustomersFlowTest {
@@ -132,7 +132,8 @@ class CustomersFlowTest {
         val screen = launchWithSeed(SeedProfile.CUSTOMER_RANKING)
         val coordinator = screen.coordinator
         screen.onMain {
-            checkNotNull(coordinator.rootStores).orderList
+            checkNotNull(coordinator.rootStores)
+                .orderList
                 .send(OrderListIntent.DatePeriodPicked(OrderListDatePeriod.LAST_MONTH))
         }
 
@@ -318,7 +319,13 @@ class CustomersFlowTest {
     private fun waitForCustomerOrders(screen: ScreenDriver, coordinator: AppCoordinator): OrderListState {
         screen.waitUntil {
             coordinator.selectedTab == AppTab.ORDERS &&
-                coordinator.rootStores?.orderList?.state?.value?.rows.orEmpty().size == 1
+                coordinator.rootStores
+                    ?.orderList
+                    ?.state
+                    ?.value
+                    ?.rows
+                    .orEmpty()
+                    .size == 1
         }
         // 狀態正確時畫面仍可能停在別處，所以也要等到標題列顯示筆數
         screen.waitForOrderCount(1)

@@ -14,11 +14,12 @@ import org.koin.core.Koin
  * @param orderId 要顯示的訂單編號
  * @return 已經開始讀取訂單的新 Store
  */
-internal fun Koin.buildOrderDetailStore(orderId: String): Store<OrderDetailState, OrderDetailIntent, OrderDetailOutput> =
-    makeOrderDetailStore(
-        runtime = get(),
-        orderId = orderId,
-        orders = get<LedgerQueries>().orders,
-        orderEdits = get(),
-        nameCollator = get(),
-    )
+internal fun Koin.buildOrderDetailStore(
+    orderId: String,
+): Store<OrderDetailState, OrderDetailIntent, OrderDetailOutput> = makeOrderDetailStore(
+    runtime = get(),
+    orderId = orderId,
+    orders = get<LedgerQueries>().orders,
+    orderEdits = get(),
+    nameCollator = get(),
+)

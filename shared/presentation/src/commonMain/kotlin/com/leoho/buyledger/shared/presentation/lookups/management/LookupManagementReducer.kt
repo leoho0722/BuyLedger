@@ -92,25 +92,43 @@ internal class LookupManagementReducer(
         intent: LookupManagementIntent,
     ): Next<LookupManagementState, LookupManagementIntent, LookupManagementOutput> = when (intent) {
         Started -> Next(state, effects = listOf(observeCatalog()))
+
         is CatalogReceived -> Next(state.copy(content = contentAfterReading(state.content, intent.result)))
+
         CatalogLoadFailed -> Next(state.copy(content = contentAfterFailure(state.content)))
+
         LookupManagementIntent.RetryRequested -> retry(state)
+
         LookupManagementIntent.AddTapped ->
             Next(state.presenting(LookupManagementForm.Add(emptyLookupAddForm(hasClassification = false))))
+
         is LookupManagementIntent.EditTapped -> Next(state.presenting(editForm(intent.name)))
+
         is LookupManagementIntent.NameChanged -> Next(state.copy(form = state.form?.withName(intent.name)))
+
         LookupManagementIntent.SaveTapped -> save(state)
+
         LookupManagementIntent.CancelTapped -> Next(state.copy(form = state.form?.closing()))
+
         LookupManagementIntent.DiscardConfirmed -> Next(state.discardingForm())
+
         LookupManagementIntent.DiscardCancelled -> Next(state.copy(form = state.form?.keepingInput()))
+
         is LookupManagementIntent.DeleteTapped ->
             Next(if (state.form == null) state.copy(deletionCandidate = intent.name) else state)
+
         LookupManagementIntent.DeleteConfirmed -> delete(state)
+
         LookupManagementIntent.DeleteCancelled -> Next(state.copy(deletionCandidate = null))
+
         LookupManagementIntent.NoticeDismissed -> Next(state.copy(notice = null))
+
         SaveSucceeded -> Next(state.copy(form = null))
+
         is SaveFailed -> Next(state.copy(form = state.form?.failed(intent.problem)))
+
         DeleteSucceeded -> Next(state)
+
         DeleteFailed -> Next(state.copy(notice = LookupNotice.DELETE_FAILED))
     }
 
@@ -181,27 +199,27 @@ internal class LookupManagementReducer(
      */
     private fun save(
         state: LookupManagementState,
-    ): Next<LookupManagementState, LookupManagementIntent, LookupManagementOutput> {
-        return when (val form = state.form) {
-            is LookupManagementForm.Add -> if (form.form.canSubmit) {
-                Next(
-                    state.copy(form = LookupManagementForm.Add(form.form.saving())),
-                    effects = listOf(addItem(form.form.addition)),
-                )
-            } else {
-                Next(state)
-            }
-            is LookupManagementForm.Edit -> if (form.form.canSubmit) {
-                val saving = form.form.copy(isSaving = true, isDiscardConfirmationPresented = false, problem = null)
-                Next(
-                    state.copy(form = LookupManagementForm.Edit(saving)),
-                    effects = listOf(renameItem(form.form.rename)),
-                )
-            } else {
-                Next(state)
-            }
-            null -> Next(state)
+    ): Next<LookupManagementState, LookupManagementIntent, LookupManagementOutput> = when (val form = state.form) {
+        is LookupManagementForm.Add -> if (form.form.canSubmit) {
+            Next(
+                state.copy(form = LookupManagementForm.Add(form.form.saving())),
+                effects = listOf(addItem(form.form.addition)),
+            )
+        } else {
+            Next(state)
         }
+
+        is LookupManagementForm.Edit -> if (form.form.canSubmit) {
+            val saving = form.form.copy(isSaving = true, isDiscardConfirmationPresented = false, problem = null)
+            Next(
+                state.copy(form = LookupManagementForm.Edit(saving)),
+                effects = listOf(renameItem(form.form.rename)),
+            )
+        } else {
+            Next(state)
+        }
+
+        null -> Next(state)
     }
 
     /**
@@ -230,6 +248,7 @@ internal class LookupManagementReducer(
         ) {
             when (val result = edits.addItem(managedKind.lookupKind, addition)) {
                 is PersistenceResult.Success -> CommitResult.Completed(SaveSucceeded)
+
                 is PersistenceResult.Failure ->
                     CommitResult.Failed(SaveFailed(LookupFormProblem.SAVE_FAILED), result.failure.faultCode)
             }
@@ -252,8 +271,10 @@ internal class LookupManagementReducer(
                         SaveFailed(LookupFormProblem.REMOVED_ELSEWHERE),
                         "LookupRenameConflict",
                     )
+
                     is LookupRenameOutcome.Written, null -> CommitResult.Completed(SaveSucceeded)
                 }
+
                 is PersistenceResult.Failure ->
                     CommitResult.Failed(SaveFailed(LookupFormProblem.SAVE_FAILED), result.failure.faultCode)
             }
@@ -323,6 +344,7 @@ private fun editForm(name: String): LookupManagementForm = LookupManagementForm.
  */
 private fun LookupManagementForm.withName(name: String): LookupManagementForm = when (this) {
     is LookupManagementForm.Add -> if (form.isSaving) this else LookupManagementForm.Add(form.copy(name = name))
+
     is LookupManagementForm.Edit ->
         if (form.isSaving) this else LookupManagementForm.Edit(form.copy(name = name))
 }
@@ -334,6 +356,7 @@ private fun LookupManagementForm.withName(name: String): LookupManagementForm = 
  */
 private fun LookupManagementForm.closing(): LookupManagementForm? = when (this) {
     is LookupManagementForm.Add -> form.closing()?.let(LookupManagementForm::Add)
+
     is LookupManagementForm.Edit -> when {
         form.isSaving -> this
         form.hasUnsavedChanges -> LookupManagementForm.Edit(form.copy(isDiscardConfirmationPresented = true))
@@ -348,6 +371,7 @@ private fun LookupManagementForm.closing(): LookupManagementForm? = when (this) 
  */
 private fun LookupManagementForm.keepingInput(): LookupManagementForm = when (this) {
     is LookupManagementForm.Add -> LookupManagementForm.Add(form.copy(isDiscardConfirmationPresented = false))
+
     is LookupManagementForm.Edit ->
         LookupManagementForm.Edit(form.copy(isDiscardConfirmationPresented = false))
 }
@@ -360,6 +384,7 @@ private fun LookupManagementForm.keepingInput(): LookupManagementForm = when (th
  */
 private fun LookupManagementForm.failed(problem: LookupFormProblem): LookupManagementForm = when (this) {
     is LookupManagementForm.Add -> LookupManagementForm.Add(form.failed(problem))
+
     is LookupManagementForm.Edit ->
         LookupManagementForm.Edit(form.copy(isSaving = false, problem = problem))
 }

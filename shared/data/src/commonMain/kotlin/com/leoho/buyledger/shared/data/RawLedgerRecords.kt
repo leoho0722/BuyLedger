@@ -181,10 +181,7 @@ public data class RawOrderSource(
  * @property paymentMethodName 付款方式名稱
  * @property fees 選擇這個付款方式時帶入的費用
  */
-public data class RawAcceptedPaymentMethod(
-    val paymentMethodName: String,
-    val fees: List<RawFeeValue>,
-)
+public data class RawAcceptedPaymentMethod(val paymentMethodName: String, val fees: List<RawFeeValue>)
 
 /**
  * 訂單來源或付款方式替一個費用項目設定的數值
@@ -192,7 +189,4 @@ public data class RawAcceptedPaymentMethod(
  * @property feeItemName 費用項目名稱
  * @property value 比例存小數 (5% 是 0.05)，固定金額存新台幣金額
  */
-public data class RawFeeValue(
-    val feeItemName: String,
-    val value: String,
-)
+public data class RawFeeValue(val feeItemName: String, val value: String)

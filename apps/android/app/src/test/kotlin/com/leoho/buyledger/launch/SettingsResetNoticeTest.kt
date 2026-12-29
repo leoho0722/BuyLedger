@@ -1,5 +1,7 @@
 package com.leoho.buyledger.launch
 
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
 import java.io.File
 import kotlin.io.path.createTempDirectory
 import kotlin.test.AfterTest
@@ -7,8 +9,6 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
-import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.Dispatchers
 
 /** 測試偏好設定恢復成預設值之後要不要說明；一個物件代表執行 App 一次 */
 class SettingsResetNoticeTest {

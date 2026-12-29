@@ -8,18 +8,18 @@ import com.google.android.play.core.integrity.model.IntegrityErrorCode
 import com.leoho.buyledger.shared.capabilities.SecretText
 import com.leoho.buyledger.shared.network.AppCheckTokenKind
 import com.leoho.buyledger.shared.network.AppCheckTokenResult
-import java.io.IOException
-import java.net.UnknownHostException
-import kotlin.test.Test
-import kotlin.test.assertEquals
-import kotlin.test.assertFalse
-import kotlin.test.assertTrue
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
+import java.io.IOException
+import java.net.UnknownHostException
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertTrue
 
 /** 測試 App Check token 的種類與失敗的分類；Firebase 使用替身 */
 class DeviceAppCheckTokenSourceTest {

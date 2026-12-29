@@ -19,7 +19,4 @@ public data class OrderSourceInfo(
  * @property paymentMethodName 付款方式名稱
  * @property fees 選擇這個付款方式時帶入的費用
  */
-public data class AcceptedPaymentMethod(
-    val paymentMethodName: String,
-    val fees: List<FeeItemValue>,
-)
+public data class AcceptedPaymentMethod(val paymentMethodName: String, val fees: List<FeeItemValue>)

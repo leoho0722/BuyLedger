@@ -7,10 +7,10 @@ import android.content.res.XmlResourceParser
 import androidx.test.platform.app.InstrumentationRegistry
 import com.leoho.buyledger.R
 import com.leoho.buyledger.platform.LedgerPaths
+import org.xmlpull.v1.XmlPullParser
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
-import org.xmlpull.v1.XmlPullParser
 
 /**
  * 測試系統怎麼找到 [LedgerBackupAgent]，以及備份規則的內容

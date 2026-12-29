@@ -74,6 +74,7 @@ fun OrderDetailScreen(
     ) { padding ->
         when (val content = state.content) {
             OrderDetailContent.Loading -> BLCenteredContent(padding) { BLDelayedSpinner() }
+
             OrderDetailContent.Failed -> BLCenteredContent(padding) {
                 BLLoadFailure(
                     title = stringResource(R.string.common_ui_label_unable_load),
@@ -81,6 +82,7 @@ fun OrderDetailScreen(
                     onRetry = { onIntent(OrderDetailIntent.RetryRequested) },
                 )
             }
+
             is OrderDetailContent.Loaded -> OrderSections(content.detail, timeZone, padding)
         }
     }
@@ -94,7 +96,11 @@ fun OrderDetailScreen(
  * @param onIntent 送出畫面的意圖
  */
 @Composable
-private fun StatusMenu(order: OrderDetailData, isEnabled: Boolean, onIntent: (OrderDetailIntent) -> Unit) {
+private fun StatusMenu(
+    order: OrderDetailData,
+    isEnabled: Boolean,
+    onIntent: (OrderDetailIntent) -> Unit,
+) {
     OrdersMenuButton(
         icon = BLIcons.ChangeStatus,
         label = stringResource(R.string.orders_detail_label_update_status),
@@ -117,7 +123,11 @@ private fun StatusMenu(order: OrderDetailData, isEnabled: Boolean, onIntent: (Or
  * @param onIntent 送出畫面的意圖
  */
 @Composable
-private fun MoreMenu(canMerge: Boolean, canDelete: Boolean, onIntent: (OrderDetailIntent) -> Unit) {
+private fun MoreMenu(
+    canMerge: Boolean,
+    canDelete: Boolean,
+    onIntent: (OrderDetailIntent) -> Unit,
+) {
     val merge = LKMenuItem.Action(
         label = stringResource(R.string.orders_detail_label_merge_orders),
         onSelect = { onIntent(OrderDetailIntent.MergeTapped) },
@@ -150,7 +160,11 @@ private fun MoreMenu(canMerge: Boolean, canDelete: Boolean, onIntent: (OrderDeta
  * @param contentPadding 避開標題列與系統列的距離
  */
 @Composable
-private fun OrderSections(order: OrderDetailData, timeZone: ZoneId, contentPadding: PaddingValues) {
+private fun OrderSections(
+    order: OrderDetailData,
+    timeZone: ZoneId,
+    contentPadding: PaddingValues,
+) {
     Box(
         modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(contentPadding),
         contentAlignment = Alignment.TopCenter,

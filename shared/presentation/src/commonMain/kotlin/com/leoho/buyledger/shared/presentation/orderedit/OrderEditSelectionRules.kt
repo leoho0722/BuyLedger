@@ -97,7 +97,8 @@ internal fun OrderEditSession.selectingOrderSource(name: String, catalog: Lookup
     )
     val isCleared = input.paymentMethod.isNotEmpty() && resolution.paymentMethod.isEmpty()
     return copy(
-        input = input.withFeeEntries(resolution.entries)
+        input = input
+            .withFeeEntries(resolution.entries)
             .copy(orderSource = name, paymentMethod = resolution.paymentMethod),
         needsPaymentMethodSelection = needsPaymentMethodSelection || isCleared,
     )
@@ -143,6 +144,7 @@ internal fun OrderEditSession.applyingAddedOption(
     val stored = catalog.names(kind.lookupKind).firstOrNull { nameKey(it) == key } ?: name
     return when (kind) {
         OrderEditOptionKind.ORDER_SOURCE -> selectingOrderSource(stored, catalog)
+
         OrderEditOptionKind.CATEGORY -> {
             val categories = when {
                 !isMergeContext -> listOf(stored)
@@ -151,12 +153,14 @@ internal fun OrderEditSession.applyingAddedOption(
             }
             copy(input = input.copy(categories = categories))
         }
+
         OrderEditOptionKind.PAYMENT_METHOD ->
             if (nameKey(orderSourceName.orEmpty()) == nameKey(input.orderSource.trimmedWhitespace())) {
                 selectingPaymentMethod(stored, catalog)
             } else {
                 this
             }
+
         OrderEditOptionKind.RECONCILIATION_STATUS -> copy(input = input.copy(reconciliationStatus = stored))
     }
 }
@@ -227,12 +231,18 @@ internal fun OrderEditInput.addingFeeItem(
  */
 internal fun OrderEditInput.changingAmount(field: OrderEditAmountField, text: String): OrderEditInput = when (field) {
     OrderEditAmountField.ITEM_COST -> copy(itemCost = itemCost.typing(text))
+
     OrderEditAmountField.DOMESTIC_SHIPPING -> copy(domesticShipping = domesticShipping.typing(text))
+
     OrderEditAmountField.INTERNATIONAL_SHIPPING -> copy(internationalShipping = internationalShipping.typing(text))
+
     OrderEditAmountField.FOREIGN_DOMESTIC_SHIPPING ->
         copy(foreignDomesticShipping = foreignDomesticShipping.typing(text))
+
     OrderEditAmountField.CHARGED_AMOUNT -> copy(chargedAmount = chargedAmount.typing(text))
+
     OrderEditAmountField.CARDLESS_DEDUCTION -> copy(cardlessDeductionAmount = cardlessDeductionAmount.typing(text))
+
     OrderEditAmountField.CARDLESS_SUPPLEMENT -> copy(cardlessSupplementAmount = cardlessSupplementAmount.typing(text))
 }
 
@@ -249,7 +259,9 @@ internal fun OrderEditSession.pickingDate(pickedEpochMillis: Long, nowEpochMilli
     val minute = pickedEpochMillis.floorDiv(MILLIS_PER_MINUTE)
     val date = when (minute) {
         initial.date.toEpochMilliseconds().floorDiv(MILLIS_PER_MINUTE) -> initial.date
+
         input.date.toEpochMilliseconds().floorDiv(MILLIS_PER_MINUTE) -> input.date
+
         else -> {
             val seconds = nowEpochMillis.floorDiv(MILLIS_PER_SECOND).mod(SECONDS_PER_MINUTE)
             Instant.fromEpochMilliseconds(minute * MILLIS_PER_MINUTE + seconds * MILLIS_PER_SECOND)

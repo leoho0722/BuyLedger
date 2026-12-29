@@ -7,9 +7,9 @@ import androidx.compose.ui.text.intl.LocaleList
 import com.leoho.buyledger.shared.presentation.quote.QuoteEstimate
 import com.leoho.buyledger.ui.designsystem.ComponentRule
 import com.leoho.buyledger.ui.quote.QuotePriceCard
+import org.junit.Rule
 import kotlin.test.Test
 import kotlin.test.assertTrue
-import org.junit.Rule
 
 /** 測試格式採用的語言和字串資源相同 */
 class CurrentLocaleTest {

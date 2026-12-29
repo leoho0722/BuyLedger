@@ -19,7 +19,12 @@ private const val DEEPEST_HEATMAP_LEVEL = 4
  * @param isScrollEnabled 放不下時是否可以捲動
  * @return 1 到 [total] 之間的數量；不可以捲動或還沒有寬度時是全部
  */
-internal fun visibleBarCount(total: Int, viewportWidth: Float, minBarWidth: Float, isScrollEnabled: Boolean): Int {
+internal fun visibleBarCount(
+    total: Int,
+    viewportWidth: Float,
+    minBarWidth: Float,
+    isScrollEnabled: Boolean,
+): Int {
     if (!isScrollEnabled || total <= 0 || viewportWidth <= 0) return maxOf(total, 1)
     return minOf(total, maxOf(1, (viewportWidth / minBarWidth).toInt()))
 }
@@ -32,7 +37,11 @@ internal fun visibleBarCount(total: Int, viewportWidth: Float, minBarWidth: Floa
  * @param minSpacing 標籤的最小間距，單位和 [chartWidth] 相同，要大於 0
  * @return 由小到大的索引；放不下兩個標籤時只有第一筆與最後一筆，沒有資料時是空清單
  */
-internal fun stridedLabelIndices(total: Int, chartWidth: Float, minSpacing: Float): List<Int> {
+internal fun stridedLabelIndices(
+    total: Int,
+    chartWidth: Float,
+    minSpacing: Float,
+): List<Int> {
     if (total <= 0) return emptyList()
 
     val capacity = maxOf(1, (chartWidth / minSpacing).toInt())
@@ -43,8 +52,10 @@ internal fun stridedLabelIndices(total: Int, chartWidth: Float, minSpacing: Floa
     val distanceToEnd = total - 1 - indices.last()
     when {
         distanceToEnd == 0 -> Unit
+
         // 加上最後一筆會太擠，改成取代前一個
         distanceToEnd < stride -> indices[indices.lastIndex] = total - 1
+
         else -> indices += total - 1
     }
     return indices
@@ -72,7 +83,12 @@ internal enum class AxisLabelAnchor {
  * @param anchor 標籤對齊長條中心的位置
  * @return 標籤左側的位置；標籤比圖表寬時是 0
  */
-internal fun axisLabelStart(barCenter: Float, labelWidth: Float, chartWidth: Float, anchor: AxisLabelAnchor): Float {
+internal fun axisLabelStart(
+    barCenter: Float,
+    labelWidth: Float,
+    chartWidth: Float,
+    anchor: AxisLabelAnchor,
+): Float {
     val start = when (anchor) {
         AxisLabelAnchor.START -> barCenter
         AxisLabelAnchor.CENTER -> barCenter - labelWidth / 2
@@ -129,7 +145,12 @@ internal data class SparklinePoint(val x: Float, val y: Float)
  * @param inset 線和上下邊緣的距離
  * @return 和 [values] 順序相同的點；少於兩個數值時畫不出線，是空清單
  */
-internal fun sparklinePoints(values: List<Double>, width: Float, height: Float, inset: Float): List<SparklinePoint> {
+internal fun sparklinePoints(
+    values: List<Double>,
+    width: Float,
+    height: Float,
+    inset: Float,
+): List<SparklinePoint> {
     if (values.size < 2) return emptyList()
 
     // 先除以 2，最高與最低相減才不會超出 `Double` 的範圍
@@ -180,7 +201,11 @@ internal fun donutSweeps(values: List<Double>): List<DonutSweep> {
  * @param sweepAngle 這一段涵蓋的角度
  * @return 往內縮的角度，兩側合計最多占這一段的一半，很小的區段才不會消失
  */
-internal fun donutInsetAngle(inset: Float, radius: Float, sweepAngle: Float): Float {
+internal fun donutInsetAngle(
+    inset: Float,
+    radius: Float,
+    sweepAngle: Float,
+): Float {
     val largest = sweepAngle / 4
     if (radius <= inset) return largest
     return minOf(Math.toDegrees(asin(inset / radius).toDouble()).toFloat(), largest)

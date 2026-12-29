@@ -23,12 +23,12 @@ import com.leoho.buyledger.testing.combineFaults
 import com.leoho.buyledger.testing.openLookups
 import com.leoho.buyledger.testing.openTab
 import com.leoho.buyledger.ui.navigation.AppTab
+import org.junit.Rule
 import kotlin.test.AfterTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
-import org.junit.Rule
 
 /** 測試商品類別的刪除、新增與讀取失敗時，畫面說明原因而且清單不變；帳本有 4 個類別 */
 class LookupWriteFailureTest {

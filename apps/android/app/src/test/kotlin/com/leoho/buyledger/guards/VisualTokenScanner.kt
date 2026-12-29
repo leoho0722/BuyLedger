@@ -15,6 +15,9 @@ private val colorLiteral = Regex(
     """\bColor\s*\([^)\n]*\)?|\bColor\s*\.\s*(?!Unspecified\b|Transparent\b)\w+|\bcolorResource\b""",
 )
 
+/** 串接的點與兩旁的空白；排版會在點之前換行 */
+private val spacedDot = Regex("""\s*\.\s*""")
+
 /** 引用 Material 元件的位置，包含匯入、萬用字元與完整名稱 */
 private val materialReference = Regex("""\bandroidx\.compose\.material3?\.([\w.]+|\*)""")
 
@@ -25,7 +28,11 @@ private val materialReference = Regex("""\bandroidx\.compose\.material3?\.([\w.]
  * @property line 行號，從 1 開始
  * @property name Material 元件的名稱，或寫在程式裡的數值
  */
-internal data class VisualTokenUse(val path: String, val line: Int, val name: String) {
+internal data class VisualTokenUse(
+    val path: String,
+    val line: Int,
+    val name: String,
+) {
 
     /** 失敗訊息的一行，例如「customers/CustomerRow.kt:12 13.dp」 */
     override fun toString(): String = "$path:$line $name"
@@ -55,8 +62,7 @@ internal data class VisualTokenAllowance(
      * @param use 找到的位置
      * @return 名稱與檔案都在適用範圍內
      */
-    fun covers(use: VisualTokenUse): Boolean =
-        (name == null || name == use.name) && (path == null || path == use.path)
+    fun covers(use: VisualTokenUse): Boolean = (name == null || name == use.name) && (path == null || path == use.path)
 }
 
 /**
@@ -67,7 +73,11 @@ internal data class VisualTokenAllowance(
  * @throws IllegalStateException 目錄裡沒有 Kotlin 原始碼，避免路徑錯誤時誤以為通過
  */
 internal fun scanVisualTokens(root: File): List<VisualTokenUse> {
-    val sources = root.walkTopDown().filter { it.extension == "kt" }.sortedBy { it.path }.toList()
+    val sources = root
+        .walkTopDown()
+        .filter { it.extension == "kt" }
+        .sortedBy { it.path }
+        .toList()
     check(sources.isNotEmpty()) { "${root.path} 沒有 Kotlin 原始碼" }
     return sources.flatMap { visualTokenUses(it.relativeTo(root).invariantSeparatorsPath, it.readText()) }
 }
@@ -81,18 +91,38 @@ internal fun scanVisualTokens(root: File): List<VisualTokenUse> {
  */
 internal fun visualTokenUses(path: String, source: String): List<VisualTokenUse> {
     val isDesignSystem = path.startsWith(DESIGN_SYSTEM_DIRECTORY)
-    return codeOf(source).lines().flatMapIndexed { index, line ->
-        val names = buildList {
-            if (!isDesignSystem) materialReference.findAll(line).forEach { add(it.groupValues[1]) }
-            // 匯入 `dp` 或 `Color` 本身不是數值
-            if (!line.trimStart().startsWith("import ")) {
-                sizeLiteral.findAll(line).forEach { add(it.value) }
-                colorLiteral.findAll(line).forEach { add(it.value) }
-            }
-        }
-        names.map { VisualTokenUse(path, index + 1, it) }
-    }
+    val code = codeOf(source)
+    // 整份比對而不逐行：串接的呼叫會拆成多行，逐行時找不到
+    val components = if (isDesignSystem) emptySequence() else materialReference.findAll(code)
+    val literals = (sizeLiteral.findAll(code) + colorLiteral.findAll(code))
+        // 匯入 `dp` 或 `Color` 本身不是數值
+        .filterNot { code.lineAt(it.range.first).trimStart().startsWith("import ") }
+    val names = components.map { it.range.first to it.groupValues[1] } +
+        literals.map { it.range.first to it.value.replace(spacedDot, ".") }
+    return names
+        .sortedBy { (offset, _) -> offset }
+        .map { (offset, name) -> VisualTokenUse(path, code.lineNumberAt(offset), name) }
+        .toList()
 }
+
+/**
+ * 取得某個位置所在的那一行
+ *
+ * @receiver 檔案內容
+ * @param offset 字元的位置
+ * @return 不含換行的一行
+ */
+private fun String.lineAt(offset: Int): String =
+    substring(lastIndexOf('\n', offset - 1) + 1, indexOf('\n', offset).takeIf { it >= 0 } ?: length)
+
+/**
+ * 取得某個位置的行號
+ *
+ * @receiver 檔案內容
+ * @param offset 字元的位置
+ * @return 行號，從 1 開始
+ */
+private fun String.lineNumberAt(offset: Int): Int = 1 + (0 until offset).count { this[it] == '\n' }
 
 /**
  * 去掉允許清單涵蓋的位置

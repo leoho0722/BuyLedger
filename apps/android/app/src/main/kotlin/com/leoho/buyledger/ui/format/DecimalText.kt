@@ -27,11 +27,16 @@ private const val RADIX = 10
 internal fun BigDecimal.toUnsignedText(fractionDigits: IntRange, isGrouped: Boolean = true): String {
     val rounded = abs().setScale(fractionDigits.last, RoundingMode.HALF_EVEN).toPlainString()
     val integer = rounded.substringBefore('.')
-    val fraction = rounded.substringAfter('.', missingDelimiterValue = "")
+    val fraction = rounded
+        .substringAfter('.', missingDelimiterValue = "")
         .trimEnd('0')
         .padEnd(fractionDigits.first, '0')
     val integerText = if (isGrouped) {
-        integer.reversed().chunked(GROUP_SIZE).joinToString(",").reversed()
+        integer
+            .reversed()
+            .chunked(GROUP_SIZE)
+            .joinToString(",")
+            .reversed()
     } else {
         integer
     }

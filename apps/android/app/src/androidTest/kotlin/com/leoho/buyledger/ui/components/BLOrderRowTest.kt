@@ -22,12 +22,12 @@ import com.leoho.buyledger.ui.designsystem.ComponentRule
 import com.leoho.buyledger.ui.format.formatRevenueAndProfit
 import com.leoho.buyledger.ui.format.formatTwd
 import io.github.leoho0722.leokit.tokens.LKSize
+import org.junit.Rule
 import java.time.ZoneOffset
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
-import org.junit.Rule
 
 /** 測試訂單列朗讀的內容、沒有商品名稱時的文字、右欄的兩種內容、上下間距與字級放大後的排列 */
 class BLOrderRowTest {
@@ -166,7 +166,10 @@ class BLOrderRowTest {
 
         // Then
         val minimum = LKSize.tapMinAndroid.value * screen.activity.resources.displayMetrics.density
-        val height = composeRule.onNodeWithTag(ROW_TAG).fetchSemanticsNode().boundsInRoot.height
+        val height = composeRule
+            .onNodeWithTag(ROW_TAG)
+            .fetchSemanticsNode()
+            .boundsInRoot.height
         assertTrue(height >= minimum, "列高 $height 小於 $minimum")
     }
 

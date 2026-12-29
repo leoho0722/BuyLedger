@@ -17,9 +17,9 @@ import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.junit4.v2.createEmptyComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import com.leoho.buyledger.R
+import org.junit.Rule
 import kotlin.test.Test
 import kotlin.test.assertTrue
-import org.junit.Rule
 
 /** 測試畫面的標題列 */
 class BLScreenTest {

@@ -62,11 +62,13 @@ fun BLMarkdownText(markdown: String, modifier: Modifier = Modifier) {
                     color = LKTheme.colors.textPrimary,
                     style = headingStyle(block.level),
                 )
+
                 is MarkdownBlock.Paragraph -> Text(
                     text = block.text.toAnnotatedString(),
                     color = LKTheme.colors.textPrimary,
                     style = LKTheme.typography.body,
                 )
+
                 is MarkdownBlock.ListItem -> MarkdownListItem(block)
             }
         }
@@ -144,7 +146,11 @@ internal sealed interface MarkdownBlock {
      * @property isNested 是否在另一項的下一層
      * @property text 項目的文字
      */
-    data class ListItem(val number: String?, val isNested: Boolean, val text: MarkdownText) : MarkdownBlock
+    data class ListItem(
+        val number: String?,
+        val isNested: Boolean,
+        val text: MarkdownText,
+    ) : MarkdownBlock
 }
 
 /**
@@ -199,19 +205,24 @@ internal fun parseMarkdown(markdown: String): List<MarkdownBlock> {
         val item = parseListItem(line, isInList = isListOpen)
         when {
             line.isBlank() -> finishBlock()
+
             heading != null -> {
                 finishBlock()
                 isListOpen = false
                 val (marks, title) = heading.destructured
                 blocks += MarkdownBlock.Heading(level = marks.length, text = parseInline(title))
             }
+
             item != null -> {
                 isListOpen = true
                 startBlock(item.content) { MarkdownBlock.ListItem(item.number, item.isNested, it) }
             }
+
             // 縮排的一行接在上一項後面
             isListOpen && openLines.isNotEmpty() && indentOf(line) >= NESTED_INDENT -> openLines += line.trim()
+
             !isListOpen && openLines.isNotEmpty() -> openLines += line.trim()
+
             else -> {
                 isListOpen = false
                 startBlock(line.trim(), MarkdownBlock::Paragraph)
@@ -229,7 +240,11 @@ internal fun parseMarkdown(markdown: String): List<MarkdownBlock> {
  * @property isNested 是否在另一項的下一層
  * @property content 記號後面的文字
  */
-private class ListItemLine(val number: String?, val isNested: Boolean, val content: String)
+private class ListItemLine(
+    val number: String?,
+    val isNested: Boolean,
+    val content: String,
+)
 
 /**
  * 讀取清單的一項

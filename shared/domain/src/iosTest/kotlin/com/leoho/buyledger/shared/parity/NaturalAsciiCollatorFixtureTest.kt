@@ -1,14 +1,14 @@
 package com.leoho.buyledger.shared.parity
 
 import com.leoho.buyledger.shared.coremodel.LocalizedStandardNameCollator
-import kotlin.math.sign
-import kotlin.test.Test
-import kotlin.test.assertEquals
-import kotlin.test.assertTrue
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
+import kotlin.math.sign
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertTrue
 
 /** Android 測試用的名稱排序和 iOS 正式排序的比較 */
 class NaturalAsciiCollatorFixtureTest {
@@ -46,6 +46,7 @@ class NaturalAsciiCollatorFixtureTest {
         }
 
         is JsonArray -> element.flatMap { names(it, isName) }
+
         is JsonPrimitive -> if (isName && element.isString) listOf(element.content) else emptyList()
     }
 }

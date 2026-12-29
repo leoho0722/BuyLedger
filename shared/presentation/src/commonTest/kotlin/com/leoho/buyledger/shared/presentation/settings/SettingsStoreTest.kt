@@ -31,13 +31,6 @@ import com.leoho.buyledger.shared.presentation.StoreTester
 import com.leoho.buyledger.shared.presentation.currency.FakeCurrencyCatalogProvider
 import com.leoho.buyledger.shared.presentation.makeTestRuntime
 import com.leoho.buyledger.shared.presentation.testStore
-import kotlin.test.Test
-import kotlin.test.assertEquals
-import kotlin.test.assertTrue
-import kotlin.time.Clock
-import kotlin.time.Duration.Companion.hours
-import kotlin.time.Duration.Companion.seconds
-import kotlin.time.Instant
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.delay
@@ -45,6 +38,13 @@ import kotlinx.coroutines.test.TestResult
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.currentTime
 import kotlinx.coroutines.test.runTest
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertTrue
+import kotlin.time.Clock
+import kotlin.time.Duration.Companion.hours
+import kotlin.time.Duration.Companion.seconds
+import kotlin.time.Instant
 
 /** 測試設定頁的 Store：第一個狀態、保存、別處的修改、幣別清單、AI 模型選單、App 鎖定與輸出 */
 class SettingsStoreTest {
@@ -838,7 +838,8 @@ class SettingsStoreTest {
         // Given / When
         val entries = LegacyDataState.entries.associateWith { legacyData ->
             val store = openStore(legacyData = legacyData)
-            store.state.value.showsMigrationStatusEntry.also { store.close() }
+            store.state.value.showsMigrationStatusEntry
+                .also { store.close() }
         }
         testScheduler.runCurrent()
 

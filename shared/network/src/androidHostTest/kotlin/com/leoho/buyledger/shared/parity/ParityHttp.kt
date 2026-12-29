@@ -20,7 +20,11 @@ internal class ParityHttpResponse(val statusCode: Int, val body: String)
  * @property statusCode HTTP 狀態碼；其他類別為 `null`
  */
 @Serializable
-internal class ParityNetworkFailure private constructor(val kind: String, val code: String?, val statusCode: Int?) {
+internal class ParityNetworkFailure private constructor(
+    val kind: String,
+    val code: String?,
+    val statusCode: Int?,
+) {
 
     /** 由共用程式碼的失敗轉換 */
     companion object {

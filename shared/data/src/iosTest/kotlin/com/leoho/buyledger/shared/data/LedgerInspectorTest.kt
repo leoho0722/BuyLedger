@@ -14,6 +14,10 @@ import com.leoho.buyledger.shared.data.checksum.PhotoCheck
 import com.leoho.buyledger.shared.data.records.CampaignRecords
 import com.leoho.buyledger.shared.data.records.LookupRecords
 import com.leoho.buyledger.shared.data.records.OrderRecords
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.test.runTest
+import kotlinx.io.files.Path
+import kotlinx.io.files.SystemFileSystem
 import kotlin.test.AfterTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -22,10 +26,6 @@ import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.time.Clock
 import kotlin.time.Instant
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.test.runTest
-import kotlinx.io.files.Path
-import kotlinx.io.files.SystemFileSystem
 
 /** [LedgerInspector] 的測試 */
 class LedgerInspectorTest {
@@ -250,18 +250,19 @@ class LedgerInspectorTest {
 
     /** 每一種主檔各一筆、一個開團與它的兩筆識別碼相同的提醒 */
     private suspend fun insertLookups() {
-        handle.write { database ->
-            val lookups = LookupRecords(database)
-            lookups.insertCategory("A")
-            lookups.insert(PaymentMethodInfo("Cash", PaymentMethodFlags(isCardless = true, isBankTransfer = false)))
-            lookups.insert(OrderSourceInfo("Shop", emptyList(), emptyList()))
-            lookups.insertReconciliationStatus("Done")
-            lookups.insert(makeFeeItem("Fee"))
-            val campaigns = CampaignRecords(database)
-            campaigns.insert(makeCampaign("C1"))
-            campaigns.insert(CampaignReminderLink("C1", "event", Instant.fromEpochMilliseconds(1_000)))
-            campaigns.insert(CampaignReminderLink("C1", "event", Instant.fromEpochMilliseconds(2_000)))
-        }.valueOrFail()
+        handle
+            .write { database ->
+                val lookups = LookupRecords(database)
+                lookups.insertCategory("A")
+                lookups.insert(PaymentMethodInfo("Cash", PaymentMethodFlags(isCardless = true, isBankTransfer = false)))
+                lookups.insert(OrderSourceInfo("Shop", emptyList(), emptyList()))
+                lookups.insertReconciliationStatus("Done")
+                lookups.insert(makeFeeItem("Fee"))
+                val campaigns = CampaignRecords(database)
+                campaigns.insert(makeCampaign("C1"))
+                campaigns.insert(CampaignReminderLink("C1", "event", Instant.fromEpochMilliseconds(1_000)))
+                campaigns.insert(CampaignReminderLink("C1", "event", Instant.fromEpochMilliseconds(2_000)))
+            }.valueOrFail()
     }
 
     /**

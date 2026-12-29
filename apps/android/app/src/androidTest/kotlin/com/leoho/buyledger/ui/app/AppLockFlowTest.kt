@@ -14,13 +14,13 @@ import com.leoho.buyledger.testing.launchMainActivity
 import com.leoho.buyledger.testing.withFakePlatform
 import com.leoho.buyledger.ui.navigation.AppCoordinator
 import com.leoho.buyledger.ui.navigation.AppTab
+import org.junit.Rule
 import kotlin.test.AfterTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertSame
 import kotlin.test.assertTrue
-import org.junit.Rule
 
 /** 測試啟用 App 鎖定時，正式的 App 在解鎖前後顯示的內容 */
 class AppLockFlowTest {
@@ -200,9 +200,7 @@ class AppLockFlowTest {
      *
      * @return 操作畫面的物件，測試結束時關閉
      */
-    private fun launch(): ScreenDriver {
-        return composeRule.launchMainActivity().also { openedScreen = it }
-    }
+    private fun launch(): ScreenDriver = composeRule.launchMainActivity().also { openedScreen = it }
 
     /**
      * 開啟 App 並等到驗證通過

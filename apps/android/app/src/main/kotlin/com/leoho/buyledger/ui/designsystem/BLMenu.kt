@@ -21,7 +21,11 @@ import io.github.leoho0722.leokit.components.LKMenuItem
  * @param onClose 要收起選單：選了一項、點外側或按返回鍵
  */
 @Composable
-fun BLMenu(isExpanded: Boolean, items: List<LKMenuItem>, onClose: () -> Unit) {
+fun BLMenu(
+    isExpanded: Boolean,
+    items: List<LKMenuItem>,
+    onClose: () -> Unit,
+) {
     TrackPresentation(isPresented = isExpanded)
     LKMenu(
         expanded = isExpanded,

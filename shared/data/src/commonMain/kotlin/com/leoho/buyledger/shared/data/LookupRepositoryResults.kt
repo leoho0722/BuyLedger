@@ -61,10 +61,8 @@ public sealed interface PaymentMethodEditResult {
      * @property catalog 更新後的主檔
      * @property affectedOrders 更新後的訂單，不含照片
      */
-    public data class Written(
-        val catalog: LookupCatalog,
-        val affectedOrders: List<LedgerOrder>,
-    ) : PaymentMethodEditResult
+    public data class Written(val catalog: LookupCatalog, val affectedOrders: List<LedgerOrder>) :
+        PaymentMethodEditResult
 
     /**
      * 付款方式已經在別處改過，沒有寫入任何資料
@@ -83,10 +81,7 @@ public sealed interface FeeItemWriteOutcome {
      * @property catalog 寫入後的主檔
      * @property affectedOrders 費用跟著改名的訂單，不含照片
      */
-    public data class Written(
-        val catalog: LookupCatalog,
-        val affectedOrders: List<LedgerOrder>,
-    ) : FeeItemWriteOutcome
+    public data class Written(val catalog: LookupCatalog, val affectedOrders: List<LedgerOrder>) : FeeItemWriteOutcome
 
     /**
      * 被業務規則拒絕，沒有寫入任何資料

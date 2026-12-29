@@ -22,12 +22,6 @@ import com.leoho.buyledger.shared.data.RawOrderSource
 import com.leoho.buyledger.shared.data.RawPaymentMethod
 import com.leoho.buyledger.shared.data.RawReminderLink
 import com.leoho.buyledger.shared.data.makeLedgerWriter
-import kotlin.test.Test
-import kotlin.test.assertEquals
-import kotlin.test.assertIs
-import kotlin.time.Clock
-import kotlin.uuid.ExperimentalUuidApi
-import kotlin.uuid.Uuid
 import kotlinx.cinterop.ExperimentalForeignApi
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.test.runTest
@@ -36,6 +30,12 @@ import kotlinx.io.files.Path
 import kotlinx.io.files.SystemFileSystem
 import kotlinx.io.files.SystemTemporaryDirectory
 import platform.Foundation.NSFileManager
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertIs
+import kotlin.time.Clock
+import kotlin.uuid.ExperimentalUuidApi
+import kotlin.uuid.Uuid
 
 /** 逐筆放進與移除共用資料庫內容的測試 */
 class LedgerContentWriterTest {
@@ -116,7 +116,11 @@ class LedgerContentWriterTest {
             val unlinked = writer.putReminderLink(link.copy(campaignId = "C9"))
             val renamed = writer.putCampaign(campaign("C1", "秋季團"))
             val repeated = writer.putCampaign(campaign("C2", "秋季團"))
-            val namesAfterRename = orders.fetchOrders().valueOrFail().single().campaignNames
+            val namesAfterRename = orders
+                .fetchOrders()
+                .valueOrFail()
+                .single()
+                .campaignNames
             val removed = writer.removeCampaign("C1")
 
             // Then
@@ -126,7 +130,14 @@ class LedgerContentWriterTest {
             assertEquals(listOf("秋季團"), namesAfterRename)
             assertEquals(listOf("夏季團"), campaigns.fetchCampaigns().valueOrFail().map { it.name })
             assertEquals(emptyMap(), campaigns.fetchReminderLinks().valueOrFail())
-            assertEquals(emptyList(), orders.fetchOrders().valueOrFail().single().campaignNames)
+            assertEquals(
+                emptyList(),
+                orders
+                    .fetchOrders()
+                    .valueOrFail()
+                    .single()
+                    .campaignNames,
+            )
         }
     }
 
@@ -175,7 +186,12 @@ class LedgerContentWriterTest {
             val catalog = lookups.fetchCatalog().catalog
             assertEquals(listOf("鞋子"), catalog.categories)
             assertEquals(listOf("已對帳"), catalog.reconciliationStatuses)
-            assertEquals(true, catalog.paymentMethods.single { it.name == "轉帳" }.flags.isBankTransfer)
+            assertEquals(
+                true,
+                catalog.paymentMethods
+                    .single { it.name == "轉帳" }
+                    .flags.isBankTransfer,
+            )
             assertEquals(listOf("0.03"), catalog.feeItems.map { CanonicalDecimal.format(it.defaultValue) })
             val saved = catalog.orderSourceInfos.single()
             val savedFees = saved.fees.map { it.feeItemName to CanonicalDecimal.format(it.value) }

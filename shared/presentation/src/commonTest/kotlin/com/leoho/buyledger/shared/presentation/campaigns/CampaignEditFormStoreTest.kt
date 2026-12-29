@@ -22,13 +22,13 @@ import com.leoho.buyledger.shared.presentation.statistics.AdjustableClock
 import com.leoho.buyledger.shared.presentation.statistics.makeCampaign
 import com.leoho.buyledger.shared.presentation.statistics.taipeiTime
 import com.leoho.buyledger.shared.presentation.testStore
-import kotlin.test.Test
-import kotlin.test.assertEquals
-import kotlin.test.assertFalse
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.TestResult
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runTest
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 
 /** 開團表單的 `StoreTester` */
 private typealias FormTester = StoreTester<CampaignEditFormState, CampaignEditFormIntent, CampaignEditFormOutput>
@@ -634,10 +634,7 @@ class CampaignEditFormStoreTest {
      * @param draft 預期的表單內容
      * @param link [campaign] 的提醒；沒有時為 `null`
      */
-    private fun FormTester.loadCampaign(
-        draft: CampaignDraft = editDraft,
-        link: CampaignReminderLink? = oldLink,
-    ) {
+    private fun FormTester.loadCampaign(draft: CampaignDraft = editDraft, link: CampaignReminderLink? = oldLink) {
         linkSource.succeed(if (link == null) emptyMap() else mapOf(link.campaignId to link))
         send(FormStarted)
         receive(FormLoaded(campaign, draft, hasReminder = link != null)) {

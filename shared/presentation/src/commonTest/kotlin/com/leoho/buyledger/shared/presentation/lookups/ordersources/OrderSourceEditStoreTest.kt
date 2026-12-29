@@ -19,10 +19,10 @@ import com.leoho.buyledger.shared.presentation.StoreRuntime
 import com.leoho.buyledger.shared.presentation.lookups.FakeLookupEdits
 import com.leoho.buyledger.shared.presentation.lookups.LookupFormProblem
 import com.leoho.buyledger.shared.presentation.makeTestRuntime
-import kotlin.test.Test
-import kotlin.test.assertEquals
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.runTest
+import kotlin.test.Test
+import kotlin.test.assertEquals
 
 /** 測試訂單來源編輯表單的意圖、存檔結果、合併、衝突與關閉 */
 class OrderSourceEditStoreTest {

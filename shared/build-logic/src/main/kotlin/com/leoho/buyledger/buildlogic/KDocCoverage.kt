@@ -37,7 +37,8 @@ internal object KDocCoverage {
      */
     private fun problems(declaration: KotlinDeclaration): List<String> {
         val documentation = KDocText.parse(declaration.documentation ?: return listOf("缺少 KDoc"))
-        val written = documentation.tags.map { it.label }
+        val written = documentation.tags
+            .map { it.label }
             .filter { label -> comparedTags.any(label::startsWith) }
             .toSet()
 

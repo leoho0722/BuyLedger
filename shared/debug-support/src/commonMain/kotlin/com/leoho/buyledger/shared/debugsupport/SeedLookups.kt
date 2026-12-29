@@ -114,11 +114,13 @@ internal class SeedLookups private constructor(
                         paymentFee = "0.02".toBigDecimal(),
                     ),
                 )
+
                 "官方網站" -> OrderSourceInfo(
                     name = name,
                     fees = emptyList(),
                     acceptedPaymentMethods = acceptedMethods(creditCard, paymentFee = "0.0275".toBigDecimal()),
                 )
+
                 "Instagram" -> OrderSourceInfo(
                     name = name,
                     fees = emptyList(),
@@ -127,6 +129,7 @@ internal class SeedLookups private constructor(
                         paymentFee = null,
                     ),
                 )
+
                 else -> OrderSourceInfo(name, fees = emptyList(), acceptedPaymentMethods = emptyList())
             }
         }

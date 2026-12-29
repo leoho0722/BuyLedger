@@ -8,11 +8,11 @@ import androidx.compose.ui.test.junit4.v2.createEmptyComposeRule
 import com.leoho.buyledger.R
 import com.leoho.buyledger.testing.FakeInputMethod
 import com.leoho.buyledger.testing.ScreenDriver
+import org.junit.Rule
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
-import org.junit.Rule
 
 /** 測試搜尋欄取得焦點時的游標、注音組字、清除與收起鍵盤 */
 class BLSearchFieldTest {

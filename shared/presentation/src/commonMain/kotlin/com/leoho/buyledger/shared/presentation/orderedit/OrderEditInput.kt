@@ -90,7 +90,12 @@ internal data class QuantityInput(val text: String, val value: Int) {
  * @property quantity 數量
  * @property unitPrice 單價，訂單幣別
  */
-internal data class ItemInput(val id: String, val name: String, val quantity: QuantityInput, val unitPrice: NumberInput)
+internal data class ItemInput(
+    val id: String,
+    val name: String,
+    val quantity: QuantityInput,
+    val unitPrice: NumberInput,
+)
 
 /**
  * 一筆費用的輸入

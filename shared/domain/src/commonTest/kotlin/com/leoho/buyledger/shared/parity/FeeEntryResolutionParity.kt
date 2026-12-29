@@ -49,7 +49,8 @@ internal object FeeEntryResolutionParity :
                 orderSources,
                 collator,
             ),
-            addableFeeItemNames = OrderFeeEntryResolver.addableFeeItems(feeItems, resolution.entries, collator)
+            addableFeeItemNames = OrderFeeEntryResolver
+                .addableFeeItems(feeItems, resolution.entries, collator)
                 .map(FeeItemInfo::name),
             entries = resolution.entries.map(::ParityFeeEntry),
             paymentMethod = resolution.paymentMethod,
@@ -131,16 +132,20 @@ internal object FeeEntryResolutionParity :
     enum class Action {
 
         /** 加入費用項目；已有同名的費用，或主檔沒有這個項目時清單不變 */
-        @SerialName("addFeeItem") ADD_FEE_ITEM,
+        @SerialName("addFeeItem")
+        ADD_FEE_ITEM,
 
         /** 新訂單，帶入自動帶入的費用，數值是預設值 */
-        @SerialName("newOrder") NEW_ORDER,
+        @SerialName("newOrder")
+        NEW_ORDER,
 
         /** 選擇訂單來源，換掉舊來源與付款方式的費用；新來源不接受目前的付款方式時，付款方式清空 */
-        @SerialName("selectOrderSource") SELECT_ORDER_SOURCE,
+        @SerialName("selectOrderSource")
+        SELECT_ORDER_SOURCE,
 
         /** 選擇付款方式，換掉舊付款方式的費用，帶入目前來源搭配它的費用；來源不接受時只移除舊費用 */
-        @SerialName("selectPaymentMethod") SELECT_PAYMENT_METHOD,
+        @SerialName("selectPaymentMethod")
+        SELECT_PAYMENT_METHOD,
     }
 
     /**
@@ -168,8 +173,7 @@ internal object FeeEntryResolutionParity :
          *
          * @return 欄位相同的 [FeeItemInfo]
          */
-        fun toFeeItemInfo() =
-            FeeItemInfo(name, calculation, rateBase, rounding, defaultValue, appliesToNewOrders)
+        fun toFeeItemInfo() = FeeItemInfo(name, calculation, rateBase, rounding, defaultValue, appliesToNewOrders)
     }
 
     /**
@@ -203,8 +207,7 @@ internal object FeeEntryResolutionParity :
          *
          * @return 欄位相同的 [AcceptedPaymentMethod]，費用逐筆轉換
          */
-        fun toAcceptedPaymentMethod() =
-            AcceptedPaymentMethod(paymentMethodName, fees.map(FeeValue::toFeeItemValue))
+        fun toAcceptedPaymentMethod() = AcceptedPaymentMethod(paymentMethodName, fees.map(FeeValue::toFeeItemValue))
     }
 
     /**

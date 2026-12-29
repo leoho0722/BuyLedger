@@ -1,9 +1,9 @@
 package com.leoho.buyledger.shared.data
 
 import com.leoho.buyledger.shared.data.records.OrderRecords
+import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
-import kotlinx.coroutines.test.runTest
 
 /** [PersistenceFailure.diagnosticCode] 的測試 */
 class DiagnosticCodeTest {

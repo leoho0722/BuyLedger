@@ -11,11 +11,11 @@ import com.leoho.buyledger.shared.data.MigrationStateRepository
 import com.leoho.buyledger.shared.data.MoveLedgerAsideResult
 import com.leoho.buyledger.shared.data.OpenDatabaseResult
 import com.leoho.buyledger.shared.data.moveLedgerAside
-import kotlin.time.Clock
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.withContext
 import kotlinx.io.files.Path
 import kotlinx.io.files.SystemFileSystem
+import kotlin.time.Clock
 
 /**
  * 清空或移開共用資料庫的唯一入口
@@ -117,7 +117,9 @@ public class LedgerReset internal constructor(
         val target = targetDirectory(targetName) ?: return MoveAsideResult.DIRECTORY_NOT_MOVED
         return when (moveLedgerAside(handle, location, target)) {
             MoveLedgerAsideResult.DIRECTORY_NOT_MOVED -> MoveAsideResult.DIRECTORY_NOT_MOVED
+
             MoveLedgerAsideResult.DATABASE_NOT_CREATED -> MoveAsideResult.DATABASE_NOT_CREATED
+
             MoveLedgerAsideResult.MOVED -> {
                 val isCarried = carryState(location.moved(target))
                 if (isCarried) MoveAsideResult.MOVED else MoveAsideResult.STATE_NOT_COPIED
@@ -156,7 +158,9 @@ public class LedgerReset internal constructor(
             when (detachedHandle.openExisting(retired)) {
                 OpenDatabaseResult.Missing, OpenDatabaseResult.ContentLost ->
                     return writeKnownState(issues = emptyList(), retirement)
+
                 OpenDatabaseResult.Opened -> MigrationStateRepository(detachedHandle).fetchRetainedState().valueOrNull()
+
                 else -> null
             }
         } finally {
@@ -175,10 +179,11 @@ public class LedgerReset internal constructor(
      * @return 是否寫進新的資料庫
      */
     private suspend fun writeKnownState(issues: List<MigrationIssue>, retirement: LegacyStoreRetirement?): Boolean =
-        state.edit {
-            addIssues(issues)
-            if (retirement != null) setRetirement(retirement)
-        }.isSuccess
+        state
+            .edit {
+                addIssues(issues)
+                if (retirement != null) setRetirement(retirement)
+            }.isSuccess
 
     /**
      * 遷移狀態遺失的問題

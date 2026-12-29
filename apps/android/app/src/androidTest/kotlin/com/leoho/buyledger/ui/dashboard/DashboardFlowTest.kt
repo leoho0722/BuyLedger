@@ -37,14 +37,14 @@ import com.leoho.buyledger.ui.orders.openFormPicker
 import com.leoho.buyledger.ui.orders.topScreen
 import com.leoho.buyledger.ui.orders.waitForFocusedForm
 import com.leoho.buyledger.ui.orders.waitForOrderCount
+import kotlinx.coroutines.runBlocking
+import org.junit.Rule
 import kotlin.test.AfterTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 import kotlin.time.Duration.Companion.days
-import kotlinx.coroutines.runBlocking
-import org.junit.Rule
 
 /** 測試總覽：開啟時的內容、讀取失敗與重試、KPI 的排列與數值，以及從總覽前往其他畫面 */
 class DashboardFlowTest {
@@ -370,8 +370,15 @@ class DashboardFlowTest {
 
         // Then
         // 營業額在左邊，成本在右邊
-        val (revenue, cost) = kpiLabels(screen).take(2)
-            .map { composeRule.valueNode(it).performScrollTo().fetchSemanticsNode().boundsInWindow }
+        val (revenue, cost) = kpiLabels(screen)
+            .take(2)
+            .map {
+                composeRule
+                    .valueNode(it)
+                    .performScrollTo()
+                    .fetchSemanticsNode()
+                    .boundsInWindow
+            }
         screen.assertCenteredAtMaxWidth(revenue.copy(right = cost.right))
     }
 
@@ -465,7 +472,11 @@ class DashboardFlowTest {
      * @param firstKpi 第一張 KPI 卡的範圍
      * @param lastKpi 最後一張 KPI 卡的範圍
      */
-    private fun assertSectionOrder(screen: ScreenDriver, firstKpi: DpRect, lastKpi: DpRect) {
+    private fun assertSectionOrder(
+        screen: ScreenDriver,
+        firstKpi: DpRect,
+        lastKpi: DpRect,
+    ) {
         val tops = listOf(
             composeRule.topOf(dateText(screen, SeedFixtures.NOW.toEpochMilliseconds(), DateStyle.OVERVIEW)),
             composeRule.topOf(screen.string(R.string.dashboard_overview_label_month_net)),
@@ -484,7 +495,11 @@ class DashboardFlowTest {
      * @param labelId 名稱的字串資源
      * @param value 已經格式化的數值
      */
-    private fun assertPair(screen: ScreenDriver, labelId: Int, value: String) {
+    private fun assertPair(
+        screen: ScreenDriver,
+        labelId: Int,
+        value: String,
+    ) {
         val label = screen.string(labelId)
         composeRule.onNode(hasText(label) and hasText(value)).assertExists("$label 不是 $value")
     }
@@ -508,8 +523,11 @@ class DashboardFlowTest {
      * @param style 日期的樣式
      * @return 畫面會顯示的文字
      */
-    private fun dateText(screen: ScreenDriver, epochMillis: Long, style: DateStyle): String =
-        formatDate(epochMillis, style, SeedFixtures.TIME_ZONE, screen.locale)
+    private fun dateText(
+        screen: ScreenDriver,
+        epochMillis: Long,
+        style: DateStyle,
+    ): String = formatDate(epochMillis, style, SeedFixtures.TIME_ZONE, screen.locale)
 
     /** 測試共用的設定 */
     private companion object {

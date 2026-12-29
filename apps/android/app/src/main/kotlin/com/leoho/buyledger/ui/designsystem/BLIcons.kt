@@ -621,13 +621,15 @@ object BLIcons {
         name: String,
         pathData: String,
         viewportSize: Float = VIEWPORT_SIZE,
-    ): ImageVector = ImageVector.Builder(
-        name = "BLIcons.$name",
-        defaultWidth = LKSize.iconLg,
-        defaultHeight = LKSize.iconLg,
-        viewportWidth = viewportSize,
-        viewportHeight = viewportSize,
-    ).addPath(pathData = addPathNodes(pathData), fill = SolidColor(Color.Black)).build()
+    ): ImageVector = ImageVector
+        .Builder(
+            name = "BLIcons.$name",
+            defaultWidth = LKSize.iconLg,
+            defaultHeight = LKSize.iconLg,
+            viewportWidth = viewportSize,
+            viewportHeight = viewportSize,
+        ).addPath(pathData = addPathNodes(pathData), fill = SolidColor(Color.Black))
+        .build()
 }
 
 /** 全部圖示的預覽 */

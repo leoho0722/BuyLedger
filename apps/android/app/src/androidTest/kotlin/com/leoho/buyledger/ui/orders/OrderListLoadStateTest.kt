@@ -12,12 +12,12 @@ import com.leoho.buyledger.testing.TestGate
 import com.leoho.buyledger.testing.openOrders
 import com.leoho.buyledger.testing.openTab
 import com.leoho.buyledger.ui.navigation.AppTab
+import org.junit.Rule
 import kotlin.test.AfterTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
-import org.junit.Rule
 
 /** 測試訂單讀取失敗、重試與讀取途中切換分頁時，清單與其他使用訂單的分頁顯示的內容 */
 class OrderListLoadStateTest {

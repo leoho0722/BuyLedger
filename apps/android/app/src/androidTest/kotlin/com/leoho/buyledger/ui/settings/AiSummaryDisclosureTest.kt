@@ -10,10 +10,10 @@ import com.leoho.buyledger.testing.SeededAppRule
 import com.leoho.buyledger.testing.openOrders
 import com.leoho.buyledger.testing.openSettings
 import com.leoho.buyledger.ui.components.BLTestTags
+import org.junit.Rule
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
-import org.junit.Rule
 
 /** 驗證 AI 摘要揭露的欄位和實際送出的提示相同；提示多送或少送內容時，逐字比對會失敗 */
 class AiSummaryDisclosureTest {

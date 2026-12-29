@@ -24,39 +24,42 @@ internal class SeedCampaigns(private val values: SeedOrderValues) {
     fun revenueAttribution(): LedgerSeed {
         val beauty = makeOpenEndedCampaign(id = "UITEST-REV-CAM-001", name = "營收驗收美妝團")
         val clothing = makeOpenEndedCampaign(id = "UITEST-REV-CAM-002", name = "營收驗收服飾團")
-        val firstSource = values.makeOrder(
-            id = "UITEST-REV-001",
-            customer = values.makeCustomer("營收驗收甲", "RA"),
-            status = OrderStatus.DELIVERED,
-            date = values.daysBefore(1),
-            item = values.makeItem(701, "營收驗收美妝品", unitPrice = 6_000),
-            itemCost = 6_000,
-            chargedAmount = 10_000,
-        ).copy(campaignNames = listOf(beauty.name))
-        val secondSource = values.makeOrder(
-            id = "UITEST-REV-002",
-            customer = values.makeCustomer("營收驗收乙", "RB"),
-            status = OrderStatus.DELIVERED,
-            date = values.daysBefore(2),
-            item = values.makeItem(702, "營收驗收服飾品", unitPrice = 5_000),
-            itemCost = 5_000,
-            chargedAmount = 8_000,
-        ).copy(categories = listOf("服飾"), campaignNames = listOf(clothing.name))
-        val mergeResult = values.makeOrder(
-            id = "UITEST-REV-RESULT",
-            customer = values.makeCustomer("營收驗收合併", "RC"),
-            status = OrderStatus.DELIVERED,
-            date = values.daysBefore(0),
-            item = values.makeItem(703, "營收驗收合併品", unitPrice = 11_000),
-            itemCost = 11_000,
-            chargedAmount = 18_000,
-        ).copy(
-            orderSource = "官方網站",
-            categories = emptyList(),
-            domesticShipping = 120.toBigDecimal(),
-            internationalShipping = 560.toBigDecimal(),
-            mergedSourceIds = listOf(firstSource.id, secondSource.id),
-        )
+        val firstSource = values
+            .makeOrder(
+                id = "UITEST-REV-001",
+                customer = values.makeCustomer("營收驗收甲", "RA"),
+                status = OrderStatus.DELIVERED,
+                date = values.daysBefore(1),
+                item = values.makeItem(701, "營收驗收美妝品", unitPrice = 6_000),
+                itemCost = 6_000,
+                chargedAmount = 10_000,
+            ).copy(campaignNames = listOf(beauty.name))
+        val secondSource = values
+            .makeOrder(
+                id = "UITEST-REV-002",
+                customer = values.makeCustomer("營收驗收乙", "RB"),
+                status = OrderStatus.DELIVERED,
+                date = values.daysBefore(2),
+                item = values.makeItem(702, "營收驗收服飾品", unitPrice = 5_000),
+                itemCost = 5_000,
+                chargedAmount = 8_000,
+            ).copy(categories = listOf("服飾"), campaignNames = listOf(clothing.name))
+        val mergeResult = values
+            .makeOrder(
+                id = "UITEST-REV-RESULT",
+                customer = values.makeCustomer("營收驗收合併", "RC"),
+                status = OrderStatus.DELIVERED,
+                date = values.daysBefore(0),
+                item = values.makeItem(703, "營收驗收合併品", unitPrice = 11_000),
+                itemCost = 11_000,
+                chargedAmount = 18_000,
+            ).copy(
+                orderSource = "官方網站",
+                categories = emptyList(),
+                domesticShipping = 120.toBigDecimal(),
+                internationalShipping = 560.toBigDecimal(),
+                mergedSourceIds = listOf(firstSource.id, secondSource.id),
+            )
         return LedgerSeed(
             lookups = SeedLookups.basic(),
             campaigns = listOf(beauty, clothing),

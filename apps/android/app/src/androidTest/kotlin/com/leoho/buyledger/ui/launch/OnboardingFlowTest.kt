@@ -18,12 +18,12 @@ import com.leoho.buyledger.testing.launchMainActivity
 import com.leoho.buyledger.testing.openedAddresses
 import com.leoho.buyledger.testing.restartProcess
 import com.leoho.buyledger.testing.withFakePlatform
+import org.junit.Rule
 import kotlin.test.AfterTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
-import org.junit.Rule
 
 /** 測試第一次開啟時詢問要不要收集紀錄，以及選擇之後的畫面與設定 */
 class OnboardingFlowTest {
@@ -142,7 +142,8 @@ class OnboardingFlowTest {
         val screen = launchUndecided()
 
         // Then
-        composeRule.onNode(hasText(screen.string(R.string.settings_preference_label_privacy_policy)))
+        composeRule
+            .onNode(hasText(screen.string(R.string.settings_preference_label_privacy_policy)))
             .assert(hasClickLabel(screen.string(R.string.settings_accessibility_open_in_browser)))
     }
 

@@ -133,7 +133,12 @@ class OptimizedBuildTest {
      * @param fieldName 名稱的欄位
      * @param option 新的選項
      */
-    private fun addOption(rowName: String, addName: String, fieldName: String, option: String) {
+    private fun addOption(
+        rowName: String,
+        addName: String,
+        fieldName: String,
+        option: String,
+    ) {
         app.tap(rowName)
         app.tap(addName)
         app.type(fieldName, option)

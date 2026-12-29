@@ -12,12 +12,12 @@ import com.leoho.buyledger.shared.domain.LookupKind
 import com.leoho.buyledger.shared.domain.LookupManagedKind
 import com.leoho.buyledger.shared.domain.OrderSourceCollisionPolicy
 import com.leoho.buyledger.shared.parity.NaturalAsciiCollator
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.test.runTest
 import kotlin.test.AfterTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.time.Clock
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.test.runTest
 
 /** 以真實檔案執行每個寫入函式，確認變更序號只在真的寫入時前進 */
 class WriteFunctionsTest {
@@ -74,7 +74,8 @@ class WriteFunctionsTest {
         // When
         lookups.addFeeItem(makeFeeItem("Fee 1")).valueOrFail()
         lookups.updateFeeItem(makeFeeItem("Fee 1"), makeFeeItem("Fee 2"), FeeItemCollisionPolicy.REFUSE).valueOrFail()
-        lookups.updateOrderSource(makeSource("Source 1"), makeSource("Source 2"), OrderSourceCollisionPolicy.REFUSE)
+        lookups
+            .updateOrderSource(makeSource("Source 1"), makeSource("Source 2"), OrderSourceCollisionPolicy.REFUSE)
             .valueOrFail()
 
         // Then
@@ -100,7 +101,8 @@ class WriteFunctionsTest {
         lookups.renameItem(LookupManagedKind.CATEGORY, LookupItemRename("Missing", "New")).valueOrFail()
         lookups.applyPaymentMethodEdit(PaymentMethodInfo("Missing", flags), "New", flags).valueOrFail()
         lookups.updateFeeItem(makeFeeItem("Missing"), makeFeeItem("New"), FeeItemCollisionPolicy.REFUSE).valueOrFail()
-        lookups.updateOrderSource(makeSource("Missing"), makeSource("New"), OrderSourceCollisionPolicy.REFUSE)
+        lookups
+            .updateOrderSource(makeSource("Missing"), makeSource("New"), OrderSourceCollisionPolicy.REFUSE)
             .valueOrFail()
 
         // Then

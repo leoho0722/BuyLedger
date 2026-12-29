@@ -253,6 +253,12 @@
 - **時間與識別碼一律注入 `Clock` 與 `IdGenerator`**：`Clock.System` 與 `Uuid.random()` 只出現在 `CoreModule.kt`。
   - 識別碼用大寫 UUID，和 Swift 的 `UUID().uuidString` 相同，兩端寫進同一份資料時才比得起來。
 
+## 排版
+
+- **Kotlin 的排版由 ktlint 決定，範圍是整個版本庫**：改完 Kotlin 後在 `shared/` 執行 `./gradlew ktlintFormat`，不手動調整它換行的位置，CI 以 `ktlintCheck` 擋下違規。
+  - 規則只在根目錄的 `.editorconfig` 開關，並以註解寫明理由；單一檔案的例外用 `@file:Suppress("ktlint:standard:<規則>")`。
+  - `=` 後面的運算式本體不以註解開頭：ktlint 會把註解移到簽名的同一行，改寫在運算式裡面。
+
 ## KDoc
 
 - **每個宣告都要有 KDoc，包含 `private`、`override` 與測試**，`./gradlew checkKDoc` 會擋下缺漏；區域變數、區域函式、`init` 與匿名 `object` 的成員不用寫。

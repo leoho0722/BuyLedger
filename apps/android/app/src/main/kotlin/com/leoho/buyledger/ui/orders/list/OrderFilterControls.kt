@@ -120,7 +120,12 @@ private fun StatusChips(state: OrderListState, onSelect: (OrderStatus?) -> Unit)
  * @param modifier 套用在按鈕的 modifier
  */
 @Composable
-private fun FilterButton(summary: String, isActive: Boolean, onClick: () -> Unit, modifier: Modifier = Modifier) {
+private fun FilterButton(
+    summary: String,
+    isActive: Boolean,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
     val colors = LKTheme.colors
     val contentColor = if (isActive) colors.brandInk else colors.textPrimary
     Row(
@@ -173,7 +178,9 @@ private fun filterSummary(state: OrderListState): String {
         period = if (state.datePeriod == OrderListDatePeriod.ALL) null else stringResource(state.datePeriod.titleId),
         categories = when (categories.size) {
             0 -> null
+
             1 -> categories.single()
+
             else -> pluralStringResource(
                 R.plurals.orders_filter_label_category_count,
                 categories.size,

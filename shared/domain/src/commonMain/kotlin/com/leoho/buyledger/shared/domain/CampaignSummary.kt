@@ -78,7 +78,11 @@ public data class CampaignSummary(
          * @param collator 客戶名稱的排序規則
          * @return 這個開團的彙總；沒有訂單時成員與分貨都是空清單
          */
-        public fun of(campaignName: String, orders: List<LedgerOrder>, collator: NameCollator): CampaignSummary {
+        public fun of(
+            campaignName: String,
+            orders: List<LedgerOrder>,
+            collator: NameCollator,
+        ): CampaignSummary {
             val key = nameKey(campaignName)
             val members = orders.filter { order ->
                 !order.isMergeResult && order.campaignNames.any { nameKey(it) == key }
@@ -121,11 +125,13 @@ public data class CampaignSummary(
                 .values
                 .map { customerOrders ->
                     CampaignDistributionRow(
-                        customerName = customerOrders.first().customer.name.trimmedWhitespace(),
+                        customerName = customerOrders
+                            .first()
+                            .customer.name
+                            .trimmedWhitespace(),
                         orders = customerOrders.sortedWith(LedgerReadOrder),
                     )
-                }
-                .sortedWith(compareBy(LookupNameOrdering(collator)) { it.customerName })
+                }.sortedWith(compareBy(LookupNameOrdering(collator)) { it.customerName })
             return CampaignSummary(memberOrders = members, distribution = distribution)
         }
     }
@@ -137,10 +143,7 @@ public data class CampaignSummary(
  * @property customerName 客戶名稱，不含頭尾空白
  * @property orders 這位客戶在這個開團的訂單，日期由新到舊
  */
-public data class CampaignDistributionRow(
-    val customerName: String,
-    val orders: List<LedgerOrder>,
-) {
+public data class CampaignDistributionRow(val customerName: String, val orders: List<LedgerOrder>) {
 
     /** 商品件數 */
     val totalQuantity: Long = orders.sumOf { it.itemQuantity }

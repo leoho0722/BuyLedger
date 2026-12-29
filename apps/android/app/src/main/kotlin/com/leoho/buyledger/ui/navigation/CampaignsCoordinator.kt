@@ -63,6 +63,7 @@ class CampaignsCoordinator(
     fun handleList(output: CampaignListOutput) {
         when (output) {
             is CampaignListOutput.Navigate -> navigate(output.destination)
+
             // 詳情觀察同一個開團，由它自己要求關閉
             is CampaignListOutput.CampaignDeleted -> Unit
         }

@@ -76,16 +76,20 @@ internal object FeeEntryEditingParity :
     enum class Action {
 
         /** 把數值限制在有效範圍 */
-        @SerialName("clampToValidRange") CLAMP_TO_VALID_RANGE,
+        @SerialName("clampToValidRange")
+        CLAMP_TO_VALID_RANGE,
 
         /** 併入另一筆費用 */
-        @SerialName("combine") COMBINE,
+        @SerialName("combine")
+        COMBINE,
 
         /** 以百分比換掉數值 */
-        @SerialName("replaceWithPercentage") REPLACE_WITH_PERCENTAGE,
+        @SerialName("replaceWithPercentage")
+        REPLACE_WITH_PERCENTAGE,
 
         /** 依尾數處理方式取整金額 */
-        @SerialName("roundAmount") ROUND_AMOUNT,
+        @SerialName("roundAmount")
+        ROUND_AMOUNT,
     }
 
     /**

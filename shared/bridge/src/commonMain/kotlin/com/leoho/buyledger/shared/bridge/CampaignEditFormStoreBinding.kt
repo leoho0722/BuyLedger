@@ -18,15 +18,14 @@ import org.koin.core.Koin
 internal fun Koin.buildCampaignEditFormStore(
     windowId: String,
     campaignId: String?,
-): Store<CampaignEditFormState, CampaignEditFormIntent, CampaignEditFormOutput> =
-    makeCampaignEditFormStore(
-        runtime = get(),
-        windowId = windowId,
-        campaignId = campaignId,
-        edits = get(),
-        reminderLinks = get<LedgerQueries>().reminderLinks,
-        reminderQueue = get(),
-        clock = get(),
-        calendarSource = get(),
-        idGenerator = get(),
-    )
+): Store<CampaignEditFormState, CampaignEditFormIntent, CampaignEditFormOutput> = makeCampaignEditFormStore(
+    runtime = get(),
+    windowId = windowId,
+    campaignId = campaignId,
+    edits = get(),
+    reminderLinks = get<LedgerQueries>().reminderLinks,
+    reminderQueue = get(),
+    clock = get(),
+    calendarSource = get(),
+    idGenerator = get(),
+)

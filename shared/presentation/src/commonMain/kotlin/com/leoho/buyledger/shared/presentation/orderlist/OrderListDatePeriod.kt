@@ -1,11 +1,11 @@
 package com.leoho.buyledger.shared.presentation.orderlist
 
 import com.leoho.buyledger.shared.coremodel.LedgerCalendar
-import kotlin.time.Instant
 import kotlinx.datetime.DateTimeUnit
 import kotlinx.datetime.isoDayNumber
 import kotlinx.datetime.minus
 import kotlinx.datetime.plus
+import kotlin.time.Instant
 
 /** 訂單清單的日期區間 */
 public enum class OrderListDatePeriod {
@@ -35,14 +35,17 @@ internal fun OrderListDatePeriod.range(now: Instant, calendar: LedgerCalendar): 
     val monthStart = today.minus(today.day - 1, DateTimeUnit.DAY)
     return when (this) {
         OrderListDatePeriod.ALL -> null
+
         OrderListDatePeriod.THIS_WEEK -> {
             // 曆法設定的週起始日以 1 代表週日，ISO 的週日是 7
             val weekday = today.dayOfWeek.isoDayNumber % 7 + 1
             val weekStart = today.minus((weekday - calendar.firstWeekday + 7) % 7, DateTimeUnit.DAY)
             calendar.startOfDay(weekStart)..<calendar.startOfDay(weekStart.plus(7, DateTimeUnit.DAY))
         }
+
         OrderListDatePeriod.THIS_MONTH ->
             calendar.startOfDay(monthStart)..<calendar.startOfDay(monthStart.plus(1, DateTimeUnit.MONTH))
+
         OrderListDatePeriod.LAST_MONTH ->
             calendar.startOfDay(monthStart.minus(1, DateTimeUnit.MONTH))..<calendar.startOfDay(monthStart)
     }

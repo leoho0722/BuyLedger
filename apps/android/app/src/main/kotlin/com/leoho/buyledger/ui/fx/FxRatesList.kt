@@ -103,7 +103,11 @@ private fun RateRow(rate: FxListedRate, source: String) {
  * @param modifier 套用在兩行文字外層的 modifier
  */
 @Composable
-private fun CurrencyAndSource(currencyCode: String, source: String, modifier: Modifier = Modifier) {
+private fun CurrencyAndSource(
+    currencyCode: String,
+    source: String,
+    modifier: Modifier = Modifier,
+) {
     Column(modifier) {
         Text("1 $currencyCode", color = LKTheme.colors.textPrimary, style = LKTheme.typography.label)
         Text(source, color = LKTheme.colors.textSecondary, style = LKTheme.typography.caption)

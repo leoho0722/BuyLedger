@@ -25,11 +25,11 @@ import com.leoho.buyledger.shared.data.records.LookupRecords
 import com.leoho.buyledger.shared.data.records.OrderRecords
 import com.leoho.buyledger.shared.data.schema.LedgerDatabase
 import com.leoho.buyledger.shared.data.sha256
-import kotlin.io.encoding.Base64
-import kotlin.time.Instant
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.UseSerializers
+import kotlin.io.encoding.Base64
+import kotlin.time.Instant
 
 /**
  * 整個帳本在對照檔的形式；各清單的順序就是寫入資料庫的順序
@@ -57,7 +57,9 @@ internal class ParityDataset(
 
     /** 對照檔的 [ParityOrder.toLedgerOrder] 把照片的 Base64 放在雜湊的位置，這裡換成照片的內容 */
     private val ordersWithPhotos: List<Pair<LedgerOrder, List<ByteArray>>>
-        get() = orders.map { it.toLedgerOrder() }.map { order -> order to order.photos.map { Base64.decode(it.sha256) } }
+        get() = orders.map { it.toLedgerOrder() }.map { order ->
+            order to order.photos.map { Base64.decode(it.sha256) }
+        }
 
     /** 每張照片的內容，以雜湊為鍵 */
     val photoContents: Map<String, ByteArray>

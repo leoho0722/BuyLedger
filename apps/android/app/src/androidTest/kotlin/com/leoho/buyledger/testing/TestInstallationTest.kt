@@ -3,6 +3,11 @@ package com.leoho.buyledger.testing
 import androidx.test.platform.app.InstrumentationRegistry
 import com.leoho.buyledger.shared.capabilities.AppEnvironmentEvent
 import com.leoho.buyledger.shared.capabilities.AppEnvironmentEventEmitter
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.withTimeout
 import java.time.ZoneId
 import kotlin.test.AfterTest
 import kotlin.test.Test
@@ -11,11 +16,6 @@ import kotlin.test.assertFailsWith
 import kotlin.test.assertNotSame
 import kotlin.test.assertSame
 import kotlin.time.Duration.Companion.seconds
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.channels.Channel
-import kotlinx.coroutines.launch
-import kotlinx.coroutines.runBlocking
-import kotlinx.coroutines.withTimeout
 
 /** 測試裝置測試使用的行程和裝置上的 App 隔離 */
 class TestInstallationTest {
@@ -54,7 +54,12 @@ class TestInstallationTest {
         // Given
         val process = installation.start(overrides = { withFakePlatform() })
         val readTimeZones = {
-            listOf(process.dependencies.timeZone.value.id, process.bindings.device.calendar.current().timeZoneId)
+            listOf(
+                process.dependencies.timeZone.value.id,
+                process.bindings.device.calendar
+                    .current()
+                    .timeZoneId,
+            )
         }
 
         // When
@@ -80,13 +85,16 @@ class TestInstallationTest {
             }
         }
         val observation = launch(Dispatchers.Unconfined) {
-            process.bindings.device.environmentEvents.observe(emitter)
+            process.bindings.device.environmentEvents
+                .observe(emitter)
         }
 
         // When
         process.timeZone.value = ZoneId.of("America/New_York")
         val event = withTimeout(5.seconds) { events.receive() }
-        val calendarTimeZone = process.bindings.device.calendar.current().timeZoneId
+        val calendarTimeZone = process.bindings.device.calendar
+            .current()
+            .timeZoneId
         observation.cancel()
 
         // Then

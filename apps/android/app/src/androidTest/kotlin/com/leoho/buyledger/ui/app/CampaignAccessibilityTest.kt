@@ -10,8 +10,8 @@ import com.leoho.buyledger.testing.openCampaigns
 import com.leoho.buyledger.ui.campaigns.editShownCampaign
 import com.leoho.buyledger.ui.campaigns.openKoreaCampaign
 import com.leoho.buyledger.ui.format.formatTwd
-import kotlin.test.Test
 import org.junit.Rule
+import kotlin.test.Test
 
 /** 測試開團的每個畫面都點得到、朗讀得出名稱，字級兩倍時金額、狀態與主要按鈕也看得完整 */
 class CampaignAccessibilityTest {

@@ -16,13 +16,6 @@ import com.leoho.buyledger.shared.data.MoveLedgerAsideResult
 import com.leoho.buyledger.shared.data.OpenDatabaseResult
 import com.leoho.buyledger.shared.data.UnreadableReason
 import com.leoho.buyledger.shared.data.moveLedgerAside
-import java.io.File
-import java.io.IOException
-import java.time.Instant
-import java.time.ZoneOffset
-import java.time.format.DateTimeFormatter
-import java.util.Locale
-import kotlin.time.Clock
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -30,6 +23,13 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import java.io.File
+import java.io.IOException
+import java.time.Instant
+import java.time.ZoneOffset
+import java.time.format.DateTimeFormatter
+import java.util.Locale
+import kotlin.time.Clock
 
 /** 啟動準備對共用資料庫做的事；`:app` 只有這個檔案可以建立或移開帳本 */
 interface LaunchLedger {
@@ -80,10 +80,8 @@ interface LaunchLedger {
  * @property handle 共用資料庫的連線
  * @property location 資料庫與照片的位置
  */
-class SharedLaunchLedger(
-    private val handle: DatabaseHandle,
-    private val location: LedgerStorageLocation,
-) : LaunchLedger {
+class SharedLaunchLedger(private val handle: DatabaseHandle, private val location: LedgerStorageLocation) :
+    LaunchLedger {
 
     /**
      * 帳本的資料庫檔案在不在原本的位置
@@ -208,9 +206,12 @@ class AndroidLaunchPreparer(
         val move = findUnfinishedMove()
         val result = when {
             move == null -> openLedger()
+
             isMoved(move) -> finishMove(move)
+
             // 之前選的移開還沒有開始，使用者改成再試一次，所以取消移開
             deleteMoveRecord() -> openLedger()
+
             else -> current
         }
         val hasSameReason = result is LaunchReadiness.NeedsResolution &&
@@ -225,14 +226,18 @@ class AndroidLaunchPreparer(
      */
     private suspend fun openLedger(): LaunchReadiness = when (val opened = ledger.openExisting()) {
         OpenDatabaseResult.Opened, OpenDatabaseResult.AlreadyOpen -> checkLedger()
+
         OpenDatabaseResult.Missing -> when (val created = ledger.create()) {
             CreateDatabaseResult.Created, CreateDatabaseResult.AlreadyOpen -> dataAvailable
             CreateDatabaseResult.AlreadyExists -> needsResolution(LedgerFailure.Reason.NOT_CREATED)
             is CreateDatabaseResult.Failed -> needsResolution(LedgerFailure.Reason.NOT_CREATED, cause = created.cause)
         }
+
         // 建立新的帳本會讓留下來的照片失去紀錄，之後被當成沒有訂單使用而刪除
         OpenDatabaseResult.ContentLost -> needsResolution(LedgerFailure.Reason.DAMAGED)
+
         is OpenDatabaseResult.NewerSchema -> needsResolution(LedgerFailure.Reason.NEWER_SCHEMA)
+
         is OpenDatabaseResult.Unreadable -> when (opened.reason) {
             UnreadableReason.DAMAGED -> needsResolution(LedgerFailure.Reason.DAMAGED, cause = opened.cause)
             UnreadableReason.NOT_OPENED -> needsResolution(LedgerFailure.Reason.UNREADABLE, cause = opened.cause)
@@ -249,7 +254,9 @@ class AndroidLaunchPreparer(
             ledger.cleanUpPhotos()
             dataAvailable
         }
+
         IntegrityCheckResult.DAMAGED -> needsResolution(LedgerFailure.Reason.DAMAGED)
+
         IntegrityCheckResult.NOT_COMPLETED, IntegrityCheckResult.DATABASE_UNAVAILABLE ->
             needsResolution(LedgerFailure.Reason.UNREADABLE)
     }
@@ -279,18 +286,18 @@ class AndroidLaunchPreparer(
      * @param move 目標與移開之前的原因
      * @return 帳本可以使用，或沒有做完
      */
-    private suspend fun finishMove(move: LedgerMove): LaunchReadiness {
-        return when (ledger.moveAside(directoryOf(move))) {
-            MoveLedgerAsideResult.MOVED -> {
-                // 刪不掉時，下次啟動會看出已經做完
-                deleteMoveRecord()
-                checkLedger()
-            }
-            MoveLedgerAsideResult.DIRECTORY_NOT_MOVED ->
-                needsResolution(move.reason, hasFailedResolution = true, hasUnfinishedMove = true)
-            MoveLedgerAsideResult.DATABASE_NOT_CREATED ->
-                needsResolution(LedgerFailure.Reason.NOT_CREATED, hasFailedResolution = true)
+    private suspend fun finishMove(move: LedgerMove): LaunchReadiness = when (ledger.moveAside(directoryOf(move))) {
+        MoveLedgerAsideResult.MOVED -> {
+            // 刪不掉時，下次啟動會看出已經做完
+            deleteMoveRecord()
+            checkLedger()
         }
+
+        MoveLedgerAsideResult.DIRECTORY_NOT_MOVED ->
+            needsResolution(move.reason, hasFailedResolution = true, hasUnfinishedMove = true)
+
+        MoveLedgerAsideResult.DATABASE_NOT_CREATED ->
+            needsResolution(LedgerFailure.Reason.NOT_CREATED, hasFailedResolution = true)
     }
 
     /**
@@ -313,8 +320,7 @@ class AndroidLaunchPreparer(
      * @param move 記下的移開
      * @return 目標目錄存在時為 `true`
      */
-    private suspend fun isMoved(move: LedgerMove): Boolean =
-        withContext(ioDispatcher) { directoryOf(move).exists() }
+    private suspend fun isMoved(move: LedgerMove): Boolean = withContext(ioDispatcher) { directoryOf(move).exists() }
 
     /**
      * 移開後的目錄
@@ -369,7 +375,9 @@ class AndroidLaunchPreparer(
         val resolutions = when (reason) {
             // 檔案可能是好的；一直打不開時仍可以移開
             LedgerFailure.Reason.UNREADABLE -> listOf(retryOption, moveAsideOption)
+
             LedgerFailure.Reason.NEWER_SCHEMA, LedgerFailure.Reason.DAMAGED -> listOf(moveAsideOption)
+
             // 沒有帳本可以移開
             LedgerFailure.Reason.NOT_CREATED -> listOf(retryOption)
         }

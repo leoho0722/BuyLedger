@@ -19,13 +19,6 @@ import com.leoho.buyledger.shared.presentation.Reducer
 import com.leoho.buyledger.shared.presentation.Store
 import com.leoho.buyledger.shared.presentation.lookups.management.LookupManagementKind
 import com.leoho.buyledger.shared.presentation.orderedit.OrderEditSeed
-import java.util.concurrent.atomic.AtomicInteger
-import kotlin.test.Test
-import kotlin.test.assertEquals
-import kotlin.test.assertFalse
-import kotlin.test.assertNotSame
-import kotlin.test.assertSame
-import kotlin.test.assertTrue
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -36,6 +29,13 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
+import java.util.concurrent.atomic.AtomicInteger
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertNotSame
+import kotlin.test.assertSame
+import kotlin.test.assertTrue
 
 /** Android App 使用的共用物件的單元測試；各個 Store 的組裝結果由 `StoreBindingsTest` 驗證 */
 class AndroidSharedEnvironmentTest {
@@ -66,7 +66,9 @@ class AndroidSharedEnvironmentTest {
     fun close_有進行中的寫入_等寫入結束才返回() = runTest {
         // Given
         val environment = makeHostEnvironment(StandardTestDispatcher(testScheduler))
-        val backgroundJob = environment.koin.get<CoroutineScope>(environmentScope).coroutineContext.job
+        val backgroundJob = environment.koin
+            .get<CoroutineScope>(environmentScope)
+            .coroutineContext.job
         val isWriteAllowed = CompletableDeferred<Unit>()
         val store = Store(GatedWriteReducer(isWriteAllowed), environment.koin.get())
         store.send(WriteIntent.SAVE_TAPPED)
@@ -91,7 +93,9 @@ class AndroidSharedEnvironmentTest {
     fun close_等待寫入時呼叫端取消_仍然做完() = runTest {
         // Given
         val environment = makeHostEnvironment(StandardTestDispatcher(testScheduler))
-        val backgroundJob = environment.koin.get<CoroutineScope>(environmentScope).coroutineContext.job
+        val backgroundJob = environment.koin
+            .get<CoroutineScope>(environmentScope)
+            .coroutineContext.job
         val isWriteAllowed = CompletableDeferred<Unit>()
         val store = Store(GatedWriteReducer(isWriteAllowed), environment.koin.get())
         store.send(WriteIntent.SAVE_TAPPED)
@@ -124,7 +128,10 @@ class AndroidSharedEnvironmentTest {
 
         // When
         environment.replaceLedgerAccess(original.copy(queryLoader = queryLoader, orderEdits = orderEdits))
-        environment.koin.get<LedgerQueries>().orders.results.first()
+        environment.koin
+            .get<LedgerQueries>()
+            .orders.results
+            .first()
 
         // Then
         assertTrue(queryLoader.orderLoadCount.get() > 0, "查詢沒有使用取代的讀取方式")
@@ -239,9 +246,8 @@ private data object WriteKey : EffectKey
  *
  * @property isWriteAllowed 完成後寫入才結束
  */
-private class GatedWriteReducer(
-    private val isWriteAllowed: CompletableDeferred<Unit>,
-) : Reducer<WriteState, WriteIntent, Unit> {
+private class GatedWriteReducer(private val isWriteAllowed: CompletableDeferred<Unit>) :
+    Reducer<WriteState, WriteIntent, Unit> {
 
     /**
      * 一開始的狀態

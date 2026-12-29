@@ -10,8 +10,6 @@ import com.leoho.buyledger.shared.presentation.session.AppSessionIntent
 import com.leoho.buyledger.shared.presentation.session.AppSessionState
 import com.leoho.buyledger.shared.presentation.session.LaunchPhase
 import com.leoho.buyledger.ui.overlay.PresentationTracker
-import kotlin.time.Duration
-import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.StateFlow
@@ -20,6 +18,8 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
+import kotlin.time.Duration
+import kotlin.time.Duration.Companion.seconds
 
 /**
  * App 的導覽：目前的分頁、每個分頁的返回堆疊、四個根畫面的 Store，以及離開的畫面寫入失敗時的通知
@@ -121,35 +121,45 @@ class AppCoordinator(
         when (destination) {
             is Destination.OrdersOfCustomer ->
                 showOrders(OrderListIntent.CustomerOrdersRequested(destination.customerName))
+
             is Destination.OrdersOfCategory ->
                 showOrders(OrderListIntent.CategoryOrdersRequested(destination.categoryName))
+
             Destination.AllOrders -> select(AppTab.ORDERS)
+
             is Destination.OrderDetail -> {
                 select(AppTab.ORDERS)
                 orders.openDetail(destination.orderId)
             }
+
             is Destination.OrderForm -> {
                 val opening = destination.seed.toOpening() ?: return
                 select(AppTab.ORDERS)
                 orders.present(AppScreenKey.OrderForm(opening))
             }
+
             is Destination.OrderMerge -> {
                 select(AppTab.ORDERS)
                 orders.present(AppScreenKey.OrderMerge(destination.primaryId))
             }
+
             Destination.AllCampaigns -> select(AppTab.CAMPAIGNS)
+
             is Destination.CampaignDetail -> {
                 select(AppTab.CAMPAIGNS)
                 campaigns.showDetail(destination.campaignId)
             }
+
             is Destination.CampaignForm -> {
                 select(AppTab.CAMPAIGNS)
                 campaigns.showForm(destination.campaignId)
             }
+
             Destination.Settings -> {
                 select(AppTab.MORE)
                 more.showSettings()
             }
+
             // Android 沒有舊版資料要搬移，設定頁不顯示這個入口
             Destination.MigrationStatus -> Unit
         }
@@ -189,7 +199,9 @@ class AppCoordinator(
 
     /** 資料可以使用時建立根畫面的 Store，不能再使用時關閉；直到取消才返回 */
     private suspend fun followDataAvailability() {
-        sessionState.map { it.phase == LaunchPhase.DataAvailable }.distinctUntilChanged()
+        sessionState
+            .map { it.phase == LaunchPhase.DataAvailable }
+            .distinctUntilChanged()
             .collectLatest { isAvailable ->
                 if (isAvailable) {
                     openRootStores().orderList.state.collect { orders.listStateChanged() }
@@ -250,7 +262,9 @@ class AppCoordinator(
         }.distinctUntilChanged().collectLatest { step ->
             when (step) {
                 NoticeStep.HIDE -> shownLateFailureCount = null
+
                 NoticeStep.KEEP -> Unit
+
                 NoticeStep.SHOW -> {
                     delay(NOTICE_DELAY)
                     shownLateFailureCount = sessionState.value.lateFailureCount

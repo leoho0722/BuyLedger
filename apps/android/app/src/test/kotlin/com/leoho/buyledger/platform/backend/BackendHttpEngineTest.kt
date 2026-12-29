@@ -5,6 +5,8 @@ import io.ktor.client.engine.okhttp.OkHttpConfig
 import io.ktor.client.request.header
 import io.ktor.client.request.post
 import io.ktor.client.request.setBody
+import kotlinx.coroutines.test.runTest
+import okhttp3.OkHttpClient
 import java.net.InetAddress
 import java.net.ServerSocket
 import java.net.Socket
@@ -13,8 +15,6 @@ import java.util.concurrent.CopyOnWriteArrayList
 import kotlin.concurrent.thread
 import kotlin.test.Test
 import kotlin.test.assertEquals
-import kotlinx.coroutines.test.runTest
-import okhttp3.OkHttpClient
 
 /** 測試正式的 HTTP engine；請求送往本機的假伺服器，不連到外部 */
 class BackendHttpEngineTest {
@@ -111,8 +111,11 @@ private class RedirectingServer(private val statusCode: Int) : AutoCloseable {
         val reader = connection.getInputStream().bufferedReader()
         received += reader.readLine().substringBeforeLast(' ')
         val headers = generateSequence { reader.readLine().ifEmpty { null } }.toList()
-        val length = headers.firstOrNull { it.startsWith("Content-Length:", ignoreCase = true) }
-            ?.substringAfter(':')?.trim()?.toInt() ?: 0
+        val length = headers
+            .firstOrNull { it.startsWith("Content-Length:", ignoreCase = true) }
+            ?.substringAfter(':')
+            ?.trim()
+            ?.toInt() ?: 0
         // 內容沒有讀完就關閉連線時，用戶端收不到回應
         repeat(length) { reader.read() }
         connection.getOutputStream().write(

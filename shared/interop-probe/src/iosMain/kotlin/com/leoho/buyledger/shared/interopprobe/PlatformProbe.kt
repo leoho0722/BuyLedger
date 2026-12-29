@@ -1,7 +1,5 @@
 package com.leoho.buyledger.shared.interopprobe
 
-import kotlin.coroutines.resume
-import kotlin.time.Duration.Companion.milliseconds
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.channels.Channel
@@ -15,6 +13,8 @@ import kotlinx.coroutines.flow.toList
 import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
+import kotlin.coroutines.resume
+import kotlin.time.Duration.Companion.milliseconds
 
 /** 呼叫 Swift 實作的介面 */
 public class PlatformProbe {
@@ -56,15 +56,14 @@ public class PlatformProbe {
      * @return 例外的訊息；呼叫沒有失敗或例外沒有訊息時為 `null`
      * @throws kotlin.coroutines.cancellation.CancellationException 呼叫失敗，而且呼叫端的 coroutine 已經被取消時
      */
-    public suspend fun loadFailureMessage(platform: ProbeSuspendPlatform, key: String): String? =
-        try {
-            platform.load(key)
-            null
-        } catch (error: Exception) {
-            // Swift 自行拋出 `CancellationError` 時也會收到取消例外；只有自己真的被取消才往外傳
-            currentCoroutineContext().ensureActive()
-            error.message
-        }
+    public suspend fun loadFailureMessage(platform: ProbeSuspendPlatform, key: String): String? = try {
+        platform.load(key)
+        null
+    } catch (error: Exception) {
+        // Swift 自行拋出 `CancellationError` 時也會收到取消例外；只有自己真的被取消才往外傳
+        currentCoroutineContext().ensureActive()
+        error.message
+    }
 
     /**
      * 限時呼叫 `suspend` 成員，超過時間就取消
@@ -74,8 +73,11 @@ public class PlatformProbe {
      * @param timeoutMillis 取消前等待的毫秒數
      * @return [platform] 載入到的內容；逾時時為 `null`
      */
-    public suspend fun loadWithTimeout(platform: ProbeSuspendPlatform, key: String, timeoutMillis: Long): String? =
-        withTimeoutOrNull(timeoutMillis.milliseconds) { platform.load(key) }
+    public suspend fun loadWithTimeout(
+        platform: ProbeSuspendPlatform,
+        key: String,
+        timeoutMillis: Long,
+    ): String? = withTimeoutOrNull(timeoutMillis.milliseconds) { platform.load(key) }
 
     /**
      * 呼叫 `suspend` 成員，逾時就取消，檢查取消之後是否仍收到值
@@ -144,8 +146,7 @@ public class PlatformProbe {
      * @return 第一個收到的值
      * @throws NoSuchElementException Swift 沒有送出任何值就返回時
      */
-    public suspend fun collectFirst(platform: ProbeStreamPlatform, key: String): String =
-        values(platform, key).first()
+    public suspend fun collectFirst(platform: ProbeStreamPlatform, key: String): String = values(platform, key).first()
 
     /**
      * 把 Swift 送出的值包成串流

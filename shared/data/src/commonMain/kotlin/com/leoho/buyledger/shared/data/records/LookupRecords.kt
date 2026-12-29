@@ -75,9 +75,10 @@ internal class LookupRecords(database: LedgerDatabase) {
      *
      * @return 付款方式的名稱與分類，依名稱的位元組順序
      */
-    fun fetchPaymentMethods(): List<PaymentMethodInfo> = queries.selectPaymentMethods { name, isCardless, isBankTransfer ->
-        PaymentMethodInfo(name, PaymentMethodFlags(isCardless, isBankTransfer))
-    }.executeAsList()
+    fun fetchPaymentMethods(): List<PaymentMethodInfo> = queries
+        .selectPaymentMethods { name, isCardless, isBankTransfer ->
+            PaymentMethodInfo(name, PaymentMethodFlags(isCardless, isBankTransfer))
+        }.executeAsList()
 
     /**
      * 寫入一個付款方式
@@ -144,7 +145,8 @@ internal class LookupRecords(database: LedgerDatabase) {
                 calculation = feeItem.calculation.storedValue,
                 rateBase = feeItem.rateBase.storedValue,
                 rounding = feeItem.rounding.storedValue,
-                defaultValue = RecordValues("FeeItem", feeItem.name).storedDecimal("defaultValue", feeItem.defaultValue),
+                defaultValue = RecordValues("FeeItem", feeItem.name)
+                    .storedDecimal("defaultValue", feeItem.defaultValue),
                 appliesToNewOrders = feeItem.appliesToNewOrders,
             ),
         )
@@ -168,7 +170,9 @@ internal class LookupRecords(database: LedgerDatabase) {
     fun fetchOrderSources(): List<OrderSourceInfo> {
         val fees = queries.selectOrderSourceFees().executeAsList().groupBy { it.orderSourceName }
         val paymentMethods = queries.selectAcceptedPaymentMethods().executeAsList().groupBy { it.orderSourceName }
-        val paymentMethodFees = queries.selectAcceptedPaymentMethodFees().executeAsList()
+        val paymentMethodFees = queries
+            .selectAcceptedPaymentMethodFees()
+            .executeAsList()
             .groupBy { it.orderSourceName to it.paymentMethodPosition }
         return queries.selectOrderSourceNames().executeAsList().map { name ->
             val feeValues = RecordValues("OrderSourceFee", name)

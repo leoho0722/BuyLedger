@@ -10,11 +10,11 @@ import com.leoho.buyledger.testing.ScreenDriver
 import com.leoho.buyledger.ui.overlay.LocalPresentationTracker
 import com.leoho.buyledger.ui.overlay.PresentationTracker
 import io.github.leoho0722.leokit.components.LKMenuItem
+import org.junit.Rule
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
-import org.junit.Rule
 
 /** 測試選單的登記、收起與執行的順序 */
 class BLMenuTest {

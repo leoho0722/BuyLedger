@@ -52,8 +52,7 @@ public data class LookupAddForm(
      *
      * @return 存檔中的表單，清掉上次失敗的原因並收起捨棄確認
      */
-    internal fun saving(): LookupAddForm =
-        copy(isSaving = true, isDiscardConfirmationPresented = false, problem = null)
+    internal fun saving(): LookupAddForm = copy(isSaving = true, isDiscardConfirmationPresented = false, problem = null)
 
     /**
      * 存檔失敗，保留輸入

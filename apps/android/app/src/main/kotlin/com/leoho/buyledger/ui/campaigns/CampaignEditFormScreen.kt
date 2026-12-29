@@ -96,6 +96,7 @@ fun CampaignEditFormScreen(
             CampaignFormPhase.LOADING -> BLCenteredContent(padding) {
                 LKSpinner(contentDescription = stringResource(R.string.common_action_label_loading))
             }
+
             CampaignFormPhase.LOAD_FAILED -> BLCenteredContent(padding) {
                 BLLoadFailure(
                     title = stringResource(R.string.common_ui_label_unable_load),
@@ -103,6 +104,7 @@ fun CampaignEditFormScreen(
                     onRetry = { onIntent(CampaignEditFormIntent.RetryRequested) },
                 )
             }
+
             CampaignFormPhase.READY -> FormFields(state, timeZone, contentPadding = padding, onIntent)
         }
     }
@@ -216,7 +218,11 @@ private fun FormFields(
  * @param onSelect 使用者選了另一個狀態
  */
 @Composable
-private fun StatusRow(status: CampaignStatus, isEditable: Boolean, onSelect: (CampaignStatus) -> Unit) {
+private fun StatusRow(
+    status: CampaignStatus,
+    isEditable: Boolean,
+    onSelect: (CampaignStatus) -> Unit,
+) {
     val names = CampaignStatus.entries.associateWith { stringResource(it.titleId) }
     BLMenuRow(
         label = stringResource(R.string.orders_list_label_status),
@@ -272,18 +278,21 @@ private fun DateFieldDialog(
             onPick = { pick(CampaignEditFormIntent.OpenDateChanged(it)) },
             onDismiss = onClose,
         )
+
         CampaignDateField.CLOSE_DATE -> BLDatePickerDialog(
             epochMillis = draft.closeDateEpochMillis,
             timeZone = timeZone,
             onPick = { pick(CampaignEditFormIntent.CloseDateChanged(it)) },
             onDismiss = onClose,
         )
+
         CampaignDateField.REMINDER_DATE -> BLDatePickerDialog(
             epochMillis = draft.reminderEpochMillis,
             timeZone = timeZone,
             onPick = { pick(CampaignEditFormIntent.ReminderTimeChanged(it)) },
             onDismiss = onClose,
         )
+
         CampaignDateField.REMINDER_TIME -> BLTimePickerDialog(
             epochMillis = draft.reminderEpochMillis,
             timeZone = timeZone,

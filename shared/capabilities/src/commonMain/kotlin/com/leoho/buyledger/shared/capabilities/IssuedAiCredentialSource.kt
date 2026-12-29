@@ -1,16 +1,16 @@
 package com.leoho.buyledger.shared.capabilities
 
-import kotlin.coroutines.cancellation.CancellationException
-import kotlin.time.Clock
-import kotlin.time.Duration
-import kotlin.time.Duration.Companion.seconds
-import kotlin.time.Instant
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Deferred
 import kotlinx.coroutines.async
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withTimeoutOrNull
+import kotlin.coroutines.cancellation.CancellationException
+import kotlin.time.Clock
+import kotlin.time.Duration
+import kotlin.time.Duration.Companion.seconds
+import kotlin.time.Instant
 
 /**
  * 決定 AI 摘要使用記憶體內的憑證，或向後端重新取得
@@ -145,7 +145,9 @@ public class IssuedAiCredentialSource(
             null -> AiCredentialResult.NotOffered
             else -> AiCredentialResult.Available(AiCredential(type, credential.secret), AiCredentialOrigin.ISSUED)
         }
+
         AiCredentialIssueResult.NotOffered -> AiCredentialResult.NotOffered
+
         is AiCredentialIssueResult.Failed -> AiCredentialResult.Failed(failure)
     }
 

@@ -88,8 +88,11 @@ private fun sectionKind(grouping: CampaignGrouping): CampaignSectionTitleKind = 
  * @param calendar 換算零點用的日曆
  * @return 標題
  */
-private fun title(kind: CampaignSectionTitleKind, date: LocalDate, calendar: LedgerCalendar): CampaignSectionTitle =
-    CampaignSectionTitle(kind, calendar.startOfDay(date).toEpochMilliseconds())
+private fun title(
+    kind: CampaignSectionTitleKind,
+    date: LocalDate,
+    calendar: LedgerCalendar,
+): CampaignSectionTitle = CampaignSectionTitle(kind, calendar.startOfDay(date).toEpochMilliseconds())
 
 /**
  * 區段內的子群組

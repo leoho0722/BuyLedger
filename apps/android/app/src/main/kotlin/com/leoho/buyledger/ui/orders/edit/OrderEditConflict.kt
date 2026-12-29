@@ -242,17 +242,28 @@ private fun PhotoValues(photos: List<OrderEditPhoto>, loadPhoto: suspend (OrderP
  * @return 顯示的文字；沒有內容時為「—」
  */
 @Composable
-private fun conflictText(field: OrderEditField, value: OrderFieldValue, timeZone: ZoneId): String {
+private fun conflictText(
+    field: OrderEditField,
+    value: OrderFieldValue,
+    timeZone: ZoneId,
+): String {
     val locale = currentLocale
     val text = when (value) {
         is OrderFieldValue.Text ->
             if (field == OrderEditField.CURRENCY) currencyName(value.text, locale) else value.text
+
         is OrderFieldValue.Amount -> formatTwd(value.value, locale)
+
         is OrderFieldValue.Names -> joinNames(value.names)
+
         is OrderFieldValue.Timestamp -> formatDate(value.epochMillis, DateStyle.FULL_TIMESTAMP, timeZone, locale)
+
         is OrderFieldValue.Status -> stringResource(value.status.titleId)
+
         is OrderFieldValue.Receipt -> stringResource(value.status.titleId)
+
         is OrderFieldValue.Fees -> value.fees.joinToString("\n") { "${it.name} ${feeText(it, locale)}" }
+
         is OrderFieldValue.Items, is OrderFieldValue.Photos -> ""
     }
     return text.ifBlank { UNAVAILABLE_TEXT }

@@ -1,3 +1,5 @@
+@file:Suppress("ktlint:standard:filename")
+
 package com.leoho.buyledger.ui.aisummary
 
 import androidx.annotation.StringRes
@@ -11,10 +13,7 @@ import com.leoho.buyledger.shared.presentation.aisummary.AiSummaryFailure
  * @property messageId 說明的字串資源
  * @property arguments 填入說明的內容，例如狀態碼
  */
-internal data class AiSummaryFailureText(
-    @param:StringRes val messageId: Int,
-    val arguments: List<Any> = emptyList(),
-)
+internal data class AiSummaryFailureText(@param:StringRes val messageId: Int, val arguments: List<Any> = emptyList())
 
 /**
  * 摘要失敗的原因要顯示的說明
@@ -39,15 +38,22 @@ internal fun aiSummaryFailureText(failure: AiSummaryFailure): AiSummaryFailureTe
  */
 private fun serviceFailureText(failure: NetworkFailure): AiSummaryFailureText = when (failure) {
     NetworkFailure.Transport -> AiSummaryFailureText(R.string.ai_summary_message_connection_problem_occurred)
+
     is NetworkFailure.Http ->
         AiSummaryFailureText(R.string.ai_summary_message_server_error_status_code, listOf(failure.statusCode))
+
     NetworkFailure.Decoding -> AiSummaryFailureText(R.string.ai_summary_message_response_parsed_try)
+
     is NetworkFailure.Api ->
         AiSummaryFailureText(R.string.ai_summary_message_service_error_code, listOf(failure.code))
+
     NetworkFailure.QuotaExceeded -> AiSummaryFailureText(R.string.ai_summary_message_api_quota_has)
+
     NetworkFailure.InvalidKey, NetworkFailure.PermissionDenied ->
         AiSummaryFailureText(R.string.ai_summary_message_ai_service_authentication)
+
     NetworkFailure.AppVerificationFailed ->
         AiSummaryFailureText(R.string.ai_summary_message_app_verification_failed)
+
     NetworkFailure.Unclassified -> AiSummaryFailureText(R.string.ai_summary_message_summary_failed_try)
 }

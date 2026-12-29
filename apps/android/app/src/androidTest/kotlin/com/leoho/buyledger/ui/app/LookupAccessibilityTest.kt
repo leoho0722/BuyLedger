@@ -11,8 +11,8 @@ import com.leoho.buyledger.testing.SeededAppRule
 import com.leoho.buyledger.testing.openFeeItems
 import com.leoho.buyledger.testing.openLookups
 import com.leoho.buyledger.ui.lookups.editRow
-import kotlin.test.Test
 import org.junit.Rule
+import kotlin.test.Test
 
 /** 測試五種主檔的清單與表單都點得到，而且朗讀得出名稱 */
 class LookupAccessibilityTest {

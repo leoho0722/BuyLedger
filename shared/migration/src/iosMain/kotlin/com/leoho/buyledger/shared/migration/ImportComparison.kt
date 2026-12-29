@@ -37,7 +37,9 @@ internal fun ImportSource.differences(report: DatasetReport): List<MigrationFind
         when {
             // 照片毀損的訂單沒有雜湊，已經在上面列出
             id.entity == DatasetEntity.ORDER.storedValue && id.key in corruptedOrderIds -> continue
+
             shared == null -> add(mismatch(id.entity, source.reference, detail = "missing"))
+
             shared.hashes != source.hashes -> add(mismatch(id.entity, source.reference, detail = "different"))
         }
     }
@@ -56,7 +58,11 @@ internal fun ImportSource.differences(report: DatasetReport): List<MigrationFind
  * @param index 在同一種紀錄裡的位置，從 0 開始
  * @return 訂單、開團與提醒是 [key]，其他是 `#<位置>` (從 1 開始)
  */
-internal fun reference(entity: DatasetEntity?, key: String, index: Int): String = when (entity) {
+internal fun reference(
+    entity: DatasetEntity?,
+    key: String,
+    index: Int,
+): String = when (entity) {
     DatasetEntity.CAMPAIGN, DatasetEntity.CAMPAIGN_REMINDER_LINK, DatasetEntity.ORDER -> key
     else -> "#${index + 1}"
 }
@@ -69,8 +75,11 @@ internal fun reference(entity: DatasetEntity?, key: String, index: Int): String 
  * @param detail 兩邊的筆數與 checksum、毀損照片的雜湊，或差異的種類
  * @return 代碼是 [SharedFindingCode.CHECKSUM_MISMATCH] 的問題
  */
-private fun mismatch(entity: String = "", reference: String = "", detail: String) =
-    MigrationFinding(SharedFindingCode.CHECKSUM_MISMATCH.code, entity, reference, detail)
+private fun mismatch(
+    entity: String = "",
+    reference: String = "",
+    detail: String,
+) = MigrationFinding(SharedFindingCode.CHECKSUM_MISMATCH.code, entity, reference, detail)
 
 /**
  * 比對用的一筆紀錄，平台與共用資料庫的內容都轉成這個型別
@@ -79,7 +88,11 @@ private fun mismatch(entity: String = "", reference: String = "", detail: String
  * @property key 訂單與開團是編號，主檔是名稱，行事曆提醒是 `<開團編號>/<事件識別碼>`
  * @property sha256 這一筆內容的雜湊
  */
-private data class Record(val entity: String, val key: String, val sha256: String)
+private data class Record(
+    val entity: String,
+    val key: String,
+    val sha256: String,
+)
 
 /**
  * 兩邊紀錄互相對應的鍵
@@ -103,8 +116,9 @@ private class RecordGroup(val reference: String, val hashes: List<String>)
  * @param records 一邊的全部紀錄；同一種紀錄的順序決定問題裡的位置
  * @return 以種類與編號為鍵的各組紀錄；位置取組內第一筆
  */
-private fun groupRecords(records: List<Record>): Map<RecordId, RecordGroup> =
-    records.groupBy { it.entity }.flatMap { (rawEntity, entityRecords) ->
+private fun groupRecords(records: List<Record>): Map<RecordId, RecordGroup> = records
+    .groupBy { it.entity }
+    .flatMap { (rawEntity, entityRecords) ->
         val entity = DatasetEntity.entries.firstOrNull { it.storedValue == rawEntity }
         entityRecords.withIndex().groupBy { it.value.key }.map { (key, group) ->
             RecordId(rawEntity, key) to

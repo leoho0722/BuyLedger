@@ -21,6 +21,10 @@ internal object ContractSamples {
      *
      * @return 檔名
      */
-    fun responseNames(): Set<String> =
-        directory.resolve("future").listFiles { file -> file.extension == "json" }.orEmpty().map { it.name }.toSet()
+    fun responseNames(): Set<String> = directory
+        .resolve("future")
+        .listFiles { file -> file.extension == "json" }
+        .orEmpty()
+        .map { it.name }
+        .toSet()
 }

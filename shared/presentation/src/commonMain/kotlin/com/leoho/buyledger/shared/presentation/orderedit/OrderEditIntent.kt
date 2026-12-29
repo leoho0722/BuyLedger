@@ -371,10 +371,8 @@ internal data object SaveSucceeded : OrderEditIntent
  * @property replacementOrderId 編號已被使用時換上的新編號，其他失敗是 `null`
  * @property isPhotoUnavailable 是否因為要沿用的照片檔案遺失或毀損
  */
-internal data class SaveFailed(
-    val replacementOrderId: String? = null,
-    val isPhotoUnavailable: Boolean = false,
-) : OrderEditIntent
+internal data class SaveFailed(val replacementOrderId: String? = null, val isPhotoUnavailable: Boolean = false) :
+    OrderEditIntent
 
 /**
  * 訂單已在別處改過

@@ -4,9 +4,9 @@ import com.leoho.buyledger.shared.data.LedgerQueryResult
 import com.leoho.buyledger.shared.data.LedgerQuerySource
 import com.leoho.buyledger.shared.data.PersistenceFailure
 import com.leoho.buyledger.shared.data.PersistenceResult
-import kotlin.test.assertTrue
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableSharedFlow
+import kotlin.test.assertTrue
 
 /**
  * 由測試送出讀取結果的查詢來源，不需要資料庫

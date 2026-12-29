@@ -49,19 +49,20 @@ internal class SeedLargeCategoryFilter(private val values: SeedOrderValues) {
             notes = "",
         )
         val orders = categories.mapIndexed { index, category ->
-            values.makeOrder(
-                id = seedId("UITEST-CFL", index + 1),
-                customer = values.makeCustomer("大量驗收客", "CL"),
-                status = OrderStatus.CONFIRMED,
-                date = values.daysBefore(index % DAY_SPAN + 1),
-                item = values.makeItem(10_001 + index, category, unitPrice = 1_000),
-                itemCost = 1_000,
-                chargedAmount = 1_500,
-            ).copy(
-                categories = listOf(category),
-                paymentMethod = paymentMethods[index % paymentMethods.size].name,
-                campaignNames = if (index < ASSIGNED_ORDER_COUNT) listOf(campaign.name) else emptyList(),
-            )
+            values
+                .makeOrder(
+                    id = seedId("UITEST-CFL", index + 1),
+                    customer = values.makeCustomer("大量驗收客", "CL"),
+                    status = OrderStatus.CONFIRMED,
+                    date = values.daysBefore(index % DAY_SPAN + 1),
+                    item = values.makeItem(10_001 + index, category, unitPrice = 1_000),
+                    itemCost = 1_000,
+                    chargedAmount = 1_500,
+                ).copy(
+                    categories = listOf(category),
+                    paymentMethod = paymentMethods[index % paymentMethods.size].name,
+                    campaignNames = if (index < ASSIGNED_ORDER_COUNT) listOf(campaign.name) else emptyList(),
+                )
         }
         return LedgerSeed(SeedLookups.of(categories, paymentMethods), listOf(campaign), orders)
     }

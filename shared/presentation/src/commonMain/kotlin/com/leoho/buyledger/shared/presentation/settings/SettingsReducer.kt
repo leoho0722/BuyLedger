@@ -31,8 +31,8 @@ import com.leoho.buyledger.shared.presentation.Reducer
 import com.leoho.buyledger.shared.presentation.currency.initialCurrencyCodes
 import com.leoho.buyledger.shared.presentation.currency.loadCurrencyCodes
 import com.leoho.buyledger.shared.presentation.currency.mergedCurrencyCodes
-import kotlin.time.Duration
 import kotlinx.coroutines.flow.dropWhile
+import kotlin.time.Duration
 
 /** 設定頁副作用的鍵 */
 internal enum class SettingsEffectKey : EffectKey {
@@ -125,6 +125,7 @@ internal class SettingsReducer(
             state,
             effects = listOf(observePreferences(state.preferences), readCurrencyCodes()),
         )
+
         SettingsIntent.ScreenAppeared -> Next(
             state.copy(isAiModelMenuLoading = true),
             effects = listOf(
@@ -133,6 +134,7 @@ internal class SettingsReducer(
                 loadModelMenu(state) { menus.obtain(Duration.INFINITE) },
             ),
         )
+
         is CurrencyCodesLoaded -> Next(
             state.copy(
                 availableCurrencyCodes = mergedCurrencyCodes(
@@ -143,40 +145,64 @@ internal class SettingsReducer(
                 ),
             ),
         )
+
         is SettingsIntent.LanguageSelected -> save(state) { it.copy(language = intent.language) }
+
         is SettingsIntent.AiSummaryToggled -> save(state) { it.copy(isAiSummaryEnabled = intent.isEnabled) }
+
         is SettingsIntent.AiSummaryModelSelected -> selectModel(state, intent.model)
+
         SettingsIntent.AiModelMenuRetryTapped -> Next(
             state.copy(isAiModelMenuLoading = true),
             effects = listOf(loadModelMenu(state) { menus.refresh() }),
         )
+
         is AiModelMenuLoaded -> Next(state.copy(aiModelMenu = intent.menu, isAiModelMenuLoading = false))
+
         is AiKeySourceLoaded -> Next(state.copy(aiKeySource = intent.source))
+
         // 已經開啟時不重設，寫入中的標記才不會被清掉
         SettingsIntent.AiKeyEditorOpened ->
             Next(if (state.aiKeyEditor == null) state.copy(aiKeyEditor = AiKeyEditor()) else state)
+
         SettingsIntent.AiKeyEditorDismissed ->
             if (state.isWritingAiKey) Next(state) else Next(state.copy(aiKeyEditor = null))
+
         is SettingsIntent.AiKeySaveTapped -> saveAiKey(state, intent.key)
+
         SettingsIntent.AiKeyClearTapped -> confirmAiKeyClear(state, isConfirming = true)
+
         SettingsIntent.AiKeyClearCancelled -> confirmAiKeyClear(state, isConfirming = false)
+
         SettingsIntent.AiKeyClearConfirmed ->
             writeAiKey(state, AiKeyOperation.CLEAR) { userCredentials.deleteOrFailure(it) }
+
         is AiKeyWriteFinished -> finishAiKeyWrite(state, intent)
+
         is SettingsIntent.DefaultCurrencySelected -> save(state) { it.copy(defaultCurrencyCode = intent.code) }
+
         is SettingsIntent.MonthlyGoalChanged -> changeMonthlyGoal(state, intent.amountTwd)
+
         is SettingsIntent.AppLockToggled -> toggleAppLock(state, intent.isEnabled)
+
         // 平台的開關由 App 層級的狀態套用，它訂閱同一份設定
         is SettingsIntent.TelemetryToggled -> save(state) {
             it.copy(telemetryConsent = if (intent.isAllowed) TelemetryConsent.GRANTED else TelemetryConsent.DENIED)
         }
+
         is AuthenticationFinished -> finishAuthentication(state, intent.result)
+
         SettingsIntent.AlertDismissed -> Next(state.copy(alert = null))
+
         SettingsIntent.MigrationStatusTapped -> openMigrationStatus(state)
+
         is SavedPreferencesReceived -> showSaved(state, intent.preferences)
+
         is SavedPreferencesReloaded -> showSaved(state, intent.saved)
+
         is PreferencesWriteFinished ->
             showSaved(state.copy(pendingWriteCount = state.pendingWriteCount - 1), intent.saved)
+
         PreferencesWriteFailed -> Next(
             state.copy(pendingWriteCount = state.pendingWriteCount - 1),
             effects = listOf(reloadPreferences()),
@@ -198,10 +224,7 @@ internal class SettingsReducer(
      * @param load 取得的方式
      * @return 取得的副作用
      */
-    private fun loadModelMenu(
-        state: SettingsState,
-        load: suspend () -> AiModelMenuLookup,
-    ): Effect<SettingsIntent> =
+    private fun loadModelMenu(state: SettingsState, load: suspend () -> AiModelMenuLookup): Effect<SettingsIntent> =
         Effect.Run<SettingsIntent>(
             key = SettingsEffectKey.LOAD_AI_MODEL_MENU,
             cancelInFlight = true,
@@ -219,10 +242,7 @@ internal class SettingsReducer(
      * @param model 選擇或輸入的模型
      * @return 新的狀態與寫入的副作用
      */
-    private fun selectModel(
-        state: SettingsState,
-        model: String,
-    ): Next<SettingsState, SettingsIntent, SettingsOutput> {
+    private fun selectModel(state: SettingsState, model: String): Next<SettingsState, SettingsIntent, SettingsOutput> {
         val chosenModel = selection.choice(state.preferences.aiSummaryProviderId, model, state.aiModelMenu)
         return save(state) { it.copy(aiSummaryModel = chosenModel) }
     }
@@ -272,10 +292,7 @@ internal class SettingsReducer(
      * @param key 輸入的內容
      * @return 進行中的狀態與寫入的副作用；去除前後空白後沒有內容時狀態不變
      */
-    private fun saveAiKey(
-        state: SettingsState,
-        key: SecretText,
-    ): Next<SettingsState, SettingsIntent, SettingsOutput> {
+    private fun saveAiKey(state: SettingsState, key: SecretText): Next<SettingsState, SettingsIntent, SettingsOutput> {
         val trimmed = key.reveal().trimmedWhitespace()
         if (trimmed.isEmpty()) {
             return Next(state)
@@ -339,6 +356,7 @@ internal class SettingsReducer(
             // 寫入之前開始的讀取可能帶著舊的來源，重新讀取時會取消它
             Next(state.copy(aiKeySource = source, aiKeyEditor = null), effects = listOf(readAiKeySource(state)))
         }
+
         is CredentialWriteResult.Failed -> Next(
             state.copy(
                 aiKeyEditor = AiKeyEditor(failure = AiKeyFailure(finished.operation, result.reason)),
@@ -371,9 +389,12 @@ internal class SettingsReducer(
     private fun showSaved(
         state: SettingsState,
         saved: Preferences,
-    ): Next<SettingsState, SettingsIntent, SettingsOutput> =
+    ): Next<SettingsState, SettingsIntent, SettingsOutput> = if (state.pendingWriteCount > 0) {
         // 還有寫入沒完成時，保存的內容還不包含全部的修改
-        if (state.pendingWriteCount > 0) Next(state) else Next(state.copy(preferences = saved))
+        Next(state)
+    } else {
+        Next(state.copy(preferences = saved))
+    }
 
     /**
      * 修改月目標
@@ -401,12 +422,11 @@ internal class SettingsReducer(
     private fun toggleAppLock(
         state: SettingsState,
         isEnabled: Boolean,
-    ): Next<SettingsState, SettingsIntent, SettingsOutput> =
-        if (isEnabled) {
-            Next(state, effects = listOf(authenticate()))
-        } else {
-            save(state) { it.copy(isBiometricUnlockEnabled = false) }
-        }
+    ): Next<SettingsState, SettingsIntent, SettingsOutput> = if (isEnabled) {
+        Next(state, effects = listOf(authenticate()))
+    } else {
+        save(state) { it.copy(isBiometricUnlockEnabled = false) }
+    }
 
     /**
      * 依驗證結果啟用 App 鎖定
@@ -420,8 +440,10 @@ internal class SettingsReducer(
         result: AuthenticationResult,
     ): Next<SettingsState, SettingsIntent, SettingsOutput> = when (result) {
         AuthenticationResult.SUCCESS -> save(state) { it.copy(isBiometricUnlockEnabled = true) }
+
         AuthenticationResult.FAILURE, AuthenticationResult.CANCELLED ->
             Next(state.copy(alert = SettingsAlert.AUTHENTICATION_FAILED))
+
         AuthenticationResult.UNAVAILABLE -> Next(state.copy(alert = SettingsAlert.DEVICE_UNSUPPORTED))
     }
 

@@ -15,11 +15,11 @@ import com.leoho.buyledger.testing.ScreenDriver
 import com.leoho.buyledger.testing.SeedFixtures
 import com.leoho.buyledger.testing.SeedFixtures.Lookups
 import com.leoho.buyledger.testing.SeededAppRule
+import org.junit.Rule
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
-import org.junit.Rule
 
 /** 測試訂單來源、付款方式與手續費互相影響的規則在表單上的結果 */
 class OrderEditFeesTest {
@@ -185,8 +185,7 @@ class OrderEditFeesTest {
      *
      * @return 顯示著表單的畫面
      */
-    private fun launchBlankForm(): ScreenDriver =
-        app.launch(SeedProfile.LOOKUPS_ONLY).also { it.openBlankForm() }
+    private fun launchBlankForm(): ScreenDriver = app.launch(SeedProfile.LOOKUPS_ONLY).also { it.openBlankForm() }
 
     /**
      * 開啟費用項目的選擇器
@@ -205,7 +204,11 @@ class OrderEditFeesTest {
      * @param value 目前的選擇，或還沒選擇時的提示
      * @return 名稱與值在同一列時為 `true`
      */
-    private fun hasRow(screen: ScreenDriver, @StringRes labelId: Int, value: String): Boolean = composeRule
+    private fun hasRow(
+        screen: ScreenDriver,
+        @StringRes labelId: Int,
+        value: String,
+    ): Boolean = composeRule
         .onAllNodes(hasText(screen.string(labelId)) and hasText(value) and hasClickAction())
         .fetchSemanticsNodes()
         .isNotEmpty()

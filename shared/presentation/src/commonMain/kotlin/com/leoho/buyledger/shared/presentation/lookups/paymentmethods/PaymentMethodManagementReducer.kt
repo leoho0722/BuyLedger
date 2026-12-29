@@ -76,38 +76,66 @@ internal class PaymentMethodManagementReducer(
         if (state.ignores(intent)) return Next(state)
         return when (intent) {
             Started -> Next(state, effects = listOf(observeCatalog()))
+
             is CatalogReceived -> Next(state.receiving(intent.result))
+
             CatalogLoadFailed -> Next(state.receivingFailure())
+
             PaymentMethodManagementIntent.RetryRequested -> retry(state)
+
             PaymentMethodManagementIntent.AddTapped -> add(state)
+
             is PaymentMethodManagementIntent.EditTapped -> requestEdit(state, intent.name)
+
             is EditCatalogReceived -> Next(state.openingEditForm(intent.name, intent.result))
+
             EditLoadFailed -> Next(if (state.canPresent) state.noticing(LookupNotice.OPEN_FAILED) else state)
+
             is PaymentMethodManagementIntent.NameChanged ->
                 Next(state.copy(form = state.form?.withName(intent.name)))
+
             is PaymentMethodManagementIntent.CardlessChanged ->
                 Next(state.copy(form = state.form?.withCardless(intent.isOn)))
+
             is PaymentMethodManagementIntent.BankTransferChanged ->
                 Next(state.copy(form = state.form?.withBankTransfer(intent.isOn)))
+
             PaymentMethodManagementIntent.SaveTapped -> save(state)
+
             PaymentMethodManagementIntent.CancelTapped -> closeForm(state, state.form?.closing())
+
             PaymentMethodManagementIntent.DiscardConfirmed ->
                 if (state.form?.isConfirmingDiscard == true) closeForm(state, form = null) else Next(state)
+
             PaymentMethodManagementIntent.DiscardCancelled -> Next(state.copy(form = state.form?.keepingInput()))
+
             PaymentMethodManagementIntent.LoadLatestTapped -> requestLatest(state)
+
             is LatestCatalogReceived -> Next(state.applyingLatest(intent.name, intent.result))
+
             is LatestLoadFailed -> Next(state.failingLatest(intent.name))
+
             SaveSucceeded -> Next(state.copy(form = null))
+
             is SaveFailed -> Next(state.copy(form = state.form?.failed(intent.problem)))
+
             is CorrectionRequired -> Next(state.requiringConfirmation(intent.affectedOrderCount))
+
             PaymentMethodManagementIntent.CorrectionConfirmed -> confirmCorrection(state)
+
             PaymentMethodManagementIntent.CorrectionCancelled ->
                 Next(state.copy(form = state.form?.withEdit { it.copy(correction = null) }))
+
             is PaymentMethodManagementIntent.DeleteTapped -> requestDelete(state, intent.name)
+
             PaymentMethodManagementIntent.DeleteConfirmed -> delete(state)
+
             PaymentMethodManagementIntent.DeleteCancelled -> Next(state.copy(deletionCandidate = null))
+
             DeleteSucceeded -> Next(state)
+
             DeleteFailed -> Next(state.noticing(LookupNotice.DELETE_FAILED))
+
             PaymentMethodManagementIntent.NoticeDismissed -> Next(state.copy(notice = null))
         }
     }
@@ -206,6 +234,7 @@ internal class PaymentMethodManagementReducer(
         } else {
             Next(state)
         }
+
         is PaymentMethodManagementForm.Edit -> if (form.form.canSubmit) {
             val saving = form.form.copy(isSaving = true, isDiscardConfirmationPresented = false, problem = null)
             Next(
@@ -215,6 +244,7 @@ internal class PaymentMethodManagementReducer(
         } else {
             Next(state)
         }
+
         null -> Next(state)
     }
 
@@ -245,7 +275,8 @@ internal class PaymentMethodManagementReducer(
      * @return 收起確認、表單改成存檔中並啟動寫入；沒有等待確認的更正時不變
      */
     private fun confirmCorrection(state: PaymentMethodManagementState): Step {
-        val form = (state.form as? PaymentMethodManagementForm.Edit)?.form
+        val form = (state.form as? PaymentMethodManagementForm.Edit)
+            ?.form
             ?.takeIf { it.correction != null } ?: return Next(state)
         val saving = form.copy(isSaving = true, isDiscardConfirmationPresented = false, correction = null)
         return Next(
@@ -261,12 +292,11 @@ internal class PaymentMethodManagementReducer(
      * @param name 要刪除的付款方式
      * @return 等待確認刪除的狀態；已經有表單或刪除確認時不變
      */
-    private fun requestDelete(state: PaymentMethodManagementState, name: String): Step =
-        if (state.canPresent) {
-            Next(state.copy(deletionCandidate = name), effects = listOf(cancelFormLoading()))
-        } else {
-            Next(state)
-        }
+    private fun requestDelete(state: PaymentMethodManagementState, name: String): Step = if (state.canPresent) {
+        Next(state.copy(deletionCandidate = name), effects = listOf(cancelFormLoading()))
+    } else {
+        Next(state)
+    }
 
     /**
      * 刪除正在確認的付款方式

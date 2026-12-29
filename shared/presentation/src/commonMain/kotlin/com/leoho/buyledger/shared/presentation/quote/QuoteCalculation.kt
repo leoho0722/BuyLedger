@@ -30,7 +30,9 @@ internal fun QuoteDraft.calculateEstimate(nameCollator: NameCollator): QuoteEsti
     val pricing = QuotePricing.calculate(input)
     return when (val message = pricing.heroMessage) {
         QuotePricing.HeroMessage.RateUnavailable -> QuoteEstimate.RateUnavailable
+
         QuotePricing.HeroMessage.MarginTooHigh -> QuoteEstimate.ShareUnavailable
+
         QuotePricing.HeroMessage.NoEstimate, is QuotePricing.HeroMessage.Estimate -> {
             val estimate = message as? QuotePricing.HeroMessage.Estimate
             // 換算結果超過位數時 `QuotePricing` 當作 0，算出的售價不可以顯示

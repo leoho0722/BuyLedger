@@ -76,7 +76,6 @@ internal data class NamedAmount(val name: String, val amount: BigDecimal)
  *
  * @return 每個名稱一筆，名稱採用第一次出現的寫法，依第一次出現的順序排列
  */
-internal fun List<NamedAmount>.totalByName(): List<NamedAmount> =
-    groupBy { nameKey(it.name) }.values.map { sameName ->
-        NamedAmount(sameName.first().name, sameName.total(NamedAmount::amount))
-    }
+internal fun List<NamedAmount>.totalByName(): List<NamedAmount> = groupBy { nameKey(it.name) }.values.map { sameName ->
+    NamedAmount(sameName.first().name, sameName.total(NamedAmount::amount))
+}

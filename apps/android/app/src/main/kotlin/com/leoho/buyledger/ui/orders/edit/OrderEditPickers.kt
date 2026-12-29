@@ -37,10 +37,15 @@ internal fun OrderEditPickers(content: OrderEditContent, onIntent: (OrderEditInt
     val editor = content.editor ?: return
     when (content.presentedPicker) {
         OrderEditPicker.ORDER_SOURCE -> OrderSourcePicker(editor, onIntent)
+
         OrderEditPicker.CATEGORY -> CategoryPicker(editor, onIntent)
+
         OrderEditPicker.PAYMENT_METHOD -> PaymentMethodPicker(editor, onIntent)
+
         OrderEditPicker.RECONCILIATION_STATUS -> ReconciliationStatusPicker(editor, onIntent)
+
         OrderEditPicker.CAMPAIGN -> CampaignPicker(editor, onIntent)
+
         OrderEditPicker.CURRENCY -> CurrencyPicker(
             title = stringResource(R.string.orders_edit_label_select_currency),
             currencyCodes = editor.options.currencyCodes,
@@ -48,7 +53,9 @@ internal fun OrderEditPickers(content: OrderEditContent, onIntent: (OrderEditInt
             onSelect = { onIntent(OrderEditIntent.CurrencySelected(it)) },
             onDismissRequest = { onIntent(OrderEditIntent.PickerDismissed) },
         )
+
         OrderEditPicker.FEE_ITEM -> FeeItemPicker(editor, onIntent)
+
         null -> Unit
     }
     AddOptionForm(content.addOption, onIntent)
@@ -256,6 +263,7 @@ private val OrderEditOptionKind.texts: AddOptionTexts
             fieldId = R.string.orders_edit_label_source_name,
             failureId = R.string.orders_general_message_order_source_added,
         )
+
         OrderEditOptionKind.CATEGORY -> AddOptionTexts(
             actionId = R.string.orders_edit_label_add_category,
             titleId = R.string.orders_edit_label_add_item_category,
@@ -263,6 +271,7 @@ private val OrderEditOptionKind.texts: AddOptionTexts
             fieldId = R.string.orders_edit_label_category_name,
             failureId = R.string.orders_general_message_category_added_try,
         )
+
         OrderEditOptionKind.PAYMENT_METHOD -> AddOptionTexts(
             actionId = R.string.orders_edit_label_add_payment_method,
             titleId = R.string.orders_edit_label_add_payment_method,
@@ -270,6 +279,7 @@ private val OrderEditOptionKind.texts: AddOptionTexts
             fieldId = R.string.orders_detail_label_payment_method_name,
             failureId = R.string.orders_general_message_payment_method_added,
         )
+
         OrderEditOptionKind.RECONCILIATION_STATUS -> AddOptionTexts(
             actionId = R.string.orders_edit_label_add_status,
             titleId = R.string.orders_edit_label_add_status,

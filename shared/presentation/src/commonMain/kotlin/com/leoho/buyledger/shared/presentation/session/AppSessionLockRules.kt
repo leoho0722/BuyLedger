@@ -13,7 +13,9 @@ import com.leoho.buyledger.shared.capabilities.AuthenticationResult
 internal fun AppSessionState.changingScenePhase(scenePhase: SessionScenePhase): SessionStep = when (scenePhase) {
     SessionScenePhase.ACTIVE ->
         if (lock.isEnabled && lock.isLocked) authenticating(clearsFailure = false) else SessionStep(this)
+
     SessionScenePhase.INACTIVE -> SessionStep(this)
+
     SessionScenePhase.BACKGROUND ->
         SessionStep(copy(lock = lock.copy(isLocked = lock.isLocked || lock.isEnabled)).closingPresentedContent())
 }

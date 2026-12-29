@@ -50,7 +50,11 @@ sealed interface BLScreenLeading {
      * @property isEnabled 是否可以點擊，儲存中不行
      * @property onClick 使用者點了按鈕
      */
-    data class Close(val label: String, val isEnabled: Boolean = true, val onClick: () -> Unit) : BLScreenLeading
+    data class Close(
+        val label: String,
+        val isEnabled: Boolean = true,
+        val onClick: () -> Unit,
+    ) : BLScreenLeading
 }
 
 /**
@@ -92,7 +96,11 @@ fun BLScreen(
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun ScreenTitleBar(title: String, leading: BLScreenLeading, actions: @Composable RowScope.() -> Unit) {
+private fun ScreenTitleBar(
+    title: String,
+    leading: BLScreenLeading,
+    actions: @Composable RowScope.() -> Unit,
+) {
     val colors = LKTheme.colors
     if (usesStackedLayout()) {
         TopAppBar(
@@ -134,8 +142,10 @@ private fun ScreenTitleBar(title: String, leading: BLScreenLeading, actions: @Co
 private fun LeadingButton(leading: BLScreenLeading) {
     when (leading) {
         BLScreenLeading.None -> Unit
+
         is BLScreenLeading.Back ->
             BLIconButton(BLIcons.Back, label = stringResource(R.string.action_back), onClick = leading.onClick)
+
         is BLScreenLeading.Close ->
             BLIconButton(LKIcons.Close, leading.label, leading.onClick, enabled = leading.isEnabled)
     }

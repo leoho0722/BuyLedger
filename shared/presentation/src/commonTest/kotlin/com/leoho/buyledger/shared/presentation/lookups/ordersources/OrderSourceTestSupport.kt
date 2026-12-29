@@ -98,15 +98,18 @@ internal fun feeDraft(name: String, input: String): FeeDraft = FeeDraft(name, so
  * @param defaultValue 保存的預設值
  * @return 以收款金額為基準、不處理尾數的費用項目
  */
-internal fun makeSourceFeeItem(name: String, calculation: FeeCalculation, defaultValue: String): FeeItemInfo =
-    FeeItemInfo(
-        name = name,
-        calculation = calculation,
-        rateBase = FeeRateBase.CHARGED_AMOUNT,
-        rounding = FeeRounding.UNROUNDED,
-        defaultValue = sourceDecimal(defaultValue),
-        appliesToNewOrders = false,
-    )
+internal fun makeSourceFeeItem(
+    name: String,
+    calculation: FeeCalculation,
+    defaultValue: String,
+): FeeItemInfo = FeeItemInfo(
+    name = name,
+    calculation = calculation,
+    rateBase = FeeRateBase.CHARGED_AMOUNT,
+    rounding = FeeRounding.UNROUNDED,
+    defaultValue = sourceDecimal(defaultValue),
+    appliesToNewOrders = false,
+)
 
 /**
  * 成功讀到全部主檔的結果

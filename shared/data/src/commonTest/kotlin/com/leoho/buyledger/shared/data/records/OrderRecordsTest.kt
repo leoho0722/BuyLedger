@@ -6,24 +6,24 @@ import com.leoho.buyledger.shared.coremodel.LedgerOrder
 import com.leoho.buyledger.shared.coremodel.LedgerOrderItem
 import com.leoho.buyledger.shared.data.MemoryLedger
 import com.leoho.buyledger.shared.data.PersistenceFailure
+import com.leoho.buyledger.shared.data.failureOrFail
 import com.leoho.buyledger.shared.data.makeFullOrder
 import com.leoho.buyledger.shared.data.makeMemoryLedger
 import com.leoho.buyledger.shared.data.makeOrder
-import com.leoho.buyledger.shared.data.failureOrFail
 import com.leoho.buyledger.shared.data.rowCount
 import com.leoho.buyledger.shared.data.tableNames
 import com.leoho.buyledger.shared.data.valueOrFail
 import com.leoho.buyledger.shared.domain.LedgerReadOrder
-import com.leoho.buyledger.shared.parity.orderMutationFixture
 import com.leoho.buyledger.shared.parity.ParityOrder
-import kotlin.test.Test
-import kotlin.test.assertEquals
-import kotlin.test.assertTrue
-import kotlin.time.Instant
+import com.leoho.buyledger.shared.parity.orderMutationFixture
 import kotlinx.coroutines.test.runTest
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.decodeFromJsonElement
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertTrue
+import kotlin.time.Instant
 
 /** [OrderRecords] 的寫入、讀取與刪除，在記憶體中的帳本上進行 */
 class OrderRecordsTest {
@@ -108,7 +108,13 @@ class OrderRecordsTest {
         // Then
         assertEquals(listOf(kept), ledger.fetchOrdersWithPhotos())
         ledger.handle.write { OrderRecords(it).delete("A0002") }.valueOrFail()
-        assertEquals(emptyMap(), ledger.driver.tableNames().associateWith(ledger.driver::rowCount).filterValues { it > 0 })
+        assertEquals(
+            emptyMap(),
+            ledger.driver
+                .tableNames()
+                .associateWith(ledger.driver::rowCount)
+                .filterValues { it > 0 },
+        )
     }
 
     // spectra-scenario: shared-ledger-database / A stored amount that cannot be parsed
@@ -131,7 +137,8 @@ class OrderRecordsTest {
     @Test
     fun fetchAll_子資料表的值讀不懂_回傳帶訂單編號與欄位的資料毀損() = runTest {
         val updates = mapOf(
-            "OrderItem SET quantity = 2147483648" to PersistenceFailure.DataCorruption("OrderItem", "A0001", "quantity"),
+            "OrderItem SET quantity = 2147483648" to
+                PersistenceFailure.DataCorruption("OrderItem", "A0001", "quantity"),
             "OrderItem SET unitPrice = ''" to PersistenceFailure.DataCorruption("OrderItem", "A0001", "unitPrice"),
             "OrderFeeEntry SET origin = 'x'" to PersistenceFailure.DataCorruption("OrderFeeEntry", "A0001", "origin"),
             "LedgerOrder SET status = 'x'" to PersistenceFailure.DataCorruption("LedgerOrder", "A0001", "status"),
@@ -219,8 +226,9 @@ class OrderRecordsTest {
      *
      * @return 全部訂單，每筆帶有照片的雜湊與大小
      */
-    private suspend fun MemoryLedger.fetchOrdersWithPhotos(): List<LedgerOrder> = handle.read { database ->
-        val records = OrderRecords(database)
-        records.fetchAll().map { it.copy(photos = records.fetchPhotos(it.id)) }
-    }.valueOrFail()
+    private suspend fun MemoryLedger.fetchOrdersWithPhotos(): List<LedgerOrder> = handle
+        .read { database ->
+            val records = OrderRecords(database)
+            records.fetchAll().map { it.copy(photos = records.fetchPhotos(it.id)) }
+        }.valueOrFail()
 }

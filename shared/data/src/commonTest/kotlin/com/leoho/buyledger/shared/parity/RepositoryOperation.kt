@@ -104,10 +104,8 @@ internal sealed interface RepositoryOperation {
      */
     @Serializable
     @SerialName("mergeOrders")
-    class MergeOrders(
-        val newOrder: ParityOrder,
-        @SerialName("consumedIDs") val consumedIds: List<String>,
-    ) : RepositoryOperation
+    class MergeOrders(val newOrder: ParityOrder, @SerialName("consumedIDs") val consumedIds: List<String>) :
+        RepositoryOperation
 
     /** 讀取全部開團 */
     @Serializable
@@ -180,7 +178,11 @@ internal sealed interface RepositoryOperation {
      */
     @Serializable
     @SerialName("addItem")
-    class AddItem(val kind: Kind, val name: String, val flags: ParityPaymentMethodFlags) : RepositoryOperation
+    class AddItem(
+        val kind: Kind,
+        val name: String,
+        val flags: ParityPaymentMethodFlags,
+    ) : RepositoryOperation
 
     /**
      * 刪除主檔項目，訂單保留原本的名稱，付款方式另外從訂單來源移除
@@ -201,7 +203,11 @@ internal sealed interface RepositoryOperation {
      */
     @Serializable
     @SerialName("renameItem")
-    class RenameItem(val kind: Kind, val oldName: String, val newName: String) : RepositoryOperation
+    class RenameItem(
+        val kind: Kind,
+        val oldName: String,
+        val newName: String,
+    ) : RepositoryOperation
 
     /**
      * 計算使用指定付款方式的訂單數
@@ -378,7 +384,9 @@ internal abstract class SwiftEnumSerializer<T : Any>(serializer: KSerializer<T>)
      * @return 只有一個鍵的 JSON 物件，鍵是列舉案例的名稱，值是其餘的欄位
      */
     override fun transformSerialize(element: JsonElement): JsonElement {
-        val name = element.jsonObject.getValue(DISCRIMINATOR).jsonPrimitive.content
+        val name = element.jsonObject
+            .getValue(DISCRIMINATOR)
+            .jsonPrimitive.content
         return JsonObject(mapOf(name to JsonObject(element.jsonObject - DISCRIMINATOR)))
     }
 

@@ -19,10 +19,10 @@ import androidx.compose.ui.modifier.modifierLocalConsumer
 import androidx.compose.ui.modifier.modifierLocalOf
 import androidx.compose.ui.modifier.modifierLocalProvider
 import androidx.compose.ui.platform.LocalFocusManager
-import kotlin.math.abs
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.launch
+import kotlin.math.abs
 
 /** 手指放開之後還要等幾個畫面更新，拖曳的距離才會全部成為內容的捲動 */
 private const val RELEASE_FRAME_COUNT = 2
@@ -127,7 +127,11 @@ private class KeyboardDismissalConnection(private val focusManager: FocusManager
      * @param source 捲動的來源
      * @return 一直是零，不影響捲動
      */
-    override fun onPostScroll(consumed: Offset, available: Offset, source: NestedScrollSource): Offset {
+    override fun onPostScroll(
+        consumed: Offset,
+        available: Offset,
+        source: NestedScrollSource,
+    ): Offset {
         val contentDistance = consumed.y - fieldDistance
         fieldDistance = 0f
         val isUserScroll = isDragging && source == NestedScrollSource.UserInput
@@ -150,7 +154,11 @@ private class FieldScrollConnection : NestedScrollConnection {
      * @param source 捲動的來源
      * @return 一直是零，不影響捲動
      */
-    override fun onPostScroll(consumed: Offset, available: Offset, source: NestedScrollSource): Offset {
+    override fun onPostScroll(
+        consumed: Offset,
+        available: Offset,
+        source: NestedScrollSource,
+    ): Offset {
         dismissal?.fieldDistance = consumed.y
         return Offset.Zero
     }

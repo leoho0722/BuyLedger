@@ -5,14 +5,14 @@ import androidx.compose.ui.graphics.ImageBitmap
 import androidx.test.platform.app.InstrumentationRegistry
 import com.leoho.buyledger.testing.sha256
 import com.leoho.buyledger.ui.orders.writePhoto
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.runBlocking
 import java.io.File
 import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.runBlocking
 
 /** 測試讀取訂單照片：核對內容、縮小到需要的大小，讀不到時沒有照片 */
 class OrderPhotoLoaderTest {

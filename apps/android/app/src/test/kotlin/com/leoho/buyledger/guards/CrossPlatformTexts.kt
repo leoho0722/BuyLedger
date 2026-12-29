@@ -1,10 +1,10 @@
 package com.leoho.buyledger.guards
 
-import java.io.File
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
+import java.io.File
 
 /** iOS 的 String Catalog，單元測試的工作目錄是模組的目錄 */
 internal val iosStringCatalog = File("../../ios/BuyLedger/Resources/Localizable.xcstrings")
@@ -92,7 +92,10 @@ internal data class TextAllowance(
  */
 internal fun readStringCatalog(catalog: String, language: String): Map<String, QuantityTexts> =
     Json.parseToJsonElement(catalog).jsonObject.getValue("strings").jsonObject.entries.associate { (key, entry) ->
-        val localization = entry.jsonObject["localizations"]?.jsonObject?.get(language)?.jsonObject
+        val localization = entry.jsonObject["localizations"]
+            ?.jsonObject
+            ?.get(language)
+            ?.jsonObject
         resourceName(key) to localization?.quantityTexts().orEmpty()
     }
 
@@ -156,10 +159,8 @@ internal fun misnamedResources(
  * @param name 資源名稱
  * @return 依 [languages] 的順序，變數只留位置；沒有這種語言時為 `null`
  */
-private fun Map<String, Map<String, QuantityTexts>>.defaultTexts(
-    languages: Set<String>,
-    name: String,
-): List<String?> = languages.map { get(it)?.get(name)?.get(DEFAULT_QUANTITY)?.withPositionsOnly() }
+private fun Map<String, Map<String, QuantityTexts>>.defaultTexts(languages: Set<String>, name: String): List<String?> =
+    languages.map { get(it)?.get(name)?.get(DEFAULT_QUANTITY)?.withPositionsOnly() }
 
 /**
  * 把 iOS 的鍵換成 Android 的資源名稱
@@ -195,7 +196,11 @@ private fun JsonObject.quantityTexts(): QuantityTexts {
  * @return 以數量為鍵的文字；沒有分數量時是空的
  */
 private fun JsonObject.pluralTexts(): QuantityTexts {
-    val plural = get("variations")?.jsonObject?.get("plural")?.jsonObject.orEmpty()
+    val plural = get("variations")
+        ?.jsonObject
+        ?.get("plural")
+        ?.jsonObject
+        .orEmpty()
     return buildMap {
         plural.forEach { (quantity, variation) -> variation.jsonObject.unitText()?.let { put(quantity, it) } }
     }
@@ -207,8 +212,11 @@ private fun JsonObject.pluralTexts(): QuantityTexts {
  * @receiver 一種語言或一個數量的內容
  * @return 沒有直接寫文字時為 `null`
  */
-private fun JsonObject.unitText(): String? =
-    get("stringUnit")?.jsonObject?.get("value")?.jsonPrimitive?.content
+private fun JsonObject.unitText(): String? = get("stringUnit")
+    ?.jsonObject
+    ?.get("value")
+    ?.jsonPrimitive
+    ?.content
 
 /**
  * 把字串資源的跳脫字元換成實際顯示的字元

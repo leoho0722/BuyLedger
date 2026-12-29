@@ -22,10 +22,8 @@ import com.leoho.buyledger.shared.presentation.Store
  * @property store 畫面使用的 Store
  * @param handleOutput 處理輸出的函式；壽命比畫面長，只能使用 Coordinator，不可以使用畫面裡的物件
  */
-open class StoreViewModel<S : Any, I : Any, O : Any>(
-    val store: Store<S, I, O>,
-    handleOutput: (O) -> Unit,
-) : ViewModel() {
+open class StoreViewModel<S : Any, I : Any, O : Any>(val store: Store<S, I, O>, handleOutput: (O) -> Unit) :
+    ViewModel() {
 
     /** 收取輸出與關閉的規則 */
     private val handle = StoreHandle(store, handleOutput)

@@ -42,13 +42,13 @@ import com.leoho.buyledger.shared.presentation.statistics.publishOrderFailure
 import com.leoho.buyledger.shared.presentation.statistics.taipeiCalendar
 import com.leoho.buyledger.shared.presentation.statistics.taipeiTime
 import com.leoho.buyledger.shared.presentation.testStore
-import kotlin.test.Test
-import kotlin.test.assertEquals
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestResult
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runTest
+import kotlin.test.Test
+import kotlin.test.assertEquals
 
 /** 測試總覽頁的 Store：讀取、計算、日期與曆法、月目標、失敗、重試與輸出 */
 class DashboardStoreTest {
@@ -1246,18 +1246,17 @@ class DashboardStoreTest {
      * @param runtime 執行環境
      * @return 已經開始讀取的 Store
      */
-    private fun TestScope.openStore(
-        runtime: StoreRuntime,
-    ): Store<DashboardState, DashboardIntent, DashboardOutput> = makeDashboardStore(
-        runtime = runtime,
-        orders = orderSource,
-        campaigns = campaignSource,
-        preferences = PreferencesRepository(storage, backgroundScope),
-        environmentEvents = AppEnvironmentEventBus(environment, backgroundScope),
-        clock = clock,
-        calendarSource = calendarSource,
-        nameCollator = collator,
-    )
+    private fun TestScope.openStore(runtime: StoreRuntime): Store<DashboardState, DashboardIntent, DashboardOutput> =
+        makeDashboardStore(
+            runtime = runtime,
+            orders = orderSource,
+            campaigns = campaignSource,
+            preferences = PreferencesRepository(storage, backgroundScope),
+            environmentEvents = AppEnvironmentEventBus(environment, backgroundScope),
+            clock = clock,
+            calendarSource = calendarSource,
+            nameCollator = collator,
+        )
 
     /**
      * 建立已經顯示 [mayOrder] 統計的 Store，之後的計算停在完成之前

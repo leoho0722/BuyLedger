@@ -32,6 +32,7 @@ internal class BackendCurrencyCatalogProvider(
      */
     override suspend fun cachedCodes(): List<String> = when (val stored = cache.codes()) {
         is PersistenceResult.Success -> stored.value.map { it.storedValue }
+
         is PersistenceResult.Failure -> {
             reportFailure(stored.failure)
             emptyList()

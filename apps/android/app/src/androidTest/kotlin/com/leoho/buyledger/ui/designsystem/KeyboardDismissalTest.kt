@@ -40,14 +40,14 @@ import androidx.compose.ui.unit.dp
 import androidx.test.platform.app.InstrumentationRegistry
 import com.leoho.buyledger.testing.ScreenDriver
 import io.github.leoho0722.leokit.components.LKButton
+import org.junit.Assume.assumeTrue
+import org.junit.Rule
 import kotlin.test.AfterTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertNotNull
 import kotlin.test.assertTrue
-import org.junit.Assume.assumeTrue
-import org.junit.Rule
 
 /** 測試捲動或離開畫面時收起鍵盤，而操作其他元件與系統文字選單時不收起 */
 class KeyboardDismissalTest {
@@ -128,7 +128,8 @@ class KeyboardDismissalTest {
         composeRule.waitForIdle()
 
         // Then
-        val scrollRange = composeRule.onNodeWithTag(FORM_TAG)
+        val scrollRange = composeRule
+            .onNodeWithTag(FORM_TAG)
             .fetchSemanticsNode()
             .config[SemanticsProperties.VerticalScrollAxisRange]
         assertTrue(scrollRange.value() > 0f, "內容沒有捲動")
@@ -238,7 +239,8 @@ class KeyboardDismissalTest {
         name = ORIGINAL_NAME
         val screen = showForm()
         val activity = screen.activity
-        activity.getSystemService(ClipboardManager::class.java)
+        activity
+            .getSystemService(ClipboardManager::class.java)
             .setPrimaryClip(ClipData.newPlainText(NAME_LABEL, PASTED_TEXT))
         allowReadingOtherWindows()
         screen.type(NAME_LABEL, "")
@@ -314,7 +316,12 @@ class KeyboardDismissalTest {
         val downTime = SystemClock.uptimeMillis()
         listOf(MotionEvent.ACTION_DOWN, MotionEvent.ACTION_UP).forEach { action ->
             val event = MotionEvent.obtain(
-                downTime, SystemClock.uptimeMillis(), action, bounds.exactCenterX(), bounds.exactCenterY(), 0,
+                downTime,
+                SystemClock.uptimeMillis(),
+                action,
+                bounds.exactCenterX(),
+                bounds.exactCenterY(),
+                0,
             )
             event.source = InputDevice.SOURCE_TOUCHSCREEN
             uiAutomation.injectInputEvent(event, true)
@@ -341,7 +348,8 @@ class KeyboardDismissalTest {
                 val eventTime = downTime + index * EVENT_INTERVAL_MILLIS
                 val event = MotionEvent.obtain(downTime, eventTime, action, bounds.center.x, y, 0)
                 event.source = InputDevice.SOURCE_TOUCHSCREEN
-                screen.activity.window.decorView.dispatchTouchEvent(event)
+                screen.activity.window.decorView
+                    .dispatchTouchEvent(event)
                 event.recycle()
             }
         }

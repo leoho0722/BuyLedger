@@ -26,7 +26,10 @@ public class MigrationStateRepository(private val handle: DatabaseHandle) {
      * @return 每個鍵的值；這個版本不認得的鍵不在裡面
      */
     public suspend fun values(): PersistenceResult<Map<MigrationMetaKey, String>> = handle.read { database ->
-        val stored = database.migrationStateQueries.selectValues().executeAsList().associate { it.key to it.value_ }
+        val stored = database.migrationStateQueries
+            .selectValues()
+            .executeAsList()
+            .associate { it.key to it.value_ }
         MigrationMetaKey.entries.mapNotNull { key -> stored[key.storedValue]?.let { key to it } }.toMap()
     }
 
@@ -92,9 +95,14 @@ public class MigrationStateRepository(private val handle: DatabaseHandle) {
      * @return 要寫進新資料庫的遷移狀態
      */
     public suspend fun fetchRetainedState(): PersistenceResult<RetainedMigrationState> = handle.read { database ->
-        val droppedKeys = MigrationMetaKey.entries.filterNot { it.isKeptWhenMovedAside }.map { it.storedValue }.toSet()
+        val droppedKeys = MigrationMetaKey.entries
+            .filterNot { it.isKeptWhenMovedAside }
+            .map { it.storedValue }
+            .toSet()
         RetainedMigrationState(
-            values = database.migrationStateQueries.selectValues().executeAsList()
+            values = database.migrationStateQueries
+                .selectValues()
+                .executeAsList()
                 .filterNot { it.key in droppedKeys }
                 .associate { it.key to it.value_ },
             issues = database.selectIssueList(),
@@ -178,7 +186,7 @@ public class MigrationStateEditor internal constructor(private val database: Led
  *
  * @return 全部的問題，依記錄的順序
  */
-private fun LedgerDatabase.selectIssueList(): List<MigrationIssue> =
-    migrationStateQueries.selectIssues { _, createdAt, code, entity, reference, detail ->
+private fun LedgerDatabase.selectIssueList(): List<MigrationIssue> = migrationStateQueries
+    .selectIssues { _, createdAt, code, entity, reference, detail ->
         MigrationIssue(Instant.fromEpochMilliseconds(createdAt), code, entity, reference, detail)
     }.executeAsList()

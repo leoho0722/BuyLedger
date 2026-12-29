@@ -11,14 +11,6 @@ import com.leoho.buyledger.shared.data.OrderRepository
 import com.leoho.buyledger.shared.data.PersistenceResult
 import com.leoho.buyledger.shared.data.checksum.DatasetReport
 import com.leoho.buyledger.shared.data.makeLedgerWriter
-import kotlin.test.assertEquals
-import kotlin.test.assertIs
-import kotlin.test.assertNotNull
-import kotlin.time.Clock
-import kotlin.time.Duration.Companion.days
-import kotlin.time.Instant
-import kotlin.uuid.ExperimentalUuidApi
-import kotlin.uuid.Uuid
 import kotlinx.cinterop.ExperimentalForeignApi
 import kotlinx.coroutines.Dispatchers
 import kotlinx.io.buffered
@@ -31,6 +23,14 @@ import platform.Foundation.NSFileManager
 import platform.Foundation.NSFileModificationDate
 import platform.Foundation.dateWithTimeIntervalSince1970
 import platform.Foundation.timeIntervalSince1970
+import kotlin.test.assertEquals
+import kotlin.test.assertIs
+import kotlin.test.assertNotNull
+import kotlin.time.Clock
+import kotlin.time.Duration.Companion.days
+import kotlin.time.Instant
+import kotlin.uuid.ExperimentalUuidApi
+import kotlin.uuid.Uuid
 
 /** 每個測試各自的暫存目錄，目錄的配置和 App 相同：照片在資料庫的目錄裡 */
 internal class MigrationTestLedger {
@@ -151,11 +151,11 @@ internal fun MigrationTestLedger.overwriteSchemaVersion(version: Byte) {
  * @param location 共用資料庫與照片的位置
  * @return 檔名的集合，不含暫存目錄
  */
-internal fun storedPhotoNames(location: LedgerStorageLocation): Set<String> =
-    SystemFileSystem.list(Path(location.photosDirectory))
-        .filter { SystemFileSystem.metadataOrNull(it)?.isRegularFile == true }
-        .map { it.name }
-        .toSet()
+internal fun storedPhotoNames(location: LedgerStorageLocation): Set<String> = SystemFileSystem
+    .list(Path(location.photosDirectory))
+    .filter { SystemFileSystem.metadataOrNull(it)?.isRegularFile == true }
+    .map { it.name }
+    .toSet()
 
 /** 沒有任何紀錄的筆數 */
 internal val emptyCounts = LedgerRecordCounts(0, 0, 0, 0, 0, 0, 0, 0)
@@ -195,8 +195,11 @@ internal fun writeFile(path: String, content: String) {
  * @param path 檔案路徑
  * @return 檔案的文字內容
  */
-internal fun readFile(path: String): String =
-    SystemFileSystem.source(Path(path)).buffered().use { it.readByteArray() }.decodeToString()
+internal fun readFile(path: String): String = SystemFileSystem
+    .source(Path(path))
+    .buffered()
+    .use { it.readByteArray() }
+    .decodeToString()
 
 /**
  * 刪除 [path] 的檔案

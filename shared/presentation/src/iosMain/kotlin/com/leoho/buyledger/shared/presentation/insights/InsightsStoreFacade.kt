@@ -55,6 +55,5 @@ public class InsightsStoreFacade internal constructor(
  * @param store 分析頁的 Store
  * @return 供 Swift 使用的外觀類別
  */
-public fun makeInsightsStoreFacade(
-    store: Store<InsightsState, InsightsIntent, InsightsOutput>,
-): InsightsStoreFacade = InsightsStoreFacade(store)
+public fun makeInsightsStoreFacade(store: Store<InsightsState, InsightsIntent, InsightsOutput>): InsightsStoreFacade =
+    InsightsStoreFacade(store)

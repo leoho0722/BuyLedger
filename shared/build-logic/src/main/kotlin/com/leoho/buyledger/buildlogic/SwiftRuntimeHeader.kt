@@ -54,7 +54,9 @@ class FixSwiftRuntimeHeader : Action<Task> {
      * @throws IllegalStateException 輸出沒有 `KotlinBase.h`，或 [SwiftRuntimeHeader.annotateOwnership] 失敗時
      */
     override fun execute(task: Task) {
-        val headers = task.outputs.files.asFileTree.filter { it.name == "KotlinBase.h" }.files
+        val headers = task.outputs.files.asFileTree
+            .filter { it.name == "KotlinBase.h" }
+            .files
         check(headers.isNotEmpty()) { "${task.path} 的輸出沒有 KotlinBase.h" }
         headers.forEach { it.writeText(SwiftRuntimeHeader.annotateOwnership(it.readText())) }
     }

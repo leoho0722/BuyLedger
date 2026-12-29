@@ -113,7 +113,11 @@ internal fun InsightsCampaignCard(
  * @param rows 由上而下的各列
  */
 @Composable
-private fun RankingCard(title: String, modifier: Modifier, rows: @Composable () -> Unit) {
+private fun RankingCard(
+    title: String,
+    modifier: Modifier,
+    rows: @Composable () -> Unit,
+) {
     LKCard(modifier.fillMaxWidth(), flush = true) {
         Text(
             text = title,
@@ -186,7 +190,11 @@ private fun RankingRow(
  * @param modifier 套用在整組的 modifier
  */
 @Composable
-private fun RankingAmount(amount: String, showsChevron: Boolean, modifier: Modifier = Modifier) {
+private fun RankingAmount(
+    amount: String,
+    showsChevron: Boolean,
+    modifier: Modifier = Modifier,
+) {
     Row(
         modifier = modifier.clearAndSetSemantics {},
         horizontalArrangement = Arrangement.spacedBy(LKSpacing.spacing8),

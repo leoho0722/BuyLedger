@@ -14,12 +14,12 @@ import com.leoho.buyledger.shared.network.AppCheckTokenSource
 import io.ktor.client.engine.mock.MockEngine
 import io.ktor.client.engine.mock.MockEngineConfig
 import io.ktor.client.engine.mock.respond
-import kotlin.test.Test
-import kotlin.test.assertEquals
-import kotlin.test.assertIs
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runTest
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertIs
 
 /** 測試後端的能力接進容器；請求與快取的規則由 `:network` 的測試驗證 */
 class BackendNetworkBindingsTest {

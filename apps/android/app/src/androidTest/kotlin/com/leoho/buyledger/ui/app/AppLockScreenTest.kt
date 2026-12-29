@@ -15,13 +15,13 @@ import com.leoho.buyledger.shared.presentation.session.AppLockState
 import com.leoho.buyledger.testing.ScreenDriver
 import com.leoho.buyledger.testing.TestContentHost
 import io.github.leoho0722.leokit.LKTheme
+import org.junit.Rule
 import java.util.Locale
 import kotlin.test.AfterTest
 import kotlin.test.Test
 import kotlin.test.assertContains
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
-import org.junit.Rule
 
 /** 測試鎖定畫面依辨識方式與驗證進度顯示的內容 */
 class AppLockScreenTest {

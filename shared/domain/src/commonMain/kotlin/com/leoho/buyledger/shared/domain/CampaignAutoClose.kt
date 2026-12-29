@@ -3,8 +3,8 @@ package com.leoho.buyledger.shared.domain
 import com.leoho.buyledger.shared.coremodel.Campaign
 import com.leoho.buyledger.shared.coremodel.CampaignStatus
 import com.leoho.buyledger.shared.coremodel.LedgerCalendar
-import kotlin.time.Instant
 import kotlinx.datetime.DateTimeUnit
+import kotlin.time.Instant
 
 /**
  * 結單日過了就把收單中的開團改為已停止收單

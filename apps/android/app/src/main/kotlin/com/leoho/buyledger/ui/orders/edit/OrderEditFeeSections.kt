@@ -61,7 +61,11 @@ private const val MAX_RATE = "100"
  * @param onIntent 送出畫面的意圖
  */
 @Composable
-internal fun SourceFeesSection(editor: OrderEditEditor, isEnabled: Boolean, onIntent: (OrderEditIntent) -> Unit) {
+internal fun SourceFeesSection(
+    editor: OrderEditEditor,
+    isEnabled: Boolean,
+    onIntent: (OrderEditIntent) -> Unit,
+) {
     val fees = editor.form.sourceFees
     if (fees.isEmpty()) return
     BLFormSection(
@@ -80,7 +84,11 @@ internal fun SourceFeesSection(editor: OrderEditEditor, isEnabled: Boolean, onIn
  * @param onIntent 送出畫面的意圖
  */
 @Composable
-internal fun OtherCostsSection(editor: OrderEditEditor, isEnabled: Boolean, onIntent: (OrderEditIntent) -> Unit) {
+internal fun OtherCostsSection(
+    editor: OrderEditEditor,
+    isEnabled: Boolean,
+    onIntent: (OrderEditIntent) -> Unit,
+) {
     BLFormSection(
         title = stringResource(R.string.orders_edit_label_other_costs_section),
         footer = if (editor.flags.hasOtherFeeRate) rateInputNotice() else null,
@@ -102,7 +110,11 @@ internal fun OtherCostsSection(editor: OrderEditEditor, isEnabled: Boolean, onIn
  * @param onIntent 送出畫面的意圖
  */
 @Composable
-private fun FeeRows(fees: List<OrderEditFee>, isEnabled: Boolean, onIntent: (OrderEditIntent) -> Unit) {
+private fun FeeRows(
+    fees: List<OrderEditFee>,
+    isEnabled: Boolean,
+    onIntent: (OrderEditIntent) -> Unit,
+) {
     for (fee in fees) {
         key(fee.name) {
             val isRate = fee.calculation == FeeCalculation.RATE
@@ -130,7 +142,11 @@ private fun FeeRows(fees: List<OrderEditFee>, isEnabled: Boolean, onIntent: (Ord
  * @param onClick 使用者點了刪除
  */
 @Composable
-internal fun DeleteRowButton(name: String, isEnabled: Boolean, onClick: () -> Unit) {
+internal fun DeleteRowButton(
+    name: String,
+    isEnabled: Boolean,
+    onClick: () -> Unit,
+) {
     BLIconButton(
         icon = BLIcons.Trash,
         label = stringResource(R.string.orders_edit_delete_row, name),

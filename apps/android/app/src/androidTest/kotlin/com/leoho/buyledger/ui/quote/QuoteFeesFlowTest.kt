@@ -14,11 +14,11 @@ import com.leoho.buyledger.testing.ScreenDriver
 import com.leoho.buyledger.testing.SeedFixtures
 import com.leoho.buyledger.testing.SeededAppRule
 import com.leoho.buyledger.testing.openQuote
+import org.junit.Rule
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
-import org.junit.Rule
 
 /** 測試報價試算的訂單來源、付款方式與費用；帳本只有主檔，匯率由替身提供 */
 class QuoteFeesFlowTest {
@@ -145,7 +145,11 @@ class QuoteFeesFlowTest {
      * @param labelId 這一列名稱的字串資源
      * @param name 選擇的項目
      */
-    private fun assertSelection(screen: ScreenDriver, @StringRes labelId: Int, name: String) {
+    private fun assertSelection(
+        screen: ScreenDriver,
+        @StringRes labelId: Int,
+        name: String,
+    ) {
         val label = screen.string(labelId)
         composeRule.onNode(hasText(label) and hasText(name)).assertExists("$label 沒有顯示 $name")
     }

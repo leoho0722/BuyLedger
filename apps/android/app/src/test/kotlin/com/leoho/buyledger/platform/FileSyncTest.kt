@@ -40,6 +40,10 @@ class FileSyncTest {
      *
      * @return 相對的路徑，依名稱排序
      */
-    private fun contents(): List<String> =
-        directory.walk().drop(1).map { it.relativeTo(directory).path }.sorted().toList()
+    private fun contents(): List<String> = directory
+        .walk()
+        .drop(1)
+        .map { it.relativeTo(directory).path }
+        .sorted()
+        .toList()
 }

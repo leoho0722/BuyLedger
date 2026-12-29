@@ -211,7 +211,11 @@ private fun SubgroupTitle(text: String, modifier: Modifier) {
  * @return 顯示的文字；沒有時區時為「—」
  */
 @Composable
-private fun sectionTitleText(title: CampaignSectionTitle, nowEpochMillis: Long, timeZone: ZoneId?): String {
+private fun sectionTitleText(
+    title: CampaignSectionTitle,
+    nowEpochMillis: Long,
+    timeZone: ZoneId?,
+): String {
     val locale = currentLocale
     return when (title.kind) {
         CampaignSectionTitleKind.DAY -> when (
@@ -221,9 +225,12 @@ private fun sectionTitleText(title: CampaignSectionTitle, nowEpochMillis: Long, 
             DaySectionTitle.Yesterday -> stringResource(R.string.common_date_yesterday)
             is DaySectionTitle.Day -> day.text
         }
+
         CampaignSectionTitleKind.YEAR_MONTH ->
             formatDate(title.dateEpochMillis, DateStyle.YEAR_MONTH_TITLE, timeZone, locale)
+
         CampaignSectionTitleKind.YEAR -> formatDate(title.dateEpochMillis, DateStyle.YEAR_TITLE, timeZone, locale)
+
         CampaignSectionTitleKind.MONTH -> formatDate(title.dateEpochMillis, DateStyle.MONTH_TITLE, timeZone, locale)
     }
 }

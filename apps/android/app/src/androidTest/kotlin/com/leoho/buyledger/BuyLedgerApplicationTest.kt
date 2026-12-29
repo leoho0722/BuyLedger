@@ -4,10 +4,10 @@ import androidx.test.platform.app.InstrumentationRegistry
 import com.leoho.buyledger.shared.bridge.appSharedEnvironment
 import com.leoho.buyledger.shared.data.QuickCheckResult
 import com.leoho.buyledger.testing.TestBuyLedgerApplication
+import kotlinx.coroutines.runBlocking
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
-import kotlinx.coroutines.runBlocking
 
 /** 測試 App 的行程啟動時做的事；測試行程本身就是由 [BuyLedgerApplication] 啟動 */
 class BuyLedgerApplicationTest {

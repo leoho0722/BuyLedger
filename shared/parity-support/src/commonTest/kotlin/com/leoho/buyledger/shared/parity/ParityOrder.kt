@@ -25,10 +25,10 @@ import com.leoho.buyledger.shared.coremodel.OrderFeeEntry
 import com.leoho.buyledger.shared.coremodel.OrderStatus
 import com.leoho.buyledger.shared.coremodel.PaymentReceiptStatus
 import com.leoho.buyledger.shared.coremodel.PhotoRef
-import kotlin.time.Instant
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.UseSerializers
+import kotlin.time.Instant
 
 /**
  * 訂單在對照檔的形式，欄位意義見 [LedgerOrder]
@@ -164,7 +164,11 @@ internal class ParityOrder(
      * @property tier 客戶分級
      */
     @Serializable
-    class Customer(val name: String, val initials: String, val tier: CustomerTier)
+    class Customer(
+        val name: String,
+        val initials: String,
+        val tier: CustomerTier,
+    )
 
     /**
      * 訂單中的商品項目在對照檔的形式，欄位意義見 [LedgerOrderItem]
@@ -176,7 +180,11 @@ internal class ParityOrder(
      * @property unitPrice 商品單價，以訂單的幣別計
      */
     @Serializable
-    class Item(val name: String, val quantity: Int, val unitPrice: BigDecimal)
+    class Item(
+        val name: String,
+        val quantity: Int,
+        val unitPrice: BigDecimal,
+    )
 }
 
 /**

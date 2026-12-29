@@ -15,10 +15,10 @@ import com.leoho.buyledger.shared.data.PersistenceFailure
 import com.leoho.buyledger.shared.data.failureOrFail
 import com.leoho.buyledger.shared.data.makeMemoryLedger
 import com.leoho.buyledger.shared.data.valueOrFail
+import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertIs
-import kotlinx.coroutines.test.runTest
 
 /** 主檔紀錄的寫入與讀出，以記憶體資料庫執行 */
 class LookupRecordsTest {
@@ -44,24 +44,26 @@ class LookupRecordsTest {
         val ledger = makeMemoryLedger()
 
         // When
-        ledger.handle.write { database ->
-            LookupRecords(database).apply {
-                names.forEach(::insertCategory)
-                names.forEach(::insertReconciliationStatus)
-                paymentMethods.forEach(::insert)
-                feeItems.forEach(::insert)
-            }
-        }.valueOrFail()
+        ledger.handle
+            .write { database ->
+                LookupRecords(database).apply {
+                    names.forEach(::insertCategory)
+                    names.forEach(::insertReconciliationStatus)
+                    paymentMethods.forEach(::insert)
+                    feeItems.forEach(::insert)
+                }
+            }.valueOrFail()
 
         // Then
-        ledger.handle.read { database ->
-            LookupRecords(database).apply {
-                assertEquals(listOf("B", "a", "b"), fetchCategories())
-                assertEquals(listOf("B", "a", "b"), fetchReconciliationStatuses())
-                assertEquals(paymentMethods.sortedBy { it.name }, fetchPaymentMethods())
-                assertEquals(feeItems.sortedBy { it.name }, fetchFeeItems())
-            }
-        }.valueOrFail()
+        ledger.handle
+            .read { database ->
+                LookupRecords(database).apply {
+                    assertEquals(listOf("B", "a", "b"), fetchCategories())
+                    assertEquals(listOf("B", "a", "b"), fetchReconciliationStatuses())
+                    assertEquals(paymentMethods.sortedBy { it.name }, fetchPaymentMethods())
+                    assertEquals(feeItems.sortedBy { it.name }, fetchFeeItems())
+                }
+            }.valueOrFail()
     }
 
     /** 驗證訂單來源的費用與付款方式讀回的內容與順序相同 */
@@ -73,7 +75,10 @@ class LookupRecordsTest {
                 name = "Shop",
                 fees = listOf(FeeItemValue("Fee 2", 5.toBigDecimal()), FeeItemValue("Fee 1", "0.02".toBigDecimal())),
                 acceptedPaymentMethods = listOf(
-                    AcceptedPaymentMethod("Card", listOf(FeeItemValue("Fee 3", BigDecimal.ONE), FeeItemValue("Fee 1", BigDecimal.ZERO))),
+                    AcceptedPaymentMethod(
+                        "Card",
+                        listOf(FeeItemValue("Fee 3", BigDecimal.ONE), FeeItemValue("Fee 1", BigDecimal.ZERO)),
+                    ),
                     AcceptedPaymentMethod("ATM", emptyList()),
                     AcceptedPaymentMethod("Bank", listOf(FeeItemValue("Fee 2", BigDecimal.TEN))),
                 ),
@@ -96,9 +101,10 @@ class LookupRecordsTest {
         val ledger = makeMemoryLedger()
 
         // When
-        val failure = ledger.handle.write { database ->
-            repeat(2) { LookupRecords(database).insertCategory("Item") }
-        }.failureOrFail()
+        val failure = ledger.handle
+            .write { database ->
+                repeat(2) { LookupRecords(database).insertCategory("Item") }
+            }.failureOrFail()
 
         // Then
         assertIs<PersistenceFailure.SaveFailed>(failure)
@@ -111,11 +117,12 @@ class LookupRecordsTest {
         // Given
         val ledger = makeMemoryLedger()
         val fee = FeeItemValue("Fee", BigDecimal.ONE)
-        ledger.handle.write { database ->
-            LookupRecords(database).insert(
-                OrderSourceInfo("Shop", listOf(fee), listOf(AcceptedPaymentMethod("Card", listOf(fee)))),
-            )
-        }.valueOrFail()
+        ledger.handle
+            .write { database ->
+                LookupRecords(database).insert(
+                    OrderSourceInfo("Shop", listOf(fee), listOf(AcceptedPaymentMethod("Card", listOf(fee)))),
+                )
+            }.valueOrFail()
         ledger.execute("UPDATE OrderSourceAcceptedPaymentMethodFee SET value = 'x'")
 
         // When

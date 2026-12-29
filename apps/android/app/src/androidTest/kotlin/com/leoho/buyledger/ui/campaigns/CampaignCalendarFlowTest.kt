@@ -8,6 +8,8 @@ import com.leoho.buyledger.shared.debugsupport.SeedProfile
 import com.leoho.buyledger.testing.ScreenDriver
 import com.leoho.buyledger.testing.SeedFixtures
 import com.leoho.buyledger.testing.SeededAppRule
+import kotlinx.coroutines.flow.MutableStateFlow
+import org.junit.Rule
 import java.time.LocalDate
 import java.time.ZoneOffset
 import kotlin.test.AfterTest
@@ -15,8 +17,6 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
-import kotlinx.coroutines.flow.MutableStateFlow
-import org.junit.Rule
 
 /** 測試開團的提醒寫進裝置的行事曆，以及識別碼指向別的事件時不動它 */
 class CampaignCalendarFlowTest {

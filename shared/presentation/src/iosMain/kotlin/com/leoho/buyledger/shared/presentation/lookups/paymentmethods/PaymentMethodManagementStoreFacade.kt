@@ -12,7 +12,7 @@ import kotlinx.coroutines.flow.Flow
  */
 public class PaymentMethodManagementStoreFacade internal constructor(
     private val store:
-        Store<PaymentMethodManagementState, PaymentMethodManagementIntent, PaymentMethodManagementOutput>,
+    Store<PaymentMethodManagementState, PaymentMethodManagementIntent, PaymentMethodManagementOutput>,
 ) {
 
     /** 收集時先送出目前的狀態，之後狀態每次改變送出新值；關閉後不會結束 */

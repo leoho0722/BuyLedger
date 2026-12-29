@@ -10,7 +10,11 @@ import kotlin.coroutines.cancellation.CancellationException
  * @property secret 憑證的內容
  * @property expiresAfterSeconds 幾秒後不可以再使用，從送出請求的時刻起算
  */
-public data class IssuedAiCredential(val type: String, val secret: SecretText, val expiresAfterSeconds: Long)
+public data class IssuedAiCredential(
+    val type: String,
+    val secret: SecretText,
+    val expiresAfterSeconds: Long,
+)
 
 /** 向後端取得憑證的結果 */
 public sealed interface AiCredentialIssueResult {
@@ -52,7 +56,11 @@ public data class AiMenuModel(val id: String, val name: String)
  * @property defaultModel 預設的模型代碼，一定在 [models] 內
  * @property models 可以選擇的模型，依顯示的順序
  */
-public data class AiMenuProvider(val id: String, val defaultModel: String, val models: List<AiMenuModel>)
+public data class AiMenuProvider(
+    val id: String,
+    val defaultModel: String,
+    val models: List<AiMenuModel>,
+)
 
 /** 向後端取得模型選單的結果 */
 public sealed interface AiModelMenuResult {
@@ -117,9 +125,8 @@ public suspend fun BackendAiService.issueCredentialOrFailure(providerId: String)
  * @return 模型選單或失敗的類別
  * @throws CancellationException 呼叫端被取消時
  */
-public suspend fun BackendAiService.fetchModelMenuOrFailure(): AiModelMenuResult =
-    callPlatform<AiModelMenuResult>(
-        onFailure = { AiModelMenuResult.Failed(NetworkFailure.Unclassified) },
-    ) {
-        fetchModelMenu()
-    }
+public suspend fun BackendAiService.fetchModelMenuOrFailure(): AiModelMenuResult = callPlatform<AiModelMenuResult>(
+    onFailure = { AiModelMenuResult.Failed(NetworkFailure.Unclassified) },
+) {
+    fetchModelMenu()
+}

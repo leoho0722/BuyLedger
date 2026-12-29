@@ -81,11 +81,13 @@ internal fun CampaignDialogs(
 ) {
     when (val dialog = campaignDialog(list, detail)) {
         null -> Unit
+
         is CampaignDialog.ListDeletion -> DeletionDialog(
             campaignName = dialog.campaignName,
             onConfirm = { onListIntent(CampaignListIntent.DeleteConfirmed) },
             onCancel = { onListIntent(CampaignListIntent.DeleteCancelled) },
         )
+
         is CampaignDialog.DetailConfirmation -> {
             val campaignName = dialog.confirmation.campaignName
             val confirm = { onDetailIntent(CampaignDetailIntent.ConfirmationAccepted) }
@@ -95,10 +97,12 @@ internal fun CampaignDialogs(
                 CampaignConfirmationKind.SETTLEMENT -> SettlementDialog(campaignName, confirm, cancel)
             }
         }
+
         is CampaignDialog.DetailNotice -> NoticeDialog(
             notice = dialog.notice,
             onDismiss = { onDetailIntent(CampaignDetailIntent.NoticeDismissed) },
         )
+
         is CampaignDialog.ListNotice -> NoticeDialog(
             notice = dialog.notice,
             onDismiss = { onListIntent(CampaignListIntent.NoticeDismissed) },
@@ -115,7 +119,11 @@ internal fun CampaignDialogs(
  * @param onCancel 使用者取消，包含返回鍵與點外側
  */
 @Composable
-private fun DeletionDialog(campaignName: String, onConfirm: () -> Unit, onCancel: () -> Unit) {
+private fun DeletionDialog(
+    campaignName: String,
+    onConfirm: () -> Unit,
+    onCancel: () -> Unit,
+) {
     BLConfirmDialog(
         title = stringResource(R.string.orders_general_label_delete_campaign),
         message = stringResource(R.string.campaigns_detail_message_delete_undone_notice, campaignName),
@@ -139,7 +147,11 @@ private fun DeletionDialog(campaignName: String, onConfirm: () -> Unit, onCancel
  * @param onCancel 使用者取消，包含返回鍵與點外側
  */
 @Composable
-private fun SettlementDialog(campaignName: String, onConfirm: () -> Unit, onCancel: () -> Unit) {
+private fun SettlementDialog(
+    campaignName: String,
+    onConfirm: () -> Unit,
+    onCancel: () -> Unit,
+) {
     BLConfirmDialog(
         title = stringResource(R.string.campaigns_detail_label_campaign_settlement),
         message = stringResource(R.string.campaigns_detail_message_settle_undone_notice, campaignName),
@@ -157,7 +169,11 @@ private fun SettlementDialog(campaignName: String, onConfirm: () -> Unit, onCanc
  * @param onOpenSettings 使用者前往系統設定；詳情自己的通知不需要，為 `null`
  */
 @Composable
-private fun NoticeDialog(notice: CampaignNotice, onDismiss: () -> Unit, onOpenSettings: (() -> Unit)? = null) {
+private fun NoticeDialog(
+    notice: CampaignNotice,
+    onDismiss: () -> Unit,
+    onOpenSettings: (() -> Unit)? = null,
+) {
     val canOpenSettings = notice == CampaignNotice.CALENDAR_ACCESS_DENIED && onOpenSettings != null
     BLNoticeDialog(
         title = stringResource(notice.titleId),

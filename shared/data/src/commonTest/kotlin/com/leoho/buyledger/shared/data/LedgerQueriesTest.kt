@@ -9,15 +9,15 @@ import com.leoho.buyledger.shared.coremodel.NameCollator
 import com.leoho.buyledger.shared.coremodel.PaymentMethodFlags
 import com.leoho.buyledger.shared.domain.LookupItemAddition
 import com.leoho.buyledger.shared.domain.LookupKind
-import kotlin.test.Test
-import kotlin.test.assertEquals
-import kotlin.time.Instant
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.time.Instant
 
 /** 每一種帳本查詢接到對應讀取的單元測試；重新讀取與訂閱的規則由 `LedgerQueryTest` 驗證 */
 class LedgerQueriesTest {
@@ -50,7 +50,12 @@ class LedgerQueriesTest {
         // Then
         assertEquals(listOf("A1"), queries.orders.firstContent().map { it.id })
         assertEquals(listOf("四月團"), queries.campaigns.firstContent().map { it.name })
-        assertEquals(listOf("服飾"), queries.lookups.firstContent().catalog.categories)
+        assertEquals(
+            listOf("服飾"),
+            queries.lookups
+                .firstContent()
+                .catalog.categories,
+        )
         assertEquals(mapOf("C1" to link), queries.reminderLinks.firstContent())
     }
 
@@ -71,7 +76,12 @@ class LedgerQueriesTest {
         val completeness = mutableListOf<Boolean>()
         backgroundScope.launch { queries.orders.results.collect {} }
         backgroundScope.launch {
-            queries.lookups.results.collect { completeness += it.content.valueOrFail().failures.isEmpty() }
+            queries.lookups.results.collect {
+                completeness += it.content
+                    .valueOrFail()
+                    .failures
+                    .isEmpty()
+            }
         }
         runCurrent()
 

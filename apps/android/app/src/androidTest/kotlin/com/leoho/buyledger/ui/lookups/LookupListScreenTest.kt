@@ -22,11 +22,11 @@ import com.leoho.buyledger.ui.designsystem.ComponentRule
 import com.leoho.buyledger.ui.format.formatConjunction
 import io.github.leoho0722.leokit.tokens.LKSize
 import io.github.leoho0722.leokit.tokens.LKSpacing
+import org.junit.Rule
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
-import org.junit.Rule
 
 /** 測試主檔清單的筆數、空狀態、讀取失敗、寬度與每一列的動作 */
 class LookupListScreenTest {
@@ -135,7 +135,10 @@ class LookupListScreenTest {
         val top = screen.bounds(screen.itemCountTitle(0)).bottom + LKSpacing.spacing12.value * density
         val list = hasScrollToNodeAction() and
             SemanticsMatcher.keyIsDefined(SemanticsProperties.VerticalScrollAxisRange)
-        val bottom = composeRule.onNode(list).fetchSemanticsNode().boundsInRoot.bottom
+        val bottom = composeRule
+            .onNode(list)
+            .fetchSemanticsNode()
+            .boundsInRoot.bottom
         // 空狀態沒有自己的語意節點，上緣由標題往上加圖示與間距推算
         val title = screen.bounds(screen.string(R.string.orders_edit_label_payment_methods))
         val iconTop = title.top - (LKSize.iconXl + LKSpacing.spacing12).value * density

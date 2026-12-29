@@ -27,6 +27,13 @@ import com.leoho.buyledger.testing.withFakePlatform
 import com.leoho.buyledger.ui.navigation.OrderFormOpening
 import com.leoho.buyledger.ui.orders.makePickablePhotos
 import com.leoho.buyledger.ui.orders.stagedFiles
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.job
+import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.withTimeout
+import kotlinx.coroutines.withTimeoutOrNull
 import java.io.File
 import java.util.concurrent.atomic.AtomicInteger
 import kotlin.test.AfterTest
@@ -38,13 +45,6 @@ import kotlin.test.assertNotNull
 import kotlin.test.assertTrue
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.seconds
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.delay
-import kotlinx.coroutines.flow.first
-import kotlinx.coroutines.job
-import kotlinx.coroutines.runBlocking
-import kotlinx.coroutines.withTimeout
-import kotlinx.coroutines.withTimeoutOrNull
 
 /** 測試由保存的草稿開啟訂單表單，以及表單關閉時還沒匯入的照片；不顯示畫面 */
 class OrderEditViewModelTest {
@@ -182,7 +182,12 @@ class OrderEditViewModelTest {
             OrderFormOpening.Existing(SeedFixtures.Orders.MINIMAL_TODAY),
             makeSavedForm(draft = null, pendingPhotos = uris),
         )
-        val content = restored.await("加入兩張照片") { it.editor?.photos?.photos?.size == 2 }
+        val content = restored.await("加入兩張照片") {
+            it.editor
+                ?.photos
+                ?.photos
+                ?.size == 2
+        }
 
         // Then
         assertFalse(content.editor?.photos?.isImporting ?: true, "匯入還沒結束")

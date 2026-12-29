@@ -105,7 +105,11 @@ class TestInstallation(name: String) {
      * @param timeZone 一開始的時區
      * @return 還沒開始啟動準備的行程
      */
-    private fun launch(settings: ProcessSettings, holdsIo: Boolean, timeZone: ZoneId): TestProcess {
+    private fun launch(
+        settings: ProcessSettings,
+        holdsIo: Boolean,
+        timeZone: ZoneId,
+    ): TestProcess {
         val started = TestProcess(
             application,
             directories,

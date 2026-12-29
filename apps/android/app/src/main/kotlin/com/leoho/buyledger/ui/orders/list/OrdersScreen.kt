@@ -146,7 +146,9 @@ private fun ordersTitle(state: OrderListState): String {
     val selectedCount = state.selectedOrderIds.size
     return when {
         !state.isSelecting -> stringResource(R.string.orders_list_title)
+
         selectedCount == 0 -> stringResource(R.string.orders_edit_label_select_orders)
+
         else -> pluralStringResource(
             R.plurals.orders_batch_message_selected_count,
             selectedCount,
@@ -268,7 +270,12 @@ private fun SelectAllButton(state: OrderListState, onIntent: (OrderListIntent) -
  * @param enabled 是否可以點擊
  */
 @Composable
-internal fun OrdersMenuButton(icon: ImageVector, label: String, items: List<LKMenuItem>, enabled: Boolean = true) {
+internal fun OrdersMenuButton(
+    icon: ImageVector,
+    label: String,
+    items: List<LKMenuItem>,
+    enabled: Boolean = true,
+) {
     var isExpanded by remember { mutableStateOf(false) }
     Box {
         BLIconButton(icon, label, onClick = { isExpanded = true }, enabled = enabled)
@@ -315,9 +322,11 @@ private fun OrderList(
             }
             when (state.loadState) {
                 OrderListLoadState.LOADING -> item(key = "loading") { LoadingOrders(columnModifier) }
+
                 OrderListLoadState.FAILED -> item(key = "failure") {
                     OrdersLoadFailure(onRetry = { onIntent(OrderListIntent.RetryRequested) }, columnModifier)
                 }
+
                 OrderListLoadState.LOADED -> orderSections(state, timeZone, onIntent, onOrderClick)
             }
             // 空狀態已經用滿看得到的高度，再加留白會多出可以捲動的空白
@@ -400,7 +409,12 @@ private fun LazyListScope.orderSections(
  * @param modifier 套用在文字的 modifier
  */
 @Composable
-private fun SectionTitle(section: OrderListSection, timeZone: ZoneId?, isFirst: Boolean, modifier: Modifier) {
+private fun SectionTitle(
+    section: OrderListSection,
+    timeZone: ZoneId?,
+    isFirst: Boolean,
+    modifier: Modifier,
+) {
     val day = section.dayStartEpochMillis
     Text(
         text = when (section.kind) {
@@ -453,8 +467,7 @@ private fun OrderRow(
                     onLongClickLabel = stringResource(R.string.orders_detail_label_more_actions),
                     onLongClick = { isMenuExpanded = true },
                     onClick = onClick,
-                )
-                .semantics {
+                ).semantics {
                     customActions = items.map { item ->
                         CustomAccessibilityAction(item.label) {
                             item.onSelect()
@@ -478,7 +491,12 @@ private fun OrderRow(
  * @param onToggle 使用者勾選或取消
  */
 @Composable
-private fun SelectableOrderRow(row: OrderListRow, isSelected: Boolean, timeZone: ZoneId, onToggle: () -> Unit) {
+private fun SelectableOrderRow(
+    row: OrderListRow,
+    isSelected: Boolean,
+    timeZone: ZoneId,
+    onToggle: () -> Unit,
+) {
     val amounts = formatRevenueAndProfit(row.revenue, row.profit, currentLocale)
     Box(contentAlignment = Alignment.CenterStart) {
         OrderRowContent(
@@ -490,8 +508,7 @@ private fun SelectableOrderRow(row: OrderListRow, isSelected: Boolean, timeZone:
                     // 狀態有文字時，TalkBack 不朗讀是否勾選，所以金額改由說明朗讀
                     stateDescription = ""
                     contentDescription = amounts
-                }
-                .padding(start = selectionInset),
+                }.padding(start = selectionInset),
         )
         Icon(
             imageVector = if (isSelected) BLIcons.CheckCircleFilled else BLIcons.CircleOutline,
@@ -510,7 +527,11 @@ private fun SelectableOrderRow(row: OrderListRow, isSelected: Boolean, timeZone:
  * @param modifier 點擊或勾選的行為
  */
 @Composable
-private fun OrderRowContent(row: OrderListRow, timeZone: ZoneId, modifier: Modifier) {
+private fun OrderRowContent(
+    row: OrderListRow,
+    timeZone: ZoneId,
+    modifier: Modifier,
+) {
     BLOrderRow(
         customerName = row.customerName,
         orderedAtEpochMillis = row.orderedAtEpochMillis,

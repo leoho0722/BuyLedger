@@ -44,7 +44,11 @@ import io.github.leoho0722.leokit.tokens.LKSpacing
  * @param modifier 外部傳入的 modifier
  */
 @Composable
-fun AppLockScreen(lock: AppLockState, onUnlock: () -> Unit, modifier: Modifier = Modifier) {
+fun AppLockScreen(
+    lock: AppLockState,
+    onUnlock: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
     Box(
         modifier = modifier.fillMaxSize().background(LKTheme.colors.bgCanvas),
         contentAlignment = Alignment.Center,
@@ -145,14 +149,12 @@ internal fun AppLockScreenMissingScreenLockPreview() {
  * @param isScreenLockMissing 沒有完成是不是因為裝置沒有設定螢幕鎖定
  * @return 支援指紋的裝置鎖住時的狀態
  */
-private fun previewLock(
-    hasFailedAuthentication: Boolean,
-    isScreenLockMissing: Boolean = false,
-): AppLockState = AppLockState(
-    isEnabled = true,
-    isLocked = true,
-    isAuthenticating = false,
-    hasFailedAuthentication = hasFailedAuthentication,
-    isScreenLockMissing = isScreenLockMissing,
-    biometryKind = BiometryKind.FINGERPRINT,
-)
+private fun previewLock(hasFailedAuthentication: Boolean, isScreenLockMissing: Boolean = false): AppLockState =
+    AppLockState(
+        isEnabled = true,
+        isLocked = true,
+        isAuthenticating = false,
+        hasFailedAuthentication = hasFailedAuthentication,
+        isScreenLockMissing = isScreenLockMissing,
+        biometryKind = BiometryKind.FINGERPRINT,
+    )

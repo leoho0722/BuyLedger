@@ -81,6 +81,7 @@ private fun feeItemSubtitle(item: FeeItemRow): String = when (item.calculation) 
         R.string.orders_lookup_label_fee_item_rate_subtitle,
         formatPercent(item.defaultValue, feeValueFractionDigits),
     )
+
     FeeCalculation.FIXED_AMOUNT -> stringResource(
         R.string.orders_lookup_label_fee_item_fixed_subtitle,
         formatTwd(item.defaultValue, currentLocale),

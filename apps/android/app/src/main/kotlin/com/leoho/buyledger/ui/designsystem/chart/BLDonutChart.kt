@@ -206,7 +206,12 @@ private fun donutSegmentPath(
  * @param modifier 限制寬度的 modifier
  */
 @Composable
-private fun DonutCenter(title: String, value: String, minValueScale: Float, modifier: Modifier = Modifier) {
+private fun DonutCenter(
+    title: String,
+    value: String,
+    minValueScale: Float,
+    modifier: Modifier = Modifier,
+) {
     Column(
         modifier.semantics(mergeDescendants = true) {},
         verticalArrangement = Arrangement.spacedBy(LKSpacing.spacing2),

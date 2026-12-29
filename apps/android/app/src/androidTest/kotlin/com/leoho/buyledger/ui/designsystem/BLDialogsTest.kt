@@ -14,11 +14,11 @@ import com.leoho.buyledger.R
 import com.leoho.buyledger.testing.ScreenDriver
 import com.leoho.buyledger.ui.overlay.LocalPresentationTracker
 import com.leoho.buyledger.ui.overlay.PresentationTracker
+import org.junit.Rule
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
-import org.junit.Rule
 
 /** 測試確認、說明與輸入文字的對話框 */
 class BLDialogsTest {

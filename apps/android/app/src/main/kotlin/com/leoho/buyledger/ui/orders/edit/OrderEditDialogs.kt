@@ -40,8 +40,10 @@ internal sealed interface OrderEditDialog {
  */
 internal fun orderEditDialog(content: OrderEditContent, isDraftLost: Boolean): OrderEditDialog? = when {
     isDraftLost -> OrderEditDialog.LostDraft
+
     content.phase == OrderEditPhase.Editing && content.isDiscardConfirmationPresented ->
         OrderEditDialog.DiscardConfirmation
+
     else -> content.problem?.let { OrderEditDialog.Failure(it) }
 }
 
@@ -62,12 +64,15 @@ internal fun OrderEditDialogs(
 ) {
     when (val dialog = orderEditDialog(content, isDraftLost)) {
         null -> Unit
+
         OrderEditDialog.LostDraft -> BLNoticeDialog(
             title = stringResource(R.string.orders_edit_draft_not_restored_title),
             message = stringResource(R.string.orders_edit_draft_not_restored_message),
             onDismiss = onLostDraftDismiss,
         )
+
         OrderEditDialog.DiscardConfirmation -> DiscardConfirmation(onIntent)
+
         is OrderEditDialog.Failure -> BLNoticeDialog(
             title = stringResource(R.string.orders_list_label_operation_failed),
             message = stringResource(dialog.problem.messageId),

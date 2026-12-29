@@ -84,8 +84,11 @@ internal data object FormStarted : CampaignEditFormIntent
  * @property draft 依它與目前的提醒建立的表單內容
  * @property hasReminder 這個開團是否有提醒
  */
-internal data class FormLoaded(val campaign: Campaign, val draft: CampaignDraft, val hasReminder: Boolean) :
-    CampaignEditFormIntent
+internal data class FormLoaded(
+    val campaign: Campaign,
+    val draft: CampaignDraft,
+    val hasReminder: Boolean,
+) : CampaignEditFormIntent
 
 /** 第一次讀取開團失敗 */
 internal data object FormLoadFailed : CampaignEditFormIntent

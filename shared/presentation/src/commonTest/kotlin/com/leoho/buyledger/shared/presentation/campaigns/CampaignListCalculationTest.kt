@@ -192,10 +192,30 @@ class CampaignListCalculationTest {
         val taipeiMonth = calculate(monthEnd, CampaignGrouping.MONTH, timeZoneId = "Asia/Taipei")
 
         // Then
-        assertEquals(millis("2026-05-12T00:00:00Z"), utcDay.sections.single().title.dateEpochMillis)
-        assertEquals(millis("2026-05-12T16:00:00Z"), taipeiDay.sections.single().title.dateEpochMillis)
-        assertEquals(millis("2026-04-01T00:00:00Z"), utcMonth.sections.single().title.dateEpochMillis)
-        assertEquals(millis("2026-04-30T16:00:00Z"), taipeiMonth.sections.single().title.dateEpochMillis)
+        assertEquals(
+            millis("2026-05-12T00:00:00Z"),
+            utcDay.sections
+                .single()
+                .title.dateEpochMillis,
+        )
+        assertEquals(
+            millis("2026-05-12T16:00:00Z"),
+            taipeiDay.sections
+                .single()
+                .title.dateEpochMillis,
+        )
+        assertEquals(
+            millis("2026-04-01T00:00:00Z"),
+            utcMonth.sections
+                .single()
+                .title.dateEpochMillis,
+        )
+        assertEquals(
+            millis("2026-04-30T16:00:00Z"),
+            taipeiMonth.sections
+                .single()
+                .title.dateEpochMillis,
+        )
         assertEquals("Asia/Taipei", taipeiMonth.timeZoneId)
     }
 
@@ -222,7 +242,10 @@ class CampaignListCalculationTest {
         val content = calculate(campaigns, CampaignGrouping.DAY, orders = orders)
 
         // Then
-        val rows = content.sections.flatMap { it.subgroups }.flatMap { it.campaigns }.associateBy { it.name }
+        val rows = content.sections
+            .flatMap { it.subgroups }
+            .flatMap { it.campaigns }
+            .associateBy { it.name }
         val ongoing = rows.getValue("進行團")
         assertEquals(CampaignStatus.ONGOING, ongoing.status)
         val ongoingFigures = checkNotNull(ongoing.figures)
@@ -285,10 +308,9 @@ class CampaignListCalculationTest {
      * @param content 清單內容
      * @return 依顯示順序排列的名稱
      */
-    private fun names(content: CampaignListContent.Loaded): List<List<List<String>>> =
-        content.sections.map { section ->
-            section.subgroups.map { subgroup -> subgroup.campaigns.map { it.name } }
-        }
+    private fun names(content: CampaignListContent.Loaded): List<List<List<String>>> = content.sections.map { section ->
+        section.subgroups.map { subgroup -> subgroup.campaigns.map { it.name } }
+    }
 
     /**
      * 預期的標題

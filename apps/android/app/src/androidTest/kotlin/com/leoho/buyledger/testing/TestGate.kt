@@ -1,8 +1,8 @@
 package com.leoho.buyledger.testing
 
+import kotlinx.coroutines.CompletableDeferred
 import java.util.concurrent.atomic.AtomicInteger
 import java.util.concurrent.atomic.AtomicReference
-import kotlinx.coroutines.CompletableDeferred
 
 /** 測試決定何時放行的關卡；替身在回覆之前呼叫 [await]，就能停在載入中或寫入中的畫面 */
 class TestGate {

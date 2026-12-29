@@ -6,10 +6,10 @@ import com.leoho.buyledger.shared.capabilities.CalendarAccess
 import com.leoho.buyledger.shared.capabilities.CalendarReminder
 import com.leoho.buyledger.shared.capabilities.CalendarReminderCreation
 import com.leoho.buyledger.shared.capabilities.CalendarReminderScheduler
-import java.time.ZoneId
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.withContext
+import java.time.ZoneId
 
 /**
  * 把開團的提醒寫進裝置的行事曆
@@ -112,7 +112,9 @@ class DeviceCalendarReminderScheduler internal constructor(
         val eventId = eventIdentifier.toLongOrNull() ?: return true
         return when (val lookup = events.find(eventId)) {
             CalendarEventLookup.Failed -> false
+
             CalendarEventLookup.Missing -> true
+
             is CalendarEventLookup.Found -> {
                 val isOwned = lookup.packageName == packageName && lookup.campaignId == campaignId
                 !isOwned || events.delete(eventId)

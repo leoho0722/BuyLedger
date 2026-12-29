@@ -53,8 +53,7 @@ internal class PhotoDirectory(photosDirectory: String) {
      * @param path 檔案路徑
      * @return 大小 (位元組)；不存在或不是一般檔案時為 `null`
      */
-    fun byteCount(path: Path): Long? =
-        SystemFileSystem.metadataOrNull(path)?.takeIf { it.isRegularFile }?.size
+    fun byteCount(path: Path): Long? = SystemFileSystem.metadataOrNull(path)?.takeIf { it.isRegularFile }?.size
 
     /**
      * 分段讀取檔案，照片不會整張放進記憶體

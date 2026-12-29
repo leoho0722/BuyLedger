@@ -80,7 +80,11 @@ internal fun OrderEditItemsSection(
  * @param onIntent 送出畫面的意圖
  */
 @Composable
-private fun ItemFields(item: OrderEditItem, isEnabled: Boolean, onIntent: (OrderEditIntent) -> Unit) {
+private fun ItemFields(
+    item: OrderEditItem,
+    isEnabled: Boolean,
+    onIntent: (OrderEditIntent) -> Unit,
+) {
     val unnamedItem = stringResource(R.string.orders_general_label_unnamed_item)
     Column(Modifier.fillMaxWidth().padding(vertical = LKSpacing.spacing4)) {
         Row(
@@ -117,7 +121,11 @@ private fun ItemFields(item: OrderEditItem, isEnabled: Boolean, onIntent: (Order
  * @param onChange 使用者增減數量，參數是新的數量
  */
 @Composable
-private fun QuantityRow(quantity: OrderEditNumber, isEnabled: Boolean, onChange: (Int) -> Unit) {
+private fun QuantityRow(
+    quantity: OrderEditNumber,
+    isEnabled: Boolean,
+    onChange: (Int) -> Unit,
+) {
     val count = quantity.value.toBigDecimalOrNull()?.toInt()
     if (count == null) {
         BLValueRow(label = stringResource(R.string.orders_edit_label_quantity), value = UNAVAILABLE_TEXT)

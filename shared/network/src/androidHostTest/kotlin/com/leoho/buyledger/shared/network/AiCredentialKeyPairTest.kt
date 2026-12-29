@@ -1,13 +1,13 @@
 package com.leoho.buyledger.shared.network
 
 import com.leoho.buyledger.shared.capabilities.SecretText
+import kotlinx.serialization.Serializable
+import kotlinx.serialization.json.Json
 import kotlin.experimental.xor
 import kotlin.io.encoding.Base64
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNotEquals
-import kotlinx.serialization.Serializable
-import kotlinx.serialization.json.Json
 
 /** 以契約的樣本測試 [AiCredentialKeyPair]；樣本的金鑰與明文都不是真的 */
 class AiCredentialKeyPairTest {
@@ -96,8 +96,7 @@ class AiCredentialKeyPairTest {
      * @param index 要改的位置
      * @return 改過的複本
      */
-    private fun ByteArray.flippingBit(index: Int): ByteArray =
-        copyOf().also { it[index] = it[index] xor 1 }
+    private fun ByteArray.flippingBit(index: Int): ByteArray = copyOf().also { it[index] = it[index] xor 1 }
 
     /**
      * `sealed-key.json` 的內容

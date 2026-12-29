@@ -34,13 +34,13 @@ import com.leoho.buyledger.ui.format.formatTwd
 import com.leoho.buyledger.ui.navigation.AppScreenKey
 import io.github.leoho0722.leokit.tokens.LKSize
 import io.github.leoho0722.leokit.tokens.LKSpacing
+import kotlinx.coroutines.runBlocking
+import org.junit.Rule
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
-import kotlinx.coroutines.runBlocking
-import org.junit.Rule
 
 /** 測試訂單清單：內容與分組、空狀態、搜尋、狀態篩選、長按選單，以及旋轉與放大字級 */
 class OrderListFlowTest {
@@ -191,7 +191,12 @@ class OrderListFlowTest {
 
         // Then
         screen.waitForOrderCount(2)
-        assertEquals(setOf("Mika 周"), screen.orderListState.rows.map { it.customerName }.toSet())
+        assertEquals(
+            setOf("Mika 周"),
+            screen.orderListState.rows
+                .map { it.customerName }
+                .toSet(),
+        )
         assertFalse(screen.isShown("林書宇"))
     }
 
@@ -423,7 +428,10 @@ class OrderListFlowTest {
         val top = controlsBottomButton.fetchSemanticsNode().boundsInRoot.bottom + LKSpacing.spacing12.value * density
         val list = hasScrollToNodeAction() and
             SemanticsMatcher.keyIsDefined(SemanticsProperties.VerticalScrollAxisRange)
-        val bottom = composeRule.onNode(list).fetchSemanticsNode().boundsInRoot.bottom
+        val bottom = composeRule
+            .onNode(list)
+            .fetchSemanticsNode()
+            .boundsInRoot.bottom
         val title = screen.bounds(screen.string(R.string.orders_list_label_matching_orders))
         val message = screen.bounds(screen.string(R.string.orders_list_message_try_changing_search))
         val iconTop = title.top - (LKSize.iconXl + LKSpacing.spacing12).value * density
@@ -484,10 +492,10 @@ class OrderListFlowTest {
      *
      * @return 上緣的位置 (像素)
      */
-    private fun tabBarTop(): Float =
-        composeRule.onAllNodes(SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.Tab))
-            .fetchSemanticsNodes()
-            .minOf { it.boundsInRoot.top }
+    private fun tabBarTop(): Float = composeRule
+        .onAllNodes(SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.Tab))
+        .fetchSemanticsNodes()
+        .minOf { it.boundsInRoot.top }
 
     /**
      * 確認搜尋、狀態與篩選入口由上而下，沒有重疊；超出畫面的部分也計算
@@ -496,10 +504,12 @@ class OrderListFlowTest {
      * @param orientation 目前的方向，只用在失敗的說明
      */
     private fun assertControlsDoNotOverlap(screen: ScreenDriver, orientation: String) {
-        val search = composeRule.onNode(hasSetTextAction() and hasContentDescription(screen.orderSearchLabel))
+        val search = composeRule
+            .onNode(hasSetTextAction() and hasContentDescription(screen.orderSearchLabel))
             .getUnclippedBoundsInRoot()
         val status = composeRule.statusFilter(screen, OrderStatus.CONFIRMED).getUnclippedBoundsInRoot()
-        val entry = composeRule.onNode(hasText(screen.filterEntryText()) and hasClickAction())
+        val entry = composeRule
+            .onNode(hasText(screen.filterEntryText()) and hasClickAction())
             .getUnclippedBoundsInRoot()
         assertTrue(search.bottom <= status.top, "$orientation：搜尋與狀態重疊")
         assertTrue(status.bottom <= entry.top, "$orientation：狀態與篩選入口重疊")
