@@ -379,7 +379,7 @@ JDK 的版本只寫在 `gradle/gradle-daemon-jvm.properties`，CI 與 Xcode 的�
 | `checkModuleLayers` 顯示 `:presentation`「不可使用」某個型別或「不可用萬用字元匯入」 | 逐一匯入介面與值型別；顯示用的內容以 `LedgerQuerySource` 訂閱，修改改用 `CampaignEdits`、`LookupEdits` 這類介面 |
 | `checkModuleLayers` 顯示「不可 opt in @LedgerAssemblyApi」 | 帳本的物件與 `StoreRuntime` 由 `:bridge` 建立，改以參數接收 |
 | `checkModuleLayers` 顯示「不可讀取系統的時鐘或時區」 | `:core-model` 與 `:domain` 的計算以參數接收 `Instant` 與 `LedgerCalendar` |
-| `ktlintCheck` 失敗 | 執行 `./gradlew ktlintFormat`；訊息標示「cannot be auto-corrected」的，例如超過 120 字元的行，要手動改寫 |
+| `ktlintCheck` 失敗 | 執行 `./gradlew ktlintFormat`；訊息標示「cannot be auto-corrected」的，例如超過 120 字元的行，或函式與列舉項目的命名，要手動改寫 |
 | `ktlintFormat` 每次執行的結果都不同 | 有一行超過 120 字元，自動換行在兩種寫法間來回；把其中一段抽成變數，讓它不必換行 |
 | `checkKDoc` 顯示「缺少…」、「多了…」或「…沒有說明」 | 補上或刪除訊息指出的 KDoc、標籤或標籤後的說明，要寫哪些標籤見 `shared/CLAUDE.md` 的「KDoc」 |
 | `checkKDoc` 顯示「無法檢查…」 | 檢查看不懂那一行的寫法：縮排有誤就修正縮排；是新的語法就在 `build-logic` 的 `KotlinDeclarations.kt` 加上讀法與測試 |

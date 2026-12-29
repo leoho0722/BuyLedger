@@ -313,6 +313,7 @@ func TestChangedFilesDecideWhichTestsRun(t *testing.T) {
 		{"iOS", []string{"apps/ios/BuyLedger/App.swift"}, "ios"},
 		{"iOS 的文字", []string{"apps/ios/BuyLedger/Resources/Localizable.xcstrings"}, "ios android"},
 		{"Android", []string{"apps/android/app/src/main/kotlin/Example.kt"}, "android kotlin"},
+		{"Android 的建置設定", []string{"apps/android/app/build.gradle.kts"}, "android kotlin"},
 		{"共用模組", []string{"shared/core/Example.kt"}, "shared ios android kotlin"},
 		{"共用模組的資料表", []string{"shared/data/Example.sq"}, "shared ios android"},
 		{"排版規則", []string{".editorconfig"}, "kotlin"},
