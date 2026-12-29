@@ -55,6 +55,31 @@ struct TelemetrySDK: Sendable {
     var logCrashMessage: @Sendable (_ message: String) -> Void
 }
 
+// MARK: - Init
+
+extension TelemetrySDK {
+
+    /// 建立正式 App 的實作，直接呼叫 Firebase
+    init() {
+        self.init(
+            setAnalyticsCollection: { Analytics.setAnalyticsCollectionEnabled($0) },
+            setPerformanceCollection: { isEnabled in
+                let performance = Performance.sharedInstance()
+                performance.isInstrumentationEnabled = isEnabled
+                performance.isDataCollectionEnabled = isEnabled
+            },
+            setCrashCollection: { Crashlytics.crashlytics().setCrashlyticsCollectionEnabled($0) },
+            deleteUsageRecords: { Analytics.resetAnalyticsData() },
+            isCrashCollectionEnabled: { Crashlytics.crashlytics().isCrashlyticsCollectionEnabled() },
+            deleteUnsentCrashReports: { Crashlytics.crashlytics().deleteUnsentReports() },
+            removeStoredCrashSettings: { Self.removeIfPresent(Self.crashSettingsFileURL) },
+            removeQueuedRecords: { Self.removeIfPresent(Self.queuedRecordsDirectoryURL) },
+            recordCrashError: { Crashlytics.crashlytics().record(error: $0) },
+            logCrashMessage: { Crashlytics.crashlytics().log($0) }
+        )
+    }
+}
+
 // MARK: - Nested Types
 
 extension TelemetrySDK {
@@ -63,29 +88,6 @@ extension TelemetrySDK {
     ///
     /// - Parameter isEnabled: 是否收集
     typealias SetCollection = @Sendable (_ isEnabled: Bool) -> Void
-}
-
-// MARK: - Properties
-
-extension TelemetrySDK {
-
-    /// 正式 App 的實作，直接呼叫 Firebase
-    static let live = TelemetrySDK(
-        setAnalyticsCollection: { Analytics.setAnalyticsCollectionEnabled($0) },
-        setPerformanceCollection: { isEnabled in
-            let performance = Performance.sharedInstance()
-            performance.isInstrumentationEnabled = isEnabled
-            performance.isDataCollectionEnabled = isEnabled
-        },
-        setCrashCollection: { Crashlytics.crashlytics().setCrashlyticsCollectionEnabled($0) },
-        deleteUsageRecords: { Analytics.resetAnalyticsData() },
-        isCrashCollectionEnabled: { Crashlytics.crashlytics().isCrashlyticsCollectionEnabled() },
-        deleteUnsentCrashReports: { Crashlytics.crashlytics().deleteUnsentReports() },
-        removeStoredCrashSettings: { removeIfPresent(crashSettingsFileURL) },
-        removeQueuedRecords: { removeIfPresent(queuedRecordsDirectoryURL) },
-        recordCrashError: { Crashlytics.crashlytics().record(error: $0) },
-        logCrashMessage: { Crashlytics.crashlytics().log($0) }
-    )
 }
 
 // MARK: - Computed Properties

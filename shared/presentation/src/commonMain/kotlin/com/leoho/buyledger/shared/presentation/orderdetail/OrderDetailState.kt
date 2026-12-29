@@ -115,36 +115,33 @@ public data class OrderDetailCostBreakdown(val totalCost: String, val components
  * 成本拆解的一個項目
  *
  * @property identifier 項目的識別字串，固定項目與同名的費用項目不會相同
- * @property kind 項目的種類，固定項目的標題與顏色由平台依種類決定
- * @property feeName 費用項目的名稱，原樣顯示；固定項目為 `null`
+ * @property kind 項目的種類，標題與顏色由平台依種類決定
  * @property amount 金額的正規化十進位字串
- * @property feeIndex 費用項目在列出的費用中的位置 (從 0 起算)，平台依它輪流上色；固定項目為 `null`
  */
-public data class OrderDetailCostComponent(
-    val identifier: String,
-    val kind: OrderDetailCostKind,
-    val feeName: String?,
-    val amount: String,
-    val feeIndex: Int?,
-)
+public data class OrderDetailCostComponent(val identifier: String, val kind: OrderDetailCostKind, val amount: String)
 
 /** 成本項目的種類 */
-public enum class OrderDetailCostKind {
+public sealed interface OrderDetailCostKind {
 
     /** 商品成本 */
-    ITEM_COST,
+    public data object ItemCost : OrderDetailCostKind
 
     /** 國內運費 */
-    DOMESTIC_SHIPPING,
+    public data object DomesticShipping : OrderDetailCostKind
 
     /** 國際運費 */
-    INTERNATIONAL_SHIPPING,
+    public data object InternationalShipping : OrderDetailCostKind
 
     /** 來源國當地運費 */
-    FOREIGN_DOMESTIC_SHIPPING,
+    public data object ForeignDomesticShipping : OrderDetailCostKind
 
-    /** 費用項目 */
-    FEE,
+    /**
+     * 費用項目
+     *
+     * @property name 使用者輸入的費用名稱，原樣顯示
+     * @property index 在列出的費用中的位置 (從 0 起算)，平台依它輪流上色
+     */
+    public data class Fee(val name: String, val index: Int) : OrderDetailCostKind
 }
 
 /**

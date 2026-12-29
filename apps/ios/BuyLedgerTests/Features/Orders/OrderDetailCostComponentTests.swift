@@ -14,22 +14,41 @@ import Testing
 /// `OrderDetailCostComponent` 的單元測試，涵蓋種類的對映、標題與色調
 struct OrderDetailCostComponentTests {
 
+    // MARK: - Typealias
+
+    /// 共用模組的訂單詳情命名空間
+    private typealias Shared = SharedPresentation.orderdetail
+
     /// 驗證四種固定項目與費用項目各對映成一種，識別與金額原樣保留
     @Test("四種固定項目與費用項目逐一對映")
     @MainActor
     func init_共用模組的每個種類_逐一對映() {
         // Given
         let components = [
-            makeComponent(identifier: "a", kind: .ITEM_COST, amount: "100"),
-            makeComponent(identifier: "b", kind: .DOMESTIC_SHIPPING, amount: "11"),
-            makeComponent(identifier: "c", kind: .INTERNATIONAL_SHIPPING, amount: "22"),
-            makeComponent(identifier: "d", kind: .FOREIGN_DOMESTIC_SHIPPING, amount: "33"),
+            makeComponent(
+                identifier: "a",
+                kind: Shared.OrderDetailCostKind.ItemCost.shared,
+                amount: "100"
+            ),
+            makeComponent(
+                identifier: "b",
+                kind: Shared.OrderDetailCostKind.DomesticShipping.shared,
+                amount: "11"
+            ),
+            makeComponent(
+                identifier: "c",
+                kind: Shared.OrderDetailCostKind.InternationalShipping.shared,
+                amount: "22"
+            ),
+            makeComponent(
+                identifier: "d",
+                kind: Shared.OrderDetailCostKind.ForeignDomesticShipping.shared,
+                amount: "33"
+            ),
             makeComponent(
                 identifier: "e",
-                kind: .FEE,
-                feeName: "刷卡手續費",
-                amount: "1.33",
-                feeIndex: 1
+                kind: Shared.OrderDetailCostKind.Fee(name: "刷卡手續費", index: 1),
+                amount: "1.33"
             ),
         ]
 
@@ -49,10 +68,6 @@ struct OrderDetailCostComponentTests {
                     amount: .literal("1.33")
                 ),
             ]
-        )
-        #expect(
-            components.count
-                == SharedPresentation.orderdetail.OrderDetailCostKind.allCases.count
         )
     }
 
@@ -87,20 +102,18 @@ struct OrderDetailCostComponentTests {
     @MainActor
     func init_費用與國際運費同名_識別與色調各自獨立() {
         // Given
-        let breakdown = SharedPresentation.orderdetail.OrderDetailCostBreakdown(
+        let breakdown = Shared.OrderDetailCostBreakdown(
             totalCost: "370",
             components: [
                 makeComponent(
                     identifier: "internationalShipping",
-                    kind: .INTERNATIONAL_SHIPPING,
+                    kind: Shared.OrderDetailCostKind.InternationalShipping.shared,
                     amount: "320"
                 ),
                 makeComponent(
                     identifier: "fee-國際運費",
-                    kind: .FEE,
-                    feeName: "國際運費",
-                    amount: "50",
-                    feeIndex: 0
+                    kind: Shared.OrderDetailCostKind.Fee(name: "國際運費", index: 0),
+                    amount: "50"
                 ),
             ]
         )
@@ -186,23 +199,17 @@ private extension OrderDetailCostComponentTests {
     /// - Parameters:
     ///   - identifier: 識別字串
     ///   - kind: 項目的種類
-    ///   - feeName: 費用名稱，固定項目為 `nil`
     ///   - amount: 金額的字串
-    ///   - feeIndex: 在列出的費用中的位置，固定項目為 `nil`
     /// - Returns: 共用模組的成本項目
     func makeComponent(
         identifier: String,
-        kind: SharedPresentation.orderdetail.OrderDetailCostKind,
-        feeName: String? = nil,
-        amount: String,
-        feeIndex: Int32? = nil
-    ) -> SharedPresentation.orderdetail.OrderDetailCostComponent {
-        SharedPresentation.orderdetail.OrderDetailCostComponent(
+        kind: any Shared.OrderDetailCostKind,
+        amount: String
+    ) -> Shared.OrderDetailCostComponent {
+        Shared.OrderDetailCostComponent(
             identifier: identifier,
             kind: kind,
-            feeName: feeName,
-            amount: amount,
-            feeIndex: feeIndex
+            amount: amount
         )
     }
 }

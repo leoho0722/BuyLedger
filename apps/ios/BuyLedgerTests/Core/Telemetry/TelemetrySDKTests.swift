@@ -58,7 +58,7 @@ struct TelemetrySDKTests {
     ///
     /// - Throws: 建立測試用的檔案失敗時丟出錯誤
     @Test("正式實作刪除保存的開關與佇列")
-    func live_有保存的開關與佇列_都刪除() throws {
+    func removeStoredFiles_有保存的開關與佇列_都刪除() throws {
         // Given
         let queuedRecord = TelemetrySDK.queuedRecordsDirectoryURL
             .appending(path: "TelemetrySDKTests/record")
@@ -72,8 +72,8 @@ struct TelemetrySDKTests {
         }
 
         // When
-        TelemetrySDK.live.removeStoredCrashSettings()
-        TelemetrySDK.live.removeQueuedRecords()
+        TelemetrySDK().removeStoredCrashSettings()
+        TelemetrySDK().removeQueuedRecords()
 
         // Then
         let remaining = files.filter {

@@ -260,24 +260,12 @@ class OrderDetailDataTest {
         // Then
         assertEquals(
             listOf(
-                OrderDetailCostComponent("itemCost", OrderDetailCostKind.ITEM_COST, null, "100", null),
-                OrderDetailCostComponent("domesticShipping", OrderDetailCostKind.DOMESTIC_SHIPPING, null, "11", null),
-                OrderDetailCostComponent(
-                    "internationalShipping",
-                    OrderDetailCostKind.INTERNATIONAL_SHIPPING,
-                    null,
-                    "22",
-                    null,
-                ),
-                OrderDetailCostComponent(
-                    "foreignDomesticShipping",
-                    OrderDetailCostKind.FOREIGN_DOMESTIC_SHIPPING,
-                    null,
-                    "33",
-                    null,
-                ),
-                OrderDetailCostComponent("fee:包材費", OrderDetailCostKind.FEE, "包材費", "30", 0),
-                OrderDetailCostComponent("fee:刷卡手續費", OrderDetailCostKind.FEE, "刷卡手續費", "1.33", 1),
+                OrderDetailCostComponent("itemCost", OrderDetailCostKind.ItemCost, "100"),
+                OrderDetailCostComponent("domesticShipping", OrderDetailCostKind.DomesticShipping, "11"),
+                OrderDetailCostComponent("internationalShipping", OrderDetailCostKind.InternationalShipping, "22"),
+                OrderDetailCostComponent("foreignDomesticShipping", OrderDetailCostKind.ForeignDomesticShipping, "33"),
+                OrderDetailCostComponent("fee:包材費", OrderDetailCostKind.Fee("包材費", index = 0), "30"),
+                OrderDetailCostComponent("fee:刷卡手續費", OrderDetailCostKind.Fee("刷卡手續費", index = 1), "1.33"),
             ),
             components,
         )
@@ -305,7 +293,7 @@ class OrderDetailDataTest {
 
         // Then
         assertEquals(listOf("100", "11", "22", "33", "1.33", "20", "30"), components.map { it.amount })
-        assertEquals(listOf(null, null, null, null, 0, 1, 2), components.map { it.feeIndex })
+        assertEquals(listOf(0, 1, 2), fees(components).map { it.index })
         assertEquals(7, components.map { it.identifier }.toSet().size)
     }
 
@@ -332,10 +320,14 @@ class OrderDetailDataTest {
 
         // Then
         assertEquals(
-            listOf("手續費1", "手續費2", "手續費3", "手續費10"),
-            components.mapNotNull { it.feeName },
+            listOf(
+                OrderDetailCostKind.Fee("手續費1", index = 0),
+                OrderDetailCostKind.Fee("手續費2", index = 1),
+                OrderDetailCostKind.Fee("手續費3", index = 2),
+                OrderDetailCostKind.Fee("手續費10", index = 3),
+            ),
+            fees(components),
         )
-        assertEquals(listOf(null, null, null, null, 0, 1, 2, 3), components.map { it.feeIndex })
     }
 
     // spectra-scenario: order-fee-items / A fee item named like a fixed segment stays separate
@@ -350,11 +342,10 @@ class OrderDetailDataTest {
 
         // Then
         assertEquals(
-            listOf(OrderDetailCostKind.INTERNATIONAL_SHIPPING, OrderDetailCostKind.FEE),
+            listOf(OrderDetailCostKind.InternationalShipping, OrderDetailCostKind.Fee("國際運費", index = 0)),
             components.map { it.kind },
         )
         assertEquals(listOf("320", "50"), components.map { it.amount })
-        assertEquals(listOf(null, 0), components.map { it.feeIndex })
         assertEquals(2, components.map { it.identifier }.toSet().size)
     }
 
@@ -368,7 +359,10 @@ class OrderDetailDataTest {
         val components = components(order.toDetailData(numericCollator))
 
         // Then
-        assertEquals(listOf(null, "orders.detail.label.itemCost"), components.map { it.feeName })
+        assertEquals(
+            listOf(OrderDetailCostKind.ItemCost, OrderDetailCostKind.Fee("orders.detail.label.itemCost", index = 0)),
+            components.map { it.kind },
+        )
         assertEquals(2, components.map { it.identifier }.toSet().size)
     }
 
@@ -414,7 +408,7 @@ class OrderDetailDataTest {
             components.map { it.identifier },
         )
         assertEquals(listOf("0.01", "0.01", "0.01"), components.map { it.amount })
-        assertEquals(0, components.last().feeIndex)
+        assertEquals(listOf(0), fees(components).map { it.index })
     }
 
     /** 驗證總成本是正數時，負數的項目不列出 */
@@ -438,4 +432,13 @@ class OrderDetailDataTest {
      */
     private fun components(detail: OrderDetailData): List<OrderDetailCostComponent> =
         assertNotNull(detail.costBreakdown).components
+
+    /**
+     * 依列出的順序取出費用項目
+     *
+     * @param components 成本項目
+     * @return 費用項目的名稱與位置
+     */
+    private fun fees(components: List<OrderDetailCostComponent>): List<OrderDetailCostKind.Fee> =
+        components.mapNotNull { it.kind as? OrderDetailCostKind.Fee }
 }

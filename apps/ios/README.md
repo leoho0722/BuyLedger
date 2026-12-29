@@ -5,7 +5,7 @@ BuyLedger 的 Apple 平台實作。產品介紹與 monorepo 結構見 repo 根�
 ## 技術棧
 
 - **Swift 6 + SwiftUI**：strict concurrency；導覽由 `@Observable` 的 Coordinator 決定，畫面狀態與商業邏輯在共用 Kotlin 模組的 Store，依賴一律由 `init` 傳入
-- **SwiftData**：切換到共用資料庫之前的資料庫；切換之後 App 不再寫入，只有使用者選擇從舊資料重新匯入時才再開啟，檔案留在裝置上。CloudKit 同步介面 (`PersistenceContainer.CloudKitOption`) 已預留，待 Apple Developer 帳號 provision 後接上
+- **SwiftData**：切換到共用資料庫之前的資料庫；切換之後 App 不再寫入，只有使用者選擇從舊資料重新匯入時才再開啟，檔案留在裝置上
 - **[LeoKit](https://github.com/leoho0722/LeoKit)**：設計系統的 tokens 與元件，所有畫面都使用；`Shared/DesignSystem/` 只留 LeoKit 沒有提供的元件，以及這些元件自己使用的 token
 - **Swift Charts**：Insights 頁的趨勢、類別與成本結構視覺化
 - **EventKit**：開團訂購提醒寫入／移除系統行事曆 (`CalendarReminderService`)；因需移除既有事件而請求 full access

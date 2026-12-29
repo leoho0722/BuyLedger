@@ -85,27 +85,17 @@ private fun OrderSummary.toCostBreakdown(collator: NameCollator): OrderDetailCos
     if (totalCost <= BigDecimal.ZERO) return null
     var feeCount = 0
     val components = costLines(collator).filter { it.amount > BigDecimal.ZERO }.map { line ->
-        val feeName = (line.kind as? OrderSummary.CostKind.Fee)?.name
         OrderDetailCostComponent(
             identifier = line.kind.identifier,
-            kind = line.kind.toDetailKind(),
-            feeName = feeName,
+            kind = when (val kind = line.kind) {
+                OrderSummary.CostKind.ItemCost -> OrderDetailCostKind.ItemCost
+                OrderSummary.CostKind.DomesticShipping -> OrderDetailCostKind.DomesticShipping
+                OrderSummary.CostKind.InternationalShipping -> OrderDetailCostKind.InternationalShipping
+                OrderSummary.CostKind.ForeignDomesticShipping -> OrderDetailCostKind.ForeignDomesticShipping
+                is OrderSummary.CostKind.Fee -> OrderDetailCostKind.Fee(kind.name, index = feeCount++)
+            },
             amount = line.amount.toCanonicalText(),
-            feeIndex = feeName?.let { feeCount++ },
         )
     }
     return OrderDetailCostBreakdown(totalCost.toCanonicalText(), components)
-}
-
-/**
- * 轉成詳情使用的種類
- *
- * @return 成本項目的種類
- */
-private fun OrderSummary.CostKind.toDetailKind(): OrderDetailCostKind = when (this) {
-    OrderSummary.CostKind.ItemCost -> OrderDetailCostKind.ITEM_COST
-    OrderSummary.CostKind.DomesticShipping -> OrderDetailCostKind.DOMESTIC_SHIPPING
-    OrderSummary.CostKind.InternationalShipping -> OrderDetailCostKind.INTERNATIONAL_SHIPPING
-    OrderSummary.CostKind.ForeignDomesticShipping -> OrderDetailCostKind.FOREIGN_DOMESTIC_SHIPPING
-    is OrderSummary.CostKind.Fee -> OrderDetailCostKind.FEE
 }

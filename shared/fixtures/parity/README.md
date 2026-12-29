@@ -4,7 +4,7 @@
 
 檔案由測試產生，**不要手改**：案例的輸入寫在 Swift 測試內，只改 JSON 會讓測試失敗。Swift 實作已移除的主題不再重錄，修改方式見「修改公式或案例」。
 
-例外是 Swift 實作已經隨畫面或寫入移除的主題 (下表的 Swift 實作寫「已移除」)：期望值是移除當下的 Swift 結果，之後由 Kotlin 驗證，案例與期望值直接在 JSON 修改。其中 `customer-rows` 與 `insights-stats` 另由 iOS 端的 `CustomersStoreParityTests`、`InsightsStoreParityTests` 經共用 Store 讀出同一批案例；`dashboard-stats`、`quote-pricing` 與 `repository-scenarios` 只由 Kotlin 驗證。案例數登記在 `shared/build-logic/` 的 `ParityFixtures`，不符時 `./gradlew check` 失敗，案例才不會無意間變少。
+例外是 Swift 實作已經隨畫面或寫入移除的主題 (下表的 Swift 實作寫「已移除」)：期望值是移除當下的 Swift 結果，之後由 Kotlin 驗證，案例與期望值直接在 JSON 修改。其中 `customer-rows` 與 `insights-stats` 另由 iOS 端的 `CustomersStoreParityTests`、`InsightsStoreParityTests` 經共用 Store 讀出同一批案例；`dashboard-stats`、`fee-entry-resolution`、`quote-pricing` 與 `repository-scenarios` 只由 Kotlin 驗證。案例數登記在 `shared/build-logic/` 的 `ParityFixtures`，不符時 `./gradlew check` 失敗，案例才不會無意間變少。
 
 ## 主題
 
@@ -12,7 +12,7 @@
 | --- | --- | --- |
 | `decimal-arithmetic.json` | 加、減、乘、除法後捨入到小數 10 位、百分比捨入、金額取整 | `Decimal+Extensions`、`FeeRounding` |
 | `order-summary.json` | 收款、成本、費用、獲利與毛利率，含合併後的訂單 | `OrderSummary`、`LedgerOrder` |
-| `fee-entry-resolution.json` | 新訂單、換訂單來源、換付款方式與新增費用時帶入的費用 | `OrderFeeEntryResolver` |
+| `fee-entry-resolution.json` | 新訂單、換訂單來源、換付款方式與新增費用時帶入的費用 | 已移除，由 Kotlin 的 `OrderFeeEntryResolver` 計算 |
 | `revenue-attribution.json` | 哪些訂單計入營收與類別，以及合併後的欄位 | `LedgerOrder` |
 | `campaign-summary.json` | 開團的分貨、收款與到貨進度 | 已移除，由 Kotlin 的 `CampaignSummary` 計算 |
 | `dashboard-stats.json` | 本月統計、與上月的比較、月目標與近期訂單 | 已移除，由 Kotlin 的 `DashboardStats` 計算 |

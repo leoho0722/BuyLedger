@@ -62,12 +62,12 @@ struct OrdersAlertPlanTests {
         // Then
         #expect(
             plans == [
-                OrdersAlertPlan(confirmation: .listDeletion(deletion)),
-                OrdersAlertPlan(confirmation: .detailDeletion(message: detailMessage)),
-                OrdersAlertPlan(confirmation: .aiSummaryDisabled),
-                OrdersAlertPlan(detailNotice: .statusUpdateFailed),
-                OrdersAlertPlan(closedDetailNotice: .removedElsewhere),
-                OrdersAlertPlan(listNotice: .deleteFailed),
+                .confirming(.listDeletion(deletion)),
+                .confirming(.detailDeletion(message: detailMessage)),
+                .confirming(.aiSummaryDisabled),
+                .notifyingFromDetail(.statusUpdateFailed),
+                .notifyingFromClosedDetail(.removedElsewhere),
+                .notifyingFromList(.deleteFailed),
             ]
         )
     }

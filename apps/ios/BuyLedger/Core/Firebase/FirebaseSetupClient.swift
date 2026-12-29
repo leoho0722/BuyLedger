@@ -22,23 +22,30 @@ struct FirebaseSetupClient: Sendable {
     var configureApp: @Sendable () -> Void
 }
 
-// MARK: - Properties
+// MARK: - Init
 
 extension FirebaseSetupClient {
 
-    /// 正式 App 的實作：Release 使用 App Attest；Debug 使用除錯用的提供者，因為模擬器不支援 App Attest
-    static let live = FirebaseSetupClient(
-        installAppCheckProvider: {
+    /// 建立正式 App 的實作：Release 使用 App Attest；Debug 使用除錯用的提供者，因為模擬器不支援 App Attest
+    init() {
+        self.init(
+            installAppCheckProvider: {
 #if DEBUG
-            AppCheck.setAppCheckProviderFactory(AppCheckDebugProviderFactory())
+                AppCheck.setAppCheckProviderFactory(AppCheckDebugProviderFactory())
 #else
-            AppCheck.setAppCheckProviderFactory(AppAttestProviderFactory())
+                AppCheck.setAppCheckProviderFactory(AppAttestProviderFactory())
 #endif
-        },
-        configureApp: {
-            FirebaseApp.configure()
-        }
-    )
+            },
+            configureApp: {
+                FirebaseApp.configure()
+            }
+        )
+    }
+}
+
+// MARK: - Properties
+
+extension FirebaseSetupClient {
 
     /// UI 測試與 Preview 使用的空實作，不初始化 Firebase
     static let noop = FirebaseSetupClient(installAppCheckProvider: { }, configureApp: { })

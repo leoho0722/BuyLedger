@@ -36,7 +36,7 @@ struct OrdersCoordinatorPromptTests {
         // Then
         #expect(planWhilePresented == .empty)
         #expect(planWhileClosing == .empty)
-        #expect(coordinator.alertPlan == OrdersAlertPlan(listNotice: .deleteFailed))
+        #expect(coordinator.alertPlan == .notifyingFromList(.deleteFailed))
     }
 
     /// 驗證合併候選換成確認表單的期間，通知不會搶先出現
@@ -76,7 +76,7 @@ struct OrdersCoordinatorPromptTests {
 
         // Then
         #expect(planWhileClosing == .empty)
-        #expect(coordinator.alertPlan == OrdersAlertPlan(listNotice: .deleteFailed))
+        #expect(coordinator.alertPlan == .notifyingFromList(.deleteFailed))
     }
 
     /// 驗證詳情離開後告知的事只留第一則，看過之後才接受下一則
@@ -94,7 +94,7 @@ struct OrdersCoordinatorPromptTests {
         coordinator.dismissClosedDetailNotice()
 
         // Then
-        #expect(plan == OrdersAlertPlan(closedDetailNotice: .removedElsewhere))
+        #expect(plan == .notifyingFromClosedDetail(.removedElsewhere))
         #expect(coordinator.alertPlan == .empty)
         #expect(!coordinator.isPresentingModal)
     }
@@ -115,7 +115,7 @@ struct OrdersCoordinatorPromptTests {
         let message = try #require(support.stores.orderDetail.initialViewState.deletionMessage)
         #expect(
             coordinator.alertPlan
-                == OrdersAlertPlan(confirmation: .detailDeletion(message: message))
+                == .confirming(.detailDeletion(message: message))
         )
         #expect(coordinator.isPresentingModal)
     }

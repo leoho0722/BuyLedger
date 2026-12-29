@@ -27,6 +27,27 @@ struct PhotoService: Sendable {
     let discardStagedPhotos: DiscardStagedPhotos
 }
 
+// MARK: - Init
+
+extension PhotoService {
+
+    /// 建立正式使用的一份
+    ///
+    /// - Parameter writer: 正規化照片並寫進暫存目錄
+    init(writer: StagedPhotoWriter) {
+        self.init(
+            importPhotos: { items in
+                await writer.stage(items) { item in
+                    try await item.loadTransferable(type: Data.self)
+                }
+            },
+            discardStagedPhotos: { paths in
+                await writer.discard(paths: paths)
+            }
+        )
+    }
+}
+
 // MARK: - Nested Types
 
 extension PhotoService {
@@ -41,23 +62,6 @@ extension PhotoService {
 // MARK: - Internal Method
 
 extension PhotoService {
-
-    /// 建立正式使用的一份
-    ///
-    /// - Parameter writer: 正規化照片並寫進暫存目錄
-    /// - Returns: 逐張載入選取項目的照片操作
-    static func live(writer: StagedPhotoWriter) -> Self {
-        Self(
-            importPhotos: { items in
-                await writer.stage(items) { item in
-                    try await item.loadTransferable(type: Data.self)
-                }
-            },
-            discardStagedPhotos: { paths in
-                await writer.discard(paths: paths)
-            }
-        )
-    }
 
     #if DEBUG
 

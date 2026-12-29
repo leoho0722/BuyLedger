@@ -8,18 +8,19 @@
 /// 這一刻要呈現的確認框與通知，由兩個共用 Store 的狀態與表單的呈現決定
 ///
 /// 同一時間最多只有一項：表單呈現中或正在關閉時都等待，確認框優先，詳情的通知先於清單的通知
-struct CampaignAlertPlan: Equatable, Sendable {
+enum CampaignAlertPlan: Equatable, Sendable {
 
-    // MARK: - Properties
+    /// 沒有要呈現的內容
+    case empty
 
     /// 要使用者確認的操作
-    let confirmation: CampaignConfirmation?
+    case confirming(CampaignConfirmation)
 
     /// 詳情要告知使用者的事
-    let detailNotice: CampaignNotice?
+    case notifyingFromDetail(CampaignNotice)
 
     /// 清單要告知使用者的事
-    let listNotice: CampaignNotice?
+    case notifyingFromList(CampaignNotice)
 }
 
 // MARK: - Init
@@ -33,19 +34,17 @@ extension CampaignAlertPlan {
     ///   - list: 清單的畫面值
     ///   - detail: 詳情的畫面值；沒有開啟詳情時為 `nil`
     init(isOccupiedByForm: Bool, list: CampaignListViewState, detail: CampaignDetailViewState?) {
-        guard !isOccupiedByForm else {
+        if isOccupiedByForm {
             self = .empty
-            return
+        } else if let confirmation = list.confirmation ?? detail?.confirmation {
+            self = .confirming(confirmation)
+        } else if let notice = detail?.notice {
+            self = .notifyingFromDetail(notice)
+        } else if let notice = list.notice {
+            self = .notifyingFromList(notice)
+        } else {
+            self = .empty
         }
-        if let confirmation = list.confirmation ?? detail?.confirmation {
-            self.init(confirmation: confirmation, detailNotice: nil, listNotice: nil)
-            return
-        }
-        if let notice = detail?.notice {
-            self.init(confirmation: nil, detailNotice: notice, listNotice: nil)
-            return
-        }
-        self.init(confirmation: nil, detailNotice: nil, listNotice: list.notice)
     }
 }
 
@@ -53,8 +52,21 @@ extension CampaignAlertPlan {
 
 extension CampaignAlertPlan {
 
-    /// 沒有要呈現的內容
-    static var empty: Self {
-        Self(confirmation: nil, detailNotice: nil, listNotice: nil)
+    /// 要使用者確認的操作；目前不是確認框時為 `nil`
+    var confirmation: CampaignConfirmation? {
+        guard case .confirming(let confirmation) = self else { return nil }
+        return confirmation
+    }
+
+    /// 詳情要告知使用者的事；目前不是這種通知時為 `nil`
+    var detailNotice: CampaignNotice? {
+        guard case .notifyingFromDetail(let notice) = self else { return nil }
+        return notice
+    }
+
+    /// 清單要告知使用者的事；目前不是這種通知時為 `nil`
+    var listNotice: CampaignNotice? {
+        guard case .notifyingFromList(let notice) = self else { return nil }
+        return notice
     }
 }

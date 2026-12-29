@@ -57,20 +57,8 @@ struct CampaignAlertPlanTests {
         )
 
         // Then
-        #expect(
-            both == CampaignAlertPlan(
-                confirmation: .listDeletion(campaignName: "三月日本團"),
-                detailNotice: nil,
-                listNotice: nil
-            )
-        )
-        #expect(
-            detailOnly == CampaignAlertPlan(
-                confirmation: .settlement(campaignName: "四月韓國團"),
-                detailNotice: nil,
-                listNotice: nil
-            )
-        )
+        #expect(both == .confirming(.listDeletion(campaignName: "三月日本團")))
+        #expect(detailOnly == .confirming(.settlement(campaignName: "四月韓國團")))
     }
 
     /// 驗證清單與詳情都有通知時先呈現詳情的通知，詳情沒有通知或沒有開啟時呈現清單的通知
@@ -90,18 +78,8 @@ struct CampaignAlertPlanTests {
         let withoutDetail = CampaignAlertPlan(isOccupiedByForm: false, list: list, detail: nil)
 
         // Then
-        let listNotice = CampaignAlertPlan(
-            confirmation: nil,
-            detailNotice: nil,
-            listNotice: .calendarAccessDenied
-        )
-        #expect(
-            both == CampaignAlertPlan(
-                confirmation: nil,
-                detailNotice: .statusChangeFailed,
-                listNotice: nil
-            )
-        )
+        let listNotice = CampaignAlertPlan.notifyingFromList(.calendarAccessDenied)
+        #expect(both == .notifyingFromDetail(.statusChangeFailed))
         #expect(afterDetail == listNotice)
         #expect(withoutDetail == listNotice)
     }

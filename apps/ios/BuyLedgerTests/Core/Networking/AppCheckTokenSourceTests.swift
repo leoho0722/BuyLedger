@@ -156,9 +156,9 @@ struct AppCheckTokenSourceTests {
     ///
     /// - Throws: 沒有丟出錯誤時由 `#require` 丟出測試斷言錯誤
     @Test
-    func live_Firebase沒有初始化_回報App驗證失敗() async throws {
+    func init_Firebase沒有初始化_回報App驗證失敗() async throws {
         // Given
-        let source = AppCheckTokenSource.live(clock: ManualClock())
+        let source = AppCheckTokenSource(clock: ManualClock())
 
         // When
         let failure = await failure(of: source, request: .cached)

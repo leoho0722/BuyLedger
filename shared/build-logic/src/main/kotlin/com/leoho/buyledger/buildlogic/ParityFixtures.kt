@@ -70,12 +70,12 @@ internal object ParityFixtures {
                 FixtureFile("parity", "campaign-summary", caseCount = 9),
                 FixtureFile("parity", "customer-rows", caseCount = 9),
                 FixtureFile("parity", "dashboard-stats", caseCount = 21),
+                FixtureFile("parity", "fee-entry-resolution", caseCount = 9),
                 FixtureFile("parity", "insights-stats", caseCount = 20),
                 FixtureFile("parity", "quote-pricing", caseCount = 16),
             ) + parity(
                 "campaign-auto-close",
                 "fee-entry-editing",
-                "fee-entry-resolution",
                 "order-mutation",
                 "order-search-subtotal",
                 "order-summary",
