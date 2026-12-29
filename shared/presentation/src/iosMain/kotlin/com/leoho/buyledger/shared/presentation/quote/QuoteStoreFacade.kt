@@ -10,9 +10,7 @@ import kotlinx.coroutines.flow.Flow
  *
  * @property store 實際處理意圖的 Store
  */
-public class QuoteStoreFacade internal constructor(
-    private val store: Store<QuoteState, QuoteIntent, QuoteOutput>,
-) {
+public class QuoteStoreFacade internal constructor(private val store: Store<QuoteState, QuoteIntent, QuoteOutput>) {
 
     /** 收集時先送出目前的狀態，之後狀態每次改變送出新值；關閉後不會結束 */
     public val state: Flow<QuoteState> = store.state
@@ -55,6 +53,5 @@ public class QuoteStoreFacade internal constructor(
  * @param store 報價頁的 Store
  * @return 供 Swift 使用的外觀類別
  */
-public fun makeQuoteStoreFacade(
-    store: Store<QuoteState, QuoteIntent, QuoteOutput>,
-): QuoteStoreFacade = QuoteStoreFacade(store)
+public fun makeQuoteStoreFacade(store: Store<QuoteState, QuoteIntent, QuoteOutput>): QuoteStoreFacade =
+    QuoteStoreFacade(store)

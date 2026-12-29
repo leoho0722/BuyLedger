@@ -36,11 +36,11 @@ import com.leoho.buyledger.shared.domain.LookupItemRename
 import com.leoho.buyledger.shared.domain.LookupKind
 import com.leoho.buyledger.shared.domain.LookupManagedKind
 import com.leoho.buyledger.shared.domain.OrderSourceCollisionPolicy
+import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertIs
 import kotlin.time.Instant
-import kotlinx.coroutines.test.runTest
 
 /** 寫入失敗的替身的測試 */
 class LedgerWriteFaultTest {
@@ -274,7 +274,11 @@ class LedgerWriteFaultTest {
      * @property campaigns 開團操作
      * @property lookups 主檔操作
      */
-    private class Edits(val orders: OrderEdits, val campaigns: CampaignEdits, val lookups: LookupEdits)
+    private class Edits(
+        val orders: OrderEdits,
+        val campaigns: CampaignEdits,
+        val lookups: LookupEdits,
+    )
 
     /**
      * 讓指定的目標失敗有限次數，並記下被詢問幾次
@@ -282,10 +286,8 @@ class LedgerWriteFaultTest {
      * @property targets 要失敗的目標
      * @param times 失敗的次數
      */
-    private class CountingFault(
-        private val targets: Set<LedgerWriteTarget>,
-        times: Int = Int.MAX_VALUE,
-    ) : LedgerWriteFault {
+    private class CountingFault(private val targets: Set<LedgerWriteTarget>, times: Int = Int.MAX_VALUE) :
+        LedgerWriteFault {
 
         /** 剩下的失敗次數 */
         private var remaining = times
@@ -309,7 +311,10 @@ class LedgerWriteFaultTest {
     }
 
     /** 每個函式都成功、不保存任何資料，只記下被呼叫的函式 */
-    private class RecordingEdits : OrderEdits, CampaignEdits, LookupEdits {
+    private class RecordingEdits :
+        OrderEdits,
+        CampaignEdits,
+        LookupEdits {
 
         /** 依呼叫順序的函式名稱 */
         val calls = mutableListOf<String>()
@@ -415,9 +420,8 @@ class LedgerWriteFaultTest {
          * @param campaignId 開團編號
          * @return 一律沒有提醒
          */
-        override suspend fun fetchCurrentReminderLink(
-            campaignId: String,
-        ): PersistenceResult<CampaignReminderLink?> = record("fetchCurrentReminderLink", null)
+        override suspend fun fetchCurrentReminderLink(campaignId: String): PersistenceResult<CampaignReminderLink?> =
+            record("fetchCurrentReminderLink", null)
 
         /**
          * 儲存開團

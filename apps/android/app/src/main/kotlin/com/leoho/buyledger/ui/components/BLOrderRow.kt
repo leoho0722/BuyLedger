@@ -59,7 +59,11 @@ sealed interface OrderRowTrailing {
      * @property revenue 實際收款
      * @property profit 獲利，可能是負數
      */
-    data class StatusAndProfit(val status: OrderStatus, val revenue: String, val profit: String) : OrderRowTrailing
+    data class StatusAndProfit(
+        val status: OrderStatus,
+        val revenue: String,
+        val profit: String,
+    ) : OrderRowTrailing
 
     /**
      * 客戶實付，合併訂單時使用
@@ -150,7 +154,11 @@ private fun FixedSizeAvatar(name: String) {
  * @param modifier 套用在右欄的 modifier
  */
 @Composable
-private fun TrailingColumn(trailing: OrderRowTrailing, alignment: Alignment.Horizontal, modifier: Modifier = Modifier) {
+private fun TrailingColumn(
+    trailing: OrderRowTrailing,
+    alignment: Alignment.Horizontal,
+    modifier: Modifier = Modifier,
+) {
     val locale = currentLocale
     val colors = LKTheme.colors
     val typography = LKTheme.typography
@@ -167,6 +175,7 @@ private fun TrailingColumn(trailing: OrderRowTrailing, alignment: Alignment.Hori
                     color = profitColor(trailing.profit),
                 )
             }
+
             is OrderRowTrailing.ChargedAmount -> {
                 BLAmountText(formatTwd(trailing.amount, locale), silent, typography.label, colors.textPrimary)
                 Text(

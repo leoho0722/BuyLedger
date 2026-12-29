@@ -7,7 +7,11 @@ package com.leoho.buyledger.ui.navigation
  * @property providerId 提供 AI 的服務代碼
  * @property chosenModel 使用者選擇的模型；`null` 代表跟隨預設
  */
-class AiSummaryOpenRequest(val prompt: String, val providerId: String, val chosenModel: String?) {
+class AiSummaryOpenRequest(
+    val prompt: String,
+    val providerId: String,
+    val chosenModel: String?,
+) {
 
     /**
      * 供系統 log 與錯誤訊息使用，不包含訂單內容

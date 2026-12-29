@@ -99,7 +99,11 @@ public data class DashboardMonth(
  * @property progress 本月淨獲利達成目標的比例，0 到 1，只用於進度條長度
  * @property percent 本月淨獲利達成目標的整數百分比，0 到 100，小數捨去
  */
-public data class DashboardGoal(val amount: String, val progress: Double, val percent: Int)
+public data class DashboardGoal(
+    val amount: String,
+    val progress: Double,
+    val percent: Int,
+)
 
 /**
  * 一個進行中的開團與它的訂單彙總

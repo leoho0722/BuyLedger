@@ -24,8 +24,11 @@ internal class CampaignRecords(database: LedgerDatabase) {
      * @return 依開團日期由新到舊，日期相同時依編號
      * @throws com.leoho.buyledger.shared.data.PersistenceFailureException 有開團的狀態無法辨識時
      */
-    fun fetchAll(): List<Campaign> =
-        queries.selectCampaigns().executeAsList().map(::makeCampaign).sortedWith(CampaignReadOrder)
+    fun fetchAll(): List<Campaign> = queries
+        .selectCampaigns()
+        .executeAsList()
+        .map(::makeCampaign)
+        .sortedWith(CampaignReadOrder)
 
     /**
      * 讀取一個開團

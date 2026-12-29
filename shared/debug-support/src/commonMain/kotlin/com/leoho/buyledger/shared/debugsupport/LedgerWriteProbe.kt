@@ -37,15 +37,24 @@ public suspend fun runLedgerWriteProbe(
     val order = template.copy(id = "PROBE-ORDER")
     val result: PersistenceResult<Any?> = when (target) {
         LedgerWriteTarget.CATEGORY_ADDITION -> lookupEdits.addItem(LookupKind.CATEGORY, addition)
+
         LedgerWriteTarget.CATEGORY_REMOVAL -> lookupEdits.removeItem(LookupKind.CATEGORY, "")
+
         LedgerWriteTarget.OTHER_LOOKUP -> lookupEdits.removeFeeItem("")
+
         LedgerWriteTarget.CAMPAIGN -> campaignEdits.removeCampaign("")
+
         LedgerWriteTarget.ORDER_REMOVAL -> orderEdits.removeOrder("")
+
         LedgerWriteTarget.ORDER_CREATION -> orderEdits.createOrder(OrderInput(order, emptyList()))
+
         LedgerWriteTarget.ORDER_SAVE -> orderEdits.saveOrder(OrderInput(order, emptyList()), order)
+
         LedgerWriteTarget.ORDER_STATUS_UPDATE -> orderEdits.updateStatus(emptyList(), order.status)
+
         LedgerWriteTarget.ORDER_RECEIPT_STATUS_UPDATE ->
             orderEdits.updateReceiptStatus(SeenOrder(order.id, order.status), PaymentReceiptStatus.RECEIVED)
+
         // 來源不存在時整批不寫入
         LedgerWriteTarget.ORDER_MERGE ->
             orderEdits.mergeOrders(OrderInput(order.copy(id = "PROBE-MERGED"), emptyList()), listOf(order))

@@ -18,6 +18,7 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.viewinterop.AndroidView
 import com.leoho.buyledger.R
 import com.leoho.buyledger.testing.ScreenDriver
+import org.junit.Rule
 import java.time.ZoneId
 import java.util.Locale
 import kotlin.test.Test
@@ -25,7 +26,6 @@ import kotlin.test.assertEquals
 import kotlin.test.assertNotEquals
 import kotlin.test.assertNotNull
 import kotlin.time.Instant
-import org.junit.Rule
 
 /** 測試選擇日期與時間後送出的時間 */
 class BLDateTimeDialogsTest {

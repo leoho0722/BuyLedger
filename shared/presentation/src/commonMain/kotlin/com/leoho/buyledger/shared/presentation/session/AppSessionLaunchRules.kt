@@ -16,11 +16,14 @@ internal fun AppSessionState.receivingReadiness(readiness: LaunchReadiness): App
     if (phase == LaunchPhase.RelaunchRequired) return this
     val next = when (readiness) {
         is LaunchReadiness.Preparing -> LaunchPhase.Preparing(readiness.isUpdatingData)
+
         is LaunchReadiness.NeedsResolution -> (phase as? LaunchPhase.NeedsResolution)
             ?.takeIf { it.details == readiness }
             ?.copy(resolvingCode = null)
             ?: LaunchPhase.NeedsResolution(readiness)
+
         LaunchReadiness.RelaunchRequired -> LaunchPhase.RelaunchRequired
+
         is LaunchReadiness.DataAvailable -> LaunchPhase.DataAvailable
     }
     return copy(phase = next, legacyData = (readiness as? LaunchReadiness.DataAvailable)?.legacyData)
@@ -116,6 +119,7 @@ internal fun AppSessionState.performing(pending: PendingUnlock): SessionStep = w
         }
         if (prompt == null) SessionStep(this) else resolving(prompt, pending.code)
     }
+
     PendingUnlock.MigrationStatus -> SessionStep(presentingMigrationStatus())
 }
 

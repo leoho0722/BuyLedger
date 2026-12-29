@@ -12,12 +12,12 @@ import com.leoho.buyledger.testing.ScreenDriver
 import com.leoho.buyledger.testing.TestInstallation
 import com.leoho.buyledger.testing.launchMainActivity
 import com.leoho.buyledger.testing.withFakePlatform
+import org.junit.Rule
 import kotlin.test.AfterTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertSame
 import kotlin.test.assertTrue
-import org.junit.Rule
 
 /** 測試正式的 App 從啟動到顯示總覽 */
 class AppLaunchTest {

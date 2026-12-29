@@ -38,9 +38,9 @@ public class CurrencyLedger internal constructor(handle: DatabaseHandle) {
      * @param updatedAtEpochMillis 更新的時間 (epoch 毫秒)
      * @return 寫入的結果
      */
-    public suspend fun replaceAll(codes: List<String>, updatedAtEpochMillis: Long): LedgerWriteResult =
-        repository.replaceAll(codes.map(::CurrencyCode), Instant.fromEpochMilliseconds(updatedAtEpochMillis))
-            .toLedgerWriteResult()
+    public suspend fun replaceAll(codes: List<String>, updatedAtEpochMillis: Long): LedgerWriteResult = repository
+        .replaceAll(codes.map(::CurrencyCode), Instant.fromEpochMilliseconds(updatedAtEpochMillis))
+        .toLedgerWriteResult()
 }
 
 /**
@@ -60,10 +60,7 @@ public sealed interface CurrenciesReadResult {
      * @property codes 幣別代碼，依代碼排序；沒有快取時是空清單
      * @property updatedAtEpochMillis 最後更新的時間 (epoch 毫秒)；沒有快取時為 `null`
      */
-    public data class Loaded(
-        val codes: List<String>,
-        val updatedAtEpochMillis: Long?,
-    ) : CurrenciesReadResult
+    public data class Loaded(val codes: List<String>, val updatedAtEpochMillis: Long?) : CurrenciesReadResult
 
     /**
      * 讀取失敗

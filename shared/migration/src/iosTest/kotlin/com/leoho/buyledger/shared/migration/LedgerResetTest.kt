@@ -9,17 +9,17 @@ import com.leoho.buyledger.shared.data.MigrationMetaKey
 import com.leoho.buyledger.shared.data.OpenDatabaseResult
 import com.leoho.buyledger.shared.data.OrderInput
 import com.leoho.buyledger.shared.data.toLedgerOrder
+import kotlinx.coroutines.test.runTest
+import kotlinx.io.buffered
+import kotlinx.io.files.Path
+import kotlinx.io.files.SystemFileSystem
+import kotlinx.io.readByteArray
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertIs
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
-import kotlinx.coroutines.test.runTest
-import kotlinx.io.buffered
-import kotlinx.io.files.Path
-import kotlinx.io.files.SystemFileSystem
-import kotlinx.io.readByteArray
 
 /** 移開共用資料庫的單元測試；清空的規則在 [LegacyImportSessionTest] 驗證 */
 class LedgerResetTest {
@@ -494,7 +494,13 @@ class LedgerResetTest {
             if (SystemFileSystem.metadataOrNull(entry)?.isDirectory == true) {
                 contents + directoryContents(entry, "$name/")
             } else {
-                contents + (name to SystemFileSystem.source(entry).buffered().use { it.readByteArray() }.toList())
+                contents + (
+                    name to SystemFileSystem
+                        .source(entry)
+                        .buffered()
+                        .use { it.readByteArray() }
+                        .toList()
+                    )
             }
         }
 

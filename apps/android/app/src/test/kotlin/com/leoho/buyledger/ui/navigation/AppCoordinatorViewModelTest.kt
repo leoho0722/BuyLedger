@@ -16,11 +16,6 @@ import com.leoho.buyledger.shared.presentation.orderlist.OrderListIntent
 import com.leoho.buyledger.shared.presentation.session.AppSessionIntent
 import com.leoho.buyledger.shared.presentation.session.AppSessionOutput
 import com.leoho.buyledger.shared.presentation.session.AppSessionState
-import kotlin.test.AfterTest
-import kotlin.test.BeforeTest
-import kotlin.test.Test
-import kotlin.test.assertEquals
-import kotlin.test.assertNull
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.StandardTestDispatcher
@@ -29,6 +24,11 @@ import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
+import kotlin.test.AfterTest
+import kotlin.test.BeforeTest
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertNull
 
 /** 測試 Activity 結束時，根畫面的 Store 比每一層畫面都晚關閉 */
 class AppCoordinatorViewModelTest {

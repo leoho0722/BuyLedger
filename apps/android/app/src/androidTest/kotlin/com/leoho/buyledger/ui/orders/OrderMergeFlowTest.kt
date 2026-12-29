@@ -22,11 +22,11 @@ import com.leoho.buyledger.testing.SeedFixtures
 import com.leoho.buyledger.testing.SeededAppRule
 import com.leoho.buyledger.ui.components.BLTestTags
 import com.leoho.buyledger.ui.navigation.AppScreenKey
+import org.junit.Rule
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
-import org.junit.Rule
 
 /** 測試合併訂單：選另一筆訂單、選擇保留的照片、複選類別與開團，再確認合併後的內容 */
 class OrderMergeFlowTest {
@@ -127,7 +127,12 @@ class OrderMergeFlowTest {
         val merged = rows.single { it.id !in SeedFixtures.Orders.MERGE_CANDIDATES + PRIMARY_ID }
         val sources = rows.filter { it.id in sourceIds }
         assertEquals(listOf(OrderStatus.MERGED, OrderStatus.MERGED), sources.map { it.status })
-        assertEquals("6880", screen.readOrder(app.process, merged.id).form.chargedAmount.value)
+        assertEquals(
+            "6880",
+            screen
+                .readOrder(app.process, merged.id)
+                .form.chargedAmount.value,
+        )
     }
 
     // spectra-scenario: order-merge / Combined photos within the limit
@@ -321,7 +326,10 @@ class OrderMergeFlowTest {
      * @param tag 那一列的標記
      * @return 上緣的位置 (像素)
      */
-    private fun rowTop(tag: String): Float = composeRule.onNodeWithTag(tag).fetchSemanticsNode().boundsInRoot.top
+    private fun rowTop(tag: String): Float = composeRule
+        .onNodeWithTag(tag)
+        .fetchSemanticsNode()
+        .boundsInRoot.top
 
     /**
      * 勾選或取消選擇器裡的一個選項
@@ -339,7 +347,8 @@ class OrderMergeFlowTest {
      * @param option 選項的文字
      * @return 目前的狀態
      */
-    private fun toggleState(option: String): ToggleableState = composeRule.onNode(hasText(option) and isToggleable())
+    private fun toggleState(option: String): ToggleableState = composeRule
+        .onNode(hasText(option) and isToggleable())
         .fetchSemanticsNode()
         .config[SemanticsProperties.ToggleableState]
 

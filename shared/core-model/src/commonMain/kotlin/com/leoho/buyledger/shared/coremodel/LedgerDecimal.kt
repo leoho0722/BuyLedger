@@ -155,8 +155,11 @@ public object LedgerDecimal {
      * @param roundingMode 捨入方式
      * @return 捨入後的數值，不帶 `DecimalMode`
      */
-    private fun round(value: BigDecimal, scale: Long, roundingMode: RoundingMode): BigDecimal =
-        value.scale(scale, roundingMode).withoutMode()
+    private fun round(
+        value: BigDecimal,
+        scale: Long,
+        roundingMode: RoundingMode,
+    ): BigDecimal = value.scale(scale, roundingMode).withoutMode()
 
     /**
      * 以小數位數表示的精度；寫成有效位數時，`7/3` 只會留下 9 位小數

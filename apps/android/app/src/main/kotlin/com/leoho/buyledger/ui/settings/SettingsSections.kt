@@ -103,6 +103,7 @@ private fun AiModelRow(state: SettingsState, onChoose: () -> Unit) {
     when {
         options is AiModelOptions.Available || state.allowsCustomAiModel ->
             BLNavigationRow(label = label, onClick = onChoose, value = state.aiModel.name)
+
         else -> BLValueRow(label, state.aiModel.name, isLoading = options == AiModelOptions.Loading)
     }
 }
@@ -148,7 +149,11 @@ internal fun MonthlyGoalSection(goalTwd: String, onChange: (String) -> Unit) {
  * @param onChange 使用者切換時呼叫
  */
 @Composable
-internal fun AppLockSection(biometryKind: BiometryKind, isEnabled: Boolean, onChange: (Boolean) -> Unit) {
+internal fun AppLockSection(
+    biometryKind: BiometryKind,
+    isEnabled: Boolean,
+    onChange: (Boolean) -> Unit,
+) {
     BLFormSection(
         title = stringResource(R.string.settings_preference_label_app_lock),
         footer = stringResource(biometryKind.protectionDescriptionId),

@@ -38,12 +38,12 @@ import com.leoho.buyledger.testing.openNewCampaign
 import com.leoho.buyledger.testing.titleBarBounds
 import com.leoho.buyledger.ui.format.DateStyle
 import com.leoho.buyledger.ui.format.formatDate
+import org.junit.Rule
 import java.time.LocalDate
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
-import org.junit.Rule
 
 /** 測試新增與編輯開團的表單，以及儲存之後建立的提醒 */
 class CampaignEditFlowTest {
@@ -147,7 +147,11 @@ class CampaignEditFlowTest {
         val reminderTime = screen.string(R.string.campaigns_detail_label_reminder_time)
         val done = screen.string(R.string.common_action_button_done)
         // 新開團的提醒預設是結單日 (今天) 上午 9 點
-        val picked = LocalDate.of(2026, 4, 30).atTime(10, 35).atZone(SeedFixtures.TIME_ZONE).toInstant()
+        val picked = LocalDate
+            .of(2026, 4, 30)
+            .atTime(10, 35)
+            .atZone(SeedFixtures.TIME_ZONE)
+            .toInstant()
         toggleReminder(screen)
         screen.waitForText(reminderTime)
 
@@ -485,7 +489,11 @@ class CampaignEditFlowTest {
         val reminder = calendar.reminders.values.single()
         assertEquals(SeedFixtures.Campaigns.KOREA_ID, reminder.campaignId)
         assertEquals(SeedFixtures.Campaigns.KOREA_NAME, reminder.campaignName)
-        val reminderTime = LocalDate.of(2026, 5, 7).atTime(9, 0).atZone(SeedFixtures.TIME_ZONE).toInstant()
+        val reminderTime = LocalDate
+            .of(2026, 5, 7)
+            .atTime(9, 0)
+            .atZone(SeedFixtures.TIME_ZONE)
+            .toInstant()
         composeRule.waitForValue(
             label = screen.string(R.string.campaigns_detail_label_order_reminder),
             value = formatDate(

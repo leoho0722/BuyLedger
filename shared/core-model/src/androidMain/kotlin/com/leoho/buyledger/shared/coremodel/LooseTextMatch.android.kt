@@ -34,5 +34,9 @@ private fun String.looselyFolded(): String {
         }
     }
     // 先轉大寫再轉小寫，「ß」與「SS」才會相同；希臘字母的詞尾 sigma 另外併入一般寫法
-    return Normalizer.normalize(stripped, Normalizer.Form.NFC).uppercase().lowercase().replace('ς', 'σ')
+    return Normalizer
+        .normalize(stripped, Normalizer.Form.NFC)
+        .uppercase()
+        .lowercase()
+        .replace('ς', 'σ')
 }

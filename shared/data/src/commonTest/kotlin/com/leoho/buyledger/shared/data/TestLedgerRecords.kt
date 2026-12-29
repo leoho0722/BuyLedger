@@ -59,7 +59,7 @@ internal fun makeFeeItem(name: String) = FeeItemInfo(
  */
 internal fun makeFullOrder(id: String): LedgerOrder = makeOrder(id).copy(
     items = listOf("Item C", "Item A", "Item B").mapIndexed { index, name ->
-        LedgerOrderItem(id = "item-$name", name = name, quantity = index + 1, unitPrice = "1${index}.5".toBigDecimal())
+        LedgerOrderItem(id = "item-$name", name = name, quantity = index + 1, unitPrice = "1$index.5".toBigDecimal())
     },
     categories = listOf("Category 2", "Category 1"),
     campaignNames = listOf("Campaign 2", "Campaign 1"),

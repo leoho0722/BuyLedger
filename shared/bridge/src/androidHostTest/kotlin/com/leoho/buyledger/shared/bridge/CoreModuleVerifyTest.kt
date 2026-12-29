@@ -30,14 +30,14 @@ import com.leoho.buyledger.shared.data.photo.StagedPhotos
 import com.leoho.buyledger.shared.presentation.StoreRuntime
 import com.leoho.buyledger.shared.presentation.campaigns.CampaignAutoCloseSchedule
 import com.leoho.buyledger.shared.presentation.campaigns.CampaignReminderQueue
-import kotlin.test.Test
-import kotlin.time.Clock
 import kotlinx.coroutines.CoroutineDispatcher
 import org.koin.core.annotation.KoinExperimentalAPI
 import org.koin.dsl.module
 import org.koin.test.verify.definition
 import org.koin.test.verify.injectedParameters
 import org.koin.test.verify.verify
+import kotlin.test.Test
+import kotlin.time.Clock
 
 /** 檢查共用模組的依賴沒有漏註冊 */
 class CoreModuleVerifyTest {

@@ -67,6 +67,7 @@ internal val PaymentMethodManagementForm.isConfirmingDiscard: Boolean
 internal fun PaymentMethodManagementForm.withName(name: String): PaymentMethodManagementForm = when (this) {
     is PaymentMethodManagementForm.Add ->
         if (isSaving) this else PaymentMethodManagementForm.Add(form.copy(name = name))
+
     is PaymentMethodManagementForm.Edit -> if (isSaving) this else withEdit { it.copy(name = name) }
 }
 
@@ -79,6 +80,7 @@ internal fun PaymentMethodManagementForm.withName(name: String): PaymentMethodMa
 internal fun PaymentMethodManagementForm.withCardless(isOn: Boolean): PaymentMethodManagementForm = when (this) {
     is PaymentMethodManagementForm.Add ->
         if (isSaving) this else PaymentMethodManagementForm.Add(form.copy(isCardless = isOn))
+
     is PaymentMethodManagementForm.Edit -> if (isSaving) this else withEdit { it.copy(isCardless = isOn) }
 }
 
@@ -91,6 +93,7 @@ internal fun PaymentMethodManagementForm.withCardless(isOn: Boolean): PaymentMet
 internal fun PaymentMethodManagementForm.withBankTransfer(isOn: Boolean): PaymentMethodManagementForm = when (this) {
     is PaymentMethodManagementForm.Add ->
         if (isSaving) this else PaymentMethodManagementForm.Add(form.copy(isBankTransfer = isOn))
+
     is PaymentMethodManagementForm.Edit -> if (isSaving) this else withEdit { it.copy(isBankTransfer = isOn) }
 }
 
@@ -117,6 +120,7 @@ internal fun PaymentMethodManagementForm.closing(): PaymentMethodManagementForm?
 } else {
     when (this) {
         is PaymentMethodManagementForm.Add -> form.closing()?.let(PaymentMethodManagementForm::Add)
+
         is PaymentMethodManagementForm.Edit ->
             if (form.hasUnsavedChanges) withEdit { it.copy(isDiscardConfirmationPresented = true) } else null
     }
@@ -130,6 +134,7 @@ internal fun PaymentMethodManagementForm.closing(): PaymentMethodManagementForm?
 internal fun PaymentMethodManagementForm.keepingInput(): PaymentMethodManagementForm = when (this) {
     is PaymentMethodManagementForm.Add ->
         PaymentMethodManagementForm.Add(form.copy(isDiscardConfirmationPresented = false))
+
     is PaymentMethodManagementForm.Edit -> withEdit { it.copy(isDiscardConfirmationPresented = false) }
 }
 
@@ -139,8 +144,7 @@ internal fun PaymentMethodManagementForm.keepingInput(): PaymentMethodManagement
  * @param problem 沒有完成的原因
  * @return 顯示原因、不在存檔中的表單
  */
-internal fun PaymentMethodManagementForm.failed(problem: LookupFormProblem): PaymentMethodManagementForm =
-    when (this) {
-        is PaymentMethodManagementForm.Add -> PaymentMethodManagementForm.Add(form.failed(problem))
-        is PaymentMethodManagementForm.Edit -> withEdit { it.copy(isSaving = false, problem = problem) }
-    }
+internal fun PaymentMethodManagementForm.failed(problem: LookupFormProblem): PaymentMethodManagementForm = when (this) {
+    is PaymentMethodManagementForm.Add -> PaymentMethodManagementForm.Add(form.failed(problem))
+    is PaymentMethodManagementForm.Edit -> withEdit { it.copy(isSaving = false, problem = problem) }
+}

@@ -43,7 +43,11 @@ internal sealed interface LookupDialog {
  * @param noticeMessage 沒有完成的操作；沒有時為 `null`
  * @return 要顯示的內容；沒有時為 `null`
  */
-internal fun lookupDialog(isFormShown: Boolean, deletionCandidate: String?, noticeMessage: String?): LookupDialog? {
+internal fun lookupDialog(
+    isFormShown: Boolean,
+    deletionCandidate: String?,
+    noticeMessage: String?,
+): LookupDialog? {
     // 表單開著時 Store 不接受刪除，所以刪除確認不必等
     deletionCandidate?.let { return LookupDialog.Deletion(it) }
     if (isFormShown) return null
@@ -80,8 +84,10 @@ internal fun LookupPresentations(
     val isFormShown = isFormPresented || formTracker.isPresenting
     when (val dialog = lookupDialog(isFormShown, deletionCandidate, noticeMessage)) {
         null -> Unit
+
         is LookupDialog.Deletion ->
             LookupDeletionDialog(dialog.name, onConfirm = onDeleteConfirm, onCancel = onDeleteCancel)
+
         is LookupDialog.Notice -> BLNoticeDialog(
             title = stringResource(R.string.orders_list_label_operation_failed),
             message = dialog.message,
@@ -98,7 +104,11 @@ internal fun LookupPresentations(
  * @param onCancel 使用者取消
  */
 @Composable
-private fun LookupDeletionDialog(name: String, onConfirm: () -> Unit, onCancel: () -> Unit) {
+private fun LookupDeletionDialog(
+    name: String,
+    onConfirm: () -> Unit,
+    onCancel: () -> Unit,
+) {
     BLConfirmDialog(
         title = stringResource(R.string.orders_detail_label_delete_item),
         message = stringResource(R.string.orders_lookup_message_delete_undone_notice, name),

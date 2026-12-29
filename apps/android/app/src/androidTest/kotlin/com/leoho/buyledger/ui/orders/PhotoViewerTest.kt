@@ -17,13 +17,13 @@ import com.leoho.buyledger.testing.SeededAppRule
 import com.leoho.buyledger.testing.TestGate
 import com.leoho.buyledger.testing.hasPaneAncestor
 import com.leoho.buyledger.ui.navigation.AppScreenKey
+import org.junit.Rule
 import java.io.File
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertIs
 import kotlin.test.assertTrue
-import org.junit.Rule
 
 /** 測試從訂單表單的縮圖打開照片檢視 */
 class PhotoViewerTest {
@@ -139,7 +139,12 @@ class PhotoViewerTest {
         val unavailableId = R.string.common_ui_label_photo_unavailable
         val screen = app.launch(SeedProfile.MINIMAL_ORDERS)
         screen.addPhotosElsewhere(app, orderId, count = 2)
-        val missing = assertIs<OrderEditPhoto.Saved>(screen.readOrder(app.process, orderId).photos.photos.last())
+        val missing = assertIs<OrderEditPhoto.Saved>(
+            screen
+                .readOrder(app.process, orderId)
+                .photos.photos
+                .last(),
+        )
         assertTrue(File(app.installation.paths.photosDirectory, missing.sha256).delete())
         screen.openOrderForm(orderId)
         composeRule.waitForThumbnails(screen, count = 1, descriptionId = unavailableId)

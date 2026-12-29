@@ -82,7 +82,11 @@ internal fun OrderHeader(order: OrderDetailData, timeZone: ZoneId) {
  * @param campaignNames 開團名稱；空清單代表未歸團
  */
 @Composable
-internal fun OrderSourceCard(orderSource: String?, categories: List<String>, campaignNames: List<String>) {
+internal fun OrderSourceCard(
+    orderSource: String?,
+    categories: List<String>,
+    campaignNames: List<String>,
+) {
     LKCard(Modifier.fillMaxWidth()) {
         Column(verticalArrangement = Arrangement.spacedBy(LKSpacing.spacing12)) {
             SourceField(stringResource(R.string.orders_detail_label_order_source), orderSource ?: UNAVAILABLE_TEXT)
@@ -281,7 +285,11 @@ internal fun OrderCardlessCard(cardless: OrderDetailCardless) {
  * @param amountColor 金額的顏色
  */
 @Composable
-private fun CardlessRow(label: String, amount: String, amountColor: Color) {
+private fun CardlessRow(
+    label: String,
+    amount: String,
+    amountColor: Color,
+) {
     val labelText = @Composable { modifier: Modifier ->
         Text(label, modifier, color = LKTheme.colors.textPrimary, style = LKTheme.typography.subhead)
     }

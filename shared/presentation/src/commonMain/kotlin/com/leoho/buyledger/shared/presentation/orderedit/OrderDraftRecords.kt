@@ -196,7 +196,11 @@ internal sealed class DraftPhotoRecord {
      */
     @Serializable
     @SerialName("saved")
-    data class Saved(val id: String, val sha256: String, val byteCount: Long) : DraftPhotoRecord()
+    data class Saved(
+        val id: String,
+        val sha256: String,
+        val byteCount: Long,
+    ) : DraftPhotoRecord()
 
     /**
      * 暫存目錄裡的照片
@@ -274,4 +278,9 @@ internal data class DraftOrderRecord(
  * @property unitPrice 單價
  */
 @Serializable
-internal data class DraftOrderItemRecord(val id: String, val name: String, val quantity: Int, val unitPrice: String)
+internal data class DraftOrderItemRecord(
+    val id: String,
+    val name: String,
+    val quantity: Int,
+    val unitPrice: String,
+)

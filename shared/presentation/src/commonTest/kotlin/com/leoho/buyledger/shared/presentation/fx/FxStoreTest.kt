@@ -14,14 +14,14 @@ import com.leoho.buyledger.shared.presentation.StoreTester
 import com.leoho.buyledger.shared.presentation.currency.FakeCurrencyCatalogProvider
 import com.leoho.buyledger.shared.presentation.makeTestRuntime
 import com.leoho.buyledger.shared.presentation.testStore
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.test.TestResult
+import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
-import kotlinx.coroutines.ExperimentalCoroutinesApi
-import kotlinx.coroutines.test.TestResult
-import kotlinx.coroutines.test.runTest
 
 /** 測試匯率頁的 Store：讀取、換算、來源幣別、失敗與重試 */
 class FxStoreTest {

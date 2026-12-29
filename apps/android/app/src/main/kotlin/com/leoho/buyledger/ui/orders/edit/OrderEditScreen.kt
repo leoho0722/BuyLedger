@@ -66,12 +66,15 @@ fun OrderEditScreen(
             OrderEditPhase.Loading -> BLCenteredContent(padding) {
                 LKSpinner(contentDescription = stringResource(R.string.common_action_label_loading))
             }
+
             is OrderEditPhase.Conflict -> OrderEditConflictContent(phase.fields, timeZone, padding, loadPhoto, onIntent)
+
             OrderEditPhase.LoadFailed,
             OrderEditPhase.Missing,
             OrderEditPhase.Deleted,
             OrderEditPhase.SourcesChanged,
             -> UnavailableOrder(phase, padding, onRetry = { onIntent(OrderEditIntent.RetryRequested) })
+
             // 由草稿發現訂單已經存好時，沒有欄位可以顯示就關閉
             OrderEditPhase.Editing,
             OrderEditPhase.Saving,
@@ -120,6 +123,7 @@ private val OrderEditPhase.hasSaveButton: Boolean
         OrderEditPhase.Saved,
         OrderEditPhase.Closed,
         -> true
+
         is OrderEditPhase.Conflict,
         OrderEditPhase.LoadFailed,
         OrderEditPhase.Missing,
@@ -173,14 +177,21 @@ private fun SaveButton(content: OrderEditContent, onClick: () -> Unit) {
  * @param onRetry 重新讀取
  */
 @Composable
-private fun UnavailableOrder(phase: OrderEditPhase, contentPadding: PaddingValues, onRetry: () -> Unit) {
+private fun UnavailableOrder(
+    phase: OrderEditPhase,
+    contentPadding: PaddingValues,
+    onRetry: () -> Unit,
+) {
     val (titleId, messageId) = when (phase) {
         OrderEditPhase.Missing ->
             R.string.common_ui_label_unable_load to R.string.common_general_message_item_already_removed
+
         OrderEditPhase.Deleted ->
             R.string.common_general_label_change_not_saved to R.string.orders_general_message_order_no_longer_exists
+
         OrderEditPhase.SourcesChanged ->
             R.string.common_general_label_change_not_saved to R.string.orders_edit_message_merge_sources_changed
+
         else -> R.string.common_ui_label_unable_load to R.string.common_general_message_content_not_opened
     }
     BLCenteredContent(contentPadding) {

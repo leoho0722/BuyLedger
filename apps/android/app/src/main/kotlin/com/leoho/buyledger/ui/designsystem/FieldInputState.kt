@@ -139,10 +139,8 @@ internal abstract class FieldInputState(initialText: String) {
  * @property isSecret 內容是否要保密；保密時不保存文字，旋轉後改用欄位的值
  */
 @Stable
-internal class TextInputState(
-    initialText: String,
-    private val isSecret: Boolean = false,
-) : FieldInputState(initialText) {
+internal class TextInputState(initialText: String, private val isSecret: Boolean = false) :
+    FieldInputState(initialText) {
 
     /** 送出與讀回的文字 */
     private val sentValues = SentValues(initialText)
@@ -206,7 +204,11 @@ internal class TextInputState(
          * @param isSecret 內容是否要保密，和保存時相同
          * @return 等待取回焦點的狀態
          */
-        fun restore(saved: List<Any>, value: String, isSecret: Boolean): TextInputState {
+        fun restore(
+            saved: List<Any>,
+            value: String,
+            isSecret: Boolean,
+        ): TextInputState {
             val (isKeyboardVisible, start, end) = saved
             val text = if (isSecret) value else saved.last() as String
             return TextInputState(text, isSecret).apply {
@@ -391,7 +393,9 @@ internal fun Modifier.inputFocus(state: FieldInputState, focusRequester: FocusRe
         val isKeyboardVisible = state.restoreFocus { focusRequester.requestFocus() }
         when (isKeyboardVisible) {
             null -> Unit
+
             false -> keyboard?.hide()
+
             true -> {
                 // 視窗取得焦點之前，系統不會顯示鍵盤
                 snapshotFlow { windowInfo.isWindowFocused }.first { it }

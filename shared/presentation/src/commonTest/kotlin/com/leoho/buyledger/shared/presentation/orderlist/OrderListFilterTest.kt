@@ -4,13 +4,13 @@ import com.leoho.buyledger.shared.coremodel.OrderStatus
 import com.leoho.buyledger.shared.presentation.statistics.StatisticsLedger
 import com.leoho.buyledger.shared.presentation.statistics.makeCampaign
 import com.leoho.buyledger.shared.presentation.statistics.taipeiTime
+import kotlinx.coroutines.test.TestResult
+import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
-import kotlinx.coroutines.test.TestResult
-import kotlinx.coroutines.test.runTest
 
 /** 測試清單條件、篩選面板與類別選擇器的規則，直接呼叫 reducer */
 class OrderListFilterTest {
@@ -509,8 +509,14 @@ class OrderListFilterTest {
             assertEquals(listOf(true, false), groups?.map { it.isExpanded })
         }
         for (groups in listOf(
-            collapsedSheet.receivingData(data).state.filterSheet?.categoryGroups,
-            collapsedPicker.receivingData(data).state.categoryPicker?.categoryGroups,
+            collapsedSheet
+                .receivingData(data)
+                .state.filterSheet
+                ?.categoryGroups,
+            collapsedPicker
+                .receivingData(data)
+                .state.categoryPicker
+                ?.categoryGroups,
         )) {
             assertEquals(listOf(false, false), groups?.map { it.isExpanded })
         }
@@ -678,12 +684,48 @@ class OrderListFilterTest {
         ).state
 
         // Then
-        assertEquals(true, expanded.filterSheet?.categoryGroups?.single()?.isExpanded)
-        assertEquals(true, toggledWithBlankSearch.filterSheet?.categoryGroups?.single()?.isExpanded)
-        assertEquals(true, reopened.filterSheet?.categoryGroups?.single()?.isExpanded)
-        assertEquals(false, collapsed.filterSheet?.categoryGroups?.single()?.isExpanded)
-        assertEquals(listOf("美妝"), searching.filterSheet?.categoryGroups?.single()?.visibleCategories)
-        assertEquals(false, afterSearch.filterSheet?.categoryGroups?.single()?.isExpanded)
+        assertEquals(
+            true,
+            expanded.filterSheet
+                ?.categoryGroups
+                ?.single()
+                ?.isExpanded,
+        )
+        assertEquals(
+            true,
+            toggledWithBlankSearch.filterSheet
+                ?.categoryGroups
+                ?.single()
+                ?.isExpanded,
+        )
+        assertEquals(
+            true,
+            reopened.filterSheet
+                ?.categoryGroups
+                ?.single()
+                ?.isExpanded,
+        )
+        assertEquals(
+            false,
+            collapsed.filterSheet
+                ?.categoryGroups
+                ?.single()
+                ?.isExpanded,
+        )
+        assertEquals(
+            listOf("美妝"),
+            searching.filterSheet
+                ?.categoryGroups
+                ?.single()
+                ?.visibleCategories,
+        )
+        assertEquals(
+            false,
+            afterSearch.filterSheet
+                ?.categoryGroups
+                ?.single()
+                ?.isExpanded,
+        )
         assertEquals(false, searching.filterSheet?.hasUnappliedChanges)
     }
 
@@ -733,7 +775,13 @@ class OrderListFilterTest {
         val cleared = reduceAll(searching, OrderListIntent.SheetSearchChanged("")).state
 
         // Then
-        assertEquals(listOf("零食"), searching.filterSheet?.categoryGroups?.single()?.visibleCategories)
+        assertEquals(
+            listOf("零食"),
+            searching.filterSheet
+                ?.categoryGroups
+                ?.single()
+                ?.visibleCategories,
+        )
         assertEquals(setOf("美妝", "書籍"), searching.filterSheet?.categories)
         assertEquals(setOf("美妝", "書籍"), cleared.filterSheet?.categories)
     }
@@ -830,7 +878,12 @@ class OrderListFilterTest {
         // Given
         val state = reduceAll(loadedListState(orders), OrderListIntent.CategoryOrdersRequested("零食")).state
         val data = makeOrderListData(
-            orders.take(2), emptyList(), OrderListCatalog(), makeListMoment(), state.inputs.data, listCollator,
+            orders.take(2),
+            emptyList(),
+            OrderListCatalog(),
+            makeListMoment(),
+            state.inputs.data,
+            listCollator,
         )
 
         // When
@@ -946,8 +999,20 @@ class OrderListFilterTest {
         val dismissed = reduceAll(all, OrderListIntent.PickerDismissed).state
 
         // Then
-        assertEquals(listOf("美妝"), searched.categoryPicker?.categoryGroups?.single()?.visibleCategories)
-        assertEquals(1, searched.categoryPicker?.categoryGroups?.single()?.selectedCount)
+        assertEquals(
+            listOf("美妝"),
+            searched.categoryPicker
+                ?.categoryGroups
+                ?.single()
+                ?.visibleCategories,
+        )
+        assertEquals(
+            1,
+            searched.categoryPicker
+                ?.categoryGroups
+                ?.single()
+                ?.selectedCount,
+        )
         assertEquals(false, searched.categoryPicker?.hasUnappliedChanges)
         assertEquals(emptySet(), all.categoryPicker?.categories)
         assertEquals(state, dismissed)
@@ -978,11 +1043,41 @@ class OrderListFilterTest {
         val expanded = reduceAll(afterSearch, OrderListIntent.PickerCategoryGroupToggled(kind)).state
 
         // Then
-        assertEquals(false, collapsed.categoryPicker?.categoryGroups?.single()?.isExpanded)
-        assertEquals(listOf("美妝"), searching.categoryPicker?.categoryGroups?.single()?.visibleCategories)
-        assertEquals(false, afterSearch.categoryPicker?.categoryGroups?.single()?.isExpanded)
-        assertEquals(true, expanded.categoryPicker?.categoryGroups?.single()?.isExpanded)
-        assertEquals(true, toggledWithBlankSearch.categoryPicker?.categoryGroups?.single()?.isExpanded)
+        assertEquals(
+            false,
+            collapsed.categoryPicker
+                ?.categoryGroups
+                ?.single()
+                ?.isExpanded,
+        )
+        assertEquals(
+            listOf("美妝"),
+            searching.categoryPicker
+                ?.categoryGroups
+                ?.single()
+                ?.visibleCategories,
+        )
+        assertEquals(
+            false,
+            afterSearch.categoryPicker
+                ?.categoryGroups
+                ?.single()
+                ?.isExpanded,
+        )
+        assertEquals(
+            true,
+            expanded.categoryPicker
+                ?.categoryGroups
+                ?.single()
+                ?.isExpanded,
+        )
+        assertEquals(
+            true,
+            toggledWithBlankSearch.categoryPicker
+                ?.categoryGroups
+                ?.single()
+                ?.isExpanded,
+        )
     }
 
     // spectra-scenario: condition-readability / Existing invalid and boundary inputs remain unchanged
@@ -1062,6 +1157,12 @@ class OrderListFilterTest {
         assertEquals("", previous.categoryPicker?.searchText)
         assertEquals("", result.categoryPicker?.searchText)
         assertEquals(emptySet(), result.categoryPicker?.categories)
-        assertEquals(true, result.categoryPicker?.categoryGroups?.single()?.isExpanded)
+        assertEquals(
+            true,
+            result.categoryPicker
+                ?.categoryGroups
+                ?.single()
+                ?.isExpanded,
+        )
     }
 }

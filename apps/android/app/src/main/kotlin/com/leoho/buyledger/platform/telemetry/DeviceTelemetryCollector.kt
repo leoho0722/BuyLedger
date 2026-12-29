@@ -5,13 +5,13 @@ import com.leoho.buyledger.platform.backend.FirebaseSettings
 import com.leoho.buyledger.shared.capabilities.TelemetryCollector
 import com.leoho.buyledger.shared.capabilities.TelemetryConsent
 import com.leoho.buyledger.shared.coremodel.callPlatform
-import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Deferred
 import kotlinx.coroutines.async
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeoutOrNull
+import kotlin.time.Duration.Companion.seconds
 
 /** 等待 SDK 整理舊紀錄的上限；它啟動失敗時不會回報 */
 private val unsentReportsTimeout = 10.seconds
@@ -109,12 +109,13 @@ internal class DeviceTelemetryCollector(
      * @param consent 使用者目前的選擇
      * @throws Throwable SDK 失敗時；停止收集時其中一項失敗，其他的仍會停止
      */
-    override suspend fun applyConsent(consent: TelemetryConsent) = scope.async {
-        when (consent) {
-            TelemetryConsent.GRANTED -> allow()
-            TelemetryConsent.UNDECIDED, TelemetryConsent.DENIED -> stop()
-        }
-    }.await()
+    override suspend fun applyConsent(consent: TelemetryConsent) = scope
+        .async {
+            when (consent) {
+                TelemetryConsent.GRANTED -> allow()
+                TelemetryConsent.UNDECIDED, TelemetryConsent.DENIED -> stop()
+            }
+        }.await()
 
     /** 開始收集；當機紀錄可能要等舊的刪除之後才開始，這裡不等待，之後改成不同意才能立刻套用 */
     private fun allow() {

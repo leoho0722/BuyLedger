@@ -44,8 +44,11 @@ class LedgerBackupAgent : BackupAgent() {
      * @param data 不使用
      * @param newState 不使用
      */
-    override fun onBackup(oldState: ParcelFileDescriptor?, data: BackupDataOutput?, newState: ParcelFileDescriptor?) =
-        Unit
+    override fun onBackup(
+        oldState: ParcelFileDescriptor?,
+        data: BackupDataOutput?,
+        newState: ParcelFileDescriptor?,
+    ) = Unit
 
     /**
      * 鍵值備份的還原使用；App 只備份檔案，系統不會呼叫
@@ -54,5 +57,9 @@ class LedgerBackupAgent : BackupAgent() {
      * @param appVersionCode 不使用
      * @param newState 不使用
      */
-    override fun onRestore(data: BackupDataInput?, appVersionCode: Int, newState: ParcelFileDescriptor?) = Unit
+    override fun onRestore(
+        data: BackupDataInput?,
+        appVersionCode: Int,
+        newState: ParcelFileDescriptor?,
+    ) = Unit
 }

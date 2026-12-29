@@ -17,7 +17,11 @@ public class CurrencyMetadataRepository(private val handle: DatabaseHandle) {
      * @return 最後更新的時間；沒有快取時為 `null`
      */
     public suspend fun lastUpdatedAt(): PersistenceResult<Instant?> = handle.read { database ->
-        database.lookupQueries.selectCurrencyLastUpdated().executeAsOne().max?.let(Instant::fromEpochMilliseconds)
+        database.lookupQueries
+            .selectCurrencyLastUpdated()
+            .executeAsOne()
+            .max
+            ?.let(Instant::fromEpochMilliseconds)
     }
 
     /**
@@ -45,6 +49,9 @@ public class CurrencyMetadataRepository(private val handle: DatabaseHandle) {
      * @return 全部幣別，依代碼排序；沒有快取時是空清單
      */
     public suspend fun fetchAll(): PersistenceResult<List<CurrencyCode>> = handle.read { database ->
-        database.lookupQueries.selectCurrencyCodes().executeAsList().map(::CurrencyCode)
+        database.lookupQueries
+            .selectCurrencyCodes()
+            .executeAsList()
+            .map(::CurrencyCode)
     }
 }

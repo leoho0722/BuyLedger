@@ -78,7 +78,11 @@ object ChartDefaults {
      * @param bottom 長條的下緣
      * @return 由 [top] 到 [bottom] 的漸層
      */
-    internal fun barBrush(color: Color, top: Float, bottom: Float): Brush = Brush.verticalGradient(
+    internal fun barBrush(
+        color: Color,
+        top: Float,
+        bottom: Float,
+    ): Brush = Brush.verticalGradient(
         colors = listOf(lerp(color, Color.White, BAR_HIGHLIGHT_RATIO), color),
         startY = top,
         endY = bottom,

@@ -19,7 +19,11 @@ import java.time.ZoneId
  * @param onBack 回到更多
  */
 @Composable
-fun FxRoute(makeStore: () -> Store<FxState, FxIntent, FxOutput>, timeZone: ZoneId, onBack: () -> Unit) {
+fun FxRoute(
+    makeStore: () -> Store<FxState, FxIntent, FxOutput>,
+    timeZone: ZoneId,
+    onBack: () -> Unit,
+) {
     val model = storeViewModel(makeStore, handleOutput = {})
     val state by model.collectScreenState()
     OnScreenAppeared { model.store.send(FxIntent.ScreenAppeared) }

@@ -84,10 +84,10 @@ internal data class QuoteDraft(
             orderSourceOptions = orderSources.map { it.name },
             paymentMethod = paymentMethod,
             paymentMethodOptions =
-                OrderFeeEntryResolver.acceptedPaymentMethodNames(orderSource, orderSources, nameCollator),
+            OrderFeeEntryResolver.acceptedPaymentMethodNames(orderSource, orderSources, nameCollator),
             fees = feeEntries.map { QuoteFee(it.name, it.calculation, CanonicalDecimal.format(it.inputValue)) },
             feeItemOptions =
-                OrderFeeEntryResolver.addableFeeItems(feeItems.orEmpty(), feeEntries, nameCollator).map { it.name },
+            OrderFeeEntryResolver.addableFeeItems(feeItems.orEmpty(), feeEntries, nameCollator).map { it.name },
             estimate = estimate,
             presentedPicker = presentedPicker,
         )

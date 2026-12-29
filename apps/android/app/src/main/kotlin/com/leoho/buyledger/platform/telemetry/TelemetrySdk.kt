@@ -70,10 +70,8 @@ internal interface TelemetrySdk {
  * @property context application context
  * @property settings Firebase 專案的設定，每一項都要有內容
  */
-internal class FirebaseTelemetrySdk(
-    private val context: Context,
-    private val settings: FirebaseSettings,
-) : TelemetrySdk {
+internal class FirebaseTelemetrySdk(private val context: Context, private val settings: FirebaseSettings) :
+    TelemetrySdk {
 
     /** 當機紀錄 */
     private val crashlytics: FirebaseCrashlytics

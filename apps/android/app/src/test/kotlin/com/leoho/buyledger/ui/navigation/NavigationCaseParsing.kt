@@ -182,10 +182,12 @@ internal fun parseOrderDetailOutput(name: String, value: String?): OrderDetailOu
  */
 internal fun parseOrderMergeOutput(name: String, value: String?): OrderMergeOutput = when (name) {
     "closeRequested" -> OrderMergeOutput.CloseRequested
+
     "completed" -> {
         val opening = parseOpening(value.orEmpty().split(":").drop(1))
         OrderMergeOutput.Completed(opening.toSeed() as OrderEditSeed.Merge)
     }
+
     else -> error("沒有這個輸出：$name")
 }
 

@@ -72,6 +72,7 @@ fun LedgerFailureScreen(
                     isScreenLockMissing = isScreenLockMissing,
                     onSelect = { onIntent(selection) },
                 )
+
                 LedgerResolution.RETRY -> LKButton(
                     label = stringResource(R.string.common_action_button_retry),
                     onClick = { execute(selection) },
@@ -107,10 +108,13 @@ private fun FailureHeader(reason: LedgerFailure.Reason) {
     val (titleId, messageId) = when (reason) {
         LedgerFailure.Reason.UNREADABLE ->
             R.string.common_general_label_unable_open_data to R.string.ledger_failure_unreadable
+
         LedgerFailure.Reason.DAMAGED ->
             R.string.common_general_label_unable_open_data to R.string.ledger_failure_damaged
+
         LedgerFailure.Reason.NEWER_SCHEMA ->
             R.string.launch_block_label_newer_version_required to R.string.launch_block_message_newer_state
+
         LedgerFailure.Reason.NOT_CREATED ->
             R.string.ledger_failure_not_created_title to R.string.ledger_failure_not_created
     }

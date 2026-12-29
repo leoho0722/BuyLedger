@@ -150,14 +150,12 @@ class OrderEditStoreSaveTest {
 
     /** 驗證有無卡補款時實收加上補款 */
     @Test
-    fun save_折抵搭配補款_可儲存且實收含補款() =
-        cardlessSaveTest(supplement = "200", deduction = "1000", revenue = "200")
+    fun save_折抵搭配補款_可儲存且實收含補款() = cardlessSaveTest(supplement = "200", deduction = "1000", revenue = "200")
 
     // spectra-scenario: order-editor-options / Removing the selected payment method elsewhere keeps the payment fields
     /** 驗證編輯途中主檔刪除付款方式後只改備註存檔，折抵、補款與對帳狀態不變 */
     @Test
-    fun save_編輯中付款方式被刪除_保留付款欄位() =
-        changedPaymentMethodsTest(formCatalog.paymentMethods.filterNot { it.name == "無卡分期" })
+    fun save_編輯中付款方式被刪除_保留付款欄位() = changedPaymentMethodsTest(formCatalog.paymentMethods.filterNot { it.name == "無卡分期" })
 
     /** 驗證編輯途中主檔把付款方式改名後只改備註存檔，折抵、補款與對帳狀態不變 */
     @Test
@@ -597,7 +595,11 @@ class OrderEditStoreSaveTest {
      * @param revenue 預期的實收
      * @return 測試結果
      */
-    private fun cardlessSaveTest(supplement: String, deduction: String, revenue: String) = orderEditTest(
+    private fun cardlessSaveTest(
+        supplement: String,
+        deduction: String,
+        revenue: String,
+    ) = orderEditTest(
         seed = OrderEditSeed.Existing("BL-001"),
         configure = { register(formOrder(paymentMethod = "無卡分期", cardlessSupplementAmount = supplement)) },
     ) {

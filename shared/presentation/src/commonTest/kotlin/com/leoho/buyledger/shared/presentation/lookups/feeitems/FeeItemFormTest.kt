@@ -8,12 +8,12 @@ import com.leoho.buyledger.shared.coremodel.FeeRounding
 import com.leoho.buyledger.shared.coremodel.LookupCatalog
 import com.leoho.buyledger.shared.domain.FeeItemCollisionPolicy
 import com.leoho.buyledger.shared.presentation.lookups.FakeLookupEdits
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
-import kotlinx.coroutines.ExperimentalCoroutinesApi
 
 /** 測試費用項目表單：開啟時的內容、欄位修改、送出前的預檢、合併、費率捨入與捨棄確認 */
 class FeeItemFormTest {

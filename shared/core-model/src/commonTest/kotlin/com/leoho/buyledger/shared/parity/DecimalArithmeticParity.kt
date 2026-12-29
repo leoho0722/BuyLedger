@@ -68,22 +68,28 @@ internal object DecimalArithmeticParity :
     enum class Operation {
 
         /** 加法，左運算元加上右運算元 */
-        @SerialName("add") ADD,
+        @SerialName("add")
+        ADD,
 
         /** 除法，左運算元除以右運算元，依 [LedgerDecimal.ratio] 捨入到小數 10 位 */
-        @SerialName("divideToTenPlaces") DIVIDE_TO_TEN_PLACES,
+        @SerialName("divideToTenPlaces")
+        DIVIDE_TO_TEN_PLACES,
 
         /** 乘法，左運算元乘以右運算元 */
-        @SerialName("multiply") MULTIPLY,
+        @SerialName("multiply")
+        MULTIPLY,
 
         /** 依 `rounding` 處理左運算元的尾數，用 [LedgerDecimal.rounded] */
-        @SerialName("roundAmount") ROUND_AMOUNT,
+        @SerialName("roundAmount")
+        ROUND_AMOUNT,
 
         /** 百分比經 [LedgerDecimal.rateFromPercent] 換成費率再換回，結果是捨入到小數 2 位的百分比 */
-        @SerialName("roundPercentage") ROUND_PERCENTAGE,
+        @SerialName("roundPercentage")
+        ROUND_PERCENTAGE,
 
         /** 減法，左運算元減去右運算元 */
-        @SerialName("subtract") SUBTRACT,
+        @SerialName("subtract")
+        SUBTRACT,
     }
 
     /**

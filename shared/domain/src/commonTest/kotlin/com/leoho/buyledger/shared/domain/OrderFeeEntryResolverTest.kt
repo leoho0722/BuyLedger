@@ -118,7 +118,11 @@ class OrderFeeEntryResolverTest {
      * @param origin 費用來源
      * @return 固定金額、不處理尾數的費用
      */
-    private fun makeEntry(name: String, value: BigDecimal, origin: FeeEntryOrigin) = OrderFeeEntry(
+    private fun makeEntry(
+        name: String,
+        value: BigDecimal,
+        origin: FeeEntryOrigin,
+    ) = OrderFeeEntry(
         name = name,
         calculation = FeeCalculation.FIXED_AMOUNT,
         rateBase = FeeRateBase.CHARGED_AMOUNT,

@@ -1,15 +1,15 @@
 package com.leoho.buyledger.shared.bridge
 
 import com.leoho.buyledger.shared.coremodel.IdGenerator
-import kotlin.time.Clock
-import kotlin.time.Instant
-import kotlin.uuid.Uuid
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import org.koin.core.module.Module
 import org.koin.core.qualifier.named
 import org.koin.dsl.module
+import kotlin.time.Clock
+import kotlin.time.Instant
+import kotlin.uuid.Uuid
 
 /** 和環境同壽命的背景工作執行的範圍，例如帳本查詢的讀取；[closeSharedObjects] 以它停止這些工作 */
 internal val environmentScope = named("environmentScope")

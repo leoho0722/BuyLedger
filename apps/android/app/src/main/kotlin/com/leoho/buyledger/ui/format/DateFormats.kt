@@ -125,7 +125,12 @@ fun zoneIdOrNull(id: String?): ZoneId? = try {
  * @param locale 畫面使用的語言
  * @return 依語言格式化的文字；沒有時間或時區時為「—」
  */
-fun formatDate(epochMillis: Long?, style: DateStyle, timeZone: ZoneId?, locale: Locale): String {
+fun formatDate(
+    epochMillis: Long?,
+    style: DateStyle,
+    timeZone: ZoneId?,
+    locale: Locale,
+): String {
     if (epochMillis == null || timeZone == null) return UNAVAILABLE_TEXT
     return style.formatter(DisplayLanguage.of(locale)).format(Instant.ofEpochMilli(epochMillis).atZone(timeZone))
 }
@@ -139,15 +144,23 @@ fun formatDate(epochMillis: Long?, style: DateStyle, timeZone: ZoneId?, locale: 
  * @param locale 畫面使用的語言
  * @return 區段標題；沒有時區時的文字是「—」
  */
-fun daySectionTitle(epochMillis: Long, nowEpochMillis: Long, timeZone: ZoneId?, locale: Locale): DaySectionTitle {
+fun daySectionTitle(
+    epochMillis: Long,
+    nowEpochMillis: Long,
+    timeZone: ZoneId?,
+    locale: Locale,
+): DaySectionTitle {
     if (timeZone == null) return DaySectionTitle.Day(UNAVAILABLE_TEXT)
     val day = Instant.ofEpochMilli(epochMillis).atZone(timeZone).toLocalDate()
     val today = Instant.ofEpochMilli(nowEpochMillis).atZone(timeZone).toLocalDate()
     return when {
         day == today -> DaySectionTitle.Today
+
         day == today.minusDays(1) -> DaySectionTitle.Yesterday
+
         day.year == today.year ->
             DaySectionTitle.Day(formatDate(epochMillis, DateStyle.DAY_TITLE, timeZone, locale))
+
         else -> DaySectionTitle.Day(formatDate(epochMillis, DateStyle.DAY_TITLE_WITH_YEAR, timeZone, locale))
     }
 }
@@ -187,11 +200,10 @@ private fun englishFormatter(pattern: String): DateTimeFormatter =
  * @param datePattern 日期的樣式文字，包含和時間之間的空格
  * @return 例如「12月24日 下午3:05」的格式
  */
-private fun chineseDateTime(datePattern: String): DateTimeFormatter =
-    DateTimeFormatterBuilder()
-        .appendPattern(datePattern)
-        .append(chineseTime())
-        .toFormatter(DisplayLanguage.TRADITIONAL_CHINESE.nameLocale)
+private fun chineseDateTime(datePattern: String): DateTimeFormatter = DateTimeFormatterBuilder()
+    .appendPattern(datePattern)
+    .append(chineseTime())
+    .toFormatter(DisplayLanguage.TRADITIONAL_CHINESE.nameLocale)
 
 /**
  * 建立正體中文的時間

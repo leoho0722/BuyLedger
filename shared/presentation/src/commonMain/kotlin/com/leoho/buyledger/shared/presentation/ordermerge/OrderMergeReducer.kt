@@ -54,16 +54,20 @@ internal class OrderMergeReducer(
         intent: OrderMergeIntent,
     ): Next<OrderMergeState, OrderMergeIntent, OrderMergeOutput> = when (intent) {
         Started -> Next(state, effects = listOf(observeOrders()))
+
         is OrdersReceived -> receiveOrders(state, intent.orders)
+
         is CandidatesBuilt -> Next(
             state.copy(
                 board = intent.board,
                 content = OrderMergeContent.Loaded(intent.board.sections(state.searchText)),
             ),
         )
+
         OrdersLoadFailed -> Next(
             if (state.content is OrderMergeContent.Loaded) state else state.copy(content = OrderMergeContent.Failed),
         )
+
         OrderMergeIntent.RetryRequested -> Next(
             // 按下重試之前可能已經讀到新的內容，這時保留它
             if (state.content is OrderMergeContent.Loaded) {
@@ -75,15 +79,25 @@ internal class OrderMergeReducer(
                 reloadLedger<OrderMergeIntent>(OrderMergeEffectKey.RELOAD_ORDERS, listOf(orders), OrdersLoadFailed),
             ),
         )
+
         is OrderMergeIntent.SearchTextChanged -> Next(search(state, intent.text))
+
         is OrderMergeIntent.CandidateTapped -> tapCandidate(state, intent.orderId)
+
         is OrderMergeIntent.PhotoToggled -> togglePhoto(state, intent.index)
+
         OrderMergeIntent.PhotoSelectionConfirmed -> confirmPhotos(state)
+
         OrderMergeIntent.BackToCandidatesTapped -> returnToCandidates(state)
+
         OrderMergeIntent.CancelTapped -> close(state)
+
         OrderMergeIntent.NoticeDismissed -> Next(state.copy(notice = null))
+
         is SourcesLoaded -> receiveSources(state, intent.sources)
+
         SourcesLoadFailed -> Next(state.copy(loadingCandidateId = null, notice = OrderMergeNotice.LOAD_FAILED))
+
         SourcesChanged -> Next(state.copy(loadingCandidateId = null, notice = OrderMergeNotice.SOURCES_CHANGED))
     }
 

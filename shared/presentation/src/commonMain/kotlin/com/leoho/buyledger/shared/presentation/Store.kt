@@ -72,7 +72,8 @@ public class Store<S : Any, I : Any, O : Any>(
 
     /** 是否還有沒結束的工作，包含取消後還沒返回的，供測試確認 */
     internal val hasUnfinishedEffects: Boolean
-        get() = scope.coroutineContext.job.children.any()
+        get() = scope.coroutineContext.job.children
+            .any()
 
     /**
      * 處理一個意圖；正在處理時排入佇列，最外層的呼叫返回前處理完。關閉後沒有作用
@@ -219,6 +220,7 @@ public class Store<S : Any, I : Any, O : Any>(
         runningCommits.remove(effect.key)
         when {
             !isClosed -> send(result.intent)
+
             result is CommitResult.Failed -> {
                 report(StoreFaultKind.LATE_COMMIT_FAILED, "${effect.key.logName}，${result.code}")
                 if (effect.lateFailure == LateFailureNotice.TELL_USER) runtime.addLateFailure()

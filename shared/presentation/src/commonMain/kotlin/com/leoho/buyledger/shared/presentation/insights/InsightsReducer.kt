@@ -81,12 +81,15 @@ internal class InsightsReducer(
         intent: InsightsIntent,
     ): Next<InsightsState, InsightsIntent, InsightsOutput> = when (intent) {
         Started -> Next(state, effects = observeEverything())
+
         is LedgerReceived -> recalculate(
             state.copy(
                 inputs = state.inputs.copy(ledger = intent.ledger, isReloadNeeded = intent.isCampaignReadFailed),
             ),
         )
+
         EnvironmentChanged -> recalculate(state)
+
         is AnalyticsCalculated -> Next(
             state.copy(
                 content = intent.analytics,
@@ -96,17 +99,25 @@ internal class InsightsReducer(
                 ),
             ),
         )
+
         InsightsLoadFailed -> Next(afterFailure(state.copy(inputs = state.inputs.copy(isReloadNeeded = true))))
+
         InsightsCalculationFailed ->
             Next(afterFailure(state.copy(inputs = state.inputs.copy(tab = state.inputs.tab.finishingCatchUp()))))
+
         InsightsIntent.ScreenAppeared -> refresh(state, isCatchUpRunning = state.inputs.tab.isCatchingUp)
+
         InsightsIntent.RetryRequested -> refresh(state, isCatchUpRunning = false)
+
         is InsightsIntent.TabVisibilityChanged -> changeVisibility(state, intent.isVisible)
+
         is InsightsIntent.RangeSelected -> selectRange(state, intent.range)
+
         is InsightsIntent.CampaignTapped -> navigate(
             state,
             state.inputs.ledger?.destinationOfCampaign(intent.name) ?: Destination.AllCampaigns,
         )
+
         is InsightsIntent.CategoryTapped -> navigate(state, Destination.OrdersOfCategory(intent.name))
     }
 
@@ -252,22 +263,20 @@ internal class InsightsReducer(
      * @param state 提供期間與上一次曆法的狀態
      * @return 計算的副作用；沒有有效的曆法時回報失敗
      */
-    private fun calculate(
-        ledger: StatisticsLedger,
-        state: InsightsState,
-    ): Effect<InsightsIntent> = Effect.Run<InsightsIntent>(
-        key = InsightsEffectKey.CALCULATE,
-        cancelInFlight = true,
-        failureIntent = InsightsCalculationFailed,
-    ) {
-        val moment = readLedgerMoment(clock, calendarSource, state.inputs.calendarSettings)
-        if (moment == null) {
-            emit(InsightsCalculationFailed)
-        } else {
-            val analytics = compute {
-                calculateAnalytics(ledger.orders, ledger.campaigns, state.selectedRange, moment, nameCollator)
+    private fun calculate(ledger: StatisticsLedger, state: InsightsState): Effect<InsightsIntent> =
+        Effect.Run<InsightsIntent>(
+            key = InsightsEffectKey.CALCULATE,
+            cancelInFlight = true,
+            failureIntent = InsightsCalculationFailed,
+        ) {
+            val moment = readLedgerMoment(clock, calendarSource, state.inputs.calendarSettings)
+            if (moment == null) {
+                emit(InsightsCalculationFailed)
+            } else {
+                val analytics = compute {
+                    calculateAnalytics(ledger.orders, ledger.campaigns, state.selectedRange, moment, nameCollator)
+                }
+                emit(AnalyticsCalculated(analytics, moment.calendarSettings))
             }
-            emit(AnalyticsCalculated(analytics, moment.calendarSettings))
         }
-    }
 }

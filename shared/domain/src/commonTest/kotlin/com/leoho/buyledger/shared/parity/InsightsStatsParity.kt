@@ -7,10 +7,10 @@ import com.leoho.buyledger.shared.domain.CampaignProfitRank
 import com.leoho.buyledger.shared.domain.InsightsDateRange
 import com.leoho.buyledger.shared.domain.InsightsHeatmap
 import com.leoho.buyledger.shared.domain.InsightsStats
-import kotlin.time.Instant
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.UseSerializers
+import kotlin.time.Instant
 
 // spectra-scenario: financial-formula-parity / Two campaigns with equal profit
 // spectra-scenario: financial-formula-parity / The production ordering on iOS
@@ -75,13 +75,16 @@ internal object InsightsStatsParity :
     enum class Range(val dateRange: InsightsDateRange) {
 
         /** 過去 30 天，逐日 */
-        @SerialName("thirtyDays") THIRTY_DAYS(InsightsDateRange.THIRTY_DAYS),
+        @SerialName("thirtyDays")
+        THIRTY_DAYS(InsightsDateRange.THIRTY_DAYS),
 
         /** 過去 6 個月，逐月 */
-        @SerialName("sixMonths") SIX_MONTHS(InsightsDateRange.SIX_MONTHS),
+        @SerialName("sixMonths")
+        SIX_MONTHS(InsightsDateRange.SIX_MONTHS),
 
         /** 過去 12 個月，逐月 */
-        @SerialName("twelveMonths") TWELVE_MONTHS(InsightsDateRange.TWELVE_MONTHS),
+        @SerialName("twelveMonths")
+        TWELVE_MONTHS(InsightsDateRange.TWELVE_MONTHS),
     }
 
     /**
@@ -134,7 +137,11 @@ internal object InsightsStatsParity :
      * @property ratio 相對第一名的比例，0 到 1，只用於進度條長度
      */
     @Serializable
-    class Category(private val name: String, private val profit: BigDecimal, private val ratio: Double)
+    class Category(
+        private val name: String,
+        private val profit: BigDecimal,
+        private val ratio: Double,
+    )
 
     /**
      * 熱力圖在對照檔的形式，欄位意義見 [InsightsHeatmap]
@@ -166,7 +173,11 @@ internal object InsightsStatsParity :
      * @property weekday 星期幾，0 是週一，6 是週日
      */
     @Serializable
-    class HeatmapCell(private val count: Int, val week: Int, val weekday: Int)
+    class HeatmapCell(
+        private val count: Int,
+        val week: Int,
+        val weekday: Int,
+    )
 
     /**
      * 走勢圖的一段在對照檔的形式，欄位意義見 `InsightsTrendBucket`

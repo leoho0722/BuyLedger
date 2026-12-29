@@ -57,8 +57,7 @@ class OrderListDataTest {
             datePeriod = period,
             selectedCategories = categories,
             selectedPaymentMethod = paymentMethod,
-        )
-        .refiltered()
+        ).refiltered()
         .listedIds()
 
     /** 驗證沒有任何條件且搜尋只有空白時，保留帳本的順序，已取消與已合併的訂單也列出 */
@@ -345,7 +344,12 @@ class OrderListDataTest {
         val before = loadedListState(orders, moment = makeListMoment(utcNow, utcSettings))
         val later = makeListMoment(Instant.fromEpochSeconds(1_777_593_600), utcSettings)
         val data = makeOrderListData(
-            orders, emptyList(), OrderListCatalog(), later, before.inputs.data, listCollator,
+            orders,
+            emptyList(),
+            OrderListCatalog(),
+            later,
+            before.inputs.data,
+            listCollator,
         )
 
         // When
@@ -435,7 +439,12 @@ class OrderListDataTest {
         val first = loadedListState(listOf(makeListOrder("A")))
         val orders = listOf(makeListOrder("A"))
         val data = makeOrderListData(
-            orders, emptyList(), OrderListCatalog(), makeListMoment(), first.inputs.data, listCollator,
+            orders,
+            emptyList(),
+            OrderListCatalog(),
+            makeListMoment(),
+            first.inputs.data,
+            listCollator,
         )
 
         // When

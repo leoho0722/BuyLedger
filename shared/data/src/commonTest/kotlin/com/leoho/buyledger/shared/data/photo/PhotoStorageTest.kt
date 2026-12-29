@@ -22,6 +22,15 @@ import com.leoho.buyledger.shared.data.records.OrderRecords
 import com.leoho.buyledger.shared.data.sha256
 import com.leoho.buyledger.shared.data.valueOrFail
 import com.leoho.buyledger.shared.data.writeFile
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.async
+import kotlinx.coroutines.test.StandardTestDispatcher
+import kotlinx.coroutines.test.runCurrent
+import kotlinx.coroutines.test.runTest
+import kotlinx.io.files.Path
+import kotlinx.io.files.SystemFileSystem
 import kotlin.test.AfterTest
 import kotlin.test.Test
 import kotlin.test.assertContentEquals
@@ -33,15 +42,6 @@ import kotlin.test.assertTrue
 import kotlin.time.Clock
 import kotlin.time.Duration.Companion.days
 import kotlin.time.Duration.Companion.hours
-import kotlinx.coroutines.CompletableDeferred
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.ExperimentalCoroutinesApi
-import kotlinx.coroutines.async
-import kotlinx.coroutines.test.StandardTestDispatcher
-import kotlinx.coroutines.test.runCurrent
-import kotlinx.coroutines.test.runTest
-import kotlinx.io.files.Path
-import kotlinx.io.files.SystemFileSystem
 
 /** 以真實檔案執行 */
 class PhotoStorageTest {
@@ -301,7 +301,8 @@ class PhotoStorageTest {
 
             override fun readSchemaVersion(location: LedgerStorageLocation) = base.readSchemaVersion(location)
 
-            override fun open(location: LedgerStorageLocation) = FailingQueryDriver(base.open(location)).also { driver = it }
+            override fun open(location: LedgerStorageLocation) =
+                FailingQueryDriver(base.open(location)).also { driver = it }
 
             override fun indicatesDamage(error: Throwable) = base.indicatesDamage(error)
         }
@@ -399,9 +400,10 @@ class PhotoStorageTest {
         // Given：雜湊是暫存目錄的名稱，直接當成路徑會刪到整個目錄
         handle.create(ledger.location)
         val directoryName = Path(ledger.location.photoStagingDirectory).name
-        handle.write { database ->
-            OrderRecords(database).insert(makeOrder("A1").copy(photos = listOf(PhotoRef(directoryName, 0))))
-        }.valueOrFail()
+        handle
+            .write { database ->
+                OrderRecords(database).insert(makeOrder("A1").copy(photos = listOf(PhotoRef(directoryName, 0))))
+            }.valueOrFail()
 
         // When
         val readFailure = readPhotos("A1").failureOrFail()
@@ -745,7 +747,8 @@ class PhotoStorageTest {
      * @param directory 要列出的目錄
      * @return 檔案名稱，依名稱排序
      */
-    private fun fileNames(directory: String): List<String> = SystemFileSystem.list(Path(directory))
+    private fun fileNames(directory: String): List<String> = SystemFileSystem
+        .list(Path(directory))
         .filter { SystemFileSystem.metadataOrNull(it)?.isRegularFile == true }
         .map { it.name }
         .sorted()

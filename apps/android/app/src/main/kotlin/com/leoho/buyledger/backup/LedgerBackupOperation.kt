@@ -131,9 +131,9 @@ class LedgerBackupOperation(private val paths: LedgerPaths) {
      * @return 資料庫連線，由呼叫端關閉
      * @throws SQLiteException 無法開啟時
      */
-    private fun openDatabase(flags: Int): SQLiteDatabase =
+    private fun openDatabase(flags: Int): SQLiteDatabase = SQLiteDatabase.openDatabase(databaseFile.path, null, flags) {
         // 不指定毀損的處理方式時，系統會刪除毀損的檔案
-        SQLiteDatabase.openDatabase(databaseFile.path, null, flags) {}
+    }
 
     /** 寫入 log 使用的常數 */
     private companion object {

@@ -32,15 +32,16 @@ internal object LifecycleApiUsers {
      * @param sources 相對於 `shared/` 的路徑與檔案內容
      * @return 每個違規一則說明；沒有違規時是空清單
      */
-    fun violations(sources: Map<String, String>): List<String> =
-        sources.toSortedMap().mapNotNull { (path, content) ->
-            val module = if ("/" in path) ":${path.substringBefore("/")}" else ":"
-            val isViolation = when {
-                testSource.matches(path) || module in allowedModules -> false
-                // 建置設定 opt in 之後整個模組都不必標示，所以只有原始碼可以提到這個標註
-                module == OWNER && path.endsWith(".kt") -> hiddenUse.containsMatchIn(content)
-                else -> ANNOTATION in content
-            }
-            if (isViolation) "$module 不可使用 @$ANNOTATION ($path)，只有 ${allowedModules.joinToString("、")} 可以" else null
+    fun violations(sources: Map<String, String>): List<String> = sources.toSortedMap().mapNotNull { (path, content) ->
+        val module = if ("/" in path) ":${path.substringBefore("/")}" else ":"
+        val isViolation = when {
+            testSource.matches(path) || module in allowedModules -> false
+
+            // 建置設定 opt in 之後整個模組都不必標示，所以只有原始碼可以提到這個標註
+            module == OWNER && path.endsWith(".kt") -> hiddenUse.containsMatchIn(content)
+
+            else -> ANNOTATION in content
         }
+        if (isViolation) "$module 不可使用 @$ANNOTATION ($path)，只有 ${allowedModules.joinToString("、")} 可以" else null
+    }
 }

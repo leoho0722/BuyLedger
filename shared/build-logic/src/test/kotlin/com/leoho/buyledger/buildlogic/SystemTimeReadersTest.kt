@@ -69,6 +69,5 @@ class SystemTimeReadersTest {
      * @param location 檔案與行號
      * @return 預期的說明
      */
-    private fun message(location: String): String =
-        "$location 不可讀取系統的時鐘或時區，改以參數接收 Instant 與 LedgerCalendar"
+    private fun message(location: String): String = "$location 不可讀取系統的時鐘或時區，改以參數接收 Instant 與 LedgerCalendar"
 }

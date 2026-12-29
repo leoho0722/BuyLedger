@@ -5,11 +5,11 @@ import com.leoho.buyledger.R
 import com.leoho.buyledger.testing.ScreenDriver
 import com.leoho.buyledger.testing.TestInstallation
 import com.leoho.buyledger.testing.withFakePlatform
+import org.junit.Rule
 import kotlin.test.AfterTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
-import org.junit.Rule
 
 /** 以測試畫面檢查畫面收到的兩種通知：使用者要求關閉，以及畫面出現 */
 class ScreenEventTest {

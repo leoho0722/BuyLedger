@@ -26,7 +26,11 @@ import io.github.leoho0722.leokit.tokens.LKSpacing
  * @property isEnabled 是否可以點擊
  * @property onClick 使用者點了按鈕
  */
-class BLSheetAction(val label: String, val isEnabled: Boolean, val onClick: () -> Unit)
+class BLSheetAction(
+    val label: String,
+    val isEnabled: Boolean,
+    val onClick: () -> Unit,
+)
 
 /**
  * 由狀態決定是否顯示的 sheet

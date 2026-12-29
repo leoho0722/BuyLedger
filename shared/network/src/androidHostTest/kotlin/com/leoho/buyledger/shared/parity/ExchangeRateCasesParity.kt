@@ -90,5 +90,9 @@ internal object ExchangeRateCasesParity :
      * @property requestCount 送出請求的次數
      */
     @Serializable
-    class Expected(val table: Table?, val failure: ParityNetworkFailure?, val requestCount: Int)
+    class Expected(
+        val table: Table?,
+        val failure: ParityNetworkFailure?,
+        val requestCount: Int,
+    )
 }

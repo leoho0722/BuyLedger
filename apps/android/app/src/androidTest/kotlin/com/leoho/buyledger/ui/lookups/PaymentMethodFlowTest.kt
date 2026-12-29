@@ -31,11 +31,11 @@ import com.leoho.buyledger.ui.components.BLTestTags
 import com.leoho.buyledger.ui.format.AmountSign
 import com.leoho.buyledger.ui.format.formatConjunction
 import com.leoho.buyledger.ui.format.formatTwd
+import org.junit.Rule
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
-import org.junit.Rule
 
 /** 測試付款方式的刪除、分類、儲存失敗與既有訂單的更正；帳本有 6 個付款方式 */
 class PaymentMethodFlowTest {

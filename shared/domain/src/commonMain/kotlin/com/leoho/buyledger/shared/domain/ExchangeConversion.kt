@@ -24,9 +24,12 @@ public fun FxRateSnapshot.twdAmount(amount: BigDecimal, currency: CurrencyCode):
     val twdRate = rates[CurrencyCode.TWD]
     return when {
         currency == CurrencyCode.TWD -> amount
+
         base == CurrencyCode.TWD && rate != null && rate > BigDecimal.ZERO ->
             LedgerDecimal.truncatedToCanonicalDigits(LedgerDecimal.quotient(amount, rate))
+
         base == currency && twdRate != null -> LedgerDecimal.truncatedToCanonicalDigits(amount * twdRate)
+
         else -> null
     }
 }

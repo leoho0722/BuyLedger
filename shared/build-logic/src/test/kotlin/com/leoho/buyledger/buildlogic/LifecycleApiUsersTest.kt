@@ -35,7 +35,8 @@ class LifecycleApiUsersTest {
             "bridge/src/iosMain/kotlin/Reset.kt" to "import com.leoho.buyledger.shared.data.LedgerLifecycleApi as Api",
             "bridge/build.gradle.kts" to "optIn.add(\"com.leoho.buyledger.shared.data.LedgerLifecycleApi\")",
             "data/src/commonMain/kotlin/Hidden.kt" to "@OptIn(ExperimentalUuidApi::class, LedgerLifecycleApi::class)",
-            "data/src/commonMain/kotlin/Renamed.kt" to "import com.leoho.buyledger.shared.data.LedgerLifecycleApi as Api",
+            "data/src/commonMain/kotlin/Renamed.kt" to
+                "import com.leoho.buyledger.shared.data.LedgerLifecycleApi as Api",
             "data/build.gradle.kts" to "languageSettings.optIn(\"com.leoho.buyledger.shared.data.LedgerLifecycleApi\")",
             "build.gradle.kts" to "optIn(\"com.leoho.buyledger.shared.data.LedgerLifecycleApi\")",
         )

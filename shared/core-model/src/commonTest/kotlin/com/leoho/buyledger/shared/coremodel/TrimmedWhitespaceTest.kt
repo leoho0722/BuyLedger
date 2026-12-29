@@ -16,7 +16,13 @@ class TrimmedWhitespaceTest {
         ).flatten()
 
         // When
-        val removed = (0x0000..0xFFFF).filter { it.toChar().toString().trimmedWhitespace().isEmpty() }
+        val removed = (0x0000..0xFFFF).filter {
+            it
+                .toChar()
+                .toString()
+                .trimmedWhitespace()
+                .isEmpty()
+        }
 
         // Then
         assertEquals(swiftWhitespace, removed)

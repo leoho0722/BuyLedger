@@ -9,10 +9,10 @@ import com.leoho.buyledger.testing.TestContentHost
 import com.leoho.buyledger.testing.TestInstallation
 import com.leoho.buyledger.testing.TestProcess
 import com.leoho.buyledger.testing.withFakePlatform
+import org.junit.Rule
 import kotlin.test.AfterTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
-import org.junit.Rule
 
 /** 測試 Activity 結束時，根畫面的 Store 什麼時候關閉 */
 class AppCoordinatorLifetimeTest {
@@ -83,7 +83,12 @@ class AppCoordinatorLifetimeTest {
         screen.waitUntil { coordinator?.rootStores != null }
         val orderList = screen.onMain { checkNotNull(coordinator?.rootStores).orderList }
         screen.moveToBackground()
-        screen.onMain { host.screens.last().store.send(TestScreenIntent.OutputRequested("王小明")) }
+        screen.onMain {
+            host.screens
+                .last()
+                .store
+                .send(TestScreenIntent.OutputRequested("王小明"))
+        }
         val handledBeforeClosing = screen.onMain { host.handledOutputs.toList() }
 
         // When

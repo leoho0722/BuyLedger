@@ -15,9 +15,8 @@ import org.koin.core.Koin
  *
  * @return 已經開始讀取訂單的新 Store
  */
-internal fun Koin.buildCustomersStore(): Store<CustomersState, CustomersIntent, CustomersOutput> =
-    makeCustomersStore(
-        runtime = get(),
-        orders = get<LedgerQueries>().orders,
-        nameCollator = get(),
-    )
+internal fun Koin.buildCustomersStore(): Store<CustomersState, CustomersIntent, CustomersOutput> = makeCustomersStore(
+    runtime = get(),
+    orders = get<LedgerQueries>().orders,
+    nameCollator = get(),
+)

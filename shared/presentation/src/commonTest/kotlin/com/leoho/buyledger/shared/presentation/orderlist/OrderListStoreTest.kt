@@ -42,15 +42,15 @@ import com.leoho.buyledger.shared.presentation.statistics.publishLedger
 import com.leoho.buyledger.shared.presentation.statistics.publishOrderFailure
 import com.leoho.buyledger.shared.presentation.statistics.taipeiTime
 import com.leoho.buyledger.shared.presentation.testStore
-import kotlin.test.Test
-import kotlin.test.assertEquals
-import kotlin.test.assertFalse
-import kotlin.test.assertTrue
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.TestResult
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runTest
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertTrue
 
 /** 測試訂單清單的 Store：讀取、重試、寫入、刪除、AI 摘要與關閉 */
 class OrderListStoreTest {

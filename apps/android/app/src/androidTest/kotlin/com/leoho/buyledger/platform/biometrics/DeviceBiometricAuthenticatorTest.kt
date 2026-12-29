@@ -8,11 +8,6 @@ import com.leoho.buyledger.testing.ScreenDriver
 import com.leoho.buyledger.testing.TestInstallation
 import com.leoho.buyledger.testing.launchMainActivity
 import com.leoho.buyledger.testing.withFakePlatform
-import java.util.concurrent.CopyOnWriteArrayList
-import kotlin.test.AfterTest
-import kotlin.test.Test
-import kotlin.test.assertEquals
-import kotlin.test.assertFalse
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -23,6 +18,11 @@ import kotlinx.coroutines.runBlocking
 import org.junit.Assume.assumeFalse
 import org.junit.Assume.assumeTrue
 import org.junit.Rule
+import java.util.concurrent.CopyOnWriteArrayList
+import kotlin.test.AfterTest
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 
 /** 測試系統的驗證畫面沒有通過時的結果，與前後兩次驗證的順序；通過驗證需要在裝置上操作，不在這裡測試 */
 class DeviceBiometricAuthenticatorTest {
@@ -36,7 +36,9 @@ class DeviceBiometricAuthenticatorTest {
 
     /** 正式的本機驗證，其他能力是替身 */
     private val authenticator =
-        installation.start(overrides = { withFakePlatform(biometric = device.biometrics) }).bindings.device.biometrics
+        installation
+            .start(overrides = { withFakePlatform(biometric = device.biometrics) })
+            .bindings.device.biometrics
 
     /** 等待驗證結果的工作 */
     private val scope = CoroutineScope(Dispatchers.Default)

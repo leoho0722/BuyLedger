@@ -5,8 +5,8 @@ import android.view.inputmethod.InputConnection
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.platform.InterceptPlatformTextInput
 import androidx.compose.ui.platform.PlatformTextInputInterceptor
-import kotlin.test.assertNotNull
 import kotlinx.coroutines.awaitCancellation
+import kotlin.test.assertNotNull
 
 /** 代替裝置的輸入法，用來逐鍵組字；裝置的輸入法看到不是自己產生的組字時會結束它 */
 class FakeInputMethod {

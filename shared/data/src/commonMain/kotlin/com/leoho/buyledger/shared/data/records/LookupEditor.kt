@@ -97,7 +97,11 @@ internal class LookupEditor(database: LedgerDatabase, private val collator: Name
      * @throws com.leoho.buyledger.shared.data.PersistenceFailureException 要改寫的訂單有讀不懂的欄位，
      *     或寫入後讀主檔時有值讀不懂時
      */
-    fun renameItem(kind: LookupKind, oldName: String, newName: String): LookupRenameOutcome {
+    fun renameItem(
+        kind: LookupKind,
+        oldName: String,
+        newName: String,
+    ): LookupRenameOutcome {
         if (storedNames(kind, oldName).isEmpty()) return LookupRenameOutcome.Conflict
 
         val writtenName = storedNames(kind, newName).firstOrNull() ?: newName
@@ -256,8 +260,10 @@ internal class LookupEditor(database: LedgerDatabase, private val collator: Name
         val isRenamed = !isSameName(edited.name, originalName)
         val written = when {
             existing == null || !isRenamed -> edited
+
             onCollision == OrderSourceCollisionPolicy.REFUSE ->
                 return OrderSourceWriteOutcome.Rejected(OrderSourceRejection.NameAlreadyUsed)
+
             else -> existing.merging(edited).also { merged -> rejection(merged)?.let { return it } }
         }
         deleteNames(LookupKind.ORDER_SOURCE, originalName)
@@ -300,9 +306,9 @@ internal class LookupEditor(database: LedgerDatabase, private val collator: Name
      * @return 違反規則時的拒絕結果；全部符合時為 `null`
      * @throws com.leoho.buyledger.shared.data.PersistenceFailureException 有費用項目的值讀不懂時
      */
-    private fun rejection(orderSource: OrderSourceInfo): OrderSourceWriteOutcome? =
-        orderSource.violation(lookups.fetchFeeItems(), lookups.fetchPaymentMethods())
-            ?.let { OrderSourceWriteOutcome.Rejected(OrderSourceRejection.InvalidConfiguration(it)) }
+    private fun rejection(orderSource: OrderSourceInfo): OrderSourceWriteOutcome? = orderSource
+        .violation(lookups.fetchFeeItems(), lookups.fetchPaymentMethods())
+        ?.let { OrderSourceWriteOutcome.Rejected(OrderSourceRejection.InvalidConfiguration(it)) }
 
     /**
      * 沒有同一個名稱時新增一筆主檔
@@ -311,7 +317,11 @@ internal class LookupEditor(database: LedgerDatabase, private val collator: Name
      * @param name 要新增的名稱
      * @param flags 付款方式的分類，其他種類不使用
      */
-    private fun insertIfAbsent(kind: LookupKind, name: String, flags: PaymentMethodFlags = NO_FLAGS) {
+    private fun insertIfAbsent(
+        kind: LookupKind,
+        name: String,
+        flags: PaymentMethodFlags = NO_FLAGS,
+    ) {
         if (storedNames(kind, name).isNotEmpty()) return
         when (kind) {
             LookupKind.ORDER_SOURCE -> lookups.insert(OrderSourceInfo(name, emptyList(), emptyList()))
@@ -436,7 +446,11 @@ internal class LookupEditor(database: LedgerDatabase, private val collator: Name
      * @param newName 要寫入的名稱
      * @throws com.leoho.buyledger.shared.data.PersistenceFailureException 要改寫的訂單有讀不懂的欄位時
      */
-    private fun renameInOrders(kind: LookupKind, oldName: String, newName: String) {
+    private fun renameInOrders(
+        kind: LookupKind,
+        oldName: String,
+        newName: String,
+    ) {
         orders.rewrite(orders.idsReferencing(kind, oldName)) { kind.renamingReference(it, oldName, newName) }
     }
 

@@ -20,10 +20,10 @@ import androidx.compose.ui.test.swipeLeft
 import androidx.compose.ui.test.swipeRight
 import com.leoho.buyledger.R
 import com.leoho.buyledger.testing.ScreenDriver
+import org.junit.Rule
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
-import org.junit.Rule
 
 /** 測試照片檢視的換頁、縮放、讀不到的照片與關閉 */
 class BLPhotoViewerTest {

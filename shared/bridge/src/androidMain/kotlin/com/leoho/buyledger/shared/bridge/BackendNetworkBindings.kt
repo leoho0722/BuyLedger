@@ -36,7 +36,9 @@ public fun makeBackendNetworkBindings(
 internal val PersistenceFailure.logText: String
     get() = when (this) {
         is PersistenceFailure.FetchFailed -> "FetchFailed：${cause.javaClass.simpleName}"
+
         is PersistenceFailure.SaveFailed -> "SaveFailed：${cause.javaClass.simpleName}"
+
         PersistenceFailure.DatabaseUnavailable,
         is PersistenceFailure.DataCorruption,
         is PersistenceFailure.UnstorableValue,

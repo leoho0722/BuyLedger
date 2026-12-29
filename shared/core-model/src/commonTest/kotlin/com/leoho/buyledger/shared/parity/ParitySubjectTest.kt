@@ -3,13 +3,13 @@
 package com.leoho.buyledger.shared.parity
 
 import com.leoho.buyledger.shared.coremodel.OrderStatus
+import kotlinx.serialization.Serializable
+import kotlinx.serialization.UseSerializers
 import kotlin.test.Test
 import kotlin.test.assertContains
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 import kotlin.test.assertNotNull
-import kotlinx.serialization.Serializable
-import kotlinx.serialization.UseSerializers
 
 /** 對照檔載入與比對的單元測試；這份程式由每個模組的測試共用，只在這裡測試一次 */
 class ParitySubjectTest {
@@ -146,7 +146,12 @@ class ParitySubjectTest {
      * @param extra 接在 `status` 之後的 JSON 片段，含開頭的逗號
      * @return 案例的 JSON 文字，`ratio` 固定為 0.5
      */
-    private fun case(name: String, total: String, status: String = "quoting", extra: String = ""): String =
+    private fun case(
+        name: String,
+        total: String,
+        status: String = "quoting",
+        extra: String = "",
+    ): String =
         "{\"name\":\"$name\",\"input\":{\"status\":\"$status\"$extra},\"expected\":{\"lines\":[{\"total\":\"$total\"}],\"ratio\":0.5}}"
 
     /**

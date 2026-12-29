@@ -6,10 +6,7 @@ package com.leoho.buyledger.launch
  * @property reason 不能使用的原因
  * @property hasUnfinishedMove 使用者已經確認移開，但帳本還在原本的位置，下次啟動會接著移開
  */
-data class LedgerFailure(
-    val reason: Reason,
-    val hasUnfinishedMove: Boolean = false,
-) {
+data class LedgerFailure(val reason: Reason, val hasUnfinishedMove: Boolean = false) {
 
     /** 不能使用的原因；移開還沒做完時名稱也會寫進 [LedgerMoveRecord] */
     enum class Reason {

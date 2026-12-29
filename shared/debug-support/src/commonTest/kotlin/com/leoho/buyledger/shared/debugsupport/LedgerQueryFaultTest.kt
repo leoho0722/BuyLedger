@@ -8,10 +8,10 @@ import com.leoho.buyledger.shared.data.LedgerQueryLoader
 import com.leoho.buyledger.shared.data.LookupCatalogKind
 import com.leoho.buyledger.shared.data.LookupCatalogReadResult
 import com.leoho.buyledger.shared.data.PersistenceResult
+import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertIs
-import kotlinx.coroutines.test.runTest
 
 /** 讀取失敗的替身的測試 */
 class LedgerQueryFaultTest {
@@ -19,11 +19,9 @@ class LedgerQueryFaultTest {
     /** 每種讀取都成功而且沒有資料的查詢方式 */
     private val emptyLoader = object : LedgerQueryLoader {
 
-        override suspend fun loadOrders(): PersistenceResult<List<LedgerOrder>> =
-            PersistenceResult.Success(emptyList())
+        override suspend fun loadOrders(): PersistenceResult<List<LedgerOrder>> = PersistenceResult.Success(emptyList())
 
-        override suspend fun loadCampaigns(): PersistenceResult<List<Campaign>> =
-            PersistenceResult.Success(emptyList())
+        override suspend fun loadCampaigns(): PersistenceResult<List<Campaign>> = PersistenceResult.Success(emptyList())
 
         override suspend fun loadLookups(): PersistenceResult<LookupCatalogReadResult> =
             PersistenceResult.Success(LookupCatalogReadResult(LookupCatalog(), emptyMap()))

@@ -11,7 +11,11 @@ import java.io.File
  * @property subject 主題，例如 `order-summary`
  * @property caseCount 應有的案例數；沒有 Swift 對照的主題才填，`null` 時不檢查
  */
-internal data class FixtureFile(val directory: String, val subject: String, val caseCount: Int? = null) {
+internal data class FixtureFile(
+    val directory: String,
+    val subject: String,
+    val caseCount: Int? = null,
+) {
 
     /** 相對於 `shared/fixtures/` 的路徑，例如 `parity/order-summary.json` */
     val path: String
@@ -40,7 +44,8 @@ internal fun platformCases(vararg subjects: String): List<FixtureFile> = subject
  * @param root 對照檔的根目錄
  * @return [root] 底下全部 `.json` 相對於 [root] 的路徑，不論在哪一層，以 `/` 分隔
  */
-internal fun fixturePaths(root: File): Set<String> = root.walk()
+internal fun fixturePaths(root: File): Set<String> = root
+    .walk()
     .filter { it.isFile && it.extension == "json" }
     .map { it.relativeTo(root).invariantSeparatorsPath }
     .toSet()
@@ -51,10 +56,7 @@ internal fun fixturePaths(root: File): Set<String> = root.walk()
  * @property verified 由這個模組重算並比對的對照檔
  * @property read 只取用內容的對照檔，由其他模組驗證
  */
-internal class ModuleFixtures(
-    val verified: List<FixtureFile> = emptyList(),
-    val read: List<FixtureFile> = emptyList(),
-)
+internal class ModuleFixtures(val verified: List<FixtureFile> = emptyList(), val read: List<FixtureFile> = emptyList())
 
 /** 對照檔由哪個模組驗證、哪些模組另外讀取，以及哪些不由共用模組驗證 */
 internal object ParityFixtures {
@@ -123,8 +125,7 @@ internal object ParityFixtures {
      * @param paths 相對於 `shared/fixtures/` 的路徑
      * @return 每個問題一則說明；沒有問題時是空清單
      */
-    fun violations(paths: Set<String>): List<String> =
-        violations(paths, fixturesByModule, androidAppFixtures)
+    fun violations(paths: Set<String>): List<String> = violations(paths, fixturesByModule, androidAppFixtures)
 
     /**
      * 比對實際的對照檔與指定的對應表
@@ -150,7 +151,8 @@ internal object ParityFixtures {
         val repeated = verifiersByPath
             .filterValues { it.size > 1 }
             .map { (path, modules) -> "$path 由多個模組驗證：${modules.joinToString("、")}" }
-        val outdated = outsidePaths.intersect(verifiersByPath.keys)
+        val outdated = outsidePaths
+            .intersect(verifiersByPath.keys)
             .map { "$it 已由模組驗證，要從不由模組驗證的清單移除" }
         // 產生的程式只以主題命名，同名時後寫的會蓋掉先寫的
         val ambiguous = paths
@@ -191,6 +193,5 @@ internal object ParityFixtures {
                 cases.size != expected -> "${fixture.subject} 的案例數不符：預期 $expected 筆，實際 ${cases.size} 筆"
                 else -> null
             }
-        }
-        .sorted()
+        }.sorted()
 }

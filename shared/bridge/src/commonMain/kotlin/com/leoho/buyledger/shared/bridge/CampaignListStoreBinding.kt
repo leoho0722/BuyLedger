@@ -16,18 +16,17 @@ import org.koin.core.Koin
  */
 internal fun Koin.buildCampaignListStore(
     windowId: String,
-): Store<CampaignListState, CampaignListIntent, CampaignListOutput> =
-    makeCampaignListStore(
-        runtime = get(),
-        windowId = windowId,
-        edits = get(),
-        orders = get<LedgerQueries>().orders,
-        campaigns = get<LedgerQueries>().campaigns,
-        settingsOpener = get(),
-        schedule = get(),
-        reminderQueue = get(),
-        environmentEvents = get(),
-        clock = get(),
-        calendarSource = get(),
-        nameCollator = get(),
-    )
+): Store<CampaignListState, CampaignListIntent, CampaignListOutput> = makeCampaignListStore(
+    runtime = get(),
+    windowId = windowId,
+    edits = get(),
+    orders = get<LedgerQueries>().orders,
+    campaigns = get<LedgerQueries>().campaigns,
+    settingsOpener = get(),
+    schedule = get(),
+    reminderQueue = get(),
+    environmentEvents = get(),
+    clock = get(),
+    calendarSource = get(),
+    nameCollator = get(),
+)

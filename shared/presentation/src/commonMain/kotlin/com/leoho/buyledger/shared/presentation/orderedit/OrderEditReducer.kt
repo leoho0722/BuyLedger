@@ -10,10 +10,8 @@ import com.leoho.buyledger.shared.presentation.Reducer
  * @property seed 開啟表單的方式
  * @property dependencies 副作用使用的介面
  */
-internal class OrderEditReducer(
-    private val seed: OrderEditSeed,
-    private val dependencies: OrderEditDependencies,
-) : Reducer<OrderEditState, OrderEditIntent, OrderEditOutput> {
+internal class OrderEditReducer(private val seed: OrderEditSeed, private val dependencies: OrderEditDependencies) :
+    Reducer<OrderEditState, OrderEditIntent, OrderEditOutput> {
 
     /**
      * 讀取內容之前的狀態
@@ -70,41 +68,62 @@ internal class OrderEditReducer(
             model,
             effects = listOf(dependencies.openForm(model.seed)) + dependencies.observeReferences(),
         )
+
         is Opened -> opened(model, intent)
+
         OpenFailed -> model.whileLoading(OrderEditPhase.LoadFailed)
+
         OpenFoundMissing -> model.whileLoading(OrderEditPhase.Missing)
+
         OpenFoundSourcesChanged -> model.whileLoading(OrderEditPhase.SourcesChanged)
+
         OpenFoundAlreadySaved -> alreadySaved(model)
+
         OrderEditIntent.RetryRequested -> retry(model)
 
         is CatalogReceived -> model.withReference { it.readingCatalog(intent.result) }
+
         is UsedNamesReceived -> model.withReference {
             it.copy(usedNames = intent.names, isOrdersLoadFailed = false)
         }
+
         OrdersLoadFailed -> model.withReference { it.copy(isOrdersLoadFailed = true) }
+
         is CampaignsReceived -> model.withReference {
             it.copy(campaignNames = intent.ongoingNames, isCampaignsLoadFailed = false)
         }
+
         CampaignsLoadFailed -> model.withReference { it.copy(isCampaignsLoadFailed = true) }
+
         is CurrencyCodesReceived -> model.withReference { it.copy(currencyCodes = intent.codes) }
 
         OrderEditIntent.CancelTapped -> cancel(model)
+
         OrderEditIntent.DiscardConfirmed ->
             if (model.isDiscardConfirmationPresented && model.phase == OrderEditPhase.Editing) {
                 close(model)
             } else {
                 model.unchanged()
             }
+
         OrderEditIntent.DiscardDismissed -> model.copy(isDiscardConfirmationPresented = false).step()
 
         OrderEditIntent.SaveTapped -> save(model)
+
         SaveSucceeded -> saved(model)
+
         is SaveFailed -> saveFailed(model, intent)
+
         is SaveConflicted -> conflicted(model, intent.current)
+
         SaveFoundDeleted -> model.whileSaving(OrderEditPhase.Deleted)
+
         SaveFoundSourcesChanged -> model.whileSaving(OrderEditPhase.SourcesChanged)
+
         OrderEditIntent.ProblemDismissed -> model.copy(problem = null).step()
+
         OrderEditIntent.ConflictContinueTapped -> continueOnCurrent(model)
+
         OrderEditIntent.ConflictDiscardTapped ->
             if (model.phase is OrderEditPhase.Conflict) close(model) else model.unchanged()
 
@@ -133,12 +152,13 @@ internal class OrderEditReducer(
      */
     private fun opened(model: OrderEditModel, intent: Opened): OrderEditStep {
         if (model.phase != OrderEditPhase.Loading) return model.unchanged()
-        return model.copy(
-            phase = OrderEditPhase.Editing,
-            session = intent.session,
-            reference = model.reference.readingCatalog(intent.catalog),
-            unavailablePhotoCount = intent.unavailablePhotoCount,
-        ).step()
+        return model
+            .copy(
+                phase = OrderEditPhase.Editing,
+                session = intent.session,
+                reference = model.reference.readingCatalog(intent.catalog),
+                unavailablePhotoCount = intent.unavailablePhotoCount,
+            ).step()
     }
 
     /**
@@ -152,8 +172,10 @@ internal class OrderEditReducer(
             model.copy(phase = OrderEditPhase.Loading),
             effects = listOf(dependencies.openForm(model.seed), dependencies.reloadReferences()),
         )
+
         model.phase == OrderEditPhase.Editing && model.reference.isNeverLoaded ->
             OrderEditStep(model, effects = listOf(dependencies.reloadReferences()))
+
         else -> model.unchanged()
     }
 
@@ -170,11 +192,13 @@ internal class OrderEditReducer(
         OrderEditPhase.Deleted,
         OrderEditPhase.SourcesChanged,
         -> close(model)
+
         OrderEditPhase.Editing -> when {
             model.isAddingOption || model.isDiscardConfirmationPresented -> model.unchanged()
             model.session?.isDirty == true -> model.copy(isDiscardConfirmationPresented = true).step()
             else -> close(model)
         }
+
         OrderEditPhase.Saving,
         OrderEditPhase.Saved,
         OrderEditPhase.Closed,
@@ -199,7 +223,12 @@ internal class OrderEditReducer(
         )
         return OrderEditStep(
             closed,
-            effects = dependencies.discardPhotos(model.currentSession?.input?.stagedPaths.orEmpty()),
+            effects = dependencies.discardPhotos(
+                model.currentSession
+                    ?.input
+                    ?.stagedPaths
+                    .orEmpty(),
+            ),
             outputs = listOf(OrderEditOutput.Closed),
         )
     }
@@ -303,11 +332,12 @@ internal class OrderEditReducer(
             mode is OrderEditMode.Merge -> OrderEditProblem.MERGE_FAILED
             else -> OrderEditProblem.SAVE_FAILED
         }
-        return model.copy(
-            phase = OrderEditPhase.Editing,
-            session = session.copy(mode = nextMode),
-            problem = problem,
-        ).step()
+        return model
+            .copy(
+                phase = OrderEditPhase.Editing,
+                session = session.copy(mode = nextMode),
+                problem = problem,
+            ).step()
     }
 
     /**
@@ -320,10 +350,11 @@ internal class OrderEditReducer(
     private fun conflicted(model: OrderEditModel, current: OrderSnapshot): OrderEditStep {
         val session = model.session
         if (model.phase != OrderEditPhase.Saving || session == null) return model.unchanged()
-        return model.copy(
-            phase = OrderEditPhase.Conflict(session.conflictFields(current)),
-            conflictCurrent = current,
-        ).step()
+        return model
+            .copy(
+                phase = OrderEditPhase.Conflict(session.conflictFields(current)),
+                conflictCurrent = current,
+            ).step()
     }
 
     /**
@@ -337,12 +368,13 @@ internal class OrderEditReducer(
         val current = model.conflictCurrent
         if (model.phase !is OrderEditPhase.Conflict || session == null || current == null) return model.unchanged()
         val rebased = session.continuing(current, model.reference.catalog)
-        return model.copy(
-            phase = OrderEditPhase.Editing,
-            session = rebased.session,
-            conflictCurrent = null,
-            unavailablePhotoCount = rebased.unavailablePhotoCount,
-        ).step()
+        return model
+            .copy(
+                phase = OrderEditPhase.Editing,
+                session = rebased.session,
+                conflictCurrent = null,
+                unavailablePhotoCount = rebased.unavailablePhotoCount,
+            ).step()
     }
 
     /**

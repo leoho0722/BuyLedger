@@ -18,11 +18,11 @@ import com.leoho.buyledger.testing.withFakePlatform
 import com.leoho.buyledger.ui.navigation.AppCoordinatorViewModel
 import com.leoho.buyledger.ui.navigation.makeRootStoreFactories
 import io.github.leoho0722.leokit.LKTheme
+import org.junit.Rule
 import kotlin.test.AfterTest
 import kotlin.test.Test
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
-import org.junit.Rule
 
 /**
  * 測試啟用 App 鎖定時，App 要求系統不在最近使用的 App 顯示畫面

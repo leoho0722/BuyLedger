@@ -60,10 +60,15 @@ private const val RANKING_SKELETON_COUNT = 3
  * @param modifier 外部傳入的 modifier
  */
 @Composable
-fun InsightsScreen(state: InsightsState, onIntent: (InsightsIntent) -> Unit, modifier: Modifier = Modifier) {
+fun InsightsScreen(
+    state: InsightsState,
+    onIntent: (InsightsIntent) -> Unit,
+    modifier: Modifier = Modifier,
+) {
     BLScreen(title = stringResource(R.string.orders_filter_title_insights), modifier = modifier) { padding ->
         when (val content = state.content) {
             InsightsContent.Loading -> InsightsLoading(padding)
+
             InsightsContent.Failed -> BLCenteredContent(padding) {
                 BLLoadFailure(
                     title = stringResource(R.string.common_ui_label_unable_load),
@@ -71,6 +76,7 @@ fun InsightsScreen(state: InsightsState, onIntent: (InsightsIntent) -> Unit, mod
                     onRetry = { onIntent(InsightsIntent.RetryRequested) },
                 )
             }
+
             InsightsContent.Empty -> BLCenteredContent(padding) {
                 LKEmptyState(
                     title = stringResource(R.string.insights_chart_label_enough_data_insights),
@@ -78,6 +84,7 @@ fun InsightsScreen(state: InsightsState, onIntent: (InsightsIntent) -> Unit, mod
                     icon = BLIcons.BarChart,
                 )
             }
+
             is InsightsContent.Analytics -> InsightsAnalytics(state.selectedRange, content, padding, onIntent)
         }
     }

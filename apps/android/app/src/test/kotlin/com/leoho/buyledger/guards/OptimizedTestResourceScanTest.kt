@@ -13,7 +13,8 @@ class OptimizedTestResourceScanTest {
     fun resourceNames_全部原始碼_字串資源都存在() {
         // Given
         // 單元測試的工作目錄是模組的目錄
-        val sources = File("../optimized-test/src").walkTopDown()
+        val sources = File("../optimized-test/src")
+            .walkTopDown()
             .filter { it.extension == "kt" }
             .associate { it.name to it.readText() }
         // 複數資源的名稱後面有數量，以字串讀取時找不到，所以不算存在

@@ -70,8 +70,7 @@ fun BLStatusStrip(
                 BLStatusStripKind.SUCCESS -> colors.successSubtle
             },
             shape = LKShapes.md,
-        )
-        .padding(horizontal = LKSpacing.spacing16, vertical = LKSpacing.spacing12)
+        ).padding(horizontal = LKSpacing.spacing16, vertical = LKSpacing.spacing12)
     if (onRetry != null && usesStackedLayout()) {
         Column(stripModifier, verticalArrangement = Arrangement.spacedBy(LKSpacing.spacing8)) {
             StripMessage(kind, message)
@@ -97,7 +96,11 @@ fun BLStatusStrip(
  * @param modifier 套用在圖示與訊息外層的 modifier
  */
 @Composable
-private fun StripMessage(kind: BLStatusStripKind, message: String, modifier: Modifier = Modifier) {
+private fun StripMessage(
+    kind: BLStatusStripKind,
+    message: String,
+    modifier: Modifier = Modifier,
+) {
     val colors = LKTheme.colors
     val isWarning = kind == BLStatusStripKind.WARNING
     Row(
@@ -115,8 +118,11 @@ private fun StripMessage(kind: BLStatusStripKind, message: String, modifier: Mod
         when (kind) {
             // 訊息已經說明狀態，轉圈不另外朗讀
             BLStatusStripKind.LOADING -> LKSpinner(contentDescription = "", Modifier.clearAndSetSemantics {})
+
             BLStatusStripKind.WARNING -> StripIcon(BLIcons.WarningTriangle, color)
+
             BLStatusStripKind.SUCCESS -> StripIcon(BLIcons.CheckCircleFilled, color)
+
             BLStatusStripKind.INFO -> StripIcon(LKIcons.Info, color)
         }
         Text(message, color = color, style = LKTheme.typography.callout)

@@ -51,7 +51,11 @@ internal fun CalendarReminder.toEventFields(timeZone: ZoneId): CalendarEventFiel
     return CalendarEventFields(
         title = "「$campaignName」訂購提醒",
         startUtcMillis = date.atStartOfDay(ZoneOffset.UTC).toInstant().toEpochMilli(),
-        endUtcMillis = date.plusDays(1).atStartOfDay(ZoneOffset.UTC).toInstant().toEpochMilli(),
+        endUtcMillis = date
+            .plusDays(1)
+            .atStartOfDay(ZoneOffset.UTC)
+            .toInstant()
+            .toEpochMilli(),
         // 這個數字對系統的意義是「使用預設值」，所以 0 時 1 分的提醒提早一分鐘
         reminderMinutes = if (reminderMinutes == CalendarContract.Reminders.MINUTES_DEFAULT) 0 else reminderMinutes,
         campaignId = campaignId,

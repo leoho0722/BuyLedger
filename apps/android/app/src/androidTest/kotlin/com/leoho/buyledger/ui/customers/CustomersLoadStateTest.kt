@@ -12,12 +12,12 @@ import com.leoho.buyledger.testing.SeededAppRule
 import com.leoho.buyledger.testing.TestGate
 import com.leoho.buyledger.testing.openCustomers
 import com.leoho.buyledger.ui.app.coordinator
+import org.junit.Rule
 import kotlin.test.AfterTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
-import org.junit.Rule
 
 /** 測試訂單還沒讀到或讀取失敗時的客戶名單，都不可以顯示成沒有客戶 */
 class CustomersLoadStateTest {
@@ -127,10 +127,7 @@ class CustomersLoadStateTest {
      * @param failureCount 失敗的次數，之後恢復正常
      * @return 顯示著分頁的畫面，測試結束時關閉
      */
-    private fun launch(
-        profile: SeedProfile = SeedProfile.EMPTY,
-        failureCount: Int = Int.MAX_VALUE,
-    ): ScreenDriver {
+    private fun launch(profile: SeedProfile = SeedProfile.EMPTY, failureCount: Int = Int.MAX_VALUE): ScreenDriver {
         val fault = ScriptedQueryFault(LedgerQueryTarget.ORDERS, times = failureCount, gate = gate)
         val screen = app.launch(profile, faults = LedgerFaults(query = fault))
         screen.waitForText(R.string.dashboard_overview_title_overview)
@@ -144,6 +141,12 @@ class CustomersLoadStateTest {
      */
     private fun waitForFirstFailure(screen: ScreenDriver) {
         val coordinator = screen.coordinator
-        screen.waitUntil { coordinator.rootStores?.orderList?.state?.value?.loadState == OrderListLoadState.FAILED }
+        screen.waitUntil {
+            coordinator.rootStores
+                ?.orderList
+                ?.state
+                ?.value
+                ?.loadState == OrderListLoadState.FAILED
+        }
     }
 }

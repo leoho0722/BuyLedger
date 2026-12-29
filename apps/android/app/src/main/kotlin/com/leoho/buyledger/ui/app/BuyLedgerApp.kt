@@ -40,7 +40,11 @@ import java.time.ZoneId
  * @param modifier 外部傳入的 modifier
  */
 @Composable
-fun BuyLedgerApp(dependencies: AppDependencies, coordinator: AppCoordinator, modifier: Modifier = Modifier) {
+fun BuyLedgerApp(
+    dependencies: AppDependencies,
+    coordinator: AppCoordinator,
+    modifier: Modifier = Modifier,
+) {
     // 在背景時也要更新：回到前景的第一格就必須是鎖定畫面，不可以先畫出上次的內容
     val session by coordinator.sessionState.collectAsState()
     val timeZone by dependencies.timeZone.collectAsStateWithLifecycle()
@@ -49,13 +53,17 @@ fun BuyLedgerApp(dependencies: AppDependencies, coordinator: AppCoordinator, mod
         Box(modifier.fillMaxSize().background(LKTheme.colors.bgCanvas)) {
             when (val screen = rootScreen(session)) {
                 RootScreen.Blank -> Unit
+
                 RootScreen.Preparing -> PreparingScreen()
+
                 is RootScreen.LedgerUnavailable -> LedgerFailureScreen(
                     phase = screen.phase,
                     isScreenLockMissing = session.lock.isScreenLockMissing,
                     onIntent = coordinator::send,
                 )
+
                 RootScreen.RelaunchRequired -> RelaunchRequiredScreen()
+
                 RootScreen.Tabs -> MainContent(session, dependencies, timeZone, coordinator)
             }
         }
@@ -108,12 +116,15 @@ private fun MainContent(
     when (cover) {
         MainCover.LOCK_SCREEN ->
             AppLockScreen(session.lock, onUnlock = { coordinator.send(AppSessionIntent.UnlockRequested) })
+
         MainCover.SETTINGS_RESET_NOTICE -> SettingsResetNoticeScreen(
             isAppLockEnabled = session.lock.isEnabled,
             onAcknowledge = dependencies.settingsResetNotice::acknowledge,
         )
+
         MainCover.ONBOARDING ->
             OnboardingScreen(onChoose = { coordinator.send(AppSessionIntent.TelemetryConsentChosen(it)) })
+
         null -> Unit
     }
 }

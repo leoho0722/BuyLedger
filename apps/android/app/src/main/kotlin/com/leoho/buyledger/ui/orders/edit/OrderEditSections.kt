@@ -135,7 +135,12 @@ internal enum class OrderDateStep {
  * @param onClick 使用者點了這一列
  */
 @Composable
-private fun OrderDateRow(epochMillis: Long, timeZone: ZoneId, isEnabled: Boolean, onClick: () -> Unit) {
+private fun OrderDateRow(
+    epochMillis: Long,
+    timeZone: ZoneId,
+    isEnabled: Boolean,
+    onClick: () -> Unit,
+) {
     val focusManager = LocalFocusManager.current
     BLSelectionRow(
         label = stringResource(R.string.orders_edit_label_order_date),
@@ -176,6 +181,7 @@ internal fun OrderDateDialogs(
             },
             onDismiss = { onStepChange(null) },
         )
+
         OrderDateStep.TIME -> BLTimePickerDialog(
             epochMillis = epochMillis,
             timeZone = timeZone,
@@ -185,6 +191,7 @@ internal fun OrderDateDialogs(
             },
             onDismiss = { onStepChange(null) },
         )
+
         null -> Unit
     }
 }
@@ -197,7 +204,11 @@ internal fun OrderDateDialogs(
  * @param onIntent 送出畫面的意圖
  */
 @Composable
-internal fun StatusSection(editor: OrderEditEditor, isEnabled: Boolean, onIntent: (OrderEditIntent) -> Unit) {
+internal fun StatusSection(
+    editor: OrderEditEditor,
+    isEnabled: Boolean,
+    onIntent: (OrderEditIntent) -> Unit,
+) {
     val form = editor.form
     val statusTitles = OrderStatus.entries.associateWith { stringResource(it.titleId) }
     BLFormSection(title = stringResource(R.string.orders_edit_label_status_currency)) {
@@ -250,7 +261,11 @@ internal fun StatusSection(editor: OrderEditEditor, isEnabled: Boolean, onIntent
  * @param onIntent 送出畫面的意圖
  */
 @Composable
-internal fun ReceivedAmountSection(editor: OrderEditEditor, isEnabled: Boolean, onIntent: (OrderEditIntent) -> Unit) {
+internal fun ReceivedAmountSection(
+    editor: OrderEditEditor,
+    isEnabled: Boolean,
+    onIntent: (OrderEditIntent) -> Unit,
+) {
     val form = editor.form
     val isCardless = editor.flags.isCardless
     Column {
@@ -296,7 +311,11 @@ internal fun ReceivedAmountSection(editor: OrderEditEditor, isEnabled: Boolean, 
  * @param onIntent 送出畫面的意圖
  */
 @Composable
-internal fun CampaignSection(editor: OrderEditEditor, isEnabled: Boolean, onIntent: (OrderEditIntent) -> Unit) {
+internal fun CampaignSection(
+    editor: OrderEditEditor,
+    isEnabled: Boolean,
+    onIntent: (OrderEditIntent) -> Unit,
+) {
     val form = editor.form
     val label = stringResource(R.string.orders_detail_title_campaigns)
     val unassignedLabel = stringResource(R.string.orders_detail_label_unassigned)
@@ -383,7 +402,11 @@ internal fun Modifier.disabledAppearance(isDisabled: Boolean): Modifier =
  * @param onIntent 送出畫面的意圖
  */
 @Composable
-internal fun CostSection(form: OrderEditForm, isEnabled: Boolean, onIntent: (OrderEditIntent) -> Unit) {
+internal fun CostSection(
+    form: OrderEditForm,
+    isEnabled: Boolean,
+    onIntent: (OrderEditIntent) -> Unit,
+) {
     BLFormSection(title = stringResource(R.string.orders_edit_label_cost_nt)) {
         AmountRow(
             label = stringResource(R.string.orders_edit_label_item_cost),
@@ -449,7 +472,11 @@ private fun AmountRow(
  * @param onIntent 送出畫面的意圖
  */
 @Composable
-internal fun NotesSection(notes: String, isEnabled: Boolean, onIntent: (OrderEditIntent) -> Unit) {
+internal fun NotesSection(
+    notes: String,
+    isEnabled: Boolean,
+    onIntent: (OrderEditIntent) -> Unit,
+) {
     BLFormSection(title = stringResource(R.string.orders_detail_label_notes)) {
         BLTextField(
             value = notes,

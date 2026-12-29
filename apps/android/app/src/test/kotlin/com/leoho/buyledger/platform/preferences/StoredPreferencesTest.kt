@@ -1,5 +1,6 @@
 package com.leoho.buyledger.platform.preferences
 
+import kotlinx.coroutines.runBlocking
 import java.io.File
 import kotlin.io.path.createTempDirectory
 import kotlin.test.AfterTest
@@ -7,7 +8,6 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
 import kotlin.time.Duration.Companion.milliseconds
-import kotlinx.coroutines.runBlocking
 
 /** 測試偏好設定的讀寫與存檔；一個 [PreferencesFile] 代表執行 App 一次 */
 class StoredPreferencesTest {

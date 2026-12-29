@@ -40,7 +40,11 @@ internal class ParityFixture(
      * @property cases 案例清單
      */
     @Serializable
-    private class Document(val formatVersion: Int, val subject: String, val cases: List<ParityCase>)
+    private class Document(
+        val formatVersion: Int,
+        val subject: String,
+        val cases: List<ParityCase>,
+    )
 
     /** 讀取對照檔用的常數 */
     private companion object {
@@ -58,4 +62,8 @@ internal class ParityFixture(
  * @property expected Swift 算出的結果
  */
 @Serializable
-internal class ParityCase(val name: String, val input: JsonObject, val expected: JsonObject)
+internal class ParityCase(
+    val name: String,
+    val input: JsonObject,
+    val expected: JsonObject,
+)

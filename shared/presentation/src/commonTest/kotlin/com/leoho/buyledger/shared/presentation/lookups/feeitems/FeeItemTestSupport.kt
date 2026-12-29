@@ -93,8 +93,7 @@ internal fun makeFeeItemFixture(
  * @param catalog 讀到的主檔
  * @return 沒有任何種類失敗的結果
  */
-internal fun readResult(catalog: LookupCatalog): LookupCatalogReadResult =
-    LookupCatalogReadResult(catalog, emptyMap())
+internal fun readResult(catalog: LookupCatalog): LookupCatalogReadResult = LookupCatalogReadResult(catalog, emptyMap())
 
 /**
  * 已經讀到主檔、沒有表單的狀態
@@ -203,10 +202,7 @@ internal fun FeeItemTester.sendToForm(
  * @param change 由目前的表單算出預期的表單
  * @throws IllegalStateException 沒有開啟中的表單時
  */
-internal fun FeeItemTester.receiveOnForm(
-    intent: FeeItemManagementIntent,
-    change: FeeItemForm.() -> FeeItemForm,
-) {
+internal fun FeeItemTester.receiveOnForm(intent: FeeItemManagementIntent, change: FeeItemForm.() -> FeeItemForm) {
     receive(intent) { changingForm(change) }
 }
 

@@ -10,14 +10,14 @@ import android.net.Uri
 import android.util.Log
 import com.leoho.buyledger.shared.capabilities.PhotoNormalizationSpec
 import com.leoho.buyledger.shared.presentation.orderedit.OrderPickedPhoto
-import java.io.File
-import java.io.IOException
-import kotlin.math.roundToInt
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.withContext
+import java.io.File
+import java.io.IOException
+import kotlin.math.roundToInt
 
 /**
  * 一批照片的匯入結果

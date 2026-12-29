@@ -118,8 +118,7 @@ fun BLNumberField(
                             else -> colors.borderControl
                         },
                         shape = LKShapes.md,
-                    )
-                    .padding(horizontal = LKSpacing.spacing12, vertical = LKSpacing.spacing8),
+                    ).padding(horizontal = LKSpacing.spacing12, vertical = LKSpacing.spacing8),
                 contentAlignment = Alignment.CenterStart,
             ) {
                 Row(horizontalArrangement = Arrangement.spacedBy(LKSpacing.spacing4)) {

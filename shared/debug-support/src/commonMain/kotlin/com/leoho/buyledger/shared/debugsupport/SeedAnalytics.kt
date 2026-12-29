@@ -46,18 +46,19 @@ internal class SeedAnalytics(private val values: SeedOrderValues) {
         val cost = 18_000 - offset * 1_200
         val sources = SeedLookups.orderSourceNames
         val categories = SeedLookups.basicCategories
-        values.makeOrder(
-            id = seedId("UITEST-INS", offset + 1),
-            customer = values.makeCustomer("Vivi 王", "VW"),
-            status = OrderStatus.DELIVERED,
-            date = values.monthsBefore(offset),
-            item = values.makeItem(500 + offset, "月度代購商品 ${offset + 1}", unitPrice = cost),
-            itemCost = cost,
-            chargedAmount = 30_000 - offset * 2_000,
-        ).copy(
-            orderSource = sources[offset % sources.size],
-            categories = listOf(categories[offset % categories.size]),
-        )
+        values
+            .makeOrder(
+                id = seedId("UITEST-INS", offset + 1),
+                customer = values.makeCustomer("Vivi 王", "VW"),
+                status = OrderStatus.DELIVERED,
+                date = values.monthsBefore(offset),
+                item = values.makeItem(500 + offset, "月度代購商品 ${offset + 1}", unitPrice = cost),
+                itemCost = cost,
+                chargedAmount = 30_000 - offset * 2_000,
+            ).copy(
+                orderSource = sources[offset % sources.size],
+                categories = listOf(categories[offset % categories.size]),
+            )
     }
 
     /**

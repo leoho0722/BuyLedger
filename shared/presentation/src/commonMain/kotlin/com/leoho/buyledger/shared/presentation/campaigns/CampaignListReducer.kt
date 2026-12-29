@@ -114,9 +114,13 @@ internal class CampaignListReducer(
      */
     override fun reduce(state: CampaignListState, intent: CampaignListIntent): ListNext = when (intent) {
         ListStarted -> Next(state, effects = observeEverything())
+
         is ListLedgerReceived -> receiveLedger(state, intent.ledger)
+
         ListLoadFailed -> Next(afterFailure(state))
+
         ListEnvironmentChanged -> environmentChanged(state)
+
         is ListCalculated -> Next(
             state.copy(
                 content = intent.content,
@@ -127,32 +131,51 @@ internal class CampaignListReducer(
                 ),
             ),
         )
+
         ListCalculationFailed ->
             Next(afterFailure(state.copy(inputs = state.inputs.copy(tab = state.inputs.tab.finishingCatchUp()))))
+
         AutoCloseFinished -> Next(state)
+
         AutoCloseFailed -> Next(state.copy(notice = CampaignNotice.AUTO_CLOSE_FAILED))
+
         is CampaignRemovalFinished -> removalFinished(state, intent)
+
         is CampaignRemovalFailed -> Next(
             state.copy(
                 notice = CampaignNotice.DELETE_FAILED,
                 inputs = state.inputs.copy(deletingIds = state.inputs.deletingIds - intent.campaignId),
             ),
         )
+
         is ReminderNoticeReceived -> Next(state.copy(notice = intent.notice))
+
         CampaignListIntent.ScreenAppeared -> refresh(state, isCatchUpRunning = state.inputs.tab.isCatchingUp)
+
         CampaignListIntent.RetryRequested -> refresh(state, isCatchUpRunning = false)
+
         is CampaignListIntent.TabVisibilityChanged -> changeVisibility(state, intent.isVisible)
+
         is CampaignListIntent.StatusFilterSelected -> recalculate(state.copy(statusFilter = intent.status))
+
         is CampaignListIntent.GroupingSelected -> recalculate(state.copy(grouping = intent.grouping))
+
         CampaignListIntent.CreateTapped -> navigate(state, Destination.CampaignForm(campaignId = null))
+
         is CampaignListIntent.EditRequested ->
             openExisting(state, intent.campaignId, Destination.CampaignForm(intent.campaignId))
+
         is CampaignListIntent.CampaignSelected ->
             openExisting(state, intent.campaignId, Destination.CampaignDetail(intent.campaignId))
+
         is CampaignListIntent.DeleteRequested -> requestDeletion(state, intent.campaignId)
+
         CampaignListIntent.DeleteConfirmed -> delete(state)
+
         CampaignListIntent.DeleteCancelled -> Next(state.copy(deletionCandidate = null))
+
         CampaignListIntent.NoticeDismissed -> Next(state.copy(notice = null))
+
         CampaignListIntent.OpenSettingsTapped -> Next(state.copy(notice = null), effects = listOf(openSettings()))
     }
 
@@ -286,8 +309,11 @@ internal class CampaignListReducer(
      * @param destination 要開啟的畫面
      * @return 開團不存在時沒有輸出
      */
-    private fun openExisting(state: CampaignListState, campaignId: String, destination: Destination): ListNext =
-        if (findCampaign(state, campaignId) == null) Next(state) else navigate(state, destination)
+    private fun openExisting(
+        state: CampaignListState,
+        campaignId: String,
+        destination: Destination,
+    ): ListNext = if (findCampaign(state, campaignId) == null) Next(state) else navigate(state, destination)
 
     /**
      * 目前讀到的開團
@@ -296,8 +322,9 @@ internal class CampaignListReducer(
      * @param campaignId 開團的識別碼
      * @return 找不到時為 `null`
      */
-    private fun findCampaign(state: CampaignListState, campaignId: String): Campaign? =
-        state.inputs.ledger?.campaigns?.firstOrNull { it.id == campaignId }
+    private fun findCampaign(state: CampaignListState, campaignId: String): Campaign? = state.inputs.ledger
+        ?.campaigns
+        ?.firstOrNull { it.id == campaignId }
 
     /**
      * 詢問是否刪除
@@ -434,6 +461,7 @@ internal class CampaignListReducer(
         return Effect.Commit<CampaignListIntent>(key = CampaignListEffectKey.DELETE, failureIntent = failed) {
             when (val deletion = reminderQueue.reconciler.deleteCampaign(candidate.campaignId)) {
                 is CampaignDeletion.Failed -> CommitResult.Failed(failed, deletion.code)
+
                 is CampaignDeletion.Removed -> {
                     val finished =
                         CampaignRemovalFinished(candidate.campaignId, deletion.name, deletion.isEventRemoved)

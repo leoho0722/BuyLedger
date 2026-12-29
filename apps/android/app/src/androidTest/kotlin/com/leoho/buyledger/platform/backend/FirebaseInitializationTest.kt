@@ -23,6 +23,11 @@ import com.leoho.buyledger.testing.launchMainActivity
 import com.leoho.buyledger.testing.openOrders
 import com.leoho.buyledger.testing.withFakePlatform
 import com.leoho.buyledger.ui.orders.waitForOrderCount
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.runBlocking
+import org.junit.Rule
 import java.io.File
 import java.util.concurrent.CopyOnWriteArrayList
 import kotlin.test.AfterTest
@@ -31,11 +36,6 @@ import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertSame
 import kotlin.test.assertTrue
-import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.SupervisorJob
-import kotlinx.coroutines.runBlocking
-import org.junit.Rule
 
 /** 測試不需要後端，而且使用者沒有同意收集紀錄時，不初始化 Firebase */
 class FirebaseInitializationTest {

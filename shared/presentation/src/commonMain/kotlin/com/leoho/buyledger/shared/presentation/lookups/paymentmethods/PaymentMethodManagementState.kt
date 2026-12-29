@@ -40,10 +40,8 @@ public sealed interface PaymentMethodManagementContent {
      * @property items 依主檔順序排列的付款方式；沒有項目時是空清單
      * @property isRefreshFailed 最近一次讀取是否失敗；失敗時 [items] 是之前讀到的內容
      */
-    public data class Loaded(
-        val items: List<PaymentMethodRow>,
-        val isRefreshFailed: Boolean,
-    ) : PaymentMethodManagementContent
+    public data class Loaded(val items: List<PaymentMethodRow>, val isRefreshFailed: Boolean) :
+        PaymentMethodManagementContent
 }
 
 /**
@@ -53,7 +51,11 @@ public sealed interface PaymentMethodManagementContent {
  * @property isCardless 是否顯示無卡分類；同名時取第一筆
  * @property isBankTransfer 是否顯示銀行匯款分類；同名時取第一筆
  */
-public data class PaymentMethodRow(val name: String, val isCardless: Boolean, val isBankTransfer: Boolean)
+public data class PaymentMethodRow(
+    val name: String,
+    val isCardless: Boolean,
+    val isBankTransfer: Boolean,
+)
 
 /** 畫面上開啟的表單 */
 public sealed interface PaymentMethodManagementForm {

@@ -44,7 +44,11 @@ import io.github.leoho0722.leokit.tokens.LKSpacing
  * @property valueDescription 朗讀的數值，例如「NT$142」
  */
 @Immutable
-data class BarChartValue(val label: String, val value: Double, val valueDescription: String)
+data class BarChartValue(
+    val label: String,
+    val value: Double,
+    val valueDescription: String,
+)
 
 /**
  * 只有 X 軸的長條圖；每一條可以個別朗讀，整張圖的摘要指出最高與最低
@@ -94,7 +98,11 @@ fun BLBarChart(
  * @param modifier 決定全部長條寬度與高度的 modifier
  */
 @Composable
-private fun BarPlot(bars: List<BarChartValue>, isStacked: Boolean, modifier: Modifier) {
+private fun BarPlot(
+    bars: List<BarChartValue>,
+    isStacked: Boolean,
+    modifier: Modifier,
+) {
     val accent = LedgerPalette.current.accent
     val labelStyle = LKTheme.typography.caption.copy(color = LKTheme.colors.textSecondary)
     val labelSpacing =
@@ -169,7 +177,11 @@ private fun BarPlot(bars: List<BarChartValue>, isStacked: Boolean, modifier: Mod
  * @param isStacked 是否為大字級
  * @return 對齊的位置
  */
-private fun axisLabelAnchor(position: Int, count: Int, isStacked: Boolean): AxisLabelAnchor = when {
+private fun axisLabelAnchor(
+    position: Int,
+    count: Int,
+    isStacked: Boolean,
+): AxisLabelAnchor = when {
     !isStacked || count <= 1 -> AxisLabelAnchor.CENTER
     position == 0 -> AxisLabelAnchor.START
     position == count - 1 -> AxisLabelAnchor.END

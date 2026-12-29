@@ -27,12 +27,12 @@ import com.leoho.buyledger.ui.designsystem.ImeInput
 import com.leoho.buyledger.ui.navigation.AppScreenKey
 import com.leoho.buyledger.ui.navigation.OrderFormOpening
 import com.leoho.buyledger.ui.orders.edit.OrderEditViewModel
+import org.junit.Rule
 import kotlin.test.AfterTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
-import org.junit.Rule
 
 /** 測試訂單表單的輸入：無卡折抵的檢查、組字、外接鍵盤切換欄位、旋轉與鎖定 */
 class OrderEditInputTest {
@@ -69,11 +69,14 @@ class OrderEditInputTest {
         assertEquals("5000", screen.fieldText(screen.deductionLabel))
         assertFalse(composeRule.isSaveEnabled(screen))
         val supplementLabel = screen.string(R.string.orders_detail_label_cardless_topup)
-        val supplement = composeRule.onNode(hasSetTextAction() and hasContentDescription(supplementLabel))
+        val supplement = composeRule
+            .onNode(hasSetTextAction() and hasContentDescription(supplementLabel))
             .getUnclippedBoundsInRoot()
-        val note = composeRule.onNodeWithText(screen.string(R.string.orders_edit_message_only_cardless_payment))
+        val note = composeRule
+            .onNodeWithText(screen.string(R.string.orders_edit_message_only_cardless_payment))
             .getUnclippedBoundsInRoot()
-        val warning = composeRule.onNodeWithText(screen.string(R.string.orders_edit_message_cardless_deduction_cannot))
+        val warning = composeRule
+            .onNodeWithText(screen.string(R.string.orders_edit_message_cardless_deduction_cannot))
             .getUnclippedBoundsInRoot()
         assertTrue(supplement.bottom <= note.top, "計算說明不在補款欄的下方")
         assertTrue(note.bottom <= warning.top, "提示不在計算說明的下方")
@@ -340,7 +343,8 @@ class OrderEditInputTest {
      *
      * @return 顯示著編輯表單的畫面
      */
-    private fun launchCardlessOrder(): ScreenDriver = app.launch(SeedProfile.PAYMENT_METHOD_CORRECTION)
+    private fun launchCardlessOrder(): ScreenDriver = app
+        .launch(SeedProfile.PAYMENT_METHOD_CORRECTION)
         .also { it.openOrderForm(SeedFixtures.Orders.PAYMENT_METHOD_CORRECTION) }
 
     /**
@@ -355,11 +359,18 @@ class OrderEditInputTest {
         val store = onMain {
             // 名稱和 `TabbedNavDisplay` 保存每一層的方式相同，不同時取不到 ViewModel，測試會失敗
             val tabId = navigation.selectedTabId
-            val entryId = navigation.selectedBackStack.entries.last().id
+            val entryId = navigation.selectedBackStack.entries
+                .last()
+                .id
             val entryStores = ViewModelStoreProvider(activity, "TabbedNavDisplay:$tabId")
             ViewModelProvider.create(entryStores.getOrCreate("$tabId/$entryId"))[OrderEditViewModel::class].store
         }
-        waitUntil { category in store.state.value.content.editor?.options?.categories.orEmpty() }
+        waitUntil {
+            category in store.state.value.content.editor
+                ?.options
+                ?.categories
+                .orEmpty()
+        }
     }
 
     /**
@@ -370,7 +381,10 @@ class OrderEditInputTest {
     private fun focusedName(): String? {
         val focused = composeRule.onAllNodes(isFocused()).fetchSemanticsNodes().firstOrNull() ?: return null
         return focused.config.getOrNull(SemanticsProperties.ContentDescription)?.firstOrNull()
-            ?: focused.config.getOrNull(SemanticsProperties.Text)?.firstOrNull()?.text
+            ?: focused.config
+                .getOrNull(SemanticsProperties.Text)
+                ?.firstOrNull()
+                ?.text
     }
 
     /** 等待的時間與按鍵次數 */

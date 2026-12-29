@@ -58,7 +58,11 @@ internal fun LabelValueLayout(
  * @param value 值不換行時的寬度
  * @return 名稱的寬度，不超過 [available]
  */
-internal fun labelWidth(available: Int, label: Int, value: Int): Int {
+internal fun labelWidth(
+    available: Int,
+    label: Int,
+    value: Int,
+): Int {
     val half = available / 2
     return when {
         label + value <= available || value <= half -> available - value

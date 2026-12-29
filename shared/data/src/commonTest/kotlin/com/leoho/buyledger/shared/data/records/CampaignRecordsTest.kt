@@ -10,10 +10,10 @@ import com.leoho.buyledger.shared.data.failureOrFail
 import com.leoho.buyledger.shared.data.makeCampaign
 import com.leoho.buyledger.shared.data.makeMemoryLedger
 import com.leoho.buyledger.shared.data.valueOrFail
+import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.time.Instant
-import kotlinx.coroutines.test.runTest
 
 /** 開團紀錄的寫入與讀出，以記憶體資料庫執行 */
 class CampaignRecordsTest {

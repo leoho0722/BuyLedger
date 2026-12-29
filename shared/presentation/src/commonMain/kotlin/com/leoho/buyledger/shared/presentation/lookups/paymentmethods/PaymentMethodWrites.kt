@@ -25,6 +25,7 @@ internal fun LookupEdits.additionCommit(addition: LookupItemAddition): Effect<Pa
     ) {
         when (val result = addItem(LookupKind.PAYMENT_METHOD, addition)) {
             is PersistenceResult.Success -> CommitResult.Completed(SaveSucceeded)
+
             is PersistenceResult.Failure ->
                 CommitResult.Failed(SaveFailed(LookupFormProblem.SAVE_FAILED), result.failure.faultCode)
         }
@@ -65,6 +66,7 @@ internal fun LookupEdits.editSubmissionCommit(form: PaymentMethodEditForm): Effe
         when (count) {
             is PersistenceResult.Failure ->
                 CommitResult.Failed(SaveFailed(LookupFormProblem.SAVE_FAILED), count.failure.faultCode)
+
             is PersistenceResult.Success -> if (count.value > 0) {
                 CommitResult.Failed(CorrectionRequired(count.value), "PaymentMethodCorrectionUnconfirmed")
             } else {
@@ -91,13 +93,12 @@ internal fun LookupEdits.confirmedEditCommit(form: PaymentMethodEditForm): Effec
  * @param form 送出的編輯表單
  * @return 寫入的結果；失敗與衝突帶有表單要顯示的原因
  */
-private suspend fun LookupEdits.writeEdit(
-    form: PaymentMethodEditForm,
-): CommitResult<PaymentMethodManagementIntent> {
+private suspend fun LookupEdits.writeEdit(form: PaymentMethodEditForm): CommitResult<PaymentMethodManagementIntent> {
     val newName = form.name.trimmedWhitespace()
     return when (val result = applyPaymentMethodEdit(form.base, newName, form.flags)) {
         is PersistenceResult.Failure ->
             CommitResult.Failed(SaveFailed(LookupFormProblem.SAVE_FAILED), result.failure.faultCode)
+
         is PersistenceResult.Success -> {
             val conflict = result.value as? PaymentMethodEditResult.Conflict
             if (conflict == null) {

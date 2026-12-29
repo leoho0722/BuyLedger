@@ -33,5 +33,4 @@ internal fun Modifier.chartDatum(label: String, value: String): Modifier = this
     .semantics(mergeDescendants = true) {
         contentDescription = label
         stateDescription = value
-    }
-    .clearAndSetSemantics {}
+    }.clearAndSetSemantics {}

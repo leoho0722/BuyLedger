@@ -9,8 +9,7 @@ import kotlinx.coroutines.Dispatchers
  * @param handle 寫入器使用的資料庫連線
  * @return 新的 [LedgerWriter]
  */
-internal fun makeTestLedgerWriter(handle: DatabaseHandle): LedgerWriter =
-    makeLedgerWriter(handle, Dispatchers.Default)
+internal fun makeTestLedgerWriter(handle: DatabaseHandle): LedgerWriter = makeLedgerWriter(handle, Dispatchers.Default)
 
 /**
  * 建立測試用的訂單 repository

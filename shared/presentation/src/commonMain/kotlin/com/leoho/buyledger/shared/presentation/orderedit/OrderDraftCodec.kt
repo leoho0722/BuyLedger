@@ -17,11 +17,11 @@ import com.leoho.buyledger.shared.coremodel.PaymentMethodFlags
 import com.leoho.buyledger.shared.coremodel.PaymentMethodInfo
 import com.leoho.buyledger.shared.coremodel.PaymentReceiptStatus
 import com.leoho.buyledger.shared.coremodel.enumFromStoredValue
-import kotlin.time.Instant
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.intOrNull
+import kotlin.time.Instant
 
 /** 草稿的格式版本；欄位或意義改變時加一 */
 private const val DRAFT_VERSION = 2
@@ -52,10 +52,12 @@ public fun decodeOrderDraft(text: String): OrderDraftDecoding = try {
     val version = ((element as? JsonObject)?.get(VERSION_KEY) as? JsonPrimitive)?.intOrNull
     when (version) {
         null -> OrderDraftDecoding.Unreadable
+
         DRAFT_VERSION -> {
             val record = Json.decodeFromJsonElement(DraftRecord.serializer(), element)
             OrderDraftDecoding.Decoded(OrderDraft(record.toSession(), record.progress))
         }
+
         else -> OrderDraftDecoding.UnsupportedVersion
     }
 } catch (_: IllegalArgumentException) {
@@ -117,7 +119,9 @@ private fun OrderEditMode.toRecord(): DraftModeRecord = when (this) {
  */
 private fun DraftModeRecord.toMode(): OrderEditMode = when (this) {
     is DraftModeRecord.New -> OrderEditMode.New(orderId)
+
     is DraftModeRecord.Existing -> OrderEditMode.Existing(base.toOrder(), basePhotoHashes)
+
     is DraftModeRecord.Merge -> {
         require(sources.size == MERGE_SOURCE_COUNT) { "合併草稿的來源筆數不對" }
         OrderEditMode.Merge(orderId, sources.map { it.toOrder() })
@@ -194,8 +198,7 @@ private fun DraftInputRecord.toInput(): OrderEditInput = OrderEditInput(
  * @return 數值
  * @throws IllegalArgumentException 不是十進位數字或超過位數上限
  */
-private fun decimal(text: String): BigDecimal =
-    requireNotNull(CanonicalDecimal.parse(text)) { "草稿的數字讀不懂" }
+private fun decimal(text: String): BigDecimal = requireNotNull(CanonicalDecimal.parse(text)) { "草稿的數字讀不懂" }
 
 /**
  * 轉成保存格式

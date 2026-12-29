@@ -2,12 +2,12 @@
 
 package com.leoho.buyledger.shared.presentation.campaigns
 
-import kotlin.test.Test
-import kotlin.test.assertEquals
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.runTest
+import kotlin.test.Test
+import kotlin.test.assertEquals
 
 /** 測試 [CampaignTurns]：同一個開團的工作依序執行 */
 class CampaignTurnsTest {

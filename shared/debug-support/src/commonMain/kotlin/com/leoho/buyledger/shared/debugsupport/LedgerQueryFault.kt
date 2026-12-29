@@ -53,10 +53,8 @@ public fun makeFaultyLedgerQueryLoader(delegate: LedgerQueryLoader, fault: Ledge
  * @property delegate 原本的查詢方式
  * @property fault 決定每次讀取要不要失敗
  */
-private class FaultyLedgerQueryLoader(
-    private val delegate: LedgerQueryLoader,
-    private val fault: LedgerQueryFault,
-) : LedgerQueryLoader {
+private class FaultyLedgerQueryLoader(private val delegate: LedgerQueryLoader, private val fault: LedgerQueryFault) :
+    LedgerQueryLoader {
 
     /**
      * 讀取全部訂單，可能注入失敗

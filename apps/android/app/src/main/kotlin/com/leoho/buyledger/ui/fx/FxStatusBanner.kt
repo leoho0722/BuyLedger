@@ -20,14 +20,20 @@ import java.time.ZoneId
  * @param onRetry 使用者要重新讀取
  */
 @Composable
-internal fun FxStatusBanner(content: FxContent, timeZone: ZoneId, onRetry: () -> Unit) {
+internal fun FxStatusBanner(
+    content: FxContent,
+    timeZone: ZoneId,
+    onRetry: () -> Unit,
+) {
     val failure = content.loadFailure
     when {
         content.isLoading -> BLStatusStrip(
             kind = BLStatusStripKind.LOADING,
             message = stringResource(R.string.fx_rates_label_updating_exchange_rates),
         )
+
         failure != null -> BLStatusStrip(BLStatusStripKind.WARNING, failureMessage(failure), onRetry = onRetry)
+
         content.rateEpochMillis != null -> BLStatusStrip(
             kind = BLStatusStripKind.SUCCESS,
             message = loadedMessage(
@@ -61,9 +67,13 @@ private fun loadedMessage(source: String?, time: String): String = if (source ==
 @Composable
 private fun failureMessage(failure: NetworkFailure): String = when (failure) {
     NetworkFailure.Transport -> stringResource(R.string.fx_rates_message_network_error_occurred)
+
     is NetworkFailure.Http -> stringResource(R.string.fx_rates_message_http_error_code, failure.statusCode)
+
     NetworkFailure.Decoding -> stringResource(R.string.fx_rates_message_exchangerate_data_invalid)
+
     NetworkFailure.AppVerificationFailed -> stringResource(R.string.fx_rates_message_app_verification_failed)
+
     // 前四種只有 AI 供應商會回報，匯率不會產生
     NetworkFailure.InvalidKey,
     NetworkFailure.PermissionDenied,

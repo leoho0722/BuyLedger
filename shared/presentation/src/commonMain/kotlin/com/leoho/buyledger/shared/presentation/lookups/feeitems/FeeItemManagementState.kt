@@ -71,7 +71,11 @@ public sealed interface FeeItemManagementContent {
  * @property calculation 計算方式，決定 [defaultValue] 的單位
  * @property defaultValue 保存的預設值，正規化十進位字串：比例是小數 (0.05 是 5%)，固定金額是新台幣金額
  */
-public data class FeeItemRow(val name: String, val calculation: FeeCalculation, val defaultValue: String)
+public data class FeeItemRow(
+    val name: String,
+    val calculation: FeeCalculation,
+    val defaultValue: String,
+)
 
 /** 畫面上開啟的表單；新增與編輯的欄位相同，共用 [FeeItemForm] */
 public sealed interface FeeItemManagementForm {

@@ -77,10 +77,7 @@ internal fun OrderListState.receivingLookups(
  * @param isContinuingCatchUp 是否接續進行中的補算；是的話不在畫面上也整理
  * @return 缺少任何一項時不啟動整理；所在的分頁不在畫面上而且已經有清單時取消進行中的整理並記下略過
  */
-internal fun OrderListState.deriving(
-    nameCollator: NameCollator,
-    isContinuingCatchUp: Boolean = false,
-): OrderListNext {
+internal fun OrderListState.deriving(nameCollator: NameCollator, isContinuingCatchUp: Boolean = false): OrderListNext {
     val ledger = inputs.ledger ?: return Next(this)
     val moment = inputs.moment ?: return Next(this)
     if (!isContinuingCatchUp && isDerivationDeferrable) {
@@ -130,14 +127,13 @@ internal fun OrderListState.missingDateContext(nameCollator: NameCollator): Orde
  *
  * @return 還沒有內容時顯示讀取失敗
  */
-internal fun OrderListState.failingDerivation(): OrderListState =
-    copy(
-        inputs = inputs.copy(
-            isFilterResultPending = false,
-            isDerivationFailed = true,
-            tab = inputs.tab.finishingCatchUp(),
-        ),
-    ).failedUnlessLoaded()
+internal fun OrderListState.failingDerivation(): OrderListState = copy(
+    inputs = inputs.copy(
+        isFilterResultPending = false,
+        isDerivationFailed = true,
+        tab = inputs.tab.finishingCatchUp(),
+    ),
+).failedUnlessLoaded()
 
 /**
  * 所在的分頁顯示或離開畫面

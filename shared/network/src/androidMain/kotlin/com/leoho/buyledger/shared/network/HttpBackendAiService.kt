@@ -67,16 +67,19 @@ internal class HttpBackendAiService(
         }
         return when (val content = response.read(BackendResponseDecoder::aiCredentials)) {
             is BackendResult.Failed -> AiCredentialIssueResult.Failed(content.failure)
-            is BackendResult.Success -> keyPair.open(content.value.sealedKey, providerId)
-                ?.let { secret ->
-                    val credential = IssuedAiCredential(
-                        type = content.value.credentialType,
-                        secret = secret,
-                        expiresAfterSeconds = content.value.expiresAfter,
-                    )
-                    AiCredentialIssueResult.Issued(credential)
-                }
-                ?: AiCredentialIssueResult.Failed(NetworkFailure.Decoding)
+
+            is BackendResult.Success ->
+                keyPair
+                    .open(content.value.sealedKey, providerId)
+                    ?.let { secret ->
+                        val credential = IssuedAiCredential(
+                            type = content.value.credentialType,
+                            secret = secret,
+                            expiresAfterSeconds = content.value.expiresAfter,
+                        )
+                        AiCredentialIssueResult.Issued(credential)
+                    }
+                    ?: AiCredentialIssueResult.Failed(NetworkFailure.Decoding)
         }
     }
 

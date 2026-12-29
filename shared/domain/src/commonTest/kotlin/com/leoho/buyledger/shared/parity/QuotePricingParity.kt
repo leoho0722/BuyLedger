@@ -10,10 +10,10 @@ import com.leoho.buyledger.shared.domain.OrderSummary.CostLine
 import com.leoho.buyledger.shared.domain.QuoteInput
 import com.leoho.buyledger.shared.domain.QuotePricing
 import com.leoho.buyledger.shared.domain.QuotePricing.HeroMessage
-import kotlin.time.Instant
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.UseSerializers
+import kotlin.time.Instant
 
 // spectra-scenario: financial-formula-parity / An amount converted with an exchange rate
 // spectra-scenario: financial-formula-parity / A quoted amount that is whole after the conversion
@@ -60,8 +60,7 @@ internal object QuotePricingParity :
      * @param amount 要捨入的金額
      * @return 捨入後的金額
      */
-    private fun converted(amount: BigDecimal): BigDecimal =
-        amount.scale(4, RoundingMode.ROUND_HALF_AWAY_FROM_ZERO)
+    private fun converted(amount: BigDecimal): BigDecimal = amount.scale(4, RoundingMode.ROUND_HALF_AWAY_FROM_ZERO)
 
     /**
      * 報價案例的輸入，欄位與 [QuoteInput] 對應

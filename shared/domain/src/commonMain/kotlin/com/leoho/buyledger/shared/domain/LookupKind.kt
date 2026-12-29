@@ -46,11 +46,14 @@ public enum class LookupKind {
      * @param newName 新名稱
      * @return 改名後的訂單
      */
-    public fun renamingReference(order: LedgerOrder, oldName: String, newName: String): LedgerOrder =
-        when (this) {
-            ORDER_SOURCE -> order.copy(orderSource = newName)
-            CATEGORY -> order.renamingCategory(oldName, newName)
-            PAYMENT_METHOD -> order.copy(paymentMethod = newName)
-            RECONCILIATION_STATUS -> order.copy(reconciliationStatus = newName)
-        }
+    public fun renamingReference(
+        order: LedgerOrder,
+        oldName: String,
+        newName: String,
+    ): LedgerOrder = when (this) {
+        ORDER_SOURCE -> order.copy(orderSource = newName)
+        CATEGORY -> order.renamingCategory(oldName, newName)
+        PAYMENT_METHOD -> order.copy(paymentMethod = newName)
+        RECONCILIATION_STATUS -> order.copy(reconciliationStatus = newName)
+    }
 }

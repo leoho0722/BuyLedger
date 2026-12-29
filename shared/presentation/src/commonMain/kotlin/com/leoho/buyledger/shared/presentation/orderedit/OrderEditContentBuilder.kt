@@ -126,12 +126,14 @@ private fun OrderEditModel.options(session: OrderEditSession, nameCollator: Name
             used.reconciliationStatuses + chosen.map { it.reconciliationStatus },
         ),
         campaigns = merged(reference.campaignNames.orEmpty(), chosen.flatMap { it.campaignNames }),
-        currencyCodes = reference.currencyCodes.ifEmpty { initialCurrencyCodes }
+        currencyCodes = reference.currencyCodes
+            .ifEmpty { initialCurrencyCodes }
             .plus(chosen.map { it.currency.storedValue })
             .distinct()
             .sortedWith(ordering),
         statuses = input.status.selectableStatuses().toOptions(),
-        feeItems = OrderFeeEntryResolver.addableFeeItems(catalog.feeItems, input.feeEntries, nameCollator)
+        feeItems = OrderFeeEntryResolver
+            .addableFeeItems(catalog.feeItems, input.feeEntries, nameCollator)
             .map { it.name },
     )
 }

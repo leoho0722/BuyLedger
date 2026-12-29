@@ -22,10 +22,13 @@ internal fun OrderEditDependencies.saveForm(request: OrderSaveRequest): Effect<O
     Effect.Commit<OrderEditIntent>(key = OrderEditEffectKey.SAVE, failureIntent = SaveFailed()) {
         when (request) {
             is OrderSaveRequest.Create -> created(orderEdits.createOrder(request.input))
+
             is OrderSaveRequest.Update -> saved(orderEdits.saveOrder(request.input, request.base))
+
             is OrderSaveRequest.UpdateWithPhotos -> saved(
                 orderEdits.saveOrderPersistingPhotos(request.input, request.base, request.basePhotoHashes),
             )
+
             is OrderSaveRequest.Merge -> mergedResult(orderEdits.mergeOrders(request.input, request.sources))
         }
     }
@@ -54,6 +57,7 @@ internal fun OrderEditDependencies.addLookupOption(
     when (result) {
         is PersistenceResult.Success ->
             CommitResult.Completed(OptionAdded(kind, addition.name, orderSourceName, result.value))
+
         is PersistenceResult.Failure -> CommitResult.Failed(AddOptionFailed, result.failure.faultCode)
     }
 }
@@ -90,6 +94,7 @@ private fun OrderEditDependencies.created(
         is OrderCreationOutcome.Created -> CommitResult.Completed(SaveSucceeded)
         is OrderCreationOutcome.IdentifierCollision -> identifierCollision()
     }
+
     is PersistenceResult.Failure -> writeFailed(result.failure)
 }
 
@@ -102,6 +107,7 @@ private fun OrderEditDependencies.created(
 private fun saved(result: PersistenceResult<OrderSaveOutcome>): CommitResult<OrderEditIntent> = when (result) {
     is PersistenceResult.Success -> when (val outcome = result.value) {
         is OrderSaveOutcome.Saved -> CommitResult.Completed(SaveSucceeded)
+
         is OrderSaveOutcome.Conflict -> {
             val current = outcome.current
             if (current == null) {
@@ -112,6 +118,7 @@ private fun saved(result: PersistenceResult<OrderSaveOutcome>): CommitResult<Ord
             }
         }
     }
+
     is PersistenceResult.Failure -> writeFailed(result.failure)
 }
 
@@ -126,10 +133,13 @@ private fun OrderEditDependencies.mergedResult(
 ): CommitResult<OrderEditIntent> = when (result) {
     is PersistenceResult.Success -> when (result.value) {
         is OrderMergeOutcome.Created -> CommitResult.Completed(SaveSucceeded)
+
         is OrderMergeOutcome.IdentifierCollision -> identifierCollision()
+
         is OrderMergeOutcome.SourcesChanged ->
             CommitResult.Failed(SaveFoundSourcesChanged, "MergeSourcesChanged")
     }
+
     is PersistenceResult.Failure -> writeFailed(result.failure)
 }
 

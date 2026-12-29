@@ -94,7 +94,11 @@ class OptionEmptyState(val title: String, val message: String)
  * @property isSelected 目前是否沒有選擇
  * @property onClick 使用者點了這一列
  */
-class OptionClear(val label: String, val isSelected: Boolean, val onClick: () -> Unit)
+class OptionClear(
+    val label: String,
+    val isSelected: Boolean,
+    val onClick: () -> Unit,
+)
 
 /**
  * 新增選項的一列
@@ -148,6 +152,7 @@ fun <T : Any> BLOptionPicker(
             onClose = onDismissRequest,
             confirm = when (selection) {
                 is OptionSelection.Single -> null
+
                 is OptionSelection.Multiple -> BLSheetAction(
                     label = stringResource(R.string.common_action_button_done),
                     isEnabled = true,
@@ -232,6 +237,7 @@ private fun <T : Any> OptionList(
                     is OptionSelection.Single -> Modifier.selectable(isSelected, role = Role.RadioButton) {
                         selection.onSelect(option)
                     }
+
                     is OptionSelection.Multiple -> Modifier.toggleable(isSelected, role = Role.Checkbox) {
                         selection.onToggle(option)
                     }

@@ -25,12 +25,12 @@ import androidx.test.platform.app.InstrumentationRegistry
 import com.leoho.buyledger.testing.TestInstallation
 import com.leoho.buyledger.testing.TestProcess
 import com.leoho.buyledger.testing.withFakePlatform
+import kotlinx.serialization.SerialName
+import kotlinx.serialization.Serializable
 import kotlin.test.AfterTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
-import kotlinx.serialization.SerialName
-import kotlinx.serialization.Serializable
 
 /** 測試行程終止後，以系統保存的 `Bundle` 還原返回堆疊；旋轉時保留 ViewModel，不會走到這裡 */
 class AppCoordinatorViewModelTest {
@@ -72,13 +72,20 @@ class AppCoordinatorViewModelTest {
                 backStack.pop()
                 keys.forEach(backStack::push)
             }
-            coordinator.navigation.backStacks.getValue(AppTab.ORDERS.name).push(AppScreenKey.AiSummary(requestId = 1))
+            coordinator.navigation.backStacks
+                .getValue(AppTab.ORDERS.name)
+                .push(AppScreenKey.AiSummary(requestId = 1))
             coordinator.select(AppTab.MORE)
             coordinator.navigation.snapshot() to owner.save()
         }
 
         // When
-        val restored = onMain { makeOwner(bundle).makeCoordinatorModel().coordinator.navigation.snapshot() }
+        val restored = onMain {
+            makeOwner(bundle)
+                .makeCoordinatorModel()
+                .coordinator.navigation
+                .snapshot()
+        }
 
         // Then
         assertEquals(saved, restored)
@@ -102,7 +109,12 @@ class AppCoordinatorViewModelTest {
         }
 
         // When
-        val restored = onMain { makeOwner(bundle).makeCoordinatorModel().coordinator.navigation.snapshot() }
+        val restored = onMain {
+            makeOwner(bundle)
+                .makeCoordinatorModel()
+                .coordinator.navigation
+                .snapshot()
+        }
 
         // Then
         val roots = AppTab.entries.associate { it.name to it.root }
@@ -153,7 +165,9 @@ class AppCoordinatorViewModelTest {
      *
      * @param restored 系統保存的狀態；第一次開啟時為 `null`
      */
-    private class SavedStateOwner(restored: Bundle?) : SavedStateRegistryOwner, ViewModelStoreOwner {
+    private class SavedStateOwner(restored: Bundle?) :
+        SavedStateRegistryOwner,
+        ViewModelStoreOwner {
 
         /** 生命週期，停在還沒建立完成的階段 */
         override val lifecycle: Lifecycle = LifecycleRegistry(this)

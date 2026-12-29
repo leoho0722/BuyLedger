@@ -10,9 +10,9 @@ import androidx.compose.ui.unit.dp
 import com.leoho.buyledger.R
 import com.leoho.buyledger.ui.designsystem.ComponentRule
 import com.leoho.buyledger.ui.navigation.AppScreenKey
+import org.junit.Rule
 import kotlin.test.Test
 import kotlin.test.assertEquals
-import org.junit.Rule
 
 /** 測試更多分頁的入口清單 */
 class MoreScreenTest {
@@ -49,7 +49,8 @@ class MoreScreenTest {
 
         // Then
         entries.keys.forEach { labelId ->
-            composeRule.onNode(hasText(screen.string(labelId)) and hasClickAction())
+            composeRule
+                .onNode(hasText(screen.string(labelId)) and hasClickAction())
                 .performScrollTo()
                 .assertIsDisplayed()
                 .assertHeightIsAtLeast(48.dp)

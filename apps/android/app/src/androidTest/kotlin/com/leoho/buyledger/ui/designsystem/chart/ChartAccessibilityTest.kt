@@ -31,11 +31,11 @@ import com.leoho.buyledger.testing.contentWithoutScreenReaderStop
 import com.leoho.buyledger.testing.screenReaderStops
 import com.leoho.buyledger.ui.designsystem.LedgerPalette
 import io.github.leoho0722.leokit.LKTheme
+import org.junit.Rule
 import kotlin.test.AfterTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
-import org.junit.Rule
 
 /** 測試四種圖表交給 TalkBack 的內容、放不下時一開始顯示的位置，以及大字級時的版面 */
 class ChartAccessibilityTest {
@@ -74,7 +74,13 @@ class ChartAccessibilityTest {
         // Then
         bars.forEach { findDatum(it.label, it.valueDescription).assertIsDisplayed() }
         val summary = screen.activity.resources.getQuantityString(
-            R.plurals.common_ui_accessibility_bar_chart_summary, 3, 3, "3 月", "NT$142", "2 月", "-NT$36",
+            R.plurals.common_ui_accessibility_bar_chart_summary,
+            3,
+            3,
+            "3 月",
+            "NT$142",
+            "2 月",
+            "-NT$36",
         )
         composeRule.onNode(hasContentDescription(summary)).assertIsDisplayed()
     }
@@ -94,7 +100,13 @@ class ChartAccessibilityTest {
             .onAllNodes(SemanticsMatcher.keyIsDefined(SemanticsProperties.ContentDescription))
             .fetchSemanticsNodes()
         val summary = screen.activity.resources.getQuantityString(
-            R.plurals.common_ui_accessibility_bar_chart_summary, 3, 3, "4/3", "NT$3", "4/1", "NT$1",
+            R.plurals.common_ui_accessibility_bar_chart_summary,
+            3,
+            3,
+            "4/3",
+            "NT$3",
+            "4/1",
+            "NT$1",
         )
         assertEquals(
             listOf<Pair<String, String?>>(summary to null) + bars.map { it.label to it.valueDescription },
@@ -130,13 +142,26 @@ class ChartAccessibilityTest {
         val resources = screen.activity.resources
         val summaries = listOf(
             resources.getQuantityString(
-                R.plurals.common_ui_accessibility_bar_chart_summary, 3, 3, "3/30", "NT$30", "3/28", "NT$28",
+                R.plurals.common_ui_accessibility_bar_chart_summary,
+                3,
+                3,
+                "3/30",
+                "NT$30",
+                "3/28",
+                "NT$28",
             ),
             resources.getQuantityString(
-                R.plurals.common_ui_accessibility_donut_chart_summary, 1, 1, "商品成本", describe(420.0),
+                R.plurals.common_ui_accessibility_donut_chart_summary,
+                1,
+                1,
+                "商品成本",
+                describe(420.0),
             ),
             resources.getQuantityString(
-                R.plurals.insights_chart_accessibility_heatmap_summary, 5, ChartDefaults.HEATMAP_WEEK_COUNT, "5",
+                R.plurals.insights_chart_accessibility_heatmap_summary,
+                5,
+                ChartDefaults.HEATMAP_WEEK_COUNT,
+                "5",
             ),
             "近七天獲利上升",
         )
@@ -185,7 +210,11 @@ class ChartAccessibilityTest {
         // Then
         amounts.forEach { (name, amount) -> findDatum(name, describe(amount)).assertIsDisplayed() }
         val summary = screen.activity.resources.getQuantityString(
-            R.plurals.common_ui_accessibility_donut_chart_summary, 3, 3, "商品成本", "NT$420",
+            R.plurals.common_ui_accessibility_donut_chart_summary,
+            3,
+            3,
+            "商品成本",
+            "NT$420",
         )
         composeRule.onNode(hasContentDescription(summary)).assertIsDisplayed()
         val center = composeRule.onNode(
@@ -372,7 +401,11 @@ class ChartAccessibilityTest {
             )
         }
         val summary = screen.activity.resources.getQuantityString(
-            R.plurals.common_ui_accessibility_donut_chart_summary, 1, 1, "商品成本", describe(1_482_000.0),
+            R.plurals.common_ui_accessibility_donut_chart_summary,
+            1,
+            1,
+            "商品成本",
+            describe(1_482_000.0),
         )
         val ring = composeRule.onNode(hasContentDescription(summary)).fetchSemanticsNode()
 
@@ -445,8 +478,11 @@ class ChartAccessibilityTest {
      * @return 強調色的區段
      */
     @Composable
-    private fun makeSegment(id: String, label: String, amount: Double) =
-        DonutSegment(id, label, amount, LedgerPalette.current.accent, describe(amount))
+    private fun makeSegment(
+        id: String,
+        label: String,
+        amount: Double,
+    ) = DonutSegment(id, label, amount, LedgerPalette.current.accent, describe(amount))
 
     /**
      * 朗讀的金額

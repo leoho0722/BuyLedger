@@ -23,11 +23,11 @@ import com.leoho.buyledger.shared.presentation.lookups.paymentmethods.PaymentMet
 import com.leoho.buyledger.shared.presentation.lookups.paymentmethods.PaymentMethodManagementIntent
 import com.leoho.buyledger.testing.ScreenDriver
 import com.leoho.buyledger.ui.designsystem.ComponentRule
+import org.junit.Rule
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
-import org.junit.Rule
 
 /** 測試主檔表單的收起、儲存中的狀態與沒有存成功的原因；以編輯付款方式的表單代表 */
 class LookupFormSheetTest {

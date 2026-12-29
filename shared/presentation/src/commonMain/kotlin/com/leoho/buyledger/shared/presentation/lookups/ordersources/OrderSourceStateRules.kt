@@ -108,18 +108,18 @@ internal fun OrderSourceManagementState.replacingBase(
  * @param collator 名稱的排序規則
  * @return 沒有表單或存檔途中時不變
  */
-internal fun OrderSourceManagementState.typingName(
-    text: String,
-    collator: NameCollator,
-): OrderSourceManagementState = when (val current = form) {
-    is OrderSourceManagementForm.Add -> if (current.form.isSaving) {
-        this
-    } else {
-        copy(form = OrderSourceManagementForm.Add(current.form.copy(name = text)))
+internal fun OrderSourceManagementState.typingName(text: String, collator: NameCollator): OrderSourceManagementState =
+    when (val current = form) {
+        is OrderSourceManagementForm.Add -> if (current.form.isSaving) {
+            this
+        } else {
+            copy(form = OrderSourceManagementForm.Add(current.form.copy(name = text)))
+        }
+
+        is OrderSourceManagementForm.Edit -> editingDraft(collator) { copy(name = text) }
+
+        null -> this
     }
-    is OrderSourceManagementForm.Edit -> editingDraft(collator) { copy(name = text) }
-    null -> this
-}
 
 /**
  * 修改編輯表單的輸入、重算顯示內容並清掉上次的拒絕原因
@@ -181,18 +181,19 @@ internal fun OrderSourceManagementState.finishingSave(
  * @param problem 沒有完成的原因
  * @return 沒有正在存檔的表單時不變
  */
-internal fun OrderSourceManagementState.failingSave(
-    problem: LookupFormProblem,
-): OrderSourceManagementState = when (val current = form) {
-    is OrderSourceManagementForm.Add ->
-        if (current.form.isSaving) {
-            copy(form = OrderSourceManagementForm.Add(current.form.failed(problem)))
-        } else {
-            this
-        }
-    is OrderSourceManagementForm.Edit -> finishingSave { copy(isSaving = false, problem = problem) }
-    null -> this
-}
+internal fun OrderSourceManagementState.failingSave(problem: LookupFormProblem): OrderSourceManagementState =
+    when (val current = form) {
+        is OrderSourceManagementForm.Add ->
+            if (current.form.isSaving) {
+                copy(form = OrderSourceManagementForm.Add(current.form.failed(problem)))
+            } else {
+                this
+            }
+
+        is OrderSourceManagementForm.Edit -> finishingSave { copy(isSaving = false, problem = problem) }
+
+        null -> this
+    }
 
 /**
  * 使用者選擇繼續編輯
@@ -202,7 +203,9 @@ internal fun OrderSourceManagementState.failingSave(
 internal fun OrderSourceManagementState.keepingEditing(): OrderSourceManagementState = when (val current = form) {
     is OrderSourceManagementForm.Add ->
         copy(form = OrderSourceManagementForm.Add(current.form.copy(isDiscardConfirmationPresented = false)))
+
     is OrderSourceManagementForm.Edit -> updatingEditForm { copy(isDiscardConfirmationPresented = false) }
+
     null -> this
 }
 

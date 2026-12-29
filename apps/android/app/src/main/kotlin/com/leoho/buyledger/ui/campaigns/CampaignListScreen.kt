@@ -61,6 +61,7 @@ fun CampaignListScreen(
             CampaignListContent.Loading -> BLCenteredContent(padding) {
                 LKSpinner(contentDescription = stringResource(R.string.common_action_label_loading))
             }
+
             CampaignListContent.Failed -> BLCenteredContent(padding) {
                 BLLoadFailure(
                     title = stringResource(R.string.common_ui_label_unable_load),
@@ -68,6 +69,7 @@ fun CampaignListScreen(
                     onRetry = { onIntent(CampaignListIntent.RetryRequested) },
                 )
             }
+
             is CampaignListContent.Loaded -> when {
                 !content.hasCampaigns -> BLCenteredContent(padding) {
                     LKEmptyState(
@@ -76,6 +78,7 @@ fun CampaignListScreen(
                         icon = BLIcons.Package,
                     )
                 }
+
                 content.sections.isEmpty() -> BLCenteredContent(padding) {
                     LKEmptyState(
                         title = stringResource(R.string.campaigns_list_label_matching_campaigns),
@@ -83,6 +86,7 @@ fun CampaignListScreen(
                         icon = BLIcons.Filter,
                     )
                 }
+
                 else -> CampaignSectionList(
                     content = content,
                     isShowingOpenDate = state.grouping == CampaignGrouping.YEAR,

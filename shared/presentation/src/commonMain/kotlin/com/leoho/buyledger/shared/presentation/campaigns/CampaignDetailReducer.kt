@@ -111,18 +111,31 @@ internal class CampaignDetailReducer(
      */
     override fun reduce(state: CampaignDetailState, intent: CampaignDetailIntent): DetailNext = when (intent) {
         DetailStarted -> Next(state, effects = observeEverything())
+
         is DetailLedgerReceived -> receiveLedger(state, intent.ledger)
+
         DetailLoadFailed -> Next(afterFailure(state))
+
         is DetailLinksReceived -> recalculate(state.copy(inputs = state.inputs.copy(reminderLinks = intent.links)))
+
         DetailLinksFailed -> Next(state)
+
         is DetailCalculated -> Next(state.copy(content = intent.content))
+
         DetailCalculationFailed -> Next(afterFailure(state))
+
         DetailStatusSaved, DetailSettlementSaved -> Next(state.copy(isWriting = false))
+
         DetailStatusFailed -> Next(state.copy(isWriting = false, notice = CampaignNotice.STATUS_CHANGE_FAILED))
+
         DetailSettlementFailed -> Next(state.copy(isWriting = false, notice = CampaignNotice.SETTLEMENT_FAILED))
+
         is DetailReceiptFinished -> finishReceipt(state, intent)
+
         is DetailDeleted -> deleted(state, intent)
+
         DetailRemovalFailureReported -> Next(state)
+
         DetailDeletionFailed -> closeIfMissing(
             Next(
                 state.copy(
@@ -132,15 +145,25 @@ internal class CampaignDetailReducer(
                 ),
             ),
         )
+
         CampaignDetailIntent.RetryRequested -> retry(state)
+
         is CampaignDetailIntent.UnpaidOnlyToggled -> toggleUnpaidOnly(state, intent.isOn)
+
         is CampaignDetailIntent.StatusSelected -> selectStatus(state, intent.status)
+
         CampaignDetailIntent.SettleTapped -> settleTapped(state)
+
         CampaignDetailIntent.DeleteTapped -> confirm(state, CampaignConfirmationKind.DELETION)
+
         CampaignDetailIntent.ConfirmationAccepted -> accept(state)
+
         CampaignDetailIntent.ConfirmationCancelled -> Next(state.copy(confirmation = null))
+
         CampaignDetailIntent.EditTapped -> edit(state)
+
         is CampaignDetailIntent.ReceiptToggleTapped -> toggleReceipt(state, intent.orderId)
+
         CampaignDetailIntent.NoticeDismissed -> Next(state.copy(notice = null))
     }
 
@@ -178,8 +201,9 @@ internal class CampaignDetailReducer(
      * @param state 目前的狀態
      * @return 還沒讀到或不存在時為 `null`
      */
-    private fun currentCampaign(state: CampaignDetailState): Campaign? =
-        state.inputs.ledger?.campaigns?.firstOrNull { it.id == campaignId }
+    private fun currentCampaign(state: CampaignDetailState): Campaign? = state.inputs.ledger
+        ?.campaigns
+        ?.firstOrNull { it.id == campaignId }
 
     /**
      * 以目前的內容重新計算詳情
@@ -266,12 +290,11 @@ internal class CampaignDetailReducer(
      * @param state 目前的狀態
      * @return 已結團時忽略
      */
-    private fun settleTapped(state: CampaignDetailState): DetailNext =
-        if (currentCampaign(state)?.isSettled == true) {
-            Next(state)
-        } else {
-            confirm(state, CampaignConfirmationKind.SETTLEMENT)
-        }
+    private fun settleTapped(state: CampaignDetailState): DetailNext = if (currentCampaign(state)?.isSettled == true) {
+        Next(state)
+    } else {
+        confirm(state, CampaignConfirmationKind.SETTLEMENT)
+    }
 
     /**
      * 詢問是否執行
@@ -305,6 +328,7 @@ internal class CampaignDetailReducer(
                 ) { if (it.isSettled) null else it.copy(settledDate = clock.now()) }
                 Next(cleared.copy(isWriting = true), effects = listOf(effect))
             }
+
             CampaignConfirmationKind.DELETION -> Next(
                 cleared.copy(isWriting = true, inputs = cleared.inputs.copy(isDeleting = true)),
                 effects = listOf(remove()),
@@ -463,6 +487,7 @@ internal class CampaignDetailReducer(
         val updated = change(base) ?: return CommitResult.Completed(saved)
         return when (val result = edits.saveCampaign(updated, base)) {
             is PersistenceResult.Failure -> CommitResult.Failed(failed, result.failure.faultCode)
+
             is PersistenceResult.Success -> when (result.value) {
                 CampaignSaveOutcome.Saved -> CommitResult.Completed(saved)
                 CampaignSaveOutcome.NameTaken -> CommitResult.Failed(failed, "CampaignNameTaken")
@@ -482,6 +507,7 @@ internal class CampaignDetailReducer(
     ) {
         when (val deletion = reminderQueue.reconciler.deleteCampaign(campaignId)) {
             is CampaignDeletion.Failed -> CommitResult.Failed(DetailDeletionFailed, deletion.code)
+
             is CampaignDeletion.Removed -> {
                 val finished = DetailDeleted(deletion.name, deletion.isEventRemoved)
                 if (deletion.isEventRemoved) {

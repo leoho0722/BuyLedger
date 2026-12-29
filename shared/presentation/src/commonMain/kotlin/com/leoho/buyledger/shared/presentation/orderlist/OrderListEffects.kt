@@ -60,30 +60,30 @@ internal enum class OrderListEffectKey : EffectKey {
  * @param lookups 全部主檔的查詢
  * @return 訂閱的副作用
  */
-internal fun observeOrderListLookups(
-    lookups: LedgerQuerySource<LookupCatalogReadResult>,
-): Effect<OrderListIntent> = Effect.Run<OrderListIntent>(
-    key = OrderListEffectKey.OBSERVE_LOOKUPS,
-    cancelInFlight = false,
-    failureIntent = LookupsLoadFailed,
-) {
-    lookups.results.collect { result ->
-        when (val content = result.content) {
-            is PersistenceResult.Success -> {
-                for (kind in usedCatalogKinds) {
-                    // 只記失敗的種類，失敗的內容可能帶有名稱
-                    val failure = content.value.failures[kind] ?: continue
-                    reportLoadFailure("$kind，${failure::class.simpleName}")
+internal fun observeOrderListLookups(lookups: LedgerQuerySource<LookupCatalogReadResult>): Effect<OrderListIntent> =
+    Effect.Run<OrderListIntent>(
+        key = OrderListEffectKey.OBSERVE_LOOKUPS,
+        cancelInFlight = false,
+        failureIntent = LookupsLoadFailed,
+    ) {
+        lookups.results.collect { result ->
+            when (val content = result.content) {
+                is PersistenceResult.Success -> {
+                    for (kind in usedCatalogKinds) {
+                        // 只記失敗的種類，失敗的內容可能帶有名稱
+                        val failure = content.value.failures[kind] ?: continue
+                        reportLoadFailure("$kind，${failure::class.simpleName}")
+                    }
+                    emit(LookupsReceived(content.value))
                 }
-                emit(LookupsReceived(content.value))
-            }
-            is PersistenceResult.Failure -> {
-                reportLoadFailure(content.failure.faultCode)
-                emit(LookupsLoadFailed)
+
+                is PersistenceResult.Failure -> {
+                    reportLoadFailure(content.failure.faultCode)
+                    emit(LookupsLoadFailed)
+                }
             }
         }
     }
-}
 
 /**
  * 讀取現在時間與曆法

@@ -72,16 +72,15 @@ internal fun editingOrderSourceForm(
  * @param collator 名稱的排序規則
  * @return 狀態欄位不變的表單
  */
-internal fun OrderSourceEditForm.withDraft(draft: OrderSourceDraft, collator: NameCollator): OrderSourceEditForm =
-    copy(
-        name = draft.name,
-        fees = draft.fees.map { draft.row(it, draft.feeOptions(collator, it.feeItemName)) },
-        canAddFee = draft.feeOptions(collator, current = null).isNotEmpty(),
-        acceptedPaymentMethods = draft.acceptedPaymentMethods.map { draft.paymentRow(it, collator) },
-        canAddAcceptedPaymentMethod = draft.paymentMethodOptions(collator, current = null).isNotEmpty(),
-        hasUnsavedChanges = draft.candidate() != draft.base,
-        draft = draft,
-    )
+internal fun OrderSourceEditForm.withDraft(draft: OrderSourceDraft, collator: NameCollator): OrderSourceEditForm = copy(
+    name = draft.name,
+    fees = draft.fees.map { draft.row(it, draft.feeOptions(collator, it.feeItemName)) },
+    canAddFee = draft.feeOptions(collator, current = null).isNotEmpty(),
+    acceptedPaymentMethods = draft.acceptedPaymentMethods.map { draft.paymentRow(it, collator) },
+    canAddAcceptedPaymentMethod = draft.paymentMethodOptions(collator, current = null).isNotEmpty(),
+    hasUnsavedChanges = draft.candidate() != draft.base,
+    draft = draft,
+)
 
 /**
  * 送出前的預檢：依序檢查名稱、設定與撞名
@@ -118,12 +117,17 @@ internal fun OrderSourceRejection.toFormRejection(): OrderSourceFormRejection = 
 private fun OrderSourceConfigurationViolation.toFormRejection(): OrderSourceFormRejection = when (this) {
     is OrderSourceConfigurationViolation.FeeItemOnSourceAndPaymentMethod ->
         OrderSourceFormRejection.FeeItemOnSourceAndPaymentMethod(feeItemName)
+
     is OrderSourceConfigurationViolation.DuplicateFeeItem -> OrderSourceFormRejection.DuplicateFeeItem(feeItemName)
+
     is OrderSourceConfigurationViolation.DuplicateAcceptedPaymentMethod ->
         OrderSourceFormRejection.DuplicateAcceptedPaymentMethod(paymentMethodName)
+
     is OrderSourceConfigurationViolation.UnknownFeeItem -> OrderSourceFormRejection.UnknownFeeItem(feeItemName)
+
     is OrderSourceConfigurationViolation.UnknownPaymentMethod ->
         OrderSourceFormRejection.UnknownPaymentMethod(paymentMethodName)
+
     is OrderSourceConfigurationViolation.InvalidValue -> OrderSourceFormRejection.InvalidFeeValue(feeItemName)
 }
 
@@ -148,12 +152,10 @@ private fun OrderSourceDraft.row(fee: FeeDraft, options: List<String>): OrderSou
  * @param collator 名稱的排序規則
  * @return 畫面顯示的付款方式與費用
  */
-private fun OrderSourceDraft.paymentRow(
-    method: PaymentMethodDraft,
-    collator: NameCollator,
-): OrderSourcePaymentRow = OrderSourcePaymentRow(
-    paymentMethodName = method.paymentMethodName,
-    options = paymentMethodOptions(collator, method.paymentMethodName),
-    fees = method.fees.map { row(it, paymentFeeOptions(collator, method.paymentMethodName, it.feeItemName)) },
-    canAddFee = paymentFeeOptions(collator, method.paymentMethodName, current = null).isNotEmpty(),
-)
+private fun OrderSourceDraft.paymentRow(method: PaymentMethodDraft, collator: NameCollator): OrderSourcePaymentRow =
+    OrderSourcePaymentRow(
+        paymentMethodName = method.paymentMethodName,
+        options = paymentMethodOptions(collator, method.paymentMethodName),
+        fees = method.fees.map { row(it, paymentFeeOptions(collator, method.paymentMethodName, it.feeItemName)) },
+        canAddFee = paymentFeeOptions(collator, method.paymentMethodName, current = null).isNotEmpty(),
+    )

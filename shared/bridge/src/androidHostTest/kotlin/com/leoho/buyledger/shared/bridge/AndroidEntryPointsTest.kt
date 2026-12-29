@@ -10,17 +10,6 @@ import com.leoho.buyledger.shared.data.DriverFactory
 import com.leoho.buyledger.shared.data.LedgerStorageLocation
 import com.leoho.buyledger.shared.data.OpenDatabaseResult
 import com.leoho.buyledger.shared.presentation.StoreFaultReporter
-import java.io.File
-import java.nio.file.Files
-import kotlin.test.AfterTest
-import kotlin.test.Test
-import kotlin.test.assertEquals
-import kotlin.test.assertFailsWith
-import kotlin.test.assertIs
-import kotlin.test.assertNotNull
-import kotlin.test.assertNotSame
-import kotlin.test.assertSame
-import kotlin.time.Clock
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -33,6 +22,17 @@ import kotlinx.coroutines.test.setMain
 import org.koin.core.context.stopKoin
 import org.koin.core.error.InstanceCreationException
 import org.koin.dsl.koinApplication
+import java.io.File
+import java.nio.file.Files
+import kotlin.test.AfterTest
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
+import kotlin.test.assertIs
+import kotlin.test.assertNotNull
+import kotlin.test.assertNotSame
+import kotlin.test.assertSame
+import kotlin.time.Clock
 
 /** Android 入口函式的單元測試 */
 class AndroidEntryPointsTest {
@@ -64,7 +64,13 @@ class AndroidEntryPointsTest {
         // Then
         val environment = appSharedEnvironment()
         assertEquals(listOf(SharedStartResult.STARTED, SharedStartResult.ALREADY_STARTED), results)
-        assertEquals(1, environment.koin.get<Clock>().now().toEpochMilliseconds())
+        assertEquals(
+            1,
+            environment.koin
+                .get<Clock>()
+                .now()
+                .toEpochMilliseconds(),
+        )
         assertSame<Context>(context, environment.koin.get<Context>())
         environment.close()
     }
@@ -88,8 +94,20 @@ class AndroidEntryPointsTest {
         val (first, second) = configurations.map { makeHostEnvironment(dispatcher, it) }
 
         // Then
-        assertEquals(1_000L, first.koin.get<Clock>().now().toEpochMilliseconds())
-        assertEquals(2_000L, second.koin.get<Clock>().now().toEpochMilliseconds())
+        assertEquals(
+            1_000L,
+            first.koin
+                .get<Clock>()
+                .now()
+                .toEpochMilliseconds(),
+        )
+        assertEquals(
+            2_000L,
+            second.koin
+                .get<Clock>()
+                .now()
+                .toEpochMilliseconds(),
+        )
         assertNotSame(first.koin.get<PreferencesRepository>(), second.koin.get<PreferencesRepository>())
         assertNotSame(first.databaseHandle(), second.databaseHandle())
         // 這裡沒有系統的 SQLite，所以存在的檔案讀不出版本；兩個結果不同代表各自讀取自己的目錄

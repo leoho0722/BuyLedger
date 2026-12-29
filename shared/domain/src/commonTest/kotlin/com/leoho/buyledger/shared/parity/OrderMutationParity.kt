@@ -16,10 +16,10 @@ import com.leoho.buyledger.shared.domain.removingCampaign
 import com.leoho.buyledger.shared.domain.renamingCampaign
 import com.leoho.buyledger.shared.domain.renamingCategory
 import com.leoho.buyledger.shared.domain.renamingFeeItem
-import kotlin.time.Instant
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.UseSerializers
+import kotlin.time.Instant
 
 // spectra-scenario: financial-formula-parity / Merging two proportional fee entries
 // spectra-scenario: financial-formula-parity / Merging two orders with the same rate
@@ -51,12 +51,19 @@ internal object OrderMutationParity :
             )
 
             Action.REBUILD -> requireNotNull(input.rebuild).applyTo(order)
+
             Action.REMOVE_CAMPAIGN -> order.removingCampaign(input.requiredName)
+
             Action.RENAME_CAMPAIGN -> order.renamingCampaign(input.requiredOldName, input.requiredNewName)
+
             Action.RENAME_CATEGORY -> order.renamingCategory(input.requiredOldName, input.requiredNewName)
+
             Action.RENAME_FEE_ITEM -> order.renamingFeeItem(input.requiredOldName, input.requiredNewName)
+
             Action.RENAME_ORDER_SOURCE -> order.copy(orderSource = input.requiredName)
+
             Action.RENAME_PAYMENT_METHOD -> order.copy(paymentMethod = input.requiredName)
+
             Action.RENAME_RECONCILIATION_STATUS -> order.copy(reconciliationStatus = input.requiredName)
         }
         return Expected(ParityOrder(result))
@@ -120,34 +127,44 @@ internal object OrderMutationParity :
     enum class Action {
 
         /** 依付款方式的分類整理付款欄位 */
-        @SerialName("applyPaymentMethodFlags") APPLY_PAYMENT_METHOD_FLAGS,
+        @SerialName("applyPaymentMethodFlags")
+        APPLY_PAYMENT_METHOD_FLAGS,
 
         /** 併入副訂單，金額相加 */
-        @SerialName("merge") MERGE,
+        @SerialName("merge")
+        MERGE,
 
         /** 以 [Rebuild] 覆寫指定的欄位 */
-        @SerialName("rebuild") REBUILD,
+        @SerialName("rebuild")
+        REBUILD,
 
         /** 移除開團 */
-        @SerialName("removeCampaign") REMOVE_CAMPAIGN,
+        @SerialName("removeCampaign")
+        REMOVE_CAMPAIGN,
 
         /** 開團改名，已有新名稱時不去除重複 */
-        @SerialName("renameCampaign") RENAME_CAMPAIGN,
+        @SerialName("renameCampaign")
+        RENAME_CAMPAIGN,
 
         /** 類別改名，已有新名稱時不去除重複 */
-        @SerialName("renameCategory") RENAME_CATEGORY,
+        @SerialName("renameCategory")
+        RENAME_CATEGORY,
 
         /** 費用項目改名，已有新名稱的費用時併入那一筆 */
-        @SerialName("renameFeeItem") RENAME_FEE_ITEM,
+        @SerialName("renameFeeItem")
+        RENAME_FEE_ITEM,
 
         /** 把訂單來源設為 `name` */
-        @SerialName("renameOrderSource") RENAME_ORDER_SOURCE,
+        @SerialName("renameOrderSource")
+        RENAME_ORDER_SOURCE,
 
         /** 把付款方式設為 `name` */
-        @SerialName("renamePaymentMethod") RENAME_PAYMENT_METHOD,
+        @SerialName("renamePaymentMethod")
+        RENAME_PAYMENT_METHOD,
 
         /** 把對帳狀態設為 `name` */
-        @SerialName("renameReconciliationStatus") RENAME_RECONCILIATION_STATUS,
+        @SerialName("renameReconciliationStatus")
+        RENAME_RECONCILIATION_STATUS,
     }
 
     /**

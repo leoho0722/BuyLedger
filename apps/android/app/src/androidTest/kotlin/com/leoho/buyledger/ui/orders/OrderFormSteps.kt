@@ -54,7 +54,11 @@ internal val ScreenDriver.notesLabel: String
 internal val ScreenDriver.topScreen: AppScreenKey
     get() {
         val navigation = coordinator.navigation
-        return onMain { navigation.selectedBackStack.entries.last().key }
+        return onMain {
+            navigation.selectedBackStack.entries
+                .last()
+                .key
+        }
     }
 
 /**
@@ -138,7 +142,11 @@ internal fun ScreenDriver.openFormPicker(@StringRes rowId: Int, @StringRes title
  * @param titleId 選擇器的標題
  * @param option 要選的選項，不可以是目前的選擇
  */
-internal fun ScreenDriver.selectOption(@StringRes rowId: Int, @StringRes titleId: Int, option: String) {
+internal fun ScreenDriver.selectOption(
+    @StringRes rowId: Int,
+    @StringRes titleId: Int,
+    option: String,
+) {
     val title = openFormPicker(rowId, titleId)
     revealAndClick(option)
     waitUntilSheetClosed(title)
@@ -194,7 +202,11 @@ internal fun ScreenDriver.closeForm() {
  */
 internal fun ScreenDriver.waitUntilFormClosed() {
     val navigation = coordinator.navigation
-    waitUntil { navigation.selectedBackStack.entries.last().key !is AppScreenKey.OrderForm }
+    waitUntil {
+        navigation.selectedBackStack.entries
+            .last()
+            .key !is AppScreenKey.OrderForm
+    }
 }
 
 /**
@@ -268,7 +280,11 @@ internal fun ComposeTestRule.isSaveEnabled(screen: ScreenDriver): Boolean {
  * @param orderId 訂單編號
  * @param change 要做的修改
  */
-internal fun ScreenDriver.changeOrderElsewhere(process: TestProcess, orderId: String, change: OrderEditIntent) {
+internal fun ScreenDriver.changeOrderElsewhere(
+    process: TestProcess,
+    orderId: String,
+    change: OrderEditIntent,
+) {
     val store = onMain { process.dependencies.environment.makeOrderEditStore(OrderEditSeed.Existing(orderId)) }
     waitUntil { store.state.value.content.phase == OrderEditPhase.Editing }
     onMain {

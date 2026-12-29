@@ -5,9 +5,9 @@ import com.leoho.buyledger.R
 import com.leoho.buyledger.shared.presentation.insights.InsightsCostItem
 import com.leoho.buyledger.shared.presentation.insights.InsightsCostKind
 import com.leoho.buyledger.ui.designsystem.ComponentRule
+import org.junit.Rule
 import kotlin.test.Test
 import kotlin.test.assertFalse
-import org.junit.Rule
 
 /** 測試成本結構在有成本與沒有成本時顯示的內容 */
 class InsightsCostCardTest {

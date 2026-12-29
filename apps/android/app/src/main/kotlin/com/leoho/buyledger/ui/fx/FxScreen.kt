@@ -98,6 +98,7 @@ private fun FxPickers(content: FxContent, onIntent: (FxIntent) -> Unit) {
             onSelect = { onIntent(FxIntent.CurrencySelected(it)) },
             onDismissRequest = { onIntent(FxIntent.PickerDismissed) },
         )
+
         null -> Unit
     }
 }

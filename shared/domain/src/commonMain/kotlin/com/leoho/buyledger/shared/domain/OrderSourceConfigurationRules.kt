@@ -43,7 +43,8 @@ public fun OrderSourceInfo.violation(
         .flatMap { it.fees }
         .map { nameKey(it.feeItemName) }
         .toSet()
-    return fees.firstOrNull { nameKey(it.feeItemName) in combinationKeys }
+    return fees
+        .firstOrNull { nameKey(it.feeItemName) in combinationKeys }
         ?.let { OrderSourceConfigurationViolation.FeeItemOnSourceAndPaymentMethod(it.feeItemName) }
 }
 

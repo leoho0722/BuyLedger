@@ -1,10 +1,10 @@
 package com.leoho.buyledger.shared.parity
 
+import kotlinx.serialization.json.Json
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
-import kotlinx.serialization.json.Json
 
 /** 結果比對的單元測試 */
 class JsonDifferenceTest {

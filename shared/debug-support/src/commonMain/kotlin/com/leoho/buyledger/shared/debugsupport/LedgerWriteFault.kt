@@ -138,10 +138,8 @@ private suspend fun <T> LedgerWriteFault.attempt(
  * @property delegate 原本的開團操作
  * @property fault 決定每次寫入要不要失敗
  */
-private class FaultyCampaignEdits(
-    private val delegate: CampaignEdits,
-    private val fault: LedgerWriteFault,
-) : CampaignEdits {
+private class FaultyCampaignEdits(private val delegate: CampaignEdits, private val fault: LedgerWriteFault) :
+    CampaignEdits {
 
     /**
      * 讀取全部開團，照常交給 [delegate]
@@ -215,10 +213,7 @@ private class FaultyCampaignEdits(
  * @property delegate 原本的訂單操作
  * @property fault 決定每次寫入要不要失敗
  */
-private class FaultyOrderEdits(
-    private val delegate: OrderEdits,
-    private val fault: LedgerWriteFault,
-) : OrderEdits {
+private class FaultyOrderEdits(private val delegate: OrderEdits, private val fault: LedgerWriteFault) : OrderEdits {
 
     /**
      * 讀取一筆訂單，照常交給 [delegate]
@@ -322,10 +317,7 @@ private class FaultyOrderEdits(
  * @property delegate 原本的主檔操作
  * @property fault 決定每次寫入要不要失敗
  */
-private class FaultyLookupEdits(
-    private val delegate: LookupEdits,
-    private val fault: LedgerWriteFault,
-) : LookupEdits {
+private class FaultyLookupEdits(private val delegate: LookupEdits, private val fault: LedgerWriteFault) : LookupEdits {
 
     /**
      * 讀取全部主檔，照常交給 [delegate]

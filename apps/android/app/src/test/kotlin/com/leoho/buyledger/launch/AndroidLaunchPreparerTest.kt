@@ -10,6 +10,12 @@ import com.leoho.buyledger.shared.data.IntegrityCheckResult
 import com.leoho.buyledger.shared.data.MoveLedgerAsideResult
 import com.leoho.buyledger.shared.data.OpenDatabaseResult
 import com.leoho.buyledger.shared.data.UnreadableReason
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.test.StandardTestDispatcher
+import kotlinx.coroutines.test.TestScope
+import kotlinx.coroutines.test.runCurrent
+import kotlinx.coroutines.test.runTest
 import java.io.File
 import java.io.IOException
 import kotlin.io.path.createTempDirectory
@@ -21,12 +27,6 @@ import kotlin.test.assertIs
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import kotlin.time.Instant
-import kotlinx.coroutines.ExperimentalCoroutinesApi
-import kotlinx.coroutines.launch
-import kotlinx.coroutines.test.StandardTestDispatcher
-import kotlinx.coroutines.test.TestScope
-import kotlinx.coroutines.test.runCurrent
-import kotlinx.coroutines.test.runTest
 
 /** 測試 Android 的啟動準備，帳本以 [FakeLaunchLedger] 代替 */
 class AndroidLaunchPreparerTest {

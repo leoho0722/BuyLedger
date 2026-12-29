@@ -18,6 +18,8 @@ public val PersistenceFailure.diagnosticCode: String
 private val Throwable.diagnosticCode: String
     get() = generateSequence(this) { it.cause }
         .filterIsInstance<SQLiteExceptionErrorCode>()
-        .firstOrNull()?.errorType?.name
+        .firstOrNull()
+        ?.errorType
+        ?.name
         ?: this::class.simpleName
         ?: "unknown"

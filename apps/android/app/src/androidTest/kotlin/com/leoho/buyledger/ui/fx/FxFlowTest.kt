@@ -19,12 +19,12 @@ import com.leoho.buyledger.ui.format.formatDate
 import com.leoho.buyledger.ui.format.formatNumber
 import com.leoho.buyledger.ui.format.formatTwd
 import com.leoho.buyledger.ui.navigation.AppTab
+import org.junit.Rule
 import kotlin.test.AfterTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
-import org.junit.Rule
 
 /** 測試從更多分頁開啟的匯率工具：換算、選擇幣別、旋轉與讀取失敗；匯率由替身提供 */
 class FxFlowTest {

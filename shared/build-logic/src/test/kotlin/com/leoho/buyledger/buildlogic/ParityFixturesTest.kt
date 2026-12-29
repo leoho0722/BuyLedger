@@ -17,7 +17,8 @@ class ParityFixturesTest {
     )
 
     /** 和 [assignment] 完全對應的對照檔路徑 */
-    private val files = setOf("parity/decimal-arithmetic.json", "parity/order-summary.json", "parity/customer-rows.json")
+    private val files =
+        setOf("parity/decimal-arithmetic.json", "parity/order-summary.json", "parity/customer-rows.json")
 
     /** 沒有 Swift 版本可重錄的對照檔與登記的案例數 */
     private val countsByPath = mapOf(
@@ -42,7 +43,8 @@ class ParityFixturesTest {
     @Test
     fun fixturePaths_檔案在不同的層級_列出全部的對照檔() {
         // Given
-        listOf("stray.json", "parity/order-summary.json", "parity/nested/deep.json", "parity/README.md").forEach { path ->
+        val files = listOf("stray.json", "parity/order-summary.json", "parity/nested/deep.json", "parity/README.md")
+        files.forEach { path ->
             root.resolve(path).apply { parentFile.mkdirs() }.writeText("{}")
         }
 

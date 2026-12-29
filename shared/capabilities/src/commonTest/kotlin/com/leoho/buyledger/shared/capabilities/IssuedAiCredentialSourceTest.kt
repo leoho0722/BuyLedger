@@ -2,11 +2,6 @@
 
 package com.leoho.buyledger.shared.capabilities
 
-import kotlin.coroutines.cancellation.CancellationException
-import kotlin.test.Test
-import kotlin.test.assertEquals
-import kotlin.time.Duration.Companion.hours
-import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -20,6 +15,11 @@ import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.currentTime
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
+import kotlin.coroutines.cancellation.CancellationException
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.time.Duration.Companion.hours
+import kotlin.time.Duration.Companion.seconds
 
 /** 測試 [IssuedAiCredentialSource] 何時使用記憶體內的憑證、何時重新取得 */
 class IssuedAiCredentialSourceTest {
@@ -627,10 +627,8 @@ class IssuedAiCredentialSourceTest {
      * @param type 憑證的種類
      * @return 憑證
      */
-    private fun makeCredential(
-        secret: String,
-        type: AiCredentialType = AiCredentialType.ACCESS_TOKEN,
-    ): AiCredential = AiCredential(type, SecretText(secret))
+    private fun makeCredential(secret: String, type: AiCredentialType = AiCredentialType.ACCESS_TOKEN): AiCredential =
+        AiCredential(type, SecretText(secret))
 
     /**
      * 建立有憑證可用的結果

@@ -13,11 +13,11 @@ import com.leoho.buyledger.testing.TestContentHost
 import com.leoho.buyledger.ui.format.currencyName
 import com.leoho.buyledger.ui.format.currencySearchName
 import io.github.leoho0722.leokit.LKTheme
+import org.junit.Rule
 import kotlin.test.AfterTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
-import org.junit.Rule
 
 /** 測試幣別選擇器的選取、搜尋與沒有幣別時的說明；名稱依裝置的語言顯示 */
 class CurrencyPickerTest {

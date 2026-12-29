@@ -70,13 +70,18 @@ private class KotlinCodeReader(private val text: String) {
             val next = text[code.length]
             when {
                 isNext("//") -> skipLine()
+
                 isNext("/*") -> skipBlockComment()
+
                 isNext(RAW_QUOTE) -> readString(RAW_QUOTE)
+
                 next == '"' || next == '\'' -> readString(next.toString())
+
                 isTemplate && openBraces == 0 && next == '}' -> {
                     skip(1)
                     return
                 }
+
                 else -> {
                     if (next == '{') openBraces += 1
                     if (next == '}') openBraces -= 1
@@ -99,7 +104,9 @@ private class KotlinCodeReader(private val text: String) {
         while (hasNext && !isNext(quote)) {
             when {
                 isNext("$") -> readTemplate()
+
                 !isRaw && isNext("\\") -> skip(2)
+
                 else -> {
                     content.append(text[code.length])
                     skip(1)
@@ -137,10 +144,12 @@ private class KotlinCodeReader(private val text: String) {
                     depth += 1
                     skip(2)
                 }
+
                 isNext("*/") -> {
                     depth -= 1
                     skip(2)
                 }
+
                 else -> skip(1)
             }
         } while (hasNext && depth > 0)

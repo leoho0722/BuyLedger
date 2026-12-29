@@ -17,17 +17,23 @@ import com.leoho.buyledger.ui.designsystem.BLStatusStripKind
  * @param onRetry 使用者要重新讀取匯率
  */
 @Composable
-internal fun QuoteStatusBanner(rateStatus: QuoteRateStatus, estimate: QuoteEstimate, onRetry: () -> Unit) {
+internal fun QuoteStatusBanner(
+    rateStatus: QuoteRateStatus,
+    estimate: QuoteEstimate,
+    onRetry: () -> Unit,
+) {
     when (rateStatus) {
         QuoteRateStatus.Loading -> BLStatusStrip(
             kind = BLStatusStripKind.LOADING,
             message = stringResource(R.string.quote_calculator_label_loading_exchange_rates),
         )
+
         is QuoteRateStatus.Unavailable -> BLStatusStrip(
             kind = BLStatusStripKind.WARNING,
             message = unavailableRateMessage(rateStatus.failure),
             onRetry = onRetry,
         )
+
         QuoteRateStatus.Usable -> if (estimate == QuoteEstimate.ShareUnavailable) {
             BLStatusStrip(BLStatusStripKind.INFO, shareLimitMessage())
         }
@@ -43,10 +49,14 @@ internal fun QuoteStatusBanner(rateStatus: QuoteRateStatus, estimate: QuoteEstim
 @Composable
 private fun unavailableRateMessage(failure: NetworkFailure?): String = when (failure) {
     NetworkFailure.Transport -> stringResource(R.string.quote_calculator_message_network_error_occurred)
+
     is NetworkFailure.Http -> stringResource(R.string.quote_calculator_message_http_error_code, failure.statusCode)
+
     NetworkFailure.Decoding -> stringResource(R.string.quote_calculator_message_exchangerate_data_invalid)
+
     NetworkFailure.AppVerificationFailed ->
         stringResource(R.string.quote_calculator_message_app_verification_failed)
+
     // 前四種只有 AI 供應商會回報，匯率不會產生
     NetworkFailure.InvalidKey,
     NetworkFailure.PermissionDenied,
@@ -54,5 +64,6 @@ private fun unavailableRateMessage(failure: NetworkFailure?): String = when (fai
     is NetworkFailure.Api,
     NetworkFailure.Unclassified,
     -> stringResource(R.string.quote_calculator_message_suggested_price_unavailable)
+
     null -> stringResource(R.string.quote_calculator_message_exchange_rate_available)
 }

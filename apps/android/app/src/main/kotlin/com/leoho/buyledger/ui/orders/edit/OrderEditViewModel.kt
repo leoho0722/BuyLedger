@@ -104,7 +104,11 @@ class OrderEditViewModel(
      * @return 目前的草稿與還沒匯入的照片
      */
     private fun savedForm(): Bundle = Bundle().apply {
-        putString(DRAFT_KEY, store.state.value.draft?.encoded())
+        putString(
+            DRAFT_KEY,
+            store.state.value.draft
+                ?.encoded(),
+        )
         putStringArrayList(PENDING_PHOTOS_KEY, pendingPhotos.value.flatten().mapTo(ArrayList()) { it.toString() })
     }
 }
@@ -120,6 +124,7 @@ private fun SavedStateHandle.restoredSeed(opening: OrderFormOpening): OrderEditS
     val text = get<Bundle>(FORM_KEY)?.getString(DRAFT_KEY) ?: return opening.toSeed()
     return when (val decoding = decodeOrderDraft(text)) {
         is OrderDraftDecoding.Decoded -> OrderEditSeed.Restored(decoding.draft)
+
         OrderDraftDecoding.UnsupportedVersion, OrderDraftDecoding.Unreadable -> {
             this[IS_DRAFT_LOST_KEY] = true
             opening.toSeed()
@@ -133,7 +138,8 @@ private fun SavedStateHandle.restoredSeed(opening: OrderFormOpening): OrderEditS
  * @receiver 系統保存的狀態
  * @return 合併成一批的照片；沒有時是空的
  */
-private fun SavedStateHandle.restoredPhotos(): List<List<Uri>> =
-    get<Bundle>(FORM_KEY)?.getStringArrayList(PENDING_PHOTOS_KEY).orEmpty()
-        .map { Uri.parse(it) }
-        .let { if (it.isEmpty()) emptyList() else listOf(it) }
+private fun SavedStateHandle.restoredPhotos(): List<List<Uri>> = get<Bundle>(FORM_KEY)
+    ?.getStringArrayList(PENDING_PHOTOS_KEY)
+    .orEmpty()
+    .map { Uri.parse(it) }
+    .let { if (it.isEmpty()) emptyList() else listOf(it) }

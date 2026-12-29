@@ -29,7 +29,11 @@ import io.github.leoho0722.leokit.tokens.LKSpacing
  * @param onIntent 送出畫面的意圖
  */
 @Composable
-internal fun QuoteInputCard(currencyCode: String, amounts: QuoteAmounts, onIntent: (QuoteIntent) -> Unit) {
+internal fun QuoteInputCard(
+    currencyCode: String,
+    amounts: QuoteAmounts,
+    onIntent: (QuoteIntent) -> Unit,
+) {
     val twdPerItem = stringResource(R.string.quote_calculator_label_twd_item)
     LKCard(Modifier.fillMaxWidth(), flush = true) {
         QuoteCardTitle(stringResource(R.string.quote_calculator_label_item_information))

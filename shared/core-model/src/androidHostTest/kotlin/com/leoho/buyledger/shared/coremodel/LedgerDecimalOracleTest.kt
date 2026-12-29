@@ -142,7 +142,11 @@ class LedgerDecimalOracleTest {
      * @param actual `LedgerDecimal` 算出的結果
      * @param label 失敗時顯示的說明，含函式名稱與輸入的數字
      */
-    private fun assertSame(expected: JavaDecimal, actual: BigDecimal, label: String) {
+    private fun assertSame(
+        expected: JavaDecimal,
+        actual: BigDecimal,
+        label: String,
+    ) {
         val expectedText = if (expected.signum() == 0) "0" else expected.stripTrailingZeros().toPlainString()
         assertEquals(expectedText, CanonicalDecimal.format(actual), label)
     }

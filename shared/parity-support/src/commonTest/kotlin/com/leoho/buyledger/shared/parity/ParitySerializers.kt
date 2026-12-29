@@ -30,8 +30,7 @@ internal object DecimalSerializer : KSerializer<BigDecimal> {
      * @param encoder 寫入的目的地
      * @param value 要寫入的數值
      */
-    override fun serialize(encoder: Encoder, value: BigDecimal) =
-        encoder.encodeString(CanonicalDecimal.format(value))
+    override fun serialize(encoder: Encoder, value: BigDecimal) = encoder.encodeString(CanonicalDecimal.format(value))
 
     /**
      * 讀取字串並解析成數值

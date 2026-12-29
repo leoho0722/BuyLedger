@@ -23,7 +23,11 @@ import kotlin.time.Instant
  * @property key 見 [RecordHash.key]
  * @property fields 依固定順序的欄位
  */
-internal class DatasetLine(val entity: DatasetEntity, val key: String, val fields: DatasetFields) {
+internal class DatasetLine(
+    val entity: DatasetEntity,
+    val key: String,
+    val fields: DatasetFields,
+) {
 
     /** 沒有多餘空白的 JSON，不含換行 */
     val text: String
@@ -235,16 +239,23 @@ private fun OrderFeeEntry.datasetFields() = DatasetFields(
 private fun StringBuilder.appendJson(value: Any?) {
     when (value) {
         null, is Boolean, is Int -> append(value)
+
         is String -> appendJsonString(value)
+
         is BigDecimal -> appendJsonString(CanonicalDecimal.format(value))
+
         is Instant -> append(value.toEpochMilliseconds())
+
         is StoredValueEnum -> appendJsonString(value.storedValue)
+
         is List<*> -> appendJoined(value, "[", "]") { appendJson(it) }
+
         is DatasetFields -> appendJoined(value.fields.asList(), "{", "}") { (name, fieldValue) ->
             appendJsonString(name)
             append(':')
             appendJson(fieldValue)
         }
+
         else -> error("資料集沒有 ${value::class.simpleName} 的寫法")
     }
 }
@@ -258,7 +269,12 @@ private fun StringBuilder.appendJson(value: Any?) {
  * @param postfix 結尾的符號
  * @param append 寫出一個元素
  */
-private fun <T> StringBuilder.appendJoined(values: List<T>, prefix: String, postfix: String, append: (T) -> Unit) {
+private fun <T> StringBuilder.appendJoined(
+    values: List<T>,
+    prefix: String,
+    postfix: String,
+    append: (T) -> Unit,
+) {
     append(prefix)
     values.forEachIndexed { index, value ->
         if (index > 0) append(',')

@@ -124,10 +124,8 @@ internal data class AiKeySourceLoaded(val source: AiKeySource) : SettingsIntent
  * @property operation 結束的動作
  * @property result 寫入的結果
  */
-internal data class AiKeyWriteFinished(
-    val operation: AiKeyOperation,
-    val result: CredentialWriteResult,
-) : SettingsIntent
+internal data class AiKeyWriteFinished(val operation: AiKeyOperation, val result: CredentialWriteResult) :
+    SettingsIntent
 
 /**
  * 啟用 App 鎖定前的本機驗證結束

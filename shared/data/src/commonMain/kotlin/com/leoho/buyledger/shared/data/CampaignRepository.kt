@@ -71,18 +71,17 @@ public class CampaignRepository @LedgerAssemblyApi constructor(
      * @param campaignId 要刪除的開團編號
      * @return 實際移除的名稱與行事曆事件；有多筆提醒時事件取最早寫入的那一筆，開團已不存在時為 `null`
      */
-    override suspend fun removeCampaign(campaignId: String): PersistenceResult<CampaignRemoval?> =
-        write { database ->
-            val records = CampaignRecords(database)
-            val name = records.findName(campaignId) ?: return@write LedgerCommit.unchanged(null)
-            val orders = OrderRecords(database)
-            records.delete(campaignId)
-            orders.rewrite(orders.idsInCampaign(name)) { it.removingCampaign(name) }
+    override suspend fun removeCampaign(campaignId: String): PersistenceResult<CampaignRemoval?> = write { database ->
+        val records = CampaignRecords(database)
+        val name = records.findName(campaignId) ?: return@write LedgerCommit.unchanged(null)
+        val orders = OrderRecords(database)
+        records.delete(campaignId)
+        orders.rewrite(orders.idsInCampaign(name)) { it.removingCampaign(name) }
 
-            val eventIdentifier = records.fetchEventIdentifiers(campaignId).firstOrNull()
-            records.deleteReminderLinks(campaignId)
-            LedgerCommit.written(CampaignRemoval(name, eventIdentifier))
-        }
+        val eventIdentifier = records.fetchEventIdentifiers(campaignId).firstOrNull()
+        records.deleteReminderLinks(campaignId)
+        LedgerCommit.written(CampaignRemoval(name, eventIdentifier))
+    }
 
     /**
      * 儲存改名後的開團，並更新訂單上的開團名稱
@@ -132,11 +131,10 @@ public class CampaignRepository @LedgerAssemblyApi constructor(
      * @param campaignId 開團編號
      * @return 寫入的結果
      */
-    override suspend fun removeReminderLink(campaignId: String): PersistenceResult<Unit> =
-        write { database ->
-            CampaignRecords(database).deleteReminderLinks(campaignId)
-            LedgerCommit.written(Unit)
-        }
+    override suspend fun removeReminderLink(campaignId: String): PersistenceResult<Unit> = write { database ->
+        CampaignRecords(database).deleteReminderLinks(campaignId)
+        LedgerCommit.written(Unit)
+    }
 
     /**
      * 資料庫目前的開團仍是呼叫端讀到的內容，而且名稱沒有和另一個開團重複時，寫入整筆開團

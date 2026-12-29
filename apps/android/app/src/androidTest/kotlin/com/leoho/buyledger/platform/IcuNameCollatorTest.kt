@@ -1,12 +1,12 @@
 package com.leoho.buyledger.platform
 
 import androidx.test.platform.app.InstrumentationRegistry
+import org.json.JSONArray
+import org.json.JSONObject
 import java.util.Locale
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
-import org.json.JSONArray
-import org.json.JSONObject
 
 /** 測試以系統的 ICU 規則排序名稱；JVM 測試沒有 `android.icu`，只能在裝置上執行 */
 class IcuNameCollatorTest {
@@ -121,7 +121,9 @@ class IcuNameCollatorTest {
             listOf(expected.getJSONArray("distribution").objects().map { it.getString("customerName") })
         },
         "insights-stats" to readOrders("insights-stats") { expected ->
-            val fees = expected.getJSONArray("costSegments").objects()
+            val fees = expected
+                .getJSONArray("costSegments")
+                .objects()
                 .map { it.getString("id") }
                 .filter { it.startsWith(FEE_PREFIX) }
                 .map { it.removePrefix(FEE_PREFIX) }
@@ -141,7 +143,9 @@ class IcuNameCollatorTest {
     private fun readOrders(fixture: String, read: (JSONObject) -> List<List<String>>): List<List<String>> {
         val assets = InstrumentationRegistry.getInstrumentation().context.assets
         val text = assets.open("$fixture.json").bufferedReader().use { it.readText() }
-        return JSONObject(text).getJSONArray("cases").objects()
+        return JSONObject(text)
+            .getJSONArray("cases")
+            .objects()
             .flatMap { read(it.getJSONObject("expected")) }
             .filter { it.size > 1 }
     }
@@ -154,9 +158,15 @@ class IcuNameCollatorTest {
      * @param amountKey 金額的欄位
      * @return 金額相同的每一組名稱
      */
-    private fun tiedNames(rows: JSONArray, nameKey: String, amountKey: String): List<List<String>> =
-        rows.objects().groupBy { it.getString(amountKey) }.values
-            .map { tied -> tied.map { it.getString(nameKey) } }
+    private fun tiedNames(
+        rows: JSONArray,
+        nameKey: String,
+        amountKey: String,
+    ): List<List<String>> = rows
+        .objects()
+        .groupBy { it.getString(amountKey) }
+        .values
+        .map { tied -> tied.map { it.getString(nameKey) } }
 
     /**
      * 把陣列轉成清單

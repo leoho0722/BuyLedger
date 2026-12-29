@@ -17,11 +17,11 @@ import com.leoho.buyledger.shared.data.checksum.DatasetEntity
 import com.leoho.buyledger.shared.data.checksum.LedgerDataset
 import com.leoho.buyledger.shared.data.checksum.makeReport
 import com.leoho.buyledger.shared.data.checksum.readDataset
+import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertIs
 import kotlin.time.Instant
-import kotlinx.coroutines.test.runTest
 
 /** 測試 [LedgerDatasetRepository] 的整份帳本寫入與筆數 */
 class LedgerDatasetRepositoryTest {
@@ -183,6 +183,13 @@ class LedgerDatasetRepositoryTest {
         campaigns: List<Campaign> = this.campaigns,
         orders: List<LedgerOrder> = this.orders,
     ) = LedgerDataset(
-        categories, paymentMethods, orderSources, reconciliationStatuses, feeItems, campaigns, reminderLinks, orders,
+        categories,
+        paymentMethods,
+        orderSources,
+        reconciliationStatuses,
+        feeItems,
+        campaigns,
+        reminderLinks,
+        orders,
     )
 }

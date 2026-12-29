@@ -1,10 +1,10 @@
 package com.leoho.buyledger.shared.data
 
 import com.leoho.buyledger.shared.coremodel.CurrencyCode
+import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.time.Instant
-import kotlinx.coroutines.test.runTest
 
 /** 測試 [CurrencyMetadataRepository] 的幣別快取讀寫 */
 class CurrencyMetadataRepositoryTest {

@@ -10,11 +10,11 @@ import com.leoho.buyledger.shared.presentation.orderedit.OrderEditIntent
 import com.leoho.buyledger.testing.SeedFixtures
 import com.leoho.buyledger.testing.SeededAppRule
 import com.leoho.buyledger.ui.format.formatTwd
+import org.junit.Rule
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
-import org.junit.Rule
 
 /** 測試 App 在背景時行程被終止，回來之後訂單表單的輸入與照片 */
 class OrderEditRestoreTest {
@@ -135,7 +135,11 @@ class OrderEditRestoreTest {
         screen.openOrderForm(SeedFixtures.Orders.MINIMAL_TODAY)
         screen.tapAddPhotos()
         composeRule.waitForThumbnails(screen, count = 2)
-        assertTrue(app.installation.stagedFiles.first().delete())
+        assertTrue(
+            app.installation.stagedFiles
+                .first()
+                .delete(),
+        )
 
         // When
         app.restart()
@@ -190,9 +194,13 @@ class OrderEditRestoreTest {
                 replaceDrafts(child)
             }
         }
+
         is Map<*, *> -> value.values.sumOf(::replaceDrafts)
+
         is Iterable<*> -> value.sumOf(::replaceDrafts)
+
         is State<*> -> replaceDrafts(value.value)
+
         else -> 0
     }
 }

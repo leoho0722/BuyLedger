@@ -34,7 +34,11 @@ internal data class KotlinDeclaration(
      * @property isProperty 以 `val` 或 `var` 宣告成屬性時是 `true`
      * @property hasDocumentation 參數自己有 KDoc 時是 `true`
      */
-    data class Parameter(val name: String, val isProperty: Boolean, val hasDocumentation: Boolean)
+    data class Parameter(
+        val name: String,
+        val isProperty: Boolean,
+        val hasDocumentation: Boolean,
+    )
 }
 
 /**
@@ -82,7 +86,11 @@ internal object KotlinDeclarations {
      * @property documentation 宣告的 KDoc 原文；沒有寫時是 `null`
      * @property modifiers 寫在關鍵字前面的修飾詞
      */
-    private class Prefix(val keywordIndex: Int, val documentation: String?, val modifiers: Set<String>)
+    private class Prefix(
+        val keywordIndex: Int,
+        val documentation: String?,
+        val modifiers: Set<String>,
+    )
 
     /**
      * 依序讀取宣告；巢狀的型別以遞迴處理
@@ -102,7 +110,11 @@ internal object KotlinDeclarations {
          * @param owner 外層型別的完整名稱；在檔案最外層時是 `null`
          * @throws IllegalStateException 遇到看不懂的宣告時
          */
-        fun readMembers(start: Int, end: Int, owner: String?) {
+        fun readMembers(
+            start: Int,
+            end: Int,
+            owner: String?,
+        ) {
             var index = start
             while (index < end) {
                 val prefix = readPrefix(index, end)
@@ -116,13 +128,17 @@ internal object KotlinDeclarations {
                 val next = declarationEnd(index, keywordIndex, end)
                 when (keyword) {
                     "class", "interface", "object" -> readType(prefix, next, owner)
+
                     "fun" -> if (text(keywordIndex + 1) == "interface") {
                         readType(Prefix(keywordIndex + 1, prefix.documentation, prefix.modifiers), next, owner)
                     } else {
                         readFunction(prefix, next, owner)
                     }
+
                     "constructor" -> readConstructor(prefix, owner)
+
                     "val", "var" -> readProperty(prefix, next, owner)
+
                     "typealias" -> add(
                         prefix = prefix,
                         name = qualified(owner, text(keywordIndex + 1)),
@@ -140,7 +156,11 @@ internal object KotlinDeclarations {
          * @param end 型別的結尾
          * @param owner 外層型別的完整名稱
          */
-        private fun readType(prefix: Prefix, end: Int, owner: String?) {
+        private fun readType(
+            prefix: Prefix,
+            end: Int,
+            owner: String?,
+        ) {
             var index = prefix.keywordIndex + 1
             val hasName = index < end && tokens[index].kind == Kind.WORD
             val name = qualified(owner, if (hasName) text(index++) else "Companion")
@@ -179,7 +199,11 @@ internal object KotlinDeclarations {
          * @param owner 列舉的完整名稱
          * @return 項目之後第一個成員的位置
          */
-        private fun readEntries(start: Int, end: Int, owner: String): Int {
+        private fun readEntries(
+            start: Int,
+            end: Int,
+            owner: String,
+        ): Int {
             var index = start
             while (index < end) {
                 val prefix = readPrefix(index, end)
@@ -207,7 +231,11 @@ internal object KotlinDeclarations {
          * @param end 函式的結尾
          * @param owner 外層型別的完整名稱
          */
-        private fun readFunction(prefix: Prefix, end: Int, owner: String?) {
+        private fun readFunction(
+            prefix: Prefix,
+            end: Int,
+            owner: String?,
+        ) {
             var index = prefix.keywordIndex + 1
             val typeParameters = readTypeParameters(index)
             if (typeParameters.isNotEmpty()) index = closing(index) + 1
@@ -273,7 +301,11 @@ internal object KotlinDeclarations {
          * @param end 屬性的結尾
          * @param owner 外層型別的完整名稱
          */
-        private fun readProperty(prefix: Prefix, end: Int, owner: String?) {
+        private fun readProperty(
+            prefix: Prefix,
+            end: Int,
+            owner: String?,
+        ) {
             var index = prefix.keywordIndex + 1
             val typeParameters = readTypeParameters(index)
             if (typeParameters.isNotEmpty()) index = closing(index) + 1
@@ -374,7 +406,11 @@ internal object KotlinDeclarations {
          * @return 分號或下一個宣告的第一個詞；都沒有時是 [end]
          * @throws IllegalStateException 結尾之前有另一個宣告時，否則它會被當成這個宣告的內容而沒有檢查
          */
-        private fun declarationEnd(start: Int, keywordIndex: Int, end: Int): Int {
+        private fun declarationEnd(
+            start: Int,
+            keywordIndex: Int,
+            end: Int,
+        ): Int {
             var index = keywordIndex + 1
             if (text(keywordIndex) == ";") return index
             while (index < end) {

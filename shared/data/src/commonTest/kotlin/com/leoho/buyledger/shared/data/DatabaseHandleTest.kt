@@ -4,13 +4,6 @@ package com.leoho.buyledger.shared.data
 
 import com.leoho.buyledger.shared.data.records.LookupRecords
 import com.leoho.buyledger.shared.data.records.OrderRecords
-import kotlin.test.AfterTest
-import kotlin.test.Test
-import kotlin.test.assertEquals
-import kotlin.test.assertFalse
-import kotlin.test.assertIs
-import kotlin.test.assertTrue
-import kotlin.time.Clock
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -21,6 +14,13 @@ import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import kotlinx.io.files.Path
 import kotlinx.io.files.SystemFileSystem
+import kotlin.test.AfterTest
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertIs
+import kotlin.test.assertTrue
+import kotlin.time.Clock
 
 /** 以真實檔案執行 */
 class DatabaseHandleTest {
@@ -570,7 +570,10 @@ class DatabaseHandleTest {
     fun quickCheck_帳本以外的頁面毀損_回傳damaged() = runTest {
         // Given：類別的資料在檔案最後，開啟時的查詢只讀訂單，不會留在這個連線的快取
         handle.create(ledger.location)
-        handle.write { database -> repeat(500) { LookupRecords(database).insertCategory("Category $it") } }.valueOrFail()
+        handle
+            .write { database ->
+                repeat(500) { LookupRecords(database).insertCategory("Category $it") }
+            }.valueOrFail()
         handle.close()
         assertEquals(OpenDatabaseResult.Opened, handle.openExisting(ledger.location))
         val content = readFile(ledger.location.databasePath)

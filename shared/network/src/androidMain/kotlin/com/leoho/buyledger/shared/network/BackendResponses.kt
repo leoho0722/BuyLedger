@@ -51,7 +51,11 @@ internal data class AiModelsResponse(val providers: List<AiModelProvider>)
  * @property models 可以選擇的模型，依顯示的順序
  */
 @Serializable
-internal data class AiModelProvider(val id: String, val defaultModel: String, val models: List<AiModel>)
+internal data class AiModelProvider(
+    val id: String,
+    val defaultModel: String,
+    val models: List<AiModel>,
+)
 
 /**
  * 模型選單的一個模型
@@ -70,7 +74,11 @@ internal data class AiModel(val id: String, val name: String)
  * @property expiresAfter 幾秒後不可以再使用
  */
 @Serializable
-internal data class AiCredentialsResponse(val credentialType: String, val sealedKey: String, val expiresAfter: Long)
+internal data class AiCredentialsResponse(
+    val credentialType: String,
+    val sealedKey: String,
+    val expiresAfter: Long,
+)
 
 /**
  * 錯誤的回應

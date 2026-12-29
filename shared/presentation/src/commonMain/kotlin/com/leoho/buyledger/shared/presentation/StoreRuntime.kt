@@ -1,7 +1,6 @@
 package com.leoho.buyledger.shared.presentation
 
 import com.leoho.buyledger.shared.data.LedgerAssemblyApi
-import kotlin.coroutines.EmptyCoroutineContext
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.SupervisorJob
@@ -11,6 +10,7 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.job
 import kotlinx.coroutines.joinAll
 import kotlinx.coroutines.withContext
+import kotlin.coroutines.EmptyCoroutineContext
 
 /**
  * [Store] 回報給平台的錯誤種類
@@ -91,7 +91,8 @@ public class StoreRuntime @LedgerAssemblyApi constructor(
      */
     public suspend fun waitForCommits() {
         while (true) {
-            val commits = commitScope.coroutineContext.job.children.toList()
+            val commits = commitScope.coroutineContext.job.children
+                .toList()
             if (commits.isEmpty()) return
             commits.joinAll()
         }

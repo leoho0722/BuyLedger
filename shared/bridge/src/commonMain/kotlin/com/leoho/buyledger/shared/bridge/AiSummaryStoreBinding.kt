@@ -19,14 +19,13 @@ internal fun Koin.buildAiSummaryStore(
     prompt: String,
     providerId: String,
     chosenModel: String?,
-): Store<AiSummaryState, AiSummaryIntent, AiSummaryOutput> =
-    makeAiSummaryStore(
-        runtime = get(),
-        generator = get(),
-        credentials = get(),
-        menus = get(),
-        selection = get(),
-        prompt = prompt,
-        providerId = providerId,
-        chosenModel = chosenModel,
-    )
+): Store<AiSummaryState, AiSummaryIntent, AiSummaryOutput> = makeAiSummaryStore(
+    runtime = get(),
+    generator = get(),
+    credentials = get(),
+    menus = get(),
+    selection = get(),
+    prompt = prompt,
+    providerId = providerId,
+    chosenModel = chosenModel,
+)

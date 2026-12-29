@@ -31,6 +31,7 @@ internal fun <T : Any, I : Any> observeLedger(
                 partialFailureCodes(content.value).forEach { reportLoadFailure(it) }
                 emit(received(content.value))
             }
+
             is PersistenceResult.Failure -> {
                 reportLoadFailure(content.failure.faultCode)
                 emit(loadFailed)

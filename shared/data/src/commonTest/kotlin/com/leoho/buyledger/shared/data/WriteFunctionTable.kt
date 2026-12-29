@@ -156,7 +156,4 @@ internal class WriteFunctionTable(private val location: LedgerStorageLocation) {
  * @property name 函式名稱
  * @property call 呼叫這個函式一次，而且會真的寫入
  */
-internal class WriteFunction<R>(
-    val name: String,
-    val call: suspend (R) -> PersistenceResult<*>,
-)
+internal class WriteFunction<R>(val name: String, val call: suspend (R) -> PersistenceResult<*>)

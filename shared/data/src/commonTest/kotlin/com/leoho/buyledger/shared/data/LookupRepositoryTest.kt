@@ -27,10 +27,10 @@ import com.leoho.buyledger.shared.domain.OrderSourceCollisionPolicy
 import com.leoho.buyledger.shared.domain.OrderSourceRejection
 import com.leoho.buyledger.shared.domain.renamingFeeItem
 import com.leoho.buyledger.shared.parity.NaturalAsciiCollator
+import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertIs
-import kotlinx.coroutines.test.runTest
 
 /** 對照檔沒有的行為：讀取失敗、復原、多筆訂單一起重算，以及名稱只差 Unicode 寫法；其餘由 `RepositoryScenariosParity` 驗證 */
 class LookupRepositoryTest {
@@ -57,7 +57,9 @@ class LookupRepositoryTest {
         // Then
         val expected = LookupCatalogReadResult(
             catalog = makeCatalog("A").copy(feeItems = emptyList()),
-            failures = mapOf(LookupCatalogKind.FEE_ITEM to PersistenceFailure.DataCorruption("FeeItem", "A", "calculation")),
+            failures = mapOf(
+                LookupCatalogKind.FEE_ITEM to PersistenceFailure.DataCorruption("FeeItem", "A", "calculation"),
+            ),
         )
         assertEquals(expected, result)
     }
@@ -90,7 +92,12 @@ class LookupRepositoryTest {
 
         // Then
         assertEquals(PersistenceFailure.DataCorruption("FeeItem", "A", "calculation"), failure)
-        assertEquals(listOf("A"), ledger.lookups.fetchCatalog().catalog.categories)
+        assertEquals(
+            listOf("A"),
+            ledger.lookups
+                .fetchCatalog()
+                .catalog.categories,
+        )
     }
 
     // spectra-scenario: shared-ledger-database / Renaming a category used by a damaged order
@@ -122,7 +129,8 @@ class LookupRepositoryTest {
             // Given
             val ledger = makeMemoryLedger()
             val catalog = LookupCatalog(categories = categories)
-            val orders = categories.mapIndexed { index, name -> makeOrder("A000$index").copy(categories = listOf(name)) }
+            val orders =
+                categories.mapIndexed { index, name -> makeOrder("A000$index").copy(categories = listOf(name)) }
             ledger.insert(catalog, *orders.toTypedArray())
             ledger.execute(
                 "CREATE TRIGGER RejectOrderCategory BEFORE INSERT ON OrderCategory " +
@@ -198,7 +206,12 @@ class LookupRepositoryTest {
 
         // Then
         assertIs<OrderSourceWriteOutcome.Written>(outcome)
-        assertEquals(listOf(edited), ledger.lookups.fetchCatalog().catalog.orderSourceInfos)
+        assertEquals(
+            listOf(edited),
+            ledger.lookups
+                .fetchCatalog()
+                .catalog.orderSourceInfos,
+        )
         assertEquals(listOf(order), ledger.fetchOrders())
     }
 
@@ -225,7 +238,13 @@ class LookupRepositoryTest {
         }
 
         // Then
-        assertEquals(setOf(packing, cardFee), ledger.lookups.fetchCatalog().catalog.feeItems.toSet())
+        assertEquals(
+            setOf(packing, cardFee),
+            ledger.lookups
+                .fetchCatalog()
+                .catalog.feeItems
+                .toSet(),
+        )
     }
 
     /** 驗證讀不懂的訂單沒有引用舊名稱時，改名仍然成功 */
@@ -241,7 +260,12 @@ class LookupRepositoryTest {
         ledger.lookups.renameItem(LookupManagedKind.CATEGORY, LookupItemRename("A", "B")).valueOrFail()
 
         // Then
-        assertEquals(listOf("B"), ledger.lookups.fetchCatalog().catalog.categories)
+        assertEquals(
+            listOf("B"),
+            ledger.lookups
+                .fetchCatalog()
+                .catalog.categories,
+        )
     }
 
     /** 驗證費用項目的內容讀不懂時，仍然可以刪除，並從訂單來源移除它 */
@@ -317,7 +341,14 @@ class LookupRepositoryTest {
         assertEquals(listOf(expectedOrder), result.affectedOrders)
         assertEquals(listOf(expectedOrder), ledger.fetchOrders())
         assertEquals(listOf(PaymentMethodInfo("new", cardless)), result.catalog.paymentMethods)
-        assertEquals("new", result.catalog.orderSourceInfos.single().acceptedPaymentMethods.single().paymentMethodName)
+        assertEquals(
+            "new",
+            result.catalog.orderSourceInfos
+                .single()
+                .acceptedPaymentMethods
+                .single()
+                .paymentMethodName,
+        )
     }
 
     /** 驗證名稱只差 Unicode 寫法時不新增第二筆，付款方式只更新分類，名稱沿用已存的寫法 */
@@ -333,7 +364,8 @@ class LookupRepositoryTest {
         }
 
         // Then
-        val expected = makeCatalog(DECOMPOSED_NAME).copy(paymentMethods = listOf(PaymentMethodInfo(DECOMPOSED_NAME, cardless)))
+        val expected =
+            makeCatalog(DECOMPOSED_NAME).copy(paymentMethods = listOf(PaymentMethodInfo(DECOMPOSED_NAME, cardless)))
         assertEquals(expected, ledger.lookups.fetchCatalog().catalog)
     }
 
@@ -377,13 +409,13 @@ class LookupRepositoryTest {
             .valueOrFail()
 
         // Then
-        val expected = makeCatalog(COMPOSED_NAME).copy(categories = listOf("new"), reconciliationStatuses = listOf("new"))
+        val expected =
+            makeCatalog(COMPOSED_NAME).copy(categories = listOf("new"), reconciliationStatuses = listOf("new"))
         assertEquals(LookupRenameOutcome.Written(expected), renamed)
         assertEquals(null, unchanged)
-        assertEquals(
-            listOf(makeReferencingOrder(DECOMPOSED_NAME).copy(categories = listOf("new"), reconciliationStatus = "new")),
-            ledger.fetchOrders(),
-        )
+        val expectedOrder = makeReferencingOrder(DECOMPOSED_NAME)
+            .copy(categories = listOf("new"), reconciliationStatus = "new")
+        assertEquals(listOf(expectedOrder), ledger.fetchOrders())
     }
 
     /** 驗證名稱只差 Unicode 寫法時視為同一個費用項目：新增被拒絕，更新沿用已存的寫法，改名時一併更新訂單來源與訂單 */
@@ -462,7 +494,10 @@ class LookupRepositoryTest {
 
         // Then
         assertEquals(FeeItemWriteOutcome.Rejected(FeeItemRejection.NameAlreadyUsed), refused)
-        assertEquals(listOf(edited.copy(name = DECOMPOSED_NAME)), (merged as FeeItemWriteOutcome.Written).catalog.feeItems)
+        assertEquals(
+            listOf(edited.copy(name = DECOMPOSED_NAME)),
+            (merged as FeeItemWriteOutcome.Written).catalog.feeItems,
+        )
     }
 
     /** 驗證訂單來源的名稱只差 Unicode 寫法時視為同一個來源：撞名時拒絕，可以併入，改名時一併更新訂單 */
@@ -521,14 +556,15 @@ class LookupRepositoryTest {
         val ledger = makeMemoryLedger()
         val stored = makeCatalog(DECOMPOSED_NAME)
         ledger.insert(stored, makeReferencingOrder("old"))
-        ledger.handle.write { database ->
-            val records = LookupRecords(database)
-            records.insertCategory("old")
-            records.insertReconciliationStatus("old")
-            records.insert(PaymentMethodInfo("old", noFlags))
-            records.insert(makeFeeItem("old"))
-            records.insert(makeOrderSource("old"))
-        }.valueOrFail()
+        ledger.handle
+            .write { database ->
+                val records = LookupRecords(database)
+                records.insertCategory("old")
+                records.insertReconciliationStatus("old")
+                records.insert(PaymentMethodInfo("old", noFlags))
+                records.insert(makeFeeItem("old"))
+                records.insert(makeOrderSource("old"))
+            }.valueOrFail()
 
         // When
         LookupManagedKind.entries.forEach {
@@ -537,7 +573,9 @@ class LookupRepositoryTest {
         val oldMethod = PaymentMethodInfo("old", noFlags)
         ledger.lookups.applyPaymentMethodEdit(oldMethod, COMPOSED_NAME, cardless).valueOrFail()
         ledger.update("old", makeFeeItem(COMPOSED_NAME), FeeItemCollisionPolicy.MERGE_USING_EDITED)
-        val sources = ledger.lookups.fetchCatalog().catalog.orderSourceInfos
+        val sources = ledger.lookups
+            .fetchCatalog()
+            .catalog.orderSourceInfos
         ledger.update("old", makeOrderSource(COMPOSED_NAME), OrderSourceCollisionPolicy.MERGE)
 
         // Then
@@ -596,15 +634,16 @@ class LookupRepositoryTest {
      * @param orders 要寫入的訂單
      */
     private suspend fun MemoryLedger.insert(catalog: LookupCatalog, vararg orders: LedgerOrder) {
-        handle.write { database ->
-            val records = LookupRecords(database)
-            catalog.orderSourceInfos.forEach(records::insert)
-            catalog.categories.forEach(records::insertCategory)
-            catalog.paymentMethods.forEach(records::insert)
-            catalog.reconciliationStatuses.forEach(records::insertReconciliationStatus)
-            catalog.feeItems.forEach(records::insert)
-            orders.forEach(OrderRecords(database)::insert)
-        }.valueOrFail()
+        handle
+            .write { database ->
+                val records = LookupRecords(database)
+                catalog.orderSourceInfos.forEach(records::insert)
+                catalog.categories.forEach(records::insertCategory)
+                catalog.paymentMethods.forEach(records::insert)
+                catalog.reconciliationStatuses.forEach(records::insertReconciliationStatus)
+                catalog.feeItems.forEach(records::insert)
+                orders.forEach(OrderRecords(database)::insert)
+            }.valueOrFail()
     }
 
     /** 讓之後更新訂單的寫入失敗 */

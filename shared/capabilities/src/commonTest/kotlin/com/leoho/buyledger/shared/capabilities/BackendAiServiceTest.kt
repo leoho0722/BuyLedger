@@ -1,10 +1,10 @@
 package com.leoho.buyledger.shared.capabilities
 
+import kotlinx.coroutines.test.runTest
 import kotlin.coroutines.cancellation.CancellationException
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
-import kotlinx.coroutines.test.runTest
 
 /** 測試 [BackendAiService] 的值型別與錯誤轉換 */
 class BackendAiServiceTest {

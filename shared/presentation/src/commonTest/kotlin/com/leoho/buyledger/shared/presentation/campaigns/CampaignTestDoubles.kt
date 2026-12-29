@@ -116,7 +116,8 @@ internal class FakeCampaignEdits(var campaigns: List<Campaign> = emptyList()) : 
      */
     override suspend fun removeCampaign(campaignId: String): PersistenceResult<CampaignRemoval?> {
         record("removeCampaign", campaignId)
-        val removal = campaigns.firstOrNull { it.id == campaignId }
+        val removal = campaigns
+            .firstOrNull { it.id == campaignId }
             ?.let { CampaignRemoval(it.name, reminderLinks[campaignId]?.eventIdentifier) }
         val result = removeResult ?: PersistenceResult.Success(removal)
         if (result is PersistenceResult.Success) {
@@ -169,9 +170,8 @@ internal class FakeCampaignEdits(var campaigns: List<Campaign> = emptyList()) : 
  *
  * @property calls 記下呼叫的清單，傳入 [FakeCampaignEdits.calls] 可以比對和資料寫入的先後
  */
-internal class FakeCalendarReminderScheduler(
-    private val calls: MutableList<List<Any?>> = mutableListOf(),
-) : CalendarReminderScheduler {
+internal class FakeCalendarReminderScheduler(private val calls: MutableList<List<Any?>> = mutableListOf()) :
+    CalendarReminderScheduler {
 
     /** 詢問權限後的結果 */
     var accessResult = CalendarAccess.GRANTED
@@ -206,8 +206,7 @@ internal class FakeCalendarReminderScheduler(
      *
      * @return 還沒詢問過時是 [CalendarAccess.NOT_DETERMINED]，否則是 [accessResult]
      */
-    override fun access(): CalendarAccess =
-        if (isAccessUndetermined) CalendarAccess.NOT_DETERMINED else accessResult
+    override fun access(): CalendarAccess = if (isAccessUndetermined) CalendarAccess.NOT_DETERMINED else accessResult
 
     /**
      * 記下詢問次數

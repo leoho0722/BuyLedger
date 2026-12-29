@@ -27,6 +27,13 @@ import com.leoho.buyledger.shared.data.records.OrderRecords
 import com.leoho.buyledger.shared.data.sha256
 import com.leoho.buyledger.shared.data.valueOrFail
 import com.leoho.buyledger.shared.data.writeFile
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.job
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.test.runTest
+import kotlinx.io.files.Path
+import kotlinx.io.files.SystemFileSystem
 import kotlin.test.AfterTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -35,13 +42,6 @@ import kotlin.test.assertNotNull
 import kotlin.test.assertTrue
 import kotlin.time.Clock
 import kotlin.time.Instant
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.currentCoroutineContext
-import kotlinx.coroutines.job
-import kotlinx.coroutines.launch
-import kotlinx.coroutines.test.runTest
-import kotlinx.io.files.Path
-import kotlinx.io.files.SystemFileSystem
 
 /** 讀出快照、檢查照片與計算分開執行時的行為 */
 class DatasetSnapshotTest {
@@ -68,10 +68,11 @@ class DatasetSnapshotTest {
     fun report_一般帳本的快照_和compute的結果相同() = runTest {
         // Given
         handle.create(ledger.location)
-        handle.write { database ->
-            LookupRecords(database).insertCategory("Tea")
-            CampaignRecords(database).insert(makeCampaign("C1"))
-        }.valueOrFail()
+        handle
+            .write { database ->
+                LookupRecords(database).insertCategory("Tea")
+                CampaignRecords(database).insert(makeCampaign("C1"))
+            }.valueOrFail()
         save(makeOrder("A1").copy(photos = listOf(savePhoto("photo A"))), makeOrder("A2"))
 
         // When
@@ -107,12 +108,13 @@ class DatasetSnapshotTest {
     fun readSnapshot_同一個開團有兩筆提醒_兩筆都在() = runTest {
         // Given
         handle.create(ledger.location)
-        handle.write { database ->
-            val campaigns = CampaignRecords(database)
-            campaigns.insert(makeCampaign("C1"))
-            campaigns.insert(CampaignReminderLink("C1", "event-1", Instant.fromEpochMilliseconds(1_000)))
-            campaigns.insert(CampaignReminderLink("C1", "event-2", Instant.fromEpochMilliseconds(2_000)))
-        }.valueOrFail()
+        handle
+            .write { database ->
+                val campaigns = CampaignRecords(database)
+                campaigns.insert(makeCampaign("C1"))
+                campaigns.insert(CampaignReminderLink("C1", "event-1", Instant.fromEpochMilliseconds(1_000)))
+                campaigns.insert(CampaignReminderLink("C1", "event-2", Instant.fromEpochMilliseconds(2_000)))
+            }.valueOrFail()
 
         // When
         val links = snapshot().reminderLinks

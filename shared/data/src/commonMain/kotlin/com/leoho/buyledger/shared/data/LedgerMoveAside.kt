@@ -1,3 +1,5 @@
+@file:Suppress("ktlint:standard:filename")
+
 package com.leoho.buyledger.shared.data
 
 import kotlinx.io.files.Path

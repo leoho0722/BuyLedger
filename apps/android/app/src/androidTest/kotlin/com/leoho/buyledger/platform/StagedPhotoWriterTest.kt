@@ -10,6 +10,10 @@ import android.media.ExifInterface
 import android.net.Uri
 import androidx.test.platform.app.InstrumentationRegistry
 import com.leoho.buyledger.ui.orders.writePhoto
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.async
+import kotlinx.coroutines.cancel
+import kotlinx.coroutines.runBlocking
 import java.io.File
 import java.util.concurrent.atomic.AtomicInteger
 import kotlin.math.abs
@@ -18,10 +22,6 @@ import kotlin.test.BeforeTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.async
-import kotlinx.coroutines.cancel
-import kotlinx.coroutines.runBlocking
 
 /** 測試把挑選的照片縮小、轉成 JPEG 並寫進暫存目錄 */
 class StagedPhotoWriterTest {

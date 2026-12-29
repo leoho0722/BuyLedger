@@ -58,7 +58,11 @@ abstract class CheckSwiftInterface : SwiftInterfaceTask() {
      */
     @TaskAction
     fun check() {
-        val expected = summaryFile.get().asFile.readText().lines()
+        val expected = summaryFile
+            .get()
+            .asFile
+            .readText()
+            .lines()
         val actual = readValidInterface().summary.lines()
         if (actual != expected) {
             throw GradleException(

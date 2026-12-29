@@ -246,7 +246,11 @@ class OrderListCategoryRulesTest {
         assertEquals(
             listOf(
                 OrderListCategoryGroup(
-                    OrderListCategoryGroupKind.ONGOING, listOf("3C", "美妝", "零食"), 3, 0, true,
+                    OrderListCategoryGroupKind.ONGOING,
+                    listOf("3C", "美妝", "零食"),
+                    3,
+                    0,
+                    true,
                 ),
                 OrderListCategoryGroup(OrderListCategoryGroupKind.CLOSED, emptyList(), 4, 1, false),
             ),

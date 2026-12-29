@@ -13,7 +13,8 @@ public class OrderLedger internal constructor(private val repository: OrderRepos
      * @return 順序和 [OrderRepository.fetchOrders] 相同、不含照片的訂單；失敗時是 [OrdersReadResult.Failed]
      */
     public suspend fun fetchOrders(): OrdersReadResult {
-        val read = repository.fetchOrders()
+        val read = repository
+            .fetchOrders()
             .mapSuccess(PersistenceFailure::FetchFailed) { orders -> orders.map { it.toRawOrder() } }
         return when (read) {
             is PersistenceResult.Success -> OrdersReadResult.Loaded(read.value)

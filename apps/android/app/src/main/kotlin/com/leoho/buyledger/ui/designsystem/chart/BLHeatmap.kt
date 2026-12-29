@@ -40,7 +40,11 @@ import io.github.leoho0722.leokit.tokens.LKSpacing
  * @property count 這一天的筆數，大於 0
  */
 @Immutable
-data class HeatmapValue(val week: Int, val weekday: Int, val count: Int)
+data class HeatmapValue(
+    val week: Int,
+    val weekday: Int,
+    val count: Int,
+)
 
 /**
  * 以深淺顯示每天筆數的熱度圖，每欄是一週，每列是星期幾
@@ -125,7 +129,10 @@ private fun ScrollableHeatmap(
 ) {
     val cellSize = ChartDefaults.heatmapCellHeight.scaledWithFont()
     // 兩欄的第一列要一樣高，星期才會對齊右側的格子
-    val headerHeight = with(LocalDensity.current) { LKTheme.typography.caption.lineHeight.toDp() }
+    val headerHeight = with(LocalDensity.current) {
+        LKTheme.typography.caption.lineHeight
+            .toDp()
+    }
     Row(modifier, horizontalArrangement = Arrangement.spacedBy(LKSpacing.spacing8)) {
         Column(verticalArrangement = Arrangement.spacedBy(LKSpacing.spacing4)) {
             Spacer(Modifier.height(headerHeight))
@@ -224,7 +231,13 @@ private fun WeekdayCells(
  * @param modifier 決定寬度的 modifier
  */
 @Composable
-private fun HeatmapCell(count: Int, maxCount: Int, weekdayLabel: String, weekNumber: Int, modifier: Modifier) {
+private fun HeatmapCell(
+    count: Int,
+    maxCount: Int,
+    weekdayLabel: String,
+    weekNumber: Int,
+    modifier: Modifier,
+) {
     val color = heatmapDepth(count, maxCount)?.let { LedgerPalette.current.heatmap[it] }
     val shapedModifier = modifier
         .height(ChartDefaults.heatmapCellHeight.scaledWithFont())

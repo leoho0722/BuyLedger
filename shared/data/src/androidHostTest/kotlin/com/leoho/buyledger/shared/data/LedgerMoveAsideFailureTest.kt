@@ -2,6 +2,8 @@
 
 package com.leoho.buyledger.shared.data
 
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.test.runTest
 import java.io.File
 import kotlin.test.AfterTest
 import kotlin.test.Test
@@ -9,8 +11,6 @@ import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 import kotlin.time.Clock
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.test.runTest
 
 /** 測試移開帳本時檔案系統只完成一部分；以檔案權限造成失敗，所以只在電腦上執行 */
 class LedgerMoveAsideFailureTest {

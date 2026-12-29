@@ -1,12 +1,12 @@
 package com.leoho.buyledger.shared.capabilities
 
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.test.TestScope
+import kotlinx.coroutines.test.currentTime
 import kotlin.time.Clock
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Instant
-import kotlinx.coroutines.ExperimentalCoroutinesApi
-import kotlinx.coroutines.test.TestScope
-import kotlinx.coroutines.test.currentTime
 
 /**
  * 跟著測試的虛擬時間前進的時鐘
@@ -24,6 +24,5 @@ internal class VirtualClock(private val scope: TestScope) : Clock {
      * @return 固定的起點加上虛擬時間與 [adjustment]
      */
     @OptIn(ExperimentalCoroutinesApi::class)
-    override fun now(): Instant =
-        Instant.fromEpochSeconds(1_800_000_000) + scope.currentTime.milliseconds + adjustment
+    override fun now(): Instant = Instant.fromEpochSeconds(1_800_000_000) + scope.currentTime.milliseconds + adjustment
 }

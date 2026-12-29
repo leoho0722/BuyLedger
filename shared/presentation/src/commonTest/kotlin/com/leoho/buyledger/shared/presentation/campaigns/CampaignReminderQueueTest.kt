@@ -21,17 +21,17 @@ import com.leoho.buyledger.shared.presentation.statistics.ControlledEnvironmentE
 import com.leoho.buyledger.shared.presentation.statistics.makeCampaign
 import com.leoho.buyledger.shared.presentation.statistics.publishLedger
 import com.leoho.buyledger.shared.presentation.statistics.taipeiTime
-import kotlin.test.Test
-import kotlin.test.assertEquals
-import kotlin.test.assertFalse
-import kotlin.test.assertNull
-import kotlin.test.assertTrue
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.TestResult
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runTest
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertNull
+import kotlin.test.assertTrue
 
 /** 開團清單的 Store */
 private typealias ListStore = Store<CampaignListState, CampaignListIntent, CampaignListOutput>

@@ -10,10 +10,7 @@ import kotlinx.serialization.Serializable
  * @property isBankTransfer 是否為銀行匯款
  */
 @Serializable
-internal class ParityPaymentMethodFlags(
-    private val isCardless: Boolean,
-    private val isBankTransfer: Boolean,
-) {
+internal class ParityPaymentMethodFlags(private val isCardless: Boolean, private val isBankTransfer: Boolean) {
 
     /**
      * 轉成公式使用的分類

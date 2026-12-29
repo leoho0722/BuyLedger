@@ -12,6 +12,10 @@ import com.leoho.buyledger.testing.TestProcess
 import com.leoho.buyledger.testing.launchMainActivity
 import com.leoho.buyledger.testing.restartProcess
 import com.leoho.buyledger.testing.withFakePlatform
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.withTimeout
+import org.junit.Rule
 import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
 import kotlin.test.Test
@@ -20,10 +24,6 @@ import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.seconds
-import kotlinx.coroutines.delay
-import kotlinx.coroutines.runBlocking
-import kotlinx.coroutines.withTimeout
-import org.junit.Rule
 
 /** 測試偏好設定檔毀損之後，先說明設定已經恢復預設值，看過之後才繼續 */
 class SettingsResetNoticeFlowTest {

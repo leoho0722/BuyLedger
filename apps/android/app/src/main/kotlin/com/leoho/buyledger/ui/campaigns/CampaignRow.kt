@@ -42,7 +42,11 @@ import io.github.leoho0722.leokit.tokens.LKSpacing
  * @param modifier 點擊等行為，涵蓋整列；加上點擊之後整列朗讀成一個元素
  */
 @Composable
-internal fun CampaignRow(campaign: CampaignListItem, openDateText: String?, modifier: Modifier = Modifier) {
+internal fun CampaignRow(
+    campaign: CampaignListItem,
+    openDateText: String?,
+    modifier: Modifier = Modifier,
+) {
     Column(
         modifier = modifier
             .fillMaxWidth()
@@ -142,7 +146,12 @@ private fun CampaignFigures(figures: CampaignListFigures) {
  * @param tint 進度條的顏色
  */
 @Composable
-private fun CampaignProgress(label: String, value: String, ratio: Double, tint: Color) {
+private fun CampaignProgress(
+    label: String,
+    value: String,
+    ratio: Double,
+    tint: Color,
+) {
     BLLabeledProgress(
         label = label,
         value = value,

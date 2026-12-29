@@ -18,11 +18,11 @@ import com.leoho.buyledger.ui.designsystem.ComponentRule
 import com.leoho.buyledger.ui.designsystem.chart.BLHeatmap
 import com.leoho.buyledger.ui.designsystem.chart.ChartDefaults
 import com.leoho.buyledger.ui.designsystem.chart.HeatmapValue
+import org.junit.Rule
 import java.time.ZoneOffset
 import java.util.Locale
 import kotlin.test.Test
 import kotlin.test.assertEquals
-import org.junit.Rule
 
 /** 測試超過一千的筆數：文字裡的筆數有千分位，總覽進行中訂單的筆數沒有，兩者都和 iOS 相同 */
 class CountTextsTest {

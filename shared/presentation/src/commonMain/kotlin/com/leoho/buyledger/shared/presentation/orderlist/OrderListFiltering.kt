@@ -66,7 +66,9 @@ internal fun OrderListState.newlyExcludedIds(previous: OrderListData?, data: Ord
     if (previous == null || previous.moment == data.moment) return emptyList()
     val wasListed = listedRows(data, previous.moment)
     val isListed = listedRows(data, data.moment)
-    return data.rows.indices.filter { wasListed[it] && !isListed[it] }.map { data.rows[it].id }
+    return data.rows.indices
+        .filter { wasListed[it] && !isListed[it] }
+        .map { data.rows[it].id }
 }
 
 /**

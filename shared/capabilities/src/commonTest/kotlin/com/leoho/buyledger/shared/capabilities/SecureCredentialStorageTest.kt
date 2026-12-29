@@ -1,9 +1,9 @@
 package com.leoho.buyledger.shared.capabilities
 
+import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
-import kotlinx.coroutines.test.runTest
 
 /** 測試包裝函式把平台丟出的錯誤與讀取失敗轉成結果 */
 class SecureCredentialStorageTest {

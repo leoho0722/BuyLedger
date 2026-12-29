@@ -29,7 +29,11 @@ import io.github.leoho0722.leokit.tokens.LKSpacing
  * @param detail 右側的補充，例如筆數；沒有時為 `null`
  */
 @Composable
-fun BLSectionHeader(title: String, modifier: Modifier = Modifier, detail: String? = null) {
+fun BLSectionHeader(
+    title: String,
+    modifier: Modifier = Modifier,
+    detail: String? = null,
+) {
     Row(
         modifier = modifier.padding(top = LKSpacing.spacing16, bottom = LKSpacing.spacing12),
         horizontalArrangement = Arrangement.spacedBy(LKSpacing.spacing8),

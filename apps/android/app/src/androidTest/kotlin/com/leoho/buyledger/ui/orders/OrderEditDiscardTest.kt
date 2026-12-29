@@ -7,10 +7,10 @@ import com.leoho.buyledger.testing.ScreenDriver
 import com.leoho.buyledger.testing.SeedFixtures
 import com.leoho.buyledger.testing.SeededAppRule
 import com.leoho.buyledger.ui.navigation.AppScreenKey
+import org.junit.Rule
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
-import org.junit.Rule
 
 /** 測試關閉訂單表單：沒有修改時直接關閉，有修改時先詢問 */
 class OrderEditDiscardTest {

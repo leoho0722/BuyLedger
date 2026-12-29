@@ -155,7 +155,12 @@ public enum class OrderDetailCostKind {
  * @property quantity 數量
  * @property subtotal 小計的正規化十進位字串，單位是訂單的交易幣別
  */
-public data class OrderDetailItem(val id: String, val name: String, val quantity: Int, val subtotal: String)
+public data class OrderDetailItem(
+    val id: String,
+    val name: String,
+    val quantity: Int,
+    val subtotal: String,
+)
 
 /** 訂單詳情要告知使用者的事 */
 public enum class OrderDetailNotice {

@@ -40,7 +40,11 @@ import io.github.leoho0722.leokit.tokens.LKSpacing
  * @param modifier 套用在整張卡片的 modifier
  */
 @Composable
-internal fun InsightsCostCard(segments: List<InsightsCostItem>, totalCost: String, modifier: Modifier = Modifier) {
+internal fun InsightsCostCard(
+    segments: List<InsightsCostItem>,
+    totalCost: String,
+    modifier: Modifier = Modifier,
+) {
     LKCard(modifier.fillMaxWidth()) {
         Column(verticalArrangement = Arrangement.spacedBy(LKSpacing.spacing16)) {
             Text(
@@ -105,7 +109,11 @@ private fun CostBreakdown(segments: List<InsightsCostItem>, totalCost: String) {
  * @param color 和圖上這一段相同的顏色
  */
 @Composable
-private fun CostLegendRow(name: String, amount: String, color: Color) {
+private fun CostLegendRow(
+    name: String,
+    amount: String,
+    color: Color,
+) {
     Row(
         modifier = Modifier.fillMaxWidth().semantics(mergeDescendants = true) {},
         horizontalArrangement = Arrangement.spacedBy(LKSpacing.spacing8),

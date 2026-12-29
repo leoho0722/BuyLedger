@@ -2,6 +2,7 @@ package com.leoho.buyledger.shared.migration
 
 import com.leoho.buyledger.shared.data.LedgerRecordCounts
 import com.leoho.buyledger.shared.data.MigrationMetaKey
+import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -9,7 +10,6 @@ import kotlin.test.assertIs
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
-import kotlinx.coroutines.test.runTest
 
 /** 開啟共用資料庫與讀取遷移狀態的單元測試 */
 class MigrationLedgerTest {
@@ -149,15 +149,16 @@ class MigrationLedgerTest {
         withTestLedger {
             // Given
             assertNull(makeSession().begin())
-            state.update(
-                mapOf(
-                    MigrationMetaKey.WRITE_BACK_STOPPED_AT to "1",
-                    MigrationMetaKey.LEGACY_STORE_RETIRED_AT to "2",
-                    MigrationMetaKey.LEGACY_DATA_THROUGH to "3",
-                    MigrationMetaKey.SHADOW_REBUILD_PENDING to "",
-                    MigrationMetaKey.LANDING_BACKUP_NAME to "backup",
-                ),
-            ).valueOrFail()
+            state
+                .update(
+                    mapOf(
+                        MigrationMetaKey.WRITE_BACK_STOPPED_AT to "1",
+                        MigrationMetaKey.LEGACY_STORE_RETIRED_AT to "2",
+                        MigrationMetaKey.LEGACY_DATA_THROUGH to "3",
+                        MigrationMetaKey.SHADOW_REBUILD_PENDING to "",
+                        MigrationMetaKey.LANDING_BACKUP_NAME to "backup",
+                    ),
+                ).valueOrFail()
 
             // When
             val status = status()
@@ -293,8 +294,14 @@ class MigrationLedgerTest {
     @Test
     fun status_匯入時的筆數不完整_只有它當作沒有() = runTest {
         val complete = listOf(
-            "category", "paymentMethod", "orderSource", "reconciliationStatus", "feeItem", "campaign",
-            "campaignReminderLink", "order",
+            "category",
+            "paymentMethod",
+            "orderSource",
+            "reconciliationStatus",
+            "feeItem",
+            "campaign",
+            "campaignReminderLink",
+            "order",
         ).joinToString(",", prefix = "{", postfix = "}") { "\"$it\":3" }
         val cases = listOf(
             complete to LedgerRecordCounts(3, 3, 3, 3, 3, 3, 3, 3),
@@ -324,9 +331,10 @@ class MigrationLedgerTest {
         withTestLedger {
             // Given
             assertNull(makeSession().begin())
-            state.update(
-                mapOf(MigrationMetaKey.PRIMARY_SWITCHED_AT to "2000", MigrationMetaKey.LANDED_AT to "3000"),
-            ).valueOrFail()
+            state
+                .update(
+                    mapOf(MigrationMetaKey.PRIMARY_SWITCHED_AT to "2000", MigrationMetaKey.LANDED_AT to "3000"),
+                ).valueOrFail()
 
             // When
             val status = status()
@@ -425,9 +433,10 @@ class MigrationLedgerTest {
         withTestLedger {
             // Given
             assertTrue(ledger.openOrCreate())
-            state.update(
-                mapOf(MigrationMetaKey.LEGACY_STORE_ABSENT to "100", MigrationMetaKey.STARTED_EMPTY_AT to "200"),
-            ).valueOrFail()
+            state
+                .update(
+                    mapOf(MigrationMetaKey.LEGACY_STORE_ABSENT to "100", MigrationMetaKey.STARTED_EMPTY_AT to "200"),
+                ).valueOrFail()
 
             // When
             val isMarked = ledger.markLegacyStoreAbsent() && ledger.markStartedEmpty()

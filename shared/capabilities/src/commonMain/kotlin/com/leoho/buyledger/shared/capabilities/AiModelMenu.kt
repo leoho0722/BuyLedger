@@ -38,7 +38,11 @@ internal data class AiModelMenuRecord(val receivedAtEpochMillis: Long, val provi
      * @property models 可以選擇的模型
      */
     @Serializable
-    data class ProviderRecord(val id: String, val defaultModel: String, val models: List<ModelRecord>)
+    data class ProviderRecord(
+        val id: String,
+        val defaultModel: String,
+        val models: List<ModelRecord>,
+    )
 
     /**
      * 保存的模型

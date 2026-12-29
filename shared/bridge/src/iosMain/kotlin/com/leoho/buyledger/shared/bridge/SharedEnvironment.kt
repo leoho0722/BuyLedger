@@ -54,8 +54,8 @@ import com.leoho.buyledger.shared.presentation.session.AppSessionStoreFacade
 import com.leoho.buyledger.shared.presentation.session.makeAppSessionStoreFacade
 import com.leoho.buyledger.shared.presentation.settings.SettingsStoreFacade
 import com.leoho.buyledger.shared.presentation.settings.makeSettingsStoreFacade
-import kotlin.time.Clock
 import org.koin.core.Koin
+import kotlin.time.Clock
 
 /**
  * 一組共用物件；App 使用 `appSharedEnvironment` 的那一組，測試以 `makeSharedEnvironment` 各自建立
@@ -107,8 +107,11 @@ public class SharedEnvironment internal constructor(internal val koin: Koin) {
      * @param chosenModel 使用者選擇的模型；`null` 代表跟隨預設
      * @return 每次呼叫都是新的 [AiSummaryStoreFacade]，用完要呼叫它的 `close()`
      */
-    public fun makeAiSummaryStore(prompt: String, providerId: String, chosenModel: String?): AiSummaryStoreFacade =
-        makeAiSummaryStoreFacade(koin.buildAiSummaryStore(prompt, providerId, chosenModel))
+    public fun makeAiSummaryStore(
+        prompt: String,
+        providerId: String,
+        chosenModel: String?,
+    ): AiSummaryStoreFacade = makeAiSummaryStoreFacade(koin.buildAiSummaryStore(prompt, providerId, chosenModel))
 
     /**
      * 以保存的設定建立設定頁的 Store；在主執行緒呼叫

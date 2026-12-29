@@ -26,7 +26,13 @@ import io.github.leoho0722.leokit.tokens.LKSpacing
  * @param modifier 套用在整個元件的 modifier
  */
 @Composable
-fun BLLabeledProgress(label: String, value: String, progress: Float, tint: Color, modifier: Modifier = Modifier) {
+fun BLLabeledProgress(
+    label: String,
+    value: String,
+    progress: Float,
+    tint: Color,
+    modifier: Modifier = Modifier,
+) {
     Column(
         modifier = modifier.fillMaxWidth().semantics(mergeDescendants = true) {},
         verticalArrangement = Arrangement.spacedBy(LKSpacing.spacing4),

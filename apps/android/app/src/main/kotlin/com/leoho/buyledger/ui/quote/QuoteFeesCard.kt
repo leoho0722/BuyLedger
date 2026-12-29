@@ -87,7 +87,11 @@ internal fun QuoteFeesCard(content: QuoteContent, onIntent: (QuoteIntent) -> Uni
  * @param onDelete 使用者要刪除這筆費用
  */
 @Composable
-private fun FeeRow(fee: QuoteFee, onValueChange: (String) -> Unit, onDelete: () -> Unit) {
+private fun FeeRow(
+    fee: QuoteFee,
+    onValueChange: (String) -> Unit,
+    onDelete: () -> Unit,
+) {
     val focusManager = LocalFocusManager.current
     var hasFocus by remember { mutableStateOf(false) }
 

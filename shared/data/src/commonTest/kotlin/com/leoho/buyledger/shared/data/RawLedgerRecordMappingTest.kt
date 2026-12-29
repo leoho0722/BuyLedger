@@ -146,7 +146,7 @@ class RawLedgerRecordMappingTest {
                 name = "source",
                 fees = listOf(FeeItemValue("fee 1", 1.toBigDecimal())),
                 acceptedPaymentMethods =
-                    listOf(AcceptedPaymentMethod("method", listOf(FeeItemValue("fee 2", 2.toBigDecimal())))),
+                listOf(AcceptedPaymentMethod("method", listOf(FeeItemValue("fee 2", 2.toBigDecimal())))),
             ),
             rawOrderSource.toOrderSourceInfo().valueOrFail(),
         )
@@ -189,6 +189,7 @@ class RawLedgerRecordMappingTest {
     fun toDomain_值讀不懂_指出紀錄與欄位() {
         val feeEntry = rawOrder.feeEntries.single()
         fun orderWithFee(entry: RawOrderFeeEntry) = rawOrder.copy(feeEntries = listOf(entry)).toLedgerOrder()
+        val methodWithBadFee = RawAcceptedPaymentMethod("method", listOf(RawFeeValue("fee", "x")))
         val conversions = mapOf(
             "LedgerOrder.customerTier" to rawOrder.copy(customerTier = "x").toLedgerOrder(),
             "LedgerOrder.status" to rawOrder.copy(status = "x").toLedgerOrder(),
@@ -214,11 +215,11 @@ class RawLedgerRecordMappingTest {
             "FeeItem.defaultValue" to rawFeeItem.copy(defaultValue = "x").toFeeItemInfo(),
             "OrderSource.fees.value" to
                 rawOrderSource.copy(fees = listOf(RawFeeValue("fee", "x"))).toOrderSourceInfo(),
-            "OrderSource.acceptedPaymentMethods.fees.value" to rawOrderSource.copy(
-                acceptedPaymentMethods = listOf(RawAcceptedPaymentMethod("method", listOf(RawFeeValue("fee", "x")))),
-            ).toOrderSourceInfo(),
+            "OrderSource.acceptedPaymentMethods.fees.value" to
+                rawOrderSource.copy(acceptedPaymentMethods = listOf(methodWithBadFee)).toOrderSourceInfo(),
         )
-        val identifiers = mapOf("LedgerOrder" to "A1", "Campaign" to "C1", "FeeItem" to "fee", "OrderSource" to "source")
+        val identifiers =
+            mapOf("LedgerOrder" to "A1", "Campaign" to "C1", "FeeItem" to "fee", "OrderSource" to "source")
         for ((expected, result) in conversions) {
             val entity = expected.substringBefore(".")
             assertEquals(

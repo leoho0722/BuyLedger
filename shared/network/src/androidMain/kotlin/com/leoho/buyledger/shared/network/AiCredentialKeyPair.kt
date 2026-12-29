@@ -59,7 +59,8 @@ internal class AiCredentialKeyPair(privateKeyBytes: ByteArray) {
     companion object {
 
         /** 契約的演算法；`NO_PREFIX` 表示密文前面沒有 Tink 自己的識別碼 */
-        private val parameters: HpkeParameters = HpkeParameters.builder()
+        private val parameters: HpkeParameters = HpkeParameters
+            .builder()
             .setVariant(HpkeParameters.Variant.NO_PREFIX)
             .setKemId(HpkeParameters.KemId.DHKEM_X25519_HKDF_SHA256)
             .setKdfId(HpkeParameters.KdfId.HKDF_SHA256)

@@ -63,8 +63,7 @@ fun BLPhotoThumbnail(
             .semantics {
                 this.contentDescription = description
                 role = Role.Image
-            }
-            .sizeIn(minWidth = LKSpacing.spacing64, minHeight = LKSpacing.spacing64)
+            }.sizeIn(minWidth = LKSpacing.spacing64, minHeight = LKSpacing.spacing64)
             .clip(LKShapes.md)
             .background(LKTheme.colors.bgSubtle)
             .onSizeChanged { longestSide = maxOf(it.width, it.height) },
@@ -72,12 +71,14 @@ fun BLPhotoThumbnail(
     ) {
         when (content) {
             PhotoContent.Loading -> Unit
+
             is PhotoContent.Loaded -> Image(
                 bitmap = content.image,
                 contentDescription = null,
                 modifier = Modifier.fillMaxSize(),
                 contentScale = ContentScale.Crop,
             )
+
             PhotoContent.Unavailable -> Icon(
                 imageVector = BLIcons.PhotoMissing,
                 contentDescription = null,

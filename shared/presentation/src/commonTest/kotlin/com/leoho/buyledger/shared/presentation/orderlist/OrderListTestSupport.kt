@@ -24,8 +24,8 @@ import com.leoho.buyledger.shared.presentation.statistics.ControlledEnvironmentE
 import com.leoho.buyledger.shared.presentation.statistics.makeLedgerOrder
 import com.leoho.buyledger.shared.presentation.statistics.taipeiCalendar
 import com.leoho.buyledger.shared.presentation.statistics.taipeiTime
-import kotlin.time.Instant
 import kotlinx.coroutines.CoroutineScope
+import kotlin.time.Instant
 
 /** 依 UTF-16 的順序比較，讓結果不受平台的名稱排序影響 */
 internal val listCollator = NameCollator { lhs, rhs -> lhs.compareTo(rhs) }
@@ -87,7 +87,11 @@ internal fun makeListOrder(
  * @param unitPrice 單價
  * @return 編號由名稱組成的商品
  */
-internal fun makeListItem(name: String, quantity: Int = 1, unitPrice: String = "10"): LedgerOrderItem =
+internal fun makeListItem(
+    name: String,
+    quantity: Int = 1,
+    unitPrice: String = "10",
+): LedgerOrderItem =
     LedgerOrderItem(id = "item-$name", name = name, quantity = quantity, unitPrice = BigDecimal.parseString(unitPrice))
 
 /**
@@ -142,7 +146,11 @@ internal fun OrderListState.listedIds(): List<String> = rows.map { it.id }
  * @return 訂單、開團與主檔的類別
  */
 internal fun makeCategoryExample(): Triple<List<LedgerOrder>, List<Campaign>, List<String>> {
-    fun campaign(name: String, closeDate: String, status: CampaignStatus) = Campaign(
+    fun campaign(
+        name: String,
+        closeDate: String,
+        status: CampaignStatus,
+    ) = Campaign(
         id = "$name-id",
         name = name,
         openDate = taipeiTime("2026-04-01T00:00:00"),

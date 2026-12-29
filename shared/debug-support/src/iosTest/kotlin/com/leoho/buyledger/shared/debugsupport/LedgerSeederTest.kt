@@ -13,6 +13,13 @@ import com.leoho.buyledger.shared.data.PersistenceResult
 import com.leoho.buyledger.shared.data.checksum.DatasetChecksum
 import com.leoho.buyledger.shared.data.checksum.DatasetReport
 import com.leoho.buyledger.shared.data.checksum.PhotoCheck
+import kotlinx.cinterop.ExperimentalForeignApi
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.test.runTest
+import kotlinx.io.files.Path
+import kotlinx.io.files.SystemFileSystem
+import kotlinx.io.files.SystemTemporaryDirectory
+import platform.Foundation.NSFileManager
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertIs
@@ -21,13 +28,6 @@ import kotlin.time.Clock
 import kotlin.time.Instant
 import kotlin.uuid.ExperimentalUuidApi
 import kotlin.uuid.Uuid
-import kotlinx.cinterop.ExperimentalForeignApi
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.test.runTest
-import kotlinx.io.files.Path
-import kotlinx.io.files.SystemFileSystem
-import kotlinx.io.files.SystemTemporaryDirectory
-import platform.Foundation.NSFileManager
 
 /** 把種子寫進共用資料庫的測試 */
 class LedgerSeederTest {
@@ -114,7 +114,8 @@ class LedgerSeederTest {
             val report = report()
             assertNotNull(report.checksum)
             assertEquals(emptyList(), report.corruptedPhotos)
-            val photos = SystemFileSystem.list(Path(location.photosDirectory))
+            val photos = SystemFileSystem
+                .list(Path(location.photosDirectory))
                 .filter { SystemFileSystem.metadataOrNull(it)?.isRegularFile == true }
             assertEquals(5, photos.size)
             assertEquals(emptyList(), SystemFileSystem.list(Path(location.photoStagingDirectory)).toList())

@@ -93,23 +93,41 @@ internal class AppSessionReducer(
                 if (state.phase == LaunchPhase.DataAvailable) effects.refreshCurrencyCatalog() else null,
             ),
         )
+
         is AppSessionIntent.ScenePhaseChanged -> changeScenePhase(state, intent.phase)
+
         AppSessionIntent.UnlockRequested -> next(state.requestingUnlock())
+
         is AppSessionIntent.TelemetryConsentChosen -> chooseTelemetryConsent(state, intent.isAllowed)
+
         is AppSessionIntent.ResolutionSelected -> next(state.selectingResolution(intent.code))
+
         AppSessionIntent.ResolutionConfirmed -> next(state.confirmingResolution())
+
         AppSessionIntent.ConfirmationDismissed -> Next(state.dismissingConfirmation())
+
         AppSessionIntent.MigrationStatusRequested -> next(state.requestingMigrationStatus())
+
         AppSessionIntent.MigrationStatusClosed -> Next(state.closingMigrationStatus())
+
         is AppSessionIntent.LateFailureNoticeDismissed -> Next(dismissNotice(state, intent.shownCount))
+
         is ReadinessReceived -> receiveReadiness(state, intent.readiness)
+
         is ProtectionChanged -> Next(state.changingProtection(intent.isEnabled))
+
         is LanguageChanged -> Next(state.copy(language = intent.language))
+
         is TelemetryConsentChanged -> Next(state.copy(telemetryConsent = intent.consent))
+
         TelemetryConsentSaveFailed -> Next(state.copy(telemetryConsent = TelemetryConsent.UNDECIDED))
+
         is LateFailureCountChanged -> Next(state.copy(lateFailureCount = intent.count))
+
         is UnlockFinished -> next(state.finishingAuthentication(intent.result))
+
         is BiometryKindRead -> Next(state.copy(lock = state.lock.copy(biometryKind = intent.kind)))
+
         ResolutionFailed -> Next(state.failingResolution())
     }
 

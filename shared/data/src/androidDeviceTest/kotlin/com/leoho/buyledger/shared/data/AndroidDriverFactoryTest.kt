@@ -5,6 +5,8 @@ package com.leoho.buyledger.shared.data
 import android.database.sqlite.SQLiteDatabase
 import app.cash.sqldelight.db.SqlDriver
 import com.leoho.buyledger.shared.data.schema.LedgerDatabase
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.test.runTest
 import java.io.File
 import java.io.RandomAccessFile
 import java.nio.ByteBuffer
@@ -16,8 +18,6 @@ import kotlin.test.assertEquals
 import kotlin.test.assertIs
 import kotlin.test.assertTrue
 import kotlin.time.Clock
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.test.runTest
 
 /** 正式驅動的連線設定，只能在裝置上讀回 */
 class AndroidDriverFactoryTest {
@@ -235,7 +235,8 @@ class AndroidDriverFactoryTest {
         SQLiteDatabase.openDatabase(databaseFile.path, null, flags).close()
         assertTrue(databaseFile.length() > 0, "沒有寫入檔頭")
         // 日誌的檔頭依序是識別碼、頁數、檢查碼的起點、原本的頁數與磁區大小；原本是 0 頁，復原時會清空檔案
-        val journal = ByteBuffer.allocate(JOURNAL_SECTOR_SIZE)
+        val journal = ByteBuffer
+            .allocate(JOURNAL_SECTOR_SIZE)
             .put(journalMagic)
             .putInt(0)
             .putInt(0)
@@ -265,7 +266,8 @@ class AndroidDriverFactoryTest {
     private fun damageLastTable(databaseFile: File, intactLocation: LedgerStorageLocation = ledger.location) {
         val driver = fileDriverFactory().open(intactLocation)
         val pageSize = checkNotNull(driver.text("PRAGMA page_size")).toInt()
-        val pageNumber = checkNotNull(driver.text("SELECT max(rootpage) FROM sqlite_master WHERE type = 'table'")).toLong()
+        val pageNumber =
+            checkNotNull(driver.text("SELECT max(rootpage) FROM sqlite_master WHERE type = 'table'")).toLong()
         driver.close()
         RandomAccessFile(databaseFile, "rw").use { file ->
             file.seek((pageNumber - 1) * pageSize)

@@ -95,7 +95,8 @@ internal fun makeAppCheck(context: Context, settings: FirebaseSettings): Firebas
  *
  * @return 每一項都有內容時才能使用的參數
  */
-internal fun FirebaseSettings.toFirebaseOptions(): FirebaseOptions = FirebaseOptions.Builder()
+internal fun FirebaseSettings.toFirebaseOptions(): FirebaseOptions = FirebaseOptions
+    .Builder()
     .setProjectId(projectId)
     .setGcmSenderId(projectNumber)
     .setApplicationId(appId)

@@ -6,16 +6,16 @@ import com.leoho.buyledger.shared.capabilities.PreferencesCodec
 import com.leoho.buyledger.shared.capabilities.PreferredLanguage
 import com.leoho.buyledger.shared.capabilities.TelemetryConsent
 import com.leoho.buyledger.shared.coremodel.CanonicalDecimal
+import kotlinx.coroutines.runBlocking
+import kotlinx.serialization.SerialName
+import kotlinx.serialization.Serializable
+import kotlinx.serialization.json.Json
 import java.io.File
 import kotlin.io.path.createTempDirectory
 import kotlin.test.AfterTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
-import kotlinx.coroutines.runBlocking
-import kotlinx.serialization.SerialName
-import kotlinx.serialization.Serializable
-import kotlinx.serialization.json.Json
 
 /**
  * 以 iOS 錄製的案例表測試 Android 保存的偏好設定
@@ -195,7 +195,11 @@ private fun Preferences.toCase() = CasePreferences(
  * @property cases 全部案例
  */
 @Serializable
-private data class CaseTable(val formatVersion: Int, val subject: String, val cases: List<PreferencesCase>)
+private data class CaseTable(
+    val formatVersion: Int,
+    val subject: String,
+    val cases: List<PreferencesCase>,
+)
 
 /**
  * 一個案例
@@ -205,7 +209,11 @@ private data class CaseTable(val formatVersion: Int, val subject: String, val ca
  * @property expected iOS 的結果
  */
 @Serializable
-private data class PreferencesCase(val name: String, val input: CaseInput, val expected: CaseOutput)
+private data class PreferencesCase(
+    val name: String,
+    val input: CaseInput,
+    val expected: CaseOutput,
+)
 
 /** 案例做的事 */
 @Serializable
@@ -257,6 +265,11 @@ private data class CaseOutput(val preferences: CasePreferences, val stored: Case
     }
 }
 
+/** 案例表以字串表示的浮點數 */
+private typealias SerializedDouble =
+    @Serializable(with = DoubleTextSerializer::class)
+    Double
+
 /**
  * 保存的內容
  *
@@ -268,7 +281,7 @@ private data class CaseOutput(val preferences: CasePreferences, val stored: Case
 private data class CaseStoredValues(
     val strings: Map<String, String>,
     val booleans: Map<String, Boolean>,
-    val doubles: Map<String, @Serializable(with = DoubleTextSerializer::class) Double>,
+    val doubles: Map<String, SerializedDouble>,
 ) {
 
     /**

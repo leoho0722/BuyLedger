@@ -19,12 +19,12 @@ import androidx.test.platform.app.InstrumentationRegistry
 import com.leoho.buyledger.R
 import com.leoho.buyledger.testing.ScreenDriver
 import io.github.leoho0722.leokit.tokens.LKShapes
+import kotlinx.coroutines.CompletableDeferred
+import org.junit.Rule
 import kotlin.test.AfterTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
-import kotlinx.coroutines.CompletableDeferred
-import org.junit.Rule
 
 /** 測試照片縮圖讀取中、讀到與讀不到時朗讀的內容與大小，以及以鍵盤開啟照片 */
 class BLPhotoThumbnailTest {

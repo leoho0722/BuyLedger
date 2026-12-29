@@ -4,9 +4,9 @@ import com.leoho.buyledger.shared.capabilities.ExchangeRate
 import com.leoho.buyledger.shared.capabilities.ExchangeRateResult
 import com.leoho.buyledger.shared.capabilities.ExchangeRateTable
 import com.leoho.buyledger.shared.capabilities.NetworkFailure
+import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
-import kotlinx.coroutines.test.runTest
 
 /** 以契約的樣本測試 [BackendExchangeRateProvider] */
 class BackendExchangeRateProviderTest {

@@ -68,7 +68,11 @@ private data class DashboardKpi(
  * @param modifier 套用在整個區塊的 modifier
  */
 @Composable
-internal fun DashboardKpiGrid(month: DashboardMonth, activeOrderCount: Int, modifier: Modifier = Modifier) {
+internal fun DashboardKpiGrid(
+    month: DashboardMonth,
+    activeOrderCount: Int,
+    modifier: Modifier = Modifier,
+) {
     val locale = currentLocale
     val palette = LedgerPalette.current
     val activeCountText = activeOrderCount.toString()

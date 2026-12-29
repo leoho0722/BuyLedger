@@ -67,7 +67,11 @@ internal class NavigationCaseRunner(start: NavigationStart, private val scope: T
             settle()
         }
         val stacks = AppTab.entries.associateWith { tab ->
-            coordinator.navigation.backStacks.getValue(tab.name).entries.drop(1).map { it.key }
+            coordinator.navigation.backStacks
+                .getValue(tab.name)
+                .entries
+                .drop(1)
+                .map { it.key }
         }
         return NavigationOutcome(
             selectedTab = coordinator.selectedTab,
@@ -89,6 +93,7 @@ internal class NavigationCaseRunner(start: NavigationStart, private val scope: T
     private fun perform(event: NavigationEvent) {
         when (event) {
             is NavigationEvent.SelectTab -> coordinator.select(parseTab(event.tab))
+
             is NavigationEvent.Navigate -> {
                 rootStores.orderList.respond = { state, intent ->
                     // 只有篩選的要求會改變列出的訂單
@@ -97,24 +102,32 @@ internal class NavigationCaseRunner(start: NavigationStart, private val scope: T
                 }
                 coordinator.navigate(parseDestination(event.destination))
             }
+
             is NavigationEvent.OpenTool -> coordinator.more.open(parseScreen(event.screen))
+
             is NavigationEvent.ScreenOutput -> findScreen(parseScreen(event.screen)).send(event)
+
             is NavigationEvent.ListFiltersChanged -> {
                 event.results.forEach {
                     rootStores.orderList.emit(OrderListOutput.FiltersChanged, state = orderListState(it))
                 }
                 deliverListOutputs()
             }
+
             is NavigationEvent.ListContentChanged -> rootStores.orderList.update(orderListState(event.listedOrders))
+
             is NavigationEvent.DatePeriodExcluded -> {
                 rootStores.orderList.emit(OrderListOutput.DatePeriodExcluded(event.orders))
                 deliverListOutputs()
             }
+
             is NavigationEvent.OrderRemoved -> {
                 event.orders.forEach { rootStores.orderList.emit(OrderListOutput.OrderRemoved(it)) }
                 deliverListOutputs()
             }
+
             NavigationEvent.Back -> coordinator.navigation.selectedBackStack.pop()
+
             NavigationEvent.AcknowledgeNotice -> coordinator.orders.dismissClosedDetailNotice()
         }
     }
@@ -173,10 +186,13 @@ internal class NavigationCaseRunner(start: NavigationStart, private val scope: T
         return when (layer.entry.key) {
             is AppScreenKey.OrderDetail ->
                 CaseScreen(layer, ::parseOrderDetailOutput) { coordinator.orders.handleDetail(entryId, it) }
+
             is AppScreenKey.OrderMerge ->
                 CaseScreen(layer, ::parseOrderMergeOutput) { coordinator.orders.handleMerge(entryId, it) }
+
             is AppScreenKey.CampaignDetail ->
                 CaseScreen(layer, ::parseCampaignDetailOutput) { coordinator.campaigns.handleDetail(entryId, it) }
+
             else -> CaseScreen<Unit>(layer, { name, _ -> error("案例沒有這個輸出：$name") }) {}
         }
     }

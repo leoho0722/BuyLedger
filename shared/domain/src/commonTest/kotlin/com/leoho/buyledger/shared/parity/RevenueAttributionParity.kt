@@ -5,9 +5,9 @@ import com.leoho.buyledger.shared.coremodel.OrderStatus
 import com.leoho.buyledger.shared.domain.isCountedInCategoryBreakdown
 import com.leoho.buyledger.shared.domain.merged
 import com.leoho.buyledger.shared.domain.revenueAttributionOrders
-import kotlin.time.Instant
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
+import kotlin.time.Instant
 
 /** 計入營收與類別獲利的訂單；有合併設定時先合併其中兩張 */
 internal object RevenueAttributionParity :
@@ -74,14 +74,13 @@ internal object RevenueAttributionParity :
          * @return 合併後的訂單
          * @throws NoSuchElementException 找不到主訂單或副訂單時
          */
-        fun mergedOrder(orders: List<LedgerOrder>): LedgerOrder =
-            orders.first { it.id == primaryId }
-                .merged(
-                    secondary = orders.first { it.id == secondaryId },
-                    now = Instant.fromEpochMilliseconds(nowEpochMillis),
-                    isCardless = cardlessPaymentMethods::contains,
-                )
-                .copy(id = resultId)
+        fun mergedOrder(orders: List<LedgerOrder>): LedgerOrder = orders
+            .first { it.id == primaryId }
+            .merged(
+                secondary = orders.first { it.id == secondaryId },
+                now = Instant.fromEpochMilliseconds(nowEpochMillis),
+                isCardless = cardlessPaymentMethods::contains,
+            ).copy(id = resultId)
     }
 
     /**

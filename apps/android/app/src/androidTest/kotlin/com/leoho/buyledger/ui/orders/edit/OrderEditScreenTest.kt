@@ -16,11 +16,11 @@ import com.leoho.buyledger.shared.presentation.orderedit.OrderEditProblem
 import com.leoho.buyledger.testing.ScreenDriver
 import com.leoho.buyledger.ui.designsystem.ComponentRule
 import com.leoho.buyledger.ui.format.UNAVAILABLE_TEXT
+import org.junit.Rule
 import java.time.ZoneOffset
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
-import org.junit.Rule
 
 /** 測試訂單表單在讀取失敗、儲存中、衝突與儲存失敗時的內容 */
 class OrderEditScreenTest {

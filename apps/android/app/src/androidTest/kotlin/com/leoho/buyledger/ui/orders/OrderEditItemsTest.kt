@@ -13,9 +13,9 @@ import androidx.compose.ui.test.performTextInput
 import com.leoho.buyledger.R
 import com.leoho.buyledger.shared.debugsupport.SeedProfile
 import com.leoho.buyledger.testing.SeededAppRule
+import org.junit.Rule
 import kotlin.test.Test
 import kotlin.test.assertEquals
-import org.junit.Rule
 
 /** 測試訂單表單的商品明細 */
 class OrderEditItemsTest {
@@ -40,7 +40,8 @@ class OrderEditItemsTest {
         // 新商品出現後才能取最後一個名稱欄位
         val unnamedItem = screen.string(R.string.orders_general_label_unnamed_item)
         screen.waitForDescription(screen.string(R.string.orders_edit_delete_row, unnamedItem))
-        composeRule.onAllNodes(hasSetTextAction() and hasContentDescription(nameLabel))
+        composeRule
+            .onAllNodes(hasSetTextAction() and hasContentDescription(nameLabel))
             .onLast()
             .performScrollTo()
             .performTextInput(ADDED_ITEM)
@@ -48,7 +49,11 @@ class OrderEditItemsTest {
 
         // When
         val deleteLabel = screen.string(R.string.orders_edit_delete_row, DELETED_ITEM)
-        composeRule.onNode(hasContentDescription(deleteLabel)).performScrollTo().assertIsDisplayed().performClick()
+        composeRule
+            .onNode(hasContentDescription(deleteLabel))
+            .performScrollTo()
+            .assertIsDisplayed()
+            .performClick()
         composeRule.waitForIdle()
 
         // Then
@@ -63,10 +68,10 @@ class OrderEditItemsTest {
      * @param label 欄位朗讀的名稱
      * @return 依畫面由上而下的內容
      */
-    private fun fieldTexts(label: String): List<String> =
-        composeRule.onAllNodes(hasSetTextAction() and hasContentDescription(label))
-            .fetchSemanticsNodes()
-            .map { it.config[SemanticsProperties.EditableText].text }
+    private fun fieldTexts(label: String): List<String> = composeRule
+        .onAllNodes(hasSetTextAction() and hasContentDescription(label))
+        .fetchSemanticsNodes()
+        .map { it.config[SemanticsProperties.EditableText].text }
 
     /**
      * 每個商品朗讀的數量
@@ -74,10 +79,10 @@ class OrderEditItemsTest {
      * @param label 數量朗讀的名稱
      * @return 依畫面由上而下的數量
      */
-    private fun quantities(label: String): List<String> =
-        composeRule.onAllNodes(hasContentDescription(label) and hasQuantity)
-            .fetchSemanticsNodes()
-            .map { it.config[SemanticsProperties.StateDescription] }
+    private fun quantities(label: String): List<String> = composeRule
+        .onAllNodes(hasContentDescription(label) and hasQuantity)
+        .fetchSemanticsNodes()
+        .map { it.config[SemanticsProperties.StateDescription] }
 
     /** 測試共用的內容 */
     private companion object {

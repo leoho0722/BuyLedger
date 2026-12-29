@@ -13,9 +13,9 @@ import com.leoho.buyledger.shared.coremodel.OrderStatus
 import com.leoho.buyledger.ui.designsystem.ComponentRule
 import io.github.leoho0722.leokit.LKTheme
 import io.github.leoho0722.leokit.tokens.LKColorScheme
+import org.junit.Rule
 import kotlin.test.Test
 import kotlin.test.assertEquals
-import org.junit.Rule
 
 /** 測試訂單狀態標記使用的色調 */
 class BLStatusBadgeTest {

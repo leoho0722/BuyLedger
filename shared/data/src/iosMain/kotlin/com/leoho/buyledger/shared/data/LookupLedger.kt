@@ -24,6 +24,7 @@ public class LookupLedger internal constructor(private val repository: LookupRep
                 catalog = converted.value,
                 failures = read.failures.map { (kind, failure) -> RawCatalogFailure(kind, failure.toLedgerFailure()) },
             )
+
             is PersistenceResult.Failure -> RawCatalogRead(
                 catalog = LookupCatalog().toRawLookupCatalog(),
                 failures = LookupCatalogKind.entries.map { RawCatalogFailure(it, converted.failure.toLedgerFailure()) },

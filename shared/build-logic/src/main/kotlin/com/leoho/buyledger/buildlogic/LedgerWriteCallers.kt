@@ -44,14 +44,13 @@ internal object LedgerWriteCallers {
      * @param sources 相對於 `shared/` 的路徑與檔案內容
      * @return 每個違規一則說明；沒有違規時是空清單
      */
-    fun violations(sources: Map<String, String>): List<String> =
-        sources.toSortedMap().mapNotNull { (path, content) ->
-            val isViolation = checkedSource.matches(path) &&
-                path !in ledgerRepositories &&
-                path !in separateStores &&
-                writesDatabase(content)
-            if (isViolation) "$path 直接寫入資料庫，卻沒有登記到 LedgerWriteCallers；帳本的寫入要包在 LedgerWriter.write 內" else null
-        }
+    fun violations(sources: Map<String, String>): List<String> = sources.toSortedMap().mapNotNull { (path, content) ->
+        val isViolation = checkedSource.matches(path) &&
+            path !in ledgerRepositories &&
+            path !in separateStores &&
+            writesDatabase(content)
+        if (isViolation) "$path 直接寫入資料庫，卻沒有登記到 LedgerWriteCallers；帳本的寫入要包在 LedgerWriter.write 內" else null
+    }
 
     /**
      * 是否呼叫 `DatabaseHandle` 的寫入函式

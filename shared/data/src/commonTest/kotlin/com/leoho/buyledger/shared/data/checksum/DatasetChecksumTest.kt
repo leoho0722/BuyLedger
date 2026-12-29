@@ -24,6 +24,10 @@ import com.leoho.buyledger.shared.data.records.OrderRecords
 import com.leoho.buyledger.shared.data.sha256
 import com.leoho.buyledger.shared.data.valueOrFail
 import com.leoho.buyledger.shared.data.writeFile
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.test.runTest
+import kotlinx.io.files.Path
+import kotlinx.io.files.SystemFileSystem
 import kotlin.test.AfterTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -33,10 +37,6 @@ import kotlin.test.assertNull
 import kotlin.time.Clock
 import kotlin.time.Duration.Companion.microseconds
 import kotlin.time.Instant
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.test.runTest
-import kotlinx.io.files.Path
-import kotlinx.io.files.SystemFileSystem
 
 /** 序列化的寫法由 `shared/fixtures/dataset/` 的對照檔驗證，這裡驗證差異與照片 */
 class DatasetChecksumTest {
@@ -62,10 +62,11 @@ class DatasetChecksumTest {
     fun compute_一筆訂單的金額改變_只有整體與訂單的checksum和那一筆的雜湊不同() = runTest {
         // Given
         handle.create(ledger.location)
-        handle.write { database ->
-            LookupRecords(database).insertCategory("Tea")
-            CampaignRecords(database).insert(makeCampaign("C1"))
-        }.valueOrFail()
+        handle
+            .write { database ->
+                LookupRecords(database).insertCategory("Tea")
+                CampaignRecords(database).insert(makeCampaign("C1"))
+            }.valueOrFail()
         val order = makeOrder("A0001", chargedAmount = 100.toBigDecimal())
         save(order, makeOrder("A0002"))
         val before = report()

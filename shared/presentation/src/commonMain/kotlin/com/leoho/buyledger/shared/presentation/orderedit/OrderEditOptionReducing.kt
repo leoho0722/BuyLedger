@@ -16,25 +16,36 @@ import com.leoho.buyledger.shared.presentation.lookups.emptyLookupAddForm
 internal fun OrderEditDependencies.reduceAddOption(model: OrderEditModel, intent: OrderEditIntent): OrderEditStep =
     when (intent) {
         is OrderEditIntent.AddOptionTapped -> openAddOption(model, intent.kind)
+
         is OrderEditIntent.AddOptionNameChanged -> model.typingOption { it.copy(name = intent.name) }
+
         is OrderEditIntent.AddOptionCardlessChanged -> model.typingOption { it.copy(isCardless = intent.isCardless) }
+
         is OrderEditIntent.AddOptionBankTransferChanged -> model.typingOption {
             it.copy(isBankTransfer = intent.isBankTransfer)
         }
+
         OrderEditIntent.AddOptionSubmitted -> submitOption(model)
+
         OrderEditIntent.AddOptionCancelled -> cancelOption(model)
+
         OrderEditIntent.AddOptionLeft -> leaveOption(model)
+
         OrderEditIntent.AddOptionDiscardConfirmed ->
             if (model.addOption?.form?.isDiscardConfirmationPresented == true) {
                 model.copy(addOption = null).step()
             } else {
                 model.unchanged()
             }
+
         OrderEditIntent.AddOptionDiscardDismissed -> model.updatingOption {
             it.copy(isDiscardConfirmationPresented = false)
         }
+
         is OptionAdded -> optionAdded(model, intent)
+
         AddOptionFailed -> optionFailed(model)
+
         else -> model.unchanged()
     }
 
@@ -123,12 +134,11 @@ private fun leaveOption(model: OrderEditModel): OrderEditStep {
  * @param model 目前的資料
  * @return 處理後的結果
  */
-private fun optionFailed(model: OrderEditModel): OrderEditStep =
-    if (model.pendingOption != null) {
-        model.copy(pendingOption = null, problem = OrderEditProblem.OPTION_NOT_ADDED).step()
-    } else {
-        model.updatingOption { it.failed(LookupFormProblem.SAVE_FAILED) }
-    }
+private fun optionFailed(model: OrderEditModel): OrderEditStep = if (model.pendingOption != null) {
+    model.copy(pendingOption = null, problem = OrderEditProblem.OPTION_NOT_ADDED).step()
+} else {
+    model.updatingOption { it.failed(LookupFormProblem.SAVE_FAILED) }
+}
 
 /**
  * 新增成功：選起新的選項並關閉表單與選擇器；使用者已經離開新增表單時只更新可以選的選項
@@ -143,10 +153,11 @@ private fun optionAdded(model: OrderEditModel, intent: OptionAdded): OrderEditSt
     val reference = model.reference.readingCatalog(LookupCatalogReadResult(intent.catalog, emptyMap()))
     // 離開之後使用者可能已經選了別的，表單內容不能自己改變
     if (model.pendingOption != null) return model.copy(reference = reference, pendingOption = null).step()
-    return model.copy(
-        session = session.applyingAddedOption(intent.kind, intent.name, intent.orderSourceName, intent.catalog),
-        reference = reference,
-        addOption = null,
-        presentedPicker = null,
-    ).step()
+    return model
+        .copy(
+            session = session.applyingAddedOption(intent.kind, intent.name, intent.orderSourceName, intent.catalog),
+            reference = reference,
+            addOption = null,
+            presentedPicker = null,
+        ).step()
 }

@@ -32,7 +32,12 @@ class SwiftInterfaceTest {
 
         // Then
         assertEquals(
-            listOf("## BuyLedgerShared", "public func start() -> Swift.Bool", "## BuyLedgerSharedData", "public func load() -> Swift.String"),
+            listOf(
+                "## BuyLedgerShared",
+                "public func start() -> Swift.Bool",
+                "## BuyLedgerSharedData",
+                "public func load() -> Swift.String",
+            ),
             summary.lines().drop(1).filter(String::isNotEmpty),
         )
     }
@@ -292,6 +297,10 @@ class SwiftInterfaceTest {
      * @param source Swift 原始碼
      */
     private fun writeModule(name: String, source: String) {
-        sourcesDirectory.resolve(name).apply { mkdirs() }.resolve("$name.swift").writeText(source)
+        sourcesDirectory
+            .resolve(name)
+            .apply { mkdirs() }
+            .resolve("$name.swift")
+            .writeText(source)
     }
 }

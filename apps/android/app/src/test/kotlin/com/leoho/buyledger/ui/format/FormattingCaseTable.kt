@@ -3,11 +3,11 @@ package com.leoho.buyledger.ui.format
 import com.leoho.buyledger.guards.englishResources
 import com.leoho.buyledger.guards.readLocalizedTexts
 import com.leoho.buyledger.guards.traditionalChineseResources
-import java.io.File
-import java.util.Locale
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
+import java.io.File
+import java.util.Locale
 
 /** 案例表的位置；單元測試的工作目錄是模組的目錄 */
 private val tableFile = File("../../../shared/fixtures/platform/formatting-cases.json")
@@ -130,7 +130,11 @@ internal data class FormattingInput(
  * @property reason 不和 iOS 相同的理由
  */
 @Serializable
-internal data class AndroidDifference(val language: RecordedLanguage, val text: String, val reason: String)
+internal data class AndroidDifference(
+    val language: RecordedLanguage,
+    val text: String,
+    val reason: String,
+)
 
 /**
  * 檢查一個案例在兩種語言顯示的文字
@@ -162,10 +166,14 @@ internal fun FormattingCase.problems(format: (FormattingInput, Locale) -> String
  */
 private fun AndroidDifference.problem(style: String, recorded: String): String? = when {
     style !in dateStyles -> "只有日期可以標成平台差異"
+
     reason.isBlank() -> "平台差異沒有寫理由"
+
     text == recorded -> "兩個平台的文字相同，不需要標成平台差異"
+
     text.runs() != recorded.runs() ->
         "平台差異超出空白與標點：錄製「${recorded.escaped()}」，Android「${text.escaped()}」"
+
     else -> null
 }
 
@@ -193,11 +201,10 @@ private fun String.runs(): List<String> = textRun.findAll(this).map { it.value }
  * @receiver 要寫進訊息的文字
  * @return 例如「CHF\u00a01,234」
  */
-private fun String.escaped(): String =
-    map {
-        val isInvisible = it != ' ' && (it.isWhitespace() || it.category == CharCategory.FORMAT)
-        if (isInvisible) "\\u%04x".format(it.code) else it.toString()
-    }.joinToString("")
+private fun String.escaped(): String = map {
+    val isInvisible = it != ' ' && (it.isWhitespace() || it.category == CharCategory.FORMAT)
+    if (isInvisible) "\\u%04x".format(it.code) else it.toString()
+}.joinToString("")
 
 /**
  * 以 Android 的格式化產生文字
@@ -210,41 +217,72 @@ private fun androidText(input: FormattingInput, locale: Locale): String {
     val decimal = input.decimal
     return when (input.style) {
         "twd" -> formatTwd(decimal, locale)
+
         "twdAlwaysSigned" -> formatTwd(decimal, locale, AmountSign.ALWAYS)
+
         "twdSignedExceptZero" -> formatTwd(decimal, locale, AmountSign.EXCEPT_ZERO)
+
         "twdDeduction" -> formatDeduction(decimal, locale)
+
         "twdFromDouble" -> formatTwd(input.required("double") { double }.toDouble(), locale)
+
         "currency" -> formatCurrency(
             amount = decimal,
             currencyCode = input.required("currencyCode") { currencyCode },
             locale = locale,
             hasGlyph = { true },
         )
+
         "revenueAndProfit" -> formatRevenueAndProfit(decimal, input.profit, locale)
+
         "goalProgress" -> formatGoalProgress(input.required("count") { count }, decimal, locale)
+
         "percent" -> formatPercent(decimal, input.fractionDigits())
+
         "percentFromDouble" -> formatPercent(input.required("double") { double }.toDouble(), input.fractionDigits())
+
         "percentUpToOneFractionDigit" -> formatPercent(decimal, 0..1)
+
         "percentPoints" -> formatPercentPoints(decimal, input.fractionDigits())
+
         "feePercent" -> formatFeePercent(decimal)
+
         "trendPercent" -> formatTrendPercent(decimal)
+
         "monthOverMonthArrow" -> formatMonthOverMonth(decimal, MonthOverMonthStyle.ARROW_PERCENT)
+
         "monthOverMonthPercent" -> formatMonthOverMonth(decimal, MonthOverMonthStyle.SIGNED_PERCENT)
+
         "monthOverMonthPoints" -> formatMonthOverMonth(decimal, MonthOverMonthStyle.SIGNED_POINTS)
+
         "number" -> formatNumber(decimal, input.fractionDigits())
+
         "rate" -> formatRate(decimal)
+
         "defaultNumber" -> formatNumber(decimal)
+
         "inputNumber" -> formatNumber(decimal, input.fractionDigits(), isGrouped = false)
+
         "numberUpToOneFractionDigit" -> formatNumber(decimal, 0..1)
+
         "count" -> formatCount(input.count)
+
         "countInText" -> countInText(input.required("count") { count }, locale)
+
         "progressCount" -> formatProgress(input.required("count") { count }, input.required("total") { total })
+
         "names" -> joinNames(input.names)
+
         "namesOmittingBlank" -> joinNames(input.names, omitsBlank = true)
+
         "conjunction" -> formatConjunction(input.names, locale)
+
         "currencyName" -> currencyName(input.required("currencyCode") { currencyCode }, locale)
+
         "currencySearchName" -> currencySearchName(input.required("currencyCode") { currencyCode }, locale)
+
         "weekdayInitials" -> formatWeekdayInitials(locale).joinToString(" ")
+
         else -> {
             val style = requireNotNull(dateStyles[input.style]) { "沒有對應 ${input.style} 的 Android 格式" }
             formatDate(input.epochMillis, style, zoneIdOrNull(input.required("timeZone") { timeZone }), locale)

@@ -4,9 +4,9 @@ package com.leoho.buyledger.shared.parity
 
 import com.leoho.buyledger.shared.coremodel.CampaignStatus
 import com.leoho.buyledger.shared.domain.evaluatingAutoClose
-import kotlin.time.Instant
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.UseSerializers
+import kotlin.time.Instant
 
 /** 過了結單日的開團自動停止收單 */
 internal object CampaignAutoCloseParity :

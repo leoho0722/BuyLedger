@@ -67,7 +67,9 @@ private val importRules = listOf(
 )
 
 /** `ui/` 裡每個功能的目錄；依實際的目錄列出，新增功能時自動檢查。`ui/app/` 組裝全部的功能，不算在內 */
-private val featureDirectories = File(SOURCE_ROOT, "ui").listFiles().orEmpty()
+private val featureDirectories = File(SOURCE_ROOT, "ui")
+    .listFiles()
+    .orEmpty()
     .filter { it.isDirectory }
     .map { "ui/${it.name}/" }
     .sorted() - importRules.map { it.directory }.toSet() - "ui/app/"

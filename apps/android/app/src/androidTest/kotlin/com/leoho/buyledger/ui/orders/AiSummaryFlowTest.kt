@@ -29,12 +29,12 @@ import com.leoho.buyledger.testing.openOrders
 import com.leoho.buyledger.ui.components.BLTestTags
 import com.leoho.buyledger.ui.navigation.AppScreenKey
 import com.leoho.buyledger.ui.navigation.AppTab
+import org.junit.Rule
 import java.util.concurrent.atomic.AtomicInteger
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
-import org.junit.Rule
 
 /** 測試從訂單清單開啟 AI 摘要：沒有開啟時的提示、沒有訂單時停用、逐步顯示、取消、重試，以及行程終止後不還原 */
 class AiSummaryFlowTest {

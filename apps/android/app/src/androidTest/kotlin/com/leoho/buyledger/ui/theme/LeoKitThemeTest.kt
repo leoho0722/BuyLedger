@@ -11,10 +11,10 @@ import com.leoho.buyledger.testing.ScreenDriver
 import com.leoho.buyledger.testing.TestContentHost
 import io.github.leoho0722.leokit.LKTheme
 import io.github.leoho0722.leokit.tokens.lkDarkColorScheme
+import org.junit.Rule
 import kotlin.test.AfterTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
-import org.junit.Rule
 
 /** 測試 LeoKit 沒有提供、直接使用 Material 3 的元件 */
 class LeoKitThemeTest {

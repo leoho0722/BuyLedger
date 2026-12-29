@@ -145,12 +145,14 @@ internal fun OrderEditSession.saveRequest(catalog: LookupCatalog): OrderSaveRequ
     val orderInput = OrderInput(orderToSave(catalog), photos)
     return when (mode) {
         is OrderEditMode.New -> OrderSaveRequest.Create(orderInput)
+
         is OrderEditMode.Existing ->
             if (input.photoKeys() == initial.photoKeys()) {
                 OrderSaveRequest.Update(orderInput, mode.base)
             } else {
                 OrderSaveRequest.UpdateWithPhotos(orderInput, mode.base, mode.basePhotoHashes)
             }
+
         is OrderEditMode.Merge -> OrderSaveRequest.Merge(orderInput, mode.sources)
     }
 }
@@ -180,6 +182,7 @@ internal fun OrderEditSession.orderToSave(catalog: LookupCatalog): LedgerOrder {
                 paymentMethod = paymentMethod.ifEmpty { base.paymentMethod },
             )
         }
+
         is OrderEditMode.New -> {
             val resolved = name.ifEmpty { DEFAULT_CUSTOMER_NAME }
             val customer = LedgerCustomer(resolved, resolved.initials(), CustomerTier.NEW)
@@ -189,9 +192,13 @@ internal fun OrderEditSession.orderToSave(catalog: LookupCatalog): LedgerOrder {
                 paymentMethod = paymentMethod,
             )
         }
+
         is OrderEditMode.Merge -> {
             val resolved = name.ifEmpty { DEFAULT_CUSTOMER_NAME }
-            val customer = mode.sources.first().customer.copy(name = resolved)
+            val customer = mode.sources
+                .first()
+                .customer
+                .copy(name = resolved)
             emptyOrder(mode.orderId, customer, input).applying(input).copy(
                 orderSource = source.ifEmpty { DEFAULT_ORDER_SOURCE },
                 categories = categories.ifEmpty { listOf(DEFAULT_CATEGORY) },
@@ -211,7 +218,11 @@ internal fun OrderEditSession.orderToSave(catalog: LookupCatalog): LedgerOrder {
  * @param input 表單的輸入，提供必填的欄位
  * @return 金額都是 0、沒有任何清單的訂單
  */
-private fun emptyOrder(id: String, customer: LedgerCustomer, input: OrderEditInput): LedgerOrder {
+private fun emptyOrder(
+    id: String,
+    customer: LedgerCustomer,
+    input: OrderEditInput,
+): LedgerOrder {
     val zero = BigDecimal.ZERO
     return LedgerOrder(
         id = id,

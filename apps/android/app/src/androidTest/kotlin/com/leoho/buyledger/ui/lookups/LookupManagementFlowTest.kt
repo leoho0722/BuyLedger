@@ -14,14 +14,14 @@ import com.leoho.buyledger.testing.ScreenDriver
 import com.leoho.buyledger.testing.ScriptedWriteFault
 import com.leoho.buyledger.testing.SeededAppRule
 import com.leoho.buyledger.testing.openLookups
+import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.withTimeout
+import org.junit.Rule
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 import kotlin.time.Duration.Companion.seconds
-import kotlinx.coroutines.runBlocking
-import kotlinx.coroutines.withTimeout
-import org.junit.Rule
 
 /** 測試商品類別與對帳狀態的新增、改名與刪除，以及表單有輸入時的關閉 */
 class LookupManagementFlowTest {

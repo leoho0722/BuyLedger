@@ -32,15 +32,6 @@ import com.leoho.buyledger.shared.debugsupport.SeedProfile
 import com.leoho.buyledger.shared.debugsupport.SeedResult
 import com.leoho.buyledger.shared.presentation.StoreRuntime
 import com.leoho.buyledger.shared.presentation.session.LaunchPhase
-import java.time.ZoneId
-import java.util.Calendar
-import kotlin.test.assertEquals
-import kotlin.test.assertFalse
-import kotlin.test.assertIs
-import kotlin.time.Clock
-import kotlin.time.Duration
-import kotlin.time.Duration.Companion.seconds
-import kotlin.time.Instant
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -50,6 +41,15 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.job
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeout
+import java.time.ZoneId
+import java.util.Calendar
+import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertIs
+import kotlin.time.Clock
+import kotlin.time.Duration
+import kotlin.time.Duration.Companion.seconds
+import kotlin.time.Instant
 
 /**
  * 受測 App 的一個行程：正式的組裝方式，但使用測試的檔案、固定的時間與時區，平台功能由 `overrides` 決定
@@ -104,15 +104,15 @@ class TestProcess(
             processLifecycle = ProcessLifecycleOwner.get().lifecycle,
             processScope = scope,
             ioDispatcher = ioGate,
-        )
-            .withFixedFirstWeekday()
+        ).withFixedFirstWeekday()
             .overrides(activityBridge)
 
     /** 這個行程的共用物件 */
     private val environment = makeSharedEnvironment(
         context = context,
         // 和正式版相同，不能自行輸入 AI 摘要的模型
-        configuration = paths.toSharedConfiguration(allowsCustomAiModels = false)
+        configuration = paths
+            .toSharedConfiguration(allowsCustomAiModels = false)
             .copy(clockEpochMillis = now.toEpochMilliseconds()),
         bindings = bindings,
     )

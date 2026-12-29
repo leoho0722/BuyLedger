@@ -31,9 +31,9 @@ import com.leoho.buyledger.ui.orders.thumbnails
 import com.leoho.buyledger.ui.orders.waitForFocusedForm
 import com.leoho.buyledger.ui.orders.waitForOrderCount
 import com.leoho.buyledger.ui.orders.waitForThumbnails
+import org.junit.Rule
 import kotlin.test.Test
 import kotlin.test.assertEquals
-import org.junit.Rule
 
 /** 測試訂單的每個畫面都點得到、朗讀得出名稱，字級兩倍時金額、狀態與主要按鈕也看得完整 */
 class OrderAccessibilityTest {

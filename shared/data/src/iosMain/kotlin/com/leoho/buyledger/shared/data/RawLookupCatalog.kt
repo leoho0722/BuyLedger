@@ -23,10 +23,7 @@ public data class RawLookupCatalog(
  * @property kind 主檔種類
  * @property failure 失敗的原因
  */
-public data class RawCatalogFailure(
-    val kind: LookupCatalogKind,
-    val failure: LedgerFailure,
-)
+public data class RawCatalogFailure(val kind: LookupCatalogKind, val failure: LedgerFailure)
 
 /**
  * 讀取全部主檔的結果
@@ -34,10 +31,7 @@ public data class RawCatalogFailure(
  * @property catalog 讀到的主檔；讀取失敗的種類是空清單，不可以當作沒有資料
  * @property failures 讀取失敗的種類，依 [LookupCatalogKind] 宣告的順序
  */
-public data class RawCatalogRead(
-    val catalog: RawLookupCatalog,
-    val failures: List<RawCatalogFailure>,
-)
+public data class RawCatalogRead(val catalog: RawLookupCatalog, val failures: List<RawCatalogFailure>)
 
 /** 計算訂單數的結果 */
 public sealed interface OrderCountResult {

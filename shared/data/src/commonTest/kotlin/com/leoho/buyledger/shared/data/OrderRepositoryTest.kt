@@ -5,14 +5,6 @@ package com.leoho.buyledger.shared.data
 import com.leoho.buyledger.shared.coremodel.OrderStatus
 import com.leoho.buyledger.shared.coremodel.PhotoRef
 import com.leoho.buyledger.shared.data.photo.PhotoInput
-import kotlin.test.AfterTest
-import kotlin.test.Test
-import kotlin.test.assertEquals
-import kotlin.test.assertFalse
-import kotlin.test.assertIs
-import kotlin.test.assertNotNull
-import kotlin.test.assertTrue
-import kotlin.time.Clock
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -23,6 +15,14 @@ import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import kotlinx.io.files.Path
 import kotlinx.io.files.SystemFileSystem
+import kotlin.test.AfterTest
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertIs
+import kotlin.test.assertNotNull
+import kotlin.test.assertTrue
+import kotlin.time.Clock
 
 /** 對照檔沒有的行為：照片檔的去向，以及訂單已經在別處改過時不寫入；其餘由 `RepositoryScenariosParity` 驗證 */
 class OrderRepositoryTest {
@@ -62,7 +62,14 @@ class OrderRepositoryTest {
 
         // Then
         assertEquals(OrderSaveOutcome.Saved, outcome)
-        assertEquals("new", repository.fetchOrders().valueOrFail().single().notes)
+        assertEquals(
+            "new",
+            repository
+                .fetchOrders()
+                .valueOrFail()
+                .single()
+                .notes,
+        )
         assertEquals(listOf(sha256(photoA)), photoHashes("A1"))
         assertFalse(fileExists(ignored.path))
     }
@@ -101,7 +108,11 @@ class OrderRepositoryTest {
         // Given
         handle.create(ledger.location)
         repository.createOrder(OrderInput(makeOrder("A1"), listOf(stage("1", photoA)))).valueOrFail()
-        val storedPath = repository.fetchPhotoFiles("A1").valueOrFail().single().path
+        val storedPath = repository
+            .fetchPhotoFiles("A1")
+            .valueOrFail()
+            .single()
+            .path
 
         // When
         val edited = OrderInput(makeOrder("A1").copy(notes = "new"), listOf(PhotoInput.Staged(storedPath)))
@@ -109,7 +120,14 @@ class OrderRepositoryTest {
 
         // Then
         assertIs<PersistenceFailure.SaveFailed>(failure)
-        assertEquals("", repository.fetchOrders().valueOrFail().single().notes)
+        assertEquals(
+            "",
+            repository
+                .fetchOrders()
+                .valueOrFail()
+                .single()
+                .notes,
+        )
         assertEquals(listOf(sha256(photoA)), photoHashes("A1"))
     }
 
@@ -132,7 +150,14 @@ class OrderRepositoryTest {
 
         // Then
         assertIs<PersistenceFailure.SaveFailed>(failure)
-        assertEquals("", repository.fetchOrders().valueOrFail().single().notes)
+        assertEquals(
+            "",
+            repository
+                .fetchOrders()
+                .valueOrFail()
+                .single()
+                .notes,
+        )
         assertEquals(listOf(sha256(photoA)), photoHashes("A1"))
         assertTrue(fileExists(staged.path))
     }

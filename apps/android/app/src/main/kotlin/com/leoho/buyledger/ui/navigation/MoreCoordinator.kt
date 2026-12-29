@@ -10,10 +10,7 @@ import com.leoho.buyledger.shared.presentation.settings.SettingsOutput
  * @property backStack 這個分頁的返回堆疊
  * @property navigate 開啟其他分頁也會用到的目的地
  */
-class MoreCoordinator(
-    private val backStack: TabBackStack<AppScreenKey>,
-    private val navigate: (Destination) -> Unit,
-) {
+class MoreCoordinator(private val backStack: TabBackStack<AppScreenKey>, private val navigate: (Destination) -> Unit) {
 
     /**
      * 開啟一個工具，取代目前的工具；已經開著時保留

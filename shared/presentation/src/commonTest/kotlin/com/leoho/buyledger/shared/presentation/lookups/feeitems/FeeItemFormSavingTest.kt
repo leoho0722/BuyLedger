@@ -19,10 +19,10 @@ import com.leoho.buyledger.shared.presentation.lookups.FakeLookupEdits
 import com.leoho.buyledger.shared.presentation.lookups.LookupFormProblem
 import com.leoho.buyledger.shared.presentation.lookups.LookupNotice
 import com.leoho.buyledger.shared.presentation.makeTestRuntime
-import kotlin.test.Test
-import kotlin.test.assertEquals
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.runTest
+import kotlin.test.Test
+import kotlin.test.assertEquals
 
 /** 測試費用項目表單的開啟、存檔結果、衝突與關閉 */
 class FeeItemFormSavingTest {
@@ -140,56 +140,54 @@ class FeeItemFormSavingTest {
 
     /** 驗證表單開著時別處新增同名項目，存檔被拒絕後以最新主檔重新判斷，再送出時詢問合併 */
     @Test
-    fun send_改名被拒絕後讀到同名項目_再送出時詢問合併() =
-        testFeeItems(edits, editingShipping, lookups, observing) {
-            // Given
-            val rejected = FeeItemWriteOutcome.Rejected(FeeItemRejection.NameAlreadyUsed)
-            edits.feeItemResult = PersistenceResult.Success(rejected)
-            send(Started)
-            sendToForm(FeeItemManagementIntent.SaveTapped) { copy(isSaving = true) }
-            receiveOnForm(SaveRejected(FeeItemFormRejection.NameAlreadyUsed)) {
-                copy(isSaving = false, rejection = FeeItemFormRejection.NameAlreadyUsed)
-            }
-
-            // When
-            receiveCatalog(postageCatalog)
-            sendToForm(FeeItemManagementIntent.SaveTapped) {
-                copy(rejection = null, isMergeConfirmationPresented = true)
-            }
-
-            // Then
-            edits.feeItemResult = null
-            sendToForm(FeeItemManagementIntent.MergeKeepingExistingConfirmed) {
-                copy(isMergeConfirmationPresented = false, isSaving = true)
-            }
-            receive(SaveSucceeded) { copy(form = null) }
-            val policy = FeeItemCollisionPolicy.MERGE_KEEPING_EXISTING
-            assertEquals(listOf<Any>("updateFeeItem", shippingFee, renamedShipping, policy), edits.calls.last())
+    fun send_改名被拒絕後讀到同名項目_再送出時詢問合併() = testFeeItems(edits, editingShipping, lookups, observing) {
+        // Given
+        val rejected = FeeItemWriteOutcome.Rejected(FeeItemRejection.NameAlreadyUsed)
+        edits.feeItemResult = PersistenceResult.Success(rejected)
+        send(Started)
+        sendToForm(FeeItemManagementIntent.SaveTapped) { copy(isSaving = true) }
+        receiveOnForm(SaveRejected(FeeItemFormRejection.NameAlreadyUsed)) {
+            copy(isSaving = false, rejection = FeeItemFormRejection.NameAlreadyUsed)
         }
+
+        // When
+        receiveCatalog(postageCatalog)
+        sendToForm(FeeItemManagementIntent.SaveTapped) {
+            copy(rejection = null, isMergeConfirmationPresented = true)
+        }
+
+        // Then
+        edits.feeItemResult = null
+        sendToForm(FeeItemManagementIntent.MergeKeepingExistingConfirmed) {
+            copy(isMergeConfirmationPresented = false, isSaving = true)
+        }
+        receive(SaveSucceeded) { copy(form = null) }
+        val policy = FeeItemCollisionPolicy.MERGE_KEEPING_EXISTING
+        assertEquals(listOf<Any>("updateFeeItem", shippingFee, renamedShipping, policy), edits.calls.last())
+    }
 
     /** 驗證新增表單開著時，名稱有沒有被使用以最新主檔判斷 */
     @Test
-    fun send_新增表單開著時主檔改變_以最新主檔判斷撞名() =
-        testFeeItems(edits, lookups = lookups, runningEffects = observing) {
-            // Given
-            send(Started)
-            openAddingForm()
-            sendToForm(FeeItemManagementIntent.NameChanged("郵資")) { copy(name = "郵資") }
+    fun send_新增表單開著時主檔改變_以最新主檔判斷撞名() = testFeeItems(edits, lookups = lookups, runningEffects = observing) {
+        // Given
+        send(Started)
+        openAddingForm()
+        sendToForm(FeeItemManagementIntent.NameChanged("郵資")) { copy(name = "郵資") }
 
-            // When
-            receiveCatalog(postageCatalog)
-            sendToForm(FeeItemManagementIntent.SaveTapped) {
-                copy(rejection = FeeItemFormRejection.NameAlreadyUsed)
-            }
-            assertEquals(emptyList(), edits.calls)
-            receiveCatalog(feeCatalog)
-            sendToForm(FeeItemManagementIntent.SaveTapped) { copy(rejection = null, isSaving = true) }
-
-            // Then
-            receive(SaveSucceeded) { copy(form = null) }
-            val added = makeFeeItemFixture("郵資", FeeCalculation.FIXED_AMOUNT, "0")
-            assertEquals(listOf(listOf<Any>("addFeeItem", added)), edits.calls)
+        // When
+        receiveCatalog(postageCatalog)
+        sendToForm(FeeItemManagementIntent.SaveTapped) {
+            copy(rejection = FeeItemFormRejection.NameAlreadyUsed)
         }
+        assertEquals(emptyList(), edits.calls)
+        receiveCatalog(feeCatalog)
+        sendToForm(FeeItemManagementIntent.SaveTapped) { copy(rejection = null, isSaving = true) }
+
+        // Then
+        receive(SaveSucceeded) { copy(form = null) }
+        val added = makeFeeItemFixture("郵資", FeeCalculation.FIXED_AMOUNT, "0")
+        assertEquals(listOf(listOf<Any>("addFeeItem", added)), edits.calls)
+    }
 
     // spectra-scenario: shared-presentation-store / Loading the current content after a conflict
     /** 驗證衝突後保留輸入且不能再送出，載入最新內容後改名寫入時保留別處改過的費率 */

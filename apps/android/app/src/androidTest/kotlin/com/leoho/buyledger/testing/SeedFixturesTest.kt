@@ -1,11 +1,11 @@
 package com.leoho.buyledger.testing
 
 import com.leoho.buyledger.shared.debugsupport.SeedProfile
+import kotlinx.coroutines.runBlocking
 import kotlin.test.AfterTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
-import kotlinx.coroutines.runBlocking
 
 /** 測試種子資料寫得進正式的資料庫，而且 [SeedFixtures] 的編號和 `shared/debug-support` 相同 */
 class SeedFixturesTest {
@@ -85,10 +85,9 @@ class SeedFixturesTest {
      * @param installation 要開始的安裝
      * @return 還沒開啟帳本的行程
      */
-    private fun start(installation: TestInstallation): TestProcess =
-        installation.start(
-            overrides = { withFakePlatform() },
-            now = SeedFixtures.NOW,
-            timeZone = SeedFixtures.TIME_ZONE,
-        )
+    private fun start(installation: TestInstallation): TestProcess = installation.start(
+        overrides = { withFakePlatform() },
+        now = SeedFixtures.NOW,
+        timeZone = SeedFixtures.TIME_ZONE,
+    )
 }

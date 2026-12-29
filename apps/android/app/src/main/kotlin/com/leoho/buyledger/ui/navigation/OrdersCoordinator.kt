@@ -95,10 +95,14 @@ class OrdersCoordinator(
     fun handleList(output: OrderListOutput) {
         when (output) {
             is OrderListOutput.Navigate -> navigate(output.destination)
+
             is OrderListOutput.AiSummaryRequested ->
                 presentAiSummary(AiSummaryOpenRequest(output.prompt, output.providerId, output.chosenModel))
+
             OrderListOutput.FiltersChanged -> collapseExcludedDetail()
+
             is OrderListOutput.DatePeriodExcluded -> if (openDetailId in output.orderIds) closeDetail()
+
             is OrderListOutput.OrderRemoved -> backStack.removeAll { it.key.isShowing(output.orderId) }
         }
     }
@@ -112,7 +116,9 @@ class OrdersCoordinator(
     fun handleDetail(entryId: Long, output: OrderDetailOutput) {
         when (output) {
             is OrderDetailOutput.Navigate -> navigate(output.destination)
+
             OrderDetailOutput.CloseRequested -> backStack.remove(entryId)
+
             // 前一則還沒看過時不換掉它
             is OrderDetailOutput.NoticeRaised -> closedDetailNotice = closedDetailNotice ?: output.notice
         }
@@ -130,6 +136,7 @@ class OrdersCoordinator(
             is OrderEditOutput.OrderCreated,
             is OrderEditOutput.OrderUpdated,
             -> backStack.remove(entryId)
+
             is OrderEditOutput.OrdersMerged -> {
                 val removedIds = output.sourceIds - output.orderId
                 backStack.removeAll { it.id == entryId || it.key.detailOrderId in removedIds }
@@ -152,6 +159,7 @@ class OrdersCoordinator(
                     // 使用者已經離開合併流程，不再開啟確認表單
                     backStack.remove(entryId)
                 }
+
             OrderMergeOutput.CloseRequested -> backStack.remove(entryId)
         }
     }

@@ -77,6 +77,7 @@ fun CampaignDetailScreen(
             CampaignDetailContent.Loading -> BLCenteredContent(padding) {
                 LKSpinner(contentDescription = stringResource(R.string.common_action_label_loading))
             }
+
             CampaignDetailContent.Failed -> BLCenteredContent(padding) {
                 BLLoadFailure(
                     title = stringResource(R.string.common_ui_label_unable_load),
@@ -84,6 +85,7 @@ fun CampaignDetailScreen(
                     onRetry = { onIntent(CampaignDetailIntent.RetryRequested) },
                 )
             }
+
             is CampaignDetailContent.Loaded -> DetailSections(
                 content = content,
                 isShowingUnpaidOnly = state.isShowingUnpaidOnly,

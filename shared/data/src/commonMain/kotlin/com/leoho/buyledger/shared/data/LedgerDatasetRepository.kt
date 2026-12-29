@@ -43,7 +43,11 @@ public class LedgerDatasetRepository(private val handle: DatabaseHandle) {
     public suspend fun insertAll(dataset: LedgerDataset): InsertDatasetResult {
         var current: DatasetPosition? = null
 
-        fun <T> insertEach(entity: DatasetEntity, records: List<T>, insert: (T) -> Unit) {
+        fun <T> insertEach(
+            entity: DatasetEntity,
+            records: List<T>,
+            insert: (T) -> Unit,
+        ) {
             records.forEachIndexed { index, record ->
                 current = DatasetPosition(entity, index)
                 insert(record)
@@ -73,6 +77,7 @@ public class LedgerDatasetRepository(private val handle: DatabaseHandle) {
                 handle.changes.advance()
                 InsertDatasetResult.Inserted
             }
+
             is PersistenceResult.Failure -> InsertDatasetResult.Failed(current, result.failure)
         }
     }
@@ -113,10 +118,7 @@ public sealed interface InsertDatasetResult {
      * @property position 寫不進去的那一筆；失敗無法歸到某一筆時 (例如資料庫沒有開啟、提交交易失敗) 為 `null`
      * @property failure 失敗的原因
      */
-    public data class Failed(
-        val position: DatasetPosition?,
-        val failure: PersistenceFailure,
-    ) : InsertDatasetResult
+    public data class Failed(val position: DatasetPosition?, val failure: PersistenceFailure) : InsertDatasetResult
 }
 
 /**

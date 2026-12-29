@@ -41,7 +41,12 @@ internal val customerRowDividerInset: Dp = LKSpacing.spacing16 + LKSize.avatarMd
  * @param modifier 外部傳入的 modifier
  */
 @Composable
-internal fun CustomerRow(customer: CustomerItem, timeZone: ZoneId, locale: Locale, modifier: Modifier = Modifier) {
+internal fun CustomerRow(
+    customer: CustomerItem,
+    timeZone: ZoneId,
+    locale: Locale,
+    modifier: Modifier = Modifier,
+) {
     Row(
         modifier = modifier
             .fillMaxWidth()
@@ -71,7 +76,11 @@ internal fun CustomerRow(customer: CustomerItem, timeZone: ZoneId, locale: Local
  * @param modifier 外部傳入的 modifier
  */
 @Composable
-internal fun CustomerIdentity(customer: CustomerItem, isEmphasized: Boolean, modifier: Modifier = Modifier) {
+internal fun CustomerIdentity(
+    customer: CustomerItem,
+    isEmphasized: Boolean,
+    modifier: Modifier = Modifier,
+) {
     val tierTitle = stringResource(
         when (customer.tier) {
             CustomerTier.NEW -> R.string.customers_list_label_new

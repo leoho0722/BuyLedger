@@ -91,7 +91,11 @@ private fun CardHeader(customer: CustomerItem, rank: Int) {
  * @param locale 顯示的語言
  */
 @Composable
-private fun CardSummary(customer: CustomerItem, timeZone: ZoneId, locale: Locale) {
+private fun CardSummary(
+    customer: CustomerItem,
+    timeZone: ZoneId,
+    locale: Locale,
+) {
     val total = formatTwd(customer.totalSpent, locale)
     val lastOrderDate = formatDate(customer.lastOrderEpochMillis, DateStyle.MONTH_DAY, timeZone, locale)
     if (usesStackedLayout()) {
@@ -131,7 +135,11 @@ private fun SpendingTotal(total: String, locale: Locale) {
  * @param alignment 兩行文字對齊的一側
  */
 @Composable
-private fun RecentOrder(date: String, locale: Locale, alignment: Alignment.Horizontal) {
+private fun RecentOrder(
+    date: String,
+    locale: Locale,
+    alignment: Alignment.Horizontal,
+) {
     Column(verticalArrangement = Arrangement.spacedBy(LKSpacing.spacing2), horizontalAlignment = alignment) {
         SummaryLabel(stringResource(R.string.customers_list_label_recent_orders), locale)
         Text(date, color = LKTheme.colors.textPrimary, style = LKTheme.typography.label)

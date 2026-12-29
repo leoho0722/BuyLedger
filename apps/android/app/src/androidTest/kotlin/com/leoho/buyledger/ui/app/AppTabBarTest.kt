@@ -23,12 +23,12 @@ import com.leoho.buyledger.testing.withFakePlatform
 import com.leoho.buyledger.testing.withTelemetryDeclined
 import com.leoho.buyledger.ui.navigation.AppTab
 import io.github.leoho0722.leokit.LKTheme
+import org.junit.Rule
 import kotlin.test.AfterTest
 import kotlin.test.Test
 import kotlin.test.assertContentEquals
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
-import org.junit.Rule
 
 /** 測試畫面底部的分頁列，以及切換 App 語言後的分頁與標題 */
 class AppTabBarTest {
@@ -67,7 +67,9 @@ class AppTabBarTest {
     fun appTabBar_開啟_依序顯示五個分頁() {
         // When
         val screen = launch()
-        val titles = composeRule.onAllNodes(isSelectable()).fetchSemanticsNodes()
+        val titles = composeRule
+            .onAllNodes(isSelectable())
+            .fetchSemanticsNodes()
             .sortedBy { it.positionInRoot.x }
             .map { it.config[SemanticsProperties.Text].single().text }
 
@@ -183,10 +185,13 @@ class AppTabBarTest {
     private fun rootTitles(screen: ScreenDriver, tabs: List<String>): List<String> = tabs.map { tab ->
         screen.selectTab(tab)
         val isTitle = SemanticsMatcher("是分頁的名稱") { node ->
-            node.config.getOrNull(SemanticsProperties.Text).orEmpty()
+            node.config
+                .getOrNull(SemanticsProperties.Text)
+                .orEmpty()
                 .any { it.text in ENGLISH_TITLES || it.text in CHINESE_TITLES }
         }
-        composeRule.onAllNodes(isTitle and !isSelectable())
+        composeRule
+            .onAllNodes(isTitle and !isSelectable())
             .fetchSemanticsNodes()
             .minBy { it.positionInRoot.y }
             .config[SemanticsProperties.Text]

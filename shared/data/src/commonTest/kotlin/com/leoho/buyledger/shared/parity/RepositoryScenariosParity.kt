@@ -36,12 +36,22 @@ import com.leoho.buyledger.shared.data.writeFile
 import com.leoho.buyledger.shared.domain.LookupItemAddition
 import com.leoho.buyledger.shared.domain.LookupItemRename
 import com.leoho.buyledger.shared.domain.LookupManagedKind
-import kotlin.io.encoding.Base64
-import kotlin.time.Clock
 import kotlinx.coroutines.Dispatchers
 import kotlinx.io.files.Path
 import kotlinx.io.files.SystemFileSystem
 import kotlinx.serialization.Serializable
+import kotlin.io.encoding.Base64
+import kotlin.time.Clock
+
+/** 以對照檔的格式讀寫的操作 */
+private typealias SerializedOperation =
+    @Serializable(RepositoryOperationSerializer::class)
+    RepositoryOperation
+
+/** 以對照檔的格式讀寫的結果 */
+private typealias SerializedResult =
+    @Serializable(RepositoryResultSerializer::class)
+    RepositoryResult
 
 /** 在真實的資料庫與照片目錄依序執行每個操作，比對每個結果與最後的資料集 */
 internal object RepositoryScenariosParity :
@@ -94,7 +104,10 @@ internal object RepositoryScenariosParity :
             val runner = RepositoryScenarioRunner(handle, ledger.location)
             val results = input.operations.map { runner.run(it) }
             val dataset = handle.read { it.readDataset() }.valueOrFail()
-            val storedPhotos = dataset.orders.flatMap { it.photos }.map { it.sha256 }.toSet()
+            val storedPhotos = dataset.orders
+                .flatMap { it.photos }
+                .map { it.sha256 }
+                .toSet()
             check(photoFileNames(ledger.location) == storedPhotos) { "照片目錄的檔案和訂單的照片不同" }
             return Expected(results, snapshot = dataset.lines().map { it.text })
         } finally {
@@ -123,10 +136,7 @@ internal object RepositoryScenariosParity :
      * @property operations 依序執行的操作
      */
     @Serializable
-    class Input(
-        val dataset: ParityDataset,
-        val operations: List<@Serializable(RepositoryOperationSerializer::class) RepositoryOperation>,
-    )
+    class Input(val dataset: ParityDataset, val operations: List<SerializedOperation>)
 
     /**
      * 執行全部操作的結果在對照檔中的形式，和對照檔的預期結果比對
@@ -135,10 +145,7 @@ internal object RepositoryScenariosParity :
      * @property snapshot 最後的資料集的每一行，不含換行
      */
     @Serializable
-    class Expected(
-        private val results: List<@Serializable(RepositoryResultSerializer::class) RepositoryResult>,
-        private val snapshot: List<String>,
-    )
+    class Expected(private val results: List<SerializedResult>, private val snapshot: List<String>)
 }
 
 /**
@@ -171,27 +178,37 @@ private class RepositoryScenarioRunner(handle: DatabaseHandle, private val locat
     suspend fun run(operation: RepositoryOperation): RepositoryResult = when (operation) {
         RepositoryOperation.FetchOrders ->
             RepositoryResult.Orders(orders.fetchOrders().valueOrFail().map { it.datasetLine() })
+
         is RepositoryOperation.CreateOrder -> {
             val input = operation.order.toOrderInput()
-            orders.createOrder(input).valueOrFail().toRepositoryResult().also { discardIfCollided(it, input) }
+            orders
+                .createOrder(input)
+                .valueOrFail()
+                .toRepositoryResult()
+                .also { discardIfCollided(it, input) }
         }
+
         is RepositoryOperation.SaveOrder -> {
             val input = operation.order.toOrderInput()
             check(orders.saveOrder(input, base = storedOrder(input.order.id)).valueOrFail() == OrderSaveOutcome.Saved)
             RepositoryResult.Completed
         }
+
         is RepositoryOperation.UpdateStatus -> {
             val seenOrders = operation.ids.map { SeenOrder(it, storedOrder(it).status) }
             orders.updateStatus(seenOrders, operation.status).valueOrFail().toRepositoryResult()
         }
+
         is RepositoryOperation.UpdateReceiptStatus -> {
             val seenOrder = SeenOrder(operation.id, storedOrder(operation.id).status)
             orders.updateReceiptStatus(seenOrder, operation.status).valueOrFail().toRepositoryResult()
         }
+
         is RepositoryOperation.FetchOrderPhotos -> {
             val photos = orders.fetchPhotoFiles(operation.id).valueOrFail()
             RepositoryResult.Photos(photos.map { sha256(readFile(it.path)) })
         }
+
         is RepositoryOperation.SaveOrderPersistingPhotos -> {
             val input = operation.order.toOrderInput()
             val basePhotoHashes = orders.fetchOrderPhotos(input.order.id).valueOrFail().map { it.photo.sha256 }
@@ -201,28 +218,36 @@ private class RepositoryScenarioRunner(handle: DatabaseHandle, private val locat
             check(outcome == OrderSaveOutcome.Saved)
             RepositoryResult.Completed
         }
+
         is RepositoryOperation.RemoveOrder -> {
             orders.removeOrder(operation.id).valueOrFail()
             RepositoryResult.Completed
         }
+
         is RepositoryOperation.MergeOrders -> {
             val input = operation.newOrder.toOrderInput()
-            orders.mergeOrders(input, operation.consumedIds.map { storedOrder(it) }).valueOrFail().toRepositoryResult()
+            orders
+                .mergeOrders(input, operation.consumedIds.map { storedOrder(it) })
+                .valueOrFail()
+                .toRepositoryResult()
                 .also { discardIfCollided(it, input) }
         }
 
         RepositoryOperation.FetchCampaigns ->
             RepositoryResult.Campaigns(campaigns.fetchCampaigns().valueOrFail().map { it.datasetLine() })
+
         is RepositoryOperation.SaveCampaign -> {
             val campaign = operation.campaign.toCampaign()
             val outcome = campaigns.saveCampaign(campaign, base = storedCampaign(campaign.id)).valueOrFail()
             check(outcome == CampaignSaveOutcome.Saved) { "開團沒有寫入：$outcome" }
             RepositoryResult.Completed
         }
+
         is RepositoryOperation.RemoveCampaign -> {
             val removal = campaigns.removeCampaign(operation.id).valueOrFail()
             RepositoryResult.CampaignRemoved(listOfNotNull(removal?.eventIdentifier))
         }
+
         is RepositoryOperation.RenameCampaign -> {
             val campaign = operation.campaign.toCampaign()
             val base = checkNotNull(storedCampaign(campaign.id)) { "要改名的開團不存在：${campaign.id}" }
@@ -230,49 +255,66 @@ private class RepositoryScenarioRunner(handle: DatabaseHandle, private val locat
             check(outcome == CampaignSaveOutcome.Saved) { "開團沒有寫入：$outcome" }
             RepositoryResult.Completed
         }
+
         RepositoryOperation.FetchReminderLinks -> {
             val links = campaigns.fetchReminderLinks().valueOrFail().values
             RepositoryResult.ReminderLinks(
                 links.sortedWith { a, b -> compareCodePoints(a.campaignId, b.campaignId) }.map { it.datasetLine() },
             )
         }
+
         is RepositoryOperation.SaveReminderLink -> {
             val link = operation.link.toCampaignReminderLink()
             val outcome = campaigns.saveReminderLink(link).valueOrFail()
             check(outcome == ReminderLinkSaveOutcome.Saved) { "提醒所屬的開團不存在：${link.campaignId}" }
             RepositoryResult.Completed
         }
+
         is RepositoryOperation.RemoveReminderLink -> {
             campaigns.removeReminderLink(operation.campaignId).valueOrFail()
             RepositoryResult.Completed
         }
 
         RepositoryOperation.FetchCatalog -> storedCatalog().toRepositoryResult()
+
         is RepositoryOperation.AddItem ->
-            lookups.addItem(operation.kind.lookupKind, addition(operation.name, operation.flags))
-                .valueOrFail().toRepositoryResult()
+            lookups
+                .addItem(operation.kind.lookupKind, addition(operation.name, operation.flags))
+                .valueOrFail()
+                .toRepositoryResult()
+
         is RepositoryOperation.RemoveItem ->
             lookups.removeItem(operation.kind.lookupKind, operation.name).valueOrFail().toRepositoryResult()
+
         is RepositoryOperation.RenameItem -> {
             val kind = LookupManagedKind.entries.single { it.lookupKind == operation.kind.lookupKind }
-            lookups.renameItem(kind, LookupItemRename(operation.oldName, operation.newName))
-                .valueOrFail()?.toRepositoryResult() ?: RepositoryResult.Unchanged
+            lookups
+                .renameItem(kind, LookupItemRename(operation.oldName, operation.newName))
+                .valueOrFail()
+                ?.toRepositoryResult() ?: RepositoryResult.Unchanged
         }
+
         is RepositoryOperation.CountOrders ->
             RepositoryResult.Count(lookups.countOrders(operation.paymentMethod).valueOrFail())
+
         is RepositoryOperation.ApplyPaymentMethodEdit -> {
             val flags: PaymentMethodFlags = operation.flags.toPaymentMethodFlags()
             val originalKey = nameKey(operation.originalName)
             // 沒有這一筆時交出只有名稱的基底，由 repository 回報衝突讓測試失敗
             val base = storedCatalog().paymentMethods.firstOrNull { nameKey(it.name) == originalKey }
                 ?: PaymentMethodInfo(operation.originalName, flags)
-            lookups.applyPaymentMethodEdit(base, operation.newName, flags)
-                .valueOrFail()?.toRepositoryResult() ?: RepositoryResult.Unchanged
+            lookups
+                .applyPaymentMethodEdit(base, operation.newName, flags)
+                .valueOrFail()
+                ?.toRepositoryResult() ?: RepositoryResult.Unchanged
         }
+
         is RepositoryOperation.AddFeeItem ->
             lookups.addFeeItem(operation.feeItem.toFeeItemInfo()).valueOrFail().toRepositoryResult()
+
         is RepositoryOperation.RemoveFeeItem ->
             lookups.removeFeeItem(operation.name).valueOrFail().toRepositoryResult()
+
         is RepositoryOperation.UpdateFeeItem -> {
             val edited = operation.edited.toFeeItemInfo()
             val originalKey = nameKey(operation.originalName)
@@ -280,6 +322,7 @@ private class RepositoryScenarioRunner(handle: DatabaseHandle, private val locat
                 ?: edited.copy(name = operation.originalName)
             lookups.updateFeeItem(base, edited, operation.onCollision.policy).valueOrFail().toRepositoryResult()
         }
+
         is RepositoryOperation.UpdateOrderSource -> {
             val edited = operation.edited.toOrderSourceInfo()
             val originalKey = nameKey(operation.originalName)
@@ -287,9 +330,12 @@ private class RepositoryScenarioRunner(handle: DatabaseHandle, private val locat
                 ?: edited.copy(name = operation.originalName)
             lookups.updateOrderSource(base, edited, operation.onCollision.policy).valueOrFail().toRepositoryResult()
         }
+
         is RepositoryOperation.AddAcceptedPaymentMethod ->
-            lookups.addAcceptedPaymentMethod(operation.orderSourceName, addition(operation.name, operation.flags))
-                .valueOrFail().toRepositoryResult()
+            lookups
+                .addAcceptedPaymentMethod(operation.orderSourceName, addition(operation.name, operation.flags))
+                .valueOrFail()
+                .toRepositoryResult()
     }
 
     /**
@@ -298,8 +344,7 @@ private class RepositoryScenarioRunner(handle: DatabaseHandle, private val locat
      * @param id 訂單編號，沒有這筆訂單時測試失敗
      * @return 不含照片的訂單
      */
-    private suspend fun storedOrder(id: String): LedgerOrder =
-        orders.fetchOrders().valueOrFail().single { it.id == id }
+    private suspend fun storedOrder(id: String): LedgerOrder = orders.fetchOrders().valueOrFail().single { it.id == id }
 
     /**
      * 目前保存的開團，當作寫入的基底

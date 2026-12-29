@@ -16,9 +16,9 @@ import com.leoho.buyledger.ui.format.formatTwd
 import com.leoho.buyledger.ui.navigation.AppTab
 import com.leoho.buyledger.ui.quote.itemPriceLabel
 import com.leoho.buyledger.ui.quote.waitForSuggestedPrice
+import org.junit.Rule
 import kotlin.test.Test
 import kotlin.test.assertEquals
-import org.junit.Rule
 
 /** 測試更多分頁與裡面的工具都點得到、朗讀得出名稱，字級兩倍時金額、設定值與按鈕也看得完整 */
 class ToolAccessibilityTest {

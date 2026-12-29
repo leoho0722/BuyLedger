@@ -1,9 +1,9 @@
 package com.leoho.buyledger.ui.navigation
 
+import kotlinx.serialization.json.Json
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
-import kotlinx.serialization.json.Json
 
 /** 測試分頁與返回堆疊的規則 */
 class TabNavigationTest {

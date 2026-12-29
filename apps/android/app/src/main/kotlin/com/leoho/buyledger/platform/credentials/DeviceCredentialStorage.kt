@@ -33,7 +33,8 @@ internal class DeviceCredentialStorage(
     override suspend fun read(account: String): CredentialReadResult {
         if (!isAvailable("讀取")) return CredentialReadResult.Missing
         return attempt("讀取", onFailure = { CredentialReadResult.Failed(it) }) {
-            entries.read(keyPrefix + account)
+            entries
+                .read(keyPrefix + account)
                 ?.let { CredentialReadResult.Found(SecretText(it.decodeToString())) }
                 ?: CredentialReadResult.Missing
         }
@@ -46,14 +47,13 @@ internal class DeviceCredentialStorage(
      * @param credential 要儲存的金鑰
      * @return 儲存的結果
      */
-    override suspend fun save(account: String, credential: SecretText): CredentialWriteResult =
-        write("儲存") {
-            entries.write(
-                key = keyPrefix + account,
-                bytes = credential.reveal().encodeToByteArray(),
-                isBackedUpToCloud = entries.isBackupEndToEndEncrypted(),
-            )
-        }
+    override suspend fun save(account: String, credential: SecretText): CredentialWriteResult = write("儲存") {
+        entries.write(
+            key = keyPrefix + account,
+            bytes = credential.reveal().encodeToByteArray(),
+            isBackedUpToCloud = entries.isBackupEndToEndEncrypted(),
+        )
+    }
 
     /**
      * 清除一把金鑰
@@ -109,9 +109,11 @@ internal class DeviceCredentialStorage(
         onFailure = { error ->
             val (reason, failure) = when (error) {
                 is ApiException -> "錯誤碼 ${error.statusCode}" to error.credentialStorageFailure
+
                 // 舊版的 Google Play services 沒有 Block Store 的功能，它不是 `ApiException`；更新之前再試也不會成功
                 is UnsupportedApiCallException ->
                     "Google Play services 的版本太舊" to CredentialStorageFailure.UNAVAILABLE
+
                 else -> error.javaClass.simpleName to CredentialStorageFailure.FAILED
             }
             logWarning("${action}自填金鑰失敗，$reason")
@@ -125,6 +127,7 @@ internal class DeviceCredentialStorage(
         get() = when (statusCode) {
             BlockstoreStatusCodes.FEATURE_NOT_SUPPORTED, CommonStatusCodes.API_NOT_CONNECTED ->
                 CredentialStorageFailure.UNAVAILABLE
+
             else -> CredentialStorageFailure.FAILED
         }
 }

@@ -19,11 +19,10 @@ public object OrderFeeEntryResolver {
      * @param collator 名稱在畫面上的排序規則
      * @return 每個套用於新訂單的費用項目各一筆，數值是預設值、來源是 [FeeEntryOrigin.OTHER]，依名稱排序
      */
-    public fun newOrderEntries(feeItems: List<FeeItemInfo>, collator: NameCollator): List<OrderFeeEntry> =
-        feeItems
-            .filter { it.appliesToNewOrders }
-            .sortedWith(compareBy(LookupNameOrdering(collator)) { it.name })
-            .map { OrderFeeEntry(it, value = it.defaultValue, origin = FeeEntryOrigin.OTHER) }
+    public fun newOrderEntries(feeItems: List<FeeItemInfo>, collator: NameCollator): List<OrderFeeEntry> = feeItems
+        .filter { it.appliesToNewOrders }
+        .sortedWith(compareBy(LookupNameOrdering(collator)) { it.name })
+        .map { OrderFeeEntry(it, value = it.defaultValue, origin = FeeEntryOrigin.OTHER) }
 
     /**
      * 依新選的訂單來源更新費用與付款方式
@@ -95,10 +94,12 @@ public object OrderFeeEntryResolver {
         orderSource: String,
         orderSources: List<OrderSourceInfo>,
         collator: NameCollator,
-    ): List<String> =
-        orderSources.named(orderSource)?.acceptedPaymentMethods.orEmpty()
-            .map { it.paymentMethodName }
-            .sortedWith(LookupNameOrdering(collator))
+    ): List<String> = orderSources
+        .named(orderSource)
+        ?.acceptedPaymentMethods
+        .orEmpty()
+        .map { it.paymentMethodName }
+        .sortedWith(LookupNameOrdering(collator))
 
     /**
      * 加入費用項目 [name]，數值是預設值、來源是 [FeeEntryOrigin.OTHER]，接在最後
@@ -193,7 +194,4 @@ public object OrderFeeEntryResolver {
  * @property entries 費用清單
  * @property paymentMethod 付款方式；新的來源不接受原本的付款方式時為空字串
  */
-public data class OrderFeeEntryResolution(
-    val entries: List<OrderFeeEntry>,
-    val paymentMethod: String,
-)
+public data class OrderFeeEntryResolution(val entries: List<OrderFeeEntry>, val paymentMethod: String)

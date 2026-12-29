@@ -1,11 +1,11 @@
 package com.leoho.buyledger.shared.capabilities
 
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
-import kotlinx.coroutines.CancellationException
-import kotlinx.coroutines.test.runTest
 
 /** 測試 [applyConsentOrFailure] 把選擇交給平台 */
 class TelemetryCollectorTest {

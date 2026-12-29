@@ -29,12 +29,12 @@ import com.leoho.buyledger.testing.FakeInputMethod
 import com.leoho.buyledger.testing.ScreenDriver
 import com.leoho.buyledger.testing.assertFullyShownBelow
 import com.leoho.buyledger.testing.useSavedState
+import org.junit.Rule
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertNotEquals
 import kotlin.test.assertTrue
-import org.junit.Rule
 
 /** 測試文字欄位取得焦點時的游標、注音組字、收起鍵盤、朗讀的內容與錯誤出現時的捲動 */
 class BLTextFieldTest {

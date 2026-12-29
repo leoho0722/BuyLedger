@@ -24,7 +24,11 @@ import io.github.leoho0722.leokit.components.LKButtonSize
  * @param modifier 外部傳入的 modifier
  */
 @Composable
-fun SettingsResetNoticeScreen(isAppLockEnabled: Boolean, onAcknowledge: () -> Unit, modifier: Modifier = Modifier) {
+fun SettingsResetNoticeScreen(
+    isAppLockEnabled: Boolean,
+    onAcknowledge: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
     LaunchScreenColumn(modifier) {
         Text(
             text = stringResource(R.string.settings_reset_title),

@@ -145,7 +145,13 @@ public class LegacyImportSession internal constructor(
         this.categories += categories
         this.paymentMethods += paymentMethods.map(RawPaymentMethod::toPaymentMethodInfo)
         this.reconciliationStatuses += reconciliationStatuses
-        append(DatasetEntity.ORDER_SOURCE, orderSources, this.orderSources, { it.name }, RawOrderSource::toOrderSourceInfo)
+        append(
+            DatasetEntity.ORDER_SOURCE,
+            orderSources,
+            this.orderSources,
+            { it.name },
+            RawOrderSource::toOrderSourceInfo,
+        )
     }
 
     /**
@@ -198,7 +204,11 @@ public class LegacyImportSession internal constructor(
      * @param stagingPath 直接放在 [photoStagingDirectory] 的檔案
      * @return 可以繼續時為 `null`；訂單沒有交付、順序不對、照片放不進照片目錄或匯入已經結束時是匯入結果
      */
-    public suspend fun appendPhoto(orderId: String, position: Int, stagingPath: String): ImportOutcome? = step {
+    public suspend fun appendPhoto(
+        orderId: String,
+        position: Int,
+        stagingPath: String,
+    ): ImportOutcome? = step {
         val orderPhotos = photos[orderId]?.takeIf { it.size == position }
         // 既有的檔案要重算雜湊：可能是上次中斷時留下的，不能只看大小
         val adopted = orderPhotos?.let { photoStore.adopt(stagingPath, verifiesExisting = true) }
@@ -241,6 +251,7 @@ public class LegacyImportSession internal constructor(
         if (inserted is InsertDatasetResult.Failed) return end(inserted)
         val report = when (val result = readBack()) {
             is PersistenceResult.Success -> result.value
+
             is PersistenceResult.Failure -> {
                 val detail = result.failure.diagnosticCode
                 val code = SharedFindingCode.CHECKSUM_UNAVAILABLE.code
@@ -323,6 +334,7 @@ public class LegacyImportSession internal constructor(
         for (record in records) {
             when (val result = convert(record)) {
                 is PersistenceResult.Success -> target += result.value
+
                 is PersistenceResult.Failure -> {
                     val reference = reference(entity, key(record), target.size)
                     return end(result.failure, entity, reference)
@@ -365,16 +377,23 @@ public class LegacyImportSession internal constructor(
      * @param reference 問題裡指出這一筆的寫法
      * @return 匯入的結果
      */
-    private suspend fun end(failure: PersistenceFailure, entity: DatasetEntity, reference: String): ImportOutcome {
+    private suspend fun end(
+        failure: PersistenceFailure,
+        entity: DatasetEntity,
+        reference: String,
+    ): ImportOutcome {
         fun finding(code: SharedFindingCode, detail: String) =
             listOf(MigrationFinding(code.code, entity.storedValue, reference, detail))
         return when {
             failure is PersistenceFailure.DataCorruption ->
                 end(ImportOutcome.INVALID_VALUE, finding(SharedFindingCode.INVALID_VALUE, failure.field))
+
             failure is PersistenceFailure.UnstorableValue ->
                 end(ImportOutcome.INVALID_VALUE, finding(SharedFindingCode.INVALID_VALUE, failure.field))
+
             failure is PersistenceFailure.SaveFailed && failure.isConstraintViolation ->
                 end(ImportOutcome.CONSTRAINT_VIOLATION, finding(SharedFindingCode.CONSTRAINT_VIOLATION, detail = ""))
+
             else -> end(ImportOutcome.WRITE_FAILED, finding(SharedFindingCode.WRITE_FAILED, failure.diagnosticCode))
         }
     }
@@ -417,7 +436,8 @@ public class LegacyImportSession internal constructor(
         this.outcome = outcome
         if (outcome.isCountedAsFailure) {
             state.addIssues(findings.toIssues(clock))
-            val failureCount = state.value(MigrationMetaKey.IMPORT_CONSECUTIVE_FAILURES).valueOrNull()?.toIntOrNull() ?: 0
+            val failureCount =
+                state.value(MigrationMetaKey.IMPORT_CONSECUTIVE_FAILURES).valueOrNull()?.toIntOrNull() ?: 0
             state.update(
                 mapOf(
                     MigrationMetaKey.IMPORT_LAST_OUTCOME to outcome.code,

@@ -31,6 +31,14 @@ import com.leoho.buyledger.shared.presentation.makeTestRuntime
 import com.leoho.buyledger.shared.presentation.settings.FakePreferenceStorage
 import com.leoho.buyledger.shared.presentation.settings.FakeSecureCredentialStorage
 import com.leoho.buyledger.shared.presentation.testStore
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.awaitCancellation
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.test.TestResult
+import kotlinx.coroutines.test.TestScope
+import kotlinx.coroutines.test.currentTime
+import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.test.assertContains
 import kotlin.test.assertEquals
@@ -41,14 +49,6 @@ import kotlin.time.Duration.Companion.hours
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.seconds
 import kotlin.time.Instant
-import kotlinx.coroutines.CancellationException
-import kotlinx.coroutines.ExperimentalCoroutinesApi
-import kotlinx.coroutines.awaitCancellation
-import kotlinx.coroutines.delay
-import kotlinx.coroutines.test.TestResult
-import kotlinx.coroutines.test.TestScope
-import kotlinx.coroutines.test.currentTime
-import kotlinx.coroutines.test.runTest
 
 /** 測試 AI 摘要畫面的 Store：取得與更換憑證、模型選單、串流、完成、截斷、失敗、重試與關閉 */
 class AiSummaryStoreTest {
@@ -893,28 +893,27 @@ class AiSummaryStoreTest {
     // spectra-scenario: shared-presentation-store / Restarting a keyed effect
     /** 驗證產生中重試會取消上一次，之後只收到新的文字 */
     @Test
-    fun send_產生中重試_取消上一次而且只收到新的文字() =
-        testSummary(runningEffects = setOf(AiSummaryEffectKey.STREAM_SUMMARY)) {
-            // Given
-            generator.script = { emitter ->
-                val text = "第 ${generator.requests.size} 次"
-                emitter.emit(text)
-                try {
-                    awaitCancellation()
-                } finally {
-                    emitter.emit("$text 取消後")
-                }
+    fun send_產生中重試_取消上一次而且只收到新的文字() = testSummary(runningEffects = setOf(AiSummaryEffectKey.STREAM_SUMMARY)) {
+        // Given
+        generator.script = { emitter ->
+            val text = "第 ${generator.requests.size} 次"
+            emitter.emit(text)
+            try {
+                awaitCancellation()
+            } finally {
+                emitter.emit("$text 取消後")
             }
-            send(Started)
-            receiveText("第 1 次")
-
-            // When
-            send(AiSummaryIntent.RetryRequested) { copy(summaryText = "") }
-
-            // Then
-            receiveText("第 2 次")
-            assertEquals(1, generator.cancellationCount)
         }
+        send(Started)
+        receiveText("第 1 次")
+
+        // When
+        send(AiSummaryIntent.RetryRequested) { copy(summaryText = "") }
+
+        // Then
+        receiveText("第 2 次")
+        assertEquals(1, generator.cancellationCount)
+    }
 
     // spectra-scenario: ai-order-summary / Cancel by dismissing the sheet
     // spectra-scenario: shared-presentation-store / Cancelling an AI summary
@@ -1286,9 +1285,8 @@ class AiSummaryStoreTest {
      *
      * @property base 受測的 reducer
      */
-    private class PrintingReducer(
-        private val base: AiSummaryReducer,
-    ) : Reducer<AiSummaryState, AiSummaryIntent, AiSummaryOutput> {
+    private class PrintingReducer(private val base: AiSummaryReducer) :
+        Reducer<AiSummaryState, AiSummaryIntent, AiSummaryOutput> {
 
         /** reducer、意圖、處理後的狀態與輸出印出來的文字 */
         val printed = mutableListOf("$base")

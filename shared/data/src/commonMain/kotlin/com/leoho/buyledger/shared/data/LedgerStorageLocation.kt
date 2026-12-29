@@ -8,10 +8,7 @@ import kotlinx.io.files.Path
  * @property databaseDirectory 資料庫檔案所在的目錄
  * @property photosDirectory 照片檔所在的目錄
  */
-public data class LedgerStorageLocation(
-    val databaseDirectory: String,
-    val photosDirectory: String,
-) {
+public data class LedgerStorageLocation(val databaseDirectory: String, val photosDirectory: String) {
 
     /** 平台放新照片暫存檔的目錄，開啟或建立資料庫之後就存在；和照片在同一個目錄下才能直接搬移 */
     val photoStagingDirectory: String

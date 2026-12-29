@@ -83,6 +83,7 @@ private fun LookupManagementFormSheet(
         frameOf = { shownForm ->
             when (shownForm) {
                 is LookupManagementForm.Add -> shownForm.form.toFrame(addTitle, addLabel)
+
                 is LookupManagementForm.Edit -> LookupFormFrame(
                     title = renameTitle,
                     submitLabel = saveLabel,
@@ -111,6 +112,7 @@ private fun LookupManagementFormSheet(
                 saveFailedId = R.string.orders_lookup_message_item_added_try,
                 onNameChange = onNameChange,
             )
+
             is LookupManagementForm.Edit -> LookupNameForm(
                 fieldLabel = stringResource(kind.nameFieldId),
                 message = stringResource(R.string.orders_lookup_message_orders_referencing_name),

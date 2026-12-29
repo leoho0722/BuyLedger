@@ -112,7 +112,11 @@ class OrderEditConflictRulesTest {
         val rebased = session.continuing(current, formCatalog)
 
         // Then
-        assertEquals(listOf("c", "P1"), rebased.session.input.photos.map { it.id })
+        assertEquals(
+            listOf("c", "P1"),
+            rebased.session.input.photos
+                .map { it.id },
+        )
         assertEquals(1, rebased.unavailablePhotoCount)
         assertEquals(listOf("a", "c"), rebased.session.initial.photoKeys())
     }
@@ -127,7 +131,11 @@ class OrderEditConflictRulesTest {
         val rebased = session.continuing(OrderSnapshot(formOrder(), listOf(photoRef("b"))), formCatalog)
 
         // Then
-        assertEquals(listOf("b"), rebased.session.input.photos.map { it.id })
+        assertEquals(
+            listOf("b"),
+            rebased.session.input.photos
+                .map { it.id },
+        )
         assertEquals(false, rebased.session.hasEditedPhotos)
     }
 

@@ -51,7 +51,11 @@ internal class DeviceAppCheckTokenSource(
         // Play Integrity 的錯誤也是 `ApiException`，代碼和 Google Play services 的不重複；
         // App Check 拒絕時只在訊息裡寫狀態碼，訊息的其他部分是伺服器的回應，不記錄
         val code = (error as? ApiException)?.statusCode
-            ?: statusCodePattern.find(error.message.orEmpty())?.groupValues?.get(1)?.toInt()
+            ?: statusCodePattern
+                .find(error.message.orEmpty())
+                ?.groupValues
+                ?.get(1)
+                ?.toInt()
         logWarning("取得 App Check token 失敗：${error.javaClass.simpleName}，代碼 ${code ?: "無"}")
         return if (error is IOException || code == IntegrityErrorCode.NETWORK_ERROR) {
             AppCheckTokenResult.Unreachable

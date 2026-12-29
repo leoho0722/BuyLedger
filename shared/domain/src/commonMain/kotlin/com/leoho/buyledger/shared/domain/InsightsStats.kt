@@ -8,12 +8,12 @@ import com.leoho.buyledger.shared.coremodel.NameCollator
 import com.leoho.buyledger.shared.coremodel.trimmedWhitespace
 import com.leoho.buyledger.shared.domain.OrderSummary.CostKind
 import com.leoho.buyledger.shared.domain.OrderSummary.CostLine
-import kotlin.time.Instant
 import kotlinx.datetime.DateTimeUnit
 import kotlinx.datetime.YearMonth
 import kotlinx.datetime.minus
 import kotlinx.datetime.number
 import kotlinx.datetime.yearMonth
+import kotlin.time.Instant
 
 /**
  * 分析頁的統計
@@ -165,8 +165,7 @@ public data class InsightsStats(
                 .flatMap { order ->
                     val profit = order.summary.profit
                     order.categories.map { NamedAmount(it.trimmedWhitespace(), profit) }
-                }
-                .filter { it.name.isNotEmpty() }
+                }.filter { it.name.isNotEmpty() }
                 .totalByName()
                 .sortedWith(compareByDescending(NamedAmount::amount).thenBy(nameOrdering, NamedAmount::name))
             val topProfit = totals.firstOrNull()?.amount ?: BigDecimal.ZERO
@@ -230,4 +229,8 @@ public data class InsightsTrendBucket(val label: String, val profit: BigDecimal)
  * @property profit 累計獲利
  * @property ratio 相對第一名的比例，0 到 1，只用於進度條長度
  */
-public data class InsightsCategory(val name: String, val profit: BigDecimal, val ratio: Double)
+public data class InsightsCategory(
+    val name: String,
+    val profit: BigDecimal,
+    val ratio: Double,
+)

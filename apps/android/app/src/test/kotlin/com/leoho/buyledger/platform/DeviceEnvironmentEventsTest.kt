@@ -5,9 +5,6 @@ package com.leoho.buyledger.platform
 import androidx.lifecycle.Lifecycle
 import com.leoho.buyledger.shared.capabilities.AppEnvironmentEvent
 import com.leoho.buyledger.shared.capabilities.AppEnvironmentEventEmitter
-import java.time.ZoneId
-import kotlin.test.Test
-import kotlin.test.assertEquals
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -17,6 +14,9 @@ import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
+import java.time.ZoneId
+import kotlin.test.Test
+import kotlin.test.assertEquals
 
 /** 測試裝置的環境改變時通知共用模組 */
 class DeviceEnvironmentEventsTest {

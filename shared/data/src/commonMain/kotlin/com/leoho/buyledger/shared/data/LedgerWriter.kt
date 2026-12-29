@@ -14,10 +14,7 @@ import kotlinx.coroutines.withContext
  * @property changes 寫入之後要加一的變更序號
  * @param dispatcher 執行提交的執行緒，不可以是主執行緒
  */
-public class LedgerWriter internal constructor(
-    private val changes: LedgerChanges,
-    dispatcher: CoroutineDispatcher,
-) {
+public class LedgerWriter internal constructor(private val changes: LedgerChanges, dispatcher: CoroutineDispatcher) {
 
     /** 一次只執行一件工作的執行緒，讓呼叫依到達的順序排隊 */
     private val serialDispatcher = dispatcher.limitedParallelism(1)
@@ -32,22 +29,22 @@ public class LedgerWriter internal constructor(
      * @param commit 執行一個交易，回傳交易的結果
      * @return [commit] 的結果；它丟出例外 (包含取消) 時是 [PersistenceFailure.SaveFailed]
      */
-    internal suspend fun <T> write(
-        commit: suspend () -> PersistenceResult<LedgerCommit<T>>,
-    ): PersistenceResult<T> = inOrder {
-        val result = try {
-            commit()
-        } catch (error: Throwable) {
-            PersistenceResult.Failure(PersistenceFailure.SaveFailed(error))
-        }
-        when (result) {
-            is PersistenceResult.Success -> {
-                if (result.value.didWrite) changes.advance()
-                PersistenceResult.Success(result.value.value)
+    internal suspend fun <T> write(commit: suspend () -> PersistenceResult<LedgerCommit<T>>): PersistenceResult<T> =
+        inOrder {
+            val result = try {
+                commit()
+            } catch (error: Throwable) {
+                PersistenceResult.Failure(PersistenceFailure.SaveFailed(error))
             }
-            is PersistenceResult.Failure -> result
+            when (result) {
+                is PersistenceResult.Success -> {
+                    if (result.value.didWrite) changes.advance()
+                    PersistenceResult.Success(result.value.value)
+                }
+
+                is PersistenceResult.Failure -> result
+            }
         }
-    }
 
     /**
      * 等先前送出的寫入結束後讀取，讀到的內容一定包含它們
@@ -82,10 +79,7 @@ public class LedgerWriter internal constructor(
  * @property value 交給呼叫端的回傳值
  * @property didWrite 是否真的寫入；`true` 時變更序號前進，訂閱的查詢會重新讀取
  */
-internal class LedgerCommit<out T> private constructor(
-    val value: T,
-    val didWrite: Boolean,
-) {
+internal class LedgerCommit<out T> private constructor(val value: T, val didWrite: Boolean) {
 
     /** 建立兩種結果的函式 */
     companion object {

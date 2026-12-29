@@ -19,10 +19,10 @@ import com.leoho.buyledger.testing.TestGate
 import com.leoho.buyledger.testing.openOrders
 import com.leoho.buyledger.testing.openSettings
 import com.leoho.buyledger.ui.components.BLTestTags
+import org.junit.Rule
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
-import org.junit.Rule
 
 /** 測試在設定頁選擇 AI 摘要的模型，以及還沒取得選單時的說明與重試 */
 class AiModelFlowTest {

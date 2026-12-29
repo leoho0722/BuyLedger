@@ -14,11 +14,11 @@ import androidx.compose.ui.test.junit4.v2.createEmptyComposeRule
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipeUp
 import com.leoho.buyledger.testing.ScreenDriver
+import org.junit.Rule
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
-import org.junit.Rule
 
 /** 測試視窗裡的捲動位置跟著開啟它的畫面保存；照片檢視由訂單的流程測試驗證 */
 class WindowContentTest {

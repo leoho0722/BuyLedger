@@ -21,11 +21,11 @@ import androidx.compose.ui.test.performTouchInput
 import com.leoho.buyledger.testing.ScreenDriver
 import com.leoho.buyledger.ui.overlay.LocalPresentationTracker
 import com.leoho.buyledger.ui.overlay.PresentationTracker
+import org.junit.Rule
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
-import org.junit.Rule
 
 /** 測試 sheet 的關閉要求、擋住收起與關閉動畫 */
 class BLSheetTest {

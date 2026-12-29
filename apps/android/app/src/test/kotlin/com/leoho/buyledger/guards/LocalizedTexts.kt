@@ -1,10 +1,10 @@
 package com.leoho.buyledger.guards
 
+import org.w3c.dom.Element
+import org.w3c.dom.NodeList
 import java.io.File
 import java.io.InputStream
 import javax.xml.parsers.DocumentBuilderFactory
-import org.w3c.dom.Element
-import org.w3c.dom.NodeList
 
 /** 正體中文的字串資源，單元測試的工作目錄是模組的目錄 */
 internal val traditionalChineseResources = File("src/main/res/values/strings.xml")
@@ -27,13 +27,13 @@ internal class LocalizedText(val name: String, val text: String) {
     val variableKinds: Set<String> = variables.toSet()
 
     /** 以 `%d` 帶入的變數，寫成資源名稱與位置，例如 `orders_count:1`；沒有寫位置時依出現的順序 */
-    val integerVariables: Set<String> = variables.withIndex()
+    val integerVariables: Set<String> = variables
+        .withIndex()
         .filter { (_, variable) -> variable.endsWith('d') }
         .map { (index, variable) ->
             val position = variable.substringBefore('$', missingDelimiterValue = "%${index + 1}").drop(1)
             "${name.substringBefore(" (")}:$position"
-        }
-        .toSet()
+        }.toSet()
 
     /** 違反的規則，沒有時是空的 */
     val problems: List<String> = buildList {
@@ -53,7 +53,9 @@ private val variablePattern = Regex("""%(?:\d+\$)?[sdf]""")
  */
 internal fun readLocalizedTexts(input: InputStream): List<LocalizedText> {
     val root = input.use { DocumentBuilderFactory.newInstance().newDocumentBuilder().parse(it) }.documentElement
-    val strings = root.getElementsByTagName("string").elements()
+    val strings = root
+        .getElementsByTagName("string")
+        .elements()
         .map { LocalizedText(it.getAttribute("name"), it.textContent) }
     val plurals = root.getElementsByTagName("plurals").elements().flatMap { resource ->
         resource.getElementsByTagName("item").elements().map { item ->

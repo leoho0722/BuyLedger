@@ -101,6 +101,7 @@ internal class OrderDetailEffects(
         ) {
             when (val result = orderEdits.updateStatus(listOf(SeenOrder(orderId, seenStatus)), status)) {
                 is PersistenceResult.Failure -> CommitResult.Failed(StatusUpdateFailed, result.failure.faultCode)
+
                 is PersistenceResult.Success -> when (val outcome = result.value) {
                     is OrderUpdateOutcome.Updated -> {
                         val updated = outcome.orders.firstOrNull()
@@ -110,6 +111,7 @@ internal class OrderDetailEffects(
                             CommitResult.Completed(StatusUpdated(compute { updated.toDetailData(nameCollator) }))
                         }
                     }
+
                     is OrderUpdateOutcome.Conflict -> {
                         val current = outcome.current.firstOrNull()
                         if (current == null) {

@@ -16,7 +16,11 @@ private val combiningMarks = Regex("\\p{Mn}+")
  * @param terms 一個選項可以搜尋的文字
  * @return 符合的選項
  */
-internal fun <T> matchingOptions(options: List<T>, query: String, terms: (T) -> List<String>): List<T> {
+internal fun <T> matchingOptions(
+    options: List<T>,
+    query: String,
+    terms: (T) -> List<String>,
+): List<T> {
     val keyword = query.trim().searchKey()
     if (keyword.isEmpty()) return options
     return options.filter { option -> terms(option).any { keyword in it.searchKey() } }

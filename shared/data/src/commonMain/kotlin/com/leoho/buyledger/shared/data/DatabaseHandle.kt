@@ -6,7 +6,6 @@ import com.leoho.buyledger.shared.data.photo.PhotoDirectory
 import com.leoho.buyledger.shared.data.photo.PhotoFiles
 import com.leoho.buyledger.shared.data.photo.synchronizeToStorage
 import com.leoho.buyledger.shared.data.schema.LedgerDatabase
-import kotlin.time.Clock
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.sync.Mutex
@@ -14,6 +13,7 @@ import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import kotlinx.io.files.Path
 import kotlinx.io.files.SystemFileSystem
+import kotlin.time.Clock
 
 /**
  * 共用資料庫連線的唯一擁有者
@@ -74,8 +74,10 @@ public class DatabaseHandle @LedgerAssemblyApi constructor(
     @LedgerLifecycleApi
     public suspend fun openOrCreate(location: LedgerStorageLocation): Boolean = when (openExisting(location)) {
         OpenDatabaseResult.Opened, OpenDatabaseResult.AlreadyOpen -> true
+
         OpenDatabaseResult.Missing, OpenDatabaseResult.ContentLost ->
             create(location) == CreateDatabaseResult.Created
+
         is OpenDatabaseResult.NewerSchema, is OpenDatabaseResult.Unreadable -> false
     }
 
@@ -131,12 +133,13 @@ public class DatabaseHandle @LedgerAssemblyApi constructor(
     public suspend fun checkIntegrity(): IntegrityCheckResult = exclusively {
         val driver = connection?.driver ?: return@exclusively IntegrityCheckResult.DATABASE_UNAVAILABLE
         try {
-            val report = driver.executeQuery(
-                identifier = null,
-                sql = "PRAGMA quick_check(1)",
-                mapper = { cursor -> QueryResult.Value(if (cursor.next().value) cursor.getString(0) else null) },
-                parameters = 0,
-            ).value
+            val report = driver
+                .executeQuery(
+                    identifier = null,
+                    sql = "PRAGMA quick_check(1)",
+                    mapper = { cursor -> QueryResult.Value(if (cursor.next().value) cursor.getString(0) else null) },
+                    parameters = 0,
+                ).value
             if (report == "ok") IntegrityCheckResult.PASSED else IntegrityCheckResult.DAMAGED
         } catch (error: Exception) {
             if (driverFactory.indicatesDamage(error)) {
@@ -199,14 +202,13 @@ public class DatabaseHandle @LedgerAssemblyApi constructor(
      * @param block 在交易內執行的寫入
      * @return [block] 的結果，或失敗原因
      */
-    internal suspend fun <T> commit(
-        block: (LedgerDatabase) -> LedgerCommit<T>,
-    ): PersistenceResult<LedgerCommit<T>> = write { database ->
-        val queries = database.changeCountQueries
-        val initialCount = queries.totalChanges().executeAsOne()
-        val commit = block(database)
-        if (queries.totalChanges().executeAsOne() == initialCount) LedgerCommit.unchanged(commit.value) else commit
-    }
+    internal suspend fun <T> commit(block: (LedgerDatabase) -> LedgerCommit<T>): PersistenceResult<LedgerCommit<T>> =
+        write { database ->
+            val queries = database.changeCountQueries
+            val initialCount = queries.totalChanges().executeAsOne()
+            val commit = block(database)
+            if (queries.totalChanges().executeAsOne() == initialCount) LedgerCommit.unchanged(commit.value) else commit
+        }
 
     /**
      * 寫入照片檔與資料；交易由 [PhotoFiles.write] 開始，因為照片檔要在交易之外放好與刪除
@@ -293,6 +295,7 @@ public class DatabaseHandle @LedgerAssemblyApi constructor(
         }
         return when {
             version > LedgerDatabase.Schema.version -> OpenDatabaseResult.NewerSchema(version)
+
             else -> connect(location).fold(
                 onSuccess = {
                     createStagingDirectory(location)
@@ -422,5 +425,9 @@ public class DatabaseHandle @LedgerAssemblyApi constructor(
      * @property database 建立在 [driver] 上的資料庫
      * @property photos 這個資料庫的照片檔
      */
-    private class Connection(val driver: SqlDriver, val database: LedgerDatabase, val photos: PhotoFiles)
+    private class Connection(
+        val driver: SqlDriver,
+        val database: LedgerDatabase,
+        val photos: PhotoFiles,
+    )
 }

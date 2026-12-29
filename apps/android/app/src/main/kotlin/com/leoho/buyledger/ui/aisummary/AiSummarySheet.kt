@@ -55,7 +55,11 @@ private const val SHEET_HEIGHT_FRACTION = 0.85f
  * @param modifier 外部傳入的 modifier
  */
 @Composable
-fun AiSummarySheet(state: AiSummaryState, onIntent: (AiSummaryIntent) -> Unit, modifier: Modifier = Modifier) {
+fun AiSummarySheet(
+    state: AiSummaryState,
+    onIntent: (AiSummaryIntent) -> Unit,
+    modifier: Modifier = Modifier,
+) {
     Column(
         modifier = modifier.fillMaxWidth().fillMaxHeight(SHEET_HEIGHT_FRACTION),
         verticalArrangement = Arrangement.spacedBy(LKSpacing.spacing12),
@@ -120,7 +124,9 @@ private fun AiSummaryContent(state: AiSummaryState, onRetry: () -> Unit) {
                 onRetry = onRetry.takeIf { phase.canRetry },
             )
         }
+
         state.summaryText.isEmpty() -> AnalyzingIndicator()
+
         else -> SummaryText(state.summaryText, phase)
     }
 }
@@ -157,6 +163,7 @@ private fun SummaryText(text: String, phase: AiSummaryPhase) {
         BLMarkdownText(text)
         when (phase) {
             AiSummaryPhase.Streaming -> GeneratingIndicator()
+
             is AiSummaryPhase.Finished -> {
                 if (phase.isTruncated) {
                     Text(
@@ -167,6 +174,7 @@ private fun SummaryText(text: String, phase: AiSummaryPhase) {
                 }
                 AiContentNotice()
             }
+
             is AiSummaryPhase.Failed -> Unit
         }
     }

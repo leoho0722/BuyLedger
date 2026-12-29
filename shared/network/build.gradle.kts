@@ -24,7 +24,8 @@ kotlin {
 
 // 測試讀取契約的樣本，編譯結果沒有改變時也要重新執行
 tasks.withType<Test>().configureEach {
-    inputs.dir("../backend-contract")
+    inputs
+        .dir("../backend-contract")
         .withPropertyName("backendContract")
         .withPathSensitivity(PathSensitivity.RELATIVE)
 }

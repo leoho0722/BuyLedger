@@ -19,11 +19,6 @@ import io.ktor.client.request.HttpRequestData
 import io.ktor.client.request.HttpResponseData
 import io.ktor.client.request.get
 import io.ktor.http.HttpStatusCode
-import java.io.IOException
-import kotlin.test.Test
-import kotlin.test.assertEquals
-import kotlin.test.assertFalse
-import kotlin.test.assertTrue
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.awaitCancellation
@@ -37,6 +32,11 @@ import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
+import java.io.IOException
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertTrue
 
 /** 測試 AI 摘要的請求、串流與紀錄；供應商使用替身，內容是 Anthropic 的回應格式。失敗的分類由 [AiSummaryFailureCaseTableTest] 驗證 */
 class LkaiSummaryGeneratorTest {
@@ -59,7 +59,11 @@ class LkaiSummaryGeneratorTest {
         // Then
         val request = engine.requestHistory.single()
         val body = Json.parseToJsonElement(request.body.toByteArray().decodeToString()).jsonObject
-        val message = body.getValue("messages").jsonArray.single().jsonObject
+        val message = body
+            .getValue("messages")
+            .jsonArray
+            .single()
+            .jsonObject
         assertEquals(AiSummaryResult.Completed, result)
         assertEquals("https://api.anthropic.com/v1/messages", request.url.toString())
         assertEquals(listOf(API_KEY), request.headers.getAll("x-api-key"))
@@ -309,5 +313,4 @@ private fun completedStream(vararg texts: String, stopReason: String = "end_turn
  * @param type 錯誤的類型
  * @return JSON 文字
  */
-private fun errorBody(type: String): String =
-    """{"type":"error","error":{"type":"$type","message":"$SERVICE_TEXT"}}"""
+private fun errorBody(type: String): String = """{"type":"error","error":{"type":"$type","message":"$SERVICE_TEXT"}}"""

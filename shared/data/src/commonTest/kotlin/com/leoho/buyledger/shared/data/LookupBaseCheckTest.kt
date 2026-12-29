@@ -17,10 +17,10 @@ import com.leoho.buyledger.shared.domain.LookupKind
 import com.leoho.buyledger.shared.domain.LookupManagedKind
 import com.leoho.buyledger.shared.domain.OrderSourceCollisionPolicy
 import com.leoho.buyledger.shared.parity.NaturalAsciiCollator
+import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertIs
-import kotlinx.coroutines.test.runTest
 
 /** 測試 [LookupRepository] 的更新和呼叫端看到的內容不同時，不寫入也不新增 */
 class LookupBaseCheckTest {
@@ -245,14 +245,15 @@ class LookupBaseCheckTest {
             reconciliationStatuses = listOf("Done"),
             feeItems = listOf(extraFeeItem, feeItem),
         )
-        ledger.handle.write { database ->
-            val records = LookupRecords(database)
-            seeded.orderSourceInfos.forEach(records::insert)
-            seeded.categories.forEach(records::insertCategory)
-            seeded.paymentMethods.forEach(records::insert)
-            seeded.reconciliationStatuses.forEach(records::insertReconciliationStatus)
-            seeded.feeItems.forEach(records::insert)
-        }.valueOrFail()
+        ledger.handle
+            .write { database ->
+                val records = LookupRecords(database)
+                seeded.orderSourceInfos.forEach(records::insert)
+                seeded.categories.forEach(records::insertCategory)
+                seeded.paymentMethods.forEach(records::insert)
+                seeded.reconciliationStatuses.forEach(records::insertReconciliationStatus)
+                seeded.feeItems.forEach(records::insert)
+            }.valueOrFail()
         return makeLookupRepository(ledger.handle, NaturalAsciiCollator())
     }
 }

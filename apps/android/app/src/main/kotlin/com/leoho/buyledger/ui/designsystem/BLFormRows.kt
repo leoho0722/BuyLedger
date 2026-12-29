@@ -60,7 +60,12 @@ private const val EXPANDED_ROTATION = 180f
  * @param isLoading 是否正在取得這一列的內容；是的話在值後面顯示進度圈，並朗讀「載入中」
  */
 @Composable
-fun BLValueRow(label: String, value: String, modifier: Modifier = Modifier, isLoading: Boolean = false) {
+fun BLValueRow(
+    label: String,
+    value: String,
+    modifier: Modifier = Modifier,
+    isLoading: Boolean = false,
+) {
     val loading = stringResource(R.string.common_action_label_loading)
     FormRow(modifier.semantics(mergeDescendants = true) { if (isLoading) stateDescription = loading }) {
         LabelAndValue(label, value, LKTheme.colors.textSecondary)
@@ -417,12 +422,18 @@ private fun FormRow(modifier: Modifier, content: @Composable RowScope.() -> Unit
  * @param isEnabled 是否可以操作
  */
 @Composable
-private fun RowScope.LabelAndValue(label: String, value: String?, valueColor: Color, isEnabled: Boolean = true) {
+private fun RowScope.LabelAndValue(
+    label: String,
+    value: String?,
+    valueColor: Color,
+    isEnabled: Boolean = true,
+) {
     val style = LKTheme.typography.body
     val labelColor = if (isEnabled) LKTheme.colors.textPrimary else LKTheme.colors.textDisabled
     val currentValueColor = if (isEnabled) valueColor else LKTheme.colors.textDisabled
     when {
         value == null -> Text(label, Modifier.weight(1f), color = labelColor, style = style)
+
         usesStackedLayout() -> Column(
             modifier = Modifier.weight(1f),
             verticalArrangement = Arrangement.spacedBy(LKSpacing.spacing4),
@@ -430,6 +441,7 @@ private fun RowScope.LabelAndValue(label: String, value: String?, valueColor: Co
             Text(label, color = labelColor, style = style)
             Text(value, color = currentValueColor, style = style)
         }
+
         else -> LabelValueLayout(
             label = { Text(label, color = labelColor, style = style) },
             value = { Text(value, color = currentValueColor, textAlign = TextAlign.End, style = style) },

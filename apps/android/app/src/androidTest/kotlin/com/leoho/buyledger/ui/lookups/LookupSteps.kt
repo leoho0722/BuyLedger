@@ -144,7 +144,11 @@ internal fun ComposeTestRule.revealAndClickDescription(description: String) {
  * @param option 要選的值
  * @param index 同名的列裡由上而下的第幾個，從 0 開始
  */
-internal fun ComposeTestRule.chooseInMenuRow(label: String, option: String, index: Int = 0) {
+internal fun ComposeTestRule.chooseInMenuRow(
+    label: String,
+    option: String,
+    index: Int = 0,
+) {
     onAllNodes(hasText(label) and hasClickAction())[index].performScrollTo().performClick()
     // 列本身可能也顯示這個值，所以只看選單
     onNode(hasText(option) and hasClickAction() and hasAnyAncestor(isPopup())).performClick()

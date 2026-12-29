@@ -12,14 +12,14 @@ import com.leoho.buyledger.shared.coremodel.PaymentMethodInfo
 import com.leoho.buyledger.shared.data.records.CampaignRecords
 import com.leoho.buyledger.shared.data.records.LookupRecords
 import com.leoho.buyledger.shared.data.records.OrderRecords
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertIs
 import kotlin.test.assertNull
 import kotlin.time.Clock
 import kotlin.time.Instant
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.test.runTest
 
 /** 測試 [MigrationStateRepository] 的讀寫、清除與重做寫入 */
 class MigrationStateRepositoryTest {
@@ -256,20 +256,21 @@ class MigrationStateRepositoryTest {
      */
     private suspend fun fillEveryTable(ledger: MemoryLedger) {
         val fee = FeeItemValue("Fee", BigDecimal.ONE)
-        ledger.handle.write { database ->
-            OrderRecords(database).insert(makeFullOrder("A1"))
-            CampaignRecords(database).apply {
-                insert(makeCampaign("C1"))
-                insert(CampaignReminderLink("C1", "event", Instant.fromEpochMilliseconds(1)))
-            }
-            LookupRecords(database).apply {
-                insertCategory("Category")
-                insert(PaymentMethodInfo("Cash", PaymentMethodFlags(isCardless = false, isBankTransfer = false)))
-                insertReconciliationStatus("Done")
-                insert(makeFeeItem("Fee"))
-                insert(OrderSourceInfo("Shop", listOf(fee), listOf(AcceptedPaymentMethod("Cash", listOf(fee)))))
-            }
-        }.valueOrFail()
+        ledger.handle
+            .write { database ->
+                OrderRecords(database).insert(makeFullOrder("A1"))
+                CampaignRecords(database).apply {
+                    insert(makeCampaign("C1"))
+                    insert(CampaignReminderLink("C1", "event", Instant.fromEpochMilliseconds(1)))
+                }
+                LookupRecords(database).apply {
+                    insertCategory("Category")
+                    insert(PaymentMethodInfo("Cash", PaymentMethodFlags(isCardless = false, isBankTransfer = false)))
+                    insertReconciliationStatus("Done")
+                    insert(makeFeeItem("Fee"))
+                    insert(OrderSourceInfo("Shop", listOf(fee), listOf(AcceptedPaymentMethod("Cash", listOf(fee)))))
+                }
+            }.valueOrFail()
         assertEquals(emptyMap(), rowCounts(ledger).filterValues { it == 0L }, "有帳本表沒有寫入測試資料")
     }
 
@@ -281,6 +282,9 @@ class MigrationStateRepositoryTest {
      */
     private fun rowCounts(ledger: MemoryLedger): Map<String, Long> {
         val nonLedgerTables = setOf("CurrencyMetadata", "MigrationIssue", "MigrationMeta")
-        return ledger.driver.tableNames().filterNot { it in nonLedgerTables }.associateWith(ledger.driver::rowCount)
+        return ledger.driver
+            .tableNames()
+            .filterNot { it in nonLedgerTables }
+            .associateWith(ledger.driver::rowCount)
     }
 }

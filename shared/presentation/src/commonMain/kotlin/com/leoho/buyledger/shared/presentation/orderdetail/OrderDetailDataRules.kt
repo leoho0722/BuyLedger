@@ -46,8 +46,7 @@ internal fun LedgerOrder.toDetailData(collator: NameCollator): OrderDetailData {
  *
  * @return 有內容的名稱
  */
-private fun List<String>.withoutBlanks(): List<String> =
-    map { it.trimmedWhitespace() }.filter { it.isNotEmpty() }
+private fun List<String>.withoutBlanks(): List<String> = map { it.trimmedWhitespace() }.filter { it.isNotEmpty() }
 
 /**
  * 整理獲利與收款摘要

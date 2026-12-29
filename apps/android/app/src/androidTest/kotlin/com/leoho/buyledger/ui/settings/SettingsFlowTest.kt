@@ -38,14 +38,14 @@ import com.leoho.buyledger.testing.withFakePlatform
 import com.leoho.buyledger.testing.withTelemetryDeclined
 import com.leoho.buyledger.ui.format.currencyName
 import com.leoho.buyledger.ui.format.currencySearchName
+import org.junit.Assume.assumeTrue
+import org.junit.Rule
 import java.util.Locale
 import kotlin.test.AfterTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
-import org.junit.Assume.assumeTrue
-import org.junit.Rule
 
 /** 測試從更多分頁開啟的設定：語言、AI 摘要、預設幣別、App 鎖定與內容的寬度 */
 class SettingsFlowTest {
@@ -140,7 +140,8 @@ class SettingsFlowTest {
         screen.openSettings()
 
         // Then
-        composeRule.onNode(hasText(screen.string(R.string.settings_preference_label_privacy_policy)))
+        composeRule
+            .onNode(hasText(screen.string(R.string.settings_preference_label_privacy_policy)))
             .assert(hasClickLabel(screen.string(R.string.settings_accessibility_open_in_browser)))
     }
 
@@ -211,7 +212,8 @@ class SettingsFlowTest {
         assertFalse(isTitleInChinese)
         assertEquals("en", systemLanguage)
         assertFalse(PreferencesCodec.LANGUAGE_KEY in savedPreferences(), "語言存了兩份")
-        val language = restarted.bindings.device.preferences.string(PreferencesCodec.LANGUAGE_KEY)
+        val language = restarted.bindings.device.preferences
+            .string(PreferencesCodec.LANGUAGE_KEY)
         assertEquals(PreferredLanguage.ENGLISH.storedValue, language)
     }
 
@@ -390,8 +392,10 @@ class SettingsFlowTest {
      *
      * @return 檔案的內容，鍵名與字串以原本的文字出現；還沒存檔時是空的
      */
-    private fun savedPreferences(): String =
-        installation.directories.userPreferences.takeIf { it.exists() }?.readText(Charsets.ISO_8859_1).orEmpty()
+    private fun savedPreferences(): String = installation.directories.userPreferences
+        .takeIf { it.exists() }
+        ?.readText(Charsets.ISO_8859_1)
+        .orEmpty()
 
     /**
      * 在設定頁選擇另一種 App 語言，等到畫面以新的語言重建
@@ -458,7 +462,11 @@ class SettingsFlowTest {
      * @param messageId 沒有啟用的原因
      * @param toggleId 開關的名稱
      */
-    private fun assertAppLockStaysOff(screen: ScreenDriver, @StringRes messageId: Int, @StringRes toggleId: Int) {
+    private fun assertAppLockStaysOff(
+        screen: ScreenDriver,
+        @StringRes messageId: Int,
+        @StringRes toggleId: Int,
+    ) {
         val title = screen.string(R.string.settings_preference_label_unable_enable_app)
         screen.waitForText(title)
         screen.waitForText(messageId)

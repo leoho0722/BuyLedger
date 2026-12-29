@@ -12,11 +12,12 @@ import androidx.activity.ComponentActivity
  *
  * 不會真的開啟畫面，所以受測的 Activity 一直在前景
  */
-class HeldDocumentPicker : Instrumentation.ActivityMonitor(
-    IntentFilter(Intent.ACTION_CREATE_DOCUMENT).apply { addDataType(ARCHIVE_TYPE) },
-    /* result = */ null,
-    /* block = */ true,
-) {
+class HeldDocumentPicker :
+    Instrumentation.ActivityMonitor(
+        IntentFilter(Intent.ACTION_CREATE_DOCUMENT).apply { addDataType(ARCHIVE_TYPE) },
+        null, // 不直接回傳結果
+        true, // 攔下開啟的要求
+    ) {
 
     /**
      * 使用者選好位置或取消；在主執行緒呼叫

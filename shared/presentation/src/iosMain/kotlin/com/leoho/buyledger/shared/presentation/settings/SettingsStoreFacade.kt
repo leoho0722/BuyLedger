@@ -55,6 +55,5 @@ public class SettingsStoreFacade internal constructor(
  * @param store 設定頁的 Store
  * @return 供 Swift 使用的外觀類別
  */
-public fun makeSettingsStoreFacade(
-    store: Store<SettingsState, SettingsIntent, SettingsOutput>,
-): SettingsStoreFacade = SettingsStoreFacade(store)
+public fun makeSettingsStoreFacade(store: Store<SettingsState, SettingsIntent, SettingsOutput>): SettingsStoreFacade =
+    SettingsStoreFacade(store)

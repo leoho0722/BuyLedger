@@ -6,11 +6,6 @@ import io.ktor.http.HttpHeaders
 import io.ktor.http.HttpMethod
 import io.ktor.http.HttpStatusCode
 import io.ktor.http.headersOf
-import java.io.IOException
-import kotlin.test.Test
-import kotlin.test.assertEquals
-import kotlin.test.assertFalse
-import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.NonCancellable
@@ -21,6 +16,11 @@ import kotlinx.coroutines.test.currentTime
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.withContext
+import java.io.IOException
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.time.Duration.Companion.seconds
 
 /** 測試 [BackendClient] 送出的請求、時限與取消；重試與分類的組合見 `backend-client-cases.json` */
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -83,7 +83,13 @@ class BackendClientTest {
 
         // Then
         assertEquals(BackendResult.Success("second"), result)
-        assertEquals(1, engine.requestHistory.map { it.url }.distinct().size)
+        assertEquals(
+            1,
+            engine.requestHistory
+                .map { it.url }
+                .distinct()
+                .size,
+        )
         assertEquals(2, engine.requestHistory.size)
     }
 

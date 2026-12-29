@@ -221,8 +221,7 @@ internal class FakeLookupEdits(var catalog: LookupCatalog) : LookupEdits {
      *
      * @return [catalogResult]，沒有指定時成功
      */
-    private fun writtenCatalog(): PersistenceResult<LookupCatalog> =
-        catalogResult ?: PersistenceResult.Success(catalog)
+    private fun writtenCatalog(): PersistenceResult<LookupCatalog> = catalogResult ?: PersistenceResult.Success(catalog)
 
     /**
      * 新增與更新費用項目的結果

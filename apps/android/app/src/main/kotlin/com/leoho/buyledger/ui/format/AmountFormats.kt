@@ -27,8 +27,11 @@ enum class AmountSign {
  * @param sign 正負號的顯示方式
  * @return 例如「$1,234」與「NT$1,234」；不是數字時為「—」
  */
-fun formatTwd(amount: String?, locale: Locale, sign: AmountSign = AmountSign.NEGATIVE_ONLY): String =
-    amount?.toBigDecimalOrNull()?.let { twdText(it, locale, sign) } ?: UNAVAILABLE_TEXT
+fun formatTwd(
+    amount: String?,
+    locale: Locale,
+    sign: AmountSign = AmountSign.NEGATIVE_ONLY,
+): String = amount?.toBigDecimalOrNull()?.let { twdText(it, locale, sign) } ?: UNAVAILABLE_TEXT
 
 /**
  * 顯示共用模組以浮點數提供的新台幣金額，用在走勢圖的說明
@@ -54,11 +57,10 @@ fun formatCurrency(
     currencyCode: String,
     locale: Locale,
     hasGlyph: (Char) -> Boolean = ::systemFontHasGlyph,
-): String =
-    amount?.toBigDecimalOrNull()?.let {
-        val prefix = currencyPrefix(currencyCode, DisplayLanguage.of(locale), hasGlyph)
-        amountText(it, prefix, AmountSign.NEGATIVE_ONLY)
-    } ?: UNAVAILABLE_TEXT
+): String = amount?.toBigDecimalOrNull()?.let {
+    val prefix = currencyPrefix(currencyCode, DisplayLanguage.of(locale), hasGlyph)
+    amountText(it, prefix, AmountSign.NEGATIVE_ONLY)
+} ?: UNAVAILABLE_TEXT
 
 /**
  * 顯示要扣除的新台幣金額，前面固定加上 `-`，零也不例外
@@ -79,8 +81,11 @@ fun formatDeduction(amount: String?, locale: Locale): String =
  * @param locale 畫面使用的語言
  * @return 以空格連接的兩個金額，例如「$1,000 +$200」；讀不懂的一項是「—」
  */
-fun formatRevenueAndProfit(revenue: String?, profit: String?, locale: Locale): String =
-    "${formatTwd(revenue, locale)} ${formatTwd(profit, locale, AmountSign.ALWAYS)}"
+fun formatRevenueAndProfit(
+    revenue: String?,
+    profit: String?,
+    locale: Locale,
+): String = "${formatTwd(revenue, locale)} ${formatTwd(profit, locale, AmountSign.ALWAYS)}"
 
 /**
  * 顯示月目標的進度與目標金額
@@ -90,8 +95,11 @@ fun formatRevenueAndProfit(revenue: String?, profit: String?, locale: Locale): S
  * @param locale 畫面使用的語言
  * @return 例如「50% / $80,000」
  */
-fun formatGoalProgress(percent: Int, goal: String?, locale: Locale): String =
-    "$percent% / ${formatTwd(goal, locale)}"
+fun formatGoalProgress(
+    percent: Int,
+    goal: String?,
+    locale: Locale,
+): String = "$percent% / ${formatTwd(goal, locale)}"
 
 /**
  * 組合正負號、新台幣的符號與整數金額
@@ -101,8 +109,11 @@ fun formatGoalProgress(percent: Int, goal: String?, locale: Locale): String =
  * @param sign 正負號的顯示方式
  * @return 例如「-$1,234」
  */
-private fun twdText(amount: BigDecimal, locale: Locale, sign: AmountSign): String =
-    amountText(amount, currencyPrefix(TWD, DisplayLanguage.of(locale), hasGlyph = { true }), sign)
+private fun twdText(
+    amount: BigDecimal,
+    locale: Locale,
+    sign: AmountSign,
+): String = amountText(amount, currencyPrefix(TWD, DisplayLanguage.of(locale), hasGlyph = { true }), sign)
 
 /**
  * 組合正負號、金額前面的文字與整數金額
@@ -112,7 +123,11 @@ private fun twdText(amount: BigDecimal, locale: Locale, sign: AmountSign): Strin
  * @param sign 正負號的顯示方式
  * @return 例如「-$1,234」
  */
-private fun amountText(amount: BigDecimal, prefix: String, sign: AmountSign): String {
+private fun amountText(
+    amount: BigDecimal,
+    prefix: String,
+    sign: AmountSign,
+): String {
     val digits = amount.toUnsignedText(fractionDigits = 0..0)
     val signText = when (sign) {
         AmountSign.NEGATIVE_ONLY -> amount.minusSign()

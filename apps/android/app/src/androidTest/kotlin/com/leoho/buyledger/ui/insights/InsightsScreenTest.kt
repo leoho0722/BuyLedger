@@ -12,9 +12,9 @@ import com.leoho.buyledger.shared.presentation.insights.InsightsRange
 import com.leoho.buyledger.shared.presentation.insights.InsightsState
 import com.leoho.buyledger.ui.dashboard.spokenDescriptions
 import com.leoho.buyledger.ui.designsystem.ComponentRule
+import org.junit.Rule
 import kotlin.test.Test
 import kotlin.test.assertEquals
-import org.junit.Rule
 
 /** 測試分析各種內容交給 TalkBack 的元素：空狀態的插圖、排行的箭頭與讀取中的佔位 */
 class InsightsScreenTest {

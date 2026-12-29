@@ -39,10 +39,8 @@ internal interface CalendarPermission {
  * @property context 讀取目前的權限
  * @property activityBridge 開啟系統的對話框
  */
-internal class DeviceCalendarPermission(
-    private val context: Context,
-    private val activityBridge: ActivityBridge,
-) : CalendarPermission {
+internal class DeviceCalendarPermission(private val context: Context, private val activityBridge: ActivityBridge) :
+    CalendarPermission {
 
     /** 讓詢問依序進行，系統同一時間只能有一個 */
     private val requestMutex = Mutex()

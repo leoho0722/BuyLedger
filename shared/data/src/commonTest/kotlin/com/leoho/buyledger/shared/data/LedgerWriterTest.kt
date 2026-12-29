@@ -8,10 +8,6 @@ import com.leoho.buyledger.shared.coremodel.PaymentMethodFlags
 import com.leoho.buyledger.shared.data.records.OrderRecords
 import com.leoho.buyledger.shared.domain.LookupItemAddition
 import com.leoho.buyledger.shared.domain.LookupKind
-import kotlin.test.Test
-import kotlin.test.assertEquals
-import kotlin.test.assertFalse
-import kotlin.test.assertIs
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
@@ -23,6 +19,10 @@ import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertIs
 
 /** 測試 [LedgerWriter] 的順序、變更序號、取消與編輯前的讀取 */
 class LedgerWriterTest {
@@ -207,7 +207,14 @@ class LedgerWriterTest {
         // Then
         assertEquals(listOf(campaign), fetchedCampaigns.await().valueOrFail())
         assertEquals(listOf("Tea"), fetchedCatalog.await().catalog.categories)
-        assertEquals(OrderStatus.DELIVERED, fetchedOrder.await().valueOrFail()?.order?.status)
+        assertEquals(
+            OrderStatus.DELIVERED,
+            fetchedOrder
+                .await()
+                .valueOrFail()
+                ?.order
+                ?.status,
+        )
         assertFalse(hasReadBeforeWrites)
     }
 

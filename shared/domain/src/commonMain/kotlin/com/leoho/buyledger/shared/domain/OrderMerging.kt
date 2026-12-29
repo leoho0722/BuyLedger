@@ -96,9 +96,11 @@ private fun mergedFeeEntry(
     counterpartBases: FeeBaseAmounts,
 ): OrderFeeEntry {
     val hasSameRule = counterpart == null ||
-        counterpart.calculation == entry.calculation &&
-        counterpart.rateBase == entry.rateBase &&
-        counterpart.rounding == entry.rounding
+        (
+            counterpart.calculation == entry.calculation &&
+                counterpart.rateBase == entry.rateBase &&
+                counterpart.rounding == entry.rounding
+            )
     if (counterpart != null && !hasSameRule) {
         return entry.asFixedAmount(entry.amount(entryBases) + counterpart.amount(counterpartBases))
     }
@@ -106,6 +108,7 @@ private fun mergedFeeEntry(
     val counterpartValue = counterpart?.value ?: BigDecimal.ZERO
     return when (entry.calculation) {
         FeeCalculation.FIXED_AMOUNT -> entry.copy(value = entry.value + counterpartValue)
+
         FeeCalculation.RATE -> mergedRate(
             entry,
             entryWeight = entryBases.amount(entry.rateBase),
@@ -137,7 +140,9 @@ private fun mergedRate(
 
     val merged = when {
         entry.value == counterpartRate || counterpartWeight.isZero() -> entry
+
         entryWeight.isZero() -> entry.copy(value = counterpartRate)
+
         else -> {
             val weightedTotal = entry.value * entryWeight + counterpartRate * counterpartWeight
             // 不經過 `ratio`：先捨入到小數 10 位再捨入到百分比兩位，會進位兩次

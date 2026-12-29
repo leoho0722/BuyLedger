@@ -25,7 +25,11 @@ private val materialReference = Regex("""\bandroidx\.compose\.material3?\.([\w.]
  * @property line 行號，從 1 開始
  * @property name Material 元件的名稱，或寫在程式裡的數值
  */
-internal data class VisualTokenUse(val path: String, val line: Int, val name: String) {
+internal data class VisualTokenUse(
+    val path: String,
+    val line: Int,
+    val name: String,
+) {
 
     /** 失敗訊息的一行，例如「customers/CustomerRow.kt:12 13.dp」 */
     override fun toString(): String = "$path:$line $name"
@@ -55,8 +59,7 @@ internal data class VisualTokenAllowance(
      * @param use 找到的位置
      * @return 名稱與檔案都在適用範圍內
      */
-    fun covers(use: VisualTokenUse): Boolean =
-        (name == null || name == use.name) && (path == null || path == use.path)
+    fun covers(use: VisualTokenUse): Boolean = (name == null || name == use.name) && (path == null || path == use.path)
 }
 
 /**
@@ -67,7 +70,11 @@ internal data class VisualTokenAllowance(
  * @throws IllegalStateException 目錄裡沒有 Kotlin 原始碼，避免路徑錯誤時誤以為通過
  */
 internal fun scanVisualTokens(root: File): List<VisualTokenUse> {
-    val sources = root.walkTopDown().filter { it.extension == "kt" }.sortedBy { it.path }.toList()
+    val sources = root
+        .walkTopDown()
+        .filter { it.extension == "kt" }
+        .sortedBy { it.path }
+        .toList()
     check(sources.isNotEmpty()) { "${root.path} 沒有 Kotlin 原始碼" }
     return sources.flatMap { visualTokenUses(it.relativeTo(root).invariantSeparatorsPath, it.readText()) }
 }

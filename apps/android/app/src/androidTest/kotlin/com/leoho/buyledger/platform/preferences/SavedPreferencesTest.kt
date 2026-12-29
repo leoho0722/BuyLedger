@@ -12,6 +12,10 @@ import com.leoho.buyledger.testing.TestGate
 import com.leoho.buyledger.testing.TestInstallation
 import com.leoho.buyledger.testing.launchMainActivity
 import com.leoho.buyledger.testing.withFakePlatform
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.withTimeout
+import org.junit.Rule
 import kotlin.test.AfterTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -19,10 +23,6 @@ import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.seconds
-import kotlinx.coroutines.delay
-import kotlinx.coroutines.runBlocking
-import kotlinx.coroutines.withTimeout
-import org.junit.Rule
 
 /** 測試正式的偏好設定檔在重新啟動 App 之後的內容 */
 class SavedPreferencesTest {
@@ -84,7 +84,8 @@ class SavedPreferencesTest {
     fun coldStart_讀不到檔案_裝置能驗證時鎖定() {
         // Given
         val firstLaunch = installation.start(overrides = { withFakePlatform(preferences = device.preferences) })
-        firstLaunch.bindings.device.preferences.setString(PreferencesCodec.DEFAULT_CURRENCY_KEY, "JPY")
+        firstLaunch.bindings.device.preferences
+            .setString(PreferencesCodec.DEFAULT_CURRENCY_KEY, "JPY")
         waitUntilSaved("JPY")
         assertTrue(file.setReadable(false))
 
@@ -113,7 +114,9 @@ class SavedPreferencesTest {
         val valueFromDamagedFile = preferences.string(PreferencesCodec.DEFAULT_CURRENCY_KEY)
         preferences.setString(PreferencesCodec.DEFAULT_CURRENCY_KEY, "JPY")
         waitUntilSaved("JPY")
-        val reopened = installation.restart().bindings.device.preferences
+        val reopened = installation
+            .restart()
+            .bindings.device.preferences
 
         // Then
         assertEquals(null, valueFromDamagedFile)

@@ -5,16 +5,16 @@ import com.android.bundle.Config.BundleConfig
 import com.android.bundle.Config.SplitDimension
 import com.android.compose.screenshot.tasks.PreviewScreenshotValidationTask
 import com.google.firebase.perf.plugin.FirebasePerfExtension
-import java.util.UUID
-import java.util.zip.ZipFile
-import javax.inject.Inject
-import javax.xml.parsers.DocumentBuilderFactory
 import org.gradle.api.artifacts.component.ComponentIdentifier
 import org.gradle.api.artifacts.component.ModuleComponentIdentifier
 import org.gradle.api.artifacts.component.ProjectComponentIdentifier
 import org.gradle.api.artifacts.result.ResolvedComponentResult
 import org.gradle.api.artifacts.result.ResolvedDependencyResult
 import org.w3c.dom.Element
+import java.util.UUID
+import java.util.zip.ZipFile
+import javax.inject.Inject
+import javax.xml.parsers.DocumentBuilderFactory
 
 plugins {
     id("com.android.application")
@@ -28,13 +28,21 @@ plugins {
 
 android {
     namespace = "com.leoho.buyledger"
-    compileSdk = sharedLibs.versions.androidCompileSdk.get().toInt()
-    compileSdkMinor = appLibs.versions.androidCompileSdkMinor.get().toInt()
+    compileSdk = sharedLibs.versions.androidCompileSdk
+        .get()
+        .toInt()
+    compileSdkMinor = appLibs.versions.androidCompileSdkMinor
+        .get()
+        .toInt()
 
     defaultConfig {
         applicationId = "com.leoho.buyledger"
-        minSdk = sharedLibs.versions.androidMinSdk.get().toInt()
-        targetSdk = sharedLibs.versions.androidCompileSdk.get().toInt()
+        minSdk = sharedLibs.versions.androidMinSdk
+            .get()
+            .toInt()
+        targetSdk = sharedLibs.versions.androidCompileSdk
+            .get()
+            .toInt()
         versionCode = 1
         versionName = "3.0.0"
         // 讓測試換掉行程層級的物件，再啟動正式的 MainActivity
@@ -188,29 +196,36 @@ dependencies {
 // 測試讀取這些檔案，編譯結果沒有改變時也要重新執行
 tasks.withType<Test>().configureEach {
     // 顯示格式、導覽、偏好設定與 AI 摘要失敗分類共用的案例表
-    inputs.file("../../../shared/fixtures/platform/formatting-cases.json")
+    inputs
+        .file("../../../shared/fixtures/platform/formatting-cases.json")
         .withPropertyName("formattingCases")
         .withPathSensitivity(PathSensitivity.NONE)
-    inputs.file("../../../shared/fixtures/platform/ai-summary-failure-cases.json")
+    inputs
+        .file("../../../shared/fixtures/platform/ai-summary-failure-cases.json")
         .withPropertyName("aiSummaryFailureCases")
         .withPathSensitivity(PathSensitivity.NONE)
-    inputs.file("../../../shared/fixtures/platform/navigation-cases.json")
+    inputs
+        .file("../../../shared/fixtures/platform/navigation-cases.json")
         .withPropertyName("navigationCases")
         .withPathSensitivity(PathSensitivity.NONE)
-    inputs.file("../../../shared/fixtures/platform/preferences-cases.json")
+    inputs
+        .file("../../../shared/fixtures/platform/preferences-cases.json")
         .withPropertyName("preferencesCases")
         .withPathSensitivity(PathSensitivity.NONE)
     // 和 Android 的字串資源比對的 iOS 文字
-    inputs.file("../../ios/BuyLedger/Resources/Localizable.xcstrings")
+    inputs
+        .file("../../ios/BuyLedger/Resources/Localizable.xcstrings")
         .withPropertyName("iosStringCatalog")
         .withPathSensitivity(PathSensitivity.NONE)
     // 以名稱使用 App 字串資源的測試
-    inputs.files(fileTree("../optimized-test/src"))
+    inputs
+        .files(fileTree("../optimized-test/src"))
         .withPropertyName("optimizedTestSources")
         .withPathSensitivity(PathSensitivity.RELATIVE)
     // 掃描的原始碼、字串資源、截圖測試與建置設定；其他測試的來源集與截圖的參考圖沒有測試讀取
     val scannedSources = fileTree("src") { exclude("androidTest*/", "test*/", "screenshotTestDebug/") }
-    inputs.files(scannedSources, "build.gradle.kts", "../build.gradle.kts")
+    inputs
+        .files(scannedSources, "build.gradle.kts", "../build.gradle.kts")
         .withPropertyName("scannedSources")
         .withPathSensitivity(PathSensitivity.RELATIVE)
 }
@@ -256,13 +271,14 @@ abstract class CheckReleaseModules : DefaultTask() {
     @TaskAction
     fun check() {
         val identifiers = collectIdentifiers()
-        val components = identifiers.mapNotNull { id ->
-            when (id) {
-                is ProjectComponentIdentifier -> id.buildTreePath
-                is ModuleComponentIdentifier -> "${id.group}:${id.module}"
-                else -> null
-            }
-        }.toSet()
+        val components = identifiers
+            .mapNotNull { id ->
+                when (id) {
+                    is ProjectComponentIdentifier -> id.buildTreePath
+                    is ModuleComponentIdentifier -> "${id.group}:${id.module}"
+                    else -> null
+                }
+            }.toSet()
         listOf(expectedModule.get(), expectedLibrary.get()).filterNot { it in components }.forEach {
             throw GradleException("release 的依賴裡找不到 $it，請更新 CheckReleaseModules 使用的寫法")
         }
@@ -272,7 +288,8 @@ abstract class CheckReleaseModules : DefaultTask() {
                 "release 不可以包含 ${included.joinToString("、")}，改用 debugImplementation 或 androidTestImplementation",
             )
         }
-        val librariesByVersion = identifiers.filterIsInstance<ModuleComponentIdentifier>()
+        val librariesByVersion = identifiers
+            .filterIsInstance<ModuleComponentIdentifier>()
             .filter { it.group == singleVersionGroup.get() }
             .groupBy({ it.version }, { it.module })
         if (librariesByVersion.size != 1) {
@@ -292,7 +309,9 @@ abstract class CheckReleaseModules : DefaultTask() {
         val visited = mutableSetOf(rootComponent.get())
         val pending = ArrayDeque(visited)
         while (pending.isNotEmpty()) {
-            pending.removeFirst().dependencies
+            pending
+                .removeFirst()
+                .dependencies
                 .filterIsInstance<ResolvedDependencyResult>()
                 .map { it.selected }
                 .filter { visited.add(it) }
@@ -390,13 +409,14 @@ abstract class CheckPlayBundle : DefaultTask() {
      * @param archive AAB 的內容
      * @return 檔案在 AAB 裡的路徑；沒有金鑰時是空的
      */
-    private fun findCredentialFiles(archive: ZipFile): List<String> = archive.entries().asSequence()
+    private fun findCredentialFiles(archive: ZipFile): List<String> = archive
+        .entries()
+        .asSequence()
         .filter { entry ->
             // 金鑰只有 ASCII 字元，在程式碼、資源與函式庫裡都是一個字元一個位元組
             val content = archive.getInputStream(entry).use { it.readBytes() }
             "sk-ant-" in content.toString(Charsets.ISO_8859_1)
-        }
-        .map { it.name }
+        }.map { it.name }
         .toList()
 
     /**
@@ -448,7 +468,8 @@ abstract class CheckReleasePrivacy : DefaultTask() {
         val elements = document.getElementsByTagName("*").let { nodes ->
             (0 until nodes.length).map { nodes.item(it) as Element }
         }
-        val permissions = elements.filter { it.tagName.startsWith("uses-permission") }
+        val permissions = elements
+            .filter { it.tagName.startsWith("uses-permission") }
             .map { it.getAttribute("android:name") }
             .filter { it in forbiddenPermissions.get() }
         if (permissions.isNotEmpty()) {
@@ -456,7 +477,8 @@ abstract class CheckReleasePrivacy : DefaultTask() {
                 "release 不可以要求 ${permissions.joinToString("、")}，在 AndroidManifest.xml 以 tools:node=\"remove\" 移除",
             )
         }
-        val providers = elements.filter { it.tagName == "provider" }
+        val providers = elements
+            .filter { it.tagName == "provider" }
             .map { it.getAttribute("android:name") }
             .filter { it in forbiddenProviders.get() }
         if (providers.isNotEmpty()) {
@@ -465,7 +487,8 @@ abstract class CheckReleasePrivacy : DefaultTask() {
                     "在 AndroidManifest.xml 以 tools:node=\"remove\" 移除",
             )
         }
-        val settings = elements.filter { it.tagName == "meta-data" }
+        val settings = elements
+            .filter { it.tagName == "meta-data" }
             .associate { it.getAttribute("android:name") to it.getAttribute("android:value") }
         val enabled = disabledSettings.get().filter { settings[it] != "false" }
         if (enabled.isNotEmpty()) {
@@ -480,7 +503,8 @@ abstract class CheckReleasePrivacy : DefaultTask() {
  * mapping 由 AAB 取出，所以一定和那份 AAB 的程式相同
  */
 @DisableCachingByDefault(because = "上傳到外部服務，每次都要執行")
-abstract class UploadCrashlyticsMapping @Inject constructor(private val execOperations: ExecOperations) : DefaultTask() {
+abstract class UploadCrashlyticsMapping @Inject constructor(private val execOperations: ExecOperations) :
+    DefaultTask() {
 
     /** 要上傳到 Google Play 的 AAB */
     @get:InputFile
@@ -521,11 +545,9 @@ abstract class UploadCrashlyticsMapping @Inject constructor(private val execOper
             classpath = tools
             mainClass = "com.google.firebase.crashlytics.buildtools.Buildtools"
             workingDir = temporaryDir
-            args(
-                "-uploadMappingFile", mapping.path,
-                "-googleAppId", googleAppId.get(),
-                "-mappingFileId", mappingFileId.get(),
-            )
+            args("-uploadMappingFile", mapping.path)
+            args("-googleAppId", googleAppId.get())
+            args("-mappingFileId", mappingFileId.get())
         }
     }
 }
@@ -589,9 +611,10 @@ androidComponents {
 
     onVariants(selector().withBuildType("release")) { variant ->
         // Crashlytics 啟動時一定要讀到，否則 App 會當掉；同一個版號每次建置都相同，才不影響建置快取
-        val mappingFileId = variant.applicationId.zip(variant.outputs.first().versionCode) { applicationId, versionCode ->
-            UUID.nameUUIDFromBytes("$applicationId:$versionCode".toByteArray()).toString().replace("-", "")
-        }
+        val mappingFileId =
+            variant.applicationId.zip(variant.outputs.first().versionCode) { applicationId, versionCode ->
+                UUID.nameUUIDFromBytes("$applicationId:$versionCode".toByteArray()).toString().replace("-", "")
+            }
         variant.resValues.put(
             variant.makeResValueKey("string", "com.google.firebase.crashlytics.mapping_file_id"),
             mappingFileId.map { ResValue(it, null) },

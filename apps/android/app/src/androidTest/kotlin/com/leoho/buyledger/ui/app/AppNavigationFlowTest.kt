@@ -11,11 +11,11 @@ import com.leoho.buyledger.testing.withFakePlatform
 import com.leoho.buyledger.ui.navigation.AppCoordinator
 import com.leoho.buyledger.ui.navigation.AppScreenKey
 import com.leoho.buyledger.ui.navigation.AppTab
+import org.junit.Rule
 import kotlin.test.AfterTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
-import org.junit.Rule
 
 /** 測試正式的 App 切換分頁、返回與開啟表單時的導覽 */
 class AppNavigationFlowTest {
@@ -57,7 +57,11 @@ class AppNavigationFlowTest {
         // Then
         screen.waitForDescription(screen.string(R.string.action_back))
         assertEquals<List<AppTab>>(AppTab.entries, visitedTabs)
-        val topKey = screen.onMain { coordinator.navigation.selectedBackStack.entries.last().key }
+        val topKey = screen.onMain {
+            coordinator.navigation.selectedBackStack.entries
+                .last()
+                .key
+        }
         assertEquals<AppScreenKey>(AppScreenKey.Settings, topKey)
     }
 

@@ -20,8 +20,8 @@ import androidx.compose.ui.test.junit4.v2.createEmptyComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performScrollTo
 import com.leoho.buyledger.testing.useSavedState
-import kotlin.test.Test
 import org.junit.Rule
+import kotlin.test.Test
 
 /** 測試表單的原因出現時捲進畫面並朗讀 */
 class BLFormProblemTest {

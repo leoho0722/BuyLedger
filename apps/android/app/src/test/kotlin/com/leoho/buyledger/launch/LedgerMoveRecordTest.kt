@@ -40,7 +40,13 @@ class LedgerMoveRecordTest {
 
             // Then
             assertEquals(move, LedgerMoveRecord(file).read())
-            assertEquals(listOf(file.name), file.parentFile?.list().orEmpty().toList())
+            assertEquals(
+                listOf(file.name),
+                file.parentFile
+                    ?.list()
+                    .orEmpty()
+                    .toList(),
+            )
         }
     }
 

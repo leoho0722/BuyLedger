@@ -45,12 +45,14 @@ class SourceRulesTest {
         // Given
         val root = File("src")
         // 測試的來源集不進 App，名稱後面可以接建置種類
-        val sets = root.listFiles().orEmpty().filterNot { it.name.matches(Regex("(?:androidTest|screenshotTest|test).*")) }
+        val sets =
+            root.listFiles().orEmpty().filterNot { it.name.matches(Regex("(?:androidTest|screenshotTest|test).*")) }
         val known = scannedFiles().toSet() + File(root, "main/AndroidManifest.xml")
         val resources = File(root, "main/res")
 
         // When
-        val unscanned = sets.flatMap { set -> set.walkTopDown().filter { it.isFile && !it.isHidden } }
+        val unscanned = sets
+            .flatMap { set -> set.walkTopDown().filter { it.isFile && !it.isHidden } }
             .filterNot { it in known || it.startsWith(resources) }
             .map { it.relativeTo(root).invariantSeparatorsPath }
 
@@ -512,6 +514,9 @@ class SourceRulesTest {
      * @param rules 要檢查的規則
      * @return 違反任何一條時為 `true`
      */
-    private fun isReported(path: String, text: String, rules: List<SourceRule> = sourceRules): Boolean =
-        rules.any { rule -> rule.violations(mapOf(path to text)).any { it.startsWith("$path 不可以使用") } }
+    private fun isReported(
+        path: String,
+        text: String,
+        rules: List<SourceRule> = sourceRules,
+    ): Boolean = rules.any { rule -> rule.violations(mapOf(path to text)).any { it.startsWith("$path 不可以使用") } }
 }

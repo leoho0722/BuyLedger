@@ -20,14 +20,6 @@ import com.leoho.buyledger.shared.presentation.StoreFaultReporter
 import com.leoho.buyledger.shared.presentation.lookups.management.LookupManagementKind
 import com.leoho.buyledger.shared.presentation.orderedit.OrderEditSeed
 import com.leoho.buyledger.testing.emptyBackendSettings
-import java.io.File
-import java.time.ZoneId
-import java.util.Locale
-import java.util.concurrent.CopyOnWriteArrayList
-import kotlin.test.AfterTest
-import kotlin.test.BeforeTest
-import kotlin.test.Test
-import kotlin.test.assertEquals
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -36,6 +28,14 @@ import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.job
 import kotlinx.coroutines.runBlocking
+import java.io.File
+import java.time.ZoneId
+import java.util.Locale
+import java.util.concurrent.CopyOnWriteArrayList
+import kotlin.test.AfterTest
+import kotlin.test.BeforeTest
+import kotlin.test.Test
+import kotlin.test.assertEquals
 
 /** 測試正式的平台綁定能建立共用模組的每一個 Store */
 class AndroidPlatformStoresTest {
@@ -115,7 +115,10 @@ class AndroidPlatformStoresTest {
         val firstWeekday = try {
             // 個別 App 語言也會改變行程預設的語言
             Locale.setDefault(appLanguage)
-            makeBindings(context.createConfigurationContext(configuration)).device.calendar.current().firstWeekday
+            makeBindings(context.createConfigurationContext(configuration))
+                .device.calendar
+                .current()
+                .firstWeekday
         } finally {
             Locale.setDefault(defaultLocale)
         }

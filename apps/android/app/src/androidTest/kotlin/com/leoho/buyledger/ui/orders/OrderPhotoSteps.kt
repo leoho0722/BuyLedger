@@ -35,10 +35,10 @@ import com.leoho.buyledger.shared.presentation.orderedit.OrderPickedPhoto
 import com.leoho.buyledger.testing.ScreenDriver
 import com.leoho.buyledger.testing.SeededAppRule
 import com.leoho.buyledger.testing.TestInstallation
+import org.junit.rules.ExternalResource
 import java.io.File
 import java.util.concurrent.CopyOnWriteArrayList
 import kotlin.math.abs
-import org.junit.rules.ExternalResource
 
 /*
  * 訂單照片的測試共用的檔案、挑選器與步驟
@@ -71,7 +71,10 @@ internal val TestInstallation.stagedFiles: List<File>
 
 /** 已經存進帳本的照片檔案 */
 internal val TestInstallation.storedPhotoFiles: List<File>
-    get() = paths.photosDirectory.listFiles { file -> file.isFile }.orEmpty().sortedBy { it.name }
+    get() = paths.photosDirectory
+        .listFiles { file -> file.isFile }
+        .orEmpty()
+        .sortedBy { it.name }
 
 /** 開啟照片挑選器的每一種 intent：系統的挑選器、較舊的系統以 App 提供的替代品，以及文件選擇器 */
 private val photoPickerFilter = IntentFilter().apply {
@@ -133,7 +136,11 @@ class PhotoPickerRule : ExternalResource() {
     }
 
     /** 停住時攔下挑選器但不回傳結果；登記在 [monitor] 之後，沒有立刻回傳時才輪到它 */
-    private val blocker = Instrumentation.ActivityMonitor(photoPickerFilter, /* result = */ null, /* block = */ true)
+    private val blocker = Instrumentation.ActivityMonitor(
+        photoPickerFilter,
+        null, // 不直接回傳結果
+        true, // 攔下開啟的要求
+    )
 
     /** 開始攔下挑選器 */
     override fun before() {
@@ -226,7 +233,11 @@ class PhotoPickerRule : ExternalResource() {
  * @param color 顏色
  * @return 寫好的檔案
  */
-internal fun File.writePhoto(width: Int, height: Int, @ColorInt color: Int): File {
+internal fun File.writePhoto(
+    width: Int,
+    height: Int,
+    @ColorInt color: Int,
+): File {
     checkNotNull(parentFile).mkdirs()
     val bitmap = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888).apply { eraseColor(color) }
     outputStream().use { bitmap.compress(Bitmap.CompressFormat.JPEG, 90, it) }
@@ -272,8 +283,15 @@ internal fun TestInstallation.makePickablePhotos(count: Int): List<File> = List(
  * @param count 張數
  * @param firstIndex 第一張的順序；照片的內容由順序決定，不同訂單要使用不同的範圍
  */
-internal fun ScreenDriver.addPhotosElsewhere(app: SeededAppRule, orderId: String, count: Int, firstIndex: Int = 0) {
-    val stagingDirectory = app.installation.paths.toStorageLocation().photoStagingDirectory
+internal fun ScreenDriver.addPhotosElsewhere(
+    app: SeededAppRule,
+    orderId: String,
+    count: Int,
+    firstIndex: Int = 0,
+) {
+    val stagingDirectory = app.installation.paths
+        .toStorageLocation()
+        .photoStagingDirectory
     val photos = List(count) { offset ->
         val index = firstIndex + offset
         val file = File(stagingDirectory, "elsewhere-$index.jpg").writeSmallPhoto(index)

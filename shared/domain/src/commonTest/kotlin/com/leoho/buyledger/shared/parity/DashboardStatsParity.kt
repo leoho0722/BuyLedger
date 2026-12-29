@@ -5,10 +5,10 @@ package com.leoho.buyledger.shared.parity
 import com.ionspin.kotlin.bignum.decimal.BigDecimal
 import com.leoho.buyledger.shared.coremodel.LedgerOrder
 import com.leoho.buyledger.shared.domain.DashboardStats
-import kotlin.time.Instant
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.UseSerializers
+import kotlin.time.Instant
 
 // spectra-scenario: financial-formula-parity / A growth rate without a previous value
 // spectra-scenario: financial-formula-parity / Removing the Swift dashboard statistics

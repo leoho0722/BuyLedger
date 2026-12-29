@@ -15,9 +15,9 @@ import com.leoho.buyledger.shared.coremodel.LedgerOrderItem
 import com.leoho.buyledger.shared.coremodel.OrderFeeEntry
 import com.leoho.buyledger.shared.coremodel.OrderStatus
 import com.leoho.buyledger.shared.coremodel.PaymentReceiptStatus
-import kotlin.time.Instant
 import kotlinx.datetime.DateTimeUnit
 import kotlinx.datetime.TimeZone
+import kotlin.time.Instant
 
 /**
  * 組裝種子的訂單、客戶與商品，日期以 UTC 從基準時間推導
@@ -114,8 +114,11 @@ internal class SeedOrderValues(referenceTime: Instant) {
      * @param tier 客戶分級
      * @return 客戶
      */
-    fun makeCustomer(name: String, initials: String, tier: CustomerTier = CustomerTier.REGULAR): LedgerCustomer =
-        LedgerCustomer(name, initials, tier)
+    fun makeCustomer(
+        name: String,
+        initials: String,
+        tier: CustomerTier = CustomerTier.REGULAR,
+    ): LedgerCustomer = LedgerCustomer(name, initials, tier)
 
     /**
      * 建立商品，識別碼由 [seed] 推導
@@ -126,7 +129,12 @@ internal class SeedOrderValues(referenceTime: Instant) {
      * @param quantity 數量
      * @return 商品
      */
-    fun makeItem(seed: Int, name: String, unitPrice: Int, quantity: Int = 1): LedgerOrderItem = LedgerOrderItem(
+    fun makeItem(
+        seed: Int,
+        name: String,
+        unitPrice: Int,
+        quantity: Int = 1,
+    ): LedgerOrderItem = LedgerOrderItem(
         id = "0000BEEF-0000-4000-8000-${seed.toString().padStart(length = 12, padChar = '0')}",
         name = name,
         quantity = quantity,

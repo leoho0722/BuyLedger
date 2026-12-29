@@ -72,8 +72,7 @@ fun BLFormSection(
  *
  * @return 加上邊距的 modifier
  */
-fun Modifier.formRowPadding(): Modifier =
-    padding(horizontal = LKSpacing.spacing16, vertical = LKSpacing.spacing12)
+fun Modifier.formRowPadding(): Modifier = padding(horizontal = LKSpacing.spacing16, vertical = LKSpacing.spacing12)
 
 /** 由上往下緊鄰排列，並記住相鄰兩列的交界；高度是 0 的列不算 */
 private class DividedRows : Arrangement.Vertical {
@@ -90,7 +89,11 @@ private class DividedRows : Arrangement.Vertical {
      * @param sizes 每一列的高度
      * @param outPositions 寫入每一列的位置
      */
-    override fun Density.arrange(totalSize: Int, sizes: IntArray, outPositions: IntArray) {
+    override fun Density.arrange(
+        totalSize: Int,
+        sizes: IntArray,
+        outPositions: IntArray,
+    ) {
         var position = 0
         val offsets = mutableListOf<Int>()
         sizes.forEachIndexed { index, size ->

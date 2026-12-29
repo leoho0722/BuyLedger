@@ -4,15 +4,23 @@ plugins {
 
 android {
     namespace = "com.leoho.buyledger.optimizedtest"
-    compileSdk = sharedLibs.versions.androidCompileSdk.get().toInt()
-    compileSdkMinor = appLibs.versions.androidCompileSdkMinor.get().toInt()
+    compileSdk = sharedLibs.versions.androidCompileSdk
+        .get()
+        .toInt()
+    compileSdkMinor = appLibs.versions.androidCompileSdkMinor
+        .get()
+        .toInt()
     targetProjectPath = ":app"
     // 測試在自己的行程執行，App 被結束時測試不會跟著結束
     experimentalProperties["android.experimental.self-instrumenting"] = true
 
     defaultConfig {
-        minSdk = sharedLibs.versions.androidMinSdk.get().toInt()
-        targetSdk = sharedLibs.versions.androidCompileSdk.get().toInt()
+        minSdk = sharedLibs.versions.androidMinSdk
+            .get()
+            .toInt()
+        targetSdk = sharedLibs.versions.androidCompileSdk
+            .get()
+            .toInt()
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
 

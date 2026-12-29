@@ -54,7 +54,12 @@ import java.util.Locale
  * @param onDismiss 使用者取消，包含返回鍵與點外側
  */
 @Composable
-fun BLDatePickerDialog(epochMillis: Long, timeZone: ZoneId, onPick: (Long) -> Unit, onDismiss: () -> Unit) {
+fun BLDatePickerDialog(
+    epochMillis: Long,
+    timeZone: ZoneId,
+    onPick: (Long) -> Unit,
+    onDismiss: () -> Unit,
+) {
     TrackPresentation(isPresented = true)
     val year = zonedDateTime(epochMillis, timeZone).year
     val supportedYears = DatePickerDefaults.YearRange
@@ -156,7 +161,12 @@ private fun Locale.hasSameWriting(other: Locale): Boolean {
  * @param onDismiss 使用者取消，包含返回鍵與點外側
  */
 @Composable
-fun BLTimePickerDialog(epochMillis: Long, timeZone: ZoneId, onPick: (Long) -> Unit, onDismiss: () -> Unit) {
+fun BLTimePickerDialog(
+    epochMillis: Long,
+    timeZone: ZoneId,
+    onPick: (Long) -> Unit,
+    onDismiss: () -> Unit,
+) {
     TrackPresentation(isPresented = true)
     val current = zonedDateTime(epochMillis, timeZone)
     val state = rememberTimePickerState(initialHour = current.hour, initialMinute = current.minute)

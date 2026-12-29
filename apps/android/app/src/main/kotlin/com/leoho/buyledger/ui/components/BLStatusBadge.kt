@@ -52,9 +52,13 @@ private val OrderStatus.tone: LKBadgeTone
         OrderStatus.SHIPPING,
         OrderStatus.ARRIVED,
         -> LKBadgeTone.Brand
+
         OrderStatus.PARTIALLY_ARRIVED -> LKBadgeTone.Warning
+
         OrderStatus.DELIVERED, OrderStatus.PICKED_UP -> LKBadgeTone.Success
+
         OrderStatus.CANCELLED -> LKBadgeTone.Danger
+
         OrderStatus.MERGED -> LKBadgeTone.Neutral
     }
 

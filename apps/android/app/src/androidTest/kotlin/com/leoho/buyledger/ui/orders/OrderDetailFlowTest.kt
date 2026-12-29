@@ -30,13 +30,13 @@ import com.leoho.buyledger.ui.components.titleId
 import com.leoho.buyledger.ui.format.AmountSign
 import com.leoho.buyledger.ui.format.formatTwd
 import com.leoho.buyledger.ui.navigation.AppScreenKey
+import kotlinx.coroutines.runBlocking
+import org.junit.Rule
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertNotEquals
 import kotlin.test.assertTrue
-import kotlinx.coroutines.runBlocking
-import org.junit.Rule
 
 /** 測試訂單詳情：從清單開啟與返回、摘要的金額、從更多選單編輯與合併、更新狀態與刪除、在別處合併或刪除，以及切換語言 */
 class OrderDetailFlowTest {
@@ -403,7 +403,8 @@ class OrderDetailFlowTest {
         val label = screen.string(R.string.orders_detail_label_total_payment)
         screen.waitForText(label)
         assertEquals(AppScreenKey.OrderDetail(SeedFixtures.Orders.MERGE_PRIMARY), screen.topScreen)
-        composeRule.onNode(hasText(label) and hasText(formatTwd("1200", screen.locale)))
+        composeRule
+            .onNode(hasText(label) and hasText(formatTwd("1200", screen.locale)))
             .assertExists("總收款不是 1,200，畫面上的文字：${screen.texts}")
     }
 
@@ -414,9 +415,16 @@ class OrderDetailFlowTest {
      * @param primaryId 主訂單編號
      * @param secondaryId 副訂單編號，要能併入主訂單
      */
-    private fun mergeElsewhere(screen: ScreenDriver, primaryId: String, secondaryId: String) {
+    private fun mergeElsewhere(
+        screen: ScreenDriver,
+        primaryId: String,
+        secondaryId: String,
+    ) {
         val seed = OrderEditSeed.Merge(primaryId, secondaryId, keptPhotoHashes = emptyList())
-        val store = screen.onMain { app.process.dependencies.environment.makeOrderEditStore(seed) }
+        val store = screen.onMain {
+            app.process.dependencies.environment
+                .makeOrderEditStore(seed)
+        }
         screen.waitUntil { store.state.value.content.phase == OrderEditPhase.Editing }
         screen.onMain { store.send(OrderEditIntent.SaveTapped) }
         screen.waitUntil { store.state.value.content.phase == OrderEditPhase.Saved }

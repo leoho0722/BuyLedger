@@ -111,7 +111,11 @@ private fun SparklinePlot(values: List<Double>, color: Color) {
  * @param modifier 決定寬度的 modifier
  */
 @Composable
-private fun SparklineValueArea(number: Int, value: SparklineValue, modifier: Modifier) {
+private fun SparklineValueArea(
+    number: Int,
+    value: SparklineValue,
+    modifier: Modifier,
+) {
     val label = stringResource(R.string.common_general_label_point_ld, formatCount(number))
     Spacer(modifier.fillMaxHeight().chartDatum(label, value.valueDescription))
 }

@@ -22,12 +22,12 @@ import com.leoho.buyledger.shared.presentation.orderlist.OrderListRow
 import com.leoho.buyledger.testing.ScreenDriver
 import com.leoho.buyledger.testing.isTruncated
 import com.leoho.buyledger.ui.designsystem.ComponentRule
+import org.junit.Rule
 import java.time.ZoneOffset
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
-import org.junit.Rule
 
 /** 測試訂單清單的標題列：多選時在窄的畫面與大字級放不放得下，以及列出的筆數 */
 class OrdersScreenTest {

@@ -37,8 +37,11 @@ internal object SwiftDeclarations {
      * @param declarations [extract] 的結果
      * @return 不重複並排序的名稱，以 `.` 連接外層型別，不含 `ExportedKotlinPackages.` 前綴
      */
-    fun typeNames(declarations: List<String>): List<String> =
-        declaredTypes(declarations).filterNot { it.simpleName.startsWith("_") }.map { it.name }.distinct().sorted()
+    fun typeNames(declarations: List<String>): List<String> = declaredTypes(declarations)
+        .filterNot { it.simpleName.startsWith("_") }
+        .map { it.name }
+        .distinct()
+        .sorted()
 
     /**
      * 從 [declarations] 取出公開列舉的完整名稱，包含 Kotlin 介面裡的列舉以別名匯出的名稱
@@ -151,13 +154,17 @@ internal object SwiftDeclarations {
                 val character = source[position++]
                 when {
                     character == '(' -> parenthesisDepth++
+
                     character == ')' -> parenthesisDepth--
+
                     character == '{' && parenthesisDepth == 0 -> return Header(normalize(text), hasBody = true)
+
                     character == '}' && parenthesisDepth == 0 -> {
                         if (text.isBlank()) return null
                         position--
                         return Header(normalize(text), hasBody = false)
                     }
+
                     character == '\n' && parenthesisDepth == 0 && text.isNotBlank() ->
                         return Header(normalize(text), hasBody = false)
                 }
@@ -257,8 +264,11 @@ internal object SwiftDeclarations {
          * @param text 讀到的宣告
          * @return 去掉前後空白、把連續空白合併成一個空格，並移除圓括號內側的空格
          */
-        private fun normalize(text: CharSequence): String =
-            text.trim().replace(Regex("\\s+"), " ").replace("( ", "(").replace(" )", ")")
+        private fun normalize(text: CharSequence): String = text
+            .trim()
+            .replace(Regex("\\s+"), " ")
+            .replace("( ", "(")
+            .replace(" )", ")")
     }
 
     /**

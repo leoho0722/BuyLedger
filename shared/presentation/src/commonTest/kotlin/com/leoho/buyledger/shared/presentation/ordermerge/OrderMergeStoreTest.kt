@@ -22,16 +22,16 @@ import com.leoho.buyledger.shared.presentation.statistics.LedgerMoment
 import com.leoho.buyledger.shared.presentation.statistics.taipeiCalendar
 import com.leoho.buyledger.shared.presentation.statistics.taipeiTime
 import com.leoho.buyledger.shared.presentation.testStore
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.test.TestScope
+import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertIs
 import kotlin.test.assertNull
 import kotlin.test.assertSame
 import kotlin.test.assertTrue
-import kotlinx.coroutines.CompletableDeferred
-import kotlinx.coroutines.ExperimentalCoroutinesApi
-import kotlinx.coroutines.test.TestScope
-import kotlinx.coroutines.test.runTest
 
 /** 合併訂單的 Store */
 private typealias MergeStore = Store<OrderMergeState, OrderMergeIntent, OrderMergeOutput>

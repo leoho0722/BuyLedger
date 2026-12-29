@@ -42,10 +42,8 @@ public fun makeStagedPhotos(location: LedgerStorageLocation, dispatcher: Corouti
  * @property directory 平台放暫存檔的目錄
  * @property dispatcher 執行檔案操作的派送器
  */
-private class FileStagedPhotos(
-    private val directory: Path,
-    private val dispatcher: CoroutineDispatcher,
-) : StagedPhotos {
+private class FileStagedPhotos(private val directory: Path, private val dispatcher: CoroutineDispatcher) :
+    StagedPhotos {
 
     /**
      * 暫存檔是否還在暫存目錄

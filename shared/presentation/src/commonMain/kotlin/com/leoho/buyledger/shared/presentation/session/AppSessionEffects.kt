@@ -18,12 +18,12 @@ import com.leoho.buyledger.shared.capabilities.resolveOrFailure
 import com.leoho.buyledger.shared.presentation.CommitResult
 import com.leoho.buyledger.shared.presentation.Effect
 import com.leoho.buyledger.shared.presentation.EffectKey
-import kotlin.time.Duration
-import kotlin.time.Duration.Companion.days
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.dropWhile
 import kotlinx.coroutines.flow.map
+import kotlin.time.Duration
+import kotlin.time.Duration.Companion.days
 
 /** App 層級副作用的鍵 */
 internal enum class AppSessionEffectKey : EffectKey {
@@ -95,7 +95,8 @@ internal class AppSessionEffects(
         failureIntent = null,
     ) {
         var last = known
-        preparer.launchReadiness()
+        preparer
+            .launchReadiness()
             .dropWhile { it == known }
             .collect { readiness ->
                 last = readiness

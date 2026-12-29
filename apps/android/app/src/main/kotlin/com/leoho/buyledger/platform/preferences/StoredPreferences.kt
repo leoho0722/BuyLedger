@@ -7,9 +7,6 @@ import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.doublePreferencesKey
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.stringPreferencesKey
-import java.io.IOException
-import kotlin.time.Duration
-import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.first
@@ -17,6 +14,9 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeoutOrNull
+import java.io.IOException
+import kotlin.time.Duration
+import kotlin.time.Duration.Companion.seconds
 
 /**
  * 保存在檔案裡的鍵值；讀寫的是記憶體裡的一份，更改之後在背景存檔，可以從任何執行緒呼叫
@@ -80,7 +80,10 @@ class StoredPreferences(
      * @return 已經保存的內容；讀不到時為 `null`
      */
     private suspend fun readFile(): Map<String, Any>? = try {
-        dataStore.data.first().asMap().mapKeys { (key, _) -> key.name }
+        dataStore.data
+            .first()
+            .asMap()
+            .mapKeys { (key, _) -> key.name }
     } catch (error: IOException) {
         logWarning("讀不到偏好設定，先使用代替的值", error)
         null

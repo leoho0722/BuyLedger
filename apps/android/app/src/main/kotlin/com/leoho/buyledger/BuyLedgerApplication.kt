@@ -9,10 +9,10 @@ import com.leoho.buyledger.platform.makePlatformBindings
 import com.leoho.buyledger.shared.bridge.SharedStartResult
 import com.leoho.buyledger.shared.bridge.appSharedEnvironment
 import com.leoho.buyledger.shared.bridge.startSharedKoin
-import kotlin.time.Clock
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
+import kotlin.time.Clock
 
 /**
  * App 的行程

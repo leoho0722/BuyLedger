@@ -1,12 +1,12 @@
 package com.leoho.buyledger.shared.migration
 
 import com.leoho.buyledger.shared.data.MigrationMetaKey
+import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
-import kotlinx.coroutines.test.runTest
 
 /** 改變主要來源的紀錄的單元測試 */
 class PrimarySwitchJournalTest {
@@ -138,12 +138,13 @@ class PrimarySwitchJournalTest {
             markImported()
             val journal = makePrimarySwitchJournal(handle, clock)
             journal.recordSwitch(2_000, checksum = "checksum", retirement = null, findings = emptyList())
-            state.update(
-                mapOf(
-                    MigrationMetaKey.LANDING_ATTEMPT_COUNT to "1",
-                    MigrationMetaKey.LANDING_BACKUP_NAME to "landing-1",
-                ),
-            ).valueOrFail()
+            state
+                .update(
+                    mapOf(
+                        MigrationMetaKey.LANDING_ATTEMPT_COUNT to "1",
+                        MigrationMetaKey.LANDING_BACKUP_NAME to "landing-1",
+                    ),
+                ).valueOrFail()
 
             // When
             val results = List(2) {

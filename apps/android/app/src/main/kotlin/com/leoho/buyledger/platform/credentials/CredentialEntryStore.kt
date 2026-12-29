@@ -41,7 +41,11 @@ internal interface CredentialEntryStore {
      * @param bytes 要存的內容
      * @param isBackedUpToCloud 是否一起備份到雲端；`false` 時也會移除雲端上原本的副本
      */
-    suspend fun write(key: String, bytes: ByteArray, isBackedUpToCloud: Boolean)
+    suspend fun write(
+        key: String,
+        bytes: ByteArray,
+        isBackedUpToCloud: Boolean,
+    )
 
     /**
      * 刪除一筆內容；沒有存過時不算失敗
@@ -84,7 +88,11 @@ internal class BlockstoreCredentialEntryStore(private val context: Context) : Cr
      */
     override suspend fun read(key: String): ByteArray? {
         val request = RetrieveBytesRequest.Builder().setKeys(listOf(key)).build()
-        return client.retrieveBytes(request).await().blockstoreDataMap[key]?.bytes
+        return client
+            .retrieveBytes(request)
+            .await()
+            .blockstoreDataMap[key]
+            ?.bytes
     }
 
     /**
@@ -94,8 +102,13 @@ internal class BlockstoreCredentialEntryStore(private val context: Context) : Cr
      * @param bytes 要存的內容，和鍵合計的大小有上限
      * @param isBackedUpToCloud 是否一起備份到雲端
      */
-    override suspend fun write(key: String, bytes: ByteArray, isBackedUpToCloud: Boolean) {
-        val data = StoreBytesData.Builder()
+    override suspend fun write(
+        key: String,
+        bytes: ByteArray,
+        isBackedUpToCloud: Boolean,
+    ) {
+        val data = StoreBytesData
+            .Builder()
             .setKey(key)
             .setBytes(bytes)
             .setShouldBackupToCloud(isBackedUpToCloud)

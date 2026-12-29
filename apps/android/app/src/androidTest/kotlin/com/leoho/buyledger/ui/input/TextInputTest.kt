@@ -14,10 +14,10 @@ import com.leoho.buyledger.testing.withFakePlatform
 import com.leoho.buyledger.ui.navigation.TestNavigationHost
 import com.leoho.buyledger.ui.navigation.TestScreenBody
 import com.leoho.buyledger.ui.navigation.TestScreenKey
+import org.junit.Rule
 import kotlin.test.AfterTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
-import org.junit.Rule
 
 /**
  * 比較兩種文字輸入的寫法：以輸入法使用的介面組字、刪除與移動游標，文字不可以遺失，游標不可以跳動
@@ -89,7 +89,15 @@ class TextInputTest {
         fun type(expected: String, step: InputConnection.() -> Unit) {
             screen.onMain { connection.step() }
             composeRule.waitForIdle()
-            assertEquals(expected, screen.onMain { host.screens.single().store.state.value.text }, "Store 的文字")
+            assertEquals(
+                expected,
+                screen.onMain {
+                    host.screens
+                        .single()
+                        .store.state.value.text
+                },
+                "Store 的文字",
+            )
             assertEquals(expected, field.fetchSemanticsNode().config[SemanticsProperties.EditableText].text, "畫面的文字")
         }
 

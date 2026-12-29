@@ -6,9 +6,9 @@ import androidx.datastore.preferences.core.PreferenceDataStoreFactory
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.emptyPreferences
 import com.leoho.buyledger.platform.syncParentDirectory
+import kotlinx.coroutines.CoroutineScope
 import java.io.File
 import java.util.concurrent.atomic.AtomicBoolean
-import kotlinx.coroutines.CoroutineScope
 
 /**
  * 開啟偏好設定檔；內容毀損時換成空的，讀到的都是預設值，並留下 [resetRecord] 讓 App 說明設定已經重設
@@ -20,7 +20,11 @@ import kotlinx.coroutines.CoroutineScope
  * @param scope 讀寫檔案的工作，和行程同壽命
  * @return 保存偏好設定的檔案
  */
-internal fun openUserPreferences(file: File, resetRecord: File, scope: CoroutineScope): DataStore<Preferences> {
+internal fun openUserPreferences(
+    file: File,
+    resetRecord: File,
+    scope: CoroutineScope,
+): DataStore<Preferences> {
     // 空的內容寫不進去時，之後存檔會再重設一次；這時使用者可能已經看過說明並重新設定，不可以再留一次紀錄
     val isRecorded = AtomicBoolean(false)
     return PreferenceDataStoreFactory.create(

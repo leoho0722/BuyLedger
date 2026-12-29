@@ -16,12 +16,12 @@ import com.leoho.buyledger.testing.openTab
 import com.leoho.buyledger.testing.withFakePlatform
 import com.leoho.buyledger.ui.format.currencyName
 import com.leoho.buyledger.ui.navigation.AppTab
+import org.junit.Rule
 import kotlin.test.AfterTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
-import org.junit.Rule
 
 /** 測試從更多分頁開啟的報價試算：輸入、選擇幣別、旋轉與讀取失敗；匯率由替身提供 */
 class QuoteFlowTest {

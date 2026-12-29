@@ -17,10 +17,8 @@ import com.leoho.buyledger.shared.capabilities.AuthenticationResult
  * @property titleId 系統驗證畫面的標題
  * @property turn 告知系統的驗證開始與結束的對象
  */
-internal class BiometricRequest(
-    @param:StringRes private val titleId: Int,
-    private val turn: PromptTurn,
-) : ActivityRequest<AuthenticationResult> {
+internal class BiometricRequest(@param:StringRes private val titleId: Int, private val turn: PromptTurn) :
+    ActivityRequest<AuthenticationResult> {
 
     /** 目前接著的 Activity 與它的驗證；沒有接著或已經有結果時為 `null` */
     private var session: Session? = null
@@ -56,7 +54,8 @@ internal class BiometricRequest(
         val prompt = BiometricPrompt(activity, activity.mainExecutor, callback)
         session = Session(activity, prompt, report).also(activity.lifecycle::addObserver)
         if (isFirstConnection) {
-            val information = BiometricPrompt.PromptInfo.Builder()
+            val information = BiometricPrompt.PromptInfo
+                .Builder()
                 .setTitle(activity.getString(titleId))
                 .setAllowedAuthenticators(ALLOWED_AUTHENTICATORS)
                 .build()
@@ -124,9 +123,8 @@ internal class BiometricRequest(
  *
  * @property onFinish 驗證結束時執行一次，參數是驗證結果
  */
-internal class PromptCallback(
-    private val onFinish: (AuthenticationResult) -> Unit,
-) : BiometricPrompt.AuthenticationCallback() {
+internal class PromptCallback(private val onFinish: (AuthenticationResult) -> Unit) :
+    BiometricPrompt.AuthenticationCallback() {
 
     /**
      * 通過驗證

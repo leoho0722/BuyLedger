@@ -33,9 +33,11 @@ internal fun updateReceiptStatus(
         when (val result = edits.updateReceiptStatus(order, status)) {
             is PersistenceResult.Failure ->
                 failed(CampaignNotice.RECEIPT_CHANGE_FAILED, result.failure.faultCode)
+
             is PersistenceResult.Success -> when (val outcome = result.value) {
                 is OrderUpdateOutcome.Conflict ->
                     failed(CampaignNotice.RECEIPT_ORDER_CHANGED_ELSEWHERE, "OrderStatusConflict")
+
                 is OrderUpdateOutcome.Updated -> if (outcome.orders.isEmpty()) {
                     failed(CampaignNotice.RECEIPT_ORDER_CHANGED_ELSEWHERE, "OrderNoLongerExists")
                 } else {

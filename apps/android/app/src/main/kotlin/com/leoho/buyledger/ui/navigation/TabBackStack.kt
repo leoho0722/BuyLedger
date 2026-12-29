@@ -55,7 +55,8 @@ class TabBackStack<K : ScreenKey>(root: K, restored: BackStackSnapshot<K>?) {
 
     /** 是否由表單佔滿視窗，這時不顯示分頁列；蓋在上面的 sheet 與對話框不影響 */
     val isShowingForm: Boolean
-        get() = entries.map { it.key.presentation }
+        get() = entries
+            .map { it.key.presentation }
             .last { it == ScreenPresentation.Screen || it == ScreenPresentation.Form } == ScreenPresentation.Form
 
     /**

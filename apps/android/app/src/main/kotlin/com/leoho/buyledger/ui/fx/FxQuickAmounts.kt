@@ -56,7 +56,12 @@ internal fun FxQuickAmounts(amount: String, onSelect: (String) -> Unit) {
  * @param modifier 決定寬度的 modifier
  */
 @Composable
-private fun QuickAmountButton(amount: String, isSelected: Boolean, onSelect: (String) -> Unit, modifier: Modifier) {
+private fun QuickAmountButton(
+    amount: String,
+    isSelected: Boolean,
+    onSelect: (String) -> Unit,
+    modifier: Modifier,
+) {
     val colors = LKTheme.colors
     Text(
         text = formatNumber(amount, fractionDigits = 0..0),

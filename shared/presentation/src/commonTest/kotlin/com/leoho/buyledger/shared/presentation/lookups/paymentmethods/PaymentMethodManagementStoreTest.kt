@@ -25,13 +25,13 @@ import com.leoho.buyledger.shared.presentation.lookups.LookupNotice
 import com.leoho.buyledger.shared.presentation.lookups.emptyLookupAddForm
 import com.leoho.buyledger.shared.presentation.makeTestRuntime
 import com.leoho.buyledger.shared.presentation.testStore
-import kotlin.test.Test
-import kotlin.test.assertEquals
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.TestResult
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runTest
+import kotlin.test.Test
+import kotlin.test.assertEquals
 
 /** 測試付款方式管理畫面的 Store：讀取、新增、編輯、回溯更正、刪除與失敗 */
 class PaymentMethodManagementStoreTest {
@@ -1066,8 +1066,11 @@ class PaymentMethodManagementStoreTest {
      * @param isBankTransfer 是否為銀行匯款
      * @return 付款方式
      */
-    private fun method(name: String, isCardless: Boolean = false, isBankTransfer: Boolean = false): PaymentMethodInfo =
-        PaymentMethodInfo(name, flags(isCardless, isBankTransfer))
+    private fun method(
+        name: String,
+        isCardless: Boolean = false,
+        isBankTransfer: Boolean = false,
+    ): PaymentMethodInfo = PaymentMethodInfo(name, flags(isCardless, isBankTransfer))
 
     /**
      * 清單的一列
@@ -1077,8 +1080,11 @@ class PaymentMethodManagementStoreTest {
      * @param isBankTransfer 是否顯示銀行匯款分類
      * @return 一列
      */
-    private fun item(name: String, isCardless: Boolean = false, isBankTransfer: Boolean = false): PaymentMethodRow =
-        PaymentMethodRow(name, isCardless, isBankTransfer)
+    private fun item(
+        name: String,
+        isCardless: Boolean = false,
+        isBankTransfer: Boolean = false,
+    ): PaymentMethodRow = PaymentMethodRow(name, isCardless, isBankTransfer)
 
     /**
      * 讀到項目的內容

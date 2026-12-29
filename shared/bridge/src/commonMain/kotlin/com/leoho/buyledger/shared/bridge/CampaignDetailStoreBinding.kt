@@ -20,18 +20,17 @@ internal fun Koin.buildCampaignDetailStore(
     windowId: String,
     campaignId: String,
     isShowingUnpaidOnly: Boolean,
-): Store<CampaignDetailState, CampaignDetailIntent, CampaignDetailOutput> =
-    makeCampaignDetailStore(
-        runtime = get(),
-        windowId = windowId,
-        campaignId = campaignId,
-        isShowingUnpaidOnly = isShowingUnpaidOnly,
-        edits = get(),
-        orderEdits = get(),
-        orders = get<LedgerQueries>().orders,
-        campaigns = get<LedgerQueries>().campaigns,
-        reminderLinks = get<LedgerQueries>().reminderLinks,
-        reminderQueue = get(),
-        clock = get(),
-        nameCollator = get(),
-    )
+): Store<CampaignDetailState, CampaignDetailIntent, CampaignDetailOutput> = makeCampaignDetailStore(
+    runtime = get(),
+    windowId = windowId,
+    campaignId = campaignId,
+    isShowingUnpaidOnly = isShowingUnpaidOnly,
+    edits = get(),
+    orderEdits = get(),
+    orders = get<LedgerQueries>().orders,
+    campaigns = get<LedgerQueries>().campaigns,
+    reminderLinks = get<LedgerQueries>().reminderLinks,
+    reminderQueue = get(),
+    clock = get(),
+    nameCollator = get(),
+)

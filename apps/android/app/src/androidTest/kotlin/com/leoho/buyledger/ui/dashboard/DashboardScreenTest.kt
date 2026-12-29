@@ -17,10 +17,10 @@ import com.leoho.buyledger.ui.format.MonthOverMonthStyle
 import com.leoho.buyledger.ui.format.formatMonthOverMonth
 import com.leoho.buyledger.ui.format.formatPercent
 import com.leoho.buyledger.ui.format.formatTwd
+import org.junit.Rule
 import java.time.ZoneOffset
 import kotlin.test.Test
 import kotlin.test.assertEquals
-import org.junit.Rule
 
 /** 測試總覽各種內容交給 TalkBack 的元素：引導的插圖、KPI 卡與讀取中的佔位 */
 class DashboardScreenTest {

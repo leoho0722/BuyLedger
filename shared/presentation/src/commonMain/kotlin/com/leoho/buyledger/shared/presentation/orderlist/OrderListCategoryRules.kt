@@ -33,7 +33,8 @@ internal fun mergedCategories(
     catalog: List<String>,
     nameCollator: NameCollator,
 ): List<String> {
-    val fromOrders = orders.asSequence()
+    val fromOrders = orders
+        .asSequence()
         .flatMap { it.categories }
         .map { it.trimmedWhitespace() }
         .filter { it.isNotEmpty() }
@@ -56,7 +57,8 @@ internal fun availablePaymentMethods(
     catalog: List<String>,
     nameCollator: NameCollator,
 ): List<String> {
-    val fromOrders = orders.asSequence()
+    val fromOrders = orders
+        .asSequence()
         .map { it.paymentMethod.trimmedWhitespace() }
         .filter { it.isNotEmpty() }
     return (catalog.asSequence() + fromOrders)
@@ -87,7 +89,8 @@ internal fun orderCategoryLists(
         .map { it.evaluatingAutoClose(moment.now, moment.calendar) }
         .filter { it.status == CampaignStatus.ONGOING }
         .mapTo(mutableSetOf()) { nameKey(it.name) }
-    val ongoingCategoryKeys = orders.asSequence()
+    val ongoingCategoryKeys = orders
+        .asSequence()
         .filter { order -> order.campaignNames.any { nameKey(it) in ongoingCampaignKeys } }
         .flatMap { it.categories }
         .map { it.trimmedWhitespace() }
@@ -120,8 +123,7 @@ internal fun initialExpandedKinds(
             list.kind == OrderListCategoryGroupKind.ONGOING ||
                 !hasOngoing ||
                 list.categories.any { nameKey(it) in selectedKeys }
-        }
-        .mapTo(mutableSetOf()) { it.kind }
+        }.mapTo(mutableSetOf()) { it.kind }
 }
 
 /**

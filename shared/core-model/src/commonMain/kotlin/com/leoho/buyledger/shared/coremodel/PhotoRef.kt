@@ -6,7 +6,4 @@ package com.leoho.buyledger.shared.coremodel
  * @property sha256 照片內容的 SHA-256，小寫十六進位
  * @property byteCount 照片的大小
  */
-public data class PhotoRef(
-    val sha256: String,
-    val byteCount: Long,
-)
+public data class PhotoRef(val sha256: String, val byteCount: Long)

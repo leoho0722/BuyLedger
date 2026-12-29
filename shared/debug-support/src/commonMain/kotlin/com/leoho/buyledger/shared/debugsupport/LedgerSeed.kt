@@ -30,22 +30,35 @@ internal fun makeLedgerSeed(profile: SeedProfile, referenceTime: Instant): Ledge
     val values = SeedOrderValues(referenceTime)
     return when (profile) {
         SeedProfile.EMPTY -> LedgerSeed()
+
         SeedProfile.LOOKUPS_ONLY -> LedgerSeed(SeedLookups.basic())
+
         SeedProfile.MINIMAL_ORDERS -> LedgerSeed(SeedLookups.basic(), orders = SeedOrders(values).minimalOrders())
+
         SeedProfile.FULL_ORDERS -> LedgerSeed(SeedLookups.basic(), orders = SeedSampleOrders(values).fullOrders())
+
         SeedProfile.PAYMENT_METHOD_CORRECTION ->
             LedgerSeed(SeedLookups.basic(), orders = SeedOrders(values).paymentMethodCorrectionOrders())
+
         SeedProfile.REVENUE_ATTRIBUTION -> SeedCampaigns(values).revenueAttribution()
+
         SeedProfile.CAMPAIGNS_WITH_ORDERS -> SeedCampaigns(values).campaignsWithOrders()
+
         SeedProfile.MERGE_CANDIDATES ->
             LedgerSeed(SeedLookups.basic(), orders = SeedOrders(values).mergeCandidateOrders())
+
         SeedProfile.MERGE_PHOTOS -> SeedOrders(values).mergePhotoOrders()
+
         SeedProfile.PHOTOS -> SeedOrders(values).photographedOrder()
+
         SeedProfile.CUSTOMER_RANKING ->
             LedgerSeed(SeedLookups.basic(), orders = SeedAnalytics(values).customerRankingOrders())
+
         SeedProfile.INSIGHTS_RANGE ->
             LedgerSeed(SeedLookups.basic(), orders = SeedAnalytics(values).insightsRangeOrders())
+
         SeedProfile.CATEGORY_FILTER -> SeedCategoryFilter(values).seed()
+
         SeedProfile.CATEGORY_FILTER_LARGE -> SeedLargeCategoryFilter(values).seed()
     }
 }

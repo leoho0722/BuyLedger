@@ -1,6 +1,5 @@
 package com.leoho.buyledger.shared.data.photo
 
-import kotlin.time.Instant
 import kotlinx.cinterop.ExperimentalForeignApi
 import kotlinx.cinterop.alloc
 import kotlinx.cinterop.memScoped
@@ -14,6 +13,7 @@ import platform.posix.errno
 import platform.posix.fcntl
 import platform.posix.open
 import platform.posix.stat
+import kotlin.time.Instant
 
 /**
  * 以 `stat` 讀取檔案最後修改的時間

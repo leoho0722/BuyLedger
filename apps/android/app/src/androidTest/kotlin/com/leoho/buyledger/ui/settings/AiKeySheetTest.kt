@@ -21,12 +21,12 @@ import com.leoho.buyledger.testing.openSettings
 import com.leoho.buyledger.testing.restartProcess
 import com.leoho.buyledger.testing.useSavedState
 import com.leoho.buyledger.testing.withFakePlatform
+import org.junit.Rule
 import kotlin.test.AfterTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
-import org.junit.Rule
 
 /** 測試在設定頁輸入、儲存與清除自填的 AI 摘要金鑰 */
 class AiKeySheetTest {

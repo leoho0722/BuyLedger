@@ -13,9 +13,9 @@ import androidx.compose.ui.test.junit4.v2.createEmptyComposeRule
 import com.leoho.buyledger.R
 import com.leoho.buyledger.testing.ScreenDriver
 import com.leoho.buyledger.ui.designsystem.ComponentRule
+import org.junit.Rule
 import kotlin.test.Test
 import kotlin.test.assertEquals
-import org.junit.Rule
 
 /** 測試付款方式的名稱與兩個分類開關 */
 class BLPaymentMethodEditorTest {

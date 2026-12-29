@@ -13,11 +13,10 @@ import org.koin.core.Koin
  *
  * @return 已經開始讀取主檔、匯率與幣別清單的新 Store
  */
-internal fun Koin.buildQuoteStore(): Store<QuoteState, QuoteIntent, QuoteOutput> =
-    makeQuoteStore(
-        runtime = get(),
-        lookups = get<LedgerQueries>().lookups,
-        exchangeRates = get(),
-        currencyCatalog = get(),
-        nameCollator = get(),
-    )
+internal fun Koin.buildQuoteStore(): Store<QuoteState, QuoteIntent, QuoteOutput> = makeQuoteStore(
+    runtime = get(),
+    lookups = get<LedgerQueries>().lookups,
+    exchangeRates = get(),
+    currencyCatalog = get(),
+    nameCollator = get(),
+)

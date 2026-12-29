@@ -17,13 +17,13 @@ import com.leoho.buyledger.shared.presentation.StoreTester
 import com.leoho.buyledger.shared.presentation.makeTestRuntime
 import com.leoho.buyledger.shared.presentation.orderedit.OrderEditSeed
 import com.leoho.buyledger.shared.presentation.testStore
-import kotlin.test.Test
-import kotlin.test.assertEquals
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.TestResult
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runTest
+import kotlin.test.Test
+import kotlin.test.assertEquals
 
 /** 詳情的 [StoreTester] */
 private typealias DetailTester = StoreTester<OrderDetailState, OrderDetailIntent, OrderDetailOutput>
@@ -358,7 +358,12 @@ class OrderDetailStoreTest {
 
         // Then
         assertEquals(1, edits.calls.size)
-        assertEquals(OrderStatus.ARRIVED, edits.stored.getValue("A").order.status)
+        assertEquals(
+            OrderStatus.ARRIVED,
+            edits.stored
+                .getValue("A")
+                .order.status,
+        )
     }
 
     /** 驗證關閉後才失敗的寫入計一次 */

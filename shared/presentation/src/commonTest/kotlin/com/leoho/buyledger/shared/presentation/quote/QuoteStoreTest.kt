@@ -23,12 +23,12 @@ import com.leoho.buyledger.shared.presentation.fx.FakeExchangeRateProvider
 import com.leoho.buyledger.shared.presentation.fx.makeRateTable
 import com.leoho.buyledger.shared.presentation.fx.makeSnapshot
 import com.leoho.buyledger.shared.presentation.makeTestRuntime
-import kotlin.test.Test
-import kotlin.test.assertEquals
-import kotlin.test.assertFalse
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.TestResult
 import kotlinx.coroutines.test.runTest
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 
 /** 測試報價頁的 Store：讀取主檔、匯率與幣別清單，以及五個數值欄 */
 class QuoteStoreTest {
@@ -81,7 +81,7 @@ class QuoteStoreTest {
     @Test
     fun send_開始讀取_匯率載入中並讀取三種資料() = testStarted(
         runningEffects =
-            setOf(QuoteEffectKey.OBSERVE_CATALOG, QuoteEffectKey.LOAD_RATES, QuoteEffectKey.LOAD_CURRENCY_CODES),
+        setOf(QuoteEffectKey.OBSERVE_CATALOG, QuoteEffectKey.LOAD_RATES, QuoteEffectKey.LOAD_CURRENCY_CODES),
     ) {
         // Given / When
         val content = update(Started) { copy(isLoadingRates = true) }

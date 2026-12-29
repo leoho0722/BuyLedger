@@ -1,17 +1,17 @@
 package com.leoho.buyledger.shared.capabilities
 
-import kotlin.concurrent.Volatile
-import kotlin.coroutines.cancellation.CancellationException
-import kotlin.time.Clock
-import kotlin.time.Duration
-import kotlin.time.Duration.Companion.hours
-import kotlin.time.Instant
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Deferred
 import kotlinx.coroutines.async
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withTimeoutOrNull
+import kotlin.concurrent.Volatile
+import kotlin.coroutines.cancellation.CancellationException
+import kotlin.time.Clock
+import kotlin.time.Duration
+import kotlin.time.Duration.Companion.hours
+import kotlin.time.Instant
 
 /**
  * 查詢模型選單的結果
@@ -46,7 +46,9 @@ public class AiModelMenuRepository(
 
     /** 上次收到的選單 */
     @Volatile
-    private var stored: StoredMenu? = storage.string(STORAGE_KEY)?.let { AiModelMenuRecord.decode(it) }
+    private var stored: StoredMenu? = storage
+        .string(STORAGE_KEY)
+        ?.let { AiModelMenuRecord.decode(it) }
         ?.let { StoredMenu(it.toMenu(), Instant.fromEpochMilliseconds(it.receivedAtEpochMillis)) }
 
     /**
@@ -86,8 +88,10 @@ public class AiModelMenuRepository(
         val isFinished = withTimeoutOrNull(maximumWait) { pending.join() } != null
         val failure = when {
             !isFinished -> NetworkFailure.Transport
+
             // App 的範圍已經結束，或保存時發生錯誤；`await` 會把它們丟給沒有被取消的呼叫端
             pending.isCancelled -> NetworkFailure.Unclassified
+
             else -> pending.await()
         }
         return AiModelMenuLookup(current(), failure)
@@ -109,6 +113,7 @@ public class AiModelMenuRepository(
                     keep(AiModelMenu(result.providers))
                     null
                 }
+
                 is AiModelMenuResult.Failed -> result.failure
             }
         }

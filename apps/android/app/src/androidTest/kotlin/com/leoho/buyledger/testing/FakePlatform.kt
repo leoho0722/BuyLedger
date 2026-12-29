@@ -45,13 +45,13 @@ import com.leoho.buyledger.shared.capabilities.SecureCredentialStorage
 import com.leoho.buyledger.shared.capabilities.SystemSettingsOpener
 import com.leoho.buyledger.shared.capabilities.TelemetryCollector
 import com.leoho.buyledger.shared.capabilities.TelemetryConsent
+import kotlinx.coroutines.awaitCancellation
 import java.math.BigDecimal
 import java.math.MathContext
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.CopyOnWriteArrayList
 import java.util.concurrent.atomic.AtomicInteger
 import kotlin.time.Instant
-import kotlinx.coroutines.awaitCancellation
 
 /**
  * 取代全部對外的平台能力，用在 [TestInstallation.start] 的 `overrides`；預設值就能開啟每一個畫面，而且不連線、不詢問權限
@@ -593,10 +593,8 @@ val issuedAiCredential: AiCredential =
  * @property isMenuReachable 是否取得到模型選單，可以在途中改變
  * @property menuGate 每次回覆模型選單之前等待的關卡
  */
-class FakeBackendAi(
-    @Volatile var isMenuReachable: Boolean = true,
-    private val menuGate: TestGate = TestGate(),
-) : BackendAiService {
+class FakeBackendAi(@Volatile var isMenuReachable: Boolean = true, private val menuGate: TestGate = TestGate()) :
+    BackendAiService {
 
     /**
      * 發放固定的憑證

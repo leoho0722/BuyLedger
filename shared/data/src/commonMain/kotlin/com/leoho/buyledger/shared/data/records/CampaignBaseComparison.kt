@@ -16,11 +16,10 @@ internal object CampaignBaseComparison {
      * @param base 呼叫端編輯前讀到的開團
      * @return 全部欄位都相同時為 `true`
      */
-    fun isUnchanged(stored: Campaign, base: Campaign): Boolean =
-        isSameDate(stored.openDate, base.openDate) &&
-            isSameDate(stored.closeDate, base.closeDate) &&
-            isSameDate(stored.settledDate, base.settledDate) &&
-            stored.comparableContent() == base.comparableContent()
+    fun isUnchanged(stored: Campaign, base: Campaign): Boolean = isSameDate(stored.openDate, base.openDate) &&
+        isSameDate(stored.closeDate, base.closeDate) &&
+        isSameDate(stored.settledDate, base.settledDate) &&
+        stored.comparableContent() == base.comparableContent()
 
     /**
      * 使用者沒有改的日期沿用資料庫的值，原樣存回時內容才不會變
@@ -46,12 +45,11 @@ internal object CampaignBaseComparison {
      * @param second 另一個日期
      * @return 兩者都沒有，或相差不到 1 毫秒時為 `true`
      */
-    private fun isSameDate(first: Instant?, second: Instant?): Boolean =
-        if (first == null || second == null) {
-            first == second
-        } else {
-            (first - second).absoluteValue.inWholeMilliseconds == 0L
-        }
+    private fun isSameDate(first: Instant?, second: Instant?): Boolean = if (first == null || second == null) {
+        first == second
+    } else {
+        (first - second).absoluteValue.inWholeMilliseconds == 0L
+    }
 
     /**
      * 轉成可以直接比較的內容
