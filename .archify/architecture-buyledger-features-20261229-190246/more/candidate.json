@@ -1,0 +1,588 @@
+{
+  "schema_version": 1,
+  "diagram_type": "architecture",
+  "meta": {
+    "title": "BuyLedger · More 導覽樞紐架構",
+    "locale": "zh-TW",
+    "output": ".archify/architecture-buyledger-features-20261229-190246/more/more.html",
+    "quality_profile": "showcase",
+    "repository": {
+      "url": "https://github.com/leoho0722/BuyLedger.git",
+      "revision": "23dd86378c3711ba8366729a5aa36b614d62cc15",
+      "link_mode": "web"
+    },
+    "legend": {
+      "entries": {
+        "frontend": {
+          "label": "iOS 端 (Swift)"
+        },
+        "backend": {
+          "label": "共用邏輯 (Kotlin)"
+        }
+      }
+    }
+  },
+  "layout": {
+    "mode": "auto"
+  },
+  "components": [
+    {
+      "id": "view",
+      "type": "frontend",
+      "label": "MoreView",
+      "sublabel": "入口清單與目前的工具",
+      "sources": [
+        {
+          "path": "apps/ios/BuyLedger/Features/More/Presentation/Root/MoreView.swift",
+          "line": 28,
+          "end_line": 41,
+          "label": "NavigationSplitView"
+        },
+        {
+          "path": "apps/ios/BuyLedger/Features/More/Presentation/Root/MoreView.swift",
+          "line": 49,
+          "end_line": 88,
+          "label": "入口清單"
+        },
+        {
+          "path": "apps/ios/BuyLedger/Features/More/Presentation/Root/MoreView.swift",
+          "line": 121,
+          "end_line": 137,
+          "label": "工具或空狀態"
+        }
+      ]
+    },
+    {
+      "id": "coordinator",
+      "type": "frontend",
+      "label": "MoreCoordinator",
+      "sublabel": "同一時間最多一個工具",
+      "detail": "九個入口：匯率、客戶、報價、五種主檔與設定。入口清單的選取由目前開啟的工具推導，不另外保存。",
+      "sources": [
+        {
+          "path": "apps/ios/BuyLedger/Features/More/Presentation/MoreCoordinator.swift",
+          "line": 12,
+          "end_line": 41,
+          "label": "path 與狀態頁"
+        },
+        {
+          "path": "apps/ios/BuyLedger/Features/More/Presentation/MoreCoordinator.swift",
+          "line": 253,
+          "end_line": 277,
+          "label": "select、open 與 popToRoot"
+        },
+        {
+          "path": "apps/ios/BuyLedger/Features/More/Presentation/MoreCoordinator.swift",
+          "line": 528,
+          "end_line": 561,
+          "label": "makeRoute 的九個入口"
+        }
+      ]
+    },
+    {
+      "id": "app",
+      "type": "frontend",
+      "label": "AppCoordinator",
+      "sublabel": "跨分頁導覽與資料狀態",
+      "sources": [
+        {
+          "path": "apps/ios/BuyLedger/App/AppCoordinator.swift",
+          "line": 59,
+          "end_line": 69,
+          "label": "建立 MoreCoordinator"
+        },
+        {
+          "path": "apps/ios/BuyLedger/App/AppCoordinator.swift",
+          "line": 241,
+          "end_line": 289,
+          "label": "navigate(to:)"
+        },
+        {
+          "path": "apps/ios/BuyLedger/App/AppCoordinator.swift",
+          "line": 340,
+          "end_line": 361,
+          "label": "資料不能使用時關閉 Store"
+        }
+      ]
+    },
+    {
+      "id": "session",
+      "type": "frontend",
+      "label": "AppSession",
+      "sublabel": "資料能否使用與舊版資料",
+      "sources": [
+        {
+          "path": "apps/ios/BuyLedger/Features/App/Presentation/AppSession/AppSession.swift",
+          "line": 164,
+          "end_line": 171,
+          "label": "通知每個視窗"
+        },
+        {
+          "path": "apps/ios/BuyLedger/Features/App/Presentation/AppSession/AppSession.swift",
+          "line": 143,
+          "end_line": 154,
+          "label": "makeMigrationStatusModel"
+        },
+        {
+          "path": "apps/ios/BuyLedger/App/AppCoordinator.swift",
+          "line": 62,
+          "end_line": 67,
+          "label": "從 AppSession 取得"
+        }
+      ]
+    },
+    {
+      "id": "factories",
+      "type": "frontend",
+      "label": "MoreStoreFactories",
+      "sublabel": "八個工廠涵蓋九個入口",
+      "detail": "商品類別與對帳狀態共用 LookupManagementStoreFactory，其他工具各有一個工廠。",
+      "sources": [
+        {
+          "path": "apps/ios/BuyLedger/Features/More/Presentation/MoreStoreFactories.swift",
+          "line": 11,
+          "end_line": 38,
+          "label": "八個工廠"
+        },
+        {
+          "path": "apps/ios/BuyLedger/Features/More/Presentation/MoreStoreFactories.swift",
+          "line": 71,
+          "end_line": 82,
+          "label": "live(environment:)"
+        }
+      ]
+    },
+    {
+      "id": "env",
+      "type": "backend",
+      "label": "SharedEnvironment",
+      "sublabel": "建立各工具的 Kotlin Store",
+      "sources": [
+        {
+          "path": "shared/bridge/src/iosMain/kotlin/com/leoho/buyledger/shared/bridge/SharedEnvironment.kt",
+          "line": 142,
+          "end_line": 182,
+          "label": "匯率、報價與主檔"
+        },
+        {
+          "path": "shared/bridge/src/iosMain/kotlin/com/leoho/buyledger/shared/bridge/SharedEnvironment.kt",
+          "line": 120,
+          "end_line": 121,
+          "label": "makeSettingsStore"
+        },
+        {
+          "path": "shared/bridge/src/iosMain/kotlin/com/leoho/buyledger/shared/bridge/SharedEnvironment.kt",
+          "line": 100,
+          "end_line": 100,
+          "label": "makeCustomersStore"
+        }
+      ]
+    },
+    {
+      "id": "handle",
+      "type": "frontend",
+      "label": "SharedStoreHandle",
+      "sublabel": "持有、取走輸出並關閉",
+      "sources": [
+        {
+          "path": "apps/ios/BuyLedger/Shared/SharedStore/SharedStoreHandle.swift",
+          "line": 14,
+          "end_line": 58,
+          "label": "SharedStoreHandle"
+        },
+        {
+          "path": "apps/ios/BuyLedger/Shared/SharedStore/SharedStoreHandle.swift",
+          "line": 87,
+          "end_line": 97,
+          "label": "close 交回剩下的輸出"
+        },
+        {
+          "path": "apps/ios/BuyLedger/Shared/SharedStore/SharedStoreOwner.swift",
+          "line": 33,
+          "end_line": 39,
+          "label": "update 收尾離開的 Store"
+        }
+      ]
+    },
+    {
+      "id": "tools",
+      "type": "frontend",
+      "label": "匯率、客戶與報價",
+      "sublabel": "FxView 等三個工具",
+      "sources": [
+        {
+          "path": "apps/ios/BuyLedger/Features/More/Presentation/MoreCoordinator.swift",
+          "line": 318,
+          "end_line": 341,
+          "label": "三個工具的畫面"
+        }
+      ]
+    },
+    {
+      "id": "lookups",
+      "type": "frontend",
+      "label": "五種主檔管理",
+      "sublabel": "清單在詳情欄，表單在分欄層",
+      "detail": "表單、刪除確認與通知由 MoreView 掛在分欄層，分欄收合或展開時不會被系統重新呈現。",
+      "sources": [
+        {
+          "path": "apps/ios/BuyLedger/Features/More/Presentation/MoreCoordinator.swift",
+          "line": 343,
+          "end_line": 380,
+          "label": "主檔的清單畫面"
+        },
+        {
+          "path": "apps/ios/BuyLedger/Features/More/Presentation/MoreCoordinator.swift",
+          "line": 394,
+          "end_line": 424,
+          "label": "lookupPresentations"
+        }
+      ]
+    },
+    {
+      "id": "settings",
+      "type": "frontend",
+      "label": "SettingsView",
+      "sublabel": "設定頁有自己的導覽堆疊",
+      "sources": [
+        {
+          "path": "apps/ios/BuyLedger/Features/More/Presentation/MoreCoordinator.swift",
+          "line": 484,
+          "end_line": 500,
+          "label": "settingsNavigation"
+        },
+        {
+          "path": "apps/ios/BuyLedger/Features/Settings/Presentation/Root/SettingsView.swift",
+          "line": 34,
+          "end_line": 79,
+          "label": "SettingsView.body"
+        }
+      ]
+    },
+    {
+      "id": "status",
+      "type": "frontend",
+      "label": "MigrationStatusView",
+      "sublabel": "資料遷移狀態頁",
+      "sources": [
+        {
+          "path": "apps/ios/BuyLedger/Features/Settings/Presentation/MigrationStatus/MigrationStatusView.swift",
+          "line": 12,
+          "end_line": 49,
+          "label": "MigrationStatusView"
+        },
+        {
+          "path": "apps/ios/BuyLedger/Features/Settings/Presentation/MigrationStatus/MigrationStatusModel.swift",
+          "line": 13,
+          "end_line": 34,
+          "label": "MigrationStatusModel"
+        }
+      ]
+    }
+  ],
+  "connections": [
+    {
+      "id": "view-coordinator",
+      "from": "view",
+      "to": "coordinator",
+      "label": "選取入口",
+      "variant": "emphasis",
+      "citations": [
+        {
+          "path": "apps/ios/BuyLedger/Features/More/Presentation/Root/MoreView.swift",
+          "line": 50,
+          "end_line": 56,
+          "label": "選取值交給 select"
+        }
+      ]
+    },
+    {
+      "id": "coordinator-factories",
+      "from": "coordinator",
+      "to": "factories",
+      "label": "makeRoute",
+      "variant": "emphasis",
+      "detail": "同一個入口已經開著時沿用原本的工具；改選其他入口才建立新的 Store。",
+      "citations": [
+        {
+          "path": "apps/ios/BuyLedger/Features/More/Presentation/MoreCoordinator.swift",
+          "line": 264,
+          "end_line": 271,
+          "label": "同一個工具已開著時不動"
+        }
+      ]
+    },
+    {
+      "id": "factories-env",
+      "from": "factories",
+      "to": "env",
+      "label": "建立 Kotlin Store",
+      "variant": "emphasis",
+      "citations": [
+        {
+          "path": "apps/ios/BuyLedger/Features/More/Presentation/MoreStoreFactories.swift",
+          "line": 71,
+          "end_line": 82,
+          "label": "共用同一個 environment"
+        },
+        {
+          "path": "apps/ios/BuyLedger/Features/FX/Presentation/Root/FxStoreFactory.swift",
+          "line": 77,
+          "end_line": 81,
+          "label": "以匯率為例"
+        }
+      ]
+    },
+    {
+      "id": "factories-handle",
+      "from": "factories",
+      "to": "handle",
+      "label": "包成 handle",
+      "variant": "emphasis",
+      "citations": [
+        {
+          "path": "apps/ios/BuyLedger/Features/FX/Presentation/Root/FxStoreFactory.swift",
+          "line": 77,
+          "end_line": 81,
+          "label": "SharedStoreHandle(source:)"
+        }
+      ]
+    },
+    {
+      "id": "coordinator-handle",
+      "from": "coordinator",
+      "to": "handle",
+      "label": "更換或離開時關閉",
+      "variant": "emphasis",
+      "detail": "換工具或回到入口清單時，先取走還沒處理的輸出並關閉 Store，再處理取走的輸出。",
+      "citations": [
+        {
+          "path": "apps/ios/BuyLedger/Shared/SharedStore/SharedStoreOwner.swift",
+          "line": 33,
+          "end_line": 39,
+          "label": "update"
+        },
+        {
+          "path": "apps/ios/BuyLedger/Shared/SharedStore/SharedStoreList.swift",
+          "line": 59,
+          "end_line": 69,
+          "label": "finishRemoved"
+        }
+      ]
+    },
+    {
+      "id": "coordinator-tools",
+      "from": "coordinator",
+      "to": "tools",
+      "label": "產生工具畫面",
+      "citations": [
+        {
+          "path": "apps/ios/BuyLedger/Features/More/Presentation/MoreCoordinator.swift",
+          "line": 318,
+          "end_line": 341,
+          "label": "destination(for:)"
+        }
+      ]
+    },
+    {
+      "id": "coordinator-lookups",
+      "from": "coordinator",
+      "to": "lookups",
+      "label": "產生清單與表單",
+      "citations": [
+        {
+          "path": "apps/ios/BuyLedger/Features/More/Presentation/MoreCoordinator.swift",
+          "line": 343,
+          "end_line": 380,
+          "label": "destination(for:)"
+        },
+        {
+          "path": "apps/ios/BuyLedger/Features/More/Presentation/MoreCoordinator.swift",
+          "line": 394,
+          "end_line": 424,
+          "label": "lookupPresentations(for:)"
+        }
+      ]
+    },
+    {
+      "id": "coordinator-settings",
+      "from": "coordinator",
+      "to": "settings",
+      "label": "產生設定頁",
+      "citations": [
+        {
+          "path": "apps/ios/BuyLedger/Features/More/Presentation/MoreCoordinator.swift",
+          "line": 382,
+          "end_line": 383,
+          "label": "settingsNavigation"
+        },
+        {
+          "path": "apps/ios/BuyLedger/Features/More/Presentation/MoreCoordinator.swift",
+          "line": 554,
+          "end_line": 559,
+          "label": "帶入版本與舊版資料狀態"
+        }
+      ]
+    },
+    {
+      "id": "settings-coordinator",
+      "from": "settings",
+      "to": "coordinator",
+      "label": "要求開啟狀態頁",
+      "detail": "設定頁的共用 Store 決定能不能開啟，再輸出目的地；離開設定頁後才補送的要求會忽略，不把使用者帶回來。",
+      "citations": [
+        {
+          "path": "apps/ios/BuyLedger/Features/More/Presentation/MoreCoordinator.swift",
+          "line": 300,
+          "end_line": 306,
+          "label": "requestMigrationStatus"
+        },
+        {
+          "path": "apps/ios/BuyLedger/Features/More/Presentation/MoreCoordinator.swift",
+          "line": 444,
+          "end_line": 449,
+          "label": "離開後補送的要求忽略"
+        }
+      ]
+    },
+    {
+      "id": "coordinator-status",
+      "from": "coordinator",
+      "to": "status",
+      "label": "在設定頁上推入",
+      "citations": [
+        {
+          "path": "apps/ios/BuyLedger/Features/More/Presentation/MoreCoordinator.swift",
+          "line": 286,
+          "end_line": 292,
+          "label": "showMigrationStatus"
+        },
+        {
+          "path": "apps/ios/BuyLedger/Features/More/Presentation/MoreCoordinator.swift",
+          "line": 490,
+          "end_line": 497,
+          "label": "navigationDestination"
+        }
+      ],
+      "detail": "AppCoordinator 收到開啟狀態頁的要求後切到更多分頁，再讓 MoreCoordinator 推入。"
+    },
+    {
+      "id": "tools-coordinator",
+      "from": "tools",
+      "to": "coordinator",
+      "label": "客戶頁的導覽要求",
+      "citations": [
+        {
+          "path": "apps/ios/BuyLedger/Features/More/Presentation/MoreCoordinator.swift",
+          "line": 327,
+          "end_line": 334,
+          "label": "客戶頁的輸出"
+        },
+        {
+          "path": "apps/ios/BuyLedger/Features/More/Presentation/MoreCoordinator.swift",
+          "line": 439,
+          "end_line": 442,
+          "label": "receive 交給 navigate"
+        }
+      ]
+    },
+    {
+      "id": "coordinator-app",
+      "from": "coordinator",
+      "to": "app",
+      "label": "交出導覽要求",
+      "citations": [
+        {
+          "path": "apps/ios/BuyLedger/Features/More/Presentation/MoreCoordinator.swift",
+          "line": 439,
+          "end_line": 451,
+          "label": "receive 交給 navigate"
+        },
+        {
+          "path": "apps/ios/BuyLedger/App/AppCoordinator.swift",
+          "line": 68,
+          "end_line": 68,
+          "label": "navigate 閉包"
+        },
+        {
+          "path": "apps/ios/BuyLedger/App/AppCoordinator.swift",
+          "line": 247,
+          "end_line": 249,
+          "label": "客戶的訂單"
+        }
+      ],
+      "detail": "客戶頁要求前往訂單分頁，設定頁要求開啟資料遷移狀態頁；目的地都由 AppCoordinator 決定怎麼前往。"
+    },
+    {
+      "id": "app-coordinator",
+      "from": "app",
+      "to": "coordinator",
+      "label": "開啟設定、狀態頁或關閉工具",
+      "detail": "資料變成不能使用時，AppCoordinator 讓更多分頁離開目前的工具並關閉它的 Store，之後補送的導覽要求也不處理。",
+      "citations": [
+        {
+          "path": "apps/ios/BuyLedger/App/AppCoordinator.swift",
+          "line": 281,
+          "end_line": 287,
+          "label": "showSettings 與狀態頁"
+        },
+        {
+          "path": "apps/ios/BuyLedger/App/AppCoordinator.swift",
+          "line": 340,
+          "end_line": 360,
+          "label": "popToRoot 關閉工具"
+        }
+      ]
+    },
+    {
+      "id": "session-app",
+      "from": "session",
+      "to": "app",
+      "label": "資料狀態與遷移模型",
+      "citations": [
+        {
+          "path": "apps/ios/BuyLedger/Features/App/Presentation/AppSession/AppSession.swift",
+          "line": 164,
+          "end_line": 171,
+          "label": "資料能不能使用改變時通知"
+        },
+        {
+          "path": "apps/ios/BuyLedger/App/AppCoordinator.swift",
+          "line": 91,
+          "end_line": 94,
+          "label": "登記視窗並接收通知"
+        },
+        {
+          "path": "apps/ios/BuyLedger/App/AppCoordinator.swift",
+          "line": 62,
+          "end_line": 67,
+          "label": "legacyData 與狀態頁模型"
+        }
+      ],
+      "detail": "資料變成可以或不能使用時，直接通知每個視窗的 AppCoordinator；AppCoordinator 也從這裡取得舊版資料的狀態與遷移狀態頁的模型。"
+    }
+  ],
+  "cards": [
+    {
+      "dot": "cyan",
+      "title": "同一時間最多一個工具",
+      "items": [
+        "重選同一個入口時沿用原本的工具；改選其他入口才建立新的 Store，並關閉前一個。回到入口清單也會關閉目前的工具。"
+      ]
+    },
+    {
+      "dot": "emerald",
+      "title": "輸出只在 receive 解讀",
+      "items": [
+        "只有客戶頁與設定頁會輸出導覽要求，都由 MoreCoordinator 的 receive 交給 AppCoordinator；離開設定頁後補送的要求會忽略。"
+      ]
+    },
+    {
+      "dot": "amber",
+      "title": "資料不能使用時收起工具",
+      "items": [
+        "AppSession 通知資料不能使用時，AppCoordinator 讓更多分頁離開目前的工具並關閉 Store，資料恢復可用之前不處理前往其他畫面的要求。"
+      ]
+    }
+  ]
+}

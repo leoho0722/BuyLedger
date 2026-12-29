@@ -146,6 +146,8 @@ cd apps/android
 
 ## 結構
 
+架構圖是 repo 根目錄 `.archify/architecture-buyledger-android-*/android.html` (於本機以瀏覽器開啟)，節點與箭頭連到繪製時的程式碼；和現況不同時以程式碼為準。
+
 ```text
 apps/android/
 ├── settings.gradle.kts                    # 組合建置與兩個版本目錄

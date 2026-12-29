@@ -1,0 +1,679 @@
+{
+  "schema_version": 1,
+  "diagram_type": "architecture",
+  "meta": {
+    "title": "BuyLedger · App 殼層、啟動與鎖定",
+    "locale": "zh-TW",
+    "output": ".archify/architecture-buyledger-features-20261229-190246/app/app.html",
+    "quality_profile": "showcase",
+    "legend": {
+      "entries": {
+        "frontend": {
+          "label": "Swift 畫面與導覽"
+        },
+        "backend": {
+          "label": "Store 與啟動準備"
+        },
+        "database": {
+          "label": "本機儲存"
+        },
+        "security": {
+          "label": "鎖定與驗證"
+        },
+        "cloud": {
+          "label": "雲端服務"
+        }
+      }
+    },
+    "repository": {
+      "url": "https://github.com/leoho0722/BuyLedger.git",
+      "revision": "23dd86378c3711ba8366729a5aa36b614d62cc15",
+      "link_mode": "web"
+    }
+  },
+  "layout": {
+    "mode": "auto"
+  },
+  "components": [
+    {
+      "id": "entry",
+      "type": "frontend",
+      "label": "BuyLedgerApp",
+      "sublabel": "AppLaunchConfigurator 啟動組裝",
+      "detail": "依序準備共用容器、SwiftData 的位置、遷移服務與 Coordinator 的相依物件；場景階段改變時轉給 AppSession，進入背景時另外要求時間做完寫入。",
+      "sources": [
+        {
+          "path": "apps/ios/BuyLedger/App/BuyLedgerApp.swift",
+          "line": 38,
+          "end_line": 105
+        },
+        {
+          "path": "apps/ios/BuyLedger/App/BuyLedgerApp.swift",
+          "line": 110,
+          "end_line": 138
+        },
+        {
+          "path": "apps/ios/BuyLedger/App/AppLaunchConfigurator.swift",
+          "line": 326,
+          "end_line": 345
+        }
+      ]
+    },
+    {
+      "id": "root",
+      "type": "frontend",
+      "label": "RootView",
+      "sublabel": "準備、阻擋、復原、同意頁或主內容",
+      "detail": "每個視窗由 RootWindowView 持有一個。LaunchPhaseView 依啟動階段切換畫面；資料可以使用時，依序判斷鎖定畫面、同意頁與主內容。",
+      "sources": [
+        {
+          "path": "apps/ios/BuyLedger/Features/App/Presentation/Root/RootView.swift",
+          "line": 24,
+          "end_line": 77
+        },
+        {
+          "path": "apps/ios/BuyLedger/Features/App/Presentation/AppSession/LaunchPhaseView.swift",
+          "line": 32,
+          "end_line": 55
+        },
+        {
+          "path": "apps/ios/BuyLedger/Features/App/Presentation/Root/RootWindowView.swift",
+          "line": 25,
+          "end_line": 40
+        }
+      ]
+    },
+    {
+      "id": "lock",
+      "type": "security",
+      "icon": "lock",
+      "label": "AppLockView",
+      "sublabel": "蓋住主內容，可以重新驗證",
+      "sources": [
+        {
+          "path": "apps/ios/BuyLedger/Features/App/Presentation/AppLock/AppLockView.swift",
+          "line": 49,
+          "end_line": 90
+        }
+      ]
+    },
+    {
+      "id": "coordinator",
+      "type": "frontend",
+      "label": "AppCoordinator",
+      "sublabel": "每個視窗一個，五個分頁與導覽",
+      "detail": "持有五個分頁的 Coordinator，解讀所有跨分頁的目的地，並在沒有其他呈現時顯示畫面關閉後才失敗的寫入通知。",
+      "sources": [
+        {
+          "path": "apps/ios/BuyLedger/App/AppCoordinator.swift",
+          "line": 15,
+          "end_line": 111
+        },
+        {
+          "path": "apps/ios/BuyLedger/App/AppCoordinator.swift",
+          "line": 241,
+          "end_line": 289
+        },
+        {
+          "path": "apps/ios/BuyLedger/App/AppCoordinator.swift",
+          "line": 301,
+          "end_line": 332
+        }
+      ]
+    },
+    {
+      "id": "session",
+      "type": "frontend",
+      "label": "AppSession",
+      "sublabel": "AppSessionViewState，所有視窗共用",
+      "detail": "經 AppSessionStoreFactory 建立 Kotlin Store，由 SharedStoreHost 把狀態對映成 AppSessionViewState。資料第一次可以使用時，要求匯入的收尾。",
+      "sources": [
+        {
+          "path": "apps/ios/BuyLedger/Features/App/Presentation/AppSession/AppSession.swift",
+          "line": 49,
+          "end_line": 76
+        },
+        {
+          "path": "apps/ios/BuyLedger/Features/App/Presentation/AppSession/AppSessionStoreFactory.swift",
+          "line": 80,
+          "end_line": 123
+        },
+        {
+          "path": "apps/ios/BuyLedger/Features/App/Presentation/AppSession/AppSessionViewState.swift",
+          "line": 12,
+          "end_line": 73
+        }
+      ]
+    },
+    {
+      "id": "store",
+      "type": "backend",
+      "label": "AppSessionStore",
+      "sublabel": "Kotlin · 啟動階段 · 鎖定 · 同意",
+      "sources": [
+        {
+          "path": "shared/presentation/src/commonMain/kotlin/com/leoho/buyledger/shared/presentation/session/AppSessionReducer.kt",
+          "line": 57,
+          "end_line": 132
+        },
+        {
+          "path": "shared/presentation/src/commonMain/kotlin/com/leoho/buyledger/shared/presentation/session/AppSessionEffects.kt",
+          "line": 225,
+          "end_line": 289
+        },
+        {
+          "path": "shared/presentation/src/commonMain/kotlin/com/leoho/buyledger/shared/presentation/session/AppSessionLaunchRules.kt",
+          "line": 150,
+          "end_line": 167
+        }
+      ],
+      "detail": "資料可以使用之後，由它要求更新超過 7 天的幣別清單；更新失敗時沿用快取，下次啟動再試。"
+    },
+    {
+      "id": "preparer",
+      "type": "backend",
+      "icon": "sync",
+      "label": "啟動準備與切換",
+      "sublabel": "MigrationLaunchPreparer 轉接 MigrationEngine",
+      "detail": "狀態檔由較新的版本寫入時，一開始就是阻擋，不開始準備。其他情況由 LaunchPreparation 逐步判斷：可以使用、需要復原 SwiftData，或帶著原因的阻擋。",
+      "sources": [
+        {
+          "path": "apps/ios/BuyLedger/Core/Migration/Launch/MigrationLaunchPreparer.swift",
+          "line": 37,
+          "end_line": 110
+        },
+        {
+          "path": "apps/ios/BuyLedger/Core/Migration/Launch/LaunchPreparation.swift",
+          "line": 65,
+          "end_line": 139
+        },
+        {
+          "path": "apps/ios/BuyLedger/Core/Migration/Launch/LaunchBlockReason.swift",
+          "line": 9,
+          "end_line": 93
+        }
+      ]
+    },
+    {
+      "id": "shared-db",
+      "type": "database",
+      "label": "BuyLedger-shared.db",
+      "sublabel": "共用資料庫，切換後的主要來源",
+      "sources": [
+        {
+          "path": "shared/data/src/commonMain/kotlin/com/leoho/buyledger/shared/data/LedgerStorageLocation.kt",
+          "line": 11,
+          "end_line": 34
+        },
+        {
+          "path": "apps/ios/BuyLedger/Core/Migration/Launch/PrimarySwitchRecorder.swift",
+          "line": 11,
+          "end_line": 61
+        }
+      ]
+    },
+    {
+      "id": "migration-state",
+      "type": "database",
+      "icon": "doc",
+      "label": "遷移狀態檔",
+      "sublabel": "記錄以哪個資料庫為主",
+      "detail": "檔名是 BuyLedger-migration-state.json，和共用資料庫是不同的檔案。共用資料庫裡的切換紀錄在它寫好之後才寫入，中途停止時以狀態檔為準。",
+      "sources": [
+        {
+          "path": "apps/ios/BuyLedger/Core/Migration/State/MigrationStateStore.swift",
+          "line": 12,
+          "end_line": 83
+        },
+        {
+          "path": "apps/ios/BuyLedger/Core/Migration/State/MigrationStateStore.swift",
+          "line": 257,
+          "end_line": 284
+        },
+        {
+          "path": "apps/ios/BuyLedger/Core/Migration/Launch/PrimarySwitchRecorder.swift",
+          "line": 11,
+          "end_line": 61
+        }
+      ]
+    },
+    {
+      "id": "legacy",
+      "type": "database",
+      "label": "BuyLedger.store",
+      "sublabel": "SwiftData，需要匯入時才開啟",
+      "sources": [
+        {
+          "path": "apps/ios/BuyLedger/Core/Migration/Import/LegacyStore.swift",
+          "line": 12,
+          "end_line": 39
+        }
+      ]
+    },
+    {
+      "id": "auth",
+      "type": "security",
+      "icon": "key",
+      "label": "裝置本機驗證",
+      "sublabel": "BiometricAuthService · LAContext",
+      "sources": [
+        {
+          "path": "apps/ios/BuyLedger/Core/Platform/SharedBiometricAuthenticator.swift",
+          "line": 66,
+          "end_line": 82
+        },
+        {
+          "path": "apps/ios/BuyLedger/Core/Authentication/BiometricAuthService.swift",
+          "line": 38,
+          "end_line": 75
+        }
+      ]
+    },
+    {
+      "id": "prefs",
+      "type": "database",
+      "label": "UserDefaults",
+      "sublabel": "鎖定、語言與收集同意的選擇",
+      "sources": [
+        {
+          "path": "apps/ios/BuyLedger/Core/Platform/SharedPreferenceStorage.swift",
+          "line": 16,
+          "end_line": 37
+        },
+        {
+          "path": "apps/ios/BuyLedger/App/PlatformBindingsAssembly.swift",
+          "line": 99,
+          "end_line": 105
+        }
+      ]
+    },
+    {
+      "id": "firebase",
+      "type": "cloud",
+      "label": "Firebase 遙測",
+      "sublabel": "Analytics · Crashlytics · Performance",
+      "detail": "啟動時套用保存的選擇，之後在選擇改變時再套用。不同意時關閉三項收集，並刪除裝置上還沒送出的紀錄。",
+      "sources": [
+        {
+          "path": "apps/ios/BuyLedger/Core/Telemetry/TelemetryService.swift",
+          "line": 49,
+          "end_line": 61
+        },
+        {
+          "path": "apps/ios/BuyLedger/Core/Platform/SharedTelemetryCollector.swift",
+          "line": 35,
+          "end_line": 38
+        }
+      ]
+    }
+  ],
+  "connections": [
+    {
+      "id": "entry-session",
+      "from": "entry",
+      "to": "session",
+      "label": "建立並轉送場景階段",
+      "variant": "emphasis",
+      "citations": [
+        {
+          "path": "apps/ios/BuyLedger/App/AppLaunchConfigurator.swift",
+          "line": 326,
+          "end_line": 345
+        },
+        {
+          "path": "apps/ios/BuyLedger/App/BuyLedgerApp.swift",
+          "line": 128,
+          "end_line": 137
+        }
+      ]
+    },
+    {
+      "id": "entry-root",
+      "from": "entry",
+      "to": "root",
+      "label": "每個視窗一個",
+      "citations": [
+        {
+          "path": "apps/ios/BuyLedger/App/BuyLedgerApp.swift",
+          "line": 110,
+          "end_line": 127
+        },
+        {
+          "path": "apps/ios/BuyLedger/Features/App/Presentation/Root/RootWindowView.swift",
+          "line": 25,
+          "end_line": 40
+        }
+      ]
+    },
+    {
+      "id": "entry-firebase",
+      "from": "entry",
+      "to": "firebase",
+      "label": "啟動時依保存的選擇設定",
+      "detail": "沒有同意時，啟動的最前面先刪除留在裝置上的紀錄；初始化 Firebase 前後都依保存的選擇設定收集狀態。",
+      "citations": [
+        {
+          "path": "apps/ios/BuyLedger/App/AppLaunchConfigurator.swift",
+          "line": 289,
+          "end_line": 310
+        },
+        {
+          "path": "apps/ios/BuyLedger/App/BuyLedgerApp.swift",
+          "line": 57,
+          "end_line": 62
+        },
+        {
+          "path": "apps/ios/BuyLedger/App/AppLaunchConfigurator.swift",
+          "line": 53,
+          "end_line": 63
+        }
+      ]
+    },
+    {
+      "id": "session-root",
+      "from": "session",
+      "to": "root",
+      "label": "階段、鎖定與同意",
+      "citations": [
+        {
+          "path": "apps/ios/BuyLedger/Features/App/Presentation/Root/RootView.swift",
+          "line": 24,
+          "end_line": 77
+        }
+      ]
+    },
+    {
+      "id": "root-session",
+      "from": "root",
+      "to": "session",
+      "label": "處置或同意的選擇",
+      "detail": "阻擋與復原畫面送出使用者選的處置，同意頁送出是否同意收集。",
+      "citations": [
+        {
+          "path": "apps/ios/BuyLedger/Features/App/Presentation/LaunchBlock/LaunchBlockView.swift",
+          "line": 228,
+          "end_line": 234
+        },
+        {
+          "path": "apps/ios/BuyLedger/Features/App/Presentation/PersistenceFailure/PersistenceFailureView.swift",
+          "line": 97,
+          "end_line": 116
+        },
+        {
+          "path": "apps/ios/BuyLedger/Features/App/Presentation/Onboarding/OnboardingView.swift",
+          "line": 108,
+          "end_line": 119
+        }
+      ]
+    },
+    {
+      "id": "root-lock",
+      "from": "root",
+      "to": "lock",
+      "label": "鎖定時改顯示",
+      "citations": [
+        {
+          "path": "apps/ios/BuyLedger/Features/App/Presentation/Root/RootView.swift",
+          "line": 24,
+          "end_line": 30
+        },
+        {
+          "path": "apps/ios/BuyLedger/Features/App/Presentation/Root/RootView.swift",
+          "line": 58,
+          "end_line": 77
+        },
+        {
+          "path": "shared/presentation/src/commonMain/kotlin/com/leoho/buyledger/shared/presentation/session/AppSessionState.kt",
+          "line": 64,
+          "end_line": 70
+        }
+      ],
+      "detail": "鎖住時蓋住主內容，以及說明了帳本內容的阻擋畫面；準備中不顯示鎖定畫面。"
+    },
+    {
+      "id": "lock-session",
+      "from": "lock",
+      "to": "session",
+      "label": "UnlockRequested",
+      "citations": [
+        {
+          "path": "apps/ios/BuyLedger/Features/App/Presentation/AppLock/AppLockView.swift",
+          "line": 83,
+          "end_line": 90
+        }
+      ]
+    },
+    {
+      "id": "session-coordinator",
+      "from": "session",
+      "to": "coordinator",
+      "label": "資料可用才開 Store",
+      "variant": "emphasis",
+      "detail": "可以使用時建立總覽、訂單、開團與分析的常駐 Store；不能使用時關閉各分頁的 Store，跨分頁的導覽也不執行。",
+      "citations": [
+        {
+          "path": "apps/ios/BuyLedger/Features/App/Presentation/AppSession/AppSession.swift",
+          "line": 164,
+          "end_line": 171
+        },
+        {
+          "path": "apps/ios/BuyLedger/App/AppCoordinator.swift",
+          "line": 340,
+          "end_line": 361
+        },
+        {
+          "path": "apps/ios/BuyLedger/App/AppCoordinator.swift",
+          "line": 241,
+          "end_line": 245
+        }
+      ]
+    },
+    {
+      "id": "session-store",
+      "from": "session",
+      "to": "store",
+      "label": "send(intent)",
+      "variant": "emphasis",
+      "citations": [
+        {
+          "path": "apps/ios/BuyLedger/Features/App/Presentation/AppSession/AppSession.swift",
+          "line": 110,
+          "end_line": 122
+        },
+        {
+          "path": "apps/ios/BuyLedger/Features/App/Presentation/AppSession/AppSessionStoreFactory.swift",
+          "line": 104,
+          "end_line": 123
+        }
+      ]
+    },
+    {
+      "id": "store-session",
+      "from": "store",
+      "to": "session",
+      "label": "State 更新",
+      "citations": [
+        {
+          "path": "apps/ios/BuyLedger/Shared/SharedStore/SharedStoreHost.swift",
+          "line": 93,
+          "end_line": 134
+        }
+      ]
+    },
+    {
+      "id": "store-preparer",
+      "from": "store",
+      "to": "preparer",
+      "label": "開始準備與處置",
+      "variant": "emphasis",
+      "citations": [
+        {
+          "path": "shared/presentation/src/commonMain/kotlin/com/leoho/buyledger/shared/presentation/session/AppSessionEffects.kt",
+          "line": 92,
+          "end_line": 108
+        },
+        {
+          "path": "shared/presentation/src/commonMain/kotlin/com/leoho/buyledger/shared/presentation/session/AppSessionEffects.kt",
+          "line": 273,
+          "end_line": 282
+        }
+      ]
+    },
+    {
+      "id": "preparer-store",
+      "from": "preparer",
+      "to": "store",
+      "label": "可用或阻擋原因",
+      "citations": [
+        {
+          "path": "apps/ios/BuyLedger/Core/Migration/Launch/MigrationLaunchPreparer.swift",
+          "line": 156,
+          "end_line": 179
+        },
+        {
+          "path": "shared/presentation/src/commonMain/kotlin/com/leoho/buyledger/shared/presentation/session/AppSessionLaunchRules.kt",
+          "line": 14,
+          "end_line": 27
+        }
+      ]
+    },
+    {
+      "id": "preparer-db",
+      "from": "preparer",
+      "to": "shared-db",
+      "label": "開啟、匯入並比對",
+      "variant": "emphasis",
+      "citations": [
+        {
+          "path": "apps/ios/BuyLedger/Core/Migration/Launch/SwitchProcedure.swift",
+          "line": 145,
+          "end_line": 180
+        },
+        {
+          "path": "apps/ios/BuyLedger/Core/Migration/Ledger/SharedLedger.swift",
+          "line": 30,
+          "end_line": 72
+        }
+      ],
+      "detail": "需要時才匯入，再比對兩邊的資料；相同時才切換，切換的紀錄在狀態檔寫好之後寫進這個資料庫。"
+    },
+    {
+      "id": "preparer-state",
+      "from": "preparer",
+      "to": "migration-state",
+      "label": "讀取並記下切換",
+      "variant": "emphasis",
+      "detail": "啟動時依狀態檔的主要來源決定下一步。確認兩邊相同之後，先在狀態檔記下改以共用資料庫為主，再把紀錄寫進共用資料庫；後者寫不進去時，由下次啟動依狀態檔補寫。",
+      "citations": [
+        {
+          "path": "apps/ios/BuyLedger/Core/Migration/Launch/LaunchDecision.swift",
+          "line": 36,
+          "end_line": 53
+        },
+        {
+          "path": "apps/ios/BuyLedger/Core/Migration/Launch/SwitchProcedure.swift",
+          "line": 171,
+          "end_line": 178
+        }
+      ]
+    },
+    {
+      "id": "preparer-legacy",
+      "from": "preparer",
+      "to": "legacy",
+      "label": "匯入時讀取",
+      "detail": "打不開時由使用者確認復原，把 SwiftData 的檔案移到備份目錄，完成後要重新開啟 App；沒有搬完時保留原因，可以再試。",
+      "citations": [
+        {
+          "path": "apps/ios/BuyLedger/Core/Migration/Import/LegacyLedgerExporter.swift",
+          "line": 91,
+          "end_line": 120
+        },
+        {
+          "path": "apps/ios/BuyLedger/Core/Migration/Launch/MigrationLaunchPreparer.swift",
+          "line": 229,
+          "end_line": 242
+        }
+      ]
+    },
+    {
+      "id": "store-auth",
+      "from": "store",
+      "to": "auth",
+      "label": "要求解鎖驗證",
+      "variant": "security",
+      "detail": "回到前景而且鎖住時自動要求一次；已經在驗證時不再要求。沒有通過時仍然鎖住，需要先解鎖的處置也不執行。",
+      "citations": [
+        {
+          "path": "shared/presentation/src/commonMain/kotlin/com/leoho/buyledger/shared/presentation/session/AppSessionLockRules.kt",
+          "line": 13,
+          "end_line": 80
+        },
+        {
+          "path": "shared/presentation/src/commonMain/kotlin/com/leoho/buyledger/shared/presentation/session/AppSessionEffects.kt",
+          "line": 256,
+          "end_line": 262
+        }
+      ]
+    },
+    {
+      "id": "store-prefs",
+      "from": "store",
+      "to": "prefs",
+      "label": "讀取設定並保存同意",
+      "citations": [
+        {
+          "path": "shared/presentation/src/commonMain/kotlin/com/leoho/buyledger/shared/presentation/session/AppSessionEffects.kt",
+          "line": 116,
+          "end_line": 181
+        }
+      ]
+    },
+    {
+      "id": "store-firebase",
+      "from": "store",
+      "to": "firebase",
+      "label": "選擇改變時套用",
+      "variant": "dashed",
+      "citations": [
+        {
+          "path": "shared/presentation/src/commonMain/kotlin/com/leoho/buyledger/shared/presentation/session/AppSessionEffects.kt",
+          "line": 152,
+          "end_line": 167
+        },
+        {
+          "path": "apps/ios/BuyLedger/Core/Platform/SharedTelemetryCollector.swift",
+          "line": 35,
+          "end_line": 38
+        }
+      ],
+      "detail": "只處理之後的改變；和啟動時相同的第一個值已經套用過，不再處理。"
+    }
+  ],
+  "cards": [
+    {
+      "dot": "cyan",
+      "title": "狀態只有一份",
+      "items": [
+        "啟動階段、鎖定、介面語言與收集同意都在 Kotlin 的 AppSessionStore，所有視窗共用同一個 AppSession。",
+        "每個視窗各有一個 AppCoordinator，管分頁、導覽與寫入失敗的通知；資料可以使用時建立常駐分頁的 Store，不能使用時關閉各分頁的 Store。"
+      ]
+    },
+    {
+      "dot": "rose",
+      "title": "阻擋時只提供可行的處置",
+      "items": [
+        "阻擋畫面只列出該原因可以選的處置；有些要先確認，App 鎖住時，會改變主要來源或讓資料看不到的處置要先通過本機驗證。",
+        "處置沒有做完時留在原畫面並提示，可以再選一次；資料可以使用之前不建立讀取帳本的 Store。"
+      ]
+    },
+    {
+      "dot": "amber",
+      "title": "鎖定不會關閉 Store",
+      "items": [
+        "啟用鎖定時，App 一啟動就是鎖住的狀態；進入背景時上鎖，只是暫時不能操作時不上鎖。",
+        "鎖定畫面蓋住主內容，以及說明了帳本內容的阻擋畫面，但不關閉任何共用 Store。"
+      ]
+    }
+  ]
+}

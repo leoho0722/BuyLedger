@@ -1,0 +1,1148 @@
+{
+  "schema_version": 1,
+  "diagram_type": "architecture",
+  "meta": {
+    "title": "BuyLedger · 整體架構",
+    "locale": "zh-TW",
+    "output": ".archify/architecture-buyledger-20261229-190246/buyledger.html",
+    "quality_profile": "showcase",
+    "repository": {
+      "url": "https://github.com/leoho0722/BuyLedger.git",
+      "revision": "23dd86378c3711ba8366729a5aa36b614d62cc15",
+      "link_mode": "web"
+    },
+    "legend": {
+      "entries": {
+        "frontend": {
+          "label": "App 畫面與導覽"
+        },
+        "backend": {
+          "label": "模組與服務"
+        },
+        "database": {
+          "label": "本機儲存"
+        },
+        "security": {
+          "label": "阻擋與鎖定"
+        }
+      }
+    }
+  },
+  "layout": {
+    "mode": "auto"
+  },
+  "components": [
+    {
+      "id": "launch",
+      "type": "frontend",
+      "label": "BuyLedgerApp",
+      "sublabel": "iOS 進入點 · 啟動組裝",
+      "sources": [
+        {
+          "path": "apps/ios/BuyLedger/App/BuyLedgerApp.swift",
+          "line": 38,
+          "end_line": 105
+        },
+        {
+          "path": "apps/ios/BuyLedger/App/AppLaunchConfigurator.swift",
+          "line": 91,
+          "end_line": 98
+        },
+        {
+          "path": "apps/ios/BuyLedger/App/AppLaunchConfigurator.swift",
+          "line": 326,
+          "end_line": 345
+        }
+      ]
+    },
+    {
+      "id": "session",
+      "type": "frontend",
+      "label": "AppSession",
+      "sublabel": "啟動 · 鎖定 · 同意，所有視窗共用",
+      "detail": "AppSession 持有 Kotlin 的 AppSessionStore，把它的狀態對映成 AppSessionViewState；資料能不能使用改變時，立刻通知每個視窗的 AppCoordinator。",
+      "sources": [
+        {
+          "path": "apps/ios/BuyLedger/Features/App/Presentation/AppSession/AppSession.swift",
+          "line": 49,
+          "end_line": 76
+        },
+        {
+          "path": "apps/ios/BuyLedger/Features/App/Presentation/AppSession/AppSessionStoreFactory.swift",
+          "line": 80,
+          "end_line": 92
+        },
+        {
+          "path": "shared/presentation/src/commonMain/kotlin/com/leoho/buyledger/shared/presentation/session/AppSessionReducer.kt",
+          "line": 80,
+          "end_line": 132
+        }
+      ]
+    },
+    {
+      "id": "gate",
+      "type": "security",
+      "icon": "lock",
+      "label": "阻擋與鎖定畫面",
+      "sublabel": "LaunchPhaseView · AppLockView",
+      "sources": [
+        {
+          "path": "apps/ios/BuyLedger/Features/App/Presentation/AppSession/LaunchPhaseView.swift",
+          "line": 32,
+          "end_line": 55
+        },
+        {
+          "path": "apps/ios/BuyLedger/Features/App/Presentation/Root/RootView.swift",
+          "line": 66,
+          "end_line": 77
+        },
+        {
+          "path": "apps/ios/BuyLedger/Features/App/Presentation/LaunchBlock/LaunchBlockView.swift",
+          "line": 41,
+          "end_line": 68
+        }
+      ]
+    },
+    {
+      "id": "coordinator",
+      "type": "frontend",
+      "label": "AppCoordinator",
+      "sublabel": "每個視窗一個，管分頁與導覽",
+      "sources": [
+        {
+          "path": "apps/ios/BuyLedger/App/AppCoordinator.swift",
+          "line": 15,
+          "end_line": 111
+        },
+        {
+          "path": "apps/ios/BuyLedger/App/AppCoordinator.swift",
+          "line": 241,
+          "end_line": 289
+        },
+        {
+          "path": "apps/ios/BuyLedger/App/AppCoordinator.swift",
+          "line": 340,
+          "end_line": 361
+        }
+      ]
+    },
+    {
+      "id": "trading",
+      "type": "frontend",
+      "label": "訂單與開團",
+      "sublabel": "Orders · Campaigns · AI 摘要 sheet",
+      "detail": "兩個分頁的 Coordinator 決定推入的詳情與正在呈現的 sheet；編輯表單、合併流程與 AI 摘要各有自己的 Kotlin Store。",
+      "sources": [
+        {
+          "path": "apps/ios/BuyLedger/Features/Orders/Presentation/OrdersCoordinator.swift",
+          "line": 100,
+          "end_line": 134
+        },
+        {
+          "path": "apps/ios/BuyLedger/Features/Campaigns/Presentation/CampaignsCoordinator.swift",
+          "line": 13,
+          "end_line": 54
+        }
+      ]
+    },
+    {
+      "id": "others",
+      "type": "frontend",
+      "label": "總覽、分析與更多",
+      "sublabel": "統計 · 匯率 · 客戶 · 報價 · 主檔 · 設定",
+      "sources": [
+        {
+          "path": "apps/ios/BuyLedger/Features/Dashboard/Presentation/DashboardCoordinator.swift",
+          "line": 14,
+          "end_line": 41
+        },
+        {
+          "path": "apps/ios/BuyLedger/Features/Insights/Presentation/InsightsCoordinator.swift",
+          "line": 11,
+          "end_line": 41
+        },
+        {
+          "path": "apps/ios/BuyLedger/Features/More/Presentation/MoreCoordinator.swift",
+          "line": 104,
+          "end_line": 150
+        }
+      ]
+    },
+    {
+      "id": "host",
+      "type": "frontend",
+      "label": "SharedStoreHost",
+      "sublabel": "StoreFactory 建立，對映成 ViewState",
+      "sources": [
+        {
+          "path": "apps/ios/BuyLedger/App/AppStoreFactories.swift",
+          "line": 59,
+          "end_line": 67
+        },
+        {
+          "path": "apps/ios/BuyLedger/Shared/SharedStore/SharedStoreHost.swift",
+          "line": 14,
+          "end_line": 53
+        },
+        {
+          "path": "apps/ios/BuyLedger/Features/Orders/Presentation/OrderList/OrderListStoreFactory.swift",
+          "line": 77,
+          "end_line": 109
+        }
+      ]
+    },
+    {
+      "id": "bridge",
+      "type": "backend",
+      "label": ":bridge",
+      "sublabel": "Koin 組裝 · 建立 Store",
+      "sources": [
+        {
+          "path": "shared/bridge/src/iosMain/kotlin/com/leoho/buyledger/shared/bridge/SharedEntryPoints.kt",
+          "line": 14,
+          "end_line": 23
+        },
+        {
+          "path": "shared/bridge/src/androidMain/kotlin/com/leoho/buyledger/shared/bridge/AndroidEntryPoints.kt",
+          "line": 17,
+          "end_line": 32
+        },
+        {
+          "path": "shared/bridge/src/commonMain/kotlin/com/leoho/buyledger/shared/bridge/SharedKoin.kt",
+          "line": 24,
+          "end_line": 43
+        }
+      ]
+    },
+    {
+      "id": "store",
+      "type": "backend",
+      "label": ":presentation",
+      "sublabel": "Store · State · Intent · Reducer",
+      "sources": [
+        {
+          "path": "shared/presentation/src/commonMain/kotlin/com/leoho/buyledger/shared/presentation/Store.kt",
+          "line": 27,
+          "end_line": 127
+        },
+        {
+          "path": "shared/presentation/src/commonMain/kotlin/com/leoho/buyledger/shared/presentation/StoreRuntime.kt",
+          "line": 61,
+          "end_line": 113
+        },
+        {
+          "path": "shared/presentation/src/commonMain/kotlin/com/leoho/buyledger/shared/presentation/LedgerObservation.kt",
+          "line": 21,
+          "end_line": 40
+        }
+      ]
+    },
+    {
+      "id": "domain",
+      "type": "backend",
+      "icon": "chart",
+      "label": ":domain",
+      "sublabel": "訂單、開團、統計與報價的公式",
+      "sources": [
+        {
+          "path": "shared/presentation/src/commonMain/kotlin/com/leoho/buyledger/shared/presentation/dashboard/DashboardOverviewCalculation.kt",
+          "line": 27,
+          "end_line": 46
+        },
+        {
+          "path": "shared/presentation/src/commonMain/kotlin/com/leoho/buyledger/shared/presentation/quote/QuoteCalculation.kt",
+          "line": 30,
+          "end_line": 36
+        }
+      ]
+    },
+    {
+      "id": "data",
+      "type": "backend",
+      "label": ":data",
+      "sublabel": "Repository · LedgerWriter · 查詢",
+      "sources": [
+        {
+          "path": "shared/data/src/commonMain/kotlin/com/leoho/buyledger/shared/data/LedgerWriter.kt",
+          "line": 9,
+          "end_line": 50
+        },
+        {
+          "path": "shared/data/src/commonMain/kotlin/com/leoho/buyledger/shared/data/OrderRepository.kt",
+          "line": 78,
+          "end_line": 120
+        },
+        {
+          "path": "shared/data/src/commonMain/kotlin/com/leoho/buyledger/shared/data/LedgerQuery.kt",
+          "line": 43,
+          "end_line": 69
+        }
+      ]
+    },
+    {
+      "id": "shared-db",
+      "type": "database",
+      "label": "BuyLedger-shared.db",
+      "sublabel": "帳本 · 幣別快取 · 遷移紀錄",
+      "detail": "訂單、開團、主檔、提醒對應、幣別快取與遷移紀錄都在這個檔案，兩個平台使用相同的格式。iOS 以哪個資料庫為主由另外的狀態檔決定。幣別清單在 iOS 由 CurrencyMetadataService 更新，在 Android 由 :network 更新。",
+      "sources": [
+        {
+          "path": "shared/data/src/commonMain/kotlin/com/leoho/buyledger/shared/data/LedgerStorageLocation.kt",
+          "line": 11,
+          "end_line": 34
+        },
+        {
+          "path": "apps/ios/BuyLedger/Core/Currency/SharedCurrencyCache.swift",
+          "line": 12,
+          "end_line": 28
+        },
+        {
+          "path": "shared/network/src/androidMain/kotlin/com/leoho/buyledger/shared/network/CurrencyCodeCache.kt",
+          "line": 1,
+          "end_line": 65
+        }
+      ]
+    },
+    {
+      "id": "photos",
+      "type": "database",
+      "icon": "bucket",
+      "label": "OrderPhotos",
+      "sublabel": "照片檔，以 SHA-256 命名",
+      "detail": "相同的照片只存一份。畫面讀取照片時由各平台的 OrderPhotoLoader 讀檔；選取的照片先寫進暫存目錄，存檔時才放進照片目錄。",
+      "sources": [
+        {
+          "path": "shared/data/src/commonMain/kotlin/com/leoho/buyledger/shared/data/photo/PhotoFiles.kt",
+          "line": 14,
+          "end_line": 61
+        },
+        {
+          "path": "apps/ios/BuyLedger/Features/Orders/Data/OrderPhotoLoader.swift",
+          "line": 51,
+          "end_line": 62
+        },
+        {
+          "path": "apps/ios/BuyLedger/Core/Migration/MigrationFileLocations.swift",
+          "line": 23,
+          "end_line": 45
+        }
+      ]
+    },
+    {
+      "id": "engine",
+      "type": "backend",
+      "icon": "sync",
+      "label": "MigrationEngine",
+      "sublabel": "只有 iOS 使用 · 啟動準備與切換",
+      "sources": [
+        {
+          "path": "apps/ios/BuyLedger/Core/Migration/Launch/LaunchPreparation.swift",
+          "line": 83,
+          "end_line": 139
+        },
+        {
+          "path": "apps/ios/BuyLedger/Core/Migration/Launch/LaunchDecision.swift",
+          "line": 36,
+          "end_line": 53
+        },
+        {
+          "path": "apps/ios/BuyLedger/Core/Migration/Launch/SwitchProcedure.swift",
+          "line": 145,
+          "end_line": 180
+        }
+      ],
+      "detail": "依狀態檔 BuyLedger-migration-state.json 記下的主要來源決定下一步。匯入並確認兩邊相同之後，先在狀態檔記下改以共用資料庫為主，再把切換的紀錄寫進共用資料庫。"
+    },
+    {
+      "id": "migration",
+      "type": "backend",
+      "label": ":migration",
+      "sublabel": "只有 iOS 使用 · 匯入與切換紀錄",
+      "sources": [
+        {
+          "path": "shared/migration/src/iosMain/kotlin/com/leoho/buyledger/shared/migration/LegacyImportSession.kt",
+          "line": 44,
+          "end_line": 117
+        },
+        {
+          "path": "shared/migration/src/iosMain/kotlin/com/leoho/buyledger/shared/migration/LegacyImportSession.kt",
+          "line": 236,
+          "end_line": 266
+        },
+        {
+          "path": "shared/migration/src/iosMain/kotlin/com/leoho/buyledger/shared/migration/PrimarySwitchJournal.kt",
+          "line": 58,
+          "end_line": 80
+        }
+      ]
+    },
+    {
+      "id": "legacy",
+      "type": "database",
+      "label": "BuyLedger.store",
+      "sublabel": "iOS 的 SwiftData，匯入時才開啟",
+      "sources": [
+        {
+          "path": "apps/ios/BuyLedger/Core/Migration/Import/LegacyStore.swift",
+          "line": 12,
+          "end_line": 39
+        },
+        {
+          "path": "apps/ios/BuyLedger/Core/Migration/Import/LegacyLedgerExporter.swift",
+          "line": 13,
+          "end_line": 26
+        }
+      ]
+    },
+    {
+      "id": "capabilities",
+      "type": "backend",
+      "label": ":capabilities",
+      "sublabel": "平台能力介面 · 偏好 · AI 憑證",
+      "sources": [
+        {
+          "path": "shared/capabilities/src/commonMain/kotlin/com/leoho/buyledger/shared/capabilities/AiCredentialResolver.kt",
+          "line": 5,
+          "end_line": 28
+        },
+        {
+          "path": "shared/bridge/src/iosMain/kotlin/com/leoho/buyledger/shared/bridge/IosPlatformBindings.kt",
+          "line": 27,
+          "end_line": 77
+        },
+        {
+          "path": "shared/bridge/src/commonMain/kotlin/com/leoho/buyledger/shared/bridge/CapabilityModule.kt",
+          "line": 21,
+          "end_line": 30
+        }
+      ],
+      "detail": "只定義介面與共用的規則，實際的系統功能由各平台在建立容器時交入。"
+    },
+    {
+      "id": "bindings",
+      "type": "backend",
+      "label": "iOS 平台能力",
+      "sublabel": "Swift Service 轉接給 shared/",
+      "sources": [
+        {
+          "path": "apps/ios/BuyLedger/App/PlatformBindingsAssembly.swift",
+          "line": 35,
+          "end_line": 57
+        },
+        {
+          "path": "apps/ios/BuyLedger/App/AppPlatform.swift",
+          "line": 89,
+          "end_line": 129
+        }
+      ],
+      "detail": "PlatformBindingsAssembly 把 AppPlatform 的服務包成 shared/ 定義的介面，在建立共用容器時一併傳入；建立時不呼叫任何服務。"
+    },
+    {
+      "id": "apple",
+      "type": "external",
+      "icon": "mobile",
+      "label": "Apple 系統能力",
+      "sublabel": "本機驗證 · 行事曆 · 偏好 · Keychain",
+      "sources": [
+        {
+          "path": "apps/ios/BuyLedger/Core/Authentication/BiometricAuthService.swift",
+          "line": 38,
+          "end_line": 75
+        },
+        {
+          "path": "apps/ios/BuyLedger/Features/Campaigns/Data/CalendarReminderService.swift",
+          "line": 49,
+          "end_line": 70
+        },
+        {
+          "path": "apps/ios/BuyLedger/Core/Platform/SharedPreferenceStorage.swift",
+          "line": 16,
+          "end_line": 37
+        }
+      ]
+    },
+    {
+      "id": "api",
+      "type": "cloud",
+      "label": "BuyLedger 後端",
+      "sublabel": "匯率 · 幣別 · AI 憑證與模型選單",
+      "sources": [
+        {
+          "path": "apps/ios/BuyLedger/Core/Networking/Backend/BackendRoute.swift",
+          "line": 32,
+          "end_line": 58
+        },
+        {
+          "path": "apps/ios/BuyLedger/Core/Networking/Backend/BackendClient.swift",
+          "line": 40,
+          "end_line": 77
+        }
+      ]
+    },
+    {
+      "id": "anthropic",
+      "type": "cloud",
+      "icon": "ai",
+      "label": "Anthropic API",
+      "sublabel": "經 LKAIKit 串流 AI 摘要",
+      "detail": "有使用者自己的金鑰時先用它，沒有時才用 BuyLedger 後端發放的憑證。",
+      "sources": [
+        {
+          "path": "apps/ios/BuyLedger/Features/AISummary/Data/AISummaryService.swift",
+          "line": 152,
+          "end_line": 169
+        },
+        {
+          "path": "shared/capabilities/src/commonMain/kotlin/com/leoho/buyledger/shared/capabilities/AiCredentialResolver.kt",
+          "line": 25,
+          "end_line": 28
+        }
+      ]
+    },
+    {
+      "id": "firebase",
+      "type": "cloud",
+      "label": "Firebase 遙測",
+      "sublabel": "Analytics · Crashlytics · Performance",
+      "detail": "兩個平台都只在使用者同意後收集。iOS 啟動時依保存的選擇設定三項收集，不同意時刪除裝置上還沒送出的紀錄；Android 沒有同意時不啟動這些 SDK，而且只有設定齊全的 Release 才收集。",
+      "sources": [
+        {
+          "path": "apps/ios/BuyLedger/Core/Telemetry/TelemetryService.swift",
+          "line": 49,
+          "end_line": 61
+        },
+        {
+          "path": "apps/ios/BuyLedger/App/AppLaunchConfigurator.swift",
+          "line": 289,
+          "end_line": 310
+        },
+        {
+          "path": "apps/android/app/src/main/kotlin/com/leoho/buyledger/platform/telemetry/DeviceTelemetryCollector.kt",
+          "line": 29,
+          "end_line": 104
+        }
+      ]
+    },
+    {
+      "id": "android",
+      "type": "frontend",
+      "icon": "mobile",
+      "label": "Android App",
+      "sublabel": "Compose · 和 iOS 同一組 Store",
+      "detail": "畫面以 Jetpack Compose 與 LeoKit 撰寫，由 AppCoordinator 管分頁與返回堆疊。沒有舊資料要匯入，啟動時由 AndroidLaunchPreparer 開啟並檢查帳本。",
+      "sources": [
+        {
+          "path": "apps/android/app/src/main/kotlin/com/leoho/buyledger/BuyLedgerApplication.kt",
+          "line": 22,
+          "end_line": 73
+        },
+        {
+          "path": "apps/android/app/src/main/kotlin/com/leoho/buyledger/MainActivity.kt",
+          "line": 17,
+          "end_line": 56
+        },
+        {
+          "path": "apps/android/app/src/main/kotlin/com/leoho/buyledger/launch/AndroidLaunchPreparer.kt",
+          "line": 142,
+          "end_line": 171
+        }
+      ]
+    },
+    {
+      "id": "android-bindings",
+      "type": "backend",
+      "label": "Android 平台能力",
+      "sublabel": "makePlatformBindings 組裝",
+      "detail": "偏好、生物辨識、行事曆、時區、金鑰保存、AI 摘要與使用紀錄的實作，建立共用容器時一併交出。",
+      "sources": [
+        {
+          "path": "apps/android/app/src/main/kotlin/com/leoho/buyledger/platform/PlatformBindingsAssembly.kt",
+          "line": 59,
+          "end_line": 113
+        },
+        {
+          "path": "shared/bridge/src/androidMain/kotlin/com/leoho/buyledger/shared/bridge/AndroidPlatformModule.kt",
+          "line": 35,
+          "end_line": 60
+        }
+      ]
+    },
+    {
+      "id": "network",
+      "type": "backend",
+      "label": ":network",
+      "sublabel": "Android 的後端用戶端",
+      "detail": "匯率、幣別清單、AI 憑證與模型選單；iOS 使用 Swift 的 BackendClient，不使用這個模組。",
+      "sources": [
+        {
+          "path": "shared/network/src/androidMain/kotlin/com/leoho/buyledger/shared/network/BackendClient.kt",
+          "line": 83,
+          "end_line": 124
+        },
+        {
+          "path": "shared/bridge/src/androidMain/kotlin/com/leoho/buyledger/shared/bridge/BackendNetworkBindings.kt",
+          "line": 17,
+          "end_line": 33
+        }
+      ]
+    }
+  ],
+  "connections": [
+    {
+      "id": "launch-bridge",
+      "from": "launch",
+      "to": "bridge",
+      "label": "initKoin",
+      "detail": "一併傳入 PlatformBindingsAssembly 建立的平台功能。",
+      "citations": [
+        {
+          "path": "apps/ios/BuyLedger/App/AppLaunchConfigurator.swift",
+          "line": 69,
+          "end_line": 98
+        }
+      ]
+    },
+    {
+      "id": "launch-session",
+      "from": "launch",
+      "to": "session",
+      "label": "建立一份",
+      "citations": [
+        {
+          "path": "apps/ios/BuyLedger/App/AppLaunchConfigurator.swift",
+          "line": 326,
+          "end_line": 345
+        }
+      ]
+    },
+    {
+      "id": "session-gate",
+      "from": "session",
+      "to": "gate",
+      "label": "階段與鎖定狀態",
+      "citations": [
+        {
+          "path": "apps/ios/BuyLedger/Features/App/Presentation/Root/RootView.swift",
+          "line": 24,
+          "end_line": 55
+        }
+      ]
+    },
+    {
+      "id": "session-coordinator",
+      "from": "session",
+      "to": "coordinator",
+      "label": "資料可用才開 Store",
+      "detail": "資料能不能使用改變時，AppSession 直接通知每個視窗的 AppCoordinator，不等解鎖。可以使用時建立常駐分頁的 Store，不能使用時關閉各分頁的 Store。",
+      "citations": [
+        {
+          "path": "apps/ios/BuyLedger/Features/App/Presentation/AppSession/AppSession.swift",
+          "line": 164,
+          "end_line": 171
+        },
+        {
+          "path": "apps/ios/BuyLedger/App/AppCoordinator.swift",
+          "line": 340,
+          "end_line": 361
+        }
+      ]
+    },
+    {
+      "id": "gate-coordinator",
+      "from": "gate",
+      "to": "coordinator",
+      "label": "解鎖後顯示主內容",
+      "detail": "資料可以使用而且沒有鎖住時才顯示主內容；鎖定只蓋住主內容，不影響 Store。還沒選擇是否同意收集時，先顯示同意頁。",
+      "citations": [
+        {
+          "path": "apps/ios/BuyLedger/Features/App/Presentation/Root/RootView.swift",
+          "line": 66,
+          "end_line": 77
+        }
+      ]
+    },
+    {
+      "id": "coordinator-trading",
+      "from": "coordinator",
+      "to": "trading",
+      "label": "訂單與開團分頁",
+      "variant": "emphasis",
+      "citations": [
+        {
+          "path": "apps/ios/BuyLedger/App/AppCoordinator.swift",
+          "line": 34,
+          "end_line": 48
+        }
+      ]
+    },
+    {
+      "id": "coordinator-others",
+      "from": "coordinator",
+      "to": "others",
+      "label": "其他三個分頁",
+      "citations": [
+        {
+          "path": "apps/ios/BuyLedger/App/AppCoordinator.swift",
+          "line": 27,
+          "end_line": 69
+        }
+      ]
+    },
+    {
+      "id": "trading-host",
+      "from": "trading",
+      "to": "host",
+      "label": "送出意圖",
+      "variant": "emphasis",
+      "citations": [
+        {
+          "path": "apps/ios/BuyLedger/Shared/SharedStore/SharedStoreHost.swift",
+          "line": 62,
+          "end_line": 65
+        }
+      ]
+    },
+    {
+      "id": "others-host",
+      "from": "others",
+      "to": "host",
+      "label": "送出意圖",
+      "citations": [
+        {
+          "path": "apps/ios/BuyLedger/Shared/SharedStore/SharedStoreHost.swift",
+          "line": 62,
+          "end_line": 65
+        }
+      ]
+    },
+    {
+      "id": "host-bridge",
+      "from": "host",
+      "to": "bridge",
+      "label": "要求建立 Store",
+      "citations": [
+        {
+          "path": "shared/bridge/src/iosMain/kotlin/com/leoho/buyledger/shared/bridge/SharedEnvironment.kt",
+          "line": 128,
+          "end_line": 261
+        }
+      ]
+    },
+    {
+      "id": "bridge-store",
+      "from": "bridge",
+      "to": "store",
+      "label": "注入相依物件",
+      "citations": [
+        {
+          "path": "shared/bridge/src/commonMain/kotlin/com/leoho/buyledger/shared/bridge/PresentationModule.kt",
+          "line": 13,
+          "end_line": 18
+        },
+        {
+          "path": "shared/bridge/src/iosMain/kotlin/com/leoho/buyledger/shared/bridge/SharedEnvironment.kt",
+          "line": 226,
+          "end_line": 261
+        }
+      ]
+    },
+    {
+      "id": "host-store",
+      "from": "host",
+      "to": "store",
+      "label": "send(intent)",
+      "variant": "emphasis",
+      "citations": [
+        {
+          "path": "shared/presentation/src/commonMain/kotlin/com/leoho/buyledger/shared/presentation/Store.kt",
+          "line": 84,
+          "end_line": 101
+        }
+      ]
+    },
+    {
+      "id": "store-host",
+      "from": "store",
+      "to": "host",
+      "label": "State 更新",
+      "citations": [
+        {
+          "path": "apps/ios/BuyLedger/Shared/SharedStore/SharedStoreHost.swift",
+          "line": 93,
+          "end_line": 134
+        }
+      ]
+    },
+    {
+      "id": "store-domain",
+      "from": "store",
+      "to": "domain",
+      "label": "計算金額與統計",
+      "citations": [
+        {
+          "path": "shared/presentation/src/commonMain/kotlin/com/leoho/buyledger/shared/presentation/dashboard/DashboardOverviewCalculation.kt",
+          "line": 27,
+          "end_line": 46
+        }
+      ]
+    },
+    {
+      "id": "store-data",
+      "from": "store",
+      "to": "data",
+      "label": "讀寫帳本",
+      "variant": "emphasis",
+      "detail": "編輯或合併時，資料庫的內容和讀到時不同就不寫入，由 Store 顯示衝突。",
+      "citations": [
+        {
+          "path": "shared/presentation/src/commonMain/kotlin/com/leoho/buyledger/shared/presentation/orderedit/OrderEditWriteEffects.kt",
+          "line": 21,
+          "end_line": 31
+        },
+        {
+          "path": "shared/presentation/src/commonMain/kotlin/com/leoho/buyledger/shared/presentation/orderedit/OrderEditWriteEffects.kt",
+          "line": 102,
+          "end_line": 134
+        }
+      ]
+    },
+    {
+      "id": "data-db",
+      "from": "data",
+      "to": "shared-db",
+      "label": "交易與查詢",
+      "variant": "emphasis",
+      "citations": [
+        {
+          "path": "shared/data/src/commonMain/kotlin/com/leoho/buyledger/shared/data/DatabaseHandle.kt",
+          "line": 168,
+          "end_line": 191
+        }
+      ]
+    },
+    {
+      "id": "data-photos",
+      "from": "data",
+      "to": "photos",
+      "label": "先放檔案再寫列",
+      "citations": [
+        {
+          "path": "shared/data/src/commonMain/kotlin/com/leoho/buyledger/shared/data/photo/PhotoFiles.kt",
+          "line": 126,
+          "end_line": 163
+        }
+      ]
+    },
+    {
+      "id": "store-capabilities",
+      "from": "store",
+      "to": "capabilities",
+      "label": "使用平台能力",
+      "citations": [
+        {
+          "path": "shared/presentation/src/commonMain/kotlin/com/leoho/buyledger/shared/presentation/session/AppSessionEffects.kt",
+          "line": 152,
+          "end_line": 167
+        },
+        {
+          "path": "shared/presentation/src/commonMain/kotlin/com/leoho/buyledger/shared/presentation/session/AppSessionEffects.kt",
+          "line": 256,
+          "end_line": 262
+        }
+      ]
+    },
+    {
+      "id": "capabilities-bindings",
+      "from": "capabilities",
+      "to": "bindings",
+      "label": "iOS：Swift 實作",
+      "citations": [
+        {
+          "path": "apps/ios/BuyLedger/App/PlatformBindingsAssembly.swift",
+          "line": 35,
+          "end_line": 57
+        }
+      ]
+    },
+    {
+      "id": "bindings-apple",
+      "from": "bindings",
+      "to": "apple",
+      "label": "呼叫系統 API",
+      "citations": [
+        {
+          "path": "apps/ios/BuyLedger/App/PlatformBindingsAssembly.swift",
+          "line": 94,
+          "end_line": 129
+        }
+      ]
+    },
+    {
+      "id": "bindings-api",
+      "from": "bindings",
+      "to": "api",
+      "label": "HTTPS + App Check",
+      "variant": "security",
+      "detail": "每個請求都帶 App Check token；後端回 401 時換新 token 再送一次，仍是 401 就回報驗證失敗。",
+      "citations": [
+        {
+          "path": "apps/ios/BuyLedger/Core/Networking/Backend/BackendClient.swift",
+          "line": 45,
+          "end_line": 77
+        }
+      ]
+    },
+    {
+      "id": "bindings-anthropic",
+      "from": "bindings",
+      "to": "anthropic",
+      "label": "摘要請求與串流",
+      "citations": [
+        {
+          "path": "apps/ios/BuyLedger/Features/AISummary/Data/SharedAiSummaryGenerator.swift",
+          "line": 40,
+          "end_line": 74
+        }
+      ]
+    },
+    {
+      "id": "bindings-firebase",
+      "from": "bindings",
+      "to": "firebase",
+      "label": "同意後才收集",
+      "variant": "dashed",
+      "citations": [
+        {
+          "path": "apps/ios/BuyLedger/Core/Platform/SharedTelemetryCollector.swift",
+          "line": 35,
+          "end_line": 38
+        },
+        {
+          "path": "shared/presentation/src/commonMain/kotlin/com/leoho/buyledger/shared/presentation/session/AppSessionEffects.kt",
+          "line": 152,
+          "end_line": 167
+        }
+      ]
+    },
+    {
+      "id": "session-engine",
+      "from": "session",
+      "to": "engine",
+      "label": "啟動準備與處置",
+      "detail": "由 MigrationLaunchPreparer 轉接。準備的結果是資料可以使用，或帶著原因的阻擋；使用者選的處置也經過它執行。",
+      "citations": [
+        {
+          "path": "apps/ios/BuyLedger/Core/Migration/Launch/MigrationLaunchPreparer.swift",
+          "line": 68,
+          "end_line": 110
+        }
+      ]
+    },
+    {
+      "id": "engine-legacy",
+      "from": "engine",
+      "to": "legacy",
+      "label": "匯入時讀取",
+      "citations": [
+        {
+          "path": "apps/ios/BuyLedger/Core/Migration/Import/LegacyLedgerExporter.swift",
+          "line": 91,
+          "end_line": 120
+        }
+      ]
+    },
+    {
+      "id": "engine-migration",
+      "from": "engine",
+      "to": "migration",
+      "label": "交付紀錄與照片",
+      "citations": [
+        {
+          "path": "apps/ios/BuyLedger/Core/Migration/Import/LegacyLedgerExporter.swift",
+          "line": 129,
+          "end_line": 191
+        }
+      ]
+    },
+    {
+      "id": "migration-data",
+      "from": "migration",
+      "to": "data",
+      "label": "寫入並比對",
+      "detail": "全部交付之後才清空共用資料庫的帳本並寫入，再讀回來比對 checksum；不同時清空並記下差異，不算完成匯入。",
+      "citations": [
+        {
+          "path": "shared/migration/src/iosMain/kotlin/com/leoho/buyledger/shared/migration/LegacyImportSession.kt",
+          "line": 236,
+          "end_line": 266
+        }
+      ]
+    },
+    {
+      "id": "android-bridge",
+      "from": "android",
+      "to": "bridge",
+      "label": "startSharedKoin",
+      "citations": [
+        {
+          "path": "apps/android/app/src/main/kotlin/com/leoho/buyledger/BuyLedgerApplication.kt",
+          "line": 56,
+          "end_line": 73
+        },
+        {
+          "path": "shared/bridge/src/androidMain/kotlin/com/leoho/buyledger/shared/bridge/AndroidEntryPoints.kt",
+          "line": 17,
+          "end_line": 24
+        }
+      ]
+    },
+    {
+      "id": "android-store",
+      "from": "android",
+      "to": "store",
+      "label": "send(intent)",
+      "variant": "emphasis",
+      "detail": "畫面收集 Store 的狀態並送出意圖，不直接使用 repository。",
+      "citations": [
+        {
+          "path": "apps/android/app/src/main/kotlin/com/leoho/buyledger/ui/navigation/StoreHandle.kt",
+          "line": 15,
+          "end_line": 41
+        },
+        {
+          "path": "apps/android/app/src/main/kotlin/com/leoho/buyledger/ui/navigation/StoreViewModel.kt",
+          "line": 59,
+          "end_line": 78
+        }
+      ]
+    },
+    {
+      "id": "capabilities-android",
+      "from": "capabilities",
+      "to": "android-bindings",
+      "label": "Android：Kotlin 實作",
+      "citations": [
+        {
+          "path": "shared/bridge/src/androidMain/kotlin/com/leoho/buyledger/shared/bridge/AndroidPlatformModule.kt",
+          "line": 35,
+          "end_line": 60
+        }
+      ]
+    },
+    {
+      "id": "android-network",
+      "from": "android-bindings",
+      "to": "network",
+      "label": "交入 engine 與 token",
+      "detail": "App 只交出 HTTP engine、後端主機與取得 App Check token 的方式，用戶端由共用模組建立。",
+      "citations": [
+        {
+          "path": "apps/android/app/src/main/kotlin/com/leoho/buyledger/platform/PlatformBindingsAssembly.kt",
+          "line": 132,
+          "end_line": 147
+        }
+      ]
+    },
+    {
+      "id": "network-api",
+      "from": "network",
+      "to": "api",
+      "label": "HTTPS + App Check",
+      "variant": "security",
+      "detail": "規則和 iOS 相同：回 401 時換新 token 再送一次，仍是 401 就回報驗證失敗。",
+      "citations": [
+        {
+          "path": "shared/network/src/androidMain/kotlin/com/leoho/buyledger/shared/network/BackendClient.kt",
+          "line": 108,
+          "end_line": 124
+        }
+      ]
+    },
+    {
+      "id": "android-anthropic",
+      "from": "android-bindings",
+      "to": "anthropic",
+      "label": "摘要請求與串流",
+      "citations": [
+        {
+          "path": "apps/android/app/src/main/kotlin/com/leoho/buyledger/platform/LkaiSummaryGenerator.kt",
+          "line": 42,
+          "end_line": 61
+        }
+      ]
+    },
+    {
+      "id": "android-firebase",
+      "from": "android-bindings",
+      "to": "firebase",
+      "label": "同意後才收集",
+      "variant": "dashed",
+      "citations": [
+        {
+          "path": "apps/android/app/src/main/kotlin/com/leoho/buyledger/platform/telemetry/DeviceTelemetryCollector.kt",
+          "line": 29,
+          "end_line": 38
+        },
+        {
+          "path": "apps/android/app/src/main/kotlin/com/leoho/buyledger/platform/telemetry/DeviceTelemetryCollector.kt",
+          "line": 97,
+          "end_line": 102
+        }
+      ]
+    }
+  ],
+  "boundaries": [
+    {
+      "kind": "region",
+      "label": "iOS App",
+      "wraps": [
+        "launch",
+        "session",
+        "gate",
+        "coordinator",
+        "trading",
+        "others",
+        "host"
+      ]
+    },
+    {
+      "kind": "region",
+      "label": "shared/ Kotlin 模組",
+      "wraps": [
+        "bridge",
+        "store",
+        "domain",
+        "data",
+        "migration",
+        "capabilities",
+        "network"
+      ]
+    }
+  ],
+  "cards": [
+    {
+      "dot": "cyan",
+      "title": "畫面、導覽與狀態分開",
+      "items": [
+        "狀態與商業邏輯在 Kotlin 的 Store，兩個平台共用；SwiftUI 與 Compose 的畫面只顯示狀態並送出意圖。",
+        "各平台的 Coordinator 決定分頁、推入的頁面與 sheet，並決定這些畫面的 Store 何時建立與關閉。"
+      ]
+    },
+    {
+      "dot": "emerald",
+      "title": "寫入後由查詢重讀",
+      "items": [
+        "LedgerWriter 依到達的順序一次提交一筆，有變更時推進變更序號，訂閱中的查詢隨即重讀。",
+        "照片先放檔案再寫列、先提交列再刪檔案；中途停止只會留下沒有人引用的檔案，之後再清掉。"
+      ]
+    },
+    {
+      "dot": "amber",
+      "title": "資料不能使用時先阻擋",
+      "items": [
+        "帳本還不能使用時，只顯示準備、阻擋或復原畫面，不建立讀取帳本的 Store。",
+        "iOS 只在需要匯入時開啟並讀取 SwiftData；Android 沒有舊資料，帳本打不開時由使用者決定要不要移開。"
+      ]
+    }
+  ]
+}

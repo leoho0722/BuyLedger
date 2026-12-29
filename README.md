@@ -25,7 +25,7 @@ BuyLedger (repo)/
 │       ├── ci.yml                        # iOS 單元測試、共用模組測試、Android App 與後端的檢查 (push / PR 依改動的檔案決定要跑的測試，手動觸發時全部執行)
 │       └── backend-deploy.yml            # 後端部署：測試環境自動，正式環境由開發者核准
 ├── .claude/                              # AI 協作設定：rules/ (依目錄載入的規則)、skills/
-├── .archify/                             # 整體與各 Feature 的架構圖 (HTML) 與繪製來源
+├── .archify/                             # 整體、各 Feature 與 Android App 的架構圖 (HTML) 與繪製來源
 ├── apps/                                 # 可部署單元 (每個平台、後端服務或網站一個子目錄)
 │   ├── ios/                              # Apple 平台 App (iOS / iPadOS)
 │   │   ├── BuyLedger.xcodeproj/          # Xcode 專案；project.xcproj (JSON 格式) 提交、xcuserdata/ 不提交
