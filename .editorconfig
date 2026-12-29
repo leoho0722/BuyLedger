@@ -17,7 +17,9 @@ ktlint_standard_chain-method-continuation = enabled
 ktlint_chain_method_rule_force_multiline_when_chain_operator_count_greater_or_equal_than = 4
 # `=` 後面的運算式放得下就不換行
 ktlint_function_signature_body_expression_wrapping = default
-# 測試以 `方法_情境_預期結果` 命名，Composable 函式以大寫開頭
-ktlint_standard_function-naming = disabled
+# 測試以 `方法_情境_預期結果` 命名，Composable 函式以大寫開頭，其他函式都要小寫開頭的駝峰
+ktlint_function_naming_ignore_when_annotated_with = Composable, Test
+# 列舉項目固定用 `IN_PROGRESS` 這種寫法
+ktlint_enum_entry_name_casing = upper_cases
 # 測試的 KDoc 上方有 `// spectra-scenario:` 標記，這條規則會插入空行，讓標記看起來不屬於那個測試
 ktlint_standard_spacing-between-declarations-with-comments = disabled
