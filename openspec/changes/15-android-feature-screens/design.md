@@ -301,7 +301,7 @@
 
 - `backend-ai-service`「The backend provides the menu of selectable AI models」要求新平台的 App 在上架前對選單內的每個模型實測。請求由各平台的 App 組成，iOS 通過不代表 Android 也通過：LKAIKit 的 Android 版是另一份實作，版本也不同。
 - 提示與通過條件和 `01-backend-service` 相同：每個模型各用 8 筆範例訂單與 200 個品項的提示執行三次，六次都在 30 秒的上限內完成而且沒有失敗才算通過。
-- 以量完即刪的 instrumented 測試在模擬器執行，使用正式的 `LkaiSummaryGenerator` 與 OkHttp engine。金鑰用 debug build 已經從測試環境取得並存在模擬器的那一把，測試因此不必初始化 Firebase；主對話不讀取也不印出它。
+- 以量完即刪的 instrumented 測試在模擬器執行，使用正式的 `LkaiSummaryGenerator` 與 OkHttp engine。發放的憑證只放在記憶體，所以測試經正式的 `BackendAiService` 向測試環境取得，App 驗證使用模擬器上已經登記的 debug token；憑證與 token 都不寫進檔案、log 與輸出。
 - 費用算在測試環境使用的 Anthropic Key，以目前的三個模型計算最多約 US$3 (計算值：18 次都用滿 16,000 個輸出 token)。這把 Key 的用量限制不夠時，先請使用者提高。
 - 有模型沒通過時不出 build，由使用者決定做法：從選單移除 (iOS 也不能再選)、調整 Android 請求的思考程度，或放寬 30 秒的上限 (兩個平台一起改)。
 - 決策來源：每個平台都要實測依架構審查的建議 (2026-12-25)，做法由主對話代選。
@@ -499,7 +499,7 @@
 - **收集紀錄**：沒有選擇或不同意時沒有預設的 `FirebaseApp`；已經同意時在第一個 Activity 之前開啟三種收集；使用中才同意時先刪除舊的當機報告、執行速度等到下次啟動；關閉時三種都停止並刪除使用紀錄與未送出的報告；SDK 失敗時 App 照常啟動。首次使用頁不能略過，選擇後不再出現，設定頁顯示同一個值。同意寫不進檔案時不開始收集；撤回寫不進檔案時仍立刻停止，重新開啟後再詢問一次。合併後的 release manifest 有廣告識別碼的權限、有 `FirebaseInitProvider`，或任何一種收集沒有預設關閉時，`:app:checkReleasePrivacy` 失敗並指出名稱。
 - **後端請求**：`BackendClient` 以 Ktor `MockEngine` 與假的 token 來源執行 `backend-client-cases.json` 的每一列，「error classification」中後端請求的六列都有測試；token 只在標頭，以假 token 搜尋網址、錯誤與 log 沒有結果；主機為空或含不允許的字元時沒有送出請求。
 - **匯率與幣別清單**：`:network` 以 `currency-catalog-cases.json`、`exchange-rate-cases.json` 與 `shared/backend-contract/` 的樣本通過，每個樣本和 `future/` 的同一份讀出相同的結果；`4.7123` 的文字原樣交給共用程式碼，spec「rate text」的六種錯誤寫法都是解析失敗；匯率頁顯示 `source` 的名稱與更新時間，沒有 `source` 時不出現任何供應商名稱；iOS 的依賴沒有 `:network`。
-- **App 驗證**：啟動後沒有使用需要後端的功能，也沒有同意收集時，沒有任何 `FirebaseApp`；不同意收集時仍能取得匯率，而且只建立 `app-check`；release 的執行期相依不含 debug provider；登記模擬器的 debug token 後，debug build 的設定頁、匯率頁與 AI 摘要都能從測試環境取得內容。
+- **App 驗證**：幣別清單還有效、啟動後沒有使用需要後端的功能，也沒有同意收集時，沒有任何 `FirebaseApp` (第一次開啟會更新幣別清單，這時就建立 `app-check`，和使用者的選擇無關)；不同意收集時仍能取得匯率，而且只建立 `app-check`；release 的執行期相依不含 debug provider；登記模擬器的 debug token 後，debug build 的設定頁、匯率頁與 AI 摘要都能從測試環境取得內容。
 - **建置設定**：沒有任何屬性時 debug 與 release 建置成功；`-PrequireBackendSettings=true` 而缺少任一設定時失敗並指出名稱，輸出不含值；`:app:checkPlayBundle` 在放入假的 `sk-ant-` 文字時失敗，還原後通過。
 - **照片**：4000×3000 的測試圖正規化後最長邊 1600、為 JPEG；直拍照片方向正確 (UI automation 截圖)。
 - **行事曆**：設定提醒時才要求權限；拒絕與寫入失敗顯示不同訊息；儲存有提醒的開團時只要求一次，結果由清單顯示一次；沒有權限時關閉提醒或刪除開團，提醒已關閉或開團不在，而且說明事件沒有移除；instrumented 測試把提醒表的識別碼改成另一個事件的識別碼後，刪除開團與改期都不動到該事件，改期另外建立新事件。
