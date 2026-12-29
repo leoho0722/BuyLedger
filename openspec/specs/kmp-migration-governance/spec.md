@@ -99,7 +99,7 @@ A precondition that only requires an earlier change to be merged SHALL count as 
 ---
 ### Requirement: Distributed builds come only from the feature branch
 
-Every iOS build uploaded to TestFlight during the migration SHALL be built from a commit on `features/kmp-3.0.0` that already contains the merged pull request of the change it ships, and SHALL NOT be built from a phase branch or from `main`. The only exception is the renewal of a rollback target, which is built from a commit that differs from the tagged commit of that build in the build number only (see "Every rollback target build stays installable"). `main` SHALL NOT produce a TestFlight build while the migration is in progress. Every commit SHALL reach the feature branch through a pull request, including version changes, archive commits and merges from `main`, so that continuous integration has run on every commit that a build can come from. Each uploaded build SHALL be tagged on that commit as `ios-v<marketing version>-b<build number>`. The marketing version SHALL identify the phase: 2.6.0 after Phase 1, 2.7.0 after Phase 2, 2.8.0 after Phase 3, and 3.0.0 from Phase 4 onwards including the App Store release. Phase 0 SHALL NOT produce a build of its own; its production changes ship in the Phase 1 build. While the feature branch contains a behavior that a later change of the same phase completes, no build SHALL be uploaded from it: from the merge of `06-legacy-store-import` until the merge of `07-shadow-dual-write`, a fix for the build in use waits for the next complete build. Renewing a rollback target is still allowed during that time, because it is not built from the feature branch.
+Until the feature branch merges into `main`, every iOS build uploaded to TestFlight during the migration SHALL be built from a commit on `features/kmp-3.0.0` that already contains the merged pull request of the change it ships, and SHALL NOT be built from a phase branch or from `main`. The only exception, before and after that merge, is the renewal of a rollback target, which is built from a commit that differs from the tagged commit of that build in the build number only (see "Every rollback target build stays installable"). When the feature branch merges into `main`, the branch `release/ios-3.0` SHALL be created from the tag of the last build of the feature branch, and every later iOS build of version 3.0.x, including a build that fixes a rejected submission, SHALL be built only from `release/ios-3.0`; `main` SHALL NOT produce an iOS build until a later change schedules the next iOS version and names the branch it ships from. A fix on `release/ios-3.0` SHALL reach that branch through a pull request, and the branch SHALL be merged back into `main` through a pull request after the fixed build has been released. Every commit SHALL reach the feature branch and the release branch through a pull request, including version changes, archive commits and merges from `main`, so that continuous integration has run on every commit that a build can come from. Each uploaded build SHALL be tagged on that commit as `ios-v<marketing version>-b<build number>`. The tag `ios-v3.0.0` SHALL be created only after App Review has approved the submission, on the commit of the build that is released. The marketing version SHALL identify the phase: 2.6.0 after Phase 1, 2.7.0 after Phase 2, 2.8.0 after Phase 3, and 3.0.0 from Phase 4 onwards including the App Store release. Phase 0 SHALL NOT produce a build of its own; its production changes ship in the Phase 1 build.
 
 #### Scenario: Shipping the build of a phase
 
@@ -111,16 +111,21 @@ Every iOS build uploaded to TestFlight during the migration SHALL be built from 
 - **WHEN** Phase 0 completes
 - **THEN** no TestFlight build is uploaded for it, and its formula rounding changes reach the device in the 2.6.0 build
 
-#### Scenario: A fix is needed while a behavior is incomplete
-
-- **GIVEN** `06-legacy-store-import` has merged into the feature branch and `07-shadow-dual-write` has not
-- **WHEN** a problem is found in the 2.6.0 build that is in use
-- **THEN** no build is uploaded until `07-shadow-dual-write` has merged; the fix ships in the 2.7.0 build, and if the problem blocks daily use the device returns to the rollback target
-
 #### Scenario: A fix merged into main during the migration
 
-- **WHEN** a fix is merged into `main` while the migration is in progress
+- **WHEN** a fix is merged into `main` before the feature branch merges into `main`
 - **THEN** no TestFlight build is archived from `main`, and the fix reaches the device only through a build of the feature branch after `main` has been merged into it through a pull request
+
+#### Scenario: App Review rejects the build
+
+- **GIVEN** the build tagged `ios-v3.0.0-b460` was rejected, the rejection requires a code change, and `main` already contains shared changes that merged after `release/ios-3.0` was created
+- **WHEN** the fix is prepared
+- **THEN** it is merged into `release/ios-3.0`, build 461 is archived from that branch and contains none of those later changes, and `ios-v3.0.0` is not created before that submission is approved
+
+#### Scenario: App Review approves the build
+
+- **WHEN** the submission of the build tagged `ios-v3.0.0-b460` is approved and released
+- **THEN** `ios-v3.0.0` is created on the commit that carries `ios-v3.0.0-b460`
 
 
 <!-- @trace
@@ -976,12 +981,12 @@ code:
 ---
 ### Requirement: Each phase closes in a fixed order
 
-The change that closes a phase with a build SHALL proceed in this order: its pull request carries the implementation together with the version and build number change; the pull request merges into the feature branch; the build is archived from the feature branch and tagged; the user confirms the build on the device that holds the production data; only then is the change archived, on a short-lived branch from the feature branch merged through its own pull request. A fix to a build that has already shipped SHALL be made on a branch named `kmp/phase-<n>-fix-<m>` created from the feature branch, and SHALL increment only the build number.
+The change that closes a phase with a build SHALL proceed in this order: its pull request carries the implementation together with the version and build number change; the pull request merges into the base branch of the phase; the build is made from the branch that this specification allows for it and tagged; the user confirms the build on a device; only then is the change archived, on a short-lived branch from the base branch merged through its own pull request. The base branch of a phase SHALL be the feature branch until it merges into `main` and `main` afterwards. The change that merges the feature branch into `main` SHALL, after the device confirmation, complete the release checks, merge the feature branch, handle the result of App Review, and only then be archived on a short-lived branch from `main`. A fix to a phase build that has already shipped SHALL be made on a branch named `kmp/phase-<n>-fix-<m>` created from the base branch of the phase, and SHALL increment only the build number; a fix to an iOS build after the feature branch merged SHALL follow "Distributed builds come only from the feature branch".
 
 Consecutive changes of one phase MAY share one build and be confirmed on the device together. The design of each of these changes SHALL name the change whose build they share, which is the last of them, and the shared build SHALL follow these rules:
 
-- The first of their pull requests SHALL merge only when every one of them has met all its merge conditions except the merge of the previous one, so that they merge one after another and the feature branch can produce a fix of the build in use until then. Only the pull request of the last change carries the version and build number change.
-- From the first of these merges until the last one, no build SHALL be uploaded from the feature branch and no other pull request SHALL merge into it. After the first merge, a problem of the build in use is fixed in the shared build, or the device returns to the rollback target.
+- The first of their pull requests SHALL merge only when every one of them has met all its merge conditions except the merge of the previous one, so that they merge one after another and the base branch of the phase can produce a fix of the build in use until then. Only the pull request of the last change carries the version and build number change.
+- From the first of these merges until the last one, no build SHALL be made from the base branch and no other pull request SHALL merge into it. After the first merge, a problem of the build in use is fixed in the shared build, or the device returns to the rollback target.
 - The confirmation of the shared build SHALL cover what each of these changes asks to be confirmed on the device, and the result SHALL be recorded for each of them.
 - After the confirmation, the changes SHALL be archived in the order in which they merged. One pull request MAY carry these archives.
 
@@ -996,6 +1001,18 @@ Consecutive changes of one phase MAY share one build and be confirmed on the dev
 - **GIVEN** `09-shared-store-core-and-pilot` to `12-migrate-orders-and-app-coordinator` share the build of the last one, and the pull request of `12-migrate-orders-and-app-coordinator` still waits for a check
 - **WHEN** the pull request of `09-shared-store-core-and-pilot` meets every merge condition of its own
 - **THEN** it does not merge yet; once the pull requests of all four changes only wait for the previous one, they merge in order, one build is uploaded from the feature branch, and the four changes are archived in order after the user has confirmed that build for each of them
+
+#### Scenario: Archiving the change that ends the feature branch
+
+- **GIVEN** the last build of the feature branch has been tagged and the feature branch is frozen
+- **WHEN** the Phase 6 change is ready to be archived
+- **THEN** the feature branch has already merged into `main` without a build input of the iOS app that differs from the tagged build, and the archive commit of the Phase 6 change reaches `main` through a pull request of its own
+
+#### Scenario: The device check of an Android build fails
+
+- **GIVEN** the feature branch has merged into `main` and an Android build from the internal testing track fails its device check
+- **WHEN** the fix is made
+- **THEN** it is made on `kmp/phase-5-fix-1` created from `main`, and the Android change is archived only after the fixed build is confirmed
 
 ---
 ### Requirement: Every pull request of a phase branch is reviewed independently before it opens

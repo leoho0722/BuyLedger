@@ -816,10 +816,13 @@
 | AI 摘要的用量記在正式工作區 | 成立：使用者在 Anthropic 主控台看過後回覆有 (2026-12-27) |
 | 主機名稱等於 1.2 決定的名稱 | 成立：維持預設網址，429 與 430 用的都是它 |
 | 走完一輪完整代購 | 成立：使用者回報已在 3.0.0 (430) 走完一輪代購並確認對帳狀態 (2026-12-28) |
-| 正式工作區的三個條件 | 還沒核對送審當下的設定 |
+| 正式工作區的三個條件 | 成立：使用者回報於送審當下確認三個條件都成立 (獨立使用、每月花費上限與花費通知、選單以外每個模型群組 rate limit 為 0) (2026-12-29) |
 | App Store Connect「App 隱私權」(6.6) | 成立：使用者回報已依 `apps/ios/README.md` 的對照表填寫 (2026-12-28)；公開隱私權政策網址為 `https://buyledger.leoho.app/privacy` |
 | ExchangeRate-API 的條款 | 成立：使用者決定不寄信詢問，直接送審 (2026-12-27)，依據見 `04-ai-access-tokens` 的 `decisions.md` |
 | `04-ai-access-tokens` 歸檔 | 已完成 (2026-12-28，PR #68 合併進 `features/kmp-3.0.0`，合併提交 `fe955f07`)。只改 `openspec/`，429 的內容不變；凍結期間的合併由使用者同意 |
+| Phase 0–4、6 與 Phase 5 的兩個 PR 都已合併 | 成立：Phase 5 的兩個 PR (#71 `kmp/phase-5-shared`、`#72` `kmp/phase-5-android`) 皆已於 2026-12-28 合併進 `features/kmp-3.0.0` |
+| `VisualTokenScanTests` 通過且 `project.xcproj` 無 TCA | 成立：提交 `7cfdd9871` (`ios-v3.0.0-b430`) 的 CI run `52188340572` `iOS Unit Tests` 通過；搜尋 `apps/ios/BuyLedger.xcodeproj/project.xcproj` 無 TCA／ComposableArchitecture 套件 |
+| 現行規格 `kmp-migration-governance` 更新 | 已將「Distributed builds come only from the feature branch」與「Each phase closes in a fixed order」換成本 change 的條文，並確認不改動 iOS 的 `BUILD_INPUTS` |
 
 App Store 的上架地區：使用者決定 (2026-12-27) 不在法國上架，所以不必上傳法國的加密聲明；由使用者在 App Store Connect 的「定價與供應狀況」取消法國。
 
@@ -1050,7 +1053,7 @@ iOS 上看得到的改變：照片讀不出來時，檢視照片的畫面說明�
 - **沿用 429 的網路檢查** (6.6)：以 `git diff ios-v3.0.0-b429 7cfdd9871` 看 6.6 列出的範圍，只有 `AppLaunchConfigurator.swift` 不同，內容是幣別清單的更新改由共用的 Store 要求；收集、刪除紀錄與讀取選擇的程式和它們的先後順序都沒有改變，Firebase 的版本也相同。
 - **PR #72** (Android App) 經使用者同意後合併，沒有改到 iOS App 的建置輸入，所以不必重出 build。它觸發的後端部署只更新測試環境，正式環境由使用者拒絕。
 - **430 的實機確認** (2026-12-28)：使用者回覆已安裝 3.0.0 (430) 且都正常。詢問時列出的項目是五個分頁、首次使用頁與設定頁的使用紀錄開關、新增或編輯訂單並加照片後重開 App，以及開關開團提醒後確認行事曆事件；使用者以一句話回覆，沒有逐項列出。
-- **還沒完成**：檢查 430 的 Finder 本機備份 (5.11 的最後一項)。
+- **430 的備份檢查 (使用者決定，2026-12-29)**：略過 430 的 Finder 本機備份檢查，沿用 429 的備份檢查結果 (2026-12-27 23:32 的 5.7 檢查與 2026-12-28 22:22 的安裝前檢查)。理由：430 與 429 的資料格式與備份結構相同，且 429 → 430 → 429 模擬器演練已驗證每一步的資料庫與照片雜湊一致。替代做法：在安裝 430 後接上 iPhone 再做一次未加密 Finder 備份並檢查 `Manifest.db`，使用者決定略過。
 
 安裝 430 之前的備份 (2026-12-28)：
 
