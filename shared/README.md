@@ -20,13 +20,15 @@ sdk.dir=/Users/<你的帳號>/Library/Android/sdk
 
 ```bash
 cd shared
-./gradlew check                        # 所有測試、模組分層、KDoc 與 Swift 介面檢查
+./gradlew check                        # 所有測試、模組分層、KDoc、Kotlin 排版與 Swift 介面檢查
 ./gradlew testAndroidHostTest          # 只跑 JVM 上的測試，最快
 ./gradlew iosSimulatorArm64Test        # 在 iOS 模擬器上跑
 ./gradlew :data:connectedAndroidDeviceTest  # 在連接的 Android 裝置或模擬器上跑 `:data` 的測試，`check` 不包含它
 ./gradlew checkModuleLayers            # 只檢查模組依賴、函式庫歸屬、帳本的建立與寫入入口、畫面層引用的型別、計算有沒有讀取系統時間
 ./gradlew checkParityFixtures          # 只檢查每個對照檔都有模組負責，以及案例數
 ./gradlew checkKDoc                    # 只檢查每個宣告都有完整的 KDoc
+./gradlew ktlintCheck                  # 只檢查 Kotlin 排版，範圍是整個版本庫，包含 apps/android
+./gradlew ktlintFormat                 # 自動修正排版，範圍和 ktlintCheck 相同
 ./gradlew :bridge:checkSwiftInterface  # 只檢查 Swift 介面
 ```
 
@@ -355,6 +357,8 @@ Kotlin 2.5.0 交給 Swift 的物件都不會釋放 ([KT-90382](https://youtrack.
 
 `.github/workflows/ci.yml` 的 `shared-tests` job 在 Linux 執行 Android host 測試、模組依賴、對照檔與 KDoc 檢查，以及資料庫的遷移驗證與快照檢查；`shared-ios-tests` job 在 macOS 執行 iOS 模擬器測試、Swift 介面檢查與實機架構的連結。兩者只在改到 `shared/` 或 `.github/` 的 Markdown 以外的檔案時執行 (由 `changes` job 判斷，後端的部署流程 `backend-deploy.yml` 不算)，都不使用 repository secret。`:data` 在 Android 裝置上的測試只在 `shared-tests` job 編譯，執行需要模擬器，在本機跑。改到 `shared/` 時，建置兩個 App 的 `ios-unit-tests` 與 `android` job 也會執行。
 
+`kotlin-format` job 在 Linux 執行 `ktlintCheck`，檢查整個版本庫的 Kotlin 排版，包含 `apps/android`。改到任何 `.kt`、`.kts`、根目錄的 `.editorconfig`、`shared/gradle/` 或 `.github/` 時執行。ktlint 的版本寫在 `gradle/libs.versions.toml`，規則寫在 `.editorconfig`；用 Gradle 執行，本機與 CI 才會是同一個版本。
+
 JDK 的版本只寫在 `gradle/gradle-daemon-jvm.properties`，CI 與 Xcode 的建置步驟都讀這個檔。
 
 ## 排錯
@@ -375,6 +379,8 @@ JDK 的版本只寫在 `gradle/gradle-daemon-jvm.properties`，CI 與 Xcode 的�
 | `checkModuleLayers` 顯示 `:presentation`「不可使用」某個型別或「不可用萬用字元匯入」 | 逐一匯入介面與值型別；顯示用的內容以 `LedgerQuerySource` 訂閱，修改改用 `CampaignEdits`、`LookupEdits` 這類介面 |
 | `checkModuleLayers` 顯示「不可 opt in @LedgerAssemblyApi」 | 帳本的物件與 `StoreRuntime` 由 `:bridge` 建立，改以參數接收 |
 | `checkModuleLayers` 顯示「不可讀取系統的時鐘或時區」 | `:core-model` 與 `:domain` 的計算以參數接收 `Instant` 與 `LedgerCalendar` |
+| `ktlintCheck` 失敗 | 執行 `./gradlew ktlintFormat`；訊息標示「cannot be auto-corrected」的，例如超過 120 字元的行，要手動改寫 |
+| `ktlintFormat` 每次執行的結果都不同 | 有一行超過 120 字元，自動換行在兩種寫法間來回；把其中一段抽成變數，讓它不必換行 |
 | `checkKDoc` 顯示「缺少…」、「多了…」或「…沒有說明」 | 補上或刪除訊息指出的 KDoc、標籤或標籤後的說明，要寫哪些標籤見 `shared/CLAUDE.md` 的「KDoc」 |
 | `checkKDoc` 顯示「無法檢查…」 | 檢查看不懂那一行的寫法：縮排有誤就修正縮排；是新的語法就在 `build-logic` 的 `KotlinDeclarations.kt` 加上讀法與測試 |
 | 出現數百個 `could not open '…(libkotlin….a.o)'` 警告 | 可以忽略：Kotlin 標準函式庫預先編好的物件檔沒有 `dsymutil` 讀得到的除錯資訊，不影響執行，也不影響自己程式碼的除錯。只在 Debug 重新連結時出現，Release 沒有 |

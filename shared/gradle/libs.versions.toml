@@ -15,6 +15,7 @@ kotlin = "2.5.0"
 kotlinxIo = "0.9.3"
 # 和 LKAIKit 使用的版本相同，升級時一起升；App 的 HTTP engine 也用這個版本
 ktor = "3.6.3"
+ktlint = "2.0.0"
 serialization = "1.13.0"
 sqldelight = "2.4.1"
 tink = "1.24.0"
@@ -34,6 +35,7 @@ kotlinx-coroutines-test = { module = "org.jetbrains.kotlinx:kotlinx-coroutines-t
 kotlinx-datetime = { module = "org.jetbrains.kotlinx:kotlinx-datetime", version.ref = "datetime" }
 kotlinx-io-core = { module = "org.jetbrains.kotlinx:kotlinx-io-core", version.ref = "kotlinxIo" }
 kotlinx-serialization-json = { module = "org.jetbrains.kotlinx:kotlinx-serialization-json", version.ref = "serialization" }
+ktlint-cli = { module = "io.github.ktlint.core:ktlint-cli", version.ref = "ktlint" }
 ktor-client-core = { module = "io.ktor:ktor-client-core", version.ref = "ktor" }
 # 只有 Android App 使用；放在這裡才會和 `ktor-client-core` 是同一個版本，Gradle 不會跟著提高它
 ktor-client-okhttp = { module = "io.ktor:ktor-client-okhttp", version.ref = "ktor" }

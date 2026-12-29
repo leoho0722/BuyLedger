@@ -155,3 +155,4 @@
 ## 程式風格
 
 - KDoc、命名與測試寫法和 `shared/` 相同，見 [`shared/CLAUDE.md`](../../shared/CLAUDE.md)；`checkKDoc` 不檢查這裡，審查時自行確認。
+- Kotlin 的排版由 ktlint 檢查，指令在 `shared/` 執行，見 [`shared/CLAUDE.md`](../../shared/CLAUDE.md) 的「排版」。
