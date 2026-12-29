@@ -282,7 +282,7 @@ func TestChangedFilesDecideWhichTestsRun(t *testing.T) {
 	jobs := readWorkflow(t, "ci.yml").Jobs
 	for id, output := range map[string]string{
 		"ios-unit-tests": "ios", "shared-tests": "shared", "shared-ios-tests": "shared", "backend-tests": "backend",
-		"android": "android",
+		"android": "android", "kotlin-format": "kotlin",
 	} {
 		if condition := "needs.changes.outputs." + output + " == 'true'"; jobs[id].If != condition {
 			t.Errorf("%s 的條件是 %q，應為 %q", id, jobs[id].If, condition)
@@ -307,18 +307,21 @@ func TestChangedFilesDecideWhichTestsRun(t *testing.T) {
 		{"只改部署流程", []string{deployment}, "backend"},
 		{"部署流程與後端", []string{deployment, "apps/backend/cmd/api/main.go"}, "backend"},
 		{"部署流程與 iOS", []string{deployment, "apps/ios/BuyLedger/App.swift"}, "ios backend"},
-		{"檢查流程", []string{".github/workflows/ci.yml"}, "shared ios android backend"},
-		{"日後新增的流程", []string{".github/workflows/example.yml"}, "shared ios android backend"},
-		{"共用的建置步驟", []string{".github/actions/setup-shared-build/action.yml"}, "shared ios android backend"},
+		{"檢查流程", []string{".github/workflows/ci.yml"}, "shared ios android backend kotlin"},
+		{"日後新增的流程", []string{".github/workflows/example.yml"}, "shared ios android backend kotlin"},
+		{"共用的建置步驟", []string{".github/actions/setup-shared-build/action.yml"}, "shared ios android backend kotlin"},
 		{"iOS", []string{"apps/ios/BuyLedger/App.swift"}, "ios"},
 		{"iOS 的文字", []string{"apps/ios/BuyLedger/Resources/Localizable.xcstrings"}, "ios android"},
-		{"Android", []string{"apps/android/app/src/main/kotlin/Example.kt"}, "android"},
-		{"共用模組", []string{"shared/core/Example.kt"}, "shared ios android"},
+		{"Android", []string{"apps/android/app/src/main/kotlin/Example.kt"}, "android kotlin"},
+		{"共用模組", []string{"shared/core/Example.kt"}, "shared ios android kotlin"},
+		{"共用模組的資料表", []string{"shared/data/Example.sq"}, "shared ios android"},
+		{"排版規則", []string{".editorconfig"}, "kotlin"},
+		{"ktlint 的版本", []string{"shared/gradle/libs.versions.toml"}, "shared ios android kotlin"},
 		{"契約樣本", []string{"shared/backend-contract/example.json"}, "shared ios android backend"},
 		{"後端", []string{"apps/backend/cmd/api/main.go"}, "backend"},
 		{"只有文件", []string{"apps/ios/README.md", "apps/android/README.md", "shared/README.md", "apps/backend/README.md"}, ""},
 		{"沒有測試涵蓋的檔案", []string{"openspec/changes/archive/example/.openspec.yaml"}, ""},
-		{"找不到基準提交", nil, "shared ios android backend"},
+		{"找不到基準提交", nil, "shared ios android backend kotlin"},
 	}
 	for _, test := range cases {
 		t.Run(test.name, func(t *testing.T) {
@@ -354,7 +357,7 @@ func TestChangedFilesDecideWhichTestsRun(t *testing.T) {
 				t.Fatal(err)
 			}
 			var expected strings.Builder
-			for _, name := range []string{"shared", "ios", "android", "backend"} {
+			for _, name := range []string{"shared", "ios", "android", "backend", "kotlin"} {
 				fmt.Fprintf(&expected, "%s=%t\n", name, slices.Contains(strings.Fields(test.expected), name))
 			}
 			if string(written) != expected.String() {

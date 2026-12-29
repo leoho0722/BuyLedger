@@ -357,7 +357,7 @@ Kotlin 2.5.0 交給 Swift 的物件都不會釋放 ([KT-90382](https://youtrack.
 
 `.github/workflows/ci.yml` 的 `shared-tests` job 在 Linux 執行 Android host 測試、模組依賴、對照檔與 KDoc 檢查，以及資料庫的遷移驗證與快照檢查；`shared-ios-tests` job 在 macOS 執行 iOS 模擬器測試、Swift 介面檢查與實機架構的連結。兩者只在改到 `shared/` 或 `.github/` 的 Markdown 以外的檔案時執行 (由 `changes` job 判斷，後端的部署流程 `backend-deploy.yml` 不算)，都不使用 repository secret。`:data` 在 Android 裝置上的測試只在 `shared-tests` job 編譯，執行需要模擬器，在本機跑。改到 `shared/` 時，建置兩個 App 的 `ios-unit-tests` 與 `android` job 也會執行。
 
-`kotlin-format` job 在 Linux 執行 `ktlintCheck`，檢查整個版本庫的 Kotlin 排版，包含 `apps/android`。改到任何 `.kt`、`.kts`、根目錄的 `.editorconfig`、`shared/gradle/` 或 `.github/` 時執行。ktlint 的版本寫在 `gradle/libs.versions.toml`，規則寫在 `.editorconfig`；用 Gradle 執行，本機與 CI 才會是同一個版本。
+`kotlin-format` job 在 Linux 執行 `ktlintCheck`，檢查整個版本庫的 Kotlin 排版，包含 `apps/android`。改到任何 `.kt`、`.kts`、根目錄的 `.editorconfig`、`shared/gradle/` 或 `.github/` (後端的部署流程 `backend-deploy.yml` 不算) 時執行。ktlint 的版本寫在 `gradle/libs.versions.toml`，規則寫在 `.editorconfig`；用 Gradle 執行，本機與 CI 才會是同一個版本。
 
 JDK 的版本只寫在 `gradle/gradle-daemon-jvm.properties`，CI 與 Xcode 的建置步驟都讀這個檔。
 

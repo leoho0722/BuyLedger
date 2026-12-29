@@ -43,8 +43,9 @@ class ParityFixturesTest {
     @Test
     fun fixturePaths_檔案在不同的層級_列出全部的對照檔() {
         // Given
-        val files = listOf("stray.json", "parity/order-summary.json", "parity/nested/deep.json", "parity/README.md")
-        files.forEach { path ->
+        val createdPaths =
+            listOf("stray.json", "parity/order-summary.json", "parity/nested/deep.json", "parity/README.md")
+        createdPaths.forEach { path ->
             root.resolve(path).apply { parentFile.mkdirs() }.writeText("{}")
         }
 

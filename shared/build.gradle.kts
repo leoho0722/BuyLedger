@@ -98,6 +98,8 @@ fun JavaExec.runKtlint(vararg options: String) {
 val ktlintCheck = tasks.register<JavaExec>("ktlintCheck") {
     group = LifecycleBasePlugin.VERIFICATION_GROUP
     description = "檢查整個版本庫的 Kotlin 排版，包含 apps/android"
+    // 一起執行時先修正再檢查，否則會回報已經修好的違規
+    mustRunAfter("ktlintFormat")
     runKtlint()
 }
 

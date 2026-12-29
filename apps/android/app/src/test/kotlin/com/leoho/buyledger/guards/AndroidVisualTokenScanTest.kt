@@ -213,6 +213,9 @@ class AndroidVisualTokenScanTest {
             "Modifier.background(Color(0xFF112233))" to listOf("Color(0xFF112233)"),
             "Modifier.background(Color.Red)" to listOf("Color.Red"),
             "Modifier.background(Color.hsl(1f, 1f, 1f))" to listOf("Color.hsl"),
+            "Modifier.width(\n    size.value\n        .toInt()\n        .dp,\n)" to listOf(").dp"),
+            "Modifier.width(\n    base\n        .dp,\n)" to listOf("base.dp"),
+            "Color\n    .hsl(\n        1f,\n    ).copy(alpha = 0.5f)" to listOf("Color.hsl"),
             "Modifier.background(colorResource(R.color.accent))" to listOf("colorResource"),
             "Modifier.padding(dimensionResource(R.dimen.inset))" to listOf("dimensionResource"),
             "import androidx.compose.material3.*" to listOf("*"),
@@ -266,6 +269,23 @@ class AndroidVisualTokenScanTest {
 
         // Then
         assertEquals(listOf(VisualTokenUse("orders/OrderRow.kt", line = 7, name = "13.dp")), uses)
+    }
+
+    /** 驗證拆成多行的寫法回報開始的那一行，緊接在匯入後面的程式不會被當成匯入 */
+    @Test
+    fun visualTokenUses_數值拆成多行_回報開始的行號() {
+        // Given
+        val source = "import androidx.compose.ui.unit.dp\nval inset = base\n    .dp\nval gap = 13.dp"
+
+        // When
+        val uses = visualTokenUses("orders/OrderRow.kt", source)
+
+        // Then
+        val expected = listOf(
+            VisualTokenUse("orders/OrderRow.kt", line = 2, name = "base.dp"),
+            VisualTokenUse("orders/OrderRow.kt", line = 4, name = "13.dp"),
+        )
+        assertEquals(expected, uses)
     }
 
     /** 驗證目錄裡沒有原始碼時失敗，不會當成沒有違規 */

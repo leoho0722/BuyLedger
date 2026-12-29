@@ -124,8 +124,8 @@ internal val keyboardInterceptionRules = listOf(
                 // 名稱在比較的左邊，中間可以先轉換大小寫
                 """|\b$TYPE_NAME(?:\s*\??\.\s*\w+\(\s*\))*""" +
                 """\s*(?:[!=]=|!?\bin\b|\??\.\s*(?:contains|startsWith|endsWith|equals|matches)\b)""" +
-                // 名稱在比較的右邊，或是拿去查清單
-                """|(?:[!=]=|\bcontains(?:Key)?\s*\()\s*[\w.:?!]*\b$TYPE_NAME""" +
+                // 名稱在比較的右邊，或是拿去查清單；串接可以在點之前換行
+                """|(?:[!=]=|\bcontains(?:Key)?\s*\()\s*(?:[\w.:?!]|\s+(?=\??\.))*\b$TYPE_NAME""" +
                 """|\bwhen\s*\([^()]*\b$TYPE_NAME\s*\)""",
         ),
         sample = """if (view.javaClass.name == "PopupLayout") return""",

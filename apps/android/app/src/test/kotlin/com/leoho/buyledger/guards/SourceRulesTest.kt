@@ -370,11 +370,14 @@ class SourceRulesTest {
             "val isMenu = excludedNames.contains(view.javaClass.name)",
             "when (view.javaClass.simpleName) {",
             "val type = Class.forName(className)",
+            "if (\"PopupLayout\" ==\n    view\n        ?.rootView\n        ?.parent\n        ?.javaClass\n        ?.name\n) return",
         )
         val permitted = listOf(
             "logWarning(\"不能還原返回堆疊：\${exception::class.java.simpleName}\")",
             "val type = exception::class.java.simpleName",
             "if (item.name == selected) return",
+            "val isSame = item == selected\nval type = exception.javaClass.name",
+            "check(item == selected)\nreturn exception\n    .javaClass\n    .simpleName",
             "window.addFlags(WindowManager.LayoutParams.FLAG_SECURE)",
             "focusManager.clearFocus()",
         )

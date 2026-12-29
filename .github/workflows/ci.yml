@@ -6,7 +6,7 @@ name: CI
 # 後端檢查只在 apps/backend/、shared/backend-contract/ 或 .github/ 有 Markdown 以外的變動時執行；
 # .github/ 底下的 backend-deploy.yml 只影響後端，改到它時不因此執行兩個 App 與共用模組的測試；
 # Android App 的單元測試、Lint 與建置只在 apps/android/、shared/ 或 .github/ 有 Markdown 以外的變動，或 iOS 的 Localizable.xcstrings 改變時執行，需要模擬器的測試不在這裡執行；
-# Kotlin 的排版檢查只在 .kt、.kts、.editorconfig、shared/gradle/ 或 .github/ 有變動時執行，範圍是整個版本庫；
+# Kotlin 的排版檢查只在 .kt、.kts、.editorconfig、shared/gradle/ 或 .github/ (backend-deploy.yml 除外) 有變動時執行，範圍是整個版本庫；
 # 以上依改動決定的測試在手動觸發時一律執行；UI 回歸僅在手動觸發時執行 (需 macOS runner 與模擬器、單輪約數十分鐘，故不掛 push/PR)
 on:
   push:
