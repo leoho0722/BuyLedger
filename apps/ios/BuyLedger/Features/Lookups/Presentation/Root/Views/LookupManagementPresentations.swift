@@ -77,10 +77,10 @@ extension LookupManagementPresentations {
         case .discardCancelled:
             return LookupManagementIntent.DiscardCancelled.shared
 
-        case .deletionConfirmed:
+        case .deleteConfirmed:
             return LookupManagementIntent.DeleteConfirmed.shared
 
-        case .deletionCancelled:
+        case .deleteCancelled:
             return LookupManagementIntent.DeleteCancelled.shared
 
         case .noticeDismissed:

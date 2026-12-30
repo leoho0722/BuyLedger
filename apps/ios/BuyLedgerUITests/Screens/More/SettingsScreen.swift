@@ -36,7 +36,7 @@ extension SettingsScreen {
         app.textFields[BLAccessibilityID.Settings.monthlyGoalField].firstMatch
     }
 
-    /// 目前畫面上是否有資料遷移的入口列
+    /// 目前畫面上是否有資料遷移的入口列；沒有捲到的列不在畫面上，要先呼叫 `scrollToBottom()`
     var hasDataMigrationEntry: Bool {
         element(BLAccessibilityID.Settings.dataMigrationRow).exists
     }

@@ -20,7 +20,7 @@ enum LaunchResolution: String, CaseIterable, Sendable {
     /// SwiftData 打不開或匯入不了，把它的檔案移到備份目錄；重新啟動後，共用資料庫有訂單時再由使用者選擇
     case recoverLegacyStore
 
-    /// SwiftData 沒有訂單，使用共用資料庫的資料
+    /// SwiftData 沒有訂單，使用共用資料庫的資料；字串沿用之前的代碼
     case restoreFromSharedLedger = "restoreFromSharedStore"
 
     /// SwiftData 已經退役，以空白帳本開始

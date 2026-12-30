@@ -30,8 +30,8 @@ struct LookupPresentationIntentTests {
         #expect(presentations.intent(for: .formSaveTapped) is Intent.SaveTapped)
         #expect(presentations.intent(for: .discardConfirmed) is Intent.DiscardConfirmed)
         #expect(presentations.intent(for: .discardCancelled) is Intent.DiscardCancelled)
-        #expect(presentations.intent(for: .deletionConfirmed) is Intent.DeleteConfirmed)
-        #expect(presentations.intent(for: .deletionCancelled) is Intent.DeleteCancelled)
+        #expect(presentations.intent(for: .deleteConfirmed) is Intent.DeleteConfirmed)
+        #expect(presentations.intent(for: .deleteCancelled) is Intent.DeleteCancelled)
         #expect(presentations.intent(for: .noticeDismissed) is Intent.NoticeDismissed)
     }
 
@@ -50,8 +50,8 @@ struct LookupPresentationIntentTests {
         #expect(presentations.intent(for: .formSaveTapped) is Intent.SaveTapped)
         #expect(presentations.intent(for: .discardConfirmed) is Intent.DiscardConfirmed)
         #expect(presentations.intent(for: .discardCancelled) is Intent.DiscardCancelled)
-        #expect(presentations.intent(for: .deletionConfirmed) is Intent.DeleteConfirmed)
-        #expect(presentations.intent(for: .deletionCancelled) is Intent.DeleteCancelled)
+        #expect(presentations.intent(for: .deleteConfirmed) is Intent.DeleteConfirmed)
+        #expect(presentations.intent(for: .deleteCancelled) is Intent.DeleteCancelled)
         #expect(presentations.intent(for: .noticeDismissed) is Intent.NoticeDismissed)
     }
 
@@ -70,8 +70,8 @@ struct LookupPresentationIntentTests {
         #expect(presentations.intent(for: .formSaveTapped) is Intent.SaveTapped)
         #expect(presentations.intent(for: .discardConfirmed) is Intent.DiscardConfirmed)
         #expect(presentations.intent(for: .discardCancelled) is Intent.DiscardCancelled)
-        #expect(presentations.intent(for: .deletionConfirmed) is Intent.DeleteConfirmed)
-        #expect(presentations.intent(for: .deletionCancelled) is Intent.DeleteCancelled)
+        #expect(presentations.intent(for: .deleteConfirmed) is Intent.DeleteConfirmed)
+        #expect(presentations.intent(for: .deleteCancelled) is Intent.DeleteCancelled)
         #expect(presentations.intent(for: .noticeDismissed) is Intent.NoticeDismissed)
     }
 
@@ -90,8 +90,8 @@ struct LookupPresentationIntentTests {
         #expect(presentations.intent(for: .formSaveTapped) is Intent.SaveTapped)
         #expect(presentations.intent(for: .discardConfirmed) is Intent.DiscardConfirmed)
         #expect(presentations.intent(for: .discardCancelled) is Intent.DiscardCancelled)
-        #expect(presentations.intent(for: .deletionConfirmed) is Intent.DeleteConfirmed)
-        #expect(presentations.intent(for: .deletionCancelled) is Intent.DeleteCancelled)
+        #expect(presentations.intent(for: .deleteConfirmed) is Intent.DeleteConfirmed)
+        #expect(presentations.intent(for: .deleteCancelled) is Intent.DeleteCancelled)
         #expect(presentations.intent(for: .noticeDismissed) is Intent.NoticeDismissed)
     }
 }

@@ -21,10 +21,10 @@ enum LookupManagementAction: Equatable, Sendable {
     case discardCancelled
 
     /// 使用者確認刪除
-    case deletionConfirmed
+    case deleteConfirmed
 
     /// 使用者取消刪除
-    case deletionCancelled
+    case deleteCancelled
 
     /// 使用者關閉失敗通知
     case noticeDismissed

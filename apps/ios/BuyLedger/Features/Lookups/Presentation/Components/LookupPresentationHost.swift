@@ -87,11 +87,11 @@ private extension LookupPresentationHost {
     @ViewBuilder
     var deletionButtons: some View {
         Button("common.action.button.delete", role: .destructive) {
-            onAction(.deletionConfirmed)
+            onAction(.deleteConfirmed)
         }
 
         Button("common.action.cancel", role: .cancel) {
-            onAction(.deletionCancelled)
+            onAction(.deleteCancelled)
         }
     }
 }

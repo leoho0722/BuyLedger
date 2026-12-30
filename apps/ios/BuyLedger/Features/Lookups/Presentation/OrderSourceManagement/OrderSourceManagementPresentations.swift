@@ -89,10 +89,10 @@ extension OrderSourceManagementPresentations {
         case .discardCancelled:
             return OrderSourceManagementIntent.DiscardCancelled.shared
 
-        case .deletionConfirmed:
+        case .deleteConfirmed:
             return OrderSourceManagementIntent.DeleteConfirmed.shared
 
-        case .deletionCancelled:
+        case .deleteCancelled:
             return OrderSourceManagementIntent.DeleteCancelled.shared
 
         case .noticeDismissed:

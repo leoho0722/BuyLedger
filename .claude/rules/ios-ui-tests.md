@@ -73,8 +73,8 @@ identifier 的定位原則、常數的定義形式與命名、App 端掛載位�
     - 沒有 Page Object 的受測對象 (「更多」入口清單、App 啟動、UI 測試 harness) 以受測對象命名：「更多」入口清單屬根導覽，歸 `RootNavigation<行為>UITests`。
     - 保留原名：`LaunchPerformanceTests` (kit 的 `<TypeUnderTest>PerformanceTests`)、`AdaptiveLayoutCheckCounterexampleTests` (不啟動 App 的純值檢查)。
 - **方法依 kit 命名為 `test<Member>_<情境>_<預期>`**，後兩段用正體中文；`<Member>` 首字大寫，縮寫照原拼法只改首字 (如 `testAiSummaryTapped_`)。`<Member>` 依序取：
-    - 共用 Store 的意圖名稱 (如 `testSearchTextChanged_`)，含 alert 按鈕送出的意圖；輸入、焦點、`Picker` 選取這類綁定不算；畫面出現 (`ScreenAppeared`) 也不算，進入畫面取 `open`。
-    - 沒有對應意圖的 (綁定、版面量測、轉向、系統手勢) 取 Page Object 方法名，再沒有才取 Support 方法名；alert 上沒有送出意圖的按鈕 (取消、知道了、繼續編輯) 取 `tapAlertButton`。
+    - 共用 Store 的意圖名稱 (如 `testSearchTextChanged_`)，含 alert 上執行動作的按鈕送出的意圖；輸入、焦點、`Picker` 選取這類綁定不算；畫面出現 (`ScreenAppeared`) 也不算，進入畫面取 `open`。
+    - 沒有對應意圖的 (綁定、版面量測、轉向、系統手勢) 取 Page Object 方法名，再沒有才取 Support 方法名；alert 上只關閉提示、維持原狀的按鈕 (取消、知道了、繼續編輯) 不論有沒有意圖都取 `tapAlertButton`。
     - 旅程測試取旅程中重複的操作 (如 `testTabSelected_`)，沒有時取連續性主體 (如 `testDraft_`)。
 - **Given／When／Then**：
     - 前提型多組 When／Then 把前面幾組改寫成 Given；可拆型拆成各自的測試，名稱各自描述行為。

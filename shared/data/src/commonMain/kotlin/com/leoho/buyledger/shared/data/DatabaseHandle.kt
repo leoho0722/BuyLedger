@@ -126,7 +126,7 @@ public class DatabaseHandle @LedgerAssemblyApi constructor(
         access(PersistenceFailure::SaveFailed) { it.photos.cleanUp(clock.now()) }
 
     /**
-     * 檢查資料庫檔案有沒有毀損，並分出檢查沒有完成的情況
+     * 檢查資料庫檔案有沒有毀損，並分出檢查沒有完成的情況；使用 `quick_check`，不檢查索引和資料是否一致
      *
      * @return 檢查的結果；沒有開啟時是 [IntegrityCheckResult.DATABASE_UNAVAILABLE]
      */

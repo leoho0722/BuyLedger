@@ -113,7 +113,7 @@ struct SnapshotAISummaryTests {
     /// 驗證深色外觀與最大字級時，揭露、摘要、截斷說明與 AI 提醒都看得到，畫面符合基準圖
     ///
     /// - Note: 以逾時截斷的摘要涵蓋完成後的全部內容
-    /// - Note: 最大字級整頁改為捲動，高度加到 2400 露出全部內容
+    /// - Note: 最大字級整頁改為捲動，高度加到 1800 露出全部內容
     ///
     /// - Parameter variant: 要驗證的外觀與字級
     @Test("AI 總結的深色外觀與最大字級", arguments: SnapshotAppearance.darkAndLargestText)

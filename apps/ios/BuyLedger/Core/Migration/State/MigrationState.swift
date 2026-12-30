@@ -78,7 +78,7 @@ extension MigrationState {
         /// 連續沒有結束的匯入次數
         case unfinishedImportCount
 
-        /// 上一次中止的切換當時的 checksum
+        /// 上一次中止的切換當時的 checksum；字串是狀態檔的欄位名稱，改掉就讀不到之前的紀錄
         case lastMismatchedLegacyChecksum = "lastSwitchAttemptSourceChecksum"
     }
 }

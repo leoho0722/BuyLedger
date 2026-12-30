@@ -181,7 +181,7 @@
 - **原因分成毀損與這次開不起來**：磁碟空間不足、讀寫錯誤、檔案被鎖住時檔案可能是好的，建議解除安裝會讓使用者失去完好的帳本。
   - 毀損：SQLite 回報 `SQLITE_CORRUPT` 或 `SQLITE_NOTADB`、`quick_check` 的結果不是 ok，或 `ContentLost`。
   - 這次開不起來：其他例外，包含檢查沒有執行完。
-  - 分類由各平台的 `DriverFactory.indicatesDamage` 判斷，`commonMain` 只有 `UnreadableReason` 與 `IntegrityCheckResult`。iOS 仍使用 `quickCheck()`，行為不變。
+  - 分類由各平台的 `DriverFactory.indicatesDamage` 判斷，`commonMain` 只有 `UnreadableReason` 與 `IntegrityCheckResult`。iOS 也用 `checkIntegrity()`，只有通過才算完整，結果和原本相同。
   - `ContentLost`：檔案裡沒有 schema (版本 0) 但照片還在；或檔案不存在、是 0 位元組，而照片還在或 `-wal` 有內容。schema 與版本在同一個交易寫入，照片在那之後才會有，所以建立途中中斷不會變成這樣。0 位元組的檔案不開啟：SQLite 會把它當成正常的空資料庫，並刪除 `-wal`。iOS 的匯入仍把它當成沒有帳本，毀損的共用資料庫才能重新匯入。
 - **失敗畫面的選項依原因決定**，不會改變帳本的在前：
   - 這次開不起來：說明沒有發現檔案毀損，請使用者確認儲存空間，再重試或重新開啟 App；依序提供「重試」與「移開並以空白帳本開始」，不建議解除安裝。一直打不開時仍可以移開。

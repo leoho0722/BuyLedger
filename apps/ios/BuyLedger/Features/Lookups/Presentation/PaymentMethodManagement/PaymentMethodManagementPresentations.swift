@@ -69,10 +69,10 @@ extension PaymentMethodManagementPresentations {
         case .discardCancelled:
             return PaymentMethodManagementIntent.DiscardCancelled.shared
 
-        case .deletionConfirmed:
+        case .deleteConfirmed:
             return PaymentMethodManagementIntent.DeleteConfirmed.shared
 
-        case .deletionCancelled:
+        case .deleteCancelled:
             return PaymentMethodManagementIntent.DeleteCancelled.shared
 
         case .noticeDismissed:
