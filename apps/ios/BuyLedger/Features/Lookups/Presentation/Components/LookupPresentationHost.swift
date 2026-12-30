@@ -62,7 +62,7 @@ struct LookupPresentationHost<Form: Identifiable & Sendable, FormSheet: View>: V
             } message: { name in
                 Text(
                     LocalizedStringResource(
-                        "orders.lookup.message.deleteUndoneNotice",
+                        "orders.lookup.message.deleteCannotBeUndone",
                         defaultValue: "\(name)"
                     )
                 )

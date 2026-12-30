@@ -69,7 +69,7 @@ struct AISummaryViewStateTests {
         // Then
         #expect(viewState.summaryText == "第一段\n慢速段\n")
         #expect(viewState.isFinished)
-        #expect(viewState.truncationMessage == "ai.summary.message.aiSummaryReached")
+        #expect(viewState.truncationMessage == "ai.summary.message.aiSummaryTimeLimitReached")
     }
 
     // spectra-scenario: network-error-handling / User-facing text is unaffected by the wrapped error

@@ -87,7 +87,7 @@ internal fun CampaignInformationSection(content: CampaignDetailContent.Loaded, t
         }
         content.settledDateEpochMillis?.let { settledDate ->
             BLValueRow(
-                label = stringResource(R.string.campaigns_detail_label_closing_date),
+                label = stringResource(R.string.campaigns_detail_label_settled_date),
                 value = formatDate(settledDate, DateStyle.SHORT_DATE, timeZone, locale),
             )
         }

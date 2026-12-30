@@ -461,7 +461,7 @@ class OrderDetailFlowTest {
      * @return 確認框的內容
      */
     private fun deletionMessage(screen: ScreenDriver): String =
-        screen.string(R.string.orders_detail_message_delete_undone_notice, "林書宇")
+        screen.string(R.string.orders_detail_message_delete_cannot_be_undone, "林書宇")
 
     /**
      * 讀取一段文字實際的排版

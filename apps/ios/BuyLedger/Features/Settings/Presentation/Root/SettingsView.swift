@@ -250,7 +250,7 @@ private extension SettingsView {
         Section {
             monthlyGoalRow
         } header: {
-            Text("settings.preference.label.monthlyNetProfit")
+            Text("settings.preference.label.monthlyNetProfitGoal")
         } footer: {
             Text("settings.preference.message.dashboardHeroProgress")
                 .font(LKFont.footnote)

@@ -44,7 +44,7 @@ struct PersistenceFailureView: View {
         ) {
             confirmationButtons
         } message: {
-            Text("common.general.message.movesDataCannot")
+            Text("common.general.message.confirmMoveDataToBackup")
         }
     }
 }

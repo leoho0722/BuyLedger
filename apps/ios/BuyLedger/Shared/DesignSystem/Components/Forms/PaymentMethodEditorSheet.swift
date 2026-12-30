@@ -367,7 +367,7 @@ private extension PaymentMethodEditorSheet {
 #Preview("orders.edit.label.addPaymentMethod") {
     PaymentMethodEditorSheet(
         title: "orders.edit.label.addPaymentMethod",
-        message: "orders.edit.message.enterNewPayment",
+        message: "orders.edit.message.enterNewPaymentMethod",
         namePlaceholder: "orders.detail.label.paymentMethodName",
         submitTitle: "orders.list.button.add"
     ) { _, _, _ in

@@ -137,7 +137,7 @@ private extension OrderEditBasicSection {
                 .accessibilityIdentifier(BLAccessibilityID.OrderEdit.orderDateTimestamp)
 
             if !editor.flags.hasRequiredFields {
-                Text("orders.edit.message.customerNameOrder")
+                Text("orders.edit.message.basicFieldsRequired")
                     .font(LKFont.footnote)
                     .foregroundStyle(LKColor.textSecondary)
             }

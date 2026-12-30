@@ -112,7 +112,7 @@ class AiSummarySheetTest {
         assertTrue(screen.isShown("自然色最多"))
         assertTrue(screen.isShown(screen.aiNotice))
         assertFalse(screen.isShown(screen.generatingText))
-        assertFalse(screen.isShown(screen.string(R.string.ai_summary_message_ai_summary_reached)))
+        assertFalse(screen.isShown(screen.string(R.string.ai_summary_message_ai_summary_time_limit_reached)))
     }
 
     /** 驗證達到時間上限時保留收到的內容，說明已經截斷，不再顯示產生中 */
@@ -126,7 +126,7 @@ class AiSummarySheetTest {
 
         // Then
         assertTrue(screen.isShown(HEADING))
-        assertTrue(screen.isShown(screen.string(R.string.ai_summary_message_ai_summary_reached)))
+        assertTrue(screen.isShown(screen.string(R.string.ai_summary_message_ai_summary_time_limit_reached)))
         assertTrue(screen.isShown(screen.aiNotice))
         assertFalse(screen.isShown(screen.generatingText))
     }

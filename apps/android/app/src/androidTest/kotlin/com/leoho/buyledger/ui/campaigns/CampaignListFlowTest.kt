@@ -369,7 +369,7 @@ class CampaignListFlowTest {
         screen.scrollListToTag(koreaTag)
         screen.longClick(name)
         composeRule.clickMenuItem(screen.string(R.string.common_action_button_delete))
-        return screen.string(R.string.campaigns_detail_message_delete_undone_notice, name).also(screen::waitForText)
+        return screen.string(R.string.campaigns_detail_message_delete_cannot_be_undone, name).also(screen::waitForText)
     }
 
     /**

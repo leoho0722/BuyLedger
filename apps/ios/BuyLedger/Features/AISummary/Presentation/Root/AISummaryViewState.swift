@@ -79,7 +79,7 @@ extension AISummaryViewState {
         guard phase == .finished(isTruncated: true) else {
             return nil
         }
-        return "ai.summary.message.aiSummaryReached"
+        return "ai.summary.message.aiSummaryTimeLimitReached"
     }
 
     /// 是否已產生完成，截斷的摘要也算完成

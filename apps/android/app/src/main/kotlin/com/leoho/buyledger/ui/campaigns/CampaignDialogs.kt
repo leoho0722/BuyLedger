@@ -126,7 +126,7 @@ private fun DeletionDialog(
 ) {
     BLConfirmDialog(
         title = stringResource(R.string.orders_general_label_delete_campaign),
-        message = stringResource(R.string.campaigns_detail_message_delete_undone_notice, campaignName),
+        message = stringResource(R.string.campaigns_detail_message_delete_cannot_be_undone, campaignName),
         actions = listOf(
             BLDialogAction(
                 label = stringResource(R.string.common_action_button_delete),
@@ -154,7 +154,7 @@ private fun SettlementDialog(
 ) {
     BLConfirmDialog(
         title = stringResource(R.string.campaigns_detail_label_campaign_settlement),
-        message = stringResource(R.string.campaigns_detail_message_settle_undone_notice, campaignName),
+        message = stringResource(R.string.campaigns_detail_message_settle_cannot_be_undone, campaignName),
         actions = listOf(BLDialogAction(stringResource(R.string.campaigns_list_label_settle), onClick = onConfirm)),
         cancelLabel = stringResource(R.string.common_action_cancel),
         onCancel = onCancel,

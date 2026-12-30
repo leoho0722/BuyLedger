@@ -212,7 +212,7 @@ private extension OptionPickerSheet {
             .init(
                 buttonTitle: "orders.edit.label.addCategory",
                 title: "orders.edit.label.addItemCategory",
-                message: "orders.edit.message.enterNewProduct",
+                message: "orders.edit.message.enterNewItemCategory",
                 placeholder: "orders.edit.label.categoryName"
             )
         ) { _ in
@@ -294,7 +294,7 @@ private extension OptionPickerSheet {
             .init(
                 buttonTitle: "orders.edit.label.addCategory",
                 title: "orders.edit.label.addItemCategory",
-                message: "orders.edit.message.enterNewProduct",
+                message: "orders.edit.message.enterNewItemCategory",
                 placeholder: "orders.edit.label.categoryName"
             )
         ) { _ in
@@ -329,7 +329,7 @@ private extension OptionPickerSheet {
         },
         emptyState: .init(
             title: "orders.edit.label.noPaymentMethods",
-            description: "orders.edit.message.addFirstPayment"
+            description: "orders.edit.message.addFirstPaymentMethod"
         )
     )
 }

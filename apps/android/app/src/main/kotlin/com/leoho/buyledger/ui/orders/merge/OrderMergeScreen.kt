@@ -144,7 +144,7 @@ private fun CandidatePicker(
                     BLCenteredContent(bottomPadding) {
                         LKEmptyState(
                             title = stringResource(R.string.orders_merge_label_no_mergeable_orders),
-                            message = stringResource(R.string.orders_merge_message_orders_only_merged),
+                            message = stringResource(R.string.orders_merge_message_merge_eligibility_notice),
                         )
                     }
                 } else {

@@ -90,7 +90,7 @@ private extension CampaignDetailInfoSection {
 
         if let settledDate = content.settledDate {
             LabeledContent(
-                "campaigns.detail.label.closingDate",
+                "campaigns.detail.label.settledDate",
                 value: settledDate.formatted(.dateTime.month(.abbreviated).day().locale(locale))
             )
         }

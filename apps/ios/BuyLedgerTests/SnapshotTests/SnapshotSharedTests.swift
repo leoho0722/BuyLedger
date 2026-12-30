@@ -91,7 +91,7 @@ struct SnapshotSharedTests {
         // When
         let view = PaymentMethodEditorSheet(
             title: "orders.edit.label.addPaymentMethod",
-            message: "orders.lookup.message.enterNewPayment",
+            message: "orders.lookup.message.enterNewPaymentMethod",
             namePlaceholder: "orders.detail.label.paymentMethodName",
             submitTitle: "orders.list.button.add",
             isEmbedded: false

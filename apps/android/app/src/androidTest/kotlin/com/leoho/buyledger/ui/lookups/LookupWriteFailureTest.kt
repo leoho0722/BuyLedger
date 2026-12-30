@@ -89,7 +89,7 @@ class LookupWriteFailureTest {
         entries.forEach { requestDeletion ->
             // When
             requestDeletion()
-            screen.waitForText(screen.string(R.string.orders_lookup_message_delete_undone_notice, "生活雜貨"))
+            screen.waitForText(screen.string(R.string.orders_lookup_message_delete_cannot_be_undone, "生活雜貨"))
             screen.click(deleteLabel)
             screen.waitForText(screen.deleteFailedMessage)
             val hasFailureTitle = screen.isShown(screen.string(R.string.orders_list_label_operation_failed))

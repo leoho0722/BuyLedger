@@ -117,7 +117,7 @@ extension OrderDetailViewState {
             return nil
         }
         return LocalizedStringResource(
-            "orders.detail.message.deleteUndoneNotice",
+            "orders.detail.message.deleteCannotBeUndone",
             defaultValue: "\(loadedContent.customerName)"
         )
     }

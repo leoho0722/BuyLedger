@@ -403,13 +403,13 @@ struct LocalizationCatalogAppLanguageTests {
 
         // When
         let resource = LocalizedStringResource(
-            "orders.detail.message.deleteUndoneNotice",
+            "orders.detail.message.deleteCannotBeUndone",
             defaultValue: "\(customer)"
         )
         let value = scenario.language.resolve(resource)
 
         // Then
-        #expect(resource.key == "orders.detail.message.deleteUndoneNotice")
+        #expect(resource.key == "orders.detail.message.deleteCannotBeUndone")
         #expect(value == scenario.expectedValue)
         #expect(!value.contains("orders.detail"))
     }

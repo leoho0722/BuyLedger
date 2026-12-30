@@ -44,7 +44,7 @@ extension OrderListDeleteConfirmation {
     /// 確認框的內文，寫出客戶姓名
     var message: LocalizedStringResource {
         LocalizedStringResource(
-            "orders.detail.message.deleteUndoneNotice",
+            "orders.detail.message.deleteCannotBeUndone",
             defaultValue: "\(customerName)"
         )
     }

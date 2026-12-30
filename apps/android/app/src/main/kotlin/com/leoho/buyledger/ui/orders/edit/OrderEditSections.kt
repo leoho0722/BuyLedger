@@ -84,7 +84,7 @@ internal fun BasicSection(
         R.string.orders_edit_label_order_date_timestamp,
         formatDate(form.dateEpochMillis, DateStyle.FULL_TIMESTAMP, timeZone, currentLocale),
     )
-    val requirement = stringResource(R.string.orders_edit_message_customer_name_order)
+    val requirement = stringResource(R.string.orders_edit_message_basic_fields_required)
     BLFormSection(
         title = stringResource(R.string.orders_edit_label_basic_information),
         footer = if (editor.flags.hasRequiredFields) timestamp else "$timestamp\n$requirement",

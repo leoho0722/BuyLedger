@@ -152,7 +152,7 @@ private fun DeletionDialog(
 ) {
     BLConfirmDialog(
         title = stringResource(R.string.orders_detail_label_delete_order),
-        message = stringResource(R.string.orders_detail_message_delete_undone_notice, customerName),
+        message = stringResource(R.string.orders_detail_message_delete_cannot_be_undone, customerName),
         actions = listOf(
             BLDialogAction(
                 label = stringResource(R.string.common_action_button_delete),

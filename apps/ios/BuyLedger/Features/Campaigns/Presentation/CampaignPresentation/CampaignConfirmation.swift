@@ -76,13 +76,13 @@ extension CampaignConfirmation {
         switch kind {
         case .detailDeletion, .listDeletion:
             LocalizedStringResource(
-                "campaigns.detail.message.deleteUndoneNotice",
+                "campaigns.detail.message.deleteCannotBeUndone",
                 defaultValue: "\(campaignName)"
             )
 
         case .settlement:
             LocalizedStringResource(
-                "campaigns.detail.message.settleUndoneNotice",
+                "campaigns.detail.message.settleCannotBeUndone",
                 defaultValue: "\(campaignName)"
             )
         }

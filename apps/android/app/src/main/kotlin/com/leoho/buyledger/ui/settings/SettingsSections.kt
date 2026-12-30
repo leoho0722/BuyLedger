@@ -134,7 +134,7 @@ internal fun DefaultCurrencySection(currencyCode: String, onClick: () -> Unit) {
 @Composable
 internal fun MonthlyGoalSection(goalTwd: String, onChange: (String) -> Unit) {
     BLFormSection(
-        title = stringResource(R.string.settings_preference_label_monthly_net_profit),
+        title = stringResource(R.string.settings_preference_label_monthly_net_profit_goal),
         footer = stringResource(R.string.settings_preference_message_dashboard_hero_progress),
     ) {
         BLNumberRow(stringResource(R.string.dashboard_overview_label_goal_amount), goalTwd, onChange)

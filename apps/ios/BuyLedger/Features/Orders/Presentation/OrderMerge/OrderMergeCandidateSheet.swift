@@ -98,7 +98,10 @@ private extension OrderMergeCandidateSheet {
         LKEmptyState(
             AppLanguage.resolve("orders.merge.label.noMergeableOrders", locale: locale),
             systemImage: "tray",
-            message: AppLanguage.resolve("orders.merge.message.ordersOnlyMerged", locale: locale)
+            message: AppLanguage.resolve(
+                "orders.merge.message.mergeEligibilityNotice",
+                locale: locale
+            )
         )
         .accessibilityIdentifier(BLAccessibilityID.OrderMerge.candidateListEmptyState)
     }
