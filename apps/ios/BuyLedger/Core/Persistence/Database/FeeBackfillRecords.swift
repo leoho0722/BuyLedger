@@ -15,15 +15,27 @@ import SwiftData
 /// - Note: 訂單與付款方式引用 V18 凍結的 shadow，讓 V19 移除欄位後仍能編譯；`OrderSourceRecord`、
 ///   `FeeItemRecord` 目前仍引用 top-level，之後的版本改動這兩個型別時要改引用凍結的 shadow，
 ///   編譯器不會提醒；V18 → V19 `willMigrate` 的 `FetchDescriptor<FeeItemRecord>` 同理
-enum FeeBackfillRecords {
+struct FeeBackfillRecords {
 
     // MARK: - Properties
 
     /// 平台手續費的費用項目名稱，費用項目、訂單來源設定與訂單費用清單共用
-    private static let platformFeeName = "平台手續費"
+    private let platformFeeName = "平台手續費"
 
     /// 金流手續費的費用項目名稱，費用項目、付款方式設定與訂單費用清單共用
-    private static let paymentFeeName = "金流手續費"
+    private let paymentFeeName = "金流手續費"
+
+    /// V18 形狀的資料庫 `context`，由遷移的 `didMigrate` 或 `willMigrate` 傳入
+    private let context: ModelContext
+
+    // MARK: - Init
+
+    /// 建立只在當次遷移階段內使用的實例
+    ///
+    /// - Parameter context: V18 形狀的資料庫 `context`
+    init(context: ModelContext) {
+        self.context = context
+    }
 }
 
 // MARK: - Nested Types
@@ -116,11 +128,10 @@ extension FeeBackfillRecords {
 
     /// 讀出訂單與主檔名稱，算出要回填的內容後只補空地寫回，重複執行結果不變
     ///
-    /// - Parameter context: V18 形狀的資料庫 `context`，由遷移的 `didMigrate` 或 `willMigrate` 傳入
     /// - Throws: 讀取資料失敗時丟出 SwiftData 的錯誤
     /// - Note: 只寫入沒有費用清單的訂單與沒有設定的訂單來源，主檔記錄只補缺的，已有的資料不覆寫
     /// - Note: 訂單只讀回計算需要的欄位，不載入照片；呼叫端負責在之後 `save()`
-    static func fillMissing(in context: ModelContext) throws {
+    func fillMissing() throws {
         var descriptor = FetchDescriptor<BuyLedgerSchemaV18.OrderRecord>()
         descriptor.propertiesToFetch = [
             \.id,
@@ -214,7 +225,7 @@ private extension FeeBackfillRecords {
     ///   - existingOrderSourceNames: 主檔目前已有的訂單來源名稱
     ///   - existingPaymentMethodNames: 主檔目前已有的付款方式名稱
     /// - Returns: 費用項目、缺少的主檔名稱、訂單來源設定與每張訂單的費用清單
-    static func backfill(
+    func backfill(
         orders: [OrderRow],
         existingOrderSourceNames: [String],
         existingPaymentMethodNames: [String]
@@ -303,7 +314,7 @@ private extension FeeBackfillRecords {
     ///
     /// - Parameter orders: 要比較的訂單
     /// - Returns: 最近的一張訂單；沒有訂單時為 `nil`
-    static func latestOrder(in orders: [OrderRow]) -> OrderRow? {
+    func latestOrder(in orders: [OrderRow]) -> OrderRow? {
         orders.max { lhs, rhs in
             (lhs.date, lhs.id) < (rhs.date, rhs.id)
         }
@@ -313,7 +324,7 @@ private extension FeeBackfillRecords {
     ///
     /// - Parameter orders: V17 的全部訂單
     /// - Returns: 各訂單來源的平台手續費與接受的付款方式
-    static func orderSourceConfigurations(of orders: [OrderRow]) -> [OrderSourceConfiguration] {
+    func orderSourceConfigurations(of orders: [OrderRow]) -> [OrderSourceConfiguration] {
         let ordersWithSource = orders.filter { !$0.orderSource.isEmpty }
         return Dictionary(grouping: ordersWithSource, by: \.orderSource)
             .sorted { lhs, rhs in lhs.key < rhs.key }
@@ -351,7 +362,7 @@ private extension FeeBackfillRecords {
     ///   - name: 費用項目名稱
     ///   - rate: 最近一張訂單的費率；沒有訂單時為 `nil`
     /// - Returns: 只含該費用項目值的陣列；費率為 0 或沒有訂單時為空陣列
-    static func feeValues(named name: String, rate: Decimal?) -> [PersistedFeeItemValue] {
+    func feeValues(named name: String, rate: Decimal?) -> [PersistedFeeItemValue] {
         guard let rate, rate != 0 else {
             return []
         }
