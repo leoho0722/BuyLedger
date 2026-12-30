@@ -24,21 +24,21 @@ struct LayerBoundaryTests {
     /// - Parameter scenario: 掃描根目錄與失敗訊息所用的目錄名稱
     /// - Throws: 目錄或原始檔讀取失敗時丟出錯誤
     @Test(arguments: [
-        ProductionDirectoryCase(root: LayerBoundaryScanner.featuresRoot, name: "功能層"),
-        ProductionDirectoryCase(root: LayerBoundaryScanner.coreRoot, name: "核心層"),
-        ProductionDirectoryCase(root: LayerBoundaryScanner.sharedRoot, name: "共用層"),
+        ProductionDirectoryCase(path: "Features", name: "功能層"),
+        ProductionDirectoryCase(path: "Core", name: "核心層"),
+        ProductionDirectoryCase(path: "Shared", name: "共用層"),
     ])
     func swiftFiles_各正式原始碼目錄_取得足量檔案(scenario: ProductionDirectoryCase) throws {
         // Given
-        let root = scenario.root
+        let sources = try GuardSourceSnapshots.strippedApp.get()
 
         // When
-        let files = try SwiftSourceFiles.swiftFiles(under: root)
+        let directory = sources.subdirectory(scenario.path)
 
         // Then
         #expect(
-            files.count >= Self.minimumProductionFileCount,
-            "\(scenario.name)檔案掃描數量不足：\(root.path)"
+            directory.files.count >= Self.minimumProductionFileCount,
+            "\(scenario.name)檔案掃描數量不足：\(directory.root.path)"
         )
     }
 
@@ -48,9 +48,10 @@ struct LayerBoundaryTests {
     @Test
     func featureTopLevelDeclarationNames_功能目錄_取得足量宣告() throws {
         // Given
+        let scanner = try makeProductionScanner()
 
         // When
-        let names = try LayerBoundaryScanner.featureTopLevelDeclarationNames()
+        let names = try scanner.featureTopLevelDeclarationNames()
 
         // Then
         #expect(names.count >= Self.minimumFeatureDeclarationNameCount, "功能層頂層宣告掃描數量不足")
@@ -64,18 +65,19 @@ struct LayerBoundaryTests {
     @Test
     func findViolations_核心與共用目錄_不引用功能型別() throws {
         // Given
-        let names = try LayerBoundaryScanner.featureTopLevelDeclarationNames()
-            .union(LayerBoundaryScanner.featureFormatStyleAccessorNames())
-        let roots = [LayerBoundaryScanner.coreRoot, LayerBoundaryScanner.sharedRoot]
+        let scanner = try makeProductionScanner()
+        let names = try scanner.featureTopLevelDeclarationNames()
+            .union(scanner.featureFormatStyleAccessorNames())
+        let paths = ["Core", "Shared"]
 
         // When
-        let violations = try LayerBoundaryScanner.findViolations(
+        let violations = try scanner.findViolations(
             candidateNames: names,
-            under: roots
+            under: paths
         )
 
         // Then
-        #expect(violations.isEmpty, "核心與共用層不得引用功能層：\(LayerBoundaryFileScan.describe(violations))")
+        #expect(violations.isEmpty, "核心與共用層不得引用功能層：\(describe(violations))")
     }
 
     // spectra-scenario: app-layer-boundaries / The UI test harness lives outside Core
@@ -85,10 +87,10 @@ struct LayerBoundaryTests {
     @Test
     func strippedSources_UI測試的組裝_宣告在App層() throws {
         // Given
-        let root = TestPaths.iosRoot.appending(path: "BuyLedger")
+        let sources = try GuardSourceSnapshots.strippedApp.get()
 
         // When
-        let files = try SwiftSourceFiles.strippedSources(under: root)
+        let files = sources.strippedSources
             .filter { $0.value.contains(/(?:struct|class|enum|actor)\s+BLUITestHarness\b/) }
             .keys
 
@@ -134,19 +136,22 @@ struct LayerBoundaryTests {
                 encoding: .utf8
             )
         let names: Set<String> = ["OrderRowView"]
+        let scanner = LayerBoundaryScanner(
+            sources: try SwiftSourceSnapshot(root: root, process: StrippedSwiftSource.init)
+        )
 
         // When
-        let documented = try LayerBoundaryScanner.findViolations(
+        let documented = try scanner.findViolations(
             candidateNames: names,
-            under: [documentedRoot]
+            under: ["Documented"]
         )
-        let referenced = try LayerBoundaryScanner.findViolations(
+        let referenced = try scanner.findViolations(
             candidateNames: names,
-            under: [referencingRoot]
+            under: ["Referencing"]
         )
 
         // Then
-        #expect(documented.isEmpty, "文件註解不建立依賴：\(LayerBoundaryFileScan.describe(documented))")
+        #expect(documented.isEmpty, "文件註解不建立依賴：\(describe(documented))")
         #expect(
             referenced.map { URL(filePath: $0.file).lastPathComponent } == ["RowReference.swift"]
         )
@@ -163,7 +168,8 @@ struct LayerBoundaryTests {
     @Test
     func coreDomainTopLevelDeclarationNames_領域目錄_收錄每個檔名對應的型別() throws {
         // Given
-        let domainRoot = LayerBoundaryScanner.coreDomainRoot
+        let scanner = try makeProductionScanner()
+        let domainRoot = scanner.coreDomainRoot
         let relativePaths = try #require(FileManager.default.subpaths(atPath: domainRoot.path))
         let expectedNames = Set(
             relativePaths
@@ -179,7 +185,7 @@ struct LayerBoundaryTests {
         ]
 
         // When
-        let names = try LayerBoundaryScanner.coreDomainTopLevelDeclarationNames()
+        let names = try scanner.coreDomainTopLevelDeclarationNames()
         let missingNames = expectedNames.subtracting(names)
         let missingAnchors = anchorNames.subtracting(names)
 
@@ -204,16 +210,17 @@ struct LayerBoundaryTests {
     @Test
     func findViolations_設計系統目錄_不引用領域型別() throws {
         // Given
-        let domainNames = try LayerBoundaryScanner.coreDomainTopLevelDeclarationNames()
+        let scanner = try makeProductionScanner()
+        let domainNames = try scanner.coreDomainTopLevelDeclarationNames()
 
         // When
-        let violations = try LayerBoundaryScanner.findViolations(
+        let violations = try scanner.findViolations(
             candidateNames: domainNames,
-            under: [LayerBoundaryScanner.designSystemRoot]
+            under: ["Shared/DesignSystem"]
         )
 
         // Then
-        #expect(violations.isEmpty, "設計系統不得引用核心領域型別：\(LayerBoundaryFileScan.describe(violations))")
+        #expect(violations.isEmpty, "設計系統不得引用核心領域型別：\(describe(violations))")
     }
 
     /// 驗證格式樣式目錄的頂層宣告收錄每個檔名對應的型別
@@ -223,10 +230,11 @@ struct LayerBoundaryTests {
     @Test
     func coreFormatterTopLevelDeclarationNames_格式樣式目錄_收錄每個檔名對應的型別() throws {
         // Given
-        let expectedTypeNames = try formatterTypeNames()
+        let scanner = try makeProductionScanner()
+        let expectedTypeNames = try formatterTypeNames(under: scanner.coreFormatterRoot)
 
         // When
-        let typeNames = try LayerBoundaryScanner.coreFormatterTopLevelDeclarationNames()
+        let typeNames = try scanner.coreFormatterTopLevelDeclarationNames()
         let missingTypeNames = expectedTypeNames.subtracting(typeNames)
 
         // Then
@@ -244,7 +252,8 @@ struct LayerBoundaryTests {
     @Test
     func formatStyleAccessorNames_格式樣式目錄與擴充檔_收錄各樣式與兩個系統樣式的存取子() throws {
         // Given
-        let typeNames = try formatterTypeNames()
+        let scanner = try makeProductionScanner()
+        let typeNames = try formatterTypeNames(under: scanner.coreFormatterRoot)
         let expectedAccessorNames = Set(
             typeNames.map { typeName in
                 let stem = typeName.replacing("FormatStyle", with: "")
@@ -253,7 +262,7 @@ struct LayerBoundaryTests {
         ).union(["twd", "percentUpToOneFractionDigit"])
 
         // When
-        let accessorNames = try LayerBoundaryScanner.formatStyleAccessorNames()
+        let accessorNames = try scanner.formatStyleAccessorNames()
         let missingAccessorNames = expectedAccessorNames.subtracting(accessorNames)
 
         // Then
@@ -271,7 +280,8 @@ struct LayerBoundaryTests {
     @Test
     func featureFormatStyleAccessorNames_功能格式樣式目錄_收錄各樣式的存取子() throws {
         // Given
-        let featuresRoot = LayerBoundaryScanner.featuresRoot
+        let scanner = try makeProductionScanner()
+        let featuresRoot = scanner.featuresRoot
         let relativePaths = try #require(FileManager.default.subpaths(atPath: featuresRoot.path))
         let expectedAccessorNames = Set(
             relativePaths
@@ -287,7 +297,7 @@ struct LayerBoundaryTests {
         )
 
         // When
-        let accessorNames = try LayerBoundaryScanner.featureFormatStyleAccessorNames()
+        let accessorNames = try scanner.featureFormatStyleAccessorNames()
         let missingAccessorNames = expectedAccessorNames.subtracting(accessorNames)
 
         // Then
@@ -305,19 +315,20 @@ struct LayerBoundaryTests {
     @Test
     func findViolations_設計系統目錄_不使用核心格式樣式與存取子() throws {
         // Given
-        let styleNames = try LayerBoundaryScanner.coreFormatterTopLevelDeclarationNames()
-        let accessorNames = try LayerBoundaryScanner.formatStyleAccessorNames()
+        let scanner = try makeProductionScanner()
+        let styleNames = try scanner.coreFormatterTopLevelDeclarationNames()
+        let accessorNames = try scanner.formatStyleAccessorNames()
 
         // When
-        let violations = try LayerBoundaryScanner.findViolations(
+        let violations = try scanner.findViolations(
             candidateNames: styleNames.union(accessorNames),
-            under: [LayerBoundaryScanner.designSystemRoot]
+            under: ["Shared/DesignSystem"]
         )
 
         // Then
         #expect(
             violations.isEmpty,
-            "設計系統不得使用 Core 的格式樣式與存取子：\(LayerBoundaryFileScan.describe(violations))"
+            "設計系統不得使用 Core 的格式樣式與存取子：\(describe(violations))"
         )
     }
 }
@@ -329,8 +340,8 @@ extension LayerBoundaryTests {
     /// 正式原始碼目錄的掃描輸入與診斷名稱
     struct ProductionDirectoryCase: Sendable {
 
-        /// 要掃描的正式原始碼根目錄
-        let root: URL
+        /// 要掃描的子目錄，相對於 App 正式原始碼根目錄
+        let path: String
 
         /// 失敗訊息中的目錄名稱
         let name: String
@@ -341,12 +352,28 @@ extension LayerBoundaryTests {
 
 private extension LayerBoundaryTests {
 
+    /// 建立掃描 App 正式原始碼的掃描器
+    ///
+    /// - Returns: 分層邊界掃描器
+    /// - Throws: 正式原始碼讀取失敗時丟出錯誤
+    func makeProductionScanner() throws -> LayerBoundaryScanner {
+        LayerBoundaryScanner(sources: try GuardSourceSnapshots.strippedApp.get())
+    }
+
+    /// 把違規清單格式化為附帶檔名與行號的說明
+    ///
+    /// - Parameter violations: 掃描命中的違規位置
+    /// - Returns: 以頓號分隔的違規說明
+    func describe(_ violations: [LayerBoundaryScanner.Violation]) -> String {
+        violations.map { "\($0.file):\($0.line) (\($0.typeName))" }.joined(separator: "、")
+    }
+
     /// 由 `Core/Formatters` 的檔名推導樣式型別名稱，檔名即型別名
     ///
+    /// - Parameter formatterRoot: 格式樣式目錄
     /// - Returns: 目錄下每個 Swift 檔的檔名，不含副檔名
     /// - Throws: 目錄列舉失敗時由 `#require` 丟出測試錯誤
-    func formatterTypeNames() throws -> Set<String> {
-        let formatterRoot = LayerBoundaryScanner.coreFormatterRoot
+    func formatterTypeNames(under formatterRoot: URL) throws -> Set<String> {
         let relativePaths = try #require(FileManager.default.subpaths(atPath: formatterRoot.path))
         return Set(
             relativePaths

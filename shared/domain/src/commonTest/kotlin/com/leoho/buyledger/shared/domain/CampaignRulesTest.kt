@@ -6,7 +6,7 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.time.Instant
 
-/** 開團的已結團判斷、顯示順序與重名檢查的單元測試 */
+/** 開團的已結團判斷與重名檢查的單元測試 */
 class CampaignRulesTest {
 
     /** 驗證有結團日期才算已結團，收單狀態不影響 */
@@ -23,24 +23,6 @@ class CampaignRulesTest {
 
         // Then
         assertEquals(listOf(false, true), settled)
-    }
-
-    /** 驗證開團依開團日期由新到舊排列，日期相同時依編號的 code point */
-    @Test
-    fun compare_日期不同與相同_由新到舊再依編號() {
-        // Given：U+10000 的 UTF-16 碼元排在 U+FF21 之前，碼位排在它之後
-        val campaigns = listOf(
-            campaign("\uD800\uDC00", openDate = "2026-11-01T00:00:00Z"),
-            campaign("B", openDate = "2026-10-01T00:00:00Z"),
-            campaign("\uFF21", openDate = "2026-11-01T00:00:00Z"),
-            campaign("C", openDate = "2026-12-01T00:00:00Z"),
-        )
-
-        // When
-        val identifiers = campaigns.sortedWith(CampaignReadOrder).map { it.id }
-
-        // Then
-        assertEquals(listOf("C", "\uFF21", "\uD800\uDC00", "B"), identifiers)
     }
 
     /** 驗證新增的名稱去掉頭尾空白後和既有開團正規等價時是重名，大小寫不同不算 */
@@ -106,7 +88,6 @@ class CampaignRulesTest {
      *
      * @param id 開團編號
      * @param name 開團名稱
-     * @param openDate ISO-8601 格式的開團日期
      * @param status 收單狀態
      * @param settledDate 結團日期
      * @return 沒有結單日與備註的 [Campaign]
@@ -114,13 +95,12 @@ class CampaignRulesTest {
     private fun campaign(
         id: String,
         name: String = "campaign",
-        openDate: String = "2026-12-01T00:00:00Z",
         status: CampaignStatus = CampaignStatus.ONGOING,
         settledDate: Instant? = null,
     ) = Campaign(
         id = id,
         name = name,
-        openDate = Instant.parse(openDate),
+        openDate = Instant.parse("2026-12-01T00:00:00Z"),
         closeDate = null,
         status = status,
         settledDate = settledDate,

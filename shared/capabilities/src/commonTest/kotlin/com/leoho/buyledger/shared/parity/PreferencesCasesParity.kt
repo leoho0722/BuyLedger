@@ -72,12 +72,12 @@ internal object PreferencesCasesParity {
         val storage = InMemoryPreferenceStorage(initialValues)
 
         return when (input.operation) {
-            Operation.READ -> Output(PreferencesCodec.read(storage).toSnapshot(), stored = null)
+            Operation.READ -> Output(PreferencesCodec(storage).read().toSnapshot(), stored = null)
 
             Operation.WRITE -> {
                 val preferences = requireNotNull(input.preferences) { "write 需要 preferences" }
-                PreferencesCodec.write(preferences.toPreferences(), storage)
-                Output(PreferencesCodec.read(storage).toSnapshot(), storage.storedValues())
+                PreferencesCodec(storage).write(preferences.toPreferences())
+                Output(PreferencesCodec(storage).read().toSnapshot(), storage.storedValues())
             }
         }
     }

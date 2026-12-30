@@ -236,11 +236,11 @@ struct BuyLedgerDatabaseQuarantineTests {
     func quarantineStore_ApplicationSupport解析失敗_保留底層錯誤() async throws {
         // Given
         let modelContainer = TestContainerCreationLock.withLock {
-            PersistenceContainer.makeInMemory(for: .testing)
+            PersistenceContainer.InMemory(context: .testing).makeContainer()
         }
         let database = BuyLedgerDatabase(
             modelContainer: modelContainer,
-            storeLocation: .applicationSupport {
+            resolveStoreDirectory: {
                 throw NSError(domain: NSCocoaErrorDomain, code: NSFileNoSuchFileError)
             }
         )
@@ -300,11 +300,11 @@ private extension BuyLedgerDatabaseQuarantineTests {
     /// - Returns: 使用指定 store 目錄的資料庫
     func makeDatabase(in directory: URL) -> BuyLedgerDatabase {
         let modelContainer = TestContainerCreationLock.withLock {
-            PersistenceContainer.makeInMemory(for: .testing)
+            PersistenceContainer.InMemory(context: .testing).makeContainer()
         }
         return BuyLedgerDatabase(
             modelContainer: modelContainer,
-            storeLocation: .directory(directory)
+            resolveStoreDirectory: { directory }
         )
     }
 }

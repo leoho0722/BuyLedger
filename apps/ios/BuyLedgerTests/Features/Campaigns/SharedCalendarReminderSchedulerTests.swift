@@ -121,7 +121,14 @@ struct SharedCalendarReminderSchedulerTests {
     /// - Throws: 建立提醒丟出錯誤時
     @Test(
         "建立失敗時分辨沒有行事曆與其他原因",
-        arguments: [CreationFailure.noWritableCalendar, .identifierMissing, .system]
+        arguments: [
+            CreationFailure(error: .noWritableCalendar, expectedLabel: "noWritableCalendar"),
+            CreationFailure(error: .eventIdentifierMissing, expectedLabel: "failed"),
+            CreationFailure(
+                error: .system(underlying: TestErrors.makeUnderlyingError(message: "儲存失敗")),
+                expectedLabel: "failed"
+            ),
+        ]
     )
     func addReminder_服務丟出錯誤_交回失敗種類(failure: CreationFailure) async throws {
         // Given
@@ -248,17 +255,14 @@ struct SharedCalendarReminderSchedulerTests {
 
 extension SharedCalendarReminderSchedulerTests {
 
-    /// 服務建立事件失敗的種類
-    enum CreationFailure: CaseIterable, Sendable {
+    /// 服務建立事件失敗的情境
+    struct CreationFailure: Sendable {
 
-        /// 沒有可寫入的行事曆
-        case noWritableCalendar
+        /// 服務丟出的錯誤
+        let error: CalendarReminderError
 
-        /// 取不到事件識別碼
-        case identifierMissing
-
-        /// 系統行事曆回報錯誤
-        case system
+        /// 預期的建立結果
+        let expectedLabel: String
     }
 }
 
@@ -275,34 +279,6 @@ private extension SharedCalendarReminderSchedulerTests {
 
         /// 從當天零點到提示時間的秒數
         let alarmOffset: TimeInterval
-    }
-}
-
-private extension SharedCalendarReminderSchedulerTests.CreationFailure {
-
-    /// 服務丟出的錯誤
-    var error: CalendarReminderError {
-        switch self {
-        case .noWritableCalendar:
-            return .noWritableCalendar
-
-        case .identifierMissing:
-            return .eventIdentifierMissing
-
-        case .system:
-            return .system(underlying: TestErrors.makeUnderlyingError(message: "儲存失敗"))
-        }
-    }
-
-    /// 預期的建立結果
-    var expectedLabel: String {
-        switch self {
-        case .noWritableCalendar:
-            return "noWritableCalendar"
-
-        case .identifierMissing, .system:
-            return "failed"
-        }
     }
 }
 

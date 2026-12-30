@@ -413,8 +413,8 @@ struct SnapshotOrderEditSectionsTests {
     /// - Throws: 找不到主視窗時丟出，測試以失敗結束
     /// - Note: 付款方式設為無卡且折抵超額，露出紅字檢核訊息與對帳狀態列
     /// - Note: 基本資料區段含系統日期選擇器，不做像素比對
-    @Test("訂單編輯狀態與收款區段的深色外觀與最大字級", arguments: AppearanceVariant.allCases)
-    func orderEditUpperSections_不同外觀與字級_文字看得到(variant: AppearanceVariant) throws {
+    @Test("訂單編輯狀態與收款區段的深色外觀與最大字級", arguments: SnapshotAppearance.darkAndLargestText)
+    func orderEditUpperSections_不同外觀與字級_文字看得到(variant: SnapshotAppearance) throws {
         // Given
         var editor = makeEditor(order: LedgerOrder.sampleOrders[0])
         editor.flags.isCardless = true
@@ -438,7 +438,7 @@ struct SnapshotOrderEditSectionsTests {
         )
 
         // Then
-        assertSnapshot(of: image, as: .image, named: variant.rawValue)
+        assertSnapshot(of: image, as: .image, named: variant.name)
     }
 
     /// 驗證深色外觀與最大字級時，手續費、商品與照片區段的文字和金額都看得到，畫面符合基準圖
@@ -447,8 +447,8 @@ struct SnapshotOrderEditSectionsTests {
     /// - Throws: 找不到樣本訂單時由 `#require` 丟出
     /// - Note: 手續費取有平台手續費的 BL-2604-016，商品取名稱不超過兩行的 BL-2604-017
     /// - Note: 照片區段只放無法使用與匯入失敗的說明，不放需要非同步讀取的縮圖
-    @Test("訂單編輯費用與商品區段的深色外觀與最大字級", arguments: AppearanceVariant.allCases)
-    func orderEditLowerSections_不同外觀與字級_文字與金額看得到(variant: AppearanceVariant) throws {
+    @Test("訂單編輯費用與商品區段的深色外觀與最大字級", arguments: SnapshotAppearance.darkAndLargestText)
+    func orderEditLowerSections_不同外觀與字級_文字與金額看得到(variant: SnapshotAppearance) throws {
         // Given
         let feeOrder = try #require(
             LedgerOrder.sampleOrders.first {
@@ -505,15 +505,15 @@ struct SnapshotOrderEditSectionsTests {
         )
 
         // Then
-        assertSnapshot(of: image, as: .image, named: variant.rawValue)
+        assertSnapshot(of: image, as: .image, named: variant.name)
     }
 
     /// 驗證深色外觀與最大字級時，衝突畫面兩邊的金額、明細、費用與日期都看得到，畫面符合基準圖
     ///
     /// - Parameter variant: 要驗證的外觀與字級
     /// - Throws: 找不到主視窗時丟出，測試以失敗結束
-    @Test("訂單編輯衝突畫面的深色外觀與最大字級", arguments: AppearanceVariant.allCases)
-    func orderEditConflictView_不同外觀與字級_兩邊內容看得到(variant: AppearanceVariant) throws {
+    @Test("訂單編輯衝突畫面的深色外觀與最大字級", arguments: SnapshotAppearance.darkAndLargestText)
+    func orderEditConflictView_不同外觀與字級_兩邊內容看得到(variant: SnapshotAppearance) throws {
         // Given
         let fields = makeConflictFields()
 
@@ -530,15 +530,15 @@ struct SnapshotOrderEditSectionsTests {
         )
 
         // Then
-        assertSnapshot(of: image, as: .image, named: variant.rawValue)
+        assertSnapshot(of: image, as: .image, named: variant.name)
     }
 
     // spectra-scenario: sheet-nested-presentation / Quote and exchange-rate pickers are self-contained sheets
     /// 驗證深色外觀與最大字級時，訂單表單推入的類別選擇器的清除列、選項與新增按鈕都看得到，畫面符合基準圖
     ///
     /// - Parameter variant: 要驗證的外觀與字級
-    @Test("選項選擇器的深色外觀與最大字級", arguments: AppearanceVariant.allCases)
-    func optionPickerSheet_不同外觀與字級_選項看得到(variant: AppearanceVariant) {
+    @Test("選項選擇器的深色外觀與最大字級", arguments: SnapshotAppearance.darkAndLargestText)
+    func optionPickerSheet_不同外觀與字級_選項看得到(variant: SnapshotAppearance) {
         // Given
         let options = ["美妝", "3C", "aespa Lemonade QQ 音樂限定禮包"]
 
@@ -577,7 +577,7 @@ struct SnapshotOrderEditSectionsTests {
                 drawHierarchyInKeyWindow: true,
                 traits: UITraitCollection(userInterfaceStyle: variant.interfaceStyle)
             ),
-            named: variant.rawValue
+            named: variant.name
         )
     }
 
@@ -610,8 +610,8 @@ struct SnapshotOrderEditSectionsTests {
     /// 驗證新增選項失敗時，新增選項頁在深色外觀與最大字級下仍看得到名稱與失敗原因，畫面符合基準圖
     ///
     /// - Parameter variant: 要驗證的外觀與字級
-    @Test("新增選項失敗的深色外觀與最大字級", arguments: AppearanceVariant.allCases)
-    func orderEditAddOptionView_寫入失敗_顯示原因(variant: AppearanceVariant) {
+    @Test("新增選項失敗的深色外觀與最大字級", arguments: SnapshotAppearance.darkAndLargestText)
+    func orderEditAddOptionView_寫入失敗_顯示原因(variant: SnapshotAppearance) {
         // Given
         let addOption = OrderEditAddOption(
             kind: .category,
@@ -651,15 +651,15 @@ struct SnapshotOrderEditSectionsTests {
                 drawHierarchyInKeyWindow: true,
                 traits: UITraitCollection(userInterfaceStyle: variant.interfaceStyle)
             ),
-            named: variant.rawValue
+            named: variant.name
         )
     }
 
     /// 驗證深色外觀與最大字級時，付款方式編輯表單的欄位、開關與頁尾說明都看得到，畫面符合基準圖
     ///
     /// - Parameter variant: 要驗證的外觀與字級
-    @Test("付款方式表單的深色外觀與最大字級", arguments: AppearanceVariant.allCases)
-    func paymentMethodEditorSheet_不同外觀與字級_說明看得到(variant: AppearanceVariant) {
+    @Test("付款方式表單的深色外觀與最大字級", arguments: SnapshotAppearance.darkAndLargestText)
+    func paymentMethodEditorSheet_不同外觀與字級_說明看得到(variant: SnapshotAppearance) {
         // Given
         let initialName = "銀行匯款"
 
@@ -685,48 +685,8 @@ struct SnapshotOrderEditSectionsTests {
                 drawHierarchyInKeyWindow: true,
                 traits: UITraitCollection(userInterfaceStyle: variant.interfaceStyle)
             ),
-            named: variant.rawValue
+            named: variant.name
         )
-    }
-}
-
-// MARK: - Nested Types
-
-extension SnapshotOrderEditSectionsTests {
-
-    /// 訂單編輯相關畫面要驗證的外觀與字級
-    enum AppearanceVariant: String, CaseIterable, Sendable {
-
-        /// 深色外觀，字級不變
-        case dark
-
-        /// 支援範圍內最大的字級 (AX3)，淺色外觀
-        case largestText
-
-        /// 顏色的外觀
-        var colorScheme: ColorScheme {
-            self == .dark ? .dark : .light
-        }
-
-        /// 解析動態色彩時使用的外觀
-        var interfaceStyle: UIUserInterfaceStyle {
-            self == .dark ? .dark : .light
-        }
-
-        /// 文字大小
-        var dynamicTypeSize: DynamicTypeSize {
-            self == .largestText ? .accessibility3 : .large
-        }
-
-        /// 取得看得到整個畫面內容的高度
-        ///
-        /// - Parameters:
-        ///   - regular: 一般字級的高度
-        ///   - largest: 最大字級的高度
-        /// - Returns: 這個字級使用的高度
-        func height(regular: CGFloat, largest: CGFloat) -> CGFloat {
-            self == .largestText ? largest : regular
-        }
     }
 }
 

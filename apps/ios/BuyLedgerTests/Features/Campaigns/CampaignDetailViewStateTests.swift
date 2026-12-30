@@ -60,7 +60,7 @@ struct CampaignDetailViewStateTests {
                 campaignID: "C1",
                 content: .failed,
                 isShowingUnpaidOnly: true,
-                confirmation: .detailDeletion(campaignName: "四月韓國團"),
+                confirmation: CampaignConfirmation(kind: .detailDeletion, campaignName: "四月韓國團"),
                 isWriting: true,
                 notice: .settlementFailed
             )

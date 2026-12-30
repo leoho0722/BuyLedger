@@ -19,18 +19,6 @@ struct ParityFeeValue: Codable, Sendable {
     var value: CanonicalDecimal
 }
 
-// MARK: - Init
-
-extension ParityFeeValue {
-
-    /// 由 App 的費用項目值轉換，寫在 extension 才能保留合成的 memberwise init
-    ///
-    /// - Parameter fee: 費用項目值
-    init(_ fee: FeeItemValue) {
-        self.init(feeItemName: fee.feeItemName, value: CanonicalDecimal(fee.value))
-    }
-}
-
 // MARK: - Computed Properties
 
 extension ParityFeeValue {

@@ -470,7 +470,7 @@ class SettingsStoreTest {
                 // Then
                 assertEquals(allowsCustomModels, state.allowsCustomAiModel)
                 assertEquals(model, state.aiModel.id)
-                assertEquals("example-model", PreferencesCodec.read(storage).aiSummaryModel)
+                assertEquals("example-model", PreferencesCodec(storage).read().aiSummaryModel)
             }
         }
     }
@@ -540,7 +540,7 @@ class SettingsStoreTest {
             .filter { it.first == PreferencesCodec.MONTHLY_PROFIT_GOAL_KEY }
             .map { it.second }
         assertEquals(listOf<Any>(1.0, 12.0, 120.0), writtenGoals)
-        assertEquals("120", PreferencesCodec.read(storage).monthlyProfitGoalTwd)
+        assertEquals("120", PreferencesCodec(storage).read().monthlyProfitGoalTwd)
     }
 
     /** 驗證讀不懂的月目標不當成 0：畫面的值不變，也不保存 */
@@ -676,7 +676,7 @@ class SettingsStoreTest {
 
         // Then
         val expected = Preferences.defaults.copy(language = PreferredLanguage.ENGLISH, defaultCurrencyCode = "JPY")
-        assertEquals(expected, PreferencesCodec.read(storage))
+        assertEquals(expected, PreferencesCodec(storage).read())
         assertEquals(expected, firstPreferences)
         assertEquals(expected, secondPreferences)
     }
@@ -1042,7 +1042,7 @@ class SettingsStoreTest {
      * @param preferences 已經保存的設定
      */
     private fun save(preferences: Preferences) {
-        PreferencesCodec.write(preferences, storage)
+        PreferencesCodec(storage).write(preferences)
         storage.writes.clear()
     }
 
@@ -1052,7 +1052,7 @@ class SettingsStoreTest {
      * @param expected 預期保存的設定
      */
     private fun assertSavedOnce(expected: Preferences) {
-        assertEquals(expected, PreferencesCodec.read(storage))
+        assertEquals(expected, PreferencesCodec(storage).read())
         assertEquals(8, storage.writes.size)
         assertEquals(8, storage.writes.distinctBy { it.first }.size)
     }

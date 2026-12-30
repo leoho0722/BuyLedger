@@ -11,64 +11,102 @@ import Testing
 @testable import BuyLedger
 
 /// 使用者在復原畫面選了動作之後，App 在哪一步之後終止
-enum RetiredStoreStop: CaseIterable, Sendable {
+struct RetiredStoreStop: CustomTestStringConvertible, Sendable {
 
-    /// 空白帳本：共用資料庫記下從空白開始之後，狀態檔還沒改寫
-    case startedEmpty
+    // MARK: - Properties
 
-    /// 空白帳本：狀態檔改以共用資料庫為主之後，共用資料庫還沒記下切換
-    case emptyStateRewritten
+    /// 所有終止的位置
+    static let all: [RetiredStoreStop] = [
+        Self(
+            testDescription: "空白帳本：共用資料庫記下從空白開始之後，狀態檔還沒改寫",
+            resolution: .startEmpty,
+            interruption: .ledgerMarkedEmpty,
+            importCount: 1
+        ),
+        Self(
+            testDescription: "空白帳本：狀態檔改以共用資料庫為主之後，共用資料庫還沒記下切換",
+            resolution: .startEmpty,
+            interruption: .resolutionPerformed,
+            rejectedMeta: "primarySwitchedAt",
+            isStateRewritten: true,
+            importCount: 1
+        ),
+        Self(
+            testDescription: "再匯入：冷備份寫好之後，還沒開始匯入",
+            resolution: .importRetiredStore,
+            interruption: .backupWritten,
+            importCount: 2
+        ),
+        // 匯入到一半的那一份不清空，也移開保留
+        Self(
+            testDescription: "再匯入：訂單寫好之後，還沒記下匯入完成",
+            resolution: .importRetiredStore,
+            interruption: .resolutionPerformed,
+            rejectsCurrencies: true,
+            removesCompletionMarker: true,
+            importCount: 3,
+            movedAsideCount: 2
+        ),
+        Self(
+            testDescription: "再匯入：匯入完成並確認兩邊相同之後，狀態檔還沒改寫",
+            resolution: .importRetiredStore,
+            interruption: .resolutionPerformed,
+            rejectsCurrencies: true,
+            importCount: 2
+        ),
+        Self(
+            testDescription: "再匯入：狀態檔改以共用資料庫為主之後，共用資料庫還沒記下切換",
+            resolution: .importRetiredStore,
+            interruption: .resolutionPerformed,
+            rejectedMeta: "primarySwitchedAt",
+            isStateRewritten: true,
+            importCount: 2
+        ),
+    ]
 
-    /// 再匯入：冷備份寫好之後，還沒開始匯入
-    case backupWritten
+    /// 顯示在測試結果裡的情境名稱
+    let testDescription: String
 
-    /// 再匯入：訂單寫好之後，還沒記下匯入完成
-    case partlyImported
+    /// 使用者選的動作
+    let resolution: LaunchResolution
 
-    /// 再匯入：匯入完成並確認兩邊相同之後，狀態檔還沒改寫
-    case imported
+    /// 在哪一步之後結束啟動
+    let interruption: Interruption
 
-    /// 再匯入：狀態檔改以共用資料庫為主之後，共用資料庫還沒記下切換
-    case importStateRewritten
+    /// 要讓共用資料庫寫不進去的遷移欄位，不用時為 `nil`
+    var rejectedMeta: String?
+
+    /// 是否讓共用資料庫寫不進幣別快取，匯入完成之後就停下
+    var rejectsCurrencies = false
+
+    /// 終止後是否刪掉匯入完成的標記
+    var removesCompletionMarker = false
+
+    /// 終止時狀態檔是否已經以共用資料庫為主，下次啟動直接顯示主內容
+    var isStateRewritten = false
+
+    /// 全部做完之後匯入執行過幾次，包含第一次切換；已經匯入完成時只比對
+    let importCount: Int
+
+    /// 全部做完之後移開保留的共用資料庫有幾份
+    var movedAsideCount = 1
 }
 
-// MARK: - Computed Properties
+// MARK: - Nested Types
 
 extension RetiredStoreStop {
 
-    /// 使用者選的動作
-    var resolution: LaunchResolution {
-        switch self {
-        case .startedEmpty, .emptyStateRewritten:
-            .startEmpty
+    /// 選了動作之後結束啟動的位置
+    enum Interruption {
 
-        case .backupWritten, .partlyImported, .imported, .importStateRewritten:
-            .importRetiredStore
-        }
-    }
+        /// 共用資料庫記下從空白開始之後
+        case ledgerMarkedEmpty
 
-    /// 終止時狀態檔是否已經以共用資料庫為主，下次啟動直接顯示主內容
-    var isStateRewritten: Bool {
-        self == .emptyStateRewritten || self == .importStateRewritten
-    }
+        /// 冷備份寫好之後
+        case backupWritten
 
-    /// 全部做完之後移開保留的共用資料庫有幾份；匯入到一半的那一份不清空，也移開保留
-    var movedAsideCount: Int {
-        self == .partlyImported ? 2 : 1
-    }
-
-    /// 全部做完之後匯入執行過幾次，包含第一次切換；已經匯入完成時只比對
-    var importCount: Int {
-        switch self {
-        case .startedEmpty, .emptyStateRewritten:
-            1
-
-        case .backupWritten, .imported, .importStateRewritten:
-            2
-
-        case .partlyImported:
-            3
-        }
+        /// 選的動作執行完之後
+        case resolutionPerformed
     }
 }
 
@@ -87,19 +125,19 @@ extension RetiredStoreStop {
     func interruptResolution(on device: MigrationTestDevice, at time: Date) async throws {
         try obstruct(device)
         let launch = await device.launch(at: time)
-        switch self {
-        case .startedEmpty:
+        switch interruption {
+        case .ledgerMarkedEmpty:
             #expect(await launch.operations.ledger.markStartedEmpty())
 
         case .backupWritten:
             #expect(LegacyStoreBackup(storeFile: launch.operations.importer.storeFile).write())
 
-        case .emptyStateRewritten, .partlyImported, .imported, .importStateRewritten:
+        case .resolutionPerformed:
             _ = await launch.perform(.resolveBlock(resolution, reason: .legacyStoreRetired))
         }
         try await launch.terminate()
         try removeObstruction(from: device)
-        if self == .partlyImported {
+        if removesCompletionMarker {
             try device.setSharedMeta("importCompletedAt", to: nil)
         }
     }
@@ -108,22 +146,6 @@ extension RetiredStoreStop {
 // MARK: - Private Method
 
 private extension RetiredStoreStop {
-
-    /// 要讓共用資料庫寫不進去的遷移欄位，不用時為 `nil`
-    var rejectedMeta: String? {
-        switch self {
-        case .emptyStateRewritten, .importStateRewritten:
-            "primarySwitchedAt"
-
-        case .startedEmpty, .backupWritten, .partlyImported, .imported:
-            nil
-        }
-    }
-
-    /// 是否讓共用資料庫寫不進幣別快取，匯入完成之後就停下
-    var rejectsCurrencies: Bool {
-        self == .partlyImported || self == .imported
-    }
 
     /// 讓下一步寫不進去
     ///

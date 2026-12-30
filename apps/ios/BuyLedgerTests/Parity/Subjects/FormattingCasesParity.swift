@@ -760,15 +760,18 @@ private extension FormattingCasesParity {
 
         case .yearMonthTitle:
             let date = try required(input.epochMillis?.date, "epochMillis")
-            return try campaignTitleText(.yearMonth(date), of: input, locale: locale)
+            let title = CampaignSectionTitle(kind: .yearMonth, date: date)
+            return try campaignTitleText(title, of: input, locale: locale)
 
         case .yearTitle:
             let date = try required(input.epochMillis?.date, "epochMillis")
-            return try campaignTitleText(.year(date), of: input, locale: locale)
+            let title = CampaignSectionTitle(kind: .year, date: date)
+            return try campaignTitleText(title, of: input, locale: locale)
 
         case .monthTitle:
             let date = try required(input.epochMillis?.date, "epochMillis")
-            return try campaignTitleText(.month(date), of: input, locale: locale)
+            let title = CampaignSectionTitle(kind: .month, date: date)
+            return try campaignTitleText(title, of: input, locale: locale)
 
         case .overviewDate:
             return try dateText(

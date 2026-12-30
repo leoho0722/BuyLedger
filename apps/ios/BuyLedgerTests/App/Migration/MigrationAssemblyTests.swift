@@ -62,8 +62,8 @@ struct MigrationAssemblyTests {
     /// 驗證從主執行緒開始準備時，讀取 SwiftData 仍在背景執行
     ///
     /// - Throws: 建立裝置、關閉共用資料庫或刪除目錄失敗時丟出錯誤
-    @MainActor
     @Test(.timeLimit(.hangLimit))
+    @MainActor
     func makeRuntime_從主執行緒開始準備_在背景讀取() async throws {
         // Given
         let device = try MigrationTestDevice(inserting: [MigrationTestDevice.makeOrderRecord()])
@@ -92,16 +92,16 @@ struct MigrationAssemblyTests {
         let directory = try TemporaryLedgerDirectory()
         let environment = SharedLedgerTestSupport.makeEnvironment(in: directory)
         let container = TestContainerCreationLock.withLock {
-            PersistenceContainer.makeInMemory(for: .testing)
+            PersistenceContainer.InMemory(context: .testing).makeContainer()
         }
         let assembly = MigrationAssembly(
             environment: environment,
             locations: directory.locations,
-            legacyStore: LegacyStore(source: .inMemory) {
+            legacyStore: LegacyStore(debugFileURL: nil) {
                 LegacyStore.Opening(
                     database: BuyLedgerDatabase(
                         modelContainer: container,
-                        storeLocation: .inMemory
+                        resolveStoreDirectory: nil
                     ),
                     isAvailable: true
                 )

@@ -12,8 +12,8 @@ struct VisualTokenScanner {
 
     // MARK: - Properties
 
-    /// 要掃描的目錄
-    let root: URL
+    /// 要掃描目錄的原始碼，已移除註解與字串
+    let sources: SwiftSourceSnapshot<StrippedSwiftSource>
 }
 
 // MARK: - Internal Method
@@ -23,15 +23,14 @@ extension VisualTokenScanner {
     /// 掃描目錄內全部的 Swift 檔案
     ///
     /// - Returns: 依檔案、行號排序的違規位置
-    /// - Throws: 目錄或原始檔讀取失敗、目錄內沒有 Swift 檔、規則的正規表示式無法解析時丟出錯誤
+    /// - Throws: 目錄內沒有 Swift 檔、規則的正規表示式無法解析時丟出錯誤
     func findViolations() throws -> [VisualTokenViolation] {
-        let sources = try SwiftSourceFiles.strippedSources(under: root)
-        guard !sources.isEmpty else {
-            throw VisualTokenScanError.noSources(root.path())
+        guard !sources.files.isEmpty else {
+            throw VisualTokenScanError.noSources(sources.root.path())
         }
-        return try sources
-            .sorted { $0.key < $1.key }
-            .flatMap { try findViolations(in: $0.value, file: $0.key) }
+        return try sources.files
+            .sorted { $0.relativePath < $1.relativePath }
+            .flatMap { try findViolations(in: $0.processed.text, file: $0.relativePath) }
     }
 
     /// 掃描一個檔案的內容
@@ -42,7 +41,7 @@ extension VisualTokenScanner {
     /// - Returns: 依行號排序的違規位置
     /// - Throws: 規則的正規表示式無法解析時丟出錯誤
     func findViolations(in source: String, file: String) throws -> [VisualTokenViolation] {
-        try VisualTokenRule.allCases
+        try VisualTokenRule.all
             .flatMap { rule in
                 try source.matches(of: Regex(rule.pattern)).map { match in
                     let start = match.output[1].range?.lowerBound ?? match.range.lowerBound

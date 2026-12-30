@@ -1,30 +1,36 @@
-@file:OptIn(LedgerLifecycleApi::class)
 @file:UseSerializers(DecimalSerializer::class)
 
 package com.leoho.buyledger.shared.parity
 
 import com.ionspin.kotlin.bignum.decimal.BigDecimal
-import com.leoho.buyledger.shared.data.DatabaseHandle
-import com.leoho.buyledger.shared.data.LedgerLifecycleApi
-import com.leoho.buyledger.shared.data.TemporaryLedger
 import com.leoho.buyledger.shared.data.checksum.DatasetChecksum
 import com.leoho.buyledger.shared.data.checksum.DatasetReport
 import com.leoho.buyledger.shared.data.checksum.PhotoCheck
 import com.leoho.buyledger.shared.data.checksum.lines
 import com.leoho.buyledger.shared.data.checksum.readDataset
-import com.leoho.buyledger.shared.data.fileDriverFactory
 import com.leoho.buyledger.shared.data.valueOrFail
-import com.leoho.buyledger.shared.data.writeFile
+import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.UseSerializers
 import kotlin.time.Clock
 
-/** 把資料集寫進真實的資料庫與照片目錄，再計算 checksum */
-internal object DatasetChecksumParity : SuspendingParitySubject<ParityDataset, DatasetChecksumParity.Expected>(
+/**
+ * 把資料集寫進真實的資料庫與照片目錄，再計算 checksum
+ *
+ * @param clock 暫存帳本使用的時鐘
+ * @param dispatcher 暫存帳本讀寫資料庫的 dispatcher
+ */
+internal class DatasetChecksumParity(
+    clock: Clock = Clock.System,
+    dispatcher: CoroutineDispatcher = Dispatchers.Default,
+) : SuspendingParitySubject<ParityDataset, DatasetChecksumParity.Expected>(
     ParityDataset.serializer(),
     Expected.serializer(),
 ) {
+
+    /** 寫好資料集的暫存帳本 */
+    private val parityLedger = ParityLedger(clock, dispatcher)
 
     // spectra-scenario: ledger-dataset-checksum / The Kotlin implementation on both targets
     // spectra-scenario: ledger-dataset-checksum / Records are stored in a different physical order
@@ -37,26 +43,13 @@ internal object DatasetChecksumParity : SuspendingParitySubject<ParityDataset, D
      * @return 帳本的 checksum、各種紀錄與幣別合計的計算結果，以及寫入後讀回的資料集每一行
      * @throws IllegalStateException 有照片檔不在或內容不符時
      */
-    override suspend fun compute(input: ParityDataset): Expected {
-        val ledger = TemporaryLedger()
-        val handle = DatabaseHandle(fileDriverFactory(), Clock.System, Dispatchers.Default)
-        try {
-            handle.create(ledger.location)
-            input.photoContents.forEach { (sha256, content) ->
-                writeFile("${ledger.location.photosDirectory}/$sha256", content)
-            }
-            handle.write(input::insertInto).valueOrFail()
-
-            val report = DatasetChecksum(handle).compute(PhotoCheck.CONTENT).valueOrFail()
-            check(report.corruptedPhotos.isEmpty()) { "照片毀損：${report.corruptedPhotos}" }
-            return Expected(
-                report = report,
-                serialization = handle.read { it.readDataset().lines().map { line -> line.text } }.valueOrFail(),
-            )
-        } finally {
-            handle.close()
-            ledger.delete()
-        }
+    override suspend fun compute(input: ParityDataset): Expected = parityLedger.withDataset(input) { handle, _ ->
+        val report = DatasetChecksum(handle).compute(PhotoCheck.CONTENT).valueOrFail()
+        check(report.corruptedPhotos.isEmpty()) { "照片毀損：${report.corruptedPhotos}" }
+        Expected(
+            report = report,
+            serialization = handle.read { it.readDataset().lines().map { line -> line.text } }.valueOrFail(),
+        )
     }
 
     /**

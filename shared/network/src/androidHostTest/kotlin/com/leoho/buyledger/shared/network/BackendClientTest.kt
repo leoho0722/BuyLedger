@@ -26,6 +26,9 @@ import kotlin.time.Duration.Companion.seconds
 @OptIn(ExperimentalCoroutinesApi::class)
 class BackendClientTest {
 
+    /** 契約的樣本檔 */
+    private val contract = ContractSamples()
+
     // spectra-scenario: backend-client-access / Loading exchange rates
     /** 驗證取得匯率時 token 只在標頭，網址沒有 token */
     @Test
@@ -98,7 +101,7 @@ class BackendClientTest {
     @Test
     fun load_不認得的錯誤代碼_和沒有內容時相同() = runTest {
         // Given
-        val bodies = listOf(ContractSamples.read("error-unknown-code.json"), "")
+        val bodies = listOf(contract.read("error-unknown-code.json"), "")
 
         // When
         val results = bodies.map { body ->

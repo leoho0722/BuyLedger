@@ -75,7 +75,7 @@ struct BLUITestSeedCategoryFilterTests {
     func seed_分類篩選情境_付款方式至少兩種() throws {
         // Given
         let container = TestContainerCreationLock.withLock {
-            PersistenceContainer.makeInMemory(for: .testing)
+            PersistenceContainer.InMemory(context: .testing).makeContainer()
         }
         let seedContext = ModelContext(container)
         let seedData = BLUITestSeedData(context: seedContext)
@@ -155,7 +155,7 @@ struct BLUITestSeedCategoryFilterTests {
     func seed_大量分類情境_類別與付款方式數量符合規格() throws {
         // Given
         let container = TestContainerCreationLock.withLock {
-            PersistenceContainer.makeInMemory(for: .testing)
+            PersistenceContainer.InMemory(context: .testing).makeContainer()
         }
         let seedContext = ModelContext(container)
         let seedData = BLUITestSeedData(context: seedContext)
@@ -255,7 +255,7 @@ private extension BLUITestSeedCategoryFilterTests {
     /// - Note: 訂單與開團依識別值排序，讓讀回結果的順序與寫入時一致
     func readBack(_ profile: BLUITestSeedProfile) throws -> SeededDataset {
         let container = TestContainerCreationLock.withLock {
-            PersistenceContainer.makeInMemory(for: .testing)
+            PersistenceContainer.InMemory(context: .testing).makeContainer()
         }
         let seedContext = ModelContext(container)
         let seedData = BLUITestSeedData(context: seedContext)

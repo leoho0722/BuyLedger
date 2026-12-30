@@ -23,7 +23,7 @@ struct LegacyStoreTests {
         let directory = try TemporaryLedgerDirectory()
         let storeURL = directory.locations.rootDirectory.appending(path: "BuyLedger.store")
         let openingCount = LockedValue(0)
-        let legacyStore = makeStore(source: .file(storeURL), counting: openingCount)
+        let legacyStore = makeStore(fileURL: storeURL, counting: openingCount)
 
         // When
         let accessWithoutFile = legacyStore.access
@@ -46,7 +46,7 @@ struct LegacyStoreTests {
     func open_同時與重複要求_只開啟一次() async throws {
         // Given
         let openingCount = LockedValue(0)
-        let legacyStore = makeStore(source: .inMemory, counting: openingCount)
+        let legacyStore = makeStore(fileURL: nil, counting: openingCount)
 
         // When
         let accesses: [LegacyStoreAccess] = await withTaskGroup { group in
@@ -83,7 +83,7 @@ struct LegacyStoreTests {
         try Data([0x01]).write(to: storeURL)
         let openingCount = LockedValue(0)
         let legacyStore = makeStore(
-            source: .file(storeURL),
+            fileURL: storeURL,
             isAvailable: false,
             counting: openingCount
         )
@@ -106,24 +106,27 @@ private extension LegacyStoreTests {
     /// 建立計算開啟次數的 SwiftData，內容是空的記憶體資料庫
     ///
     /// - Parameters:
-    ///   - source: 資料存在哪裡
+    ///   - fileURL: 資料庫檔案的位置，資料只在記憶體時為 `nil`
     ///   - isAvailable: 開啟的結果是否正常
     ///   - openingCount: 每開啟一次加一
     /// - Returns: 還沒有開啟的 SwiftData
     func makeStore(
-        source: LegacyStoreSource,
+        fileURL: URL?,
         isAvailable: Bool = true,
         counting openingCount: LockedValue<Int>
     ) -> LegacyStore {
-        LegacyStore(source: source) {
+        LegacyStore(debugFileURL: fileURL) {
             openingCount.withValue {
                 $0 += 1
             }
             let container = TestContainerCreationLock.withLock {
-                PersistenceContainer.makeInMemory(for: .testing)
+                PersistenceContainer.InMemory(context: .testing).makeContainer()
             }
             return LegacyStore.Opening(
-                database: BuyLedgerDatabase(modelContainer: container, storeLocation: .inMemory),
+                database: BuyLedgerDatabase(
+                    modelContainer: container,
+                    resolveStoreDirectory: nil
+                ),
                 isAvailable: isAvailable
             )
         }

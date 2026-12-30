@@ -1,8 +1,8 @@
 package com.leoho.buyledger.shared.bridge
 
 import android.content.Context
-import org.koin.core.component.KoinComponent
 import org.koin.core.module.Module
+import org.koin.mp.KoinPlatform
 
 /**
  * App 啟動時建立全域容器；同一個行程只能成功一次
@@ -29,7 +29,7 @@ public fun startSharedKoin(
  * @return 從全域容器取用物件的環境
  * @throws IllegalStateException 還沒有呼叫 [startSharedKoin] 時
  */
-public fun appSharedEnvironment(): AndroidSharedEnvironment = AndroidSharedEnvironment(AppContainer.getKoin())
+public fun appSharedEnvironment(): AndroidSharedEnvironment = AndroidSharedEnvironment(KoinPlatform.getKoin())
 
 /**
  * 建立一組獨立的共用物件，和 App 使用的那一組互不影響，供測試使用
@@ -61,6 +61,3 @@ internal fun androidModules(
     configuration: SharedConfiguration,
     bindings: AndroidPlatformBindings,
 ): List<Module> = listOf(androidPlatformModule(context, bindings), capabilityModule(configuration))
-
-/** 從全域容器取用物件 */
-private object AppContainer : KoinComponent

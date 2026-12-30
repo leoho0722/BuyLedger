@@ -10,7 +10,7 @@
 import UIKit
 
 /// 不開啟瀏覽器，改在提示框的標題顯示要開啟的網址，讓 UI 測試比對
-enum BLUITestOpenedAddressAlert { }
+struct BLUITestOpenedAddressAlert {}
 
 // MARK: - Internal Method
 
@@ -20,7 +20,7 @@ extension BLUITestOpenedAddressAlert {
     ///
     /// - Parameter address: 要開啟的網址
     @MainActor
-    static func show(_ address: URL) {
+    func show(_ address: URL) {
         let windowScenes = UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }
         let alert = UIAlertController(
             title: address.absoluteString,

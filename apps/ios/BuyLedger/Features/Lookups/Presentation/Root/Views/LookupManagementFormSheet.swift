@@ -32,13 +32,7 @@ struct LookupManagementFormSheet: View {
 
     /// 依開啟的表單顯示新增或編輯，存檔成功後由 Store 關閉
     var body: some View {
-        switch host.viewState.form ?? presentedForm {
-        case .addition(let form):
-            additionSheet(form)
-
-        case .editing(let form):
-            editingSheet(form)
-        }
+        editorSheet(host.viewState.form ?? presentedForm)
     }
 }
 
@@ -46,54 +40,22 @@ struct LookupManagementFormSheet: View {
 
 private extension LookupManagementFormSheet {
 
-    /// 新增項目的表單
+    /// 新增項目或改名的表單
     ///
-    /// - Parameter form: 新增表單的值
+    /// - Parameter form: 表單的值
     /// - Returns: 單欄名稱表單
-    func additionSheet(_ form: LookupAddForm) -> some View {
+    func editorSheet(_ form: LookupManagementViewState.Form) -> some View {
         LookupNameEditorSheet(
-            title: kind.catalogKind.addFormTitle,
-            message: kind.catalogKind.addFormMessage,
+            title: title(for: form),
+            message: message(for: form),
             namePlaceholder: kind.catalogKind.nameFieldPlaceholder,
-            submitTitle: "orders.list.button.add",
+            submitTitle: form.submitTitle,
             draftName: name,
             isNameFieldFocused: isNameFieldFocused,
             isDiscardConfirmationPresented: isDiscardConfirmationPresented,
             isDirty: form.hasUnsavedChanges,
             canSubmit: form.canSubmit,
-            closing: .byCaller(isSaving: form.isSaving),
-            onCancel: { onAction(.formCancelTapped) },
-            onDiscardChanges: { onAction(.discardConfirmed) },
-            problemNotice: form.problem?.notice(
-                saveFailedMessage: form.saveFailedMessage,
-                locale: locale
-            ),
-            problem: {
-                problemSection(
-                    form.problem,
-                    saveFailedMessage: form.saveFailedMessage
-                )
-            },
-            onSubmit: { onAction(.formSaveTapped) }
-        )
-    }
-
-    /// 編輯項目名稱的表單
-    ///
-    /// - Parameter form: 編輯表單的值
-    /// - Returns: 單欄名稱表單
-    func editingSheet(_ form: LookupEditForm) -> some View {
-        LookupNameEditorSheet(
-            title: editingTitle,
-            message: "orders.lookup.message.ordersReferencingName",
-            namePlaceholder: kind.catalogKind.nameFieldPlaceholder,
-            submitTitle: "orders.edit.button.save",
-            draftName: name,
-            isNameFieldFocused: isNameFieldFocused,
-            isDiscardConfirmationPresented: isDiscardConfirmationPresented,
-            isDirty: form.hasUnsavedChanges,
-            canSubmit: form.canSubmit,
-            closing: .byCaller(isSaving: form.isSaving),
+            isSaving: form.isSaving,
             onCancel: { onAction(.formCancelTapped) },
             onDiscardChanges: { onAction(.discardConfirmed) },
             problemNotice: form.problem?.notice(
@@ -184,6 +146,24 @@ private extension LookupManagementFormSheet {
             onAction(.discardCancelled)
         }
     }
+
+    /// 表單的標題，新增與改名都依主檔種類決定
+    ///
+    /// - Parameter form: 表單的值
+    /// - Returns: 導覽列顯示的標題
+    func title(for form: LookupManagementViewState.Form) -> LocalizedStringResource {
+        form.originalName == nil ? kind.catalogKind.addFormTitle : editingTitle
+    }
+
+    /// 表單下方的說明，新增時依主檔種類決定
+    ///
+    /// - Parameter form: 表單的值
+    /// - Returns: 說明文字
+    func message(for form: LookupManagementViewState.Form) -> LocalizedStringResource {
+        form.originalName == nil
+            ? kind.catalogKind.addFormMessage
+            : "orders.lookup.message.ordersReferencingName"
+    }
 }
 
 // MARK: - Preview
@@ -204,19 +184,17 @@ private extension LookupManagementFormSheet {
 }
 
 #Preview("新增商品類別") {
-    formPreview(.addition(.makeSample()))
+    formPreview(.makeSample())
 }
 
 #Preview("商品類別改名沒有存成功") {
     formPreview(
-        .editing(
-            .makeSample(
-                originalName: "服飾",
-                name: "衣服",
-                canSubmit: true,
-                hasUnsavedChanges: true,
-                problem: .saveFailed
-            )
+        .makeSample(
+            originalName: "服飾",
+            name: "衣服",
+            canSubmit: true,
+            hasUnsavedChanges: true,
+            problem: .saveFailed
         )
     )
 }

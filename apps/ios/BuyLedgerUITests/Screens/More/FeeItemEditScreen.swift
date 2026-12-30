@@ -17,21 +17,6 @@ struct FeeItemEditScreen {
     let app: XCUIApplication
 }
 
-// MARK: - Nested Types
-
-extension FeeItemEditScreen {
-
-    /// 表單上可選的算法
-    enum Calculation {
-
-        /// 比例
-        case rate
-
-        /// 固定金額
-        case fixedAmount
-    }
-}
-
 // MARK: - Computed Properties
 
 extension FeeItemEditScreen {
@@ -101,31 +86,21 @@ extension FeeItemEditScreen {
         )
     }
 
-    /// 在算法選單選取指定算法
+    /// 在算法選單選取比例
     ///
     /// - Parameters:
-    ///   - calculation: 要選取的算法
     ///   - file: 失敗時回報的檔案位置
     ///   - line: 失敗時回報的行號
     /// - Throws: 選單無法展開或選項未出現時丟出測試錯誤
-    func selectCalculation(
-        _ calculation: Calculation,
+    func selectRateCalculation(
         file: StaticString = #filePath,
         line: UInt = #line
     ) throws(UITestError) {
         let identifier = BLAccessibilityID.FeeItemEdit.calculationPicker
         let picker = app.descendants(matching: .any)[identifier].firstMatch
-        let label: String
-        switch calculation {
-        case .rate:
-            label = "比例"
-
-        case .fixedAmount:
-            label = "固定金額"
-        }
         try app.selectPickerOption(
             of: picker,
-            label: label,
+            label: "比例",
             file: file,
             line: line
         )

@@ -42,8 +42,8 @@ struct SwiftExportPlatformTests {
 
     // spectra-scenario: swift-export-interop / Kotlin calls a synchronous member from the main thread
     /// 驗證 Swift 從主執行緒呼叫 Kotlin，Kotlin 再呼叫 Swift 的同步實作時，全程留在主執行緒並直接取得結果
-    @MainActor
     @Test
+    @MainActor
     func crossLanguageSync_從主執行緒呼叫_留在主執行緒並收到結果() {
         // Given
         let platform = SyncPlatform()

@@ -20,7 +20,7 @@ struct SnapshotLaunchBlockTests {
     /// - Parameters:
     ///   - example: 要拍攝的原因
     ///   - style: 淺色或深色外觀
-    @Test(arguments: Example.allCases, [UIUserInterfaceStyle.light, .dark])
+    @Test(arguments: Example.all, [UIUserInterfaceStyle.light, .dark])
     func launchBlockView_各種原因_顯示對應說明與動作(
         example: Example,
         style: UIUserInterfaceStyle
@@ -36,7 +36,7 @@ struct SnapshotLaunchBlockTests {
         assertSnapshot(
             of: view,
             as: .image(traits: UITraitCollection(userInterfaceStyle: style)),
-            named: "\(example.rawValue)-\(name(of: style))"
+            named: "\(example.name)-\(name(of: style))"
         )
     }
 
@@ -187,8 +187,8 @@ struct SnapshotLaunchBlockTests {
     /// - Note: 復原按鈕的 prominent 樣式在離屏渲染會整張變黑，改於 key window 渲染
     ///
     /// - Parameter variant: 要驗證的外觀與字級
-    @Test("持久層失敗畫面的深色外觀與最大字級", arguments: AppearanceVariant.allCases)
-    func rootView_SwiftData打不開_不同外觀與字級都看得到(variant: AppearanceVariant) {
+    @Test("持久層失敗畫面的深色外觀與最大字級", arguments: SnapshotAppearance.darkAndLargestText)
+    func rootView_SwiftData打不開_不同外觀與字級都看得到(variant: SnapshotAppearance) {
         // Given
         let phase = AppSessionViewState.Phase.storeUnavailable(PersistenceFailureViewState())
 
@@ -205,14 +205,14 @@ struct SnapshotLaunchBlockTests {
                 drawHierarchyInKeyWindow: true,
                 traits: UITraitCollection(userInterfaceStyle: variant.interfaceStyle)
             ),
-            named: variant.rawValue
+            named: variant.name
         )
     }
 
     /// 驗證主內容出現之前，根畫面只顯示關卡對應的空白、準備中或阻擋畫面
     ///
     /// - Parameter example: 要拍攝的關卡
-    @Test(arguments: GateExample.allCases)
+    @Test(arguments: GateExample.all)
     func rootView_主內容出現之前_只顯示關卡的畫面(example: GateExample) {
         // Given
         let phase = example.phase
@@ -225,7 +225,7 @@ struct SnapshotLaunchBlockTests {
         assertSnapshot(
             of: view,
             as: .image(traits: UITraitCollection(userInterfaceStyle: .light)),
-            named: example.rawValue
+            named: example.name
         )
     }
 
@@ -272,260 +272,247 @@ struct SnapshotLaunchBlockTests {
 
 extension SnapshotLaunchBlockTests {
 
-    /// 持久層失敗畫面要驗證的外觀與字級
-    enum AppearanceVariant: String, CaseIterable, Sendable {
-
-        /// 深色外觀，字級不變
-        case dark
-
-        /// 支援範圍內最大的字級 (AX3)，淺色外觀
-        case largestText
-
-        /// 顏色的外觀
-        var colorScheme: ColorScheme {
-            self == .dark ? .dark : .light
-        }
-
-        /// 解析動態色彩時使用的外觀
-        var interfaceStyle: UIUserInterfaceStyle {
-            self == .dark ? .dark : .light
-        }
-
-        /// 文字大小
-        var dynamicTypeSize: DynamicTypeSize {
-            self == .largestText ? .accessibility3 : .large
-        }
-
-        /// 取得看得到整個畫面內容的高度
-        ///
-        /// - Parameters:
-        ///   - regular: 一般字級的高度
-        ///   - largest: 最大字級的高度
-        /// - Returns: 這個字級使用的高度
-        func height(regular: CGFloat, largest: CGFloat) -> CGFloat {
-            self == .largestText ? largest : regular
-        }
-    }
-
     /// 主內容出現之前的關卡
-    enum GateExample: String, CaseIterable, Sendable {
+    struct GateExample: CustomTestStringConvertible, Sendable {
 
-        /// 正在判斷
-        case checking
+        /// 所有要拍攝的關卡
+        static let all = [
+            Self(name: "checking", phase: .checking),
+            Self(name: "preparing", phase: .preparing),
+            // 不能顯示主內容
+            Self(
+                name: "blocked",
+                phase: .blocked(LaunchBlockViewState(block: LaunchBlock(reason: .newerState)))
+            ),
+        ]
 
-        /// 正在更新資料
-        case preparing
-
-        /// 不能顯示主內容
-        case blocked
+        /// 基準圖檔名使用的名稱
+        let name: String
 
         /// 根畫面收到的啟動階段
-        var phase: AppSessionViewState.Phase {
-            switch self {
-            case .checking:
-                .checking
+        let phase: AppSessionViewState.Phase
 
-            case .preparing:
-                .preparing
-
-            case .blocked:
-                .blocked(LaunchBlockViewState(block: LaunchBlock(reason: .newerState)))
-            }
+        /// 顯示在測試結果裡的關卡名稱
+        var testDescription: String {
+            name
         }
     }
 
     /// 要拍攝的阻擋原因
-    enum Example: String, CaseIterable, Sendable {
-
-        /// 狀態檔由較新的版本寫入
-        case newerState
+    struct Example: CustomTestStringConvertible, Sendable {
 
         /// 狀態檔讀不到
-        case stateFileUnreadable
-
-        /// 判斷的結果寫不進狀態檔
-        case stateFileUnwritable
-
-        /// 空間不夠寫冷備份
-        case insufficientSpace
-
-        /// 找不到共用資料庫
-        case fileMissing
-
-        /// 共用資料庫由較新的版本寫入
-        case newerSchema
-
-        /// 共用資料庫打不開
-        case unreadable
+        static let stateFileUnreadable = Self(
+            name: "stateFileUnreadable",
+            block: LaunchBlock(
+                reason: .stateFileUnreadable(canRebuildFromLedger: true),
+                legacyStore: .pending(orderCount: nil),
+                sharedOrderCount: 1_240
+            )
+        )
 
         /// 共用資料庫毀損
-        case damaged
-
-        /// 共用資料庫沒有匯入完成
-        case importNotCompleted
-
-        /// 開啟共用資料庫時連續終止
-        case repeatedInterruptions
-
-        /// 第一次安裝時建立不了共用資料庫
-        case notCreated
-
-        /// SwiftData 退役的紀錄寫不進狀態檔
-        case retirementNotRecorded
-
-        /// 移開共用資料庫沒有做完
-        case moveAsideUnfinished
-
-        /// 還沒匯入，連續開啟失敗之後先停下
-        case openingInterrupted
-
-        /// 還沒匯入，連續開啟失敗而 SwiftData 沒有訂單
-        case openingInterruptedWithoutOrders
-
-        /// SwiftData 沒有訂單，可以用共用資料庫還原
-        case ordersRestorable
-
-        /// SwiftData 沒有訂單，共用資料庫的內容不完整
-        case ordersIncomplete
+        static let damaged = Self(
+            name: "damaged",
+            block: LaunchBlock(
+                reason: .sharedUnavailable(.damaged),
+                legacyStore: retiredStore,
+                sharedOrderCount: 1_240
+            )
+        )
 
         /// SwiftData 已經退役，由使用者決定怎麼開始
-        case legacyStoreRetired
-
-        /// SwiftData 已經退役而且檔案不在
-        case retiredStoreMissing
-
-        /// 匯入或檢查沒有通過而沒有切換
-        case switchAborted
-
-        /// 空間不足而沒有切換，還沒有遷移後的資料
-        case switchInsufficientSpace
+        static let legacyStoreRetired = Self(
+            name: "legacyStoreRetired",
+            block: LaunchBlock(
+                reason: .legacyStoreRetired,
+                legacyStore: retiredStore,
+                sharedOrderCount: 0
+            )
+        )
 
         /// 匯入前備份不了 SwiftData，可以選擇復原它
-        case switchBackupFailed
-
-        /// 阻擋畫面的內容
-        var block: LaunchBlock {
-            LaunchBlock(
-                reason: reason,
-                legacyStore: legacyStore,
-                sharedOrderCount: sharedOrderCount
+        static let switchBackupFailed = Self(
+            name: "switchBackupFailed",
+            block: LaunchBlock(
+                reason: .switchAborted(.backupFailed),
+                legacyStore: .pending(orderCount: nil)
             )
-        }
+        )
 
-        /// 阻擋的原因
-        private var reason: LaunchBlockReason {
-            switch self {
-            case .newerState:
-                .newerState
-
-            case .stateFileUnreadable:
-                .stateFileUnreadable(canRebuildFromLedger: true)
-
-            case .stateFileUnwritable:
-                .stateFileUnwritable
-
-            case .insufficientSpace:
-                .insufficientSpace(requiredByteCount: 48_000_000)
-
-            case .fileMissing:
-                .sharedUnavailable(.fileMissing)
-
-            case .newerSchema:
-                .sharedUnavailable(.newerSchema)
-
-            case .unreadable:
-                .sharedUnavailable(.unreadable)
-
-            case .damaged:
-                .sharedUnavailable(.damaged)
-
-            case .importNotCompleted:
-                .sharedUnavailable(.importNotCompleted)
-
-            case .repeatedInterruptions:
-                .sharedUnavailable(.repeatedInterruptions)
-
-            case .notCreated:
-                .sharedUnavailable(.notCreated)
-
-            case .retirementNotRecorded:
-                .retirementNotRecorded
-
-            case .moveAsideUnfinished:
-                .moveAsideUnfinished
-
-            case .openingInterrupted:
-                .openingInterrupted(canMoveAside: false)
-
-            case .openingInterruptedWithoutOrders:
-                .openingInterrupted(canMoveAside: true)
-
-            case .ordersRestorable:
-                .legacyStoreEmpty(canRestore: true)
-
-            case .ordersIncomplete:
-                .legacyStoreEmpty(canRestore: false)
-
-            case .legacyStoreRetired, .retiredStoreMissing:
-                .legacyStoreRetired
-
-            case .switchAborted:
-                .switchAborted(.switchAborted)
-
-            case .switchInsufficientSpace:
-                .switchAborted(.insufficientSpace)
-
-            case .switchBackupFailed:
-                .switchAborted(.backupFailed)
-            }
-        }
-
-        /// SwiftData 的狀況
-        private var legacyStore: LegacyStoreSummary {
-            switch self {
-            case .notCreated:
-                .missing
-
-            case .fileMissing, .newerSchema, .unreadable, .damaged, .importNotCompleted,
-                 .repeatedInterruptions, .legacyStoreRetired:
-                .retired(dataThrough: Self.dataThrough, isStored: true)
-
-            case .retiredStoreMissing:
-                .retired(dataThrough: Self.dataThrough, isStored: false)
-
-            case .openingInterruptedWithoutOrders, .ordersRestorable, .ordersIncomplete:
-                .pending(orderCount: 0)
-
-            case .newerState, .stateFileUnreadable, .stateFileUnwritable, .retirementNotRecorded,
-                 .switchBackupFailed:
-                .pending(orderCount: nil)
-
-            case .insufficientSpace, .moveAsideUnfinished, .openingInterrupted, .switchAborted,
-                 .switchInsufficientSpace:
-                .pending(orderCount: 1_239)
-            }
-        }
-
-        /// 共用資料庫的訂單筆數，讀不到時為 `nil`
-        private var sharedOrderCount: Int? {
-            switch self {
-            case .newerState, .fileMissing, .newerSchema, .unreadable, .repeatedInterruptions,
-                 .notCreated, .moveAsideUnfinished, .openingInterrupted,
-                 .openingInterruptedWithoutOrders, .switchInsufficientSpace,
-                 .switchBackupFailed:
-                nil
-
-            case .importNotCompleted, .legacyStoreRetired, .retiredStoreMissing:
-                0
-
-            case .stateFileUnreadable, .stateFileUnwritable, .insufficientSpace, .damaged,
-                 .retirementNotRecorded, .ordersRestorable, .ordersIncomplete, .switchAborted:
-                1_240
-            }
-        }
+        /// 所有要拍攝的原因
+        static let all: [Example] = [
+            // 狀態檔由較新的版本寫入
+            Self(
+                name: "newerState",
+                block: LaunchBlock(reason: .newerState, legacyStore: .pending(orderCount: nil))
+            ),
+            stateFileUnreadable,
+            // 判斷的結果寫不進狀態檔
+            Self(
+                name: "stateFileUnwritable",
+                block: LaunchBlock(
+                    reason: .stateFileUnwritable,
+                    legacyStore: .pending(orderCount: nil),
+                    sharedOrderCount: 1_240
+                )
+            ),
+            // 空間不夠寫冷備份
+            Self(
+                name: "insufficientSpace",
+                block: LaunchBlock(
+                    reason: .insufficientSpace(requiredByteCount: 48_000_000),
+                    legacyStore: .pending(orderCount: 1_239),
+                    sharedOrderCount: 1_240
+                )
+            ),
+            // 找不到共用資料庫
+            Self(
+                name: "fileMissing",
+                block: LaunchBlock(
+                    reason: .sharedUnavailable(.fileMissing),
+                    legacyStore: retiredStore
+                )
+            ),
+            // 共用資料庫由較新的版本寫入
+            Self(
+                name: "newerSchema",
+                block: LaunchBlock(
+                    reason: .sharedUnavailable(.newerSchema),
+                    legacyStore: retiredStore
+                )
+            ),
+            // 共用資料庫打不開
+            Self(
+                name: "unreadable",
+                block: LaunchBlock(
+                    reason: .sharedUnavailable(.unreadable),
+                    legacyStore: retiredStore
+                )
+            ),
+            damaged,
+            // 共用資料庫沒有匯入完成
+            Self(
+                name: "importNotCompleted",
+                block: LaunchBlock(
+                    reason: .sharedUnavailable(.importNotCompleted),
+                    legacyStore: retiredStore,
+                    sharedOrderCount: 0
+                )
+            ),
+            // 開啟共用資料庫時連續終止
+            Self(
+                name: "repeatedInterruptions",
+                block: LaunchBlock(
+                    reason: .sharedUnavailable(.repeatedInterruptions),
+                    legacyStore: retiredStore
+                )
+            ),
+            // 第一次安裝時建立不了共用資料庫
+            Self(
+                name: "notCreated",
+                block: LaunchBlock(reason: .sharedUnavailable(.notCreated))
+            ),
+            // SwiftData 退役的紀錄寫不進狀態檔
+            Self(
+                name: "retirementNotRecorded",
+                block: LaunchBlock(
+                    reason: .retirementNotRecorded,
+                    legacyStore: .pending(orderCount: nil),
+                    sharedOrderCount: 1_240
+                )
+            ),
+            // 移開共用資料庫沒有做完
+            Self(
+                name: "moveAsideUnfinished",
+                block: LaunchBlock(
+                    reason: .moveAsideUnfinished,
+                    legacyStore: .pending(orderCount: 1_239)
+                )
+            ),
+            // 還沒匯入，連續開啟失敗之後先停下
+            Self(
+                name: "openingInterrupted",
+                block: LaunchBlock(
+                    reason: .openingInterrupted(canMoveAside: false),
+                    legacyStore: .pending(orderCount: 1_239)
+                )
+            ),
+            // 還沒匯入，連續開啟失敗而 SwiftData 沒有訂單
+            Self(
+                name: "openingInterruptedWithoutOrders",
+                block: LaunchBlock(
+                    reason: .openingInterrupted(canMoveAside: true),
+                    legacyStore: .pending(orderCount: 0)
+                )
+            ),
+            // SwiftData 沒有訂單，可以用共用資料庫還原
+            Self(
+                name: "ordersRestorable",
+                block: LaunchBlock(
+                    reason: .legacyStoreEmpty(canRestore: true),
+                    legacyStore: .pending(orderCount: 0),
+                    sharedOrderCount: 1_240
+                )
+            ),
+            // SwiftData 沒有訂單，共用資料庫的內容不完整
+            Self(
+                name: "ordersIncomplete",
+                block: LaunchBlock(
+                    reason: .legacyStoreEmpty(canRestore: false),
+                    legacyStore: .pending(orderCount: 0),
+                    sharedOrderCount: 1_240
+                )
+            ),
+            legacyStoreRetired,
+            // SwiftData 已經退役而且檔案不在
+            Self(
+                name: "retiredStoreMissing",
+                block: LaunchBlock(
+                    reason: .legacyStoreRetired,
+                    legacyStore: .retired(dataThrough: dataThrough, isStored: false),
+                    sharedOrderCount: 0
+                )
+            ),
+            // 匯入或檢查沒有通過而沒有切換
+            Self(
+                name: "switchAborted",
+                block: LaunchBlock(
+                    reason: .switchAborted(.switchAborted),
+                    legacyStore: .pending(orderCount: 1_239),
+                    sharedOrderCount: 1_240
+                )
+            ),
+            // 空間不足而沒有切換，還沒有遷移後的資料
+            Self(
+                name: "switchInsufficientSpace",
+                block: LaunchBlock(
+                    reason: .switchAborted(.insufficientSpace),
+                    legacyStore: .pending(orderCount: 1_239)
+                )
+            ),
+            switchBackupFailed,
+        ]
 
         /// 舊資料截止的時間，GMT 是 2027 年 3 月 1 日
         private static let dataThrough = EpochMilliseconds(1_803_924_000_000)
+
+        /// 已經退役而檔案還在的 SwiftData
+        private static let retiredStore = LegacyStoreSummary.retired(
+            dataThrough: dataThrough,
+            isStored: true
+        )
+
+        /// 基準圖檔名使用的名稱
+        let name: String
+
+        /// 阻擋畫面的內容
+        let block: LaunchBlock
+
+        /// 顯示在測試結果裡的原因名稱
+        var testDescription: String {
+            name
+        }
     }
 }
 

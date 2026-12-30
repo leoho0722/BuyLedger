@@ -25,7 +25,8 @@ internal object BackendAiServiceCasesParity :
      */
     override suspend fun compute(input: Input): Expected {
         val backend = ParityBackend.answering(input.response)
-        val service = HttpBackendAiService(makeBackendClient(backend.engine), SealedCredentialSample::keyPair)
+        val sealedSample = SealedCredentialSample.load()
+        val service = HttpBackendAiService(makeBackendClient(backend.engine), sealedSample::keyPair)
         return when (input.operation) {
             Operation.ISSUE_CREDENTIAL -> expected(service.issueCredential(requireNotNull(input.providerId)))
             Operation.FETCH_MODEL_MENU -> expected(service.fetchModelMenu())

@@ -1,8 +1,8 @@
 package com.leoho.buyledger.shared.bridge
 
 import com.leoho.buyledger.shared.migration.SharedFindingCode
-import org.koin.core.component.KoinComponent
 import org.koin.core.module.Module
+import org.koin.mp.KoinPlatform
 
 /**
  * App 啟動時建立全域容器；同一個行程只能成功一次
@@ -20,7 +20,7 @@ public fun initKoin(configuration: SharedConfiguration, bindings: IosPlatformBin
  * @return 從全域容器取用物件的環境
  * @throws IllegalStateException 還沒有呼叫 [initKoin] 時
  */
-public fun appSharedEnvironment(): SharedEnvironment = SharedEnvironment(AppContainer.getKoin())
+public fun appSharedEnvironment(): SharedEnvironment = SharedEnvironment(KoinPlatform.getKoin())
 
 /**
  * 建立一組獨立的共用物件，和 App 使用的那一組互不影響
@@ -50,6 +50,3 @@ public fun sharedFindingCodes(): List<String> = SharedFindingCode.entries.map { 
  */
 private fun iosModules(configuration: SharedConfiguration, bindings: IosPlatformBindings): List<Module> =
     listOf(iosPlatformModule(bindings), capabilityModule(configuration), ledgerModule(), migrationModule())
-
-/** 從全域容器取用物件，讓容器的型別不出現在公開介面 */
-private object AppContainer : KoinComponent

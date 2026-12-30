@@ -12,7 +12,7 @@ enum DependencyConventionSystemValueCases {}
 
 extension DependencyConventionSystemValueCases {
 
-    /// 系統值規則應拒絕的案例，由 `DependencyConventionScanScenario` 彙總
+    /// 系統值規則應拒絕的案例，由 `DependencyConventionScanTests` 彙總
     static var systemValueViolationCases: [DependencyScanViolationCase] {
         [
             DependencyScanViolationCase(
@@ -440,7 +440,7 @@ extension DependencyConventionSystemValueCases {
         ]
     }
 
-    /// 系統值規則應接受的案例，由 `DependencyConventionScanScenario` 彙總
+    /// 系統值規則應接受的案例，由 `DependencyConventionScanTests` 彙總
     static var systemValuePassingCases: [DependencyScanPassingCase] {
         [
             DependencyScanPassingCase(

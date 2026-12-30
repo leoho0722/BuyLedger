@@ -13,7 +13,14 @@ import com.leoho.buyledger.shared.data.FeeItemWriteOutcome
 import com.leoho.buyledger.shared.data.LookupRenameOutcome
 import com.leoho.buyledger.shared.data.OrderSourceWriteOutcome
 import com.leoho.buyledger.shared.data.PaymentMethodEditResult
+import com.leoho.buyledger.shared.data.RawFeeItem
+import com.leoho.buyledger.shared.data.RawFeeValue
+import com.leoho.buyledger.shared.data.RawOrderSource
+import com.leoho.buyledger.shared.data.RawPaymentMethod
 import com.leoho.buyledger.shared.data.schema.LedgerDatabase
+import com.leoho.buyledger.shared.data.toRawFeeItem
+import com.leoho.buyledger.shared.data.toRawOrderSource
+import com.leoho.buyledger.shared.data.toRawPaymentMethod
 import com.leoho.buyledger.shared.domain.FeeItemCollisionPolicy
 import com.leoho.buyledger.shared.domain.FeeItemRejection
 import com.leoho.buyledger.shared.domain.LookupItemAddition
@@ -129,7 +136,7 @@ internal class LookupEditor(database: LedgerDatabase, private val collator: Name
         flags: PaymentMethodFlags,
     ): PaymentMethodEditResult {
         val original = lookups.fetchPaymentMethods().firstNamed(base.name) { it.name }
-        if (original == null || !LookupBaseComparison.isUnchanged(original, base)) {
+        if (original == null || !original.isUnchanged(since = base)) {
             return PaymentMethodEditResult.Conflict(original)
         }
 
@@ -192,7 +199,7 @@ internal class LookupEditor(database: LedgerDatabase, private val collator: Name
     ): FeeItemWriteOutcome {
         val feeItems = lookups.fetchFeeItems()
         val original = feeItems.firstNamed(base.name) { it.name }
-        if (original == null || !LookupBaseComparison.isUnchanged(original, base)) {
+        if (original == null || !original.isUnchanged(since = base)) {
             return FeeItemWriteOutcome.Conflict(original)
         }
 
@@ -249,7 +256,7 @@ internal class LookupEditor(database: LedgerDatabase, private val collator: Name
         onCollision: OrderSourceCollisionPolicy,
     ): OrderSourceWriteOutcome {
         val original = lookups.fetchOrderSources().firstNamed(base.name) { it.name }
-        if (original == null || !LookupBaseComparison.isUnchanged(original, base)) {
+        if (original == null || !original.isUnchanged(since = base)) {
             return OrderSourceWriteOutcome.Conflict(original)
         }
         rejection(edited)?.let { return it }
@@ -470,3 +477,63 @@ internal class LookupEditor(database: LedgerDatabase, private val collator: Name
         val NO_FLAGS = PaymentMethodFlags(isCardless = false, isBankTransfer = false)
     }
 }
+
+/**
+ * 檢查費用項目是否還是呼叫端讀到的內容
+ *
+ * 名稱以 [nameKey] 比對；數值轉成正規化字串後比對，只差尾端的 0 視為相同，其他主檔的比對方式相同
+ *
+ * @param since 呼叫端讀到的費用項目
+ * @return 全部欄位都相同時為 `true`
+ */
+private fun FeeItemInfo.isUnchanged(since: FeeItemInfo): Boolean = comparableContent() == since.comparableContent()
+
+/**
+ * 檢查訂單來源是否還是呼叫端讀到的內容；費用與付款方式的順序也要相同
+ *
+ * @param since 呼叫端讀到的訂單來源
+ * @return 全部欄位都相同時為 `true`
+ */
+private fun OrderSourceInfo.isUnchanged(since: OrderSourceInfo): Boolean =
+    comparableContent() == since.comparableContent()
+
+/**
+ * 檢查付款方式是否還是呼叫端讀到的內容
+ *
+ * @param since 呼叫端讀到的付款方式
+ * @return 名稱與分類都相同時為 `true`
+ */
+private fun PaymentMethodInfo.isUnchanged(since: PaymentMethodInfo): Boolean =
+    comparableContent() == since.comparableContent()
+
+/**
+ * 轉成可以直接比較的內容
+ *
+ * @return 名稱換成比對用寫法的費用項目
+ */
+private fun FeeItemInfo.comparableContent(): RawFeeItem = toRawFeeItem().copy(name = nameKey(name))
+
+/**
+ * 轉成可以直接比較的內容
+ *
+ * @return 自身與引用的名稱都換成比對用寫法的訂單來源
+ */
+private fun OrderSourceInfo.comparableContent(): RawOrderSource {
+    fun comparable(fees: List<RawFeeValue>) = fees.map { it.copy(feeItemName = nameKey(it.feeItemName)) }
+
+    val content = toRawOrderSource()
+    return content.copy(
+        name = nameKey(content.name),
+        fees = comparable(content.fees),
+        acceptedPaymentMethods = content.acceptedPaymentMethods.map {
+            it.copy(paymentMethodName = nameKey(it.paymentMethodName), fees = comparable(it.fees))
+        },
+    )
+}
+
+/**
+ * 轉成可以直接比較的內容
+ *
+ * @return 名稱換成比對用寫法的付款方式
+ */
+private fun PaymentMethodInfo.comparableContent(): RawPaymentMethod = toRawPaymentMethod().copy(name = nameKey(name))

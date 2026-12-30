@@ -7,7 +7,7 @@ import java.io.File
  *
  * @property modules 各 Swift 模組的公開宣告，依模組名稱排序
  */
-internal class SwiftInterface(private val modules: Map<String, List<String>>) {
+internal class SwiftInterface(private val modules: Map<String, SwiftDeclarations>) {
 
     /** 介面摘要；每個 Swift 模組一段，套件的模組只列出型別名稱。iOS 的 `SharedBridgeInterfaceTests` 也讀這個格式 */
     val summary: String
@@ -18,9 +18,9 @@ internal class SwiftInterface(private val modules: Map<String, List<String>>) {
                 appendLine("## $module")
                 appendLine()
                 val lines = if (module in librariesUsedByPublicApi) {
-                    SwiftDeclarations.typeNames(declarations)
+                    declarations.typeNames()
                 } else {
-                    declarations
+                    declarations.lines
                 }
                 lines.forEach(::appendLine)
             }
@@ -34,7 +34,7 @@ internal class SwiftInterface(private val modules: Map<String, List<String>>) {
      * @return 每個違規一則說明；沒有違規時是空清單
      */
     fun violations(): List<String> {
-        val enums = modules.values.flatMap(SwiftDeclarations::enumNames).toSet()
+        val enums = modules.values.flatMap { it.enumNames() }.toSet()
         return modules.flatMap { (module, declarations) ->
             when {
                 module in librariesUsedByPublicApi -> emptyList()
@@ -44,7 +44,7 @@ internal class SwiftInterface(private val modules: Map<String, List<String>>) {
                 !module.startsWith(MODULE_PREFIX) ->
                     listOf("$module：公開介面提到了這個套件的型別，或共用模組沒有以 $MODULE_PREFIX 開頭命名")
 
-                else -> declarations.flatMap { declaration ->
+                else -> declarations.lines.flatMap { declaration ->
                     reasons(declaration, enums).map { reason -> "$module：$reason：${declaration.trim()}" }
                 }
             }
@@ -120,7 +120,9 @@ internal class SwiftInterface(private val modules: Map<String, List<String>>) {
                 .filterNot { it.name in runtimeModules }
                 .associate { directory -> directory.name to swiftFiles(directory) }
                 .filterValues { it.isNotEmpty() }
-                .mapValues { (_, files) -> files.flatMap { SwiftDeclarations.extract(it.readText()) } }
+                .mapValues { (_, files) ->
+                    SwiftDeclarations(files.flatMap { SwiftDeclarations.extract(it.readText()).lines })
+                }
             check(MODULE_PREFIX in modules) { "$sourcesDirectory 沒有 $MODULE_PREFIX 模組" }
             return SwiftInterface(modules.toSortedMap())
         }

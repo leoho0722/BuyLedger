@@ -22,7 +22,7 @@ struct ServiceOwnershipScanDatabaseCasesTests {
         let files = testCase.files
 
         // When
-        let result = try ServiceOwnershipScanner.scan(files: files)
+        let result = try ServiceOwnershipScanner(files: files).scan()
 
         // Then
         #expect(result.duplicateDatabaseServices == testCase.expected)

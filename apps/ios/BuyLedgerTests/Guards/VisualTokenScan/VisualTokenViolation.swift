@@ -26,6 +26,6 @@ extension VisualTokenViolation: CustomStringConvertible {
 
     /// 測試失敗時顯示的位置與規則
     var description: String {
-        "\(file):\(line) \(rule.rawValue)"
+        "\(file):\(line) \(rule.name)"
     }
 }

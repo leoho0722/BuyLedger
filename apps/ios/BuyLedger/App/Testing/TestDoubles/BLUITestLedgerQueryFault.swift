@@ -35,26 +35,23 @@ final class BLUITestLedgerQueryFault: KotlinBase, SharedDebugSupport.LedgerQuery
     ///   - configuration: UI 測試啟動設定
     ///   - sleep: 等待指定的時長
     init?(configuration: BLUITestConfiguration, sleep: @escaping Sleep) {
-        switch configuration.loadFailure {
-        case .orders, .ordersDelayed:
+        guard let loadFailure = configuration.loadFailure else {
+            return nil
+        }
+        switch loadFailure.target {
+        case .orders:
             failingTarget = .ORDERS
-            firstReadGate = nil
-
-        case .ordersFirstReadOnly:
-            failingTarget = .ORDERS
-            firstReadGate = BLUITestFirstReadGate()
 
         case .campaigns:
             failingTarget = .CAMPAIGNS
-            firstReadGate = nil
 
         case .lookups:
             failingTarget = .LOOKUPS
-            firstReadGate = nil
 
-        case .none, .exchangeRatesDelayed, .aiModels, .aiModelsFirstReadOnly:
+        case .exchangeRates, .aiModels:
             return nil
         }
+        firstReadGate = loadFailure.isFirstReadOnly ? BLUITestFirstReadGate() : nil
         readDelay = configuration.readDelay
         self.sleep = sleep
         super.init()

@@ -8,7 +8,13 @@
 import Foundation
 
 /// 服務擁有權的規則集合，收集服務宣告後檢查跨功能引用與資料庫服務數量
-enum ServiceOwnershipRules {}
+struct ServiceOwnershipRules {
+
+    // MARK: - Properties
+
+    /// 已清空非程式碼文字的原始碼
+    let files: [ServiceOwnershipModels.SourceFile]
+}
 
 // MARK: - Internal Method
 
@@ -16,11 +22,8 @@ extension ServiceOwnershipRules {
 
     /// 收集宣告在檔案最外層、名稱以 `Service` 結尾的型別
     ///
-    /// - Parameter files: 已清空非程式碼文字的原始碼
     /// - Returns: 依宣告檔與型別名稱排序的服務清單
-    static func collectedServices(
-        in files: [ServiceOwnershipModels.SourceFile]
-    ) -> [ServiceOwnershipModels.ServiceDeclaration] {
+    func collectedServices() -> [ServiceOwnershipModels.ServiceDeclaration] {
         var services: [ServiceOwnershipModels.ServiceDeclaration] = []
         for file in files {
             let declarations = DependencyConventionMatching.matches(
@@ -41,7 +44,7 @@ extension ServiceOwnershipRules {
                         typeName: typeName,
                         file: file.path,
                         owner: featureOwner(of: file.path),
-                        isDatabaseBacked: isDatabaseBacked(typeName, declaredIn: file, among: files)
+                        isDatabaseBacked: isDatabaseBacked(typeName, declaredIn: file)
                     )
                 )
             }
@@ -53,13 +56,10 @@ extension ServiceOwnershipRules {
 
     /// 找出使用其他功能服務型別的位置，App 組裝根與共用服務不受限制
     ///
-    /// - Parameters:
-    ///   - files: 已清空非程式碼文字的原始碼
-    ///   - services: 依宣告檔收集的服務清單
+    /// - Parameter services: 依宣告檔收集的服務清單
     /// - Returns: 含引用檔案、行號與服務型別名稱的違規
-    static func foreignReferences(
-        in files: [ServiceOwnershipModels.SourceFile],
-        services: [ServiceOwnershipModels.ServiceDeclaration]
+    func foreignReferences(
+        to services: [ServiceOwnershipModels.ServiceDeclaration]
     ) -> [ServiceOwnershipModels.ReferenceViolation] {
         var violations: [ServiceOwnershipModels.ReferenceViolation] = []
         for file in files {
@@ -96,7 +96,7 @@ extension ServiceOwnershipRules {
     ///
     /// - Parameter services: 依宣告檔收集的服務清單
     /// - Returns: 同一功能超過一個資料庫服務時的功能與型別名稱
-    static func duplicateDatabaseServices(
+    func duplicateDatabaseServices(
         in services: [ServiceOwnershipModels.ServiceDeclaration]
     ) -> [ServiceOwnershipModels.DatabaseViolation] {
         var byFeature: [String: Set<String>] = [:]
@@ -128,12 +128,10 @@ private extension ServiceOwnershipRules {
     /// - Parameters:
     ///   - typeName: 服務的型別名稱
     ///   - declarationFile: 服務的宣告檔
-    ///   - files: 已清空非程式碼文字的原始碼
     /// - Returns: 宣告檔，或同一功能中名為 `型別+用途.swift` 的擴充檔使用資料庫型別時為 `true`
-    static func isDatabaseBacked(
+    func isDatabaseBacked(
         _ typeName: String,
-        declaredIn declarationFile: ServiceOwnershipModels.SourceFile,
-        among files: [ServiceOwnershipModels.SourceFile]
+        declaredIn declarationFile: ServiceOwnershipModels.SourceFile
     ) -> Bool {
         let owner = featureOwner(of: declarationFile.path)
         let extensionFiles = files.filter { file in
@@ -152,7 +150,7 @@ private extension ServiceOwnershipRules {
     ///
     /// - Parameter path: App 根目錄下的相對路徑
     /// - Returns: Features 的第一層功能名稱，其他目錄為 `nil`
-    static func featureOwner(of path: String) -> String? {
+    func featureOwner(of path: String) -> String? {
         let components = path.split(separator: "/")
         guard components.count >= 3, components[0] == "Features" else {
             return nil

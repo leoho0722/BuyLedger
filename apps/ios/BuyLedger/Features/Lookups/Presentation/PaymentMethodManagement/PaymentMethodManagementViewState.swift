@@ -56,18 +56,38 @@ extension PaymentMethodManagementViewState {
 
 extension PaymentMethodManagementViewState {
 
-    /// 開啟中的表單
-    enum Form: Equatable, Sendable {
+    /// 開啟中的表單，新增與編輯的欄位相同，以 `kind` 分辨
+    struct Form: Equatable, Sendable {
 
-        /// 新增付款方式
-        ///
-        /// - Parameter form: 新增表單的值
-        case addition(LookupAddForm)
+        /// 表單的種類
+        let kind: Kind
 
-        /// 編輯付款方式的名稱與分類
-        ///
-        /// - Parameter form: 編輯表單的值
-        case editing(PaymentMethodEditForm)
+        /// 輸入中的名稱
+        let name: String
+
+        /// 輸入中的分類是否為無卡
+        let isCardless: Bool
+
+        /// 輸入中的分類是否為銀行匯款
+        let isBankTransfer: Bool
+
+        /// 是否可以送出
+        let canSubmit: Bool
+
+        /// 是否正在存檔，存檔中不能關閉表單
+        let isSaving: Bool
+
+        /// 是否有還沒儲存的輸入
+        let hasUnsavedChanges: Bool
+
+        /// 是否正在確認捨棄輸入
+        let isDiscardConfirmationPresented: Bool
+
+        /// 等待確認的更正要重新計算的訂單筆數；新增表單或沒有等待確認時為 `nil`
+        let correctionOrderCount: Int?
+
+        /// 沒有存成功的原因；沒有時為 `nil`
+        let problem: LookupFormProblem?
     }
 
     /// 表單中可以取得鍵盤焦點的輸入欄
@@ -132,67 +152,124 @@ extension PaymentMethodManagementViewState.Form {
     init(_ form: any SharedPresentation.lookups.paymentmethods.PaymentMethodManagementForm) {
         switch form.sealedType() {
         case .add(let addition):
-            self = .addition(LookupAddForm(addition.value.form))
+            let shared = addition.value.form
+            self.init(
+                kind: .addition,
+                name: shared.name,
+                isCardless: shared.isCardless,
+                isBankTransfer: shared.isBankTransfer,
+                canSubmit: shared.canSubmit,
+                isSaving: shared.isSaving,
+                hasUnsavedChanges: shared.hasUnsavedChanges,
+                isDiscardConfirmationPresented: shared.isDiscardConfirmationPresented,
+                correctionOrderCount: nil,
+                problem: shared.problem.map { LookupFormProblem($0) }
+            )
 
         case .edit(let editing):
-            self = .editing(PaymentMethodEditForm(editing.value.form))
+            let shared = editing.value.form
+            self.init(
+                kind: .editing,
+                name: shared.name,
+                isCardless: shared.isCardless,
+                isBankTransfer: shared.isBankTransfer,
+                canSubmit: shared.canSubmit,
+                isSaving: shared.isSaving,
+                hasUnsavedChanges: shared.hasUnsavedChanges,
+                isDiscardConfirmationPresented: shared.isDiscardConfirmationPresented,
+                correctionOrderCount: shared.correction.map { Int($0.affectedOrderCount) },
+                problem: shared.problem.map { LookupFormProblem($0) }
+            )
         }
     }
 
-    /// 輸入中的名稱
-    var name: String {
-        switch self {
-        case .addition(let form):
-            return form.name
-
-        case .editing(let form):
-            return form.name
-        }
-    }
-
-    /// 輸入中的無卡分類
-    var isCardless: Bool {
-        switch self {
-        case .addition(let form):
-            return form.isCardless
-
-        case .editing(let form):
-            return form.isCardless
-        }
-    }
-
-    /// 輸入中的銀行匯款分類
-    var isBankTransfer: Bool {
-        switch self {
-        case .addition(let form):
-            return form.isBankTransfer
-
-        case .editing(let form):
-            return form.isBankTransfer
-        }
-    }
-
-    /// 是否正在確認捨棄輸入
-    var isDiscardConfirmationPresented: Bool {
-        switch self {
-        case .addition(let form):
-            return form.isDiscardConfirmationPresented
-
-        case .editing(let form):
-            return form.isDiscardConfirmationPresented
-        }
-    }
-
-    /// 等待確認的更正要重新計算的訂單筆數；新增表單或沒有等待確認時為 `nil`
-    var correctionOrderCount: Int? {
-        switch self {
+    /// 表單的標題
+    var title: LocalizedStringResource {
+        switch kind {
         case .addition:
-            return nil
+            return LookupCatalogKind.paymentMethod.addFormTitle
 
-        case .editing(let form):
-            return form.correctionOrderCount
+        case .editing:
+            return "orders.lookup.label.editPaymentMethod"
         }
     }
+
+    /// 表單下方的說明
+    var message: LocalizedStringResource {
+        switch kind {
+        case .addition:
+            return LookupCatalogKind.paymentMethod.addFormMessage
+
+        case .editing:
+            return "orders.lookup.message.editNameTags"
+        }
+    }
+
+    /// 提交按鈕顯示的文字
+    var submitTitle: LocalizedStringResource {
+        switch kind {
+        case .addition:
+            return "orders.list.button.add"
+
+        case .editing:
+            return "orders.edit.button.save"
+        }
+    }
+
+    /// 寫入失敗時顯示的文字
+    var saveFailedMessage: LocalizedStringResource {
+        switch kind {
+        case .addition:
+            return "orders.lookup.message.itemAddedTry"
+
+        case .editing:
+            return "orders.lookup.message.paymentMethodEdit"
+        }
+    }
+
+    #if DEBUG
+
+    /// 建立 Preview 與測試使用的固定內容，沒有指定的欄位和剛開啟的表單相同
+    ///
+    /// - Parameters:
+    ///   - kind: 表單的種類
+    ///   - name: 輸入中的名稱
+    ///   - isCardless: 輸入中的無卡分類
+    ///   - isBankTransfer: 輸入中的銀行匯款分類
+    ///   - canSubmit: 是否可以送出，沒有指定時編輯表單可以送出、新增表單不能
+    ///   - isSaving: 是否正在存檔
+    ///   - hasUnsavedChanges: 是否有還沒儲存的輸入
+    ///   - isDiscardConfirmationPresented: 是否正在確認捨棄輸入
+    ///   - correctionOrderCount: 等待確認的更正要重新計算的訂單筆數
+    ///   - problem: 沒有存成功的原因
+    /// - Returns: 固定內容
+    static func makeSample(
+        kind: Kind,
+        name: String = "",
+        isCardless: Bool = false,
+        isBankTransfer: Bool = false,
+        canSubmit: Bool? = nil,
+        isSaving: Bool = false,
+        hasUnsavedChanges: Bool = false,
+        isDiscardConfirmationPresented: Bool = false,
+        correctionOrderCount: Int? = nil,
+        problem: LookupFormProblem? = nil
+    ) -> Self {
+        Self(
+            kind: kind,
+            name: name,
+            isCardless: isCardless,
+            isBankTransfer: isBankTransfer,
+            canSubmit: canSubmit ?? (kind == .editing),
+            isSaving: isSaving,
+            hasUnsavedChanges: hasUnsavedChanges,
+            isDiscardConfirmationPresented: isDiscardConfirmationPresented,
+            correctionOrderCount: correctionOrderCount,
+            problem: problem
+        )
+    }
+
+    #endif
 }
 
 // MARK: - Identifiable
@@ -211,13 +288,7 @@ extension PaymentMethodManagementViewState.Form: Identifiable {
 
     /// 以表單的種類為識別值；載入最新內容後原名稱可能改變，但仍是同一張表單
     var id: Kind {
-        switch self {
-        case .addition:
-            return .addition
-
-        case .editing:
-            return .editing
-        }
+        kind
     }
 }
 

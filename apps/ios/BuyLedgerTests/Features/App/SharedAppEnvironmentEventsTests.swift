@@ -14,39 +14,52 @@ import Testing
 @Suite(.timeLimit(.hangLimit))
 struct SharedAppEnvironmentEventsTests {
 
-    /// 驗證回到前景與重大時間變更各自送出對應的事件
-    @Test("回到前景與重大時間變更各自送出對應的事件")
-    func observe_兩種來源_送出對應的事件() async {
+    /// 驗證只有回到前景時剛好通知一次環境改變
+    ///
+    /// - Throws: 觀察中斷時丟出錯誤
+    @Test("回到前景時通知一次環境改變")
+    func observe_回到前景_通知一次() async throws {
         // Given
-        let signal = AppForegroundSignal()
-        let foregroundSubscribed = Signal()
-        let (timeChanges, timeContinuation) = AsyncStream.makeStream(of: Void.self)
-        let events = KotlinReference(
-            SharedAppEnvironmentEvents(
-                makeForegroundEvents: {
-                    let stream = signal.events()
-                    foregroundSubscribed.send()
-                    return stream
-                },
-                makeSignificantTimeChanges: { timeChanges }
-            )
+        let events = SharedAppEnvironmentEvents(
+            makeForegroundEvents: { Self.singleEvent() },
+            makeSignificantTimeChanges: { AsyncStream { $0.finish() } }
         )
-        let emitter = KotlinReference(RecordingEnvironmentEventEmitter())
-        var received = emitter.object.events.makeAsyncIterator()
-        let task = Task { try await events.object.observe(emitter: emitter.object) }
-        await foregroundSubscribed.wait()
+        let emitter = RecordingEnvironmentEventEmitter()
 
         // When
-        signal.send()
-        let first = await received.next()
-        timeContinuation.yield(())
-        let second = await received.next()
-        task.cancel()
+        try await events.observe(emitter: emitter)
+        emitter.finish()
+        var count = 0
+        for await _ in emitter.events {
+            count += 1
+        }
 
         // Then
-        #expect(first == "FOREGROUND")
-        #expect(second == "SIGNIFICANT_TIME_CHANGE")
-        await #expect(throws: CancellationError.self) { try await task.value }
+        #expect(count == 1)
+    }
+
+    /// 驗證只有重大時間變更時剛好通知一次環境改變
+    ///
+    /// - Throws: 觀察中斷時丟出錯誤
+    @Test("重大時間變更時通知一次環境改變")
+    func observe_重大時間變更_通知一次() async throws {
+        // Given
+        let events = SharedAppEnvironmentEvents(
+            makeForegroundEvents: { AsyncStream { $0.finish() } },
+            makeSignificantTimeChanges: { Self.singleEvent() }
+        )
+        let emitter = RecordingEnvironmentEventEmitter()
+
+        // When
+        try await events.observe(emitter: emitter)
+        emitter.finish()
+        var count = 0
+        for await _ in emitter.events {
+            count += 1
+        }
+
+        // Then
+        #expect(count == 1)
     }
 
     /// 驗證呼叫端取消時立刻返回取消錯誤，來源的訂閱也結束
@@ -120,5 +133,20 @@ struct SharedAppEnvironmentEventsTests {
 
         // Then
         #expect(subscriptions.events == [])
+    }
+}
+
+// MARK: - Private Method
+
+private extension SharedAppEnvironmentEventsTests {
+
+    /// 建立送出一個事件就結束的來源
+    ///
+    /// - Returns: 只有一個元素的串流
+    static func singleEvent() -> AsyncStream<Void> {
+        AsyncStream { continuation in
+            continuation.yield(())
+            continuation.finish()
+        }
     }
 }

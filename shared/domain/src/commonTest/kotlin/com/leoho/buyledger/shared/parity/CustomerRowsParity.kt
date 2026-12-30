@@ -5,7 +5,6 @@ package com.leoho.buyledger.shared.parity
 import com.ionspin.kotlin.bignum.decimal.BigDecimal
 import com.leoho.buyledger.shared.coremodel.CustomerTier
 import com.leoho.buyledger.shared.domain.CustomerRow
-import com.leoho.buyledger.shared.domain.CustomerRows
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.UseSerializers
 
@@ -25,7 +24,7 @@ internal object CustomerRowsParity :
      */
     override fun compute(input: Input): Expected {
         val orders = input.orders.map(ParityOrder::toLedgerOrder)
-        return Expected(CustomerRows.build(orders, parityNameCollator()).map(::Row))
+        return Expected(CustomerRow.list(orders, parityNameCollator()).map(::Row))
     }
 
     /**

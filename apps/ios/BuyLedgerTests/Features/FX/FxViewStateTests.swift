@@ -43,7 +43,7 @@ struct FxViewStateTests {
             rate: "0.0228",
             convertedTwd: "3420.0114",
             listedRates: [("KRW", "0.0228"), ("CNY", nil)],
-            presentedPicker: .CURRENCY
+            isCurrencyPickerPresented: true
         )
 
         // When
@@ -221,7 +221,7 @@ struct FxViewStateTests {
     func isPresentingModal_選擇器開啟與關閉_只有開啟時為是() {
         // Given
         let viewStates = [
-            FxViewState(makeState(presentedPicker: .CURRENCY), reader: .failingOnUnreadable),
+            FxViewState(makeState(isCurrencyPickerPresented: true), reader: .failingOnUnreadable),
             .sample,
         ]
 
@@ -254,7 +254,7 @@ struct FxViewStateTests {
         // Given
         let previous = FxViewState(makeState(), reader: .failingOnUnreadable)
         let current = FxViewState(
-            makeState(presentedPicker: .CURRENCY),
+            makeState(isCurrencyPickerPresented: true),
             reader: .failingOnUnreadable
         )
 
@@ -468,7 +468,7 @@ private extension FxViewStateTests {
     ///   - rate: 1 韓圓換得的新台幣
     ///   - convertedTwd: 換算後的新台幣金額
     ///   - listedRates: 匯率清單的幣別與匯率
-    ///   - presentedPicker: 目前開啟的選擇器
+    ///   - isCurrencyPickerPresented: 是否開啟來源幣別的選擇器
     /// - Returns: 共用模組的匯率頁狀態
     func makeState(
         isLoading: Bool = false,
@@ -479,7 +479,7 @@ private extension FxViewStateTests {
         rate: String? = nil,
         convertedTwd: String? = nil,
         listedRates: [(currencyCode: String, rate: String?)] = [],
-        presentedPicker: SharedPresentation.fx.FxPicker? = nil
+        isCurrencyPickerPresented: Bool = false
     ) -> SharedPresentation.fx.FxState {
         SharedPresentation.fx.FxState(
             content: SharedPresentation.fx.FxContent(
@@ -495,7 +495,7 @@ private extension FxViewStateTests {
                     SharedPresentation.fx.FxListedRate(currencyCode: $0.currencyCode, rate: $0.rate)
                 },
                 availableCurrencyCodes: ["TWD", "KRW", "CNY"],
-                presentedPicker: presentedPicker
+                isCurrencyPickerPresented: isCurrencyPickerPresented
             )
         )
     }

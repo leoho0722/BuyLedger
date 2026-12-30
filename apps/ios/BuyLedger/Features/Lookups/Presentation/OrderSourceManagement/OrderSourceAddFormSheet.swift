@@ -41,7 +41,7 @@ struct OrderSourceAddFormSheet: View {
             isDiscardConfirmationPresented: isDiscardConfirmationPresented,
             isDirty: form.hasUnsavedChanges,
             canSubmit: form.canSubmit,
-            closing: .byCaller(isSaving: form.isSaving),
+            isSaving: form.isSaving,
             onCancel: { send(OrderSourceManagementIntent.CancelTapped.shared) },
             onDiscardChanges: { send(OrderSourceManagementIntent.DiscardConfirmed.shared) },
             problemNotice: form.problem?.notice(

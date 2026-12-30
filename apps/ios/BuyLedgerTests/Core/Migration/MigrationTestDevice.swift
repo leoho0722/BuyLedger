@@ -39,8 +39,8 @@ struct MigrationTestDevice {
     /// 放全部檔案的暫存目錄
     private let directory: TemporaryLedgerDirectory
 
-    /// SwiftData 的資料庫放在哪裡
-    private let legacyStore: LegacyStoreSource
+    /// SwiftData 的資料庫檔案，資料只在記憶體時為 `nil`
+    private let legacyStoreURL: URL?
 
     // MARK: - Init
 
@@ -54,11 +54,11 @@ struct MigrationTestDevice {
         directory = try TemporaryLedgerDirectory()
         locations = directory.locations
         let url = directory.locations.rootDirectory.appending(path: "BuyLedger.store")
-        legacyStore = isStoredInMemoryOnly ? .inMemory : .file(url)
+        legacyStoreURL = isStoredInMemoryOnly ? nil : url
         container = try TestContainerCreationLock.withLock { () throws(PersistenceError) in
             isStoredInMemoryOnly
-                ? PersistenceContainer.makeInMemory(for: .testing)
-                : try PersistenceContainer.makePersistentForTesting(storeURL: url)
+                ? PersistenceContainer.InMemory(context: .testing).makeContainer()
+                : try PersistenceContainer(storeURL: url).makePersistentForTesting()
         }
         try insert(records)
     }
@@ -70,11 +70,9 @@ struct MigrationTestDevice {
     init() throws {
         directory = try TemporaryLedgerDirectory()
         locations = directory.locations
-        legacyStore = .file(
-            directory.locations.rootDirectory.appending(path: "BuyLedger.store")
-        )
+        legacyStoreURL = directory.locations.rootDirectory.appending(path: "BuyLedger.store")
         container = TestContainerCreationLock.withLock {
-            PersistenceContainer.makeInMemory(for: .testing)
+            PersistenceContainer.InMemory(context: .testing).makeContainer()
         }
     }
 }
@@ -217,7 +215,7 @@ extension MigrationTestDevice {
                 clockEpochMillis: EpochMilliseconds(time).value
             ),
             locations: locations,
-            legacyStore: LegacyStore(source: legacyStore) { [recordedOpenings] in
+            legacyStore: LegacyStore(debugFileURL: legacyStoreURL) { [recordedOpenings] in
                 recordedOpenings.withValue {
                     $0[launchIndex] += 1
                 }
@@ -312,7 +310,7 @@ extension MigrationTestDevice {
     ///
     /// - Returns: 正式程式使用的資料庫
     func makeDatabase() -> BuyLedgerDatabase {
-        BuyLedgerDatabase(modelContainer: container, storeLocation: .inMemory)
+        BuyLedgerDatabase(modelContainer: container, resolveStoreDirectory: nil)
     }
 
     /// 刪除 SwiftData 的資料庫檔案，之後的啟動當成裝置上沒有它
@@ -597,9 +595,8 @@ extension MigrationTestDevice {
             MigrationStateStoreTestSupport.removeDirectory(copyURL)
         }
         let backup = try TestContainerCreationLock.withLock { () throws(PersistenceError) in
-            try PersistenceContainer.makePersistentForTesting(
-                storeURL: copyURL.appending(path: "BuyLedger.store")
-            )
+            try PersistenceContainer(storeURL: copyURL.appending(path: "BuyLedger.store"))
+                .makePersistentForTesting()
         }
         return try photos(in: backup)
     }
@@ -692,14 +689,6 @@ extension MigrationTestDevice {
 // MARK: - Private Method
 
 private extension MigrationTestDevice {
-
-    /// SwiftData 的資料庫檔案，資料只在記憶體時為 `nil`
-    var legacyStoreURL: URL? {
-        guard case .file(let url) = legacyStore else {
-            return nil
-        }
-        return url
-    }
 
     /// 讀出一個 SwiftData 資料庫的訂單與照片
     ///

@@ -19,7 +19,7 @@ struct MigrationLaunchPreparerTests {
     /// 驗證第一個畫面依建立時的關卡決定，這時還沒開始準備
     ///
     /// - Parameter example: 關卡與預期的結果
-    @Test("第一個畫面依建立時的關卡決定", arguments: GateExample.allCases)
+    @Test("第一個畫面依建立時的關卡決定", arguments: GateExample.all)
     func currentReadiness_各種關卡_對應第一個畫面(example: GateExample) {
         // Given
         let engine = FakeMigrationService()
@@ -103,7 +103,7 @@ struct MigrationLaunchPreparerTests {
     /// 驗證阻擋時交出可以選的事、要不要確認與解鎖、狀態頁的入口，以及鎖定時要不要先隱藏內容
     ///
     /// - Parameter example: 阻擋畫面的內容與預期的選項
-    @Test("阻擋時交出選項、確認與解鎖條件", arguments: BlockExample.allCases)
+    @Test("阻擋時交出選項、確認與解鎖條件", arguments: BlockExample.all)
     func observe_阻擋_交出選項與條件(example: BlockExample) async throws {
         // Given
         let engine = FakeMigrationService()
@@ -293,7 +293,7 @@ struct MigrationLaunchPreparerTests {
     ///
     /// - Parameter example: 搬移失敗的原因與預期顯示的訊息
     /// - Throws: 執行失敗，或收到的結果不是處置畫面時丟出錯誤
-    @Test("搬移失敗時說明原因，可以再試一次", arguments: QuarantineFailure.allCases)
+    @Test("搬移失敗時說明原因，可以再試一次", arguments: QuarantineFailure.all)
     func resolve_搬移失敗_說明原因並可以再試(example: QuarantineFailure) async throws {
         // Given
         let attempts = LockedValue(0)
@@ -534,7 +534,7 @@ struct MigrationLaunchPreparerTests {
     /// 驗證讀不懂代碼或說明時丟出錯誤，不執行任何動作
     ///
     /// - Parameter example: 讀不懂的代碼或說明
-    @Test("讀不懂代碼或說明時不執行", arguments: UnreadableExample.allCases)
+    @Test("讀不懂代碼或說明時不執行", arguments: UnreadableExample.all)
     func resolve_讀不懂的內容_丟出錯誤且不執行(example: UnreadableExample) async {
         // Given
         let log = EventLog()
@@ -564,48 +564,24 @@ extension MigrationLaunchPreparerTests {
     typealias Option = RecordingLaunchReadinessEmitter.Option
 
     /// 第一個畫面使用的關卡
-    enum GateExample: CaseIterable, Sendable {
+    struct GateExample: CustomTestStringConvertible, Sendable {
 
-        /// 還在判斷
-        case checking
-
-        /// 正在更新資料
-        case preparing
-
-        /// 狀態檔由較新的版本寫入
-        case newerState
-
-        /// SwiftData 是主要來源卻打不開
-        case legacyStoreUnavailable
-
-        /// 遷移引擎的關卡
-        var gate: MigrationStatus.LaunchGate {
-            switch self {
-            case .checking:
-                .checking
-
-            case .preparing:
-                .preparing
-
-            case .newerState:
-                .blocked(LaunchBlock(reason: .newerState))
-
-            case .legacyStoreUnavailable:
-                .legacyStoreUnavailable
-            }
-        }
-
-        /// 預期交給共用模組的結果
-        var record: RecordingLaunchReadinessEmitter.Record {
-            switch self {
-            case .checking:
-                .preparing(isUpdatingData: false)
-
-            case .preparing:
-                .preparing(isUpdatingData: true)
-
-            case .newerState:
-                .needsResolution(
+        /// 所有要驗證的關卡
+        static let all: [GateExample] = [
+            Self(
+                testDescription: "還在判斷",
+                gate: .checking,
+                record: .preparing(isUpdatingData: false)
+            ),
+            Self(
+                testDescription: "正在更新資料",
+                gate: .preparing,
+                record: .preparing(isUpdatingData: true)
+            ),
+            Self(
+                testDescription: "狀態檔由較新的版本寫入",
+                gate: .blocked(LaunchBlock(reason: .newerState)),
+                record: .needsResolution(
                     RecordingLaunchReadinessEmitter.Prompt(
                         options: [],
                         explanation: LaunchExplanation(
@@ -613,227 +589,199 @@ extension MigrationLaunchPreparerTests {
                         ).text
                     )
                 )
-
-            case .legacyStoreUnavailable:
-                .needsResolution(
+            ),
+            Self(
+                testDescription: "SwiftData 是主要來源卻打不開",
+                gate: .legacyStoreUnavailable,
+                record: .needsResolution(
                     RecordingLaunchReadinessEmitter.Prompt(
                         options: [Option(code: "recoverLegacyStore", needsConfirmation: true)],
                         explanation: LaunchExplanation(block: nil).text
                     )
                 )
-            }
-        }
+            ),
+        ]
+
+        /// 顯示在測試結果裡的情境名稱
+        let testDescription: String
+
+        /// 遷移引擎的關卡
+        let gate: MigrationStatus.LaunchGate
+
+        /// 預期交給共用模組的結果
+        let record: RecordingLaunchReadinessEmitter.Record
     }
 
     /// 阻擋畫面的內容與預期的選項
-    enum BlockExample: CaseIterable, Sendable {
+    struct BlockExample: CustomTestStringConvertible, Sendable {
 
-        /// 共用資料庫不能使用
-        case sharedUnavailable
-
-        /// SwiftData 讀不出來，切換沒有完成
-        case legacyStoreUnreadable
-
-        /// SwiftData 沒有訂單，可以還原；上次選的動作沒有做完
-        case legacyStoreEmpty
-
-        /// SwiftData 已經退役，由使用者決定怎麼開始
-        case legacyStoreRetired
-
-        /// 空間不足
-        case insufficientSpace
-
-        /// 切換沒有完成
-        case switchAborted
-
-        /// 狀態檔讀不到，不知道哪一份是最新的
-        case stateFileUnreadable
-
-        /// 已經切換，退役的紀錄寫不進去
-        case retirementNotRecorded
-
-        /// 阻擋畫面的內容
-        var block: LaunchBlock {
-            switch self {
-            case .sharedUnavailable:
-                LaunchBlock(
+        /// 所有要驗證的阻擋畫面
+        static let all: [BlockExample] = [
+            Self(
+                testDescription: "共用資料庫不能使用",
+                block: LaunchBlock(
                     reason: .sharedUnavailable(.fileMissing),
                     legacyStore: retiredStore
-                )
-
-            case .legacyStoreUnreadable:
-                LaunchBlock(
+                ),
+                options: [Option(code: "retry"), makeLockedOption("moveSharedLedgerAside")]
+            ),
+            Self(
+                testDescription: "SwiftData 讀不出來，切換沒有完成",
+                block: LaunchBlock(
                     reason: .switchAborted(.legacyStoreUnavailable),
                     legacyStore: .pending(orderCount: nil)
-                )
-
-            case .legacyStoreEmpty:
-                LaunchBlock(
+                ),
+                options: [Option(code: "retry"), makeLockedOption("recoverLegacyStore")],
+                offersMigrationStatus: true
+            ),
+            Self(
+                testDescription: "SwiftData 沒有訂單，可以還原；上次選的動作沒有做完",
+                block: LaunchBlock(
                     reason: .legacyStoreEmpty(canRestore: true),
                     legacyStore: .pending(orderCount: 0),
                     sharedOrderCount: 120,
                     hasFailedResolution: true
-                )
-
-            case .legacyStoreRetired:
-                LaunchBlock(reason: .legacyStoreRetired, legacyStore: retiredStore)
-
-            case .insufficientSpace:
-                LaunchBlock(reason: .insufficientSpace(requiredByteCount: 48_000_000))
-
-            case .switchAborted:
-                LaunchBlock(
-                    reason: .switchAborted(.insufficientSpace),
-                    legacyStore: .pending(orderCount: 3)
-                )
-
-            case .stateFileUnreadable:
-                LaunchBlock(reason: .stateFileUnreadable(canRebuildFromLedger: false))
-
-            case .retirementNotRecorded:
-                LaunchBlock(reason: .retirementNotRecorded, sharedOrderCount: 3)
-            }
-        }
-
-        /// 已經退役而檔案還在的 SwiftData
-        private var retiredStore: LegacyStoreSummary {
-            .retired(dataThrough: EpochMilliseconds(1_803_722_400_000), isStored: true)
-        }
-
-        /// 預期的選項，順序和畫面的按鈕相同
-        var options: [Option] {
-            switch self {
-            case .sharedUnavailable:
-                [
-                    Option(code: "retry"),
-                    makeLockedOption("moveSharedLedgerAside"),
-                ]
-
-            case .legacyStoreUnreadable:
-                [
-                    Option(code: "retry"),
-                    makeLockedOption("recoverLegacyStore"),
-                ]
-
-            case .legacyStoreEmpty:
-                [
+                ),
+                options: [
                     Option(code: "restoreFromSharedStore", needsUnlock: true),
                     makeLockedOption("moveSharedLedgerAside"),
                 ]
+            ),
+            // 只有復原畫面會顯示資料截止的日期，鎖定時要先隱藏內容
+            Self(
+                testDescription: "SwiftData 已經退役，由使用者決定怎麼開始",
+                block: LaunchBlock(reason: .legacyStoreRetired, legacyStore: retiredStore),
+                options: [makeLockedOption("startEmpty"), makeLockedOption("importRetiredStore")],
+                hidesContentWhileLocked: true
+            ),
+            Self(
+                testDescription: "空間不足",
+                block: LaunchBlock(reason: .insufficientSpace(requiredByteCount: 48_000_000)),
+                options: [Option(code: "retry")]
+            ),
+            Self(
+                testDescription: "切換沒有完成",
+                block: LaunchBlock(
+                    reason: .switchAborted(.insufficientSpace),
+                    legacyStore: .pending(orderCount: 3)
+                ),
+                options: [Option(code: "retry")],
+                offersMigrationStatus: true
+            ),
+            Self(
+                testDescription: "狀態檔讀不到，不知道哪一份是最新的",
+                block: LaunchBlock(reason: .stateFileUnreadable(canRebuildFromLedger: false)),
+                options: [Option(code: "retry"), makeLockedOption("continueWithLocalData")]
+            ),
+            Self(
+                testDescription: "已經切換，退役的紀錄寫不進去",
+                block: LaunchBlock(reason: .retirementNotRecorded, sharedOrderCount: 3),
+                options: [Option(code: "retry")]
+            ),
+        ]
 
-            case .legacyStoreRetired:
-                [makeLockedOption("startEmpty"), makeLockedOption("importRetiredStore")]
+        /// 已經退役而檔案還在的 SwiftData
+        private static let retiredStore = LegacyStoreSummary.retired(
+            dataThrough: EpochMilliseconds(1_803_722_400_000),
+            isStored: true
+        )
 
-            case .stateFileUnreadable:
-                [Option(code: "retry"), makeLockedOption("continueWithLocalData")]
+        /// 顯示在測試結果裡的情境名稱
+        let testDescription: String
 
-            case .insufficientSpace, .switchAborted, .retirementNotRecorded:
-                [Option(code: "retry")]
-            }
-        }
+        /// 阻擋畫面的內容
+        let block: LaunchBlock
+
+        /// 預期的選項，順序和畫面的按鈕相同
+        let options: [Option]
 
         /// 預期是否可以打開資料遷移狀態頁
-        var offersMigrationStatus: Bool {
-            self == .switchAborted || self == .legacyStoreUnreadable
-        }
+        var offersMigrationStatus = false
 
-        /// 預期鎖定時是否先隱藏內容；只有復原畫面會顯示資料截止的日期
-        var hidesContentWhileLocked: Bool {
-            self == .legacyStoreRetired
-        }
+        /// 預期鎖定時是否先隱藏內容
+        var hidesContentWhileLocked = false
 
         /// 建立要再確認而且要先解鎖的選項
         ///
         /// - Parameter code: 處置代碼
         /// - Returns: 處置畫面的選項
-        private func makeLockedOption(_ code: String) -> Option {
+        private static func makeLockedOption(_ code: String) -> Option {
             Option(code: code, needsConfirmation: true, needsUnlock: true)
         }
     }
 
     /// 搬移 SwiftData 檔案失敗的原因
-    enum QuarantineFailure: CaseIterable, Sendable {
+    struct QuarantineFailure: CustomTestStringConvertible, Sendable {
 
         /// 建立備份目錄失敗
-        case directoryCreation
+        static let directoryCreation = Self(
+            testDescription: "建立備份目錄失敗",
+            error: .directoryCreationFailed(underlying: underlyingError),
+            expectedReason: "Backup could not be created."
+        )
 
-        /// 找不到 Application Support
-        case directoryResolution
-
-        /// 搬移其中一個檔案失敗
-        case fileMove
-
-        /// 搬移時丟出的錯誤
-        var error: PersistenceRecoveryError {
-            switch self {
-            case .directoryCreation:
-                .directoryCreationFailed(underlying: underlyingError)
-
-            case .directoryResolution:
-                .directoryResolutionFailed(underlying: underlyingError)
-
-            case .fileMove:
-                .fileMoveFailed(fileName: "BuyLedger.store", underlying: underlyingError)
-            }
-        }
+        /// 所有要驗證的失敗原因
+        static let all: [QuarantineFailure] = [
+            directoryCreation,
+            Self(
+                testDescription: "找不到 Application Support",
+                error: .directoryResolutionFailed(underlying: underlyingError),
+                expectedReason: "Backup could not be created."
+            ),
+            Self(
+                testDescription: "搬移其中一個檔案失敗",
+                error: .fileMoveFailed(fileName: "BuyLedger.store", underlying: underlyingError),
+                expectedReason: "BuyLedger.store: Backup could not be created."
+            ),
+        ]
 
         /// 系統原本丟出的錯誤
-        var underlyingError: NSError {
-            NSError(
-                domain: NSCocoaErrorDomain,
-                code: 512,
-                userInfo: [NSLocalizedDescriptionKey: "Backup could not be created."]
-            )
-        }
+        private static let underlyingError = NSError(
+            domain: NSCocoaErrorDomain,
+            code: 512,
+            userInfo: [NSLocalizedDescriptionKey: "Backup could not be created."]
+        )
+
+        /// 顯示在測試結果裡的情境名稱
+        let testDescription: String
+
+        /// 搬移時丟出的錯誤
+        let error: PersistenceRecoveryError
 
         /// 預期畫面顯示的原因
-        var expectedReason: String {
-            switch self {
-            case .directoryCreation, .directoryResolution:
-                "Backup could not be created."
-
-            case .fileMove:
-                "BuyLedger.store: Backup could not be created."
-            }
-        }
+        let expectedReason: String
     }
 
     /// 讀不懂的代碼或說明
-    enum UnreadableExample: CaseIterable, Sendable {
+    struct UnreadableExample: CustomTestStringConvertible, Sendable {
 
-        /// 不認得的代碼
-        case code
+        /// 所有要驗證的內容
+        static let all: [UnreadableExample] = [
+            Self(
+                testDescription: "不認得的代碼",
+                code: "unknown",
+                explanation: LaunchExplanation(block: nil).text
+            ),
+            Self(
+                testDescription: "不是說明的文字",
+                code: "recoverLegacyStore",
+                explanation: "不是說明"
+            ),
+            Self(
+                testDescription: "交給引擎的動作沒有阻擋原因",
+                code: "retry",
+                explanation: LaunchExplanation(block: nil).text
+            ),
+        ]
 
-        /// 不是說明的文字
-        case explanation
-
-        /// 交給引擎的動作沒有阻擋原因
-        case missingReason
+        /// 顯示在測試結果裡的情境名稱
+        let testDescription: String
 
         /// 處置代碼
-        var code: String {
-            switch self {
-            case .code:
-                "unknown"
-
-            case .explanation:
-                "recoverLegacyStore"
-
-            case .missingReason:
-                "retry"
-            }
-        }
+        let code: String
 
         /// 說明的文字
-        var explanation: String {
-            switch self {
-            case .code, .missingReason:
-                LaunchExplanation(block: nil).text
-
-            case .explanation:
-                "不是說明"
-            }
-        }
+        let explanation: String
     }
 }
 

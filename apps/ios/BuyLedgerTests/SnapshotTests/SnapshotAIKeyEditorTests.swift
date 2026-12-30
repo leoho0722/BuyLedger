@@ -18,7 +18,7 @@ struct SnapshotAIKeyEditorTests {
     /// 驗證每種狀態的說明、輸入欄與清除鍵都看得到，畫面符合基準圖
     ///
     /// - Parameter scenario: sheet 的狀態與外觀
-    @Test("自填金鑰 sheet 的各種狀態", arguments: Scenario.allCases)
+    @Test("自填金鑰 sheet 的各種狀態", arguments: Scenario.all)
     func aiKeyEditorSheet_各種狀態_說明與按鈕看得到(scenario: Scenario) {
         // Given
         let editor = SettingsViewState.AIKeyEditor(
@@ -49,7 +49,7 @@ struct SnapshotAIKeyEditorTests {
                 drawHierarchyInKeyWindow: true,
                 traits: UITraitCollection(userInterfaceStyle: scenario.interfaceStyle)
             ),
-            named: scenario.rawValue
+            named: scenario.name
         )
     }
 }
@@ -59,83 +59,61 @@ struct SnapshotAIKeyEditorTests {
 extension SnapshotAIKeyEditorTests {
 
     /// sheet 的狀態與外觀
-    enum Scenario: String, CaseIterable, Sendable {
+    struct Scenario: CustomTestStringConvertible, Sendable {
 
-        /// 還沒有存過金鑰
-        case withoutKey
+        /// 所有要驗證的狀態
+        static let all = [
+            Self(name: "withoutKey", hasOwnKey: false),
+            Self(name: "withoutKeyDark", hasOwnKey: false, colorScheme: .dark),
+            Self(name: "ownKey", hasOwnKey: true),
+            Self(name: "ownKeyDark", hasOwnKey: true, colorScheme: .dark),
+            Self(
+                name: "saveFailed",
+                hasOwnKey: false,
+                problem: .init(operation: .save, reason: .failed)
+            ),
+            Self(
+                name: "saveFailedDark",
+                hasOwnKey: false,
+                problem: .init(operation: .save, reason: .failed),
+                colorScheme: .dark
+            ),
+            // 裝置不能使用鑰匙圈而沒有清除，支援範圍內最大的字級 (AX3)
+            Self(
+                name: "clearUnavailableLargestText",
+                hasOwnKey: true,
+                problem: .init(operation: .clear, reason: .unavailable),
+                dynamicTypeSize: .accessibility3,
+                height: 1_600
+            ),
+        ]
 
-        /// 還沒有存過金鑰，深色外觀
-        case withoutKeyDark
-
-        /// 已經存過金鑰
-        case ownKey
-
-        /// 已經存過金鑰，深色外觀
-        case ownKeyDark
-
-        /// 沒有存成功
-        case saveFailed
-
-        /// 沒有存成功，深色外觀
-        case saveFailedDark
-
-        /// 裝置不能使用鑰匙圈而沒有清除，支援範圍內最大的字級 (AX3)
-        case clearUnavailableLargestText
+        /// 快照檔名使用的名稱
+        let name: String
 
         /// 是否已經存過金鑰
-        var hasOwnKey: Bool {
-            switch self {
-            case .ownKey, .ownKeyDark, .clearUnavailableLargestText:
-                true
-
-            case .withoutKey, .withoutKeyDark, .saveFailed, .saveFailedDark:
-                false
-            }
-        }
+        let hasOwnKey: Bool
 
         /// 沒有完成的動作與原因
-        var problem: SettingsViewState.AIKeyProblem? {
-            switch self {
-            case .withoutKey, .withoutKeyDark, .ownKey, .ownKeyDark:
-                nil
-
-            case .saveFailed, .saveFailedDark:
-                .saveFailed
-
-            case .clearUnavailableLargestText:
-                .clearUnavailable
-            }
-        }
-
-        /// 是否為深色外觀
-        var isDark: Bool {
-            switch self {
-            case .withoutKeyDark, .ownKeyDark, .saveFailedDark:
-                true
-
-            case .withoutKey, .ownKey, .saveFailed, .clearUnavailableLargestText:
-                false
-            }
-        }
+        var problem: SettingsViewState.AIKeyProblem?
 
         /// 顏色的外觀
-        var colorScheme: ColorScheme {
-            isDark ? .dark : .light
-        }
+        var colorScheme: ColorScheme = .light
+
+        /// 文字大小
+        var dynamicTypeSize: DynamicTypeSize = .large
+
+        /// 看得到全部內容的高度
+        var height: CGFloat = 852
 
         /// 解析動態色彩時使用的外觀
         var interfaceStyle: UIUserInterfaceStyle {
-            isDark ? .dark : .light
+            colorScheme == .dark ? .dark : .light
         }
 
-        /// 文字大小
-        var dynamicTypeSize: DynamicTypeSize {
-            self == .clearUnavailableLargestText ? .accessibility3 : .large
-        }
-
-        /// 看得到全部內容的高度
-        var height: CGFloat {
-            self == .clearUnavailableLargestText ? 1_600 : 852
+        /// 顯示在測試結果裡的狀態名稱
+        var testDescription: String {
+            name
         }
     }
 }

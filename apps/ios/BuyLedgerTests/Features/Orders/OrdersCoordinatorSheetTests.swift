@@ -437,16 +437,24 @@ struct OrdersCoordinatorSheetTests {
 extension OrdersCoordinatorSheetTests {
 
     /// 合併 A1 與 A2 成 A9 之前開著的詳情
-    enum MergeScenario: String, CaseIterable, CustomTestStringConvertible {
+    struct MergeScenario: CustomTestStringConvertible, Sendable {
 
-        /// 來源訂單的詳情
-        case source = "來源訂單"
+        /// 所有要驗證的詳情
+        static let allCases: [MergeScenario] = [
+            Self(testDescription: "來源訂單", openedOrderID: "A2", expectedOrderID: nil),
+            // 合併後的訂單沿用主訂單的編號時會遇到
+            Self(testDescription: "合併結果", openedOrderID: "A9", expectedOrderID: "A9"),
+            Self(testDescription: "其他訂單", openedOrderID: "A5", expectedOrderID: "A5"),
+        ]
 
-        /// 合併結果的詳情，合併後的訂單沿用主訂單的編號時會遇到
-        case result = "合併結果"
+        /// 顯示在測試結果裡的情境名稱
+        let testDescription: String
 
-        /// 沒有參與合併的訂單的詳情
-        case other = "其他訂單"
+        /// 合併前開著的詳情
+        let openedOrderID: LedgerOrder.ID
+
+        /// 合併後仍開著的詳情
+        let expectedOrderID: LedgerOrder.ID?
     }
 }
 
@@ -469,38 +477,5 @@ private extension OrdersCoordinatorSheetTests {
     /// 受測的 Coordinator
     var coordinator: OrdersCoordinator {
         support.coordinator
-    }
-}
-
-extension OrdersCoordinatorSheetTests.MergeScenario {
-
-    /// 顯示在測試結果裡的情境名稱
-    var testDescription: String {
-        rawValue
-    }
-
-    /// 合併前開著的詳情
-    var openedOrderID: LedgerOrder.ID {
-        switch self {
-        case .source:
-            "A2"
-
-        case .result:
-            "A9"
-
-        case .other:
-            "A5"
-        }
-    }
-
-    /// 合併後仍開著的詳情
-    var expectedOrderID: LedgerOrder.ID? {
-        switch self {
-        case .source:
-            nil
-
-        case .result, .other:
-            openedOrderID
-        }
     }
 }

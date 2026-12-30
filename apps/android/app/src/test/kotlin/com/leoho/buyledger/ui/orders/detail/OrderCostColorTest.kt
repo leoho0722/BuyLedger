@@ -27,6 +27,7 @@ class OrderCostColorTest {
         val colors = kinds.map { orderCostColor(makeComponent(it), palette) }
 
         // Then
+        assertEquals(kinds.indices.toList(), kinds.map(::position))
         assertEquals(colors.distinct(), colors)
     }
 
@@ -38,6 +39,20 @@ class OrderCostColorTest {
 
         // Then
         assertEquals(orderCostColor(makeComponent(makeFee(index = 0)), palette), color)
+    }
+
+    /**
+     * 取得種類在測試清單中的位置；沒有 `else`，新增種類時編譯失敗，提醒把它加進清單
+     *
+     * @param kind 項目的種類
+     * @return 從 0 開始的位置，費用接在固定項目之後
+     */
+    private fun position(kind: OrderDetailCostKind): Int = when (kind) {
+        OrderDetailCostKind.ItemCost -> 0
+        OrderDetailCostKind.DomesticShipping -> 1
+        OrderDetailCostKind.InternationalShipping -> 2
+        OrderDetailCostKind.ForeignDomesticShipping -> 3
+        is OrderDetailCostKind.Fee -> 4 + kind.index
     }
 
     /**

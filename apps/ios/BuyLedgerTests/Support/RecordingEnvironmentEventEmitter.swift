@@ -10,22 +10,25 @@ import KotlinRuntime
 
 @testable import BuyLedger
 
-/// 把環境事件的名稱轉進串流的接收物件
+/// 把環境改變的通知轉進串流的接收物件
 final class RecordingEnvironmentEventEmitter: KotlinBase,
     SharedCapabilities.AppEnvironmentEventEmitter {
 
     // MARK: - Properties
 
-    /// 事件名稱的串流與寫入端
-    private let stream = AsyncStream.makeStream(of: String.self)
+    /// 通知的串流與寫入端
+    private let stream = AsyncStream.makeStream(of: Void.self)
 
     // MARK: - Internal Method
 
-    /// 送出事件的名稱到 `events`
-    ///
-    /// - Parameter event: 收到的事件
-    func emit(event: SharedCapabilities.AppEnvironmentEvent) {
-        stream.continuation.yield("\(event)")
+    /// 收到環境改變時送出一個元素到 `events`
+    func emit() {
+        stream.continuation.yield(())
+    }
+
+    /// 結束 `events`，之後可以讀出收到的全部通知
+    func finish() {
+        stream.continuation.finish()
     }
 }
 
@@ -33,8 +36,8 @@ final class RecordingEnvironmentEventEmitter: KotlinBase,
 
 extension RecordingEnvironmentEventEmitter {
 
-    /// 依收到順序的事件名稱
-    var events: AsyncStream<String> {
+    /// 依收到順序的通知
+    var events: AsyncStream<Void> {
         stream.stream
     }
 }

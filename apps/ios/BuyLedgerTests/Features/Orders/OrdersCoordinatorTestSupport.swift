@@ -23,21 +23,20 @@ final class OrdersCoordinatorTestSupport {
     /// 受測的 Coordinator，已經建立清單的 Store
     let coordinator: OrdersCoordinator
 
-    /// 記下 Coordinator 交給根層的要求
-    private let requests: Requests
+    /// 記下 Coordinator 交給根層的目的地
+    private let destinationLog = DestinationLog()
 
     // MARK: - Init
 
     /// 建立受測的 Coordinator
     init() {
-        let requests = Requests()
-        self.requests = requests
         stores.orderList.initialViewState = .sample
+        let destinationLog = destinationLog
         coordinator = OrdersCoordinator(
             factories: stores.factories.orders,
             photoService: .previewValue,
             photoLoader: .fixed(),
-            navigate: { requests.destinations.append($0) }
+            navigate: { destinationLog.append($0) }
         )
         coordinator.open()
     }
@@ -58,17 +57,6 @@ extension OrdersCoordinatorTestSupport {
     typealias OrderEditSeed = SharedPresentation.orderedit.OrderEditSeed
 }
 
-private extension OrdersCoordinatorTestSupport {
-
-    /// 交給根層的要求
-    @MainActor
-    final class Requests {
-
-        /// 依順序的目的地
-        let destinations = DestinationLog()
-    }
-}
-
 // MARK: - Computed Properties
 
 extension OrdersCoordinatorTestSupport {
@@ -80,7 +68,7 @@ extension OrdersCoordinatorTestSupport {
 
     /// 交給根層的目的地，依順序
     var destinations: [AppDestination] {
-        requests.destinations.values
+        destinationLog.values
     }
 
     /// 清單列出的第一筆訂單

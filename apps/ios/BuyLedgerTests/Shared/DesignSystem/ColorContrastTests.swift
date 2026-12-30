@@ -18,9 +18,10 @@ struct ColorContrastTests {
     @Test
     func ratio_黑字疊在白底_對比為最大值21() {
         // Given
+        let contrast = ColorContrast(appearance: .light)
 
         // When
-        let ratio = ColorContrast.ratio(.black, on: .white, appearance: .light)
+        let ratio = contrast.ratio(.black, on: .white)
 
         // Then
         #expect(abs(ratio - 21) < 0.01)
@@ -30,9 +31,10 @@ struct ColorContrastTests {
     @Test
     func ratio_白字疊在黑底_對比為最大值21() {
         // Given
+        let contrast = ColorContrast(appearance: .dark)
 
         // When
-        let ratio = ColorContrast.ratio(.white, on: .black, appearance: .dark)
+        let ratio = contrast.ratio(.white, on: .black)
 
         // Then
         #expect(abs(ratio - 21) < 0.01)
@@ -42,9 +44,10 @@ struct ColorContrastTests {
     @Test
     func ratio_同色疊在一起_對比為1() {
         // Given
+        let contrast = ColorContrast(appearance: .light)
 
         // When
-        let ratio = ColorContrast.ratio(.white, on: .white, appearance: .light)
+        let ratio = contrast.ratio(.white, on: .white)
 
         // Then
         #expect(abs(ratio - 1) < 0.01)
@@ -54,13 +57,10 @@ struct ColorContrastTests {
     @Test
     func ratio_成功膠囊底色疊在表面_對比為一點九八() {
         // Given
+        let contrast = ColorContrast(appearance: .light)
 
         // When
-        let ratio = ColorContrast.ratio(
-            .blGreen,
-            on: [.blGreen.opacity(0.14), .blSurface],
-            appearance: .light
-        )
+        let ratio = contrast.ratio(.blGreen, on: [.blGreen.opacity(0.14), .blSurface])
 
         // Then
         #expect(abs(ratio - 1.98) < 0.01)
@@ -70,13 +70,10 @@ struct ColorContrastTests {
     @Test
     func ratio_半透明前景_先合成後再量測() {
         // Given
+        let contrast = ColorContrast(appearance: .light)
 
         // When
-        let translucent = ColorContrast.ratio(
-            Color.black.opacity(0.3),
-            on: .white,
-            appearance: .light
-        )
+        let translucent = contrast.ratio(Color.black.opacity(0.3), on: .white)
 
         // Then
         #expect(translucent < 21)
@@ -87,13 +84,10 @@ struct ColorContrastTests {
     @Test
     func ratio_圖層堆疊_依由下而上順序合成() {
         // Given
+        let contrast = ColorContrast(appearance: .light)
 
         // When
-        let ratio = ColorContrast.ratio(
-            .black,
-            on: [Color.black.opacity(0.5), .white],
-            appearance: .light
-        )
+        let ratio = contrast.ratio(.black, on: [Color.black.opacity(0.5), .white])
 
         // Then
         #expect(abs(ratio - 5.28) < 0.01)
@@ -103,9 +97,10 @@ struct ColorContrastTests {
     @Test
     func components_透明色_不透明度為零() {
         // Given
+        let contrast = ColorContrast(appearance: .light)
 
         // When
-        let clear = ColorContrast.components(of: .clear, appearance: .light)
+        let clear = contrast.components(of: .clear)
 
         // Then
         #expect(clear.alpha == 0)
@@ -116,9 +111,10 @@ struct ColorContrastTests {
     func components_動態標籤色與淺色外觀_紅色分量低於門檻() {
         // Given
         let dynamic = Color(uiColor: .label)
+        let contrast = ColorContrast(appearance: .light)
 
         // When
-        let light = ColorContrast.components(of: dynamic, appearance: .light)
+        let light = contrast.components(of: dynamic)
 
         // Then
         #expect(light.red < 0.1)
@@ -129,9 +125,10 @@ struct ColorContrastTests {
     func components_動態標籤色與深色外觀_紅色分量高於門檻() {
         // Given
         let dynamic = Color(uiColor: .label)
+        let contrast = ColorContrast(appearance: .dark)
 
         // When
-        let dark = ColorContrast.components(of: dynamic, appearance: .dark)
+        let dark = contrast.components(of: dynamic)
 
         // Then
         #expect(dark.red > 0.9)
@@ -142,10 +139,12 @@ struct ColorContrastTests {
     func components_提高對比情境_解析出不同於一般情境的分量() {
         // Given
         let dynamic = Color(uiColor: .systemBlue)
+        let lightContrast = ColorContrast(appearance: .light)
+        let increasedContrast = ColorContrast(appearance: .lightIncreasedContrast)
 
         // When
-        let normal = ColorContrast.components(of: dynamic, appearance: .light)
-        let increased = ColorContrast.components(of: dynamic, appearance: .lightIncreasedContrast)
+        let normal = lightContrast.components(of: dynamic)
+        let increased = increasedContrast.components(of: dynamic)
 
         // Then
         #expect(normal != increased)

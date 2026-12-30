@@ -38,7 +38,7 @@ struct CampaignSectionTitleFormatStyleTests {
         let date = try Date(scenario.day, strategy: .iso8601)
 
         // When
-        let text = style.format(.day(date))
+        let text = style.format(CampaignSectionTitle(kind: .day, date: date))
 
         // Then
         #expect(text == scenario.expectedTitle)
@@ -80,7 +80,7 @@ struct CampaignSectionTitleFormatStyleTests {
         let date = try Date(scenario.day, strategy: .iso8601)
 
         // When
-        let text = style.format(.day(date))
+        let text = style.format(CampaignSectionTitle(kind: .day, date: date))
 
         // Then
         #expect(text == scenario.expectedTitle)
@@ -104,7 +104,7 @@ struct CampaignSectionTitleFormatStyleTests {
         let date = try Date("2026-05-15T12:00:00Z", strategy: .iso8601)
 
         // When
-        let text = style.format(.yearMonth(date))
+        let text = style.format(CampaignSectionTitle(kind: .yearMonth, date: date))
 
         // Then
         #expect(text == "2026年5月")
@@ -128,7 +128,7 @@ struct CampaignSectionTitleFormatStyleTests {
         let date = try Date("2026-07-01T12:00:00Z", strategy: .iso8601)
 
         // When
-        let text = style.format(.year(date))
+        let text = style.format(CampaignSectionTitle(kind: .year, date: date))
 
         // Then
         #expect(text == "2026年")
@@ -156,7 +156,7 @@ struct CampaignSectionTitleFormatStyleTests {
         let date = try Date("2026-05-15T12:00:00Z", strategy: .iso8601)
 
         // When
-        let text = style.format(.month(date))
+        let text = style.format(CampaignSectionTitle(kind: .month, date: date))
 
         // Then
         #expect(text == scenario.expectedTitle)
@@ -187,7 +187,7 @@ struct CampaignSectionTitleFormatStyleTests {
         )
 
         // When
-        let title = style.format(.yearMonth(date))
+        let title = style.format(CampaignSectionTitle(kind: .yearMonth, date: date))
 
         // Then
         #expect(title == "2026年5月")
@@ -217,7 +217,7 @@ struct CampaignSectionTitleFormatStyleTests {
         )
 
         // When
-        let title = style.format(.month(date))
+        let title = style.format(CampaignSectionTitle(kind: .month, date: date))
 
         // Then
         #expect(title == "5月")

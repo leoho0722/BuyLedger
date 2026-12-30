@@ -7,7 +7,7 @@ import kotlinx.coroutines.channels.Channel
 internal class FakeAppEnvironmentEvents : AppEnvironmentEvents {
 
     /** 要送出的事件；`close` 讓觀察返回，帶原因的 `close` 讓它丟出錯誤 */
-    val source: Channel<AppEnvironmentEvent> = Channel(Channel.UNLIMITED)
+    val source: Channel<Unit> = Channel(Channel.UNLIMITED)
 
     /** 被訂閱的次數 */
     var observeCount: Int = 0
@@ -26,13 +26,13 @@ internal class FakeAppEnvironmentEvents : AppEnvironmentEvents {
     override suspend fun observe(emitter: AppEnvironmentEventEmitter) {
         observeCount += 1
         try {
-            for (event in source) {
-                emitter.emit(event)
+            for (change in source) {
+                emitter.emit()
             }
         } catch (error: CancellationException) {
             isCancelled = true
             // 模擬取消之後平台才送出的事件
-            emitter.emit(AppEnvironmentEvent.FOREGROUND)
+            emitter.emit()
             throw error
         }
     }

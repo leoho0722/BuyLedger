@@ -157,8 +157,8 @@ struct SnapshotLookupsTests {
     /// 驗證深色外觀與最大字級時，商品類別清單的項目與筆數都看得到，畫面符合基準圖
     ///
     /// - Parameter variant: 要驗證的外觀與字級
-    @Test("商品類別清單的深色外觀與最大字級", arguments: AppearanceVariant.allCases)
-    func lookupManagementView_不同外觀與字級_清單文字都看得到(variant: AppearanceVariant) {
+    @Test("商品類別清單的深色外觀與最大字級", arguments: SnapshotAppearance.darkAndLargestText)
+    func lookupManagementView_不同外觀與字級_清單文字都看得到(variant: SnapshotAppearance) {
         // Given
         let viewState = LookupManagementViewState.makeSample(names: ["服飾", "美妝", "精品"])
 
@@ -178,15 +178,15 @@ struct SnapshotLookupsTests {
                 drawHierarchyInKeyWindow: true,
                 traits: UITraitCollection(userInterfaceStyle: variant.interfaceStyle)
             ),
-            named: variant.rawValue
+            named: variant.name
         )
     }
 
     /// 驗證深色外觀與最大字級時，費用項目的名稱、比例與固定金額副標題都看得到，畫面符合基準圖
     ///
     /// - Parameter variant: 要驗證的外觀與字級
-    @Test("費用項目清單的深色外觀與最大字級", arguments: AppearanceVariant.allCases)
-    func feeItemManagementView_不同外觀與字級_副標題看得到(variant: AppearanceVariant) {
+    @Test("費用項目清單的深色外觀與最大字級", arguments: SnapshotAppearance.darkAndLargestText)
+    func feeItemManagementView_不同外觀與字級_副標題看得到(variant: SnapshotAppearance) {
         // Given
         let viewState = FeeItemManagementViewState.sample
 
@@ -206,15 +206,15 @@ struct SnapshotLookupsTests {
                 drawHierarchyInKeyWindow: true,
                 traits: UITraitCollection(userInterfaceStyle: variant.interfaceStyle)
             ),
-            named: variant.rawValue
+            named: variant.name
         )
     }
 
     /// 驗證深色外觀與最大字級時，改名表單的說明與沒有存成功的原因都看得到，畫面符合基準圖
     ///
     /// - Parameter variant: 要驗證的外觀與字級
-    @Test("改名表單的深色外觀與最大字級", arguments: AppearanceVariant.allCases)
-    func lookupNameEditorSheet_不同外觀與字級_說明與原因看得到(variant: AppearanceVariant) {
+    @Test("改名表單的深色外觀與最大字級", arguments: SnapshotAppearance.darkAndLargestText)
+    func lookupNameEditorSheet_不同外觀與字級_說明與原因看得到(variant: SnapshotAppearance) {
         // Given
         let draftName = "服飾配件"
 
@@ -229,7 +229,7 @@ struct SnapshotLookupsTests {
             isDiscardConfirmationPresented: .constant(false),
             isDirty: true,
             canSubmit: true,
-            closing: .byCaller(isSaving: false),
+            isSaving: false,
             problemNotice: nil,
             problem: {
                 LookupFormProblemSection(
@@ -252,7 +252,7 @@ struct SnapshotLookupsTests {
                 drawHierarchyInKeyWindow: true,
                 traits: UITraitCollection(userInterfaceStyle: variant.interfaceStyle)
             ),
-            named: variant.rawValue
+            named: variant.name
         )
     }
 
@@ -260,8 +260,8 @@ struct SnapshotLookupsTests {
     ///
     /// - Parameter variant: 要驗證的外觀與字級
     /// - Throws: 找不到主視窗時丟出，測試以失敗結束
-    @Test("費用項目表單的深色外觀與最大字級", arguments: AppearanceVariant.allCases)
-    func feeItemEditFormSheet_不同外觀與字級_欄位與原因看得到(variant: AppearanceVariant) throws {
+    @Test("費用項目表單的深色外觀與最大字級", arguments: SnapshotAppearance.darkAndLargestText)
+    func feeItemEditFormSheet_不同外觀與字級_欄位與原因看得到(variant: SnapshotAppearance) throws {
         // Given
         let form = FeeItemEditForm.makeSample(
             name: "平台手續費",
@@ -287,15 +287,15 @@ struct SnapshotLookupsTests {
         )
 
         // Then
-        assertSnapshot(of: image, as: .image, named: variant.rawValue)
+        assertSnapshot(of: image, as: .image, named: variant.name)
     }
 
     /// 驗證深色外觀與最大字級時，訂單來源表單的費用列、說明與沒有存成功的原因都看得到，畫面符合基準圖
     ///
     /// - Parameter variant: 要驗證的外觀與字級
     /// - Throws: 找不到主視窗時丟出，測試以失敗結束
-    @Test("訂單來源表單的深色外觀與最大字級", arguments: AppearanceVariant.allCases)
-    func orderSourceEditFormSheet_不同外觀與字級_費用列看得到(variant: AppearanceVariant) throws {
+    @Test("訂單來源表單的深色外觀與最大字級", arguments: SnapshotAppearance.darkAndLargestText)
+    func orderSourceEditFormSheet_不同外觀與字級_費用列看得到(variant: SnapshotAppearance) throws {
         // Given
         let form = OrderSourceEditForm.makeSample(
             name: "蝦皮購物",
@@ -323,46 +323,6 @@ struct SnapshotLookupsTests {
         )
 
         // Then
-        assertSnapshot(of: image, as: .image, named: variant.rawValue)
-    }
-}
-
-// MARK: - Nested Types
-
-extension SnapshotLookupsTests {
-
-    /// 主檔管理畫面要驗證的外觀與字級
-    enum AppearanceVariant: String, CaseIterable, Sendable {
-
-        /// 深色外觀，字級不變
-        case dark
-
-        /// 支援範圍內最大的字級 (AX3)，淺色外觀
-        case largestText
-
-        /// 顏色的外觀
-        var colorScheme: ColorScheme {
-            self == .dark ? .dark : .light
-        }
-
-        /// 解析動態色彩時使用的外觀
-        var interfaceStyle: UIUserInterfaceStyle {
-            self == .dark ? .dark : .light
-        }
-
-        /// 文字大小
-        var dynamicTypeSize: DynamicTypeSize {
-            self == .largestText ? .accessibility3 : .large
-        }
-
-        /// 取得看得到整個畫面內容的高度
-        ///
-        /// - Parameters:
-        ///   - regular: 一般字級的高度
-        ///   - largest: 最大字級的高度
-        /// - Returns: 這個字級使用的高度
-        func height(regular: CGFloat, largest: CGFloat) -> CGFloat {
-            self == .largestText ? largest : regular
-        }
+        assertSnapshot(of: image, as: .image, named: variant.name)
     }
 }

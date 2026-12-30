@@ -137,7 +137,7 @@ struct SchemaMigrationTests {
         let photo = Data([0xFF, 0xD8, 0xFF, 0xE0, 0x10])
         do {
             let bootstrap = TestContainerCreationLock.withLock {
-                PersistenceContainer.makeBootstrap(storeURL: storeURL)
+                PersistenceContainer(storeURL: storeURL).makeBootstrap()
             }
             try #require(bootstrap.status == .healthy)
             let context = ModelContext(bootstrap.container)
@@ -155,7 +155,7 @@ struct SchemaMigrationTests {
 
         // When
         let reopened = TestContainerCreationLock.withLock {
-            PersistenceContainer.makeBootstrap(storeURL: storeURL)
+            PersistenceContainer(storeURL: storeURL).makeBootstrap()
         }
 
         // Then

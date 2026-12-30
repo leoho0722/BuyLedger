@@ -63,7 +63,7 @@ class PreferencesRepositoryTest {
         // Then
         val expected = Preferences.defaults.copy(language = PreferredLanguage.ENGLISH, defaultCurrencyCode = "JPY")
         assertEquals(expected, repository.current())
-        assertEquals(expected, PreferencesCodec.read(storage))
+        assertEquals(expected, PreferencesCodec(storage).read())
     }
 
     /** 驗證儲存被別處改過、通知還沒到時，修改仍以新的值為底 */
@@ -80,7 +80,7 @@ class PreferencesRepositoryTest {
         // Then
         val expected = Preferences.defaults.copy(language = PreferredLanguage.ENGLISH, defaultCurrencyCode = "JPY")
         assertEquals(expected, saved)
-        assertEquals(expected, PreferencesCodec.read(storage))
+        assertEquals(expected, PreferencesCodec(storage).read())
     }
 
     /** 驗證修改結果和保存的值相同時不寫入，目前值仍換成保存的內容 */

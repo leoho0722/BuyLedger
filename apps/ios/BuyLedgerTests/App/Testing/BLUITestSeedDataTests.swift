@@ -32,7 +32,7 @@ struct BLUITestSeedDataTests {
     func seed_各種子組合_主檔與訂單欄位不含本地化Key(profile: BLUITestSeedProfile) throws {
         // Given
         let container = TestContainerCreationLock.withLock {
-            PersistenceContainer.makeInMemory(for: .testing)
+            PersistenceContainer.InMemory(context: .testing).makeContainer()
         }
         let localizationKeyPattern = "^[a-z]+(\\.[a-z][a-zA-Z0-9]*){2,3}$"
         let seedContext = ModelContext(container)
@@ -61,7 +61,7 @@ struct BLUITestSeedDataTests {
     func seed_主檔種子組合_付款方式名稱與旗標符合規格範例() throws {
         // Given
         let container = TestContainerCreationLock.withLock {
-            PersistenceContainer.makeInMemory(for: .testing)
+            PersistenceContainer.InMemory(context: .testing).makeContainer()
         }
         let expected: [String: PaymentMethodFlags] = [
             "信用卡": PaymentMethodFlags(isCardless: false, isBankTransfer: false),
@@ -100,7 +100,7 @@ struct BLUITestSeedDataTests {
     func seed_寫入主檔的種子組合_有自動帶入的費用項目與帶費用的訂單來源(profile: BLUITestSeedProfile) throws {
         // Given
         let container = TestContainerCreationLock.withLock {
-            PersistenceContainer.makeInMemory(for: .testing)
+            PersistenceContainer.InMemory(context: .testing).makeContainer()
         }
         let seedContext = ModelContext(container)
         let seedData = BLUITestSeedData(context: seedContext)
@@ -134,7 +134,7 @@ struct BLUITestSeedDataTests {
     func seed_各種子組合_訂單來源設定引用的名稱都存在於主檔(profile: BLUITestSeedProfile) throws {
         // Given
         let container = TestContainerCreationLock.withLock {
-            PersistenceContainer.makeInMemory(for: .testing)
+            PersistenceContainer.InMemory(context: .testing).makeContainer()
         }
         let seedContext = ModelContext(container)
         let seedData = BLUITestSeedData(context: seedContext)
@@ -171,7 +171,7 @@ struct BLUITestSeedDataTests {
     func seed_主檔種子組合_費用項目與訂單來源設定符合測試預期() throws {
         // Given
         let container = TestContainerCreationLock.withLock {
-            PersistenceContainer.makeInMemory(for: .testing)
+            PersistenceContainer.InMemory(context: .testing).makeContainer()
         }
         let expectedFeeItems: [String: SeededFeeItem] = [
             "刷卡手續費": SeededFeeItem(
@@ -289,7 +289,7 @@ struct BLUITestSeedDataTests {
     func seed_種子情境無法辨識_store維持空白() throws {
         // Given
         let container = TestContainerCreationLock.withLock {
-            PersistenceContainer.makeInMemory(for: .testing)
+            PersistenceContainer.InMemory(context: .testing).makeContainer()
         }
         let configuration = BLUITestConfiguration(
             arguments: ["-BLUITest", "-BLUITestSeed", "notAProfile"]

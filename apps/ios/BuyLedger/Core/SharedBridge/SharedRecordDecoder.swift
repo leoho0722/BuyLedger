@@ -201,7 +201,7 @@ private extension SharedRecordDecoder {
     /// - Returns: 數值
     /// - Throws: 格式不符時丟出 `.failed(diagnosticCode:)`
     func amount(_ text: String, field: String) throws(SharedLedgerError) -> Decimal {
-        try value((try? CanonicalDecimal(parsing: text))?.value, field: field)
+        try value(CanonicalDecimal(parsing: text)?.value, field: field)
     }
 
     /// 取出解析的結果

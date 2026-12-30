@@ -22,7 +22,6 @@ import com.leoho.buyledger.shared.capabilities.NetworkFailure
 import com.leoho.buyledger.shared.presentation.fx.FxContent
 import com.leoho.buyledger.shared.presentation.fx.FxIntent
 import com.leoho.buyledger.shared.presentation.fx.FxListedRate
-import com.leoho.buyledger.shared.presentation.fx.FxPicker
 import com.leoho.buyledger.ui.components.CurrencyPicker
 import com.leoho.buyledger.ui.designsystem.BLScreen
 import com.leoho.buyledger.ui.designsystem.BLScreenLeading
@@ -79,27 +78,25 @@ fun FxScreen(
 }
 
 /**
- * 目前開啟的選擇器；開啟時收起鍵盤
+ * 來源幣別的選擇器；開啟時收起鍵盤
  *
- * @param content 目前的選擇器與選項
+ * @param content 選擇器是否開啟與可以選的幣別
  * @param onIntent 送出畫面的意圖
  */
 @Composable
 private fun FxPickers(content: FxContent, onIntent: (FxIntent) -> Unit) {
     val focusManager = LocalFocusManager.current
-    LaunchedEffect(content.presentedPicker) {
-        if (content.presentedPicker != null) focusManager.clearFocus()
+    LaunchedEffect(content.isCurrencyPickerPresented) {
+        if (content.isCurrencyPickerPresented) focusManager.clearFocus()
     }
-    when (content.presentedPicker) {
-        FxPicker.CURRENCY -> CurrencyPicker(
+    if (content.isCurrencyPickerPresented) {
+        CurrencyPicker(
             title = stringResource(R.string.fx_rates_label_select_source_currency),
             currencyCodes = content.availableCurrencyCodes,
             selectedCode = content.fromCurrencyCode,
             onSelect = { onIntent(FxIntent.CurrencySelected(it)) },
             onDismissRequest = { onIntent(FxIntent.PickerDismissed) },
         )
-
-        null -> Unit
     }
 }
 
@@ -137,7 +134,7 @@ private val previewContent = FxContent(
     convertedTwd = "3420",
     listedRates = listOf(FxListedRate("KRW", "0.0228"), FxListedRate("JPY", "0.2105"), FxListedRate("USD", null)),
     availableCurrencyCodes = listOf("KRW", "JPY", "USD"),
-    presentedPicker = null,
+    isCurrencyPickerPresented = false,
 )
 
 /**

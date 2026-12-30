@@ -8,15 +8,27 @@
 import Foundation
 
 /// 掃描功能目錄中宣告 View 且讀取跨功能語言投影的位置，供語言投影守門使用
-enum LanguageProjectionScanner {
+struct LanguageProjectionScanner {
 
     // MARK: - Properties
 
+    /// 已移除註解與字串的 App 正式原始碼
+    let sources: SwiftSourceSnapshot<StrippedSwiftSource>
+
     /// 宣告 SwiftUI 視圖的程式碼標記，涵蓋 `struct X: View` 與 `extension X: View`
-    private static let viewDeclarationMarker = ": View"
+    private let viewDeclarationMarker = ": View"
 
     /// 由根 Coordinator 讀取語言的寫法，只有根畫面可以使用
-    private static let rootLanguageMarker = "oordinator.language"
+    private let rootLanguageMarker = "oordinator.language"
+
+    // MARK: - Init
+
+    /// 以指定的掃描範圍建立
+    ///
+    /// - Parameter sources: 已移除註解與字串的 App 正式原始碼
+    init(sources: SwiftSourceSnapshot<StrippedSwiftSource>) {
+        self.sources = sources
+    }
 }
 
 // MARK: - Nested Types
@@ -51,33 +63,29 @@ extension LanguageProjectionScanner {
     /// 掃描功能目錄內宣告 View 的 Swift 檔案，回傳掃描檔數與讀取跨功能語言投影的位置
     ///
     /// - Returns: 掃描結果，命中位置含根導覽宿主，由呼叫端與白名單比對
-    /// - Throws: 目錄列舉或原始檔讀取失敗時丟出錯誤
-    static func scan() throws -> ScanResult {
-        let productionRoot = LayerBoundaryScanner.featuresRoot.deletingLastPathComponent()
-        var scannedFileCount = 0
+    func scan() -> ScanResult {
+        let files = sources.files.filter { $0.relativePath.hasPrefix("Features/") }
         var hits: [Hit] = []
 
-        for file in try SwiftSourceFiles.swiftFiles(under: LayerBoundaryScanner.featuresRoot) {
-            scannedFileCount += 1
-            let lines = try strippedLines(of: file)
+        for file in files {
+            let lines = file.processed.lines
             guard lines.contains(where: { $0.contains(viewDeclarationMarker) }) else {
                 continue
             }
-            let relativePath = SwiftSourceFiles.relativePath(of: file, under: productionRoot)
             for (index, line) in lines.enumerated() where readsCrossFeatureLanguage(line) {
-                hits.append(Hit(file: relativePath, line: index + 1))
+                hits.append(Hit(file: file.relativePath, line: index + 1))
             }
         }
 
         let sortedHits = hits.sorted { ($0.file, $0.line) < ($1.file, $1.line) }
-        return ScanResult(scannedFileCount: scannedFileCount, hits: sortedHits)
+        return ScanResult(scannedFileCount: files.count, hits: sortedHits)
     }
 
     /// 把命中位置格式化為附帶行號的說明，供測試失敗訊息使用
     ///
     /// - Parameter hits: 掃描命中的位置
     /// - Returns: 以頓號分隔的「檔案:行號」清單
-    static func describe(_ hits: [Hit]) -> String {
+    func describe(_ hits: [Hit]) -> String {
         hits.map { "\($0.file):\($0.line)" }.joined(separator: "、")
     }
 }
@@ -86,20 +94,11 @@ extension LanguageProjectionScanner {
 
 private extension LanguageProjectionScanner {
 
-    /// 讀取原始檔並逐行移除註解與字串內容
-    ///
-    /// - Parameter file: 要讀取的原始檔
-    /// - Returns: 去除註解與字串後的每一行
-    /// - Throws: 檔案讀取失敗時丟出錯誤
-    static func strippedLines(of file: URL) throws -> [String] {
-        SwiftSourceStripping.strippedLines(of: try String(contentsOf: file, encoding: .utf8))
-    }
-
     /// 判斷單行程式碼是否由根 Coordinator 讀取跨功能語言投影
     ///
     /// - Parameter line: 已去除註解與字串的程式碼行
     /// - Returns: 命中禁止讀法時為 `true`
-    static func readsCrossFeatureLanguage(_ line: String) -> Bool {
+    func readsCrossFeatureLanguage(_ line: String) -> Bool {
         line.contains(rootLanguageMarker)
     }
 }

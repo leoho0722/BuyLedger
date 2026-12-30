@@ -174,7 +174,7 @@ private extension CampaignAlertModifier {
     ///
     /// - Parameter confirmation: 使用者確認的操作
     func accept(_ confirmation: CampaignConfirmation) {
-        switch confirmation {
+        switch confirmation.kind {
         case .listDeletion:
             sendToList(CampaignListIntent.DeleteConfirmed.shared)
 
@@ -187,7 +187,7 @@ private extension CampaignAlertModifier {
     ///
     /// - Parameter confirmation: 使用者取消的操作
     func cancel(_ confirmation: CampaignConfirmation) {
-        switch confirmation {
+        switch confirmation.kind {
         case .listDeletion:
             sendToList(CampaignListIntent.DeleteCancelled.shared)
 

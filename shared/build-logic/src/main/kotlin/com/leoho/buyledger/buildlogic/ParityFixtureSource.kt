@@ -7,8 +7,13 @@ package com.leoho.buyledger.buildlogic
  *
  * @property subject 主題，例如 `order-summary`
  * @property json 對照檔的全文
+ * @property isSubjectClass `<主題>Parity` 是否為要建立實例的類別；`false` 代表是 `object`
  */
-internal class ParityFixtureSource(private val subject: String, private val json: String) {
+internal class ParityFixtureSource(
+    private val subject: String,
+    private val json: String,
+    private val isSubjectClass: Boolean = false,
+) {
 
     /** 主題的大駝峰名稱，例如 `OrderSummary` */
     private val typeName = subject.split("-").joinToString("") { it.replaceFirstChar(Char::uppercase) }
@@ -38,7 +43,8 @@ internal class ParityFixtureSource(private val subject: String, private val json
         appendLine()
         appendLine("    @Test")
         appendLine("    fun compute_所有案例_和對照檔相同() {")
-        appendLine("        ${typeName}Parity.verify($fixtureName)")
+        val construction = if (isSubjectClass) "()" else ""
+        appendLine("        ${typeName}Parity$construction.verify($fixtureName)")
         appendLine("    }")
         appendLine("}")
     }

@@ -37,7 +37,7 @@ internal fun PaymentMethodFormSheet(
 ) {
     val addTitle = stringResource(LookupListKind.PAYMENT_METHOD.addFormTitleId)
     val addLabel = stringResource(R.string.orders_list_button_add)
-    val editTitle = stringResource(R.string.orders_lookup_label_edit_payment_method)
+    val editTitle = stringResource(LookupListKind.PAYMENT_METHOD.editFormTitleId)
     val saveLabel = stringResource(R.string.orders_edit_button_save)
     LookupFormSheet(
         form = form,

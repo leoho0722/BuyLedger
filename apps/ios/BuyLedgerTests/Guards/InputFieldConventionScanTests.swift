@@ -35,14 +35,14 @@ struct InputFieldConventionScanTests {
     @Test
     func textFieldOccurrences_允許清單檔案_至少掃到一處() throws {
         // Given
-        let root = productionRoot
+        let sources = try GuardSourceSnapshots.designSystemStrippedApp.get()
 
         // When
-        let occurrences = try occurrences(under: root, matching: Self.textFieldPattern)
+        let occurrences = try occurrences(in: sources, matching: Self.textFieldPattern)
         let allowed = occurrences.filter { isAllowedTextField($0) }
 
         // Then
-        #expect(!allowed.isEmpty, "允許清單內掃到 0 處 `TextField`，掃描樣式疑似失效：\(root.path)")
+        #expect(!allowed.isEmpty, "允許清單內掃到 0 處 `TextField`，掃描樣式疑似失效：\(sources.root.path)")
     }
 
     /// 驗證正式原始碼只有允許清單檔案直接宣告 `TextField`，其餘位置會列出檔案與行號
@@ -51,10 +51,10 @@ struct InputFieldConventionScanTests {
     @Test
     func textFieldOccurrences_正式原始碼_僅允許清單檔案宣告() throws {
         // Given
-        let root = productionRoot
+        let sources = try GuardSourceSnapshots.designSystemStrippedApp.get()
 
         // When
-        let occurrences = try occurrences(under: root, matching: Self.textFieldPattern)
+        let occurrences = try occurrences(in: sources, matching: Self.textFieldPattern)
         let violations = occurrences.filter { !isAllowedTextField($0) }
 
         // Then
@@ -73,10 +73,10 @@ struct InputFieldConventionScanTests {
     @Test
     func searchAPIOccurrences_共用搜尋入口檔案_至少掃到一處() throws {
         // Given
-        let root = productionRoot
+        let sources = try GuardSourceSnapshots.designSystemStrippedApp.get()
 
         // When
-        let occurrences = try occurrences(under: root, matching: Self.searchAPIPattern)
+        let occurrences = try occurrences(in: sources, matching: Self.searchAPIPattern)
         let allowed = occurrences.filter { isAllowedSearchAPI($0) }
 
         // Then
@@ -89,10 +89,10 @@ struct InputFieldConventionScanTests {
     @Test
     func searchAPIOccurrences_正式原始碼_僅共用搜尋入口使用() throws {
         // Given
-        let root = productionRoot
+        let sources = try GuardSourceSnapshots.designSystemStrippedApp.get()
 
         // When
-        let occurrences = try occurrences(under: root, matching: Self.searchAPIPattern)
+        let occurrences = try occurrences(in: sources, matching: Self.searchAPIPattern)
         let violations = occurrences.filter { !isAllowedSearchAPI($0) }
 
         // Then
@@ -125,31 +125,25 @@ private extension InputFieldConventionScanTests {
 
 private extension InputFieldConventionScanTests {
 
-    /// 受掃描的產品程式碼目錄；只含 App target 本身
-    var productionRoot: URL {
-        TestPaths.iosRoot.appending(path: "BuyLedger")
-    }
-
-    /// 掃描根目錄下符合指定樣式的位置，註解與字串內容不計入
+    /// 掃描範圍內符合指定樣式的位置，註解與字串內容不計入
     ///
     /// - Parameters:
-    ///   - root: 掃描根目錄
+    ///   - sources: 掃描範圍的原始碼
     ///   - pattern: 要比對的正規表示式樣式
     /// - Returns: 命中清單，依檔案與行號排序
-    /// - Throws: 原始檔讀取或規則編譯失敗時丟出錯誤
-    func occurrences(under root: URL, matching pattern: String) throws -> [Occurrence] {
+    /// - Throws: 規則編譯失敗時丟出錯誤
+    func occurrences(
+        in sources: SwiftSourceSnapshot<DesignSystemStrippedSource>,
+        matching pattern: String
+    ) throws -> [Occurrence] {
         let regex = try NSRegularExpression(pattern: pattern)
         var occurrences: [Occurrence] = []
 
-        for file in try SwiftSourceFiles.swiftFiles(under: root) {
-            let text = try String(contentsOf: file, encoding: .utf8)
-            let relativePath = SwiftSourceFiles.relativePath(of: file, under: root)
-            let lines = DesignSystemSourceLexer.strippedLines(of: text)
-
-            for (index, stripped) in lines.enumerated() {
+        for file in sources.files {
+            for (index, stripped) in file.processed.lines.enumerated() {
                 let range = NSRange(stripped.startIndex..., in: stripped)
                 if regex.firstMatch(in: stripped, range: range) != nil {
-                    occurrences.append(Occurrence(file: relativePath, line: index + 1))
+                    occurrences.append(Occurrence(file: file.relativePath, line: index + 1))
                 }
             }
         }

@@ -70,13 +70,7 @@ private fun LookupManagementFormSheet(
 ) {
     val addTitle = stringResource(kind.addFormTitleId)
     val addLabel = stringResource(R.string.orders_list_button_add)
-    val renameTitle = stringResource(
-        if (kind == LookupListKind.CATEGORY) {
-            R.string.orders_lookup_label_rename_product_category
-        } else {
-            R.string.orders_lookup_label_rename_status
-        },
-    )
+    val renameTitle = stringResource(kind.editFormTitleId)
     val saveLabel = stringResource(R.string.orders_edit_button_save)
     LookupFormSheet(
         form = form,

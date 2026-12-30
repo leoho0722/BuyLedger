@@ -1,5 +1,3 @@
-@file:OptIn(LedgerLifecycleApi::class)
-
 package com.leoho.buyledger.shared.parity
 
 import com.leoho.buyledger.shared.coremodel.Campaign
@@ -12,7 +10,6 @@ import com.leoho.buyledger.shared.coremodel.nameKey
 import com.leoho.buyledger.shared.data.CampaignRepository
 import com.leoho.buyledger.shared.data.CampaignSaveOutcome
 import com.leoho.buyledger.shared.data.DatabaseHandle
-import com.leoho.buyledger.shared.data.LedgerLifecycleApi
 import com.leoho.buyledger.shared.data.LedgerStorageLocation
 import com.leoho.buyledger.shared.data.LookupRepository
 import com.leoho.buyledger.shared.data.OrderInput
@@ -20,10 +17,8 @@ import com.leoho.buyledger.shared.data.OrderRepository
 import com.leoho.buyledger.shared.data.OrderSaveOutcome
 import com.leoho.buyledger.shared.data.ReminderLinkSaveOutcome
 import com.leoho.buyledger.shared.data.SeenOrder
-import com.leoho.buyledger.shared.data.TemporaryLedger
 import com.leoho.buyledger.shared.data.checksum.lines
 import com.leoho.buyledger.shared.data.checksum.readDataset
-import com.leoho.buyledger.shared.data.fileDriverFactory
 import com.leoho.buyledger.shared.data.fileExists
 import com.leoho.buyledger.shared.data.makeCampaignRepository
 import com.leoho.buyledger.shared.data.makeLookupRepository
@@ -36,6 +31,7 @@ import com.leoho.buyledger.shared.data.writeFile
 import com.leoho.buyledger.shared.domain.LookupItemAddition
 import com.leoho.buyledger.shared.domain.LookupItemRename
 import com.leoho.buyledger.shared.domain.LookupManagedKind
+import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
 import kotlinx.io.files.Path
 import kotlinx.io.files.SystemFileSystem
@@ -53,12 +49,22 @@ private typealias SerializedResult =
     @Serializable(RepositoryResultSerializer::class)
     RepositoryResult
 
-/** 在真實的資料庫與照片目錄依序執行每個操作，比對每個結果與最後的資料集 */
-internal object RepositoryScenariosParity :
-    SuspendingParitySubject<RepositoryScenariosParity.Input, RepositoryScenariosParity.Expected>(
-        Input.serializer(),
-        Expected.serializer(),
-    ) {
+/**
+ * 在真實的資料庫與照片目錄依序執行每個操作，比對每個結果與最後的資料集
+ *
+ * @param clock 暫存帳本使用的時鐘
+ * @param dispatcher 暫存帳本讀寫資料庫的 dispatcher
+ */
+internal class RepositoryScenariosParity(
+    clock: Clock = Clock.System,
+    dispatcher: CoroutineDispatcher = Dispatchers.Default,
+) : SuspendingParitySubject<RepositoryScenariosParity.Input, RepositoryScenariosParity.Expected>(
+    Input.serializer(),
+    Expected.serializer(),
+) {
+
+    /** 寫好資料集的暫存帳本 */
+    private val parityLedger = ParityLedger(clock, dispatcher)
 
     // spectra-scenario: lookup-management / A payment method accepted by both sources gains the fees it lacks
     // spectra-scenario: lookup-management / A rename writes the stored lookup and the stored orders in one transaction / a rename onto an existing name that succeeds
@@ -91,29 +97,16 @@ internal object RepositoryScenariosParity :
      * @return 每個操作的結果與最後的資料集的每一行
      * @throws IllegalStateException 照片目錄的檔案和訂單的照片不同，或有操作讀取主檔失敗、寫入回報衝突時
      */
-    override suspend fun compute(input: Input): Expected {
-        val ledger = TemporaryLedger()
-        val handle = DatabaseHandle(fileDriverFactory(), Clock.System, Dispatchers.Default)
-        try {
-            handle.create(ledger.location)
-            input.dataset.photoContents.forEach { (sha256, content) ->
-                writeFile("${ledger.location.photosDirectory}/$sha256", content)
-            }
-            handle.write(input.dataset::insertInto).valueOrFail()
-
-            val runner = RepositoryScenarioRunner(handle, ledger.location)
-            val results = input.operations.map { runner.run(it) }
-            val dataset = handle.read { it.readDataset() }.valueOrFail()
-            val storedPhotos = dataset.orders
-                .flatMap { it.photos }
-                .map { it.sha256 }
-                .toSet()
-            check(photoFileNames(ledger.location) == storedPhotos) { "照片目錄的檔案和訂單的照片不同" }
-            return Expected(results, snapshot = dataset.lines().map { it.text })
-        } finally {
-            handle.close()
-            ledger.delete()
-        }
+    override suspend fun compute(input: Input): Expected = parityLedger.withDataset(input.dataset) { handle, location ->
+        val runner = RepositoryScenarioRunner(handle, location)
+        val results = input.operations.map { runner.run(it) }
+        val dataset = handle.read { it.readDataset() }.valueOrFail()
+        val storedPhotos = dataset.orders
+            .flatMap { it.photos }
+            .map { it.sha256 }
+            .toSet()
+        check(photoFileNames(location) == storedPhotos) { "照片目錄的檔案和訂單的照片不同" }
+        Expected(results, snapshot = dataset.lines().map { it.text })
     }
 
     /**

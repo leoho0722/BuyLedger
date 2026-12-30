@@ -1,67 +1,40 @@
 package com.leoho.buyledger.buildlogic
 
-/** 從 Swift Export 產生的原始碼取出公開宣告，略過函式本體與產生器自己的程式碼 */
-internal object SwiftDeclarations {
-
-    /** 開頭之後會包住其他宣告的關鍵字 */
-    private val containerKeywords = setOf("extension", "class", "enum", "struct", "protocol")
-
-    /** 不帶存取層級、但屬於公開介面的宣告：`public enum` 的 case，以及 `public protocol` 的成員 */
-    private val memberKeywords = setOf("case", "var", "func", "init", "static", "subscript", "associatedtype")
-
-    /** 包住其他宣告的那一行：縮排、關鍵字與名稱 */
-    private val containerHeader =
-        Regex("""^( *)(?:\w+ )*?(${containerKeywords.joinToString("|")}) ([\w.]+).* \{$""")
-
-    /** 在擴充裡為型別取的名稱：縮排、名稱與原本的型別；Kotlin 介面的巢狀型別以這種形式匯出 */
-    private val nestedAlias = Regex("""^( +)public typealias (\w+) = ([\w.]+)""")
-
-    /** [extract] 的結果裡每一層巢狀的縮排 */
-    private const val INDENT = "    "
-
-    /** 每個產生的類別都有的接合程式碼，不是我們宣告的內容 */
-    private const val GENERATED_REFERENCE = "__externalRCRef"
+/**
+ * Swift Export 產生的一個模組或原始碼檔的公開宣告，不含函式本體與產生器自己的程式碼
+ *
+ * @property lines 每個宣告一行，巢狀的宣告以四個空格縮排；包住其他宣告的另有一行 `}`
+ */
+internal class SwiftDeclarations(val lines: List<String>) {
 
     /**
-     * 取出 [source] 的公開宣告
+     * 取出公開型別的完整名稱，略過產生器自己以底線開頭的型別
      *
-     * @param source 一個 Swift 原始碼檔的全文
-     * @return 每個宣告一行，巢狀的宣告以四個空格縮排；包住其他宣告的另有一行 `}`
-     * @throws IllegalStateException 函式與屬性等本體的大括號、宣告的圓括號或字串沒有成對時；包住其他宣告的大括號不檢查
-     */
-    fun extract(source: String): List<String> = Scanner(source).declarations(isPublicScope = false, depth = 0)
-
-    /**
-     * 從 [declarations] 取出公開型別的完整名稱，略過產生器自己以底線開頭的型別
-     *
-     * @param declarations [extract] 的結果
      * @return 不重複並排序的名稱，以 `.` 連接外層型別，不含 `ExportedKotlinPackages.` 前綴
      */
-    fun typeNames(declarations: List<String>): List<String> = declaredTypes(declarations)
+    fun typeNames(): List<String> = declaredTypes()
         .filterNot { it.simpleName.startsWith("_") }
         .map { it.name }
         .distinct()
         .sorted()
 
     /**
-     * 從 [declarations] 取出公開列舉的完整名稱，包含 Kotlin 介面裡的列舉以別名匯出的名稱
+     * 取出公開列舉的完整名稱，包含 Kotlin 介面裡的列舉以別名匯出的名稱
      *
-     * @param declarations [extract] 的結果
      * @return 以 `.` 連接外層型別的名稱，不含 `ExportedKotlinPackages.` 前綴
      */
-    fun enumNames(declarations: List<String>): Set<String> {
-        val types = declaredTypes(declarations)
+    fun enumNames(): Set<String> {
+        val types = declaredTypes()
         val enums = types.filter { it.keyword == "enum" }.map { it.name }.toSet()
         return enums + types.filter { it.aliasTarget in enums }.map { it.name }
     }
 
     /**
-     * 從 [declarations] 取出公開型別與別名
+     * 取出公開型別與別名
      *
-     * @param declarations [extract] 的結果
      * @return 依宣告順序的型別，不含擴充
      */
-    private fun declaredTypes(declarations: List<String>): List<DeclaredType> {
+    private fun declaredTypes(): List<DeclaredType> {
         val scope = mutableListOf<String>()
 
         /** 進入 [indent] 這一層的 [name]，回傳包含外層的完整名稱 */
@@ -71,7 +44,7 @@ internal object SwiftDeclarations {
             return scope.joinToString(".")
         }
 
-        return declarations.mapNotNull { line ->
+        return lines.mapNotNull { line ->
             nestedAlias.find(line)?.destructured?.let { (indent, name, target) ->
                 return@mapNotNull DeclaredType(enter(indent, name), name, "typealias", target.substringAfterLast('.'))
             }
@@ -293,4 +266,37 @@ internal object SwiftDeclarations {
      * @property hasBody 後面是否接著 `{`
      */
     private class Header(val text: String, val hasBody: Boolean)
+
+    /** 辨認宣告用的關鍵字與樣式，以及從原始碼建立的入口 */
+    companion object {
+
+        /** 開頭之後會包住其他宣告的關鍵字 */
+        private val containerKeywords = setOf("extension", "class", "enum", "struct", "protocol")
+
+        /** 不帶存取層級、但屬於公開介面的宣告：`public enum` 的 case，以及 `public protocol` 的成員 */
+        private val memberKeywords = setOf("case", "var", "func", "init", "static", "subscript", "associatedtype")
+
+        /** 包住其他宣告的那一行：縮排、關鍵字與名稱 */
+        private val containerHeader =
+            Regex("""^( *)(?:\w+ )*?(${containerKeywords.joinToString("|")}) ([\w.]+).* \{$""")
+
+        /** 在擴充裡為型別取的名稱：縮排、名稱與原本的型別；Kotlin 介面的巢狀型別以這種形式匯出 */
+        private val nestedAlias = Regex("""^( +)public typealias (\w+) = ([\w.]+)""")
+
+        /** [lines] 裡每一層巢狀的縮排 */
+        private const val INDENT = "    "
+
+        /** 每個產生的類別都有的接合程式碼，不是我們宣告的內容 */
+        private const val GENERATED_REFERENCE = "__externalRCRef"
+
+        /**
+         * 取出 [source] 的公開宣告
+         *
+         * @param source 一個 Swift 原始碼檔的全文
+         * @return 這個檔案的公開宣告
+         * @throws IllegalStateException 函式與屬性等本體的大括號、宣告的圓括號或字串沒有成對時；包住其他宣告的大括號不檢查
+         */
+        fun extract(source: String): SwiftDeclarations =
+            SwiftDeclarations(Scanner(source).declarations(isPublicScope = false, depth = 0))
+    }
 }

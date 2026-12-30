@@ -88,7 +88,7 @@ class OrderEditConflictRulesTest {
         val current = formOrder(customerName = "別處改的", notes = "別處備註")
 
         // When
-        val rebased = session.continuing(OrderSnapshot(current, emptyList()), formCatalog)
+        val rebased = session.continuing(OrderSnapshot(current, emptyList()), formCatalog, formCollator)
 
         // Then
         assertEquals("我改的", rebased.session.input.customerName)
@@ -109,7 +109,7 @@ class OrderEditConflictRulesTest {
 
         // When
         val current = OrderSnapshot(formOrder(), listOf(photoRef("a"), photoRef("c")))
-        val rebased = session.continuing(current, formCatalog)
+        val rebased = session.continuing(current, formCatalog, formCollator)
 
         // Then
         assertEquals(
@@ -128,7 +128,7 @@ class OrderEditConflictRulesTest {
         val session = session(formOrder(), photoHashes = listOf("a"))
 
         // When
-        val rebased = session.continuing(OrderSnapshot(formOrder(), listOf(photoRef("b"))), formCatalog)
+        val rebased = session.continuing(OrderSnapshot(formOrder(), listOf(photoRef("b"))), formCatalog, formCollator)
 
         // Then
         assertEquals(
@@ -150,7 +150,8 @@ class OrderEditConflictRulesTest {
 
         // When
         val rebased = listOf(OrderStatus.MERGED, OrderStatus.CONFIRMED).map { status ->
-            session.continuing(OrderSnapshot(formOrder(status = status), emptyList()), formCatalog).session.input
+            val current = OrderSnapshot(formOrder(status = status), emptyList())
+            session.continuing(current, formCatalog, formCollator).session.input
         }
 
         // Then
@@ -166,7 +167,8 @@ class OrderEditConflictRulesTest {
         val session = session(merged).let { it.copy(input = it.input.copy(status = OrderStatus.PURCHASED)) }
 
         // When
-        val rebased = session.continuing(OrderSnapshot(merged.copy(notes = "別處的備註"), emptyList()), formCatalog)
+        val current = OrderSnapshot(merged.copy(notes = "別處的備註"), emptyList())
+        val rebased = session.continuing(current, formCatalog, formCollator)
 
         // Then
         assertEquals(OrderStatus.PURCHASED, rebased.session.input.status)
@@ -181,12 +183,12 @@ class OrderEditConflictRulesTest {
             formFee("平台手續費", "0.05", FeeEntryOrigin.ORDER_SOURCE),
             formFee("金流手續費", "0.02", FeeEntryOrigin.PAYMENT_METHOD),
         )
-        val session = session(formOrder(feeEntries = fees)).selectingPaymentMethod("銀行轉帳", formCatalog)
+        val session = session(formOrder(feeEntries = fees)).selectingPaymentMethod("銀行轉帳", formCatalog, formCollator)
         assertEquals(fees.take(1), session.input.feeEntries)
 
         // When
         val current = OrderSnapshot(formOrder(orderSource = "官網"), emptyList())
-        val rebased = session.continuing(current, formCatalog).session
+        val rebased = session.continuing(current, formCatalog, formCollator).session
 
         // Then
         assertEquals("官網", rebased.input.orderSource)
@@ -194,21 +196,22 @@ class OrderEditConflictRulesTest {
         assertTrue(rebased.input.feeEntries.isEmpty())
         assertTrue(rebased.needsPaymentMethodSelection)
         assertFalse(rebased.canSave(formCatalog))
-        assertTrue(rebased.selectingPaymentMethod("信用卡", formCatalog).canSave(formCatalog))
+        assertTrue(rebased.selectingPaymentMethod("信用卡", formCatalog, formCollator).canSave(formCatalog))
     }
 
     /** 驗證我換了訂單來源、別處換了付款方式而我的來源不接受時，要求重新選擇，我改過的來源費用保留 */
     @Test
     fun continuing_我的來源不接受別處的付款方式_保留來源費用() {
         // Given
-        val session = session(formOrder(orderSource = "官網")).selectingOrderSource("蝦皮", formCatalog).let {
+        val opened = session(formOrder(orderSource = "官網"))
+        val session = opened.selectingOrderSource("蝦皮", formCatalog, formCollator).let {
             it.copy(input = it.input.replacingFeeValue("平台手續費", "4"))
         }
         assertEquals(2, session.input.feeEntries.size)
 
         // When
         val current = OrderSnapshot(formOrder(orderSource = "官網", paymentMethod = "現金"), emptyList())
-        val rebased = session.continuing(current, formCatalog).session
+        val rebased = session.continuing(current, formCatalog, formCollator).session
 
         // Then
         assertEquals("蝦皮", rebased.input.orderSource)
@@ -224,7 +227,7 @@ class OrderEditConflictRulesTest {
     @Test
     fun continuing_組合被接受或已經保存過_維持付款方式() {
         // Given
-        val accepted = session(formOrder(orderSource = "官網")).selectingOrderSource("蝦皮", formCatalog)
+        val accepted = session(formOrder(orderSource = "官網")).selectingOrderSource("蝦皮", formCatalog, formCollator)
         val unconfigured = session(formOrder(orderSource = "IG")).let {
             it.copy(input = it.input.copy(notes = "我的備註"))
         }
@@ -234,8 +237,13 @@ class OrderEditConflictRulesTest {
             accepted.continuing(
                 OrderSnapshot(formOrder(orderSource = "官網", paymentMethod = "無卡分期"), emptyList()),
                 formCatalog,
+                formCollator,
             ),
-            unconfigured.continuing(OrderSnapshot(formOrder(orderSource = "IG"), emptyList()), formCatalog),
+            unconfigured.continuing(
+                OrderSnapshot(formOrder(orderSource = "IG"), emptyList()),
+                formCatalog,
+                formCollator,
+            ),
         ).map { it.session }
 
         // Then

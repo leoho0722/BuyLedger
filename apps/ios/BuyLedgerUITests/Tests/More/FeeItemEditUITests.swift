@@ -20,7 +20,7 @@ final class FeeItemEditUITests: BLUITestCase {
         let app = try launch(LaunchOptions(seed: .lookupsOnly))
         let management = try LookupManagementScreen(app: app).open(.feeItems)
         let form = try management.tapAddFeeItem()
-        try form.selectCalculation(.rate)
+        try form.selectRateCalculation()
         // 下半的數字欄先處理，名稱欄的鍵盤升起後會蓋住它
         try form.typeDefaultValue("30")
         try form.typeName("代付運費")
@@ -82,7 +82,7 @@ final class FeeItemEditUITests: BLUITestCase {
         let app = try launch(LaunchOptions(seed: .lookupsOnly))
         let management = try LookupManagementScreen(app: app).open(.feeItems)
         let form = try management.tapAddFeeItem()
-        try form.selectCalculation(.rate)
+        try form.selectRateCalculation()
         // 下半的數字欄先處理，名稱欄的鍵盤升起後會蓋住它
         try form.typeDefaultValue("3.666")
         try form.typeName("海外手續費")
@@ -109,7 +109,7 @@ final class FeeItemEditUITests: BLUITestCase {
         let app = try launch(LaunchOptions(seed: .lookupsOnly))
         let management = try LookupManagementScreen(app: app).open(.feeItems)
         let form = try management.tapAddFeeItem()
-        try form.selectCalculation(.rate)
+        try form.selectRateCalculation()
         // 下半的數字欄先處理，名稱欄的鍵盤升起後會蓋住它
         try form.typeDefaultValue("120")
         try form.typeName("跨境手續費")

@@ -79,17 +79,14 @@ struct LookupManagementViewStateTests {
 
         // Then
         #expect(
-            viewState.form == .addition(
-                LookupAddForm(
-                    name: "精品",
-                    isCardless: false,
-                    isBankTransfer: false,
-                    canSubmit: true,
-                    isSaving: false,
-                    hasUnsavedChanges: true,
-                    isDiscardConfirmationPresented: true,
-                    problem: .saveFailed
-                )
+            viewState.form == LookupManagementViewState.Form(
+                originalName: nil,
+                name: "精品",
+                canSubmit: true,
+                isSaving: false,
+                hasUnsavedChanges: true,
+                isDiscardConfirmationPresented: true,
+                problem: .saveFailed
             )
         )
     }
@@ -111,16 +108,14 @@ struct LookupManagementViewStateTests {
 
         // Then
         #expect(
-            viewState.form == .editing(
-                LookupEditForm(
-                    originalName: "服飾",
-                    name: "衣服",
-                    canSubmit: false,
-                    isSaving: true,
-                    hasUnsavedChanges: true,
-                    isDiscardConfirmationPresented: false,
-                    problem: nil
-                )
+            viewState.form == LookupManagementViewState.Form(
+                originalName: "服飾",
+                name: "衣服",
+                canSubmit: false,
+                isSaving: true,
+                hasUnsavedChanges: true,
+                isDiscardConfirmationPresented: false,
+                problem: nil
             )
         )
         #expect(viewState.form?.name == "衣服")
@@ -149,12 +144,12 @@ struct LookupManagementViewStateTests {
     func formID_輸入與存檔中_識別值不變() {
         // Given
         let additions: [LookupManagementViewState.Form] = [
-            .addition(.makeSample()),
-            .addition(.makeSample(name: "精品", isSaving: true)),
+            .makeSample(),
+            .makeSample(name: "精品", isSaving: true),
         ]
         let edits: [LookupManagementViewState.Form] = [
-            .editing(.makeSample(originalName: "服飾")),
-            .editing(.makeSample(originalName: "服飾", name: "衣服", problem: .saveFailed)),
+            .makeSample(originalName: "服飾"),
+            .makeSample(originalName: "服飾", name: "衣服", problem: .saveFailed),
         ]
 
         // When
@@ -172,7 +167,7 @@ struct LookupManagementViewStateTests {
     func isPresentingModal_各種呈現_只有都沒有時為否() {
         // Given
         let viewStates: [LookupManagementViewState] = [
-            .makeSample(form: .addition(.makeSample())),
+            .makeSample(form: .makeSample()),
             .makeSample(deletionCandidate: "服飾"),
             .makeSample(notice: .deleteFailed),
             .sample,
@@ -189,9 +184,9 @@ struct LookupManagementViewStateTests {
     @Test("表單還開著時焦點不變，關閉時收起鍵盤")
     func resolvedFocus_表單開著與關閉_保留或收起鍵盤() {
         // Given
-        let opened = LookupManagementViewState.makeSample(form: .addition(.makeSample()))
+        let opened = LookupManagementViewState.makeSample(form: .makeSample())
         let discarding = LookupManagementViewState.makeSample(
-            form: .addition(.makeSample(name: "精品", isDiscardConfirmationPresented: true))
+            form: .makeSample(name: "精品", isDiscardConfirmationPresented: true)
         )
         let closed = LookupManagementViewState.makeSample()
 

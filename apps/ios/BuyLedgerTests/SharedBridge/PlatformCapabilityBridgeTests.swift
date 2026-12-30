@@ -188,7 +188,7 @@ struct PlatformCapabilityBridgeTests {
                 biometrics: StubBiometricAuthenticator(),
                 calendar: StubLedgerCalendarSource(),
                 environmentEvents: StubAppEnvironmentEvents(push: { emitter in
-                    emitter.emit(event: .FOREGROUND)
+                    emitter.emit()
                     environmentObserved.send()
                 }),
                 calendarReminders: StubCalendarReminderScheduler(),

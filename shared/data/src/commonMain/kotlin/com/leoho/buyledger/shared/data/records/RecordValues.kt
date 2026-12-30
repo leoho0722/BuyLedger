@@ -6,6 +6,7 @@ import com.leoho.buyledger.shared.coremodel.StoredValueEnum
 import com.leoho.buyledger.shared.coremodel.enumFromStoredValue
 import com.leoho.buyledger.shared.data.PersistenceFailure
 import com.leoho.buyledger.shared.data.PersistenceFailureException
+import kotlin.time.Instant
 
 /**
  * 一筆紀錄的值與資料表欄位之間的轉換
@@ -77,4 +78,17 @@ internal class RecordValues(private val entity: String, private val identifier: 
      */
     fun corruption(field: String) =
         PersistenceFailureException(PersistenceFailure.DataCorruption(entity, identifier, field))
+}
+
+/**
+ * 比對兩個日期，資料表只保存到毫秒
+ *
+ * @param first 其中一個日期
+ * @param second 另一個日期
+ * @return 兩者都沒有，或相差不到 1 毫秒時為 `true`
+ */
+internal fun isSameDate(first: Instant?, second: Instant?): Boolean = if (first == null || second == null) {
+    first == second
+} else {
+    (first - second).absoluteValue.inWholeMilliseconds == 0L
 }

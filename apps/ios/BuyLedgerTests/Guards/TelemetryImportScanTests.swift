@@ -22,8 +22,7 @@ struct TelemetryImportScanTests {
     @Test("遙測 SDK 只由列出的檔案匯入")
     func telemetryImport_App原始碼_只出現在列出的檔案() throws {
         // Given
-        let root = TestPaths.iosRoot.appending(path: "BuyLedger")
-        let sources = try SwiftSourceFiles.strippedSources(under: root)
+        let sources = try GuardSourceSnapshots.strippedApp.get().strippedSources
 
         // When
         let paths = telemetryImportPaths(in: sources)
@@ -57,16 +56,17 @@ struct TelemetryImportScanTests {
     @Test("進入點先刪除舊紀錄，再建立共用容器")
     func appInit_進入點原始碼_刪除舊紀錄早於建立共用容器() throws {
         // Given
-        let root = TestPaths.iosRoot.appending(path: "BuyLedger/App")
-        let sources = try SwiftSourceFiles.strippedSources(under: root)
+        let sources = try GuardSourceSnapshots.strippedApp.get()
+            .subdirectory("App")
+            .strippedSources
         let source = try #require(sources["BuyLedgerApp.swift"])
 
         // When
         let discard = try #require(
-            source.firstRange(of: "AppLaunchConfigurator.discardRecordsWithoutConsent(")
+            source.firstRange(of: "configurator.discardRecordsWithoutConsent(")
         )
         let container = try #require(
-            source.firstRange(of: "AppLaunchConfigurator.startSharedContainer(")
+            source.firstRange(of: "configurator.startSharedContainer(")
         )
 
         // Then

@@ -192,12 +192,12 @@ struct SnapshotOrdersTests {
     /// - Note: 最大字級的列改為上下排列，高度加到 5000 露出完整列表；第一筆的金額換成原本大小放不下一行的數字
     ///
     /// - Parameter variant: 要驗證的外觀與字級
-    @Test("訂單清單的深色外觀與最大字級", arguments: AppearanceVariant.allCases)
-    func ordersCompactView_不同外觀與字級_文字都看得到(variant: AppearanceVariant) {
+    @Test("訂單清單的深色外觀與最大字級", arguments: SnapshotAppearance.darkAndLargestText)
+    func ordersCompactView_不同外觀與字級_文字都看得到(variant: SnapshotAppearance) {
         // Given
         let viewState = OrderListViewState.makeSample(
             orders: makeStatusOrders(
-                firstAmount: variant == .largestText ? 12_345_678_901 : 12_800
+                firstAmount: variant.isLargestText ? 12_345_678_901 : 12_800
             ),
             now: TestEnvironment.fixedNow
         )
@@ -214,7 +214,7 @@ struct SnapshotOrdersTests {
         assertSnapshot(
             of: view,
             as: .image(traits: UITraitCollection(userInterfaceStyle: variant.interfaceStyle)),
-            named: variant.rawValue
+            named: variant.name
         )
     }
 
@@ -302,46 +302,6 @@ struct SnapshotOrdersTests {
 
         // Then
         assertSnapshot(of: view, as: .image)
-    }
-}
-
-// MARK: - Nested Types
-
-extension SnapshotOrdersTests {
-
-    /// 訂單清單要驗證的外觀與字級
-    enum AppearanceVariant: String, CaseIterable, Sendable {
-
-        /// 深色外觀，字級不變
-        case dark
-
-        /// 支援範圍內最大的字級 (AX3)，淺色外觀
-        case largestText
-
-        /// 顏色的外觀
-        var colorScheme: ColorScheme {
-            self == .dark ? .dark : .light
-        }
-
-        /// 解析動態色彩時使用的外觀
-        var interfaceStyle: UIUserInterfaceStyle {
-            self == .dark ? .dark : .light
-        }
-
-        /// 文字大小
-        var dynamicTypeSize: DynamicTypeSize {
-            self == .largestText ? .accessibility3 : .large
-        }
-
-        /// 取得看得到整個畫面內容的高度
-        ///
-        /// - Parameters:
-        ///   - regular: 一般字級的高度
-        ///   - largest: 最大字級的高度
-        /// - Returns: 這個字級使用的高度
-        func height(regular: CGFloat, largest: CGFloat) -> CGFloat {
-            self == .largestText ? largest : regular
-        }
     }
 }
 

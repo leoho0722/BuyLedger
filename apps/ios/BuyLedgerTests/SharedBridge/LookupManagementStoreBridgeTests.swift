@@ -45,9 +45,7 @@ struct LookupManagementStoreBridgeTests {
             let catalog = await SharedLookupTestAccess(environment: environment).fetchCatalog()
             #expect(
                 edited.form
-                    == .addition(
-                        .makeSample(name: " 精品 ", canSubmit: true, hasUnsavedChanges: true)
-                    )
+                    == .makeSample(name: " 精品 ", canSubmit: true, hasUnsavedChanges: true)
             )
             #expect(saved == .makeSample(names: ["精品"]))
             #expect(catalog.catalog.categories == ["精品"])
@@ -88,7 +86,7 @@ struct LookupManagementStoreBridgeTests {
 
             // Then
             let stored = try await orders.fetchOrders()
-            #expect(opened.form == .editing(.makeSample(originalName: "待對帳")))
+            #expect(opened.form == .makeSample(originalName: "待對帳"))
             #expect(saved == .makeSample(names: ["對帳中"]))
             #expect(stored.map(\.reconciliationStatus) == ["對帳中"])
         }
@@ -113,7 +111,7 @@ struct LookupManagementStoreBridgeTests {
             // When
             facade.send(intent: LookupManagementIntent.SaveTapped.shared)
             let rejected = try await firstViewState(of: facade) {
-                guard case .editing(let form) = $0.form else {
+                guard let form = $0.form, form.originalName != nil else {
                     return false
                 }
                 return form.problem != nil
@@ -123,13 +121,11 @@ struct LookupManagementStoreBridgeTests {
             // Then
             #expect(
                 rejected.form
-                    == .editing(
-                        .makeSample(
-                            originalName: "服飾",
-                            name: "衣服",
-                            hasUnsavedChanges: true,
-                            problem: .removedElsewhere
-                        )
+                    == .makeSample(
+                        originalName: "服飾",
+                        name: "衣服",
+                        hasUnsavedChanges: true,
+                        problem: .removedElsewhere
                     )
             )
         }

@@ -147,15 +147,22 @@ private fun optionFailed(model: OrderEditModel): OrderEditStep = if (model.pendi
  * @param intent 新增的結果
  * @return 選好之後的結果
  */
-private fun optionAdded(model: OrderEditModel, intent: OptionAdded): OrderEditStep {
+private fun OrderEditDependencies.optionAdded(model: OrderEditModel, intent: OptionAdded): OrderEditStep {
     val session = model.session
     if (model.phase != OrderEditPhase.Editing || session == null) return model.unchanged()
     val reference = model.reference.readingCatalog(LookupCatalogReadResult(intent.catalog, emptyMap()))
     // 離開之後使用者可能已經選了別的，表單內容不能自己改變
     if (model.pendingOption != null) return model.copy(reference = reference, pendingOption = null).step()
+    val updated = session.applyingAddedOption(
+        kind = intent.kind,
+        name = intent.name,
+        orderSourceName = intent.orderSourceName,
+        catalog = intent.catalog,
+        collator = nameCollator,
+    )
     return model
         .copy(
-            session = session.applyingAddedOption(intent.kind, intent.name, intent.orderSourceName, intent.catalog),
+            session = updated,
             reference = reference,
             addOption = null,
             presentedPicker = null,

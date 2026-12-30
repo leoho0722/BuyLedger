@@ -41,7 +41,6 @@ class LedgerInspectorTest {
 
     /** 資料庫沒有開啟或已經關閉時，[inspector] 的函式應回傳的失敗原因 */
     private val databaseUnavailable = LedgerFailure(
-        kind = LedgerFailureKind.DATABASE_UNAVAILABLE,
         entity = "",
         reference = "",
         field = "",

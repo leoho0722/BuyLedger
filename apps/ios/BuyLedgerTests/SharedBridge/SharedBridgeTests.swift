@@ -30,13 +30,13 @@ struct SharedBridgeTests {
         // Given
         let referenceMilliseconds: Int64 = 1_700_000_000_000
         let directory = try TemporaryLedgerDirectory()
+        var platform = AppPlatform.unset
+        platform.migrationFileLocations = directory.locations
+        let configurator = AppLaunchConfigurator(platform: platform, mode: .unitTest)
 
         // When
         let results = [
-            AppLaunchConfigurator.startSharedContainer(
-                configuration: directory.configuration(),
-                bindings: SharedLedgerTestSupport.makeBindings()
-            ),
+            configurator.startSharedContainer(bindings: SharedLedgerTestSupport.makeBindings()),
             initKoin(
                 configuration: directory.configuration(clockEpochMillis: 1_000),
                 bindings: SharedLedgerTestSupport.makeBindings()

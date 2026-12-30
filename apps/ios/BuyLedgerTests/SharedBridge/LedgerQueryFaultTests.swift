@@ -55,10 +55,9 @@ struct LedgerQueryFaultTests {
                 makeUUID: { UUID() }
             )
             try await orders.putOrder(makeOrder(id: "A1"))
-            BLUITestHarness.injectLedgerQueryFaultIfNeeded(
-                into: environment.object,
-                configuration: BLUITestConfiguration(arguments: arguments)
-            )
+            let configuration = BLUITestConfiguration(arguments: arguments)
+            BLUITestHarness(configuration: configuration)
+                .injectLedgerQueryFaultIfNeeded(into: environment.object)
             let facade = environment.object.makeCustomersStore()
 
             // When
@@ -91,12 +90,11 @@ struct LedgerQueryFaultTests {
     ) async throws {
         try await SharedLedgerTestSupport.withLedger { environment in
             // Given
-            BLUITestHarness.injectLedgerQueryFaultIfNeeded(
-                into: environment.object,
-                configuration: BLUITestConfiguration(
-                    arguments: ["-BLUITest", "-BLUITestLoadFailure", target]
-                )
+            let configuration = BLUITestConfiguration(
+                arguments: ["-BLUITest", "-BLUITestLoadFailure", target]
             )
+            BLUITestHarness(configuration: configuration)
+                .injectLedgerQueryFaultIfNeeded(into: environment.object)
             let campaigns = environment.object.makeCampaignListStore(windowId: "window")
             let categories = environment.object.makeLookupManagementStore(kind: .CATEGORY)
 
@@ -121,17 +119,17 @@ struct LedgerQueryFaultTests {
             let durations = LockedValue<[Duration]>([])
             let sleepStarted = Signal()
             let sleepFinished = Signal()
-            BLUITestHarness.injectLedgerQueryFaultIfNeeded(
+            let configuration = BLUITestConfiguration(
+                arguments: [
+                    "-BLUITest",
+                    "-BLUITestLoadFailure",
+                    "ordersDelayed",
+                    "-BLUITestReadDelaySeconds",
+                    "8",
+                ]
+            )
+            BLUITestHarness(configuration: configuration).injectLedgerQueryFaultIfNeeded(
                 into: environment.object,
-                configuration: BLUITestConfiguration(
-                    arguments: [
-                        "-BLUITest",
-                        "-BLUITestLoadFailure",
-                        "ordersDelayed",
-                        "-BLUITestReadDelaySeconds",
-                        "8",
-                    ]
-                ),
                 sleep: { duration in
                     durations.withValue {
                         $0.append(duration)
@@ -174,17 +172,17 @@ struct LedgerQueryFaultTests {
             let durations = LockedValue<[Duration]>([])
             let sleepStarted = Signal()
             let sleepFinished = Signal()
-            BLUITestHarness.injectLedgerQueryFaultIfNeeded(
+            let configuration = BLUITestConfiguration(
+                arguments: [
+                    "-BLUITest",
+                    "-BLUITestLoadFailure",
+                    "ordersFirstReadOnly",
+                    "-BLUITestReadDelaySeconds",
+                    "20",
+                ]
+            )
+            BLUITestHarness(configuration: configuration).injectLedgerQueryFaultIfNeeded(
                 into: environment.object,
-                configuration: BLUITestConfiguration(
-                    arguments: [
-                        "-BLUITest",
-                        "-BLUITestLoadFailure",
-                        "ordersFirstReadOnly",
-                        "-BLUITestReadDelaySeconds",
-                        "20",
-                    ]
-                ),
                 sleep: { duration in
                     durations.withValue {
                         $0.append(duration)
@@ -234,12 +232,12 @@ struct LedgerQueryFaultTests {
         try await SharedLedgerTestSupport.withLedger { environment in
             // Given
             let durations = LockedValue<[Duration]>([])
-            BLUITestHarness.injectLedgerQueryFaultIfNeeded(
+            let configuration = BLUITestConfiguration(
+                arguments: ["-BLUITest", "-BLUITestLoadFailure", "ordersDelayed"]
+                    + delayArguments
+            )
+            BLUITestHarness(configuration: configuration).injectLedgerQueryFaultIfNeeded(
                 into: environment.object,
-                configuration: BLUITestConfiguration(
-                    arguments: ["-BLUITest", "-BLUITestLoadFailure", "ordersDelayed"]
-                        + delayArguments
-                ),
                 sleep: { duration in
                     durations.withValue {
                         $0.append(duration)
@@ -277,14 +275,11 @@ struct LedgerQueryFaultTests {
         )
         let assembly = device.makeAssembly()
         let environment = KotlinReference(assembly.environment)
-        BLUITestHarness.injectLedgerQueryFaultIfNeeded(
-            into: environment.object,
-            configuration: configuration
-        )
-        let service = BLUITestHarness.applyMigrationPolicy(
+        let harness = BLUITestHarness(configuration: configuration)
+        harness.injectLedgerQueryFaultIfNeeded(into: environment.object)
+        let service = harness.applyMigrationPolicy(
             to: assembly.makeRuntime().service,
-            environment: environment,
-            configuration: configuration
+            environment: environment
         )
         let orders = SharedOrderTestAccess(
             environment: environment,

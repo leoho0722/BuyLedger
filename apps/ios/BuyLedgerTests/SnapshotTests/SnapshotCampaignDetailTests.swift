@@ -112,12 +112,12 @@ struct SnapshotCampaignDetailTests {
     ///
     /// - Parameter variant: 要驗證的外觀與字級
     /// - Throws: 找不到主視窗時丟出，測試以失敗結束
-    @Test("開團詳情的深色外觀與最大字級", arguments: AppearanceVariant.allCases)
-    func campaignDetailView_不同外觀與字級_文字與金額看得到(variant: AppearanceVariant) throws {
+    @Test("開團詳情的深色外觀與最大字級", arguments: SnapshotAppearance.darkAndLargestText)
+    func campaignDetailView_不同外觀與字級_文字與金額看得到(variant: SnapshotAppearance) throws {
         // Given
         let viewState = makeDetailViewState(
             isShowingUnpaidOnly: false,
-            amountScale: variant == .largestText ? 100_000_000 : 1
+            amountScale: variant.isLargestText ? 100_000_000 : 1
         )
 
         // When
@@ -137,7 +137,7 @@ struct SnapshotCampaignDetailTests {
         )
 
         // Then
-        assertSnapshot(of: image, as: .image, named: variant.rawValue)
+        assertSnapshot(of: image, as: .image, named: variant.name)
     }
 
     /// 驗證編輯既有開團時，備註區段帶入開團備註，畫面符合基準圖
@@ -158,46 +158,6 @@ struct SnapshotCampaignDetailTests {
 
         // Then
         assertSnapshot(of: view, as: .image(drawHierarchyInKeyWindow: true))
-    }
-}
-
-// MARK: - Nested Types
-
-extension SnapshotCampaignDetailTests {
-
-    /// 開團詳情要驗證的外觀與字級
-    enum AppearanceVariant: String, CaseIterable, Sendable {
-
-        /// 深色外觀，字級不變
-        case dark
-
-        /// 支援範圍內最大的字級 (AX3)，淺色外觀
-        case largestText
-
-        /// 顏色的外觀
-        var colorScheme: ColorScheme {
-            self == .dark ? .dark : .light
-        }
-
-        /// 解析動態色彩時使用的外觀
-        var interfaceStyle: UIUserInterfaceStyle {
-            self == .dark ? .dark : .light
-        }
-
-        /// 文字大小
-        var dynamicTypeSize: DynamicTypeSize {
-            self == .largestText ? .accessibility3 : .large
-        }
-
-        /// 取得看得到整個畫面內容的高度
-        ///
-        /// - Parameters:
-        ///   - regular: 一般字級的高度
-        ///   - largest: 最大字級的高度
-        /// - Returns: 這個字級使用的高度
-        func height(regular: CGFloat, largest: CGFloat) -> CGFloat {
-            self == .largestText ? largest : regular
-        }
     }
 }
 

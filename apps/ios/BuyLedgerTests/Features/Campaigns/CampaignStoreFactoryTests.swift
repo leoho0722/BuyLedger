@@ -94,7 +94,10 @@ struct CampaignStoreFactoryTests {
 
             // Then
             let campaigns = try await access.fetchCampaigns()
-            #expect(confirmation == .listDeletion(campaignName: "四月韓國團"))
+            #expect(
+                confirmation
+                    == CampaignConfirmation(kind: .listDeletion, campaignName: "四月韓國團")
+            )
             #expect(outputs == [.campaignDeleted(name: "四月韓國團")])
             #expect(handle.host.viewState.confirmation == nil)
             #expect(campaigns == [])

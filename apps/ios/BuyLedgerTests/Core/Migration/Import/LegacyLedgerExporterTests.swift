@@ -329,7 +329,7 @@ private extension LegacyLedgerExporterTests {
     /// - Throws: 儲存失敗時丟出錯誤
     func makeContainer(inserting records: [any PersistentModel]) throws -> ModelContainer {
         let container = TestContainerCreationLock.withLock {
-            PersistenceContainer.makeInMemory(for: .testing)
+            PersistenceContainer.InMemory(context: .testing).makeContainer()
         }
         let context = ModelContext(container)
         for record in records {
@@ -344,7 +344,7 @@ private extension LegacyLedgerExporterTests {
     /// - Parameter container: SwiftData 的容器
     /// - Returns: 正式程式使用的資料庫
     func makeDatabase(_ container: ModelContainer) -> BuyLedgerDatabase {
-        BuyLedgerDatabase(modelContainer: container, storeLocation: .inMemory)
+        BuyLedgerDatabase(modelContainer: container, resolveStoreDirectory: nil)
     }
 
     /// 建立每一種紀錄都有、彼此一致的帳本

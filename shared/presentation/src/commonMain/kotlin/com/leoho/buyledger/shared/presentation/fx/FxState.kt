@@ -32,7 +32,7 @@ public data class FxState internal constructor(val content: FxContent, internal 
  * @property convertedTwd 換算後的新台幣金額；沒有這個幣別的匯率，或結果超過能表示的位數時為 `null`
  * @property listedRates 匯率清單的各列，不含新台幣
  * @property availableCurrencyCodes 可以選為來源的幣別代碼，依選單顯示的順序
- * @property presentedPicker 目前開啟的選擇器；沒有時為 `null`
+ * @property isCurrencyPickerPresented 是否開啟來源幣別的選擇器
  */
 public data class FxContent(
     val isLoading: Boolean,
@@ -45,7 +45,7 @@ public data class FxContent(
     val convertedTwd: String?,
     val listedRates: List<FxListedRate>,
     val availableCurrencyCodes: List<String>,
-    val presentedPicker: FxPicker?,
+    val isCurrencyPickerPresented: Boolean,
 )
 
 /**
@@ -55,10 +55,3 @@ public data class FxContent(
  * @property rate 1 單位換得的新台幣，正規化十進位字串；沒有這個幣別的匯率時為 `null`
  */
 public data class FxListedRate(val currencyCode: String, val rate: String?)
-
-/** 匯率頁的選擇器 */
-public enum class FxPicker {
-
-    /** 來源幣別 */
-    CURRENCY,
-}

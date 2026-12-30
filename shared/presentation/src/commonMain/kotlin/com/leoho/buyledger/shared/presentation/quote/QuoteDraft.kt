@@ -58,6 +58,15 @@ internal data class QuoteDraft(
     fun amount(field: QuoteAmountField): BigDecimal = amounts.getValue(field)
 
     /**
+     * 以目前讀到的主檔建立費用的帶入規則
+     *
+     * @param nameCollator 名稱在畫面上的排序規則
+     * @return 使用這份費用項目與訂單來源；費用項目還沒讀到時視為沒有
+     */
+    fun feeEntryResolver(nameCollator: NameCollator): OrderFeeEntryResolver =
+        OrderFeeEntryResolver(feeItems.orEmpty(), orderSources, nameCollator)
+
+    /**
      * 算出畫面的內容
      *
      * @param nameCollator 名稱在畫面上的排序規則
@@ -65,6 +74,7 @@ internal data class QuoteDraft(
      */
     fun toState(nameCollator: NameCollator): QuoteState {
         val estimate = calculateEstimate(nameCollator)
+        val resolver = feeEntryResolver(nameCollator)
         val content = QuoteContent(
             rateStatus = when {
                 isLoadingRates -> QuoteRateStatus.Loading
@@ -83,11 +93,9 @@ internal data class QuoteDraft(
             orderSource = orderSource,
             orderSourceOptions = orderSources.map { it.name },
             paymentMethod = paymentMethod,
-            paymentMethodOptions =
-            OrderFeeEntryResolver.acceptedPaymentMethodNames(orderSource, orderSources, nameCollator),
+            paymentMethodOptions = resolver.acceptedPaymentMethodNames(orderSource),
             fees = feeEntries.map { QuoteFee(it.name, it.calculation, CanonicalDecimal.format(it.inputValue)) },
-            feeItemOptions =
-            OrderFeeEntryResolver.addableFeeItems(feeItems.orEmpty(), feeEntries, nameCollator).map { it.name },
+            feeItemOptions = resolver.addableFeeItems(feeEntries).map { it.name },
             estimate = estimate,
             presentedPicker = presentedPicker,
         )

@@ -1,8 +1,6 @@
 package com.leoho.buyledger.shared.network
 
 import com.leoho.buyledger.shared.capabilities.SecretText
-import kotlinx.serialization.Serializable
-import kotlinx.serialization.json.Json
 import kotlin.experimental.xor
 import kotlin.io.encoding.Base64
 import kotlin.test.Test
@@ -13,7 +11,7 @@ import kotlin.test.assertNotEquals
 class AiCredentialKeyPairTest {
 
     /** 和後端共用的樣本 */
-    private val sample = Json.decodeFromString<SealedKeySample>(ContractSamples.read("sealed-key.json"))
+    private val sample = SealedCredentialSample.load()
 
     /** 樣本的供應商代碼，在 `info` 的最後一段 */
     private val providerId = sample.info.substringAfterLast("/")
@@ -97,22 +95,4 @@ class AiCredentialKeyPairTest {
      * @return 改過的複本
      */
     private fun ByteArray.flippingBit(index: Int): ByteArray = copyOf().also { it[index] = it[index] xor 1 }
-
-    /**
-     * `sealed-key.json` 的內容
-     *
-     * @property privateKey 32 bytes 私鑰的 Base64
-     * @property publicKey 32 bytes 公鑰的 Base64
-     * @property info 加密時的 `info`
-     * @property sealedKey 密封後的內容
-     * @property plaintext 密封的明文
-     */
-    @Serializable
-    private class SealedKeySample(
-        val privateKey: String,
-        val publicKey: String,
-        val info: String,
-        val sealedKey: String,
-        val plaintext: String,
-    )
 }

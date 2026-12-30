@@ -43,10 +43,10 @@ struct BLUITestHarnessMigrationTests {
         try await SharedLedgerTestSupport.withLedger { environment in
             // Given
             let requests = LockedValue<[MigrationRequest]>([])
-            let service = BLUITestHarness.applyMigrationPolicy(
+            let configuration = BLUITestConfiguration(arguments: arguments)
+            let service = BLUITestHarness(configuration: configuration).applyMigrationPolicy(
                 to: makeService(recording: requests),
-                environment: environment,
-                configuration: BLUITestConfiguration(arguments: arguments)
+                environment: environment
             )
 
             // When
@@ -80,10 +80,10 @@ struct BLUITestHarnessMigrationTests {
     ) throws {
         // Given
         let directory = try TemporaryLedgerDirectory()
-        let makeStateStore = BLUITestHarness.stateStoreFactory(
+        let configuration = BLUITestConfiguration(arguments: arguments)
+        let makeStateStore = BLUITestHarness(configuration: configuration).stateStoreFactory(
             replacing: { MigrationStateStore(directory: $0, writerBuild: $1) },
-            now: { TestEnvironment.fixedNow },
-            configuration: BLUITestConfiguration(arguments: arguments)
+            now: { TestEnvironment.fixedNow }
         )
 
         // When
@@ -122,10 +122,10 @@ struct BLUITestHarnessMigrationTests {
 
         // When
         let accesses = launchTimes.map { time in
-            let makeStateStore = BLUITestHarness.stateStoreFactory(
+            let configuration = BLUITestConfiguration(arguments: ["-BLUITest"])
+            let makeStateStore = BLUITestHarness(configuration: configuration).stateStoreFactory(
                 replacing: { MigrationStateStore(directory: $0, writerBuild: $1) },
-                now: { time },
-                configuration: BLUITestConfiguration(arguments: ["-BLUITest"])
+                now: { time }
             )
             let stateStore = makeStateStore(
                 directory.locations.rootDirectory,
@@ -170,10 +170,8 @@ struct BLUITestHarnessMigrationTests {
         let configuration = BLUITestConfiguration(arguments: arguments)
 
         // When
-        let readAvailableCapacity = BLUITestHarness.availableCapacityReader(
-            replacing: { _ in 512 },
-            configuration: configuration
-        )
+        let readAvailableCapacity = BLUITestHarness(configuration: configuration)
+            .availableCapacityReader(replacing: { _ in 512 })
 
         // Then
         #expect(readAvailableCapacity(.temporaryDirectory) == expected)
@@ -191,15 +189,14 @@ struct BLUITestHarnessMigrationTests {
             arguments: ["-BLUITest", "-BLUITestMigration", "notSwitched"]
         )
         var assembly = device.makeAssembly()
-        assembly.readAvailableCapacity = BLUITestHarness.availableCapacityReader(
-            replacing: assembly.readAvailableCapacity,
-            configuration: configuration
+        let harness = BLUITestHarness(configuration: configuration)
+        assembly.readAvailableCapacity = harness.availableCapacityReader(
+            replacing: assembly.readAvailableCapacity
         )
         let environment = KotlinReference(assembly.environment)
-        let service = BLUITestHarness.applyMigrationPolicy(
+        let service = harness.applyMigrationPolicy(
             to: assembly.makeRuntime().service,
-            environment: environment,
-            configuration: configuration
+            environment: environment
         )
 
         // When

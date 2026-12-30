@@ -307,12 +307,14 @@ struct BackendClientTests {
     // spectra-scenario: network-error-handling / No error path reproduces a key
     /// 驗證每一種失敗的類別，錯誤文字都不含送出的 token
     ///
-    /// - Parameter path: 失敗的原因
+    /// - Parameter scenario: 失敗的情境
     /// - Throws: 建立測試回應失敗，或沒有丟出錯誤時丟出錯誤
-    @Test(arguments: FailurePath.allCases)
-    func value_各種失敗_錯誤不含token(path: FailurePath) async throws {
+    @Test(arguments: FailureScenario.all)
+    func value_各種失敗_錯誤不含token(scenario: FailureScenario) async throws {
         // Given
-        let httpClient = try makeHTTPClient(failingWith: path)
+        let httpClient = try CurrencyMetadataServiceTestSupport.makeHTTPClient(
+            respondingWith: scenario.response
+        )
         let client = BackendClientTestSupport.makeClient(httpClient: httpClient)
 
         // When
@@ -323,7 +325,7 @@ struct BackendClientTests {
         // Then
         let error = try #require(failure)
         #expect(!httpClient.dataReceivedArguments.isEmpty)
-        #expect(ParityNetworkFailure(error).kind == path.expectedKind)
+        #expect(ParityNetworkFailure(error).kind == scenario.expectedKind)
         #expect(!String(reflecting: error).contains(AppCheckTestSupport.token))
     }
 
@@ -360,7 +362,9 @@ struct BackendClientTests {
     func respond_兩次都是401_沒有底層錯誤() async throws {
         // Given
         let client = BackendClientTestSupport.makeClient(
-            httpClient: try makeHTTPClient(failingWith: .rejectedTwice)
+            httpClient: try CurrencyMetadataServiceTestSupport.makeHTTPClient(
+                respondingWith: FailureScenario.rejectedTwice.response
+            )
         )
 
         // When
@@ -382,7 +386,9 @@ struct BackendClientTests {
     func value_內容不符_帶著解碼的錯誤() async throws {
         // Given
         let client = BackendClientTestSupport.makeClient(
-            httpClient: try makeHTTPClient(failingWith: .unexpectedContent)
+            httpClient: try CurrencyMetadataServiceTestSupport.makeHTTPClient(
+                respondingWith: FailureScenario.unexpectedContent.response
+            )
         )
         let expected = try #require(
             #expect(throws: DecodingError.self) {
@@ -418,37 +424,43 @@ extension BackendClientTests {
         let expectedRequestCount: Int
     }
 
-    /// 送出請求之後失敗的原因
-    enum FailurePath: CaseIterable, Sendable {
-
-        /// 連線中斷
-        case connectionLost
-
-        /// 後端暫時不能用 (狀態碼 503)
-        case serverError
+    /// 送出請求之後失敗的情境
+    struct FailureScenario: CustomTestStringConvertible, Sendable {
 
         /// 狀態碼 200，內容不是預期的格式
-        case unexpectedContent
+        static let unexpectedContent = Self(
+            testDescription: "狀態碼 200，內容不是預期的格式",
+            response: ParityHTTPResponse(statusCode: 200, body: "{}"),
+            expectedKind: .decoding
+        )
 
         /// 換新 token 之後仍回 401
-        case rejectedTwice
+        static let rejectedTwice = Self(
+            testDescription: "換新 token 之後仍回 401",
+            response: ParityHTTPResponse(statusCode: 401, body: ""),
+            expectedKind: .appVerification
+        )
+
+        /// 所有要驗證的失敗情境
+        static let all: [FailureScenario] = [
+            Self(testDescription: "連線中斷", response: nil, expectedKind: .transport),
+            Self(
+                testDescription: "後端暫時不能用 (狀態碼 503)",
+                response: ParityHTTPResponse(statusCode: 503, body: ""),
+                expectedKind: .http
+            ),
+            unexpectedContent,
+            rejectedTwice,
+        ]
+
+        /// 顯示在測試結果裡的情境名稱
+        let testDescription: String
+
+        /// 後端的回應，`nil` 代表傳輸失敗
+        let response: ParityHTTPResponse?
 
         /// 預期的失敗類別
-        var expectedKind: ParityNetworkFailure.Kind {
-            switch self {
-            case .connectionLost:
-                .transport
-
-            case .serverError:
-                .http
-
-            case .unexpectedContent:
-                .decoding
-
-            case .rejectedTwice:
-                .appVerification
-            }
-        }
+        let expectedKind: ParityNetworkFailure.Kind
     }
 }
 
@@ -472,35 +484,6 @@ private extension BackendClientTests {
             )
         }
         return httpClient
-    }
-
-    /// 建立以指定原因失敗的 HTTP client
-    ///
-    /// - Parameter path: 失敗的原因
-    /// - Returns: 已設定答覆的 HTTP client
-    /// - Throws: 回應無法建立時由 `#require` 丟出測試斷言錯誤
-    func makeHTTPClient(failingWith path: FailurePath) throws -> MockHTTPClient {
-        switch path {
-        case .connectionLost:
-            let httpClient = MockHTTPClient()
-            httpClient.dataResult = .failure(
-                .transport(underlying: TestErrors.makeUnderlyingError(message: "連線中斷"))
-            )
-            return httpClient
-
-        case .serverError:
-            return try makeHTTPClient(statusCodes: [503])
-
-        case .unexpectedContent:
-            let httpClient = MockHTTPClient()
-            httpClient.dataResult = .success(
-                try CurrencyMetadataServiceTestSupport.makeHTTPResponse(body: Data("{}".utf8))
-            )
-            return httpClient
-
-        case .rejectedTwice:
-            return try makeHTTPClient(statusCodes: [401, 401])
-        }
     }
 
     /// 執行操作並取得它丟出的錯誤

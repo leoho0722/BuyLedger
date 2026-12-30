@@ -104,10 +104,10 @@ struct SnapshotDashboardTests {
     ///
     /// - Parameter variant: 要驗證的外觀與字級
     // spectra-scenario: order-row-summary / A row in a list that is not grouped by day
-    @Test("深色外觀與最大字級", arguments: AppearanceVariant.allCases)
-    func dashboardView_不同外觀與字級_文字都看得到(variant: AppearanceVariant) {
+    @Test("深色外觀與最大字級", arguments: SnapshotAppearance.darkAndLargestText)
+    func dashboardView_不同外觀與字級_文字都看得到(variant: SnapshotAppearance) {
         // Given
-        let viewState = variant == .largestText
+        let viewState = variant.isLargestText
             ? makeOverviewState(
                 month: makeLargeAmountMonth(),
                 goal: DashboardGoal(amount: 8_000_000, progress: 0, percent: 0),
@@ -126,13 +126,13 @@ struct SnapshotDashboardTests {
             .environment(\.verticalSizeClass, .regular)
             .environment(\.colorScheme, variant.colorScheme)
             .environment(\.dynamicTypeSize, variant.dynamicTypeSize)
-            .frame(width: 393, height: variant.height)
+            .frame(width: 393, height: variant.height(regular: 1_800, largest: 4_200))
 
         // Then
         assertSnapshot(
             of: view,
             as: .image(traits: UITraitCollection(userInterfaceStyle: variant.interfaceStyle)),
-            named: variant.rawValue
+            named: variant.name
         )
     }
 
@@ -248,41 +248,6 @@ struct SnapshotDashboardTests {
 
         // Then
         assertSnapshot(of: view, as: .image)
-    }
-}
-
-// MARK: - Nested Types
-
-extension SnapshotDashboardTests {
-
-    /// 總覽要驗證的外觀與字級
-    enum AppearanceVariant: String, CaseIterable, Sendable {
-
-        /// 深色外觀，字級不變
-        case dark
-
-        /// 支援範圍內最大的字級 (AX3)，淺色外觀
-        case largestText
-
-        /// 顏色的外觀
-        var colorScheme: ColorScheme {
-            self == .dark ? .dark : .light
-        }
-
-        /// 解析動態色彩時使用的外觀
-        var interfaceStyle: UIUserInterfaceStyle {
-            self == .dark ? .dark : .light
-        }
-
-        /// 文字大小
-        var dynamicTypeSize: DynamicTypeSize {
-            self == .largestText ? .accessibility3 : .large
-        }
-
-        /// 看得到整個總覽的高度
-        var height: CGFloat {
-            self == .largestText ? 4_200 : 1_800
-        }
     }
 }
 

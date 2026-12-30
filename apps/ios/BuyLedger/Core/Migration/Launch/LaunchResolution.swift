@@ -59,14 +59,16 @@ extension LaunchResolution {
     }
 
     /// 執行時放行一次的事；只有重試會再開啟之前讓 App 終止的共用資料庫，其他動作不開啟就移開它
-    var allowances: Set<LaunchAllowance> {
+    var allowances: LaunchAllowances {
         switch self {
         case .retry:
-            Set(LaunchAllowance.allCases)
+            return .all
 
         case .continueWithLocalData, .moveSharedLedgerAside, .recoverLegacyStore,
              .restoreFromSharedStore, .startEmpty, .importRetiredStore:
-            Set(LaunchAllowance.allCases).subtracting([.touchSuspendedLedger])
+            var allowances = LaunchAllowances.all
+            allowances.canTouchSuspendedLedger = false
+            return allowances
         }
     }
 }

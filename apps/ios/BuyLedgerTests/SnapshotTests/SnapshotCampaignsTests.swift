@@ -134,7 +134,7 @@ struct SnapshotCampaignsTests {
             sections: [
                 CampaignDateSection(
                     id: todayStart,
-                    title: .day(todayStart),
+                    title: CampaignSectionTitle(kind: .day, date: todayStart),
                     subgroups: [
                         CampaignSubgroup(
                             id: todayStart,
@@ -147,7 +147,7 @@ struct SnapshotCampaignsTests {
                 ),
                 CampaignDateSection(
                     id: yesterdayStart,
-                    title: .day(yesterdayStart),
+                    title: CampaignSectionTitle(kind: .day, date: yesterdayStart),
                     subgroups: [
                         CampaignSubgroup(
                             id: yesterdayStart,
@@ -195,11 +195,11 @@ struct SnapshotCampaignsTests {
     ///
     /// - Parameter variant: 要驗證的外觀與字級
     /// - Throws: 找不到主視窗時丟出，測試以失敗結束
-    @Test("開團列表的深色外觀與最大字級", arguments: AppearanceVariant.allCases)
-    func campaignListView_不同外觀與字級_文字都看得到(variant: AppearanceVariant) throws {
+    @Test("開團列表的深色外觀與最大字級", arguments: SnapshotAppearance.darkAndLargestText)
+    func campaignListView_不同外觀與字級_文字都看得到(variant: SnapshotAppearance) throws {
         // Given
         let viewState = makeRecentDaysViewState(
-            amountScale: variant == .largestText ? 1_234_567 : 1
+            amountScale: variant.isLargestText ? 1_234_567 : 1
         )
 
         // When
@@ -216,7 +216,7 @@ struct SnapshotCampaignsTests {
         )
 
         // Then
-        assertSnapshot(of: image, as: .image, named: variant.rawValue)
+        assertSnapshot(of: image, as: .image, named: variant.name)
     }
 
     // spectra-scenario: campaign-management / Orders cannot be read
@@ -247,46 +247,6 @@ struct SnapshotCampaignsTests {
 
         // Then
         assertSnapshot(of: view, as: .image(drawHierarchyInKeyWindow: true))
-    }
-}
-
-// MARK: - Nested Types
-
-extension SnapshotCampaignsTests {
-
-    /// 開團列表要驗證的外觀與字級
-    enum AppearanceVariant: String, CaseIterable, Sendable {
-
-        /// 深色外觀，字級不變
-        case dark
-
-        /// 支援範圍內最大的字級 (AX3)，淺色外觀
-        case largestText
-
-        /// 顏色的外觀
-        var colorScheme: ColorScheme {
-            self == .dark ? .dark : .light
-        }
-
-        /// 解析動態色彩時使用的外觀
-        var interfaceStyle: UIUserInterfaceStyle {
-            self == .dark ? .dark : .light
-        }
-
-        /// 文字大小
-        var dynamicTypeSize: DynamicTypeSize {
-            self == .largestText ? .accessibility3 : .large
-        }
-
-        /// 取得看得到整個畫面內容的高度
-        ///
-        /// - Parameters:
-        ///   - regular: 一般字級的高度
-        ///   - largest: 最大字級的高度
-        /// - Returns: 這個字級使用的高度
-        func height(regular: CGFloat, largest: CGFloat) -> CGFloat {
-            self == .largestText ? largest : regular
-        }
     }
 }
 
@@ -362,7 +322,7 @@ private extension SnapshotCampaignsTests {
         let sections = [(today, 0), (yesterday, 1), (earlier, 20)].map { item, days in
             CampaignDateSection(
                 id: dayStart(daysAgo: days),
-                title: .day(dayStart(daysAgo: days)),
+                title: CampaignSectionTitle(kind: .day, date: dayStart(daysAgo: days)),
                 subgroups: [
                     CampaignSubgroup(
                         id: dayStart(daysAgo: days),
@@ -411,7 +371,7 @@ private extension SnapshotCampaignsTests {
         let subgroups = [(today, 0), (yesterday, 1), (earlier, 20)].map { item, days in
             CampaignSubgroup(
                 id: dayStart(daysAgo: days),
-                title: .day(dayStart(daysAgo: days)),
+                title: CampaignSectionTitle(kind: .day, date: dayStart(daysAgo: days)),
                 campaigns: [item]
             )
         }
@@ -419,7 +379,7 @@ private extension SnapshotCampaignsTests {
             sections: [
                 CampaignDateSection(
                     id: monthStart,
-                    title: .yearMonth(monthStart),
+                    title: CampaignSectionTitle(kind: .yearMonth, date: monthStart),
                     subgroups: subgroups
                 ),
             ],
@@ -483,14 +443,18 @@ private extension SnapshotCampaignsTests {
         let subgroups = [(april, 29), (march, 60), (january, 119)].map { item, days in
             CampaignSubgroup(
                 id: dayStart(daysAgo: days),
-                title: .month(dayStart(daysAgo: days)),
+                title: CampaignSectionTitle(kind: .month, date: dayStart(daysAgo: days)),
                 campaigns: [item]
             )
         }
         let yearStart = dayStart(daysAgo: 119)
         return makeViewState(
             sections: [
-                CampaignDateSection(id: yearStart, title: .year(yearStart), subgroups: subgroups),
+                CampaignDateSection(
+                    id: yearStart,
+                    title: CampaignSectionTitle(kind: .year, date: yearStart),
+                    subgroups: subgroups
+                ),
             ],
             grouping: .year
         )

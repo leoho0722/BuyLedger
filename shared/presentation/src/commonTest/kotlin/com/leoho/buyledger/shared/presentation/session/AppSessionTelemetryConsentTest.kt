@@ -71,7 +71,7 @@ class AppSessionTelemetryConsentTest {
         choose(isAllowed = true, TelemetryConsent.GRANTED)
 
         // Then
-        assertEquals(TelemetryConsent.GRANTED, PreferencesCodec.read(fixture.storage).telemetryConsent)
+        assertEquals(TelemetryConsent.GRANTED, PreferencesCodec(fixture.storage).read().telemetryConsent)
         assertEquals(listOf(TelemetryConsent.GRANTED), fixture.telemetryCollector.applied)
     }
 
@@ -87,7 +87,7 @@ class AppSessionTelemetryConsentTest {
         choose(isAllowed = false, TelemetryConsent.DENIED)
 
         // Then
-        assertEquals(TelemetryConsent.DENIED, PreferencesCodec.read(fixture.storage).telemetryConsent)
+        assertEquals(TelemetryConsent.DENIED, PreferencesCodec(fixture.storage).read().telemetryConsent)
         assertEquals(listOf(TelemetryConsent.DENIED), fixture.telemetryCollector.applied)
     }
 
@@ -102,7 +102,7 @@ class AppSessionTelemetryConsentTest {
         send(AppSessionIntent.TelemetryConsentChosen(isAllowed = true))
 
         // Then
-        assertEquals(TelemetryConsent.DENIED, PreferencesCodec.read(fixture.storage).telemetryConsent)
+        assertEquals(TelemetryConsent.DENIED, PreferencesCodec(fixture.storage).read().telemetryConsent)
         assertEquals(listOf(TelemetryConsent.DENIED), fixture.telemetryCollector.applied)
     }
 

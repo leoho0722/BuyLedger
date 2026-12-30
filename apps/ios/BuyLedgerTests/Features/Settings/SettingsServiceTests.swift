@@ -111,7 +111,10 @@ struct SettingsServiceTests {
     /// 驗證以既有偏好 key 寫入的各項值載入時能還原為完整的設定快照，語言是不支援的值時只有語言退回正體中文
     ///
     /// - Parameter scenario: 保存的語言偏好與預期讀回的語言
-    @Test(arguments: StoredLanguageScenario.allCases)
+    @Test(arguments: [
+        StoredLanguageScenario(storedValue: "english", expectedLanguage: .english),
+        StoredLanguageScenario(storedValue: "french", expectedLanguage: .traditionalChinese),
+    ])
     func load_既有偏好鍵_還原完整設定快照(scenario: StoredLanguageScenario) {
         // Given
         let userDefaultsStore = MockUserDefaultsStore()
@@ -187,7 +190,13 @@ struct SettingsServiceTests {
     /// 驗證儲存供應商與模型後，供應商寫入偏好 key，模型等於預設時寫入空字串，否則寫入模型名稱
     ///
     /// - Parameter scenario: 儲存的模型情境
-    @Test(arguments: AISummarySaveScenario.allCases)
+    @Test(arguments: [
+        AISummarySaveScenario(model: "claude-sonnet-5-6", expectedStoredModel: ""),
+        AISummarySaveScenario(
+            model: "claude-haiku-5-5",
+            expectedStoredModel: "claude-haiku-5-5"
+        ),
+    ])
     func save_供應商與模型_依是否為預設模型寫入偏好值(scenario: AISummarySaveScenario) {
         // Given
         let userDefaultsStore = MockUserDefaultsStore()
@@ -229,210 +238,130 @@ struct SettingsServiceTests {
 extension SettingsServiceTests {
 
     /// 月度目標缺值與已寫入數值的讀取情境
-    enum MonthlyGoalScenario: CaseIterable, Sendable {
+    struct MonthlyGoalScenario: Sendable {
 
-        /// 尚未寫入月度目標
-        case missing
-
-        /// 已寫入零
-        case zero
-
-        /// 已寫入 120,000
-        case written
+        /// 尚未寫入、已寫入零與已寫入 120,000 三種情境
+        static let allCases: [MonthlyGoalScenario] = [
+            Self(storedGoal: nil, expectedGoal: 80_000, expectedDoubleReadKeys: []),
+            Self(
+                storedGoal: 0,
+                expectedGoal: 0,
+                expectedDoubleReadKeys: ["settings.monthlyProfitGoalTwd"]
+            ),
+            Self(
+                storedGoal: 120_000,
+                expectedGoal: 120_000,
+                expectedDoubleReadKeys: ["settings.monthlyProfitGoalTwd"]
+            ),
+        ]
 
         /// 預先設定的月度目標；`nil` 代表未寫入
-        var storedGoal: Double? {
-            switch self {
-            case .missing:
-                nil
+        let storedGoal: Double?
 
-            case .zero:
-                0
+        /// 此情境預期讀回的月度目標
+        let expectedGoal: Decimal
 
-            case .written:
-                120_000
-            }
-        }
+        /// 此情境預期讀取的月度目標 key
+        let expectedDoubleReadKeys: [String]
 
         /// 月度目標是否已有儲存值
         var hasStoredGoal: Bool {
             storedGoal != nil
         }
-
-        /// 此情境預期讀取的月度目標 key
-        var expectedDoubleReadKeys: [String] {
-            switch self {
-            case .missing:
-                []
-
-            case .zero, .written:
-                ["settings.monthlyProfitGoalTwd"]
-            }
-        }
-
-        /// 此情境預期讀回的月度目標
-        var expectedGoal: Decimal {
-            switch self {
-            case .missing:
-                80_000
-
-            case .zero:
-                0
-
-            case .written:
-                120_000
-            }
-        }
     }
 
     /// 儲存供應商與模型的情境，模型是否等於供應商預設模型決定寫入的值
-    enum AISummarySaveScenario: CaseIterable, Sendable {
-
-        /// 模型等於供應商預設模型，儲存時寫入空字串
-        case defaultModel
-
-        /// 使用者選擇的自訂模型，儲存時寫入模型名稱
-        case customModel
+    struct AISummarySaveScenario: Sendable {
 
         /// 儲存的模型名稱
-        var model: String {
-            switch self {
-            case .defaultModel:
-                "claude-sonnet-5-6"
-
-            case .customModel:
-                "claude-haiku-5-5"
-            }
-        }
+        let model: String
 
         /// 此情境預期寫入 `settings.aiSummaryModel` 的值；空字串代表跟隨供應商預設
-        var expectedStoredModel: String {
-            switch self {
-            case .defaultModel:
-                ""
-
-            case .customModel:
-                "claude-haiku-5-5"
-            }
-        }
+        let expectedStoredModel: String
     }
 
     /// 保存的語言偏好情境
-    enum StoredLanguageScenario: CaseIterable, Sendable {
-
-        /// 支援的英文
-        case english
-
-        /// 不支援的值
-        case unsupported
+    struct StoredLanguageScenario: Sendable {
 
         /// 預先寫入 `settings.language` 的值
-        var storedValue: String {
-            switch self {
-            case .english:
-                "english"
-
-            case .unsupported:
-                "french"
-            }
-        }
+        let storedValue: String
 
         /// 此情境預期讀回的語言
-        var expectedLanguage: AppLanguage {
-            switch self {
-            case .english:
-                .english
-
-            case .unsupported:
-                .traditionalChinese
-            }
-        }
+        let expectedLanguage: AppLanguage
     }
 
     /// 已存的 AI 摘要供應商與模型組合
-    enum AISummaryStoredScenario: CaseIterable, Sendable {
+    struct AISummaryStoredScenario: CustomTestStringConvertible, Sendable {
 
-        /// 供應商與模型都沒有寫過
-        case neverWritten
+        /// 所有要驗證的組合
+        static let allCases: [AISummaryStoredScenario] = [
+            Self(
+                testDescription: "供應商與模型都沒有寫過",
+                storedProvider: nil,
+                storedModel: nil,
+                expectedModel: "claude-sonnet-5-6",
+                expectedStringReadKeys: readKeysWithoutModel
+            ),
+            Self(
+                testDescription: "沒有寫過供應商，只留有舊的模型名稱",
+                storedProvider: nil,
+                storedModel: "gemma4:31b-cloud",
+                expectedModel: "claude-sonnet-5-6",
+                expectedStringReadKeys: readKeysWithoutModel
+            ),
+            Self(
+                testDescription: "供應商為 anthropic，模型為使用者選擇的 claude-haiku-5-5",
+                storedProvider: "anthropic",
+                storedModel: "claude-haiku-5-5",
+                expectedModel: "claude-haiku-5-5",
+                expectedStringReadKeys: readKeysWithModel
+            ),
+            Self(
+                testDescription: "供應商為 anthropic，模型是空字串",
+                storedProvider: "anthropic",
+                storedModel: "",
+                expectedModel: "claude-sonnet-5-6",
+                expectedStringReadKeys: readKeysWithModel
+            ),
+            Self(
+                testDescription: "供應商是已下架而無法辨識的 retired-provider",
+                storedProvider: "retired-provider",
+                storedModel: "some-model",
+                expectedModel: "claude-sonnet-5-6",
+                expectedStringReadKeys: readKeysWithoutModel
+            ),
+        ]
 
-        /// 沒有寫過供應商，只留有舊的模型名稱
-        case legacyModelOnly
+        /// 供應商可以辨識時依序讀取的字串偏好 key
+        private static let readKeysWithModel = [
+            "settings.language",
+            "settings.defaultCurrency",
+            "settings.aiSummaryProvider",
+            "settings.aiSummaryModel",
+            "settings.telemetryConsent",
+        ]
 
-        /// 供應商為 `anthropic`，模型為使用者選擇的 `claude-haiku-5-5`
-        case recognizedProviderWithModel
+        /// 沒有可以辨識的供應商時依序讀取的字串偏好 key，不讀取模型
+        private static let readKeysWithoutModel = [
+            "settings.language",
+            "settings.defaultCurrency",
+            "settings.aiSummaryProvider",
+            "settings.telemetryConsent",
+        ]
 
-        /// 供應商為 `anthropic`，模型是空字串
-        case recognizedProviderWithEmptyModel
-
-        /// 供應商是已下架而無法辨識的 `retired-provider`
-        case unrecognizedProvider
+        /// 顯示在測試結果裡的情境名稱
+        let testDescription: String
 
         /// 預先寫入的供應商偏好值；`nil` 代表沒有寫過
-        var storedProvider: String? {
-            switch self {
-            case .neverWritten, .legacyModelOnly:
-                nil
-
-            case .recognizedProviderWithModel, .recognizedProviderWithEmptyModel:
-                "anthropic"
-
-            case .unrecognizedProvider:
-                "retired-provider"
-            }
-        }
+        let storedProvider: String?
 
         /// 預先寫入的模型偏好值；`nil` 代表沒有寫過
-        var storedModel: String? {
-            switch self {
-            case .neverWritten:
-                nil
-
-            case .legacyModelOnly:
-                "gemma4:31b-cloud"
-
-            case .recognizedProviderWithModel:
-                "claude-haiku-5-5"
-
-            case .recognizedProviderWithEmptyModel:
-                ""
-
-            case .unrecognizedProvider:
-                "some-model"
-            }
-        }
+        let storedModel: String?
 
         /// 此情境預期讀回的模型名稱
-        var expectedModel: String {
-            switch self {
-            case .recognizedProviderWithModel:
-                "claude-haiku-5-5"
+        let expectedModel: String
 
-            case .neverWritten, .legacyModelOnly, .recognizedProviderWithEmptyModel,
-                    .unrecognizedProvider:
-                "claude-sonnet-5-6"
-            }
-        }
-
-        /// 此情境預期依序讀取的字串偏好 key；供應商無法辨識時不讀取模型
-        var expectedStringReadKeys: [String] {
-            switch self {
-            case .recognizedProviderWithModel, .recognizedProviderWithEmptyModel:
-                [
-                    "settings.language",
-                    "settings.defaultCurrency",
-                    "settings.aiSummaryProvider",
-                    "settings.aiSummaryModel",
-                    "settings.telemetryConsent",
-                ]
-
-            case .neverWritten, .legacyModelOnly, .unrecognizedProvider:
-                [
-                    "settings.language",
-                    "settings.defaultCurrency",
-                    "settings.aiSummaryProvider",
-                    "settings.telemetryConsent",
-                ]
-            }
-        }
+        /// 此情境預期依序讀取的字串偏好 key
+        let expectedStringReadKeys: [String]
     }
 }

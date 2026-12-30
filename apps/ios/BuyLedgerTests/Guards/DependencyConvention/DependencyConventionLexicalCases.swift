@@ -12,7 +12,7 @@ enum DependencyConventionLexicalCases {}
 
 extension DependencyConventionLexicalCases {
 
-    /// 去除註解、字串與正規表示式中的內容後應通過的案例，由 `DependencyConventionScanScenario` 彙總
+    /// 去除註解、字串與正規表示式中的內容後應通過的案例，由 `DependencyConventionScanTests` 彙總
     static var lexicalPassingCases: [DependencyScanPassingCase] {
         [
             DependencyScanPassingCase(

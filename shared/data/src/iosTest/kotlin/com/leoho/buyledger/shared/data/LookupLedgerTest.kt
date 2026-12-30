@@ -107,7 +107,7 @@ class LookupLedgerTest {
 
         // Then
         val failure =
-            LedgerFailure(LedgerFailureKind.DATABASE_UNAVAILABLE, "", "", "", "databaseUnavailable")
+            LedgerFailure("", "", "", "databaseUnavailable")
         val failures = listOf(
             RawCatalogFailure(LookupCatalogKind.ORDER_SOURCE, failure),
             RawCatalogFailure(LookupCatalogKind.CATEGORY, failure),
@@ -130,7 +130,7 @@ class LookupLedgerTest {
 
         // Then
         val failure =
-            LedgerFailure(LedgerFailureKind.DATABASE_UNAVAILABLE, "", "", "", "databaseUnavailable")
+            LedgerFailure("", "", "", "databaseUnavailable")
         assertEquals(OrderCountResult.Failed(failure), count)
     }
 

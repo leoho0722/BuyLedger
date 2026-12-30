@@ -9,22 +9,15 @@ import BuyLedgerSharedPresentation
 import Foundation
 
 /// 開團操作執行前要使用者確認的事
-enum CampaignConfirmation: Equatable, Sendable {
+struct CampaignConfirmation: Equatable, Sendable {
 
-    /// 在清單刪除開團
-    ///
-    /// - Parameter campaignName: 開團名稱
-    case listDeletion(campaignName: String)
+    // MARK: - Properties
 
-    /// 在詳情刪除開團
-    ///
-    /// - Parameter campaignName: 開團名稱
-    case detailDeletion(campaignName: String)
+    /// 要確認的操作
+    let kind: Kind
 
-    /// 在詳情結團
-    ///
-    /// - Parameter campaignName: 開團名稱
-    case settlement(campaignName: String)
+    /// 開團名稱
+    let campaignName: String
 }
 
 // MARK: - Init
@@ -37,11 +30,29 @@ extension CampaignConfirmation {
     init(_ confirmation: SharedPresentation.campaigns.CampaignDetailConfirmation) {
         switch confirmation.kind {
         case .SETTLEMENT:
-            self = .settlement(campaignName: confirmation.campaignName)
+            self.init(kind: .settlement, campaignName: confirmation.campaignName)
 
         case .DELETION:
-            self = .detailDeletion(campaignName: confirmation.campaignName)
+            self.init(kind: .detailDeletion, campaignName: confirmation.campaignName)
         }
+    }
+}
+
+// MARK: - Nested Types
+
+extension CampaignConfirmation {
+
+    /// 要確認的操作種類
+    enum Kind: Equatable, Sendable {
+
+        /// 在清單刪除開團
+        case listDeletion
+
+        /// 在詳情刪除開團
+        case detailDeletion
+
+        /// 在詳情結團
+        case settlement
     }
 }
 
@@ -51,7 +62,7 @@ extension CampaignConfirmation {
 
     /// 確認框標題
     var title: LocalizedStringResource {
-        switch self {
+        switch kind {
         case .detailDeletion, .listDeletion:
             "orders.general.label.deleteCampaign"
 
@@ -62,14 +73,14 @@ extension CampaignConfirmation {
 
     /// 確認框內文，帶入開團名稱
     var message: LocalizedStringResource {
-        switch self {
-        case .detailDeletion(let campaignName), .listDeletion(let campaignName):
+        switch kind {
+        case .detailDeletion, .listDeletion:
             LocalizedStringResource(
                 "campaigns.detail.message.deleteUndoneNotice",
                 defaultValue: "\(campaignName)"
             )
 
-        case .settlement(let campaignName):
+        case .settlement:
             LocalizedStringResource(
                 "campaigns.detail.message.settleUndoneNotice",
                 defaultValue: "\(campaignName)"
@@ -79,7 +90,7 @@ extension CampaignConfirmation {
 
     /// 執行操作的按鈕文字
     var confirmTitle: LocalizedStringResource {
-        switch self {
+        switch kind {
         case .detailDeletion, .listDeletion:
             "common.action.button.delete"
 
@@ -90,7 +101,7 @@ extension CampaignConfirmation {
 
     /// 確認後是否刪除資料，按鈕要標成破壞性操作
     var isDestructive: Bool {
-        switch self {
+        switch kind {
         case .detailDeletion, .listDeletion:
             true
 

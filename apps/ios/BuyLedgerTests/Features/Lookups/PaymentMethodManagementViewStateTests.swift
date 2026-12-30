@@ -118,17 +118,17 @@ struct PaymentMethodManagementViewStateTests {
 
         // Then
         #expect(
-            viewState.form == .addition(
-                LookupAddForm(
-                    name: "無卡分期",
-                    isCardless: true,
-                    isBankTransfer: false,
-                    canSubmit: true,
-                    isSaving: false,
-                    hasUnsavedChanges: true,
-                    isDiscardConfirmationPresented: false,
-                    problem: nil
-                )
+            viewState.form == PaymentMethodManagementViewState.Form(
+                kind: .addition,
+                name: "無卡分期",
+                isCardless: true,
+                isBankTransfer: false,
+                canSubmit: true,
+                isSaving: false,
+                hasUnsavedChanges: true,
+                isDiscardConfirmationPresented: false,
+                correctionOrderCount: nil,
+                problem: nil
             )
         )
         #expect(viewState.form?.isCardless == true)
@@ -156,18 +156,17 @@ struct PaymentMethodManagementViewStateTests {
         // Then
         #expect(viewState.form?.correctionOrderCount == 30)
         #expect(
-            viewState.form == .editing(
-                PaymentMethodEditForm(
-                    name: "轉帳",
-                    isCardless: false,
-                    isBankTransfer: true,
-                    canSubmit: true,
-                    isSaving: false,
-                    hasUnsavedChanges: true,
-                    isDiscardConfirmationPresented: false,
-                    correctionOrderCount: 30,
-                    problem: nil
-                )
+            viewState.form == PaymentMethodManagementViewState.Form(
+                kind: .editing,
+                name: "轉帳",
+                isCardless: false,
+                isBankTransfer: true,
+                canSubmit: true,
+                isSaving: false,
+                hasUnsavedChanges: true,
+                isDiscardConfirmationPresented: false,
+                correctionOrderCount: 30,
+                problem: nil
             )
         )
     }
@@ -185,18 +184,17 @@ struct PaymentMethodManagementViewStateTests {
 
         // Then
         #expect(
-            viewState.form == .editing(
-                PaymentMethodEditForm(
-                    name: "轉帳",
-                    isCardless: false,
-                    isBankTransfer: false,
-                    canSubmit: false,
-                    isSaving: false,
-                    hasUnsavedChanges: true,
-                    isDiscardConfirmationPresented: false,
-                    correctionOrderCount: nil,
-                    problem: .changedElsewhere
-                )
+            viewState.form == PaymentMethodManagementViewState.Form(
+                kind: .editing,
+                name: "轉帳",
+                isCardless: false,
+                isBankTransfer: false,
+                canSubmit: false,
+                isSaving: false,
+                hasUnsavedChanges: true,
+                isDiscardConfirmationPresented: false,
+                correctionOrderCount: nil,
+                problem: .changedElsewhere
             )
         )
     }
@@ -233,9 +231,9 @@ struct PaymentMethodManagementViewStateTests {
     func formID_載入最新內容後_識別值不變() {
         // Given
         let forms: [PaymentMethodManagementViewState.Form] = [
-            .editing(.makeSample(name: "Line Pay", problem: .changedElsewhere)),
-            .editing(.makeSample(name: "LINE Pay")),
-            .addition(.makeSample()),
+            .makeSample(kind: .editing, name: "Line Pay", problem: .changedElsewhere),
+            .makeSample(kind: .editing, name: "LINE Pay"),
+            .makeSample(kind: .addition),
         ]
 
         // When
@@ -250,8 +248,10 @@ struct PaymentMethodManagementViewStateTests {
     func isPresentingModal_各種呈現_只有都沒有時為否() {
         // Given
         let viewStates: [PaymentMethodManagementViewState] = [
-            .makeSample(form: .addition(.makeSample())),
-            .makeSample(form: .editing(.makeSample(name: "信用卡", correctionOrderCount: 2))),
+            .makeSample(form: .makeSample(kind: .addition)),
+            .makeSample(
+                form: .makeSample(kind: .editing, name: "信用卡", correctionOrderCount: 2)
+            ),
             .makeSample(deletionCandidate: "信用卡"),
             .makeSample(notice: .openFailed),
             .sample,
@@ -269,11 +269,14 @@ struct PaymentMethodManagementViewStateTests {
     func resolvedFocus_表單開著與關閉_保留或收起鍵盤() {
         // Given
         let opened = PaymentMethodManagementViewState.makeSample(
-            form: .editing(.makeSample(name: "信用卡"))
+            form: .makeSample(kind: .editing, name: "信用卡")
         )
         let correcting = PaymentMethodManagementViewState.makeSample(
-            form: .editing(
-                .makeSample(name: "信用卡", isCardless: true, correctionOrderCount: 2)
+            form: .makeSample(
+                kind: .editing,
+                name: "信用卡",
+                isCardless: true,
+                correctionOrderCount: 2
             )
         )
         let closed = PaymentMethodManagementViewState.makeSample()

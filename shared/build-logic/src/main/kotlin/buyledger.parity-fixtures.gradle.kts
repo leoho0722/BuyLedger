@@ -15,9 +15,10 @@ val sharedDirectory: Directory = rootProject.layout.projectDirectory
 
 val generateParityFixtures = tasks.register<GenerateParityFixtures>("generateParityFixtures") {
     description = "把這個模組使用的對照檔寫成測試原始碼"
-    val fixtures = ParityFixtures.fixtures(project.path)
+    val fixtures = ParityFixtures.project.fixtures(project.path)
     verifiedFixtures.from(fixtures.verified.map { sharedDirectory.file("fixtures/${it.path}") })
     readFixtures.from(fixtures.read.map { sharedDirectory.file("fixtures/${it.path}") })
+    classSubjects.set(fixtures.verified.filter { it.isSubjectClass }.map { it.subject })
     outputDirectory = layout.buildDirectory.dir("generated/parity/kotlin")
 }
 

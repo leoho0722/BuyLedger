@@ -1,18 +1,18 @@
 package com.leoho.buyledger.testing
 
 import androidx.test.platform.app.InstrumentationRegistry
-import com.leoho.buyledger.shared.capabilities.AppEnvironmentEvent
 import com.leoho.buyledger.shared.capabilities.AppEnvironmentEventEmitter
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
-import kotlinx.coroutines.withTimeout
+import kotlinx.coroutines.withTimeoutOrNull
 import java.time.ZoneId
 import kotlin.test.AfterTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
+import kotlin.test.assertNotNull
 import kotlin.test.assertNotSame
 import kotlin.test.assertSame
 import kotlin.time.Duration.Companion.seconds
@@ -78,10 +78,10 @@ class TestInstallationTest {
     fun timeZone_開始收聽後更改_共用模組收到通知(): Unit = runBlocking {
         // Given
         val process = installation.start(overrides = { withFakePlatform() })
-        val events = Channel<AppEnvironmentEvent>(Channel.UNLIMITED)
+        val notifications = Channel<Unit>(Channel.UNLIMITED)
         val emitter = object : AppEnvironmentEventEmitter {
-            override fun emit(event: AppEnvironmentEvent) {
-                events.trySend(event)
+            override fun emit() {
+                notifications.trySend(Unit)
             }
         }
         val observation = launch(Dispatchers.Unconfined) {
@@ -91,14 +91,14 @@ class TestInstallationTest {
 
         // When
         process.timeZone.value = ZoneId.of("America/New_York")
-        val event = withTimeout(5.seconds) { events.receive() }
+        val notification = withTimeoutOrNull(5.seconds) { notifications.receive() }
         val calendarTimeZone = process.bindings.device.calendar
             .current()
             .timeZoneId
         observation.cancel()
 
         // Then
-        assertEquals(AppEnvironmentEvent.SIGNIFICANT_TIME_CHANGE, event)
+        assertNotNull(notification)
         assertEquals("America/New_York", calendarTimeZone)
     }
 

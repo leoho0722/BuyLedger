@@ -45,7 +45,7 @@ private const val HIGHEST_RATE = "1"
 internal fun FeeItemFormSheet(form: FeeItemManagementForm?, onIntent: (FeeItemManagementIntent) -> Unit) {
     val addTitle = stringResource(LookupListKind.FEE_ITEM.addFormTitleId)
     val addLabel = stringResource(R.string.orders_list_button_add)
-    val editTitle = stringResource(R.string.orders_lookup_label_edit_fee_item)
+    val editTitle = stringResource(LookupListKind.FEE_ITEM.editFormTitleId)
     val saveLabel = stringResource(R.string.orders_edit_button_save)
     LookupFormSheet(
         form = form,

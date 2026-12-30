@@ -38,7 +38,7 @@ class AiModelSelectionTest {
             val storage = InMemoryPreferenceStorage(case.stored)
 
             // When
-            val preferences = PreferencesCodec.read(storage)
+            val preferences = PreferencesCodec(storage).read()
             val models = listOf(false, true).map { allowsCustomModels ->
                 AiModelSelection(allowsCustomModels)
                     .modelInUse(preferences.aiSummaryProviderId, preferences.aiSummaryModel, case.menu)
@@ -83,7 +83,7 @@ class AiModelSelectionTest {
 
                 // When
                 val chosen = selection.choice("anthropic", model, menu)
-                PreferencesCodec.write(Preferences.defaults.copy(aiSummaryModel = chosen), storage)
+                PreferencesCodec(storage).write(Preferences.defaults.copy(aiSummaryModel = chosen))
 
                 // Then
                 assertEquals("anthropic", storage.values["settings.aiSummaryProvider"], model)

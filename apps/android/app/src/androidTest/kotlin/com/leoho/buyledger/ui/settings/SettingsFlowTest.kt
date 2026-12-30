@@ -108,7 +108,7 @@ class SettingsFlowTest {
         // Then
         toggle(screen, labelId).assertIsOn()
         assertEquals(listOf(TelemetryConsent.DENIED, TelemetryConsent.GRANTED), telemetry.appliedConsents)
-        assertEquals(TelemetryConsent.GRANTED, PreferencesCodec.read(preferences).telemetryConsent)
+        assertEquals(TelemetryConsent.GRANTED, PreferencesCodec(preferences).read().telemetryConsent)
     }
 
     // spectra-scenario: telemetry-transparency / The policy opens in the language of the app

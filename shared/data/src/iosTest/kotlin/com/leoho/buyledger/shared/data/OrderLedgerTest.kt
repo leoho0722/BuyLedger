@@ -58,7 +58,7 @@ class OrderLedgerTest {
         val result = ledger.fetchOrders()
 
         // Then
-        val failure = LedgerFailure(LedgerFailureKind.DATABASE_UNAVAILABLE, "", "", "", "databaseUnavailable")
+        val failure = LedgerFailure("", "", "", "databaseUnavailable")
         assertEquals(OrdersReadResult.Failed(failure), result)
     }
 

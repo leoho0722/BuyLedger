@@ -33,13 +33,13 @@ struct DesignSystemSharedReferenceTests {
             line: 1,
             reference: reference
         )
-
-        // When
-        let violations = try DesignSystemSharedReferenceScanner.violations(
-            in: source,
-            file: "Sample.swift",
+        let scanner = DesignSystemSharedReferenceScanner(
+            sources: .empty,
             hostTypeNames: Self.sampleHostTypeNames
         )
+
+        // When
+        let violations = try scanner.violations(in: source, file: "Sample.swift")
 
         // Then
         #expect(violations == [expected])
@@ -55,13 +55,13 @@ struct DesignSystemSharedReferenceTests {
     ])
     func violations_不是共用引用_沒有命中(source: String) throws {
         // Given
-
-        // When
-        let violations = try DesignSystemSharedReferenceScanner.violations(
-            in: source,
-            file: "Sample.swift",
+        let scanner = DesignSystemSharedReferenceScanner(
+            sources: .empty,
             hostTypeNames: Self.sampleHostTypeNames
         )
+
+        // When
+        let violations = try scanner.violations(in: source, file: "Sample.swift")
 
         // Then
         #expect(violations.isEmpty)
@@ -75,9 +75,10 @@ struct DesignSystemSharedReferenceTests {
             "SharedStoreHandle",
             "SharedStoreHost",
         ]
+        let scanner = LayerBoundaryScanner(sources: try GuardSourceSnapshots.strippedApp.get())
 
         // When
-        let names = try LayerBoundaryScanner.sharedStoreTopLevelDeclarationNames()
+        let names = try scanner.sharedStoreTopLevelDeclarationNames()
 
         // Then
         #expect(anchorNames.subtracting(names).isEmpty)
@@ -87,9 +88,15 @@ struct DesignSystemSharedReferenceTests {
     @Test("設計系統不引入共用模組，也不引用 Store 的宿主型別")
     func scan_設計系統目錄_不引用共用模組與宿主型別() throws {
         // Given
+        let sources = try GuardSourceSnapshots.strippedApp.get()
+        let scanner = DesignSystemSharedReferenceScanner(
+            sources: sources.subdirectory("Shared/DesignSystem"),
+            hostTypeNames: try LayerBoundaryScanner(sources: sources)
+                .sharedStoreTopLevelDeclarationNames()
+        )
 
         // When
-        let result = try DesignSystemSharedReferenceScanner.scan()
+        let result = try scanner.scan()
 
         // Then
         let description = result.violations

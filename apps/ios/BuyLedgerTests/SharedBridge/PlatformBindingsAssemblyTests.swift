@@ -332,22 +332,22 @@ struct PlatformBindingsAssemblyTests {
         )
         let events = KotlinReference(makeAssembly(platform: platform).makeEnvironmentEvents())
         let emitter = KotlinReference(RecordingEnvironmentEventEmitter())
-        var names = emitter.object.events.makeAsyncIterator()
+        var received = emitter.object.events.makeAsyncIterator()
 
         // When
         let task = Task { try await events.object.observe(emitter: emitter.object) }
         // 前景訊號比重大時間變更先訂閱
         await subscribed.wait()
         foregroundSignal.send()
-        let first = await names.next()
+        let foregroundEvent: Void? = await received.next()
         timeContinuation.yield(())
-        let second = await names.next()
+        let timeChangeEvent: Void? = await received.next()
         task.cancel()
         _ = await task.result
 
         // Then
-        #expect(first == "FOREGROUND")
-        #expect(second == "SIGNIFICANT_TIME_CHANGE")
+        #expect(foregroundEvent != nil)
+        #expect(timeChangeEvent != nil)
     }
 }
 

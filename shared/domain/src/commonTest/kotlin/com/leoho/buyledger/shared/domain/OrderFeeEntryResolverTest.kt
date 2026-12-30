@@ -34,16 +34,17 @@ class OrderFeeEntryResolverTest {
         ),
     )
 
+    /** 使用上面兩份主檔的費用帶入規則 */
+    private val resolver = OrderFeeEntryResolver(feeItems, orderSources, collator)
+
     /** 驗證選擇的來源、目前的付款方式與費用名稱只有寫法不同時，照樣保留付款方式，並取代原本的同名費用 */
     @Test
     fun selectingOrderSource_名稱的兩種寫法_保留付款方式並取代費用() {
         // When
-        val resolution = OrderFeeEntryResolver.selectingOrderSource(
+        val resolution = resolver.selectingOrderSource(
             orderSourceName = DECOMPOSED_NAME,
             entries = listOf(makeEntry(COMPOSED_NAME, decimal("5"), FeeEntryOrigin.OTHER)),
             paymentMethod = DECOMPOSED_NAME,
-            feeItems = feeItems,
-            orderSources = orderSources,
         )
 
         // Then
@@ -58,12 +59,10 @@ class OrderFeeEntryResolverTest {
     @Test
     fun selectingPaymentMethod_名稱的兩種寫法_帶入費用() {
         // When
-        val entries = OrderFeeEntryResolver.selectingPaymentMethod(
+        val entries = resolver.selectingPaymentMethod(
             paymentMethodName = DECOMPOSED_NAME,
             entries = emptyList(),
             orderSource = DECOMPOSED_NAME,
-            feeItems = feeItems,
-            orderSources = orderSources,
         )
 
         // Then
@@ -77,8 +76,8 @@ class OrderFeeEntryResolverTest {
         val entries = listOf(makeEntry(DECOMPOSED_NAME, decimal("5"), FeeEntryOrigin.OTHER))
 
         // When
-        val addable = OrderFeeEntryResolver.addableFeeItems(feeItems, entries, collator)
-        val added = OrderFeeEntryResolver.addingFeeItem(COMPOSED_NAME, entries, feeItems, collator)
+        val addable = resolver.addableFeeItems(entries)
+        val added = resolver.addingFeeItem(COMPOSED_NAME, entries)
 
         // Then
         assertEquals(emptyList(), addable)
@@ -89,7 +88,7 @@ class OrderFeeEntryResolverTest {
     @Test
     fun addingFeeItem_名稱的另一種寫法_加入主檔的項目() {
         // When
-        val added = OrderFeeEntryResolver.addingFeeItem(DECOMPOSED_NAME, emptyList(), feeItems, collator)
+        val added = resolver.addingFeeItem(DECOMPOSED_NAME, emptyList())
 
         // Then
         assertEquals(listOf(makeEntry(COMPOSED_NAME, decimal("10"), FeeEntryOrigin.OTHER)), added)

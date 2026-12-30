@@ -308,85 +308,66 @@ struct SettingsStoreFactoryTests {
 extension SettingsStoreFactoryTests {
 
     /// 系統語言與驗證理由文字的組合
-    enum ReasonScenario: CaseIterable, Sendable {
+    struct ReasonScenario: Sendable {
 
-        /// 系統使用正體中文
-        case traditionalChinese
-
-        /// 系統使用英文
-        case english
+        /// 正體中文與英文兩種組合
+        static let allCases: [ReasonScenario] = [
+            Self(locale: Locale(identifier: "zh-Hant"), expectedReason: "驗證身份以解鎖 App"),
+            Self(
+                locale: Locale(identifier: "en"),
+                expectedReason: "Authenticate to unlock the app"
+            ),
+        ]
 
         /// 這個情境的系統語言
-        var locale: Locale {
-            switch self {
-            case .traditionalChinese:
-                Locale(identifier: "zh-Hant")
-
-            case .english:
-                Locale(identifier: "en")
-            }
-        }
+        let locale: Locale
 
         /// 預期系統驗證對話框顯示的理由
-        var expectedReason: String {
-            switch self {
-            case .traditionalChinese:
-                "驗證身份以解鎖 App"
-
-            case .english:
-                "Authenticate to unlock the app"
-            }
-        }
+        let expectedReason: String
     }
 
     /// 無法啟用 App 鎖定的原因
-    enum RejectionScenario: CaseIterable, Sendable {
+    struct RejectionScenario: CustomTestStringConvertible, Sendable {
 
-        /// 驗證失敗
-        case failed
-
-        /// 使用者取消驗證
-        case cancelled
-
-        /// 裝置目前不能進行本機驗證
-        case unsupported
-
-        /// 這個情境的本機驗證服務
-        var biometrics: BiometricAuthService {
-            switch self {
-            case .failed:
-                BiometricAuthService(
+        /// 所有要驗證的原因
+        static let allCases: [RejectionScenario] = [
+            Self(
+                testDescription: "驗證失敗",
+                biometrics: BiometricAuthService(
                     isAvailable: { true },
                     authenticate: { _ in .failure },
                     biometryType: { .faceID }
-                )
-
-            case .cancelled:
-                BiometricAuthService(
+                ),
+                expectedAlert: .authenticationFailed
+            ),
+            Self(
+                testDescription: "使用者取消驗證",
+                biometrics: BiometricAuthService(
                     isAvailable: { true },
                     authenticate: { _ in .cancelled },
                     biometryType: { .faceID }
-                )
-
-            case .unsupported:
-                BiometricAuthService(
+                ),
+                expectedAlert: .authenticationFailed
+            ),
+            Self(
+                testDescription: "裝置目前不能進行本機驗證",
+                biometrics: BiometricAuthService(
                     isAvailable: { false },
                     authenticate: { _ in .success },
                     biometryType: { .unavailable }
-                )
-            }
-        }
+                ),
+                expectedAlert: .deviceUnsupported
+            ),
+        ]
+
+        /// 顯示在測試結果裡的情境名稱
+        let testDescription: String
+
+        /// 這個情境的本機驗證服務
+        let biometrics: BiometricAuthService
 
         /// 預期顯示的說明
-        var expectedAlert: SettingsViewState.Alert {
-            switch self {
-            case .failed, .cancelled:
-                .authenticationFailed
-
-            case .unsupported:
-                .deviceUnsupported
-            }
-        }
+        let expectedAlert: SettingsViewState.Alert
     }
 }
 

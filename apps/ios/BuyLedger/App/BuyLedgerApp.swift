@@ -53,27 +53,22 @@ struct BuyLedgerApp: App {
         let currencyMetadata = DeferredCurrencyMetadata()
         let configurationSignal = LaunchConfigurationSignal()
         let foregroundSignal = AppForegroundSignal()
-        AppLaunchConfigurator.prepareUITestEnvironmentIfNeeded(platform: platform)
+        let configurator = AppLaunchConfigurator(platform: platform, mode: .current)
+        configurator.prepareUITestEnvironmentIfNeeded()
         // 共用物件還沒建立，直接讀取保存的選擇
-        AppLaunchConfigurator.discardRecordsWithoutConsent(
-            mode: .current,
-            telemetryConsent: platform.settingsService.load().telemetryConsent,
-            telemetryService: platform.telemetryService
+        configurator.discardRecordsWithoutConsent(
+            telemetryConsent: platform.settingsService.load().telemetryConsent
         )
-        AppLaunchConfigurator.startSharedContainer(
-            configuration: AppLaunchConfigurator.makeSharedConfiguration(for: platform),
+        configurator.startSharedContainer(
             bindings: PlatformBindingsAssembly(
                 platform: platform,
                 currencyMetadata: currencyMetadata,
                 foregroundSignal: foregroundSignal
             ).makeBindings()
         )
-        let legacyStore = AppLaunchConfigurator.prepareLegacyStore(
-            crashDiagnosticsClient: platform.crashDiagnosticsClient
-        )
-        let ledger = AppLaunchConfigurator.prepareMigrationService(
+        let legacyStore = configurator.prepareLegacyStore()
+        let ledger = configurator.prepareMigrationService(
             legacyStore,
-            platform: platform,
             currencyMetadata: currencyMetadata,
             configurationSignal: configurationSignal
         )
@@ -85,8 +80,7 @@ struct BuyLedgerApp: App {
             waitUntilIdle: ledger.migrationService.waitUntilIdle
         )
 
-        let coordinatorDependencies = AppLaunchConfigurator.makeCoordinatorDependencies(
-            platform: platform,
+        let coordinatorDependencies = configurator.makeCoordinatorDependencies(
             legacyStore: legacyStore,
             ledger: ledger,
             notifyForeground: foregroundSignal.send
@@ -94,11 +88,8 @@ struct BuyLedgerApp: App {
         self.coordinatorDependencies = coordinatorDependencies
 
         appDelegate.configureLaunch = {
-            AppLaunchConfigurator.configure(
-                mode: .current,
+            configurator.configure(
                 telemetryConsent: coordinatorDependencies.session.viewState.telemetryConsent,
-                firebaseSetupClient: platform.firebaseSetupClient,
-                telemetryService: platform.telemetryService,
                 signal: configurationSignal
             )
         }

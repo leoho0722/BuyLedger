@@ -21,10 +21,16 @@ import kotlin.test.assertNotEquals
 /** 以契約的樣本測試 [HttpBackendAiService]；回應的分類見 `backend-ai-service-cases.json`，重試與時限由 [BackendClientTest] 涵蓋 */
 class HttpBackendAiServiceTest {
 
+    /** 契約的樣本檔 */
+    private val contract = ContractSamples()
+
+    /** 和後端共用的金鑰對與憑證明文 */
+    private val sealedSample = SealedCredentialSample.load(contract)
+
     /** 樣本的 `access_token` 憑證 */
     private val accessToken = IssuedAiCredential(
         type = "access_token",
-        secret = SecretText(SealedCredentialSample.plaintext),
+        secret = SecretText(sealedSample.plaintext),
         expiresAfterSeconds = 3_540,
     )
 
@@ -40,7 +46,7 @@ class HttpBackendAiServiceTest {
 
         // When
         val issued = expected.mapValues { (name, _) ->
-            listOf(name, "future/$name").map { issue(ContractSamples.read(it)) }
+            listOf(name, "future/$name").map { issue(contract.read(it)) }
         }
 
         // Then
@@ -55,7 +61,7 @@ class HttpBackendAiServiceTest {
     @Test
     fun issueCredential_樣本的金鑰對_請求和契約的樣本相同() = runTest {
         // Given
-        val engine = makeBackendEngine(ContractSamples.read("ai-credentials.json"))
+        val engine = makeBackendEngine(contract.read("ai-credentials.json"))
         val tokens = FakeAppCheckTokens()
 
         // When
@@ -66,7 +72,7 @@ class HttpBackendAiServiceTest {
         assertEquals(HttpMethod.Post, request.method)
         assertEquals("https://$TEST_HOST/v1/ai-credentials", request.url.toString())
         assertEquals(
-            Json.parseToJsonElement(ContractSamples.read("ai-credentials-request.json")),
+            Json.parseToJsonElement(contract.read("ai-credentials-request.json")),
             Json.parseToJsonElement(request.bodyText()),
         )
         assertEquals(listOf(AppCheckTokenKind.LIMITED_USE), tokens.requests)
@@ -76,7 +82,7 @@ class HttpBackendAiServiceTest {
     @Test
     fun issueCredential_連續兩次_公鑰不同() = runTest {
         // Given
-        val engine = makeBackendEngine(ContractSamples.read("ai-credentials.json"))
+        val engine = makeBackendEngine(contract.read("ai-credentials.json"))
         val tokens = FakeAppCheckTokens(FakeAppCheckTokens.issued("first"), FakeAppCheckTokens.issued("second"))
         val service = HttpBackendAiService(makeBackendClient(engine, tokens))
 
@@ -98,7 +104,7 @@ class HttpBackendAiServiceTest {
     @Test
     fun issueCredential_以另一把公鑰密封_是回應讀不懂() = runTest {
         // Given
-        val engine = makeBackendEngine(ContractSamples.read("ai-credentials.json"))
+        val engine = makeBackendEngine(contract.read("ai-credentials.json"))
 
         // When
         val result = HttpBackendAiService(makeBackendClient(engine)).issueCredential("anthropic")
@@ -111,12 +117,12 @@ class HttpBackendAiServiceTest {
     @Test
     fun issueCredential_轉成文字_沒有憑證的內容() = runTest {
         // When
-        val result = issue(ContractSamples.read("ai-credentials.json"))
+        val result = issue(contract.read("ai-credentials.json"))
 
         // Then
         val credential = assertIs<AiCredentialIssueResult.Issued>(result).credential
-        assertEquals(SealedCredentialSample.plaintext, credential.secret.reveal())
-        assertFalse(SealedCredentialSample.plaintext in result.toString())
+        assertEquals(sealedSample.plaintext, credential.secret.reveal())
+        assertFalse(sealedSample.plaintext in result.toString())
     }
 
     // spectra-scenario: backend-client-access / The backend adds fields and a provider
@@ -125,7 +131,7 @@ class HttpBackendAiServiceTest {
     fun fetchModelMenu_樣本與未來版_支援的供應商相同() = runTest {
         // When
         val menus = listOf("ai-models.json", "future/ai-models.json").map { name ->
-            val client = makeBackendClient(makeBackendEngine(ContractSamples.read(name)))
+            val client = makeBackendClient(makeBackendEngine(contract.read(name)))
             assertIs<AiModelMenuResult.Success>(makeService(client).fetchModelMenu())
         }
 
@@ -150,7 +156,7 @@ class HttpBackendAiServiceTest {
      * @return 解得開憑證樣本的服務
      */
     private fun makeService(client: BackendClient): HttpBackendAiService =
-        HttpBackendAiService(client, SealedCredentialSample::keyPair)
+        HttpBackendAiService(client, sealedSample::keyPair)
 
     /**
      * 以固定的回應取得一次憑證

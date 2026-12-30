@@ -78,7 +78,7 @@ struct LaunchExplanationTests {
     /// 驗證使用者可以選的動作、哪些要先解鎖、是否說明上次沒有做完、狀態頁的入口，以及鎖定時要不要遮住內容
     ///
     /// - Parameter example: 說明與預期的內容
-    @Test("依說明決定可以選的動作、狀態頁入口與鎖定時的顯示", arguments: Example.allCases)
+    @Test("依說明決定可以選的動作、狀態頁入口與鎖定時的顯示", arguments: Example.all)
     func resolutions_各種說明_決定可以選的動作與狀態頁入口(example: Example) {
         // Given
         let explanation = example.explanation
@@ -101,58 +101,49 @@ struct LaunchExplanationTests {
 extension LaunchExplanationTests {
 
     /// 不能顯示主內容時的一種說明
-    enum Example: CaseIterable, Sendable {
+    struct Example: CustomTestStringConvertible, Sendable {
 
-        /// 共用資料庫不能使用
-        case sharedUnavailable
-
-        /// 上次選的動作沒有做完
-        case failedResolution
-
-        /// 切換沒有完成
-        case switchAborted
-
-        /// 由較新的版本寫入，沒有可以做的事
-        case newerState
-
-        /// SwiftData 已經退役，由使用者決定怎麼開始
-        case legacyStoreRetired
-
-        /// 讀不出 SwiftData 的內容而沒有切換
-        case legacyStoreUnreadable
-
-        /// 讀不出 SwiftData 的內容，復原它失敗過
-        case failedRecoveryFromBlock
-
-        /// SwiftData 是主要來源卻打不開
-        case legacyStoreUnavailable
-
-        /// SwiftData 是主要來源卻打不開，復原失敗過
-        case failedRecovery
-
-        /// 要顯示的說明
-        var explanation: LaunchExplanation {
-            switch self {
-            case .sharedUnavailable:
-                LaunchExplanation(block: LaunchBlock(reason: .sharedUnavailable(.fileMissing)))
-
-            case .failedResolution:
-                LaunchExplanation(
+        /// 所有要驗證的說明
+        static let all: [Example] = [
+            Self(
+                testDescription: "共用資料庫不能使用",
+                explanation: LaunchExplanation(
+                    block: LaunchBlock(reason: .sharedUnavailable(.fileMissing))
+                ),
+                resolutions: [.retry, .moveSharedLedgerAside],
+                lockedResolutions: [.moveSharedLedgerAside]
+            ),
+            Self(
+                testDescription: "上次選的動作沒有做完",
+                explanation: LaunchExplanation(
                     block: LaunchBlock(
                         reason: .legacyStoreEmpty(canRestore: true),
                         legacyStore: .pending(orderCount: 0),
                         hasFailedResolution: true
                     )
-                )
-
-            case .switchAborted:
-                LaunchExplanation(block: LaunchBlock(reason: .switchAborted(.insufficientSpace)))
-
-            case .newerState:
-                LaunchExplanation(block: LaunchBlock(reason: .newerState))
-
-            case .legacyStoreRetired:
-                LaunchExplanation(
+                ),
+                resolutions: [.restoreFromSharedStore, .moveSharedLedgerAside],
+                lockedResolutions: [.restoreFromSharedStore, .moveSharedLedgerAside],
+                hasFailedResolution: true
+            ),
+            Self(
+                testDescription: "切換沒有完成",
+                explanation: LaunchExplanation(
+                    block: LaunchBlock(reason: .switchAborted(.insufficientSpace))
+                ),
+                resolutions: [.retry],
+                lockedResolutions: [],
+                offersMigrationStatus: true
+            ),
+            Self(
+                testDescription: "由較新的版本寫入，沒有可以做的事",
+                explanation: LaunchExplanation(block: LaunchBlock(reason: .newerState)),
+                resolutions: [],
+                lockedResolutions: []
+            ),
+            Self(
+                testDescription: "SwiftData 已經退役，由使用者決定怎麼開始",
+                explanation: LaunchExplanation(
                     block: LaunchBlock(
                         reason: .legacyStoreRetired,
                         legacyStore: .retired(
@@ -160,100 +151,66 @@ extension LaunchExplanationTests {
                             isStored: true
                         )
                     )
-                )
-
-            case .legacyStoreUnreadable:
-                LaunchExplanation(
+                ),
+                resolutions: [.startEmpty, .importRetiredStore],
+                lockedResolutions: [.startEmpty, .importRetiredStore],
+                hidesContentWhileLocked: true
+            ),
+            Self(
+                testDescription: "讀不出 SwiftData 的內容而沒有切換",
+                explanation: LaunchExplanation(
                     block: LaunchBlock(reason: .switchAborted(.legacyStoreUnavailable))
-                )
-
-            case .failedRecoveryFromBlock:
-                LaunchExplanation(
+                ),
+                resolutions: [.retry, .recoverLegacyStore],
+                lockedResolutions: [.recoverLegacyStore],
+                offersMigrationStatus: true
+            ),
+            Self(
+                testDescription: "讀不出 SwiftData 的內容，復原它失敗過",
+                explanation: LaunchExplanation(
                     block: LaunchBlock(reason: .switchAborted(.legacyStoreUnavailable)),
                     recoveryFailureReason: "disk is full"
-                )
+                ),
+                resolutions: [.retry, .recoverLegacyStore],
+                lockedResolutions: [.recoverLegacyStore],
+                hasFailedResolution: true,
+                offersMigrationStatus: true
+            ),
+            // 沒有讀得到的內容，復原它不必解鎖
+            Self(
+                testDescription: "SwiftData 是主要來源卻打不開",
+                explanation: LaunchExplanation(block: nil),
+                resolutions: [.recoverLegacyStore],
+                lockedResolutions: []
+            ),
+            Self(
+                testDescription: "SwiftData 是主要來源卻打不開，復原失敗過",
+                explanation: LaunchExplanation(block: nil, recoveryFailureReason: "disk is full"),
+                resolutions: [.recoverLegacyStore],
+                lockedResolutions: [],
+                hasFailedResolution: true
+            ),
+        ]
 
-            case .legacyStoreUnavailable:
-                LaunchExplanation(block: nil)
+        /// 顯示在測試結果裡的情境名稱
+        let testDescription: String
 
-            case .failedRecovery:
-                LaunchExplanation(block: nil, recoveryFailureReason: "disk is full")
-            }
-        }
+        /// 要顯示的說明
+        let explanation: LaunchExplanation
 
         /// 預期可以選的動作
-        var resolutions: [LaunchResolution] {
-            switch self {
-            case .sharedUnavailable:
-                [.retry, .moveSharedLedgerAside]
+        let resolutions: [LaunchResolution]
 
-            case .failedResolution:
-                [.restoreFromSharedStore, .moveSharedLedgerAside]
-
-            case .switchAborted:
-                [.retry]
-
-            case .newerState:
-                []
-
-            case .legacyStoreRetired:
-                [.startEmpty, .importRetiredStore]
-
-            case .legacyStoreUnreadable, .failedRecoveryFromBlock:
-                [.retry, .recoverLegacyStore]
-
-            case .legacyStoreUnavailable, .failedRecovery:
-                [.recoverLegacyStore]
-            }
-        }
-
-        /// 預期要先解鎖才能執行的動作；SwiftData 打不開時沒有讀得到的內容，復原它不必解鎖
-        var lockedResolutions: [LaunchResolution] {
-            switch self {
-            case .sharedUnavailable:
-                [.moveSharedLedgerAside]
-
-            case .failedResolution:
-                [.restoreFromSharedStore, .moveSharedLedgerAside]
-
-            case .legacyStoreRetired:
-                [.startEmpty, .importRetiredStore]
-
-            case .legacyStoreUnreadable, .failedRecoveryFromBlock:
-                [.recoverLegacyStore]
-
-            case .switchAborted, .newerState, .legacyStoreUnavailable, .failedRecovery:
-                []
-            }
-        }
+        /// 預期要先解鎖才能執行的動作
+        let lockedResolutions: [LaunchResolution]
 
         /// 預期是否說明上次沒有做完
-        var hasFailedResolution: Bool {
-            switch self {
-            case .failedResolution, .failedRecoveryFromBlock, .failedRecovery:
-                true
-
-            case .sharedUnavailable, .switchAborted, .newerState, .legacyStoreRetired,
-                 .legacyStoreUnreadable, .legacyStoreUnavailable:
-                false
-            }
-        }
+        var hasFailedResolution = false
 
         /// 預期是否可以打開資料遷移狀態頁
-        var offersMigrationStatus: Bool {
-            switch self {
-            case .switchAborted, .legacyStoreUnreadable, .failedRecoveryFromBlock:
-                true
-
-            case .sharedUnavailable, .failedResolution, .newerState, .legacyStoreRetired,
-                 .legacyStoreUnavailable, .failedRecovery:
-                false
-            }
-        }
+        var offersMigrationStatus = false
 
         /// 預期鎖定時是否要先解鎖才看得到內容
-        var hidesContentWhileLocked: Bool {
-            self == .legacyStoreRetired
-        }
+        var hidesContentWhileLocked = false
     }
 }

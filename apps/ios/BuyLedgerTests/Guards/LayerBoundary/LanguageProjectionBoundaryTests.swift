@@ -29,9 +29,12 @@ struct LanguageProjectionBoundaryTests {
     func scan_功能目錄_取得足量檔案() throws {
         // Given
         let minimumScannedFileCount = 1
+        let scanner = LanguageProjectionScanner(
+            sources: try GuardSourceSnapshots.strippedApp.get()
+        )
 
         // When
-        let result = try LanguageProjectionScanner.scan()
+        let result = scanner.scan()
 
         // Then
         #expect(result.scannedFileCount >= minimumScannedFileCount, "功能目錄掃描檔數不足")
@@ -47,15 +50,18 @@ struct LanguageProjectionBoundaryTests {
     func languageProjection_功能目錄檢視_跨功能語言投影僅限根宿主() throws {
         // Given
         let expectedFiles = Self.rootHostWhitelist
+        let scanner = LanguageProjectionScanner(
+            sources: try GuardSourceSnapshots.strippedApp.get()
+        )
 
         // When
-        let result = try LanguageProjectionScanner.scan()
+        let result = scanner.scan()
         let hitFiles = Set(result.hits.map(\.file))
 
         // Then
         #expect(
             hitFiles == expectedFiles,
-            "跨功能語言投影命中與白名單不符：\(LanguageProjectionScanner.describe(result.hits))"
+            "跨功能語言投影命中與白名單不符：\(scanner.describe(result.hits))"
         )
     }
 }

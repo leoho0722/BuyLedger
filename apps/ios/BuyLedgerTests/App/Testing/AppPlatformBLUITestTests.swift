@@ -40,7 +40,8 @@ struct AppPlatformBLUITestTests {
         let cache = RecordingCurrencyCache()
 
         // When
-        let sharedConfiguration = AppLaunchConfigurator.makeSharedConfiguration(for: platform)
+        let sharedConfiguration = AppLaunchConfigurator(platform: platform, mode: .uiTest)
+            .makeSharedConfiguration()
         let rates = try await platform.exchangeRateService.fetchLatest(.twd)
         let isRefreshed = try await platform.makeCurrencyMetadataService(cache).refreshIfStale(0)
 
@@ -82,7 +83,8 @@ struct AppPlatformBLUITestTests {
         let platform = AppPlatform(configuration: BLUITestConfiguration(arguments: ["-BLUITest"]))
 
         // When
-        let sharedConfiguration = AppLaunchConfigurator.makeSharedConfiguration(for: platform)
+        let sharedConfiguration = AppLaunchConfigurator(platform: platform, mode: .uiTest)
+            .makeSharedConfiguration()
 
         // Then
         #expect(sharedConfiguration.allowsCustomAiModels)
@@ -108,7 +110,7 @@ struct AppPlatformBLUITestTests {
 
         // When
         let prepared = TestContainerCreationLock.withLock {
-            BLUITestHarness.prepareLegacyStoreIfNeeded(configuration: configuration)
+            BLUITestHarness(configuration: configuration).prepareLegacyStoreIfNeeded()
         }
         let legacyStore = try #require(prepared)
         let access = legacyStore.open()
@@ -119,7 +121,7 @@ struct AppPlatformBLUITestTests {
         }
 
         // Then
-        #expect(legacyStore.source == .inMemory)
+        #expect(legacyStore.fileURL == nil)
         #expect(access == .opened)
         #expect(
             dates == [
@@ -145,13 +147,13 @@ struct AppPlatformBLUITestTests {
 
         // When
         let legacyStore = try #require(
-            BLUITestHarness.prepareLegacyStoreIfNeeded(configuration: configuration)
+            BLUITestHarness(configuration: configuration).prepareLegacyStoreIfNeeded()
         )
 
         // Then
         #expect(legacyStore.access == .missing)
-        #expect(legacyStore.source == .file(configuration.unusedLegacyStoreURL))
-        #expect(legacyStore.source != .file(PersistenceContainer.storeURL))
+        #expect(legacyStore.fileURL == configuration.unusedLegacyStoreURL)
+        #expect(legacyStore.fileURL != PersistenceContainer.defaultStoreURL)
     }
 
     /// 驗證識別碼每次啟動都從零開始依序加一

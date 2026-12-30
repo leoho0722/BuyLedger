@@ -12,7 +12,7 @@ enum DependencyConventionFrameworkCases {}
 
 extension DependencyConventionFrameworkCases {
 
-    /// 已移除套件規則應拒絕的案例，由 `DependencyConventionScanScenario` 彙總
+    /// 已移除套件規則應拒絕的案例，由 `DependencyConventionScanTests` 彙總
     static var frameworkViolationCases: [DependencyScanViolationCase] {
         [
             DependencyScanViolationCase(
@@ -104,7 +104,7 @@ extension DependencyConventionFrameworkCases {
         ]
     }
 
-    /// 已移除套件規則應接受的案例，由 `DependencyConventionScanScenario` 彙總
+    /// 已移除套件規則應接受的案例，由 `DependencyConventionScanTests` 彙總
     static var frameworkPassingCases: [DependencyScanPassingCase] {
         [
             DependencyScanPassingCase(

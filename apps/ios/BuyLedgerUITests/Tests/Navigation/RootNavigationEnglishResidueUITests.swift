@@ -16,7 +16,7 @@ final class RootNavigationEnglishResidueUITests: BLUITestCase {
     // MARK: - Properties
 
     /// 畫面文字的型別簡稱
-    fileprivate typealias ScreenText = ChineseResidueCheck.ScreenText
+    fileprivate typealias ScreenText = ScreenTextCollector.ScreenText
 
     // spectra-scenario: app-localization / English mode has no shipped static Chinese residue
     /// 驗證英文介面走訪各分頁與可到達的畫面時固定文字沒有中文，使用者資料、品牌名稱與識別碼原樣顯示
@@ -40,7 +40,7 @@ final class RootNavigationEnglishResidueUITests: BLUITestCase {
 
         // Then
         XCTAssertEqual(
-            ChineseResidueCheck.verify(texts, allowing: SeedUserContentFixture.all),
+            ChineseResidueCheck(allowing: SeedUserContentFixture.all).verify(texts),
             .passed
         )
         let unchanged = [
@@ -66,16 +66,17 @@ final class RootNavigationEnglishResidueUITests: BLUITestCase {
         let app = try launch(LaunchOptions(seed: .empty, language: .english))
 
         // When
+        let collector = ScreenTextCollector(app: app)
         var texts = try collectDashboardAndInsightsTexts(in: app)
         try OrdersScreen(app: app).open()
-        texts.formUnion(try ChineseResidueCheck.collectTexts(in: app, screen: "空訂單清單"))
+        texts.formUnion(try collector.collectTexts(screen: "空訂單清單"))
         try CampaignsScreen(app: app).open()
-        texts.formUnion(try ChineseResidueCheck.collectTexts(in: app, screen: "空開團清單"))
+        texts.formUnion(try collector.collectTexts(screen: "空開團清單"))
         texts.formUnion(try collectMoreTexts(in: app))
 
         // Then
         XCTAssertEqual(
-            ChineseResidueCheck.verify(texts, allowing: SeedUserContentFixture.languageEndonyms),
+            ChineseResidueCheck(allowing: SeedUserContentFixture.languageEndonyms).verify(texts),
             .passed
         )
     }
@@ -109,6 +110,7 @@ final class RootNavigationEnglishResidueUITests: BLUITestCase {
     func testVerify_固定中文與沒有文字_檢查失敗() {
         // Given
         let userContent = ["信用卡", "林書宇"]
+        let check = ChineseResidueCheck(allowing: userContent)
         let shippedText: Set<ScreenText> = [
             ScreenText(screen: "樣本", identifier: "", text: "信用卡費"),
         ]
@@ -117,9 +119,9 @@ final class RootNavigationEnglishResidueUITests: BLUITestCase {
         ]
 
         // When
-        let residue = ChineseResidueCheck.verify(shippedText, allowing: userContent)
-        let clean = ChineseResidueCheck.verify(userData, allowing: userContent)
-        let nothing = ChineseResidueCheck.verify([], allowing: userContent)
+        let residue = check.verify(shippedText)
+        let clean = check.verify(userData)
+        let nothing = check.verify([])
 
         // Then
         XCTAssertTrue(residue.isFailed, "固定文字不能因為含有付款方式名稱而通過")
@@ -138,10 +140,11 @@ private extension RootNavigationEnglishResidueUITests {
     /// - Returns: 兩個分頁的文字
     /// - Throws: 分頁未就緒或無法取得快照時丟出錯誤
     func collectDashboardAndInsightsTexts(in app: XCUIApplication) throws -> Set<ScreenText> {
+        let collector = ScreenTextCollector(app: app)
         try DashboardScreen(app: app).open()
-        var texts = try ChineseResidueCheck.collectTexts(in: app, screen: "總覽")
+        var texts = try collector.collectTexts(screen: "總覽")
         try InsightsScreen(app: app).open()
-        texts.formUnion(try ChineseResidueCheck.collectTexts(in: app, screen: "分析"))
+        texts.formUnion(try collector.collectTexts(screen: "分析"))
         return texts
     }
 
@@ -152,29 +155,28 @@ private extension RootNavigationEnglishResidueUITests {
     /// - Throws: 操作失敗或無法取得快照時丟出錯誤
     /// - Note: 篩選 sheet 與返回鍵只在訂單的窄版欄位出現
     func collectOrderTexts(in app: XCUIApplication) throws -> Set<ScreenText> {
+        let collector = ScreenTextCollector(app: app)
         let orders = try OrdersScreen(app: app).open()
         let layout = try ordersLayout(in: app)
         var texts: Set<ScreenText> = []
         if layout == .compact {
             let filter = try orders.openFilterSheet()
-            texts.formUnion(try ChineseResidueCheck.collectTexts(in: app, screen: "訂單篩選"))
+            texts.formUnion(try collector.collectTexts(screen: "訂單篩選"))
             try filter.tapFilterCancel()
         }
 
         let detail = try orders.tapOrder(orderID: "BL-2604-018")
-        texts.formUnion(try ChineseResidueCheck.collectTexts(in: app, screen: "訂單詳情"))
+        texts.formUnion(try collector.collectTexts(screen: "訂單詳情"))
         try detail.openMoreMenu()
-        texts.formUnion(
-            try ChineseResidueCheck.collectTexts(in: app, screen: "訂單詳情選單", maxSwipes: 0)
-        )
+        texts.formUnion(try collector.collectTexts(screen: "訂單詳情選單", maxSwipes: 0))
         let editor = try detail.tapEdit()
-        texts.formUnion(try ChineseResidueCheck.collectTexts(in: app, screen: "訂單編輯"))
+        texts.formUnion(try collector.collectTexts(screen: "訂單編輯"))
         try editor.tapCancel()
 
         if layout == .compact {
             try app.tapUniqueNativeBackButton()
         }
-        texts.formUnion(try ChineseResidueCheck.collectTexts(in: app, screen: "訂單清單"))
+        texts.formUnion(try collector.collectTexts(screen: "訂單清單"))
         return texts
     }
 
@@ -184,17 +186,16 @@ private extension RootNavigationEnglishResidueUITests {
     /// - Returns: 開團相關畫面的文字
     /// - Throws: 操作失敗或無法取得快照時丟出錯誤
     func collectCampaignTexts(in app: XCUIApplication) throws -> Set<ScreenText> {
+        let collector = ScreenTextCollector(app: app)
         let campaigns = try CampaignsScreen(app: app).open()
-        var texts = try ChineseResidueCheck.collectTexts(in: app, screen: "開團清單")
+        var texts = try collector.collectTexts(screen: "開團清單")
 
         let detail = try campaigns.openDetail(campaignID: CampaignSeedFixture.koreaCampaignID)
-        texts.formUnion(try ChineseResidueCheck.collectTexts(in: app, screen: "開團詳情"))
+        texts.formUnion(try collector.collectTexts(screen: "開團詳情"))
         try detail.openMoreMenu()
-        texts.formUnion(
-            try ChineseResidueCheck.collectTexts(in: app, screen: "開團詳情選單", maxSwipes: 0)
-        )
+        texts.formUnion(try collector.collectTexts(screen: "開團詳情選單", maxSwipes: 0))
         let editor = try detail.tapEdit()
-        texts.formUnion(try ChineseResidueCheck.collectTexts(in: app, screen: "開團編輯"))
+        texts.formUnion(try collector.collectTexts(screen: "開團編輯"))
         try editor.tapCancel()
         return texts
     }
@@ -205,9 +206,10 @@ private extension RootNavigationEnglishResidueUITests {
     /// - Returns: 更多分頁相關畫面的文字
     /// - Throws: 操作失敗或無法取得快照時丟出錯誤
     func collectMoreTexts(in app: XCUIApplication) throws -> Set<ScreenText> {
+        let collector = ScreenTextCollector(app: app)
         try RootNavigationScreen(app: app).goToMore()
         let layout = try moreLayout(in: app)
-        var texts = try ChineseResidueCheck.collectTexts(in: app, screen: "更多")
+        var texts = try collector.collectTexts(screen: "更多")
 
         try CustomersScreen(app: app).open()
         texts.formUnion(try collectDestinationTexts(in: app, screen: "客戶", layout: layout))
@@ -248,7 +250,7 @@ private extension RootNavigationEnglishResidueUITests {
         screen: String,
         layout: ListDetailLayout
     ) throws -> Set<ScreenText> {
-        let texts = try ChineseResidueCheck.collectTexts(in: app, screen: screen)
+        let texts = try ScreenTextCollector(app: app).collectTexts(screen: screen)
         if layout == .compact {
             try app.tapUniqueNativeBackButton()
         }

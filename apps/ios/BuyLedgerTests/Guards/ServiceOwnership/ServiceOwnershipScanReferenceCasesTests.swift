@@ -24,7 +24,7 @@ struct ServiceOwnershipScanReferenceCasesTests {
         let files = ServiceOwnershipFixtures.referenceServices() + [testCase.file]
 
         // When
-        let result = try ServiceOwnershipScanner.scan(files: files)
+        let result = try ServiceOwnershipScanner(files: files).scan()
 
         // Then
         #expect(result.foreignReferences == testCase.expected)

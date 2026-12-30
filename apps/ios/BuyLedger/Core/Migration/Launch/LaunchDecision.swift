@@ -312,7 +312,7 @@ private extension LaunchDecision {
             }
             return .block(.switchAborted(reason))
         }
-        let canPassLimit = facts.allowances.contains(.importPastLimit)
+        let canPassLimit = facts.allowances.canImportPastLimit
         let failureCount = facts.ledgerAccess.status?.consecutiveImportFailures ?? 0
         guard canPassLimit || failureCount < MigrationMode.maximumConsecutiveFailures else {
             return .block(.switchAborted(.repeatedFailures))

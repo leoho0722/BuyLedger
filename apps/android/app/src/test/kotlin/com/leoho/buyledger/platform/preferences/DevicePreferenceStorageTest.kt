@@ -60,13 +60,13 @@ class DevicePreferenceStorageTest {
         )
 
         // When
-        PreferencesCodec.write(preferences, storage)
+        PreferencesCodec(storage).write(preferences)
         val saved = file.awaitSaved { PreferencesCodec.BIOMETRIC_UNLOCK_KEY in it }
 
         // Then
         assertEquals(PreferredLanguage.ENGLISH, appLanguage.current())
         assertEquals(TelemetryConsent.GRANTED.storedValue, telemetryConsent.value)
-        assertEquals(preferences, PreferencesCodec.read(storage))
+        assertEquals(preferences, PreferencesCodec(storage).read())
         assertEquals("JPY", saved[PreferencesCodec.DEFAULT_CURRENCY_KEY])
         assertEquals(false, PreferencesCodec.LANGUAGE_KEY in saved)
         assertEquals(false, PreferencesCodec.TELEMETRY_CONSENT_KEY in saved)
@@ -81,7 +81,7 @@ class DevicePreferenceStorageTest {
         val languages = mutableListOf<PreferredLanguage>()
         val emitter = object : PreferenceChangeEmitter {
             override fun emit() {
-                languages += PreferencesCodec.read(storage).language
+                languages += PreferencesCodec(storage).read().language
             }
         }
         val observation = launch(Dispatchers.Unconfined) { storage.observeExternalChanges(emitter) }

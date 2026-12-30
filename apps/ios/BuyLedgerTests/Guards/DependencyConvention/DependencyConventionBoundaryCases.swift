@@ -12,7 +12,7 @@ enum DependencyConventionBoundaryCases {}
 
 extension DependencyConventionBoundaryCases {
 
-    /// Feature 與 Service 邊界規則應拒絕的案例，由 `DependencyConventionScanScenario` 彙總
+    /// Feature 與 Service 邊界規則應拒絕的案例，由 `DependencyConventionScanTests` 彙總
     static var boundaryViolationCases: [DependencyScanViolationCase] {
         [
             DependencyScanViolationCase(
@@ -92,7 +92,7 @@ extension DependencyConventionBoundaryCases {
         ]
     }
 
-    /// Feature 與 Service 邊界規則應接受的案例，由 `DependencyConventionScanScenario` 彙總
+    /// Feature 與 Service 邊界規則應接受的案例，由 `DependencyConventionScanTests` 彙總
     static var boundaryPassingCases: [DependencyScanPassingCase] {
         [
             DependencyScanPassingCase(

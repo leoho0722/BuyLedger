@@ -14,7 +14,6 @@ import com.leoho.buyledger.shared.coremodel.FeeItemInfo
 import com.leoho.buyledger.shared.coremodel.FeeItemValue
 import com.leoho.buyledger.shared.coremodel.FeeRateBase
 import com.leoho.buyledger.shared.coremodel.FeeRounding
-import com.leoho.buyledger.shared.coremodel.NameCollator
 import com.leoho.buyledger.shared.coremodel.OrderSourceInfo
 import com.leoho.buyledger.shared.domain.OrderFeeEntryResolution
 import com.leoho.buyledger.shared.domain.OrderFeeEntryResolver
@@ -38,20 +37,16 @@ internal object FeeEntryResolutionParity :
      * @return 費用清單、付款方式，以及接受的付款方式與還能加入的費用名稱
      */
     override fun compute(input: Input): Expected {
-        val collator = parityNameCollator()
-        val feeItems = input.feeItems.map(FeeItem::toFeeItemInfo)
-        val orderSources = input.orderSources.map(OrderSource::toOrderSourceInfo)
-        val resolution = resolve(input, feeItems, orderSources, collator)
+        val resolver = OrderFeeEntryResolver(
+            feeItems = input.feeItems.map(FeeItem::toFeeItemInfo),
+            orderSources = input.orderSources.map(OrderSource::toOrderSourceInfo),
+            collator = parityNameCollator(),
+        )
+        val resolution = resolve(input, resolver)
         val orderSource = if (input.action == Action.SELECT_ORDER_SOURCE) input.target else input.orderSource
         return Expected(
-            acceptedPaymentMethodNames = OrderFeeEntryResolver.acceptedPaymentMethodNames(
-                orderSource,
-                orderSources,
-                collator,
-            ),
-            addableFeeItemNames = OrderFeeEntryResolver
-                .addableFeeItems(feeItems, resolution.entries, collator)
-                .map(FeeItemInfo::name),
+            acceptedPaymentMethodNames = resolver.acceptedPaymentMethodNames(orderSource),
+            addableFeeItemNames = resolver.addableFeeItems(resolution.entries).map(FeeItemInfo::name),
             entries = resolution.entries.map(::ParityFeeEntry),
             paymentMethod = resolution.paymentMethod,
         )
@@ -61,44 +56,33 @@ internal object FeeEntryResolutionParity :
      * 依動作套用對應的費用規則
      *
      * @param input 案例的輸入
-     * @param feeItems 轉成 [FeeItemInfo] 的費用項目主檔
-     * @param orderSources 轉成 [OrderSourceInfo] 的訂單來源主檔
-     * @param collator 名稱在畫面上的排序規則
+     * @param resolver 使用案例主檔的費用帶入規則
      * @return 動作之後的費用清單與付款方式
      */
-    private fun resolve(
-        input: Input,
-        feeItems: List<FeeItemInfo>,
-        orderSources: List<OrderSourceInfo>,
-        collator: NameCollator,
-    ): OrderFeeEntryResolution {
+    private fun resolve(input: Input, resolver: OrderFeeEntryResolver): OrderFeeEntryResolution {
         val entries = input.entries.map(ParityFeeEntry::toOrderFeeEntry)
         return when (input.action) {
             Action.ADD_FEE_ITEM -> OrderFeeEntryResolution(
-                entries = OrderFeeEntryResolver.addingFeeItem(input.target, entries, feeItems, collator),
+                entries = resolver.addingFeeItem(input.target, entries),
                 paymentMethod = input.paymentMethod,
             )
 
             Action.NEW_ORDER -> OrderFeeEntryResolution(
-                entries = OrderFeeEntryResolver.newOrderEntries(feeItems, collator),
+                entries = resolver.newOrderEntries(),
                 paymentMethod = input.paymentMethod,
             )
 
-            Action.SELECT_ORDER_SOURCE -> OrderFeeEntryResolver.selectingOrderSource(
+            Action.SELECT_ORDER_SOURCE -> resolver.selectingOrderSource(
                 orderSourceName = input.target,
                 entries = entries,
                 paymentMethod = input.paymentMethod,
-                feeItems = feeItems,
-                orderSources = orderSources,
             )
 
             Action.SELECT_PAYMENT_METHOD -> OrderFeeEntryResolution(
-                entries = OrderFeeEntryResolver.selectingPaymentMethod(
+                entries = resolver.selectingPaymentMethod(
                     paymentMethodName = input.target,
                     entries = entries,
                     orderSource = input.orderSource,
-                    feeItems = feeItems,
-                    orderSources = orderSources,
                 ),
                 paymentMethod = input.target,
             )

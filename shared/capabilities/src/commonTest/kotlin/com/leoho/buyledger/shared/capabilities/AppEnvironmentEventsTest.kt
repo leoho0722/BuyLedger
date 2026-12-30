@@ -15,12 +15,12 @@ import kotlin.test.assertTrue
 /** 測試 [environmentEvents] 把平台事件包成的串流 */
 class AppEnvironmentEventsTest {
 
-    /** 驗證事件依送出的順序交付，平台返回時串流結束 */
+    /** 驗證平台回報的每次變化都交付，平台返回時串流結束 */
     @Test
-    fun environmentEvents_平台送完返回_依序交付後結束() = runTest {
+    fun environmentEvents_平台送完返回_每次都交付後結束() = runTest {
         // Given
         val platform = FakeAppEnvironmentEvents()
-        val expected = listOf(AppEnvironmentEvent.SIGNIFICANT_TIME_CHANGE, AppEnvironmentEvent.FOREGROUND)
+        val expected = listOf(Unit, Unit)
         expected.forEach { platform.source.trySend(it) }
         platform.source.close()
 
@@ -36,14 +36,14 @@ class AppEnvironmentEventsTest {
     fun environmentEvents_平台丟出錯誤_串流正常結束() = runTest {
         // Given
         val platform = FakeAppEnvironmentEvents()
-        platform.source.trySend(AppEnvironmentEvent.FOREGROUND)
+        platform.source.trySend(Unit)
         platform.source.close(IllegalStateException("error"))
 
         // When
         val events = platform.environmentEvents().toList()
 
         // Then
-        assertEquals(listOf(AppEnvironmentEvent.FOREGROUND), events)
+        assertEquals(listOf(Unit), events)
     }
 
     /** 驗證收集端取消時平台收到取消，之後送出的事件不交付 */
@@ -51,9 +51,9 @@ class AppEnvironmentEventsTest {
     fun environmentEvents_收集端取消_平台收到取消且不再交付() = runTest {
         // Given
         val platform = FakeAppEnvironmentEvents()
-        val events = mutableListOf<AppEnvironmentEvent>()
+        val events = mutableListOf<Unit>()
         val job = launch { platform.environmentEvents().toList(events) }
-        platform.source.trySend(AppEnvironmentEvent.SIGNIFICANT_TIME_CHANGE)
+        platform.source.trySend(Unit)
         runCurrent()
 
         // When
@@ -61,6 +61,6 @@ class AppEnvironmentEventsTest {
 
         // Then
         assertTrue(platform.isCancelled)
-        assertEquals(listOf(AppEnvironmentEvent.SIGNIFICANT_TIME_CHANGE), events)
+        assertEquals(listOf(Unit), events)
     }
 }

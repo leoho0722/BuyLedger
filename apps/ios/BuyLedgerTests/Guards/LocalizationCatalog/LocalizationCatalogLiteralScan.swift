@@ -8,8 +8,17 @@
 import Foundation
 import Testing
 
-/// 掃描使用者可見的字串字面值與禁止的導覽標題寫法
-enum LocalizationCatalogLiteralScan {}
+/// 掃描使用者可見、但字串目錄沒有收錄的字串字面值
+struct LocalizationCatalogLiteralScan {
+
+    // MARK: - Properties
+
+    /// 原始碼根目錄
+    let sourceRoot: URL
+
+    /// 已知的本地化 key
+    let catalogKeys: Set<String>
+}
 
 // MARK: - Nested Types
 
@@ -32,15 +41,9 @@ extension LocalizationCatalogLiteralScan {
 
     /// 掃描候選使用者可見字串，再套用排除規則
     ///
-    /// - Parameters:
-    ///   - sourceRoot: 原始碼根目錄
-    ///   - catalogKeys: 已知的本地化 key
     /// - Returns: 待本地化字串清單
     /// - Throws: 原始檔讀取或掃描失敗時丟出錯誤
-    static func missingUserVisibleCodeLiterals(
-        in sourceRoot: URL,
-        catalogKeys: Set<String>
-    ) throws -> [MissingCodeLiteral] {
+    func missingUserVisibleCodeLiterals() throws -> [MissingCodeLiteral] {
         let enumerator = try #require(
             FileManager.default.enumerator(at: sourceRoot, includingPropertiesForKeys: nil)
         )
@@ -60,25 +63,24 @@ extension LocalizationCatalogLiteralScan {
             let lineRanges = sanitizedSource.lineRanges
             let lines = sanitizedSource.components(separatedBy: "\n")
             let literalMatches = sanitizedSource.literalMatches
-            let visibleStarts = try Self.visibleLiteralStarts(
+            let visibleStarts = try visibleLiteralStarts(
                 in: sanitizedSource,
                 literalMatches: literalMatches,
                 lineRanges: lineRanges,
                 lines: lines
             )
-            let tokenExcludedStarts = try Self.tokenAnchoredExclusionStarts(in: sanitizedSource)
+            let tokenExcludedStarts = try tokenAnchoredExclusionStarts(in: sanitizedSource)
 
             for literal in literalMatches where visibleStarts.contains(literal.start) {
                 let lineNumber = String.SourceLineRange.lineNumber(
                     containingUTF16Offset: literal.start,
                     in: lineRanges
                 )
-                let isLiteralExcluded = Self.isExcluded(
+                let isLiteralExcluded = isExcluded(
                     literal: literal,
                     lineNumber: lineNumber,
                     lines: lines,
-                    tokenExcludedStarts: tokenExcludedStarts,
-                    catalogKeys: catalogKeys
+                    tokenExcludedStarts: tokenExcludedStarts
                 )
                 guard !isLiteralExcluded else {
                     continue
@@ -95,26 +97,6 @@ extension LocalizationCatalogLiteralScan {
             lhs.key == rhs.key ? lhs.location < rhs.location : lhs.key < rhs.key
         }
     }
-
-    /// 將原始碼中的連續空白折疊，讓掃描可涵蓋換行與不同縮排
-    ///
-    /// - Parameter source: 要正規化的原始碼文字
-    /// - Returns: 連續空白被折疊成單一空白的文字
-    static func normalizedWhitespace(_ source: String) -> String {
-        source.replacing(/\s+/, with: " ")
-    }
-
-    /// 判斷 `source` 是否含有任一禁止的 `navigationTitle` pattern
-    ///
-    /// - Parameter source: 要檢查的 Swift 原始碼
-    /// - Returns: 命中任一禁止 pattern 時為 `true`
-    static func containsForbiddenNavigationTitlePattern(in source: String) -> Bool {
-        [
-            ".navigationTitle(\"",
-            ".navigationTitle(Text(\"",
-            ".navigationTitle(Text(LocalizedStringKey(",
-        ].contains(where: source.contains)
-    }
 }
 
 // MARK: - Private Method
@@ -130,7 +112,7 @@ private extension LocalizationCatalogLiteralScan {
     ///   - lines: 原始碼行
     /// - Returns: 字串字面值的起始位置
     /// - Throws: 正規表示式建立失敗時丟出錯誤
-    static func visibleLiteralStarts(
+    func visibleLiteralStarts(
         in source: String,
         literalMatches: [String.SourceLiteral],
         lineRanges: [String.SourceLineRange],
@@ -175,7 +157,7 @@ private extension LocalizationCatalogLiteralScan {
     /// - Parameter source: 原始碼
     /// - Returns: 排除標記的起始位置
     /// - Throws: 正規表示式建立失敗時丟出錯誤
-    static func tokenAnchoredExclusionStarts(in source: String) throws -> Set<Int> {
+    func tokenAnchoredExclusionStarts(in source: String) throws -> Set<Int> {
         let patterns = [
             // 排除規則 3：`Text(verbatim:)` 不需本地化
             "\\bText\\s*\\(\\s*verbatim\\s*:\\s*\"((?:\\\\.|[^\"\\\\])*)\"",
@@ -204,14 +186,12 @@ private extension LocalizationCatalogLiteralScan {
     ///   - lineNumber: 字面值所在的行號
     ///   - lines: 原始碼行
     ///   - tokenExcludedStarts: 已由 token 規則排除的字面值起始位置
-    ///   - catalogKeys: 已知的本地化 key
     /// - Returns: 字串是否應排除
-    static func isExcluded(
+    func isExcluded(
         literal: String.SourceLiteral,
         lineNumber: Int,
         lines: [String],
-        tokenExcludedStarts: Set<Int>,
-        catalogKeys: Set<String>
+        tokenExcludedStarts: Set<Int>
     ) -> Bool {
         // 排除規則 2：註解不是使用者介面
         guard !String.isCommentOnly(lineNumber: lineNumber, in: lines) else {

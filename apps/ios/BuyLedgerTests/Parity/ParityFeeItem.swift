@@ -31,25 +31,6 @@ struct ParityFeeItem: Codable, Sendable {
     var appliesToNewOrders = true
 }
 
-// MARK: - Init
-
-extension ParityFeeItem {
-
-    /// 由 App 的費用項目轉換，寫在 extension 才能保留合成的 memberwise init
-    ///
-    /// - Parameter info: 費用項目
-    init(_ info: FeeItemInfo) {
-        self.init(
-            name: info.name,
-            calculation: info.calculation,
-            rateBase: info.rateBase,
-            rounding: info.rounding,
-            defaultValue: CanonicalDecimal(info.defaultValue),
-            appliesToNewOrders: info.appliesToNewOrders
-        )
-    }
-}
-
 // MARK: - Computed Properties
 
 extension ParityFeeItem {

@@ -22,50 +22,7 @@ private val englishWeekdayInitials = listOf("M", "T", "W", "T", "F", "S", "S")
  * @property chinese 正體中文的格式
  * @property english 英文的格式
  */
-enum class DateStyle(private val chinese: DateTimeFormatter, private val english: DateTimeFormatter) {
-
-    /** 月與日，例如「12/24」 */
-    MONTH_DAY(chinese = "M/d", english = "M/d"),
-
-    /** 縮寫的月與日，例如「12月24日」與「Dec 24」 */
-    SHORT_DATE(chinese = "M月d日", english = "MMM d"),
-
-    /** 縮寫的月、日與時間，例如「12月24日 下午3:05」與「Dec 24 at 3:05 PM」 */
-    SHORT_DATE_TIME(chineseDateTime("M月d日 "), englishFormatter("MMM d 'at' h:mm\u202Fa")),
-
-    /** 年、縮寫的月、日與時間，例如「2026年12月24日 下午3:05」與「Dec 24, 2026 at 3:05 PM」 */
-    DATE_TIME(chineseDateTime("y年M月d日 "), englishFormatter("MMM d, y 'at' h:mm\u202Fa")),
-
-    /** 時間，例如「下午3:05」與「3:05 PM」 */
-    TIME(chineseTime(), englishFormatter("h:mm\u202Fa")),
-
-    /** 縮寫的月、日與星期，例如「12月24日 週四」與「Dec 24 Thu」 */
-    SHORT_DATE_WEEKDAY(chinese = "M月d日 EEE", english = "MMM d EEE"),
-
-    /** 匯率的更新時間，二十四小時制，兩種語言相同，例如「4/26 14:05」 */
-    RATE_TIME(chinese = "M/d HH:mm", english = "M/d HH:mm"),
-
-    /** 同一年的日期標題，例如「12月24日週四」與「Thu, December 24」 */
-    DAY_TITLE(chinese = "M月d日EEE", english = "EEE, MMMM d"),
-
-    /** 其他年份的日期標題，例如「2025年12月24日」與「December 24, 2025」 */
-    DAY_TITLE_WITH_YEAR(chinese = "y年M月d日", english = "MMMM d, y"),
-
-    /** 月份標題，例如「2026年12月」與「Dec 2026」 */
-    YEAR_MONTH_TITLE(chinese = "y年M月", english = "MMM y"),
-
-    /** 年份標題，例如「2026年」與「2026」 */
-    YEAR_TITLE(chinese = "y年", english = "y"),
-
-    /** 年份之下的月份標題，例如「12月」與「December」 */
-    MONTH_TITLE(chinese = "M月", english = "MMMM"),
-
-    /** 總覽標題上方的日期，例如「12月24日星期四」與「Thursday, December 24」 */
-    OVERVIEW(chinese = "M月d日EEEE", english = "EEEE, MMMM d"),
-
-    /** 完整的日期與時間，兩種語言相同，例如「2026/12/24 15:05:09」 */
-    FULL_TIMESTAMP(chinese = "yyyy/MM/dd HH:mm:ss", english = "yyyy/MM/dd HH:mm:ss"),
-    ;
+class DateStyle private constructor(private val chinese: DateTimeFormatter, private val english: DateTimeFormatter) {
 
     /**
      * 以兩種語言的樣式文字建立
@@ -73,7 +30,7 @@ enum class DateStyle(private val chinese: DateTimeFormatter, private val english
      * @param chinese 正體中文的樣式文字
      * @param english 英文的樣式文字
      */
-    constructor(chinese: String, english: String) : this(chineseFormatter(chinese), englishFormatter(english))
+    private constructor(chinese: String, english: String) : this(chineseFormatter(chinese), englishFormatter(english))
 
     /**
      * 取得一種語言的格式
@@ -84,6 +41,52 @@ enum class DateStyle(private val chinese: DateTimeFormatter, private val english
     internal fun formatter(language: DisplayLanguage): DateTimeFormatter = when (language) {
         DisplayLanguage.TRADITIONAL_CHINESE -> chinese
         DisplayLanguage.ENGLISH -> english
+    }
+
+    /** 畫面使用的各種日期樣式 */
+    companion object {
+
+        /** 月與日，例如「12/24」 */
+        val MONTH_DAY = DateStyle(chinese = "M/d", english = "M/d")
+
+        /** 縮寫的月與日，例如「12月24日」與「Dec 24」 */
+        val SHORT_DATE = DateStyle(chinese = "M月d日", english = "MMM d")
+
+        /** 縮寫的月、日與時間，例如「12月24日 下午3:05」與「Dec 24 at 3:05 PM」 */
+        val SHORT_DATE_TIME = DateStyle(chineseDateTime("M月d日 "), englishFormatter("MMM d 'at' h:mm\u202Fa"))
+
+        /** 年、縮寫的月、日與時間，例如「2026年12月24日 下午3:05」與「Dec 24, 2026 at 3:05 PM」 */
+        val DATE_TIME = DateStyle(chineseDateTime("y年M月d日 "), englishFormatter("MMM d, y 'at' h:mm\u202Fa"))
+
+        /** 時間，例如「下午3:05」與「3:05 PM」 */
+        val TIME = DateStyle(chineseTime(), englishFormatter("h:mm\u202Fa"))
+
+        /** 縮寫的月、日與星期，例如「12月24日 週四」與「Dec 24 Thu」 */
+        val SHORT_DATE_WEEKDAY = DateStyle(chinese = "M月d日 EEE", english = "MMM d EEE")
+
+        /** 匯率的更新時間，二十四小時制，兩種語言相同，例如「4/26 14:05」 */
+        val RATE_TIME = DateStyle(chinese = "M/d HH:mm", english = "M/d HH:mm")
+
+        /** 同一年的日期標題，例如「12月24日週四」與「Thu, December 24」 */
+        val DAY_TITLE = DateStyle(chinese = "M月d日EEE", english = "EEE, MMMM d")
+
+        /** 其他年份的日期標題，例如「2025年12月24日」與「December 24, 2025」 */
+        val DAY_TITLE_WITH_YEAR = DateStyle(chinese = "y年M月d日", english = "MMMM d, y")
+
+        /** 月份標題，例如「2026年12月」與「Dec 2026」 */
+        val YEAR_MONTH_TITLE = DateStyle(chinese = "y年M月", english = "MMM y")
+
+        /** 年份標題，例如「2026年」與「2026」 */
+        val YEAR_TITLE = DateStyle(chinese = "y年", english = "y")
+
+        /** 年份之下的月份標題，例如「12月」與「December」 */
+        val MONTH_TITLE = DateStyle(chinese = "M月", english = "MMMM")
+
+        /** 總覽標題上方的日期，例如「12月24日星期四」與「Thursday, December 24」 */
+        val OVERVIEW = DateStyle(chinese = "M月d日EEEE", english = "EEEE, MMMM d")
+
+        /** 完整的日期與時間，兩種語言相同，例如「2026/12/24 15:05:09」 */
+        val FULL_TIMESTAMP = DateStyle(chinese = "yyyy/MM/dd HH:mm:ss", english = "yyyy/MM/dd HH:mm:ss")
     }
 }
 

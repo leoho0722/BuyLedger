@@ -32,8 +32,8 @@ struct LaunchOptions {
     /// 行事曆權限的模擬結果
     var calendarAccess: CalendarAccess = .granted
 
-    /// 要模擬的載入失敗情境
-    var loadFailure: LoadFailure = .none
+    /// 要模擬的載入失敗情境，`nil` 代表不模擬失敗
+    var loadFailure: LoadFailure?
 
     /// 是否讓四種主檔的新增、刪除與改名寫入失敗
     var shouldFailLookupWrites = false
@@ -143,7 +143,7 @@ extension LaunchOptions {
         case categoryFilterLarge
     }
 
-    /// App 內語言，`rawValue` 對齊 App 端 `BLUITestLanguage`
+    /// App 內語言，`rawValue` 對齊 App 端 `AppLanguage`
     enum Language: String {
 
         /// 正體中文
@@ -163,7 +163,7 @@ extension LaunchOptions {
         case accessibilityExtraExtraExtraLarge = "UICTContentSizeCategoryAccessibilityXXXL"
     }
 
-    /// 行事曆權限的模擬結果，`rawValue` 對齊 App 端 `BLUITestCalendarAccess`
+    /// 行事曆權限的模擬結果，`rawValue` 對齊 App 端 `BLUITestConfiguration` 接受的值
     enum CalendarAccess: String {
 
         /// 授予完整權限
@@ -196,35 +196,54 @@ extension LaunchOptions {
         case persistent
     }
 
-    /// 載入失敗情境，`rawValue` 對齊 App 端 `BLUITestLoadFailure`
-    enum LoadFailure: String {
-
-        /// 不模擬失敗
-        case none
+    /// 載入失敗情境，只能使用已宣告的值，每個值都對齊 App 端 `BLUITestLoadFailure`
+    struct LoadFailure: Sendable {
 
         /// 訂單載入每次都失敗
-        case orders
+        static let orders = LoadFailure(argument: "orders")
 
         /// 訂單只有第一次讀取先延遲再失敗，重試即成功
-        case ordersFirstReadOnly
+        static let ordersFirstReadOnly = LoadFailure(
+            argument: "ordersFirstReadOnly",
+            isDelayed: true
+        )
 
         /// 訂單每次讀取都先延遲再失敗，用來驗證讀取中離開畫面
-        case ordersDelayed
+        static let ordersDelayed = LoadFailure(argument: "ordersDelayed", isDelayed: true)
 
         /// 開團載入失敗
-        case campaigns
+        static let campaigns = LoadFailure(argument: "campaigns")
 
         /// 主檔載入失敗
-        case lookups
+        static let lookups = LoadFailure(argument: "lookups")
 
         /// 匯率每次讀取都先延遲再失敗，用來驗證讀取中切分頁
-        case exchangeRatesDelayed
+        static let exchangeRatesDelayed = LoadFailure(
+            argument: "exchangeRatesDelayed",
+            isDelayed: true
+        )
 
         /// 從未取得 AI 模型選單，每次讀取都失敗
-        case aiModels
+        static let aiModels = LoadFailure(argument: "aiModels")
 
         /// 只有第一次取得 AI 模型選單失敗，重試即成功
-        case aiModelsFirstReadOnly
+        static let aiModelsFirstReadOnly = LoadFailure(argument: "aiModelsFirstReadOnly")
+
+        /// 傳給 `-BLUITestLoadFailure` 的值
+        let argument: String
+
+        /// 失敗之前是否先延遲
+        let isDelayed: Bool
+
+        /// 以 App 端認得的值建立
+        ///
+        /// - Parameters:
+        ///   - argument: 傳給 `-BLUITestLoadFailure` 的值
+        ///   - isDelayed: 失敗之前是否先延遲
+        private init(argument: String, isDelayed: Bool = false) {
+            self.argument = argument
+            self.isDelayed = isDelayed
+        }
     }
 
     /// 啟動時的資料遷移，`rawValue` 對齊 App 端 `BLUITestMigration`
@@ -261,8 +280,8 @@ extension LaunchOptions {
             arguments += ["-UIPreferredContentSizeCategoryName", contentSizeCategory.rawValue]
         }
         arguments += ["-BLUITestCalendarAccess", calendarAccess.rawValue]
-        arguments += ["-BLUITestLoadFailure", loadFailure.rawValue]
-        if [.ordersDelayed, .ordersFirstReadOnly, .exchangeRatesDelayed].contains(loadFailure) {
+        arguments += ["-BLUITestLoadFailure", loadFailure?.argument ?? "none"]
+        if loadFailure?.isDelayed == true {
             arguments += ["-BLUITestReadDelaySeconds", String(readDelaySeconds)]
         }
         if shouldFailLookupWrites {

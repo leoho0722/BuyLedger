@@ -5,13 +5,13 @@ import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 
 /** Swift Export 執行期標頭檔修正的單元測試 */
-class SwiftRuntimeHeaderTest {
+class FixSwiftRuntimeHeaderTest {
 
     /** 驗證兩個建立包裝的方法都補上標註，其他內容不變 */
     @Test
     fun annotateOwnership_缺少標註_兩個方法都補上() {
         // When
-        val result = SwiftRuntimeHeader.annotateOwnership(header(annotation = ""))
+        val result = FixSwiftRuntimeHeader.annotateOwnership(header(annotation = ""))
 
         // Then
         assertEquals(header(annotation = "NS_RETURNS_RETAINED /* KT-90382 */ "), result)
@@ -21,10 +21,10 @@ class SwiftRuntimeHeaderTest {
     @Test
     fun annotateOwnership_已經補過_內容不變() {
         // Given
-        val annotated = SwiftRuntimeHeader.annotateOwnership(header(annotation = ""))
+        val annotated = FixSwiftRuntimeHeader.annotateOwnership(header(annotation = ""))
 
         // When
-        val result = SwiftRuntimeHeader.annotateOwnership(annotated)
+        val result = FixSwiftRuntimeHeader.annotateOwnership(annotated)
 
         // Then
         assertEquals(annotated, result)
@@ -43,11 +43,11 @@ class SwiftRuntimeHeaderTest {
         )
 
         // When
-        val results = headers.map { runCatching { SwiftRuntimeHeader.annotateOwnership(it) } }
+        val results = headers.map { runCatching { FixSwiftRuntimeHeader.annotateOwnership(it) } }
 
         // Then
         assertEquals(
-            List(headers.size) { "Kotlin 已經修正 KT-90382，刪除 SwiftRuntimeHeader 與使用它的地方 (見 shared/README.md)" },
+            List(headers.size) { "Kotlin 已經修正 KT-90382，刪除 FixSwiftRuntimeHeader 與使用它的地方 (見 shared/README.md)" },
             results.map { it.exceptionOrNull()?.message },
         )
     }
@@ -59,7 +59,7 @@ class SwiftRuntimeHeaderTest {
         val otherMethod = "+ (instancetype)copyWrapper NS_RETURNS_RETAINED;\n"
 
         // When
-        val result = SwiftRuntimeHeader.annotateOwnership(otherMethod + header(annotation = ""))
+        val result = FixSwiftRuntimeHeader.annotateOwnership(otherMethod + header(annotation = ""))
 
         // Then
         assertEquals(otherMethod + header(annotation = "NS_RETURNS_RETAINED /* KT-90382 */ "), result)
@@ -68,7 +68,7 @@ class SwiftRuntimeHeaderTest {
     /** 驗證標頭檔找不到要標註的方法時失敗，不會默默略過 */
     @Test
     fun annotateOwnership_找不到方法_失敗() {
-        assertFailsWith<IllegalStateException> { SwiftRuntimeHeader.annotateOwnership("@interface KotlinBase") }
+        assertFailsWith<IllegalStateException> { FixSwiftRuntimeHeader.annotateOwnership("@interface KotlinBase") }
     }
 
     /**

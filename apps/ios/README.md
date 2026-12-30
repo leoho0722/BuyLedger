@@ -28,7 +28,7 @@ apps/ios/
 │   ├── App/                      # 進入點與組裝：BuyLedgerApp、AppDelegate、AppLaunchConfigurator、AppPlatform (系統時間、曆法、識別碼與系統功能的唯一來源)、AppCoordinator (每個視窗的根 Coordinator)、AppStoreFactories (共用 Store 的工廠，依分頁分組)、LaunchMode (正式啟動或測試)、LaunchLedger (接好資料遷移的共用資料庫與依它組成的操作)、LedgerBackgroundTime (進入背景時把寫入與遷移做完)、PlatformBindingsAssembly (組裝 shared/ 要的平台能力)
 │   │   ├── Migration/            # MigrationAssembly (組裝資料遷移引擎)、MigrationRuntime
 │   │   └── Testing/              # UI 測試啟動 harness (#if DEBUG，進入點 BLUITestHarness)
-│   │       ├── Configuration/    # 啟動參數解析 (BLUITestConfiguration 與各參數列舉)
+│   │       ├── Configuration/    # 啟動參數解析 (BLUITestConfiguration 與各參數可用的值)
 │   │       ├── Seed/             # 種子資料組合 (BLUITestSeedProfile) 與各情境資料
 │   │       ├── TestDoubles/      # 後端 (幣別清單、AI 憑證與模型選單)、照片快取等依賴替身，與共用 Store 的讀取失敗、寫入失敗
 │   │       └── Overrides/        # UI 測試使用的 AppPlatform，依啟動設定換上替身
@@ -115,7 +115,7 @@ apps/ios/
 │   │   │   │   ├── OrderSourceManagement/、PaymentMethodManagement/、FeeItemManagement/ # 訂單來源、付款方式與費用項目各自的管理畫面、畫面狀態、共用 Store 工廠與呈現宿主 (資料來自 shared/ 的 Store)
 │   │   │   │   ├── OrderSourceEditForm/、FeeItemEditForm/ # 訂單來源與費用項目的整筆編輯表單與它顯示的值
 │   │   │   │   ├── Components/   # 管理畫面共用的列表、名稱編輯表單、沒有存成功的原因區段，以及呈現表單、刪除確認與失敗通知的宿主
-│   │   │   │   └── LookupAddForm/、LookupEditForm/、PaymentMethodEditForm/ # 新增、改名與付款方式編輯表單顯示的值
+│   │   │   │   └── LookupAddForm/ # 訂單來源的新增表單顯示的值
 │   │   │   ├── Domain/           # LookupCatalog、主檔種類 (LookupCatalogKind／LookupManagedKind)、費用項目與訂單來源被拒絕或不合法的原因
 │   │   │   └── Data/             # 比對兩個資料庫使用的 LegacyLookupReader、SharedLookupReader、LookupMirror
 │   │   ├── More/                 # iOS「更多」分頁

@@ -34,8 +34,15 @@ extension CanonicalDecimal: @retroactive Codable {
     /// - Parameter decoder: 對照檔的 decoder
     /// - Throws: 欄位不是字串，或字串不符合格式時拋出錯誤
     public init(from decoder: Decoder) throws(any Error) {
-        let text = try decoder.singleValueContainer().decode(String.self)
-        try self.init(parsing: text)
+        let container = try decoder.singleValueContainer()
+        let text = try container.decode(String.self)
+        guard let parsed = CanonicalDecimal(parsing: text) else {
+            throw DecodingError.dataCorruptedError(
+                in: container,
+                debugDescription: "「\(text)」不是正規化十進位字串"
+            )
+        }
+        self = parsed
     }
 
     /// 寫成 JSON 字串
@@ -68,11 +75,11 @@ extension CanonicalDecimal: @retroactive ExpressibleByStringLiteral {
     ///
     /// - Parameter value: 十進位字串；不符合格式時記錄測試問題並視為 0
     public init(stringLiteral value: String) {
-        do {
-            try self.init(parsing: value)
-        } catch {
-            Issue.record(error)
+        guard let parsed = CanonicalDecimal(parsing: value) else {
+            Issue.record("「\(value)」不是正規化十進位字串")
             self.init(0)
+            return
         }
+        self = parsed
     }
 }

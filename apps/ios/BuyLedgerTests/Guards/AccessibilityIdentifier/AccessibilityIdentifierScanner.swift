@@ -8,7 +8,25 @@
 import Foundation
 
 /// 掃描 `BLAccessibilityID` 命名空間的原始碼，取得受檢 identifier 並找出違反定義形式、命名格式與唯一性的宣告
-enum AccessibilityIdentifierScanner {}
+struct AccessibilityIdentifierScanner {
+
+    // MARK: - Properties
+
+    /// 命名空間目錄 (`BuyLedgerAccessibilityIDs/`) 的原始檔
+    let namespaceFiles: [SourceFile]
+
+    /// App 與 UI 測試 target 在命名空間目錄之外的原始檔
+    let outsideFiles: [SourceFile]
+
+    /// 範圍外目錄名稱 (相對路徑第一段)，每個都必須有原始檔；空陣列時不檢查
+    let outsideRoots: [String]
+
+    /// `outsideFiles` 中宣告系統 identifier 的檔案相對路徑；`nil` 時不檢查
+    let systemIdentifierPath: String?
+
+    /// 三個組字串函式的分隔符號
+    let separators: Separators
+}
 
 // MARK: - Nested Types
 
@@ -96,6 +114,34 @@ extension AccessibilityIdentifierScanner {
 
         /// 檔案原文
         let text: String
+
+        /// 註解與字串換成空格後的內容
+        let blankedText: String
+
+        /// 以檔案原文建立
+        ///
+        /// - Parameters:
+        ///   - relativePath: 相對於掃描根目錄的路徑
+        ///   - text: 檔案原文
+        init(relativePath: String, text: String) {
+            self.init(
+                relativePath: relativePath,
+                text: text,
+                blankedText: BlankedSwiftSource(text).text
+            )
+        }
+
+        /// 以檔案原文與已換成空格的內容建立
+        ///
+        /// - Parameters:
+        ///   - relativePath: 相對於掃描根目錄的路徑
+        ///   - text: 檔案原文
+        ///   - blankedText: 註解與字串換成空格後的內容
+        init(relativePath: String, text: String, blankedText: String) {
+            self.relativePath = relativePath
+            self.text = text
+            self.blankedText = blankedText
+        }
     }
 
     /// 三個組字串函式在變動段之前插入的分隔符號
@@ -235,52 +281,28 @@ extension AccessibilityIdentifierScanner {
 
     /// 掃描命名空間與範圍外目錄，檢查全部規則
     ///
-    /// - Parameters:
-    ///   - namespaceFiles: 命名空間目錄 (`BuyLedgerAccessibilityIDs/`) 的原始檔
-    ///   - outsideFiles: App 與 UI 測試 target 在命名空間目錄之外的原始檔
-    ///   - outsideRoots: 範圍外目錄名稱 (相對路徑第一段)，每個都必須有原始檔；空陣列時不檢查
-    ///   - systemIdentifierPath: `outsideFiles` 中宣告系統 identifier 的檔案相對路徑；`nil` 時不檢查
-    ///   - separators: 三個組字串函式的分隔符號
     /// - Returns: 定義清單與已排序的違規
-    static func scan(
-        namespaceFiles: [SourceFile],
-        outsideFiles: [SourceFile],
-        outsideRoots: [String],
-        systemIdentifierPath: String?,
-        separators: Separators
-    ) -> ScanResult {
-        let namespace = AccessibilityIdentifierDeclarationParser.scan(namespaceFiles)
-        let violations = [
-            namespace.violations,
-            AccessibilityIdentifierLocationChecker.violations(in: outsideFiles),
-            AccessibilityIdentifierLocationChecker.missingRootViolations(
-                roots: outsideRoots,
-                in: outsideFiles
-            ),
-            AccessibilityIdentifierSystemLiteralChecker.violations(
-                in: outsideFiles,
+    func scan() -> ScanResult {
+        let namespace = AccessibilityIdentifierDeclarationParser(files: namespaceFiles).scan()
+        var violations = namespace.violations
+        violations += outsideFiles.flatMap {
+            AccessibilityIdentifierLocationChecker(file: $0).violations()
+        }
+        violations += missingRootViolations()
+        if let systemIdentifierPath {
+            violations += AccessibilityIdentifierSystemLiteralChecker(
+                files: outsideFiles,
                 systemIdentifierPath: systemIdentifierPath
-            ),
-            AccessibilityIdentifierRules.violations(
-                of: namespace.definitions,
-                separators: separators
-            ),
-        ].flatMap { $0 }
+            ).violations()
+        }
+        violations += AccessibilityIdentifierRules(
+            definitions: namespace.definitions,
+            separators: separators
+        ).violations()
         return ScanResult(
             definitions: namespace.definitions,
             violations: sortedViolations(violations)
         )
-    }
-
-    /// 把違規整理成每筆一行的描述
-    ///
-    /// - Parameter violations: 已排序的違規
-    /// - Returns: 每筆一行的描述；沒有違規時為「無」
-    static func describe(_ violations: [Violation]) -> String {
-        guard !violations.isEmpty else {
-            return "無"
-        }
-        return violations.map(\.description).joined(separator: "\n")
     }
 }
 
@@ -288,11 +310,32 @@ extension AccessibilityIdentifierScanner {
 
 private extension AccessibilityIdentifierScanner {
 
+    /// 找出沒有任何原始檔的範圍外目錄
+    ///
+    /// - Returns: 每個沒有原始檔的目錄一筆空掃描違規；`outsideRoots` 為空陣列時沒有違規
+    func missingRootViolations() -> [Violation] {
+        let missingRoots = outsideRoots.filter { root in
+            outsideFiles.allSatisfy {
+                !$0.relativePath.hasPrefix("\(root)/")
+            }
+        }
+        return missingRoots.map {
+            Violation(
+                rule: .emptyScan,
+                path: $0,
+                line: 1,
+                subject: "BLAccessibilityID.(掃描)",
+                value: "",
+                detail: "範圍外目錄 \($0)/ 沒有任何原始檔"
+            )
+        }
+    }
+
     /// 依相對路徑、行號、規則宣告順序、描述排序，讓輸出可重現
     ///
     /// - Parameter violations: 未排序的違規
     /// - Returns: 已排序的違規
-    static func sortedViolations(_ violations: [Violation]) -> [Violation] {
+    func sortedViolations(_ violations: [Violation]) -> [Violation] {
         let ruleOrder = Rule.allCases
         return violations.sorted { lhs, rhs in
             if lhs.path != rhs.path {

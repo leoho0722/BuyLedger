@@ -129,7 +129,7 @@
   - Coordinator 要寫單元測試 (如 `AppCoordinatorTests`、`MoreCoordinatorTests`)：導覽與呈現的規則只在這裡，沒有其他單元測試。測試以 `MockAppStoreFactories` 交出固定的狀態與輸出，真的 Store 只用在驗證對映與接線的測試 (如 `OrderEditStoreFactoryTests` 與 `SharedBridge/`)。
 - **畫面的共用 Store 的 handle 只由 Coordinator 以工廠建立，放進它的屬性、`path` 或 `sheet`，每次改變都包在 `update(_:)`**：`SharedStoreOwner` 比對前後的 `sharedStores`，關閉移除的 Store 並補送還沒取走的輸出；沒有經過 `update(_:)` 時不會關閉。
 - **新增接共用 Store 的畫面時，兩處漏掉不會編譯失敗**：Coordinator 有新的地方放 handle 時，它的 `sharedStores` 要列出，否則畫面關閉後 Store 不會立刻關閉，還沒取走的輸出也不會送達；新增只給 Debug 使用的 Kotlin 入口時，`scripts/embed-kotlin-shared.sh` 的名單要加上它。
-- **第一個畫面需要的值在建立物件時就帶齊**：保存的語言由 `AppSessionStore` 建立時讀出，`AppSession` 的第一份狀態就有；App 版本由 `AppLaunchConfigurator.makeCoordinatorDependencies(platform:legacyStore:ledger:notifyForeground:)` 傳入。等畫面出現才載入時，啟動會先以錯的語言顯示一次。
+- **第一個畫面需要的值在建立物件時就帶齊**：保存的語言由 `AppSessionStore` 建立時讀出，`AppSession` 的第一份狀態就有；App 版本由 `AppLaunchConfigurator.makeCoordinatorDependencies(legacyStore:ledger:notifyForeground:)` 傳入。等畫面出現才載入時，啟動會先以錯的語言顯示一次。
 
 ### 錯誤與診斷訊息
 
@@ -157,7 +157,7 @@
 
 ### SwiftData 容器與範例資料
 
-- **Production 的 SwiftData 容器在同一 process 最多建立一個，需要匯入時才建立**：多個容器會讓同一 process 的資料狀態不一致 (即使 SQLite 同名)。`BuyLedgerApp.init` 以 `AppLaunchConfigurator.prepareLegacyStore(crashDiagnosticsClient:)` 取得還沒開啟的 `LegacyStore`，由它開啟一次並保管；不另建容器或存取全域單例。
+- **Production 的 SwiftData 容器在同一 process 最多建立一個，需要匯入時才建立**：多個容器會讓同一 process 的資料狀態不一致 (即使 SQLite 同名)。`BuyLedgerApp.init` 以 `AppLaunchConfigurator.prepareLegacyStore()` 取得還沒開啟的 `LegacyStore`，由它開啟一次並保管；不另建容器或存取全域單例。
   - 啟動時不先開啟：已經切換的裝置不需要它，打不開或開啟時終止都不應該擋住帳本。
   - `makeBootstrap` 只由 `AppLaunchConfigurator` 呼叫，`make` 維持 `private`。
 - **正式 App 不載入範例資料**，首次啟動是真正的空狀態；`LedgerOrder.sampleOrders`、`FxRateSnapshot.fallback` 只用於 Preview 與測試。
@@ -206,7 +206,6 @@
 - **待另開 change 處理**：
   - Service 直接呼叫系統 framework (例如 EventKit、PhotosUI、LocalAuthentication、UIApplication)。
 - **暫不遷移**：跨檔 extension 自己型別的既有檔 (`LedgerOrder+OrderMutation`、`LedgerOrder+Samples`) 維持現狀；新程式不再新增這類檔。
-- **已決定改依 kit、尚未遷移**：`BLUITestHarness` 的 static I/O 函式。
 
 ## 已裁定的產品決策
 

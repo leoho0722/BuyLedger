@@ -11,6 +11,9 @@ import kotlin.test.assertEquals
 /** 以契約的樣本測試 [BackendExchangeRateProvider] */
 class BackendExchangeRateProviderTest {
 
+    /** 契約的樣本檔 */
+    private val contract = ContractSamples()
+
     /** `exchange-rates.json` 的匯率表 */
     private val table = ExchangeRateTable(
         timestampEpochMillis = 1_766_534_401_000,
@@ -33,11 +36,11 @@ class BackendExchangeRateProviderTest {
     @Test
     fun fetchLatest_契約的樣本_原樣交給共用程式碼() = runTest {
         // Given
-        val sample = ContractSamples.read("exchange-rates.json")
+        val sample = contract.read("exchange-rates.json")
         val bodies = mapOf(
             sample to table,
             sample.replace("ExchangeRate-API", "Another Provider") to table.copy(source = "Another Provider"),
-            ContractSamples.read("exchange-rates-without-source.json") to table.copy(source = null),
+            contract.read("exchange-rates-without-source.json") to table.copy(source = null),
         )
 
         // When
@@ -51,7 +54,7 @@ class BackendExchangeRateProviderTest {
     @Test
     fun fetchLatest_內容不能使用_內容讀不懂() = runTest {
         // Given
-        val sample = ContractSamples.read("exchange-rates.json")
+        val sample = contract.read("exchange-rates.json")
         val bodies = listOf(
             sample.replace("\"base\": \"TWD\"", "\"base\": \"USD\""),
             sample.replace("1766534401", Long.MAX_VALUE.toString()),

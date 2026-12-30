@@ -2,11 +2,12 @@ package com.leoho.buyledger.shared.network
 
 import java.io.File
 
-/** `shared/backend-contract/` 的樣本 */
-internal object ContractSamples {
-
-    /** 樣本的目錄；單元測試的工作目錄是模組的目錄 */
-    private val directory = File("../backend-contract")
+/**
+ * `shared/backend-contract/` 的樣本
+ *
+ * @property directory 樣本的目錄；單元測試的工作目錄是模組的目錄
+ */
+internal class ContractSamples(private val directory: File = File("../backend-contract")) {
 
     /**
      * 讀取一份樣本

@@ -27,7 +27,7 @@ struct CampaignConfirmationTests {
         let confirmation = CampaignConfirmation(shared)
 
         // Then
-        #expect(confirmation == .settlement(campaignName: "四月韓國團"))
+        #expect(confirmation == CampaignConfirmation(kind: .settlement, campaignName: "四月韓國團"))
         #expect(
             texts(of: confirmation) == [
                 "結團結算",
@@ -49,10 +49,10 @@ struct CampaignConfirmationTests {
 
         // When
         let detail = CampaignConfirmation(shared)
-        let list = CampaignConfirmation.listDeletion(campaignName: "四月韓國團")
+        let list = CampaignConfirmation(kind: .listDeletion, campaignName: "四月韓國團")
 
         // Then
-        #expect(detail == .detailDeletion(campaignName: "四月韓國團"))
+        #expect(detail == CampaignConfirmation(kind: .detailDeletion, campaignName: "四月韓國團"))
         #expect(texts(of: detail) == texts(of: list))
         #expect(
             texts(of: list) == [

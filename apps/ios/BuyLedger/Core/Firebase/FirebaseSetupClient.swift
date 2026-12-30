@@ -13,6 +13,9 @@ struct FirebaseSetupClient: Sendable {
 
     // MARK: - Properties
 
+    /// UI 測試與 Preview 使用的空實作，不初始化 Firebase
+    static let noop = FirebaseSetupClient(installAppCheckProvider: { }, configureApp: { })
+
     /// 決定 App Check 向 Firebase 證明 App 沒有被改過的方式
     ///
     /// - Note: 必須在 `configureApp` 之前呼叫，之後設定不會生效
@@ -41,12 +44,4 @@ extension FirebaseSetupClient {
             }
         )
     }
-}
-
-// MARK: - Properties
-
-extension FirebaseSetupClient {
-
-    /// UI 測試與 Preview 使用的空實作，不初始化 Firebase
-    static let noop = FirebaseSetupClient(installAppCheckProvider: { }, configureApp: { })
 }

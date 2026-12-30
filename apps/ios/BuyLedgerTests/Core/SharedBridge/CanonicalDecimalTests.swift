@@ -34,7 +34,7 @@ struct CanonicalDecimalTests {
     ])
     func text_各種寫法的數值_輸出正規化字串(source: String, expected: String) throws {
         // Given
-        let decimal = try CanonicalDecimal(parsing: source)
+        let decimal = try #require(CanonicalDecimal(parsing: source))
 
         // When
         let text = decimal.text
@@ -90,18 +90,11 @@ struct CanonicalDecimalTests {
         "-.5",
     ])
     func initParsing_不完整的十進位字串_讀取失敗(text: String) {
-        // Given
-        var actualError: CanonicalDecimalError?
-
         // When
-        do throws(CanonicalDecimalError) {
-            _ = try CanonicalDecimal(parsing: text)
-        } catch {
-            actualError = error
-        }
+        let decimal = CanonicalDecimal(parsing: text)
 
         // Then
-        #expect(actualError == .malformed(text))
+        #expect(decimal == nil)
     }
 
     /// 驗證有效數字剛好 38 位時讀得出來，開頭的 0 不計入
@@ -115,7 +108,7 @@ struct CanonicalDecimalTests {
     ])
     func initParsing_有效數字剛好38位_讀得出完整的數值(digits: String) throws {
         // When
-        let decimal = try CanonicalDecimal(parsing: digits)
+        let decimal = try #require(CanonicalDecimal(parsing: digits))
 
         // Then
         #expect(decimal.text.hasSuffix("12345678901234567890123456789012345678"))
@@ -128,7 +121,7 @@ struct CanonicalDecimalTests {
     @Test
     func digitCounts_負數與小數_不計負號與小數點() throws {
         // Given
-        let decimal = try CanonicalDecimal(parsing: "-1234.0367")
+        let decimal = try #require(CanonicalDecimal(parsing: "-1234.0367"))
 
         // When
         let counts = [decimal.integerDigitCount, decimal.fractionDigitCount]

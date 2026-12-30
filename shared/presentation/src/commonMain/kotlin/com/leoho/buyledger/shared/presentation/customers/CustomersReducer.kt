@@ -5,7 +5,6 @@ import com.leoho.buyledger.shared.coremodel.LedgerOrder
 import com.leoho.buyledger.shared.coremodel.NameCollator
 import com.leoho.buyledger.shared.data.LedgerQuerySource
 import com.leoho.buyledger.shared.domain.CustomerRow
-import com.leoho.buyledger.shared.domain.CustomerRows
 import com.leoho.buyledger.shared.presentation.Destination
 import com.leoho.buyledger.shared.presentation.Effect
 import com.leoho.buyledger.shared.presentation.EffectKey
@@ -110,7 +109,7 @@ internal class CustomersReducer(
         cancelInFlight = true,
         failureIntent = CustomersLoadFailed,
     ) {
-        val customers = compute { CustomerRows.build(snapshot, nameCollator).map { it.toItem() } }
+        val customers = compute { CustomerRow.list(snapshot, nameCollator).map { it.toItem() } }
         emit(CustomersLoaded(customers))
     }
 }

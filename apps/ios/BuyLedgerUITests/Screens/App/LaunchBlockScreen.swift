@@ -22,30 +22,21 @@ struct LaunchBlockScreen {
 extension LaunchBlockScreen {
 
     /// 要先確認才會執行的動作
-    enum Action {
+    struct Action: Sendable {
 
         /// 移開共用資料庫
-        case moveAside
+        static let moveAside = Action(identifier: BLAccessibilityID.LaunchBlock.moveAsideButton)
 
         /// 以空白帳本開始
-        case startEmpty
+        static let startEmpty = Action(identifier: BLAccessibilityID.LaunchBlock.startEmptyButton)
 
         /// 從舊資料重新匯入
-        case importRetired
+        static let importRetired = Action(
+            identifier: BLAccessibilityID.LaunchBlock.importRetiredButton
+        )
 
         /// 按鈕的 identifier
-        var identifier: String {
-            switch self {
-            case .moveAside:
-                BLAccessibilityID.LaunchBlock.moveAsideButton
-
-            case .startEmpty:
-                BLAccessibilityID.LaunchBlock.startEmptyButton
-
-            case .importRetired:
-                BLAccessibilityID.LaunchBlock.importRetiredButton
-            }
-        }
+        let identifier: String
     }
 }
 

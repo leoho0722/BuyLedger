@@ -30,12 +30,13 @@ struct AppLaunchConfiguratorFirebaseTests {
         // Given
         let log = EventLog()
 
+        var platform = AppPlatform.unset
+        platform.firebaseSetupClient = makeSetupClient(log: log)
+        platform.telemetryService = makeTelemetryService(log: log)
+
         // When
-        AppLaunchConfigurator.configure(
-            mode: .standard,
+        AppLaunchConfigurator(platform: platform, mode: .standard).configure(
             telemetryConsent: consent,
-            firebaseSetupClient: makeSetupClient(log: log),
-            telemetryService: makeTelemetryService(log: log),
             signal: LaunchConfigurationSignal()
         )
 
@@ -72,13 +73,12 @@ struct AppLaunchConfiguratorFirebaseTests {
         let log = EventLog()
         var service = TelemetryService.unset
         service.discardStoredRecords = { log.append("刪除先前的紀錄") }
+        var platform = AppPlatform.unset
+        platform.telemetryService = service
 
         // When
-        AppLaunchConfigurator.discardRecordsWithoutConsent(
-            mode: mode,
-            telemetryConsent: consent,
-            telemetryService: service
-        )
+        AppLaunchConfigurator(platform: platform, mode: mode)
+            .discardRecordsWithoutConsent(telemetryConsent: consent)
 
         // Then
         #expect(log.events == expected)
@@ -94,11 +94,8 @@ struct AppLaunchConfiguratorFirebaseTests {
         let signal = LaunchConfigurationSignal()
 
         // When
-        AppLaunchConfigurator.configure(
-            mode: mode,
+        AppLaunchConfigurator(platform: .unset, mode: mode).configure(
             telemetryConsent: .granted,
-            firebaseSetupClient: .unset,
-            telemetryService: .unset,
             signal: signal
         )
 

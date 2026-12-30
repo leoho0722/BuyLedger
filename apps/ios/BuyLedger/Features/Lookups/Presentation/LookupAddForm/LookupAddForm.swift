@@ -8,19 +8,13 @@
 import BuyLedgerSharedPresentation
 import Foundation
 
-/// 新增主檔的表單顯示的值，各種主檔共用
+/// 訂單來源的新增表單顯示的值
 struct LookupAddForm: Equatable, Sendable {
 
     // MARK: - Properties
 
     /// 輸入中的名稱
     let name: String
-
-    /// 輸入中的無卡分類，只有付款方式使用
-    let isCardless: Bool
-
-    /// 輸入中的銀行匯款分類，只有付款方式使用
-    let isBankTransfer: Bool
 
     /// 是否可以送出
     let canSubmit: Bool
@@ -48,8 +42,6 @@ extension LookupAddForm {
     init(_ form: SharedPresentation.lookups.LookupAddForm) {
         self.init(
             name: form.name,
-            isCardless: form.isCardless,
-            isBankTransfer: form.isBankTransfer,
             canSubmit: form.canSubmit,
             isSaving: form.isSaving,
             hasUnsavedChanges: form.hasUnsavedChanges,
@@ -79,8 +71,6 @@ extension LookupAddForm {
     ///
     /// - Parameters:
     ///   - name: 輸入中的名稱
-    ///   - isCardless: 輸入中的無卡分類
-    ///   - isBankTransfer: 輸入中的銀行匯款分類
     ///   - canSubmit: 是否可以送出
     ///   - isSaving: 是否正在存檔
     ///   - hasUnsavedChanges: 是否有還沒儲存的輸入
@@ -89,8 +79,6 @@ extension LookupAddForm {
     /// - Returns: 固定內容
     static func makeSample(
         name: String = "",
-        isCardless: Bool = false,
-        isBankTransfer: Bool = false,
         canSubmit: Bool = false,
         isSaving: Bool = false,
         hasUnsavedChanges: Bool = false,
@@ -99,8 +87,6 @@ extension LookupAddForm {
     ) -> LookupAddForm {
         LookupAddForm(
             name: name,
-            isCardless: isCardless,
-            isBankTransfer: isBankTransfer,
             canSubmit: canSubmit,
             isSaving: isSaving,
             hasUnsavedChanges: hasUnsavedChanges,

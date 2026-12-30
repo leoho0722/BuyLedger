@@ -57,9 +57,9 @@ struct LedgerWriteFaultTests {
     ) async throws {
         try await SharedLedgerTestSupport.withLedger { environment in
             // Given
-            BLUITestHarness.injectLedgerWriteFaultIfNeeded(
+            let configuration = BLUITestConfiguration(arguments: arguments)
+            BLUITestHarness(configuration: configuration).injectLedgerWriteFaultIfNeeded(
                 into: environment.object,
-                configuration: BLUITestConfiguration(arguments: arguments),
                 sleep: { _ in }
             )
 

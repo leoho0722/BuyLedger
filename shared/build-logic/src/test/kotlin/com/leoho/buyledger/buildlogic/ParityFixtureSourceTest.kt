@@ -77,4 +77,17 @@ class ParityFixtureSourceTest {
         assertContains(lines, "@Test")
         assertContains(lines, "OrderSummaryParity.verify(orderSummaryFixture)")
     }
+
+    /** 驗證主題的實作是類別時，產生的測試先建立實例 */
+    @Test
+    fun renderTest_實作是類別_先建立實例再比對() {
+        // Given
+        val source = ParityFixtureSource("repository-scenarios", "{}\n", isSubjectClass = true)
+
+        // When
+        val lines = source.renderTest().lines().map(String::trim)
+
+        // Then
+        assertContains(lines, "RepositoryScenariosParity().verify(repositoryScenariosFixture)")
+    }
 }

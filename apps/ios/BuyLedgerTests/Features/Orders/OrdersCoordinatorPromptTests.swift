@@ -113,10 +113,7 @@ struct OrdersCoordinatorPromptTests {
 
         // Then
         let message = try #require(support.stores.orderDetail.initialViewState.deletionMessage)
-        #expect(
-            coordinator.alertPlan
-                == .confirming(.detailDeletion(message: message))
-        )
+        #expect(coordinator.alertPlan == .confirming(.detailDeletion(message: message)))
         #expect(coordinator.isPresentingModal)
     }
 

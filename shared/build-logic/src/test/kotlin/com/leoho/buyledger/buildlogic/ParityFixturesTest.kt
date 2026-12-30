@@ -60,7 +60,7 @@ class ParityFixturesTest {
     /** 驗證檔案和對應表完全相同時沒有違規 */
     @Test
     fun violations_檔案和對應表相同_沒有違規() {
-        assertEquals(emptyList(), ParityFixtures.violations(files, assignment))
+        assertEquals(emptyList(), ParityFixtures(assignment).violations(files))
     }
 
     // spectra-scenario: financial-formula-parity / A fixture file without a module
@@ -71,7 +71,7 @@ class ParityFixturesTest {
         val changed = files - "parity/customer-rows.json" + "parity/new-subject.json"
 
         // When
-        val violations = ParityFixtures.violations(changed, assignment)
+        val violations = ParityFixtures(assignment).violations(changed)
 
         // Then
         val expected = listOf(
@@ -92,7 +92,7 @@ class ParityFixturesTest {
         )
 
         // When
-        val violations = ParityFixtures.violations(setOf("parity/order-summary.json"), repeated)
+        val violations = ParityFixtures(repeated).violations(setOf("parity/order-summary.json"))
 
         // Then
         assertEquals(listOf("parity/order-summary.json 由多個模組驗證：:domain、:data"), violations)
@@ -105,7 +105,7 @@ class ParityFixturesTest {
         val withReader = assignment + (":data" to ModuleFixtures(read = parity("order-summary")))
 
         // When / Then
-        assertEquals(emptyList(), ParityFixtures.violations(files, withReader))
+        assertEquals(emptyList(), ParityFixtures(withReader).violations(files))
     }
 
     /** 驗證只有讀取的模組時，對照檔仍算沒有人驗證 */
@@ -115,7 +115,7 @@ class ParityFixturesTest {
         val readerOnly = mapOf(":data" to ModuleFixtures(read = parity("order-summary")))
 
         // When
-        val violations = ParityFixtures.violations(setOf("parity/order-summary.json"), readerOnly)
+        val violations = ParityFixtures(readerOnly).violations(setOf("parity/order-summary.json"))
 
         // Then
         assertEquals(listOf("parity/order-summary.json 沒有驗證的模組"), violations)
@@ -128,7 +128,7 @@ class ParityFixturesTest {
         val withCases = files + "platform/exchange-rate-cases.json"
 
         // When
-        val violations = ParityFixtures.violations(withCases, assignment, platformCases("exchange-rate-cases"))
+        val violations = ParityFixtures(assignment, platformCases("exchange-rate-cases")).violations(withCases)
 
         // Then
         assertEquals(emptyList(), violations)
@@ -138,7 +138,7 @@ class ParityFixturesTest {
     @Test
     fun violations_不由模組驗證的案例表不存在_列出路徑() {
         // When
-        val violations = ParityFixtures.violations(files, assignment, platformCases("exchange-rate-cases"))
+        val violations = ParityFixtures(assignment, platformCases("exchange-rate-cases")).violations(files)
 
         // Then
         assertEquals(listOf("platform/exchange-rate-cases.json 列在對應表，但沒有這個檔案"), violations)
@@ -152,7 +152,7 @@ class ParityFixturesTest {
         val withModule = mapOf(":data" to ModuleFixtures(verified = platformCases("exchange-rate-cases")))
 
         // When
-        val violations = ParityFixtures.violations(setOf(path), withModule, platformCases("exchange-rate-cases"))
+        val violations = ParityFixtures(withModule, platformCases("exchange-rate-cases")).violations(setOf(path))
 
         // Then
         assertEquals(listOf("$path 已由模組驗證，要從不由模組驗證的清單移除"), violations)
@@ -162,7 +162,7 @@ class ParityFixturesTest {
     @Test
     fun violations_專案沒有顯示格式的案例表_列出路徑() {
         // When
-        val violations = ParityFixtures.violations(emptySet())
+        val violations = ParityFixtures.project.violations(emptySet())
 
         // Then
         assertContains(violations, "platform/formatting-cases.json 列在對應表，但沒有這個檔案")
@@ -175,7 +175,7 @@ class ParityFixturesTest {
         val withDataset = files + "dataset/dataset-checksum.json"
 
         // When
-        val violations = ParityFixtures.violations(withDataset, assignment)
+        val violations = ParityFixtures(assignment).violations(withDataset)
 
         // Then
         assertEquals(listOf("dataset/dataset-checksum.json 沒有驗證的模組"), violations)
@@ -188,7 +188,7 @@ class ParityFixturesTest {
         val misplaced = files + "stray.json" + "parity/nested/deep.json"
 
         // When
-        val violations = ParityFixtures.violations(misplaced, assignment)
+        val violations = ParityFixtures(assignment).violations(misplaced)
 
         // Then
         assertEquals(listOf("parity/nested/deep.json 沒有驗證的模組", "stray.json 沒有驗證的模組"), violations)
@@ -201,7 +201,7 @@ class ParityFixturesTest {
         val moved = files - "parity/order-summary.json" + "dataset/order-summary.json"
 
         // When
-        val violations = ParityFixtures.violations(moved, assignment)
+        val violations = ParityFixtures(assignment).violations(moved)
 
         // Then
         val expected = listOf(
@@ -220,7 +220,7 @@ class ParityFixturesTest {
             val json = fixtureWithCases(count - 1)
 
             // When
-            val violations = ParityFixtures.caseCountViolations { if (it == path) json else null }
+            val violations = ParityFixtures.project.caseCountViolations { if (it == path) json else null }
 
             // Then
             val subject = path.substringAfterLast("/").removeSuffix(".json")
@@ -232,7 +232,7 @@ class ParityFixturesTest {
     @Test
     fun caseCountViolations_案例數相同_沒有違規() {
         // When
-        val violations = ParityFixtures.caseCountViolations { countsByPath[it]?.let(::fixtureWithCases) }
+        val violations = ParityFixtures.project.caseCountViolations { countsByPath[it]?.let(::fixtureWithCases) }
 
         // Then
         assertEquals(emptyList(), violations)
@@ -245,7 +245,7 @@ class ParityFixturesTest {
         val readPaths = mutableListOf<String>()
 
         // When
-        val violations = ParityFixtures.caseCountViolations(assignment) { path ->
+        val violations = ParityFixtures(assignment).caseCountViolations { path ->
             readPaths.add(path)
             fixtureWithCases(0)
         }
@@ -262,7 +262,7 @@ class ParityFixturesTest {
         val path = "parity/customer-rows.json"
 
         // When
-        val violations = ParityFixtures.caseCountViolations { if (it == path) "{}" else null }
+        val violations = ParityFixtures.project.caseCountViolations { if (it == path) "{}" else null }
 
         // Then
         assertEquals(listOf("$path 讀不出案例清單"), violations)
@@ -276,7 +276,7 @@ class ParityFixturesTest {
         val json = "{ \"cases\": [{} {}] }"
 
         // When
-        val violations = ParityFixtures.caseCountViolations { if (it == path) json else null }
+        val violations = ParityFixtures.project.caseCountViolations { if (it == path) json else null }
 
         // Then
         assertEquals(listOf("$path 不是有效的 JSON"), violations)
@@ -290,7 +290,7 @@ class ParityFixturesTest {
         val json = ""
 
         // When
-        val violations = ParityFixtures.caseCountViolations { if (it == path) json else null }
+        val violations = ParityFixtures.project.caseCountViolations { if (it == path) json else null }
 
         // Then
         assertEquals(listOf("$path 沒有內容"), violations)
@@ -305,7 +305,7 @@ class ParityFixturesTest {
             (":data" to ModuleFixtures(verified = listOf(FixtureFile("dataset", "order-summary"))))
 
         // When
-        val violations = ParityFixtures.violations(duplicated, withDataset)
+        val violations = ParityFixtures(withDataset).violations(duplicated)
 
         // Then
         val expected = listOf("order-summary.json 在多個目錄同名：dataset/order-summary.json、parity/order-summary.json")

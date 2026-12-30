@@ -65,10 +65,16 @@ struct LookupFormProblemTests {
     @Test("各種表單寫入失敗時說明是哪個操作失敗")
     func saveFailedMessage_各種表單_說明失敗的操作() {
         // Given
+        let paymentMethodEditing = PaymentMethodManagementViewState.Form.makeSample(
+            kind: .editing,
+            name: "信用卡"
+        )
         let resources = [
             LookupAddForm.makeSample().saveFailedMessage,
-            LookupEditForm.makeSample(originalName: "服飾").saveFailedMessage,
-            PaymentMethodEditForm.makeSample(name: "信用卡").saveFailedMessage,
+            LookupManagementViewState.Form.makeSample().saveFailedMessage,
+            PaymentMethodManagementViewState.Form.makeSample(kind: .addition).saveFailedMessage,
+            LookupManagementViewState.Form.makeSample(originalName: "服飾").saveFailedMessage,
+            paymentMethodEditing.saveFailedMessage,
             OrderSourceEditForm.makeSample().saveFailedMessage,
         ]
 
@@ -78,6 +84,8 @@ struct LookupFormProblemTests {
         // Then
         #expect(
             messages == [
+                "新增失敗，請稍後再試。",
+                "新增失敗，請稍後再試。",
                 "新增失敗，請稍後再試。",
                 "重新命名失敗，請稍後再試。",
                 "付款方式編輯失敗，請稍後再試。",

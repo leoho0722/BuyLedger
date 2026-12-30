@@ -24,31 +24,36 @@ extension OrderSourceRejection {
 
         case .feeItemOnSourceAndPaymentMethod(let overlap):
             self = .invalidConfiguration(
-                .feeItemOnSourceAndPaymentMethod(feeItemName: overlap.value.feeItemName)
+                .init(kind: .feeItemOnSourceAndPaymentMethod, itemName: overlap.value.feeItemName)
             )
 
         case .duplicateFeeItem(let duplicate):
             self = .invalidConfiguration(
-                .duplicateFeeItem(feeItemName: duplicate.value.feeItemName)
+                .init(kind: .duplicateFeeItem, itemName: duplicate.value.feeItemName)
             )
 
         case .duplicateAcceptedPaymentMethod(let duplicate):
             self = .invalidConfiguration(
-                .duplicateAcceptedPaymentMethod(
-                    paymentMethodName: duplicate.value.paymentMethodName
+                .init(
+                    kind: .duplicateAcceptedPaymentMethod,
+                    itemName: duplicate.value.paymentMethodName
                 )
             )
 
         case .unknownFeeItem(let unknown):
-            self = .invalidConfiguration(.unknownFeeItem(feeItemName: unknown.value.feeItemName))
+            self = .invalidConfiguration(
+                .init(kind: .unknownFeeItem, itemName: unknown.value.feeItemName)
+            )
 
         case .unknownPaymentMethod(let unknown):
             self = .invalidConfiguration(
-                .unknownPaymentMethod(paymentMethodName: unknown.value.paymentMethodName)
+                .init(kind: .unknownPaymentMethod, itemName: unknown.value.paymentMethodName)
             )
 
         case .invalidFeeValue(let invalid):
-            self = .invalidConfiguration(.invalidValue(feeItemName: invalid.value.feeItemName))
+            self = .invalidConfiguration(
+                .init(kind: .invalidValue, itemName: invalid.value.feeItemName)
+            )
         }
     }
 }

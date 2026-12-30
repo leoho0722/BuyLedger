@@ -191,16 +191,12 @@ private extension BLUITestSeedSwitchTests {
             arguments: ["-BLUITest", "-BLUITestSeed", profile.rawValue] + migrationArguments
         )
         var assembly = device.makeAssembly()
-        assembly.makeStateStore = await BLUITestHarness.stateStoreFactory(
-            replacing: assembly.makeStateStore,
-            now: assembly.now,
-            configuration: configuration
-        )
+        assembly.makeStateStore = await BLUITestHarness(configuration: configuration)
+            .stateStoreFactory(replacing: assembly.makeStateStore, now: assembly.now)
         let environment = KotlinReference(assembly.environment)
-        let service = await BLUITestHarness.applyMigrationPolicy(
+        let service = await BLUITestHarness(configuration: configuration).applyMigrationPolicy(
             to: assembly.makeRuntime().service,
-            environment: environment,
-            configuration: configuration
+            environment: environment
         )
         return Launch(environment: environment, service: service)
     }

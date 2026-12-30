@@ -201,7 +201,11 @@ private extension LaunchDecisionTests {
         variants = expanding(variants, \.isLedgerIntact, with: [nil, true, false])
         variants = expanding(variants, \.legacyOrders, with: legacyOrders)
         variants = expanding(variants, \.attemptedSteps, with: steps)
-        return expanding(variants, \.allowances, with: [[], LaunchResolution.retry.allowances])
+        return expanding(
+            variants,
+            \.allowances,
+            with: [LaunchAllowances.none, LaunchResolution.retry.allowances]
+        )
     }
 
     /// 讓每一個狀況的一項條件換成每一個值

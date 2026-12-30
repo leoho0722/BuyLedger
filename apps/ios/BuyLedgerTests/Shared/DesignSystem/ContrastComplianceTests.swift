@@ -58,15 +58,12 @@ struct ContrastComplianceTests {
             ("錯誤或下降", LKColor.dangerInk, [LKColor.bgSurface, .blSurface]),
             ("警告", LKColor.warningInk, [LKColor.warningSubtle]),
         ]
+        let contrast = ColorContrast(appearance: appearance)
 
         for combination in combinations {
             for background in combination.backgrounds {
                 // When
-                let ratio = ColorContrast.ratio(
-                    combination.text,
-                    on: background,
-                    appearance: appearance
-                )
+                let ratio = contrast.ratio(combination.text, on: background)
 
                 // Then
                 #expect(
@@ -85,18 +82,11 @@ struct ContrastComplianceTests {
         // Given
         let deleteIcon = LKColor.danger
         let buttonBorder = LKColor.borderControl
+        let contrast = ColorContrast(appearance: appearance)
 
         // When
-        let deleteRatio = ColorContrast.ratio(
-            deleteIcon,
-            on: LKColor.bgSurface,
-            appearance: appearance
-        )
-        let borderRatio = ColorContrast.ratio(
-            buttonBorder,
-            on: LKColor.bgCanvas,
-            appearance: appearance
-        )
+        let deleteRatio = contrast.ratio(deleteIcon, on: LKColor.bgSurface)
+        let borderRatio = contrast.ratio(buttonBorder, on: LKColor.bgCanvas)
 
         // Then
         #expect(deleteRatio >= 3, "刪除圖示在 \(appearance) 下僅 \(deleteRatio)")
@@ -117,12 +107,12 @@ struct ContrastComplianceTests {
     func badgeTone_標記文字疊在標記底色_對比達文字下限(tone: LKBadgeTone, appearance: ColorContrast.Appearance) {
         // Given
         let colors = badgeColors(for: tone)
+        let contrast = ColorContrast(appearance: appearance)
 
         // When
-        let ratio = ColorContrast.ratio(
+        let ratio = contrast.ratio(
             colors.text,
-            on: [colors.background, LKColor.bgSurface],
-            appearance: appearance
+            on: [colors.background, LKColor.bgSurface]
         )
 
         // Then
@@ -140,12 +130,12 @@ struct ContrastComplianceTests {
     func rankTone_名次疊在標記底色_對比達文字下限(rank: Int, appearance: ColorContrast.Appearance) {
         // Given
         let colors = badgeColors(for: CustomerTopCard.badgeTone(forRank: rank))
+        let contrast = ColorContrast(appearance: appearance)
 
         // When
-        let ratio = ColorContrast.ratio(
+        let ratio = contrast.ratio(
             colors.text,
-            on: [colors.background, LKColor.bgSurface],
-            appearance: appearance
+            on: [colors.background, LKColor.bgSurface]
         )
 
         // Then
@@ -162,9 +152,10 @@ struct ContrastComplianceTests {
         // Given
         let numeral = depth.numeral
         let background = depth.background
+        let contrast = ColorContrast(appearance: appearance)
 
         // When
-        let ratio = ColorContrast.ratio(numeral, on: background, appearance: appearance)
+        let ratio = contrast.ratio(numeral, on: background)
 
         // Then
         #expect(ratio >= Self.textFloor, "熱力圖第 \(depth.rawValue) 級數字在 \(appearance) 下僅 \(ratio)")
@@ -177,10 +168,11 @@ struct ContrastComplianceTests {
     func background_相鄰熱力圖級數_底色可目視區分(appearance: ColorContrast.Appearance) {
         // Given
         let levels = BLHeatmapDepth.allCases
+        let contrast = ColorContrast(appearance: appearance)
 
         // When
         let ratios = zip(levels, levels.dropFirst()).map { lower, upper in
-            ColorContrast.ratio(lower.background, on: upper.background, appearance: appearance)
+            contrast.ratio(lower.background, on: upper.background)
         }
 
         // Then
@@ -199,10 +191,11 @@ struct ContrastComplianceTests {
     func gradientColors_彩底主卡漸層兩端_白字達文字對比下限(appearance: ColorContrast.Appearance) {
         // Given
         let ends = BLHeroCardBackground.gradientColors
+        let contrast = ColorContrast(appearance: appearance)
 
         // When
         let ratios = ends.map {
-            ColorContrast.ratio(.white, on: $0, appearance: appearance)
+            contrast.ratio(.white, on: $0)
         }
 
         // Then
@@ -218,9 +211,9 @@ struct ContrastComplianceTests {
     @Test(arguments: ColorContrast.Appearance.allCases)
     func components_所有具名色彩資源_皆解析到資源而非系統預設色(appearance: ColorContrast.Appearance) {
         // Given
-        let fallback = ColorContrast.components(
-            of: Color("BLResourceThatDoesNotExist", bundle: .assets),
-            appearance: appearance
+        let contrast = ColorContrast(appearance: appearance)
+        let fallback = contrast.components(
+            of: Color("BLResourceThatDoesNotExist", bundle: .assets)
         )
         var resources: [(name: String, color: Color)] = [
             ("BLHeroGradientStart", BLHeroCardBackground.gradientColors[0]),
@@ -233,7 +226,7 @@ struct ContrastComplianceTests {
 
         // When
         let resolved = resources.map {
-            ($0.name, ColorContrast.components(of: $0.color, appearance: appearance))
+            ($0.name, contrast.components(of: $0.color))
         }
 
         // Then
@@ -250,10 +243,11 @@ struct ContrastComplianceTests {
     func blSecondaryLabel_疊在三種背景_對比達文字下限(appearance: ColorContrast.Appearance) {
         // Given
         let backgrounds: [Color] = [.blSurface, .blBackground, .blSecondaryBackground]
+        let contrast = ColorContrast(appearance: appearance)
 
         // When
         let ratios = backgrounds.map {
-            ColorContrast.ratio(.blSecondaryLabel, on: $0, appearance: appearance)
+            contrast.ratio(.blSecondaryLabel, on: $0)
         }
 
         // Then
@@ -283,11 +277,12 @@ struct ContrastComplianceTests {
             ("blTeal", .blTeal),
             ("blIndigo", .blIndigo),
         ]
+        let standard = ColorContrast(appearance: pair.standard)
+        let increased = ColorContrast(appearance: pair.increased)
 
         // When
         let unchanged = colors.filter {
-            ColorContrast.components(of: $0.color, appearance: pair.standard)
-                == ColorContrast.components(of: $0.color, appearance: pair.increased)
+            standard.components(of: $0.color) == increased.components(of: $0.color)
         }
 
         // Then

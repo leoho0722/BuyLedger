@@ -92,9 +92,10 @@ struct LegacyStoreUnavailableTests {
         let blockedLaunch = await device.launch(isLegacyStoreAvailable: false)
         let blockedGate = blockedLaunch.status.gate
         try await blockedLaunch.terminate()
+        let storeDirectory = device.locations.rootDirectory
         let recovery = BuyLedgerDatabase(
             modelContainer: device.container,
-            storeLocation: .directory(device.locations.rootDirectory)
+            resolveStoreDirectory: { storeDirectory }
         )
         let recoveredDirectory = try #require(try await recovery.quarantineStore())
 

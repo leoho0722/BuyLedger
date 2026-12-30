@@ -14,12 +14,18 @@ enum CampaignAlertPlan: Equatable, Sendable {
     case empty
 
     /// 要使用者確認的操作
+    ///
+    /// - Parameter confirmation: 要確認的操作
     case confirming(CampaignConfirmation)
 
     /// 詳情要告知使用者的事
+    ///
+    /// - Parameter notice: 要告知的事
     case notifyingFromDetail(CampaignNotice)
 
     /// 清單要告知使用者的事
+    ///
+    /// - Parameter notice: 要告知的事
     case notifyingFromList(CampaignNotice)
 }
 

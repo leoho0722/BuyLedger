@@ -7,17 +7,51 @@
 
 import Foundation
 
-/// 唯讀列舉 App 正式原始碼，收集服務宣告並執行服務擁有權的兩條守門規則
-enum ServiceOwnershipScanner {}
+/// 唯讀掃描原始碼，收集服務宣告並執行服務擁有權的兩條守門規則
+struct ServiceOwnershipScanner {
 
-// MARK: - Computed Properties
+    // MARK: - Properties
 
-extension ServiceOwnershipScanner {
+    /// 已清空非程式碼文字的原始碼，相對路徑以掃描根目錄為準
+    let sources: [ServiceOwnershipModels.SourceFile]
 
-    /// 同一 checkout 的正式原始碼根目錄，由目前測試檔位置定位
-    static var productionRoot: URL {
-        TestPaths.iosRoot
-            .appending(path: "BuyLedger")
+    // MARK: - Init
+
+    /// 清空片段的非程式碼文字後建立
+    ///
+    /// - Parameter files: 測試建立的原始碼片段
+    init(files: [ServiceOwnershipModels.SourceFile]) {
+        sources = files.map {
+            ServiceOwnershipModels.SourceFile(
+                path: $0.path,
+                contents: BlankedSwiftSource($0.contents).text
+            )
+        }
+    }
+
+    /// 以已清空非程式碼文字的掃描結果建立
+    ///
+    /// - Parameter snapshot: 原始碼目錄的掃描結果
+    init(snapshot: SwiftSourceSnapshot<BlankedSwiftSource>) {
+        sources = snapshot.files.map {
+            ServiceOwnershipModels.SourceFile(path: $0.relativePath, contents: $0.processed.text)
+        }
+    }
+
+    /// 唯讀讀取指定根目錄的原始碼後建立
+    ///
+    /// - Parameter root: 原始碼根目錄
+    /// - Throws: 根目錄不存在或不是目錄、讀檔失敗時丟出錯誤
+    init(root: URL) throws {
+        let root = root.standardizedFileURL
+        var isDirectory: ObjCBool = false
+        guard FileManager.default.fileExists(atPath: root.path, isDirectory: &isDirectory),
+              isDirectory.boolValue else {
+            throw ServiceOwnershipModels.ScanError.sourceRootNotFound(path: root.path)
+        }
+        self.init(
+            snapshot: try SwiftSourceSnapshot(root: root, process: BlankedSwiftSource.init)
+        )
     }
 }
 
@@ -25,68 +59,20 @@ extension ServiceOwnershipScanner {
 
 extension ServiceOwnershipScanner {
 
-    /// 唯讀列舉正式原始碼並執行兩條服務守門規則
+    /// 收集服務並檢查擁有權與資料庫服務數量
     ///
-    /// - Parameter root: App 正式原始碼根目錄
-    /// - Returns: 服務清單與違規，不會寫入檔案
-    /// - Throws: 根目錄無效、沒有服務宣告或讀檔失敗時丟出錯誤
-    static func scanTree(under root: URL) throws -> ServiceOwnershipModels.ScanResult {
-        let root = root.standardizedFileURL
-        var isDirectory: ObjCBool = false
-        guard FileManager.default.fileExists(atPath: root.path, isDirectory: &isDirectory),
-              isDirectory.boolValue,
-              let enumerator = FileManager.default.enumerator(
-                  at: root,
-                  includingPropertiesForKeys: nil
-              ) else {
-            throw ServiceOwnershipModels.ScanError.sourceRootNotFound(path: root.path)
-        }
-        let prefix = root.path.hasSuffix("/") ? root.path : root.path + "/"
-        let urls: [URL] = enumerator.compactMap { item in
-            guard let url = item as? URL, url.pathExtension == "swift" else {
-                return nil
-            }
-            return url
-        }
-        var files: [ServiceOwnershipModels.SourceFile] = []
-        for url in urls.sorted(by: { first, second in first.path < second.path }) {
-            files.append(
-                ServiceOwnershipModels.SourceFile(
-                    path: String(url.standardizedFileURL.path.dropFirst(prefix.count)),
-                    contents: try String(contentsOf: url, encoding: .utf8)
-                )
-            )
-        }
-        return try scan(files: files)
-    }
-
-    /// 清空非程式碼文字後，收集服務並檢查擁有權與資料庫服務數量
-    ///
-    /// - Parameter files: 正式原始碼或測試建立的片段
     /// - Returns: 服務清單與兩條規則的違規
     /// - Throws: 沒有適用的服務宣告時丟出 `noServiceDeclarations`
-    static func scan(
-        files: [ServiceOwnershipModels.SourceFile]
-    ) throws(ServiceOwnershipModels.ScanError) -> ServiceOwnershipModels.ScanResult {
-        let sources = files.map {
-            ServiceOwnershipModels.SourceFile(
-                path: $0.path,
-                contents: DependencyConventionLexing.blankedCommentsAndStrings(in: $0.contents)
-            )
-        }
-        let services = ServiceOwnershipRules.collectedServices(in: sources)
+    func scan() throws(ServiceOwnershipModels.ScanError) -> ServiceOwnershipModels.ScanResult {
+        let rules = ServiceOwnershipRules(files: sources)
+        let services = rules.collectedServices()
         guard !services.isEmpty else {
             throw .noServiceDeclarations
         }
         return ServiceOwnershipModels.ScanResult(
             services: services,
-            foreignReferences: ServiceOwnershipRules.foreignReferences(
-                in: sources,
-                services: services
-            ),
-            duplicateDatabaseServices: ServiceOwnershipRules.duplicateDatabaseServices(
-                in: services
-            )
+            foreignReferences: rules.foreignReferences(to: services),
+            duplicateDatabaseServices: rules.duplicateDatabaseServices(in: services)
         )
     }
 }

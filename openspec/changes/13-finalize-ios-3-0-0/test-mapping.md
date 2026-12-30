@@ -992,7 +992,7 @@
 
 | 被刪的測試 | 處理 | 接手的測試或理由 |
 | --- | --- | --- |
-| `mergeOrders_資料庫回報讀取錯誤_保留持久層錯誤包裝` | 接手 | Kotlin `LedgerWriterTest.write_交易丟出例外_回報失敗而且下一筆照常寫入`、Kotlin `LedgerFailureTest.toLedgerFailure_七種失敗_種類欄位與代碼逐一對應` |
+| `mergeOrders_資料庫回報讀取錯誤_保留持久層錯誤包裝` | 接手 | Kotlin `LedgerWriterTest.write_交易丟出例外_回報失敗而且下一筆照常寫入`、Kotlin `LedgerFailureTest.toLedgerFailure_七種失敗_欄位與代碼逐一對應` |
 
 ### `OrderServiceMergeTests`
 

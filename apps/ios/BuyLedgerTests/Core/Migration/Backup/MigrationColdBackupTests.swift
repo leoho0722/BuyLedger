@@ -457,7 +457,7 @@ private extension MigrationColdBackupTests {
     func makeStore() throws -> ModelContainer {
         try FileManager.default.createDirectory(at: workspace, withIntermediateDirectories: true)
         let container = try TestContainerCreationLock.withLock { () throws(PersistenceError) in
-            try PersistenceContainer.makePersistentForTesting(storeURL: storeURL)
+            try PersistenceContainer(storeURL: storeURL).makePersistentForTesting()
         }
         try insertOrder(id: "A0001", photos: photos, into: container)
         try insertOrder(id: "A0002", photos: [], into: container)
@@ -628,7 +628,7 @@ private extension MigrationColdBackupTests {
             to: restoredURL
         )
         return try TestContainerCreationLock.withLock { () throws(PersistenceError) in
-            try PersistenceContainer.makePersistentForTesting(storeURL: restoredURL)
+            try PersistenceContainer(storeURL: restoredURL).makePersistentForTesting()
         }
     }
 

@@ -8,8 +8,8 @@ import com.leoho.buyledger.shared.data.photo.OrderPhotoFile
 import com.leoho.buyledger.shared.data.photo.PhotoFile
 import com.leoho.buyledger.shared.data.photo.PhotoFiles
 import com.leoho.buyledger.shared.data.photo.PhotoInput
-import com.leoho.buyledger.shared.data.records.OrderBaseComparison
 import com.leoho.buyledger.shared.data.records.OrderRecords
+import com.leoho.buyledger.shared.data.records.isSameDate
 
 /**
  * 訂單的讀寫；寫入各是一個交易
@@ -188,7 +188,7 @@ public class OrderRepository @LedgerAssemblyApi constructor(
 
             val consumedOrders = sources.filter { it.id != order.id }.associateWith { records.find(it.id) }
             val isChanged = consumedOrders.any { (base, stored) ->
-                stored == null || !OrderBaseComparison.isUnchanged(stored, base)
+                stored == null || !stored.isUnchanged(since = base)
             }
             if (isChanged) {
                 val current = consumedOrders.values.filterNotNull()
@@ -225,12 +225,12 @@ public class OrderRepository @LedgerAssemblyApi constructor(
             val storedPhotos = records.fetchPhotos(input.order.id)
             if (
                 stored == null ||
-                !OrderBaseComparison.isUnchanged(stored, base) ||
+                !stored.isUnchanged(since = base) ||
                 (basePhotoHashes != null && basePhotoHashes != storedPhotos.map { it.sha256 })
             ) {
                 return@writePhotos LedgerCommit.unchanged(OrderSaveOutcome.Conflict(stored, storedPhotos))
             }
-            val order = OrderBaseComparison.preservingStoredForm(input.order, stored)
+            val order = input.order.preservingStoredForm(stored)
             write(records, order, photoFiles)
             LedgerCommit.written(OrderSaveOutcome.Saved)
         }
@@ -264,6 +264,40 @@ public class OrderRepository @LedgerAssemblyApi constructor(
 
 /** 是否已經併入另一筆訂單 */
 private val LedgerOrder.isMerged: Boolean get() = status == OrderStatus.MERGED
+
+/**
+ * 檢查訂單是否還是呼叫端讀到的內容
+ *
+ * 不比對照片，讀取訂單時不帶照片；商品識別碼不分大小寫，兩個平台產生的寫法不同
+ *
+ * @param since 呼叫端編輯前讀到的訂單
+ * @return 照片以外的內容都相同時為 `true`
+ */
+private fun LedgerOrder.isUnchanged(since: LedgerOrder): Boolean =
+    isSameDate(date, since.date) && comparableContent() == since.comparableContent()
+
+/**
+ * 使用者沒有改的日期與商品識別碼沿用資料庫的寫法，原樣存回時內容才不會變
+ *
+ * @param stored 資料庫目前的訂單
+ * @return 可以取代 [stored] 的訂單
+ */
+private fun LedgerOrder.preservingStoredForm(stored: LedgerOrder): LedgerOrder {
+    val storedItemIds = stored.items.associate { it.id.uppercase() to it.id }
+    return copy(
+        date = if (isSameDate(date, stored.date)) stored.date else date,
+        items = items.map { it.copy(id = storedItemIds[it.id.uppercase()] ?: it.id) },
+    )
+}
+
+/**
+ * 轉成可以直接比較的內容，數值不同的寫法會變成相同
+ *
+ * @return 除了日期與照片以外的內容；日期另外比對
+ */
+private fun LedgerOrder.comparableContent(): RawOrder = toRawOrder().run {
+    copy(dateEpochMillis = 0, items = items.map { it.copy(id = it.id.uppercase()) })
+}
 
 /**
  * 新增一筆訂單與它的照片，並在同一個交易執行 [writeOthers]
