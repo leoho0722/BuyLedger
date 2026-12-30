@@ -357,9 +357,9 @@
     <string name="campaigns_general_message_no_writable_calendar">No writable calendar was found. Add or enable a writable calendar, then try again.</string>
     <string name="campaigns_general_message_reminder_creation_failed">The reminder could not be created. Please try again later.</string>
     <string name="campaigns_general_message_reminder_link_removal_failed">Removing the reminder link failed. Try again later.</string>
-    <string name="campaigns_general_message_reminder_turned_off">The reminder was turned off, but removing its calendar event failed. Please remove it manually from Calendar.</string>
-    <string name="campaigns_general_message_reminder_updated_but">The reminder was updated, but removing the previous calendar event failed. Please remove it manually from Calendar.</string>
-    <string name="campaigns_general_message_campaign_deleted_but">The campaign was deleted, but removing its calendar reminder failed. Please remove it manually from Calendar.</string>
+    <string name="campaigns_general_message_reminder_event_removal_failed">The reminder was turned off, but removing its calendar event failed. Please remove it manually from Calendar.</string>
+    <string name="campaigns_general_message_old_reminder_event_removal_failed">The reminder was updated, but removing the previous calendar event failed. Please remove it manually from Calendar.</string>
+    <string name="campaigns_general_message_deleted_campaign_reminder_removal_failed">The campaign was deleted, but removing its calendar reminder failed. Please remove it manually from Calendar.</string>
     <string name="orders_general_message_receipt_status_update_failed">The receipt status could not be updated. Try again later.</string>
     <string name="orders_general_label_open_settings">Open Settings</string>
     <string name="orders_detail_label_campaign_name">Campaign Name</string>

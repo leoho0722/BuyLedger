@@ -171,7 +171,7 @@ class CampaignListFlowTest {
         val requestCount = calendar.requestCount
         screen.clickDescription(screen.string(R.string.action_back))
         screen.waitUntilGone(screen.string(R.string.orders_general_label_campaign_details))
-        val notice = screen.string(R.string.campaigns_general_message_campaign_deleted_but)
+        val notice = screen.string(R.string.campaigns_general_message_deleted_campaign_reminder_removal_failed)
 
         // When
         askKoreaDeletion(screen)
@@ -197,7 +197,7 @@ class CampaignListFlowTest {
         screen.addKoreaReminder()
         calendar.revokeAccess()
         val requestCount = calendar.requestCount
-        val notice = screen.string(R.string.campaigns_general_message_reminder_turned_off)
+        val notice = screen.string(R.string.campaigns_general_message_reminder_event_removal_failed)
         val reminder = screen.string(R.string.campaigns_detail_label_order_reminder)
 
         // When

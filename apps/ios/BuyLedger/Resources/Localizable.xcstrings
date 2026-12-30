@@ -749,22 +749,6 @@
         }
       }
     },
-    "campaigns.general.message.campaignDeletedBut" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "The campaign was deleted, but removing its calendar reminder failed. Please remove it manually from Calendar."
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "開團已刪除，但行事曆上的提醒事件移除失敗，請自行到行事曆刪除。"
-          }
-        }
-      }
-    },
     "campaigns.general.message.campaignDeletionFailed" : {
       "localizations" : {
         "en" : {
@@ -845,6 +829,22 @@
         }
       }
     },
+    "campaigns.general.message.deletedCampaignReminderRemovalFailed" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The campaign was deleted, but removing its calendar reminder failed. Please remove it manually from Calendar."
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "開團已刪除，但行事曆上的提醒事件移除失敗，請自行到行事曆刪除。"
+          }
+        }
+      }
+    },
     "campaigns.general.message.noWritableCalendar" : {
       "localizations" : {
         "en" : {
@@ -857,6 +857,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "找不到可寫入的行事曆，請新增或啟用一個可寫入的行事曆後再試。"
+          }
+        }
+      }
+    },
+    "campaigns.general.message.oldReminderEventRemovalFailed" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The reminder was updated, but removing the previous calendar event failed. Please remove it manually from Calendar."
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "提醒已更新，但舊的行事曆事件移除失敗，請自行到行事曆刪除。"
           }
         }
       }
@@ -877,23 +893,7 @@
         }
       }
     },
-    "campaigns.general.message.reminderLinkRemovalFailed" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Removing the reminder link failed. Try again later."
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "提醒連結移除失敗，請稍後再試。"
-          }
-        }
-      }
-    },
-    "campaigns.general.message.reminderTurnedOff" : {
+    "campaigns.general.message.reminderEventRemovalFailed" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -909,18 +909,18 @@
         }
       }
     },
-    "campaigns.general.message.reminderUpdatedBut" : {
+    "campaigns.general.message.reminderLinkRemovalFailed" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "The reminder was updated, but removing the previous calendar event failed. Please remove it manually from Calendar."
+            "value" : "Removing the reminder link failed. Try again later."
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "提醒已更新，但舊的行事曆事件移除失敗，請自行到行事曆刪除。"
+            "value" : "提醒連結移除失敗，請稍後再試。"
           }
         }
       }

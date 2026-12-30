@@ -364,9 +364,9 @@
     <string name="campaigns_general_message_no_writable_calendar">找不到可寫入的行事曆，請新增或啟用一個可寫入的行事曆後再試。</string>
     <string name="campaigns_general_message_reminder_creation_failed">訂購提醒建立失敗，請稍後再試。</string>
     <string name="campaigns_general_message_reminder_link_removal_failed">提醒連結移除失敗，請稍後再試。</string>
-    <string name="campaigns_general_message_reminder_turned_off">提醒已關閉，但行事曆上的提醒事件移除失敗，請自行到行事曆刪除。</string>
-    <string name="campaigns_general_message_reminder_updated_but">提醒已更新，但舊的行事曆事件移除失敗，請自行到行事曆刪除。</string>
-    <string name="campaigns_general_message_campaign_deleted_but">開團已刪除，但行事曆上的提醒事件移除失敗，請自行到行事曆刪除。</string>
+    <string name="campaigns_general_message_reminder_event_removal_failed">提醒已關閉，但行事曆上的提醒事件移除失敗，請自行到行事曆刪除。</string>
+    <string name="campaigns_general_message_old_reminder_event_removal_failed">提醒已更新，但舊的行事曆事件移除失敗，請自行到行事曆刪除。</string>
+    <string name="campaigns_general_message_deleted_campaign_reminder_removal_failed">開團已刪除，但行事曆上的提醒事件移除失敗，請自行到行事曆刪除。</string>
     <string name="orders_general_message_receipt_status_update_failed">收款狀態更新失敗，請稍後再試。</string>
     <string name="orders_general_label_open_settings">前往設定</string>
     <string name="orders_detail_label_campaign_name">開團名稱</string>
