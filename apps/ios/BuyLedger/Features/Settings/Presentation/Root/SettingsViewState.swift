@@ -232,7 +232,7 @@ extension SettingsViewState {
         /// 驗證失敗或取消
         case authenticationFailed
 
-        /// 裝置目前不能進行本機驗證
+        /// 裝置沒有設定密碼，不能驗證
         case screenLockMissing
 
         /// 由共用模組的說明建立

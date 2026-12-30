@@ -21,7 +21,7 @@ struct SharedAppEnvironmentEventsTests {
     func observe_回到前景_通知一次() async throws {
         // Given
         let events = SharedAppEnvironmentEvents(
-            makeForegroundEvents: { Self.singleEvent() },
+            makeForegroundEvents: { singleEvent() },
             makeSignificantTimeChanges: { AsyncStream { $0.finish() } }
         )
         let emitter = RecordingEnvironmentEventEmitter()
@@ -46,7 +46,7 @@ struct SharedAppEnvironmentEventsTests {
         // Given
         let events = SharedAppEnvironmentEvents(
             makeForegroundEvents: { AsyncStream { $0.finish() } },
-            makeSignificantTimeChanges: { Self.singleEvent() }
+            makeSignificantTimeChanges: { singleEvent() }
         )
         let emitter = RecordingEnvironmentEventEmitter()
 
@@ -143,7 +143,7 @@ private extension SharedAppEnvironmentEventsTests {
     /// 建立送出一個事件就結束的來源
     ///
     /// - Returns: 只有一個元素的串流
-    static func singleEvent() -> AsyncStream<Void> {
+    func singleEvent() -> AsyncStream<Void> {
         AsyncStream { continuation in
             continuation.yield(())
             continuation.finish()

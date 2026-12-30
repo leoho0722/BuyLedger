@@ -60,19 +60,25 @@ extension CampaignAlertPlan {
 
     /// 要使用者確認的操作；目前不是確認框時為 `nil`
     var confirmation: CampaignConfirmation? {
-        guard case .confirming(let confirmation) = self else { return nil }
+        guard case .confirming(let confirmation) = self else {
+            return nil
+        }
         return confirmation
     }
 
     /// 詳情要告知使用者的事；目前不是這種通知時為 `nil`
     var detailNotice: CampaignNotice? {
-        guard case .notifyingFromDetail(let notice) = self else { return nil }
+        guard case .notifyingFromDetail(let notice) = self else {
+            return nil
+        }
         return notice
     }
 
     /// 清單要告知使用者的事；目前不是這種通知時為 `nil`
     var listNotice: CampaignNotice? {
-        guard case .notifyingFromList(let notice) = self else { return nil }
+        guard case .notifyingFromList(let notice) = self else {
+            return nil
+        }
         return notice
     }
 }

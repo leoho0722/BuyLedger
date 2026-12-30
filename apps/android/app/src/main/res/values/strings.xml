@@ -295,7 +295,7 @@
     <string name="orders_lookup_label_order_source_fees">訂單來源的費用</string>
     <string name="orders_lookup_label_fee_value">費用數值</string>
     <string name="orders_lookup_label_add_accepted_payment_method">新增接受的付款方式</string>
-    <string name="orders_lookup_message_order_source_updated_try">訂單來源未能儲存，名稱與設定都維持原樣，請再試一次。</string>
+    <string name="orders_lookup_message_order_source_update_failed">訂單來源未能儲存，名稱與設定都維持原樣，請再試一次。</string>
     <string name="orders_lookup_message_order_source_name_required">請輸入訂單來源名稱</string>
     <string name="orders_lookup_message_order_source_name_exists">已有同名的訂單來源</string>
     <string name="orders_lookup_message_order_source_fee_on_both">費用項目「%1$s」同時出現在訂單來源與接受的付款方式，設定不合法，未寫入</string>
@@ -492,7 +492,7 @@
     <string name="orders_general_label_do_keep_photo">取消保留這張照片</string>
     <string name="orders_general_label_keep_photo">保留這張照片</string>
     <string name="orders_general_label_last_month">上月</string>
-    <string name="orders_general_message_batch_status_update">批次更新狀態失敗，請稍後再試。</string>
+    <string name="orders_general_message_batch_status_update_failed">批次更新狀態失敗，請稍後再試。</string>
     <string name="orders_general_message_category_addition_failed">商品類別新增失敗，請稍後再試。</string>
     <string name="orders_general_message_merged_order_save_failed">合併訂單儲存失敗，請稍後再試。</string>
     <string name="orders_general_message_order_deletion_failed">訂單刪除失敗，請稍後再試。</string>

@@ -78,7 +78,7 @@ extension OrderListNotice {
             "orders.general.message.orderStatusUpdateFailed"
 
         case .batchStatusUpdateFailed:
-            "orders.general.message.batchStatusUpdate"
+            "orders.general.message.batchStatusUpdateFailed"
 
         case .deleteFailed:
             "orders.general.message.orderDeletionFailed"

@@ -165,9 +165,9 @@ class OrderSelectionFlowTest {
         changeStatus(screen, OrderStatus.DELIVERED)
 
         // Then
-        screen.waitForText(R.string.orders_general_message_batch_status_update)
+        screen.waitForText(R.string.orders_general_message_batch_status_update_failed)
         screen.click(screen.string(R.string.orders_merge_label_ok))
-        screen.waitUntilGone(screen.string(R.string.orders_general_message_batch_status_update))
+        screen.waitUntilGone(screen.string(R.string.orders_general_message_batch_status_update_failed))
         assertEquals(statuses, screen.orderListState.rows.map { it.status })
     }
 

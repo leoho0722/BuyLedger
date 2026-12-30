@@ -42,7 +42,7 @@ abstract class CheckSchemaSnapshots : DefaultTask() {
         }
     }
 
-    /** 資料庫每個版本提交的結構快照 */
+    /** 遷移檔與結構快照的比對規則 */
     companion object {
 
         /**

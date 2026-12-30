@@ -62,7 +62,7 @@ struct SnapshotOrderMergeTests {
     /// - Note: 照片為固定顏色的 PNG，直接放進照片格，不經過非同步的讀檔
     /// - Note: 尺寸為 iPhone 直向 393 × 852
     @Test
-    func mergePhotoPickerSheet_七張照片選滿上限_顯示已選與未選照片() throws {
+    func mergePhotoPickerView_七張照片選滿上限_顯示已選與未選照片() throws {
         // Given
         let images = try makeMergeImages(count: 7)
 
@@ -82,7 +82,7 @@ struct SnapshotOrderMergeTests {
     /// - Note: 尺寸為 iPhone 直向 393 × 852
     /// - Note: 照片與滿額測試相同
     @Test
-    func mergePhotoPickerSheet_七張照片只選部分_顯示未選取照片() throws {
+    func mergePhotoPickerView_七張照片只選部分_顯示未選取照片() throws {
         // Given
         let images = try makeMergeImages(count: 7)
 
@@ -125,7 +125,7 @@ struct SnapshotOrderMergeTests {
     /// - Parameter variant: 要驗證的外觀與字級
     /// - Throws: 照片位元組無法產生時丟出，測試以失敗結束
     @Test("合併照片挑選的深色外觀與最大字級", arguments: SnapshotAppearance.darkAndLargestText)
-    func mergePhotoPickerSheet_不同外觀與字級_照片與說明看得到(variant: SnapshotAppearance) throws {
+    func mergePhotoPickerView_不同外觀與字級_照片與說明看得到(variant: SnapshotAppearance) throws {
         // Given
         let images = try makeMergeImages(count: 7)
 

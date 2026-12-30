@@ -7,10 +7,10 @@ import kotlinx.coroutines.channels.Channel
 /** 由測試控制結果、結束與失敗的啟動準備平台 */
 internal class FakeAppLaunchPreparer : AppLaunchPreparer {
 
-    /** 要送出的結果；`close` 讓觀察返回，帶原因的 `close` 讓它丟出錯誤 */
+    /** 要送出的結果；`close` 讓 [prepare] 返回，帶原因的 `close` 讓它丟出錯誤 */
     val source: Channel<LaunchReadiness> = Channel(Channel.UNLIMITED)
 
-    /** 觀察是否收到取消 */
+    /** [prepare] 是否收到取消 */
     var isCancelled: Boolean = false
         private set
 

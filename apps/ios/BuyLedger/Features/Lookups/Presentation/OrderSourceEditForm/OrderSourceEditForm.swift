@@ -106,7 +106,7 @@ extension OrderSourceEditForm {
 
     /// 寫入失敗時顯示的文字
     var saveFailedMessage: LocalizedStringResource {
-        "orders.lookup.message.orderSourceUpdatedTry"
+        "orders.lookup.message.orderSourceUpdateFailed"
     }
 
     /// 是否阻擋下滑關閉：有未儲存的變更要先確認，存檔中不能關閉

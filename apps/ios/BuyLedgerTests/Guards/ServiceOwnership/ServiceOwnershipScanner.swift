@@ -37,22 +37,6 @@ struct ServiceOwnershipScanner {
             ServiceOwnershipModels.SourceFile(path: $0.relativePath, contents: $0.processed.text)
         }
     }
-
-    /// 唯讀讀取指定根目錄的原始碼後建立
-    ///
-    /// - Parameter root: 原始碼根目錄
-    /// - Throws: 根目錄不存在或不是目錄、讀檔失敗時丟出錯誤
-    init(root: URL) throws {
-        let root = root.standardizedFileURL
-        var isDirectory: ObjCBool = false
-        guard FileManager.default.fileExists(atPath: root.path, isDirectory: &isDirectory),
-              isDirectory.boolValue else {
-            throw ServiceOwnershipModels.ScanError.sourceRootNotFound(path: root.path)
-        }
-        self.init(
-            snapshot: try SwiftSourceSnapshot(root: root, process: BlankedSwiftSource.init)
-        )
-    }
 }
 
 // MARK: - Internal Method

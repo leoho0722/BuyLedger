@@ -33,19 +33,19 @@ extension BLAccessibilityID {
     }
 
     /// 詢問要不要收集紀錄的同意頁
-    enum Onboarding {
+    enum TelemetryConsent {
 
         /// 同意頁的根 accessibility identifier
-        static let root = "onboarding.root"
+        static let root = "telemetryConsent.root"
 
         /// 開啟隱私權政策的連結
-        static let privacyPolicyLink = "onboarding.privacyPolicyLink"
+        static let privacyPolicyLink = "telemetryConsent.privacyPolicyLink"
 
         /// 同意的按鈕
-        static let allowButton = "onboarding.allowButton"
+        static let allowButton = "telemetryConsent.allowButton"
 
         /// 不同意的按鈕
-        static let declineButton = "onboarding.declineButton"
+        static let declineButton = "telemetryConsent.declineButton"
     }
 
     /// 資料遷移不能讓主內容出現時的阻擋畫面

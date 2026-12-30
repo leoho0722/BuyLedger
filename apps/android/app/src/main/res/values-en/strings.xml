@@ -286,7 +286,7 @@
     <string name="orders_lookup_label_order_source_fees">Order Source Fees</string>
     <string name="orders_lookup_label_fee_value">Fee Value</string>
     <string name="orders_lookup_label_add_accepted_payment_method">Add Accepted Payment Method</string>
-    <string name="orders_lookup_message_order_source_updated_try">The order source could not be saved. Its name and settings are unchanged. Try again.</string>
+    <string name="orders_lookup_message_order_source_update_failed">The order source could not be saved. Its name and settings are unchanged. Try again.</string>
     <string name="orders_lookup_message_order_source_name_required">Enter an order source name.</string>
     <string name="orders_lookup_message_order_source_name_exists">An order source with this name already exists.</string>
     <string name="orders_lookup_message_order_source_fee_on_both">Fee item %1$s appears on both the order source and an accepted payment method. The configuration is not valid and was not saved.</string>
@@ -489,7 +489,7 @@
     <string name="orders_general_label_do_keep_photo">Do Not Keep This Photo</string>
     <string name="orders_general_label_keep_photo">Keep This Photo</string>
     <string name="orders_general_label_last_month">Last Month</string>
-    <string name="orders_general_message_batch_status_update">The batch status update failed. Try again later.</string>
+    <string name="orders_general_message_batch_status_update_failed">The batch status update failed. Try again later.</string>
     <string name="orders_general_message_category_addition_failed">The category could not be added. Try again later.</string>
     <string name="orders_general_message_merged_order_save_failed">The merged order could not be saved. Try again later.</string>
     <string name="orders_general_message_order_deletion_failed">The order could not be deleted. Try again later.</string>

@@ -309,9 +309,9 @@ struct AppCoordinatorTests {
         #expect(coordinator.campaigns.selectedCampaignID == "C1")
     }
 
-    /// 驗證前往全部開團時只切換分頁，已經開著的詳情保留
-    @Test("前往全部開團時只切換分頁")
-    func navigate_全部開團_只切換分頁() {
+    /// 驗證前往開團清單時只切換分頁，已經開著的詳情保留
+    @Test("前往開團清單時只切換分頁")
+    func navigate_開團清單_只切換分頁() {
         // Given
         let coordinator = support.openWindow()
         coordinator.campaigns.showDetail(of: "C1")

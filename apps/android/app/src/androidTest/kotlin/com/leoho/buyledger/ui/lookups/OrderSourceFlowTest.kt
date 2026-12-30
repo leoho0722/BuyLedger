@@ -245,7 +245,7 @@ class OrderSourceFlowTest {
 
         // When
         screen.click(screen.saveLabel)
-        screen.waitForText(R.string.orders_lookup_message_order_source_updated_try)
+        screen.waitForText(R.string.orders_lookup_message_order_source_update_failed)
         val valueAfterFailure = screen.fieldText(screen.platformFeeLabel)
         screen.discardForm(screen.editFormTitle)
         screen.editRow(SeedFixtures.Lookups.SHOPEE)

@@ -110,7 +110,7 @@ private fun OrderSourceEditContent(form: OrderSourceEditForm, onIntent: (OrderSo
     BLFormProblem(form.rejection?.let { orderSourceRejectionText(it) })
     LookupProblemMessage(
         problem = form.problem,
-        saveFailedId = R.string.orders_lookup_message_order_source_updated_try,
+        saveFailedId = R.string.orders_lookup_message_order_source_update_failed,
         onReload = { onIntent(OrderSourceManagementIntent.LoadLatestTapped) },
     )
 }
@@ -300,7 +300,7 @@ internal fun OrderSourceFormSectionsPreview() {
             BLFormProblem(orderSourceRejectionText(OrderSourceFormRejection.FeeItemOnSourceAndPaymentMethod("包材費")))
             LookupProblemMessage(
                 problem = LookupFormProblem.SAVE_FAILED,
-                saveFailedId = R.string.orders_lookup_message_order_source_updated_try,
+                saveFailedId = R.string.orders_lookup_message_order_source_update_failed,
             )
         }
     }

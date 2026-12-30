@@ -58,7 +58,7 @@ extension DependencyConventionScanner {
     /// - Throws: 根目錄不存在或不是目錄時丟 `DependencyScanError.sourceRootNotFound(path:)`；
     ///   檔案不在根目錄下時丟 `DependencyScanError.sourceFileOutsideRoot(path:)`；沒有任何適用檔案時丟
     ///   `DependencyScanError.noApplicableSourceFiles(rule:)`；子規則沒有適用檔案時丟
-    ///   `DependencyScanError.noApplicableSubruleFiles(rule:subrule:)`；讀檔失敗時丟系統錯誤或
+    ///   `DependencyScanError.noApplicableSubruleFiles(rule:subrule:)`；讀檔失敗時丟
     ///   `SwiftSourceError`
     func scan(rule: DependencyScanRule) throws -> [DependencyScanViolation] {
         let requiredSubrules: [DependencyScanSubrule]
@@ -107,7 +107,7 @@ private extension DependencyConventionScanner {
     ///
     /// - Returns: 各根目錄下的 Swift 檔，依根目錄順序與路徑排序
     /// - Throws: 根目錄不存在或不是目錄時丟 `DependencyScanError.sourceRootNotFound(path:)`；
-    ///   檔案不在根目錄下時丟 `DependencyScanError.sourceFileOutsideRoot(path:)`；讀檔失敗時丟系統錯誤或
+    ///   檔案不在根目錄下時丟 `DependencyScanError.sourceFileOutsideRoot(path:)`；讀檔失敗時丟
     ///   `SwiftSourceError`
     func readFiles() throws -> [DependencyScanFile] {
         var files: [DependencyScanFile] = []
@@ -137,7 +137,7 @@ private extension DependencyConventionScanner {
     /// - Parameter root: 要讀取的根目錄
     /// - Returns: 根目錄的掃描結果
     /// - Throws: 根目錄不存在或不是目錄時丟 `DependencyScanError.sourceRootNotFound(path:)`；讀檔失敗時
-    ///   丟系統錯誤或 `SwiftSourceError`
+    ///   丟 `SwiftSourceError`
     func snapshot(
         of root: DependencyScanRoot
     ) throws -> SwiftSourceSnapshot<BlankedSwiftSource> {

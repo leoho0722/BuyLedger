@@ -96,13 +96,8 @@ extension ServiceOwnershipModels {
         let expected: [DatabaseViolation]
     }
 
-    /// 原始碼根目錄或服務宣告不足時的掃描錯誤
+    /// 沒有可檢查的服務宣告時的掃描錯誤
     enum ScanError: Error {
-
-        /// 根目錄不存在、不是目錄或無法列舉
-        ///
-        /// - Parameter path: 無法掃描的根目錄路徑
-        case sourceRootNotFound(path: String)
 
         /// 原始碼沒有適用的服務宣告
         case noServiceDeclarations

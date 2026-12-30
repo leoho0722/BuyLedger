@@ -32,7 +32,7 @@ extension TelemetryConsentScreen {
         file: StaticString = #filePath,
         line: UInt = #line
     ) throws(UITestError) -> String {
-        try app.links[BLAccessibilityID.Onboarding.privacyPolicyLink]
+        try app.links[BLAccessibilityID.TelemetryConsent.privacyPolicyLink]
             .tapAfterWaiting(in: app, file: file, line: line)
         return try app.openedAddress(file: file, line: line)
     }
@@ -48,7 +48,7 @@ extension TelemetryConsentScreen {
         line: UInt = #line
     ) throws(UITestError) {
         let browser = XCUIApplication(bundleIdentifier: "com.apple.mobilesafari")
-        try app.links[BLAccessibilityID.Onboarding.privacyPolicyLink]
+        try app.links[BLAccessibilityID.TelemetryConsent.privacyPolicyLink]
             .tapAfterWaiting(in: app, file: file, line: line)
         guard browser.wait(for: .runningForeground, timeout: 20) else {
             try app.stopWithDiagnostics("點選隱私權政策後沒有開啟瀏覽器", file: file, line: line)
@@ -69,8 +69,8 @@ extension TelemetryConsentScreen {
         line: UInt = #line
     ) throws(UITestError) {
         let identifier = isAllowed
-            ? BLAccessibilityID.Onboarding.allowButton
-            : BLAccessibilityID.Onboarding.declineButton
+            ? BLAccessibilityID.TelemetryConsent.allowButton
+            : BLAccessibilityID.TelemetryConsent.declineButton
         try app.buttons[identifier].tapAfterWaiting(in: app, file: file, line: line)
         guard rootElement.waitForNonExistence(timeout: 10) else {
             try app.stopWithDiagnostics("選擇之後同意頁沒有消失", file: file, line: line)
@@ -84,6 +84,6 @@ extension TelemetryConsentScreen: ScreenProtocol {
 
     /// 同意頁的畫面根 identifier
     var rootIdentifier: String {
-        BLAccessibilityID.Onboarding.root
+        BLAccessibilityID.TelemetryConsent.root
     }
 }

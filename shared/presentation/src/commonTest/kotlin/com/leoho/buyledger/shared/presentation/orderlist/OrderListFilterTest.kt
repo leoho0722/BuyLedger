@@ -1108,7 +1108,7 @@ class OrderListFilterTest {
     // spectra-scenario: condition-readability / Active filter state is named
     /** 驗證面板暫存的日期、類別與付款方式任一項不是全部時視為有篩選，搜尋文字與狀態不算 */
     @Test
-    fun hasActiveDraft_各個條件_只看日期類別與付款方式() = withReducer {
+    fun hasActiveFilters_篩選面板暫存各個條件_只看日期類別與付款方式() = withReducer {
         // Given
         val opened = reduceAll(
             loadedListState(orders),

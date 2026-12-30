@@ -125,7 +125,7 @@ struct AccessibilityIdentifierScanTests {
     ///
     /// - Note: 三個檔案值相同的固定值，後出現者各自指向排序後的第一處
     @Test
-    func describe_跨檔多筆違規_格式行號與排序固定() {
+    func report_跨檔多筆違規_格式行號與排序固定() {
         // Given
         let namespaceFiles = AccessibilityIdentifierScanCases.descriptionNamespaceFiles
 
@@ -150,7 +150,7 @@ struct AccessibilityIdentifierScanTests {
 
     /// 驗證根層組字串函式重載時，兩處宣告都被點名，並依檔案路徑排序
     @Test
-    func describe_根層組字串函式跨檔重載_完整描述同時點名兩處宣告() {
+    func report_根層組字串函式跨檔重載_完整描述同時點名兩處宣告() {
         // Given
         let namespaceFiles = AccessibilityIdentifierScanCases.overloadedComposerNamespaceFiles
 
@@ -176,7 +176,7 @@ struct AccessibilityIdentifierScanTests {
     ///
     /// - Parameter scenario: 一筆只有一筆違規的案例，含預期的描述開頭
     @Test(arguments: AccessibilityIdentifierScanCases.descriptionPrefixCases)
-    func describe_各規則違規_描述以位置型別名稱與值開頭(
+    func description_各規則違規_以位置型別名稱與值開頭(
         scenario: AccessibilityIdentifierScanCases.DescriptionPrefixCase
     ) {
         // Given
@@ -392,7 +392,7 @@ private extension AccessibilityIdentifierScanTests {
     /// 正式原始碼讀取失敗，讓每個讀取快取的測試各自回報錯誤
     enum ProductionScanError: Error, CustomStringConvertible {
 
-        /// 正式掃描的原始錯誤，包含讀檔與斷言失敗
+        /// 正式掃描的原始錯誤，例如無法列舉目錄、目錄內沒有 Swift 檔案或讀檔失敗
         ///
         /// - Parameter underlying: 原始掃描錯誤
         case scanFailed(underlying: any Error & Sendable)

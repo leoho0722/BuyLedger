@@ -567,7 +567,7 @@ class DatabaseHandleTest {
 
     /** 驗證開啟之後商品類別的資料頁毀損時，檢查回報毀損 */
     @Test
-    fun checkIntegrity_帳本以外的頁面毀損_回傳damaged() = runTest {
+    fun checkIntegrity_開啟後商品類別的資料頁毀損_回傳damaged() = runTest {
         // Given：類別的資料在檔案最後，開啟時的查詢只讀訂單，不會留在這個連線的快取
         handle.create(ledger.location)
         handle

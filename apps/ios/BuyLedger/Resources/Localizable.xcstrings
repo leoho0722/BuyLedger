@@ -6991,7 +6991,7 @@
         }
       }
     },
-    "orders.general.message.batchStatusUpdate" : {
+    "orders.general.message.batchStatusUpdateFailed" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -8967,7 +8967,7 @@
         }
       }
     },
-    "orders.lookup.message.orderSourceUpdatedTry" : {
+    "orders.lookup.message.orderSourceUpdateFailed" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {

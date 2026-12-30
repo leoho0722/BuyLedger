@@ -11,7 +11,7 @@ internal class FakeSessionLaunchPreparer : AppLaunchPreparer {
     /** 目前的結果 */
     var current: LaunchReadiness = LaunchReadiness.Preparing(isUpdatingData = false)
 
-    /** 要送出的結果；`close` 讓觀察返回 */
+    /** 要送出的結果；`close` 讓 [prepare] 返回 */
     val results: Channel<LaunchReadiness> = Channel(Channel.UNLIMITED)
 
     /** 收到的處置，依序記錄代碼與說明字串 */

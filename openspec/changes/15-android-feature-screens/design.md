@@ -183,7 +183,7 @@
 
 - 介面都是 `10` 至 `13` 與 `03-ios-backend-credentials` 在 `:capabilities` 定義的，偏好設定、匯率與幣別清單的規則不在 Android 重寫，以共用案例表驗證。
 - `PreferenceStorage` 的做法見「App 語言與偏好設定」。
-- `AppEnvironmentEvents`：在 `14` 的 `DeviceEnvironmentEvents` 加上 App 回到前景 (`ProcessLifecycleOwner`) 時送出 `FOREGROUND`，以及 `ACTION_TIME_CHANGED`、`ACTION_DATE_CHANGED` 廣播送出 `SIGNIFICANT_TIME_CHANGE`。時區改變已由 `14` 的 `DeviceTimeZone` 處理，不再另外登記 `ACTION_TIMEZONE_CHANGED`：兩個 receiver 沒有固定的先後，事件可能在時區更新之前送出。`LedgerCalendarSource` 沿用 `14`。
+- `AppEnvironmentEvents`：在 `14` 的 `DeviceEnvironmentEvents` 加上 App 回到前景 (`ProcessLifecycleOwner`)，以及收到 `ACTION_TIME_CHANGED`、`ACTION_DATE_CHANGED` 廣播時，各回報一次環境變化。時區改變已由 `14` 的 `DeviceTimeZone` 處理，不再另外登記 `ACTION_TIMEZONE_CHANGED`：兩個 receiver 沒有固定的先後，事件可能在時區更新之前送出。`LedgerCalendarSource` 沿用 `14`。
 - `BiometricAuthenticator`：AndroidX Biometric 的 `BiometricPrompt` (`BIOMETRIC_STRONG` 或裝置憑證)，經 `14` 定案的 Activity 橋接呼叫。
   - `isAvailable()` 包含只用裝置憑證的情況，和 iOS 的語意相同。
   - `biometryKind()`：裝置有指紋硬體時是 `FINGERPRINT`，只有臉部硬體時是 `FACE`，都沒有或無法判斷時是 `UNAVAILABLE`。畫面以 Android 的字串與圖示顯示指紋、臉部或中性的文字，不出現 Touch ID 或 Face ID 的名稱 (`app-lock` 的 delta)。

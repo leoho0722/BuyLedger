@@ -37,7 +37,7 @@ struct TelemetryConsentView: View {
         .scrollBounceBehavior(.basedOnSize)
         .background(LKColor.bgCanvas)
         .accessibilityElement(children: .contain)
-        .accessibilityIdentifier(BLAccessibilityID.Onboarding.root)
+        .accessibilityIdentifier(BLAccessibilityID.TelemetryConsent.root)
     }
 }
 
@@ -82,7 +82,7 @@ private extension TelemetryConsentView {
                     .frame(minHeight: BLHitTarget.minimum)
                     .contentShape(.rect)
             }
-            .accessibilityIdentifier(BLAccessibilityID.Onboarding.privacyPolicyLink)
+            .accessibilityIdentifier(BLAccessibilityID.TelemetryConsent.privacyPolicyLink)
         }
         .foregroundStyle(LKColor.textPrimary)
         .frame(maxWidth: .infinity, alignment: .leading)
@@ -92,10 +92,10 @@ private extension TelemetryConsentView {
     var choices: some View {
         VStack(spacing: LKSpacing.spacing12) {
             choiceButton("launch.onboarding.button.allow", isAllowed: true)
-                .accessibilityIdentifier(BLAccessibilityID.Onboarding.allowButton)
+                .accessibilityIdentifier(BLAccessibilityID.TelemetryConsent.allowButton)
 
             choiceButton("launch.onboarding.button.decline", isAllowed: false)
-                .accessibilityIdentifier(BLAccessibilityID.Onboarding.declineButton)
+                .accessibilityIdentifier(BLAccessibilityID.TelemetryConsent.declineButton)
         }
     }
 

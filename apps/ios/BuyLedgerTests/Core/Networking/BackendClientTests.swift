@@ -21,7 +21,7 @@ struct BackendClientTests {
     ///
     /// - Throws: 建立測試回應失敗，或沒有送出請求時丟出錯誤
     @Test
-    func respond_匯率_送出一個帶token標頭的請求() async throws {
+    func fetchResponse_匯率_送出一個帶token標頭的請求() async throws {
         // Given
         let httpClient = try makeHTTPClient(statusCodes: [200])
         let client = BackendClientTestSupport.makeClient(httpClient: httpClient)
@@ -48,7 +48,7 @@ struct BackendClientTests {
     ///
     /// - Throws: 建立測試回應失敗，或沒有送出請求時丟出錯誤
     @Test
-    func respond_模型選單_以GET送出() async throws {
+    func fetchResponse_模型選單_以GET送出() async throws {
         // Given
         let httpClient = try makeHTTPClient(statusCodes: [200])
         let client = BackendClientTestSupport.makeClient(httpClient: httpClient)
@@ -68,7 +68,7 @@ struct BackendClientTests {
     ///
     /// - Throws: 建立測試回應失敗，或沒有送出請求時丟出錯誤
     @Test
-    func respond_AI憑證_送出JSON內容() async throws {
+    func fetchResponse_AI憑證_送出JSON內容() async throws {
         // Given
         let httpClient = try makeHTTPClient(statusCodes: [200])
         let client = BackendClientTestSupport.makeClient(httpClient: httpClient)
@@ -99,7 +99,7 @@ struct BackendClientTests {
     ///
     /// - Throws: 建立測試回應或請求失敗時丟出錯誤
     @Test
-    func respond_憑證與其他路由_使用不同的token() async throws {
+    func fetchResponse_憑證與其他路由_使用不同的token() async throws {
         // Given
         let requests = LockedValue<[AppCheckTokenKind]>([])
         let client = BackendClientTestSupport.makeClient(
@@ -122,7 +122,7 @@ struct BackendClientTests {
     ///
     /// - Throws: 建立測試回應或請求失敗時丟出錯誤
     @Test
-    func respond_第一次回401_依路由再取token() async throws {
+    func fetchResponse_第一次回401_依路由再取token() async throws {
         // Given
         let requests = LockedValue<[AppCheckTokenKind]>([])
         let client = BackendClientTestSupport.makeClient(
@@ -151,7 +151,7 @@ struct BackendClientTests {
     @Test(arguments: [
         "abc123.execute-api.ap-northeast-1.amazonaws.com", "Backend-2.example.invalid", "localhost",
     ])
-    func respond_主機名稱正確_送到設定的主機(host: String) async throws {
+    func fetchResponse_主機名稱正確_送到設定的主機(host: String) async throws {
         // Given
         let httpClient = try makeHTTPClient(statusCodes: [200])
         let client = BackendClientTestSupport.makeClient(host: host, httpClient: httpClient)
@@ -175,7 +175,7 @@ struct BackendClientTests {
         "backend.example.invalid\n", "user@backend.example.invalid", "backend.example.invalid:443",
         "https://backend.example.invalid", "backend..example", "$(BACKEND_HOST)",
     ])
-    func respond_主機名稱不正確_不送出請求(host: String?) async throws {
+    func fetchResponse_主機名稱不正確_不送出請求(host: String?) async throws {
         // Given
         let httpClient = try makeHTTPClient(statusCodes: [200])
         let requests = LockedValue<[AppCheckTokenKind]>([])
@@ -205,7 +205,7 @@ struct BackendClientTests {
     ///
     /// - Throws: 建立測試回應失敗，或沒有丟出錯誤時丟出錯誤
     @Test
-    func respond_換token時取消_不送出第二次請求() async throws {
+    func fetchResponse_換token時取消_不送出第二次請求() async throws {
         // Given
         let httpClient = try makeHTTPClient(statusCodes: [401, 200])
         let isRenewing = Signal()
@@ -246,7 +246,7 @@ struct BackendClientTests {
         CancellationScenario(cancelledRequest: .cached, expectedRequestCount: 0),
         CancellationScenario(cancelledRequest: .renewed, expectedRequestCount: 1),
     ])
-    func respond_拿到token時已經取消_不再送出(scenario: CancellationScenario) async throws {
+    func fetchResponse_拿到token時已經取消_不再送出(scenario: CancellationScenario) async throws {
         // Given
         let httpClient = try makeHTTPClient(statusCodes: [401, 200])
         let client = BackendClientTestSupport.makeClient(
@@ -333,7 +333,7 @@ struct BackendClientTests {
     ///
     /// - Throws: 沒有丟出錯誤或沒有底層錯誤時丟出錯誤
     @Test
-    func respond_傳輸失敗_保留底層的錯誤() async throws {
+    func fetchResponse_傳輸失敗_保留底層的錯誤() async throws {
         // Given
         let expected = TestErrors.makeUnderlyingError(message: "連線中斷")
         let httpClient = MockHTTPClient()
@@ -359,7 +359,7 @@ struct BackendClientTests {
     ///
     /// - Throws: 建立測試回應失敗，或沒有丟出錯誤時丟出錯誤
     @Test
-    func respond_兩次都是401_沒有底層錯誤() async throws {
+    func fetchResponse_兩次都是401_沒有底層錯誤() async throws {
         // Given
         let client = BackendClientTestSupport.makeClient(
             httpClient: try BackendClientTestSupport.makeHTTPClient(
