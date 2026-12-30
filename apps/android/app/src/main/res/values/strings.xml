@@ -64,7 +64,7 @@
     <string name="customers_list_label_total_spending">累計消費</string>
     <string name="customers_list_label_recent_orders">最近訂單</string>
     <string name="customers_list_accessibility_view_orders">查看 %1$s 的訂單</string>
-    <string name="customers_list_label_customers">尚無客戶</string>
+    <string name="customers_list_label_no_customers">尚無客戶</string>
     <string name="customers_list_message_create_order_see">先建立訂單，這裡會自動依客戶彙總統計。</string>
 
     <!-- 兩組以上共用 -->
@@ -89,11 +89,11 @@
     <string name="orders_edit_label_add_category">新增類別</string>
     <string name="orders_edit_label_add_payment_method">新增付款方式</string>
     <string name="orders_edit_label_add_status">新增對帳狀態</string>
-    <string name="orders_edit_label_sources">尚無來源</string>
-    <string name="orders_edit_label_categories">尚無類別</string>
-    <string name="orders_edit_label_payment_methods">尚無付款方式</string>
-    <string name="orders_edit_label_reconciliation_statuses">尚無對帳狀態</string>
-    <string name="orders_edit_label_fee_items">尚無費用項目</string>
+    <string name="orders_edit_label_no_sources">尚無來源</string>
+    <string name="orders_edit_label_no_categories">尚無類別</string>
+    <string name="orders_edit_label_no_payment_methods">尚無付款方式</string>
+    <string name="orders_edit_label_no_reconciliation_statuses">尚無對帳狀態</string>
+    <string name="orders_edit_label_no_fee_items">尚無費用項目</string>
     <string name="orders_edit_label_add_order_source">新增訂單來源</string>
     <string name="orders_edit_label_add_item_category">新增商品類別</string>
     <string name="orders_edit_label_source_name">來源名稱</string>
@@ -120,7 +120,7 @@
     <string name="common_ui_label_mark_as_bank">標記為「銀行匯款」付款方式</string>
     <string name="common_ui_message_when_enabled_orders_using">啟用後，使用此付款方式的訂單在編輯時會出現「對帳狀態」欄位，供你在款項入帳後標記對帳結果。</string>
     <string name="orders_lookup_label_add_fee">新增費用</string>
-    <string name="orders_edit_label_campaigns">尚無開團</string>
+    <string name="orders_edit_label_no_campaigns">尚無開團</string>
     <string name="common_ui_label_unable_load">無法載入資料</string>
     <string name="orders_general_message_orders_load_failed">訂單載入失敗，請稍後再試。</string>
     <string name="common_action_label_all">全部</string>
@@ -157,7 +157,7 @@
     <string name="settings_preference_label_app_locked">App 已鎖定</string>
     <string name="settings_preference_label_unlock">解鎖</string>
     <string name="settings_preference_message_complete_authentication_continue">請完成身份驗證以繼續使用。</string>
-    <string name="settings_preference_message_authentication_completed_please">驗證未完成，請再試一次。</string>
+    <string name="settings_preference_message_authentication_not_completed">驗證未完成，請再試一次。</string>
     <string name="app_lock_message_screen_lock_required">這台裝置沒有設定螢幕鎖定，無法驗證身份。請先到系統設定開啟螢幕鎖定，再回到 App 試一次。</string>
     <string name="orders_list_label_language">語言</string>
     <string name="orders_detail_label_app_language">App 語言</string>
@@ -260,7 +260,7 @@
     <string name="orders_lookup_message_item_rename_failed">重新命名失敗，請稍後再試。</string>
     <string name="orders_lookup_label_edit_payment_method">編輯付款方式</string>
     <string name="orders_lookup_message_edit_name_tags">修改名稱與分類；變更名稱會一併更新引用此付款方式的訂單。</string>
-    <string name="orders_lookup_message_payment_method_edit">付款方式編輯失敗，請稍後再試。</string>
+    <string name="orders_lookup_message_payment_method_update_failed">付款方式編輯失敗，請稍後再試。</string>
     <string name="orders_lookup_label_correct_payment_method">更正付款方式</string>
     <plurals name="orders_lookup_message_confirm_recalculate_notice">
         <item quantity="other">確認後將重算 %1$s 筆既有訂單的付款旗標與獲利；折抵、補款或對帳狀態可能被清除。此操作無法復原。</item>
@@ -353,17 +353,17 @@
     <string name="campaigns_list_label_settle">結團</string>
     <string name="campaigns_general_label_calendar_access_required">需要行事曆權限</string>
     <string name="campaigns_general_label_calendar_unavailable">無法使用行事曆</string>
-    <string name="campaigns_reminder_label_writable_calendar_found">找不到可寫入的行事曆</string>
+    <string name="campaigns_reminder_label_no_writable_calendar">找不到可寫入的行事曆</string>
     <string name="campaigns_general_label_unable_create_reminder">無法建立訂購提醒</string>
     <string name="campaigns_general_message_campaign_status_update_failed">開團狀態更新失敗，請稍後再試。</string>
     <string name="campaigns_general_message_campaign_settlement_failed">結團失敗，請稍後再試。</string>
     <string name="campaigns_general_message_campaign_deletion_failed">開團刪除失敗，請稍後再試。</string>
-    <string name="campaigns_general_message_automatically_updating_campaign">開團狀態自動更新失敗，請稍後再試。</string>
+    <string name="campaigns_general_message_campaign_status_auto_update_failed">開團狀態自動更新失敗，請稍後再試。</string>
     <string name="campaigns_general_message_allow_calendar_access">請到「設定」開啟行事曆存取權限，才能新增或移除訂購提醒。</string>
     <string name="campaigns_general_message_calendar_access_restricted">這台裝置的行事曆存取受政策限制，暫時無法新增或移除訂購提醒。</string>
-    <string name="campaigns_general_message_writable_calendar_found">找不到可寫入的行事曆，請新增或啟用一個可寫入的行事曆後再試。</string>
+    <string name="campaigns_general_message_no_writable_calendar">找不到可寫入的行事曆，請新增或啟用一個可寫入的行事曆後再試。</string>
     <string name="campaigns_general_message_reminder_creation_failed">訂購提醒建立失敗，請稍後再試。</string>
-    <string name="campaigns_general_message_removing_reminder_link">提醒連結移除失敗，請稍後再試。</string>
+    <string name="campaigns_general_message_reminder_link_removal_failed">提醒連結移除失敗，請稍後再試。</string>
     <string name="campaigns_general_message_reminder_turned_off">提醒已關閉，但行事曆上的提醒事件移除失敗，請自行到行事曆刪除。</string>
     <string name="campaigns_general_message_reminder_updated_but">提醒已更新，但舊的行事曆事件移除失敗，請自行到行事曆刪除。</string>
     <string name="campaigns_general_message_campaign_deleted_but">開團已刪除，但行事曆上的提醒事件移除失敗，請自行到行事曆刪除。</string>
@@ -471,7 +471,7 @@
     <plurals name="orders_edit_message_photos_unavailable_notice">
         <item quantity="other">有 %1$d 張照片已不存在，沒有還原。</item>
     </plurals>
-    <string name="orders_edit_message_there_items_yet">還沒有任何商品；點擊「新增商品」開始填寫。</string>
+    <string name="orders_edit_message_no_items_yet">還沒有任何商品；點擊「新增商品」開始填寫。</string>
     <string name="orders_edit_placeholder_enter_notes_optional">輸入備註 (選填)</string>
     <string name="orders_edit_title_conflict">訂單已在別處更新</string>
     <string name="orders_filter_button_clear_filters">清除篩選</string>
@@ -489,7 +489,7 @@
     <string name="orders_filter_placeholder_search_categories">搜尋類別</string>
     <string name="orders_general_label_all_time">全部時間</string>
     <string name="orders_general_label_change_status">更改狀態</string>
-    <string name="orders_general_label_do_keep_photo">取消保留這張照片</string>
+    <string name="orders_general_label_do_not_keep_photo">取消保留這張照片</string>
     <string name="orders_general_label_keep_photo">保留這張照片</string>
     <string name="orders_general_label_last_month">上月</string>
     <string name="orders_general_message_batch_status_update_failed">批次更新狀態失敗，請稍後再試。</string>
@@ -520,7 +520,7 @@
     <string name="orders_list_label_select_all">全選</string>
     <string name="orders_list_label_select_orders">選取訂單</string>
     <string name="orders_list_label_week">本週</string>
-    <string name="orders_list_message_filters_have_applied">這些篩選條件尚未套用，離開後將不會保留。</string>
+    <string name="orders_list_message_filters_not_applied">這些篩選條件尚未套用，離開後將不會保留。</string>
     <string name="orders_list_message_try_changing_search">試著調整搜尋字詞或狀態篩選。</string>
     <string name="orders_list_placeholder_search_customers_order">搜尋客戶、單號或商品</string>
     <string name="orders_merge_label_canceled">已取消</string>
@@ -541,19 +541,19 @@
     <plurals name="common_ui_accessibility_bar_chart_summary">
         <item quantity="other">長條圖，共 %1$d 個期間，最高 %2$s %3$s，最低 %4$s %5$s</item>
     </plurals>
-    <string name="common_ui_label_bar_chart_data">長條圖，目前沒有資料</string>
+    <string name="common_ui_label_bar_chart_empty">長條圖，目前沒有資料</string>
     <plurals name="common_ui_accessibility_donut_chart_summary">
         <item quantity="other">圈狀圖，共 %1$d 個類別，占比最高為 %2$s %3$s</item>
     </plurals>
-    <string name="common_ui_label_donut_chart_data">圈狀圖，目前沒有資料</string>
+    <string name="common_ui_label_donut_chart_empty">圈狀圖，目前沒有資料</string>
     <string name="dashboard_overview_label_welcome_buyledger">歡迎使用 BuyLedger</string>
-    <string name="dashboard_overview_message_there_orders_yet">還沒有任何訂單。建立第一筆，馬上開始追蹤代購損益。</string>
+    <string name="dashboard_overview_message_no_orders_yet">還沒有任何訂單。建立第一筆，馬上開始追蹤代購損益。</string>
     <string name="dashboard_overview_label_create_first_order">建立第一筆訂單</string>
     <string name="dashboard_overview_label_month_net">本月 · 淨獲利</string>
     <plurals name="dashboard_overview_label_order_count">
         <item quantity="other">%1$s 單</item>
     </plurals>
-    <string name="dashboard_overview_label_monthly_profit_trend">月獲利走勢圖，目前沒有資料</string>
+    <string name="dashboard_overview_label_monthly_profit_trend_empty">月獲利走勢圖，目前沒有資料</string>
     <string name="dashboard_overview_accessibility_trend_up">月獲利走勢圖，共 %1$d 個月，整體上升，最低 %2$s，最高 %3$s</string>
     <string name="dashboard_overview_accessibility_trend_down">月獲利走勢圖，共 %1$d 個月，整體下降，最低 %2$s，最高 %3$s</string>
     <string name="dashboard_overview_accessibility_trend_flat">月獲利走勢圖，共 %1$d 個月，整體持平，最低 %2$s，最高 %3$s</string>
@@ -567,7 +567,7 @@
     </plurals>
     <string name="dashboard_overview_label_recent_orders">近期訂單</string>
     <string name="dashboard_overview_label_view_all">查看全部</string>
-    <string name="dashboard_overview_label_orders">尚無訂單</string>
+    <string name="dashboard_overview_label_no_orders">尚無訂單</string>
     <string name="dashboard_overview_message_create_first_order">先建立第一筆訂單，這裡會顯示近期紀錄。</string>
     <string name="orders_list_label_period">期間</string>
     <string name="insights_chart_label_thirty_days">30 天</string>
@@ -576,14 +576,14 @@
     <string name="insights_chart_label_thirty_day_net_profit">30 天淨獲利</string>
     <string name="insights_chart_label_six_month_net_profit">6 個月淨獲利</string>
     <string name="insights_chart_label_twelve_month_net_profit">12 個月淨獲利</string>
-    <string name="insights_chart_label_comparison">— 無對照</string>
+    <string name="insights_chart_label_no_comparison">— 無對照</string>
     <string name="insights_chart_label_not_enough_data_for_insights">尚未有足夠可用於分析的資料</string>
     <string name="insights_chart_message_add_few_orders">先到「訂單」分頁新增幾筆訂單，這裡就會出現走勢、類別排行、成本結構與下單熱力圖。</string>
     <string name="insights_chart_label_category_ranking">類別排行</string>
-    <string name="insights_chart_label_category_data">尚無分類資料</string>
+    <string name="insights_chart_label_no_category_data">尚無分類資料</string>
     <string name="insights_chart_accessibility_view_orders">查看 %1$s 類別的訂單</string>
     <string name="insights_chart_label_cost_structure">成本結構</string>
-    <string name="insights_chart_label_cost_data">尚無成本資料</string>
+    <string name="insights_chart_label_no_cost_data">尚無成本資料</string>
     <string name="insights_chart_label_campaign_profit_ranking">每團毛利排行</string>
     <string name="insights_chart_accessibility_view_details">查看 %1$s 的詳情</string>
     <string name="insights_chart_label_heatmap_past_weeks">下單熱力 · 過去 %1$d 週</string>
@@ -647,7 +647,7 @@
     <string name="ai_summary_message_ai_summary_reached">AI 總結已達時間上限，以下顯示已取得的內容；摘要已截斷。</string>
     <string name="ai_summary_message_content_generated_ai">此內容由 AI 生成，可能包含錯誤資訊，請自行核對。</string>
     <string name="ai_summary_label_summary_failed">總結失敗</string>
-    <string name="ai_summary_message_ai_service_authentication">AI 服務驗證失敗，目前無法使用總結功能。</string>
+    <string name="ai_summary_message_ai_service_authentication_failed">AI 服務驗證失敗，目前無法使用總結功能。</string>
     <string name="ai_summary_message_own_key_rejected">AI 服務驗證失敗，你的 API 金鑰沒有被接受。請到「更多」分頁的「設定」更換或清除金鑰。</string>
     <string name="ai_summary_message_summaries_unavailable">目前無法使用總結功能。</string>
     <string name="ai_summary_message_app_verification_failed">無法完成 App 驗證，目前無法使用總結功能。</string>

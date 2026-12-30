@@ -54,7 +54,7 @@ struct LookupFormProblemSection: View {
 
         LookupFormProblemSection(
             problem: .changedElsewhere,
-            saveFailedMessage: "orders.lookup.message.paymentMethodEdit",
+            saveFailedMessage: "orders.lookup.message.paymentMethodUpdateFailed",
             onLoadLatest: {}
         )
 

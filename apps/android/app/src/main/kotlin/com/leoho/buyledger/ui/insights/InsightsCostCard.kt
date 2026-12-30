@@ -55,7 +55,7 @@ internal fun InsightsCostCard(
             )
             if (segments.isEmpty()) {
                 Text(
-                    text = stringResource(R.string.insights_chart_label_cost_data),
+                    text = stringResource(R.string.insights_chart_label_no_cost_data),
                     color = LKTheme.colors.textSecondary,
                     style = LKTheme.typography.footnote,
                 )

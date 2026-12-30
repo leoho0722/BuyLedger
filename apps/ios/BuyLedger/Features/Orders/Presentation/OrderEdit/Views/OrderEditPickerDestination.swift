@@ -101,7 +101,7 @@ private extension OrderEditPickerDestination {
             ),
             addition: addButton(for: .orderSource),
             emptyState: .init(
-                title: "orders.edit.label.sources",
+                title: "orders.edit.label.noSources",
                 description: "orders.edit.message.addFirstOrder"
             ),
             isEmbedded: true,
@@ -117,7 +117,7 @@ private extension OrderEditPickerDestination {
             selection: categorySelection,
             addition: addButton(for: .category),
             emptyState: .init(
-                title: "orders.edit.label.categories",
+                title: "orders.edit.label.noCategories",
                 description: "orders.edit.message.addFirstCategory"
             ),
             isEmbedded: true,
@@ -134,7 +134,7 @@ private extension OrderEditPickerDestination {
                 send(OrderEditIntent.CampaignToggled(name: $0))
             },
             emptyState: .init(
-                title: "orders.edit.label.campaigns",
+                title: "orders.edit.label.noCampaigns",
                 description: "orders.edit.message.createCampaignCampaigns"
             ),
             isEmbedded: true
@@ -154,7 +154,7 @@ private extension OrderEditPickerDestination {
             ),
             addition: addButton(for: .paymentMethod),
             emptyState: .init(
-                title: "orders.edit.label.paymentMethods",
+                title: "orders.edit.label.noPaymentMethods",
                 description: "orders.edit.message.addFirstPayment"
             ),
             isEmbedded: true,
@@ -175,7 +175,7 @@ private extension OrderEditPickerDestination {
             ),
             addition: addButton(for: .reconciliationStatus),
             emptyState: .init(
-                title: "orders.edit.label.reconciliationStatuses",
+                title: "orders.edit.label.noReconciliationStatuses",
                 description: "orders.edit.message.addFirstReconciliation"
             ),
             isEmbedded: true,
@@ -217,7 +217,7 @@ private extension OrderEditPickerDestination {
                 }
             ),
             emptyState: .init(
-                title: "orders.edit.label.feeItems",
+                title: "orders.edit.label.noFeeItems",
                 description: "orders.edit.message.noAddableFeeItems"
             ),
             isEmbedded: true,

@@ -92,7 +92,7 @@ class LookupListScreenTest {
         // Then
         assertTrue(screen.isShown(screen.string(R.string.orders_detail_label_payment_methods)))
         assertFalse(screen.isShown(screen.itemCountTitle(0)))
-        assertFalse(screen.isShown(screen.string(R.string.orders_edit_label_payment_methods)))
+        assertFalse(screen.isShown(screen.string(R.string.orders_edit_label_no_payment_methods)))
         assertFalse(screen.isShown(GUIDE))
     }
 
@@ -104,7 +104,7 @@ class LookupListScreenTest {
         val screen = showList(LookupListContent(emptyList(), hasLoaded = true, hasLoadFailed = false))
 
         // Then
-        assertTrue(screen.isShown(screen.string(R.string.orders_edit_label_payment_methods)))
+        assertTrue(screen.isShown(screen.string(R.string.orders_edit_label_no_payment_methods)))
         assertTrue(screen.isShown(screen.string(R.string.orders_lookup_message_use_add_payment)))
     }
 
@@ -119,7 +119,7 @@ class LookupListScreenTest {
         )
 
         // Then
-        assertTrue(screen.isShown(screen.string(R.string.orders_edit_label_fee_items)))
+        assertTrue(screen.isShown(screen.string(R.string.orders_edit_label_no_fee_items)))
         assertTrue(screen.isShown(screen.string(R.string.orders_lookup_message_use_add_fee_item)))
     }
 
@@ -140,7 +140,7 @@ class LookupListScreenTest {
             .fetchSemanticsNode()
             .boundsInRoot.bottom
         // 空狀態沒有自己的語意節點，上緣由標題往上加圖示與間距推算
-        val title = screen.bounds(screen.string(R.string.orders_edit_label_payment_methods))
+        val title = screen.bounds(screen.string(R.string.orders_edit_label_no_payment_methods))
         val iconTop = title.top - (LKSize.iconXl + LKSpacing.spacing12).value * density
         val message = screen.bounds(screen.string(R.string.orders_lookup_message_use_add_payment))
         assertEquals((top + bottom) / 2, (iconTop + message.bottom) / 2, CENTER_TOLERANCE_DP * density, "沒有置中")

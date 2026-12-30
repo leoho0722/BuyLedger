@@ -57,7 +57,7 @@ internal fun InsightsCategoryCard(
     RankingCard(stringResource(R.string.insights_chart_label_category_ranking), modifier) {
         if (categories.isEmpty()) {
             Text(
-                text = stringResource(R.string.insights_chart_label_category_data),
+                text = stringResource(R.string.insights_chart_label_no_category_data),
                 modifier = Modifier.padding(horizontal = LKSpacing.spacing16),
                 color = LKTheme.colors.textSecondary,
                 style = LKTheme.typography.footnote,

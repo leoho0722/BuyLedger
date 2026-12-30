@@ -168,7 +168,7 @@ extension DashboardOverview {
               let last = profitTrend.last,
               let lowest = profitTrend.min(),
               let highest = profitTrend.max() else {
-            return LocalizedStringResource("dashboard.overview.label.monthlyProfitTrend")
+            return LocalizedStringResource("dashboard.overview.label.monthlyProfitTrendEmpty")
         }
 
         // 三個方向各自成句、不拼接片語：拼接的句子無法在其他語言正確重組

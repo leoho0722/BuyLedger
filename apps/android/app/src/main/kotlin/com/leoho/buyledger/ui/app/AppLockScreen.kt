@@ -66,7 +66,7 @@ fun AppLockScreen(
             LockExplanation(lock.isScreenLockMissing)
             if (lock.hasFailedAuthentication && !lock.isScreenLockMissing) {
                 Text(
-                    text = stringResource(R.string.settings_preference_message_authentication_completed_please),
+                    text = stringResource(R.string.settings_preference_message_authentication_not_completed),
                     modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
                     color = LKTheme.colors.dangerInk,
                     textAlign = TextAlign.Center,

@@ -656,7 +656,7 @@ extension LocalizationCatalogTests {
                 expectedEnglishValue: "After confirmation, %lld existing orders will be recalculated for payment flags and profit. Deduction, top-up, or reconciliation status may be cleared. This cannot be undone."
             ),
             Self(
-                key: "orders.lookup.message.paymentMethodEdit",
+                key: "orders.lookup.message.paymentMethodUpdateFailed",
                 expectedEnglishValue: "Payment method edit failed. Please try again later."
             ),
             Self(

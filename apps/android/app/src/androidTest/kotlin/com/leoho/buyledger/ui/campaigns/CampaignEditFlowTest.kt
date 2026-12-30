@@ -269,7 +269,7 @@ class CampaignEditFlowTest {
 
         // Then
         waitForFormClosed(screen)
-        screen.waitForText(R.string.orders_edit_label_campaigns)
+        screen.waitForText(R.string.orders_edit_label_no_campaigns)
         assertNoNoticeAppears(screen)
         assertFalse(screen.isShown(NEW_NAME), "清單有沒寫入的開團")
     }
@@ -470,7 +470,7 @@ class CampaignEditFlowTest {
 
         // Then
         waitForFormClosed(screen)
-        screen.waitForText(R.string.campaigns_general_message_writable_calendar_found)
+        screen.waitForText(R.string.campaigns_general_message_no_writable_calendar)
         assertFalse(screen.isShown(screen.string(R.string.campaigns_general_label_calendar_access_required)))
     }
 

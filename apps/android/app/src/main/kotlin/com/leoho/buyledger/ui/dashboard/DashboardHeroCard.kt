@@ -189,7 +189,7 @@ private fun GoalBar(progress: Double, modifier: Modifier = Modifier) {
 @Composable
 private fun trendSummary(trend: List<Double>): String {
     val direction = profitTrendDirection(trend)
-        ?: return stringResource(R.string.dashboard_overview_label_monthly_profit_trend)
+        ?: return stringResource(R.string.dashboard_overview_label_monthly_profit_trend_empty)
     val summaryId = when (direction) {
         ProfitTrendDirection.UP -> R.string.dashboard_overview_accessibility_trend_up
         ProfitTrendDirection.DOWN -> R.string.dashboard_overview_accessibility_trend_down

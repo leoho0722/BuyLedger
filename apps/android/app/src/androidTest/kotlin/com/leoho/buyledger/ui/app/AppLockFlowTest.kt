@@ -85,7 +85,7 @@ class AppLockFlowTest {
         // Given
         authenticator.result = AuthenticationResult.FAILURE
         val screen = launch()
-        screen.waitForText(R.string.settings_preference_message_authentication_completed_please)
+        screen.waitForText(R.string.settings_preference_message_authentication_not_completed)
         val isContentShown = screen.isShown(screen.string(R.string.dashboard_overview_title_overview))
 
         // When
@@ -104,7 +104,7 @@ class AppLockFlowTest {
         // Given
         authenticator.result = AuthenticationResult.FAILURE
         val screen = launch()
-        val failure = screen.string(R.string.settings_preference_message_authentication_completed_please)
+        val failure = screen.string(R.string.settings_preference_message_authentication_not_completed)
         screen.waitForText(failure)
         gate.hold()
 

@@ -167,7 +167,7 @@ class PaymentMethodFlowTest {
         screen.click(screen.string(R.string.orders_edit_button_save))
 
         // Then
-        val message = screen.string(R.string.orders_lookup_message_payment_method_edit)
+        val message = screen.string(R.string.orders_lookup_message_payment_method_update_failed)
         screen.waitForText(message)
         val isSpoken = SemanticsMatcher.expectValue(SemanticsProperties.LiveRegion, LiveRegionMode.Polite)
         composeRule.onAllNodes(hasText(message) and isSpoken).assertCountEquals(1)

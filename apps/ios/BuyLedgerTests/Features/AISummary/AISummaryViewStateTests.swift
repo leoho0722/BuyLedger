@@ -165,7 +165,7 @@ private extension AISummaryViewStateTests.FailureScenario {
             "ai.summary.message.ownKeyRejected"
 
         case .invalidKey, .permissionDenied:
-            "ai.summary.message.aiServiceAuthentication"
+            "ai.summary.message.aiServiceAuthenticationFailed"
 
         case .appVerificationFailed:
             "ai.summary.message.appVerificationFailed"

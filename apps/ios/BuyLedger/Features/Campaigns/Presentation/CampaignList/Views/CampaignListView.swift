@@ -94,7 +94,7 @@ private extension CampaignListView {
     /// 完全沒有開團時的空狀態
     var emptyState: some View {
         LKEmptyState(
-            AppLanguage.resolve("orders.edit.label.campaigns", locale: locale),
+            AppLanguage.resolve("orders.edit.label.noCampaigns", locale: locale),
             systemImage: "shippingbox",
             message: AppLanguage.resolve("campaigns.list.message.tapTopright", locale: locale)
         )

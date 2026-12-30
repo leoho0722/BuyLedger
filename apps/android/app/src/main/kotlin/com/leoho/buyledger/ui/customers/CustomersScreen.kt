@@ -82,7 +82,7 @@ fun CustomersScreen(
             is CustomersContent.Loaded -> if (content.customers.isEmpty()) {
                 BLCenteredContent(padding) {
                     LKEmptyState(
-                        title = stringResource(R.string.customers_list_label_customers),
+                        title = stringResource(R.string.customers_list_label_no_customers),
                         message = stringResource(R.string.customers_list_message_create_order_see),
                         icon = LKIcons.User,
                     )

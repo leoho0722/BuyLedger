@@ -201,7 +201,7 @@ class InsightsFlowTest {
         openInsights(screen)
 
         // Then
-        assertTrue(screen.isShown(screen.string(R.string.insights_chart_label_comparison)))
+        assertTrue(screen.isShown(screen.string(R.string.insights_chart_label_no_comparison)))
     }
 
     // spectra-scenario: campaign-analytics-surfaces / Merged order's revenue enters campaign aggregates through its sources

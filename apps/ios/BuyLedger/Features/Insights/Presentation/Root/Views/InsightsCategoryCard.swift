@@ -56,7 +56,7 @@ private extension InsightsCategoryCard {
 
     /// 沒有類別資料時的提示
     var emptyState: some View {
-        Text("insights.chart.label.categoryData")
+        Text("insights.chart.label.noCategoryData")
             .font(LKFont.footnote)
             .foregroundStyle(LKColor.textSecondary)
     }

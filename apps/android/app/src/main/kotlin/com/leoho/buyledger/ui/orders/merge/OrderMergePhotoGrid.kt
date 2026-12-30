@@ -116,7 +116,11 @@ private fun PhotoTile(
     val reference = OrderPhotoReference.Saved(photo.sha256)
     val colors = LKTheme.colors
     val description = stringResource(
-        if (photo.isSelected) R.string.orders_general_label_do_keep_photo else R.string.orders_general_label_keep_photo,
+        if (photo.isSelected) {
+            R.string.orders_general_label_do_not_keep_photo
+        } else {
+            R.string.orders_general_label_keep_photo
+        },
     )
     Box(
         modifier = Modifier

@@ -62,7 +62,7 @@
     <string name="customers_list_label_total_spending">Total Spending</string>
     <string name="customers_list_label_recent_orders">Recent Orders</string>
     <string name="customers_list_accessibility_view_orders">View %1$s’s Orders</string>
-    <string name="customers_list_label_customers">No Customers</string>
+    <string name="customers_list_label_no_customers">No Customers</string>
     <string name="customers_list_message_create_order_see">Create an order to see customer summaries here.</string>
 
     <!-- 兩組以上共用 -->
@@ -87,11 +87,11 @@
     <string name="orders_edit_label_add_category">Add Category</string>
     <string name="orders_edit_label_add_payment_method">Add Payment Method</string>
     <string name="orders_edit_label_add_status">Add Status</string>
-    <string name="orders_edit_label_sources">No Sources</string>
-    <string name="orders_edit_label_categories">No Categories</string>
-    <string name="orders_edit_label_payment_methods">No Payment Methods</string>
-    <string name="orders_edit_label_reconciliation_statuses">No Reconciliation Statuses</string>
-    <string name="orders_edit_label_fee_items">No Fee Items</string>
+    <string name="orders_edit_label_no_sources">No Sources</string>
+    <string name="orders_edit_label_no_categories">No Categories</string>
+    <string name="orders_edit_label_no_payment_methods">No Payment Methods</string>
+    <string name="orders_edit_label_no_reconciliation_statuses">No Reconciliation Statuses</string>
+    <string name="orders_edit_label_no_fee_items">No Fee Items</string>
     <string name="orders_edit_label_add_order_source">Add Order Source</string>
     <string name="orders_edit_label_add_item_category">Add Item Category</string>
     <string name="orders_edit_label_source_name">Source Name</string>
@@ -118,7 +118,7 @@
     <string name="common_ui_label_mark_as_bank">Mark as Bank Transfer</string>
     <string name="common_ui_message_when_enabled_orders_using">When enabled, orders using this payment method show a Reconciliation Status field so you can mark the result after funds arrive.</string>
     <string name="orders_lookup_label_add_fee">Add Fee</string>
-    <string name="orders_edit_label_campaigns">No Campaigns</string>
+    <string name="orders_edit_label_no_campaigns">No Campaigns</string>
     <string name="common_ui_label_unable_load">Unable to Load</string>
     <string name="orders_general_message_orders_load_failed">The orders could not be loaded. Try again later.</string>
     <string name="common_action_label_all">All</string>
@@ -155,7 +155,7 @@
     <string name="settings_preference_label_app_locked">App Locked</string>
     <string name="settings_preference_label_unlock">Unlock</string>
     <string name="settings_preference_message_complete_authentication_continue">Complete authentication to continue using the app.</string>
-    <string name="settings_preference_message_authentication_completed_please">Authentication was not completed. Please try again.</string>
+    <string name="settings_preference_message_authentication_not_completed">Authentication was not completed. Please try again.</string>
     <string name="app_lock_message_screen_lock_required">This device doesn\'t have a screen lock, so the app can\'t verify your identity. Set one up in the system settings, then return to the app and try again.</string>
     <string name="orders_list_label_language">Language</string>
     <string name="orders_detail_label_app_language">App Language</string>
@@ -250,7 +250,7 @@
     <string name="orders_lookup_message_item_rename_failed">The item could not be renamed. Try again later.</string>
     <string name="orders_lookup_label_edit_payment_method">Edit Payment Method</string>
     <string name="orders_lookup_message_edit_name_tags">Edit the name and tags. Renaming also updates all orders that use this payment method.</string>
-    <string name="orders_lookup_message_payment_method_edit">Payment method edit failed. Please try again later.</string>
+    <string name="orders_lookup_message_payment_method_update_failed">Payment method edit failed. Please try again later.</string>
     <string name="orders_lookup_label_correct_payment_method">Correct Payment Method</string>
     <plurals name="orders_lookup_message_confirm_recalculate_notice">
         <item quantity="one">After confirmation, %1$s existing order will be recalculated for payment flags and profit. Deduction, top-up, or reconciliation status may be cleared. This cannot be undone.</item>
@@ -346,17 +346,17 @@
     <string name="campaigns_list_label_settle">Settle</string>
     <string name="campaigns_general_label_calendar_access_required">Calendar Access Required</string>
     <string name="campaigns_general_label_calendar_unavailable">Calendar Unavailable</string>
-    <string name="campaigns_reminder_label_writable_calendar_found">No Writable Calendar Found</string>
+    <string name="campaigns_reminder_label_no_writable_calendar">No Writable Calendar Found</string>
     <string name="campaigns_general_label_unable_create_reminder">Unable to Create Reminder</string>
     <string name="campaigns_general_message_campaign_status_update_failed">The campaign status could not be updated. Try again later.</string>
     <string name="campaigns_general_message_campaign_settlement_failed">The campaign could not be settled. Try again later.</string>
     <string name="campaigns_general_message_campaign_deletion_failed">The campaign could not be deleted. Try again later.</string>
-    <string name="campaigns_general_message_automatically_updating_campaign">Automatically updating the campaign status failed. Try again later.</string>
+    <string name="campaigns_general_message_campaign_status_auto_update_failed">Automatically updating the campaign status failed. Try again later.</string>
     <string name="campaigns_general_message_allow_calendar_access">Allow Calendar access in Settings to add or remove order reminders.</string>
     <string name="campaigns_general_message_calendar_access_restricted">Calendar access is restricted by device policy. Order reminders can\'t be added or removed right now.</string>
-    <string name="campaigns_general_message_writable_calendar_found">No writable calendar was found. Add or enable a writable calendar, then try again.</string>
+    <string name="campaigns_general_message_no_writable_calendar">No writable calendar was found. Add or enable a writable calendar, then try again.</string>
     <string name="campaigns_general_message_reminder_creation_failed">The reminder could not be created. Please try again later.</string>
-    <string name="campaigns_general_message_removing_reminder_link">Removing the reminder link failed. Try again later.</string>
+    <string name="campaigns_general_message_reminder_link_removal_failed">Removing the reminder link failed. Try again later.</string>
     <string name="campaigns_general_message_reminder_turned_off">The reminder was turned off, but removing its calendar event failed. Please remove it manually from Calendar.</string>
     <string name="campaigns_general_message_reminder_updated_but">The reminder was updated, but removing the previous calendar event failed. Please remove it manually from Calendar.</string>
     <string name="campaigns_general_message_campaign_deleted_but">The campaign was deleted, but removing its calendar reminder failed. Please remove it manually from Calendar.</string>
@@ -467,7 +467,7 @@
         <item quantity="one">%1$d photo is no longer available and was not restored.</item>
         <item quantity="other">%1$d photos are no longer available and were not restored.</item>
     </plurals>
-    <string name="orders_edit_message_there_items_yet">There are no items yet. Tap Add Item to get started.</string>
+    <string name="orders_edit_message_no_items_yet">There are no items yet. Tap Add Item to get started.</string>
     <string name="orders_edit_placeholder_enter_notes_optional">Enter Notes (Optional)</string>
     <string name="orders_edit_title_conflict">Order Updated Elsewhere</string>
     <string name="orders_filter_button_clear_filters">Clear Filters</string>
@@ -486,7 +486,7 @@
     <string name="orders_filter_placeholder_search_categories">Search categories</string>
     <string name="orders_general_label_all_time">All Time</string>
     <string name="orders_general_label_change_status">Change Status</string>
-    <string name="orders_general_label_do_keep_photo">Do Not Keep This Photo</string>
+    <string name="orders_general_label_do_not_keep_photo">Do Not Keep This Photo</string>
     <string name="orders_general_label_keep_photo">Keep This Photo</string>
     <string name="orders_general_label_last_month">Last Month</string>
     <string name="orders_general_message_batch_status_update_failed">The batch status update failed. Try again later.</string>
@@ -517,7 +517,7 @@
     <string name="orders_list_label_select_all">Select All</string>
     <string name="orders_list_label_select_orders">Select Orders</string>
     <string name="orders_list_label_week">This Week</string>
-    <string name="orders_list_message_filters_have_applied">These filters have not been applied and will be lost if you leave.</string>
+    <string name="orders_list_message_filters_not_applied">These filters have not been applied and will be lost if you leave.</string>
     <string name="orders_list_message_try_changing_search">Try changing the search text or status filter.</string>
     <string name="orders_list_placeholder_search_customers_order">Search customers, order numbers, or items</string>
     <string name="orders_merge_label_canceled">Canceled</string>
@@ -539,21 +539,21 @@
         <item quantity="one">Bar chart, %1$d period in total, highest %2$s %3$s, lowest %4$s %5$s</item>
         <item quantity="other">Bar chart, %1$d periods in total, highest %2$s %3$s, lowest %4$s %5$s</item>
     </plurals>
-    <string name="common_ui_label_bar_chart_data">Bar chart, no data</string>
+    <string name="common_ui_label_bar_chart_empty">Bar chart, no data</string>
     <plurals name="common_ui_accessibility_donut_chart_summary">
         <item quantity="one">Donut chart, %1$d category in total, highest share is %2$s %3$s</item>
         <item quantity="other">Donut chart, %1$d categories in total, highest share is %2$s %3$s</item>
     </plurals>
-    <string name="common_ui_label_donut_chart_data">Donut chart, no data</string>
+    <string name="common_ui_label_donut_chart_empty">Donut chart, no data</string>
     <string name="dashboard_overview_label_welcome_buyledger">Welcome to BuyLedger</string>
-    <string name="dashboard_overview_message_there_orders_yet">There are no orders yet. Create your first order to start tracking purchasing profit and loss.</string>
+    <string name="dashboard_overview_message_no_orders_yet">There are no orders yet. Create your first order to start tracking purchasing profit and loss.</string>
     <string name="dashboard_overview_label_create_first_order">Create First Order</string>
     <string name="dashboard_overview_label_month_net">This Month · Net Profit</string>
     <plurals name="dashboard_overview_label_order_count">
         <item quantity="one">%1$s order</item>
         <item quantity="other">%1$s orders</item>
     </plurals>
-    <string name="dashboard_overview_label_monthly_profit_trend">Monthly profit trend, no data</string>
+    <string name="dashboard_overview_label_monthly_profit_trend_empty">Monthly profit trend, no data</string>
     <string name="dashboard_overview_accessibility_trend_up">Monthly profit trend chart, %1$d months in total, overall upward, lowest %2$s, highest %3$s</string>
     <string name="dashboard_overview_accessibility_trend_down">Monthly profit trend chart, %1$d months in total, overall downward, lowest %2$s, highest %3$s</string>
     <string name="dashboard_overview_accessibility_trend_flat">Monthly profit trend chart, %1$d months in total, overall flat, lowest %2$s, highest %3$s</string>
@@ -568,7 +568,7 @@
     </plurals>
     <string name="dashboard_overview_label_recent_orders">Recent Orders</string>
     <string name="dashboard_overview_label_view_all">View All</string>
-    <string name="dashboard_overview_label_orders">No Orders</string>
+    <string name="dashboard_overview_label_no_orders">No Orders</string>
     <string name="dashboard_overview_message_create_first_order">Create your first order to see recent activity here.</string>
     <string name="orders_list_label_period">Period</string>
     <string name="insights_chart_label_thirty_days">30 Days</string>
@@ -577,14 +577,14 @@
     <string name="insights_chart_label_thirty_day_net_profit">30-Day Net Profit</string>
     <string name="insights_chart_label_six_month_net_profit">6-Month Net Profit</string>
     <string name="insights_chart_label_twelve_month_net_profit">12-Month Net Profit</string>
-    <string name="insights_chart_label_comparison">— No comparison</string>
+    <string name="insights_chart_label_no_comparison">— No comparison</string>
     <string name="insights_chart_label_not_enough_data_for_insights">Not Enough Data for Insights</string>
     <string name="insights_chart_message_add_few_orders">Add a few orders in the Orders tab to see trends, category rankings, cost structure, and the order heatmap here.</string>
     <string name="insights_chart_label_category_ranking">Category Ranking</string>
-    <string name="insights_chart_label_category_data">No Category Data</string>
+    <string name="insights_chart_label_no_category_data">No Category Data</string>
     <string name="insights_chart_accessibility_view_orders">View %1$s Orders</string>
     <string name="insights_chart_label_cost_structure">Cost Structure</string>
-    <string name="insights_chart_label_cost_data">No Cost Data</string>
+    <string name="insights_chart_label_no_cost_data">No Cost Data</string>
     <string name="insights_chart_label_campaign_profit_ranking">Campaign Profit Ranking</string>
     <string name="insights_chart_accessibility_view_details">View %1$s Details</string>
     <string name="insights_chart_label_heatmap_past_weeks">Order Heatmap · Past %1$d Weeks</string>
@@ -650,7 +650,7 @@
     <string name="ai_summary_message_ai_summary_reached">The AI summary reached its time limit. The content received so far is shown; the summary was cut short.</string>
     <string name="ai_summary_message_content_generated_ai">This content was generated by AI and may contain errors. Please verify it independently.</string>
     <string name="ai_summary_label_summary_failed">Summary Failed</string>
-    <string name="ai_summary_message_ai_service_authentication">AI service authentication failed; summaries are unavailable right now.</string>
+    <string name="ai_summary_message_ai_service_authentication_failed">AI service authentication failed; summaries are unavailable right now.</string>
     <string name="ai_summary_message_own_key_rejected">AI service authentication failed because your own API key wasn’t accepted. Replace or remove the key in Settings on the More tab.</string>
     <string name="ai_summary_message_summaries_unavailable">Summaries are unavailable right now.</string>
     <string name="ai_summary_message_app_verification_failed">The app could not be verified; summaries are unavailable right now.</string>

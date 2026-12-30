@@ -172,7 +172,7 @@ private extension OrderEditItemsSection {
     @ViewBuilder
     var sectionFooter: some View {
         if editor.form.items.isEmpty {
-            Text("orders.edit.message.thereItemsYet")
+            Text("orders.edit.message.noItemsYet")
                 .font(LKFont.footnote)
                 .foregroundStyle(LKColor.textSecondary)
         } else {

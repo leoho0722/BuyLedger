@@ -226,7 +226,7 @@ class LookupWriteFailureTest {
         // Then
         screen.waitForText(screen.loadFailedMessage)
         assertFalse(screen.isShown(screen.itemCountTitle(0)))
-        assertFalse(screen.isShown(screen.string(R.string.orders_edit_label_categories)))
+        assertFalse(screen.isShown(screen.string(R.string.orders_edit_label_no_categories)))
     }
 
     // spectra-scenario: lookup-management / The initial load failure stays above the list

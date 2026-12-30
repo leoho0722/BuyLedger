@@ -92,7 +92,7 @@ class CampaignListFlowTest {
         screen.openCampaigns()
 
         // Then
-        screen.waitForText(R.string.orders_edit_label_campaigns)
+        screen.waitForText(R.string.orders_edit_label_no_campaigns)
         assertTrue(screen.isShown(screen.string(R.string.campaigns_list_message_tap_topright)))
         assertTrue(screen.isDescribed(screen.string(R.string.campaigns_list_label_add_campaign)))
     }
@@ -340,7 +340,7 @@ class CampaignListFlowTest {
      * @param screen 顯示著失敗訊息的畫面，之後的讀取都停在關卡
      */
     private fun assertStaysFailed(screen: ScreenDriver) {
-        assertTrue(screen.staysHidden(screen.string(R.string.orders_edit_label_campaigns)), "失敗顯示成空的清單")
+        assertTrue(screen.staysHidden(screen.string(R.string.orders_edit_label_no_campaigns)), "失敗顯示成空的清單")
         assertTrue(screen.isShown(screen.string(R.string.campaigns_list_message_campaigns_load_failed)))
         assertTrue(screen.isShown(screen.string(R.string.common_action_button_retry)))
         assertFalse(screen.isDescribed(screen.string(R.string.common_action_label_loading)), "失敗之後又回到讀取中")

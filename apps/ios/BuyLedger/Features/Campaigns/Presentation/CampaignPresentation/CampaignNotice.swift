@@ -124,7 +124,7 @@ extension CampaignNotice {
             "campaigns.general.label.calendarUnavailable"
 
         case .calendarUnavailable:
-            "campaigns.reminder.label.writableCalendarFound"
+            "campaigns.reminder.label.noWritableCalendar"
 
         case .reminderCreationFailed:
             "campaigns.general.label.unableCreateReminder"
@@ -150,7 +150,7 @@ extension CampaignNotice {
             "campaigns.general.message.campaignDeletionFailed"
 
         case .autoCloseFailed:
-            "campaigns.general.message.automaticallyUpdatingCampaign"
+            "campaigns.general.message.campaignStatusAutoUpdateFailed"
 
         case .calendarAccessDenied:
             "campaigns.general.message.allowCalendarAccess"
@@ -159,13 +159,13 @@ extension CampaignNotice {
             "campaigns.general.message.calendarAccessRestricted"
 
         case .calendarUnavailable:
-            "campaigns.general.message.writableCalendarFound"
+            "campaigns.general.message.noWritableCalendar"
 
         case .reminderCreationFailed:
             "campaigns.general.message.reminderCreationFailed"
 
         case .reminderLinkRemovalFailed:
-            "campaigns.general.message.removingReminderLink"
+            "campaigns.general.message.reminderLinkRemovalFailed"
 
         case .reminderEventRemovalFailed:
             "campaigns.general.message.reminderTurnedOff"

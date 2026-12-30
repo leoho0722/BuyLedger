@@ -49,7 +49,7 @@
         }
       }
     },
-    "ai.summary.message.aiServiceAuthentication" : {
+    "ai.summary.message.aiServiceAuthenticationFailed" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -733,22 +733,6 @@
         }
       }
     },
-    "campaigns.general.message.automaticallyUpdatingCampaign" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Automatically updating the campaign status failed. Try again later."
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "開團狀態自動更新失敗，請稍後再試。"
-          }
-        }
-      }
-    },
     "campaigns.general.message.calendarAccessRestricted" : {
       "localizations" : {
         "en" : {
@@ -829,6 +813,22 @@
         }
       }
     },
+    "campaigns.general.message.campaignStatusAutoUpdateFailed" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Automatically updating the campaign status failed. Try again later."
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "開團狀態自動更新失敗，請稍後再試。"
+          }
+        }
+      }
+    },
     "campaigns.general.message.campaignStatusUpdateFailed" : {
       "localizations" : {
         "en" : {
@@ -845,6 +845,22 @@
         }
       }
     },
+    "campaigns.general.message.noWritableCalendar" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No writable calendar was found. Add or enable a writable calendar, then try again."
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "找不到可寫入的行事曆，請新增或啟用一個可寫入的行事曆後再試。"
+          }
+        }
+      }
+    },
     "campaigns.general.message.reminderCreationFailed" : {
       "localizations" : {
         "en" : {
@@ -857,6 +873,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "訂購提醒建立失敗，請稍後再試。"
+          }
+        }
+      }
+    },
+    "campaigns.general.message.reminderLinkRemovalFailed" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Removing the reminder link failed. Try again later."
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "提醒連結移除失敗，請稍後再試。"
           }
         }
       }
@@ -889,38 +921,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "提醒已更新，但舊的行事曆事件移除失敗，請自行到行事曆刪除。"
-          }
-        }
-      }
-    },
-    "campaigns.general.message.removingReminderLink" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Removing the reminder link failed. Try again later."
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "提醒連結移除失敗，請稍後再試。"
-          }
-        }
-      }
-    },
-    "campaigns.general.message.writableCalendarFound" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "No writable calendar was found. Add or enable a writable calendar, then try again."
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "找不到可寫入的行事曆，請新增或啟用一個可寫入的行事曆後再試。"
           }
         }
       }
@@ -1117,7 +1117,7 @@
         }
       }
     },
-    "campaigns.reminder.label.writableCalendarFound" : {
+    "campaigns.reminder.label.noWritableCalendar" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -1825,7 +1825,7 @@
         }
       }
     },
-    "common.ui.label.barChartData" : {
+    "common.ui.label.barChartEmpty" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -1857,7 +1857,7 @@
         }
       }
     },
-    "common.ui.label.donutChartData" : {
+    "common.ui.label.donutChartEmpty" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -2061,22 +2061,6 @@
         }
       }
     },
-    "customers.list.label.customers" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "No Customers"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "尚無客戶"
-          }
-        }
-      }
-    },
     "customers.list.label.new" : {
       "localizations" : {
         "en" : {
@@ -2089,6 +2073,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "新客"
+          }
+        }
+      }
+    },
+    "customers.list.label.noCustomers" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No Customers"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "尚無客戶"
           }
         }
       }
@@ -2373,7 +2373,7 @@
         }
       }
     },
-    "dashboard.overview.label.monthlyProfitTrend" : {
+    "dashboard.overview.label.monthlyProfitTrendEmpty" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -2405,6 +2405,22 @@
         }
       }
     },
+    "dashboard.overview.label.noOrders" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No Orders"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "尚無訂單"
+          }
+        }
+      }
+    },
     "dashboard.overview.label.orderCount" : {
       "localizations" : {
         "en" : {
@@ -2429,22 +2445,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "%lld 單"
-          }
-        }
-      }
-    },
-    "dashboard.overview.label.orders" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "No Orders"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "尚無訂單"
           }
         }
       }
@@ -2561,7 +2561,7 @@
         }
       }
     },
-    "dashboard.overview.message.thereOrdersYet" : {
+    "dashboard.overview.message.noOrdersYet" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -3027,22 +3027,6 @@
         }
       }
     },
-    "insights.chart.label.categoryData" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "No Category Data"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "尚無分類資料"
-          }
-        }
-      }
-    },
     "insights.chart.label.categoryRanking" : {
       "localizations" : {
         "en" : {
@@ -3055,38 +3039,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "類別排行"
-          }
-        }
-      }
-    },
-    "insights.chart.label.comparison" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "— No comparison"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "— 無對照"
-          }
-        }
-      }
-    },
-    "insights.chart.label.costData" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "No Cost Data"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "尚無成本資料"
           }
         }
       }
@@ -3119,6 +3071,54 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "下單熱力 · 過去 %lld 週"
+          }
+        }
+      }
+    },
+    "insights.chart.label.noCategoryData" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No Category Data"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "尚無分類資料"
+          }
+        }
+      }
+    },
+    "insights.chart.label.noComparison" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "— No comparison"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "— 無對照"
+          }
+        }
+      }
+    },
+    "insights.chart.label.noCostData" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No Cost Data"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "尚無成本資料"
           }
         }
       }
@@ -5311,22 +5311,6 @@
         }
       }
     },
-    "orders.edit.label.campaigns" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "No Campaigns"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "尚無開團"
-          }
-        }
-      }
-    },
     "orders.edit.label.campaignsPayments" : {
       "localizations" : {
         "en" : {
@@ -5339,22 +5323,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "開團與收款"
-          }
-        }
-      }
-    },
-    "orders.edit.label.categories" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "No Categories"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "尚無類別"
           }
         }
       }
@@ -5487,22 +5455,6 @@
         }
       }
     },
-    "orders.edit.label.feeItems" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "No Fee Items"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "尚無費用項目"
-          }
-        }
-      }
-    },
     "orders.edit.label.feesSection" : {
       "localizations" : {
         "en" : {
@@ -5551,6 +5503,38 @@
         }
       }
     },
+    "orders.edit.label.noCampaigns" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No Campaigns"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "尚無開團"
+          }
+        }
+      }
+    },
+    "orders.edit.label.noCategories" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No Categories"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "尚無類別"
+          }
+        }
+      }
+    },
     "orders.edit.label.noCurrencies" : {
       "localizations" : {
         "en" : {
@@ -5563,6 +5547,70 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "尚無幣別"
+          }
+        }
+      }
+    },
+    "orders.edit.label.noFeeItems" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No Fee Items"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "尚無費用項目"
+          }
+        }
+      }
+    },
+    "orders.edit.label.noPaymentMethods" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No Payment Methods"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "尚無付款方式"
+          }
+        }
+      }
+    },
+    "orders.edit.label.noReconciliationStatuses" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No Reconciliation Statuses"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "尚無對帳狀態"
+          }
+        }
+      }
+    },
+    "orders.edit.label.noSources" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No Sources"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "尚無來源"
           }
         }
       }
@@ -5695,22 +5743,6 @@
         }
       }
     },
-    "orders.edit.label.paymentMethods" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "No Payment Methods"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "尚無付款方式"
-          }
-        }
-      }
-    },
     "orders.edit.label.paymentStatus" : {
       "localizations" : {
         "en" : {
@@ -5803,22 +5835,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "選擇對帳狀態"
-          }
-        }
-      }
-    },
-    "orders.edit.label.reconciliationStatuses" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "No Reconciliation Statuses"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "尚無對帳狀態"
           }
         }
       }
@@ -5963,22 +5979,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "來源名稱"
-          }
-        }
-      }
-    },
-    "orders.edit.label.sources" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "No Sources"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "尚無來源"
           }
         }
       }
@@ -6303,6 +6303,22 @@
         }
       }
     },
+    "orders.edit.message.noItemsYet" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "There are no items yet. Tap Add Item to get started."
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "還沒有任何商品；點擊「新增商品」開始填寫。"
+          }
+        }
+      }
+    },
     "orders.edit.message.onlyCardlessPayment" : {
       "localizations" : {
         "en" : {
@@ -6435,22 +6451,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "有照片的檔案遺失或毀損，這次沒有儲存。請先移除無法顯示的照片，再儲存一次。"
-          }
-        }
-      }
-    },
-    "orders.edit.message.thereItemsYet" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "There are no items yet. Tap Add Item to get started."
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "還沒有任何商品；點擊「新增商品」開始填寫。"
           }
         }
       }
@@ -6863,7 +6863,7 @@
         }
       }
     },
-    "orders.general.label.doKeepPhoto" : {
+    "orders.general.label.doNotKeepPhoto" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -7791,7 +7791,7 @@
         }
       }
     },
-    "orders.list.message.filtersHaveApplied" : {
+    "orders.list.message.filtersNotApplied" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -8999,22 +8999,6 @@
         }
       }
     },
-    "orders.lookup.message.paymentMethodEdit" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Payment method edit failed. Please try again later."
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "付款方式編輯失敗，請稍後再試。"
-          }
-        }
-      }
-    },
     "orders.lookup.message.paymentMethodGuide" : {
       "localizations" : {
         "en" : {
@@ -9027,6 +9011,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "「無卡」標籤代表此付款方式會在訂單編輯顯示「無卡折抵金額」與「無卡補款金額」欄位；「銀行匯款」標籤代表會顯示「對帳狀態」欄位。需要修改名稱或分類時，對該列選「編輯」即可。"
+          }
+        }
+      }
+    },
+    "orders.lookup.message.paymentMethodUpdateFailed" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Payment method edit failed. Please try again later."
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "付款方式編輯失敗，請稍後再試。"
           }
         }
       }
@@ -11175,22 +11175,6 @@
         }
       }
     },
-    "settings.preference.message.authenticationCompletedPlease" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Authentication was not completed. Please try again."
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "驗證未完成，請再試一次。"
-          }
-        }
-      }
-    },
     "settings.preference.message.authenticationFailedCancelled" : {
       "localizations" : {
         "en" : {
@@ -11203,6 +11187,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "身份驗證失敗或已取消，App 鎖定未啟用。"
+          }
+        }
+      }
+    },
+    "settings.preference.message.authenticationNotCompleted" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Authentication was not completed. Please try again."
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "驗證未完成，請再試一次。"
           }
         }
       }

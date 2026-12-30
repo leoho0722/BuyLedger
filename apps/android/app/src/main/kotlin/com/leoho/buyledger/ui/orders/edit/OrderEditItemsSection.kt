@@ -55,7 +55,7 @@ internal fun OrderEditItemsSection(
         title = stringResource(R.string.orders_edit_label_item_details_currency, currencyCode),
         footer = stringResource(
             if (items.isEmpty()) {
-                R.string.orders_edit_message_there_items_yet
+                R.string.orders_edit_message_no_items_yet
             } else {
                 R.string.orders_edit_message_item_prices_recorded
             },

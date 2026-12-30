@@ -77,7 +77,7 @@ private extension InsightsTrendCard {
         if let delta {
             Text(verbatim: delta)
         } else {
-            Text("insights.chart.label.comparison")
+            Text("insights.chart.label.noComparison")
         }
     }
 

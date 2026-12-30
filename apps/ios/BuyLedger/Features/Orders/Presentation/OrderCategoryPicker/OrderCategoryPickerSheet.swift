@@ -49,7 +49,7 @@ struct OrderCategoryPickerSheet: View {
         ) {
             discardButtons
         } message: {
-            Text("orders.list.message.filtersHaveApplied")
+            Text("orders.list.message.filtersNotApplied")
         }
     }
 }

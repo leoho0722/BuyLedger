@@ -50,7 +50,7 @@ private fun serviceFailureText(failure: NetworkFailure): AiSummaryFailureText = 
     NetworkFailure.QuotaExceeded -> AiSummaryFailureText(R.string.ai_summary_message_api_quota_has)
 
     NetworkFailure.InvalidKey, NetworkFailure.PermissionDenied ->
-        AiSummaryFailureText(R.string.ai_summary_message_ai_service_authentication)
+        AiSummaryFailureText(R.string.ai_summary_message_ai_service_authentication_failed)
 
     NetworkFailure.AppVerificationFailed ->
         AiSummaryFailureText(R.string.ai_summary_message_app_verification_failed)

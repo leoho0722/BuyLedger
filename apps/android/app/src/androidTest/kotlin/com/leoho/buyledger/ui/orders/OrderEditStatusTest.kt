@@ -187,7 +187,7 @@ class OrderEditStatusTest {
         // When
         val showsPlaceholder = composeRule.hasFormRow(screen.reconciliationLabel, placeholder)
         screen.scrollAndClick(screen.reconciliationLabel)
-        screen.waitForText(R.string.orders_edit_label_reconciliation_statuses)
+        screen.waitForText(R.string.orders_edit_label_no_reconciliation_statuses)
 
         // Then
         assertEquals(emptyList(), remaining)
