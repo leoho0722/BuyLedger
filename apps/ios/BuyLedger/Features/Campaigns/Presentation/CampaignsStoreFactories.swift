@@ -13,7 +13,7 @@ struct CampaignsStoreFactories: Sendable {
     // MARK: - Properties
 
     /// 開團清單
-    var campaignList: CampaignStoreFactory
+    var campaignList: CampaignListStoreFactory
 
     /// 開團詳情
     var campaignDetail: CampaignDetailStoreFactory

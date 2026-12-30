@@ -4,7 +4,7 @@ import com.leoho.buyledger.shared.capabilities.AppLaunchPreparer
 import com.leoho.buyledger.shared.capabilities.LegacyDataState
 import com.leoho.buyledger.shared.capabilities.PhotoNormalizationSpec
 import com.leoho.buyledger.shared.data.CampaignLedger
-import com.leoho.buyledger.shared.data.CurrencyLedger
+import com.leoho.buyledger.shared.data.CurrencyCache
 import com.leoho.buyledger.shared.data.LedgerInspector
 import com.leoho.buyledger.shared.data.LedgerStorageLocation
 import com.leoho.buyledger.shared.data.LookupLedger
@@ -301,9 +301,9 @@ public class SharedEnvironment internal constructor(internal val koin: Koin) {
     /**
      * 讀寫幣別清單的快取
      *
-     * @return 這個環境唯一的 [CurrencyLedger]
+     * @return 這個環境唯一的 [CurrencyCache]
      */
-    public fun currencyLedger(): CurrencyLedger = koin.get()
+    public fun currencyCache(): CurrencyCache = koin.get()
 
     /**
      * 取得整份帳本的內容與校驗

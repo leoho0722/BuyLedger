@@ -70,7 +70,7 @@ extension OrderEditOptionKind {
     }
 
     /// 選擇器上新增按鈕的文字
-    var pickerButtonTitle: LocalizedStringResource {
+    var addButtonTitle: LocalizedStringResource {
         switch self {
         case .orderSource:
             "orders.edit.label.addSource"
@@ -87,7 +87,7 @@ extension OrderEditOptionKind {
     }
 
     /// 新增選項頁的導覽標題
-    var title: LocalizedStringResource {
+    var addFormTitle: LocalizedStringResource {
         switch self {
         case .orderSource:
             "orders.edit.label.addOrderSource"
@@ -104,7 +104,7 @@ extension OrderEditOptionKind {
     }
 
     /// 新增選項頁上說明要輸入什麼的文字
-    var message: LocalizedStringResource {
+    var addFormMessage: LocalizedStringResource {
         switch self {
         case .orderSource:
             "orders.edit.message.enterNewOrder"
@@ -141,16 +141,16 @@ extension OrderEditOptionKind {
     var additionFailureMessage: LocalizedStringResource {
         switch self {
         case .orderSource:
-            "orders.general.message.orderSourceAdded"
+            "orders.general.message.orderSourceAdditionFailed"
 
         case .category:
-            "orders.general.message.categoryAddedTry"
+            "orders.general.message.categoryAdditionFailed"
 
         case .paymentMethod:
-            "orders.general.message.paymentMethodAdded"
+            "orders.general.message.paymentMethodAdditionFailed"
 
         case .reconciliationStatus:
-            "orders.general.message.reconciliationStatusAdded"
+            "orders.general.message.reconciliationStatusAdditionFailed"
         }
     }
 }

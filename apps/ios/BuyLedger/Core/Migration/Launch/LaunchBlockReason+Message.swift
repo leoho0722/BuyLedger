@@ -50,7 +50,7 @@ extension LaunchBlockReason {
         case .legacyStoreRetired:
             "launch.block.message.legacyStoreRetired"
 
-        case .switchAborted(let reason):
+        case .switchNotCompleted(let reason):
             reason.blockMessage
         }
     }
@@ -98,13 +98,13 @@ private extension MigrationAttentionReason {
         case .stateFileUnavailable:
             "launch.block.message.migrationStateFileUnavailable"
 
-        case .sharedStoreIsPrimary:
+        case .sharedLedgerIsPrimary:
             "launch.block.message.migrationSharedStoreIsPrimary"
 
         case .moveAsideUnfinished:
             "launch.block.message.migrationMoveAsideUnfinished"
 
-        case .sharedDatabaseUnreadable:
+        case .sharedLedgerUnreadable:
             "launch.block.message.migrationSharedDatabaseUnreadable"
 
         case .tooManyMovedAsideCopies:

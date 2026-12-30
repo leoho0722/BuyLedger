@@ -87,13 +87,13 @@ internal class OrderDetailReducer(
             if (acceptsWrite(state)) state.copy(isConfirmingDeletion = true) else state,
         )
 
-        OrderDetailIntent.DeletionDismissed -> Next(state.copy(isConfirmingDeletion = false))
+        OrderDetailIntent.DeleteCancelled -> Next(state.copy(isConfirmingDeletion = false))
 
-        OrderDetailIntent.DeletionConfirmed -> confirmDeletion(state)
+        OrderDetailIntent.DeleteConfirmed -> confirmDeletion(state)
 
         OrderDeleted -> close(state.copy(isSaving = false))
 
-        DeletionFailed -> Next(state.copy(isSaving = false, notice = OrderDetailNotice.DELETE_FAILED))
+        DeleteFailed -> Next(state.copy(isSaving = false, notice = OrderDetailNotice.DELETE_FAILED))
 
         OrderDetailIntent.EditTapped -> edit(state)
 

@@ -109,8 +109,8 @@ struct DashboardStoreBridgeTests {
             // Then
             #expect(
                 outputs == [
-                    .navigate(.allCampaigns),
-                    .navigate(.allOrders),
+                    .navigate(.campaignList),
+                    .navigate(.orderList),
                 ]
             )
             #expect(remaining == [])

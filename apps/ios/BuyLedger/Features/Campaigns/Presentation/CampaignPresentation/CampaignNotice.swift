@@ -141,13 +141,13 @@ extension CampaignNotice {
     var message: LocalizedStringResource {
         switch self {
         case .statusChangeFailed:
-            "campaigns.general.message.campaignStatusUpdated"
+            "campaigns.general.message.campaignStatusUpdateFailed"
 
         case .settlementFailed:
-            "campaigns.general.message.campaignSettledTry"
+            "campaigns.general.message.campaignSettlementFailed"
 
         case .deleteFailed:
-            "campaigns.general.message.campaignDeletedTry"
+            "campaigns.general.message.campaignDeletionFailed"
 
         case .autoCloseFailed:
             "campaigns.general.message.automaticallyUpdatingCampaign"
@@ -162,7 +162,7 @@ extension CampaignNotice {
             "campaigns.general.message.writableCalendarFound"
 
         case .reminderCreationFailed:
-            "campaigns.general.message.reminderCreatedPlease"
+            "campaigns.general.message.reminderCreationFailed"
 
         case .reminderLinkRemovalFailed:
             "campaigns.general.message.removingReminderLink"
@@ -177,7 +177,7 @@ extension CampaignNotice {
             "campaigns.general.message.campaignDeletedBut"
 
         case .receiptChangeFailed:
-            "orders.general.message.receiptStatusUpdated"
+            "orders.general.message.receiptStatusUpdateFailed"
 
         case .receiptOrderChangedElsewhere:
             "orders.general.message.orderChangedElsewhere"

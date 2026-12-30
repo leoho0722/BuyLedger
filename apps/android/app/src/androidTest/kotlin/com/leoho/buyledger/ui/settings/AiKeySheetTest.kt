@@ -18,7 +18,7 @@ import com.leoho.buyledger.testing.TestInstallation
 import com.leoho.buyledger.testing.launchMainActivity
 import com.leoho.buyledger.testing.namesOfFilesContaining
 import com.leoho.buyledger.testing.openSettings
-import com.leoho.buyledger.testing.restartProcess
+import com.leoho.buyledger.testing.simulateProcessDeath
 import com.leoho.buyledger.testing.useSavedState
 import com.leoho.buyledger.testing.withFakePlatform
 import org.junit.Rule
@@ -212,7 +212,7 @@ class AiKeySheetTest {
     // spectra-scenario: api-key-handling / A typed key after the app process ended on Android
     /** 驗證輸入後行程被系統終止時，保存的畫面狀態沒有金鑰，回到 App 後也看不到 */
     @Test
-    fun restartProcess_輸入金鑰後_金鑰沒有保存也不再顯示() {
+    fun simulateProcessDeath_輸入金鑰後_金鑰沒有保存也不再顯示() {
         // Given
         val screen = launch()
         screen.openKeySheet()
@@ -220,7 +220,7 @@ class AiKeySheetTest {
         val savedState = screen.savedStateText()
 
         // When
-        installation.restartProcess(screen)
+        installation.simulateProcessDeath(screen)
         val isSheetShown = screen.isShown(screen.string(R.string.settings_preference_label_save_ai_key))
         if (!isSheetShown) screen.openKeySheet()
 

@@ -34,7 +34,7 @@ class OrderEditRestoreTest {
     // spectra-scenario: android-app / Returning to an order being edited
     /** 驗證還沒儲存的備註與照片在行程終止後都還在，而且可以儲存 */
     @Test
-    fun restart_編輯時輸入備註並加入照片_都還在而且可以儲存() {
+    fun simulateProcessDeath_編輯時輸入備註並加入照片_都還在而且可以儲存() {
         // Given
         val orderId = SeedFixtures.Orders.MINIMAL_TODAY
         val screen = app.launch(SeedProfile.MINIMAL_ORDERS)
@@ -45,7 +45,7 @@ class OrderEditRestoreTest {
         composeRule.waitForThumbnails(screen, count = 1)
 
         // When
-        app.restart()
+        app.simulateProcessDeath()
         screen.waitForDescription(screen.customerNameLabel)
         val notes = screen.fieldText(screen.notesLabel)
         composeRule.waitForThumbnails(screen, count = 1)
@@ -59,7 +59,7 @@ class OrderEditRestoreTest {
 
     /** 驗證挑選照片時行程終止，回來之後選好的照片與之前的輸入都在表單，挑選器沒有再開一次 */
     @Test
-    fun restart_挑選器開著時行程終止_選好的照片加入表單() {
+    fun simulateProcessDeath_挑選器開著時行程終止_選好的照片加入表單() {
         // Given
         val screen = app.launch(SeedProfile.MINIMAL_ORDERS)
         picker.pickedFiles = app.installation.makePickablePhotos(count = 2)
@@ -68,7 +68,7 @@ class OrderEditRestoreTest {
         screen.holdPhotoPicker(picker)
 
         // When
-        app.restart()
+        app.simulateProcessDeath()
         // 系統在 Activity 重建之後就送回結果，不等帳本與表單讀好
         picker.finish(screen)
 
@@ -80,7 +80,7 @@ class OrderEditRestoreTest {
 
     /** 驗證新增訂單輸入到一半時行程終止，回來之後欄位都還在 */
     @Test
-    fun restart_新增訂單輸入到一半_欄位都還在() {
+    fun simulateProcessDeath_新增訂單輸入到一半_欄位都還在() {
         // Given
         val screen = app.launch(SeedProfile.LOOKUPS_ONLY)
         screen.openBlankForm()
@@ -89,7 +89,7 @@ class OrderEditRestoreTest {
         screen.type(screen.chargedAmountLabel, "1200")
 
         // When
-        app.restart()
+        app.simulateProcessDeath()
         screen.waitForDescription(screen.customerNameLabel)
 
         // Then
@@ -101,7 +101,7 @@ class OrderEditRestoreTest {
     // spectra-scenario: android-app / The order was changed after the draft was stored
     /** 驗證行程終止前訂單已在別處更新時，還原的表單儲存後不覆寫，列出不同的實付金額 */
     @Test
-    fun restart_重建前訂單在別處更新_儲存時顯示衝突() {
+    fun simulateProcessDeath_重建前訂單在別處更新_儲存時顯示衝突() {
         // Given
         val orderId = SeedFixtures.Orders.MINIMAL_TODAY
         val screen = app.launch(SeedProfile.MINIMAL_ORDERS)
@@ -111,7 +111,7 @@ class OrderEditRestoreTest {
         screen.changeOrderElsewhere(app.process, orderId, change)
 
         // When
-        app.restart()
+        app.simulateProcessDeath()
         screen.waitForDescription(screen.customerNameLabel)
         val restoredNotes = screen.fieldText(screen.notesLabel)
         screen.click(screen.string(R.string.orders_edit_button_save))
@@ -128,7 +128,7 @@ class OrderEditRestoreTest {
     // spectra-scenario: android-app / A staged photo is gone
     /** 驗證其中一張暫存照片不在時保留另一張，並說明少了一張 */
     @Test
-    fun restart_其中一張暫存照片不在_保留另一張並說明() {
+    fun simulateProcessDeath_其中一張暫存照片不在_保留另一張並說明() {
         // Given
         val screen = app.launch(SeedProfile.MINIMAL_ORDERS)
         picker.pickedFiles = app.installation.makePickablePhotos(count = 2)
@@ -142,7 +142,7 @@ class OrderEditRestoreTest {
         )
 
         // When
-        app.restart()
+        app.simulateProcessDeath()
         screen.waitForDescription(screen.customerNameLabel)
 
         // Then
@@ -152,7 +152,7 @@ class OrderEditRestoreTest {
 
     /** 驗證選日期時行程終止而且草稿讀不懂，只說明沒有還原；看過說明之後，選日期的畫面不會自己打開 */
     @Test
-    fun restart_選日期時終止而且草稿讀不懂_只說明沒有還原() {
+    fun simulateProcessDeath_選日期時終止而且草稿讀不懂_只說明沒有還原() {
         // Given
         val screen = app.launch(SeedProfile.MINIMAL_ORDERS)
         val notice = screen.string(R.string.orders_edit_draft_not_restored_title)
@@ -163,7 +163,7 @@ class OrderEditRestoreTest {
         var replacedCount = 0
 
         // When
-        app.restart(editSavedState = { replacedCount = replaceDrafts(it) })
+        app.simulateProcessDeath(editSavedState = { replacedCount = replaceDrafts(it) })
         screen.waitForText(notice)
         // 表單讀好之後才會顯示選日期的畫面
         screen.waitForDescription(screen.customerNameLabel)

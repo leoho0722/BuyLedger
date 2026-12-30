@@ -211,7 +211,7 @@ When a screen that has not shown its content yet depends on data that fails to l
 
 - **GIVEN** the App is launched with every order read failing and no order has ever loaded
 - **WHEN** the user opens the orders tab
-- **THEN** the order list shows the text of `orders.general.message.ordersLoadedTry` and a retry control, and does not show the text of `orders.list.message.tryChangingSearch`
+- **THEN** the order list shows the text of `orders.general.message.ordersLoadFailed` and a retry control, and does not show the text of `orders.list.message.tryChangingSearch`
 
 #### Scenario: Customers screen failure is not shown as an empty result
 
@@ -222,7 +222,7 @@ When a screen that has not shown its content yet depends on data that fails to l
 
 - **GIVEN** the App is launched with every order read failing and no order has ever loaded
 - **WHEN** the user opens the customers screen under the more tab
-- **THEN** the customers screen shows the text of `orders.general.message.ordersLoadedTry` and a retry control, and does not show the text of `customers.list.message.createOrderSee`
+- **THEN** the customers screen shows the text of `orders.general.message.ordersLoadFailed` and a retry control, and does not show the text of `customers.list.message.createOrderSee`
 
 #### Scenario: Customers screen shows loading while orders are still loading
 

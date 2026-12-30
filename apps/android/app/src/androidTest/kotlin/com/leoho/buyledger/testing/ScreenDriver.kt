@@ -544,7 +544,7 @@ class ScreenDriver(
      * @param languageTag 語言代碼，例如 `en`；不可以是空字串
      */
     fun setAppLanguage(languageTag: String) {
-        keepAppLanguage()
+        restoreAppLanguageOnClose()
         val change = { applyAppLocales(LocaleListCompat.forLanguageTags(languageTag)) }
         // 已經是這個語言時不會重建畫面
         if (activity.resources.configuration.locales[0] == Locale.forLanguageTag(languageTag)) {
@@ -555,7 +555,7 @@ class ScreenDriver(
     }
 
     /** 記下目前的 App 語言，關閉畫面時還原；測試從設定頁更改語言之前呼叫 */
-    fun keepAppLanguage() {
+    fun restoreAppLanguageOnClose() {
         if (originalAppLocales == null) originalAppLocales = onMain { AppCompatDelegate.getApplicationLocales() }
     }
 

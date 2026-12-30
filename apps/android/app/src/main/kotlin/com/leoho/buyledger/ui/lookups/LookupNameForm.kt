@@ -110,7 +110,7 @@ internal fun LookupNameFormPreview() {
                 name = "保養品",
                 isEnabled = true,
                 problem = LookupFormProblem.SAVE_FAILED,
-                saveFailedId = R.string.orders_lookup_message_item_added_try,
+                saveFailedId = R.string.orders_lookup_message_item_addition_failed,
                 onNameChange = {},
             )
         }

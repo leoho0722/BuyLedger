@@ -127,7 +127,7 @@ struct PrimarySwitchTests {
         // Given
         let device = try makeDevice()
         try await device.importLegacyStore()
-        try SharedStoreDamage.freePageCountChanged.apply(to: device)
+        try SharedLedgerDamage.freePageCountChanged.apply(to: device)
         let checksum = try await device.legacyChecksum()
 
         // When
@@ -154,7 +154,7 @@ struct PrimarySwitchTests {
         // Given
         let device = try makeDevice()
         try await device.importLegacyStore()
-        try SharedStoreDamage.freePageCountChanged.apply(to: device)
+        try SharedLedgerDamage.freePageCountChanged.apply(to: device)
         let retiredNames = try device.makeMovedAsideDirectories(count: 3)
         let checksum = try await device.legacyChecksum()
         let launch = await device.launch()
@@ -165,11 +165,11 @@ struct PrimarySwitchTests {
 
         // When
         _ = await launch.perform(
-            .resolveBlock(.retry, reason: .switchAborted(.tooManyMovedAsideCopies))
+            .resolveBlock(.retry, reason: .switchNotCompleted(.tooManyMovedAsideCopies))
         )
 
         // Then
-        #expect(blockReason == .switchAborted(.tooManyMovedAsideCopies))
+        #expect(blockReason == .switchNotCompleted(.tooManyMovedAsideCopies))
         #expect(launch.preparedMode == .needsAttention(.tooManyMovedAsideCopies))
         #expect(namesWhileBlocked == retiredNames)
         #expect(storeWhileBlocked == .swiftData)
@@ -191,7 +191,7 @@ struct PrimarySwitchTests {
     func perform_裝置時間往回調_切換時間仍晚於改回的時間() async throws {
         // Given
         let device = try makeDevice()
-        try await device.switchToSharedStore()
+        try await device.switchToSharedLedger()
         try device.rollBackToLegacyStore()
         let landedAt = EpochMilliseconds(MigrationTestDevice.nextDayTime)
         try await device.launch().terminate()

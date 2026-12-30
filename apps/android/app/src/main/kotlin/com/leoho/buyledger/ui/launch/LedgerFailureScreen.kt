@@ -93,7 +93,7 @@ fun LedgerFailureScreen(
             message = stringResource(R.string.launch_block_message_confirm_move_aside_then_empty),
             actions = listOf(confirm),
             cancelLabel = stringResource(R.string.common_action_cancel),
-            onCancel = { onIntent(AppSessionIntent.ConfirmationDismissed) },
+            onCancel = { onIntent(AppSessionIntent.ConfirmationCancelled) },
         )
     }
 }

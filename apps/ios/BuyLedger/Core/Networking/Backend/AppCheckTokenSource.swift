@@ -17,7 +17,7 @@ struct AppCheckTokenSource: Sendable {
 
     /// 取得一個 token；呼叫端被取消時立刻返回
     ///
-    /// - Parameter request: 要取得哪一種 token
+    /// - Parameter kind: 要取得哪一種 token
     /// - Returns: 放進請求標頭的 token
     /// - Throws: 連不上 App Check、逾時或呼叫端被取消時丟出 `.transport(underlying:)`；
     ///   其他原因給不出 token 時丟出 `.appVerificationFailed(underlying:)`
@@ -35,9 +35,9 @@ extension AppCheckTokenSource {
     ///   - requestToken: 開始取得 token，完成時呼叫一次傳入的 closure；開始之後不能取消
     init(clock: any Clock<Duration>, requestToken: @escaping RequestToken) {
         self.init(
-            token: { request throws(APIError) in
+            token: { kind throws(APIError) in
                 let outcome = await Self.firstOutcome(
-                    of: request,
+                    of: kind,
                     clock: clock,
                     requestToken: requestToken
                 )
@@ -65,7 +65,7 @@ extension AppCheckTokenSource {
     ///
     /// - Parameter clock: 計算等待上限的時鐘
     init(clock: any Clock<Duration>) {
-        self.init(clock: clock) { request, completion in
+        self.init(clock: clock) { kind, completion in
             // 沒有初始化時 `AppCheck.appCheck()` 會丟出 Swift 接不住的例外
             guard let app = FirebaseApp.app(), let appCheck = AppCheck.appCheck(app: app) else {
                 completion(.failure(Self.notConfiguredError()))
@@ -75,7 +75,7 @@ extension AppCheckTokenSource {
             let handler: @Sendable (AppCheckToken?, (any Error)?) -> Void = { token, error in
                 completion(Self.answer(token: token, error: error))
             }
-            switch request {
+            switch kind {
             case .cached:
                 appCheck.token(forcingRefresh: false, completion: handler)
 
@@ -95,7 +95,7 @@ extension AppCheckTokenSource {
 
     /// `token` 的函式型別
     typealias FetchToken = @Sendable (
-        _ request: AppCheckTokenRequest
+        _ kind: AppCheckTokenKind
     ) async throws(APIError) -> String
 
     /// App Check 的答覆
@@ -103,7 +103,7 @@ extension AppCheckTokenSource {
 
     /// 向 App Check 要求 token 的函式型別
     typealias RequestToken = @Sendable (
-        _ request: AppCheckTokenRequest,
+        _ kind: AppCheckTokenKind,
         _ completion: @escaping @Sendable (Answer) -> Void
     ) -> Void
 }
@@ -154,12 +154,12 @@ private extension AppCheckTokenSource {
     /// 等待 App Check 的答覆、等待上限與取消三者中最先發生的一個
     ///
     /// - Parameters:
-    ///   - request: 要取得哪一種 token
+    ///   - kind: 要取得哪一種 token
     ///   - clock: 計算等待上限的時鐘
     ///   - requestToken: 開始取得 token
     /// - Returns: 最先發生的結果；之後才到的答覆不處理
     static func firstOutcome(
-        of request: AppCheckTokenRequest,
+        of kind: AppCheckTokenKind,
         clock: any Clock<Duration>,
         requestToken: RequestToken
     ) async -> Outcome {
@@ -168,7 +168,7 @@ private extension AppCheckTokenSource {
         }
 
         let (answers, continuation) = AsyncStream.makeStream(of: Answer.self)
-        requestToken(request) { answer in
+        requestToken(kind) { answer in
             continuation.yield(answer)
             continuation.finish()
         }

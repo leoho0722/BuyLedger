@@ -100,7 +100,7 @@ internal class FeeItemManagementReducer(
 
         EditLoadFailed -> Next(if (state.canPresent) state.noticing(LookupNotice.OPEN_FAILED) else state)
 
-        is FeeItemManagementIntent.DeleteTapped -> confirmDeletion(state, intent.name)
+        is FeeItemManagementIntent.DeleteTapped -> requestDeletion(state, intent.name)
 
         FeeItemManagementIntent.DeleteConfirmed -> delete(state)
 
@@ -231,7 +231,7 @@ internal class FeeItemManagementReducer(
      * @param name 要刪除的費用項目名稱
      * @return 已經有表單或刪除確認時不變
      */
-    private fun confirmDeletion(
+    private fun requestDeletion(
         state: FeeItemManagementState,
         name: String,
     ): Next<FeeItemManagementState, FeeItemManagementIntent, FeeItemManagementOutput> = if (state.canPresent) {

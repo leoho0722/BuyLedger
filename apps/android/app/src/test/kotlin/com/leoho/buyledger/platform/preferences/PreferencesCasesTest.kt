@@ -130,7 +130,7 @@ class PreferencesCasesTest {
             PreferencesCodec.AI_SUMMARY_ENABLED_KEY,
             PreferencesCodec.AI_SUMMARY_PROVIDER_KEY,
             PreferencesCodec.AI_SUMMARY_MODEL_KEY,
-            PreferencesCodec.BIOMETRIC_UNLOCK_KEY,
+            PreferencesCodec.APP_LOCK_KEY,
         )
     }
 }
@@ -183,7 +183,7 @@ private fun Preferences.toCase() = CasePreferences(
     isAiSummaryEnabled = isAiSummaryEnabled,
     aiSummaryProviderId = aiSummaryProviderId,
     aiSummaryModel = selection.modelInUse(aiSummaryProviderId, aiSummaryModel, menu = null),
-    isBiometricUnlockEnabled = isBiometricUnlockEnabled,
+    isBiometricUnlockEnabled = isAppLockEnabled,
     telemetryConsent = telemetryConsent.storedValue,
 )
 
@@ -329,7 +329,7 @@ private data class CasePreferences(
         isAiSummaryEnabled = isAiSummaryEnabled,
         aiSummaryProviderId = aiSummaryProviderId,
         aiSummaryModel = selection.choice(aiSummaryProviderId, aiSummaryModel, menu = null),
-        isBiometricUnlockEnabled = isBiometricUnlockEnabled,
+        isAppLockEnabled = isBiometricUnlockEnabled,
         telemetryConsent = TelemetryConsent.entries.first { it.storedValue == telemetryConsent },
     )
 }

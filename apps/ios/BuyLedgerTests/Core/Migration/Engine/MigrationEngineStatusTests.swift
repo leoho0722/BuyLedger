@@ -27,7 +27,7 @@ struct MigrationEngineStatusTests {
         // Then
         #expect(engine.status == MigrationStatus(gate: .checking, mode: .importing))
         #expect(!engine.isIdle)
-        await probe.open()
+        await probe.releaseRequests()
         await engine.waitUntilIdle()
     }
 
@@ -37,7 +37,7 @@ struct MigrationEngineStatusTests {
         // Given
         let probe = MigrationEngineProbe()
         let engine = probe.makeEngine(reporting: .importing, finalMode: .sharedPrimary)
-        await probe.open()
+        await probe.releaseRequests()
 
         // When
         engine.send(.cleanUpAfterLaunch)
@@ -54,7 +54,7 @@ struct MigrationEngineStatusTests {
         // Given
         let probe = MigrationEngineProbe()
         let engine = probe.makeEngine(reporting: .importing, finalMode: .sharedPrimary)
-        await probe.open()
+        await probe.releaseRequests()
         let first = engine.statuses()
         let second = engine.statuses()
 
@@ -75,7 +75,7 @@ struct MigrationEngineStatusTests {
         // Given
         let probe = MigrationEngineProbe()
         let engine = probe.makeEngine(reporting: .notImported, finalMode: .sharedPrimary)
-        await probe.open()
+        await probe.releaseRequests()
         let stream = engine.statuses()
 
         // When
@@ -99,7 +99,7 @@ struct MigrationEngineStatusTests {
 
         // When
         let stream = engine.statuses()
-        await probe.open()
+        await probe.releaseRequests()
         await engine.waitUntilIdle()
 
         // Then
@@ -122,7 +122,7 @@ struct MigrationEngineStatusTests {
         // Then
         #expect(gates == [.checking, .ready])
         #expect(!engine.isIdle)
-        await probe.open()
+        await probe.releaseRequests()
         await engine.waitUntilIdle()
     }
 
@@ -132,7 +132,7 @@ struct MigrationEngineStatusTests {
         // Given
         let probe = MigrationEngineProbe()
         let engine = probe.makeEngine(opensGateEarly: true)
-        await probe.open()
+        await probe.releaseRequests()
         engine.send(.prepareLedger)
         await engine.waitUntilIdle()
 

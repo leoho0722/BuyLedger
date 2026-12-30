@@ -125,7 +125,7 @@ class AppCoordinator(
             is Destination.OrdersOfCategory ->
                 showOrders(OrderListIntent.CategoryOrdersRequested(destination.categoryName))
 
-            Destination.AllOrders -> select(AppTab.ORDERS)
+            Destination.OrderList -> select(AppTab.ORDERS)
 
             is Destination.OrderDetail -> {
                 select(AppTab.ORDERS)
@@ -143,7 +143,7 @@ class AppCoordinator(
                 orders.present(AppScreenKey.OrderMerge(destination.primaryId))
             }
 
-            Destination.AllCampaigns -> select(AppTab.CAMPAIGNS)
+            Destination.CampaignList -> select(AppTab.CAMPAIGNS)
 
             is Destination.CampaignDetail -> {
                 select(AppTab.CAMPAIGNS)

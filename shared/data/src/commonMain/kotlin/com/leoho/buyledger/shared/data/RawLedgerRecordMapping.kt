@@ -29,9 +29,9 @@ public fun RawOrder.toLedgerOrder(): PersistenceResult<LedgerOrder> = converting
         customer = LedgerCustomer(
             name = customerName,
             initials = customerInitials,
-            tier = values.storedValue("customerTier", customerTier),
+            tier = values.enumValue("customerTier", customerTier),
         ),
-        status = values.storedValue("status", status),
+        status = values.enumValue("status", status),
         currency = CurrencyCode(currency),
         date = Instant.fromEpochMilliseconds(dateEpochMillis),
         items = items.map { item ->
@@ -50,17 +50,17 @@ public fun RawOrder.toLedgerOrder(): PersistenceResult<LedgerOrder> = converting
         notes = notes,
         reconciliationStatus = reconciliationStatus,
         campaignNames = campaignNames,
-        paymentReceiptStatus = values.storedValue("paymentReceiptStatus", paymentReceiptStatus),
+        paymentReceiptStatus = values.enumValue("paymentReceiptStatus", paymentReceiptStatus),
         photos = emptyList(),
         mergedSourceIds = mergedSourceIds,
         feeEntries = feeEntries.map { entry ->
             OrderFeeEntry(
                 name = entry.name,
-                calculation = values.storedValue("feeEntries.calculation", entry.calculation),
-                rateBase = values.storedValue("feeEntries.rateBase", entry.rateBase),
-                rounding = values.storedValue("feeEntries.rounding", entry.rounding),
+                calculation = values.enumValue("feeEntries.calculation", entry.calculation),
+                rateBase = values.enumValue("feeEntries.rateBase", entry.rateBase),
+                rounding = values.enumValue("feeEntries.rounding", entry.rounding),
                 value = values.decimal("feeEntries.value", entry.value),
-                origin = values.storedValue("feeEntries.origin", entry.origin),
+                origin = values.enumValue("feeEntries.origin", entry.origin),
             )
         },
     )
@@ -77,7 +77,7 @@ public fun RawCampaign.toCampaign(): PersistenceResult<Campaign> = converting {
         name = name,
         openDate = Instant.fromEpochMilliseconds(openDateEpochMillis),
         closeDate = closeDateEpochMillis?.let(Instant::fromEpochMilliseconds),
-        status = RecordValues("Campaign", id).storedValue("status", status),
+        status = RecordValues("Campaign", id).enumValue("status", status),
         settledDate = settledDateEpochMillis?.let(Instant::fromEpochMilliseconds),
         notes = notes,
     )
@@ -92,9 +92,9 @@ public fun RawFeeItem.toFeeItemInfo(): PersistenceResult<FeeItemInfo> = converti
     val values = RecordValues("FeeItem", name)
     FeeItemInfo(
         name = name,
-        calculation = values.storedValue("calculation", calculation),
-        rateBase = values.storedValue("rateBase", rateBase),
-        rounding = values.storedValue("rounding", rounding),
+        calculation = values.enumValue("calculation", calculation),
+        rateBase = values.enumValue("rateBase", rateBase),
+        rounding = values.enumValue("rounding", rounding),
         defaultValue = values.decimal("defaultValue", defaultValue),
         appliesToNewOrders = appliesToNewOrders,
     )

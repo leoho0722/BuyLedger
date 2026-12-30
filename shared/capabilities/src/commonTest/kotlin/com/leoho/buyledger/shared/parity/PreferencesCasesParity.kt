@@ -109,7 +109,7 @@ internal object PreferencesCasesParity {
         isAiSummaryEnabled = isAiSummaryEnabled,
         aiSummaryProviderId = aiSummaryProviderId,
         aiSummaryModel = selection.choice(aiSummaryProviderId, aiSummaryModel, menu = null),
-        isBiometricUnlockEnabled = isBiometricUnlockEnabled,
+        isAppLockEnabled = isBiometricUnlockEnabled,
         telemetryConsent = TelemetryConsent.entries.first { it.storedValue == telemetryConsent },
     )
 
@@ -125,7 +125,7 @@ internal object PreferencesCasesParity {
         isAiSummaryEnabled = isAiSummaryEnabled,
         aiSummaryProviderId = aiSummaryProviderId,
         aiSummaryModel = selection.modelInUse(aiSummaryProviderId, aiSummaryModel, menu = null),
-        isBiometricUnlockEnabled = isBiometricUnlockEnabled,
+        isBiometricUnlockEnabled = isAppLockEnabled,
         telemetryConsent = telemetryConsent.storedValue,
     )
 

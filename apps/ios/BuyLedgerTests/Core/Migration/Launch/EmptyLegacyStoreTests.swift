@@ -54,7 +54,7 @@ struct EmptyLegacyStoreTests {
         #expect(
             reason.resolutions == (
                 hasCompletionMarker
-                    ? [.restoreFromSharedStore, .moveSharedLedgerAside]
+                    ? [.restoreFromSharedLedger, .moveSharedLedgerAside]
                     : [.moveSharedLedgerAside]
             )
         )
@@ -87,7 +87,7 @@ struct EmptyLegacyStoreTests {
         let launch = await device.launchNextDay()
 
         // When
-        let mode = await launch.perform(makeRequest(.restoreFromSharedStore))
+        let mode = await launch.perform(makeRequest(.restoreFromSharedLedger))
 
         // Then
         let retirement = LegacyStoreRetirement(
@@ -130,7 +130,7 @@ struct EmptyLegacyStoreTests {
         // 共用資料庫寫不進切換的時間，留下的檔案和狀態檔寫好就終止相同
         try device.rejectSharedMeta("primarySwitchedAt")
         let interrupted = await device.launchNextDay()
-        _ = await interrupted.perform(makeRequest(.restoreFromSharedStore))
+        _ = await interrupted.perform(makeRequest(.restoreFromSharedLedger))
         let interruptedState = device.state
         let interruptedStatus = try await interrupted.sharedStatus()
         try await interrupted.terminate()
@@ -185,7 +185,7 @@ struct EmptyLegacyStoreTests {
 
         // When
         _ = await launch.perform(
-            makeRequest(isRestoring ? .restoreFromSharedStore : .moveSharedLedgerAside)
+            makeRequest(isRestoring ? .restoreFromSharedLedger : .moveSharedLedgerAside)
         )
 
         // Then
@@ -195,7 +195,7 @@ struct EmptyLegacyStoreTests {
             sharedOrderCount: 12
         )
         #expect(gate == .blocked(block))
-        #expect(block.resolutions == [.restoreFromSharedStore, .moveSharedLedgerAside])
+        #expect(block.resolutions == [.restoreFromSharedLedger, .moveSharedLedgerAside])
         #expect(launch.status.gate == .ready)
         #expect(device.state?.primaryStore == .shared)
         #expect(device.state != nil)
@@ -225,7 +225,7 @@ struct EmptyLegacyStoreTests {
         let launch = await device.launchNextDay()
 
         // When
-        let mode = await launch.perform(makeRequest(.restoreFromSharedStore))
+        let mode = await launch.perform(makeRequest(.restoreFromSharedLedger))
 
         // Then
         #expect(launch.status.gate == .ready)
@@ -251,7 +251,7 @@ struct EmptyLegacyStoreTests {
         let launch = await device.launchNextDay()
 
         // When
-        let mode = await launch.perform(makeRequest(.restoreFromSharedStore))
+        let mode = await launch.perform(makeRequest(.restoreFromSharedLedger))
 
         // Then
         #expect(launch.status.gate == .ready)
@@ -280,7 +280,7 @@ struct EmptyLegacyStoreTests {
 
         // When
         let launch = await device.launchNextDay()
-        _ = await launch.perform(makeRequest(.restoreFromSharedStore))
+        _ = await launch.perform(makeRequest(.restoreFromSharedLedger))
 
         // Then
         #expect(launch.status.gate == .ready)
@@ -303,7 +303,7 @@ struct EmptyLegacyStoreTests {
         try MigrationStateStoreTestSupport.setPermissions(0o555, at: root)
 
         // When
-        _ = await launch.perform(makeRequest(.restoreFromSharedStore))
+        _ = await launch.perform(makeRequest(.restoreFromSharedLedger))
 
         // Then
         try MigrationStateStoreTestSupport.setPermissions(0o755, at: root)
@@ -492,10 +492,10 @@ struct EmptyLegacyStoreTests {
     func perform_毀損而沒有訂單時重試_確認後才移開() async throws {
         // Given
         let device = try await makeDeviceWithoutLegacyRecords()
-        try SharedStoreDamage.freePageCountChanged.apply(to: device)
+        try SharedLedgerDamage.freePageCountChanged.apply(to: device)
         let suspendedLaunch = try await launchAfterRepeatedTerminations(of: device)
 
-        let reason = LaunchBlockReason.switchAborted(.sharedDatabaseUnreadable)
+        let reason = LaunchBlockReason.switchNotCompleted(.sharedLedgerUnreadable)
 
         // When
         let mode = await suspendedLaunch.perform(retryRequest)
@@ -513,7 +513,7 @@ struct EmptyLegacyStoreTests {
             legacyStore: .pending(orderCount: 0),
             sharedOrderCount: 12
         )
-        #expect(mode == .needsAttention(.sharedDatabaseUnreadable))
+        #expect(mode == .needsAttention(.sharedLedgerUnreadable))
         #expect(reasonAfterRetry == reason)
         #expect(pendingDirectoryName == nil)
         #expect(gate == .blocked(block))
@@ -534,7 +534,7 @@ struct EmptyLegacyStoreTests {
         // Given
         let device = try MigrationTestDevice(inserting: [CategoryRecord(name: "Snacks")])
         try await device.importLegacyStore()
-        try SharedStoreDamage.freePageCountChanged.apply(to: device)
+        try SharedLedgerDamage.freePageCountChanged.apply(to: device)
         let launch = try await launchAfterRepeatedTerminations(of: device)
 
         // When
@@ -557,7 +557,7 @@ struct EmptyLegacyStoreTests {
         // Given
         let device = try await makeDeviceWithoutLegacyRecords()
         try device.insert([MigrationTestDevice.makeOrderRecord(id: "B0001")])
-        try SharedStoreDamage.freePageCountChanged.apply(to: device)
+        try SharedLedgerDamage.freePageCountChanged.apply(to: device)
         let launch = try await launchAfterRepeatedTerminations(
             of: device,
             database: LegacyDatabaseSpy(device.makeDatabase(), failingFromRead: 1)
@@ -567,7 +567,7 @@ struct EmptyLegacyStoreTests {
         _ = await launch.perform(retryRequest)
 
         // Then
-        #expect(launch.blockReason == .switchAborted(.legacyStoreUnavailable))
+        #expect(launch.blockReason == .switchNotCompleted(.legacyStoreUnavailable))
         #expect(device.state?.pendingMoveAsideDirectoryName == nil)
         #expect(try await launch.sharedStatus().orderCount == 12)
         #expect(try device.movedAsideDirectoryNames() == [])
@@ -582,10 +582,10 @@ struct EmptyLegacyStoreTests {
     func perform_共用資料庫打不開而SwiftData沒有訂單_確認後才移開() async throws {
         // Given
         let device = try await makeDeviceWithoutLegacyRecords()
-        try SharedStoreDamage.fileTruncated.apply(to: device)
+        try SharedLedgerDamage.fileTruncated.apply(to: device)
         let databaseData = try Data(contentsOf: device.sharedDatabaseURL)
         let filePaths = try device.filePaths()
-        let reason = LaunchBlockReason.switchAborted(.sharedDatabaseUnreadable)
+        let reason = LaunchBlockReason.switchNotCompleted(.sharedLedgerUnreadable)
         let launch = await device.launchNextDay()
         let gate = launch.status.gate
         _ = await launch.perform(.resolveBlock(.retry, reason: reason))
@@ -625,7 +625,7 @@ struct EmptyLegacyStoreTests {
         let launch = await device.launch(device.makeAssembly(database: database))
 
         // Then
-        #expect(launch.blockReason == .switchAborted(.legacyStoreUnavailable))
+        #expect(launch.blockReason == .switchNotCompleted(.legacyStoreUnavailable))
         #expect(device.state?.primaryStore == .swiftData)
         #expect(try await launch.sharedStatus().orderCount == 12)
         try await launch.terminate()

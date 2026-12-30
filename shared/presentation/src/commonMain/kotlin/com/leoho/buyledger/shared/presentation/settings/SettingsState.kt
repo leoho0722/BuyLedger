@@ -143,5 +143,5 @@ public enum class SettingsAlert {
     AUTHENTICATION_FAILED,
 
     /** 裝置沒有設定螢幕鎖定，不能驗證 */
-    DEVICE_UNSUPPORTED,
+    SCREEN_LOCK_MISSING,
 }

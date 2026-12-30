@@ -12,7 +12,7 @@ import com.leoho.buyledger.shared.presentation.campaigns.CampaignListOutput
 import com.leoho.buyledger.shared.presentation.campaigns.CampaignListState
 import com.leoho.buyledger.ui.navigation.CampaignsCoordinator
 import com.leoho.buyledger.ui.navigation.StoreHandle
-import com.leoho.buyledger.ui.navigation.collectScreenState
+import com.leoho.buyledger.ui.navigation.collectStateAndOutputs
 import com.leoho.buyledger.ui.navigation.storeViewModel
 import java.time.ZoneId
 
@@ -41,7 +41,7 @@ fun CampaignDetailRoute(
         makeStore = { makeStore(coordinator.isShowingUnpaidOnly) },
         handleOutput = { coordinator.handleDetail(entryId, it) },
     )
-    val state by model.collectScreenState()
+    val state by model.collectStateAndOutputs()
     val listState by list.state.collectAsStateWithLifecycle()
     CampaignDetailScreen(state = state, timeZone = timeZone, onIntent = model.store::send, onBack = onBack)
     // 詳情與表單開關的動畫期間兩個畫面都在，只由上面的那一個顯示

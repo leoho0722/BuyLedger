@@ -138,8 +138,8 @@ extension FeeItemEditForm {
     /// 寫入失敗時顯示的文字
     var saveFailedMessage: LocalizedStringResource {
         originalName == nil
-            ? "orders.lookup.message.itemAddedTry"
-            : "orders.lookup.message.feeItemUpdatedTry"
+            ? "orders.lookup.message.itemAdditionFailed"
+            : "orders.lookup.message.feeItemUpdateFailed"
     }
 
     /// 是否阻擋下滑關閉：有未儲存的變更要先確認，存檔中不能關閉

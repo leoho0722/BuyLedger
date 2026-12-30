@@ -62,7 +62,7 @@ public class CampaignRepository @LedgerAssemblyApi constructor(
      * @return 已儲存；開團已經在別處改過，或名稱和另一個開團重複時沒有寫入
      */
     override suspend fun saveCampaign(campaign: Campaign, base: Campaign?): PersistenceResult<CampaignSaveOutcome> =
-        saveUnchanged(campaign, base)
+        saveIfUnchanged(campaign, base)
 
     /**
      * 刪除開團與它的提醒，並從訂單移除開團目前的名稱；開團已不存在時不寫入
@@ -94,7 +94,7 @@ public class CampaignRepository @LedgerAssemblyApi constructor(
      * @return 已儲存；開團已經在別處改過，或名稱和另一個開團重複時沒有寫入
      */
     override suspend fun renameCampaign(campaign: Campaign, base: Campaign): PersistenceResult<CampaignSaveOutcome> =
-        saveUnchanged(campaign, base) { database, written ->
+        saveIfUnchanged(campaign, base) { database, written ->
             LookupItemRename(base.name, written.name).normalizedNewName?.let { newName ->
                 val orders = OrderRecords(database)
                 orders.rewrite(orders.idsInCampaign(base.name)) { it.renamingCampaign(base.name, newName) }
@@ -145,7 +145,7 @@ public class CampaignRepository @LedgerAssemblyApi constructor(
      * @param complete 寫入開團後在同一個交易內完成其餘的更新，收到實際寫入的開團
      * @return 已儲存，或沒有寫入的原因
      */
-    private suspend fun saveUnchanged(
+    private suspend fun saveIfUnchanged(
         campaign: Campaign,
         base: Campaign?,
         complete: (LedgerDatabase, Campaign) -> Unit = { _, _ -> },

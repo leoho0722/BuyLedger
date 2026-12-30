@@ -211,7 +211,7 @@ class OrderEditPhotosTest {
         val stagedCount = app.installation.stagedFiles.size
 
         // When
-        screen.closeForm()
+        screen.cancelForm()
         screen.waitForText(R.string.orders_edit_message_order_has_unsaved)
         screen.click(screen.string(R.string.orders_list_label_discard_changes))
         screen.waitUntilFormClosed()

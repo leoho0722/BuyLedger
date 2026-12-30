@@ -95,7 +95,7 @@ final class OrderSourceEditUITests: BLUITestCase {
         try app.tapAlertButton(label: "取消")
 
         // Then
-        XCTAssertTrue(app.alertDismissed(), "選取消後合併確認框未收回")
+        XCTAssertTrue(app.waitForAlertDismissal(), "選取消後合併確認框未收回")
         XCTAssertEqual(form.presentedRootCount, 1, "選取消後表單應維持開啟")
         XCTAssertEqual(form.nameText, LookupSeedFixture.shopeeOrderSource, "選取消後輸入的名稱應保留")
 
@@ -131,7 +131,7 @@ final class OrderSourceEditUITests: BLUITestCase {
         try app.tapAlertButton(label: "繼續編輯")
 
         // Then
-        XCTAssertTrue(app.alertDismissed(), "選繼續編輯後捨棄確認框未收回")
+        XCTAssertTrue(app.waitForAlertDismissal(), "選繼續編輯後捨棄確認框未收回")
         XCTAssertEqual(form.nameText, "代購群組", "選繼續編輯後輸入的名稱應保留")
 
         // When

@@ -111,7 +111,7 @@ internal data object DetailSettlementFailed : CampaignDetailIntent
 internal data class DetailDeleted(val name: String?, val isEventRemoved: Boolean) : CampaignDetailIntent
 
 /** 沒有移除的事件已經交給清單告知 */
-internal data object DetailRemovalFailureReported : CampaignDetailIntent
+internal data object DetailReminderRemovalFailureReported : CampaignDetailIntent
 
 /** 開團沒有刪除成功 */
 internal data object DetailDeletionFailed : CampaignDetailIntent

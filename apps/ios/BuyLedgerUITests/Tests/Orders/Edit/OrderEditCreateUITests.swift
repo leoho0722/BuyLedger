@@ -33,7 +33,7 @@ final class OrderEditCreateUITests: BLUITestCase {
 
         // When
         let edit = try orders.tapAddOrder()
-        try edit.submitCustomerName()
+        try edit.pressReturnInCustomerField()
 
         // Then
         try assertCurrencyIsJapaneseYen(edit, in: app)
@@ -46,7 +46,7 @@ final class OrderEditCreateUITests: BLUITestCase {
         // Given
         let app = try launchWithJapaneseYenDefault()
         let edit = try OrdersScreen(app: app).open().tapAddOrder()
-        try edit.submitCustomerName()
+        try edit.pressReturnInCustomerField()
 
         // When
         let picker = try edit.openCategoryPicker()
@@ -66,7 +66,7 @@ final class OrderEditCreateUITests: BLUITestCase {
 
         // When
         let edit = try dashboard.tapCreateFirstOrder()
-        try edit.submitCustomerName()
+        try edit.pressReturnInCustomerField()
 
         // Then
         try assertCurrencyIsJapaneseYen(edit, in: app)
@@ -81,7 +81,7 @@ final class OrderEditCreateUITests: BLUITestCase {
         let dashboard = try DashboardScreen(app: app).open()
         try requireCondition(dashboard.waitUntilReady(), in: app, "首頁未就緒")
         let edit = try dashboard.tapCreateFirstOrder()
-        try edit.submitCustomerName()
+        try edit.pressReturnInCustomerField()
 
         // When
         let picker = try edit.openCategoryPicker()

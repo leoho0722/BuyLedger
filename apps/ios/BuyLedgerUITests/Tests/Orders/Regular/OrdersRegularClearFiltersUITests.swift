@@ -55,7 +55,7 @@ final class OrdersRegularClearFiltersUITests: BLUITestCase {
             "前提不成立：類別應為兩項，實際為「\(categoryLabel)」"
         )
         try requireCondition(
-            orders.isRegularStatusChipSelected(confirmedFilterID),
+            orders.isStatusChipSelected(confirmedFilterID),
             in: app,
             "前提不成立：狀態篩選應為已確認"
         )
@@ -83,7 +83,7 @@ final class OrdersRegularClearFiltersUITests: BLUITestCase {
             "清除後日期應回到全部時間"
         )
         try requireCondition(
-            orders.isRegularStatusChipSelected(confirmedFilterID),
+            orders.isStatusChipSelected(confirmedFilterID),
             in: app,
             "清除後狀態篩選應維持已確認"
         )
@@ -109,6 +109,6 @@ final class OrdersRegularClearFiltersUITests: BLUITestCase {
 
         // Then
         try requireCondition(!isClearButtonEnabled, in: app, "無篩選條件時清除篩選按鈕應停用")
-        try requireCondition(orders.isRegularStatusChipSelected("all"), in: app, "預設狀態篩選應為全部並選中")
+        try requireCondition(orders.isStatusChipSelected("all"), in: app, "預設狀態篩選應為全部並選中")
     }
 }

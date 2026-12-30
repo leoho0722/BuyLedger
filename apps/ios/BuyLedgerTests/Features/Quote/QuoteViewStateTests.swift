@@ -172,7 +172,7 @@ struct QuoteViewStateTests {
     @Test("每一種匯率不可用的原因顯示對應的說明", arguments: [
         UnavailableScenario(
             error: nil,
-            key: "quote.calculator.message.exchangeRateAvailable",
+            key: "quote.calculator.message.exchangeRateUnavailable",
             expected: "尚無可用匯率資料，暫時無法試算。"
         ),
         UnavailableScenario(

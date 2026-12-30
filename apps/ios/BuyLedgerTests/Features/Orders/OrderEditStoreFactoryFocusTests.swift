@@ -90,7 +90,7 @@ struct OrderEditStoreFactoryFocusTests {
             // Then
             #expect(focusBeforeCancelling == .customerName)
             #expect(handle.host.focusedField == nil)
-            #expect(handle.host.takeOutputs() == [.closed])
+            #expect(handle.host.takeOutputs() == [.closeRequested])
             #expect(handle.close().isEmpty)
         }
     }

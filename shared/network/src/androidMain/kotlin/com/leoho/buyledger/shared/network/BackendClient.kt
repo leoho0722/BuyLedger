@@ -100,7 +100,7 @@ internal class BackendClient(
      * @throws CancellationException 呼叫端被取消時，之後也不會再送出請求
      */
     suspend fun <T : Any> load(route: BackendRoute, decode: (String) -> T?): BackendResult<T> =
-        when (val answer = respond(route)) {
+        when (val answer = fetchResponse(route)) {
             is BackendResult.Failed -> answer
             is BackendResult.Success -> answer.value.read(decode)
         }
@@ -114,12 +114,12 @@ internal class BackendClient(
      * @return 401 以外的回應或失敗的類別
      * @throws CancellationException 呼叫端被取消時，之後也不會再送出請求
      */
-    suspend fun respond(route: BackendRoute): BackendResult<BackendResponse> {
+    suspend fun fetchResponse(route: BackendRoute): BackendResult<BackendResponse> {
         val url = urls?.url(route) ?: return BackendResult.Failed(NetworkFailure.Transport)
-        val first = attempt(route, url, route.firstToken)
+        val first = attempt(route, url, route.firstTokenKind)
         if (!first.isUnauthorized) return first
         // token 剛好過期或簽署的公鑰輪替時，換新就能通過
-        val second = attempt(route, url, route.renewedToken)
+        val second = attempt(route, url, route.retryTokenKind)
         return if (second.isUnauthorized) BackendResult.Failed(NetworkFailure.AppVerificationFailed) else second
     }
 

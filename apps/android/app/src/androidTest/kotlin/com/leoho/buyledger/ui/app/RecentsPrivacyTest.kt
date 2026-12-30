@@ -83,7 +83,7 @@ class RecentsPrivacyTest {
      * @return 是否要求系統不顯示畫面
      */
     private fun isHiddenAfterLaunch(isLockEnabled: Boolean): Boolean {
-        val preferences = FakePreferences(mapOf(PreferencesCodec.BIOMETRIC_UNLOCK_KEY to isLockEnabled))
+        val preferences = FakePreferences(mapOf(PreferencesCodec.APP_LOCK_KEY to isLockEnabled))
         val process = installation.start(overrides = { withFakePlatform(preferences = preferences) })
         val isSettingWriteOnly = Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU
         val recorder = composeRule.runOnUiThread { RecentsScreenshotRecorder() }

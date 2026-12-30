@@ -17,6 +17,6 @@ extension LaunchBlockReason {
             + SharedUnavailableCause.allCases.map { .sharedUnavailable($0) }
             + [true, false].map { .openingInterrupted(canMoveAside: $0) }
             + [true, false].map { .legacyStoreEmpty(canRestore: $0) }
-            + MigrationAttentionReason.allCases.map { .switchAborted($0) }
+            + MigrationAttentionReason.allCases.map { .switchNotCompleted($0) }
     }
 }

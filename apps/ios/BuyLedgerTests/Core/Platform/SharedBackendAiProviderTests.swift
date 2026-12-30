@@ -24,7 +24,7 @@ struct SharedBackendAiProviderTests {
         let bodies = LockedValue<[Data]>([])
         let keyPair = try SealedCredentialSample.load().makeKeyPair()
         let client = BackendClient(
-            respond: { route throws(APIError) in
+            fetchResponse: { route throws(APIError) in
                 bodies.withValue { $0.append(route.body ?? Data()) }
                 throw .http(statusCode: 503)
             }
@@ -148,7 +148,7 @@ struct SharedBackendAiProviderTests {
         testCase: NetworkFailureTestSupport.Case
     ) async throws {
         // Given
-        let client = BackendClient(respond: { _ throws(APIError) in throw testCase.error })
+        let client = BackendClient(fetchResponse: { _ throws(APIError) in throw testCase.error })
         let provider = SharedBackendAiProvider(makeClient: { client })
 
         // When
@@ -172,7 +172,7 @@ struct SharedBackendAiProviderTests {
         // Given
         let started = Signal()
         let client = BackendClient(
-            respond: { _ throws(APIError) in
+            fetchResponse: { _ throws(APIError) in
                 started.send()
                 try? await Signal().sleepUntilCancelled()  // 只等取消，結束原因不需要
                 throw .transport(underlying: TestErrors.makeUnderlyingError(message: "cancelled"))
@@ -249,7 +249,7 @@ private extension SharedBackendAiProviderTests {
             statusCode: 200,
             body: try BackendClientTestSupport.contractSample(file)
         )
-        return BackendClient(respond: { _ throws(APIError) in response })
+        return BackendClient(fetchResponse: { _ throws(APIError) in response })
     }
 
     /// 把取得憑證的結果寫成可以比對的文字；憑證都是測試用的假值

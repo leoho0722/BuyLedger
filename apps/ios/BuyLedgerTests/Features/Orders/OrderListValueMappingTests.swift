@@ -98,9 +98,9 @@ struct OrderListValueMappingTests {
         // Then
         let failure = try #require(mapped.last)
         #expect(mapped.dropLast() == [.loading, .loaded])
-        #expect(failure == .failed("orders.general.message.ordersLoadedTry"))
+        #expect(failure == .failed("orders.general.message.ordersLoadFailed"))
         #expect(
-            AppLanguage.traditionalChinese.resolve("orders.general.message.ordersLoadedTry")
+            AppLanguage.traditionalChinese.resolve("orders.general.message.ordersLoadFailed")
                 == "訂單載入失敗，請稍後再試。"
         )
         #expect(shared.count == SharedPresentation.orderlist.OrderListLoadState.allCases.count)

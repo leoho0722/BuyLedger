@@ -163,7 +163,7 @@ struct SharedLedgerBridgeTests {
             try FileManager.default.removeItem(atPath: storedPhotoPath)
             let damaged = try await inspector.object.checkPhotos(snapshot: snapshot, check: .SIZE)
             let report = try await inspector.object.report(snapshot: snapshot, damagedPhotos: [])
-            let quickCheck = try await inspector.object.quickCheck()
+            let integrity = try await inspector.object.checkIntegrity()
 
             // Then
             guard case .checked(let intactCheck) = intact.sealedType(),
@@ -177,7 +177,7 @@ struct SharedLedgerBridgeTests {
             #expect(!snapshot.fieldHashes(entity: "order", key: "A1").isEmpty)
             #expect(report.checksum != nil)
             #expect(report.records.map(\.key) == ["A1"])
-            #expect(quickCheck == .PASSED)
+            #expect(integrity == .PASSED)
         }
     }
 
@@ -268,17 +268,17 @@ struct SharedLedgerBridgeTests {
     ///
     /// - Throws: 呼叫共用物件失敗時丟出錯誤
     @Test
-    func currencyLedger_取代快取_讀回代碼與更新時間() async throws {
+    func currencyCache_取代快取_讀回代碼與更新時間() async throws {
         try await SharedLedgerTestSupport.withLedger { environment in
             // Given
-            let ledger = KotlinReference(environment.object.currencyLedger())
+            let cache = KotlinReference(environment.object.currencyCache())
 
             // When
-            let written = try await ledger.object.replaceAll(
+            let written = try await cache.object.replaceAll(
                 codes: ["USD", "JPY"],
                 updatedAtEpochMillis: 1_001
             )
-            let read = try await ledger.object.fetch()
+            let read = try await cache.object.fetch()
 
             // Then
             guard case .completed = written.sealedType(),

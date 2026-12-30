@@ -58,7 +58,7 @@ extension CampaignFormProblem {
     var message: LocalizedStringResource {
         switch self {
         case .saveFailed:
-            "campaigns.general.message.campaignSavedTry"
+            "campaigns.general.message.campaignSaveFailed"
 
         case .changedElsewhere:
             "common.general.message.contentChangedElsewhere"

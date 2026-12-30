@@ -237,7 +237,7 @@ private extension CampaignDetailDistributionSection {
 @MainActor private func distributionPreview(_ rows: [CampaignDistributionItem]) -> some View {
     List {
         CampaignDetailDistributionSection(
-            emptyMessage: "campaigns.detail.message.ordersAssignedCampaign",
+            emptyMessage: "campaigns.detail.message.noAssignedOrders",
             isShowingUnpaidOnly: false,
             onReceiptToggle: { _ in },
             onUnpaidOnlyChange: { _ in },

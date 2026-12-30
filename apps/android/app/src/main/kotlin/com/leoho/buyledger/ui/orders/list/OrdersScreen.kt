@@ -229,7 +229,7 @@ private fun SelectionActions(
         items = state.batchTargetStatuses.map { option ->
             LKMenuItem.Action(
                 label = stringResource(option.status.titleId),
-                onSelect = { onIntent(OrderListIntent.BatchStatusPicked(option.status)) },
+                onSelect = { onIntent(OrderListIntent.BatchStatusSelected(option.status)) },
             )
         },
         enabled = state.selectedOrderIds.isNotEmpty(),
@@ -340,7 +340,7 @@ private fun OrderList(
 private fun ColumnScope.CenteredEmptyOrders() {
     Spacer(Modifier.weight(1f))
     LKEmptyState(
-        title = stringResource(R.string.orders_list_label_matching_orders),
+        title = stringResource(R.string.orders_list_label_no_matching_orders),
         message = stringResource(R.string.orders_list_message_try_changing_search),
         icon = BLIcons.Tray,
     )
@@ -579,7 +579,7 @@ private fun OrdersLoadFailure(onRetry: () -> Unit, modifier: Modifier) {
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         Text(
-            text = stringResource(R.string.orders_general_message_orders_loaded_try),
+            text = stringResource(R.string.orders_general_message_orders_load_failed),
             color = LKTheme.colors.dangerInk,
             style = LKTheme.typography.footnote,
         )

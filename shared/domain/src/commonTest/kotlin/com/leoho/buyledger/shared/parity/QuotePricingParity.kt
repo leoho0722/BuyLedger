@@ -36,20 +36,20 @@ internal object QuotePricingParity :
         val costLines = pricing.estimatedSummary?.costLines(parityNameCollator())
         return Expected(
             availableShare = pricing.availableShare,
-            breakdownItems = costLines?.map { ParityCostLine(CostLine(it.kind, converted(it.amount))) },
+            breakdownItems = costLines?.map { ParityCostLine(CostLine(it.kind, roundedForComparison(it.amount))) },
             displayedSuggestedTwd = pricing.displayedSuggestedTwd,
-            displayedTotalCostTwd = converted(pricing.displayedTotalCostTwd),
+            displayedTotalCostTwd = roundedForComparison(pricing.displayedTotalCostTwd),
             estimatedMarginPercent = pricing.estimatedMarginPercent,
-            estimatedProfitTwd = pricing.estimatedProfitTwd?.let(::converted),
-            foreignDomesticTwd = converted(pricing.foreignDomesticTwd),
+            estimatedProfitTwd = pricing.estimatedProfitTwd?.let(::roundedForComparison),
+            foreignDomesticTwd = roundedForComparison(pricing.foreignDomesticTwd),
             heroMessage = when (pricing.heroMessage) {
                 is HeroMessage.Estimate -> "estimate"
                 HeroMessage.MarginTooHigh -> "marginTooHigh"
                 HeroMessage.NoEstimate -> "noEstimate"
                 HeroMessage.RateUnavailable -> "rateUnavailable"
             },
-            itemTwd = converted(pricing.itemTwd),
-            subtotalTwd = converted(pricing.subtotalTwd),
+            itemTwd = roundedForComparison(pricing.itemTwd),
+            subtotalTwd = roundedForComparison(pricing.subtotalTwd),
             suggestedTwd = pricing.suggestedTwd,
         )
     }
@@ -60,7 +60,8 @@ internal object QuotePricingParity :
      * @param amount 要捨入的金額
      * @return 捨入後的金額
      */
-    private fun converted(amount: BigDecimal): BigDecimal = amount.scale(4, RoundingMode.ROUND_HALF_AWAY_FROM_ZERO)
+    private fun roundedForComparison(amount: BigDecimal): BigDecimal =
+        amount.scale(4, RoundingMode.ROUND_HALF_AWAY_FROM_ZERO)
 
     /**
      * 報價案例的輸入，欄位與 [QuoteInput] 對應

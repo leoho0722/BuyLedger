@@ -13,14 +13,12 @@ import UIKit
 @testable import BuyLedger
 
 /// `PaymentMethodManagementView` 的快照測試，涵蓋付款方式管理畫面
-///
-/// - Note: 淺色一般字級的案例指定 `testName` 沿用既有基準圖的檔名，基準圖由 `SnapshotLookupsTests` 的目錄搬到本測試的目錄
 @MainActor
 struct SnapshotPaymentMethodManagementTests {
 
     /// 驗證付款方式主檔已載入信用卡、無卡分期、銀行匯款與貨到付款，管理頁依各自旗標顯示分類與說明，畫面符合基準圖
     @Test
-    func lookupManagementView_付款方式已載入_顯示分類旗標與說明() {
+    func paymentMethodManagementView_付款方式已載入_顯示分類旗標與說明() {
         // Given
         let viewState = PaymentMethodManagementViewState.makeSample(
             paymentMethods: [
@@ -51,7 +49,7 @@ struct SnapshotPaymentMethodManagementTests {
     ///
     /// - Parameter variant: 要驗證的外觀與字級
     @Test("深色外觀與最大字級", arguments: SnapshotAppearance.darkAndLargestText)
-    func lookupManagementView_不同外觀與字級_分類標記看得到(
+    func paymentMethodManagementView_不同外觀與字級_分類標記看得到(
         variant: SnapshotAppearance
     ) {
         // Given

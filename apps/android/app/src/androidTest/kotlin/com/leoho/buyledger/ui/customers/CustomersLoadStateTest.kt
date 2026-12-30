@@ -48,12 +48,12 @@ class CustomersLoadStateTest {
 
         // When
         screen.openCustomers()
-        screen.waitForText(R.string.orders_general_message_orders_loaded_try)
+        screen.waitForText(R.string.orders_general_message_orders_load_failed)
 
         // Then
         assertTrue(screen.isShown(screen.string(R.string.common_action_button_retry)), "沒有重試鍵：${screen.texts}")
         assertTrue(screen.staysHidden(screen.string(R.string.customers_list_label_customers)))
-        assertTrue(screen.isShown(screen.string(R.string.orders_general_message_orders_loaded_try)))
+        assertTrue(screen.isShown(screen.string(R.string.orders_general_message_orders_load_failed)))
     }
 
     // spectra-scenario: honest-state-feedback / Customers screen shows loading while orders are still loading
@@ -72,7 +72,7 @@ class CustomersLoadStateTest {
         gate.release()
 
         // Then
-        screen.waitForText(R.string.orders_general_message_orders_loaded_try)
+        screen.waitForText(R.string.orders_general_message_orders_load_failed)
         assertFalse(showsEmptyState, "讀取期間顯示了沒有客戶")
         assertTrue(screen.isShown(screen.string(R.string.common_action_button_retry)))
     }
@@ -84,20 +84,20 @@ class CustomersLoadStateTest {
         // Given
         val screen = launch()
         screen.openCustomers()
-        screen.waitForText(R.string.orders_general_message_orders_loaded_try)
+        screen.waitForText(R.string.orders_general_message_orders_load_failed)
         gate.hold()
 
         // When
         screen.click(screen.string(R.string.common_action_button_retry))
         screen.waitForDescription(screen.string(R.string.common_action_label_loading))
         gate.release()
-        screen.waitForText(R.string.orders_general_message_orders_loaded_try)
+        screen.waitForText(R.string.orders_general_message_orders_load_failed)
         // 之後再有讀取時會停在關卡
         gate.hold()
 
         // Then
         assertTrue(screen.staysHidden(screen.string(R.string.customers_list_label_customers)))
-        assertTrue(screen.isShown(screen.string(R.string.orders_general_message_orders_loaded_try)))
+        assertTrue(screen.isShown(screen.string(R.string.orders_general_message_orders_load_failed)))
         assertEquals(0, gate.waitingCount, "失敗之後又自己讀了一次")
     }
 
@@ -110,14 +110,14 @@ class CustomersLoadStateTest {
         screen.openCustomers()
         screen.waitForDescription(screen.string(R.string.common_action_label_loading))
         gate.release()
-        screen.waitForText(R.string.orders_general_message_orders_loaded_try)
+        screen.waitForText(R.string.orders_general_message_orders_load_failed)
 
         // When
         screen.click(screen.string(R.string.common_action_button_retry))
 
         // Then
         screen.waitForText("林書宇")
-        assertFalse(screen.isShown(screen.string(R.string.orders_general_message_orders_loaded_try)))
+        assertFalse(screen.isShown(screen.string(R.string.orders_general_message_orders_load_failed)))
     }
 
     /**

@@ -50,11 +50,11 @@ extension OrderFilterPreviewFixtures {
     ) -> OrderFilterSheetContent {
         OrderFilterSheetContent(
             datePeriod: datePeriod,
-            categories: categories,
-            paymentMethod: paymentMethod,
+            selectedCategories: categories,
+            selectedPaymentMethod: paymentMethod,
             searchText: searchText,
             categoryGroups: makeGroups(selected: categories, searchText: searchText),
-            hasActiveDraft: datePeriod != .all || !categories.isEmpty || paymentMethod != nil,
+            hasActiveFilters: datePeriod != .all || !categories.isEmpty || paymentMethod != nil,
             hasUnappliedChanges: false,
             isDiscardConfirmationPresented: false
         )
@@ -66,7 +66,7 @@ extension OrderFilterPreviewFixtures {
     /// - Returns: 帶有兩組類別的暫存內容
     static func makePicker(categories: Set<String> = []) -> OrderCategoryPickerContent {
         OrderCategoryPickerContent(
-            categories: categories,
+            selectedCategories: categories,
             searchText: "",
             categoryGroups: makeGroups(selected: categories, searchText: ""),
             hasUnappliedChanges: false,

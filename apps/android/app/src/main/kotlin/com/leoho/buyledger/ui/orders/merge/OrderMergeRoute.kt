@@ -10,7 +10,7 @@ import com.leoho.buyledger.shared.presentation.ordermerge.OrderMergeState
 import com.leoho.buyledger.shared.presentation.ordermerge.OrderMergeStep
 import com.leoho.buyledger.ui.navigation.OnDismissRequest
 import com.leoho.buyledger.ui.navigation.OrdersCoordinator
-import com.leoho.buyledger.ui.navigation.collectScreenState
+import com.leoho.buyledger.ui.navigation.collectStateAndOutputs
 import com.leoho.buyledger.ui.navigation.storeViewModel
 import java.time.ZoneId
 
@@ -32,7 +32,7 @@ fun OrderMergeRoute(
     coordinator: OrdersCoordinator,
 ) {
     val model = storeViewModel(makeStore, handleOutput = { coordinator.handleMerge(entryId, it) })
-    val state by model.collectScreenState()
+    val state by model.collectStateAndOutputs()
     OnDismissRequest {
         val isSelectingPhotos = model.store.state.value.step is OrderMergeStep.SelectPhotos
         model.store.send(

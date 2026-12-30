@@ -57,9 +57,9 @@ class LedgerResetTest {
             // 既有的 repository 寫進新的資料庫，被移開的那一份不變
             orders.createOrder(OrderInput(makeRawOrder("N1").toLedgerOrder().valueOrFail(), emptyList())).valueOrFail()
             assertEquals(listOf("N1"), orders.fetchOrders().valueOrFail().map { it.id })
-            withRetired { retired ->
-                assertEquals(photoNames, retired.storedPhotoNames())
-                assertEquals(content.counts, retired.status().recordCounts)
+            withMovedAsideLedger { movedAside ->
+                assertEquals(photoNames, movedAside.storedPhotoNames())
+                assertEquals(content.counts, movedAside.status().recordCounts)
             }
         }
     }
@@ -88,7 +88,7 @@ class LedgerResetTest {
                 // Then
                 assertEquals(MoveAsideResult.MOVED, result)
                 assertMoved(issues)
-                withRetired { assertEquals(content.counts, it.status().recordCounts) }
+                withMovedAsideLedger { assertEquals(content.counts, it.status().recordCounts) }
             }
         }
     }
@@ -560,29 +560,29 @@ class LedgerResetTest {
      *
      * @param block 以被移開的資料庫執行的區塊
      */
-    private suspend fun MigrationTestLedger.withRetired(block: suspend (RetiredLedger) -> Unit) {
-        val retired = RetiredLedger(this, "$root/$targetName")
-        assertEquals(OpenDatabaseResult.Opened, retired.handle.openExisting(retired.location))
-        block(retired)
-        retired.handle.close()
+    private suspend fun MigrationTestLedger.withMovedAsideLedger(block: suspend (MovedAsideLedger) -> Unit) {
+        val movedAside = MovedAsideLedger(this, "$root/$targetName")
+        assertEquals(OpenDatabaseResult.Opened, movedAside.handle.openExisting(movedAside.location))
+        block(movedAside)
+        movedAside.handle.close()
     }
 
     /**
      * 被移開的資料庫，用另一個連線讀取
      *
-     * @param ledger 提供建立連線的方式與時鐘的測試帳本
+     * @param testLedger 提供建立連線的方式與時鐘的測試帳本
      * @param directory 被移開後的資料庫目錄，照片在它底下的 `OrderPhotos`
      */
-    private class RetiredLedger(ledger: MigrationTestLedger, directory: String) {
+    private class MovedAsideLedger(testLedger: MigrationTestLedger, directory: String) {
 
         /** 被移開的資料庫與照片的位置 */
         val location = LedgerStorageLocation(directory, "$directory/OrderPhotos")
 
         /** 讀取被移開的資料庫用的另一個連線 */
-        val handle = ledger.makeHandle()
+        val handle = testLedger.makeHandle()
 
         /** 讀取被移開的資料庫遷移狀態的 [MigrationLedger] */
-        private val ledger = makeMigrationLedger(handle, location, ledger.clock)
+        private val ledger = makeMigrationLedger(handle, location, testLedger.clock)
 
         /**
          * 被移開的資料庫目前的遷移狀態

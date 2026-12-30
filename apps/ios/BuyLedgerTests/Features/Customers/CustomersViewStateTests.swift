@@ -241,7 +241,7 @@ private extension CustomersViewStateTests.ScreenStateScenario {
             .loading
 
         case .failed:
-            .failed("orders.general.message.ordersLoadedTry")
+            .failed("orders.general.message.ordersLoadFailed")
 
         case .noCustomers:
             .empty

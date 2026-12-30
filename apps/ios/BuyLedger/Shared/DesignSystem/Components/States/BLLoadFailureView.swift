@@ -66,5 +66,5 @@ private extension BLLoadFailureView {
 // MARK: - Preview
 
 #Preview("載入失敗") {
-    BLLoadFailureView(message: "orders.general.message.ordersLoadedTry", onRetry: {})
+    BLLoadFailureView(message: "orders.general.message.ordersLoadFailed", onRetry: {})
 }

@@ -248,7 +248,7 @@ class CampaignEditFlowTest {
         save(screen)
 
         // Then
-        screen.waitForText(R.string.campaigns_general_message_campaign_saved_try)
+        screen.waitForText(R.string.campaigns_general_message_campaign_save_failed)
         assertNoNoticeAppears(screen)
         assertEquals(NEW_NAME, screen.fieldText(screen.string(R.string.orders_detail_label_campaign_name)))
     }
@@ -260,7 +260,7 @@ class CampaignEditFlowTest {
         val screen = launchNewCampaign(faults = failingCampaignWrites)
         enterName(screen, NEW_NAME)
         save(screen)
-        screen.waitForText(R.string.campaigns_general_message_campaign_saved_try)
+        screen.waitForText(R.string.campaigns_general_message_campaign_save_failed)
 
         // When
         screen.clickDescription(screen.string(R.string.common_action_cancel))
@@ -384,7 +384,7 @@ class CampaignEditFlowTest {
     // spectra-scenario: android-app / Another form is not restored
     /** 驗證改了名稱還沒儲存時行程終止，回到同一張表單只顯示已保存的名稱 */
     @Test
-    fun restart_改了名稱還沒儲存_表單顯示已保存的名稱() {
+    fun simulateProcessDeath_改了名稱還沒儲存_表單顯示已保存的名稱() {
         // Given
         val screen = launchKoreaForm()
         val label = screen.string(R.string.orders_detail_label_campaign_name)
@@ -394,7 +394,7 @@ class CampaignEditFlowTest {
         hideKeyboard(screen)
 
         // When
-        app.restart()
+        app.simulateProcessDeath()
         screen.waitForDescription(label)
 
         // Then
@@ -450,7 +450,7 @@ class CampaignEditFlowTest {
 
         // Then
         waitForFormClosed(screen)
-        screen.waitForText(R.string.campaigns_general_message_reminder_created_please)
+        screen.waitForText(R.string.campaigns_general_message_reminder_creation_failed)
         assertFalse(screen.isShown(screen.string(R.string.campaigns_general_label_calendar_access_required)))
         assertFalse(screen.isShown(screen.string(R.string.orders_general_label_open_settings)))
     }

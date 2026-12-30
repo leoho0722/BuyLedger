@@ -240,10 +240,10 @@ private extension LaunchDecision {
             return .perform(.countLegacyOrders)
 
         case .notCounted, .unreadable:
-            return .block(.switchAborted(.legacyStoreUnavailable))
+            return .block(.switchNotCompleted(.legacyStoreUnavailable))
 
         case .counted(0):
-            return .block(.switchAborted(.sharedDatabaseUnreadable))
+            return .block(.switchNotCompleted(.sharedLedgerUnreadable))
 
         case .counted:
             return nextForBrokenLedger(facts)
@@ -256,11 +256,11 @@ private extension LaunchDecision {
     /// - Returns: 下一步
     static func nextForBrokenLedger(_ facts: LaunchFacts) -> Self {
         guard !facts.attemptedSteps.contains(.moveAside) else {
-            return .block(.switchAborted(.sharedDatabaseUnreadable))
+            return .block(.switchNotCompleted(.sharedLedgerUnreadable))
         }
         return facts.canMoveAside
             ? .perform(.moveAside)
-            : .block(.switchAborted(.tooManyMovedAsideCopies))
+            : .block(.switchNotCompleted(.tooManyMovedAsideCopies))
     }
 
     /// SwiftData 等著匯入，共用資料庫也讀得出來：SwiftData 沒有訂單而共用資料庫有時不可以清空它，沒有毀損才能拿來還原
@@ -289,7 +289,7 @@ private extension LaunchDecision {
             }
             guard isLedgerIntact else {
                 // 它是唯一有訂單的一份，不自動移開；還原之後會直接以毀損的資料庫為主，所以也不提供還原
-                return .block(.switchAborted(.sharedDatabaseUnreadable))
+                return .block(.switchNotCompleted(.sharedLedgerUnreadable))
             }
             // 沒有完成標記的內容不完整，不能拿來還原，但仍可能是唯一的一份
             return .block(.legacyStoreEmpty(canRestore: status.isFilled))
@@ -308,18 +308,18 @@ private extension LaunchDecision {
     static func nextForSwitch(_ state: MigrationState, _ facts: LaunchFacts) -> Self {
         guard !facts.attemptedSteps.contains(.switchPrimary) else {
             guard case .aborted(let reason) = facts.switchOutcome else {
-                return .block(.switchAborted(.switchAborted))
+                return .block(.switchNotCompleted(.switchAborted))
             }
-            return .block(.switchAborted(reason))
+            return .block(.switchNotCompleted(reason))
         }
         let canPassLimit = facts.allowances.canImportPastLimit
         let failureCount = facts.ledgerAccess.status?.consecutiveImportFailures ?? 0
         guard canPassLimit || failureCount < MigrationMode.maximumConsecutiveFailures else {
-            return .block(.switchAborted(.repeatedFailures))
+            return .block(.switchNotCompleted(.repeatedFailures))
         }
         guard canPassLimit
                 || state.unfinishedImportCount < MigrationMode.maximumUnfinishedImports else {
-            return .block(.switchAborted(.repeatedInterruptions))
+            return .block(.switchNotCompleted(.repeatedInterruptions))
         }
         guard case .readable = facts.ledgerAccess else {
             return .perform(.switchPrimary)
@@ -342,7 +342,7 @@ private extension LaunchDecision {
     static func nextForDamagedLedger(_ facts: LaunchFacts) -> Self {
         // 讀不到 SwiftData 的筆數時，共用資料庫可能是唯一有訂單的一份
         guard facts.legacyOrders != .unreadable else {
-            return .block(.switchAborted(.legacyStoreUnavailable))
+            return .block(.switchNotCompleted(.legacyStoreUnavailable))
         }
         return nextForBrokenLedger(facts)
     }

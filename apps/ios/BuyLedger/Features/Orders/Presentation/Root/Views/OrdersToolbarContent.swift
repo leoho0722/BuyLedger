@@ -76,7 +76,7 @@ private extension OrdersToolbarContent {
             // 「已合併」僅能由合併流程寫入，批次目標清單一律排除
             ForEach(viewState.batchTargetStatuses) { status in
                 Button(status.title) {
-                    send(OrderListIntent.BatchStatusPicked(status: status.sharedOrderStatus))
+                    send(OrderListIntent.BatchStatusSelected(status: status.sharedOrderStatus))
                 }
             }
         } label: {
@@ -113,7 +113,7 @@ private extension OrdersToolbarContent {
             Image(systemName: "ellipsis.circle")
         }
         .accessibilityLabel("orders.detail.label.moreActions")
-        .accessibilityIdentifier(BLAccessibilityID.Orders.batchMenuButton)
+        .accessibilityIdentifier(BLAccessibilityID.Orders.moreButton)
     }
 
     /// 建立目前篩選結果的 AI 總結，沒有結果時停用

@@ -156,7 +156,7 @@ struct LayerBoundaryTests {
             referenced.map { URL(filePath: $0.file).lastPathComponent } == ["RowReference.swift"]
         )
         #expect(referenced.map(\.line) == [2])
-        #expect(referenced.map(\.typeName) == ["OrderRowView"])
+        #expect(referenced.map(\.reference) == ["OrderRowView"])
     }
 
     // spectra-scenario: app-layer-boundaries / Every domain file is part of the scanned inventory
@@ -365,7 +365,7 @@ private extension LayerBoundaryTests {
     /// - Parameter violations: 掃描命中的違規位置
     /// - Returns: 以頓號分隔的違規說明
     func describe(_ violations: [LayerBoundaryScanner.Violation]) -> String {
-        violations.map { "\($0.file):\($0.line) (\($0.typeName))" }.joined(separator: "、")
+        violations.map { "\($0.file):\($0.line) (\($0.reference))" }.joined(separator: "、")
     }
 
     /// 由 `Core/Formatters` 的檔名推導樣式型別名稱，檔名即型別名

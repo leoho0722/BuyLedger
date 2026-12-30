@@ -35,7 +35,7 @@ internal fun calculateAnalytics(
         range = range,
         trend = stats.trendBuckets.map { InsightsTrendItem(it.label, it.profit.toCanonicalText()) },
         totalProfit = stats.totalProfit.toCanonicalText(),
-        profitChange = stats.trendRatio?.toCanonicalText(),
+        profitChange = stats.profitGrowth?.toCanonicalText(),
         categories = stats.categories.map { it.toItem() },
         costSegments = stats.costSegments.map { InsightsCostItem(it.kind.toItemKind(), it.amount.toCanonicalText()) },
         totalCost = stats.totalCost.toCanonicalText(),

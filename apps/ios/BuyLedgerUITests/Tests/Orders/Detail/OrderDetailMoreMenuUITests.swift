@@ -105,7 +105,7 @@ final class OrderDetailMoreMenuUITests: BLUITestCase {
 
         // When
         try app.tapAlertButton(label: "知道了")
-        try requireCondition(app.alertDismissed(), in: app, "訂單刪除失敗通知未關閉")
+        try requireCondition(app.waitForAlertDismissal(), in: app, "訂單刪除失敗通知未關閉")
         try assertOriginalDetailIsDisplayed(detail, in: app)
         try XCTContext.runActivity(named: "失敗通知關閉後再次要求刪除同一筆訂單") { _ in
             try detail.openMoreMenu()

@@ -36,7 +36,7 @@ struct MigrationAssemblyTests {
                 break
             }
         }
-        let report = try #require(await service.refreshedStatus().report)
+        let report = try #require(await service.refreshStatus().report)
 
         // Then
         let expectedCounts: [DatasetEntity: Int] = [
@@ -68,7 +68,7 @@ struct MigrationAssemblyTests {
         // Given
         let device = try MigrationTestDevice(inserting: [MigrationTestDevice.makeOrderRecord()])
         let isMainThread = LockedValue<Bool?>(nil)
-        let database = LegacyDatabaseSpy(device.makeDatabase()) {
+        let database = LegacyDatabaseSpy(device.makeDatabase(), afterRead: 1) {
             isMainThread.setValue(pthread_main_np() != 0)
         }
         let assembly = device.makeAssembly(database: database)

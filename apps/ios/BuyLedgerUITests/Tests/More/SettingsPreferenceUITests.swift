@@ -65,10 +65,10 @@ final class SettingsPreferenceUITests: BLUITestCase {
         let emptyValue = editor.fieldValue()
 
         // When
-        try editor.type("   ")
+        try editor.appendText("   ")
         let blankValue = editor.fieldValue()
         let isSaveEnabledForBlank = editor.isSaveEnabled
-        try editor.type("ui-test-typed-key")
+        try editor.appendText("ui-test-typed-key")
         try editor.save()
         let savedSource = settings.aiKeySource(waitingFor: "自己的金鑰")
         let reopenedEditor = try settings.openAIKeyEditor()

@@ -42,8 +42,8 @@ extension OrdersScreen {
     }
 
     /// 清單工具列的更多操作選單
-    var batchMenuButton: XCUIElement {
-        app.buttons[BLAccessibilityID.Orders.batchMenuButton].firstMatch
+    var moreButton: XCUIElement {
+        app.buttons[BLAccessibilityID.Orders.moreButton].firstMatch
     }
 
     /// 清單目前顯示的訂單筆數
@@ -241,16 +241,17 @@ extension OrdersScreen {
         return self
     }
 
-    /// 讀取目前路徑投影到畫面的訂單識別碼，連續三次取樣相同才回傳
+    /// 讀取目前選取的訂單識別碼，連續三次取樣相同才回傳
     ///
     /// - Returns: 穩定的訂單識別碼；逾時時回傳最後一次取樣
     /// - Note: 詳情根的值是顯示中的訂單識別碼；只見清單或詳情空狀態時為空字串；三者都不存在時為 `nil`
-    /// - Note: 根分頁徽章會覆寫訂單分頁內容最外層節點的 value，路徑因此改由詳情根的值投影
+    /// - Note: 根分頁徽章會覆寫訂單分頁內容最外層節點的 value，所以改讀詳情根的值
+    /// - Note: `OrderDetailScreen.displayedOrderID()` 只讀詳情根一次，這裡另外看清單與空狀態，並等取樣穩定
     /// - Note: 連續取樣避開推入與返回動畫期間詳情根短暫殘留的值
     /// - Note: 5 秒內未穩定時回傳最後一次取樣，由呼叫端的預期值斷言判定
-    func pathProjectedOrderID() -> String? {
+    func selectedOrderID() -> String? {
         var previous: String??
-        var projection: String?
+        var latestSample: String?
         var stableSamples = 0
         _ = Polling.wait(timeout: 5, interval: 0.25) { // 逾時仍保留最後取樣，由呼叫端的預期值斷言判定
             // 詳情根的值；只見清單或詳情空狀態時為空字串，都不存在時為缺值
@@ -264,10 +265,10 @@ extension OrdersScreen {
             }
             stableSamples = previous == .some(current) ? stableSamples + 1 : 1
             previous = current
-            projection = current
+            latestSample = current
             return stableSamples >= 3 && current != nil
         }
-        return projection
+        return latestSample
     }
 
     /// 篩選入口目前的標題，例如「篩選：本月 · 2 項類別」
@@ -301,7 +302,7 @@ extension OrdersScreen {
         file: StaticString = #filePath,
         line: UInt = #line
     ) throws(UITestError) {
-        let menu = batchMenuButton
+        let menu = moreButton
         try menu.requireHittable(
             in: app,
             timeout: 10,
@@ -712,11 +713,11 @@ extension OrdersScreen {
         dateChip(periodID).isSelected
     }
 
-    /// 判斷 regular 版面的狀態膠囊是否處於選中狀態
+    /// 判斷狀態膠囊是否處於選中狀態
     ///
     /// - Parameter filterID: 狀態篩選識別值 (`all` 或狀態 `rawValue`)
     /// - Returns: 膠囊是否存在且選中
-    func isRegularStatusChipSelected(_ filterID: String) -> Bool {
+    func isStatusChipSelected(_ filterID: String) -> Bool {
         statusChip(filterID).isSelected
     }
 
@@ -806,7 +807,7 @@ extension OrdersScreen {
     ///   - file: 失敗時回報的檔案位置
     ///   - line: 失敗時回報的行號
     /// - Throws: 支援的 UI 操作或等待失敗時丟出測試錯誤
-    func tapDiscardKeepEditing(
+    func tapKeepEditing(
         file: StaticString = #filePath,
         line: UInt = #line
     ) throws(UITestError) {
@@ -916,7 +917,7 @@ private extension OrdersScreen {
     ///   - line: 失敗時回報的行號
     /// - Throws: 選單或總結項目無法點擊時丟出測試錯誤
     func tapAISummaryMenuItem(file: StaticString, line: UInt) throws(UITestError) {
-        let menu = batchMenuButton
+        let menu = moreButton
         try menu.tapAfterWaiting(in: app, file: file, line: line)
         try app.tapMenuItem(BLAccessibilityID.Orders.aiSummaryButton, file: file, line: line)
     }

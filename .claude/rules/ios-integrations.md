@@ -34,7 +34,7 @@ paths:
 - **帶憑證或使用者內容的請求不跟隨轉址**：`URLSession` 預設會把自訂標頭與內容一起送往新的主機。`HTTPClient` 已經拒絕；要自己建立 `URLSession` 時 (例如交給 LKAIKit)，以 `RedirectRefusingDelegate` 當 delegate。
 - **網路層錯誤訊息不內插網址、header 或設定值**，避免金鑰進入使用者可見訊息。
 - **使用者可見訊息與診斷輸出不內插完整 URL 或 `URLRequest`** (含 `absoluteString`／`description` 等攤平存取)：避免憑證外洩。
-    - `TestSuiteIntegrityTests` 以子字串比對守門 (見 `ios-unit-tests.md`)，改名後再內插等迂迴寫法守門抓不到，仍要人工複核。
+    - `URLInterpolationScanTests` 以子字串比對守門 (見 `ios-unit-tests.md`)，改名後再內插等迂迴寫法守門抓不到，仍要人工複核。
 - **`BackendClient` 是呼叫 BuyLedger 後端的唯一出口**：其他程式碼不組後端的網址、不取 App Check token，也不自己重試。
     - 只有後端回 401 時換新 token 再送一次，其他失敗直接交給呼叫端：重試會增加後端的用量，而且畫面本來就有重試按鈕。
     - 憑證的路由用 limited-use token：看得到請求標頭的人可以拿 token 換取憑證，有效時間要短。

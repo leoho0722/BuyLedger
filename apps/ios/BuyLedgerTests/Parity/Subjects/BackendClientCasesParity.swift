@@ -280,7 +280,7 @@ private extension BackendClientCasesParity {
     ///
     /// - Parameter request: 要求的 token
     /// - Returns: 案例表的 token 種類
-    func kind(of request: AppCheckTokenRequest) -> TokenKind {
+    func kind(of request: AppCheckTokenKind) -> TokenKind {
         switch request {
         case .cached:
             return .cached
@@ -327,7 +327,7 @@ private extension BackendClientCasesParity {
             )
         }
         return .success(
-            try CurrencyMetadataServiceTestSupport.makeHTTPResponse(
+            try BackendClientTestSupport.makeHTTPResponse(
                 body: Data(response.body.utf8),
                 statusCode: response.statusCode
             )

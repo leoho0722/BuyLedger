@@ -788,7 +788,7 @@ class InsightsStoreTest {
         send(InsightsIntent.CampaignTapped("A團"))
 
         // Then
-        expectOutputs(InsightsOutput.Navigate(Destination.AllCampaigns))
+        expectOutputs(InsightsOutput.Navigate(Destination.CampaignList))
     }
 
     /** 驗證點選類別排行的類別，送出一次前往該類別訂單的輸出 */

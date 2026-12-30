@@ -7,7 +7,7 @@ import com.leoho.buyledger.shared.presentation.aisummary.AiSummaryIntent
 import com.leoho.buyledger.shared.presentation.aisummary.AiSummaryOutput
 import com.leoho.buyledger.shared.presentation.aisummary.AiSummaryState
 import com.leoho.buyledger.ui.navigation.OnDismissRequest
-import com.leoho.buyledger.ui.navigation.collectScreenState
+import com.leoho.buyledger.ui.navigation.collectStateAndOutputs
 import com.leoho.buyledger.ui.navigation.storeViewModel
 
 /**
@@ -22,7 +22,7 @@ fun AiSummaryRoute(
     onOutput: (AiSummaryOutput) -> Unit,
 ) {
     val model = storeViewModel(makeStore, handleOutput = onOutput)
-    val state by model.collectScreenState()
+    val state by model.collectStateAndOutputs()
     OnDismissRequest { model.store.send(AiSummaryIntent.CloseTapped) }
     AiSummarySheet(state = state, onIntent = model.store::send)
 }

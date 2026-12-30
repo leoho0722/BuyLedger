@@ -71,7 +71,7 @@ internal fun PaymentMethodFormSheet(
                 isBankTransfer = shownForm.form.isBankTransfer,
                 isEnabled = !shownForm.form.isSaving,
                 problem = shownForm.form.problem,
-                saveFailedId = R.string.orders_lookup_message_item_added_try,
+                saveFailedId = R.string.orders_lookup_message_item_addition_failed,
                 onReload = null,
                 onIntent = onIntent,
             )

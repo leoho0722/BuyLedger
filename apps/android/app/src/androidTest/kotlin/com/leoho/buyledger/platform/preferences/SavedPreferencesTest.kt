@@ -61,9 +61,9 @@ class SavedPreferencesTest {
         )
         val preferences = process.bindings.device.preferences
         val currencyBeforeSaving = PreferencesCodec(preferences).read().defaultCurrencyCode
-        val isLockedBeforeSaving = preferences.boolean(PreferencesCodec.BIOMETRIC_UNLOCK_KEY)
-        preferences.setBoolean(PreferencesCodec.BIOMETRIC_UNLOCK_KEY, true)
-        waitUntilSaved(PreferencesCodec.BIOMETRIC_UNLOCK_KEY)
+        val isLockedBeforeSaving = preferences.boolean(PreferencesCodec.APP_LOCK_KEY)
+        preferences.setBoolean(PreferencesCodec.APP_LOCK_KEY, true)
+        waitUntilSaved(PreferencesCodec.APP_LOCK_KEY)
 
         // When
         val restarted = installation.restart()

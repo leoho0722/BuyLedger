@@ -59,7 +59,7 @@ struct MigrationPreconditionTests {
         )
 
         // Then
-        #expect(launch.blockReason == .switchAborted(.insufficientSpace))
+        #expect(launch.blockReason == .switchNotCompleted(.insufficientSpace))
         #expect(launch.preparedMode == .needsAttention(.insufficientSpace))
         #expect(try device.entryNames(in: device.locations.backupsDirectory).isEmpty)
         #expect(
@@ -117,7 +117,7 @@ struct MigrationPreconditionTests {
         let launch = await device.launch(device.makeAssembly())
 
         // Then
-        #expect(launch.blockReason == .switchAborted(.backupFailed))
+        #expect(launch.blockReason == .switchNotCompleted(.backupFailed))
         #expect(launch.preparedMode == .needsAttention(.backupFailed))
         #expect(
             !FileManager.default.fileExists(
@@ -137,7 +137,7 @@ struct MigrationPreconditionTests {
     func perform_匯入完成後SwiftData又有新訂單_下次啟動不再匯入() async throws {
         // Given
         let device = try MigrationTestDevice(inserting: [MigrationTestDevice.makeOrderRecord()])
-        try await device.switchToSharedStore()
+        try await device.switchToSharedLedger()
         try device.insert([MigrationTestDevice.makeOrderRecord(id: "A0002")])
         let database = LegacyDatabaseSpy(device.makeDatabase())
 
@@ -180,8 +180,8 @@ struct MigrationPreconditionTests {
 
         // Then
         #expect(launch.blockReason == .sharedUnavailable(.fileMissing))
-        #expect(launch.preparedMode == .needsAttention(.sharedDatabaseUnreadable))
-        #expect(mode == .needsAttention(.sharedDatabaseUnreadable))
+        #expect(launch.preparedMode == .needsAttention(.sharedLedgerUnreadable))
+        #expect(mode == .needsAttention(.sharedLedgerUnreadable))
         #expect(device.stateFileData == stateData)
         #expect(device.summaries.isEmpty)
         #expect(
@@ -280,11 +280,11 @@ struct MigrationPreconditionTests {
 
         // When
         let mode = await launch.perform(
-            .resolveBlock(.retry, reason: .switchAborted(.stateFileUnavailable))
+            .resolveBlock(.retry, reason: .switchNotCompleted(.stateFileUnavailable))
         )
 
         // Then
-        #expect(launch.blockReason == .switchAborted(.stateFileUnavailable))
+        #expect(launch.blockReason == .switchNotCompleted(.stateFileUnavailable))
         #expect(launch.preparedMode == .needsAttention(.stateFileUnavailable))
         #expect(mode == .needsAttention(.stateFileUnavailable))
         #expect(device.stateFileData == stateData)
@@ -312,8 +312,8 @@ struct MigrationPreconditionTests {
         let launch = await device.launch(device.makeAssembly())
 
         // Then
-        #expect(launch.blockReason == .switchAborted(.sharedDatabaseUnreadable))
-        #expect(launch.preparedMode == .needsAttention(.sharedDatabaseUnreadable))
+        #expect(launch.blockReason == .switchNotCompleted(.sharedLedgerUnreadable))
+        #expect(launch.preparedMode == .needsAttention(.sharedLedgerUnreadable))
         #expect(device.summaries.map(\.outcome) == [.ledgerUnavailable])
         try await launch.terminate()
         try device.remove()

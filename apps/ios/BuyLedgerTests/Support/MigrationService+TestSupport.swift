@@ -39,7 +39,7 @@ extension MigrationService {
     /// 等工作都結束後，重新讀出狀態頁的內容
     ///
     /// - Returns: 重新讀出之後的狀態
-    func refreshedStatus() async -> MigrationStatus {
+    func refreshStatus() async -> MigrationStatus {
         send(.refreshReport)
         await waitUntilIdle()
         return await currentStatus()

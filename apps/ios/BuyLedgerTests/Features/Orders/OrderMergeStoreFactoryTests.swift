@@ -110,7 +110,7 @@ struct OrderMergeStoreFactoryTests {
                 secondaryId: "O2",
                 keptPhotoHashes: photos.map(\.sha256)
             )
-            #expect(outputs == [.completed(seed: OrderFormSeed(seed))])
+            #expect(outputs == [.sourcesSelected(seed: OrderFormSeed(seed))])
             #expect(handle.close().isEmpty)
         }
     }
@@ -152,7 +152,7 @@ struct OrderMergeStoreFactoryTests {
                 secondaryId: "O2",
                 keptPhotoHashes: [1, 2, 3, 4, 6].map { photos[$0].sha256 }
             )
-            #expect(outputs == [.completed(seed: OrderFormSeed(seed))])
+            #expect(outputs == [.sourcesSelected(seed: OrderFormSeed(seed))])
             #expect(handle.close().isEmpty)
         }
     }

@@ -19,7 +19,7 @@ public sealed interface OrderEditIntent {
     public data object DiscardConfirmed : OrderEditIntent
 
     /** 繼續編輯 */
-    public data object DiscardDismissed : OrderEditIntent
+    public data object DiscardCancelled : OrderEditIntent
 
     /** 儲存表單 */
     public data object SaveTapped : OrderEditIntent
@@ -239,7 +239,7 @@ public sealed interface OrderEditIntent {
     public data object AddOptionDiscardConfirmed : OrderEditIntent
 
     /** 繼續填寫新增選項 */
-    public data object AddOptionDiscardDismissed : OrderEditIntent
+    public data object AddOptionDiscardCancelled : OrderEditIntent
 
     /** 平台開始處理一批挑選的照片；處理完之前不能儲存，每一批都要以一次 [PhotosImported] 結束 */
     public data object PhotoImportStarted : OrderEditIntent
@@ -353,7 +353,7 @@ internal data class CurrencyCodesReceived(val codes: List<String>) : OrderEditIn
  * @property pickedEpochMillis 選到的時間
  * @property nowEpochMillis 現在時間
  */
-internal data class DatePicked(val pickedEpochMillis: Long, val nowEpochMillis: Long) : OrderEditIntent
+internal data class CurrentTimeRead(val pickedEpochMillis: Long, val nowEpochMillis: Long) : OrderEditIntent
 
 /**
  * 產生好新商品的編號

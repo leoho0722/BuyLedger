@@ -103,8 +103,8 @@ extension DashboardOverview {
                     receivedAmount: 11_800,
                     receivedRatio: 0.7,
                     arrivedCount: 1,
-                    activeCount: 3,
-                    deliveryRatio: 0.33
+                    expectedArrivalCount: 3,
+                    arrivalRatio: 0.33
                 ),
             ],
             recentOrders: [

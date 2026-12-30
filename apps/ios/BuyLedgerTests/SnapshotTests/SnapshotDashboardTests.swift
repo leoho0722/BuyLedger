@@ -322,8 +322,8 @@ private extension SnapshotDashboardTests {
             receivedAmount: 11_800,
             receivedRatio: 0.7032181168057211,
             arrivedCount: 0,
-            activeCount: 3,
-            deliveryRatio: 0
+            expectedArrivalCount: 3,
+            arrivalRatio: 0
         )
     }
 
@@ -339,8 +339,8 @@ private extension SnapshotDashboardTests {
             receivedAmount: 868_168_935,
             receivedRatio: 0.7032171,
             arrivedCount: 0,
-            activeCount: 128,
-            deliveryRatio: 0
+            expectedArrivalCount: 128,
+            arrivalRatio: 0
         )
     }
 

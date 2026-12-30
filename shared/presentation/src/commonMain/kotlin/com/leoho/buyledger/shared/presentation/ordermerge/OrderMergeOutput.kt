@@ -10,7 +10,7 @@ public sealed interface OrderMergeOutput {
      *
      * @property seed 開啟確認表單的方式；表單依它重新讀取兩筆訂單並算出合併內容
      */
-    public data class Completed(val seed: OrderEditSeed.Merge) : OrderMergeOutput
+    public data class SourcesSelected(val seed: OrderEditSeed.Merge) : OrderMergeOutput
 
     /** 關閉合併畫面，沒有任何訂單被改變 */
     public data object CloseRequested : OrderMergeOutput

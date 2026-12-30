@@ -145,11 +145,11 @@ internal fun parseDestination(text: String): Destination {
     return when (parts.first()) {
         "ordersOfCustomer" -> Destination.OrdersOfCustomer(parts[1])
         "ordersOfCategory" -> Destination.OrdersOfCategory(parts[1])
-        "allOrders" -> Destination.AllOrders
+        "orderList" -> Destination.OrderList
         "orderDetail" -> Destination.OrderDetail(parts[1])
         "orderForm" -> Destination.OrderForm(parseOpening(parts.drop(1)).toSeed())
         "orderMerge" -> Destination.OrderMerge(parts[1])
-        "allCampaigns" -> Destination.AllCampaigns
+        "campaignList" -> Destination.CampaignList
         "campaignDetail" -> Destination.CampaignDetail(parts[1])
         "campaignForm" -> Destination.CampaignForm(parseCampaignId(parts[1]))
         "settings" -> Destination.Settings
@@ -183,9 +183,9 @@ internal fun parseOrderDetailOutput(name: String, value: String?): OrderDetailOu
 internal fun parseOrderMergeOutput(name: String, value: String?): OrderMergeOutput = when (name) {
     "closeRequested" -> OrderMergeOutput.CloseRequested
 
-    "completed" -> {
+    "sourcesSelected" -> {
         val opening = parseOpening(value.orEmpty().split(":").drop(1))
-        OrderMergeOutput.Completed(opening.toSeed() as OrderEditSeed.Merge)
+        OrderMergeOutput.SourcesSelected(opening.toSeed() as OrderEditSeed.Merge)
     }
 
     else -> error("沒有這個輸出：$name")

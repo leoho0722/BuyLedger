@@ -71,7 +71,7 @@ struct BLUITestConfigurationTests {
 
         // Then
         #expect(settings == expected)
-        #expect(!configuration.shouldShowOnboarding)
+        #expect(!configuration.shouldShowTelemetryConsent)
     }
 
     /// 驗證要顯示同意頁時，沒有選過就維持還沒選擇，選過就沿用，其他設定照啟動參數
@@ -120,7 +120,7 @@ struct BLUITestConfigurationTests {
         expected.defaultCurrency = .jpy
         expected.monthlyProfitGoalTWD = 50_000
         expected.isAISummaryEnabled = true
-        expected.isBiometricUnlockEnabled = true
+        expected.isAppLockEnabled = true
 
         // When
         let settings = configuration.initialSettings
@@ -210,7 +210,7 @@ struct BLUITestConfigurationTests {
         #expect(configuration.shouldUseAISummary == false)
         #expect(configuration.hasOwnAIKey == false)
         #expect(configuration.isAppLockEnabled == false)
-        #expect(configuration.shouldShowOnboarding == false)
+        #expect(configuration.shouldShowTelemetryConsent == false)
         #expect(configuration.biometricScenario == .success)
         #expect(configuration.persistenceMode == .inMemory)
         #expect(configuration.shouldResetPersistentStore == false)

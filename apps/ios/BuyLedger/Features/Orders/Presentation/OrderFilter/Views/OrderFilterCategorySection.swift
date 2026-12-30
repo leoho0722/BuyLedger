@@ -50,8 +50,8 @@ struct OrderFilterCategorySection: View {
 
         Section {
             OrderCategoryAllAndEmptyRows(
-                allIdentifier: BLAccessibilityID.Orders.filterCategoryAllOption,
-                isAllSelected: draft.categories.isEmpty,
+                allOptionIdentifier: BLAccessibilityID.Orders.filterCategoryAllOption,
+                isAllOptionSelected: draft.selectedCategories.isEmpty,
                 isEmpty: draft.categoryGroups.isEmpty
             ) {
                 send(OrderListIntent.SheetAllCategoriesTapped.shared)
@@ -89,7 +89,7 @@ private extension OrderFilterCategorySection {
                     OrderListIntent.SheetCategoryGroupToggled(kind: $0.sharedCategoryGroupKind)
                 )
             },
-            selected: draft.categories
+            selected: draft.selectedCategories
         )
         .font(LKFont.subhead)
     }

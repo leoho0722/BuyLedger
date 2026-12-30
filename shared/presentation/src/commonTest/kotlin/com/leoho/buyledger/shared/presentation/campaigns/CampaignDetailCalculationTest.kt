@@ -105,8 +105,8 @@ class CampaignDetailCalculationTest {
         profit = "1250",
         margin = "0.625",
         arrivedCount = 1,
-        activeCount = 3,
-        deliveryRatio = 1.0 / 3,
+        expectedArrivalCount = 3,
+        arrivalRatio = 1.0 / 3,
     )
 
     /**

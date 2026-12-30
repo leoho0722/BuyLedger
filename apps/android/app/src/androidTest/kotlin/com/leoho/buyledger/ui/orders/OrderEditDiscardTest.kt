@@ -36,7 +36,7 @@ class OrderEditDiscardTest {
         // When
         screen.pressImeAction(screen.chargedAmountLabel)
         val textAfterLeaving = screen.fieldText(screen.chargedAmountLabel)
-        screen.closeForm()
+        screen.cancelForm()
 
         // Then
         assertClosedWithoutQuestion(screen)
@@ -56,7 +56,7 @@ class OrderEditDiscardTest {
         screen.replaceText(screen.chargedAmountLabel, "")
         screen.pressImeAction(screen.chargedAmountLabel)
         val restoredAmount = screen.fieldText(screen.chargedAmountLabel)
-        screen.closeForm()
+        screen.cancelForm()
 
         // Then
         assertClosedWithoutQuestion(screen)
@@ -75,7 +75,7 @@ class OrderEditDiscardTest {
         screen.replaceText(screen.chargedAmountLabel, "")
         screen.pressImeAction(screen.chargedAmountLabel)
         val deduction = screen.fieldText(screen.deductionLabel)
-        screen.closeForm()
+        screen.cancelForm()
 
         // Then
         assertClosedWithoutQuestion(screen)
@@ -111,7 +111,7 @@ class OrderEditDiscardTest {
         )
         screen.goBack()
         screen.waitUntilGone(pickerTitle)
-        screen.closeForm()
+        screen.cancelForm()
 
         // Then
         assertClosedWithoutQuestion(screen)
@@ -145,7 +145,7 @@ class OrderEditDiscardTest {
         screen.type(screen.customerNameLabel, "王小明")
 
         // When
-        screen.closeForm()
+        screen.cancelForm()
         screen.waitForText(R.string.orders_edit_message_order_has_unsaved)
         screen.click(screen.string(R.string.orders_list_label_discard_changes))
 
@@ -163,7 +163,7 @@ class OrderEditDiscardTest {
         screen.openBlankForm()
 
         // When
-        screen.closeForm()
+        screen.cancelForm()
 
         // Then
         assertClosedWithoutQuestion(screen)

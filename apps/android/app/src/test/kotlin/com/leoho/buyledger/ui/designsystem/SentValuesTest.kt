@@ -17,7 +17,7 @@ class SentValuesTest {
 
         // Then
         assertEquals(listOf(ReadBackResult.UNCHANGED, ReadBackResult.EXTERNAL, ReadBackResult.UNCHANGED), results)
-        assertEquals("乙", values.lastValue)
+        assertEquals("乙", values.lastReadValue)
     }
 
     /** 驗證連續送出後依序讀回，每一次都認得是自己送出的 */

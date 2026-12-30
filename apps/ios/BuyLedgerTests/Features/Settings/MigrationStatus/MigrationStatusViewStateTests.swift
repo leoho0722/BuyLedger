@@ -70,7 +70,7 @@ struct MigrationStatusViewStateTests {
             issuesContent: .items([issue])
         ),
         ContentCase(
-            mode: .needsAttention(.sharedDatabaseUnreadable),
+            mode: .needsAttention(.sharedLedgerUnreadable),
             ledger: .unopenable,
             orderCount: .init(entity: .order, legacyCount: 121, sharedCount: nil),
             issuesContent: .unavailable
@@ -317,7 +317,7 @@ struct MigrationStatusViewStateTests {
         // Then
         let locale = Locale(identifier: "zh_TW")
         #expect(state.mode == .needsAttention(.switchAborted))
-        #expect(state.blockReason == .switchAborted(.switchAborted))
+        #expect(state.blockReason == .switchNotCompleted(.switchAborted))
         #expect(
             state.statusMessage(locale: locale)?.key
                 == "launch.block.message.migrationSwitchAborted"
@@ -338,7 +338,7 @@ struct MigrationStatusViewStateTests {
     func receive_阻擋中_帶出阻擋原因() {
         // Given
         let report = MigrationReport(legacyRecordCounts: [.order: 121], ledger: .missing)
-        let reason = LaunchBlockReason.switchAborted(.insufficientSpace)
+        let reason = LaunchBlockReason.switchNotCompleted(.insufficientSpace)
         var state = MigrationStatusViewState()
 
         // When
@@ -381,10 +381,10 @@ struct MigrationStatusViewStateTests {
         arguments: [
             (nil, MigrationStatusViewState()),
             (
-                .switchAborted(.insufficientSpace),
+                .switchNotCompleted(.insufficientSpace),
                 MigrationStatusViewState(
                     mode: .needsAttention(.insufficientSpace),
-                    blockReason: .switchAborted(.insufficientSpace)
+                    blockReason: .switchNotCompleted(.insufficientSpace)
                 )
             ),
             (
@@ -521,7 +521,7 @@ private extension MigrationStatusViewStateTests {
         let service = assembly.makeRuntime().service
         await service.finishPreparing()
         var state = MigrationStatusViewState()
-        state.receive(await service.refreshedStatus())
+        state.receive(await service.refreshStatus())
         return state
     }
 }

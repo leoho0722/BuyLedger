@@ -11,7 +11,7 @@ import com.leoho.buyledger.shared.presentation.Store
  *
  * @param environment 要使用的環境
  */
-public fun injectStoreReducerFault(environment: SharedEnvironment) {
+public fun triggerStoreReducerFault(environment: SharedEnvironment) {
     val store = Store(FaultInjectionReducer, environment.storeRuntime())
     store.send(Unit)
     store.close()

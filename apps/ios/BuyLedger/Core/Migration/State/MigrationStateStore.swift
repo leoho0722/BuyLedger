@@ -277,7 +277,7 @@ extension MigrationStateStore {
                     dataThrough: min(dataThrough, stoppedAt)
                 )
             }
-            state.lastSwitchAttemptSourceChecksum = nil
+            state.lastMismatchedLegacyChecksum = nil
             state.unfinishedImportCount = 0
             return true
         }
@@ -285,17 +285,24 @@ extension MigrationStateStore {
 
     /// 記下切換中止當時的來源，下次啟動來源沒有改變時不再重建共用資料庫
     ///
-    /// - Parameter sourceChecksum: SwiftData 的資料集 checksum，算不出來時為 `nil`
+    /// - Parameter legacyChecksum: SwiftData 的資料集 checksum，算不出來時為 `nil`
     /// - Throws: 沒有可改寫的狀態檔或寫檔失敗時丟出 `MigrationStateError`
-    func recordSwitchAttempt(sourceChecksum: String?) throws(MigrationStateError) {
+    func recordMismatch(legacyChecksum: String?) throws(MigrationStateError) {
         try updateState { state in
-            guard state.lastSwitchAttemptSourceChecksum != sourceChecksum else {
+            guard state.lastMismatchedLegacyChecksum != legacyChecksum else {
                 return false
             }
 
-            state.lastSwitchAttemptSourceChecksum = sourceChecksum
+            state.lastMismatchedLegacyChecksum = legacyChecksum
             return true
         }
+    }
+
+    /// 清除記下的來源，下一次切換來源沒有改變時也會重建共用資料庫
+    ///
+    /// - Throws: 沒有可改寫的狀態檔或寫檔失敗時丟出 `MigrationStateError`
+    func clearMismatch() throws(MigrationStateError) {
+        try recordMismatch(legacyChecksum: nil)
     }
 
     /// 記錄 SwiftData 已經退役，其他欄位不變；相同時不寫檔
@@ -320,7 +327,7 @@ extension MigrationStateStore {
     /// - Parameters:
     ///   - directoryName: 移開後存放的目錄名
     ///   - isConfirmed: 是否由使用者確認；沒有確認時不可以移開主要來源
-    /// - Throws: 沒有確認又以共用資料庫為主時丟 `.sharedStoreIsPrimary`，共用資料庫是使用者目前的資料；
+    /// - Throws: 沒有確認又以共用資料庫為主時丟 `.sharedLedgerIsPrimary`，共用資料庫是使用者目前的資料；
     ///   沒有可改寫的狀態檔或寫檔失敗時丟出其他的 `MigrationStateError`
     func beginMoveAside(
         to directoryName: String,
@@ -328,7 +335,7 @@ extension MigrationStateStore {
     ) throws(MigrationStateError) {
         try updateState { state throws(MigrationStateError) in
             guard isConfirmed || state.primaryStore == .swiftData else {
-                throw .sharedStoreIsPrimary
+                throw .sharedLedgerIsPrimary
             }
 
             state.pendingMoveAsideDirectoryName = directoryName
@@ -545,7 +552,7 @@ private extension MigrationStateStore {
             .legacyDataThrough: state.retirement?.dataThrough.value,
             .unfinishedImportCount: state.unfinishedImportCount == 0
                 ? nil : state.unfinishedImportCount,
-            .lastSwitchAttemptSourceChecksum: state.lastSwitchAttemptSourceChecksum,
+            .lastMismatchedLegacyChecksum: state.lastMismatchedLegacyChecksum,
         ]
     }
 

@@ -30,7 +30,7 @@ struct FxRateSnapshot: Equatable, Sendable {
 extension FxRateSnapshot {
 
     /// Preview 與測試使用的預設匯率快照
-    static var fallback: FxRateSnapshot {
+    static var sample: FxRateSnapshot {
         var rates: [CurrencyCode: Decimal] = [:]
         for (currency, rateToTWD) in [
             CurrencyCode.twd: Decimal(1),

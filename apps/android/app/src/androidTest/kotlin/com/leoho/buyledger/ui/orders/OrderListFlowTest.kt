@@ -63,7 +63,7 @@ class OrderListFlowTest {
         screen.openOrders()
 
         // Then
-        screen.waitForText(R.string.orders_list_label_matching_orders)
+        screen.waitForText(R.string.orders_list_label_no_matching_orders)
         assertTrue(screen.isShown(screen.string(R.string.orders_list_message_try_changing_search)))
         assertTrue(screen.isDescribed(screen.orderCountText(0)))
     }
@@ -77,7 +77,7 @@ class OrderListFlowTest {
 
         // When
         screen.openOrders()
-        screen.waitForText(R.string.orders_list_label_matching_orders)
+        screen.waitForText(R.string.orders_list_label_no_matching_orders)
 
         // Then
         val entry = composeRule.onNode(hasText(screen.filterEntryText()) and hasClickAction())
@@ -91,7 +91,7 @@ class OrderListFlowTest {
         // Given
         val screen = app.launch(SeedProfile.EMPTY)
         screen.openOrders()
-        screen.waitForText(R.string.orders_list_label_matching_orders)
+        screen.waitForText(R.string.orders_list_label_no_matching_orders)
 
         // When
         screen.setFontScale(2f)
@@ -99,7 +99,7 @@ class OrderListFlowTest {
         screen.waitForText(screen.filterEntryText())
 
         // Then
-        screen.assertNotTruncated(screen.string(R.string.orders_list_label_matching_orders))
+        screen.assertNotTruncated(screen.string(R.string.orders_list_label_no_matching_orders))
         screen.assertNotTruncated(screen.string(R.string.orders_list_message_try_changing_search))
     }
 
@@ -240,7 +240,7 @@ class OrderListFlowTest {
         screen.type(screen.orderSearchLabel, "沒有這位客戶")
 
         // Then
-        screen.waitForText(R.string.orders_list_label_matching_orders)
+        screen.waitForText(R.string.orders_list_label_no_matching_orders)
         assertEquals("沒有這位客戶", screen.fieldText(screen.orderSearchLabel))
         assertTrue(screen.isFocused(screen.orderSearchLabel), "空狀態出現後搜尋欄失去焦點")
     }
@@ -278,7 +278,7 @@ class OrderListFlowTest {
 
         // Then
         assertTrue(optionBottom <= tabBarTop(), "狀態被分頁列遮住")
-        screen.waitForText(R.string.orders_list_label_matching_orders)
+        screen.waitForText(R.string.orders_list_label_no_matching_orders)
         composeRule.statusFilter(screen, OrderStatus.MERGED).assertIsSelected()
     }
 
@@ -319,7 +319,7 @@ class OrderListFlowTest {
 
         // Then
         assertEquals("${customer}x", screen.fieldText(screen.orderSearchLabel))
-        screen.waitForText(R.string.orders_list_label_matching_orders)
+        screen.waitForText(R.string.orders_list_label_no_matching_orders)
     }
 
     /** 驗證橫向時看得到篩選的入口，也可以點選訂單開啟詳情 */
@@ -432,7 +432,7 @@ class OrderListFlowTest {
             .onNode(list)
             .fetchSemanticsNode()
             .boundsInRoot.bottom
-        val title = screen.bounds(screen.string(R.string.orders_list_label_matching_orders))
+        val title = screen.bounds(screen.string(R.string.orders_list_label_no_matching_orders))
         val message = screen.bounds(screen.string(R.string.orders_list_message_try_changing_search))
         val iconTop = title.top - (LKSize.iconXl + LKSpacing.spacing12).value * density
         val center = (iconTop + message.bottom) / 2

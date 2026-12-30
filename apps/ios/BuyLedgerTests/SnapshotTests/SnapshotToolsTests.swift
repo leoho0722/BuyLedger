@@ -56,7 +56,7 @@ struct SnapshotToolsTests {
     func quoteView_沒有可用匯率_顯示錯誤狀態() {
         // Given
         let viewState = QuoteViewState.makeSample(
-            rateStatus: .unavailable(reason: "quote.calculator.message.exchangeRateAvailable"),
+            rateStatus: .unavailable(reason: "quote.calculator.message.exchangeRateUnavailable"),
             fromCurrencyCode: "KRW",
             estimate: .rateUnavailable
         )

@@ -64,7 +64,7 @@ class LookupCatalogTest {
 
     /** 驗證訂單來源名稱清單由訂單來源設定衍生，順序相同 */
     @Test
-    fun orderSources_目錄含訂單來源設定_由設定衍生名稱清單並保留順序() {
+    fun orderSourceNames_目錄含訂單來源設定_由設定衍生名稱清單並保留順序() {
         // Given
         val catalog = LookupCatalog(
             orderSourceInfos = listOf(
@@ -74,7 +74,7 @@ class LookupCatalogTest {
         )
 
         // When
-        val orderSources = catalog.orderSources
+        val orderSources = catalog.orderSourceNames
 
         // Then
         assertEquals(listOf("蝦皮", "IG"), orderSources)

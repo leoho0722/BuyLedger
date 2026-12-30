@@ -37,11 +37,11 @@ struct CampaignSettlement: Equatable, Sendable {
     /// 已到貨的訂單筆數
     let arrivedCount: Int
 
-    /// 等待到貨與已到貨的訂單筆數
-    let activeCount: Int
+    /// 未取消也未合併的訂單筆數
+    let expectedArrivalCount: Int
 
     /// 到貨比例 (0 ~ 1)，只用於進度條長度
-    let deliveryRatio: Double
+    let arrivalRatio: Double
 }
 
 // MARK: - Init
@@ -73,8 +73,8 @@ extension CampaignSettlement {
             profit: reader.decimal(settlement.profit, field: "settlement.profit"),
             margin: reader.decimal(settlement.margin, field: "settlement.margin"),
             arrivedCount: Int(settlement.arrivedCount),
-            activeCount: Int(settlement.activeCount),
-            deliveryRatio: settlement.deliveryRatio
+            expectedArrivalCount: Int(settlement.expectedArrivalCount),
+            arrivalRatio: settlement.arrivalRatio
         )
     }
 }

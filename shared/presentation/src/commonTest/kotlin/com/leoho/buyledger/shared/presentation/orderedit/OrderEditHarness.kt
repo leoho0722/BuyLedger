@@ -59,7 +59,7 @@ internal class OrderEditHarness(
     val campaigns = FakeLedgerQuerySource<List<Campaign>>()
 
     /** 訂單的讀取與寫入 */
-    val writes = FakeOrderWrites()
+    val orderEdits = FakeOrderFormEdits()
 
     /** 幣別清單 */
     val currencyCatalog = FakeCurrencyCatalogProvider()
@@ -91,7 +91,7 @@ internal class OrderEditHarness(
             orders = orders,
             campaigns = campaigns,
             lookups = lookups,
-            orderEdits = writes,
+            orderEdits = orderEdits,
             lookupEdits = lookupEdits,
             currencyCatalog = currencyCatalog,
             preferences = PreferencesRepository(storage, scope.backgroundScope),
@@ -143,7 +143,7 @@ internal class OrderEditHarness(
      * @param photoHashes 訂單的照片雜湊
      */
     fun register(order: LedgerOrder, vararg photoHashes: String) {
-        writes.snapshots[order.id] = OrderSnapshot(order, photoHashes.map(::photoRef))
+        orderEdits.snapshots[order.id] = OrderSnapshot(order, photoHashes.map(::photoRef))
     }
 
     /**
@@ -151,7 +151,7 @@ internal class OrderEditHarness(
      *
      * @return 等待中的輸出
      */
-    fun outputs(): List<OrderEditOutput> = store.takeOutputs()
+    fun takeOutputs(): List<OrderEditOutput> = store.takeOutputs()
 
     /**
      * 取走一則錯誤回報

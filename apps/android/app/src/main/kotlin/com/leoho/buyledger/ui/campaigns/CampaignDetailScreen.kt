@@ -81,7 +81,7 @@ fun CampaignDetailScreen(
             CampaignDetailContent.Failed -> BLCenteredContent(padding) {
                 BLLoadFailure(
                     title = stringResource(R.string.common_ui_label_unable_load),
-                    message = stringResource(R.string.campaigns_list_message_campaigns_loaded_try),
+                    message = stringResource(R.string.campaigns_list_message_campaigns_load_failed),
                     onRetry = { onIntent(CampaignDetailIntent.RetryRequested) },
                 )
             }
@@ -231,8 +231,8 @@ internal val previewFigures = CampaignDetailFigures(
         profit = "4350",
         margin = "0.2592",
         arrivedCount = 1,
-        activeCount = 3,
-        deliveryRatio = 0.33,
+        expectedArrivalCount = 3,
+        arrivalRatio = 0.33,
     ),
     distribution = listOf(
         CampaignDistributionItem(

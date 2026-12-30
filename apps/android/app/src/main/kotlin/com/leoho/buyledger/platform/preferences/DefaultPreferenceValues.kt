@@ -30,9 +30,9 @@ fun makeDefaultPreferenceValues(): Map<String, Any> {
  * @param canAuthenticate 查詢裝置目前能不能驗證是使用者本人
  * @return 鍵名與值；語言由系統保存，不在其中
  */
-internal fun makePreferenceValuesWithoutFile(resetRecord: File, canAuthenticate: () -> Boolean): Map<String, Any> =
+internal fun makeFallbackPreferenceValues(resetRecord: File, canAuthenticate: () -> Boolean): Map<String, Any> =
     makeDefaultPreferenceValues() +
-        (PreferencesCodec.BIOMETRIC_UNLOCK_KEY to (!resetRecord.exists() && canAuthenticate()))
+        (PreferencesCodec.APP_LOCK_KEY to (!resetRecord.exists() && canAuthenticate()))
 
 /** 只存在記憶體的偏好設定，用來取得共用模組寫入的內容 */
 private class InMemoryPreferenceStorage : PreferenceStorage {

@@ -67,7 +67,7 @@ class PhotoViewerTest {
         val windowsAfterViewing = composeRule.countWindows()
         composeRule.waitForThumbnails(screen, count = 5)
         val keptNotes = screen.fieldText(screen.notesLabel)
-        screen.closeForm()
+        screen.cancelForm()
 
         // Then
         assertEquals(listOf(1, 2, 1), listOf(windowsBeforeViewing, windowsWhileViewing, windowsAfterViewing))
@@ -110,7 +110,7 @@ class PhotoViewerTest {
         val gate = TestGate()
         val screen = app.launch(
             SeedProfile.PHOTOS,
-            preferences = mapOf(PreferencesCodec.BIOMETRIC_UNLOCK_KEY to true),
+            preferences = mapOf(PreferencesCodec.APP_LOCK_KEY to true),
             biometric = FakeBiometricAuthenticator(gate = gate),
         )
         screen.openOrderForm(SeedFixtures.Orders.WITH_PHOTOS)
@@ -159,7 +159,7 @@ class PhotoViewerTest {
         screen.goBack()
         screen.waitUntilGone("2/2")
         assertTrue(screen.isDescribed(screen.customerNameLabel))
-        screen.closeForm()
+        screen.cancelForm()
         assertFalse(screen.isShown(screen.string(R.string.orders_edit_message_order_has_unsaved)), "只看照片卻詢問")
         screen.waitUntilFormClosed()
     }

@@ -57,7 +57,7 @@ extension LookupAddForm {
 
     /// 寫入失敗時顯示的文字
     var saveFailedMessage: LocalizedStringResource {
-        "orders.lookup.message.itemAddedTry"
+        "orders.lookup.message.itemAdditionFailed"
     }
 }
 

@@ -34,8 +34,8 @@ class OrderCategoryGridTest {
         val decomposedName = "\u304B\u3099ま口"
         val sheet = OrderListFilterSheet(
             datePeriod = OrderListDatePeriod.ALL,
-            categories = setOf(decomposedName),
-            paymentMethod = null,
+            selectedCategories = setOf(decomposedName),
+            selectedPaymentMethod = null,
             searchText = "",
             categoryGroups = listOf(
                 OrderListCategoryGroup(

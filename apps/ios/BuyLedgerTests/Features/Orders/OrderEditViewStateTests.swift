@@ -317,10 +317,10 @@ struct OrderEditViewStateTests {
         #expect(kinds.count == Shared.OrderEditOptionKind.allCases.count)
         #expect(
             messages == [
-                "orders.general.message.orderSourceAdded",
-                "orders.general.message.categoryAddedTry",
-                "orders.general.message.paymentMethodAdded",
-                "orders.general.message.reconciliationStatusAdded",
+                "orders.general.message.orderSourceAdditionFailed",
+                "orders.general.message.categoryAdditionFailed",
+                "orders.general.message.paymentMethodAdditionFailed",
+                "orders.general.message.reconciliationStatusAdditionFailed",
             ]
         )
     }
@@ -399,8 +399,8 @@ struct OrderEditViewStateTests {
         #expect(mapped == [.saveFailed, .mergeFailed, .photoUnavailable, .optionNotAdded])
         #expect(
             mapped.map(\.message.key) == [
-                "orders.general.message.orderSavedTry",
-                "orders.general.message.mergedOrderSaved",
+                "orders.general.message.orderSaveFailed",
+                "orders.general.message.mergedOrderSaveFailed",
                 "orders.edit.message.photoUnavailable",
                 "orders.edit.message.optionNotAdded",
             ]

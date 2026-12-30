@@ -24,7 +24,7 @@ import com.leoho.buyledger.ui.designsystem.BLIcons
 import com.leoho.buyledger.ui.designsystem.BLNumberRow
 import com.leoho.buyledger.ui.designsystem.BLPlainButton
 import com.leoho.buyledger.ui.format.formatNumber
-import com.leoho.buyledger.ui.format.formatPercentPoints
+import com.leoho.buyledger.ui.format.formatPercentValue
 import io.github.leoho0722.leokit.LKTheme
 import io.github.leoho0722.leokit.components.LKIcons
 import io.github.leoho0722.leokit.tokens.LKSpacing
@@ -188,9 +188,9 @@ internal fun AddRowButton(
 private fun rateInputNotice(): String = stringResource(
     R.string.orders_edit_message_fee_rate_input_notice,
     formatNumber(NOTICE_EXAMPLE_RATE, noticeFractionDigits),
-    formatPercentPoints(NOTICE_EXAMPLE_RATE, noticeFractionDigits),
-    formatPercentPoints(MIN_RATE, noticeFractionDigits),
-    formatPercentPoints(MAX_RATE, noticeFractionDigits),
+    formatPercentValue(NOTICE_EXAMPLE_RATE, noticeFractionDigits),
+    formatPercentValue(MIN_RATE, noticeFractionDigits),
+    formatPercentValue(MAX_RATE, noticeFractionDigits),
 )
 
 /** 比例與固定金額的預覽 */

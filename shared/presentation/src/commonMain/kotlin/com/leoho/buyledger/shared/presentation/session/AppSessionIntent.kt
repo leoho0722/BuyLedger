@@ -50,7 +50,7 @@ public sealed interface AppSessionIntent {
     public data object ResolutionConfirmed : AppSessionIntent
 
     /** 使用者關閉確認訊息 */
-    public data object ConfirmationDismissed : AppSessionIntent
+    public data object ConfirmationCancelled : AppSessionIntent
 
     /** 使用者要開啟資料遷移狀態頁 */
     public data object MigrationStatusRequested : AppSessionIntent

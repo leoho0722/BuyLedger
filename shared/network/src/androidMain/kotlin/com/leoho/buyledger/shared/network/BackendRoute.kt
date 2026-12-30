@@ -13,11 +13,11 @@ internal sealed interface BackendRoute {
         get() = null
 
     /** 第一次送出時使用的 token */
-    val firstToken: AppCheckTokenKind
+    val firstTokenKind: AppCheckTokenKind
         get() = AppCheckTokenKind.CACHED
 
     /** 回應 401 之後再送一次時使用的 token */
-    val renewedToken: AppCheckTokenKind
+    val retryTokenKind: AppCheckTokenKind
         get() = AppCheckTokenKind.RENEWED
 
     /**
@@ -58,9 +58,9 @@ internal sealed interface BackendRoute {
         override val path: String = "ai-credentials"
 
         /** 有效時間較短的 token */
-        override val firstToken: AppCheckTokenKind = AppCheckTokenKind.LIMITED_USE
+        override val firstTokenKind: AppCheckTokenKind = AppCheckTokenKind.LIMITED_USE
 
         /** 每次要求都是新的，所以和第一次相同 */
-        override val renewedToken: AppCheckTokenKind = AppCheckTokenKind.LIMITED_USE
+        override val retryTokenKind: AppCheckTokenKind = AppCheckTokenKind.LIMITED_USE
     }
 }

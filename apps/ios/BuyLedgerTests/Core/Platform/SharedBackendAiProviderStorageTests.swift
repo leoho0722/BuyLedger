@@ -63,7 +63,7 @@ struct SharedBackendAiProviderStorageTests {
             credential: credential,
             statusCode: 200,
             body: AISummaryServiceTestSupport.makeSSEBody(
-                AISummaryServiceTestSupport.makeSuccessEvents(texts: ["本週共 3 筆"])
+                AISummaryServiceTestSupport.makeAnswerEvents(texts: ["本週共 3 筆"])
             )
         )
 

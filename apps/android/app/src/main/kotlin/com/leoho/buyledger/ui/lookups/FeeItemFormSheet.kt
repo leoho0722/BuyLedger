@@ -64,10 +64,10 @@ internal fun FeeItemFormSheet(form: FeeItemManagementForm?, onIntent: (FeeItemMa
     ) { shownForm ->
         when (shownForm) {
             is FeeItemManagementForm.Add ->
-                FeeItemFormContent(shownForm.form, R.string.orders_lookup_message_item_added_try, onIntent)
+                FeeItemFormContent(shownForm.form, R.string.orders_lookup_message_item_addition_failed, onIntent)
 
             is FeeItemManagementForm.Edit ->
-                FeeItemFormContent(shownForm.form, R.string.orders_lookup_message_fee_item_updated_try, onIntent)
+                FeeItemFormContent(shownForm.form, R.string.orders_lookup_message_fee_item_update_failed, onIntent)
         }
     }
     if (form is FeeItemManagementForm.Edit && form.form.isMergeConfirmationPresented) FeeItemMergeDialog(onIntent)

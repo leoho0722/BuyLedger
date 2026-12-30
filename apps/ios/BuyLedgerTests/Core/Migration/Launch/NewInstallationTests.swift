@@ -126,7 +126,7 @@ struct NewInstallationTests {
         let firstLaunch = await device.launch()
         try await firstLaunch.orders.putOrder(.fixture(id: "B0001", photos: [photo]))
         try await firstLaunch.terminate()
-        try SharedStoreDamage.fileTruncated.apply(to: device)
+        try SharedLedgerDamage.fileTruncated.apply(to: device)
         let launch = await device.launchNextDay()
         let gate = launch.status.gate
 

@@ -116,7 +116,7 @@ class MigrationLedgerTest {
 
     /** 驗證完成、切換或改回的時間讀不懂時整份狀態讀不出來，匯入結果讀不懂時當作沒有值 */
     @Test
-    fun status_保存的內容讀不懂_不當作沒有值() = runTest {
+    fun status_完成切換或改回的時間或匯入結果讀不懂_前者整份讀不出來而後者當作沒有值() = runTest {
         withTestLedger {
             assertNull(makeSession().begin())
             val keys = listOf(

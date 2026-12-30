@@ -16,7 +16,7 @@ final class CampaignsAdaptiveLayoutUITests: BLUITestCase {
     /// - Throws: 版面不適用、必要元素缺少或選取特徵不符時丟出測試錯誤
     /// - Note: 選取列只在開團並排時與詳情同時可見
     // spectra-scenario: navigation-path-integrity / The selected campaign row looks like the other rows
-    func testDetailSelectionChanged_並排選取開團_目前開團列帶選取特徵() throws {
+    func testCampaignSelected_並排選取開團_目前開團列帶選取特徵() throws {
         // Given
         let app = try launch(LaunchOptions(seed: .campaignsWithOrders))
         let campaigns = try CampaignsScreen(app: app).open()

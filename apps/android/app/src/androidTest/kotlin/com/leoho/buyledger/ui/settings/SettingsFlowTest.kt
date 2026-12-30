@@ -33,7 +33,7 @@ import com.leoho.buyledger.testing.hasClickLabel
 import com.leoho.buyledger.testing.launchMainActivity
 import com.leoho.buyledger.testing.openSettings
 import com.leoho.buyledger.testing.openedAddresses
-import com.leoho.buyledger.testing.restartProcess
+import com.leoho.buyledger.testing.simulateProcessDeath
 import com.leoho.buyledger.testing.withFakePlatform
 import com.leoho.buyledger.testing.withTelemetryDeclined
 import com.leoho.buyledger.ui.format.currencyName
@@ -75,15 +75,15 @@ class SettingsFlowTest {
     fun toggleAiSummary_離開設定頁再回來_保留新的值() {
         // Given
         val screen = launchSettings()
-        toggle(screen, R.string.settings_preference_label_enable_ai_summary).assertIsOff()
+        settingToggle(screen, R.string.settings_preference_label_enable_ai_summary).assertIsOff()
 
         // When
-        toggle(screen, R.string.settings_preference_label_enable_ai_summary).performScrollTo().performClick()
+        settingToggle(screen, R.string.settings_preference_label_enable_ai_summary).performScrollTo().performClick()
         screen.clickDescription(screen.string(R.string.action_back))
         screen.openSettings()
 
         // Then
-        toggle(screen, R.string.settings_preference_label_enable_ai_summary).assertIsOn()
+        settingToggle(screen, R.string.settings_preference_label_enable_ai_summary).assertIsOn()
     }
 
     // spectra-scenario: telemetry-transparency / Changing the choice in settings applies at once
@@ -96,17 +96,17 @@ class SettingsFlowTest {
         val screen = launch { withFakePlatform(preferences = preferences, telemetry = telemetry) }
         screen.openSettings()
         val labelId = R.string.settings_preference_label_share_usage_records
-        toggle(screen, labelId).performScrollTo().assertIsOn()
+        settingToggle(screen, labelId).performScrollTo().assertIsOn()
 
         // When
-        toggle(screen, labelId).performClick()
+        settingToggle(screen, labelId).performClick()
         screen.waitUntil { telemetry.appliedConsents.size == 1 }
-        toggle(screen, labelId).assertIsOff()
-        toggle(screen, labelId).performClick()
+        settingToggle(screen, labelId).assertIsOff()
+        settingToggle(screen, labelId).performClick()
         screen.waitUntil { telemetry.appliedConsents.size == 2 }
 
         // Then
-        toggle(screen, labelId).assertIsOn()
+        settingToggle(screen, labelId).assertIsOn()
         assertEquals(listOf(TelemetryConsent.DENIED, TelemetryConsent.GRANTED), telemetry.appliedConsents)
         assertEquals(TelemetryConsent.GRANTED, PreferencesCodec(preferences).read().telemetryConsent)
     }
@@ -154,7 +154,7 @@ class SettingsFlowTest {
         val screen = launch { withFakePlatform(preferences = preferences, telemetry = telemetry) }
         screen.openSettings()
         val labelId = R.string.settings_preference_label_share_usage_records
-        toggle(screen, labelId).performScrollTo().performClick()
+        settingToggle(screen, labelId).performScrollTo().performClick()
         screen.waitUntil { telemetry.appliedConsents.size == 1 }
 
         // When
@@ -162,7 +162,7 @@ class SettingsFlowTest {
         screen.waitForText(labelId)
 
         // Then
-        toggle(screen, labelId).performScrollTo().assertIsOff()
+        settingToggle(screen, labelId).performScrollTo().assertIsOff()
         assertEquals(listOf(TelemetryConsent.DENIED), telemetry.appliedConsents)
     }
 
@@ -190,7 +190,7 @@ class SettingsFlowTest {
     fun selectLanguage_切換成英文_系統的App語言改變而且重新啟動後保留() {
         // Given
         val screen = launchWithRealPreferences()
-        screen.keepAppLanguage()
+        screen.restoreAppLanguageOnClose()
         screen.openSettings()
         if (!screen.isShown("App 語言")) screen.selectLanguage("正體中文")
 
@@ -205,7 +205,7 @@ class SettingsFlowTest {
         val isTitleInChinese = screen.isShown("設定")
         val systemLanguage = screen.systemAppLanguage()
         screen.waitUntil { PreferencesCodec.DEFAULT_CURRENCY_KEY in savedPreferences() }
-        val restarted = installation.restartProcess(screen)
+        val restarted = installation.simulateProcessDeath(screen)
 
         // Then
         assertTrue(isBackInEnglish)
@@ -278,11 +278,11 @@ class SettingsFlowTest {
         val screen = launchSettings(authenticator)
 
         // When
-        toggle(screen, R.string.app_lock_unlock_fingerprint).performScrollTo().performClick()
-        screen.waitUntil { preferences.boolean(PreferencesCodec.BIOMETRIC_UNLOCK_KEY) }
+        settingToggle(screen, R.string.app_lock_unlock_fingerprint).performScrollTo().performClick()
+        screen.waitUntil { preferences.boolean(PreferencesCodec.APP_LOCK_KEY) }
 
         // Then
-        toggle(screen, R.string.app_lock_unlock_fingerprint).assertIsOn()
+        settingToggle(screen, R.string.app_lock_unlock_fingerprint).assertIsOn()
         assertEquals(1, authenticator.requestedPurposes.size)
     }
 
@@ -293,7 +293,7 @@ class SettingsFlowTest {
         val screen = launchSettings(FakeBiometricAuthenticator(result = AuthenticationResult.CANCELLED))
 
         // When
-        toggle(screen, R.string.app_lock_unlock_fingerprint).performScrollTo().performClick()
+        settingToggle(screen, R.string.app_lock_unlock_fingerprint).performScrollTo().performClick()
 
         // Then
         assertAppLockStaysOff(
@@ -307,10 +307,10 @@ class SettingsFlowTest {
     @Test
     fun toggleAppLock_裝置不能驗證_說明原因而且維持關閉() {
         // Given
-        val screen = launchSettings(FakeBiometricAuthenticator(BiometryKind.UNAVAILABLE, isSupported = false))
+        val screen = launchSettings(FakeBiometricAuthenticator(BiometryKind.UNAVAILABLE, canAuthenticate = false))
 
         // When
-        toggle(screen, R.string.settings_preference_label_unlock).performScrollTo().performClick()
+        settingToggle(screen, R.string.settings_preference_label_unlock).performScrollTo().performClick()
 
         // Then
         assertAppLockStaysOff(
@@ -452,7 +452,7 @@ class SettingsFlowTest {
      * @param labelId 開關的名稱
      * @return 唯一的開關
      */
-    private fun toggle(screen: ScreenDriver, @StringRes labelId: Int): SemanticsNodeInteraction =
+    private fun settingToggle(screen: ScreenDriver, @StringRes labelId: Int): SemanticsNodeInteraction =
         composeRule.onNode(isToggleable() and hasText(screen.string(labelId)))
 
     /**
@@ -472,7 +472,7 @@ class SettingsFlowTest {
         screen.waitForText(messageId)
         screen.click(screen.string(R.string.common_action_label_close))
         screen.waitUntilGone(title)
-        toggle(screen, toggleId).assertIsOff()
-        assertFalse(preferences.boolean(PreferencesCodec.BIOMETRIC_UNLOCK_KEY))
+        settingToggle(screen, toggleId).assertIsOff()
+        assertFalse(preferences.boolean(PreferencesCodec.APP_LOCK_KEY))
     }
 }

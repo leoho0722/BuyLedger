@@ -103,7 +103,7 @@ internal class OrderSourceManagementReducer(
 
         EditLoadFailed -> Next(if (state.canPresent) state.noticing(LookupNotice.OPEN_FAILED) else state)
 
-        is OrderSourceManagementIntent.DeleteTapped -> confirmDeletion(state, intent.name)
+        is OrderSourceManagementIntent.DeleteTapped -> requestDeletion(state, intent.name)
 
         OrderSourceManagementIntent.DeleteConfirmed -> delete(state)
 
@@ -244,7 +244,7 @@ internal class OrderSourceManagementReducer(
             cancelInFlight = true,
             failureIntent = EditLoadFailed,
         ) {
-            emit(EditCatalogReceived(name, fetchCurrentCatalog(edits, editedKinds)))
+            emit(EditCatalogReceived(name, fetchCurrentCatalog(edits, editFormCatalogKinds)))
         }
         return Next(state, effects = listOf(load))
     }
@@ -256,7 +256,7 @@ internal class OrderSourceManagementReducer(
      * @param name 要刪除的訂單來源名稱
      * @return 已經有表單或刪除確認時不變
      */
-    private fun confirmDeletion(
+    private fun requestDeletion(
         state: OrderSourceManagementState,
         name: String,
     ): Next<OrderSourceManagementState, OrderSourceManagementIntent, OrderSourceManagementOutput> =
@@ -516,7 +516,7 @@ internal class OrderSourceManagementReducer(
             cancelInFlight = true,
             failureIntent = LatestLoadFailed(name),
         ) {
-            emit(LatestCatalogReceived(name, fetchCurrentCatalog(edits, editedKinds)))
+            emit(LatestCatalogReceived(name, fetchCurrentCatalog(edits, editFormCatalogKinds)))
         }
         val reloading = OrderSourceManagementForm.Edit(form.copy(problem = LookupFormProblem.CHANGED_ELSEWHERE))
         return Next(state.copy(form = reloading), effects = listOf(load))

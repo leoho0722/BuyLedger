@@ -32,14 +32,15 @@ class LookupBaseCheckTest {
     private val extraFeeItem = makeFeeItem("Extra")
 
     /** 無卡付款的付款方式 */
-    private val card = PaymentMethodInfo("Card", PaymentMethodFlags(isCardless = true, isBankTransfer = false))
+    private val cardlessMethod =
+        PaymentMethodInfo("Cardless", PaymentMethodFlags(isCardless = true, isBankTransfer = false))
 
     /** 有費用與付款方式的訂單來源 */
     private val source = OrderSourceInfo(
         name = "Shop",
         fees = listOf(FeeItemValue("Fee", "0.01".toBigDecimal())),
         acceptedPaymentMethods = listOf(
-            AcceptedPaymentMethod("Card", listOf(FeeItemValue("Extra", "0.02".toBigDecimal()))),
+            AcceptedPaymentMethod("Cardless", listOf(FeeItemValue("Extra", "0.02".toBigDecimal()))),
         ),
     )
 
@@ -55,7 +56,9 @@ class LookupBaseCheckTest {
         val sourceOutcome = repository
             .updateOrderSource(source, source.copy(fees = emptyList()), OrderSourceCollisionPolicy.REFUSE)
             .valueOrFail()
-        val cardOutcome = repository.applyPaymentMethodEdit(card, "Bank", card.flags).valueOrFail()
+        val cardlessOutcome = repository
+            .applyPaymentMethodEdit(cardlessMethod, "Bank", cardlessMethod.flags)
+            .valueOrFail()
         val renameOutcome = repository
             .renameItem(LookupManagedKind.CATEGORY, LookupItemRename("Snacks", "Food"))
             .valueOrFail()
@@ -63,7 +66,7 @@ class LookupBaseCheckTest {
         // Then
         assertIs<FeeItemWriteOutcome.Written>(feeOutcome)
         assertIs<OrderSourceWriteOutcome.Written>(sourceOutcome)
-        assertIs<PaymentMethodEditResult.Written>(cardOutcome)
+        assertIs<PaymentMethodEditResult.Written>(cardlessOutcome)
         assertIs<LookupRenameOutcome.Written>(renameOutcome)
     }
 
@@ -142,18 +145,19 @@ class LookupBaseCheckTest {
         val catalog = repository.fetchCatalog().catalog
         val initialSequence = ledger.handle.changes.sequence.value
         val bases = listOf(
-            "isCardless" to card.copy(flags = PaymentMethodFlags(isCardless = false, isBankTransfer = false)),
-            "isBankTransfer" to card.copy(flags = PaymentMethodFlags(isCardless = true, isBankTransfer = true)),
+            "isCardless" to cardlessMethod.copy(flags = PaymentMethodFlags(isCardless = false, isBankTransfer = false)),
+            "isBankTransfer" to
+                cardlessMethod.copy(flags = PaymentMethodFlags(isCardless = true, isBankTransfer = true)),
         )
 
         for ((field, base) in bases) {
             // When
-            val outcome = repository.applyPaymentMethodEdit(base, "New", card.flags).valueOrFail()
+            val outcome = repository.applyPaymentMethodEdit(base, "New", cardlessMethod.flags).valueOrFail()
 
             // Then
-            assertEquals(PaymentMethodEditResult.Conflict(card), outcome, field)
+            assertEquals(PaymentMethodEditResult.Conflict(cardlessMethod), outcome, field)
         }
-        assertEquals((fieldNames(card.toRawPaymentMethod()) - "name").toSet(), bases.map { it.first }.toSet())
+        assertEquals((fieldNames(cardlessMethod.toRawPaymentMethod()) - "name").toSet(), bases.map { it.first }.toSet())
         assertEquals(catalog, repository.fetchCatalog().catalog)
         assertEquals(initialSequence, ledger.handle.changes.sequence.value)
     }
@@ -166,7 +170,7 @@ class LookupBaseCheckTest {
         val ledger = makeMemoryLedger()
         val repository = makeSeededRepository(ledger)
         repository.removeItem(LookupKind.ORDER_SOURCE, "Shop").valueOrFail()
-        repository.removeItem(LookupKind.PAYMENT_METHOD, "Card").valueOrFail()
+        repository.removeItem(LookupKind.PAYMENT_METHOD, "Cardless").valueOrFail()
         repository.removeFeeItem("Fee").valueOrFail()
         val catalog = repository.fetchCatalog().catalog
         val initialSequence = ledger.handle.changes.sequence.value
@@ -176,12 +180,14 @@ class LookupBaseCheckTest {
         val sourceOutcome = repository
             .updateOrderSource(source, source, OrderSourceCollisionPolicy.MERGE)
             .valueOrFail()
-        val cardOutcome = repository.applyPaymentMethodEdit(card, "Card", card.flags).valueOrFail()
+        val cardlessOutcome = repository
+            .applyPaymentMethodEdit(cardlessMethod, "Cardless", cardlessMethod.flags)
+            .valueOrFail()
 
         // Then
         assertEquals(FeeItemWriteOutcome.Conflict(current = null), feeOutcome)
         assertEquals(OrderSourceWriteOutcome.Conflict(current = null), sourceOutcome)
-        assertEquals(PaymentMethodEditResult.Conflict(current = null), cardOutcome)
+        assertEquals(PaymentMethodEditResult.Conflict(current = null), cardlessOutcome)
         assertEquals(catalog, repository.fetchCatalog().catalog)
         assertEquals(initialSequence, ledger.handle.changes.sequence.value)
     }
@@ -241,7 +247,7 @@ class LookupBaseCheckTest {
         val seeded = LookupCatalog(
             orderSourceInfos = listOf(source),
             categories = listOf("Snacks"),
-            paymentMethods = listOf(card),
+            paymentMethods = listOf(cardlessMethod),
             reconciliationStatuses = listOf("Done"),
             feeItems = listOf(extraFeeItem, feeItem),
         )

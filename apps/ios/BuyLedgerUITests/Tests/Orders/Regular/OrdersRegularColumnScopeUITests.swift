@@ -18,7 +18,7 @@ final class OrdersRegularColumnScopeUITests: BLUITestCase {
     /// 驗證 regular 版面直向選取訂單後，清單控制項只佔用清單欄
     ///
     /// - Throws: 版面不適用、必要元素缺少或控制項越界時丟出測試錯誤
-    func testDetailSelectionChanged_直向_清單控制項只在清單欄內() throws {
+    func testTapOrder_直向_清單控制項只在清單欄內() throws {
         // Given
         let app = try launch(LaunchOptions(seed: .mergeCandidates))
         let orders = try OrdersScreen(app: app).open()
@@ -67,7 +67,7 @@ final class OrdersRegularColumnScopeUITests: BLUITestCase {
     /// 驗證 regular 版面直向時，選取訂單列與詳情欄依序並排且不重疊
     ///
     /// - Throws: 版面不適用、必要元素缺少或欄位重疊時丟出測試錯誤
-    func testDetailSelectionChanged_直向_可見欄位依序並排且不重疊() throws {
+    func testTapOrder_直向_可見欄位依序並排且不重疊() throws {
         // Given
         let app = try launch(LaunchOptions(seed: .mergeCandidates))
         let orders = try OrdersScreen(app: app).open()
@@ -108,7 +108,7 @@ final class OrdersRegularColumnScopeUITests: BLUITestCase {
     /// - Throws: 版面不適用、詳情導覽列缺少或操作越界時丟出測試錯誤
     // spectra-scenario: navigation-path-integrity / The selected order row looks like the other rows
     // spectra-scenario: material-and-bar-treatment / Title and actions are carried by system presentation
-    func testDetailSelectionChanged_選取訂單_詳情導覽列承載客戶與選單() throws {
+    func testTapOrder_選取訂單_詳情導覽列承載客戶與選單() throws {
         // Given
         let app = try launch(LaunchOptions(seed: .mergeCandidates))
         let orders = try OrdersScreen(app: app).open()
@@ -197,7 +197,7 @@ final class OrdersRegularColumnScopeUITests: BLUITestCase {
             "勾選另一筆訂單後詳情不應改變"
         )
         XCTAssertEqual(
-            orders.pathProjectedOrderID(),
+            orders.selectedOrderID(),
             OrdersSeedFixture.mergeOrderID,
             "勾選另一筆訂單後選取標記不應改變"
         )

@@ -22,7 +22,7 @@ enum ParityInputRules {
     static let maxIntegerDigits = 12
 
     /// 內容不是名稱的欄位，只要求是 ASCII
-    static let identifierKeys: Set<String> = [
+    static let nonNameKeys: Set<String> = [
         "id",
         "mergedSourceIDs",
         "notes",
@@ -30,7 +30,7 @@ enum ParityInputRules {
         "timeZone",
     ]
 
-    /// 除了 ASCII，還容許全形空白 (U+3000) 的欄位，必須也在 `identifierKeys` 內
+    /// 除了 ASCII，還容許全形空白 (U+3000) 的欄位，必須也在 `nonNameKeys` 內
     static let ideographicSpaceKeys: Set<String> = [
         "notes",
     ]
@@ -61,7 +61,7 @@ extension ParityInputRules {
                 }
             } else if allowsAnyText {
                 continue
-            } else if identifierKeys.contains(leaf.key) {
+            } else if nonNameKeys.contains(leaf.key) {
                 let allowsIdeographicSpace = ideographicSpaceKeys.contains(leaf.key)
                 let isAllowed = leaf.text.unicodeScalars.allSatisfy {
                     $0.isASCII || (allowsIdeographicSpace && $0 == "\u{3000}")

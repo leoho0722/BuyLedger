@@ -78,7 +78,7 @@ fun OrderDetailScreen(
             OrderDetailContent.Failed -> BLCenteredContent(padding) {
                 BLLoadFailure(
                     title = stringResource(R.string.common_ui_label_unable_load),
-                    message = stringResource(R.string.orders_general_message_orders_loaded_try),
+                    message = stringResource(R.string.orders_general_message_orders_load_failed),
                     onRetry = { onIntent(OrderDetailIntent.RetryRequested) },
                 )
             }

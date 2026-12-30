@@ -32,7 +32,9 @@ struct OrderListViewOutputTests {
                 chosenModel: nil
             ),
             SharedPresentation.orderlist.OrderListOutput.FiltersChanged.shared,
-            SharedPresentation.orderlist.OrderListOutput.DatePeriodExcluded(orderIds: ["O1", "O2"]),
+            SharedPresentation.orderlist.OrderListOutput.OrdersExcludedByDatePeriod(
+                orderIds: ["O1", "O2"]
+            ),
             SharedPresentation.orderlist.OrderListOutput.OrderRemoved(orderId: "O3"),
         ]
 
@@ -54,7 +56,7 @@ struct OrderListViewOutputTests {
                     chosenModel: nil
                 ),
                 .filtersChanged,
-                .datePeriodExcluded(orderIDs: ["O1", "O2"]),
+                .ordersExcludedByDatePeriod(orderIDs: ["O1", "O2"]),
                 .orderRemoved(orderID: "O3"),
             ]
         )

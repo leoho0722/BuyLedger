@@ -11,7 +11,7 @@ import BuyLedgerSharedPresentation
 enum OrderEditViewOutput: Equatable, Sendable {
 
     /// 要關閉表單
-    case closed
+    case closeRequested
 
     /// 已新增訂單
     ///
@@ -40,8 +40,8 @@ extension OrderEditViewOutput {
     /// - Parameter output: 共用模組的輸出
     init(_ output: any SharedPresentation.orderedit.OrderEditOutput) {
         switch output.sealedType() {
-        case .closed:
-            self = .closed
+        case .closeRequested:
+            self = .closeRequested
 
         case .orderCreated(let created):
             self = .orderCreated(orderID: created.value.orderId)

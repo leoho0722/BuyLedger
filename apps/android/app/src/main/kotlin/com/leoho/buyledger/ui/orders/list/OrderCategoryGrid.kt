@@ -102,7 +102,7 @@ internal fun LazyListScope.orderCategoryItems(
     itemModifier: Modifier,
     onIntent: (OrderListIntent) -> Unit,
 ) {
-    val selectedKeys = sheet.categories.mapTo(mutableSetOf(), ::nameKey)
+    val selectedKeys = sheet.selectedCategories.mapTo(mutableSetOf(), ::nameKey)
     item(key = "categories", contentType = "categories") {
         Column(itemModifier) {
             BLSectionHeader(stringResource(R.string.orders_list_label_item_category))
@@ -114,7 +114,7 @@ internal fun LazyListScope.orderCategoryItems(
             )
             BLFormSection {
                 AllCategoriesRow(
-                    isSelected = sheet.categories.isEmpty(),
+                    isSelected = sheet.selectedCategories.isEmpty(),
                     onClick = { onIntent(OrderListIntent.SheetAllCategoriesTapped) },
                 )
             }
@@ -123,7 +123,7 @@ internal fun LazyListScope.orderCategoryItems(
     if (sheet.categoryGroups.isEmpty()) {
         item(key = "empty", contentType = "empty") {
             LKEmptyState(
-                title = stringResource(R.string.orders_list_label_matching_categories),
+                title = stringResource(R.string.orders_list_label_no_matching_categories),
                 modifier = itemModifier,
                 message = stringResource(R.string.orders_filter_message_try_another_search),
                 icon = LKIcons.Search,

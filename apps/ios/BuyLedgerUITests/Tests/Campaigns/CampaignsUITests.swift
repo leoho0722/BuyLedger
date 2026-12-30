@@ -14,7 +14,7 @@ final class CampaignsUITests: BLUITestCase {
     /// 驗證空資料時開團列表顯示尚無開團的空狀態
     ///
     /// - Throws: 開團畫面或空狀態未就緒時丟出測試錯誤
-    func testTask_空資料_顯示空狀態() throws {
+    func testOpen_空資料_顯示空狀態() throws {
         // Given
         let app = try launch(LaunchOptions(seed: .empty))
 
@@ -58,7 +58,7 @@ final class CampaignsUITests: BLUITestCase {
         try app.tapAlertButton(label: "取消")
 
         // Then
-        try requireCondition(app.alertDismissed(), in: app, "點取消後刪除確認未收回")
+        try requireCondition(app.waitForAlertDismissal(), in: app, "點取消後刪除確認未收回")
         XCTAssertTrue(campaigns.hasCampaign(campaignID: campaignID), "取消刪除後開團不應消失")
 
         // When
@@ -75,7 +75,7 @@ final class CampaignsUITests: BLUITestCase {
     /// 驗證開團清單已經顯示過之後，從總覽點開團會推入詳情，返回後從清單可以再開啟同一個開團
     ///
     /// - Throws: 總覽、開團清單或詳情未就緒時丟出測試錯誤；不支援的版面會略過
-    func testDetailSelectionChanged_從總覽點開團_推入詳情且返回後可再開啟() throws {
+    func testCampaignTapped_從總覽點開團_推入詳情且返回後可再開啟() throws {
         // Given
         let app = try launch(LaunchOptions(seed: .campaignsWithOrders))
         let campaigns = try CampaignsScreen(app: app).open()
@@ -116,7 +116,7 @@ final class CampaignsUITests: BLUITestCase {
     ///
     /// - Throws: 開團畫面或詳情未就緒時丟出測試錯誤；不支援的版面會略過
     /// - Note: 對應驗收矩陣 N3
-    func testDetailSelectionChanged_收合版返回後轉橫向_清空選取並顯示空詳情提示() throws {
+    func testCampaignSelected_收合版返回後轉橫向_清空選取並顯示空詳情提示() throws {
         // Given
         let app = try launch(LaunchOptions(seed: .campaignsWithOrders))
         defer {

@@ -33,7 +33,7 @@ class RootScreenTest {
         // Then
         assertEquals(RootScreen.Tabs, screen)
         assertEquals(MainCover.SETTINGS_RESET_NOTICE, coverWhileReset)
-        assertEquals(MainCover.ONBOARDING, coverBeforeChoosing)
+        assertEquals(MainCover.TELEMETRY_CONSENT, coverBeforeChoosing)
         assertEquals(List(decided.size) { null }, coversAfterChoosing)
     }
 
@@ -48,7 +48,7 @@ class RootScreenTest {
         }
 
         // Then
-        assertEquals(listOf(MainCover.LOCK_SCREEN, MainCover.ONBOARDING), covers)
+        assertEquals(listOf(MainCover.LOCK_SCREEN, MainCover.TELEMETRY_CONSENT), covers)
     }
 
     /** 驗證鎖住而且還沒說明設定重設時，先顯示鎖定畫面，解鎖之後才說明 */

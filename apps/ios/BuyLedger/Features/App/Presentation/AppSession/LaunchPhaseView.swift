@@ -46,7 +46,7 @@ struct LaunchPhaseView<MainContent: View>: View {
                 send: send
             )
 
-        case .storeUnavailable(let viewState):
+        case .legacyStoreUnavailable(let viewState):
             PersistenceFailureView(viewState: viewState, send: send)
 
         case .ready:
@@ -70,7 +70,7 @@ struct LaunchPhaseView<MainContent: View>: View {
 
 #Preview("SwiftData 打不開") {
     LaunchPhaseView(
-        phase: .storeUnavailable(PersistenceFailureViewState()),
+        phase: .legacyStoreUnavailable(PersistenceFailureViewState()),
         makeMigrationStatusModel: { _ in MigrationStatusModel(fixed: MigrationStatusViewState()) },
         send: { _ in },
         mainContent: { EmptyView() }

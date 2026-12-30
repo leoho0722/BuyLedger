@@ -171,7 +171,7 @@ class LookupListScreenTest {
         )
 
         // Then
-        val message = screen.string(R.string.orders_lookup_message_master_data_loaded)
+        val message = screen.string(R.string.orders_lookup_message_options_load_failed)
         composeRule
             .onNodeWithText(message)
             .assert(SemanticsMatcher.expectValue(SemanticsProperties.LiveRegion, LiveRegionMode.Polite))

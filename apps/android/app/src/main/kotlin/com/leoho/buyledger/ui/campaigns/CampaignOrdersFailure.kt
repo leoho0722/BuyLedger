@@ -15,7 +15,7 @@ import com.leoho.buyledger.ui.designsystem.BLFormMessage
 @Composable
 internal fun CampaignOrdersFailure(onRetry: () -> Unit, modifier: Modifier = Modifier) {
     BLFormMessage(
-        text = stringResource(R.string.orders_general_message_orders_loaded_try),
+        text = stringResource(R.string.orders_general_message_orders_load_failed),
         modifier = modifier,
         actionLabel = stringResource(R.string.common_action_button_retry),
         onAction = onRetry,

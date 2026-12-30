@@ -23,7 +23,7 @@ internal class StatisticsLedger(val orders: List<LedgerOrder>, val campaigns: Li
      */
     fun destinationOfCampaign(name: String): Destination {
         val key = nameKey(name)
-        val campaign = campaigns.firstOrNull { nameKey(it.name) == key } ?: return Destination.AllCampaigns
+        val campaign = campaigns.firstOrNull { nameKey(it.name) == key } ?: return Destination.CampaignList
         return Destination.CampaignDetail(campaign.id)
     }
 

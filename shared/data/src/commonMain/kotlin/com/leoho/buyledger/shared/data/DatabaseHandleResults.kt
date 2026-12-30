@@ -80,16 +80,3 @@ public enum class IntegrityCheckResult {
     /** 資料庫沒有開啟 */
     DATABASE_UNAVAILABLE,
 }
-
-/** [DatabaseHandle.quickCheck] 的結果 */
-public enum class QuickCheckResult {
-
-    /** 沒有發現毀損 */
-    PASSED,
-
-    /** 資料庫毀損，或檢查沒有完成 */
-    DAMAGED,
-
-    /** 資料庫沒有開啟 */
-    DATABASE_UNAVAILABLE,
-}

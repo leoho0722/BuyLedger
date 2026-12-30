@@ -77,7 +77,7 @@ struct QuoteStoreBridgeTests {
             )
             #expect(
                 loaded.rateUnavailableReason?.key
-                    == "quote.calculator.message.exchangeRateAvailable"
+                    == "quote.calculator.message.exchangeRateUnavailable"
             )
             guard case .available(let result) = priced.estimate else {
                 Issue.record("以新台幣輸入時應該算得出報價，實際是 \(priced.estimate)")

@@ -307,7 +307,7 @@ private extension LookupNameEditorSheet {
         problem: {
             LookupFormProblemSection(
                 problem: .saveFailed,
-                saveFailedMessage: "orders.lookup.message.itemAddedTry",
+                saveFailedMessage: "orders.lookup.message.itemAdditionFailed",
                 onLoadLatest: nil
             )
         },

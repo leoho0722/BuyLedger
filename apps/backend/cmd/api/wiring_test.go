@@ -146,7 +146,8 @@ func (fixedKey) Key(context.Context) (string, string, error) {
 	return "example", "version-1", nil
 }
 
-func (f *fixture) call(t *testing.T, request events.APIGatewayV2HTTPRequest) events.APIGatewayV2HTTPResponse {
+// sendAuthorized 放入有效的 App Check token 後送出
+func (f *fixture) sendAuthorized(t *testing.T, request events.APIGatewayV2HTTPRequest) events.APIGatewayV2HTTPResponse {
 	t.Helper()
 	if request.Headers == nil {
 		request.Headers = map[string]string{}
@@ -200,11 +201,11 @@ func TestStoredDataReachesAppInContractFormat(t *testing.T) {
 	f := newFixture(t)
 	f.refresh(t)
 	for range 3 {
-		response := f.call(t, ratesRequest)
+		response := f.sendAuthorized(t, ratesRequest)
 		requireStatus(t, response, 200, "")
 		contracttest.RequireSample(t, "exchange-rates.json", response.Body)
 	}
-	response := f.call(t, events.APIGatewayV2HTTPRequest{RouteKey: "GET /v1/currencies"})
+	response := f.sendAuthorized(t, events.APIGatewayV2HTTPRequest{RouteKey: "GET /v1/currencies"})
 	requireStatus(t, response, 200, "")
 	contracttest.RequireSample(t, "currencies.json", response.Body)
 
@@ -215,7 +216,7 @@ func TestStoredDataReachesAppInContractFormat(t *testing.T) {
 }
 
 func TestMenuReachesAppInContractFormat(t *testing.T) {
-	response := newFixture(t).call(t, events.APIGatewayV2HTTPRequest{RouteKey: "GET /v1/ai-models"})
+	response := newFixture(t).sendAuthorized(t, events.APIGatewayV2HTTPRequest{RouteKey: "GET /v1/ai-models"})
 	requireStatus(t, response, 200, "")
 	contracttest.RequireSample(t, "ai-models.json", response.Body)
 }
@@ -224,8 +225,8 @@ func TestMenuReachesAppInContractFormat(t *testing.T) {
 // spectra-scenario: backend-exchange-rates / No list has been stored yet
 func TestMissingDataIsReportedInsteadOfSubstituted(t *testing.T) {
 	f := newFixture(t)
-	requireStatus(t, f.call(t, ratesRequest), 503, "rates_unavailable")
-	requireStatus(t, f.call(t, events.APIGatewayV2HTTPRequest{RouteKey: "GET /v1/currencies"}), 503, "rates_unavailable")
+	requireStatus(t, f.sendAuthorized(t, ratesRequest), 503, "rates_unavailable")
+	requireStatus(t, f.sendAuthorized(t, events.APIGatewayV2HTTPRequest{RouteKey: "GET /v1/currencies"}), 503, "rates_unavailable")
 }
 
 // spectra-scenario: backend-exchange-rates / The provider has been failing for two days
@@ -239,7 +240,7 @@ func TestExpiredRatesAreReturnedWithTheirOriginalTime(t *testing.T) {
 	}); err != nil {
 		t.Fatal(err)
 	}
-	response := f.call(t, ratesRequest)
+	response := f.sendAuthorized(t, ratesRequest)
 	var body struct{ UpdatedAt int64 }
 	if err := json.Unmarshal([]byte(response.Body), &body); err != nil || response.StatusCode != 200 || body.UpdatedAt != twoDaysAgo {
 		t.Fatalf("得到 %d %s", response.StatusCode, response.Body)
@@ -267,7 +268,7 @@ func TestCredentialEventReturnsATokenOnlyTheAppCanOpen(t *testing.T) {
 	publicKey := base64.StdEncoding.EncodeToString(key.PublicKey().Bytes())
 	event.Body = base64.StdEncoding.EncodeToString([]byte(`{"provider":"anthropic","publicKey":"` + publicKey + `"}`))
 
-	response := f.call(t, event)
+	response := f.sendAuthorized(t, event)
 	requireStatus(t, response, 200, `"credentialType":"access_token"`)
 	if token := openToken(t, key, response); token != providertest.AccessToken(1) {
 		t.Fatalf("解開的是 %q", token)
@@ -303,7 +304,7 @@ func (f *fixture) requestToken(t *testing.T) (string, int, int) {
 		t.Fatal(err)
 	}
 	publicKey := base64.StdEncoding.EncodeToString(key.PublicKey().Bytes())
-	response := f.call(t, events.APIGatewayV2HTTPRequest{
+	response := f.sendAuthorized(t, events.APIGatewayV2HTTPRequest{
 		RouteKey: "POST /v1/ai-credentials", Body: `{"provider":"anthropic","publicKey":"` + publicKey + `"}`,
 	})
 	if response.StatusCode != 200 {
@@ -370,12 +371,12 @@ func TestRejectedRequestsReadNothing(t *testing.T) {
 		}
 	}
 	zeros := base64.StdEncoding.EncodeToString(make([]byte, 32))
-	requireStatus(t, f.call(t, credential("anthropic", zeros)), 400, "invalid_request")
+	requireStatus(t, f.sendAuthorized(t, credential("anthropic", zeros)), 400, "invalid_request")
 	var request struct{ PublicKey string }
 	if err := json.Unmarshal(contracttest.Load(t, "ai-credentials-request.json"), &request); err != nil {
 		t.Fatal(err)
 	}
-	requireStatus(t, f.call(t, credential("openai", request.PublicKey)), 400, "unsupported_provider")
+	requireStatus(t, f.sendAuthorized(t, credential("openai", request.PublicKey)), 400, "unsupported_provider")
 
 	for _, route := range []string{ratesRequest.RouteKey, "GET /v1/currencies", "GET /v1/ai-models", "POST /v1/ai-credentials"} {
 		requireStatus(t, f.send(t, events.APIGatewayV2HTTPRequest{
@@ -404,7 +405,7 @@ func TestRefusedExchangeIsReportedWithoutItsReason(t *testing.T) {
 		t.Run(category, func(t *testing.T) {
 			f := newFixture(t)
 			refuse(f)
-			response := f.call(t, events.APIGatewayV2HTTPRequest{
+			response := f.sendAuthorized(t, events.APIGatewayV2HTTPRequest{
 				RouteKey: "POST /v1/ai-credentials", Body: string(contracttest.Load(t, "ai-credentials-request.json")),
 			})
 			// 錯誤代碼與固定的句子，沒有其他內容

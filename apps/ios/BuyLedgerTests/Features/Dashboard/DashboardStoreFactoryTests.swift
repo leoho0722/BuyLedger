@@ -50,7 +50,7 @@ struct DashboardStoreFactoryTests {
             }
 
             // Then
-            #expect(outputs == [.navigate(.allOrders)])
+            #expect(outputs == [.navigate(.orderList)])
             #expect(handle.close() == [])
         }
     }

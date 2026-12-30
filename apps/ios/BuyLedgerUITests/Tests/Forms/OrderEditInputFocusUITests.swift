@@ -23,7 +23,7 @@ final class OrderEditInputFocusUITests: BLUITestCase {
         let app = try launch(LaunchOptions(seed: .lookupsOnly))
         let edit = try OrdersScreen(app: app).open().tapAddOrder()
         try edit.dismissCustomerKeyboard()
-        try edit.revealPaymentField(edit.chargedAmountField, isScrollingDown: true)
+        try edit.revealPaymentField(edit.chargedAmountField, isSwipingUp: true)
         try requireCondition(edit.chargedAmountValue == "0", in: app, "聚焦前實付應顯示 0")
 
         // When
@@ -33,7 +33,7 @@ final class OrderEditInputFocusUITests: BLUITestCase {
             edit.chargedAmountValue == "1000"
         }
         let editingValue = edit.chargedAmountValue
-        try edit.tapNumericKeyboardDone()
+        try edit.dismissChargedAmountKeyboard()
         _ = Polling.wait(timeout: 3) {
             edit.chargedAmountValue == "1000"
         }
@@ -76,7 +76,7 @@ final class OrderEditInputFocusUITests: BLUITestCase {
         // When
         try edit.focusChargedAmountFromLeft()
         let focusedValue = edit.chargedAmountValue
-        try edit.tapNumericKeyboardDone()
+        try edit.dismissChargedAmountKeyboard()
         _ = Polling.wait(timeout: 3) {
             edit.chargedAmountValue == "4200"
         }
@@ -113,7 +113,7 @@ final class OrderEditInputFocusUITests: BLUITestCase {
             edit.chargedAmountValue == ""
         }
         let emptiedValue = edit.chargedAmountValue
-        try edit.tapNumericKeyboardDone()
+        try edit.dismissChargedAmountKeyboard()
         _ = Polling.wait(timeout: 3) {
             edit.chargedAmountValue == "4200"
         }
@@ -322,7 +322,7 @@ final class OrderEditInputFocusUITests: BLUITestCase {
         let message = edit.cardlessDeductionExceededMessage
         let note = edit.cardlessPaymentNote
         let supplementField = edit.cardlessSupplementField
-        try edit.revealPaymentField(message, isScrollingDown: true)
+        try edit.revealPaymentField(message, isSwipingUp: true)
         try requireCondition(
             supplementField.waitUntilStableAndHittable(timeout: 3)
                 && note.waitUntilStableAndHittable(timeout: 3)
@@ -364,7 +364,7 @@ final class OrderEditInputFocusUITests: BLUITestCase {
             edit.cardlessDeductionValue == "5000"
         }
         try requireCondition(hasExceededValue, in: app, "超額折抵前置應保留輸入值 5000")
-        try edit.revealPaymentField(edit.cardlessDeductionExceededMessage, isScrollingDown: true)
+        try edit.revealPaymentField(edit.cardlessDeductionExceededMessage, isSwipingUp: true)
         try requireCondition(edit.cardlessDeductionExceededMessage.exists, in: app, "超額折抵前置應顯示紅字提示")
         let isSaveEnabled = try edit.isSaveEnabled()
         try requireCondition(!isSaveEnabled, in: app, "超額折抵前置的儲存鈕應停用")
@@ -397,7 +397,7 @@ final class OrderEditInputFocusUITests: BLUITestCase {
         let edit = try prepareSavedCardlessOrder(in: app)
 
         // When
-        try edit.revealPaymentField(edit.chargedAmountField, isScrollingDown: false)
+        try edit.revealPaymentField(edit.chargedAmountField, isSwipingUp: false)
         try edit.chargedAmountField.tapLeftToFocus(in: app)
         for digit in ["5", "0", "0", "0"] {
             edit.chargedAmountField.typeText(digit)
@@ -410,10 +410,10 @@ final class OrderEditInputFocusUITests: BLUITestCase {
         )
         let reopened = try saveAndReopenOrderEdit(edit, expectedRevenue: "4000", in: app)
         try reopened.dismissCustomerKeyboard()
-        try reopened.revealPaymentField(reopened.chargedAmountField, isScrollingDown: true)
+        try reopened.revealPaymentField(reopened.chargedAmountField, isSwipingUp: true)
 
         let finalChargedAmount = reopened.chargedAmountValue
-        try reopened.revealPaymentField(reopened.cardlessDeductionField, isScrollingDown: true)
+        try reopened.revealPaymentField(reopened.cardlessDeductionField, isSwipingUp: true)
         let finalDeduction = reopened.cardlessDeductionValue
 
         // Then
@@ -431,7 +431,7 @@ final class OrderEditInputFocusUITests: BLUITestCase {
         let edit = try prepareSavedCardlessOrder(in: app)
 
         // When
-        try edit.revealPaymentField(edit.chargedAmountField, isScrollingDown: false)
+        try edit.revealPaymentField(edit.chargedAmountField, isSwipingUp: false)
         try edit.chargedAmountField.tapLeftToFocus(in: app)
         edit.chargedAmountField.typeText("1")
         let hasTyped = Polling.wait(timeout: 3) {
@@ -452,7 +452,7 @@ final class OrderEditInputFocusUITests: BLUITestCase {
             edit.chargedAmountValue == "4200"
         }
         let finalChargedAmount = edit.chargedAmountValue
-        try edit.revealPaymentField(edit.cardlessDeductionField, isScrollingDown: true)
+        try edit.revealPaymentField(edit.cardlessDeductionField, isSwipingUp: true)
         let finalDeduction = edit.cardlessDeductionValue
         try edit.tapCancel()
         let hasClosedForm = edit.rootElement.waitForDisappearance(timeout: 5)
@@ -586,7 +586,7 @@ private extension OrderEditInputFocusUITests {
         try edit.dismissCustomerKeyboard(file: file, line: line)
         try edit.revealPaymentField(
             edit.chargedAmountField,
-            isScrollingDown: true,
+            isSwipingUp: true,
             file: file,
             line: line
         )
@@ -623,7 +623,7 @@ private extension OrderEditInputFocusUITests {
         try reopened.dismissCustomerKeyboard(file: file, line: line)
         try reopened.revealPaymentField(
             reopened.chargedAmountField,
-            isScrollingDown: true,
+            isSwipingUp: true,
             file: file,
             line: line
         )
@@ -636,7 +636,7 @@ private extension OrderEditInputFocusUITests {
         )
         try reopened.revealPaymentField(
             reopened.cardlessDeductionField,
-            isScrollingDown: true,
+            isSwipingUp: true,
             file: file,
             line: line
         )

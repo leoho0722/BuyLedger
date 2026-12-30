@@ -425,7 +425,7 @@ internal class SettingsReducer(
     ): Next<SettingsState, SettingsIntent, SettingsOutput> = if (isEnabled) {
         Next(state, effects = listOf(authenticate()))
     } else {
-        save(state) { it.copy(isBiometricUnlockEnabled = false) }
+        save(state) { it.copy(isAppLockEnabled = false) }
     }
 
     /**
@@ -439,12 +439,12 @@ internal class SettingsReducer(
         state: SettingsState,
         result: AuthenticationResult,
     ): Next<SettingsState, SettingsIntent, SettingsOutput> = when (result) {
-        AuthenticationResult.SUCCESS -> save(state) { it.copy(isBiometricUnlockEnabled = true) }
+        AuthenticationResult.SUCCESS -> save(state) { it.copy(isAppLockEnabled = true) }
 
         AuthenticationResult.FAILURE, AuthenticationResult.CANCELLED ->
             Next(state.copy(alert = SettingsAlert.AUTHENTICATION_FAILED))
 
-        AuthenticationResult.UNAVAILABLE -> Next(state.copy(alert = SettingsAlert.DEVICE_UNSUPPORTED))
+        AuthenticationResult.UNAVAILABLE -> Next(state.copy(alert = SettingsAlert.SCREEN_LOCK_MISSING))
     }
 
     /**

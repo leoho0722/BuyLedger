@@ -28,7 +28,7 @@ struct CampaignListLanguageSwitchTests {
         var english = AppSessionViewState.sample
         english.language = .english
         let englishSupport = AppCoordinatorTestSupport(session: english)
-        let englishHost = CampaignStoreFactory.Handle(fixed: .makeSample(content: .failed)).host
+        let englishHost = CampaignListStoreFactory.Handle(fixed: .makeSample(content: .failed)).host
         let englishWindow = try await ViewLayoutMeasurementSupport.show(
             Harness(session: englishSupport.dependencies.session, host: englishHost) {}
         )
@@ -36,7 +36,7 @@ struct CampaignListLanguageSwitchTests {
         let englishImage = try centerImage(of: englishWindow)
         let applied = AsyncStream<Void>.makeStream()
         let support = AppCoordinatorTestSupport()
-        let host = CampaignStoreFactory.Handle(fixed: .makeSample(content: .failed)).host
+        let host = CampaignListStoreFactory.Handle(fixed: .makeSample(content: .failed)).host
         let window = try await ViewLayoutMeasurementSupport.show(
             Harness(session: support.dependencies.session, host: host) {
                 applied.continuation.yield()
@@ -77,7 +77,7 @@ struct CampaignListLanguageSwitchTests {
     @Test("載入失敗訊息依畫面的語言顯示")
     func body_套用英文locale_顯示英文訊息() async throws {
         // Given
-        let key: LocalizedStringResource = "campaigns.list.message.campaignsLoadedTry"
+        let key: LocalizedStringResource = "campaigns.list.message.campaignsLoadFailed"
         let englishText = AppLanguage.english.resolve(key)
         let chineseText = AppLanguage.traditionalChinese.resolve(key)
 
@@ -107,7 +107,7 @@ private extension CampaignListLanguageSwitchTests {
         let session: AppSession
 
         /// 停在失敗畫面的清單宿主
-        let host: CampaignStoreFactory.Host
+        let host: CampaignListStoreFactory.Host
 
         /// 畫面套用新語言後呼叫
         let onLanguageApplied: @MainActor () -> Void

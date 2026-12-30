@@ -21,10 +21,10 @@ import com.leoho.buyledger.AppDependencies
 import com.leoho.buyledger.shared.presentation.session.AppSessionIntent
 import com.leoho.buyledger.shared.presentation.session.AppSessionState
 import com.leoho.buyledger.ui.launch.LedgerFailureScreen
-import com.leoho.buyledger.ui.launch.OnboardingScreen
 import com.leoho.buyledger.ui.launch.PreparingScreen
 import com.leoho.buyledger.ui.launch.RelaunchRequiredScreen
 import com.leoho.buyledger.ui.launch.SettingsResetNoticeScreen
+import com.leoho.buyledger.ui.launch.TelemetryConsentScreen
 import com.leoho.buyledger.ui.navigation.AppCoordinator
 import com.leoho.buyledger.ui.navigation.RootStores
 import com.leoho.buyledger.ui.navigation.TabbedNavDisplay
@@ -122,8 +122,8 @@ private fun MainContent(
             onAcknowledge = dependencies.settingsResetNotice::acknowledge,
         )
 
-        MainCover.ONBOARDING ->
-            OnboardingScreen(onChoose = { coordinator.send(AppSessionIntent.TelemetryConsentChosen(it)) })
+        MainCover.TELEMETRY_CONSENT ->
+            TelemetryConsentScreen(onChoose = { coordinator.send(AppSessionIntent.TelemetryConsentChosen(it)) })
 
         null -> Unit
     }

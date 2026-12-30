@@ -89,7 +89,7 @@ fun DashboardScreen(
             DashboardContent.Failed -> BLCenteredContent(padding) {
                 BLLoadFailure(
                     title = stringResource(R.string.common_ui_label_unable_load),
-                    message = stringResource(R.string.orders_general_message_orders_loaded_try),
+                    message = stringResource(R.string.orders_general_message_orders_load_failed),
                     onRetry = { onIntent(DashboardIntent.RetryRequested) },
                 )
             }
@@ -260,8 +260,8 @@ internal val previewOngoingCampaigns = listOf(
         receivedAmount = "21400",
         receivedRatio = 0.55,
         arrivedCount = 5,
-        activeCount = 12,
-        deliveryRatio = 0.42,
+        expectedArrivalCount = 12,
+        arrivalRatio = 0.42,
     ),
     OngoingCampaignItem(
         id = "campaign-2",
@@ -271,8 +271,8 @@ internal val previewOngoingCampaigns = listOf(
         receivedAmount = "0",
         receivedRatio = 0.0,
         arrivedCount = 0,
-        activeCount = 0,
-        deliveryRatio = 0.0,
+        expectedArrivalCount = 0,
+        arrivalRatio = 0.0,
     ),
 )
 

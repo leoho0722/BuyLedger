@@ -62,7 +62,7 @@ struct SettingsViewStateTests {
                 isAiSummaryEnabled: true,
                 aiSummaryProviderId: "anthropic",
                 aiSummaryModel: "claude-haiku-5-5",
-                isBiometricUnlockEnabled: true,
+                isAppLockEnabled: true,
                 telemetryConsent: .GRANTED
             ),
             availableCurrencyCodes: ["AUD", "TWD", "USD"],
@@ -110,9 +110,9 @@ struct SettingsViewStateTests {
                 defaultCurrency: .usd,
                 availableCurrencies: [CurrencyCode(rawValue: "AUD"), .twd, .usd],
                 monthlyProfitGoalTWD: .literal("12345.67"),
-                isBiometricUnlockEnabled: true,
+                isAppLockEnabled: true,
                 isTelemetryAllowed: true,
-                biometryType: .faceID,
+                biometryKind: .faceID,
                 alert: nil,
                 appVersion: "1.7.0 (312)",
                 showsMigrationStatusEntry: false
@@ -287,7 +287,7 @@ struct SettingsViewStateTests {
         let viewState = SettingsViewState(state, reader: .failingOnUnreadable)
 
         // Then
-        #expect(viewState.biometryType == scenario.kind)
+        #expect(viewState.biometryKind == scenario.kind)
         #expect(viewState.protectionDescription.key == scenario.expectedDescriptionKey)
     }
 
@@ -297,15 +297,15 @@ struct SettingsViewStateTests {
         // Given
         let withoutAlert = makeState(alert: nil)
         let authenticationFailed = makeState(alert: .AUTHENTICATION_FAILED)
-        let deviceUnsupported = makeState(alert: .DEVICE_UNSUPPORTED)
+        let screenLockMissing = makeState(alert: .SCREEN_LOCK_MISSING)
 
         // When
-        let alerts = [withoutAlert, authenticationFailed, deviceUnsupported].map {
+        let alerts = [withoutAlert, authenticationFailed, screenLockMissing].map {
             SettingsViewState($0, reader: .failingOnUnreadable).alert
         }
 
         // Then
-        #expect(alerts == [nil, .authenticationFailed, .deviceUnsupported])
+        #expect(alerts == [nil, .authenticationFailed, .screenLockMissing])
         #expect(
             alerts.map { $0?.message.key } == [
                 nil,
@@ -391,7 +391,7 @@ struct SettingsViewStateTests {
         // Given
         let states = [
             makeState(alert: .AUTHENTICATION_FAILED),
-            makeState(alert: .DEVICE_UNSUPPORTED),
+            makeState(alert: .SCREEN_LOCK_MISSING),
             makeState(
                 aiKeyEditor: SharedPresentation.settings.AiKeyEditor(
                     isConfirmingClear: false,
@@ -597,7 +597,7 @@ private extension SettingsViewStateTests {
                 isAiSummaryEnabled: false,
                 aiSummaryProviderId: "anthropic",
                 aiSummaryModel: nil,
-                isBiometricUnlockEnabled: false,
+                isAppLockEnabled: false,
                 telemetryConsent: telemetryConsent
             ),
             availableCurrencyCodes: ["TWD"],

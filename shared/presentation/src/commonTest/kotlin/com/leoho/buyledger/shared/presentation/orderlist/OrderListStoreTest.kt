@@ -209,7 +209,7 @@ class OrderListStoreTest {
     fun results_分頁不在畫面上時訂單與日期改變_回到畫面才整理一次() = testList {
         // Given
         val first = loadOrders(listOf(makeListOrder("A")))
-        send(OrderListIntent.DatePeriodPicked(OrderListDatePeriod.THIS_MONTH)) {
+        send(OrderListIntent.DatePeriodSelected(OrderListDatePeriod.THIS_MONTH)) {
             copy(datePeriod = OrderListDatePeriod.THIS_MONTH).refiltered()
         }
         expectOutputs(OrderListOutput.FiltersChanged)
@@ -246,7 +246,7 @@ class OrderListStoreTest {
             assertEquals(ResidentTabActivity(), updated.inputs.tab)
             updated
         }
-        expectOutputs(OrderListOutput.DatePeriodExcluded(listOf("A")))
+        expectOutputs(OrderListOutput.OrdersExcludedByDatePeriod(listOf("A")))
     }
 
     // spectra-scenario: shared-presentation-store / The tab returns after a change
@@ -255,7 +255,7 @@ class OrderListStoreTest {
     fun send_離開期間跨月而且沒有環境事件_以現在的時間整理() = testList {
         // Given
         val first = loadOrders(listOf(makeListOrder("A")))
-        send(OrderListIntent.DatePeriodPicked(OrderListDatePeriod.THIS_MONTH)) {
+        send(OrderListIntent.DatePeriodSelected(OrderListDatePeriod.THIS_MONTH)) {
             copy(datePeriod = OrderListDatePeriod.THIS_MONTH).refiltered()
         }
         expectOutputs(OrderListOutput.FiltersChanged)
@@ -286,7 +286,7 @@ class OrderListStoreTest {
             assertEquals(listOf("B"), updated.listedIds())
             updated
         }
-        expectOutputs(OrderListOutput.DatePeriodExcluded(listOf("A")))
+        expectOutputs(OrderListOutput.OrdersExcludedByDatePeriod(listOf("A")))
     }
 
     // spectra-scenario: shared-presentation-store / The tab returns after a change
@@ -665,7 +665,7 @@ class OrderListStoreTest {
         val orders = listOf(makeListOrder("A"))
         val first = loadOrders(orders)
         clock.instant = taipeiTime("2026-06-01T09:00:00")
-        send(OrderListIntent.DatePeriodPicked(OrderListDatePeriod.THIS_MONTH)) {
+        send(OrderListIntent.DatePeriodSelected(OrderListDatePeriod.THIS_MONTH)) {
             val filtered = copy(datePeriod = OrderListDatePeriod.THIS_MONTH).refiltered()
             assertEquals(listOf("A"), filtered.rows.map { it.id })
             filtered
@@ -681,7 +681,7 @@ class OrderListStoreTest {
         receive(DataDerived(data)) { receivingData(data).state }
 
         // Then
-        expectOutputs(OrderListOutput.DatePeriodExcluded(listOf("A")))
+        expectOutputs(OrderListOutput.OrdersExcludedByDatePeriod(listOf("A")))
     }
 
     // spectra-scenario: navigation-path-integrity / Date context refresh clears an order excluded by a date filter / current order after a date context refresh
@@ -696,11 +696,11 @@ class OrderListStoreTest {
         val current = makeListOrder("BL-2604-017", date = date)
         val changedElsewhere = makeListOrder("BL-2604-018", date = date)
         val first = loadOrders(listOf(current, changedElsewhere), moment = april)
-        send(OrderListIntent.DatePeriodPicked(OrderListDatePeriod.THIS_MONTH)) {
+        send(OrderListIntent.DatePeriodSelected(OrderListDatePeriod.THIS_MONTH)) {
             copy(datePeriod = OrderListDatePeriod.THIS_MONTH).refiltered()
         }
         expectOutputs(OrderListOutput.FiltersChanged)
-        send(OrderListIntent.StatusFilterPicked(OrderStatus.CONFIRMED)) {
+        send(OrderListIntent.StatusFilterSelected(OrderStatus.CONFIRMED)) {
             val filtered = copy(statusFilter = OrderStatus.CONFIRMED).refiltered()
             assertEquals(listOf("BL-2604-017", "BL-2604-018"), filtered.listedIds())
             filtered
@@ -730,7 +730,7 @@ class OrderListStoreTest {
         }
 
         // Then
-        expectOutputs(OrderListOutput.DatePeriodExcluded(listOf("BL-2604-017")))
+        expectOutputs(OrderListOutput.OrdersExcludedByDatePeriod(listOf("BL-2604-017")))
     }
 
     /** 驗證改狀態時帶畫面看到的狀態寫入，成功後放行，清單內容等訂閱更新 */
@@ -896,7 +896,7 @@ class OrderListStoreTest {
         send(OrderListIntent.SelectAllTapped) { selecting(setOf("A", "B", "C")) }
 
         // When
-        send(OrderListIntent.BatchStatusPicked(OrderStatus.ARRIVED)) {
+        send(OrderListIntent.BatchStatusSelected(OrderStatus.ARRIVED)) {
             copy(isSelecting = false).selecting(emptySet())
         }
         receive(StatusWriteFinished(emptyList(), null, emptyList()))
@@ -924,7 +924,7 @@ class OrderListStoreTest {
         send(OrderListIntent.SelectAllTapped) { selecting(setOf("A", "B")) }
 
         // When
-        send(OrderListIntent.BatchStatusPicked(OrderStatus.ARRIVED)) { selecting(emptySet()) }
+        send(OrderListIntent.BatchStatusSelected(OrderStatus.ARRIVED)) { selecting(emptySet()) }
         receive(StatusWriteFinished(emptyList(), null, listOf("B")))
 
         // Then
@@ -944,7 +944,7 @@ class OrderListStoreTest {
         send(OrderListIntent.SelectAllTapped) { selecting(setOf("A", "B")) }
 
         // When
-        send(OrderListIntent.BatchStatusPicked(OrderStatus.ARRIVED)) { selecting(emptySet()) }
+        send(OrderListIntent.BatchStatusSelected(OrderStatus.ARRIVED)) { selecting(emptySet()) }
 
         // Then
         receive(StatusWriteFinished(emptyList(), OrderListNotice.CHANGED_ELSEWHERE, emptyList())) {
@@ -963,7 +963,7 @@ class OrderListStoreTest {
         send(OrderListIntent.OrderSelectionToggled("A")) { selecting(setOf("A")) }
 
         // When
-        send(OrderListIntent.BatchStatusPicked(OrderStatus.ARRIVED)) {
+        send(OrderListIntent.BatchStatusSelected(OrderStatus.ARRIVED)) {
             copy(isSelecting = false).selecting(emptySet())
         }
 
@@ -982,8 +982,8 @@ class OrderListStoreTest {
         send(OrderListIntent.OrderSelectionToggled("A")) { selecting(setOf("A")) }
 
         // When
-        send(OrderListIntent.BatchStatusPicked(OrderStatus.MERGED))
-        send(OrderListIntent.BatchStatusPicked(OrderStatus.ARRIVED)) {
+        send(OrderListIntent.BatchStatusSelected(OrderStatus.MERGED))
+        send(OrderListIntent.BatchStatusSelected(OrderStatus.ARRIVED)) {
             copy(isSelecting = false).selecting(emptySet())
         }
 
@@ -1101,7 +1101,7 @@ class OrderListStoreTest {
         send(OrderListIntent.DeleteOrderTapped("A")) {
             copy(deleteConfirmation = OrderListDeleteConfirmation("A", "Amy"))
         }
-        send(OrderListIntent.DeleteDismissed) { copy(deleteConfirmation = null) }
+        send(OrderListIntent.DeleteCancelled) { copy(deleteConfirmation = null) }
 
         // Then
         assertEquals(emptyList(), edits.calls)

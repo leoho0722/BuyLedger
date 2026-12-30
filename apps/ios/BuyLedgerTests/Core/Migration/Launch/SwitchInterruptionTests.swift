@@ -83,7 +83,7 @@ struct SwitchInterruptionTests {
     func perform_共用資料庫的切換時間較舊_補寫成狀態檔的時間() async throws {
         // Given
         let device = try MigrationTestDevice(inserting: [MigrationTestDevice.makeOrderRecord()])
-        try await device.switchToSharedStore()
+        try await device.switchToSharedLedger()
         try device.setSharedMeta("primarySwitchedAt", to: "1000")
 
         // When
@@ -107,7 +107,7 @@ struct SwitchInterruptionTests {
     func perform_寫回到一半再次升級_清除進度並使用共用資料庫() async throws {
         // Given
         let device = try MigrationTestDevice(inserting: [MigrationTestDevice.makeOrderRecord()])
-        try await device.switchToSharedStore()
+        try await device.switchToSharedLedger()
         try device.setSharedMeta("landingAttemptCount", to: "1")
         try device.setSharedMeta("landingBackupName", to: "landing-20261225T093015123Z")
         try device.insert([MigrationTestDevice.makeOrderRecord(id: "B0001")])

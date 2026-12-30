@@ -31,7 +31,7 @@ import com.leoho.buyledger.ui.designsystem.BLPhotoViewer
 import com.leoho.buyledger.ui.navigation.OnDismissRequest
 import com.leoho.buyledger.ui.navigation.OrderFormOpening
 import com.leoho.buyledger.ui.navigation.OrdersCoordinator
-import com.leoho.buyledger.ui.navigation.collectScreenState
+import com.leoho.buyledger.ui.navigation.collectStateAndOutputs
 import java.time.ZoneId
 
 /** 系統 log 的標籤 */
@@ -67,7 +67,7 @@ fun OrderEditRoute(
             photoWriter = photoWriter,
         )
     }
-    val state by model.collectScreenState()
+    val state by model.collectStateAndOutputs()
     val isDraftLost by model.isDraftLost.collectAsStateWithLifecycle()
     val pickPhotos = rememberPhotoPicker(model::importPhotos)
     var viewedPhotoIndex by rememberSaveable { mutableStateOf<Int?>(null) }

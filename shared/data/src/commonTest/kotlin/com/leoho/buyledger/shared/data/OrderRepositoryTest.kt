@@ -223,10 +223,10 @@ class OrderRepositoryTest {
         (sources + makeOrder("A3")).forEach { repository.createOrder(OrderInput(it, emptyList())).valueOrFail() }
         val missing = PhotoInput.Staged("${ledger.location.photoStagingDirectory}/missing")
         val changed = makeOrder("A3").copy(notes = "changed")
-        val running = CompletableDeferred<Unit>()
+        val gate = CompletableDeferred<Unit>()
         launch {
             writer.write {
-                running.await()
+                gate.await()
                 PersistenceResult.Success(LedgerCommit.unchanged(Unit))
             }
         }
@@ -236,7 +236,7 @@ class OrderRepositoryTest {
         val merge = async { repository.mergeOrders(OrderInput(makeOrder("M1"), listOf(missing)), sources) }
         runCurrent()
         val hasFinishedBeforeRelease = change.isCompleted || merge.isCompleted
-        running.complete(Unit)
+        gate.complete(Unit)
         change.await().valueOrFail()
         val failure = merge.await().failureOrFail()
         val presented = repository.fetchOrders().valueOrFail()

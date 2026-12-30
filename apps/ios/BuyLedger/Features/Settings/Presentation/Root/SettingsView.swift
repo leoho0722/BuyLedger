@@ -236,7 +236,7 @@ private extension SettingsView {
                 }
             ),
             emptyState: .init(
-                title: "orders.edit.label.currenciesAvailable",
+                title: "orders.edit.label.noCurrencies",
                 description: "orders.edit.message.internetConnectionRequired"
             ),
             labeling: CurrencyDisplayName.optionLabeling(locale: locale),
@@ -282,7 +282,7 @@ private extension SettingsView {
     /// App 鎖定設定區段
     var appLockSection: some View {
         Section {
-            Toggle(viewState.biometryType.unlockTitle, isOn: isBiometricUnlockEnabled)
+            Toggle(viewState.biometryKind.unlockTitle, isOn: isAppLockEnabled)
                 .accessibilityIdentifier(BLAccessibilityID.Settings.appLockToggle)
         } header: {
             Text("settings.preference.label.appLock")
@@ -418,9 +418,9 @@ private extension SettingsView {
     /// App 鎖定開關的綁定
     ///
     /// 啟用時先驗證，驗證成功之前讀回的仍是關閉；失敗或取消時開關因此回到關閉
-    var isBiometricUnlockEnabled: Binding<Bool> {
+    var isAppLockEnabled: Binding<Bool> {
         host.binding(
-            { $0.isBiometricUnlockEnabled },
+            { $0.isAppLockEnabled },
             send: { SettingsIntent.AppLockToggled(isEnabled: $0) }
         )
     }

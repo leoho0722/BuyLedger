@@ -28,7 +28,7 @@ internal enum class ReadBackResult {
 internal class SentValues<T>(initialValue: T, private val isSame: (T, T) -> Boolean = { a, b -> a == b }) {
 
     /** 最後讀到的值 */
-    var lastValue: T = initialValue
+    var lastReadValue: T = initialValue
         private set
 
     /** 已經送出、還沒讀回的值，由舊到新 */
@@ -51,13 +51,13 @@ internal class SentValues<T>(initialValue: T, private val isSame: (T, T) -> Bool
      */
     fun receive(value: T): ReadBackResult {
         val sentIndex = pendingValues.indexOfLast { isSame(it, value) }
-        if (isSame(value, lastValue)) {
+        if (isSame(value, lastReadValue)) {
             // 輸入後又改回原本的值，不會再讀到中間的值
             if (sentIndex >= 0 && sentIndex == pendingValues.lastIndex) pendingValues.clear()
             return ReadBackResult.UNCHANGED
         }
 
-        lastValue = value
+        lastReadValue = value
         if (sentIndex >= 0) {
             repeat(sentIndex + 1) { pendingValues.removeFirst() }
             return ReadBackResult.SENT

@@ -9,7 +9,7 @@
 enum MigrationBackupPurpose: String, CaseIterable, Sendable {
 
     /// 再匯入已經退役的 SwiftData 之前；之前的版本在改回以 SwiftData 為主之前也寫這一種
-    case landing
+    case retiredStoreImport = "landing"
 
     /// 之前的版本更新 SwiftData 之前；現在不再寫，只用來辨認留下的備份
     case alignment

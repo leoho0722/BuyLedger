@@ -17,7 +17,7 @@ final class CampaignsCoordinator {
     // MARK: - Properties
 
     /// 開團清單的共用 Store；資料不能使用時為 `nil`
-    private(set) var list: CampaignStoreFactory.Handle?
+    private(set) var list: CampaignListStoreFactory.Handle?
 
     /// 已推入的詳情，同一時間最多一個
     private(set) var path: [Route] = []

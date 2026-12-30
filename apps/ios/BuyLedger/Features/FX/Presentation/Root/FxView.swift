@@ -307,7 +307,7 @@ private extension FxView {
                 }
             ),
             emptyState: .init(
-                title: "orders.edit.label.currenciesAvailable",
+                title: "orders.edit.label.noCurrencies",
                 description: "orders.edit.message.internetConnectionRequired"
             ),
             labeling: CurrencyDisplayName.optionLabeling(locale: locale),

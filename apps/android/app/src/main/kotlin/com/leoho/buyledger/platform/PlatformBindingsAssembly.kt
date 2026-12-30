@@ -17,7 +17,7 @@ import com.leoho.buyledger.platform.preferences.DeviceAppLanguage
 import com.leoho.buyledger.platform.preferences.DevicePreferenceStorage
 import com.leoho.buyledger.platform.preferences.StoredPreferences
 import com.leoho.buyledger.platform.preferences.TelemetryConsentFile
-import com.leoho.buyledger.platform.preferences.makePreferenceValuesWithoutFile
+import com.leoho.buyledger.platform.preferences.makeFallbackPreferenceValues
 import com.leoho.buyledger.platform.preferences.openUserPreferences
 import com.leoho.buyledger.platform.telemetry.FirebaseTelemetrySdk
 import com.leoho.buyledger.platform.telemetry.startTelemetry
@@ -173,8 +173,8 @@ private fun makePreferenceStorage(
                 resetRecord = directories.settingsResetRecord,
                 scope = processScope + ioDispatcher,
             ),
-            makeValuesWithoutFile = {
-                makePreferenceValuesWithoutFile(directories.settingsResetRecord, canAuthenticate)
+            makeFallbackValues = {
+                makeFallbackPreferenceValues(directories.settingsResetRecord, canAuthenticate)
             },
             scope = processScope,
             logWarning = logWarning,

@@ -19,7 +19,7 @@ import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 
 /**
- * 情境對照檔的一個操作，名稱與參數和 Swift 的 `RepositoryOperation` 相同
+ * 情境對照檔的一個操作，名稱和 Kotlin 的 repository 函式相同
  *
  * 訂單的照片是 Base64，寫進資料庫時才換成照片檔
  */
@@ -75,8 +75,8 @@ internal sealed interface RepositoryOperation {
      * @property id 訂單編號
      */
     @Serializable
-    @SerialName("fetchOrderPhotos")
-    class FetchOrderPhotos(val id: String) : RepositoryOperation
+    @SerialName("fetchPhotoFiles")
+    class FetchPhotoFiles(val id: String) : RepositoryOperation
 
     /**
      * 以目前保存的內容為基底更新一筆訂單，並以傳入的照片取代原本的照片

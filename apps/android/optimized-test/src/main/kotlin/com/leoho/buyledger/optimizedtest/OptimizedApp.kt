@@ -59,7 +59,7 @@ internal class OptimizedApp {
     /**
      * 回到主畫面，再由系統終止背景的行程並重新開啟；和記憶體不足時相同，畫面的狀態會保存
      */
-    fun restartInBackground() {
+    fun killInBackgroundAndReopen() {
         val processId = processId()
         check(processId.isNotEmpty()) { "App 沒有在執行" }
         device.pressHome()
@@ -73,7 +73,7 @@ internal class OptimizedApp {
     }
 
     /** 強制停止 App 再開啟，不保留畫面的狀態 */
-    fun restartFromScratch() {
+    fun forceStopAndReopen() {
         device.executeShellCommand("am force-stop $PACKAGE_NAME")
         waitUntil("App 沒有停止") { processId().isEmpty() }
         open()

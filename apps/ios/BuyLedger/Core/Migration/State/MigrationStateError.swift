@@ -38,5 +38,5 @@ enum MigrationStateError: Error, Sendable {
     case moveAsidePending
 
     /// 目前以共用資料庫為主，使用者沒有確認時不可以移開它
-    case sharedStoreIsPrimary
+    case sharedLedgerIsPrimary
 }

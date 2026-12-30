@@ -35,17 +35,17 @@ internal object DashboardStatsParity :
         return Expected(
             activeCount = stats.activeCount,
             cost = stats.cost,
-            costDelta = stats.costDelta,
+            costDelta = stats.costGrowth,
             goalPercent = stats.goalPercent,
             goalProgress = stats.goalProgress,
             margin = stats.margin,
             marginDelta = stats.marginDelta,
             orderCount = stats.orderCount,
             profit = stats.profit,
-            profitDelta = stats.profitDelta,
+            profitDelta = stats.profitGrowth,
             recentOrderIds = stats.recentOrders.map(LedgerOrder::id),
             revenue = stats.revenue,
-            revenueDelta = stats.revenueDelta,
+            revenueDelta = stats.revenueGrowth,
             sparkline = stats.sparkline,
         )
     }

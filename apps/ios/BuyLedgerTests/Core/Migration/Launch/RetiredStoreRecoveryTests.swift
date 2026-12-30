@@ -245,13 +245,13 @@ struct RetiredStoreRecoveryTests {
     func perform_停止寫回時已經落後而從空白開始_只記下一筆問題() async throws {
         // Given
         let device = try MigrationTestDevice(inserting: [MigrationTestDevice.makeOrderRecord()])
-        try await device.switchToSharedStore()
+        try await device.switchToSharedLedger()
         let leftover = WriteBackLeftover(
             sequences: MigrationSequences(writeIntent: 9, secondaryApplied: 8)
         )
         try leftover.apply(to: device)
         try await device.launchNextDay().terminate()
-        try SharedStoreDamage.freePageCountChanged.apply(to: device)
+        try SharedLedgerDamage.freePageCountChanged.apply(to: device)
         let launch = await device.launch(at: resolutionTime)
         _ = await launch.perform(
             .resolveBlock(.moveSharedLedgerAside, reason: .sharedUnavailable(.damaged))
@@ -445,8 +445,8 @@ private extension RetiredStoreRecoveryTests {
         try device.insert(
             [CurrencyMetadataRecord(code: "TWD", lastUpdated: MigrationTestDevice.launchTime)]
         )
-        try await device.switchToSharedStore()
-        try SharedStoreDamage.fileTruncated.apply(to: device)
+        try await device.switchToSharedLedger()
+        try SharedLedgerDamage.fileTruncated.apply(to: device)
         let launch = await device.launchNextDay()
         _ = await launch.perform(
             .resolveBlock(.moveSharedLedgerAside, reason: .sharedUnavailable(.unreadable))

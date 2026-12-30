@@ -119,10 +119,10 @@ final class FeeItemEditUITests: BLUITestCase {
 
         // Then
         XCTAssertTrue(
-            Polling.wait(timeout: 10) { form.problemMessageText != nil },
+            Polling.wait(timeout: 10) { form.rejectionMessageText != nil },
             "儲存被擋下後表單沒有顯示原因"
         )
-        XCTAssertEqual(form.problemMessageText, "比例須介於 0% 至 100% 之間", "原因應說明比例範圍")
+        XCTAssertEqual(form.rejectionMessageText, "比例須介於 0% 至 100% 之間", "原因應說明比例範圍")
         XCTAssertEqual(form.presentedRootCount, 1, "被擋下後表單應維持開啟且只有一層")
     }
 
@@ -199,7 +199,7 @@ final class FeeItemEditUITests: BLUITestCase {
         try app.tapAlertButton(label: "取消")
 
         // Then
-        if !app.alertDismissed() {
+        if !app.waitForAlertDismissal() {
             failWithDiagnostics(in: app, "選取消後合併確認框未收回")
         }
         XCTAssertEqual(form.presentedRootCount, 1, "選取消後表單應維持開啟")

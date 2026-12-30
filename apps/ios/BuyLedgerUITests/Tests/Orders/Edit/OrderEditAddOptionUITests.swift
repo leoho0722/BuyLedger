@@ -16,13 +16,13 @@ final class OrderEditAddOptionUITests: BLUITestCase {
     /// 驗證從訂單來源選擇器推入的新增頁送出 Pinkoi 後，回到表單且表單選取新增的來源
     ///
     /// - Throws: 必要的 UI 操作或新增來源前置不成立時丟出 UITestError.stopped
-    func testAddOrderSourceTapped_從訂單來源選擇器輸入名稱新增_回到表單並選取新來源() throws {
+    func testAddOptionSubmitted_從訂單來源選擇器輸入名稱新增_回到表單並選取新來源() throws {
         // Given
         // 新增的訂單來源名稱，以英文避免輸入法影響輸入
         let newOrderSource = "Pinkoi"
         let app = try launch(LaunchOptions(seed: .lookupsOnly))
         let edit = try OrdersScreen(app: app).open().tapAddOrder()
-        try edit.submitCustomerName()
+        try edit.pressReturnInCustomerField()
         let picker = try edit.openSourcePicker()
         let addOption = try picker.tapAdd()
         try addOption.typeName(newOrderSource)
@@ -45,13 +45,13 @@ final class OrderEditAddOptionUITests: BLUITestCase {
     /// 按返回回到表單時付款方式仍是它，付款方式主檔的分類只有無卡
     ///
     /// - Throws: 必要的 UI 操作、返回表單或捨棄訂單的前置不成立時丟出 UITestError.stopped
-    func testAddPaymentMethodTapped_從付款方式選擇器新增_回到表單並選取新項目() throws {
+    func testAddOptionSubmitted_從付款方式選擇器新增_回到表單並選取新項目() throws {
         // Given
         // 新增的付款方式名稱，以英文避免輸入法影響輸入
         let newPaymentMethod = "JKO Pay"
         let app = try launch(LaunchOptions(seed: .lookupsOnly))
         let edit = try OrdersScreen(app: app).open().tapAddOrder()
-        try edit.submitCustomerName()
+        try edit.pressReturnInCustomerField()
         try edit.openSourcePicker().selectOption(LookupSeedFixture.shopeeOrderSource)
         let picker = try edit.openPaymentPicker()
         let editor = try picker.tapAddPaymentMethod()
@@ -100,13 +100,13 @@ final class OrderEditAddOptionUITests: BLUITestCase {
     /// 驗證從商品類別選擇器推入的新增頁送出後，回到表單且表單選取新增的類別
     ///
     /// - Throws: 必要的 UI 操作或新增類別前置不成立時丟出 UITestError.stopped
-    func testAddCategoryTapped_從商品類別選擇器輸入名稱新增_回到表單並選取新類別() throws {
+    func testAddOptionSubmitted_從商品類別選擇器輸入名稱新增_回到表單並選取新類別() throws {
         // Given
         // 新增的類別名稱，以英文避免輸入法影響輸入
         let newCategory = "Gadgets"
         let app = try launch(LaunchOptions(seed: .lookupsOnly))
         let edit = try OrdersScreen(app: app).open().tapAddOrder()
-        try edit.submitCustomerName()
+        try edit.pressReturnInCustomerField()
         let picker = try edit.openCategoryPicker()
         let addOption = try picker.tapAdd()
         try addOption.typeName(newCategory)
@@ -125,13 +125,13 @@ final class OrderEditAddOptionUITests: BLUITestCase {
     /// 驗證以銀行轉帳付款時，從對帳狀態選擇器推入的新增頁送出後，回到表單且表單選取新增的狀態
     ///
     /// - Throws: 必要的 UI 操作或新增對帳狀態前置不成立時丟出 UITestError.stopped
-    func testAddReconciliationStatusTapped_從對帳狀態選擇器輸入名稱新增_回到表單並選取新狀態() throws {
+    func testAddOptionSubmitted_從對帳狀態選擇器輸入名稱新增_回到表單並選取新狀態() throws {
         // Given
         // 新增的對帳狀態名稱，以英文避免輸入法影響輸入
         let newStatus = "Matched"
         let app = try launch(LaunchOptions(seed: .lookupsOnly))
         let edit = try OrdersScreen(app: app).open().tapAddOrder()
-        try edit.submitCustomerName()
+        try edit.pressReturnInCustomerField()
         try edit.openSourcePicker().selectOption(LookupSeedFixture.instagramOrderSource)
         try edit.openPaymentPicker().selectOption(LookupSeedFixture.bankTransferPaymentMethod)
         let picker = try edit.openReconciliationPicker()
@@ -175,7 +175,7 @@ final class OrderEditAddOptionUITests: BLUITestCase {
 
         // Then
         XCTAssertTrue(picker.waitUntilReady(), "按返回後應停在商品類別選擇器")
-        XCTAssertFalse(app.alertPresented(timeout: 0), "放棄輸入到一半的新選項時不應詢問")
+        XCTAssertFalse(app.hasAlert(timeout: 0), "放棄輸入到一半的新選項時不應詢問")
         XCTAssertFalse(picker.hasOption(abandonedCategory, timeout: 0), "放棄的選項不應出現在選擇器")
 
         // When
@@ -221,7 +221,7 @@ final class OrderEditAddOptionUITests: BLUITestCase {
             "寫入途中按返回後新增選項頁未收起"
         )
         let isAddEnabledWhileWriting = try picker.isAddEnabled()
-        let isAlertPresentedWhileWriting = app.alertPresented(timeout: 0)
+        let isAlertPresentedWhileWriting = app.hasAlert(timeout: 0)
 
         // Then
         XCTAssertFalse(isAlertPresentedWhileWriting, "寫入結束之前不應出現失敗的說明")
@@ -230,7 +230,7 @@ final class OrderEditAddOptionUITests: BLUITestCase {
 
         // When
         try app.tapAlertButton(label: "知道了")
-        try requireCondition(app.alertDismissed(), in: app, "新增失敗的說明未關閉")
+        try requireCondition(app.waitForAlertDismissal(), in: app, "新增失敗的說明未關閉")
         let isAddEnabledAfterFailure = try picker.isAddEnabled()
         try picker.selectOption(existingCategory)
 
@@ -271,7 +271,7 @@ final class OrderEditAddOptionUITests: BLUITestCase {
             "按返回後類別選擇器未收起"
         )
         let isCancelEnabledWhileWriting = try edit.isCancelEnabled()
-        let isAlertPresentedWhileWriting = app.alertPresented(timeout: 0)
+        let isAlertPresentedWhileWriting = app.hasAlert(timeout: 0)
 
         // Then
         XCTAssertFalse(isAlertPresentedWhileWriting, "讀取取消鈕時寫入應該還沒結束")
@@ -280,7 +280,7 @@ final class OrderEditAddOptionUITests: BLUITestCase {
 
         // When
         try app.tapAlertButton(label: "知道了")
-        try requireCondition(app.alertDismissed(), in: app, "新增失敗的說明未關閉")
+        try requireCondition(app.waitForAlertDismissal(), in: app, "新增失敗的說明未關閉")
         try edit.tapCancel()
 
         // Then

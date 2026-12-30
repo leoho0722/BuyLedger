@@ -54,7 +54,6 @@
   - 移開前先把目標記在資料庫目錄之外 (iOS 是遷移狀態檔)，回傳 `MOVED` 之前不清除紀錄：順序相反時，App 中斷後不知道要接著做，會把新的空資料庫當成原本的帳本。
   - 重做要在開啟資料庫之前，用紀錄的同一個目標：換成新的目標時，剛建立的資料庫會再被移開一次。
   - `LedgerReset` 與 `moveLedgerAside` 新增步驟時，一起補中斷後重做的測試。
-- **要分辨檔案毀損與沒有檢查完時用 `checkIntegrity()`**：`quickCheck()` 把兩者都算毀損，只留給 iOS 的遷移流程。
 - **複製或搬移資料庫檔案時，`-wal` 與 `-shm` 一起處理**，而且先關閉連線：最近的寫入可能只在 `-wal`。
 - **金額、費率與比例的欄位一律是 `TEXT`，內容是 `CanonicalDecimal` 的字串**；讀不懂的值回報資料毀損，不以 0 代替。
 - **repository 的公開函式不出現 SQLDelight 的型別**，失敗以 `PersistenceResult` 回傳，不丟出例外。
@@ -249,7 +248,7 @@
 - **Android 只透過 `AndroidSharedEnvironment` 取用物件，公開介面不出現 Koin 的型別**：App 用 `startSharedKoin(context, configuration, bindings)`，測試用 `makeSharedEnvironment(context, configuration, bindings)`，以 `copy` 換掉 bindings 裡的平台能力。
   - 測試需要共用模組自己建立的物件時，用標示 `@SharedTestingApi` 的函式取出或取代，不讓測試直接操作容器；新增這種入口時一起標示。
 - **兩個平台的 `close()` 都呼叫 `closeSharedObjects`**，關閉的步驟只加在那裡。
-- **對外提供的型別都要加進 `CoreModuleVerifyTest` 的 `ExposedTypes`**：Koin 的 `verify()` 只檢查建構子參數，沒有列進去的型別漏註冊時測試不會失敗。
+- **對外提供的型別都要加進 `SharedKoinVerifyTest` 的 `ExposedTypes`**：Koin 的 `verify()` 只檢查建構子參數，沒有列進去的型別漏註冊時測試不會失敗。
 - **時間與識別碼一律注入 `Clock` 與 `IdGenerator`**：`Clock.System` 與 `Uuid.random()` 只出現在 `CoreModule.kt`。
   - 識別碼用大寫 UUID，和 Swift 的 `UUID().uuidString` 相同，兩端寫進同一份資料時才比得起來。
 

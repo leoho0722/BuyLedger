@@ -9,7 +9,7 @@ import com.leoho.buyledger.shared.presentation.lookups.management.LookupManageme
 import com.leoho.buyledger.shared.presentation.lookups.management.LookupManagementOutput
 import com.leoho.buyledger.shared.presentation.lookups.management.LookupManagementState
 import com.leoho.buyledger.ui.navigation.OnScreenAppeared
-import com.leoho.buyledger.ui.navigation.collectScreenState
+import com.leoho.buyledger.ui.navigation.collectStateAndOutputs
 import com.leoho.buyledger.ui.navigation.storeViewModel
 
 /**
@@ -28,7 +28,7 @@ fun LookupManagementRoute(
     onBack: () -> Unit,
 ) {
     val model = storeViewModel(makeStore = { makeStore(kind) }, handleOutput = {})
-    val state by model.collectScreenState()
+    val state by model.collectStateAndOutputs()
     OnScreenAppeared {
         if (state.content.hasLoadFailed) model.store.send(LookupManagementIntent.RetryRequested)
     }

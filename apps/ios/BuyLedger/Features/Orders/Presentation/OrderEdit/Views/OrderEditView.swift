@@ -315,7 +315,7 @@ private extension OrderEditView {
             guard !isPresented, host.viewState.isDiscardConfirmationPresented else {
                 return
             }
-            send(OrderEditIntent.DiscardDismissed.shared)
+            send(OrderEditIntent.DiscardCancelled.shared)
         }
     }
 }

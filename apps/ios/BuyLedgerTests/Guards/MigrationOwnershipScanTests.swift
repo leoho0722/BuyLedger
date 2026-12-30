@@ -16,14 +16,14 @@ struct MigrationOwnershipScanTests {
     // MARK: - Properties
 
     /// 只能在組裝的位置建立或取用的元件，以及每一次呼叫所在的檔案
-    private static let owners = [
-        Owner(expression: "makePlatform", paths: ["App/BuyLedgerApp.swift"]),
-        Owner(expression: "makeBootstrap", paths: ["App/AppLaunchConfigurator.swift"]),
-        Owner(expression: "prepareLegacyStore", paths: ["App/BuyLedgerApp.swift"]),
-        Owner(expression: "makeLegacyStore", paths: ["App/AppLaunchConfigurator.swift"]),
+    private static let restrictedCalls = [
+        RestrictedCall(name: "makePlatform", paths: ["App/BuyLedgerApp.swift"]),
+        RestrictedCall(name: "makeBootstrap", paths: ["App/AppLaunchConfigurator.swift"]),
+        RestrictedCall(name: "prepareLegacyStore", paths: ["App/BuyLedgerApp.swift"]),
+        RestrictedCall(name: "makeLegacyStore", paths: ["App/AppLaunchConfigurator.swift"]),
         // Preview 與正式的資料庫各一次，UI 測試的兩種啟動各一次
-        Owner(
-            expression: "LegacyStore",
+        RestrictedCall(
+            name: "LegacyStore",
             paths: [
                 "App/AppLaunchConfigurator.swift",
                 "App/AppLaunchConfigurator.swift",
@@ -31,23 +31,23 @@ struct MigrationOwnershipScanTests {
                 "App/Testing/BLUITestHarness.swift",
             ]
         ),
-        Owner(expression: "MigrationAssembly", paths: ["App/AppLaunchConfigurator.swift"]),
-        Owner(expression: "appSharedEnvironment", paths: ["App/AppLaunchConfigurator.swift"]),
-        Owner(expression: "makeRuntime", paths: ["App/AppLaunchConfigurator.swift"]),
-        Owner(expression: "prepareMigrationService", paths: ["App/BuyLedgerApp.swift"]),
-        Owner(expression: "LedgerBackgroundTime", paths: ["App/BuyLedgerApp.swift"]),
-        Owner(expression: "makeCoordinatorDependencies", paths: ["App/BuyLedgerApp.swift"]),
-        Owner(expression: "MigrationEngine", paths: [assemblyPath]),
-        Owner(expression: "MigrationStateStore", paths: [assemblyPath]),
-        Owner(expression: "makeOperations", paths: [assemblyPath]),
-        Owner(expression: "LedgerComparison", paths: [assemblyPath]),
-        Owner(expression: "SwitchProcedure", paths: [assemblyPath]),
+        RestrictedCall(name: "MigrationAssembly", paths: ["App/AppLaunchConfigurator.swift"]),
+        RestrictedCall(name: "appSharedEnvironment", paths: ["App/AppLaunchConfigurator.swift"]),
+        RestrictedCall(name: "makeRuntime", paths: ["App/AppLaunchConfigurator.swift"]),
+        RestrictedCall(name: "prepareLaunchLedger", paths: ["App/BuyLedgerApp.swift"]),
+        RestrictedCall(name: "LedgerBackgroundTime", paths: ["App/BuyLedgerApp.swift"]),
+        RestrictedCall(name: "makeCoordinatorDependencies", paths: ["App/BuyLedgerApp.swift"]),
+        RestrictedCall(name: "MigrationEngine", paths: [assemblyPath]),
+        RestrictedCall(name: "MigrationStateStore", paths: [assemblyPath]),
+        RestrictedCall(name: "makeOperations", paths: [assemblyPath]),
+        RestrictedCall(name: "LedgerComparison", paths: [assemblyPath]),
+        RestrictedCall(name: "SwitchProcedure", paths: [assemblyPath]),
         // 畫面不直接取用 SwiftData 的容器
-        Owner(expression: "modelContainer", paths: []),
+        RestrictedCall(name: "modelContainer", paths: []),
         // 只用在切換之前的比對；畫面只讀共用資料庫
-        Owner(expression: "OrderMirror", paths: [assemblyPath]),
-        Owner(expression: "CampaignMirror", paths: [assemblyPath]),
-        Owner(expression: "LookupMirror", paths: [assemblyPath]),
+        RestrictedCall(name: "OrderReadComparison", paths: [assemblyPath]),
+        RestrictedCall(name: "CampaignReadComparison", paths: [assemblyPath]),
+        RestrictedCall(name: "LookupReadComparison", paths: [assemblyPath]),
     ]
 
     /// 組裝遷移元件的檔案
@@ -56,18 +56,18 @@ struct MigrationOwnershipScanTests {
     // spectra-scenario: order-write-integrity / Database instance is reused
     /// 驗證 App 的正式原始碼只在組裝的位置開啟資料庫與建立遷移的元件，次數也相同
     ///
-    /// - Parameter owner: 元件與可以出現的檔案
+    /// - Parameter restrictedCall: 元件與可以出現的檔案
     /// - Throws: 目錄或原始檔讀取失敗時丟出錯誤
-    @Test(arguments: MigrationOwnershipScanTests.owners)
-    func callPaths_App原始碼_只在組裝的位置出現(owner: Owner) throws {
+    @Test(arguments: MigrationOwnershipScanTests.restrictedCalls)
+    func callPaths_App原始碼_只在組裝的位置出現(restrictedCall: RestrictedCall) throws {
         // Given
         let sources = try GuardSourceSnapshots.strippedApp.get().strippedSources
 
         // When
-        let paths = try callPaths(of: owner.expression, in: sources)
+        let paths = try callPaths(of: restrictedCall.name, in: sources)
 
         // Then
-        #expect(paths == owner.paths)
+        #expect(paths == restrictedCall.paths)
     }
 
     // spectra-scenario: primary-store-switch / Looking for a switch in the interface
@@ -108,9 +108,9 @@ struct MigrationOwnershipScanTests {
         // Then
         #expect(
             paths == [
-                "Features/Campaigns/Data/CampaignMirror.swift",
-                "Features/Lookups/Data/LookupMirror.swift",
-                "Features/Orders/Data/OrderMirror.swift",
+                "Features/Campaigns/Data/CampaignReadComparison.swift",
+                "Features/Lookups/Data/LookupReadComparison.swift",
+                "Features/Orders/Data/OrderReadComparison.swift",
             ]
         )
     }
@@ -188,10 +188,10 @@ struct MigrationOwnershipScanTests {
 extension MigrationOwnershipScanTests {
 
     /// 只能在組裝的位置建立或取用的元件
-    struct Owner: Sendable {
+    struct RestrictedCall: Sendable {
 
         /// 型別或函式的名稱
-        let expression: String
+        let name: String
 
         /// 可以出現的檔案，依路徑排序
         let paths: [String]

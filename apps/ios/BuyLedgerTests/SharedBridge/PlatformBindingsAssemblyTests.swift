@@ -113,7 +113,7 @@ struct PlatformBindingsAssemblyTests {
         let paths = EventLog()
         var platform = AppPlatform.unset
         platform.backendClient = BackendClient(
-            respond: { route throws(APIError) in
+            fetchResponse: { route throws(APIError) in
                 paths.append(route.path)
                 throw .http(statusCode: 503)
             }

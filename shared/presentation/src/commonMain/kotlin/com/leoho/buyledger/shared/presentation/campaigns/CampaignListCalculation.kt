@@ -147,6 +147,6 @@ private fun figures(summary: CampaignSummary): CampaignListFigures = CampaignLis
     receivedAmount = summary.receivedAmount.toCanonicalText(),
     receivedRatio = summary.receivedRatio,
     arrivedCount = summary.arrivedCount,
-    activeCount = summary.activeCount,
-    deliveryRatio = summary.deliveryRatio,
+    expectedArrivalCount = summary.expectedArrivalCount,
+    arrivalRatio = summary.arrivalRatio,
 )

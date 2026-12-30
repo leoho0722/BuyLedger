@@ -60,7 +60,7 @@ struct OrderMergeStoreBridgeTests {
                 keptPhotoHashes: []
             )
             #expect(Set(candidateIDs(in: opened)) == ["O2", "O3"])
-            #expect(outputs == [.completed(seed: OrderFormSeed(seed))])
+            #expect(outputs == [.sourcesSelected(seed: OrderFormSeed(seed))])
             #expect(remaining == [])
             #expect(faults.events == [])
         }

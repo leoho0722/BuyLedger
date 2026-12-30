@@ -58,8 +58,8 @@ private fun figures(summary: CampaignSummary, isShowingUnpaidOnly: Boolean): Cam
             profit = summary.profit.toCanonicalText(),
             margin = summary.margin.toCanonicalText(),
             arrivedCount = summary.arrivedCount,
-            activeCount = summary.activeCount,
-            deliveryRatio = summary.deliveryRatio,
+            expectedArrivalCount = summary.expectedArrivalCount,
+            arrivalRatio = summary.arrivalRatio,
         ),
         distribution = rows.map(::distributionItem),
     )

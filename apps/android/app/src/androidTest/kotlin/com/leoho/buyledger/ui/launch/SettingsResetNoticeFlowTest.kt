@@ -10,7 +10,7 @@ import com.leoho.buyledger.testing.ScreenDriver
 import com.leoho.buyledger.testing.TestInstallation
 import com.leoho.buyledger.testing.TestProcess
 import com.leoho.buyledger.testing.launchMainActivity
-import com.leoho.buyledger.testing.restartProcess
+import com.leoho.buyledger.testing.simulateProcessDeath
 import com.leoho.buyledger.testing.withFakePlatform
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.runBlocking
@@ -66,7 +66,7 @@ class SettingsResetNoticeFlowTest {
         screen.scrollAndClick(screen.string(R.string.settings_reset_action))
         screen.waitForText(R.string.launch_onboarding_label_title)
         screen.waitUntil { !installation.directories.settingsResetRecord.exists() }
-        installation.restartProcess(screen)
+        installation.simulateProcessDeath(screen)
 
         // Then
         screen.waitForText(R.string.launch_onboarding_label_title)
@@ -85,7 +85,7 @@ class SettingsResetNoticeFlowTest {
         runBlocking { healthy.addOrder(id = "order-1", customerName = "王小明") }
         // 只寫入這兩項；寫入全部的設定會連裝置上的 App 語言一起更改
         healthy.bindings.device.preferences.run {
-            setBoolean(PreferencesCodec.BIOMETRIC_UNLOCK_KEY, true)
+            setBoolean(PreferencesCodec.APP_LOCK_KEY, true)
             setString(PreferencesCodec.TELEMETRY_CONSENT_KEY, TelemetryConsent.DENIED.storedValue)
         }
         waitUntilLockIsSaved()
@@ -103,7 +103,7 @@ class SettingsResetNoticeFlowTest {
         // Then
         val preferences = PreferencesCodec(process.bindings.device.preferences).read()
         assertTrue(isLockExplained)
-        assertFalse(preferences.isBiometricUnlockEnabled)
+        assertFalse(preferences.isAppLockEnabled)
         assertEquals(TelemetryConsent.DENIED, preferences.telemetryConsent)
         assertEquals(setOf("order-1"), runBlocking { process.orderIds() })
     }
@@ -114,7 +114,7 @@ class SettingsResetNoticeFlowTest {
     fun launch_App鎖定已經再次開啟_說明不寫鎖定已關閉() {
         // Given
         assertTrue(installation.directories.settingsResetRecord.createNewFile(), "測試沒有建立紀錄")
-        val locked = mapOf(PreferencesCodec.BIOMETRIC_UNLOCK_KEY to true)
+        val locked = mapOf(PreferencesCodec.APP_LOCK_KEY to true)
         installation.start(overrides = { withFakePlatform(preferences = FakePreferences(locked)) })
 
         // When
@@ -176,7 +176,7 @@ class SettingsResetNoticeFlowTest {
         screen.waitForText(R.string.settings_reset_title)
 
         // When
-        val restarted = installation.restartProcess(screen)
+        val restarted = installation.simulateProcessDeath(screen)
 
         // Then
         assertTrue(restarted.dependencies.settingsResetNotice.isNeeded.value)
@@ -197,7 +197,7 @@ class SettingsResetNoticeFlowTest {
     private fun waitUntilLockIsSaved() = runBlocking {
         val file = installation.directories.userPreferences
         withTimeout(10.seconds) {
-            while (!file.exists() || PreferencesCodec.BIOMETRIC_UNLOCK_KEY !in file.readText()) delay(20.milliseconds)
+            while (!file.exists() || PreferencesCodec.APP_LOCK_KEY !in file.readText()) delay(20.milliseconds)
         }
     }
 

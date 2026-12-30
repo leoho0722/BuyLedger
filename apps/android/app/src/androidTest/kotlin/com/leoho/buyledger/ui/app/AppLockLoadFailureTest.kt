@@ -87,7 +87,7 @@ class AppLockLoadFailureTest {
         val fault = ScriptedQueryFault(LedgerQueryTarget.ORDERS, times = 1, gate = readGate)
         return app.launch(
             SeedProfile.MINIMAL_ORDERS,
-            preferences = mapOf(PreferencesCodec.BIOMETRIC_UNLOCK_KEY to true),
+            preferences = mapOf(PreferencesCodec.APP_LOCK_KEY to true),
             biometric = FakeBiometricAuthenticator(gate = unlockGate),
             faults = LedgerFaults(query = fault),
         )
@@ -99,9 +99,9 @@ class AppLockLoadFailureTest {
      * @param screen 已經解鎖的畫面
      */
     private fun assertStaysFailed(screen: ScreenDriver) {
-        screen.waitForText(R.string.orders_general_message_orders_loaded_try)
+        screen.waitForText(R.string.orders_general_message_orders_load_failed)
         assertTrue(screen.staysHidden(screen.string(R.string.dashboard_overview_label_recent_orders)), "自己再讀了一次")
-        assertTrue(screen.isShown(screen.string(R.string.orders_general_message_orders_loaded_try)))
+        assertTrue(screen.isShown(screen.string(R.string.orders_general_message_orders_load_failed)))
         assertTrue(screen.isShown(screen.string(R.string.common_action_button_retry)))
         assertFalse(screen.isDescribed(screen.string(R.string.common_action_label_loading)), "又回到載入中")
     }

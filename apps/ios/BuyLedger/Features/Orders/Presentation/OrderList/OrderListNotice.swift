@@ -75,13 +75,13 @@ extension OrderListNotice {
     var message: LocalizedStringResource {
         switch self {
         case .mergedStatusRejected, .statusUpdateFailed:
-            "orders.general.message.orderStatusUpdated"
+            "orders.general.message.orderStatusUpdateFailed"
 
         case .batchStatusUpdateFailed:
             "orders.general.message.batchStatusUpdate"
 
         case .deleteFailed:
-            "orders.general.message.orderDeletedTry"
+            "orders.general.message.orderDeletionFailed"
 
         case .changedElsewhere:
             "orders.general.message.orderChangedElsewhere"

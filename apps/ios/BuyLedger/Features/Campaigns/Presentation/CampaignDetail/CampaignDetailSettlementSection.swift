@@ -31,7 +31,7 @@ struct CampaignDetailSettlementSection: View {
 
             receiptProgress
 
-            deliveryProgress
+            arrivalProgress
 
             costRow
 
@@ -90,13 +90,13 @@ private extension CampaignDetailSettlementSection {
     }
 
     /// 已到貨筆數與未取消且未合併的訂單筆數
-    var deliveryProgress: some View {
+    var arrivalProgress: some View {
         CampaignProgressItem(
             title: "campaigns.detail.label.arrivalProgress",
             trailingText: settlement.arrivedCount.formatted(
-                .progressCount(total: settlement.activeCount)
+                .progressCount(total: settlement.expectedArrivalCount)
             ),
-            value: settlement.deliveryRatio
+            value: settlement.arrivalRatio
         )
     }
 

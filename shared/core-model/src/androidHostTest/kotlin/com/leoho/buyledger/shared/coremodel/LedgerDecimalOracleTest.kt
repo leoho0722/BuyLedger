@@ -32,19 +32,19 @@ class LedgerDecimalOracleTest {
             val label = "${numerator.toPlainString()} 與 ${denominator.toPlainString()}"
 
             // Then
-            assertSame(
+            assertSameValue(
                 numerator.divide(denominator, 10, RoundingMode.HALF_UP),
-                LedgerDecimal.ratio(numerator.shared(), denominator.shared()),
+                LedgerDecimal.ratio(numerator.toSharedDecimal(), denominator.toSharedDecimal()),
                 "ratio $label",
             )
-            assertSame(
+            assertSameValue(
                 numerator.divide(denominator, MathContext(50, RoundingMode.DOWN)),
-                LedgerDecimal.quotient(numerator.shared(), denominator.shared()),
+                LedgerDecimal.quotient(numerator.toSharedDecimal(), denominator.toSharedDecimal()),
                 "quotient $label",
             )
-            assertSame(
+            assertSameValue(
                 numerator.scaleByPowerOfTen(2).divide(denominator, 0, RoundingMode.DOWN),
-                LedgerDecimal.wholePercent(numerator.shared(), denominator.shared()),
+                LedgerDecimal.wholePercent(numerator.toSharedDecimal(), denominator.toSharedDecimal()),
                 "wholePercent $label",
             )
         }
@@ -64,21 +64,21 @@ class LedgerDecimalOracleTest {
             val label = value.toPlainString()
 
             // Then
-            assertSame(
+            assertSameValue(
                 value.setScale(2, RoundingMode.HALF_UP).scaleByPowerOfTen(-2),
-                LedgerDecimal.rateFromPercent(value.shared()),
+                LedgerDecimal.rateFromPercent(value.toSharedDecimal()),
                 "rateFromPercent $label",
             )
             directions.forEach { (rounding, direction) ->
-                assertSame(
+                assertSameValue(
                     value.setScale(10, RoundingMode.HALF_UP).setScale(0, direction),
-                    LedgerDecimal.rounded(value.shared(), rounding),
+                    LedgerDecimal.rounded(value.toSharedDecimal(), rounding),
                     "rounded $rounding $label",
                 )
             }
-            assertSame(
+            assertSameValue(
                 value.scaleByPowerOfTen(-1).setScale(0, RoundingMode.CEILING).scaleByPowerOfTen(1),
-                LedgerDecimal.roundedUpToTens(value.shared()),
+                LedgerDecimal.roundedUpToTens(value.toSharedDecimal()),
                 "roundedUpToTens $label",
             )
         }
@@ -93,7 +93,7 @@ class LedgerDecimalOracleTest {
             val label = value.toPlainString()
 
             // When
-            val actual = LedgerDecimal.truncatedToCanonicalDigits(value.shared())
+            val actual = LedgerDecimal.truncatedToCanonicalDigits(value.toSharedDecimal())
 
             // Then
             if (value.precision() - value.scale() > 38) {
@@ -101,7 +101,7 @@ class LedgerDecimalOracleTest {
             } else {
                 val rounded = value.round(MathContext(38, RoundingMode.DOWN))
                 val expected = if (rounded.scale() > 128) rounded.setScale(128, RoundingMode.DOWN) else rounded
-                assertSame(expected, assertNotNull(actual, label), "truncatedToCanonicalDigits $label")
+                assertSameValue(expected, assertNotNull(actual, label), "truncatedToCanonicalDigits $label")
             }
         }
     }
@@ -133,7 +133,7 @@ class LedgerDecimalOracleTest {
      *
      * @return 數值相同的 `BigDecimal`
      */
-    private fun JavaDecimal.shared(): BigDecimal = BigDecimal.parseString(toPlainString())
+    private fun JavaDecimal.toSharedDecimal(): BigDecimal = BigDecimal.parseString(toPlainString())
 
     /**
      * 比對 [actual] 與 [expected] 的數值，不同時以 [label] 作為失敗訊息
@@ -142,7 +142,7 @@ class LedgerDecimalOracleTest {
      * @param actual `LedgerDecimal` 算出的結果
      * @param label 失敗時顯示的說明，含函式名稱與輸入的數字
      */
-    private fun assertSame(
+    private fun assertSameValue(
         expected: JavaDecimal,
         actual: BigDecimal,
         label: String,

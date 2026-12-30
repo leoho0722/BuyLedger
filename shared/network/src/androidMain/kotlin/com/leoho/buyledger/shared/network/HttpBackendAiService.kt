@@ -31,7 +31,7 @@ internal class HttpBackendAiService(
     override suspend fun issueCredential(providerId: String): AiCredentialIssueResult {
         val keyPair = makeKeyPair()
         val request = AiCredentialsRequest(provider = providerId, publicKey = keyPair.publicKey)
-        return when (val answer = client.respond(BackendRoute.AiCredentials(request.toJson()))) {
+        return when (val answer = client.fetchResponse(BackendRoute.AiCredentials(request.toJson()))) {
             is BackendResult.Failed -> AiCredentialIssueResult.Failed(answer.failure)
             is BackendResult.Success -> issueResult(answer.value, keyPair, providerId)
         }

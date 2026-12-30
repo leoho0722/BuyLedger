@@ -67,7 +67,7 @@ final class CampaignEditUITests: BLUITestCase {
         // Then
         XCTAssertTrue(edit.waitForProblem(saveFailedMessage), "開團寫入失敗後表單未顯示原因")
         XCTAssertEqual(edit.nameFieldValue(), failedCampaignName, "開團寫入失敗後應保留輸入的名稱")
-        XCTAssertFalse(app.alertPresented(timeout: 0), "原因已顯示在表單上，不應另外呈現提示")
+        XCTAssertFalse(app.hasAlert(timeout: 0), "原因已顯示在表單上，不應另外呈現提示")
     }
 
     // spectra-scenario: shared-presentation-store / The save of a campaign form fails at a large text size
@@ -125,7 +125,7 @@ final class CampaignEditUITests: BLUITestCase {
         try edit.discardChanges()
 
         // Then
-        XCTAssertFalse(app.alertPresented(timeout: 2), "捨棄表單後不應再呈現儲存失敗的提示")
+        XCTAssertFalse(app.hasAlert(timeout: 2), "捨棄表單後不應再呈現儲存失敗的提示")
         try assertEmptyState(BLAccessibilityID.Campaigns.listEmptyState, in: app)
         XCTAssertFalse(
             campaigns.campaignRow(named: failedCampaignName).exists,
@@ -156,7 +156,7 @@ final class CampaignEditUITests: BLUITestCase {
             try app.assertAlertMessage(contains: "需要行事曆權限", timeout: 10)
             XCTAssertFalse(edit.isDisplayed, "通知應在表單關閉後才出現")
             try app.tapAlertButton(label: "前往設定")
-            XCTAssertTrue(app.alertDismissed(), "點前往設定後通知未收回")
+            XCTAssertTrue(app.waitForAlertDismissal(), "點前往設定後通知未收回")
             XCTAssertTrue(
                 campaigns.campaignRow(named: name).waitForExistence(timeout: 10),
                 "權限被拒時開團仍應保存"

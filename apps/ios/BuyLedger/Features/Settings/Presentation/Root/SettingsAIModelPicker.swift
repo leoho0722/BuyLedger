@@ -30,7 +30,7 @@ struct SettingsAIModelPicker: View {
             selection: .single(selected: viewState.aiModel.id, onSelect: onSelect),
             addition: addition,
             emptyState: .init(
-                title: "settings.preference.label.modelsAvailable",
+                title: "settings.preference.label.noModels",
                 description: viewState.allowsCustomAIModel
                     ? "settings.preference.message.enterCustomModel"
                     : "settings.preference.message.aiModelsUnavailable"

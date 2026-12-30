@@ -38,7 +38,7 @@ internal fun OrderEditDependencies.reduceAddOption(model: OrderEditModel, intent
                 model.unchanged()
             }
 
-        OrderEditIntent.AddOptionDiscardDismissed -> model.updatingOption {
+        OrderEditIntent.AddOptionDiscardCancelled -> model.updatingOption {
             it.copy(isDiscardConfirmationPresented = false)
         }
 

@@ -344,6 +344,7 @@ jobs:
             --simulator-id "${{ steps.sim.outputs.simulator-id }}" \
             --extra-args "-only-testing:BuyLedgerTests" \
             --extra-args "-skip-testing:BuyLedgerTests/SnapshotAIKeyEditorTests" \
+            --extra-args "-skip-testing:BuyLedgerTests/SnapshotAISummaryTests" \
             --extra-args "-skip-testing:BuyLedgerTests/SnapshotCampaignDetailTests" \
             --extra-args "-skip-testing:BuyLedgerTests/SnapshotCampaignsTests" \
             --extra-args "-skip-testing:BuyLedgerTests/SnapshotCustomersTests" \
@@ -353,17 +354,17 @@ jobs:
             --extra-args "-skip-testing:BuyLedgerTests/SnapshotLookupsTests" \
             --extra-args "-skip-testing:BuyLedgerTests/SnapshotMigrationStatusTests" \
             --extra-args "-skip-testing:BuyLedgerTests/SnapshotMoreTests" \
-            --extra-args "-skip-testing:BuyLedgerTests/SnapshotOnboardingTests" \
             --extra-args "-skip-testing:BuyLedgerTests/SnapshotOrderCategoryGridTests" \
             --extra-args "-skip-testing:BuyLedgerTests/SnapshotOrderDetailTests" \
             --extra-args "-skip-testing:BuyLedgerTests/SnapshotOrderEditSectionsTests" \
             --extra-args "-skip-testing:BuyLedgerTests/SnapshotOrderFilterEmptyStatesTests" \
+            --extra-args "-skip-testing:BuyLedgerTests/SnapshotOrderFilterSheetTests" \
             --extra-args "-skip-testing:BuyLedgerTests/SnapshotOrderMergeTests" \
-            --extra-args "-skip-testing:BuyLedgerTests/SnapshotOrdersBaselineTests" \
             --extra-args "-skip-testing:BuyLedgerTests/SnapshotOrdersTests" \
             --extra-args "-skip-testing:BuyLedgerTests/SnapshotPaymentMethodManagementTests" \
             --extra-args "-skip-testing:BuyLedgerTests/SnapshotSettingsAIModelTests" \
             --extra-args "-skip-testing:BuyLedgerTests/SnapshotSharedTests" \
+            --extra-args "-skip-testing:BuyLedgerTests/SnapshotTelemetryConsentTests" \
             --extra-args "-skip-testing:BuyLedgerTests/SnapshotToolsTests" \
             --extra-args "-skip-testing:BuyLedgerTests/AISummaryStorePerformanceTests" \
             --extra-args "-skip-testing:BuyLedgerTests/QuoteTypingPerformanceTests" \

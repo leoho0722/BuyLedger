@@ -5,8 +5,8 @@
 //  Created by Leo Ho on 2026/12/25.
 //
 
-/// 某一刻父層 state 裡的一個共用 Store
-struct SharedStoreEntry<Action: SendableMetatype>: Identifiable, Sendable {
+/// 某一刻父層持有的一個共用 Store
+struct SharedStoreEntry<Event: SendableMetatype>: Identifiable, Sendable {
 
     // MARK: - Properties
 
@@ -20,7 +20,7 @@ struct SharedStoreEntry<Action: SendableMetatype>: Identifiable, Sendable {
     let detach: @MainActor () -> Void
 
     /// 取完輸出並關閉 Store，回傳要補送給父層的事件
-    let finish: @MainActor () -> [Action]
+    let finish: @MainActor () -> [Event]
 
     // MARK: - Init
 
@@ -28,19 +28,19 @@ struct SharedStoreEntry<Action: SendableMetatype>: Identifiable, Sendable {
     ///
     /// - Parameters:
     ///   - handle: 元素保存的 handle
-    ///   - action: 把輸出轉成父層事件，和收到元素的 `.delegate` 時用同一個函式
+    ///   - makeEvent: 把輸出轉成父層事件，和畫面取走輸出時用同一個函式
     init<
         ViewState: SharedViewState,
         Intent: SendableMetatype,
         Output: SendableMetatype
     >(
         _ handle: SharedStoreHandle<ViewState, Intent, Output>,
-        action: @escaping @MainActor (_ output: Output) -> Action
+        makeEvent: @escaping @MainActor (_ output: Output) -> Event
     ) {
         id = handle.id
         isPresentingModal = { handle.host.viewState.isPresentingModal }
         detach = { handle.detach() }
-        finish = { handle.close().map { action($0) } }
+        finish = { handle.close().map { makeEvent($0) } }
     }
 
     /// 由沒有輸出的元素保存的 handle 建立，關閉時沒有要補送的事件

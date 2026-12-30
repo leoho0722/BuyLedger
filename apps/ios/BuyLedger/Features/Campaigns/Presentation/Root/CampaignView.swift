@@ -49,7 +49,7 @@ private extension CampaignView {
     ///
     /// - Parameter host: 清單共用 Store 的宿主
     /// - Returns: 分欄畫面
-    func splitContent(host: CampaignStoreFactory.Host) -> some View {
+    func splitContent(host: CampaignListStoreFactory.Host) -> some View {
         NavigationSplitView {
             CampaignListView(
                 host: host,

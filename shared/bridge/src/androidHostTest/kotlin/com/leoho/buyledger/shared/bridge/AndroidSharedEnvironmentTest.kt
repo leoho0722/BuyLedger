@@ -208,7 +208,7 @@ private class PreparingLaunchPreparer : AppLaunchPreparer {
      *
      * @param emitter 不使用
      */
-    override suspend fun observe(emitter: LaunchReadinessEmitter) {
+    override suspend fun prepare(emitter: LaunchReadinessEmitter) {
         awaitCancellation()
     }
 

@@ -184,7 +184,7 @@ class OrderDetailFlowTest {
         screen.waitForDescription(screen.customerNameLabel)
         val customerName = screen.fieldText(screen.customerNameLabel)
         val chargedAmount = screen.fieldText(screen.chargedAmountLabel)
-        screen.closeForm()
+        screen.cancelForm()
 
         // Then
         screen.waitUntilFormClosed()
@@ -209,7 +209,7 @@ class OrderDetailFlowTest {
         screen.waitForTag(BLTestTags.order(SeedFixtures.Orders.MERGE_CANDIDATES.first()))
         val mergeScreen = screen.topScreen
         val isPrimaryListed = screen.isTagged(BLTestTags.order(orderId))
-        screen.closeForm()
+        screen.cancelForm()
 
         // Then
         screen.waitUntilGone(screen.string(R.string.orders_detail_label_merge_orders))
@@ -324,7 +324,7 @@ class OrderDetailFlowTest {
         screen.click(screen.string(R.string.common_action_button_delete))
 
         // Then
-        val failure = screen.string(R.string.orders_general_message_order_deleted_try)
+        val failure = screen.string(R.string.orders_general_message_order_deletion_failed)
         screen.waitForText(failure)
         assertEquals(AppScreenKey.OrderDetail(orderId), screen.topScreen)
         screen.click(screen.string(R.string.orders_merge_label_ok))

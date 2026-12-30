@@ -29,7 +29,7 @@ struct CurrencyMetadataServiceRefreshTests {
             let httpClient = MockHTTPClient()
             let responseBody = Data(#"{"updatedAt":1700000000,"codes":[]}"#.utf8)
             httpClient.dataResult = .success(
-                try CurrencyMetadataServiceTestSupport.makeHTTPResponse(body: responseBody)
+                try BackendClientTestSupport.makeHTTPResponse(body: responseBody)
             )
             let service = CurrencyMetadataServiceTestSupport.makeService(
                 environment: environment,
@@ -78,7 +78,7 @@ struct CurrencyMetadataServiceRefreshTests {
             let responseBody = Data(#"{"updatedAt":1700000000,"codes":["JPY","EUR"]}"#.utf8)
             let httpClient = MockHTTPClient()
             httpClient.dataResult = .success(
-                try CurrencyMetadataServiceTestSupport.makeHTTPResponse(body: responseBody)
+                try BackendClientTestSupport.makeHTTPResponse(body: responseBody)
             )
             let service = CurrencyMetadataServiceTestSupport.makeService(
                 environment: environment,
@@ -106,7 +106,7 @@ struct CurrencyMetadataServiceRefreshTests {
             let responseBody = Data(#"{"updatedAt":1700000000,"codes":["JPY","EUR"]}"#.utf8)
             let httpClient = MockHTTPClient()
             httpClient.dataResult = .success(
-                try CurrencyMetadataServiceTestSupport.makeHTTPResponse(body: responseBody)
+                try BackendClientTestSupport.makeHTTPResponse(body: responseBody)
             )
             let service = CurrencyMetadataServiceTestSupport.makeService(
                 environment: environment,
@@ -220,7 +220,7 @@ struct CurrencyMetadataServiceRefreshTests {
             let responseBody = Data(responseJSON.utf8)
             let httpClient = MockHTTPClient()
             httpClient.dataResult = .success(
-                try CurrencyMetadataServiceTestSupport.makeHTTPResponse(body: responseBody)
+                try BackendClientTestSupport.makeHTTPResponse(body: responseBody)
             )
             let service = CurrencyMetadataServiceTestSupport.makeService(
                 environment: environment,

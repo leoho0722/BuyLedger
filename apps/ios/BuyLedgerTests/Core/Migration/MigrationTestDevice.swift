@@ -458,7 +458,7 @@ extension MigrationTestDevice {
     ///   - time: 切換的時間
     ///   - change: 在共用資料庫改動訂單的操作
     /// - Throws: 沒有切換時由 `#require` 丟出，改動或關閉共用資料庫失敗時丟出錯誤
-    func switchToSharedStore(
+    func switchToSharedLedger(
         at time: Date = switchTime,
         _ change: (SharedOrderTestAccess) async throws -> Void = { _ in }
     ) async throws {
@@ -555,7 +555,7 @@ extension MigrationTestDevice {
         try context.save()
     }
 
-    /// 列出改回以 SwiftData 為主之前的冷備份
+    /// 列出再匯入已經退役的 SwiftData 之前，以及改回以 SwiftData 為主之前的冷備份
     ///
     /// - Returns: 依字母順序排列的目錄名
     /// - Throws: 讀取目錄失敗時丟出錯誤

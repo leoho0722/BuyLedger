@@ -20,7 +20,7 @@ class AiSummaryFailureTextsTest {
                 AiSummaryFailureText(R.string.ai_summary_message_connection_problem_occurred),
             NetworkFailure.Http(503) to
                 AiSummaryFailureText(R.string.ai_summary_message_server_error_status_code, listOf(503)),
-            NetworkFailure.Decoding to AiSummaryFailureText(R.string.ai_summary_message_response_parsed_try),
+            NetworkFailure.Decoding to AiSummaryFailureText(R.string.ai_summary_message_response_parse_failed),
             NetworkFailure.Api("unavailable") to
                 AiSummaryFailureText(R.string.ai_summary_message_service_error_code, listOf("unavailable")),
             NetworkFailure.QuotaExceeded to AiSummaryFailureText(R.string.ai_summary_message_api_quota_has),

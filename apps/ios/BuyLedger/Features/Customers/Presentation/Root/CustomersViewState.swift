@@ -137,7 +137,7 @@ extension CustomersViewState {
             return .loading
 
         case .failed:
-            return .failed("orders.general.message.ordersLoadedTry")
+            return .failed("orders.general.message.ordersLoadFailed")
 
         case .loaded(let customers, _):
             return customers.isEmpty ? .empty : .customers

@@ -84,7 +84,7 @@ extension SwitchFailure {
             .switchAborted
 
         case .comparisonNotRecorded:
-            .sharedDatabaseUnreadable
+            .sharedLedgerUnreadable
 
         case .stateFileNotWritten:
             .stateFileUnavailable

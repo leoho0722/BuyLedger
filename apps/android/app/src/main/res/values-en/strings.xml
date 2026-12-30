@@ -79,7 +79,7 @@
     <string name="orders_lookup_label_fee_item">Fee Item</string>
     <string name="orders_edit_label_reconciliation_status">Reconciliation Status</string>
     <string name="orders_general_label_ai_item_summary">AI Item Summary</string>
-    <string name="orders_edit_label_currencies_available">No currencies available</string>
+    <string name="orders_edit_label_no_currencies">No currencies available</string>
     <string name="orders_edit_message_internet_connection_required">An internet connection is required to load currencies. Please try again later.</string>
     <string name="common_action_label_close">Close</string>
     <string name="common_action_button_done">Done</string>
@@ -98,7 +98,7 @@
     <string name="orders_edit_label_category_name">Category Name</string>
     <string name="orders_detail_label_payment_method_name">Payment Method Name</string>
     <string name="orders_edit_label_reconciliation_status_name">Reconciliation Status Name</string>
-    <string name="orders_lookup_message_master_data_loaded">The options could not be loaded. Try again later.</string>
+    <string name="orders_lookup_message_options_load_failed">The options could not be loaded. Try again later.</string>
     <string name="common_action_button_edit">Edit</string>
     <string name="common_action_button_delete">Delete</string>
     <string name="orders_list_label_operation_failed">Operation Failed</string>
@@ -120,7 +120,7 @@
     <string name="orders_lookup_label_add_fee">Add Fee</string>
     <string name="orders_edit_label_campaigns">No Campaigns</string>
     <string name="common_ui_label_unable_load">Unable to Load</string>
-    <string name="orders_general_message_orders_loaded_try">The orders could not be loaded. Try again later.</string>
+    <string name="orders_general_message_orders_load_failed">The orders could not be loaded. Try again later.</string>
     <string name="common_action_label_all">All</string>
     <string name="common_general_label_active">Active</string>
     <string name="common_general_label_closed">Closed</string>
@@ -165,7 +165,7 @@
     <string name="settings_preference_label_select_ai_model">Select AI Model</string>
     <string name="settings_preference_label_custom_model">Custom Model</string>
     <string name="settings_preference_label_custom_ai_model">Custom AI Model</string>
-    <string name="settings_preference_label_models_available">No models available</string>
+    <string name="settings_preference_label_no_models">No models available</string>
     <string name="settings_preference_message_enter_model_name">Enter a model name available from the current AI service.</string>
     <string name="settings_preference_message_model_name_for">Model name (for example, claude-sonnet-5-6)</string>
     <string name="settings_preference_message_enter_custom_model">Enter a custom model name to start using it.</string>
@@ -241,13 +241,13 @@
     <string name="orders_lookup_label_rename">Rename</string>
     <string name="orders_detail_label_delete_item">Delete Item</string>
     <string name="orders_lookup_message_delete_undone_notice">Deleting “%1$s” clears this field on existing orders that reference it. This cannot be undone.</string>
-    <string name="orders_lookup_message_item_deleted_try">The item could not be deleted. Try again later.</string>
+    <string name="orders_lookup_message_item_deletion_failed">The item could not be deleted. Try again later.</string>
     <string name="orders_lookup_message_item_has_unsaved">This item has unsaved changes that will be lost if you leave.</string>
-    <string name="orders_lookup_message_item_added_try">The item could not be added. Try again later.</string>
+    <string name="orders_lookup_message_item_addition_failed">The item could not be added. Try again later.</string>
     <string name="orders_lookup_label_rename_product_category">Rename Product Category</string>
     <string name="orders_lookup_label_rename_status">Rename Status</string>
     <string name="orders_lookup_message_orders_referencing_name">Orders referencing this name are updated along with it.</string>
-    <string name="orders_lookup_message_item_renamed_try">The item could not be renamed. Try again later.</string>
+    <string name="orders_lookup_message_item_rename_failed">The item could not be renamed. Try again later.</string>
     <string name="orders_lookup_label_edit_payment_method">Edit Payment Method</string>
     <string name="orders_lookup_message_edit_name_tags">Edit the name and tags. Renaming also updates all orders that use this payment method.</string>
     <string name="orders_lookup_message_payment_method_edit">Payment method edit failed. Please try again later.</string>
@@ -272,7 +272,7 @@
     <string name="orders_lookup_label_fee_item_default_value">Default Value</string>
     <string name="orders_lookup_message_fee_item_value_hint">Enter a rate as a percentage and a fixed amount in TWD.</string>
     <string name="orders_lookup_label_fee_item_applies_to_new_orders">Apply to New Orders</string>
-    <string name="orders_lookup_message_fee_item_updated_try">The fee item change could not be saved. Try again.</string>
+    <string name="orders_lookup_message_fee_item_update_failed">The fee item change could not be saved. Try again.</string>
     <string name="orders_lookup_message_fee_item_name_required">Enter a fee item name.</string>
     <string name="orders_lookup_message_fee_item_rate_range">The rate must be between %1$s and %2$s.</string>
     <string name="orders_lookup_message_fee_item_amount_negative">A fixed amount cannot be negative.</string>
@@ -302,9 +302,9 @@
 
     <!-- 第 3 組：開團 -->
     <string name="campaigns_list_message_tap_topright">Tap + in the top-right corner to create your first campaign, then assign orders to track progress.</string>
-    <string name="campaigns_list_label_matching_campaigns">No Matching Campaigns</string>
-    <string name="campaigns_list_message_campaigns_match_current">No campaigns match the current status filter. Try another filter or select All.</string>
-    <string name="campaigns_list_message_campaigns_loaded_try">The campaigns could not be loaded. Try again later.</string>
+    <string name="campaigns_list_label_no_matching_campaigns">No Matching Campaigns</string>
+    <string name="campaigns_list_message_no_campaigns_for_status_filter">No campaigns match the current status filter. Try another filter or select All.</string>
+    <string name="campaigns_list_message_campaigns_load_failed">The campaigns could not be loaded. Try again later.</string>
     <string name="campaigns_list_label_campaign_status">Campaign Status</string>
     <string name="campaigns_list_label_group">Group By</string>
     <string name="campaigns_general_label_group_day">Group by Day</string>
@@ -336,7 +336,7 @@
     <string name="campaigns_detail_label_customer_allocation">Customer Allocation</string>
     <string name="campaigns_detail_label_unpaid_only">Unpaid Only</string>
     <string name="campaigns_detail_message_all_orders_paid">All orders are paid.</string>
-    <string name="campaigns_detail_message_orders_assigned_campaign">No orders are assigned to this campaign.</string>
+    <string name="campaigns_detail_message_no_assigned_orders">No orders are assigned to this campaign.</string>
     <plurals name="campaigns_detail_label_quantity_with_amount">
         <item quantity="one">%1$s item · %2$s</item>
         <item quantity="other">%1$s items · %2$s</item>
@@ -348,26 +348,26 @@
     <string name="campaigns_general_label_calendar_unavailable">Calendar Unavailable</string>
     <string name="campaigns_reminder_label_writable_calendar_found">No Writable Calendar Found</string>
     <string name="campaigns_general_label_unable_create_reminder">Unable to Create Reminder</string>
-    <string name="campaigns_general_message_campaign_status_updated">The campaign status could not be updated. Try again later.</string>
-    <string name="campaigns_general_message_campaign_settled_try">The campaign could not be settled. Try again later.</string>
-    <string name="campaigns_general_message_campaign_deleted_try">The campaign could not be deleted. Try again later.</string>
+    <string name="campaigns_general_message_campaign_status_update_failed">The campaign status could not be updated. Try again later.</string>
+    <string name="campaigns_general_message_campaign_settlement_failed">The campaign could not be settled. Try again later.</string>
+    <string name="campaigns_general_message_campaign_deletion_failed">The campaign could not be deleted. Try again later.</string>
     <string name="campaigns_general_message_automatically_updating_campaign">Automatically updating the campaign status failed. Try again later.</string>
     <string name="campaigns_general_message_allow_calendar_access">Allow Calendar access in Settings to add or remove order reminders.</string>
     <string name="campaigns_general_message_calendar_access_restricted">Calendar access is restricted by device policy. Order reminders can\'t be added or removed right now.</string>
     <string name="campaigns_general_message_writable_calendar_found">No writable calendar was found. Add or enable a writable calendar, then try again.</string>
-    <string name="campaigns_general_message_reminder_created_please">The reminder could not be created. Please try again later.</string>
+    <string name="campaigns_general_message_reminder_creation_failed">The reminder could not be created. Please try again later.</string>
     <string name="campaigns_general_message_removing_reminder_link">Removing the reminder link failed. Try again later.</string>
     <string name="campaigns_general_message_reminder_turned_off">The reminder was turned off, but removing its calendar event failed. Please remove it manually from Calendar.</string>
     <string name="campaigns_general_message_reminder_updated_but">The reminder was updated, but removing the previous calendar event failed. Please remove it manually from Calendar.</string>
     <string name="campaigns_general_message_campaign_deleted_but">The campaign was deleted, but removing its calendar reminder failed. Please remove it manually from Calendar.</string>
-    <string name="orders_general_message_receipt_status_updated">The receipt status could not be updated. Try again later.</string>
+    <string name="orders_general_message_receipt_status_update_failed">The receipt status could not be updated. Try again later.</string>
     <string name="orders_general_label_open_settings">Open Settings</string>
     <string name="orders_detail_label_campaign_name">Campaign Name</string>
     <string name="campaigns_edit_message_another_campaign_already">Another campaign already uses this name. Please choose a different name.</string>
     <string name="campaigns_detail_label_reminder_time">Reminder Time</string>
     <string name="orders_edit_label_optional">Optional</string>
     <string name="campaigns_edit_message_campaign_has_unsaved">This campaign has unsaved changes that will be lost if you leave.</string>
-    <string name="campaigns_general_message_campaign_saved_try">The campaign could not be saved. Try again later.</string>
+    <string name="campaigns_general_message_campaign_save_failed">The campaign could not be saved. Try again later.</string>
     <string name="campaigns_edit_reminder_date">Reminder Date</string>
 
     <!-- 第 4 組：訂單 -->
@@ -490,15 +490,15 @@
     <string name="orders_general_label_keep_photo">Keep This Photo</string>
     <string name="orders_general_label_last_month">Last Month</string>
     <string name="orders_general_message_batch_status_update">The batch status update failed. Try again later.</string>
-    <string name="orders_general_message_category_added_try">The category could not be added. Try again later.</string>
-    <string name="orders_general_message_merged_order_saved">The merged order could not be saved. Try again later.</string>
-    <string name="orders_general_message_order_deleted_try">The order could not be deleted. Try again later.</string>
+    <string name="orders_general_message_category_addition_failed">The category could not be added. Try again later.</string>
+    <string name="orders_general_message_merged_order_save_failed">The merged order could not be saved. Try again later.</string>
+    <string name="orders_general_message_order_deletion_failed">The order could not be deleted. Try again later.</string>
     <string name="orders_general_message_order_no_longer_exists">The order no longer exists, so this change was not saved.</string>
-    <string name="orders_general_message_order_saved_try">The order could not be saved. Try again later.</string>
-    <string name="orders_general_message_order_source_added">The order source could not be added. Try again later.</string>
-    <string name="orders_general_message_order_status_updated">The order status could not be updated. Try again later.</string>
-    <string name="orders_general_message_payment_method_added">The payment method could not be added. Try again later.</string>
-    <string name="orders_general_message_reconciliation_status_added">The reconciliation status could not be added. Try again later.</string>
+    <string name="orders_general_message_order_save_failed">The order could not be saved. Try again later.</string>
+    <string name="orders_general_message_order_source_addition_failed">The order source could not be added. Try again later.</string>
+    <string name="orders_general_message_order_status_update_failed">The order status could not be updated. Try again later.</string>
+    <string name="orders_general_message_payment_method_addition_failed">The payment method could not be added. Try again later.</string>
+    <string name="orders_general_message_reconciliation_status_addition_failed">The reconciliation status could not be added. Try again later.</string>
     <string name="orders_list_button_apply">Apply</string>
     <string name="orders_list_button_continue">Continue</string>
     <string name="orders_list_label_category1">Category</string>
@@ -508,8 +508,8 @@
     <string name="orders_list_label_filter">Filter</string>
     <string name="orders_list_label_item_name">Item Name</string>
     <string name="orders_list_label_load_orders">Load Orders</string>
-    <string name="orders_list_label_matching_categories">No Matching Categories</string>
-    <string name="orders_list_label_matching_orders">No Matching Orders</string>
+    <string name="orders_list_label_no_matching_categories">No Matching Categories</string>
+    <string name="orders_list_label_no_matching_orders">No Matching Orders</string>
     <string name="orders_list_label_merged">Merged</string>
     <string name="orders_list_label_month">This Month</string>
     <string name="orders_list_label_new_order">New Order</string>
@@ -522,7 +522,7 @@
     <string name="orders_list_placeholder_search_customers_order">Search customers, order numbers, or items</string>
     <string name="orders_merge_label_canceled">Canceled</string>
     <string name="orders_merge_label_keep_photos">Keep Photos</string>
-    <string name="orders_merge_label_orders_available_merge">No Orders Available to Merge</string>
+    <string name="orders_merge_label_no_mergeable_orders">No Orders Available to Merge</string>
     <string name="orders_merge_message_candidate_filter_notice">Only orders with the same currency (%1$s) and customer “%2$s” are listed; selecting one opens the confirmation form with merged data.</string>
     <string name="orders_merge_message_orders_changed_elsewhere">One of these orders was changed or deleted elsewhere, so they can\'t be merged. Choose again.</string>
     <string name="orders_merge_message_orders_only_merged">Orders can only be merged when they use the same currency, belong to the same customer, and are neither merged nor canceled.</string>
@@ -578,7 +578,7 @@
     <string name="insights_chart_label_six_month_net_profit">6-Month Net Profit</string>
     <string name="insights_chart_label_twelve_month_net_profit">12-Month Net Profit</string>
     <string name="insights_chart_label_comparison">— No comparison</string>
-    <string name="insights_chart_label_enough_data_insights">Not Enough Data for Insights</string>
+    <string name="insights_chart_label_not_enough_data_for_insights">Not Enough Data for Insights</string>
     <string name="insights_chart_message_add_few_orders">Add a few orders in the Orders tab to see trends, category rankings, cost structure, and the order heatmap here.</string>
     <string name="insights_chart_label_category_ranking">Category Ranking</string>
     <string name="insights_chart_label_category_data">No Category Data</string>
@@ -614,11 +614,11 @@
     <string name="fx_rates_label_conversion_rate">1 %1$s = %2$s TWD</string>
     <string name="quote_calculator_message_amount_out_of_range">The amount is out of range.</string>
     <string name="fx_rates_label_live_rates_to">Live Rates (to TWD)</string>
-    <string name="fx_rates_label_connected">Not connected</string>
+    <string name="fx_rates_label_not_connected">Not connected</string>
     <string name="fx_rates_label_source_timestamp">%1$s · %2$s</string>
     <string name="fx_rates_label_select_source_currency">Select Source Currency</string>
     <string name="quote_calculator_label_loading_exchange_rates">Loading exchange rates…</string>
-    <string name="quote_calculator_message_exchange_rate_available">No exchange rate available; the quote cannot be calculated yet.</string>
+    <string name="quote_calculator_message_exchange_rate_unavailable">No exchange rate available; the quote cannot be calculated yet.</string>
     <string name="quote_calculator_message_network_error_occurred">A network error occurred, so the suggested price cannot be calculated.</string>
     <string name="quote_calculator_message_http_error_code">The exchange-rate API returned HTTP %1$d, so the suggested price cannot be calculated.</string>
     <string name="quote_calculator_message_exchangerate_data_invalid">The exchange-rate data is invalid, so the suggested price cannot be calculated.</string>
@@ -636,7 +636,7 @@
     <string name="quote_calculator_label_select_order_source_first">Select an order source first</string>
     <string name="quote_calculator_label_suggested_price">Suggested Price</string>
     <string name="quote_calculator_label_estimated_profit">Estimated Profit %1$s · %2$s</string>
-    <string name="quote_calculator_label_exchange_rate_available">No Exchange Rate Available</string>
+    <string name="quote_calculator_label_exchange_rate_unavailable">No Exchange Rate Available</string>
     <string name="quote_calculator_message_network_connection_needed">A network connection is needed to load rates before costs can be broken down; please try again later.</string>
     <string name="quote_calculator_label_breakdown_unavailable">Cost Breakdown Unavailable</string>
     <string name="quote_calculator_message_no_order_sources">No order sources yet. Add one in Order Sources first.</string>
@@ -657,7 +657,7 @@
     <string name="ai_summary_message_api_quota_has">The API quota has been exhausted. Try again later.</string>
     <string name="ai_summary_message_server_error_status_code">The server returned an error (%1$d), so the summary could not be completed.</string>
     <string name="ai_summary_message_connection_problem_occurred">A connection problem occurred. Check your network and try again.</string>
-    <string name="ai_summary_message_response_parsed_try">The response could not be parsed. Try again later.</string>
+    <string name="ai_summary_message_response_parse_failed">The response could not be parsed. Try again later.</string>
     <string name="ai_summary_message_service_error_code">The service returned an error (%1$s). Try again later.</string>
     <string name="ai_summary_message_summary_failed_try">The summary failed. Try again later.</string>
     <string name="settings_privacy_policy_url">https://buyledger.leoho.app/privacy#en</string>

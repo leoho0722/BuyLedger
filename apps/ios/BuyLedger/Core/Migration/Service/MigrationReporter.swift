@@ -32,7 +32,7 @@ extension MigrationReporter {
     func makeReport() async -> MigrationReport {
         MigrationReport(
             legacyRecordCounts: await legacyRecordCounts(),
-            ledger: await preparer.currentAccess(),
+            ledger: await preparer.openIfAllowed(),
             switchedAt: switchedAt,
             retirement: preparer.validRetirement,
             movedAsideLedgers: movedAsideLedgers()

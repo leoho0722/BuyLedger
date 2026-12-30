@@ -36,7 +36,7 @@ internal class FakeAppLaunchPreparer : AppLaunchPreparer {
      * @param emitter 接收結果的物件
      * @throws CancellationException 被取消時
      */
-    override suspend fun observe(emitter: LaunchReadinessEmitter) {
+    override suspend fun prepare(emitter: LaunchReadinessEmitter) {
         try {
             for (readiness in source) {
                 emitter.emit(readiness)

@@ -36,13 +36,13 @@ struct MigrationLaunchPreparerTests {
 
     /// 驗證準備完成之前都不能顯示主內容，之後回報資料可用，SwiftData 的狀況改變時再更新；只要求準備一次
     @Test("準備完成才回報資料可用，SwiftData 的狀況改變時更新")
-    func observe_準備到資料可用_依序送出結果() async {
+    func prepare_準備到資料可用_依序送出結果() async {
         // Given
         let engine = FakeMigrationService()
         let preparer = makePreparer(engine, gate: .checking)
         let emitter = KotlinReference(RecordingLaunchReadinessEmitter())
         var arrivals = emitter.object.arrivals.makeAsyncIterator()
-        let observation = observe(preparer, emitter)
+        let observation = prepare(preparer, emitter)
         var received = [await arrivals.next()]
 
         // When
@@ -77,7 +77,7 @@ struct MigrationLaunchPreparerTests {
         "照引擎的狀態回報舊資料有沒有匯入",
         arguments: [.pendingImport, .imported, .absent] as [LegacyDataState]
     )
-    func observe_主內容可以出現_回報舊資料的狀況(legacyData: LegacyDataState) async {
+    func prepare_主內容可以出現_回報舊資料的狀況(legacyData: LegacyDataState) async {
         // Given
         let engine = FakeMigrationService(
             status: MigrationStatus(gate: .ready, mode: .sharedPrimary, legacyData: legacyData)
@@ -87,7 +87,7 @@ struct MigrationLaunchPreparerTests {
         var arrivals = emitter.object.arrivals.makeAsyncIterator()
 
         // When
-        let observation = observe(preparer, emitter)
+        let observation = prepare(preparer, emitter)
         let first = await arrivals.next()
         let second = await arrivals.next()
         observation.cancel()
@@ -104,13 +104,13 @@ struct MigrationLaunchPreparerTests {
     ///
     /// - Parameter example: 阻擋畫面的內容與預期的選項
     @Test("阻擋時交出選項、確認與解鎖條件", arguments: BlockExample.all)
-    func observe_阻擋_交出選項與條件(example: BlockExample) async throws {
+    func prepare_阻擋_交出選項與條件(example: BlockExample) async throws {
         // Given
         let engine = FakeMigrationService()
         let preparer = makePreparer(engine, gate: .checking)
         let emitter = KotlinReference(RecordingLaunchReadinessEmitter())
         var arrivals = emitter.object.arrivals.makeAsyncIterator()
-        let observation = observe(preparer, emitter)
+        let observation = prepare(preparer, emitter)
         _ = await arrivals.next()
 
         // When
@@ -134,7 +134,7 @@ struct MigrationLaunchPreparerTests {
     ///
     /// - Throws: 收到的結果不是處置畫面時丟出錯誤
     @Test("重試後仍然阻擋時換成新的原因")
-    func observe_重試後仍然阻擋_換成新的原因() async throws {
+    func prepare_重試後仍然阻擋_換成新的原因() async throws {
         // Given
         let missing = LaunchBlock(reason: .sharedUnavailable(.fileMissing))
         let damaged = LaunchBlock(reason: .sharedUnavailable(.damaged), sharedOrderCount: 3)
@@ -142,7 +142,7 @@ struct MigrationLaunchPreparerTests {
         let preparer = makePreparer(engine, gate: .checking)
         let emitter = KotlinReference(RecordingLaunchReadinessEmitter())
         var arrivals = emitter.object.arrivals.makeAsyncIterator()
-        let observation = observe(preparer, emitter)
+        let observation = prepare(preparer, emitter)
         _ = await arrivals.next()
         let first = await arrivals.next()
 
@@ -173,7 +173,7 @@ struct MigrationLaunchPreparerTests {
             .legacyStoreUnavailable,
         ] as [MigrationStatus.LaunchGate]
     )
-    func observe_第一個畫面就阻擋_不開始準備(gate: MigrationStatus.LaunchGate) async {
+    func prepare_第一個畫面就阻擋_不開始準備(gate: MigrationStatus.LaunchGate) async {
         // Given
         let engine = FakeMigrationService(status: MigrationStatus(gate: gate))
         let preparer = makePreparer(engine, gate: gate)
@@ -181,7 +181,7 @@ struct MigrationLaunchPreparerTests {
         var arrivals = emitter.object.arrivals.makeAsyncIterator()
 
         // When
-        let observation = observe(preparer, emitter)
+        let observation = prepare(preparer, emitter)
         let first = await arrivals.next()
         observation.cancel()
         _ = await observation.result
@@ -195,13 +195,13 @@ struct MigrationLaunchPreparerTests {
 
     /// 驗證被取消時丟出取消錯誤，之後的改變只記下來，不再送給接收端
     @Test("取消後丟出取消錯誤，不再送出結果")
-    func observe_取消_丟出取消錯誤且不再送出() async throws {
+    func prepare_取消_丟出取消錯誤且不再送出() async throws {
         // Given
         let engine = FakeMigrationService(status: MigrationStatus(gate: .legacyStoreUnavailable))
         let preparer = makePreparer(engine, gate: .legacyStoreUnavailable)
         let emitter = KotlinReference(RecordingLaunchReadinessEmitter())
         var arrivals = emitter.object.arrivals.makeAsyncIterator()
-        let observation = observe(preparer, emitter)
+        let observation = prepare(preparer, emitter)
         _ = await arrivals.next()
 
         // When
@@ -264,7 +264,7 @@ struct MigrationLaunchPreparerTests {
         }
         let emitter = KotlinReference(RecordingLaunchReadinessEmitter())
         var arrivals = emitter.object.arrivals.makeAsyncIterator()
-        let observation = observe(preparer, emitter)
+        let observation = prepare(preparer, emitter)
         _ = await arrivals.next()
         let explanation = LaunchExplanation(block: nil).text
 
@@ -315,7 +315,7 @@ struct MigrationLaunchPreparerTests {
         )
         let emitter = KotlinReference(RecordingLaunchReadinessEmitter())
         var arrivals = emitter.object.arrivals.makeAsyncIterator()
-        let observation = observe(preparer, emitter)
+        let observation = prepare(preparer, emitter)
         _ = await arrivals.next()
 
         // When
@@ -351,7 +351,7 @@ struct MigrationLaunchPreparerTests {
     func resolve_復原失敗後改選其他動作_不再說明失敗的原因() async throws {
         // Given
         let block = LaunchBlock(
-            reason: .switchAborted(.legacyStoreUnavailable),
+            reason: .switchNotCompleted(.legacyStoreUnavailable),
             legacyStore: .pending(orderCount: nil)
         )
         let engine = FakeMigrationService(status: MigrationStatus(gate: .blocked(block)))
@@ -366,7 +366,7 @@ struct MigrationLaunchPreparerTests {
         )
         let emitter = KotlinReference(RecordingLaunchReadinessEmitter())
         var arrivals = emitter.object.arrivals.makeAsyncIterator()
-        let observation = observe(preparer, emitter)
+        let observation = prepare(preparer, emitter)
         _ = await arrivals.next()
         let blocked = await arrivals.next()
         let original = try #require(blocked?.prompt)
@@ -412,7 +412,7 @@ struct MigrationLaunchPreparerTests {
     func prepare_復原失敗後由狀態頁重新檢查_不再說明失敗的原因() async throws {
         // Given
         let block = LaunchBlock(
-            reason: .switchAborted(.backupFailed),
+            reason: .switchNotCompleted(.backupFailed),
             legacyStore: .pending(orderCount: nil)
         )
         let engine = FakeMigrationService(status: MigrationStatus(gate: .blocked(block)))
@@ -427,7 +427,7 @@ struct MigrationLaunchPreparerTests {
         )
         let emitter = KotlinReference(RecordingLaunchReadinessEmitter())
         var arrivals = emitter.object.arrivals.makeAsyncIterator()
-        let observation = observe(preparer, emitter)
+        let observation = prepare(preparer, emitter)
         _ = await arrivals.next()
         let blocked = await arrivals.next()
         let original = try #require(blocked?.prompt)
@@ -468,7 +468,7 @@ struct MigrationLaunchPreparerTests {
         }
         let emitter = KotlinReference(RecordingLaunchReadinessEmitter())
         var arrivals = emitter.object.arrivals.makeAsyncIterator()
-        let observation = observe(preparer, emitter)
+        let observation = prepare(preparer, emitter)
         _ = await arrivals.next()
         let explanation = LaunchExplanation(block: nil).text
         let firstRequest = Task {
@@ -506,7 +506,7 @@ struct MigrationLaunchPreparerTests {
         arguments: [
             .checking,
             .ready,
-            .blocked(LaunchBlock(reason: .switchAborted(.backupFailed))),
+            .blocked(LaunchBlock(reason: .switchNotCompleted(.backupFailed))),
             .blocked(LaunchBlock(reason: .sharedUnavailable(.fileMissing))),
             .legacyStoreUnavailable,
         ] as [MigrationStatus.LaunchGate]
@@ -517,7 +517,7 @@ struct MigrationLaunchPreparerTests {
         let engine = FakeMigrationService(status: MigrationStatus(gate: gate))
         let preparer = makePreparer(engine, gate: gate) { log.append("搬移檔案") }
         let confirmed = LaunchExplanation(
-            block: LaunchBlock(reason: .switchAborted(.legacyStoreUnavailable))
+            block: LaunchBlock(reason: .switchNotCompleted(.legacyStoreUnavailable))
         )
 
         // When
@@ -628,7 +628,7 @@ extension MigrationLaunchPreparerTests {
             Self(
                 testDescription: "SwiftData 讀不出來，切換沒有完成",
                 block: LaunchBlock(
-                    reason: .switchAborted(.legacyStoreUnavailable),
+                    reason: .switchNotCompleted(.legacyStoreUnavailable),
                     legacyStore: .pending(orderCount: nil)
                 ),
                 options: [Option(code: "retry"), makeLockedOption("recoverLegacyStore")],
@@ -662,7 +662,7 @@ extension MigrationLaunchPreparerTests {
             Self(
                 testDescription: "切換沒有完成",
                 block: LaunchBlock(
-                    reason: .switchAborted(.insufficientSpace),
+                    reason: .switchNotCompleted(.insufficientSpace),
                     legacyStore: .pending(orderCount: 3)
                 ),
                 options: [Option(code: "retry")],
@@ -816,10 +816,10 @@ private extension MigrationLaunchPreparerTests {
     ///   - preparer: 啟動準備
     ///   - emitter: 記下結果的接收端
     /// - Returns: 取消就停止觀察的工作
-    func observe(
+    func prepare(
         _ preparer: KotlinReference<MigrationLaunchPreparer>,
         _ emitter: KotlinReference<RecordingLaunchReadinessEmitter>
     ) -> Task<Void, any Error> {
-        Task { try await preparer.object.observe(emitter: emitter.object) }
+        Task { try await preparer.object.prepare(emitter: emitter.object) }
     }
 }

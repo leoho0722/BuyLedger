@@ -52,11 +52,11 @@ struct InsightsCoordinatorTests {
 
         // When
         coordinator.receive(.navigate(.ordersOfCategory(categoryName: "美妝")))
-        store.emit(.navigate(.allOrders))
+        store.emit(.navigate(.orderList))
         coordinator.close()
 
         // Then
-        #expect(destinations.values == [.ordersOfCategory(categoryName: "美妝"), .allOrders])
+        #expect(destinations.values == [.ordersOfCategory(categoryName: "美妝"), .orderList])
         #expect(coordinator.root == nil)
     }
 }

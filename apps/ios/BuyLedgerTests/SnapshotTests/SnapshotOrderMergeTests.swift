@@ -13,7 +13,7 @@ import UIKit
 
 @testable import BuyLedger
 
-/// `OrderMergeCandidateSheet` 與 `MergePhotoPickerSheet` 的快照測試，涵蓋候選清單的有無與照片挑選的選取狀態
+/// `OrderMergeCandidateSheet` 與 `MergePhotoPickerView` 的快照測試，涵蓋候選清單的有無與照片挑選的選取狀態
 @MainActor
 struct SnapshotOrderMergeTests {
 
@@ -56,7 +56,7 @@ struct SnapshotOrderMergeTests {
     /// 驗證合併照片挑選步驟收到七張照片且已選滿五張上限時，說明列出總數與上限，已選格顯示彩色勾號，畫面符合基準圖
     ///
     /// - Throws: 照片位元組無法產生時丟出，測試以失敗結束
-    /// - Note: 步驟畫面在 sheet 內由導覽推入，這裡以 `NavigationStack` 包住 `MergePhotoPickerSheet`
+    /// - Note: 步驟畫面在 sheet 內由導覽推入，這裡以 `NavigationStack` 包住 `MergePhotoPickerView`
     /// - Note: 標題使用照片挑選步驟的導覽標題文字
     /// - Note: 導覽列的確認鈕不在快照內
     /// - Note: 照片為固定顏色的 PNG，直接放進照片格，不經過非同步的讀檔
@@ -78,7 +78,7 @@ struct SnapshotOrderMergeTests {
     /// - Throws: 照片位元組無法產生時丟出，測試以失敗結束
     /// - Note: 選取索引為 0、2、4，索引 1、3、5、6 未選取
     /// - Note: 已選格維持彩色勾號
-    /// - Note: 步驟畫面以 `NavigationStack` 包住 `MergePhotoPickerSheet`
+    /// - Note: 步驟畫面以 `NavigationStack` 包住 `MergePhotoPickerView`
     /// - Note: 尺寸為 iPhone 直向 393 × 852
     /// - Note: 照片與滿額測試相同
     @Test
@@ -229,7 +229,7 @@ private extension SnapshotOrderMergeTests {
             maximumCount: 5
         )
         return NavigationStack {
-            MergePhotoPickerSheet(selection: selection, onToggle: { _ in }) { photo in
+            MergePhotoPickerView(selection: selection, onToggle: { _ in }) { photo in
                 imagesByHash[photo.sha256]?
                     .resizable()
                     .scaledToFill()

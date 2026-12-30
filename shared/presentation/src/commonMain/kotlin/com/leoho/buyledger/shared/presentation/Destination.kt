@@ -19,7 +19,7 @@ public sealed interface Destination {
     public data object Settings : Destination
 
     /** 開團清單 */
-    public data object AllCampaigns : Destination
+    public data object CampaignList : Destination
 
     /**
      * 一筆訂單的詳情
@@ -43,7 +43,7 @@ public sealed interface Destination {
     public data class OrderMerge(val primaryId: String) : Destination
 
     /** 訂單清單，保留使用者原本的篩選條件 */
-    public data object AllOrders : Destination
+    public data object OrderList : Destination
 
     /**
      * 只列出一個類別訂單的訂單清單

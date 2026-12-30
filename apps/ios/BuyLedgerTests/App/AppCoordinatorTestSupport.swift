@@ -46,7 +46,7 @@ final class AppCoordinatorTestSupport {
                 notifyForeground: {}
             ),
             factories: stores.factories,
-            activeWindow: ActiveWindowTracker(),
+            activeWindowTracker: ActiveWindowTracker(),
             photoService: .previewValue,
             photoLoader: .fixed(),
             appVersion: "1.0",

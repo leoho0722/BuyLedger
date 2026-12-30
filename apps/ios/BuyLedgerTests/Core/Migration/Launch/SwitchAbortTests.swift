@@ -31,7 +31,7 @@ struct SwitchAbortTests {
         let firstLaunch = await device.launch()
         let issues = try await firstLaunch.sharedStatus().issues
         let countAfterFirstLaunch = device.summaries.count
-        let attemptChecksum = device.state?.lastSwitchAttemptSourceChecksum
+        let attemptChecksum = device.state?.lastMismatchedLegacyChecksum
         try await firstLaunch.terminate()
         let secondLaunch = await device.launch()
         let countAfterSecondLaunch = device.summaries.count
@@ -42,7 +42,7 @@ struct SwitchAbortTests {
         // Then
         for launch in [firstLaunch, secondLaunch, thirdLaunch] {
             #expect(Array(launch.gates.dropLast()) == [.checking, .preparing])
-            #expect(launch.blockReason == .switchAborted(.switchAborted))
+            #expect(launch.blockReason == .switchNotCompleted(.switchAborted))
             #expect(launch.preparedMode == .needsAttention(.switchAborted))
         }
         #expect(issues.filter { $0.code == "primarySwitchAborted" }.map(\.detail) == ["notEqual"])
@@ -52,7 +52,7 @@ struct SwitchAbortTests {
         #expect(device.summaries.count == 3)
         #expect(attemptChecksum != nil)
         #expect(
-            try await device.state?.lastSwitchAttemptSourceChecksum == device.legacyChecksum()
+            try await device.state?.lastMismatchedLegacyChecksum == device.legacyChecksum()
         )
         #expect(device.state?.primaryStore == .swiftData)
         #expect(device.state?.unfinishedImportCount == 0)
@@ -75,7 +75,7 @@ struct SwitchAbortTests {
         let assembly = device.makeAssembly(at: MigrationTestDevice.switchTime)
         let service = assembly.makeRuntime().service
         let gate = await service.finishPreparing()
-        let report = try #require(await service.refreshedStatus().report)
+        let report = try #require(await service.refreshStatus().report)
         let summaryCount = device.allSummaries.count
         let legacyChecksum = try await device.legacyChecksum()
 
@@ -85,9 +85,9 @@ struct SwitchAbortTests {
         await service.waitUntilIdle()
 
         // Then
-        let status = await service.refreshedStatus()
+        let status = await service.refreshStatus()
         let block = LaunchBlock(
-            reason: .switchAborted(.switchAborted),
+            reason: .switchNotCompleted(.switchAborted),
             legacyStore: .pending(orderCount: 1),
             sharedOrderCount: 1
         )
@@ -125,11 +125,11 @@ struct SwitchAbortTests {
 
         // When
         _ = await launch.perform(
-            .resolveBlock(.retry, reason: .switchAborted(.insufficientSpace))
+            .resolveBlock(.retry, reason: .switchNotCompleted(.insufficientSpace))
         )
 
         // Then
-        #expect(blockReason == .switchAborted(.insufficientSpace))
+        #expect(blockReason == .switchNotCompleted(.insufficientSpace))
         #expect(launch.preparedMode == .needsAttention(.insufficientSpace))
         #expect(!hasDatabase)
         #expect(primaryStore == .swiftData)
@@ -158,12 +158,12 @@ struct SwitchAbortTests {
         let launch = await MigrationTestLaunch(operations)
 
         // Then
-        #expect(launch.blockReason == .switchAborted(.switchAborted))
+        #expect(launch.blockReason == .switchNotCompleted(.switchAborted))
         #expect(launch.preparedMode == .needsAttention(.switchAborted))
         #expect(device.switchSummaries.map(\.outcomeCode) == ["resultsNotEqual"])
         #expect(device.summaries.count == 1)
         #expect(device.state?.primaryStore == .swiftData)
-        #expect(device.state?.lastSwitchAttemptSourceChecksum == nil)
+        #expect(device.state?.lastMismatchedLegacyChecksum == nil)
         try await launch.terminate()
         try device.remove()
     }
@@ -181,8 +181,8 @@ struct SwitchAbortTests {
         let launch = await device.launch()
 
         // Then
-        #expect(launch.blockReason == .switchAborted(.sharedDatabaseUnreadable))
-        #expect(launch.preparedMode == .needsAttention(.sharedDatabaseUnreadable))
+        #expect(launch.blockReason == .switchNotCompleted(.sharedLedgerUnreadable))
+        #expect(launch.preparedMode == .needsAttention(.sharedLedgerUnreadable))
         #expect(device.switchSummaries.map(\.outcomeCode) == ["comparisonNotRecorded"])
         #expect(device.state?.primaryStore == .swiftData)
         try await launch.terminate()
@@ -197,7 +197,7 @@ struct SwitchAbortTests {
         // Given
         let device = try await makeImportedDevice()
         try device.rejectComparisonRecords()
-        let reason = LaunchBlockReason.switchAborted(.sharedDatabaseUnreadable)
+        let reason = LaunchBlockReason.switchNotCompleted(.sharedLedgerUnreadable)
         let launch = await device.launch(
             device.makeAssembly(
                 at: MigrationTestDevice.switchTime,
@@ -246,7 +246,7 @@ struct SwitchAbortTests {
         let launch = await device.launch(database: database)
 
         // Then
-        #expect(launch.blockReason == .switchAborted(.legacyStoreUnavailable))
+        #expect(launch.blockReason == .switchNotCompleted(.legacyStoreUnavailable))
         #expect(launch.preparedMode == .needsAttention(.legacyStoreUnavailable))
         #expect(device.switchSummaries.map(\.outcomeCode) == ["legacyStoreUnreadable"])
         #expect(device.state?.primaryStore == .swiftData)
@@ -312,12 +312,12 @@ struct SwitchAbortTests {
 
         // When
         _ = await launch.perform(
-            .resolveBlock(.retry, reason: .switchAborted(.repeatedInterruptions))
+            .resolveBlock(.retry, reason: .switchNotCompleted(.repeatedInterruptions))
         )
 
         // Then
-        #expect(firstReason == .switchAborted(.repeatedInterruptions))
-        #expect(automaticReason == .switchAborted(.repeatedInterruptions))
+        #expect(firstReason == .switchNotCompleted(.repeatedInterruptions))
+        #expect(automaticReason == .switchNotCompleted(.repeatedInterruptions))
         #expect(automaticSummaryCount == 0)
         #expect(launch.status.gate == .ready)
         #expect(launch.status.mode == .sharedPrimary)
@@ -346,7 +346,7 @@ struct SwitchAbortTests {
 
         // When
         _ = await launch.perform(
-            .resolveBlock(.retry, reason: .switchAborted(.switchAborted))
+            .resolveBlock(.retry, reason: .switchNotCompleted(.switchAborted))
         )
 
         // Then
@@ -355,7 +355,7 @@ struct SwitchAbortTests {
         #expect(device.summaries.count == 3)
         #expect(
             launch.blockReason
-                == (isEqualAfterRebuild ? nil : .switchAborted(.switchAborted))
+                == (isEqualAfterRebuild ? nil : .switchNotCompleted(.switchAborted))
         )
         #expect(device.state?.primaryStore == (isEqualAfterRebuild ? .shared : .swiftData))
         try await launch.terminate()

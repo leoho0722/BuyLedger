@@ -70,10 +70,10 @@ extension FeeItemManagementPresentations {
         case .discardCancelled:
             return FeeItemManagementIntent.DiscardCancelled.shared
 
-        case .deletionConfirmed:
+        case .deleteConfirmed:
             return FeeItemManagementIntent.DeleteConfirmed.shared
 
-        case .deletionCancelled:
+        case .deleteCancelled:
             return FeeItemManagementIntent.DeleteCancelled.shared
 
         case .noticeDismissed:

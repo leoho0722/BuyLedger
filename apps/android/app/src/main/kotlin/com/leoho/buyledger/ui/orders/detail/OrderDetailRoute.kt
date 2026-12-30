@@ -12,7 +12,7 @@ import com.leoho.buyledger.shared.presentation.orderlist.OrderListOutput
 import com.leoho.buyledger.shared.presentation.orderlist.OrderListState
 import com.leoho.buyledger.ui.navigation.OrdersCoordinator
 import com.leoho.buyledger.ui.navigation.StoreHandle
-import com.leoho.buyledger.ui.navigation.collectScreenState
+import com.leoho.buyledger.ui.navigation.collectStateAndOutputs
 import com.leoho.buyledger.ui.navigation.storeViewModel
 import com.leoho.buyledger.ui.orders.list.OrdersDialogs
 import java.time.ZoneId
@@ -39,7 +39,7 @@ fun OrderDetailRoute(
     onBack: () -> Unit,
 ) {
     val model = storeViewModel(makeStore, handleOutput = { coordinator.handleDetail(entryId, it) })
-    val state by model.collectScreenState()
+    val state by model.collectStateAndOutputs()
     val listState by list.state.collectAsStateWithLifecycle()
     OrderDetailScreen(state = state, timeZone = timeZone, onIntent = model.store::send, onBack = onBack)
     // 詳情與表單開關的動畫期間兩個畫面都在，只由上面的那一個顯示

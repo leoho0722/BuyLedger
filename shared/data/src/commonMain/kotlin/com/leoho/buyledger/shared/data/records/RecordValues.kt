@@ -38,7 +38,7 @@ internal class RecordValues(private val entity: String, private val identifier: 
      * @return 保存值是 [text] 的列舉項目
      * @throws PersistenceFailureException [T] 沒有這個保存值時 ([PersistenceFailure.DataCorruption])
      */
-    inline fun <reified T> storedValue(field: String, text: String): T where T : Enum<T>, T : StoredValueEnum =
+    inline fun <reified T> enumValue(field: String, text: String): T where T : Enum<T>, T : StoredValueEnum =
         enumFromStoredValue<T>(text).getOrElse { throw corruption(field) }
 
     /**

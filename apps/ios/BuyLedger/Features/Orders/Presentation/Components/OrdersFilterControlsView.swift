@@ -73,7 +73,7 @@ private extension OrdersFilterControlsView {
             isSelected: viewState.statusFilter == filter
         ) {
             send(
-                OrderListIntent.StatusFilterPicked(status: filter.orderStatus?.sharedOrderStatus)
+                OrderListIntent.StatusFilterSelected(status: filter.orderStatus?.sharedOrderStatus)
             )
         }
         .accessibilityIdentifier(BLAccessibilityID.Orders.statusChip(filter.id))

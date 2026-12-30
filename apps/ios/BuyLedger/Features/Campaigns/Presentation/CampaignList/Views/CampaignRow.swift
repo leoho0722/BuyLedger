@@ -39,7 +39,7 @@ struct CampaignRow: View {
             if let figures = campaign.figures {
                 ordersSummary(figures)
 
-                deliveryProgress(figures)
+                arrivalProgress(figures)
 
                 receiptProgress(figures)
             } else {
@@ -127,13 +127,13 @@ private extension CampaignRow {
     ///
     /// - Parameter figures: 開團的訂單彙總
     /// - Returns: 到貨筆數與進度條
-    func deliveryProgress(_ figures: CampaignListFigures) -> some View {
+    func arrivalProgress(_ figures: CampaignListFigures) -> some View {
         CampaignProgressItem(
             title: "campaigns.list.label.arrived",
             trailingText: figures.arrivedCount.formatted(
-                .progressCount(total: figures.activeCount)
+                .progressCount(total: figures.expectedArrivalCount)
             ),
-            value: figures.deliveryRatio
+            value: figures.arrivalRatio
         )
     }
 

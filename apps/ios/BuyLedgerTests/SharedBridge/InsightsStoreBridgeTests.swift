@@ -238,7 +238,7 @@ struct InsightsStoreBridgeTests {
             // Then
             #expect(
                 outputs == [
-                    .navigate(.allCampaigns),
+                    .navigate(.campaignList),
                     .navigate(.ordersOfCategory(categoryName: "美妝")),
                 ]
             )

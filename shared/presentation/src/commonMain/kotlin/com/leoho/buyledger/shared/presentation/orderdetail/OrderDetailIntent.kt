@@ -26,10 +26,10 @@ public sealed interface OrderDetailIntent {
     public data object DeleteTapped : OrderDetailIntent
 
     /** 使用者確認刪除 */
-    public data object DeletionConfirmed : OrderDetailIntent
+    public data object DeleteConfirmed : OrderDetailIntent
 
     /** 使用者放棄刪除 */
-    public data object DeletionDismissed : OrderDetailIntent
+    public data object DeleteCancelled : OrderDetailIntent
 
     /** 使用者看完說明 */
     public data object NoticeDismissed : OrderDetailIntent
@@ -82,4 +82,4 @@ internal data object StatusUpdateFailed : OrderDetailIntent
 internal data object OrderDeleted : OrderDetailIntent
 
 /** 刪除寫入失敗 */
-internal data object DeletionFailed : OrderDetailIntent
+internal data object DeleteFailed : OrderDetailIntent

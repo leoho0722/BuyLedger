@@ -338,7 +338,7 @@ struct FxViewStateTests {
         )
 
         // Then
-        #expect(subtitle.key == "fx.rates.label.connected")
+        #expect(subtitle.key == "fx.rates.label.notConnected")
         #expect(scenario.language.resolve(subtitle) == scenario.expected)
     }
 

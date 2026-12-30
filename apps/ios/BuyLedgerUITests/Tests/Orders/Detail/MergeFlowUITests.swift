@@ -21,7 +21,7 @@ final class MergeFlowUITests: BLUITestCase {
         let merge = try OrdersScreen(app: app).open()
             .tapOrder(orderID: OrdersSeedFixture.mergeOrderID).openMerge()
         let edit = try merge.tapCandidate(orderID: OrdersSeedFixture.mergeCandidateOrderID)
-        try edit.submitCustomerName()
+        try edit.pressReturnInCustomerField()
 
         // When
         try app.dismissSheetBySwipe(edit.rootElement)

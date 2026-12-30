@@ -39,7 +39,7 @@ final class DashboardAccessibilityUITests: BLUITestCase {
     /// 驗證總覽的淨獲利走勢圖仍朗讀整體摘要
     ///
     /// - Throws: 總覽頁未就緒時丟出測試錯誤
-    func testTask_淨獲利走勢圖_朗讀整體摘要() throws {
+    func testOpen_淨獲利走勢圖_朗讀整體摘要() throws {
         // Given
         let summary = "月獲利走勢圖，共 12 個月，整體上升，最低 $2,788，最高 $11,390"
         let app = try launch(LaunchOptions(seed: .insightsRange))

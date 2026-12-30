@@ -16,7 +16,7 @@ final class InsightsLaunchLoadingUITests: BLUITestCase {
     /// 驗證冷啟動先開分析頁時，每團毛利排行列出兩個開團，不需先進入開團分頁
     ///
     /// - Throws: 分析頁未就緒或內容未載入時丟出測試錯誤
-    func testTask_冷啟動先開分析頁_每團毛利排行列出開團() throws {
+    func testOpen_冷啟動先開分析頁_每團毛利排行列出開團() throws {
         // Given
         // 有歸屬訂單的兩個開團唯一識別碼，位於 `campaignsWithOrders` 種子中
         let campaignIDs = [CampaignSeedFixture.koreaCampaignID, "CMP-SAMPLE-JP-MAR"]

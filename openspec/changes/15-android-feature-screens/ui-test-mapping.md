@@ -21,11 +21,11 @@ iOS 的每個 UI 測試一列，寫出驗證同一個行為的 Android 測試。
 
 | iOS 測試 | Android 測試 | 說明 |
 | --- | --- | --- |
-| `testTask_空資料_顯示空狀態` | `CampaignListFlowTest.launch_沒有開團_顯示空狀態` |  |
+| `testOpen_空資料_顯示空狀態` | `CampaignListFlowTest.launch_沒有開團_顯示空狀態` |  |
 | `testRetryTapped_每次載入皆失敗_仍顯示失敗畫面與重試鍵` | `CampaignListFlowTest.retry_每次讀取都失敗_仍顯示失敗畫面與重試鍵` |  |
 | `testConfirmDelete_長按選單刪除先取消再確認_確認後才移除` | `CampaignListFlowTest.confirmDelete_長按選單先取消再確認_確認後才移除` |  |
-| `testDetailSelectionChanged_收合版返回後轉橫向_清空選取並顯示空詳情提示` | `CampaignListFlowTest.goBack_看過詳情後返回並旋轉_停在開團列表` | 已驗證返回並旋轉後停在清單、不再顯示詳情；並排版面的空詳情提示不適用，因為 design 的 Non-Goals 與 decisions「只有 iOS 有的畫面」寫明第一版不做雙欄。 |
-| `testDetailSelectionChanged_從總覽點開團_推入詳情且返回後可再開啟` | `DashboardFlowTest.openCampaign_點擊開團卡的一列_顯示開團詳情` | 返回後再開啟同一筆只驗在 iOS：那是清單選取狀態的行為，Android 的清單沒有選取狀態 |
+| `testCampaignSelected_收合版返回後轉橫向_清空選取並顯示空詳情提示` | `CampaignListFlowTest.goBack_看過詳情後返回並旋轉_停在開團列表` | 已驗證返回並旋轉後停在清單、不再顯示詳情；並排版面的空詳情提示不適用，因為 design 的 Non-Goals 與 decisions「只有 iOS 有的畫面」寫明第一版不做雙欄。 |
+| `testCampaignTapped_從總覽點開團_推入詳情且返回後可再開啟` | `DashboardFlowTest.openCampaign_點擊開團卡的一列_顯示開團詳情` | 返回後再開啟同一筆只驗在 iOS：那是清單選取狀態的行為，Android 的清單沒有選取狀態 |
 
 ### `CampaignDetailUITests`
 
@@ -38,7 +38,7 @@ iOS 的每個 UI 測試一列，寫出驗證同一個行為的 Android 測試。
 | `testReceiptToggleTapped_未收款訂單標記收款_已收更新且應收不變` | `CampaignDetailFlowTest.toggleReceipt_未收款訂單_已收更新而且應收不變` |  |
 | `testReceiptToggleTapped_已收款再切換_已收還原` | `CampaignDetailFlowTest.toggleReceipt_切換兩次_已收還原`<br>`CampaignDetailFlowTest.toggleReceipt_未收款訂單_已收更新而且應收不變` | iOS 另外斷言應收維持 $16,780，切換兩次的測試沒有檢查應收，應收不受收款狀態影響由第二個測試在標記收款時驗證；要完全相同可在切換兩次的測試結尾再檢查一次應收。 |
 | `testUnpaidOnlyToggled_開啟_隱藏已收款客戶列` | `CampaignDetailFlowTest.toggleUnpaidOnly_開啟_隱藏已收款客戶列` |  |
-| `testDetailSelectionChanged_返回後再進入_保留未收款篩選` | `CampaignDetailFlowTest.reopen_返回後再進入_保留未收款篩選` |  |
+| `testCampaignSelected_返回後再進入_保留未收款篩選` | `CampaignDetailFlowTest.reopen_返回後再進入_保留未收款篩選` |  |
 
 ### `CampaignsProgressAccessibilityUITests`
 
@@ -69,7 +69,7 @@ iOS 的每個 UI 測試一列，寫出驗證同一個行為的 Android 測試。
 
 | iOS 測試 | Android 測試 | 說明 |
 | --- | --- | --- |
-| `testTask_空資料_顯示空狀態` | `CustomersFlowTest.launch_沒有訂單_顯示空狀態` |  |
+| `testOpen_空資料_顯示空狀態` | `CustomersFlowTest.launch_沒有訂單_顯示空狀態` |  |
 
 ### `RootNavigationCustomerOrdersUITests`
 
@@ -82,8 +82,8 @@ iOS 的每個 UI 測試一列，寫出驗證同一個行為的 Android 測試。
 
 | iOS 測試 | Android 測試 | 說明 |
 | --- | --- | --- |
-| `testTask_訂單每次讀取皆失敗_顯示失敗訊息與重試鍵而非空狀態` | `CustomersLoadStateTest.launch_訂單讀取失敗_顯示失敗與重試鍵而不是空狀態` |  |
-| `testTask_訂單延遲讀取失敗_讀取中顯示載入中且完成後顯示失敗訊息與重試鍵` | `CustomersLoadStateTest.launch_讀取還沒結束_先顯示載入中再顯示失敗` |  |
+| `testOpen_訂單每次讀取皆失敗_顯示失敗訊息與重試鍵而非空狀態` | `CustomersLoadStateTest.launch_訂單讀取失敗_顯示失敗與重試鍵而不是空狀態` |  |
+| `testOpen_訂單延遲讀取失敗_讀取中顯示載入中且完成後顯示失敗訊息與重試鍵` | `CustomersLoadStateTest.launch_讀取還沒結束_先顯示載入中再顯示失敗` |  |
 | `testRetryTapped_訂單延遲讀取失敗後重試_重新顯示載入中且再次失敗` | `CustomersLoadStateTest.retry_再次失敗_回到載入中後仍顯示失敗` |  |
 | `testRetryTapped_訂單第一次讀取失敗後重試_顯示客戶` | `CustomersLoadStateTest.retry_只有第一次失敗_顯示客戶` |  |
 
@@ -98,7 +98,7 @@ iOS 的每個 UI 測試一列，寫出驗證同一個行為的 Android 測試。
 
 | iOS 測試 | Android 測試 | 說明 |
 | --- | --- | --- |
-| `testTask_冷啟動停在首頁_開團卡列出進行中開團` | `DashboardFlowTest.launch_有進行中開團_開團卡列出開團`<br>`DashboardFlowTest.openCampaign_點擊開團卡的一列_顯示開團詳情` | 第一個測試驗證列出開團，第二個測試捲到那一列並點擊，對應 iOS 確認能捲入可見範圍的部分。 |
+| `testLaunch_冷啟動停在首頁_開團卡列出進行中開團` | `DashboardFlowTest.launch_有進行中開團_開團卡列出開團`<br>`DashboardFlowTest.openCampaign_點擊開團卡的一列_顯示開團詳情` | 第一個測試驗證列出開團，第二個測試捲到那一列並點擊，對應 iOS 確認能捲入可見範圍的部分。 |
 | `testRetryTapped_首次訂單讀取失敗_重試後顯示訂單資料` | `DashboardFlowTest.retry_第一次讀取失敗_重試後顯示近期訂單` |  |
 
 ### `DashboardMonthlyGoalUITests`
@@ -118,22 +118,22 @@ iOS 的每個 UI 測試一列，寫出驗證同一個行為的 Android 測試。
 
 | iOS 測試 | Android 測試 | 說明 |
 | --- | --- | --- |
-| `testTask_冷啟動先開分析頁_每團毛利排行列出開團` | `InsightsFlowTest.launch_直接開分析_毛利排行列出開團` |  |
+| `testOpen_冷啟動先開分析頁_每團毛利排行列出開團` | `InsightsFlowTest.launch_直接開分析_毛利排行列出開團` |  |
 
 ### `InsightsUITests`
 
 | iOS 測試 | Android 測試 | 說明 |
 | --- | --- | --- |
 | `testSelectRange_依序切換三個期間_畫面就緒且分段選取` | `InsightsFlowTest.selectRange_依序切換三個期間_選項是選取狀態` |  |
-| `testTask_合併訂單_總覽趨勢類別與開團獲利一致` | `InsightsFlowTest.profit_合併後的訂單_總覽趨勢類別與開團的獲利一致` |  |
-| `testTask_空資料_顯示空狀態` | `InsightsFlowTest.launch_沒有訂單_顯示空狀態` |  |
+| `testOpen_合併訂單_總覽趨勢類別與開團獲利一致` | `InsightsFlowTest.profit_合併後的訂單_總覽趨勢類別與開團的獲利一致` |  |
+| `testOpen_空資料_顯示空狀態` | `InsightsFlowTest.launch_沒有訂單_顯示空狀態` |  |
 
 ### `DashboardAccessibilityUITests`
 
 | iOS 測試 | Android 測試 | 說明 |
 | --- | --- | --- |
 | `testOpen_本月獲利達月目標一半_進度指示器朗讀百分之五十` | `DashboardFlowTest.open_本月獲利達月目標一半_文字顯示百分之五十` | Android 的進度條是裝飾，達成比例由旁邊的文字朗讀 |
-| `testTask_淨獲利走勢圖_朗讀整體摘要` | `ChartAccessibilityTest.sparkline_有沒有說明_讀得到或完全隱藏`<br>`ChartAccessibilityTest.sparkline_三個資料點_先讀趨勢再依序讀每一點`<br>`DashboardScreenTest.hero_三個月的走勢_先讀趨勢再依序讀每個月的金額` |  |
+| `testOpen_淨獲利走勢圖_朗讀整體摘要` | `ChartAccessibilityTest.sparkline_有沒有說明_讀得到或完全隱藏`<br>`ChartAccessibilityTest.sparkline_三個資料點_先讀趨勢再依序讀每一點`<br>`DashboardScreenTest.hero_三個月的走勢_先讀趨勢再依序讀每個月的金額` |  |
 
 ### `InsightsChartAccessibilityUITests`
 
@@ -326,7 +326,7 @@ iOS 的每個 UI 測試一列，寫出驗證同一個行為的 Android 測試。
 | `testTapAlertButton_刪除確認按取消_項目保留且筆數不變` | `LookupManagementFlowTest.cancelDelete_刪除確認選取消_保留項目而且沒有寫入` |  |
 | `testSaveButtonTapped_新增寫入失敗_表單保留輸入並顯示原因` | `LookupWriteFailureTest.save_新增寫入失敗_表單保留輸入並顯示原因` |  |
 | `testDiscardChangesButtonTapped_新增寫入失敗後捨棄_清單不出現新名稱` | `LookupWriteFailureTest.discard_新增寫入失敗後捨棄_清單沒有新名稱也沒有載入錯誤` |  |
-| `testTask_首次載入失敗_顯示載入錯誤文字` | `LookupWriteFailureTest.launch_主檔第一次讀取失敗_顯示載入錯誤` |  |
+| `testOpen_首次載入失敗_顯示載入錯誤文字` | `LookupWriteFailureTest.launch_主檔第一次讀取失敗_顯示載入錯誤` |  |
 | `testDraftName_改名表單轉向後續輸入_草稿保留且單層sheet` | `LookupManagementFlowTest.rotate_改名表單輸入後_草稿保留而且只有一層表單` |  |
 | `testCancelButtonTapped_新增表單有未儲存內容_顯示捨棄確認` | `LookupManagementFlowTest.cancel_新增表單有輸入_下滑不做事而取消與返回先確認` |  |
 | `testTapAlertButton_捨棄確認選繼續編輯_保留草稿且單層sheet` | `LookupManagementFlowTest.cancel_新增表單有輸入_下滑不做事而取消與返回先確認` |  |
@@ -446,8 +446,8 @@ iOS 的每個 UI 測試一列，寫出驗證同一個行為的 Android 測試。
 
 | iOS 測試 | Android 測試 | 說明 |
 | --- | --- | --- |
-| `testDetailSelectionChanged_並排選取後反覆轉向與改選_路徑與詳情同為當前訂單` | 不適用 | 驗證 iPad 在並排與收合之間切換及並排時改選，design 的 Non-Goals 寫明第一版不做雙欄；單欄旋轉後仍是同一筆由 OrderDetailFlowTest.rotate_顯示訂單詳情_仍是同一筆訂單 驗證。 |
-| `testDetailSelectionChanged_首次進入訂單並轉向_點選前維持未選取` | `OrderListFlowTest.rotate_還沒點選訂單_停在清單而且不開啟詳情`<br>`OrderListFlowTest.rotate_橫向_有可以點的訂單列與篩選入口` | 第二個測試驗證橫向點選訂單後才開啟詳情；寬版的未選取提示屬於雙欄，不適用。 |
+| `testTapOrder_並排選取後反覆轉向與改選_路徑與詳情同為當前訂單` | 不適用 | 驗證 iPad 在並排與收合之間切換及並排時改選，design 的 Non-Goals 寫明第一版不做雙欄；單欄旋轉後仍是同一筆由 OrderDetailFlowTest.rotate_顯示訂單詳情_仍是同一筆訂單 驗證。 |
+| `testOpen_首次進入訂單並轉向_點選前維持未選取` | `OrderListFlowTest.rotate_還沒點選訂單_停在清單而且不開啟詳情`<br>`OrderListFlowTest.rotate_橫向_有可以點的訂單列與篩選入口` | 第二個測試驗證橫向點選訂單後才開啟詳情；寬版的未選取提示屬於雙欄，不適用。 |
 | `testSearchTextChanged_並排已選取後搜尋命中與排除_命中保留選取且排除後清空` | 不適用 | 要在詳情旁邊同時操作搜尋，只有 iPad 並排時成立，design 的 Non-Goals 寫明第一版不做雙欄。 |
 | `testStatusFilterSelected_iPhone收合版_膠囊可捲動點選且不進入系統列` | `OrderListFlowTest.selectStatus_捲到後面的狀態_可以點選而且不被分頁列遮住` |  |
 | `testRotateToLandscape_訂單已選取轉向往返_路徑保留且並排框線不重疊` | `OrderDetailFlowTest.rotate_顯示訂單詳情_仍是同一筆訂單` | 對應單欄時旋轉後保留詳情的部分；並排框線不重疊屬於雙欄，不適用。 |
@@ -470,7 +470,7 @@ iOS 的每個 UI 測試一列，寫出驗證同一個行為的 Android 測試。
 
 | iOS 測試 | Android 測試 | 說明 |
 | --- | --- | --- |
-| `testDetailSelectionChanged_並排選取開團_目前開團列帶選取特徵` | 不適用 | 選取列只在 iPad 清單與詳情並排時看得到，design 的 Non-Goals 寫明第一版不做雙欄。 |
+| `testCampaignSelected_並排選取開團_目前開團列帶選取特徵` | 不適用 | 選取列只在 iPad 清單與詳情並排時看得到，design 的 Non-Goals 寫明第一版不做雙欄。 |
 
 ### `RootNavigationContinuityUITests`
 
@@ -597,7 +597,7 @@ iOS 的每個 UI 測試一列，寫出驗證同一個行為的 Android 測試。
 
 | iOS 測試 | Android 測試 | 說明 |
 | --- | --- | --- |
-| `testDetailSelectionChanged_完整資料訂單_摘要卡顯示營收成本與獲利` | `OrderDetailFlowTest.open_完整資料的訂單_摘要顯示營收成本與獲利` |  |
+| `testTapOrder_完整資料訂單_摘要卡顯示營收成本與獲利` | `OrderDetailFlowTest.open_完整資料的訂單_摘要顯示營收成本與獲利` |  |
 | `testLaunch_清除無卡旗標後重啟_獲利持久化為五百二十三元` | `PaymentMethodFlowTest.clearCardless_確認更正後重新啟動_訂單獲利已重算並保存`<br>`PaymentMethodFlowTest.clearCardless_取消更正_說明筆數而且訂單與分類不變` | Android 由訂單清單的列讀取獲利 453 與 523，iOS 由詳情的摘要卡讀取 |
 
 ### `PhotoViewerUITests`
@@ -672,8 +672,8 @@ iOS 的每個 UI 測試一列，寫出驗證同一個行為的 Android 測試。
 
 | iOS 測試 | Android 測試 | 說明 |
 | --- | --- | --- |
-| `testSubmitCustomerName_文字鍵盤顯示中_按return收起鍵盤` | `BLTextFieldTest.imeAction_按完成_收起鍵盤`<br>`OrderEditInputTest.rotate_新增訂單收起鍵盤後_鍵盤保持收起` | 收起鍵盤由共用的文字欄位元件驗證，訂單表單的客戶名稱使用同一個元件 |
-| `testTapNumericKeyboardDone_數字鍵盤顯示中_收起鍵盤` | `BLNumberFieldTest.imeAction_按完成_收起鍵盤並保留輸入` | 由共用的數字欄位元件驗證，訂單表單的客戶實付使用同一個元件；Android 以鍵盤的完成鍵收起 |
+| `testPressReturnInCustomerField_文字鍵盤顯示中_收起鍵盤` | `BLTextFieldTest.imeAction_按完成_收起鍵盤`<br>`OrderEditInputTest.rotate_新增訂單收起鍵盤後_鍵盤保持收起` | 收起鍵盤由共用的文字欄位元件驗證，訂單表單的客戶名稱使用同一個元件 |
+| `testDismissChargedAmountKeyboard_數字鍵盤顯示中_收起鍵盤` | `BLNumberFieldTest.imeAction_按完成_收起鍵盤並保留輸入` | 由共用的數字欄位元件驗證，訂單表單的客戶實付使用同一個元件；Android 以鍵盤的完成鍵收起 |
 | `testTapTextMenuItem_文字鍵盤顯示中_全選後剪下清空欄位且鍵盤保留` | `KeyboardDismissalTest.paste_點系統文字選單的貼上_貼上文字而且保留焦點與鍵盤` | Android 以貼上驗證同一條規則，而且只在 Android 16 以下自動執行；Android 17 的文字選單由系統另外繪製，手動確認 |
 | `testPhotoRemoved_備註鍵盤顯示中點刪除鈕_照片移除且鍵盤保留` | `KeyboardDismissalTest.click_輸入中點選按鈕_保留焦點`<br>`OrderEditPhotosTest.deletePhoto_檔案不在的照片_儲存後只剩另一張` | 點選按鈕不收起鍵盤由共用的表單元件驗證，刪除照片由訂單表單的測試驗證；沒有測試同時做兩件事 |
 
@@ -681,10 +681,10 @@ iOS 的每個 UI 測試一列，寫出驗證同一個行為的 Android 測試。
 
 | iOS 測試 | Android 測試 | 說明 |
 | --- | --- | --- |
-| `testAddOrderSourceTapped_從訂單來源選擇器輸入名稱新增_回到表單並選取新來源` | `OrderEditCreateTest.addSource_從訂單來源選擇器新增_關閉選擇器並選取新來源` | iOS 在選擇器裡推入新增的畫面，Android 以對話框輸入名稱；新增之後都回到表單並選取 |
-| `testAddPaymentMethodTapped_從付款方式選擇器新增_回到表單並選取新項目` | `OrderEditCreateTest.addPaymentMethod_選蝦皮後新增_選取並加入接受的清單`<br>`OrderEditStoreDialogTest.addOption_新增付款方式_來源接受並選取` | 重開後仍列出新項目只由共用測試 (第二個) 驗證 |
-| `testAddCategoryTapped_從商品類別選擇器輸入名稱新增_回到表單並選取新類別` | `OrderEditStoreDialogTest.addOption_一般訂單新增類別_取代選取`<br>`OrderEditCreateTest.addCategory_從選擇器開啟_對話框有一個欄位與說明` | 四種主檔用同一個新增流程，Android 的畫面以訂單來源與對帳狀態操作整段 |
-| `testAddReconciliationStatusTapped_從對帳狀態選擇器輸入名稱新增_回到表單並選取新狀態` | `OrderEditStatusTest.add_在選擇器新增對帳狀態_套用到訂單並加入主檔` | |
+| `testAddOptionSubmitted_從訂單來源選擇器輸入名稱新增_回到表單並選取新來源` | `OrderEditCreateTest.addSource_從訂單來源選擇器新增_關閉選擇器並選取新來源` | iOS 在選擇器裡推入新增的畫面，Android 以對話框輸入名稱；新增之後都回到表單並選取 |
+| `testAddOptionSubmitted_從付款方式選擇器新增_回到表單並選取新項目` | `OrderEditCreateTest.addPaymentMethod_選蝦皮後新增_選取並加入接受的清單`<br>`OrderEditStoreDialogTest.addOption_新增付款方式_來源接受並選取` | 重開後仍列出新項目只由共用測試 (第二個) 驗證 |
+| `testAddOptionSubmitted_從商品類別選擇器輸入名稱新增_回到表單並選取新類別` | `OrderEditStoreDialogTest.addOption_一般訂單新增類別_取代選取`<br>`OrderEditCreateTest.addCategory_從選擇器開啟_對話框有一個欄位與說明` | 四種主檔用同一個新增流程，Android 的畫面以訂單來源與對帳狀態操作整段 |
+| `testAddOptionSubmitted_從對帳狀態選擇器輸入名稱新增_回到表單並選取新狀態` | `OrderEditStatusTest.add_在選擇器新增對帳狀態_套用到訂單並加入主檔` | |
 | `testTapBack_新增選項頁輸入名稱後返回_放棄輸入並回到選擇器` | `OrderEditCreateTest.cancelSource_輸入名稱後取消_不詢問並回到選擇器` | Android 的付款方式用 sheet，有輸入時先確認，由 `OrderEditStoreDialogTest.addOption_取消_有輸入時先確認` 涵蓋 |
 | `testTapBack_寫入途中離開新增選項頁而失敗_選擇器上說明原因` | 不適用 | Android 的新增表單在寫入途中不能關閉；說明的文字由 `OrderEditScreenTest` 比對 |
 | `testTapBack_寫入途中返回表單_寫完之前不能取消` | 不適用 | 同上，寫入途中回不到訂單表單 |
@@ -695,9 +695,9 @@ iOS 的每個 UI 測試一列，寫出驗證同一個行為的 Android 測試。
 
 | iOS 測試 | Android 測試 | 說明 |
 | --- | --- | --- |
-| `testDetailSelectionChanged_收合版選取訂單後原生返回_詳情顯示營收4980且path清空` | `OrderDetailFlowTest.open_點選訂單_顯示該筆的客戶與營收而且可以返回清單`<br>`OrderDetailFlowTest.goBack_顯示訂單詳情_回到清單` |  |
-| `testDetailSelectionChanged_選取訂單_path與詳情同步` | `OrderDetailFlowTest.open_點選訂單_顯示該筆的客戶與營收而且可以返回清單` |  |
-| `testDetailSelectionChanged_改選另一筆訂單_path與詳情同步` | 不適用 | 只適用清單與詳情並排，Android 第一版不做雙欄 (design 的 Non-Goals)，手機要先返回清單才能改選；取代詳情的導覽規則由 AppCoordinatorTest 案例表第 12 列驗證 |
+| `testTapOrder_收合版選取訂單後原生返回_詳情顯示營收4980且path清空` | `OrderDetailFlowTest.open_點選訂單_顯示該筆的客戶與營收而且可以返回清單`<br>`OrderDetailFlowTest.goBack_顯示訂單詳情_回到清單` |  |
+| `testTapOrder_選取訂單_path與詳情同步` | `OrderDetailFlowTest.open_點選訂單_顯示該筆的客戶與營收而且可以返回清單` |  |
+| `testTapOrder_改選另一筆訂單_path與詳情同步` | 不適用 | 只適用清單與詳情並排，Android 第一版不做雙欄 (design 的 Non-Goals)，手機要先返回清單才能改選；取代詳情的導覽規則由 AppCoordinatorTest 案例表第 12 列驗證 |
 | `testSearchTextChanged_搜尋排除詳情後恢復結果_清除path且不自動選取` | 不適用 | 只適用並排版面，Android 單欄開著詳情時沒有搜尋欄，也沒有詳情欄的無選取提示 (design 的 Non-Goals)；排除後收起、恢復後不重開的規則由 AppCoordinatorTest 案例表第 30 列驗證 |
 | `testClearFiltersTapped_類別篩選已排除詳情_清除後不自動選取訂單` | 不適用 | 只適用並排版面，Android 單欄開著詳情時不能操作篩選 (design 的 Non-Goals)；清除篩選後不重開詳情的規則由 AppCoordinatorTest 案例表第 30 列驗證 |
 | `testCancelTapped_由詳情開啟編輯後取消_返回同筆詳情` | `OrderDetailFlowTest.edit_從更多選單開啟後取消_回到同一筆訂單而且總收款不變` |  |
@@ -746,8 +746,8 @@ iOS 的每個 UI 測試一列，寫出驗證同一個行為的 Android 測試。
 | iOS 測試 | Android 測試 | 說明 |
 | --- | --- | --- |
 | `testDoneTapped_同列點兩格並完成_觸發鈕顯示兩項` | `OrderFilterFlowTest.apply_選3C與美妝_入口顯示兩項而且清單六筆` | Android 沒有獨立的類別選擇器 (decisions E8)，同一個流程在篩選面板內完成 |
-| `testCategoryPickerBlocksSwipeDismiss_有未套用變更_不關閉` | `OrderFilterFlowTest.dismiss_有還沒套用的變更_不關閉也不詢問而且保留選取` | Android 沒有獨立的類別選擇器 (decisions E8)，在篩選面板內驗證 |
-| `testTapDiscardKeepEditing_類別選擇器捨棄確認選繼續編輯_留在選擇器` | `OrderFilterFlowTest.cancel_有變更時選繼續編輯_留在篩選而且保留選取` | Android 沒有獨立的類別選擇器 (decisions E8)，在篩選面板內驗證 |
+| `testExpectCategoryPickerBlocksSwipeDismiss_有未套用變更_不關閉` | `OrderFilterFlowTest.dismiss_有還沒套用的變更_不關閉也不詢問而且保留選取` | Android 沒有獨立的類別選擇器 (decisions E8)，在篩選面板內驗證 |
+| `testTapAlertButton_類別選擇器捨棄確認選繼續編輯_留在選擇器` | `OrderFilterFlowTest.cancel_有變更時選繼續編輯_留在篩選而且保留選取` | Android 沒有獨立的類別選擇器 (decisions E8)，在篩選面板內驗證 |
 | `testTypePickerSearch_輸入文字_顯示相符並隱藏不符類別` | `OrderFilterFlowTest.search_輸入文字_只顯示相符的類別` | Android 沒有獨立的類別選擇器 (decisions E8)，在篩選面板內驗證 |
 | `testSearchClearTapped_清除搜尋_恢復被篩掉的類別並清空搜尋欄` | `OrderFilterFlowTest.clearSearch_有輸入_恢復全部類別並清空欄位` | Android 沒有獨立的類別選擇器 (decisions E8)，在篩選面板內驗證 |
 | `testDismissSearchKeyboard_選擇器搜尋欄輸入後按return_收起鍵盤並保留文字` | `BLSearchFieldTest.imeAction_按搜尋鍵_收起鍵盤並保留文字` | 在共用元件 BLSearchField 驗證，篩選面板的類別搜尋使用同一個元件，但沒有在面板的視窗裡再測一次 |
@@ -764,13 +764,13 @@ iOS 的每個 UI 測試一列，寫出驗證同一個行為的 Android 測試。
 | --- | --- | --- |
 | `testFilterPendingCategoryToggled_同列點兩格_兩格都被選取且其他格不變` | `OrderFilterFlowTest.toggleCategory_點兩格再取消一格_只影響點選的那一格` |  |
 | `testFilterPendingCategoryToggled_再點其中一格取消_只保留另一格` | `OrderFilterFlowTest.toggleCategory_點兩格再取消一格_只影響點選的那一格` |  |
-| `testFilterApplyTapped_本月信用卡與兩類別_觸發鈕顯示兩項且結果為四筆` | `OrderFilterFlowTest.apply_本月信用卡與兩個類別_入口顯示兩項而且清單四筆` |  |
+| `testFilterApplyTapped_本月信用卡與兩類別_觸發鈕顯示兩項且結果為四筆` | `OrderFilterFlowTest.apply_本月信用卡與兩個類別_入口依序顯示三種條件而且清單四筆` |  |
 | `testFilterClearTapped_清除後套用_回到全部` | `OrderFilterFlowTest.clear_清除後套用_回到全部而且清單十筆` |  |
 | `testFilterSheetTapped_值皆為預設_清除鈕停用` | `OrderFilterFlowTest.open_沒有篩選_清除鈕停用` |  |
-| `testFilterSheetBlocksSwipeDismiss_有未套用變更_不關閉且保留選取` | `OrderFilterFlowTest.dismiss_有還沒套用的變更_不關閉也不詢問而且保留選取` |  |
+| `testExpectFilterSheetBlocksSwipeDismiss_有未套用變更_不關閉且保留選取` | `OrderFilterFlowTest.dismiss_有還沒套用的變更_不關閉也不詢問而且保留選取` |  |
 | `testDismissFilterSheetBySwipe_無變更_可關閉` | `OrderFilterFlowTest.dismiss_沒有變更或改回原狀_直接關閉` |  |
 | `testDismissFilterSheetBySwipe_選後再切回原狀_可關閉` | `OrderFilterFlowTest.dismiss_沒有變更或改回原狀_直接關閉` |  |
-| `testTapDiscardKeepEditing_篩選捨棄確認選繼續編輯_留在篩選畫面` | `OrderFilterFlowTest.cancel_有變更時選繼續編輯_留在篩選而且保留選取` |  |
+| `testTapAlertButton_篩選捨棄確認選繼續編輯_留在篩選畫面` | `OrderFilterFlowTest.cancel_有變更時選繼續編輯_留在篩選而且保留選取` |  |
 | `testTypeFilterSearch_輸入文字_顯示相符並隱藏不符類別` | `OrderFilterFlowTest.search_輸入文字_只顯示相符的類別` |  |
 | `testFilterSearchClearTapped_清除搜尋_恢復被篩掉的類別並清空搜尋欄` | `OrderFilterFlowTest.clearSearch_有輸入_恢復全部類別並清空欄位` |  |
 | `testDismissSearchKeyboard_篩選搜尋欄輸入後按return_收起鍵盤並保留文字` | `BLSearchFieldTest.imeAction_按搜尋鍵_收起鍵盤並保留文字` | 在共用元件 BLSearchField 驗證，篩選面板的類別搜尋使用同一個元件，但沒有在面板的視窗裡再測一次 |
@@ -779,9 +779,9 @@ iOS 的每個 UI 測試一列，寫出驗證同一個行為的 Android 測試。
 
 | iOS 測試 | Android 測試 | 說明 |
 | --- | --- | --- |
-| `testTask_直向最大輔助字級_篩選區在清單捲動範圍內且不重疊` | `OrderListFlowTest.layout_字級兩倍_直向與橫向的篩選都不重疊` | Android 清單上方只有搜尋、狀態與篩選入口，日期、付款方式、類別與清除都在篩選面板內 |
+| `testOpen_直向最大輔助字級_篩選區在清單捲動範圍內且不重疊` | `OrderListFlowTest.layout_字級兩倍_直向與橫向的篩選都不重疊` | Android 清單上方只有搜尋、狀態與篩選入口，日期、付款方式、類別與清除都在篩選面板內 |
 | `testRotateToLandscape_最大輔助字級_篩選區在清單捲動範圍內且不重疊` | `OrderListFlowTest.layout_字級兩倍_直向與橫向的篩選都不重疊` | 同一個測試接著轉成橫向再驗證一次 |
-| `testTask_標準字級_篩選區固定在清單捲動範圍上方` | 不適用 | 固定在清單上方的展開式篩選區只屬於 iPad 的 regular 版面 (adaptive-layout 規格)；Android 第一版不做雙欄，搜尋、狀態與篩選入口在任何字級都是清單的第一項，跟著清單捲動 |
+| `testOpen_標準字級_篩選區固定在清單捲動範圍上方` | 不適用 | 固定在清單上方的展開式篩選區只屬於 iPad 的 regular 版面 (adaptive-layout 規格)；Android 第一版不做雙欄，搜尋、狀態與篩選入口在任何字級都是清單的第一項，跟著清單捲動 |
 | `testTapRegularHeaderGap_最大輔助字級點標頭空白處_篩選條件不變` | 不適用 | 驗證 iPad 展開式篩選標頭裡清除鈕旁的空白不會觸發操作；Android 第一版不做雙欄 (design 的 Non-Goals)，清單上沒有這個標頭，也沒有直接列出的付款方式與清除鈕 |
 | `testClearFiltersTapped_最大輔助字級點標頭空白處後_清除鈕仍可清除` | `OrderFilterFlowTest.clear_字級兩倍_可以點清除而且回到全部` | 對應大字級仍可清除的部分；先點標頭空白處的步驟只屬於 iPad 的篩選標頭 |
 | `testDatePeriodSelected_最大輔助字級_選取欄外日期膠囊` | `OrderFilterFlowTest.selectDate_字級兩倍_最後面的日期可以選取` | Android 的日期區間是篩選面板裡的選單，以最後一個選項驗證 |
@@ -804,11 +804,11 @@ iOS 的每個 UI 測試一列，寫出驗證同一個行為的 Android 測試。
 
 | iOS 測試 | Android 測試 | 說明 |
 | --- | --- | --- |
-| `testDetailSelectionChanged_直向_清單控制項只在清單欄內` | 不適用 | 驗證 iPad 直向並排時清單控制項的欄位範圍；Android 第一版不做雙欄 (design 的 Non-Goals)，沒有清單欄與詳情欄的界線 |
+| `testTapOrder_直向_清單控制項只在清單欄內` | 不適用 | 驗證 iPad 直向並排時清單控制項的欄位範圍；Android 第一版不做雙欄 (design 的 Non-Goals)，沒有清單欄與詳情欄的界線 |
 | `testRotateToLandscape_已選取訂單_清單控制項只在清單欄內` | 不適用 | 驗證 iPad 橫向並排時清單控制項的欄位範圍；Android 第一版不做雙欄 (design 的 Non-Goals)，橫向也是單欄 |
-| `testDetailSelectionChanged_直向_可見欄位依序並排且不重疊` | 不適用 | 驗證 iPad 清單欄與詳情欄的排列；Android 第一版不做雙欄 (design 的 Non-Goals) |
+| `testTapOrder_直向_可見欄位依序並排且不重疊` | 不適用 | 驗證 iPad 清單欄與詳情欄的排列；Android 第一版不做雙欄 (design 的 Non-Goals) |
 | `testRotateToLandscape_已選取訂單_三欄依序並排且不重疊` | 不適用 | 驗證 iPad 側邊欄、清單與詳情三欄的排列；Android 第一版不做雙欄 (design 的 Non-Goals)，導覽只有底部的分頁列，沒有側邊欄 |
-| `testDetailSelectionChanged_選取訂單_詳情導覽列承載客戶與選單` | `OrderDetailFlowTest.open_訂單詳情_標題是客戶而且有狀態與更多選單` | iOS 另外斷言的欄位位置與清單列選取狀態只屬於並排版面 |
+| `testTapOrder_選取訂單_詳情導覽列承載客戶與選單` | `OrderDetailFlowTest.open_訂單詳情_標題是客戶而且有狀態與更多選單` | iOS 另外斷言的欄位位置與清單列選取狀態只屬於並排版面 |
 | `testSelectionModeToggled_進入多選_清單控制項與詳情導覽列各自獨立` | `OrderSelectionFlowTest.enter_進入多選_顯示全選批次狀態與完成` | 對應進入多選後出現全選、批次狀態與完成的部分；兩欄各自的歸屬只屬於並排版面，Android 多選時沒有開著詳情 |
 | `testOrderSelectionToggled_直向多選勾選一筆_清單欄頂部顯示已選筆數` | `OrderSelectionFlowTest.select_選取一筆_批次操作與已選筆數都看得到` | Android 的已選筆數顯示在標題列 |
 | `testRotateToLandscape_多選勾選一筆_清單欄頂部顯示已選筆數` | `OrderSelectionFlowTest.rotate_已經選取一筆_選取與筆數保留` |  |

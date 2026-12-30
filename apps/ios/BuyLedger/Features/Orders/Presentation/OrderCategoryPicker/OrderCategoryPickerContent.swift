@@ -14,7 +14,7 @@ struct OrderCategoryPickerContent: Equatable, Sendable {
     // MARK: - Properties
 
     /// 暫存的類別；空集合代表全部
-    let categories: Set<String>
+    let selectedCategories: Set<String>
 
     /// 搜尋類別的文字
     let searchText: String
@@ -38,7 +38,7 @@ extension OrderCategoryPickerContent {
     /// - Parameter picker: 共用模組的類別選擇器
     init(_ picker: SharedPresentation.orderlist.OrderListCategoryPicker) {
         self.init(
-            categories: picker.categories,
+            selectedCategories: picker.selectedCategories,
             searchText: picker.searchText,
             categoryGroups: picker.categoryGroups.map { OrderCategoryGroups.Display($0) },
             hasUnappliedChanges: picker.hasUnappliedChanges,

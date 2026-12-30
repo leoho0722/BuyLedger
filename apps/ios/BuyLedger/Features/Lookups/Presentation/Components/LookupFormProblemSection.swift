@@ -48,7 +48,7 @@ struct LookupFormProblemSection: View {
     Form {
         LookupFormProblemSection(
             problem: .saveFailed,
-            saveFailedMessage: "orders.lookup.message.itemAddedTry",
+            saveFailedMessage: "orders.lookup.message.itemAdditionFailed",
             onLoadLatest: nil
         )
 
@@ -60,7 +60,7 @@ struct LookupFormProblemSection: View {
 
         LookupFormProblemSection(
             problem: .removedElsewhere,
-            saveFailedMessage: "orders.lookup.message.itemRenamedTry",
+            saveFailedMessage: "orders.lookup.message.itemRenameFailed",
             onLoadLatest: nil
         )
     }

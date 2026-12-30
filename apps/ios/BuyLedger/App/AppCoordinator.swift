@@ -100,7 +100,7 @@ final class AppCoordinator {
     /// 所以只交出 `closeStores`，釋放之後才執行；還開著的表單留下的暫存照片由期限清理刪除
     isolated deinit {
         pendingLateFailureNotice?.cancel()
-        dependencies.activeWindow.remove(ObjectIdentifier(self))
+        dependencies.activeWindowTracker.remove(ObjectIdentifier(self))
         dependencies.session.removeWindow(ObjectIdentifier(self))
         Task { @MainActor [closeStores] in
             for close in closeStores {
@@ -124,7 +124,7 @@ extension AppCoordinator {
         let factories: AppStoreFactories
 
         /// 哪一個視窗正在使用
-        let activeWindow: ActiveWindowTracker
+        let activeWindowTracker: ActiveWindowTracker
 
         /// 匯入選取的照片
         let photoService: PhotoService
@@ -183,7 +183,7 @@ extension AppCoordinator {
     var lateFailureCondition: LateFailureCondition {
         LateFailureCondition(
             isAllowed: session.viewState.showsLateFailureNotice
-                && dependencies.activeWindow.isActive(ObjectIdentifier(self)),
+                && dependencies.activeWindowTracker.isActive(ObjectIdentifier(self)),
             failureCount: session.viewState.lateFailureCount,
             isPresentingModal: isPresentingModal
         )
@@ -205,7 +205,7 @@ extension AppCoordinator {
                     notifyForeground: {}
                 ),
                 factories: .previewValue,
-                activeWindow: ActiveWindowTracker(),
+                activeWindowTracker: ActiveWindowTracker(),
                 photoService: .previewValue,
                 photoLoader: .fixed(),
                 appVersion: "1.0",
@@ -252,7 +252,7 @@ extension AppCoordinator {
             select(.orders)
             orders.showOrders(ofCategory: categoryName)
 
-        case .allOrders:
+        case .orderList:
             select(.orders)
 
         case .orderDetail(let orderID):
@@ -267,7 +267,7 @@ extension AppCoordinator {
             select(.orders)
             orders.present(.merge(primaryID: primaryID))
 
-        case .allCampaigns:
+        case .campaignList:
             select(.campaigns)
 
         case .campaignDetail(let campaignID):
@@ -292,7 +292,10 @@ extension AppCoordinator {
     ///
     /// - Parameter scenePhase: 新的場景階段
     func windowPhaseChanged(to scenePhase: AppScenePhase) {
-        dependencies.activeWindow.window(ObjectIdentifier(self), changedTo: scenePhase)
+        dependencies.activeWindowTracker.updateScenePhase(
+            of: ObjectIdentifier(self),
+            to: scenePhase
+        )
     }
 
     /// 顯示、收起或等待寫入失敗通知，`lateFailureCondition` 改變時呼叫

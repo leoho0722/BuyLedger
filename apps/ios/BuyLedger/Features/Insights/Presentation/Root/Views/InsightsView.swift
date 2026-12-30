@@ -122,7 +122,7 @@ private extension InsightsView {
     /// 沒有訂單時的空狀態，引導使用者先建立訂單
     var emptyState: some View {
         LKEmptyState(
-            AppLanguage.resolve("insights.chart.label.enoughDataInsights", locale: locale),
+            AppLanguage.resolve("insights.chart.label.notEnoughDataForInsights", locale: locale),
             systemImage: "chart.bar.xaxis",
             message: AppLanguage.resolve("insights.chart.message.addFewOrders", locale: locale)
         )
@@ -272,7 +272,7 @@ private extension InsightsView {
     InsightsView(
         viewState: InsightsViewState(
             selectedRange: .twelveMonths,
-            content: .failed("orders.general.message.ordersLoadedTry")
+            content: .failed("orders.general.message.ordersLoadFailed")
         ),
         send: { _ in },
         language: .traditionalChinese

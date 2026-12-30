@@ -29,7 +29,7 @@ struct OrdersCoordinatorPromptTests {
 
         // When
         let planWhilePresented = coordinator.alertPlan
-        coordinator.receive(.edit(.closed, from: handle.id))
+        coordinator.receive(.edit(.closeRequested, from: handle.id))
         let planWhileClosing = coordinator.alertPlan
         coordinator.sheetDidDismiss()
 
@@ -49,7 +49,9 @@ struct OrdersCoordinatorPromptTests {
         coordinator.sendToList(OrderListIntent.RetryRequested.shared)
 
         // When
-        coordinator.receive(.merge(.completed(seed: support.confirmingMerge()), from: handle.id))
+        coordinator.receive(
+            .merge(.sourcesSelected(seed: support.confirmingMerge()), from: handle.id)
+        )
         let planWhileClosing = coordinator.alertPlan
         coordinator.sheetDidDismiss()
 

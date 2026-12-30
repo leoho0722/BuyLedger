@@ -36,7 +36,7 @@ enum class MainCover {
     SETTINGS_RESET_NOTICE,
 
     /** 請使用者選擇要不要收集紀錄 */
-    ONBOARDING,
+    TELEMETRY_CONSENT,
 }
 
 /**
@@ -65,6 +65,6 @@ fun rootScreen(session: AppSessionState): RootScreen = when (val phase = session
 fun mainCover(session: AppSessionState, isSettingsResetNoticeNeeded: Boolean): MainCover? = when {
     session.showsLockScreen -> MainCover.LOCK_SCREEN
     isSettingsResetNoticeNeeded -> MainCover.SETTINGS_RESET_NOTICE
-    session.needsTelemetryConsent -> MainCover.ONBOARDING
+    session.needsTelemetryConsent -> MainCover.TELEMETRY_CONSENT
     else -> null
 }

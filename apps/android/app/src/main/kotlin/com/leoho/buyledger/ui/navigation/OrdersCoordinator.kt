@@ -101,7 +101,7 @@ class OrdersCoordinator(
 
             OrderListOutput.FiltersChanged -> collapseExcludedDetail()
 
-            is OrderListOutput.DatePeriodExcluded -> if (openDetailId in output.orderIds) closeDetail()
+            is OrderListOutput.OrdersExcludedByDatePeriod -> if (openDetailId in output.orderIds) closeDetail()
 
             is OrderListOutput.OrderRemoved -> backStack.removeAll { it.key.isShowing(output.orderId) }
         }
@@ -132,7 +132,7 @@ class OrdersCoordinator(
      */
     fun handleEdit(entryId: Long, output: OrderEditOutput) {
         when (output) {
-            OrderEditOutput.Closed,
+            OrderEditOutput.CloseRequested,
             is OrderEditOutput.OrderCreated,
             is OrderEditOutput.OrderUpdated,
             -> backStack.remove(entryId)
@@ -152,7 +152,7 @@ class OrdersCoordinator(
      */
     fun handleMerge(entryId: Long, output: OrderMergeOutput) {
         when (output) {
-            is OrderMergeOutput.Completed ->
+            is OrderMergeOutput.SourcesSelected ->
                 if (isTabSelected() && backStack.entries.last().id == entryId) {
                     backStack.replaceTop(AppScreenKey.OrderForm(output.seed.toMergeOpening()))
                 } else {

@@ -15,13 +15,13 @@ enum MigrationAttentionReason: CaseIterable, Sendable {
     case stateFileUnavailable
 
     /// 主要來源已經是共用資料庫
-    case sharedStoreIsPrimary
+    case sharedLedgerIsPrimary
 
     /// 移開共用資料庫的動作沒有做完
     case moveAsideUnfinished
 
     /// 共用資料庫打不開、建立不起來或讀不出內容
-    case sharedDatabaseUnreadable
+    case sharedLedgerUnreadable
 
     /// 移開保留的共用資料庫太多
     case tooManyMovedAsideCopies

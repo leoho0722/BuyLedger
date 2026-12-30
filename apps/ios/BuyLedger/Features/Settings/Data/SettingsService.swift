@@ -62,8 +62,8 @@ extension SettingsService {
                     aiSummaryProvider = .default
                     aiSummaryModel = AISummaryProvider.default.defaultModel
                 }
-                let isBiometricUnlockEnabled = userDefaultsStore.bool(
-                    forKey: Keys.isBiometricUnlockEnabled
+                let isAppLockEnabled = userDefaultsStore.bool(
+                    forKey: Keys.isAppLockEnabled
                 )
 
                 return SettingsSnapshot(
@@ -73,7 +73,7 @@ extension SettingsService {
                     isAISummaryEnabled: isAISummaryEnabled,
                     aiSummaryProvider: aiSummaryProvider,
                     aiSummaryModel: aiSummaryModel,
-                    isBiometricUnlockEnabled: isBiometricUnlockEnabled,
+                    isAppLockEnabled: isAppLockEnabled,
                     telemetryConsent: TelemetryConsent(
                         storedValue: userDefaultsStore.string(forKey: Keys.telemetryConsent)
                     )
@@ -101,8 +101,8 @@ extension SettingsService {
                     : snapshot.aiSummaryModel
                 userDefaultsStore.set(modelToStore, forKey: Keys.aiSummaryModel)
                 userDefaultsStore.set(
-                    snapshot.isBiometricUnlockEnabled,
-                    forKey: Keys.isBiometricUnlockEnabled
+                    snapshot.isAppLockEnabled,
+                    forKey: Keys.isAppLockEnabled
                 )
                 userDefaultsStore.set(
                     snapshot.telemetryConsent.rawValue,
@@ -144,8 +144,8 @@ extension SettingsService {
         /// AI 摘要模型名稱的 key
         static let aiSummaryModel = "settings.aiSummaryModel"
 
-        /// App 鎖定開關的 key
-        static let isBiometricUnlockEnabled = "settings.isBiometricUnlockEnabled"
+        /// App 鎖定開關的 key，字串沿用舊名以讀到已保存的設定
+        static let isAppLockEnabled = "settings.isBiometricUnlockEnabled"
 
         /// 是否同意收集紀錄的 key
         static let telemetryConsent = "settings.telemetryConsent"

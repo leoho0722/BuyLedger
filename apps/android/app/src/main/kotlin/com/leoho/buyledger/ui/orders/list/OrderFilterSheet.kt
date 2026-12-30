@@ -88,7 +88,7 @@ private fun ColumnScope.FilterContent(
             item(key = "conditions") {
                 Column(itemModifier) {
                     ConditionsHeader(
-                        canClear = sheet.hasActiveDraft,
+                        canClear = sheet.hasActiveFilters,
                         onClear = { onIntent(OrderListIntent.SheetClearTapped) },
                     )
                     ConditionRows(sheet, paymentMethods, onIntent)
@@ -155,14 +155,14 @@ private fun ConditionRows(
             options = OrderListDatePeriod.entries,
             selected = sheet.datePeriod,
             displayName = { periodNames.getValue(it) },
-            onSelect = { onIntent(OrderListIntent.SheetDatePeriodPicked(it)) },
+            onSelect = { onIntent(OrderListIntent.SheetDatePeriodSelected(it)) },
         )
         BLMenuRow(
             label = stringResource(R.string.orders_list_label_payment_method),
             options = listOf<String?>(null) + paymentMethods,
-            selected = sheet.paymentMethod,
+            selected = sheet.selectedPaymentMethod,
             displayName = { it ?: allLabel },
-            onSelect = { onIntent(OrderListIntent.SheetPaymentMethodPicked(it)) },
+            onSelect = { onIntent(OrderListIntent.SheetPaymentMethodSelected(it)) },
         )
     }
 }
@@ -182,7 +182,7 @@ private fun DiscardDialog(onIntent: (OrderListIntent) -> Unit) {
             BLDialogAction(title, isDestructive = true) { onIntent(OrderListIntent.SheetDiscardConfirmed) },
         ),
         cancelLabel = stringResource(R.string.orders_list_label_keep_editing),
-        onCancel = { onIntent(OrderListIntent.SheetDiscardDismissed) },
+        onCancel = { onIntent(OrderListIntent.SheetDiscardCancelled) },
     )
 }
 
@@ -195,8 +195,8 @@ private fun DiscardDialog(onIntent: (OrderListIntent) -> Unit) {
 internal fun previewFilterSheet(groups: List<OrderListCategoryGroup> = previewCategoryGroups): OrderListFilterSheet =
     OrderListFilterSheet(
         datePeriod = OrderListDatePeriod.THIS_MONTH,
-        categories = setOf("美妝"),
-        paymentMethod = null,
+        selectedCategories = setOf("美妝"),
+        selectedPaymentMethod = null,
         searchText = "",
         categoryGroups = groups,
         hasUnappliedChanges = true,

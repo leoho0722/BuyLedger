@@ -112,7 +112,7 @@ extension CampaignDetailViewState {
     var distributionEmptyMessage: LocalizedStringResource {
         isShowingUnpaidOnly
             ? "campaigns.detail.message.allOrdersPaid"
-            : "campaigns.detail.message.ordersAssignedCampaign"
+            : "campaigns.detail.message.noAssignedOrders"
     }
 
     /// 確認框或通知其中一個正在呈現，或等表單關閉後呈現

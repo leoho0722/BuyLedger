@@ -228,7 +228,7 @@ private fun LookupGuide(guide: String, modifier: Modifier) {
 @Composable
 private fun LoadFailureRow(modifier: Modifier) {
     BLFormMessage(
-        text = stringResource(R.string.orders_lookup_message_master_data_loaded),
+        text = stringResource(R.string.orders_lookup_message_options_load_failed),
         modifier = modifier.cardRow(index = 0, lastIndex = 0),
     )
 }

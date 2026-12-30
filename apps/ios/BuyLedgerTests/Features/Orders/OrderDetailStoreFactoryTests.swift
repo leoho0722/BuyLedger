@@ -125,12 +125,12 @@ struct OrderDetailStoreFactoryTests {
 
             // When
             handle.host.send(Intent.DeleteTapped.shared)
-            handle.host.send(Intent.DeletionDismissed.shared)
+            handle.host.send(Intent.DeleteCancelled.shared)
             let isConfirmingAfterDismissal = handle.host.viewState.isConfirmingDeletion
             let ordersAfterDismissal = try await access.fetchOrders()
             handle.host.send(Intent.DeleteTapped.shared)
             let isConfirming = handle.host.viewState.isConfirmingDeletion
-            handle.host.send(Intent.DeletionConfirmed.shared)
+            handle.host.send(Intent.DeleteConfirmed.shared)
             let outputs = await handle.host.waitForOutputs()
 
             // Then

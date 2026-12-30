@@ -160,7 +160,7 @@ class DashboardFlowTest {
         // Then
         screen.waitForText(R.string.dashboard_overview_label_recent_orders)
         assertTrue(screen.isShown("Mika 周"), "畫面上的文字：${screen.texts}")
-        assertFalse(screen.isShown(screen.string(R.string.orders_general_message_orders_loaded_try)))
+        assertFalse(screen.isShown(screen.string(R.string.orders_general_message_orders_load_failed)))
     }
 
     // spectra-scenario: campaign-analytics-surfaces / Opening the orders tab after a failed first load requests the orders again
@@ -416,7 +416,7 @@ class DashboardFlowTest {
         val screen = app.launch(SeedProfile.MINIMAL_ORDERS, faults = LedgerFaults(query = fault))
         screen.waitForDescription(screen.string(R.string.common_action_label_loading))
         gate.release()
-        screen.waitForText(R.string.orders_general_message_orders_loaded_try)
+        screen.waitForText(R.string.orders_general_message_orders_load_failed)
         assertTrue(screen.isShown(screen.string(R.string.common_action_button_retry)))
         return screen
     }

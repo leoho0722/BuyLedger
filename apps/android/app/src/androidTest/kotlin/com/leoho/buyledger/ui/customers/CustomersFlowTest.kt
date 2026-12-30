@@ -134,7 +134,7 @@ class CustomersFlowTest {
         screen.onMain {
             checkNotNull(coordinator.rootStores)
                 .orderList
-                .send(OrderListIntent.DatePeriodPicked(OrderListDatePeriod.LAST_MONTH))
+                .send(OrderListIntent.DatePeriodSelected(OrderListDatePeriod.LAST_MONTH))
         }
 
         // When

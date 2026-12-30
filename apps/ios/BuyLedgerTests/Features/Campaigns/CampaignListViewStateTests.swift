@@ -103,8 +103,8 @@ struct CampaignListViewStateTests {
                                 receivedAmount: .literal("11800.5"),
                                 receivedRatio: 0.7,
                                 arrivedCount: 1,
-                                activeCount: 2,
-                                deliveryRatio: 0.5
+                                expectedArrivalCount: 2,
+                                arrivalRatio: 0.5
                             )
                         ),
                     ]
@@ -403,8 +403,8 @@ private extension CampaignListViewStateTests {
                 receivedAmount: receivedAmount,
                 receivedRatio: 0.7,
                 arrivedCount: 1,
-                activeCount: 2,
-                deliveryRatio: 0.5
+                expectedArrivalCount: 2,
+                arrivalRatio: 0.5
             )
         )
     }

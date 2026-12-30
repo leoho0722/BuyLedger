@@ -56,6 +56,6 @@ private fun SettingsResetNoticeScreenScreenshot() {
 @PreviewTest
 @ScreenScreenshots
 @Composable
-private fun OnboardingScreenScreenshot() {
-    OnboardingScreenPreview()
+private fun TelemetryConsentScreenScreenshot() {
+    TelemetryConsentScreenPreview()
 }

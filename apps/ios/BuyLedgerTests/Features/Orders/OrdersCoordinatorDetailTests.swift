@@ -224,9 +224,9 @@ struct OrdersCoordinatorDetailTests {
         coordinator.selectOrder(support.firstOrderID)
 
         // When
-        coordinator.receive(.list(.datePeriodExcluded(orderIDs: [support.secondOrderID])))
+        coordinator.receive(.list(.ordersExcludedByDatePeriod(orderIDs: [support.secondOrderID])))
         let selectedOrderID = coordinator.selectedOrderID
-        coordinator.receive(.list(.datePeriodExcluded(orderIDs: [support.firstOrderID])))
+        coordinator.receive(.list(.ordersExcludedByDatePeriod(orderIDs: [support.firstOrderID])))
 
         // Then
         #expect(selectedOrderID == support.firstOrderID)

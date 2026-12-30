@@ -65,7 +65,7 @@ final class MigrationLaunchPreparer: KotlinBase, SharedCapabilities.AppLaunchPre
     ///
     /// - Parameter emitter: 接收結果的物件
     /// - Throws: 呼叫端被取消時丟出 `CancellationError`
-    func observe(emitter: any SharedCapabilities.LaunchReadinessEmitter) async throws {
+    func prepare(emitter: any SharedCapabilities.LaunchReadinessEmitter) async throws {
         let receiver = KotlinReference(emitter)
         lockedState.withLock { $0.attach(receiver) }
         defer {
@@ -105,7 +105,7 @@ final class MigrationLaunchPreparer: KotlinBase, SharedCapabilities.AppLaunchPre
         // 這時還沒開始，不送出改變的內容，否則畫面會以為已經做完
         lockedState.withLock { $0.progress.clearRecoveryFailure() }
         migrationService.send(.resolveBlock(resolution, reason: reason))
-        // 結果由 `prepare` 的關卡送出；等引擎做完，畫面在這之前不能再選一次
+        // 結果由 `MigrationService.prepare()` 的關卡送出；等引擎做完，畫面在這之前不能再選一次
         await migrationService.waitUntilIdle()
     }
 }
@@ -134,7 +134,7 @@ private extension MigrationLaunchPreparer {
 
     /// 由鎖保護的進度與接收端
     ///
-    /// 在鎖裡送出結果，順序才會和進度一致，`observe(emitter:)` 返回之後也不會再送出；接收端只把結果放進佇列，不會等待
+    /// 在鎖裡送出結果，順序才會和進度一致，`prepare(emitter:)` 返回之後也不會再送出；接收端只把結果放進佇列，不會等待
     struct State: Sendable {
 
         /// 啟動準備的進度

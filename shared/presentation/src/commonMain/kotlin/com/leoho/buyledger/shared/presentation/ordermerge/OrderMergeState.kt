@@ -8,7 +8,7 @@ package com.leoho.buyledger.shared.presentation.ordermerge
  * @property step 目前的步驟
  * @property loadingCandidateId 正在讀取的候選訂單編號；沒有時為 `null`
  * @property notice 要顯示的說明；沒有時為 `null`
- * @property isFinished 合併已經完成或取消，之後的操作沒有作用
+ * @property isFinished 已經選好來源或取消，之後的操作沒有作用
  * @property board 全部候選列，只給 reducer 使用
  * @property pendingSecondaryId 挑選照片途中的副訂單編號，只給 reducer 使用
  */
@@ -32,7 +32,7 @@ public data class OrderMergeState internal constructor(
      * @param step 目前的步驟
      * @param loadingCandidateId 正在讀取的候選訂單編號
      * @param notice 要顯示的說明
-     * @param isFinished 合併是否已經完成或取消
+     * @param isFinished 是否已經選好來源或取消
      */
     public constructor(
         content: OrderMergeContent,

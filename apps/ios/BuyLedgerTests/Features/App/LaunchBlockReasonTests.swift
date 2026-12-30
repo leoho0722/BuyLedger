@@ -88,7 +88,7 @@ struct LaunchBlockReasonTests {
         case .recoverLegacyStore, .moveSharedLedgerAside:
             #expect(isDestructive)
 
-        case .retry, .continueWithLocalData, .restoreFromSharedStore, .startEmpty,
+        case .retry, .continueWithLocalData, .restoreFromSharedLedger, .startEmpty,
              .importRetiredStore:
             #expect(!isDestructive)
         }
@@ -138,9 +138,9 @@ struct LaunchBlockReasonTests {
     ///
     /// - Parameter reason: 沒有切換的原因
     @Test("沒有切換的每一種原因各有說明", arguments: MigrationAttentionReason.allCases)
-    func switchAborted_每一種原因_各有自己的說明(reason: MigrationAttentionReason) {
+    func switchNotCompleted_每一種原因_各有自己的說明(reason: MigrationAttentionReason) {
         // Given
-        let blockReason = LaunchBlockReason.switchAborted(reason)
+        let blockReason = LaunchBlockReason.switchNotCompleted(reason)
 
         // When
         let messageKey = blockReason.message(locale: Locale(identifier: "zh_TW")).key
@@ -177,7 +177,7 @@ private extension LaunchBlockReasonTests {
         case .openingInterrupted(canMoveAside: true):
             "launch.block.message.openingInterruptedHint"
 
-        case .openingInterrupted(canMoveAside: false), .switchAborted:
+        case .openingInterrupted(canMoveAside: false), .switchNotCompleted:
             "launch.block.message.migrationDataKept"
 
         case .legacyStoreRetired:
@@ -203,11 +203,12 @@ private extension LaunchBlockReasonTests {
             [.retry, .continueWithLocalData]
 
         case .sharedUnavailable, .openingInterrupted(canMoveAside: true),
-             .switchAborted(.sharedStoreIsPrimary), .switchAborted(.sharedDatabaseUnreadable):
+             .switchNotCompleted(.sharedLedgerIsPrimary),
+             .switchNotCompleted(.sharedLedgerUnreadable):
             [.retry, .moveSharedLedgerAside]
 
         case .legacyStoreEmpty(canRestore: true):
-            [.restoreFromSharedStore, .moveSharedLedgerAside]
+            [.restoreFromSharedLedger, .moveSharedLedgerAside]
 
         case .legacyStoreEmpty(canRestore: false):
             [.moveSharedLedgerAside]
@@ -215,10 +216,10 @@ private extension LaunchBlockReasonTests {
         case .legacyStoreRetired:
             [.startEmpty, .importRetiredStore]
 
-        case .switchAborted(.legacyStoreUnavailable), .switchAborted(.backupFailed):
+        case .switchNotCompleted(.legacyStoreUnavailable), .switchNotCompleted(.backupFailed):
             [.retry, .recoverLegacyStore]
 
-        case .switchAborted:
+        case .switchNotCompleted:
             [.retry]
         }
     }
@@ -235,13 +236,13 @@ private extension LaunchBlockReasonTests {
         case .stateFileUnavailable:
             "launch.block.message.migrationStateFileUnavailable"
 
-        case .sharedStoreIsPrimary:
+        case .sharedLedgerIsPrimary:
             "launch.block.message.migrationSharedStoreIsPrimary"
 
         case .moveAsideUnfinished:
             "launch.block.message.migrationMoveAsideUnfinished"
 
-        case .sharedDatabaseUnreadable:
+        case .sharedLedgerUnreadable:
             "launch.block.message.migrationSharedDatabaseUnreadable"
 
         case .tooManyMovedAsideCopies:

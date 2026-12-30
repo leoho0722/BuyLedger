@@ -15,7 +15,7 @@ struct LookupCatalogTests {
 
     /// 驗證訂單來源名稱清單由訂單來源設定衍生，名稱順序與設定清單相同
     @Test
-    func orderSources_目錄含訂單來源設定_由設定衍生名稱清單並保留順序() {
+    func orderSourceNames_目錄含訂單來源設定_由設定衍生名稱清單並保留順序() {
         // Given
         let catalog = LookupCatalog(
             orderSourceInfos: [
@@ -25,7 +25,7 @@ struct LookupCatalogTests {
         )
 
         // When
-        let orderSources = catalog.orderSources
+        let orderSources = catalog.orderSourceNames
 
         // Then
         #expect(orderSources == ["蝦皮", "IG"])

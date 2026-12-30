@@ -99,7 +99,7 @@ fun SettingsScreen(
             )
             AppLockSection(
                 biometryKind = state.biometryKind,
-                isEnabled = preferences.isBiometricUnlockEnabled,
+                isEnabled = preferences.isAppLockEnabled,
                 onChange = { onIntent(SettingsIntent.AppLockToggled(it)) },
             )
             PrivacySection(
@@ -150,7 +150,7 @@ fun SettingsScreen(
 private fun AppLockAlert(alert: SettingsAlert, onDismiss: () -> Unit) {
     val messageId = when (alert) {
         SettingsAlert.AUTHENTICATION_FAILED -> R.string.settings_preference_message_authentication_failed_cancelled
-        SettingsAlert.DEVICE_UNSUPPORTED -> R.string.settings_app_lock_message_no_screen_lock
+        SettingsAlert.SCREEN_LOCK_MISSING -> R.string.settings_app_lock_message_no_screen_lock
     }
     BLNoticeDialog(
         title = stringResource(R.string.settings_preference_label_unable_enable_app),

@@ -67,7 +67,7 @@ fun <S : Any, I : Any, O : Any> storeViewModel(
  * @return 目前的狀態
  */
 @Composable
-fun <S : Any, I : Any, O : Any> StoreViewModel<S, I, O>.collectScreenState(): State<S> {
+fun <S : Any, I : Any, O : Any> StoreViewModel<S, I, O>.collectStateAndOutputs(): State<S> {
     val lifecycleOwner = LocalLifecycleOwner.current
     LaunchedEffect(this, lifecycleOwner) {
         lifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED) { collectOutputs() }

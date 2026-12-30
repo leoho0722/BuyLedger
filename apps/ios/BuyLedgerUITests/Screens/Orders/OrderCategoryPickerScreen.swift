@@ -202,7 +202,7 @@ extension OrderCategoryPickerScreen {
     ///   - file: 失敗時回報的檔案位置
     ///   - line: 失敗時回報的行號
     /// - Throws: 支援的 UI 操作或等待失敗時丟出測試錯誤
-    func categoryPickerBlocksSwipeDismiss(
+    func expectCategoryPickerBlocksSwipeDismiss(
         file: StaticString = #filePath,
         line: UInt = #line
     ) throws(UITestError) {

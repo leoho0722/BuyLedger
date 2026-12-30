@@ -170,7 +170,7 @@ class OrdersCoordinatorTest {
     @Test
     fun handleEdit_儲存或取消_只關閉表單() {
         val outputs = listOf(
-            OrderEditOutput.Closed,
+            OrderEditOutput.CloseRequested,
             OrderEditOutput.OrderCreated("C"),
             OrderEditOutput.OrderUpdated("A"),
         )
@@ -212,7 +212,7 @@ class OrdersCoordinatorTest {
         // When
         coordinator.handleMerge(
             backStack.entries.last().id,
-            OrderMergeOutput.Completed(OrderEditSeed.Merge("A", "B", keptPhotoHashes = emptyList())),
+            OrderMergeOutput.SourcesSelected(OrderEditSeed.Merge("A", "B", keptPhotoHashes = emptyList())),
         )
 
         // Then
@@ -291,8 +291,8 @@ class OrdersCoordinatorTest {
      */
     private fun makeFilterSheet(): OrderListFilterSheet = OrderListFilterSheet(
         datePeriod = OrderListDatePeriod.ALL,
-        categories = emptySet(),
-        paymentMethod = null,
+        selectedCategories = emptySet(),
+        selectedPaymentMethod = null,
         searchText = "",
         categoryGroups = emptyList(),
         hasUnappliedChanges = false,

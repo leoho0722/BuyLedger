@@ -108,13 +108,13 @@ internal fun OrdersDialogs(
         is OrdersDialog.ListDeletion -> DeletionDialog(
             customerName = dialog.customerName,
             onConfirm = { onListIntent(OrderListIntent.DeleteConfirmed) },
-            onCancel = { onListIntent(OrderListIntent.DeleteDismissed) },
+            onCancel = { onListIntent(OrderListIntent.DeleteCancelled) },
         )
 
         is OrdersDialog.DetailDeletion -> DeletionDialog(
             customerName = dialog.customerName,
-            onConfirm = { onDetailIntent(OrderDetailIntent.DeletionConfirmed) },
-            onCancel = { onDetailIntent(OrderDetailIntent.DeletionDismissed) },
+            onConfirm = { onDetailIntent(OrderDetailIntent.DeleteConfirmed) },
+            onCancel = { onDetailIntent(OrderDetailIntent.DeleteCancelled) },
         )
 
         OrdersDialog.AiSummaryDisabled -> BLNoticeDialog(
@@ -186,11 +186,11 @@ internal val OrderListNotice.messageId: Int
     get() = when (this) {
         OrderListNotice.MERGED_STATUS_REJECTED,
         OrderListNotice.STATUS_UPDATE_FAILED,
-        -> R.string.orders_general_message_order_status_updated
+        -> R.string.orders_general_message_order_status_update_failed
 
         OrderListNotice.BATCH_STATUS_UPDATE_FAILED -> R.string.orders_general_message_batch_status_update
 
-        OrderListNotice.DELETE_FAILED -> R.string.orders_general_message_order_deleted_try
+        OrderListNotice.DELETE_FAILED -> R.string.orders_general_message_order_deletion_failed
 
         OrderListNotice.CHANGED_ELSEWHERE -> R.string.orders_general_message_order_changed_elsewhere
 
@@ -203,9 +203,9 @@ internal val OrderDetailNotice.messageId: Int
     get() = when (this) {
         OrderDetailNotice.MERGED_STATUS_REJECTED,
         OrderDetailNotice.STATUS_UPDATE_FAILED,
-        -> R.string.orders_general_message_order_status_updated
+        -> R.string.orders_general_message_order_status_update_failed
 
-        OrderDetailNotice.DELETE_FAILED -> R.string.orders_general_message_order_deleted_try
+        OrderDetailNotice.DELETE_FAILED -> R.string.orders_general_message_order_deletion_failed
 
         OrderDetailNotice.CHANGED_ELSEWHERE -> R.string.orders_general_message_order_changed_elsewhere
 

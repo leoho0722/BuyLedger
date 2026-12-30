@@ -116,7 +116,7 @@ private extension FeatureCoordinatorReferenceScanner {
     /// - Parameter code: 已去掉註解與字串的程式碼
     /// - Returns: 宣告的型別名稱
     func declaredCoordinatorNames(in code: String) -> [String] {
-        DependencyConventionMatching.matches(declarationPattern, in: code)
+        SwiftSourceMatching.matches(declarationPattern, in: code)
             .compactMap { $0.captures.first.flatMap { $0 } }
     }
 
@@ -137,7 +137,7 @@ private extension FeatureCoordinatorReferenceScanner {
     /// - Returns: 違規位置
     func violations(in code: String, path: String, owners: [String: String]) -> [Violation] {
         let feature = featureName(of: path)
-        let matches = DependencyConventionMatching.matches(referencePattern, in: code)
+        let matches = SwiftSourceMatching.matches(referencePattern, in: code)
         return matches.compactMap { match in
             let typeName = String(code[match.range])
             guard let owner = owners[typeName], owner != feature else {

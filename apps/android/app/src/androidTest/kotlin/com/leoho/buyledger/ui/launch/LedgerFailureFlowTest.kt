@@ -246,7 +246,7 @@ class LedgerFailureFlowTest {
         createLedger()
         databaseFile.overwriteDatabaseHeader()
         val originalHash = databaseFile.sha256()
-        val authenticator = FakeBiometricAuthenticator(isSupported = false)
+        val authenticator = FakeBiometricAuthenticator(canAuthenticate = false)
         val screen = launchLockedFailure(authenticator)
 
         // When
@@ -524,7 +524,7 @@ class LedgerFailureFlowTest {
      * @return 操作畫面的物件，測試結束時關閉
      */
     private fun launchLockedFailure(authenticator: FakeBiometricAuthenticator): ScreenDriver {
-        val preferences = FakePreferences(mapOf(PreferencesCodec.BIOMETRIC_UNLOCK_KEY to true))
+        val preferences = FakePreferences(mapOf(PreferencesCodec.APP_LOCK_KEY to true))
         val process = installation.start(
             overrides = { withFakePlatform(biometric = authenticator, preferences = preferences) },
         )

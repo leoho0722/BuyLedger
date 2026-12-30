@@ -220,7 +220,7 @@ extension PaymentMethodManagementViewState.Form {
     var saveFailedMessage: LocalizedStringResource {
         switch kind {
         case .addition:
-            return "orders.lookup.message.itemAddedTry"
+            return "orders.lookup.message.itemAdditionFailed"
 
         case .editing:
             return "orders.lookup.message.paymentMethodEdit"

@@ -144,7 +144,7 @@ private extension PersistenceFailureView {
             guard !isPresented else {
                 return
             }
-            send(AppSessionIntent.ConfirmationDismissed.shared)
+            send(AppSessionIntent.ConfirmationCancelled.shared)
         }
     }
 }

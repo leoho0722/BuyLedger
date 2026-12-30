@@ -139,9 +139,9 @@ internal class CampaignListReducer(
 
         AutoCloseFailed -> Next(state.copy(notice = CampaignNotice.AUTO_CLOSE_FAILED))
 
-        is CampaignRemovalFinished -> removalFinished(state, intent)
+        is CampaignDeletionFinished -> deletionFinished(state, intent)
 
-        is CampaignRemovalFailed -> Next(
+        is CampaignDeletionFailed -> Next(
             state.copy(
                 notice = CampaignNotice.DELETE_FAILED,
                 inputs = state.inputs.copy(deletingIds = state.inputs.deletingIds - intent.campaignId),
@@ -361,7 +361,7 @@ internal class CampaignListReducer(
      * @param intent 刪除的結果
      * @return 這次有移除開團時通知父層，事件沒有移除時告知使用者
      */
-    private fun removalFinished(state: CampaignListState, intent: CampaignRemovalFinished): ListNext {
+    private fun deletionFinished(state: CampaignListState, intent: CampaignDeletionFinished): ListNext {
         val id = intent.campaignId
         val notice = if (intent.isEventRemoved) {
             state.notice
@@ -457,14 +457,14 @@ internal class CampaignListReducer(
      * @return 寫入副作用
      */
     private fun removeCampaign(candidate: CampaignDeletionCandidate): Effect<CampaignListIntent> {
-        val failed = CampaignRemovalFailed(candidate.campaignId)
+        val failed = CampaignDeletionFailed(candidate.campaignId)
         return Effect.Commit<CampaignListIntent>(key = CampaignListEffectKey.DELETE, failureIntent = failed) {
             when (val deletion = reminderQueue.reconciler.deleteCampaign(candidate.campaignId)) {
                 is CampaignDeletion.Failed -> CommitResult.Failed(failed, deletion.code)
 
                 is CampaignDeletion.Removed -> {
                     val finished =
-                        CampaignRemovalFinished(candidate.campaignId, deletion.name, deletion.isEventRemoved)
+                        CampaignDeletionFinished(candidate.campaignId, deletion.name, deletion.isEventRemoved)
                     if (deletion.isEventRemoved) {
                         CommitResult.Completed(finished)
                     } else {

@@ -193,7 +193,7 @@ private extension OrdersAlertModifier {
             coordinator.sendToList(OrderListIntent.DeleteConfirmed.shared)
 
         case .detailDeletion:
-            coordinator.sendToDetail(OrderDetailIntent.DeletionConfirmed.shared)
+            coordinator.sendToDetail(OrderDetailIntent.DeleteConfirmed.shared)
 
         case .aiSummaryDisabled:
             coordinator.sendToList(OrderListIntent.AiSettingsTapped.shared)
@@ -206,10 +206,10 @@ private extension OrdersAlertModifier {
     func cancel(_ confirmation: OrdersConfirmation) {
         switch confirmation {
         case .listDeletion:
-            coordinator.sendToList(OrderListIntent.DeleteDismissed.shared)
+            coordinator.sendToList(OrderListIntent.DeleteCancelled.shared)
 
         case .detailDeletion:
-            coordinator.sendToDetail(OrderDetailIntent.DeletionDismissed.shared)
+            coordinator.sendToDetail(OrderDetailIntent.DeleteCancelled.shared)
 
         case .aiSummaryDisabled:
             coordinator.sendToList(OrderListIntent.AiSummaryAlertDismissed.shared)

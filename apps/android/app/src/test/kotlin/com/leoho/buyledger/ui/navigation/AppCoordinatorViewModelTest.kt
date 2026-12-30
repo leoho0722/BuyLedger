@@ -108,7 +108,7 @@ class AppCoordinatorViewModelTest {
                 coordinator.orders.handleEdit(formEntryId, it)
             }
         }
-        orderForm.emit(OrderEditOutput.Closed)
+        orderForm.emit(OrderEditOutput.CloseRequested)
 
         // When
         viewModelStore.clear()

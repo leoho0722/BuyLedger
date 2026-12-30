@@ -42,7 +42,7 @@ private fun serviceFailureText(failure: NetworkFailure): AiSummaryFailureText = 
     is NetworkFailure.Http ->
         AiSummaryFailureText(R.string.ai_summary_message_server_error_status_code, listOf(failure.statusCode))
 
-    NetworkFailure.Decoding -> AiSummaryFailureText(R.string.ai_summary_message_response_parsed_try)
+    NetworkFailure.Decoding -> AiSummaryFailureText(R.string.ai_summary_message_response_parse_failed)
 
     is NetworkFailure.Api ->
         AiSummaryFailureText(R.string.ai_summary_message_service_error_code, listOf(failure.code))

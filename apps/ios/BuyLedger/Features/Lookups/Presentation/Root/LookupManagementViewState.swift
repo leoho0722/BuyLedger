@@ -168,8 +168,8 @@ extension LookupManagementViewState.Form {
     /// 寫入失敗時顯示的文字
     var saveFailedMessage: LocalizedStringResource {
         originalName == nil
-            ? "orders.lookup.message.itemAddedTry"
-            : "orders.lookup.message.itemRenamedTry"
+            ? "orders.lookup.message.itemAdditionFailed"
+            : "orders.lookup.message.itemRenameFailed"
     }
 
     #if DEBUG

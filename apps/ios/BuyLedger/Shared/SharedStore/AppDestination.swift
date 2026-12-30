@@ -22,7 +22,7 @@ enum AppDestination: Equatable, Sendable {
     case settings
 
     /// 開團清單
-    case allCampaigns
+    case campaignList
 
     /// 一筆訂單的詳情
     ///
@@ -39,8 +39,8 @@ enum AppDestination: Equatable, Sendable {
     /// - Parameter primaryID: 主訂單編號
     case orderMerge(primaryID: String)
 
-    /// 全部訂單的清單
-    case allOrders
+    /// 訂單清單，保留原本的篩選條件
+    case orderList
 
     /// 指定商品類別的訂單
     ///
@@ -78,8 +78,8 @@ extension AppDestination {
         case .settings:
             self = .settings
 
-        case .allCampaigns:
-            self = .allCampaigns
+        case .campaignList:
+            self = .campaignList
 
         case .orderDetail(let orderDetail):
             self = .orderDetail(orderID: orderDetail.value.orderId)
@@ -90,8 +90,8 @@ extension AppDestination {
         case .orderMerge(let orderMerge):
             self = .orderMerge(primaryID: orderMerge.value.primaryId)
 
-        case .allOrders:
-            self = .allOrders
+        case .orderList:
+            self = .orderList
 
         case .ordersOfCategory(let ordersOfCategory):
             self = .ordersOfCategory(categoryName: ordersOfCategory.value.categoryName)

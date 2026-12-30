@@ -42,7 +42,7 @@ internal class FakeSessionLaunchPreparer : AppLaunchPreparer {
      *
      * @param emitter 接收結果的物件
      */
-    override suspend fun observe(emitter: LaunchReadinessEmitter) {
+    override suspend fun prepare(emitter: LaunchReadinessEmitter) {
         for (readiness in results) {
             emitter.emit(readiness)
         }

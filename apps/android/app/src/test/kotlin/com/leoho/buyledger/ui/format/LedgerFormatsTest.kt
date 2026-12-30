@@ -23,7 +23,7 @@ class LedgerFormatsTest {
                 formatDeduction(text, Locale.TAIWAN),
                 formatCurrency(text, "JPY", Locale.TAIWAN),
                 formatPercent(text, 1..1),
-                formatPercentPoints(text, 1..1),
+                formatPercentValue(text, 1..1),
                 formatFeePercent(text),
                 formatNumber(text),
                 formatRate(text),

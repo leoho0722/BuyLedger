@@ -105,7 +105,7 @@ private extension LookupItemList {
     /// 主檔載入失敗時顯示的訊息列
     var loadFailureSection: some View {
         Section {
-            Text("orders.lookup.message.masterDataLoaded")
+            Text("orders.lookup.message.optionsLoadFailed")
                 .foregroundStyle(LKColor.dangerInk)
                 .accessibilityIdentifier(BLAccessibilityID.LookupManagement.loadFailureMessage)
         }

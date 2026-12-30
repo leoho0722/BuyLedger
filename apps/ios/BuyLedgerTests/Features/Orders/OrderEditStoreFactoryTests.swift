@@ -147,7 +147,7 @@ struct OrderEditStoreFactoryTests {
             // When
             handle.host.send(Intent.CancelTapped.shared)
             let asking = handle.host.viewState
-            handle.host.send(Intent.DiscardDismissed.shared)
+            handle.host.send(Intent.DiscardCancelled.shared)
             let kept = handle.host.viewState
             let outputsWhileKept = handle.host.takeOutputs()
             handle.host.send(Intent.CancelTapped.shared)
@@ -160,7 +160,7 @@ struct OrderEditStoreFactoryTests {
             #expect(kept.editor?.form.customerName == "陳美惠")
             #expect(outputsWhileKept == [])
             #expect(handle.host.viewState.phase == .closed)
-            #expect(handle.host.takeOutputs() == [.closed])
+            #expect(handle.host.takeOutputs() == [.closeRequested])
             #expect(handle.close().isEmpty)
         }
     }
@@ -214,7 +214,7 @@ struct OrderEditStoreFactoryTests {
             // Then
             #expect(missing.phase == .missing)
             #expect(missing.editor == nil)
-            #expect(handle.host.takeOutputs() == [.closed])
+            #expect(handle.host.takeOutputs() == [.closeRequested])
             #expect(handle.close().isEmpty)
         }
     }

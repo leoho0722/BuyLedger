@@ -37,7 +37,7 @@ extension PhotoViewerScreen {
     ///   - index: 照片的序位，從 0 開始
     ///   - timeout: 等待照片就位的秒數
     /// - Returns: 照片是否在逾時前就位
-    func isShowingPhoto(at index: Int, timeout: TimeInterval = 5) -> Bool {
+    func hasPhotoCentered(at index: Int, timeout: TimeInterval = 5) -> Bool {
         let image = app.images[BLAccessibilityID.PhotoViewer.image(index: index)]
         // 前後頁的照片可能也在樹裡，所以比對中心點，不只看元素存不存在
         return Polling.wait(timeout: timeout) {

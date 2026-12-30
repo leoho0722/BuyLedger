@@ -173,7 +173,7 @@ class OrderFilterFlowTest {
         screen.type(categorySearchLabel(screen), "沒有這個類別")
 
         // Then
-        composeRule.revealInFilterSheet(hasText(screen.string(R.string.orders_list_label_matching_categories)))
+        composeRule.revealInFilterSheet(hasText(screen.string(R.string.orders_list_label_no_matching_categories)))
         composeRule.categoryCell(screen.string(R.string.common_action_label_all)).assertIsSelected()
     }
 
@@ -228,7 +228,7 @@ class OrderFilterFlowTest {
     // spectra-scenario: order-filter-sheet / Trigger label summarizes the active filters
     /** 驗證日期、付款方式與類別一次套用，入口依序顯示三種條件 */
     @Test
-    fun apply_本月信用卡與兩個類別_入口顯示兩項而且清單四筆() {
+    fun apply_本月信用卡與兩個類別_入口依序顯示三種條件而且清單四筆() {
         // Given
         val screen = launchWithFilterSheet()
 
@@ -303,7 +303,7 @@ class OrderFilterFlowTest {
         val gate = TestGate()
         val screen = app.launch(
             SeedProfile.CATEGORY_FILTER_LARGE,
-            preferences = mapOf(PreferencesCodec.BIOMETRIC_UNLOCK_KEY to true),
+            preferences = mapOf(PreferencesCodec.APP_LOCK_KEY to true),
             biometric = FakeBiometricAuthenticator(gate = gate),
         )
         screen.openOrders()
@@ -437,7 +437,7 @@ class OrderFilterFlowTest {
         screen.openOrders()
         composeRule.statusFilter(screen, OrderStatus.CONFIRMED).performClick()
         val orderList = checkNotNull(screen.coordinator.rootStores).orderList
-        screen.onMain { orderList.send(OrderListIntent.DatePeriodPicked(OrderListDatePeriod.THIS_MONTH)) }
+        screen.onMain { orderList.send(OrderListIntent.DatePeriodSelected(OrderListDatePeriod.THIS_MONTH)) }
         screen.openFilterSheet(screen.string(R.string.orders_list_label_month))
         pickCreditCard(screen)
         composeRule.toggleCategories(BEAUTY)

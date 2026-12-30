@@ -234,7 +234,7 @@ class OrderListFilterTest {
     @Test
     fun reduce_整理後多排除訂單又有等待中的通知_依序送出兩個() = withReducer {
         // Given
-        val thisMonth = reduceAll(currentState(), OrderListIntent.DatePeriodPicked(OrderListDatePeriod.THIS_MONTH))
+        val thisMonth = reduceAll(currentState(), OrderListIntent.DatePeriodSelected(OrderListDatePeriod.THIS_MONTH))
         val ledger = newerLedger()
         val june = makeListMoment(taipeiTime("2026-06-01T09:00:00"))
         val pending = reduceAll(
@@ -249,7 +249,7 @@ class OrderListFilterTest {
 
         // Then
         assertEquals(
-            listOf(OrderListOutput.DatePeriodExcluded(listOf("C")), OrderListOutput.FiltersChanged),
+            listOf(OrderListOutput.OrdersExcludedByDatePeriod(listOf("C")), OrderListOutput.FiltersChanged),
             derived.outputs,
         )
     }
@@ -280,9 +280,9 @@ class OrderListFilterTest {
         val state = loadedListState(orders)
 
         // When
-        val status = reduceAll(state, OrderListIntent.StatusFilterPicked(OrderStatus.PURCHASED))
-        val payment = reduceAll(state, OrderListIntent.PaymentMethodPicked("Card"))
-        val period = reduceAll(state, OrderListIntent.DatePeriodPicked(OrderListDatePeriod.LAST_MONTH))
+        val status = reduceAll(state, OrderListIntent.StatusFilterSelected(OrderStatus.PURCHASED))
+        val payment = reduceAll(state, OrderListIntent.PaymentMethodSelected("Card"))
+        val period = reduceAll(state, OrderListIntent.DatePeriodSelected(OrderListDatePeriod.LAST_MONTH))
         val search = reduceAll(state, OrderListIntent.SearchTextChanged("bob"))
 
         // Then
@@ -304,11 +304,11 @@ class OrderListFilterTest {
             OrderListIntent.SelectionModeToggled,
             OrderListIntent.OrderSelectionToggled("A"),
             OrderListIntent.OrderSelectionToggled("C"),
-            OrderListIntent.PaymentMethodPicked("Card"),
+            OrderListIntent.PaymentMethodSelected("Card"),
         ).state
 
         // When
-        val all = reduceAll(cardOnly, OrderListIntent.PaymentMethodPicked(null)).state
+        val all = reduceAll(cardOnly, OrderListIntent.PaymentMethodSelected(null)).state
         val none = reduceAll(cardOnly, OrderListIntent.SearchTextChanged("找不到")).state
 
         // Then
@@ -325,9 +325,9 @@ class OrderListFilterTest {
         // When
         val result = reduceAll(
             state,
-            OrderListIntent.StatusFilterPicked(null),
-            OrderListIntent.DatePeriodPicked(OrderListDatePeriod.ALL),
-            OrderListIntent.PaymentMethodPicked(null),
+            OrderListIntent.StatusFilterSelected(null),
+            OrderListIntent.DatePeriodSelected(OrderListDatePeriod.ALL),
+            OrderListIntent.PaymentMethodSelected(null),
             OrderListIntent.SearchTextChanged(""),
             OrderListIntent.FiltersCleared,
         )
@@ -344,9 +344,9 @@ class OrderListFilterTest {
         val state = reduceAll(
             loadedListState(orders),
             OrderListIntent.SearchTextChanged("a"),
-            OrderListIntent.StatusFilterPicked(OrderStatus.CONFIRMED),
-            OrderListIntent.PaymentMethodPicked("Card"),
-            OrderListIntent.DatePeriodPicked(OrderListDatePeriod.THIS_MONTH),
+            OrderListIntent.StatusFilterSelected(OrderStatus.CONFIRMED),
+            OrderListIntent.PaymentMethodSelected("Card"),
+            OrderListIntent.DatePeriodSelected(OrderListDatePeriod.THIS_MONTH),
         ).state
 
         // When
@@ -369,9 +369,9 @@ class OrderListFilterTest {
         val state = reduceAll(
             loadedListState(orders),
             OrderListIntent.CategoryOrdersRequested("書籍"),
-            OrderListIntent.StatusFilterPicked(OrderStatus.PURCHASED),
-            OrderListIntent.DatePeriodPicked(OrderListDatePeriod.LAST_MONTH),
-            OrderListIntent.PaymentMethodPicked("Card"),
+            OrderListIntent.StatusFilterSelected(OrderStatus.PURCHASED),
+            OrderListIntent.DatePeriodSelected(OrderListDatePeriod.LAST_MONTH),
+            OrderListIntent.PaymentMethodSelected("Card"),
         ).state
 
         // When
@@ -396,8 +396,8 @@ class OrderListFilterTest {
             loadedListState(orders),
             OrderListIntent.CategoryOrdersRequested("零食"),
             OrderListIntent.SearchTextChanged("bob"),
-            OrderListIntent.StatusFilterPicked(OrderStatus.PURCHASED),
-            OrderListIntent.DatePeriodPicked(OrderListDatePeriod.LAST_MONTH),
+            OrderListIntent.StatusFilterSelected(OrderStatus.PURCHASED),
+            OrderListIntent.DatePeriodSelected(OrderListDatePeriod.LAST_MONTH),
         ).state
 
         // When
@@ -440,8 +440,8 @@ class OrderListFilterTest {
         val state = reduceAll(
             loadedListState(orders),
             OrderListIntent.CategoryOrdersRequested("零食"),
-            OrderListIntent.PaymentMethodPicked("Card"),
-            OrderListIntent.DatePeriodPicked(OrderListDatePeriod.THIS_MONTH),
+            OrderListIntent.PaymentMethodSelected("Card"),
+            OrderListIntent.DatePeriodSelected(OrderListDatePeriod.THIS_MONTH),
             OrderListIntent.CategoryPickerTapped,
         ).state
 
@@ -452,11 +452,11 @@ class OrderListFilterTest {
         // Then
         val sheet = requireNotNull(result.state.filterSheet)
         assertNull(result.state.categoryPicker)
-        assertEquals("Card", sheet.paymentMethod)
-        assertEquals(setOf("零食"), sheet.categories)
+        assertEquals("Card", sheet.selectedPaymentMethod)
+        assertEquals(setOf("零食"), sheet.selectedCategories)
         assertEquals(OrderListDatePeriod.THIS_MONTH, sheet.datePeriod)
         assertEquals(false, sheet.hasUnappliedChanges)
-        assertEquals(true, sheet.hasActiveDraft)
+        assertEquals(true, sheet.hasActiveFilters)
         assertEquals(listOf("書籍", "美妝", "零食"), sheet.categoryGroups.single().visibleCategories)
         assertEquals(setOf("零食"), applied.state.selectedCategories)
         assertEquals(emptyList(), applied.outputs)
@@ -529,14 +529,14 @@ class OrderListFilterTest {
         val filtered = reduceAll(
             loadedListState(orders),
             OrderListIntent.SearchTextChanged("a"),
-            OrderListIntent.StatusFilterPicked(OrderStatus.CONFIRMED),
+            OrderListIntent.StatusFilterSelected(OrderStatus.CONFIRMED),
         ).state
         val draft = reduceAll(
             filtered,
             OrderListIntent.FilterSheetTapped,
-            OrderListIntent.SheetDatePeriodPicked(OrderListDatePeriod.THIS_MONTH),
+            OrderListIntent.SheetDatePeriodSelected(OrderListDatePeriod.THIS_MONTH),
             OrderListIntent.SheetCategoryToggled("美妝"),
-            OrderListIntent.SheetPaymentMethodPicked("Card"),
+            OrderListIntent.SheetPaymentMethodSelected("Card"),
         )
 
         // When
@@ -583,14 +583,14 @@ class OrderListFilterTest {
         ).state
 
         // When
-        val kept = reduceAll(asked, OrderListIntent.SheetDiscardDismissed).state
+        val kept = reduceAll(asked, OrderListIntent.SheetDiscardCancelled).state
         val discarded = reduceAll(asked, OrderListIntent.SheetDiscardConfirmed)
         val dismissed = reduceAll(asked, OrderListIntent.SheetDismissed).state
 
         // Then
         assertEquals(true, asked.filterSheet?.isDiscardConfirmationShown)
         assertEquals(false, kept.filterSheet?.isDiscardConfirmationShown)
-        assertEquals(setOf("美妝"), kept.filterSheet?.categories)
+        assertEquals(setOf("美妝"), kept.filterSheet?.selectedCategories)
         assertEquals(state, discarded.state)
         assertEquals(emptyList(), discarded.outputs)
         assertEquals(state, dismissed)
@@ -623,7 +623,7 @@ class OrderListFilterTest {
         // Given
         val state = reduceAll(
             loadedListState(orders),
-            OrderListIntent.PaymentMethodPicked("Card"),
+            OrderListIntent.PaymentMethodSelected("Card"),
             OrderListIntent.FilterSheetTapped,
             OrderListIntent.SheetCategoryToggled("美妝"),
         ).state
@@ -635,18 +635,18 @@ class OrderListFilterTest {
         val fresh = reduceAll(loadedListState(orders), OrderListIntent.FilterSheetTapped).state
         val draftedThenCleared = reduceAll(
             fresh,
-            OrderListIntent.SheetDatePeriodPicked(OrderListDatePeriod.THIS_MONTH),
+            OrderListIntent.SheetDatePeriodSelected(OrderListDatePeriod.THIS_MONTH),
             OrderListIntent.SheetCategoryToggled("美妝"),
-            OrderListIntent.SheetPaymentMethodPicked("Card"),
+            OrderListIntent.SheetPaymentMethodSelected("Card"),
             OrderListIntent.SheetClearTapped,
         ).state
 
         // Then
-        assertEquals(false, fresh.filterSheet?.hasActiveDraft)
+        assertEquals(false, fresh.filterSheet?.hasActiveFilters)
         assertEquals(false, draftedThenCleared.filterSheet?.hasUnappliedChanges)
-        assertEquals(emptySet(), allCategories.filterSheet?.categories)
-        assertEquals("Card", allCategories.filterSheet?.paymentMethod)
-        assertEquals(false, cleared.filterSheet?.hasActiveDraft)
+        assertEquals(emptySet(), allCategories.filterSheet?.selectedCategories)
+        assertEquals("Card", allCategories.filterSheet?.selectedPaymentMethod)
+        assertEquals(false, cleared.filterSheet?.hasActiveFilters)
         assertEquals(true, cleared.filterSheet?.hasUnappliedChanges)
         assertEquals("Card", cleared.selectedPaymentMethod)
         assertEquals(listOf("A", "C"), cleared.listedIds())
@@ -782,8 +782,8 @@ class OrderListFilterTest {
                 ?.single()
                 ?.visibleCategories,
         )
-        assertEquals(setOf("美妝", "書籍"), searching.filterSheet?.categories)
-        assertEquals(setOf("美妝", "書籍"), cleared.filterSheet?.categories)
+        assertEquals(setOf("美妝", "書籍"), searching.filterSheet?.selectedCategories)
+        assertEquals(setOf("美妝", "書籍"), cleared.filterSheet?.selectedCategories)
     }
 
     /** 驗證面板沒有開啟時，面板的意圖沒有作用 */
@@ -816,7 +816,7 @@ class OrderListFilterTest {
         val state = reduceAll(loadedListState(orders), OrderListIntent.FilterSheetTapped).state
 
         // When
-        val result = reduceAll(state, OrderListIntent.DatePeriodPicked(OrderListDatePeriod.THIS_MONTH)).state
+        val result = reduceAll(state, OrderListIntent.DatePeriodSelected(OrderListDatePeriod.THIS_MONTH)).state
         val picker = reduceAll(
             loadedListState(orders),
             OrderListIntent.CategoryPickerTapped,
@@ -826,7 +826,7 @@ class OrderListFilterTest {
         // Then
         assertEquals(OrderListDatePeriod.ALL, result.filterSheet?.datePeriod)
         assertEquals(true, result.filterSheet?.hasUnappliedChanges)
-        assertEquals(emptySet(), picker.categoryPicker?.categories)
+        assertEquals(emptySet(), picker.categoryPicker?.selectedCategories)
         assertEquals(true, picker.categoryPicker?.hasUnappliedChanges)
     }
 
@@ -859,8 +859,8 @@ class OrderListFilterTest {
         val picker = requireNotNull(pickerDraft.receivingData(data).state.categoryPicker)
 
         // Then
-        assertEquals(setOf("美妝"), sheet.categories)
-        assertEquals(setOf("美妝"), picker.categories)
+        assertEquals(setOf("美妝"), sheet.selectedCategories)
+        assertEquals(setOf("美妝"), picker.selectedCategories)
         for (groups in listOf(sheet.categoryGroups, picker.categoryGroups)) {
             assertEquals(
                 listOf(OrderListCategoryGroupKind.ONGOING, OrderListCategoryGroupKind.CLOSED),
@@ -959,7 +959,7 @@ class OrderListFilterTest {
         ).state
 
         // When
-        val kept = reduceAll(asked, OrderListIntent.PickerDiscardDismissed).state
+        val kept = reduceAll(asked, OrderListIntent.PickerDiscardCancelled).state
         val discarded = reduceAll(asked, OrderListIntent.PickerDiscardConfirmed).state
         val untouched = reduceAll(state, OrderListIntent.CategoryPickerTapped, OrderListIntent.PickerCancelTapped)
         val reverted = reduceAll(
@@ -975,7 +975,7 @@ class OrderListFilterTest {
         // Then
         assertEquals(true, asked.categoryPicker?.isDiscardConfirmationShown)
         assertEquals(false, kept.categoryPicker?.isDiscardConfirmationShown)
-        assertEquals(setOf("美妝"), kept.categoryPicker?.categories)
+        assertEquals(setOf("美妝"), kept.categoryPicker?.selectedCategories)
         assertEquals(state, discarded)
         assertNull(untouched.state.categoryPicker)
         assertNull(reverted.state.categoryPicker)
@@ -1014,7 +1014,7 @@ class OrderListFilterTest {
                 ?.selectedCount,
         )
         assertEquals(false, searched.categoryPicker?.hasUnappliedChanges)
-        assertEquals(emptySet(), all.categoryPicker?.categories)
+        assertEquals(emptySet(), all.categoryPicker?.selectedCategories)
         assertEquals(state, dismissed)
     }
 
@@ -1113,7 +1113,7 @@ class OrderListFilterTest {
         val opened = reduceAll(
             loadedListState(orders),
             OrderListIntent.SearchTextChanged("a"),
-            OrderListIntent.StatusFilterPicked(OrderStatus.CONFIRMED),
+            OrderListIntent.StatusFilterSelected(OrderStatus.CONFIRMED),
             OrderListIntent.FilterSheetTapped,
         ).state
 
@@ -1121,10 +1121,10 @@ class OrderListFilterTest {
         val results = listOf(
             opened,
             reduceAll(opened, OrderListIntent.SheetSearchChanged("美")).state,
-            reduceAll(opened, OrderListIntent.SheetDatePeriodPicked(OrderListDatePeriod.THIS_WEEK)).state,
+            reduceAll(opened, OrderListIntent.SheetDatePeriodSelected(OrderListDatePeriod.THIS_WEEK)).state,
             reduceAll(opened, OrderListIntent.SheetCategoryToggled("美妝")).state,
-            reduceAll(opened, OrderListIntent.SheetPaymentMethodPicked("Card")).state,
-        ).map { it.filterSheet?.hasActiveDraft }
+            reduceAll(opened, OrderListIntent.SheetPaymentMethodSelected("Card")).state,
+        ).map { it.filterSheet?.hasActiveFilters }
 
         // Then
         assertEquals(listOf<Boolean?>(false, false, true, true, true), results)
@@ -1156,7 +1156,7 @@ class OrderListFilterTest {
         assertNull(previous.filterSheet)
         assertEquals("", previous.categoryPicker?.searchText)
         assertEquals("", result.categoryPicker?.searchText)
-        assertEquals(emptySet(), result.categoryPicker?.categories)
+        assertEquals(emptySet(), result.categoryPicker?.selectedCategories)
         assertEquals(
             true,
             result.categoryPicker

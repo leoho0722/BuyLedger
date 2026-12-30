@@ -96,7 +96,7 @@ class AiSummaryFlowTest {
         // Given
         val screen = launch(FakeAiSummaryGenerator())
         screen.type(screen.orderSearchLabel, "沒有這位客戶")
-        screen.waitForText(R.string.orders_list_label_matching_orders)
+        screen.waitForText(R.string.orders_list_label_no_matching_orders)
 
         // When
         screen.clickDescription(screen.string(R.string.orders_detail_label_more_actions))
@@ -210,7 +210,7 @@ class AiSummaryFlowTest {
     // spectra-scenario: android-app / The process ended while a summary was open
     /** 驗證摘要開著時行程被系統終止，回來時是訂單清單，不重新產生，保存的狀態也沒有送出的內容 */
     @Test
-    fun restart_摘要開著時行程終止_回到清單而且沒有保存送出的內容() {
+    fun simulateProcessDeath_摘要開著時行程終止_回到清單而且沒有保存送出的內容() {
         // Given
         val generator = FakeAiSummaryGenerator()
         val screen = launch(generator)
@@ -219,7 +219,7 @@ class AiSummaryFlowTest {
         val savedText = savedState(screen)
 
         // When
-        app.restart()
+        app.simulateProcessDeath()
         screen.waitForDescription(screen.string(R.string.orders_detail_label_more_actions))
 
         // Then

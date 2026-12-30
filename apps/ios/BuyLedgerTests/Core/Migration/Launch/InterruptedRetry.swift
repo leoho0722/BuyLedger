@@ -49,10 +49,10 @@ extension InterruptedRetry {
     func prepare(_ device: MigrationTestDevice) async throws {
         switch self {
         case .sharedPrimary:
-            try await device.switchToSharedStore()
+            try await device.switchToSharedLedger()
 
         case .missingStateFile:
-            try await device.switchToSharedStore()
+            try await device.switchToSharedLedger()
             try FileManager.default.removeItem(
                 at: MigrationStateStoreTestSupport.stateFileURL(
                     in: device.locations.rootDirectory

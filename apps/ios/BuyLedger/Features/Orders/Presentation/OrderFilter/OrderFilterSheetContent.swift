@@ -17,10 +17,10 @@ struct OrderFilterSheetContent: Equatable, Sendable {
     let datePeriod: OrderDatePeriod
 
     /// 暫存的類別；空集合代表全部
-    let categories: Set<String>
+    let selectedCategories: Set<String>
 
     /// 暫存的付款方式；`nil` 代表全部
-    let paymentMethod: String?
+    let selectedPaymentMethod: String?
 
     /// 搜尋類別的文字
     let searchText: String
@@ -29,7 +29,7 @@ struct OrderFilterSheetContent: Equatable, Sendable {
     let categoryGroups: [OrderCategoryGroups.Display]
 
     /// 暫存內容是否有任一項不是全部
-    let hasActiveDraft: Bool
+    let hasActiveFilters: Bool
 
     /// 暫存內容是否和清單目前的條件不同；不同時不能直接滑掉面板
     let hasUnappliedChanges: Bool
@@ -48,11 +48,11 @@ extension OrderFilterSheetContent {
     init(_ sheet: SharedPresentation.orderlist.OrderListFilterSheet) {
         self.init(
             datePeriod: OrderDatePeriod(sheet.datePeriod),
-            categories: sheet.categories,
-            paymentMethod: sheet.paymentMethod,
+            selectedCategories: sheet.selectedCategories,
+            selectedPaymentMethod: sheet.selectedPaymentMethod,
             searchText: sheet.searchText,
             categoryGroups: sheet.categoryGroups.map { OrderCategoryGroups.Display($0) },
-            hasActiveDraft: sheet.hasActiveDraft,
+            hasActiveFilters: sheet.hasActiveFilters,
             hasUnappliedChanges: sheet.hasUnappliedChanges,
             isDiscardConfirmationPresented: sheet.isDiscardConfirmationShown
         )

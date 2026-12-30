@@ -39,7 +39,7 @@ internal fun QuoteBreakdownCard(estimate: QuoteEstimate) {
     LKCard(Modifier.fillMaxWidth()) {
         when (estimate) {
             QuoteEstimate.RateUnavailable -> UnavailableBreakdown(
-                title = stringResource(R.string.quote_calculator_label_exchange_rate_available),
+                title = stringResource(R.string.quote_calculator_label_exchange_rate_unavailable),
                 message = stringResource(R.string.quote_calculator_message_network_connection_needed),
                 icon = BLIcons.CurrencyExchange,
             )

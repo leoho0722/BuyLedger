@@ -45,8 +45,8 @@ struct MigrationStatusModelTests {
     @Test("從阻擋畫面打開時顯示引擎目前的阻擋原因")
     func observe_由阻擋畫面打開_顯示引擎目前的阻擋原因() async {
         // Given
-        let openedReason = LaunchBlockReason.switchAborted(.insufficientSpace)
-        let laterReason = LaunchBlockReason.switchAborted(.repeatedFailures)
+        let openedReason = LaunchBlockReason.switchNotCompleted(.insufficientSpace)
+        let laterReason = LaunchBlockReason.switchNotCompleted(.repeatedFailures)
         let engine = FakeMigrationService(
             status: MigrationStatus(
                 gate: .blocked(LaunchBlock(reason: openedReason)),
@@ -142,20 +142,20 @@ struct MigrationStatusModelTests {
         )
         let service = assembly.makeRuntime().service
         await service.finishPreparing()
-        let viewState = makeViewState(from: await service.refreshedStatus())
+        let viewState = makeViewState(from: await service.refreshStatus())
         let summaryCount = device.summaries.count
         let model = makeModel(service, viewState: viewState)
 
         // When
         model.recheck()
         await service.waitUntilIdle()
-        let status = await service.refreshedStatus()
+        let status = await service.refreshStatus()
 
         // Then
-        #expect(viewState.blockReason == .switchAborted(.repeatedFailures))
+        #expect(viewState.blockReason == .switchNotCompleted(.repeatedFailures))
         #expect(device.summaries.count == summaryCount + 1)
         #expect(status.report?.ledger.status?.consecutiveImportFailures == 4)
-        #expect(makeViewState(from: status).blockReason == .switchAborted(.repeatedFailures))
+        #expect(makeViewState(from: status).blockReason == .switchNotCompleted(.repeatedFailures))
         try await assembly.environment.close()
         try device.remove()
     }
@@ -172,7 +172,7 @@ struct MigrationStatusModelTests {
         let assembly = device.makeAssembly(readAvailableCapacity: { availableCapacity.value })
         let service = assembly.makeRuntime().service
         await service.finishPreparing()
-        let viewState = makeViewState(from: await service.refreshedStatus())
+        let viewState = makeViewState(from: await service.refreshStatus())
         let model = makeModel(service, viewState: viewState)
         availableCapacity.setValue(1_000_000_000)
 
@@ -180,10 +180,10 @@ struct MigrationStatusModelTests {
         model.recheck()
         model.recheck()
         await service.waitUntilIdle()
-        let status = await service.refreshedStatus()
+        let status = await service.refreshStatus()
 
         // Then
-        #expect(viewState.blockReason == .switchAborted(.insufficientSpace))
+        #expect(viewState.blockReason == .switchNotCompleted(.insufficientSpace))
         #expect(device.summaries.filter { $0.outcome == .completed }.count == 1)
         #expect(status.mode == .sharedPrimary)
         #expect(status.report?.ledger.status?.recordCounts[.order] == 1)
@@ -210,9 +210,9 @@ extension MigrationStatusModelTests {
                 testDescription: "阻擋中的重新檢查",
                 viewState: MigrationStatusViewState(
                     mode: .needsAttention(.switchAborted),
-                    blockReason: .switchAborted(.switchAborted)
+                    blockReason: .switchNotCompleted(.switchAborted)
                 ),
-                expectedRequest: .resolveBlock(.retry, reason: .switchAborted(.switchAborted))
+                expectedRequest: .resolveBlock(.retry, reason: .switchNotCompleted(.switchAborted))
             ),
         ]
 

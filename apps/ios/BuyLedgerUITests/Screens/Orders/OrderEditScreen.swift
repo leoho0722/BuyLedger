@@ -219,13 +219,14 @@ extension OrderEditScreen {
         )
     }
 
-    /// 點客戶名稱欄後按 return 送出，走一般鍵盤的收起路徑
+    /// 點客戶名稱欄後按 return 收起鍵盤
     ///
     /// - Parameters:
     ///   - file: 失敗時回報的檔案位置
     ///   - line: 失敗時回報的行號
     /// - Throws: 支援的 UI 操作或等待失敗時丟出測試錯誤
-    func submitCustomerName(
+    /// - Note: 會先點客戶名稱欄，和欄位沒有焦點就直接返回的 `dismissCustomerKeyboard(file:line:)` 不同
+    func pressReturnInCustomerField(
         file: StaticString = #filePath,
         line: UInt = #line
     ) throws(UITestError) {
@@ -553,13 +554,13 @@ extension OrderEditScreen {
         }
     }
 
-    /// 點數字鍵盤工具列的完成鍵
+    /// 收起實付金額欄的數字鍵盤
     ///
     /// - Parameters:
     ///   - file: 失敗時回報的檔案位置
     ///   - line: 失敗時回報的行號
     /// - Throws: 支援的 UI 操作或等待失敗時丟出測試錯誤
-    func tapNumericKeyboardDone(
+    func dismissChargedAmountKeyboard(
         file: StaticString = #filePath,
         line: UInt = #line
     ) throws(UITestError) {
@@ -868,18 +869,18 @@ extension OrderEditScreen {
     ///
     /// - Parameters:
     ///   - field: 實付、無卡折抵、無卡補款欄位或區段底部的檢核訊息
-    ///   - isScrollingDown: 是否由表單上方向下尋找欄位
+    ///   - isSwipingUp: 是否向上滑動，由表單上方向下尋找欄位
     ///   - file: 失敗時回報的檔案位置
     ///   - line: 失敗時回報的行號
     /// - Throws: 支援的 UI 操作或等待失敗時丟出測試錯誤
     func revealPaymentField(
         _ field: XCUIElement,
-        isScrollingDown: Bool,
+        isSwipingUp: Bool,
         file: StaticString = #filePath,
         line: UInt = #line
     ) throws(UITestError) {
         let hasRevealed: Bool
-        if isScrollingDown {
+        if isSwipingUp {
             hasRevealed = waitForFormElementGently(field)
         } else {
             hasRevealed = app.waitUntilFullyVisibleByGentleDrag(

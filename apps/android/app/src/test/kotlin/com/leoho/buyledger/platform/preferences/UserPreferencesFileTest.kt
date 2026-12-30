@@ -68,7 +68,7 @@ class UserPreferencesFileTest {
             telemetryConsent = TelemetryConsent.DENIED,
         )
         assertEquals(expected, stored)
-        assertFalse(stored.isBiometricUnlockEnabled)
+        assertFalse(stored.isAppLockEnabled)
         assertTrue(resetRecord.exists())
         assertEquals(true, saved)
     }
@@ -146,7 +146,7 @@ class UserPreferencesFileTest {
             val savedLock = launchOnce { it.data.first()[isLockedKey] }
 
             // Then
-            val expected = Preferences.defaults.copy(isBiometricUnlockEnabled = canAuthenticate)
+            val expected = Preferences.defaults.copy(isAppLockEnabled = canAuthenticate)
             assertEquals(expected, stored.copy(language = expected.language))
             assertEquals(!canAuthenticate, savedLock)
             assertFalse(resetRecord.exists())
@@ -163,7 +163,7 @@ class UserPreferencesFileTest {
 
         // When
         val isLocked = launchOnce { dataStore ->
-            PreferencesCodec(makeStorage(dataStore, canAuthenticate = true)).read().isBiometricUnlockEnabled
+            PreferencesCodec(makeStorage(dataStore, canAuthenticate = true)).read().isAppLockEnabled
         }
         val content = file.readBytes()
         assertTrue(directory.setWritable(true))
@@ -189,7 +189,7 @@ class UserPreferencesFileTest {
             val temporaryFile = File("${file.absolutePath}.tmp")
             assertTrue(File(temporaryFile, "child").mkdirs())
             assertFailsWith<IOException> { dataStore.data.first() }
-            assertFalse(PreferencesCodec(makeStorage(dataStore)).read().isBiometricUnlockEnabled)
+            assertFalse(PreferencesCodec(makeStorage(dataStore)).read().isAppLockEnabled)
             assertTrue(resetRecord.delete(), "第一次重設沒有留下紀錄")
             assertTrue(temporaryFile.deleteRecursively())
             dataStore.edit { it[isLockedKey] = true }
@@ -241,7 +241,7 @@ class UserPreferencesFileTest {
     ) = DevicePreferenceStorage(
         values = StoredPreferences(
             dataStore = dataStore,
-            makeValuesWithoutFile = { makePreferenceValuesWithoutFile(resetRecord) { canAuthenticate } },
+            makeFallbackValues = { makeFallbackPreferenceValues(resetRecord) { canAuthenticate } },
             scope = this,
             logWarning = { _, _ -> },
         ),
@@ -256,7 +256,7 @@ class UserPreferencesFileTest {
         val damagedContent = ByteArray(64) { 0xFF.toByte() }
 
         /** App 鎖定的鍵 */
-        val isLockedKey = booleanPreferencesKey(PreferencesCodec.BIOMETRIC_UNLOCK_KEY)
+        val isLockedKey = booleanPreferencesKey(PreferencesCodec.APP_LOCK_KEY)
 
         /** AI 摘要的鍵 */
         val isAiSummaryEnabledKey = booleanPreferencesKey(PreferencesCodec.AI_SUMMARY_ENABLED_KEY)

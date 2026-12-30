@@ -74,7 +74,7 @@ private extension AppCoordinatorInsightsRangeTests {
             dependencies: AppCoordinator.Dependencies(
                 session: shared.session,
                 factories: factories,
-                activeWindow: shared.activeWindow,
+                activeWindowTracker: shared.activeWindowTracker,
                 photoService: shared.photoService,
                 photoLoader: shared.photoLoader,
                 appVersion: shared.appVersion,

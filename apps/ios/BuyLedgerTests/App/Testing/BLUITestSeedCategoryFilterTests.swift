@@ -22,7 +22,7 @@ struct BLUITestSeedCategoryFilterTests {
     @Test
     func seed_分類篩選情境_讀回三個開團與十筆訂單() throws {
         // Given
-        let seeded = try readBack(.categoryFilter)
+        let seeded = try seedAndReadBack(.categoryFilter)
 
         // When
         let campaignCount = seeded.campaigns.count
@@ -39,7 +39,7 @@ struct BLUITestSeedCategoryFilterTests {
     @Test
     func seed_分類篩選情境_讀回開團中與已收單類別符合規格() throws {
         // Given
-        let seeded = try readBack(.categoryFilter)
+        let seeded = try seedAndReadBack(.categoryFilter)
 
         // When
         let ongoing = seeded.ongoingCategories
@@ -56,7 +56,7 @@ struct BLUITestSeedCategoryFilterTests {
     @Test
     func seed_分類篩選情境_讀回長名稱類別只歸入已收單() throws {
         // Given
-        let seeded = try readBack(.categoryFilter)
+        let seeded = try seedAndReadBack(.categoryFilter)
 
         // When
         let ongoing = seeded.ongoingCategories
@@ -99,7 +99,7 @@ struct BLUITestSeedCategoryFilterTests {
     @Test
     func seed_本月信用卡的美妝與書籍_只有四筆訂單符合() throws {
         // Given
-        let seeded = try readBack(.categoryFilter)
+        let seeded = try seedAndReadBack(.categoryFilter)
         let calendar = TestEnvironment.fixedCalendar()
 
         // When
@@ -126,7 +126,7 @@ struct BLUITestSeedCategoryFilterTests {
     @Test
     func seed_分類篩選情境_十筆訂單都已確認() throws {
         // Given
-        let seeded = try readBack(.categoryFilter)
+        let seeded = try seedAndReadBack(.categoryFilter)
 
         // When
         let confirmedOrders = seeded.orders.filter { $0.status == .confirmed }
@@ -178,7 +178,7 @@ struct BLUITestSeedCategoryFilterTests {
     @Test
     func seed_大量分類情境_讀回一個開團與三百筆訂單() throws {
         // Given
-        let seeded = try readBack(.categoryFilterLarge)
+        let seeded = try seedAndReadBack(.categoryFilterLarge)
 
         // When
         let campaignCount = seeded.campaigns.count
@@ -195,7 +195,7 @@ struct BLUITestSeedCategoryFilterTests {
     @Test
     func seed_大量分類情境_開團中類別為前五個() throws {
         // Given
-        let seeded = try readBack(.categoryFilterLarge)
+        let seeded = try seedAndReadBack(.categoryFilterLarge)
 
         // When
         let ongoing = seeded.ongoingCategories
@@ -253,7 +253,7 @@ private extension BLUITestSeedCategoryFilterTests {
     /// - Returns: 讀回後轉成領域型別的開團、訂單與商品類別名稱
     /// - Throws: 寫入或讀回 store 失敗時重新丟出 SwiftData 的錯誤
     /// - Note: 訂單與開團依識別值排序，讓讀回結果的順序與寫入時一致
-    func readBack(_ profile: BLUITestSeedProfile) throws -> SeededDataset {
+    func seedAndReadBack(_ profile: BLUITestSeedProfile) throws -> SeededDataset {
         let container = TestContainerCreationLock.withLock {
             PersistenceContainer.InMemory(context: .testing).makeContainer()
         }

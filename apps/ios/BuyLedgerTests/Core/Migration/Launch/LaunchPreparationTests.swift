@@ -24,7 +24,7 @@ struct LaunchPreparationTests {
     func perform_切換後連續終止而移開_不開啟舊檔並顯示復原畫面() async throws {
         // Given
         let device = try MigrationTestDevice(inserting: [MigrationTestDevice.makeOrderRecord()])
-        try await device.switchToSharedStore()
+        try await device.switchToSharedLedger()
         try recordUnfinishedLaunches(3, on: device)
         let retirement = try #require(device.state?.retirement)
         let databaseData = try Data(contentsOf: device.sharedDatabaseURL)
@@ -118,7 +118,7 @@ struct LaunchPreparationTests {
 
         // When
         _ = await launch.perform(
-            .resolveBlock(.retry, reason: .switchAborted(.repeatedFailures))
+            .resolveBlock(.retry, reason: .switchNotCompleted(.repeatedFailures))
         )
         let failedRetryReason = launch.blockReason
         let failedRetrySummaryCount = device.summaries.count
@@ -126,20 +126,20 @@ struct LaunchPreparationTests {
         try device.removeLegacyRecords(of: CategoryRecord.self)
         try device.insert([CategoryRecord(name: "Snacks")])
         _ = await launch.perform(
-            .resolveBlock(.retry, reason: .switchAborted(.repeatedFailures))
+            .resolveBlock(.retry, reason: .switchNotCompleted(.repeatedFailures))
         )
 
         // Then
         #expect(
             reasons == [
-                .switchAborted(.switchAborted),
-                .switchAborted(.switchAborted),
-                .switchAborted(.repeatedFailures),
+                .switchNotCompleted(.switchAborted),
+                .switchNotCompleted(.switchAborted),
+                .switchNotCompleted(.repeatedFailures),
             ]
         )
-        #expect(automaticReason == .switchAborted(.repeatedFailures))
+        #expect(automaticReason == .switchNotCompleted(.repeatedFailures))
         #expect(automaticSummaryCount == 3)
-        #expect(failedRetryReason == .switchAborted(.repeatedFailures))
+        #expect(failedRetryReason == .switchNotCompleted(.repeatedFailures))
         #expect(failedRetrySummaryCount == 4)
         #expect(checksumAfterFailedRetry == legacyChecksum)
         #expect(launch.status.gate == .ready)
@@ -169,7 +169,7 @@ struct LaunchPreparationTests {
         }
         let retriedLaunch = await device.launch()
         _ = await retriedLaunch.perform(
-            .resolveBlock(.retry, reason: .switchAborted(.repeatedFailures))
+            .resolveBlock(.retry, reason: .switchNotCompleted(.repeatedFailures))
         )
         let importCount = device.summaries.count
         try await retriedLaunch.terminate()
@@ -178,7 +178,7 @@ struct LaunchPreparationTests {
         let launch = await device.launch()
 
         // Then
-        #expect(launch.blockReason == .switchAborted(.repeatedFailures))
+        #expect(launch.blockReason == .switchNotCompleted(.repeatedFailures))
         #expect(importCount == 4)
         #expect(device.summaries.count == importCount)
         try await launch.terminate()
@@ -363,15 +363,11 @@ struct LaunchPreparationTests {
         let reached = AsyncStream<Void>.makeStream()
         let resume = AsyncStream<Void>.makeStream()
         // 前兩次讀取是阻擋之前算筆數，第三次是重試在開啟共用資料庫之前算筆數
-        let database = LegacyDatabaseSpy(
-            device.makeDatabase(),
-            observedRead: 3,
-            afterRead: {
-                reached.continuation.yield(())
-                var iterator = resume.stream.makeAsyncIterator()
-                _ = await iterator.next()
-            }
-        )
+        let database = LegacyDatabaseSpy(device.makeDatabase(), afterRead: 3) {
+            reached.continuation.yield(())
+            var iterator = resume.stream.makeAsyncIterator()
+            _ = await iterator.next()
+        }
         let launch = await device.launch(database: database)
         let reason = LaunchBlockReason.openingInterrupted(canMoveAside: true)
         async let retriedMode = launch.perform(.resolveBlock(.retry, reason: reason))
@@ -508,7 +504,7 @@ struct LaunchPreparationTests {
     func perform_切換後連續終止三次_重試進入主內容() async throws {
         // Given
         let device = try MigrationTestDevice(inserting: [MigrationTestDevice.makeOrderRecord()])
-        try await device.switchToSharedStore()
+        try await device.switchToSharedLedger()
         try recordUnfinishedLaunches(3, on: device)
         let launch = await device.launch(at: MigrationTestDevice.nextDayTime)
         let reason = LaunchBlockReason.sharedUnavailable(.repeatedInterruptions)
@@ -542,7 +538,7 @@ struct LaunchPreparationTests {
     func perform_沒有狀態檔而連續終止_重試推斷後進入主內容() async throws {
         // Given
         let device = try MigrationTestDevice(inserting: [MigrationTestDevice.makeOrderRecord()])
-        try await device.switchToSharedStore()
+        try await device.switchToSharedLedger()
         try FileManager.default.removeItem(
             at: MigrationStateStoreTestSupport.stateFileURL(in: device.locations.rootDirectory)
         )
@@ -605,14 +601,11 @@ struct LaunchPreparationTests {
             in: device.locations.rootDirectory
         )
         let countDuringCheck = LockedValue<Int?>(nil)
-        let database = LegacyDatabaseSpy(
-            device.makeDatabase(),
-            afterRead: {
-                let object = try? MigrationStateStoreTestSupport.readObject(at: sequenceFileURL)
-                let count = object?["unfinishedLaunchCount"] as? Int
-                countDuringCheck.setValue(count)
-            }
-        )
+        let database = LegacyDatabaseSpy(device.makeDatabase(), afterRead: 1) {
+            let object = try? MigrationStateStoreTestSupport.readObject(at: sequenceFileURL)
+            let count = object?["unfinishedLaunchCount"] as? Int
+            countDuringCheck.setValue(count)
+        }
 
         // When
         let launch = await device.launch(

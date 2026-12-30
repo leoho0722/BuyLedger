@@ -7,7 +7,7 @@ import com.leoho.buyledger.shared.presentation.fx.FxIntent
 import com.leoho.buyledger.shared.presentation.fx.FxOutput
 import com.leoho.buyledger.shared.presentation.fx.FxState
 import com.leoho.buyledger.ui.navigation.OnScreenAppeared
-import com.leoho.buyledger.ui.navigation.collectScreenState
+import com.leoho.buyledger.ui.navigation.collectStateAndOutputs
 import com.leoho.buyledger.ui.navigation.storeViewModel
 import java.time.ZoneId
 
@@ -25,7 +25,7 @@ fun FxRoute(
     onBack: () -> Unit,
 ) {
     val model = storeViewModel(makeStore, handleOutput = {})
-    val state by model.collectScreenState()
+    val state by model.collectStateAndOutputs()
     OnScreenAppeared { model.store.send(FxIntent.ScreenAppeared) }
     FxScreen(content = state.content, timeZone = timeZone, onIntent = model.store::send, onBack = onBack)
 }

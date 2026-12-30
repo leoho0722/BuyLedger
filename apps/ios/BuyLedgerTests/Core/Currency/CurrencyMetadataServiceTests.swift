@@ -81,7 +81,7 @@ private extension CurrencyMetadataServiceTests {
     func makeHTTPClient(sample: String) throws -> MockHTTPClient {
         let httpClient = MockHTTPClient()
         httpClient.dataResult = .success(
-            try CurrencyMetadataServiceTestSupport.makeHTTPResponse(
+            try BackendClientTestSupport.makeHTTPResponse(
                 body: BackendClientTestSupport.contractSample(sample)
             )
         )

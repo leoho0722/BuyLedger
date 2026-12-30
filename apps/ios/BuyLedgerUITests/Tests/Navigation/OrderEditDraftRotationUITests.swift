@@ -58,6 +58,6 @@ final class OrderEditDraftRotationUITests: BLUITestCase {
         try edit.tapCancel()
 
         // Then
-        try requireCondition(app.alertPresented(timeout: 10), in: app, "取消新增草稿後未顯示既有捨棄確認")
+        try requireCondition(app.hasAlert(timeout: 10), in: app, "取消新增草稿後未顯示既有捨棄確認")
     }
 }

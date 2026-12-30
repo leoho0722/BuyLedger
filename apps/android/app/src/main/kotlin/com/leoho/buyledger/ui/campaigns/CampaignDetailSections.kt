@@ -179,8 +179,8 @@ internal fun CampaignSettlementSection(settlement: CampaignSettlement) {
         )
         BLLabeledProgress(
             label = stringResource(R.string.campaigns_detail_label_arrival_progress),
-            value = formatProgress(settlement.arrivedCount, settlement.activeCount),
-            progress = settlement.deliveryRatio.toFloat(),
+            value = formatProgress(settlement.arrivedCount, settlement.expectedArrivalCount),
+            progress = settlement.arrivalRatio.toFloat(),
             tint = palette.accent,
             modifier = Modifier.formRowPadding(),
         )
@@ -224,7 +224,7 @@ internal fun CampaignDistributionSection(
                     if (isShowingUnpaidOnly) {
                         R.string.campaigns_detail_message_all_orders_paid
                     } else {
-                        R.string.campaigns_detail_message_orders_assigned_campaign
+                        R.string.campaigns_detail_message_no_assigned_orders
                     },
                 ),
                 modifier = Modifier.formRowPadding(),

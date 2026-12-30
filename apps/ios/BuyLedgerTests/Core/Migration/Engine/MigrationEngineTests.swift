@@ -26,7 +26,7 @@ struct MigrationEngineTests {
         // When
         engine.send(.refreshReport)
         engine.send(.refreshReport)
-        await probe.open()
+        await probe.releaseRequests()
         await engine.waitUntilIdle()
 
         // Then
@@ -45,7 +45,7 @@ struct MigrationEngineTests {
         // When
         engine.send(.refreshReport)
         engine.send(.cleanUpAfterLaunch)
-        await probe.open()
+        await probe.releaseRequests()
         await engine.waitUntilIdle()
 
         // Then
@@ -65,7 +65,7 @@ struct MigrationEngineTests {
 
         // When
         engine.send(.refreshReport)
-        await probe.open()
+        await probe.releaseRequests()
         await engine.waitUntilIdle()
 
         // Then
@@ -85,7 +85,7 @@ struct MigrationEngineTests {
 
         // When
         engine.send(.refreshReport)
-        await probe.open()
+        await probe.releaseRequests()
         await engine.waitUntilIdle()
 
         // Then
@@ -100,7 +100,7 @@ struct MigrationEngineTests {
         // Given
         let probe = MigrationEngineProbe()
         let engine = probe.makeEngine()
-        await probe.open()
+        await probe.releaseRequests()
         engine.send(.cleanUpAfterLaunch)
         await engine.waitUntilIdle()
 
@@ -121,7 +121,7 @@ struct MigrationEngineTests {
         // Given
         let probe = MigrationEngineProbe()
         let engine = probe.makeEngine(opensGateEarly: true)
-        await probe.open()
+        await probe.releaseRequests()
         engine.send(.prepareLedger)
         await engine.waitUntilIdle()
 
@@ -151,7 +151,7 @@ struct MigrationEngineTests {
         // When
         engine.send(.prepareLedger)
         engine.send(.cleanUpAfterLaunch)
-        await probe.open()
+        await probe.releaseRequests()
         await engine.waitUntilIdle()
 
         // Then
@@ -166,13 +166,13 @@ struct MigrationEngineTests {
         // Given
         let probe = MigrationEngineProbe()
         let firstReason = LaunchBlockReason.sharedUnavailable(.fileMissing)
-        let secondReason = LaunchBlockReason.switchAborted(.switchAborted)
+        let secondReason = LaunchBlockReason.switchNotCompleted(.switchAborted)
         let engine = MigrationEngine { request, update in
             let reason = request == .prepareLedger ? firstReason : secondReason
             update { $0.gate = .blocked(LaunchBlock(reason: reason)) }
             await probe.perform(request)
         }
-        await probe.open()
+        await probe.releaseRequests()
         engine.send(.prepareLedger)
         await engine.waitUntilIdle()
 
@@ -193,12 +193,12 @@ struct MigrationEngineTests {
         // Given
         let probe = MigrationEngineProbe()
         let gate = MigrationStatus.LaunchGate.blocked(
-            LaunchBlock(reason: .switchAborted(.switchAborted))
+            LaunchBlock(reason: .switchNotCompleted(.switchAborted))
         )
         let engine = MigrationEngine(initialGate: gate) { request, _ in
             await probe.perform(request)
         }
-        await probe.open()
+        await probe.releaseRequests()
         let requests: [MigrationRequest] = [.prepareLedger, .cleanUpAfterLaunch, .refreshReport]
 
         // When
@@ -219,7 +219,7 @@ struct MigrationEngineTests {
         // Given
         let probe = MigrationEngineProbe()
         let engine = probe.makeEngine()
-        await probe.open()
+        await probe.releaseRequests()
         engine.send(.cleanUpAfterLaunch)
         await engine.waitUntilIdle()
 

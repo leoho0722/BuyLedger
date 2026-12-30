@@ -100,7 +100,7 @@ struct MigrationMoveAsideTests {
 
         // Then
         try FileManager.default.setAttributes([.immutable: false], ofItemAtPath: stateFilePath)
-        #expect(launch.blockReason == .switchAborted(.sharedDatabaseUnreadable))
+        #expect(launch.blockReason == .switchNotCompleted(.sharedLedgerUnreadable))
         #expect(try device.movedAsideDirectoryNames() == [])
         #expect(try Data(contentsOf: device.sharedDatabaseURL) == damagedData)
         #expect(device.state?.pendingMoveAsideDirectoryName == nil)
@@ -127,7 +127,7 @@ struct MigrationMoveAsideTests {
 
         // Then
         #expect(launch.blockReason == .sharedUnavailable(.unreadable))
-        #expect(mode == .needsAttention(.sharedDatabaseUnreadable))
+        #expect(mode == .needsAttention(.sharedLedgerUnreadable))
         #expect(device.allSummaries.isEmpty)
         #expect(try device.movedAsideDirectoryNames().isEmpty)
         #expect(try Data(contentsOf: device.sharedDatabaseURL) == damagedData)
@@ -151,7 +151,7 @@ struct MigrationMoveAsideTests {
 
         // When
         let mode = await launch.perform(
-            .resolveBlock(.retry, reason: .switchAborted(.tooManyMovedAsideCopies))
+            .resolveBlock(.retry, reason: .switchNotCompleted(.tooManyMovedAsideCopies))
         )
 
         // Then
@@ -181,7 +181,7 @@ struct MigrationMoveAsideTests {
 
         // When
         let mode = await launch.perform(
-            .resolveBlock(.retry, reason: .switchAborted(.tooManyMovedAsideCopies))
+            .resolveBlock(.retry, reason: .switchNotCompleted(.tooManyMovedAsideCopies))
         )
 
         // Then

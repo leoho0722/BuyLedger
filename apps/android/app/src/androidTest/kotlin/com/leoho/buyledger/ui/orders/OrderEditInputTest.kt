@@ -248,7 +248,7 @@ class OrderEditInputTest {
         val customerName = screen.fieldText(screen.customerNameLabel)
         val navigation = screen.coordinator.navigation
         val openScreens = screen.onMain { navigation.selectedBackStack.entries.map { it.key } }
-        screen.closeForm()
+        screen.cancelForm()
 
         // Then
         screen.waitForText(R.string.orders_edit_message_order_has_unsaved)
@@ -313,7 +313,7 @@ class OrderEditInputTest {
         // Given
         val screen = app.launch(
             SeedProfile.MINIMAL_ORDERS,
-            preferences = mapOf(PreferencesCodec.BIOMETRIC_UNLOCK_KEY to true),
+            preferences = mapOf(PreferencesCodec.APP_LOCK_KEY to true),
             biometric = FakeBiometricAuthenticator(gate = gate),
         )
         screen.openOrderForm(SeedFixtures.Orders.MINIMAL_TODAY)

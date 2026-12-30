@@ -190,11 +190,11 @@ private extension OrderFilterSheetContent {
     static func make(isDiscardConfirmationPresented: Bool) -> Self {
         Self(
             datePeriod: .all,
-            categories: [],
-            paymentMethod: nil,
+            selectedCategories: [],
+            selectedPaymentMethod: nil,
             searchText: "",
             categoryGroups: [],
-            hasActiveDraft: false,
+            hasActiveFilters: false,
             hasUnappliedChanges: isDiscardConfirmationPresented,
             isDiscardConfirmationPresented: isDiscardConfirmationPresented
         )
@@ -206,7 +206,7 @@ private extension OrderCategoryPickerContent {
     /// 剛開啟、沒有任何類別的選擇器
     static var empty: Self {
         Self(
-            categories: [],
+            selectedCategories: [],
             searchText: "",
             categoryGroups: [],
             hasUnappliedChanges: false,

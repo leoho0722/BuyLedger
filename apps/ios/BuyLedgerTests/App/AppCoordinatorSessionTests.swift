@@ -24,7 +24,7 @@ struct AppCoordinatorSessionTests {
         arguments: [
             AppSessionViewState.Phase.checking,
             .preparing,
-            .storeUnavailable(PersistenceFailureViewState(phase: .relaunchRequired)),
+            .legacyStoreUnavailable(PersistenceFailureViewState(phase: .relaunchRequired)),
         ]
     )
     func init_資料還不能使用_不建立Store(phase: AppSessionViewState.Phase) {
@@ -182,7 +182,7 @@ struct AppCoordinatorSessionTests {
         // Given
         let support = AppCoordinatorTestSupport(
             session: makeSession(
-                phase: .storeUnavailable(
+                phase: .legacyStoreUnavailable(
                     PersistenceFailureViewState(isConfirmingRecovery: true)
                 )
             )
@@ -192,7 +192,9 @@ struct AppCoordinatorSessionTests {
 
         // When
         await support.updateSession {
-            $0.phase = .storeUnavailable(PersistenceFailureViewState(phase: .relaunchRequired))
+            $0.phase = .legacyStoreUnavailable(
+                PersistenceFailureViewState(phase: .relaunchRequired)
+            )
         }
 
         // Then
@@ -247,7 +249,7 @@ struct AppCoordinatorSessionTests {
     // spectra-scenario: shared-presentation-store / Two windows on iPad
     /// 驗證兩個視窗各有自己的表單，關閉其中一個不影響另一個
     @Test("兩個視窗各有自己的表單，關閉一個不影響另一個")
-    func present_兩個視窗開啟同一筆訂單的表單_各自關閉() throws {
+    func receive_兩個視窗開著同一筆訂單的表單時關閉一個_另一個不受影響() throws {
         // Given
         let support = AppCoordinatorTestSupport()
         let first = support.openWindow()
@@ -260,7 +262,7 @@ struct AppCoordinatorSessionTests {
         let firstForm = try #require(support.stores.orderEdit.stores.first).handle
 
         // When
-        first.orders.receive(.edit(.closed, from: firstForm.id))
+        first.orders.receive(.edit(.closeRequested, from: firstForm.id))
 
         // Then
         #expect(first.orders.sheet == nil)

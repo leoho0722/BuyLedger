@@ -69,7 +69,7 @@ struct AppSessionStoreFactoryTests {
             await host.waitUntil { $0.phase != .checking }
 
             // Then
-            #expect(host.viewState.phase == .storeUnavailable(PersistenceFailureViewState()))
+            #expect(host.viewState.phase == .legacyStoreUnavailable(PersistenceFailureViewState()))
         }
     }
 
@@ -204,13 +204,13 @@ struct AppSessionStoreFactoryTests {
             var arrivals = engine.arrivals.makeAsyncIterator()
 
             // When
-            host.send(resolutionSelected(.restoreFromSharedStore))
+            host.send(resolutionSelected(.restoreFromSharedLedger))
             let requestsBeforeUnlock = engine.requests
             let request = await arrivals.next()
 
             // Then
             #expect(requestsBeforeUnlock.isEmpty)
-            #expect(request == .resolveBlock(.restoreFromSharedStore, reason: reason))
+            #expect(request == .resolveBlock(.restoreFromSharedLedger, reason: reason))
             #expect(engine.requests.count == 1)
             #expect(attempts.events.count == 1)
         }
@@ -233,7 +233,7 @@ struct AppSessionStoreFactoryTests {
             authenticate: { _ in result }
         ) { host, engine in
             // When
-            host.send(resolutionSelected(.restoreFromSharedStore))
+            host.send(resolutionSelected(.restoreFromSharedLedger))
             await host.waitUntil { $0.phase != .blocked(LaunchBlockViewState(block: block)) }
 
             // Then
@@ -264,7 +264,7 @@ struct AppSessionStoreFactoryTests {
             }
         ) { host, engine in
             // When
-            host.send(resolutionSelected(.restoreFromSharedStore))
+            host.send(resolutionSelected(.restoreFromSharedLedger))
             await host.waitUntil { $0.phase != .blocked(LaunchBlockViewState(block: block)) }
 
             // Then
@@ -325,7 +325,7 @@ struct AppSessionStoreFactoryTests {
             // When
             host.send(resolutionSelected(.moveSharedLedgerAside))
             let confirming = host.viewState.phase
-            host.send(AppSessionIntent.ConfirmationDismissed.shared)
+            host.send(AppSessionIntent.ConfirmationCancelled.shared)
             let dismissed = host.viewState.phase
             let requestsBeforeConfirmation = engine.requests
             host.send(resolutionSelected(.moveSharedLedgerAside))
@@ -350,7 +350,7 @@ struct AppSessionStoreFactoryTests {
     @Test("遷移狀態頁解鎖後才打開，進入背景時收起")
     func send_打開狀態頁_解鎖後打開並在進入背景時收起() async throws {
         // Given
-        let block = LaunchBlock(reason: .switchAborted(.backupFailed))
+        let block = LaunchBlock(reason: .switchNotCompleted(.backupFailed))
         let presented = AppSessionViewState.Phase.blocked(
             LaunchBlockViewState(block: block, isMigrationStatusPresented: true)
         )
@@ -380,26 +380,26 @@ struct AppSessionStoreFactoryTests {
         // Given
         let log = EventLog()
         try await withSession(
-            gate: .blocked(unavailableLegacyStoreBlock),
+            gate: .blocked(backupFailedBlock),
             quarantineStore: { log.append("搬移檔案") }
         ) { host, engine in
             // When
             host.send(resolutionSelected(.recoverLegacyStore))
             let confirming = host.viewState.phase
-            host.send(AppSessionIntent.ConfirmationDismissed.shared)
+            host.send(AppSessionIntent.ConfirmationCancelled.shared)
 
             // Then
             #expect(
                 confirming == .blocked(
                     LaunchBlockViewState(
-                        block: unavailableLegacyStoreBlock,
+                        block: backupFailedBlock,
                         confirmation: .recoverLegacyStore
                     )
                 )
             )
             #expect(
                 host.viewState.phase
-                    == .blocked(LaunchBlockViewState(block: unavailableLegacyStoreBlock))
+                    == .blocked(LaunchBlockViewState(block: backupFailedBlock))
             )
             #expect(log.events.isEmpty)
             #expect(engine.requests.isEmpty)
@@ -417,7 +417,7 @@ struct AppSessionStoreFactoryTests {
         let started = Signal()
         let release = Signal()
         try await withSession(
-            gate: .blocked(unavailableLegacyStoreBlock),
+            gate: .blocked(backupFailedBlock),
             quarantineStore: {
                 log.append("搬移檔案")
                 started.send()
@@ -433,10 +433,12 @@ struct AppSessionStoreFactoryTests {
             await host.waitUntil { $0.phase != moving }
 
             // Then
-            #expect(moving == .blocked(LaunchBlockViewState(block: unavailableLegacyStoreBlock)))
+            #expect(moving == .blocked(LaunchBlockViewState(block: backupFailedBlock)))
             #expect(
                 host.viewState.phase
-                    == .storeUnavailable(PersistenceFailureViewState(phase: .relaunchRequired))
+                    == .legacyStoreUnavailable(
+                        PersistenceFailureViewState(phase: .relaunchRequired)
+                    )
             )
             #expect(log.events == ["搬移檔案"])
             #expect(engine.requests.isEmpty)
@@ -457,7 +459,7 @@ struct AppSessionStoreFactoryTests {
             () throws(PersistenceRecoveryError) in
             throw error
         }
-        let block = unavailableLegacyStoreBlock
+        let block = backupFailedBlock
         var failedBlock = block
         failedBlock.hasFailedResolution = true
         let expectedFailure = AppSessionViewState.Phase.blocked(
@@ -502,7 +504,7 @@ struct AppSessionStoreFactoryTests {
     @Test("鎖定時復原 SwiftData，通過驗證之後才搬移檔案")
     func send_鎖定時復原SwiftData_通過驗證才搬移檔案() async throws {
         // Given
-        let block = unavailableLegacyStoreBlock
+        let block = backupFailedBlock
         let attempts = EventLog()
         let log = EventLog()
         try await withSession(
@@ -524,7 +526,9 @@ struct AppSessionStoreFactoryTests {
             host.send(AppSessionIntent.ResolutionConfirmed.shared)
             await host.waitUntil {
                 $0.phase
-                    == .storeUnavailable(PersistenceFailureViewState(phase: .relaunchRequired))
+                    == .legacyStoreUnavailable(
+                        PersistenceFailureViewState(phase: .relaunchRequired)
+                    )
             }
 
             // Then
@@ -560,7 +564,9 @@ struct AppSessionStoreFactoryTests {
             host.send(AppSessionIntent.ResolutionConfirmed.shared)
             await host.waitUntil {
                 $0.phase
-                    == .storeUnavailable(PersistenceFailureViewState(phase: .relaunchRequired))
+                    == .legacyStoreUnavailable(
+                        PersistenceFailureViewState(phase: .relaunchRequired)
+                    )
             }
 
             // Then
@@ -603,9 +609,9 @@ private extension AppSessionStoreFactoryTests {
     }
 
     /// 匯入前備份不了 SwiftData，可以選擇復原它的阻擋內容
-    var unavailableLegacyStoreBlock: LaunchBlock {
+    var backupFailedBlock: LaunchBlock {
         LaunchBlock(
-            reason: .switchAborted(.backupFailed),
+            reason: .switchNotCompleted(.backupFailed),
             legacyStore: .pending(orderCount: nil)
         )
     }
@@ -679,7 +685,7 @@ private extension AppSessionStoreFactoryTests {
     ) -> IosPlatformBindings {
         let defaultsStore = MockUserDefaultsStore()
         var snapshot = SettingsSnapshot.default
-        snapshot.isBiometricUnlockEnabled = isProtected
+        snapshot.isAppLockEnabled = isProtected
         snapshot.telemetryConsent = .denied
         SettingsService(userDefaultsStore: defaultsStore).save(snapshot)
         let biometrics = BiometricAuthService(

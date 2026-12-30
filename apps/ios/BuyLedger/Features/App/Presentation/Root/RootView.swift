@@ -68,7 +68,7 @@ private extension RootView {
             if coordinator.session.viewState.showsLockScreen {
                 lockScreen
             } else if coordinator.session.viewState.needsTelemetryConsent {
-                OnboardingView(send: coordinator.session.send)
+                TelemetryConsentView(send: coordinator.session.send)
             } else {
                 RootNavigationLayout(language: coordinator.language)
             }

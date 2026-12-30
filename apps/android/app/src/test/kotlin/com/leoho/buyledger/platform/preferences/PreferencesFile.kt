@@ -26,14 +26,14 @@ import kotlin.time.Duration.Companion.seconds
  * App 執行一次期間使用的偏好設定檔；[close] 之後下一次執行才能開啟同一個檔案
  *
  * @param file 偏好設定檔
- * @param valuesWithoutFile 讀不到檔案時代替使用的值，沒有指定時都是預設值
+ * @param fallbackValues 讀不到檔案時代替使用的值，沒有指定時都是預設值
  * @property isReadFailing 是否讓開啟 App 時讀不到檔案，可以在途中改變
  * @property isWriteFailing 是否讓存檔失敗，可以在途中改變
  * @param retryDelay 存檔失敗之後隔多久再試；預設比每個測試都久，測試自己決定什麼時候再存
  */
 internal class PreferencesFile(
     file: File,
-    valuesWithoutFile: Map<String, Any> = makeDefaultPreferenceValues(),
+    fallbackValues: Map<String, Any> = makeDefaultPreferenceValues(),
     @Volatile var isReadFailing: Boolean = false,
     @Volatile var isWriteFailing: Boolean = false,
     retryDelay: Duration = 1.hours,
@@ -55,7 +55,7 @@ internal class PreferencesFile(
     /** 開啟時已經讀完檔案的偏好設定 */
     val preferences = StoredPreferences(
         dataStore = ScriptedDataStore(),
-        makeValuesWithoutFile = { valuesWithoutFile },
+        makeFallbackValues = { fallbackValues },
         scope = scope,
         retryDelay = retryDelay,
         logWarning = { message, _ -> recordedWarnings.update { it + message } },

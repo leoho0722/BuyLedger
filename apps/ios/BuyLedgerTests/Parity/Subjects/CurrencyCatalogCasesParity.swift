@@ -224,7 +224,7 @@ private extension CurrencyCatalogCasesParity {
             try await cache.replaceAll(codes, updatedAt: EpochMilliseconds(cachedAt).date)
         }
 
-        let httpClient = try CurrencyMetadataServiceTestSupport.makeHTTPClient(
+        let httpClient = try BackendClientTestSupport.makeHTTPClient(
             respondingWith: input.response
         )
         let service = CurrencyMetadataServiceTestSupport.makeService(

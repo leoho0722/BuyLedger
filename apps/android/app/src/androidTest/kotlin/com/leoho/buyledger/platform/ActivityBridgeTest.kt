@@ -73,7 +73,7 @@ class ActivityBridgeTest {
         val rotatedActivity = screen.activity
         val connectedActivity = screen.onMain { prompt.activity }
         screen.onMain { repeat(2) { prompt.answer(AuthenticationResult.SUCCESS) } }
-        screen.waitUntil { store.state.value.preferences.isBiometricUnlockEnabled }
+        screen.waitUntil { store.state.value.preferences.isAppLockEnabled }
 
         // Then
         assertSame<Activity?>(rotatedActivity, connectedActivity)

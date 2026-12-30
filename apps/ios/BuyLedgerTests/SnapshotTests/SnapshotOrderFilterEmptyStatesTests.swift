@@ -60,11 +60,11 @@ struct SnapshotOrderFilterEmptyStatesTests {
         // Given
         let sheet = OrderFilterSheetContent(
             datePeriod: .all,
-            categories: [],
-            paymentMethod: nil,
+            selectedCategories: [],
+            selectedPaymentMethod: nil,
             searchText: "無此類別",
             categoryGroups: [],
-            hasActiveDraft: false,
+            hasActiveFilters: false,
             hasUnappliedChanges: false,
             isDiscardConfirmationPresented: false
         )
@@ -93,7 +93,7 @@ struct SnapshotOrderFilterEmptyStatesTests {
     func orderCategoryPickerSheet_搜尋無符合類別_符合基準圖() {
         // Given
         let picker = OrderCategoryPickerContent(
-            categories: [],
+            selectedCategories: [],
             searchText: "無此類別",
             categoryGroups: [],
             hasUnappliedChanges: false,

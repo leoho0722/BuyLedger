@@ -8,7 +8,7 @@ import com.leoho.buyledger.shared.presentation.lookups.paymentmethods.PaymentMet
 import com.leoho.buyledger.shared.presentation.lookups.paymentmethods.PaymentMethodManagementOutput
 import com.leoho.buyledger.shared.presentation.lookups.paymentmethods.PaymentMethodManagementState
 import com.leoho.buyledger.ui.navigation.OnScreenAppeared
-import com.leoho.buyledger.ui.navigation.collectScreenState
+import com.leoho.buyledger.ui.navigation.collectStateAndOutputs
 import com.leoho.buyledger.ui.navigation.storeViewModel
 
 /**
@@ -23,7 +23,7 @@ fun PaymentMethodsRoute(
     onBack: () -> Unit,
 ) {
     val model = storeViewModel(makeStore, handleOutput = {})
-    val state by model.collectScreenState()
+    val state by model.collectStateAndOutputs()
     OnScreenAppeared {
         if (state.content.hasLoadFailed) model.store.send(PaymentMethodManagementIntent.RetryRequested)
     }

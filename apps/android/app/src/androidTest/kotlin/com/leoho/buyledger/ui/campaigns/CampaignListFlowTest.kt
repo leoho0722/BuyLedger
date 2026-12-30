@@ -103,7 +103,7 @@ class CampaignListFlowTest {
     fun retry_每次讀取都失敗_仍顯示失敗畫面與重試鍵() {
         // Given
         val screen = launchWithFailedCampaigns()
-        val failure = screen.string(R.string.campaigns_list_message_campaigns_loaded_try)
+        val failure = screen.string(R.string.campaigns_list_message_campaigns_load_failed)
 
         // When
         gate.hold()
@@ -311,7 +311,7 @@ class CampaignListFlowTest {
         launched.openCampaigns()
         launched.waitForDescription(launched.string(R.string.common_action_label_loading))
         gate.release()
-        launched.waitForText(R.string.campaigns_list_message_campaigns_loaded_try)
+        launched.waitForText(R.string.campaigns_list_message_campaigns_load_failed)
         return launched
     }
 
@@ -322,7 +322,7 @@ class CampaignListFlowTest {
      * @param tab 中途停留的分頁
      */
     private fun leaveAndReturn(screen: ScreenDriver, tab: AppTab) {
-        val failure = screen.string(R.string.campaigns_list_message_campaigns_loaded_try)
+        val failure = screen.string(R.string.campaigns_list_message_campaigns_load_failed)
         gate.hold()
         screen.openTab(tab)
         screen.waitUntilGone(failure)
@@ -341,7 +341,7 @@ class CampaignListFlowTest {
      */
     private fun assertStaysFailed(screen: ScreenDriver) {
         assertTrue(screen.staysHidden(screen.string(R.string.orders_edit_label_campaigns)), "失敗顯示成空的清單")
-        assertTrue(screen.isShown(screen.string(R.string.campaigns_list_message_campaigns_loaded_try)))
+        assertTrue(screen.isShown(screen.string(R.string.campaigns_list_message_campaigns_load_failed)))
         assertTrue(screen.isShown(screen.string(R.string.common_action_button_retry)))
         assertFalse(screen.isDescribed(screen.string(R.string.common_action_label_loading)), "失敗之後又回到讀取中")
     }

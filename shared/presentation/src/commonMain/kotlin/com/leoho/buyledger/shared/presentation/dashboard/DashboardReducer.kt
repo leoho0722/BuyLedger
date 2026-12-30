@@ -128,13 +128,13 @@ internal class DashboardReducer(
 
         is DashboardIntent.CampaignTapped -> navigate(
             state,
-            state.inputs.ledger?.destinationOfCampaign(intent.name) ?: Destination.AllCampaigns,
+            state.inputs.ledger?.destinationOfCampaign(intent.name) ?: Destination.CampaignList,
         )
 
         DashboardIntent.NewOrderTapped ->
             navigate(state, Destination.OrderForm(OrderEditSeed.New(campaignName = null)))
 
-        DashboardIntent.AllOrdersTapped -> navigate(state, Destination.AllOrders)
+        DashboardIntent.AllOrdersTapped -> navigate(state, Destination.OrderList)
     }
 
     /**

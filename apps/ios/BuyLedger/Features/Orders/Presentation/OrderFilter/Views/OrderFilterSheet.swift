@@ -38,9 +38,9 @@ struct OrderFilterSheet: View {
         NavigationStack {
             List {
                 Section {
-                    OrderFilterDateSection(datePeriod: datePeriod)
+                    OrderFilterDateRow(datePeriod: datePeriod)
 
-                    OrderFilterPaymentMethodSection(
+                    OrderFilterPaymentMethodRow(
                         paymentMethod: paymentMethod,
                         availablePaymentMethods: host.viewState.availablePaymentMethods
                     )
@@ -114,7 +114,7 @@ private extension OrderFilterSheet {
                 .font(LKFont.subhead)
                 .contentShape(Rectangle())
         }
-        .disabled(!draft.hasActiveDraft)
+        .disabled(!draft.hasActiveFilters)
         .accessibilityIdentifier(BLAccessibilityID.Orders.filterClearButton)
     }
 
@@ -191,15 +191,15 @@ private extension OrderFilterSheet {
     var datePeriod: Binding<OrderDatePeriod> {
         binding(
             { $0.datePeriod },
-            send: { OrderListIntent.SheetDatePeriodPicked(period: $0.sharedDatePeriod) }
+            send: { OrderListIntent.SheetDatePeriodSelected(period: $0.sharedDatePeriod) }
         )
     }
 
     /// 暫存付款方式的綁定
     var paymentMethod: Binding<String?> {
         binding(
-            { $0.paymentMethod },
-            send: { OrderListIntent.SheetPaymentMethodPicked(paymentMethod: $0) }
+            { $0.selectedPaymentMethod },
+            send: { OrderListIntent.SheetPaymentMethodSelected(paymentMethod: $0) }
         )
     }
 
@@ -218,7 +218,7 @@ private extension OrderFilterSheet {
                   host.viewState.filterSheet?.isDiscardConfirmationPresented == true else {
                 return
             }
-            send(OrderListIntent.SheetDiscardDismissed.shared)
+            send(OrderListIntent.SheetDiscardCancelled.shared)
         }
     }
 

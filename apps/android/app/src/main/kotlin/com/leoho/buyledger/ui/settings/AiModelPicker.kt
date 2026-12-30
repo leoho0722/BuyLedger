@@ -44,7 +44,7 @@ internal fun AiModelPicker(
         displayName = AiMenuModel::name,
         selection = OptionSelection.Single(state.aiModel) { onSelect(it.id) },
         emptyState = OptionEmptyState(
-            title = stringResource(R.string.settings_preference_label_models_available),
+            title = stringResource(R.string.settings_preference_label_no_models),
             message = stringResource(
                 if (state.allowsCustomAiModel) {
                     R.string.settings_preference_message_enter_custom_model

@@ -57,6 +57,6 @@ public enum class OrderStatus(override val storedValue: String) : StoredValueEnu
 
         /** 已到貨的狀態，計入開團的到貨進度 */
         @HiddenFromObjC
-        public val deliveryStatuses: Set<OrderStatus> = setOf(ARRIVED, DELIVERED, PICKED_UP)
+        public val arrivedStatuses: Set<OrderStatus> = setOf(ARRIVED, DELIVERED, PICKED_UP)
     }
 }

@@ -67,8 +67,8 @@ struct BuyLedgerApp: App {
             ).makeBindings()
         )
         let legacyStore = configurator.prepareLegacyStore()
-        let ledger = configurator.prepareMigrationService(
-            legacyStore,
+        let ledger = configurator.prepareLaunchLedger(
+            legacyStore: legacyStore,
             currencyMetadata: currencyMetadata,
             configurationSignal: configurationSignal
         )

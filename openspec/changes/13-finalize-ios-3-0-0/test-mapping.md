@@ -138,13 +138,13 @@
 | --- | --- | --- |
 | `title_以這台裝置上的資料繼續_只在確定較舊時說成舊資料`、`legacyOrdersTitle_空間不足_不說成舊資料` | 接手 | `legacyOrdersTitle_各種原因_確定較舊時才說成舊資料` |
 | `confirmationMessage_可能看不到部分資料的動作_依原因說明後果` | 接手 | `isDestructive_每一種動作_之後看不到現在的資料才警示`、`LaunchBlockTests.confirmationMessage_每一種動作_需要確認時才有說明`、`confirmationMessage_裝置上的各種資料_寫出接下來怎麼開始` |
-| `switchAborted_每一種原因_只能重試` | 接手 | `resolutions_每一種阻擋原因_列出可以選擇的動作`，每一種原因的說明由 `switchAborted_每一種原因_各有自己的說明` 驗證 |
+| `switchAborted_每一種原因_只能重試` | 接手 | `resolutions_每一種阻擋原因_列出可以選擇的動作`，每一種原因的說明由 `switchNotCompleted_每一種原因_各有自己的說明` 驗證 |
 
 ### `LaunchBlockTests`
 
 | 被刪的測試 | 處理 | 接手的測試或理由 |
 | --- | --- | --- |
-| `resolutions_兩個資料庫都打不開_先復原SwiftData` | 行為不再存在 | 切換後不再開啟 SwiftData，不會有兩個資料庫都打不開的畫面。沒有切換而 SwiftData 打不開時顯示資料庫失敗畫面，由 `SnapshotLaunchBlockTests.rootView_SwiftData打不開_只顯示失敗畫面` 驗證 |
+| `resolutions_兩個資料庫都打不開_先復原SwiftData` | 行為不再存在 | 切換後不再開啟 SwiftData，不會有兩個資料庫都打不開的畫面。沒有切換而 SwiftData 打不開時顯示資料庫失敗畫面，由 `SnapshotLaunchBlockTests.launchPhaseView_SwiftData打不開_只顯示失敗畫面` 驗證 |
 | `resolutions_狀態檔不能用而SwiftData打不開_只能重試` | 接手 | `resolutions_沒有SwiftData_不列出要用到它的動作` |
 | `resolutions_SwiftData正常_由原因決定` | 接手 | `resolutions_有SwiftData_由原因決定` |
 
@@ -406,15 +406,15 @@
 
 | 被刪的測試 | 處理 | 接手的測試或理由 |
 | --- | --- | --- |
-| `observe_還沒匯入_匯入完成後更新` | 改名 | `observe_還沒匯入_匯入並切換後資料可用` |
+| `observe_還沒匯入_匯入完成後更新` | 改名 | `prepare_還沒匯入_匯入並切換後資料可用` |
 | `resolve_兩個資料庫都打不開_復原後要求重新啟動` | 改名 | `resolve_SwiftData讀不出來_復原後要求重新啟動` |
 
 ### `MigrationLaunchPreparerTests`
 
 | 被刪的測試 | 處理 | 接手的測試或理由 |
 | --- | --- | --- |
-| `observe_準備到匯入完成_依序送出結果` | 改名 | `observe_準備到資料可用_依序送出結果` |
-| `observe_主內容可以出現_依模式回報匯入狀態` | 改名 | `observe_主內容可以出現_回報舊資料的狀況` |
+| `observe_準備到匯入完成_依序送出結果` | 改名 | `prepare_準備到資料可用_依序送出結果` |
+| `observe_主內容可以出現_依模式回報匯入狀態` | 改名 | `prepare_主內容可以出現_回報舊資料的狀況` |
 | `resolve_復原失敗後放棄_回到阻擋畫面` | 行為不再存在 | 復原失敗的原因直接寫在阻擋畫面，其他選項還在，不必先放棄；由 `resolve_復原失敗後改選其他動作_不再說明失敗的原因` 驗證 |
 
 ### `PrimarySwitchTests`
@@ -1357,7 +1357,7 @@
 | `AppLaunchConfiguratorFirebaseTests.configure_一般啟動_提供者早於初始化` | 改名 | `configure_一般啟動_初始化之前設定`，另外確認保存的選擇在初始化之前與之後套用 |
 | `BLUITestConfigurationTests.initialSettings_沒有帶設定旗標_使用預設值` | 改名 | `initialSettings_沒有帶設定旗標_使用預設值而且不同意收集` |
 | `LaunchBlockReasonTests.confirmationButtonTitle_每一種動作_說明後果` (這個 change 新增，沒有發佈過) | 行為不再存在 | 沒有會清除資料的動作之後，確認的按鈕都是「繼續」。要不要以警示樣式呈現由 `isDestructive_每一種動作_之後看不到現在的資料才警示` 驗證 |
-| UI 測試 `OrderEditAddOptionUITests` 的 `testAddOrderSourceTapped_從訂單來源選擇器輸入名稱新增_關閉選擇器並選取新來源`、`testAddPaymentMethodTapped_從付款方式選擇器新增_回到選擇器且表單保留` | 行為改變 | `testAddOrderSourceTapped_從訂單來源選擇器輸入名稱新增_回到表單並選取新來源`、`testAddPaymentMethodTapped_從付款方式選擇器新增_回到表單並選取新項目` |
+| UI 測試 `OrderEditAddOptionUITests` 的 `testAddOrderSourceTapped_從訂單來源選擇器輸入名稱新增_關閉選擇器並選取新來源`、`testAddPaymentMethodTapped_從付款方式選擇器新增_回到選擇器且表單保留` | 行為改變 | `testAddOptionSubmitted_從訂單來源選擇器輸入名稱新增_回到表單並選取新來源`、`testAddOptionSubmitted_從付款方式選擇器新增_回到表單並選取新項目` |
 | `EmptyLegacyStoreTests` 的 `perform_選擇維持空白_兩邊都沒有訂單`、`perform_維持空白而空間不夠_說明需要的空間並保留訂單` | 行為改變 | `perform_選擇不還原並繼續_移開保留後從空白開始`、`perform_不還原並繼續而空間不夠_說明需要的空間並保留訂單` |
 
 ## 缺口

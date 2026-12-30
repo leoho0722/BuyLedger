@@ -126,7 +126,7 @@ internal class PaymentMethodManagementReducer(
             PaymentMethodManagementIntent.CorrectionCancelled ->
                 Next(state.copy(form = state.form?.withEdit { it.copy(correction = null) }))
 
-            is PaymentMethodManagementIntent.DeleteTapped -> requestDelete(state, intent.name)
+            is PaymentMethodManagementIntent.DeleteTapped -> requestDeletion(state, intent.name)
 
             PaymentMethodManagementIntent.DeleteConfirmed -> delete(state)
 
@@ -292,7 +292,7 @@ internal class PaymentMethodManagementReducer(
      * @param name 要刪除的付款方式
      * @return 等待確認刪除的狀態；已經有表單或刪除確認時不變
      */
-    private fun requestDelete(state: PaymentMethodManagementState, name: String): Step = if (state.canPresent) {
+    private fun requestDeletion(state: PaymentMethodManagementState, name: String): Step = if (state.canPresent) {
         Next(state.copy(deletionCandidate = name), effects = listOf(cancelFormLoading()))
     } else {
         Next(state)

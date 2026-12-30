@@ -86,7 +86,7 @@ class TestInstallation(name: String) {
 
     /** 結束行程，檔案留給下一個行程；要先關閉畫面 */
     fun stop() {
-        application.replacedDependencies = null
+        application.testDependencies = null
         process?.stop()
         process = null
     }
@@ -120,7 +120,7 @@ class TestInstallation(name: String) {
             timeZone,
         )
         process = started
-        application.replacedDependencies = started.dependencies
+        application.testDependencies = started.dependencies
         return started
     }
 

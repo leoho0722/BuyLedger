@@ -183,7 +183,7 @@ private extension AppCheckTokenSourceTests {
     /// - Returns: 丟出的錯誤；取得 token 時為 `nil`
     func failure(
         of source: AppCheckTokenSource,
-        request: AppCheckTokenRequest
+        request: AppCheckTokenKind
     ) async -> APIError? {
         do {
             _ = try await source.token(request)

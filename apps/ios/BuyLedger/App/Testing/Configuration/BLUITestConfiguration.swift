@@ -66,7 +66,7 @@ struct BLUITestConfiguration: Equatable, Sendable {
     let isAppLockEnabled: Bool
 
     /// 還沒選過要不要收集紀錄時是否顯示同意頁 (`-BLUITestOnboarding`)；未帶時記為不同意，直接進入主內容
-    let shouldShowOnboarding: Bool
+    let shouldShowTelemetryConsent: Bool
 
     /// 開啟網頁時是否改成在提示框顯示網址 (`-BLUITestShowOpenedAddress`)；未帶時照常開啟瀏覽器
     let shouldShowOpenedAddress: Bool
@@ -115,7 +115,7 @@ struct BLUITestConfiguration: Equatable, Sendable {
         shouldUseAISummary = arguments.contains("-BLUITestAiSummary")
         hasOwnAIKey = arguments.contains("-BLUITestOwnAiKey")
         isAppLockEnabled = arguments.contains("-BLUITestAppLockEnabled")
-        shouldShowOnboarding = arguments.contains("-BLUITestOnboarding")
+        shouldShowTelemetryConsent = arguments.contains("-BLUITestOnboarding")
         shouldShowOpenedAddress = arguments.contains("-BLUITestShowOpenedAddress")
         biometricScenario = Self.option(for: "-BLUITestBiometricScenario", in: arguments)
             ?? .success
@@ -185,7 +185,7 @@ extension BLUITestConfiguration {
     /// 啟動時的使用者設定：從預設值開始，依啟動參數改變語言、預設幣別、月目標、AI 總結、App 鎖定與收集紀錄的選擇
     var initialSettings: SettingsSnapshot {
         var snapshot = SettingsSnapshot.default
-        snapshot.telemetryConsent = shouldShowOnboarding ? .undecided : .denied
+        snapshot.telemetryConsent = shouldShowTelemetryConsent ? .undecided : .denied
 
         // `language` 為 `nil` 代表不覆寫，沿用 `SettingsSnapshot` 的預設語言
         if let language {
@@ -205,7 +205,7 @@ extension BLUITestConfiguration {
         }
 
         if isAppLockEnabled {
-            snapshot.isBiometricUnlockEnabled = true
+            snapshot.isAppLockEnabled = true
         }
         return snapshot
     }
@@ -235,7 +235,7 @@ extension BLUITestConfiguration {
     /// - Returns: 要寫入的使用者設定
     func settings(replacing previous: SettingsSnapshot) -> SettingsSnapshot {
         var snapshot = initialSettings
-        if shouldShowOnboarding {
+        if shouldShowTelemetryConsent {
             snapshot.telemetryConsent = previous.telemetryConsent
         }
         return snapshot

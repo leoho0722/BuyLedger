@@ -206,17 +206,17 @@ struct LaunchSituation: CustomTestStringConvertible, Sendable {
         LaunchSituation(
             "等著匯入，共用資料庫打不開，SwiftData 沒有訂單",
             makePendingFacts(.unopenable, legacyOrders: .counted(0)),
-            .block(.switchAborted(.sharedDatabaseUnreadable))
+            .block(.switchNotCompleted(.sharedLedgerUnreadable))
         ),
         LaunchSituation(
             "等著匯入，共用資料庫由較新的版本寫入，SwiftData 沒有訂單",
             makePendingFacts(.newerSchema, legacyOrders: .counted(0)),
-            .block(.switchAborted(.sharedDatabaseUnreadable))
+            .block(.switchNotCompleted(.sharedLedgerUnreadable))
         ),
         LaunchSituation(
             "等著匯入，共用資料庫打不開，讀不到 SwiftData 的訂單筆數",
             makePendingFacts(.unopenable, legacyOrders: .unreadable),
-            .block(.switchAborted(.legacyStoreUnavailable))
+            .block(.switchNotCompleted(.legacyStoreUnavailable))
         ),
         LaunchSituation(
             "等著匯入，共用資料庫打不開，保留的份數到了上限",
@@ -225,7 +225,7 @@ struct LaunchSituation: CustomTestStringConvertible, Sendable {
                 legacyOrders: .counted(1),
                 canMoveAsideAutomatically: false
             ),
-            .block(.switchAborted(.tooManyMovedAsideCopies))
+            .block(.switchNotCompleted(.tooManyMovedAsideCopies))
         ),
         LaunchSituation(
             "等著匯入，兩邊記錄的改回的時間相同",
@@ -296,7 +296,7 @@ struct LaunchSituation: CustomTestStringConvertible, Sendable {
                 isLedgerIntact: false,
                 legacyOrders: .counted(0)
             ),
-            .block(.switchAborted(.sharedDatabaseUnreadable))
+            .block(.switchNotCompleted(.sharedLedgerUnreadable))
         ),
     ]
 
@@ -511,7 +511,7 @@ struct LaunchSituation: CustomTestStringConvertible, Sendable {
                 legacyOrders: .counted(1),
                 attemptedSteps: [.moveAside]
             ),
-            .block(.switchAborted(.sharedDatabaseUnreadable))
+            .block(.switchNotCompleted(.sharedLedgerUnreadable))
         ),
         LaunchSituation(
             "還沒切換，共用資料庫的內容毀損，保留的份數到了上限",
@@ -521,7 +521,7 @@ struct LaunchSituation: CustomTestStringConvertible, Sendable {
                 legacyOrders: .counted(1),
                 canMoveAsideAutomatically: false
             ),
-            .block(.switchAborted(.tooManyMovedAsideCopies))
+            .block(.switchNotCompleted(.tooManyMovedAsideCopies))
         ),
         LaunchSituation(
             "還沒切換，共用資料庫的內容毀損，讀不到 SwiftData 的訂單筆數",
@@ -530,7 +530,7 @@ struct LaunchSituation: CustomTestStringConvertible, Sendable {
                 isLedgerIntact: false,
                 legacyOrders: .unreadable
             ),
-            .block(.switchAborted(.legacyStoreUnavailable))
+            .block(.switchNotCompleted(.legacyStoreUnavailable))
         ),
         LaunchSituation(
             "還沒切換，讀不到 SwiftData 的訂單筆數",
@@ -550,12 +550,12 @@ struct LaunchSituation: CustomTestStringConvertible, Sendable {
         LaunchSituation(
             "還沒切換，匯入連續失敗三次",
             makePendingFacts(.readable(makeStatus(orderCount: 0, importFailureCount: 3))),
-            .block(.switchAborted(.repeatedFailures))
+            .block(.switchNotCompleted(.repeatedFailures))
         ),
         LaunchSituation(
             "還沒切換，匯入連續失敗四次",
             makePendingFacts(.readable(makeStatus(orderCount: 0, importFailureCount: 4))),
-            .block(.switchAborted(.repeatedFailures))
+            .block(.switchNotCompleted(.repeatedFailures))
         ),
         LaunchSituation(
             "還沒切換，中斷過四次",
@@ -565,12 +565,12 @@ struct LaunchSituation: CustomTestStringConvertible, Sendable {
         LaunchSituation(
             "還沒切換，連續中斷五次",
             makePendingFacts(.missing, state: makeState(unfinishedImportCount: 5)),
-            .block(.switchAborted(.repeatedInterruptions))
+            .block(.switchNotCompleted(.repeatedInterruptions))
         ),
         LaunchSituation(
             "這次沒有切換",
             makePendingFacts(.missing, attemptedSteps: [.switchPrimary]),
-            .block(.switchAborted(.switchAborted))
+            .block(.switchNotCompleted(.switchAborted))
         ),
     ]
 
@@ -851,7 +851,7 @@ struct LaunchSituation: CustomTestStringConvertible, Sendable {
                 legacyOrders: .counted(1),
                 canMoveAsideAutomatically: false
             ),
-            .block(.switchAborted(.tooManyMovedAsideCopies)),
+            .block(.switchNotCompleted(.tooManyMovedAsideCopies)),
             retry: retrying(
                 makePendingFacts(
                     .unopenable,
@@ -868,7 +868,7 @@ struct LaunchSituation: CustomTestStringConvertible, Sendable {
                 legacyOrders: .counted(1),
                 attemptedSteps: [.moveAside]
             ),
-            .block(.switchAborted(.sharedDatabaseUnreadable)),
+            .block(.switchNotCompleted(.sharedLedgerUnreadable)),
             resolutions: [.retry, .moveSharedLedgerAside],
             retry: retrying(makePendingFacts(.unopenable, legacyOrders: .counted(1))),
             .perform(.moveAside)
@@ -876,7 +876,7 @@ struct LaunchSituation: CustomTestStringConvertible, Sendable {
         Exit(
             "共用資料庫打不開而 SwiftData 沒有訂單",
             makePendingFacts(.unopenable, legacyOrders: .counted(0)),
-            .block(.switchAborted(.sharedDatabaseUnreadable)),
+            .block(.switchNotCompleted(.sharedLedgerUnreadable)),
             resolutions: [.retry, .moveSharedLedgerAside],
             retry: retrying(makePendingFacts(.notOpened)),
             .perform(.openLedger)
@@ -884,15 +884,15 @@ struct LaunchSituation: CustomTestStringConvertible, Sendable {
         makeAbortedExit(.switchAborted),
         makeAbortedExit(.insufficientSpace),
         makeAbortedExit(
-            .sharedDatabaseUnreadable,
+            .sharedLedgerUnreadable,
             resolutions: [.retry, .moveSharedLedgerAside]
         ),
-        makeAbortedExit(.sharedStoreIsPrimary, resolutions: [.retry, .moveSharedLedgerAside]),
+        makeAbortedExit(.sharedLedgerIsPrimary, resolutions: [.retry, .moveSharedLedgerAside]),
         makeAbortedExit(.backupFailed, resolutions: [.retry, .recoverLegacyStore]),
         Exit(
             "匯入連續失敗三次",
             makePendingFacts(.readable(makeStatus(orderCount: 0, importFailureCount: 3))),
-            .block(.switchAborted(.repeatedFailures)),
+            .block(.switchNotCompleted(.repeatedFailures)),
             retry: retrying(
                 makePendingFacts(.readable(makeStatus(orderCount: 0, importFailureCount: 3)))
             ),
@@ -901,7 +901,7 @@ struct LaunchSituation: CustomTestStringConvertible, Sendable {
         Exit(
             "匯入連續中斷五次",
             makePendingFacts(.missing, state: makeState(unfinishedImportCount: 5)),
-            .block(.switchAborted(.repeatedInterruptions)),
+            .block(.switchNotCompleted(.repeatedInterruptions)),
             retry: retrying(
                 makePendingFacts(.missing, state: makeState(unfinishedImportCount: 5))
             ),
@@ -915,7 +915,7 @@ struct LaunchSituation: CustomTestStringConvertible, Sendable {
                 legacyOrders: .counted(1),
                 canMoveAsideAutomatically: false
             ),
-            .block(.switchAborted(.tooManyMovedAsideCopies)),
+            .block(.switchNotCompleted(.tooManyMovedAsideCopies)),
             retry: retrying(
                 makePendingFacts(
                     .readable(makeStatus()),
@@ -933,7 +933,7 @@ struct LaunchSituation: CustomTestStringConvertible, Sendable {
                 isLedgerIntact: false,
                 legacyOrders: .unreadable
             ),
-            .block(.switchAborted(.legacyStoreUnavailable)),
+            .block(.switchNotCompleted(.legacyStoreUnavailable)),
             resolutions: [.retry, .recoverLegacyStore],
             retry: retrying(makePendingFacts(.readable(makeStatus()), isLedgerIntact: false)),
             .perform(.countLegacyOrders)
@@ -1085,7 +1085,7 @@ private extension LaunchSituation {
         return Exit(
             "切換中止，原因 \(reason)",
             facts,
-            .block(.switchAborted(reason)),
+            .block(.switchNotCompleted(reason)),
             resolutions: resolutions,
             retry: retrying(makePendingFacts(.missing)),
             .perform(.switchPrimary)

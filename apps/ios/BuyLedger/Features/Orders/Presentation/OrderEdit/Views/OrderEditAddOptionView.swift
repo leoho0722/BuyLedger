@@ -53,8 +53,8 @@ private extension OrderEditAddOptionView {
     /// 付款方式的名稱與無卡、銀行匯款分類
     var paymentMethodEditor: some View {
         PaymentMethodEditorSheet(
-            title: kind.title,
-            message: kind.message,
+            title: kind.addFormTitle,
+            message: kind.addFormMessage,
             namePlaceholder: kind.namePlaceholder,
             submitTitle: "orders.list.button.add",
             draftName: bindings.addOptionName,
@@ -91,7 +91,7 @@ private extension OrderEditAddOptionView {
                 .autocorrectionDisabled()
                 .accessibilityIdentifier(BLAccessibilityID.OrderEdit.addOptionNameField)
             } footer: {
-                Text(kind.message)
+                Text(kind.addFormMessage)
                     .font(LKFont.footnote)
                     .foregroundStyle(LKColor.textSecondary)
             }
@@ -105,7 +105,7 @@ private extension OrderEditAddOptionView {
         .scrollDismissesKeyboard(.interactively)
         .sharedFocus($focusedField, host: bindings.host)
         .blFormProblemFeedback(problemNotice)
-        .navigationTitle(Text(kind.title))
+        .navigationTitle(Text(kind.addFormTitle))
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
             confirmToolbarItem

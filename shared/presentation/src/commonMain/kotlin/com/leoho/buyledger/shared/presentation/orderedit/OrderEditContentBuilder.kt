@@ -26,7 +26,7 @@ internal fun OrderEditModel.toContent(nameCollator: NameCollator): OrderEditCont
     addOption = addOption,
     isDiscardConfirmationPresented = isDiscardConfirmationPresented,
     problem = problem,
-    isReferenceLoadFailed = reference.isNeverLoaded,
+    isReferenceLoadFailed = reference.isInitialLoadFailed,
 )
 
 /** 標題是否為新增訂單 */
@@ -114,7 +114,7 @@ private fun OrderEditModel.options(session: OrderEditSession, nameCollator: Name
             .sortedWith(ordering)
 
     return OrderEditOptions(
-        orderSources = merged(catalog.orderSources, used.orderSources + chosen.map { it.orderSource }),
+        orderSources = merged(catalog.orderSourceNames, used.orderSources + chosen.map { it.orderSource }),
         categories = merged(catalog.categories, used.categories + chosen.flatMap { it.categories }),
         paymentMethods = resolver.acceptedPaymentMethodNames(input.orderSource),
         reconciliationStatuses = merged(

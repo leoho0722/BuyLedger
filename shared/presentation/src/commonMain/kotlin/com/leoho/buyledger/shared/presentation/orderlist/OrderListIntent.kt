@@ -36,21 +36,21 @@ public sealed interface OrderListIntent {
      *
      * @property status 要列出的狀態；`null` 代表全部
      */
-    public data class StatusFilterPicked(val status: OrderStatus?) : OrderListIntent
+    public data class StatusFilterSelected(val status: OrderStatus?) : OrderListIntent
 
     /**
      * 使用者在清單上選了日期區間
      *
      * @property period 日期區間
      */
-    public data class DatePeriodPicked(val period: OrderListDatePeriod) : OrderListIntent
+    public data class DatePeriodSelected(val period: OrderListDatePeriod) : OrderListIntent
 
     /**
      * 使用者在清單上選了付款方式
      *
      * @property paymentMethod 付款方式名稱；`null` 代表全部
      */
-    public data class PaymentMethodPicked(val paymentMethod: String?) : OrderListIntent
+    public data class PaymentMethodSelected(val paymentMethod: String?) : OrderListIntent
 
     /** 使用者清除日期、類別與付款方式篩選，保留狀態與搜尋 */
     public data object FiltersCleared : OrderListIntent
@@ -90,7 +90,7 @@ public sealed interface OrderListIntent {
      *
      * @property status 新的狀態
      */
-    public data class BatchStatusPicked(val status: OrderStatus) : OrderListIntent
+    public data class BatchStatusSelected(val status: OrderStatus) : OrderListIntent
 
     /**
      * 使用者改一筆訂單的狀態
@@ -128,7 +128,7 @@ public sealed interface OrderListIntent {
     public data object DeleteConfirmed : OrderListIntent
 
     /** 使用者取消刪除 */
-    public data object DeleteDismissed : OrderListIntent
+    public data object DeleteCancelled : OrderListIntent
 
     /** 使用者關閉通知 */
     public data object NoticeDismissed : OrderListIntent
@@ -150,7 +150,7 @@ public sealed interface OrderListIntent {
      *
      * @property period 日期區間
      */
-    public data class SheetDatePeriodPicked(val period: OrderListDatePeriod) : OrderListIntent
+    public data class SheetDatePeriodSelected(val period: OrderListDatePeriod) : OrderListIntent
 
     /**
      * 面板中勾選或取消勾選一個類別
@@ -181,7 +181,7 @@ public sealed interface OrderListIntent {
      *
      * @property paymentMethod 付款方式名稱；`null` 代表全部
      */
-    public data class SheetPaymentMethodPicked(val paymentMethod: String?) : OrderListIntent
+    public data class SheetPaymentMethodSelected(val paymentMethod: String?) : OrderListIntent
 
     /** 面板中把暫存條件全部改回全部 */
     public data object SheetClearTapped : OrderListIntent
@@ -196,7 +196,7 @@ public sealed interface OrderListIntent {
     public data object SheetDiscardConfirmed : OrderListIntent
 
     /** 選擇繼續編輯面板 */
-    public data object SheetDiscardDismissed : OrderListIntent
+    public data object SheetDiscardCancelled : OrderListIntent
 
     /** 平台關閉了面板，暫存內容丟棄 */
     public data object SheetDismissed : OrderListIntent
@@ -238,7 +238,7 @@ public sealed interface OrderListIntent {
     public data object PickerDiscardConfirmed : OrderListIntent
 
     /** 選擇繼續編輯選擇器 */
-    public data object PickerDiscardDismissed : OrderListIntent
+    public data object PickerDiscardCancelled : OrderListIntent
 
     /** 平台關閉了選擇器，暫存內容丟棄 */
     public data object PickerDismissed : OrderListIntent

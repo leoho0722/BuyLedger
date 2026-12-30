@@ -24,9 +24,9 @@ import kotlin.time.Instant
  * @property goalPercent 達成月目標的整數百分比，0 到 100，小數捨去；未設定目標時為 0
  * @property sparkline 近 12 個月的淨獲利，由舊到新，只用於走勢圖
  * @property recentOrders 最近 4 筆訂單
- * @property revenueDelta 營業額相對上月的成長率；上月為 0 時為 `null`
- * @property costDelta 成本相對上月的成長率；上月為 0 時為 `null`
- * @property profitDelta 淨獲利相對上月的成長率；上月為 0 時為 `null`
+ * @property revenueGrowth 營業額相對上月的成長率；上月為 0 時為 `null`
+ * @property costGrowth 成本相對上月的成長率；上月為 0 時為 `null`
+ * @property profitGrowth 淨獲利相對上月的成長率；上月為 0 時為 `null`
  * @property marginDelta 毛利率減去上月的毛利率，0.024 是 2.4 個百分點；上月沒有計入營收的訂單時為 `null`
  */
 public data class DashboardStats(
@@ -41,9 +41,9 @@ public data class DashboardStats(
     val goalPercent: Int,
     val sparkline: List<Double>,
     val recentOrders: List<LedgerOrder>,
-    val revenueDelta: BigDecimal?,
-    val costDelta: BigDecimal?,
-    val profitDelta: BigDecimal?,
+    val revenueGrowth: BigDecimal?,
+    val costGrowth: BigDecimal?,
+    val profitGrowth: BigDecimal?,
     val marginDelta: BigDecimal?,
 ) {
 
@@ -94,9 +94,9 @@ public data class DashboardStats(
                 goalPercent = goalPercent(current.profit, monthlyGoal),
                 sparkline = months.reversed().map { it.profit.toDisplayDouble() },
                 recentOrders = orders.sortedWith(LedgerReadOrder).take(RECENT_ORDER_COUNT),
-                revenueDelta = growth(current.revenue, previous.revenue),
-                costDelta = growth(current.cost, previous.cost),
-                profitDelta = growth(current.profit, previous.profit),
+                revenueGrowth = growth(current.revenue, previous.revenue),
+                costGrowth = growth(current.cost, previous.cost),
+                profitGrowth = growth(current.profit, previous.profit),
                 marginDelta = if (previous.orderCount == 0) null else current.margin - previous.margin,
             )
         }

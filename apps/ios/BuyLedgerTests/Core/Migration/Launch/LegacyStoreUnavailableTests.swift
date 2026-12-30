@@ -152,7 +152,7 @@ private extension LegacyStoreUnavailableTests {
     /// - Throws: 建立裝置或關閉共用資料庫失敗時丟出錯誤
     func makeSwitchedDevice() async throws -> MigrationTestDevice {
         let device = try MigrationTestDevice(inserting: [MigrationTestDevice.makeOrderRecord()])
-        try await device.switchToSharedStore()
+        try await device.switchToSharedLedger()
         return device
     }
 }

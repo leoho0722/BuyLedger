@@ -132,7 +132,7 @@ struct MigrationImportFlowTests {
             inserting: [MigrationTestDevice.makeOrderRecord(photos: [photo])]
         )
         try await interruptImport(on: device, afterStoring: [photo, Data([9])])
-        try await device.switchToSharedStore(at: MigrationTestDevice.launchTime)
+        try await device.switchToSharedLedger(at: MigrationTestDevice.launchTime)
         let photoCount = try makePhotosOld(on: device).count
 
         // When
@@ -170,7 +170,7 @@ struct MigrationImportFlowTests {
         // When
         try removeOneCategory(from: device.container)
         let retriedMode = await launch.perform(
-            .resolveBlock(.retry, reason: .switchAborted(.repeatedFailures))
+            .resolveBlock(.retry, reason: .switchNotCompleted(.repeatedFailures))
         )
 
         // Then
@@ -207,7 +207,7 @@ struct MigrationImportFlowTests {
 
         // When
         let mode = await launch.perform(
-            .resolveBlock(.retry, reason: .switchAborted(.repeatedFailures))
+            .resolveBlock(.retry, reason: .switchNotCompleted(.repeatedFailures))
         )
 
         // Then
@@ -242,7 +242,7 @@ struct MigrationImportFlowTests {
 
         // When
         let retriedMode = await launch.perform(
-            .resolveBlock(.retry, reason: .switchAborted(.repeatedInterruptions))
+            .resolveBlock(.retry, reason: .switchNotCompleted(.repeatedInterruptions))
         )
 
         // Then
@@ -264,12 +264,9 @@ struct MigrationImportFlowTests {
         // Given
         let device = try MigrationTestDevice(inserting: [MigrationTestDevice.makeOrderRecord()])
         let accessDuringImport = LockedValue<MigrationStateStore.Access?>(nil)
-        let database = LegacyDatabaseSpy(
-            device.makeDatabase(),
-            afterRead: {
-                accessDuringImport.setValue(device.stateAccess)
-            }
-        )
+        let database = LegacyDatabaseSpy(device.makeDatabase(), afterRead: 1) {
+            accessDuringImport.setValue(device.stateAccess)
+        }
 
         // When
         let launch = await device.launch(device.makeAssembly(database: database))
@@ -299,7 +296,7 @@ struct MigrationImportFlowTests {
         let launch = await device.launch(device.makeAssembly())
 
         // Then
-        #expect(launch.blockReason == .switchAborted(.switchAborted))
+        #expect(launch.blockReason == .switchNotCompleted(.switchAborted))
         #expect(try await launch.sharedStatus().consecutiveImportFailures == 1)
         #expect(device.stateAccess == .established(idleState))
         try await launch.terminate()

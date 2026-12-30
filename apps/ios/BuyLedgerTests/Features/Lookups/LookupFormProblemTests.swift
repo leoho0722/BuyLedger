@@ -46,7 +46,7 @@ struct LookupFormProblemTests {
 
         // When
         let messages = problems.map {
-            $0.message(saveFailedMessage: "orders.lookup.message.itemRenamedTry")
+            $0.message(saveFailedMessage: "orders.lookup.message.itemRenameFailed")
         }
 
         // Then
@@ -108,7 +108,7 @@ struct LookupFormProblemTests {
         // When
         let notices = problems.map {
             $0.notice(
-                saveFailedMessage: "orders.lookup.message.itemRenamedTry",
+                saveFailedMessage: "orders.lookup.message.itemRenameFailed",
                 locale: AppLanguage.traditionalChinese.locale
             )
         }

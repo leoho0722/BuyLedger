@@ -7,7 +7,7 @@ import com.leoho.buyledger.shared.presentation.customers.CustomersIntent
 import com.leoho.buyledger.shared.presentation.customers.CustomersOutput
 import com.leoho.buyledger.shared.presentation.customers.CustomersState
 import com.leoho.buyledger.ui.navigation.MoreCoordinator
-import com.leoho.buyledger.ui.navigation.collectScreenState
+import com.leoho.buyledger.ui.navigation.collectStateAndOutputs
 import com.leoho.buyledger.ui.navigation.storeViewModel
 import java.time.ZoneId
 
@@ -30,6 +30,6 @@ fun CustomersRoute(
     onBack: () -> Unit,
 ) {
     val model = storeViewModel(makeStore, handleOutput = { coordinator.handle(it) })
-    val state by model.collectScreenState()
+    val state by model.collectStateAndOutputs()
     CustomersScreen(content = state.content, timeZone = timeZone, onIntent = model.store::send, onBack = onBack)
 }

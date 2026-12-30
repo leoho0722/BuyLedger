@@ -15,7 +15,7 @@ final class OrdersNavigationUITests: BLUITestCase {
     ///
     /// - Throws: 版面不適用、訂單清單、詳情或原生返回按鈕不符合預期時丟出測試錯誤
     /// - Note: 只適用 Orders 收合導覽，並排版面沒有原生返回按鈕
-    func testDetailSelectionChanged_收合版選取訂單後原生返回_詳情顯示營收4980且path清空() throws {
+    func testTapOrder_收合版選取訂單後原生返回_詳情顯示營收4980且path清空() throws {
         // Given
         let app = try launch(LaunchOptions(seed: .fullOrders))
         let orders = try OrdersScreen(app: app).open()
@@ -69,7 +69,7 @@ final class OrdersNavigationUITests: BLUITestCase {
             "原生返回後訂單清單中未找到 BL-2604-017"
         )
         let selectedOrderID = try requireValue(
-            orders.pathProjectedOrderID(),
+            orders.selectedOrderID(),
             in: app,
             "原生返回後 Orders path 識別標記不存在"
         )
@@ -81,11 +81,11 @@ final class OrdersNavigationUITests: BLUITestCase {
     }
 
     // spectra-scenario: ui-test-element-identity / The order shown in the detail is read from the detail root
-    /// 驗證在訂單清單選取 BL-2604-017 後，Orders path 投影與詳情根的值都是 BL-2604-017
+    /// 驗證在訂單清單選取 BL-2604-017 後，選取的訂單與詳情根的值都是 BL-2604-017
     ///
     /// - Throws: 訂單清單、path 標記或詳情狀態不符時丟出測試錯誤
     /// - Note: 首次未選取的斷言由 `OrdersAdaptiveLayoutUITests` 負責
-    func testDetailSelectionChanged_選取訂單_path與詳情同步() throws {
+    func testTapOrder_選取訂單_path與詳情同步() throws {
         // Given
         let app = try launch(LaunchOptions(seed: .fullOrders))
         let orders = try OrdersScreen(app: app).open()
@@ -96,14 +96,14 @@ final class OrdersNavigationUITests: BLUITestCase {
 
         // Then
         let selectedOrderID = try requireValue(
-            orders.pathProjectedOrderID(),
+            orders.selectedOrderID(),
             in: app,
             "選取訂單後 Orders path 標記不存在"
         )
         try requireCondition(
             selectedOrderID == "BL-2604-017",
             in: app,
-            "Orders path 應投影 BL-2604-017，實際為 \(selectedOrderID)"
+            "選取的訂單應為 BL-2604-017，實際為 \(selectedOrderID)"
         )
         let displayedOrderID = detail.displayedOrderID()
         try requireCondition(
@@ -117,7 +117,7 @@ final class OrdersNavigationUITests: BLUITestCase {
     ///
     /// - Throws: 版面不適用、清單、path 或詳情不符合預期時丟出測試錯誤
     /// - Note: 只適用 Orders 清單與詳情並排，收合版改選會先返回清單
-    func testDetailSelectionChanged_改選另一筆訂單_path與詳情同步() throws {
+    func testTapOrder_改選另一筆訂單_path與詳情同步() throws {
         // Given
         let app = try launch(LaunchOptions(seed: .fullOrders))
         let orders = try OrdersScreen(app: app).open()
@@ -129,7 +129,7 @@ final class OrdersNavigationUITests: BLUITestCase {
 
         // Then
         let selectedOrderID = try requireValue(
-            orders.pathProjectedOrderID(),
+            orders.selectedOrderID(),
             in: app,
             "替換選取後 Orders path 標記不存在"
         )
@@ -169,7 +169,7 @@ final class OrdersNavigationUITests: BLUITestCase {
 
         // Then
         let emptySelection = try requireValue(
-            orders.pathProjectedOrderID(),
+            orders.selectedOrderID(),
             in: app,
             "搜尋排除詳情後 Orders path 標記不存在"
         )
@@ -182,7 +182,7 @@ final class OrdersNavigationUITests: BLUITestCase {
 
         // Then
         let restoredSelection = try requireValue(
-            orders.pathProjectedOrderID(),
+            orders.selectedOrderID(),
             in: app,
             "搜尋恢復後 Orders path 標記不存在"
         )
@@ -204,7 +204,7 @@ final class OrdersNavigationUITests: BLUITestCase {
         try picker.tapPickerCategory("美妝")
         try picker.tapPickerDone()
         let filteredSelection = try requireValue(
-            orders.pathProjectedOrderID(),
+            orders.selectedOrderID(),
             in: app,
             "類別篩選排除詳情後 Orders path 標記不存在"
         )
@@ -220,7 +220,7 @@ final class OrdersNavigationUITests: BLUITestCase {
             "清除篩選後 Mika 訂單應重新出現在清單"
         )
         let clearedSelection = try requireValue(
-            orders.pathProjectedOrderID(),
+            orders.selectedOrderID(),
             in: app,
             "清除篩選後 Orders path 標記不存在"
         )

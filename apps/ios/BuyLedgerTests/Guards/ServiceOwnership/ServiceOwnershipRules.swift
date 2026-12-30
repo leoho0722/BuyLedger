@@ -26,7 +26,7 @@ extension ServiceOwnershipRules {
     func collectedServices() -> [ServiceOwnershipModels.ServiceDeclaration] {
         var services: [ServiceOwnershipModels.ServiceDeclaration] = []
         for file in files {
-            let declarations = DependencyConventionMatching.matches(
+            let declarations = SwiftSourceMatching.matches(
                 #"\b(?:struct|class|actor)\s+(\w+Service)\b"#,
                 in: file.contents
             )
@@ -66,7 +66,7 @@ extension ServiceOwnershipRules {
             guard let feature = featureOwner(of: file.path) else {
                 continue
             }
-            let matches = DependencyConventionMatching.matches(
+            let matches = SwiftSourceMatching.matches(
                 #"\b(\w+Service)\b"#,
                 in: file.contents
             )
@@ -139,7 +139,7 @@ private extension ServiceOwnershipRules {
             return filename.hasPrefix("\(typeName)+") && featureOwner(of: file.path) == owner
         }
         return ([declarationFile] + extensionFiles).contains { file in
-            !DependencyConventionMatching.matches(
+            !SwiftSourceMatching.matches(
                 #"\bBuyLedgerDatabase(?:Protocol)?\b"#,
                 in: file.contents
             ).isEmpty

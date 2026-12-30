@@ -368,7 +368,7 @@ private extension PreferencesCasesParity {
             isAiSummaryEnabled: settings.isAISummaryEnabled,
             aiSummaryProviderId: settings.aiSummaryProvider.rawValue,
             aiSummaryModel: settings.aiSummaryModel,
-            isBiometricUnlockEnabled: settings.isBiometricUnlockEnabled,
+            isBiometricUnlockEnabled: settings.isAppLockEnabled,
             telemetryConsent: settings.telemetryConsent.rawValue
         )
     }
@@ -391,7 +391,7 @@ private extension PreferencesCasesParity {
             isAISummaryEnabled: snapshot.isAiSummaryEnabled,
             aiSummaryProvider: provider,
             aiSummaryModel: snapshot.aiSummaryModel,
-            isBiometricUnlockEnabled: snapshot.isBiometricUnlockEnabled,
+            isAppLockEnabled: snapshot.isBiometricUnlockEnabled,
             telemetryConsent: TelemetryConsent(storedValue: snapshot.telemetryConsent)
         )
     }

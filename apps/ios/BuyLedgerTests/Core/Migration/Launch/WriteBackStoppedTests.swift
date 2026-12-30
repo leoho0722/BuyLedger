@@ -25,7 +25,7 @@ struct WriteBackStoppedTests {
             MigrationTestDevice.makeOrderRecord(id: "A0001"),
             MigrationTestDevice.makeOrderRecord(id: "A0002"),
         ])
-        try await device.switchToSharedStore()
+        try await device.switchToSharedLedger()
         let checksum = try await device.legacyChecksum()
         let database = LegacyDatabaseSpy(device.makeDatabase())
         let launch = await device.launchNextDay(database: database)

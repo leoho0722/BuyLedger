@@ -535,7 +535,7 @@ private class ReadyLaunchPreparer : AppLaunchPreparer {
      *
      * @param emitter 接收結果的物件
      */
-    override suspend fun observe(emitter: LaunchReadinessEmitter) {
+    override suspend fun prepare(emitter: LaunchReadinessEmitter) {
         emitter.emit(LaunchReadiness.DataAvailable(LegacyDataState.ABSENT))
     }
 

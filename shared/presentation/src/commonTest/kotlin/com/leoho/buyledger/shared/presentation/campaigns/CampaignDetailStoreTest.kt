@@ -116,7 +116,7 @@ class CampaignDetailStoreTest {
         assertEquals("1500", figures.settlement.receivables)
         assertEquals("1000", figures.settlement.receivedAmount)
         assertEquals("500", figures.settlement.outstandingAmount)
-        assertEquals(2, figures.settlement.activeCount)
+        assertEquals(2, figures.settlement.expectedArrivalCount)
         assertEquals(0, figures.settlement.arrivedCount)
         assertEquals(listOf("Amy", "Bob"), figures.distribution.map { it.customerName })
         assertEquals(listOf(true, false), figures.distribution.map { it.isFullyReceived })
@@ -552,7 +552,7 @@ class CampaignDetailStoreTest {
             copy(inputs = inputs.copy(isCloseRequested = true))
         }
         expectOutputs(CampaignDetailOutput.CampaignDeleted("A團"), CampaignDetailOutput.CloseRequested)
-        receive(DetailRemovalFailureReported)
+        receive(DetailReminderRemovalFailureReported)
         assertEquals(listOf(CampaignNotice.REMINDER_REMOVAL_AFTER_DELETE_FAILED), notices)
     }
 

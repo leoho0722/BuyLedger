@@ -95,8 +95,8 @@ func (r *run) read(name string) string {
 	return string(data)
 }
 
-// fail 準備下一次 AWS CLI 失敗，message 是標準錯誤的內容
-func (r *run) fail(message string) *run {
+// respondWithError 準備下一次 AWS CLI 失敗，message 是標準錯誤的內容
+func (r *run) respondWithError(message string) *run {
 	r.respond("254", "")
 	r.write("aws/responses/"+string(rune('0'+r.calls))+".stderr", message, 0o644)
 	return r
@@ -109,12 +109,18 @@ func (r *run) respond(code, output string) *run {
 	return r
 }
 
-// invoke 準備下一次 lambda invoke 的回應，failed 是函式以失敗結束
-func (r *run) invoke(failed bool, payload string) *run {
-	output := `{"StatusCode":200}`
-	if failed {
-		output = `{"StatusCode":200,"FunctionError":"Unhandled"}`
-	}
+// respondToInvoke 準備下一次 lambda invoke 成功的回應
+func (r *run) respondToInvoke(payload string) *run {
+	return r.respondWithPayload(`{"StatusCode":200}`, payload)
+}
+
+// failInvoke 準備下一次 lambda invoke 的回應，函式以失敗結束
+func (r *run) failInvoke(payload string) *run {
+	return r.respondWithPayload(`{"StatusCode":200,"FunctionError":"Unhandled"}`, payload)
+}
+
+// respondWithPayload 準備下一次 AWS CLI 成功的回應，payload 是函式回傳的內容
+func (r *run) respondWithPayload(output, payload string) *run {
 	r.respond("0", output)
 	r.write("aws/responses/"+string(rune('0'+r.calls))+".payload", payload, 0o644)
 	return r
@@ -253,7 +259,7 @@ func TestFailedWriteIsNotReportedAsWritten(t *testing.T) {
 func TestCredentialCheckDecidesTheDeployment(t *testing.T) {
 	const passed, unavailable, failed = "ok", "unavailable", ""
 	category := func(name string) func(*run) {
-		return func(r *run) { r.invoke(false, `{"status":"failed","category":"`+name+`"}`) }
+		return func(r *run) { r.respondToInvoke(`{"status":"failed","category":"` + name + `"}`) }
 	}
 	type outcome struct {
 		prepare  func(*run)
@@ -261,12 +267,12 @@ func TestCredentialCheckDecidesTheDeployment(t *testing.T) {
 		mentions []string
 	}
 	cases := map[string]outcome{
-		"成功": {func(r *run) { r.invoke(false, `{"status":"ok"}`) }, passed, []string{"供應商已接受"}},
+		"成功": {func(r *run) { r.respondToInvoke(`{"status":"ok"}`) }, passed, []string{"供應商已接受"}},
 		"權限晚一點才生效": {func(r *run) {
 			for range 3 {
 				category("access-denied")(r)
 			}
-			r.invoke(false, `{"status":"ok"}`)
+			r.respondToInvoke(`{"status":"ok"}`)
 		}, passed, []string{"供應商已接受"}},
 		"一直沒有權限": {func(r *run) {
 			for range 4 {
@@ -277,9 +283,9 @@ func TestCredentialCheckDecidesTheDeployment(t *testing.T) {
 			"exchange-rejected", "ANTHROPIC_FEDERATION_RULE_ID", "ANTHROPIC_ORGANIZATION_ID", "暫停", "README.md",
 		}},
 		"函式逾時": {func(r *run) {
-			r.invoke(true, `{"errorType":"Sandbox.Timedout","errorMessage":"RequestId: example Error: Task timed out"}`)
+			r.failInvoke(`{"errorType":"Sandbox.Timedout","errorMessage":"RequestId: example Error: Task timed out"}`)
 		}, failed, []string{"無法判斷", "Sandbox.Timedout"}},
-		"函式的錯誤沒有種類": {func(r *run) { r.invoke(true, `{"errorMessage":"example-detail"}`) }, failed, []string{"無法判斷"}},
+		"函式的錯誤沒有種類": {func(r *run) { r.failInvoke(`{"errorMessage":"example-detail"}`) }, failed, []string{"無法判斷"}},
 	}
 	for _, name := range failure.TemporaryCategories {
 		cases[name] = outcome{category(name), unavailable, []string{name, "還沒有驗證"}}
@@ -293,7 +299,7 @@ func TestCredentialCheckDecidesTheDeployment(t *testing.T) {
 		"不是 JSON": "example-detail", "空的回應": "", "API 的回應": `{"statusCode":401,"body":"example-detail"}`,
 		"沒有分類": `{"status":"failed"}`, "分類不是代碼": `{"status":"failed","category":"example-detail example"}`, "不認得的結果": `{"status":"example-detail"}`,
 	} {
-		cases["讀不懂："+name] = outcome{func(r *run) { r.invoke(false, response) }, failed, []string{"無法判斷"}}
+		cases["讀不懂："+name] = outcome{func(r *run) { r.respondToInvoke(response) }, failed, []string{"無法判斷"}}
 	}
 	for name, test := range cases {
 		t.Run(name, func(t *testing.T) {
@@ -386,7 +392,7 @@ func TestProductionNeverLosesADeployedChange(t *testing.T) {
 		allowed  bool
 		mentions []string
 	}{
-		{"第一次部署沒有 stack", func(r *run) { r.fail("ValidationError: Stack with id example does not exist") }, second, true, nil},
+		{"第一次部署沒有 stack", func(r *run) { r.respondWithError("ValidationError: Stack with id example does not exist") }, second, true, nil},
 		{"第一次部署曾經失敗", deployed("None"), second, true, nil},
 		{"相同的提交", deployed(second), second, true, nil},
 		{"目前的提交是祖先", deployed(first), second, true, nil},
@@ -397,8 +403,8 @@ func TestProductionNeverLosesADeployedChange(t *testing.T) {
 		{"另一個分支少了改動", deployedAfter(second, running), other, false, []string{second}},
 		{"找不到目前的提交", deployedAfter(missing, running), second, false, []string{missing}},
 		{"重新執行成功過的部署是刻意回復", deployedAfter(second, job("Deploy Production", `"success"`), running), first, true, []string{first, second, "回復"}},
-		{"查不到先前的結果時不當成回復", func(r *run) { r.respond("0", second+"\n").fail("HTTP 403") }, first, false, []string{"查不到"}},
-		{"查不到目前的提交時不當成第一次部署", func(r *run) { r.fail("AccessDenied") }, second, false, []string{"查不到"}},
+		{"查不到先前的結果時不當成回復", func(r *run) { r.respond("0", second+"\n").respondWithError("HTTP 403") }, first, false, []string{"查不到"}},
+		{"查不到目前的提交時不當成第一次部署", func(r *run) { r.respondWithError("AccessDenied") }, second, false, []string{"查不到"}},
 	}
 	for _, test := range cases {
 		t.Run(test.name, func(t *testing.T) {
@@ -468,32 +474,32 @@ func TestRefreshResultDecidesTheDeployment(t *testing.T) {
 		allowed  bool
 		mentions string
 	}{
-		{"成功", func(r *run) { r.invoke(false, report(newVersion, updated...)) }, true, "Key 已驗證"},
+		{"成功", func(r *run) { r.respondToInvoke(report(newVersion, updated...)) }, true, "Key 已驗證"},
 		{"第二次才讀到新的版本", func(r *run) {
-			r.invoke(false, report(oldVersion, updated...)).invoke(false, report(newVersion, updated...))
+			r.respondToInvoke(report(oldVersion, updated...)).respondToInvoke(report(newVersion, updated...))
 		}, true, "Key 已驗證"},
 		{"三次都是舊的版本", func(r *run) {
 			for range 3 {
-				r.invoke(false, report(oldVersion, updated...))
+				r.respondToInvoke(report(oldVersion, updated...))
 			}
 		}, false, "版本"},
 		{"舊的版本被拒絕之後換成新的", func(r *run) {
-			r.invoke(true, failedRun(report(oldVersion, rejected...))).invoke(false, report(newVersion, updated...))
+			r.failInvoke(failedRun(report(oldVersion, rejected...))).respondToInvoke(report(newVersion, updated...))
 		}, true, "Key 已驗證"},
-		{"供應商暫時不能用，已有舊資料", func(r *run) { r.invoke(true, failedRun(report(newVersion, unavailable...))) }, true, "Key 還沒有驗證"},
-		{"供應商暫時不能用，沒有舊資料", func(r *run) { r.invoke(true, failedRun(report(newVersion, withoutStored...))) }, false, "provider-unavailable"},
-		{"Key 被拒絕", func(r *run) { r.invoke(true, failedRun(report(newVersion, rejected...))) }, false, "key-rejected"},
-		{"我們自己的錯誤", func(r *run) { r.invoke(true, failedRun(report(newVersion, internal...))) }, false, "internal"},
-		{"失敗但沒有列出失敗的項目", func(r *run) { r.invoke(true, failedRun(report(newVersion, updated...))) }, false, "匯率更新失敗"},
+		{"供應商暫時不能用，已有舊資料", func(r *run) { r.failInvoke(failedRun(report(newVersion, unavailable...))) }, true, "Key 還沒有驗證"},
+		{"供應商暫時不能用，沒有舊資料", func(r *run) { r.failInvoke(failedRun(report(newVersion, withoutStored...))) }, false, "provider-unavailable"},
+		{"Key 被拒絕", func(r *run) { r.failInvoke(failedRun(report(newVersion, rejected...))) }, false, "key-rejected"},
+		{"我們自己的錯誤", func(r *run) { r.failInvoke(failedRun(report(newVersion, internal...))) }, false, "internal"},
+		{"失敗但沒有列出失敗的項目", func(r *run) { r.failInvoke(failedRun(report(newVersion, updated...))) }, false, "匯率更新失敗"},
 		{"讀不到 Key", func(r *run) {
-			r.invoke(true, failedRun(`{"items":[`+strings.Join(internal, ",")+`]}`))
+			r.failInvoke(failedRun(`{"items":[` + strings.Join(internal, ",") + `]}`))
 		}, false, "internal"},
 		{"函式逾時", func(r *run) {
-			r.invoke(true, `{"errorType":"Sandbox.Timedout","errorMessage":"RequestId: example Error: Task timed out"}`)
+			r.failInvoke(`{"errorType":"Sandbox.Timedout","errorMessage":"RequestId: example Error: Task timed out"}`)
 		}, false, "Sandbox.Timedout"},
 		{"成功但沒有版本", func(r *run) {
 			for range 3 {
-				r.invoke(false, `{"items":[]}`)
+				r.respondToInvoke(`{"items":[]}`)
 			}
 		}, false, "版本"},
 	}
@@ -683,7 +689,7 @@ func TestEnvironmentsMustStayProtected(t *testing.T) {
 				r.respond("0", response)
 			}
 			if test.responses == nil {
-				r.fail("HTTP 404")
+				r.respondWithError("HTTP 404")
 			}
 			output, succeeded := r.script("check-environment-protection.sh")
 			if succeeded != (test.mentions == "") || !strings.Contains(output, test.mentions) {
@@ -726,9 +732,11 @@ func TestPackageIsUploadedOnceUnderItsHash(t *testing.T) {
 		allowed  bool
 	}{
 		{"第一次上傳", sum, func(r *run) { r.respond("0", "{}") }, true},
-		{"內容相同的檔案已經存在", sum, func(r *run) { r.fail("An error occurred (PreconditionFailed) when calling the PutObject operation") }, true},
-		{"同時上傳時重試", sum, func(r *run) { r.fail("An error occurred (ConditionalRequestConflict)").respond("0", "{}") }, true},
-		{"沒有權限", sum, func(r *run) { r.fail("An error occurred (AccessDenied)") }, false},
+		{"內容相同的檔案已經存在", sum, func(r *run) {
+			r.respondWithError("An error occurred (PreconditionFailed) when calling the PutObject operation")
+		}, true},
+		{"同時上傳時重試", sum, func(r *run) { r.respondWithError("An error occurred (ConditionalRequestConflict)").respond("0", "{}") }, true},
+		{"沒有權限", sum, func(r *run) { r.respondWithError("An error occurred (AccessDenied)") }, false},
 		{"和建置時的內容不同", strings.Repeat("0", 64), func(*run) {}, false},
 	}
 	for _, test := range cases {
@@ -838,7 +846,7 @@ func TestFailedUpdateStopsAndNamesTheResource(t *testing.T) {
 	r := newRun(t)
 	r.write("app-ids", iosAppID, 0o600)
 	r.env = deployEnvironment("test", "", r.folder)
-	r.fail("Failed to create/update the stack").respond("0", "ApiFunction\tAWS::Lambda::Function\tUPDATE_FAILED\n")
+	r.respondWithError("Failed to create/update the stack").respond("0", "ApiFunction\tAWS::Lambda::Function\tUPDATE_FAILED\n")
 	output, succeeded := r.script("deploy-stack.sh")
 	if succeeded || !strings.Contains(output, "ApiFunction") {
 		t.Fatalf("得到 %v：%s", succeeded, output)
@@ -911,7 +919,7 @@ func TestFailuresNameOnlyTheErrorCode(t *testing.T) {
 			for range test.before {
 				r.respond("0", "")
 			}
-			r.fail("\nAn error occurred (AccessDenied) when calling the " + test.operation + " operation: " + detail + "\n")
+			r.respondWithError("\nAn error occurred (AccessDenied) when calling the " + test.operation + " operation: " + detail + "\n")
 			for range test.after {
 				r.respond("0", "")
 			}
@@ -1033,7 +1041,7 @@ func TestOutdatedBootstrapStopsTheDeployment(t *testing.T) {
 		mentions string
 	}{
 		"還沒部署": {func(r *run) {
-			r.fail("An error occurred (ValidationError) when calling the DescribeStacks operation: example")
+			r.respondWithError("An error occurred (ValidationError) when calling the DescribeStacks operation: example")
 		}, "ValidationError"},
 		"沒有輸出值":  {func(r *run) { r.respond("0", "null\n") }, "Version"},
 		"版本太舊":   {func(r *run) { r.respond("0", bootstrapOutputs(map[string]string{"Version": "1"})) }, "舊的版本"},

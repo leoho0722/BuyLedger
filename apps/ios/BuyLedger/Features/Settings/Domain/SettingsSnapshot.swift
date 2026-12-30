@@ -20,7 +20,7 @@ struct SettingsSnapshot: Equatable, Sendable {
         isAISummaryEnabled: false,
         aiSummaryProvider: .default,
         aiSummaryModel: AISummaryProvider.default.defaultModel,
-        isBiometricUnlockEnabled: false,
+        isAppLockEnabled: false,
         telemetryConsent: .undecided
     )
 
@@ -43,7 +43,7 @@ struct SettingsSnapshot: Equatable, Sendable {
     var aiSummaryModel: String
 
     /// 是否啟用 App 鎖定；離開 App 後需驗證解鎖
-    var isBiometricUnlockEnabled: Bool
+    var isAppLockEnabled: Bool
 
     /// 是否同意收集使用情形、當機與執行速度的紀錄
     var telemetryConsent: TelemetryConsent

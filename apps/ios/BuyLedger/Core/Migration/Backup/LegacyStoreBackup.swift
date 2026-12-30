@@ -23,7 +23,7 @@ extension LegacyStoreBackup {
     /// 刪掉寫到一半的備份，並確認空間放得下這份備份與接下來的匯入
     ///
     /// - Returns: 空間不足時需要的位元組數，放得下時為 `nil`
-    func missingSpaceForImport() -> Int64? {
+    func requiredByteCountIfSpaceIsInsufficient() -> Int64? {
         guard let storeFile else {
             return nil
         }
@@ -52,7 +52,8 @@ extension LegacyStoreBackup {
         }
 
         do {
-            try storeFile.backup.prepareBackup(named: storeFile.backup.makeName(for: .landing))
+            let name = storeFile.backup.makeName(for: .retiredStoreImport)
+            try storeFile.backup.prepareBackup(named: name)
             return true
         } catch {
             AppLogger.persistence.error("冷備份失敗：\(String(describing: error))")

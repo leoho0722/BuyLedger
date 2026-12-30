@@ -49,7 +49,7 @@ private extension LaunchResolution {
         case .recoverLegacyStore:
             ("recoverLegacyStore", true, true)
 
-        case .restoreFromSharedStore:
+        case .restoreFromSharedLedger:
             ("restoreFromSharedStore", false, true)
 
         case .startEmpty:

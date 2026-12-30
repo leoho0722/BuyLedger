@@ -385,7 +385,7 @@ extension AppSessionViewStateTests {
                 .ready
 
             case .relaunchRequired:
-                .storeUnavailable(PersistenceFailureViewState(phase: .relaunchRequired))
+                .legacyStoreUnavailable(PersistenceFailureViewState(phase: .relaunchRequired))
             }
         }
     }
@@ -461,12 +461,12 @@ extension AppSessionViewStateTests {
             Self(
                 testDescription: "開著資料遷移狀態頁",
                 explanation: LaunchExplanation(
-                    block: LaunchBlock(reason: .switchAborted(.insufficientSpace))
+                    block: LaunchBlock(reason: .switchNotCompleted(.insufficientSpace))
                 ),
                 showsMigrationStatus: true,
                 expected: .blocked(
                     LaunchBlockViewState(
-                        block: LaunchBlock(reason: .switchAborted(.insufficientSpace)),
+                        block: LaunchBlock(reason: .switchNotCompleted(.insufficientSpace)),
                         isMigrationStatusPresented: true
                     )
                 ),
@@ -474,11 +474,11 @@ extension AppSessionViewStateTests {
             ),
             Self(
                 testDescription: "從阻擋畫面選了復原，正在詢問",
-                explanation: LaunchExplanation(block: unavailableBlock),
+                explanation: LaunchExplanation(block: backupFailedBlock),
                 confirmationCode: "recoverLegacyStore",
                 expected: .blocked(
                     LaunchBlockViewState(
-                        block: unavailableBlock,
+                        block: backupFailedBlock,
                         confirmation: .recoverLegacyStore
                     )
                 ),
@@ -486,19 +486,19 @@ extension AppSessionViewStateTests {
             ),
             Self(
                 testDescription: "已經確認復原，正在搬移檔案",
-                explanation: LaunchExplanation(block: unavailableBlock),
+                explanation: LaunchExplanation(block: backupFailedBlock),
                 resolvingCode: "recoverLegacyStore",
-                expected: .blocked(LaunchBlockViewState(block: unavailableBlock))
+                expected: .blocked(LaunchBlockViewState(block: backupFailedBlock))
             ),
             Self(
                 testDescription: "從阻擋畫面復原失敗",
                 explanation: LaunchExplanation(
-                    block: unavailableBlock,
+                    block: backupFailedBlock,
                     recoveryFailureReason: "disk is full"
                 ),
                 expected: .blocked(
                     LaunchBlockViewState(
-                        block: unavailableBlock,
+                        block: backupFailedBlock,
                         recoveryFailureReason: "disk is full"
                     )
                 )
@@ -506,13 +506,13 @@ extension AppSessionViewStateTests {
             Self(
                 testDescription: "SwiftData 是主要來源卻打不開",
                 explanation: LaunchExplanation(block: nil),
-                expected: .storeUnavailable(PersistenceFailureViewState())
+                expected: .legacyStoreUnavailable(PersistenceFailureViewState())
             ),
             Self(
                 testDescription: "SwiftData 是主要來源卻打不開，復原失敗後又在詢問",
                 explanation: LaunchExplanation(block: nil, recoveryFailureReason: "disk is full"),
                 confirmationCode: "recoverLegacyStore",
-                expected: .storeUnavailable(
+                expected: .legacyStoreUnavailable(
                     PersistenceFailureViewState(
                         recoveryFailureReason: "disk is full",
                         isConfirmingRecovery: true
@@ -523,8 +523,8 @@ extension AppSessionViewStateTests {
         ]
 
         /// 匯入前備份不了 SwiftData，可以選擇復原它的阻擋畫面
-        private static let unavailableBlock = LaunchBlock(
-            reason: .switchAborted(.backupFailed),
+        private static let backupFailedBlock = LaunchBlock(
+            reason: .switchNotCompleted(.backupFailed),
             legacyStore: .pending(orderCount: nil)
         )
 

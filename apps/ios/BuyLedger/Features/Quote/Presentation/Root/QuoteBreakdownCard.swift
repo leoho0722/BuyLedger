@@ -55,7 +55,7 @@ private extension QuoteBreakdownCard {
         LKCard {
             LKEmptyState(
                 AppLanguage.resolve(
-                    "quote.calculator.label.exchangeRateAvailable",
+                    "quote.calculator.label.exchangeRateUnavailable",
                     locale: locale
                 ),
                 systemImage: "dollarsign.arrow.circlepath",

@@ -176,7 +176,7 @@ extension MigrationStatusViewState {
     func statusMessage(locale: Locale) -> LocalizedStringResource? {
         switch mode {
         case .needsAttention(let reason):
-            (blockReason ?? .switchAborted(reason)).message(locale: locale)
+            (blockReason ?? .switchNotCompleted(reason)).message(locale: locale)
 
         case .notImported, .importing:
             "settings.migration.message.purpose"

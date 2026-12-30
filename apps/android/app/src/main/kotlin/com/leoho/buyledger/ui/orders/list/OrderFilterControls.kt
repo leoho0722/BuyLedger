@@ -71,7 +71,7 @@ internal fun OrderFilterControls(
             placeholder = stringResource(R.string.orders_list_placeholder_search_customers_order),
             modifier = Modifier.padding(horizontal = LKSpacing.spacing16),
         )
-        StatusChips(state, onSelect = { onIntent(OrderListIntent.StatusFilterPicked(it)) })
+        StatusChips(state, onSelect = { onIntent(OrderListIntent.StatusFilterSelected(it)) })
         FilterButton(
             summary = filterSummary(state),
             isActive = state.hasActiveFilters,

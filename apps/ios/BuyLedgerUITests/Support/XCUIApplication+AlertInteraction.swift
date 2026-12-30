@@ -16,7 +16,7 @@ extension XCUIApplication {
     ///
     /// - Parameter timeout: 等待 alert 出現的秒數
     /// - Returns: 是否有 alert 在逾時前出現
-    func alertPresented(timeout: TimeInterval = 5) -> Bool {
+    func hasAlert(timeout: TimeInterval = 5) -> Bool {
         alerts.firstMatch.waitForExistence(timeout: timeout)
     }
 
@@ -123,7 +123,7 @@ extension XCUIApplication {
     ///
     /// - Parameter timeout: 等待 alert 消失的秒數
     /// - Returns: alert 是否在逾時前消失
-    func alertDismissed(timeout: TimeInterval = 5) -> Bool {
+    func waitForAlertDismissal(timeout: TimeInterval = 5) -> Bool {
         alerts.firstMatch.waitForDisappearance(timeout: timeout)
     }
 }

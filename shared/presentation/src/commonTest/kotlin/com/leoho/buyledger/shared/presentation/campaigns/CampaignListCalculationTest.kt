@@ -142,7 +142,7 @@ class CampaignListCalculationTest {
         )
 
         // When
-        val content = calculate(campaigns, CampaignGrouping.DAY, names = reversed)
+        val content = calculate(campaigns, CampaignGrouping.DAY, nameCollator = reversed)
 
         // Then
         assertEquals(listOf(listOf(listOf("D團", "C團", "B團", "A團"))), names(content))
@@ -252,10 +252,10 @@ class CampaignListCalculationTest {
         assertEquals(2, ongoingFigures.orderCount)
         assertEquals("1500", ongoingFigures.receivables)
         assertEquals("1200", ongoingFigures.receivedAmount)
-        assertEquals(2, ongoingFigures.activeCount)
+        assertEquals(2, ongoingFigures.expectedArrivalCount)
         assertEquals(0, ongoingFigures.arrivedCount)
         assertEquals(0.8, ongoingFigures.receivedRatio)
-        assertEquals(0.0, ongoingFigures.deliveryRatio)
+        assertEquals(0.0, ongoingFigures.arrivalRatio)
         val idleFigures = checkNotNull(rows.getValue("空團").figures)
         assertEquals(0, idleFigures.orderCount)
         assertEquals("0", idleFigures.receivables)
@@ -280,7 +280,7 @@ class CampaignListCalculationTest {
      * @param statusFilter 狀態篩選
      * @param timeZoneId 計算使用的時區
      * @param orders 全部訂單
-     * @param names 名稱的排序規則
+     * @param nameCollator 名稱的排序規則
      * @return 清單內容
      */
     private fun calculate(
@@ -289,7 +289,7 @@ class CampaignListCalculationTest {
         statusFilter: CampaignStatus? = null,
         timeZoneId: String = "UTC",
         orders: List<LedgerOrder> = emptyList(),
-        names: NameCollator = collator,
+        nameCollator: NameCollator = collator,
     ): CampaignListContent.Loaded = calculateCampaignList(
         ledger = CampaignLedger(campaigns, orders),
         statusFilter = statusFilter,
@@ -299,7 +299,7 @@ class CampaignListCalculationTest {
             LedgerCalendarSettings(timeZoneId = timeZoneId, firstWeekday = 1),
             checkNotNull(LedgerCalendar.from(timeZoneId, 1)),
         ),
-        collator = names,
+        collator = nameCollator,
     )
 
     /**

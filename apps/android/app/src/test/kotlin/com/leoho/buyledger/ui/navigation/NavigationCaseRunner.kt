@@ -116,8 +116,8 @@ internal class NavigationCaseRunner(start: NavigationStart, private val scope: T
 
             is NavigationEvent.ListContentChanged -> rootStores.orderList.update(orderListState(event.listedOrders))
 
-            is NavigationEvent.DatePeriodExcluded -> {
-                rootStores.orderList.emit(OrderListOutput.DatePeriodExcluded(event.orders))
+            is NavigationEvent.OrdersExcludedByDatePeriod -> {
+                rootStores.orderList.emit(OrderListOutput.OrdersExcludedByDatePeriod(event.orders))
                 deliverListOutputs()
             }
 

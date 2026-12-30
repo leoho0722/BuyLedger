@@ -273,16 +273,16 @@ struct AppCoordinatorTests {
         )
     }
 
-    /// 驗證前往全部訂單時只切換分頁，不改變篩選與詳情
-    @Test("前往全部訂單時只切換分頁")
-    func receive_總覽前往全部訂單_只切換分頁() throws {
+    /// 驗證前往訂單清單時只切換分頁，不改變篩選與詳情
+    @Test("前往訂單清單時只切換分頁")
+    func receive_總覽前往訂單清單_只切換分頁() throws {
         // Given
         let coordinator = support.openWindow()
         coordinator.orders.showDetail(of: "A1")
         let listStore = try #require(support.stores.orderList.stores.first)
 
         // When
-        coordinator.dashboard.receive(.navigate(.allOrders))
+        coordinator.dashboard.receive(.navigate(.orderList))
 
         // Then
         #expect(coordinator.selectedTab == .orders)
@@ -317,7 +317,7 @@ struct AppCoordinatorTests {
         coordinator.campaigns.showDetail(of: "C1")
 
         // When
-        coordinator.navigate(to: .allCampaigns)
+        coordinator.navigate(to: .campaignList)
 
         // Then
         #expect(coordinator.selectedTab == .campaigns)

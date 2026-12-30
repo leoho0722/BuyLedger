@@ -95,7 +95,7 @@ class SettingsStoreTest {
         isAiSummaryEnabled = true,
         aiSummaryProviderId = "anthropic",
         aiSummaryModel = "claude-haiku-5-5",
-        isBiometricUnlockEnabled = false,
+        isAppLockEnabled = false,
         telemetryConsent = TelemetryConsent.GRANTED,
     )
 
@@ -118,7 +118,7 @@ class SettingsStoreTest {
                 isAiSummaryEnabled = false,
                 aiSummaryProviderId = "anthropic",
                 aiSummaryModel = null,
-                isBiometricUnlockEnabled = false,
+                isAppLockEnabled = false,
                 telemetryConsent = TelemetryConsent.UNDECIDED,
             ),
             availableCurrencyCodes = listOf("TWD", "KRW", "JPY", "USD", "CNY"),
@@ -686,7 +686,7 @@ class SettingsStoreTest {
     @Test
     fun send_開啟App鎖定而且驗證成功_啟用並保存整份設定() = testSettings(saved = customized) {
         // Given
-        val expected = customized.copy(isBiometricUnlockEnabled = true)
+        val expected = customized.copy(isAppLockEnabled = true)
 
         // When
         send(SettingsIntent.AppLockToggled(true))
@@ -746,7 +746,7 @@ class SettingsStoreTest {
 
         // Then
         receive(AuthenticationFinished(AuthenticationResult.UNAVAILABLE)) {
-            copy(alert = SettingsAlert.DEVICE_UNSUPPORTED)
+            copy(alert = SettingsAlert.SCREEN_LOCK_MISSING)
         }
         send(SettingsIntent.AlertDismissed) { copy(alert = null) }
         assertTrue(authenticator.purposes.isEmpty(), "要求了驗證")
@@ -757,7 +757,7 @@ class SettingsStoreTest {
     @Test
     fun send_驗證途中再次開啟App鎖定_只採用最後一次的結果() = testSettings {
         // Given
-        val expected = Preferences.defaults.copy(isBiometricUnlockEnabled = true)
+        val expected = Preferences.defaults.copy(isAppLockEnabled = true)
         var isFirstCancelled = false
         authenticator.respond = {
             try {
@@ -784,7 +784,7 @@ class SettingsStoreTest {
 
     /** 驗證關閉 App 鎖定不經驗證，立刻保存整份設定 */
     @Test
-    fun send_關閉App鎖定_不經驗證立刻保存() = testSettings(saved = customized.copy(isBiometricUnlockEnabled = true)) {
+    fun send_關閉App鎖定_不經驗證立刻保存() = testSettings(saved = customized.copy(isAppLockEnabled = true)) {
         // Given / When
         sendEdit(SettingsIntent.AppLockToggled(false), expected = customized)
 

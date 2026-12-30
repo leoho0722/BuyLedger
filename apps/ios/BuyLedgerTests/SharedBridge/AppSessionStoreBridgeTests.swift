@@ -126,7 +126,7 @@ private extension AppSessionStoreBridgeTests {
         ///
         /// - Parameter emitter: 接收結果的物件
         /// - Throws: 呼叫端被取消時丟出 `CancellationError`
-        func observe(emitter: any SharedCapabilities.LaunchReadinessEmitter) async throws {
+        func prepare(emitter: any SharedCapabilities.LaunchReadinessEmitter) async throws {
             started.send()
             defer {
                 stopped.send()

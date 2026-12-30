@@ -82,8 +82,8 @@ public data class CampaignListItem(
  * @property receivedAmount 已收金額，正規化十進位字串，新台幣
  * @property receivedRatio 已收比例，只用於進度條
  * @property arrivedCount 已到貨的訂單筆數
- * @property activeCount 等待到貨與已到貨的訂單筆數
- * @property deliveryRatio 到貨比例，只用於進度條
+ * @property expectedArrivalCount 未取消也未合併的訂單筆數
+ * @property arrivalRatio 到貨比例，只用於進度條
  */
 public data class CampaignListFigures(
     val orderCount: Int,
@@ -91,6 +91,6 @@ public data class CampaignListFigures(
     val receivedAmount: String,
     val receivedRatio: Double,
     val arrivedCount: Int,
-    val activeCount: Int,
-    val deliveryRatio: Double,
+    val expectedArrivalCount: Int,
+    val arrivalRatio: Double,
 )

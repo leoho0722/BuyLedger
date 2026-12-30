@@ -102,7 +102,7 @@ extension PrimarySwitchRecorder {
     /// 把狀態檔的切換與退役寫進共用資料庫，寫好之後才刪除之前的版本寫回的序號；中斷或失敗時由下次啟動重做
     ///
     /// - Parameter checksum: 切換當時的資料集 checksum，補寫時不知道，為 `nil`
-    func copyToLedger(checksum: String?) async {
+    func recordSwitchInLedger(checksum: String?) async {
         guard case .established(let state) = stateStore.access,
               let switchedAt = state.switchedAt else {
             return

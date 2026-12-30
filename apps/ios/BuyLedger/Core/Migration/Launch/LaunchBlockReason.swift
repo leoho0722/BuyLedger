@@ -51,7 +51,7 @@ enum LaunchBlockReason: Codable, Hashable, Sendable {
     /// 還沒改以共用資料庫為主，不顯示 SwiftData 的帳本
     ///
     /// - Parameter reason: 沒有完成的原因
-    case switchAborted(MigrationAttentionReason)
+    case switchNotCompleted(MigrationAttentionReason)
 }
 
 // MARK: - Computed Properties
@@ -81,13 +81,13 @@ extension LaunchBlockReason {
 
         case .legacyStoreEmpty(let canRestore):
             canRestore
-                ? [.restoreFromSharedStore, .moveSharedLedgerAside]
+                ? [.restoreFromSharedLedger, .moveSharedLedgerAside]
                 : [.moveSharedLedgerAside]
 
         case .legacyStoreRetired:
             [.startEmpty, .importRetiredStore]
 
-        case .switchAborted(let reason):
+        case .switchNotCompleted(let reason):
             reason.launchResolutions
         }
     }
@@ -95,7 +95,7 @@ extension LaunchBlockReason {
     /// 是否可以打開資料遷移狀態頁；只有遷移還沒完成時，狀態頁有阻擋畫面沒寫的內容
     var offersMigrationStatus: Bool {
         switch self {
-        case .openingInterrupted, .moveAsideUnfinished, .switchAborted:
+        case .openingInterrupted, .moveAsideUnfinished, .switchNotCompleted:
             true
 
         case .newerState, .stateFileUnreadable, .stateFileUnwritable, .insufficientSpace,
@@ -117,7 +117,7 @@ extension LaunchBlockReason {
             .insufficientSpace
 
         case .sharedUnavailable, .legacyStoreRetired:
-            .sharedDatabaseUnreadable
+            .sharedLedgerUnreadable
 
         case .moveAsideUnfinished:
             .moveAsideUnfinished
@@ -128,7 +128,7 @@ extension LaunchBlockReason {
         case .legacyStoreEmpty:
             .legacyStoreEmpty
 
-        case .switchAborted(let reason):
+        case .switchNotCompleted(let reason):
             reason
         }
     }
@@ -143,7 +143,7 @@ private extension MigrationAttentionReason {
             // 讀不出 SwiftData 或寫不出備份時不會匯入；一直排除不了時，只剩保留它並從空白開始
             [.retry, .recoverLegacyStore]
 
-        case .sharedStoreIsPrimary, .sharedDatabaseUnreadable:
+        case .sharedLedgerIsPrimary, .sharedLedgerUnreadable:
             // 不可以清空或寫不進去的那一份要先移開，才能建立新的
             [.retry, .moveSharedLedgerAside]
 

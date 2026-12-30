@@ -177,7 +177,7 @@
         }
       }
     },
-    "ai.summary.message.responseParsedTry" : {
+    "ai.summary.message.responseParseFailed" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -541,7 +541,7 @@
         }
       }
     },
-    "campaigns.detail.message.ordersAssignedCampaign" : {
+    "campaigns.detail.message.noAssignedOrders" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -781,7 +781,7 @@
         }
       }
     },
-    "campaigns.general.message.campaignDeletedTry" : {
+    "campaigns.general.message.campaignDeletionFailed" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -797,7 +797,7 @@
         }
       }
     },
-    "campaigns.general.message.campaignSavedTry" : {
+    "campaigns.general.message.campaignSaveFailed" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -813,7 +813,7 @@
         }
       }
     },
-    "campaigns.general.message.campaignSettledTry" : {
+    "campaigns.general.message.campaignSettlementFailed" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -829,7 +829,7 @@
         }
       }
     },
-    "campaigns.general.message.campaignStatusUpdated" : {
+    "campaigns.general.message.campaignStatusUpdateFailed" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -845,7 +845,7 @@
         }
       }
     },
-    "campaigns.general.message.reminderCreatedPlease" : {
+    "campaigns.general.message.reminderCreationFailed" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -1021,7 +1021,7 @@
         }
       }
     },
-    "campaigns.list.label.matchingCampaigns" : {
+    "campaigns.list.label.noMatchingCampaigns" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -1069,7 +1069,7 @@
         }
       }
     },
-    "campaigns.list.message.campaignsLoadedTry" : {
+    "campaigns.list.message.campaignsLoadFailed" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -1085,7 +1085,7 @@
         }
       }
     },
-    "campaigns.list.message.campaignsMatchCurrent" : {
+    "campaigns.list.message.noCampaignsForStatusFilter" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -2609,22 +2609,6 @@
         }
       }
     },
-    "fx.rates.label.connected" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Not connected"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "尚未連線"
-          }
-        }
-      }
-    },
     "fx.rates.label.conversionRate" : {
       "localizations" : {
         "en" : {
@@ -2653,6 +2637,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "即時匯率 (對 TWD)"
+          }
+        }
+      }
+    },
+    "fx.rates.label.notConnected" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Not connected"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "尚未連線"
           }
         }
       }
@@ -3107,22 +3107,6 @@
         }
       }
     },
-    "insights.chart.label.enoughDataInsights" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Not Enough Data for Insights"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "尚未有足夠可用於分析的資料"
-          }
-        }
-      }
-    },
     "insights.chart.label.heatmapPastWeeks" : {
       "localizations" : {
         "en" : {
@@ -3135,6 +3119,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "下單熱力 · 過去 %lld 週"
+          }
+        }
+      }
+    },
+    "insights.chart.label.notEnoughDataForInsights" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Not Enough Data for Insights"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "尚未有足夠可用於分析的資料"
           }
         }
       }
@@ -5423,22 +5423,6 @@
         }
       }
     },
-    "orders.edit.label.currenciesAvailable" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "No currencies available"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "尚無幣別"
-          }
-        }
-      }
-    },
     "orders.edit.label.currency" : {
       "localizations" : {
         "en" : {
@@ -5563,6 +5547,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "商品明細 (%@)"
+          }
+        }
+      }
+    },
+    "orders.edit.label.noCurrencies" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No currencies available"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "尚無幣別"
           }
         }
       }
@@ -7007,7 +7007,7 @@
         }
       }
     },
-    "orders.general.message.categoryAddedTry" : {
+    "orders.general.message.categoryAdditionFailed" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -7039,7 +7039,7 @@
         }
       }
     },
-    "orders.general.message.mergedOrderSaved" : {
+    "orders.general.message.mergedOrderSaveFailed" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -7071,7 +7071,7 @@
         }
       }
     },
-    "orders.general.message.orderDeletedTry" : {
+    "orders.general.message.orderDeletionFailed" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -7103,7 +7103,7 @@
         }
       }
     },
-    "orders.general.message.orderSavedTry" : {
+    "orders.general.message.orderSaveFailed" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -7119,7 +7119,7 @@
         }
       }
     },
-    "orders.general.message.ordersLoadedTry" : {
+    "orders.general.message.ordersLoadFailed" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -7135,7 +7135,7 @@
         }
       }
     },
-    "orders.general.message.orderSourceAdded" : {
+    "orders.general.message.orderSourceAdditionFailed" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -7151,7 +7151,7 @@
         }
       }
     },
-    "orders.general.message.orderStatusUpdated" : {
+    "orders.general.message.orderStatusUpdateFailed" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -7167,7 +7167,7 @@
         }
       }
     },
-    "orders.general.message.paymentMethodAdded" : {
+    "orders.general.message.paymentMethodAdditionFailed" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -7183,7 +7183,7 @@
         }
       }
     },
-    "orders.general.message.receiptStatusUpdated" : {
+    "orders.general.message.receiptStatusUpdateFailed" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -7199,7 +7199,7 @@
         }
       }
     },
-    "orders.general.message.reconciliationStatusAdded" : {
+    "orders.general.message.reconciliationStatusAdditionFailed" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -7519,38 +7519,6 @@
         }
       }
     },
-    "orders.list.label.matchingCategories" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "No Matching Categories"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "沒有符合的類別"
-          }
-        }
-      }
-    },
-    "orders.list.label.matchingOrders" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "No Matching Orders"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "沒有符合條件的訂單"
-          }
-        }
-      }
-    },
     "orders.list.label.merged" : {
       "localizations" : {
         "en" : {
@@ -7595,6 +7563,38 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "新訂單"
+          }
+        }
+      }
+    },
+    "orders.list.label.noMatchingCategories" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No Matching Categories"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "沒有符合的類別"
+          }
+        }
+      }
+    },
+    "orders.list.label.noMatchingOrders" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No Matching Orders"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "沒有符合條件的訂單"
           }
         }
       }
@@ -8711,7 +8711,7 @@
         }
       }
     },
-    "orders.lookup.message.feeItemUpdatedTry" : {
+    "orders.lookup.message.feeItemUpdateFailed" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -8743,7 +8743,7 @@
         }
       }
     },
-    "orders.lookup.message.itemAddedTry" : {
+    "orders.lookup.message.itemAdditionFailed" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -8759,7 +8759,7 @@
         }
       }
     },
-    "orders.lookup.message.itemDeletedTry" : {
+    "orders.lookup.message.itemDeletionFailed" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -8791,7 +8791,7 @@
         }
       }
     },
-    "orders.lookup.message.itemRenamedTry" : {
+    "orders.lookup.message.itemRenameFailed" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -8807,7 +8807,7 @@
         }
       }
     },
-    "orders.lookup.message.masterDataLoaded" : {
+    "orders.lookup.message.optionsLoadFailed" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -9143,6 +9143,22 @@
         }
       }
     },
+    "orders.merge.label.noMergeableOrders" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No Orders Available to Merge"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "沒有可合併的訂單"
+          }
+        }
+      }
+    },
     "orders.merge.label.ok" : {
       "localizations" : {
         "en" : {
@@ -9155,22 +9171,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "知道了"
-          }
-        }
-      }
-    },
-    "orders.merge.label.ordersAvailableMerge" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "No Orders Available to Merge"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "沒有可合併的訂單"
           }
         }
       }
@@ -9287,7 +9287,7 @@
         }
       }
     },
-    "quote.calculator.label.exchangeRateAvailable" : {
+    "quote.calculator.label.exchangeRateUnavailable" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -9511,22 +9511,6 @@
         }
       }
     },
-    "quote.calculator.message.exchangeRateAvailable" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "No exchange rate available; the quote cannot be calculated yet."
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "尚無可用匯率資料，暫時無法試算。"
-          }
-        }
-      }
-    },
     "quote.calculator.message.exchangerateDataInvalid" : {
       "localizations" : {
         "en" : {
@@ -9539,6 +9523,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "匯率資料格式異常，目前無法計算建議售價。"
+          }
+        }
+      }
+    },
+    "quote.calculator.message.exchangeRateUnavailable" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No exchange rate available; the quote cannot be calculated yet."
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "尚無可用匯率資料，暫時無法試算。"
           }
         }
       }
@@ -10823,22 +10823,6 @@
         }
       }
     },
-    "settings.preference.label.modelsAvailable" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "No models available"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "尚無模型"
-          }
-        }
-      }
-    },
     "settings.preference.label.monthlyNetProfit" : {
       "localizations" : {
         "en" : {
@@ -10851,6 +10835,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "月度淨獲利目標 (TWD)"
+          }
+        }
+      }
+    },
+    "settings.preference.label.noModels" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No models available"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "尚無模型"
           }
         }
       }

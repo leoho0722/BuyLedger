@@ -43,7 +43,7 @@ class AppLockFlowTest {
         overrides = {
             withFakePlatform(
                 biometric = authenticator,
-                preferences = FakePreferences(mapOf(PreferencesCodec.BIOMETRIC_UNLOCK_KEY to true)),
+                preferences = FakePreferences(mapOf(PreferencesCodec.APP_LOCK_KEY to true)),
             )
         },
     )
@@ -126,7 +126,7 @@ class AppLockFlowTest {
     @Test
     fun launch_沒有螢幕鎖定_設定後回到App才顯示內容() {
         // Given
-        authenticator.isSupported = false
+        authenticator.canAuthenticate = false
         val screen = launch()
         screen.waitForText(R.string.app_lock_message_screen_lock_required)
         val textsWhileLocked = screen.texts
@@ -134,7 +134,7 @@ class AppLockFlowTest {
 
         // When
         screen.moveToBackground()
-        authenticator.isSupported = true
+        authenticator.canAuthenticate = true
         screen.returnToForeground()
         val overview = screen.string(R.string.dashboard_overview_title_overview)
         screen.waitForText(overview)

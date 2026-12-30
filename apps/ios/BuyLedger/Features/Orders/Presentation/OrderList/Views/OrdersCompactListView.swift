@@ -126,7 +126,7 @@ private extension OrdersCompactListView {
     /// 沒有符合條件的訂單時顯示的空狀態
     var emptyState: some View {
         LKEmptyState(
-            AppLanguage.resolve("orders.list.label.matchingOrders", locale: locale),
+            AppLanguage.resolve("orders.list.label.noMatchingOrders", locale: locale),
             systemImage: "tray",
             message: AppLanguage.resolve("orders.list.message.tryChangingSearch", locale: locale)
         )
@@ -216,7 +216,7 @@ private extension OrdersCompactListView {
         .navigationLinkIndicatorVisibility(.hidden)
         .accessibilityIdentifier(BLAccessibilityID.Orders.row(orderID: item.id))
         .contextMenu {
-            OrderDetailRowMenu(canMerge: item.canMerge) {
+            OrderRowMenu(canMerge: item.canMerge) {
                 send(OrderListIntent.MergeOrderTapped(orderId: item.id))
             } onDelete: {
                 send(OrderListIntent.DeleteOrderTapped(orderId: item.id))
@@ -270,7 +270,7 @@ private extension OrdersCompactListView {
 
 #Preview("窄版訂單清單載入失敗") {
     compactListPreview(
-        .makeSample(loadState: .failed("orders.general.message.ordersLoadedTry"))
+        .makeSample(loadState: .failed("orders.general.message.ordersLoadFailed"))
     )
 }
 
