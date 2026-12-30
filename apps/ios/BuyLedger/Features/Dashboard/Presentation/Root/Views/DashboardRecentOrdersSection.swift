@@ -68,7 +68,7 @@ private extension DashboardRecentOrdersSection {
     /// 沒有任何訂單時的空狀態
     var emptyState: some View {
         LKEmptyState(
-            AppLanguage.resolve("dashboard.overview.label.orders", locale: locale),
+            AppLanguage.resolve("dashboard.overview.label.noOrders", locale: locale),
             systemImage: "tray",
             message: AppLanguage.resolve(
                 "dashboard.overview.message.createFirstOrder",

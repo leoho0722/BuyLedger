@@ -84,12 +84,12 @@ class LaunchAccessibilityTest {
 
         // When
         screen.setFontScale(2f)
-        screen.waitForText(R.string.settings_preference_message_authentication_completed_please)
+        screen.waitForText(R.string.settings_preference_message_authentication_not_completed)
 
         // Then
         listOf(
             R.string.settings_preference_label_app_locked,
-            R.string.settings_preference_message_authentication_completed_please,
+            R.string.settings_preference_message_authentication_not_completed,
             R.string.app_lock_unlock_fingerprint,
         ).forEach { screen.assertNotTruncated(screen.string(it)) }
     }
@@ -192,7 +192,7 @@ class LaunchAccessibilityTest {
             },
         )
         return launch().also {
-            it.waitForText(R.string.settings_preference_message_authentication_completed_please)
+            it.waitForText(R.string.settings_preference_message_authentication_not_completed)
         }
     }
 

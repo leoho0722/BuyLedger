@@ -143,7 +143,7 @@ private extension AISummaryViewState {
     ) -> LocalizedStringResource {
         switch failure.sealedType() {
         case .invalidKey, .permissionDenied:
-            return "ai.summary.message.aiServiceAuthentication"
+            return "ai.summary.message.aiServiceAuthenticationFailed"
 
         case .appVerificationFailed:
             return "ai.summary.message.appVerificationFailed"

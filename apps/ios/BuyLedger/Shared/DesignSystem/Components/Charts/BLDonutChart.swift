@@ -196,7 +196,7 @@ extension BLDonutChart {
         static func summary(for segments: [BLDonutSegment], locale: Locale) -> String {
             guard let largest = segments.max(by: { left, right in left.value < right.value }) else {
                 return AppLanguage.resolve(
-                    LocalizedStringResource("common.ui.label.donutChartData"),
+                    LocalizedStringResource("common.ui.label.donutChartEmpty"),
                     locale: locale
                 )
             }

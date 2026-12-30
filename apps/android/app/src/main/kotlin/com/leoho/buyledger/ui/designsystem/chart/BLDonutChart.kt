@@ -241,7 +241,7 @@ private fun DonutCenter(
 @Composable
 private fun donutChartSummary(segments: List<DonutSegment>): String {
     val largest =
-        segments.maxByOrNull { it.value } ?: return stringResource(R.string.common_ui_label_donut_chart_data)
+        segments.maxByOrNull { it.value } ?: return stringResource(R.string.common_ui_label_donut_chart_empty)
     return pluralStringResource(
         R.plurals.common_ui_accessibility_donut_chart_summary,
         segments.size,

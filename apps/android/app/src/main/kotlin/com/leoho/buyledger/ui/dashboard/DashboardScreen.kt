@@ -220,7 +220,7 @@ private fun DashboardOnboarding(onCreateOrder: () -> Unit) {
                 style = LKTheme.typography.title1.copy(fontWeight = FontWeight.Bold),
             )
             Text(
-                text = stringResource(R.string.dashboard_overview_message_there_orders_yet),
+                text = stringResource(R.string.dashboard_overview_message_no_orders_yet),
                 color = LKTheme.colors.textSecondary,
                 textAlign = TextAlign.Center,
                 style = LKTheme.typography.subhead,

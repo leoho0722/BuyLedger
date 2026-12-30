@@ -52,7 +52,7 @@ class CustomersLoadStateTest {
 
         // Then
         assertTrue(screen.isShown(screen.string(R.string.common_action_button_retry)), "沒有重試鍵：${screen.texts}")
-        assertTrue(screen.staysHidden(screen.string(R.string.customers_list_label_customers)))
+        assertTrue(screen.staysHidden(screen.string(R.string.customers_list_label_no_customers)))
         assertTrue(screen.isShown(screen.string(R.string.orders_general_message_orders_load_failed)))
     }
 
@@ -68,7 +68,7 @@ class CustomersLoadStateTest {
         // When
         screen.openCustomers()
         screen.waitForDescription(screen.string(R.string.common_action_label_loading))
-        val showsEmptyState = screen.isShown(screen.string(R.string.customers_list_label_customers))
+        val showsEmptyState = screen.isShown(screen.string(R.string.customers_list_label_no_customers))
         gate.release()
 
         // Then
@@ -96,7 +96,7 @@ class CustomersLoadStateTest {
         gate.hold()
 
         // Then
-        assertTrue(screen.staysHidden(screen.string(R.string.customers_list_label_customers)))
+        assertTrue(screen.staysHidden(screen.string(R.string.customers_list_label_no_customers)))
         assertTrue(screen.isShown(screen.string(R.string.orders_general_message_orders_load_failed)))
         assertEquals(0, gate.waitingCount, "失敗之後又自己讀了一次")
     }

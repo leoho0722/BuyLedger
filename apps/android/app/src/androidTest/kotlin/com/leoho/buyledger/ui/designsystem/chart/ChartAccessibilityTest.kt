@@ -184,8 +184,8 @@ class ChartAccessibilityTest {
 
         // Then
         listOf(
-            screen.string(R.string.common_ui_label_bar_chart_data),
-            screen.string(R.string.common_ui_label_donut_chart_data),
+            screen.string(R.string.common_ui_label_bar_chart_empty),
+            screen.string(R.string.common_ui_label_donut_chart_empty),
             screen.string(R.string.insights_chart_accessibility_heatmap_empty, ChartDefaults.HEATMAP_WEEK_COUNT),
         ).forEach { composeRule.onNode(hasContentDescription(it)).assertExists() }
     }

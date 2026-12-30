@@ -66,7 +66,7 @@ struct DashboardOverviewTests {
         let text = overview.sparklineSummary(locale: AppLanguage.traditionalChinese.locale)
 
         // Then
-        #expect(text.key == "dashboard.overview.label.monthlyProfitTrend")
+        #expect(text.key == "dashboard.overview.label.monthlyProfitTrendEmpty")
     }
 
     /// 驗證末點高於首點時，`sparklineSummary` 採用上升敘述 key，並帶入點數、最低與最高獲利

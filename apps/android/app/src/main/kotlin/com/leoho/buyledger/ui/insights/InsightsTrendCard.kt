@@ -98,7 +98,7 @@ private fun TrendTitle(range: InsightsRange, modifier: Modifier = Modifier) {
 private fun ProfitChange(change: String?, modifier: Modifier = Modifier) {
     Text(
         text = if (change == null) {
-            stringResource(R.string.insights_chart_label_comparison)
+            stringResource(R.string.insights_chart_label_no_comparison)
         } else {
             formatTrendPercent(change)
         },

@@ -177,7 +177,7 @@ private fun DiscardDialog(onIntent: (OrderListIntent) -> Unit) {
     val title = stringResource(R.string.orders_list_label_discard_changes)
     BLConfirmDialog(
         title = title,
-        message = stringResource(R.string.orders_list_message_filters_have_applied),
+        message = stringResource(R.string.orders_list_message_filters_not_applied),
         actions = listOf(
             BLDialogAction(title, isDestructive = true) { onIntent(OrderListIntent.SheetDiscardConfirmed) },
         ),

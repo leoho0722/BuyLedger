@@ -241,7 +241,7 @@ extension BLBarChart {
             guard let highest = data.max(by: { left, right in left.value < right.value }),
                   let lowest = data.min(by: { left, right in left.value < right.value }) else {
                 return AppLanguage.resolve(
-                    LocalizedStringResource("common.ui.label.barChartData"),
+                    LocalizedStringResource("common.ui.label.barChartEmpty"),
                     locale: locale
                 )
             }

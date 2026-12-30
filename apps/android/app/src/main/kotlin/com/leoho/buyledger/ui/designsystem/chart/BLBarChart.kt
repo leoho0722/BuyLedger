@@ -196,7 +196,7 @@ private fun axisLabelAnchor(
  */
 @Composable
 private fun barChartSummary(bars: List<BarChartValue>): String {
-    val highest = bars.maxByOrNull { it.value } ?: return stringResource(R.string.common_ui_label_bar_chart_data)
+    val highest = bars.maxByOrNull { it.value } ?: return stringResource(R.string.common_ui_label_bar_chart_empty)
     val lowest = bars.minBy { it.value }
     return pluralStringResource(
         R.plurals.common_ui_accessibility_bar_chart_summary,

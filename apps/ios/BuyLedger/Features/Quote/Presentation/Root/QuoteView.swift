@@ -231,7 +231,7 @@ private extension QuoteView {
                 }
             ),
             emptyState: .init(
-                title: "orders.edit.label.sources",
+                title: "orders.edit.label.noSources",
                 description: "quote.calculator.message.noOrderSources"
             )
         )
@@ -249,7 +249,7 @@ private extension QuoteView {
                 }
             ),
             emptyState: .init(
-                title: "orders.edit.label.paymentMethods",
+                title: "orders.edit.label.noPaymentMethods",
                 description: "quote.calculator.message.noAcceptedPaymentMethods"
             )
         )
@@ -267,7 +267,7 @@ private extension QuoteView {
                 }
             ),
             emptyState: .init(
-                title: "orders.edit.label.feeItems",
+                title: "orders.edit.label.noFeeItems",
                 description: "quote.calculator.message.noAddableFeeItems"
             )
         )

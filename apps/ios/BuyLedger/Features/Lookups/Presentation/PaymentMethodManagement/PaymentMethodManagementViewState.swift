@@ -223,7 +223,7 @@ extension PaymentMethodManagementViewState.Form {
             return "orders.lookup.message.itemAdditionFailed"
 
         case .editing:
-            return "orders.lookup.message.paymentMethodEdit"
+            return "orders.lookup.message.paymentMethodUpdateFailed"
         }
     }
 

@@ -188,7 +188,7 @@ private extension OptionPickerList {
             dismissesAfterSelection: true,
             displayName: nil,
             emptyState: .init(
-                title: "orders.edit.label.categories",
+                title: "orders.edit.label.noCategories",
                 description: "orders.edit.message.addFirstCategory"
             ),
             options: ["3C", "美妝", "食品"],

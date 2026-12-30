@@ -25,9 +25,9 @@ class AiSummaryFailureTextsTest {
                 AiSummaryFailureText(R.string.ai_summary_message_service_error_code, listOf("unavailable")),
             NetworkFailure.QuotaExceeded to AiSummaryFailureText(R.string.ai_summary_message_api_quota_has),
             NetworkFailure.InvalidKey to
-                AiSummaryFailureText(R.string.ai_summary_message_ai_service_authentication),
+                AiSummaryFailureText(R.string.ai_summary_message_ai_service_authentication_failed),
             NetworkFailure.PermissionDenied to
-                AiSummaryFailureText(R.string.ai_summary_message_ai_service_authentication),
+                AiSummaryFailureText(R.string.ai_summary_message_ai_service_authentication_failed),
             NetworkFailure.AppVerificationFailed to
                 AiSummaryFailureText(R.string.ai_summary_message_app_verification_failed),
             NetworkFailure.Unclassified to AiSummaryFailureText(R.string.ai_summary_message_summary_failed_try),

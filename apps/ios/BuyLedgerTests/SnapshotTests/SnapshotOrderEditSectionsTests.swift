@@ -561,7 +561,7 @@ struct SnapshotOrderEditSectionsTests {
                 onAdd: { _ in }
             ),
             emptyState: .init(
-                title: "orders.edit.label.categories",
+                title: "orders.edit.label.noCategories",
                 description: "orders.edit.message.addFirstCategory"
             )
         )

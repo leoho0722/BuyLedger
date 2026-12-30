@@ -72,7 +72,7 @@ private extension AppLockView {
 
     /// 驗證失敗時顯示的訊息
     var failedMessage: some View {
-        Text("settings.preference.message.authenticationCompletedPlease")
+        Text("settings.preference.message.authenticationNotCompleted")
             .font(LKFont.footnote)
             .foregroundStyle(LKColor.dangerInk)
             .multilineTextAlignment(.center)

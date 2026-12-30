@@ -104,7 +104,7 @@ class OrderFilterFlowTest {
 
         // Then
         assertTrue(screen.isShown(screen.string(R.string.orders_list_button_apply)), "面板已經關閉")
-        assertFalse(screen.isShown(screen.string(R.string.orders_list_message_filters_have_applied)), "下滑之後詢問")
+        assertFalse(screen.isShown(screen.string(R.string.orders_list_message_filters_not_applied)), "下滑之後詢問")
         composeRule.categoryCell(DIGITAL).assertIsOn()
         assertTrue(screen.isDescribed(screen.orderCountText(10)), "還沒套用，清單就改變了")
     }
@@ -118,13 +118,13 @@ class OrderFilterFlowTest {
         val screen = launchWithFilterSheet()
         composeRule.toggleCategories(DIGITAL)
         screen.clickDescription(screen.string(R.string.common_action_cancel))
-        screen.waitForText(R.string.orders_list_message_filters_have_applied)
+        screen.waitForText(R.string.orders_list_message_filters_not_applied)
 
         // When
         screen.click(screen.string(R.string.orders_list_label_keep_editing))
 
         // Then
-        screen.waitUntilGone(screen.string(R.string.orders_list_message_filters_have_applied))
+        screen.waitUntilGone(screen.string(R.string.orders_list_message_filters_not_applied))
         composeRule.categoryCell(DIGITAL).assertIsOn()
     }
 
@@ -135,7 +135,7 @@ class OrderFilterFlowTest {
         val screen = launchWithFilterSheet()
         composeRule.toggleCategories(DIGITAL)
         screen.goBack()
-        screen.waitForText(R.string.orders_list_message_filters_have_applied)
+        screen.waitForText(R.string.orders_list_message_filters_not_applied)
 
         // When
         screen.click(screen.string(R.string.orders_list_label_discard_changes))
@@ -351,7 +351,7 @@ class OrderFilterFlowTest {
         composeRule.toggleCategories(DIGITAL, DIGITAL)
         screen.clickDescription(screen.string(R.string.common_action_cancel))
         screen.waitUntilGone(applyLabel)
-        assertFalse(screen.isShown(screen.string(R.string.orders_list_message_filters_have_applied)))
+        assertFalse(screen.isShown(screen.string(R.string.orders_list_message_filters_not_applied)))
     }
 
     /** 驗證選擇付款方式後那一列顯示新的值，套用之後只列出使用它的訂單，入口由沒有選取變成已選取 */

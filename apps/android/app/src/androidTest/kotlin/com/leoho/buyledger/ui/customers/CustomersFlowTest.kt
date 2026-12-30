@@ -106,7 +106,7 @@ class CustomersFlowTest {
         val screen = launchWithSeed(SeedProfile.EMPTY)
 
         // Then
-        screen.waitForText(R.string.customers_list_label_customers)
+        screen.waitForText(R.string.customers_list_label_no_customers)
         assertTrue(screen.isShown(screen.string(R.string.customers_list_message_create_order_see)))
     }
 

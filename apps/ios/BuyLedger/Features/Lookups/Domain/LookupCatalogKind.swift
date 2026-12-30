@@ -114,19 +114,19 @@ extension LookupCatalogKind {
     var emptyTitle: LocalizedStringResource {
         switch self {
         case .orderSource:
-            "orders.edit.label.sources"
+            "orders.edit.label.noSources"
 
         case .category:
-            "orders.edit.label.categories"
+            "orders.edit.label.noCategories"
 
         case .paymentMethod:
-            "orders.edit.label.paymentMethods"
+            "orders.edit.label.noPaymentMethods"
 
         case .reconciliationStatus:
-            "orders.edit.label.reconciliationStatuses"
+            "orders.edit.label.noReconciliationStatuses"
 
         case .feeItem:
-            "orders.edit.label.feeItems"
+            "orders.edit.label.noFeeItems"
         }
     }
 

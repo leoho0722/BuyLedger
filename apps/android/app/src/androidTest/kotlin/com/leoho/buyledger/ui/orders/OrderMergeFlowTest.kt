@@ -161,7 +161,7 @@ class OrderMergeFlowTest {
         // Given
         val screen = launchMerge(primaryPhotoCount = 4, secondaryPhotoCount = 3)
         val keepLabel = screen.string(R.string.orders_general_label_keep_photo)
-        val removeLabel = screen.string(R.string.orders_general_label_do_keep_photo)
+        val removeLabel = screen.string(R.string.orders_general_label_do_not_keep_photo)
         screen.selectCandidate()
         screen.waitForText(photoCountNotice(screen, selectedCount = 5))
 

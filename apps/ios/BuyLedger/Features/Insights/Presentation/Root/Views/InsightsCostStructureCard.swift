@@ -59,7 +59,7 @@ private extension InsightsCostStructureCard {
 
     /// 沒有任何成本時的提示
     var emptyState: some View {
-        Text("insights.chart.label.costData")
+        Text("insights.chart.label.noCostData")
             .font(LKFont.footnote)
             .foregroundStyle(LKColor.textSecondary)
     }

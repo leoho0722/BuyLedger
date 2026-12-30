@@ -83,7 +83,7 @@ internal fun PaymentMethodFormSheet(
                 isBankTransfer = shownForm.form.isBankTransfer,
                 isEnabled = !shownForm.form.isSaving,
                 problem = shownForm.form.problem,
-                saveFailedId = R.string.orders_lookup_message_payment_method_edit,
+                saveFailedId = R.string.orders_lookup_message_payment_method_update_failed,
                 onReload = { onIntent(PaymentMethodManagementIntent.LoadLatestTapped) },
                 onIntent = onIntent,
             )
@@ -183,7 +183,7 @@ internal fun PaymentMethodFieldsPreview() {
                 isBankTransfer = true,
                 isEnabled = true,
                 problem = LookupFormProblem.CHANGED_ELSEWHERE,
-                saveFailedId = R.string.orders_lookup_message_payment_method_edit,
+                saveFailedId = R.string.orders_lookup_message_payment_method_update_failed,
                 onReload = {},
                 onIntent = {},
             )

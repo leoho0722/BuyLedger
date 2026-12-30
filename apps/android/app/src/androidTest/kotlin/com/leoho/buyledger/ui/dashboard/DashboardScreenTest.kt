@@ -47,7 +47,7 @@ class DashboardScreenTest {
             listOf(
                 screen.string(R.string.dashboard_overview_title_overview),
                 screen.string(R.string.dashboard_overview_label_welcome_buyledger),
-                screen.string(R.string.dashboard_overview_message_there_orders_yet),
+                screen.string(R.string.dashboard_overview_message_no_orders_yet),
                 screen.string(R.string.dashboard_overview_label_create_first_order),
             ),
             screen.texts,

@@ -73,7 +73,7 @@ fun CampaignListScreen(
             is CampaignListContent.Loaded -> when {
                 !content.hasCampaigns -> BLCenteredContent(padding) {
                     LKEmptyState(
-                        title = stringResource(R.string.orders_edit_label_campaigns),
+                        title = stringResource(R.string.orders_edit_label_no_campaigns),
                         message = stringResource(R.string.campaigns_list_message_tap_topright),
                         icon = BLIcons.Package,
                     )

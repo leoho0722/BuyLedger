@@ -272,7 +272,7 @@ class LedgerFailureFlowTest {
 
         // When
         screen.confirmMove()
-        screen.waitForText(R.string.settings_preference_message_authentication_completed_please)
+        screen.waitForText(R.string.settings_preference_message_authentication_not_completed)
 
         // Then
         assertEquals(originalHash, databaseFile.sha256(), "驗證取消之後帳本改變了")
@@ -443,7 +443,7 @@ class LedgerFailureFlowTest {
      */
     private fun assertShowsEmptyLedger(screen: ScreenDriver) {
         screen.showCustomers()
-        screen.waitForText(R.string.customers_list_label_customers)
+        screen.waitForText(R.string.customers_list_label_no_customers)
         assertTrue(databaseFile.exists(), "沒有建立新的資料庫檔案")
     }
 

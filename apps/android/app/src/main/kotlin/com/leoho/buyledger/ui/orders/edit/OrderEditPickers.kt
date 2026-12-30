@@ -76,7 +76,7 @@ private fun OrderSourcePicker(editor: OrderEditEditor, onIntent: (OrderEditInten
             onIntent(OrderEditIntent.OrderSourceSelected(it))
         },
         emptyState = OptionEmptyState(
-            title = stringResource(R.string.orders_edit_label_sources),
+            title = stringResource(R.string.orders_edit_label_no_sources),
             message = stringResource(R.string.orders_edit_message_add_first_order),
         ),
         onIntent = onIntent,
@@ -106,7 +106,7 @@ private fun CategoryPicker(editor: OrderEditEditor, onIntent: (OrderEditIntent) 
             OptionSelection.Single(categories.firstOrNull()) { onIntent(OrderEditIntent.CategorySelected(it)) }
         },
         emptyState = OptionEmptyState(
-            title = stringResource(R.string.orders_edit_label_categories),
+            title = stringResource(R.string.orders_edit_label_no_categories),
             message = stringResource(R.string.orders_edit_message_add_first_category),
         ),
         onIntent = onIntent,
@@ -129,7 +129,7 @@ private fun PaymentMethodPicker(editor: OrderEditEditor, onIntent: (OrderEditInt
             onIntent(OrderEditIntent.PaymentMethodSelected(it))
         },
         emptyState = OptionEmptyState(
-            title = stringResource(R.string.orders_edit_label_payment_methods),
+            title = stringResource(R.string.orders_edit_label_no_payment_methods),
             message = stringResource(R.string.orders_edit_message_add_first_payment),
         ),
         onIntent = onIntent,
@@ -152,7 +152,7 @@ private fun ReconciliationStatusPicker(editor: OrderEditEditor, onIntent: (Order
             onIntent(OrderEditIntent.ReconciliationStatusSelected(it))
         },
         emptyState = OptionEmptyState(
-            title = stringResource(R.string.orders_edit_label_reconciliation_statuses),
+            title = stringResource(R.string.orders_edit_label_no_reconciliation_statuses),
             message = stringResource(R.string.orders_edit_message_add_first_reconciliation),
         ),
         onIntent = onIntent,
@@ -177,7 +177,7 @@ private fun CampaignPicker(editor: OrderEditEditor, onIntent: (OrderEditIntent) 
             onDone = { onIntent(OrderEditIntent.PickerDismissed) },
         ),
         emptyState = OptionEmptyState(
-            title = stringResource(R.string.orders_edit_label_campaigns),
+            title = stringResource(R.string.orders_edit_label_no_campaigns),
             message = stringResource(R.string.orders_edit_message_create_campaign_campaigns),
         ),
         onIntent = onIntent,
@@ -197,7 +197,7 @@ private fun FeeItemPicker(editor: OrderEditEditor, onIntent: (OrderEditIntent) -
         names = editor.options.feeItems,
         selection = OptionSelection.Single(selected = null) { onIntent(OrderEditIntent.FeeItemSelected(it)) },
         emptyState = OptionEmptyState(
-            title = stringResource(R.string.orders_edit_label_fee_items),
+            title = stringResource(R.string.orders_edit_label_no_fee_items),
             message = stringResource(R.string.orders_edit_message_no_addable_fee_items),
         ),
         onIntent = onIntent,

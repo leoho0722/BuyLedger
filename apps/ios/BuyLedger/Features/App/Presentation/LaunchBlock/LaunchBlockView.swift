@@ -337,7 +337,7 @@ private extension LaunchBlockView {
         if viewState.hasFailedUnlock {
             return viewState.isScreenLockMissing
                 ? "settings.preference.message.screenLockRequired"
-                : "settings.preference.message.authenticationCompletedPlease"
+                : "settings.preference.message.authenticationNotCompleted"
         }
         return viewState.block.hasFailedResolution || viewState.recoveryFailureReason != nil
             ? "launch.block.message.resolutionFailed"

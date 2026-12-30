@@ -101,7 +101,7 @@ class AppLockScreenTest {
 
         // When
         screen.onMain { lock = makeLock(hasFailedAuthentication = true) }
-        val messageId = R.string.settings_preference_message_authentication_completed_please
+        val messageId = R.string.settings_preference_message_authentication_not_completed
         screen.waitForText(messageId)
         screen.scrollAndClick(screen.string(R.string.app_lock_unlock_fingerprint))
 

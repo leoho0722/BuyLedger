@@ -40,7 +40,7 @@ internal val CampaignNotice.titleId: Int
 
         CampaignNotice.CALENDAR_ACCESS_RESTRICTED -> R.string.campaigns_general_label_calendar_unavailable
 
-        CampaignNotice.CALENDAR_UNAVAILABLE -> R.string.campaigns_reminder_label_writable_calendar_found
+        CampaignNotice.CALENDAR_UNAVAILABLE -> R.string.campaigns_reminder_label_no_writable_calendar
 
         CampaignNotice.REMINDER_CREATION_FAILED -> R.string.campaigns_general_label_unable_create_reminder
 
@@ -64,12 +64,12 @@ internal val CampaignNotice.messageId: Int
         CampaignNotice.STATUS_CHANGE_FAILED -> R.string.campaigns_general_message_campaign_status_update_failed
         CampaignNotice.SETTLEMENT_FAILED -> R.string.campaigns_general_message_campaign_settlement_failed
         CampaignNotice.DELETE_FAILED -> R.string.campaigns_general_message_campaign_deletion_failed
-        CampaignNotice.AUTO_CLOSE_FAILED -> R.string.campaigns_general_message_automatically_updating_campaign
+        CampaignNotice.AUTO_CLOSE_FAILED -> R.string.campaigns_general_message_campaign_status_auto_update_failed
         CampaignNotice.CALENDAR_ACCESS_DENIED -> R.string.campaigns_general_message_allow_calendar_access
         CampaignNotice.CALENDAR_ACCESS_RESTRICTED -> R.string.campaigns_general_message_calendar_access_restricted
-        CampaignNotice.CALENDAR_UNAVAILABLE -> R.string.campaigns_general_message_writable_calendar_found
+        CampaignNotice.CALENDAR_UNAVAILABLE -> R.string.campaigns_general_message_no_writable_calendar
         CampaignNotice.REMINDER_CREATION_FAILED -> R.string.campaigns_general_message_reminder_creation_failed
-        CampaignNotice.REMINDER_LINK_REMOVAL_FAILED -> R.string.campaigns_general_message_removing_reminder_link
+        CampaignNotice.REMINDER_LINK_REMOVAL_FAILED -> R.string.campaigns_general_message_reminder_link_removal_failed
         CampaignNotice.REMINDER_EVENT_REMOVAL_FAILED -> R.string.campaigns_general_message_reminder_turned_off
         CampaignNotice.OLD_REMINDER_REMOVAL_FAILED -> R.string.campaigns_general_message_reminder_updated_but
         CampaignNotice.REMINDER_REMOVAL_AFTER_DELETE_FAILED -> R.string.campaigns_general_message_campaign_deleted_but

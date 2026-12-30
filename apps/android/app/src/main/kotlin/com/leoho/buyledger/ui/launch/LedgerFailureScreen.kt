@@ -149,7 +149,7 @@ private fun MoveAsideSection(
                 if (isScreenLockMissing) {
                     R.string.app_lock_message_screen_lock_required
                 } else {
-                    R.string.settings_preference_message_authentication_completed_please
+                    R.string.settings_preference_message_authentication_not_completed
                 },
             )
         }

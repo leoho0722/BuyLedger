@@ -28,8 +28,8 @@ class InsightsCostCardTest {
 
         // Then
         screen.waitForText(R.string.insights_chart_label_cost_structure)
-        screen.waitForText(R.string.insights_chart_label_cost_data)
-        assertFalse(screen.isDescribed(screen.string(R.string.common_ui_label_donut_chart_data)), "畫了空的圈狀圖")
+        screen.waitForText(R.string.insights_chart_label_no_cost_data)
+        assertFalse(screen.isDescribed(screen.string(R.string.common_ui_label_donut_chart_empty)), "畫了空的圈狀圖")
         assertFalse(screen.isShown(screen.string(R.string.orders_detail_label_total_cost)))
     }
 
@@ -45,6 +45,6 @@ class InsightsCostCardTest {
         // Then
         screen.waitForText(R.string.orders_detail_label_total_cost)
         screen.waitForText("包材費")
-        assertFalse(screen.isShown(screen.string(R.string.insights_chart_label_cost_data)))
+        assertFalse(screen.isShown(screen.string(R.string.insights_chart_label_no_cost_data)))
     }
 }

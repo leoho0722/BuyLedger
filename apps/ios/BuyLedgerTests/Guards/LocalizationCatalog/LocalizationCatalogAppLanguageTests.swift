@@ -637,12 +637,12 @@ extension LocalizationCatalogAppLanguageTests {
             ),
             Self(
                 language: .english,
-                key: "insights.chart.label.costData",
+                key: "insights.chart.label.noCostData",
                 expectedValue: "No Cost Data"
             ),
             Self(
                 language: .traditionalChinese,
-                key: "insights.chart.label.costData",
+                key: "insights.chart.label.noCostData",
                 expectedValue: "尚無成本資料"
             ),
         ]

@@ -112,7 +112,7 @@ private fun QuotePickers(content: QuoteContent, onIntent: (QuoteIntent) -> Unit)
             names = content.orderSourceOptions,
             selectedName = content.orderSource,
             emptyState = OptionEmptyState(
-                title = stringResource(R.string.orders_edit_label_sources),
+                title = stringResource(R.string.orders_edit_label_no_sources),
                 message = stringResource(R.string.quote_calculator_message_no_order_sources),
             ),
             onSelect = { onIntent(QuoteIntent.OrderSourceSelected(it)) },
@@ -124,7 +124,7 @@ private fun QuotePickers(content: QuoteContent, onIntent: (QuoteIntent) -> Unit)
             names = content.paymentMethodOptions,
             selectedName = content.paymentMethod,
             emptyState = OptionEmptyState(
-                title = stringResource(R.string.orders_edit_label_payment_methods),
+                title = stringResource(R.string.orders_edit_label_no_payment_methods),
                 message = stringResource(R.string.quote_calculator_message_no_accepted_payment_methods),
             ),
             onSelect = { onIntent(QuoteIntent.PaymentMethodSelected(it)) },
@@ -137,7 +137,7 @@ private fun QuotePickers(content: QuoteContent, onIntent: (QuoteIntent) -> Unit)
             // 已經加入的費用不在選項裡，所以沒有目前的選擇
             selectedName = "",
             emptyState = OptionEmptyState(
-                title = stringResource(R.string.orders_edit_label_fee_items),
+                title = stringResource(R.string.orders_edit_label_no_fee_items),
                 message = stringResource(R.string.quote_calculator_message_no_addable_fee_items),
             ),
             onSelect = { onIntent(QuoteIntent.FeeItemSelected(it)) },

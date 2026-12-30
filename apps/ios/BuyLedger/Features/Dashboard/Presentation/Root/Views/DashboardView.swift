@@ -171,7 +171,7 @@ private extension DashboardView {
                     .font(LKFont.title1.weight(.bold))
                     .foregroundStyle(LKColor.textPrimary)
 
-                Text("dashboard.overview.message.thereOrdersYet")
+                Text("dashboard.overview.message.noOrdersYet")
                     .multilineTextAlignment(.center)
                     .font(LKFont.subhead)
                     .foregroundStyle(LKColor.textSecondary)

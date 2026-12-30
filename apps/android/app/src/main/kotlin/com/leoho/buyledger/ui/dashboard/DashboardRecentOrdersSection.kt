@@ -49,7 +49,7 @@ internal fun DashboardRecentOrdersSection(
         RecentOrdersHeader(onViewAll)
         if (orders.isEmpty()) {
             LKEmptyState(
-                title = stringResource(R.string.dashboard_overview_label_orders),
+                title = stringResource(R.string.dashboard_overview_label_no_orders),
                 modifier = Modifier.fillMaxWidth(),
                 message = stringResource(R.string.dashboard_overview_message_create_first_order),
                 icon = BLIcons.Tray,

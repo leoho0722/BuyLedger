@@ -40,7 +40,7 @@ struct MergePhotoTile<PhotoContent: View>: View {
         }
         .buttonStyle(.plain)
         .accessibilityLabel(
-            isSelected ? "orders.general.label.doKeepPhoto" : "orders.general.label.keepPhoto"
+            isSelected ? "orders.general.label.doNotKeepPhoto" : "orders.general.label.keepPhoto"
         )
         .accessibilityAddTraits(isSelected ? .isSelected : [])
         .accessibilityIdentifier(BLAccessibilityID.OrderMerge.photoCell(index: index))

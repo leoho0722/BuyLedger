@@ -218,7 +218,7 @@ private extension OptionPickerSheet {
         ) { _ in
         },
         emptyState: .init(
-            title: "orders.edit.label.categories",
+            title: "orders.edit.label.noCategories",
             description: "orders.edit.message.addFirstCategory"
         )
     )
@@ -300,7 +300,7 @@ private extension OptionPickerSheet {
         ) { _ in
         },
         emptyState: .init(
-            title: "orders.edit.label.categories",
+            title: "orders.edit.label.noCategories",
             description: "orders.edit.message.addFirstCategory"
         )
     )
@@ -313,7 +313,7 @@ private extension OptionPickerSheet {
         selection: .single(selected: "") { _ in
         },
         emptyState: .init(
-            title: "orders.edit.label.categories",
+            title: "orders.edit.label.noCategories",
             description: "orders.edit.message.addFirstCategory"
         )
     )
@@ -328,7 +328,7 @@ private extension OptionPickerSheet {
         addition: .button(title: "orders.edit.label.addPaymentMethod", isEnabled: true) {
         },
         emptyState: .init(
-            title: "orders.edit.label.paymentMethods",
+            title: "orders.edit.label.noPaymentMethods",
             description: "orders.edit.message.addFirstPayment"
         )
     )
