@@ -13,7 +13,6 @@ import Testing
 @testable import BuyLedger
 
 /// `OrderEditViewState` 的單元測試，涵蓋階段、表單每個欄位、選擇器、對話框與能否儲存的對映
-@MainActor
 struct OrderEditViewStateTests {
 
     // MARK: - Properties
@@ -27,6 +26,7 @@ struct OrderEditViewStateTests {
     // MARK: - Init
 
     /// 建立把紀錄寫進 `faults` 的讀取器
+    @MainActor
     init() {
         let faults = faults
         reader = SharedFieldReader(screenName: "訂單編輯表單", record: { faults.append($0) })
@@ -34,6 +34,7 @@ struct OrderEditViewStateTests {
 
     /// 驗證表單的十個階段各對映成一種
     @Test("表單的階段逐一對映")
+    @MainActor
     func init_每個階段_逐一對映() {
         // Given
         let phases: [any Shared.OrderEditPhase] = [
@@ -73,6 +74,7 @@ struct OrderEditViewStateTests {
 
     /// 驗證表單每個欄位、選項、條件與照片都對映到自己的位置，同一種型別的欄位各用不同的值
     @Test("表單的每個欄位逐一對映")
+    @MainActor
     func init_可以編輯的表單_每個欄位逐一對映() {
         // Given
         let state = makeState(phase: Shared.OrderEditPhase.Editing.shared, editor: makeEditor())
@@ -180,6 +182,7 @@ struct OrderEditViewStateTests {
 
     /// 驗證讀不懂的數值沒有值並留下紀錄，不會變成 0 讓使用者存回去
     @Test("讀不懂的數值沒有值並留下紀錄")
+    @MainActor
     func init_數值讀不懂_沒有值並留下紀錄() {
         // Given
         let item = Shared.OrderEditItem(
@@ -208,6 +211,7 @@ struct OrderEditViewStateTests {
     ///
     /// - Throws: 沒有表單內容時由 `#require` 丟出
     @Test("收款金額讀不懂時不能編輯也不能儲存")
+    @MainActor
     func canSave_收款金額讀不懂_不能編輯也不能儲存() throws {
         // Given
         let state = makeState(
@@ -405,6 +409,7 @@ struct OrderEditViewStateTests {
 
     /// 驗證選擇器、捨棄確認、失敗原因與選項讀取失敗都由共用模組的狀態帶入
     @Test("選擇器與各種提示由共用模組的狀態帶入")
+    @MainActor
     func init_各種提示_逐一對映() {
         // Given
         let state = Shared.OrderEditState(

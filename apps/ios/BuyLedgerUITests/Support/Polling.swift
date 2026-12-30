@@ -9,7 +9,6 @@ import Foundation
 import XCTest
 
 /// UI 測試內等待條件或刻意觀察固定時長的入口
-@MainActor
 enum Polling {}
 
 // MARK: - Internal Method

@@ -27,7 +27,7 @@ struct OrderEditAddOptionTests {
     /// - Throws: 建立或關閉資料庫失敗時丟出錯誤
     @Test("新增名稱主檔後選起新的選項並回到表單")
     func addOption_名稱主檔_寫入並選起後回到表單() async throws {
-        try await SharedLedgerTestSupport.withLedger { @MainActor environment in
+        try await SharedLedgerTestSupport.withLedger { environment in
             // Given
             let seed = OrderEditSeed.New(campaignName: nil)
             let handle = await OrderEditStoreTestSupport.openForm(seed, in: environment)
@@ -76,7 +76,7 @@ struct OrderEditAddOptionTests {
     /// - Throws: 建立資料庫、寫入主檔或關閉資料庫失敗時丟出錯誤
     @Test("新增付款方式後選起，目前的訂單來源接受它")
     func addOption_無卡付款方式_選起並連到訂單來源() async throws {
-        try await SharedLedgerTestSupport.withLedger { @MainActor environment in
+        try await SharedLedgerTestSupport.withLedger { environment in
             // Given
             let lookupAccess = SharedLookupTestAccess(environment: environment)
             try await lookupAccess.putOrderSource(.fixture(name: "IG"))
@@ -118,7 +118,7 @@ struct OrderEditAddOptionTests {
     /// - Throws: 建立資料庫、寫入主檔或關閉資料庫失敗時丟出錯誤
     @Test("新增匯款付款方式時寫入分類")
     func addOption_匯款付款方式_寫入分類() async throws {
-        try await SharedLedgerTestSupport.withLedger { @MainActor environment in
+        try await SharedLedgerTestSupport.withLedger { environment in
             // Given
             let lookupAccess = SharedLookupTestAccess(environment: environment)
             try await lookupAccess.putOrderSource(.fixture(name: "IG"))
@@ -157,7 +157,7 @@ struct OrderEditAddOptionTests {
     func addOption_寫入失敗_保留輸入並說明原因(kind: OrderEditOptionKind) async throws {
         try await SharedLedgerTestSupport.withLedger(
             rejectingInsertsInto: tableName(of: kind)
-        ) { @MainActor environment in
+        ) { environment in
             // Given
             let handle = try await openForm(adding: kind, in: environment)
             let host = handle.host
@@ -202,7 +202,7 @@ struct OrderEditAddOptionTests {
         // 只擋下這個名稱，換一個名稱再送才寫得進去
         try await SharedLedgerTestSupport.withLedger(
             rejectingInsertsInto: "Category WHEN NEW.name = '美妝'"
-        ) { @MainActor environment in
+        ) { environment in
             // Given
             let handle = try await openForm(adding: .category, in: environment)
             let host = handle.host
@@ -230,7 +230,7 @@ struct OrderEditAddOptionTests {
     /// - Throws: 建立資料庫、寫入主檔或關閉資料庫失敗時丟出錯誤
     @Test("輸入中返回時不詢問，回到選擇器", arguments: OrderEditOptionKind.allCases)
     func leave_輸入中返回_直接回到選擇器(kind: OrderEditOptionKind) async throws {
-        try await SharedLedgerTestSupport.withLedger { @MainActor environment in
+        try await SharedLedgerTestSupport.withLedger { environment in
             // Given
             let handle = try await openForm(adding: kind, in: environment)
             let host = handle.host
@@ -258,7 +258,7 @@ struct OrderEditAddOptionTests {
     /// - Throws: 建立資料庫、寫入主檔或關閉資料庫失敗時丟出錯誤
     @Test("寫入中返回、之後成功，只更新選項", arguments: OrderEditOptionKind.allCases)
     func leave_寫入中返回後成功_只更新選項(kind: OrderEditOptionKind) async throws {
-        try await SharedLedgerTestSupport.withLedger { @MainActor environment in
+        try await SharedLedgerTestSupport.withLedger { environment in
             // Given
             let handle = try await openForm(adding: kind, in: environment)
             let host = handle.host
@@ -293,7 +293,7 @@ struct OrderEditAddOptionTests {
     func leave_寫入中返回後失敗_由表單說明(kind: OrderEditOptionKind) async throws {
         try await SharedLedgerTestSupport.withLedger(
             rejectingInsertsInto: tableName(of: kind)
-        ) { @MainActor environment in
+        ) { environment in
             // Given
             let handle = try await openForm(adding: kind, in: environment)
             let host = handle.host

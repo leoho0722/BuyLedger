@@ -10,7 +10,6 @@ import XCTest
 // MARK: - Internal Method
 
 /// 導覽列原生 Back 按鈕的互動 helper
-@MainActor
 extension XCUIApplication {
 
     /// 查詢導覽列上唯一可見且可互動的原生 Back 按鈕並點擊

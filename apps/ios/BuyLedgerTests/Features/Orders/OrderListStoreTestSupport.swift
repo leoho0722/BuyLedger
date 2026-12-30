@@ -41,7 +41,7 @@ extension OrderListStoreTestSupport {
     ) async throws {
         try await SharedLedgerTestSupport.withLedger(
             clockEpochMillis: 1_777_507_200_000
-        ) { @MainActor environment in
+        ) { environment in
             let campaignAccess = SharedCampaignTestAccess(environment: environment)
             for campaign in campaigns {
                 try await campaignAccess.putCampaign(campaign)

@@ -11,7 +11,6 @@ import Testing
 @testable import BuyLedger
 
 /// `PaymentMethodManagementViewState` 的單元測試，涵蓋共用狀態的對映、分類、呈現規則與焦點規則
-@MainActor
 struct PaymentMethodManagementViewStateTests {
 
     /// 驗證付款方式與分類依原順序對映，刪除確認帶出名稱

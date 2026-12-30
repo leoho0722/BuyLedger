@@ -10,7 +10,6 @@ import XCTest
 // MARK: - Internal Method
 
 /// 在系統的注音鍵盤逐鍵組字
-@MainActor
 extension XCUIApplication {
 
     /// 確認系統鍵盤有組出「小」需要的注音按鍵，沒有時略過測試
@@ -43,7 +42,6 @@ extension XCUIApplication {
 
 // MARK: - Private Method
 
-@MainActor
 private extension XCUIApplication {
 
     /// 以注音組成候選字「小」需要的軟體鍵盤按鍵

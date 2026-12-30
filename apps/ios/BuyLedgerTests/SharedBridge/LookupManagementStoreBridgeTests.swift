@@ -27,7 +27,7 @@ struct LookupManagementStoreBridgeTests {
     /// - Throws: 建立資料庫或讀取串流失敗時丟出錯誤
     @Test("新增類別後表單關閉，清單出現修剪後的名稱")
     func send_新增類別_寫入後關閉表單() async throws {
-        try await SharedLedgerTestSupport.withLedger { @MainActor environment in
+        try await SharedLedgerTestSupport.withLedger { environment in
             // Given
             let facade = environment.object.makeLookupManagementStore(kind: .CATEGORY)
             facade.send(intent: LookupManagementIntent.AddTapped.shared)
@@ -62,7 +62,7 @@ struct LookupManagementStoreBridgeTests {
     /// - Throws: 建立資料庫、寫入主檔與訂單或讀取串流失敗時丟出錯誤
     @Test("對帳狀態改名後表單關閉，訂單換成新名稱")
     func send_對帳狀態改名_訂單一起改寫() async throws {
-        try await SharedLedgerTestSupport.withLedger { @MainActor environment in
+        try await SharedLedgerTestSupport.withLedger { environment in
             // Given
             let access = SharedLookupTestAccess(environment: environment)
             let orders = SharedOrderTestAccess(
@@ -100,7 +100,7 @@ struct LookupManagementStoreBridgeTests {
     /// - Throws: 建立資料庫、寫入主檔或讀取串流失敗時丟出錯誤
     @Test("改名時項目已在別處刪除，表單留著並標示原因")
     func send_改名的項目已刪除_表單標示原因() async throws {
-        try await SharedLedgerTestSupport.withLedger { @MainActor environment in
+        try await SharedLedgerTestSupport.withLedger { environment in
             // Given
             let access = SharedLookupTestAccess(environment: environment)
             try await access.putCategory("服飾")
@@ -141,7 +141,7 @@ struct LookupManagementStoreBridgeTests {
     /// - Throws: 建立資料庫、寫入主檔或讀取串流失敗時丟出錯誤
     @Test("確認刪除後項目從清單消失")
     func send_確認刪除_清單移除項目() async throws {
-        try await SharedLedgerTestSupport.withLedger { @MainActor environment in
+        try await SharedLedgerTestSupport.withLedger { environment in
             // Given
             try await SharedLookupTestAccess(environment: environment).putCategory("服飾")
             let facade = environment.object.makeLookupManagementStore(kind: .CATEGORY)
@@ -166,7 +166,7 @@ struct LookupManagementStoreBridgeTests {
     /// - Throws: 建立資料庫、寫入主檔或讀取串流失敗時丟出錯誤
     @Test("其他畫面新增類別後，開著的清單出現新名稱")
     func state_其他畫面新增類別_清單出現新名稱() async throws {
-        try await SharedLedgerTestSupport.withLedger { @MainActor environment in
+        try await SharedLedgerTestSupport.withLedger { environment in
             // Given
             let access = SharedLookupTestAccess(environment: environment)
             try await access.putCategory("服飾")
@@ -189,7 +189,7 @@ struct LookupManagementStoreBridgeTests {
     /// - Throws: 建立資料庫或讀取串流失敗時丟出錯誤
     @Test("沒有輸出，關閉後送出意圖沒有作用")
     func close_關閉後_沒有輸出而且送出意圖沒有作用() async throws {
-        try await SharedLedgerTestSupport.withLedger { @MainActor environment in
+        try await SharedLedgerTestSupport.withLedger { environment in
             // Given
             let facade = environment.object.makeLookupManagementStore(kind: .CATEGORY)
             var outputCount: Int64?

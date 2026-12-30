@@ -12,7 +12,6 @@ import Testing
 @testable import BuyLedger
 
 /// `OrderMergeNotice` 的單元測試，涵蓋共用通知的對映與內文
-@MainActor
 struct OrderMergeNoticeTests {
 
     /// 驗證共用模組的每個通知各對映成一種

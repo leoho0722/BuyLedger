@@ -8,7 +8,6 @@
 import XCTest
 
 /// 找出畫面上不屬於使用者資料、也不是系統提供的中文字
-@MainActor
 enum ChineseResidueCheck {}
 
 // MARK: - Properties
@@ -61,6 +60,7 @@ extension ChineseResidueCheck {
     ///   - maxSwipes: 最多滑動次數；呈現選單時傳 0，滑動會關閉選單
     /// - Returns: 收集到的文字
     /// - Throws: 無法取得畫面快照時丟出錯誤
+    @MainActor
     static func collectTexts(
         in app: XCUIApplication,
         screen: String,
@@ -119,6 +119,7 @@ private extension ChineseResidueCheck {
     ///   - screen: 畫面名稱
     /// - Returns: 讀到的文字，以及判斷畫面是否捲動過的文字與位置清單
     /// - Throws: 無法取得畫面快照時丟出錯誤
+    @MainActor
     static func readSnapshot(
         of app: XCUIApplication,
         screen: String

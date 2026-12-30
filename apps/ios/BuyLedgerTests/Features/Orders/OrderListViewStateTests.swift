@@ -15,7 +15,6 @@ import Testing
 /// `OrderListViewState` 的單元測試，狀態來自真的訂單清單 Store
 ///
 /// - Note: 狀態沒有出現時以時間上限讓測試失敗
-@MainActor
 @Suite(.timeLimit(.hangLimit))
 struct OrderListViewStateTests {
 

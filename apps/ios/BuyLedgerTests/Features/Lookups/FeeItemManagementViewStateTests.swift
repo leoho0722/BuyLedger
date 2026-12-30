@@ -15,7 +15,6 @@ import Testing
 /// `FeeItemManagementViewState` 的單元測試，涵蓋共用狀態的對映、呈現規則、焦點規則與清單文字
 ///
 /// - Note: 表單沒有公開的建構式，從共用狀態對映的測試在 `FeeItemManagementStoreBridgeTests`
-@MainActor
 struct FeeItemManagementViewStateTests {
 
     // MARK: - Properties
@@ -29,6 +28,7 @@ struct FeeItemManagementViewStateTests {
     // MARK: - Init
 
     /// 建立把紀錄寫進 `faults` 的讀取器
+    @MainActor
     init() {
         let faults = faults
         reader = SharedFieldReader(screenName: "費用項目管理頁", record: { faults.append($0) })
@@ -36,6 +36,7 @@ struct FeeItemManagementViewStateTests {
 
     /// 驗證清單、載入失敗與刪除確認逐欄對映，列的順序不變
     @Test("清單與其他欄位逐一對映成畫面值")
+    @MainActor
     func init_有費用項目與刪除確認_欄位逐一對映() {
         // Given
         let state = makeState(
@@ -88,6 +89,7 @@ struct FeeItemManagementViewStateTests {
     // spectra-scenario: lookup-management / Items have not been read yet
     /// 驗證載入中與第一次讀取失敗時還沒讀到主檔，和讀到空的主檔不同；之後的失敗保留讀過的項目
     @Test("還沒讀到、讀取失敗與讀到空的主檔各自分開")
+    @MainActor
     func init_各種清單內容_決定項目與讀取結果() {
         // Given
         let item = SharedPresentation.lookups.feeitems.FeeItemRow(
@@ -115,6 +117,7 @@ struct FeeItemManagementViewStateTests {
 
     /// 驗證預設值字串格式錯誤時沒有數值而不是 0，並記一筆只有欄位名稱的紀錄
     @Test("預設值格式錯誤時沒有數值，紀錄只寫欄位名稱")
+    @MainActor
     func init_預設值格式錯誤_沒有數值並只記欄位名稱() {
         // Given
         let item = SharedPresentation.lookups.feeitems.FeeItemRow(
@@ -137,6 +140,7 @@ struct FeeItemManagementViewStateTests {
     // spectra-scenario: lookup-management / A failed operation leaves the list unchanged and states which operation failed
     /// 驗證共用模組的三種通知各對映成自己的文字
     @Test("三種通知各自顯示對應的文字")
+    @MainActor
     func init_三種通知_顯示對應文字() {
         // Given
         let states = [

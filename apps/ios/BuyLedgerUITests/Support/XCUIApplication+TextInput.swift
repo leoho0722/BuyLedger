@@ -9,7 +9,6 @@ import XCTest
 
 // MARK: - Nested Types
 
-@MainActor
 extension XCUIApplication {
 
     /// 數字鍵盤的呈現方式，iPadOS 27 不固定為單一樣式
@@ -48,7 +47,6 @@ extension XCUIApplication {
 
 // MARK: - Computed Properties
 
-@MainActor
 extension XCUIApplication {
 
     /// 數字 Popover 是否呈現，以 Popover 與全螢幕關閉區域同時出現判定
@@ -101,7 +99,6 @@ extension XCUIApplication {
 
 // MARK: - Internal Method
 
-@MainActor
 extension XCUIApplication {
 
     /// 等待數字鍵盤或數字 Popover 任一呈現到逾時
@@ -201,7 +198,6 @@ extension XCUIApplication {
 
 // MARK: - Private Method
 
-@MainActor
 private extension XCUIApplication {
 
     /// 浮動數字面板的最大高度

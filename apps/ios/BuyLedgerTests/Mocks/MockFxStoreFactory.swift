@@ -10,7 +10,6 @@ import BuyLedgerSharedPresentation
 @testable import BuyLedger
 
 /// 匯率頁 Store 工廠的替身，handle 顯示固定內容
-@MainActor
 final class MockFxStoreFactory: MockStoreFactory<
     FxViewState,
     any SharedPresentation.fx.FxIntent,

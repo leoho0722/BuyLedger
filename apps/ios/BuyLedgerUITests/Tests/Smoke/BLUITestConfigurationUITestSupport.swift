@@ -19,7 +19,6 @@ enum BLUITestConfigurationUITestSupport {
 
 // MARK: - Internal Method
 
-@MainActor
 extension BLUITestConfigurationUITestSupport {
 
     /// 確認 SpringBoard 沒有系統層級彈窗，有則附診斷失敗

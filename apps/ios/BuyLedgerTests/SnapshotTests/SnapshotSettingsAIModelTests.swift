@@ -18,7 +18,7 @@ struct SnapshotSettingsAIModelTests {
     // MARK: - Properties
 
     /// 後端提供的三個模型
-    private static let models = [
+    private nonisolated static let models = [
         SettingsViewState.AIModel(id: "claude-haiku-5-5", name: "Claude Haiku 5.5"),
         SettingsViewState.AIModel(id: "claude-sonnet-5-6", name: "Claude Sonnet 5.6"),
         SettingsViewState.AIModel(id: "claude-opus-5-6", name: "Claude Opus 5.6"),
@@ -128,7 +128,6 @@ extension SnapshotSettingsAIModelTests {
         case unavailable
 
         /// 目前的模型；沒有選單時名稱等於代碼
-        @MainActor
         var aiModel: SettingsViewState.AIModel {
             switch self {
             case .available:
@@ -140,7 +139,6 @@ extension SnapshotSettingsAIModelTests {
         }
 
         /// 可以選擇的模型
-        @MainActor
         var aiModelOptions: SettingsViewState.AIModelOptions {
             switch self {
             case .available:
@@ -171,7 +169,6 @@ extension SnapshotSettingsAIModelTests {
         case noModels
 
         /// 可以選擇的模型
-        @MainActor
         var aiModelOptions: SettingsViewState.AIModelOptions {
             switch self {
             case .menuOnly, .menuAndCustom:

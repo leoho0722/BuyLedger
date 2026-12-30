@@ -60,7 +60,7 @@ final class ResidentTabsPerformanceTests: XCTestCase {
     ///
     /// - Throws: 建立資料庫、寫入訂單、顯示畫面或寫出結果失敗時丟出錯誤
     func testLedgerChange_其他分頁不在畫面上_回來才重算而且多用的時間不超過門檻() async throws {
-        try await SharedLedgerTestSupport.withLedger { @MainActor [self] environment in
+        try await SharedLedgerTestSupport.withLedger { [self] environment in
             // Given
             let orders = try await makeLedger(environment)
             let live = AppStoreFactories.live(environment: environment)

@@ -43,7 +43,7 @@ final class QuoteTypingPerformanceTests: XCTestCase {
     ///
     /// - Throws: 建立資料庫、顯示畫面或寫出結果失敗時丟出錯誤
     func testSend_連續輸入金額與目標毛利_主執行緒執行時間不超過門檻() async throws {
-        try await SharedLedgerTestSupport.withLedger { @MainActor [self] environment in
+        try await SharedLedgerTestSupport.withLedger { [self] environment in
             // Given
             let handle = QuoteStoreFactory.live(environment: environment).make()
             // 新台幣不用等匯率，每次輸入都會重算建議售價與成本拆解

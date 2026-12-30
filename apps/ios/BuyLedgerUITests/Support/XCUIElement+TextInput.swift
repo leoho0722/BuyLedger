@@ -10,7 +10,6 @@ import XCTest
 // MARK: - Computed Properties
 
 /// 讀取輸入欄目前是否由鍵盤編輯
-@MainActor
 extension XCUIElement {
 
     /// 欄位本身是否取得鍵盤焦點
@@ -22,7 +21,6 @@ extension XCUIElement {
 // MARK: - Internal Method
 
 /// 清空與輸入文字、收起鍵盤，並從多行輸入欄第一行取得焦點
-@MainActor
 extension XCUIElement {
 
     /// 清空欄位既有內容後輸入新文字
@@ -222,7 +220,6 @@ extension XCUIElement {
 
 // MARK: - Private Method
 
-@MainActor
 private extension XCUIElement {
 
     /// 必要時聚焦欄位，確認焦點與鍵盤就緒後輸入文字

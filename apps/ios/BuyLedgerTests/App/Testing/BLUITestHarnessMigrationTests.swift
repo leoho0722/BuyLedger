@@ -40,7 +40,7 @@ struct BLUITestHarnessMigrationTests {
         arguments: [String],
         expected: [MigrationRequest]
     ) async throws {
-        try await SharedLedgerTestSupport.withLedger { @MainActor environment in
+        try await SharedLedgerTestSupport.withLedger { environment in
             // Given
             let requests = LockedValue<[MigrationRequest]>([])
             let service = BLUITestHarness.applyMigrationPolicy(

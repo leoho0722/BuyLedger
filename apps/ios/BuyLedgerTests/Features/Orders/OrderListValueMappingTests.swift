@@ -13,7 +13,6 @@ import Testing
 @testable import BuyLedger
 
 /// 訂單清單使用的列舉與類別分組，和共用模組互相對映的單元測試
-@MainActor
 struct OrderListValueMappingTests {
 
     /// 驗證四種日期區間兩個方向都逐一對映，沒有遺漏

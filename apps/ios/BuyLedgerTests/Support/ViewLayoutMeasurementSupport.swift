@@ -21,7 +21,6 @@ enum ViewLayoutMeasurementSupport {
 
 // MARK: - Nested Types
 
-@MainActor
 extension ViewLayoutMeasurementSupport {
 
     /// 視圖佈局與安全區測量結果快照
@@ -122,7 +121,6 @@ extension ViewLayoutMeasurementSupport {
     }
 
     /// 追蹤與記錄佈局樣本之主執行緒記錄器，具備修訂版本號與安靜區間收斂檢查能力
-    @MainActor
     private final class SampleRecorder {
 
         /// 最新測量到的佈局樣本
@@ -212,7 +210,6 @@ extension ViewLayoutMeasurementSupport {
 
 // MARK: - Internal Method
 
-@MainActor
 extension ViewLayoutMeasurementSupport {
 
     /// 在真實 `UIWindowScene` 宿主中測量視圖之佈局快照
@@ -324,7 +321,6 @@ extension ViewLayoutMeasurementSupport {
 
 // MARK: - Private Method
 
-@MainActor
 private extension ViewLayoutMeasurementSupport {
 
     /// 在主執行緒有限次等待已連線的 `UIWindowScene`

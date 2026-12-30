@@ -136,7 +136,7 @@ struct AISummaryStoreFactoryTests {
     /// - Throws: 建立或關閉資料庫失敗時丟出錯誤
     @Test("點關閉後 handle 交出一次關閉要求")
     func send_點關閉_交出關閉要求() async throws {
-        try await SharedLedgerTestSupport.withLedger { @MainActor environment in
+        try await SharedLedgerTestSupport.withLedger { environment in
             // Given
             let handle = AISummaryStoreFactory.live(environment: environment).make(makeRequest())
             var outputs: [AISummaryViewOutput] = []

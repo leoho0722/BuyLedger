@@ -21,7 +21,7 @@ struct FeeItemManagementStoreFactoryTests {
     /// - Throws: 建立或關閉資料庫失敗時丟出錯誤
     @Test("正式工廠建立的 handle 可以開啟新增表單")
     func make_共用資料庫_可以開啟新增表單() async throws {
-        try await SharedLedgerTestSupport.withLedger { @MainActor environment in
+        try await SharedLedgerTestSupport.withLedger { environment in
             // Given
             let handle = FeeItemManagementStoreFactory.live(environment: environment).make()
             let initial = handle.host.viewState
@@ -42,7 +42,7 @@ struct FeeItemManagementStoreFactoryTests {
     /// - Throws: 建立或關閉資料庫失敗時丟出錯誤
     @Test("連續輸入時立即更新而且焦點不動")
     func send_連續輸入名稱與數值_立即更新且焦點不動() async throws {
-        try await SharedLedgerTestSupport.withLedger { @MainActor environment in
+        try await SharedLedgerTestSupport.withLedger { environment in
             // Given
             let handle = FeeItemManagementStoreFactory.live(environment: environment).make()
             handle.host.send(FeeItemManagementIntent.AddTapped.shared)
@@ -69,7 +69,7 @@ struct FeeItemManagementStoreFactoryTests {
     /// - Throws: 建立或關閉資料庫失敗時丟出錯誤
     @Test("切換計算方式後輸入保留，並顯示比例基準")
     func send_切換計算方式_輸入保留並顯示比例基準() async throws {
-        try await SharedLedgerTestSupport.withLedger { @MainActor environment in
+        try await SharedLedgerTestSupport.withLedger { environment in
             // Given
             let handle = FeeItemManagementStoreFactory.live(environment: environment).make()
             handle.host.send(FeeItemManagementIntent.AddTapped.shared)
@@ -113,7 +113,7 @@ struct FeeItemManagementStoreFactoryTests {
     /// - Throws: 建立或關閉資料庫失敗時丟出錯誤
     @Test("名稱空白時留在表單顯示原因，繼續輸入後消失")
     func send_名稱空白時儲存_留在表單顯示原因() async throws {
-        try await SharedLedgerTestSupport.withLedger { @MainActor environment in
+        try await SharedLedgerTestSupport.withLedger { environment in
             // Given
             let handle = FeeItemManagementStoreFactory.live(environment: environment).make()
             handle.host.send(FeeItemManagementIntent.AddTapped.shared)
@@ -138,7 +138,7 @@ struct FeeItemManagementStoreFactoryTests {
     /// - Throws: 建立或關閉資料庫失敗時丟出錯誤
     @Test("沒有輸入時取消直接關閉表單並收起鍵盤")
     func send_沒有輸入時取消_關閉表單並收起鍵盤() async throws {
-        try await SharedLedgerTestSupport.withLedger { @MainActor environment in
+        try await SharedLedgerTestSupport.withLedger { environment in
             // Given
             let handle = FeeItemManagementStoreFactory.live(environment: environment).make()
             handle.host.send(FeeItemManagementIntent.AddTapped.shared)
@@ -159,7 +159,7 @@ struct FeeItemManagementStoreFactoryTests {
     /// - Throws: 建立或關閉資料庫失敗時丟出錯誤
     @Test("有輸入時取消先詢問，繼續編輯時輸入與焦點保留")
     func send_有輸入時取消_先詢問再關閉() async throws {
-        try await SharedLedgerTestSupport.withLedger { @MainActor environment in
+        try await SharedLedgerTestSupport.withLedger { environment in
             // Given
             let handle = FeeItemManagementStoreFactory.live(environment: environment).make()
             handle.host.send(FeeItemManagementIntent.AddTapped.shared)

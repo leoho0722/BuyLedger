@@ -26,7 +26,7 @@ struct OrderListStoreFactoryTests {
     /// - Throws: 建立或關閉資料庫失敗時丟出錯誤
     @Test("正式工廠建立的 handle 一開始是載入中")
     func make_共用資料庫_初始狀態是載入中() async throws {
-        try await SharedLedgerTestSupport.withLedger { @MainActor environment in
+        try await SharedLedgerTestSupport.withLedger { environment in
             // Given
             let factory = OrderListStoreFactory.live(environment: environment)
 

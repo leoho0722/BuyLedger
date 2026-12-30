@@ -136,6 +136,7 @@ struct ContrastComplianceTests {
     ///   - rank: 要驗證的名次
     ///   - appearance: 要驗證的外觀情境
     @Test(arguments: [1, 2, 3], ColorContrast.Appearance.allCases)
+    @MainActor
     func rankTone_名次疊在標記底色_對比達文字下限(rank: Int, appearance: ColorContrast.Appearance) {
         // Given
         let colors = badgeColors(for: CustomerTopCard.badgeTone(forRank: rank))
@@ -195,7 +196,6 @@ struct ContrastComplianceTests {
     ///
     /// - Parameter appearance: 要驗證的外觀情境
     @Test(arguments: ColorContrast.Appearance.allCases)
-    @MainActor
     func gradientColors_彩底主卡漸層兩端_白字達文字對比下限(appearance: ColorContrast.Appearance) {
         // Given
         let ends = BLHeroCardBackground.gradientColors
@@ -216,7 +216,6 @@ struct ContrastComplianceTests {
     ///
     /// - Parameter appearance: 要驗證的外觀情境
     @Test(arguments: ColorContrast.Appearance.allCases)
-    @MainActor
     func components_所有具名色彩資源_皆解析到資源而非系統預設色(appearance: ColorContrast.Appearance) {
         // Given
         let fallback = ColorContrast.components(

@@ -39,7 +39,7 @@ struct CustomersStoreParityTests {
             let caseName = parityCase.name
             let orders = parityCase.input.orders
             let expected = parityCase.expected.rows.map(\.summary)
-            try await SharedLedgerTestSupport.withLedger { @MainActor environment in
+            try await SharedLedgerTestSupport.withLedger { environment in
                 let access = SharedOrderTestAccess(
                     environment: environment,
                     makeUUID: { UUID() }

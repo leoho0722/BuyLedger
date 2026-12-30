@@ -30,7 +30,7 @@ struct BLUITestHarnessPhotoImportTests {
     /// - Throws: 建立或關閉共用資料庫、讀取暫存檔失敗時丟出錯誤
     @Test("UI 測試模式以內建圖片代替挑選的照片")
     func photoService_UI測試模式挑選兩張_加入兩張內建圖片() async throws {
-        try await SharedLedgerTestSupport.withLedger { @MainActor environment in
+        try await SharedLedgerTestSupport.withLedger { environment in
             // Given
             let liveImportCount = LockedValue(0)
             let liveService = PhotoService(

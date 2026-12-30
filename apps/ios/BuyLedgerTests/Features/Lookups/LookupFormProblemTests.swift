@@ -12,7 +12,6 @@ import Testing
 @testable import BuyLedger
 
 /// `LookupFormProblem` 的單元測試，涵蓋共用原因的對映、能不能載入最新內容與說明文字
-@MainActor
 struct LookupFormProblemTests {
 
     /// 驗證共用模組的四個原因各對映成一個原因，只有內容過期時可以載入最新內容

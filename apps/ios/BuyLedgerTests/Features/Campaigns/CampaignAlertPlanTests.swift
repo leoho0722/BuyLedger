@@ -10,7 +10,6 @@ import Testing
 @testable import BuyLedger
 
 /// `CampaignAlertPlan` 的單元測試，涵蓋表單佔用畫面時的等待，以及確認框與通知的先後
-@MainActor
 struct CampaignAlertPlanTests {
 
     // spectra-scenario: campaign-write-ordering / A failure arriving while the form is open waits for it to close

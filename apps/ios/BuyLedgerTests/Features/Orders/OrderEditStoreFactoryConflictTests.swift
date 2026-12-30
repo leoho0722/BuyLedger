@@ -25,7 +25,7 @@ struct OrderEditStoreFactoryConflictTests {
     /// - Throws: 建立資料庫、讀寫訂單或關閉資料庫失敗時丟出錯誤
     @Test("以最新內容繼續時保留自己改過的欄位")
     func conflict_別處改了類別後繼續_保留備註並採用新類別() async throws {
-        try await SharedLedgerTestSupport.withLedger { @MainActor environment in
+        try await SharedLedgerTestSupport.withLedger { environment in
             // Given
             let access = OrderEditStoreTestSupport.makeOrderAccess(environment)
             let original = OrderEditStoreTestSupport.makeOrder()
@@ -84,7 +84,7 @@ struct OrderEditStoreFactoryConflictTests {
     /// - Throws: 建立資料庫、讀寫訂單或關閉資料庫失敗時丟出錯誤
     @Test("兩邊改了同一個欄位時，繼續後保留自己輸入的值")
     func conflict_兩邊改了同一個欄位_繼續後保留輸入() async throws {
-        try await SharedLedgerTestSupport.withLedger { @MainActor environment in
+        try await SharedLedgerTestSupport.withLedger { environment in
             // Given
             let access = OrderEditStoreTestSupport.makeOrderAccess(environment)
             let original = OrderEditStoreTestSupport.makeOrder()
@@ -125,7 +125,7 @@ struct OrderEditStoreFactoryConflictTests {
     /// - Throws: 建立資料庫、寫入照片、讀寫訂單或關閉資料庫失敗時丟出錯誤
     @Test("捨棄修改時關閉表單並刪除新挑選的照片")
     func conflict_捨棄修改_關閉並刪除暫存照片() async throws {
-        try await SharedLedgerTestSupport.withLedger { @MainActor environment in
+        try await SharedLedgerTestSupport.withLedger { environment in
             // Given
             let access = OrderEditStoreTestSupport.makeOrderAccess(environment)
             let original = OrderEditStoreTestSupport.makeOrder()
@@ -166,7 +166,7 @@ struct OrderEditStoreFactoryConflictTests {
     /// - Throws: 建立資料庫、寫入照片、讀寫訂單或關閉資料庫失敗時丟出錯誤
     @Test("兩個視窗各換一張照片時，後存的列出照片不同")
     func conflict_兩個表單各換照片_後存的不寫入() async throws {
-        try await SharedLedgerTestSupport.withLedger { @MainActor environment in
+        try await SharedLedgerTestSupport.withLedger { environment in
             // Given
             let access = OrderEditStoreTestSupport.makeOrderAccess(environment)
             try await access.putOrder(OrderEditStoreTestSupport.makeOrder())
@@ -229,7 +229,7 @@ struct OrderEditStoreFactoryConflictTests {
     /// - Throws: 建立資料庫、讀寫訂單或關閉資料庫失敗時丟出錯誤
     @Test("訂單已刪除時不新增訂單，只能關閉")
     func save_訂單已在別處刪除_說明並只能關閉() async throws {
-        try await SharedLedgerTestSupport.withLedger { @MainActor environment in
+        try await SharedLedgerTestSupport.withLedger { environment in
             // Given
             let access = OrderEditStoreTestSupport.makeOrderAccess(environment)
             try await access.putOrder(OrderEditStoreTestSupport.makeOrder())
@@ -259,7 +259,7 @@ struct OrderEditStoreFactoryConflictTests {
     /// - Throws: 建立資料庫、讀寫訂單或關閉資料庫失敗時丟出錯誤
     @Test("合併來源改過時不合併，只能關閉")
     func save_合併來源已改過_不合併並只能關閉() async throws {
-        try await SharedLedgerTestSupport.withLedger { @MainActor environment in
+        try await SharedLedgerTestSupport.withLedger { environment in
             // Given
             let access = OrderEditStoreTestSupport.makeOrderAccess(environment)
             let primary = OrderEditStoreTestSupport.makeOrder()

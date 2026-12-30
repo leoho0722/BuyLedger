@@ -48,7 +48,7 @@ struct LedgerQueryFaultTests {
         arguments: [String],
         expected: [QueryOutcome?]
     ) async throws {
-        try await SharedLedgerTestSupport.withLedger { @MainActor environment in
+        try await SharedLedgerTestSupport.withLedger { environment in
             // Given
             let orders = SharedOrderTestAccess(
                 environment: environment,
@@ -89,7 +89,7 @@ struct LedgerQueryFaultTests {
         target: String,
         expected: [Bool?]
     ) async throws {
-        try await SharedLedgerTestSupport.withLedger { @MainActor environment in
+        try await SharedLedgerTestSupport.withLedger { environment in
             // Given
             BLUITestHarness.injectLedgerQueryFaultIfNeeded(
                 into: environment.object,
@@ -116,7 +116,7 @@ struct LedgerQueryFaultTests {
     /// - Throws: 建立資料庫或讀取串流失敗時丟出錯誤
     @Test("要求延遲時每次讀取都等完指定的秒數才失敗")
     func injectLedgerQueryFault_要求延遲_等完指定的秒數才失敗() async throws {
-        try await SharedLedgerTestSupport.withLedger { @MainActor environment in
+        try await SharedLedgerTestSupport.withLedger { environment in
             // Given
             let durations = LockedValue<[Duration]>([])
             let sleepStarted = Signal()
@@ -164,7 +164,7 @@ struct LedgerQueryFaultTests {
     /// - Throws: 建立資料庫、寫入訂單或讀取串流失敗時丟出錯誤
     @Test("只有第一次失敗時，一起等待的兩個畫面看到同一次失敗")
     func injectLedgerQueryFault_只有第一次失敗_一起等待的畫面看到同一次失敗() async throws {
-        try await SharedLedgerTestSupport.withLedger { @MainActor environment in
+        try await SharedLedgerTestSupport.withLedger { environment in
             // Given
             let orders = SharedOrderTestAccess(
                 environment: environment,
@@ -231,7 +231,7 @@ struct LedgerQueryFaultTests {
         ] as [[String]]
     )
     func injectLedgerQueryFault_沒有有效的秒數_不等待直接失敗(delayArguments: [String]) async throws {
-        try await SharedLedgerTestSupport.withLedger { @MainActor environment in
+        try await SharedLedgerTestSupport.withLedger { environment in
             // Given
             let durations = LockedValue<[Duration]>([])
             BLUITestHarness.injectLedgerQueryFaultIfNeeded(

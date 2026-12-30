@@ -97,7 +97,6 @@ private extension AISummaryStorePerformanceTests {
     }
 
     /// 記錄每次對映時間的包裝，對映交給畫面使用的實作
-    @MainActor
     final class TimedMapping {
 
         /// 每次對映的時間，依對映順序

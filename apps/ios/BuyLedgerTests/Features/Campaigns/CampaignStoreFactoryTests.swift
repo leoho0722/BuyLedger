@@ -24,7 +24,7 @@ struct CampaignStoreFactoryTests {
     /// - Throws: 建立或關閉資料庫失敗時丟出錯誤
     @Test("正式工廠建立的 handle 先載入中，讀完後沒有開團")
     func make_空的共用資料庫_讀完後沒有開團() async throws {
-        try await SharedLedgerTestSupport.withLedger { @MainActor environment in
+        try await SharedLedgerTestSupport.withLedger { environment in
             // Given
             let factory = CampaignStoreFactory.live(environment: environment)
 
@@ -45,7 +45,7 @@ struct CampaignStoreFactoryTests {
     /// - Throws: 建立資料庫、寫入開團或關閉資料庫失敗時丟出錯誤
     @Test("新增、點選與編輯各交出一個目的地")
     func send_新增與點選與編輯_依序交出目的地() async throws {
-        try await SharedLedgerTestSupport.withLedger { @MainActor environment in
+        try await SharedLedgerTestSupport.withLedger { environment in
             // Given
             let access = SharedCampaignTestAccess(environment: environment)
             try await access.putCampaign(.fixture(id: "C1", name: "四月韓國團"))
@@ -78,7 +78,7 @@ struct CampaignStoreFactoryTests {
     /// - Throws: 建立資料庫、讀寫開團或關閉資料庫失敗時丟出錯誤
     @Test("確認刪除後移除開團並交出刪除輸出")
     func send_確認刪除_移除開團並交出名稱() async throws {
-        try await SharedLedgerTestSupport.withLedger { @MainActor environment in
+        try await SharedLedgerTestSupport.withLedger { environment in
             // Given
             let access = SharedCampaignTestAccess(environment: environment)
             try await access.putCampaign(.fixture(id: "C1", name: "四月韓國團"))

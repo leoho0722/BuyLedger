@@ -11,7 +11,6 @@ import XCTest
 // MARK: - Internal Method
 
 /// 依目前畫面顯示的標題查詢系統導覽列
-@MainActor
 extension XCUIApplication {
 
     /// 判斷任一導覽列中是否有指定標題可見

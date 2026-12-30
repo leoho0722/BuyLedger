@@ -44,7 +44,6 @@ extension XCUIApplication {
     ///   - file: 失敗時回報的檔案位置
     ///   - line: 失敗時回報的行號
     /// - Throws: 診斷資料記錄後丟出 `UITestError.stopped`
-    @MainActor
     func stopWithDiagnostics(
         _ message: String,
         file: StaticString = #filePath,

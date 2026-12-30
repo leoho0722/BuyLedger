@@ -14,7 +14,6 @@ import Testing
 /// 合併流程各層內容的單元測試，涵蓋候選區段、候選列、照片挑選與說明文字
 ///
 /// - Note: 整個合併狀態只有共用模組能建立，由 `OrderMergeStoreFactoryTests` 以真的 Store 驗證
-@MainActor
 struct OrderMergeViewStateTests {
 
     // MARK: - Properties
@@ -28,6 +27,7 @@ struct OrderMergeViewStateTests {
     // MARK: - Init
 
     /// 建立把紀錄寫進 `faults` 的讀取器
+    @MainActor
     init() {
         let faults = faults
         reader = SharedFieldReader(screenName: "合併流程", record: { faults.append($0) })
@@ -35,6 +35,7 @@ struct OrderMergeViewStateTests {
 
     /// 驗證載入中與失敗各是一種內容，沒有候選訂單時是空的清單而不是載入中
     @Test("載入中、失敗與沒有候選訂單各是一種內容")
+    @MainActor
     func content_沒有候選訂單_分辨載入中與失敗() {
         // Given
         let contents: [any Shared.OrderMergeContent] = [
@@ -53,6 +54,7 @@ struct OrderMergeViewStateTests {
     // spectra-scenario: order-merge / Candidates are grouped by date sections
     /// 驗證四種日期各對映成區段標題，候選訂單的每個欄位與篩選說明都對映
     @Test("四種日期、候選訂單與篩選說明逐一對映")
+    @MainActor
     func content_讀到候選訂單_每個欄位逐一對映() {
         // Given
         let notice = Shared.OrderMergeFilterNotice(currencyCode: "JPY", customerName: "陳美惠")
@@ -115,6 +117,7 @@ struct OrderMergeViewStateTests {
     // spectra-scenario: order-row-summary / Charged-amount variant
     /// 驗證候選列列出每項商品與客戶實付；沒有商品時沒有摘要，讀不懂的金額沒有值
     @Test("候選列顯示商品摘要與客戶實付")
+    @MainActor
     func rowContent_有無商品與金額_顯示摘要與客戶實付() {
         // Given
         let readable = OrderMergeCandidate(makeCandidate(), reader: reader)

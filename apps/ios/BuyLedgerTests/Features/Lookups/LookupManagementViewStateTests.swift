@@ -11,7 +11,6 @@ import Testing
 @testable import BuyLedger
 
 /// `LookupManagementViewState` 的單元測試，涵蓋共用狀態的對映、呈現規則與焦點規則
-@MainActor
 struct LookupManagementViewStateTests {
 
     /// 驗證讀到的名稱依原順序顯示，刪除確認帶出項目名稱
