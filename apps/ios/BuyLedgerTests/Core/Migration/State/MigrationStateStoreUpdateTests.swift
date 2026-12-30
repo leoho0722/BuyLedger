@@ -290,9 +290,7 @@ struct MigrationStateStoreUpdateTests {
         let fileURL = MigrationStateStoreTestSupport.stateFileURL(in: directory)
         let original = Data(MigrationStateStoreTestSupport.swiftDataStateJSON.utf8)
         try original.write(to: fileURL)
-        let store = makeStoreWithFailingSynchronization(
-            in: directory
-        )
+        let store = makeStoreWithFailingSynchronization(in: directory)
         let originalAccess = store.access
 
         // When
@@ -417,10 +415,7 @@ struct MigrationStateStoreUpdateTests {
         defer { MigrationStateStoreTestSupport.removeDirectory(directory) }
         let fileURL = MigrationStateStoreTestSupport.stateFileURL(in: directory)
         try Data(MigrationStateStoreTestSupport.swiftDataStateJSON.utf8).write(to: fileURL)
-        let store = makeStoreWithFailingRestoration(
-            in: directory,
-            writeLimit: 1
-        )
+        let store = makeStoreWithFailingRestoration(in: directory, writeLimit: 1)
 
         // When
         let error = #expect(throws: MigrationStateError.self) {
@@ -460,10 +455,7 @@ struct MigrationStateStoreUpdateTests {
         let fileURL = MigrationStateStoreTestSupport.stateFileURL(in: directory)
         let original = Data(MigrationStateStoreTestSupport.swiftDataStateJSON.utf8)
         try original.write(to: fileURL)
-        let store = makeStoreWithFailingRestoration(
-            in: directory,
-            writeLimit: 1
-        )
+        let store = makeStoreWithFailingRestoration(in: directory, writeLimit: 1)
         #expect(throws: MigrationStateError.self) {
             try store.recordSwitch(at: EpochMilliseconds(3_000))
         }
@@ -557,9 +549,7 @@ struct MigrationStateStoreUpdateTests {
         // Given
         let directory = try MigrationStateStoreTestSupport.makeDirectory()
         defer { MigrationStateStoreTestSupport.removeDirectory(directory) }
-        let store = makeStoreWithFailingSynchronization(
-            in: directory
-        )
+        let store = makeStoreWithFailingSynchronization(in: directory)
 
         // When
         #expect(throws: MigrationStateError.self) {

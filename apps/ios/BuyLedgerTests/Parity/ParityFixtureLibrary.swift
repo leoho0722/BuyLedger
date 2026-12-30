@@ -94,11 +94,7 @@ private extension ParityFixtureLibrary {
                 )
             )
         }
-        let fixture = Fixture(
-            formatVersion: formatVersion,
-            subject: subject.name,
-            cases: cases
-        )
+        let fixture = Fixture(formatVersion: formatVersion, subject: subject.name, cases: cases)
         let encoded = try String(decoding: encode(fixture, subject: subject), as: UTF8.self)
         // 結構字元都是 ASCII，逐個 UTF-16 單元改寫不會動到結構；補充平面的字元自然成為代理對
         var text = ""

@@ -172,10 +172,7 @@ struct LocalizationCatalogTests {
                 chinese: "common.action.cancel",
                 english: "Cancel"
             ),
-            "common.action.save": catalogEntry(
-                chinese: "儲存",
-                english: " common.action.cancel "
-            ),
+            "common.action.save": catalogEntry(chinese: "儲存", english: " common.action.cancel "),
             "orders.list.count": pluralEntry,
             "save_button": catalogEntry(chinese: "儲存", english: "save_button"),
         ]

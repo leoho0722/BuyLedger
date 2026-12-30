@@ -1,4 +1,4 @@
-package com.leoho.buyledger.ui.components
+package com.leoho.buyledger.ui.orders
 
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.res.stringResource

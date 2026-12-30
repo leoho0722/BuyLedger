@@ -456,7 +456,7 @@ private extension SharedStoreHostPerformanceTests {
         )
     }
 
-    /// 逐字輸入搜尋文字再逐字刪除，重複 5 輪
+    /// 逐字輸入搜尋文字再逐字刪除，重複數輪
     ///
     /// - Parameters:
     ///   - handle: 顯示中的訂單清單
@@ -475,9 +475,7 @@ private extension SharedStoreHostPerformanceTests {
         var result = TypingResult()
         for round in 0..<roundCount {
             for length in lengths {
-                let intent = OrderListIntent.SearchTextChanged(
-                    text: String(query.prefix(length))
-                )
+                let intent = OrderListIntent.SearchTextChanged(text: String(query.prefix(length)))
                 let busyStart = mainThreadTime
                 let start = clock.now
                 handle.host.send(intent)
@@ -496,7 +494,7 @@ private extension SharedStoreHostPerformanceTests {
         return result
     }
 
-    /// 改變一筆訂單的狀態讓背景重新讀取並建立全部的列，同時輸入一次，重複 10 次
+    /// 改變一筆訂單的狀態讓背景重新讀取並建立全部的列，同時輸入一次，重複多次
     ///
     /// 輸入的文字都符合全部的列，每次重建後畫面值的大小相同，記憶體用量才能互相比較
     ///

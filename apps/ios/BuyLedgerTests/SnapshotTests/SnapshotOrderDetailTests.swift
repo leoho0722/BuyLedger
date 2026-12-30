@@ -121,9 +121,7 @@ struct SnapshotOrderDetailTests {
     @Test("訂單詳情的深色外觀與最大字級", arguments: SnapshotAppearance.darkAndLargestText)
     func orderDetailView_不同外觀與字級_各區段都看得到(variant: SnapshotAppearance) {
         // Given
-        let content = makeCardlessContent(
-            amountScale: variant.isLargestText ? 1_000_000 : 1
-        )
+        let content = makeCardlessContent(amountScale: variant.isLargestText ? 1_000_000 : 1)
         let viewState = OrderDetailViewState.makeSample(content: .loaded(content))
 
         // When

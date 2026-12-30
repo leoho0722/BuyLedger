@@ -255,10 +255,7 @@ struct UnreadableStateFileTests {
         let reason = LaunchBlockReason.stateFileUnreadable(canRebuildFromLedger: false)
         var assembly = device.makeAssembly(at: MigrationTestDevice.nextDayTime)
         assembly.makeStateStore = { directory, writerBuild in
-            makeStoreFailingSequenceWrite(
-                in: directory,
-                writerBuild: writerBuild
-            )
+            makeStoreFailingSequenceWrite(in: directory, writerBuild: writerBuild)
         }
         let launch = await device.launch(assembly)
 

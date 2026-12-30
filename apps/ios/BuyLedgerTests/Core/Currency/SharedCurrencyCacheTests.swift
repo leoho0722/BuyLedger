@@ -32,9 +32,7 @@ struct SharedCurrencyCacheTests {
             // Then
             let content = try await cache.fetch()
             #expect(initialContent == CurrencyCacheContent(codes: [], updatedAt: nil))
-            #expect(
-                content == CurrencyCacheContent(codes: ["TWD", "USD"], updatedAt: updatedAt)
-            )
+            #expect(content == CurrencyCacheContent(codes: ["TWD", "USD"], updatedAt: updatedAt))
         }
     }
 

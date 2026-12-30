@@ -13,9 +13,6 @@ struct AppCheckConfigurationTests {
 
     // MARK: - Properties
 
-    /// 除錯用提供者的型別名稱開頭，工廠與提供者都包含在內
-    private let debugProviderName = "AppCheckDebugProvider"
-
     /// 判斷方式要分得出來的寫法
     private static let samples = [
         Sample(source: "#if DEBUG\nAppCheckDebugProviderFactory()\n#endif", isOutside: false),
@@ -28,6 +25,9 @@ struct AppCheckConfigurationTests {
         Sample(source: "#if !DEBUG\nAppCheckDebugProviderFactory()\n#endif", isOutside: true),
         Sample(source: "#if DEBUG\n#endif\nAppCheckDebugProvider(app: app)", isOutside: true),
     ]
+
+    /// 除錯用提供者的型別名稱開頭，工廠與提供者都包含在內
+    private let debugProviderName = "AppCheckDebugProvider"
 
     /// 驗證除錯用的提供者只出現在 `#if DEBUG` 之內，Release 沒有辦法選到它
     ///

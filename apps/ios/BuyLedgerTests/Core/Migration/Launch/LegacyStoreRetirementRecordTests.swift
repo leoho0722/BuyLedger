@@ -132,10 +132,7 @@ struct LegacyStoreRetirementRecordTests {
         let device = try await makeDevice(leftover)
         var assembly = device.makeAssembly(at: MigrationTestDevice.nextDayTime)
         assembly.makeStateStore = { directory, writerBuild in
-            makeStoreKeepingWriteBackRecord(
-                in: directory,
-                writerBuild: writerBuild
-            )
+            makeStoreKeepingWriteBackRecord(in: directory, writerBuild: writerBuild)
         }
         let interrupted = await device.launch(assembly)
         let interruptedStatus = try await interrupted.sharedStatus()

@@ -217,6 +217,7 @@ extension BLUITestSeedOrders {
     /// - Parameter referenceDate: 推導日期的基準時間點
     /// - Returns: 帶照片的訂單種子
     func makePhotoOrders(referenceDate: Date) -> [LedgerOrder] {
+        // 和共用模組的照片上限相同，照片剛好加滿
         let photoCount = 5
         return [
             orderValues.makeOrder(

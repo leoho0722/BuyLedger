@@ -22,9 +22,6 @@ struct OrderEditConflictValueRow: View {
     /// 訂購日期使用的時區
     @Environment(\.timeZone) private var timeZone
 
-    /// 照片縮圖的寬高，和表單的縮圖相同
-    private let photoSize = BLPhotoThumbnail.baseSize
-
     /// 內容的來源：目前的內容或使用者輸入的內容
     let title: LocalizedStringResource
 
@@ -187,6 +184,8 @@ private extension OrderEditConflictValueRow {
     /// - Returns: 依順序排列的縮圖；沒有照片時是「—」
     @ViewBuilder
     func photoList(_ photos: [OrderEditPhoto]) -> some View {
+        // 和表單的縮圖大小相同
+        let photoSize = BLPhotoThumbnail.baseSize
         if photos.isEmpty {
             placeholder
         } else {

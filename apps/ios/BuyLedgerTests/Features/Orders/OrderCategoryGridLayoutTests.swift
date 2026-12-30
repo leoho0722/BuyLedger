@@ -15,13 +15,6 @@ struct OrderCategoryGridLayoutTests {
 
     // MARK: - Properties
 
-    /// 切段測試共用的版面參數；切段只看呼叫時傳入的欄數
-    private let layout = OrderCategoryGridLayout(
-        minimumCellWidth: 96,
-        spacing: 8,
-        isAccessibilitySize: false
-    )
-
     /// 欄數計算的測試案例，涵蓋寬度、最小格寬與無障礙字級的組合
     private static let columnCases: [ColumnCase] = [
         ColumnCase(
@@ -134,6 +127,11 @@ struct OrderCategoryGridLayoutTests {
     func rows_三欄切段_最後一列補齊佔位格(splitCase: RowSplitCase) {
         // Given
         let columnCount = 3
+        let layout = OrderCategoryGridLayout(
+            minimumCellWidth: 96,
+            spacing: 8,
+            isAccessibilitySize: false
+        )
 
         // When
         let rows = layout.rows(
@@ -153,13 +151,14 @@ struct OrderCategoryGridLayoutTests {
         // Given
         let categories = ["美妝", "3C", "零食", "書籍", "服飾", "食品", "文具"]
         let columnCount = 3
+        let layout = OrderCategoryGridLayout(
+            minimumCellWidth: 96,
+            spacing: 8,
+            isAccessibilitySize: false
+        )
 
         // When
-        let rows = layout.rows(
-            kind: .closed,
-            categories: categories,
-            columnCount: columnCount
-        )
+        let rows = layout.rows(kind: .closed, categories: categories, columnCount: columnCount)
 
         // Then
         #expect(rows.flatMap(\.categories) == categories)
@@ -171,13 +170,14 @@ struct OrderCategoryGridLayoutTests {
         // Given
         let categories = ["美妝", "3C", "零食", "書籍"]
         let columnCount = 3
+        let layout = OrderCategoryGridLayout(
+            minimumCellWidth: 96,
+            spacing: 8,
+            isAccessibilitySize: false
+        )
 
         // When
-        let rows = layout.rows(
-            kind: .closed,
-            categories: categories,
-            columnCount: columnCount
-        )
+        let rows = layout.rows(kind: .closed, categories: categories, columnCount: columnCount)
 
         // Then
         #expect(
@@ -194,13 +194,14 @@ struct OrderCategoryGridLayoutTests {
         // Given
         let categories = ["美妝", "3C"]
         let columnCount = 1
+        let layout = OrderCategoryGridLayout(
+            minimumCellWidth: 96,
+            spacing: 8,
+            isAccessibilitySize: false
+        )
 
         // When
-        let rows = layout.rows(
-            kind: .ongoing,
-            categories: categories,
-            columnCount: columnCount
-        )
+        let rows = layout.rows(kind: .ongoing, categories: categories, columnCount: columnCount)
 
         // Then
         #expect(rows.map { $0.categories.count } == [1, 1])
@@ -213,13 +214,14 @@ struct OrderCategoryGridLayoutTests {
         // Given
         let categories: [String] = []
         let columnCount = 3
+        let layout = OrderCategoryGridLayout(
+            minimumCellWidth: 96,
+            spacing: 8,
+            isAccessibilitySize: false
+        )
 
         // When
-        let rows = layout.rows(
-            kind: .ongoing,
-            categories: categories,
-            columnCount: columnCount
-        )
+        let rows = layout.rows(kind: .ongoing, categories: categories, columnCount: columnCount)
 
         // Then
         #expect(rows.isEmpty)

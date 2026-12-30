@@ -105,9 +105,7 @@ struct OrderDateSectionTitleFormatStyleTests {
 
         // Then
         #expect(titles == [.today, .yesterday, .sameYear(day), .otherYear(day)])
-        #expect(
-            kinds.count == SharedPresentation.OrderDayKind.allCases.count
-        )
+        #expect(kinds.count == SharedPresentation.OrderDayKind.allCases.count)
     }
 }
 
