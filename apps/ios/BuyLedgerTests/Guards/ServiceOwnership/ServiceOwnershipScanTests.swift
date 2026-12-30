@@ -5,7 +5,6 @@
 //  Created by Leo Ho on 2026/10/16.
 //
 
-import Foundation
 import Testing
 
 /// 服務擁有權的單元測試，涵蓋專屬服務取用邊界與各功能資料庫服務數量

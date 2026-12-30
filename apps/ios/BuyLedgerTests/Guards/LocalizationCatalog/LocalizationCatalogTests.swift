@@ -94,7 +94,7 @@ struct LocalizationCatalogTests {
         #expect(keys.isEmpty, "英文值仍含中文：\(keys)")
     }
 
-    /// 驗證英文值含中文的條目會被列出，單複數變體的任一項含中文也算，不需翻譯的條目除外
+    /// 驗證英文值含中文的條目會被列出，單複數變體與替代變數的任一項含中文也算，不需翻譯的條目除外
     @Test
     func findChineseEnglishValues_合成條目_列出英文值含中文的key() {
         // Given
@@ -107,6 +107,16 @@ struct LocalizationCatalogTests {
                 ],
             ],
             "single": ["localizations": ["en": chineseUnit]],
+            "substitution": [
+                "localizations": [
+                    "en": [
+                        "stringUnit": ["value": "%#@count@"],
+                        "substitutions": [
+                            "count": ["variations": ["plural": ["one": chineseUnit]]],
+                        ],
+                    ],
+                ],
+            ],
             "translated": ["localizations": ["en": englishUnit, "zh-Hant": chineseUnit]],
             "untranslatable": [
                 "shouldTranslate": false,
@@ -118,7 +128,7 @@ struct LocalizationCatalogTests {
         let keys = findChineseEnglishValues(in: strings)
 
         // Then
-        #expect(keys == ["plural", "single"])
+        #expect(keys == ["plural", "single", "substitution"])
     }
 
     // spectra-scenario: app-localization / Both supported localizations are complete
@@ -783,7 +793,7 @@ private extension LocalizationCatalogTests {
         return nil
     }
 
-    /// 找出需要翻譯、英文值卻含中文的條目，單複數變體逐一檢查
+    /// 找出需要翻譯、英文值卻含中文的條目，包含單複數變體與替代變數
     ///
     /// - Parameter strings: 字串目錄的 `strings` 內容
     /// - Returns: 依字母序排列的 key
@@ -794,17 +804,9 @@ private extension LocalizationCatalogTests {
                 return false
             }
             let localizations = record?["localizations"] as? [String: Any]
-            let english = localizations?["en"] as? [String: Any]
-            let variations = english?["variations"] as? [String: Any]
-            let plural = variations?["plural"] as? [String: Any] ?? [:]
-            let candidates = [english] + plural.values.map { $0 as? [String: Any] }
-            return candidates.contains { candidate in
-                let stringUnit = candidate?["stringUnit"] as? [String: Any]
-                let value = stringUnit?["value"] as? String ?? ""
-                return value.range(
-                    of: #"[\x{3400}-\x{9FFF}]"#,
-                    options: .regularExpression
-                ) != nil
+            let values = localizations?["en"].map { stringUnitValues(in: $0) } ?? []
+            return values.contains {
+                $0.range(of: #"[\x{3400}-\x{9FFF}]"#, options: .regularExpression) != nil
             }
         }
     }

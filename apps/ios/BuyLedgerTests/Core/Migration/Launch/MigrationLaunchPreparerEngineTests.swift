@@ -427,9 +427,9 @@ private extension MigrationLaunchPreparerEngineTests {
             await SharedLedger(environment: environment).status()
         }
 
-        /// 開始觀察啟動準備
+        /// 開始啟動準備，結果送到接收端
         ///
-        /// - Returns: 取消就停止觀察的工作
+        /// - Returns: 取消就停止準備的工作
         func prepare() -> Task<Void, any Error> {
             Task { [preparer, emitter] in
                 try await preparer.object.prepare(emitter: emitter.object)
@@ -458,9 +458,9 @@ private extension MigrationLaunchPreparerEngineTests {
             return nil
         }
 
-        /// 停止觀察，等引擎做完再關閉共用資料庫
+        /// 停止準備，等引擎做完再關閉共用資料庫
         ///
-        /// - Parameter observation: 觀察啟動準備的工作
+        /// - Parameter observation: 啟動準備的工作
         /// - Throws: 關閉失敗時丟出錯誤
         func finish(_ observation: Task<Void, any Error>) async throws {
             observation.cancel()
@@ -480,7 +480,7 @@ private extension MigrationLaunchPreparerEngineTests {
     /// - Parameters:
     ///   - assembly: 這次啟動的組裝
     ///   - quarantineStore: 搬移 SwiftData 檔案的方式，預設不做事
-    /// - Returns: 還沒開始觀察的啟動
+    /// - Returns: 還沒開始準備的啟動
     func makeLaunch(
         _ assembly: MigrationAssembly,
         quarantineStore: @escaping MigrationLaunchPreparer.QuarantineStore = {}

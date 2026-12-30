@@ -5,8 +5,6 @@
 //  Created by Leo Ho on 2026/10/16.
 //
 
-import Foundation
-
 /// 唯讀掃描原始碼，收集服務宣告並執行服務擁有權的兩條守門規則
 struct ServiceOwnershipScanner {
 
