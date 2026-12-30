@@ -4,7 +4,7 @@
 
 檔案由測試產生，**不要手改**：案例的輸入寫在 Swift 測試內，只改 JSON 會讓測試失敗。Swift 實作已移除的主題不再重錄，修改方式見「修改公式或案例」。
 
-例外是 Swift 實作已經隨畫面或寫入移除的主題 (下表的 Swift 實作寫「已移除」)：期望值是移除當下的 Swift 結果，之後由 Kotlin 驗證，案例與期望值直接在 JSON 修改。其中 `customer-rows` 與 `insights-stats` 另由 iOS 端的 `CustomersStoreParityTests`、`InsightsStoreParityTests` 經共用 Store 讀出同一批案例；`dashboard-stats`、`quote-pricing` 與 `repository-scenarios` 只由 Kotlin 驗證。案例數登記在 `shared/build-logic/` 的 `ParityFixtures`，不符時 `./gradlew check` 失敗，案例才不會無意間變少。
+例外是 Swift 實作已經隨畫面或寫入移除的主題 (下表的 Swift 實作寫「已移除」)：期望值是移除當下的 Swift 結果，之後由 Kotlin 驗證，案例與期望值直接在 JSON 修改。其中 `customer-rows` 與 `insights-stats` 另由 iOS 端的 `CustomersStoreParityTests`、`InsightsStoreParityTests` 經共用 Store 讀出同一批案例；`dashboard-stats`、`fee-entry-resolution`、`quote-pricing` 與 `repository-scenarios` 只由 Kotlin 驗證。案例數登記在 `shared/build-logic/` 的 `ParityFixtures`，不符時 `./gradlew check` 失敗，案例才不會無意間變少。
 
 ## 主題
 
@@ -12,7 +12,7 @@
 | --- | --- | --- |
 | `decimal-arithmetic.json` | 加、減、乘、除法後捨入到小數 10 位、百分比捨入、金額取整 | `Decimal+Extensions`、`FeeRounding` |
 | `order-summary.json` | 收款、成本、費用、獲利與毛利率，含合併後的訂單 | `OrderSummary`、`LedgerOrder` |
-| `fee-entry-resolution.json` | 新訂單、換訂單來源、換付款方式與新增費用時帶入的費用 | `OrderFeeEntryResolver` |
+| `fee-entry-resolution.json` | 新訂單、換訂單來源、換付款方式與新增費用時帶入的費用 | 已移除，由 Kotlin 的 `OrderFeeEntryResolver` 計算 |
 | `revenue-attribution.json` | 哪些訂單計入營收與類別，以及合併後的欄位 | `LedgerOrder` |
 | `campaign-summary.json` | 開團的分貨、收款與到貨進度 | 已移除，由 Kotlin 的 `CampaignSummary` 計算 |
 | `dashboard-stats.json` | 本月統計、與上月的比較、月目標與近期訂單 | 已移除，由 Kotlin 的 `DashboardStats` 計算 |
@@ -143,6 +143,6 @@ cd shared && ./gradlew :core-model:allTests :domain:allTests :data:allTests
 ## 修改公式或案例
 
 - **改了 Swift 公式，就在同一個 PR 重錄**，並在 PR 說明列出哪些期望值改變、為什麼。沒有預期的改變表示公式被無意改動。
-- **Swift 實作已移除的主題** (`campaign-summary`、`customer-rows`、`dashboard-stats`、`insights-stats`、`quote-pricing`、`repository-scenarios`)：公式的決定有紀錄時才改期望值，Kotlin 實作與 JSON 在同一個 PR 一起改；案例數登記在 `ParityFixtures`，增減案例時一起改。
+- **Swift 實作已移除的主題** (`campaign-summary`、`customer-rows`、`dashboard-stats`、`fee-entry-resolution`、`insights-stats`、`quote-pricing`、`repository-scenarios`)：公式的決定有紀錄時才改期望值，Kotlin 實作與 JSON 在同一個 PR 一起改；案例數登記在 `ParityFixtures`，增減案例時一起改。
 - **新增案例** (Swift 仍有實作的主題) 寫在 `apps/ios/BuyLedgerTests/Parity/Subjects/` 對應主題的 `cases`，再重錄。
 - **新增主題** (Swift 有實作時)：Swift 端新增一個 `ParitySubjectProtocol` 的實作，並在 `ParityFixtureTests` 加一個測試；Kotlin 端在 `ParityFixtures` 的對應表加上它，並在負責的模組寫 `<主題>Parity`。最後更新上面的表格。

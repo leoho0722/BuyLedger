@@ -60,6 +60,33 @@ extension AppCheckTokenSource {
             }
         )
     }
+
+    /// 建立正式 App 的實作；Firebase 沒有初始化時回報 App 驗證失敗，不呼叫 App Check
+    ///
+    /// - Parameter clock: 計算等待上限的時鐘
+    init(clock: any Clock<Duration>) {
+        self.init(clock: clock) { request, completion in
+            // 沒有初始化時 `AppCheck.appCheck()` 會丟出 Swift 接不住的例外
+            guard let app = FirebaseApp.app(), let appCheck = AppCheck.appCheck(app: app) else {
+                completion(.failure(Self.notConfiguredError()))
+                return
+            }
+
+            let handler: @Sendable (AppCheckToken?, (any Error)?) -> Void = { token, error in
+                completion(Self.answer(token: token, error: error))
+            }
+            switch request {
+            case .cached:
+                appCheck.token(forcingRefresh: false, completion: handler)
+
+            case .renewed:
+                appCheck.token(forcingRefresh: true, completion: handler)
+
+            case .limitedUse:
+                appCheck.limitedUseToken(completion: handler)
+            }
+        }
+    }
 }
 
 // MARK: - Nested Types
@@ -101,34 +128,6 @@ private extension AppCheckTokenSource {
 // MARK: - Internal Method
 
 extension AppCheckTokenSource {
-
-    /// 建立正式 App 的實作；Firebase 沒有初始化時回報 App 驗證失敗，不呼叫 App Check
-    ///
-    /// - Parameter clock: 計算等待上限的時鐘
-    /// - Returns: 向 Firebase App Check 取得 token 的實作
-    static func live(clock: any Clock<Duration>) -> AppCheckTokenSource {
-        AppCheckTokenSource(clock: clock) { request, completion in
-            // 沒有初始化時 `AppCheck.appCheck()` 會丟出 Swift 接不住的例外
-            guard let app = FirebaseApp.app(), let appCheck = AppCheck.appCheck(app: app) else {
-                completion(.failure(Self.notConfiguredError()))
-                return
-            }
-
-            let handler: @Sendable (AppCheckToken?, (any Error)?) -> Void = { token, error in
-                completion(Self.answer(token: token, error: error))
-            }
-            switch request {
-            case .cached:
-                appCheck.token(forcingRefresh: false, completion: handler)
-
-            case .renewed:
-                appCheck.token(forcingRefresh: true, completion: handler)
-
-            case .limitedUse:
-                appCheck.limitedUseToken(completion: handler)
-            }
-        }
-    }
 
     /// 列出錯誤與它的底層錯誤，供診斷紀錄使用
     ///

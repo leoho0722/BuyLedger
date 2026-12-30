@@ -58,35 +58,6 @@ extension PersistenceContainer {
             }
         }
     }
-
-    /// CloudKit 同步策略
-    enum CloudKitOption: Equatable, Sendable {
-
-        /// 關閉 CloudKit 同步 (純本機儲存)
-        case disabled
-
-        /// 由 SwiftData 自動從 entitlements 推斷 CloudKit container ID
-        case automatic
-
-        /// 同步到自訂 container 的 CloudKit 私有資料庫
-        ///
-        /// - Parameter identifier: CloudKit container 的 ID
-        case privateContainer(String)
-
-        /// 對應到 ``ModelConfiguration/CloudKitDatabase`` 的設定值
-        var modelConfigurationValue: ModelConfiguration.CloudKitDatabase {
-            switch self {
-            case .disabled:
-                return .none
-
-            case .automatic:
-                return .automatic
-
-            case .privateContainer(let identifier):
-                return .private(identifier)
-            }
-        }
-    }
 }
 
 // MARK: - Computed Properties
@@ -187,7 +158,7 @@ private extension PersistenceContainer {
                 schema: schema,
                 url: storeURL,
                 allowsSave: true,
-                cloudKitDatabase: CloudKitOption.disabled.modelConfigurationValue
+                cloudKitDatabase: .none
             )
         } else {
             configuration = ModelConfiguration(
@@ -196,7 +167,7 @@ private extension PersistenceContainer {
                 isStoredInMemoryOnly: true,
                 allowsSave: true,
                 groupContainer: .none,
-                cloudKitDatabase: CloudKitOption.disabled.modelConfigurationValue
+                cloudKitDatabase: .none
             )
         }
 

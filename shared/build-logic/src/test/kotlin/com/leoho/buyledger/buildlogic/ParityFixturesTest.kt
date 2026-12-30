@@ -25,6 +25,7 @@ class ParityFixturesTest {
         "parity/campaign-summary.json" to 9,
         "parity/customer-rows.json" to 9,
         "parity/dashboard-stats.json" to 21,
+        "parity/fee-entry-resolution.json" to 9,
         "parity/insights-stats.json" to 20,
         "parity/quote-pricing.json" to 16,
         "parity/repository-scenarios.json" to 49,

@@ -39,7 +39,7 @@ extension OrderDetailCostComponent {
     ) {
         self.init(
             id: component.identifier,
-            kind: Kind(component),
+            kind: Kind(component.kind),
             amount: reader.decimal(component.amount, field: "costBreakdown.components.amount")
         )
     }
@@ -100,27 +100,27 @@ extension OrderDetailCostComponent {
 
 extension OrderDetailCostComponent.Kind {
 
-    /// 由共用模組的成本項目取得種類
+    /// 由共用模組的種類建立
     ///
     /// 列出每個種類、沒有 `default`，共用模組新增種類時編譯失敗
     ///
-    /// - Parameter component: 共用模組的成本項目，費用項目一定帶有名稱與位置
-    init(_ component: SharedPresentation.orderdetail.OrderDetailCostComponent) {
-        switch component.kind {
-        case .ITEM_COST:
+    /// - Parameter kind: 共用模組的成本項目種類
+    init(_ kind: any SharedPresentation.orderdetail.OrderDetailCostKind) {
+        switch kind.sealedType() {
+        case .itemCost:
             self = .itemCost
 
-        case .DOMESTIC_SHIPPING:
+        case .domesticShipping:
             self = .domesticShipping
 
-        case .INTERNATIONAL_SHIPPING:
+        case .internationalShipping:
             self = .internationalShipping
 
-        case .FOREIGN_DOMESTIC_SHIPPING:
+        case .foreignDomesticShipping:
             self = .foreignDomesticShipping
 
-        case .FEE:
-            self = .fee(name: component.feeName ?? "", index: Int(component.feeIndex ?? 0))
+        case .fee(let fee):
+            self = .fee(name: fee.value.name, index: Int(fee.value.index))
         }
     }
 }

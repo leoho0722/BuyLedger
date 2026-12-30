@@ -51,7 +51,7 @@ struct OrderEditPhotoImportTests {
             }
             let seed = OrderEditSeed.Existing(orderId: "A0001")
             let handle = await OrderEditStoreTestSupport.openForm(seed, in: environment)
-            let loader = OrderPhotoLoader.live(
+            let loader = OrderPhotoLoader(
                 photosDirectory: OrderEditStoreTestSupport.photosDirectory(of: environment)
             )
 
@@ -195,7 +195,7 @@ struct OrderEditPhotoImportTests {
         try await SharedLedgerTestSupport.withLedger { environment in
             // Given
             try await makeOrderMissingSecondPhoto(in: environment)
-            let loader = OrderPhotoLoader.live(
+            let loader = OrderPhotoLoader(
                 photosDirectory: OrderEditStoreTestSupport.photosDirectory(of: environment)
             )
 

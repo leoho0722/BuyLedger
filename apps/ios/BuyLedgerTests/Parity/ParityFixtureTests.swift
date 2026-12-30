@@ -51,19 +51,6 @@ struct ParityFixtureTests {
         #expect(mismatch == nil)
     }
 
-    /// 驗證費用帶入規則和對照檔相同
-    @Test
-    func check_feeEntryResolution_和對照檔相同() async {
-        // Given
-        let subject = FeeEntryResolutionParity()
-
-        // When
-        let mismatch = await mismatch(in: subject)
-
-        // Then
-        #expect(mismatch == nil)
-    }
-
     /// 驗證營收歸屬與合併結果和對照檔相同
     @Test
     func check_revenueAttribution_和對照檔相同() async {

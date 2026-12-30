@@ -6,7 +6,6 @@
 //
 
 import Foundation
-import Testing
 
 /// 為 snapshot 與 unit test 提供可重現的固定時間、行事曆與時區
 enum TestEnvironment {
@@ -27,16 +26,6 @@ extension TestEnvironment {
     static func fixedCalendar() -> Calendar {
         var calendar = Calendar(identifier: .gregorian)
         calendar.timeZone = .gmt
-        return calendar
-    }
-
-    /// 建立固定 UTC 西曆，避免機器時區影響提醒的日期與時間計算
-    ///
-    /// - Returns: 時區為 UTC 的西曆
-    /// - Throws: 無法建立 UTC 時區時由 `#require` 丟出測試錯誤
-    static func makeUTCCalendar() throws -> Calendar {
-        var calendar = Calendar(identifier: .gregorian)
-        calendar.timeZone = try #require(TimeZone(secondsFromGMT: 0))
         return calendar
     }
 }

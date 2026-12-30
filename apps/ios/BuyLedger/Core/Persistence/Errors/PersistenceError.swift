@@ -46,18 +46,6 @@ extension PersistenceError {
         }
     }
 
-    /// 把寫入操作丟出的錯誤轉成 `NSError`，包成持久化錯誤
-    ///
-    /// - Parameter operation: 可能拋出底層錯誤的寫入操作
-    /// - Throws: `operation` 失敗時以 `.saveFailed(underlying:)` 包裝原始錯誤
-    static func mapSave(_ operation: () throws(any Error) -> Void) throws(PersistenceError) {
-        do {
-            try operation()
-        } catch {
-            throw .saveFailed(underlying: error as NSError)
-        }
-    }
-
     /// 把容器建立操作丟出的錯誤轉成 `NSError`，包成持久化錯誤
     ///
     /// - Parameter operation: 可能拋出底層錯誤的容器建立操作

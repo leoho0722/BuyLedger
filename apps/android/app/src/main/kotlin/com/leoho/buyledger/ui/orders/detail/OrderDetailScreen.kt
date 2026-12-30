@@ -207,10 +207,10 @@ internal val previewOrderDetail = OrderDetailData(
     costBreakdown = OrderDetailCostBreakdown(
         totalCost = "9469",
         components = listOf(
-            OrderDetailCostComponent("item", OrderDetailCostKind.ITEM_COST, feeName = null, "8892", feeIndex = null),
-            OrderDetailCostComponent("tw", OrderDetailCostKind.DOMESTIC_SHIPPING, feeName = null, "80", null),
-            OrderDetailCostComponent("intl", OrderDetailCostKind.INTERNATIONAL_SHIPPING, feeName = null, "320", null),
-            OrderDetailCostComponent("fee", OrderDetailCostKind.FEE, feeName = "刷卡手續費", "177", feeIndex = 0),
+            OrderDetailCostComponent("item", OrderDetailCostKind.ItemCost, "8892"),
+            OrderDetailCostComponent("tw", OrderDetailCostKind.DomesticShipping, "80"),
+            OrderDetailCostComponent("intl", OrderDetailCostKind.InternationalShipping, "320"),
+            OrderDetailCostComponent("fee", OrderDetailCostKind.Fee("刷卡手續費", index = 0), "177"),
         ),
     ),
     items = listOf(

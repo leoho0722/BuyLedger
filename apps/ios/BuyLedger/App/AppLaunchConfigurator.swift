@@ -271,7 +271,9 @@ extension AppLaunchConfigurator {
             factories: .live(environment: ledger.environment),
             activeWindow: ActiveWindowTracker(),
             photoService: makePhotoService(environment: environment, makeUUID: platform.makeUUID),
-            photoLoader: .live(photosDirectory: platform.migrationFileLocations.photosDirectory),
+            photoLoader: OrderPhotoLoader(
+                photosDirectory: platform.migrationFileLocations.photosDirectory
+            ),
             appVersion: Bundle.appVersion,
             clock: platform.clock
         )
@@ -376,7 +378,7 @@ private extension AppLaunchConfigurator {
         makeUUID: @escaping @Sendable () -> UUID
     ) -> PhotoService {
         let writer = StagedPhotoWriter(environment: environment, makeUUID: makeUUID)
-        let service = PhotoService.live(writer: writer)
+        let service = PhotoService(writer: writer)
 #if DEBUG
         return BLUITestHarness.photoService(replacing: service, writer: writer)
 #else

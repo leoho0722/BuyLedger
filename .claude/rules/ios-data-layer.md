@@ -93,6 +93,6 @@ paths:
 - **新的內嵌值型別要在同一個 change 加進 `PersistedValueShapeTests`**：該測試鎖住內嵌 struct 的編碼鍵與 stored property 列表、落盤 enum 的 raw value 與內建幣別代碼；形狀改變時失敗訊息指回本檔。
 - **移除舊版本會抬高 floor，單向不可逆**：停在低於新 floor 的 store 會失去遷移路徑 (啟動時保留原始檔案並顯示阻斷式復原畫面)。
     - 只在確定沒有 store 停在被移除版本時才可移除，這個前提由使用者確認：提議前列出被移除版本最後作為 target 的發行版與日期、保留它的維護成本；agent 不自行認定前提成立，也不預設不可行。
-    - 「已在 target 就安全」是單一裝置的結論，建立在 CloudKit `.disabled` 上；啟用同步前要重新評估。
+    - 「已在 target 就安全」是單一裝置的結論，建立在 CloudKit 沒有啟用上；啟用同步前要重新評估。
 - **store 開不起來時保留檔案、退到 in-memory；還沒切換時阻斷正常介面**，已經切換時不開啟它，不受影響。任何資料都不可寫進這個 in-memory 容器：恢復資料要補正確的 migration stage，或經使用者確認後搬移 store 改用空白資料庫 (`PersistenceFailureView`)。
     - 搬移走 `PersistenceRecoveryService.quarantineStore`，由 `BuyLedgerDatabase.quarantineStore()` 依建立時給定的 `StoreLocation` 處理 (production 為 `.applicationSupport`)，不從 container 推斷：降級後 container 是 in-memory，仍要能隔離磁碟上的 store。

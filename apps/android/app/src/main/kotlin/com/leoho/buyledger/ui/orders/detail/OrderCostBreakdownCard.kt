@@ -138,17 +138,17 @@ private fun CostLegendTexts(
  * @return 固定項目的名稱；費用是使用者輸入的名稱，不翻譯
  */
 @Composable
-private fun costName(component: OrderDetailCostComponent): String = when (component.kind) {
-    OrderDetailCostKind.ITEM_COST -> stringResource(R.string.orders_detail_label_item_cost)
+private fun costName(component: OrderDetailCostComponent): String = when (val kind = component.kind) {
+    OrderDetailCostKind.ItemCost -> stringResource(R.string.orders_detail_label_item_cost)
 
-    OrderDetailCostKind.DOMESTIC_SHIPPING -> stringResource(R.string.orders_detail_label_local_shipping)
+    OrderDetailCostKind.DomesticShipping -> stringResource(R.string.orders_detail_label_local_shipping)
 
-    OrderDetailCostKind.INTERNATIONAL_SHIPPING -> stringResource(R.string.orders_detail_label_international_shipping)
+    OrderDetailCostKind.InternationalShipping -> stringResource(R.string.orders_detail_label_international_shipping)
 
-    OrderDetailCostKind.FOREIGN_DOMESTIC_SHIPPING ->
+    OrderDetailCostKind.ForeignDomesticShipping ->
         stringResource(R.string.orders_detail_label_foreign_local_shipping)
 
-    OrderDetailCostKind.FEE -> component.feeName.orEmpty()
+    is OrderDetailCostKind.Fee -> kind.name
 }
 
 /**
@@ -159,18 +159,18 @@ private fun costName(component: OrderDetailCostComponent): String = when (compon
  * @return 圖與圖例共用的顏色
  */
 internal fun orderCostColor(component: OrderDetailCostComponent, palette: LedgerPalette): Color =
-    when (component.kind) {
-        OrderDetailCostKind.ITEM_COST -> palette.accent
+    when (val kind = component.kind) {
+        OrderDetailCostKind.ItemCost -> palette.accent
 
-        OrderDetailCostKind.DOMESTIC_SHIPPING -> palette.indigo
+        OrderDetailCostKind.DomesticShipping -> palette.indigo
 
-        OrderDetailCostKind.INTERNATIONAL_SHIPPING -> palette.pink
+        OrderDetailCostKind.InternationalShipping -> palette.pink
 
-        OrderDetailCostKind.FOREIGN_DOMESTIC_SHIPPING -> palette.yellow
+        OrderDetailCostKind.ForeignDomesticShipping -> palette.yellow
 
-        OrderDetailCostKind.FEE -> {
+        is OrderDetailCostKind.Fee -> {
             val feeColors = listOf(palette.orange, palette.teal, palette.purple)
-            feeColors[(component.feeIndex ?: 0) % feeColors.size]
+            feeColors[kind.index % feeColors.size]
         }
     }
 

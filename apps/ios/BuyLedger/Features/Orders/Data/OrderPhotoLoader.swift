@@ -21,6 +21,33 @@ struct OrderPhotoLoader: Sendable {
     let load: Load
 }
 
+// MARK: - Init
+
+extension OrderPhotoLoader {
+
+    /// 建立讀取照片檔的載入器
+    ///
+    /// - Parameters:
+    ///   - photosDirectory: 已存檔照片的目錄
+    ///   - readFile: 讀取檔案的內容
+    init(
+        photosDirectory: URL,
+        readFile: @escaping ReadFile = { try Data(contentsOf: $0) }
+    ) {
+        let reader = FileReader(photosDirectory: photosDirectory, readFile: readFile)
+        self.init(
+            load: { photo async throws(PhotoLoadError) -> Data in
+                do throws(PhotoLoadError) {
+                    return try await reader.read(photo)
+                } catch {
+                    AppLogger.persistence.error("訂單照片無法顯示：\(String(describing: error))")
+                    throw error
+                }
+            }
+        )
+    }
+}
+
 // MARK: - Nested Types
 
 extension OrderPhotoLoader {
@@ -77,29 +104,6 @@ extension OrderPhotoLoader {
 // MARK: - Internal Method
 
 extension OrderPhotoLoader {
-
-    /// 建立讀取照片檔的載入器
-    ///
-    /// - Parameters:
-    ///   - photosDirectory: 已存檔照片的目錄
-    ///   - readFile: 讀取檔案的內容
-    /// - Returns: 載入器
-    static func live(
-        photosDirectory: URL,
-        readFile: @escaping ReadFile = { try Data(contentsOf: $0) }
-    ) -> Self {
-        let reader = FileReader(photosDirectory: photosDirectory, readFile: readFile)
-        return Self(
-            load: { photo async throws(PhotoLoadError) -> Data in
-                do throws(PhotoLoadError) {
-                    return try await reader.read(photo)
-                } catch {
-                    AppLogger.persistence.error("訂單照片無法顯示：\(String(describing: error))")
-                    throw error
-                }
-            }
-        )
-    }
 
     #if DEBUG
 

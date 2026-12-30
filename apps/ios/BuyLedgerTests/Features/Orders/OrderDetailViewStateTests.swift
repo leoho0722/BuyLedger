@@ -339,13 +339,15 @@ private extension OrderDetailViewStateTests {
             costBreakdown: Shared.OrderDetailCostBreakdown(
                 totalCost: "5375.5",
                 components: [
-                    makeCostComponent(identifier: "itemCost", kind: .ITEM_COST, amount: "5316"),
+                    makeCostComponent(
+                        identifier: "itemCost",
+                        kind: Shared.OrderDetailCostKind.ItemCost.shared,
+                        amount: "5316"
+                    ),
                     makeCostComponent(
                         identifier: "fee-刷卡手續費",
-                        kind: .FEE,
-                        feeName: "刷卡手續費",
-                        amount: "59.5",
-                        feeIndex: 0
+                        kind: Shared.OrderDetailCostKind.Fee(name: "刷卡手續費", index: 0),
+                        amount: "59.5"
                     ),
                 ]
             ),
@@ -395,7 +397,11 @@ private extension OrderDetailViewStateTests {
             costBreakdown: Shared.OrderDetailCostBreakdown(
                 totalCost: "x",
                 components: [
-                    makeCostComponent(identifier: "itemCost", kind: .ITEM_COST, amount: "x"),
+                    makeCostComponent(
+                        identifier: "itemCost",
+                        kind: Shared.OrderDetailCostKind.ItemCost.shared,
+                        amount: "x"
+                    ),
                 ]
             ),
             items: [Shared.OrderDetailItem(id: "I1", name: "香水", quantity: 1, subtotal: "x")]
@@ -441,23 +447,17 @@ private extension OrderDetailViewStateTests {
     /// - Parameters:
     ///   - identifier: 識別字串
     ///   - kind: 項目的種類
-    ///   - feeName: 費用名稱，固定項目為 `nil`
     ///   - amount: 金額的字串
-    ///   - feeIndex: 在列出的費用中的位置，固定項目為 `nil`
     /// - Returns: 共用模組的成本項目
     func makeCostComponent(
         identifier: String,
-        kind: Shared.OrderDetailCostKind,
-        feeName: String? = nil,
-        amount: String,
-        feeIndex: Int32? = nil
+        kind: any Shared.OrderDetailCostKind,
+        amount: String
     ) -> Shared.OrderDetailCostComponent {
         Shared.OrderDetailCostComponent(
             identifier: identifier,
             kind: kind,
-            feeName: feeName,
-            amount: amount,
-            feeIndex: feeIndex
+            amount: amount
         )
     }
 }

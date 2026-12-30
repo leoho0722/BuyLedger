@@ -56,23 +56,6 @@ struct OrderFeeEntry: Codable, Equatable, Sendable {
         self.value = value
         self.origin = origin
     }
-
-    /// 以費用項目建立一筆費用，名稱、算法、基準與尾數處理取自費用項目，數值與來源由呼叫端指定
-    ///
-    /// - Parameters:
-    ///   - feeItem: 費用項目主檔的一筆項目
-    ///   - value: 數值；新訂單帶入時傳費用項目的預設值，訂單來源或付款方式帶入時傳設定值
-    ///   - origin: 費用來源
-    init(feeItem: FeeItemInfo, value: Decimal, origin: FeeEntryOrigin) {
-        self.init(
-            name: feeItem.name,
-            calculation: feeItem.calculation,
-            rateBase: feeItem.rateBase,
-            rounding: feeItem.rounding,
-            value: value,
-            origin: origin
-        )
-    }
 }
 
 // MARK: - Computed Properties

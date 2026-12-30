@@ -3046,6 +3046,29 @@ public final class _ExportedKotlinPackages_com_leoho_buyledger_shared_presentati
     public static var shared: BuyLedgerSharedPresentation._ExportedKotlinPackages_com_leoho_buyledger_shared_presentation_orderdetail_OrderDetailContent_Loading { get }
     public func sealedType() -> ExportedKotlinPackages.com.leoho.buyledger.shared.presentation.orderdetail.OrderDetailContent_SealedType
 }
+public final class _ExportedKotlinPackages_com_leoho_buyledger_shared_presentation_orderdetail_OrderDetailCostKind_DomesticShipping: KotlinRuntime.KotlinBase, ExportedKotlinPackages.com.leoho.buyledger.shared.presentation.orderdetail.OrderDetailCostKind, ExportedKotlinPackages.com.leoho.buyledger.shared.presentation.orderdetail.__OrderDetailCostKind {
+    public static var shared: BuyLedgerSharedPresentation._ExportedKotlinPackages_com_leoho_buyledger_shared_presentation_orderdetail_OrderDetailCostKind_DomesticShipping { get }
+    public func sealedType() -> ExportedKotlinPackages.com.leoho.buyledger.shared.presentation.orderdetail.OrderDetailCostKind_SealedType
+}
+public final class _ExportedKotlinPackages_com_leoho_buyledger_shared_presentation_orderdetail_OrderDetailCostKind_Fee: KotlinRuntime.KotlinBase, ExportedKotlinPackages.com.leoho.buyledger.shared.presentation.orderdetail.OrderDetailCostKind, ExportedKotlinPackages.com.leoho.buyledger.shared.presentation.orderdetail.__OrderDetailCostKind {
+    public var index: Swift.Int32 { get }
+    public var name: Swift.String { get }
+    public init(name: Swift.String, index: Swift.Int32)
+    public func copy(name: Swift.String, index: Swift.Int32) -> BuyLedgerSharedPresentation._ExportedKotlinPackages_com_leoho_buyledger_shared_presentation_orderdetail_OrderDetailCostKind_Fee
+    public func sealedType() -> ExportedKotlinPackages.com.leoho.buyledger.shared.presentation.orderdetail.OrderDetailCostKind_SealedType
+}
+public final class _ExportedKotlinPackages_com_leoho_buyledger_shared_presentation_orderdetail_OrderDetailCostKind_ForeignDomesticShipping: KotlinRuntime.KotlinBase, ExportedKotlinPackages.com.leoho.buyledger.shared.presentation.orderdetail.OrderDetailCostKind, ExportedKotlinPackages.com.leoho.buyledger.shared.presentation.orderdetail.__OrderDetailCostKind {
+    public static var shared: BuyLedgerSharedPresentation._ExportedKotlinPackages_com_leoho_buyledger_shared_presentation_orderdetail_OrderDetailCostKind_ForeignDomesticShipping { get }
+    public func sealedType() -> ExportedKotlinPackages.com.leoho.buyledger.shared.presentation.orderdetail.OrderDetailCostKind_SealedType
+}
+public final class _ExportedKotlinPackages_com_leoho_buyledger_shared_presentation_orderdetail_OrderDetailCostKind_InternationalShipping: KotlinRuntime.KotlinBase, ExportedKotlinPackages.com.leoho.buyledger.shared.presentation.orderdetail.OrderDetailCostKind, ExportedKotlinPackages.com.leoho.buyledger.shared.presentation.orderdetail.__OrderDetailCostKind {
+    public static var shared: BuyLedgerSharedPresentation._ExportedKotlinPackages_com_leoho_buyledger_shared_presentation_orderdetail_OrderDetailCostKind_InternationalShipping { get }
+    public func sealedType() -> ExportedKotlinPackages.com.leoho.buyledger.shared.presentation.orderdetail.OrderDetailCostKind_SealedType
+}
+public final class _ExportedKotlinPackages_com_leoho_buyledger_shared_presentation_orderdetail_OrderDetailCostKind_ItemCost: KotlinRuntime.KotlinBase, ExportedKotlinPackages.com.leoho.buyledger.shared.presentation.orderdetail.OrderDetailCostKind, ExportedKotlinPackages.com.leoho.buyledger.shared.presentation.orderdetail.__OrderDetailCostKind {
+    public static var shared: BuyLedgerSharedPresentation._ExportedKotlinPackages_com_leoho_buyledger_shared_presentation_orderdetail_OrderDetailCostKind_ItemCost { get }
+    public func sealedType() -> ExportedKotlinPackages.com.leoho.buyledger.shared.presentation.orderdetail.OrderDetailCostKind_SealedType
+}
 public final class _ExportedKotlinPackages_com_leoho_buyledger_shared_presentation_orderdetail_OrderDetailIntent_DeleteTapped: KotlinRuntime.KotlinBase, ExportedKotlinPackages.com.leoho.buyledger.shared.presentation.orderdetail.OrderDetailIntent, ExportedKotlinPackages.com.leoho.buyledger.shared.presentation.orderdetail.__OrderDetailIntent {
     public static var shared: BuyLedgerSharedPresentation._ExportedKotlinPackages_com_leoho_buyledger_shared_presentation_orderdetail_OrderDetailIntent_DeleteTapped { get }
     public func sealedType() -> ExportedKotlinPackages.com.leoho.buyledger.shared.presentation.orderdetail.OrderDetailIntent_SealedType
@@ -4807,6 +4830,21 @@ public struct _ExportedKotlinPackages_com_leoho_buyledger_shared_presentation_or
 public struct _ExportedKotlinPackages_com_leoho_buyledger_shared_presentation_orderdetail_OrderDetailContent_Loading_SealedType: KotlinRuntimeSupport.SealedType {
     public let value: BuyLedgerSharedPresentation._ExportedKotlinPackages_com_leoho_buyledger_shared_presentation_orderdetail_OrderDetailContent_Loading
 }
+public struct _ExportedKotlinPackages_com_leoho_buyledger_shared_presentation_orderdetail_OrderDetailCostKind_DomesticShipping_SealedType: KotlinRuntimeSupport.SealedType {
+    public let value: BuyLedgerSharedPresentation._ExportedKotlinPackages_com_leoho_buyledger_shared_presentation_orderdetail_OrderDetailCostKind_DomesticShipping
+}
+public struct _ExportedKotlinPackages_com_leoho_buyledger_shared_presentation_orderdetail_OrderDetailCostKind_Fee_SealedType: KotlinRuntimeSupport.SealedType {
+    public let value: BuyLedgerSharedPresentation._ExportedKotlinPackages_com_leoho_buyledger_shared_presentation_orderdetail_OrderDetailCostKind_Fee
+}
+public struct _ExportedKotlinPackages_com_leoho_buyledger_shared_presentation_orderdetail_OrderDetailCostKind_ForeignDomesticShipping_SealedType: KotlinRuntimeSupport.SealedType {
+    public let value: BuyLedgerSharedPresentation._ExportedKotlinPackages_com_leoho_buyledger_shared_presentation_orderdetail_OrderDetailCostKind_ForeignDomesticShipping
+}
+public struct _ExportedKotlinPackages_com_leoho_buyledger_shared_presentation_orderdetail_OrderDetailCostKind_InternationalShipping_SealedType: KotlinRuntimeSupport.SealedType {
+    public let value: BuyLedgerSharedPresentation._ExportedKotlinPackages_com_leoho_buyledger_shared_presentation_orderdetail_OrderDetailCostKind_InternationalShipping
+}
+public struct _ExportedKotlinPackages_com_leoho_buyledger_shared_presentation_orderdetail_OrderDetailCostKind_ItemCost_SealedType: KotlinRuntimeSupport.SealedType {
+    public let value: BuyLedgerSharedPresentation._ExportedKotlinPackages_com_leoho_buyledger_shared_presentation_orderdetail_OrderDetailCostKind_ItemCost
+}
 public struct _ExportedKotlinPackages_com_leoho_buyledger_shared_presentation_orderdetail_OrderDetailIntent_DeleteTapped_SealedType: KotlinRuntimeSupport.SealedType {
     public let value: BuyLedgerSharedPresentation._ExportedKotlinPackages_com_leoho_buyledger_shared_presentation_orderdetail_OrderDetailIntent_DeleteTapped
 }
@@ -5976,6 +6014,21 @@ extension ExportedKotlinPackages.com.leoho.buyledger.shared.presentation.orderde
     public typealias _ExportedKotlinPackages_com_leoho_buyledger_shared_presentation_orderdetail_OrderDetailContent_Failed_SealedType = BuyLedgerSharedPresentation._ExportedKotlinPackages_com_leoho_buyledger_shared_presentation_orderdetail_OrderDetailContent_Failed_SealedType
     public typealias _ExportedKotlinPackages_com_leoho_buyledger_shared_presentation_orderdetail_OrderDetailContent_Loaded_SealedType = BuyLedgerSharedPresentation._ExportedKotlinPackages_com_leoho_buyledger_shared_presentation_orderdetail_OrderDetailContent_Loaded_SealedType
     public typealias _ExportedKotlinPackages_com_leoho_buyledger_shared_presentation_orderdetail_OrderDetailContent_Loading_SealedType = BuyLedgerSharedPresentation._ExportedKotlinPackages_com_leoho_buyledger_shared_presentation_orderdetail_OrderDetailContent_Loading_SealedType
+}
+extension ExportedKotlinPackages.com.leoho.buyledger.shared.presentation.orderdetail.OrderDetailCostKind where Self : ExportedKotlinPackages.com.leoho.buyledger.shared.presentation.orderdetail.__OrderDetailCostKind {
+    public func sealedType() -> ExportedKotlinPackages.com.leoho.buyledger.shared.presentation.orderdetail.OrderDetailCostKind_SealedType
+}
+extension ExportedKotlinPackages.com.leoho.buyledger.shared.presentation.orderdetail.OrderDetailCostKind {
+    public typealias DomesticShipping = BuyLedgerSharedPresentation._ExportedKotlinPackages_com_leoho_buyledger_shared_presentation_orderdetail_OrderDetailCostKind_DomesticShipping
+    public typealias Fee = BuyLedgerSharedPresentation._ExportedKotlinPackages_com_leoho_buyledger_shared_presentation_orderdetail_OrderDetailCostKind_Fee
+    public typealias ForeignDomesticShipping = BuyLedgerSharedPresentation._ExportedKotlinPackages_com_leoho_buyledger_shared_presentation_orderdetail_OrderDetailCostKind_ForeignDomesticShipping
+    public typealias InternationalShipping = BuyLedgerSharedPresentation._ExportedKotlinPackages_com_leoho_buyledger_shared_presentation_orderdetail_OrderDetailCostKind_InternationalShipping
+    public typealias ItemCost = BuyLedgerSharedPresentation._ExportedKotlinPackages_com_leoho_buyledger_shared_presentation_orderdetail_OrderDetailCostKind_ItemCost
+    public typealias _ExportedKotlinPackages_com_leoho_buyledger_shared_presentation_orderdetail_OrderDetailCostKind_DomesticShipping_SealedType = BuyLedgerSharedPresentation._ExportedKotlinPackages_com_leoho_buyledger_shared_presentation_orderdetail_OrderDetailCostKind_DomesticShipping_SealedType
+    public typealias _ExportedKotlinPackages_com_leoho_buyledger_shared_presentation_orderdetail_OrderDetailCostKind_Fee_SealedType = BuyLedgerSharedPresentation._ExportedKotlinPackages_com_leoho_buyledger_shared_presentation_orderdetail_OrderDetailCostKind_Fee_SealedType
+    public typealias _ExportedKotlinPackages_com_leoho_buyledger_shared_presentation_orderdetail_OrderDetailCostKind_ForeignDomesticShipping_SealedType = BuyLedgerSharedPresentation._ExportedKotlinPackages_com_leoho_buyledger_shared_presentation_orderdetail_OrderDetailCostKind_ForeignDomesticShipping_SealedType
+    public typealias _ExportedKotlinPackages_com_leoho_buyledger_shared_presentation_orderdetail_OrderDetailCostKind_InternationalShipping_SealedType = BuyLedgerSharedPresentation._ExportedKotlinPackages_com_leoho_buyledger_shared_presentation_orderdetail_OrderDetailCostKind_InternationalShipping_SealedType
+    public typealias _ExportedKotlinPackages_com_leoho_buyledger_shared_presentation_orderdetail_OrderDetailCostKind_ItemCost_SealedType = BuyLedgerSharedPresentation._ExportedKotlinPackages_com_leoho_buyledger_shared_presentation_orderdetail_OrderDetailCostKind_ItemCost_SealedType
 }
 extension ExportedKotlinPackages.com.leoho.buyledger.shared.presentation.orderdetail.OrderDetailIntent where Self : ExportedKotlinPackages.com.leoho.buyledger.shared.presentation.orderdetail.__OrderDetailIntent {
     public func sealedType() -> ExportedKotlinPackages.com.leoho.buyledger.shared.presentation.orderdetail.OrderDetailIntent_SealedType
@@ -7673,16 +7726,13 @@ extension ExportedKotlinPackages.com.leoho.buyledger.shared.presentation.orderde
         case loading(BuyLedgerSharedPresentation._ExportedKotlinPackages_com_leoho_buyledger_shared_presentation_orderdetail_OrderDetailContent_Loading_SealedType)
         public var value: ExportedKotlinPackages.com.leoho.buyledger.shared.presentation.orderdetail.OrderDetailContent { get }
     }
-    public enum OrderDetailCostKind: KotlinRuntimeSupport._KotlinBridgeable, Swift.CaseIterable, Swift.LosslessStringConvertible, Swift.RawRepresentable {
-        case ITEM_COST
-        case DOMESTIC_SHIPPING
-        case INTERNATIONAL_SHIPPING
-        case FOREIGN_DOMESTIC_SHIPPING
-        case FEE
-        public var description: Swift.String { get }
-        public var rawValue: Swift.Int32 { get }
-        public init?(_ description: Swift.String)
-        public init?(rawValue: Swift.Int32)
+    public enum OrderDetailCostKind_SealedType: KotlinRuntimeSupport.SealedType {
+        case domesticShipping(BuyLedgerSharedPresentation._ExportedKotlinPackages_com_leoho_buyledger_shared_presentation_orderdetail_OrderDetailCostKind_DomesticShipping_SealedType)
+        case fee(BuyLedgerSharedPresentation._ExportedKotlinPackages_com_leoho_buyledger_shared_presentation_orderdetail_OrderDetailCostKind_Fee_SealedType)
+        case foreignDomesticShipping(BuyLedgerSharedPresentation._ExportedKotlinPackages_com_leoho_buyledger_shared_presentation_orderdetail_OrderDetailCostKind_ForeignDomesticShipping_SealedType)
+        case internationalShipping(BuyLedgerSharedPresentation._ExportedKotlinPackages_com_leoho_buyledger_shared_presentation_orderdetail_OrderDetailCostKind_InternationalShipping_SealedType)
+        case itemCost(BuyLedgerSharedPresentation._ExportedKotlinPackages_com_leoho_buyledger_shared_presentation_orderdetail_OrderDetailCostKind_ItemCost_SealedType)
+        public var value: ExportedKotlinPackages.com.leoho.buyledger.shared.presentation.orderdetail.OrderDetailCostKind { get }
     }
     public enum OrderDetailIntent_SealedType: KotlinRuntimeSupport.SealedType {
         case deleteTapped(BuyLedgerSharedPresentation._ExportedKotlinPackages_com_leoho_buyledger_shared_presentation_orderdetail_OrderDetailIntent_DeleteTapped_SealedType)
@@ -7719,6 +7769,9 @@ extension ExportedKotlinPackages.com.leoho.buyledger.shared.presentation.orderde
     public protocol OrderDetailContent: KotlinRuntime.KotlinBase, ExportedKotlinPackages.com.leoho.buyledger.shared.presentation.orderdetail._OrderDetailContent {
         func sealedType() -> ExportedKotlinPackages.com.leoho.buyledger.shared.presentation.orderdetail.OrderDetailContent_SealedType
     }
+    public protocol OrderDetailCostKind: KotlinRuntime.KotlinBase, ExportedKotlinPackages.com.leoho.buyledger.shared.presentation.orderdetail._OrderDetailCostKind {
+        func sealedType() -> ExportedKotlinPackages.com.leoho.buyledger.shared.presentation.orderdetail.OrderDetailCostKind_SealedType
+    }
     public protocol OrderDetailIntent: KotlinRuntime.KotlinBase, ExportedKotlinPackages.com.leoho.buyledger.shared.presentation.orderdetail._OrderDetailIntent {
         func sealedType() -> ExportedKotlinPackages.com.leoho.buyledger.shared.presentation.orderdetail.OrderDetailIntent_SealedType
     }
@@ -7727,11 +7780,15 @@ extension ExportedKotlinPackages.com.leoho.buyledger.shared.presentation.orderde
     }
     public protocol _OrderDetailContent {
     }
+    public protocol _OrderDetailCostKind {
+    }
     public protocol _OrderDetailIntent {
     }
     public protocol _OrderDetailOutput {
     }
     public protocol __OrderDetailContent: KotlinRuntimeSupport._KotlinBridgeable {
+    }
+    public protocol __OrderDetailCostKind: KotlinRuntimeSupport._KotlinBridgeable {
     }
     public protocol __OrderDetailIntent: KotlinRuntimeSupport._KotlinBridgeable {
     }
@@ -7751,12 +7808,10 @@ extension ExportedKotlinPackages.com.leoho.buyledger.shared.presentation.orderde
     }
     public final class OrderDetailCostComponent: KotlinRuntime.KotlinBase {
         public var amount: Swift.String { get }
-        public var feeIndex: Swift.Int32? { get }
-        public var feeName: Swift.String? { get }
         public var identifier: Swift.String { get }
-        public var kind: ExportedKotlinPackages.com.leoho.buyledger.shared.presentation.orderdetail.OrderDetailCostKind { get }
-        public init(identifier: Swift.String, kind: ExportedKotlinPackages.com.leoho.buyledger.shared.presentation.orderdetail.OrderDetailCostKind, feeName: Swift.String?, amount: Swift.String, feeIndex: Swift.Int32?)
-        public func copy(identifier: Swift.String, kind: ExportedKotlinPackages.com.leoho.buyledger.shared.presentation.orderdetail.OrderDetailCostKind, feeName: Swift.String?, amount: Swift.String, feeIndex: Swift.Int32?) -> ExportedKotlinPackages.com.leoho.buyledger.shared.presentation.orderdetail.OrderDetailCostComponent
+        public var kind: any ExportedKotlinPackages.com.leoho.buyledger.shared.presentation.orderdetail.OrderDetailCostKind { get }
+        public init(identifier: Swift.String, kind: any ExportedKotlinPackages.com.leoho.buyledger.shared.presentation.orderdetail.OrderDetailCostKind, amount: Swift.String)
+        public func copy(identifier: Swift.String, kind: any ExportedKotlinPackages.com.leoho.buyledger.shared.presentation.orderdetail.OrderDetailCostKind, amount: Swift.String) -> ExportedKotlinPackages.com.leoho.buyledger.shared.presentation.orderdetail.OrderDetailCostComponent
     }
     public final class OrderDetailData: KotlinRuntime.KotlinBase {
         public var campaignNames: [Swift.String] { get }

@@ -93,7 +93,7 @@ extension AppPlatform {
         let backend = BackendClient(
             httpClient: HTTPClient(session: URLSession(configuration: .default)),
             configurationStore: AppConfigurationStore(bundle: .main),
-            tokenSource: .live(clock: ContinuousClock())
+            tokenSource: AppCheckTokenSource(clock: ContinuousClock())
         )
         self.init(
             now: now,
@@ -109,9 +109,9 @@ extension AppPlatform {
                 service: "\(bundleIdentifier).user-credentials"
             ),
             settingsService: SettingsService(userDefaultsStore: userDefaultsStore),
-            firebaseSetupClient: .live,
-            telemetryService: TelemetryService(sdk: .live),
-            crashDiagnosticsClient: CrashDiagnosticsClient(sdk: .live),
+            firebaseSetupClient: FirebaseSetupClient(),
+            telemetryService: TelemetryService(sdk: TelemetrySDK()),
+            crashDiagnosticsClient: CrashDiagnosticsClient(sdk: TelemetrySDK()),
             biometricAuthService: BiometricAuthService(),
             calendarReminderService: CalendarReminderService(),
             openSettingsService: OpenSettingsService(),

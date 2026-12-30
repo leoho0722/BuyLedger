@@ -84,7 +84,7 @@ struct OrderPhotoLoaderTests {
         let directory = try TemporaryLedgerDirectory()
         let photosDirectory = directory.locations.rootDirectory
         try content.write(to: photosDirectory.appending(path: content.sha256))
-        let loader = OrderPhotoLoader.live(photosDirectory: photosDirectory)
+        let loader = OrderPhotoLoader(photosDirectory: photosDirectory)
 
         // When
         let loaded = try await loader.load(
@@ -126,7 +126,7 @@ private extension OrderPhotoLoaderTests {
     /// - Parameter readFile: 讀取檔案的替身
     /// - Returns: 載入器
     func makeLoader(readFile: @escaping OrderPhotoLoader.ReadFile) -> OrderPhotoLoader {
-        .live(
+        OrderPhotoLoader(
             photosDirectory: photosDirectory,
             readFile: { [log] url in
                 log.append("讀取 \(url.path)")

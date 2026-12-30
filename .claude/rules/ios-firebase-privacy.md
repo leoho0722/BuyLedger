@@ -18,7 +18,7 @@ paths:
 
 # iOS Firebase、隱私清單與簽署設定
 
-- **Firebase 只用於遙測 (崩潰與使用分析) 與 App Check**，帳本純本機 (只存在裝置上的共用資料庫與 SwiftData，CloudKit `.disabled`)；連結的產品以 `project.xcproj` 為準。
+- **Firebase 只用於遙測 (崩潰與使用分析) 與 App Check**，帳本純本機 (只存在裝置上的共用資料庫與 SwiftData，CloudKit 沒有啟用)；連結的產品以 `project.xcproj` 為準。
     - `GoogleService-Info.plist` 放在 `BuyLedger/Resources/` (gitignored)。
     - 已連結的產品即使只用 SDK 預設收集也刻意保留，是否縮減由使用者重新評估。
 - **改動 Firebase 產品組合時同步更新 `PrivacyInfo.xcprivacy`**：`NSPrivacyCollectedDataTypes` 與 `NSPrivacyTrackingDomains` 要與實際連結的產品逐項相符，不多不漏 (`PrivacyManifestTests` 守門)。
@@ -30,7 +30,7 @@ paths:
     - `GOOGLE_ANALYTICS_IDFV_COLLECTION_ENABLED` 也維持 `false`：同意頁與隱私權政策寫的是「這次安裝的識別碼」，SDK 取不到廣告識別碼時預設會收集同一開發者的 App 共用的供應商識別碼。
     - 對使用者只保證「不傳出紀錄」，不寫成「不連線」：App Check 不受這個選擇影響；Analytics 每次初始化都會要求安裝識別碼，沒有同意時仍會向 Firebase 登記並定期更新；SDK 也可能自行連線取得設定。
     - `GoogleService-Info.plist` 的 `IS_ANALYTICS_ENABLED` 在 iOS 無效，重新下載設定檔帶回時要移除，避免暗示它能關閉 Analytics。
-- **Firebase 遙測的 API 只在 `TelemetrySDK.live` 呼叫** (`TelemetryImportScanTests` 守門)，`TelemetryService` 與 `CrashDiagnosticsClient` 決定什麼時候呼叫，順序與條件由 `TelemetryServiceTests` 以替身確認。
+- **Firebase 遙測的 API 只在 `TelemetrySDK` 呼叫** (`TelemetryImportScanTests` 守門)，`TelemetryService` 與 `CrashDiagnosticsClient` 決定什麼時候呼叫，順序與條件由 `TelemetryServiceTests` 以替身確認。
 - **`TelemetryService.setCollectionAllowed(_:)` 每次啟動初始化後都依保存的選擇呼叫**：Analytics／Crashlytics 的執行期開關會保存在裝置上並優先於 `Info.plist`，要覆寫之前留下的狀態。
     - 關閉時一併刪除使用紀錄、當機紀錄與傳送佇列：收集關閉時當機仍會寫在裝置上，不刪除的話，之後同意就會一起送出；Analytics 保存的紀錄與佇列則不看收集的開關就會送出。
     - Analytics 的紀錄不在共用的佇列，只能以 `resetAnalyticsData()` 刪除，而且要等 `FirebaseApp.configure()` 之後。
