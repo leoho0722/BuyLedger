@@ -38,39 +38,33 @@ final class SharedAppEnvironmentEvents: KotlinBase, SharedCapabilities.AppEnviro
 
     // MARK: - Internal Method
 
-    /// 持續送出環境事件，直到被取消或兩個來源都結束
+    /// 持續回報環境變化，直到被取消或兩個來源都結束
     ///
-    /// - Parameter emitter: 接收事件的物件
+    /// - Parameter emitter: 接收變化的物件
     /// - Throws: 呼叫端被取消時丟出 `CancellationError`
     func observe(emitter: any SharedCapabilities.AppEnvironmentEventEmitter) async throws {
         let foregroundEvents = makeForegroundEvents()
         let timeChanges = makeSignificantTimeChanges()
-        let (sources, continuation) = AsyncStream.makeStream(of: Source.self)
+        let (changes, continuation) = AsyncStream.makeStream(of: Void.self)
         await withTaskGroup(of: Void.self) { group in
             group.addTask {
                 await withTaskGroup(of: Void.self) { producers in
                     producers.addTask {
                         for await _ in foregroundEvents {
-                            continuation.yield(.foreground)
+                            continuation.yield(())
                         }
                     }
                     producers.addTask {
                         for await _ in timeChanges {
-                            continuation.yield(.significantTimeChange)
+                            continuation.yield(())
                         }
                     }
                 }
                 continuation.finish()
             }
             // `emitter` 不是 `Sendable`，只在這裡使用
-            for await source in sources {
-                switch source {
-                case .foreground:
-                    emitter.emit(event: .FOREGROUND)
-
-                case .significantTimeChange:
-                    emitter.emit(event: .SIGNIFICANT_TIME_CHANGE)
-                }
+            for await _ in changes {
+                emitter.environmentChanged()
             }
             group.cancelAll()
         }
@@ -86,17 +80,4 @@ extension SharedAppEnvironmentEvents {
     ///
     /// - Returns: 每次事件產生一個元素的串流
     typealias MakeEvents = @Sendable () -> AsyncStream<Void>
-}
-
-private extension SharedAppEnvironmentEvents {
-
-    /// 兩個來源合併後的事件
-    enum Source: Sendable {
-
-        /// 回到前景
-        case foreground
-
-        /// 重大時間變更
-        case significantTimeChange
-    }
 }

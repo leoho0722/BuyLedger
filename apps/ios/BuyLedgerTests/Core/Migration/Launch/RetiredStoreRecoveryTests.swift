@@ -144,7 +144,7 @@ struct RetiredStoreRecoveryTests {
     ///
     /// - Parameter stop: 在哪一步之後終止
     /// - Throws: 建立裝置、讀寫任何一個資料庫或刪除目錄失敗時丟出錯誤
-    @Test(arguments: RetiredStoreStop.allCases)
+    @Test(arguments: RetiredStoreStop.all)
     func perform_選了動作之後終止_下次啟動可以做完(stop: RetiredStoreStop) async throws {
         // Given
         let device = try await makeRetiredDevice()

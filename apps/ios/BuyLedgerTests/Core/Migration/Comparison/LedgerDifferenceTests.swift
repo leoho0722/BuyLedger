@@ -128,7 +128,7 @@ struct LedgerDifferenceTests {
     /// 驗證逐筆雜湊不同卻找不出不同的欄位時失敗，不猜測是哪一種差異
     ///
     /// - Parameter testCase: 共用資料庫的欄位雜湊與預期的代碼
-    @Test(arguments: InconsistentCase.allCases)
+    @Test(arguments: InconsistentCase.all)
     func find_欄位雜湊不一致_丟出錯誤(testCase: InconsistentCase) {
         // Given
         let legacy = LedgerDifference.Side(
@@ -157,15 +157,93 @@ struct LedgerDifferenceTests {
         try await SharedLedgerTestSupport.withLedger { environment in
             // Given
             let orders = [
-                OrderTestSupport.makeFullFieldOrder(
+                LedgerOrder.fixture(
                     id: "A1",
-                    variant: .original,
-                    photos: [Data([1, 2, 3])]
+                    customer: LedgerCustomer(name: "初始客戶", initials: "IN", tier: .regular),
+                    status: .quoting,
+                    currency: .usd,
+                    date: Date(timeIntervalSince1970: 1_700_000_000),
+                    items: [
+                        LedgerOrderItem(id: UUID(1), name: "商品A", quantity: 2, unitPrice: 150),
+                    ],
+                    itemCost: 1_200,
+                    domesticShipping: 60,
+                    internationalShipping: 300,
+                    foreignDomesticShipping: 80,
+                    chargedAmount: 5_000,
+                    cardlessDeductionAmount: 100,
+                    cardlessSupplementAmount: 50,
+                    orderSource: "蝦皮",
+                    categories: ["美妝"],
+                    paymentMethod: "信用卡",
+                    notes: "初次備註",
+                    reconciliationStatus: "待對帳",
+                    campaignNames: ["春季團"],
+                    paymentReceiptStatus: .received,
+                    photos: [Data([1, 2, 3])],
+                    mergedSourceIDs: ["BL-SRC-OLD"],
+                    feeEntries: [
+                        OrderFeeEntry.fixture(
+                            name: "刷卡手續費",
+                            rateBase: .foreignCardPayment,
+                            value: 0.02
+                        ),
+                        OrderFeeEntry.fixture(
+                            name: "平台手續費",
+                            rounding: .roundUp,
+                            value: 0.05,
+                            origin: .orderSource
+                        ),
+                        OrderFeeEntry.fixture(
+                            name: "金流手續費",
+                            value: 0.01,
+                            origin: .paymentMethod
+                        ),
+                    ]
                 ),
-                OrderTestSupport.makeFullFieldOrder(
+                LedgerOrder.fixture(
                     id: "A2",
-                    variant: .updated,
-                    photos: []
+                    customer: LedgerCustomer(name: "更新後客戶", initials: "UD", tier: .vip),
+                    status: .delivered,
+                    currency: .jpy,
+                    date: Date(timeIntervalSince1970: 1_800_000_000),
+                    items: [
+                        LedgerOrderItem(id: UUID(1), name: "商品B", quantity: 5, unitPrice: 300),
+                    ],
+                    itemCost: 2_400,
+                    domesticShipping: 120,
+                    internationalShipping: 450,
+                    foreignDomesticShipping: 160,
+                    chargedAmount: 8_000,
+                    cardlessDeductionAmount: 200,
+                    cardlessSupplementAmount: 75,
+                    orderSource: "露天",
+                    categories: ["3C"],
+                    paymentMethod: "orders.edit.label.bankTransfer",
+                    notes: "更新後備註",
+                    reconciliationStatus: "對帳完成",
+                    campaignNames: ["夏季團"],
+                    paymentReceiptStatus: .pending,
+                    photos: [],
+                    mergedSourceIDs: ["BL-SRC-NEW-1", "BL-SRC-NEW-2"],
+                    feeEntries: [
+                        OrderFeeEntry.fixture(
+                            name: "刷卡手續費",
+                            rateBase: .foreignCardPayment,
+                            value: 0.03
+                        ),
+                        OrderFeeEntry.fixture(
+                            name: "平台手續費",
+                            rounding: .roundUp,
+                            value: 0.08,
+                            origin: .orderSource
+                        ),
+                        OrderFeeEntry.fixture(
+                            name: "金流手續費",
+                            value: 0.02,
+                            origin: .paymentMethod
+                        ),
+                    ]
                 ),
             ]
             let campaign = Campaign.fixture(
@@ -268,44 +346,35 @@ struct LedgerDifferenceTests {
 extension LedgerDifferenceTests {
 
     /// 逐筆雜湊不同，欄位雜湊卻對不起來的情況
-    enum InconsistentCase: CaseIterable, Sendable {
+    struct InconsistentCase: CustomTestStringConvertible, Sendable {
 
-        /// 共用資料庫找不到這筆紀錄的欄位
-        case missingRecord
+        /// 所有對不起來的情況
+        static let all = [
+            Self(
+                testDescription: "共用資料庫找不到這筆紀錄的欄位",
+                sharedFieldHashes: [],
+                diagnosticCode: "fieldHashesMissing"
+            ),
+            Self(
+                testDescription: "兩邊的欄位名稱不同",
+                sharedFieldHashes: [[LedgerDifference.FieldHash(name: "memo", sha256: "b")]],
+                diagnosticCode: "fieldNamesMismatch"
+            ),
+            Self(
+                testDescription: "每個欄位的雜湊都相同",
+                sharedFieldHashes: [[LedgerDifference.FieldHash(name: "notes", sha256: "a")]],
+                diagnosticCode: "fieldHashesMismatch"
+            ),
+        ]
 
-        /// 兩邊的欄位名稱不同
-        case differentNames
-
-        /// 每個欄位的雜湊都相同
-        case equalFields
+        /// 顯示在測試結果裡的情境名稱
+        let testDescription: String
 
         /// 共用資料庫的欄位雜湊
-        var sharedFieldHashes: [[LedgerDifference.FieldHash]] {
-            switch self {
-            case .missingRecord:
-                []
-
-            case .differentNames:
-                [[LedgerDifference.FieldHash(name: "memo", sha256: "b")]]
-
-            case .equalFields:
-                [[LedgerDifference.FieldHash(name: "notes", sha256: "a")]]
-            }
-        }
+        let sharedFieldHashes: [[LedgerDifference.FieldHash]]
 
         /// 預期的錯誤代碼
-        var diagnosticCode: String {
-            switch self {
-            case .missingRecord:
-                "fieldHashesMissing"
-
-            case .differentNames:
-                "fieldNamesMismatch"
-
-            case .equalFields:
-                "fieldHashesMismatch"
-            }
-        }
+        let diagnosticCode: String
     }
 
     /// 比對用的一筆紀錄

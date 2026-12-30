@@ -52,7 +52,7 @@ struct SharedLedgerStatusTests {
     ///
     /// - Parameter example: 完成標記與預期的判斷
     /// - Throws: 建立裝置、讀寫共用資料庫或刪除目錄失敗時丟出錯誤
-    @Test(arguments: MarkerExample.allCases)
+    @Test(arguments: MarkerExample.all)
     func isFilled_各種完成標記_有任何一種就算填入資料(example: MarkerExample) async throws {
         // Given
         let device = try MigrationTestDevice(inserting: [MigrationTestDevice.makeOrderRecord()])
@@ -67,7 +67,7 @@ struct SharedLedgerStatusTests {
         // Then
         #expect(status.isFilled == example.isFilled)
         #expect(status.isLegacyStoreAbsent == example.isLegacyStoreAbsent)
-        #expect((status.startedEmptyAt != nil) == (example == .startedEmpty))
+        #expect((status.startedEmptyAt != nil) == example.isStartedEmpty)
         try device.remove()
     }
 
@@ -148,52 +148,49 @@ struct SharedLedgerStatusTests {
 extension SharedLedgerStatusTests {
 
     /// 共用資料庫記下的完成標記
-    enum MarkerExample: CaseIterable, Sendable {
+    struct MarkerExample: CustomTestStringConvertible, Sendable {
 
-        /// 沒有任何標記
-        case none
+        /// 所有要驗證的完成標記
+        static let all: [MarkerExample] = [
+            Self(
+                testDescription: "沒有任何標記",
+                changes: ["importCompletedAt": nil],
+                isFilled: false
+            ),
+            Self(testDescription: "匯入完成", changes: [:], isFilled: true),
+            Self(
+                testDescription: "新安裝，裝置上沒有 SwiftData",
+                changes: ["importCompletedAt": nil, "legacyStoreAbsent": "2000"],
+                isFilled: true,
+                isLegacyStoreAbsent: true
+            ),
+            Self(
+                testDescription: "使用者選擇以空白帳本開始",
+                changes: ["importCompletedAt": nil, "startedEmptyAt": "2000"],
+                isFilled: true,
+                isStartedEmpty: true
+            ),
+            Self(
+                testDescription: "新安裝之後又匯入過",
+                changes: ["legacyStoreAbsent": "2000"],
+                isFilled: true
+            ),
+        ]
 
-        /// 匯入完成
-        case imported
-
-        /// 新安裝，裝置上沒有 SwiftData
-        case legacyStoreAbsent
-
-        /// 使用者選擇以空白帳本開始
-        case startedEmpty
-
-        /// 新安裝之後又匯入過
-        case importedAfterAbsence
+        /// 顯示在測試結果裡的情境名稱
+        let testDescription: String
 
         /// 在匯入完成的資料庫上要改變的欄位，`nil` 代表刪除
-        var changes: [String: String?] {
-            switch self {
-            case .none:
-                ["importCompletedAt": nil]
-
-            case .imported:
-                [:]
-
-            case .legacyStoreAbsent:
-                ["importCompletedAt": nil, "legacyStoreAbsent": "2000"]
-
-            case .startedEmpty:
-                ["importCompletedAt": nil, "startedEmptyAt": "2000"]
-
-            case .importedAfterAbsence:
-                ["legacyStoreAbsent": "2000"]
-            }
-        }
+        let changes: [String: String?]
 
         /// 預期是否算填入資料
-        var isFilled: Bool {
-            self != .none
-        }
+        let isFilled: Bool
 
         /// 預期是否當成裝置上沒有 SwiftData
-        var isLegacyStoreAbsent: Bool {
-            self == .legacyStoreAbsent
-        }
+        var isLegacyStoreAbsent = false
+
+        /// 預期是否記下以空白帳本開始
+        var isStartedEmpty = false
     }
 }
 

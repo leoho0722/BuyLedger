@@ -14,7 +14,7 @@ import java.io.File
  */
 fun makeDefaultPreferenceValues(): Map<String, Any> {
     val storage = InMemoryPreferenceStorage()
-    PreferencesCodec.write(Preferences.defaults, storage)
+    PreferencesCodec(storage).write(Preferences.defaults)
     return storage.values - PreferencesCodec.LANGUAGE_KEY
 }
 

@@ -135,7 +135,7 @@ extension CampaignListViewState {
 
     /// 等待使用者確認的操作；沒有時為 `nil`
     var confirmation: CampaignConfirmation? {
-        deletionCandidateName.map { .listDeletion(campaignName: $0) }
+        deletionCandidateName.map { CampaignConfirmation(kind: .listDeletion, campaignName: $0) }
     }
 
     /// 刪除確認或通知其中一個正在呈現，或等表單關閉後呈現
@@ -202,7 +202,10 @@ extension CampaignListViewState {
         let sections = items.map { item in
             CampaignDateSection(
                 id: item.openDate,
-                title: grouping == .year ? .year(item.openDate) : .day(item.openDate),
+                title: CampaignSectionTitle(
+                    kind: grouping == .year ? .year : .day,
+                    date: item.openDate
+                ),
                 subgroups: [
                     CampaignSubgroup(id: item.openDate, title: nil, campaigns: [item]),
                 ]

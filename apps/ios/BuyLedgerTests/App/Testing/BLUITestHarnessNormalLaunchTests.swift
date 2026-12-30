@@ -32,11 +32,9 @@ struct BLUITestHarnessNormalLaunchTests {
         let settingsService = SettingsService.unset
 
         // When
-        BLUITestHarness.prepareEnvironmentIfNeeded(
-            settingsService: settingsService,
-            configuration: configuration
-        )
-        let legacyStore = BLUITestHarness.prepareLegacyStoreIfNeeded(configuration: configuration)
+        let harness = BLUITestHarness(configuration: configuration)
+        harness.prepareEnvironmentIfNeeded(settingsService: settingsService)
+        let legacyStore = harness.prepareLegacyStoreIfNeeded()
 
         // Then
         #expect(legacyStore == nil)
@@ -72,10 +70,9 @@ struct BLUITestHarnessNormalLaunchTests {
             )
 
             // When
-            let photoService = BLUITestHarness.photoService(
+            let photoService = BLUITestHarness(configuration: configuration).photoService(
                 replacing: service,
-                writer: StagedPhotoWriter(environment: environment.object, makeUUID: { UUID() }),
-                configuration: configuration
+                writer: StagedPhotoWriter(environment: environment.object, makeUUID: { UUID() })
             )
 
             // Then

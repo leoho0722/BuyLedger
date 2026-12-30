@@ -14,11 +14,6 @@ import Testing
 /// `OrderDetailCostComponent` 的單元測試，涵蓋種類的對映、標題與色調
 struct OrderDetailCostComponentTests {
 
-    // MARK: - Typealias
-
-    /// 共用模組的訂單詳情命名空間
-    typealias Shared = SharedPresentation.orderdetail
-
     /// 驗證四種固定項目與費用項目各對映成一種，識別與金額原樣保留
     @Test("四種固定項目與費用項目逐一對映")
     @MainActor
@@ -176,6 +171,14 @@ struct OrderDetailCostComponentTests {
     }
 }
 
+// MARK: - Nested Types
+
+private extension OrderDetailCostComponentTests {
+
+    /// 共用模組的訂單詳情命名空間
+    typealias Shared = SharedPresentation.orderdetail
+}
+
 // MARK: - Computed Properties
 
 private extension OrderDetailCostComponentTests {
@@ -206,10 +209,6 @@ private extension OrderDetailCostComponentTests {
         kind: any Shared.OrderDetailCostKind,
         amount: String
     ) -> Shared.OrderDetailCostComponent {
-        Shared.OrderDetailCostComponent(
-            identifier: identifier,
-            kind: kind,
-            amount: amount
-        )
+        Shared.OrderDetailCostComponent(identifier: identifier, kind: kind, amount: amount)
     }
 }

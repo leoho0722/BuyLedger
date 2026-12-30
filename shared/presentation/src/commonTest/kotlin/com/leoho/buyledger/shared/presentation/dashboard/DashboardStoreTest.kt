@@ -3,7 +3,6 @@
 package com.leoho.buyledger.shared.presentation.dashboard
 
 import com.ionspin.kotlin.bignum.decimal.BigDecimal
-import com.leoho.buyledger.shared.capabilities.AppEnvironmentEvent
 import com.leoho.buyledger.shared.capabilities.AppEnvironmentEventBus
 import com.leoho.buyledger.shared.capabilities.LedgerCalendarSettings
 import com.leoho.buyledger.shared.capabilities.PreferencesCodec
@@ -595,7 +594,7 @@ class DashboardStoreTest {
 
         // When
         clock.instant = taipeiTime("2026-06-01T00:30:00")
-        environment.send(AppEnvironmentEvent.FOREGROUND)
+        environment.send()
 
         // Then
         receive(EnvironmentChanged)
@@ -621,7 +620,7 @@ class DashboardStoreTest {
 
         // When
         calendarSource.settings = losAngeles
-        environment.send(AppEnvironmentEvent.SIGNIFICANT_TIME_CHANGE)
+        environment.send()
 
         // Then
         receive(EnvironmentChanged)
@@ -643,7 +642,7 @@ class DashboardStoreTest {
         testScope.testScheduler.runCurrent()
 
         // When
-        environment.send(AppEnvironmentEvent.FOREGROUND)
+        environment.send()
 
         // Then
         receive(EnvironmentChanged)
@@ -659,7 +658,7 @@ class DashboardStoreTest {
 
         // When
         calendarSource.settings = LedgerCalendarSettings(timeZoneId = "Asia/Nowhere", firstWeekday = 1)
-        environment.send(AppEnvironmentEvent.SIGNIFICANT_TIME_CHANGE)
+        environment.send()
 
         // Then
         receive(EnvironmentChanged)
@@ -835,7 +834,7 @@ class DashboardStoreTest {
         storage.notifyExternalChange()
         receive(MonthlyGoalChanged("4000")) { copy(monthlyGoalTwd = "4000").hidden(isDeferred = true) }
         clock.instant = taipeiTime("2026-05-12T18:00:00")
-        environment.send(AppEnvironmentEvent.FOREGROUND)
+        environment.send()
         receive(EnvironmentChanged)
 
         // When

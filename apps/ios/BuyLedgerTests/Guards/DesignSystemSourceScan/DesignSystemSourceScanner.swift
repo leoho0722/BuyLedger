@@ -8,7 +8,28 @@
 import Foundation
 
 /// 掃描設計系統規則、來源檔案與行級豁免
-enum DesignSystemSourceScanner {}
+struct DesignSystemSourceScanner {
+
+    // MARK: - Properties
+
+    /// 受掃描目錄的原始碼，已移除註解與字串
+    let sources: SwiftSourceSnapshot<DesignSystemStrippedSource>
+
+    /// 規則十一是否略過行級豁免，固定不略過
+    private let shouldHonorSizeClassExemptions = false
+
+    /// 具名豁免標記的前綴；理由文字為冒號後的內容
+    private let exemptionMarkerPrefix = "design-system-scan-exempt:"
+
+    // MARK: - Init
+
+    /// 以指定的掃描範圍建立
+    ///
+    /// - Parameter sources: 受掃描目錄的原始碼
+    init(sources: SwiftSourceSnapshot<DesignSystemStrippedSource>) {
+        self.sources = sources
+    }
+}
 
 // MARK: - Nested Types
 
@@ -45,30 +66,15 @@ extension DesignSystemSourceScanner {
     }
 }
 
-// MARK: - Computed Properties
-
-extension DesignSystemSourceScanner {
-
-    /// 受掃描的產品程式碼目錄；只含 App target 本身
-    static var productionRoot: URL {
-        iosRoot.appending(path: "BuyLedger")
-    }
-}
-
 // MARK: - Internal Method
 
 extension DesignSystemSourceScanner {
 
     /// 掃描幣別名稱查表呼叫
     ///
-    /// - Parameter root: 掃描根目錄，預設為產品程式碼
     /// - Returns: 唯一入口以外命中 `localizedString(forCurrencyCode:)` 的位置
-    /// - Throws: 原始檔讀取失敗時丟出錯誤
-    static func currencyLookupViolations(
-        under root: URL = DesignSystemSourceScanner.productionRoot
-    ) throws -> [Violation] {
-        try findViolations(
-            under: root,
+    func currencyLookupViolations() -> [Violation] {
+        findViolations(
             matching: DesignSystemSourcePatterns.currencyLookupPattern,
             excludingRelativePaths: ["Shared/Localization/CurrencyDisplayName.swift"]
         )
@@ -76,14 +82,9 @@ extension DesignSystemSourceScanner {
 
     /// 掃描由 `locale` 自行推導語言的寫法
     ///
-    /// - Parameter root: 掃描根目錄，預設為產品程式碼
     /// - Returns: 唯一入口以外命中 `languageCode?.identifier` 的位置
-    /// - Throws: 原始檔讀取失敗時丟出錯誤
-    static func languageDerivationViolations(
-        under root: URL = DesignSystemSourceScanner.productionRoot
-    ) throws -> [Violation] {
-        try findViolations(
-            under: root,
+    func languageDerivationViolations() -> [Violation] {
+        findViolations(
             matching: DesignSystemSourcePatterns.languageDerivationPattern,
             excludingRelativePaths: ["Shared/Localization/AppLanguage.swift"]
         )
@@ -94,9 +95,9 @@ extension DesignSystemSourceScanner {
     /// - Parameter source: 待分類的完整原始碼片段
     /// - Returns: 尺寸分類引用的違規行號，從第一行的 1 起算
     /// - Note: 規則十一不掃正式原始碼，只有詞法案例測試 `sizeClassViolations_規格範例表各列_分類結果符合預期` 使用
-    /// - Note: 詞法保證只涵蓋 `DesignSystemSourceLexer` 建模的形式：`//` 行註解、非巢狀的 `/* … */` 區塊註解、單行與多行一般字串
+    /// - Note: 詞法保證只涵蓋 `DesignSystemStrippedSource` 建模的形式：`//` 行註解、非巢狀的 `/* … */` 區塊註解、單行與多行一般字串
     /// - Note: 字串內插、原始字串與擴充分隔符號 (`#"…"#`)、正規表示式字面值、巢狀區塊註解不在保證範圍內，遇到這些形式時人工複核
-    static func sizeClassViolations(in source: String) -> [Int] {
+    func sizeClassViolations(in source: String) -> [Int] {
         violatingLineNumbers(
             in: source,
             matching: DesignSystemSourcePatterns.sizeClassReferencePattern,
@@ -104,40 +105,36 @@ extension DesignSystemSourceScanner {
         )
     }
 
-    /// 掃描根目錄中的違規位置，忽略註解與字串內容
+    /// 掃描範圍中的違規位置，忽略註解與字串內容
     ///
     /// - Parameters:
-    ///   - root: 要掃描的目錄
     ///   - pattern: 要比對的違規樣式
     ///   - excludedFileNames: 不掃描的檔名集合
     ///   - excludedRelativePaths: 不掃描的相對路徑集合
     ///   - shouldHonorExemptions: 是否略過帶有豁免標記的違規行
     /// - Returns: 按檔名與行號排序的設計系統違規清單
-    /// - Throws: 原始檔讀取失敗或無法列出目錄內容時丟出錯誤
-    static func findViolations(
-        under root: URL,
+    func findViolations(
         matching pattern: NSRegularExpression,
         excludingFilesNamed excludedFileNames: Set<String> = [],
         excludingRelativePaths excludedRelativePaths: Set<String> = [],
         shouldHonorExemptions: Bool = true
-    ) throws -> [Violation] {
+    ) -> [Violation] {
         var violations: [Violation] = []
 
-        for file in try SwiftSourceFiles.swiftFiles(under: root) {
-            let relativeFile = SwiftSourceFiles.relativePath(of: file, under: root)
-            guard !excludedFileNames.contains(file.lastPathComponent),
-                  !excludedRelativePaths.contains(relativeFile) else {
+        for file in sources.files {
+            guard !excludedFileNames.contains(file.url.lastPathComponent),
+                  !excludedRelativePaths.contains(file.relativePath) else {
                 continue
             }
 
-            let source = try String(contentsOf: file, encoding: .utf8)
             let lineNumbers = violatingLineNumbers(
-                in: source,
+                rawLines: file.contents.components(separatedBy: "\n"),
+                strippedLines: file.processed.lines,
                 matching: pattern,
                 shouldHonorExemptions: shouldHonorExemptions
             )
             for lineNumber in lineNumbers {
-                violations.append(Violation(file: relativeFile, line: lineNumber))
+                violations.append(Violation(file: file.relativePath, line: lineNumber))
             }
         }
 
@@ -153,37 +150,27 @@ extension DesignSystemSourceScanner {
     ///   - pattern: 要比對的違規樣式
     ///   - shouldHonorExemptions: 是否略過帶有豁免標記的違規行
     /// - Returns: 違規行號，從第一行的 1 起算
-    static func violatingLineNumbers(
+    func violatingLineNumbers(
         in source: String,
         matching pattern: NSRegularExpression,
         shouldHonorExemptions: Bool
     ) -> [Int] {
-        var lineNumbers: [Int] = []
-        let rawLines = source.components(separatedBy: "\n")
-        let strippedLines = DesignSystemSourceLexer.strippedLines(of: source)
-        for (index, (rawLine, stripped)) in zip(rawLines, strippedLines).enumerated() {
-            guard lineViolates(pattern, in: stripped) else {
-                continue
-            }
-            if shouldHonorExemptions && exemptionReason(onRawLine: rawLine) != nil {
-                continue
-            }
-            lineNumbers.append(index + 1)
-        }
-        return lineNumbers
+        violatingLineNumbers(
+            rawLines: source.components(separatedBy: "\n"),
+            strippedLines: DesignSystemStrippedSource(source).lines,
+            matching: pattern,
+            shouldHonorExemptions: shouldHonorExemptions
+        )
     }
 
-    /// 掃描根目錄下所有具名豁免標記
+    /// 掃描範圍內所有具名豁免標記
     ///
-    /// - Parameter root: 掃描根目錄
     /// - Returns: 豁免標記清單
-    /// - Throws: 原始檔讀取失敗時丟出錯誤
-    static func findExemptionMarkers(under root: URL) throws -> [ExemptionMarker] {
+    func findExemptionMarkers() -> [ExemptionMarker] {
         var markers: [ExemptionMarker] = []
 
-        for file in try SwiftSourceFiles.swiftFiles(under: root) {
-            let rawLines = try String(contentsOf: file, encoding: .utf8)
-                .components(separatedBy: "\n")
+        for file in sources.files {
+            let rawLines = file.contents.components(separatedBy: "\n")
 
             for (index, rawLine) in rawLines.enumerated() {
                 guard let reason = exemptionReason(onRawLine: rawLine) else {
@@ -192,7 +179,7 @@ extension DesignSystemSourceScanner {
                 markers.append(
                     ExemptionMarker(
                         violation: Violation(
-                            file: SwiftSourceFiles.relativePath(of: file, under: root),
+                            file: file.relativePath,
                             line: index + 1
                         ),
                         reason: reason
@@ -211,7 +198,7 @@ extension DesignSystemSourceScanner {
     ///
     /// - Parameter violations: 查表的違規位置
     /// - Returns: 指出替代寫法與違規位置的訊息
-    static func currencyLookupFailureMessage(_ violations: [Violation]) -> String {
+    func currencyLookupFailureMessage(_ violations: [Violation]) -> String {
         "production code 不得建立第二份幣別名稱查表，改用 "
             + "`CurrencyDisplayName.localizedName(code:locale:)`：\(describe(violations))"
     }
@@ -220,7 +207,7 @@ extension DesignSystemSourceScanner {
     ///
     /// - Parameter violations: 推導語言的違規位置
     /// - Returns: 指出替代寫法與違規位置的訊息
-    static func languageDerivationFailureMessage(_ violations: [Violation]) -> String {
+    func languageDerivationFailureMessage(_ violations: [Violation]) -> String {
         "production code 不得自行以 locale 推導語言，改用 `AppLanguage(locale:)`："
             + describe(violations)
     }
@@ -229,7 +216,7 @@ extension DesignSystemSourceScanner {
     ///
     /// - Parameter markers: 要列出的豁免標記
     /// - Returns: 沒有寫理由的標記以「(無理由)」列出
-    static func describeExemptions(_ markers: [ExemptionMarker]) -> String {
+    func describeExemptions(_ markers: [ExemptionMarker]) -> String {
         let entries = markers.map { marker in
             let reason = marker.reason.isEmpty ? "(無理由)" : marker.reason
             return "\(marker.violation.file):\(marker.violation.line)，理由：\(reason)"
@@ -241,7 +228,7 @@ extension DesignSystemSourceScanner {
     ///
     /// - Parameter violations: 要呈現在失敗訊息中的違規清單
     /// - Returns: 包含檔案相對路徑與行號的違規說明
-    static func describe(_ violations: [Violation]) -> String {
+    func describe(_ violations: [Violation]) -> String {
         violations.map { "\($0.file):\($0.line)" }.joined(separator: "、")
     }
 }
@@ -250,19 +237,31 @@ extension DesignSystemSourceScanner {
 
 private extension DesignSystemSourceScanner {
 
-    /// 規則十一是否略過行級豁免，固定不略過
-    static var shouldHonorSizeClassExemptions: Bool {
-        false
-    }
-
-    /// 具名豁免標記的前綴；理由文字為冒號後的內容
-    static var exemptionMarkerPrefix: String {
-        "design-system-scan-exempt:"
-    }
-
-    /// 測試 target 所在的 iOS 平台目錄
-    static var iosRoot: URL {
-        TestPaths.iosRoot
+    /// 依原始行與剝除後的行找出違規行號
+    ///
+    /// - Parameters:
+    ///   - rawLines: 原始碼的每一行，用來讀取豁免標記
+    ///   - strippedLines: 移除註解與字串後的每一行
+    ///   - pattern: 要比對的違規樣式
+    ///   - shouldHonorExemptions: 是否略過帶有豁免標記的違規行
+    /// - Returns: 違規行號，從第一行的 1 起算
+    func violatingLineNumbers(
+        rawLines: [String],
+        strippedLines: [String],
+        matching pattern: NSRegularExpression,
+        shouldHonorExemptions: Bool
+    ) -> [Int] {
+        var lineNumbers: [Int] = []
+        for (index, (rawLine, stripped)) in zip(rawLines, strippedLines).enumerated() {
+            guard lineViolates(pattern, in: stripped) else {
+                continue
+            }
+            if shouldHonorExemptions && exemptionReason(onRawLine: rawLine) != nil {
+                continue
+            }
+            lineNumbers.append(index + 1)
+        }
+        return lineNumbers
     }
 
     /// 判定已剝除註解與字串的一行程式碼是否命中違規樣式
@@ -271,7 +270,7 @@ private extension DesignSystemSourceScanner {
     ///   - pattern: 要比對的違規樣式
     ///   - text: 已剝除註解與字串的一行程式碼
     /// - Returns: 該行是否違反規則
-    static func lineViolates(_ pattern: NSRegularExpression, in text: String) -> Bool {
+    func lineViolates(_ pattern: NSRegularExpression, in text: String) -> Bool {
         let range = NSRange(text.startIndex..<text.endIndex, in: text)
         var hasViolation = false
 
@@ -303,7 +302,7 @@ private extension DesignSystemSourceScanner {
     ///   - text: 已剝除註解與字串的一行程式碼
     ///   - matchStart: 裸色相名稱在該行中的起始位置
     /// - Returns: 是否為顏色值位置中的裸色相名稱
-    static func isBareHueTokenInValuePosition(in text: String, matchStart: String.Index) -> Bool {
+    func isBareHueTokenInValuePosition(in text: String, matchStart: String.Index) -> Bool {
         var depth = 0
         var index = matchStart
 
@@ -354,7 +353,7 @@ private extension DesignSystemSourceScanner {
     ///
     /// - Parameter rawLine: 尚未剝除註解與字串的一行原始碼
     /// - Returns: 豁免理由；沒有標記時為 `nil`，未附理由時為空字串
-    static func exemptionReason(onRawLine rawLine: String) -> String? {
+    func exemptionReason(onRawLine rawLine: String) -> String? {
         guard let range = rawLine.range(of: exemptionMarkerPrefix) else {
             return nil
         }

@@ -8,14 +8,12 @@
 import XCTest
 
 /// 找出畫面上不屬於使用者資料、也不是系統提供的中文字
-enum ChineseResidueCheck {}
+struct ChineseResidueCheck {
 
-// MARK: - Properties
-
-private extension ChineseResidueCheck {
+    // MARK: - Properties
 
     /// 系統替圖示提供的正體中文說明，以圖示名稱為鍵
-    static let symbolDescriptions = [
+    private static let symbolDescriptions = [
         "arrow.trianglehead.merge": "兩條路徑匯合而成的三角形箭頭",
         "chart.bar.xaxis": "帶有X軸的長條圖",
         "checkmark": "已選取",
@@ -28,23 +26,17 @@ private extension ChineseResidueCheck {
         "shippingbox.fill": "紙箱",
         "trash": "垃圾桶",
     ]
-}
 
-// MARK: - Nested Types
+    /// 英文介面仍應原樣顯示的使用者資料，由長到短排列
+    private let userContent: [String]
 
-extension ChineseResidueCheck {
+    // MARK: - Init
 
-    /// 從畫面讀到的一段文字
-    struct ScreenText: Hashable {
-
-        /// 讀到文字的畫面名稱
-        let screen: String
-
-        /// 元素的 accessibility identifier，沒有時為空字串
-        let identifier: String
-
-        /// 元素的標籤、標題、值或提示文字
-        let text: String
+    /// 建立允許畫面出現指定使用者資料的檢查
+    ///
+    /// - Parameter userContent: 英文介面仍應原樣顯示的使用者資料
+    init(allowing userContent: [String]) {
+        self.userContent = userContent.sorted { $0.count > $1.count }
     }
 }
 
@@ -52,52 +44,18 @@ extension ChineseResidueCheck {
 
 extension ChineseResidueCheck {
 
-    /// 收集畫面上所有元素的文字，逐次向上滑動直到內容不再變化
-    ///
-    /// - Parameters:
-    ///   - app: 受測 App
-    ///   - screen: 畫面名稱，放進失敗訊息
-    ///   - maxSwipes: 最多滑動次數；呈現選單時傳 0，滑動會關閉選單
-    /// - Returns: 收集到的文字
-    /// - Throws: 無法取得畫面快照時丟出錯誤
-    @MainActor
-    static func collectTexts(
-        in app: XCUIApplication,
-        screen: String,
-        maxSwipes: Int = 6
-    ) throws -> Set<ScreenText> {
-        var texts: Set<ScreenText> = []
-        var previousLayout: [String] = []
-        for swipe in 0...maxSwipes {
-            let page = try readSnapshot(of: app, screen: screen)
-            texts.formUnion(page.texts)
-            guard swipe < maxSwipes, page.layout != previousLayout else {
-                break
-            }
-            previousLayout = page.layout
-            app.swipeUp()
-        }
-        return texts
-    }
-
     /// 比對收集到的文字，扣掉使用者資料與系統文字後不得留下中文字
     ///
-    /// - Parameters:
-    ///   - texts: 畫面上收集到的文字
-    ///   - userContent: 英文介面仍應原樣顯示的使用者資料
+    /// - Parameter texts: 畫面上收集到的文字
     /// - Returns: 沒有殘留時為 `.passed`；沒有任何文字或有殘留時為 `.failed`
-    static func verify(
-        _ texts: Set<ScreenText>,
-        allowing userContent: [String]
-    ) -> CheckOutcome {
+    func verify(_ texts: Set<ScreenTextCollector.ScreenText>) -> CheckOutcome {
         guard !texts.isEmpty else {
             return .failed("沒有收集到任何畫面文字")
         }
-        let longestFirst = userContent.sorted { $0.count > $1.count }
         let residues = texts
             .filter { !isSystemProvided($0) }
             .filter {
-                removing(longestFirst, from: removingStepperAction(from: $0)).contains(where: isHan)
+                removingUserContent(from: removingStepperAction(from: $0)).contains(where: isHan)
             }
             .map { "[\($0.screen)] \($0.identifier): \($0.text)" }
             .sorted()
@@ -112,49 +70,11 @@ extension ChineseResidueCheck {
 
 private extension ChineseResidueCheck {
 
-    /// 走訪一次畫面快照
-    ///
-    /// - Parameters:
-    ///   - app: 受測 App
-    ///   - screen: 畫面名稱
-    /// - Returns: 讀到的文字，以及判斷畫面是否捲動過的文字與位置清單
-    /// - Throws: 無法取得畫面快照時丟出錯誤
-    @MainActor
-    static func readSnapshot(
-        of app: XCUIApplication,
-        screen: String
-    ) throws -> (texts: Set<ScreenText>, layout: [String]) {
-        let root = try app.snapshot()
-        var pending: [any XCUIElementSnapshot] = [root]
-        var texts: Set<ScreenText> = []
-        var layout: [String] = []
-        while let element = pending.popLast() {
-            // 鍵盤按鍵是系統輸入法提供的文字
-            guard element.elementType != .keyboard else {
-                continue
-            }
-            pending.append(contentsOf: element.children.reversed())
-            let candidates = [
-                element.label,
-                element.title,
-                element.value as? String ?? "",
-                element.placeholderValue ?? "",
-            ]
-            for text in candidates where !text.isEmpty {
-                texts.insert(
-                    ScreenText(screen: screen, identifier: element.identifier, text: text)
-                )
-                layout.append("\(text)|\(element.frame.minY)")
-            }
-        }
-        return (texts, layout)
-    }
-
     /// 判斷文字是否由系統提供；受測 App 的系統語言固定是正體中文，這些文字不隨 App 內語言改變
     ///
     /// - Parameter screenText: 畫面上讀到的文字
     /// - Returns: 是否為系統提供的文字
-    static func isSystemProvided(_ screenText: ScreenText) -> Bool {
+    func isSystemProvided(_ screenText: ScreenTextCollector.ScreenText) -> Bool {
         // 返回鍵、側邊欄切換鈕與 Popover 關閉區域由系統命名，依識別碼排除
         let systemIdentifiers = [
             SystemAccessibilityID.backButton,
@@ -166,7 +86,7 @@ private extension ChineseResidueCheck {
             return true
         }
         // 系統圖示以圖示名稱為識別碼，兩者都相同才排除，App 自己寫的說明仍會被找出來
-        if symbolDescriptions[screenText.identifier] == screenText.text {
+        if Self.symbolDescriptions[screenText.identifier] == screenText.text {
             return true
         }
         // 沒有識別碼的系統控制項只在整段文字相同時排除
@@ -191,7 +111,7 @@ private extension ChineseResidueCheck {
     ///
     /// - Parameter screenText: 畫面上讀到的文字
     /// - Returns: 步進器按鈕去掉動作名稱後的文字，其他元素為原本的文字
-    static func removingStepperAction(from screenText: ScreenText) -> String {
+    func removingStepperAction(from screenText: ScreenTextCollector.ScreenText) -> String {
         switch screenText.identifier {
         case "Increment":
             screenText.text.replacing(#/[,，]\s*增量$/#, with: "")
@@ -204,11 +124,9 @@ private extension ChineseResidueCheck {
 
     /// 移除文字中的使用者資料；前後緊鄰其他中文字時屬於固定文字的一部分，保留不移除
     ///
-    /// - Parameters:
-    ///   - userContent: 使用者資料，需由長到短排列
-    ///   - text: 原始文字
+    /// - Parameter text: 原始文字
     /// - Returns: 移除使用者資料後剩下的文字
-    static func removing(_ userContent: [String], from text: String) -> String {
+    func removingUserContent(from text: String) -> String {
         var remainder = text
         for content in userContent {
             var searchStart = remainder.startIndex
@@ -235,7 +153,7 @@ private extension ChineseResidueCheck {
     ///
     /// - Parameter character: 要判斷的字元
     /// - Returns: 是否為中文字
-    static func isHan(_ character: Character) -> Bool {
+    func isHan(_ character: Character) -> Bool {
         character.unicodeScalars.contains { $0.properties.isIdeographic }
     }
 }

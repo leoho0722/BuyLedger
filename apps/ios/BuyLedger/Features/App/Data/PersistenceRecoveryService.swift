@@ -21,7 +21,7 @@ struct PersistenceRecoveryService: Sendable {
 
 extension PersistenceRecoveryService {
 
-    /// 建立正式實作，委由 Database 隔離 store，位置依 Database 建立時指定的 `storeLocation`
+    /// 建立正式實作，委由 Database 隔離 store，位置由 Database 建立時指定
     ///
     /// - Parameter database: 要隔離 store 的資料庫
     init(database: any BuyLedgerDatabaseProtocol) {

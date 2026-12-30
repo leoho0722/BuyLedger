@@ -50,8 +50,8 @@ extension ParityInputRules {
         var names: Set<String> = []
         var violations: [String] = []
         for leaf in stringLeaves(in: input, key: "") {
-            // 失敗可忽略，因為不是數字的字串改依名稱的規則檢查
-            if let decimal = try? CanonicalDecimal(parsing: leaf.text) {
+            // 不是數字的字串改依名稱的規則檢查
+            if let decimal = CanonicalDecimal(parsing: leaf.text) {
                 if decimal.text != leaf.text {
                     violations.append("\(leaf.key)「\(leaf.text)」不是正規化寫法")
                 }

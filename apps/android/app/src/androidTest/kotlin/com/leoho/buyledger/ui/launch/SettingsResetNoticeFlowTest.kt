@@ -101,7 +101,7 @@ class SettingsResetNoticeFlowTest {
         screen.waitForText(R.string.dashboard_overview_title_overview)
 
         // Then
-        val preferences = PreferencesCodec.read(process.bindings.device.preferences)
+        val preferences = PreferencesCodec(process.bindings.device.preferences).read()
         assertTrue(isLockExplained)
         assertFalse(preferences.isBiometricUnlockEnabled)
         assertEquals(TelemetryConsent.DENIED, preferences.telemetryConsent)

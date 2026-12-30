@@ -87,7 +87,7 @@ class CampaignLedgerTest {
         val results = listOf(campaigns.fetchCampaigns(), campaigns.fetchReminderLinks())
 
         // Then
-        val failure = LedgerFailure(LedgerFailureKind.DATABASE_UNAVAILABLE, "", "", "", "databaseUnavailable")
+        val failure = LedgerFailure("", "", "", "databaseUnavailable")
         assertEquals(listOf(CampaignsReadResult.Failed(failure), ReminderLinksReadResult.Failed(failure)), results)
     }
 

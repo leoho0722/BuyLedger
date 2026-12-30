@@ -12,6 +12,9 @@ import kotlin.test.assertEquals
 /** 以契約的樣本測試 [BackendResponseDecoder] */
 class BackendResponseDecoderTest {
 
+    /** 契約的樣本檔 */
+    private val contract = ContractSamples()
+
     /** `exchange-rates.json` 的內容 */
     private val exchangeRates = ExchangeRatesResponse(
         base = "TWD",
@@ -95,12 +98,12 @@ class BackendResponseDecoderTest {
     fun decode_每個回應樣本與未來版_讀出應有的結果() {
         // When
         val decoded = samples.associate { sample ->
-            sample.name to listOf(sample.name, "future/${sample.name}").map { sample.decode(ContractSamples.read(it)) }
+            sample.name to listOf(sample.name, "future/${sample.name}").map { sample.decode(contract.read(it)) }
         }
 
         // Then
         assertEquals(samples.associate { it.name to listOf(it.expected, it.futureExpected) }, decoded)
-        assertEquals(ContractSamples.responseNames(), decoded.keys)
+        assertEquals(contract.responseNames(), decoded.keys)
     }
 
     // spectra-scenario: backend-client-access / A rate keeps its exact value / rate text
@@ -108,7 +111,7 @@ class BackendResponseDecoderTest {
     @Test
     fun exchangeRates_每種匯率寫法_原樣保留或讀不懂() {
         // Given
-        val texts = Json.decodeFromString<RateTexts>(ContractSamples.read("rate-strings.json"))
+        val texts = Json.decodeFromString<RateTexts>(contract.read("rate-strings.json"))
         val valid = texts.valid + listOf("4.7123", "0.000012")
         val invalid = texts.invalid + listOf("4.7abc", "04.7", "+4.7", "1e-5", "0", "")
 
@@ -127,7 +130,7 @@ class BackendResponseDecoderTest {
     fun decode_各缺少一個欄位_只有來源與沒有使用的欄位可以缺少() {
         // When
         val readable = samples.flatMap { sample ->
-            val fields = Json.parseToJsonElement(ContractSamples.read(sample.name)).jsonObject
+            val fields = Json.parseToJsonElement(contract.read(sample.name)).jsonObject
             fields.keys
                 .filter { sample.decode(JsonObject(fields - it).toString()) != null }
                 .map { "${sample.name} $it" }
@@ -174,7 +177,7 @@ class BackendResponseDecoderTest {
      * @return 匯率回應的內容
      */
     private fun exchangeRatesBody(rate: JsonElement): String {
-        val fields = Json.parseToJsonElement(ContractSamples.read("exchange-rates.json")).jsonObject
+        val fields = Json.parseToJsonElement(contract.read("exchange-rates.json")).jsonObject
         return JsonObject(fields + ("rates" to JsonObject(mapOf("JPY" to rate)))).toString()
     }
 

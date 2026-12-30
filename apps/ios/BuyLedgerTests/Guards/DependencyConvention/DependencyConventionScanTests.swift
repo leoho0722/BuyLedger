@@ -25,14 +25,15 @@ struct DependencyConventionScanTests {
     /// - Throws: 根目錄不存在或不是目錄時丟 `DependencyScanError.sourceRootNotFound(path:)`；檔案不在
     ///   根目錄下時丟 `DependencyScanError.sourceFileOutsideRoot(path:)`；沒有適用檔案時丟
     ///   `DependencyScanError.noApplicableSourceFiles(rule:)`；子規則沒有適用檔案時丟
-    ///   `DependencyScanError.noApplicableSubruleFiles(rule:subrule:)`；讀檔失敗時丟系統錯誤
+    ///   `DependencyScanError.noApplicableSubruleFiles(rule:subrule:)`；讀檔失敗時丟系統錯誤或
+    ///   `SwiftSourceError`
     @Test(arguments: DependencyScanRule.allCases)
-    func scanTree_每條規則掃描現行程式碼_沒有違規(rule: DependencyScanRule) throws {
+    func scan_每條規則掃描現行程式碼_沒有違規(rule: DependencyScanRule) throws {
         // Given
-        let roots = DependencyConventionScanner.sourceRoots
+        let scanner = DependencyConventionScanner(roots: DependencyConventionScanner.sourceRoots)
 
         // When
-        let violations = try DependencyConventionScanner.scanTree(rule: rule, roots: roots)
+        let violations = try scanner.scan(rule: rule)
 
         // Then
         #expect(
@@ -86,18 +87,18 @@ struct DependencyConventionScanTests {
     ///
     /// - Throws: 掃描器未丟出 `DependencyScanError` 時由 `try #require` 丟出測試斷言錯誤
     @Test
-    func scanTree_根目錄不存在_丟出缺少的路徑() throws {
+    func scan_根目錄不存在_丟出缺少的路徑() throws {
         // Given
         var actualError: (any Error)?
         let missingPath = "/DependencyConventionScanTests-missing-root"
         let missingRoot = URL(fileURLWithPath: missingPath)
+        let scanner = DependencyConventionScanner(
+            roots: [DependencyScanRoot(url: missingRoot, sourceTree: .production)]
+        )
 
         // When
         do {
-            _ = try DependencyConventionScanner.scanTree(
-                rule: .removedFramework,
-                roots: [DependencyScanRoot(url: missingRoot, sourceTree: .production)]
-            )
+            _ = try scanner.scan(rule: .removedFramework)
         } catch {
             actualError = error
         }
@@ -116,20 +117,20 @@ struct DependencyConventionScanTests {
     /// - Throws: 找不到 App 正式程式碼根目錄，或掃描器未丟出 `DependencyScanError` 時由
     ///   `try #require` 丟出測試斷言錯誤
     @Test
-    func scanTree_根目錄沒有適用檔案_回報規則() throws {
+    func scan_根目錄沒有適用檔案_回報規則() throws {
         // Given
         var actualError: (any Error)?
         let root = try #require(
             DependencyConventionScanner.sourceRoots.first { $0.sourceTree == .production }
         )
         let resourcesRoot = root.url.appending(path: "Resources")
+        let scanner = DependencyConventionScanner(
+            roots: [DependencyScanRoot(url: resourcesRoot, sourceTree: .production)]
+        )
 
         // When
         do {
-            _ = try DependencyConventionScanner.scanTree(
-                rule: .removedFramework,
-                roots: [DependencyScanRoot(url: resourcesRoot, sourceTree: .production)]
-            )
+            _ = try scanner.scan(rule: .removedFramework)
         } catch {
             actualError = error
         }
@@ -150,8 +151,8 @@ struct DependencyConventionScanTests {
     ///
     /// - Parameter scenario: 要送進掃描器的違規案例
     /// - Throws: 掃描器未回報違規時由 `try #require` 丟出錯誤
-    @Test(arguments: DependencyConventionScanScenario.violationCases)
-    func fragmentViolations_違規案例_回報位置與原因(scenario: DependencyScanViolationCase) throws {
+    @Test(arguments: Self.violationCases)
+    func violations_違規案例_回報位置與原因(scenario: DependencyScanViolationCase) throws {
         // Given
         let file = DependencyScanFile(
             relativePath: scenario.relativePath,
@@ -160,10 +161,7 @@ struct DependencyConventionScanTests {
         )
 
         // When
-        let violations = DependencyConventionScanner.fragmentViolations(
-            in: file,
-            rules: scenario.rules
-        )
+        let violations = DependencyConventionFileChecker(file: file).violations(of: scenario.rules)
 
         // Then
         let violation = try #require(violations.first)
@@ -178,8 +176,8 @@ struct DependencyConventionScanTests {
     /// 驗證各規則的合規寫法，以及字串與註解內的規則文字，都不產生違規
     ///
     /// - Parameter scenario: 要送進掃描器的合規案例
-    @Test(arguments: DependencyConventionScanScenario.passingCases)
-    func fragmentViolations_合規案例_不回報違規(scenario: DependencyScanPassingCase) {
+    @Test(arguments: Self.passingCases)
+    func violations_合規案例_不回報違規(scenario: DependencyScanPassingCase) {
         // Given
         let file = DependencyScanFile(
             relativePath: scenario.relativePath,
@@ -188,12 +186,33 @@ struct DependencyConventionScanTests {
         )
 
         // When
-        let violations = DependencyConventionScanner.fragmentViolations(
-            in: file,
-            rules: scenario.rules
-        )
+        let violations = DependencyConventionFileChecker(file: file).violations(of: scenario.rules)
 
         // Then
         #expect(violations.isEmpty, Comment(rawValue: scenario.name))
+    }
+}
+
+// MARK: - Private Method
+
+private extension DependencyConventionScanTests {
+
+    /// 每個依賴規則的違規案例
+    static var violationCases: [DependencyScanViolationCase] {
+        DependencyConventionFrameworkCases.frameworkViolationCases
+            + DependencyConventionBoundaryCases.boundaryViolationCases
+            + DependencyConventionSharedCases.sharedContainerViolationCases
+            + DependencyConventionSharedCases.appModelContainerViolationCases
+            + DependencyConventionSystemValueCases.systemValueViolationCases
+    }
+
+    /// 每個依賴規則的合規案例
+    static var passingCases: [DependencyScanPassingCase] {
+        DependencyConventionFrameworkCases.frameworkPassingCases
+            + DependencyConventionBoundaryCases.boundaryPassingCases
+            + DependencyConventionSharedCases.sharedContainerPassingCases
+            + DependencyConventionSharedCases.appModelContainerPassingCases
+            + DependencyConventionSystemValueCases.systemValuePassingCases
+            + DependencyConventionLexicalCases.lexicalPassingCases
     }
 }

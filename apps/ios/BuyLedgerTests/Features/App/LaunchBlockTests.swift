@@ -216,189 +216,146 @@ struct LaunchBlockTests {
 extension LaunchBlockTests {
 
     /// 沒有可以匯入的 SwiftData 時的狀況
-    enum MissingStoreExample: CaseIterable, Sendable {
+    struct MissingStoreExample: CustomTestStringConvertible, Sendable {
 
-        /// 共用資料庫有完整的訂單
-        case restorableOrders
+        /// 所有要驗證的狀況
+        static let allCases: [MissingStoreExample] = [
+            Self(
+                testDescription: "共用資料庫有完整的訂單",
+                reason: .legacyStoreEmpty(canRestore: true),
+                legacyStore: .missing,
+                resolutions: [.restoreFromSharedStore, .moveSharedLedgerAside]
+            ),
+            Self(
+                testDescription: "共用資料庫的訂單不完整",
+                reason: .legacyStoreEmpty(canRestore: false),
+                legacyStore: .missing,
+                resolutions: [.moveSharedLedgerAside]
+            ),
+            Self(
+                testDescription: "已經退役，也讀不到退役的紀錄",
+                reason: .legacyStoreRetired,
+                legacyStore: .missing,
+                resolutions: [.startEmpty]
+            ),
+            Self(
+                testDescription: "已經退役，檔案不在了",
+                reason: .legacyStoreRetired,
+                legacyStore: .retired(dataThrough: EpochMilliseconds(1_000), isStored: false),
+                resolutions: [.startEmpty]
+            ),
+        ]
 
-        /// 共用資料庫的訂單不完整
-        case incompleteOrders
-
-        /// 已經退役，也讀不到退役的紀錄
-        case retired
-
-        /// 已經退役，檔案不在了
-        case retiredWithoutFile
+        /// 顯示在測試結果裡的情境名稱
+        let testDescription: String
 
         /// 畫面顯示的原因
-        var reason: LaunchBlockReason {
-            switch self {
-            case .restorableOrders:
-                .legacyStoreEmpty(canRestore: true)
-
-            case .incompleteOrders:
-                .legacyStoreEmpty(canRestore: false)
-
-            case .retired, .retiredWithoutFile:
-                .legacyStoreRetired
-            }
-        }
+        let reason: LaunchBlockReason
 
         /// SwiftData 的狀況
-        var legacyStore: LegacyStoreSummary {
-            switch self {
-            case .restorableOrders, .incompleteOrders, .retired:
-                .missing
-
-            case .retiredWithoutFile:
-                .retired(dataThrough: EpochMilliseconds(1_000), isStored: false)
-            }
-        }
+        let legacyStore: LegacyStoreSummary
 
         /// 預期可以選擇的動作
-        var resolutions: [LaunchResolution] {
-            switch self {
-            case .restorableOrders:
-                [.restoreFromSharedStore, .moveSharedLedgerAside]
-
-            case .incompleteOrders:
-                [.moveSharedLedgerAside]
-
-            case .retired, .retiredWithoutFile:
-                [.startEmpty]
-            }
-        }
+        let resolutions: [LaunchResolution]
     }
 
     /// 說明會因為裝置上的資料而不同的確認視窗
-    enum ConfirmationExample: CaseIterable, Sendable {
+    struct ConfirmationExample: CustomTestStringConvertible, Sendable {
 
-        /// 移開之後由使用者選擇怎麼開始
-        case moveAsideThenChoose
+        /// 所有要驗證的確認視窗
+        static let allCases: [ConfirmationExample] = [
+            Self(
+                testDescription: "移開之後由使用者選擇怎麼開始",
+                resolution: .moveSharedLedgerAside,
+                reason: .sharedUnavailable(.damaged),
+                legacyStore: .retired(dataThrough: EpochMilliseconds(1_000), isStored: true),
+                messageKey: "launch.block.message.confirmMoveAsideThenChoose"
+            ),
+            Self(
+                testDescription: "移開之後匯入 SwiftData",
+                resolution: .moveSharedLedgerAside,
+                reason: .sharedUnavailable(.damaged),
+                legacyStore: .pending(orderCount: nil),
+                messageKey: "launch.block.message.confirmMoveAsideThenImport"
+            ),
+            Self(
+                testDescription: "SwiftData 沒有訂單，移開之後是空白的帳本",
+                resolution: .moveSharedLedgerAside,
+                reason: .openingInterrupted(canMoveAside: true),
+                legacyStore: .pending(orderCount: 0),
+                messageKey: "launch.block.message.confirmMoveAsideThenEmpty"
+            ),
+            Self(
+                testDescription: "裝置上沒有 SwiftData，移開之後是空白的帳本",
+                resolution: .moveSharedLedgerAside,
+                reason: .sharedUnavailable(.damaged),
+                legacyStore: .missing,
+                messageKey: "launch.block.message.confirmMoveAsideThenEmpty"
+            ),
+            Self(
+                testDescription: "不還原另一份資料，移開之後匯入沒有訂單的 SwiftData",
+                resolution: .moveSharedLedgerAside,
+                reason: .legacyStoreEmpty(canRestore: true),
+                legacyStore: .pending(orderCount: 0),
+                messageKey: "launch.block.message.confirmEmpty"
+            ),
+            Self(
+                testDescription: "不還原另一份資料，裝置上也沒有 SwiftData",
+                resolution: .moveSharedLedgerAside,
+                reason: .legacyStoreEmpty(canRestore: true),
+                legacyStore: .missing,
+                messageKey: "launch.block.message.confirmMoveAsideThenEmpty"
+            ),
+            Self(
+                testDescription: "讀得到共用資料庫的紀錄，由它決定使用哪一份資料",
+                resolution: .continueWithLocalData,
+                reason: .stateFileUnreadable(canRebuildFromLedger: true),
+                legacyStore: .pending(orderCount: nil),
+                messageKey: "launch.block.message.confirmRecordedData"
+            ),
+            Self(
+                testDescription: "讀不到任何紀錄，會匯入可能不是最新的 SwiftData",
+                resolution: .continueWithLocalData,
+                reason: .stateFileUnreadable(canRebuildFromLedger: false),
+                legacyStore: .pending(orderCount: nil),
+                messageKey: "launch.block.message.confirmLegacyData"
+            ),
+            Self(
+                testDescription: "讀不到任何紀錄，也沒有 SwiftData",
+                resolution: .continueWithLocalData,
+                reason: .stateFileUnreadable(canRebuildFromLedger: false),
+                legacyStore: .missing,
+                messageKey: "launch.block.message.confirmDeviceData"
+            ),
+            Self(
+                testDescription: "寫不出備份，SwiftData 的內容還讀得到",
+                resolution: .recoverLegacyStore,
+                reason: .switchAborted(.backupFailed),
+                legacyStore: .pending(orderCount: 12),
+                messageKey: "launch.block.message.confirmReplaceBeforeBackup"
+            ),
+            Self(
+                testDescription: "SwiftData 的內容讀不出來",
+                resolution: .recoverLegacyStore,
+                reason: .switchAborted(.legacyStoreUnavailable),
+                legacyStore: .pending(orderCount: nil),
+                messageKey: "launch.block.message.confirmReplaceUnreadable"
+            ),
+        ]
 
-        /// 移開之後匯入 SwiftData
-        case moveAsideThenImport
-
-        /// SwiftData 沒有訂單，移開之後是空白的帳本
-        case moveAsideWithEmptyStore
-
-        /// 裝置上沒有 SwiftData，移開之後是空白的帳本
-        case moveAsideWithoutStore
-
-        /// 不還原另一份資料，移開之後匯入沒有訂單的 SwiftData
-        case declineRestoring
-
-        /// 不還原另一份資料，裝置上也沒有 SwiftData
-        case declineRestoringWithoutStore
-
-        /// 讀得到共用資料庫的紀錄，由它決定使用哪一份資料
-        case continueWithRecords
-
-        /// 讀不到任何紀錄，會匯入可能不是最新的 SwiftData
-        case continueWithLegacyData
-
-        /// 讀不到任何紀錄，也沒有 SwiftData
-        case continueWithoutLegacyData
-
-        /// 寫不出備份，SwiftData 的內容還讀得到
-        case recoverBeforeBackup
-
-        /// SwiftData 的內容讀不出來
-        case recoverUnreadableStore
+        /// 顯示在測試結果裡的情境名稱
+        let testDescription: String
 
         /// 使用者選擇的動作
-        var resolution: LaunchResolution {
-            switch self {
-            case .moveAsideThenChoose, .moveAsideThenImport, .moveAsideWithEmptyStore,
-                 .moveAsideWithoutStore, .declineRestoring, .declineRestoringWithoutStore:
-                .moveSharedLedgerAside
-
-            case .continueWithRecords, .continueWithLegacyData, .continueWithoutLegacyData:
-                .continueWithLocalData
-
-            case .recoverBeforeBackup, .recoverUnreadableStore:
-                .recoverLegacyStore
-            }
-        }
+        let resolution: LaunchResolution
 
         /// 畫面顯示的原因
-        var reason: LaunchBlockReason {
-            switch self {
-            case .moveAsideThenChoose, .moveAsideThenImport, .moveAsideWithoutStore:
-                .sharedUnavailable(.damaged)
-
-            case .moveAsideWithEmptyStore:
-                .openingInterrupted(canMoveAside: true)
-
-            case .declineRestoring, .declineRestoringWithoutStore:
-                .legacyStoreEmpty(canRestore: true)
-
-            case .continueWithRecords:
-                .stateFileUnreadable(canRebuildFromLedger: true)
-
-            case .continueWithLegacyData, .continueWithoutLegacyData:
-                .stateFileUnreadable(canRebuildFromLedger: false)
-
-            case .recoverBeforeBackup:
-                .switchAborted(.backupFailed)
-
-            case .recoverUnreadableStore:
-                .switchAborted(.legacyStoreUnavailable)
-            }
-        }
+        let reason: LaunchBlockReason
 
         /// SwiftData 的狀況
-        var legacyStore: LegacyStoreSummary {
-            switch self {
-            case .moveAsideThenChoose:
-                .retired(dataThrough: EpochMilliseconds(1_000), isStored: true)
-
-            case .moveAsideThenImport, .continueWithRecords, .continueWithLegacyData,
-                 .recoverUnreadableStore:
-                .pending(orderCount: nil)
-
-            case .recoverBeforeBackup:
-                .pending(orderCount: 12)
-
-            case .moveAsideWithEmptyStore, .declineRestoring:
-                .pending(orderCount: 0)
-
-            case .moveAsideWithoutStore, .declineRestoringWithoutStore,
-                 .continueWithoutLegacyData:
-                .missing
-            }
-        }
+        let legacyStore: LegacyStoreSummary
 
         /// 預期的說明
-        var messageKey: String {
-            switch self {
-            case .moveAsideThenChoose:
-                "launch.block.message.confirmMoveAsideThenChoose"
-
-            case .moveAsideThenImport:
-                "launch.block.message.confirmMoveAsideThenImport"
-
-            case .moveAsideWithEmptyStore, .moveAsideWithoutStore, .declineRestoringWithoutStore:
-                "launch.block.message.confirmMoveAsideThenEmpty"
-
-            case .declineRestoring:
-                "launch.block.message.confirmEmpty"
-
-            case .continueWithRecords:
-                "launch.block.message.confirmRecordedData"
-
-            case .continueWithLegacyData:
-                "launch.block.message.confirmLegacyData"
-
-            case .continueWithoutLegacyData:
-                "launch.block.message.confirmDeviceData"
-
-            case .recoverBeforeBackup:
-                "launch.block.message.confirmReplaceBeforeBackup"
-
-            case .recoverUnreadableStore:
-                "launch.block.message.confirmReplaceUnreadable"
-            }
-        }
+        let messageKey: String
     }
 }

@@ -14,15 +14,23 @@ enum OrdersAlertPlan: Equatable, Sendable {
     case empty
 
     /// 要使用者決定的事
+    ///
+    /// - Parameter confirmation: 要確認的操作
     case confirming(OrdersConfirmation)
 
     /// 目前詳情要告知使用者的事
+    ///
+    /// - Parameter notice: 要告知的事
     case notifyingFromDetail(OrderDetailNotice)
 
     /// 已經關閉的詳情要告知使用者的事
+    ///
+    /// - Parameter notice: 要告知的事
     case notifyingFromClosedDetail(OrderDetailNotice)
 
     /// 清單要告知使用者的事
+    ///
+    /// - Parameter notice: 要告知的事
     case notifyingFromList(OrderListNotice)
 }
 

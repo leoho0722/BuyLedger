@@ -8,53 +8,32 @@
 import SwiftUI
 
 /// 卡片列在共用卡片中的位置，決定列的圓角、分隔線與外緣留白
-enum BLCardRowPosition: Equatable, Sendable {
+struct BLCardRowPosition: Equatable, Sendable {
 
-    /// 組內只有一列，四個角都是卡片外緣
-    case single
+    // MARK: - Properties
 
-    /// 組內第一列，上緣為卡片外緣
-    case first
+    /// 上緣是否為卡片外緣，是時轉為圓角並保留陰影空間
+    let hasTopEdge: Bool
 
-    /// 組內中間的列，上下皆為列間界線
-    case middle
-
-    /// 組內最後一列，下緣為卡片外緣
-    case last
+    /// 下緣是否為卡片外緣，是時轉為圓角並保留陰影空間
+    let hasBottomEdge: Bool
 
     // MARK: - Init
 
-    /// 依列的索引與組內總數決定位置
+    /// 依列的索引與組內總數決定位置，只有一列時上下都是卡片外緣
     ///
     /// - Parameters:
     ///   - index: 列在組內的索引，從 0 起算
     ///   - count: 組內的列數
     init(index: Int, count: Int) {
-        if count <= 1 {
-            self = .single
-        } else if index == 0 {
-            self = .first
-        } else if index == count - 1 {
-            self = .last
-        } else {
-            self = .middle
-        }
+        hasTopEdge = index == 0
+        hasBottomEdge = index == count - 1
     }
 }
 
 // MARK: - Computed Properties
 
 extension BLCardRowPosition {
-
-    /// 上緣是否為卡片外緣，是時轉為圓角並保留陰影空間
-    var hasTopEdge: Bool {
-        self == .single || self == .first
-    }
-
-    /// 下緣是否為卡片外緣，是時轉為圓角並保留陰影空間
-    var hasBottomEdge: Bool {
-        self == .single || self == .last
-    }
 
     /// 下方是否需要卡片內分隔線
     var hasDivider: Bool {

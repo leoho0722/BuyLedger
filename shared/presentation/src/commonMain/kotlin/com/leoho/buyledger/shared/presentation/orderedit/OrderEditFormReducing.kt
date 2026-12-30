@@ -68,7 +68,7 @@ internal fun OrderEditDependencies.reduceForm(model: OrderEditModel, intent: Ord
             if (intent.name == it.input.orderSource) {
                 it
             } else {
-                it.selectingOrderSource(intent.name, model.reference.catalog)
+                it.selectingOrderSource(intent.name, model.reference.catalog, nameCollator)
             }
         }
 
@@ -76,7 +76,7 @@ internal fun OrderEditDependencies.reduceForm(model: OrderEditModel, intent: Ord
             if (intent.name == it.input.paymentMethod) {
                 it
             } else {
-                it.selectingPaymentMethod(intent.name, model.reference.catalog)
+                it.selectingPaymentMethod(intent.name, model.reference.catalog, nameCollator)
             }
         }
 

@@ -5,7 +5,6 @@ import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
 import androidx.lifecycle.Lifecycle
-import com.leoho.buyledger.shared.capabilities.AppEnvironmentEvent
 import com.leoho.buyledger.shared.capabilities.AppEnvironmentEventEmitter
 import com.leoho.buyledger.shared.capabilities.AppEnvironmentEvents
 import kotlinx.coroutines.channels.awaitClose
@@ -32,17 +31,17 @@ class DeviceEnvironmentEvents(
 ) : AppEnvironmentEvents {
 
     /**
-     * 送出事件，直到被取消
+     * 回報環境變化，直到被取消
      *
-     * @param emitter 接收事件的物件
+     * @param emitter 接收變化的物件
      */
     override suspend fun observe(emitter: AppEnvironmentEventEmitter) {
         merge(
-            foregroundReturns.map { AppEnvironmentEvent.FOREGROUND },
-            clockChanges.map { AppEnvironmentEvent.SIGNIFICANT_TIME_CHANGE },
+            foregroundReturns,
+            clockChanges,
             // 第一個值是開始收聽時的時區，不是更改
-            timeZone.drop(1).map { AppEnvironmentEvent.SIGNIFICANT_TIME_CHANGE },
-        ).collect(emitter::emit)
+            timeZone.drop(1).map {},
+        ).collect { emitter.environmentChanged() }
     }
 }
 

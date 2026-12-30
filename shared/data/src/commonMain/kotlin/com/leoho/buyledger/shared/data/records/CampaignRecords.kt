@@ -2,11 +2,15 @@ package com.leoho.buyledger.shared.data.records
 
 import com.leoho.buyledger.shared.coremodel.Campaign
 import com.leoho.buyledger.shared.coremodel.CampaignReminderLink
+import com.leoho.buyledger.shared.coremodel.compareCodePoints
 import com.leoho.buyledger.shared.data.schema.CampaignReminder
 import com.leoho.buyledger.shared.data.schema.LedgerDatabase
-import com.leoho.buyledger.shared.domain.CampaignReadOrder
 import kotlin.time.Instant
 import com.leoho.buyledger.shared.data.schema.Campaign as CampaignRow
+
+/** 讀取全部開團的順序：開團日期由新到舊，日期相同時依編號 */
+private val campaignReadOrder: Comparator<Campaign> =
+    compareByDescending<Campaign> { it.openDate }.thenBy(::compareCodePoints) { it.id }
 
 /**
  * 開團與行事曆提醒在資料庫的讀寫；只在 [com.leoho.buyledger.shared.data.DatabaseHandle] 的一次操作內使用
@@ -28,7 +32,7 @@ internal class CampaignRecords(database: LedgerDatabase) {
         .selectCampaigns()
         .executeAsList()
         .map(::makeCampaign)
-        .sortedWith(CampaignReadOrder)
+        .sortedWith(campaignReadOrder)
 
     /**
      * 讀取一個開團

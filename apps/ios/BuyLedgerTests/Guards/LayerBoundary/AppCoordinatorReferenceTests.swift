@@ -33,9 +33,10 @@ struct AppCoordinatorReferenceTests {
     ])
     func referenceLines_引用型別名_回報行號(source: String) {
         // Given
+        let scanner = AppCoordinatorReferenceScanner(sources: .empty)
 
         // When
-        let lines = AppCoordinatorReferenceScanner.referenceLines(in: source)
+        let lines = scanner.referenceLines(in: source)
 
         // Then
         #expect(lines == [1])
@@ -51,9 +52,10 @@ struct AppCoordinatorReferenceTests {
     ])
     func referenceLines_不是型別引用_沒有命中(source: String) {
         // Given
+        let scanner = AppCoordinatorReferenceScanner(sources: .empty)
 
         // When
-        let lines = AppCoordinatorReferenceScanner.referenceLines(in: source)
+        let lines = scanner.referenceLines(in: source)
 
         // Then
         #expect(lines.isEmpty)
@@ -64,9 +66,12 @@ struct AppCoordinatorReferenceTests {
     func scan_正式原始碼_引用檔案與允許清單完全一致() throws {
         // Given
         let expectedFiles = Set(Self.allowedFiles.keys)
+        let scanner = AppCoordinatorReferenceScanner(
+            sources: try GuardSourceSnapshots.strippedApp.get()
+        )
 
         // When
-        let result = try AppCoordinatorReferenceScanner.scan()
+        let result = scanner.scan()
         let hitFiles = Set(result.hits.map(\.file))
 
         // Then

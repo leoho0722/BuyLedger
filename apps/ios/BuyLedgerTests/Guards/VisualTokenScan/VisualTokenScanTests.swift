@@ -19,7 +19,7 @@ struct VisualTokenScanTests {
     @Test("所有畫面都使用 token")
     func findViolations_所有畫面_沒有寫死的視覺數值() throws {
         // Given
-        let scanner = VisualTokenScanner(root: featuresRoot)
+        let scanner = VisualTokenScanner(sources: try featureSources())
 
         // When
         let violations = try scanner.findViolations()
@@ -35,12 +35,13 @@ struct VisualTokenScanTests {
     func findViolations_客戶頁_使用LeoKit且沒有違規() throws {
         // Given
         let customerRow = "Customers/Presentation/Root/CustomerListRow.swift"
+        let sources = try featureSources()
 
         // When
-        let adopted = try SwiftSourceFiles.strippedSources(under: featuresRoot)
+        let adopted = sources.strippedSources
             .filter { $0.value.contains("import LeoKit") }
             .keys
-        let violations = try VisualTokenScanner(root: featuresRoot)
+        let violations = try VisualTokenScanner(sources: sources)
             .findViolations()
             .filter { $0.file.hasPrefix("Customers/") }
 
@@ -60,10 +61,12 @@ struct VisualTokenScanTests {
             .appending(path: "VisualTokenScan-\(UUID().uuidString)", directoryHint: .isDirectory)
         try FileManager.default.createDirectory(at: root, withIntermediateDirectories: true)
         defer { try? FileManager.default.removeItem(at: root) }  // 暫存目錄清不掉不影響結果
+        let sources = try SwiftSourceSnapshot(root: root, process: StrippedSwiftSource.init)
+        let scanner = VisualTokenScanner(sources: sources)
 
         // When / Then
         #expect(throws: VisualTokenScanError.noSources(root.path())) {
-            try VisualTokenScanner(root: root).findViolations()
+            try scanner.findViolations()
         }
     }
 
@@ -119,7 +122,7 @@ struct VisualTokenScanTests {
         let source = "Text(title)\n" + scenario.source
 
         // When
-        let violations = try VisualTokenScanner(root: featuresRoot)
+        let violations = try VisualTokenScanner(sources: .empty)
             .findViolations(in: source, file: "Sample.swift")
 
         // Then
@@ -161,7 +164,7 @@ struct VisualTokenScanTests {
     )
     func findViolations_使用Token_沒有違規(source: String) throws {
         // Given
-        let scanner = VisualTokenScanner(root: featuresRoot)
+        let scanner = VisualTokenScanner(sources: .empty)
 
         // When
         let violations = try scanner.findViolations(in: source, file: "Sample.swift")
@@ -171,12 +174,15 @@ struct VisualTokenScanTests {
     }
 }
 
-// MARK: - Private Computed Properties
+// MARK: - Private Method
 
 private extension VisualTokenScanTests {
 
-    /// 各功能的畫面所在的目錄
-    var featuresRoot: URL {
-        DesignSystemSourceScanner.productionRoot.appending(path: "Features")
+    /// 各功能畫面目錄的原始碼
+    ///
+    /// - Returns: `Features/` 移除註解與字串後的原始碼
+    /// - Throws: 正式原始碼讀取失敗時丟出錯誤
+    func featureSources() throws -> SwiftSourceSnapshot<StrippedSwiftSource> {
+        try GuardSourceSnapshots.strippedApp.get().subdirectory("Features")
     }
 }

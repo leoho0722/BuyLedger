@@ -12,7 +12,7 @@ enum DependencyConventionSharedCases {}
 
 extension DependencyConventionSharedCases {
 
-    /// `PersistenceContainer.shared` 規則拒絕的引用與宣告，由 `DependencyConventionScanScenario` 彙總
+    /// `PersistenceContainer.shared` 規則拒絕的引用與宣告，由 `DependencyConventionScanTests` 彙總
     static var sharedContainerViolationCases: [DependencyScanViolationCase] {
         [
             DependencyScanViolationCase(
@@ -48,7 +48,7 @@ extension DependencyConventionSharedCases {
         ]
     }
 
-    /// `PersistenceContainer.shared` 規則允許的系統 API 與範圍外宣告，由 `DependencyConventionScanScenario` 彙總
+    /// `PersistenceContainer.shared` 規則允許的系統 API 與範圍外宣告，由 `DependencyConventionScanTests` 彙總
     static var sharedContainerPassingCases: [DependencyScanPassingCase] {
         [
             DependencyScanPassingCase(

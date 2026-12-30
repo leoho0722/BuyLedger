@@ -41,8 +41,8 @@ struct SnapshotMoreTests {
     /// - Note: 最大字級的列會變高，高度加到 1600 露出全部入口
     ///
     /// - Parameter variant: 要驗證的外觀與字級
-    @Test("更多分頁入口清單的深色外觀與最大字級", arguments: SettingsAppearanceVariant.allCases)
-    func moreView_不同外觀與字級_入口都看得到(variant: SettingsAppearanceVariant) {
+    @Test("更多分頁入口清單的深色外觀與最大字級", arguments: SnapshotAppearance.darkAndLargestText)
+    func moreView_不同外觀與字級_入口都看得到(variant: SnapshotAppearance) {
         // Given
         let coordinator = makeMoreCoordinator()
 
@@ -52,13 +52,13 @@ struct SnapshotMoreTests {
             .environment(\.locale, AppLanguage.traditionalChinese.locale)
             .environment(\.colorScheme, variant.colorScheme)
             .environment(\.dynamicTypeSize, variant.dynamicTypeSize)
-            .frame(width: 393, height: variant == .largestText ? 1_600 : 852)
+            .frame(width: 393, height: variant.height(regular: 852, largest: 1_600))
 
         // Then
         assertSnapshot(
             of: view,
             as: .image(traits: UITraitCollection(userInterfaceStyle: variant.interfaceStyle)),
-            named: variant.rawValue
+            named: variant.name
         )
     }
 
@@ -110,8 +110,8 @@ struct SnapshotMoreTests {
     /// - Note: 最大字級的列與說明會換行，高度加到 3600 露出全部區段
     ///
     /// - Parameter variant: 要驗證的外觀與字級
-    @Test("設定頁的深色外觀與最大字級", arguments: SettingsAppearanceVariant.allCases)
-    func settingsView_不同外觀與字級_文字都看得到(variant: SettingsAppearanceVariant) {
+    @Test("設定頁的深色外觀與最大字級", arguments: SnapshotAppearance.darkAndLargestText)
+    func settingsView_不同外觀與字級_文字都看得到(variant: SnapshotAppearance) {
         // Given
         var viewState = SettingsViewState.sample
         viewState.isAISummaryEnabled = true
@@ -120,7 +120,8 @@ struct SnapshotMoreTests {
         viewState.appVersion = "1.0"
 
         // When
-        let view = makeSettingsView(viewState, height: variant.height)
+        let height = variant.height(regular: 1_800, largest: 3_600)
+        let view = makeSettingsView(viewState, height: height)
             .environment(\.colorScheme, variant.colorScheme)
             .environment(\.dynamicTypeSize, variant.dynamicTypeSize)
 
@@ -128,7 +129,7 @@ struct SnapshotMoreTests {
         assertSnapshot(
             of: view,
             as: .image(traits: UITraitCollection(userInterfaceStyle: variant.interfaceStyle)),
-            named: variant.rawValue
+            named: variant.name
         )
     }
 
@@ -229,8 +230,8 @@ struct SnapshotMoreTests {
     /// - Note: 最大字級的內容會換行，高度加到 1600 露出全部內容
     ///
     /// - Parameter variant: 要驗證的外觀與字級
-    @Test("App 鎖定畫面的深色外觀與最大字級", arguments: SettingsAppearanceVariant.allCases)
-    func appLockView_不同外觀與字級_文字都看得到(variant: SettingsAppearanceVariant) {
+    @Test("App 鎖定畫面的深色外觀與最大字級", arguments: SnapshotAppearance.darkAndLargestText)
+    func appLockView_不同外觀與字級_文字都看得到(variant: SnapshotAppearance) {
         // Given
         let viewState = AppLockViewState(biometryKind: .faceID, hasFailedAuthentication: true)
 
@@ -239,7 +240,7 @@ struct SnapshotMoreTests {
             .environment(\.locale, AppLanguage.traditionalChinese.locale)
             .environment(\.colorScheme, variant.colorScheme)
             .environment(\.dynamicTypeSize, variant.dynamicTypeSize)
-            .frame(width: 393, height: variant == .largestText ? 1_600 : 852)
+            .frame(width: 393, height: variant.height(regular: 852, largest: 1_600))
 
         // Then
         assertSnapshot(
@@ -248,43 +249,8 @@ struct SnapshotMoreTests {
                 drawHierarchyInKeyWindow: true,
                 traits: UITraitCollection(userInterfaceStyle: variant.interfaceStyle)
             ),
-            named: variant.rawValue
+            named: variant.name
         )
-    }
-}
-
-// MARK: - Nested Types
-
-extension SnapshotMoreTests {
-
-    /// 更多分頁、設定頁與 App 鎖定畫面要驗證的外觀與字級
-    enum SettingsAppearanceVariant: String, CaseIterable, Sendable {
-
-        /// 深色外觀，字級不變
-        case dark
-
-        /// 支援範圍內最大的字級 (AX3)，淺色外觀
-        case largestText
-
-        /// 顏色的外觀
-        var colorScheme: ColorScheme {
-            self == .dark ? .dark : .light
-        }
-
-        /// 解析動態色彩時使用的外觀
-        var interfaceStyle: UIUserInterfaceStyle {
-            self == .dark ? .dark : .light
-        }
-
-        /// 文字大小
-        var dynamicTypeSize: DynamicTypeSize {
-            self == .largestText ? .accessibility3 : .large
-        }
-
-        /// 看得到全部區段的高度
-        var height: CGFloat {
-            self == .largestText ? 3_600 : 1_800
-        }
     }
 }
 

@@ -161,20 +161,13 @@ private extension BackendClient {
     /// - Returns: 這次是否失敗
     /// - Note: 為什麼是 `static`：呼叫點在 `respond` 的 closure 內，沒有實例可用
     static func shouldFailModels(
-        _ loadFailure: BLUITestLoadFailure,
+        _ loadFailure: BLUITestLoadFailure?,
         firstReadGate: BLUITestFirstReadGate
     ) -> Bool {
-        switch loadFailure {
-        case .aiModels:
-            true
-
-        case .aiModelsFirstReadOnly:
-            firstReadGate.consumeFailure()
-
-        case .none, .orders, .ordersFirstReadOnly, .ordersDelayed, .campaigns, .lookups,
-                .exchangeRatesDelayed:
-            false
+        guard let loadFailure, loadFailure.target == .aiModels else {
+            return false
         }
+        return !loadFailure.isFirstReadOnly || firstReadGate.consumeFailure()
     }
 
     /// 建立連線失敗的錯誤

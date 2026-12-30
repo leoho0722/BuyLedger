@@ -55,8 +55,8 @@ struct SnapshotSharedTests {
     /// 驗證開啟讀不到的第二張照片時，標題是 2/2，畫面顯示圖示與檔案不在或毀損的說明，畫面符合基準圖
     ///
     /// - Parameter variant: 要驗證的外觀
-    @Test("照片檢視器說明讀不到的照片", arguments: PhotoViewerAppearanceVariant.allCases)
-    func blPhotoViewer_照片讀不到_顯示說明(variant: PhotoViewerAppearanceVariant) {
+    @Test("照片檢視器說明讀不到的照片", arguments: [ColorScheme.light, .dark])
+    func blPhotoViewer_照片讀不到_顯示說明(variant: ColorScheme) {
         // Given
         let photos = [Data(), Data()]
 
@@ -65,7 +65,7 @@ struct SnapshotSharedTests {
             BLPhotoViewer(photos: photos, initialIndex: 1)
         }
             .environment(\.locale, AppLanguage.traditionalChinese.locale)
-            .environment(\.colorScheme, variant.colorScheme)
+            .environment(\.colorScheme, variant)
             .frame(width: 393, height: 852)
 
         // Then
@@ -73,9 +73,9 @@ struct SnapshotSharedTests {
             of: view,
             as: .image(
                 drawHierarchyInKeyWindow: true,
-                traits: UITraitCollection(userInterfaceStyle: variant.interfaceStyle)
+                traits: UITraitCollection(userInterfaceStyle: variant == .dark ? .dark : .light)
             ),
-            named: variant.rawValue
+            named: variant == .dark ? "dark" : "light"
         )
     }
 
@@ -253,8 +253,8 @@ struct SnapshotSharedTests {
     /// - Note: 最大字級整頁改為捲動，高度加到 2400 露出全部內容
     ///
     /// - Parameter variant: 要驗證的外觀與字級
-    @Test("AI 總結的深色外觀與最大字級", arguments: AISummaryAppearanceVariant.allCases)
-    func aiSummaryView_不同外觀與字級_文字都看得到(variant: AISummaryAppearanceVariant) {
+    @Test("AI 總結的深色外觀與最大字級", arguments: SnapshotAppearance.darkAndLargestText)
+    func aiSummaryView_不同外觀與字級_文字都看得到(variant: SnapshotAppearance) {
         // Given
         let viewState = AISummaryViewState(
             summaryText: "# 商品摘要\n\n- **藍牙耳機** x3\n- **保溫瓶** x2",
@@ -266,7 +266,7 @@ struct SnapshotSharedTests {
             .environment(\.locale, AppLanguage.traditionalChinese.locale)
             .environment(\.colorScheme, variant.colorScheme)
             .environment(\.dynamicTypeSize, variant.dynamicTypeSize)
-            .frame(width: 393, height: variant.height)
+            .frame(width: 393, height: variant.height(regular: 852, largest: 1_800))
 
         // Then
         assertSnapshot(
@@ -275,62 +275,7 @@ struct SnapshotSharedTests {
                 drawHierarchyInKeyWindow: true,
                 traits: UITraitCollection(userInterfaceStyle: variant.interfaceStyle)
             ),
-            named: variant.rawValue
+            named: variant.name
         )
-    }
-}
-
-// MARK: - Nested Types
-
-extension SnapshotSharedTests {
-
-    /// 照片檢視器要驗證的外觀
-    enum PhotoViewerAppearanceVariant: String, CaseIterable, Sendable {
-
-        /// 淺色外觀
-        case light
-
-        /// 深色外觀
-        case dark
-
-        /// 顏色的外觀
-        var colorScheme: ColorScheme {
-            self == .dark ? .dark : .light
-        }
-
-        /// 解析動態色彩時使用的外觀
-        var interfaceStyle: UIUserInterfaceStyle {
-            self == .dark ? .dark : .light
-        }
-    }
-
-    /// AI 總結要驗證的外觀與字級
-    enum AISummaryAppearanceVariant: String, CaseIterable, Sendable {
-
-        /// 深色外觀，字級不變
-        case dark
-
-        /// 支援範圍內最大的字級 (AX3)，淺色外觀
-        case largestText
-
-        /// 顏色的外觀
-        var colorScheme: ColorScheme {
-            self == .dark ? .dark : .light
-        }
-
-        /// 解析動態色彩時使用的外觀
-        var interfaceStyle: UIUserInterfaceStyle {
-            self == .dark ? .dark : .light
-        }
-
-        /// 文字大小
-        var dynamicTypeSize: DynamicTypeSize {
-            self == .largestText ? .accessibility3 : .large
-        }
-
-        /// 看得到全部內容的高度
-        var height: CGFloat {
-            self == .largestText ? 1_800 : 852
-        }
     }
 }

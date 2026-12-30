@@ -28,7 +28,7 @@ class PreferencesCodecTest {
         val storage = InMemoryPreferenceStorage()
 
         // When
-        val preferences = PreferencesCodec.read(storage)
+        val preferences = PreferencesCodec(storage).read()
 
         // Then
         assertEquals(Preferences.defaults, preferences)
@@ -42,7 +42,7 @@ class PreferencesCodecTest {
             val storage = InMemoryPreferenceStorage(mapOf(PreferencesCodec.MONTHLY_PROFIT_GOAL_KEY to stored))
 
             // When
-            val preferences = PreferencesCodec.read(storage)
+            val preferences = PreferencesCodec(storage).read()
 
             // Then
             assertEquals("80000", preferences.monthlyProfitGoalTwd, "$stored")
@@ -58,11 +58,11 @@ class PreferencesCodecTest {
             val storage = InMemoryPreferenceStorage()
 
             // When
-            PreferencesCodec.write(Preferences.defaults.copy(monthlyProfitGoalTwd = text), storage)
+            PreferencesCodec(storage).write(Preferences.defaults.copy(monthlyProfitGoalTwd = text))
 
             // Then
             assertEquals<Any?>(stored, storage.values[PreferencesCodec.MONTHLY_PROFIT_GOAL_KEY])
-            assertEquals(text, PreferencesCodec.read(storage).monthlyProfitGoalTwd)
+            assertEquals(text, PreferencesCodec(storage).read().monthlyProfitGoalTwd)
         }
     }
 
@@ -74,9 +74,8 @@ class PreferencesCodecTest {
             val storage = InMemoryPreferenceStorage(mapOf(PreferencesCodec.MONTHLY_PROFIT_GOAL_KEY to 500.0))
 
             // When
-            PreferencesCodec.write(
+            PreferencesCodec(storage).write(
                 Preferences.defaults.copy(monthlyProfitGoalTwd = text, defaultCurrencyCode = "USD"),
-                storage,
             )
 
             // Then

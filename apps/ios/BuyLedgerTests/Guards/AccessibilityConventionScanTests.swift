@@ -126,7 +126,7 @@ struct AccessibilityConventionScanTests {
     @Test
     func findChartSources_正式原始碼的圖表元件_都提供原生圖表描述() throws {
         // Given
-        let sources = try SwiftSourceFiles.strippedSources(under: productionRoot)
+        let sources = try GuardSourceSnapshots.strippedApp.get().strippedSources
 
         // When
         let charts = findChartSources(in: sources)
@@ -209,7 +209,7 @@ struct AccessibilityConventionScanTests {
         let root = productionRoot
 
         // When
-        let files = try SwiftSourceFiles.swiftFiles(under: root)
+        let files = try SwiftSourceDirectory(root: root).swiftFiles()
 
         // Then
         #expect(
@@ -286,8 +286,9 @@ private extension AccessibilityConventionScanTests {
         let viewUnitBoundaryPattern = #"^\s*(?:private\s+|internal\s+|fileprivate\s+|static\s+)*func\s+\w+\s*\(|^\s*(?:private\s+|internal\s+|fileprivate\s+|static\s+)*var\s+\w+\s*:\s*some\s+View\b"#
         let boundary = try NSRegularExpression(pattern: viewUnitBoundaryPattern)
         var violations: [Violation] = []
+        let directory = SwiftSourceDirectory(root: root)
 
-        for file in try SwiftSourceFiles.swiftFiles(under: root) {
+        for file in try directory.swiftFiles() {
             let lines = try String(contentsOf: file, encoding: .utf8).components(separatedBy: "\n")
 
             for unit in viewUnits(in: lines, boundary: boundary) {
@@ -313,7 +314,7 @@ private extension AccessibilityConventionScanTests {
                 for offset in checkmarkOffsets {
                     violations.append(
                         Violation(
-                            file: SwiftSourceFiles.relativePath(of: file, under: root),
+                            file: directory.relativePath(of: file),
                             line: unit.startLineNumber + offset
                         )
                     )
@@ -424,8 +425,9 @@ private extension AccessibilityConventionScanTests {
     /// - Throws: 讀取原始檔失敗時丟出錯誤
     func findUnguardedAnimationDeclarations(under root: URL) throws -> [Violation] {
         var violations: [Violation] = []
+        let directory = SwiftSourceDirectory(root: root)
 
-        for file in try SwiftSourceFiles.swiftFiles(under: root) {
+        for file in try directory.swiftFiles() {
             let lines = try String(contentsOf: file, encoding: .utf8).components(separatedBy: "\n")
 
             for (index, line) in lines.enumerated()
@@ -443,7 +445,7 @@ private extension AccessibilityConventionScanTests {
 
                 violations.append(
                     Violation(
-                        file: SwiftSourceFiles.relativePath(of: file, under: root),
+                        file: directory.relativePath(of: file),
                         line: index + 1
                     )
                 )

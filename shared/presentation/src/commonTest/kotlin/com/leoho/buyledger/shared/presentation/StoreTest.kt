@@ -642,7 +642,7 @@ class StoreTest {
     /** 驗證只有關閉後才失敗、而且使用者要求的寫入會讓次數增加，每次失敗增加一次 */
     @Test
     fun lateFailureCount_寫入失敗的各種時機_只計入關閉後需要告知的失敗() = runTest {
-        for (case in LateFailureCase.entries) {
+        for (case in lateFailureCases) {
             // Given
             val gate = CompletableDeferred<Unit>()
             val runtime = makeTestRuntime()
@@ -1136,35 +1136,54 @@ class StoreTest {
 /**
  * 寫入失敗的時機與應該增加的次數
  *
+ * @property name 情境名稱，斷言失敗時顯示
  * @property notice 要不要告知使用者
  * @property isClosed 寫入結束前是否已經關閉
  * @property isFailing 寫入是否失敗
  * @property writeCount 寫入的次數
  * @property expectedCount 應該增加的次數
  */
-private enum class LateFailureCase(
+private data class LateFailureCase(
+    val name: String,
     val notice: LateFailureNotice,
     val isClosed: Boolean,
     val isFailing: Boolean,
     val writeCount: Int,
     val expectedCount: Long,
-) {
+)
 
-    /** 關閉後失敗兩次 */
-    CLOSED_TWICE(LateFailureNotice.TELL_USER, isClosed = true, isFailing = true, writeCount = 2, expectedCount = 2),
-
-    /** 關閉後失敗，但使用者沒有要求這次寫入 */
-    CLOSED_LOG_ONLY(LateFailureNotice.LOG_ONLY, isClosed = true, isFailing = true, writeCount = 1, expectedCount = 0),
-
-    /** 畫面還開著，原因由畫面顯示 */
-    OPEN(LateFailureNotice.TELL_USER, isClosed = false, isFailing = true, writeCount = 1, expectedCount = 0),
-
-    /** 關閉後寫入成功 */
-    CLOSED_SUCCEEDED(
-        LateFailureNotice.TELL_USER,
+/** 寫入失敗的各種時機 */
+private val lateFailureCases = listOf(
+    LateFailureCase(
+        name = "關閉後失敗兩次",
+        notice = LateFailureNotice.TELL_USER,
+        isClosed = true,
+        isFailing = true,
+        writeCount = 2,
+        expectedCount = 2,
+    ),
+    LateFailureCase(
+        name = "關閉後失敗，但使用者沒有要求這次寫入",
+        notice = LateFailureNotice.LOG_ONLY,
+        isClosed = true,
+        isFailing = true,
+        writeCount = 1,
+        expectedCount = 0,
+    ),
+    LateFailureCase(
+        name = "畫面還開著，原因由畫面顯示",
+        notice = LateFailureNotice.TELL_USER,
+        isClosed = false,
+        isFailing = true,
+        writeCount = 1,
+        expectedCount = 0,
+    ),
+    LateFailureCase(
+        name = "關閉後寫入成功",
+        notice = LateFailureNotice.TELL_USER,
         isClosed = true,
         isFailing = false,
         writeCount = 1,
         expectedCount = 0,
     ),
-}
+)

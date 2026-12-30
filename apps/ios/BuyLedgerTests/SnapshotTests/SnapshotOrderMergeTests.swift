@@ -96,8 +96,8 @@ struct SnapshotOrderMergeTests {
     /// 驗證深色外觀與最大字級時，合併候選的客戶、金額與篩選說明都看得到，畫面符合基準圖
     ///
     /// - Parameter variant: 要驗證的外觀與字級
-    @Test("合併候選清單的深色外觀與最大字級", arguments: AppearanceVariant.allCases)
-    func orderMergeCandidateSheet_不同外觀與字級_候選訂單看得到(variant: AppearanceVariant) {
+    @Test("合併候選清單的深色外觀與最大字級", arguments: SnapshotAppearance.darkAndLargestText)
+    func orderMergeCandidateSheet_不同外觀與字級_候選訂單看得到(variant: SnapshotAppearance) {
         // Given
         let sections = Self.makeSections()
 
@@ -116,7 +116,7 @@ struct SnapshotOrderMergeTests {
                 drawHierarchyInKeyWindow: true,
                 traits: UITraitCollection(userInterfaceStyle: variant.interfaceStyle)
             ),
-            named: variant.rawValue
+            named: variant.name
         )
     }
 
@@ -124,8 +124,8 @@ struct SnapshotOrderMergeTests {
     ///
     /// - Parameter variant: 要驗證的外觀與字級
     /// - Throws: 照片位元組無法產生時丟出，測試以失敗結束
-    @Test("合併照片挑選的深色外觀與最大字級", arguments: AppearanceVariant.allCases)
-    func mergePhotoPickerSheet_不同外觀與字級_照片與說明看得到(variant: AppearanceVariant) throws {
+    @Test("合併照片挑選的深色外觀與最大字級", arguments: SnapshotAppearance.darkAndLargestText)
+    func mergePhotoPickerSheet_不同外觀與字級_照片與說明看得到(variant: SnapshotAppearance) throws {
         // Given
         let images = try Self.makeMergeImages(count: 7)
 
@@ -148,17 +148,9 @@ struct SnapshotOrderMergeTests {
         assertSnapshot(
             of: image,
             as: .image(precision: 0.99999),
-            named: variant.rawValue
+            named: variant.name
         )
     }
-}
-
-// MARK: - Nested Types
-
-extension SnapshotOrderMergeTests {
-
-    /// 合併畫面要驗證的外觀與字級，和訂單編輯相同
-    typealias AppearanceVariant = SnapshotOrderEditSectionsTests.AppearanceVariant
 }
 
 // MARK: - Private Method

@@ -60,7 +60,7 @@ class SavedPreferencesTest {
             },
         )
         val preferences = process.bindings.device.preferences
-        val currencyBeforeSaving = PreferencesCodec.read(preferences).defaultCurrencyCode
+        val currencyBeforeSaving = PreferencesCodec(preferences).read().defaultCurrencyCode
         val isLockedBeforeSaving = preferences.boolean(PreferencesCodec.BIOMETRIC_UNLOCK_KEY)
         preferences.setBoolean(PreferencesCodec.BIOMETRIC_UNLOCK_KEY, true)
         waitUntilSaved(PreferencesCodec.BIOMETRIC_UNLOCK_KEY)
@@ -97,7 +97,7 @@ class SavedPreferencesTest {
         // Then
         val context = InstrumentationRegistry.getInstrumentation().targetContext
         val canAuthenticate = DeviceBiometricAuthenticator(context, ActivityBridge()).isAvailable()
-        assertEquals("TWD", PreferencesCodec.read(restarted.bindings.device.preferences).defaultCurrencyCode)
+        assertEquals("TWD", PreferencesCodec(restarted.bindings.device.preferences).read().defaultCurrencyCode)
         assertEquals(canAuthenticate, firstState.lock.isLocked)
     }
 

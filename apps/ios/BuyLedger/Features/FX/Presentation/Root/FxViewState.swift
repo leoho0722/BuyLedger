@@ -80,7 +80,7 @@ extension FxViewState {
                 )
             },
             availableCurrencyCodes: content.availableCurrencyCodes,
-            isCurrencyPickerPresented: content.presentedPicker == .CURRENCY
+            isCurrencyPickerPresented: content.isCurrencyPickerPresented
         )
     }
 }

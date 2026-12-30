@@ -4,7 +4,9 @@ import org.gradle.api.DefaultTask
 import org.gradle.api.GradleException
 import org.gradle.api.file.ConfigurableFileCollection
 import org.gradle.api.file.DirectoryProperty
+import org.gradle.api.provider.SetProperty
 import org.gradle.api.tasks.CacheableTask
+import org.gradle.api.tasks.Input
 import org.gradle.api.tasks.InputDirectory
 import org.gradle.api.tasks.InputFiles
 import org.gradle.api.tasks.OutputDirectory
@@ -27,6 +29,10 @@ abstract class GenerateParityFixtures : DefaultTask() {
     @get:InputFiles
     @get:PathSensitive(PathSensitivity.NAME_ONLY)
     abstract val readFixtures: ConfigurableFileCollection
+
+    /** `<主題>Parity` 是類別的主題，產生的測試先建立實例 */
+    @get:Input
+    abstract val classSubjects: SetProperty<String>
 
     /** 產生的原始碼目錄 */
     @get:OutputDirectory
@@ -64,7 +70,8 @@ abstract class GenerateParityFixtures : DefaultTask() {
     private fun ConfigurableFileCollection.sources(): List<ParityFixtureSource> =
         files.sortedBy(File::getName).map { file ->
             if (!file.exists()) throw GradleException("找不到對照檔 ${file.name}")
-            ParityFixtureSource(subject = file.nameWithoutExtension, json = file.readText())
+            val subject = file.nameWithoutExtension
+            ParityFixtureSource(subject, json = file.readText(), isSubjectClass = subject in classSubjects.get())
         }
 }
 
@@ -89,8 +96,8 @@ abstract class CheckParityFixtures : DefaultTask() {
     @TaskAction
     fun check() {
         val root = fixturesDirectory.get().asFile
-        val violations = ParityFixtures.violations(fixturePaths(root)) +
-            ParityFixtures.caseCountViolations { path -> root.resolve(path).takeIf(File::isFile)?.readText() }
+        val violations = ParityFixtures.project.violations(fixturePaths(root)) +
+            ParityFixtures.project.caseCountViolations { path -> root.resolve(path).takeIf(File::isFile)?.readText() }
         if (violations.isNotEmpty()) {
             throw GradleException(
                 violations.joinToString("\n", prefix = "對照檔和 build-logic 的 ParityFixtures 不符：\n") { "- $it" },

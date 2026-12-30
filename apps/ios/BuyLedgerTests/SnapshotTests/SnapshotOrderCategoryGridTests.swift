@@ -140,8 +140,8 @@ struct SnapshotOrderCategoryGridTests {
     ///
     /// - Parameter variant: 要驗證的外觀與字級
     /// - Note: 選取一個開團中與一個已收單的類別，兩組都展開並顯示已選數
-    @Test("類別選擇器的深色外觀與最大字級", arguments: AppearanceVariant.allCases)
-    func orderCategoryPickerSheet_不同外觀與字級_類別看得到(variant: AppearanceVariant) {
+    @Test("類別選擇器的深色外觀與最大字級", arguments: SnapshotAppearance.darkAndLargestText)
+    func orderCategoryPickerSheet_不同外觀與字級_類別看得到(variant: SnapshotAppearance) {
         // Given
         let picker = OrderFilterPreviewFixtures.makePicker(categories: ["美妝", "書籍"])
         let viewState = OrderListViewState.makeSample(categoryPicker: picker)
@@ -164,17 +164,9 @@ struct SnapshotOrderCategoryGridTests {
                 drawHierarchyInKeyWindow: true,
                 traits: UITraitCollection(userInterfaceStyle: variant.interfaceStyle)
             ),
-            named: variant.rawValue
+            named: variant.name
         )
     }
-}
-
-// MARK: - Nested Types
-
-extension SnapshotOrderCategoryGridTests {
-
-    /// 類別畫面要驗證的外觀與字級，和訂單編輯相同
-    typealias AppearanceVariant = SnapshotOrderEditSectionsTests.AppearanceVariant
 }
 
 // MARK: - Private Method

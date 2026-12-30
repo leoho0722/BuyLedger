@@ -50,8 +50,8 @@ actor BuyLedgerDatabase {
     /// 建立交易 context 的 `ModelContainer`
     private let modelContainer: ModelContainer
 
-    /// 隔離 store 時要處理的位置
-    private let storeLocation: StoreLocation
+    /// 解析隔離時 store 所在的資料夾；`nil` 代表 store 只在記憶體，沒有檔案可以隔離
+    private let resolveStoreDirectory: (@Sendable () throws -> URL)?
 
     // MARK: - Init
 
@@ -59,32 +59,14 @@ actor BuyLedgerDatabase {
     ///
     /// - Parameters:
     ///   - modelContainer: 要由交易建立 context 的 `ModelContainer`
-    ///   - storeLocation: `quarantineStore()` 要處理的 `StoreLocation`
-    init(modelContainer: ModelContainer, storeLocation: StoreLocation) {
+    ///   - resolveStoreDirectory: `quarantineStore()` 取得 store 所在資料夾的方式，解析失敗時丟出底層錯誤；
+    ///     `nil` 代表 store 只在記憶體
+    init(
+        modelContainer: ModelContainer,
+        resolveStoreDirectory: (@Sendable () throws -> URL)?
+    ) {
         self.modelContainer = modelContainer
-        self.storeLocation = storeLocation
-    }
-}
-
-// MARK: - Nested Types
-
-extension BuyLedgerDatabase {
-
-    /// 指定 store 隔離的位置，並提供 Application Support 目錄的解析方式
-    enum StoreLocation: Sendable {
-
-        /// 使用注入的 closure 解析 Application Support 目錄
-        ///
-        /// - Parameter resolveDirectory: 回傳目錄；解析失敗時丟出底層錯誤
-        case applicationSupport(resolveDirectory: @Sendable () throws -> URL)
-
-        /// store 位於指定資料夾
-        ///
-        /// - Parameter url: store 所在的資料夾
-        case directory(URL)
-
-        /// store 只存在記憶體中
-        case inMemory
+        self.resolveStoreDirectory = resolveStoreDirectory
     }
 }
 
@@ -100,7 +82,7 @@ extension BuyLedgerDatabase {
             RuntimeEnvironment.allowsPreviewStub,
             "BuyLedgerDatabase.previewValue 只能在 Preview、UI Test 或單元測試中使用"
         )
-        let modelContainer = PersistenceContainer.makeInMemory(for: .preview)
+        let modelContainer = PersistenceContainer(storeURL: nil).makeInMemory(for: .preview)
         let context = ModelContext(modelContainer)
         for order in LedgerOrder.sampleOrders {
             context.insert(OrderRecord(order: order))
@@ -115,7 +97,7 @@ extension BuyLedgerDatabase {
             // 記憶體資料庫 seed 失敗是程式錯誤
             fatalError("Preview database seed failed: \(error.localizedDescription)")
         }
-        return BuyLedgerDatabase(modelContainer: modelContainer, storeLocation: .inMemory)
+        return BuyLedgerDatabase(modelContainer: modelContainer, resolveStoreDirectory: nil)
     }
 }
 
@@ -159,28 +141,23 @@ extension BuyLedgerDatabase: BuyLedgerDatabaseProtocol {
         return value
     }
 
-    /// 依 store 位置隔離資料庫，Application Support 目錄由 `StoreLocation` 的 closure 解析
+    /// 隔離 store 所在資料夾裡的資料庫，資料夾由建立時傳入的 closure 解析
     ///
-    /// - Returns: 建立的備份目錄；`.inMemory` 或資料夾內沒有資料庫檔時為 `nil`
+    /// - Returns: 建立的備份目錄；store 只在記憶體或資料夾內沒有資料庫檔時為 `nil`
     /// - Throws: 目錄解析失敗時丟出 `.directoryResolutionFailed`。建立備份目錄失敗時丟出
     ///   `.directoryCreationFailed`，搬移檔案失敗時丟出 `.fileMoveFailed`
     func quarantineStore() async throws(PersistenceRecoveryError) -> URL? {
-        switch storeLocation {
-        case .applicationSupport(let resolveDirectory):
-            let applicationSupportDirectory: URL
-            do {
-                applicationSupportDirectory = try resolveDirectory()
-            } catch {
-                throw .directoryResolutionFailed(underlying: error as NSError)
-            }
-            return try quarantine(in: applicationSupportDirectory)
-
-        case .directory(let directory):
-            return try quarantine(in: directory)
-
-        case .inMemory:
+        guard let resolveStoreDirectory else {
             return nil
         }
+
+        let directory: URL
+        do {
+            directory = try resolveStoreDirectory()
+        } catch {
+            throw .directoryResolutionFailed(underlying: error as NSError)
+        }
+        return try quarantine(in: directory)
     }
 }
 

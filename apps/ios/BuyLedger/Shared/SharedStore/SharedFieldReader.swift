@@ -65,13 +65,12 @@ extension SharedFieldReader {
         guard let text else {
             return nil
         }
-        do throws(CanonicalDecimalError) {
-            return try CanonicalDecimal(parsing: text).value
-        } catch {
-            // 錯誤帶有原字串，只寫欄位名稱，不把金額寫進紀錄
+        guard let decimal = CanonicalDecimal(parsing: text) else {
+            // 只寫欄位名稱，不把金額寫進紀錄
             reportUnreadable(field)
             return nil
         }
+        return decimal.value
     }
 
     /// 讀取一個時區

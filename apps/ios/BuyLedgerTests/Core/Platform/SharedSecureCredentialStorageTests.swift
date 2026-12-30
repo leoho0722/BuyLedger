@@ -71,7 +71,19 @@ struct SharedSecureCredentialStorageTests {
     ///
     /// - Parameter scenario: 安全儲存的錯誤碼與預期的原因
     /// - Throws: 讀寫丟出錯誤，或結果的型別不同時由 `#require` 丟出測試失敗
-    @Test("失敗時交回原因，紀錄不含金鑰", arguments: FailureScenario.allCases)
+    @Test(
+        "失敗時交回原因，紀錄不含金鑰",
+        arguments: [
+            // 沒有使用鑰匙圈的權限
+            FailureScenario(status: errSecMissingEntitlement, isUnavailable: true),
+            // 裝置沒有鑰匙圈
+            FailureScenario(status: errSecNotAvailable, isUnavailable: true),
+            // 裝置還沒解鎖過
+            FailureScenario(status: errSecInteractionNotAllowed, isUnavailable: false),
+            // 內容無法辨識
+            FailureScenario(status: errSecDecode, isUnavailable: false),
+        ]
+    )
     func 每個動作_失敗_交回原因並只記錯誤碼(scenario: FailureScenario) async throws {
         // Given
         let store = makeStore(
@@ -90,14 +102,16 @@ struct SharedSecureCredentialStorageTests {
         let deleted = try await store.delete(account: "anthropic")
 
         // Then
+        let expectedReason: SharedCapabilities.CredentialStorageFailure =
+            scenario.isUnavailable ? .UNAVAILABLE : .FAILED
         let readFailure = try #require(read as? SharedCapabilities.CredentialReadResult.Failed)
         let saveFailure = try #require(saved as? SharedCapabilities.CredentialWriteResult.Failed)
         let deleteFailure = try #require(
             deleted as? SharedCapabilities.CredentialWriteResult.Failed
         )
-        #expect(readFailure.reason == scenario.expectedReason)
-        #expect(saveFailure.reason == scenario.expectedReason)
-        #expect(deleteFailure.reason == scenario.expectedReason)
+        #expect(readFailure.reason == expectedReason)
+        #expect(saveFailure.reason == expectedReason)
+        #expect(deleteFailure.reason == expectedReason)
         #expect(
             records.events == ["讀取", "儲存", "清除"].map {
                 "\($0)自填金鑰失敗，錯誤碼 \(scenario.status)"
@@ -111,47 +125,13 @@ struct SharedSecureCredentialStorageTests {
 extension SharedSecureCredentialStorageTests {
 
     /// 安全儲存的錯誤與預期的原因
-    enum FailureScenario: CaseIterable {
-
-        /// 沒有使用鑰匙圈的權限
-        case missingEntitlement
-
-        /// 裝置沒有鑰匙圈
-        case notAvailable
-
-        /// 裝置還沒解鎖過
-        case interactionNotAllowed
-
-        /// 內容無法辨識
-        case undecodable
+    struct FailureScenario: Sendable {
 
         /// 鑰匙圈回報的錯誤碼
-        var status: OSStatus {
-            switch self {
-            case .missingEntitlement:
-                errSecMissingEntitlement
+        let status: OSStatus
 
-            case .notAvailable:
-                errSecNotAvailable
-
-            case .interactionNotAllowed:
-                errSecInteractionNotAllowed
-
-            case .undecodable:
-                errSecDecode
-            }
-        }
-
-        /// 預期交給共用程式碼的原因
-        var expectedReason: SharedCapabilities.CredentialStorageFailure {
-            switch self {
-            case .missingEntitlement, .notAvailable:
-                .UNAVAILABLE
-
-            case .interactionNotAllowed, .undecodable:
-                .FAILED
-            }
-        }
+        /// 預期是否回報鑰匙圈不能使用，否則回報一般的失敗
+        let isUnavailable: Bool
     }
 }
 

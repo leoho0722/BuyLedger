@@ -10,7 +10,13 @@ import OSLog
 import SwiftData
 
 /// 建立 BuyLedger 的 `ModelContainer`，並記錄本機資料庫是否開得起來
-enum PersistenceContainer {}
+struct PersistenceContainer {
+
+    // MARK: - Properties
+
+    /// 資料庫檔案的位置；`nil` 時只放在記憶體
+    let storeURL: URL?
+}
 
 // MARK: - Nested Types
 
@@ -65,7 +71,7 @@ extension PersistenceContainer {
 extension PersistenceContainer {
 
     /// 正式資料庫的檔案位置；檔案不在代表裝置上沒有 SwiftData 的資料
-    static var storeURL: URL {
+    static var defaultStoreURL: URL {
         .applicationSupportDirectory.appending(path: "BuyLedger.store")
     }
 }
@@ -78,10 +84,10 @@ extension PersistenceContainer {
     ///
     /// - Parameter context: 使用情境，建立失敗時用來標示訊息中的用途
     /// - Returns: 沒有任何資料的記憶體資料庫容器
-    /// - Note: 建立失敗代表資料庫定義有誤，會直接中止 App
-    static func makeInMemory(for context: InMemoryContext) -> ModelContainer {
+    /// - Note: 不使用 `storeURL`；建立失敗代表資料庫定義有誤，會直接中止 App
+    func makeInMemory(for context: InMemoryContext) -> ModelContainer {
         do {
-            return try make(storeURL: nil)
+            return try Self(storeURL: nil).make()
         } catch {
             // 記憶體容器建不起來代表資料庫定義有誤，沒有可退的資料庫，App 無法繼續
             fatalError(
@@ -92,13 +98,13 @@ extension PersistenceContainer {
 
     /// 開啟磁碟上的資料庫，打不開時改用暫存在記憶體的空資料庫
     ///
-    /// - Parameter storeURL: 資料庫檔案的位置；檔案不存在時會建立
     /// - Returns: 開啟的結果，改用記憶體資料庫時狀態會帶著失敗原因
-    /// - Note: 正式程式只在需要匯入時由 `LegacyStore` 呼叫一次，同時開兩個容器時資料會不一致
-    static func makeBootstrap(storeURL: URL) -> Bootstrap {
+    /// - Note: `storeURL` 的檔案不存在時會建立；正式程式只在需要匯入時由 `LegacyStore` 呼叫一次，
+    ///   同時開兩個容器時資料會不一致
+    func makeBootstrap() -> Bootstrap {
         do {
             return Bootstrap(
-                container: try make(storeURL: storeURL),
+                container: try make(),
                 status: .healthy
             )
         } catch {
@@ -109,7 +115,7 @@ extension PersistenceContainer {
 
             do {
                 return Bootstrap(
-                    container: try make(storeURL: nil),
+                    container: try Self(storeURL: nil).make(),
                     status: .degraded(reason: reason)
                 )
             } catch {
@@ -128,11 +134,10 @@ extension PersistenceContainer {
 #if DEBUG
     /// 建立 UI 測試可跨 App 重啟使用的本機 `ModelContainer`
     ///
-    /// - Parameter storeURL: UI 測試用的資料庫檔案路徑
-    /// - Returns: 存在指定路徑的本機 `ModelContainer`
+    /// - Returns: 存在 `storeURL` 的本機 `ModelContainer`
     /// - Throws: 資料庫所在資料夾或資料庫建立失敗時拋出 `.containerCreationFailed(underlying:)`
-    static func makePersistentForTesting(storeURL: URL) throws(PersistenceError) -> ModelContainer {
-        try make(storeURL: storeURL)
+    func makePersistentForTesting() throws(PersistenceError) -> ModelContainer {
+        try make()
     }
 #endif
 }
@@ -143,16 +148,15 @@ private extension PersistenceContainer {
 
     /// 建立 `ModelContainer`，可選擇存在磁碟或記憶體
     ///
-    /// - Parameter storeURL: 資料庫檔案的位置；`nil` 時只建立記憶體中的資料庫
-    /// - Returns: 對應的 `ModelContainer`
+    /// - Returns: `storeURL` 的 `ModelContainer`；沒有 `storeURL` 時是記憶體中的資料庫
     /// - Throws: 建立資料庫所在資料夾或建立 `ModelContainer` 失敗時拋出
     ///   `.containerCreationFailed(underlying:)`
-    static func make(storeURL: URL?) throws(PersistenceError) -> ModelContainer {
+    func make() throws(PersistenceError) -> ModelContainer {
         let schema = Schema(versionedSchema: BuyLedgerSchemaV19.self)
 
         let configuration: ModelConfiguration
         if let storeURL {
-            try createDirectory(for: storeURL)
+            try createDirectory()
             configuration = ModelConfiguration(
                 "BuyLedger",
                 schema: schema,
@@ -182,11 +186,14 @@ private extension PersistenceContainer {
         return container
     }
 
-    /// 建立資料庫檔案所在的資料夾，已經存在時不變
+    /// 建立資料庫檔案所在的資料夾，已經存在或只放在記憶體時不變
     ///
-    /// - Parameter storeURL: 資料庫檔案的位置
     /// - Throws: 建立失敗時拋出 `.containerCreationFailed(underlying:)`
-    static func createDirectory(for storeURL: URL) throws(PersistenceError) {
+    func createDirectory() throws(PersistenceError) {
+        guard let storeURL else {
+            return
+        }
+
         do {
             try FileManager.default.createDirectory(
                 at: storeURL.deletingLastPathComponent(),

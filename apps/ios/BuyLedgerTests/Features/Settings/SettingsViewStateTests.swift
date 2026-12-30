@@ -262,16 +262,32 @@ struct SettingsViewStateTests {
     /// 驗證三種辨識類型各對映成 App 的類型，App 鎖定的說明使用對應的本地化鍵
     ///
     /// - Parameter scenario: 辨識類型與預期的說明
-    @Test("三種辨識類型各顯示對應的 App 鎖定說明", arguments: BiometryScenario.allCases)
+    @Test(
+        "三種辨識類型各顯示對應的 App 鎖定說明",
+        arguments: [
+            BiometryScenario(
+                kind: .faceID,
+                expectedDescriptionKey: "settings.preference.message.whenEnabled"
+            ),
+            BiometryScenario(
+                kind: .touchID,
+                expectedDescriptionKey: "settings.preference.message.whenEnabledLeaving"
+            ),
+            BiometryScenario(
+                kind: .unavailable,
+                expectedDescriptionKey: "settings.preference.message.whenEnabledLeavingThe"
+            ),
+        ]
+    )
     func init_各辨識類型_顯示對應說明(scenario: BiometryScenario) {
         // Given
-        let state = makeState(biometryKind: scenario.sharedKind)
+        let state = makeState(biometryKind: scenario.kind.shared)
 
         // When
         let viewState = SettingsViewState(state, reader: .failingOnUnreadable)
 
         // Then
-        #expect(viewState.biometryType == scenario.expectedKind)
+        #expect(viewState.biometryType == scenario.kind)
         #expect(viewState.protectionDescription.key == scenario.expectedDescriptionKey)
     }
 
@@ -332,14 +348,18 @@ struct SettingsViewStateTests {
     @Test("自填金鑰的每種失敗各有對應的說明", arguments: KeyProblemScenario.allCases)
     func init_自填金鑰的失敗_對映成對應說明(scenario: KeyProblemScenario) {
         // Given
+        let operation: SharedPresentation.settings.AiKeyOperation =
+            scenario.isClearing ? .CLEAR : .SAVE
+        let reason: SharedCapabilities.CredentialStorageFailure =
+            scenario.isKeychainUnavailable ? .UNAVAILABLE : .FAILED
         let failed = makeState(
             aiKeySource: .PROVIDED,
             aiKeyEditor: SharedPresentation.settings.AiKeyEditor(
                 isConfirmingClear: false,
                 operation: nil,
                 failure: SharedPresentation.settings.AiKeyFailure(
-                    operation: scenario.operation,
-                    reason: scenario.reason
+                    operation: operation,
+                    reason: reason
                 )
             )
         )
@@ -347,7 +367,7 @@ struct SettingsViewStateTests {
             aiKeySource: .PROVIDED,
             aiKeyEditor: SharedPresentation.settings.AiKeyEditor(
                 isConfirmingClear: false,
-                operation: scenario.operation,
+                operation: operation,
                 failure: nil
             )
         )
@@ -463,16 +483,13 @@ struct SettingsViewStateTests {
 extension SettingsViewStateTests {
 
     /// 一種辨識類型與預期的對映結果
-    enum BiometryScenario: CaseIterable, Sendable {
+    struct BiometryScenario: Sendable {
 
-        /// 裝置支援 Face ID
-        case faceID
+        /// 裝置支援的辨識類型
+        let kind: BiometricAuthService.BiometryKind
 
-        /// 裝置支援 Touch ID
-        case touchID
-
-        /// 裝置沒有可用的生物辨識
-        case unavailable
+        /// 預期的說明本地化鍵
+        let expectedDescriptionKey: String
     }
 
     /// 是否可以選擇模型的一種情況
@@ -502,125 +519,49 @@ extension SettingsViewStateTests {
         /// 是否可以進入選擇模型的畫面
         let expectedResult: Bool
     }
-}
-
-private extension SettingsViewStateTests.BiometryScenario {
-
-    /// 共用模組的辨識類型
-    var sharedKind: SharedCapabilities.BiometryKind {
-        switch self {
-        case .faceID:
-            .FACE
-
-        case .touchID:
-            .FINGERPRINT
-
-        case .unavailable:
-            .UNAVAILABLE
-        }
-    }
-
-    /// 預期的 App 辨識類型
-    var expectedKind: BiometricAuthService.BiometryKind {
-        switch self {
-        case .faceID:
-            .faceID
-
-        case .touchID:
-            .touchID
-
-        case .unavailable:
-            .unavailable
-        }
-    }
-
-    /// 預期的說明本地化鍵
-    var expectedDescriptionKey: String {
-        switch self {
-        case .faceID:
-            "settings.preference.message.whenEnabled"
-
-        case .touchID:
-            "settings.preference.message.whenEnabledLeaving"
-
-        case .unavailable:
-            "settings.preference.message.whenEnabledLeavingThe"
-        }
-    }
-}
-
-extension SettingsViewStateTests {
 
     /// 自填金鑰沒有完成的動作、原因與預期的說明
-    enum KeyProblemScenario: CaseIterable {
+    struct KeyProblemScenario: Sendable {
 
-        /// 沒有存成功
-        case saveFailed
+        /// 兩種動作與兩種原因的所有組合
+        static let allCases: [KeyProblemScenario] = [
+            Self(
+                isClearing: false,
+                isKeychainUnavailable: false,
+                expectedProblem: .init(operation: .save, reason: .failed),
+                expectedMessageKey: "settings.preference.message.aiKeySaveFailed"
+            ),
+            Self(
+                isClearing: false,
+                isKeychainUnavailable: true,
+                expectedProblem: .init(operation: .save, reason: .unavailable),
+                expectedMessageKey: "settings.preference.message.aiKeySaveUnavailable"
+            ),
+            Self(
+                isClearing: true,
+                isKeychainUnavailable: false,
+                expectedProblem: .init(operation: .clear, reason: .failed),
+                expectedMessageKey: "settings.preference.message.aiKeyClearFailed"
+            ),
+            Self(
+                isClearing: true,
+                isKeychainUnavailable: true,
+                expectedProblem: .init(operation: .clear, reason: .unavailable),
+                expectedMessageKey: "settings.preference.message.aiKeyClearUnavailable"
+            ),
+        ]
 
-        /// 不能使用鑰匙圈，沒有存成功
-        case saveUnavailable
+        /// 沒有完成的動作是否為清除，否則是儲存
+        let isClearing: Bool
 
-        /// 沒有清除
-        case clearFailed
-
-        /// 不能使用鑰匙圈，沒有清除
-        case clearUnavailable
-
-        /// 沒有完成的動作
-        var operation: SharedPresentation.settings.AiKeyOperation {
-            switch self {
-            case .saveFailed, .saveUnavailable:
-                .SAVE
-
-            case .clearFailed, .clearUnavailable:
-                .CLEAR
-            }
-        }
-
-        /// 失敗的原因
-        var reason: SharedCapabilities.CredentialStorageFailure {
-            switch self {
-            case .saveFailed, .clearFailed:
-                .FAILED
-
-            case .saveUnavailable, .clearUnavailable:
-                .UNAVAILABLE
-            }
-        }
+        /// 失敗的原因是否為不能使用鑰匙圈
+        let isKeychainUnavailable: Bool
 
         /// 預期的說明
-        var expectedProblem: SettingsViewState.AIKeyProblem {
-            switch self {
-            case .saveFailed:
-                .saveFailed
-
-            case .saveUnavailable:
-                .saveUnavailable
-
-            case .clearFailed:
-                .clearFailed
-
-            case .clearUnavailable:
-                .clearUnavailable
-            }
-        }
+        let expectedProblem: SettingsViewState.AIKeyProblem
 
         /// 預期說明的本地化鍵
-        var expectedMessageKey: String {
-            switch self {
-            case .saveFailed:
-                "settings.preference.message.aiKeySaveFailed"
-
-            case .saveUnavailable:
-                "settings.preference.message.aiKeySaveUnavailable"
-
-            case .clearFailed:
-                "settings.preference.message.aiKeyClearFailed"
-
-            case .clearUnavailable:
-                "settings.preference.message.aiKeyClearUnavailable"
-            }
-        }
+        let expectedMessageKey: String
     }
 }
 

@@ -33,7 +33,7 @@ struct PaymentMethodManagementStoreFactoryTests {
             #expect(initial == .makeSample(hasLoaded: false))
             #expect(
                 handle.host.viewState.form
-                    == .addition(.makeSample(isCardless: true, hasUnsavedChanges: true))
+                    == .makeSample(kind: .addition, isCardless: true, hasUnsavedChanges: true)
             )
             #expect(handle.close() == [])
         }

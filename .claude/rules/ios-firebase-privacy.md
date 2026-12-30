@@ -36,9 +36,9 @@ paths:
     - Analytics 的紀錄不在共用的佇列，只能以 `resetAnalyticsData()` 刪除，而且要等 `FirebaseApp.configure()` 之後。
     - 正在傳送的紀錄攔不回來，Android 的佇列也刪不掉，所以兩個平台的介面都寫「關閉前已準備傳送的紀錄仍可能送出」，不寫「不會傳出」。
     - 主動送進 Crashlytics 的紀錄先看 `isCrashlyticsCollectionEnabled()`，沒有同意時不記錄。
-- **遙測的初始狀態與 App Check 的提供者都必須在 `FirebaseApp.configure()` 之前設定**：`AppLaunchConfigurator.configure(mode:telemetryConsent:firebaseSetupClient:telemetryService:signal:)` 依序為 `LaunchMode` 判斷 (單元測試與 UI 測試直接略過)、`prepareCollection(_:)`、`installAppCheckProvider()`、`configureApp()`、`setCollectionAllowed(_:)`；之後才設定提供者不會生效，也沒有錯誤。
+- **遙測的初始狀態與 App Check 的提供者都必須在 `FirebaseApp.configure()` 之前設定**：`AppLaunchConfigurator.configure(telemetryConsent:signal:)` 依序為 `LaunchMode` 判斷 (單元測試與 UI 測試直接略過)、`prepareCollection(_:)`、`installAppCheckProvider()`、`configureApp()`、`setCollectionAllowed(_:)`；之後才設定提供者不會生效，也沒有錯誤。
     - 自動量測在初始化之後才關閉時，到下次啟動才停止，所以不同意的使用者要在初始化之前就關閉。
-- **沒有同意時，`BuyLedgerApp.init` 要在建立共用容器之前呼叫 `discardRecordsWithoutConsent(mode:telemetryConsent:telemetryService:)`**：2.x 不詢問就收集，升級後留在裝置上的紀錄會在使用者回答之前傳出。前面不可加入耗時的工作。
+- **沒有同意時，`BuyLedgerApp.init` 要在建立共用容器之前呼叫 `discardRecordsWithoutConsent(telemetryConsent:)`**：2.x 不詢問就收集，升級後留在裝置上的紀錄會在使用者回答之前傳出。前面不可加入耗時的工作。
     - 傳送佇列 (`TelemetrySDK.queuedRecordsDirectoryURL`) 在 SDK 載入後 0.5 秒就開始送出，不等 `FirebaseApp.configure()`。
     - Crashlytics 保存開關的檔案 (`TelemetrySDK.crashSettingsFileURL`) 是「開啟」時，SDK 一初始化就傳出舊的當機紀錄，之後再關閉攔不住。
     - 兩個位置都由 SDK 決定，升級後 `TelemetrySDKTests` 失敗時要重新確認。

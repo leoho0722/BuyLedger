@@ -50,9 +50,9 @@ struct SnapshotPaymentMethodManagementTests {
     /// - Note: 最大字級的分類標記排到名稱下方，高度加高露出完整列表與頁尾說明
     ///
     /// - Parameter variant: 要驗證的外觀與字級
-    @Test("深色外觀與最大字級", arguments: SnapshotLookupsTests.AppearanceVariant.allCases)
+    @Test("深色外觀與最大字級", arguments: SnapshotAppearance.darkAndLargestText)
     func lookupManagementView_不同外觀與字級_分類標記看得到(
-        variant: SnapshotLookupsTests.AppearanceVariant
+        variant: SnapshotAppearance
     ) {
         // Given
         let viewState = PaymentMethodManagementViewState.makeSample(
@@ -80,7 +80,7 @@ struct SnapshotPaymentMethodManagementTests {
                 drawHierarchyInKeyWindow: true,
                 traits: UITraitCollection(userInterfaceStyle: variant.interfaceStyle)
             ),
-            named: variant.rawValue
+            named: variant.name
         )
     }
 }

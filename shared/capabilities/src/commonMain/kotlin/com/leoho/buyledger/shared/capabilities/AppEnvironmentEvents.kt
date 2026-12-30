@@ -8,34 +8,24 @@ import kotlinx.coroutines.flow.buffer
 import kotlinx.coroutines.flow.cancellable
 import kotlinx.coroutines.flow.channelFlow
 
-/** App 執行環境的變化；收到後要依現在的時間與曆法重新計算 */
-public enum class AppEnvironmentEvent {
-
-    /** App 回到前景 */
-    FOREGROUND,
-
-    /** 系統回報重大時間變更，例如跨日、校時或改時區 */
-    SIGNIFICANT_TIME_CHANGE,
-}
-
-/** 接收平台送出的環境事件 */
+/** 接收平台回報的環境變化 */
 public interface AppEnvironmentEventEmitter {
 
     /**
-     * 送出一個事件；[AppEnvironmentEvents.observe] 返回之前可以從任何執行緒呼叫
+     * 回報 App 回到前景或發生跨日、校時、改時區等重大時間變更，收到後要依現在的時間與曆法重新計算
      *
-     * @param event 發生的事件
+     * [AppEnvironmentEvents.observe] 返回之前可以從任何執行緒呼叫
      */
-    public fun emit(event: AppEnvironmentEvent)
+    public fun environmentChanged()
 }
 
 /** 平台回報 App 執行環境變化的能力 */
 public interface AppEnvironmentEvents {
 
     /**
-     * 持續送出環境事件，直到被取消或不會再有事件
+     * 持續回報環境變化，直到被取消或不會再有變化
      *
-     * @param emitter 接收事件的物件；返回之後不可再呼叫
+     * @param emitter 接收變化的物件；返回之後不可再呼叫
      */
     public suspend fun observe(emitter: AppEnvironmentEventEmitter)
 }
@@ -47,25 +37,20 @@ public interface AppEnvironmentEvents {
  *
  * @return 開始收集時才呼叫 [AppEnvironmentEvents.observe] 的串流
  */
-public fun AppEnvironmentEvents.environmentEvents(): Flow<AppEnvironmentEvent> = channelFlow<AppEnvironmentEvent> {
+public fun AppEnvironmentEvents.environmentEvents(): Flow<Unit> = channelFlow<Unit> {
     val emitter = ChannelAppEnvironmentEventEmitter(channel)
     callPlatform(onFailure = {}) { observe(emitter) }
 }.buffer(Channel.UNLIMITED).cancellable()
 
 /**
- * 把事件寫入通道的 [AppEnvironmentEventEmitter]
+ * 把環境變化寫入通道的 [AppEnvironmentEventEmitter]
  *
- * @property channel 事件寫入的通道
+ * @property channel 每次變化寫入一個元素的通道
  */
-private class ChannelAppEnvironmentEventEmitter(private val channel: SendChannel<AppEnvironmentEvent>) :
-    AppEnvironmentEventEmitter {
+private class ChannelAppEnvironmentEventEmitter(private val channel: SendChannel<Unit>) : AppEnvironmentEventEmitter {
 
-    /**
-     * 把事件寫入通道；串流已經結束時丟棄
-     *
-     * @param event 發生的事件
-     */
-    override fun emit(event: AppEnvironmentEvent) {
-        channel.trySend(event)
+    /** 把一次變化寫入通道；串流已經結束時丟棄 */
+    override fun environmentChanged() {
+        channel.trySend(Unit)
     }
 }

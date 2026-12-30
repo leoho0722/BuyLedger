@@ -64,11 +64,31 @@ struct SharedBiometricAuthenticatorTests {
 
     /// 驗證每個用途交給系統驗證的理由，依系統語言顯示
     ///
-    /// - Parameter scenario: 驗證的用途、系統語言與預期的理由
+    /// - Parameters:
+    ///   - isEnablingAppLock: 用途是否為開啟 App 鎖定，否則為解鎖 App
+    ///   - scenario: 系統語言與預期的理由
     /// - Throws: 驗證呼叫失敗時丟出錯誤
-    @Test("每個驗證用途換成系統語言的理由", arguments: PurposeScenario.allCases)
-    func authenticate_每一種用途_交給服務對應的理由(scenario: PurposeScenario) async throws {
+    @Test(
+        "每個驗證用途換成系統語言的理由",
+        arguments: [false, true],
+        [
+            ReasonScenario(
+                locale: Locale(identifier: "zh-Hant"),
+                expectedReason: "驗證身份以解鎖 App"
+            ),
+            ReasonScenario(
+                locale: Locale(identifier: "en"),
+                expectedReason: "Authenticate to unlock the app"
+            ),
+        ]
+    )
+    func authenticate_每一種用途_交給服務對應的理由(
+        isEnablingAppLock: Bool,
+        scenario: ReasonScenario
+    ) async throws {
         // Given
+        let purpose: SharedCapabilities.BiometricAuthenticationPurpose =
+            isEnablingAppLock ? .ENABLE_APP_LOCK : .UNLOCK_APP
         let reasons = LockedValue<[String]>([])
         let authenticator = makeAuthenticator(
             locale: scenario.locale,
@@ -79,7 +99,7 @@ struct SharedBiometricAuthenticatorTests {
         )
 
         // When
-        _ = try await authenticator.authenticate(purpose: scenario.purpose)
+        _ = try await authenticator.authenticate(purpose: purpose)
 
         // Then
         #expect(reasons.value == [scenario.expectedReason])
@@ -128,53 +148,14 @@ struct SharedBiometricAuthenticatorTests {
 
 extension SharedBiometricAuthenticatorTests {
 
-    /// 驗證用途與系統語言的組合
-    enum PurposeScenario: CaseIterable, Sendable {
+    /// 系統語言與驗證理由文字的組合
+    struct ReasonScenario: Sendable {
 
-        /// 系統使用正體中文，解鎖 App
-        case unlockInTraditionalChinese
-
-        /// 系統使用英文，解鎖 App
-        case unlockInEnglish
-
-        /// 系統使用正體中文，開啟 App 鎖定
-        case enableInTraditionalChinese
-
-        /// 系統使用英文，開啟 App 鎖定
-        case enableInEnglish
-
-        /// 這個情境的驗證用途
-        var purpose: SharedCapabilities.BiometricAuthenticationPurpose {
-            switch self {
-            case .unlockInTraditionalChinese, .unlockInEnglish:
-                .UNLOCK_APP
-
-            case .enableInTraditionalChinese, .enableInEnglish:
-                .ENABLE_APP_LOCK
-            }
-        }
-
-        /// 這個情境的系統語言
-        var locale: Locale {
-            switch self {
-            case .unlockInTraditionalChinese, .enableInTraditionalChinese:
-                Locale(identifier: "zh-Hant")
-
-            case .unlockInEnglish, .enableInEnglish:
-                Locale(identifier: "en")
-            }
-        }
+        /// 系統語言
+        let locale: Locale
 
         /// 預期系統驗證對話框顯示的理由
-        var expectedReason: String {
-            switch self {
-            case .unlockInTraditionalChinese, .enableInTraditionalChinese:
-                "驗證身份以解鎖 App"
-
-            case .unlockInEnglish, .enableInEnglish:
-                "Authenticate to unlock the app"
-            }
-        }
+        let expectedReason: String
     }
 }
 

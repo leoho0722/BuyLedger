@@ -50,7 +50,7 @@ extension ParityDataset {
     /// - Throws: 儲存失敗時拋出錯誤
     func makeContainer() throws -> ModelContainer {
         let container = TestContainerCreationLock.withLock {
-            PersistenceContainer.makeInMemory(for: .testing)
+            PersistenceContainer(storeURL: nil).makeInMemory(for: .testing)
         }
         let context = ModelContext(container)
         insertLookups(into: context)

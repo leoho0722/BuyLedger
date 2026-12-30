@@ -17,7 +17,7 @@ struct SnapshotSettingsAIModelTests {
 
     // MARK: - Properties
 
-    /// 後端提供的三個模型
+    /// 後端提供的三個模型，不在主執行緒的情境也要讀得到，所以標 `nonisolated`
     private nonisolated static let models = [
         SettingsViewState.AIModel(id: "claude-haiku-5-5", name: "Claude Haiku 5.5"),
         SettingsViewState.AIModel(id: "claude-sonnet-5-6", name: "Claude Sonnet 5.6"),
@@ -31,8 +31,11 @@ struct SnapshotSettingsAIModelTests {
     ///   - example: 選單的狀態
     ///   - appearance: 外觀與字級
     /// - Note: 正式版的組態，不能自行輸入模型；沒有選單時「模型」列沒有箭頭
-    @Test("模型列的三種選單狀態", arguments: MenuExample.allCases, Appearance.allCases)
-    func settingsView_各種選單狀態_顯示目前的模型(example: MenuExample, appearance: Appearance) {
+    @Test("模型列的三種選單狀態", arguments: MenuExample.all, [SnapshotAppearance.light, .dark, .largestText])
+    func settingsView_各種選單狀態_顯示目前的模型(
+        example: MenuExample,
+        appearance: SnapshotAppearance
+    ) {
         // Given
         var viewState = SettingsViewState.sample
         viewState.isAISummaryEnabled = true
@@ -46,13 +49,13 @@ struct SnapshotSettingsAIModelTests {
         }
             .environment(\.locale, AppLanguage.traditionalChinese.locale)
             .environment(\.dynamicTypeSize, appearance.dynamicTypeSize)
-            .frame(width: 393, height: appearance == .largestText ? 1_500 : 620)
+            .frame(width: 393, height: appearance.height(regular: 620, largest: 1_500))
 
         // Then
         assertSnapshot(
             of: view,
             as: .image(traits: UITraitCollection(userInterfaceStyle: appearance.interfaceStyle)),
-            named: "\(example.rawValue)-\(appearance.rawValue)"
+            named: "\(example.name)-\(appearance.name)"
         )
     }
 
@@ -62,8 +65,11 @@ struct SnapshotSettingsAIModelTests {
     /// - Parameters:
     ///   - example: 可以選擇的模型與是否可以自行輸入
     ///   - appearance: 外觀與字級
-    @Test("選擇模型的畫面", arguments: PickerExample.allCases, Appearance.allCases)
-    func settingsAIModelPicker_各種選項_以名稱列出模型(example: PickerExample, appearance: Appearance) {
+    @Test("選擇模型的畫面", arguments: PickerExample.all, [SnapshotAppearance.light, .dark, .largestText])
+    func settingsAIModelPicker_各種選項_以名稱列出模型(
+        example: PickerExample,
+        appearance: SnapshotAppearance
+    ) {
         // Given
         var viewState = SettingsViewState.sample
         viewState.aiModel = Self.models[1]
@@ -77,13 +83,13 @@ struct SnapshotSettingsAIModelTests {
         }
             .environment(\.locale, AppLanguage.traditionalChinese.locale)
             .environment(\.dynamicTypeSize, appearance.dynamicTypeSize)
-            .frame(width: 393, height: appearance == .largestText ? 900 : 480)
+            .frame(width: 393, height: appearance.height(regular: 480, largest: 900))
 
         // Then
         assertSnapshot(
             of: view,
             as: .image(traits: UITraitCollection(userInterfaceStyle: appearance.interfaceStyle)),
-            named: "\(example.rawValue)-\(appearance.rawValue)"
+            named: "\(example.name)-\(appearance.name)"
         )
     }
 }
@@ -92,96 +98,79 @@ struct SnapshotSettingsAIModelTests {
 
 extension SnapshotSettingsAIModelTests {
 
-    /// 要驗證的外觀與字級
-    enum Appearance: String, CaseIterable, Sendable {
-
-        /// 淺色外觀
-        case light
-
-        /// 深色外觀
-        case dark
-
-        /// 支援範圍內最大的字級 (AX3)，淺色外觀
-        case largestText
-
-        /// 解析動態色彩時使用的外觀
-        var interfaceStyle: UIUserInterfaceStyle {
-            self == .dark ? .dark : .light
-        }
-
-        /// 文字大小
-        var dynamicTypeSize: DynamicTypeSize {
-            self == .largestText ? .accessibility3 : .large
-        }
-    }
-
     /// 選單的狀態
-    enum MenuExample: String, CaseIterable, Sendable {
+    struct MenuExample: CustomTestStringConvertible, Sendable {
 
-        /// 收到選單
-        case available
+        /// 所有要驗證的狀態
+        static let all: [MenuExample] = [
+            // 收到選單
+            Self(
+                name: "available",
+                aiModel: SnapshotSettingsAIModelTests.models[1],
+                aiModelOptions: .available(SnapshotSettingsAIModelTests.models)
+            ),
+            // 從未收到選單，正在取得
+            Self(name: "loading", aiModel: codeNamedModel, aiModelOptions: .loading),
+            // 沒有選單可以使用
+            Self(name: "unavailable", aiModel: codeNamedModel, aiModelOptions: .unavailable),
+        ]
 
-        /// 從未收到選單，正在取得
-        case loading
+        /// 沒有選單時的目前模型，名稱等於代碼
+        private static let codeNamedModel = SettingsViewState.AIModel(
+            id: "claude-sonnet-5-6",
+            name: "claude-sonnet-5-6"
+        )
 
-        /// 沒有選單可以使用
-        case unavailable
+        /// 基準圖檔名使用的名稱
+        let name: String
 
-        /// 目前的模型；沒有選單時名稱等於代碼
-        var aiModel: SettingsViewState.AIModel {
-            switch self {
-            case .available:
-                return SnapshotSettingsAIModelTests.models[1]
-
-            case .loading, .unavailable:
-                return SettingsViewState.AIModel(id: "claude-sonnet-5-6", name: "claude-sonnet-5-6")
-            }
-        }
+        /// 目前的模型
+        let aiModel: SettingsViewState.AIModel
 
         /// 可以選擇的模型
-        var aiModelOptions: SettingsViewState.AIModelOptions {
-            switch self {
-            case .available:
-                return .available(SnapshotSettingsAIModelTests.models)
+        let aiModelOptions: SettingsViewState.AIModelOptions
 
-            case .loading:
-                return .loading
-
-            case .unavailable:
-                return .unavailable
-            }
+        /// 顯示在測試結果裡的狀態名稱
+        var testDescription: String {
+            name
         }
     }
 
     /// 選擇畫面的內容
-    enum PickerExample: String, CaseIterable, Sendable {
+    struct PickerExample: CustomTestStringConvertible, Sendable {
 
-        /// 正式版，只能從選單選擇
-        case menuOnly
+        /// 所有要驗證的內容
+        static let all: [PickerExample] = [
+            // 正式版，只能從選單選擇
+            Self(
+                name: "menuOnly",
+                aiModelOptions: .available(SnapshotSettingsAIModelTests.models),
+                allowsCustomAIModel: false
+            ),
+            // Debug 版，可以自行輸入
+            Self(
+                name: "menuAndCustom",
+                aiModelOptions: .available(SnapshotSettingsAIModelTests.models),
+                allowsCustomAIModel: true
+            ),
+            // Debug 版，還沒有收到選單
+            Self(name: "customOnly", aiModelOptions: .unavailable, allowsCustomAIModel: true),
+            // 正式版，畫面開啟之後選單不能再使用
+            Self(name: "noModels", aiModelOptions: .unavailable, allowsCustomAIModel: false),
+        ]
 
-        /// Debug 版，可以自行輸入
-        case menuAndCustom
-
-        /// Debug 版，還沒有收到選單
-        case customOnly
-
-        /// 正式版，畫面開啟之後選單不能再使用
-        case noModels
+        /// 基準圖檔名使用的名稱
+        let name: String
 
         /// 可以選擇的模型
-        var aiModelOptions: SettingsViewState.AIModelOptions {
-            switch self {
-            case .menuOnly, .menuAndCustom:
-                return .available(SnapshotSettingsAIModelTests.models)
-
-            case .customOnly, .noModels:
-                return .unavailable
-            }
-        }
+        let aiModelOptions: SettingsViewState.AIModelOptions
 
         /// 是否可以自行輸入
-        var allowsCustomAIModel: Bool {
-            self == .menuAndCustom || self == .customOnly
+        let allowsCustomAIModel: Bool
+
+        /// 顯示在測試結果裡的內容名稱
+        var testDescription: String {
+            name
         }
     }
 }

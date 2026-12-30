@@ -18,8 +18,11 @@ import kotlinx.coroutines.sync.withLock
  */
 public class PreferencesRepository(private val storage: PreferenceStorage, scope: CoroutineScope) {
 
+    /** 偏好設定在 [storage] 中的讀寫格式 */
+    private val codec = PreferencesCodec(storage)
+
     /** 目前的偏好 */
-    private val state = MutableStateFlow(PreferencesCodec.read(storage))
+    private val state = MutableStateFlow(codec.read())
 
     /** 讓各次 [update] 的讀取、轉換與寫入不交錯 */
     private val writeLock = Mutex()
@@ -31,7 +34,7 @@ public class PreferencesRepository(private val storage: PreferenceStorage, scope
         scope.launch {
             storage.externalChanges().collect {
                 // 讀取途中值被 `update` 換掉時 `MutableStateFlow.update` 會重讀，不以讀到一半的內容蓋掉新值
-                state.update { PreferencesCodec.read(storage) }
+                state.update { codec.read() }
             }
         }
     }
@@ -56,13 +59,13 @@ public class PreferencesRepository(private val storage: PreferenceStorage, scope
         // 寫入要在返回前完成，共用程式碼又沒有執行緒鎖，所以阻塞等待 `Mutex`；持有期間不暫停
         runBlocking {
             writeLock.withLock {
-                val stored = PreferencesCodec.read(storage)
+                val stored = codec.read()
                 val changed = transform(stored)
                 try {
-                    if (changed != stored) PreferencesCodec.write(changed, storage)
+                    if (changed != stored) codec.write(changed)
                 } finally {
                     // 以儲存的內容為準，寫到一半失敗時也一樣
-                    state.value = PreferencesCodec.read(storage)
+                    state.value = codec.read()
                 }
                 state.value
             }

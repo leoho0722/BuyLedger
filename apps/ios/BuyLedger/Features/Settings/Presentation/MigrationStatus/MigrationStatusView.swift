@@ -71,7 +71,7 @@ private extension MigrationStatusView {
             if let mode = viewState.mode {
                 LKBadge(
                     text(mode.title),
-                    tone: MigrationModeStyle.tone(for: mode),
+                    tone: tone(for: mode),
                     showsDot: true
                 )
             } else {
@@ -264,6 +264,26 @@ private extension MigrationStatusView {
 // MARK: - Private Method
 
 private extension MigrationStatusView {
+
+    /// 取得遷移模式對應的 `LKBadgeTone`
+    ///
+    /// - Parameter mode: 遷移模式
+    /// - Returns: 狀態標記使用的語意色調
+    func tone(for mode: MigrationMode) -> LKBadgeTone {
+        switch mode {
+        case .notImported:
+            .neutral
+
+        case .importing:
+            .brand
+
+        case .sharedPrimary:
+            .success
+
+        case .needsAttention:
+            .warning
+        }
+    }
 
     /// 依 App 語言與裝置時區格式化時間
     ///

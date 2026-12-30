@@ -219,12 +219,16 @@ struct OrderSourceManagementViewStateTests {
             mapped == [
                 .emptyName,
                 .nameAlreadyUsed,
-                .invalidConfiguration(.feeItemOnSourceAndPaymentMethod(feeItemName: "平台手續費")),
-                .invalidConfiguration(.duplicateFeeItem(feeItemName: "包材費")),
-                .invalidConfiguration(.duplicateAcceptedPaymentMethod(paymentMethodName: "信用卡")),
-                .invalidConfiguration(.unknownFeeItem(feeItemName: "代購費")),
-                .invalidConfiguration(.unknownPaymentMethod(paymentMethodName: "銀行轉帳")),
-                .invalidConfiguration(.invalidValue(feeItemName: "金流手續費")),
+                .invalidConfiguration(
+                    .init(kind: .feeItemOnSourceAndPaymentMethod, itemName: "平台手續費")
+                ),
+                .invalidConfiguration(.init(kind: .duplicateFeeItem, itemName: "包材費")),
+                .invalidConfiguration(
+                    .init(kind: .duplicateAcceptedPaymentMethod, itemName: "信用卡")
+                ),
+                .invalidConfiguration(.init(kind: .unknownFeeItem, itemName: "代購費")),
+                .invalidConfiguration(.init(kind: .unknownPaymentMethod, itemName: "銀行轉帳")),
+                .invalidConfiguration(.init(kind: .invalidValue, itemName: "金流手續費")),
             ]
         )
     }

@@ -217,9 +217,12 @@ struct AppSessionViewStateTests {
 
     /// 驗證裝置支援的生物辨識種類逐一對映
     ///
-    /// - Parameter example: 共用模組的種類與預期的種類
-    @Test("生物辨識種類逐一對映", arguments: BiometryExample.allCases)
-    func init_生物辨識種類_逐一對映(example: BiometryExample) {
+    /// - Parameter kind: 預期的種類
+    @Test(
+        "生物辨識種類逐一對映",
+        arguments: [BiometricAuthService.BiometryKind.faceID, .touchID, .unavailable]
+    )
+    func init_生物辨識種類_逐一對映(kind: BiometricAuthService.BiometryKind) {
         // Given
         let state = SharedPresentation.session.AppLockState(
             isEnabled: true,
@@ -227,32 +230,45 @@ struct AppSessionViewStateTests {
             isAuthenticating: false,
             hasFailedAuthentication: false,
             isScreenLockMissing: false,
-            biometryKind: example.sharedKind
+            biometryKind: kind.shared
         )
 
         // When
         let viewState = AppLockViewState(state)
 
         // Then
-        #expect(viewState == AppLockViewState(biometryKind: example.expected))
+        #expect(viewState == AppLockViewState(biometryKind: kind))
     }
 
     /// 驗證舊資料的狀態逐一對映，還不知道時視為沒有舊資料
     ///
     /// - Parameter example: 共用模組的舊資料狀態與預期的狀態
-    @Test("舊資料的狀態逐一對映，還不知道時視為沒有", arguments: LegacyDataExample.allCases)
+    @Test("舊資料的狀態逐一對映，還不知道時視為沒有", arguments: LegacyDataExample.all)
     func init_舊資料狀態_逐一對映(example: LegacyDataExample) {
         // Given
         let state = makeState(
             phase: LaunchPhase.DataAvailable.shared,
-            legacyData: example.sharedState
+            legacyData: example.legacyData?.sharedState
         )
 
         // When
         let viewState = AppSessionViewState(state, reader: reader)
 
         // Then
-        #expect(viewState.legacyData == example.expectedState)
+        #expect(viewState.legacyData == example.expected)
+    }
+
+    /// 驗證 App 的三種舊資料狀態各對映成共用模組的狀態
+    @Test("舊資料的狀態逐一對映成共用模組的狀態")
+    func sharedState_三種舊資料狀態_逐一對映() {
+        // Given
+        let states: [LegacyDataState] = [.absent, .pendingImport, .imported]
+
+        // When
+        let sharedStates = states.map(\.sharedState)
+
+        // Then
+        #expect(sharedStates == [.ABSENT, .PENDING_IMPORT, .IMPORTED])
     }
 
     /// 驗證有畫面關閉後才失敗的寫入時要告知使用者，總數原樣交出，關閉通知時才能送回
@@ -374,178 +390,52 @@ extension AppSessionViewStateTests {
         }
     }
 
-    /// 裝置支援的生物辨識種類
-    enum BiometryExample: CaseIterable, Sendable {
-
-        /// Face ID
-        case faceID
-
-        /// Touch ID
-        case touchID
-
-        /// 沒有生物辨識，或沒有設定
-        case unavailable
-
-        /// 共用模組的種類
-        var sharedKind: SharedCapabilities.BiometryKind {
-            switch self {
-            case .faceID:
-                .FACE
-
-            case .touchID:
-                .FINGERPRINT
-
-            case .unavailable:
-                .UNAVAILABLE
-            }
-        }
-
-        /// 預期的種類
-        var expected: BiometricAuthService.BiometryKind {
-            switch self {
-            case .faceID:
-                .faceID
-
-            case .touchID:
-                .touchID
-
-            case .unavailable:
-                .unavailable
-            }
-        }
-    }
-
     /// 裝置上 SwiftData 資料的狀態
-    enum LegacyDataExample: CaseIterable, Sendable {
+    struct LegacyDataExample: CustomTestStringConvertible, Sendable {
 
-        /// 主內容還不能出現，不知道狀態
-        case unknown
+        /// 所有要驗證的狀態
+        static let all: [LegacyDataExample] = [
+            Self(testDescription: "主內容還不能出現，不知道狀態", legacyData: nil, expected: .absent),
+            Self(testDescription: "沒有舊資料", legacyData: .absent, expected: .absent),
+            Self(testDescription: "還沒匯入", legacyData: .pendingImport, expected: .pendingImport),
+            Self(testDescription: "已經匯入", legacyData: .imported, expected: .imported),
+        ]
 
-        /// 沒有舊資料
-        case absent
+        /// 顯示在測試結果裡的情境名稱
+        let testDescription: String
 
-        /// 還沒匯入
-        case pendingImport
-
-        /// 已經匯入
-        case imported
-
-        /// 共用模組的狀態
-        var sharedState: SharedCapabilities.LegacyDataState? {
-            switch self {
-            case .unknown:
-                nil
-
-            case .absent:
-                .ABSENT
-
-            case .pendingImport:
-                .PENDING_IMPORT
-
-            case .imported:
-                .IMPORTED
-            }
-        }
+        /// 共用模組知道的舊資料狀態，不知道時為 `nil`
+        let legacyData: LegacyDataState?
 
         /// 預期對映成的狀態
-        var expectedState: LegacyDataState {
-            switch self {
-            case .unknown, .absent:
-                .absent
-
-            case .pendingImport:
-                .pendingImport
-
-            case .imported:
-                .imported
-            }
-        }
+        let expected: LegacyDataState
     }
 
     /// 要由使用者決定時的一種狀況
-    enum PromptExample: CaseIterable, Sendable {
+    struct PromptExample: CustomTestStringConvertible, Sendable {
 
-        /// 共用資料庫不能使用，上次選的事沒有通過驗證
-        case blocked
-
-        /// 共用模組表示上次選的事沒有做完
-        case failedResolution
-
-        /// 正在詢問要不要移開共用資料庫
-        case confirmingMoveAside
-
-        /// 開著資料遷移狀態頁
-        case migrationStatus
-
-        /// 從阻擋畫面選了復原，正在詢問
-        case confirmingRecovery
-
-        /// 已經確認復原，正在搬移檔案
-        case recovering
-
-        /// 從阻擋畫面復原失敗
-        case failedRecovery
-
-        /// SwiftData 是主要來源卻打不開
-        case legacyStoreUnavailable
-
-        /// SwiftData 是主要來源卻打不開，復原失敗後又在詢問
-        case confirmingRetriedRecovery
-
-        /// 交給共用模組保管的說明
-        var explanation: LaunchExplanation {
-            switch self {
-            case .blocked, .failedResolution, .confirmingMoveAside:
-                LaunchExplanation(block: LaunchBlock(reason: .sharedUnavailable(.fileMissing)))
-
-            case .migrationStatus:
-                LaunchExplanation(block: LaunchBlock(reason: .switchAborted(.insufficientSpace)))
-
-            case .confirmingRecovery, .recovering:
-                LaunchExplanation(block: Self.unavailableBlock)
-
-            case .failedRecovery:
-                LaunchExplanation(
-                    block: Self.unavailableBlock,
-                    recoveryFailureReason: "disk is full"
-                )
-
-            case .legacyStoreUnavailable:
-                LaunchExplanation(block: nil)
-
-            case .confirmingRetriedRecovery:
-                LaunchExplanation(block: nil, recoveryFailureReason: "disk is full")
-            }
-        }
-
-        /// 正在詢問的處置代碼，沒有在詢問時為 `nil`
-        var confirmationCode: String? {
-            switch self {
-            case .confirmingMoveAside:
-                "moveSharedLedgerAside"
-
-            case .confirmingRecovery, .confirmingRetriedRecovery:
-                "recoverLegacyStore"
-
-            case .blocked, .failedResolution, .migrationStatus, .recovering, .failedRecovery,
-                 .legacyStoreUnavailable:
-                nil
-            }
-        }
-
-        /// 預期的畫面
-        var expected: AppSessionViewState.Phase {
-            switch self {
-            case .blocked:
-                .blocked(
+        /// 所有要驗證的狀況
+        static let allCases: [PromptExample] = [
+            Self(
+                testDescription: "共用資料庫不能使用，上次選的事沒有通過驗證",
+                explanation: LaunchExplanation(
+                    block: LaunchBlock(reason: .sharedUnavailable(.fileMissing))
+                ),
+                hasFailedUnlock: true,
+                expected: .blocked(
                     LaunchBlockViewState(
                         block: LaunchBlock(reason: .sharedUnavailable(.fileMissing)),
                         hasFailedUnlock: true
                     )
                 )
-
-            case .failedResolution:
-                .blocked(
+            ),
+            Self(
+                testDescription: "共用模組表示上次選的事沒有做完",
+                explanation: LaunchExplanation(
+                    block: LaunchBlock(reason: .sharedUnavailable(.fileMissing))
+                ),
+                hasFailedResolution: true,
+                expected: .blocked(
                     LaunchBlockViewState(
                         block: LaunchBlock(
                             reason: .sharedUnavailable(.fileMissing),
@@ -553,73 +443,117 @@ extension AppSessionViewStateTests {
                         )
                     )
                 )
-
-            case .confirmingMoveAside:
-                .blocked(
+            ),
+            Self(
+                testDescription: "正在詢問要不要移開共用資料庫",
+                explanation: LaunchExplanation(
+                    block: LaunchBlock(reason: .sharedUnavailable(.fileMissing))
+                ),
+                confirmationCode: "moveSharedLedgerAside",
+                expected: .blocked(
                     LaunchBlockViewState(
                         block: LaunchBlock(reason: .sharedUnavailable(.fileMissing)),
                         confirmation: .moveSharedLedgerAside
                     )
-                )
-
-            case .migrationStatus:
-                .blocked(
+                ),
+                isPresentingModal: true
+            ),
+            Self(
+                testDescription: "開著資料遷移狀態頁",
+                explanation: LaunchExplanation(
+                    block: LaunchBlock(reason: .switchAborted(.insufficientSpace))
+                ),
+                showsMigrationStatus: true,
+                expected: .blocked(
                     LaunchBlockViewState(
                         block: LaunchBlock(reason: .switchAborted(.insufficientSpace)),
                         isMigrationStatusPresented: true
                     )
-                )
-
-            case .confirmingRecovery:
-                .blocked(
+                ),
+                isPresentingModal: true
+            ),
+            Self(
+                testDescription: "從阻擋畫面選了復原，正在詢問",
+                explanation: LaunchExplanation(block: unavailableBlock),
+                confirmationCode: "recoverLegacyStore",
+                expected: .blocked(
                     LaunchBlockViewState(
-                        block: Self.unavailableBlock,
+                        block: unavailableBlock,
                         confirmation: .recoverLegacyStore
                     )
-                )
-
-            case .recovering:
-                .blocked(LaunchBlockViewState(block: Self.unavailableBlock))
-
-            case .failedRecovery:
-                .blocked(
+                ),
+                isPresentingModal: true
+            ),
+            Self(
+                testDescription: "已經確認復原，正在搬移檔案",
+                explanation: LaunchExplanation(block: unavailableBlock),
+                resolvingCode: "recoverLegacyStore",
+                expected: .blocked(LaunchBlockViewState(block: unavailableBlock))
+            ),
+            Self(
+                testDescription: "從阻擋畫面復原失敗",
+                explanation: LaunchExplanation(
+                    block: unavailableBlock,
+                    recoveryFailureReason: "disk is full"
+                ),
+                expected: .blocked(
                     LaunchBlockViewState(
-                        block: Self.unavailableBlock,
+                        block: unavailableBlock,
                         recoveryFailureReason: "disk is full"
                     )
                 )
-
-            case .legacyStoreUnavailable:
-                .storeUnavailable(PersistenceFailureViewState())
-
-            case .confirmingRetriedRecovery:
-                .storeUnavailable(
+            ),
+            Self(
+                testDescription: "SwiftData 是主要來源卻打不開",
+                explanation: LaunchExplanation(block: nil),
+                expected: .storeUnavailable(PersistenceFailureViewState())
+            ),
+            Self(
+                testDescription: "SwiftData 是主要來源卻打不開，復原失敗後又在詢問",
+                explanation: LaunchExplanation(block: nil, recoveryFailureReason: "disk is full"),
+                confirmationCode: "recoverLegacyStore",
+                expected: .storeUnavailable(
                     PersistenceFailureViewState(
                         recoveryFailureReason: "disk is full",
                         isConfirmingRecovery: true
                     )
-                )
-            }
-        }
-
-        /// 預期是否正在呈現確認視窗或狀態頁
-        var isPresentingModal: Bool {
-            switch self {
-            case .confirmingMoveAside, .migrationStatus, .confirmingRecovery,
-                 .confirmingRetriedRecovery:
-                true
-
-            case .blocked, .failedResolution, .recovering, .failedRecovery,
-                 .legacyStoreUnavailable:
-                false
-            }
-        }
+                ),
+                isPresentingModal: true
+            ),
+        ]
 
         /// 匯入前備份不了 SwiftData，可以選擇復原它的阻擋畫面
         private static let unavailableBlock = LaunchBlock(
             reason: .switchAborted(.backupFailed),
             legacyStore: .pending(orderCount: nil)
         )
+
+        /// 顯示在測試結果裡的情境名稱
+        let testDescription: String
+
+        /// 交給共用模組保管的說明
+        let explanation: LaunchExplanation
+
+        /// 正在詢問的處置代碼，沒有在詢問時為 `nil`
+        var confirmationCode: String?
+
+        /// 共用模組是否表示上次選的事沒有做完
+        var hasFailedResolution = false
+
+        /// 是否提供並開著資料遷移狀態頁
+        var showsMigrationStatus = false
+
+        /// 上次選的事是否沒有通過驗證
+        var hasFailedUnlock = false
+
+        /// 正在執行的處置代碼，沒有在執行時為 `nil`
+        var resolvingCode: String?
+
+        /// 預期的畫面
+        let expected: AppSessionViewState.Phase
+
+        /// 預期是否正在呈現確認視窗或狀態頁
+        var isPresentingModal = false
     }
 }
 
@@ -696,8 +630,8 @@ private extension AppSessionViewStateTests {
             details: SharedCapabilities.LaunchReadiness.NeedsResolution(
                 resolutions: [],
                 explanation: example.explanation.text,
-                hasFailedResolution: example == .failedResolution,
-                offersMigrationStatus: example == .migrationStatus,
+                hasFailedResolution: example.hasFailedResolution,
+                offersMigrationStatus: example.showsMigrationStatus,
                 hidesContentWhileLocked: false
             ),
             confirmation: example.confirmationCode.map {
@@ -707,9 +641,9 @@ private extension AppSessionViewStateTests {
                     needsUnlock: false
                 )
             },
-            hasFailedUnlock: example == .blocked,
-            resolvingCode: example == .recovering ? "recoverLegacyStore" : nil,
-            isMigrationStatusPresented: example == .migrationStatus
+            hasFailedUnlock: example.hasFailedUnlock,
+            resolvingCode: example.resolvingCode,
+            isMigrationStatusPresented: example.showsMigrationStatus
         )
     }
 }

@@ -3,7 +3,6 @@
 package com.leoho.buyledger.shared.presentation.campaigns
 
 import com.ionspin.kotlin.bignum.decimal.BigDecimal
-import com.leoho.buyledger.shared.capabilities.AppEnvironmentEvent
 import com.leoho.buyledger.shared.capabilities.AppEnvironmentEventBus
 import com.leoho.buyledger.shared.capabilities.CalendarAccess
 import com.leoho.buyledger.shared.capabilities.CalendarReminderCreation
@@ -270,7 +269,7 @@ class CampaignListStoreTest {
 
         // When
         clock.instant = taipeiTime("2026-05-13T00:05:00")
-        environment.send(AppEnvironmentEvent.FOREGROUND)
+        environment.send()
 
         // Then
         receive(ListEnvironmentChanged) { copy(inputs = inputs.copy(referenceTime = null)) }
@@ -281,7 +280,7 @@ class CampaignListStoreTest {
         }
 
         clock.instant = taipeiTime("2026-05-14T00:00:00")
-        environment.send(AppEnvironmentEvent.SIGNIFICANT_TIME_CHANGE)
+        environment.send()
         receive(ListEnvironmentChanged) { copy(inputs = inputs.copy(referenceTime = null)) }
         receive(AutoCloseFinished)
         val changed = expectedContent(listOf(campaign))
@@ -312,7 +311,7 @@ class CampaignListStoreTest {
             copy(inputs = inputs.copy(ledger = ledger, tab = tab))
         }
         clock.instant = taipeiTime("2026-05-13T09:00:00")
-        environment.send(AppEnvironmentEvent.FOREGROUND)
+        environment.send()
         receive(ListEnvironmentChanged) { copy(inputs = inputs.copy(referenceTime = null)) }
         receive(AutoCloseFinished)
         testScope.testScheduler.runCurrent()
@@ -650,7 +649,7 @@ class CampaignListStoreTest {
 
         // When
         clock.instant = Instant.parse("2026-05-13T00:30:00Z")
-        environment.send(AppEnvironmentEvent.FOREGROUND)
+        environment.send()
         testScheduler.runCurrent()
 
         // Then
@@ -676,7 +675,7 @@ class CampaignListStoreTest {
 
         // When
         clock.instant = Instant.parse("2026-05-13T00:00:00Z")
-        environment.send(AppEnvironmentEvent.SIGNIFICANT_TIME_CHANGE)
+        environment.send()
         testScheduler.runCurrent()
 
         // Then
@@ -899,9 +898,9 @@ class CampaignListStoreTest {
 
         // When
         clock.instant = taipeiTime("2026-05-13T09:00:00")
-        environment.send(AppEnvironmentEvent.FOREGROUND)
+        environment.send()
         testScheduler.runCurrent()
-        environment.send(AppEnvironmentEvent.SIGNIFICANT_TIME_CHANGE)
+        environment.send()
         testScheduler.runCurrent()
         publishLedger(orderSource, campaignSource, emptyList(), listOf(today))
         testScheduler.runCurrent()
@@ -924,7 +923,7 @@ class CampaignListStoreTest {
         // When
         publishLedger(orderSource, campaignSource, emptyList(), listOf(overdue))
         testScheduler.runCurrent()
-        environment.send(AppEnvironmentEvent.FOREGROUND)
+        environment.send()
         testScheduler.runCurrent()
 
         // Then
@@ -982,7 +981,7 @@ class CampaignListStoreTest {
 
         // When
         edits.readResult = null
-        environment.send(AppEnvironmentEvent.FOREGROUND)
+        environment.send()
         testScheduler.runCurrent()
 
         // Then

@@ -6,9 +6,9 @@ import kotlin.test.assertEquals
 /** [PersistenceFailure.toLedgerFailure] 的測試 */
 class LedgerFailureTest {
 
-    /** 驗證七種持久化失敗各自轉成對應的種類、欄位與診斷代碼 */
+    /** 驗證七種持久化失敗各自轉成對應的欄位與診斷代碼 */
     @Test
-    fun toLedgerFailure_七種失敗_種類欄位與代碼逐一對應() {
+    fun toLedgerFailure_七種失敗_欄位與代碼逐一對應() {
         // Given
         val failures = listOf(
             PersistenceFailure.DatabaseUnavailable,
@@ -25,13 +25,13 @@ class LedgerFailureTest {
 
         // Then
         val expected = listOf(
-            LedgerFailure(LedgerFailureKind.DATABASE_UNAVAILABLE, "", "", "", "databaseUnavailable"),
-            LedgerFailure(LedgerFailureKind.DATA_CORRUPTION, "LedgerOrder", "A1", "status", "dataCorruption"),
-            LedgerFailure(LedgerFailureKind.UNSTORABLE_VALUE, "OrderItem", "A2", "unitPrice", "unstorableValue"),
-            LedgerFailure(LedgerFailureKind.PHOTO_CORRUPTION, "LedgerOrder", "A3", "photos", "photoCorruption"),
-            LedgerFailure(LedgerFailureKind.PHOTO_CONTENT_MISMATCH, "", "", "", "photoContentMismatch"),
-            LedgerFailure(LedgerFailureKind.FETCH_FAILED, "", "", "", "IllegalStateException"),
-            LedgerFailure(LedgerFailureKind.SAVE_FAILED, "", "", "", "IllegalArgumentException"),
+            LedgerFailure("", "", "", "databaseUnavailable"),
+            LedgerFailure("LedgerOrder", "A1", "status", "dataCorruption"),
+            LedgerFailure("OrderItem", "A2", "unitPrice", "unstorableValue"),
+            LedgerFailure("LedgerOrder", "A3", "photos", "photoCorruption"),
+            LedgerFailure("", "", "", "photoContentMismatch"),
+            LedgerFailure("", "", "", "IllegalStateException"),
+            LedgerFailure("", "", "", "IllegalArgumentException"),
         )
         assertEquals(expected, converted)
     }

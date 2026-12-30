@@ -90,10 +90,15 @@ struct PaymentMethodManagementStoreBridgeTests {
 
             // Then
             let stored = try await orders.fetchOrders()
-            #expect(opened.form == .editing(.makeSample(name: "轉帳", isBankTransfer: true)))
             #expect(
-                confirming.form == .editing(
-                    .makeSample(name: "現金", hasUnsavedChanges: true, correctionOrderCount: 2)
+                opened.form == .makeSample(kind: .editing, name: "轉帳", isBankTransfer: true)
+            )
+            #expect(
+                confirming.form == .makeSample(
+                    kind: .editing,
+                    name: "現金",
+                    hasUnsavedChanges: true,
+                    correctionOrderCount: 2
                 )
             )
             #expect(
@@ -144,7 +149,10 @@ struct PaymentMethodManagementStoreBridgeTests {
             let catalog = await SharedLookupTestAccess(environment: environment).fetchCatalog()
             let stored = try await orders.fetchOrders()
             #expect(declined.form?.correctionOrderCount == nil)
-            #expect(declined.form == .editing(.makeSample(name: "轉帳", hasUnsavedChanges: true)))
+            #expect(
+                declined.form
+                    == .makeSample(kind: .editing, name: "轉帳", hasUnsavedChanges: true)
+            )
             #expect(
                 catalog.catalog.paymentMethods == [
                     PaymentMethodInfo(name: "轉帳", isCardless: false, isBankTransfer: true),
@@ -181,16 +189,17 @@ struct PaymentMethodManagementStoreBridgeTests {
             // Then
             #expect(
                 conflicted.form
-                    == .editing(
-                        .makeSample(
-                            name: "匯款",
-                            canSubmit: false,
-                            hasUnsavedChanges: true,
-                            problem: .changedElsewhere
-                        )
+                    == .makeSample(
+                        kind: .editing,
+                        name: "匯款",
+                        canSubmit: false,
+                        hasUnsavedChanges: true,
+                        problem: .changedElsewhere
                     )
             )
-            #expect(reloaded.form == .editing(.makeSample(name: "轉帳", isBankTransfer: true)))
+            #expect(
+                reloaded.form == .makeSample(kind: .editing, name: "轉帳", isBankTransfer: true)
+            )
         }
     }
 
@@ -282,7 +291,7 @@ private extension PaymentMethodManagementStoreBridgeTests {
     /// - Parameter viewState: 畫面值
     /// - Returns: 是否有原因；沒有開啟編輯表單時為 `false`
     func hasProblem(_ viewState: PaymentMethodManagementViewState) -> Bool {
-        guard case .editing(let form) = viewState.form else {
+        guard let form = viewState.form, form.kind == .editing else {
             return false
         }
         return form.problem != nil

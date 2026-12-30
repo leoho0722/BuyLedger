@@ -79,12 +79,12 @@ internal class FxReducer(
                 Next(draft.copy(amount = amount).toState())
             }
 
-            FxIntent.CurrencyPickerTapped -> Next(draft.copy(presentedPicker = FxPicker.CURRENCY).toState())
+            FxIntent.CurrencyPickerTapped -> Next(draft.copy(isCurrencyPickerPresented = true).toState())
 
             is FxIntent.CurrencySelected ->
-                Next(draft.copy(fromCurrency = CurrencyCode(intent.code), presentedPicker = null).toState())
+                Next(draft.copy(fromCurrency = CurrencyCode(intent.code), isCurrencyPickerPresented = false).toState())
 
-            FxIntent.PickerDismissed -> Next(draft.copy(presentedPicker = null).toState())
+            FxIntent.PickerDismissed -> Next(draft.copy(isCurrencyPickerPresented = false).toState())
         }
     }
 

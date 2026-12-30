@@ -17,8 +17,7 @@ struct AppCheckConfigurationTests {
     @Test
     func debugProvider_App原始碼_只在Debug區塊內() throws {
         // Given
-        let root = TestPaths.iosRoot.appending(path: "BuyLedger")
-        let sources = try SwiftSourceFiles.strippedSources(under: root)
+        let sources = try GuardSourceSnapshots.strippedApp.get().strippedSources
 
         // When
         let mentioned = sources.filter { $0.value.contains(Self.debugProviderName) }
@@ -45,13 +44,13 @@ struct AppCheckConfigurationTests {
     @Test
     func autoRefresh_產物與原始碼_只由Info關閉() throws {
         // Given
-        let root = TestPaths.iosRoot.appending(path: "BuyLedger")
+        let snapshot = try GuardSourceSnapshots.strippedApp.get()
 
         // When
         let value = Bundle.main.object(
             forInfoDictionaryKey: "FirebaseAppCheckTokenAutoRefreshEnabled"
         )
-        let sources = try SwiftSourceFiles.strippedSources(under: root)
+        let sources = snapshot.strippedSources
 
         // Then
         #expect(value as? Bool == false)

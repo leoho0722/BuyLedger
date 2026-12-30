@@ -65,7 +65,7 @@ private extension OrderEditAddOptionView {
             isDiscardConfirmationPresented: .constant(false),
             isDirty: false,
             canSubmit: addOption?.canSubmit ?? false,
-            closing: .byCaller(isSaving: addOption?.isSaving ?? false),
+            isSaving: addOption?.isSaving ?? false,
             isEmbedded: true,
             problemNotice: problemNotice,
             problem: {

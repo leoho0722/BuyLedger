@@ -72,7 +72,7 @@ fun makePlatformBindings(
     val telemetry = startTelemetry(
         backend = backend,
         makeSdk = { firebase -> FirebaseTelemetrySdk(context, firebase) },
-        savedConsent = PreferencesCodec.read(preferences).telemetryConsent,
+        savedConsent = PreferencesCodec(preferences).read().telemetryConsent,
         scope = processScope,
         logWarning = { message -> Log.w("Telemetry", message) },
     )

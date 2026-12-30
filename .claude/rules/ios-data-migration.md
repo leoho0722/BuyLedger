@@ -53,7 +53,7 @@ paths:
   - 匯入完成、切換與寫回的時間是毫秒整數的字串，切換時間要晚於上一次寫回的時間：2.7.0 以先後判斷共用資料庫的資料是否已經寫回。
   - 目錄名稱的開頭 `BuyLedger-shared-retired-` 與 `.partial-` 已有用途，不用在別處。
 - **計算被中斷的匯入時，在開始之前就寫進狀態檔**：匯入讓 App 終止時，之後才寫的次數不會留下，每次啟動都會重做。
-- **測試專用的分支不寫在正式路徑**：略過冷備份只能用 `LegacyStoreSource.inMemory`，它只存在於 Debug build。
+- **測試專用的分支不寫在正式路徑**：略過冷備份只能用 `LegacyStore(debugFileURL: nil)`，這個 init 只存在於 Debug build。
 - **遷移的遠端紀錄只送 `MigrationSummary` 各種摘要的欄位**，不加入名稱、備註、金額、訂單編號與檔案路徑：遙測會離開裝置。
 - **App 記錄的問題代碼一律加進 `MigrationFindingCode`，不直接寫字串，也不改名**：狀態頁的說明由 `MigrationIssueKindTests` 逐一檢查這份清單，寫在別處的代碼沒有測試會失敗，狀態頁只會顯示「其他問題」；代碼保存在共用資料庫，改名後舊的紀錄找不到說明。
 - **畫面需要的訂單、開團與主檔都經共用 Store 讀寫共用資料庫；SwiftData 只由 `Legacy…Reader` 讀取，而且只有 `<Feature>Mirror` 可以建立它們** (`MigrationOwnershipScanTests` 守門)：在別處讀取，看到的是不再更新的資料。

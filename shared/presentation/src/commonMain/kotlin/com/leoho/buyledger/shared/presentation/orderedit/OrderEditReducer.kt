@@ -367,7 +367,7 @@ internal class OrderEditReducer(private val seed: OrderEditSeed, private val dep
         val session = model.session
         val current = model.conflictCurrent
         if (model.phase !is OrderEditPhase.Conflict || session == null || current == null) return model.unchanged()
-        val rebased = session.continuing(current, model.reference.catalog)
+        val rebased = session.continuing(current, model.reference.catalog, dependencies.nameCollator)
         return model
             .copy(
                 phase = OrderEditPhase.Editing,

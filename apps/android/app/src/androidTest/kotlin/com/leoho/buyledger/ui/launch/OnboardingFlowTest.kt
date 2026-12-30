@@ -93,7 +93,7 @@ class OnboardingFlowTest {
 
         // Then
         assertFalse(isOverviewShown)
-        assertEquals(TelemetryConsent.UNDECIDED, PreferencesCodec.read(preferences).telemetryConsent)
+        assertEquals(TelemetryConsent.UNDECIDED, PreferencesCodec(preferences).read().telemetryConsent)
         assertEquals(emptyList(), telemetry.appliedConsents)
     }
 
@@ -115,7 +115,7 @@ class OnboardingFlowTest {
         // Then
         assertEquals(listOf(screen.string(R.string.settings_privacy_policy_url)), addresses)
         screen.waitForText(R.string.launch_onboarding_label_title)
-        assertEquals(TelemetryConsent.UNDECIDED, PreferencesCodec.read(preferences).telemetryConsent)
+        assertEquals(TelemetryConsent.UNDECIDED, PreferencesCodec(preferences).read().telemetryConsent)
         assertEquals(emptyList(), telemetry.appliedConsents)
     }
 
@@ -160,7 +160,7 @@ class OnboardingFlowTest {
         val restarted = installation.restartProcess(screen)
 
         // Then
-        val saved = PreferencesCodec.read(restarted.bindings.device.preferences).telemetryConsent
+        val saved = PreferencesCodec(restarted.bindings.device.preferences).read().telemetryConsent
         assertEquals(TelemetryConsent.DENIED, saved)
         assertFalse(TelemetryConsent.GRANTED in telemetry.appliedConsents)
         screen.waitForText(R.string.dashboard_overview_title_overview)

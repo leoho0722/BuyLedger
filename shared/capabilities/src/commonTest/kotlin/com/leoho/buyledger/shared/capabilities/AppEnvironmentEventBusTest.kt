@@ -19,19 +19,19 @@ class AppEnvironmentEventBusTest {
         // Given
         val platform = FakeAppEnvironmentEvents()
         val bus = AppEnvironmentEventBus(platform, backgroundScope)
-        val first = mutableListOf<AppEnvironmentEvent>()
-        val second = mutableListOf<AppEnvironmentEvent>()
+        val first = mutableListOf<Unit>()
+        val second = mutableListOf<Unit>()
         backgroundScope.launch { bus.events.collect { first += it } }
         backgroundScope.launch { bus.events.collect { second += it } }
         runCurrent()
 
         // When
-        platform.source.trySend(AppEnvironmentEvent.FOREGROUND)
-        platform.source.trySend(AppEnvironmentEvent.SIGNIFICANT_TIME_CHANGE)
+        platform.source.trySend(Unit)
+        platform.source.trySend(Unit)
         runCurrent()
 
         // Then
-        val expected = listOf(AppEnvironmentEvent.FOREGROUND, AppEnvironmentEvent.SIGNIFICANT_TIME_CHANGE)
+        val expected = listOf(Unit, Unit)
         assertEquals(1, platform.observeCount)
         assertEquals(expected, first)
         assertEquals(expected, second)

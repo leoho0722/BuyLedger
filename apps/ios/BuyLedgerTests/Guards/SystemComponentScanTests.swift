@@ -24,7 +24,7 @@ struct SystemComponentScanTests {
     @Test
     func segmentedControlOccurrences_正式原始碼_沒有手刻分段控制項() throws {
         // Given
-        let sources = try SwiftSourceFiles.strippedSources(under: productionRoot)
+        let sources = try GuardSourceSnapshots.strippedApp.get().strippedSources
 
         // When
         let files = segmentedControlOccurrences(in: sources)
@@ -60,7 +60,7 @@ struct SystemComponentScanTests {
     @Test
     func trackAndFillOccurrences_正式原始碼_只有系統進度樣式() throws {
         // Given
-        let sources = try SwiftSourceFiles.strippedSources(under: productionRoot)
+        let sources = try GuardSourceSnapshots.strippedApp.get().strippedSources
 
         // When
         let files = trackAndFillOccurrences(in: sources)
@@ -135,11 +135,6 @@ struct SystemComponentScanTests {
 // MARK: - Private Method
 
 private extension SystemComponentScanTests {
-
-    /// App target 的掃描目錄
-    var productionRoot: URL {
-        TestPaths.iosRoot.appending(path: "BuyLedger")
-    }
 
     /// 定義或呼叫手刻分段控制項的原始檔
     ///

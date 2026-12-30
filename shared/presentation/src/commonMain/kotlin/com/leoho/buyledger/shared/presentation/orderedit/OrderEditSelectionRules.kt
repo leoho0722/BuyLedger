@@ -73,7 +73,7 @@ internal fun newOrderSession(
         cardlessDeductionAmount = zero,
         cardlessSupplementAmount = zero,
         items = emptyList(),
-        fees = OrderFeeEntryResolver.newOrderEntries(catalog.feeItems, collator).map(::feeInput),
+        fees = catalog.feeEntryResolver(collator).newOrderEntries().map(::feeInput),
         notes = "",
         photos = emptyList(),
     )
@@ -81,19 +81,31 @@ internal fun newOrderSession(
 }
 
 /**
+ * 以這份主檔建立費用的帶入規則
+ *
+ * @param collator 名稱在畫面上的排序規則
+ * @return 使用這份主檔的費用項目與訂單來源
+ */
+internal fun LookupCatalog.feeEntryResolver(collator: NameCollator): OrderFeeEntryResolver =
+    OrderFeeEntryResolver(feeItems, orderSourceInfos, collator)
+
+/**
  * 換訂單來源：費用與付款方式依訂單來源的規則更新
  *
  * @param name 新的訂單來源
  * @param catalog 目前的主檔
+ * @param collator 名稱在畫面上的排序規則
  * @return 更新後的內容；原本的付款方式被清空時要求重新選擇
  */
-internal fun OrderEditSession.selectingOrderSource(name: String, catalog: LookupCatalog): OrderEditSession {
-    val resolution = OrderFeeEntryResolver.selectingOrderSource(
+internal fun OrderEditSession.selectingOrderSource(
+    name: String,
+    catalog: LookupCatalog,
+    collator: NameCollator,
+): OrderEditSession {
+    val resolution = catalog.feeEntryResolver(collator).selectingOrderSource(
         orderSourceName = name,
         entries = input.feeEntries,
         paymentMethod = input.paymentMethod,
-        feeItems = catalog.feeItems,
-        orderSources = catalog.orderSourceInfos,
     )
     val isCleared = input.paymentMethod.isNotEmpty() && resolution.paymentMethod.isEmpty()
     return copy(
@@ -109,15 +121,18 @@ internal fun OrderEditSession.selectingOrderSource(name: String, catalog: Lookup
  *
  * @param name 新的付款方式
  * @param catalog 目前的主檔
+ * @param collator 名稱在畫面上的排序規則
  * @return 更新後的內容，不再要求重新選擇付款方式
  */
-internal fun OrderEditSession.selectingPaymentMethod(name: String, catalog: LookupCatalog): OrderEditSession {
-    val entries = OrderFeeEntryResolver.selectingPaymentMethod(
+internal fun OrderEditSession.selectingPaymentMethod(
+    name: String,
+    catalog: LookupCatalog,
+    collator: NameCollator,
+): OrderEditSession {
+    val entries = catalog.feeEntryResolver(collator).selectingPaymentMethod(
         paymentMethodName = name,
         entries = input.feeEntries,
         orderSource = input.orderSource,
-        feeItems = catalog.feeItems,
-        orderSources = catalog.orderSourceInfos,
     )
     return copy(
         input = input.withFeeEntries(entries).copy(paymentMethod = name),
@@ -132,6 +147,7 @@ internal fun OrderEditSession.selectingPaymentMethod(name: String, catalog: Look
  * @param name 送出的名稱
  * @param orderSourceName 新增付款方式時的訂單來源，沒有時為 `null`
  * @param catalog 寫入後的主檔
+ * @param collator 名稱在畫面上的排序規則
  * @return 選取了新選項的內容；付款方式送出後訂單來源已經不同時不選取
  */
 internal fun OrderEditSession.applyingAddedOption(
@@ -139,11 +155,12 @@ internal fun OrderEditSession.applyingAddedOption(
     name: String,
     orderSourceName: String?,
     catalog: LookupCatalog,
+    collator: NameCollator,
 ): OrderEditSession {
     val key = nameKey(name)
     val stored = catalog.names(kind.lookupKind).firstOrNull { nameKey(it) == key } ?: name
     return when (kind) {
-        OrderEditOptionKind.ORDER_SOURCE -> selectingOrderSource(stored, catalog)
+        OrderEditOptionKind.ORDER_SOURCE -> selectingOrderSource(stored, catalog, collator)
 
         OrderEditOptionKind.CATEGORY -> {
             val categories = when {
@@ -156,7 +173,7 @@ internal fun OrderEditSession.applyingAddedOption(
 
         OrderEditOptionKind.PAYMENT_METHOD ->
             if (nameKey(orderSourceName.orEmpty()) == nameKey(input.orderSource.trimmedWhitespace())) {
-                selectingPaymentMethod(stored, catalog)
+                selectingPaymentMethod(stored, catalog, collator)
             } else {
                 this
             }
@@ -220,7 +237,7 @@ internal fun OrderEditInput.addingFeeItem(
     name: String,
     catalog: LookupCatalog,
     collator: NameCollator,
-): OrderEditInput = withFeeEntries(OrderFeeEntryResolver.addingFeeItem(name, feeEntries, catalog.feeItems, collator))
+): OrderEditInput = withFeeEntries(catalog.feeEntryResolver(collator).addingFeeItem(name, feeEntries))
 
 /**
  * 修改一個金額欄

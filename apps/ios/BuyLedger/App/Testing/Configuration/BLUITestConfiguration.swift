@@ -27,13 +27,13 @@ struct BLUITestConfiguration: Equatable, Sendable {
     let referenceDate: Date
 
     /// 覆寫 App 內語言 (`-BLUITestLanguage`)；`nil` 代表不覆寫，沿用預設語言
-    let language: BLUITestLanguage?
+    let language: AppLanguage?
 
     /// 行事曆權限的模擬結果 (`-BLUITestCalendarAccess`)，預設 `.granted`
-    let calendarAccess: BLUITestCalendarAccess
+    let calendarAccess: CalendarAccessResult
 
-    /// 要模擬的載入失敗情境 (`-BLUITestLoadFailure`)，預設 `.none`
-    let loadFailure: BLUITestLoadFailure
+    /// 要模擬的載入失敗情境 (`-BLUITestLoadFailure`)；`nil` 代表不模擬失敗
+    let loadFailure: BLUITestLoadFailure?
 
     /// 讀取失敗前等待的時長 (`-BLUITestReadDelaySeconds`)；`nil` 代表不延遲
     let readDelay: Duration?
@@ -101,9 +101,8 @@ struct BLUITestConfiguration: Equatable, Sendable {
         seedProfile = Self.seedProfile(for: migration, in: arguments)
         referenceDate = Self.referenceDate(in: arguments)
         language = Self.option(for: "-BLUITestLanguage", in: arguments)
-        calendarAccess = Self.option(for: "-BLUITestCalendarAccess", in: arguments) ?? .granted
-        loadFailure = Self.option(for: "-BLUITestLoadFailure", in: arguments)
-            ?? BLUITestLoadFailure.none
+        calendarAccess = Self.calendarAccess(in: arguments)
+        loadFailure = Self.loadFailure(in: arguments)
         readDelay = Self.readDelay(for: loadFailure, in: arguments)
         shouldFailLookupWrites = arguments.contains("-BLUITestLookupWriteFailure")
         shouldStaggerCategoryWriteFailures = arguments.contains(
@@ -190,7 +189,7 @@ extension BLUITestConfiguration {
 
         // `language` 為 `nil` 代表不覆寫，沿用 `SettingsSnapshot` 的預設語言
         if let language {
-            snapshot.language = AppLanguage(storedValue: language.rawValue)
+            snapshot.language = language
         }
 
         if let defaultCurrencyCode {
@@ -247,12 +246,12 @@ extension BLUITestConfiguration {
 
 private extension BLUITestConfiguration {
 
-    /// 解析以 `String` 為 `rawValue` 的列舉旗標；無效時回傳 `nil`
+    /// 解析以 `String` 為 `rawValue` 的旗標；無效時回傳 `nil`
     ///
     /// - Parameters:
     ///   - flag: 要解析的旗標名 (如 `-BLUITestSeed`)
     ///   - arguments: App 啟動參數
-    /// - Returns: 解析出的列舉值；缺值或對不到 `case` 時回 `nil`
+    /// - Returns: 解析出的值；缺值或對不到任何一個值時回 `nil`
     static func option<Option: RawRepresentable>(
         for flag: String,
         in arguments: [String]
@@ -265,6 +264,42 @@ private extension BLUITestConfiguration {
             return nil
         }
         return option
+    }
+
+    /// 解析 `-BLUITestCalendarAccess`；只能模擬授權與拒絕
+    ///
+    /// - Parameter arguments: App 啟動參數
+    /// - Returns: 要模擬的行事曆權限；缺值或無法辨識時回 `.granted`
+    static func calendarAccess(in arguments: [String]) -> CalendarAccessResult {
+        let flag = "-BLUITestCalendarAccess"
+        guard let raw = value(for: flag, in: arguments) else {
+            return .granted
+        }
+        let accesses: [String: CalendarAccessResult] = [
+            "granted": .granted,
+            "denied": .denied,
+        ]
+        guard let access = accesses[raw] else {
+            warn("\(flag) 的值「\(raw)」無法辨識，改用預設值")
+            return .granted
+        }
+        return access
+    }
+
+    /// 解析 `-BLUITestLoadFailure`；`none` 代表不模擬失敗
+    ///
+    /// - Parameter arguments: App 啟動參數
+    /// - Returns: 要模擬的載入失敗情境；缺值、`none` 或無法辨識時回 `nil`
+    static func loadFailure(in arguments: [String]) -> BLUITestLoadFailure? {
+        let flag = "-BLUITestLoadFailure"
+        guard let raw = value(for: flag, in: arguments), raw != "none" else {
+            return nil
+        }
+        guard let failure = BLUITestLoadFailure(rawValue: raw) else {
+            warn("\(flag) 的值「\(raw)」無法辨識，改用預設值")
+            return nil
+        }
+        return failure
     }
 
     /// 取得旗標後的值；重複旗標採最後一次
@@ -411,16 +446,11 @@ private extension BLUITestConfiguration {
     ///   - arguments: App 啟動參數
     /// - Returns: 指定的等待時長；缺值、無效或沒有延遲情境時回 `nil`
     static func readDelay(
-        for loadFailure: BLUITestLoadFailure,
+        for loadFailure: BLUITestLoadFailure?,
         in arguments: [String]
     ) -> Duration? {
         let flag = "-BLUITestReadDelaySeconds"
-        let delayedFailures: [BLUITestLoadFailure] = [
-            .ordersDelayed,
-            .ordersFirstReadOnly,
-            .exchangeRatesDelayed,
-        ]
-        guard delayedFailures.contains(loadFailure) else {
+        guard loadFailure?.isDelayed == true else {
             if arguments.contains(flag) {
                 warn("\(flag) 沒有可套用的延遲情境，忽略此旗標")
             }

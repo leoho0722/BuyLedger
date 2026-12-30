@@ -31,12 +31,13 @@ struct PaymentMethodManagementFormSheet: View {
 
     /// 依開啟的表單顯示新增或編輯，存檔成功後由 Store 關閉
     var body: some View {
-        switch host.viewState.form ?? presentedForm {
-        case .addition(let form):
-            additionSheet(form)
+        let form = host.viewState.form ?? presentedForm
+        switch form.kind {
+        case .addition:
+            editorSheet(form)
 
-        case .editing(let form):
-            editingSheet(form)
+        case .editing:
+            editorSheet(form)
                 .alert(
                     "orders.lookup.label.correctPaymentMethod",
                     isPresented: isCorrectionConfirmationPresented,
@@ -54,16 +55,16 @@ struct PaymentMethodManagementFormSheet: View {
 
 private extension PaymentMethodManagementFormSheet {
 
-    /// 新增付款方式的表單
+    /// 付款方式的新增或編輯表單，只有編輯表單能載入最新內容
     ///
-    /// - Parameter form: 新增表單的值
+    /// - Parameter form: 表單的值
     /// - Returns: 名稱與兩個分類開關的表單
-    func additionSheet(_ form: LookupAddForm) -> some View {
+    func editorSheet(_ form: PaymentMethodManagementViewState.Form) -> some View {
         PaymentMethodEditorSheet(
-            title: LookupCatalogKind.paymentMethod.addFormTitle,
-            message: LookupCatalogKind.paymentMethod.addFormMessage,
+            title: form.title,
+            message: form.message,
             namePlaceholder: LookupCatalogKind.paymentMethod.nameFieldPlaceholder,
-            submitTitle: "orders.list.button.add",
+            submitTitle: form.submitTitle,
             draftName: name,
             isDraftCardless: isCardless,
             isDraftBankTransfer: isBankTransfer,
@@ -71,41 +72,7 @@ private extension PaymentMethodManagementFormSheet {
             isDiscardConfirmationPresented: isDiscardConfirmationPresented,
             isDirty: form.hasUnsavedChanges,
             canSubmit: form.canSubmit,
-            closing: .byCaller(isSaving: form.isSaving),
-            onCancel: { send(PaymentMethodManagementIntent.CancelTapped.shared) },
-            onDiscardChanges: { send(PaymentMethodManagementIntent.DiscardConfirmed.shared) },
-            problemNotice: form.problem?.notice(
-                saveFailedMessage: form.saveFailedMessage,
-                locale: locale
-            ),
-            problem: {
-                problemSection(
-                    form.problem,
-                    saveFailedMessage: form.saveFailedMessage
-                )
-            },
-            onSubmit: { send(PaymentMethodManagementIntent.SaveTapped.shared) }
-        )
-    }
-
-    /// 編輯付款方式的表單
-    ///
-    /// - Parameter form: 編輯表單的值
-    /// - Returns: 名稱與兩個分類開關的表單
-    func editingSheet(_ form: PaymentMethodEditForm) -> some View {
-        PaymentMethodEditorSheet(
-            title: "orders.lookup.label.editPaymentMethod",
-            message: "orders.lookup.message.editNameTags",
-            namePlaceholder: LookupCatalogKind.paymentMethod.nameFieldPlaceholder,
-            submitTitle: "orders.edit.button.save",
-            draftName: name,
-            isDraftCardless: isCardless,
-            isDraftBankTransfer: isBankTransfer,
-            isNameFieldFocused: isNameFieldFocused,
-            isDiscardConfirmationPresented: isDiscardConfirmationPresented,
-            isDirty: form.hasUnsavedChanges,
-            canSubmit: form.canSubmit,
-            closing: .byCaller(isSaving: form.isSaving),
+            isSaving: form.isSaving,
             onCancel: { send(PaymentMethodManagementIntent.CancelTapped.shared) },
             onDiscardChanges: { send(PaymentMethodManagementIntent.DiscardConfirmed.shared) },
             problemNotice: form.problem?.notice(
@@ -116,7 +83,9 @@ private extension PaymentMethodManagementFormSheet {
                 problemSection(
                     form.problem,
                     saveFailedMessage: form.saveFailedMessage,
-                    onLoadLatest: { send(PaymentMethodManagementIntent.LoadLatestTapped.shared) }
+                    onLoadLatest: form.kind == .editing
+                        ? { send(PaymentMethodManagementIntent.LoadLatestTapped.shared) }
+                        : nil
                 )
             },
             onSubmit: { send(PaymentMethodManagementIntent.SaveTapped.shared) }
@@ -134,7 +103,7 @@ private extension PaymentMethodManagementFormSheet {
     func problemSection(
         _ problem: LookupFormProblem?,
         saveFailedMessage: LocalizedStringResource,
-        onLoadLatest: (() -> Void)? = nil
+        onLoadLatest: (() -> Void)?
     ) -> some View {
         if let problem {
             LookupFormProblemSection(
@@ -256,32 +225,30 @@ private extension PaymentMethodManagementFormSheet {
 }
 
 #Preview("新增付款方式") {
-    formPreview(.addition(.makeSample()))
+    formPreview(.makeSample(kind: .addition))
 }
 
 #Preview("編輯付款方式時內容已在別處修改") {
     formPreview(
-        .editing(
-            .makeSample(
-                name: "銀行匯款",
-                isBankTransfer: true,
-                canSubmit: false,
-                hasUnsavedChanges: true,
-                problem: .changedElsewhere
-            )
+        .makeSample(
+            kind: .editing,
+            name: "銀行匯款",
+            isBankTransfer: true,
+            canSubmit: false,
+            hasUnsavedChanges: true,
+            problem: .changedElsewhere
         )
     )
 }
 
 #Preview("付款方式的更正確認") {
     formPreview(
-        .editing(
-            .makeSample(
-                name: "銀行匯款",
-                isBankTransfer: true,
-                hasUnsavedChanges: true,
-                correctionOrderCount: 3
-            )
+        .makeSample(
+            kind: .editing,
+            name: "銀行匯款",
+            isBankTransfer: true,
+            hasUnsavedChanges: true,
+            correctionOrderCount: 3
         )
     )
 }

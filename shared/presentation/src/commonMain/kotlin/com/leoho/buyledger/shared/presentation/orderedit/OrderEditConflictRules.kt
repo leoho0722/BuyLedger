@@ -4,6 +4,7 @@ import com.leoho.buyledger.shared.coremodel.CanonicalDecimal
 import com.leoho.buyledger.shared.coremodel.FeeEntryOrigin
 import com.leoho.buyledger.shared.coremodel.LedgerOrder
 import com.leoho.buyledger.shared.coremodel.LookupCatalog
+import com.leoho.buyledger.shared.coremodel.NameCollator
 import com.leoho.buyledger.shared.coremodel.OrderStatus
 import com.leoho.buyledger.shared.data.OrderSnapshot
 import com.leoho.buyledger.shared.domain.inputValue
@@ -110,9 +111,14 @@ internal fun OrderEditSession.conflictFields(current: OrderSnapshot): List<Order
  *
  * @param current 目前保存的訂單與照片
  * @param catalog 目前的主檔
+ * @param collator 名稱在畫面上的排序規則
  * @return 基底換成 [current] 的輸入
  */
-internal fun OrderEditSession.continuing(current: OrderSnapshot, catalog: LookupCatalog): RebasedSession {
+internal fun OrderEditSession.continuing(
+    current: OrderSnapshot,
+    catalog: LookupCatalog,
+    collator: NameCollator,
+): RebasedSession {
     val currentInput = current.order.toEditInput(current.photos)
     val changed = changedFields(initial, input)
     var rebased = changed.fold(currentInput) { result, field -> result.replacing(field, input) }
@@ -140,21 +146,24 @@ internal fun OrderEditSession.continuing(current: OrderSnapshot, catalog: Lookup
     if (isSavedPair) return RebasedSession(session, unavailableCount)
     val feesOwner = if (OrderEditField.FEES in changed) input else currentInput
     val keepsSourceFees = feesOwner.orderSource == rebased.orderSource
-    return RebasedSession(session.clearingRejectedPaymentMethod(catalog, keepsSourceFees), unavailableCount)
+    val cleared = session.clearingRejectedPaymentMethod(catalog, collator, keepsSourceFees)
+    return RebasedSession(cleared, unavailableCount)
 }
 
 /**
  * 訂單來源不接受付款方式時清空付款方式並移除它的費用，要求重新選擇
  *
  * @param catalog 目前的主檔
+ * @param collator 名稱在畫面上的排序規則
  * @param keepsSourceFees 費用是否屬於目前的訂單來源；屬於另一個來源時改用目前來源的設定
  * @return 更新後的內容；訂單來源接受付款方式時是原本的內容
  */
 private fun OrderEditSession.clearingRejectedPaymentMethod(
     catalog: LookupCatalog,
+    collator: NameCollator,
     keepsSourceFees: Boolean,
 ): OrderEditSession {
-    val resolved = selectingOrderSource(input.orderSource, catalog)
+    val resolved = selectingOrderSource(input.orderSource, catalog, collator)
     if (resolved.input.paymentMethod == input.paymentMethod) return this
     if (!keepsSourceFees) return resolved
     val fees = input.feeEntries.filter { it.origin != FeeEntryOrigin.PAYMENT_METHOD }

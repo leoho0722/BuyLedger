@@ -90,17 +90,18 @@ struct ToolReadableWidthGuardTests {
         var files: [URL] = []
         for directory in toolFeatureDirectories {
             let root = TestPaths.iosRoot.appending(path: directory)
-            let found = try SwiftSourceFiles.swiftFiles(under: root)
+            let found = try SwiftSourceDirectory(root: root).swiftFiles()
             files += found
         }
         try #require(files.count > 0, "工具目錄沒有掃到任何 Swift 檔，守門的掃描路徑可能已失效")
 
         // When
         var hits: [String] = []
+        let directory = SwiftSourceDirectory(root: TestPaths.iosRoot)
         for file in files {
             let source = try String(contentsOf: file, encoding: .utf8)
             let code = String(masked(source))
-            let relativePath = SwiftSourceFiles.relativePath(of: file, under: TestPaths.iosRoot)
+            let relativePath = directory.relativePath(of: file)
             for token in forbiddenSizeClassTokens where code.contains(token) {
                 hits.append("\(relativePath) 含 \(token)")
             }

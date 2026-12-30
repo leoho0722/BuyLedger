@@ -10,7 +10,6 @@ import com.leoho.buyledger.shared.coremodel.nameKey
 import com.leoho.buyledger.shared.data.LedgerQuerySource
 import com.leoho.buyledger.shared.data.LookupCatalogKind
 import com.leoho.buyledger.shared.data.LookupCatalogReadResult
-import com.leoho.buyledger.shared.domain.OrderFeeEntryResolver
 import com.leoho.buyledger.shared.domain.clampedToValidRange
 import com.leoho.buyledger.shared.domain.replacingInputValue
 import com.leoho.buyledger.shared.presentation.Effect
@@ -237,8 +236,7 @@ internal class QuoteReducer(
             needsCatalogReload = usedCatalogKinds.any { it in result.failures },
         )
         if (!isFirstFeeItems) return updated
-        val initial =
-            updated.copy(feeEntries = OrderFeeEntryResolver.newOrderEntries(catalog.feeItems, nameCollator))
+        val initial = updated.copy(feeEntries = updated.feeEntryResolver(nameCollator).newOrderEntries())
         return if (orderSource.isEmpty()) initial else initial.applyingOrderSource(orderSource)
     }
 
@@ -296,12 +294,10 @@ internal class QuoteReducer(
      * @return 更新後的輸入；這個來源不接受目前的付款方式時清空付款方式
      */
     private fun QuoteDraft.applyingOrderSource(name: String): QuoteDraft {
-        val resolution = OrderFeeEntryResolver.selectingOrderSource(
+        val resolution = feeEntryResolver(nameCollator).selectingOrderSource(
             orderSourceName = name,
             entries = feeEntries,
             paymentMethod = paymentMethod,
-            feeItems = feeItems.orEmpty(),
-            orderSources = orderSources,
         )
         return copy(
             orderSource = name,
@@ -318,12 +314,10 @@ internal class QuoteReducer(
      */
     private fun QuoteDraft.withPaymentMethod(name: String): QuoteDraft {
         if (orderSource.isEmpty() || nameKey(name) == nameKey(paymentMethod)) return this
-        val entries = OrderFeeEntryResolver.selectingPaymentMethod(
+        val entries = feeEntryResolver(nameCollator).selectingPaymentMethod(
             paymentMethodName = name,
             entries = feeEntries,
             orderSource = orderSource,
-            feeItems = feeItems.orEmpty(),
-            orderSources = orderSources,
         )
         return copy(paymentMethod = name, feeEntries = entries)
     }
@@ -362,6 +356,6 @@ internal class QuoteReducer(
      * @return 更新後的輸入；清單內已經有或主檔沒有這個項目時內容相同
      */
     private fun QuoteDraft.withFeeItem(name: String): QuoteDraft = copy(
-        feeEntries = OrderFeeEntryResolver.addingFeeItem(name, feeEntries, feeItems.orEmpty(), nameCollator),
+        feeEntries = feeEntryResolver(nameCollator).addingFeeItem(name, feeEntries),
     )
 }

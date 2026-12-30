@@ -41,11 +41,8 @@ struct UnitTestHostTests {
         let signal = LaunchConfigurationSignal()
 
         // When
-        AppLaunchConfigurator.configure(
-            mode: .current,
+        AppLaunchConfigurator(platform: .unset, mode: .current).configure(
             telemetryConsent: .granted,
-            firebaseSetupClient: .unset,
-            telemetryService: .unset,
             signal: signal
         )
 
@@ -60,11 +57,8 @@ struct UnitTestHostTests {
         let signal = LaunchConfigurationSignal()
 
         // When
-        AppLaunchConfigurator.configure(
-            mode: .current,
+        AppLaunchConfigurator(platform: .unset, mode: .current).configure(
             telemetryConsent: .granted,
-            firebaseSetupClient: .unset,
-            telemetryService: .unset,
             signal: signal
         )
 

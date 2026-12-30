@@ -87,8 +87,8 @@ struct SnapshotOrdersBaselineTests {
     ///
     /// - Parameter variant: 要驗證的外觀與字級
     /// - Throws: 找不到主視窗時丟出，測試以失敗結束
-    @Test("篩選面板的深色外觀與最大字級", arguments: AppearanceVariant.allCases)
-    func orderFilterSheet_不同外觀與字級_文字都看得到(variant: AppearanceVariant) throws {
+    @Test("篩選面板的深色外觀與最大字級", arguments: SnapshotAppearance.darkAndLargestText)
+    func orderFilterSheet_不同外觀與字級_文字都看得到(variant: SnapshotAppearance) throws {
         // Given
         let sheet = OrderFilterPreviewFixtures.makeSheet(
             datePeriod: .thisMonth,
@@ -107,47 +107,7 @@ struct SnapshotOrdersBaselineTests {
         )
 
         // Then
-        assertSnapshot(of: image, as: .image, named: variant.rawValue)
-    }
-}
-
-// MARK: - Nested Types
-
-extension SnapshotOrdersBaselineTests {
-
-    /// 篩選面板要驗證的外觀與字級
-    enum AppearanceVariant: String, CaseIterable, Sendable {
-
-        /// 深色外觀，字級不變
-        case dark
-
-        /// 支援範圍內最大的字級 (AX3)，淺色外觀
-        case largestText
-
-        /// 顏色的外觀
-        var colorScheme: ColorScheme {
-            self == .dark ? .dark : .light
-        }
-
-        /// 解析動態色彩時使用的外觀
-        var interfaceStyle: UIUserInterfaceStyle {
-            self == .dark ? .dark : .light
-        }
-
-        /// 文字大小
-        var dynamicTypeSize: DynamicTypeSize {
-            self == .largestText ? .accessibility3 : .large
-        }
-
-        /// 取得看得到整個畫面內容的高度
-        ///
-        /// - Parameters:
-        ///   - regular: 一般字級的高度
-        ///   - largest: 最大字級的高度
-        /// - Returns: 這個字級使用的高度
-        func height(regular: CGFloat, largest: CGFloat) -> CGFloat {
-            self == .largestText ? largest : regular
-        }
+        assertSnapshot(of: image, as: .image, named: variant.name)
     }
 }
 

@@ -24,8 +24,7 @@ struct UncheckedSendableScanTests {
     @Test
     func uncheckedSendable_App原始碼_只出現在列出的檔案() throws {
         // Given
-        let root = TestPaths.iosRoot.appending(path: "BuyLedger")
-        let sources = try SwiftSourceFiles.strippedSources(under: root)
+        let sources = try GuardSourceSnapshots.strippedApp.get().strippedSources
 
         // When
         let paths = uncheckedSendablePaths(in: sources)

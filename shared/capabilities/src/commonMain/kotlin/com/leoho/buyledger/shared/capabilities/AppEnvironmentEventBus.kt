@@ -18,10 +18,10 @@ import kotlinx.coroutines.launch
 public class AppEnvironmentEventBus(source: AppEnvironmentEvents, scope: CoroutineScope) {
 
     /** 轉送事件的串流 */
-    private val mutableEvents = MutableSharedFlow<AppEnvironmentEvent>()
+    private val mutableEvents = MutableSharedFlow<Unit>()
 
     /** 開始收集之後發生的事件，不重播先前的事件 */
-    public val events: SharedFlow<AppEnvironmentEvent> = mutableEvents.asSharedFlow()
+    public val events: SharedFlow<Unit> = mutableEvents.asSharedFlow()
 
     init {
         scope.launch { source.environmentEvents().collect(mutableEvents) }

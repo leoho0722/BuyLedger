@@ -10,11 +10,13 @@ import java.io.File
  * @property directory 所在的目錄，例如 `parity`
  * @property subject 主題，例如 `order-summary`
  * @property caseCount 應有的案例數；沒有 Swift 對照的主題才填，`null` 時不檢查
+ * @property isSubjectClass `<主題>Parity` 是否為要建立實例的類別；`false` 代表是 `object`
  */
 internal data class FixtureFile(
     val directory: String,
     val subject: String,
     val caseCount: Int? = null,
+    val isSubjectClass: Boolean = false,
 ) {
 
     /** 相對於 `shared/fixtures/` 的路徑，例如 `parity/order-summary.json` */
@@ -58,56 +60,16 @@ internal fun fixturePaths(root: File): Set<String> = root
  */
 internal class ModuleFixtures(val verified: List<FixtureFile> = emptyList(), val read: List<FixtureFile> = emptyList())
 
-/** 對照檔由哪個模組驗證、哪些模組另外讀取，以及哪些不由共用模組驗證 */
-internal object ParityFixtures {
-
-    /** 各模組使用的對照檔；每個檔案都要剛好由一個模組驗證，[androidAppFixtures] 列的除外 */
-    private val fixturesByModule = mapOf(
-        ":core-model" to ModuleFixtures(verified = parity("decimal-arithmetic")),
-        ":domain" to ModuleFixtures(
-            // 有案例數的主題沒有 Swift 版本可重錄，以案例數擋住案例無聲消失
-            verified = listOf(
-                FixtureFile("parity", "campaign-summary", caseCount = 9),
-                FixtureFile("parity", "customer-rows", caseCount = 9),
-                FixtureFile("parity", "dashboard-stats", caseCount = 21),
-                FixtureFile("parity", "fee-entry-resolution", caseCount = 9),
-                FixtureFile("parity", "insights-stats", caseCount = 20),
-                FixtureFile("parity", "quote-pricing", caseCount = 16),
-            ) + parity(
-                "campaign-auto-close",
-                "fee-entry-editing",
-                "order-mutation",
-                "order-search-subtotal",
-                "order-summary",
-                "revenue-attribution",
-            ),
-        ),
-        ":data" to ModuleFixtures(
-            verified = listOf(
-                FixtureFile("dataset", "dataset-checksum"),
-                FixtureFile("parity", "repository-scenarios", caseCount = 49),
-            ),
-            read = parity("order-mutation"),
-        ),
-        ":capabilities" to ModuleFixtures(
-            verified = platformCases("ai-summary-provider-catalog", "preferences-cases"),
-        ),
-        ":network" to ModuleFixtures(
-            verified = platformCases(
-                "backend-ai-service-cases",
-                "backend-client-cases",
-                "currency-catalog-cases",
-                "exchange-rate-cases",
-            ),
-        ),
-    )
-
-    /**
-     * 由 Android App 的單元測試驗證的案例表：顯示格式、導覽與 AI 摘要的實作都在 App，共用模組沒有實作
-     *
-     * `navigation-cases` 由人工維護，其餘由 iOS 錄製
-     */
-    private val androidAppFixtures = platformCases("ai-summary-failure-cases", "formatting-cases", "navigation-cases")
+/**
+ * 對照檔由哪個模組驗證、哪些模組另外讀取，以及哪些不由共用模組驗證
+ *
+ * @property fixturesByModule 各模組使用的對照檔；每個檔案都要剛好由一個模組驗證，[androidAppFixtures] 列的除外
+ * @property androidAppFixtures 由 Android App 的單元測試驗證的案例表
+ */
+internal class ParityFixtures(
+    private val fixturesByModule: Map<String, ModuleFixtures>,
+    private val androidAppFixtures: List<FixtureFile> = emptyList(),
+) {
 
     /**
      * 查詢模組使用的對照檔
@@ -120,31 +82,18 @@ internal object ParityFixtures {
         requireNotNull(fixturesByModule[module]) { "$module 沒有使用對照檔，不需要套用 buyledger.parity-fixtures" }
 
     /**
-     * 比對實際的對照檔與專案的對應表
+     * 比對實際的對照檔與對應表
      *
      * @param paths 相對於 `shared/fixtures/` 的路徑
-     * @return 每個問題一則說明；沒有問題時是空清單
-     */
-    fun violations(paths: Set<String>): List<String> = violations(paths, fixturesByModule, androidAppFixtures)
-
-    /**
-     * 比對實際的對照檔與指定的對應表
-     *
-     * @param paths 相對於 `shared/fixtures/` 的路徑
-     * @param assignment 各模組使用的對照檔
-     * @param outsideModules 不由共用模組驗證的對照檔
      * @return 每個問題一則說明，不同目錄的同名對照檔也算問題；沒有問題時是空清單
      */
-    fun violations(
-        paths: Set<String>,
-        assignment: Map<String, ModuleFixtures>,
-        outsideModules: List<FixtureFile> = emptyList(),
-    ): List<String> {
-        val outsidePaths = outsideModules.map { it.path }.toSet()
-        val verifiersByPath = assignment
+    fun violations(paths: Set<String>): List<String> {
+        val outsidePaths = androidAppFixtures.map { it.path }.toSet()
+        val verifiersByPath = fixturesByModule
             .flatMap { (module, fixtures) -> fixtures.verified.map { it.path to module } }
             .groupBy({ it.first }, { it.second })
-        val usedPaths = verifiersByPath.keys + assignment.values.flatMap { it.read }.map { it.path } + outsidePaths
+        val usedPaths =
+            verifiersByPath.keys + fixturesByModule.values.flatMap { it.read }.map { it.path } + outsidePaths
 
         val unverified = (paths - verifiersByPath.keys - outsidePaths).map { "$it 沒有驗證的模組" }
         val missing = (usedPaths - paths).map { "$it 列在對應表，但沒有這個檔案" }
@@ -165,14 +114,10 @@ internal object ParityFixtures {
     /**
      * 比對有填案例數的對照檔
      *
-     * @param assignment 各模組使用的對照檔
      * @param contents 依相對於 `shared/fixtures/` 的路徑讀出檔案內容，沒有這個檔案時回傳 `null`
      * @return 每個問題一則說明，案例數不同時包含主題、預期與實際的筆數；沒有問題時是空清單
      */
-    fun caseCountViolations(
-        assignment: Map<String, ModuleFixtures> = fixturesByModule,
-        contents: (String) -> String?,
-    ): List<String> = assignment.values
+    fun caseCountViolations(contents: (String) -> String?): List<String> = fixturesByModule.values
         .flatMap { it.verified }
         .mapNotNull { fixture ->
             val expected = fixture.caseCount ?: return@mapNotNull null
@@ -194,4 +139,57 @@ internal object ParityFixtures {
                 else -> null
             }
         }.sorted()
+
+    /** 專案實際使用的對應表 */
+    companion object {
+
+        /**
+         * 專案各模組使用的對照檔，以及由 Android App 驗證的案例表
+         *
+         * Android App 驗證的是顯示格式、導覽與 AI 摘要，實作都在 App，共用模組沒有實作；
+         * `navigation-cases` 由人工維護，其餘由 iOS 錄製
+         */
+        val project = ParityFixtures(
+            fixturesByModule = mapOf(
+                ":core-model" to ModuleFixtures(verified = parity("decimal-arithmetic")),
+                ":domain" to ModuleFixtures(
+                    // 有案例數的主題沒有 Swift 版本可重錄，以案例數擋住案例無聲消失
+                    verified = listOf(
+                        FixtureFile("parity", "campaign-summary", caseCount = 9),
+                        FixtureFile("parity", "customer-rows", caseCount = 9),
+                        FixtureFile("parity", "dashboard-stats", caseCount = 21),
+                        FixtureFile("parity", "fee-entry-resolution", caseCount = 9),
+                        FixtureFile("parity", "insights-stats", caseCount = 20),
+                        FixtureFile("parity", "quote-pricing", caseCount = 16),
+                    ) + parity(
+                        "campaign-auto-close",
+                        "fee-entry-editing",
+                        "order-mutation",
+                        "order-search-subtotal",
+                        "order-summary",
+                        "revenue-attribution",
+                    ),
+                ),
+                ":data" to ModuleFixtures(
+                    verified = listOf(
+                        FixtureFile("dataset", "dataset-checksum", isSubjectClass = true),
+                        FixtureFile("parity", "repository-scenarios", caseCount = 49, isSubjectClass = true),
+                    ),
+                    read = parity("order-mutation"),
+                ),
+                ":capabilities" to ModuleFixtures(
+                    verified = platformCases("ai-summary-provider-catalog", "preferences-cases"),
+                ),
+                ":network" to ModuleFixtures(
+                    verified = platformCases(
+                        "backend-ai-service-cases",
+                        "backend-client-cases",
+                        "currency-catalog-cases",
+                        "exchange-rate-cases",
+                    ),
+                ),
+            ),
+            androidAppFixtures = platformCases("ai-summary-failure-cases", "formatting-cases", "navigation-cases"),
+        )
+    }
 }

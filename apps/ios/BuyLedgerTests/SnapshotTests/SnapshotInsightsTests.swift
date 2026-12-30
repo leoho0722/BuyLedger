@@ -188,28 +188,30 @@ struct SnapshotInsightsTests {
     /// - Note: 最大字級的走勢只放最後兩個月，十二個月的軸標在這個字級會重疊
     ///
     /// - Parameter variant: 要驗證的外觀與字級
-    @Test("深色外觀與最大字級", arguments: AppearanceVariant.allCases)
-    func insightsView_不同外觀與字級_文字都看得到(variant: AppearanceVariant) {
+    @Test("深色外觀與最大字級", arguments: SnapshotAppearance.darkAndLargestText)
+    func insightsView_不同外觀與字級_文字都看得到(variant: SnapshotAppearance) {
         // Given
+        // 最大字級把金額放大到總獲利放不進一行
+        let amountScale: Decimal = variant.isLargestText ? 150_000 : 1
         let viewState = makeViewState(
             campaignRanks: [
                 CampaignProfitRank(
                     id: "CMP-SAMPLE-JP-MAR",
                     rank: 1,
                     campaignName: "三月日本團",
-                    profit: .literal("1064.448") * variant.amountScale,
+                    profit: .literal("1064.448") * amountScale,
                     ratio: 1
                 ),
                 CampaignProfitRank(
                     id: "CMP-SAMPLE-KR-APR",
                     rank: 2,
                     campaignName: "四月韓國團",
-                    profit: .literal("-11804.69525") * variant.amountScale,
+                    profit: .literal("-11804.69525") * amountScale,
                     ratio: 0
                 ),
             ],
-            trend: variant == .largestText ? Array(makeTrend().suffix(2)) : nil,
-            amountScale: variant.amountScale
+            trend: variant.isLargestText ? Array(makeTrend().suffix(2)) : nil,
+            amountScale: amountScale
         )
 
         // When
@@ -223,13 +225,13 @@ struct SnapshotInsightsTests {
             .environment(\.verticalSizeClass, .regular)
             .environment(\.colorScheme, variant.colorScheme)
             .environment(\.dynamicTypeSize, variant.dynamicTypeSize)
-            .frame(width: 393, height: variant.height)
+            .frame(width: 393, height: variant.height(regular: 1_800, largest: 3_300))
 
         // Then
         assertSnapshot(
             of: view,
             as: .image(traits: UITraitCollection(userInterfaceStyle: variant.interfaceStyle)),
-            named: variant.rawValue
+            named: variant.name
         )
     }
 
@@ -485,46 +487,6 @@ struct SnapshotInsightsTests {
 
         // Then
         assertSnapshot(of: view, as: .image)
-    }
-}
-
-// MARK: - Nested Types
-
-extension SnapshotInsightsTests {
-
-    /// 分析頁要驗證的外觀與字級
-    enum AppearanceVariant: String, CaseIterable, Sendable {
-
-        /// 深色外觀，字級不變
-        case dark
-
-        /// 支援範圍內最大的字級 (AX3)，淺色外觀
-        case largestText
-
-        /// 顏色的外觀
-        var colorScheme: ColorScheme {
-            self == .dark ? .dark : .light
-        }
-
-        /// 解析動態色彩時使用的外觀
-        var interfaceStyle: UIUserInterfaceStyle {
-            self == .dark ? .dark : .light
-        }
-
-        /// 文字大小
-        var dynamicTypeSize: DynamicTypeSize {
-            self == .largestText ? .accessibility3 : .large
-        }
-
-        /// 金額同乘的倍數，最大字級放大到總獲利放不進一行
-        var amountScale: Decimal {
-            self == .largestText ? 150_000 : 1
-        }
-
-        /// 看得到完整畫面的高度
-        var height: CGFloat {
-            self == .largestText ? 3_300 : 1_800
-        }
     }
 }
 

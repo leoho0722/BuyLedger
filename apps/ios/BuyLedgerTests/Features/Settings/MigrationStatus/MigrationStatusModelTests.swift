@@ -197,38 +197,33 @@ struct MigrationStatusModelTests {
 extension MigrationStatusModelTests {
 
     /// 按下重新檢查時狀態頁所在的畫面
-    enum RecheckPlace: CaseIterable, Sendable {
+    struct RecheckPlace: CustomTestStringConvertible, Sendable {
 
-        /// 主內容裡的重新檢查
-        case recheck
-
-        /// 阻擋中的重新檢查
-        case recheckWhileBlocked
-
-        /// 按下時狀態頁顯示的值
-        var viewState: MigrationStatusViewState {
-            switch self {
-            case .recheck:
-                MigrationStatusViewState(mode: .needsAttention(.repeatedFailures))
-
-            case .recheckWhileBlocked:
-                MigrationStatusViewState(
+        /// 所有要驗證的畫面
+        static let allCases: [RecheckPlace] = [
+            Self(
+                testDescription: "主內容裡的重新檢查",
+                viewState: MigrationStatusViewState(mode: .needsAttention(.repeatedFailures)),
+                expectedRequest: .refreshReport
+            ),
+            Self(
+                testDescription: "阻擋中的重新檢查",
+                viewState: MigrationStatusViewState(
                     mode: .needsAttention(.switchAborted),
                     blockReason: .switchAborted(.switchAborted)
-                )
-            }
-        }
+                ),
+                expectedRequest: .resolveBlock(.retry, reason: .switchAborted(.switchAborted))
+            ),
+        ]
+
+        /// 顯示在測試結果裡的情境名稱
+        let testDescription: String
+
+        /// 按下時狀態頁顯示的值
+        let viewState: MigrationStatusViewState
 
         /// 預期送出的工作
-        var expectedRequest: MigrationRequest {
-            switch self {
-            case .recheck:
-                .refreshReport
-
-            case .recheckWhileBlocked:
-                .resolveBlock(.retry, reason: .switchAborted(.switchAborted))
-            }
-        }
+        let expectedRequest: MigrationRequest
     }
 }
 

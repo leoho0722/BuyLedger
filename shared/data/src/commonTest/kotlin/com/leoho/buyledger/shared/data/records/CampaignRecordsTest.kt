@@ -59,6 +59,27 @@ class CampaignRecordsTest {
         assertEquals(expected, ledger.fetchCampaigns())
     }
 
+    /** 驗證依開團日期由新到舊排列，日期相同時依編號的 code point，不是 UTF-16 碼元 */
+    @Test
+    fun fetchAll_日期不同與相同_由新到舊再依編號的碼位() = runTest {
+        // Given：U+10000 的 UTF-16 碼元排在 U+FF21 之前，碼位排在它之後
+        val campaigns = listOf(
+            makeCampaign("\uD800\uDC00", openDate = Instant.parse("2026-11-01T00:00:00Z")),
+            makeCampaign("B", openDate = Instant.parse("2026-10-01T00:00:00Z")),
+            makeCampaign("\uFF21", openDate = Instant.parse("2026-11-01T00:00:00Z")),
+            makeCampaign("C", openDate = Instant.parse("2026-12-01T00:00:00Z")),
+        )
+        val ledger = makeMemoryLedger()
+        ledger.execute("DROP INDEX CampaignByOpenDate") // 順序要由讀取決定，不能靠索引剛好相同
+        ledger.save(*campaigns.toTypedArray())
+
+        // When
+        val identifiers = ledger.fetchCampaigns().map { it.id }
+
+        // Then
+        assertEquals(listOf("C", "\uFF21", "\uD800\uDC00", "B"), identifiers)
+    }
+
     /** 驗證狀態讀不懂時，回傳帶有編號與欄位的 [PersistenceFailure.DataCorruption] */
     @Test
     fun fetchAll_狀態讀不懂_回傳帶編號的資料毀損() = runTest {

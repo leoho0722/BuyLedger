@@ -49,8 +49,18 @@ struct SnapshotCustomersTests {
     /// - Note: 最大字級的列改為上下排列，高度加到 3600 露出完整列表
     ///
     /// - Parameter variant: 要驗證的外觀與字級
-    @Test("深色外觀與最大字級", arguments: AppearanceVariant.allCases)
-    func customersView_不同外觀與字級_文字都看得到(variant: AppearanceVariant) {
+    @Test(
+        "深色外觀與最大字級",
+        arguments: [
+            SnapshotAppearance.dark,
+            SnapshotAppearance(
+                name: "largestText",
+                colorScheme: .light,
+                dynamicTypeSize: .accessibility5
+            ),
+        ]
+    )
+    func customersView_不同外觀與字級_文字都看得到(variant: SnapshotAppearance) {
         // Given
         let viewState = CustomersViewState(
             content: .loaded(makeSampleCustomers(), topCustomerLimit: 3)
@@ -63,13 +73,13 @@ struct SnapshotCustomersTests {
             .environment(\.locale, AppLanguage.traditionalChinese.locale)
             .environment(\.colorScheme, variant.colorScheme)
             .environment(\.dynamicTypeSize, variant.dynamicTypeSize)
-            .frame(width: 393, height: variant.height)
+            .frame(width: 393, height: variant.height(regular: 1_800, largest: 3_600))
 
         // Then
         assertSnapshot(
             of: view,
             as: .image(traits: UITraitCollection(userInterfaceStyle: variant.interfaceStyle)),
-            named: variant.rawValue
+            named: variant.name
         )
     }
 
@@ -92,41 +102,6 @@ struct SnapshotCustomersTests {
 
         // Then
         assertSnapshot(of: view, as: .image)
-    }
-}
-
-// MARK: - Nested Types
-
-extension SnapshotCustomersTests {
-
-    /// 客戶頁要驗證的外觀與字級
-    enum AppearanceVariant: String, CaseIterable, Sendable {
-
-        /// 深色外觀，字級不變
-        case dark
-
-        /// 最大的輔助使用字級，淺色外觀
-        case largestText
-
-        /// 顏色的外觀
-        var colorScheme: ColorScheme {
-            self == .dark ? .dark : .light
-        }
-
-        /// 解析動態色彩時使用的外觀
-        var interfaceStyle: UIUserInterfaceStyle {
-            self == .dark ? .dark : .light
-        }
-
-        /// 文字大小
-        var dynamicTypeSize: DynamicTypeSize {
-            self == .largestText ? .accessibility5 : .large
-        }
-
-        /// 看得到完整名單的高度
-        var height: CGFloat {
-            self == .largestText ? 3_600 : 1_800
-        }
     }
 }
 

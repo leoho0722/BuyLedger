@@ -66,7 +66,7 @@ struct BLUITestConfigurationInvalidValuesTests {
         // Then
         #expect(configuration.language == nil)
         #expect(configuration.calendarAccess == .granted)
-        #expect(configuration.loadFailure == BLUITestLoadFailure.none)
+        #expect(configuration.loadFailure == nil)
         #expect(configuration.migration == nil)
         #expect(configuration.persistenceMode == .inMemory)
     }

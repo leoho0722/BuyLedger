@@ -309,7 +309,7 @@ struct SharedLedgerBridgeTests {
             Issue.record("沒有開啟資料庫卻讀取成功")
             return
         }
-        #expect(failed.value.failure.kind == .DATABASE_UNAVAILABLE)
+        #expect(failed.value.failure.diagnosticCode == "databaseUnavailable")
         try await environment.close()
         try directory.remove()
     }

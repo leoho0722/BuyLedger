@@ -25,7 +25,7 @@ struct SnapshotMigrationStatusTests {
     /// - Parameters:
     ///   - example: 要拍攝的狀態
     ///   - style: 淺色或深色外觀
-    @Test(arguments: Example.allCases, [UIUserInterfaceStyle.light, .dark])
+    @Test(arguments: Example.all, [UIUserInterfaceStyle.light, .dark])
     func migrationStatusView_各種狀態_顯示對應內容(
         example: Example,
         style: UIUserInterfaceStyle
@@ -45,7 +45,7 @@ struct SnapshotMigrationStatusTests {
         assertSnapshot(
             of: view,
             as: .image(traits: UITraitCollection(userInterfaceStyle: style)),
-            named: "\(example.rawValue)-\(style == .dark ? "dark" : "light")"
+            named: "\(example.name)-\(style == .dark ? "dark" : "light")"
         )
     }
 
@@ -71,7 +71,7 @@ struct SnapshotMigrationStatusTests {
         assertSnapshot(
             of: view,
             as: .image(traits: UITraitCollection(userInterfaceStyle: .light)),
-            named: example.rawValue
+            named: example.name
         )
     }
 
@@ -133,125 +133,124 @@ struct SnapshotMigrationStatusTests {
 extension SnapshotMigrationStatusTests {
 
     /// 要拍攝的狀態
-    enum Example: String, CaseIterable, Sendable {
-
-        /// 還沒匯入
-        case notImported
-
-        /// 正在匯入
-        case importing
+    struct Example: CustomTestStringConvertible, Sendable {
 
         /// 連續失敗後需要處理，並列出問題
-        case needsAttention
-
-        /// 讀不到共用資料庫，需要處理
-        case unreadable
-
-        /// 沒有切換到共用資料庫，需要處理
-        case switchAborted
-
-        /// 已經切換到共用資料庫，舊資料也停止更新
-        case switched
-
-        /// 切換之後，還有移開保留的共用資料庫
-        case switchedWithMovedAsideLedgers
-
-        /// 沒有匯入舊資料，帳本從空白開始
-        case startedEmpty
-
-        /// 狀態頁的內容
-        var viewState: MigrationStatusViewState {
-            switch self {
-            case .notImported:
-                makeViewState(mode: .notImported, ledger: .missing)
-
-            case .importing:
-                MigrationStatusViewState(mode: .importing, report: nil)
-
-            case .needsAttention:
-                makeViewState(
-                    mode: .needsAttention(.repeatedFailures),
-                    ledger: .readable(
-                        SharedLedgerStatus(
-                            importCompletedAt: nil,
-                            lastImportOutcome: .anomaliesFound,
-                            consecutiveImportFailures: 3,
-                            switchedAt: nil,
-                            landedAt: nil,
-                            recordCounts: recordCounts.mapValues { _ in 0 },
-                            issues: [
-                                MigrationIssue(
-                                    code: "duplicateOrderID",
-                                    entity: "order",
-                                    reference: "A0001",
-                                    detail: ""
-                                ),
-                                MigrationIssue(
-                                    code: "migrationStateMissing",
-                                    entity: "",
-                                    reference: "",
-                                    detail: ""
-                                ),
-                                MigrationIssue(
-                                    code: "addedByNewerVersion",
-                                    entity: "category",
-                                    reference: "#3",
-                                    detail: ""
-                                ),
-                            ]
-                        )
+        static let needsAttention = Self(
+            name: "needsAttention",
+            viewState: makeViewState(
+                mode: .needsAttention(.repeatedFailures),
+                ledger: .readable(
+                    SharedLedgerStatus(
+                        importCompletedAt: nil,
+                        lastImportOutcome: .anomaliesFound,
+                        consecutiveImportFailures: 3,
+                        switchedAt: nil,
+                        landedAt: nil,
+                        recordCounts: recordCounts.mapValues { _ in 0 },
+                        issues: [
+                            MigrationIssue(
+                                code: "duplicateOrderID",
+                                entity: "order",
+                                reference: "A0001",
+                                detail: ""
+                            ),
+                            MigrationIssue(
+                                code: "migrationStateMissing",
+                                entity: "",
+                                reference: "",
+                                detail: ""
+                            ),
+                            MigrationIssue(
+                                code: "addedByNewerVersion",
+                                entity: "category",
+                                reference: "#3",
+                                detail: ""
+                            ),
+                        ]
                     )
                 )
+            )
+        )
 
-            case .unreadable:
-                makeViewState(
+        /// 切換之後，還有移開保留的共用資料庫
+        static let switchedWithMovedAsideLedgers = Self(
+            name: "switchedWithMovedAsideLedgers",
+            viewState: makeSwitchedViewState(
+                ledger: makeImportedStatus(),
+                movedAsideLedgers: [
+                    MovedAsideLedger(
+                        movedAt: EpochMilliseconds(MigrationTestDevice.nextDayTime)
+                    ),
+                    MovedAsideLedger(movedAt: nil),
+                ]
+            )
+        )
+
+        /// 所有要拍攝的狀態
+        static let all: [Example] = [
+            // 還沒匯入
+            Self(
+                name: "notImported",
+                viewState: makeViewState(mode: .notImported, ledger: .missing)
+            ),
+            // 正在匯入
+            Self(
+                name: "importing",
+                viewState: MigrationStatusViewState(mode: .importing, report: nil)
+            ),
+            needsAttention,
+            // 讀不到共用資料庫，需要處理
+            Self(
+                name: "unreadable",
+                viewState: makeViewState(
                     mode: .needsAttention(.sharedDatabaseUnreadable),
                     ledger: .unopenable
                 )
-
-            case .switchAborted:
-                makeViewState(
+            ),
+            // 沒有切換到共用資料庫，需要處理
+            Self(
+                name: "switchAborted",
+                viewState: makeViewState(
                     mode: .needsAttention(.switchAborted),
                     ledger: .readable(
                         makeImportedStatus(
-                            issues: [
-                                MigrationIssue(.primarySwitchAborted, detail: "notEqual"),
-                            ]
+                            issues: [MigrationIssue(.primarySwitchAborted, detail: "notEqual")]
                         )
                     )
                 )
-
-            case .switched:
-                makeSwitchedViewState(ledger: makeImportedStatus())
-
-            case .switchedWithMovedAsideLedgers:
-                makeSwitchedViewState(
-                    ledger: makeImportedStatus(),
-                    movedAsideLedgers: [
-                        MovedAsideLedger(
-                            movedAt: EpochMilliseconds(MigrationTestDevice.nextDayTime)
-                        ),
-                        MovedAsideLedger(movedAt: nil),
-                    ]
-                )
-
-            case .startedEmpty:
-                makeSwitchedViewState(ledger: makeStatus(importCompletedAt: nil))
-            }
-        }
+            ),
+            // 已經切換到共用資料庫，舊資料也停止更新
+            Self(name: "switched", viewState: makeSwitchedViewState(ledger: makeImportedStatus())),
+            switchedWithMovedAsideLedgers,
+            // 沒有匯入舊資料，帳本從空白開始
+            Self(
+                name: "startedEmpty",
+                viewState: makeSwitchedViewState(ledger: makeStatus(importCompletedAt: nil))
+            ),
+        ]
 
         /// 每一種紀錄的筆數
-        private var recordCounts: [DatasetEntity: Int] {
-            [
-                .category: 30,
-                .paymentMethod: 6,
-                .orderSource: 2,
-                .reconciliationStatus: 3,
-                .feeItem: 4,
-                .campaign: 12,
-                .campaignReminderLink: 5,
-                .order: 1_239,
-            ]
+        private static let recordCounts: [DatasetEntity: Int] = [
+            .category: 30,
+            .paymentMethod: 6,
+            .orderSource: 2,
+            .reconciliationStatus: 3,
+            .feeItem: 4,
+            .campaign: 12,
+            .campaignReminderLink: 5,
+            .order: 1_239,
+        ]
+
+        /// 基準圖檔名使用的名稱
+        let name: String
+
+        /// 狀態頁的內容
+        let viewState: MigrationStatusViewState
+
+        /// 顯示在測試結果裡的狀態名稱
+        var testDescription: String {
+            name
         }
 
         /// 建立讀出內容之後的畫面值
@@ -260,7 +259,7 @@ extension SnapshotMigrationStatusTests {
         ///   - mode: 引擎的模式
         ///   - ledger: 共用資料庫的讀取結果
         /// - Returns: 狀態頁的內容
-        private func makeViewState(
+        private static func makeViewState(
             mode: MigrationMode,
             ledger: SharedLedgerAccess
         ) -> MigrationStatusViewState {
@@ -276,7 +275,7 @@ extension SnapshotMigrationStatusTests {
         ///   - ledger: 共用資料庫的遷移狀態
         ///   - movedAsideLedgers: 移開保留的共用資料庫
         /// - Returns: 狀態頁的內容
-        private func makeSwitchedViewState(
+        private static func makeSwitchedViewState(
             ledger: SharedLedgerStatus,
             movedAsideLedgers: [MovedAsideLedger] = []
         ) -> MigrationStatusViewState {
@@ -299,7 +298,9 @@ extension SnapshotMigrationStatusTests {
         ///
         /// - Parameter issues: 記錄過的問題
         /// - Returns: 共用資料庫的遷移狀態
-        private func makeImportedStatus(issues: [MigrationIssue] = []) -> SharedLedgerStatus {
+        private static func makeImportedStatus(
+            issues: [MigrationIssue] = []
+        ) -> SharedLedgerStatus {
             makeStatus(
                 importCompletedAt: EpochMilliseconds(MigrationTestDevice.launchTime),
                 issues: issues
@@ -312,7 +313,7 @@ extension SnapshotMigrationStatusTests {
         ///   - importCompletedAt: 匯入完成的時間，沒有匯入過時為 `nil`
         ///   - issues: 記錄過的問題
         /// - Returns: 共用資料庫的遷移狀態
-        private func makeStatus(
+        private static func makeStatus(
             importCompletedAt: EpochMilliseconds?,
             issues: [MigrationIssue] = []
         ) -> SharedLedgerStatus {

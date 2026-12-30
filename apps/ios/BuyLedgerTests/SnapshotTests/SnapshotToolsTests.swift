@@ -205,10 +205,10 @@ struct SnapshotToolsTests {
     /// - Note: 最大字級的建議售價比卡片寬，看得出縮小後仍是完整的一行
     ///
     /// - Parameter variant: 要驗證的外觀與字級
-    @Test("報價試算的深色外觀與最大字級", arguments: AppearanceVariant.allCases)
-    func quoteView_不同外觀與字級_文字都看得到(variant: AppearanceVariant) {
+    @Test("報價試算的深色外觀與最大字級", arguments: SnapshotAppearance.darkAndLargestText)
+    func quoteView_不同外觀與字級_文字都看得到(variant: SnapshotAppearance) {
         // Given
-        let viewState = variant == .largestText
+        let viewState = variant.isLargestText
             ? makeQuoteWithFees(
                 itemPrice: 70_000_000,
                 feeScale: 700,
@@ -221,13 +221,13 @@ struct SnapshotToolsTests {
             .environment(\.locale, AppLanguage.traditionalChinese.locale)
             .environment(\.colorScheme, variant.colorScheme)
             .environment(\.dynamicTypeSize, variant.dynamicTypeSize)
-            .frame(width: 393, height: variant.quoteHeight)
+            .frame(width: 393, height: variant.height(regular: 1_800, largest: 3_000))
 
         // Then
         assertSnapshot(
             of: view,
             as: .image(traits: UITraitCollection(userInterfaceStyle: variant.interfaceStyle)),
-            named: variant.rawValue
+            named: variant.name
         )
     }
 
@@ -237,10 +237,10 @@ struct SnapshotToolsTests {
     /// - Note: 最大字級的換算結果比卡片寬，看得出縮小後仍是完整的一行；來源名稱較長，看得出換行後的內容
     ///
     /// - Parameter variant: 要驗證的外觀與字級
-    @Test("匯率工具的深色外觀與最大字級", arguments: AppearanceVariant.allCases)
-    func fxView_不同外觀與字級_文字都看得到(variant: AppearanceVariant) {
+    @Test("匯率工具的深色外觀與最大字級", arguments: SnapshotAppearance.darkAndLargestText)
+    func fxView_不同外觀與字級_文字都看得到(variant: SnapshotAppearance) {
         // Given
-        let viewState = variant == .largestText
+        let viewState = variant.isLargestText
             ? makeLoadedRates(
                 amount: 12_345_678,
                 currencyCode: "USD",
@@ -254,54 +254,14 @@ struct SnapshotToolsTests {
             .environment(\.locale, AppLanguage.traditionalChinese.locale)
             .environment(\.colorScheme, variant.colorScheme)
             .environment(\.dynamicTypeSize, variant.dynamicTypeSize)
-            .frame(width: 393, height: variant.fxHeight)
+            .frame(width: 393, height: variant.height(regular: 900, largest: 2_200))
 
         // Then
         assertSnapshot(
             of: view,
             as: .image(traits: UITraitCollection(userInterfaceStyle: variant.interfaceStyle)),
-            named: variant.rawValue
+            named: variant.name
         )
-    }
-}
-
-// MARK: - Nested Types
-
-extension SnapshotToolsTests {
-
-    /// 工具畫面要驗證的外觀與字級
-    enum AppearanceVariant: String, CaseIterable, Sendable {
-
-        /// 深色外觀，字級不變
-        case dark
-
-        /// 支援範圍內最大的字級 (AX3)，淺色外觀
-        case largestText
-
-        /// 顏色的外觀
-        var colorScheme: ColorScheme {
-            self == .dark ? .dark : .light
-        }
-
-        /// 解析動態色彩時使用的外觀
-        var interfaceStyle: UIUserInterfaceStyle {
-            self == .dark ? .dark : .light
-        }
-
-        /// 文字大小
-        var dynamicTypeSize: DynamicTypeSize {
-            self == .largestText ? .accessibility3 : .large
-        }
-
-        /// 看得到報價試算完整內容的高度
-        var quoteHeight: CGFloat {
-            self == .largestText ? 3_000 : 1_800
-        }
-
-        /// 看得到匯率工具完整內容的高度
-        var fxHeight: CGFloat {
-            self == .largestText ? 2_200 : 900
-        }
     }
 }
 

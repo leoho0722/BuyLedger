@@ -70,7 +70,7 @@ class FxStoreTest {
             convertedTwd = null,
             listedRates = listOf("KRW", "JPY", "USD", "CNY").map { FxListedRate(currencyCode = it, rate = null) },
             availableCurrencyCodes = listOf("TWD", "KRW", "JPY", "USD", "CNY"),
-            presentedPicker = null,
+            isCurrencyPickerPresented = false,
         )
         assertEquals(expected, content)
     }
@@ -113,7 +113,7 @@ class FxStoreTest {
                 FxListedRate(currencyCode = "CNY", rate = null),
             ),
             availableCurrencyCodes = listOf("TWD", "KRW", "JPY", "USD", "CNY"),
-            presentedPicker = null,
+            isCurrencyPickerPresented = false,
         )
         assertEquals(expected, content)
     }
@@ -297,31 +297,31 @@ class FxStoreTest {
     @Test
     fun send_開啟選擇器後選定幣別_更新幣別並關閉選擇器() = testFx {
         // Given
-        val presented = update(FxIntent.CurrencyPickerTapped) { copy(presentedPicker = FxPicker.CURRENCY) }
+        val presented = update(FxIntent.CurrencyPickerTapped) { copy(isCurrencyPickerPresented = true) }
 
         // When
         val selected = update(FxIntent.CurrencySelected("JPY")) {
-            copy(fromCurrency = CurrencyCode("JPY"), presentedPicker = null)
+            copy(fromCurrency = CurrencyCode("JPY"), isCurrencyPickerPresented = false)
         }
 
         // Then
-        assertEquals(FxPicker.CURRENCY, presented.presentedPicker)
+        assertTrue(presented.isCurrencyPickerPresented)
         assertEquals("JPY", selected.fromCurrencyCode)
-        assertNull(selected.presentedPicker)
+        assertFalse(selected.isCurrencyPickerPresented)
     }
 
     /** 驗證沒有選擇就關閉選擇器時保留來源幣別 */
     @Test
     fun send_沒有選擇就關閉選擇器_保留來源幣別() = testFx {
         // Given
-        update(FxIntent.CurrencyPickerTapped) { copy(presentedPicker = FxPicker.CURRENCY) }
+        update(FxIntent.CurrencyPickerTapped) { copy(isCurrencyPickerPresented = true) }
 
         // When
-        val content = update(FxIntent.PickerDismissed) { copy(presentedPicker = null) }
+        val content = update(FxIntent.PickerDismissed) { copy(isCurrencyPickerPresented = false) }
 
         // Then
         assertEquals("KRW", content.fromCurrencyCode)
-        assertNull(content.presentedPicker)
+        assertFalse(content.isCurrencyPickerPresented)
     }
 
     // spectra-scenario: shared-presentation-store / A network failure while loading rates

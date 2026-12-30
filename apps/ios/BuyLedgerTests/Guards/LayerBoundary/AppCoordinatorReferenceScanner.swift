@@ -8,12 +8,24 @@
 import Foundation
 
 /// 掃描正式原始碼中引用 `AppCoordinator` 型別的位置
-enum AppCoordinatorReferenceScanner {
+struct AppCoordinatorReferenceScanner {
 
     // MARK: - Properties
 
+    /// 已移除註解與字串的 App 正式原始碼
+    let sources: SwiftSourceSnapshot<StrippedSwiftSource>
+
     /// 型別名的完整字詞比對，名稱相近的識別字不算
-    private static let typeNamePattern = #"\bAppCoordinator\b"#
+    private let typeNamePattern = #"\bAppCoordinator\b"#
+
+    // MARK: - Init
+
+    /// 以指定的掃描範圍建立
+    ///
+    /// - Parameter sources: 已移除註解與字串的原始碼
+    init(sources: SwiftSourceSnapshot<StrippedSwiftSource>) {
+        self.sources = sources
+    }
 }
 
 // MARK: - Nested Types
@@ -49,32 +61,37 @@ extension AppCoordinatorReferenceScanner {
     ///
     /// - Parameter source: 要掃描的 Swift 原始碼
     /// - Returns: 命中的行號，從 1 起算
-    static func referenceLines(in source: String) -> [Int] {
-        var lines: [Int] = []
-        for (index, code) in SwiftSourceStripping.strippedLines(of: source).enumerated() {
-            if code.range(of: typeNamePattern, options: .regularExpression) != nil {
-                lines.append(index + 1)
-            }
-        }
-        return lines
+    func referenceLines(in source: String) -> [Int] {
+        referenceLines(in: StrippedSwiftSource(source))
     }
 
     /// 掃描 App target 的全部 Swift 檔案
     ///
     /// - Returns: 掃描檔數與引用型別名的位置
-    /// - Throws: 目錄列舉或原始檔讀取失敗時丟出錯誤
-    static func scan() throws -> ScanResult {
-        let productionRoot = TestPaths.iosRoot.appending(path: "BuyLedger")
-        let files = try SwiftSourceFiles.swiftFiles(under: productionRoot)
-        var hits: [Hit] = []
-
-        for file in files {
-            let source = try String(contentsOf: file, encoding: .utf8)
-            let relativePath = SwiftSourceFiles.relativePath(of: file, under: productionRoot)
-            hits += referenceLines(in: source).map { Hit(file: relativePath, line: $0) }
+    func scan() -> ScanResult {
+        let hits = sources.files.flatMap { file in
+            referenceLines(in: file.processed).map { Hit(file: file.relativePath, line: $0) }
         }
-
         let sortedHits = hits.sorted { ($0.file, $0.line) < ($1.file, $1.line) }
-        return ScanResult(scannedFileCount: files.count, hits: sortedHits)
+        return ScanResult(scannedFileCount: sources.files.count, hits: sortedHits)
+    }
+}
+
+// MARK: - Private Method
+
+private extension AppCoordinatorReferenceScanner {
+
+    /// 找出已移除註解與字串的原始碼中引用型別名的行號
+    ///
+    /// - Parameter source: 已移除註解與字串的原始碼
+    /// - Returns: 命中的行號，從 1 起算
+    func referenceLines(in source: StrippedSwiftSource) -> [Int] {
+        var lines: [Int] = []
+        for (index, code) in source.lines.enumerated() {
+            if code.range(of: typeNamePattern, options: .regularExpression) != nil {
+                lines.append(index + 1)
+            }
+        }
+        return lines
     }
 }

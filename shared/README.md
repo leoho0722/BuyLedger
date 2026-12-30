@@ -168,7 +168,7 @@ iOS 還沒有區分這兩種：`:migration` 的 `OpenLedgerResult.Unreadable` �
 | `formatting-cases.json` | 金額、百分比、數字、日期與名稱的顯示格式 | `FormattingCaseTests` | `apps/android` 的 `FormattingCaseTableTest` 驗證 |
 | `navigation-cases.json` | 導覽的規則：每個操作之後的分頁、返回堆疊與呈現項目 | 依規則人工維護，不重錄 | `apps/android` 的 `AppCoordinatorTest` 驗證 |
 
-每份檔案由哪個模組驗證列在 `ParityFixtures`，模組以 `<主題>Parity` 提供實作；由 Android App 驗證的檔案列在 `androidAppFixtures`。
+每份檔案由哪個模組驗證列在 `ParityFixtures`，模組以 `<主題>Parity` 提供實作 (需要建立實例的類別在登記時標 `isSubjectClass`)；由 Android App 驗證的檔案列在 `androidAppFixtures`。
 
 ```bash
 ./gradlew :core-model:allTests :domain:allTests :capabilities:allTests :data:allTests
@@ -369,7 +369,7 @@ JDK 的版本只寫在 `gradle/gradle-daemon-jvm.properties`，CI 與 Xcode 的�
 | Gradle 顯示 `SDK location not found` | 建立 `shared/local.properties` |
 | `checkSwiftInterface` 顯示介面和摘要不同 | 確認改動是預期的，再執行 `updateSwiftInterface` 並提交摘要 |
 | CI 的 Gradle 下載顯示 `Received status code 429` | Maven Central 限流，常發生在沒有快取的分支；整個 workflow 結束後重跑失敗的 job |
-| 建置失敗並顯示「Kotlin 已經修正 KT-90382」 | 刪除 `build-logic` 的 `SwiftRuntimeHeader.kt` 與測試、`bridge/build.gradle.kts` 的使用處，以及 `embed-kotlin-shared.sh` 裡 `KotlinBase.h` 的檢查 |
+| 建置失敗並顯示「Kotlin 已經修正 KT-90382」 | 刪除 `build-logic` 的 `FixSwiftRuntimeHeader.kt` 與測試、`bridge/build.gradle.kts` 的使用處，以及 `embed-kotlin-shared.sh` 裡 `KotlinBase.h` 的檢查 |
 | Xcode 顯示「發佈的 App 含有只給 Debug 使用的 …」 | 把訊息指出的入口移回 `bridge/src/iosDebugMain/`；已經在那裡時，查 `bridge/build.gradle.kts` 為什麼在 `buyledger.debugBridge` 是 `false` 時仍編譯它 |
 | Xcode 顯示「… 找不到 makeSharedEnvironment」 | 產物的位置或格式改變，更新 `embed-kotlin-shared.sh` 檢查只給 Debug 使用的入口時讀取的路徑 |
 | Xcode 顯示「KotlinBase.h 沒有 KT-90382 的修正」 | Kotlin 外掛改了任務名稱或輸出位置，以 `./gradlew :bridge:tasks --all` 對照，更新 `bridge/build.gradle.kts` 的 `swiftPackageTask` |

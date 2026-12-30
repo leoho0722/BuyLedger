@@ -7,7 +7,6 @@ import com.leoho.buyledger.shared.coremodel.NameCollator
 import com.leoho.buyledger.shared.coremodel.nameKey
 import com.leoho.buyledger.shared.coremodel.trimmedWhitespace
 import com.leoho.buyledger.shared.domain.MAX_ORDER_PHOTO_COUNT
-import com.leoho.buyledger.shared.domain.OrderFeeEntryResolver
 import com.leoho.buyledger.shared.domain.displayId
 import com.leoho.buyledger.shared.domain.selectableStatuses
 import com.leoho.buyledger.shared.presentation.currency.initialCurrencyCodes
@@ -107,6 +106,7 @@ private fun OrderEditModel.options(session: OrderEditSession, nameCollator: Name
     val catalog = reference.catalog
     val used = reference.usedNames ?: OrderUsedNames()
     val ordering = LookupNameOrdering(nameCollator)
+    val resolver = catalog.feeEntryResolver(nameCollator)
 
     fun merged(master: List<String>, others: List<String>): List<String> =
         (master + others.map { it.trimmedWhitespace() }.filter { it.isNotEmpty() })
@@ -116,11 +116,7 @@ private fun OrderEditModel.options(session: OrderEditSession, nameCollator: Name
     return OrderEditOptions(
         orderSources = merged(catalog.orderSources, used.orderSources + chosen.map { it.orderSource }),
         categories = merged(catalog.categories, used.categories + chosen.flatMap { it.categories }),
-        paymentMethods = OrderFeeEntryResolver.acceptedPaymentMethodNames(
-            orderSource = input.orderSource,
-            orderSources = catalog.orderSourceInfos,
-            collator = nameCollator,
-        ),
+        paymentMethods = resolver.acceptedPaymentMethodNames(input.orderSource),
         reconciliationStatuses = merged(
             catalog.reconciliationStatuses,
             used.reconciliationStatuses + chosen.map { it.reconciliationStatus },
@@ -132,9 +128,7 @@ private fun OrderEditModel.options(session: OrderEditSession, nameCollator: Name
             .distinct()
             .sortedWith(ordering),
         statuses = input.status.selectableStatuses().toOptions(),
-        feeItems = OrderFeeEntryResolver
-            .addableFeeItems(catalog.feeItems, input.feeEntries, nameCollator)
-            .map { it.name },
+        feeItems = resolver.addableFeeItems(input.feeEntries).map { it.name },
     )
 }
 

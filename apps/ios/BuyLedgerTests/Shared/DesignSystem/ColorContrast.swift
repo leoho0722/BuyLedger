@@ -11,8 +11,12 @@ import UIKit
 @testable import BuyLedger
 
 /// 依 WCAG 2.1 計算色彩對比比值的測試輔助工具
-enum ColorContrast {
+struct ColorContrast {
 
+    // MARK: - Properties
+
+    /// 解析色彩時使用的外觀情境
+    let appearance: Appearance
 }
 
 // MARK: - Nested Types
@@ -20,28 +24,57 @@ enum ColorContrast {
 extension ColorContrast {
 
     /// 解析動態色彩時所處的外觀與對比情境
-    enum Appearance: CaseIterable {
+    struct Appearance: CaseIterable, CustomStringConvertible, Sendable {
 
         /// 淺色外觀
-        case light
+        static let light = Appearance(
+            userInterfaceStyle: .light,
+            accessibilityContrast: .normal,
+            description: "light"
+        )
 
         /// 深色外觀
-        case dark
+        static let dark = Appearance(
+            userInterfaceStyle: .dark,
+            accessibilityContrast: .normal,
+            description: "dark"
+        )
 
         /// 淺色外觀且開啟提高對比
-        case lightIncreasedContrast
+        static let lightIncreasedContrast = Appearance(
+            userInterfaceStyle: .light,
+            accessibilityContrast: .high,
+            description: "lightIncreasedContrast"
+        )
 
         /// 深色外觀且開啟提高對比
-        case darkIncreasedContrast
+        static let darkIncreasedContrast = Appearance(
+            userInterfaceStyle: .dark,
+            accessibilityContrast: .high,
+            description: "darkIncreasedContrast"
+        )
+
+        /// 外觀與對比的四種組合
+        static let allCases: [Appearance] = [
+            light,
+            dark,
+            lightIncreasedContrast,
+            darkIncreasedContrast,
+        ]
+
+        /// 淺色或深色外觀
+        let userInterfaceStyle: UIUserInterfaceStyle
+
+        /// 一般或提高對比
+        let accessibilityContrast: UIAccessibilityContrast
+
+        /// 顯示在測試結果與失敗訊息裡的情境名稱
+        let description: String
 
         /// 對應此情境的 trait collection，供動態色彩解析使用
         var traitCollection: UITraitCollection {
-            let isDark = self == .dark || self == .darkIncreasedContrast
-            let isIncreased = self == .lightIncreasedContrast || self == .darkIncreasedContrast
-            return UITraitCollection { mutable in
-                mutable.userInterfaceStyle = isDark ? .dark : .light
-                mutable.accessibilityContrast = isIncreased ? .high : .normal
-            }
+            UITraitCollection(userInterfaceStyle: userInterfaceStyle)
+                .replacing(UITraitAccessibilityContrast.self, value: accessibilityContrast)
         }
     }
 
@@ -71,10 +104,9 @@ extension ColorContrast {
     /// - Parameters:
     ///   - foreground: 前景色
     ///   - background: 背景色
-    ///   - appearance: 解析色彩時使用的外觀情境
     /// - Returns: 前景色與背景色之間的對比比值
-    static func ratio(_ foreground: Color, on background: Color, appearance: Appearance) -> Double {
-        ratio(foreground, on: [background], appearance: appearance)
+    func ratio(_ foreground: Color, on background: Color) -> Double {
+        ratio(foreground, on: [background])
     }
 
     /// 回傳前景色疊在指定圖層堆疊之上的對比比值
@@ -82,21 +114,18 @@ extension ColorContrast {
     /// - Parameters:
     ///   - foreground: 前景色
     ///   - layers: 由上到下排列的背景圖層
-    ///   - appearance: 解析色彩時使用的外觀情境
     /// - Returns: 前景色與合成背景之間的對比比值
-    static func ratio(_ foreground: Color, on layers: [Color], appearance: Appearance) -> Double {
-        let background = composite(layers, appearance: appearance)
-        let front = blend(components(of: foreground, appearance: appearance), over: background)
+    func ratio(_ foreground: Color, on layers: [Color]) -> Double {
+        let background = composite(layers)
+        let front = blend(components(of: foreground), over: background)
         return ratio(luminance(of: front), luminance(of: background))
     }
 
-    /// 將色彩解析為指定情境下的 sRGB 分量
+    /// 將色彩解析為此情境下的 sRGB 分量
     ///
-    /// - Parameters:
-    ///   - color: 要解析的色彩
-    ///   - appearance: 解析色彩時使用的外觀情境
+    /// - Parameter color: 要解析的色彩
     /// - Returns: 解析後的 sRGB 分量
-    static func components(of color: Color, appearance: Appearance) -> Components {
+    func components(of color: Color) -> Components {
         let resolved = UIColor(color).resolvedColor(with: appearance.traitCollection)
         var red: CGFloat = 0
         var green: CGFloat = 0
@@ -123,14 +152,12 @@ private extension ColorContrast {
 
     /// 由下而上合成圖層堆疊，回傳最終可見的底色分量
     ///
-    /// - Parameters:
-    ///   - layers: 由上到下排列的背景圖層
-    ///   - appearance: 解析色彩時使用的外觀情境
+    /// - Parameter layers: 由上到下排列的背景圖層
     /// - Returns: 合成後的底色分量
-    static func composite(_ layers: [Color], appearance: Appearance) -> Components {
+    func composite(_ layers: [Color]) -> Components {
         var result: Components?
         for layer in layers.reversed() {
-            let current = components(of: layer, appearance: appearance)
+            let current = components(of: layer)
             if let base = result {
                 result = blend(current, over: base)
             } else {
@@ -151,7 +178,7 @@ private extension ColorContrast {
     ///   - top: 要疊加的前景分量
     ///   - base: 不透明背景分量
     /// - Returns: 合成後的色彩分量
-    static func blend(_ top: Components, over base: Components) -> Components {
+    func blend(_ top: Components, over base: Components) -> Components {
         Components(
             red: top.red * top.alpha + base.red * (1 - top.alpha),
             green: top.green * top.alpha + base.green * (1 - top.alpha),
@@ -164,7 +191,7 @@ private extension ColorContrast {
     ///
     /// - Parameter components: 要計算亮度的色彩分量
     /// - Returns: WCAG 相對亮度
-    static func luminance(of components: Components) -> Double {
+    func luminance(of components: Components) -> Double {
         0.2126 * linearized(components.red)
             + 0.7152 * linearized(components.green)
             + 0.0722 * linearized(components.blue)
@@ -174,7 +201,7 @@ private extension ColorContrast {
     ///
     /// - Parameter channel: sRGB 色彩分量
     /// - Returns: 線性光強度
-    static func linearized(_ channel: Double) -> Double {
+    func linearized(_ channel: Double) -> Double {
         let value = clamp(channel)
         if value <= 0.03928 {
             return value / 12.92
@@ -186,7 +213,7 @@ private extension ColorContrast {
     ///
     /// - Parameter value: 要限制的數值
     /// - Returns: 限制在 0 至 1 之間的數值
-    static func clamp(_ value: Double) -> Double {
+    func clamp(_ value: Double) -> Double {
         min(max(value, 0), 1)
     }
 
@@ -196,7 +223,7 @@ private extension ColorContrast {
     ///   - first: 第一個相對亮度
     ///   - second: 第二個相對亮度
     /// - Returns: 兩個相對亮度之間的對比比值
-    static func ratio(_ first: Double, _ second: Double) -> Double {
+    func ratio(_ first: Double, _ second: Double) -> Double {
         (max(first, second) + 0.05) / (min(first, second) + 0.05)
     }
 }

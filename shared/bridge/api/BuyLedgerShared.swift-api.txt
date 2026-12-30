@@ -421,7 +421,7 @@ extension ExportedKotlinPackages.com.leoho.buyledger.shared.capabilities.AiSumma
     public typealias _ExportedKotlinPackages_com_leoho_buyledger_shared_capabilities_AiSummaryResult_Failed_SealedType = BuyLedgerSharedCapabilities._ExportedKotlinPackages_com_leoho_buyledger_shared_capabilities_AiSummaryResult_Failed_SealedType
 }
 extension ExportedKotlinPackages.com.leoho.buyledger.shared.capabilities.AppEnvironmentEventEmitter where Self : ExportedKotlinPackages.com.leoho.buyledger.shared.capabilities.__AppEnvironmentEventEmitter {
-    public func emit(event: ExportedKotlinPackages.com.leoho.buyledger.shared.capabilities.AppEnvironmentEvent) -> Swift.Void
+    public func environmentChanged() -> Swift.Void
 }
 extension ExportedKotlinPackages.com.leoho.buyledger.shared.capabilities.AppEnvironmentEvents where Self : ExportedKotlinPackages.com.leoho.buyledger.shared.capabilities.__AppEnvironmentEvents {
     public func observe(emitter: any ExportedKotlinPackages.com.leoho.buyledger.shared.capabilities.AppEnvironmentEventEmitter) async throws -> Swift.Void
@@ -599,14 +599,6 @@ extension ExportedKotlinPackages.com.leoho.buyledger.shared.capabilities {
         case failed(BuyLedgerSharedCapabilities._ExportedKotlinPackages_com_leoho_buyledger_shared_capabilities_AiSummaryResult_Failed_SealedType)
         public var value: ExportedKotlinPackages.com.leoho.buyledger.shared.capabilities.AiSummaryResult { get }
     }
-    public enum AppEnvironmentEvent: KotlinRuntimeSupport._KotlinBridgeable, Swift.CaseIterable, Swift.LosslessStringConvertible, Swift.RawRepresentable {
-        case FOREGROUND
-        case SIGNIFICANT_TIME_CHANGE
-        public var description: Swift.String { get }
-        public var rawValue: Swift.Int32 { get }
-        public init?(_ description: Swift.String)
-        public init?(rawValue: Swift.Int32)
-    }
     public enum AuthenticationResult: KotlinRuntimeSupport._KotlinBridgeable, Swift.CaseIterable, Swift.LosslessStringConvertible, Swift.RawRepresentable {
         case SUCCESS
         case FAILURE
@@ -746,7 +738,7 @@ extension ExportedKotlinPackages.com.leoho.buyledger.shared.capabilities {
         func sealedType() -> ExportedKotlinPackages.com.leoho.buyledger.shared.capabilities.AiSummaryResult_SealedType
     }
     public protocol AppEnvironmentEventEmitter: KotlinRuntime.KotlinBase, ExportedKotlinPackages.com.leoho.buyledger.shared.capabilities._AppEnvironmentEventEmitter {
-        func emit(event: ExportedKotlinPackages.com.leoho.buyledger.shared.capabilities.AppEnvironmentEvent) -> Swift.Void
+        func environmentChanged() -> Swift.Void
     }
     public protocol AppEnvironmentEvents: KotlinRuntime.KotlinBase, ExportedKotlinPackages.com.leoho.buyledger.shared.capabilities._AppEnvironmentEvents {
         func observe(emitter: any ExportedKotlinPackages.com.leoho.buyledger.shared.capabilities.AppEnvironmentEventEmitter) async throws -> Swift.Void
@@ -1368,19 +1360,6 @@ extension ExportedKotlinPackages.com.leoho.buyledger.shared.data {
         case loaded(BuyLedgerSharedData._ExportedKotlinPackages_com_leoho_buyledger_shared_data_CurrenciesReadResult_Loaded_SealedType)
         public var value: ExportedKotlinPackages.com.leoho.buyledger.shared.data.CurrenciesReadResult { get }
     }
-    public enum LedgerFailureKind: KotlinRuntimeSupport._KotlinBridgeable, Swift.CaseIterable, Swift.LosslessStringConvertible, Swift.RawRepresentable {
-        case DATABASE_UNAVAILABLE
-        case DATA_CORRUPTION
-        case UNSTORABLE_VALUE
-        case PHOTO_CORRUPTION
-        case PHOTO_CONTENT_MISMATCH
-        case FETCH_FAILED
-        case SAVE_FAILED
-        public var description: Swift.String { get }
-        public var rawValue: Swift.Int32 { get }
-        public init?(_ description: Swift.String)
-        public init?(rawValue: Swift.Int32)
-    }
     public enum LedgerSnapshotResult_SealedType: KotlinRuntimeSupport.SealedType {
         case failed(BuyLedgerSharedData._ExportedKotlinPackages_com_leoho_buyledger_shared_data_LedgerSnapshotResult_Failed_SealedType)
         case loaded(BuyLedgerSharedData._ExportedKotlinPackages_com_leoho_buyledger_shared_data_LedgerSnapshotResult_Loaded_SealedType)
@@ -1499,10 +1478,9 @@ extension ExportedKotlinPackages.com.leoho.buyledger.shared.data {
         public var diagnosticCode: Swift.String { get }
         public var entity: Swift.String { get }
         public var field: Swift.String { get }
-        public var kind: ExportedKotlinPackages.com.leoho.buyledger.shared.data.LedgerFailureKind { get }
         public var reference: Swift.String { get }
-        public init(kind: ExportedKotlinPackages.com.leoho.buyledger.shared.data.LedgerFailureKind, entity: Swift.String, reference: Swift.String, field: Swift.String, diagnosticCode: Swift.String)
-        public func copy(kind: ExportedKotlinPackages.com.leoho.buyledger.shared.data.LedgerFailureKind, entity: Swift.String, reference: Swift.String, field: Swift.String, diagnosticCode: Swift.String) -> ExportedKotlinPackages.com.leoho.buyledger.shared.data.LedgerFailure
+        public init(entity: Swift.String, reference: Swift.String, field: Swift.String, diagnosticCode: Swift.String)
+        public func copy(entity: Swift.String, reference: Swift.String, field: Swift.String, diagnosticCode: Swift.String) -> ExportedKotlinPackages.com.leoho.buyledger.shared.data.LedgerFailure
     }
     public final class LedgerInspector: KotlinRuntime.KotlinBase {
         public func checkPhotos(snapshot: ExportedKotlinPackages.com.leoho.buyledger.shared.data.LedgerSnapshot, check: ExportedKotlinPackages.com.leoho.buyledger.shared.data.checksum.PhotoCheck) async throws -> any ExportedKotlinPackages.com.leoho.buyledger.shared.data.PhotoCheckResult
@@ -7420,13 +7398,6 @@ extension ExportedKotlinPackages.com.leoho.buyledger.shared.presentation.fx {
         }
         public var value: ExportedKotlinPackages.com.leoho.buyledger.shared.presentation.fx.FxIntent { get }
     }
-    public enum FxPicker: KotlinRuntimeSupport._KotlinBridgeable, Swift.CaseIterable, Swift.LosslessStringConvertible, Swift.RawRepresentable {
-        case CURRENCY
-        public var description: Swift.String { get }
-        public var rawValue: Swift.Int32 { get }
-        public init?(_ description: Swift.String)
-        public init?(rawValue: Swift.Int32)
-    }
     public protocol FxIntent: KotlinRuntime.KotlinBase, ExportedKotlinPackages.com.leoho.buyledger.shared.presentation.fx._FxIntent {
         func sealedType() -> ExportedKotlinPackages.com.leoho.buyledger.shared.presentation.fx.FxIntent_SealedType
     }
@@ -7439,15 +7410,15 @@ extension ExportedKotlinPackages.com.leoho.buyledger.shared.presentation.fx {
         public var availableCurrencyCodes: [Swift.String] { get }
         public var convertedTwd: Swift.String? { get }
         public var fromCurrencyCode: Swift.String { get }
+        public var isCurrencyPickerPresented: Swift.Bool { get }
         public var isLoading: Swift.Bool { get }
         public var listedRates: [ExportedKotlinPackages.com.leoho.buyledger.shared.presentation.fx.FxListedRate] { get }
         public var loadFailure: (any ExportedKotlinPackages.com.leoho.buyledger.shared.capabilities.NetworkFailure)? { get }
-        public var presentedPicker: ExportedKotlinPackages.com.leoho.buyledger.shared.presentation.fx.FxPicker? { get }
         public var rate: Swift.String? { get }
         public var rateEpochMillis: Swift.Int64? { get }
         public var rateSource: Swift.String? { get }
-        public init(isLoading: Swift.Bool, loadFailure: (any ExportedKotlinPackages.com.leoho.buyledger.shared.capabilities.NetworkFailure)?, rateEpochMillis: Swift.Int64?, rateSource: Swift.String?, fromCurrencyCode: Swift.String, amount: Swift.String, rate: Swift.String?, convertedTwd: Swift.String?, listedRates: [ExportedKotlinPackages.com.leoho.buyledger.shared.presentation.fx.FxListedRate], availableCurrencyCodes: [Swift.String], presentedPicker: ExportedKotlinPackages.com.leoho.buyledger.shared.presentation.fx.FxPicker?)
-        public func copy(isLoading: Swift.Bool, loadFailure: (any ExportedKotlinPackages.com.leoho.buyledger.shared.capabilities.NetworkFailure)?, rateEpochMillis: Swift.Int64?, rateSource: Swift.String?, fromCurrencyCode: Swift.String, amount: Swift.String, rate: Swift.String?, convertedTwd: Swift.String?, listedRates: [ExportedKotlinPackages.com.leoho.buyledger.shared.presentation.fx.FxListedRate], availableCurrencyCodes: [Swift.String], presentedPicker: ExportedKotlinPackages.com.leoho.buyledger.shared.presentation.fx.FxPicker?) -> ExportedKotlinPackages.com.leoho.buyledger.shared.presentation.fx.FxContent
+        public init(isLoading: Swift.Bool, loadFailure: (any ExportedKotlinPackages.com.leoho.buyledger.shared.capabilities.NetworkFailure)?, rateEpochMillis: Swift.Int64?, rateSource: Swift.String?, fromCurrencyCode: Swift.String, amount: Swift.String, rate: Swift.String?, convertedTwd: Swift.String?, listedRates: [ExportedKotlinPackages.com.leoho.buyledger.shared.presentation.fx.FxListedRate], availableCurrencyCodes: [Swift.String], isCurrencyPickerPresented: Swift.Bool)
+        public func copy(isLoading: Swift.Bool, loadFailure: (any ExportedKotlinPackages.com.leoho.buyledger.shared.capabilities.NetworkFailure)?, rateEpochMillis: Swift.Int64?, rateSource: Swift.String?, fromCurrencyCode: Swift.String, amount: Swift.String, rate: Swift.String?, convertedTwd: Swift.String?, listedRates: [ExportedKotlinPackages.com.leoho.buyledger.shared.presentation.fx.FxListedRate], availableCurrencyCodes: [Swift.String], isCurrencyPickerPresented: Swift.Bool) -> ExportedKotlinPackages.com.leoho.buyledger.shared.presentation.fx.FxContent
     }
     public final class FxListedRate: KotlinRuntime.KotlinBase {
         public var currencyCode: Swift.String { get }

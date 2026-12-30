@@ -22,29 +22,6 @@ struct ParityOrderSource: Codable, Sendable {
     var acceptedPaymentMethods: [ParityAcceptedPaymentMethod] = []
 }
 
-// MARK: - Init
-
-extension ParityOrderSource {
-
-    /// 由 App 的訂單來源轉換，寫在 extension 才能保留合成的 memberwise init
-    ///
-    /// - Parameter info: 訂單來源
-    init(_ info: OrderSourceInfo) {
-        self.init(
-            name: info.name,
-            fees: info.fees.map { ParityFeeValue($0) },
-            acceptedPaymentMethods: info.acceptedPaymentMethods.map {
-                ParityAcceptedPaymentMethod(
-                    paymentMethodName: $0.paymentMethodName,
-                    fees: $0.fees.map {
-                        ParityFeeValue($0)
-                    }
-                )
-            }
-        )
-    }
-}
-
 // MARK: - Computed Properties
 
 extension ParityOrderSource {

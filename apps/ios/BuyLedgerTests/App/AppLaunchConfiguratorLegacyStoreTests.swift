@@ -26,10 +26,8 @@ struct AppLaunchConfiguratorLegacyStoreTests {
         }
         let storeURL = directory.appending(path: "BuyLedger.store")
         try insertPaymentMethod(named: "現金", at: storeURL)
-        let legacyStore = AppLaunchConfigurator.makeLegacyStore(
-            at: storeURL,
-            crashDiagnosticsClient: .unset
-        )
+        let legacyStore = AppLaunchConfigurator(platform: .unset, mode: .unitTest)
+            .makeLegacyStore(at: storeURL)
 
         // When
         let accessBeforeOpening = legacyStore.access
@@ -41,7 +39,7 @@ struct AppLaunchConfiguratorLegacyStoreTests {
         }
 
         // Then
-        #expect(legacyStore.source == .file(storeURL))
+        #expect(legacyStore.fileURL == storeURL)
         #expect(accessBeforeOpening == .notOpened)
         #expect(access == .opened)
         #expect(names == ["現金"])
@@ -60,14 +58,14 @@ struct AppLaunchConfiguratorLegacyStoreTests {
         let blockedParent = directory.appending(path: "blocked-parent")
         try Data([0x01]).write(to: blockedParent)
         let messages = LockedValue<[String]>([])
-        let legacyStore = AppLaunchConfigurator.makeLegacyStore(
-            at: blockedParent.appending(path: "BuyLedger.store"),
-            crashDiagnosticsClient: CrashDiagnosticsClient { message in
-                messages.withValue {
-                    $0.append(message)
-                }
+        var platform = AppPlatform.unset
+        platform.crashDiagnosticsClient = CrashDiagnosticsClient { message in
+            messages.withValue {
+                $0.append(message)
             }
-        )
+        }
+        let legacyStore = AppLaunchConfigurator(platform: platform, mode: .unitTest)
+            .makeLegacyStore(at: blockedParent.appending(path: "BuyLedger.store"))
 
         // When
         let accesses = TestContainerCreationLock.withLock {
@@ -85,7 +83,7 @@ struct AppLaunchConfiguratorLegacyStoreTests {
     @Test("正式的資料庫在 Application Support 目錄")
     func storeURL_正式的位置_在ApplicationSupport目錄() {
         // When
-        let storeURL = PersistenceContainer.storeURL
+        let storeURL = PersistenceContainer.defaultStoreURL
 
         // Then
         #expect(storeURL.lastPathComponent == "BuyLedger.store")
@@ -119,7 +117,7 @@ private extension AppLaunchConfiguratorLegacyStoreTests {
     /// - Throws: 資料庫建立或寫入失敗時丟出錯誤
     func insertPaymentMethod(named name: String, at storeURL: URL) throws {
         let container = try TestContainerCreationLock.withLock { () throws(PersistenceError) in
-            try PersistenceContainer.makePersistentForTesting(storeURL: storeURL)
+            try PersistenceContainer(storeURL: storeURL).makePersistentForTesting()
         }
         let context = ModelContext(container)
         context.insert(PaymentMethodRecord(name: name))

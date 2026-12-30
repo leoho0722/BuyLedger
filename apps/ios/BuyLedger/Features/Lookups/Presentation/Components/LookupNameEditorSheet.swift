@@ -31,13 +31,15 @@ struct LookupNameEditorSheet<Problem: View>: View {
     /// 草稿去除空白後是否可以送出
     private let canSubmit: Bool
 
-    /// 送出之後由誰關閉表單
-    private let closing: EditorSheetClosing
-
     /// 草稿是否有未儲存的變更
     ///
     /// - Note: 為 `true` 時阻擋下滑，並讓取消鍵改以彈窗確認
     private let isDirty: Bool
+
+    /// 是否正在存檔
+    ///
+    /// - Note: 為 `true` 時停用送出與取消，也不能下滑關閉
+    private let isSaving: Bool
 
     /// 表單下方顯示的說明；`nil` 時不顯示
     private let message: LocalizedStringResource?
@@ -76,6 +78,7 @@ struct LookupNameEditorSheet<Problem: View>: View {
 
     /// 建立名稱輸入表單，草稿與焦點由呼叫端的 `State` 提供
     ///
+    /// - Note: 送出後表單不自行關閉，存檔成功後由呼叫端關閉
     /// - Parameters:
     ///   - title: 導覽列顯示的表單標題
     ///   - message: 表單下方顯示的說明；`nil` 時不顯示
@@ -86,7 +89,7 @@ struct LookupNameEditorSheet<Problem: View>: View {
     ///   - isDiscardConfirmationPresented: 是否顯示捨棄確認彈窗
     ///   - isDirty: 草稿是否有未儲存的變更
     ///   - canSubmit: 草稿去除空白後是否可以送出
-    ///   - closing: 送出之後由誰關閉表單，預設由表單自己關閉
+    ///   - isSaving: 是否正在存檔
     ///   - onCancel: 取消鍵的處理；`nil` 時由 `View` 依未儲存變更決定顯示捨棄確認或直接關閉
     ///   - onDiscardChanges: 捨棄確認選擇捨棄後的處理；`nil` 時由 `View` 直接關閉
     ///   - problemNotice: `problem` 正在說明的原因，沒有時為 `nil`；沒有預設值，呼叫端才不會漏掉捲動與朗讀
@@ -102,7 +105,7 @@ struct LookupNameEditorSheet<Problem: View>: View {
         isDiscardConfirmationPresented: Binding<Bool>,
         isDirty: Bool,
         canSubmit: Bool,
-        closing: EditorSheetClosing = .onSubmit,
+        isSaving: Bool,
         onCancel: (() -> Void)? = nil,
         onDiscardChanges: (() -> Void)? = nil,
         problemNotice: BLFormProblemNotice?,
@@ -118,7 +121,7 @@ struct LookupNameEditorSheet<Problem: View>: View {
         self._isDiscardConfirmationPresented = isDiscardConfirmationPresented
         self.isDirty = isDirty
         self.canSubmit = canSubmit
-        self.closing = closing
+        self.isSaving = isSaving
         self.onCancel = onCancel
         self.onDiscardChanges = onDiscardChanges
         self.problemNotice = problemNotice
@@ -137,7 +140,7 @@ struct LookupNameEditorSheet<Problem: View>: View {
         .presentationDetents([.medium, .large])
         .presentationDragIndicator(.visible)
         // 有未儲存變更時阻擋下滑關閉，避免草稿靜默遺失；取消鍵改以彈窗確認
-        .interactiveDismissDisabled(isDirty || closing.isSaving)
+        .interactiveDismissDisabled(isDirty || isSaving)
         .alert("orders.list.label.discardChanges", isPresented: $isDiscardConfirmationPresented) {
             discardChangesButton
 
@@ -179,6 +182,7 @@ extension LookupNameEditorSheet where Problem == EmptyView {
             isDiscardConfirmationPresented: .constant(false),
             isDirty: false,
             canSubmit: false,
+            isSaving: false,
             problemNotice: nil,
             onSubmit: {
                 onSubmit(initialName)
@@ -232,22 +236,19 @@ private extension LookupNameEditorSheet {
                     }
                 }
                 .accessibilityIdentifier(BLAccessibilityID.LookupManagement.nameCancelButton)
-                .disabled(closing.isSaving)
+                .disabled(isSaving)
             }
 
             ToolbarItem(placement: .confirmationAction) {
                 Button {
                     onSubmit()
-                    if closing == .onSubmit {
-                        dismiss()
-                    }
                 } label: {
                     Image(systemName: "checkmark")
                 }
                 .buttonStyle(.borderedProminent)
                 .accessibilityLabel(Text(submitTitle))
                 .accessibilityIdentifier(BLAccessibilityID.LookupManagement.nameSubmitButton)
-                .disabled(!canSubmit || closing.isSaving)
+                .disabled(!canSubmit || isSaving)
             }
         }
     }
@@ -301,7 +302,7 @@ private extension LookupNameEditorSheet {
         isDiscardConfirmationPresented: .constant(false),
         isDirty: true,
         canSubmit: true,
-        closing: .byCaller(isSaving: false),
+        isSaving: false,
         problemNotice: nil,
         problem: {
             LookupFormProblemSection(

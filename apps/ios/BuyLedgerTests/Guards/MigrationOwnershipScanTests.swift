@@ -61,8 +61,7 @@ struct MigrationOwnershipScanTests {
     @Test(arguments: MigrationOwnershipScanTests.owners)
     func callPaths_App原始碼_只在組裝的位置出現(owner: Owner) throws {
         // Given
-        let root = TestPaths.iosRoot.appending(path: "BuyLedger")
-        let sources = try SwiftSourceFiles.strippedSources(under: root)
+        let sources = try GuardSourceSnapshots.strippedApp.get().strippedSources
 
         // When
         let paths = try callPaths(of: owner.expression, in: sources)
@@ -78,8 +77,7 @@ struct MigrationOwnershipScanTests {
     @Test
     func recordSwitch_App原始碼_只在啟動時呼叫() throws {
         // Given
-        let root = TestPaths.iosRoot.appending(path: "BuyLedger")
-        let sources = try SwiftSourceFiles.strippedSources(under: root)
+        let sources = try GuardSourceSnapshots.strippedApp.get().strippedSources
 
         // When
         let paths = Set(try callPaths(of: "recordSwitch", in: sources))
@@ -101,8 +99,7 @@ struct MigrationOwnershipScanTests {
     @Test
     func legacyReaders_App原始碼_只在比對使用() throws {
         // Given
-        let root = TestPaths.iosRoot.appending(path: "BuyLedger")
-        let sources = try SwiftSourceFiles.strippedSources(under: root)
+        let sources = try GuardSourceSnapshots.strippedApp.get().strippedSources
 
         // When
         let paths = try ["LegacyCampaignReader", "LegacyLookupReader", "LegacyOrderReader"]
@@ -125,8 +122,7 @@ struct MigrationOwnershipScanTests {
     @Test
     func databaseWrites_App原始碼_不寫回訂單開團與主檔() throws {
         // Given
-        let root = TestPaths.iosRoot.appending(path: "BuyLedger")
-        let sources = try SwiftSourceFiles.strippedSources(under: root)
+        let sources = try GuardSourceSnapshots.strippedApp.get().strippedSources
 
         // When
         let paths = sources.filter { writesDatabase($0.value) }.keys.sorted()

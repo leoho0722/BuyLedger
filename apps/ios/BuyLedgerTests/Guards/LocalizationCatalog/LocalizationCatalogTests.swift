@@ -26,13 +26,13 @@ struct LocalizationCatalogTests {
     func missingUserVisibleCodeLiterals_程式字面值_皆已收錄於目錄() throws {
         // Given
         let strings = try Self.catalogStrings(atRelativePath: Self.localizableCatalogPath)
-        let sourceRoot = TestPaths.iosRoot.appending(path: "BuyLedger")
-
-        // When
-        let missingCodeLiterals = try LocalizationCatalogLiteralScan.missingUserVisibleCodeLiterals(
-            in: sourceRoot,
+        let scan = LocalizationCatalogLiteralScan(
+            sourceRoot: TestPaths.iosRoot.appending(path: "BuyLedger"),
             catalogKeys: Set(strings.keys)
         )
+
+        // When
+        let missingCodeLiterals = try scan.missingUserVisibleCodeLiterals()
 
         // Then
         #expect(

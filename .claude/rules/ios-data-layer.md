@@ -35,7 +35,7 @@ paths:
 
 - **`ParityFixtureTests` 失敗代表財務公式的結果改變，不可直接重錄讓它通過**：`shared/fixtures/parity/` 是兩個平台共用的期望值。
     - 不是刻意改公式時修正程式；刻意改公式時先取得使用者同意，再於同一個 PR 重錄並列出改變的期望值 (做法見該目錄的 `README.md`)，並修改 `shared/domain/` 的 Kotlin 公式，直到 `cd shared && ./gradlew :core-model:allTests :domain:allTests` 通過。
-    - 它只涵蓋還有 Swift 版本的主題。客戶列、總覽、分析、報價與開團彙總的公式只有 Kotlin 版本，沒有辦法重錄：改公式時一起改 `shared/domain/`、對照檔的 JSON 與 `ParityFixtures` 的案例數，規則見 `shared/CLAUDE.md` 的「公式 (`:domain`)」。
+    - 它只涵蓋還有 Swift 版本的主題。客戶列、總覽、分析、報價、開團彙總與費用帶入的公式只有 Kotlin 版本，沒有辦法重錄：改公式時一起改 `shared/domain/`、對照檔的 JSON 與 `ParityFixtures` 的案例數，規則見 `shared/CLAUDE.md` 的「公式 (`:domain`)」。
     - `repository-scenarios` 也只有 Kotlin 版本，由 `:data` 驗證：失敗代表 repository 寫入的結果或回傳內容改變，刻意改動時在同一個 PR 直接改 JSON 的期望值。
 - **五種主檔 (訂單來源、商品類別、付款方式、對帳狀態、費用項目) 的入口與管理畫面文字由 `LookupCatalogKind` 提供**，`LookupManagedKind` 只列只有名稱的種類。
     - 商品類別與對帳狀態共用同一種管理 Store：`LookupManagementStoreFactory` 只接受 `LookupManagedKind`，建不出已有自己管理 Store 的種類。新增主檔種類時先決定加進 `LookupManagedKind` 走共用管理，或另立管理 Store。
@@ -95,4 +95,4 @@ paths:
     - 只在確定沒有 store 停在被移除版本時才可移除，這個前提由使用者確認：提議前列出被移除版本最後作為 target 的發行版與日期、保留它的維護成本；agent 不自行認定前提成立，也不預設不可行。
     - 「已在 target 就安全」是單一裝置的結論，建立在 CloudKit 沒有啟用上；啟用同步前要重新評估。
 - **store 開不起來時保留檔案、退到 in-memory；還沒切換時阻斷正常介面**，已經切換時不開啟它，不受影響。任何資料都不可寫進這個 in-memory 容器：恢復資料要補正確的 migration stage，或經使用者確認後搬移 store 改用空白資料庫 (`PersistenceFailureView`)。
-    - 搬移走 `PersistenceRecoveryService.quarantineStore`，由 `BuyLedgerDatabase.quarantineStore()` 依建立時給定的 `StoreLocation` 處理 (production 為 `.applicationSupport`)，不從 container 推斷：降級後 container 是 in-memory，仍要能隔離磁碟上的 store。
+    - 搬移走 `PersistenceRecoveryService.quarantineStore`，由 `BuyLedgerDatabase.quarantineStore()` 依建立時給定的 `resolveStoreDirectory` 處理 (production 解析到 Application Support)，不從 container 推斷：降級後 container 是 in-memory，仍要能隔離磁碟上的 store。

@@ -29,7 +29,8 @@ struct BLUITestHarnessStoreResetTests {
         }
 
         // When
-        BLUITestHarness.removePersistentStore(at: rootDirectory.appending(path: "default.store"))
+        BLUITestHarness(configuration: BLUITestConfiguration(arguments: []))
+            .removePersistentStore(at: rootDirectory.appending(path: "default.store"))
 
         // Then
         let remaining = try FileManager.default.contentsOfDirectory(atPath: rootDirectory.path)

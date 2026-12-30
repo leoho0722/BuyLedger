@@ -40,18 +40,18 @@ struct AccessibilityIdentifierScanTests {
         // Given
 
         // When
-        let result = AccessibilityIdentifierScanner.scan(
+        let result = AccessibilityIdentifierScanner(
             namespaceFiles: scenario.namespaceFiles,
             outsideFiles: scenario.outsideFiles,
             outsideRoots: scenario.outsideRoots,
             systemIdentifierPath: scenario.systemIdentifierPath,
             separators: separators
-        )
+        ).scan()
 
         // Then
         #expect(
             Set(result.violations.map(\.rule)) == scenario.expectedRules,
-            "\(scenario.name) 回報的違規不符：\(AccessibilityIdentifierScanner.describe(result.violations))"
+            "\(scenario.name) 回報的違規不符：\(result.violations.report)"
         )
     }
 
@@ -78,18 +78,18 @@ struct AccessibilityIdentifierScanTests {
         // Given
 
         // When
-        let result = AccessibilityIdentifierScanner.scan(
+        let result = AccessibilityIdentifierScanner(
             namespaceFiles: scenario.namespaceFiles,
             outsideFiles: scenario.outsideFiles,
             outsideRoots: scenario.outsideRoots,
             systemIdentifierPath: scenario.systemIdentifierPath,
             separators: separators
-        )
+        ).scan()
 
         // Then
         #expect(
             result.violations.isEmpty,
-            "\(scenario.name) 不應有違規：\(AccessibilityIdentifierScanner.describe(result.violations))"
+            "\(scenario.name) 不應有違規：\(result.violations.report)"
         )
     }
 
@@ -102,13 +102,13 @@ struct AccessibilityIdentifierScanTests {
         // Given
 
         // When
-        let result = AccessibilityIdentifierScanner.scan(
+        let result = AccessibilityIdentifierScanner(
             namespaceFiles: scenario.namespaceFiles,
             outsideFiles: scenario.outsideFiles,
             outsideRoots: scenario.outsideRoots,
             systemIdentifierPath: scenario.systemIdentifierPath,
             separators: separators
-        )
+        ).scan()
 
         // Then
         #expect(
@@ -130,17 +130,17 @@ struct AccessibilityIdentifierScanTests {
         let namespaceFiles = AccessibilityIdentifierScanCases.descriptionNamespaceFiles
 
         // When
-        let result = AccessibilityIdentifierScanner.scan(
+        let result = AccessibilityIdentifierScanner(
             namespaceFiles: namespaceFiles,
             outsideFiles: [],
             outsideRoots: [],
             systemIdentifierPath: nil,
             separators: separators
-        )
+        ).scan()
 
         // Then
         #expect(
-            AccessibilityIdentifierScanner.describe(result.violations) == """
+            result.violations.report == """
                 BLAccessibilityID+Orders.swift:7 Orders.listRootCopy "orders.list.root" 與 BLAccessibilityID+Orders.swift:5 同值
                 BLAccessibilityID+Orders.swift:13 Orders.statusChipAll "orders.list.statusChip.all" 落在查詢前綴 orders.list.statusChip. 之下
                 BLAccessibilityID+OrdersDetail.swift:5 Orders.listRootAgain "orders.list.root" 與 BLAccessibilityID+Orders.swift:5 同值
@@ -155,17 +155,17 @@ struct AccessibilityIdentifierScanTests {
         let namespaceFiles = AccessibilityIdentifierScanCases.overloadedComposerNamespaceFiles
 
         // When
-        let result = AccessibilityIdentifierScanner.scan(
+        let result = AccessibilityIdentifierScanner(
             namespaceFiles: namespaceFiles,
             outsideFiles: [],
             outsideRoots: [],
             systemIdentifierPath: nil,
             separators: separators
-        )
+        ).scan()
 
         // Then
         #expect(
-            AccessibilityIdentifierScanner.describe(result.violations) == """
+            result.violations.report == """
                 BLAccessibilityID+Builders.swift:3 BLAccessibilityID.option "" 宣告不在接受的定義形式內
                 BLAccessibilityID.swift:3 BLAccessibilityID.option "" 宣告不在接受的定義形式內
                 """
@@ -182,23 +182,23 @@ struct AccessibilityIdentifierScanTests {
         // Given
 
         // When
-        let result = AccessibilityIdentifierScanner.scan(
+        let result = AccessibilityIdentifierScanner(
             namespaceFiles: scenario.namespaceFiles,
             outsideFiles: scenario.outsideFiles,
             outsideRoots: scenario.outsideRoots,
             systemIdentifierPath: scenario.systemIdentifierPath,
             separators: separators
-        )
+        ).scan()
         let descriptions = result.violations.map(\.description)
 
         // Then
         #expect(
             descriptions.count == 1,
-            "\(scenario.name) 應只有一筆違規：\(AccessibilityIdentifierScanner.describe(result.violations))"
+            "\(scenario.name) 應只有一筆違規：\(result.violations.report)"
         )
         #expect(
             descriptions.first?.hasPrefix(scenario.expectedPrefix) == true,
-            "\(scenario.name) 的描述開頭不符：\(AccessibilityIdentifierScanner.describe(result.violations))"
+            "\(scenario.name) 的描述開頭不符：\(result.violations.report)"
         )
     }
 
@@ -216,7 +216,7 @@ struct AccessibilityIdentifierScanTests {
         // Then
         #expect(
             violations.isEmpty,
-            "正式原始碼違規：\(AccessibilityIdentifierScanner.describe(violations))"
+            "正式原始碼違規：\(violations.report)"
         )
     }
 
@@ -235,7 +235,7 @@ struct AccessibilityIdentifierScanTests {
         #expect(
             violations.isEmpty,
             """
-            定義形式違規：\(AccessibilityIdentifierScanner.describe(violations))
+            定義形式違規：\(violations.report)
             接受的寫法見 spec ui-test-element-identity 與 .claude/rules/ios-ui-tests.md「定位與 identifier」
             """
         )
@@ -253,7 +253,7 @@ struct AccessibilityIdentifierScanTests {
         let violations = result.violations.filter { $0.rule == .declarationLocation }
 
         // Then
-        #expect(violations.isEmpty, "宣告位置違規：\(AccessibilityIdentifierScanner.describe(violations))")
+        #expect(violations.isEmpty, "宣告位置違規：\(violations.report)")
     }
 
     /// 驗證系統 identifier 都引用 UI 測試端常數，沒有在其他原始碼重寫字面值
@@ -270,7 +270,7 @@ struct AccessibilityIdentifierScanTests {
         // Then
         #expect(
             violations.isEmpty,
-            "系統 identifier 字面值違規：\(AccessibilityIdentifierScanner.describe(violations))"
+            "系統 identifier 字面值違規：\(violations.report)"
         )
     }
 
@@ -288,7 +288,7 @@ struct AccessibilityIdentifierScanTests {
         // Then
         #expect(
             violations.isEmpty,
-            "形狀或第一段違規：\(AccessibilityIdentifierScanner.describe(violations))"
+            "形狀或第一段違規：\(violations.report)"
         )
     }
 
@@ -306,7 +306,7 @@ struct AccessibilityIdentifierScanTests {
         // Then
         #expect(
             violations.isEmpty,
-            "非 ASCII 違規：\(AccessibilityIdentifierScanner.describe(violations))"
+            "非 ASCII 違規：\(violations.report)"
         )
     }
 
@@ -322,7 +322,7 @@ struct AccessibilityIdentifierScanTests {
         let violations = result.violations.filter { $0.rule == .duplicateValue }
 
         // Then
-        #expect(violations.isEmpty, "值重複違規：\(AccessibilityIdentifierScanner.describe(violations))")
+        #expect(violations.isEmpty, "值重複違規：\(violations.report)")
     }
 
     /// 驗證沒有固定值落在查詢前綴之下，也沒有查詢前綴落在另一個查詢前綴之下
@@ -338,7 +338,7 @@ struct AccessibilityIdentifierScanTests {
         let violations = result.violations.filter { $0.rule == .prefixOverlap }
 
         // Then
-        #expect(violations.isEmpty, "前綴重疊違規：\(AccessibilityIdentifierScanner.describe(violations))")
+        #expect(violations.isEmpty, "前綴重疊違規：\(violations.report)")
     }
 
     /// 驗證掃描有掃到檔案、固定值與組出前綴，不會因為掃不到東西而誤判通過
@@ -357,7 +357,7 @@ struct AccessibilityIdentifierScanTests {
         #expect(
             violations.isEmpty,
             """
-            空掃描違規：\(AccessibilityIdentifierScanner.describe(violations))，\
+            空掃描違規：\(violations.report)，\
             掃到 \(result.definitions.fileCount) 檔、\(result.definitions.fixed.count) 個固定值、\
             \(result.definitions.prefixes.count) 個組出前綴
             """
@@ -416,43 +416,45 @@ private extension AccessibilityIdentifierScanTests {
     /// - Returns: 掃描結果，命名空間檔案的路徑相對於 `BuyLedgerAccessibilityIDs/`，範圍外檔案的路徑相對於 `apps/ios`
     /// - Throws: 列舉目錄或讀取檔案失敗時丟出
     static func scanProduction() throws -> AccessibilityIdentifierScanner.ScanResult {
-        let iosRoot = TestPaths.iosRoot
-        let namespaceRoot = iosRoot.appending(path: "BuyLedgerAccessibilityIDs")
-        let namespaceFiles = try sourceFiles(under: namespaceRoot, relativeTo: namespaceRoot)
+        let namespaceFiles = try sourceFiles(
+            in: GuardSourceSnapshots.blankedAccessibilityIDs,
+            pathPrefix: ""
+        )
         let outsideRoots = ["BuyLedger", "BuyLedgerUITests"]
-        let outsideFiles = try outsideRoots.flatMap {
-            try sourceFiles(under: iosRoot.appending(path: $0), relativeTo: iosRoot)
-        }
-        return AccessibilityIdentifierScanner.scan(
+        let outsideFiles = try sourceFiles(
+            in: GuardSourceSnapshots.blankedApp,
+            pathPrefix: "BuyLedger/"
+        ) + sourceFiles(
+            in: GuardSourceSnapshots.blankedUITests,
+            pathPrefix: "BuyLedgerUITests/"
+        )
+        return AccessibilityIdentifierScanner(
             namespaceFiles: namespaceFiles,
             outsideFiles: outsideFiles,
             outsideRoots: outsideRoots,
             systemIdentifierPath: "BuyLedgerUITests/Support/SystemAccessibilityID.swift",
             separators: productionSeparators()
-        )
+        ).scan()
     }
 
-    /// 讀取目錄下全部 Swift 檔，依路徑排序
+    /// 把共用的掃描結果轉成掃描器的原始檔
     ///
     /// - Parameters:
-    ///   - directory: 要列舉的目錄
-    ///   - base: 違規描述中相對路徑的根目錄
-    /// - Returns: 相對路徑與原文
+    ///   - snapshot: 一個目錄的共用掃描結果
+    ///   - pathPrefix: 加在相對路徑前的目錄名稱
+    /// - Returns: 依路徑排序的原始檔
     /// - Throws: 列舉目錄或讀取檔案失敗時丟出
     static func sourceFiles(
-        under directory: URL,
-        relativeTo base: URL
+        in snapshot: Result<SwiftSourceSnapshot<BlankedSwiftSource>, SwiftSourceError>,
+        pathPrefix: String
     ) throws -> [AccessibilityIdentifierScanner.SourceFile] {
-        let files = try SwiftSourceFiles.swiftFiles(under: directory)
-        return try files
-            .sorted { lhs, rhs in lhs.path < rhs.path }
-            .map { file in
-                let text = try String(contentsOf: file, encoding: .utf8)
-                return AccessibilityIdentifierScanner.SourceFile(
-                    relativePath: SwiftSourceFiles.relativePath(of: file, under: base),
-                    text: text
-                )
-            }
+        try snapshot.get().files.map { file in
+            AccessibilityIdentifierScanner.SourceFile(
+                relativePath: pathPrefix + file.relativePath,
+                text: file.contents,
+                blankedText: file.processed.text
+            )
+        }
     }
 
     /// 以正式的組字串函式取得分隔符號，與 UI 測試以空字串取前綴同源

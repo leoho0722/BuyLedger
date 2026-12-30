@@ -41,13 +41,13 @@ struct BLUITestHarnessPhotoImportTests {
                 discardStagedPhotos: { _ in }
             )
             let identifiers = UUIDSequence()
-            let photoService = BLUITestHarness.photoService(
+            let configuration = BLUITestConfiguration(arguments: ["-BLUITest"])
+            let photoService = BLUITestHarness(configuration: configuration).photoService(
                 replacing: liveService,
                 writer: StagedPhotoWriter(
                     environment: environment.object,
                     makeUUID: { identifiers.next() }
-                ),
-                configuration: BLUITestConfiguration(arguments: ["-BLUITest"])
+                )
             )
             let seed = SharedPresentation.orderedit.OrderEditSeed.New(campaignName: nil)
             let handle = await OrderEditStoreTestSupport.openForm(seed, in: environment)

@@ -3,7 +3,6 @@
 package com.leoho.buyledger.platform
 
 import androidx.lifecycle.Lifecycle
-import com.leoho.buyledger.shared.capabilities.AppEnvironmentEvent
 import com.leoho.buyledger.shared.capabilities.AppEnvironmentEventEmitter
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableSharedFlow
@@ -21,30 +20,30 @@ import kotlin.test.assertEquals
 /** 測試裝置的環境改變時通知共用模組 */
 class DeviceEnvironmentEventsTest {
 
-    /** 驗證更改時區時送出時間變更，收到時曆法已經是新的時區；開始收聽時不送出 */
+    /** 驗證更改時區時通知一次，收到時曆法已經是新的時區；開始收聽時不通知 */
     @Test
-    fun observe_執行中更改時區_送出時間變更而且讀到新的時區() = runTest {
+    fun observe_執行中更改時區_通知而且讀到新的時區() = runTest {
         // Given
         val timeZone = MutableStateFlow(ZoneId.of("Asia/Taipei"))
         val emitter = RecordingEmitter(DeviceCalendarSource(timeZone, firstWeekday = { 1 }))
         val events = DeviceEnvironmentEvents(timeZone, foregroundReturns = emptyFlow(), clockChanges = emptyFlow())
         val observation = launch { events.observe(emitter) }
         runCurrent()
-        val eventsBeforeChange = emitter.events.toList()
+        val timeZonesBeforeChange = emitter.timeZones.toList()
 
         // When
         timeZone.value = ZoneId.of("Asia/Tokyo")
         runCurrent()
 
         // Then
-        assertEquals(emptyList(), eventsBeforeChange)
-        assertEquals(listOf(AppEnvironmentEvent.SIGNIFICANT_TIME_CHANGE to "Asia/Tokyo"), emitter.events)
+        assertEquals(emptyList(), timeZonesBeforeChange)
+        assertEquals(listOf("Asia/Tokyo"), emitter.timeZones)
         observation.cancel()
     }
 
-    /** 驗證回到前景時送出前景事件，跨日或校時時送出時間變更 */
+    /** 驗證回到前景與跨日或校時各通知一次 */
     @Test
-    fun observe_回到前景與校時_各送出對應的事件() = runTest {
+    fun observe_回到前景與校時_各通知一次() = runTest {
         // Given
         val timeZone = MutableStateFlow(ZoneId.of("Asia/Taipei"))
         val emitter = RecordingEmitter(DeviceCalendarSource(timeZone, firstWeekday = { 1 }))
@@ -58,12 +57,13 @@ class DeviceEnvironmentEventsTest {
         // When
         foregroundReturns.emit(Unit)
         runCurrent()
+        val countAfterForeground = emitter.timeZones.size
         clockChanges.emit(Unit)
         runCurrent()
 
         // Then
-        val expected = listOf(AppEnvironmentEvent.FOREGROUND, AppEnvironmentEvent.SIGNIFICANT_TIME_CHANGE)
-        assertEquals(expected, emitter.events.map { it.first })
+        assertEquals(1, countAfterForeground)
+        assertEquals(2, emitter.timeZones.size)
         observation.cancel()
     }
 
@@ -91,21 +91,17 @@ class DeviceEnvironmentEventsTest {
 }
 
 /**
- * 記下每個事件與收到時的時區
+ * 記下每次收到通知時的時區
  *
- * @property calendar 共用模組收到事件後讀取的曆法
+ * @property calendar 共用模組收到通知後讀取的曆法
  */
 private class RecordingEmitter(private val calendar: DeviceCalendarSource) : AppEnvironmentEventEmitter {
 
-    /** 收到的事件與當時的時區 */
-    val events = mutableListOf<Pair<AppEnvironmentEvent, String>>()
+    /** 每次收到通知時的時區，一次通知一筆 */
+    val timeZones = mutableListOf<String>()
 
-    /**
-     * 記下事件
-     *
-     * @param event 發生的事件
-     */
-    override fun emit(event: AppEnvironmentEvent) {
-        events += event to calendar.current().timeZoneId
+    /** 記下目前的時區 */
+    override fun environmentChanged() {
+        timeZones += calendar.current().timeZoneId
     }
 }

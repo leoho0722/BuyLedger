@@ -249,7 +249,7 @@ private extension AIKeyEditorSheet {
             hasOwnKey: true,
             isConfirmingClear: false,
             isWriting: false,
-            problem: .clearFailed
+            problem: SettingsViewState.AIKeyProblem(operation: .clear, reason: .failed)
         ),
         isClearConfirmationPresented: .constant(false),
         onCancel: {},

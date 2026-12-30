@@ -346,8 +346,8 @@ struct PlatformBindingsAssemblyTests {
         _ = await task.result
 
         // Then
-        #expect(first == "FOREGROUND")
-        #expect(second == "SIGNIFICANT_TIME_CHANGE")
+        #expect(first == "environmentChanged")
+        #expect(second == "environmentChanged")
     }
 }
 

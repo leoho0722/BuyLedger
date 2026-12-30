@@ -24,7 +24,7 @@ struct SwitchInterruptionTests {
     ///
     /// - Parameter stop: 在哪一步之後終止
     /// - Throws: 建立裝置、讀寫任何一個資料庫或刪除目錄失敗時丟出錯誤
-    @Test(arguments: SwitchStop.allCases)
+    @Test(arguments: SwitchStop.all)
     func perform_切換途中終止_下次啟動完成切換(stop: SwitchStop) async throws {
         // Given
         let device = try MigrationTestDevice(

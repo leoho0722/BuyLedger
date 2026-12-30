@@ -81,11 +81,11 @@ extension LaunchPreparation {
     ///   - onLengthyStep: 開始切換時呼叫，之後要顯示準備中的畫面
     /// - Returns: 準備的結果
     func run(
-        allowing allowances: Set<LaunchAllowance> = [],
+        allowing allowances: LaunchAllowances = LaunchAllowances(),
         onLengthyStep: () -> Void = {}
     ) async -> Outcome {
         preparer.reloadStateIfUnreadable()
-        if allowances.contains(.rebuildUnchangedSource) {
+        if allowances.canRebuildUnchangedSource {
             forgetSwitchAttempt()
         }
         // 重試時也做完才歸零中斷的次數：途中又終止時，下次啟動仍不碰共用資料庫

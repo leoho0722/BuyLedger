@@ -39,9 +39,6 @@ struct PaymentMethodEditorSheet<Problem: View>: View {
     /// 草稿去除空白後是否可以送出
     private let canSubmit: Bool
 
-    /// 送出之後由誰關閉表單
-    private let closing: EditorSheetClosing
-
     /// 草稿是否有未儲存的變更
     ///
     /// - Note: 為 `true` 時阻擋下滑，並讓取消鍵改以彈窗確認
@@ -49,6 +46,11 @@ struct PaymentMethodEditorSheet<Problem: View>: View {
 
     /// 是否嵌入既有導覽堆疊；預設 `false` 為獨立 sheet
     private let isEmbedded: Bool
+
+    /// 是否正在存檔
+    ///
+    /// - Note: 為 `true` 時停用送出與取消，也不能下滑關閉
+    private let isSaving: Bool
 
     /// 表單上方的說明訊息；`nil` 時不顯示
     private let message: LocalizedStringResource?
@@ -87,6 +89,7 @@ struct PaymentMethodEditorSheet<Problem: View>: View {
 
     /// 建立付款方式 sheet，草稿與焦點由呼叫端提供
     ///
+    /// - Note: 送出後表單不自行關閉，存檔成功後由呼叫端關閉
     /// - Parameters:
     ///   - title: 導覽標題
     ///   - message: 表單上方說明；`nil` 時不顯示
@@ -99,7 +102,7 @@ struct PaymentMethodEditorSheet<Problem: View>: View {
     ///   - isDiscardConfirmationPresented: 是否顯示捨棄確認彈窗
     ///   - isDirty: 草稿是否有未儲存的變更
     ///   - canSubmit: 草稿去除空白後是否可以送出
-    ///   - closing: 送出之後由誰關閉表單，預設由表單自己關閉
+    ///   - isSaving: 是否正在存檔
     ///   - onCancel: 取消鍵的處理；`nil` 時由 `View` 依未儲存變更決定顯示捨棄確認或直接關閉
     ///   - onDiscardChanges: 捨棄確認選擇捨棄後的處理；`nil` 時由 `View` 直接關閉
     ///   - isEmbedded: 是否嵌入既有導覽堆疊，預設為 `false` 時以獨立 sheet 呈現
@@ -118,7 +121,7 @@ struct PaymentMethodEditorSheet<Problem: View>: View {
         isDiscardConfirmationPresented: Binding<Bool>,
         isDirty: Bool,
         canSubmit: Bool,
-        closing: EditorSheetClosing = .onSubmit,
+        isSaving: Bool,
         onCancel: (() -> Void)? = nil,
         onDiscardChanges: (() -> Void)? = nil,
         isEmbedded: Bool = false,
@@ -137,7 +140,7 @@ struct PaymentMethodEditorSheet<Problem: View>: View {
         self._isDiscardConfirmationPresented = isDiscardConfirmationPresented
         self.isDirty = isDirty
         self.canSubmit = canSubmit
-        self.closing = closing
+        self.isSaving = isSaving
         self.onCancel = onCancel
         self.onDiscardChanges = onDiscardChanges
         self.isEmbedded = isEmbedded
@@ -159,7 +162,7 @@ struct PaymentMethodEditorSheet<Problem: View>: View {
             .presentationDetents([.medium, .large])
             .presentationDragIndicator(.visible)
             // 有未儲存變更時阻擋下滑關閉，避免草稿靜默遺失；取消鍵改以彈窗確認
-            .interactiveDismissDisabled(isDirty || closing.isSaving)
+            .interactiveDismissDisabled(isDirty || isSaving)
             .alert(
                 "orders.list.label.discardChanges",
                 isPresented: $isDiscardConfirmationPresented
@@ -216,6 +219,7 @@ extension PaymentMethodEditorSheet where Problem == EmptyView {
             isDiscardConfirmationPresented: .constant(false),
             isDirty: false,
             canSubmit: !initialName.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty,
+            isSaving: false,
             isEmbedded: isEmbedded,
             problemNotice: nil
         ) {
@@ -294,7 +298,7 @@ private extension PaymentMethodEditorSheet {
                     .accessibilityIdentifier(
                         BLAccessibilityID.LookupManagement.paymentMethodCancelButton
                     )
-                    .disabled(closing.isSaving)
+                    .disabled(isSaving)
                 }
             }
 
@@ -306,7 +310,7 @@ private extension PaymentMethodEditorSheet {
                 .accessibilityLabel(Text(submitTitle))
                 .accessibilityIdentifier(BLAccessibilityID.LookupManagement.paymentMethodSaveButton)
                 .keyboardShortcut(.defaultAction)
-                .disabled(!canSubmit || closing.isSaving)
+                .disabled(!canSubmit || isSaving)
             }
         }
     }
@@ -349,15 +353,12 @@ private extension PaymentMethodEditorSheet {
         }
     }
 
-    /// 通過可送出檢查後提交付款方式；由呼叫端關閉時表單留在畫面上
+    /// 通過可送出檢查後提交付款方式，表單留在畫面上等呼叫端關閉
     func submitDraft() {
-        guard canSubmit, !closing.isSaving else {
+        guard canSubmit, !isSaving else {
             return
         }
         onSubmit()
-        if closing == .onSubmit {
-            dismiss()
-        }
     }
 }
 

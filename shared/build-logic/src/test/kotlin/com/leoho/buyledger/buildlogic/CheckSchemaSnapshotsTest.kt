@@ -4,12 +4,12 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 
 /** 資料庫結構快照檢查的單元測試 */
-class SchemaSnapshotsTest {
+class CheckSchemaSnapshotsTest {
 
     /** 驗證第一版沒有遷移檔，只需要一份快照 */
     @Test
     fun violations_第一版只有一份快照_沒有違規() {
-        assertEquals(emptyList(), SchemaSnapshots.violations(migrations = emptySet(), snapshots = setOf("1.db")))
+        assertEquals(emptyList(), CheckSchemaSnapshots.violations(migrations = emptySet(), snapshots = setOf("1.db")))
     }
 
     /** 驗證每個版本都有快照時沒有違規 */
@@ -20,7 +20,7 @@ class SchemaSnapshotsTest {
         val snapshots = setOf("1.db", "2.db", "3.db")
 
         // When / Then
-        assertEquals(emptyList(), SchemaSnapshots.violations(migrations, snapshots))
+        assertEquals(emptyList(), CheckSchemaSnapshots.violations(migrations, snapshots))
     }
 
     // spectra-scenario: shared-ledger-database / A version without a snapshot
@@ -29,7 +29,7 @@ class SchemaSnapshotsTest {
     fun violations_有遷移檔而沒有新版本的快照_指出版本() {
         assertEquals(
             listOf("第 2 版沒有快照 2.db"),
-            SchemaSnapshots.violations(migrations = setOf("1.sqm"), snapshots = setOf("1.db")),
+            CheckSchemaSnapshots.violations(migrations = setOf("1.sqm"), snapshots = setOf("1.db")),
         )
     }
 
@@ -38,7 +38,7 @@ class SchemaSnapshotsTest {
     fun violations_沒有快照_指出第一版() {
         assertEquals(
             listOf("第 1 版沒有快照 1.db"),
-            SchemaSnapshots.violations(migrations = emptySet(), snapshots = emptySet()),
+            CheckSchemaSnapshots.violations(migrations = emptySet(), snapshots = emptySet()),
         )
     }
 
@@ -50,7 +50,7 @@ class SchemaSnapshotsTest {
         val snapshots = setOf("1.db", "2.db", "3.db", "4.db", "copy.db")
 
         // When
-        val violations = SchemaSnapshots.violations(migrations, snapshots)
+        val violations = CheckSchemaSnapshots.violations(migrations, snapshots)
 
         // Then
         val expected = listOf(

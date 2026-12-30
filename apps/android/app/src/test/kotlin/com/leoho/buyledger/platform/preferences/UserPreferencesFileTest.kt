@@ -58,7 +58,7 @@ class UserPreferencesFileTest {
         // When
         val stored = launchOnce { dataStore ->
             val storage = makeStorage(dataStore, telemetryConsent, FakeAppLanguage(PreferredLanguage.ENGLISH))
-            PreferencesCodec.read(storage).also { dataStore.edit { it[isLockedKey] = true } }
+            PreferencesCodec(storage).read().also { dataStore.edit { it[isLockedKey] = true } }
         }
         val saved = launchOnce { it.data.first()[isLockedKey] }
 
@@ -137,9 +137,9 @@ class UserPreferencesFileTest {
             // When
             val stored = launchOnce { dataStore ->
                 val storage = makeStorage(dataStore, canAuthenticate = canAuthenticate)
-                PreferencesCodec.read(storage).also {
+                PreferencesCodec(storage).read().also {
                     assertTrue(file.setReadable(true))
-                    PreferencesCodec.write(it.copy(isAiSummaryEnabled = true), storage)
+                    PreferencesCodec(storage).write(it.copy(isAiSummaryEnabled = true))
                     dataStore.data.first { content -> content[isAiSummaryEnabledKey] == true }
                 }
             }
@@ -163,7 +163,7 @@ class UserPreferencesFileTest {
 
         // When
         val isLocked = launchOnce { dataStore ->
-            PreferencesCodec.read(makeStorage(dataStore, canAuthenticate = true)).isBiometricUnlockEnabled
+            PreferencesCodec(makeStorage(dataStore, canAuthenticate = true)).read().isBiometricUnlockEnabled
         }
         val content = file.readBytes()
         assertTrue(directory.setWritable(true))
@@ -189,7 +189,7 @@ class UserPreferencesFileTest {
             val temporaryFile = File("${file.absolutePath}.tmp")
             assertTrue(File(temporaryFile, "child").mkdirs())
             assertFailsWith<IOException> { dataStore.data.first() }
-            assertFalse(PreferencesCodec.read(makeStorage(dataStore)).isBiometricUnlockEnabled)
+            assertFalse(PreferencesCodec(makeStorage(dataStore)).read().isBiometricUnlockEnabled)
             assertTrue(resetRecord.delete(), "第一次重設沒有留下紀錄")
             assertTrue(temporaryFile.deleteRecursively())
             dataStore.edit { it[isLockedKey] = true }

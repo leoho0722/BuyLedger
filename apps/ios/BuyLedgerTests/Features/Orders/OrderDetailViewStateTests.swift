@@ -454,10 +454,6 @@ private extension OrderDetailViewStateTests {
         kind: any Shared.OrderDetailCostKind,
         amount: String
     ) -> Shared.OrderDetailCostComponent {
-        Shared.OrderDetailCostComponent(
-            identifier: identifier,
-            kind: kind,
-            amount: amount
-        )
+        Shared.OrderDetailCostComponent(identifier: identifier, kind: kind, amount: amount)
     }
 }

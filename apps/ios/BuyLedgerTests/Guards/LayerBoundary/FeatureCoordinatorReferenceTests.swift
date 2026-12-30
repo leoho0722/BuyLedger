@@ -39,9 +39,10 @@ struct FeatureCoordinatorReferenceTests {
             line: 1,
             typeName: "CampaignsCoordinator"
         )
+        let scanner = FeatureCoordinatorReferenceScanner(sources: .empty)
 
         // When
-        let result = FeatureCoordinatorReferenceScanner.scanResult(of: sources)
+        let result = scanner.scanResult(of: sources)
 
         // Then
         #expect(result.violations == [expected])
@@ -62,9 +63,10 @@ struct FeatureCoordinatorReferenceTests {
     func scanResult_沒有引用其他Feature的Coordinator_沒有違規(source: String) {
         // Given
         let sources = declarations.merging([ordersViewPath: source]) { $1 }
+        let scanner = FeatureCoordinatorReferenceScanner(sources: .empty)
 
         // When
-        let result = FeatureCoordinatorReferenceScanner.scanResult(of: sources)
+        let result = scanner.scanResult(of: sources)
 
         // Then
         #expect(result.violations.isEmpty)
@@ -83,9 +85,10 @@ struct FeatureCoordinatorReferenceTests {
                 let sheet: CampaignsCoordinator.Sheet
                 """,
         ]) { $1 }
+        let scanner = FeatureCoordinatorReferenceScanner(sources: .empty)
 
         // When
-        let result = FeatureCoordinatorReferenceScanner.scanResult(of: sources)
+        let result = scanner.scanResult(of: sources)
 
         // Then
         #expect(result.scannedFileCount == 3)
@@ -105,9 +108,13 @@ struct FeatureCoordinatorReferenceTests {
             "MoreCoordinator": "More",
             "OrdersCoordinator": "Orders",
         ]
+        let sources = try GuardSourceSnapshots.strippedApp.get()
+        let scanner = FeatureCoordinatorReferenceScanner(
+            sources: sources.subdirectory("Features")
+        )
 
         // When
-        let result = try FeatureCoordinatorReferenceScanner.scan()
+        let result = scanner.scan()
 
         // Then
         let missingNames = expectedOwners

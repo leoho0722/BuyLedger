@@ -15,7 +15,7 @@ import com.leoho.buyledger.shared.presentation.currency.initialSourceCurrency
  * @property fromCurrency 來源幣別
  * @property amount 輸入的金額，單位是來源幣別
  * @property availableCurrencyCodes 可以選為來源的幣別代碼，依選單顯示的順序
- * @property presentedPicker 目前開啟的選擇器；沒有時為 `null`
+ * @property isCurrencyPickerPresented 是否開啟來源幣別的選擇器
  * @property isLoading 是否正在讀取匯率
  * @property loadFailure 最近一次讀取匯率失敗的類別；讀取中或讀取成功後為 `null`
  * @property snapshot 最近一次讀到的匯率；還沒讀到時為 `null`
@@ -27,7 +27,7 @@ internal data class FxDraft(
     val fromCurrency: CurrencyCode = initialSourceCurrency,
     val amount: BigDecimal = BigDecimal.fromInt(150_000),
     val availableCurrencyCodes: List<String> = initialCurrencyCodes,
-    val presentedPicker: FxPicker? = null,
+    val isCurrencyPickerPresented: Boolean = false,
     val isLoading: Boolean = false,
     val loadFailure: NetworkFailure? = null,
     val snapshot: FxRateSnapshot? = null,
@@ -55,7 +55,7 @@ internal data class FxDraft(
                 .filter { it != CurrencyCode.TWD.storedValue }
                 .map { FxListedRate(currencyCode = it, rate = rate(it)) },
             availableCurrencyCodes = availableCurrencyCodes,
-            presentedPicker = presentedPicker,
+            isCurrencyPickerPresented = isCurrencyPickerPresented,
         ),
         draft = this,
     )

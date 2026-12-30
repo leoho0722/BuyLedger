@@ -45,27 +45,25 @@ extension CampaignSectionTitleFormatStyle: FormatStyle {
     /// - Parameter value: 區段或子群組的標題內容
     /// - Returns: 日標題在現在當天與前一天為「今天」「昨天」，其餘依 `locale` 格式化
     func format(_ value: CampaignSectionTitle) -> String {
-        let date: Date
         var style: Date.FormatStyle
-        switch value {
-        case .day(let day):
-            return day.formatted(.daySectionTitle(now: now, calendar: calendar, locale: locale))
+        switch value.kind {
+        case .day:
+            return value.date.formatted(
+                .daySectionTitle(now: now, calendar: calendar, locale: locale)
+            )
 
-        case .yearMonth(let yearMonth):
-            date = yearMonth
+        case .yearMonth:
             style = .dateTime.year().month().locale(locale)
 
-        case .year(let year):
-            date = year
+        case .year:
             style = .dateTime.year().locale(locale)
 
-        case .month(let month):
-            date = month
+        case .month:
             style = .dateTime.month(.wide).locale(locale)
         }
         style.calendar = calendar
         style.timeZone = calendar.timeZone
-        return date.formatted(style)
+        return value.date.formatted(style)
     }
 }
 

@@ -16,12 +16,12 @@ struct ServiceOwnershipScanTests {
     ///
     /// - Throws: 原始碼根目錄、宣告收集或檔案讀取失敗時丟出錯誤
     @Test
-    func scanTree_正式原始碼_不跨功能取得專屬服務() throws {
+    func scan_正式原始碼_不跨功能取得專屬服務() throws {
         // Given
-        let root = ServiceOwnershipScanner.productionRoot
+        let scanner = ServiceOwnershipScanner(snapshot: try GuardSourceSnapshots.blankedApp.get())
 
         // When
-        let result = try ServiceOwnershipScanner.scanTree(under: root)
+        let result = try scanner.scan()
 
         // Then
         #expect(result.foreignReferences.isEmpty, "跨功能服務引用：\(result.foreignReferences)")
@@ -31,12 +31,12 @@ struct ServiceOwnershipScanTests {
     ///
     /// - Throws: 原始碼根目錄、宣告收集或檔案讀取失敗時丟出錯誤
     @Test
-    func scanTree_正式原始碼_每個功能至多一個資料庫服務() throws {
+    func scan_正式原始碼_每個功能至多一個資料庫服務() throws {
         // Given
-        let root = ServiceOwnershipScanner.productionRoot
+        let scanner = ServiceOwnershipScanner(snapshot: try GuardSourceSnapshots.blankedApp.get())
 
         // When
-        let result = try ServiceOwnershipScanner.scanTree(under: root)
+        let result = try scanner.scan()
 
         // Then
         #expect(
@@ -51,12 +51,12 @@ struct ServiceOwnershipScanTests {
     /// - Throws: 原始碼根目錄、宣告收集或檔案讀取失敗時丟出錯誤
     /// - Note: 共用服務 (Core 與 App 組合根) 不屬任何功能，不列入對照表
     @Test
-    func scanTree_正式原始碼_各功能的資料庫服務符合對照表() throws {
+    func scan_正式原始碼_各功能的資料庫服務符合對照表() throws {
         // Given
-        let root = ServiceOwnershipScanner.productionRoot
+        let scanner = ServiceOwnershipScanner(snapshot: try GuardSourceSnapshots.blankedApp.get())
 
         // When
-        let result = try ServiceOwnershipScanner.scanTree(under: root)
+        let result = try scanner.scan()
 
         // Then
         let databaseServices = result.services.filter { $0.isDatabaseBacked && $0.owner != nil }
@@ -70,7 +70,7 @@ struct ServiceOwnershipScanTests {
     /// - Parameter isMissing: 是否使用必定不存在的子路徑
     /// - Throws: 掃描沒有丟出預期錯誤時由 `#require` 丟出
     @Test(arguments: [false, true])
-    func scanTree_根目錄不存在或不是目錄_回報根目錄錯誤(isMissing: Bool) throws {
+    func scan_根目錄不存在或不是目錄_回報根目錄錯誤(isMissing: Bool) throws {
         // Given
         let sourceFile = URL(fileURLWithPath: #filePath)
         let root = isMissing ? sourceFile.appending(path: "missing") : sourceFile
@@ -78,7 +78,7 @@ struct ServiceOwnershipScanTests {
 
         // When
         do {
-            _ = try ServiceOwnershipScanner.scanTree(under: root)
+            _ = try ServiceOwnershipScanner(root: root).scan()
         } catch {
             actualError = error
         }
@@ -124,7 +124,7 @@ struct ServiceOwnershipScanTests {
 
         // When
         do {
-            _ = try ServiceOwnershipScanner.scan(files: files)
+            _ = try ServiceOwnershipScanner(files: files).scan()
         } catch {
             actualError = error
         }
@@ -149,7 +149,7 @@ struct ServiceOwnershipScanTests {
         let files = ServiceOwnershipFixtures.referenceServices()
 
         // When
-        let result = try ServiceOwnershipScanner.scan(files: files)
+        let result = try ServiceOwnershipScanner(files: files).scan()
 
         // Then
         #expect(

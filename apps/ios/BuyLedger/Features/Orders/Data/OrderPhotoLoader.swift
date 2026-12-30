@@ -30,10 +30,7 @@ extension OrderPhotoLoader {
     /// - Parameters:
     ///   - photosDirectory: 已存檔照片的目錄
     ///   - readFile: 讀取檔案的內容
-    init(
-        photosDirectory: URL,
-        readFile: @escaping ReadFile = { try Data(contentsOf: $0) }
-    ) {
+    init(photosDirectory: URL, readFile: @escaping ReadFile = { try Data(contentsOf: $0) }) {
         let reader = FileReader(photosDirectory: photosDirectory, readFile: readFile)
         self.init(
             load: { photo async throws(PhotoLoadError) -> Data in

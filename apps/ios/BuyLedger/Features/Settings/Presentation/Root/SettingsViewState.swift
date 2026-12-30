@@ -217,19 +217,13 @@ extension SettingsViewState {
     }
 
     /// 自填金鑰沒有存成功或沒有清除的原因
-    enum AIKeyProblem: Equatable, Sendable {
+    struct AIKeyProblem: Equatable, Sendable {
 
-        /// 沒有存成功，可以再試
-        case saveFailed
+        /// 沒有完成的動作
+        let operation: Operation
 
-        /// 裝置不能使用鑰匙圈，沒有存成功
-        case saveUnavailable
-
-        /// 沒有清除，可以再試
-        case clearFailed
-
-        /// 裝置不能使用鑰匙圈，沒有清除
-        case clearUnavailable
+        /// 沒有完成的原因
+        let reason: Reason
     }
 
     /// 無法啟用 App 鎖定的說明
@@ -323,34 +317,56 @@ extension SettingsViewState.AIKeyProblem {
     ///
     /// - Parameter failure: 共用模組的失敗
     init(_ failure: SharedPresentation.settings.AiKeyFailure) {
-        switch (failure.operation, failure.reason) {
-        case (.SAVE, .FAILED):
-            self = .saveFailed
+        switch failure.operation {
+        case .SAVE:
+            operation = .save
 
-        case (.SAVE, .UNAVAILABLE):
-            self = .saveUnavailable
-
-        case (.CLEAR, .FAILED):
-            self = .clearFailed
-
-        case (.CLEAR, .UNAVAILABLE):
-            self = .clearUnavailable
+        case .CLEAR:
+            operation = .clear
         }
+
+        switch failure.reason {
+        case .FAILED:
+            reason = .failed
+
+        case .UNAVAILABLE:
+            reason = .unavailable
+        }
+    }
+
+    /// 沒有完成的動作
+    enum Operation: Equatable, Sendable {
+
+        /// 儲存金鑰
+        case save
+
+        /// 清除金鑰
+        case clear
+    }
+
+    /// 沒有完成的原因
+    enum Reason: Equatable, Sendable {
+
+        /// 可以再試
+        case failed
+
+        /// 裝置不能使用鑰匙圈
+        case unavailable
     }
 
     /// sheet 裡顯示的說明
     var message: LocalizedStringResource {
-        switch self {
-        case .saveFailed:
+        switch (operation, reason) {
+        case (.save, .failed):
             "settings.preference.message.aiKeySaveFailed"
 
-        case .saveUnavailable:
+        case (.save, .unavailable):
             "settings.preference.message.aiKeySaveUnavailable"
 
-        case .clearFailed:
+        case (.clear, .failed):
             "settings.preference.message.aiKeyClearFailed"
 
-        case .clearUnavailable:
+        case (.clear, .unavailable):
             "settings.preference.message.aiKeyClearUnavailable"
         }
     }

@@ -17,16 +17,16 @@ struct ViewAnimationSwitchScanTests {
     @Test
     func uiViewSetAnimationsEnabled_生產碼_只在UI測試harness以參數接線一次() throws {
         // Given
-        let root = TestPaths.iosRoot.appending(path: "BuyLedger")
+        let snapshot = try GuardSourceSnapshots.strippedApp.get()
         let expression = try NSRegularExpression(
             pattern: #"\bUIView\s*\.\s*setAnimationsEnabled\s*\(\s*\$0\s*\)"#
         )
 
         // When
-        let scan = try Self.countMatches(of: expression, under: root)
+        let scan = Self.countMatches(of: expression, in: snapshot)
 
         // Then
-        #expect(scan.fileCount > 0, "\(root.lastPathComponent) 沒有 .swift 檔可掃描")
+        #expect(scan.fileCount > 0, "\(snapshot.root.lastPathComponent) 沒有 .swift 檔可掃描")
         #expect(
             scan.matchCounts == ["App/Testing/BLUITestHarness.swift": 1],
             "UIView.setAnimationsEnabled($0) 的命中位置與次數：\(scan.matchCounts)"
@@ -39,14 +39,14 @@ struct ViewAnimationSwitchScanTests {
     @Test
     func setAnimationsEnabled_生產碼_只在harness接線與判斷各出現一次() throws {
         // Given
-        let root = TestPaths.iosRoot.appending(path: "BuyLedger")
+        let snapshot = try GuardSourceSnapshots.strippedApp.get()
         let expression = try NSRegularExpression(pattern: #"\bsetAnimationsEnabled\s*\("#)
 
         // When
-        let scan = try Self.countMatches(of: expression, under: root)
+        let scan = Self.countMatches(of: expression, in: snapshot)
 
         // Then
-        #expect(scan.fileCount > 0, "\(root.lastPathComponent) 沒有 .swift 檔可掃描")
+        #expect(scan.fileCount > 0, "\(snapshot.root.lastPathComponent) 沒有 .swift 檔可掃描")
         #expect(
             scan.matchCounts == ["App/Testing/BLUITestHarness.swift": 2],
             "setAnimationsEnabled 的命中位置與次數：\(scan.matchCounts)"
@@ -59,14 +59,14 @@ struct ViewAnimationSwitchScanTests {
     @Test
     func setAnimationsEnabledTrue_生產碼_不出現() throws {
         // Given
-        let root = TestPaths.iosRoot.appending(path: "BuyLedger")
+        let snapshot = try GuardSourceSnapshots.strippedApp.get()
         let expression = try NSRegularExpression(pattern: #"\bsetAnimationsEnabled\s*\(\s*true\b"#)
 
         // When
-        let scan = try Self.countMatches(of: expression, under: root)
+        let scan = Self.countMatches(of: expression, in: snapshot)
 
         // Then
-        #expect(scan.fileCount > 0, "\(root.lastPathComponent) 沒有 .swift 檔可掃描")
+        #expect(scan.fileCount > 0, "\(snapshot.root.lastPathComponent) 沒有 .swift 檔可掃描")
         #expect(scan.matchCounts == [:], "setAnimationsEnabled(true 的命中位置與次數：\(scan.matchCounts)")
     }
 }
@@ -75,31 +75,26 @@ struct ViewAnimationSwitchScanTests {
 
 private extension ViewAnimationSwitchScanTests {
 
-    /// 遞迴掃描 Swift 原始碼，剝除註解與字串後按相對路徑計算命中次數
+    /// 對剝除註解與字串後的原始碼按相對路徑計算命中次數
     ///
     /// - Parameters:
     ///   - expression: 要比對剝除後原始碼的正規表示式
-    ///   - root: 遞迴掃描的資料夾
+    ///   - snapshot: 剝除註解與字串後的原始碼
     /// - Returns: 掃描的 `.swift` 檔數與各命中檔案的相對路徑及次數
-    /// - Throws: 目錄無法列舉 (`#require` 失敗) 或原始檔讀取失敗時丟出錯誤
     static func countMatches(
         of expression: NSRegularExpression,
-        under root: URL
-    ) throws -> (fileCount: Int, matchCounts: [String: Int]) {
-        let files = try SwiftSourceFiles.swiftFiles(under: root)
+        in snapshot: SwiftSourceSnapshot<StrippedSwiftSource>
+    ) -> (fileCount: Int, matchCounts: [String: Int]) {
         var matchCounts: [String: Int] = [:]
-        for file in files {
-            let source = try String(contentsOf: file, encoding: .utf8)
-            let code = SwiftSourceStripping.strippedLines(of: source)
-                .joined(separator: "\n")
+        for file in snapshot.files {
+            let code = file.processed.text
             let range = NSRange(code.startIndex..<code.endIndex, in: code)
             let matchCount = expression.numberOfMatches(in: code, range: range)
             guard matchCount > 0 else {
                 continue
             }
-            let relativePath = SwiftSourceFiles.relativePath(of: file, under: root)
-            matchCounts[relativePath] = matchCount
+            matchCounts[file.relativePath] = matchCount
         }
-        return (fileCount: files.count, matchCounts: matchCounts)
+        return (fileCount: snapshot.files.count, matchCounts: matchCounts)
     }
 }

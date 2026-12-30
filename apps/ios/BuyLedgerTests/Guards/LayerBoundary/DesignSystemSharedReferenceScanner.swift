@@ -8,12 +8,30 @@
 import Foundation
 
 /// 掃描設計系統是否引用共用 Kotlin 模組或承載共用 Store 的型別
-enum DesignSystemSharedReferenceScanner {
+struct DesignSystemSharedReferenceScanner {
 
     // MARK: - Properties
 
+    /// 已移除註解與字串的設計系統原始碼
+    let sources: SwiftSourceSnapshot<StrippedSwiftSource>
+
+    /// 承載共用 Store 的型別名稱
+    let hostTypeNames: Set<String>
+
     /// 共用 Kotlin 模組名稱的比對，涵蓋 `import` 與完整限定名稱
-    private static let sharedModulePattern = #"BuyLedgerShared\w*"#
+    private let sharedModulePattern = #"BuyLedgerShared\w*"#
+
+    // MARK: - Init
+
+    /// 以掃描範圍與宿主型別名稱建立
+    ///
+    /// - Parameters:
+    ///   - sources: 已移除註解與字串的設計系統原始碼
+    ///   - hostTypeNames: 承載共用 Store 的型別名稱
+    init(sources: SwiftSourceSnapshot<StrippedSwiftSource>, hostTypeNames: Set<String>) {
+        self.sources = sources
+        self.hostTypeNames = hostTypeNames
+    }
 }
 
 // MARK: - Nested Types
@@ -53,14 +71,40 @@ extension DesignSystemSharedReferenceScanner {
     /// - Parameters:
     ///   - source: 要掃描的 Swift 原始碼
     ///   - file: 回報違規時使用的檔案路徑
-    ///   - hostTypeNames: 承載共用 Store 的型別名稱
     /// - Returns: 依出現順序排列的違規引用
     /// - Throws: 正規表示式建立失敗時丟出錯誤
-    static func violations(
-        in source: String,
-        file: String,
-        hostTypeNames: Set<String>
-    ) throws -> [Violation] {
+    func violations(in source: String, file: String) throws -> [Violation] {
+        try violations(in: StrippedSwiftSource(source), file: file)
+    }
+
+    /// 掃描設計系統目錄的全部 Swift 檔案
+    ///
+    /// - Returns: 掃描檔數與違規引用
+    /// - Throws: 正規表示式建立失敗時丟出錯誤
+    func scan() throws -> ScanResult {
+        var found: [Violation] = []
+
+        for file in sources.files {
+            found += try violations(in: file.processed, file: file.relativePath)
+        }
+
+        let sorted = found.sorted { ($0.file, $0.line) < ($1.file, $1.line) }
+        return ScanResult(scannedFileCount: sources.files.count, violations: sorted)
+    }
+}
+
+// MARK: - Private Method
+
+private extension DesignSystemSharedReferenceScanner {
+
+    /// 找出已移除註解與字串的原始碼引用共用模組或宿主型別的位置
+    ///
+    /// - Parameters:
+    ///   - source: 已移除註解與字串的原始碼
+    ///   - file: 回報違規時使用的檔案路徑
+    /// - Returns: 依出現順序排列的違規引用
+    /// - Throws: 正規表示式建立失敗時丟出錯誤
+    func violations(in source: StrippedSwiftSource, file: String) throws -> [Violation] {
         let names = [sharedModulePattern]
             + hostTypeNames.sorted().map(NSRegularExpression.escapedPattern(for:))
         let expression = try NSRegularExpression(
@@ -68,7 +112,7 @@ extension DesignSystemSharedReferenceScanner {
         )
         var violations: [Violation] = []
 
-        for (index, code) in SwiftSourceStripping.strippedLines(of: source).enumerated() {
+        for (index, code) in source.lines.enumerated() {
             let range = NSRange(code.startIndex..<code.endIndex, in: code)
             for match in expression.matches(in: code, range: range) {
                 guard let matchRange = Range(match.range, in: code) else {
@@ -80,27 +124,5 @@ extension DesignSystemSharedReferenceScanner {
             }
         }
         return violations
-    }
-
-    /// 掃描設計系統目錄的全部 Swift 檔案
-    ///
-    /// - Returns: 掃描檔數與違規引用
-    /// - Throws: 目錄列舉、原始檔讀取或正規表示式建立失敗時丟出錯誤
-    static func scan() throws -> ScanResult {
-        let root = LayerBoundaryScanner.designSystemRoot
-        let files = try SwiftSourceFiles.swiftFiles(under: root)
-        let hostTypeNames = try LayerBoundaryScanner.sharedStoreTopLevelDeclarationNames()
-        var found: [Violation] = []
-
-        for file in files {
-            found += try violations(
-                in: String(contentsOf: file, encoding: .utf8),
-                file: SwiftSourceFiles.relativePath(of: file, under: root),
-                hostTypeNames: hostTypeNames
-            )
-        }
-
-        let sorted = found.sorted { ($0.file, $0.line) < ($1.file, $1.line) }
-        return ScanResult(scannedFileCount: files.count, violations: sorted)
     }
 }

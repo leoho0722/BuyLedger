@@ -18,7 +18,13 @@ import BuyLedgerSharedDebugSupport
 ///
 /// 系統功能與系統值由 `AppPlatform` 替換，這裡處理資料的清除與種子，以及套在正式組裝結果上的測試行為
 @MainActor
-enum BLUITestHarness {}
+struct BLUITestHarness {
+
+    // MARK: - Properties
+
+    /// 這次啟動的 UI 測試啟動設定
+    let configuration: BLUITestConfiguration
+}
 
 // MARK: - Internal Method
 
@@ -27,23 +33,18 @@ extension BLUITestHarness {
 
     /// 帶 UI 測試啟動參數時清除上一次啟動的資料，並寫入測試的設定，否則不影響正式路徑
     ///
-    /// - Parameters:
-    ///   - settingsService: 寫入設定的操作
-    ///   - configuration: UI 測試啟動設定
+    /// - Parameter settingsService: 寫入設定的操作
     /// - Note: 要在建立共用容器之前呼叫：容器建立時就會讀取偏好，之後的步驟可能開啟資料庫
     /// - Note: UI 測試模式預設關閉 UIView 動畫，帶 `-BLUITestKeepViewAnimations` 時保留
-    static func prepareEnvironmentIfNeeded(
-        settingsService: SettingsService,
-        configuration: BLUITestConfiguration = .current
-    ) {
+    func prepareEnvironmentIfNeeded(settingsService: SettingsService) {
         guard configuration.isEnabled else {
             return
         }
 
-        applyViewAnimationPolicy(for: configuration) {
+        applyViewAnimationPolicy {
             UIView.setAnimationsEnabled($0)
         }
-        resetStoredData(for: configuration)
+        resetStoredData()
         if configuration.shouldDamageSharedDatabase {
             damageSharedDatabase(at: configuration.migrationFileLocations)
         }
@@ -52,43 +53,40 @@ extension BLUITestHarness {
 
     /// 帶 UI 測試啟動參數時準備測試的 SwiftData，否則不影響正式路徑
     ///
-    /// - Parameter configuration: UI 測試啟動設定
     /// - Returns: 要匯入時是已經放好種子的資料庫；其他啟動的裝置上沒有 SwiftData，開啟它代表 App 有錯；
     ///   不是 UI 測試時為 `nil`
-    /// - Note: 要在 `prepareEnvironmentIfNeeded(settingsService:configuration:)` 之後呼叫，
-    ///   需要重設的檔案那時已經刪除
-    static func prepareLegacyStoreIfNeeded(
-        configuration: BLUITestConfiguration = .current
-    ) -> LegacyStore? {
+    /// - Note: 要在 `prepareEnvironmentIfNeeded(settingsService:)` 之後呼叫，需要重設的檔案那時已經刪除
+    func prepareLegacyStoreIfNeeded() -> LegacyStore? {
         guard configuration.isEnabled else {
             return nil
         }
         guard configuration.hasLegacyStore else {
-            return LegacyStore(source: .file(configuration.unusedLegacyStoreURL)) {
+            return LegacyStore(fileURL: configuration.unusedLegacyStoreURL) {
                 fatalError("[BuyLedger][UITest] 裝置上沒有 SwiftData 的啟動不可以開啟它")
             }
         }
 
         let container: ModelContainer
-        let source: LegacyStoreSource
-        let storeLocation: BuyLedgerDatabase.StoreLocation
+        let fileURL: URL?
+        let resolveStoreDirectory: (@Sendable () throws -> URL)?
         let shouldSeed: Bool
 
         switch configuration.persistenceMode {
         case .inMemory:
-            container = PersistenceContainer.makeInMemory(for: .testing)
-            source = .inMemory
-            storeLocation = .inMemory
+            container = PersistenceContainer(storeURL: nil).makeInMemory(for: .testing)
+            fileURL = nil
+            resolveStoreDirectory = nil
             shouldSeed = true
 
         case .persistent:
             let storeURL = configuration.persistentStoreURL
-            source = .file(storeURL)
-            storeLocation = .directory(storeURL.deletingLastPathComponent())
+            let storeDirectory = storeURL.deletingLastPathComponent()
+            fileURL = storeURL
+            resolveStoreDirectory = { storeDirectory }
             shouldSeed = !FileManager.default.fileExists(atPath: storeURL.path)
 
             do {
-                container = try PersistenceContainer.makePersistentForTesting(storeURL: storeURL)
+                container = try PersistenceContainer(storeURL: storeURL).makePersistentForTesting()
             } catch {
                 // UI 測試環境建不起來就無法進行測試，直接中止讓失敗立即浮現
                 fatalError(
@@ -110,35 +108,31 @@ extension BLUITestHarness {
             }
         }
 
-        let database = BuyLedgerDatabase(modelContainer: container, storeLocation: storeLocation)
-        return LegacyStore(source: source) {
+        let database = BuyLedgerDatabase(
+            modelContainer: container,
+            resolveStoreDirectory: resolveStoreDirectory
+        )
+        return LegacyStore(debugFileURL: fileURL) {
             LegacyStore.Opening(database: database, isAvailable: true)
         }
     }
 
     /// 帶 UI 測試啟動參數時，讓共用 Store 的查詢與寫入依測試要求失敗
     ///
-    /// - Parameters:
-    ///   - environment: App 的共用物件
-    ///   - configuration: UI 測試啟動設定
+    /// - Parameter environment: App 的共用物件
     /// - Note: 要在建立任何 Store 之前呼叫，查詢建立之後不再改變讀取的方式
-    static func injectLedgerFaultsIfNeeded(
-        into environment: SharedEnvironment,
-        configuration: BLUITestConfiguration = .current
-    ) {
-        injectLedgerQueryFaultIfNeeded(into: environment, configuration: configuration)
-        injectLedgerWriteFaultIfNeeded(into: environment, configuration: configuration)
+    func injectLedgerFaultsIfNeeded(into environment: SharedEnvironment) {
+        injectLedgerQueryFaultIfNeeded(into: environment)
+        injectLedgerWriteFaultIfNeeded(into: environment)
     }
 
     /// 讓共用 Store 的查詢依啟動參數失敗；不是 UI 測試或沒有要求查詢失敗時，不改變讀取的方式
     ///
     /// - Parameters:
     ///   - environment: 提供查詢的共用物件
-    ///   - configuration: UI 測試啟動設定
     ///   - sleep: 失敗之前等待指定的時長
-    static func injectLedgerQueryFaultIfNeeded(
+    func injectLedgerQueryFaultIfNeeded(
         into environment: SharedEnvironment,
-        configuration: BLUITestConfiguration,
         sleep: @escaping BLUITestLedgerQueryFault.Sleep = { try await Task.sleep(for: $0) }
     ) {
         guard configuration.isEnabled,
@@ -153,11 +147,9 @@ extension BLUITestHarness {
     ///
     /// - Parameters:
     ///   - environment: 提供寫入操作的共用物件
-    ///   - configuration: UI 測試啟動設定
     ///   - sleep: 交錯失敗時新增類別回覆之前的等待
-    static func injectLedgerWriteFaultIfNeeded(
+    func injectLedgerWriteFaultIfNeeded(
         into environment: SharedEnvironment,
-        configuration: BLUITestConfiguration,
         sleep: @escaping BLUITestLedgerWriteFault.Sleep = { try await Task.sleep(for: $0) }
     ) {
         guard configuration.isEnabled,
@@ -170,18 +162,13 @@ extension BLUITestHarness {
 
     /// 測試模式且未要求保留動畫時關閉一次 UIView 動畫，其餘情況不碰動畫開關
     ///
-    /// - Parameters:
-    ///   - configuration: UI 測試啟動設定
-    ///   - setAnimationsEnabled: 設定動畫開關的函式，正式路徑傳入 `UIView.setAnimationsEnabled`
+    /// - Parameter setAnimationsEnabled: 設定動畫開關的函式，正式路徑傳入 `UIView.setAnimationsEnabled`
     /// - Note: 介面變化後 XCTest 的閒置等待可能一直逾時，關閉動畫可避免
     /// - Note: 保留參數供驗證呈現競態的測試使用，這類競態只發生在動畫期間
     /// - Note: 升級 Xcode 或 iPad 模擬器執行環境時重新確認是否仍需關閉：暫時拿掉本方法的呼叫，
     ///   跑一次 iPad 完整 UI 回歸，`App animations complete notification not received`
     ///   為 0 次且全部通過才可移除
-    static func applyViewAnimationPolicy(
-        for configuration: BLUITestConfiguration,
-        setAnimationsEnabled: (Bool) -> Void
-    ) {
+    func applyViewAnimationPolicy(setAnimationsEnabled: (Bool) -> Void) {
         guard configuration.isEnabled, !configuration.shouldKeepViewAnimations else {
             return
         }
@@ -190,13 +177,10 @@ extension BLUITestHarness {
 
     /// 切換要中止時一律回報沒有可用空間，其他情況原樣返回
     ///
-    /// - Parameters:
-    ///   - readAvailableCapacity: 正式的讀取方式
-    ///   - configuration: UI 測試啟動設定
+    /// - Parameter readAvailableCapacity: 正式的讀取方式
     /// - Returns: 讀取指定位置可用空間的方式
-    static func availableCapacityReader(
-        replacing readAvailableCapacity: @escaping @Sendable (URL) -> Int64?,
-        configuration: BLUITestConfiguration = .current
+    func availableCapacityReader(
+        replacing readAvailableCapacity: @escaping @Sendable (URL) -> Int64?
     ) -> @Sendable (URL) -> Int64? {
         guard configuration.isEnabled, configuration.migration == .notSwitched else {
             return readAvailableCapacity
@@ -209,13 +193,8 @@ extension BLUITestHarness {
     /// - Parameters:
     ///   - service: 正式的照片操作
     ///   - writer: 正規化照片並寫進暫存目錄
-    ///   - configuration: UI 測試啟動設定
     /// - Returns: 匯入照片與刪除暫存檔的操作
-    static func photoService(
-        replacing service: PhotoService,
-        writer: StagedPhotoWriter,
-        configuration: BLUITestConfiguration = .current
-    ) -> PhotoService {
+    func photoService(replacing service: PhotoService, writer: StagedPhotoWriter) -> PhotoService {
         guard configuration.isEnabled else {
             return service
         }
@@ -235,12 +214,10 @@ extension BLUITestHarness {
     /// - Parameters:
     ///   - makeStateStore: 正式的建立方式
     ///   - now: 取得目前時間，要和共用資料庫的時鐘相同
-    ///   - configuration: UI 測試啟動設定
     /// - Returns: 依狀態檔所在的目錄與目前的版本建立讀寫狀態檔的物件的方式
-    static func stateStoreFactory(
+    func stateStoreFactory(
         replacing makeStateStore: @escaping @Sendable (URL, String) -> MigrationStateStore,
-        now: @escaping @Sendable () -> Date,
-        configuration: BLUITestConfiguration = .current
+        now: @escaping @Sendable () -> Date
     ) -> @Sendable (URL, String) -> MigrationStateStore {
         guard configuration.shouldSeedSharedDatabase else {
             return makeStateStore
@@ -259,12 +236,10 @@ extension BLUITestHarness {
     /// - Parameters:
     ///   - service: 正式的遷移服務
     ///   - environment: 要放種子的共用物件
-    ///   - configuration: UI 測試啟動設定
     /// - Returns: UI 測試使用的遷移服務
-    static func applyMigrationPolicy(
+    func applyMigrationPolicy(
         to service: MigrationService,
-        environment: KotlinReference<SharedEnvironment>,
-        configuration: BLUITestConfiguration = .current
+        environment: KotlinReference<SharedEnvironment>
     ) -> MigrationService {
         guard configuration.isEnabled else {
             return service
@@ -287,7 +262,7 @@ extension BLUITestHarness {
     /// 清除指定的資料庫檔案，以及 SQLite 放在旁邊的 `-shm` 與 `-wal`
     ///
     /// - Parameter storeURL: 要清除的 store 路徑
-    static func removePersistentStore(at storeURL: URL) {
+    func removePersistentStore(at storeURL: URL) {
         let paths = ["", "-shm", "-wal"].map { storeURL.path + $0 }
 
         for path in paths where FileManager.default.fileExists(atPath: path) {
@@ -313,7 +288,7 @@ private extension BLUITestHarness {
     /// - Parameters:
     ///   - stateStore: 這次啟動使用的狀態檔
     ///   - date: 記為切換的時間
-    nonisolated static func recordSwitchIfNeeded(
+    nonisolated func recordSwitchIfNeeded(
         in stateStore: MigrationStateStore,
         at date: Date
     ) {
@@ -343,7 +318,7 @@ private extension BLUITestHarness {
     ///   - environment: 要放種子的共用物件
     ///   - service: 正式的遷移服務
     /// - Returns: 關卡的串流
-    nonisolated static func gatesAfterSeeding(
+    nonisolated func gatesAfterSeeding(
         _ profile: BLUITestSeedProfile,
         in environment: KotlinReference<SharedEnvironment>,
         of service: MigrationService
@@ -367,7 +342,7 @@ private extension BLUITestHarness {
     /// - Parameters:
     ///   - profile: 要寫入的種子組合
     ///   - environment: 要放種子的共用物件
-    nonisolated static func writeSeed(
+    nonisolated func writeSeed(
         _ profile: BLUITestSeedProfile,
         to environment: KotlinReference<SharedEnvironment>
     ) async {
@@ -390,7 +365,7 @@ private extension BLUITestHarness {
     ///
     /// - Parameter service: 正式的遷移服務
     /// - Returns: 關卡的串流
-    nonisolated static func gatesAfterMigration(
+    nonisolated func gatesAfterMigration(
         of service: MigrationService
     ) -> AsyncStream<MigrationStatus.LaunchGate> {
         let gates = service.prepare()
@@ -413,9 +388,7 @@ private extension BLUITestHarness {
     }
 
     /// 清除上一次啟動留下的設定、資料庫與遷移檔案，要保留的資料不清除
-    ///
-    /// - Parameter configuration: UI 測試啟動設定
-    static func resetStoredData(for configuration: BLUITestConfiguration) {
+    func resetStoredData() {
         var shouldRemoveMigrationFiles = configuration.shouldRemoveMigrationFiles
 
         switch configuration.persistenceMode {
@@ -441,7 +414,7 @@ private extension BLUITestHarness {
     }
 
     /// 清除 App 的 `UserDefaults` 測試資料
-    static func resetPersistedState() {
+    func resetPersistedState() {
         if let domain = Bundle.main.bundleIdentifier {
             UserDefaults.standard.removePersistentDomain(forName: domain)
         } else {
@@ -452,7 +425,7 @@ private extension BLUITestHarness {
     /// 把上一次啟動留下的共用資料庫換成不是資料庫的內容，之後的開啟都會失敗；還沒有資料庫時不處理
     ///
     /// - Parameter locations: UI 測試的遷移檔案位置
-    static func damageSharedDatabase(at locations: MigrationFileLocations) {
+    func damageSharedDatabase(at locations: MigrationFileLocations) {
         let databaseURL = locations.sharedDatabaseDirectory.appending(path: "BuyLedger-shared.db")
         guard FileManager.default.fileExists(atPath: databaseURL.path) else {
             return
@@ -471,7 +444,7 @@ private extension BLUITestHarness {
     /// 清除上一次啟動留下的遷移檔案
     ///
     /// - Parameter locations: UI 測試的遷移檔案位置
-    static func removeMigrationFiles(at locations: MigrationFileLocations) {
+    func removeMigrationFiles(at locations: MigrationFileLocations) {
         guard FileManager.default.fileExists(atPath: locations.rootDirectory.path) else {
             return
         }

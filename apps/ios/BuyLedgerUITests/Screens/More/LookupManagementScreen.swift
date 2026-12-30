@@ -22,22 +22,25 @@ struct LookupManagementScreen {
 extension LookupManagementScreen {
 
     /// 主檔管理頁所操作的項目種類
-    enum Kind {
+    struct Kind: Sendable {
 
         /// 商品類別
-        case categories
+        static let categories = Kind(row: .categories)
 
         /// 付款方式
-        case paymentMethods
+        static let paymentMethods = Kind(row: .paymentMethods)
 
         /// 訂單來源
-        case orderSources
+        static let orderSources = Kind(row: .orderSources)
 
         /// 費用項目
-        case feeItems
+        static let feeItems = Kind(row: .feeItems)
 
         /// 對帳狀態
-        case reconciliationStatuses
+        static let reconciliationStatuses = Kind(row: .reconciliationStatuses)
+
+        /// 更多分頁裡通往這種主檔的入口
+        let row: BLAccessibilityID.More.Row
     }
 
     /// 刪除主檔項目的觸發方式
@@ -140,24 +143,7 @@ extension LookupManagementScreen {
     ) throws(UITestError) -> Self {
         let root = RootNavigationScreen(app: app)
         try root.goToMore(file: file, line: line)
-        let row: BLAccessibilityID.More.Row
-        switch kind {
-        case .categories:
-            row = .categories
-
-        case .paymentMethods:
-            row = .paymentMethods
-
-        case .orderSources:
-            row = .orderSources
-
-        case .feeItems:
-            row = .feeItems
-
-        case .reconciliationStatuses:
-            row = .reconciliationStatuses
-        }
-        let entry = app.descendants(matching: .any)[BLAccessibilityID.More.row(row)]
+        let entry = app.descendants(matching: .any)[BLAccessibilityID.More.row(kind.row)]
         try entry.tapAfterWaiting(in: app, file: file, line: line)
         try root.requireForeground(
             identifiers: [

@@ -94,7 +94,7 @@ extension LegacyRecordScanner {
     ///   - amount: 數值
     ///   - field: 欄位名稱
     mutating func check(amount: Decimal, field: String) {
-        let parsed = try? CanonicalDecimal(parsing: CanonicalDecimal(amount).text) // 讀不回來就是要回報的問題
+        let parsed = CanonicalDecimal(parsing: CanonicalDecimal(amount).text) // 讀不回來就是要回報的問題
         if parsed?.value != amount {
             report(.invalidAmount, field: field)
         }

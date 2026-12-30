@@ -57,7 +57,7 @@ class AppSessionStoreTest {
     fun makeAppSessionStore_保存過英文_第一個狀態就是英文() = runTest {
         // 不用 `StoreTester`：受測的是建立 Store 的函式與第一個狀態
         // Given
-        PreferencesCodec.write(Preferences.defaults.copy(language = PreferredLanguage.ENGLISH), fixture.storage)
+        PreferencesCodec(fixture.storage).write(Preferences.defaults.copy(language = PreferredLanguage.ENGLISH))
 
         // When
         val store = fixture.openStore(this)

@@ -2,9 +2,10 @@ package com.leoho.buyledger.shared.data
 
 import com.leoho.buyledger.shared.coremodel.Campaign
 import com.leoho.buyledger.shared.coremodel.CampaignReminderLink
-import com.leoho.buyledger.shared.data.records.CampaignBaseComparison
+import com.leoho.buyledger.shared.coremodel.nameKey
 import com.leoho.buyledger.shared.data.records.CampaignRecords
 import com.leoho.buyledger.shared.data.records.OrderRecords
+import com.leoho.buyledger.shared.data.records.isSameDate
 import com.leoho.buyledger.shared.data.schema.LedgerDatabase
 import com.leoho.buyledger.shared.domain.LookupItemRename
 import com.leoho.buyledger.shared.domain.hasNameConflict
@@ -154,14 +155,14 @@ public class CampaignRepository @LedgerAssemblyApi constructor(
         val isExpected = if (base == null) {
             stored == null
         } else {
-            stored != null && CampaignBaseComparison.isUnchanged(stored, base)
+            stored != null && stored.isUnchanged(since = base)
         }
         if (!isExpected) return@write LedgerCommit.unchanged(CampaignSaveOutcome.Conflict(stored))
         if (records.fetchAll().hasNameConflict(campaign.name, original = base)) {
             return@write LedgerCommit.unchanged(CampaignSaveOutcome.NameTaken)
         }
 
-        val written = stored?.let { CampaignBaseComparison.preservingStoredForm(campaign, it) } ?: campaign
+        val written = stored?.let { campaign.preservingStoredForm(it) } ?: campaign
         records.save(written)
         complete(database, written)
         LedgerCommit.written(CampaignSaveOutcome.Saved)
@@ -177,6 +178,41 @@ public class CampaignRepository @LedgerAssemblyApi constructor(
     private suspend fun <T> write(block: (LedgerDatabase) -> LedgerCommit<T>): PersistenceResult<T> =
         writer.write { handle.commit(block) }
 }
+
+/**
+ * 檢查開團是否還是呼叫端讀到的內容；名稱以 [nameKey] 比對
+ *
+ * @param since 呼叫端編輯前讀到的開團
+ * @return 全部欄位都相同時為 `true`
+ */
+private fun Campaign.isUnchanged(since: Campaign): Boolean = isSameDate(openDate, since.openDate) &&
+    isSameDate(closeDate, since.closeDate) &&
+    isSameDate(settledDate, since.settledDate) &&
+    comparableContent() == since.comparableContent()
+
+/**
+ * 使用者沒有改的日期沿用資料庫的值，原樣存回時內容才不會變
+ *
+ * @param stored 資料庫目前的開團
+ * @return 可以取代 [stored] 的開團
+ */
+private fun Campaign.preservingStoredForm(stored: Campaign): Campaign = copy(
+    openDate = if (isSameDate(openDate, stored.openDate)) stored.openDate else openDate,
+    closeDate = if (isSameDate(closeDate, stored.closeDate)) stored.closeDate else closeDate,
+    settledDate = if (isSameDate(settledDate, stored.settledDate)) stored.settledDate else settledDate,
+)
+
+/**
+ * 轉成可以直接比較的內容
+ *
+ * @return 日期以外的內容，名稱換成比對用的寫法；日期另外比對
+ */
+private fun Campaign.comparableContent(): RawCampaign = toRawCampaign().copy(
+    name = nameKey(name),
+    openDateEpochMillis = 0,
+    closeDateEpochMillis = null,
+    settledDateEpochMillis = null,
+)
 
 /** 整筆寫入開團的結果 */
 public sealed interface CampaignSaveOutcome {

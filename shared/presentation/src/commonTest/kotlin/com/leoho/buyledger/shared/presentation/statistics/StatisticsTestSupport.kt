@@ -1,7 +1,6 @@
 package com.leoho.buyledger.shared.presentation.statistics
 
 import com.ionspin.kotlin.bignum.decimal.BigDecimal
-import com.leoho.buyledger.shared.capabilities.AppEnvironmentEvent
 import com.leoho.buyledger.shared.capabilities.AppEnvironmentEventEmitter
 import com.leoho.buyledger.shared.capabilities.AppEnvironmentEvents
 import com.leoho.buyledger.shared.capabilities.LedgerCalendarSettings
@@ -68,28 +67,24 @@ internal class AdjustableCalendarSource(var settings: LedgerCalendarSettings = t
     }
 }
 
-/** 由測試送出事件的環境事件平台 */
+/** 由測試回報變化的環境事件平台 */
 internal class ControlledEnvironmentEvents : AppEnvironmentEvents {
 
-    /** 還沒交給觀察者的事件 */
-    private val pending = Channel<AppEnvironmentEvent>(Channel.UNLIMITED)
+    /** 還沒交給觀察者的變化 */
+    private val pending = Channel<Unit>(Channel.UNLIMITED)
 
-    /**
-     * 送出一個事件
-     *
-     * @param event 發生的事件
-     */
-    fun send(event: AppEnvironmentEvent) {
-        pending.trySend(event)
+    /** 回報一次環境變化 */
+    fun send() {
+        pending.trySend(Unit)
     }
 
     /**
-     * 轉送 [send] 收到的事件，直到被取消
+     * 轉送 [send] 回報的變化，直到被取消
      *
-     * @param emitter 接收事件的物件
+     * @param emitter 接收變化的物件
      */
     override suspend fun observe(emitter: AppEnvironmentEventEmitter) {
-        for (event in pending) emitter.emit(event)
+        for (change in pending) emitter.environmentChanged()
     }
 }
 

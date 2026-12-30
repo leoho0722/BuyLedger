@@ -65,6 +65,48 @@ struct OrderDetailStoreBridgeTests {
         }
     }
 
+    /// 驗證共用 Store 算出的成本拆解經串流讀出時，固定項目與費用的種類、名稱、位置與金額都正確，費用依名稱排序
+    ///
+    /// - Throws: 建立資料庫、寫入訂單或讀取串流失敗時丟出錯誤
+    @Test("由共用 Store 產生的成本拆解讀得出每一種項目")
+    func makeOrderDetailStore_有運費與兩筆費用_讀出成本拆解的種類與金額() async throws {
+        try await SharedLedgerTestSupport.withLedger { environment in
+            // Given
+            let access = SharedOrderTestAccess(environment: environment, makeUUID: { UUID() })
+            try await access.putOrder(
+                .fixture(
+                    id: "A0001",
+                    itemCost: 1_000,
+                    internationalShipping: 50,
+                    chargedAmount: 2_000,
+                    feeEntries: [
+                        makeFixedFee(name: "包材費", value: 30),
+                        makeFixedFee(name: "代收費", value: 20),
+                    ]
+                )
+            )
+            let facade = environment.object.makeOrderDetailStore(orderId: "A0001")
+
+            // When
+            let opened = try await firstViewState(of: facade) { loadedContent(of: $0) != nil }
+            facade.close()
+
+            // Then
+            let breakdown = try #require(loadedContent(of: opened)?.costBreakdown)
+            #expect(breakdown.totalCost == 1_100)
+            #expect(
+                breakdown.components.map(\.kind) == [
+                    .itemCost,
+                    .internationalShipping,
+                    .fee(name: "代收費", index: 0),
+                    .fee(name: "包材費", index: 1),
+                ]
+            )
+            #expect(breakdown.components.map(\.amount) == [1_000, 50, 20, 30])
+            #expect(faults.events == [])
+        }
+    }
+
     /// 驗證輸出只能取走一次，關閉後丟棄還沒取走的輸出，再送出意圖沒有作用
     ///
     /// - Throws: 建立資料庫、寫入訂單或讀取串流失敗時丟出錯誤
@@ -123,6 +165,23 @@ private extension OrderDetailStoreBridgeTests {
         for orderID in orderIDs {
             try await access.putOrder(.fixture(id: orderID, status: .confirmed))
         }
+    }
+
+    /// 建立一筆固定金額的費用
+    ///
+    /// - Parameters:
+    ///   - name: 費用名稱
+    ///   - value: 金額
+    /// - Returns: 費用
+    func makeFixedFee(name: String, value: Decimal) -> OrderFeeEntry {
+        OrderFeeEntry(
+            name: name,
+            calculation: .fixedAmount,
+            rateBase: .chargedAmount,
+            rounding: .roundDown,
+            value: value,
+            origin: .orderSource
+        )
     }
 
     /// 取出已經讀到的訂單

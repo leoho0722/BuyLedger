@@ -59,7 +59,7 @@ struct LookupManagementStoreFactoryTests {
 
             // Then
             #expect(initial == .makeSample(hasLoaded: false))
-            #expect(handle.host.viewState.form == .addition(.makeSample()))
+            #expect(handle.host.viewState.form == .makeSample())
             #expect(handle.close() == [])
         }
     }

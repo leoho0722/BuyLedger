@@ -6,7 +6,7 @@ import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 
 /** KDoc 是否寫完整的單元測試 */
-class KDocCoverageTest {
+class CheckKDocTest {
 
     /** 驗證各種宣告都寫完整時沒有缺漏，函式本體與匿名物件裡的宣告不必寫 */
     @Test
@@ -126,7 +126,7 @@ class KDocCoverageTest {
         """.trimIndent()
 
         // When / Then
-        assertEquals(emptyList(), KDocCoverage.violations(mapOf("a/A.kt" to source)))
+        assertEquals(emptyList(), CheckKDoc.violations(mapOf("a/A.kt" to source)))
     }
 
     /** 驗證沒有 KDoc 的宣告都會指出檔案、行號與名稱，包含私有的宣告與測試 */
@@ -154,7 +154,7 @@ class KDocCoverageTest {
         """.trimIndent()
 
         // When
-        val violations = KDocCoverage.violations(mapOf("a/src/commonTest/A.kt" to source))
+        val violations = CheckKDoc.violations(mapOf("a/src/commonTest/A.kt" to source))
 
         // Then
         val expected = listOf(
@@ -191,7 +191,7 @@ class KDocCoverageTest {
         """.trimIndent()
 
         // When
-        val violations = KDocCoverage.violations(mapOf("B.kt" to source))
+        val violations = CheckKDoc.violations(mapOf("B.kt" to source))
 
         // Then
         val expected = listOf(
@@ -250,7 +250,7 @@ class KDocCoverageTest {
         """.trimIndent()
 
         // When
-        val violations = KDocCoverage.violations(mapOf("C.kt" to source))
+        val violations = CheckKDoc.violations(mapOf("C.kt" to source))
 
         // Then
         val expected = listOf(
@@ -287,7 +287,7 @@ class KDocCoverageTest {
         """.trimIndent()
 
         // When
-        val violations = KDocCoverage.violations(mapOf("D.kt" to source))
+        val violations = CheckKDoc.violations(mapOf("D.kt" to source))
 
         // Then
         val expected = listOf(
@@ -328,7 +328,7 @@ class KDocCoverageTest {
         """.trimIndent()
 
         // When
-        val violations = KDocCoverage.violations(mapOf("E.kt" to source))
+        val violations = CheckKDoc.violations(mapOf("E.kt" to source))
 
         // Then
         assertEquals(listOf("E.kt:6 save 多了 @return", "E.kt:13 count 多了 @return"), violations)
@@ -341,7 +341,7 @@ class KDocCoverageTest {
         val source = "/** 說明 */\ncontext(scope: Scope) fun run() = Unit"
 
         // When
-        val error = assertFailsWith<IllegalStateException> { KDocCoverage.violations(mapOf("G.kt" to source)) }
+        val error = assertFailsWith<IllegalStateException> { CheckKDoc.violations(mapOf("G.kt" to source)) }
 
         // Then
         assertContains(error.message.orEmpty(), "第 2 行的 context 不是看得懂的宣告")
@@ -365,7 +365,7 @@ class KDocCoverageTest {
         sources.forEach { source ->
             // When
             val error = assertFailsWith<IllegalStateException>(source) {
-                KDocCoverage.violations(mapOf("F.kt" to source))
+                CheckKDoc.violations(mapOf("F.kt" to source))
             }
 
             // Then

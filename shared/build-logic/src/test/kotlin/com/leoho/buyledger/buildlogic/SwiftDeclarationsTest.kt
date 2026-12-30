@@ -23,7 +23,7 @@ class SwiftDeclarationsTest {
         """.trimIndent()
 
         // When
-        val declarations = SwiftDeclarations.extract(source)
+        val declarations = SwiftDeclarations.extract(source).lines
 
         // Then
         assertEquals(
@@ -68,7 +68,7 @@ class SwiftDeclarationsTest {
         """.trimIndent()
 
         // When
-        val declarations = SwiftDeclarations.extract(source)
+        val declarations = SwiftDeclarations.extract(source).lines
 
         // Then
         assertEquals(
@@ -104,7 +104,7 @@ class SwiftDeclarationsTest {
         """.trimIndent()
 
         // When
-        val declarations = SwiftDeclarations.extract(source)
+        val declarations = SwiftDeclarations.extract(source).lines
 
         // Then
         assertEquals(
@@ -139,7 +139,7 @@ class SwiftDeclarationsTest {
         """.trimIndent()
 
         // When
-        val declarations = SwiftDeclarations.extract(source)
+        val declarations = SwiftDeclarations.extract(source).lines
 
         // Then
         assertEquals(emptyList(), declarations)
@@ -161,7 +161,7 @@ class SwiftDeclarationsTest {
         """.trimIndent()
 
         // When
-        val declarations = SwiftDeclarations.extract(source)
+        val declarations = SwiftDeclarations.extract(source).lines
 
         // Then
         assertEquals(
@@ -189,7 +189,7 @@ class SwiftDeclarationsTest {
         """.trimIndent()
 
         // When
-        val declarations = SwiftDeclarations.extract(source)
+        val declarations = SwiftDeclarations.extract(source).lines
 
         // Then
         assertEquals(

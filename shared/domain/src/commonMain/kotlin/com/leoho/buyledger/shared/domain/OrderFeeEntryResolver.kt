@@ -9,17 +9,25 @@ import com.leoho.buyledger.shared.coremodel.OrderFeeEntry
 import com.leoho.buyledger.shared.coremodel.OrderSourceInfo
 import com.leoho.buyledger.shared.coremodel.nameKey
 
-/** 新訂單、選擇訂單來源與選擇付款方式時帶入哪些費用 */
-public object OrderFeeEntryResolver {
+/**
+ * 新訂單、選擇訂單來源與選擇付款方式時帶入哪些費用
+ *
+ * @property feeItems 費用項目主檔
+ * @property orderSources 訂單來源主檔
+ * @property collator 名稱在畫面上的排序規則
+ */
+public class OrderFeeEntryResolver(
+    private val feeItems: List<FeeItemInfo>,
+    private val orderSources: List<OrderSourceInfo>,
+    private val collator: NameCollator,
+) {
 
     /**
      * 列出新訂單帶入的費用
      *
-     * @param feeItems 費用項目主檔
-     * @param collator 名稱在畫面上的排序規則
      * @return 每個套用於新訂單的費用項目各一筆，數值是預設值、來源是 [FeeEntryOrigin.OTHER]，依名稱排序
      */
-    public fun newOrderEntries(feeItems: List<FeeItemInfo>, collator: NameCollator): List<OrderFeeEntry> = feeItems
+    public fun newOrderEntries(): List<OrderFeeEntry> = feeItems
         .filter { it.appliesToNewOrders }
         .sortedWith(compareBy(LookupNameOrdering(collator)) { it.name })
         .map { OrderFeeEntry(it, value = it.defaultValue, origin = FeeEntryOrigin.OTHER) }
@@ -29,24 +37,20 @@ public object OrderFeeEntryResolver {
      *
      * 換掉舊來源與舊付款方式的費用；新來源接受目前的付款方式時保留付款方式並帶入這個組合的費用，不接受時清空
      *
-     * @param orderSourceName 新選的訂單來源名稱
+     * @param orderSourceName 新選的訂單來源名稱；主檔找不到時不帶入費用，付款方式清空
      * @param entries 目前的費用清單
      * @param paymentMethod 目前的付款方式名稱；還沒選時是空字串
-     * @param feeItems 費用項目主檔
-     * @param orderSources 訂單來源主檔；找不到新選的來源時不帶入費用，付款方式清空
      * @return 更新後的費用清單與付款方式
      */
     public fun selectingOrderSource(
         orderSourceName: String,
         entries: List<OrderFeeEntry>,
         paymentMethod: String,
-        feeItems: List<FeeItemInfo>,
-        orderSources: List<OrderSourceInfo>,
     ): OrderFeeEntryResolution {
         val source = orderSources.named(orderSourceName)
         val sourceEntries = entries
             .filter { it.origin != FeeEntryOrigin.ORDER_SOURCE }
-            .applying(source?.fees.orEmpty(), FeeEntryOrigin.ORDER_SOURCE, feeItems)
+            .applying(source?.fees.orEmpty(), FeeEntryOrigin.ORDER_SOURCE)
             .filter { it.origin != FeeEntryOrigin.PAYMENT_METHOD }
 
         val fees = source?.fees(paymentMethod)
@@ -54,7 +58,7 @@ public object OrderFeeEntryResolver {
             return OrderFeeEntryResolution(sourceEntries, paymentMethod = "")
         }
         return OrderFeeEntryResolution(
-            entries = sourceEntries.applying(fees, FeeEntryOrigin.PAYMENT_METHOD, feeItems),
+            entries = sourceEntries.applying(fees, FeeEntryOrigin.PAYMENT_METHOD),
             paymentMethod = paymentMethod,
         )
     }
@@ -65,36 +69,26 @@ public object OrderFeeEntryResolver {
      * @param paymentMethodName 新選的付款方式名稱
      * @param entries 目前的費用清單
      * @param orderSource 目前的訂單來源名稱
-     * @param feeItems 費用項目主檔
-     * @param orderSources 訂單來源主檔
      * @return 更新後的費用清單；目前的來源不在主檔或不接受這個付款方式時，只移除舊付款方式的費用
      */
     public fun selectingPaymentMethod(
         paymentMethodName: String,
         entries: List<OrderFeeEntry>,
         orderSource: String,
-        feeItems: List<FeeItemInfo>,
-        orderSources: List<OrderSourceInfo>,
     ): List<OrderFeeEntry> {
         val fees = orderSources.named(orderSource)?.fees(paymentMethodName).orEmpty()
         return entries
             .filter { it.origin != FeeEntryOrigin.PAYMENT_METHOD }
-            .applying(fees, FeeEntryOrigin.PAYMENT_METHOD, feeItems)
+            .applying(fees, FeeEntryOrigin.PAYMENT_METHOD)
     }
 
     /**
      * 列出訂單來源接受的付款方式
      *
      * @param orderSource 訂單來源名稱
-     * @param orderSources 訂單來源主檔
-     * @param collator 名稱在畫面上的排序規則
      * @return 付款方式名稱，依名稱排序；來源不在主檔時是空清單
      */
-    public fun acceptedPaymentMethodNames(
-        orderSource: String,
-        orderSources: List<OrderSourceInfo>,
-        collator: NameCollator,
-    ): List<String> = orderSources
+    public fun acceptedPaymentMethodNames(orderSource: String): List<String> = orderSources
         .named(orderSource)
         ?.acceptedPaymentMethods
         .orEmpty()
@@ -106,35 +100,21 @@ public object OrderFeeEntryResolver {
      *
      * @param name 費用項目名稱
      * @param entries 目前的費用清單
-     * @param feeItems 費用項目主檔
-     * @param collator 名稱在畫面上的排序規則
      * @return 加入後的費用清單；已經有這筆費用或主檔沒有這個項目時和 [entries] 相同
      */
-    public fun addingFeeItem(
-        name: String,
-        entries: List<OrderFeeEntry>,
-        feeItems: List<FeeItemInfo>,
-        collator: NameCollator,
-    ): List<OrderFeeEntry> {
+    public fun addingFeeItem(name: String, entries: List<OrderFeeEntry>): List<OrderFeeEntry> {
         val key = nameKey(name)
-        val feeItem = addableFeeItems(feeItems, entries, collator).firstOrNull { nameKey(it.name) == key }
-            ?: return entries
+        val feeItem = addableFeeItems(entries).firstOrNull { nameKey(it.name) == key } ?: return entries
         return entries + OrderFeeEntry(feeItem, value = feeItem.defaultValue, origin = FeeEntryOrigin.OTHER)
     }
 
     /**
      * 列出還能加入的費用項目
      *
-     * @param feeItems 費用項目主檔
      * @param entries 目前的費用清單
-     * @param collator 名稱在畫面上的排序規則
      * @return 名稱還沒出現在 [entries] 的費用項目，依名稱排序
      */
-    public fun addableFeeItems(
-        feeItems: List<FeeItemInfo>,
-        entries: List<OrderFeeEntry>,
-        collator: NameCollator,
-    ): List<FeeItemInfo> {
+    public fun addableFeeItems(entries: List<OrderFeeEntry>): List<FeeItemInfo> {
         val existingKeys = entries.map { nameKey(it.name) }.toSet()
         return feeItems
             .filter { nameKey(it.name) !in existingKeys }
@@ -168,14 +148,9 @@ public object OrderFeeEntryResolver {
      *
      * @param fees 要帶入的費用數值
      * @param origin 帶入的費用標記的來源
-     * @param feeItems 費用項目主檔，提供帶入費用的設定
-     * @return 帶入後的費用清單
+     * @return 帶入後的費用清單，費用的設定取自費用項目主檔
      */
-    private fun List<OrderFeeEntry>.applying(
-        fees: List<FeeItemValue>,
-        origin: FeeEntryOrigin,
-        feeItems: List<FeeItemInfo>,
-    ): List<OrderFeeEntry> {
+    private fun List<OrderFeeEntry>.applying(fees: List<FeeItemValue>, origin: FeeEntryOrigin): List<OrderFeeEntry> {
         val result = toMutableList()
         for (fee in fees) {
             val key = nameKey(fee.feeItemName)

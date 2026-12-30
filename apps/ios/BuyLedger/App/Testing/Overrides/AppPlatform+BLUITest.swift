@@ -58,7 +58,7 @@ extension AppPlatform {
             ),
             openSettingsService: OpenSettingsService(open: { }),
             openWebPage: configuration.shouldShowOpenedAddress
-                ? BLUITestOpenedAddressAlert.show
+                ? BLUITestOpenedAddressAlert().show
                 : nil,
             significantTimeChangeService: production.significantTimeChangeService,
             backendClient: backendClient,
@@ -89,20 +89,10 @@ private extension AppPlatform {
         BiometricAuthService(
             isAvailable: { true },
             authenticate: { _ in
-                switch scenario {
-                case .success:
-                    return .success
-
-                case .successDelayed:
-                    // 讓 UI 測試先看到鎖定畫面，並在預設 8 秒的讀取延遲結束前解鎖
-                    try? await Task.sleep(for: .seconds(4)) // 失敗可忽略，因為取消延遲後仍回傳成功
-                    return .success
-
-                case .failure:
-                    // 讓 UI 測試觀察到重試的中間狀態
-                    try? await Task.sleep(for: .seconds(3)) // 失敗可忽略，因為取消延遲後仍回傳失敗
-                    return .failure
+                if let delay = scenario.delay {
+                    try? await Task.sleep(for: delay) // 失敗可忽略，因為取消延遲後仍回傳指定的結果
                 }
+                return scenario.result
             },
             biometryType: { .faceID }
         )
@@ -113,12 +103,11 @@ private extension AppPlatform {
     /// - Parameter access: 要模擬的行事曆權限
     /// - Returns: 只模擬授權與拒絕的行事曆提醒 Service
     static func makeCalendarReminderService(
-        access: BLUITestCalendarAccess
+        access: CalendarAccessResult
     ) -> CalendarReminderService {
-        let resolvedAccess: CalendarAccessResult = access == .granted ? .granted : .denied
-        return CalendarReminderService(
-            currentAccess: { resolvedAccess },
-            requestAccess: { resolvedAccess },
+        CalendarReminderService(
+            currentAccess: { access },
+            requestAccess: { access },
             addReminder: { _, _, _ in "ui-test-event-identifier" },
             removeReminder: { _ in }
         )
@@ -131,7 +120,7 @@ private extension AppPlatform {
     static func makeExchangeRateService(
         _ configuration: BLUITestConfiguration
     ) -> ExchangeRateService {
-        guard configuration.loadFailure != .exchangeRatesDelayed else {
+        guard configuration.loadFailure?.target != .exchangeRates else {
             return ExchangeRateService(
                 fetchLatest: { _ throws(APIError) in
                     if let readDelay = configuration.readDelay {
@@ -220,9 +209,19 @@ private extension AppPlatform {
         cache: any CurrencyCacheProtocol,
         backend: BackendClient
     ) -> CurrencyMetadataService {
-        guard configuration.loadFailure != .lookups else {
+        guard configuration.loadFailure?.target != .lookups else {
             let loadError: CurrencyMetadataServiceError = .persistence(
-                .storage(BLUITestErrorFactory.persistenceLoadFailed(source: .currencyCodes))
+                .storage(
+                    .fetchFailed(
+                        underlying: NSError(
+                            domain: "com.leoho.BuyLedger.ui-test",
+                            code: 1,
+                            userInfo: [
+                                NSLocalizedDescriptionKey: "UI 測試注入的載入失敗 (currencyCodes)"
+                            ]
+                        )
+                    )
+                )
             )
             return CurrencyMetadataService(
                 fetchCodes: { () throws(CurrencyMetadataServiceError) in

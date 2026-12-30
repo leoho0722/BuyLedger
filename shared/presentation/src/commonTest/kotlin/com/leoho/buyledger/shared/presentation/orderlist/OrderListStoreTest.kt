@@ -4,7 +4,6 @@ package com.leoho.buyledger.shared.presentation.orderlist
 
 import com.ionspin.kotlin.bignum.decimal.BigDecimal
 import com.leoho.buyledger.shared.capabilities.AiSummaryProviderOption
-import com.leoho.buyledger.shared.capabilities.AppEnvironmentEvent
 import com.leoho.buyledger.shared.capabilities.AppEnvironmentEventBus
 import com.leoho.buyledger.shared.capabilities.PreferencesCodec
 import com.leoho.buyledger.shared.capabilities.PreferencesRepository
@@ -228,7 +227,7 @@ class OrderListStoreTest {
             copy(inputs = inputs.copy(ledger = ledger, tab = tab))
         }
         clock.instant = june
-        environment.send(AppEnvironmentEvent.FOREGROUND)
+        environment.send()
         receive(EnvironmentChanged)
         val moment = makeListMoment(june)
         receive(DateContextRead(moment)) { copy(inputs = inputs.copy(moment = moment)) }
@@ -586,7 +585,7 @@ class OrderListStoreTest {
         store.send(OrderListIntent.TabVisibilityChanged(isVisible = false))
 
         // When
-        environment.send(AppEnvironmentEvent.FOREGROUND)
+        environment.send()
         testScheduler.runCurrent()
         finishHeldComputations(computeDispatcher)
 
@@ -674,7 +673,7 @@ class OrderListStoreTest {
         expectOutputs(OrderListOutput.FiltersChanged)
 
         // When
-        environment.send(AppEnvironmentEvent.FOREGROUND)
+        environment.send()
         receive(EnvironmentChanged)
         val moment = makeListMoment(clock.instant)
         receive(DateContextRead(moment)) { copy(inputs = inputs.copy(moment = moment)) }

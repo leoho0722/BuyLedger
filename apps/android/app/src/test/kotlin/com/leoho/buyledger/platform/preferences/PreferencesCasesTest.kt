@@ -77,14 +77,14 @@ class PreferencesCasesTest {
             PreferencesFile(file).use { launch ->
                 val telemetryConsent = openTelemetryConsent(telemetryConsentFile)
                 val storage = DevicePreferenceStorage(launch.preferences, telemetryConsent, appLanguage)
-                PreferencesCodec.write(preferences, storage)
+                PreferencesCodec(storage).write(preferences)
                 launch.awaitSaved { saved -> fileKeys.all { saved[it] == launch.preferences[it] } }
             }
         }
         return PreferencesFile(file).use { launch ->
             val telemetryConsent = openTelemetryConsent(telemetryConsentFile)
             val storage = DevicePreferenceStorage(launch.preferences, telemetryConsent, appLanguage)
-            val preferences = PreferencesCodec.read(storage)
+            val preferences = PreferencesCodec(storage).read()
             val savedConsent = telemetryConsent.value?.let { mapOf(PreferencesCodec.TELEMETRY_CONSENT_KEY to it) }
             val saved = launch.awaitSaved { true } + savedConsent.orEmpty()
             CaseOutput(

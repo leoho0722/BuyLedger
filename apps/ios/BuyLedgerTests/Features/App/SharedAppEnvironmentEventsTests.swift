@@ -44,8 +44,8 @@ struct SharedAppEnvironmentEventsTests {
         task.cancel()
 
         // Then
-        #expect(first == "FOREGROUND")
-        #expect(second == "SIGNIFICANT_TIME_CHANGE")
+        #expect(first == "environmentChanged")
+        #expect(second == "environmentChanged")
         await #expect(throws: CancellationError.self) { try await task.value }
     }
 

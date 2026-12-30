@@ -18,7 +18,7 @@ struct KeyboardDismissalScanTests {
     @Test
     func windowGestureOccurrences_正式原始碼_沒有視窗手勢與型別名稱比對() throws {
         // Given
-        let sources = try SwiftSourceFiles.strippedSources(under: productionRoot)
+        let sources = try GuardSourceSnapshots.strippedApp.get().strippedSources
 
         // When
         let files = windowGestureOccurrences(in: sources)
@@ -67,7 +67,7 @@ struct KeyboardDismissalScanTests {
     @Test
     func backgroundDismissalOccurrences_正式原始碼_沒有背景層收鍵盤() throws {
         // Given
-        let sources = try SwiftSourceFiles.strippedSources(under: productionRoot)
+        let sources = try GuardSourceSnapshots.strippedApp.get().strippedSources
 
         // When
         let files = backgroundDismissalOccurrences(in: sources)
@@ -157,11 +157,6 @@ struct KeyboardDismissalScanTests {
 // MARK: - Private Method
 
 private extension KeyboardDismissalScanTests {
-
-    /// App target 的掃描目錄
-    var productionRoot: URL {
-        TestPaths.iosRoot.appending(path: "BuyLedger")
-    }
 
     /// 使用 UIKit 手勢辨識器、攔截視窗事件或把型別轉成名稱的原始檔
     ///

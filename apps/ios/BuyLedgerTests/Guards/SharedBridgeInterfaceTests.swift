@@ -19,7 +19,7 @@ struct SharedBridgeInterfaceTests {
     func shortTypeNames_共用模組與App_沒有相同名稱() throws {
         // Given
         let summary = try interfaceSummary()
-        let sources = try swiftSources(in: "BuyLedger")
+        let sources = try GuardSourceSnapshots.blankedApp.get().files.map(\.processed)
 
         // When
         let sharedNames = shortTypeNames(in: summary)
@@ -85,7 +85,9 @@ struct SharedBridgeInterfaceTests {
 
             kotlin.time.Clock
             """
-        let appSources = ["struct LedgerOrder {}\n// struct Money {}\nenum OrderStatus {}"]
+        let appSources = [
+            BlankedSwiftSource("struct LedgerOrder {}\n// struct Money {}\nenum OrderStatus {}"),
+        ]
 
         // When
         let sharedNames = shortTypeNames(in: summary)
@@ -150,7 +152,7 @@ struct SharedBridgeInterfaceTests {
     func untestedFunctions_沒有真正呼叫_列出函式(source: String) {
         // Given
         let functions = ["makeClock", "openStore", ".close"]
-        let testSources = ["let clock = makeClock()", source]
+        let testSources = ["let clock = makeClock()", source].map(BlankedSwiftSource.init)
 
         // When
         let untestedFunctions = untestedFunctions(functions, in: testSources)
@@ -165,6 +167,7 @@ struct SharedBridgeInterfaceTests {
         // Given
         let functions = ["makeClock", "openStore", ".close"]
         let testSources = ["let clock = BuyLedgerShared.makeClock()", "openStore().close()"]
+            .map(BlankedSwiftSource.init)
 
         // When
         let untestedFunctions = untestedFunctions(functions, in: testSources)
@@ -193,7 +196,7 @@ struct SharedBridgeInterfaceTests {
                 }
             }
             """
-        let testSources = ["func beginWrite() -> Int64 { 1 }\nfunc close() {}"]
+        let testSources = [BlankedSwiftSource("func beginWrite() -> Int64 { 1 }\nfunc close() {}")]
 
         // When
         let untestedFunctions = untestedFunctions(
@@ -220,37 +223,17 @@ private extension SharedBridgeInterfaceTests {
         return try String(contentsOf: TestPaths.iosRoot.appending(path: path), encoding: .utf8)
     }
 
-    /// 讀取目錄裡所有 Swift 檔
-    ///
-    /// - Parameter directory: 相對於 `apps/ios` 的目錄
-    /// - Returns: 各檔案的內容
-    /// - Throws: 目錄無法列舉或檔案讀取失敗時丟出錯誤
-    func swiftSources(in directory: String) throws -> [String] {
-        try swiftFiles(in: directory).map { try String(contentsOf: $0, encoding: .utf8) }
-    }
-
     /// 讀取呼叫 `BuyLedgerShared` 的測試
     ///
-    /// - Returns: 各檔案的內容
+    /// - Returns: 各檔案註解與字串換成空格後的內容
     /// - Throws: 目錄無法列舉或檔案讀取失敗時丟出錯誤
     /// - Note: `SwiftExport` 開頭的檔案測試的是驗證模組，裡面同名的呼叫 (例如 `cancel()`) 不算
-    func bridgeTestSources() throws -> [String] {
-        try swiftFiles(in: "BuyLedgerTests/SharedBridge")
-            .filter { !$0.lastPathComponent.hasPrefix("SwiftExport") }
-            .map { try String(contentsOf: $0, encoding: .utf8) }
-    }
-
-    /// 列出目錄裡所有 Swift 檔
-    ///
-    /// - Parameter directory: 相對於 `apps/ios` 的目錄
-    /// - Returns: 各檔案的位置
-    /// - Throws: 目錄無法列舉時丟出錯誤
-    func swiftFiles(in directory: String) throws -> [URL] {
-        let root = TestPaths.iosRoot.appending(path: directory)
-        let enumerator = try #require(
-            FileManager.default.enumerator(at: root, includingPropertiesForKeys: nil)
-        )
-        return enumerator.compactMap { $0 as? URL }.filter { $0.pathExtension == "swift" }
+    func bridgeTestSources() throws -> [BlankedSwiftSource] {
+        try GuardSourceSnapshots.blankedUnitTests.get()
+            .subdirectory("SharedBridge")
+            .files
+            .filter { !$0.url.lastPathComponent.hasPrefix("SwiftExport") }
+            .map(\.processed)
     }
 
     /// 找出 Swift 不必寫命名空間就能使用的共用型別
@@ -266,10 +249,10 @@ private extension SharedBridgeInterfaceTests {
 
     /// 找出 App 在檔案頂層宣告的型別
     ///
-    /// - Parameter sources: App 的原始碼
+    /// - Parameter sources: App 註解與字串換成空格後的原始碼
     /// - Returns: 型別名稱
-    func appTypeNames(in sources: [String]) -> Set<String> {
-        typeNames(in: sources.map(DependencyConventionLexing.blankedCommentsAndStrings(in:)))
+    func appTypeNames(in sources: [BlankedSwiftSource]) -> Set<String> {
+        typeNames(in: sources.map(\.text))
     }
 
     /// 找出 `BuyLedgerShared` 開頭的模組的頂層函式，以及型別的方法
@@ -304,16 +287,15 @@ private extension SharedBridgeInterfaceTests {
     /// - Parameters:
     ///   - functions: 要檢查的函式名稱；方法以 `.` 開頭
     ///   - interfaceMethods: 測試的型別有實作就不必呼叫的方法
-    ///   - sources: 測試的原始碼
+    ///   - sources: 測試註解與字串換成空格後的原始碼
     /// - Returns: 沒有呼叫的函式名稱，維持原本的順序
     func untestedFunctions(
         _ functions: [String],
         interfaceMethods: Set<String> = [],
-        in sources: [String]
+        in sources: [BlankedSwiftSource]
     ) -> [String] {
         let mentions = sources
-            .map(DependencyConventionLexing.blankedCommentsAndStrings(in:))
-            .map { $0.replacing("BuyLedgerShared.", with: "") }
+            .map { $0.text.replacing("BuyLedgerShared.", with: "") }
             .flatMap { $0.matches(of: /(func )?(\.?)`?(\w+)`?\(/) }
         let calledNames = mentions
             .filter { $0.output.1 == nil }

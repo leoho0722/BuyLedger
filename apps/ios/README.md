@@ -115,7 +115,7 @@ apps/ios/
 │   │   │   │   ├── OrderSourceManagement/、PaymentMethodManagement/、FeeItemManagement/ # 訂單來源、付款方式與費用項目各自的管理畫面、畫面狀態、共用 Store 工廠與呈現宿主 (資料來自 shared/ 的 Store)
 │   │   │   │   ├── OrderSourceEditForm/、FeeItemEditForm/ # 訂單來源與費用項目的整筆編輯表單與它顯示的值
 │   │   │   │   ├── Components/   # 管理畫面共用的列表、名稱編輯表單、沒有存成功的原因區段，以及呈現表單、刪除確認與失敗通知的宿主
-│   │   │   │   └── LookupAddForm/、LookupEditForm/、PaymentMethodEditForm/ # 新增、改名與付款方式編輯表單顯示的值
+│   │   │   │   └── LookupAddForm/ # 訂單來源的新增表單顯示的值
 │   │   │   ├── Domain/           # LookupCatalog、主檔種類 (LookupCatalogKind／LookupManagedKind)、費用項目與訂單來源被拒絕或不合法的原因
 │   │   │   └── Data/             # 比對兩個資料庫使用的 LegacyLookupReader、SharedLookupReader、LookupMirror
 │   │   ├── More/                 # iOS「更多」分頁

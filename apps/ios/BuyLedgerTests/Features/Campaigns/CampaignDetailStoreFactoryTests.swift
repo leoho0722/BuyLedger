@@ -127,7 +127,7 @@ struct CampaignDetailStoreFactoryTests {
             // Then
             let campaigns = try await SharedCampaignTestAccess(environment: environment)
                 .fetchCampaigns()
-            #expect(confirmation == .settlement(campaignName: "四月韓國團"))
+            #expect(confirmation == CampaignConfirmation(kind: .settlement, campaignName: "四月韓國團"))
             #expect(campaigns.map(\.settledDate) == [Date(timeIntervalSince1970: 1_700_000_000)])
             #expect(campaigns.map(\.status) == [.closed])
             #expect(handle.close().isEmpty)

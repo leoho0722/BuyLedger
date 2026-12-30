@@ -201,7 +201,7 @@ struct BLUITestConfigurationTests {
         #expect(configuration.referenceDate == expectedReferenceDate)
         #expect(configuration.language == nil)
         #expect(configuration.calendarAccess == .granted)
-        #expect(configuration.loadFailure == BLUITestLoadFailure.none)
+        #expect(configuration.loadFailure == nil)
         #expect(configuration.readDelay == nil)
         #expect(configuration.shouldFailLookupWrites == false)
         #expect(configuration.shouldFailCampaignWrites == false)
@@ -494,7 +494,7 @@ struct BLUITestConfigurationTests {
         let configuration = BLUITestConfiguration(arguments: arguments)
 
         // Then
-        #expect(configuration.loadFailure == BLUITestLoadFailure.none)
+        #expect(configuration.loadFailure == nil)
     }
 
     // spectra-scenario: ui-test-launch-harness / The read delay comes from the launch options

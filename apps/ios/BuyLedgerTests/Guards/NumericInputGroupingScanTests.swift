@@ -93,8 +93,9 @@ private extension NumericInputGroupingScanTests {
         // 掃描比對的錨點，本專案的 `format: .number` 用法皆以此字面值開頭
         let anchor = "format: .number"
         var occurrences: [Occurrence] = []
+        let directory = SwiftSourceDirectory(root: root)
 
-        for file in try SwiftSourceFiles.swiftFiles(under: root) {
+        for file in try directory.swiftFiles() {
             let content = try String(contentsOf: file, encoding: .utf8)
             var searchStart = content.startIndex
 
@@ -109,7 +110,7 @@ private extension NumericInputGroupingScanTests {
 
                 occurrences.append(
                     Occurrence(
-                        file: SwiftSourceFiles.relativePath(of: file, under: root),
+                        file: directory.relativePath(of: file),
                         line: line,
                         tailExpression: tail
                     )

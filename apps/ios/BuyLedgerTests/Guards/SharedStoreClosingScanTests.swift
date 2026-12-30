@@ -17,8 +17,9 @@ struct SharedStoreClosingScanTests {
     @Test
     func unclosedPaths_App原始碼的工廠_全部接上關閉() throws {
         // Given
-        let root = TestPaths.iosRoot.appending(path: "BuyLedger/Features")
-        let sources = try SwiftSourceFiles.strippedSources(under: root)
+        let sources = try GuardSourceSnapshots.strippedApp.get()
+            .subdirectory("Features")
+            .strippedSources
 
         // When
         let factories = storeFactories(in: sources)

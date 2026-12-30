@@ -74,7 +74,7 @@ struct PersistenceRecoveryTests {
 
         // When
         let bootstrap = TestContainerCreationLock.withLock {
-            PersistenceContainer.makeBootstrap(storeURL: storeURL)
+            PersistenceContainer(storeURL: storeURL).makeBootstrap()
         }
 
         // Then
@@ -109,7 +109,7 @@ struct PersistenceRecoveryTests {
 
         // When
         let container = try TestContainerCreationLock.withLock { () throws(PersistenceError) in
-            try PersistenceContainer.makePersistentForTesting(storeURL: storeURL)
+            try PersistenceContainer(storeURL: storeURL).makePersistentForTesting()
         }
 
         // Then
@@ -137,7 +137,7 @@ struct PersistenceRecoveryTests {
         // When
         do {
             _ = try TestContainerCreationLock.withLock { () throws(PersistenceError) in
-                try PersistenceContainer.makePersistentForTesting(storeURL: storeURL)
+                try PersistenceContainer(storeURL: storeURL).makePersistentForTesting()
             }
         } catch {
             actualError = error

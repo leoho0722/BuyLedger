@@ -41,7 +41,7 @@ struct LaunchFacts: Equatable, Sendable {
     var switchOutcome: SwitchProcedure.Outcome?
 
     /// 使用者選了處置之後放行一次的事，自動的啟動是空的
-    var allowances: Set<LaunchAllowance> = []
+    var allowances = LaunchAllowances()
 }
 
 // MARK: - Nested Types
@@ -75,12 +75,12 @@ extension LaunchFacts {
 
     /// 現在可不可以開啟共用資料庫
     var canOpenLedger: Bool {
-        !isLedgerSuspended || allowances.contains(.touchSuspendedLedger)
+        !isLedgerSuspended || allowances.canTouchSuspendedLedger
     }
 
     /// 現在可不可以再移開一份共用資料庫
     var canMoveAside: Bool {
-        canMoveAsideAutomatically || allowances.contains(.moveAsidePastLimit)
+        canMoveAsideAutomatically || allowances.canMoveAsidePastLimit
     }
 }
 

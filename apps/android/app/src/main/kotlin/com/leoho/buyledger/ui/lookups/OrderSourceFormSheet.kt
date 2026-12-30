@@ -42,7 +42,7 @@ import io.github.leoho0722.leokit.tokens.LKSpacing
 internal fun OrderSourceFormSheet(form: OrderSourceManagementForm?, onIntent: (OrderSourceManagementIntent) -> Unit) {
     val addTitle = stringResource(LookupListKind.ORDER_SOURCE.addFormTitleId)
     val addLabel = stringResource(R.string.orders_list_button_add)
-    val editTitle = stringResource(R.string.orders_lookup_label_edit_order_source)
+    val editTitle = stringResource(LookupListKind.ORDER_SOURCE.editFormTitleId)
     val saveLabel = stringResource(R.string.orders_edit_button_save)
     LookupFormSheet(
         form = form,

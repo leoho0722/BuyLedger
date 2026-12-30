@@ -20,7 +20,7 @@ CREATE TABLE CampaignReminder (
 
 CREATE INDEX CampaignReminderByCampaign ON CampaignReminder(campaignId);
 
--- 顯示順序由 :domain 的 CampaignReadOrder 決定，查詢不排序
+-- 讀取順序由 CampaignRecords 決定，查詢不排序
 selectCampaigns:
 SELECT * FROM Campaign;
 

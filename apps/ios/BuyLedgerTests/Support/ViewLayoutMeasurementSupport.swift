@@ -120,7 +120,7 @@ extension ViewLayoutMeasurementSupport {
         }
     }
 
-    /// 追蹤與記錄佈局樣本之主執行緒記錄器，具備修訂版本號與安靜區間收斂檢查能力
+    /// 記錄佈局樣本與修訂版本號，並檢查樣本是否已穩定；由呼叫端在主執行緒使用
     private final class SampleRecorder {
 
         /// 最新測量到的佈局樣本

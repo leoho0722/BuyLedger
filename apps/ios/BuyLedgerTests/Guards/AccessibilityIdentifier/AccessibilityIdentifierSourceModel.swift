@@ -37,12 +37,14 @@ struct AccessibilityIdentifierSourceModel: Sendable {
 
     // MARK: - Init
 
-    /// 以原文建立對照，遮罩由共用的詞法工具產生
+    /// 以原文與遮罩後的內容建立對照
     ///
-    /// - Parameter text: 原始檔原文
-    init(text: String) {
+    /// - Parameters:
+    ///   - text: 原始檔原文
+    ///   - blankedText: 原文的註解與字串換成空格後的內容
+    init(text: String, blankedText: String) {
         let characters = Array(text)
-        let masked = Array(DependencyConventionLexing.blankedCommentsAndStrings(in: text))
+        let masked = Array(blankedText)
         let isAligned = characters.count == masked.count
         self.original = characters
         self.isAligned = isAligned
@@ -232,6 +234,34 @@ extension AccessibilityIdentifierSourceModel {
                 tailEnd: tailEnd
             )
         }
+    }
+
+    /// 依序取出範圍內每個 `static let <名稱> = "<字面值>"`，含各層大括號本體內的宣告
+    ///
+    /// - Parameters:
+    ///   - range: 要讀取的記號索引範圍
+    ///   - endLimit: 範圍內最後一個宣告的尾端空隙結束位置
+    /// - Returns: 依出現順序排列的常數名稱與字面值內容
+    func fixedConstants(
+        in range: Range<Int>,
+        endLimit: Int
+    ) -> [(name: String, value: String)] {
+        var constants: [(name: String, value: String)] = []
+        for declaration in declarations(in: range, endLimit: endLimit) {
+            if let constant = declaration.fixedLiteral() {
+                constants.append(constant)
+                continue
+            }
+            guard let open = declaration.texts.firstIndex(of: "{"),
+                  let close = declaration.closingOffset(forOpeningAt: open),
+                  close == declaration.count - 1 else {
+                continue
+            }
+            let bodyStart = declaration.range.lowerBound + open + 1
+            let bodyEnd = declaration.range.lowerBound + close
+            constants += fixedConstants(in: bodyStart..<bodyEnd, endLimit: tokens[bodyEnd].start)
+        }
+        return constants
     }
 }
 

@@ -16,8 +16,8 @@ final class LegacyStore: Sendable {
 
     // MARK: - Properties
 
-    /// 資料存在哪裡
-    let source: LegacyStoreSource
+    /// 資料庫檔案的位置；資料只在記憶體時為 `nil`
+    let fileURL: URL?
 
     /// 開啟資料庫的方式，只會呼叫一次
     private let openStore: OpenStore
@@ -27,15 +27,29 @@ final class LegacyStore: Sendable {
 
     // MARK: - Init
 
-    /// 指定位置與開啟的方式，建立時不開啟
+    /// 指定資料庫檔案的位置與開啟的方式，建立時不開啟
     ///
     /// - Parameters:
-    ///   - source: 資料存在哪裡
+    ///   - fileURL: 資料庫檔案的位置，匯入前依它檢查剩餘空間並寫冷備份
     ///   - openStore: 開啟資料庫的方式
-    init(source: LegacyStoreSource, openStore: @escaping OpenStore) {
-        self.source = source
+    init(fileURL: URL, openStore: @escaping OpenStore) {
+        self.fileURL = fileURL
         self.openStore = openStore
     }
+
+#if DEBUG
+    /// 指定資料庫檔案的位置或只用記憶體的資料，建立時不開啟
+    ///
+    /// 只在偵錯版存在；正式版只能指定檔案位置，才不會漏掉冷備份
+    ///
+    /// - Parameters:
+    ///   - debugFileURL: 資料庫檔案的位置；`nil` 代表資料只在記憶體，沒有檔案可以備份
+    ///   - openStore: 開啟資料庫的方式
+    init(debugFileURL: URL?, openStore: @escaping OpenStore) {
+        fileURL = debugFileURL
+        self.openStore = openStore
+    }
+#endif
 }
 
 // MARK: - Nested Types
@@ -70,28 +84,11 @@ extension LegacyStore {
 
     /// 裝置上有沒有資料庫，和打不打得開無關
     var hasStore: Bool {
-        switch source {
-        case .file(let url):
-            return FileManager.default.fileExists(atPath: url.path(percentEncoded: false))
-
-#if DEBUG
-        case .inMemory:
+        guard let fileURL else {
+            // 只在記憶體的資料沒有檔案可查，視為裝置上有資料庫
             return true
-#endif
         }
-    }
-
-    /// 資料庫檔案的位置，資料只在記憶體時為 `nil`
-    var fileURL: URL? {
-        switch source {
-        case .file(let url):
-            return url
-
-#if DEBUG
-        case .inMemory:
-            return nil
-#endif
-        }
+        return FileManager.default.fileExists(atPath: fileURL.path(percentEncoded: false))
     }
 }
 

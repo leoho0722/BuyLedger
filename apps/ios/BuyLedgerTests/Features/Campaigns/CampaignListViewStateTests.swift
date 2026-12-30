@@ -85,7 +85,7 @@ struct CampaignListViewStateTests {
         let sectionStart = Date(timeIntervalSince1970: 1_775_750_400)
         let expected = CampaignDateSection(
             id: sectionStart,
-            title: .day(sectionStart),
+            title: CampaignSectionTitle(kind: .day, date: sectionStart),
             subgroups: [
                 CampaignSubgroup(
                     id: sectionStart,
@@ -137,9 +137,13 @@ struct CampaignListViewStateTests {
         let subgroupStart = Date(timeIntervalSince1970: 1_775_750_400)
         let section = CampaignDateSection(
             id: sectionStart,
-            title: .year(sectionStart),
+            title: CampaignSectionTitle(kind: .year, date: sectionStart),
             subgroups: [
-                CampaignSubgroup(id: subgroupStart, title: .month(subgroupStart), campaigns: []),
+                CampaignSubgroup(
+                    id: subgroupStart,
+                    title: CampaignSectionTitle(kind: .month, date: subgroupStart),
+                    campaigns: []
+                ),
             ]
         )
         #expect(viewState.content == .sections([section], dateContext: nil))
@@ -180,16 +184,24 @@ struct CampaignListViewStateTests {
         )
         let monthSection = CampaignDateSection(
             id: sectionStart,
-            title: .yearMonth(sectionStart),
+            title: CampaignSectionTitle(kind: .yearMonth, date: sectionStart),
             subgroups: [
-                CampaignSubgroup(id: subgroupStart, title: .day(subgroupStart), campaigns: []),
+                CampaignSubgroup(
+                    id: subgroupStart,
+                    title: CampaignSectionTitle(kind: .day, date: subgroupStart),
+                    campaigns: []
+                ),
             ]
         )
         let yearSection = CampaignDateSection(
             id: sectionStart,
-            title: .year(sectionStart),
+            title: CampaignSectionTitle(kind: .year, date: sectionStart),
             subgroups: [
-                CampaignSubgroup(id: subgroupStart, title: .month(subgroupStart), campaigns: []),
+                CampaignSubgroup(
+                    id: subgroupStart,
+                    title: CampaignSectionTitle(kind: .month, date: subgroupStart),
+                    campaigns: []
+                ),
             ]
         )
         #expect(monthly.grouping == .month)
@@ -280,7 +292,10 @@ struct CampaignListViewStateTests {
                 notice: .deleteFailed
             )
         )
-        #expect(viewState.confirmation == .listDeletion(campaignName: "四月韓國團"))
+        #expect(
+            viewState.confirmation
+                == CampaignConfirmation(kind: .listDeletion, campaignName: "四月韓國團")
+        )
         #expect(viewState.isPresentingModal)
         #expect(plain == .makeSample(content: .loading))
         #expect(plain.confirmation == nil)

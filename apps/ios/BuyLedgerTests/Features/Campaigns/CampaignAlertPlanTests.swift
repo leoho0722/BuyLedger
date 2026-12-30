@@ -23,7 +23,7 @@ struct CampaignAlertPlanTests {
             notice: .autoCloseFailed
         )
         let detail = CampaignDetailViewState.makeSample(
-            confirmation: .settlement(campaignName: "四月韓國團"),
+            confirmation: CampaignConfirmation(kind: .settlement, campaignName: "四月韓國團"),
             notice: .statusChangeFailed
         )
 
@@ -44,7 +44,7 @@ struct CampaignAlertPlanTests {
         )
         let listWithoutConfirmation = CampaignListViewState.makeSample(notice: .autoCloseFailed)
         let detail = CampaignDetailViewState.makeSample(
-            confirmation: .settlement(campaignName: "四月韓國團"),
+            confirmation: CampaignConfirmation(kind: .settlement, campaignName: "四月韓國團"),
             notice: .statusChangeFailed
         )
 
@@ -57,8 +57,16 @@ struct CampaignAlertPlanTests {
         )
 
         // Then
-        #expect(both == .confirming(.listDeletion(campaignName: "三月日本團")))
-        #expect(detailOnly == .confirming(.settlement(campaignName: "四月韓國團")))
+        #expect(
+            both == .confirming(
+                CampaignConfirmation(kind: .listDeletion, campaignName: "三月日本團")
+            )
+        )
+        #expect(
+            detailOnly == .confirming(
+                CampaignConfirmation(kind: .settlement, campaignName: "四月韓國團")
+            )
+        )
     }
 
     /// 驗證清單與詳情都有通知時先呈現詳情的通知，詳情沒有通知或沒有開啟時呈現清單的通知
