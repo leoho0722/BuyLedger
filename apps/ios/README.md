@@ -759,7 +759,7 @@ AI 摘要的商品明細由 App 直接送到 Anthropic，不經過後端。
 
 ### 帳本保護
 
-「更多 → 設定」的「帳本保護」單一開關同時啟用「App 進入背景即上鎖」與「回到前景或冷啟動需通過驗證才顯示內容」，關閉時完全回到現況。開啟前需先通過一次系統本機驗證 (`BiometricAuthService`，涵蓋生物辨識與裝置密碼後備)，成功才寫入偏好；失敗、取消或裝置不支援時開關回到關閉並以對話框說明原因。上鎖只保證回到前景需要驗證，不保證多工切換器縮圖排除內容 (已知取捨)；觸發訊號與接線規則見 [`.claude/rules/ios-navigation.md`](../../.claude/rules/ios-navigation.md) 的「App 鎖定」。
+「更多 → 設定」的「帳本保護」單一開關同時啟用「App 進入背景即上鎖」與「回到前景或冷啟動需通過驗證才顯示內容」，關閉時完全回到現況。開啟前需先通過一次系統本機驗證 (`BiometricAuthService`，涵蓋生物辨識與裝置密碼後備)，成功才寫入偏好；失敗、取消或裝置沒有設定密碼時開關回到關閉並以對話框說明原因。上鎖只保證回到前景需要驗證，不保證多工切換器縮圖排除內容 (已知取捨)；觸發訊號與接線規則見 [`.claude/rules/ios-navigation.md`](../../.claude/rules/ios-navigation.md) 的「App 鎖定」。
 
 - `AppSession`：持有 `shared/` 的啟動與鎖定 Store，所有視窗共用；`BuyLedgerApp` 把 `\.scenePhase` 轉成 `AppScenePhase` 交給它，由 Store 決定上鎖與解鎖。
 - `AppLockView`：鎖定時取代整個介面的阻斷畫面，只提供「重新驗證」(不提供跳過)。

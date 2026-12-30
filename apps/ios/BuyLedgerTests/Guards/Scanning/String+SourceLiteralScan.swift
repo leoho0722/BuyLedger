@@ -327,7 +327,6 @@ private extension String {
                 "navigationTitleKey",
                 "sparklineSummary",
                 "summaryFailureMessage",
-                "reminderTitle",
             ]
             return try displayProperties.contains { name in
                 let regex = try NSRegularExpression(pattern: "\\b(?:var|func)\\s+\(name)\\b")

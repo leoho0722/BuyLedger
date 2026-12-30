@@ -18,9 +18,6 @@ struct DependencyConventionFileChecker {
     /// 註解與字串換成空格後的原始碼
     private let source: String
 
-    /// 唯一可以讀取系統值的檔案，相對於 App 正式程式碼的根目錄
-    private let compositionRootPath = "App/AppPlatform.swift"
-
     // MARK: - Init
 
     /// 以要檢查的原始碼檔建立
@@ -256,6 +253,8 @@ private extension DependencyConventionFileChecker {
     ///
     /// - Returns: 讀取系統值的違規
     func systemValueViolations() -> [DependencyScanViolation] {
+        // 唯一可以讀取系統值的檔案，相對於 App 正式程式碼的根目錄
+        let compositionRootPath = "App/AppPlatform.swift"
         if file.sourceTree == .production, file.relativePath == compositionRootPath {
             return []
         }

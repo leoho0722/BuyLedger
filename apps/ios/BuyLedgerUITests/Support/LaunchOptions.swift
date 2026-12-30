@@ -12,9 +12,6 @@ struct LaunchOptions {
 
     // MARK: - Properties
 
-    /// 空資料庫 + 預設語言的最小啟動條件
-    static let `default` = LaunchOptions()
-
     /// 要注入的種子資料組合
     var seed: SeedProfile = .empty
 

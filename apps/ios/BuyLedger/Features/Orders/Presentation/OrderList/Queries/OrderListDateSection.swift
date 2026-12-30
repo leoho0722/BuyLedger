@@ -36,7 +36,7 @@ extension OrderListDateSection {
         let dayStart = EpochMilliseconds(section.dayStartEpochMillis).date
         self.init(
             id: dayStart,
-            title: OrderDateSectionTitle(section.kind, dayStart: dayStart),
+            title: OrderDateSectionTitle(section.dayKind, dayStart: dayStart),
             items: items
         )
     }

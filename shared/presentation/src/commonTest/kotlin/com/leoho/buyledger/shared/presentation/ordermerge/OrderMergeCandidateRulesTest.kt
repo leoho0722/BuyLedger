@@ -6,6 +6,7 @@ import com.leoho.buyledger.shared.coremodel.LedgerCalendar
 import com.leoho.buyledger.shared.coremodel.LedgerOrder
 import com.leoho.buyledger.shared.coremodel.LedgerOrderItem
 import com.leoho.buyledger.shared.coremodel.OrderStatus
+import com.leoho.buyledger.shared.presentation.OrderDayKind
 import com.leoho.buyledger.shared.presentation.orderdetail.amount
 import com.leoho.buyledger.shared.presentation.orderdetail.testOrder
 import com.leoho.buyledger.shared.presentation.statistics.LedgerMoment
@@ -162,7 +163,7 @@ class OrderMergeCandidateRulesTest {
         val sections = board(orders).sections("")
 
         // Then
-        assertEquals(listOf(OrderMergeDayKind.TODAY, OrderMergeDayKind.YESTERDAY), sections.map { it.dayKind })
+        assertEquals(listOf(OrderDayKind.TODAY, OrderDayKind.YESTERDAY), sections.map { it.dayKind })
         assertEquals(listOf(listOf("O3", "O2"), listOf("O4")), sections.map { day -> day.candidates.map { it.id } })
         assertEquals(
             listOf(taipeiTime("2026-05-12T00:00:00"), taipeiTime("2026-05-11T00:00:00"))
@@ -184,7 +185,7 @@ class OrderMergeCandidateRulesTest {
         val sections = board(orders).sections("O4")
 
         // Then
-        assertEquals(listOf(OrderMergeDayKind.YESTERDAY), sections.map { it.dayKind })
+        assertEquals(listOf(OrderDayKind.YESTERDAY), sections.map { it.dayKind })
     }
 
     /** 驗證依曆法時區判斷跨午夜的訂單屬於哪一天 */
@@ -226,7 +227,7 @@ class OrderMergeCandidateRulesTest {
         val sections = board(orders).sections("")
 
         // Then
-        assertEquals(listOf(OrderMergeDayKind.SAME_YEAR, OrderMergeDayKind.OTHER_YEAR), sections.map { it.dayKind })
+        assertEquals(listOf(OrderDayKind.SAME_YEAR, OrderDayKind.OTHER_YEAR), sections.map { it.dayKind })
     }
 
     /** 驗證篩選說明只在最後一個區段，帶主訂單的幣別與客戶名稱 */

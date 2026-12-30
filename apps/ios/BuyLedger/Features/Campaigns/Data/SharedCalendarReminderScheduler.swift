@@ -69,7 +69,7 @@ final class SharedCalendarReminderScheduler: KotlinBase,
         reminder: SharedCapabilities.CalendarReminder
     ) async throws -> any SharedCapabilities.CalendarReminderCreation {
         let service = makeService()
-        let title = Campaign.reminderTitle(name: reminder.campaignName)
+        let title = "「\(reminder.campaignName)」訂購提醒"
         let date = EpochMilliseconds(reminder.dayStartEpochMillis).date
         let alarmOffset = TimeInterval(reminder.alarmMinuteOfDay * 60)
         do throws(CalendarReminderError) {

@@ -1,5 +1,7 @@
 package com.leoho.buyledger.shared.presentation.ordermerge
 
+import com.leoho.buyledger.shared.presentation.OrderDayKind
+
 /**
  * 合併訂單畫面的狀態
  *
@@ -79,27 +81,11 @@ public sealed interface OrderMergeContent {
  * @property filterNotice 候選清單只列出哪些訂單的說明；只有最後一個區段有
  */
 public data class OrderMergeSection(
-    val dayKind: OrderMergeDayKind,
+    val dayKind: OrderDayKind,
     val dayStartEpochMillis: Long,
     val candidates: List<OrderMergeCandidate>,
     val filterNotice: OrderMergeFilterNotice?,
 )
-
-/** 區段日期和今天的關係 */
-public enum class OrderMergeDayKind {
-
-    /** 今天 */
-    TODAY,
-
-    /** 昨天 */
-    YESTERDAY,
-
-    /** 今年的其他日子 */
-    SAME_YEAR,
-
-    /** 其他年份的日子 */
-    OTHER_YEAR,
-}
 
 /**
  * 候選清單的篩選條件

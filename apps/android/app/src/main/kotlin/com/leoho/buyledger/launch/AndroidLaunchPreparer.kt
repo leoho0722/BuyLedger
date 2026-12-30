@@ -348,7 +348,7 @@ class AndroidLaunchPreparer(
      */
     private fun makeDirectoryName(): String {
         val now = Instant.ofEpochMilli(clock.now().toEpochMilliseconds())
-        val name = DIRECTORY_NAME_FORMAT.format(now)
+        val name = directoryNameFormat.format(now)
         return generateSequence(1) { it + 1 }
             .map { if (it == 1) name else "$name-$it" }
             .first { !File(movedAsideDirectory, it).exists() }
@@ -405,7 +405,7 @@ class AndroidLaunchPreparer(
             LaunchResolutionOption(LedgerResolution.RETRY.code, needsConfirmation = false, needsUnlock = false)
 
         /** 移開的帳本的目錄名稱，和 iOS 的格式相同，例如 `20261224T093015123Z` */
-        val DIRECTORY_NAME_FORMAT: DateTimeFormatter =
+        val directoryNameFormat: DateTimeFormatter =
             DateTimeFormatter.ofPattern("uuuuMMdd'T'HHmmssSSS'Z'", Locale.ROOT).withZone(ZoneOffset.UTC)
     }
 }

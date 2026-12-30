@@ -32,22 +32,6 @@ struct OrderFeeEntryEditingTests {
         DisplayCase(rate: "0.0457", expectedPercentage: "4.57"),
     ]
 
-    /// 數值欄讀值的三列：比例費用讀出百分比，固定金額讀出原金額
-    private static let inputValueCases: [InputValueCase] = [
-        InputValueCase(calculation: .rate, value: "0.0456", expectedInputValue: "4.56"),
-        InputValueCase(calculation: .fixedAmount, value: "60", expectedInputValue: "60"),
-        InputValueCase(calculation: .fixedAmount, value: "30.5", expectedInputValue: "30.5"),
-    ]
-
-    /// 數值欄寫入的五列：比例費用輸入百分比並捨入到兩位小數且不夾限，固定金額原樣寫入
-    private static let replacingInputCases: [ReplacingInputCase] = [
-        ReplacingInputCase(calculation: .rate, input: "4.56", expectedValue: "0.0456"),
-        ReplacingInputCase(calculation: .rate, input: "4.565", expectedValue: "0.0457"),
-        ReplacingInputCase(calculation: .rate, input: "150", expectedValue: "1.5"),
-        ReplacingInputCase(calculation: .fixedAmount, input: "60", expectedValue: "60"),
-        ReplacingInputCase(calculation: .fixedAmount, input: "4.567", expectedValue: "4.567"),
-    ]
-
     /// 數值有效範圍夾限的八列：比例費用夾在 0 至 1，固定金額不小於 0 且沒有上限
     private static let clampCases: [ClampCase] = [
         ClampCase(calculation: .rate, value: "-0.1", expectedValue: "0"),
@@ -163,55 +147,6 @@ struct OrderFeeEntryEditingTests {
         #expect(percentage == Decimal.literal(testCase.expectedPercentage))
     }
 
-    /// 驗證數值欄讀到的數值，比例費用是數值乘以 100 的百分比，固定金額是原本的新台幣金額
-    ///
-    /// - Parameter testCase: 算法、儲存的數值與預期數值欄讀到的數值
-    @Test(arguments: OrderFeeEntryEditingTests.inputValueCases)
-    func inputValue_比例與固定金額_百分比與金額(testCase: InputValueCase) {
-        // Given
-        let entry = OrderFeeEntry.fixture(
-            calculation: testCase.calculation,
-            value: Decimal.literal(testCase.value)
-        )
-
-        // When
-        let inputValue = entry.inputValue
-
-        // Then
-        #expect(inputValue == Decimal.literal(testCase.expectedInputValue))
-    }
-
-    /// 驗證以數值欄輸入的值換掉數值：比例費用當百分比捨入到兩位小數後存成比例且不夾限，固定金額原樣存入，其餘設定與來源不變
-    ///
-    /// - Parameter testCase: 算法、輸入的值與預期儲存的數值
-    @Test(arguments: OrderFeeEntryEditingTests.replacingInputCases)
-    func replacingInputValue_比例與固定金額_依算法換掉數值且其他設定不變(testCase: ReplacingInputCase) {
-        // Given
-        let entry = OrderFeeEntry.fixture(
-            name: "平台手續費",
-            calculation: testCase.calculation,
-            rateBase: .foreignCardPayment,
-            rounding: .roundUp,
-            value: Decimal.literal("0.05"),
-            origin: .orderSource
-        )
-
-        // When
-        let replaced = entry.replacingInputValue(Decimal.literal(testCase.input))
-
-        // Then
-        #expect(
-            replaced == OrderFeeEntry.fixture(
-                name: "平台手續費",
-                calculation: testCase.calculation,
-                rateBase: .foreignCardPayment,
-                rounding: .roundUp,
-                value: Decimal.literal(testCase.expectedValue),
-                origin: .orderSource
-            )
-        )
-    }
-
     /// 驗證比例費用的數值限制在 0 至 1，範圍內不變；固定金額負數變成 0，0 以上沒有上限而原樣回傳
     ///
     /// - Parameter testCase: 夾限範例的一列，含算法、輸入數值與預期數值
@@ -258,32 +193,6 @@ extension OrderFeeEntryEditingTests {
 
         /// 預期顯示的百分比字串
         let expectedPercentage: String
-    }
-
-    /// 數值欄讀值的一列，儲存的數值與預期讀到的數值都以字串記載
-    struct InputValueCase: Sendable {
-
-        /// 計算方式
-        let calculation: FeeCalculation
-
-        /// 儲存的數值字串
-        let value: String
-
-        /// 預期數值欄讀到的數值字串
-        let expectedInputValue: String
-    }
-
-    /// 數值欄寫入的一列，輸入的值與預期儲存的數值都以字串記載
-    struct ReplacingInputCase: Sendable {
-
-        /// 計算方式
-        let calculation: FeeCalculation
-
-        /// 數值欄輸入的值字串，比例費用為百分比，固定金額為新台幣金額
-        let input: String
-
-        /// 預期儲存的數值字串
-        let expectedValue: String
     }
 
     /// 數值有效範圍夾限的一列，輸入與預期的數值都以字串記載

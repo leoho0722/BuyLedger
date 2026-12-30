@@ -8,11 +8,11 @@ import com.leoho.buyledger.shared.coremodel.trimmedWhitespace
 import com.leoho.buyledger.shared.domain.LedgerReadOrder
 import com.leoho.buyledger.shared.domain.canMergeInto
 import com.leoho.buyledger.shared.domain.itemSummary
+import com.leoho.buyledger.shared.presentation.OrderDayKind
+import com.leoho.buyledger.shared.presentation.orderDayKind
 import com.leoho.buyledger.shared.presentation.statistics.LedgerMoment
 import com.leoho.buyledger.shared.presentation.statistics.toCanonicalText
-import kotlinx.datetime.DateTimeUnit
 import kotlinx.datetime.LocalDate
-import kotlinx.datetime.minus
 
 /**
  * 全部候選列與建立它們時的資料；搜尋只篩選與分組這些列
@@ -40,7 +40,7 @@ internal data class OrderMergeBoard(
 internal data class OrderMergeRow(
     val candidate: OrderMergeCandidate,
     val searchText: String,
-    val dayKind: OrderMergeDayKind,
+    val dayKind: OrderDayKind,
     val dayStartEpochMillis: Long,
 )
 
@@ -106,21 +106,7 @@ private fun LedgerOrder.toMergeRow(calendar: LedgerCalendar, today: LocalDate): 
             dateEpochMillis = date.toEpochMilliseconds(),
         ),
         searchText = (listOf(id, customer.name) + categories + items.map { it.name }).joinToString(" "),
-        dayKind = dayKind(day, today),
+        dayKind = orderDayKind(day, today),
         dayStartEpochMillis = calendar.startOfDay(day).toEpochMilliseconds(),
     )
-}
-
-/**
- * 判斷日期和今天的關係
- *
- * @param date 訂單的日期
- * @param today 今天
- * @return 日期的種類
- */
-private fun dayKind(date: LocalDate, today: LocalDate): OrderMergeDayKind = when {
-    date == today -> OrderMergeDayKind.TODAY
-    date == today.minus(1, DateTimeUnit.DAY) -> OrderMergeDayKind.YESTERDAY
-    date.year == today.year -> OrderMergeDayKind.SAME_YEAR
-    else -> OrderMergeDayKind.OTHER_YEAR
 }

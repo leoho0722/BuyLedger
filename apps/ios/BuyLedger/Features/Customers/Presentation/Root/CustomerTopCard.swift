@@ -110,7 +110,7 @@ private extension CustomerTopCard {
 
     /// 名次標記
     var rankBadge: some View {
-        LKBadge(rankLabel, tone: Self.badgeTone(forRank: rank))
+        LKBadge(rankLabel, tone: badgeTone)
     }
 
     /// 累計消費與最近訂單日期
@@ -158,20 +158,13 @@ private extension CustomerTopCard {
     }
 }
 
-// MARK: - Internal Method
+// MARK: - Computed Properties
 
 extension CustomerTopCard {
 
     /// 名次標記的語意色調，只強調第一名
-    ///
-    /// - Parameter rank: 名次，自 1 起算
-    /// - Returns: 標記的語意色調
-    static func badgeTone(forRank rank: Int) -> LKBadgeTone {
-        if rank == 1 {
-            .brand
-        } else {
-            .neutral
-        }
+    var badgeTone: LKBadgeTone {
+        rank == 1 ? .brand : .neutral
     }
 }
 

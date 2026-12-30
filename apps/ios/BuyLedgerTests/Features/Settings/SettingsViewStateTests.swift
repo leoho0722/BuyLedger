@@ -291,7 +291,7 @@ struct SettingsViewStateTests {
         #expect(viewState.protectionDescription.key == scenario.expectedDescriptionKey)
     }
 
-    /// 驗證驗證失敗與裝置不支援各對映成一種說明，沒有說明時不呈現
+    /// 驗證驗證失敗與裝置沒有設定密碼各對映成一種說明，沒有說明時不呈現
     @Test("兩種無法啟用的原因各顯示對應的說明")
     func init_各種說明_對映成對應內文() {
         // Given

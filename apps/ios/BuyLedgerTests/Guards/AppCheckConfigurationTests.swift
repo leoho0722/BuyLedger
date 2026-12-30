@@ -11,6 +11,24 @@ import Testing
 /// App Check 的提供者、自動更新與 App Attest 環境的守門；設定錯誤時只有實機的正式版會失敗，測試與模擬器看不出來
 struct AppCheckConfigurationTests {
 
+    // MARK: - Properties
+
+    /// 除錯用提供者的型別名稱開頭，工廠與提供者都包含在內
+    private let debugProviderName = "AppCheckDebugProvider"
+
+    /// 判斷方式要分得出來的寫法
+    private static let samples = [
+        Sample(source: "#if DEBUG\nAppCheckDebugProviderFactory()\n#endif", isOutside: false),
+        Sample(
+            source: "#if DEBUG\n#if os(iOS)\nAppCheckDebugProviderFactory()\n#endif\n#endif",
+            isOutside: false
+        ),
+        Sample(source: "AppCheckDebugProviderFactory()", isOutside: true),
+        Sample(source: "#if DEBUG\n#else\nAppCheckDebugProviderFactory()\n#endif", isOutside: true),
+        Sample(source: "#if !DEBUG\nAppCheckDebugProviderFactory()\n#endif", isOutside: true),
+        Sample(source: "#if DEBUG\n#endif\nAppCheckDebugProvider(app: app)", isOutside: true),
+    ]
+
     /// 驗證除錯用的提供者只出現在 `#if DEBUG` 之內，Release 沒有辦法選到它
     ///
     /// - Throws: 目錄或原始檔讀取失敗時丟出錯誤
@@ -20,7 +38,7 @@ struct AppCheckConfigurationTests {
         let sources = try GuardSourceSnapshots.strippedApp.get().strippedSources
 
         // When
-        let mentioned = sources.filter { $0.value.contains(Self.debugProviderName) }
+        let mentioned = sources.filter { $0.value.contains(debugProviderName) }
         let outsideDebug = sources.filter { hasDebugProviderOutsideDebug(in: $0.value) }
 
         // Then
@@ -105,22 +123,6 @@ extension AppCheckConfigurationTests {
 
 private extension AppCheckConfigurationTests {
 
-    /// 除錯用提供者的型別名稱開頭，工廠與提供者都包含在內
-    static let debugProviderName = "AppCheckDebugProvider"
-
-    /// 判斷方式要分得出來的寫法
-    static let samples = [
-        Sample(source: "#if DEBUG\nAppCheckDebugProviderFactory()\n#endif", isOutside: false),
-        Sample(
-            source: "#if DEBUG\n#if os(iOS)\nAppCheckDebugProviderFactory()\n#endif\n#endif",
-            isOutside: false
-        ),
-        Sample(source: "AppCheckDebugProviderFactory()", isOutside: true),
-        Sample(source: "#if DEBUG\n#else\nAppCheckDebugProviderFactory()\n#endif", isOutside: true),
-        Sample(source: "#if !DEBUG\nAppCheckDebugProviderFactory()\n#endif", isOutside: true),
-        Sample(source: "#if DEBUG\n#endif\nAppCheckDebugProvider(app: app)", isOutside: true),
-    ]
-
     /// 判斷除錯用的提供者是否出現在 `#if DEBUG` 之外
     ///
     /// - Parameter source: 去掉註解與字串的原始碼
@@ -135,7 +137,7 @@ private extension AppCheckConfigurationTests {
                 isDebugBranches[isDebugBranches.count - 1] = false
             } else if directive.hasPrefix("#endif") {
                 isDebugBranches.removeLast()
-            } else if line.contains(Self.debugProviderName), !isDebugBranches.contains(true) {
+            } else if line.contains(debugProviderName), !isDebugBranches.contains(true) {
                 return true
             }
         }

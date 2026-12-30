@@ -12,21 +12,6 @@ struct ChineseResidueCheck {
 
     // MARK: - Properties
 
-    /// 系統替圖示提供的正體中文說明，以圖示名稱為鍵
-    private static let symbolDescriptions = [
-        "arrow.trianglehead.merge": "兩條路徑匯合而成的三角形箭頭",
-        "chart.bar.xaxis": "帶有X軸的長條圖",
-        "checkmark": "已選取",
-        "checkmark.seal": "已驗證",
-        "ellipsis.circle.fill": "更多",
-        "house.fill": "住家",
-        "list.bullet.rectangle.fill": "矩形中的項目符號列表，填滿",
-        "magnifyingglass": "搜尋",
-        "pencil": "編輯",
-        "shippingbox.fill": "紙箱",
-        "trash": "垃圾桶",
-    ]
-
     /// 英文介面仍應原樣顯示的使用者資料，由長到短排列
     private let userContent: [String]
 
@@ -85,8 +70,22 @@ private extension ChineseResidueCheck {
         if systemIdentifiers.contains(screenText.identifier) {
             return true
         }
+        // 系統替圖示提供的正體中文說明，以圖示名稱為鍵
+        let symbolDescriptions = [
+            "arrow.trianglehead.merge": "兩條路徑匯合而成的三角形箭頭",
+            "chart.bar.xaxis": "帶有X軸的長條圖",
+            "checkmark": "已選取",
+            "checkmark.seal": "已驗證",
+            "ellipsis.circle.fill": "更多",
+            "house.fill": "住家",
+            "list.bullet.rectangle.fill": "矩形中的項目符號列表，填滿",
+            "magnifyingglass": "搜尋",
+            "pencil": "編輯",
+            "shippingbox.fill": "紙箱",
+            "trash": "垃圾桶",
+        ]
         // 系統圖示以圖示名稱為識別碼，兩者都相同才排除，App 自己寫的說明仍會被找出來
-        if Self.symbolDescriptions[screenText.identifier] == screenText.text {
+        if symbolDescriptions[screenText.identifier] == screenText.text {
             return true
         }
         // 沒有識別碼的系統控制項只在整段文字相同時排除

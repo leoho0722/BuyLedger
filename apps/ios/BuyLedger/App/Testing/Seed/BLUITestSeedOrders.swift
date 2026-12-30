@@ -217,7 +217,8 @@ extension BLUITestSeedOrders {
     /// - Parameter referenceDate: 推導日期的基準時間點
     /// - Returns: 帶照片的訂單種子
     func makePhotoOrders(referenceDate: Date) -> [LedgerOrder] {
-        [
+        let photoCount = 5
+        return [
             orderValues.makeOrder(
                 id: "UITEST-PHT-001",
                 customer: orderValues.makeCustomer("Joyce 黃", "JH", tier: .vip),
@@ -234,7 +235,7 @@ extension BLUITestSeedOrders {
                 itemCost: 13_700,
                 categories: ["精品"],
                 chargedAmount: 18_500,
-                photos: (0..<LedgerOrder.maxPhotoCount).map(makePhoto(index:))
+                photos: (0..<photoCount).map(makePhoto(index:))
             ),
         ]
     }

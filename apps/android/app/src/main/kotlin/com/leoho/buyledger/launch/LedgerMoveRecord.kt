@@ -34,7 +34,7 @@ class LedgerMoveRecord(private val file: File) {
         } catch (_: IOException) {
             return null
         }
-        val directoryName = lines.getOrNull(0)?.takeIf(DIRECTORY_NAME::matches) ?: return null
+        val directoryName = lines.getOrNull(0)?.takeIf(directoryNamePattern::matches) ?: return null
         val reason = LedgerFailure.Reason.entries.find { it.name == lines.getOrNull(1) } ?: return null
         return LedgerMove(directoryName, reason)
     }
@@ -63,6 +63,6 @@ class LedgerMoveRecord(private val file: File) {
     private companion object {
 
         /** 目錄名稱可以使用的字元；不含路徑分隔字元與 `.` */
-        val DIRECTORY_NAME = Regex("[0-9A-Za-z-]+")
+        val directoryNamePattern = Regex("[0-9A-Za-z-]+")
     }
 }

@@ -290,7 +290,7 @@ struct MigrationStateStoreUpdateTests {
         let fileURL = MigrationStateStoreTestSupport.stateFileURL(in: directory)
         let original = Data(MigrationStateStoreTestSupport.swiftDataStateJSON.utf8)
         try original.write(to: fileURL)
-        let store = MigrationStateStoreTestSupport.makeStoreWithFailingSynchronization(
+        let store = makeStoreWithFailingSynchronization(
             in: directory
         )
         let originalAccess = store.access
@@ -417,7 +417,7 @@ struct MigrationStateStoreUpdateTests {
         defer { MigrationStateStoreTestSupport.removeDirectory(directory) }
         let fileURL = MigrationStateStoreTestSupport.stateFileURL(in: directory)
         try Data(MigrationStateStoreTestSupport.swiftDataStateJSON.utf8).write(to: fileURL)
-        let store = MigrationStateStoreTestSupport.makeStoreWithFailingRestoration(
+        let store = makeStoreWithFailingRestoration(
             in: directory,
             writeLimit: 1
         )
@@ -460,7 +460,7 @@ struct MigrationStateStoreUpdateTests {
         let fileURL = MigrationStateStoreTestSupport.stateFileURL(in: directory)
         let original = Data(MigrationStateStoreTestSupport.swiftDataStateJSON.utf8)
         try original.write(to: fileURL)
-        let store = MigrationStateStoreTestSupport.makeStoreWithFailingRestoration(
+        let store = makeStoreWithFailingRestoration(
             in: directory,
             writeLimit: 1
         )
@@ -557,7 +557,7 @@ struct MigrationStateStoreUpdateTests {
         // Given
         let directory = try MigrationStateStoreTestSupport.makeDirectory()
         defer { MigrationStateStoreTestSupport.removeDirectory(directory) }
-        let store = MigrationStateStoreTestSupport.makeStoreWithFailingSynchronization(
+        let store = makeStoreWithFailingSynchronization(
             in: directory
         )
 
@@ -994,6 +994,55 @@ private extension MigrationStateStoreUpdateTests {
             writerBuild: "200",
             hasUnlandedSharedData: true,
             pendingMoveAsideDirectoryName: "moved"
+        )
+    }
+}
+
+// MARK: - Private Method
+
+private extension MigrationStateStoreUpdateTests {
+
+    /// 建立寫檔成功、但沒辦法確實存到儲存裝置的儲存
+    ///
+    /// - Parameter directory: 放狀態檔與序號檔的目錄
+    /// - Returns: 讀取過該目錄的儲存
+    func makeStoreWithFailingSynchronization(in directory: URL) -> MigrationStateStore {
+        MigrationStateStore(
+            directory: directory,
+            writerBuild: "200",
+            synchronize: { _ in
+                throw MigrationStateStoreTestSupport.WriteFailure()
+            }
+        )
+    }
+
+    /// 建立寫檔後沒辦法存到儲存裝置，而且最多只能寫指定次數的儲存
+    ///
+    /// - Parameters:
+    ///   - directory: 放狀態檔與序號檔的目錄
+    ///   - writeLimit: 可以寫檔的次數，之後都失敗
+    /// - Returns: 讀取過該目錄的儲存
+    func makeStoreWithFailingRestoration(
+        in directory: URL,
+        writeLimit: Int
+    ) -> MigrationStateStore {
+        let writeCount = Mutex(0)
+        return MigrationStateStore(
+            directory: directory,
+            writerBuild: "200",
+            writeFile: { data, url in
+                let isAllowed = writeCount.withLock { count in
+                    count += 1
+                    return count <= writeLimit
+                }
+                guard isAllowed else {
+                    throw MigrationStateStoreTestSupport.WriteFailure()
+                }
+                try data.write(to: url, options: .atomic)
+            },
+            synchronize: { _ in
+                throw MigrationStateStoreTestSupport.WriteFailure()
+            }
         )
     }
 }

@@ -27,10 +27,10 @@ struct SnapshotOrderMergeTests {
     @Test
     func orderMergeCandidateSheet_有可合併訂單_顯示候選清單() {
         // Given
-        let sections = Self.makeSections()
+        let sections = candidateSections
 
         // When
-        let view = Self.makeCandidateSheet(sections: sections)
+        let view = makeCandidateSheet(sections: sections)
 
         // Then
         assertSnapshot(of: view, as: .image(drawHierarchyInKeyWindow: true))
@@ -47,7 +47,7 @@ struct SnapshotOrderMergeTests {
         let sections: [OrderMergeSection] = []
 
         // When
-        let view = Self.makeCandidateSheet(sections: sections)
+        let view = makeCandidateSheet(sections: sections)
 
         // Then
         assertSnapshot(of: view, as: .image(drawHierarchyInKeyWindow: true))
@@ -64,10 +64,10 @@ struct SnapshotOrderMergeTests {
     @Test
     func mergePhotoPickerSheet_七張照片選滿上限_顯示已選與未選照片() throws {
         // Given
-        let images = try Self.makeMergeImages(count: 7)
+        let images = try makeMergeImages(count: 7)
 
         // When
-        let view = Self.makePhotoPicker(images: images, selectedIndices: [0, 1, 2, 3, 4])
+        let view = makePhotoPicker(images: images, selectedIndices: [0, 1, 2, 3, 4])
 
         // Then
         assertSnapshot(of: view, as: .image)
@@ -84,10 +84,10 @@ struct SnapshotOrderMergeTests {
     @Test
     func mergePhotoPickerSheet_七張照片只選部分_顯示未選取照片() throws {
         // Given
-        let images = try Self.makeMergeImages(count: 7)
+        let images = try makeMergeImages(count: 7)
 
         // When
-        let view = Self.makePhotoPicker(images: images, selectedIndices: [0, 2, 4])
+        let view = makePhotoPicker(images: images, selectedIndices: [0, 2, 4])
 
         // Then
         assertSnapshot(of: view, as: .image)
@@ -99,10 +99,10 @@ struct SnapshotOrderMergeTests {
     @Test("合併候選清單的深色外觀與最大字級", arguments: SnapshotAppearance.darkAndLargestText)
     func orderMergeCandidateSheet_不同外觀與字級_候選訂單看得到(variant: SnapshotAppearance) {
         // Given
-        let sections = Self.makeSections()
+        let sections = candidateSections
 
         // When
-        let view = Self.makeCandidateSheet(
+        let view = makeCandidateSheet(
             sections: sections,
             height: variant.height(regular: 852, largest: 2_400)
         )
@@ -127,10 +127,10 @@ struct SnapshotOrderMergeTests {
     @Test("合併照片挑選的深色外觀與最大字級", arguments: SnapshotAppearance.darkAndLargestText)
     func mergePhotoPickerSheet_不同外觀與字級_照片與說明看得到(variant: SnapshotAppearance) throws {
         // Given
-        let images = try Self.makeMergeImages(count: 7)
+        let images = try makeMergeImages(count: 7)
 
         // When
-        let view = Self.makePhotoPicker(
+        let view = makePhotoPicker(
             images: images,
             selectedIndices: [0, 2, 4],
             height: variant.height(regular: 852, largest: 3_000)
@@ -157,24 +157,22 @@ struct SnapshotOrderMergeTests {
 
 private extension SnapshotOrderMergeTests {
 
-    /// 建立今日與昨日各一筆候選的區段，昨日區段附篩選說明
-    ///
-    /// - Returns: 依日期由新到舊的候選區段
-    static func makeSections() -> [OrderMergeSection] {
+    /// 今日與昨日各一筆候選的區段，依日期由新到舊排列，昨日區段附篩選說明
+    var candidateSections: [OrderMergeSection] {
         let yesterday = TestEnvironment.fixedNow.addingTimeInterval(-86_400)
         return [
             OrderMergeSection(
                 id: TestEnvironment.fixedNow,
                 title: .today,
                 candidates: [
-                    Self.makeCandidate(id: "merge-0002", date: TestEnvironment.fixedNow),
+                    makeCandidate(id: "merge-0002", date: TestEnvironment.fixedNow),
                 ],
                 filterNotice: nil
             ),
             OrderMergeSection(
                 id: yesterday,
                 title: .yesterday,
-                candidates: [Self.makeCandidate(id: "merge-0003", date: yesterday)],
+                candidates: [makeCandidate(id: "merge-0003", date: yesterday)],
                 filterNotice: OrderMergeSection.FilterNotice(
                     currencyCode: "TWD",
                     customerName: "合併測試客戶"
@@ -189,7 +187,7 @@ private extension SnapshotOrderMergeTests {
     ///   - sections: 要列出的候選區段
     ///   - height: 畫面高度
     /// - Returns: 寬 393 的 sheet
-    static func makeCandidateSheet(
+    func makeCandidateSheet(
         sections: [OrderMergeSection],
         height: CGFloat = 852
     ) -> some View {
@@ -211,7 +209,7 @@ private extension SnapshotOrderMergeTests {
     ///   - selectedIndices: 已勾選的位置
     ///   - height: 畫面高度
     /// - Returns: 寬 393 的照片挑選步驟
-    static func makePhotoPicker(
+    func makePhotoPicker(
         images: [Image],
         selectedIndices: Set<Int>,
         height: CGFloat = 852
@@ -247,7 +245,7 @@ private extension SnapshotOrderMergeTests {
     ///   - id: 訂單編號
     ///   - date: 訂單日期
     /// - Returns: 候選訂單
-    static func makeCandidate(id: String, date: Date) -> OrderMergeCandidate {
+    func makeCandidate(id: String, date: Date) -> OrderMergeCandidate {
         OrderMergeCandidate(
             id: id,
             customerName: "合併測試客戶",
@@ -263,9 +261,9 @@ private extension SnapshotOrderMergeTests {
     /// - Parameter count: 照片張數
     /// - Returns: 依序排列、由 PNG 解碼的照片
     /// - Throws: 任一張照片無法產生時丟出，測試以失敗結束
-    static func makeMergeImages(count: Int) throws -> [Image] {
+    func makeMergeImages(count: Int) throws -> [Image] {
         try (0..<count).map {
-            let content = try Self.makeMergePhoto(index: $0)
+            let content = try makeMergePhoto(index: $0)
             return try #require(Image(photoData: content))
         }
     }
@@ -275,7 +273,7 @@ private extension SnapshotOrderMergeTests {
     /// - Parameter index: 照片序號，決定紅色分量
     /// - Returns: PNG 位元組
     /// - Throws: PNG 無法編碼時丟出，測試以失敗結束
-    static func makeMergePhoto(index: Int) throws -> Data {
+    func makeMergePhoto(index: Int) throws -> Data {
         let size = CGSize(width: 96, height: 96)
         let format = UIGraphicsImageRendererFormat()
         format.scale = 1

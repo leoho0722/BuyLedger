@@ -44,7 +44,7 @@ struct SnapshotOrderCategoryGridTests {
         ]
 
         // When
-        let view = Self.categoryGridList(initialColumnCount: 3, groups: items, selected: ["美妝"])
+        let view = makeCategoryGridList(initialColumnCount: 3, groups: items, selected: ["美妝"])
 
         // Then
         assertSnapshot(of: view, as: .image(drawHierarchyInKeyWindow: true))
@@ -65,7 +65,7 @@ struct SnapshotOrderCategoryGridTests {
         ]
 
         // When
-        let view = Self.categoryGridList(initialColumnCount: 3, groups: groups, selected: [])
+        let view = makeCategoryGridList(initialColumnCount: 3, groups: groups, selected: [])
 
         // Then
         assertSnapshot(of: view, as: .image(drawHierarchyInKeyWindow: true))
@@ -92,7 +92,7 @@ struct SnapshotOrderCategoryGridTests {
         ]
 
         // When
-        let view = Self.categoryGridList(
+        let view = makeCategoryGridList(
             initialColumnCount: 2,
             groups: groups,
             selected: ["美妝"],
@@ -124,7 +124,7 @@ struct SnapshotOrderCategoryGridTests {
         ]
 
         // When
-        let view = Self.categoryGridList(
+        let view = makeCategoryGridList(
             initialColumnCount: 3,
             groups: groups,
             selected: ["美妝"],
@@ -182,7 +182,7 @@ private extension SnapshotOrderCategoryGridTests {
     ///   - width: 宿主寬度
     ///   - dynamicTypeSize: 字級
     /// - Returns: 含類別格的宿主畫面
-    static func categoryGridList(
+    func makeCategoryGridList(
         initialColumnCount: Int,
         groups: [OrderCategoryGroups.Display],
         selected: Set<String>,

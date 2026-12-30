@@ -16,7 +16,7 @@ struct ColdBackupRetentionTests {
     // MARK: - Properties
 
     /// 之前的版本留下的冷備份
-    private static let previousBackupNames = [
+    private let previousBackupNames = [
         "alignment-20261224T120000000Z",
         "landing-20261224T130000000Z",
     ]
@@ -34,7 +34,7 @@ struct ColdBackupRetentionTests {
         let previousNames = try backupNames(on: device)
 
         // When
-        let launch = await device.launch(at: Self.time(after: 29))
+        let launch = await device.launch(at: time(after: 29))
         _ = await launch.perform(.cleanUpAfterLaunch)
 
         // Then
@@ -57,7 +57,7 @@ struct ColdBackupRetentionTests {
         let movedNames = try device.makeMovedAsideDirectories(count: 1)
 
         // When
-        let launch = await device.launch(at: Self.time(after: 31))
+        let launch = await device.launch(at: time(after: 31))
         _ = await launch.perform(.cleanUpAfterLaunch)
 
         // Then
@@ -85,7 +85,7 @@ struct ColdBackupRetentionTests {
         let previousNames = try backupNames(on: device)
 
         // When
-        let launch = await device.launch(at: Self.time(after: 40))
+        let launch = await device.launch(at: time(after: 40))
         _ = await launch.perform(.cleanUpAfterLaunch)
 
         // Then
@@ -121,7 +121,7 @@ struct ColdBackupRetentionTests {
         // Given
         let device = try MigrationTestDevice()
         try writePreviousBackups(on: device)
-        let currentTime = Self.time(after: currentDay)
+        let currentTime = time(after: currentDay)
         let retention = ColdBackupRetention(
             backup: MigrationColdBackup(
                 storeURL: device.locations.rootDirectory.appending(path: "BuyLedger.store"),
@@ -134,9 +134,9 @@ struct ColdBackupRetentionTests {
             primaryStore: .shared,
             writerBuild: MigrationTestDevice.appVersion,
             hasUnlandedSharedData: true,
-            switchedAt: EpochMilliseconds(Self.time(after: 0)),
+            switchedAt: EpochMilliseconds(time(after: 0)),
             retirement: stoppedDay.map { day in
-                let stoppedAt = EpochMilliseconds(Self.time(after: day))
+                let stoppedAt = EpochMilliseconds(time(after: day))
                 return LegacyStoreRetirement(stoppedAt: stoppedAt, dataThrough: stoppedAt)
             }
         )
@@ -145,7 +145,7 @@ struct ColdBackupRetentionTests {
         retention.removeExpiredBackups(state: state)
 
         // Then
-        let expectedNames = isRemoved ? [] : Self.previousBackupNames
+        let expectedNames = isRemoved ? [] : previousBackupNames
         #expect(try backupNames(on: device) == expectedNames)
         try device.remove()
     }
@@ -159,7 +159,7 @@ private extension ColdBackupRetentionTests {
     ///
     /// - Parameter days: 經過的天數
     /// - Returns: 那時的時間
-    static func time(after days: Double) -> Date {
+    func time(after days: Double) -> Date {
         MigrationTestDevice.switchTime.addingTimeInterval(days * 86_400)
     }
 
@@ -189,7 +189,7 @@ private extension ColdBackupRetentionTests {
     /// - Parameter device: 要寫入的裝置
     /// - Throws: 建立目錄或寫檔失敗時丟出錯誤
     func writePreviousBackups(on device: MigrationTestDevice) throws {
-        for name in Self.previousBackupNames {
+        for name in previousBackupNames {
             let directory = device.locations.backupsDirectory.appending(path: name)
             try FileManager.default.createDirectory(
                 at: directory,

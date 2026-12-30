@@ -21,7 +21,43 @@ struct SnapshotOrderDetailTests {
     @Test
     func orderDetailView_成本明細內容_符合基準圖() {
         // Given
-        let viewState = OrderDetailViewState.makeSample(content: .loaded(Self.threeFeesContent))
+        // 商品成本 6,000、刷卡 90、平台 300 與金流 50 的已交付訂單，收款 10,000
+        let threeFeesContent = OrderDetailContent(
+            id: "BL-FEE-SNAP-001",
+            displayID: "BL-FEE-SNAP-001",
+            customerName: "手續費拆解",
+            status: .delivered,
+            date: Date(timeIntervalSince1970: 1_777_145_600),
+            currencyCode: "JPY",
+            orderSource: "示範",
+            categories: ["美妝"],
+            campaignNames: [],
+            financials: OrderDetailFinancials(
+                revenue: 10_000,
+                totalCost: 6_440,
+                fees: 440,
+                profit: 3_560,
+                isProfitNegative: false,
+                margin: .literal("0.356")
+            ),
+            cardless: nil,
+            costBreakdown: OrderDetailCostBreakdown(
+                totalCost: 6_440,
+                components: [
+                    OrderDetailCostComponent(id: "itemCost", kind: .itemCost, amount: 6_000),
+                    makeFeeComponent(name: "平台手續費", index: 0, amount: 300),
+                    makeFeeComponent(name: "刷卡手續費", index: 1, amount: 90),
+                    makeFeeComponent(name: "金流手續費", index: 2, amount: 50),
+                ]
+            ),
+            items: [
+                OrderDetailItem(id: "item-1", name: "示範商品", quantity: 1, subtotal: 30_000),
+            ],
+            notes: nil,
+            statusOptions: OrderStatus.allCases.filter { $0 != .merged },
+            canMerge: true
+        )
+        let viewState = OrderDetailViewState.makeSample(content: .loaded(threeFeesContent))
 
         // When
         let view = OrderDetailView(viewState: viewState, send: { _ in })
@@ -39,7 +75,33 @@ struct SnapshotOrderDetailTests {
     @Test
     func orderDetailView_393點寬最大輔助字級_標頭與卡片留在畫面內() {
         // Given
-        let viewState = OrderDetailViewState.makeSample(content: .loaded(Self.yenContent))
+        // 訂單 BL-2604-017：日圓、已下單，商品成本是 18,700 日圓乘以匯率 0.2105
+        let yenContent = OrderDetailContent(
+            id: "BL-2604-017",
+            displayID: "BL-2604-017",
+            customerName: "Mika 周",
+            status: .purchased,
+            date: Date(timeIntervalSince1970: 1_776_988_800),
+            currencyCode: "JPY",
+            orderSource: "官方網站",
+            categories: ["服飾"],
+            campaignNames: [],
+            financials: OrderDetailFinancials(
+                revenue: 4_980,
+                totalCost: .literal("4375.39525"),
+                fees: .literal("59.04525"),
+                profit: .literal("604.60475"),
+                isProfitNegative: false,
+                margin: .literal("0.1214065763")
+            ),
+            cardless: nil,
+            costBreakdown: yenBreakdown,
+            items: [makeJacketItem(subtotal: 18_700)],
+            notes: nil,
+            statusOptions: OrderStatus.allCases.filter { $0 != .merged },
+            canMerge: true
+        )
+        let viewState = OrderDetailViewState.makeSample(content: .loaded(yenContent))
 
         // When
         let view = OrderDetailView(viewState: viewState, send: { _ in })
@@ -59,7 +121,7 @@ struct SnapshotOrderDetailTests {
     @Test("訂單詳情的深色外觀與最大字級", arguments: SnapshotAppearance.darkAndLargestText)
     func orderDetailView_不同外觀與字級_各區段都看得到(variant: SnapshotAppearance) {
         // Given
-        let content = Self.makeCardlessContent(
+        let content = makeCardlessContent(
             amountScale: variant.isLargestText ? 1_000_000 : 1
         )
         let viewState = OrderDetailViewState.makeSample(content: .loaded(content))
@@ -86,7 +148,7 @@ struct SnapshotOrderDetailTests {
     @Test
     func orderDetailCostView_393點寬最大輔助字級_成本卡圓餅圖與中心文字在卡片內() {
         // Given
-        let breakdown = Self.yenBreakdown
+        let breakdown = yenBreakdown
 
         // When
         let view = OrderDetailCostView(breakdown: breakdown)
@@ -105,11 +167,11 @@ struct SnapshotOrderDetailTests {
     @Test
     func orderDetailSections_頁面內容寬361最大輔助字級_成本圖例與商品金額不斷字() {
         // Given
-        let breakdown = Self.yenBreakdown
-        let items = [Self.makeJacketItem(subtotal: 18_700)]
+        let breakdown = yenBreakdown
+        let items = [makeJacketItem(subtotal: 18_700)]
 
         // When
-        let view = Self.makeSections(breakdown: breakdown, items: items, currencyCode: "JPY")
+        let view = makeSections(breakdown: breakdown, items: items, currencyCode: "JPY")
 
         // Then
         assertSnapshot(of: view, as: .image)
@@ -122,100 +184,18 @@ struct SnapshotOrderDetailTests {
     @Test
     func orderDetailSections_頁面內容寬361最大輔助字級_大額金額完整不裁切() {
         // Given
-        let breakdown = Self.makeJacketBreakdown(
+        let breakdown = makeJacketBreakdown(
             totalCost: .literal("12531243.17"),
             itemCost: 12_345_678,
             cardFee: .literal("185185.17")
         )
-        let items = [Self.makeJacketItem(subtotal: 12_345_678)]
+        let items = [makeJacketItem(subtotal: 12_345_678)]
 
         // When
-        let view = Self.makeSections(breakdown: breakdown, items: items, currencyCode: "KRW")
+        let view = makeSections(breakdown: breakdown, items: items, currencyCode: "KRW")
 
         // Then
         assertSnapshot(of: view, as: .image)
-    }
-}
-
-// MARK: - Computed Properties
-
-private extension SnapshotOrderDetailTests {
-
-    /// 商品成本 6,000、刷卡 90、平台 300 與金流 50 的已交付訂單，收款 10,000
-    static var threeFeesContent: OrderDetailContent {
-        OrderDetailContent(
-            id: "BL-FEE-SNAP-001",
-            displayID: "BL-FEE-SNAP-001",
-            customerName: "手續費拆解",
-            status: .delivered,
-            date: Date(timeIntervalSince1970: 1_777_145_600),
-            currencyCode: "JPY",
-            orderSource: "示範",
-            categories: ["美妝"],
-            campaignNames: [],
-            financials: OrderDetailFinancials(
-                revenue: 10_000,
-                totalCost: 6_440,
-                fees: 440,
-                profit: 3_560,
-                isProfitNegative: false,
-                margin: .literal("0.356")
-            ),
-            cardless: nil,
-            costBreakdown: OrderDetailCostBreakdown(
-                totalCost: 6_440,
-                components: [
-                    OrderDetailCostComponent(id: "itemCost", kind: .itemCost, amount: 6_000),
-                    Self.makeFeeComponent(name: "平台手續費", index: 0, amount: 300),
-                    Self.makeFeeComponent(name: "刷卡手續費", index: 1, amount: 90),
-                    Self.makeFeeComponent(name: "金流手續費", index: 2, amount: 50),
-                ]
-            ),
-            items: [
-                OrderDetailItem(id: "item-1", name: "示範商品", quantity: 1, subtotal: 30_000),
-            ],
-            notes: nil,
-            statusOptions: OrderStatus.allCases.filter { $0 != .merged },
-            canMerge: true
-        )
-    }
-
-    /// 訂單 BL-2604-017：日圓、已下單，商品成本是 18,700 日圓乘以匯率 0.2105
-    static var yenContent: OrderDetailContent {
-        OrderDetailContent(
-            id: "BL-2604-017",
-            displayID: "BL-2604-017",
-            customerName: "Mika 周",
-            status: .purchased,
-            date: Date(timeIntervalSince1970: 1_776_988_800),
-            currencyCode: "JPY",
-            orderSource: "官方網站",
-            categories: ["服飾"],
-            campaignNames: [],
-            financials: OrderDetailFinancials(
-                revenue: 4_980,
-                totalCost: .literal("4375.39525"),
-                fees: .literal("59.04525"),
-                profit: .literal("604.60475"),
-                isProfitNegative: false,
-                margin: .literal("0.1214065763")
-            ),
-            cardless: nil,
-            costBreakdown: yenBreakdown,
-            items: [makeJacketItem(subtotal: 18_700)],
-            notes: nil,
-            statusOptions: OrderStatus.allCases.filter { $0 != .merged },
-            canMerge: true
-        )
-    }
-
-    /// 訂單 BL-2604-017 的成本拆解
-    static var yenBreakdown: OrderDetailCostBreakdown {
-        makeJacketBreakdown(
-            totalCost: .literal("4375.39525"),
-            itemCost: .literal("3936.35"),
-            cardFee: .literal("59.04525")
-        )
     }
 }
 
@@ -223,11 +203,20 @@ private extension SnapshotOrderDetailTests {
 
 private extension SnapshotOrderDetailTests {
 
+    /// 訂單 BL-2604-017 的成本拆解
+    var yenBreakdown: OrderDetailCostBreakdown {
+        makeJacketBreakdown(
+            totalCost: .literal("4375.39525"),
+            itemCost: .literal("3936.35"),
+            cardFee: .literal("59.04525")
+        )
+    }
+
     /// 建立有無卡折抵與補款、兩件商品與備註的部分到貨訂單
     ///
     /// - Parameter amountScale: 金額放大的倍數
     /// - Returns: 訂單詳情的內容
-    static func makeCardlessContent(amountScale: Decimal = 1) -> OrderDetailContent {
+    func makeCardlessContent(amountScale: Decimal = 1) -> OrderDetailContent {
         OrderDetailContent(
             id: "BL-CARDLESS-SNAP-001",
             displayID: "BL-CARDLESS-SNAP-001",
@@ -277,7 +266,7 @@ private extension SnapshotOrderDetailTests {
     ///   - items: 商品明細
     ///   - currencyCode: 商品小計的幣別代碼
     /// - Returns: 寬 361 點、最大輔助字級的兩個區段
-    static func makeSections(
+    func makeSections(
         breakdown: OrderDetailCostBreakdown,
         items: [OrderDetailItem],
         currencyCode: String
@@ -301,7 +290,7 @@ private extension SnapshotOrderDetailTests {
     ///   - itemCost: 商品成本
     ///   - cardFee: 刷卡手續費
     /// - Returns: 成本拆解
-    static func makeJacketBreakdown(
+    func makeJacketBreakdown(
         totalCost: Decimal,
         itemCost: Decimal,
         cardFee: Decimal
@@ -327,7 +316,7 @@ private extension SnapshotOrderDetailTests {
     ///   - index: 在列出的費用中的位置
     ///   - amount: 金額
     /// - Returns: 費用的成本項目
-    static func makeFeeComponent(
+    func makeFeeComponent(
         name: String,
         index: Int,
         amount: Decimal
@@ -343,7 +332,7 @@ private extension SnapshotOrderDetailTests {
     ///
     /// - Parameter subtotal: 小計
     /// - Returns: 商品明細
-    static func makeJacketItem(subtotal: Decimal) -> OrderDetailItem {
+    func makeJacketItem(subtotal: Decimal) -> OrderDetailItem {
         OrderDetailItem(
             id: "item-1",
             name: "Snidel 春季針織外套 (M)",

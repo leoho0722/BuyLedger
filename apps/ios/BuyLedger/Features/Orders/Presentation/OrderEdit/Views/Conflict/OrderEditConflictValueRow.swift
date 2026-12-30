@@ -22,6 +22,9 @@ struct OrderEditConflictValueRow: View {
     /// 訂購日期使用的時區
     @Environment(\.timeZone) private var timeZone
 
+    /// 照片縮圖的寬高，和表單的縮圖相同
+    private let photoSize = BLPhotoThumbnail.baseSize
+
     /// 內容的來源：目前的內容或使用者輸入的內容
     let title: LocalizedStringResource
 
@@ -191,7 +194,7 @@ private extension OrderEditConflictValueRow {
                 HStack(spacing: LKSpacing.spacing8) {
                     ForEach(photos) { photo in
                         OrderPhotoView(reference: photo.reference, loader: photoLoader)
-                            .frame(width: Layout.photoSize, height: Layout.photoSize)
+                            .frame(width: photoSize, height: photoSize)
                             .clipShape(LKShape.md)
                     }
                 }
@@ -212,18 +215,6 @@ private extension OrderEditConflictValueRow {
             : AnyLayout(
                 HStackLayout(alignment: .firstTextBaseline, spacing: LKSpacing.spacing8)
             )
-    }
-}
-
-// MARK: - Nested Types
-
-private extension OrderEditConflictValueRow {
-
-    /// 內容的版面常數
-    enum Layout {
-
-        /// 照片縮圖的寬與高，和表單的縮圖相同
-        static let photoSize: CGFloat = 72
     }
 }
 

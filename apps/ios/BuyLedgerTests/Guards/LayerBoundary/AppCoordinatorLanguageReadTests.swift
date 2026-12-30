@@ -15,13 +15,6 @@ import Testing
 /// - Note: 功能自有的 `store.language` 也不在禁止範圍
 struct AppCoordinatorLanguageReadTests {
 
-    // MARK: - Properties
-
-    /// 唯一可由根 Coordinator 讀取語言的根畫面，須與掃描命中的檔案精確相等 (`RootNavigationLayout` 以建構參數接收語言)
-    private static let rootHostWhitelist: Set<String> = [
-        "Features/App/Presentation/Root/RootView.swift",
-    ]
-
     /// 驗證功能目錄掃描到足量檔案，避免守門因掃描路徑失效而空轉通過
     ///
     /// - Throws: 目錄列舉或原始檔讀取失敗時丟出錯誤
@@ -49,7 +42,8 @@ struct AppCoordinatorLanguageReadTests {
     @Test
     func scan_功能目錄檢視_由AppCoordinator讀取語言僅限根宿主() throws {
         // Given
-        let expectedFiles = Self.rootHostWhitelist
+        // 唯一可由根 Coordinator 讀取語言的根畫面，須與掃描命中的檔案精確相等 (`RootNavigationLayout` 以建構參數接收語言)
+        let expectedFiles: Set<String> = ["Features/App/Presentation/Root/RootView.swift"]
         let scanner = AppCoordinatorLanguageReadScanner(
             sources: try GuardSourceSnapshots.strippedApp.get()
         )

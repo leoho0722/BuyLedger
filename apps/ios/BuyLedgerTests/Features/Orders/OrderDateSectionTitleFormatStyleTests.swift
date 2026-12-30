@@ -93,7 +93,7 @@ struct OrderDateSectionTitleFormatStyleTests {
     func init_共用模組的每種區段_逐一對映() {
         // Given
         let day = Date(timeIntervalSince1970: 1_777_305_600)
-        let kinds: [SharedPresentation.orderlist.OrderListSectionKind] = [
+        let kinds: [SharedPresentation.OrderDayKind] = [
             .TODAY,
             .YESTERDAY,
             .SAME_YEAR,
@@ -106,7 +106,7 @@ struct OrderDateSectionTitleFormatStyleTests {
         // Then
         #expect(titles == [.today, .yesterday, .sameYear(day), .otherYear(day)])
         #expect(
-            kinds.count == SharedPresentation.orderlist.OrderListSectionKind.allCases.count
+            kinds.count == SharedPresentation.OrderDayKind.allCases.count
         )
     }
 }

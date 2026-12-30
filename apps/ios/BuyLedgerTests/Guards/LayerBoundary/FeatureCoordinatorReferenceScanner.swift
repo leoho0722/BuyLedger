@@ -17,13 +17,6 @@ struct FeatureCoordinatorReferenceScanner {
     /// 已移除註解與字串的 `Features/` 原始碼
     let sources: SwiftSourceSnapshot<StrippedSwiftSource>
 
-    /// Coordinator 型別的宣告；只叫 `Coordinator` 的巢狀型別是系統介面的慣例名稱，不算
-    private let declarationPattern =
-        #"\b(?:class|struct|enum|actor|protocol)\s+(\w+Coordinator)\b"#
-
-    /// 名稱以 `Coordinator` 結尾的完整字詞，再與宣告的型別比對
-    private let referencePattern = #"\b\w+Coordinator\b"#
-
     // MARK: - Init
 
     /// 以指定的掃描範圍建立
@@ -116,7 +109,9 @@ private extension FeatureCoordinatorReferenceScanner {
     /// - Parameter code: 已去掉註解與字串的程式碼
     /// - Returns: 宣告的型別名稱
     func declaredCoordinatorNames(in code: String) -> [String] {
-        SwiftSourceMatching.matches(declarationPattern, in: code)
+        // Coordinator 型別的宣告；只叫 `Coordinator` 的巢狀型別是系統介面的慣例名稱，不算
+        let declarationPattern = #"\b(?:class|struct|enum|actor|protocol)\s+(\w+Coordinator)\b"#
+        return SwiftSourceMatching.matches(declarationPattern, in: code)
             .compactMap { $0.captures.first.flatMap { $0 } }
     }
 
@@ -137,6 +132,8 @@ private extension FeatureCoordinatorReferenceScanner {
     /// - Returns: 違規位置
     func violations(in code: String, path: String, owners: [String: String]) -> [Violation] {
         let feature = featureName(of: path)
+        // 名稱以 `Coordinator` 結尾的完整字詞，再與宣告的型別比對
+        let referencePattern = #"\b\w+Coordinator\b"#
         let matches = SwiftSourceMatching.matches(referencePattern, in: code)
         return matches.compactMap { match in
             let typeName = String(code[match.range])

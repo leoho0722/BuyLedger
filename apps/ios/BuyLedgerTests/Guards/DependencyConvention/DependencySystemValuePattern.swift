@@ -21,7 +21,10 @@ struct DependencySystemValuePattern: Sendable {
             expressions: [
                 #"\bDate\s*(?:(?:[?!]?\s*=\s*)?\.init\s*)?\(\s*(?:\)|timeIntervalSinceNow\b)"#,
                 #"\bDate\s*\.\s*now\b"#,
-                implicitNowExpression,
+                // 省略型別的 `.now`，前面是賦值、標籤、括號、運算子或 `return`；接在值後面的 `clock.now` 不算
+                // 系統時鐘的時刻 (`Instant = .now`、`duration(to: .now)`) 屬於時鐘的規則，單元測試可以使用
+                #"(?<!\bInstant )(?<!\bduration\(to)"#
+                    + #"(?:[=:(,\[{&|+-]\s*|[?<>]\s+|\breturn\s+)\.now\b(?!\()"#,
             ],
             reason: "不得讀取系統時間，時間由 init 傳入",
             appliesToUnitTests: true
@@ -31,7 +34,9 @@ struct DependencySystemValuePattern: Sendable {
                 #"\b(?:Calendar|TimeZone|Locale)\s*\.\s*current\b"#,
                 #"(?:\b(?:Calendar|TimeZone|Locale)\s*)?\.\s*autoupdatingCurrent\b"#,
                 #"\bLocale\s*\.\s*preferredLanguages\b"#,
-                implicitRegionalSettingExpression,
+                // 省略型別的 `.current`，前面是曆法、時區、語系的型別或以它們結尾的名稱
+                #"\b(?:(?:[a-z]\w*)?(?:Calendar|TimeZone|Locale)|calendar|timeZone|locale)"#
+                    + #"\#(implicitMemberConnector)current\b"#,
                 // 環境值的 key path 與值以逗號分開
                 #"\\[\w.]*\.(?:calendar|timeZone|locale)\s*,\s*\.\s*current\b"#,
                 // 參數標籤看不出是時區或語系的系統方法
@@ -46,7 +51,9 @@ struct DependencySystemValuePattern: Sendable {
                 #"\b(?:Continuous|Suspending)Clock\s*(?:(?:=\s*)?\.init\s*)?\(\s*\)"#,
                 #"\b(?:Continuous|Suspending)Clock\s*\.\s*now\b"#,
                 #"\bInstant = \.now\b|\bduration\(to: \.now\b"#,
-                implicitClockExpression,
+                // 省略型別的 `.continuous` 與 `.suspending`，前面是時鐘的型別或以 `clock` 結尾的名稱
+                #"\b\w*[Cc]lock(?:<[^<>\n]*>)?"#
+                    + #"\#(implicitMemberConnector)(?:continuous|suspending)\b"#,
             ],
             reason: "不得建立系統時鐘，時鐘由 init 傳入",
             appliesToUnitTests: false
@@ -61,30 +68,12 @@ struct DependencySystemValuePattern: Sendable {
         ),
     ]
 
-    /// 省略型別的 `.now`，前面是賦值、標籤、括號、運算子或 `return`；接在值後面的 `clock.now` 不算
-    ///
-    /// - Note: 系統時鐘的時刻 (`Instant = .now`、`duration(to: .now)`) 屬於時鐘的規則，單元測試可以使用
-    private static let implicitNowExpression =
-        #"(?<!\bInstant )(?<!\bduration\(to)(?:[=:(,\[{&|+-]\s*|[?<>]\s+|\breturn\s+)\.now\b(?!\()"#
-
     /// 名稱與省略型別的值之間的寫法：標籤、括號、賦值、比較或 `??`，
     /// 中間可以隔著同一個引數內的 `??` 或三元運算式
     ///
     /// - Note: 三元運算式的冒號前面有空格，和另一個參數標籤的冒號不同
     private static let implicitMemberConnector =
         #"[?!]?\s*(?:[:({]|[!=]?=|\?\?)\s*\{?\s*(?:return\s+)?(?:[^,;(){}\n]*(?:\?|\s:)\s+)?\.\s*"#
-
-    /// 省略型別的 `.current`，前面是曆法、時區、語系的型別或以它們結尾的名稱
-    private static let implicitRegionalSettingExpression: String =
-        #"\b(?:(?:[a-z]\w*)?(?:Calendar|TimeZone|Locale)|calendar|timeZone|locale)"#
-        + implicitMemberConnector
-        + #"current\b"#
-
-    /// 省略型別的 `.continuous` 與 `.suspending`，前面是時鐘的型別或以 `clock` 結尾的名稱
-    private static let implicitClockExpression: String =
-        #"\b\w*[Cc]lock(?:<[^<>\n]*>)?"#
-        + implicitMemberConnector
-        + #"(?:continuous|suspending)\b"#
 
     /// 比對讀取寫法的正規表示式，同一個位置只有一條會命中
     let expressions: [String]

@@ -139,6 +139,12 @@ extension SharedLedgerStatus {
     var isImported: Bool {
         importCompletedAt != nil && !isRebuildPending
     }
+
+    /// 匯入連續失敗是否已經達到上限，之後不再自動嘗試
+    var hasReachedImportFailureLimit: Bool {
+        let maximumConsecutiveFailures = 3
+        return consecutiveImportFailures >= maximumConsecutiveFailures
+    }
 }
 
 // MARK: - Private Method

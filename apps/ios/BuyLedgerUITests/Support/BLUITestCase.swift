@@ -20,14 +20,14 @@ extension BLUITestCase {
     /// 將裝置轉回直向後依啟動選項啟動 App
     ///
     /// - Parameters:
-    ///   - options: App 啟動選項
+    ///   - options: App 啟動選項，省略時是空資料庫與預設語言
     ///   - file: 失敗時回報的檔案位置
     ///   - line: 失敗時回報的行號
     /// - Returns: 已啟動的受測 App
     /// - Throws: App 未能進入前景時丟出測試錯誤
     @discardableResult
     func launch(
-        _ options: LaunchOptions = .default,
+        _ options: LaunchOptions = LaunchOptions(),
         file: StaticString = #filePath,
         line: UInt = #line
     ) throws(UITestError) -> XCUIApplication {

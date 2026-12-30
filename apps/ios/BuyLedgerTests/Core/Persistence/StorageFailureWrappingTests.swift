@@ -63,36 +63,28 @@ extension StorageFailureWrappingTests {
         func unwrappedStorage(_ error: PersistenceError) -> PersistenceError? {
             switch self {
             case .persistence:
-                return StorageFailureWrappingTests.wrapped(error, as: PersistenceError.self)
+                return wrapped(error, as: PersistenceError.self)
 
             case .currencyMetadata:
-                let wrapped = StorageFailureWrappingTests.wrapped(
-                    error,
-                    as: CurrencyMetadataPersistenceError.self
-                )
-                guard case .storage(let persistenceError) = wrapped else {
+                let failure = wrapped(error, as: CurrencyMetadataPersistenceError.self)
+                guard case .storage(let persistenceError) = failure else {
                     return nil
                 }
                 return persistenceError
             }
         }
-    }
-}
 
-// MARK: - Private Method
-
-private extension StorageFailureWrappingTests {
-
-    /// 經由包裝 protocol 建立指定錯誤型別
-    ///
-    /// - Parameters:
-    ///   - error: 要包裝的持久化錯誤
-    ///   - type: 呼叫端錯誤型別
-    /// - Returns: 指定錯誤型別的包裝結果
-    static func wrapped<Failure: StorageFailureWrapping>(
-        _ error: PersistenceError,
-        as type: Failure.Type
-    ) -> Failure {
-        type.storage(error)
+        /// 經由包裝 protocol 建立指定錯誤型別
+        ///
+        /// - Parameters:
+        ///   - error: 要包裝的持久化錯誤
+        ///   - type: 呼叫端錯誤型別
+        /// - Returns: 指定錯誤型別的包裝結果
+        private func wrapped<Failure: StorageFailureWrapping>(
+            _ error: PersistenceError,
+            as type: Failure.Type
+        ) -> Failure {
+            type.storage(error)
+        }
     }
 }

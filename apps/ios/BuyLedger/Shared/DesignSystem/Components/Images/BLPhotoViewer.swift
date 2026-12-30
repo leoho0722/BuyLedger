@@ -131,21 +131,6 @@ private extension BLPhotoViewer {
     }
 }
 
-// MARK: - Nested Types
-
-private extension BLPhotoViewer {
-
-    /// 照片檢視器的縮放版面常數
-    enum Layout {
-
-        /// 雙點放大時使用的倍率
-        static let zoomedInScale: CGFloat = 2
-
-        /// 手勢可達的最大縮放倍率
-        static let maximumZoomScale: CGFloat = 4
-    }
-}
-
 // MARK: - Internal Method
 
 extension BLPhotoViewer {
@@ -185,7 +170,8 @@ private extension BLPhotoViewer {
             }
             .onEnded { value in
                 gestureScale = 1
-                zoomScale = min(max(zoomScale * value.magnification, 1), Layout.maximumZoomScale)
+                let maximumZoomScale: CGFloat = 4
+                zoomScale = min(max(zoomScale * value.magnification, 1), maximumZoomScale)
                 if !isZoomedIn {
                     resetPan()
                 }
@@ -229,7 +215,8 @@ private extension BLPhotoViewer {
         if isZoomedIn {
             resetZoom()
         } else {
-            zoomScale = Layout.zoomedInScale
+            let zoomedInScale: CGFloat = 2
+            zoomScale = zoomedInScale
         }
     }
 

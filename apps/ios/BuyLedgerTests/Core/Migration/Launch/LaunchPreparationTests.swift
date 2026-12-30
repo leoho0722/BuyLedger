@@ -6,6 +6,7 @@
 //
 
 import Foundation
+import Synchronization
 import Testing
 
 @testable import BuyLedger
@@ -274,7 +275,7 @@ struct LaunchPreparationTests {
         let isRetryStarted = LockedValue(false)
         var assembly = device.makeAssembly(at: MigrationTestDevice.nextDayTime)
         assembly.makeStateStore = { directory, writerBuild in
-            MigrationStateStoreTestSupport.makeStoreTerminatedAfterSequenceWrite(
+            makeStoreTerminatedAfterSequenceWrite(
                 in: directory,
                 writerBuild: writerBuild,
                 isTerminating: { isRetryStarted.value }
@@ -702,5 +703,41 @@ private extension LaunchPreparationTests {
             writerBuild: "reader"
         )
         return store.sequences?.unfinishedLaunchCount ?? 0
+    }
+
+    /// 建立輪到要終止的動作時，只記得下一次啟動次數、之後什麼都寫不進去的儲存；
+    /// 留在檔案裡的內容和記下次數後立刻終止相同
+    ///
+    /// - Parameters:
+    ///   - directory: 放狀態檔與序號檔的目錄
+    ///   - writerBuild: 目前 App 的組建版號
+    ///   - isTerminating: 是否已經輪到要終止的動作
+    /// - Returns: 讀取過該目錄的儲存
+    func makeStoreTerminatedAfterSequenceWrite(
+        in directory: URL,
+        writerBuild: String,
+        isTerminating: @escaping @Sendable () -> Bool
+    ) -> MigrationStateStore {
+        let isTerminated = Mutex(false)
+        let sequenceFileURL = MigrationStateStoreTestSupport.sequenceFileURL(in: directory)
+        return MigrationStateStore(
+            directory: directory,
+            writerBuild: writerBuild,
+            writeFile: { data, url in
+                guard !isTerminated.withLock({ $0 }) else {
+                    throw MigrationStateStoreTestSupport.WriteFailure()
+                }
+                try data.write(to: url, options: .atomic)
+                if isTerminating(), url == sequenceFileURL {
+                    isTerminated.withLock { $0 = true }
+                }
+            },
+            removeFile: { url in
+                guard !isTerminated.withLock({ $0 }) else {
+                    throw MigrationStateStoreTestSupport.WriteFailure()
+                }
+                try FileManager.default.removeItem(at: url)
+            }
+        )
     }
 }

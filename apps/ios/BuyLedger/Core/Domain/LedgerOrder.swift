@@ -12,9 +12,6 @@ struct LedgerOrder: Codable, Equatable, Identifiable, Sendable {
 
     // MARK: - Properties
 
-    /// 單筆訂單可附加的照片張數上限
-    static let maxPhotoCount = 5
-
     /// 訂單編號
     let id: String
 

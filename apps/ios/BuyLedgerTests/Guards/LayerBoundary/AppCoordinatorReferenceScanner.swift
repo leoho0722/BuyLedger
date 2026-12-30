@@ -15,9 +15,6 @@ struct AppCoordinatorReferenceScanner {
     /// 已移除註解與字串的 App 正式原始碼
     let sources: SwiftSourceSnapshot<StrippedSwiftSource>
 
-    /// 型別名的完整字詞比對，名稱相近的識別字不算
-    private let typeNamePattern = #"\bAppCoordinator\b"#
-
     // MARK: - Init
 
     /// 以指定的掃描範圍建立
@@ -86,6 +83,8 @@ private extension AppCoordinatorReferenceScanner {
     /// - Parameter source: 已移除註解與字串的原始碼
     /// - Returns: 命中的行號，從 1 起算
     func referenceLines(in source: StrippedSwiftSource) -> [Int] {
+        // 型別名的完整字詞比對，名稱相近的識別字不算
+        let typeNamePattern = #"\bAppCoordinator\b"#
         var lines: [Int] = []
         for (index, code) in source.lines.enumerated() {
             if code.range(of: typeNamePattern, options: .regularExpression) != nil {

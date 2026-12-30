@@ -10,14 +10,6 @@ import Testing
 /// `DesignSystemSharedReferenceScanner` 的守門測試，守住設計系統不認得共用模組與 Store 宿主
 struct DesignSystemSharedReferenceTests {
 
-    // MARK: - Properties
-
-    /// 正反例使用的 Store 宿主型別名稱
-    private static let sampleHostTypeNames: Set<String> = [
-        "SharedStoreContainerView",
-        "SharedStoreHost",
-    ]
-
     @Test("共用模組的引入、完整限定名稱與 Store 宿主型別都算違規", arguments: [
         ("import BuyLedgerShared", "BuyLedgerShared"),
         ("import BuyLedgerSharedPresentation", "BuyLedgerSharedPresentation"),
@@ -28,6 +20,7 @@ struct DesignSystemSharedReferenceTests {
     ])
     func violations_引用共用模組或宿主型別_回報名稱(source: String, reference: String) throws {
         // Given
+        let hostTypeNames: Set<String> = ["SharedStoreContainerView", "SharedStoreHost"]
         let expected = DesignSystemSharedReferenceScanner.Violation(
             file: "Sample.swift",
             line: 1,
@@ -35,7 +28,7 @@ struct DesignSystemSharedReferenceTests {
         )
         let scanner = DesignSystemSharedReferenceScanner(
             sources: .empty,
-            hostTypeNames: Self.sampleHostTypeNames
+            hostTypeNames: hostTypeNames
         )
 
         // When
@@ -55,9 +48,10 @@ struct DesignSystemSharedReferenceTests {
     ])
     func violations_不是共用引用_沒有命中(source: String) throws {
         // Given
+        let hostTypeNames: Set<String> = ["SharedStoreContainerView", "SharedStoreHost"]
         let scanner = DesignSystemSharedReferenceScanner(
             sources: .empty,
-            hostTypeNames: Self.sampleHostTypeNames
+            hostTypeNames: hostTypeNames
         )
 
         // When

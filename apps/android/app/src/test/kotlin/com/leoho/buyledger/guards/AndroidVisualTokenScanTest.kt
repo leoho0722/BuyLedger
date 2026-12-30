@@ -294,6 +294,7 @@ class AndroidVisualTokenScanTest {
         assertFailsWith<IllegalStateException> { scanVisualTokens(root) }
     }
 
+    /** 掃描用到的常數 */
     private companion object {
 
         /** 畫面原始碼的目錄 */

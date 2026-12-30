@@ -406,12 +406,23 @@ extension MigrationTestDevice {
         )
     }
 
-    /// 讀過每張照片的內容後計算 SwiftData 的 checksum
+    /// 讀過每張照片的內容後計算 SwiftData 的 checksum，訂單包含照片
     ///
     /// - Returns: checksum
     /// - Throws: 讀取失敗時丟出 `PersistenceError`
     func legacyChecksum() async throws -> String {
-        try await LedgerSnapshotTestSupport.legacyChecksum(of: makeDatabase())
+        try await makeDatabase().read { context throws(PersistenceError) -> String in
+            var snapshot = try LegacyLedgerSnapshot(context: context)
+            let records = try PersistenceError.mapFetch {
+                try context.fetch(FetchDescriptor<OrderRecord>())
+            }
+            snapshot.orders = records.map { record in
+                var order = LegacyOrder(record)
+                order.photoHashes = record.photos.map(\.sha256)
+                return order
+            }
+            return LedgerDatasetChecksum(snapshot: snapshot).report().checksum
+        }
     }
 
     /// 讓共用資料庫記不下比對的結果，其他寫入照常；重複呼叫的結果相同

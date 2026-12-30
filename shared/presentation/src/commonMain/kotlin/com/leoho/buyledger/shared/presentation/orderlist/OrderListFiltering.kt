@@ -2,9 +2,8 @@ package com.leoho.buyledger.shared.presentation.orderlist
 
 import com.leoho.buyledger.shared.coremodel.nameKey
 import com.leoho.buyledger.shared.domain.OrderSearchQuery
-import kotlinx.datetime.DateTimeUnit
+import com.leoho.buyledger.shared.presentation.orderDayKind
 import kotlinx.datetime.LocalDate
-import kotlinx.datetime.minus
 
 /**
  * 以目前的條件重新挑選列與分組，列物件沿用整理好的那一份
@@ -86,25 +85,11 @@ private fun OrderListData.sections(isListed: BooleanArray): List<OrderListSectio
     }
     return rowsByDay.map { (day, dayRows) ->
         OrderListSection(
-            kind = sectionKind(day, today),
+            dayKind = orderDayKind(day, today),
             dayStartEpochMillis = calendar.startOfDay(day).toEpochMilliseconds(),
             rows = dayRows,
         )
     }
-}
-
-/**
- * 判斷日期和今天的關係
- *
- * @param day 區段的日期
- * @param today 今天
- * @return 區段的種類
- */
-private fun sectionKind(day: LocalDate, today: LocalDate): OrderListSectionKind = when {
-    day == today -> OrderListSectionKind.TODAY
-    day == today.minus(1, DateTimeUnit.DAY) -> OrderListSectionKind.YESTERDAY
-    day.year == today.year -> OrderListSectionKind.SAME_YEAR
-    else -> OrderListSectionKind.OTHER_YEAR
 }
 
 /**

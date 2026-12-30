@@ -63,26 +63,14 @@ extension HTTPClient: HTTPClientProtocol {
 
         let (data, response) = result
         guard let httpResponse = response as? HTTPURLResponse else {
-            throw Self.responseTypeMismatchError()
+            throw .transport(
+                underlying: NSError(
+                    domain: "com.leoho.BuyLedger.networking",
+                    code: 1,
+                    userInfo: [NSLocalizedDescriptionKey: "回應不是 HTTPURLResponse。"]
+                )
+            )
         }
         return (data, httpResponse)
-    }
-}
-
-// MARK: - Private Method
-
-private extension HTTPClient {
-
-    /// 建立回應不是 `HTTPURLResponse` 時要丟出的錯誤
-    ///
-    /// - Returns: 底層為診斷碼 1 的 `NSError` 的 `.transport(underlying:)`
-    static func responseTypeMismatchError() -> APIError {
-        .transport(
-            underlying: NSError(
-                domain: "com.leoho.BuyLedger.networking",
-                code: 1,
-                userInfo: [NSLocalizedDescriptionKey: "回應不是 HTTPURLResponse。"]
-            )
-        )
     }
 }

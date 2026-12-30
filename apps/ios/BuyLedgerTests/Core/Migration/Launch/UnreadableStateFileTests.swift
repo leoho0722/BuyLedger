@@ -255,7 +255,7 @@ struct UnreadableStateFileTests {
         let reason = LaunchBlockReason.stateFileUnreadable(canRebuildFromLedger: false)
         var assembly = device.makeAssembly(at: MigrationTestDevice.nextDayTime)
         assembly.makeStateStore = { directory, writerBuild in
-            MigrationStateStoreTestSupport.makeStoreFailingSequenceWrite(
+            makeStoreFailingSequenceWrite(
                 in: directory,
                 writerBuild: writerBuild
             )
@@ -469,19 +469,43 @@ extension UnreadableStateFileTests {
                 )
 
             case .contentNotSynchronized:
-                MigrationStateStoreTestSupport.makeStoreFailingSynchronization(
+                makeStoreFailingSynchronization(
                     in: directory,
                     writerBuild: writerBuild,
                     isFailing: { !$0.hasDirectoryPath }
                 )
 
             case .directoryNotSynchronized:
-                MigrationStateStoreTestSupport.makeStoreFailingSynchronization(
+                makeStoreFailingSynchronization(
                     in: directory,
                     writerBuild: writerBuild,
                     isFailing: { $0.hasDirectoryPath }
                 )
             }
+        }
+
+        /// 建立指定的檔案或資料夾沒辦法存到儲存裝置、其他動作照常的儲存
+        ///
+        /// - Parameters:
+        ///   - directory: 放狀態檔與序號檔的目錄
+        ///   - writerBuild: 目前 App 的組建版號
+        ///   - isFailing: 收到檔案或資料夾的位置，存不進去時為 `true`
+        /// - Returns: 讀取過該目錄的儲存
+        private func makeStoreFailingSynchronization(
+            in directory: URL,
+            writerBuild: String,
+            isFailing: @escaping @Sendable (URL) -> Bool
+        ) -> MigrationStateStore {
+            MigrationStateStore(
+                directory: directory,
+                writerBuild: writerBuild,
+                synchronize: { url in
+                    guard !isFailing(url) else {
+                        throw MigrationStateStoreTestSupport.WriteFailure()
+                    }
+                    try url.synchronizeToStorage()
+                }
+            )
         }
     }
 }
@@ -509,5 +533,28 @@ private extension UnreadableStateFileTests {
     /// - Throws: 讀取目錄失敗時丟出錯誤
     func rootEntryNames(of device: MigrationTestDevice) throws -> [String] {
         try device.entryNames(in: device.locations.rootDirectory)
+    }
+
+    /// 建立序號檔寫不進去、狀態檔照常寫入的儲存
+    ///
+    /// - Parameters:
+    ///   - directory: 放狀態檔與序號檔的目錄
+    ///   - writerBuild: 目前 App 的組建版號
+    /// - Returns: 讀取過該目錄的儲存
+    func makeStoreFailingSequenceWrite(
+        in directory: URL,
+        writerBuild: String
+    ) -> MigrationStateStore {
+        let sequenceFileURL = MigrationStateStoreTestSupport.sequenceFileURL(in: directory)
+        return MigrationStateStore(
+            directory: directory,
+            writerBuild: writerBuild,
+            writeFile: { data, url in
+                guard url != sequenceFileURL else {
+                    throw MigrationStateStoreTestSupport.WriteFailure()
+                }
+                try data.write(to: url, options: .atomic)
+            }
+        )
     }
 }

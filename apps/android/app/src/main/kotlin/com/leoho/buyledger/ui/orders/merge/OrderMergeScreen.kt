@@ -24,9 +24,9 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import com.leoho.buyledger.R
 import com.leoho.buyledger.platform.OrderPhotoReference
+import com.leoho.buyledger.shared.presentation.OrderDayKind
 import com.leoho.buyledger.shared.presentation.ordermerge.OrderMergeCandidate
 import com.leoho.buyledger.shared.presentation.ordermerge.OrderMergeContent
-import com.leoho.buyledger.shared.presentation.ordermerge.OrderMergeDayKind
 import com.leoho.buyledger.shared.presentation.ordermerge.OrderMergeFilterNotice
 import com.leoho.buyledger.shared.presentation.ordermerge.OrderMergeIntent
 import com.leoho.buyledger.shared.presentation.ordermerge.OrderMergeNotice
@@ -36,6 +36,7 @@ import com.leoho.buyledger.shared.presentation.ordermerge.OrderMergeStep
 import com.leoho.buyledger.ui.components.BLOrderRow
 import com.leoho.buyledger.ui.components.BLTestTags
 import com.leoho.buyledger.ui.components.OrderRowTrailing
+import com.leoho.buyledger.ui.components.orderDayTitle
 import com.leoho.buyledger.ui.components.orderRowDividerInset
 import com.leoho.buyledger.ui.designsystem.BLCenteredContent
 import com.leoho.buyledger.ui.designsystem.BLLoadFailure
@@ -46,9 +47,6 @@ import com.leoho.buyledger.ui.designsystem.BLScreenLeading
 import com.leoho.buyledger.ui.designsystem.BLSearchField
 import com.leoho.buyledger.ui.designsystem.BLSectionHeader
 import com.leoho.buyledger.ui.designsystem.cardRow
-import com.leoho.buyledger.ui.format.DateStyle
-import com.leoho.buyledger.ui.format.currentLocale
-import com.leoho.buyledger.ui.format.formatDate
 import io.github.leoho0722.leokit.LKTheme
 import io.github.leoho0722.leokit.components.LKEmptyState
 import io.github.leoho0722.leokit.components.LKSpinner
@@ -206,7 +204,7 @@ private fun LazyListScope.candidateSection(
     onSelect: (String) -> Unit,
 ) {
     item(key = "day/${section.dayStartEpochMillis}", contentType = "day") {
-        BLSectionHeader(dayTitle(section, timeZone), columnModifier)
+        BLSectionHeader(orderDayTitle(section.dayKind, section.dayStartEpochMillis, timeZone), columnModifier)
     }
     val candidates = section.candidates
     itemsIndexed(candidates, key = { _, order -> order.id }, contentType = { _, _ -> "order" }) { index, order ->
@@ -242,26 +240,6 @@ private fun LazyListScope.candidateSection(
 }
 
 /**
- * 一段訂單的日期標題；今天與昨天由 Store 判斷
- *
- * @param section 要顯示的一段
- * @param timeZone 顯示日期的時區
- * @return 例如「今天」或「12月24日週四」
- */
-@Composable
-private fun dayTitle(section: OrderMergeSection, timeZone: ZoneId): String = when (section.dayKind) {
-    OrderMergeDayKind.TODAY -> stringResource(R.string.common_date_today)
-
-    OrderMergeDayKind.YESTERDAY -> stringResource(R.string.common_date_yesterday)
-
-    OrderMergeDayKind.SAME_YEAR ->
-        formatDate(section.dayStartEpochMillis, DateStyle.DAY_TITLE, timeZone, currentLocale)
-
-    OrderMergeDayKind.OTHER_YEAR ->
-        formatDate(section.dayStartEpochMillis, DateStyle.DAY_TITLE_WITH_YEAR, timeZone, currentLocale)
-}
-
-/**
  * 預覽使用的候選清單
  *
  * @param sections 每一天的訂單
@@ -278,7 +256,7 @@ private fun sampleState(sections: List<OrderMergeSection>): OrderMergeState = Or
 
 /** 一筆可以合併的訂單 */
 private val sampleSection = OrderMergeSection(
-    dayKind = OrderMergeDayKind.TODAY,
+    dayKind = OrderDayKind.TODAY,
     dayStartEpochMillis = 0,
     candidates = listOf(
         OrderMergeCandidate(

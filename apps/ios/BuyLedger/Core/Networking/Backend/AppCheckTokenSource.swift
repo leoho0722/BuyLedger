@@ -41,17 +41,21 @@ extension AppCheckTokenSource {
                     clock: clock,
                     requestToken: requestToken
                 )
+                let logger = Logger(
+                    subsystem: Bundle.main.bundleIdentifier ?? "BuyLedger",
+                    category: "Networking"
+                )
                 switch outcome {
                 case .answered(.success(let token)):
                     return token
 
                 case .answered(.failure(let error)):
                     let reason = Self.diagnosis(of: error as NSError)
-                    AppLogger.networking.error("取得 App Check token 失敗：\(reason, privacy: .public)")
+                    logger.error("取得 App Check token 失敗：\(reason, privacy: .public)")
                     throw Self.apiError(for: error)
 
                 case .timedOut:
-                    AppLogger.networking.error("取得 App Check token 逾時")
+                    logger.error("取得 App Check token 逾時")
                     throw .transport(underlying: Self.timeoutError())
 
                 case .cancelled:

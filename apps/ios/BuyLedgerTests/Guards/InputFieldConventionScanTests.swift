@@ -16,12 +16,12 @@ struct InputFieldConventionScanTests {
     /// 比對完整識別字 `TextField` 的樣式
     ///
     /// - Note: 前後不可緊接識別字字元，避免誤判 `BLTextField` 與 `TextFieldStyle`；不要求緊接左括號，泛型特殊化與括號前有空白的寫法才不會漏判
-    private static let textFieldPattern = #"(?<![A-Za-z0-9_])TextField(?![A-Za-z0-9_])"#
+    private let textFieldPattern = #"(?<![A-Za-z0-9_])TextField(?![A-Za-z0-9_])"#
 
     /// 比對完整識別字的系統搜尋 API 的樣式
     ///
     /// - Note: 前後不可緊接識別字字元；隱含 `self` 與括號前有空白的寫法也會命中
-    private static let searchAPIPattern =
+    private let searchAPIPattern =
         #"(?<![A-Za-z0-9_])(searchable|searchFocused|searchSelection)(?![A-Za-z0-9_])"#
 
     /// 允許使用 `searchable`、`searchFocused`、`searchSelection` 的檔案相對路徑，只有共用搜尋入口
@@ -38,7 +38,7 @@ struct InputFieldConventionScanTests {
         let sources = try GuardSourceSnapshots.designSystemStrippedApp.get()
 
         // When
-        let occurrences = try occurrences(in: sources, matching: Self.textFieldPattern)
+        let occurrences = try occurrences(in: sources, matching: textFieldPattern)
         let allowed = occurrences.filter { isAllowedTextField($0) }
 
         // Then
@@ -54,7 +54,7 @@ struct InputFieldConventionScanTests {
         let sources = try GuardSourceSnapshots.designSystemStrippedApp.get()
 
         // When
-        let occurrences = try occurrences(in: sources, matching: Self.textFieldPattern)
+        let occurrences = try occurrences(in: sources, matching: textFieldPattern)
         let violations = occurrences.filter { !isAllowedTextField($0) }
 
         // Then
@@ -76,7 +76,7 @@ struct InputFieldConventionScanTests {
         let sources = try GuardSourceSnapshots.designSystemStrippedApp.get()
 
         // When
-        let occurrences = try occurrences(in: sources, matching: Self.searchAPIPattern)
+        let occurrences = try occurrences(in: sources, matching: searchAPIPattern)
         let allowed = occurrences.filter { isAllowedSearchAPI($0) }
 
         // Then
@@ -92,7 +92,7 @@ struct InputFieldConventionScanTests {
         let sources = try GuardSourceSnapshots.designSystemStrippedApp.get()
 
         // When
-        let occurrences = try occurrences(in: sources, matching: Self.searchAPIPattern)
+        let occurrences = try occurrences(in: sources, matching: searchAPIPattern)
         let violations = occurrences.filter { !isAllowedSearchAPI($0) }
 
         // Then

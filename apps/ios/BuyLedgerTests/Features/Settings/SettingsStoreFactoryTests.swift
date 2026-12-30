@@ -195,7 +195,7 @@ struct SettingsStoreFactoryTests {
 
     // spectra-scenario: app-lock / Failed authentication leaves protection off
     // spectra-scenario: app-lock / Unsupported device cannot enable protection
-    /// 驗證驗證失敗、取消或裝置不支援時開關維持關閉並顯示說明，不通知父層也不寫入，關閉說明後可以再試
+    /// 驗證驗證失敗、取消或裝置沒有設定密碼時開關維持關閉並顯示說明，不通知父層也不寫入，關閉說明後可以再試
     ///
     /// - Parameter scenario: 無法啟用的原因與預期的說明
     /// - Throws: 建立或關閉共用物件、等待畫面的值失敗時丟出錯誤

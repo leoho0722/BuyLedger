@@ -123,7 +123,10 @@ struct AppSessionStoreFactoryTests {
     ///
     /// - Parameter firstResult: 第一次驗證的結果
     /// - Throws: 建立或關閉共用物件失敗時丟出錯誤
-    @Test("驗證沒有通過時維持鎖定，再試一次通過才解鎖", arguments: rejectedResults)
+    @Test(
+        "驗證沒有通過時維持鎖定，再試一次通過才解鎖",
+        arguments: [BiometricAuthService.AuthenticationResult.failure, .cancelled]
+    )
     func send_驗證沒有通過_維持鎖定並可以再試(
         firstResult: BiometricAuthService.AuthenticationResult
     ) async throws {
@@ -221,7 +224,10 @@ struct AppSessionStoreFactoryTests {
     ///
     /// - Parameter result: 驗證的結果
     /// - Throws: 建立或關閉共用物件失敗時丟出錯誤
-    @Test("改變主要來源的動作沒有通過驗證時不執行", arguments: rejectedResults)
+    @Test(
+        "改變主要來源的動作沒有通過驗證時不執行",
+        arguments: [BiometricAuthService.AuthenticationResult.failure, .cancelled]
+    )
     func send_改變主要來源但沒有通過驗證_不執行並說明(
         result: BiometricAuthService.AuthenticationResult
     ) async throws {
@@ -602,11 +608,6 @@ private extension AppSessionStoreFactoryTests {
 // MARK: - Computed Properties
 
 private extension AppSessionStoreFactoryTests {
-
-    /// 沒有通過的驗證結果
-    nonisolated static var rejectedResults: [BiometricAuthService.AuthenticationResult] {
-        [.failure, .cancelled]
-    }
 
     /// 匯入前備份不了 SwiftData，可以選擇復原它的阻擋內容
     var backupFailedBlock: LaunchBlock {

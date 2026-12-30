@@ -15,12 +15,6 @@ struct DesignSystemSourceScanner {
     /// 受掃描目錄的原始碼，已移除註解與字串
     let sources: SwiftSourceSnapshot<DesignSystemStrippedSource>
 
-    /// 規則十一是否略過行級豁免，固定不略過
-    private let shouldHonorSizeClassExemptions = false
-
-    /// 具名豁免標記的前綴；理由文字為冒號後的內容
-    private let exemptionMarkerPrefix = "design-system-scan-exempt:"
-
     // MARK: - Init
 
     /// 以指定的掃描範圍建立
@@ -101,7 +95,8 @@ extension DesignSystemSourceScanner {
         violatingLineNumbers(
             in: source,
             matching: DesignSystemSourcePatterns.sizeClassReferencePattern,
-            shouldHonorExemptions: shouldHonorSizeClassExemptions
+            // 規則十一固定不略過行級豁免
+            shouldHonorExemptions: false
         )
     }
 
@@ -354,6 +349,8 @@ private extension DesignSystemSourceScanner {
     /// - Parameter rawLine: 尚未剝除註解與字串的一行原始碼
     /// - Returns: 豁免理由；沒有標記時為 `nil`，未附理由時為空字串
     func exemptionReason(onRawLine rawLine: String) -> String? {
+        // 具名豁免標記的前綴；理由文字為冒號後的內容
+        let exemptionMarkerPrefix = "design-system-scan-exempt:"
         guard let range = rawLine.range(of: exemptionMarkerPrefix) else {
             return nil
         }

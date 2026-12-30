@@ -199,7 +199,11 @@ struct LocalizationCatalogAppLanguageTests {
     @MainActor
     func activeOrderNote_超過一千筆_不加千分位() {
         // Given
-        let note = DashboardKPITiles.activeOrderNote(count: 1_234)
+        let note = DashboardKPITiles(
+            activeOrderCount: 1_234,
+            month: DashboardOverview.sample.month
+        )
+        .activeOrderNote
 
         // When
         let texts = [AppLanguage.traditionalChinese, .english].map { $0.resolve(note) }

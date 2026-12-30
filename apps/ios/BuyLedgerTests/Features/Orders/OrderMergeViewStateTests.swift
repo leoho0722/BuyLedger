@@ -110,7 +110,7 @@ struct OrderMergeViewStateTests {
             ])
         )
         #expect(faults.events == [])
-        #expect(Shared.OrderMergeDayKind.allCases.count == 4)
+        #expect(SharedPresentation.OrderDayKind.allCases.count == 4)
     }
 
     // spectra-scenario: order-merge / Candidate row shows the item summary
@@ -242,7 +242,7 @@ private extension OrderMergeViewStateTests {
     ///   - filterNotice: 篩選條件的說明
     /// - Returns: 共用模組的候選區段
     func makeSection(
-        dayKind: Shared.OrderMergeDayKind,
+        dayKind: SharedPresentation.OrderDayKind,
         dayStart: Int64,
         candidates: [Shared.OrderMergeCandidate] = [],
         filterNotice: Shared.OrderMergeFilterNotice? = nil

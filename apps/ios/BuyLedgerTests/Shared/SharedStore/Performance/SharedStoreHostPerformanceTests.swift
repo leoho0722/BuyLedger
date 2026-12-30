@@ -25,38 +25,19 @@ final class SharedStoreHostPerformanceTests: XCTestCase {
     // MARK: - Properties
 
     /// 計時用的時鐘，不受系統時間調整影響
-    private static let clock = ContinuousClock()
+    private let clock = ContinuousClock()
 
     /// 相鄰兩次按鍵的間隔
-    private static let keystrokeInterval = Duration.milliseconds(100)
+    private let keystrokeInterval = Duration.milliseconds(100)
 
     /// 每一輪輸入再逐字刪除的搜尋文字
-    private static let query = "customer 1"
-
-    /// 訂單清單量測的客戶數量，依序是 `customer 0` 到 `customer 39`；
-    /// 符合 `query` 的是 1 號與 10 到 19 號，共 11 位
-    private static let listCustomerCount = 40
-
-    /// 只存在主檔、沒有訂單使用的付款方式；清單列出它時，主檔已經讀完
-    private static let unusedPaymentMethod = "量測用付款方式"
-
-    /// 輸入的輪數，第一輪是暖機，不計入統計
-    private static let roundCount = 5
-
-    /// 邊輸入邊改變訂單、讓全部的列重建的次數
-    private static let rebuildCount = 10
+    private let query = "customer 1"
 
     /// 客戶頁量測的訂單數量
-    private static let orderCount = 500
+    private let orderCount = 500
 
     /// 客戶頁量測的客戶數量
-    private static let customerCount = 80
-
-    /// 客戶頁計入統計的次數，另外多做一次暖機
-    private static let customersRoundCount = 20
-
-    /// 從建立客戶頁到有第一份內容的時間上限
-    private static let firstContentThreshold = Duration.milliseconds(100)
+    private let customerCount = 80
 
     /// 驗證沿用對映過的列時，2,000 列的訂單清單送出時間不超過門檻
     ///
@@ -114,16 +95,20 @@ final class SharedStoreHostPerformanceTests: XCTestCase {
     func testCustomers_開啟客戶頁_第一份內容的時間不超過門檻() async throws {
         // Given
         try await withCustomersLedger { [self] environment, _ in
+            // 計入統計的次數，另外多做一次暖機
+            let customersRoundCount = 20
+            // 從建立客戶頁到有第一份內容的時間上限
+            let firstContentThreshold = Duration.milliseconds(100)
             var waits: [Duration] = []
 
             // When
-            for round in 0...Self.customersRoundCount {
-                let start = Self.clock.now
+            for round in 0...customersRoundCount {
+                let start = clock.now
                 let handle = CustomersStoreFactory.live(environment: environment).make()
                 let window = try await showCustomers(handle)
                 let customers = await waitForCustomers(in: handle.host) { !$0.isEmpty }
-                let wait = start.duration(to: Self.clock.now)
-                XCTAssertEqual(customers.count, Self.customerCount)
+                let wait = start.duration(to: clock.now)
+                XCTAssertEqual(customers.count, customerCount)
                 hide(window)
                 XCTAssertEqual(handle.close(), [])
                 // 第一次是暖機
@@ -136,12 +121,12 @@ final class SharedStoreHostPerformanceTests: XCTestCase {
             try printReport(
                 FirstContentReport(
                     label: "客戶頁第一份內容",
-                    orderCount: Self.orderCount,
+                    orderCount: orderCount,
                     p95: milliseconds(percentile95(waits)),
                     max: milliseconds(waits.max() ?? .zero)
                 )
             )
-            XCTAssertLessThanOrEqual(percentile95(waits), Self.firstContentThreshold)
+            XCTAssertLessThanOrEqual(percentile95(waits), firstContentThreshold)
         }
     }
 
@@ -155,27 +140,29 @@ final class SharedStoreHostPerformanceTests: XCTestCase {
             let handle = CustomersStoreFactory.live(environment: environment).make()
             let window = try await showCustomers(handle)
             _ = await waitForCustomers(in: handle.host) { !$0.isEmpty }
+            // 計入統計的次數，另外多做一次暖機
+            let customersRoundCount = 20
             var result = CustomersUpdateResult()
 
             // When
-            for round in 0...Self.customersRoundCount {
-                let index = Self.orderCount + round
-                let expectedCount = 1 + (Self.orderCount + round) / Self.customerCount
+            for round in 0...customersRoundCount {
+                let index = orderCount + round
+                let expectedCount = 1 + (orderCount + round) / customerCount
                 let order = makeCustomerOrder(at: index)
                 try await access.putOrder(order)
                 let busyStart = mainThreadTime
-                let start = Self.clock.now
+                let start = clock.now
                 _ = await waitForCustomers(in: handle.host) { customers in
                     customers.contains {
                         $0.name == order.customer.name && $0.orderCount == expectedCount
                     }
                 }
-                let updateTime = start.duration(to: Self.clock.now)
-                try await Self.clock.sleep(for: Self.keystrokeInterval * 3)
+                let updateTime = start.duration(to: clock.now)
+                try await clock.sleep(for: keystrokeInterval * 3)
                 let busyTime = mainThreadTime - busyStart
-                let readStart = Self.clock.now
+                let readStart = clock.now
                 _ = try await ledger.object.fetchOrders()
-                let readTime = readStart.duration(to: Self.clock.now)
+                let readTime = readStart.duration(to: clock.now)
                 // 第一次是暖機
                 if round > 0 {
                     result.updateTimes.append(updateTime)
@@ -421,11 +408,15 @@ private extension SharedStoreHostPerformanceTests {
         ) async throws -> Void
     ) async throws {
         try await SharedLedgerTestSupport.withLedger { [self] environment in
+            // 客戶依序是 `customer 0` 到 `customer 39`，符合 `query` 的是 1 號與 10 到 19 號，共 11 位
+            let listCustomerCount = 40
+            // 只存在主檔、沒有訂單使用的付款方式；清單列出它時，主檔已經讀完
+            let unusedPaymentMethod = "量測用付款方式"
             let access = try await makeOrderAccess(environment, writing: rowCount) { index in
-                makeOrder(at: index, customerName: "customer \(index % Self.listCustomerCount)")
+                makeOrder(at: index, customerName: "customer \(index % listCustomerCount)")
             }
             try await SharedLookupTestAccess(environment: environment).putPaymentMethod(
-                PaymentMethodInfo(name: Self.unusedPaymentMethod, flags: .none)
+                PaymentMethodInfo(name: unusedPaymentMethod, flags: .none)
             )
             let mapping = CountingMapping()
             let handle = SharedStoreHandle(
@@ -433,12 +424,12 @@ private extension SharedStoreHostPerformanceTests {
             )
             await handle.host.waitUntil {
                 $0.itemCount == rowCount
-                    && $0.availablePaymentMethods.contains(Self.unusedPaymentMethod)
+                    && $0.availablePaymentMethods.contains(unusedPaymentMethod)
             }
             let window = try await showOrderList(handle)
             defer { hide(window) }
             // 先畫完第一次的畫面，它用掉的時間與記憶體不算在按鍵
-            try await Self.clock.sleep(for: Self.keystrokeInterval)
+            try await clock.sleep(for: keystrokeInterval)
             try await body(handle, mapping, access)
             _ = handle.close()
         }
@@ -465,7 +456,7 @@ private extension SharedStoreHostPerformanceTests {
         )
     }
 
-    /// 逐字輸入搜尋文字再逐字刪除，重複 `roundCount` 輪
+    /// 逐字輸入搜尋文字再逐字刪除，重複 5 輪
     ///
     /// - Parameters:
     ///   - handle: 顯示中的訂單清單
@@ -478,19 +469,21 @@ private extension SharedStoreHostPerformanceTests {
     ) async throws -> TypingResult {
         // 讀取訂單與第一次顯示時的對映不計入按鍵的次數
         let initialCount = mapping.count
-        let lengths = Array(1...Self.query.count) + (0..<Self.query.count).reversed()
+        // 第一輪是暖機，不計入統計
+        let roundCount = 5
+        let lengths = Array(1...query.count) + (0..<query.count).reversed()
         var result = TypingResult()
-        for round in 0..<Self.roundCount {
+        for round in 0..<roundCount {
             for length in lengths {
                 let intent = OrderListIntent.SearchTextChanged(
-                    text: String(Self.query.prefix(length))
+                    text: String(query.prefix(length))
                 )
                 let busyStart = mainThreadTime
-                let start = Self.clock.now
+                let start = clock.now
                 handle.host.send(intent)
-                let sendTime = start.duration(to: Self.clock.now)
+                let sendTime = start.duration(to: clock.now)
                 result.rowCounts.append(handle.host.viewState.itemCount)
-                try await Self.clock.sleep(until: start + Self.keystrokeInterval)
+                try await clock.sleep(until: start + keystrokeInterval)
                 let busyTime = mainThreadTime - busyStart
                 // 第一輪是暖機
                 if round > 0 {
@@ -503,7 +496,7 @@ private extension SharedStoreHostPerformanceTests {
         return result
     }
 
-    /// 改變一筆訂單的狀態讓背景重新讀取並建立全部的列，同時輸入一次，重複 `rebuildCount` 次
+    /// 改變一筆訂單的狀態讓背景重新讀取並建立全部的列，同時輸入一次，重複 10 次
     ///
     /// 輸入的文字都符合全部的列，每次重建後畫面值的大小相同，記憶體用量才能互相比較
     ///
@@ -523,20 +516,21 @@ private extension SharedStoreHostPerformanceTests {
         var statuses: [OrderStatus] = [.shipping, .delivered]
         makeLifetimeProbe().collectGarbage()
         let baseline = MemoryFootprintSampler.currentFootprint
+        let rebuildCount = 10
         var result = RebuildResult()
-        for index in 0..<Self.rebuildCount {
-            let text = String(Self.query.prefix(index % 2 + 1))
+        for index in 0..<rebuildCount {
+            let text = String(query.prefix(index % 2 + 1))
             let generation = mapping.latestGeneration
             let footprint = MemoryFootprintSampler()
             try await access.updateStatus(orderID, to: statuses[0])
             statuses.swapAt(0, 1)
-            let start = Self.clock.now
+            let start = clock.now
             handle.host.send(OrderListIntent.SearchTextChanged(text: text))
-            result.sends.append(start.duration(to: Self.clock.now))
+            result.sends.append(start.duration(to: clock.now))
             await mapping.waitForRows(after: generation)
             result.rowCounts.append(handle.host.viewState.itemCount)
             // 讓主執行緒畫完並放開暫時的物件，回收後留下的才是真的還被持有的
-            try await Self.clock.sleep(for: Self.keystrokeInterval)
+            try await clock.sleep(for: keystrokeInterval)
             result.peakBytes.append(await footprint.stop())
             makeLifetimeProbe().collectGarbage()
             result.settledBytes.append(MemoryFootprintSampler.currentFootprint - baseline)
@@ -555,7 +549,7 @@ private extension SharedStoreHostPerformanceTests {
         ) async throws -> Void
     ) async throws {
         try await SharedLedgerTestSupport.withLedger { [self] environment in
-            let access = try await makeOrderAccess(environment, writing: Self.orderCount) {
+            let access = try await makeOrderAccess(environment, writing: orderCount) {
                 makeCustomerOrder(at: $0)
             }
             try await body(environment, access)
@@ -590,7 +584,7 @@ private extension SharedStoreHostPerformanceTests {
     /// - Parameter index: 訂單的順序
     /// - Returns: 訂單
     func makeCustomerOrder(at index: Int) -> LedgerOrder {
-        makeOrder(at: index, customerName: "客戶 \(index % Self.customerCount)")
+        makeOrder(at: index, customerName: "客戶 \(index % customerCount)")
     }
 
     /// 建立日期依序往前的訂單，每筆有三項商品與兩項費用
@@ -782,7 +776,7 @@ private extension SharedStoreHostPerformanceTests {
         try printReport(
             CustomersUpdateReport(
                 label: label,
-                orderCount: Self.orderCount,
+                orderCount: orderCount,
                 updateMedian: milliseconds(median(result.updateTimes)),
                 updateP95: milliseconds(percentile95(result.updateTimes)),
                 busyMedian: milliseconds(median(result.busyTimes)),

@@ -13,7 +13,7 @@ struct ParityFixtureLibrary {
     // MARK: - Properties
 
     /// 目前的檔案格式版本
-    static let formatVersion = 1
+    private let formatVersion = 1
 
     /// 對照檔所在的目錄
     let directory: URL
@@ -95,7 +95,7 @@ private extension ParityFixtureLibrary {
             )
         }
         let fixture = Fixture(
-            formatVersion: Self.formatVersion,
+            formatVersion: formatVersion,
             subject: subject.name,
             cases: cases
         )
@@ -170,7 +170,7 @@ private extension ParityFixtureLibrary {
         of committed: ParityFixture<ParityJSON, ParityJSON>,
         subject: some ParitySubjectProtocol
     ) throws(ParityFixtureError) {
-        guard committed.formatVersion == Self.formatVersion,
+        guard committed.formatVersion == formatVersion,
               committed.subject == subject.name else {
             throw .headerDiffers(
                 subject: subject.name,

@@ -14,7 +14,7 @@ struct InsightsHeatmap: Equatable, Sendable {
     // MARK: - Properties
 
     /// 熱力圖涵蓋的週數，由最早的一週排到本週
-    static let weekCount = 8
+    let weekCount = 8
 
     /// 每個週次與星期組合的下單筆數，沒有訂單的格子不在字典內
     let cells: [Key: Int]
@@ -63,12 +63,12 @@ extension InsightsHeatmap {
         if cells.isEmpty {
             LocalizedStringResource(
                 "insights.chart.accessibility.heatmapEmpty",
-                defaultValue: "\(Self.weekCount)"
+                defaultValue: "\(weekCount)"
             )
         } else {
             LocalizedStringResource(
                 "insights.chart.accessibility.heatmapSummary",
-                defaultValue: "\(Self.weekCount)\(maxCount)"
+                defaultValue: "\(weekCount)\(maxCount)"
             )
         }
     }

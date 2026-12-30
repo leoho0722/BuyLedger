@@ -14,11 +14,6 @@ import Testing
 /// `ColorContrast` 的單元測試，涵蓋設計系統文字與底色在四種外觀下的對比下限
 struct ContrastComplianceTests {
 
-    // MARK: - Properties
-
-    /// 承載資訊的文字對比下限
-    private static let textFloor = 4.5
-
     // spectra-scenario: design-system-color-contrast / Initials are legible in every appearance
     // spectra-scenario: design-system-color-contrast / Increased contrast is honored
     /// 驗證已套 LeoKit 的畫面用到的文字與底色組合，每個外觀情境都達到文字對比下限
@@ -29,6 +24,8 @@ struct ContrastComplianceTests {
     @Test(arguments: ColorContrast.Appearance.allCases)
     func text_LeoKit文字疊在底色_對比達文字下限(appearance: ColorContrast.Appearance) {
         // Given
+        // 承載資訊的文字對比下限
+        let textFloor = 4.5
         let combinations: [(name: String, text: Color, backgrounds: [Color])] = [
             (
                 "主要文字",
@@ -67,7 +64,7 @@ struct ContrastComplianceTests {
 
                 // Then
                 #expect(
-                    ratio >= Self.textFloor,
+                    ratio >= textFloor,
                     "\(combination.name)疊在 \(background) 上，在 \(appearance) 下僅 \(ratio)"
                 )
             }
@@ -106,6 +103,8 @@ struct ContrastComplianceTests {
     @Test(arguments: LKBadgeTone.allCases, ColorContrast.Appearance.allCases)
     func badgeTone_標記文字疊在標記底色_對比達文字下限(tone: LKBadgeTone, appearance: ColorContrast.Appearance) {
         // Given
+        // 承載資訊的文字對比下限
+        let textFloor = 4.5
         let colors = badgeColors(for: tone)
         let contrast = ColorContrast(appearance: appearance)
 
@@ -116,7 +115,7 @@ struct ContrastComplianceTests {
         )
 
         // Then
-        #expect(ratio >= Self.textFloor, "\(tone) 標記的文字在 \(appearance) 下僅 \(ratio)")
+        #expect(ratio >= textFloor, "\(tone) 標記的文字在 \(appearance) 下僅 \(ratio)")
     }
 
     // spectra-scenario: design-system-color-contrast / Customer rank badge is legible at every rank
@@ -129,7 +128,19 @@ struct ContrastComplianceTests {
     @MainActor
     func rankTone_名次疊在標記底色_對比達文字下限(rank: Int, appearance: ColorContrast.Appearance) {
         // Given
-        let colors = badgeColors(for: CustomerTopCard.badgeTone(forRank: rank))
+        // 承載資訊的文字對比下限
+        let textFloor = 4.5
+        let card = CustomerTopCard(
+            customer: CustomerSummary(
+                name: "陳小美",
+                tier: .vip,
+                orderCount: 12,
+                totalSpent: 48_600,
+                lastOrderDate: Date(timeIntervalSince1970: 1_777_000_000)
+            ),
+            rank: rank
+        )
+        let colors = badgeColors(for: card.badgeTone)
         let contrast = ColorContrast(appearance: appearance)
 
         // When
@@ -139,7 +150,7 @@ struct ContrastComplianceTests {
         )
 
         // Then
-        #expect(ratio >= Self.textFloor, "第 \(rank) 名在 \(appearance) 下僅 \(ratio)")
+        #expect(ratio >= textFloor, "第 \(rank) 名在 \(appearance) 下僅 \(ratio)")
     }
 
     /// 驗證熱力圖各級的數字疊在該級底色上，每級與外觀情境都達到文字對比下限
@@ -150,6 +161,8 @@ struct ContrastComplianceTests {
     @Test(arguments: BLHeatmapDepth.allCases, ColorContrast.Appearance.allCases)
     func numeral_熱力圖數字疊在底色_對比達文字下限(depth: BLHeatmapDepth, appearance: ColorContrast.Appearance) {
         // Given
+        // 承載資訊的文字對比下限
+        let textFloor = 4.5
         let numeral = depth.numeral
         let background = depth.background
         let contrast = ColorContrast(appearance: appearance)
@@ -158,7 +171,7 @@ struct ContrastComplianceTests {
         let ratio = contrast.ratio(numeral, on: background)
 
         // Then
-        #expect(ratio >= Self.textFloor, "熱力圖第 \(depth.rawValue) 級數字在 \(appearance) 下僅 \(ratio)")
+        #expect(ratio >= textFloor, "熱力圖第 \(depth.rawValue) 級數字在 \(appearance) 下僅 \(ratio)")
     }
 
     /// 驗證熱力圖相鄰兩級的底色對比至少為 1.2，肉眼可分辨深淺
@@ -190,6 +203,8 @@ struct ContrastComplianceTests {
     @Test(arguments: ColorContrast.Appearance.allCases)
     func gradientColors_彩底主卡漸層兩端_白字達文字對比下限(appearance: ColorContrast.Appearance) {
         // Given
+        // 承載資訊的文字對比下限
+        let textFloor = 4.5
         let ends = BLHeroCardBackground.gradientColors
         let contrast = ColorContrast(appearance: appearance)
 
@@ -200,7 +215,7 @@ struct ContrastComplianceTests {
 
         // Then
         for ratio in ratios {
-            #expect(ratio >= Self.textFloor, "主卡白字在 \(appearance) 下對漸層端僅 \(ratio)")
+            #expect(ratio >= textFloor, "主卡白字在 \(appearance) 下對漸層端僅 \(ratio)")
         }
     }
 
@@ -242,6 +257,8 @@ struct ContrastComplianceTests {
     @Test(arguments: ColorContrast.Appearance.allCases)
     func blSecondaryLabel_疊在三種背景_對比達文字下限(appearance: ColorContrast.Appearance) {
         // Given
+        // 承載資訊的文字對比下限
+        let textFloor = 4.5
         let backgrounds: [Color] = [.blSurface, .blBackground, .blSecondaryBackground]
         let contrast = ColorContrast(appearance: appearance)
 
@@ -252,7 +269,7 @@ struct ContrastComplianceTests {
 
         // Then
         for ratio in ratios {
-            #expect(ratio >= Self.textFloor, "次要標籤色在 \(appearance) 下僅 \(ratio)")
+            #expect(ratio >= textFloor, "次要標籤色在 \(appearance) 下僅 \(ratio)")
         }
     }
 
