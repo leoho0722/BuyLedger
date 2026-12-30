@@ -174,13 +174,13 @@ extension LookupCatalogKind {
     var addFormMessage: LocalizedStringResource {
         switch self {
         case .orderSource:
-            "orders.lookup.message.enterNewOrder"
+            "orders.lookup.message.enterNewOrderSource"
 
         case .category:
-            "orders.lookup.message.enterNewItem"
+            "orders.lookup.message.enterNewItemCategory"
 
         case .paymentMethod:
-            "orders.lookup.message.enterNewPayment"
+            "orders.lookup.message.enterNewPaymentMethod"
 
         case .reconciliationStatus:
             "orders.lookup.message.enterNewReconciliation"

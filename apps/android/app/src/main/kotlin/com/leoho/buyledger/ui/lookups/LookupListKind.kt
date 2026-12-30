@@ -39,7 +39,7 @@ internal data class LookupListKind(
             emptyTitleId = R.string.orders_edit_label_no_sources,
             emptyMessageId = R.string.orders_lookup_message_use_add_source,
             addFormTitleId = R.string.orders_edit_label_add_order_source,
-            addFormMessageId = R.string.orders_lookup_message_enter_new_order,
+            addFormMessageId = R.string.orders_lookup_message_enter_new_order_source,
             editFormTitleId = R.string.orders_lookup_label_edit_order_source,
             nameFieldId = R.string.orders_edit_label_source_name,
         )
@@ -52,7 +52,7 @@ internal data class LookupListKind(
             emptyTitleId = R.string.orders_edit_label_no_categories,
             emptyMessageId = R.string.orders_lookup_message_use_add_category,
             addFormTitleId = R.string.orders_edit_label_add_item_category,
-            addFormMessageId = R.string.orders_lookup_message_enter_new_item,
+            addFormMessageId = R.string.orders_lookup_message_enter_new_item_category,
             editFormTitleId = R.string.orders_lookup_label_rename_product_category,
             nameFieldId = R.string.orders_edit_label_category_name,
         )
@@ -65,7 +65,7 @@ internal data class LookupListKind(
             emptyTitleId = R.string.orders_edit_label_no_payment_methods,
             emptyMessageId = R.string.orders_lookup_message_use_add_payment,
             addFormTitleId = R.string.orders_edit_label_add_payment_method,
-            addFormMessageId = R.string.orders_lookup_message_enter_new_payment,
+            addFormMessageId = R.string.orders_lookup_message_enter_new_payment_method,
             editFormTitleId = R.string.orders_lookup_label_edit_payment_method,
             nameFieldId = R.string.orders_detail_label_payment_method_name,
         )

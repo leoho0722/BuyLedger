@@ -168,13 +168,13 @@ extension CampaignNotice {
             "campaigns.general.message.reminderLinkRemovalFailed"
 
         case .reminderEventRemovalFailed:
-            "campaigns.general.message.reminderTurnedOff"
+            "campaigns.general.message.reminderEventRemovalFailed"
 
         case .oldReminderRemovalFailed:
-            "campaigns.general.message.reminderUpdatedBut"
+            "campaigns.general.message.oldReminderEventRemovalFailed"
 
         case .reminderRemovalAfterDeleteFailed:
-            "campaigns.general.message.campaignDeletedBut"
+            "campaigns.general.message.deletedCampaignReminderRemovalFailed"
 
         case .receiptChangeFailed:
             "orders.general.message.receiptStatusUpdateFailed"

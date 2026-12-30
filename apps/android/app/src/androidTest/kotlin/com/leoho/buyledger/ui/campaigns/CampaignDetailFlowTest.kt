@@ -111,7 +111,7 @@ class CampaignDetailFlowTest {
 
         // Then
         screen.waitForText(settled)
-        screen.waitForText(R.string.campaigns_detail_label_closing_date)
+        screen.waitForText(R.string.campaigns_detail_label_settled_date)
         assertTrue(screen.isShown(screen.string(R.string.common_general_label_closed)))
     }
 
@@ -340,7 +340,7 @@ class CampaignDetailFlowTest {
     private fun askDeletion(screen: ScreenDriver): String {
         val name = SeedFixtures.Campaigns.KOREA_NAME
         screen.chooseCampaignAction(screen.string(R.string.orders_general_label_delete_campaign))
-        return screen.string(R.string.campaigns_detail_message_delete_undone_notice, name).also(screen::waitForText)
+        return screen.string(R.string.campaigns_detail_message_delete_cannot_be_undone, name).also(screen::waitForText)
     }
 
     /**
@@ -352,7 +352,7 @@ class CampaignDetailFlowTest {
     private fun askSettlement(screen: ScreenDriver): String {
         val name = SeedFixtures.Campaigns.KOREA_NAME
         screen.chooseCampaignAction(screen.string(R.string.campaigns_detail_label_campaign_settlement))
-        return screen.string(R.string.campaigns_detail_message_settle_undone_notice, name).also(screen::waitForText)
+        return screen.string(R.string.campaigns_detail_message_settle_cannot_be_undone, name).also(screen::waitForText)
     }
 
     /**

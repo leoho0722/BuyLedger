@@ -102,7 +102,7 @@ private extension OrderEditPickerDestination {
             addition: addButton(for: .orderSource),
             emptyState: .init(
                 title: "orders.edit.label.noSources",
-                description: "orders.edit.message.addFirstOrder"
+                description: "orders.edit.message.addFirstOrderSource"
             ),
             isEmbedded: true,
             dismissesAfterSelection: false
@@ -155,7 +155,7 @@ private extension OrderEditPickerDestination {
             addition: addButton(for: .paymentMethod),
             emptyState: .init(
                 title: "orders.edit.label.noPaymentMethods",
-                description: "orders.edit.message.addFirstPayment"
+                description: "orders.edit.message.addFirstPaymentMethod"
             ),
             isEmbedded: true,
             dismissesAfterSelection: false

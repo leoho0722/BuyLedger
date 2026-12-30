@@ -64,7 +64,7 @@ internal fun ScreenDriver.editRow(name: String, @StringRes actionId: Int = R.str
 internal fun ScreenDriver.requestDeletion(name: String) {
     openRowMenu(name)
     click(string(R.string.common_action_button_delete))
-    waitForText(string(R.string.orders_lookup_message_delete_undone_notice, name))
+    waitForText(string(R.string.orders_lookup_message_delete_cannot_be_undone, name))
 }
 
 /**

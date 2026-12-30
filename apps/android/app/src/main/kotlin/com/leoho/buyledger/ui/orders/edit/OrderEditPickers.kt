@@ -77,7 +77,7 @@ private fun OrderSourcePicker(editor: OrderEditEditor, onIntent: (OrderEditInten
         },
         emptyState = OptionEmptyState(
             title = stringResource(R.string.orders_edit_label_no_sources),
-            message = stringResource(R.string.orders_edit_message_add_first_order),
+            message = stringResource(R.string.orders_edit_message_add_first_order_source),
         ),
         onIntent = onIntent,
         additionKind = OrderEditOptionKind.ORDER_SOURCE,
@@ -130,7 +130,7 @@ private fun PaymentMethodPicker(editor: OrderEditEditor, onIntent: (OrderEditInt
         },
         emptyState = OptionEmptyState(
             title = stringResource(R.string.orders_edit_label_no_payment_methods),
-            message = stringResource(R.string.orders_edit_message_add_first_payment),
+            message = stringResource(R.string.orders_edit_message_add_first_payment_method),
         ),
         onIntent = onIntent,
         additionKind = OrderEditOptionKind.PAYMENT_METHOD,
@@ -259,7 +259,7 @@ private val OrderEditOptionKind.texts: AddOptionTexts
         OrderEditOptionKind.ORDER_SOURCE -> AddOptionTexts(
             actionId = R.string.orders_edit_label_add_source,
             titleId = R.string.orders_edit_label_add_order_source,
-            messageId = R.string.orders_edit_message_enter_new_order,
+            messageId = R.string.orders_edit_message_enter_new_order_source,
             fieldId = R.string.orders_edit_label_source_name,
             failureId = R.string.orders_general_message_order_source_addition_failed,
         )
@@ -267,7 +267,7 @@ private val OrderEditOptionKind.texts: AddOptionTexts
         OrderEditOptionKind.CATEGORY -> AddOptionTexts(
             actionId = R.string.orders_edit_label_add_category,
             titleId = R.string.orders_edit_label_add_item_category,
-            messageId = R.string.orders_edit_message_enter_new_product,
+            messageId = R.string.orders_edit_message_enter_new_item_category,
             fieldId = R.string.orders_edit_label_category_name,
             failureId = R.string.orders_general_message_category_addition_failed,
         )
@@ -275,7 +275,7 @@ private val OrderEditOptionKind.texts: AddOptionTexts
         OrderEditOptionKind.PAYMENT_METHOD -> AddOptionTexts(
             actionId = R.string.orders_edit_label_add_payment_method,
             titleId = R.string.orders_edit_label_add_payment_method,
-            messageId = R.string.orders_edit_message_enter_new_payment,
+            messageId = R.string.orders_edit_message_enter_new_payment_method,
             fieldId = R.string.orders_detail_label_payment_method_name,
             failureId = R.string.orders_general_message_payment_method_addition_failed,
         )

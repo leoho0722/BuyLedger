@@ -284,7 +284,7 @@ private extension LookupNameEditorSheet {
 #Preview("主檔名稱表單") {
     LookupNameEditorSheet(
         title: "orders.edit.label.addOrderSource",
-        message: "orders.edit.message.enterNewOrder",
+        message: "orders.edit.message.enterNewOrderSource",
         namePlaceholder: "orders.edit.label.sourceName",
         submitTitle: "orders.list.button.add"
     ) { _ in
@@ -294,7 +294,7 @@ private extension LookupNameEditorSheet {
 #Preview("主檔名稱表單沒有存成功") {
     LookupNameEditorSheet(
         title: "orders.edit.label.addOrderSource",
-        message: "orders.edit.message.enterNewOrder",
+        message: "orders.edit.message.enterNewOrderSource",
         namePlaceholder: "orders.edit.label.sourceName",
         submitTitle: "orders.list.button.add",
         draftName: .constant("代購社團"),

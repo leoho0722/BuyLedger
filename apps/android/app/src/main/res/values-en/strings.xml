@@ -188,7 +188,7 @@
     <string name="orders_edit_label_default_currency">Default Currency</string>
     <string name="orders_general_label_new_order_default">New Order Default</string>
     <string name="settings_preference_label_select_default_currency">Select Default Currency</string>
-    <string name="settings_preference_label_monthly_net_profit">Monthly Net Profit Goal (TWD)</string>
+    <string name="settings_preference_label_monthly_net_profit_goal">Monthly Net Profit Goal (TWD)</string>
     <string name="dashboard_overview_label_goal_amount">Goal Amount</string>
     <string name="settings_preference_message_dashboard_hero_progress">The progress bar on the Overview tab uses this amount. Set it to 0 to hide the progress bar.</string>
     <string name="settings_preference_label_app_lock">App Lock</string>
@@ -223,9 +223,9 @@
     <string name="orders_lookup_message_use_add_payment">Use Add Payment Method above to create the first item. You can also add one while editing an order.</string>
     <string name="orders_lookup_message_use_add_reconciliation">Use Add Status above to create the first status. You can also add one while editing an order.</string>
     <string name="orders_lookup_message_use_add_fee_item">Use Add Fee Item above to create the first fee item.</string>
-    <string name="orders_lookup_message_enter_new_order">Enter a new order source name. It will not be applied to existing orders automatically.</string>
-    <string name="orders_lookup_message_enter_new_item">Enter a new item category name. It will not be applied to existing orders automatically.</string>
-    <string name="orders_lookup_message_enter_new_payment">Enter a new payment method name. It will not be applied to existing orders automatically.</string>
+    <string name="orders_lookup_message_enter_new_order_source">Enter a new order source name. It will not be applied to existing orders automatically.</string>
+    <string name="orders_lookup_message_enter_new_item_category">Enter a new item category name. It will not be applied to existing orders automatically.</string>
+    <string name="orders_lookup_message_enter_new_payment_method">Enter a new payment method name. It will not be applied to existing orders automatically.</string>
     <string name="orders_lookup_message_enter_new_reconciliation">Enter a new reconciliation status name. It will not be applied to existing orders automatically.</string>
     <string name="orders_lookup_message_enter_new_fee_item">Enter a new fee item name. It will not be applied to existing orders automatically.</string>
     <string name="orders_edit_label_fee_item_name">Fee Item Name</string>
@@ -240,7 +240,7 @@
     <string name="orders_lookup_label_fee_item_fixed_subtitle">Fixed Amount %1$s</string>
     <string name="orders_lookup_label_rename">Rename</string>
     <string name="orders_detail_label_delete_item">Delete Item</string>
-    <string name="orders_lookup_message_delete_undone_notice">Deleting “%1$s” clears this field on existing orders that reference it. This cannot be undone.</string>
+    <string name="orders_lookup_message_delete_cannot_be_undone">Deleting “%1$s” clears this field on existing orders that reference it. This cannot be undone.</string>
     <string name="orders_lookup_message_item_deletion_failed">The item could not be deleted. Try again later.</string>
     <string name="orders_lookup_message_item_has_unsaved">This item has unsaved changes that will be lost if you leave.</string>
     <string name="orders_lookup_message_item_addition_failed">The item could not be added. Try again later.</string>
@@ -324,7 +324,7 @@
     <string name="campaigns_detail_label_campaign_information">Campaign Information</string>
     <string name="campaigns_detail_label_opening_date">Opening Date</string>
     <string name="campaigns_detail_label_close_date">Close Date</string>
-    <string name="campaigns_detail_label_closing_date">Closing Date</string>
+    <string name="campaigns_detail_label_settled_date">Closing Date</string>
     <string name="campaigns_detail_label_order_reminder">Order Reminder</string>
     <string name="campaigns_detail_label_receivable">Receivable</string>
     <string name="orders_edit_label_paid">Paid</string>
@@ -341,8 +341,8 @@
         <item quantity="one">%1$s item · %2$s</item>
         <item quantity="other">%1$s items · %2$s</item>
     </plurals>
-    <string name="campaigns_detail_message_delete_undone_notice">Deleting “%1$s” cannot be undone. Orders in this campaign are kept but become ungrouped.</string>
-    <string name="campaigns_detail_message_settle_undone_notice">Settling “%1$s” cannot be reverted to in-progress. Settle it?</string>
+    <string name="campaigns_detail_message_delete_cannot_be_undone">Deleting “%1$s” cannot be undone. Orders in this campaign are kept but become ungrouped.</string>
+    <string name="campaigns_detail_message_settle_cannot_be_undone">Settling “%1$s” cannot be reverted to in-progress. Settle it?</string>
     <string name="campaigns_list_label_settle">Settle</string>
     <string name="campaigns_general_label_calendar_access_required">Calendar Access Required</string>
     <string name="campaigns_general_label_calendar_unavailable">Calendar Unavailable</string>
@@ -357,9 +357,9 @@
     <string name="campaigns_general_message_no_writable_calendar">No writable calendar was found. Add or enable a writable calendar, then try again.</string>
     <string name="campaigns_general_message_reminder_creation_failed">The reminder could not be created. Please try again later.</string>
     <string name="campaigns_general_message_reminder_link_removal_failed">Removing the reminder link failed. Try again later.</string>
-    <string name="campaigns_general_message_reminder_turned_off">The reminder was turned off, but removing its calendar event failed. Please remove it manually from Calendar.</string>
-    <string name="campaigns_general_message_reminder_updated_but">The reminder was updated, but removing the previous calendar event failed. Please remove it manually from Calendar.</string>
-    <string name="campaigns_general_message_campaign_deleted_but">The campaign was deleted, but removing its calendar reminder failed. Please remove it manually from Calendar.</string>
+    <string name="campaigns_general_message_reminder_event_removal_failed">The reminder was turned off, but removing its calendar event failed. Please remove it manually from Calendar.</string>
+    <string name="campaigns_general_message_old_reminder_event_removal_failed">The reminder was updated, but removing the previous calendar event failed. Please remove it manually from Calendar.</string>
+    <string name="campaigns_general_message_deleted_campaign_reminder_removal_failed">The campaign was deleted, but removing its calendar reminder failed. Please remove it manually from Calendar.</string>
     <string name="orders_general_message_receipt_status_update_failed">The receipt status could not be updated. Try again later.</string>
     <string name="orders_general_label_open_settings">Open Settings</string>
     <string name="orders_detail_label_campaign_name">Campaign Name</string>
@@ -403,7 +403,7 @@
     <string name="orders_detail_label_total_payment">Total Payment</string>
     <string name="orders_detail_label_unassigned">Unassigned</string>
     <string name="orders_detail_label_update_status">Update Status</string>
-    <string name="orders_detail_message_delete_undone_notice">Deleting this order from “%1$s” cannot be undone.</string>
+    <string name="orders_detail_message_delete_cannot_be_undone">Deleting this order from “%1$s” cannot be undone.</string>
     <string name="orders_edit_button_continue_with_latest">Continue with Latest</string>
     <string name="orders_edit_button_discard_my_changes">Discard My Changes</string>
     <string name="orders_edit_label_add_item">Add Item</string>
@@ -438,17 +438,17 @@
     <string name="orders_edit_label_status_currency">Status and Currency</string>
     <string name="orders_edit_label_unit_price">Unit Price</string>
     <string name="orders_edit_message_add_first_category">Add your first category using the button above.</string>
-    <string name="orders_edit_message_add_first_order">Add your first order source using the button above.</string>
-    <string name="orders_edit_message_add_first_payment">Add your first payment method using the button above.</string>
+    <string name="orders_edit_message_add_first_order_source">Add your first order source using the button above.</string>
+    <string name="orders_edit_message_add_first_payment_method">Add your first payment method using the button above.</string>
     <string name="orders_edit_message_add_first_reconciliation">Add your first reconciliation status using the button above.</string>
     <string name="orders_edit_message_adding_photos">Adding photos…</string>
     <string name="orders_edit_message_cardless_deduction_cannot">The cardless deduction cannot exceed the customer payment amount. Please adjust the deduction.</string>
     <string name="orders_edit_message_conflict_notice">This order was updated elsewhere, so nothing was saved. If you continue with the latest content, the fields you changed keep what you entered and the rest is replaced with the current content.</string>
     <string name="orders_edit_message_create_campaign_campaigns">Create a campaign on the Campaigns screen first, then assign it here.</string>
-    <string name="orders_edit_message_customer_name_order">Customer name, order source, and item category are required.</string>
-    <string name="orders_edit_message_enter_new_order">Enter a new order source name. It will be applied to this order immediately.</string>
-    <string name="orders_edit_message_enter_new_payment">Enter a new payment method name. It will be applied to this order immediately.</string>
-    <string name="orders_edit_message_enter_new_product">Enter a new product category name. It will be applied to this order immediately.</string>
+    <string name="orders_edit_message_basic_fields_required">Customer name, order source, and item category are required.</string>
+    <string name="orders_edit_message_enter_new_order_source">Enter a new order source name. It will be applied to this order immediately.</string>
+    <string name="orders_edit_message_enter_new_payment_method">Enter a new payment method name. It will be applied to this order immediately.</string>
+    <string name="orders_edit_message_enter_new_item_category">Enter a new product category name. It will be applied to this order immediately.</string>
     <string name="orders_edit_message_enter_new_reconciliation">Enter a new reconciliation status name. It will be applied to this order immediately.</string>
     <string name="orders_edit_message_fee_rate_input_notice">Enter %1$s for %2$s. Values outside %3$s ~ %4$s are automatically limited.</string>
     <string name="orders_edit_message_item_prices_recorded">Item prices are recorded in the original currency. Total cost and profit still use the NT$ value in the Cost field above.</string>
@@ -525,7 +525,7 @@
     <string name="orders_merge_label_no_mergeable_orders">No Orders Available to Merge</string>
     <string name="orders_merge_message_candidate_filter_notice">Only orders with the same currency (%1$s) and customer “%2$s” are listed; selecting one opens the confirmation form with merged data.</string>
     <string name="orders_merge_message_orders_changed_elsewhere">One of these orders was changed or deleted elsewhere, so they can\'t be merged. Choose again.</string>
-    <string name="orders_merge_message_orders_only_merged">Orders can only be merged when they use the same currency, belong to the same customer, and are neither merged nor canceled.</string>
+    <string name="orders_merge_message_merge_eligibility_notice">Orders can only be merged when they use the same currency, belong to the same customer, and are neither merged nor canceled.</string>
     <string name="orders_merge_message_photo_limit_notice">The two orders contain %1$d photos, exceeding the limit of %2$d. Select photos to keep (%3$d/%4$d selected), then continue.</string>
     <string name="orders_general_label_unnamed_item">Unnamed Item</string>
     <string name="orders_edit_draft_not_restored_title">Previous Changes Not Restored</string>
@@ -647,7 +647,7 @@
     <string name="ai_summary_message_current_lists_product">The current list\'s product details (category, product name, quantity, unit price, and currency) are sent to a third-party cloud service; customer names are not included.</string>
     <string name="ai_summary_label_ai_analyzing_item">AI is analyzing item details…</string>
     <string name="ai_summary_label_generating">Generating…</string>
-    <string name="ai_summary_message_ai_summary_reached">The AI summary reached its time limit. The content received so far is shown; the summary was cut short.</string>
+    <string name="ai_summary_message_ai_summary_time_limit_reached">The AI summary reached its time limit. The content received so far is shown; the summary was cut short.</string>
     <string name="ai_summary_message_content_generated_ai">This content was generated by AI and may contain errors. Please verify it independently.</string>
     <string name="ai_summary_label_summary_failed">Summary Failed</string>
     <string name="ai_summary_message_ai_service_authentication_failed">AI service authentication failed; summaries are unavailable right now.</string>

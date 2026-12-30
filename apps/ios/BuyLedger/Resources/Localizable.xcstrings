@@ -65,7 +65,7 @@
         }
       }
     },
-    "ai.summary.message.aiSummaryReached" : {
+    "ai.summary.message.aiSummaryTimeLimitReached" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -321,22 +321,6 @@
         }
       }
     },
-    "campaigns.detail.label.closingDate" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Closing Date"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "結團日期"
-          }
-        }
-      }
-    },
     "campaigns.detail.label.customerAllocation" : {
       "localizations" : {
         "en" : {
@@ -477,6 +461,22 @@
         }
       }
     },
+    "campaigns.detail.label.settledDate" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Closing Date"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "結團日期"
+          }
+        }
+      }
+    },
     "campaigns.detail.label.unpaid" : {
       "localizations" : {
         "en" : {
@@ -525,7 +525,7 @@
         }
       }
     },
-    "campaigns.detail.message.deleteUndoneNotice" : {
+    "campaigns.detail.message.deleteCannotBeUndone" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -557,7 +557,7 @@
         }
       }
     },
-    "campaigns.detail.message.settleUndoneNotice" : {
+    "campaigns.detail.message.settleCannotBeUndone" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -749,22 +749,6 @@
         }
       }
     },
-    "campaigns.general.message.campaignDeletedBut" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "The campaign was deleted, but removing its calendar reminder failed. Please remove it manually from Calendar."
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "開團已刪除，但行事曆上的提醒事件移除失敗，請自行到行事曆刪除。"
-          }
-        }
-      }
-    },
     "campaigns.general.message.campaignDeletionFailed" : {
       "localizations" : {
         "en" : {
@@ -845,6 +829,22 @@
         }
       }
     },
+    "campaigns.general.message.deletedCampaignReminderRemovalFailed" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The campaign was deleted, but removing its calendar reminder failed. Please remove it manually from Calendar."
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "開團已刪除，但行事曆上的提醒事件移除失敗，請自行到行事曆刪除。"
+          }
+        }
+      }
+    },
     "campaigns.general.message.noWritableCalendar" : {
       "localizations" : {
         "en" : {
@@ -857,6 +857,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "找不到可寫入的行事曆，請新增或啟用一個可寫入的行事曆後再試。"
+          }
+        }
+      }
+    },
+    "campaigns.general.message.oldReminderEventRemovalFailed" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The reminder was updated, but removing the previous calendar event failed. Please remove it manually from Calendar."
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "提醒已更新，但舊的行事曆事件移除失敗，請自行到行事曆刪除。"
           }
         }
       }
@@ -877,23 +893,7 @@
         }
       }
     },
-    "campaigns.general.message.reminderLinkRemovalFailed" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Removing the reminder link failed. Try again later."
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "提醒連結移除失敗，請稍後再試。"
-          }
-        }
-      }
-    },
-    "campaigns.general.message.reminderTurnedOff" : {
+    "campaigns.general.message.reminderEventRemovalFailed" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -909,18 +909,18 @@
         }
       }
     },
-    "campaigns.general.message.reminderUpdatedBut" : {
+    "campaigns.general.message.reminderLinkRemovalFailed" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "The reminder was updated, but removing the previous calendar event failed. Please remove it manually from Calendar."
+            "value" : "Removing the reminder link failed. Try again later."
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "提醒已更新，但舊的行事曆事件移除失敗，請自行到行事曆刪除。"
+            "value" : "提醒連結移除失敗，請稍後再試。"
           }
         }
       }
@@ -1609,6 +1609,22 @@
         }
       }
     },
+    "common.general.message.confirmMoveDataToBackup" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This moves the data that can't be opened to a backup folder on this device without deleting it. After you reopen the app, it no longer uses that data. Your orders won't appear, and you can't bring them back in the app."
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "這會將目前無法開啟的資料搬到裝置上的備份目錄，不會刪除。重新開啟 App 後不會再使用它，原本的訂單不會出現，也不能在 App 裡搬回來。"
+          }
+        }
+      }
+    },
     "common.general.message.contentChangedElsewhere" : {
       "localizations" : {
         "en" : {
@@ -1717,22 +1733,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "剛才離開的畫面有一項操作沒有完成：可能是修改沒有儲存，或行事曆裡的提醒沒有移除。請到該畫面與行事曆確認。"
-          }
-        }
-      }
-    },
-    "common.general.message.movesDataCannot" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "This moves the data that can't be opened to a backup folder on this device without deleting it. After you reopen the app, it no longer uses that data. Your orders won't appear, and you can't bring them back in the app."
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "這會將目前無法開啟的資料搬到裝置上的備份目錄，不會刪除。重新開啟 App 後不會再使用它，原本的訂單不會出現，也不能在 App 裡搬回來。"
           }
         }
       }
@@ -5039,7 +5039,7 @@
         }
       }
     },
-    "orders.detail.message.deleteUndoneNotice" : {
+    "orders.detail.message.deleteCannotBeUndone" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -6031,7 +6031,7 @@
         }
       }
     },
-    "orders.edit.message.addFirstOrder" : {
+    "orders.edit.message.addFirstOrderSource" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -6047,7 +6047,7 @@
         }
       }
     },
-    "orders.edit.message.addFirstPayment" : {
+    "orders.edit.message.addFirstPaymentMethod" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -6091,6 +6091,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "正在加入照片…"
+          }
+        }
+      }
+    },
+    "orders.edit.message.basicFieldsRequired" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Customer name, order source, and item category are required."
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "客戶名稱、訂單來源與商品類別皆為必填欄位。"
           }
         }
       }
@@ -6143,23 +6159,23 @@
         }
       }
     },
-    "orders.edit.message.customerNameOrder" : {
+    "orders.edit.message.enterNewItemCategory" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Customer name, order source, and item category are required."
+            "value" : "Enter a new product category name. It will be applied to this order immediately."
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "客戶名稱、訂單來源與商品類別皆為必填欄位。"
+            "value" : "輸入新的商品類別名稱，加入後會立即套用至此訂單。"
           }
         }
       }
     },
-    "orders.edit.message.enterNewOrder" : {
+    "orders.edit.message.enterNewOrderSource" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -6175,7 +6191,7 @@
         }
       }
     },
-    "orders.edit.message.enterNewPayment" : {
+    "orders.edit.message.enterNewPaymentMethod" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -6187,22 +6203,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "輸入新的付款方式名稱，加入後會立即套用至此訂單。"
-          }
-        }
-      }
-    },
-    "orders.edit.message.enterNewProduct" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Enter a new product category name. It will be applied to this order immediately."
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "輸入新的商品類別名稱，加入後會立即套用至此訂單。"
           }
         }
       }
@@ -8487,7 +8487,7 @@
         }
       }
     },
-    "orders.lookup.message.deleteUndoneNotice" : {
+    "orders.lookup.message.deleteCannotBeUndone" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -8535,7 +8535,7 @@
         }
       }
     },
-    "orders.lookup.message.enterNewItem" : {
+    "orders.lookup.message.enterNewItemCategory" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -8551,7 +8551,7 @@
         }
       }
     },
-    "orders.lookup.message.enterNewOrder" : {
+    "orders.lookup.message.enterNewOrderSource" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -8567,7 +8567,7 @@
         }
       }
     },
-    "orders.lookup.message.enterNewPayment" : {
+    "orders.lookup.message.enterNewPaymentMethod" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -9191,6 +9191,22 @@
         }
       }
     },
+    "orders.merge.message.mergeEligibilityNotice" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Orders can only be merged when they use the same currency, belong to the same customer, and are neither merged nor canceled."
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "僅能與同幣別、同客戶且非「已合併」「已取消」的訂單合併。"
+          }
+        }
+      }
+    },
     "orders.merge.message.ordersChangedElsewhere" : {
       "localizations" : {
         "en" : {
@@ -9203,22 +9219,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "要合併的訂單已在別處變更或刪除，無法合併。請重新選擇。"
-          }
-        }
-      }
-    },
-    "orders.merge.message.ordersOnlyMerged" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Orders can only be merged when they use the same currency, belong to the same customer, and are neither merged nor canceled."
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "僅能與同幣別、同客戶且非「已合併」「已取消」的訂單合併。"
           }
         }
       }
@@ -10823,7 +10823,7 @@
         }
       }
     },
-    "settings.preference.label.monthlyNetProfit" : {
+    "settings.preference.label.monthlyNetProfitGoal" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {

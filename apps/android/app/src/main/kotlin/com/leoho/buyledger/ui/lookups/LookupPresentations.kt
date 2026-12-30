@@ -111,7 +111,7 @@ private fun LookupDeletionDialog(
 ) {
     BLConfirmDialog(
         title = stringResource(R.string.orders_detail_label_delete_item),
-        message = stringResource(R.string.orders_lookup_message_delete_undone_notice, name),
+        message = stringResource(R.string.orders_lookup_message_delete_cannot_be_undone, name),
         actions = listOf(
             BLDialogAction(
                 label = stringResource(R.string.common_action_button_delete),

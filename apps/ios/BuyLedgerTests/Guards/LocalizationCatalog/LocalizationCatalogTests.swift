@@ -614,12 +614,12 @@ extension LocalizationCatalogTests {
                 expectedEnglishValue: "Select Order Source"
             ),
             Self(
-                key: "orders.edit.message.enterNewOrder",
+                key: "orders.edit.message.enterNewOrderSource",
                 expectedEnglishValue: "Enter a new order source name. It will be applied to this order immediately."
             ),
             Self(key: "orders.list.label.category1", expectedEnglishValue: "Category"),
             Self(
-                key: "orders.edit.message.enterNewProduct",
+                key: "orders.edit.message.enterNewItemCategory",
                 expectedEnglishValue: "Enter a new product category name. It will be applied to this order immediately."
             ),
             Self(
@@ -660,7 +660,7 @@ extension LocalizationCatalogTests {
                 expectedEnglishValue: "Payment method edit failed. Please try again later."
             ),
             Self(
-                key: "ai.summary.message.aiSummaryReached",
+                key: "ai.summary.message.aiSummaryTimeLimitReached",
                 expectedEnglishValue: "The AI summary reached its time limit. The content received so far is shown; the summary was cut short."
             ),
         ]

@@ -167,7 +167,7 @@ private fun SummaryText(text: String, phase: AiSummaryPhase) {
             is AiSummaryPhase.Finished -> {
                 if (phase.isTruncated) {
                     Text(
-                        text = stringResource(R.string.ai_summary_message_ai_summary_reached),
+                        text = stringResource(R.string.ai_summary_message_ai_summary_time_limit_reached),
                         color = LKTheme.colors.textSecondary,
                         style = LKTheme.typography.footnote,
                     )

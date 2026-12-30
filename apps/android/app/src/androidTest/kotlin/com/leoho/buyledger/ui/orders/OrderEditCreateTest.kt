@@ -320,7 +320,7 @@ class OrderEditCreateTest {
             .onAllNodes(SemanticsMatcher.keyIsDefined(SemanticsProperties.Text) and inDialog)
             .fetchSemanticsNodes()
             .flatMap { node -> node.config[SemanticsProperties.Text].map { it.text } }
-        val message = screen.string(R.string.orders_edit_message_enter_new_product)
+        val message = screen.string(R.string.orders_edit_message_enter_new_item_category)
         assertEquals((actions + title + message).sorted(), texts.sorted())
     }
 

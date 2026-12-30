@@ -382,7 +382,7 @@ class OrderListFlowTest {
         screen.openOrders()
         openRowMenu(screen, orderId)
         screen.click(screen.string(R.string.orders_detail_label_delete_order))
-        screen.waitForText(screen.string(R.string.orders_detail_message_delete_undone_notice, "林書宇"))
+        screen.waitForText(screen.string(R.string.orders_detail_message_delete_cannot_be_undone, "林書宇"))
         assertTrue(runBlocking { app.process.hasOrder(orderId) }, "還沒確認就刪除了")
 
         // When

@@ -295,7 +295,7 @@ class LateFailureNoticeTest {
         val delete = screen.string(R.string.common_action_button_delete)
         screen.waitForText(delete)
         screen.click(delete)
-        val question = screen.string(R.string.orders_detail_message_delete_undone_notice, CUSTOMER_NAME)
+        val question = screen.string(R.string.orders_detail_message_delete_cannot_be_undone, CUSTOMER_NAME)
         screen.waitForText(question)
         return question
     }

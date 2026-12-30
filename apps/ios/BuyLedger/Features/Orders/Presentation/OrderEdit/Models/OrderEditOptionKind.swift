@@ -107,13 +107,13 @@ extension OrderEditOptionKind {
     var addFormMessage: LocalizedStringResource {
         switch self {
         case .orderSource:
-            "orders.edit.message.enterNewOrder"
+            "orders.edit.message.enterNewOrderSource"
 
         case .category:
-            "orders.edit.message.enterNewProduct"
+            "orders.edit.message.enterNewItemCategory"
 
         case .paymentMethod:
-            "orders.edit.message.enterNewPayment"
+            "orders.edit.message.enterNewPaymentMethod"
 
         case .reconciliationStatus:
             "orders.edit.message.enterNewReconciliation"
