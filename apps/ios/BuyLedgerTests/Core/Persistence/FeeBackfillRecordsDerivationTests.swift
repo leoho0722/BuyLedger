@@ -25,7 +25,7 @@ struct FeeBackfillRecordsDerivationTests {
         let context = ModelContext(container)
 
         // When
-        try FeeBackfillRecords.fillMissing(in: context)
+        try FeeBackfillRecords(context: context).fillMissing()
         try context.save()
 
         // Then
@@ -44,7 +44,7 @@ struct FeeBackfillRecordsDerivationTests {
         let context = ModelContext(container)
 
         // When
-        try FeeBackfillRecords.fillMissing(in: context)
+        try FeeBackfillRecords(context: context).fillMissing()
         try context.save()
 
         // Then
@@ -81,7 +81,7 @@ struct FeeBackfillRecordsDerivationTests {
         let context = ModelContext(container)
 
         // When
-        try FeeBackfillRecords.fillMissing(in: context)
+        try FeeBackfillRecords(context: context).fillMissing()
         try context.save()
 
         // Then
@@ -114,7 +114,7 @@ struct FeeBackfillRecordsDerivationTests {
         let context = ModelContext(container)
 
         // When
-        try FeeBackfillRecords.fillMissing(in: context)
+        try FeeBackfillRecords(context: context).fillMissing()
         try context.save()
 
         // Then
@@ -136,7 +136,7 @@ struct FeeBackfillRecordsDerivationTests {
         let context = ModelContext(container)
 
         // When
-        try FeeBackfillRecords.fillMissing(in: context)
+        try FeeBackfillRecords(context: context).fillMissing()
         try context.save()
 
         // Then
@@ -158,7 +158,7 @@ struct FeeBackfillRecordsDerivationTests {
         let context = ModelContext(container)
 
         // When
-        try FeeBackfillRecords.fillMissing(in: context)
+        try FeeBackfillRecords(context: context).fillMissing()
         try context.save()
 
         // Then
@@ -190,7 +190,7 @@ struct FeeBackfillRecordsDerivationTests {
         let context = ModelContext(container)
 
         // When
-        try FeeBackfillRecords.fillMissing(in: context)
+        try FeeBackfillRecords(context: context).fillMissing()
         try context.save()
 
         // Then
@@ -230,7 +230,7 @@ struct FeeBackfillRecordsDerivationTests {
         try context.save()
 
         // When
-        try FeeBackfillRecords.fillMissing(in: context)
+        try FeeBackfillRecords(context: context).fillMissing()
         try context.save()
 
         // Then
@@ -268,7 +268,7 @@ struct FeeBackfillRecordsDerivationTests {
         try context.save()
 
         // When
-        try FeeBackfillRecords.fillMissing(in: context)
+        try FeeBackfillRecords(context: context).fillMissing()
         try context.save()
 
         // Then
@@ -318,7 +318,7 @@ struct FeeBackfillRecordsDerivationTests {
         try context.save()
 
         // When
-        try FeeBackfillRecords.fillMissing(in: context)
+        try FeeBackfillRecords(context: context).fillMissing()
         try context.save()
 
         // Then
@@ -357,7 +357,7 @@ struct FeeBackfillRecordsDerivationTests {
         try context.save()
 
         // When
-        try FeeBackfillRecords.fillMissing(in: context)
+        try FeeBackfillRecords(context: context).fillMissing()
         try context.save()
 
         // Then
@@ -391,7 +391,7 @@ struct FeeBackfillRecordsDerivationTests {
         try context.save()
 
         // When
-        try FeeBackfillRecords.fillMissing(in: context)
+        try FeeBackfillRecords(context: context).fillMissing()
         try context.save()
 
         // Then
@@ -429,7 +429,7 @@ struct FeeBackfillRecordsDerivationTests {
         try context.save()
 
         // When
-        try FeeBackfillRecords.fillMissing(in: context)
+        try FeeBackfillRecords(context: context).fillMissing()
         try context.save()
 
         // Then
@@ -463,7 +463,7 @@ struct FeeBackfillRecordsDerivationTests {
         try context.save()
 
         // When
-        try FeeBackfillRecords.fillMissing(in: context)
+        try FeeBackfillRecords(context: context).fillMissing()
         try context.save()
 
         // Then
@@ -527,7 +527,7 @@ struct FeeBackfillRecordsDerivationTests {
         try context.save()
 
         // When
-        try FeeBackfillRecords.fillMissing(in: context)
+        try FeeBackfillRecords(context: context).fillMissing()
         try context.save()
 
         // Then
@@ -578,7 +578,7 @@ struct FeeBackfillRecordsDerivationTests {
         try context.save()
 
         // When
-        try FeeBackfillRecords.fillMissing(in: context)
+        try FeeBackfillRecords(context: context).fillMissing()
         try context.save()
 
         // Then
@@ -632,7 +632,7 @@ struct FeeBackfillRecordsDerivationTests {
         try context.save()
 
         // When
-        try FeeBackfillRecords.fillMissing(in: context)
+        try FeeBackfillRecords(context: context).fillMissing()
         try context.save()
 
         // Then
@@ -668,7 +668,7 @@ struct FeeBackfillRecordsDerivationTests {
         try context.save()
 
         // When
-        try FeeBackfillRecords.fillMissing(in: context)
+        try FeeBackfillRecords(context: context).fillMissing()
         try context.save()
 
         // Then

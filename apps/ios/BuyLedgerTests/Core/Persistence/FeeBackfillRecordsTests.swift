@@ -39,7 +39,7 @@ struct FeeBackfillRecordsTests {
         let context = ModelContext(container)
 
         // When
-        try FeeBackfillRecords.fillMissing(in: context)
+        try FeeBackfillRecords(context: context).fillMissing()
         try context.save()
 
         // Then
@@ -94,12 +94,12 @@ struct FeeBackfillRecordsTests {
         // Given
         let container = try makePartlyFilledContainer()
         let context = ModelContext(container)
-        try FeeBackfillRecords.fillMissing(in: context)
+        try FeeBackfillRecords(context: context).fillMissing()
         try context.save()
         let afterFirstRun = try FeeBackfillRecordsTestSupport.readContent(from: context)
 
         // When
-        try FeeBackfillRecords.fillMissing(in: context)
+        try FeeBackfillRecords(context: context).fillMissing()
         try context.save()
 
         // Then
