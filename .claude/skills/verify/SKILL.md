@@ -71,7 +71,7 @@ $UI shot 01-orders
 
 ```bash
 grep -hE '^ +(///|case )' apps/ios/BuyLedger/App/Testing/Seed/BLUITestSeedProfile.swift
-grep -hE '^ +(///|static let )' apps/ios/BuyLedger/App/Testing/Configuration/BLUITestLoadFailure.swift
+sed '/static let all/,$d' apps/ios/BuyLedger/App/Testing/Configuration/BLUITestLoadFailure.swift | grep -E '^ +(///|static let )'
 grep -nE '"-BLUITest' apps/ios/BuyLedgerUITests/Support/LaunchOptions.swift
 ```
 

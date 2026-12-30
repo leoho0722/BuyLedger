@@ -106,24 +106,6 @@ private extension LookupManagementFormSheet {
 
 private extension LookupManagementFormSheet {
 
-    /// 表單的標題，新增與改名都依主檔種類決定
-    ///
-    /// - Parameter form: 表單的值
-    /// - Returns: 導覽列顯示的標題
-    func title(for form: LookupManagementViewState.Form) -> LocalizedStringResource {
-        guard form.originalName != nil else { return kind.catalogKind.addFormTitle }
-        return editingTitle
-    }
-
-    /// 表單下方的說明，新增時依主檔種類決定
-    ///
-    /// - Parameter form: 表單的值
-    /// - Returns: 說明文字
-    func message(for form: LookupManagementViewState.Form) -> LocalizedStringResource {
-        guard form.originalName != nil else { return kind.catalogKind.addFormMessage }
-        return "orders.lookup.message.ordersReferencingName"
-    }
-
     /// 編輯表單的標題，依主檔種類決定
     var editingTitle: LocalizedStringResource {
         switch kind {
@@ -163,6 +145,24 @@ private extension LookupManagementFormSheet {
             }
             onAction(.discardCancelled)
         }
+    }
+
+    /// 表單的標題，新增與改名都依主檔種類決定
+    ///
+    /// - Parameter form: 表單的值
+    /// - Returns: 導覽列顯示的標題
+    func title(for form: LookupManagementViewState.Form) -> LocalizedStringResource {
+        form.originalName == nil ? kind.catalogKind.addFormTitle : editingTitle
+    }
+
+    /// 表單下方的說明，新增時依主檔種類決定
+    ///
+    /// - Parameter form: 表單的值
+    /// - Returns: 說明文字
+    func message(for form: LookupManagementViewState.Form) -> LocalizedStringResource {
+        form.originalName == nil
+            ? kind.catalogKind.addFormMessage
+            : "orders.lookup.message.ordersReferencingName"
     }
 }
 

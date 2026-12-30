@@ -57,7 +57,7 @@ struct MigrationTestDevice {
         legacyStoreURL = isStoredInMemoryOnly ? nil : url
         container = try TestContainerCreationLock.withLock { () throws(PersistenceError) in
             isStoredInMemoryOnly
-                ? PersistenceContainer(storeURL: nil).makeInMemory(for: .testing)
+                ? PersistenceContainer.InMemory(context: .testing).makeContainer()
                 : try PersistenceContainer(storeURL: url).makePersistentForTesting()
         }
         try insert(records)
@@ -72,7 +72,7 @@ struct MigrationTestDevice {
         locations = directory.locations
         legacyStoreURL = directory.locations.rootDirectory.appending(path: "BuyLedger.store")
         container = TestContainerCreationLock.withLock {
-            PersistenceContainer(storeURL: nil).makeInMemory(for: .testing)
+            PersistenceContainer.InMemory(context: .testing).makeContainer()
         }
     }
 }

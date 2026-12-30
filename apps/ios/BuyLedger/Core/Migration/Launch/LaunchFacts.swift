@@ -41,7 +41,7 @@ struct LaunchFacts: Equatable, Sendable {
     var switchOutcome: SwitchProcedure.Outcome?
 
     /// 使用者選了處置之後放行一次的事，自動的啟動是空的
-    var allowances = LaunchAllowances()
+    var allowances = LaunchAllowances.none
 }
 
 // MARK: - Nested Types

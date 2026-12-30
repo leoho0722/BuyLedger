@@ -168,9 +168,7 @@ private extension RootNavigationEnglishResidueUITests {
         let detail = try orders.tapOrder(orderID: "BL-2604-018")
         texts.formUnion(try collector.collectTexts(screen: "訂單詳情"))
         try detail.openMoreMenu()
-        texts.formUnion(
-            try collector.collectTexts(screen: "訂單詳情選單", maxSwipes: 0)
-        )
+        texts.formUnion(try collector.collectTexts(screen: "訂單詳情選單", maxSwipes: 0))
         let editor = try detail.tapEdit()
         texts.formUnion(try collector.collectTexts(screen: "訂單編輯"))
         try editor.tapCancel()
@@ -195,9 +193,7 @@ private extension RootNavigationEnglishResidueUITests {
         let detail = try campaigns.openDetail(campaignID: CampaignSeedFixture.koreaCampaignID)
         texts.formUnion(try collector.collectTexts(screen: "開團詳情"))
         try detail.openMoreMenu()
-        texts.formUnion(
-            try collector.collectTexts(screen: "開團詳情選單", maxSwipes: 0)
-        )
+        texts.formUnion(try collector.collectTexts(screen: "開團詳情選單", maxSwipes: 0))
         let editor = try detail.tapEdit()
         texts.formUnion(try collector.collectTexts(screen: "開團編輯"))
         try editor.tapCancel()

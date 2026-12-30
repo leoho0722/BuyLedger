@@ -81,7 +81,7 @@ extension LaunchPreparation {
     ///   - onLengthyStep: 開始切換時呼叫，之後要顯示準備中的畫面
     /// - Returns: 準備的結果
     func run(
-        allowing allowances: LaunchAllowances = LaunchAllowances(),
+        allowing allowances: LaunchAllowances = .none,
         onLengthyStep: () -> Void = {}
     ) async -> Outcome {
         preparer.reloadStateIfUnreadable()

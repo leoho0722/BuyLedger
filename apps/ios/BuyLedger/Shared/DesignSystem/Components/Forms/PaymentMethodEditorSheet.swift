@@ -89,7 +89,6 @@ struct PaymentMethodEditorSheet<Problem: View>: View {
 
     /// 建立付款方式 sheet，草稿與焦點由呼叫端提供
     ///
-    /// - Note: 送出後表單不自行關閉，存檔成功後由呼叫端關閉
     /// - Parameters:
     ///   - title: 導覽標題
     ///   - message: 表單上方說明；`nil` 時不顯示
@@ -109,6 +108,7 @@ struct PaymentMethodEditorSheet<Problem: View>: View {
     ///   - problemNotice: `problem` 正在說明的原因，沒有時為 `nil`；沒有預設值，呼叫端才不會漏掉捲動與朗讀
     ///   - problem: 名稱欄位下方說明沒有存成功原因的區段，預設沒有內容
     ///   - onSubmit: 提交付款方式時執行
+    /// - Note: 送出後表單不自行關閉，存檔成功後由呼叫端關閉
     init(
         title: LocalizedStringResource,
         message: LocalizedStringResource?,

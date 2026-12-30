@@ -78,7 +78,6 @@ struct LookupNameEditorSheet<Problem: View>: View {
 
     /// 建立名稱輸入表單，草稿與焦點由呼叫端的 `State` 提供
     ///
-    /// - Note: 送出後表單不自行關閉，存檔成功後由呼叫端關閉
     /// - Parameters:
     ///   - title: 導覽列顯示的表單標題
     ///   - message: 表單下方顯示的說明；`nil` 時不顯示
@@ -95,6 +94,7 @@ struct LookupNameEditorSheet<Problem: View>: View {
     ///   - problemNotice: `problem` 正在說明的原因，沒有時為 `nil`；沒有預設值，呼叫端才不會漏掉捲動與朗讀
     ///   - problem: 名稱欄位下方說明沒有存成功原因的區段，預設沒有內容
     ///   - onSubmit: 使用者提交時執行
+    /// - Note: 送出後表單不自行關閉，存檔成功後由呼叫端關閉
     init(
         title: LocalizedStringResource,
         message: LocalizedStringResource?,

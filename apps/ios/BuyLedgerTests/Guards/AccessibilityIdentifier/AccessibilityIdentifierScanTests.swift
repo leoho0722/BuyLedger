@@ -445,7 +445,7 @@ private extension AccessibilityIdentifierScanTests {
     /// - Returns: 依路徑排序的原始檔
     /// - Throws: 列舉目錄或讀取檔案失敗時丟出
     static func sourceFiles(
-        in snapshot: Result<SwiftSourceSnapshot<BlankedSwiftSource>, SwiftSourceError>,
+        in snapshot: Result<SwiftSourceSnapshot<BlankedSwiftSource>, any Error>,
         pathPrefix: String
     ) throws -> [AccessibilityIdentifierScanner.SourceFile] {
         try snapshot.get().files.map { file in

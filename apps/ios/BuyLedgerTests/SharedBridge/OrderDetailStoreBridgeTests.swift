@@ -72,7 +72,11 @@ struct OrderDetailStoreBridgeTests {
     func makeOrderDetailStore_有運費與兩筆費用_讀出成本拆解的種類與金額() async throws {
         try await SharedLedgerTestSupport.withLedger { environment in
             // Given
-            let access = SharedOrderTestAccess(environment: environment, makeUUID: { UUID() })
+            let identifiers = UUIDSequence()
+            let access = SharedOrderTestAccess(
+                environment: environment,
+                makeUUID: { identifiers.next() }
+            )
             try await access.putOrder(
                 .fixture(
                     id: "A0001",

@@ -14,10 +14,9 @@ struct UITestConventionScanTests {
     // MARK: - Properties
 
     /// UI 測試 target 的原始碼，同一次測試執行只讀取與處理一次
-    private static let uiSources = GuardSourceSnapshots.load(
-        "BuyLedgerUITests",
-        process: StrippedSwiftSource.init
-    )
+    private static let uiSources = Result {
+        try SwiftSourceSnapshot(iosPath: "BuyLedgerUITests", process: StrippedSwiftSource.init)
+    }
 
     /// 驗證 `Tests/` 下的測試檔檔名只使用 `UITests` 或 `TestSupport` 後綴，列名的例外除外
     ///

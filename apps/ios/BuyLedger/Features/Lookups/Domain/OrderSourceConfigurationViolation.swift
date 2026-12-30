@@ -10,6 +10,8 @@ import Foundation
 /// 訂單來源設定不合法的原因，編輯訂單來源的表單與服務共用同一組判斷
 struct OrderSourceConfigurationViolation: Equatable, Sendable {
 
+    // MARK: - Properties
+
     /// 不合法的種類
     let kind: Kind
 

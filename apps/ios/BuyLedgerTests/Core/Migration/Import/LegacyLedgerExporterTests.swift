@@ -329,7 +329,7 @@ private extension LegacyLedgerExporterTests {
     /// - Throws: 儲存失敗時丟出錯誤
     func makeContainer(inserting records: [any PersistentModel]) throws -> ModelContainer {
         let container = TestContainerCreationLock.withLock {
-            PersistenceContainer(storeURL: nil).makeInMemory(for: .testing)
+            PersistenceContainer.InMemory(context: .testing).makeContainer()
         }
         let context = ModelContext(container)
         for record in records {

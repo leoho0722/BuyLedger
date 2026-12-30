@@ -24,7 +24,7 @@ extension BuyLedgerDatabaseTestSupport {
     /// - Note: 容器建立經 `TestContainerCreationLock` 串行化
     static func makeInMemoryDatabase() -> BuyLedgerDatabase {
         let container = TestContainerCreationLock.withLock {
-            PersistenceContainer(storeURL: nil).makeInMemory(for: .testing)
+            PersistenceContainer.InMemory(context: .testing).makeContainer()
         }
         return BuyLedgerDatabase(modelContainer: container, resolveStoreDirectory: nil)
     }

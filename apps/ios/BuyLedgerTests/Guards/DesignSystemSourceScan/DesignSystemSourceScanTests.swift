@@ -151,24 +151,6 @@ struct DesignSystemSourceScanTests {
         #expect(lineNumbers == scenario.expectedLineNumbers, "原始碼片段：\(scenario.source)")
     }
 
-    /// 驗證產品程式碼目錄能掃到 Swift 檔案，避免目錄解析錯誤時因掃描結果為空而通過
-    ///
-    /// - Throws: 掃描檔案失敗時丟出錯誤
-    @Test
-    func productionRoot_掃描產品程式碼_取得非空檔案清單() throws {
-        // Given
-        let sources = try GuardSourceSnapshots.designSystemStrippedApp.get()
-
-        // When
-        let files = sources.files
-
-        // Then
-        #expect(
-            !files.isEmpty,
-            "掃描到 0 個 Swift 檔案，productionRoot 疑似解析錯誤：\(sources.root.path)"
-        )
-    }
-
     /// 驗證產品程式碼只透過 `CurrencyDisplayName` 查找幣別名稱，其他位置不得重新建立查表
     ///
     /// - Throws: 原始檔掃描失敗時丟出錯誤

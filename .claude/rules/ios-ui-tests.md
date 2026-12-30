@@ -88,7 +88,7 @@ identifier 的定位原則、常數的定義形式與命名、App 端掛載位�
 ## 資料與相依
 
 - **UI 測試以 `-BLUITest` 加一組 `-BLUITest<名稱>` 啟動參數指定資料與情境**，不用 kit 的 `-uiTesting` 加 `launchEnvironment["UITEST_SCENARIO"]`：參數由 `LaunchOptions` 組出、App 端 `BLUITestConfiguration` 解析，沒有 `-BLUITest` 時整套測試掛鉤都不生效。
-    - 新增情境時在 `LaunchOptions` 與 `BLUITestConfiguration` 各加對應欄位，不改走環境變數。
+    - 新增情境時在 `LaunchOptions` 與 `BLUITestConfiguration` 各加對應欄位，不改走環境變數；載入失敗與驗證情境的新值另要列進 App 端型別的 `all`，漏列時 App 只印警告並當成沒有指定。
     - UIKit 本身認得的系統參數只加在 `LaunchOptions`，不經 `BLUITestConfiguration`：驗證輔助字級用 `LaunchOptions.contentSizeCategory`，序列化為 `-UIPreferredContentSizeCategoryName` (參考 `OrdersRegularAccessibilitySizeUITests`)。
     - 正式啟動與 UI 測試走相同的組裝步驟，只有 `AppPlatform` 不同：固定時間、固定識別碼與外部服務的替身寫在 `AppPlatform(configuration:)`，測試的 container (in-memory 或 persistent) 與啟動掛鉤寫在 `BLUITestHarness`，由 `AppLaunchConfigurator` 呼叫；整套 harness 以 `#if DEBUG` 圈住。
       - 訂單、開團與主檔的讀取失敗寫在 `BLUITestLedgerQueryFault`，寫入失敗寫在 `BLUITestLedgerWriteFault`；幣別清單與匯率的失敗寫在 `AppPlatform(configuration:)` 的替身，AI 模型選單的失敗寫在 `BackendClient(configuration:credentialRequests:)`。

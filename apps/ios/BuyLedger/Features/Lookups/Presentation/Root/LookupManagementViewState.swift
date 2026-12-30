@@ -162,14 +162,14 @@ extension LookupManagementViewState.Form {
 
     /// 提交按鈕顯示的文字
     var submitTitle: LocalizedStringResource {
-        guard originalName != nil else { return "orders.list.button.add" }
-        return "orders.edit.button.save"
+        originalName == nil ? "orders.list.button.add" : "orders.edit.button.save"
     }
 
     /// 寫入失敗時顯示的文字
     var saveFailedMessage: LocalizedStringResource {
-        guard originalName != nil else { return "orders.lookup.message.itemAddedTry" }
-        return "orders.lookup.message.itemRenamedTry"
+        originalName == nil
+            ? "orders.lookup.message.itemAddedTry"
+            : "orders.lookup.message.itemRenamedTry"
     }
 
     #if DEBUG

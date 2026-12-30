@@ -41,7 +41,7 @@ class DeviceEnvironmentEvents(
             clockChanges,
             // 第一個值是開始收聽時的時區，不是更改
             timeZone.drop(1).map {},
-        ).collect { emitter.environmentChanged() }
+        ).collect { emitter.emit() }
     }
 }
 

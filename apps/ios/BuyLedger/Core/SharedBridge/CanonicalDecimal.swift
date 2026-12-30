@@ -28,8 +28,8 @@ struct CanonicalDecimal: Equatable, Sendable {
 
     /// 以十進位字串建立，整個字串都符合格式而且能精確表示才成功
     ///
-    /// - Note: 字串不符合格式，或有效數字超過 38 位時回傳 `nil`
     /// - Parameter text: 可帶一個 `-` 開頭、可帶一個 `.` 與其後數字的十進位字串
+    /// - Note: 字串不符合格式，或有效數字超過 38 位時回傳 `nil`
     init?(parsing text: String) {
         // Decimal(string:) 會接受開頭能解析的部分 (「1,5」得 1)，也會捨去放不下的位數，所以先檢查整個字串
         guard Self.isExactDecimal(text),

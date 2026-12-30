@@ -196,74 +196,41 @@ extension LaunchOptions {
         case persistent
     }
 
-    /// 載入失敗情境，傳給啟動參數的值對齊 App 端 `BLUITestLoadFailure`
+    /// 載入失敗情境，只能使用已宣告的值，每個值都對齊 App 端 `BLUITestLoadFailure`
     struct LoadFailure: Sendable {
 
         /// 訂單載入每次都失敗
-        static let orders = LoadFailure(target: .orders)
+        static let orders = LoadFailure(argument: "orders")
 
         /// 訂單只有第一次讀取先延遲再失敗，重試即成功
-        static let ordersFirstReadOnly = LoadFailure(
-            target: .orders,
-            isFirstReadOnly: true,
-            isDelayed: true
-        )
+        static let ordersFirstReadOnly = LoadFailure(argument: "ordersFirstReadOnly")
 
         /// 訂單每次讀取都先延遲再失敗，用來驗證讀取中離開畫面
-        static let ordersDelayed = LoadFailure(target: .orders, isDelayed: true)
+        static let ordersDelayed = LoadFailure(argument: "ordersDelayed")
 
         /// 開團載入失敗
-        static let campaigns = LoadFailure(target: .campaigns)
+        static let campaigns = LoadFailure(argument: "campaigns")
 
         /// 主檔載入失敗
-        static let lookups = LoadFailure(target: .lookups)
+        static let lookups = LoadFailure(argument: "lookups")
 
         /// 匯率每次讀取都先延遲再失敗，用來驗證讀取中切分頁
-        static let exchangeRatesDelayed = LoadFailure(target: .exchangeRates, isDelayed: true)
+        static let exchangeRatesDelayed = LoadFailure(argument: "exchangeRatesDelayed")
 
         /// 從未取得 AI 模型選單，每次讀取都失敗
-        static let aiModels = LoadFailure(target: .aiModels)
+        static let aiModels = LoadFailure(argument: "aiModels")
 
         /// 只有第一次取得 AI 模型選單失敗，重試即成功
-        static let aiModelsFirstReadOnly = LoadFailure(target: .aiModels, isFirstReadOnly: true)
-
-        /// 失敗的是哪一種讀取
-        let target: Target
-
-        /// 是否只有第一次讀取失敗
-        var isFirstReadOnly = false
-
-        /// 失敗之前是否先延遲
-        var isDelayed = false
+        static let aiModelsFirstReadOnly = LoadFailure(argument: "aiModelsFirstReadOnly")
 
         /// 傳給 `-BLUITestLoadFailure` 的值
-        var argument: String {
-            if isFirstReadOnly {
-                return target.rawValue + "FirstReadOnly"
-            }
-            if isDelayed {
-                return target.rawValue + "Delayed"
-            }
-            return target.rawValue
-        }
+        let argument: String
 
-        /// 讀取的種類
-        enum Target: String {
-
-            /// 訂單
-            case orders
-
-            /// 開團
-            case campaigns
-
-            /// 主檔
-            case lookups
-
-            /// 匯率
-            case exchangeRates
-
-            /// AI 模型選單
-            case aiModels
+        /// 以 App 端認得的值建立
+        ///
+        /// - Parameter argument: 傳給 `-BLUITestLoadFailure` 的值
+        private init(argument: String) {
+            self.argument = argument
         }
     }
 

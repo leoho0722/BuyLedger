@@ -31,7 +31,6 @@ struct PaymentMethodManagementFormSheet: View {
 
     /// 依開啟的表單顯示新增或編輯，存檔成功後由 Store 關閉
     var body: some View {
-        let form = host.viewState.form ?? presentedForm
         switch form.kind {
         case .addition:
             editorSheet(form)
@@ -152,6 +151,11 @@ private extension PaymentMethodManagementFormSheet {
 // MARK: - Private Method
 
 private extension PaymentMethodManagementFormSheet {
+
+    /// 目前顯示的表單
+    var form: PaymentMethodManagementViewState.Form {
+        host.viewState.form ?? presentedForm
+    }
 
     /// 名稱欄的綁定
     var name: Binding<String> {

@@ -92,7 +92,7 @@ struct MigrationAssemblyTests {
         let directory = try TemporaryLedgerDirectory()
         let environment = SharedLedgerTestSupport.makeEnvironment(in: directory)
         let container = TestContainerCreationLock.withLock {
-            PersistenceContainer(storeURL: nil).makeInMemory(for: .testing)
+            PersistenceContainer.InMemory(context: .testing).makeContainer()
         }
         let assembly = MigrationAssembly(
             environment: environment,

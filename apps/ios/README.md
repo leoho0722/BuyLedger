@@ -28,7 +28,7 @@ apps/ios/
 │   ├── App/                      # 進入點與組裝：BuyLedgerApp、AppDelegate、AppLaunchConfigurator、AppPlatform (系統時間、曆法、識別碼與系統功能的唯一來源)、AppCoordinator (每個視窗的根 Coordinator)、AppStoreFactories (共用 Store 的工廠，依分頁分組)、LaunchMode (正式啟動或測試)、LaunchLedger (接好資料遷移的共用資料庫與依它組成的操作)、LedgerBackgroundTime (進入背景時把寫入與遷移做完)、PlatformBindingsAssembly (組裝 shared/ 要的平台能力)
 │   │   ├── Migration/            # MigrationAssembly (組裝資料遷移引擎)、MigrationRuntime
 │   │   └── Testing/              # UI 測試啟動 harness (#if DEBUG，進入點 BLUITestHarness)
-│   │       ├── Configuration/    # 啟動參數解析 (BLUITestConfiguration 與各參數列舉)
+│   │       ├── Configuration/    # 啟動參數解析 (BLUITestConfiguration 與各參數可用的值)
 │   │       ├── Seed/             # 種子資料組合 (BLUITestSeedProfile) 與各情境資料
 │   │       ├── TestDoubles/      # 後端 (幣別清單、AI 憑證與模型選單)、照片快取等依賴替身，與共用 Store 的讀取失敗、寫入失敗
 │   │       └── Overrides/        # UI 測試使用的 AppPlatform，依啟動設定換上替身

@@ -120,7 +120,7 @@ private extension LegacyStoreTests {
                 $0 += 1
             }
             let container = TestContainerCreationLock.withLock {
-                PersistenceContainer(storeURL: nil).makeInMemory(for: .testing)
+                PersistenceContainer.InMemory(context: .testing).makeContainer()
             }
             return LegacyStore.Opening(
                 database: BuyLedgerDatabase(

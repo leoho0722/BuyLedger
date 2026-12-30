@@ -101,7 +101,7 @@ private class RecordingEmitter(private val calendar: DeviceCalendarSource) : App
     val timeZones = mutableListOf<String>()
 
     /** 記下目前的時區 */
-    override fun environmentChanged() {
+    override fun emit() {
         timeZones += calendar.current().timeZoneId
     }
 }

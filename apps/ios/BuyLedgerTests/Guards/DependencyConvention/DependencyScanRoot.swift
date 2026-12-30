@@ -19,5 +19,5 @@ struct DependencyScanRoot: Sendable {
     let sourceTree: DependencySourceTree
 
     /// 這個根目錄的共用掃描結果，沒有時在掃描當下讀取
-    var sharedSnapshot: Result<SwiftSourceSnapshot<BlankedSwiftSource>, SwiftSourceError>?
+    var sharedSnapshot: Result<SwiftSourceSnapshot<BlankedSwiftSource>, any Error>?
 }

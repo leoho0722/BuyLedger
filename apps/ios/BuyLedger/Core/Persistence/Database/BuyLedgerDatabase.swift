@@ -82,7 +82,7 @@ extension BuyLedgerDatabase {
             RuntimeEnvironment.allowsPreviewStub,
             "BuyLedgerDatabase.previewValue 只能在 Preview、UI Test 或單元測試中使用"
         )
-        let modelContainer = PersistenceContainer(storeURL: nil).makeInMemory(for: .preview)
+        let modelContainer = PersistenceContainer.InMemory(context: .preview).makeContainer()
         let context = ModelContext(modelContainer)
         for order in LedgerOrder.sampleOrders {
             context.insert(OrderRecord(order: order))

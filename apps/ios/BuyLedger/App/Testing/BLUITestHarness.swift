@@ -73,7 +73,7 @@ extension BLUITestHarness {
 
         switch configuration.persistenceMode {
         case .inMemory:
-            container = PersistenceContainer(storeURL: nil).makeInMemory(for: .testing)
+            container = PersistenceContainer.InMemory(context: .testing).makeContainer()
             fileURL = nil
             resolveStoreDirectory = nil
             shouldSeed = true
@@ -288,10 +288,7 @@ private extension BLUITestHarness {
     /// - Parameters:
     ///   - stateStore: 這次啟動使用的狀態檔
     ///   - date: 記為切換的時間
-    nonisolated func recordSwitchIfNeeded(
-        in stateStore: MigrationStateStore,
-        at date: Date
-    ) {
+    nonisolated func recordSwitchIfNeeded(in stateStore: MigrationStateStore, at date: Date) {
         guard stateStore.access == .notEstablished else {
             return
         }

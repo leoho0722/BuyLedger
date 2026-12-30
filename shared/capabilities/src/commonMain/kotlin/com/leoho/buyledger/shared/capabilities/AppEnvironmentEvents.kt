@@ -16,7 +16,7 @@ public interface AppEnvironmentEventEmitter {
      *
      * [AppEnvironmentEvents.observe] 返回之前可以從任何執行緒呼叫
      */
-    public fun environmentChanged()
+    public fun emit()
 }
 
 /** 平台回報 App 執行環境變化的能力 */
@@ -50,7 +50,7 @@ public fun AppEnvironmentEvents.environmentEvents(): Flow<Unit> = channelFlow<Un
 private class ChannelAppEnvironmentEventEmitter(private val channel: SendChannel<Unit>) : AppEnvironmentEventEmitter {
 
     /** 把一次變化寫入通道；串流已經結束時丟棄 */
-    override fun environmentChanged() {
+    override fun emit() {
         channel.trySend(Unit)
     }
 }

@@ -89,9 +89,7 @@ private extension ScreenTextCollector {
                 element.placeholderValue ?? "",
             ]
             for text in candidates where !text.isEmpty {
-                texts.insert(
-                    ScreenText(screen: screen, identifier: element.identifier, text: text)
-                )
+                texts.insert(ScreenText(screen: screen, identifier: element.identifier, text: text))
                 layout.append("\(text)|\(element.frame.minY)")
             }
         }

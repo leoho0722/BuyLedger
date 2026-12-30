@@ -40,11 +40,10 @@ final class LegacyStore: Sendable {
 #if DEBUG
     /// 指定資料庫檔案的位置或只用記憶體的資料，建立時不開啟
     ///
-    /// 只在偵錯版存在；正式版只能指定檔案位置，才不會漏掉冷備份
-    ///
     /// - Parameters:
     ///   - debugFileURL: 資料庫檔案的位置；`nil` 代表資料只在記憶體，沒有檔案可以備份
     ///   - openStore: 開啟資料庫的方式
+    /// - Note: 只在偵錯版存在；正式版只能指定檔案位置，才不會漏掉冷備份
     init(debugFileURL: URL?, openStore: @escaping OpenStore) {
         fileURL = debugFileURL
         self.openStore = openStore

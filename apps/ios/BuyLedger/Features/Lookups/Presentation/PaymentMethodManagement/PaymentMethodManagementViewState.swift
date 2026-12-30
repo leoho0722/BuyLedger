@@ -65,10 +65,10 @@ extension PaymentMethodManagementViewState {
         /// 輸入中的名稱
         let name: String
 
-        /// 輸入中的無卡分類
+        /// 輸入中的分類是否為無卡
         let isCardless: Bool
 
-        /// 輸入中的銀行匯款分類
+        /// 輸入中的分類是否為銀行匯款
         let isBankTransfer: Bool
 
         /// 是否可以送出

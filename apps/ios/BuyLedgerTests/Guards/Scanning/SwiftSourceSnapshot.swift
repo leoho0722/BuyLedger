@@ -40,6 +40,20 @@ struct SwiftSourceSnapshot<Processed: Sendable>: Sendable {
         }
     }
 
+    /// 讀取並處理 iOS 平台目錄下的一個原始碼目錄
+    ///
+    /// - Parameters:
+    ///   - iosPath: 相對於 iOS 平台目錄的路徑
+    ///   - process: 對單一檔案內容做的詞法處理
+    /// - Throws: 目錄讀不到任何 Swift 檔案時丟出 `SwiftSourceError.noSwiftFiles`，讀取失敗時丟出錯誤
+    init(iosPath: String, process: (String) -> Processed) throws {
+        let root = TestPaths.iosRoot.appending(path: iosPath)
+        try self.init(root: root, process: process)
+        guard !files.isEmpty else {
+            throw SwiftSourceError.noSwiftFiles(path: root.path)
+        }
+    }
+
     /// 以已處理好的檔案建立
     ///
     /// - Parameters:

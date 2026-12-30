@@ -84,7 +84,7 @@ internal class ControlledEnvironmentEvents : AppEnvironmentEvents {
      * @param emitter 接收變化的物件
      */
     override suspend fun observe(emitter: AppEnvironmentEventEmitter) {
-        for (change in pending) emitter.environmentChanged()
+        for (change in pending) emitter.emit()
     }
 }
 

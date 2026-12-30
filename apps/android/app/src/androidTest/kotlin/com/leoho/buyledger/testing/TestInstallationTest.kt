@@ -80,7 +80,7 @@ class TestInstallationTest {
         val process = installation.start(overrides = { withFakePlatform() })
         val notifications = Channel<Unit>(Channel.UNLIMITED)
         val emitter = object : AppEnvironmentEventEmitter {
-            override fun environmentChanged() {
+            override fun emit() {
                 notifications.trySend(Unit)
             }
         }

@@ -27,12 +27,12 @@ internal class FakeAppEnvironmentEvents : AppEnvironmentEvents {
         observeCount += 1
         try {
             for (change in source) {
-                emitter.environmentChanged()
+                emitter.emit()
             }
         } catch (error: CancellationException) {
             isCancelled = true
             // 模擬取消之後平台才送出的事件
-            emitter.environmentChanged()
+            emitter.emit()
             throw error
         }
     }

@@ -27,6 +27,7 @@ internal class ParityLedger(private val clock: Clock, private val dispatcher: Co
      * @param dataset 開始時的資料集
      * @param block 以開啟中的資料庫連線與帳本位置執行的工作
      * @return [block] 的回傳值
+     * @throws AssertionError 資料集寫不進暫存帳本時
      */
     suspend fun <Result> withDataset(
         dataset: ParityDataset,

@@ -64,7 +64,7 @@ final class SharedAppEnvironmentEvents: KotlinBase, SharedCapabilities.AppEnviro
             }
             // `emitter` 不是 `Sendable`，只在這裡使用
             for await _ in changes {
-                emitter.environmentChanged()
+                emitter.emit()
             }
             group.cancelAll()
         }

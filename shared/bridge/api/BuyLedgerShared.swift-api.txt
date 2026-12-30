@@ -421,7 +421,7 @@ extension ExportedKotlinPackages.com.leoho.buyledger.shared.capabilities.AiSumma
     public typealias _ExportedKotlinPackages_com_leoho_buyledger_shared_capabilities_AiSummaryResult_Failed_SealedType = BuyLedgerSharedCapabilities._ExportedKotlinPackages_com_leoho_buyledger_shared_capabilities_AiSummaryResult_Failed_SealedType
 }
 extension ExportedKotlinPackages.com.leoho.buyledger.shared.capabilities.AppEnvironmentEventEmitter where Self : ExportedKotlinPackages.com.leoho.buyledger.shared.capabilities.__AppEnvironmentEventEmitter {
-    public func environmentChanged() -> Swift.Void
+    public func emit() -> Swift.Void
 }
 extension ExportedKotlinPackages.com.leoho.buyledger.shared.capabilities.AppEnvironmentEvents where Self : ExportedKotlinPackages.com.leoho.buyledger.shared.capabilities.__AppEnvironmentEvents {
     public func observe(emitter: any ExportedKotlinPackages.com.leoho.buyledger.shared.capabilities.AppEnvironmentEventEmitter) async throws -> Swift.Void
@@ -738,7 +738,7 @@ extension ExportedKotlinPackages.com.leoho.buyledger.shared.capabilities {
         func sealedType() -> ExportedKotlinPackages.com.leoho.buyledger.shared.capabilities.AiSummaryResult_SealedType
     }
     public protocol AppEnvironmentEventEmitter: KotlinRuntime.KotlinBase, ExportedKotlinPackages.com.leoho.buyledger.shared.capabilities._AppEnvironmentEventEmitter {
-        func environmentChanged() -> Swift.Void
+        func emit() -> Swift.Void
     }
     public protocol AppEnvironmentEvents: KotlinRuntime.KotlinBase, ExportedKotlinPackages.com.leoho.buyledger.shared.capabilities._AppEnvironmentEvents {
         func observe(emitter: any ExportedKotlinPackages.com.leoho.buyledger.shared.capabilities.AppEnvironmentEventEmitter) async throws -> Swift.Void

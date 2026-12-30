@@ -69,11 +69,7 @@ private extension MigrationStatusView {
     var modeRow: some View {
         LabeledContent("orders.list.label.status") {
             if let mode = viewState.mode {
-                LKBadge(
-                    text(mode.title),
-                    tone: tone(for: mode),
-                    showsDot: true
-                )
+                LKBadge(text(mode.title), tone: tone(for: mode), showsDot: true)
             } else {
                 modeText
             }

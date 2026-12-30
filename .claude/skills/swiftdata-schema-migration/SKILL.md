@@ -87,13 +87,11 @@ enum BuyLedgerMigrationPlan: SchemaMigrationPlan {
 }
 ```
 
-**步驟 4**：更新 `PersistenceContainer.make` 的 schema 指向
+**步驟 4**：更新 `PersistenceContainer.SchemaOpener` 的 schema 指向
 
 ```swift
-nonisolated static func make(...) throws -> ModelContainer {
-    let schema = Schema(versionedSchema: BuyLedgerSchemaVN.self)  // ← 改到最新版
-    // ...
-}
+/// 目前的 schema
+let schema = Schema(versionedSchema: BuyLedgerSchemaVN.self)  // ← 改到最新版
 ```
 
 **步驟 5**：補 `SchemaShapeGuardTests` 的字面值
@@ -124,7 +122,7 @@ nonisolated static func make(...) throws -> ModelContainer {
 - 若該版本改動多個型別，每個受影響型別是否都各自凍結了 shadow
 - 若本次升版丟棄了某個 entity，是否每個仍引用該型別的保留版本都已各自凍結 shadow (不只前一版)，且新版 `models` 已不再列出該型別
 - 若本次搬移了既有值：並存版本是否同時持有新舊形式、搬值的寫入是否只補缺，離開並存版本的階段是否在移除舊形式前先補缺，且沒有任何值經由記憶體暫存
-- `PersistenceContainer.make` 的 schema 是否已指向新版
+- `PersistenceContainer.SchemaOpener` 的 schema 是否已指向新版
 - Preview / 單元測試 / snapshot 用的 in-memory container 是否需要同步更新：`grep -rn 'BuyLedgerSchemaV' apps/ios/BuyLedgerTests` 逐一確認寫死版本的容器是刻意綁定某版本還是過時，過時的改用 `BuyLedgerMigrationPlan.schemas.last` 這類不寫版本號的寫法
 - 既有遷移測試是否跟著升版：只能在 VM 驗的測試 (如 VM 的回填與補救) 以只到 VM 的測試專用計畫 (`MigrationPlanThrough<VM>`) 留在 VM 並改讀 VM shadow；floor 到 target、全新 store、bootstrap 重開的測試改到 VN 並改名
 - 新增的測試專用計畫是否已加進 `SchemaMigrationTests` 的 `schemas_測試專用遷移計畫_最後版本為名稱指的版本且階段數比版本數少一(scenario:)` 參數清單：沒加的計畫前綴取錯也不會轉紅
