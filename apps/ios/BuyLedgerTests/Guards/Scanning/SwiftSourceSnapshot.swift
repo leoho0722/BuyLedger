@@ -25,12 +25,17 @@ struct SwiftSourceSnapshot<Processed: Sendable>: Sendable {
     /// - Parameters:
     ///   - root: 掃描根目錄
     ///   - process: 對單一檔案內容做的詞法處理
-    /// - Throws: 無法列舉目錄或讀取檔案時丟出錯誤
+    /// - Throws: 無法列舉目錄或讀取檔案時丟出 `SwiftSourceError`
     init(root: URL, process: (String) -> Processed) throws {
         let directory = SwiftSourceDirectory(root: root)
         self.root = root
         files = try directory.swiftFiles().map { url in
-            let contents = try String(contentsOf: url, encoding: .utf8)
+            let contents: String
+            do {
+                contents = try String(contentsOf: url, encoding: .utf8)
+            } catch {
+                throw SwiftSourceError.readFailed(underlying: error)
+            }
             return File(
                 url: url,
                 relativePath: directory.relativePath(of: url),
@@ -45,7 +50,7 @@ struct SwiftSourceSnapshot<Processed: Sendable>: Sendable {
     /// - Parameters:
     ///   - iosPath: 相對於 iOS 平台目錄的路徑
     ///   - process: 對單一檔案內容做的詞法處理
-    /// - Throws: 目錄讀不到任何 Swift 檔案時丟出 `SwiftSourceError.noSwiftFiles`，讀取失敗時丟出錯誤
+    /// - Throws: 目錄讀不到任何 Swift 檔案時丟出 `SwiftSourceError.noSwiftFiles`，讀取失敗時丟出其他 `SwiftSourceError`
     init(iosPath: String, process: (String) -> Processed) throws {
         let root = TestPaths.iosRoot.appending(path: iosPath)
         try self.init(root: root, process: process)

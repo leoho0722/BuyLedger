@@ -8,7 +8,7 @@ paths:
 - **單元測試的資料夾鏡像正式程式碼到 Feature 層** (`Core/<能力>/`、`Shared/<模組>/`、`App/Testing/` 同樣鏡像)：原始碼掃描與守門測試放 `Guards/`，snapshot 測試放 `SnapshotTests/`，財務公式與帳本 checksum 的跨平台對照測試與其支援型別放 `Parity/` (匯率、幣別清單、AI 憑證、AI 摘要的失敗分類、偏好、AI 供應商目錄與顯示格式的案例放 `Parity/Platform/`)，從 Swift 呼叫共用 Kotlin 模組的測試放 `SharedBridge/`。
 - **Guards 子資料夾之間共用的掃描型別放 `Guards/Scanning/`**：Guards 的掃描 helper 被多個型別使用時才依職責獨立成型別 (如 `LayerBoundaryScanner`)，只給一個測試型別用的寫成該測試型別的 `private` 成員 (kit `static` 的判斷順序)；都不併進 TestSupport。
 - **讀原始碼或設定檔的測試以 `TestPaths.iosRoot` 取得 `apps/ios`**，不以 `#filePath` 往上退固定層數：測試檔搬到其他層級時，固定層數會指錯目錄。
-    - 多個測試共用一次掃描結果時依 kit 的 `static let` 例外寫法，目錄讀到 0 個檔也包成自有錯誤 (參考 `AccessibilityIdentifierScanTests` 的 `ProductionScanError`)。App 與測試 target 的原始碼用 `GuardSourceSnapshots` 已有的結果，不再各自讀檔。
+    - 多個測試共用一次掃描結果時依 kit 的 `static let` 例外寫法，目錄讀到 0 個檔也包成自有錯誤 (參考 `AccessibilityIdentifierScanTests` 的 `ProductionScanError`)。新增守門測試時優先用 `GuardSourceSnapshots` 已有的結果，沒有對應的處理方式或要掃合成目錄時才自己讀檔。
 - **掃描守門的 Swift Regex 不用 `\b` 當識別字邊界，改寫 `(?![A-Za-z0-9_])`**：Swift Regex 預設依 Unicode 斷詞，`.dateTime.month()` 中間的 `.` 不算詞界，`\.dateTime\b` 比不到；目前的 Xcode 工具鏈編譯含 lookbehind 的 regex literal 會報「lookbehind is not currently supported」，前方邊界寫 `(?:^|[^A-Za-z0-9_])`。以 Python 等其他語言事先驗證規則時，`\b` 是 ASCII 規則，結果會不同。
 - **預期值不可由受測程式產生**：不用 production 函式 (如正規化、選項建構、確認框工廠) 計算預期，也不把 When 執行後從受測物件讀出的值當預期，否則實作出錯時預期會跟著錯。
     - Given 從受測物件讀出的值只用來驗證操作前後相同 (例如 `path` 的元素以識別值比較，寫不出字面值)，不用來驗證內容正確。

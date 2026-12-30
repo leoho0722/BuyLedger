@@ -86,14 +86,9 @@ extension PersistenceContainer {
             }
         }
     }
-}
-
-// MARK: - Private Nested Types
-
-private extension PersistenceContainer {
 
     /// 以目前的 schema 與遷移計畫開啟資料庫，磁碟與記憶體共用同一份定義
-    struct SchemaOpener {
+    private struct SchemaOpener {
 
         /// 目前的 schema
         let schema = Schema(versionedSchema: BuyLedgerSchemaV19.self)
