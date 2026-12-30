@@ -202,9 +202,9 @@ class OrdersCoordinatorTest {
         assertEquals(emptyList(), screens)
     }
 
-    /** 驗證合併完成時已經切換到其他分頁，不再開啟確認表單 */
+    /** 驗證選好要合併的訂單時已經切換到其他分頁，不再開啟確認表單 */
     @Test
-    fun handleMerge_完成時不在訂單分頁_只關閉合併流程() {
+    fun handleMerge_選好訂單時不在訂單分頁_只關閉合併流程() {
         // Given
         coordinator.present(AppScreenKey.OrderMerge("A"))
         isTabSelected = false

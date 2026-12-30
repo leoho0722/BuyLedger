@@ -97,7 +97,7 @@
 | `StoreFaultReporter` | 以 `Log` 記錄錯誤的種類與 `detail`，不等待、不寫入使用者資料 (真) | 不變 |
 | `LedgerCalendarSource` | 裝置的時區 (`DeviceTimeZone`，和畫面共用) 與一週第一天 (依裝置的系統語言，不受個別 App 語言影響) (真) | 不變 |
 | `PreferenceStorage` | 記憶體內的鍵值 (不保存，讀到共用的預設值) | DataStore 預載 |
-| `AppEnvironmentEvents` | 時區改變時送出 `SIGNIFICANT_TIME_CHANGE` | 加上回到前景、跨日與校時 |
+| `AppEnvironmentEvents` | 時區改變時回報一次環境變化 | 加上回到前景、跨日與校時 |
 | `BiometricAuthenticator` | `isAvailable()` 為 false，種類是 `UNAVAILABLE` | `BiometricPrompt` |
 | `ExchangeRateProvider`、`CurrencyCatalogProvider` | 回報不可用 (畫面顯示既有的空狀態) | `:network` |
 | `AiSummaryGenerator` | `isAvailable()` 為 false (入口隱藏) | LKAIKit |
@@ -113,7 +113,7 @@
   - `AppLaunchPreparer` 由 `AndroidLaunchPreparer` 實作，當作建立 `AppSessionStore` 的參數傳入 (它需要容器建立之後才有的 `DatabaseHandle`)。
 - **檢查綁定**：`AndroidPlatformBindings` 的每個能力都是沒有預設值的參數，少交一個就不能編譯；同一型別的兩個實例各有一個具名參數。`:bridge` 的 Android host 測試以正式的 `androidPlatformModule` 建立環境並把每個 Store 各建立一次，漏註冊時失敗並指出型別，這個測試在 CI 執行。另有一個 instrumented 測試以正式的 `makePlatformBindings` 建立環境，把 19 個 Store 各建立並關閉一次。
   - 不用 Koin 的 `verify()` 檢查平台能力：它只檢查建構子參數，平台能力大多由 `Koin.build<Feature>Store` 在執行時取出。
-- **時區**：`DeviceTimeZone` 以 application context 登記 `ACTION_TIMEZONE_CHANGED`，值取自 `EXTRA_TIMEZONE`，提供給日曆來源與畫面。`SIGNIFICANT_TIME_CHANGE` 由同一個值的改變產生，所以共用 Store 收到事件時讀到的已是新的時區，畫面的日期與統計的分日、分月會一起改變；行程被快取時，由系統在離開快取狀態後補送。
+- **時區**：`DeviceTimeZone` 以 application context 登記 `ACTION_TIMEZONE_CHANGED`，值取自 `EXTRA_TIMEZONE`，提供給日曆來源與畫面。環境變化由同一個值的改變回報，所以共用 Store 收到事件時讀到的已是新的時區，畫面的日期與統計的分日、分月會一起改變；行程被快取時，由系統在離開快取狀態後補送。
 - `Dispatchers.Main` 需要 `kotlinx-coroutines-android`，由使用它的 `:presentation` 在 androidMain 宣告；版本和其他 coroutines 函式庫相同。
 - `IcuNameCollator`：依目前的 App 語言 (個別 App 語言優先，沒有時用系統語言) 取得 `android.icu.text.Collator` 並轉成 `RuleBasedCollator`，開啟數字排序 (`setNumericCollation(true)`)，強度 `TERTIARY` 並設定小寫在前：大小寫只在其他都相同時才決定先後，和 iOS 的 `localizedStandardCompare` 對英數名稱的順序相同 (`financial-formula-parity`「Two names that differ only in case」)。App 語言改變時換新的 collator。兩個不同的名稱在 collator 下仍相等時，以 `:core-model` 的 `compareCodePoints` 決定先後，讓排序結果固定。
   - 以 `customer-rows`、`campaign-summary` 與 `insights-stats` 三份對照檔出現的名稱，加上 `NaturalAsciiCollatorTest` 的名稱驗證；中文等非 ASCII 名稱依 ICU 的語系規則，與 iOS 不保證相同。
@@ -171,7 +171,7 @@
 
 - 問題：Android 的 SQLite 遇到毀損時預設刪除資料庫檔並建空庫，App 會顯示空帳本而沒有失敗畫面。即使不刪檔，照常備份也會讓毀損檔取代雲端唯一的一份好備份。這與 iOS「隔離是移動不是刪除、需使用者確認」相反。
 - **驅動**：`AndroidDriverFactory` 的 `onCorruption` 已不刪檔，讀取版本的連線也帶不做事的 `DatabaseErrorHandler`，失敗由 `DatabaseHandle` 轉成 `OpenDatabaseResult`。這段程式在電腦上只能編譯，本 change 在裝置上以毀損的檔案確認。
-- **啟動判斷**：`:app` 的 `AndroidLaunchPreparer` 實作 `AppLaunchPreparer`。`currentReadiness()` 在開始之前是 `Preparing(isUpdatingData = false)`；`observe` 依序：
+- **啟動判斷**：`:app` 的 `AndroidLaunchPreparer` 實作 `AppLaunchPreparer`。`currentReadiness()` 在開始之前是 `Preparing(isUpdatingData = false)`；`prepare` 依序：
   1. 有移開的紀錄時：目標目錄與原位的資料庫檔都在，代表已經做完，刪除紀錄後照一般方式開啟 (刪不掉時寫 log，下次啟動的判斷相同)；否則以紀錄的目標接著做完 (見下面的移開流程)。
   2. `openExisting`：`Missing` 是第一次啟動，或建立帳本的途中中斷，以 `create` 建立；其他沒有開啟的結果回報 `NeedsResolution`。
      - Android 的 `DriverFactory.open` 在建立正式的連線之前，先以唯讀而且不處理語言的連線 (`OPEN_READONLY`、`NO_LOCALIZED_COLLATORS`) 執行 `quick_check`，毀損時回報 `Unreadable(DAMAGED)`：可寫的連線關閉時會把 WAL 併入主檔；語言和檔案記錄的不同時，系統會在開啟可寫的連線時改寫 `android_metadata`，毀損的檔案也會改變。讀取 schema 版本使用同一種連線，較新版本的檔案同樣不會改變。只有 `-journal` 還有內容 (第一次建立時在寫入檔頭的途中中斷) 時改用可寫的連線，讓 SQLite 復原；這時還沒有使用 WAL。

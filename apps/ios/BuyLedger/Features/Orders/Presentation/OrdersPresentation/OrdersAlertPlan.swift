@@ -77,25 +77,33 @@ extension OrdersAlertPlan {
 
     /// 要使用者決定的事；目前不是確認框時為 `nil`
     var confirmation: OrdersConfirmation? {
-        guard case .confirming(let confirmation) = self else { return nil }
+        guard case .confirming(let confirmation) = self else {
+            return nil
+        }
         return confirmation
     }
 
     /// 目前詳情要告知使用者的事；目前不是這種通知時為 `nil`
     var detailNotice: OrderDetailNotice? {
-        guard case .notifyingFromDetail(let notice) = self else { return nil }
+        guard case .notifyingFromDetail(let notice) = self else {
+            return nil
+        }
         return notice
     }
 
     /// 已經關閉的詳情要告知使用者的事；目前不是這種通知時為 `nil`
     var closedDetailNotice: OrderDetailNotice? {
-        guard case .notifyingFromClosedDetail(let notice) = self else { return nil }
+        guard case .notifyingFromClosedDetail(let notice) = self else {
+            return nil
+        }
         return notice
     }
 
     /// 清單要告知使用者的事；目前不是這種通知時為 `nil`
     var listNotice: OrderListNotice? {
-        guard case .notifyingFromList(let notice) = self else { return nil }
+        guard case .notifyingFromList(let notice) = self else {
+            return nil
+        }
         return notice
     }
 }

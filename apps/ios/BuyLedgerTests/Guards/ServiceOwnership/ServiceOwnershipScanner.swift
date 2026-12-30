@@ -5,8 +5,6 @@
 //  Created by Leo Ho on 2026/10/16.
 //
 
-import Foundation
-
 /// 唯讀掃描原始碼，收集服務宣告並執行服務擁有權的兩條守門規則
 struct ServiceOwnershipScanner {
 
@@ -36,22 +34,6 @@ struct ServiceOwnershipScanner {
         sources = snapshot.files.map {
             ServiceOwnershipModels.SourceFile(path: $0.relativePath, contents: $0.processed.text)
         }
-    }
-
-    /// 唯讀讀取指定根目錄的原始碼後建立
-    ///
-    /// - Parameter root: 原始碼根目錄
-    /// - Throws: 根目錄不存在或不是目錄、讀檔失敗時丟出錯誤
-    init(root: URL) throws {
-        let root = root.standardizedFileURL
-        var isDirectory: ObjCBool = false
-        guard FileManager.default.fileExists(atPath: root.path, isDirectory: &isDirectory),
-              isDirectory.boolValue else {
-            throw ServiceOwnershipModels.ScanError.sourceRootNotFound(path: root.path)
-        }
-        self.init(
-            snapshot: try SwiftSourceSnapshot(root: root, process: BlankedSwiftSource.init)
-        )
     }
 }
 

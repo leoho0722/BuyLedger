@@ -30,7 +30,7 @@
 | 需要 Activity 的能力 | `ActivityBridge` 保存等待中的請求，旋轉後接到新的 Activity，Activity 結束時回報取消 | 綁定直接持有 Activity：旋轉後會用到已經結束的 Activity | 需要 Activity 的能力經 `ActivityBridge` | `ActivityBridgeTest`、`ActivityResultRequestTest` |
 | 資料層的情境程式 | 放在 `:data` 的 Android device test，直接執行 commonTest | 抽成測試支援模組：要公開只給測試用的型別 | 建置版本的單一來源與 Android 上的資料層驗證 | `:data:connectedAndroidDeviceTest` |
 | CI 也建 AAB | `android` job 另跑 `:app:checkPlayBundle`，它會先建出 AAB 再檢查內容 | 只建 APK：上傳的產物要等發佈當天才第一次建置 | CI 加不簽章的 release 建置 | PR 的 CI：整個 `android` job 13 分 18 秒，時限 30 分鐘 |
-| 文字輸入欄位 | 欄位自己保存文字、游標與組字，每次改變立刻送出完整的文字；只有別處改變或 Store 調整過的文字才取代它 | 送出意圖後立刻讀回 Store 的文字：取得焦點時不能決定游標的位置，較晚送達的舊狀態會蓋掉組字。`TextFieldState` 加 `snapshotFlow`：晚一次派送，立刻離開可能掉字 | Store 的持有方式與 Navigation 3 | `FieldInputStateTest`、`BLTextFieldTest`、`BLSearchFieldTest`、`TextInputTest`、`OrderEditInputTest`；以 Gboard 的注音鍵盤逐鍵輸入、選字與刪除都正常 (`15` 的 `decisions.md`「自動測試與建置」的手動檢查) |
+| 文字輸入欄位 | 欄位自己保存文字、游標與組字，每次改變立刻送出完整的文字；只有別處改變或 Store 調整過的文字才取代它 | 送出意圖後立刻讀回 Store 的文字：取得焦點時不能決定游標的位置，較晚送達的舊狀態會蓋掉組字。`TextFieldState` 加 `snapshotFlow`：晚一次派送，立刻離開可能掉字 | Store 的持有方式與 Navigation 3 | `FieldInputStateTest`、`BLTextFieldTest`、`BLSearchFieldTest`、`TextBindingAlternativesTest`、`OrderEditInputTest`；以 Gboard 的注音鍵盤逐鍵輸入、選字與刪除都正常 (`15` 的 `decisions.md`「自動測試與建置」的手動檢查) |
 | 幣別主檔的更新時機 | `AppSessionStore` 在主內容可以使用之後要求一次 | 兩個平台各寫一份：時機會不同 | 幣別清單由 `AppSessionStore` 要求更新 | `AppSessionLaunchTest` |
 | `:debug-support` 支援 Android | 模組加上 Android target，只給 Debug 與測試使用 | Android 另寫種子：兩個平台的測試資料會不同 | CI 加不簽章的 release 建置 | `checkModuleLayers`、`:app:checkReleaseModules` |
 

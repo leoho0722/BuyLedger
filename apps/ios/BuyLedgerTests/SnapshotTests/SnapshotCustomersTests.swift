@@ -53,6 +53,7 @@ struct SnapshotCustomersTests {
         "深色外觀與最大字級",
         arguments: [
             SnapshotAppearance.dark,
+            // 客戶頁驗證 AX5，比共用的 `largestText` 更大；沿用名稱，基準圖的檔名才不會改
             SnapshotAppearance(
                 name: "largestText",
                 colorScheme: .light,

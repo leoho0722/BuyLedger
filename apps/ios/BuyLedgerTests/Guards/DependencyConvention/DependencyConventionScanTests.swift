@@ -25,7 +25,7 @@ struct DependencyConventionScanTests {
     /// - Throws: 根目錄不存在或不是目錄時丟 `DependencyScanError.sourceRootNotFound(path:)`；檔案不在
     ///   根目錄下時丟 `DependencyScanError.sourceFileOutsideRoot(path:)`；沒有適用檔案時丟
     ///   `DependencyScanError.noApplicableSourceFiles(rule:)`；子規則沒有適用檔案時丟
-    ///   `DependencyScanError.noApplicableSubruleFiles(rule:subrule:)`；讀檔失敗時丟系統錯誤或
+    ///   `DependencyScanError.noApplicableSubruleFiles(rule:subrule:)`；讀檔失敗時丟
     ///   `SwiftSourceError`
     @Test(arguments: DependencyScanRule.allCases)
     func scan_每條規則掃描現行程式碼_沒有違規(rule: DependencyScanRule) throws {

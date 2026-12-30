@@ -36,7 +36,7 @@ struct ActiveWindowTrackerTests {
 
     /// 驗證切回第一個視窗後由它接手，順序不會重複累積
     @Test("切回前一個視窗後由它接手")
-    func window_切回前一個視窗_由它接手() {
+    func updateScenePhase_切回前一個視窗_由它接手() {
         // Given
         let tracker = ActiveWindowTracker()
         tracker.updateScenePhase(of: ObjectIdentifier(firstWindow), to: .active)
@@ -55,7 +55,7 @@ struct ActiveWindowTrackerTests {
 
     /// 驗證短暫的非使用中不改變順序，例如下拉通知中心
     @Test("短暫的非使用中不改變順序")
-    func window_短暫非使用中_順序不變() {
+    func updateScenePhase_短暫非使用中_順序不變() {
         // Given
         let tracker = ActiveWindowTracker()
         tracker.updateScenePhase(of: ObjectIdentifier(firstWindow), to: .active)
@@ -69,7 +69,7 @@ struct ActiveWindowTrackerTests {
 
     /// 驗證進入背景的視窗不算，由還在前景的另一個接手
     @Test("進入背景後由還在前景的視窗接手")
-    func window_進入背景_由另一個視窗接手() {
+    func updateScenePhase_進入背景_由另一個視窗接手() {
         // Given
         let tracker = ActiveWindowTracker()
         tracker.updateScenePhase(of: ObjectIdentifier(firstWindow), to: .active)

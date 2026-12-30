@@ -139,7 +139,7 @@ extension AppLaunchConfigurator {
         }
     }
 
-    /// 建立資料遷移的服務；要在建立共用容器與準備 SwiftData 之後呼叫
+    /// 準備接好資料遷移的共用資料庫；要在建立共用容器與準備 SwiftData 之後呼叫
     ///
     /// 同時組成幣別主檔服務並放進 `currencyMetadata`，平台功能之後才讀得到
     ///
@@ -166,6 +166,7 @@ extension AppLaunchConfigurator {
             recordSummary: platform.telemetryService.recordMigrationSummary
         )
 #if DEBUG
+        let harness = self.harness
         assembly.readAvailableCapacity = harness.availableCapacityReader(
             replacing: assembly.readAvailableCapacity
         )
@@ -229,7 +230,7 @@ extension AppLaunchConfigurator {
 
     /// 建立所有視窗共用的物件並要求啟動準備，準備等啟動設定執行完才開始
     ///
-    /// 要在建立資料遷移的服務之後呼叫，每個行程只能呼叫一次
+    /// 要在 `prepareLaunchLedger` 之後呼叫，每個行程只能呼叫一次
     ///
     /// - Parameters:
     ///   - legacyStore: 切換之前使用的 SwiftData，打不開時由它隔離檔案

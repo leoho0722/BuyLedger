@@ -68,7 +68,7 @@ struct OrderDetailStoreBridgeTests {
     /// 驗證共用 Store 算出的成本拆解經串流讀出時，固定項目與費用的種類、名稱、位置與金額都正確，費用依名稱排序
     ///
     /// - Throws: 建立資料庫、寫入訂單或讀取串流失敗時丟出錯誤
-    @Test("由共用 Store 產生的成本拆解讀得出每一種項目")
+    @Test("由共用 Store 產生的成本拆解讀得出種類與金額")
     func makeOrderDetailStore_有運費與兩筆費用_讀出成本拆解的種類與金額() async throws {
         try await SharedLedgerTestSupport.withLedger { environment in
             // Given

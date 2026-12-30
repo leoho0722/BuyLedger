@@ -81,7 +81,7 @@ struct AppLaunchConfiguratorLegacyStoreTests {
 
     /// 驗證正式的資料庫在 Application Support 目錄，更新 App 之後仍讀得到之前的版本留下的檔案
     @Test("正式的資料庫在 Application Support 目錄")
-    func storeURL_正式的位置_在ApplicationSupport目錄() {
+    func defaultStoreURL_正式的位置_在ApplicationSupport目錄() {
         // When
         let storeURL = PersistenceContainer.defaultStoreURL
 

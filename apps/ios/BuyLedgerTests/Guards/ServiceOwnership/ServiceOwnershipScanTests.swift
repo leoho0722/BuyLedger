@@ -5,7 +5,6 @@
 //  Created by Leo Ho on 2026/10/16.
 //
 
-import Foundation
 import Testing
 
 /// 服務擁有權的單元測試，涵蓋專屬服務取用邊界與各功能資料庫服務數量
@@ -63,33 +62,6 @@ struct ServiceOwnershipScanTests {
         let featureServices = Dictionary(grouping: databaseServices) { $0.owner ?? "" }
             .mapValues { $0.map(\.typeName).sorted() }
         #expect(featureServices == ["App": ["PersistenceRecoveryService"]])
-    }
-
-    /// 驗證根目錄為不存在的路徑或檔案本身時，掃描丟出帶該路徑的 `sourceRootNotFound`，避免掃不到程式碼卻通過
-    ///
-    /// - Parameter isMissing: 是否使用必定不存在的子路徑
-    /// - Throws: 掃描沒有丟出預期錯誤時由 `#require` 丟出
-    @Test(arguments: [false, true])
-    func scan_根目錄不存在或不是目錄_回報根目錄錯誤(isMissing: Bool) throws {
-        // Given
-        let sourceFile = URL(fileURLWithPath: #filePath)
-        let root = isMissing ? sourceFile.appending(path: "missing") : sourceFile
-        var actualError: (any Error)?
-
-        // When
-        do {
-            _ = try ServiceOwnershipScanner(root: root).scan()
-        } catch {
-            actualError = error
-        }
-
-        // Then
-        let error = try #require(actualError as? ServiceOwnershipModels.ScanError)
-        var reportedPath: String?
-        if case .sourceRootNotFound(let path) = error {
-            reportedPath = path
-        }
-        #expect(reportedPath == root.path, "應回報原始碼根目錄錯誤：\(error)")
     }
 
     /// 驗證沒有檔案或適用的服務宣告時，掃描丟出 `noServiceDeclarations`，不得視為通過

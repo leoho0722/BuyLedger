@@ -20,7 +20,7 @@ struct LayerBoundaryTests {
         ProductionDirectoryCase(path: "Core", name: "核心層"),
         ProductionDirectoryCase(path: "Shared", name: "共用層"),
     ])
-    func swiftFiles_各正式原始碼目錄_取得足量檔案(scenario: ProductionDirectoryCase) throws {
+    func subdirectory_各正式原始碼目錄_取得足量檔案(scenario: ProductionDirectoryCase) throws {
         // Given
         let minimumFileCount = 15
         let sources = try GuardSourceSnapshots.strippedApp.get()

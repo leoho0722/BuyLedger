@@ -502,16 +502,16 @@ iOS 的每個 UI 測試一列，寫出驗證同一個行為的 Android 測試。
 | `testPathCheck_More路徑丟失_檢查失敗` | 不適用 | 驗證 iOS 測試工具 PathCheck 的反例，不啟動 App，沒有使用者看得到的行為，Android 測試沒有這個工具。 |
 | `testLayoutChecks_正常結果_全部通過` | 不適用 | 驗證上述四種 iOS 測試工具不會誤判正常結果，不啟動 App，Android 測試沒有這些工具。 |
 
-### `OnboardingUITests`
+### `TelemetryConsentUITests`
 
 | iOS 測試 | Android 測試 | 說明 |
 | --- | --- | --- |
-| `testDecline_第一次開啟_進入主內容而且不再詢問` | `OnboardingFlowTest.launch_還沒選擇而且不同意_顯示總覽而且不再詢問` |  |
-| `testLaunch_第一次安裝_選擇之後從空白帳本開始而且沒有資料遷移入口` | `OnboardingFlowTest.launch_還沒選擇而且不同意_顯示總覽而且不再詢問` | Android 沒有舊資料要匯入，每個測試都從沒有資料的裝置開始，設定頁也沒有資料遷移的入口 |
-| `testAllow_之後在設定關閉_重新啟動仍是關閉` | `OnboardingFlowTest.launch_還沒選擇而且同意_開始收集而且不再詢問`<br>`SettingsFlowTest.toggleTelemetry_關閉再開啟_立刻套用而且保存` | 同意與之後在設定關閉分成兩個測試；重新啟動後沿用由第一個驗證 |
-| `testOpenPrivacyPolicyAndReturn_還沒選擇_開啟瀏覽器而且回來仍在詢問` | `OnboardingFlowTest.openPrivacyPolicy_還沒選擇_開啟網頁而且仍在詢問` | Android 測試攔下開啟瀏覽器的要求並核對網址，再把 App 移到背景與回來 |
-| `testOpenPrivacyPolicy_正體中文與英文_開到對應的段落` | `OnboardingFlowTest.openPrivacyPolicy_還沒選擇_開啟網頁而且仍在詢問`<br>`SettingsFlowTest.openPrivacyPolicy_正體中文與英文_開到對應的段落` | Android 兩個畫面共用同一個開啟的動作，兩種語言由設定頁驗證 |
-| `testLaunch_開啟App鎖定_解鎖之後才詢問` | `OnboardingFlowTest.launch_App鎖定而且還沒選擇_解鎖之後才詢問` |  |
+| `testDecline_第一次開啟_進入主內容而且不再詢問` | `TelemetryConsentFlowTest.launch_還沒選擇而且不同意_顯示總覽而且不再詢問` |  |
+| `testLaunch_第一次安裝_選擇之後從空白帳本開始而且沒有資料遷移入口` | `TelemetryConsentFlowTest.launch_還沒選擇而且不同意_顯示總覽而且不再詢問` | Android 沒有舊資料要匯入，每個測試都從沒有資料的裝置開始，設定頁也沒有資料遷移的入口 |
+| `testAllow_之後在設定關閉_重新啟動仍是關閉` | `TelemetryConsentFlowTest.launch_還沒選擇而且同意_開始收集而且不再詢問`<br>`SettingsFlowTest.toggleTelemetry_關閉再開啟_立刻套用而且保存` | 同意與之後在設定關閉分成兩個測試；重新啟動後沿用由第一個驗證 |
+| `testOpenPrivacyPolicyAndReturn_還沒選擇_開啟瀏覽器而且回來仍在詢問` | `TelemetryConsentFlowTest.openPrivacyPolicy_還沒選擇_開啟網頁而且仍在詢問` | Android 測試攔下開啟瀏覽器的要求並核對網址，再把 App 移到背景與回來 |
+| `testOpenPrivacyPolicy_正體中文與英文_開到對應的段落` | `TelemetryConsentFlowTest.openPrivacyPolicy_還沒選擇_開啟網頁而且仍在詢問`<br>`SettingsFlowTest.openPrivacyPolicy_正體中文與英文_開到對應的段落` | Android 兩個畫面共用同一個開啟的動作，兩種語言由設定頁驗證 |
+| `testLaunch_開啟App鎖定_解鎖之後才詢問` | `TelemetryConsentFlowTest.launch_App鎖定而且還沒選擇_解鎖之後才詢問` |  |
 
 ### `BLUITestConfigurationUITests`
 
@@ -793,7 +793,7 @@ iOS 的每個 UI 測試一列，寫出驗證同一個行為的 Android 測試。
 | `testClearFiltersTapped_有篩選條件_三項回到預設且狀態維持` | `OrderFilterFlowTest.clear_有狀態與三種篩選_三種回到預設而且狀態不變` |  |
 | `testIsRegularClearFiltersEnabled_無篩選條件_按鈕停用` | `OrderListFlowTest.launch_沒有篩選_狀態選取全部`<br>`OrderFilterFlowTest.open_沒有篩選_清除鈕停用` | Android 的清除鈕在篩選面板裡 |
 
-### `OrdersRegularColumnWidthUITests`
+### `OrdersRegularColumnInteractionUITests`
 
 | iOS 測試 | Android 測試 | 說明 |
 | --- | --- | --- |

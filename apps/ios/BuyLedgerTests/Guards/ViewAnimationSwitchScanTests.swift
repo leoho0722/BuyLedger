@@ -23,7 +23,7 @@ struct ViewAnimationSwitchScanTests {
         )
 
         // When
-        let matchCounts = Self.countMatches(of: expression, in: snapshot)
+        let matchCounts = countMatches(of: expression, in: snapshot)
 
         // Then
         #expect(
@@ -42,7 +42,7 @@ struct ViewAnimationSwitchScanTests {
         let expression = try NSRegularExpression(pattern: #"\bsetAnimationsEnabled\s*\("#)
 
         // When
-        let matchCounts = Self.countMatches(of: expression, in: snapshot)
+        let matchCounts = countMatches(of: expression, in: snapshot)
 
         // Then
         #expect(
@@ -61,7 +61,7 @@ struct ViewAnimationSwitchScanTests {
         let expression = try NSRegularExpression(pattern: #"\bsetAnimationsEnabled\s*\(\s*true\b"#)
 
         // When
-        let matchCounts = Self.countMatches(of: expression, in: snapshot)
+        let matchCounts = countMatches(of: expression, in: snapshot)
 
         // Then
         #expect(matchCounts == [:], "setAnimationsEnabled(true 的命中位置與次數：\(matchCounts)")
@@ -78,7 +78,7 @@ private extension ViewAnimationSwitchScanTests {
     ///   - expression: 要比對剝除後原始碼的正規表示式
     ///   - snapshot: 剝除註解與字串後的原始碼
     /// - Returns: 各命中檔案的相對路徑及次數
-    static func countMatches(
+    func countMatches(
         of expression: NSRegularExpression,
         in snapshot: SwiftSourceSnapshot<StrippedSwiftSource>
     ) -> [String: Int] {

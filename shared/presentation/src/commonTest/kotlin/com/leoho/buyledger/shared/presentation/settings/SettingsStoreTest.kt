@@ -735,7 +735,7 @@ class SettingsStoreTest {
     }
 
     // spectra-scenario: app-lock / Unsupported device cannot enable protection
-    /** 驗證裝置不能進行本機驗證時維持關閉並顯示說明，不要求驗證也不保存 */
+    /** 驗證裝置沒有設定螢幕鎖定時維持關閉並顯示說明，不要求驗證也不保存 */
     @Test
     fun send_開啟App鎖定但沒有設定螢幕鎖定_顯示說明而且不要求驗證() = testSettings {
         // Given

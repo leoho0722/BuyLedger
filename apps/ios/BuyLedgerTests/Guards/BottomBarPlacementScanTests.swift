@@ -21,7 +21,7 @@ struct BottomBarPlacementScanTests {
         let expression = try NSRegularExpression(pattern: #"\.bottomBar\b"#)
 
         // When
-        let matchCount = Self.countMatches(of: expression, in: snapshot)
+        let matchCount = countMatches(of: expression, in: snapshot)
 
         // Then
         #expect(
@@ -41,7 +41,7 @@ private extension BottomBarPlacementScanTests {
     ///   - expression: 要比對剝除後原始碼的正規表示式
     ///   - snapshot: 剝除註解與字串後的原始碼
     /// - Returns: 命中總數
-    static func countMatches(
+    func countMatches(
         of expression: NSRegularExpression,
         in snapshot: SwiftSourceSnapshot<StrippedSwiftSource>
     ) -> Int {

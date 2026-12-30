@@ -78,23 +78,57 @@ struct LocalizationCatalogTests {
         #expect(englishValue == example.expectedEnglishValue, "英文值與規格不同：\(example.key)")
     }
 
-    /// 驗證含中文的條目，英文值與正體中文來源不得相同，允許清單內的條目除外
+    /// 驗證需要翻譯的條目，英文值不含中文，含有時列出該 key
     ///
     /// - Throws: 讀取字串目錄失敗時丟出錯誤
     @Test
-    func isChineseKeyWithUntranslatedEnglish_中文來源_不得與英文值相同() throws {
+    func findChineseEnglishValues_每個需翻譯條目_英文值不含中文() throws {
         // Given
         let strings = try catalogStrings(atRelativePath: localizableCatalogPath)
         try #require(!strings.isEmpty)
 
         // When
-        let untranslatedChineseKeys = strings
-            .filter { isChineseKeyWithUntranslatedEnglish(key: $0.key, entry: $0.value) }
-            .keys
-            .sorted()
+        let keys = findChineseEnglishValues(in: strings)
 
         // Then
-        #expect(untranslatedChineseKeys.isEmpty, "英文翻譯仍與中文來源相同：\(untranslatedChineseKeys)")
+        #expect(keys.isEmpty, "英文值仍含中文：\(keys)")
+    }
+
+    /// 驗證英文值含中文的條目會被列出，單複數變體與替代變數的任一項含中文也算，不需翻譯的條目除外
+    @Test
+    func findChineseEnglishValues_合成條目_列出英文值含中文的key() {
+        // Given
+        let chineseUnit = ["stringUnit": ["value": "訂單"]]
+        let englishUnit = ["stringUnit": ["value": "Orders"]]
+        let strings: [String: Any] = [
+            "plural": [
+                "localizations": [
+                    "en": ["variations": ["plural": ["one": chineseUnit, "other": englishUnit]]],
+                ],
+            ],
+            "single": ["localizations": ["en": chineseUnit]],
+            "substitution": [
+                "localizations": [
+                    "en": [
+                        "stringUnit": ["value": "%#@count@"],
+                        "substitutions": [
+                            "count": ["variations": ["plural": ["one": chineseUnit]]],
+                        ],
+                    ],
+                ],
+            ],
+            "translated": ["localizations": ["en": englishUnit, "zh-Hant": chineseUnit]],
+            "untranslatable": [
+                "shouldTranslate": false,
+                "localizations": ["en": chineseUnit],
+            ],
+        ]
+
+        // When
+        let keys = findChineseEnglishValues(in: strings)
+
+        // Then
+        #expect(keys == ["plural", "single", "substitution"])
     }
 
     // spectra-scenario: app-localization / Both supported localizations are complete
@@ -759,29 +793,22 @@ private extension LocalizationCatalogTests {
         return nil
     }
 
-    /// 判斷條目是否為含中文、需要翻譯，但英文值仍與正體中文來源相同
+    /// 找出需要翻譯、英文值卻含中文的條目，包含單複數變體與替代變數
     ///
-    /// - Parameters:
-    ///   - key: 字串目錄的 key
-    ///   - entry: 該 key 的條目內容
-    /// - Returns: 英文值仍與中文來源相同且不在允許清單時為 `true`
-    func isChineseKeyWithUntranslatedEnglish(key: String, entry: Any) -> Bool {
-        let keysAllowedToMatchEnglish: Set<String> = ["VIP"]
-        guard key.range(of: #"[\x{3400}-\x{9FFF}]"#, options: .regularExpression) != nil,
-              let record = entry as? [String: Any],
-              record["shouldTranslate"] as? Bool != false,
-              let localizations = record["localizations"] as? [String: Any],
-              let traditionalChinese = localizations["zh-Hant"] as? [String: Any],
-              let traditionalChineseUnit = traditionalChinese["stringUnit"] as? [String: Any],
-              let traditionalChineseValue = traditionalChineseUnit["value"] as? String,
-              let english = localizations["en"] as? [String: Any],
-              let englishUnit = english["stringUnit"] as? [String: Any],
-              let englishValue = englishUnit["value"] as? String,
-              traditionalChineseValue == englishValue,
-              !keysAllowedToMatchEnglish.contains(key) else {
-            return false
+    /// - Parameter strings: 字串目錄的 `strings` 內容
+    /// - Returns: 依字母序排列的 key
+    func findChineseEnglishValues(in strings: [String: Any]) -> [String] {
+        strings.keys.sorted().filter { key in
+            let record = strings[key] as? [String: Any]
+            guard record?["shouldTranslate"] as? Bool != false else {
+                return false
+            }
+            let localizations = record?["localizations"] as? [String: Any]
+            let values = localizations?["en"].map { stringUnitValues(in: $0) } ?? []
+            return values.contains {
+                $0.range(of: #"[\x{3400}-\x{9FFF}]"#, options: .regularExpression) != nil
+            }
         }
-        return true
     }
 
     /// 找出需要翻譯、卻缺少或只有空白值的語言版本

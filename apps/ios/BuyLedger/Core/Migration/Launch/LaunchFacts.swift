@@ -40,7 +40,7 @@ struct LaunchFacts: Equatable, Sendable {
     /// 這次切換的結果，還沒切換時為 `nil`
     var switchOutcome: SwitchProcedure.Outcome?
 
-    /// 使用者選了處置之後放行一次的事，自動的啟動是空的
+    /// 使用者選了處置之後放行一次的事，自動的啟動沒有任何一項
     var allowances = LaunchAllowances.none
 }
 

@@ -188,7 +188,7 @@ internal val OrderListNotice.messageId: Int
         OrderListNotice.STATUS_UPDATE_FAILED,
         -> R.string.orders_general_message_order_status_update_failed
 
-        OrderListNotice.BATCH_STATUS_UPDATE_FAILED -> R.string.orders_general_message_batch_status_update
+        OrderListNotice.BATCH_STATUS_UPDATE_FAILED -> R.string.orders_general_message_batch_status_update_failed
 
         OrderListNotice.DELETE_FAILED -> R.string.orders_general_message_order_deletion_failed
 

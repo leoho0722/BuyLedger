@@ -206,7 +206,7 @@
 | 被刪的測試 | 處理 | 接手的測試或理由 |
 | --- | --- | --- |
 | `perform_各種疑點與差異_依分類表計數並決定重建` | 接手 | `LedgerComparisonResultTests.init_依差異的種類_決定結果`、`PrimarySwitchTests.perform_兩邊不同_重建後切換`。疑點與計數隨影子期統計移除 |
-| `perform_讀取少一筆訂單_記下編號且不重建` | 接手 | `MirroredPairTests.readProbe_兩邊內容不同_先讀SwiftData並列出欄位`、`SwitchAbortTests.perform_只有讀取的結果不同_不重建就中止` |
+| `perform_讀取少一筆訂單_記下編號且不重建` | 接手 | `LedgerReadPairTests.readProbe_兩邊內容不同_先讀SwiftData並列出欄位`、`SwitchAbortTests.perform_只有讀取的結果不同_不重建就中止` |
 | `perform_讀取的順序不同_不符次數加一且不重建` | 接手 | `SwitchAbortTests.perform_只有讀取的結果不同_不重建就中止`。不符次數隨影子期統計移除 |
 | `perform_連續五次比對中斷_重新檢查才再比對`、`perform_比對進行中_狀態檔已計入一次` | 接手 | `SwitchAbortTests.perform_連續中斷五次_重試才切換`，次數在開始之前就寫進狀態檔 |
 | `perform_比對時讀不出SwiftData_不重建且恢復許可` | 接手 | `SwitchAbortTests.perform_比對時讀不出SwiftData_不切換` |
@@ -391,7 +391,7 @@
 | `perform_SwiftData恢復正常_對齊之後才繼續寫回` | 行為不再存在 | 切換後不再寫回，也不開啟 SwiftData |
 | `perform_兩個資料庫都打不開_只能重試或先復原SwiftData` | 行為不再存在 | 切換後不開啟 SwiftData，不會有這個狀況 |
 | `perform_狀態檔讀不出來而SwiftData打不開_只能重試` | 接手 | `UnreadableStateFileTests.perform_狀態檔與共用資料庫都讀不到_確認後才匯入`、`LaunchBlockTests.resolutions_沒有SwiftData_不列出要用到它的動作` |
-| `perform_只有共用資料庫恢復後重試_存檔只進共用資料庫且下次先對齊` | 接手 | `SharedStoreUnavailableTests.perform_放回共用資料庫後重試_顯示主內容` |
+| `perform_只有共用資料庫恢復後重試_存檔只進共用資料庫且下次先對齊` | 接手 | `SharedLedgerUnavailableTests.perform_放回共用資料庫後重試_顯示主內容` |
 | `perform_復原SwiftData之後共用資料庫恢復_對齊而填回訂單` | 行為不再存在 | 切換後不再提供復原 SwiftData |
 | `perform_復原SwiftData後以空白的資料繼續_保留兩個原本的資料庫` | 改名 | `perform_復原SwiftData並重新啟動_從空白開始並保留原本的檔案` |
 

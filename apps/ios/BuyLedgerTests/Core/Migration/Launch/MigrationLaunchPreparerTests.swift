@@ -795,7 +795,7 @@ private extension MigrationLaunchPreparerTests {
     ///   - engine: 替身引擎
     ///   - gate: 第一個畫面使用的關卡
     ///   - quarantineStore: 搬移 SwiftData 檔案的方式，預設不做事
-    /// - Returns: 還沒開始觀察的啟動準備
+    /// - Returns: 還沒開始的啟動準備
     func makePreparer(
         _ engine: FakeMigrationService,
         gate: MigrationStatus.LaunchGate,
@@ -810,12 +810,12 @@ private extension MigrationLaunchPreparerTests {
         )
     }
 
-    /// 開始觀察啟動準備
+    /// 開始啟動準備，結果送到接收端
     ///
     /// - Parameters:
     ///   - preparer: 啟動準備
     ///   - emitter: 記下結果的接收端
-    /// - Returns: 取消就停止觀察的工作
+    /// - Returns: 取消就停止準備的工作
     func prepare(
         _ preparer: KotlinReference<MigrationLaunchPreparer>,
         _ emitter: KotlinReference<RecordingLaunchReadinessEmitter>
