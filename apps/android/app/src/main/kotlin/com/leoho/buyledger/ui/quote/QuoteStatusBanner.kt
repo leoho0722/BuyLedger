@@ -65,5 +65,5 @@ private fun unavailableRateMessage(failure: NetworkFailure?): String = when (fai
     NetworkFailure.Unclassified,
     -> stringResource(R.string.quote_calculator_message_suggested_price_unavailable)
 
-    null -> stringResource(R.string.quote_calculator_message_exchange_rate_available)
+    null -> stringResource(R.string.quote_calculator_message_exchange_rate_unavailable)
 }

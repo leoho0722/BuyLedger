@@ -25,7 +25,7 @@ struct RollbackUpgradeTests {
         let device = try MigrationTestDevice(
             inserting: [MigrationTestDevice.makeOrderRecord(photos: [importedPhoto])]
         )
-        try await device.switchToSharedStore()
+        try await device.switchToSharedLedger()
         let previousRetirement = try #require(device.state?.retirement)
         try device.rollBackToLegacyStore()
         try device.insert([MigrationTestDevice.makeOrderRecord(id: "B0001", photos: [newerPhoto])])
@@ -63,7 +63,7 @@ struct RollbackUpgradeTests {
     func perform_退役後裝回會寫回的版本再升級_重新記下退役(isBehind: Bool) async throws {
         // Given
         let device = try MigrationTestDevice(inserting: [MigrationTestDevice.makeOrderRecord()])
-        try await device.switchToSharedStore()
+        try await device.switchToSharedLedger()
         let previousRetirement = try #require(device.state?.retirement)
         // 超過第一次退役之後保留冷備份的天數
         let alignmentTime = MigrationTestDevice.switchTime.addingTimeInterval(40 * 86_400)

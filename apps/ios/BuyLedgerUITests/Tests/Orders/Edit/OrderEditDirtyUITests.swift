@@ -49,13 +49,13 @@ final class OrderEditDirtyUITests: BLUITestCase {
         let edit = try OrdersScreen(app: app).open().tapAddOrder()
         try edit.typeCustomerName(draftCustomerName)
         try edit.tapCancel()
-        try requireCondition(app.alertPresented(), in: app, "有未儲存變更時點取消，捨棄確認 alert 未呈現")
+        try requireCondition(app.hasAlert(), in: app, "有未儲存變更時點取消，捨棄確認 alert 未呈現")
 
         // When
         try app.tapAlertButton(label: continueEditingLabel)
 
         // Then
-        XCTAssertTrue(app.alertDismissed(), "點「繼續編輯」後捨棄確認 alert 未收回")
+        XCTAssertTrue(app.waitForAlertDismissal(), "點「繼續編輯」後捨棄確認 alert 未收回")
         XCTAssertTrue(edit.waitUntilReady(), "點「繼續編輯」後應仍停留在編輯表單")
     }
 
@@ -70,7 +70,7 @@ final class OrderEditDirtyUITests: BLUITestCase {
         let edit = try OrdersScreen(app: app).open().tapAddOrder()
         try edit.typeCustomerName(draftCustomerName)
         try edit.tapCancel()
-        try requireCondition(app.alertPresented(), in: app, "有未儲存變更時點取消，捨棄確認 alert 未呈現")
+        try requireCondition(app.hasAlert(), in: app, "有未儲存變更時點取消，捨棄確認 alert 未呈現")
 
         // When
         try app.tapAlertButton(label: discardLabel)

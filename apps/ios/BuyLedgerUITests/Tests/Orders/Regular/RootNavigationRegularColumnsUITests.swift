@@ -148,12 +148,12 @@ final class RootNavigationRegularColumnsUITests: BLUITestCase {
             in: app,
             "找不到元素：切回訂單後詳情欄未保留選取訂單的詳情"
         )
-        let projectedOrderID = orders.pathProjectedOrderID()
+        let selectedOrderID = orders.selectedOrderID()
         try requireCondition(
-            projectedOrderID == "UITEST-MRG-001",
+            selectedOrderID == "UITEST-MRG-001",
             in: app,
-            "切回訂單後預期 path 投影 UITEST-MRG-001，"
-                + "實際為 \(String(describing: projectedOrderID))"
+            "切回訂單後預期選取 UITEST-MRG-001，"
+                + "實際為 \(String(describing: selectedOrderID))"
         )
     }
 }

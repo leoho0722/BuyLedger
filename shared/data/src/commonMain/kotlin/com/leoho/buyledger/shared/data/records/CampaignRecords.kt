@@ -166,7 +166,7 @@ internal class CampaignRecords(database: LedgerDatabase) {
         name = row.name,
         openDate = Instant.fromEpochMilliseconds(row.openDate),
         closeDate = row.closeDate?.let(Instant::fromEpochMilliseconds),
-        status = RecordValues("Campaign", row.id).storedValue("status", row.status),
+        status = RecordValues("Campaign", row.id).enumValue("status", row.status),
         settledDate = row.settledDate?.let(Instant::fromEpochMilliseconds),
         notes = row.notes,
     )

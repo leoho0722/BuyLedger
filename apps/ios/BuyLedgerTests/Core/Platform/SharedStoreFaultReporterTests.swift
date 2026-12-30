@@ -88,7 +88,7 @@ struct SharedStoreFaultReporterTests {
         )
 
         // When
-        injectStoreReducerFault(environment: environment.object)
+        triggerStoreReducerFault(environment: environment.object)
 
         // Then
         let expected = ["REDUCER_FAILED：FaultInjectionReducer：IllegalStateException"]

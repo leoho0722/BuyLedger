@@ -22,7 +22,7 @@ struct AppDestinationTests {
             AppDestination.ordersOfCustomer(customerName: "林小明"),
             .migrationStatus,
             .settings,
-            .allCampaigns,
+            .campaignList,
             .orderDetail(orderID: "A1"),
             .orderForm(
                 OrderFormSeed(
@@ -30,7 +30,7 @@ struct AppDestinationTests {
                 )
             ),
             .orderMerge(primaryID: "A1"),
-            .allOrders,
+            .orderList,
             .ordersOfCategory(categoryName: "美妝"),
             .campaignDetail(campaignID: "C1"),
             .campaignForm(campaignID: "C1"),
@@ -70,8 +70,8 @@ private extension AppDestinationTests {
         case .settings:
             SharedPresentation.Destination.Settings.shared
 
-        case .allCampaigns:
-            SharedPresentation.Destination.AllCampaigns.shared
+        case .campaignList:
+            SharedPresentation.Destination.CampaignList.shared
 
         case .orderDetail(let orderID):
             SharedPresentation.Destination.OrderDetail(orderId: orderID)
@@ -82,8 +82,8 @@ private extension AppDestinationTests {
         case .orderMerge(let primaryID):
             SharedPresentation.Destination.OrderMerge(primaryId: primaryID)
 
-        case .allOrders:
-            SharedPresentation.Destination.AllOrders.shared
+        case .orderList:
+            SharedPresentation.Destination.OrderList.shared
 
         case .ordersOfCategory(let categoryName):
             SharedPresentation.Destination.OrdersOfCategory(categoryName: categoryName)

@@ -200,7 +200,7 @@ class FxFlowTest {
         // Then
         assertTrue(screen.isShown("—"), "沒有「—」：${screen.texts}")
         assertTrue(screen.isShown(screen.string(R.string.fx_rates_label_conversion_rate, "KRW", "—")))
-        assertTrue(screen.isShown(screen.string(R.string.fx_rates_label_connected)))
+        assertTrue(screen.isShown(screen.string(R.string.fx_rates_label_not_connected)))
         assertFalse(screen.texts.any { '$' in it }, "沒有匯率時顯示了金額：${screen.texts}")
     }
 

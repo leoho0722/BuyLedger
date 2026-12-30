@@ -123,8 +123,8 @@ private fun CampaignFigures(figures: CampaignListFigures) {
     )
     CampaignProgress(
         label = stringResource(R.string.campaigns_list_label_arrived),
-        value = formatProgress(figures.arrivedCount, figures.activeCount),
-        ratio = figures.deliveryRatio,
+        value = formatProgress(figures.arrivedCount, figures.expectedArrivalCount),
+        ratio = figures.arrivalRatio,
         tint = palette.accent,
     )
     CampaignProgress(
@@ -193,7 +193,7 @@ internal val previewCampaign = CampaignListItem(
         receivedAmount = "11800",
         receivedRatio = 0.7,
         arrivedCount = 1,
-        activeCount = 3,
-        deliveryRatio = 0.33,
+        expectedArrivalCount = 3,
+        arrivalRatio = 0.33,
     ),
 )

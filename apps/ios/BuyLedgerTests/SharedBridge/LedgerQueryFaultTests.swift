@@ -291,7 +291,7 @@ struct LedgerQueryFaultTests {
         let facade = environment.object.makeCustomersStore()
         let outcome = try await waitForOutcome(of: facade)
         try await orders.putOrder(makeOrder(id: "A2"))
-        let status = await service.refreshedStatus()
+        let status = await service.refreshStatus()
         facade.close()
 
         // Then

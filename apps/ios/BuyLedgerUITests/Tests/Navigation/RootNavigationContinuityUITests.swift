@@ -312,7 +312,7 @@ final class RootNavigationContinuityUITests: BLUITestCase {
         try picker.tapPickerDone()
         try orders.tapOrder(orderID: "BL-2604-018")
         let selectedOrderBefore = try requireValue(
-            orders.pathProjectedOrderID(),
+            orders.selectedOrderID(),
             in: app,
             "選取訂單後 Orders 導覽路徑標記不存在"
         )
@@ -357,7 +357,7 @@ final class RootNavigationContinuityUITests: BLUITestCase {
         try requireCondition(navigator.isSidebarMarkerVisible, in: app, "原生根 sidebar 標記未出現")
         try requireCondition(navigator.visibleRootTabCount() == 5, in: app, "根 sidebar 模式未保留五個目的地")
         let selectedOrderAfter = try requireValue(
-            orders.pathProjectedOrderID(),
+            orders.selectedOrderID(),
             in: app,
             "根樣式切換後 Orders 導覽路徑標記不存在"
         )

@@ -53,10 +53,10 @@ extension LegacyStoreImporter {
                 reason
 
             case .ended(.ledgerUnavailable):
-                .sharedDatabaseUnreadable
+                .sharedLedgerUnreadable
 
             case .ended(.clearRefused):
-                .sharedStoreIsPrimary
+                .sharedLedgerIsPrimary
 
             case .ended:
                 nil
@@ -82,7 +82,7 @@ extension LegacyStoreImporter {
     ///
     /// - Returns: 匯入的結果
     func run() async -> Attempt {
-        if let reason = await legacyStoreBlockingReason() ?? storeFileBlockingReason() {
+        if let reason = await legacyStoreBlockingReason() ?? prepareOriginalBackup() {
             return .notStarted(reason)
         }
         // 確定 SwiftData 有訂單之後才移開：先移開，下次啟動就不會讓使用者選擇還原
@@ -125,7 +125,7 @@ private extension LegacyStoreImporter {
             return nil
         }
 
-        switch await preparer.currentAccess() {
+        switch await preparer.openIfAllowed() {
         case .missing:
             return nil
 
@@ -133,14 +133,14 @@ private extension LegacyStoreImporter {
             return status.recordCounts[.order] == 0 ? nil : .legacyStoreEmpty
 
         case .notOpened, .newerSchema, .unopenable, .unreadable:
-            return .sharedDatabaseUnreadable
+            return .sharedLedgerUnreadable
         }
     }
 
     /// 檢查空間並備妥原始備份
     ///
     /// - Returns: 不能開始匯入的原因，可以開始時為 `nil`
-    func storeFileBlockingReason() -> MigrationAttentionReason? {
+    func prepareOriginalBackup() -> MigrationAttentionReason? {
         guard let storeFile else {
 #if DEBUG
             AppLogger.persistence.info("SwiftData 只在記憶體，略過冷備份")

@@ -61,7 +61,7 @@ class DevicePreferenceStorageTest {
 
         // When
         PreferencesCodec(storage).write(preferences)
-        val saved = file.awaitSaved { PreferencesCodec.BIOMETRIC_UNLOCK_KEY in it }
+        val saved = file.awaitSaved { PreferencesCodec.APP_LOCK_KEY in it }
 
         // Then
         assertEquals(PreferredLanguage.ENGLISH, appLanguage.current())
@@ -183,7 +183,7 @@ class DevicePreferenceStorageTest {
             PreferencesCodec.AI_SUMMARY_ENABLED_KEY to false,
             PreferencesCodec.AI_SUMMARY_PROVIDER_KEY to AiSummaryProviderOption.ANTHROPIC.id,
             PreferencesCodec.AI_SUMMARY_MODEL_KEY to "claude-haiku-5-5",
-            PreferencesCodec.BIOMETRIC_UNLOCK_KEY to true,
+            PreferencesCodec.APP_LOCK_KEY to true,
         )
     }
 }

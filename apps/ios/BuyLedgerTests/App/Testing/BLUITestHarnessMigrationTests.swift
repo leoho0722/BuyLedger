@@ -201,14 +201,14 @@ struct BLUITestHarnessMigrationTests {
 
         // When
         let gate = await service.finishPreparing()
-        let status = await service.refreshedStatus()
+        let status = await service.refreshStatus()
         var blockReason: LaunchBlockReason?
         if case .blocked(let block) = gate {
             blockReason = block.reason
         }
 
         // Then
-        #expect(blockReason == .switchAborted(.insufficientSpace))
+        #expect(blockReason == .switchNotCompleted(.insufficientSpace))
         #expect(status.gate == gate)
         #expect(status.mode == .needsAttention(.insufficientSpace))
         #expect(device.state?.primaryStore == .swiftData)

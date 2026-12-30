@@ -53,7 +53,7 @@ final class OrderCategoryPickerUITests: BLUITestCase {
     /// 驗證選取美妝後下滑，類別選擇器仍開啟且美妝仍為選中
     ///
     /// - Throws: 版面不符時由 `XCTSkip` 宣告適用版面
-    func testCategoryPickerBlocksSwipeDismiss_有未套用變更_不關閉() throws {
+    func testExpectCategoryPickerBlocksSwipeDismiss_有未套用變更_不關閉() throws {
         // Given
         let app = try launch(LaunchOptions(seed: .categoryFilter))
         let orders = try OrdersScreen(app: app).open()
@@ -63,7 +63,7 @@ final class OrderCategoryPickerUITests: BLUITestCase {
         try picker.tapPickerCategory("美妝")
 
         // When
-        try picker.categoryPickerBlocksSwipeDismiss()
+        try picker.expectCategoryPickerBlocksSwipeDismiss()
 
         // Then
         XCTAssertTrue(picker.categoryPickerSheet.exists, "有未套用變更時下滑不應關閉類別選擇器")
@@ -74,7 +74,7 @@ final class OrderCategoryPickerUITests: BLUITestCase {
     ///
     /// - Throws: 版面不符時由 `XCTSkip` 宣告適用版面
     ///   捨棄確認未呈現時丟出測試錯誤
-    func testTapDiscardKeepEditing_類別選擇器捨棄確認選繼續編輯_留在選擇器() throws {
+    func testTapAlertButton_類別選擇器捨棄確認選繼續編輯_留在選擇器() throws {
         // Given
         let app = try launch(LaunchOptions(seed: .categoryFilter))
         let orders = try OrdersScreen(app: app).open()
@@ -83,10 +83,10 @@ final class OrderCategoryPickerUITests: BLUITestCase {
         try orders.openCategoryPicker()
         try picker.tapPickerCategory("美妝")
         try picker.tapPickerCancel()
-        try requireCondition(app.alertPresented(), in: app, "取消後捨棄確認未呈現")
+        try requireCondition(app.hasAlert(), in: app, "取消後捨棄確認未呈現")
 
         // When
-        try orders.tapDiscardKeepEditing()
+        try orders.tapKeepEditing()
 
         // Then
         XCTAssertTrue(picker.categoryPickerSheet.exists, "選繼續編輯後類別選擇器應保持開啟")

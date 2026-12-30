@@ -4,7 +4,7 @@ package com.leoho.buyledger.shared.presentation.orderedit
 public sealed interface OrderEditOutput {
 
     /** 沒有儲存任何內容，要求關閉表單 */
-    public data object Closed : OrderEditOutput
+    public data object CloseRequested : OrderEditOutput
 
     /**
      * 新增了一筆訂單，要求關閉表單

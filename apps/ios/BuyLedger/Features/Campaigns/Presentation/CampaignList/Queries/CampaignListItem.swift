@@ -75,8 +75,8 @@ extension CampaignListItem {
                     receivedAmount: 11_800,
                     receivedRatio: 0.7,
                     arrivedCount: 1,
-                    activeCount: 3,
-                    deliveryRatio: 0.33
+                    expectedArrivalCount: 3,
+                    arrivalRatio: 0.33
                 )
             ),
             CampaignListItem(
@@ -91,8 +91,8 @@ extension CampaignListItem {
                     receivedAmount: 9_600,
                     receivedRatio: 1,
                     arrivedCount: 2,
-                    activeCount: 2,
-                    deliveryRatio: 1
+                    expectedArrivalCount: 2,
+                    arrivalRatio: 1
                 )
             ),
         ]

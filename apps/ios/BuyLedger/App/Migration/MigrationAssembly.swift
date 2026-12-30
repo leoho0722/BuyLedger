@@ -184,9 +184,9 @@ private extension MigrationAssembly {
     /// - Parameter environment: 共用模組的物件
     /// - Returns: 比較兩邊讀取結果的探針
     func makeReadProbes(environment: KotlinReference<SharedEnvironment>) -> [LedgerReadProbe] {
-        OrderMirror(database: legacyStore, environment: environment).readProbes
-            + LookupMirror(database: legacyStore, environment: environment).readProbes
-            + CampaignMirror(database: legacyStore, environment: environment).readProbes
+        OrderReadComparison(database: legacyStore, environment: environment).readProbes
+            + LookupReadComparison(database: legacyStore, environment: environment).readProbes
+            + CampaignReadComparison(database: legacyStore, environment: environment).readProbes
     }
 
     /// 建立 SwiftData 資料庫檔案的檢查與備份方式

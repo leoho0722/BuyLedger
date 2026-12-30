@@ -97,8 +97,8 @@ struct CampaignDetailViewStateTests {
             profit: "1 000",
             margin: "20%",
             arrivedCount: 0,
-            activeCount: 0,
-            deliveryRatio: 0
+            expectedArrivalCount: 0,
+            arrivalRatio: 0
         )
         let item = makeItem(totalAmount: "x", chargedAmount: "x")
 
@@ -286,8 +286,8 @@ private extension CampaignDetailViewStateTests {
                     profit: .literal("3354.5"),
                     margin: .literal("0.2"),
                     arrivedCount: 1,
-                    activeCount: 2,
-                    deliveryRatio: 0.5
+                    expectedArrivalCount: 2,
+                    arrivalRatio: 0.5
                 ),
                 distribution: [
                     CampaignDistributionItem(
@@ -377,8 +377,8 @@ private extension CampaignDetailViewStateTests {
                 profit: "3354.5",
                 margin: "0.2",
                 arrivedCount: 1,
-                activeCount: 2,
-                deliveryRatio: 0.5
+                expectedArrivalCount: 2,
+                arrivalRatio: 0.5
             ),
             distribution: [makeItem()]
         )

@@ -95,7 +95,7 @@ struct SharedBridgeTests {
         }
 
         // When
-        injectStoreReducerFault(environment: environments[0].object)
+        triggerStoreReducerFault(environment: environments[0].object)
 
         // Then
         #expect(reporters.map(\.kindNames) == [["REDUCER_FAILED"], []])

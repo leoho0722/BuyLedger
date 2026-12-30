@@ -84,7 +84,7 @@ struct SnapshotMoreTests {
     /// 驗證設定頁開啟 AI 摘要與 App 鎖定後，兩個開關皆為開啟，App 鎖定以 Face ID 的文案呈現，畫面符合基準圖
     ///
     /// - Note: 以預設偏好改寫 AI 摘要與 App 鎖定兩個欄位，其餘欄位維持預設值
-    /// - Note: `biometryType` 以字面值 `.faceID` 注入
+    /// - Note: `biometryKind` 以字面值 `.faceID` 注入
     /// - Note: 包在 `NavigationStack` 內
     /// - Note: 使用固定畫面值的宿主
     /// - Note: 尺寸與預設偏好的設定頁相同，為 393 × 1800
@@ -93,8 +93,8 @@ struct SnapshotMoreTests {
         // Given
         var viewState = SettingsViewState.sample
         viewState.isAISummaryEnabled = true
-        viewState.isBiometricUnlockEnabled = true
-        viewState.biometryType = .faceID
+        viewState.isAppLockEnabled = true
+        viewState.biometryKind = .faceID
         viewState.appVersion = "1.0"
 
         // When
@@ -115,8 +115,8 @@ struct SnapshotMoreTests {
         // Given
         var viewState = SettingsViewState.sample
         viewState.isAISummaryEnabled = true
-        viewState.isBiometricUnlockEnabled = true
-        viewState.biometryType = .faceID
+        viewState.isAppLockEnabled = true
+        viewState.biometryKind = .faceID
         viewState.appVersion = "1.0"
 
         // When

@@ -63,7 +63,7 @@ internal fun FxRatesList(content: FxContent, timeZone: ZoneId) {
  */
 @Composable
 private fun rateSourceText(content: FxContent, timeZone: ZoneId): String {
-    val epochMillis = content.rateEpochMillis ?: return stringResource(R.string.fx_rates_label_connected)
+    val epochMillis = content.rateEpochMillis ?: return stringResource(R.string.fx_rates_label_not_connected)
     val time = formatDate(epochMillis, DateStyle.RATE_TIME, timeZone, currentLocale)
     val source = content.rateSource ?: return time
     return stringResource(R.string.fx_rates_label_source_timestamp, source, time)

@@ -103,7 +103,7 @@ struct LegacyLedgerExporterTests {
             inserting: [OrderRecord(order: .fixture(id: "A0001", notes: "before"))]
         )
         let checksumBeforeImport = try checksum(of: container)
-        let database = LegacyDatabaseSpy(makeDatabase(container)) {
+        let database = LegacyDatabaseSpy(makeDatabase(container), afterRead: 1) {
             let context = ModelContext(container)
             context.insert(OrderRecord(order: .fixture(id: "A0002")))
             do {
@@ -149,7 +149,7 @@ struct LegacyLedgerExporterTests {
         let container = try makeContainer(
             inserting: [OrderRecord(order: .fixture(id: "A0001", photos: [Data([1])]))]
         )
-        let database = LegacyDatabaseSpy(makeDatabase(container)) {
+        let database = LegacyDatabaseSpy(makeDatabase(container), afterRead: 1) {
             let context = ModelContext(container)
             do {
                 try context.delete(model: OrderRecord.self)

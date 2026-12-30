@@ -13,7 +13,7 @@ import com.leoho.buyledger.shared.coremodel.trimmedWhitespace
  * @property problem 儲存或重新載入遇到的問題；沒有時為 `null`
  * @property isSaving 正在儲存或已經儲存，欄位不能修改，畫面不能關閉
  * @property isDiscardConfirmationPresented 是否正在詢問要不要捨棄修改
- * @property inputs 編輯前讀到的內容，只給 reducer 使用
+ * @property baseline 編輯前讀到的內容，只給 reducer 使用
  */
 @ConsistentCopyVisibility
 public data class CampaignEditFormState internal constructor(
@@ -24,7 +24,7 @@ public data class CampaignEditFormState internal constructor(
     val problem: CampaignFormProblem?,
     val isSaving: Boolean,
     val isDiscardConfirmationPresented: Boolean,
-    internal val inputs: CampaignFormInputs,
+    internal val baseline: CampaignFormBaseline,
 ) {
 
     /**
@@ -54,7 +54,7 @@ public data class CampaignEditFormState internal constructor(
         problem,
         isSaving,
         isDiscardConfirmationPresented,
-        CampaignFormInputs(initialDraft = draft),
+        CampaignFormBaseline(initialDraft = draft),
     )
 
     /** 儲存按鈕能不能按 */
@@ -70,7 +70,7 @@ public data class CampaignEditFormState internal constructor(
 
     /** 是否有還沒儲存的修改；平台以它阻擋下滑關閉 */
     val isDirty: Boolean
-        get() = draft.comparable() != inputs.initialDraft.comparable()
+        get() = draft.comparable() != baseline.initialDraft.comparable()
 
     /** 欄位能不能修改 */
     internal val isEditable: Boolean
@@ -113,7 +113,7 @@ public enum class CampaignFormProblem {
  * @property initialDraft 表單開啟時的內容
  * @property hadReminder 表單開啟時這個開團是否有提醒
  */
-internal data class CampaignFormInputs(
+internal data class CampaignFormBaseline(
     val base: Campaign? = null,
     val initialDraft: CampaignDraft,
     val hadReminder: Boolean = false,

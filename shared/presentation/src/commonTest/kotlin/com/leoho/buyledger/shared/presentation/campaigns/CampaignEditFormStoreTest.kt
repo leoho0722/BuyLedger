@@ -129,7 +129,7 @@ class CampaignEditFormStoreTest {
 
         // Then
         receive(FormLoaded(open, draft, hasReminder = false)) {
-            copy(phase = CampaignFormPhase.READY, draft = draft, inputs = CampaignFormInputs(open, draft, false))
+            copy(phase = CampaignFormPhase.READY, draft = draft, baseline = CampaignFormBaseline(open, draft, false))
         }
     }
 
@@ -152,7 +152,7 @@ class CampaignEditFormStoreTest {
             copy(
                 phase = CampaignFormPhase.READY,
                 draft = editDraft,
-                inputs = CampaignFormInputs(campaign, editDraft, true),
+                baseline = CampaignFormBaseline(campaign, editDraft, true),
             )
         }
     }
@@ -309,7 +309,7 @@ class CampaignEditFormStoreTest {
             copy(
                 phase = CampaignFormPhase.READY,
                 draft = plainDraft,
-                inputs = CampaignFormInputs(settled, plainDraft, false),
+                baseline = CampaignFormBaseline(settled, plainDraft, false),
             )
         }
         send(CampaignEditFormIntent.NotesChanged(" 新備註\n")) { copy(draft = plainDraft.copy(notes = " 新備註\n")) }
@@ -417,7 +417,7 @@ class CampaignEditFormStoreTest {
                 phase = CampaignFormPhase.READY,
                 draft = latestDraft,
                 problem = null,
-                inputs = CampaignFormInputs(latest, latestDraft, false),
+                baseline = CampaignFormBaseline(latest, latestDraft, false),
             )
         }
     }
@@ -641,7 +641,7 @@ class CampaignEditFormStoreTest {
             copy(
                 phase = CampaignFormPhase.READY,
                 draft = draft,
-                inputs = CampaignFormInputs(campaign, draft, link != null),
+                baseline = CampaignFormBaseline(campaign, draft, link != null),
             )
         }
     }

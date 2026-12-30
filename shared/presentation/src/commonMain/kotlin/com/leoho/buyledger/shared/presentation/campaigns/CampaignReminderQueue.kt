@@ -68,7 +68,7 @@ public class CampaignReminderQueue(
      *
      * @param windowId 刪除開團的視窗
      */
-    internal fun reportRemovalFailure(windowId: String) {
+    internal fun reportReminderRemovalFailure(windowId: String) {
         hold(PendingNotice(windowId, CampaignNotice.REMINDER_REMOVAL_AFTER_DELETE_FAILED), failureCode = null)
     }
 

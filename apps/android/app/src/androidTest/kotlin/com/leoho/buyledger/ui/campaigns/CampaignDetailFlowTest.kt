@@ -81,7 +81,7 @@ class CampaignDetailFlowTest {
     fun confirmDelete_寫入失敗_關閉通知後可以再刪除() {
         // Given
         val screen = launchKoreaCampaign(failingCampaignWrites)
-        val failure = screen.string(R.string.campaigns_general_message_campaign_deleted_try)
+        val failure = screen.string(R.string.campaigns_general_message_campaign_deletion_failed)
         askDeletion(screen)
 
         // When
@@ -145,7 +145,7 @@ class CampaignDetailFlowTest {
         screen.click(screen.string(R.string.campaigns_list_label_settle))
 
         // Then
-        screen.waitForText(R.string.campaigns_general_message_campaign_settled_try)
+        screen.waitForText(R.string.campaigns_general_message_campaign_settlement_failed)
         screen.click(screen.string(R.string.orders_merge_label_ok))
         assertFalse(screen.isShown(screen.string(R.string.campaigns_list_label_settled)))
     }
@@ -161,7 +161,7 @@ class CampaignDetailFlowTest {
         screen.chooseCampaignAction(screen.string(R.string.common_general_label_closed))
 
         // Then
-        screen.waitForText(R.string.campaigns_general_message_campaign_status_updated)
+        screen.waitForText(R.string.campaigns_general_message_campaign_status_update_failed)
         screen.click(screen.string(R.string.orders_merge_label_ok))
         assertTrue(screen.isShown(screen.string(R.string.common_general_label_active)))
         assertFalse(screen.isShown(screen.string(R.string.common_general_label_closed)))
@@ -217,7 +217,7 @@ class CampaignDetailFlowTest {
         screen.scrollAndClick(screen.string(R.string.orders_filter_status_pending_payment))
 
         // Then
-        screen.waitForText(R.string.orders_general_message_receipt_status_updated)
+        screen.waitForText(R.string.orders_general_message_receipt_status_update_failed)
         screen.click(screen.string(R.string.orders_merge_label_ok))
         waitForReceivedAmount(screen, RECEIVED)
     }
@@ -279,12 +279,12 @@ class CampaignDetailFlowTest {
     // spectra-scenario: interface-consistency / Returning to the Android app after the system ended its process
     /** 驗證開著開團詳情時行程終止，回來之後仍選取開團分頁並顯示同一個開團 */
     @Test
-    fun restart_顯示開團詳情_還原到同一個開團() {
+    fun simulateProcessDeath_顯示開團詳情_還原到同一個開團() {
         // Given
         val screen = launchKoreaCampaign()
 
         // When
-        app.restart()
+        app.simulateProcessDeath()
         screen.waitForText(R.string.orders_general_label_campaign_details)
         screen.waitForText(SeedFixtures.Campaigns.KOREA_UNPAID_CUSTOMER)
 

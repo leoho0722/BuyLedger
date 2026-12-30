@@ -69,7 +69,7 @@ private fun LookupProblemMessagePreview() {
             modifier = Modifier.background(LKTheme.colors.bgCanvas).padding(LKSpacing.spacing16),
             verticalArrangement = Arrangement.spacedBy(LKSpacing.spacing12),
         ) {
-            LookupProblemMessage(LookupFormProblem.SAVE_FAILED, R.string.orders_lookup_message_item_added_try)
+            LookupProblemMessage(LookupFormProblem.SAVE_FAILED, R.string.orders_lookup_message_item_addition_failed)
             LookupProblemMessage(
                 problem = LookupFormProblem.CHANGED_ELSEWHERE,
                 saveFailedId = R.string.orders_lookup_message_payment_method_edit,

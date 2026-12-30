@@ -151,17 +151,6 @@ public class DatabaseHandle @LedgerAssemblyApi constructor(
     }
 
     /**
-     * 檢查資料庫檔案有沒有毀損；檢查沒有完成也算毀損，要分開處理時改用 [checkIntegrity]
-     *
-     * @return 檢查的結果；沒有開啟時是 [QuickCheckResult.DATABASE_UNAVAILABLE]
-     */
-    public suspend fun quickCheck(): QuickCheckResult = when (checkIntegrity()) {
-        IntegrityCheckResult.PASSED -> QuickCheckResult.PASSED
-        IntegrityCheckResult.DAMAGED, IntegrityCheckResult.NOT_COMPLETED -> QuickCheckResult.DAMAGED
-        IntegrityCheckResult.DATABASE_UNAVAILABLE -> QuickCheckResult.DATABASE_UNAVAILABLE
-    }
-
-    /**
      * 讀取資料；[block] 丟出的例外轉成失敗
      *
      * @param T [block] 回傳值的型別

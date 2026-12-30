@@ -13,7 +13,7 @@ enum OrderMergeViewOutput: Equatable, Sendable {
     /// 已選好要合併的訂單與保留的照片，由父層開啟確認表單
     ///
     /// - Parameter seed: 開啟確認表單的方式，原樣交給表單的 Store
-    case completed(seed: OrderFormSeed)
+    case sourcesSelected(seed: OrderFormSeed)
 
     /// 使用者取消，或主訂單不能再合併，要關閉合併流程
     case closeRequested
@@ -28,8 +28,8 @@ extension OrderMergeViewOutput {
     /// - Parameter output: 共用模組的輸出
     init(_ output: any SharedPresentation.ordermerge.OrderMergeOutput) {
         switch output.sealedType() {
-        case .completed(let completed):
-            self = .completed(seed: OrderFormSeed(completed.value.seed))
+        case .sourcesSelected(let selected):
+            self = .sourcesSelected(seed: OrderFormSeed(selected.value.seed))
 
         case .closeRequested:
             self = .closeRequested

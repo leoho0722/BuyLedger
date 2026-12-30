@@ -362,9 +362,9 @@ class OrderListDataTest {
         assertEquals(before.rowsGeneration, after.rowsGeneration)
     }
 
-    /** 驗證時區改成台北後，相隔兩小時的兩筆訂單落在同一天 */
+    /** 驗證相隔兩小時的兩筆訂單，在 UTC 分成兩個日期區段，在台北時區落在同一天 */
     @Test
-    fun receivingData_時區改變_併成同一個區段() {
+    fun sections_同一時刻不同時區_依當地日期分段() {
         // Given
         val orders = listOf(
             makeListOrder("LATE", date = Instant.fromEpochSeconds(1_777_597_200)),

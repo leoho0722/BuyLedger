@@ -10,8 +10,8 @@ import com.leoho.buyledger.shared.coremodel.trimmedWhitespace
 internal fun OrderListState.openingFilterSheet(): OrderListState = copy(
     filterSheet = OrderListFilterSheet(
         datePeriod = datePeriod,
-        categories = selectedCategories,
-        paymentMethod = selectedPaymentMethod,
+        selectedCategories = selectedCategories,
+        selectedPaymentMethod = selectedPaymentMethod,
     ),
     categoryPicker = null,
 ).withSynchronizedSheets()
@@ -22,7 +22,7 @@ internal fun OrderListState.openingFilterSheet(): OrderListState = copy(
  * @return 開啟選擇器的狀態
  */
 internal fun OrderListState.openingCategoryPicker(): OrderListState = copy(
-    categoryPicker = OrderListCategoryPicker(categories = selectedCategories),
+    categoryPicker = OrderListCategoryPicker(selectedCategories = selectedCategories),
     filterSheet = null,
 ).withSynchronizedSheets()
 
@@ -77,21 +77,23 @@ internal fun OrderListState.withSynchronizedSheets(): OrderListState {
     val lists = inputs.data?.categoryLists.orEmpty()
     return copy(
         filterSheet = filterSheet?.let { sheet ->
-            val kinds = sheet.expandedKinds ?: defaultExpandedKinds(lists, sheet.categories)
+            val kinds = sheet.expandedKinds ?: defaultExpandedKinds(lists, sheet.selectedCategories)
             sheet.copy(
                 expandedKinds = kinds,
-                categoryGroups = displayCategoryGroups(lists, kinds.orEmpty(), sheet.categories, sheet.searchText),
+                categoryGroups =
+                displayCategoryGroups(lists, kinds.orEmpty(), sheet.selectedCategories, sheet.searchText),
                 hasUnappliedChanges = sheet.datePeriod != datePeriod ||
-                    sheet.categories != selectedCategories ||
-                    sheet.paymentMethod != selectedPaymentMethod,
+                    sheet.selectedCategories != selectedCategories ||
+                    sheet.selectedPaymentMethod != selectedPaymentMethod,
             )
         },
         categoryPicker = categoryPicker?.let { picker ->
-            val kinds = picker.expandedKinds ?: defaultExpandedKinds(lists, picker.categories)
+            val kinds = picker.expandedKinds ?: defaultExpandedKinds(lists, picker.selectedCategories)
             picker.copy(
                 expandedKinds = kinds,
-                categoryGroups = displayCategoryGroups(lists, kinds.orEmpty(), picker.categories, picker.searchText),
-                hasUnappliedChanges = picker.categories != selectedCategories,
+                categoryGroups =
+                displayCategoryGroups(lists, kinds.orEmpty(), picker.selectedCategories, picker.searchText),
+                hasUnappliedChanges = picker.selectedCategories != selectedCategories,
             )
         },
     )

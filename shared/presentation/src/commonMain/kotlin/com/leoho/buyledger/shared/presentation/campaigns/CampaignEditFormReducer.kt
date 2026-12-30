@@ -73,7 +73,7 @@ internal class CampaignEditFormReducer(
             problem = null,
             isSaving = false,
             isDiscardConfirmationPresented = false,
-            inputs = CampaignFormInputs(initialDraft = draft),
+            baseline = CampaignFormBaseline(initialDraft = draft),
         )
     }
 
@@ -136,7 +136,7 @@ internal class CampaignEditFormReducer(
                 isNameTaken = false,
                 problem = null,
                 isDiscardConfirmationPresented = false,
-                inputs = CampaignFormInputs(
+                baseline = CampaignFormBaseline(
                     base = intent.campaign,
                     initialDraft = intent.draft,
                     hadReminder = intent.hasReminder,
@@ -194,7 +194,7 @@ internal class CampaignEditFormReducer(
         if (!state.canSave) return Next(state)
         return Next(
             state.copy(isSaving = true, problem = null, isNameTaken = false, isDiscardConfirmationPresented = false),
-            effects = listOf(saveEffect(state.draft, state.inputs)),
+            effects = listOf(saveEffect(state.draft, state.baseline)),
         )
     }
 
@@ -300,23 +300,26 @@ internal class CampaignEditFormReducer(
      * 儲存表單內容的寫入
      *
      * @param draft 送出時的表單內容
-     * @param inputs 編輯前讀到的內容
+     * @param baseline 編輯前讀到的內容
      * @return 寫入副作用
      */
-    private fun saveEffect(draft: CampaignDraft, inputs: CampaignFormInputs): Effect<CampaignEditFormIntent> =
+    private fun saveEffect(draft: CampaignDraft, baseline: CampaignFormBaseline): Effect<CampaignEditFormIntent> =
         Effect.Commit<CampaignEditFormIntent>(key = CampaignFormEffectKey.SAVE, failureIntent = FormSaveFailed) {
-            write(draft, inputs)
+            write(draft, baseline)
         }
 
     /**
      * 寫入開團，改名時一併更新訂單上的名稱；寫入成功後在同一個寫入內要求提醒，表單關閉也不會漏掉
      *
      * @param draft 送出時的表單內容
-     * @param inputs 編輯前讀到的內容
+     * @param baseline 編輯前讀到的內容
      * @return 寫入的結果
      */
-    private suspend fun write(draft: CampaignDraft, inputs: CampaignFormInputs): CommitResult<CampaignEditFormIntent> {
-        val base = inputs.base
+    private suspend fun write(
+        draft: CampaignDraft,
+        baseline: CampaignFormBaseline,
+    ): CommitResult<CampaignEditFormIntent> {
+        val base = baseline.base
         val campaign = draft.toCampaign(id = base?.id ?: idGenerator.newId(), base = base)
         val isRenamed = base != null && nameKey(base.name) != nameKey(campaign.name)
         val result = if (base != null && isRenamed) {
@@ -329,7 +332,7 @@ internal class CampaignEditFormReducer(
 
             is PersistenceResult.Success -> when (val outcome = result.value) {
                 CampaignSaveOutcome.Saved -> {
-                    requestReminder(campaign, draft, inputs)
+                    requestReminder(campaign, draft, baseline)
                     CommitResult.Completed(FormSaveSucceeded(campaign, base?.name))
                 }
 
@@ -349,19 +352,19 @@ internal class CampaignEditFormReducer(
      *
      * @param campaign 寫入的開團
      * @param draft 送出時的表單內容
-     * @param inputs 編輯前讀到的內容
+     * @param baseline 編輯前讀到的內容
      */
     private fun requestReminder(
         campaign: Campaign,
         draft: CampaignDraft,
-        inputs: CampaignFormInputs,
+        baseline: CampaignFormBaseline,
     ) {
         // 表單沒看到提醒、使用者也沒開啟時不要求，讀取提醒失敗才不會把既有提醒移除
-        if (!draft.wantsReminder && !inputs.hadReminder) return
+        if (!draft.wantsReminder && !baseline.hadReminder) return
         val request = CampaignReminderRequest(
             campaignId = campaign.id,
             campaignName = campaign.name,
-            previousName = inputs.base?.name,
+            previousName = baseline.base?.name,
             wantsReminder = draft.wantsReminder,
             reminderEpochMillis = draft.reminderEpochMillis,
         )

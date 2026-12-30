@@ -27,11 +27,11 @@ struct SharedSecureCredentialStorageTests {
     @Test("存過與沒有存過各交回對應的結果")
     func read_存過與沒有存過_交回對應的結果() async throws {
         // Given
-        let store = makeStore(MockCredentialStore(credentials: ["anthropic": key]))
+        let storage = makeStorage(store: MockCredentialStore(credentials: ["anthropic": key]))
 
         // When
-        let found = try await store.read(account: "anthropic")
-        let missing = try await store.read(account: "other")
+        let found = try await storage.read(account: "anthropic")
+        let missing = try await storage.read(account: "other")
 
         // Then
         let result = try #require(found as? SharedCapabilities.CredentialReadResult.Found)
@@ -46,17 +46,17 @@ struct SharedSecureCredentialStorageTests {
     @Test("儲存換成新的金鑰，清除後移除")
     func save與delete_成功_更新保存的內容() async throws {
         // Given
-        let storage = MockCredentialStore(credentials: ["anthropic": "test-previous-key"])
-        let store = makeStore(storage)
+        let store = MockCredentialStore(credentials: ["anthropic": "test-previous-key"])
+        let storage = makeStorage(store: store)
 
         // When
-        let saved = try await store.save(
+        let saved = try await storage.save(
             account: "anthropic",
             credential: SharedCapabilities.SecretText(value: key)
         )
-        let credentialsAfterSaving = await storage.credentials
-        let deleted = try await store.delete(account: "anthropic")
-        let credentialsAfterDeleting = await storage.credentials
+        let credentialsAfterSaving = await store.credentials
+        let deleted = try await storage.delete(account: "anthropic")
+        let credentialsAfterDeleting = await store.credentials
 
         // Then
         #expect(saved is SharedCapabilities.CredentialWriteResult.Succeeded)
@@ -86,20 +86,20 @@ struct SharedSecureCredentialStorageTests {
     )
     func 每個動作_失敗_交回原因並只記錯誤碼(scenario: FailureScenario) async throws {
         // Given
-        let store = makeStore(
-            MockCredentialStore(
+        let storage = makeStorage(
+            store: MockCredentialStore(
                 credentials: ["anthropic": key],
                 error: CredentialStoreError(status: scenario.status)
             )
         )
 
         // When
-        let read = try await store.read(account: "anthropic")
-        let saved = try await store.save(
+        let read = try await storage.read(account: "anthropic")
+        let saved = try await storage.save(
             account: "anthropic",
             credential: SharedCapabilities.SecretText(value: key)
         )
-        let deleted = try await store.delete(account: "anthropic")
+        let deleted = try await storage.delete(account: "anthropic")
 
         // Then
         let expectedReason: SharedCapabilities.CredentialStorageFailure =
@@ -141,12 +141,12 @@ private extension SharedSecureCredentialStorageTests {
 
     /// 建立把紀錄寫進 `records` 的安全儲存能力
     ///
-    /// - Parameter storage: 實際保存金鑰的替身
+    /// - Parameter store: 實際保存金鑰的替身
     /// - Returns: 受測的能力
-    func makeStore(_ storage: MockCredentialStore) -> SharedSecureCredentialStorage {
+    func makeStorage(store: MockCredentialStore) -> SharedSecureCredentialStorage {
         let records = records
         return SharedSecureCredentialStorage(
-            makeStore: { storage },
+            makeStore: { store },
             record: { records.append($0) }
         )
     }

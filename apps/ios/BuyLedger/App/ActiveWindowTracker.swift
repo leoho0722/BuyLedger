@@ -37,7 +37,7 @@ extension ActiveWindowTracker {
     /// - Parameters:
     ///   - window: 視窗的識別值
     ///   - scenePhase: 視窗新的場景階段
-    func window(_ window: ObjectIdentifier, changedTo scenePhase: AppScenePhase) {
+    func updateScenePhase(of window: ObjectIdentifier, to scenePhase: AppScenePhase) {
         switch scenePhase {
         case .active:
             guard !isActive(window) else {

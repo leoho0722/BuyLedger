@@ -43,7 +43,7 @@ class NumberFieldDraft(initialValue: String, fractionDigits: IntRange) {
         if (isFocused) return
         isFocused = true
         hasSentValue = false
-        focusedValue = sentValues.lastValue
+        focusedValue = sentValues.lastReadValue
         text = ""
     }
 
@@ -102,7 +102,7 @@ class NumberFieldDraft(initialValue: String, fractionDigits: IntRange) {
      *
      * @return 可以交給 [restore] 的內容
      */
-    internal fun snapshot(): Snapshot = Snapshot(sentValues.lastValue, focusedValue, hasSentValue, text)
+    internal fun snapshot(): Snapshot = Snapshot(sentValues.lastReadValue, focusedValue, hasSentValue, text)
 
     /**
      * 還原成輸入中的樣子
@@ -122,7 +122,7 @@ class NumberFieldDraft(initialValue: String, fractionDigits: IntRange) {
      *
      * @return 不加千分位的數字；讀不懂時是「—」
      */
-    private fun displayText(): String = formatNumber(sentValues.lastValue, fractionDigits, isGrouped = false)
+    private fun displayText(): String = formatNumber(sentValues.lastReadValue, fractionDigits, isGrouped = false)
 
     /**
      * 輸入中的內容

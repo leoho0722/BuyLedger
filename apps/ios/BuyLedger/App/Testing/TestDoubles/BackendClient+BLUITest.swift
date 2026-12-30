@@ -26,7 +26,7 @@ extension BackendClient {
     ) {
         let firstModelsReadGate = BLUITestFirstReadGate()
         self.init(
-            respond: { route throws(APIError) in
+            fetchResponse: { route throws(APIError) in
                 switch route {
                 case .currencies:
                     return Self.makeCurrenciesResponse()
@@ -99,7 +99,7 @@ extension BackendClient {
     ///   - type: 憑證種類
     /// - Returns: 可以使用 3,540 秒的憑證
     /// - Throws: 讀不懂請求或無法加密時丟出 `.decoding(underlying:)`
-    /// - Note: 為什麼是 `static`：呼叫點在 `respond` 的 closure 內，沒有實例可用
+    /// - Note: 為什麼是 `static`：呼叫點在 `fetchResponse` 的 closure 內，沒有實例可用
     static func makeCredentialResponse(
         to body: Data,
         credential: String,
@@ -141,7 +141,7 @@ private extension BackendClient {
     /// 建立固定匯率表的全部幣別
     ///
     /// - Returns: 後端格式的幣別清單
-    /// - Note: 為什麼是 `static`：呼叫點在 `respond` 的 closure 內，沒有實例可用
+    /// - Note: 為什麼是 `static`：呼叫點在 `fetchResponse` 的 closure 內，沒有實例可用
     static func makeCurrenciesResponse() -> BackendResponse {
         let codes = BLUITestStubs.twdBasedRates.keys
             .map { "\"\($0.rawValue)\"" }
@@ -159,7 +159,7 @@ private extension BackendClient {
     ///   - loadFailure: 要模擬的載入失敗情境
     ///   - firstReadGate: 只讓第一次讀取失敗的旗標
     /// - Returns: 這次是否失敗
-    /// - Note: 為什麼是 `static`：呼叫點在 `respond` 的 closure 內，沒有實例可用
+    /// - Note: 為什麼是 `static`：呼叫點在 `fetchResponse` 的 closure 內，沒有實例可用
     static func shouldFailModels(
         _ loadFailure: BLUITestLoadFailure?,
         firstReadGate: BLUITestFirstReadGate
@@ -173,7 +173,7 @@ private extension BackendClient {
     /// 建立連線失敗的錯誤
     ///
     /// - Returns: 傳輸失敗
-    /// - Note: 為什麼是 `static`：呼叫點在 `respond` 的 closure 內，沒有實例可用
+    /// - Note: 為什麼是 `static`：呼叫點在 `fetchResponse` 的 closure 內，沒有實例可用
     static func makeTransportError() -> APIError {
         .transport(
             underlying: NSError(

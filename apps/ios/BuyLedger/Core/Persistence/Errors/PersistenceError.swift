@@ -75,21 +75,21 @@ extension PersistenceError: StorageFailureWrapping {
     }
 }
 
-// MARK: - MirroredOperationError
+// MARK: - ResultCodeReporting
 
-extension PersistenceError: MirroredOperationError {
+extension PersistenceError: ResultCodeReporting {
 
     /// 失敗的代碼；底層錯誤有自己的代碼時使用它
     var resultCode: String {
         switch self {
         case .fetchFailed(let underlying):
-            return (underlying as? any MirroredOperationError)?.resultCode ?? "fetchFailed"
+            return (underlying as? any ResultCodeReporting)?.resultCode ?? "fetchFailed"
 
         case .saveFailed(let underlying):
-            return (underlying as? any MirroredOperationError)?.resultCode ?? "saveFailed"
+            return (underlying as? any ResultCodeReporting)?.resultCode ?? "saveFailed"
 
         case .containerCreationFailed(let underlying):
-            return (underlying as? any MirroredOperationError)?.resultCode
+            return (underlying as? any ResultCodeReporting)?.resultCode
                 ?? "containerCreationFailed"
         }
     }
@@ -100,7 +100,7 @@ extension PersistenceError: MirroredOperationError {
         case .fetchFailed(let underlying),
             .saveFailed(let underlying),
             .containerCreationFailed(let underlying):
-            return (underlying as? any MirroredOperationError)?.isOutcomeUnknown ?? false
+            return (underlying as? any ResultCodeReporting)?.isOutcomeUnknown ?? false
         }
     }
 }

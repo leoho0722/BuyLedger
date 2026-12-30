@@ -33,7 +33,7 @@ class OptimizedBuildTest {
         createOrder()
 
         // When
-        app.restartFromScratch()
+        app.forceStopAndReopen()
         app.tap("orders_list_title")
 
         // Then
@@ -48,7 +48,7 @@ class OptimizedBuildTest {
         app.type("orders_list_label_customer_name", CUSTOMER_NAME)
 
         // When
-        app.restartInBackground()
+        app.killInBackgroundAndReopen()
 
         // Then
         assertEquals(CUSTOMER_NAME, app.fieldText("orders_list_label_customer_name"))
@@ -63,7 +63,7 @@ class OptimizedBuildTest {
         app.waitForBackButton()
 
         // When
-        app.restartInBackground()
+        app.killInBackgroundAndReopen()
 
         // Then
         app.waitForBackButton()

@@ -65,7 +65,7 @@ extension LaunchBlock {
                 "launch.block.message.retiredDataMissing"
             }
 
-        case .switchAborted:
+        case .switchNotCompleted:
             "launch.block.message.migrationDataKept"
         }
     }
@@ -98,7 +98,7 @@ extension LaunchBlock {
         case .recoverLegacyStore:
             "common.general.label.continueBlankDatabase"
 
-        case .restoreFromSharedStore:
+        case .restoreFromSharedLedger:
             "launch.block.button.restoreOrders"
 
         case .startEmpty:
@@ -125,7 +125,7 @@ extension LaunchBlock {
         timeZone: TimeZone
     ) -> LocalizedStringResource? {
         switch resolution {
-        case .retry, .restoreFromSharedStore:
+        case .retry, .restoreFromSharedLedger:
             nil
 
         case .continueWithLocalData:
@@ -173,7 +173,7 @@ private extension LaunchBlock {
 
     /// 移開 SwiftData 之前的說明；寫不出備份時內容還讀得到，先建議清出空間再試
     var recoveryMessage: LocalizedStringResource {
-        reason == .switchAborted(.backupFailed)
+        reason == .switchNotCompleted(.backupFailed)
             ? "launch.block.message.confirmReplaceBeforeBackup"
             : "launch.block.message.confirmReplaceUnreadable"
     }

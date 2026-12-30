@@ -73,7 +73,7 @@ struct UnconfirmedSwitchRecordTests {
         )
         let reason = LaunchBlockReason.legacyStoreEmpty(canRestore: true)
         let firstReason = launch.blockReason
-        _ = await launch.perform(.resolveBlock(.restoreFromSharedStore, reason: reason))
+        _ = await launch.perform(.resolveBlock(.restoreFromSharedLedger, reason: reason))
         let restoredReason = launch.blockReason
 
         // When

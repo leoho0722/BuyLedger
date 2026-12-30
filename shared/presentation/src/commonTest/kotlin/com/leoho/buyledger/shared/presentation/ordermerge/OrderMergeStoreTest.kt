@@ -104,7 +104,7 @@ class OrderMergeStoreTest {
         testScheduler.runCurrent()
 
         // Then
-        val completion = assertIs<OrderMergeOutput.Completed>(store.takeOutputs().single())
+        val completion = assertIs<OrderMergeOutput.SourcesSelected>(store.takeOutputs().single())
         assertEquals(OrderEditSeed.Merge("O1", "O2", listOf("p1", "p2", "s1", "s2", "s3")), completion.seed)
         val fetched = listOf("O1", "O2").map { listOf<Any>("fetchCurrentOrder", it) }
         assertEquals(fetched, edits.calls)
@@ -200,7 +200,7 @@ class OrderMergeStoreTest {
         testScheduler.runCurrent()
 
         // Then
-        assertIs<OrderMergeOutput.Completed>(store.takeOutputs().single())
+        assertIs<OrderMergeOutput.SourcesSelected>(store.takeOutputs().single())
     }
 
     /** 驗證點選的訂單已經刪除時說明來源已變更 */
@@ -411,7 +411,7 @@ class OrderMergeStoreTest {
         receive(SourcesLoaded(OrderMergeSources("O2", emptyList()))) {
             copy(isFinished = true, loadingCandidateId = null)
         }
-        expectOutputs(OrderMergeOutput.Completed(OrderEditSeed.Merge("O1", "O2", emptyList())))
+        expectOutputs(OrderMergeOutput.SourcesSelected(OrderEditSeed.Merge("O1", "O2", emptyList())))
     }
 
     /**
@@ -502,8 +502,8 @@ class OrderMergeStoreTest {
      * @param store 合併訂單的 Store
      * @return 完成輸出
      */
-    private fun completion(store: MergeStore): OrderMergeOutput.Completed =
-        assertIs<OrderMergeOutput.Completed>(store.takeOutputs().single())
+    private fun completion(store: MergeStore): OrderMergeOutput.SourcesSelected =
+        assertIs<OrderMergeOutput.SourcesSelected>(store.takeOutputs().single())
 
     /**
      * 目前的挑選步驟

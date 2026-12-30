@@ -51,7 +51,7 @@ internal class AppSessionReducer(
      */
     override fun initialState(): AppSessionState {
         val preferences = preferencesRepository.current()
-        val isProtected = preferences.isBiometricUnlockEnabled
+        val isProtected = preferences.isAppLockEnabled
         val state = AppSessionState(
             phase = LaunchPhase.Preparing(isUpdatingData = false),
             lock = AppLockState(
@@ -104,7 +104,7 @@ internal class AppSessionReducer(
 
         AppSessionIntent.ResolutionConfirmed -> next(state.confirmingResolution())
 
-        AppSessionIntent.ConfirmationDismissed -> Next(state.dismissingConfirmation())
+        AppSessionIntent.ConfirmationCancelled -> Next(state.dismissingConfirmation())
 
         AppSessionIntent.MigrationStatusRequested -> next(state.requestingMigrationStatus())
 

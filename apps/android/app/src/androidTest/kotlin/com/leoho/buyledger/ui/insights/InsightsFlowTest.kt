@@ -87,7 +87,7 @@ class InsightsFlowTest {
         screen.openTab(AppTab.INSIGHTS)
 
         // Then
-        screen.waitForText(R.string.insights_chart_label_enough_data_insights)
+        screen.waitForText(R.string.insights_chart_label_not_enough_data_for_insights)
         assertFalse(screen.isShown(screen.string(R.string.insights_chart_label_category_ranking)))
         assertFalse(screen.isShown(screen.string(R.string.insights_chart_label_cost_structure)))
     }
@@ -103,15 +103,15 @@ class InsightsFlowTest {
         screen.openTab(AppTab.INSIGHTS)
         screen.waitForDescription(screen.string(R.string.common_action_label_loading))
         gate.release()
-        screen.waitForText(R.string.orders_general_message_orders_loaded_try)
-        assertFalse(screen.isShown(screen.string(R.string.insights_chart_label_enough_data_insights)))
+        screen.waitForText(R.string.orders_general_message_orders_load_failed)
+        assertFalse(screen.isShown(screen.string(R.string.insights_chart_label_not_enough_data_for_insights)))
 
         // When
         screen.click(screen.string(R.string.common_action_button_retry))
 
         // Then
         screen.waitForText(R.string.insights_chart_label_category_ranking)
-        assertFalse(screen.isShown(screen.string(R.string.orders_general_message_orders_loaded_try)))
+        assertFalse(screen.isShown(screen.string(R.string.orders_general_message_orders_load_failed)))
     }
 
     /** 驗證沒有開團時依序是期間、走勢、類別、成本與熱度圖，沒有開團卡 */

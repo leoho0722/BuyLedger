@@ -111,7 +111,7 @@ internal class AppSessionFixture {
      * @param isEnabled 是否啟用
      */
     fun saveProtection(isEnabled: Boolean) {
-        PreferencesCodec(storage).write(Preferences.defaults.copy(isBiometricUnlockEnabled = isEnabled))
+        PreferencesCodec(storage).write(Preferences.defaults.copy(isAppLockEnabled = isEnabled))
     }
 
     /**

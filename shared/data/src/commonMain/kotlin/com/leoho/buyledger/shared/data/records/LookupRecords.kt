@@ -117,9 +117,9 @@ internal class LookupRecords(database: LedgerDatabase) {
         val values = RecordValues("FeeItem", row.name)
         FeeItemInfo(
             name = row.name,
-            calculation = values.storedValue("calculation", row.calculation),
-            rateBase = values.storedValue("rateBase", row.rateBase),
-            rounding = values.storedValue("rounding", row.rounding),
+            calculation = values.enumValue("calculation", row.calculation),
+            rateBase = values.enumValue("rateBase", row.rateBase),
+            rounding = values.enumValue("rounding", row.rounding),
             defaultValue = values.decimal("defaultValue", row.defaultValue),
             appliesToNewOrders = row.appliesToNewOrders,
         )

@@ -18,7 +18,7 @@ struct CampaignListView: View {
     @Environment(\.locale) private var locale
 
     /// 開團清單共用 Store 的宿主，提供畫面的值
-    let host: CampaignStoreFactory.Host
+    let host: CampaignListStoreFactory.Host
 
     /// 把使用者的操作交給開團清單的共用 Store
     let send: @MainActor (_ intent: any SharedPresentation.campaigns.CampaignListIntent) -> Void
@@ -82,7 +82,7 @@ private extension CampaignListView {
     /// 顯示載入失敗畫面與重試鍵
     var loadFailure: some View {
         BLLoadFailureView(
-            message: "campaigns.list.message.campaignsLoadedTry",
+            message: "campaigns.list.message.campaignsLoadFailed",
             onRetry: {
                 send(CampaignListIntent.RetryRequested.shared)
             },
@@ -132,10 +132,10 @@ private extension CampaignListView {
     /// 有開團但目前狀態篩選下沒有符合者時的空狀態
     var filteredEmptyState: some View {
         LKEmptyState(
-            AppLanguage.resolve("campaigns.list.label.matchingCampaigns", locale: locale),
+            AppLanguage.resolve("campaigns.list.label.noMatchingCampaigns", locale: locale),
             systemImage: "line.3.horizontal.decrease.circle",
             message: AppLanguage.resolve(
-                "campaigns.list.message.campaignsMatchCurrent",
+                "campaigns.list.message.noCampaignsForStatusFilter",
                 locale: locale
             )
         )
@@ -239,7 +239,7 @@ private extension CampaignListView {
 @MainActor private func listPreview(_ viewState: CampaignListViewState) -> some View {
     NavigationStack {
         CampaignListView(
-            host: CampaignStoreFactory.Handle(fixed: viewState).host,
+            host: CampaignListStoreFactory.Handle(fixed: viewState).host,
             send: { _ in },
             language: .traditionalChinese,
             selection: ListSelection(read: { nil }, write: { _ in })

@@ -210,8 +210,8 @@ class OrderSourceEditStoreTest {
             // When
             lookups.succeed(sourceReadResult(latest))
             receive(CatalogReceived(sourceReadResult(latest))) {
-                copy(content = OrderSourceManagementContent.Loaded(latest.orderSources, isRefreshFailed = false))
-                    .updatingEditForm { copy(draft = draft.copy(orderSourceNames = latest.orderSources)) }
+                copy(content = OrderSourceManagementContent.Loaded(latest.orderSourceNames, isRefreshFailed = false))
+                    .updatingEditForm { copy(draft = draft.copy(orderSourceNames = latest.orderSourceNames)) }
             }
             sendToEditForm(OrderSourceManagementIntent.SaveTapped) {
                 copy(rejection = null, isMergeConfirmationPresented = true)

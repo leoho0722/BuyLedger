@@ -89,7 +89,7 @@ private extension OrderSourceEditFormSheet {
                 Section {
                     Text(rejection.message)
                         .foregroundStyle(LKColor.dangerInk)
-                        .accessibilityIdentifier(BLAccessibilityID.OrderSourceEdit.problemMessage)
+                        .accessibilityIdentifier(BLAccessibilityID.OrderSourceEdit.rejectionMessage)
                         .id(BLFormProblemNotice.Row.rejection)
                 }
             }

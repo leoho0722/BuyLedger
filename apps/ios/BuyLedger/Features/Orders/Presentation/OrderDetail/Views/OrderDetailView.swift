@@ -52,7 +52,7 @@ private extension OrderDetailView {
 
         case .failed:
             BLLoadFailureView(
-                message: "orders.general.message.ordersLoadedTry",
+                message: "orders.general.message.ordersLoadFailed",
                 onRetry: {
                     send(OrderDetailIntent.RetryRequested.shared)
                 },

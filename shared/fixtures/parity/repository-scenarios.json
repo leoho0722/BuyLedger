@@ -536,7 +536,7 @@
             }
           },
           {
-            "fetchOrderPhotos" : {
+            "fetchPhotoFiles" : {
               "id" : "A0001"
             }
           },
@@ -586,7 +586,7 @@
             }
           },
           {
-            "fetchOrderPhotos" : {
+            "fetchPhotoFiles" : {
               "id" : "A0001"
             }
           },
@@ -827,7 +827,7 @@
             }
           },
           {
-            "fetchOrderPhotos" : {
+            "fetchPhotoFiles" : {
               "id" : "A0001"
             }
           },
@@ -877,7 +877,7 @@
             }
           },
           {
-            "fetchOrderPhotos" : {
+            "fetchPhotoFiles" : {
               "id" : "A0002"
             }
           }
@@ -1019,7 +1019,7 @@
             }
           },
           {
-            "fetchOrderPhotos" : {
+            "fetchPhotoFiles" : {
               "id" : "A0009"
             }
           }
@@ -1235,7 +1235,7 @@
             }
           },
           {
-            "fetchOrderPhotos" : {
+            "fetchPhotoFiles" : {
               "id" : "A0001"
             }
           },
@@ -1495,7 +1495,7 @@
             }
           },
           {
-            "fetchOrderPhotos" : {
+            "fetchPhotoFiles" : {
               "id" : "A0001"
             }
           },
@@ -1545,7 +1545,7 @@
             }
           },
           {
-            "fetchOrderPhotos" : {
+            "fetchPhotoFiles" : {
               "id" : "A0002"
             }
           },
@@ -1595,7 +1595,7 @@
             }
           },
           {
-            "fetchOrderPhotos" : {
+            "fetchPhotoFiles" : {
               "id" : "A0003"
             }
           }
@@ -1785,12 +1785,12 @@
             }
           },
           {
-            "fetchOrderPhotos" : {
+            "fetchPhotoFiles" : {
               "id" : "A0001"
             }
           },
           {
-            "fetchOrderPhotos" : {
+            "fetchPhotoFiles" : {
               "id" : "A0002"
             }
           },
@@ -2072,7 +2072,7 @@
             }
           },
           {
-            "fetchOrderPhotos" : {
+            "fetchPhotoFiles" : {
               "id" : "M0001"
             }
           },
@@ -3183,7 +3183,7 @@
             }
           },
           {
-            "fetchOrderPhotos" : {
+            "fetchPhotoFiles" : {
               "id" : "A0001"
             }
           }
@@ -4651,7 +4651,7 @@
             }
           },
           {
-            "fetchOrderPhotos" : {
+            "fetchPhotoFiles" : {
               "id" : "A0001"
             }
           }
@@ -5116,7 +5116,7 @@
             }
           },
           {
-            "fetchOrderPhotos" : {
+            "fetchPhotoFiles" : {
               "id" : "A0001"
             }
           }
@@ -5606,7 +5606,7 @@
             }
           },
           {
-            "fetchOrderPhotos" : {
+            "fetchPhotoFiles" : {
               "id" : "A0001"
             }
           }
@@ -9000,7 +9000,7 @@
             }
           },
           {
-            "fetchOrderPhotos" : {
+            "fetchPhotoFiles" : {
               "id" : "A0001"
             }
           },
@@ -11383,12 +11383,12 @@
             }
           },
           {
-            "fetchOrderPhotos" : {
+            "fetchPhotoFiles" : {
               "id" : "A0001"
             }
           },
           {
-            "fetchOrderPhotos" : {
+            "fetchPhotoFiles" : {
               "id" : "A0002"
             }
           }

@@ -12,7 +12,7 @@ import com.leoho.buyledger.shared.presentation.lookups.firstNamed
 // 訂單來源管理畫面只改狀態的規則
 
 /** 編輯表單需要的主檔種類，任一種讀取失敗就不能開啟或重新載入 */
-internal val editedKinds =
+internal val editFormCatalogKinds =
     listOf(LookupCatalogKind.ORDER_SOURCE, LookupCatalogKind.FEE_ITEM, LookupCatalogKind.PAYMENT_METHOD)
 
 /** 是否可以開啟表單或刪除確認：畫面上還沒有其中任何一個 */
@@ -38,7 +38,7 @@ internal val OrderSourceEditForm.isReloadable: Boolean
  */
 internal fun OrderSourceManagementState.receiving(result: LookupCatalogReadResult): OrderSourceManagementState {
     if (LookupCatalogKind.ORDER_SOURCE in result.failures) return receivingFailure()
-    val names = result.catalog.orderSources
+    val names = result.catalog.orderSourceNames
     return copy(content = OrderSourceManagementContent.Loaded(names, isRefreshFailed = false))
         .updatingEditForm { copy(draft = draft.copy(orderSourceNames = names)) }
 }
@@ -73,7 +73,7 @@ internal fun OrderSourceManagementState.opening(
     collator: NameCollator,
 ): OrderSourceManagementState {
     if (!canPresent) return this
-    if (editedKinds.any { it in result.failures }) return noticing(LookupNotice.OPEN_FAILED)
+    if (editFormCatalogKinds.any { it in result.failures }) return noticing(LookupNotice.OPEN_FAILED)
     val base = result.catalog.orderSourceInfos.firstNamed(name) { it.name }
         ?: return noticing(LookupNotice.REMOVED_ELSEWHERE)
     return copy(form = OrderSourceManagementForm.Edit(editingOrderSourceForm(base, result.catalog, collator)))
@@ -93,7 +93,7 @@ internal fun OrderSourceManagementState.replacingBase(
     collator: NameCollator,
 ): OrderSourceManagementState = updatingEditForm {
     if (!isReloadable || originalName != editedName) return@updatingEditForm this
-    if (editedKinds.any { it in result.failures }) {
+    if (editFormCatalogKinds.any { it in result.failures }) {
         return@updatingEditForm copy(problem = LookupFormProblem.RELOAD_FAILED)
     }
     val base = result.catalog.orderSourceInfos.firstNamed(editedName) { it.name }

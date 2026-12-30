@@ -48,10 +48,10 @@ func TestAlarmsCountTheLogOfTheProgram(t *testing.T) {
 	}
 
 	credential := events.APIGatewayV2HTTPRequest{RouteKey: "POST /v1/ai-credentials", Body: string(contracttest.Load(t, "ai-credentials-request.json"))}
-	requireStatus(t, f.call(t, credential), 200, "sealedKey")
+	requireStatus(t, f.sendAuthorized(t, credential), 200, "sealedKey")
 	requireCounts("發放 token", 1, 0, 0)
 
-	requireStatus(t, f.call(t, events.APIGatewayV2HTTPRequest{RouteKey: "GET /v1/ai-models"}), 200, "")
+	requireStatus(t, f.sendAuthorized(t, events.APIGatewayV2HTTPRequest{RouteKey: "GET /v1/ai-models"}), 200, "")
 	requireCounts("讀取選單", 0, 0, 0)
 
 	for token, rejected := range map[string]int{"": 0, appchecktest.Token(t, appchecktest.NewKey(t, "other"), nil): 1} {
@@ -66,14 +66,14 @@ func TestAlarmsCountTheLogOfTheProgram(t *testing.T) {
 	// 換不到新的 token 時仍發放記憶體內的，回應是 200，只有 log 看得出來
 	f.clock.advance(31 * time.Minute)
 	f.provider.AnswerExchange(providertest.Response{Status: 401, Body: providertest.ErrorBody})
-	requireStatus(t, f.call(t, credential), 200, "sealedKey")
+	requireStatus(t, f.sendAuthorized(t, credential), 200, "sealedKey")
 	requireCounts("沿用記憶體內的 token", 1, 0, 1)
-	requireStatus(t, f.call(t, credential), 200, "sealedKey")
+	requireStatus(t, f.sendAuthorized(t, credential), 200, "sealedKey")
 	requireCounts("30 秒內沒有再換發", 1, 0, 0)
 
 	// 沒有 token 可以發放時也計入一筆：用量低時次數不到 5xx 警報的門檻
 	f.clock.advance(25 * time.Minute)
-	requireStatus(t, f.call(t, credential), 503, "credential_unavailable")
+	requireStatus(t, f.sendAuthorized(t, credential), 503, "credential_unavailable")
 	requireCounts("沒有 token 可以發放", 0, 0, 1)
 
 	// 部署流程自己會通知，警報只計算 App 遇到的問題
@@ -82,7 +82,7 @@ func TestAlarmsCountTheLogOfTheProgram(t *testing.T) {
 
 	// 5xx 已有自己的警報，不重複計入
 	f.aws.Fail("AccessDeniedException")
-	requireStatus(t, f.call(t, ratesRequest), 500, "internal")
+	requireStatus(t, f.sendAuthorized(t, ratesRequest), 500, "internal")
 	requireCounts("讀取資料表失敗", 0, 0, 0)
 }
 

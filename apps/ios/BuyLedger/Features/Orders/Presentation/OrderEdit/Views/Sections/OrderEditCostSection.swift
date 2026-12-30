@@ -37,28 +37,28 @@ private extension OrderEditCostSection {
     /// 商品成本、外國國內運費、國際運費與國內運費
     @ViewBuilder
     var fields: some View {
-        OrderEditDecimalField(
+        OrderEditAmountRow(
             title: "orders.edit.label.itemCost",
             value: bindings.number(for: .itemCost),
             field: .itemCost,
             focusedField: focusedField
         )
 
-        OrderEditDecimalField(
+        OrderEditAmountRow(
             title: "orders.detail.label.foreignLocalShipping",
             value: bindings.number(for: .foreignDomesticShipping),
             field: .foreignDomesticShipping,
             focusedField: focusedField
         )
 
-        OrderEditDecimalField(
+        OrderEditAmountRow(
             title: "orders.detail.label.internationalShipping",
             value: bindings.number(for: .internationalShipping),
             field: .internationalShipping,
             focusedField: focusedField
         )
 
-        OrderEditDecimalField(
+        OrderEditAmountRow(
             title: "orders.detail.label.localShipping",
             value: bindings.number(for: .domesticShipping),
             field: .domesticShipping,

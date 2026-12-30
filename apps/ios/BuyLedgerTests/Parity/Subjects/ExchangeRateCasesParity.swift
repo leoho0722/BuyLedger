@@ -92,7 +92,7 @@ extension ExchangeRateCasesParity: ParitySubjectProtocol {
     /// - Throws: 回應無法建立時拋出 `ParityFixtureError.invalidInput`
     func evaluate(_ input: Input) async throws(ParityFixtureError) -> Expected {
         do {
-            let httpClient = try CurrencyMetadataServiceTestSupport.makeHTTPClient(
+            let httpClient = try BackendClientTestSupport.makeHTTPClient(
                 respondingWith: input.response
             )
             let backend = BackendClientTestSupport.makeClient(httpClient: httpClient)

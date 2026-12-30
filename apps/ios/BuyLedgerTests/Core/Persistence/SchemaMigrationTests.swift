@@ -379,7 +379,7 @@ struct SchemaMigrationTests {
         try seedV17Store(at: storeURL, orders: migratedValueOrders, lookups: migratedValueLookups)
 
         // When
-        let store = try fetchMigratedV18Store(
+        let store = try migrateStoreToV18(
             at: storeURL,
             migrationPlan: MigrationPlanThroughV18.self
         )
@@ -428,7 +428,7 @@ struct SchemaMigrationTests {
         try seedV17Store(at: storeURL, orders: migratedValueOrders, lookups: migratedValueLookups)
 
         // When
-        let store = try fetchMigratedV18Store(
+        let store = try migrateStoreToV18(
             at: storeURL,
             migrationPlan: MigrationPlanThroughV18.self
         )
@@ -460,7 +460,7 @@ struct SchemaMigrationTests {
         try seedV17Store(at: storeURL, orders: [unlistedNamesOrder], lookups: ShadowLookupRows())
 
         // When
-        let store = try fetchMigratedV18Store(
+        let store = try migrateStoreToV18(
             at: storeURL,
             migrationPlan: MigrationPlanThroughV18.self
         )
@@ -496,7 +496,7 @@ struct SchemaMigrationTests {
         try seedV17Store(at: storeURL, orders: migratedValueOrders, lookups: migratedValueLookups)
 
         // When
-        let store = try fetchMigratedV18Store(
+        let store = try migrateStoreToV18(
             at: storeURL,
             migrationPlan: MigrationPlanThroughV18.self
         )
@@ -571,7 +571,7 @@ struct SchemaMigrationTests {
         )
 
         // When
-        let store = try fetchMigratedStore(at: storeURL)
+        let store = try migrateStoreToV19(at: storeURL)
 
         // Then
         let cardlessFlags = PaymentMethodFlags(isCardless: true, isBankTransfer: false)
@@ -623,7 +623,7 @@ struct SchemaMigrationTests {
         ]
 
         // When
-        let store = try fetchMigratedStore(at: storeURL)
+        let store = try migrateStoreToV19(at: storeURL)
 
         // Then
         let targetSchema = Schema(versionedSchema: BuyLedgerSchemaV19.self)
@@ -661,7 +661,7 @@ struct SchemaMigrationTests {
         }
 
         try seedV17Store(at: storeURL, orders: [unlistedNamesOrder], lookups: ShadowLookupRows())
-        let interrupted = try fetchMigratedV18Store(
+        let interrupted = try migrateStoreToV18(
             at: storeURL,
             migrationPlan: MigrationPlanV18WithoutBackfill.self
         )
@@ -670,7 +670,7 @@ struct SchemaMigrationTests {
         try #require(interrupted.orders["D"]?.cardFeeRate == Decimal.literal("0.015"))
 
         // When
-        let store = try fetchMigratedStore(at: storeURL)
+        let store = try migrateStoreToV19(at: storeURL)
 
         // Then
         #expect(store.feeItems == backfilledFeeItems(cardDefaultValue: Decimal.literal("0.015")))
@@ -715,7 +715,7 @@ struct SchemaMigrationTests {
             ],
             lookups: ShadowLookupRows()
         )
-        let interrupted = try fetchMigratedV18Store(
+        let interrupted = try migrateStoreToV18(
             at: storeURL,
             migrationPlan: MigrationPlanV18WithoutBackfill.self
         )
@@ -723,7 +723,7 @@ struct SchemaMigrationTests {
         try #require(interrupted.orders.count == 2)
 
         // When
-        let store = try fetchMigratedStore(at: storeURL)
+        let store = try migrateStoreToV19(at: storeURL)
 
         // Then
         #expect(store.feeItems == backfilledFeeItems(cardDefaultValue: 0))
@@ -795,7 +795,7 @@ struct SchemaMigrationTests {
         )
 
         // When
-        let store = try fetchMigratedStore(at: storeURL)
+        let store = try migrateStoreToV19(at: storeURL)
 
         // Then
         #expect(
@@ -1518,7 +1518,7 @@ private extension SchemaMigrationTests {
     ///   - migrationPlan: 開啟 store 時使用的遷移計畫，目標版本是 V18
     /// - Returns: 遷移後的資料，以名稱或識別碼為鍵；鍵重複時記錄測試問題
     /// - Throws: SwiftData 容器建立、遷移或資料讀取失敗時丟出錯誤
-    func fetchMigratedV18Store(
+    func migrateStoreToV18(
         at url: URL,
         migrationPlan: any SchemaMigrationPlan.Type
     ) throws -> MigratedV18Store {
@@ -1568,7 +1568,7 @@ private extension SchemaMigrationTests {
     /// - Parameter url: store 的檔案 URL
     /// - Returns: 遷移後的資料，以名稱或識別碼為鍵；鍵重複時記錄測試問題
     /// - Throws: SwiftData 容器建立、遷移或資料讀取失敗時丟出錯誤
-    func fetchMigratedStore(at url: URL) throws -> MigratedStore {
+    func migrateStoreToV19(at url: URL) throws -> MigratedStore {
         let container = try makeContainer(
             versionedSchema: BuyLedgerSchemaV19.self,
             migrationPlan: BuyLedgerMigrationPlan.self,

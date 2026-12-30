@@ -101,11 +101,11 @@ internal class OrderListReducer(
 
         is OrderListIntent.SearchTextChanged -> state.filtering { copy(searchText = intent.text) }
 
-        is OrderListIntent.StatusFilterPicked -> state.filtering { copy(statusFilter = intent.status) }
+        is OrderListIntent.StatusFilterSelected -> state.filtering { copy(statusFilter = intent.status) }
 
-        is OrderListIntent.DatePeriodPicked -> state.filtering { copy(datePeriod = intent.period) }
+        is OrderListIntent.DatePeriodSelected -> state.filtering { copy(datePeriod = intent.period) }
 
-        is OrderListIntent.PaymentMethodPicked ->
+        is OrderListIntent.PaymentMethodSelected ->
             state.filtering { copy(selectedPaymentMethod = intent.paymentMethod) }
 
         OrderListIntent.FiltersCleared -> state.clearingFilters()
@@ -131,7 +131,7 @@ internal class OrderListReducer(
 
         OrderListIntent.SelectionCleared -> Next(state.selecting(emptySet()))
 
-        is OrderListIntent.BatchStatusPicked -> state.changingSelectedStatus(intent.status, edits)
+        is OrderListIntent.BatchStatusSelected -> state.changingSelectedStatus(intent.status, edits)
 
         is OrderListIntent.StatusChangeRequested ->
             state.changingStatus(intent.orderId, intent.status, edits)
@@ -149,7 +149,7 @@ internal class OrderListReducer(
 
         OrderListIntent.DeleteConfirmed -> state.deleting(edits)
 
-        OrderListIntent.DeleteDismissed -> Next(state.copy(deleteConfirmation = null))
+        OrderListIntent.DeleteCancelled -> Next(state.copy(deleteConfirmation = null))
 
         is OrderDeleted -> state.finishingDeletion(intent.orderId)
 
@@ -177,21 +177,25 @@ internal class OrderListReducer(
 
         OrderListIntent.FilterSheetTapped -> Next(state.openingFilterSheet())
 
-        is OrderListIntent.SheetDatePeriodPicked ->
+        is OrderListIntent.SheetDatePeriodSelected ->
             Next(state.updatingSheet { copy(datePeriod = intent.period) })
 
         is OrderListIntent.SheetCategoryToggled ->
-            Next(state.updatingSheet { copy(categories = categories.togglingCategory(intent.category)) })
+            Next(
+                state.updatingSheet {
+                    copy(selectedCategories = selectedCategories.togglingCategory(intent.category))
+                },
+            )
 
-        OrderListIntent.SheetAllCategoriesTapped -> Next(state.updatingSheet { copy(categories = emptySet()) })
+        OrderListIntent.SheetAllCategoriesTapped -> Next(state.updatingSheet { copy(selectedCategories = emptySet()) })
 
         is OrderListIntent.SheetCategoryGroupToggled ->
             Next(state.updatingSheet { togglingGroup(intent.kind) })
 
         is OrderListIntent.SheetSearchChanged -> Next(state.updatingSheet { copy(searchText = intent.text) })
 
-        is OrderListIntent.SheetPaymentMethodPicked ->
-            Next(state.updatingSheet { copy(paymentMethod = intent.paymentMethod) })
+        is OrderListIntent.SheetPaymentMethodSelected ->
+            Next(state.updatingSheet { copy(selectedPaymentMethod = intent.paymentMethod) })
 
         OrderListIntent.SheetClearTapped -> Next(state.clearingSheet())
 
@@ -202,16 +206,20 @@ internal class OrderListReducer(
         OrderListIntent.SheetDiscardConfirmed, OrderListIntent.SheetDismissed ->
             Next(state.copy(filterSheet = null))
 
-        OrderListIntent.SheetDiscardDismissed ->
+        OrderListIntent.SheetDiscardCancelled ->
             Next(state.updatingSheet { copy(isDiscardConfirmationShown = false) })
 
         OrderListIntent.CategoryPickerTapped -> Next(state.openingCategoryPicker())
 
         is OrderListIntent.PickerCategoryToggled ->
-            Next(state.updatingPicker { copy(categories = categories.togglingCategory(intent.category)) })
+            Next(
+                state.updatingPicker {
+                    copy(selectedCategories = selectedCategories.togglingCategory(intent.category))
+                },
+            )
 
         OrderListIntent.PickerAllCategoriesTapped ->
-            Next(state.updatingPicker { copy(categories = emptySet()) })
+            Next(state.updatingPicker { copy(selectedCategories = emptySet()) })
 
         is OrderListIntent.PickerCategoryGroupToggled ->
             Next(state.updatingPicker { togglingGroup(intent.kind) })
@@ -226,7 +234,7 @@ internal class OrderListReducer(
         OrderListIntent.PickerDiscardConfirmed, OrderListIntent.PickerDismissed ->
             Next(state.copy(categoryPicker = null))
 
-        OrderListIntent.PickerDiscardDismissed ->
+        OrderListIntent.PickerDiscardCancelled ->
             Next(state.updatingPicker { copy(isDiscardConfirmationShown = false) })
     }
 

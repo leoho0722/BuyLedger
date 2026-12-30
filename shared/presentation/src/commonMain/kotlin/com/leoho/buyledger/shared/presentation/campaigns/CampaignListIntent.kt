@@ -117,7 +117,7 @@ internal data object AutoCloseFailed : CampaignListIntent
  * @property name 這次移除的開團名稱；別處已經先刪除時為 `null`
  * @property isEventRemoved 行事曆事件是否已移除
  */
-internal data class CampaignRemovalFinished(
+internal data class CampaignDeletionFinished(
     val campaignId: String,
     val name: String?,
     val isEventRemoved: Boolean,
@@ -128,7 +128,7 @@ internal data class CampaignRemovalFinished(
  *
  * @property campaignId 開團的識別碼
  */
-internal data class CampaignRemovalFailed(val campaignId: String) : CampaignListIntent
+internal data class CampaignDeletionFailed(val campaignId: String) : CampaignListIntent
 
 /**
  * 行事曆提醒處理完，有要告知使用者的事

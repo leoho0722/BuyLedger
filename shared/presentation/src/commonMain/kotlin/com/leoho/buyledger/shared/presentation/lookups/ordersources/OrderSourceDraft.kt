@@ -66,7 +66,7 @@ internal data class OrderSourceDraft(
 internal fun draftOf(base: OrderSourceInfo, catalog: LookupCatalog): OrderSourceDraft = OrderSourceDraft(
     base = base,
     catalog = catalog,
-    orderSourceNames = catalog.orderSources,
+    orderSourceNames = catalog.orderSourceNames,
     name = base.name,
     fees = base.fees.map(catalog::editorDraft),
     acceptedPaymentMethods = base.acceptedPaymentMethods.map { accepted ->

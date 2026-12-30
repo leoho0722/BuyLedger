@@ -141,7 +141,7 @@ struct PlatformCapabilityBridgeTests {
         store.object.send(
             intent: SharedPresentation.settings.SettingsIntent.AppLockToggled(isEnabled: true)
         )
-        try await waitForSettings(of: store) { $0.preferences.isBiometricUnlockEnabled }
+        try await waitForSettings(of: store) { $0.preferences.isAppLockEnabled }
         try await environment.object.waitForCommits()
         store.object.send(
             intent: SharedPresentation.settings.SettingsIntent.MigrationStatusTapped.shared

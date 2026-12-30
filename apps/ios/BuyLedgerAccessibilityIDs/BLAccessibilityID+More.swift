@@ -441,7 +441,7 @@ extension BLAccessibilityID {
         static let appliesToNewOrdersToggle = "feeItemEdit.appliesToNewOrdersToggle"
 
         /// 送出被擋下的原因文字
-        static let problemMessage = "feeItemEdit.problemMessage"
+        static let rejectionMessage = "feeItemEdit.problemMessage"
 
         /// 取消按鈕
         static let cancelButton = "feeItemEdit.cancelButton"
@@ -466,7 +466,7 @@ extension BLAccessibilityID {
         static let addAcceptedPaymentMethodButton = "orderSourceEdit.addAcceptedPaymentMethodButton"
 
         /// 送出被擋下的原因文字
-        static let problemMessage = "orderSourceEdit.problemMessage"
+        static let rejectionMessage = "orderSourceEdit.problemMessage"
 
         /// 取消按鈕
         static let cancelButton = "orderSourceEdit.cancelButton"

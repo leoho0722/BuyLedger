@@ -197,7 +197,7 @@ private class RepositoryScenarioRunner(handle: DatabaseHandle, private val locat
             orders.updateReceiptStatus(seenOrder, operation.status).valueOrFail().toRepositoryResult()
         }
 
-        is RepositoryOperation.FetchOrderPhotos -> {
+        is RepositoryOperation.FetchPhotoFiles -> {
             val photos = orders.fetchPhotoFiles(operation.id).valueOrFail()
             RepositoryResult.Photos(photos.map { sha256(readFile(it.path)) })
         }

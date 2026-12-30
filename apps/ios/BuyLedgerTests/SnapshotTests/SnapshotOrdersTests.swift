@@ -14,7 +14,7 @@ import UIKit
 
 @testable import BuyLedger
 
-/// Orders 窄版清單、寬版清單欄與單一訂單列的快照測試，涵蓋多選模式、深色外觀、最大字級與類別名稱
+/// Orders 窄版清單、寬版清單欄、單一訂單列與推入詳情的快照測試，涵蓋多選模式、深色外觀、最大字級與類別名稱
 @MainActor
 struct SnapshotOrdersTests {
 
@@ -135,7 +135,7 @@ struct SnapshotOrdersTests {
     /// - Note: 水平與垂直尺寸分類都設為 `.regular` 模擬 iPad 版面，不需要 iPad 模擬器
     /// - Note: 使用離屏快照，避免 key window 尺寸造成不穩定
     @Test
-    func ordersView_寬版清單欄多選模式_顯示選取列() {
+    func ordersRegularListContent_寬版清單欄多選模式_顯示選取列() {
         // Given
         let viewState = OrderListViewState.makeSample(
             orders: LedgerOrder.sampleOrders,
@@ -222,7 +222,7 @@ struct SnapshotOrdersTests {
     ///
     /// - Note: 只拍清單欄，高度加到 1200 露出全部訂單
     @Test
-    func ordersView_寬版清單欄深色外觀_文字都看得到() {
+    func ordersRegularListContent_寬版清單欄深色外觀_文字都看得到() {
         // Given
         let viewState = OrderListViewState.makeSample(
             orders: makeStatusOrders(),
@@ -250,7 +250,7 @@ struct SnapshotOrdersTests {
     /// - Note: 水平與垂直尺寸分類都設為 `.regular` 模擬 iPad 版面，不需要 iPad 模擬器
     /// - Note: 使用離屏快照，避免 key window 尺寸造成不穩定
     @Test
-    func ordersView_寬版清單欄最大輔助字級_符合基準圖() {
+    func ordersRegularListContent_寬版清單欄最大輔助字級_符合基準圖() {
         // Given
         let viewState = OrderListViewState.makeSample(orders: LedgerOrder.sampleOrders)
 
@@ -269,7 +269,7 @@ struct SnapshotOrdersTests {
     /// - Note: 選取特徵由 `OrdersRegularColumnScopeUITests` 守
     // spectra-scenario: navigation-path-integrity / The selected order row looks like the other rows
     @Test
-    func ordersView_寬版清單欄選取一筆訂單_選取的列沒有底色() {
+    func ordersRegularListContent_寬版清單欄選取一筆訂單_選取的列沒有底色() {
         // Given
         let viewState = OrderListViewState.makeSample(orders: LedgerOrder.sampleOrders)
 
@@ -302,6 +302,32 @@ struct SnapshotOrdersTests {
 
         // Then
         assertSnapshot(of: view, as: .image)
+    }
+
+    /// 驗證 iPhone 推入含成本明細的訂單後，保留詳情導覽列與操作工具列
+    @Test
+    func ordersView_iPhone直向推入含成本明細訂單_符合基準圖() {
+        // Given
+        let orderID = "BL-ORDERS-BASELINE-001"
+        let coordinator = makeCoordinator(
+            orderID: orderID,
+            detail: makeDetailContent(orderID: orderID)
+        )
+        coordinator.open()
+        coordinator.showDetail(of: orderID)
+
+        // When
+        let view = OrdersView(language: .traditionalChinese)
+            .environment(coordinator)
+            .environment(\.locale, AppLanguage.traditionalChinese.locale)
+            .environment(\.calendar, TestEnvironment.fixedCalendar())
+            .environment(\.timeZone, TestEnvironment.fixedCalendar().timeZone)
+            .environment(\.horizontalSizeClass, .compact)
+            .environment(\.verticalSizeClass, .regular)
+            .frame(width: 393, height: 852)
+
+        // Then
+        assertSnapshot(of: view, as: .image(drawHierarchyInKeyWindow: true))
     }
 }
 
@@ -421,6 +447,110 @@ private extension SnapshotOrdersTests {
             chargedAmount: 1_000,
             categories: ["示範類別"],
             paymentMethod: "信用卡"
+        )
+    }
+
+    /// 建立清單只有一筆訂單、開啟詳情時顯示固定內容的 Coordinator
+    ///
+    /// - Parameters:
+    ///   - orderID: 清單列出的訂單編號
+    ///   - detail: 詳情顯示的內容
+    /// - Returns: 還沒開始讀取清單的 Coordinator
+    func makeCoordinator(
+        orderID: LedgerOrder.ID,
+        detail: OrderDetailContent
+    ) -> OrdersCoordinator {
+        let order = LedgerOrder.fixture(id: orderID, date: TestEnvironment.fixedNow)
+        let listViewState = OrderListViewState.makeSample(orders: [order])
+        let detailViewState = OrderDetailViewState.makeSample(content: .loaded(detail))
+        var factories = OrdersStoreFactories.previewValue
+        factories.orderList = OrderListStoreFactory(make: {
+            OrderListStoreFactory.Handle(fixed: listViewState)
+        })
+        factories.orderDetail = OrderDetailStoreFactory(make: { _ in
+            OrderDetailStoreFactory.Handle(fixed: detailViewState)
+        })
+        return OrdersCoordinator(
+            factories: factories,
+            photoService: .previewValue,
+            photoLoader: .fixed(photosByHash: [:]),
+            navigate: { _ in }
+        )
+    }
+
+    /// 建立含三種運費與三筆費用的詳情：收款 10,000，總成本 6,961.8，獲利 3,038.2
+    ///
+    /// - Parameter orderID: 訂單編號
+    /// - Returns: 詳情顯示的內容
+    func makeDetailContent(orderID: LedgerOrder.ID) -> OrderDetailContent {
+        OrderDetailContent(
+            id: orderID,
+            displayID: "BL-ORDERS-BASEL",
+            customerName: "林書宇",
+            status: .shipping,
+            date: TestEnvironment.fixedNow,
+            currencyCode: "JPY",
+            orderSource: "蝦皮",
+            categories: ["美妝"],
+            campaignNames: [],
+            financials: OrderDetailFinancials(
+                revenue: 10_000,
+                totalCost: .literal("6961.8"),
+                fees: .literal("441.8"),
+                profit: .literal("3038.2"),
+                isProfitNegative: false,
+                margin: .literal("0.30382")
+            ),
+            cardless: nil,
+            costBreakdown: OrderDetailCostBreakdown(
+                totalCost: .literal("6961.8"),
+                components: [
+                    OrderDetailCostComponent(id: "itemCost", kind: .itemCost, amount: 6_000),
+                    OrderDetailCostComponent(
+                        id: "domesticShipping",
+                        kind: .domesticShipping,
+                        amount: 80
+                    ),
+                    OrderDetailCostComponent(
+                        id: "internationalShipping",
+                        kind: .internationalShipping,
+                        amount: 320
+                    ),
+                    OrderDetailCostComponent(
+                        id: "foreignDomesticShipping",
+                        kind: .foreignDomesticShipping,
+                        amount: 120
+                    ),
+                    makeFeeComponent(name: "平台手續費", index: 0, amount: 300),
+                    makeFeeComponent(name: "刷卡手續費", index: 1, amount: .literal("91.8")),
+                    makeFeeComponent(name: "金流手續費", index: 2, amount: 50),
+                ]
+            ),
+            items: [
+                OrderDetailItem(id: "item-1", name: "示範商品", quantity: 1, subtotal: 30_000),
+            ],
+            notes: nil,
+            statusOptions: OrderStatus.allCases.filter { $0 != .merged },
+            canMerge: true
+        )
+    }
+
+    /// 建立一個費用項目
+    ///
+    /// - Parameters:
+    ///   - name: 費用名稱
+    ///   - index: 在列出的費用中的位置
+    ///   - amount: 金額
+    /// - Returns: 費用的成本項目
+    func makeFeeComponent(
+        name: String,
+        index: Int,
+        amount: Decimal
+    ) -> OrderDetailCostComponent {
+        OrderDetailCostComponent(
+            id: "fee-\(name)",
+            kind: .fee(name: name, index: index),
+            amount: amount
         )
     }
 }

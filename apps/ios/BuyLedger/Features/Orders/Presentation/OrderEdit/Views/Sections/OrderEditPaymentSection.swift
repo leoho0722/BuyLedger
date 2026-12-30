@@ -43,7 +43,7 @@ private extension OrderEditPaymentSection {
     /// 客戶實付與付款方式需要的折抵、補款欄位
     @ViewBuilder
     var fields: some View {
-        OrderEditDecimalField(
+        OrderEditAmountRow(
             title: "orders.edit.label.customerPayment",
             value: bindings.number(for: .chargedAmount),
             field: .chargedAmount,
@@ -52,7 +52,7 @@ private extension OrderEditPaymentSection {
         )
 
         if editor.flags.isCardless {
-            OrderEditDecimalField(
+            OrderEditAmountRow(
                 title: "orders.detail.label.cardlessDeduction",
                 value: bindings.number(for: .cardlessDeduction),
                 field: .cardlessDeduction,
@@ -60,7 +60,7 @@ private extension OrderEditPaymentSection {
                 identifier: BLAccessibilityID.OrderEdit.cardlessDeductionField
             )
 
-            OrderEditDecimalField(
+            OrderEditAmountRow(
                 title: "orders.detail.label.cardlessTopup",
                 value: bindings.number(for: .cardlessSupplement),
                 field: .cardlessSupplement,

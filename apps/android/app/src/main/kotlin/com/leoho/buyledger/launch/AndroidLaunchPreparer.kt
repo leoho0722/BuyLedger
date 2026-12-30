@@ -161,15 +161,15 @@ class AndroidLaunchPreparer(
      *
      * @param emitter 接收結果的物件
      */
-    override suspend fun observe(emitter: LaunchReadinessEmitter) {
+    override suspend fun prepare(emitter: LaunchReadinessEmitter) {
         coroutineScope {
-            launch { readiness.value = prepare() }
+            launch { readiness.value = openOrFinishMove() }
             readiness.onEach { emitter.emit(it) }.first { it is LaunchReadiness.DataAvailable }
         }
     }
 
     /**
-     * 執行使用者選的處置，結果由 [observe] 送出
+     * 執行使用者選的處置，結果由 [prepare] 送出
      *
      * @param resolutionCode [LedgerResolution.code]
      * @param explanation 使用者做選擇時的原因；和目前的不同時不執行
@@ -190,7 +190,7 @@ class AndroidLaunchPreparer(
      *
      * @return 帳本可以使用，或不能使用的原因
      */
-    private suspend fun prepare(): LaunchReadiness {
+    private suspend fun openOrFinishMove(): LaunchReadiness {
         val unfinishedMove = findUnfinishedMove() ?: return openLedger()
         // 使用者已經決定移開，做完之前不再開啟原本的帳本
         return finishMove(unfinishedMove)

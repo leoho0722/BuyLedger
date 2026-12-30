@@ -19,14 +19,14 @@ import kotlin.time.Instant
  * 分析頁的統計
  *
  * @property trendBuckets 走勢圖的每一段，由舊到新
- * @property trendRatio 期間獲利相對上一個等長期間的成長率；上一個期間的獲利合計為 0 時為 `null`
+ * @property profitGrowth 期間獲利相對上一個等長期間的成長率；上一個期間的獲利合計為 0 時為 `null`
  * @property categories 類別的獲利排行，獲利相同時依名稱
  * @property costSegments 全部期間的成本結構，只列出大於 0 的項目
  * @property totalCost 全部期間的總成本
  */
 public data class InsightsStats(
     val trendBuckets: List<InsightsTrendBucket>,
-    val trendRatio: BigDecimal?,
+    val profitGrowth: BigDecimal?,
     val categories: List<InsightsCategory>,
     val costSegments: List<CostLine>,
     val totalCost: BigDecimal,
@@ -61,7 +61,7 @@ public data class InsightsStats(
             val trendBuckets = trendBuckets(attributedOrders, range, now, calendar)
             return InsightsStats(
                 trendBuckets = trendBuckets,
-                trendRatio = growth(
+                profitGrowth = growth(
                     current = trendBuckets.total(InsightsTrendBucket::profit),
                     previous = previousPeriodProfit(attributedOrders, range, now, calendar),
                 ),

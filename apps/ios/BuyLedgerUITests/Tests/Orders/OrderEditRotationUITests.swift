@@ -57,7 +57,7 @@ final class OrderEditRotationUITests: BLUITestCase {
         )
         try requireCondition(keyboard.waitForExistence(timeout: 10), in: app, "轉回直向後編輯表單鍵盤未保留")
         let selectedOrderID = try requireValue(
-            orders.pathProjectedOrderID(),
+            orders.selectedOrderID(),
             in: app,
             "方向改變後 Orders path 標記不存在"
         )
@@ -67,6 +67,6 @@ final class OrderEditRotationUITests: BLUITestCase {
         try edit.tapCancel()
 
         // Then
-        try requireCondition(app.alertPresented(timeout: 10), in: app, "取消修改草稿後未顯示既有捨棄確認")
+        try requireCondition(app.hasAlert(timeout: 10), in: app, "取消修改草稿後未顯示既有捨棄確認")
     }
 }

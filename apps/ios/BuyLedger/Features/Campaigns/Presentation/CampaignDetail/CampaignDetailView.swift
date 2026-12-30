@@ -47,7 +47,7 @@ private extension CampaignDetailView {
 
         case .failed:
             BLLoadFailureView(
-                message: "campaigns.list.message.campaignsLoadedTry",
+                message: "campaigns.list.message.campaignsLoadFailed",
                 onRetry: {
                     send(CampaignDetailIntent.RetryRequested.shared)
                 },

@@ -15,7 +15,7 @@ final class DashboardLaunchLoadingUITests: BLUITestCase {
     /// 驗證冷啟動停在首頁時，首頁的開團卡列出進行中的四月韓國團
     ///
     /// - Throws: App 啟動失敗、首頁未就緒或開團列無法捲入可見範圍時丟出測試錯誤
-    func testTask_冷啟動停在首頁_開團卡列出進行中開團() throws {
+    func testLaunch_冷啟動停在首頁_開團卡列出進行中開團() throws {
         // Given
         let options = LaunchOptions(seed: .campaignsWithOrders)
         let campaignID = CampaignSeedFixture.koreaCampaignID

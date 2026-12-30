@@ -390,12 +390,12 @@ private extension BLUITestHarness {
 
         switch configuration.persistenceMode {
         case .inMemory:
-            resetPersistedState()
+            resetUserDefaults()
 
         case .persistent:
             let storeURL = configuration.persistentStoreURL
             if configuration.shouldResetPersistentStore {
-                resetPersistedState()
+                resetUserDefaults()
                 removePersistentStore(at: storeURL)
             }
             if configuration.hasLegacyStore,
@@ -411,7 +411,7 @@ private extension BLUITestHarness {
     }
 
     /// 清除 App 的 `UserDefaults` 測試資料
-    func resetPersistedState() {
+    func resetUserDefaults() {
         if let domain = Bundle.main.bundleIdentifier {
             UserDefaults.standard.removePersistentDomain(forName: domain)
         } else {

@@ -11,7 +11,7 @@ import com.leoho.buyledger.shared.coremodel.nameKey
  * @return 名稱清單，順序和主檔相同
  */
 public fun LookupCatalog.names(kind: LookupKind): List<String> = when (kind) {
-    LookupKind.ORDER_SOURCE -> orderSources
+    LookupKind.ORDER_SOURCE -> orderSourceNames
     LookupKind.CATEGORY -> categories
     LookupKind.PAYMENT_METHOD -> paymentMethods.map { it.name }
     LookupKind.RECONCILIATION_STATUS -> reconciliationStatuses

@@ -103,7 +103,7 @@ private fun LookupManagementFormSheet(
                 name = shownForm.form.name,
                 isEnabled = !shownForm.form.isSaving,
                 problem = shownForm.form.problem,
-                saveFailedId = R.string.orders_lookup_message_item_added_try,
+                saveFailedId = R.string.orders_lookup_message_item_addition_failed,
                 onNameChange = onNameChange,
             )
 
@@ -113,7 +113,7 @@ private fun LookupManagementFormSheet(
                 name = shownForm.form.name,
                 isEnabled = !shownForm.form.isSaving,
                 problem = shownForm.form.problem,
-                saveFailedId = R.string.orders_lookup_message_item_renamed_try,
+                saveFailedId = R.string.orders_lookup_message_item_rename_failed,
                 onNameChange = onNameChange,
             )
         }

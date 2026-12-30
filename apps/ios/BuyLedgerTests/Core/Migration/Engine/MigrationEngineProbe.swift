@@ -28,7 +28,7 @@ actor MigrationEngineProbe {
     private var runningCount = 0
 
     /// 是否已經放行
-    private var isOpen = false
+    private var isReleased = false
 
     /// 停住中的工作
     private var waiters: [CheckedContinuation<Void, Never>] = []
@@ -79,15 +79,15 @@ extension MigrationEngineProbe {
         runningCount += 1
         maximumRunningCount = max(maximumRunningCount, runningCount)
         startContinuation.yield(request)
-        if !isOpen {
+        if !isReleased {
             await withCheckedContinuation { waiters.append($0) }
         }
         runningCount -= 1
     }
 
     /// 放行停住的工作，之後的工作不再停住
-    func open() {
-        isOpen = true
+    func releaseRequests() {
+        isReleased = true
         for waiter in waiters {
             waiter.resume()
         }

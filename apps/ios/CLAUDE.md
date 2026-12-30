@@ -113,7 +113,7 @@
   - 「更多」底下的 Feature 共用 `MoreCoordinator` 的堆疊，不另立 Coordinator：同一個分頁只有一個導覽堆疊。
   - 跨視窗共用的狀態 (啟動、App 鎖定、同意頁、寫入失敗通知、介面語言) 放在整個行程只有一份的 `AppSession`，不放進 `AppCoordinator`。
   - `AppCoordinator` 只由組裝根與根畫面使用 (`AppCoordinatorReferenceTests` 的允許清單守門)，其他畫面與分頁的 Coordinator 以注入的 `navigate` 交出目的地；分頁之間不互相引用由 `FeatureCoordinatorReferenceTests` 守門。
-  - 目前的介面語言來自 `AppSession` 的狀態，只由 `RootView` 讀 `AppCoordinator.language`，再以建構參數往下傳；其他畫面使用這個參數或 `@Environment(\.locale)`，不從根 Coordinator 讀 (`LanguageProjectionBoundaryTests` 守門)。
+  - 目前的介面語言來自 `AppSession` 的狀態，只由 `RootView` 讀 `AppCoordinator.language`，再以建構參數往下傳；其他畫面使用這個參數或 `@Environment(\.locale)`，不從根 Coordinator 讀 (`AppCoordinatorLanguageReadTests` 守門)。
   - 常駐分頁 (總覽、訂單、開團、分析) 的 Coordinator 在 `tabSelected()` 與 `tabDeselected()` 把 `TabVisibilityChanged` 交給它的共用 Store：Store 在離開期間不重新計算，漏掉顯示的那一次會停在舊的內容。
 - **`path` 的元素與 sheet 持有 `SharedStoreHandle`，以識別值比較**：Store 的壽命等於導覽元素，移除元素就關閉 Store。
 - **關閉動畫期間可能收到下一個呈現要求的 Coordinator，要先保留要求** (目前是 `OrdersCoordinator`)：關閉完成前呈現的項目會被系統丟棄，寫法見 `.claude/rules/ios-navigation.md`。
@@ -160,7 +160,7 @@
 - **Production 的 SwiftData 容器在同一 process 最多建立一個，需要匯入時才建立**：多個容器會讓同一 process 的資料狀態不一致 (即使 SQLite 同名)。`BuyLedgerApp.init` 以 `AppLaunchConfigurator.prepareLegacyStore()` 取得還沒開啟的 `LegacyStore`，由它開啟一次並保管；不另建容器或存取全域單例。
   - 啟動時不先開啟：已經切換的裝置不需要它，打不開或開啟時終止都不應該擋住帳本。
   - `makeBootstrap` 只由 `AppLaunchConfigurator` 呼叫，`make` 維持 `private`。
-- **正式 App 不載入範例資料**，首次啟動是真正的空狀態；`LedgerOrder.sampleOrders`、`FxRateSnapshot.fallback` 只用於 Preview 與測試。
+- **正式 App 不載入範例資料**，首次啟動是真正的空狀態；`LedgerOrder.sampleOrders`、`FxRateSnapshot.sample` 只用於 Preview 與測試。
   - Preview 的記憶體 Database 只 seed 一次 `LedgerOrder.sampleOrders` 與 `CurrencyCode.defaults`，幣別快取標成永不過期，Preview 不發網路請求；`previewValue` 寫在型別的主檔，以 `#if DEBUG` 包住。
 
 ### 資料遷移 (SwiftData → 共用資料庫)
@@ -192,7 +192,7 @@
 
 - **Feature 分 `Presentation/`、`Domain/`、`Data/`，沒有內容的層不建資料夾**：根畫面放 `Presentation/Root/`。
   - 檔案多的畫面資料夾再依用途分 `Views/`、`Queries/`、`Models/` 等子資料夾，`<Feature>ViewState`、`<Feature>StoreFactory` 與輸出型別留在畫面資料夾最上層 (如 `Orders/Presentation/OrderEdit/`)。
-  - `Data/` 只平放 Service 主檔、只給 Service 內部用的型別 (如傳輸型別)、轉接 `shared/` 介面的型別，以及遷移比對使用的 `Legacy…Reader`、`Shared…Reader` 與 `<Feature>Mirror`；有多個 Service 也不分子資料夾。
+  - `Data/` 只平放 Service 主檔、只給 Service 內部用的型別 (如傳輸型別)、轉接 `shared/` 介面的型別，以及遷移比對使用的 `Legacy…Reader`、`Shared…Reader` 與 `<Feature>ReadComparison`；有多個 Service 也不分子資料夾。
 
 ### 既有架構 (新程式碼沿用現行寫法)
 

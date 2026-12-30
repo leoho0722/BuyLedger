@@ -96,7 +96,7 @@ private fun DiscardConfirmation(onIntent: (OrderEditIntent) -> Unit) {
             BLDialogAction(discardLabel, isDestructive = true) { onIntent(OrderEditIntent.DiscardConfirmed) },
         ),
         cancelLabel = stringResource(R.string.orders_list_label_keep_editing),
-        onCancel = { onIntent(OrderEditIntent.DiscardDismissed) },
+        onCancel = { onIntent(OrderEditIntent.DiscardCancelled) },
     )
 }
 
@@ -104,8 +104,8 @@ private fun DiscardConfirmation(onIntent: (OrderEditIntent) -> Unit) {
 @get:StringRes
 private val OrderEditProblem.messageId: Int
     get() = when (this) {
-        OrderEditProblem.SAVE_FAILED -> R.string.orders_general_message_order_saved_try
-        OrderEditProblem.MERGE_FAILED -> R.string.orders_general_message_merged_order_saved
+        OrderEditProblem.SAVE_FAILED -> R.string.orders_general_message_order_save_failed
+        OrderEditProblem.MERGE_FAILED -> R.string.orders_general_message_merged_order_save_failed
         OrderEditProblem.PHOTO_UNAVAILABLE -> R.string.orders_edit_message_photo_unavailable
         OrderEditProblem.OPTION_NOT_ADDED -> R.string.orders_edit_message_option_not_added
     }

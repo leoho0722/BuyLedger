@@ -24,7 +24,7 @@ struct BackendClient: Sendable {
     /// - Throws: 主機名稱沒有設定或格式不對、傳輸失敗、連不上 App Check 或呼叫端被取消時丟出
     ///   `.transport(underlying:)`；拿不到 token，或換新 token 後仍回 401 時丟出
     ///   `.appVerificationFailed(underlying:)`
-    var respond: Respond
+    var fetchResponse: FetchResponse
 }
 
 // MARK: - Init
@@ -43,13 +43,13 @@ extension BackendClient {
         tokenSource: AppCheckTokenSource
     ) {
         self.init(
-            respond: { route throws(APIError) in
+            fetchResponse: { route throws(APIError) in
                 let url = try Self.makeURL(
                     host: configurationStore.string(forKey: Self.hostConfigurationKey),
                     path: route.path
                 )
 
-                let firstToken = try await tokenSource.token(route.firstToken)
+                let firstToken = try await tokenSource.token(route.firstTokenKind)
                 let firstResponse = try await Self.send(
                     route,
                     to: url,
@@ -61,7 +61,7 @@ extension BackendClient {
                 }
 
                 // token 剛好過期或簽署的公鑰輪替時，換新就能通過
-                let renewedToken = try await tokenSource.token(route.renewedToken)
+                let renewedToken = try await tokenSource.token(route.retryTokenKind)
                 let secondResponse = try await Self.send(
                     route,
                     to: url,
@@ -81,8 +81,8 @@ extension BackendClient {
 
 extension BackendClient {
 
-    /// `respond` 的函式型別
-    typealias Respond = @Sendable (
+    /// `fetchResponse` 的函式型別
+    typealias FetchResponse = @Sendable (
         _ route: BackendRoute
     ) async throws(APIError) -> BackendResponse
 }
@@ -100,7 +100,7 @@ extension BackendClient {
             "BackendClient.previewValue 只能在 Preview、UI Test 或單元測試中使用"
         )
         return Self(
-            respond: { _ throws(APIError) in
+            fetchResponse: { _ throws(APIError) in
                 throw .transport(
                     underlying: NSError(
                         domain: "com.leoho.BuyLedger.networking",
@@ -123,9 +123,9 @@ extension BackendClient {
     ///
     /// - Parameter route: 要呼叫的路由
     /// - Returns: 回應內容
-    /// - Throws: 狀態碼不是 2xx 時丟出 `.http(statusCode:)`；其他失敗和 `respond` 相同
+    /// - Throws: 狀態碼不是 2xx 時丟出 `.http(statusCode:)`；其他失敗和 `fetchResponse` 相同
     func data(from route: BackendRoute) async throws(APIError) -> Data {
-        try await respond(route).successBody()
+        try await fetchResponse(route).successBody()
     }
 
     /// 送出一個請求並把 2xx 的內容解碼成指定的型別，不認得的欄位會略過
@@ -139,7 +139,7 @@ extension BackendClient {
         _ type: Value.Type,
         from route: BackendRoute
     ) async throws(APIError) -> Value {
-        try await respond(route).value(type)
+        try await fetchResponse(route).value(type)
     }
 }
 

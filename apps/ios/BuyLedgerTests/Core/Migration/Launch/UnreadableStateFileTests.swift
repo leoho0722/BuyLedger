@@ -28,7 +28,7 @@ struct UnreadableStateFileTests {
     func perform_退役裝置的狀態檔讀不到_確認後由共用資料庫的紀錄重建() async throws {
         // Given
         let device = try MigrationTestDevice(inserting: [MigrationTestDevice.makeOrderRecord()])
-        try await device.switchToSharedStore { orders in
+        try await device.switchToSharedLedger { orders in
             try await orders.putOrder(.fixture(id: "B0001"))
         }
         let state = try #require(device.state)
@@ -125,11 +125,11 @@ struct UnreadableStateFileTests {
         // Given
         let device = try MigrationTestDevice(inserting: [MigrationTestDevice.makeOrderRecord()])
         if isSwitched {
-            try await device.switchToSharedStore()
+            try await device.switchToSharedLedger()
         } else {
             try await device.importLegacyStore()
         }
-        try SharedStoreDamage.fileTruncated.apply(to: device)
+        try SharedLedgerDamage.fileTruncated.apply(to: device)
         try replaceStateFileWithUnreadableOne(on: device)
         let databaseData = try Data(contentsOf: device.sharedDatabaseURL)
         let filePaths = try device.filePaths()
@@ -353,7 +353,7 @@ struct UnreadableStateFileTests {
         // Given
         let device = try MigrationTestDevice(inserting: [MigrationTestDevice.makeOrderRecord()])
         if isSwitched {
-            try await device.switchToSharedStore()
+            try await device.switchToSharedLedger()
         } else {
             try await device.importLegacyStore()
         }
@@ -400,7 +400,7 @@ struct UnreadableStateFileTests {
         // Given
         let device = try MigrationTestDevice(inserting: [MigrationTestDevice.makeOrderRecord()])
         if isSwitched {
-            try await device.switchToSharedStore()
+            try await device.switchToSharedLedger()
         } else {
             try await device.importLegacyStore()
         }

@@ -172,7 +172,7 @@ internal fun OrderListState.receivingData(data: OrderListData): OrderListNext {
         ),
     ).refiltered().withSynchronizedSheets()
     val outputs = buildList<OrderListOutput> {
-        if (excluded.isNotEmpty()) add(OrderListOutput.DatePeriodExcluded(excluded))
+        if (excluded.isNotEmpty()) add(OrderListOutput.OrdersExcludedByDatePeriod(excluded))
         if (isFilterResultSettled) add(OrderListOutput.FiltersChanged)
     }
     return Next(updated, outputs = outputs)

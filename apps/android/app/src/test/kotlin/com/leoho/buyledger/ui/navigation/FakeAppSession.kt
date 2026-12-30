@@ -49,7 +49,7 @@ internal class FakeAppSession(phase: LaunchPhase = LaunchPhase.DataAvailable) {
     val state: StateFlow<AppSessionState> = mutableState.asStateFlow()
 
     /** 離開的畫面有一次寫入失敗 */
-    fun fail() {
+    fun addLateFailure() {
         failureCount += 1
         mutableState.value = makeState()
     }

@@ -88,14 +88,14 @@ internal class WriteFunctionTable(private val location: LedgerStorageLocation) {
      */
     private fun makeItemWrites(): List<WriteFunction<LookupRepository>> = listOf(
         WriteFunction("addItem") {
-            it.addItem(LookupKind.PAYMENT_METHOD, LookupItemAddition(" Card ", PaymentMethodFlags(true, false)))
+            it.addItem(LookupKind.PAYMENT_METHOD, LookupItemAddition(" Cardless ", PaymentMethodFlags(true, false)))
         },
         WriteFunction("renameItem") {
             it.renameItem(LookupManagedKind.RECONCILIATION_STATUS, LookupItemRename(renamedStatus, "New"))
         },
         WriteFunction("applyPaymentMethodEdit") {
-            val card = PaymentMethodInfo("Card", PaymentMethodFlags(true, false))
-            it.applyPaymentMethodEdit(card, "Bank", PaymentMethodFlags(false, true))
+            val cardlessMethod = PaymentMethodInfo("Cardless", PaymentMethodFlags(true, false))
+            it.applyPaymentMethodEdit(cardlessMethod, "Bank", PaymentMethodFlags(false, true))
         },
         WriteFunction("addAcceptedPaymentMethod") {
             it.addAcceptedPaymentMethod("Source", LookupItemAddition("Wallet", PaymentMethodFlags(true, false)))

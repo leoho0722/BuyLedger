@@ -72,14 +72,14 @@ fun InsightsScreen(
             InsightsContent.Failed -> BLCenteredContent(padding) {
                 BLLoadFailure(
                     title = stringResource(R.string.common_ui_label_unable_load),
-                    message = stringResource(R.string.orders_general_message_orders_loaded_try),
+                    message = stringResource(R.string.orders_general_message_orders_load_failed),
                     onRetry = { onIntent(InsightsIntent.RetryRequested) },
                 )
             }
 
             InsightsContent.Empty -> BLCenteredContent(padding) {
                 LKEmptyState(
-                    title = stringResource(R.string.insights_chart_label_enough_data_insights),
+                    title = stringResource(R.string.insights_chart_label_not_enough_data_for_insights),
                     message = stringResource(R.string.insights_chart_message_add_few_orders),
                     icon = BLIcons.BarChart,
                 )

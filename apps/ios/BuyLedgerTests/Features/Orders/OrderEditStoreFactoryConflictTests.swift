@@ -152,7 +152,7 @@ struct OrderEditStoreFactoryConflictTests {
             let orders = try await access.fetchOrders()
             let photos = try await access.fetchOrderPhotos("A0001")
             #expect(isPhotoKeptInConflict)
-            #expect(outputs == [.closed])
+            #expect(outputs == [.closeRequested])
             #expect(!FileManager.default.fileExists(atPath: staged.path))
             #expect(orders == [current])
             #expect(photos == [])
@@ -247,7 +247,7 @@ struct OrderEditStoreFactoryConflictTests {
             let orders = try await access.fetchOrders()
             #expect(!deleted.canSave)
             #expect(!deleted.isDiscardConfirmationPresented)
-            #expect(handle.host.takeOutputs() == [.closed])
+            #expect(handle.host.takeOutputs() == [.closeRequested])
             #expect(orders == [])
             #expect(handle.close().isEmpty)
         }
@@ -287,7 +287,7 @@ struct OrderEditStoreFactoryConflictTests {
             // Then
             let orders = try await access.fetchOrders().sorted { $0.id < $1.id }
             #expect(outputsBeforeClosing == [])
-            #expect(handle.host.takeOutputs() == [.closed])
+            #expect(handle.host.takeOutputs() == [.closeRequested])
             #expect(orders == [primary, changedSecondary])
             #expect(handle.close().isEmpty)
         }

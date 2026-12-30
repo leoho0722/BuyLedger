@@ -143,7 +143,7 @@ private extension OrdersRegularListColumn {
             isSelected: host.viewState.datePeriod == period,
             systemImage: "calendar"
         ) {
-            send(OrderListIntent.DatePeriodPicked(period: period.sharedDatePeriod))
+            send(OrderListIntent.DatePeriodSelected(period: period.sharedDatePeriod))
         }
         .accessibilityIdentifier(BLAccessibilityID.Orders.dateChip(period.id))
     }
@@ -257,7 +257,7 @@ private extension OrdersRegularListColumn {
 
         if items.isEmpty {
             LKEmptyState(
-                AppLanguage.resolve("orders.list.label.matchingOrders", locale: locale),
+                AppLanguage.resolve("orders.list.label.noMatchingOrders", locale: locale),
                 systemImage: "tray"
             )
             .padding(.top, LKSpacing.spacing24)
@@ -332,7 +332,7 @@ private extension OrdersRegularListColumn {
         .accessibilityIdentifier(BLAccessibilityID.Orders.row(orderID: item.id))
         .accessibilityAddTraits(isSelected ? .isSelected : [])
         .contextMenu {
-            OrderDetailRowMenu(canMerge: item.canMerge) {
+            OrderRowMenu(canMerge: item.canMerge) {
                 send(OrderListIntent.MergeOrderTapped(orderId: item.id))
             } onDelete: {
                 send(OrderListIntent.DeleteOrderTapped(orderId: item.id))
@@ -365,7 +365,7 @@ private extension OrdersRegularListColumn {
     var selectedPaymentMethod: Binding<String?> {
         host.binding(
             { $0.selectedPaymentMethod },
-            send: { OrderListIntent.PaymentMethodPicked(paymentMethod: $0) }
+            send: { OrderListIntent.PaymentMethodSelected(paymentMethod: $0) }
         )
     }
 
@@ -405,7 +405,7 @@ private extension OrdersRegularListColumn {
 
 #Preview("訂單清單欄載入失敗") {
     regularColumnPreview(
-        .makeSample(loadState: .failed("orders.general.message.ordersLoadedTry"))
+        .makeSample(loadState: .failed("orders.general.message.ordersLoadFailed"))
     )
 }
 

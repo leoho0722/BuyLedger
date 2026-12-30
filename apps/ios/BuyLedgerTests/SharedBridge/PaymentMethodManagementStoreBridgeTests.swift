@@ -61,7 +61,7 @@ struct PaymentMethodManagementStoreBridgeTests {
                 environment: environment,
                 makeUUID: { UUID() }
             )
-            try await addPaymentMethod("轉帳", isBankTransfer: true, to: environment)
+            try await putPaymentMethod("轉帳", isBankTransfer: true, in: environment)
             for id in ["A1", "A2"] {
                 try await orders.putOrder(
                     LedgerOrder.fixture(
@@ -125,7 +125,7 @@ struct PaymentMethodManagementStoreBridgeTests {
                 environment: environment,
                 makeUUID: { UUID() }
             )
-            try await addPaymentMethod("轉帳", isBankTransfer: true, to: environment)
+            try await putPaymentMethod("轉帳", isBankTransfer: true, in: environment)
             try await orders.putOrder(
                 LedgerOrder.fixture(
                     id: "A1",
@@ -170,11 +170,11 @@ struct PaymentMethodManagementStoreBridgeTests {
     func send_別處已修改_標示原因並載入最新內容() async throws {
         try await SharedLedgerTestSupport.withLedger { environment in
             // Given
-            try await addPaymentMethod("轉帳", to: environment)
+            try await putPaymentMethod("轉帳", in: environment)
             let facade = environment.object.makePaymentMethodManagementStore()
             facade.send(intent: PaymentMethodManagementIntent.EditTapped(name: "轉帳"))
             _ = try await firstViewState(of: facade) { $0.form != nil }
-            try await addPaymentMethod("轉帳", isBankTransfer: true, to: environment)
+            try await putPaymentMethod("轉帳", isBankTransfer: true, in: environment)
             facade.send(intent: PaymentMethodManagementIntent.NameChanged(name: "匯款"))
 
             // When
@@ -276,10 +276,10 @@ private extension PaymentMethodManagementStoreBridgeTests {
     ///   - isBankTransfer: 是否為銀行匯款
     ///   - environment: 使用共用資料庫的共用物件
     /// - Throws: 寫入失敗時丟出錯誤
-    func addPaymentMethod(
+    func putPaymentMethod(
         _ name: String,
         isBankTransfer: Bool = false,
-        to environment: KotlinReference<SharedEnvironment>
+        in environment: KotlinReference<SharedEnvironment>
     ) async throws {
         try await SharedLookupTestAccess(environment: environment).putPaymentMethod(
             PaymentMethodInfo(name: name, isCardless: false, isBankTransfer: isBankTransfer)

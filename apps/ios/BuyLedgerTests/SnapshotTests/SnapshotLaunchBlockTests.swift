@@ -11,7 +11,7 @@ import Testing
 
 @testable import BuyLedger
 
-/// `LaunchBlockView` 與 `LaunchPreparingView` 的快照測試，涵蓋每一種阻擋原因的淺色與深色外觀
+/// `LaunchBlockView`、`LaunchPreparingView` 與 `PersistenceFailureView` 的快照測試，涵蓋每一種阻擋原因的淺色與深色外觀
 @MainActor
 struct SnapshotLaunchBlockTests {
 
@@ -86,7 +86,7 @@ struct SnapshotLaunchBlockTests {
     func launchBlockView_切換沒有完成且最大字級_文字完整換行() {
         // Given
         let block = LaunchBlock(
-            reason: .switchAborted(.repeatedInterruptions),
+            reason: .switchNotCompleted(.repeatedInterruptions),
             legacyStore: .pending(orderCount: 1_239),
             sharedOrderCount: 1_240,
             hasFailedResolution: true
@@ -167,9 +167,9 @@ struct SnapshotLaunchBlockTests {
     // spectra-scenario: honest-state-feedback / Recovery instruction is actionable
     /// 驗證 SwiftData 要先復原時，根畫面只顯示持久層失敗畫面，不顯示主內容
     @Test
-    func rootView_SwiftData打不開_只顯示失敗畫面() {
+    func launchPhaseView_SwiftData打不開_只顯示失敗畫面() {
         // Given
-        let phase = AppSessionViewState.Phase.storeUnavailable(PersistenceFailureViewState())
+        let phase = AppSessionViewState.Phase.legacyStoreUnavailable(PersistenceFailureViewState())
 
         // When
         let view = makePhaseView(phase)
@@ -188,9 +188,9 @@ struct SnapshotLaunchBlockTests {
     ///
     /// - Parameter variant: 要驗證的外觀與字級
     @Test("持久層失敗畫面的深色外觀與最大字級", arguments: SnapshotAppearance.darkAndLargestText)
-    func rootView_SwiftData打不開_不同外觀與字級都看得到(variant: SnapshotAppearance) {
+    func launchPhaseView_SwiftData打不開_不同外觀與字級都看得到(variant: SnapshotAppearance) {
         // Given
-        let phase = AppSessionViewState.Phase.storeUnavailable(PersistenceFailureViewState())
+        let phase = AppSessionViewState.Phase.legacyStoreUnavailable(PersistenceFailureViewState())
 
         // When
         let view = makePhaseView(phase)
@@ -209,11 +209,30 @@ struct SnapshotLaunchBlockTests {
         )
     }
 
+    /// 驗證資料無法開啟時，阻斷畫面顯示說明文字與「改用空白資料庫繼續」按鈕，畫面符合基準圖
+    ///
+    /// - Note: 復原按鈕的 prominent 玻璃樣式在離屏渲染會整張變黑，改於 key window 渲染
+    @Test
+    func persistenceFailureView_持久化錯誤_符合基準圖() {
+        // Given
+
+        // When
+        let view = PersistenceFailureView(
+            viewState: PersistenceFailureViewState(),
+            send: { _ in }
+        )
+            .environment(\.locale, AppLanguage.traditionalChinese.locale)
+            .frame(width: 393, height: 852)
+
+        // Then
+        assertSnapshot(of: view, as: .image(drawHierarchyInKeyWindow: true))
+    }
+
     /// 驗證主內容出現之前，根畫面只顯示關卡對應的空白、準備中或阻擋畫面
     ///
     /// - Parameter example: 要拍攝的關卡
     @Test(arguments: GateExample.all)
-    func rootView_主內容出現之前_只顯示關卡的畫面(example: GateExample) {
+    func launchPhaseView_主內容出現之前_只顯示關卡的畫面(example: GateExample) {
         // Given
         let phase = example.phase
 
@@ -335,7 +354,7 @@ extension SnapshotLaunchBlockTests {
         static let switchBackupFailed = Self(
             name: "switchBackupFailed",
             block: LaunchBlock(
-                reason: .switchAborted(.backupFailed),
+                reason: .switchNotCompleted(.backupFailed),
                 legacyStore: .pending(orderCount: nil)
             )
         )
@@ -478,7 +497,7 @@ extension SnapshotLaunchBlockTests {
             Self(
                 name: "switchAborted",
                 block: LaunchBlock(
-                    reason: .switchAborted(.switchAborted),
+                    reason: .switchNotCompleted(.switchAborted),
                     legacyStore: .pending(orderCount: 1_239),
                     sharedOrderCount: 1_240
                 )
@@ -487,7 +506,7 @@ extension SnapshotLaunchBlockTests {
             Self(
                 name: "switchInsufficientSpace",
                 block: LaunchBlock(
-                    reason: .switchAborted(.insufficientSpace),
+                    reason: .switchNotCompleted(.insufficientSpace),
                     legacyStore: .pending(orderCount: 1_239)
                 )
             ),

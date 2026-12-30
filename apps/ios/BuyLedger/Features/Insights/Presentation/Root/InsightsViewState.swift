@@ -37,7 +37,7 @@ extension InsightsViewState {
             content = .loading
 
         case .failed:
-            content = .failed("orders.general.message.ordersLoadedTry")
+            content = .failed("orders.general.message.ordersLoadFailed")
 
         case .empty:
             content = .empty

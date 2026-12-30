@@ -25,7 +25,7 @@ import kotlin.math.roundToInt
  * @property photos 寫好的暫存檔，依挑選的順序
  * @property failedCount 讀不到或不能解碼的張數
  */
-data class StagedPhotos(val photos: List<OrderPickedPhoto>, val failedCount: Int)
+data class PhotoImportResult(val photos: List<OrderPickedPhoto>, val failedCount: Int)
 
 /**
  * 把挑選的照片正規化後寫進暫存目錄，存檔時由共用模組移走
@@ -50,7 +50,7 @@ class StagedPhotoWriter(
      * @param uris 使用者挑選的照片
      * @return 寫好的暫存檔與失敗的張數
      */
-    suspend fun stage(uris: List<Uri>): StagedPhotos {
+    suspend fun stage(uris: List<Uri>): PhotoImportResult {
         val photos = mutableListOf<OrderPickedPhoto>()
         try {
             return withContext(ioDispatcher) {
@@ -58,7 +58,7 @@ class StagedPhotoWriter(
                     ensureActive()
                     write(uri)?.let(photos::add)
                 }
-                StagedPhotos(photos.toList(), failedCount = uris.size - photos.size)
+                PhotoImportResult(photos.toList(), failedCount = uris.size - photos.size)
             }
         } catch (exception: CancellationException) {
             // 全部寫完之後才取消時，回傳值一樣不會送到呼叫端

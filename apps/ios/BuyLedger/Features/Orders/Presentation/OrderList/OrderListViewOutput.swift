@@ -29,7 +29,7 @@ enum OrderListViewOutput: Equatable, Sendable {
     /// 日期改變後，日期區間多排除了一些原本列出的訂單；父層只收合這些訂單的詳情
     ///
     /// - Parameter orderIDs: 這次才被排除的訂單編號
-    case datePeriodExcluded(orderIDs: [LedgerOrder.ID])
+    case ordersExcludedByDatePeriod(orderIDs: [LedgerOrder.ID])
 
     /// 訂單已經不存在，父層關閉它的詳情與編輯表單
     ///
@@ -61,8 +61,8 @@ extension OrderListViewOutput {
         case .filtersChanged:
             self = .filtersChanged
 
-        case .datePeriodExcluded(let datePeriodExcluded):
-            self = .datePeriodExcluded(orderIDs: datePeriodExcluded.value.orderIds)
+        case .ordersExcludedByDatePeriod(let ordersExcludedByDatePeriod):
+            self = .ordersExcludedByDatePeriod(orderIDs: ordersExcludedByDatePeriod.value.orderIds)
 
         case .orderRemoved(let orderRemoved):
             self = .orderRemoved(orderID: orderRemoved.value.orderId)

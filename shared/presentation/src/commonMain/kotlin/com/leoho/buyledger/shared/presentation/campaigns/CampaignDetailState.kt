@@ -101,8 +101,8 @@ public data class CampaignDetailFigures(
  * @property profit 毛利
  * @property margin 毛利率，`0.5` 是 50%
  * @property arrivedCount 已到貨的訂單筆數
- * @property activeCount 等待到貨與已到貨的訂單筆數
- * @property deliveryRatio 到貨比例，只用於進度條
+ * @property expectedArrivalCount 未取消也未合併的訂單筆數
+ * @property arrivalRatio 到貨比例，只用於進度條
  */
 public data class CampaignSettlement(
     val receivables: String,
@@ -113,8 +113,8 @@ public data class CampaignSettlement(
     val profit: String,
     val margin: String,
     val arrivedCount: Int,
-    val activeCount: Int,
-    val deliveryRatio: Double,
+    val expectedArrivalCount: Int,
+    val arrivalRatio: Double,
 )
 
 /**

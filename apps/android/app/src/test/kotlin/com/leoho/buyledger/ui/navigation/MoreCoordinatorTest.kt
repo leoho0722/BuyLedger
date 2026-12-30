@@ -35,7 +35,7 @@ class MoreCoordinatorTest {
     @Test
     fun handle_設定要求目的地_只在設定還開著時轉交() {
         // Given
-        val output = SettingsOutput.Navigate(Destination.AllOrders)
+        val output = SettingsOutput.Navigate(Destination.OrderList)
 
         // When
         coordinator.handle(output)
@@ -45,6 +45,6 @@ class MoreCoordinatorTest {
 
         // Then
         assertEquals(emptyList(), beforeOpening)
-        assertEquals(listOf<Destination>(Destination.AllOrders), destinations)
+        assertEquals(listOf<Destination>(Destination.OrderList), destinations)
     }
 }

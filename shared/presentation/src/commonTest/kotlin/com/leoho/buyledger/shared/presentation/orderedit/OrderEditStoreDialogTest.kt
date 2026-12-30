@@ -94,7 +94,7 @@ class OrderEditStoreDialogTest {
     // spectra-scenario: sheet-dismissal-safeguard / Presentation state does not make the sheet dirty
     /** 驗證沒有修改時取消直接關閉，開關選擇器不算修改 */
     @Test
-    fun cancel_沒有修改_直接關閉() = existingTest(formOrder(), photoHashes = listOf("a")) {
+    fun cancel_沒有修改_直接關閉() = existingOrderTest(formOrder(), photoHashes = listOf("a")) {
         // Given
         send(OrderEditIntent.PickerOpened(OrderEditPicker.ORDER_SOURCE), OrderEditIntent.PickerDismissed)
         assertFalse(flags.isDirty)
@@ -106,7 +106,7 @@ class OrderEditStoreDialogTest {
         // Then
         assertEquals(OrderEditPhase.Closed, content.phase)
         assertNull(store.state.value.draft)
-        assertEquals(listOf<OrderEditOutput>(OrderEditOutput.Closed), outputs())
+        assertEquals(listOf<OrderEditOutput>(OrderEditOutput.CloseRequested), takeOutputs())
     }
 
     // spectra-scenario: sheet-dismissal-safeguard / Cancel with unsaved changes asks for confirmation
@@ -114,7 +114,7 @@ class OrderEditStoreDialogTest {
     // spectra-scenario: sheet-dismissal-safeguard / Dirty state is derived from the state of the store
     /** 驗證有修改時取消先確認，繼續編輯時保留輸入 */
     @Test
-    fun cancel_有修改_確認後可繼續編輯() = existingTest(formOrder()) {
+    fun cancel_有修改_確認後可繼續編輯() = existingOrderTest(formOrder()) {
         // Given
         send(OrderEditIntent.CustomerNameChanged("新名稱"))
         assertTrue(flags.isDismissalBlocked)
@@ -125,12 +125,12 @@ class OrderEditStoreDialogTest {
         // Then
         assertTrue(content.isDiscardConfirmationPresented)
         send(OrderEditIntent.SaveTapped)
-        assertTrue(writes.calls.isEmpty())
-        send(OrderEditIntent.DiscardDismissed)
+        assertTrue(orderEdits.calls.isEmpty())
+        send(OrderEditIntent.DiscardCancelled)
         assertFalse(content.isDiscardConfirmationPresented)
         assertEquals(OrderEditPhase.Editing, content.phase)
         assertEquals("新名稱", form.customerName)
-        assertTrue(outputs().isEmpty())
+        assertTrue(takeOutputs().isEmpty())
     }
 
     // spectra-scenario: sheet-dismissal-safeguard / Discard confirmed dismisses without saving
@@ -147,9 +147,9 @@ class OrderEditStoreDialogTest {
 
         // Then
         assertEquals(OrderEditPhase.Closed, content.phase)
-        assertTrue(writes.calls.isEmpty())
+        assertTrue(orderEdits.calls.isEmpty())
         assertEquals(listOf(listOf("/staging/1.jpg")), stagedPhotos.discarded)
-        assertEquals(listOf<OrderEditOutput>(OrderEditOutput.Closed), outputs())
+        assertEquals(listOf<OrderEditOutput>(OrderEditOutput.CloseRequested), takeOutputs())
     }
 
     /** 驗證確認捨棄後同一輪關閉 Store，仍刪除暫存照片一次 */
@@ -194,7 +194,7 @@ class OrderEditStoreDialogTest {
 
         // Then
         assertEquals(OrderEditPhase.Closed, content.phase)
-        assertEquals(listOf<OrderEditOutput>(OrderEditOutput.Closed), outputs())
+        assertEquals(listOf<OrderEditOutput>(OrderEditOutput.CloseRequested), takeOutputs())
         assertEquals(0L, runtime.lateFailureCount.value)
         expectFault(StoreFaultKind.EFFECT_FAILED)
     }
@@ -279,7 +279,7 @@ class OrderEditStoreDialogTest {
 
     /** 驗證合併產生的訂單新增類別後接在原本的類別之後 */
     @Test
-    fun addOption_合併訂單新增類別_加入選取() = existingTest(formOrder(mergedSourceIds = listOf("O1", "O2"))) {
+    fun addOption_合併訂單新增類別_加入選取() = existingOrderTest(formOrder(mergedSourceIds = listOf("O1", "O2"))) {
         // Given / When
         addCategory("新類別")
 
@@ -370,7 +370,7 @@ class OrderEditStoreDialogTest {
         assertEquals("", form.reconciliationStatus)
         assertEquals(listOf("待對帳"), editor.options.reconciliationStatuses)
         assertEquals(OrderEditPhase.Editing, content.phase)
-        assertTrue(writes.calls.isEmpty())
+        assertTrue(orderEdits.calls.isEmpty())
         assertEquals(1, lookupEdits.calls.count { it.first() == "addItem" })
 
         gate.complete(Unit)
@@ -504,7 +504,7 @@ class OrderEditStoreDialogTest {
 
         // Then
         assertEquals(true, content.addOption?.form?.isDiscardConfirmationPresented)
-        send(OrderEditIntent.AddOptionDiscardDismissed)
+        send(OrderEditIntent.AddOptionDiscardCancelled)
         assertEquals("新類別", content.addOption?.form?.name)
         send(OrderEditIntent.AddOptionCancelled, OrderEditIntent.AddOptionDiscardConfirmed)
         assertNull(content.addOption)
@@ -608,7 +608,7 @@ class OrderEditStoreDialogTest {
 
         // Then
         assertEquals(OrderEditPhase.Editing, phase)
-        assertTrue(writes.calls.isEmpty())
+        assertTrue(orderEdits.calls.isEmpty())
         assertFalse(pendingFlags.canSave)
         assertTrue(pendingFlags.isDismissalBlocked)
         assertTrue(pendingFlags.isAddingInBackground)
@@ -658,7 +658,7 @@ class OrderEditStoreDialogTest {
         assertEquals(3, editor.photos.remainingCount)
         assertEquals(0, editor.photos.failedImportCount)
         assertTrue(flags.isDirty)
-        assertTrue(outputs().isEmpty())
+        assertTrue(takeOutputs().isEmpty())
     }
 
     // spectra-scenario: order-photo-attachments / Cap is enforced at 5 photos
@@ -666,7 +666,7 @@ class OrderEditStoreDialogTest {
     // spectra-scenario: order-photo-attachments / Cap is enforced at 5 photos / boundary cases for the photo cap
     /** 驗證超過五張的部分不加入並刪除暫存檔，已滿時不再加入 */
     @Test
-    fun photos_超過上限_只留五張() = existingTest(formOrder(), photoHashes = listOf("a", "b", "c")) {
+    fun photos_超過上限_只留五張() = existingOrderTest(formOrder(), photoHashes = listOf("a", "b", "c")) {
         // Given / When
         send(OrderEditIntent.PhotosImported((1..4).map { picked(it) }, failedCount = 0))
 
@@ -677,12 +677,12 @@ class OrderEditStoreDialogTest {
         send(OrderEditIntent.PhotosImported(listOf(picked(5)), failedCount = 0))
         assertEquals(5, editor.photos.photos.size)
         assertEquals(listOf("/staging/5.jpg"), stagedPhotos.discarded.last())
-        assertTrue(outputs().isEmpty())
+        assertTrue(takeOutputs().isEmpty())
     }
 
     /** 驗證照片已滿或整批失敗而沒有收下照片時不算修改 */
     @Test
-    fun photos_沒有收下任何照片_不算修改() = existingTest(formOrder(), photoHashes = listOf("a", "b", "c", "d", "e")) {
+    fun photos_沒有收下任何照片_不算修改() = existingOrderTest(formOrder(), photoHashes = listOf("a", "b", "c", "d", "e")) {
         // Given
         assertEquals(0, editor.photos.remainingCount)
 
@@ -722,7 +722,7 @@ class OrderEditStoreDialogTest {
     // spectra-scenario: order-photo-attachments / Deleting the middle photo preserves the order of the rest
     /** 驗證刪除中間的照片時其餘順序不變，不存在的識別值不動 */
     @Test
-    fun photos_刪除中間的照片_保留其餘順序() = existingTest(formOrder(), photoHashes = listOf("a", "b", "c")) {
+    fun photos_刪除中間的照片_保留其餘順序() = existingOrderTest(formOrder(), photoHashes = listOf("a", "b", "c")) {
         // Given
         send(OrderEditIntent.PhotoRemoved("zz"))
         assertFalse(flags.isDirty)
@@ -738,7 +738,7 @@ class OrderEditStoreDialogTest {
 
     /** 驗證同一張照片出現兩次時可以個別刪除 */
     @Test
-    fun photos_相同照片兩張_識別值不重複() = existingTest(formOrder(), photoHashes = listOf("a", "a")) {
+    fun photos_相同照片兩張_識別值不重複() = existingOrderTest(formOrder(), photoHashes = listOf("a", "a")) {
         // Given
         assertEquals(listOf("a", "a#2"), editor.photos.photos.map { it.id })
 
@@ -780,7 +780,7 @@ class OrderEditStoreDialogTest {
         send(OrderEditIntent.PhotosImported(listOf(picked(1)), failedCount = 0), OrderEditIntent.SaveTapped)
         assertTrue(editor.photos.isImporting)
         assertFalse(flags.canSave)
-        assertTrue(writes.calls.isEmpty())
+        assertTrue(orderEdits.calls.isEmpty())
 
         send(OrderEditIntent.PhotosImported(emptyList(), failedCount = 2))
         assertFalse(editor.photos.isImporting)
@@ -806,7 +806,7 @@ class OrderEditStoreDialogTest {
         // Then
         assertEquals(OrderEditPhase.Closed, content.phase)
         assertEquals(listOf(listOf("/staging/1.jpg")), stagedPhotos.discarded)
-        assertEquals(listOf<OrderEditOutput>(OrderEditOutput.Closed), outputs())
+        assertEquals(listOf<OrderEditOutput>(OrderEditOutput.CloseRequested), takeOutputs())
     }
 
     /** 驗證存檔途中收到的照片在存檔失敗後還在，再次儲存時一起寫入 */
@@ -814,7 +814,7 @@ class OrderEditStoreDialogTest {
     fun photos_存檔途中匯入而存檔失敗_保留照片() = orderEditTest {
         // Given
         fillRequiredFields()
-        writes.createResult = PersistenceResult.Failure(PersistenceFailure.DatabaseUnavailable)
+        orderEdits.createResult = PersistenceResult.Failure(PersistenceFailure.DatabaseUnavailable)
         store.send(OrderEditIntent.SaveTapped)
 
         // When
@@ -824,20 +824,21 @@ class OrderEditStoreDialogTest {
         // Then
         assertEquals(OrderEditPhase.Editing, content.phase)
         assertEquals(listOf("P1"), editor.photos.photos.map { it.id })
-        writes.createResult = PersistenceResult.Success(OrderCreationOutcome.Created)
+        orderEdits.createResult = PersistenceResult.Success(OrderCreationOutcome.Created)
         send(OrderEditIntent.SaveTapped)
         assertEquals(
             listOf(emptyList<PhotoInput>(), listOf<PhotoInput>(PhotoInput.Staged("/staging/1.jpg"))),
             createdPhotos(),
         )
-        assertEquals(listOf<OrderEditOutput>(OrderEditOutput.OrderCreated("BL-DRAFT-ID1")), outputs())
+        assertEquals(listOf<OrderEditOutput>(OrderEditOutput.OrderCreated("BL-DRAFT-ID1")), takeOutputs())
     }
 
     /** 驗證存檔途中與衝突時收到的照片，在以目前內容繼續之後都還在 */
     @Test
-    fun photos_存檔途中匯入而發生衝突_保留照片() = existingTest(formOrder()) {
+    fun photos_存檔途中匯入而發生衝突_保留照片() = existingOrderTest(formOrder()) {
         // Given
-        writes.saveResult = PersistenceResult.Success(OrderSaveOutcome.Conflict(formOrder(notes = "別處備註"), emptyList()))
+        orderEdits.saveResult =
+            PersistenceResult.Success(OrderSaveOutcome.Conflict(formOrder(notes = "別處備註"), emptyList()))
         store.send(OrderEditIntent.SaveTapped)
 
         // When
@@ -851,7 +852,7 @@ class OrderEditStoreDialogTest {
         // Then
         assertEquals(OrderEditPhase.Editing, content.phase)
         assertEquals(listOf("P1", "P2"), editor.photos.photos.map { it.id })
-        assertTrue(outputs().isEmpty())
+        assertTrue(takeOutputs().isEmpty())
     }
 
     /** 驗證存檔途中收到照片而存檔成功時，只刪除沒有寫進訂單的暫存檔 */
@@ -869,7 +870,7 @@ class OrderEditStoreDialogTest {
         // Then
         assertEquals(OrderEditPhase.Saved, content.phase)
         assertEquals(listOf(listOf("/staging/2.jpg")), stagedPhotos.discarded)
-        assertEquals(listOf<OrderEditOutput>(OrderEditOutput.OrderCreated("BL-DRAFT-ID1")), outputs())
+        assertEquals(listOf<OrderEditOutput>(OrderEditOutput.OrderCreated("BL-DRAFT-ID1")), takeOutputs())
     }
 
     /**
@@ -878,7 +879,7 @@ class OrderEditStoreDialogTest {
      * @return 依寫入順序的照片清單
      */
     private fun OrderEditHarness.createdPhotos(): List<List<PhotoInput>> =
-        writes.calls.map { assertIs<OrderWriteCall.Create>(it).input.photos }
+        orderEdits.calls.map { assertIs<OrderWriteCall.Create>(it).input.photos }
 
     /**
      * 平台處理好的第幾張照片
@@ -955,7 +956,7 @@ class OrderEditStoreDialogTest {
      * @param body 測試內容
      * @return 測試結果
      */
-    private fun existingTest(
+    private fun existingOrderTest(
         order: LedgerOrder,
         photoHashes: List<String> = emptyList(),
         body: OrderEditHarness.() -> Unit,

@@ -163,7 +163,7 @@ private extension AISummaryViewState {
             return "ai.summary.message.connectionProblemOccurred"
 
         case .decoding:
-            return "ai.summary.message.responseParsedTry"
+            return "ai.summary.message.responseParseFailed"
 
         case .api(let api):
             let code = api.value.code

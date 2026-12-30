@@ -142,7 +142,7 @@ struct OrdersCoordinatorSheetTests {
         // Given
         coordinator.present(.edit(support.newOrder))
         let handle = try #require(support.stores.orderEdit.stores.first).handle
-        coordinator.receive(.edit(.closed, from: handle.id))
+        coordinator.receive(.edit(.closeRequested, from: handle.id))
         coordinator.present(.merge(primaryID: support.firstOrderID))
 
         // When
@@ -160,7 +160,7 @@ struct OrdersCoordinatorSheetTests {
         // Given
         coordinator.present(.edit(support.newOrder))
         let handle = try #require(support.stores.orderEdit.stores.first).handle
-        coordinator.receive(.edit(.closed, from: handle.id))
+        coordinator.receive(.edit(.closeRequested, from: handle.id))
         let wasPresenting = coordinator.isPresentingModal
 
         // When
@@ -197,7 +197,7 @@ struct OrdersCoordinatorSheetTests {
         // Given
         coordinator.present(.edit(support.newOrder))
         let handle = try #require(support.stores.orderEdit.stores.first).handle
-        coordinator.receive(.edit(.closed, from: handle.id))
+        coordinator.receive(.edit(.closeRequested, from: handle.id))
         coordinator.present(.merge(primaryID: support.firstOrderID))
 
         // When
@@ -214,7 +214,7 @@ struct OrdersCoordinatorSheetTests {
         // Given
         coordinator.present(.edit(support.newOrder))
         let store = try #require(support.stores.orderEdit.stores.first)
-        store.outputsOnIntent = [.closed]
+        store.outputsOnIntent = [.closeRequested]
 
         // When
         coordinator.dismissSheet()
@@ -310,12 +310,12 @@ struct OrdersCoordinatorSheetTests {
         // Given
         coordinator.present(.edit(support.newOrder))
         let previous = try #require(support.stores.orderEdit.stores.first).handle
-        coordinator.receive(.edit(.closed, from: previous.id))
+        coordinator.receive(.edit(.closeRequested, from: previous.id))
         coordinator.sheetDidDismiss()
         coordinator.present(.edit(support.editing(support.firstOrderID)))
 
         // When
-        coordinator.receive(.edit(.closed, from: previous.id))
+        coordinator.receive(.edit(.closeRequested, from: previous.id))
 
         // Then
         #expect(coordinator.sheet?.id == support.stores.orderEdit.stores.last?.handle.id)
@@ -348,7 +348,7 @@ struct OrdersCoordinatorSheetTests {
         let seed = support.confirmingMerge()
 
         // When
-        coordinator.receive(.merge(.completed(seed: seed), from: store.handle.id))
+        coordinator.receive(.merge(.sourcesSelected(seed: seed), from: store.handle.id))
         let isWaiting = coordinator.sheet == nil && support.stores.orderEdit.requests.isEmpty
         coordinator.sheetDidDismiss()
 
@@ -368,7 +368,9 @@ struct OrdersCoordinatorSheetTests {
         coordinator.receive(.merge(.closeRequested, from: handle.id))
 
         // When
-        coordinator.receive(.merge(.completed(seed: support.confirmingMerge()), from: handle.id))
+        coordinator.receive(
+            .merge(.sourcesSelected(seed: support.confirmingMerge()), from: handle.id)
+        )
         coordinator.sheetDidDismiss()
 
         // Then
@@ -403,7 +405,7 @@ struct OrdersCoordinatorSheetTests {
         coordinator.selectOrder(support.firstOrderID)
         coordinator.present(.merge(primaryID: support.firstOrderID))
         let mergeStore = try #require(support.stores.orderMerge.stores.first)
-        mergeStore.emit(.completed(seed: support.confirmingMerge()))
+        mergeStore.emit(.sourcesSelected(seed: support.confirmingMerge()))
 
         // When
         coordinator.close()

@@ -241,7 +241,9 @@ internal class OrderMergeReducer(
         keptPhotoHashes: List<String>,
     ): Next<OrderMergeState, OrderMergeIntent, OrderMergeOutput> = Next(
         state.copy(isFinished = true, loadingCandidateId = null),
-        outputs = listOf(OrderMergeOutput.Completed(OrderEditSeed.Merge(primaryId, secondaryId, keptPhotoHashes))),
+        outputs = listOf(
+            OrderMergeOutput.SourcesSelected(OrderEditSeed.Merge(primaryId, secondaryId, keptPhotoHashes)),
+        ),
     )
 
     /**

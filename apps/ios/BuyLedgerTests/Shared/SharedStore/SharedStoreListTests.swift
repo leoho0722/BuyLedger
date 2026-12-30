@@ -119,11 +119,11 @@ struct SharedStoreListTests {
         let entry = SharedStoreEntry(handle) { "父層收到 \($0)" }
 
         // When
-        let actions = entry.finish()
+        let events = entry.finish()
         let repeated = entry.finish()
 
         // Then
-        #expect(actions == ["父層收到 Amy"])
+        #expect(events == ["父層收到 Amy"])
         #expect(repeated.isEmpty)
         #expect(factory.stores[0].closeCount == 1)
     }
@@ -137,12 +137,12 @@ struct SharedStoreListTests {
         let entry = SharedStoreEntry<String>(handle)
 
         // When
-        let actions = entry.finish()
+        let events = entry.finish()
         let repeated = entry.finish()
 
         // Then
         #expect(entry.id == handle.id)
-        #expect(actions.isEmpty)
+        #expect(events.isEmpty)
         #expect(repeated.isEmpty)
         #expect(factory.closeCounts == [1])
     }

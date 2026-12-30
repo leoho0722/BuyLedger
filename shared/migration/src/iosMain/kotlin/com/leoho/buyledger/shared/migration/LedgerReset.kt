@@ -48,7 +48,7 @@ public class LedgerReset internal constructor(
      * @return 移開的結果
      */
     public suspend fun moveAside(targetName: String, retirement: LegacyStoreRetirement?): MoveAsideResult =
-        moveAndRecreate(targetName) { retired -> copyRetainedState(targetName, retired, retirement) }
+        moveAndRecreate(targetName) { movedAside -> copyRetainedState(targetName, movedAside, retirement) }
 
     /**
      * 和 [moveAside] 一樣改名並建立空的資料庫，但不開啟被移開的資料庫，也不帶走它的遷移狀態；
@@ -64,8 +64,8 @@ public class LedgerReset internal constructor(
     public suspend fun moveAsideWithoutOpening(
         targetName: String,
         retirement: LegacyStoreRetirement?,
-    ): MoveAsideResult = moveAndRecreate(targetName) { retired ->
-        val isMoved = SystemFileSystem.exists(Path(retired.databaseDirectory))
+    ): MoveAsideResult = moveAndRecreate(targetName) { movedAside ->
+        val isMoved = SystemFileSystem.exists(Path(movedAside.databaseDirectory))
         writeKnownState(lostStateIssues(targetName).takeIf { isMoved }.orEmpty(), retirement)
     }
 
@@ -144,18 +144,18 @@ public class LedgerReset internal constructor(
      * 把被移開的資料庫裡的遷移狀態帶到新的資料庫；讀不出來時記下這件事，不讓移開失敗
      *
      * @param targetName 移開後的目錄名，讀不出狀態時寫在問題裡
-     * @param retired 被移開的資料庫與照片的位置
+     * @param movedAside 被移開的資料庫與照片的位置
      * @param retirement 要優先於舊資料庫寫入的退役紀錄；沒有時為 `null`
      * @return 保留的狀態、遺失的紀錄或退役的紀錄是否已寫進新的資料庫
      */
     private suspend fun copyRetainedState(
         targetName: String,
-        retired: LedgerStorageLocation,
+        movedAside: LedgerStorageLocation,
         retirement: LegacyStoreRetirement?,
     ): Boolean {
         val detachedHandle = makeDetachedHandle()
         val retainedState = try {
-            when (detachedHandle.openExisting(retired)) {
+            when (detachedHandle.openExisting(movedAside)) {
                 OpenDatabaseResult.Missing, OpenDatabaseResult.ContentLost ->
                     return writeKnownState(issues = emptyList(), retirement)
 

@@ -146,7 +146,7 @@ private extension QuoteStatusBanner {
         isLoading: false,
         onRetry: {
         },
-        rateUnavailableReason: "quote.calculator.message.exchangeRateAvailable",
+        rateUnavailableReason: "quote.calculator.message.exchangeRateUnavailable",
         targetMarginLimitMessage: QuoteViewState.sample.targetMarginLimitMessage(
             locale: AppLanguage.traditionalChinese.locale
         )

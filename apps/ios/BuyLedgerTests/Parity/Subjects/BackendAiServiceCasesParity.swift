@@ -138,7 +138,7 @@ extension BackendAiServiceCasesParity: ParitySubjectProtocol {
     /// - Throws: 回應或樣本無法建立時拋出 `ParityFixtureError.invalidInput`
     func evaluate(_ input: Input) async throws(ParityFixtureError) -> Expected {
         do {
-            let httpClient = try CurrencyMetadataServiceTestSupport.makeHTTPClient(
+            let httpClient = try BackendClientTestSupport.makeHTTPClient(
                 respondingWith: input.response
             )
             let client = BackendClientTestSupport.makeClient(httpClient: httpClient)

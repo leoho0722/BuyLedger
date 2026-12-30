@@ -115,7 +115,7 @@ struct AppSessionTests {
             .checking,
             .preparing,
             .blocked(LaunchBlockViewState(block: LaunchBlock(reason: .stateFileUnwritable))),
-            .storeUnavailable(PersistenceFailureViewState()),
+            .legacyStoreUnavailable(PersistenceFailureViewState()),
         ] as [AppSessionViewState.Phase]
     )
     func changeScenePhase_主內容不能出現_仍通知共用模組(phase: AppSessionViewState.Phase) {
@@ -163,7 +163,7 @@ struct AppSessionTests {
     @Test("狀態頁的模型帶著阻擋原因，使用同一組操作")
     func makeMigrationStatusModel_由阻擋畫面打開_帶著原因與相同的操作() {
         // Given
-        let reason = LaunchBlockReason.switchAborted(.backupFailed)
+        let reason = LaunchBlockReason.switchNotCompleted(.backupFailed)
         let block = LaunchBlock(reason: reason)
         let engine = FakeMigrationService(status: MigrationStatus(gate: .blocked(block)))
         let blocked = LaunchBlockViewState(block: block, isMigrationStatusPresented: true)

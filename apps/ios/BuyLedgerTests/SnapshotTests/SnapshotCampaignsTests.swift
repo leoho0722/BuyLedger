@@ -31,8 +31,8 @@ struct SnapshotCampaignsTests {
             receivedAmount: 1_200,
             receivedRatio: 0.6,
             arrivedCount: 1,
-            activeCount: 2,
-            deliveryRatio: 0.5
+            expectedArrivalCount: 2,
+            arrivalRatio: 0.5
         )
     )
 
@@ -49,8 +49,8 @@ struct SnapshotCampaignsTests {
             receivedAmount: 2_400,
             receivedRatio: 0.5,
             arrivedCount: 2,
-            activeCount: 3,
-            deliveryRatio: 2.0 / 3.0
+            expectedArrivalCount: 3,
+            arrivalRatio: 2.0 / 3.0
         )
     )
 
@@ -67,8 +67,8 @@ struct SnapshotCampaignsTests {
             receivedAmount: 6_400,
             receivedRatio: 1,
             arrivedCount: 2,
-            activeCount: 2,
-            deliveryRatio: 1
+            expectedArrivalCount: 2,
+            arrivalRatio: 1
         )
     )
 
@@ -286,8 +286,8 @@ private extension SnapshotCampaignsTests {
                 receivedAmount: 0,
                 receivedRatio: 0,
                 arrivedCount: 0,
-                activeCount: 0,
-                deliveryRatio: 0
+                expectedArrivalCount: 0,
+                arrivalRatio: 0
             )
         )
     }
@@ -355,8 +355,8 @@ private extension SnapshotCampaignsTests {
                     receivedAmount: $0.receivedAmount.map { $0 * scale },
                     receivedRatio: $0.receivedRatio,
                     arrivedCount: $0.arrivedCount,
-                    activeCount: $0.activeCount,
-                    deliveryRatio: $0.deliveryRatio
+                    expectedArrivalCount: $0.expectedArrivalCount,
+                    arrivalRatio: $0.arrivalRatio
                 )
             }
         )
@@ -403,8 +403,8 @@ private extension SnapshotCampaignsTests {
                 receivedAmount: 2_400,
                 receivedRatio: 2.0 / 3.0,
                 arrivedCount: 1,
-                activeCount: 2,
-                deliveryRatio: 0.5
+                expectedArrivalCount: 2,
+                arrivalRatio: 0.5
             )
         )
         let march = CampaignListItem(
@@ -419,8 +419,8 @@ private extension SnapshotCampaignsTests {
                 receivedAmount: 4_200,
                 receivedRatio: 1,
                 arrivedCount: 1,
-                activeCount: 1,
-                deliveryRatio: 1
+                expectedArrivalCount: 1,
+                arrivalRatio: 1
             )
         )
         let january = CampaignListItem(
@@ -435,8 +435,8 @@ private extension SnapshotCampaignsTests {
                 receivedAmount: 4_000,
                 receivedRatio: 1,
                 arrivedCount: 2,
-                activeCount: 2,
-                deliveryRatio: 1
+                expectedArrivalCount: 2,
+                arrivalRatio: 1
             )
         )
         // 4 月 1 日、3 月 1 日與 1 月 1 日距離固定現在時間的天數
@@ -476,7 +476,7 @@ private extension SnapshotCampaignsTests {
     ) -> some View {
         NavigationStack {
             CampaignListView(
-                host: CampaignStoreFactory.Handle(fixed: viewState).host,
+                host: CampaignListStoreFactory.Handle(fixed: viewState).host,
                 send: { _ in },
                 language: language,
                 selection: ListSelection(read: { selectedCampaignID }, write: { _ in })

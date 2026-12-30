@@ -261,7 +261,7 @@ private val OrderEditOptionKind.texts: AddOptionTexts
             titleId = R.string.orders_edit_label_add_order_source,
             messageId = R.string.orders_edit_message_enter_new_order,
             fieldId = R.string.orders_edit_label_source_name,
-            failureId = R.string.orders_general_message_order_source_added,
+            failureId = R.string.orders_general_message_order_source_addition_failed,
         )
 
         OrderEditOptionKind.CATEGORY -> AddOptionTexts(
@@ -269,7 +269,7 @@ private val OrderEditOptionKind.texts: AddOptionTexts
             titleId = R.string.orders_edit_label_add_item_category,
             messageId = R.string.orders_edit_message_enter_new_product,
             fieldId = R.string.orders_edit_label_category_name,
-            failureId = R.string.orders_general_message_category_added_try,
+            failureId = R.string.orders_general_message_category_addition_failed,
         )
 
         OrderEditOptionKind.PAYMENT_METHOD -> AddOptionTexts(
@@ -277,7 +277,7 @@ private val OrderEditOptionKind.texts: AddOptionTexts
             titleId = R.string.orders_edit_label_add_payment_method,
             messageId = R.string.orders_edit_message_enter_new_payment,
             fieldId = R.string.orders_detail_label_payment_method_name,
-            failureId = R.string.orders_general_message_payment_method_added,
+            failureId = R.string.orders_general_message_payment_method_addition_failed,
         )
 
         OrderEditOptionKind.RECONCILIATION_STATUS -> AddOptionTexts(
@@ -285,7 +285,7 @@ private val OrderEditOptionKind.texts: AddOptionTexts
             titleId = R.string.orders_edit_label_add_status,
             messageId = R.string.orders_edit_message_enter_new_reconciliation,
             fieldId = R.string.orders_edit_label_reconciliation_status_name,
-            failureId = R.string.orders_general_message_reconciliation_status_added,
+            failureId = R.string.orders_general_message_reconciliation_status_addition_failed,
         )
     }
 
@@ -369,7 +369,7 @@ private fun AddPaymentMethodSheet(form: LookupAddForm?, onIntent: (OrderEditInte
                 },
             ),
             cancelLabel = stringResource(R.string.orders_list_label_keep_editing),
-            onCancel = { onIntent(OrderEditIntent.AddOptionDiscardDismissed) },
+            onCancel = { onIntent(OrderEditIntent.AddOptionDiscardCancelled) },
         )
     }
 }

@@ -85,7 +85,7 @@ fun OrderMergeScreen(
             title = stringResource(R.string.orders_list_label_operation_failed),
             message = stringResource(
                 when (notice) {
-                    OrderMergeNotice.LOAD_FAILED -> R.string.orders_general_message_orders_loaded_try
+                    OrderMergeNotice.LOAD_FAILED -> R.string.orders_general_message_orders_load_failed
                     OrderMergeNotice.SOURCES_CHANGED -> R.string.orders_merge_message_orders_changed_elsewhere
                 },
             ),
@@ -126,7 +126,7 @@ private fun CandidatePicker(
             OrderMergeContent.Failed -> BLCenteredContent(padding) {
                 BLLoadFailure(
                     title = stringResource(R.string.common_ui_label_unable_load),
-                    message = stringResource(R.string.orders_general_message_orders_loaded_try),
+                    message = stringResource(R.string.orders_general_message_orders_load_failed),
                     onRetry = { onIntent(OrderMergeIntent.RetryRequested) },
                 )
             }
@@ -145,7 +145,7 @@ private fun CandidatePicker(
                 if (content.sections.isEmpty()) {
                     BLCenteredContent(bottomPadding) {
                         LKEmptyState(
-                            title = stringResource(R.string.orders_merge_label_orders_available_merge),
+                            title = stringResource(R.string.orders_merge_label_no_mergeable_orders),
                             message = stringResource(R.string.orders_merge_message_orders_only_merged),
                         )
                     }

@@ -15,7 +15,7 @@ final class OrdersRegularAccessibilitySizeUITests: BLUITestCase {
     /// 驗證直向最大輔助字級時，regular 篩選控制項在清單內且依序排列
     ///
     /// - Throws: 版面不適用、必要元素缺少或篩選控制項越界時丟出測試錯誤
-    func testTask_直向最大輔助字級_篩選區在清單捲動範圍內且不重疊() throws {
+    func testOpen_直向最大輔助字級_篩選區在清單捲動範圍內且不重疊() throws {
         // Given
         let options = LaunchOptions(
             seed: .categoryFilter,
@@ -61,7 +61,7 @@ final class OrdersRegularAccessibilitySizeUITests: BLUITestCase {
     /// 驗證 regular 版面標準字級時，篩選區固定在清單捲動範圍上方
     ///
     /// - Throws: 版面不適用、元素缺少或篩選區進入捲動範圍時丟出測試錯誤
-    func testTask_標準字級_篩選區固定在清單捲動範圍上方() throws {
+    func testOpen_標準字級_篩選區固定在清單捲動範圍上方() throws {
         // Given
         let app = try launch(LaunchOptions(seed: .categoryFilter))
         let orders = try OrdersScreen(app: app).open()

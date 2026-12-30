@@ -149,8 +149,8 @@ extension AppLaunchConfigurator {
     ///   - configurationSignal: 啟動設定執行完的訊號，準備等到它才開始
     /// - Returns: 接好資料遷移的共用資料庫，以及依它組成的操作
     @MainActor
-    func prepareMigrationService(
-        _ legacyStore: LegacyStore,
+    func prepareLaunchLedger(
+        legacyStore: LegacyStore,
         currencyMetadata: DeferredCurrencyMetadata,
         configurationSignal: LaunchConfigurationSignal
     ) -> LaunchLedger {
@@ -250,7 +250,7 @@ extension AppLaunchConfigurator {
                 notifyForeground: notifyForeground
             ),
             factories: .live(environment: ledger.environment),
-            activeWindow: ActiveWindowTracker(),
+            activeWindowTracker: ActiveWindowTracker(),
             photoService: makePhotoService(environment: environment),
             photoLoader: OrderPhotoLoader(
                 photosDirectory: platform.migrationFileLocations.photosDirectory

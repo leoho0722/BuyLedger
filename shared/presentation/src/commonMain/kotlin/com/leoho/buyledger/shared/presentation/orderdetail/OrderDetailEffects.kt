@@ -132,10 +132,10 @@ internal class OrderDetailEffects(
      */
     fun deleteOrder(): Effect<OrderDetailIntent> = Effect.Commit<OrderDetailIntent>(
         key = OrderDetailEffectKey.DELETE_ORDER,
-        failureIntent = DeletionFailed,
+        failureIntent = DeleteFailed,
     ) {
         when (val result = orderEdits.removeOrder(orderId)) {
-            is PersistenceResult.Failure -> CommitResult.Failed(DeletionFailed, result.failure.faultCode)
+            is PersistenceResult.Failure -> CommitResult.Failed(DeleteFailed, result.failure.faultCode)
             is PersistenceResult.Success -> CommitResult.Completed(OrderDeleted)
         }
     }

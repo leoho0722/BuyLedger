@@ -2,7 +2,7 @@ package com.leoho.buyledger
 
 import androidx.test.platform.app.InstrumentationRegistry
 import com.leoho.buyledger.shared.bridge.appSharedEnvironment
-import com.leoho.buyledger.shared.data.QuickCheckResult
+import com.leoho.buyledger.shared.data.IntegrityCheckResult
 import com.leoho.buyledger.testing.TestBuyLedgerApplication
 import kotlinx.coroutines.runBlocking
 import kotlin.test.Test
@@ -21,10 +21,10 @@ class BuyLedgerApplicationTest {
         val application = context.applicationContext as TestBuyLedgerApplication
 
         // When
-        val result = appSharedEnvironment().databaseHandle().quickCheck()
+        val result = appSharedEnvironment().databaseHandle().checkIntegrity()
 
         // Then
-        assertEquals(QuickCheckResult.DATABASE_UNAVAILABLE, result)
+        assertEquals(IntegrityCheckResult.DATABASE_UNAVAILABLE, result)
         assertFalse(application.productionDependencies.isSessionCreated, "沒有畫面就建立了 App 層級的 Store")
     }
 }

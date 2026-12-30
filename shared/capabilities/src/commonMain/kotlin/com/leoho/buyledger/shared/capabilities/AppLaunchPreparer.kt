@@ -13,7 +13,7 @@ import kotlin.coroutines.cancellation.CancellationException
 public interface LaunchReadinessEmitter {
 
     /**
-     * 送出一次結果；[AppLaunchPreparer.observe] 返回之前可以從任何執行緒呼叫
+     * 送出一次結果；[AppLaunchPreparer.prepare] 返回之前可以從任何執行緒呼叫
      *
      * @param readiness 目前的結果
      */
@@ -39,12 +39,12 @@ public interface AppLaunchPreparer {
      *
      * @param emitter 接收結果的物件；返回之後不可再呼叫
      */
-    public suspend fun observe(emitter: LaunchReadinessEmitter)
+    public suspend fun prepare(emitter: LaunchReadinessEmitter)
 
     /**
      * 執行使用者選的處置，做完才返回；沒有做完時結果帶 `hasFailedResolution`
      *
-     * 返回之前就知道的結果，要先更新 [currentReadiness] 並由 [observe] 送出
+     * 返回之前就知道的結果，要先更新 [currentReadiness] 並由 [prepare] 送出
      *
      * 需要確認與解鎖的處置，呼叫前已經取得同意。目前的原因和 [explanation] 的不同時不執行
      *
@@ -59,11 +59,11 @@ public interface AppLaunchPreparer {
  *
  * 平台返回或丟出錯誤時串流正常結束
  *
- * @return 開始收集時才呼叫 [AppLaunchPreparer.observe] 的串流
+ * @return 開始收集時才呼叫 [AppLaunchPreparer.prepare] 的串流
  */
 public fun AppLaunchPreparer.launchReadiness(): Flow<LaunchReadiness> = channelFlow<LaunchReadiness> {
     val emitter = ChannelLaunchReadinessEmitter(channel)
-    callPlatform(onFailure = {}) { observe(emitter) }
+    callPlatform(onFailure = {}) { prepare(emitter) }
 }.buffer(Channel.UNLIMITED).cancellable()
 
 /**

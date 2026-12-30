@@ -16,7 +16,7 @@ final class CustomersLoadStateUITests: BLUITestCase {
     /// 驗證訂單讀取失敗時客戶頁顯示失敗訊息與重試鍵而非空狀態
     ///
     /// - Throws: 客戶頁或穩定載入失敗狀態未就緒時丟出測試錯誤
-    func testTask_訂單每次讀取皆失敗_顯示失敗訊息與重試鍵而非空狀態()
+    func testOpen_訂單每次讀取皆失敗_顯示失敗訊息與重試鍵而非空狀態()
         throws {
         // Given
         let app = try launch(LaunchOptions(loadFailure: .orders))
@@ -33,7 +33,7 @@ final class CustomersLoadStateUITests: BLUITestCase {
     /// 驗證延遲讀取失敗後開啟客戶頁，讀取中無空狀態且完成後顯示失敗
     ///
     /// - Throws: 訂單或客戶頁未進入預期載入狀態時丟出測試錯誤
-    func testTask_訂單延遲讀取失敗_讀取中顯示載入中且完成後顯示失敗訊息與重試鍵() throws {
+    func testOpen_訂單延遲讀取失敗_讀取中顯示載入中且完成後顯示失敗訊息與重試鍵() throws {
         // Given
         let options = LaunchOptions(loadFailure: .ordersDelayed)
         let app = try launch(options)

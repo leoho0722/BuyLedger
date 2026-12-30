@@ -109,13 +109,13 @@ private extension AiSummaryFailureCasesParity {
             makeCase(
                 "stream: complete answer",
                 response: stream(
-                    AISummaryServiceTestSupport.makeSuccessEvents(texts: ["First ", "second"])
+                    AISummaryServiceTestSupport.makeAnswerEvents(texts: ["First ", "second"])
                 )
             ),
             makeCase(
                 "stream: answer that reached the output limit",
                 response: stream(
-                    AISummaryServiceTestSupport.makeSuccessEvents(
+                    AISummaryServiceTestSupport.makeAnswerEvents(
                         texts: ["First"],
                         stopReason: "max_tokens"
                     )
@@ -124,7 +124,7 @@ private extension AiSummaryFailureCasesParity {
             makeCase(
                 "stream: refusal after the first text",
                 response: stream(
-                    AISummaryServiceTestSupport.makeSuccessEvents(
+                    AISummaryServiceTestSupport.makeAnswerEvents(
                         texts: ["First"],
                         stopReason: "refusal"
                     )

@@ -90,9 +90,9 @@ private extension ServiceOwnershipScanDatabaseCasesTests {
             """
         )
         let nested = ServiceOwnershipModels.SourceFile(
-            path: "Features/Campaigns/Data/CampaignMirror.swift",
+            path: "Features/Campaigns/Data/CampaignReadComparison.swift",
             contents: """
-            struct CampaignMirror {
+            struct CampaignReadComparison {
                 let database: any BuyLedgerDatabaseProtocol
                 struct LegacyCampaignService {}
             }

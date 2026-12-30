@@ -31,8 +31,8 @@ class OrderEditStoreRestoreTest {
         assertEquals(OrderEditPhase.Saved, content.phase)
         assertNull(content.editor)
         assertEquals(OrderDraftProgress.SAVED, assertNotNull(store.state.value.draft).progress)
-        assertEquals(listOf<OrderEditOutput>(OrderEditOutput.OrderCreated(SAVED_ORDER_ID)), outputs())
-        assertTrue(writes.calls.isEmpty())
+        assertEquals(listOf<OrderEditOutput>(OrderEditOutput.OrderCreated(SAVED_ORDER_ID)), takeOutputs())
+        assertTrue(orderEdits.calls.isEmpty())
         assertEquals(listOf(listOf("/staging/1.jpg")), stagedPhotos.discarded)
     }
 
@@ -44,18 +44,18 @@ class OrderEditStoreRestoreTest {
         // Given
         assertEquals(OrderEditPhase.Editing, content.phase)
         assertEquals("王小明", form.customerName)
-        assertTrue(writes.calls.isEmpty())
-        assertTrue(outputs().isEmpty())
+        assertTrue(orderEdits.calls.isEmpty())
+        assertTrue(takeOutputs().isEmpty())
         assertEquals(OrderDraftProgress.EDITING, assertNotNull(store.state.value.draft).progress)
 
         // When
         send(OrderEditIntent.SaveTapped)
 
         // Then
-        val input = assertIs<OrderWriteCall.Create>(writes.calls.single()).input
+        val input = assertIs<OrderWriteCall.Create>(orderEdits.calls.single()).input
         assertEquals(SAVED_ORDER_ID, input.order.id)
         assertEquals(listOf<PhotoInput>(PhotoInput.Staged("/staging/1.jpg")), input.photos)
-        assertEquals(listOf<OrderEditOutput>(OrderEditOutput.OrderCreated(SAVED_ORDER_ID)), outputs())
+        assertEquals(listOf<OrderEditOutput>(OrderEditOutput.OrderCreated(SAVED_ORDER_ID)), takeOutputs())
         assertEquals(emptyList(), stagedPhotos.discarded)
     }
 
@@ -64,21 +64,21 @@ class OrderEditStoreRestoreTest {
     fun send_還原儲存中的草稿而讀取失敗_重試後結束() = restoreNewOrderTest(
         reopen = {
             register(formOrder(id = SAVED_ORDER_ID))
-            writes.readFailure = PersistenceFailure.DatabaseUnavailable
+            orderEdits.readFailure = PersistenceFailure.DatabaseUnavailable
         },
     ) {
         // Given
         expectFault(StoreFaultKind.LOAD_FAILED)
         assertEquals(OrderEditPhase.LoadFailed, content.phase)
         assertEquals(OrderDraftProgress.SAVING, assertNotNull(store.state.value.draft).progress)
-        writes.readFailure = null
+        orderEdits.readFailure = null
 
         // When
         send(OrderEditIntent.RetryRequested)
 
         // Then
         assertEquals(OrderEditPhase.Saved, content.phase)
-        assertEquals(listOf<OrderEditOutput>(OrderEditOutput.OrderCreated(SAVED_ORDER_ID)), outputs())
+        assertEquals(listOf<OrderEditOutput>(OrderEditOutput.OrderCreated(SAVED_ORDER_ID)), takeOutputs())
     }
 
     /** 驗證合併已經寫入而且兩筆來源都是已合併時，送出合併的輸出並結束，不再寫入 */
@@ -97,9 +97,9 @@ class OrderEditStoreRestoreTest {
         assertEquals(OrderEditPhase.Saved, content.phase)
         assertEquals(
             listOf<OrderEditOutput>(OrderEditOutput.OrdersMerged(SAVED_ORDER_ID, listOf("O1", "O2"))),
-            outputs(),
+            takeOutputs(),
         )
-        assertTrue(writes.calls.isEmpty())
+        assertTrue(orderEdits.calls.isEmpty())
     }
 
     /** 驗證合併後的訂單已存在，但有一筆來源不是已合併時，說明來源已變更，只能關閉而不再寫入 */
@@ -118,8 +118,8 @@ class OrderEditStoreRestoreTest {
         send(OrderEditIntent.SaveTapped, OrderEditIntent.CancelTapped)
 
         // Then
-        assertEquals(listOf<OrderEditOutput>(OrderEditOutput.Closed), outputs())
-        assertTrue(writes.calls.isEmpty())
+        assertEquals(listOf<OrderEditOutput>(OrderEditOutput.CloseRequested), takeOutputs())
+        assertTrue(orderEdits.calls.isEmpty())
     }
 
     /** 驗證合併沒有寫入時恢復成表單，再次儲存時以同一個編號與原本的來源寫入一次 */
@@ -137,12 +137,12 @@ class OrderEditStoreRestoreTest {
         send(OrderEditIntent.SaveTapped)
 
         // Then
-        val call = assertIs<OrderWriteCall.Merge>(writes.calls.single())
+        val call = assertIs<OrderWriteCall.Merge>(orderEdits.calls.single())
         assertEquals(SAVED_ORDER_ID, call.input.order.id)
         assertEquals(listOf("O1", "O2"), call.sources.map { it.id })
         assertEquals(
             listOf<OrderEditOutput>(OrderEditOutput.OrdersMerged(SAVED_ORDER_ID, listOf("O1", "O2"))),
-            outputs(),
+            takeOutputs(),
         )
     }
 
@@ -158,8 +158,8 @@ class OrderEditStoreRestoreTest {
         // Then
         assertEquals(OrderEditPhase.Saved, content.phase)
         assertNull(content.editor)
-        assertEquals(listOf<OrderEditOutput>(OrderEditOutput.OrderUpdated("BL-001")), outputs())
-        assertTrue(writes.calls.isEmpty())
+        assertEquals(listOf<OrderEditOutput>(OrderEditOutput.OrderUpdated("BL-001")), takeOutputs())
+        assertTrue(orderEdits.calls.isEmpty())
         assertEquals(listOf(listOf("/staging/1.jpg")), stagedPhotos.discarded)
     }
 
@@ -176,14 +176,14 @@ class OrderEditStoreRestoreTest {
         assertEquals(OrderEditPhase.Editing, content.phase)
         assertEquals("新名稱", form.customerName)
         assertEquals(0, editor.photos.unavailableCount)
-        assertTrue(writes.calls.isEmpty())
-        assertTrue(outputs().isEmpty())
+        assertTrue(orderEdits.calls.isEmpty())
+        assertTrue(takeOutputs().isEmpty())
 
         // When
         send(OrderEditIntent.SaveTapped)
 
         // Then
-        val call = assertIs<OrderWriteCall.SaveWithPhotos>(writes.calls.single())
+        val call = assertIs<OrderWriteCall.SaveWithPhotos>(orderEdits.calls.single())
         assertEquals(formOrder(), call.base)
         assertEquals(listOf("a", "b"), call.basePhotoHashes)
         assertEquals(listOf(PhotoInput.Stored("a"), PhotoInput.Staged("/staging/1.jpg")), call.input.photos)
@@ -197,7 +197,7 @@ class OrderEditStoreRestoreTest {
         // Then
         assertEquals(OrderEditPhase.Editing, content.phase)
         assertEquals(1, editor.photos.unavailableCount)
-        assertTrue(outputs().isEmpty())
+        assertTrue(takeOutputs().isEmpty())
     }
 
     /** 驗證照片換成同一張、欄位也改過的編輯已經寫入時同樣結束，不說照片已經不在 */
@@ -207,7 +207,7 @@ class OrderEditStoreRestoreTest {
     ) {
         // Then
         assertEquals(OrderEditPhase.Saved, content.phase)
-        assertEquals(listOf<OrderEditOutput>(OrderEditOutput.OrderUpdated("BL-001")), outputs())
+        assertEquals(listOf<OrderEditOutput>(OrderEditOutput.OrderUpdated("BL-001")), takeOutputs())
     }
 
     /** 驗證只把照片換成同一張時分不出有沒有寫入，恢復成表單並說明少了一張照片 */
@@ -220,7 +220,7 @@ class OrderEditStoreRestoreTest {
         // Then
         assertEquals(OrderEditPhase.Editing, content.phase)
         assertEquals(1, editor.photos.unavailableCount)
-        assertTrue(outputs().isEmpty())
+        assertTrue(takeOutputs().isEmpty())
     }
 
     // spectra-scenario: android-app / The process ended after an edited order was saved and before its form closed
@@ -232,13 +232,13 @@ class OrderEditStoreRestoreTest {
         isSaveFinished = true,
         reopen = {
             register(formOrder(), "a")
-            writes.readFailure = PersistenceFailure.DatabaseUnavailable
+            orderEdits.readFailure = PersistenceFailure.DatabaseUnavailable
         },
     ) {
         // Then
         assertEquals(OrderEditPhase.Saved, content.phase)
-        assertEquals(listOf<OrderEditOutput>(OrderEditOutput.OrderUpdated("BL-001")), outputs())
-        assertTrue(writes.calls.isEmpty())
+        assertEquals(listOf<OrderEditOutput>(OrderEditOutput.OrderUpdated("BL-001")), takeOutputs())
+        assertTrue(orderEdits.calls.isEmpty())
     }
 
     /** 驗證寫入之後訂單又有其他修改時恢復成表單，由再次儲存時的比對判斷衝突 */
@@ -249,7 +249,7 @@ class OrderEditStoreRestoreTest {
         // Then
         assertEquals(OrderEditPhase.Editing, content.phase)
         assertEquals("新名稱", form.customerName)
-        assertTrue(outputs().isEmpty())
+        assertTrue(takeOutputs().isEmpty())
     }
 
     /** 驗證沒有改照片的編輯已經寫入時同樣結束，不看照片 */
@@ -265,7 +265,7 @@ class OrderEditStoreRestoreTest {
     ) {
         // Then
         assertEquals(OrderEditPhase.Saved, content.phase)
-        assertEquals(listOf<OrderEditOutput>(OrderEditOutput.OrderUpdated("BL-001")), outputs())
+        assertEquals(listOf<OrderEditOutput>(OrderEditOutput.OrderUpdated("BL-001")), takeOutputs())
     }
 
     /** 驗證確認編輯有沒有寫入時讀取失敗，保留儲存中的草稿，重試成功後才結束 */
@@ -273,21 +273,21 @@ class OrderEditStoreRestoreTest {
     fun send_還原儲存中的編輯而讀取失敗_重試後結束() = restoreEditTest(
         reopen = {
             register(formOrder(customerName = "新名稱"), "a", "c")
-            writes.readFailure = PersistenceFailure.DatabaseUnavailable
+            orderEdits.readFailure = PersistenceFailure.DatabaseUnavailable
         },
     ) {
         // Given
         expectFault(StoreFaultKind.LOAD_FAILED)
         assertEquals(OrderEditPhase.LoadFailed, content.phase)
         assertEquals(OrderDraftProgress.SAVING, assertNotNull(store.state.value.draft).progress)
-        writes.readFailure = null
+        orderEdits.readFailure = null
 
         // When
         send(OrderEditIntent.RetryRequested)
 
         // Then
         assertEquals(OrderEditPhase.Saved, content.phase)
-        assertEquals(listOf<OrderEditOutput>(OrderEditOutput.OrderUpdated("BL-001")), outputs())
+        assertEquals(listOf<OrderEditOutput>(OrderEditOutput.OrderUpdated("BL-001")), takeOutputs())
     }
 
     /**

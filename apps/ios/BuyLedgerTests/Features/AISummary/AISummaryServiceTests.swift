@@ -72,7 +72,7 @@ struct AISummaryServiceTests {
     ])
     func streamSummary_指定模型提示與憑證_送出串流請求(scenario: CredentialHeaderScenario) async throws {
         // Given
-        let events = AISummaryServiceTestSupport.makeSuccessEvents(texts: ["摘要"])
+        let events = AISummaryServiceTestSupport.makeAnswerEvents(texts: ["摘要"])
         MockChatURLProtocol.setStub(
             credential: scenario.content,
             statusCode: 200,
@@ -122,7 +122,7 @@ struct AISummaryServiceTests {
     func streamSummary_收到多段內容與結束事件_依序輸出並結束() async throws {
         // Given
         let token = "summary-stream-success"
-        var events = AISummaryServiceTestSupport.makeSuccessEvents(texts: ["第一段", "", "第二段"])
+        var events = AISummaryServiceTestSupport.makeAnswerEvents(texts: ["第一段", "", "第二段"])
         events.append(.textDelta("不應輸出"))
         MockChatURLProtocol.setStub(
             credential: token,
@@ -153,7 +153,7 @@ struct AISummaryServiceTests {
     func streamSummary_因輸出上限結束_保留已收內容並正常結束() async throws {
         // Given
         let token = "summary-stream-max-tokens"
-        let events = AISummaryServiceTestSupport.makeSuccessEvents(
+        let events = AISummaryServiceTestSupport.makeAnswerEvents(
             texts: ["第一段"],
             stopReason: "max_tokens"
         )
@@ -186,7 +186,7 @@ struct AISummaryServiceTests {
     func streamSummary_模型拒答_以拒答錯誤結束() async throws {
         // Given
         let token = "summary-stream-refusal"
-        let events = AISummaryServiceTestSupport.makeSuccessEvents(
+        let events = AISummaryServiceTestSupport.makeAnswerEvents(
             texts: ["第一段"],
             stopReason: "refusal"
         )

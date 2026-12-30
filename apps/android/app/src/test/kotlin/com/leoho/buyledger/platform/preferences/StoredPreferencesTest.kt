@@ -60,13 +60,13 @@ class StoredPreferencesTest {
 
         // When
         val secondLaunch = PreferencesFile(file, isReadFailing = true)
-        val valueWithoutFile = secondLaunch.preferences["isLocked"]
+        val fallbackValue = secondLaunch.preferences["isLocked"]
         secondLaunch.preferences["currency"] = "KRW"
         val saved = secondLaunch.awaitSaved { it["currency"] == "KRW" }
         secondLaunch.close()
 
         // Then
-        assertNull(valueWithoutFile)
+        assertNull(fallbackValue)
         assertEquals(mapOf("isLocked" to true, "currency" to "KRW"), saved)
         assertEquals(1, secondLaunch.warnings.size)
     }
@@ -79,9 +79,9 @@ class StoredPreferencesTest {
         firstLaunch.preferences["isLocked"] = true
         firstLaunch.awaitSaved { it.isNotEmpty() }
         firstLaunch.close()
-        val valuesWithoutFile = mapOf<String, Any>("isLocked" to false, "currency" to "TWD")
-        val secondLaunch = PreferencesFile(file, valuesWithoutFile, isReadFailing = true)
-        val valueWithoutFile = secondLaunch.preferences["isLocked"]
+        val fallbackValues = mapOf<String, Any>("isLocked" to false, "currency" to "TWD")
+        val secondLaunch = PreferencesFile(file, fallbackValues, isReadFailing = true)
+        val fallbackValue = secondLaunch.preferences["isLocked"]
 
         // When
         secondLaunch.preferences["isLocked"] = false
@@ -92,7 +92,7 @@ class StoredPreferencesTest {
         secondLaunch.close()
 
         // Then
-        assertEquals(false, valueWithoutFile)
+        assertEquals(false, fallbackValue)
         assertEquals(mapOf("isLocked" to true, "currency" to "JPY"), saved)
         assertEquals("TWD", valueAfterRestoring)
     }

@@ -81,7 +81,7 @@
     <string name="orders_lookup_label_fee_item">費用項目</string>
     <string name="orders_edit_label_reconciliation_status">對帳狀態</string>
     <string name="orders_general_label_ai_item_summary">AI 商品明細總結</string>
-    <string name="orders_edit_label_currencies_available">尚無幣別</string>
+    <string name="orders_edit_label_no_currencies">尚無幣別</string>
     <string name="orders_edit_message_internet_connection_required">需要網路連線載入幣別清單；請稍後再試。</string>
     <string name="common_action_label_close">關閉</string>
     <string name="common_action_button_done">完成</string>
@@ -100,7 +100,7 @@
     <string name="orders_edit_label_category_name">類別名稱</string>
     <string name="orders_detail_label_payment_method_name">付款方式名稱</string>
     <string name="orders_edit_label_reconciliation_status_name">對帳狀態名稱</string>
-    <string name="orders_lookup_message_master_data_loaded">選項載入失敗，請稍後再試。</string>
+    <string name="orders_lookup_message_options_load_failed">選項載入失敗，請稍後再試。</string>
     <string name="common_action_button_edit">編輯</string>
     <string name="common_action_button_delete">刪除</string>
     <string name="orders_list_label_operation_failed">操作失敗</string>
@@ -122,7 +122,7 @@
     <string name="orders_lookup_label_add_fee">新增費用</string>
     <string name="orders_edit_label_campaigns">尚無開團</string>
     <string name="common_ui_label_unable_load">無法載入資料</string>
-    <string name="orders_general_message_orders_loaded_try">訂單載入失敗，請稍後再試。</string>
+    <string name="orders_general_message_orders_load_failed">訂單載入失敗，請稍後再試。</string>
     <string name="common_action_label_all">全部</string>
     <string name="common_general_label_active">開團中</string>
     <string name="common_general_label_closed">已收單</string>
@@ -168,7 +168,7 @@
     <string name="settings_preference_label_select_ai_model">選擇 AI 模型</string>
     <string name="settings_preference_label_custom_model">自訂模型</string>
     <string name="settings_preference_label_custom_ai_model">自訂 AI 模型</string>
-    <string name="settings_preference_label_models_available">尚無模型</string>
+    <string name="settings_preference_label_no_models">尚無模型</string>
     <string name="settings_preference_message_enter_model_name">輸入目前 AI 服務可用的模型名稱。</string>
     <string name="settings_preference_message_model_name_for">模型名稱 (例如 claude-sonnet-5-6)</string>
     <string name="settings_preference_message_enter_custom_model">輸入自訂模型名稱以開始使用。</string>
@@ -251,13 +251,13 @@
     <string name="orders_lookup_label_rename">重新命名</string>
     <string name="orders_detail_label_delete_item">刪除項目</string>
     <string name="orders_lookup_message_delete_undone_notice">刪除「%1$s」後，引用它的既有訂單會失去這個欄位值。此操作無法復原。</string>
-    <string name="orders_lookup_message_item_deleted_try">刪除失敗，請稍後再試。</string>
+    <string name="orders_lookup_message_item_deletion_failed">刪除失敗，請稍後再試。</string>
     <string name="orders_lookup_message_item_has_unsaved">這個項目有尚未儲存的變更，離開後將不會保留。</string>
-    <string name="orders_lookup_message_item_added_try">新增失敗，請稍後再試。</string>
+    <string name="orders_lookup_message_item_addition_failed">新增失敗，請稍後再試。</string>
     <string name="orders_lookup_label_rename_product_category">重新命名商品類別</string>
     <string name="orders_lookup_label_rename_status">重新命名對帳狀態</string>
     <string name="orders_lookup_message_orders_referencing_name">改名後，引用此名稱的訂單也會一併更新。</string>
-    <string name="orders_lookup_message_item_renamed_try">重新命名失敗，請稍後再試。</string>
+    <string name="orders_lookup_message_item_rename_failed">重新命名失敗，請稍後再試。</string>
     <string name="orders_lookup_label_edit_payment_method">編輯付款方式</string>
     <string name="orders_lookup_message_edit_name_tags">修改名稱與分類；變更名稱會一併更新引用此付款方式的訂單。</string>
     <string name="orders_lookup_message_payment_method_edit">付款方式編輯失敗，請稍後再試。</string>
@@ -281,7 +281,7 @@
     <string name="orders_lookup_label_fee_item_default_value">預設值</string>
     <string name="orders_lookup_message_fee_item_value_hint">比例以百分比輸入，固定金額以新台幣 (TWD) 輸入</string>
     <string name="orders_lookup_label_fee_item_applies_to_new_orders">新訂單自動帶入</string>
-    <string name="orders_lookup_message_fee_item_updated_try">無法儲存費用項目的變更，請再試一次。</string>
+    <string name="orders_lookup_message_fee_item_update_failed">無法儲存費用項目的變更，請再試一次。</string>
     <string name="orders_lookup_message_fee_item_name_required">請輸入費用項目名稱</string>
     <string name="orders_lookup_message_fee_item_rate_range">比例須介於 %1$s 至 %2$s 之間</string>
     <string name="orders_lookup_message_fee_item_amount_negative">固定金額不可為負數</string>
@@ -311,9 +311,9 @@
 
     <!-- 第 3 組：開團 -->
     <string name="campaigns_list_message_tap_topright">點右上角「＋」建立第一個開團，把訂單歸到團裡即可追蹤進度。</string>
-    <string name="campaigns_list_label_matching_campaigns">沒有符合的開團</string>
-    <string name="campaigns_list_message_campaigns_match_current">目前的狀態篩選下沒有開團，換個篩選或選「全部」。</string>
-    <string name="campaigns_list_message_campaigns_loaded_try">開團載入失敗，請稍後再試。</string>
+    <string name="campaigns_list_label_no_matching_campaigns">沒有符合的開團</string>
+    <string name="campaigns_list_message_no_campaigns_for_status_filter">目前的狀態篩選下沒有開團，換個篩選或選「全部」。</string>
+    <string name="campaigns_list_message_campaigns_load_failed">開團載入失敗，請稍後再試。</string>
     <string name="campaigns_list_label_campaign_status">開團狀態</string>
     <string name="campaigns_list_label_group">分組方式</string>
     <string name="campaigns_general_label_group_day">按日分組</string>
@@ -344,7 +344,7 @@
     <string name="campaigns_detail_label_customer_allocation">客戶分貨</string>
     <string name="campaigns_detail_label_unpaid_only">只看未收款</string>
     <string name="campaigns_detail_message_all_orders_paid">全部已收款。</string>
-    <string name="campaigns_detail_message_orders_assigned_campaign">尚無歸屬此開團的訂單。</string>
+    <string name="campaigns_detail_message_no_assigned_orders">尚無歸屬此開團的訂單。</string>
     <plurals name="campaigns_detail_label_quantity_with_amount">
         <item quantity="other">%1$s 件 · %2$s</item>
     </plurals>
@@ -355,26 +355,26 @@
     <string name="campaigns_general_label_calendar_unavailable">無法使用行事曆</string>
     <string name="campaigns_reminder_label_writable_calendar_found">找不到可寫入的行事曆</string>
     <string name="campaigns_general_label_unable_create_reminder">無法建立訂購提醒</string>
-    <string name="campaigns_general_message_campaign_status_updated">開團狀態更新失敗，請稍後再試。</string>
-    <string name="campaigns_general_message_campaign_settled_try">結團失敗，請稍後再試。</string>
-    <string name="campaigns_general_message_campaign_deleted_try">開團刪除失敗，請稍後再試。</string>
+    <string name="campaigns_general_message_campaign_status_update_failed">開團狀態更新失敗，請稍後再試。</string>
+    <string name="campaigns_general_message_campaign_settlement_failed">結團失敗，請稍後再試。</string>
+    <string name="campaigns_general_message_campaign_deletion_failed">開團刪除失敗，請稍後再試。</string>
     <string name="campaigns_general_message_automatically_updating_campaign">開團狀態自動更新失敗，請稍後再試。</string>
     <string name="campaigns_general_message_allow_calendar_access">請到「設定」開啟行事曆存取權限，才能新增或移除訂購提醒。</string>
     <string name="campaigns_general_message_calendar_access_restricted">這台裝置的行事曆存取受政策限制，暫時無法新增或移除訂購提醒。</string>
     <string name="campaigns_general_message_writable_calendar_found">找不到可寫入的行事曆，請新增或啟用一個可寫入的行事曆後再試。</string>
-    <string name="campaigns_general_message_reminder_created_please">訂購提醒建立失敗，請稍後再試。</string>
+    <string name="campaigns_general_message_reminder_creation_failed">訂購提醒建立失敗，請稍後再試。</string>
     <string name="campaigns_general_message_removing_reminder_link">提醒連結移除失敗，請稍後再試。</string>
     <string name="campaigns_general_message_reminder_turned_off">提醒已關閉，但行事曆上的提醒事件移除失敗，請自行到行事曆刪除。</string>
     <string name="campaigns_general_message_reminder_updated_but">提醒已更新，但舊的行事曆事件移除失敗，請自行到行事曆刪除。</string>
     <string name="campaigns_general_message_campaign_deleted_but">開團已刪除，但行事曆上的提醒事件移除失敗，請自行到行事曆刪除。</string>
-    <string name="orders_general_message_receipt_status_updated">收款狀態更新失敗，請稍後再試。</string>
+    <string name="orders_general_message_receipt_status_update_failed">收款狀態更新失敗，請稍後再試。</string>
     <string name="orders_general_label_open_settings">前往設定</string>
     <string name="orders_detail_label_campaign_name">開團名稱</string>
     <string name="campaigns_edit_message_another_campaign_already">已有其他開團使用這個名稱，請改用不同名稱。</string>
     <string name="campaigns_detail_label_reminder_time">提醒時間</string>
     <string name="orders_edit_label_optional">選填</string>
     <string name="campaigns_edit_message_campaign_has_unsaved">這個開團有尚未儲存的變更，離開後將不會保留。</string>
-    <string name="campaigns_general_message_campaign_saved_try">開團儲存失敗，請稍後再試。</string>
+    <string name="campaigns_general_message_campaign_save_failed">開團儲存失敗，請稍後再試。</string>
     <string name="campaigns_edit_reminder_date">提醒日期</string>
 
     <!-- 第 4 組：訂單 -->
@@ -493,15 +493,15 @@
     <string name="orders_general_label_keep_photo">保留這張照片</string>
     <string name="orders_general_label_last_month">上月</string>
     <string name="orders_general_message_batch_status_update">批次更新狀態失敗，請稍後再試。</string>
-    <string name="orders_general_message_category_added_try">商品類別新增失敗，請稍後再試。</string>
-    <string name="orders_general_message_merged_order_saved">合併訂單儲存失敗，請稍後再試。</string>
-    <string name="orders_general_message_order_deleted_try">訂單刪除失敗，請稍後再試。</string>
+    <string name="orders_general_message_category_addition_failed">商品類別新增失敗，請稍後再試。</string>
+    <string name="orders_general_message_merged_order_save_failed">合併訂單儲存失敗，請稍後再試。</string>
+    <string name="orders_general_message_order_deletion_failed">訂單刪除失敗，請稍後再試。</string>
     <string name="orders_general_message_order_no_longer_exists">訂單已經不存在，這次的變更沒有儲存。</string>
-    <string name="orders_general_message_order_saved_try">訂單儲存失敗，請稍後再試。</string>
-    <string name="orders_general_message_order_source_added">訂單來源新增失敗，請稍後再試。</string>
-    <string name="orders_general_message_order_status_updated">訂單狀態更新失敗，請稍後再試。</string>
-    <string name="orders_general_message_payment_method_added">付款方式新增失敗，請稍後再試。</string>
-    <string name="orders_general_message_reconciliation_status_added">對帳狀態新增失敗，請稍後再試。</string>
+    <string name="orders_general_message_order_save_failed">訂單儲存失敗，請稍後再試。</string>
+    <string name="orders_general_message_order_source_addition_failed">訂單來源新增失敗，請稍後再試。</string>
+    <string name="orders_general_message_order_status_update_failed">訂單狀態更新失敗，請稍後再試。</string>
+    <string name="orders_general_message_payment_method_addition_failed">付款方式新增失敗，請稍後再試。</string>
+    <string name="orders_general_message_reconciliation_status_addition_failed">對帳狀態新增失敗，請稍後再試。</string>
     <string name="orders_list_button_apply">套用</string>
     <string name="orders_list_button_continue">繼續</string>
     <string name="orders_list_label_category1">選擇商品類別</string>
@@ -511,8 +511,8 @@
     <string name="orders_list_label_filter">篩選</string>
     <string name="orders_list_label_item_name">商品名稱</string>
     <string name="orders_list_label_load_orders">載入訂單</string>
-    <string name="orders_list_label_matching_categories">沒有符合的類別</string>
-    <string name="orders_list_label_matching_orders">沒有符合條件的訂單</string>
+    <string name="orders_list_label_no_matching_categories">沒有符合的類別</string>
+    <string name="orders_list_label_no_matching_orders">沒有符合條件的訂單</string>
     <string name="orders_list_label_merged">已合併</string>
     <string name="orders_list_label_month">本月</string>
     <string name="orders_list_label_new_order">新訂單</string>
@@ -525,7 +525,7 @@
     <string name="orders_list_placeholder_search_customers_order">搜尋客戶、單號或商品</string>
     <string name="orders_merge_label_canceled">已取消</string>
     <string name="orders_merge_label_keep_photos">選擇保留照片</string>
-    <string name="orders_merge_label_orders_available_merge">沒有可合併的訂單</string>
+    <string name="orders_merge_label_no_mergeable_orders">沒有可合併的訂單</string>
     <string name="orders_merge_message_candidate_filter_notice">僅列出與主訂單同幣別 (%1$s)、同客戶「%2$s」的訂單；選擇後會以兩筆訂單整合的資料開啟確認表單。</string>
     <string name="orders_merge_message_orders_changed_elsewhere">要合併的訂單已在別處變更或刪除，無法合併。請重新選擇。</string>
     <string name="orders_merge_message_orders_only_merged">僅能與同幣別、同客戶且非「已合併」「已取消」的訂單合併。</string>
@@ -577,7 +577,7 @@
     <string name="insights_chart_label_six_month_net_profit">6 個月淨獲利</string>
     <string name="insights_chart_label_twelve_month_net_profit">12 個月淨獲利</string>
     <string name="insights_chart_label_comparison">— 無對照</string>
-    <string name="insights_chart_label_enough_data_insights">尚未有足夠可用於分析的資料</string>
+    <string name="insights_chart_label_not_enough_data_for_insights">尚未有足夠可用於分析的資料</string>
     <string name="insights_chart_message_add_few_orders">先到「訂單」分頁新增幾筆訂單，這裡就會出現走勢、類別排行、成本結構與下單熱力圖。</string>
     <string name="insights_chart_label_category_ranking">類別排行</string>
     <string name="insights_chart_label_category_data">尚無分類資料</string>
@@ -611,11 +611,11 @@
     <string name="fx_rates_label_conversion_rate">1 %1$s = %2$s TWD</string>
     <string name="quote_calculator_message_amount_out_of_range">金額超出可計算的範圍。</string>
     <string name="fx_rates_label_live_rates_to">即時匯率 (對 TWD)</string>
-    <string name="fx_rates_label_connected">尚未連線</string>
+    <string name="fx_rates_label_not_connected">尚未連線</string>
     <string name="fx_rates_label_source_timestamp">%1$s · %2$s</string>
     <string name="fx_rates_label_select_source_currency">選擇來源幣別</string>
     <string name="quote_calculator_label_loading_exchange_rates">正在載入匯率…</string>
-    <string name="quote_calculator_message_exchange_rate_available">尚無可用匯率資料，暫時無法試算。</string>
+    <string name="quote_calculator_message_exchange_rate_unavailable">尚無可用匯率資料，暫時無法試算。</string>
     <string name="quote_calculator_message_network_error_occurred">網路連線異常，目前無法計算建議售價。</string>
     <string name="quote_calculator_message_http_error_code">匯率 API 回應 HTTP %1$d，目前無法計算建議售價。</string>
     <string name="quote_calculator_message_exchangerate_data_invalid">匯率資料格式異常，目前無法計算建議售價。</string>
@@ -633,7 +633,7 @@
     <string name="quote_calculator_label_select_order_source_first">請先選擇訂單來源</string>
     <string name="quote_calculator_label_suggested_price">建議售價</string>
     <string name="quote_calculator_label_estimated_profit">預估獲利 %1$s · %2$s</string>
-    <string name="quote_calculator_label_exchange_rate_available">尚無可用匯率資料</string>
+    <string name="quote_calculator_label_exchange_rate_unavailable">尚無可用匯率資料</string>
     <string name="quote_calculator_message_network_connection_needed">需要網路連線載入匯率後才能拆解成本；請稍後再試。</string>
     <string name="quote_calculator_label_breakdown_unavailable">尚無法拆解成本</string>
     <string name="quote_calculator_message_no_order_sources">尚未建立任何訂單來源，請先到訂單來源管理新增。</string>
@@ -654,7 +654,7 @@
     <string name="ai_summary_message_api_quota_has">API 配額已用罄，請稍後再試。</string>
     <string name="ai_summary_message_server_error_status_code">伺服器回應錯誤 (%1$d)，目前無法完成總結。</string>
     <string name="ai_summary_message_connection_problem_occurred">連線發生問題，請檢查網路後再試。</string>
-    <string name="ai_summary_message_response_parsed_try">回應格式無法解析，請稍後再試。</string>
+    <string name="ai_summary_message_response_parse_failed">回應格式無法解析，請稍後再試。</string>
     <string name="ai_summary_message_service_error_code">服務發生錯誤 (%1$s)，請稍後再試。</string>
     <string name="ai_summary_message_summary_failed_try">總結失敗，請稍後再試。</string>
 </resources>

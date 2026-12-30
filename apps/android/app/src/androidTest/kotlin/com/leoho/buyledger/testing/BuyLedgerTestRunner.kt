@@ -39,7 +39,7 @@ class TestBuyLedgerApplication : BuyLedgerApplication() {
 
     /** 代替正式的物件；沒有執行中的 [TestProcess] 時為 `null` */
     @Volatile
-    var replacedDependencies: AppDependencies? = null
+    var testDependencies: AppDependencies? = null
 
     /**
      * 畫面使用的行程層級物件
@@ -47,7 +47,7 @@ class TestBuyLedgerApplication : BuyLedgerApplication() {
      * @throws IllegalStateException 測試還沒有以 [TestInstallation.start] 開始行程時
      */
     override val dependencies: AppDependencies
-        get() = checkNotNull(replacedDependencies) { "開啟畫面之前要先以 TestInstallation.start 開始行程" }
+        get() = checkNotNull(testDependencies) { "開啟畫面之前要先以 TestInstallation.start 開始行程" }
 
     /** 正式組裝的物件，只供檢查行程啟動的測試讀取；不可以取用 `session`，它會開啟裝置上的帳本 */
     val productionDependencies: AppDependencies

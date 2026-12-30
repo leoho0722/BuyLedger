@@ -122,14 +122,14 @@ extension LaunchExplanationTests {
                         hasFailedResolution: true
                     )
                 ),
-                resolutions: [.restoreFromSharedStore, .moveSharedLedgerAside],
-                lockedResolutions: [.restoreFromSharedStore, .moveSharedLedgerAside],
+                resolutions: [.restoreFromSharedLedger, .moveSharedLedgerAside],
+                lockedResolutions: [.restoreFromSharedLedger, .moveSharedLedgerAside],
                 hasFailedResolution: true
             ),
             Self(
                 testDescription: "切換沒有完成",
                 explanation: LaunchExplanation(
-                    block: LaunchBlock(reason: .switchAborted(.insufficientSpace))
+                    block: LaunchBlock(reason: .switchNotCompleted(.insufficientSpace))
                 ),
                 resolutions: [.retry],
                 lockedResolutions: [],
@@ -159,7 +159,7 @@ extension LaunchExplanationTests {
             Self(
                 testDescription: "讀不出 SwiftData 的內容而沒有切換",
                 explanation: LaunchExplanation(
-                    block: LaunchBlock(reason: .switchAborted(.legacyStoreUnavailable))
+                    block: LaunchBlock(reason: .switchNotCompleted(.legacyStoreUnavailable))
                 ),
                 resolutions: [.retry, .recoverLegacyStore],
                 lockedResolutions: [.recoverLegacyStore],
@@ -168,7 +168,7 @@ extension LaunchExplanationTests {
             Self(
                 testDescription: "讀不出 SwiftData 的內容，復原它失敗過",
                 explanation: LaunchExplanation(
-                    block: LaunchBlock(reason: .switchAborted(.legacyStoreUnavailable)),
+                    block: LaunchBlock(reason: .switchNotCompleted(.legacyStoreUnavailable)),
                     recoveryFailureReason: "disk is full"
                 ),
                 resolutions: [.retry, .recoverLegacyStore],

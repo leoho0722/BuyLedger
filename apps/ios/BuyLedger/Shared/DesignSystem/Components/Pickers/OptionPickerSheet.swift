@@ -231,7 +231,7 @@ private extension OptionPickerSheet {
         selection: .single(selected: "TWD") { _ in
         },
         emptyState: .init(
-            title: "orders.edit.label.currenciesAvailable",
+            title: "orders.edit.label.noCurrencies",
             description: "orders.edit.message.internetConnectionRequired"
         ),
         labeling: CurrencyDisplayName.optionLabeling(locale: AppLanguage.traditionalChinese.locale),
@@ -251,7 +251,7 @@ private extension OptionPickerSheet {
             }
         ),
         emptyState: .init(
-            title: "orders.list.label.matchingCategories",
+            title: "orders.list.label.noMatchingCategories",
             description: "orders.filter.message.tryAnotherSearch"
         ),
         isSearchEnabled: true
@@ -270,7 +270,7 @@ private extension OptionPickerSheet {
             }
         ),
         emptyState: .init(
-            title: "orders.list.label.matchingCategories",
+            title: "orders.list.label.noMatchingCategories",
             description: "orders.filter.message.tryAnotherSearch"
         ),
         isSearchEnabled: true

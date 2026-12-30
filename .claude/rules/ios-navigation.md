@@ -13,11 +13,11 @@ paths:
 
 - **根導覽是 `RootNavigationLayout` 的原生 `TabView` + `.tabViewStyle(.sidebarAdaptable)`**：iPad 初始為頂部分頁列，叫出後為側邊欄，品牌 header 只在側邊欄 (`tabViewSidebarHeader`)。
     - 主內容能不能出現由 `LaunchPhaseView` 依啟動階段決定，鎖定畫面、同意頁與語系由 `RootView` 套用，兩者都不決定版面。
-    - 還沒選擇要不要收集紀錄時，`RootView` 以 `OnboardingView` 取代主內容，順序在鎖定畫面之後：鎖定時不可看到 App 的其他畫面。
-    - 啟動階段 (`AppSessionViewState.Phase`) 依序是 `.checking` (判斷中，只顯示背景)、`.preparing` (正在更新資料)、`.blocked` (由使用者選擇) 與 `.ready`；還沒切換而 SwiftData 打不開時停在 `.storeUnavailable`，由使用者復原它的檔案。在 `.ready` 之前完成的工作只有三種：開啟或移開共用資料庫、切換到共用資料庫 (包含需要的匯入與比對)，以及執行使用者選的動作。它們都不能和畫面的讀寫同時進行。
+    - 還沒選擇要不要收集紀錄時，`RootView` 以 `TelemetryConsentView` 取代主內容，順序在鎖定畫面之後：鎖定時不可看到 App 的其他畫面。
+    - 啟動階段 (`AppSessionViewState.Phase`) 依序是 `.checking` (判斷中，只顯示背景)、`.preparing` (正在更新資料)、`.blocked` (由使用者選擇) 與 `.ready`；還沒切換而 SwiftData 打不開時停在 `.legacyStoreUnavailable`，由使用者復原它的檔案。在 `.ready` 之前完成的工作只有三種：開啟或移開共用資料庫、切換到共用資料庫 (包含需要的匯入與比對)，以及執行使用者選的動作。它們都不能和畫面的讀寫同時進行。
     - 清理暫時檔案、過期的冷備份與沒有訂單使用的照片，在主內容出現後於背景執行，不加進啟動階段，否則使用者每次啟動都要等到它們結束。遷移的規則見 `ios-data-migration.md`。
     - 常駐分頁的共用 Store 在 `.ready` 之後才由 `AppCoordinator.dataAvailabilityChanged()` 建立，不能使用時全部關閉：在那之前建立會讀到還沒準備好的資料庫。新增常駐的 Store 要加進這個方法。
-- **啟動的組裝步驟都在 `AppLaunchConfigurator`，由 `BuyLedgerApp.init` 依序呼叫，順序不可調換**：`makePlatform()` → `prepareUITestEnvironmentIfNeeded()` → `discardRecordsWithoutConsent(telemetryConsent:)` → `startSharedContainer(bindings:)` → `prepareLegacyStore()` → `prepareMigrationService(_:currencyMetadata:configurationSignal:)` → `makeCoordinatorDependencies(legacyStore:ledger:notifyForeground:)`。共用容器建立時就會讀取偏好，UI 測試清除舊資料與寫入設定要早於它，也要早於依保存的選擇刪除使用紀錄 (要盡早執行的理由見 `ios-firebase-privacy.md`)；之後每一步都用到前一步的結果。`prepareLegacyStore` 只備妥開啟的方式，不在這裡開啟 SwiftData。
+- **啟動的組裝步驟都在 `AppLaunchConfigurator`，由 `BuyLedgerApp.init` 依序呼叫，順序不可調換**：`makePlatform()` → `prepareUITestEnvironmentIfNeeded()` → `discardRecordsWithoutConsent(telemetryConsent:)` → `startSharedContainer(bindings:)` → `prepareLegacyStore()` → `prepareLaunchLedger(legacyStore:currencyMetadata:configurationSignal:)` → `makeCoordinatorDependencies(legacyStore:ledger:notifyForeground:)`。共用容器建立時就會讀取偏好，UI 測試清除舊資料與寫入設定要早於它，也要早於依保存的選擇刪除使用紀錄 (要盡早執行的理由見 `ios-firebase-privacy.md`)；之後每一步都用到前一步的結果。`prepareLegacyStore` 只備妥開啟的方式，不在這裡開啟 SwiftData。
     - Firebase 與遙測的初始化在 `AppLaunchConfigurator.configure(telemetryConsent:signal:)`，由 `AppDelegate` 在 `didFinishLaunching` 執行；新增 SDK 的啟動設定加在這裡。資料遷移等它送出 `LaunchConfigurationSignal` 才開始準備，遷移的摘要才送得到 Crashlytics；提早返回的路徑也要送出訊號，否則主內容不會出現。
     - 單元測試 host 不執行這些步驟，測試以 `makeSharedEnvironment` 建立自己的環境。
 - **每次啟動只做一次的工作 (主內容出現後的清理) 放在 `AppSession`**，不放在視窗或畫面：iPad 可以同時開兩個視窗，根畫面也會重建，放在那裡會重複執行。幣別清單的更新由共用的 `AppSessionStore` 要求，iOS 不另外觸發。
@@ -32,7 +32,7 @@ paths:
 - **不用 `.toolbar` 的 `.bottomBar`** (`BottomBarPlacementScanTests` 守門，理由見其 doc comment)：批次與選取操作放 `.primaryAction` 等頂部 placement；compact 的筆數由 `navigationTitle` 承載，regular 清單欄由欄內頂部承載 (見下方 inline 標題條目)。
 - **訂單多選工具列與可勾選列只有一份定義** (`Features/Orders/Presentation/` 下 `Root/Views/` 的 `OrdersToolbarContent` 與 `OrderList/Views/` 的 `OrderSelectableRow`)，compact 與 regular 共用，不各自維護等價實作。
 - **訂單詳情畫面只有一份定義** (`OrderDetailView`)：iPad 詳情欄與 iPhone 推入詳情都由 `OrdersCoordinator.destination(for:)` 產生，內容排版不分版面，不為寬版另做分支。
-    - 客戶名稱 inline 標題與工具列 (`OrderDetailToolbarContent`) 由 `OrderDetailView` 在有訂單時自己宣告，呼叫端不另外包裝：兩處各自包裝時可能只改到一處，現有測試不能保證兩處始終一致。`OrdersRegularDetailColumn` 只負責沒有選取時的空狀態。
+    - 客戶名稱 inline 標題與工具列 (`OrderDetailToolbarContent`) 由 `OrderDetailView` 在有訂單時自己宣告，呼叫端不另外包裝：兩處各自包裝時可能只改到一處，現有測試不能保證兩處始終一致。`OrdersDetailColumn` 只負責沒有選取時的空狀態。
     - `OrderDetailMenu` 不分版面外觀；標題用系統導覽列，不自繪標題列。
 - **`NavigationSplitView` 的欄位規則**：訂單 (`OrdersView`)、開團 (`CampaignView`)、更多 (`MoreView`) 各自持有清單欄與詳情欄的 split；以下規則適用於所有 split view 欄位。
     - **清單欄每個可選項目都是 `List(selection:)` 的直接列** (`NavigationLink(value:)`)，selection 的 getter 由 Coordinator 的 `path` 投影、setter 呼叫 Coordinator (如 `selectOrder(_:)`)：多個連結包在同一列的卡片裡時選取不生效，直向覆蓋的側邊欄點選後也不會收起。
@@ -51,7 +51,7 @@ paths:
 - **訂單詳情被清單篩選排除時的收合**：
     - 使用者改變篩選條件時延後一個動作才檢查並收合 (`scheduleCollapse()`)：`.searchable` 的文字綁定可能在畫面更新途中送出意圖，要讓清單先完成這次更新。
     - 客戶名稱與類別的深連結套用篩選後立刻檢查；不符合時清空詳情，不改選其他訂單。清單還沒依最新的訂單整理好時 (`isFilterResultPending`) 不檢查，等整理好送出 `filtersChanged` 再檢查。
-    - 回到前景與系統時間變更時，只清除因這次刷新才被日期篩選排除的詳情 (清單 Store 以 `datePeriodExcluded` 列出)：刷新前已被排除的詳情 (改狀態到篩選外) 刻意保留，一律檢查會在每次回到前景時關掉它。
+    - 回到前景與系統時間變更時，只清除因這次刷新才被日期篩選排除的詳情 (清單 Store 以 `ordersExcludedByDatePeriod` 列出)：刷新前已被排除的詳情 (改狀態到篩選外) 刻意保留，一律檢查會在每次回到前景時關掉它。
     - 載入完成只移除已不存在訂單的詳情，不自動開啟首筆；存檔與合併完成也不自動開啟詳情，合併讓目前詳情的訂單消失時清除該詳情。
 - **根導覽的選取狀態只有 `AppCoordinator.selectedTab`**：原生 `TabView` 直接綁定它，不另設選取狀態。
 

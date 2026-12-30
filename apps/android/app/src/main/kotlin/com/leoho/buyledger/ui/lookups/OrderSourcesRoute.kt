@@ -8,7 +8,7 @@ import com.leoho.buyledger.shared.presentation.lookups.ordersources.OrderSourceM
 import com.leoho.buyledger.shared.presentation.lookups.ordersources.OrderSourceManagementOutput
 import com.leoho.buyledger.shared.presentation.lookups.ordersources.OrderSourceManagementState
 import com.leoho.buyledger.ui.navigation.OnScreenAppeared
-import com.leoho.buyledger.ui.navigation.collectScreenState
+import com.leoho.buyledger.ui.navigation.collectStateAndOutputs
 import com.leoho.buyledger.ui.navigation.storeViewModel
 
 /**
@@ -23,7 +23,7 @@ fun OrderSourcesRoute(
     onBack: () -> Unit,
 ) {
     val model = storeViewModel(makeStore, handleOutput = {})
-    val state by model.collectScreenState()
+    val state by model.collectStateAndOutputs()
     OnScreenAppeared {
         if (state.content.hasLoadFailed) model.store.send(OrderSourceManagementIntent.RetryRequested)
     }

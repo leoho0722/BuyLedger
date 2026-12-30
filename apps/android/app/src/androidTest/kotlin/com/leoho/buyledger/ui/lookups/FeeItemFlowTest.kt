@@ -150,7 +150,7 @@ class FeeItemFlowTest {
     fun save_字級兩倍而且寫入失敗_捲到失敗的原因() {
         // Given
         val screen = launch(LedgerFaults(write = ScriptedWriteFault(LedgerWriteTarget.OTHER_LOOKUP)))
-        val message = screen.string(R.string.orders_lookup_message_item_added_try)
+        val message = screen.string(R.string.orders_lookup_message_item_addition_failed)
         screen.setFontScale(2f)
         // 橫向的高度在每種裝置上都放不下整張表單
         screen.rotate()

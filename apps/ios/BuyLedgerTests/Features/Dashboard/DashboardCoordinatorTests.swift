@@ -46,12 +46,12 @@ struct DashboardCoordinatorTests {
         let store = try #require(stores.dashboard.stores.first)
 
         // When
-        coordinator.receive(.navigate(.allOrders))
+        coordinator.receive(.navigate(.orderList))
         store.emit(.navigate(.campaignDetail(campaignID: "C1")))
         coordinator.close()
 
         // Then
-        #expect(destinations.values == [.allOrders, .campaignDetail(campaignID: "C1")])
+        #expect(destinations.values == [.orderList, .campaignDetail(campaignID: "C1")])
         #expect(coordinator.root == nil)
     }
 
@@ -94,11 +94,11 @@ struct DashboardCoordinatorTests {
 
         // When
         store.show(DashboardViewState(content: .overview(.sample), activeOrderCount: 7))
-        store.emit(.navigate(.allOrders))
+        store.emit(.navigate(.orderList))
 
         // Then
         #expect(coordinator.activeOrderCount == 7)
-        #expect(destinations.values == [.allOrders])
+        #expect(destinations.values == [.orderList])
         observation.cancel()
         await observation.value
     }

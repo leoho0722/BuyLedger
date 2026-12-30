@@ -225,8 +225,8 @@ private extension SnapshotCampaignDetailTests {
                     profit: 3_840 * amountScale,
                     margin: Decimal.literal("0.4"),
                     arrivedCount: 3,
-                    activeCount: 5,
-                    deliveryRatio: 0.6
+                    expectedArrivalCount: 5,
+                    arrivalRatio: 0.6
                 ),
                 distribution: distribution.filter { !isShowingUnpaidOnly || !$0.isFullyReceived }
             )

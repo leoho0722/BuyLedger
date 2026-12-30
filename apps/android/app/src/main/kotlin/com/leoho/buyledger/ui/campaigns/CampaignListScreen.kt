@@ -65,7 +65,7 @@ fun CampaignListScreen(
             CampaignListContent.Failed -> BLCenteredContent(padding) {
                 BLLoadFailure(
                     title = stringResource(R.string.common_ui_label_unable_load),
-                    message = stringResource(R.string.campaigns_list_message_campaigns_loaded_try),
+                    message = stringResource(R.string.campaigns_list_message_campaigns_load_failed),
                     onRetry = { onIntent(CampaignListIntent.RetryRequested) },
                 )
             }
@@ -81,8 +81,8 @@ fun CampaignListScreen(
 
                 content.sections.isEmpty() -> BLCenteredContent(padding) {
                     LKEmptyState(
-                        title = stringResource(R.string.campaigns_list_label_matching_campaigns),
-                        message = stringResource(R.string.campaigns_list_message_campaigns_match_current),
+                        title = stringResource(R.string.campaigns_list_label_no_matching_campaigns),
+                        message = stringResource(R.string.campaigns_list_message_no_campaigns_for_status_filter),
                         icon = BLIcons.Filter,
                     )
                 }

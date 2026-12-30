@@ -61,7 +61,7 @@ extension AppCheckTestSupport {
     /// - Parameter requests: 依序記錄要求的 token 種類
     /// - Returns: 不會失敗的 token 來源
     static func makeTokenSource(
-        recording requests: LockedValue<[AppCheckTokenRequest]> = LockedValue([])
+        recording requests: LockedValue<[AppCheckTokenKind]> = LockedValue([])
     ) -> AppCheckTokenSource {
         AppCheckTokenSource(clock: ManualClock()) { request, completion in
             requests.withValue { $0.append(request) }

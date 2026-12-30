@@ -145,7 +145,7 @@ internal data class OrderEditReference(
 ) {
 
     /** 訂單清單、開團清單或任何一種主檔從未讀取成功，而且最近一次失敗 */
-    val isNeverLoaded: Boolean
+    val isInitialLoadFailed: Boolean
         get() = (usedNames == null && isOrdersLoadFailed) ||
             (campaignNames == null && isCampaignsLoadFailed) ||
             failedCatalogKinds.any { it !in readCatalogKinds }

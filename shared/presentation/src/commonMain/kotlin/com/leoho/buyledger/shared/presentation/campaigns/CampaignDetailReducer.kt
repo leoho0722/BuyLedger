@@ -134,7 +134,7 @@ internal class CampaignDetailReducer(
 
         is DetailDeleted -> deleted(state, intent)
 
-        DetailRemovalFailureReported -> Next(state)
+        DetailReminderRemovalFailureReported -> Next(state)
 
         DetailDeletionFailed -> closeIfMissing(
             Next(
@@ -390,7 +390,7 @@ internal class CampaignDetailReducer(
      */
     private fun deleted(state: CampaignDetailState, intent: DetailDeleted): DetailNext = Next(
         state.copy(inputs = state.inputs.copy(isCloseRequested = true)),
-        effects = if (intent.isEventRemoved) emptyList() else listOf(reportRemovalFailure()),
+        effects = if (intent.isEventRemoved) emptyList() else listOf(reportReminderRemovalFailure()),
         outputs = listOfNotNull(
             intent.name?.let { CampaignDetailOutput.CampaignDeleted(it) },
             CampaignDetailOutput.CloseRequested,
@@ -524,12 +524,12 @@ internal class CampaignDetailReducer(
      *
      * @return 不寫入帳本的寫入副作用
      */
-    private fun reportRemovalFailure(): Effect<CampaignDetailIntent> = Effect.Commit<CampaignDetailIntent>(
+    private fun reportReminderRemovalFailure(): Effect<CampaignDetailIntent> = Effect.Commit<CampaignDetailIntent>(
         key = CampaignDetailEffectKey.REPORT_REMOVAL_FAILURE,
-        failureIntent = DetailRemovalFailureReported,
+        failureIntent = DetailReminderRemovalFailureReported,
         lateFailure = LateFailureNotice.LOG_ONLY,
     ) {
-        reminderQueue.reportRemovalFailure(windowId)
-        CommitResult.Completed(DetailRemovalFailureReported)
+        reminderQueue.reportReminderRemovalFailure(windowId)
+        CommitResult.Completed(DetailReminderRemovalFailureReported)
     }
 }

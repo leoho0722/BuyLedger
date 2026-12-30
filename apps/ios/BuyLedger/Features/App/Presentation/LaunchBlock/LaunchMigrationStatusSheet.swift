@@ -68,7 +68,7 @@ private extension LaunchMigrationStatusSheet {
 #Preview {
     LaunchMigrationStatusSheet(
         model: MigrationStatusModel(
-            fixed: MigrationStatusViewState(openedFrom: .switchAborted(.insufficientSpace))
+            fixed: MigrationStatusViewState(openedFrom: .switchNotCompleted(.insufficientSpace))
         ),
         onClose: {}
     )

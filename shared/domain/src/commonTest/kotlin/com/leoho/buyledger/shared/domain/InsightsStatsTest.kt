@@ -60,7 +60,7 @@ class InsightsStatsTest {
             val stats = calculateStats(listOf(previous, current))
 
             // Then
-            assertEquals(decimal(expected), stats.trendRatio, "本期收款 $chargedAmount，成本 $itemCost")
+            assertEquals(decimal(expected), stats.profitGrowth, "本期收款 $chargedAmount，成本 $itemCost")
         }
     }
 

@@ -89,7 +89,7 @@ struct ColdBackupRetentionTests {
         _ = await launch.perform(.cleanUpAfterLaunch)
 
         // Then
-        #expect(launch.blockReason == .switchAborted(.switchAborted))
+        #expect(launch.blockReason == .switchNotCompleted(.switchAborted))
         #expect(device.state?.switchedAt == nil)
         #expect(previousNames.count == 3)
         #expect(try backupNames(on: device) == previousNames)
@@ -179,7 +179,7 @@ private extension ColdBackupRetentionTests {
     func makeSwitchedDevice() async throws -> MigrationTestDevice {
         let device = try MigrationTestDevice(inserting: [MigrationTestDevice.makeOrderRecord()])
         try await device.importLegacyStore()
-        try await device.switchToSharedStore()
+        try await device.switchToSharedLedger()
         try writePreviousBackups(on: device)
         return device
     }

@@ -34,8 +34,8 @@ extension LaunchPreparation {
         case .moveSharedLedgerAside:
             await moveSharedLedgerAside(from: reason)
 
-        case .restoreFromSharedStore:
-            await restoreFromSharedStore(from: reason)
+        case .restoreFromSharedLedger:
+            await restoreFromSharedLedger(from: reason)
 
         case .startEmpty:
             await startEmpty(from: reason)
@@ -122,7 +122,7 @@ private extension LaunchPreparation {
     ///
     /// - Parameter reason: 做選擇時畫面顯示的原因
     /// - Returns: 準備的結果；讀不到兩邊上次相同的時間或狀態檔寫不進去時沒有改變
-    func restoreFromSharedStore(from reason: LaunchBlockReason) async -> Outcome {
+    func restoreFromSharedLedger(from reason: LaunchBlockReason) async -> Outcome {
         let extent: LegacyDataExtent
         if legacyStore.access == .missing {
             extent = .noStore
@@ -145,7 +145,7 @@ private extension LaunchPreparation {
         }
         // 共用資料庫已經是主要來源，之後不會就地清空它
         preparer.setKeepsLedgerOnRebuild(false)
-        return await run(allowing: LaunchResolution.restoreFromSharedStore.allowances)
+        return await run(allowing: LaunchResolution.restoreFromSharedLedger.allowances)
     }
 
     /// SwiftData 已經退役，以空白帳本開始：先在空的共用資料庫記下這個選擇，再改寫狀態檔
@@ -187,7 +187,7 @@ private extension LaunchPreparation {
         }
         // 原始備份可能是第一次匯入時寫的，之後 SwiftData 又改過，這裡另外備份一份
         let backup = LegacyStoreBackup(storeFile: switching.importer.storeFile)
-        if let requiredByteCount = backup.missingSpaceForImport() {
+        if let requiredByteCount = backup.requiredByteCountIfSpaceIsInsufficient() {
             return await makeInsufficientSpaceOutcome(requiredByteCount: requiredByteCount)
         }
         guard backup.write() else {
@@ -207,7 +207,7 @@ private extension LaunchPreparation {
             return .blocked(await makeFailedBlock(reason))
         }
 
-        forgetSwitchAttempt()
+        forgetMismatch()
         let isLedgerReused = !status.isEmpty
         var switchOutcome = await importAgain(retirement, canRebuild: !isLedgerReused)
         if isLedgerReused, switchOutcome != .switched,

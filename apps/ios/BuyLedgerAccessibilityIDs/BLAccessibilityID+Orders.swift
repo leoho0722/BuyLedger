@@ -30,8 +30,8 @@ extension BLAccessibilityID {
         /// 新增訂單按鈕
         static let addButton = "orders.list.addButton"
 
-        /// 批次操作選單按鈕
-        static let batchMenuButton = "orders.list.batchMenuButton"
+        /// 清單工具列的更多操作選單按鈕
+        static let moreButton = "orders.list.batchMenuButton"
 
         /// 「⋯」選單內的選取訂單項目
         static let selectionModeButton = "orders.list.selectionModeButton"

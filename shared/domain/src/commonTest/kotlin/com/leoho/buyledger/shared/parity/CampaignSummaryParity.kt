@@ -33,9 +33,9 @@ internal object CampaignSummaryParity :
         val orders = input.orders.map(ParityOrder::toLedgerOrder)
         val summary = CampaignSummary.of(input.campaignName, orders, parityNameCollator())
         return Expected(
-            activeCount = summary.activeCount,
+            activeCount = summary.expectedArrivalCount,
             arrivedCount = summary.arrivedCount,
-            deliveryRatio = summary.deliveryRatio,
+            deliveryRatio = summary.arrivalRatio,
             distribution = summary.distribution.map(::DistributionRow),
             margin = summary.margin,
             memberOrderIds = summary.memberOrders.map(LedgerOrder::id),

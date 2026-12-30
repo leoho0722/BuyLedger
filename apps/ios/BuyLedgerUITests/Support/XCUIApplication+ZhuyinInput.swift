@@ -15,7 +15,7 @@ extension XCUIApplication {
     /// 確認系統鍵盤有組出「小」需要的注音按鍵，沒有時略過測試
     ///
     /// - Throws: 缺少按鍵時丟出 `XCTSkip`
-    func requireZhuyinKeys() throws {
+    func skipUnlessZhuyinKeysAvailable() throws {
         for symbol in zhuyinKeys {
             guard waitForKeyboardKey(symbol, timeout: 2) else {
                 throw XCTSkip("系統鍵盤未提供注音按鍵「\(symbol)」，無法驗證逐鍵組字的外部環境差異")

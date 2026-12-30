@@ -63,7 +63,7 @@ struct LaunchOptions {
     var isAppLockEnabled: Bool = false
 
     /// 還沒選過要不要收集紀錄時是否顯示同意頁；預設記為不同意，直接進入主內容
-    var showsOnboarding: Bool = false
+    var showsTelemetryConsent: Bool = false
 
     /// 開啟網頁時是否改成在提示框顯示網址；預設照常開啟瀏覽器
     var showsOpenedAddress: Bool = false
@@ -311,7 +311,7 @@ extension LaunchOptions {
         if isAppLockEnabled {
             arguments.append("-BLUITestAppLockEnabled")
         }
-        if showsOnboarding {
+        if showsTelemetryConsent {
             arguments.append("-BLUITestOnboarding")
         }
         if showsOpenedAddress {

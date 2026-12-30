@@ -87,7 +87,7 @@ private extension FeeItemEditFormSheet {
                 Section {
                     Text(rejection.localizedMessage(locale: locale))
                         .foregroundStyle(LKColor.dangerInk)
-                        .accessibilityIdentifier(BLAccessibilityID.FeeItemEdit.problemMessage)
+                        .accessibilityIdentifier(BLAccessibilityID.FeeItemEdit.rejectionMessage)
                         .id(BLFormProblemNotice.Row.rejection)
                 }
             }

@@ -114,7 +114,7 @@ extension DashboardViewState {
             .loading
 
         case .failed:
-            .failed("orders.general.message.ordersLoadedTry")
+            .failed("orders.general.message.ordersLoadFailed")
 
         case .onboarding:
             .onboarding

@@ -23,7 +23,7 @@ extension OrdersLoadState {
             self = .loading
 
         case .FAILED:
-            self = .failed("orders.general.message.ordersLoadedTry")
+            self = .failed("orders.general.message.ordersLoadFailed")
 
         case .LOADED:
             self = .loaded

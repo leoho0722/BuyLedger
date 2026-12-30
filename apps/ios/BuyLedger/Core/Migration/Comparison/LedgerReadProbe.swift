@@ -25,7 +25,7 @@ extension LedgerReadProbe {
     typealias ReadLegacy = @Sendable () async throws(PersistenceError) -> CompareShared
 
     /// 讀共用資料庫並和已讀出的內容比較
-    typealias CompareShared = @Sendable () async -> MirroredReadOutcome
+    typealias CompareShared = @Sendable () async -> LedgerReadOutcome
 
     /// 已經讀過 SwiftData、還沒讀共用資料庫的探針
     struct PendingRead: Sendable {

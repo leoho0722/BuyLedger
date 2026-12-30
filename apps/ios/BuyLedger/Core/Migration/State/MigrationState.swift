@@ -35,7 +35,7 @@ struct MigrationState: Equatable, Sendable {
     var unfinishedImportCount = 0
 
     /// 上一次中止的切換當時 SwiftData 的資料集 checksum，沒有中止過或已經切換時為 `nil`
-    var lastSwitchAttemptSourceChecksum: String?
+    var lastMismatchedLegacyChecksum: String?
 }
 
 // MARK: - Nested Types
@@ -79,7 +79,7 @@ extension MigrationState {
         case unfinishedImportCount
 
         /// 上一次中止的切換當時的 checksum
-        case lastSwitchAttemptSourceChecksum
+        case lastMismatchedLegacyChecksum = "lastSwitchAttemptSourceChecksum"
     }
 }
 
@@ -150,9 +150,9 @@ extension MigrationState: Decodable {
             Int.self,
             forKey: .unfinishedImportCount
         ) ?? 0
-        lastSwitchAttemptSourceChecksum = try container.decodeIfPresent(
+        lastMismatchedLegacyChecksum = try container.decodeIfPresent(
             String.self,
-            forKey: .lastSwitchAttemptSourceChecksum
+            forKey: .lastMismatchedLegacyChecksum
         )
     }
 }

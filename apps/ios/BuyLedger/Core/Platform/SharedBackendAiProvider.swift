@@ -53,7 +53,7 @@ final class SharedBackendAiProvider: KotlinBase, SharedCapabilities.BackendAiSer
             let body = try JSONEncoder().encode(
                 AICredentialsRequest(provider: providerId, publicKey: keyPair.publicKey)
             )
-            let response = try await makeClient().respond(.aiCredentials(body: body))
+            let response = try await makeClient().fetchResponse(.aiCredentials(body: body))
             // 後端不再提供這個供應商；其他狀態碼帶著同一個代碼時仍是失敗，重試可能成功
             if response.statusCode == 400, response.errorCode == "unsupported_provider" {
                 return SharedCapabilities.AiCredentialIssueResult.NotOffered.shared

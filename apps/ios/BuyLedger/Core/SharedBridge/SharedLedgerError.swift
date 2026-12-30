@@ -60,9 +60,9 @@ extension SharedLedgerError {
     }
 }
 
-// MARK: - MirroredOperationError
+// MARK: - ResultCodeReporting
 
-extension SharedLedgerError: MirroredOperationError {
+extension SharedLedgerError: ResultCodeReporting {
 
     /// 失敗的代碼
     var resultCode: String {

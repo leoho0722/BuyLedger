@@ -424,7 +424,7 @@ class DatabaseHandleTest {
         handle.close()
     }
 
-    /** 驗證關閉之後讀寫都回傳 [PersistenceFailure.DatabaseUnavailable]，檢查資料庫時回傳 [QuickCheckResult.DATABASE_UNAVAILABLE] */
+    /** 驗證關閉之後讀寫都回傳 [PersistenceFailure.DatabaseUnavailable]，檢查資料庫時回傳 [IntegrityCheckResult.DATABASE_UNAVAILABLE] */
     @Test
     fun read_關閉之後_回傳databaseUnavailable() = runTest {
         // Given
@@ -439,7 +439,7 @@ class DatabaseHandleTest {
         val unavailable = PersistenceResult.Failure(PersistenceFailure.DatabaseUnavailable)
         assertEquals(unavailable, readResult)
         assertEquals(unavailable, writeResult)
-        assertEquals(QuickCheckResult.DATABASE_UNAVAILABLE, handle.quickCheck())
+        assertEquals(IntegrityCheckResult.DATABASE_UNAVAILABLE, handle.checkIntegrity())
     }
 
     /** 驗證關閉會等進行中的讀取結束，排在後面的讀取回傳 [PersistenceFailure.DatabaseUnavailable] */
@@ -550,24 +550,24 @@ class DatabaseHandleTest {
         handle.close()
     }
 
-    /** 驗證正常的資料庫通過 `PRAGMA quick_check`，回傳 [QuickCheckResult.PASSED] */
+    /** 驗證正常的資料庫通過 `PRAGMA quick_check`，回傳 [IntegrityCheckResult.PASSED] */
     @Test
-    fun quickCheck_正常的資料庫_回傳passed() = runTest {
+    fun checkIntegrity_正常的資料庫_回傳passed() = runTest {
         // Given
         handle.create(ledger.location)
         saveOrders(listOf("A1"))
 
         // When
-        val result = handle.quickCheck()
+        val result = handle.checkIntegrity()
 
         // Then
-        assertEquals(QuickCheckResult.PASSED, result)
+        assertEquals(IntegrityCheckResult.PASSED, result)
         handle.close()
     }
 
-    /** 驗證開啟之後商品類別的資料頁毀損時，兩種檢查都回報毀損 */
+    /** 驗證開啟之後商品類別的資料頁毀損時，檢查回報毀損 */
     @Test
-    fun quickCheck_帳本以外的頁面毀損_回傳damaged() = runTest {
+    fun checkIntegrity_帳本以外的頁面毀損_回傳damaged() = runTest {
         // Given：類別的資料在檔案最後，開啟時的查詢只讀訂單，不會留在這個連線的快取
         handle.create(ledger.location)
         handle
@@ -581,17 +581,15 @@ class DatabaseHandleTest {
         writeFile(ledger.location.databasePath, content)
 
         // When
-        val result = handle.quickCheck()
-        val detailedResult = handle.checkIntegrity()
+        val result = handle.checkIntegrity()
 
         // Then
-        assertEquals(QuickCheckResult.DAMAGED, result)
-        assertEquals(IntegrityCheckResult.DAMAGED, detailedResult)
+        assertEquals(IntegrityCheckResult.DAMAGED, result)
         handle.close()
     }
 
     // spectra-scenario: shared-ledger-database / The integrity check does not complete
-    /** 驗證檢查途中失敗時，由驅動判斷是檔案毀損還是沒有檢查完；[DatabaseHandle.quickCheck] 兩種都回報毀損 */
+    /** 驗證檢查途中失敗時，由驅動判斷是檔案毀損還是沒有檢查完 */
     @Test
     fun checkIntegrity_檢查途中失敗_區分毀損與沒有檢查完() = runTest {
         for ((isDamaged, expected) in listOf(
@@ -604,11 +602,9 @@ class DatabaseHandleTest {
 
             // When
             val result = handle.checkIntegrity()
-            val simpleResult = handle.quickCheck()
 
             // Then
             assertEquals(expected, result)
-            assertEquals(QuickCheckResult.DAMAGED, simpleResult)
             handle.close()
         }
     }

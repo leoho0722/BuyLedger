@@ -9,7 +9,7 @@ import com.leoho.buyledger.shared.presentation.settings.SettingsOutput
 import com.leoho.buyledger.shared.presentation.settings.SettingsState
 import com.leoho.buyledger.ui.navigation.MoreCoordinator
 import com.leoho.buyledger.ui.navigation.OnScreenAppeared
-import com.leoho.buyledger.ui.navigation.collectScreenState
+import com.leoho.buyledger.ui.navigation.collectStateAndOutputs
 import com.leoho.buyledger.ui.navigation.storeViewModel
 
 /**
@@ -26,7 +26,7 @@ fun SettingsRoute(
     onBack: () -> Unit,
 ) {
     val model = storeViewModel(makeStore, handleOutput = { coordinator.handle(it) })
-    val state by model.collectScreenState()
+    val state by model.collectStateAndOutputs()
     OnScreenAppeared { model.store.send(SettingsIntent.ScreenAppeared) }
     SettingsScreen(
         state = state,

@@ -94,7 +94,7 @@ extension AppSessionViewState {
         /// SwiftData 打不開，要先復原它的檔案再重新啟動
         ///
         /// - Parameter viewState: 失敗畫面的內容
-        case storeUnavailable(PersistenceFailureViewState)
+        case legacyStoreUnavailable(PersistenceFailureViewState)
 
         /// 可以顯示主內容
         case ready
@@ -127,7 +127,7 @@ private extension AppSessionViewState.Phase {
             )
 
         case .relaunchRequired:
-            self = .storeUnavailable(PersistenceFailureViewState(phase: .relaunchRequired))
+            self = .legacyStoreUnavailable(PersistenceFailureViewState(phase: .relaunchRequired))
 
         case .dataAvailable:
             self = .ready
@@ -159,7 +159,7 @@ private extension AppSessionViewState.Phase {
         }
 
         guard var block = explanation.block else {
-            self = .storeUnavailable(
+            self = .legacyStoreUnavailable(
                 PersistenceFailureViewState(
                     recoveryFailureReason: explanation.recoveryFailureReason,
                     isConfirmingRecovery: confirmation == .recoverLegacyStore
@@ -197,7 +197,7 @@ extension AppSessionViewState {
         case .blocked(let viewState):
             viewState.isPresentingModal
 
-        case .storeUnavailable(let viewState):
+        case .legacyStoreUnavailable(let viewState):
             viewState.isConfirmingRecovery
 
         case .checking, .preparing, .ready:

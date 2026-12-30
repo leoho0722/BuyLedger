@@ -37,9 +37,9 @@ extension FeeItemEditScreen {
     }
 
     /// 送出被擋下的原因文字；沒有顯示原因時為 `nil`
-    var problemMessageText: String? {
-        let message = app.descendants(matching: .any)[BLAccessibilityID.FeeItemEdit.problemMessage]
-            .firstMatch
+    var rejectionMessageText: String? {
+        let identifier = BLAccessibilityID.FeeItemEdit.rejectionMessage
+        let message = app.descendants(matching: .any)[identifier].firstMatch
         return message.exists ? message.label : nil
     }
 

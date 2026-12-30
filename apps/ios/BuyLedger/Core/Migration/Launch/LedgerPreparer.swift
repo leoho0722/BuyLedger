@@ -127,7 +127,7 @@ extension LedgerPreparer {
     /// 主內容出現之後取得共用資料庫的狀態；狀態檔不允許，或之前一直在開啟時終止時不開啟
     ///
     /// - Returns: 開啟與讀取的結果，沒有開啟時為 `.notOpened`
-    func currentAccess() async -> SharedLedgerAccess {
+    func openIfAllowed() async -> SharedLedgerAccess {
         if let status = await ledger.status() {
             return .readable(status)
         }

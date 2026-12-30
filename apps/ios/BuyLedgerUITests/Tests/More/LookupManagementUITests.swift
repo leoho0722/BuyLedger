@@ -150,7 +150,7 @@ final class LookupManagementUITests: BLUITestCase {
         try app.tapAlertButton(label: "取消")
 
         // Then
-        XCTAssertTrue(app.alertDismissed(), "選取消後刪除確認未收回")
+        XCTAssertTrue(app.waitForAlertDismissal(), "選取消後刪除確認未收回")
         XCTAssertTrue(deletedRow.exists, "選取消後付款方式應保留在清單")
 
         // When
@@ -176,7 +176,7 @@ final class LookupManagementUITests: BLUITestCase {
         let lookupManagement = try LookupManagementScreen(app: app).open(.categories)
 
         // When
-        try lookupManagement.requestDeletion(named: "生活雜貨")
+        try lookupManagement.beginAndConfirmDeletion(named: "生活雜貨")
 
         // Then
         try app.assertAlertMessage(contains: "操作失敗", timeout: 10)
@@ -195,14 +195,14 @@ final class LookupManagementUITests: BLUITestCase {
         options.shouldKeepViewAnimations = true
         let app = try launch(options)
         let lookupManagement = try LookupManagementScreen(app: app).open(.categories)
-        try lookupManagement.requestDeletion(named: "生活雜貨")
+        try lookupManagement.beginAndConfirmDeletion(named: "生活雜貨")
         try app.assertAlertMessage(contains: "操作失敗", timeout: 10)
 
         // When
         try app.tapAlertButton(label: "知道了")
 
         // Then
-        if !app.alertDismissed() {
+        if !app.waitForAlertDismissal() {
             failWithDiagnostics(in: app, "關閉刪除失敗提示後 alert 未收回")
         }
         let retainedRow = lookupManagement.itemRow(named: "生活雜貨")
@@ -229,7 +229,7 @@ final class LookupManagementUITests: BLUITestCase {
         let lookupManagement = try LookupManagementScreen(app: app).open(.categories)
 
         // When
-        try lookupManagement.requestDeletion(named: "生活雜貨", via: .contextMenu)
+        try lookupManagement.beginAndConfirmDeletion(named: "生活雜貨", via: .contextMenu)
 
         // Then
         try app.assertAlertMessage(contains: "操作失敗", timeout: 10)
@@ -245,14 +245,14 @@ final class LookupManagementUITests: BLUITestCase {
         options.shouldKeepViewAnimations = true
         let app = try launch(options)
         let lookupManagement = try LookupManagementScreen(app: app).open(.categories)
-        try lookupManagement.requestDeletion(named: "生活雜貨", via: .contextMenu)
+        try lookupManagement.beginAndConfirmDeletion(named: "生活雜貨", via: .contextMenu)
         try app.assertAlertMessage(contains: "操作失敗", timeout: 10)
 
         // When
         try app.tapAlertButton(label: "知道了")
 
         // Then
-        if !app.alertDismissed() {
+        if !app.waitForAlertDismissal() {
             failWithDiagnostics(in: app, "關閉內容選單刪除失敗提示後 alert 未收回")
         }
         let retainedRow = lookupManagement.itemRow(named: "生活雜貨")
@@ -276,16 +276,16 @@ final class LookupManagementUITests: BLUITestCase {
         options.shouldKeepViewAnimations = true
         let app = try launch(options)
         let lookupManagement = try LookupManagementScreen(app: app).open(.categories)
-        try lookupManagement.requestDeletion(named: "生活雜貨")
+        try lookupManagement.beginAndConfirmDeletion(named: "生活雜貨")
         try app.assertAlertMessage(contains: "操作失敗", timeout: 10)
         try app.tapAlertButton(label: "知道了")
-        try requireCondition(app.alertDismissed(), in: app, "關閉刪除失敗提示後 alert 未收回")
+        try requireCondition(app.waitForAlertDismissal(), in: app, "關閉刪除失敗提示後 alert 未收回")
 
         // When
         try lookupManagement.beginDeletion(named: "服飾")
 
         // Then
-        try requireCondition(app.alertPresented(), in: app, "關閉失敗提示後再刪除「服飾」，刪除確認框未呈現")
+        try requireCondition(app.hasAlert(), in: app, "關閉失敗提示後再刪除「服飾」，刪除確認框未呈現")
     }
 
     // spectra-scenario: lookup-management / A notice that arrives while a form is open appears after the form closes
@@ -308,7 +308,7 @@ final class LookupManagementUITests: BLUITestCase {
             "新增寫入失敗後表單未顯示原因"
         )
         try requireCondition(
-            !app.alertPresented(timeout: 0),
+            !app.hasAlert(timeout: 0),
             in: app,
             "新增表單開著時不應呈現刪除失敗通知，文字為 \(lookupManagement.presentedAlertTexts)"
         )
@@ -322,8 +322,8 @@ final class LookupManagementUITests: BLUITestCase {
 
         // When
         try app.tapAlertButton(label: "知道了")
-        try requireCondition(app.alertDismissed(), in: app, "刪除失敗通知未關閉")
-        try requireCondition(!app.alertPresented(timeout: 2), in: app, "通知關閉後不應再呈現第二則")
+        try requireCondition(app.waitForAlertDismissal(), in: app, "刪除失敗通知未關閉")
+        try requireCondition(!app.hasAlert(timeout: 2), in: app, "通知關閉後不應再呈現第二則")
         try lookupManagement.beginDeletion(named: "服飾")
 
         // Then
@@ -342,16 +342,16 @@ final class LookupManagementUITests: BLUITestCase {
         let app = try launch(options)
         let lookupManagement = try LookupManagementScreen(app: app).open(.categories)
         try lookupManagement.beginDeletion(named: "生活雜貨")
-        try requireCondition(app.alertPresented(), in: app, "滑動刪除後未出現刪除確認對話框")
+        try requireCondition(app.hasAlert(), in: app, "滑動刪除後未出現刪除確認對話框")
 
         // When
         try app.tapAlertButton(label: "取消")
 
         // Then
-        if !app.alertDismissed() {
+        if !app.waitForAlertDismissal() {
             failWithDiagnostics(in: app, "取消刪除後確認對話框未收回")
         }
-        XCTAssertFalse(app.alertPresented(timeout: 3), "取消刪除後不應出現操作失敗提示")
+        XCTAssertFalse(app.hasAlert(timeout: 3), "取消刪除後不應出現操作失敗提示")
         XCTAssertTrue(
             lookupManagement.itemRow(named: "生活雜貨").waitForExistence(timeout: 5),
             "取消刪除後清單應保留「生活雜貨」"
@@ -385,7 +385,7 @@ final class LookupManagementUITests: BLUITestCase {
             failWithDiagnostics(in: app, "新增寫入失敗後表單未顯示原因")
         }
         XCTAssertEqual(lookupManagement.nameFieldValue(), "失敗類別", "新增寫入失敗後應保留輸入的名稱")
-        XCTAssertFalse(app.alertPresented(timeout: 0), "原因已顯示在表單上，不應另外呈現提示")
+        XCTAssertFalse(app.hasAlert(timeout: 0), "原因已顯示在表單上，不應另外呈現提示")
     }
 
     // spectra-scenario: lookup-management / A failed operation leaves the list unchanged and states which operation failed
@@ -410,7 +410,7 @@ final class LookupManagementUITests: BLUITestCase {
         try lookupManagement.discardNameForm()
 
         // Then
-        XCTAssertFalse(app.alertPresented(timeout: 2), "捨棄表單後不應再呈現新增失敗的提示")
+        XCTAssertFalse(app.hasAlert(timeout: 2), "捨棄表單後不應再呈現新增失敗的提示")
         XCTAssertFalse(lookupManagement.itemRow(named: "失敗類別").exists, "寫入失敗後清單不應出現「失敗類別」")
         XCTAssertFalse(lookupManagement.loadFailureMessage.exists, "寫入失敗後不應留下主檔載入錯誤文字")
     }
@@ -419,7 +419,7 @@ final class LookupManagementUITests: BLUITestCase {
     /// 驗證進入類別管理頁時主檔首次載入失敗，頁面顯示載入錯誤文字
     ///
     /// - Throws: App 啟動或主檔管理頁未就緒時丟出測試錯誤
-    func testTask_首次載入失敗_顯示載入錯誤文字() throws {
+    func testOpen_首次載入失敗_顯示載入錯誤文字() throws {
         // Given
         let options = LaunchOptions(seed: .lookupsOnly, loadFailure: .lookups)
         let app = try launch(options)
@@ -473,7 +473,7 @@ final class LookupManagementUITests: BLUITestCase {
         try lookupManagement.tapNameCancel()
 
         // Then
-        try requireCondition(app.alertPresented(), in: app, "有未儲存內容時按取消未顯示捨棄確認")
+        try requireCondition(app.hasAlert(), in: app, "有未儲存內容時按取消未顯示捨棄確認")
     }
 
     // spectra-scenario: ui-test-element-identity / A custom alert button is located by its identifier
@@ -489,7 +489,7 @@ final class LookupManagementUITests: BLUITestCase {
         try lookupManagement.beginAddItem()
         try lookupManagement.replaceName("手作小物")
         try lookupManagement.tapNameCancel()
-        try requireCondition(app.alertPresented(), in: app, "有未儲存內容時按取消未顯示捨棄確認")
+        try requireCondition(app.hasAlert(), in: app, "有未儲存內容時按取消未顯示捨棄確認")
 
         // When
         try app.tapAlertButton(BLAccessibilityID.LookupManagement.discardAlertKeepEditingButton)
@@ -510,7 +510,7 @@ final class LookupManagementUITests: BLUITestCase {
         try lookupManagement.beginAddItem()
         try lookupManagement.replaceName("手作小物")
         try lookupManagement.tapNameCancel()
-        try requireCondition(app.alertPresented(timeout: 10), in: app, "有未儲存內容時按取消未顯示捨棄確認")
+        try requireCondition(app.hasAlert(timeout: 10), in: app, "有未儲存內容時按取消未顯示捨棄確認")
         try requireCondition(lookupManagement.presentedSheetCount == 1, in: app, "捨棄前名稱表單未呈現")
 
         // When
@@ -533,7 +533,7 @@ final class LookupManagementUITests: BLUITestCase {
         let app = try launch(LaunchOptions(seed: .lookupsOnly))
         let lookupManagement = try LookupManagementScreen(app: app).open(.paymentMethods)
         let paymentMethodName = LookupSeedFixture.creditCardPaymentMethod
-        let editor = try lookupManagement.beginEditPaymentMethod(named: paymentMethodName)
+        let editor = try lookupManagement.openPaymentMethodEditor(named: paymentMethodName)
 
         // When
         try editor.toggleBankTransfer()

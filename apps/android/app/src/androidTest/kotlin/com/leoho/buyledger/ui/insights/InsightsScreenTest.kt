@@ -35,14 +35,14 @@ class InsightsScreenTest {
 
         // When
         val screen = component.show { InsightsScreen(state, onIntent = {}) }
-        screen.waitForText(R.string.insights_chart_label_enough_data_insights)
+        screen.waitForText(R.string.insights_chart_label_not_enough_data_for_insights)
 
         // Then
         assertEquals(emptyList(), composeRule.spokenDescriptions())
         assertEquals(
             listOf(
                 screen.string(R.string.orders_filter_title_insights),
-                screen.string(R.string.insights_chart_label_enough_data_insights),
+                screen.string(R.string.insights_chart_label_not_enough_data_for_insights),
                 screen.string(R.string.insights_chart_message_add_few_orders),
             ),
             screen.texts,

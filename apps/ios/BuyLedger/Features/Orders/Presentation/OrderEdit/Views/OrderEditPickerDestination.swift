@@ -195,7 +195,7 @@ private extension OrderEditPickerDestination {
                 }
             ),
             emptyState: .init(
-                title: "orders.edit.label.currenciesAvailable",
+                title: "orders.edit.label.noCurrencies",
                 description: "orders.edit.message.internetConnectionRequired"
             ),
             labeling: CurrencyDisplayName.optionLabeling(locale: locale),
@@ -243,7 +243,7 @@ private extension OrderEditPickerDestination {
     /// - Parameter kind: 要新增的主檔種類
     /// - Returns: 選擇器的新增入口
     func addButton(for kind: OrderEditOptionKind) -> OptionPickerSheet.Addition {
-        .button(title: kind.pickerButtonTitle, isEnabled: !editor.flags.isAddingInBackground) {
+        .button(title: kind.addButtonTitle, isEnabled: !editor.flags.isAddingInBackground) {
             onAddOption(kind)
         }
     }

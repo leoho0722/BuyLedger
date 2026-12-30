@@ -136,10 +136,10 @@ struct CampaignDetailStoreFactoryTests {
 
     // spectra-scenario: condition-readability / Existing invalid and boundary inputs remain unchanged
     // spectra-scenario: condition-readability / Existing invalid and boundary inputs remain unchanged / Boundary outputs
-    /// 驗證開團的訂單全部取消或已合併時，進行中筆數、到貨筆數與到貨比例都是 0
+    /// 驗證開團的訂單全部取消或已合併時，應到貨筆數、到貨筆數與到貨比例都是 0
     ///
     /// - Throws: 建立資料庫、寫入資料或關閉資料庫失敗時丟出錯誤，沒有結算時由 `#require` 丟出
-    @Test("訂單全部取消或已合併時進行中筆數與到貨比例是 0")
+    @Test("訂單全部取消或已合併時應到貨筆數與到貨比例是 0")
     func make_訂單全部取消或已合併_筆數與比例是零() async throws {
         try await SharedLedgerTestSupport.withLedger { environment in
             // Given
@@ -163,9 +163,9 @@ struct CampaignDetailStoreFactoryTests {
             let settlement = try #require(
                 loadedContent(of: handle.host.viewState)?.figures?.settlement
             )
-            #expect(settlement.activeCount == 0)
+            #expect(settlement.expectedArrivalCount == 0)
             #expect(settlement.arrivedCount == 0)
-            #expect(settlement.deliveryRatio == 0)
+            #expect(settlement.arrivalRatio == 0)
             #expect(handle.close().isEmpty)
         }
     }

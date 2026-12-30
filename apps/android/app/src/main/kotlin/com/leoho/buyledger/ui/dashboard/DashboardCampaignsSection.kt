@@ -89,8 +89,8 @@ private fun CampaignRow(campaign: OngoingCampaignItem, onClick: () -> Unit) {
         }
         BLLabeledProgress(
             label = stringResource(R.string.campaigns_list_label_arrived),
-            value = formatProgress(campaign.arrivedCount, campaign.activeCount),
-            progress = campaign.deliveryRatio.toFloat(),
+            value = formatProgress(campaign.arrivedCount, campaign.expectedArrivalCount),
+            progress = campaign.arrivalRatio.toFloat(),
             tint = LKTheme.colors.brand,
         )
         BLLabeledProgress(

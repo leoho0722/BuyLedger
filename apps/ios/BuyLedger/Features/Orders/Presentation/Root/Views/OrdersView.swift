@@ -56,7 +56,7 @@ private extension OrdersView {
             listContent(host: host)
                 .ordersAlerts(isDetail: false)
         } detail: {
-            OrdersRegularDetailColumn()
+            OrdersDetailColumn()
                 .ordersAlerts(isDetail: true)
         }
         .sheet(item: presentedSheet) {

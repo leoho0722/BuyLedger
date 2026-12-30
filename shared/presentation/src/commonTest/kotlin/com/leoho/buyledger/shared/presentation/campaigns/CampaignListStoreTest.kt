@@ -742,7 +742,7 @@ class CampaignListStoreTest {
         send(CampaignListIntent.DeleteRequested(campaign.id))
 
         // Then
-        receive(CampaignRemovalFinished(campaign.id, "A團改名", isEventRemoved = true)) {
+        receive(CampaignDeletionFinished(campaign.id, "A團改名", isEventRemoved = true)) {
             copy(inputs = inputs.copy(deletingIds = emptySet()))
         }
         expectOutputs(CampaignListOutput.CampaignDeleted("A團改名"))
@@ -764,7 +764,7 @@ class CampaignListStoreTest {
         }
 
         // Then
-        receive(CampaignRemovalFinished(campaign.id, name = null, isEventRemoved = true)) {
+        receive(CampaignDeletionFinished(campaign.id, name = null, isEventRemoved = true)) {
             copy(inputs = inputs.copy(deletingIds = emptySet()))
         }
         assertEquals(listOf("removeCampaign"), edits.writes.map { it.first() })
@@ -801,7 +801,7 @@ class CampaignListStoreTest {
         }
 
         // Then
-        receive(CampaignRemovalFailed(campaign.id)) {
+        receive(CampaignDeletionFailed(campaign.id)) {
             copy(notice = CampaignNotice.DELETE_FAILED, inputs = inputs.copy(deletingIds = emptySet()))
         }
         send(CampaignListIntent.NoticeDismissed) { copy(notice = null) }
@@ -823,7 +823,7 @@ class CampaignListStoreTest {
         }
 
         // Then
-        receive(CampaignRemovalFinished(campaign.id, "A團", isEventRemoved = false)) {
+        receive(CampaignDeletionFinished(campaign.id, "A團", isEventRemoved = false)) {
             copy(
                 notice = CampaignNotice.REMINDER_REMOVAL_AFTER_DELETE_FAILED,
                 inputs = inputs.copy(deletingIds = emptySet()),
@@ -840,11 +840,11 @@ class CampaignListStoreTest {
         send(AutoCloseFailed) { copy(notice = CampaignNotice.AUTO_CLOSE_FAILED) }
 
         // When / Then
-        send(CampaignRemovalFailed(campaign.id)) { copy(notice = CampaignNotice.DELETE_FAILED) }
+        send(CampaignDeletionFailed(campaign.id)) { copy(notice = CampaignNotice.DELETE_FAILED) }
         send(ReminderNoticeReceived(CampaignNotice.REMINDER_CREATION_FAILED)) {
             copy(notice = CampaignNotice.REMINDER_CREATION_FAILED)
         }
-        send(CampaignRemovalFinished(campaign.id, "A團", isEventRemoved = false)) {
+        send(CampaignDeletionFinished(campaign.id, "A團", isEventRemoved = false)) {
             copy(notice = CampaignNotice.REMINDER_REMOVAL_AFTER_DELETE_FAILED)
         }
         expectOutputs(CampaignListOutput.CampaignDeleted("A團"))
@@ -857,7 +857,7 @@ class CampaignListStoreTest {
         send(ListStarted)
 
         // When
-        reminderQueue.reportRemovalFailure(TEST_WINDOW)
+        reminderQueue.reportReminderRemovalFailure(TEST_WINDOW)
 
         // Then
         receive(ReminderNoticeReceived(CampaignNotice.REMINDER_REMOVAL_AFTER_DELETE_FAILED)) {

@@ -214,7 +214,7 @@ private extension DashboardViewStateTests.ScreenStateScenario {
             .loading
 
         case .failed:
-            .failed("orders.general.message.ordersLoadedTry")
+            .failed("orders.general.message.ordersLoadFailed")
 
         case .noOrders:
             .onboarding
@@ -412,8 +412,8 @@ private extension DashboardViewStateTests {
             receivedAmount: receivedAmount,
             receivedRatio: 0.3,
             arrivedCount: 1,
-            activeCount: 2,
-            deliveryRatio: 0.5
+            expectedArrivalCount: 2,
+            arrivalRatio: 0.5
         )
     }
 
@@ -471,8 +471,8 @@ private extension DashboardViewStateTests {
                     receivedAmount: .literal("300.25"),
                     receivedRatio: 0.3,
                     arrivedCount: 1,
-                    activeCount: 2,
-                    deliveryRatio: 0.5
+                    expectedArrivalCount: 2,
+                    arrivalRatio: 0.5
                 ),
             ],
             recentOrders: [

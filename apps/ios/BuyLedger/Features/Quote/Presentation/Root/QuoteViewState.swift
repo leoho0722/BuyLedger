@@ -219,7 +219,7 @@ private extension QuoteViewState.RateStatus {
         for failure: (any SharedCapabilities.NetworkFailure)?
     ) -> LocalizedStringResource {
         guard let failure else {
-            return "quote.calculator.message.exchangeRateAvailable"
+            return "quote.calculator.message.exchangeRateUnavailable"
         }
         switch failure.sealedType() {
         case .transport:

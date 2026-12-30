@@ -44,7 +44,7 @@ type workflow struct {
 	} `yaml:"jobs"`
 }
 
-func loadWorkflow(t *testing.T) workflow {
+func readDeployWorkflow(t *testing.T) workflow {
 	t.Helper()
 	return readWorkflow(t, "backend-deploy.yml")
 }
@@ -63,8 +63,8 @@ func readWorkflow(t *testing.T, name string) workflow {
 }
 
 // spectra-scenario: backend-deployment / A pull request from a fork
-func TestWorkflowNeverRunsForAPullRequest(t *testing.T) {
-	flow := loadWorkflow(t)
+func TestDeployWorkflowNeverRunsForAPullRequest(t *testing.T) {
+	flow := readDeployWorkflow(t)
 	if triggers := slices.Sorted(maps.Keys(flow.On)); !slices.Equal(triggers, []string{"push", "workflow_dispatch"}) {
 		t.Errorf("觸發條件是 %v", triggers)
 	}
@@ -89,7 +89,7 @@ func TestWorkflowNeverRunsForAPullRequest(t *testing.T) {
 
 // 腳本各自有測試，但漏掉步驟、順序顛倒或條件寫錯時，部署仍會成功
 func TestEveryCheckRunsBeforeTheStackChanges(t *testing.T) {
-	flow := loadWorkflow(t)
+	flow := readDeployWorkflow(t)
 	order := []string{
 		"check-environment-protection.sh",
 		"require-settings.sh AWS_DEPLOY_ROLE_ARN FIREBASE_PROJECT_ID ANTHROPIC_FEDERATION_RULE_ID ANTHROPIC_ORGANIZATION_ID", "provider-keys.sh check", "firebase-app-ids.sh",
@@ -171,7 +171,7 @@ func TestEveryCheckRunsBeforeTheStackChanges(t *testing.T) {
 //
 // spectra-scenario: backend-deployment / Two branches deploy at the same time
 func TestQueuedDeploymentsAreNotCancelled(t *testing.T) {
-	flow := loadWorkflow(t)
+	flow := readDeployWorkflow(t)
 	if flow.Concurrency != nil {
 		t.Errorf("整個 workflow 不可以共用一組排隊：%v", flow.Concurrency)
 	}
@@ -193,7 +193,7 @@ func TestStepsReceiveTheSettingsTheyRead(t *testing.T) {
 	if len(settings) == 0 {
 		t.Fatal("找不到腳本讀取的設定")
 	}
-	flow := loadWorkflow(t)
+	flow := readDeployWorkflow(t)
 	for _, id := range []string{"deploy-test", "deploy-production"} {
 		job := flow.Jobs[id]
 		for _, step := range job.Steps {
@@ -224,7 +224,7 @@ func TestStepsReceiveTheSettingsTheyRead(t *testing.T) {
 
 // 名稱不同時，重新執行成功過的部署也不會被當成回復
 func TestRollbackLooksForTheProductionJob(t *testing.T) {
-	job := loadWorkflow(t).Jobs["deploy-production"]
+	job := readDeployWorkflow(t).Jobs["deploy-production"]
 	for _, step := range job.Steps {
 		if name, exists := step.Env["JOB_NAME"]; exists {
 			if name != job.Name {
@@ -253,7 +253,7 @@ func TestInitialSettings(t *testing.T) {
 	}
 	require("預設值", template.Property(t, "DefaultStage", "DefaultRouteSettings"), limits["POST /v1/ai-credentials"])
 
-	flow := loadWorkflow(t)
+	flow := readDeployWorkflow(t)
 	for environment, want := range map[string][3]string{"test": {"", "rate(12 hours)", "43200"}, "production": {"20", "rate(1 hour)", "3600"}} {
 		job := flow.Jobs["deploy-"+environment]
 		if job.Env["ENVIRONMENT"] != environment || job.Environment != "backend-"+environment {

@@ -128,7 +128,7 @@ internal fun sourceReadResult(catalog: LookupCatalog): LookupCatalogReadResult =
  */
 internal fun loadedSources(catalog: LookupCatalog = sourceCatalog): OrderSourceManagementState =
     OrderSourceManagementState(
-        content = OrderSourceManagementContent.Loaded(catalog.orderSources, isRefreshFailed = false),
+        content = OrderSourceManagementContent.Loaded(catalog.orderSourceNames, isRefreshFailed = false),
         form = null,
         deletionCandidate = null,
         notice = null,

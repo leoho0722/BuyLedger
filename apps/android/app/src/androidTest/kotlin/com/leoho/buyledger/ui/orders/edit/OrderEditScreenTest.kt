@@ -45,8 +45,8 @@ class OrderEditScreenTest {
         // Given
         val screen = showForm()
         val messageIds = mapOf(
-            OrderEditProblem.SAVE_FAILED to R.string.orders_general_message_order_saved_try,
-            OrderEditProblem.MERGE_FAILED to R.string.orders_general_message_merged_order_saved,
+            OrderEditProblem.SAVE_FAILED to R.string.orders_general_message_order_save_failed,
+            OrderEditProblem.MERGE_FAILED to R.string.orders_general_message_merged_order_save_failed,
             OrderEditProblem.PHOTO_UNAVAILABLE to R.string.orders_edit_message_photo_unavailable,
             OrderEditProblem.OPTION_NOT_ADDED to R.string.orders_edit_message_option_not_added,
         )

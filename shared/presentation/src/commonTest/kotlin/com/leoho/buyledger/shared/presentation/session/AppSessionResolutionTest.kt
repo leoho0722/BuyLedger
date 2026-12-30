@@ -176,7 +176,7 @@ class AppSessionResolutionTest {
         }
 
         // When
-        send(AppSessionIntent.ConfirmationDismissed) { prompting { copy(confirmation = null) } }
+        send(AppSessionIntent.ConfirmationCancelled) { prompting { copy(confirmation = null) } }
         send(AppSessionIntent.ResolutionConfirmed)
 
         // Then

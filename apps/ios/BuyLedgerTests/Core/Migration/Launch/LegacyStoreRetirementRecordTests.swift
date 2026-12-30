@@ -324,7 +324,7 @@ private extension LegacyStoreRetirementRecordTests {
     /// - Throws: 建立裝置、切換或改寫紀錄失敗時丟出錯誤
     func makeDevice(_ leftover: WriteBackLeftover) async throws -> MigrationTestDevice {
         let device = try MigrationTestDevice(inserting: [MigrationTestDevice.makeOrderRecord()])
-        try await device.switchToSharedStore()
+        try await device.switchToSharedLedger()
         try leftover.apply(to: device)
         return device
     }

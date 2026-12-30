@@ -128,7 +128,7 @@ private fun LookupDeletionDialog(
 @get:StringRes
 internal val LookupNotice.messageId: Int
     get() = when (this) {
-        LookupNotice.DELETE_FAILED -> R.string.orders_lookup_message_item_deleted_try
+        LookupNotice.DELETE_FAILED -> R.string.orders_lookup_message_item_deletion_failed
         LookupNotice.OPEN_FAILED -> R.string.common_general_message_content_not_opened
         LookupNotice.REMOVED_ELSEWHERE -> R.string.common_general_message_item_already_removed
     }

@@ -70,7 +70,7 @@ extension CampaignsScreen {
         return detail
     }
 
-    /// 從開團 canonical path marker 讀取選取值
+    /// 讀取目前選取的開團識別碼
     ///
     /// - Returns: 選取的開團識別碼；未選取時為空字串，值無效時為 `nil`
     func selectedCampaignID() -> String? {
@@ -167,7 +167,7 @@ extension CampaignsScreen {
             file: file,
             line: line
         )
-        guard app.alertPresented() else {
+        guard app.hasAlert() else {
             try app.stopWithDiagnostics("刪除確認 alert 未出現", file: file, line: line)
         }
     }

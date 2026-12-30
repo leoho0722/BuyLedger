@@ -180,7 +180,7 @@ extension LookupManagementScreen {
     /// - Returns: 已就緒的付款方式編輯表單
     /// - Throws: 支援的 UI 操作或等待失敗時丟出測試錯誤
     @discardableResult
-    func beginEditPaymentMethod(
+    func openPaymentMethodEditor(
         named name: String,
         file: StaticString = #filePath,
         line: UInt = #line
@@ -337,7 +337,7 @@ extension LookupManagementScreen {
         file: StaticString = #filePath,
         line: UInt = #line
     ) throws(UITestError) {
-        try requestDeletion(named: name, file: file, line: line)
+        try beginAndConfirmDeletion(named: name, file: file, line: line)
         let alert = app.alerts.firstMatch
         guard alert.waitForDisappearance(timeout: 5) else {
             try app.stopWithDiagnostics("確認刪除後 alert 未收回", file: file, line: line)
@@ -352,7 +352,7 @@ extension LookupManagementScreen {
     ///   - file: 失敗時回報的檔案位置
     ///   - line: 失敗時回報的行號
     /// - Throws: 支援的 UI 操作或等待失敗時丟出測試錯誤
-    func requestDeletion(
+    func beginAndConfirmDeletion(
         named name: String,
         via trigger: DeletionTrigger = .swipe,
         file: StaticString = #filePath,

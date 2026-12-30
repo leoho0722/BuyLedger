@@ -113,10 +113,10 @@ class LedgerWriterTest {
         // Given
         val handle = makeMemoryLedger().handle
         val writer = makeWriter(handle, scope = this)
-        val running = CompletableDeferred<Unit>()
+        val gate = CompletableDeferred<Unit>()
         launch {
             writer.write {
-                running.await()
+                gate.await()
                 PersistenceResult.Success(LedgerCommit.unchanged(Unit))
             }
         }
@@ -129,7 +129,7 @@ class LedgerWriterTest {
 
         // When
         caller.cancel()
-        running.complete(Unit)
+        gate.complete(Unit)
         caller.join()
 
         // Then
@@ -184,10 +184,10 @@ class LedgerWriterTest {
         val catalog = makeLookupRepository(handle, NameCollator { lhs, rhs -> lhs.compareTo(rhs) }, writer)
         val orders = makeOrderRepository(handle, writer)
         orders.createOrder(OrderInput(makeOrder("A1"), emptyList())).valueOrFail()
-        val running = CompletableDeferred<Unit>()
+        val gate = CompletableDeferred<Unit>()
         launch {
             writer.write {
-                running.await()
+                gate.await()
                 PersistenceResult.Success(LedgerCommit.unchanged(Unit))
             }
         }
@@ -202,7 +202,7 @@ class LedgerWriterTest {
         val fetchedOrder = async { orders.fetchCurrentOrder("A1") }
         runCurrent()
         val hasReadBeforeWrites = listOf(fetchedCampaigns, fetchedCatalog, fetchedOrder).any { it.isCompleted }
-        running.complete(Unit)
+        gate.complete(Unit)
 
         // Then
         assertEquals(listOf(campaign), fetchedCampaigns.await().valueOrFail())
@@ -224,10 +224,10 @@ class LedgerWriterTest {
         // Given
         val handle = makeMemoryLedger().handle
         val writer = makeWriter(handle, scope = this)
-        val running = CompletableDeferred<Unit>()
+        val gate = CompletableDeferred<Unit>()
         launch {
             writer.write {
-                running.await()
+                gate.await()
                 PersistenceResult.Success(LedgerCommit.unchanged(Unit))
             }
         }
@@ -237,7 +237,7 @@ class LedgerWriterTest {
 
         // When
         reader.cancel()
-        running.complete(Unit)
+        gate.complete(Unit)
         makeOrderRepository(handle, writer).createOrder(OrderInput(makeOrder("A1"), emptyList())).valueOrFail()
 
         // Then

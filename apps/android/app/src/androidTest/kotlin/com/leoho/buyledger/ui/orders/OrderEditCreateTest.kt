@@ -165,7 +165,7 @@ class OrderEditCreateTest {
         )
         val fieldLabel = screen.string(R.string.orders_edit_label_source_name)
         val addTitle = screen.string(R.string.orders_edit_label_add_order_source)
-        val failure = screen.string(R.string.orders_general_message_order_source_added)
+        val failure = screen.string(R.string.orders_general_message_order_source_addition_failed)
         screen.click(screen.string(R.string.orders_edit_label_add_source))
         screen.type(fieldLabel, NEW_SOURCE)
 
@@ -238,7 +238,7 @@ class OrderEditCreateTest {
         val title = screen.string(R.string.orders_edit_label_add_payment_method)
         val nameLabel = screen.string(R.string.orders_detail_label_payment_method_name)
         val lastText = screen.string(R.string.common_ui_message_when_enabled_orders_using)
-        val reason = screen.string(R.string.orders_general_message_payment_method_added)
+        val reason = screen.string(R.string.orders_general_message_payment_method_addition_failed)
         screen.openBlankForm()
         screen.selectSource(SeedFixtures.Lookups.SHOPEE)
         screen.openPaymentPicker()

@@ -56,10 +56,10 @@ extension OrderEditProblem {
     var message: LocalizedStringResource {
         switch self {
         case .saveFailed:
-            "orders.general.message.orderSavedTry"
+            "orders.general.message.orderSaveFailed"
 
         case .mergeFailed:
-            "orders.general.message.mergedOrderSaved"
+            "orders.general.message.mergedOrderSaveFailed"
 
         case .photoUnavailable:
             "orders.edit.message.photoUnavailable"

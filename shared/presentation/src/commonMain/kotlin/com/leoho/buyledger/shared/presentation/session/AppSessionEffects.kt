@@ -120,7 +120,7 @@ internal class AppSessionEffects(
         failureIntent = null,
     ) {
         preferencesRepository.preferences
-            .map { it.isBiometricUnlockEnabled }
+            .map { it.isAppLockEnabled }
             .distinctUntilChanged()
             .dropWhile { it == known }
             .collect { emit(ProtectionChanged(it)) }

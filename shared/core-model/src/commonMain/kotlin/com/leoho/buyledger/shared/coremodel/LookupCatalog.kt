@@ -18,6 +18,6 @@ public data class LookupCatalog(
 ) {
 
     /** 訂單來源名稱，順序和 [orderSourceInfos] 相同 */
-    public val orderSources: List<String>
+    public val orderSourceNames: List<String>
         get() = orderSourceInfos.map { it.name }
 }

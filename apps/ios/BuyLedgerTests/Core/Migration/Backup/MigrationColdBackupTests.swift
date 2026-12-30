@@ -209,12 +209,12 @@ final class MigrationColdBackupTests {
         // Given
         let container = try makeStore()
         _ = try makeColdBackup().prepareOriginal()
-        try writeBackup(for: .landing, with: makeColdBackup(after: 60))
+        try writeBackup(for: .retiredStoreImport, with: makeColdBackup(after: 60))
         try writeBackup(for: .alignment, with: makeColdBackup(after: 120))
         let coldBackup = makeColdBackup(after: 180)
 
         // When
-        try writeBackup(for: .landing, with: coldBackup)
+        try writeBackup(for: .retiredStoreImport, with: coldBackup)
 
         // Then
         let expectedNames = [
@@ -558,7 +558,7 @@ private extension MigrationColdBackupTests {
     func writeLandingBackup(
         with coldBackup: MigrationColdBackup
     ) throws(MigrationBackupError) -> URL {
-        try writeBackup(for: .landing, with: coldBackup)
+        try writeBackup(for: .retiredStoreImport, with: coldBackup)
     }
 
     /// 以目前時間寫一份指定用途的備份

@@ -99,7 +99,7 @@ struct ExchangeRateServiceTests {
         let body = Data(#"{"base":"TWD","rates":{"JPY":"4.7123"}}"#.utf8)
         let httpClient = MockHTTPClient()
         httpClient.dataResult = .success(
-            try CurrencyMetadataServiceTestSupport.makeHTTPResponse(body: body)
+            try BackendClientTestSupport.makeHTTPResponse(body: body)
         )
         let service = makeService(httpClient: httpClient)
         let decoderError = #expect(throws: DecodingError.self) {
@@ -150,7 +150,7 @@ private extension ExchangeRateServiceTests {
     func makeHTTPClient(sample: String) throws -> MockHTTPClient {
         let httpClient = MockHTTPClient()
         httpClient.dataResult = .success(
-            try CurrencyMetadataServiceTestSupport.makeHTTPResponse(
+            try BackendClientTestSupport.makeHTTPResponse(
                 body: BackendClientTestSupport.contractSample(sample)
             )
         )

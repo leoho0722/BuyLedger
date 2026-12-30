@@ -318,9 +318,9 @@ internal class OrderRecords(database: LedgerDatabase) {
             customer = LedgerCustomer(
                 name = row.customerName,
                 initials = row.customerInitials,
-                tier = values.storedValue("customerTier", row.customerTier),
+                tier = values.enumValue("customerTier", row.customerTier),
             ),
-            status = values.storedValue("status", row.status),
+            status = values.enumValue("status", row.status),
             currency = CurrencyCode(row.currency),
             date = Instant.fromEpochMilliseconds(row.date),
             items = details.items[row.id].orEmpty().map(::makeItem),
@@ -337,7 +337,7 @@ internal class OrderRecords(database: LedgerDatabase) {
             notes = row.notes,
             reconciliationStatus = row.reconciliationStatus,
             campaignNames = details.campaigns[row.id].orEmpty().map { it.campaignName },
-            paymentReceiptStatus = values.storedValue("paymentReceiptStatus", row.paymentReceiptStatus),
+            paymentReceiptStatus = values.enumValue("paymentReceiptStatus", row.paymentReceiptStatus),
             photos = emptyList(),
             mergedSourceIds = details.mergedSources[row.id].orEmpty().map { it.sourceOrderId },
             feeEntries = details.feeEntries[row.id].orEmpty().map(::makeFeeEntry),
@@ -372,11 +372,11 @@ internal class OrderRecords(database: LedgerDatabase) {
         val values = RecordValues("OrderFeeEntry", row.orderId)
         return OrderFeeEntry(
             name = row.name,
-            calculation = values.storedValue("calculation", row.calculation),
-            rateBase = values.storedValue("rateBase", row.rateBase),
-            rounding = values.storedValue("rounding", row.rounding),
+            calculation = values.enumValue("calculation", row.calculation),
+            rateBase = values.enumValue("rateBase", row.rateBase),
+            rounding = values.enumValue("rounding", row.rounding),
             value = values.decimal("value", row.value_),
-            origin = values.storedValue("origin", row.origin),
+            origin = values.enumValue("origin", row.origin),
         )
     }
 

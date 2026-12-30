@@ -224,7 +224,7 @@ extension LaunchBlockTests {
                 testDescription: "共用資料庫有完整的訂單",
                 reason: .legacyStoreEmpty(canRestore: true),
                 legacyStore: .missing,
-                resolutions: [.restoreFromSharedStore, .moveSharedLedgerAside]
+                resolutions: [.restoreFromSharedLedger, .moveSharedLedgerAside]
             ),
             Self(
                 testDescription: "共用資料庫的訂單不完整",
@@ -330,14 +330,14 @@ extension LaunchBlockTests {
             Self(
                 testDescription: "寫不出備份，SwiftData 的內容還讀得到",
                 resolution: .recoverLegacyStore,
-                reason: .switchAborted(.backupFailed),
+                reason: .switchNotCompleted(.backupFailed),
                 legacyStore: .pending(orderCount: 12),
                 messageKey: "launch.block.message.confirmReplaceBeforeBackup"
             ),
             Self(
                 testDescription: "SwiftData 的內容讀不出來",
                 resolution: .recoverLegacyStore,
-                reason: .switchAborted(.legacyStoreUnavailable),
+                reason: .switchNotCompleted(.legacyStoreUnavailable),
                 legacyStore: .pending(orderCount: nil),
                 messageKey: "launch.block.message.confirmReplaceUnreadable"
             ),

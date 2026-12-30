@@ -293,7 +293,7 @@ class AppSessionLockTest {
         send(Started)
 
         // When
-        fixture.repository.update { it.copy(isBiometricUnlockEnabled = false) }
+        fixture.repository.update { it.copy(isAppLockEnabled = false) }
 
         // Then
         receive(ProtectionChanged(isEnabled = false)) {
@@ -309,7 +309,7 @@ class AppSessionLockTest {
         send(Started)
 
         // When
-        fixture.repository.update { it.copy(isBiometricUnlockEnabled = true) }
+        fixture.repository.update { it.copy(isAppLockEnabled = true) }
 
         // Then
         receive(ProtectionChanged(isEnabled = true)) { copy(lock = lock.copy(isEnabled = true)) }

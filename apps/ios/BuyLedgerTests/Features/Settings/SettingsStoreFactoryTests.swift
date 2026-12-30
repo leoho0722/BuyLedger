@@ -35,7 +35,7 @@ struct SettingsStoreFactoryTests {
                 name: "claude-sonnet-5-6"
             )
             expected.aiModelOptions = .loading
-            expected.biometryType = .faceID
+            expected.biometryKind = .faceID
             expected.appVersion = "1.7.0 (312)"
             // 畫面出現時才讀取金鑰的來源
             expected.aiKeySource = nil
@@ -65,7 +65,7 @@ struct SettingsStoreFactoryTests {
                 isAISummaryEnabled: true,
                 aiSummaryProvider: .anthropic,
                 aiSummaryModel: "claude-haiku-5-5",
-                isBiometricUnlockEnabled: true,
+                isAppLockEnabled: true,
                 telemetryConsent: .granted
             )
         )
@@ -81,7 +81,7 @@ struct SettingsStoreFactoryTests {
             #expect(viewState.monthlyProfitGoalTWD == expected.monthlyProfitGoalTWD)
             #expect(viewState.isAISummaryEnabled == expected.isAISummaryEnabled)
             #expect(viewState.aiModel.id == expected.aiSummaryModel)
-            #expect(viewState.isBiometricUnlockEnabled == expected.isBiometricUnlockEnabled)
+            #expect(viewState.isAppLockEnabled == expected.isAppLockEnabled)
             #expect(viewState.isTelemetryAllowed == expected.telemetryConsent.isAllowed)
             #expect(handle.close() == [])
         }
@@ -184,7 +184,7 @@ struct SettingsStoreFactoryTests {
 
             // When
             handle.host.send(SettingsIntent.AppLockToggled(isEnabled: true))
-            try await waitUntil(handle.host) { $0.isBiometricUnlockEnabled }
+            try await waitUntil(handle.host) { $0.isAppLockEnabled }
 
             // Then
             #expect(reasons.value == [scenario.expectedReason])
@@ -213,7 +213,7 @@ struct SettingsStoreFactoryTests {
 
             // When
             handle.host.send(SettingsIntent.AppLockToggled(isEnabled: true))
-            let isEnabledAfterToggle = handle.host.viewState.isBiometricUnlockEnabled
+            let isEnabledAfterToggle = handle.host.viewState.isAppLockEnabled
             try await waitUntil(handle.host) { $0.alert != nil }
             let rejected = handle.host.viewState
             handle.host.send(SettingsIntent.AlertDismissed.shared)
@@ -221,10 +221,10 @@ struct SettingsStoreFactoryTests {
 
             // Then
             #expect(!isEnabledAfterToggle)
-            #expect(!rejected.isBiometricUnlockEnabled)
+            #expect(!rejected.isAppLockEnabled)
             #expect(rejected.alert == scenario.expectedAlert)
             #expect(handle.host.viewState.alert == nil)
-            #expect(!handle.host.viewState.isBiometricUnlockEnabled)
+            #expect(!handle.host.viewState.isAppLockEnabled)
             #expect(savedValues(in: defaultsStore).isEmpty)
             #expect(handle.close() == [])
         }
@@ -356,7 +356,7 @@ extension SettingsStoreFactoryTests {
                     authenticate: { _ in .success },
                     biometryType: { .unavailable }
                 ),
-                expectedAlert: .deviceUnsupported
+                expectedAlert: .screenLockMissing
             ),
         ]
 

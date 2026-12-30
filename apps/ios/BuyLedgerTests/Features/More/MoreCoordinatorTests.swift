@@ -148,7 +148,7 @@ struct MoreCoordinatorTests {
         coordinator.select(.settings)
         let store = try #require(stores.settings.stores.first)
         var presenting = SettingsViewState.sample
-        presenting.alert = .deviceUnsupported
+        presenting.alert = .screenLockMissing
         store.viewStateOnIntent = presenting
         let initial = coordinator.isPresentingModal
 

@@ -61,19 +61,19 @@ internal val CampaignNotice.titleId: Int
 @get:StringRes
 internal val CampaignNotice.messageId: Int
     get() = when (this) {
-        CampaignNotice.STATUS_CHANGE_FAILED -> R.string.campaigns_general_message_campaign_status_updated
-        CampaignNotice.SETTLEMENT_FAILED -> R.string.campaigns_general_message_campaign_settled_try
-        CampaignNotice.DELETE_FAILED -> R.string.campaigns_general_message_campaign_deleted_try
+        CampaignNotice.STATUS_CHANGE_FAILED -> R.string.campaigns_general_message_campaign_status_update_failed
+        CampaignNotice.SETTLEMENT_FAILED -> R.string.campaigns_general_message_campaign_settlement_failed
+        CampaignNotice.DELETE_FAILED -> R.string.campaigns_general_message_campaign_deletion_failed
         CampaignNotice.AUTO_CLOSE_FAILED -> R.string.campaigns_general_message_automatically_updating_campaign
         CampaignNotice.CALENDAR_ACCESS_DENIED -> R.string.campaigns_general_message_allow_calendar_access
         CampaignNotice.CALENDAR_ACCESS_RESTRICTED -> R.string.campaigns_general_message_calendar_access_restricted
         CampaignNotice.CALENDAR_UNAVAILABLE -> R.string.campaigns_general_message_writable_calendar_found
-        CampaignNotice.REMINDER_CREATION_FAILED -> R.string.campaigns_general_message_reminder_created_please
+        CampaignNotice.REMINDER_CREATION_FAILED -> R.string.campaigns_general_message_reminder_creation_failed
         CampaignNotice.REMINDER_LINK_REMOVAL_FAILED -> R.string.campaigns_general_message_removing_reminder_link
         CampaignNotice.REMINDER_EVENT_REMOVAL_FAILED -> R.string.campaigns_general_message_reminder_turned_off
         CampaignNotice.OLD_REMINDER_REMOVAL_FAILED -> R.string.campaigns_general_message_reminder_updated_but
         CampaignNotice.REMINDER_REMOVAL_AFTER_DELETE_FAILED -> R.string.campaigns_general_message_campaign_deleted_but
-        CampaignNotice.RECEIPT_CHANGE_FAILED -> R.string.orders_general_message_receipt_status_updated
+        CampaignNotice.RECEIPT_CHANGE_FAILED -> R.string.orders_general_message_receipt_status_update_failed
         CampaignNotice.RECEIPT_ORDER_CHANGED_ELSEWHERE -> R.string.orders_general_message_order_changed_elsewhere
     }
 
@@ -81,7 +81,7 @@ internal val CampaignNotice.messageId: Int
 @get:StringRes
 internal val CampaignFormProblem.messageId: Int
     get() = when (this) {
-        CampaignFormProblem.SAVE_FAILED -> R.string.campaigns_general_message_campaign_saved_try
+        CampaignFormProblem.SAVE_FAILED -> R.string.campaigns_general_message_campaign_save_failed
         CampaignFormProblem.CHANGED_ELSEWHERE -> R.string.common_general_message_content_changed_elsewhere
         CampaignFormProblem.REMOVED_ELSEWHERE -> R.string.common_general_message_content_removed_elsewhere
         CampaignFormProblem.RELOAD_FAILED -> R.string.common_general_message_latest_content_not_loaded

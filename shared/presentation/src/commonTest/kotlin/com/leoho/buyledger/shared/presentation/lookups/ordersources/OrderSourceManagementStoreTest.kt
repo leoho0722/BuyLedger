@@ -35,7 +35,7 @@ class OrderSourceManagementStoreTest {
 
     /** 讀到過 [sourceCatalog]、最近一次讀取失敗的清單 */
     private val refreshFailed =
-        OrderSourceManagementContent.Loaded(sourceCatalog.orderSources, isRefreshFailed = true)
+        OrderSourceManagementContent.Loaded(sourceCatalog.orderSourceNames, isRefreshFailed = true)
 
     /** 送出開始的意圖後一直執行的副作用 */
     private val observing = setOf(OrderSourceEffectKey.OBSERVE_CATALOG)

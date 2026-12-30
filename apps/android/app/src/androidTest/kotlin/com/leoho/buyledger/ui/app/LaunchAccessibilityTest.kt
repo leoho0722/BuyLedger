@@ -187,7 +187,7 @@ class LaunchAccessibilityTest {
             overrides = {
                 withFakePlatform(
                     biometric = FakeBiometricAuthenticator(result = AuthenticationResult.FAILURE),
-                    preferences = FakePreferences(mapOf(PreferencesCodec.BIOMETRIC_UNLOCK_KEY to true)),
+                    preferences = FakePreferences(mapOf(PreferencesCodec.APP_LOCK_KEY to true)),
                 )
             },
         )

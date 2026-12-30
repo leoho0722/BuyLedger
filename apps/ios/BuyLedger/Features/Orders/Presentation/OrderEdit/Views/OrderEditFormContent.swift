@@ -64,7 +64,7 @@ private extension OrderEditFormContent {
     var referenceFailureSection: some View {
         Section {
             Label(
-                "orders.lookup.message.masterDataLoaded",
+                "orders.lookup.message.optionsLoadFailed",
                 systemImage: "exclamationmark.triangle"
             )
             .font(LKFont.subhead)

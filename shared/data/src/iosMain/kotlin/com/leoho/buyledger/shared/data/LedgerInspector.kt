@@ -56,9 +56,9 @@ public class LedgerInspector internal constructor(private val handle: DatabaseHa
     /**
      * 檢查資料庫檔案有沒有毀損
      *
-     * @return 檢查結果；執行檢查時出錯也是 [QuickCheckResult.DAMAGED]
+     * @return 檢查結果；沒有檢查完時是 [IntegrityCheckResult.NOT_COMPLETED]
      */
-    public suspend fun quickCheck(): QuickCheckResult = handle.quickCheck()
+    public suspend fun checkIntegrity(): IntegrityCheckResult = handle.checkIntegrity()
 }
 
 /**

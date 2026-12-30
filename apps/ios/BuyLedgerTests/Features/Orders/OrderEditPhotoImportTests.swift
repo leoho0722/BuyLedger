@@ -181,7 +181,7 @@ struct OrderEditPhotoImportTests {
             await task.value
 
             // Then
-            #expect(outputs == [.closed])
+            #expect(outputs == [.closeRequested])
             #expect(discardedPaths.value == photos.map(\.path))
         }
     }
@@ -340,7 +340,7 @@ struct OrderEditPhotoImportTests {
             #expect(gallery?.remainingCount == 0)
             #expect(pathsAfterImport == Array(paths[0...4]))
             #expect(pathsAfterRemoval == Array(paths[1...4]))
-            #expect(outputs == [.closed])
+            #expect(outputs == [.closeRequested])
             #expect(existingPaths(of: staged) == [])
         }
     }

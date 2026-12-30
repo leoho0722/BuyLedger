@@ -54,14 +54,14 @@ public data class CampaignSummary(
     val margin: BigDecimal = margin(profit, totalRevenue)
 
     /** 已到貨的訂單筆數，含已交付與已取貨，不含部分到貨 */
-    val arrivedCount: Int = memberOrders.count { it.status in OrderStatus.deliveryStatuses }
+    val arrivedCount: Int = memberOrders.count { it.status in OrderStatus.arrivedStatuses }
 
-    /** 等待到貨與已到貨的訂單筆數，不含已取消與已合併 */
-    val activeCount: Int =
+    /** 未取消也未合併的訂單筆數 */
+    val expectedArrivalCount: Int =
         memberOrders.count { it.status != OrderStatus.CANCELLED && it.status != OrderStatus.MERGED }
 
-    /** 到貨比例，[arrivedCount] 除以 [activeCount]，只用於進度條長度；[activeCount] 為 0 時為 0 */
-    val deliveryRatio: Double = if (activeCount == 0) 0.0 else arrivedCount.toDouble() / activeCount
+    /** 到貨比例，[arrivedCount] 除以 [expectedArrivalCount]，只用於進度條長度；[expectedArrivalCount] 為 0 時為 0 */
+    val arrivalRatio: Double = if (expectedArrivalCount == 0) 0.0 else arrivedCount.toDouble() / expectedArrivalCount
 
     /** 還沒全部收款的客戶 */
     val unpaidDistribution: List<CampaignDistributionRow>

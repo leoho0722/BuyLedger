@@ -34,11 +34,11 @@ struct DashboardOngoingCampaign: Equatable, Identifiable, Sendable {
     /// 已到貨的訂單筆數
     let arrivedCount: Int
 
-    /// 等待到貨與已到貨的訂單筆數
-    let activeCount: Int
+    /// 未取消也未合併的訂單筆數
+    let expectedArrivalCount: Int
 
     /// 到貨比例 (0 ~ 1)，只用於進度條長度
-    let deliveryRatio: Double
+    let arrivalRatio: Double
 }
 
 // MARK: - Init
@@ -63,8 +63,8 @@ extension DashboardOngoingCampaign {
             ),
             receivedRatio: item.receivedRatio,
             arrivedCount: Int(item.arrivedCount),
-            activeCount: Int(item.activeCount),
-            deliveryRatio: item.deliveryRatio
+            expectedArrivalCount: Int(item.expectedArrivalCount),
+            arrivalRatio: item.arrivalRatio
         )
     }
 }

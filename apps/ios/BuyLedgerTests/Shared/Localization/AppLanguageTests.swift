@@ -119,7 +119,7 @@ struct AppLanguageTests {
     ///
     /// - Parameter scenario: 儲存值的輸入情境與預期語言
     @Test(arguments: Self.storedLanguageCases)
-    func init_未知或缺少的儲存值_回退正體中文(scenario: StoredLanguageCase) {
+    func init_各種儲存值_已知時沿用否則回退正體中文(scenario: StoredLanguageCase) {
         // Given
         let storedValue = scenario.storedValue
 

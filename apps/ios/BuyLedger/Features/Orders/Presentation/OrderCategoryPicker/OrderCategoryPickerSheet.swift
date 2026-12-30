@@ -78,8 +78,8 @@ private extension OrderCategoryPickerSheet {
 
             Section {
                 OrderCategoryAllAndEmptyRows(
-                    allIdentifier: BLAccessibilityID.Orders.categoryPickerAllOption,
-                    isAllSelected: draft.categories.isEmpty,
+                    allOptionIdentifier: BLAccessibilityID.Orders.categoryPickerAllOption,
+                    isAllOptionSelected: draft.selectedCategories.isEmpty,
                     isEmpty: draft.categoryGroups.isEmpty
                 ) {
                     send(OrderListIntent.PickerAllCategoriesTapped.shared)
@@ -98,7 +98,7 @@ private extension OrderCategoryPickerSheet {
                         OrderListIntent.PickerCategoryGroupToggled(kind: $0.sharedCategoryGroupKind)
                     )
                 },
-                selected: draft.categories
+                selected: draft.selectedCategories
             )
             .font(LKFont.subhead)
         }
@@ -194,7 +194,7 @@ private extension OrderCategoryPickerSheet {
                   host.viewState.categoryPicker?.isDiscardConfirmationPresented == true else {
                 return
             }
-            send(OrderListIntent.PickerDiscardDismissed.shared)
+            send(OrderListIntent.PickerDiscardCancelled.shared)
         }
     }
 }

@@ -50,7 +50,7 @@ paths:
 
 - **錯誤斷言依 kit；需要驗證底層錯誤時斷言 `domain`、`code` 與 `localizedDescription`，不斷言物件身分**。
 
-## 守門測試 (`TestSuiteIntegrityTests`)
+## 守門測試 (`URLInterpolationScanTests`)
 
 - **App target 的字串內插不放名稱含 `url`／`request` 的運算式** (規則見 `ios-integrations.md`)：屬子字串比對，先存成不含這些名稱的區域變數再內插等迂迴寫法抓不到，要人工複核。
 

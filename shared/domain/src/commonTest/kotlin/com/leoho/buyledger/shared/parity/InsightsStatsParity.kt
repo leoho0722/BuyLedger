@@ -42,7 +42,7 @@ internal object InsightsStatsParity :
             totalCost = stats.totalCost,
             totalProfit = stats.totalProfit,
             trendBuckets = stats.trendBuckets.map { TrendBucket(it.label, it.profit) },
-            trendRatio = stats.trendRatio,
+            trendRatio = stats.profitGrowth,
         )
     }
 

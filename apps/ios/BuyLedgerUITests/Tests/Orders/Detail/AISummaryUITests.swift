@@ -25,11 +25,11 @@ final class AISummaryUITests: BLUITestCase {
 
         // When
         try orders.tapAISummary()
-        try requireCondition(app.alertPresented(), in: app, "未開啟 AI 時點總結入口，提示 alert 未呈現")
+        try requireCondition(app.hasAlert(), in: app, "未開啟 AI 時點總結入口，提示 alert 未呈現")
         try app.tapAlertButton(label: aiDisabledCloseLabel)
 
         // Then
-        XCTAssertTrue(app.alertDismissed(), "點「關閉」後未開啟提示 alert 未收回")
+        XCTAssertTrue(app.waitForAlertDismissal(), "點「關閉」後未開啟提示 alert 未收回")
     }
 
     // spectra-scenario: ui-test-launch-harness / Opening the AI summary in a UI test
@@ -67,7 +67,7 @@ final class AISummaryUITests: BLUITestCase {
         let settings = try SettingsScreen(app: app).open()
         let editor = try settings.openAIKeyEditor()
         // 和 UI 測試替身認得的自填金鑰相同
-        try editor.type("ui-test-own-key")
+        try editor.appendText("ui-test-own-key")
         try editor.save()
 
         // When

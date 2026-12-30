@@ -19,7 +19,7 @@ class OrderEditStoreInputTest {
 
     /** 驗證欄位的輸入寫進表單並標示已修改 */
     @Test
-    fun send_欄位輸入_更新表單並標示已修改() = existingTest(formOrder()) {
+    fun send_欄位輸入_更新表單並標示已修改() = existingOrderTest(formOrder()) {
         // Given / When
         send(
             OrderEditIntent.CustomerNameChanged("新名稱"),
@@ -86,7 +86,7 @@ class OrderEditStoreInputTest {
 
     /** 驗證改過的欄位改回原值後不算修改，金額只比數值 */
     @Test
-    fun send_改回原值_不算修改() = existingTest(formOrder()) {
+    fun send_改回原值_不算修改() = existingOrderTest(formOrder()) {
         // Given
         send(
             OrderEditIntent.CustomerNameChanged("別的名稱"),
@@ -108,7 +108,7 @@ class OrderEditStoreInputTest {
     // spectra-scenario: sheet-dismissal-safeguard / Moving the order time away and back leaves the editor clean
     /** 驗證日期只比到分鐘，新的分鐘帶入現在的秒數，選回開啟時那一分鐘時還原原值 */
     @Test
-    fun send_選擇日期_以分鐘比較並可還原() = existingTest(formOrder()) {
+    fun send_選擇日期_以分鐘比較並可還原() = existingOrderTest(formOrder()) {
         // Given
         fun pick(time: String) {
             send(OrderEditIntent.DateChanged(taipeiTime(time).toEpochMilliseconds()))
@@ -136,7 +136,7 @@ class OrderEditStoreInputTest {
 
     /** 驗證一般訂單不提供已合併，已合併的舊訂單保留並可改成其他狀態 */
     @Test
-    fun send_選擇狀態_只接受可以選的狀態() = existingTest(formOrder()) {
+    fun send_選擇狀態_只接受可以選的狀態() = existingOrderTest(formOrder()) {
         // Given
         assertFalse(OrderStatusOption(OrderStatus.MERGED) in editor.options.statuses)
 
@@ -149,7 +149,7 @@ class OrderEditStoreInputTest {
 
     /** 驗證狀態是已合併的訂單保留這個選項並可以改回其他狀態 */
     @Test
-    fun send_已合併的舊訂單_可以改回其他狀態() = existingTest(formOrder(status = OrderStatus.MERGED)) {
+    fun send_已合併的舊訂單_可以改回其他狀態() = existingOrderTest(formOrder(status = OrderStatus.MERGED)) {
         // Given
         assertTrue(OrderStatusOption(OrderStatus.MERGED) in editor.options.statuses)
         assertTrue(OrderStatusOption(OrderStatus.PURCHASED) in editor.options.statuses)
@@ -217,12 +217,12 @@ class OrderEditStoreInputTest {
 
         send(OrderEditIntent.OrderSourceSelected("IG"), OrderEditIntent.SaveTapped)
         assertTrue(flags.needsPaymentMethodSelection)
-        assertTrue(writes.calls.isEmpty())
+        assertTrue(orderEdits.calls.isEmpty())
 
         send(OrderEditIntent.PaymentMethodSelected("銀行轉帳"))
         assertFalse(flags.needsPaymentMethodSelection)
         send(OrderEditIntent.SaveTapped)
-        assertEquals(1, writes.calls.size)
+        assertEquals(1, orderEdits.calls.size)
     }
 
     /** 驗證選到目前已選的訂單來源或付款方式時，改過的費用維持原樣 */
@@ -261,7 +261,7 @@ class OrderEditStoreInputTest {
 
     /** 驗證訂單的付款組合沒有設定時照原樣顯示，不算修改而且可以儲存 */
     @Test
-    fun send_既有訂單組合沒有設定_照原樣顯示() = existingTest(
+    fun send_既有訂單組合沒有設定_照原樣顯示() = existingOrderTest(
         formOrder(orderSource = "IG", feeEntries = listOf(formFee("金流手續費", "0.02", FeeEntryOrigin.PAYMENT_METHOD))),
     ) {
         // Given / When 開啟表單
@@ -304,7 +304,7 @@ class OrderEditStoreInputTest {
 
     /** 驗證手續費區只有固定金額時不提示百分比的計算方式 */
     @Test
-    fun send_手續費區只有固定金額_不顯示比例提示() = existingTest(
+    fun send_手續費區只有固定金額_不顯示比例提示() = existingOrderTest(
         formOrder(feeEntries = listOf(formFee("包材費", "30", FeeEntryOrigin.ORDER_SOURCE))),
     ) {
         // Given / When 開啟表單
@@ -315,7 +315,7 @@ class OrderEditStoreInputTest {
 
     /** 驗證刪除訂單原有的費用會移除該筆並算修改 */
     @Test
-    fun send_刪除原有費用_移除並標示已修改() = existingTest(
+    fun send_刪除原有費用_移除並標示已修改() = existingOrderTest(
         formOrder(
             feeEntries = listOf(
                 formFee("平台手續費", "0.05", FeeEntryOrigin.ORDER_SOURCE),
@@ -431,7 +431,7 @@ class OrderEditStoreInputTest {
         assertTrue(flags.isCardlessDeductionExceeded)
         assertFalse(flags.canSave)
         assertEquals("1200", form.cardlessDeductionAmount.value)
-        assertTrue(writes.calls.isEmpty())
+        assertTrue(orderEdits.calls.isEmpty())
 
         send(OrderEditIntent.AmountChanged(OrderEditAmountField.CARDLESS_DEDUCTION, "800"))
         assertFalse(flags.isCardlessDeductionExceeded)
@@ -453,7 +453,7 @@ class OrderEditStoreInputTest {
 
     /** 驗證付款方式從來不在主檔時視為沒有分類，不顯示對帳狀態、不標示超額，而且可以儲存 */
     @Test
-    fun send_開啟付款方式不在主檔的訂單_視為沒有分類() = existingTest(
+    fun send_開啟付款方式不在主檔的訂單_視為沒有分類() = existingOrderTest(
         formOrder(paymentMethod = "舊付款方式", chargedAmount = "100", cardlessDeductionAmount = "200"),
     ) {
         // Given / When 開啟表單
@@ -481,7 +481,7 @@ class OrderEditStoreInputTest {
     // spectra-scenario: order-financial-formula / Existing over-cap data is flagged when opened
     /** 驗證既有訂單的折抵超過收款金額時保留原值並標示，不算修改 */
     @Test
-    fun send_開啟超額的訂單_標示超額且不算修改() = existingTest(
+    fun send_開啟超額的訂單_標示超額且不算修改() = existingOrderTest(
         formOrder(paymentMethod = "無卡分期", chargedAmount = "100", cardlessDeductionAmount = "200"),
     ) {
         // Given / When 開啟表單
@@ -494,7 +494,7 @@ class OrderEditStoreInputTest {
 
     /** 驗證無卡補款不提高折抵上限 */
     @Test
-    fun send_超額折抵搭配補款_仍禁止儲存() = existingTest(
+    fun send_超額折抵搭配補款_仍禁止儲存() = existingOrderTest(
         formOrder(paymentMethod = "無卡分期", cardlessSupplementAmount = "200"),
     ) {
         // Given 收款 1000 元、補款 200 元的無卡訂單
@@ -528,7 +528,7 @@ class OrderEditStoreInputTest {
 
     /** 驗證付款方式從主檔刪除後沿用原本的分類，重新選擇付款方式才換成新的分類 */
     @Test
-    fun send_付款方式被刪除後重選_換成新的分類() = existingTest(formOrder(paymentMethod = "無卡分期")) {
+    fun send_付款方式被刪除後重選_換成新的分類() = existingOrderTest(formOrder(paymentMethod = "無卡分期")) {
         // Given
         val paymentMethods = formCatalog.paymentMethods.filterNot { it.name == "無卡分期" }
         lookups.succeed(LookupCatalogReadResult(formCatalog.copy(paymentMethods = paymentMethods), emptyMap()))
@@ -547,7 +547,7 @@ class OrderEditStoreInputTest {
     // spectra-scenario: order-reconciliation-status / Select an existing reconciliation status
     /** 驗證主檔沒有的對帳狀態仍列在選項裡，選擇後關閉選擇器 */
     @Test
-    fun send_選對帳狀態_更新並關閉選擇器() = existingTest(formOrder(reconciliationStatus = "舊狀態")) {
+    fun send_選對帳狀態_更新並關閉選擇器() = existingOrderTest(formOrder(reconciliationStatus = "舊狀態")) {
         // Given
         assertEquals(listOf("待對帳", "舊狀態"), editor.options.reconciliationStatuses)
         send(OrderEditIntent.PickerOpened(OrderEditPicker.RECONCILIATION_STATUS))
@@ -601,7 +601,7 @@ class OrderEditStoreInputTest {
 
     /** 驗證一般訂單選類別時只留新選的那一個 */
     @Test
-    fun send_一般訂單選類別_只留新選的() = existingTest(formOrder(categories = listOf("食品", "玩具"))) {
+    fun send_一般訂單選類別_只留新選的() = existingOrderTest(formOrder(categories = listOf("食品", "玩具"))) {
         // Given
         assertFalse(flags.isMergeContext)
 
@@ -614,7 +614,7 @@ class OrderEditStoreInputTest {
 
     /** 驗證合併產生的訂單可以複選類別與開團，勾選時選擇器保持開啟，費用仍可修改 */
     @Test
-    fun send_合併產生的訂單_複選類別與開團() = existingTest(
+    fun send_合併產生的訂單_複選類別與開團() = existingOrderTest(
         formOrder(mergedSourceIds = listOf("O1", "O2"), feeEntries = listOf(formFee("包材費", "30"))),
     ) {
         // Given
@@ -669,7 +669,7 @@ class OrderEditStoreInputTest {
 
     /** 驗證一般訂單單選開團，選空白代表散單 */
     @Test
-    fun send_單選開團_可改回散單() = existingTest(formOrder(campaignNames = listOf("春季團"))) {
+    fun send_單選開團_可改回散單() = existingOrderTest(formOrder(campaignNames = listOf("春季團"))) {
         // Given
         send(OrderEditIntent.CampaignSelected("夏季團"))
         assertEquals(listOf("夏季團"), form.campaignNames)
@@ -684,7 +684,7 @@ class OrderEditStoreInputTest {
 
     /** 驗證新增的商品是數量一、單價零，可以修改與依編號刪除 */
     @Test
-    fun send_增修刪商品_保留其他商品順序() = existingTest(formOrder()) {
+    fun send_增修刪商品_保留其他商品順序() = existingOrderTest(formOrder()) {
         // Given
         send(OrderEditIntent.ItemAddRequested)
         assertEquals(
@@ -713,7 +713,7 @@ class OrderEditStoreInputTest {
 
     /** 驗證商品數量限制在 1 到 999，清空時沿用上一個數量，不是整數的輸入不套用 */
     @Test
-    fun send_商品數量_限制範圍() = existingTest(formOrder()) {
+    fun send_商品數量_限制範圍() = existingOrderTest(formOrder()) {
         // Given
         fun type(text: String): OrderEditNumber {
             send(OrderEditIntent.ItemQuantityChanged("ITEM-1", text))
@@ -742,7 +742,7 @@ class OrderEditStoreInputTest {
      * @param body 測試內容
      * @return 測試結果
      */
-    private fun existingTest(order: LedgerOrder, body: OrderEditHarness.() -> Unit) = orderEditTest(
+    private fun existingOrderTest(order: LedgerOrder, body: OrderEditHarness.() -> Unit) = orderEditTest(
         seed = OrderEditSeed.Existing(order.id),
         configure = { register(order) },
         body = body,

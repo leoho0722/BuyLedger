@@ -33,7 +33,7 @@ struct LookupCatalog: Equatable, Sendable {
 extension LookupCatalog {
 
     /// 訂單來源名稱清單 (已排序)，由 `orderSourceInfos` 衍生，不提供會丟掉設定的 setter
-    var orderSources: [String] {
+    var orderSourceNames: [String] {
         orderSourceInfos.map(\.name)
     }
 }

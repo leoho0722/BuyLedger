@@ -317,7 +317,7 @@ extension OrderFilterSheetScreen {
     ///   - file: 失敗時回報的檔案位置
     ///   - line: 失敗時回報的行號
     /// - Throws: 支援的 UI 操作或等待失敗時丟出測試錯誤
-    func filterSheetBlocksSwipeDismiss(
+    func expectFilterSheetBlocksSwipeDismiss(
         file: StaticString = #filePath,
         line: UInt = #line
     ) throws(UITestError) {

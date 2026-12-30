@@ -45,10 +45,10 @@ enum class TestScreenBody {
     /** 一個按鈕，點擊時送出 [TestScreenIntent.Tapped] */
     BUTTON,
 
-    /** 文字輸入的預設寫法：送出意圖之後，立刻從 Store 讀回文字 */
+    /** 文字輸入中沒有採用的寫法：送出意圖之後，立刻從 Store 讀回文字 */
     TEXT_FIELD_READING_BACK,
 
-    /** 文字輸入的另一種寫法：文字由輸入欄位自己持有，改變之後再送給 Store */
+    /** 文字輸入中沒有採用的另一種寫法：文字由輸入欄位自己持有，改變之後再送給 Store */
     TEXT_FIELD_OWNING_TEXT,
 }
 
@@ -191,7 +191,7 @@ class TestNavigationHost(
     private fun TestScreenContent(entry: BackStackEntry<TestScreenKey>) {
         val key = entry.key
         val model = storeViewModel(makeStore = { open(key) }, handleOutput = ::handle)
-        val state by model.collectScreenState()
+        val state by model.collectStateAndOutputs()
         val backDispatcher = LocalOnBackPressedDispatcherOwner.current?.onBackPressedDispatcher
         SideEffect { if (backDispatcher != null) backDispatchers[key.name] = backDispatcher }
         OnScreenAppeared { appearances += key.name }

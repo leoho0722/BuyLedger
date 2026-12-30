@@ -86,7 +86,7 @@ extension LaunchPreparation {
     ) async -> Outcome {
         preparer.reloadStateIfUnreadable()
         if allowances.canRebuildUnchangedSource {
-            forgetSwitchAttempt()
+            forgetMismatch()
         }
         // 重試時也做完才歸零中斷的次數：途中又終止時，下次啟動仍不碰共用資料庫
         var facts = LaunchFacts(
@@ -156,14 +156,14 @@ extension LaunchPreparation {
     /// 使用者選了處置時讓切換可以重建一次：來源和上次中止時相同時，自動的啟動不重建
     ///
     /// - Note: 先寫進狀態檔，途中終止時，下次自動的啟動也會重建一次；寫不進去時這次不重建
-    func forgetSwitchAttempt() {
+    func forgetMismatch() {
         guard case .established(let state) = stateStore.access,
-              state.lastSwitchAttemptSourceChecksum != nil else {
+              state.lastMismatchedLegacyChecksum != nil else {
             return
         }
 
         do throws(MigrationStateError) {
-            try stateStore.recordSwitchAttempt(sourceChecksum: nil)
+            try stateStore.clearMismatch()
         } catch {
             AppLogger.persistence.error("遷移狀態沒有更新：\(String(describing: error))")
         }
@@ -249,7 +249,7 @@ private extension LaunchPreparation {
             }
 
         case .repairSwitchRecord:
-            await switching.recorder.copyToLedger(checksum: nil)
+            await switching.recorder.recordSwitchInLedger(checksum: nil)
             facts.ledgerAccess = await ledger.status().map { .readable($0) } ?? facts.ledgerAccess
         }
         facts.stateAccess = stateStore.access

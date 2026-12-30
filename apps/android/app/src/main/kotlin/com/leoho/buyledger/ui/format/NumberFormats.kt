@@ -100,20 +100,20 @@ fun formatPercent(ratio: Double, fractionDigits: IntRange): String =
  * @param fractionDigits 最少與最多的小數位數
  * @return 例如「30.4%」；不是數字時為「—」
  */
-fun formatPercentPoints(percent: String?, fractionDigits: IntRange): String =
-    percent?.toBigDecimalOrNull()?.let { pointsText(it, fractionDigits) } ?: UNAVAILABLE_TEXT
+fun formatPercentValue(percent: String?, fractionDigits: IntRange): String =
+    percent?.toBigDecimalOrNull()?.let { percentValueText(it, fractionDigits) } ?: UNAVAILABLE_TEXT
 
 /**
  * 顯示訂單費用的百分比，最多兩位小數；兩種語言的結果相同
  *
- * 捨入和儲存費率時相同，剛好一半時遠離零，所以不能改用 [formatPercentPoints]
+ * 捨入和儲存費率時相同，剛好一半時遠離零，所以不能改用 [formatPercentValue]
  *
  * @param percent 百分數的十進位字串，例如 `2.25` 是 2.25%；來源讀不懂時為 `null`
  * @return 例如「2.25%」；不是數字時為「—」
  */
 fun formatFeePercent(percent: String?): String {
     val rounded = percent?.toBigDecimalOrNull()?.setScale(FEE_FRACTION_DIGITS, RoundingMode.HALF_UP)
-    return rounded?.let { pointsText(it, 0..FEE_FRACTION_DIGITS) } ?: UNAVAILABLE_TEXT
+    return rounded?.let { percentValueText(it, 0..FEE_FRACTION_DIGITS) } ?: UNAVAILABLE_TEXT
 }
 
 /**
@@ -156,7 +156,7 @@ fun formatMonthOverMonth(change: String?, style: MonthOverMonthStyle): String {
  * @return 例如「-12.3%」
  */
 private fun percentText(ratio: BigDecimal, fractionDigits: IntRange): String =
-    pointsText(ratio.movePointRight(PERCENT_SCALE), fractionDigits)
+    percentValueText(ratio.movePointRight(PERCENT_SCALE), fractionDigits)
 
 /**
  * 替百分數加上負號與百分比符號
@@ -165,7 +165,7 @@ private fun percentText(ratio: BigDecimal, fractionDigits: IntRange): String =
  * @param fractionDigits 最少與最多的小數位數
  * @return 例如「-12.3%」
  */
-private fun pointsText(percent: BigDecimal, fractionDigits: IntRange): String =
+private fun percentValueText(percent: BigDecimal, fractionDigits: IntRange): String =
     percent.minusSign() + percent.toUnsignedText(fractionDigits) + "%"
 
 /**

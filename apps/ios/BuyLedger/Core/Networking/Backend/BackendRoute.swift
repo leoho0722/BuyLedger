@@ -69,7 +69,7 @@ extension BackendRoute {
     }
 
     /// 第一次送出時使用的 token
-    var firstToken: AppCheckTokenRequest {
+    var firstTokenKind: AppCheckTokenKind {
         switch self {
         case .exchangeRates, .currencies, .aiModels:
             return .cached
@@ -81,7 +81,7 @@ extension BackendRoute {
     }
 
     /// 後端回 401 之後再送一次時使用的 token
-    var renewedToken: AppCheckTokenRequest {
+    var retryTokenKind: AppCheckTokenKind {
         switch self {
         case .exchangeRates, .currencies, .aiModels:
             return .renewed

@@ -121,7 +121,7 @@ struct MigrationStateStoreReadTests {
                 dataThrough: EpochMilliseconds(2_500)
             ),
             unfinishedImportCount: 2,
-            lastSwitchAttemptSourceChecksum: "abc"
+            lastMismatchedLegacyChecksum: "abc"
         )
         #expect(store.access == .established(expected))
     }

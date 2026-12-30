@@ -14,8 +14,6 @@ import UIKit
 
 /// 主檔管理畫面 (`LookupManagementView`、`FeeItemManagementView`)、`LookupNameEditorSheet`、
 /// `FeeItemEditFormSheet` 與 `OrderSourceEditFormSheet` 的快照測試
-///
-/// - Note: 只有淺色一般字級的案例指定 `testName` 沿用既有基準圖的檔名，改名後仍對應原基準圖
 @MainActor
 struct SnapshotLookupsTests {
 
@@ -234,7 +232,7 @@ struct SnapshotLookupsTests {
             problem: {
                 LookupFormProblemSection(
                     problem: .saveFailed,
-                    saveFailedMessage: "orders.lookup.message.itemRenamedTry",
+                    saveFailedMessage: "orders.lookup.message.itemRenameFailed",
                     onLoadLatest: nil
                 )
             },

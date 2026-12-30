@@ -24,7 +24,7 @@ internal fun OrderEditDependencies.reduceForm(model: OrderEditModel, intent: Ord
 
         is OrderEditIntent.DateChanged -> requestDate(model, intent.epochMillis)
 
-        is DatePicked -> model.editingSession { it.pickingDate(intent.pickedEpochMillis, intent.nowEpochMillis) }
+        is CurrentTimeRead -> model.editingSession { it.pickingDate(intent.pickedEpochMillis, intent.nowEpochMillis) }
 
         is OrderEditIntent.StatusSelected -> model.editingInput {
             if (intent.status in it.status.selectableStatuses()) it.copy(status = intent.status) else it

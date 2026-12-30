@@ -154,8 +154,8 @@ internal sealed interface NavigationEvent {
      * @property orders 訂單編號
      */
     @Serializable
-    @SerialName("datePeriodExcluded")
-    data class DatePeriodExcluded(val orders: List<String>) : NavigationEvent
+    @SerialName("ordersExcludedByDatePeriod")
+    data class OrdersExcludedByDatePeriod(val orders: List<String>) : NavigationEvent
 
     /**
      * 訂單已經刪除

@@ -78,9 +78,9 @@ private fun DashboardStats.toMonth(): DashboardMonth = DashboardMonth(
     profit = profit.toCanonicalText(),
     margin = margin.toCanonicalText(),
     orderCount = orderCount,
-    revenueChange = revenueDelta?.toCanonicalText(),
-    costChange = costDelta?.toCanonicalText(),
-    profitChange = profitDelta?.toCanonicalText(),
+    revenueChange = revenueGrowth?.toCanonicalText(),
+    costChange = costGrowth?.toCanonicalText(),
+    profitChange = profitGrowth?.toCanonicalText(),
     marginChange = marginDelta?.toCanonicalText(),
 )
 
@@ -106,8 +106,8 @@ private fun Campaign.toItem(summary: CampaignSummary): OngoingCampaignItem = Ong
     receivedAmount = summary.receivedAmount.toCanonicalText(),
     receivedRatio = summary.receivedRatio,
     arrivedCount = summary.arrivedCount,
-    activeCount = summary.activeCount,
-    deliveryRatio = summary.deliveryRatio,
+    expectedArrivalCount = summary.expectedArrivalCount,
+    arrivalRatio = summary.arrivalRatio,
 )
 
 /**

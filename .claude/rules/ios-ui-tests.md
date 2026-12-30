@@ -73,7 +73,7 @@ identifier 的定位原則、常數的定義形式與命名、App 端掛載位�
     - 沒有 Page Object 的受測對象 (「更多」入口清單、App 啟動、UI 測試 harness) 以受測對象命名：「更多」入口清單屬根導覽，歸 `RootNavigation<行為>UITests`。
     - 保留原名：`LaunchPerformanceTests` (kit 的 `<TypeUnderTest>PerformanceTests`)、`AdaptiveLayoutCheckCounterexampleTests` (不啟動 App 的純值檢查)。
 - **方法依 kit 命名為 `test<Member>_<情境>_<預期>`**，後兩段用正體中文；`<Member>` 首字大寫，縮寫照原拼法只改首字 (如 `testAiSummaryTapped_`)。`<Member>` 依序取：
-    - 共用 Store 的意圖名稱 (如 `testSearchTextChanged_`)，含 alert 按鈕送出的意圖；輸入、焦點、`Picker` 選取這類綁定不算。
+    - 共用 Store 的意圖名稱 (如 `testSearchTextChanged_`)，含 alert 按鈕送出的意圖；輸入、焦點、`Picker` 選取這類綁定不算；畫面出現 (`ScreenAppeared`) 也不算，進入畫面取 `open`。
     - 沒有對應意圖的 (綁定、版面量測、轉向、系統手勢) 取 Page Object 方法名，再沒有才取 Support 方法名；alert 上沒有送出意圖的按鈕 (取消、知道了、繼續編輯) 取 `tapAlertButton`。
     - 旅程測試取旅程中重複的操作 (如 `testTabSelected_`)，沒有時取連續性主體 (如 `testDraft_`)。
 - **Given／When／Then**：
@@ -97,7 +97,7 @@ identifier 的定位原則、常數的定義形式與命名、App 端掛載位�
       - 測試預設把種子資料直接寫進共用資料庫，不開啟 SwiftData (被開啟時 App 直接終止)。只有驗證匯入、切換或復原的測試帶 `-BLUITestMigration switched` (種子先寫進 SwiftData，啟動時匯入並切換)，驗證沒有完成切換時的阻擋畫面帶 `notSwitched`，驗證第一次安裝的正式流程帶 `newInstallation` (沒有種子)。
       - 驗證共用資料庫不能使用時的畫面，先以檔案資料庫與 `switched` 啟動一次，再以 `LaunchOptions.shouldDamageSharedDatabase` 重新啟動 (參考 `LaunchRecoveryUITests`)。
 - **測試前以 `LaunchOptions` 指定 seed profile 與語言**：模擬器首次啟動是空狀態。
-    - UI 測試預設記為不同意收集紀錄，直接進入主內容；要驗證同意頁時指定 `LaunchOptions.showsOnboarding`，重新啟動時沿用上一次的選擇 (參考 `OnboardingUITests`)。
+    - UI 測試預設記為不同意收集紀錄，直接進入主內容；要驗證同意頁時指定 `LaunchOptions.showsTelemetryConsent`，重新啟動時沿用上一次的選擇 (參考 `TelemetryConsentUITests`)。
 - **外部相依一律走 test double**：`PhotoService`／`CalendarReminderService`／`ExchangeRateService` 在 UI 測試模式換成不開系統彈窗、不打網路的替身。
     - AI 憑證與模型選單由 `BackendClient(configuration:credentialRequests:)` 以後端的格式回傳，憑證同樣加密：測試走正式的取得與解封流程，不另外替換 `SharedBackendAiProvider`。憑證被拒絕後換新由 `shared/` 的測試涵蓋，UI 測試沒有這個情境。
 - **延遲讀取秒數由 `LaunchOptions.readDelaySeconds` 傳給 App**：預設 8 秒，只在 `ordersDelayed`、`ordersFirstReadOnly`、`exchangeRatesDelayed` 載入失敗時以 `-BLUITestReadDelaySeconds` 帶入；失敗等待的逾時由 `LaunchOptions.delayedReadFailureTimeout` 推導，不在各測試自行加餘裕。
@@ -115,12 +115,12 @@ identifier 的定位原則、常數的定義形式與命名、App 端掛載位�
     - 根分頁列在直向且英文語系可能溢出，More 被收進系統「下一頁」箭頭 (該按鈕無 identifier、標籤隨語言變)。切根分頁只走 `AppNavigator` 或 `RootNavigationScreen`，不直接點分頁列或「下一頁」。
 - **欄位歸屬以 `Support/XCTestCase+HorizontalBounds.swift` 取得的 frame 比對**：iPadOS 26 的內容會延伸到浮動側邊欄底下，捲動容器 (如 `Orders.listRoot`) 的左緣是 0，不能當欄位的左界；改用側邊欄右緣或畫面內可見的列當左界。
     - iPadOS 27 的詳情欄 (根容器、空狀態容器與導覽列) 會延伸到清單欄底下，框線從清單欄左緣起：詳情欄位置改用內容錨點 (`XCTestCase+PlatformScope.swift` 的詳情框量測)，導覽列以右緣超出清單欄判定為詳情欄。
-    - 量欄寬時以左右內距相同的列推算 (`2 × (捲動容器右緣 − 列中心)`，參考 `OrdersRegularColumnWidthUITests`)；欄寬隨量到的視窗座標更新，斷言前在逾時內重量。
+    - 量欄寬時以左右內距相同的列推算 (`2 × (捲動容器右緣 − 列中心)`)；欄寬隨量到的視窗座標更新，斷言前在逾時內重量。
 
 ## 輸入、捲動與鍵盤
 
 - **表單下半的數字欄在其他文字欄輸入前先填**：別欄鍵盤升起後會蓋住它而聚焦失敗；被捲走時 `swipeDown` 回頂端再輸入。
-    - 收數字鍵盤一律走共用 helper `XCUIElement.dismissNumericKeyboard`，`OrderEditScreen.tapNumericKeyboardDone` 亦經它，測試碼不自行點完成鍵。
+    - 收數字鍵盤一律走共用 helper `XCUIElement.dismissNumericKeyboard`，`OrderEditScreen.dismissChargedAmountKeyboard` 亦經它，測試碼不自行點完成鍵。
     - 共用 helper 不得改按系統收鍵盤鍵、送 return、依裝置或系統版本分支，或以 `XCTSkip` 掩蓋；只有專門測試外部限制時才可明確 skip。
 - **只差幾點露出底緣的欄位用 `XCUIApplication.waitUntilHittableByGentleDrag(_:within:)`，不用整頁 `swipeUp`**：整頁 swipe 帶慣性，會把目標衝出螢幕；這個 helper 以小幅、無慣性的拖曳捲進可點位置，回傳目標是否可點。
     - 此 helper 要求目標已在可及性樹上；離屏未渲染的惰性列走下一條。

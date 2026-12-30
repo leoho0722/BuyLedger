@@ -55,8 +55,7 @@ apps/ios/
 │   │   │   ├── Launch/           # 啟動時決定匯入、切換、放行或阻擋主內容，並執行使用者在阻擋畫面選的動作
 │   │   │   ├── State/            # MigrationStateStore：遷移狀態檔與序號檔
 │   │   │   ├── Import/           # LegacyStore (需要匯入時才開啟 SwiftData)、讀取、掃描與匯入
-│   │   │   ├── Mirroring/        # 從兩個資料庫讀出同一項內容並比較
-│   │   │   ├── Comparison/       # 比對兩個資料庫
+│   │   │   ├── Comparison/       # 比對兩個資料庫，包含同一項讀取的結果比較
 │   │   │   ├── Snapshot/         # 讀出兩個資料庫的帳本
 │   │   │   ├── Checksum/         # 帳本的序列化與 checksum
 │   │   │   ├── Backup/           # 匯入前的冷備份，與過期備份的清理
@@ -91,7 +90,7 @@ apps/ios/
 │   │   │   │   ├── Components/   # 跨畫面共用的進度與金額排版元件
 │   │   │   │   └── Formatting/   # CampaignSectionTitleFormatStyle 與狀態樣式
 │   │   │   ├── Domain/           # 日期脈絡、提醒連結、行事曆權限與錯誤型別
-│   │   │   └── Data/             # CalendarReminderService、OpenSettingsService 與接給 shared/ 的轉接，以及比對兩個資料庫使用的 LegacyCampaignReader、SharedCampaignReader、CampaignMirror
+│   │   │   └── Data/             # CalendarReminderService、OpenSettingsService 與接給 shared/ 的轉接，以及比對兩個資料庫使用的 LegacyCampaignReader、SharedCampaignReader、CampaignReadComparison
 │   │   ├── Customers/            # 客戶名單
 │   │   │   └── Presentation/
 │   │   │       ├── Root/         # CustomersView、畫面狀態與共用 Store 工廠 (資料來自 shared/ 的客戶 Store)
@@ -117,7 +116,7 @@ apps/ios/
 │   │   │   │   ├── Components/   # 管理畫面共用的列表、名稱編輯表單、沒有存成功的原因區段，以及呈現表單、刪除確認與失敗通知的宿主
 │   │   │   │   └── LookupAddForm/ # 訂單來源的新增表單顯示的值
 │   │   │   ├── Domain/           # LookupCatalog、主檔種類 (LookupCatalogKind／LookupManagedKind)、費用項目與訂單來源被拒絕或不合法的原因
-│   │   │   └── Data/             # 比對兩個資料庫使用的 LegacyLookupReader、SharedLookupReader、LookupMirror
+│   │   │   └── Data/             # 比對兩個資料庫使用的 LegacyLookupReader、SharedLookupReader、LookupReadComparison
 │   │   ├── More/                 # iOS「更多」分頁
 │   │   │   └── Presentation/         # MoreCoordinator
 │   │   │       └── Root/         # MoreView
@@ -144,7 +143,7 @@ apps/ios/
 │   │   │   │   ├── Components/   # 跨畫面共用的列、選單與類別篩選元件
 │   │   │   │   └── Formatting/   # RevenueAndProfitFormatStyle 與狀態樣式
 │   │   │   ├── Domain/           # 狀態規則、載入狀態與照片參照等訂單領域型別
-│   │   │   └── Data/             # PhotoService、OrderPhotoLoader (讀照片並核對內容)，以及比對兩個資料庫使用的 LegacyOrderReader、SharedOrderReader、OrderMirror
+│   │   │   └── Data/             # PhotoService、OrderPhotoLoader (讀照片並核對內容)，以及比對兩個資料庫使用的 LegacyOrderReader、SharedOrderReader、OrderReadComparison
 │   │   ├── Quote/                # 報價試算
 │   │   │   └── Presentation/
 │   │   │       └── Root/         # QuoteView、畫面狀態與共用 Store 工廠 (計算與資料來自 shared/ 的報價 Store)
@@ -585,7 +584,7 @@ App 沒有出現資料庫無法開啟的畫面，而且訂單清單有資料，�
 - **照片檔遺失或毀損時**：開啟訂單的照片時一律核對內容，縮圖顯示佔位圖示、檢視器說明原因；訂單的其他內容照常編輯與存檔，照片的紀錄會保留。
 - **主檔** (訂單來源／商品類別／付款方式／對帳狀態／費用項目)：改名與整筆編輯在同一筆交易內改主檔與引用訂單。訂單表單的選項 (主檔、開團與幣別) 由表單的 Store 讀取，畫面不自行查詢。
 - **啟動之後**：主內容可以出現時，`AppSession` 要求一次收尾 (清理暫時檔案、過期的冷備份與沒有訂單使用的照片)；更新幣別清單由 `shared/` 的 `AppSessionStore` 要求，自動停止收單由 `shared/` 的開團清單 Store 負責。
-- **範例資料**：正式資料只在本機、**不自動 seed**，首次啟動是真正的空狀態；`BuyLedgerDatabase.previewValue` 是 seed 過 `LedgerOrder.sampleOrders` 與 `CurrencyCode.defaults` 的記憶體資料庫，只能在 Preview 與測試使用。`LedgerOrder.sampleOrders` 與 `FxRateSnapshot.fallback` 正式執行時不讀取。
+- **範例資料**：正式資料只在本機、**不自動 seed**，首次啟動是真正的空狀態；`BuyLedgerDatabase.previewValue` 是 seed 過 `LedgerOrder.sampleOrders` 與 `CurrencyCode.defaults` 的記憶體資料庫，只能在 Preview 與測試使用。`LedgerOrder.sampleOrders` 與 `FxRateSnapshot.sample` 正式執行時不讀取。
 - **Schema 版本化**：`BuyLedgerSchema.swift` 以 `VersionedSchema` (floor `BuyLedgerSchemaV16` → target `BuyLedgerSchemaV19`) 與 `BuyLedgerMigrationPlan` 管理遷移，新增欄位／表走 lightweight；要搬移既有值 (改 `@Model` 類別名、改欄位的表示方式) 時，新舊形式先在一個版本並存，值留在資料庫內補齊後再移除舊形式；移除欄位而遷移時要讀舊欄位、或需由既有資料列回填衍生資料時走 custom；硬規則見 [`.claude/rules/ios-data-layer.md`](../../.claude/rules/ios-data-layer.md) 的「Schema 與遷移」。行事曆事件識別碼是裝置本機資料，存在獨立的 `CampaignReminderRecord`，不進 `Campaign` 領域型別。
 
 ### 資料遷移
@@ -724,7 +723,7 @@ SwiftData 只到停止寫回時為止 (狀態檔的 `legacyDataThrough`)，之�
 
 ### 隱私與遙測
 
-使用情形、當機與執行速度的紀錄在使用者同意之後才收集。還沒選擇時，`OnboardingView` 在主內容之前詢問一次 (啟用 App 鎖定時先解鎖)，全新安裝與升級的使用者都會看到；之後在「更多 → 設定」的「隱私權」更改，立即生效。不同意不影響任何功能，裝置上還沒傳出的紀錄會刪除；正在傳送的攔不回來。
+使用情形、當機與執行速度的紀錄在使用者同意之後才收集。還沒選擇時，`TelemetryConsentView` 在主內容之前詢問一次 (啟用 App 鎖定時先解鎖)，全新安裝與升級的使用者都會看到；之後在「更多 → 設定」的「隱私權」更改，立即生效。不同意不影響任何功能，裝置上還沒傳出的紀錄會刪除；正在傳送的攔不回來。
 
 - 選擇保存在偏好 `settings.telemetryConsent`：同意頁經 `shared/` 的 `AppSessionStore` 寫入，設定頁經設定的共用 Store 寫入。`AppSessionStore` 收到偏好改變後，才經 `SharedTelemetryCollector` 交給 `TelemetryService` 套用。
 - `AppLaunchConfigurator` 在每次啟動初始化 Firebase 前後依保存的選擇重新套用。沒有同意時，`BuyLedgerApp.init` 一開始就刪除 Crashlytics 自己保存的開關與 Firebase 的傳送佇列，2.x 留下的當機與執行速度紀錄才不會在使用者回答之前傳出。

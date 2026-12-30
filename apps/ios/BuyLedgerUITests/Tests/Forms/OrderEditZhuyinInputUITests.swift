@@ -21,7 +21,7 @@ final class OrderEditZhuyinInputUITests: BLUITestCase {
         let edit = try OrdersScreen(app: app).open().tapOrder(orderID: "UITEST-MIN-001").openEdit()
         try edit.dismissCustomerKeyboard()
         try edit.focusFromLeft(edit.notesField, isSwipingUp: true)
-        try app.requireZhuyinKeys()
+        try app.skipUnlessZhuyinKeysAvailable()
         edit.notesField.typeText("已付訂金")
 
         // When
@@ -59,7 +59,7 @@ final class OrderEditZhuyinInputUITests: BLUITestCase {
         try edit.focusCustomerFromLeft()
         // 取得焦點時游標在尾端，再點一次才移到左側
         try edit.customerField.tapLeftToFocus(in: app, dx: 0.01)
-        try app.requireZhuyinKeys()
+        try app.skipUnlessZhuyinKeysAvailable()
 
         // When
         try app.composeZhuyinCandidate()
@@ -87,7 +87,7 @@ final class OrderEditZhuyinInputUITests: BLUITestCase {
         let app = try launch(LaunchOptions(seed: .minimalOrders))
         let edit = try OrdersScreen(app: app).open().tapOrder(orderID: "UITEST-MIN-001").openEdit()
         try edit.focusCustomerFromLeft()
-        try app.requireZhuyinKeys()
+        try app.skipUnlessZhuyinKeysAvailable()
 
         // When
         try app.composeZhuyinCandidate()

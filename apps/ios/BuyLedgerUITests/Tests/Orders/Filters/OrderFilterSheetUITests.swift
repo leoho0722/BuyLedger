@@ -138,7 +138,7 @@ final class OrderFilterSheetUITests: BLUITestCase {
     /// - Throws: 版面不符時由 `XCTSkip` 宣告適用版面
     /// - Note: 下滑後套用同次暫存條件
     ///   後續清單結果用來確認原選擇未遺失
-    func testFilterSheetBlocksSwipeDismiss_有未套用變更_不關閉且保留選取() throws {
+    func testExpectFilterSheetBlocksSwipeDismiss_有未套用變更_不關閉且保留選取() throws {
         // Given
         let app = try launch(LaunchOptions(seed: .categoryFilter))
         let orders = try OrdersScreen(app: app).open()
@@ -147,7 +147,7 @@ final class OrderFilterSheetUITests: BLUITestCase {
         try filterSheet.selectFilterDatePeriod("thisMonth")
 
         // When
-        try filterSheet.filterSheetBlocksSwipeDismiss()
+        try filterSheet.expectFilterSheetBlocksSwipeDismiss()
         let isBlocked = filterSheet.filterSheet.exists
         try requireCondition(isBlocked, in: app, "有未套用變更時下滑不應關閉 sheet")
         try filterSheet.tapFilterApply()
@@ -206,7 +206,7 @@ final class OrderFilterSheetUITests: BLUITestCase {
     ///   捨棄確認未呈現時丟出測試錯誤
     /// - Note: 選繼續編輯後套用同次暫存條件
     ///   後續清單結果用來確認暫存日期未被捨棄
-    func testTapDiscardKeepEditing_篩選捨棄確認選繼續編輯_留在篩選畫面() throws {
+    func testTapAlertButton_篩選捨棄確認選繼續編輯_留在篩選畫面() throws {
         // Given
         let app = try launch(LaunchOptions(seed: .categoryFilter))
         let orders = try OrdersScreen(app: app).open()
@@ -214,10 +214,10 @@ final class OrderFilterSheetUITests: BLUITestCase {
         let filterSheet = try orders.openFilterSheet()
         try filterSheet.selectFilterDatePeriod("thisMonth")
         try filterSheet.tapFilterCancel()
-        try requireCondition(app.alertPresented(), in: app, "取消後捨棄確認未呈現")
+        try requireCondition(app.hasAlert(), in: app, "取消後捨棄確認未呈現")
 
         // When
-        try orders.tapDiscardKeepEditing()
+        try orders.tapKeepEditing()
         try requireCondition(filterSheet.filterSheet.exists, in: app, "選繼續編輯後 sheet 應保持開啟")
         try filterSheet.tapFilterApply()
 

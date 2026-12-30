@@ -25,14 +25,14 @@ import (
 )
 
 const (
-	accessToken = "example-access-token"
-	debugToken  = "example-debug-token"
-	attestation = "example-app-check-token"
-	// limited 是只用一次的 App Check token 的開頭，後面接第幾次換取
-	limited     = "example-limited-token-"
-	firebaseKey = "example-firebase-key"
-	projectID   = "example-project"
-	appID       = "1:1234567890:web:fedcba9876543210"
+	accessToken   = "example-access-token"
+	debugToken    = "example-debug-token"
+	appCheckToken = "example-app-check-token"
+	// limitedUseTokenPrefix 是只用一次的 App Check token 的開頭，後面接第幾次換取
+	limitedUseTokenPrefix = "example-limited-token-"
+	firebaseKey           = "example-firebase-key"
+	projectID             = "example-project"
+	appID                 = "1:1234567890:web:fedcba9876543210"
 )
 
 // backend 是假的後端與假的 App Check 端點
@@ -64,9 +64,9 @@ func (b *backend) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	route := r.Method + " " + r.URL.Path
 	token := r.Header.Get("X-Firebase-AppCheck")
 	// 憑證的請求要用只能用一次的 token，和 App 相同
-	accepted := token == attestation
+	accepted := token == appCheckToken
 	if route == "POST /v1/ai-credentials" {
-		accepted = strings.HasPrefix(token, limited) && !slices.Contains(b.credentials, token)
+		accepted = strings.HasPrefix(token, limitedUseTokenPrefix) && !slices.Contains(b.credentials, token)
 	}
 	if !accepted && b.openRoute != route {
 		w.WriteHeader(http.StatusUnauthorized)
@@ -130,10 +130,10 @@ func (b *backend) exchange(w http.ResponseWriter, r *http.Request) {
 		_, _ = io.WriteString(w, `{"error":{"message":"`+debugToken+`"}}`)
 		return
 	}
-	token := attestation
+	token := appCheckToken
 	if request.LimitedUse {
 		b.exchanges++
-		token = fmt.Sprint(limited, b.exchanges)
+		token = fmt.Sprint(limitedUseTokenPrefix, b.exchanges)
 	}
 	_, _ = io.WriteString(w, `{"token":"`+token+`","ttl":"3600s"}`)
 }
@@ -168,7 +168,7 @@ func requireNoSecrets(t *testing.T, s *smoke, output string, err error) {
 	if err != nil {
 		text += err.Error()
 	}
-	for _, secret := range []string{accessToken, debugToken, attestation, limited, firebaseKey, projectID, appID, s.baseURL, s.exchangeEndpoint} {
+	for _, secret := range []string{accessToken, debugToken, appCheckToken, limitedUseTokenPrefix, firebaseKey, projectID, appID, s.baseURL, s.exchangeEndpoint} {
 		if strings.Contains(text, secret) {
 			t.Fatalf("輸出含有不該出現的值：%s", text)
 		}

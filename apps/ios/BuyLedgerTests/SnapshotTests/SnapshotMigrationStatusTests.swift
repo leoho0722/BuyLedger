@@ -204,7 +204,7 @@ extension SnapshotMigrationStatusTests {
             Self(
                 name: "unreadable",
                 viewState: makeViewState(
-                    mode: .needsAttention(.sharedDatabaseUnreadable),
+                    mode: .needsAttention(.sharedLedgerUnreadable),
                     ledger: .unopenable
                 )
             ),

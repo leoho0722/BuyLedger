@@ -39,7 +39,7 @@ struct CurrencyMetadataServiceSaveFailureTests {
         let responseBody = Data(responseJSON.utf8)
         let httpClient = MockHTTPClient()
         httpClient.dataResult = .success(
-            try CurrencyMetadataServiceTestSupport.makeHTTPResponse(body: responseBody)
+            try BackendClientTestSupport.makeHTTPResponse(body: responseBody)
         )
         let service = CurrencyMetadataServiceTestSupport.makeService(
             environment: environment,

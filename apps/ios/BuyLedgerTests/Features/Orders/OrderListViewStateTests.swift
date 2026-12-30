@@ -248,9 +248,9 @@ struct OrderListViewStateTests {
         try await OrderListStoreTestSupport.withLoadedList(orders: orders) { handle, _ in
             // When
             handle.host.send(OrderListIntent.SearchTextChanged(text: "美惠"))
-            handle.host.send(OrderListIntent.StatusFilterPicked(status: .PURCHASED))
-            handle.host.send(OrderListIntent.DatePeriodPicked(period: .THIS_MONTH))
-            handle.host.send(OrderListIntent.PaymentMethodPicked(paymentMethod: "Cash"))
+            handle.host.send(OrderListIntent.StatusFilterSelected(status: .PURCHASED))
+            handle.host.send(OrderListIntent.DatePeriodSelected(period: .THIS_MONTH))
+            handle.host.send(OrderListIntent.PaymentMethodSelected(paymentMethod: "Cash"))
 
             // Then
             let viewState = handle.host.viewState
@@ -350,7 +350,7 @@ struct OrderListViewStateTests {
     func send_開啟篩選面板_帶入條件與類別分組() async throws {
         try await withCategorizedOrders { handle in
             // Given
-            handle.host.send(OrderListIntent.DatePeriodPicked(period: .THIS_MONTH))
+            handle.host.send(OrderListIntent.DatePeriodSelected(period: .THIS_MONTH))
 
             // When
             handle.host.send(OrderListIntent.FilterSheetTapped.shared)
@@ -359,8 +359,8 @@ struct OrderListViewStateTests {
             #expect(
                 handle.host.viewState.filterSheet == OrderFilterSheetContent(
                     datePeriod: .thisMonth,
-                    categories: [],
-                    paymentMethod: nil,
+                    selectedCategories: [],
+                    selectedPaymentMethod: nil,
                     searchText: "",
                     categoryGroups: [
                         OrderCategoryGroups.Display(
@@ -378,7 +378,7 @@ struct OrderListViewStateTests {
                             isExpanded: false
                         ),
                     ],
-                    hasActiveDraft: true,
+                    hasActiveFilters: true,
                     hasUnappliedChanges: false,
                     isDiscardConfirmationPresented: false
                 )
@@ -397,8 +397,8 @@ struct OrderListViewStateTests {
             handle.host.send(OrderListIntent.FilterSheetTapped.shared)
 
             // When
-            handle.host.send(OrderListIntent.SheetDatePeriodPicked(period: .LAST_MONTH))
-            handle.host.send(OrderListIntent.SheetPaymentMethodPicked(paymentMethod: "Cash"))
+            handle.host.send(OrderListIntent.SheetDatePeriodSelected(period: .LAST_MONTH))
+            handle.host.send(OrderListIntent.SheetPaymentMethodSelected(paymentMethod: "Cash"))
             handle.host.send(OrderListIntent.SheetCategoryToggled(category: "snacks"))
             handle.host.send(OrderListIntent.SheetSearchChanged(text: "boo"))
             handle.host.send(OrderListIntent.SheetCancelTapped.shared)
@@ -407,8 +407,8 @@ struct OrderListViewStateTests {
             #expect(
                 handle.host.viewState.filterSheet == OrderFilterSheetContent(
                     datePeriod: .lastMonth,
-                    categories: ["snacks"],
-                    paymentMethod: "Cash",
+                    selectedCategories: ["snacks"],
+                    selectedPaymentMethod: "Cash",
                     searchText: "boo",
                     categoryGroups: [
                         OrderCategoryGroups.Display(
@@ -419,7 +419,7 @@ struct OrderListViewStateTests {
                             isExpanded: true
                         ),
                     ],
-                    hasActiveDraft: true,
+                    hasActiveFilters: true,
                     hasUnappliedChanges: true,
                     isDiscardConfirmationPresented: true
                 )
@@ -450,7 +450,7 @@ struct OrderListViewStateTests {
             // Then
             #expect(
                 picker == OrderCategoryPickerContent(
-                    categories: ["books"],
+                    selectedCategories: ["books"],
                     searchText: "b",
                     categoryGroups: [
                         OrderCategoryGroups.Display(
@@ -493,7 +493,7 @@ struct OrderListViewStateTests {
             // When
             handle.host.send(OrderListIntent.DeleteOrderTapped(orderId: "O1"))
             let confirmation = handle.host.viewState.deleteConfirmation
-            handle.host.send(OrderListIntent.DeleteDismissed.shared)
+            handle.host.send(OrderListIntent.DeleteCancelled.shared)
 
             // Then
             #expect(

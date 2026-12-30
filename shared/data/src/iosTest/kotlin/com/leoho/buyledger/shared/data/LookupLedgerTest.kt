@@ -42,12 +42,12 @@ class LookupLedgerTest {
     fun fetchCatalog_五種主檔都有內容_讀出寫入的內容並依名稱排序() = runTest {
         // Given
         handle.create(temporary.location)
-        val card = RawPaymentMethod("card", isCardless = true, isBankTransfer = false)
+        val cardlessMethod = RawPaymentMethod("cardless", isCardless = true, isBankTransfer = false)
         val source = RawOrderSource(
             name = "shop",
             fees = listOf(RawFeeValue("Fee 1", "0.015")),
             acceptedPaymentMethods = listOf(
-                RawAcceptedPaymentMethod("card", listOf(RawFeeValue("Fee 2", "10"))),
+                RawAcceptedPaymentMethod("cardless", listOf(RawFeeValue("Fee 2", "10"))),
             ),
         )
         val feeItems = listOf(rawFeeItem("Fee 1"), rawFeeItem("Fee 2", "10", "fixedAmount"))
@@ -55,7 +55,9 @@ class LookupLedgerTest {
             .write { database ->
                 val records = LookupRecords(database)
                 listOf("Item 10", "Item 2").forEach(records::insertCategory)
-                records.insert(PaymentMethodInfo("card", PaymentMethodFlags(isCardless = true, isBankTransfer = false)))
+                records.insert(
+                    PaymentMethodInfo("cardless", PaymentMethodFlags(isCardless = true, isBankTransfer = false)),
+                )
                 records.insertReconciliationStatus("done")
                 feeItems.forEach { records.insert(it.toFeeItemInfo().valueOrFail()) }
                 records.insert(source.toOrderSourceInfo().valueOrFail())
@@ -67,7 +69,7 @@ class LookupLedgerTest {
         // Then
         val expected = RawLookupCatalog(
             categories = listOf("Item 2", "Item 10"),
-            paymentMethods = listOf(card),
+            paymentMethods = listOf(cardlessMethod),
             orderSources = listOf(source),
             reconciliationStatuses = listOf("done"),
             feeItems = feeItems,
@@ -83,13 +85,13 @@ class LookupLedgerTest {
         handle
             .write { database ->
                 val orders = OrderRecords(database)
-                listOf("A2" to "card", "A1" to "card", "A3" to "other").forEach { (id, paymentMethod) ->
+                listOf("A2" to "cardless", "A1" to "cardless", "A3" to "other").forEach { (id, paymentMethod) ->
                     orders.insert(makeOrder(id).copy(paymentMethod = paymentMethod))
                 }
             }.valueOrFail()
 
         // When
-        val count = lookups.countOrders("card")
+        val count = lookups.countOrders("cardless")
 
         // Then
         assertEquals(OrderCountResult.Counted(2), count)
@@ -126,7 +128,7 @@ class LookupLedgerTest {
         handle.close()
 
         // When
-        val count = lookups.countOrders("card")
+        val count = lookups.countOrders("cardless")
 
         // Then
         val failure =

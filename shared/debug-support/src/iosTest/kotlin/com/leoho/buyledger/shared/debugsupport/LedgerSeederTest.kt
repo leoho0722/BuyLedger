@@ -35,7 +35,7 @@ class LedgerSeederTest {
     /** 驗證還沒有資料庫時建立它、寫入種子，並標記為已切換 */
     @Test
     fun seed_還沒有資料庫_寫入種子並標記為已切換() = runTest {
-        withSeededLedger {
+        withTestLedger {
             // When
             val result = seeder.seed(SeedProfile.MINIMAL_ORDERS)
 
@@ -57,7 +57,7 @@ class LedgerSeederTest {
     /** 驗證沒有資料的組合也標記為已切換，啟動時才不會再匯入 */
     @Test
     fun seed_空的組合_沒有紀錄但標記為已切換() = runTest {
-        withSeededLedger {
+        withTestLedger {
             // When
             val result = seeder.seed(SeedProfile.EMPTY)
 
@@ -71,7 +71,7 @@ class LedgerSeederTest {
     /** 驗證已經放過種子的資料庫不會改變，App 重新啟動時才保留測試做過的修改 */
     @Test
     fun seed_已經放過種子_保留原本的內容() = runTest {
-        withSeededLedger {
+        withTestLedger {
             // Given
             seeder.seed(SeedProfile.MINIMAL_ORDERS)
             val seeded = report()
@@ -88,7 +88,7 @@ class LedgerSeederTest {
     /** 驗證上一次在標記之前中斷時，清掉寫到一半的種子再寫入 */
     @Test
     fun seed_上一次沒有寫完_只留下這一次的種子() = runTest {
-        withSeededLedger {
+        withTestLedger {
             // Given
             seeder.seed(SeedProfile.FULL_ORDERS)
             state.update(mapOf(MigrationMetaKey.IMPORT_COMPLETED_AT to null)).valueOrFail()
@@ -105,7 +105,7 @@ class LedgerSeederTest {
     /** 驗證照片寫進照片目錄，內容和訂單引用的雜湊相符，暫存目錄也清空 */
     @Test
     fun seed_有照片的組合_照片檔都在而且內容相符() = runTest {
-        withSeededLedger {
+        withTestLedger {
             // When
             val result = seeder.seed(SeedProfile.PHOTOS)
 
@@ -126,7 +126,7 @@ class LedgerSeederTest {
     @Test
     fun seed_每個組合_都寫入成功() = runTest {
         for (profile in SeedProfile.entries) {
-            withSeededLedger {
+            withTestLedger {
                 // When
                 val result = seeder.seed(profile)
 
@@ -139,7 +139,7 @@ class LedgerSeederTest {
 }
 
 /** 每個測試各自的暫存資料庫 */
-private class SeededLedger {
+private class SeederTestLedger {
 
     /** 這次測試專用的暫存目錄，名稱含隨機的 UUID */
     val root = Path(SystemTemporaryDirectory, "seed-${Uuid.random()}").toString()
@@ -187,8 +187,8 @@ private class SeededLedger {
  *
  * @param block 在新的測試資料庫裡執行的區塊
  */
-private suspend fun withSeededLedger(block: suspend SeededLedger.() -> Unit) {
-    val ledger = SeededLedger()
+private suspend fun withTestLedger(block: suspend SeederTestLedger.() -> Unit) {
+    val ledger = SeederTestLedger()
     try {
         ledger.block()
     } finally {

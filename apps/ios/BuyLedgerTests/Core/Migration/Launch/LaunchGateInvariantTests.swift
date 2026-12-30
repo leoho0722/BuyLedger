@@ -84,7 +84,7 @@ private extension LaunchGateInvariantTests {
     /// - Returns: 依送出順序排列的工作
     func makeEveryRequest() -> [MigrationRequest] {
         let resolutions = LaunchResolution.allCases.map {
-            MigrationRequest.resolveBlock($0, reason: .switchAborted(.switchAborted))
+            MigrationRequest.resolveBlock($0, reason: .switchNotCompleted(.switchAborted))
         }
         return resolutions + [
             .prepareLedger,

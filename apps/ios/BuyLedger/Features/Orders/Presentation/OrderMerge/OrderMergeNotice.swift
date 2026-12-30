@@ -46,7 +46,7 @@ extension OrderMergeNotice {
     var message: LocalizedStringResource {
         switch self {
         case .loadFailed:
-            "orders.general.message.ordersLoadedTry"
+            "orders.general.message.ordersLoadFailed"
 
         case .sourcesChanged:
             "orders.merge.message.ordersChangedElsewhere"

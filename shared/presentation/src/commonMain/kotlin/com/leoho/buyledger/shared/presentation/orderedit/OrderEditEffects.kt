@@ -127,7 +127,7 @@ internal fun OrderEditDependencies.openForm(seed: OrderEditSeed): Effect<OrderEd
  */
 internal fun OrderEditDependencies.resolveDate(pickedEpochMillis: Long): Effect<OrderEditIntent> =
     Effect.Run<OrderEditIntent>(key = OrderEditEffectKey.CHANGE_DATE, cancelInFlight = true, failureIntent = null) {
-        emit(DatePicked(pickedEpochMillis, clock.now().toEpochMilliseconds()))
+        emit(CurrentTimeRead(pickedEpochMillis, clock.now().toEpochMilliseconds()))
     }
 
 /**

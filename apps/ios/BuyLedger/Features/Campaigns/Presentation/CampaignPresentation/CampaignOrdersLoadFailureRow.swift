@@ -27,7 +27,7 @@ struct CampaignOrdersLoadFailureRow: View {
     /// 由上而下是失敗訊息與重試鍵
     var body: some View {
         VStack(alignment: .leading, spacing: LKSpacing.spacing8) {
-            Text("orders.general.message.ordersLoadedTry")
+            Text("orders.general.message.ordersLoadFailed")
                 .font(LKFont.footnote)
                 .foregroundStyle(LKColor.dangerInk)
                 .accessibilityIdentifier(messageIdentifier)

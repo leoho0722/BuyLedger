@@ -252,7 +252,7 @@ private extension InsightsViewStateTests.ContentScenario {
             .loading
 
         case .failed:
-            .failed("orders.general.message.ordersLoadedTry")
+            .failed("orders.general.message.ordersLoadFailed")
 
         case .noOrders:
             .empty

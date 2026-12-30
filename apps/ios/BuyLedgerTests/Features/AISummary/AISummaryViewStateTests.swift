@@ -180,7 +180,7 @@ private extension AISummaryViewStateTests.FailureScenario {
             "ai.summary.message.connectionProblemOccurred"
 
         case .invalidResponse:
-            "ai.summary.message.responseParsedTry"
+            "ai.summary.message.responseParseFailed"
 
         case .invalidRequest, .refused:
             "ai.summary.message.serviceErrorCode"

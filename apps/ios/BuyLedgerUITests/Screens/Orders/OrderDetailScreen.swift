@@ -165,7 +165,7 @@ extension OrderDetailScreen {
     /// - Parameter timeout: 等待 alert 出現的秒數
     /// - Returns: alert 是否在逾時前出現
     func waitForDeleteConfirmation(timeout: TimeInterval = 5) -> Bool {
-        app.alertPresented(timeout: timeout)
+        app.hasAlert(timeout: timeout)
     }
 
     /// 等待刪除確認 alert 消失
@@ -173,7 +173,7 @@ extension OrderDetailScreen {
     /// - Parameter timeout: 等待 alert 消失的秒數
     /// - Returns: alert 是否在逾時前消失
     func waitForDeleteConfirmationDismissal(timeout: TimeInterval = 5) -> Bool {
-        app.alertDismissed(timeout: timeout)
+        app.waitForAlertDismissal(timeout: timeout)
     }
 
     /// 確認刪除目前的訂單

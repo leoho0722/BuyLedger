@@ -264,7 +264,7 @@ class LateFailureNoticeTest {
      */
     private fun launchAppWithLock(): ScreenDriver {
         // 行程開始時就讀取設定，所以要先寫入
-        preferences.setBoolean(PreferencesCodec.BIOMETRIC_UNLOCK_KEY, true)
+        preferences.setBoolean(PreferencesCodec.APP_LOCK_KEY, true)
         return launchApp()
     }
 

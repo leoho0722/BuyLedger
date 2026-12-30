@@ -34,7 +34,7 @@ final class PhotoViewerUITests: BLUITestCase {
 
         // When
         try viewer.swipeToNextPhoto(from: 2)
-        let hasFourthPage = viewer.hasPageCount("4/5") && viewer.isShowingPhoto(at: 3)
+        let hasFourthPage = viewer.hasPageCount("4/5") && viewer.hasPhotoCentered(at: 3)
         try viewer.tapBack()
 
         // Then
@@ -95,7 +95,7 @@ final class PhotoViewerUITests: BLUITestCase {
 
         // Then
         XCTAssertTrue(viewer.hasPageCount("2/5"), "點第二張縮圖後未顯示計數 2/5")
-        XCTAssertTrue(viewer.isShowingPhoto(at: 1), "計數是 2/5，畫面上卻不是第二張照片")
+        XCTAssertTrue(viewer.hasPhotoCentered(at: 1), "計數是 2/5，畫面上卻不是第二張照片")
     }
 
     /// 驗證放大時左滑只移動照片，點兩下還原後才能換到下一張
@@ -106,7 +106,7 @@ final class PhotoViewerUITests: BLUITestCase {
         let app = try launch(LaunchOptions(seed: .photos))
         let edit = try OrdersScreen(app: app).open().tapOrder(orderID: photoOrderID).openEdit()
         let viewer = try edit.tapPhotoThumbnail(index: 1)
-        try requireCondition(viewer.isShowingPhoto(at: 1), in: app, "開啟後不是第二張照片")
+        try requireCondition(viewer.hasPhotoCentered(at: 1), in: app, "開啟後不是第二張照片")
 
         // When
         try viewer.toggleZoom(at: 1)
@@ -118,6 +118,6 @@ final class PhotoViewerUITests: BLUITestCase {
         // Then
         XCTAssertFalse(changesPageWhileZoomed, "放大時左滑換到了下一張")
         XCTAssertTrue(viewer.hasPageCount("3/5"), "還原後左滑沒有換到第三張 (3/5)")
-        XCTAssertTrue(viewer.isShowingPhoto(at: 2), "計數是 3/5，畫面上卻不是第三張照片")
+        XCTAssertTrue(viewer.hasPhotoCentered(at: 2), "計數是 3/5，畫面上卻不是第三張照片")
     }
 }

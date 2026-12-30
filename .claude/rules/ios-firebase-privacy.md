@@ -7,7 +7,7 @@ paths:
   - "apps/ios/BuyLedger/Core/Firebase/**"
   - "apps/ios/BuyLedger/Core/Platform/SharedTelemetryCollector.swift"
   - "apps/ios/BuyLedger/Core/Telemetry/**"
-  - "apps/ios/BuyLedger/Features/App/Presentation/Onboarding/**"
+  - "apps/ios/BuyLedger/Features/App/Presentation/TelemetryConsent/**"
   - "apps/ios/BuyLedger/Resources/**"
   - "apps/ios/BuyLedger.xcodeproj/project.xcproj"
   - "apps/ios/BuyLedgerTests/Core/Telemetry/**"

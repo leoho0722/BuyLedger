@@ -28,8 +28,8 @@ struct SharedPrimaryRecoveryTests {
     ///
     /// - Parameter damage: 不能使用的原因
     /// - Throws: 建立裝置、讀寫任何一個資料庫或刪除目錄失敗時丟出錯誤
-    @Test(arguments: SharedStoreDamage.allCases)
-    func perform_共用資料庫不能使用_只顯示阻擋畫面(damage: SharedStoreDamage) async throws {
+    @Test(arguments: SharedLedgerDamage.allCases)
+    func perform_共用資料庫不能使用_只顯示阻擋畫面(damage: SharedLedgerDamage) async throws {
         // Given
         let device = try await makeSwitchedDevice()
         try damage.apply(to: device)
@@ -66,7 +66,7 @@ struct SharedPrimaryRecoveryTests {
     func perform_沒有匯入完成的標記_不補寫切換的時間() async throws {
         // Given
         let device = try await makeSwitchedDevice()
-        try SharedStoreDamage.completionMarkerRemoved.apply(to: device)
+        try SharedLedgerDamage.completionMarkerRemoved.apply(to: device)
         try device.setSharedMeta("primarySwitchedAt", to: nil)
         let checksum = try await device.legacyChecksum()
 
@@ -86,8 +86,8 @@ struct SharedPrimaryRecoveryTests {
     ///
     /// - Parameter damage: 不能使用的原因
     /// - Throws: 建立裝置、讀寫任何一個資料庫或刪除目錄失敗時丟出錯誤
-    @Test(arguments: SharedStoreDamage.allCases)
-    func perform_確認移開_保留原本的檔案並顯示復原畫面(damage: SharedStoreDamage) async throws {
+    @Test(arguments: SharedLedgerDamage.allCases)
+    func perform_確認移開_保留原本的檔案並顯示復原畫面(damage: SharedLedgerDamage) async throws {
         // Given
         let device = try await makeSwitchedDevice()
         try damage.apply(to: device)
@@ -135,7 +135,7 @@ struct SharedPrimaryRecoveryTests {
     func perform_移開途中終止_下次啟動移開後顯示復原畫面(stop: MoveAsideStop) async throws {
         // Given
         let device = try await makeSwitchedDevice()
-        try SharedStoreDamage.fileTruncated.apply(to: device)
+        try SharedLedgerDamage.fileTruncated.apply(to: device)
         let databaseData = try Data(contentsOf: device.sharedDatabaseURL)
         let checksum = try await device.legacyChecksum()
         let retirement = try #require(device.state?.retirement)
@@ -173,7 +173,7 @@ struct SharedPrimaryRecoveryTests {
     func perform_狀態檔寫不進去_移開沒有開始() async throws {
         // Given
         let device = try await makeSwitchedDevice()
-        try SharedStoreDamage.fileTruncated.apply(to: device)
+        try SharedLedgerDamage.fileTruncated.apply(to: device)
         let stateFileData = device.stateFileData
         let filePaths = try device.filePaths()
         let launch = await device.launchNextDay()
@@ -241,7 +241,7 @@ private extension SharedPrimaryRecoveryTests {
                 MigrationTestDevice.makeOrderRecord(id: id, photos: id == "A0001" ? [photo] : [])
             }
         )
-        try await device.switchToSharedStore()
+        try await device.switchToSharedLedger()
         return device
     }
 }

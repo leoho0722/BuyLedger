@@ -42,7 +42,7 @@ extension LayerBoundaryScanner {
         let line: Int
 
         /// 命中的識別字或規則文字
-        let typeName: String
+        let reference: String
     }
 }
 
@@ -111,7 +111,7 @@ extension LayerBoundaryScanner {
                         Violation(
                             file: "\(path)/\(file.relativePath)",
                             line: index + 1,
-                            typeName: matchedName
+                            reference: matchedName
                         )
                     )
                 }

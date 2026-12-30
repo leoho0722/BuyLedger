@@ -523,7 +523,7 @@ struct MigrationStateStoreUpdateTests {
     ///
     /// - Throws: 暫存目錄建立、寫檔或讀檔失敗時丟出錯誤
     @Test
-    func recordSwitchAttempt_之後切換成功_讀回checksum而切換後移除() throws {
+    func recordMismatch_之後切換成功_讀回checksum而切換後移除() throws {
         // Given
         let directory = try MigrationStateStoreTestSupport.makeDirectory()
         defer { MigrationStateStoreTestSupport.removeDirectory(directory) }
@@ -532,7 +532,7 @@ struct MigrationStateStoreUpdateTests {
         let store = MigrationStateStoreTestSupport.makeStore(in: directory)
 
         // When
-        try store.recordSwitchAttempt(sourceChecksum: "abc")
+        try store.recordMismatch(legacyChecksum: "abc")
         let attempted = MigrationStateStoreTestSupport.makeStore(in: directory).access
         try store.recordSwitch(at: EpochMilliseconds(3_000))
 
@@ -541,7 +541,7 @@ struct MigrationStateStoreUpdateTests {
             primaryStore: .swiftData,
             writerBuild: "200",
             hasUnlandedSharedData: false,
-            lastSwitchAttemptSourceChecksum: "abc"
+            lastMismatchedLegacyChecksum: "abc"
         )
         #expect(attempted == .established(expected))
         let object = try MigrationStateStoreTestSupport.readObject(at: fileURL)
@@ -776,7 +776,7 @@ struct MigrationStateStoreUpdateTests {
         }
 
         // Then
-        guard case .sharedStoreIsPrimary? = error else {
+        guard case .sharedLedgerIsPrimary? = error else {
             Issue.record("預期以共用資料庫為主，實際是 \(String(describing: error))")
             return
         }
@@ -842,7 +842,7 @@ struct MigrationStateStoreUpdateTests {
         WriteOperation.recordImportStart,
         WriteOperation.clearUnfinishedImports,
         WriteOperation.recordSwitch,
-        WriteOperation.recordSwitchAttempt,
+        WriteOperation.recordMismatch,
         WriteOperation.recordRetirement,
         WriteOperation.beginMoveAside,
         WriteOperation.finishMoveAside
@@ -921,7 +921,7 @@ extension MigrationStateStoreUpdateTests {
         case recordSwitch
 
         /// 記下中止的切換
-        case recordSwitchAttempt
+        case recordMismatch
 
         /// 記錄退役
         case recordRetirement
@@ -956,8 +956,8 @@ extension MigrationStateStoreUpdateTests {
             case .recordSwitch:
                 try store.recordSwitch(at: EpochMilliseconds(3_000))
 
-            case .recordSwitchAttempt:
-                try store.recordSwitchAttempt(sourceChecksum: "abc")
+            case .recordMismatch:
+                try store.recordMismatch(legacyChecksum: "abc")
 
             case .recordRetirement:
                 try store.recordRetirement(

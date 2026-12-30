@@ -73,7 +73,7 @@ private extension OrdersListLoadFailureRow {
 #Preview("訂單清單載入失敗") {
     OrdersListLoadFailureRow(
         horizontalInset: LKSpacing.spacing16,
-        message: "orders.general.message.ordersLoadedTry"
+        message: "orders.general.message.ordersLoadFailed"
     ) {
     }
 }

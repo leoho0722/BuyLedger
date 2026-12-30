@@ -65,7 +65,7 @@ final class OrdersSearchInputFocusUITests: BLUITestCase {
         _ = try OrdersScreen(app: app).open()
         let field = try app.hittableSearchField()
         try field.tapLeftToFocus(in: app, dx: 0.12)
-        try app.requireZhuyinKeys()
+        try app.skipUnlessZhuyinKeysAvailable()
 
         // When
         try app.composeZhuyinCandidate()

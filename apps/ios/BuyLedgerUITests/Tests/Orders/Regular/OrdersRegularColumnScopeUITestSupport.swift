@@ -137,7 +137,7 @@ enum OrdersRegularColumnScopeUITestSupport {
             (try app.hittableSearchField(), "搜尋欄"),
             (orders.orderCountLabel, "筆數"),
             (orders.addButton, "新增訂單"),
-            (orders.batchMenuButton, "清單更多選單"),
+            (orders.moreButton, "清單更多選單"),
         ]
         for (element, name) in controls {
             try assertHorizontalBounds(

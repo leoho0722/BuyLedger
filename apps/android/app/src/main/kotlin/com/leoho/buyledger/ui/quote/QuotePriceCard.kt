@@ -13,7 +13,7 @@ import com.leoho.buyledger.ui.designsystem.BLHeroCard
 import com.leoho.buyledger.ui.designsystem.LedgerPalette
 import com.leoho.buyledger.ui.format.currentLocale
 import com.leoho.buyledger.ui.format.formatPercent
-import com.leoho.buyledger.ui.format.formatPercentPoints
+import com.leoho.buyledger.ui.format.formatPercentValue
 import com.leoho.buyledger.ui.format.formatTwd
 import io.github.leoho0722.leokit.LKTheme
 
@@ -48,7 +48,7 @@ internal fun QuotePriceCard(estimate: QuoteEstimate) {
  */
 @Composable
 private fun priceMessage(estimate: QuoteEstimate): String? = when (estimate) {
-    QuoteEstimate.RateUnavailable -> stringResource(R.string.quote_calculator_message_exchange_rate_available)
+    QuoteEstimate.RateUnavailable -> stringResource(R.string.quote_calculator_message_exchange_rate_unavailable)
 
     QuoteEstimate.ShareUnavailable -> shareLimitMessage()
 
@@ -58,7 +58,7 @@ private fun priceMessage(estimate: QuoteEstimate): String? = when (estimate) {
         stringResource(
             R.string.quote_calculator_label_estimated_profit,
             formatTwd(profit.amountTwd, currentLocale),
-            formatPercentPoints(profit.marginPercent, fractionDigits = 1..1),
+            formatPercentValue(profit.marginPercent, fractionDigits = 1..1),
         )
     }
 }

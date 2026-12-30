@@ -115,7 +115,7 @@ internal class InsightsReducer(
 
         is InsightsIntent.CampaignTapped -> navigate(
             state,
-            state.inputs.ledger?.destinationOfCampaign(intent.name) ?: Destination.AllCampaigns,
+            state.inputs.ledger?.destinationOfCampaign(intent.name) ?: Destination.CampaignList,
         )
 
         is InsightsIntent.CategoryTapped -> navigate(state, Destination.OrdersOfCategory(intent.name))

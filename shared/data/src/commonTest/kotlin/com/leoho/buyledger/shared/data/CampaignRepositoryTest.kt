@@ -37,14 +37,14 @@ class CampaignRepositoryTest {
         // When
         val renamedCampaign = campaign.copy(name = "\u3050")
         repository.renameCampaign(renamedCampaign, base = campaign).valueOrFail()
-        val renamed = ledger.fetchCampaignNames()
+        val renamed = ledger.fetchOrderCampaignNames()
         // 開團改存另一種寫法，訂單上的名稱不變，刪除時仍要比對得到
         repository.saveCampaign(campaign.copy(name = "\u304F\u3099"), base = renamedCampaign).valueOrFail()
         repository.removeCampaign("C1").valueOrFail()
 
         // Then
         assertEquals(listOf("other", "\u3050"), renamed)
-        assertEquals(listOf("other"), ledger.fetchCampaignNames())
+        assertEquals(listOf("other"), ledger.fetchOrderCampaignNames())
         assertEquals(emptyList(), repository.fetchCampaigns().valueOrFail())
     }
 
@@ -65,7 +65,7 @@ class CampaignRepositoryTest {
 
         // Then
         assertEquals(listOf("\u304B\u3099"), repository.fetchCampaigns().valueOrFail().map { it.name })
-        assertEquals(listOf("\u304C"), ledger.fetchCampaignNames())
+        assertEquals(listOf("\u304C"), ledger.fetchOrderCampaignNames())
     }
 
     /** 驗證同一個開團有多筆提醒時，儲存會更新最早寫入的一筆，刪除開團時回傳那一筆的事件，並刪掉全部提醒 */
@@ -146,7 +146,7 @@ class CampaignRepositoryTest {
         // Then
         val expected = listOf(CampaignSaveOutcome.Saved, CampaignSaveOutcome.NameTaken, CampaignSaveOutcome.NameTaken)
         assertEquals(expected, outcomes)
-        assertEquals(setOf("C1" to "四月團", "C2" to "五月團"), repository.fetchNames())
+        assertEquals(setOf("C1" to "四月團", "C2" to "五月團"), repository.fetchIdsAndNames())
         assertEquals(initialSequence + 1, handle.changes.sequence.value)
     }
 
@@ -241,7 +241,7 @@ class CampaignRepositoryTest {
 
         // Then
         assertEquals(listOf(campaign), repository.fetchCampaigns().valueOrFail())
-        assertEquals(listOf("四月團", "其他團"), ledger.fetchCampaignNames())
+        assertEquals(listOf("四月團", "其他團"), ledger.fetchOrderCampaignNames())
         assertEquals(mapOf("C1" to makeLink("E1")), repository.fetchReminderLinks().valueOrFail())
         assertEquals(initialSequence, ledger.handle.changes.sequence.value)
     }
@@ -266,7 +266,7 @@ class CampaignRepositoryTest {
 
         // Then
         assertEquals(listOf(campaign), repository.fetchCampaigns().valueOrFail())
-        assertEquals(listOf("四月團"), ledger.fetchCampaignNames())
+        assertEquals(listOf("四月團"), ledger.fetchOrderCampaignNames())
         assertEquals(initialSequence, ledger.handle.changes.sequence.value)
     }
 
@@ -284,7 +284,7 @@ class CampaignRepositoryTest {
      *
      * @return 那筆訂單的開團名稱
      */
-    private suspend fun MemoryLedger.fetchCampaignNames(): List<String> = makeOrderRepository(handle)
+    private suspend fun MemoryLedger.fetchOrderCampaignNames(): List<String> = makeOrderRepository(handle)
         .fetchOrders()
         .valueOrFail()
         .single()
@@ -295,7 +295,7 @@ class CampaignRepositoryTest {
      *
      * @return 編號與名稱的配對
      */
-    private suspend fun CampaignRepository.fetchNames(): Set<Pair<String, String>> =
+    private suspend fun CampaignRepository.fetchIdsAndNames(): Set<Pair<String, String>> =
         fetchCampaigns().valueOrFail().map { it.id to it.name }.toSet()
 
     /**

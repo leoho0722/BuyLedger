@@ -21,7 +21,7 @@ enum LaunchResolution: String, CaseIterable, Sendable {
     case recoverLegacyStore
 
     /// SwiftData 沒有訂單，使用共用資料庫的資料
-    case restoreFromSharedStore
+    case restoreFromSharedLedger = "restoreFromSharedStore"
 
     /// SwiftData 已經退役，以空白帳本開始
     case startEmpty
@@ -41,7 +41,7 @@ extension LaunchResolution {
             false
 
         case .continueWithLocalData, .moveSharedLedgerAside, .recoverLegacyStore,
-             .restoreFromSharedStore, .startEmpty, .importRetiredStore:
+             .restoreFromSharedLedger, .startEmpty, .importRetiredStore:
             true
         }
     }
@@ -49,7 +49,7 @@ extension LaunchResolution {
     /// 執行之後可能看不到部分資料，要先再確認一次
     var needsConfirmation: Bool {
         switch self {
-        case .retry, .restoreFromSharedStore:
+        case .retry, .restoreFromSharedLedger:
             false
 
         case .continueWithLocalData, .moveSharedLedgerAside, .recoverLegacyStore, .startEmpty,
@@ -65,7 +65,7 @@ extension LaunchResolution {
             return .all
 
         case .continueWithLocalData, .moveSharedLedgerAside, .recoverLegacyStore,
-             .restoreFromSharedStore, .startEmpty, .importRetiredStore:
+             .restoreFromSharedLedger, .startEmpty, .importRetiredStore:
             var allowances = LaunchAllowances.all
             allowances.canTouchSuspendedLedger = false
             return allowances

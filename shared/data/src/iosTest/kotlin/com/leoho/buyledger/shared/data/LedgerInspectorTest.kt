@@ -232,17 +232,17 @@ class LedgerInspectorTest {
         assertEquals(PhotoCheckResult.Failed(databaseUnavailable), result)
     }
 
-    /** 驗證資料庫開啟中時，快速檢查通過 */
+    /** 驗證資料庫開啟中時，檢查通過 */
     @Test
-    fun quickCheck_開啟中的資料庫_通過() = runTest {
+    fun checkIntegrity_開啟中的資料庫_通過() = runTest {
         // Given
         handle.create(ledger.location)
 
         // When
-        val result = inspector.quickCheck()
+        val result = inspector.checkIntegrity()
 
         // Then
-        assertEquals(QuickCheckResult.PASSED, result)
+        assertEquals(IntegrityCheckResult.PASSED, result)
     }
 
     // endregion

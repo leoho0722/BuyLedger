@@ -36,7 +36,7 @@ struct SettingsServiceTests {
         #expect(snapshot.isAISummaryEnabled == false)
         #expect(snapshot.aiSummaryProvider == .anthropic)
         #expect(snapshot.aiSummaryModel == "claude-sonnet-5-6")
-        #expect(snapshot.isBiometricUnlockEnabled == false)
+        #expect(snapshot.isAppLockEnabled == false)
         #expect(snapshot.telemetryConsent == .undecided)
         #expect(
             userDefaultsStore.stringReceivedArguments
@@ -68,7 +68,7 @@ struct SettingsServiceTests {
             isAISummaryEnabled: true,
             aiSummaryProvider: .anthropic,
             aiSummaryModel: "claude-haiku-5-5",
-            isBiometricUnlockEnabled: true,
+            isAppLockEnabled: true,
             telemetryConsent: .granted
         )
 
@@ -141,7 +141,7 @@ struct SettingsServiceTests {
                     isAISummaryEnabled: true,
                     aiSummaryProvider: .anthropic,
                     aiSummaryModel: "claude-haiku-5-5",
-                    isBiometricUnlockEnabled: true,
+                    isAppLockEnabled: true,
                     telemetryConsent: .denied
                 )
         )
@@ -208,7 +208,7 @@ struct SettingsServiceTests {
             isAISummaryEnabled: false,
             aiSummaryProvider: .anthropic,
             aiSummaryModel: scenario.model,
-            isBiometricUnlockEnabled: false,
+            isAppLockEnabled: false,
             telemetryConsent: .undecided
         )
 

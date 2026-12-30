@@ -100,7 +100,7 @@ extension AISummaryServiceTestSupport {
     ///   - texts: 依序輸出的文字片段
     ///   - stopReason: `message_delta` 的 `stop_reason`，預設為 `end_turn`
     /// - Returns: 依序排列的 SSE 事件
-    static func makeSuccessEvents(texts: [String], stopReason: String = "end_turn") -> [SSEEvent] {
+    static func makeAnswerEvents(texts: [String], stopReason: String = "end_turn") -> [SSEEvent] {
         var events: [SSEEvent] = [.messageStart(), .textBlockStart()]
         events += texts.map { SSEEvent.textDelta($0) }
         events += [.blockStop(), .messageDelta(stopReason: stopReason), .messageStop()]

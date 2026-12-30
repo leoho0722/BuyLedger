@@ -50,7 +50,7 @@ extension AIKeyEditorScreen {
     ///   - file: 失敗時回報的檔案位置
     ///   - line: 失敗時回報的行號
     /// - Throws: 支援的 UI 操作或等待失敗時丟出測試錯誤
-    func type(
+    func appendText(
         _ text: String,
         file: StaticString = #filePath,
         line: UInt = #line
@@ -84,7 +84,7 @@ extension AIKeyEditorScreen {
             line: line
         )
         try app.tapAlertButton(label: "取消", file: file, line: line)
-        guard app.alertDismissed(timeout: 5) else {
+        guard app.waitForAlertDismissal(timeout: 5) else {
             try app.stopWithDiagnostics("取消後清除的確認仍在畫面上", file: file, line: line)
         }
     }

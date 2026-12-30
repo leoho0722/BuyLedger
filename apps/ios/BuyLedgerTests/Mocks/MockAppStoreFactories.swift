@@ -57,7 +57,7 @@ final class MockAppStoreFactories {
 
     /// 開團清單，要求是所在視窗的識別值
     let campaignList = MockScreenStores(
-        CampaignStoreFactory.Handle.self,
+        CampaignListStoreFactory.Handle.self,
         request: String.self,
         initialViewState: CampaignListViewState.makeSample()
     )
@@ -160,7 +160,9 @@ extension MockAppStoreFactories {
                 aiSummary: AISummaryStoreFactory(make: { self.aiSummary.makeHandle(for: $0) })
             ),
             campaigns: CampaignsStoreFactories(
-                campaignList: CampaignStoreFactory(make: { self.campaignList.makeHandle(for: $0) }),
+                campaignList: CampaignListStoreFactory(make: {
+                    self.campaignList.makeHandle(for: $0)
+                }),
                 campaignDetail: CampaignDetailStoreFactory(make: {
                     self.campaignDetail.makeHandle(for: $0)
                 }),

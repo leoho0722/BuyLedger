@@ -58,8 +58,8 @@ extension CampaignDetailFigures {
                 profit: 3_355,
                 margin: Decimal(2) / 10,
                 arrivedCount: 1,
-                activeCount: 2,
-                deliveryRatio: 0.5
+                expectedArrivalCount: 2,
+                arrivalRatio: 0.5
             ),
             distribution: [
                 CampaignDistributionItem(

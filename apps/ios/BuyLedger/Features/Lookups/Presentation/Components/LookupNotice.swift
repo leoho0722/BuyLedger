@@ -52,7 +52,7 @@ extension LookupNotice {
     var message: LocalizedStringResource {
         switch self {
         case .deleteFailed:
-            "orders.lookup.message.itemDeletedTry"
+            "orders.lookup.message.itemDeletionFailed"
 
         case .openFailed:
             "common.general.message.contentNotOpened"

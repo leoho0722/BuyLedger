@@ -111,8 +111,8 @@ class DashboardStatsTest {
         val growing = calculateDecember(growingOrders)
 
         // Then
-        assertEquals(decimal("-0.6666666667"), declining.profitDelta)
-        assertEquals(decimal("0.5"), growing.revenueDelta)
+        assertEquals(decimal("-0.6666666667"), declining.profitGrowth)
+        assertEquals(decimal("0.5"), growing.revenueGrowth)
     }
 
     /** 驗證本月成本包含商品成本、運費與以售價計算的費用，獲利與毛利率依這個成本計算 */

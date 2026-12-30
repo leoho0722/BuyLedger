@@ -43,7 +43,7 @@ class OrderEditStoreSaveTest {
         send(OrderEditIntent.SaveTapped)
 
         // Then
-        assertTrue(writes.calls.isEmpty())
+        assertTrue(orderEdits.calls.isEmpty())
         assertEquals(OrderEditPhase.Editing, content.phase)
         assertEquals("   ", form.customerName)
     }
@@ -60,7 +60,7 @@ class OrderEditStoreSaveTest {
         send(OrderEditIntent.SaveTapped, OrderEditIntent.SaveTapped)
 
         // Then
-        val call = assertIs<OrderWriteCall.Create>(writes.calls.single())
+        val call = assertIs<OrderWriteCall.Create>(orderEdits.calls.single())
         assertEquals("BL-DRAFT-ID1", call.input.order.id)
         assertEquals("王小明", call.input.order.customer.name)
         assertEquals("王小", call.input.order.customer.initials)
@@ -68,7 +68,7 @@ class OrderEditStoreSaveTest {
         assertEquals(listOf("食品"), call.input.order.categories)
         assertEquals(OrderEditPhase.Saved, content.phase)
         assertEquals(OrderDraftProgress.SAVED, assertNotNull(store.state.value.draft).progress)
-        assertEquals(listOf<OrderEditOutput>(OrderEditOutput.OrderCreated("BL-DRAFT-ID1")), outputs())
+        assertEquals(listOf<OrderEditOutput>(OrderEditOutput.OrderCreated("BL-DRAFT-ID1")), takeOutputs())
     }
 
     /** 驗證存檔途中再按儲存不會寫第二次，取消也不會關閉，這時的草稿記下正在儲存 */
@@ -86,9 +86,9 @@ class OrderEditStoreSaveTest {
         assertEquals(OrderEditPhase.Saving, content.phase)
         assertTrue(flags.isDismissalBlocked)
         assertEquals(OrderDraftProgress.SAVING, assertNotNull(store.state.value.draft).progress)
-        assertTrue(outputs().isEmpty())
+        assertTrue(takeOutputs().isEmpty())
         run()
-        assertEquals(1, writes.calls.size)
+        assertEquals(1, orderEdits.calls.size)
     }
 
     /** 驗證送出後同一輪關閉表單，寫入仍執行一次 */
@@ -103,7 +103,7 @@ class OrderEditStoreSaveTest {
         run()
 
         // Then
-        assertEquals(1, writes.calls.size)
+        assertEquals(1, orderEdits.calls.size)
         assertEquals(0L, runtime.lateFailureCount.value)
     }
 
@@ -112,7 +112,7 @@ class OrderEditStoreSaveTest {
     fun close_關閉後寫入失敗_記入關閉後失敗次數() = orderEditTest {
         // Given
         fillRequiredFields()
-        writes.createResult = PersistenceResult.Failure(PersistenceFailure.DatabaseUnavailable)
+        orderEdits.createResult = PersistenceResult.Failure(PersistenceFailure.DatabaseUnavailable)
 
         // When
         store.send(OrderEditIntent.SaveTapped)
@@ -126,9 +126,9 @@ class OrderEditStoreSaveTest {
 
     /** 驗證關閉之後才發現訂單改過時，同樣記入關閉後失敗次數 */
     @Test
-    fun close_關閉後發現衝突_記入關閉後失敗次數() = existingTest {
+    fun close_關閉後發現衝突_記入關閉後失敗次數() = existingOrderTest {
         // Given
-        writes.saveResult = conflict(formOrder(chargedAmount = "2000"))
+        orderEdits.saveResult = conflict(formOrder(chargedAmount = "2000"))
 
         // When
         store.send(OrderEditIntent.SaveTapped)
@@ -179,16 +179,16 @@ class OrderEditStoreSaveTest {
         send(OrderEditIntent.NotesChanged("新備註"), OrderEditIntent.SaveTapped)
 
         // Then
-        assertCardlessFieldsKept(assertIs<OrderWriteCall.Create>(writes.calls.single()).input.order)
+        assertCardlessFieldsKept(assertIs<OrderWriteCall.Create>(orderEdits.calls.single()).input.order)
     }
 
     // spectra-scenario: order-write-ordering / Failed save leaves the order untouched
     /** 驗證寫入失敗時保留輸入與表單，關掉提示後可以再次儲存 */
     @Test
-    fun save_寫入失敗_保留輸入可再次儲存() = existingTest {
+    fun save_寫入失敗_保留輸入可再次儲存() = existingOrderTest {
         // Given
         send(OrderEditIntent.CustomerNameChanged("新名稱"))
-        writes.saveResult = PersistenceResult.Failure(PersistenceFailure.DatabaseUnavailable)
+        orderEdits.saveResult = PersistenceResult.Failure(PersistenceFailure.DatabaseUnavailable)
 
         // When
         send(OrderEditIntent.SaveTapped)
@@ -197,21 +197,21 @@ class OrderEditStoreSaveTest {
         assertEquals(OrderEditPhase.Editing, content.phase)
         assertEquals(OrderEditProblem.SAVE_FAILED, content.problem)
         assertEquals("新名稱", form.customerName)
-        assertTrue(outputs().isEmpty())
+        assertTrue(takeOutputs().isEmpty())
         send(OrderEditIntent.ProblemDismissed)
         assertNull(content.problem)
-        writes.saveResult = PersistenceResult.Success(OrderSaveOutcome.Saved)
+        orderEdits.saveResult = PersistenceResult.Success(OrderSaveOutcome.Saved)
         send(OrderEditIntent.SaveTapped)
-        assertEquals(listOf<OrderEditOutput>(OrderEditOutput.OrderUpdated("BL-001")), outputs())
+        assertEquals(listOf<OrderEditOutput>(OrderEditOutput.OrderUpdated("BL-001")), takeOutputs())
     }
 
     // spectra-scenario: order-photo-attachments / The file of a kept photo is missing
     /** 驗證照片檔案遺失或毀損時說明是照片的問題，移除那張照片後可以儲存 */
     @Test
-    fun save_照片檔案不在_移除照片後可以儲存() = existingTest(photoHashes = listOf("a", "b")) {
+    fun save_照片檔案不在_移除照片後可以儲存() = existingOrderTest(photoHashes = listOf("a", "b")) {
         // Given
         send(OrderEditIntent.PhotoRemoved("b"))
-        writes.saveResult = PersistenceResult.Failure(PersistenceFailure.PhotoCorruption("BL-001", "a"))
+        orderEdits.saveResult = PersistenceResult.Failure(PersistenceFailure.PhotoCorruption("BL-001", "a"))
 
         // When
         send(OrderEditIntent.SaveTapped)
@@ -219,10 +219,10 @@ class OrderEditStoreSaveTest {
         // Then
         assertEquals(OrderEditPhase.Editing, content.phase)
         assertEquals(OrderEditProblem.PHOTO_UNAVAILABLE, content.problem)
-        writes.saveResult = PersistenceResult.Success(OrderSaveOutcome.Saved)
+        orderEdits.saveResult = PersistenceResult.Success(OrderSaveOutcome.Saved)
         send(OrderEditIntent.ProblemDismissed, OrderEditIntent.PhotoRemoved("a"), OrderEditIntent.SaveTapped)
-        assertEquals(emptyList(), assertIs<OrderWriteCall.SaveWithPhotos>(writes.calls.last()).input.photos)
-        assertEquals(listOf<OrderEditOutput>(OrderEditOutput.OrderUpdated("BL-001")), outputs())
+        assertEquals(emptyList(), assertIs<OrderWriteCall.SaveWithPhotos>(orderEdits.calls.last()).input.photos)
+        assertEquals(listOf<OrderEditOutput>(OrderEditOutput.OrderUpdated("BL-001")), takeOutputs())
     }
 
     /** 驗證新訂單編號已被使用時不覆寫，換一個新編號讓使用者再儲存 */
@@ -230,24 +230,24 @@ class OrderEditStoreSaveTest {
     fun save_新增編號已被使用_下次用新編號() = orderEditTest {
         // Given
         fillRequiredFields()
-        writes.createResult = PersistenceResult.Success(OrderCreationOutcome.IdentifierCollision("BL-DRAFT-ID1"))
+        orderEdits.createResult = PersistenceResult.Success(OrderCreationOutcome.IdentifierCollision("BL-DRAFT-ID1"))
         send(OrderEditIntent.SaveTapped)
         assertEquals(OrderEditProblem.SAVE_FAILED, content.problem)
 
         // When
-        writes.createResult = PersistenceResult.Success(OrderCreationOutcome.Created)
+        orderEdits.createResult = PersistenceResult.Success(OrderCreationOutcome.Created)
         send(OrderEditIntent.SaveTapped)
 
         // Then
-        val ids = writes.calls.map { assertIs<OrderWriteCall.Create>(it).input.order.id }
+        val ids = orderEdits.calls.map { assertIs<OrderWriteCall.Create>(it).input.order.id }
         assertEquals(listOf("BL-DRAFT-ID1", "BL-DRAFT-ID2"), ids)
-        assertEquals(listOf<OrderEditOutput>(OrderEditOutput.OrderCreated("BL-DRAFT-ID2")), outputs())
+        assertEquals(listOf<OrderEditOutput>(OrderEditOutput.OrderCreated("BL-DRAFT-ID2")), takeOutputs())
     }
 
     // spectra-scenario: order-photo-attachments / Saving before the photo load completes keeps stored photos
     /** 驗證沒改照片時以開啟表單時的訂單當基底，只寫訂單欄位；存好之後仍保留草稿，還原時才知道已經寫入 */
     @Test
-    fun save_沒改照片_以開啟時內容為基底不寫照片() = existingTest(photoHashes = listOf("a")) {
+    fun save_沒改照片_以開啟時內容為基底不寫照片() = existingOrderTest(photoHashes = listOf("a")) {
         // Given
         send(OrderEditIntent.NotesChanged("  改過的備註  "))
 
@@ -256,7 +256,7 @@ class OrderEditStoreSaveTest {
 
         // Then
         assertEquals(OrderDraftProgress.SAVED, assertNotNull(store.state.value.draft).progress)
-        val call = assertIs<OrderWriteCall.Save>(writes.calls.single())
+        val call = assertIs<OrderWriteCall.Save>(orderEdits.calls.single())
         assertEquals(formOrder(), call.base)
         assertEquals("改過的備註", call.input.order.notes)
         assertEquals(listOf<PhotoInput>(PhotoInput.Stored("a")), call.input.photos)
@@ -265,7 +265,7 @@ class OrderEditStoreSaveTest {
     // spectra-scenario: order-photo-attachments / Editing photos writes the edited set
     /** 驗證改過照片時連照片一起寫入，並帶開啟時的照片雜湊當基底 */
     @Test
-    fun save_改過照片_寫照片並帶基底雜湊() = existingTest(photoHashes = listOf("a", "b")) {
+    fun save_改過照片_寫照片並帶基底雜湊() = existingOrderTest(photoHashes = listOf("a", "b")) {
         // Given
         send(
             OrderEditIntent.PhotoRemoved("a"),
@@ -276,19 +276,19 @@ class OrderEditStoreSaveTest {
         send(OrderEditIntent.SaveTapped)
 
         // Then
-        val call = assertIs<OrderWriteCall.SaveWithPhotos>(writes.calls.single())
+        val call = assertIs<OrderWriteCall.SaveWithPhotos>(orderEdits.calls.single())
         assertEquals(listOf("a", "b"), call.basePhotoHashes)
         assertEquals(listOf(PhotoInput.Stored("b"), PhotoInput.Staged("/tmp/c.jpg")), call.input.photos)
-        assertEquals(listOf<OrderEditOutput>(OrderEditOutput.OrderUpdated("BL-001")), outputs())
+        assertEquals(listOf<OrderEditOutput>(OrderEditOutput.OrderUpdated("BL-001")), takeOutputs())
     }
 
     // spectra-scenario: order-write-ordering / Continuing on the current content
     /** 驗證訂單在開啟之後改過時不寫入，列出和基底不同的欄位並保留輸入 */
     @Test
-    fun save_基底過期_列出不同欄位並保留輸入() = existingTest {
+    fun save_基底過期_列出不同欄位並保留輸入() = existingOrderTest {
         // Given
         send(OrderEditIntent.CustomerNameChanged("我改的"), OrderEditIntent.NotesChanged("我的備註"))
-        writes.saveResult = conflict(formOrder(chargedAmount = "2000", notes = "別處備註"))
+        orderEdits.saveResult = conflict(formOrder(chargedAmount = "2000", notes = "別處備註"))
 
         // When
         send(OrderEditIntent.SaveTapped)
@@ -313,19 +313,19 @@ class OrderEditStoreSaveTest {
         assertEquals("我改的", form.customerName)
         assertTrue(flags.isDismissalBlocked)
         assertEquals(OrderDraftProgress.EDITING, assertNotNull(store.state.value.draft).progress)
-        assertTrue(outputs().isEmpty())
+        assertTrue(takeOutputs().isEmpty())
         send(OrderEditIntent.CancelTapped, OrderEditIntent.SaveTapped)
         assertIs<OrderEditPhase.Conflict>(content.phase)
-        assertEquals(1, writes.calls.size)
+        assertEquals(1, orderEdits.calls.size)
     }
 
     /** 驗證以目前內容繼續時只保留使用者改過的欄位，再次儲存以目前內容當基底 */
     @Test
-    fun conflictContinue_只保留改過的欄位_以目前內容為基底() = existingTest {
+    fun conflictContinue_只保留改過的欄位_以目前內容為基底() = existingOrderTest {
         // Given
         val current = formOrder(chargedAmount = "2000", notes = "別處備註")
         send(OrderEditIntent.CustomerNameChanged("我改的"))
-        writes.saveResult = conflict(current)
+        orderEdits.saveResult = conflict(current)
         send(OrderEditIntent.SaveTapped)
 
         // When
@@ -337,9 +337,9 @@ class OrderEditStoreSaveTest {
         assertEquals("2000", form.chargedAmount.value)
         assertEquals("別處備註", form.notes)
         assertTrue(flags.isDirty)
-        writes.saveResult = PersistenceResult.Success(OrderSaveOutcome.Saved)
+        orderEdits.saveResult = PersistenceResult.Success(OrderSaveOutcome.Saved)
         send(OrderEditIntent.SaveTapped)
-        val call = assertIs<OrderWriteCall.Save>(writes.calls.last())
+        val call = assertIs<OrderWriteCall.Save>(orderEdits.calls.last())
         assertEquals(current, call.base)
         assertEquals("我改的", call.input.order.customer.name)
         assertEquals(amount("2000"), call.input.order.chargedAmount)
@@ -348,10 +348,10 @@ class OrderEditStoreSaveTest {
     // spectra-scenario: order-write-ordering / The current order source does not accept the chosen payment method
     /** 驗證以目前內容繼續後訂單來源不接受付款方式時不能儲存，重新選擇之後才能 */
     @Test
-    fun conflictContinue_付款方式不被接受_重選後才能儲存() = existingTest {
+    fun conflictContinue_付款方式不被接受_重選後才能儲存() = existingOrderTest {
         // Given
         send(OrderEditIntent.PaymentMethodSelected("銀行轉帳"))
-        writes.saveResult = conflict(formOrder(orderSource = "官網"))
+        orderEdits.saveResult = conflict(formOrder(orderSource = "官網"))
         send(OrderEditIntent.SaveTapped)
 
         // When
@@ -362,22 +362,22 @@ class OrderEditStoreSaveTest {
         assertEquals("", form.paymentMethod)
         assertTrue(flags.needsPaymentMethodSelection)
         assertFalse(flags.canSave)
-        assertEquals(1, writes.calls.size)
-        writes.saveResult = PersistenceResult.Success(OrderSaveOutcome.Saved)
+        assertEquals(1, orderEdits.calls.size)
+        orderEdits.saveResult = PersistenceResult.Success(OrderSaveOutcome.Saved)
         send(OrderEditIntent.PaymentMethodSelected("信用卡"), OrderEditIntent.SaveTapped)
-        assertEquals("信用卡", assertIs<OrderWriteCall.Save>(writes.calls.last()).input.order.paymentMethod)
+        assertEquals("信用卡", assertIs<OrderWriteCall.Save>(orderEdits.calls.last()).input.order.paymentMethod)
     }
 
     /** 驗證以目前內容繼續之後又被改時，以新的基底再次列出衝突 */
     @Test
-    fun conflictContinue_之後又被改_再次衝突() = existingTest {
+    fun conflictContinue_之後又被改_再次衝突() = existingOrderTest {
         // Given
         send(OrderEditIntent.CustomerNameChanged("我改的"))
-        writes.saveResult = conflict(formOrder(chargedAmount = "2000"))
+        orderEdits.saveResult = conflict(formOrder(chargedAmount = "2000"))
         send(OrderEditIntent.SaveTapped, OrderEditIntent.ConflictContinueTapped)
 
         // When
-        writes.saveResult = conflict(formOrder(chargedAmount = "3000"))
+        orderEdits.saveResult = conflict(formOrder(chargedAmount = "3000"))
         send(OrderEditIntent.SaveTapped)
 
         // Then
@@ -388,9 +388,9 @@ class OrderEditStoreSaveTest {
 
     /** 驗證衝突時放棄修改會關閉表單並刪除暫存照片，不再寫入 */
     @Test
-    fun conflictDiscard_放棄修改_關閉而且不再寫入() = existingTest {
+    fun conflictDiscard_放棄修改_關閉而且不再寫入() = existingOrderTest {
         // Given
-        writes.saveResult = conflict(formOrder(chargedAmount = "2000"))
+        orderEdits.saveResult = conflict(formOrder(chargedAmount = "2000"))
         val photo = OrderPickedPhoto("P1", "/staging/1.jpg")
         send(OrderEditIntent.PhotosImported(listOf(photo), failedCount = 0), OrderEditIntent.SaveTapped)
 
@@ -399,17 +399,17 @@ class OrderEditStoreSaveTest {
 
         // Then
         assertEquals(OrderEditPhase.Closed, content.phase)
-        assertEquals(1, writes.calls.size)
+        assertEquals(1, orderEdits.calls.size)
         assertEquals(listOf(listOf("/staging/1.jpg")), stagedPhotos.discarded)
-        assertEquals(listOf<OrderEditOutput>(OrderEditOutput.Closed), outputs())
+        assertEquals(listOf<OrderEditOutput>(OrderEditOutput.CloseRequested), takeOutputs())
     }
 
     // spectra-scenario: order-write-ordering / Saving a form after the order was deleted
     /** 驗證訂單已在別處刪除時不建立新訂單，只能關閉 */
     @Test
-    fun save_訂單已刪除_只能關閉() = existingTest {
+    fun save_訂單已刪除_只能關閉() = existingOrderTest {
         // Given
-        writes.saveResult = PersistenceResult.Success(OrderSaveOutcome.Conflict(null, emptyList()))
+        orderEdits.saveResult = PersistenceResult.Success(OrderSaveOutcome.Conflict(null, emptyList()))
 
         // When
         send(OrderEditIntent.SaveTapped)
@@ -417,8 +417,8 @@ class OrderEditStoreSaveTest {
         // Then
         assertEquals(OrderEditPhase.Deleted, content.phase)
         send(OrderEditIntent.SaveTapped, OrderEditIntent.CancelTapped)
-        assertEquals(1, writes.calls.size)
-        assertEquals(listOf<OrderEditOutput>(OrderEditOutput.Closed), outputs())
+        assertEquals(1, orderEdits.calls.size)
+        assertEquals(listOf<OrderEditOutput>(OrderEditOutput.CloseRequested), takeOutputs())
     }
 
     /** 驗證儲存合併時帶開啟時讀到的兩筆來源，成功後回報新訂單與來源編號 */
@@ -428,13 +428,13 @@ class OrderEditStoreSaveTest {
         send(OrderEditIntent.SaveTapped)
 
         // Then
-        val call = assertIs<OrderWriteCall.Merge>(writes.calls.single())
+        val call = assertIs<OrderWriteCall.Merge>(orderEdits.calls.single())
         assertEquals(listOf("O1", "O2"), call.sources.map { it.id })
         assertEquals(listOf("O1", "O2"), call.input.order.mergedSourceIds)
         assertEquals("BL-DRAFT-ID1", call.input.order.id)
         assertEquals(
             listOf<OrderEditOutput>(OrderEditOutput.OrdersMerged("BL-DRAFT-ID1", listOf("O1", "O2"))),
-            outputs(),
+            takeOutputs(),
         )
     }
 
@@ -451,7 +451,7 @@ class OrderEditStoreSaveTest {
         send(OrderEditIntent.SaveTapped)
 
         // Then
-        val call = assertIs<OrderWriteCall.Merge>(writes.calls.single())
+        val call = assertIs<OrderWriteCall.Merge>(orderEdits.calls.single())
         assertEquals(listOf<PhotoInput>(PhotoInput.Stored("b"), PhotoInput.Stored("a")), call.input.photos)
     }
 
@@ -476,7 +476,7 @@ class OrderEditStoreSaveTest {
         )
 
         // Then
-        val call = assertIs<OrderWriteCall.Merge>(writes.calls.single())
+        val call = assertIs<OrderWriteCall.Merge>(orderEdits.calls.single())
         assertEquals(emptyList(), call.input.order.campaignNames)
     }
 
@@ -485,7 +485,7 @@ class OrderEditStoreSaveTest {
     @Test
     fun merge_來源在寫入前改過_只能關閉() = mergeTest {
         // Given
-        writes.mergeResult = PersistenceResult.Success(OrderMergeOutcome.SourcesChanged(emptyList()))
+        orderEdits.mergeResult = PersistenceResult.Success(OrderMergeOutcome.SourcesChanged(emptyList()))
 
         // When
         send(OrderEditIntent.SaveTapped)
@@ -493,8 +493,8 @@ class OrderEditStoreSaveTest {
         // Then
         assertEquals(OrderEditPhase.SourcesChanged, content.phase)
         send(OrderEditIntent.SaveTapped, OrderEditIntent.CancelTapped)
-        assertEquals(1, writes.calls.size)
-        assertEquals(listOf<OrderEditOutput>(OrderEditOutput.Closed), outputs())
+        assertEquals(1, orderEdits.calls.size)
+        assertEquals(listOf<OrderEditOutput>(OrderEditOutput.CloseRequested), takeOutputs())
     }
 
     // spectra-scenario: order-write-ordering / A failed merge leaves the source orders untouched
@@ -502,7 +502,7 @@ class OrderEditStoreSaveTest {
     @Test
     fun merge_寫入失敗_顯示合併失敗() = mergeTest {
         // Given
-        writes.mergeResult = PersistenceResult.Failure(PersistenceFailure.DatabaseUnavailable)
+        orderEdits.mergeResult = PersistenceResult.Failure(PersistenceFailure.DatabaseUnavailable)
 
         // When
         send(OrderEditIntent.SaveTapped)
@@ -516,7 +516,7 @@ class OrderEditStoreSaveTest {
     @Test
     fun merge_照片檔案不在_顯示照片無法使用() = mergeTest {
         // Given
-        writes.mergeResult = PersistenceResult.Failure(PersistenceFailure.PhotoCorruption("O1", "a"))
+        orderEdits.mergeResult = PersistenceResult.Failure(PersistenceFailure.PhotoCorruption("O1", "a"))
 
         // When
         send(OrderEditIntent.SaveTapped)
@@ -561,7 +561,7 @@ class OrderEditStoreSaveTest {
         send(OrderEditIntent.NotesChanged("新備註"), OrderEditIntent.SaveTapped)
 
         // Then
-        assertCardlessFieldsKept(assertIs<OrderWriteCall.Save>(writes.calls.single()).input.order)
+        assertCardlessFieldsKept(assertIs<OrderWriteCall.Save>(orderEdits.calls.single()).input.order)
     }
 
     /**
@@ -610,7 +610,7 @@ class OrderEditStoreSaveTest {
         send(OrderEditIntent.SaveTapped)
 
         // Then
-        val order = assertIs<OrderWriteCall.Save>(writes.calls.single()).input.order
+        val order = assertIs<OrderWriteCall.Save>(orderEdits.calls.single()).input.order
         assertEquals(amount(deduction), order.cardlessDeductionAmount)
         assertEquals(amount(supplement), order.cardlessSupplementAmount)
         assertEquals(amount(revenue), order.summary.revenue)
@@ -623,7 +623,7 @@ class OrderEditStoreSaveTest {
      * @param body 測試內容
      * @return 測試結果
      */
-    private fun existingTest(photoHashes: List<String> = emptyList(), body: OrderEditHarness.() -> Unit) =
+    private fun existingOrderTest(photoHashes: List<String> = emptyList(), body: OrderEditHarness.() -> Unit) =
         orderEditTest(
             seed = OrderEditSeed.Existing("BL-001"),
             configure = { register(formOrder(), *photoHashes.toTypedArray()) },

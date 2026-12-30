@@ -62,12 +62,12 @@ class AndroidLaunchPreparerTest {
     // spectra-scenario: android-app / First launch on a new device
     /** 驗證沒有帳本時建立空的帳本，並回報沒有舊版資料 */
     @Test
-    fun observe_沒有帳本_建立空的帳本() = runTest {
+    fun prepare_沒有帳本_建立空的帳本() = runTest {
         // Given
         val ledger = FakeLaunchLedger(openResult = OpenDatabaseResult.Missing)
 
         // When
-        val readiness = observe(makePreparer(ledger))
+        val readiness = prepare(makePreparer(ledger))
 
         // Then
         assertEquals(LaunchReadiness.DataAvailable(LegacyDataState.ABSENT), readiness.last())
@@ -76,12 +76,12 @@ class AndroidLaunchPreparerTest {
 
     /** 驗證帳本通過檢查之後才清理照片，並回報可以使用 */
     @Test
-    fun observe_帳本完好_檢查後清理照片() = runTest {
+    fun prepare_帳本完好_檢查後清理照片() = runTest {
         // Given
         val ledger = FakeLaunchLedger()
 
         // When
-        val readiness = observe(makePreparer(ledger))
+        val readiness = prepare(makePreparer(ledger))
 
         // Then
         assertEquals(LaunchReadiness.DataAvailable(LegacyDataState.ABSENT), readiness.last())
@@ -91,12 +91,12 @@ class AndroidLaunchPreparerTest {
     // spectra-scenario: android-app / Launching with a corrupted database file
     /** 驗證檔案毀損時只提供移開，不建立、不移開也不清理照片 */
     @Test
-    fun observe_檔案毀損_只提供移開而且不做其他事() = runTest {
+    fun prepare_檔案毀損_只提供移開而且不做其他事() = runTest {
         // Given
         val ledger = FakeLaunchLedger(openResult = damaged)
 
         // When
-        val readiness = observe(makePreparer(ledger))
+        val readiness = prepare(makePreparer(ledger))
 
         // Then
         assertFailure(readiness.last(), LedgerFailure.Reason.DAMAGED, LedgerResolution.MOVE_ASIDE)
@@ -106,12 +106,12 @@ class AndroidLaunchPreparerTest {
     // spectra-scenario: android-app / The ledger cannot be opened this time
     /** 驗證檔案沒有被判定毀損時先提供再試一次，移開列在後面，而且不建立、不移開也不清理照片 */
     @Test
-    fun observe_這次打不開_先提供再試一次() = runTest {
+    fun prepare_這次打不開_先提供再試一次() = runTest {
         // Given
         val ledger = FakeLaunchLedger(openResult = notOpened)
 
         // When
-        val readiness = observe(makePreparer(ledger))
+        val readiness = prepare(makePreparer(ledger))
 
         // Then
         assertFailure(
@@ -126,12 +126,12 @@ class AndroidLaunchPreparerTest {
     // spectra-scenario: android-app / The database file lost its content but photos remain
     /** 驗證資料庫沒有內容但照片還在時當成毀損，不建立新的帳本也不清理照片 */
     @Test
-    fun observe_資料庫的內容不見_當成毀損而且不建立帳本() = runTest {
+    fun prepare_資料庫的內容不見_當成毀損而且不建立帳本() = runTest {
         // Given
         val ledger = FakeLaunchLedger(openResult = OpenDatabaseResult.ContentLost)
 
         // When
-        val readiness = observe(makePreparer(ledger))
+        val readiness = prepare(makePreparer(ledger))
 
         // Then
         assertFailure(readiness.last(), LedgerFailure.Reason.DAMAGED, LedgerResolution.MOVE_ASIDE)
@@ -141,12 +141,12 @@ class AndroidLaunchPreparerTest {
     // spectra-scenario: android-app / Launching with a damaged page
     /** 驗證完整性檢查沒有通過時不回報可以使用，也不清理照片 */
     @Test
-    fun observe_檢查沒有通過_只提供移開而且不清理照片() = runTest {
+    fun prepare_檢查沒有通過_只提供移開而且不清理照片() = runTest {
         // Given
         val ledger = FakeLaunchLedger(checkResult = IntegrityCheckResult.DAMAGED)
 
         // When
-        val readiness = observe(makePreparer(ledger))
+        val readiness = prepare(makePreparer(ledger))
 
         // Then
         assertFailure(readiness.last(), LedgerFailure.Reason.DAMAGED, LedgerResolution.MOVE_ASIDE)
@@ -156,12 +156,12 @@ class AndroidLaunchPreparerTest {
 
     /** 驗證完整性檢查沒有執行完時不當成毀損，先提供再試一次，也不清理照片 */
     @Test
-    fun observe_檢查沒有執行完_先提供再試一次() = runTest {
+    fun prepare_檢查沒有執行完_先提供再試一次() = runTest {
         // Given
         val ledger = FakeLaunchLedger(checkResult = IntegrityCheckResult.NOT_COMPLETED)
 
         // When
-        val readiness = observe(makePreparer(ledger))
+        val readiness = prepare(makePreparer(ledger))
 
         // Then
         assertFailure(
@@ -175,12 +175,12 @@ class AndroidLaunchPreparerTest {
 
     /** 驗證帳本由較新版本寫入時說明原因，不修改帳本 */
     @Test
-    fun observe_帳本的版本較新_說明原因() = runTest {
+    fun prepare_帳本的版本較新_說明原因() = runTest {
         // Given
         val ledger = FakeLaunchLedger(openResult = OpenDatabaseResult.NewerSchema(version = 99))
 
         // When
-        val readiness = observe(makePreparer(ledger))
+        val readiness = prepare(makePreparer(ledger))
 
         // Then
         assertFailure(readiness.last(), LedgerFailure.Reason.NEWER_SCHEMA, LedgerResolution.MOVE_ASIDE)
@@ -190,7 +190,7 @@ class AndroidLaunchPreparerTest {
     // spectra-scenario: persistence-failure-recovery / Failure is readable in a release build of the Android app
     /** 驗證打不開、毀損與建立不出帳本各記一則原因與例外型別，不含例外訊息裡的路徑 */
     @Test
-    fun observe_帳本不能使用_記下原因與例外型別而不含路徑() = runTest {
+    fun prepare_帳本不能使用_記下原因與例外型別而不含路徑() = runTest {
         // Given
         val failure = IOException("/data/user/0/com.leoho.buyledger/databases/BuyLedger-shared.db")
         val ledgers = listOf(
@@ -204,7 +204,7 @@ class AndroidLaunchPreparerTest {
         )
 
         // When
-        ledgers.forEach { observe(makePreparer(it)) }
+        ledgers.forEach { prepare(makePreparer(it)) }
 
         // Then
         assertEquals(
@@ -220,7 +220,7 @@ class AndroidLaunchPreparerTest {
 
     /** 驗證建立不出帳本時只提供再試一次，沒有帳本可以移開 */
     @Test
-    fun observe_建立不出帳本_只提供再試一次() = runTest {
+    fun prepare_建立不出帳本_只提供再試一次() = runTest {
         // Given
         val ledger = FakeLaunchLedger(
             openResult = OpenDatabaseResult.Missing,
@@ -228,7 +228,7 @@ class AndroidLaunchPreparerTest {
         )
 
         // When
-        val readiness = observe(makePreparer(ledger))
+        val readiness = prepare(makePreparer(ledger))
 
         // Then
         assertFailure(readiness.last(), LedgerFailure.Reason.NOT_CREATED, LedgerResolution.RETRY)
@@ -242,7 +242,7 @@ class AndroidLaunchPreparerTest {
         var recorded: LedgerMove? = null
         val ledger = FakeLaunchLedger(openResult = damaged, onMove = { recorded = moveRecord.read() })
         val preparer = makePreparer(ledger)
-        val readiness = observe(preparer)
+        val readiness = prepare(preparer)
 
         // When
         preparer.resolve(LedgerResolution.MOVE_ASIDE.code, explanation(readiness.last()))
@@ -261,7 +261,7 @@ class AndroidLaunchPreparerTest {
         // Given
         val ledger = FakeLaunchLedger(openResult = damaged)
         val preparer = makePreparer(ledger)
-        val readiness = observe(preparer)
+        val readiness = prepare(preparer)
         setRecordWritable(false)
 
         // When
@@ -269,7 +269,12 @@ class AndroidLaunchPreparerTest {
         runCurrent()
 
         // Then
-        assertFailure(readiness.last(), LedgerFailure.Reason.DAMAGED, LedgerResolution.MOVE_ASIDE, hasFailed = true)
+        assertFailure(
+            readiness.last(),
+            LedgerFailure.Reason.DAMAGED,
+            LedgerResolution.MOVE_ASIDE,
+            hasFailedResolution = true,
+        )
         assertEquals(emptyList(), ledger.moveTargets)
     }
 
@@ -280,7 +285,7 @@ class AndroidLaunchPreparerTest {
         // Given
         val ledger = FakeLaunchLedger(openResult = notOpened)
         val preparer = makePreparer(ledger)
-        val readiness = observe(preparer)
+        val readiness = prepare(preparer)
         ledger.openResult = OpenDatabaseResult.Opened
 
         // When
@@ -299,7 +304,7 @@ class AndroidLaunchPreparerTest {
         // Given
         val ledger = FakeLaunchLedger(openResult = notOpened)
         val preparer = makePreparer(ledger)
-        val readiness = observe(preparer)
+        val readiness = prepare(preparer)
 
         // When
         preparer.resolve(LedgerResolution.RETRY.code, explanation(readiness.last()))
@@ -311,7 +316,7 @@ class AndroidLaunchPreparerTest {
             LedgerFailure.Reason.UNREADABLE,
             LedgerResolution.RETRY,
             LedgerResolution.MOVE_ASIDE,
-            hasFailed = true,
+            hasFailedResolution = true,
         )
     }
 
@@ -324,14 +329,19 @@ class AndroidLaunchPreparerTest {
             createResult = CreateDatabaseResult.Failed(IOException()),
         )
         val preparer = makePreparer(ledger)
-        val readiness = observe(preparer)
+        val readiness = prepare(preparer)
 
         // When
         preparer.resolve(LedgerResolution.RETRY.code, explanation(readiness.last()))
         runCurrent()
 
         // Then
-        assertFailure(readiness.last(), LedgerFailure.Reason.NOT_CREATED, LedgerResolution.RETRY, hasFailed = true)
+        assertFailure(
+            readiness.last(),
+            LedgerFailure.Reason.NOT_CREATED,
+            LedgerResolution.RETRY,
+            hasFailedResolution = true,
+        )
     }
 
     /** 驗證再試一次才發現檔案毀損時改為說明毀損，不再提供再試一次 */
@@ -340,7 +350,7 @@ class AndroidLaunchPreparerTest {
         // Given
         val ledger = FakeLaunchLedger(openResult = notOpened)
         val preparer = makePreparer(ledger)
-        val readiness = observe(preparer)
+        val readiness = prepare(preparer)
         ledger.openResult = damaged
 
         // When
@@ -354,13 +364,13 @@ class AndroidLaunchPreparerTest {
     // spectra-scenario: android-app / The move is interrupted
     /** 驗證啟動時有還沒做完的移開，以同一個目標做完，期間不開啟原本的帳本 */
     @Test
-    fun observe_有還沒做完的移開_先以同一個目標做完() = runTest {
+    fun prepare_有還沒做完的移開_先以同一個目標做完() = runTest {
         // Given
         moveRecord.write(LedgerMove("20261223T000000000Z", LedgerFailure.Reason.DAMAGED))
         val ledger = FakeLaunchLedger(openResult = damaged)
 
         // When
-        val readiness = observe(makePreparer(ledger))
+        val readiness = prepare(makePreparer(ledger))
 
         // Then
         assertEquals("moveAside", ledger.calls.first())
@@ -371,7 +381,7 @@ class AndroidLaunchPreparerTest {
 
     /** 驗證啟動時接著移開仍沒有做完時，說明移開之前的原因，而不是一律說打不開 */
     @Test
-    fun observe_接著移開仍沒有做完_說明原本的原因() = runTest {
+    fun prepare_接著移開仍沒有做完_說明原本的原因() = runTest {
         for (reason in listOf(LedgerFailure.Reason.DAMAGED, LedgerFailure.Reason.NEWER_SCHEMA)) {
             // Given
             moveRecord.write(LedgerMove("20261223T000000000Z", reason))
@@ -380,10 +390,10 @@ class AndroidLaunchPreparerTest {
             )
 
             // When
-            val readiness = observe(makePreparer(ledger))
+            val readiness = prepare(makePreparer(ledger))
 
             // Then
-            assertFailure(readiness.last(), reason, LedgerResolution.MOVE_ASIDE, hasFailed = true)
+            assertFailure(readiness.last(), reason, LedgerResolution.MOVE_ASIDE, hasFailedResolution = true)
             assertEquals(listOf("moveAside"), ledger.calls)
         }
     }
@@ -391,14 +401,14 @@ class AndroidLaunchPreparerTest {
     // spectra-scenario: android-app / The move finished but its record remains
     /** 驗證目標與新的帳本都在時當作已經做完，刪除紀錄後照一般方式開啟，不再移開 */
     @Test
-    fun observe_已經做完但紀錄還在_刪除紀錄後開啟帳本() = runTest {
+    fun prepare_已經做完但紀錄還在_刪除紀錄後開啟帳本() = runTest {
         // Given
         File(movedAsideDirectory, "20261223T000000000Z").mkdirs()
         moveRecord.write(LedgerMove("20261223T000000000Z", LedgerFailure.Reason.DAMAGED))
         val ledger = FakeLaunchLedger()
 
         // When
-        val readiness = observe(makePreparer(ledger))
+        val readiness = prepare(makePreparer(ledger))
 
         // Then
         assertEquals(LaunchReadiness.DataAvailable(LegacyDataState.ABSENT), readiness.last())
@@ -409,7 +419,7 @@ class AndroidLaunchPreparerTest {
 
     /** 驗證做完之後的紀錄刪不掉時留下記錄，帳本照樣開啟；新的帳本之後毀損時移到新的目標 */
     @Test
-    fun observe_已經做完但紀錄刪不掉_仍開啟帳本() = runTest {
+    fun prepare_已經做完但紀錄刪不掉_仍開啟帳本() = runTest {
         // Given
         File(movedAsideDirectory, "20261223T000000000Z").mkdirs()
         moveRecord.write(LedgerMove("20261223T000000000Z", LedgerFailure.Reason.DAMAGED))
@@ -418,7 +428,7 @@ class AndroidLaunchPreparerTest {
         setRecordWritable(false)
 
         // When
-        val readiness = observe(preparer)
+        val readiness = prepare(preparer)
         val opened = readiness.last()
         setRecordWritable(true)
         preparer.resolve(LedgerResolution.MOVE_ASIDE.code, explanation(opened))
@@ -439,7 +449,7 @@ class AndroidLaunchPreparerTest {
             moveResults = ArrayDeque(listOf(MoveLedgerAsideResult.DIRECTORY_NOT_MOVED)),
         )
         val preparer = makePreparer(ledger)
-        val readiness = observe(preparer)
+        val readiness = prepare(preparer)
         preparer.resolve(LedgerResolution.MOVE_ASIDE.code, explanation(readiness.last()))
         runCurrent()
         ledger.openResult = OpenDatabaseResult.Opened
@@ -464,7 +474,7 @@ class AndroidLaunchPreparerTest {
             moveResults = ArrayDeque(listOf(MoveLedgerAsideResult.DIRECTORY_NOT_MOVED)),
         )
         val preparer = makePreparer(ledger)
-        val readiness = observe(preparer)
+        val readiness = prepare(preparer)
         preparer.resolve(LedgerResolution.MOVE_ASIDE.code, explanation(readiness.last()))
         runCurrent()
         val hadUnfinishedMove = decodeFailure(readiness.last()).hasUnfinishedMove
@@ -480,7 +490,7 @@ class AndroidLaunchPreparerTest {
             LedgerFailure.Reason.UNREADABLE,
             LedgerResolution.RETRY,
             LedgerResolution.MOVE_ASIDE,
-            hasFailed = true,
+            hasFailedResolution = true,
         )
         assertFalse(decodeFailure(readiness.last()).hasUnfinishedMove)
         assertNull(moveRecord.read())
@@ -495,7 +505,7 @@ class AndroidLaunchPreparerTest {
             moveResults = ArrayDeque(listOf(MoveLedgerAsideResult.DIRECTORY_NOT_MOVED)),
         )
         val preparer = makePreparer(ledger)
-        val readiness = observe(preparer)
+        val readiness = prepare(preparer)
         preparer.resolve(LedgerResolution.MOVE_ASIDE.code, explanation(readiness.last()))
         runCurrent()
         setRecordWritable(false)
@@ -510,7 +520,7 @@ class AndroidLaunchPreparerTest {
             LedgerFailure.Reason.UNREADABLE,
             LedgerResolution.RETRY,
             LedgerResolution.MOVE_ASIDE,
-            hasFailed = true,
+            hasFailedResolution = true,
         )
         assertTrue(decodeFailure(readiness.last()).hasUnfinishedMove)
         assertEquals(listOf("openExisting", "moveAside"), ledger.calls)
@@ -526,7 +536,7 @@ class AndroidLaunchPreparerTest {
             moveResults = ArrayDeque(listOf(MoveLedgerAsideResult.DIRECTORY_NOT_MOVED)),
         )
         val preparer = makePreparer(ledger)
-        val readiness = observe(preparer)
+        val readiness = prepare(preparer)
 
         // When
         preparer.resolve(LedgerResolution.MOVE_ASIDE.code, explanation(readiness.last()))
@@ -553,7 +563,7 @@ class AndroidLaunchPreparerTest {
             moveResults = ArrayDeque(listOf(MoveLedgerAsideResult.DATABASE_NOT_CREATED)),
         )
         val preparer = makePreparer(ledger)
-        val readiness = observe(preparer)
+        val readiness = prepare(preparer)
 
         // When
         preparer.resolve(LedgerResolution.MOVE_ASIDE.code, explanation(readiness.last()))
@@ -563,7 +573,7 @@ class AndroidLaunchPreparerTest {
         runCurrent()
 
         // Then
-        assertFailure(failed, LedgerFailure.Reason.NOT_CREATED, LedgerResolution.RETRY, hasFailed = true)
+        assertFailure(failed, LedgerFailure.Reason.NOT_CREATED, LedgerResolution.RETRY, hasFailedResolution = true)
         assertEquals(2, ledger.moveTargets.size)
         assertEquals(1, ledger.moveTargets.toSet().size)
         assertEquals(LaunchReadiness.DataAvailable(LegacyDataState.ABSENT), readiness.last())
@@ -576,7 +586,7 @@ class AndroidLaunchPreparerTest {
         File(movedAsideDirectory, "20261224T093015123Z").mkdirs()
         val ledger = FakeLaunchLedger(openResult = damaged)
         val preparer = makePreparer(ledger)
-        val readiness = observe(preparer)
+        val readiness = prepare(preparer)
 
         // When
         preparer.resolve(LedgerResolution.MOVE_ASIDE.code, explanation(readiness.last()))
@@ -591,7 +601,7 @@ class AndroidLaunchPreparerTest {
         // Given
         val ledger = FakeLaunchLedger(openResult = damaged)
         val preparer = makePreparer(ledger)
-        val readiness = observe(preparer)
+        val readiness = prepare(preparer)
         val failure = readiness.last()
 
         // When
@@ -636,14 +646,14 @@ class AndroidLaunchPreparerTest {
      * @param preparer 受測的啟動準備
      * @return 收到的結果；之後的結果會繼續加入
      */
-    private fun TestScope.observe(preparer: AndroidLaunchPreparer): List<LaunchReadiness> {
+    private fun TestScope.prepare(preparer: AndroidLaunchPreparer): List<LaunchReadiness> {
         val received = mutableListOf<LaunchReadiness>()
         val emitter = object : LaunchReadinessEmitter {
             override fun emit(readiness: LaunchReadiness) {
                 received += readiness
             }
         }
-        backgroundScope.launch { preparer.observe(emitter) }
+        backgroundScope.launch { preparer.prepare(emitter) }
         runCurrent()
         return received
     }
@@ -654,18 +664,18 @@ class AndroidLaunchPreparerTest {
      * @param readiness 要檢查的結果
      * @param reason 預期的原因
      * @param resolutions 預期的處置，依顯示的順序
-     * @param hasFailed 預期是否標記上一次的處置沒有做完
+     * @param hasFailedResolution 預期是否標記上一次的處置沒有做完
      */
     private fun assertFailure(
         readiness: LaunchReadiness,
         reason: LedgerFailure.Reason,
         vararg resolutions: LedgerResolution,
-        hasFailed: Boolean = false,
+        hasFailedResolution: Boolean = false,
     ) {
         val needsResolution = assertIs<LaunchReadiness.NeedsResolution>(readiness)
         assertEquals(reason, decodeFailure(needsResolution).reason)
         assertEquals(resolutions.map { it.code }, needsResolution.resolutions.map { it.code })
-        assertEquals(hasFailed, needsResolution.hasFailedResolution)
+        assertEquals(hasFailedResolution, needsResolution.hasFailedResolution)
     }
 
     /**

@@ -117,7 +117,7 @@ class CurrencyPickerTest {
         val screen = launch()
 
         // Then
-        screen.waitForText(R.string.orders_edit_label_currencies_available)
+        screen.waitForText(R.string.orders_edit_label_no_currencies)
         assertTrue(screen.isShown(screen.string(R.string.orders_edit_message_internet_connection_required)))
     }
 

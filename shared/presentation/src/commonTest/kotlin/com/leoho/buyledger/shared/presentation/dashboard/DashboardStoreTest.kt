@@ -252,8 +252,8 @@ class DashboardStoreTest {
                         receivedAmount = "1000",
                         receivedRatio = 0.25,
                         arrivedCount = 1,
-                        activeCount = 2,
-                        deliveryRatio = 0.5,
+                        expectedArrivalCount = 2,
+                        arrivalRatio = 0.5,
                     ),
                     makeEmptyCampaignItem("A團"),
                 ),
@@ -1079,7 +1079,7 @@ class DashboardStoreTest {
         send(DashboardIntent.CampaignTapped("A團"))
 
         // Then
-        expectOutputs(DashboardOutput.Navigate(Destination.AllCampaigns))
+        expectOutputs(DashboardOutput.Navigate(Destination.CampaignList))
     }
 
     /** 驗證點選建立第一筆訂單，送出一次前往新增訂單的輸出 */
@@ -1105,7 +1105,7 @@ class DashboardStoreTest {
         send(DashboardIntent.AllOrdersTapped)
 
         // Then
-        expectOutputs(DashboardOutput.Navigate(Destination.AllOrders))
+        expectOutputs(DashboardOutput.Navigate(Destination.OrderList))
     }
 
     /** 驗證計算丟出例外時回報錯誤並顯示讀取失敗，不把金額當成 0；訂閱仍在，訂單修正後照常顯示 */
@@ -1489,7 +1489,7 @@ class DashboardStoreTest {
      * @return 1 筆訂單的 [OngoingCampaignItem]
      */
     private fun makePendingCampaignItem(name: String) =
-        makeEmptyCampaignItem(name).copy(orderCount = 1, receivables = "1000", activeCount = 1)
+        makeEmptyCampaignItem(name).copy(orderCount = 1, receivables = "1000", expectedArrivalCount = 1)
 
     /**
      * 預期的進行中開團，沒有任何訂單
@@ -1505,7 +1505,7 @@ class DashboardStoreTest {
         receivedAmount = "0",
         receivedRatio = 0.0,
         arrivedCount = 0,
-        activeCount = 0,
-        deliveryRatio = 0.0,
+        expectedArrivalCount = 0,
+        arrivalRatio = 0.0,
     )
 }

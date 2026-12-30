@@ -110,8 +110,8 @@ class SeededAppRule(private val composeRule: ComposeTestRule, name: String) : Ex
      *
      * @param editSavedState 修改系統保存的畫面狀態
      */
-    fun restart(editSavedState: (Bundle) -> Unit = {}) {
-        process = installation.restartProcess(checkNotNull(screen) { "還沒有開啟 App" }, editSavedState)
+    fun simulateProcessDeath(editSavedState: (Bundle) -> Unit = {}) {
+        process = installation.simulateProcessDeath(checkNotNull(screen) { "還沒有開啟 App" }, editSavedState)
     }
 
     /**

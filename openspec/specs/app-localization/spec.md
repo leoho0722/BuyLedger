@@ -1676,7 +1676,7 @@ The Localizable String Catalog SHALL keep each entry's extraction state consiste
 
 #### Scenario: Resource returned from a function is extracted
 
-- **GIVEN** the order write failure mapping returns `orders.general.message.orderSavedTry` as a `LocalizedStringResource` literal
+- **GIVEN** the order write failure mapping returns `orders.general.message.orderSaveFailed` as a `LocalizedStringResource` literal
 - **WHEN** its String Catalog entry is inspected after building
 - **THEN** the entry has no extraction state
 - **THEN** its `zh-Hant` and `en` values remain `訂單儲存失敗，請稍後再試。` and `The order could not be saved. Try again later.`

@@ -127,11 +127,11 @@ extension SwitchProcedure {
 private extension SwitchProcedure {
 
     /// 上次切換中止時 SwiftData 的 checksum，沒有中止過時為 `nil`
-    var lastAttemptChecksum: String? {
+    var lastMismatchedChecksum: String? {
         guard case .established(let state) = stateStore.access else {
             return nil
         }
-        return state.lastSwitchAttemptSourceChecksum
+        return state.lastMismatchedLegacyChecksum
     }
 
     /// 匯入、比對並改以共用資料庫為主
@@ -175,7 +175,7 @@ private extension SwitchProcedure {
             throw .stateFileNotWritten
         }
         // 已經切換；以下的紀錄寫不進去時，由下次啟動依狀態檔補寫
-        await recorder.copyToLedger(checksum: result.legacyChecksum)
+        await recorder.recordSwitchInLedger(checksum: result.legacyChecksum)
         preparer.setKeepsLedgerOnRebuild(false)
     }
 
@@ -193,7 +193,7 @@ private extension SwitchProcedure {
         guard status.importCompletedAt != nil else {
             return true
         }
-        return canRebuild && !status.isImported && lastAttemptChecksum == nil
+        return canRebuild && !status.isImported && lastMismatchedChecksum == nil
     }
 
     /// 匯入一次
@@ -237,7 +237,7 @@ private extension SwitchProcedure {
         var result = try await compareStores(counting: &recordCounts)
         if canRebuild, result.outcome == .mismatched {
             // 來源和上次中止時相同，重建只會得到同樣的結果
-            guard result.legacyChecksum != lastAttemptChecksum else {
+            guard result.legacyChecksum != lastMismatchedChecksum else {
                 throw .notEqual
             }
             try await importLegacyStore()
@@ -251,7 +251,7 @@ private extension SwitchProcedure {
             throw .resultsNotEqual
 
         case .mismatched:
-            recordAttempt(sourceChecksum: result.legacyChecksum)
+            recordMismatch(legacyChecksum: result.legacyChecksum)
             throw .notEqual
 
         case .legacyStoreEmpty:
@@ -285,10 +285,10 @@ private extension SwitchProcedure {
 
     /// 記下中止當時的來源，寫不進去時下次啟動會再重建一次
     ///
-    /// - Parameter sourceChecksum: SwiftData 的 checksum
-    func recordAttempt(sourceChecksum: String?) {
+    /// - Parameter legacyChecksum: SwiftData 的 checksum
+    func recordMismatch(legacyChecksum: String?) {
         do throws(MigrationStateError) {
-            try stateStore.recordSwitchAttempt(sourceChecksum: sourceChecksum)
+            try stateStore.recordMismatch(legacyChecksum: legacyChecksum)
         } catch {
             logStateFailure(error)
         }

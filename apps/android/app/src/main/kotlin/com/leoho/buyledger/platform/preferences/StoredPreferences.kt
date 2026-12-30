@@ -25,17 +25,17 @@ import kotlin.time.Duration.Companion.seconds
  *
  * 不可以先用預設值再更新：已經啟用 App 鎖定時，第一個畫面會露出帳本
  *
- * 讀不到檔案時使用 `makeValuesWithoutFile` 的內容，之後只存檔更改過的鍵，檔案裡的其他設定不變
+ * 讀不到檔案時使用 `makeFallbackValues` 的內容，之後只存檔更改過的鍵，檔案裡的其他設定不變
  *
  * @property dataStore 保存的檔案
- * @param makeValuesWithoutFile 建立每個鍵代替使用的值，只在讀不到檔案時呼叫
+ * @param makeFallbackValues 建立每個鍵代替使用的值，只在讀不到檔案時呼叫
  * @param scope 存檔的工作，和行程同壽命
  * @property retryDelay 存檔失敗之後，隔多久再試一次
  * @property logWarning 記下讀取與存檔的失敗
  */
 class StoredPreferences(
     private val dataStore: DataStore<Preferences>,
-    makeValuesWithoutFile: () -> Map<String, Any>,
+    makeFallbackValues: () -> Map<String, Any>,
     scope: CoroutineScope,
     private val retryDelay: Duration = 30.seconds,
     private val logWarning: (String, IOException) -> Unit,
@@ -49,7 +49,7 @@ class StoredPreferences(
 
     init {
         val savedValues = runBlocking { readFile() }
-        fallbackValues = if (savedValues == null) makeValuesWithoutFile() else emptyMap()
+        fallbackValues = if (savedValues == null) makeFallbackValues() else emptyMap()
         values = MutableStateFlow(savedValues.orEmpty())
         scope.launch { saveChanges(savedValues.orEmpty()) }
     }

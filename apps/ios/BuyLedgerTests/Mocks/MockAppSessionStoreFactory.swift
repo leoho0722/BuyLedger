@@ -73,7 +73,7 @@ extension MockAppSessionStoreFactory {
         case resolutionConfirmed
 
         /// 關閉確認視窗
-        case confirmationDismissed
+        case confirmationCancelled
 
         /// 打開資料遷移狀態頁
         case migrationStatusRequested
@@ -117,8 +117,8 @@ extension MockAppSessionStoreFactory.Intent {
         case .resolutionConfirmed:
             self = .resolutionConfirmed
 
-        case .confirmationDismissed:
-            self = .confirmationDismissed
+        case .confirmationCancelled:
+            self = .confirmationCancelled
 
         case .migrationStatusRequested:
             self = .migrationStatusRequested

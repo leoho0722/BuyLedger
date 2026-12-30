@@ -106,7 +106,7 @@ internal class OrderEditReducer(private val seed: OrderEditSeed, private val dep
                 model.unchanged()
             }
 
-        OrderEditIntent.DiscardDismissed -> model.copy(isDiscardConfirmationPresented = false).step()
+        OrderEditIntent.DiscardCancelled -> model.copy(isDiscardConfirmationPresented = false).step()
 
         OrderEditIntent.SaveTapped -> save(model)
 
@@ -135,7 +135,7 @@ internal class OrderEditReducer(private val seed: OrderEditSeed, private val dep
         OrderEditIntent.AddOptionCancelled,
         OrderEditIntent.AddOptionLeft,
         OrderEditIntent.AddOptionDiscardConfirmed,
-        OrderEditIntent.AddOptionDiscardDismissed,
+        OrderEditIntent.AddOptionDiscardCancelled,
         is OptionAdded,
         AddOptionFailed,
         -> dependencies.reduceAddOption(model, intent)
@@ -173,7 +173,7 @@ internal class OrderEditReducer(private val seed: OrderEditSeed, private val dep
             effects = listOf(dependencies.openForm(model.seed), dependencies.reloadReferences()),
         )
 
-        model.phase == OrderEditPhase.Editing && model.reference.isNeverLoaded ->
+        model.phase == OrderEditPhase.Editing && model.reference.isInitialLoadFailed ->
             OrderEditStep(model, effects = listOf(dependencies.reloadReferences()))
 
         else -> model.unchanged()
@@ -229,7 +229,7 @@ internal class OrderEditReducer(private val seed: OrderEditSeed, private val dep
                     ?.stagedPaths
                     .orEmpty(),
             ),
-            outputs = listOf(OrderEditOutput.Closed),
+            outputs = listOf(OrderEditOutput.CloseRequested),
         )
     }
 

@@ -26,7 +26,7 @@ public enum class PreferredLanguage(override val storedValue: String) : StoredVa
  * @property isAiSummaryEnabled 是否啟用 AI 商品明細總結
  * @property aiSummaryProviderId AI 摘要供應商代碼，對應 [AiSummaryProviderOption.id]
  * @property aiSummaryModel 使用者選擇的 AI 摘要模型，`null` 代表跟隨預設；實際使用的模型由 [AiModelSelection] 決定
- * @property isBiometricUnlockEnabled 是否啟用 App 鎖定
+ * @property isAppLockEnabled 是否啟用 App 鎖定
  * @property telemetryConsent 是否同意收集使用情形、當機與執行速度的紀錄
  */
 public data class Preferences(
@@ -36,7 +36,7 @@ public data class Preferences(
     val isAiSummaryEnabled: Boolean,
     val aiSummaryProviderId: String,
     val aiSummaryModel: String?,
-    val isBiometricUnlockEnabled: Boolean,
+    val isAppLockEnabled: Boolean,
     val telemetryConsent: TelemetryConsent,
 ) {
 
@@ -51,7 +51,7 @@ public data class Preferences(
             isAiSummaryEnabled = false,
             aiSummaryProviderId = AiSummaryProviderOption.defaultOption.id,
             aiSummaryModel = null,
-            isBiometricUnlockEnabled = false,
+            isAppLockEnabled = false,
             telemetryConsent = TelemetryConsent.UNDECIDED,
         )
     }

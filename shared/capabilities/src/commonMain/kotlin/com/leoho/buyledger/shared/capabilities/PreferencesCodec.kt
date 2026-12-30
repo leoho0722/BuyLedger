@@ -36,7 +36,7 @@ public class PreferencesCodec(private val storage: PreferenceStorage) {
             isAiSummaryEnabled = storage.boolean(AI_SUMMARY_ENABLED_KEY),
             aiSummaryProviderId = (storedProvider ?: AiSummaryProviderOption.defaultOption).id,
             aiSummaryModel = storedModel?.ifEmpty { null },
-            isBiometricUnlockEnabled = storage.boolean(BIOMETRIC_UNLOCK_KEY),
+            isAppLockEnabled = storage.boolean(APP_LOCK_KEY),
             telemetryConsent = TelemetryConsent.entries.firstOrNull { it.storedValue == storedConsent }
                 ?: Preferences.defaults.telemetryConsent,
         )
@@ -59,7 +59,7 @@ public class PreferencesCodec(private val storage: PreferenceStorage) {
         storage.setBoolean(AI_SUMMARY_ENABLED_KEY, preferences.isAiSummaryEnabled)
         storage.setString(AI_SUMMARY_PROVIDER_KEY, preferences.aiSummaryProviderId)
         storage.setString(AI_SUMMARY_MODEL_KEY, preferences.aiSummaryModel.orEmpty())
-        storage.setBoolean(BIOMETRIC_UNLOCK_KEY, preferences.isBiometricUnlockEnabled)
+        storage.setBoolean(APP_LOCK_KEY, preferences.isAppLockEnabled)
         storage.setString(TELEMETRY_CONSENT_KEY, preferences.telemetryConsent.storedValue)
     }
 
@@ -172,8 +172,8 @@ public class PreferencesCodec(private val storage: PreferenceStorage) {
         /** AI 摘要模型的鍵；空字串代表跟隨供應商的預設模型 */
         public const val AI_SUMMARY_MODEL_KEY: String = "settings.aiSummaryModel"
 
-        /** App 鎖定開關的鍵 */
-        public const val BIOMETRIC_UNLOCK_KEY: String = "settings.isBiometricUnlockEnabled"
+        /** App 鎖定開關的鍵，字串沿用舊名以讀到已保存的設定 */
+        public const val APP_LOCK_KEY: String = "settings.isBiometricUnlockEnabled"
 
         /** 是否同意收集紀錄的鍵 */
         public const val TELEMETRY_CONSENT_KEY: String = "settings.telemetryConsent"

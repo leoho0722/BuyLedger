@@ -79,7 +79,7 @@ internal fun OrderListState.showingOnly(
  * @return 面板沒有開啟時不變
  */
 internal fun OrderListState.clearingSheet(): OrderListState = updatingSheet {
-    copy(datePeriod = OrderListDatePeriod.ALL, categories = emptySet(), paymentMethod = null)
+    copy(datePeriod = OrderListDatePeriod.ALL, selectedCategories = emptySet(), selectedPaymentMethod = null)
 }
 
 /**
@@ -92,8 +92,8 @@ internal fun OrderListState.applyingSheet(): OrderListNext {
     return filtering {
         copy(
             datePeriod = sheet.datePeriod,
-            selectedCategories = sheet.categories,
-            selectedPaymentMethod = sheet.paymentMethod,
+            selectedCategories = sheet.selectedCategories,
+            selectedPaymentMethod = sheet.selectedPaymentMethod,
             filterSheet = null,
         )
     }
@@ -117,7 +117,7 @@ internal fun OrderListState.cancellingSheet(): OrderListState {
  */
 internal fun OrderListState.applyingPicker(): OrderListNext {
     val picker = categoryPicker ?: return Next(this)
-    return filtering { copy(selectedCategories = picker.categories, categoryPicker = null) }
+    return filtering { copy(selectedCategories = picker.selectedCategories, categoryPicker = null) }
 }
 
 /**

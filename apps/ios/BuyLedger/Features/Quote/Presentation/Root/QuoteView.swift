@@ -165,7 +165,7 @@ private extension QuoteView {
     var heroMessage: some View {
         switch viewState.estimate {
         case .rateUnavailable:
-            Text("quote.calculator.message.exchangeRateAvailable")
+            Text("quote.calculator.message.exchangeRateUnavailable")
                 .font(LKFont.footnote)
 
         case .shareUnavailable:
@@ -211,7 +211,7 @@ private extension QuoteView {
                 }
             ),
             emptyState: .init(
-                title: "orders.edit.label.currenciesAvailable",
+                title: "orders.edit.label.noCurrencies",
                 description: "orders.edit.message.internetConnectionRequired"
             ),
             labeling: CurrencyDisplayName.optionLabeling(locale: locale),
@@ -336,7 +336,7 @@ private extension QuoteView {
 #Preview("報價試算匯率不可用") {
     quotePreview(
         viewState: .makeSample(
-            rateStatus: .unavailable(reason: "quote.calculator.message.exchangeRateAvailable")
+            rateStatus: .unavailable(reason: "quote.calculator.message.exchangeRateUnavailable")
         )
     )
 }

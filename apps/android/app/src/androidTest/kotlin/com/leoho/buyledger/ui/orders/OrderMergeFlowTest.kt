@@ -87,7 +87,7 @@ class OrderMergeFlowTest {
         val screen = launchMerge()
 
         // When
-        screen.closeForm()
+        screen.cancelForm()
 
         // Then
         screen.waitUntilGone(screen.string(R.string.orders_detail_label_merge_orders))
@@ -105,7 +105,7 @@ class OrderMergeFlowTest {
         screen.present(AppScreenKey.OrderMerge(SeedFixtures.Orders.WITH_PHOTOS))
 
         // Then
-        screen.waitForText(R.string.orders_merge_label_orders_available_merge)
+        screen.waitForText(R.string.orders_merge_label_no_mergeable_orders)
     }
 
     // spectra-scenario: order-merge / Save commits the merge

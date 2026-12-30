@@ -14,10 +14,10 @@ extension LaunchBlockReason {
     /// 阻擋畫面的圖示
     var iconName: String {
         switch self {
-        case .newerState, .sharedUnavailable(.newerSchema), .switchAborted(.newerStateFile):
+        case .newerState, .sharedUnavailable(.newerSchema), .switchNotCompleted(.newerStateFile):
             "arrow.down.app"
 
-        case .insufficientSpace, .switchAborted(.insufficientSpace):
+        case .insufficientSpace, .switchNotCompleted(.insufficientSpace):
             "internaldrive"
 
         case .legacyStoreRetired:
@@ -25,7 +25,7 @@ extension LaunchBlockReason {
 
         case .stateFileUnreadable, .stateFileUnwritable, .sharedUnavailable,
              .retirementNotRecorded, .moveAsideUnfinished, .openingInterrupted,
-             .legacyStoreEmpty, .switchAborted:
+             .legacyStoreEmpty, .switchNotCompleted:
             "externaldrive.badge.exclamationmark"
         }
     }
@@ -49,7 +49,7 @@ extension LaunchBlockReason {
         case .legacyStoreRetired:
             "launch.block.label.chooseStart"
 
-        case .moveAsideUnfinished, .openingInterrupted, .switchAborted:
+        case .moveAsideUnfinished, .openingInterrupted, .switchNotCompleted:
             "launch.block.label.migrationUnfinished"
         }
     }
@@ -61,7 +61,7 @@ extension LaunchBlockReason {
             "launch.block.label.currentOrders"
 
         case .stateFileUnreadable, .stateFileUnwritable, .insufficientSpace,
-             .moveAsideUnfinished, .openingInterrupted, .switchAborted:
+             .moveAsideUnfinished, .openingInterrupted, .switchNotCompleted:
             "launch.block.label.deviceOrders"
 
         case .newerState, .sharedUnavailable, .retirementNotRecorded, .legacyStoreRetired:
@@ -72,7 +72,7 @@ extension LaunchBlockReason {
     /// 共用資料庫訂單筆數的標籤；說明已經講明它是最新的資料時用同一個名稱，切換沒有完成時使用者還沒看過它的資料
     var sharedOrdersTitle: LocalizedStringResource {
         switch self {
-        case .switchAborted:
+        case .switchNotCompleted:
             "launch.block.label.migratedOrders"
 
         case .sharedUnavailable, .retirementNotRecorded, .moveAsideUnfinished,
@@ -99,7 +99,7 @@ extension LaunchResolution {
         case .recoverLegacyStore, .moveSharedLedgerAside:
             true
 
-        case .retry, .continueWithLocalData, .restoreFromSharedStore, .startEmpty,
+        case .retry, .continueWithLocalData, .restoreFromSharedLedger, .startEmpty,
              .importRetiredStore:
             false
         }

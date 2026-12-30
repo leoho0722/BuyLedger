@@ -91,7 +91,7 @@ struct AppCoordinatorLateFailureTests {
         let newOrder = SharedPresentation.orderedit.OrderEditSeed.New(campaignName: nil)
         coordinator.navigate(to: .orderForm(OrderFormSeed(newOrder)))
         let form = try #require(support.stores.orderEdit.stores.first).handle
-        coordinator.orders.receive(.edit(.closed, from: form.id))
+        coordinator.orders.receive(.edit(.closeRequested, from: form.id))
         coordinator.updateLateFailureNotice()
         let isWaitingWhileClosing = coordinator.pendingLateFailureNotice != nil
 

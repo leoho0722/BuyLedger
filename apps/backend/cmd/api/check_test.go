@@ -196,7 +196,7 @@ func TestAppRequestsCannotStartTheCheck(t *testing.T) {
 			PathParameters:        map[string]string{"base": "TWD"},
 		}
 		requireStatus(t, f.send(t, request), 401, "app_check_required")
-		requireStatus(t, f.call(t, request), want[route], "")
+		requireStatus(t, f.sendAuthorized(t, request), want[route], "")
 	}
 
 	// 事件像是 API Gateway 送來的時候，最外層就算有同樣的文字也不執行

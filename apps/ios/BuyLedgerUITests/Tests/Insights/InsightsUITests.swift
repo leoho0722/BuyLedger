@@ -52,7 +52,7 @@ final class InsightsUITests: BLUITestCase {
     ///
     /// - Throws: 必要的 accessibility value 不存在或無法解析時丟出測試錯誤
     /// - Note: 先在總覽與開團頁確認營收歸屬資料已載入，再切到分析頁比對數字
-    func testTask_合併訂單_總覽趨勢類別與開團獲利一致() throws {
+    func testOpen_合併訂單_總覽趨勢類別與開團獲利一致() throws {
         // Given
         let app = try launch(LaunchOptions(seed: .revenueAttribution))
         let dashboard = try DashboardScreen(app: app).open()
@@ -114,7 +114,7 @@ final class InsightsUITests: BLUITestCase {
     /// 驗證空資料時進入分析頁，顯示尚無足夠資料的空狀態
     ///
     /// - Throws: 分析頁未就緒或空狀態未出現時丟出測試錯誤
-    func testTask_空資料_顯示空狀態() throws {
+    func testOpen_空資料_顯示空狀態() throws {
         // Given
         let app = try launch(LaunchOptions(seed: .empty))
 

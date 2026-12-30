@@ -89,7 +89,7 @@ extension SharedLedger {
     /// - Returns: 沒有毀損時為 `true`；沒有開啟或檢查失敗時為 `false`
     func isIntact() async -> Bool {
         do {
-            let result = try await environment.object.ledgerInspector().quickCheck()
+            let result = try await environment.object.ledgerInspector().checkIntegrity()
             if result != .PASSED {
                 AppLogger.persistence.error(
                     "共用資料庫沒有通過檢查：\(result.description, privacy: .public)"

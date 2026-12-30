@@ -15,7 +15,7 @@ struct SharedCurrencyCache: Sendable {
     // MARK: - Properties
 
     /// 共用模組的幣別快取讀寫
-    private let ledger: KotlinReference<SharedData.CurrencyLedger>
+    private let cache: KotlinReference<SharedData.CurrencyCache>
 
     // MARK: - Init
 
@@ -23,7 +23,7 @@ struct SharedCurrencyCache: Sendable {
     ///
     /// - Parameter environment: 共用模組的物件
     init(environment: KotlinReference<SharedEnvironment>) {
-        ledger = KotlinReference(environment.object.currencyLedger())
+        cache = KotlinReference(environment.object.currencyCache())
     }
 }
 
@@ -63,7 +63,7 @@ extension SharedCurrencyCache: CurrencyCacheProtocol {
     /// - Throws: 讀取失敗時丟出 `.fetchFailed(underlying: SharedLedgerError)`
     func fetch() async throws(PersistenceError) -> CurrencyCacheContent {
         do throws(SharedLedgerError) {
-            let read = try await SharedLedgerError.mapCall { try await ledger.object.fetch() }
+            let read = try await SharedLedgerError.mapCall { try await cache.object.fetch() }
             switch read.sealedType() {
             case .loaded(let result):
                 return CurrencyCacheContent(
@@ -88,7 +88,7 @@ extension SharedCurrencyCache: CurrencyCacheProtocol {
     func replaceAll(_ codes: [String], updatedAt: Date) async throws(PersistenceError) {
         do throws(SharedLedgerError) {
             try await SharedLedgerError.mapWrite {
-                try await ledger.object.replaceAll(
+                try await cache.object.replaceAll(
                     codes: codes,
                     updatedAtEpochMillis: EpochMilliseconds(updatedAt).value
                 )

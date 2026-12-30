@@ -28,7 +28,7 @@ extension BackendClient {
     /// 沒有指定任何操作，被呼叫就讓測試失敗
     static var unset: Self {
         Self(
-            respond: UnsetOperation(name: "BackendClient.respond").returning(
+            fetchResponse: UnsetOperation(name: "BackendClient.fetchResponse").returning(
                 BackendResponse(statusCode: 500, body: Data())
             )
         )
@@ -54,7 +54,7 @@ extension BackendClient {
         recording publicKeys: LockedValue<[Data]> = LockedValue([])
     ) -> Self {
         Self(
-            respond: { route throws(APIError) in
+            fetchResponse: { route throws(APIError) in
                 if case .aiModels = route, let modelMenu {
                     return BackendResponse(statusCode: 200, body: modelMenu)
                 }

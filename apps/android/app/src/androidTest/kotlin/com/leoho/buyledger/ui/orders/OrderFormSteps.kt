@@ -187,11 +187,11 @@ internal fun ScreenDriver.selectPaymentMethod(paymentMethod: String) {
 }
 
 /**
- * 點擊標題列的關閉鍵
+ * 點擊標題列的取消鍵
  *
  * @receiver 顯示著訂單表單的畫面
  */
-internal fun ScreenDriver.closeForm() {
+internal fun ScreenDriver.cancelForm() {
     clickDescription(string(R.string.common_action_cancel))
 }
 
@@ -350,7 +350,7 @@ internal fun ScreenDriver.deleteOrderElsewhere(process: TestProcess, orderId: St
     waitUntil { store.state.value.content is OrderDetailContent.Loaded }
     onMain {
         store.send(OrderDetailIntent.DeleteTapped)
-        store.send(OrderDetailIntent.DeletionConfirmed)
+        store.send(OrderDetailIntent.DeleteConfirmed)
     }
     // 刪除成功才會關閉
     waitUntil { store.state.value.isClosing }

@@ -204,7 +204,7 @@ extension FxViewState {
     /// - Returns: 尚未連線、來源與匯率時間，或只有匯率時間的本地化文字
     func rateSourceSubtitle(timeZone: TimeZone, locale: Locale) -> LocalizedStringResource {
         guard let rateDate else {
-            return "fx.rates.label.connected"
+            return "fx.rates.label.notConnected"
         }
 
         let timestamp = rateDate.formatted(.monthDayTime(timeZone: timeZone, locale: locale))

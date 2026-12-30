@@ -10,12 +10,12 @@ import com.leoho.buyledger.shared.coremodel.LocalizedStandardNameCollator
 import com.leoho.buyledger.shared.coremodel.NameCollator
 import com.leoho.buyledger.shared.data.CreateDatabaseResult
 import com.leoho.buyledger.shared.data.DatabaseHandle
+import com.leoho.buyledger.shared.data.IntegrityCheckResult
 import com.leoho.buyledger.shared.data.LedgerLifecycleApi
 import com.leoho.buyledger.shared.data.LedgerQueries
 import com.leoho.buyledger.shared.data.LedgerQueryResult
 import com.leoho.buyledger.shared.data.LedgerStorageLocation
 import com.leoho.buyledger.shared.data.PersistenceResult
-import com.leoho.buyledger.shared.data.QuickCheckResult
 import com.leoho.buyledger.shared.migration.OpenLedgerResult
 import com.leoho.buyledger.shared.presentation.Next
 import com.leoho.buyledger.shared.presentation.Reducer
@@ -76,7 +76,7 @@ class SharedEntryPointsTest {
             orderLedger()
             campaignLedger()
             lookupLedger()
-            currencyLedger()
+            currencyCache()
             ledgerInspector()
             primarySwitchJournal()
             photoStagingDirectory()
@@ -114,13 +114,13 @@ class SharedEntryPointsTest {
         val koin = makeIsolatedKoin(configuration, listOf(platformModule))
         val handle = koin.get<DatabaseHandle>()
         assertEquals(CreateDatabaseResult.Created, handle.create(koin.get<LedgerStorageLocation>()))
-        assertEquals(QuickCheckResult.PASSED, handle.quickCheck())
+        assertEquals(IntegrityCheckResult.PASSED, handle.checkIntegrity())
 
         // When
         SharedEnvironment(koin).close()
 
         // Then
-        assertEquals(QuickCheckResult.DATABASE_UNAVAILABLE, handle.quickCheck())
+        assertEquals(IntegrityCheckResult.DATABASE_UNAVAILABLE, handle.checkIntegrity())
         assertNotEquals(emptyList<Any?>(), NSFileManager.defaultManager.contentsOfDirectoryAtPath(directory, null))
         NSFileManager.defaultManager.removeItemAtPath(directory, null)
     }
@@ -195,7 +195,7 @@ class SharedEntryPointsTest {
             orderLedger()
             campaignLedger()
             lookupLedger()
-            currencyLedger()
+            currencyCache()
             ledgerInspector()
             primarySwitchJournal()
             photoNormalizationSpec()
@@ -292,7 +292,7 @@ private object PreparingLaunchPreparer : AppLaunchPreparer {
      *
      * @param emitter 不使用
      */
-    override suspend fun observe(emitter: LaunchReadinessEmitter): Unit = awaitCancellation()
+    override suspend fun prepare(emitter: LaunchReadinessEmitter): Unit = awaitCancellation()
 
     /**
      * 沒有可執行的處置

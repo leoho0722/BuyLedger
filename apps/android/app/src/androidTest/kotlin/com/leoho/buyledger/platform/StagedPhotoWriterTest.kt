@@ -217,7 +217,7 @@ class StagedPhotoWriterTest {
      * @param photos 使用者挑選的檔案
      * @return 匯入的結果
      */
-    private fun stage(vararg photos: File): StagedPhotos =
+    private fun stage(vararg photos: File): PhotoImportResult =
         runBlocking { makeWriter().stage(photos.map { Uri.fromFile(it) }) }
 
     /**

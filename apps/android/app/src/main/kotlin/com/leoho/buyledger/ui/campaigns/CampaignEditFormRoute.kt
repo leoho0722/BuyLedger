@@ -8,7 +8,7 @@ import com.leoho.buyledger.shared.presentation.campaigns.CampaignEditFormOutput
 import com.leoho.buyledger.shared.presentation.campaigns.CampaignEditFormState
 import com.leoho.buyledger.ui.navigation.CampaignsCoordinator
 import com.leoho.buyledger.ui.navigation.OnDismissRequest
-import com.leoho.buyledger.ui.navigation.collectScreenState
+import com.leoho.buyledger.ui.navigation.collectStateAndOutputs
 import com.leoho.buyledger.ui.navigation.storeViewModel
 import java.time.ZoneId
 
@@ -30,7 +30,7 @@ fun CampaignEditFormRoute(
     coordinator: CampaignsCoordinator,
 ) {
     val model = storeViewModel(makeStore, handleOutput = { coordinator.handleForm(entryId, it) })
-    val state by model.collectScreenState()
+    val state by model.collectStateAndOutputs()
     OnDismissRequest { model.store.send(CampaignEditFormIntent.CloseRequested) }
     CampaignEditFormScreen(state = state, timeZone = timeZone, onIntent = model.store::send)
 }

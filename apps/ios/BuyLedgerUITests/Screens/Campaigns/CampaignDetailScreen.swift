@@ -305,7 +305,7 @@ extension CampaignDetailScreen {
     /// - Parameter timeout: 等待 alert 出現的秒數
     /// - Returns: alert 是否在逾時前出現
     func waitForSettleConfirmation(timeout: TimeInterval = 5) -> Bool {
-        app.alertPresented(timeout: timeout)
+        app.hasAlert(timeout: timeout)
     }
 
     /// 點結團確認 alert 的取消按鈕
@@ -323,7 +323,7 @@ extension CampaignDetailScreen {
     /// - Parameter timeout: 等待 alert 出現的秒數
     /// - Returns: alert 是否在逾時前出現
     func waitForDeleteConfirmation(timeout: TimeInterval = 5) -> Bool {
-        app.alertPresented(timeout: timeout)
+        app.hasAlert(timeout: timeout)
     }
 
     /// 等待刪除確認 alert 收回
@@ -331,7 +331,7 @@ extension CampaignDetailScreen {
     /// - Parameter timeout: 等待 alert 消失的秒數
     /// - Returns: alert 是否在逾時前消失
     func waitForDeleteConfirmationDismissal(timeout: TimeInterval = 5) -> Bool {
-        app.alertDismissed(timeout: timeout)
+        app.waitForAlertDismissal(timeout: timeout)
     }
 
     /// 點刪除確認 alert 的破壞性刪除按鈕
@@ -359,7 +359,7 @@ extension CampaignDetailScreen {
     /// - Parameter timeout: 等待 alert 消失的秒數
     /// - Returns: alert 是否在逾時前消失
     func waitForConfirmationDismissal(timeout: TimeInterval = 5) -> Bool {
-        app.alertDismissed(timeout: timeout)
+        app.waitForAlertDismissal(timeout: timeout)
     }
 
     /// 從詳情的導覽列返回開團列表，避免點到 iPad 側邊欄的返回鍵

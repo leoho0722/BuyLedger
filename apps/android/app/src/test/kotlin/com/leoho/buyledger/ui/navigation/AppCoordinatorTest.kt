@@ -210,7 +210,7 @@ class AppCoordinatorTest {
         val coordinator = makeCoordinator()
 
         // When
-        session.fail()
+        session.addLateFailure()
         settle(999.milliseconds)
         val beforeDelay = coordinator.shownLateFailureCount
         settle(1.milliseconds)
@@ -233,7 +233,7 @@ class AppCoordinatorTest {
         val coordinator = makeCoordinator()
         coordinator.select(AppTab.MORE)
         coordinator.navigation.selectedBackStack.push(AppScreenKey.AiSummary(requestId = 1))
-        repeat(2) { session.fail() }
+        repeat(2) { session.addLateFailure() }
         settle(5.seconds)
         val whileSheetIsOpen = coordinator.shownLateFailureCount
 
@@ -253,7 +253,7 @@ class AppCoordinatorTest {
         val coordinator = makeCoordinator()
         coordinator.navigate(Destination.CampaignForm(campaignId = null))
         coordinator.select(AppTab.DASHBOARD)
-        session.fail()
+        session.addLateFailure()
         settle(5.seconds)
         val whileFormIsOpen = coordinator.shownLateFailureCount
 
@@ -275,7 +275,7 @@ class AppCoordinatorTest {
         // Given
         val coordinator = makeCoordinator()
         repeat(2) { coordinator.presentations.begin() }
-        session.fail()
+        session.addLateFailure()
         coordinator.presentations.end()
         settle(5.seconds)
         val whileOneIsOpen = coordinator.shownLateFailureCount
@@ -295,9 +295,9 @@ class AppCoordinatorTest {
     fun dismissLateFailureNotice_顯示期間又失敗_再告知一次() = runTest {
         // Given
         val coordinator = makeCoordinator()
-        session.fail()
+        session.addLateFailure()
         settle(1.seconds)
-        session.fail()
+        session.addLateFailure()
         settle(5.seconds)
         val whileShown = coordinator.shownLateFailureCount
 
@@ -320,7 +320,7 @@ class AppCoordinatorTest {
         // Given
         session.isLocked = true
         val coordinator = makeCoordinator()
-        session.fail()
+        session.addLateFailure()
         settle(5.seconds)
         val whileLocked = coordinator.shownLateFailureCount
 

@@ -46,15 +46,15 @@ class LookupWriteFailureTest {
 
     /** 刪除失敗的說明 */
     private val ScreenDriver.deleteFailedMessage: String
-        get() = string(R.string.orders_lookup_message_item_deleted_try)
+        get() = string(R.string.orders_lookup_message_item_deletion_failed)
 
     /** 新增失敗的說明 */
     private val ScreenDriver.addFailedMessage: String
-        get() = string(R.string.orders_lookup_message_item_added_try)
+        get() = string(R.string.orders_lookup_message_item_addition_failed)
 
     /** 清單上方讀取失敗的說明 */
     private val ScreenDriver.loadFailedMessage: String
-        get() = string(R.string.orders_lookup_message_master_data_loaded)
+        get() = string(R.string.orders_lookup_message_options_load_failed)
 
     /** 新增類別表單的標題 */
     private val ScreenDriver.newFormTitle: String

@@ -62,7 +62,8 @@ final class ResidentTabsPerformanceTests: XCTestCase {
     func testLedgerChange_其他分頁不在畫面上_回來才重算而且多用的時間不超過門檻() async throws {
         try await SharedLedgerTestSupport.withLedger { [self] environment in
             // Given
-            let orders = try await makeLedger(environment)
+            try await seedCampaignsAndOrders(in: environment)
+            let orders = SharedOrderTestAccess(environment: environment, makeUUID: { UUID() })
             let live = AppStoreFactories.live(environment: environment)
 
             // When
@@ -177,11 +178,8 @@ private extension ResidentTabsPerformanceTests {
     /// 寫入開團與訂單，每筆訂單屬於一個開團與一個商品類別
     ///
     /// - Parameter environment: 共用物件
-    /// - Returns: 之後改變訂單使用的寫入方式
     /// - Throws: 寫入失敗時丟出錯誤
-    func makeLedger(
-        _ environment: KotlinReference<SharedEnvironment>
-    ) async throws -> SharedOrderTestAccess {
+    func seedCampaignsAndOrders(in environment: KotlinReference<SharedEnvironment>) async throws {
         let campaigns = SharedCampaignTestAccess(environment: environment)
         for index in 0..<Self.groupCount {
             try await campaigns.putCampaign(
@@ -196,7 +194,6 @@ private extension ResidentTabsPerformanceTests {
         for index in 0..<Self.orderCount {
             try await orders.putOrder(makeOrder(at: index))
         }
-        return orders
     }
 
     /// 建立日期依序往前的訂單，每筆有三項商品
@@ -356,7 +353,7 @@ private extension ResidentTabsPerformanceTests {
                 notifyForeground: {}
             ),
             factories: factories,
-            activeWindow: ActiveWindowTracker(),
+            activeWindowTracker: ActiveWindowTracker(),
             photoService: .previewValue,
             photoLoader: .fixed(),
             appVersion: "1.0",

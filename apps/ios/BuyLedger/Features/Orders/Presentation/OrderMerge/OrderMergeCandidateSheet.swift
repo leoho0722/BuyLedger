@@ -74,7 +74,7 @@ private extension OrderMergeCandidateSheet {
 
             case .failed:
                 BLLoadFailureView(
-                    message: "orders.general.message.ordersLoadedTry",
+                    message: "orders.general.message.ordersLoadFailed",
                     onRetry: {
                         send(OrderMergeIntent.RetryRequested.shared)
                     },
@@ -96,7 +96,7 @@ private extension OrderMergeCandidateSheet {
     /// 沒有可合併或符合搜尋的訂單
     var emptyState: some View {
         LKEmptyState(
-            AppLanguage.resolve("orders.merge.label.ordersAvailableMerge", locale: locale),
+            AppLanguage.resolve("orders.merge.label.noMergeableOrders", locale: locale),
             systemImage: "tray",
             message: AppLanguage.resolve("orders.merge.message.ordersOnlyMerged", locale: locale)
         )
@@ -173,7 +173,7 @@ private extension OrderMergeCandidateSheet {
     @ViewBuilder
     var photoPicker: some View {
         if let selection = host.viewState.photoSelection {
-            MergePhotoPickerSheet(
+            MergePhotoPickerView(
                 selection: selection,
                 onToggle: {
                     send(OrderMergeIntent.PhotoToggled(index: Int32($0)))

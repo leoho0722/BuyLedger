@@ -7,20 +7,20 @@
 
 /// 依畫面順序排列的所有共用 Store，只比較識別值
 ///
-/// 父層以它比對同一次更新前後的 state，找出被移除的 Store
-struct SharedStoreList<Action: SendableMetatype> {
+/// 父層以它比對同一次更新前後的兩份清單，找出被移除的 Store
+struct SharedStoreList<Event: SendableMetatype> {
 
     // MARK: - Properties
 
     /// 依畫面順序的項目
-    let entries: [SharedStoreEntry<Action>]
+    let entries: [SharedStoreEntry<Event>]
 
     // MARK: - Init
 
     /// 建立清單
     ///
     /// - Parameter entries: 依畫面順序的項目
-    init(_ entries: [SharedStoreEntry<Action>]) {
+    init(_ entries: [SharedStoreEntry<Event>]) {
         self.entries = entries
     }
 }
@@ -43,7 +43,7 @@ extension SharedStoreList {
     ///
     /// - Parameter current: 更新後的清單
     /// - Returns: 被移除的項目，依畫面順序
-    func removed(comparedTo current: Self) -> [SharedStoreEntry<Action>] {
+    func removed(comparedTo current: Self) -> [SharedStoreEntry<Event>] {
         let remaining = Set(current.entries.map(\.id))
         return entries.filter { !remaining.contains($0.id) }
     }
@@ -54,17 +54,17 @@ extension SharedStoreList {
     ///
     /// - Parameters:
     ///   - current: 更新後的清單
-    ///   - handle: 處理一個輸出轉成的事件，和畫面取走輸出時用同一個函式
+    ///   - onEvent: 處理一個輸出轉成的事件，和畫面取走輸出時用同一個函式
     @MainActor
-    func finishRemoved(comparedTo current: Self, handle: @MainActor (_ action: Action) -> Void) {
+    func finishRemoved(comparedTo current: Self, onEvent: @MainActor (_ event: Event) -> Void) {
         let removed = removed(comparedTo: current)
         for entry in removed {
             // 畫面可能還沒消失，先停止它取走輸出
             entry.detach()
         }
-        let actions = removed.flatMap { $0.finish() }
-        for action in actions {
-            handle(action)
+        let events = removed.flatMap { $0.finish() }
+        for event in events {
+            onEvent(event)
         }
     }
 }

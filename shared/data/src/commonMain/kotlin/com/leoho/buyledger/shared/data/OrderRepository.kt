@@ -94,7 +94,7 @@ public class OrderRepository @LedgerAssemblyApi constructor(
      * @return 已儲存，或訂單已經在別處改過
      */
     override suspend fun saveOrder(input: OrderInput, base: LedgerOrder): PersistenceResult<OrderSaveOutcome> =
-        saveUnchanged(input, base, basePhotoHashes = null) { records, order, photoFiles ->
+        saveIfUnchanged(input, base, basePhotoHashes = null) { records, order, photoFiles ->
             photoFiles.write(photosByOrder = emptyMap(), unusedPhotos = input.photos) { records.update(order) }
         }
 
@@ -110,12 +110,13 @@ public class OrderRepository @LedgerAssemblyApi constructor(
         input: OrderInput,
         base: LedgerOrder,
         basePhotoHashes: List<String>,
-    ): PersistenceResult<OrderSaveOutcome> = saveUnchanged(input, base, basePhotoHashes) { records, order, photoFiles ->
-        photoFiles.write(mapOf(order.id to input.photos)) { photos ->
-            records.delete(order.id)
-            records.insert(order.copy(photos = photos.getValue(order.id)))
+    ): PersistenceResult<OrderSaveOutcome> =
+        saveIfUnchanged(input, base, basePhotoHashes) { records, order, photoFiles ->
+            photoFiles.write(mapOf(order.id to input.photos)) { photos ->
+                records.delete(order.id)
+                records.insert(order.copy(photos = photos.getValue(order.id)))
+            }
         }
-    }
 
     /**
      * 只更新訂單狀態，其他內容維持資料庫目前的值
@@ -213,7 +214,7 @@ public class OrderRepository @LedgerAssemblyApi constructor(
      * @param write 寫入訂單，收到的訂單已沿用資料庫的日期與商品識別碼
      * @return 已儲存；訂單已經改過時帶目前的內容與照片，已經刪除時沒有內容
      */
-    private suspend fun saveUnchanged(
+    private suspend fun saveIfUnchanged(
         input: OrderInput,
         base: LedgerOrder,
         basePhotoHashes: List<String>?,

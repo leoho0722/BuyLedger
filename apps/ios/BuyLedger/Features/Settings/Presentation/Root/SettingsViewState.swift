@@ -48,13 +48,13 @@ struct SettingsViewState: SharedViewState, Sendable {
     var monthlyProfitGoalTWD: Decimal?
 
     /// 是否已通過驗證並啟用 App 鎖定
-    var isBiometricUnlockEnabled: Bool
+    var isAppLockEnabled: Bool
 
     /// 是否同意收集使用情形、當機與執行速度的紀錄
     var isTelemetryAllowed: Bool
 
     /// 開啟設定頁當時裝置支援的辨識類型
-    var biometryType: BiometricAuthService.BiometryKind
+    var biometryKind: BiometricAuthService.BiometryKind
 
     /// 無法啟用 App 鎖定的說明，沒有時為 `nil`
     var alert: Alert?
@@ -79,16 +79,16 @@ extension SettingsViewState {
     init(_ state: SharedPresentation.settings.SettingsState, reader: SharedFieldReader) {
         let preferences = state.preferences
         let provider = AISummaryProvider(rawValue: preferences.aiSummaryProviderId) ?? .default
-        let biometryType: BiometricAuthService.BiometryKind
+        let biometryKind: BiometricAuthService.BiometryKind
         switch state.biometryKind {
         case .FACE:
-            biometryType = .faceID
+            biometryKind = .faceID
 
         case .FINGERPRINT:
-            biometryType = .touchID
+            biometryKind = .touchID
 
         case .UNAVAILABLE:
-            biometryType = .unavailable
+            biometryKind = .unavailable
         }
         self.init(
             language: AppLanguage(preferences.language),
@@ -111,9 +111,9 @@ extension SettingsViewState {
                 preferences.monthlyProfitGoalTwd,
                 field: "monthlyProfitGoalTwd"
             ),
-            isBiometricUnlockEnabled: preferences.isBiometricUnlockEnabled,
+            isAppLockEnabled: preferences.isAppLockEnabled,
             isTelemetryAllowed: TelemetryConsent(preferences.telemetryConsent).isAllowed,
-            biometryType: biometryType,
+            biometryKind: biometryKind,
             alert: state.alert.map { Alert($0) },
             appVersion: state.appVersion,
             showsMigrationStatusEntry: state.showsMigrationStatusEntry
@@ -233,7 +233,7 @@ extension SettingsViewState {
         case authenticationFailed
 
         /// 裝置目前不能進行本機驗證
-        case deviceUnsupported
+        case screenLockMissing
 
         /// 由共用模組的說明建立
         ///
@@ -243,8 +243,8 @@ extension SettingsViewState {
             case .AUTHENTICATION_FAILED:
                 self = .authenticationFailed
 
-            case .DEVICE_UNSUPPORTED:
-                self = .deviceUnsupported
+            case .SCREEN_LOCK_MISSING:
+                self = .screenLockMissing
             }
         }
 
@@ -254,7 +254,7 @@ extension SettingsViewState {
             case .authenticationFailed:
                 "settings.preference.message.authenticationFailedCancelled"
 
-            case .deviceUnsupported:
+            case .screenLockMissing:
                 "settings.preference.message.deviceCannotCurrently"
             }
         }
@@ -404,7 +404,7 @@ extension SettingsViewState {
 
     /// 依裝置辨識類型顯示的 App 鎖定說明
     var protectionDescription: LocalizedStringResource {
-        switch biometryType {
+        switch biometryKind {
         case .faceID:
             "settings.preference.message.whenEnabled"
 
@@ -451,9 +451,9 @@ extension SettingsViewState {
             defaultCurrency: snapshot.defaultCurrency,
             availableCurrencies: CurrencyCode.defaults,
             monthlyProfitGoalTWD: snapshot.monthlyProfitGoalTWD,
-            isBiometricUnlockEnabled: snapshot.isBiometricUnlockEnabled,
+            isAppLockEnabled: snapshot.isAppLockEnabled,
             isTelemetryAllowed: snapshot.telemetryConsent.isAllowed,
-            biometryType: .unavailable,
+            biometryKind: .unavailable,
             alert: nil,
             appVersion: "1.0",
             showsMigrationStatusEntry: true

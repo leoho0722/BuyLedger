@@ -64,7 +64,7 @@ struct MigrationRebuildTests {
     func perform_改回SwiftData之後兩邊不同_就地重建並切換() async throws {
         // Given
         let device = try MigrationTestDevice(inserting: [MigrationTestDevice.makeOrderRecord()])
-        try await device.switchToSharedStore { orders in
+        try await device.switchToSharedLedger { orders in
             try await orders.putOrder(.fixture(id: "B1"))
         }
         try device.rollBackToLegacyStore()
@@ -190,7 +190,7 @@ struct MigrationRebuildTests {
 
         // Then
         let status = try await launch.sharedStatus()
-        #expect(launch.blockReason == .switchAborted(.switchAborted))
+        #expect(launch.blockReason == .switchNotCompleted(.switchAborted))
         #expect(device.summaries.last?.outcome == .exportFailed)
         #expect(device.summaries.last?.recordCounts[.order] == readOrderCount)
         #expect(status.orderCount == 1)
@@ -275,7 +275,7 @@ struct MigrationRebuildTests {
         let launch = await device.launch()
 
         // Then
-        #expect(blockedLaunch.blockReason == .switchAborted(.insufficientSpace))
+        #expect(blockedLaunch.blockReason == .switchNotCompleted(.insufficientSpace))
         #expect(status.isRebuildPending)
         #expect(notes == ["changed"])
         #expect(launch.preparedMode == .sharedPrimary)

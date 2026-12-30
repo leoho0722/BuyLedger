@@ -38,7 +38,7 @@ struct BLUITestSeedSwitchTests {
         await launch.service.waitUntilIdle()
 
         // Then
-        let status = await launch.service.refreshedStatus()
+        let status = await launch.service.refreshStatus()
         let report = try #require(status.report)
         let ledger = try #require(report.ledger.status)
         #expect(gate == .ready)
@@ -71,7 +71,7 @@ struct BLUITestSeedSwitchTests {
         await launch.service.finishPreparing()
 
         // Then
-        let status = await launch.service.refreshedStatus()
+        let status = await launch.service.refreshStatus()
         let report = try #require(status.report)
         let ledger = try #require(report.ledger.status)
         #expect(status.gate == .ready)
@@ -86,7 +86,7 @@ struct BLUITestSeedSwitchTests {
         // 主內容出現之後再要求重新檢查也不會改變狀態頁
         launch.service.send(.refreshReport)
         await launch.service.waitUntilIdle()
-        #expect(await launch.service.refreshedStatus() == status)
+        #expect(await launch.service.refreshStatus() == status)
         try await launch.environment.object.close()
         try device.remove()
     }

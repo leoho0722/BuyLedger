@@ -511,7 +511,7 @@ extension OrdersCoordinator: SharedStoreOwner {
         case .edit(let output, let id):
             receiveFromEdit(output, id: id)
 
-        case .merge(.completed(let seed), let id):
+        case .merge(.sourcesSelected(let seed), let id):
             guard sheet?.id == id else {
                 // 使用者已經離開合併流程，不再開啟確認表單
                 return
@@ -614,7 +614,7 @@ private extension OrdersCoordinator {
         case .filtersChanged:
             scheduleCollapse()
 
-        case .datePeriodExcluded(let orderIDs):
+        case .ordersExcludedByDatePeriod(let orderIDs):
             guard let selectedOrderID, orderIDs.contains(selectedOrderID) else {
                 return
             }
@@ -657,7 +657,7 @@ private extension OrdersCoordinator {
     ///   - id: 送出輸出的 Store
     func receiveFromEdit(_ output: OrderEditViewOutput, id: ObjectIdentifier) {
         switch output {
-        case .closed, .orderCreated, .orderUpdated:
+        case .closeRequested, .orderCreated, .orderUpdated:
             closeSheet(id: id)
 
         case .ordersMerged(let orderID, let sourceIDs):

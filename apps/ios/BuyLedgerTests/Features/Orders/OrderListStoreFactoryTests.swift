@@ -159,7 +159,7 @@ struct OrderListStoreFactoryTests {
             handle.host.send(OrderListIntent.OrderSelectionToggled(orderId: "C"))
 
             // When
-            handle.host.send(OrderListIntent.BatchStatusPicked(status: .SHIPPING))
+            handle.host.send(OrderListIntent.BatchStatusSelected(status: .SHIPPING))
             await handle.host.waitUntil { statuses(in: $0) == [.shipping, .confirmed, .shipping] }
 
             // Then

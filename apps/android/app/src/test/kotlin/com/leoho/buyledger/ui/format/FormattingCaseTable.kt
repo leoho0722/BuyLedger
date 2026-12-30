@@ -243,7 +243,7 @@ private fun androidText(input: FormattingInput, locale: Locale): String {
 
         "percentUpToOneFractionDigit" -> formatPercent(decimal, 0..1)
 
-        "percentPoints" -> formatPercentPoints(decimal, input.fractionDigits())
+        "percentPoints" -> formatPercentValue(decimal, input.fractionDigits())
 
         "feePercent" -> formatFeePercent(decimal)
 

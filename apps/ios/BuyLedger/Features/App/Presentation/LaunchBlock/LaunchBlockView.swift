@@ -254,7 +254,7 @@ private extension LaunchBlockView {
                 .buttonStyle(.bordered)
                 .accessibilityIdentifier(BLAccessibilityID.LaunchBlock.recoverButton)
 
-        case .restoreFromSharedStore:
+        case .restoreFromSharedLedger:
             button
                 .buttonStyle(.borderedProminent)
                 .accessibilityIdentifier(BLAccessibilityID.LaunchBlock.restoreButton)
@@ -316,7 +316,7 @@ private extension LaunchBlockView {
             guard !isPresented else {
                 return
             }
-            send(AppSessionIntent.ConfirmationDismissed.shared)
+            send(AppSessionIntent.ConfirmationCancelled.shared)
         }
     }
 
@@ -417,7 +417,7 @@ private extension LaunchBlockView {
     LaunchBlockView(
         viewState: LaunchBlockViewState(
             block: LaunchBlock(
-                reason: .switchAborted(.insufficientSpace),
+                reason: .switchNotCompleted(.insufficientSpace),
                 legacyStore: .pending(orderCount: 1_240)
             )
         ),

@@ -52,7 +52,7 @@ final class LookupManagementInputFocusUITests: BLUITestCase {
         // Given
         let app = try launch(LaunchOptions(seed: .lookupsOnly))
         let management = try LookupManagementScreen(app: app).open(.paymentMethods)
-        try management.beginEditPaymentMethod(named: "信用卡")
+        try management.openPaymentMethodEditor(named: "信用卡")
         let field = management.paymentMethodNameField
         try requireCondition(
             field.value as? String == "信用卡",

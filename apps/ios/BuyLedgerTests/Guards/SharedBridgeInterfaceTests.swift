@@ -38,16 +38,16 @@ struct SharedBridgeInterfaceTests {
     /// - Note: 方法只比對名稱，不分辨屬於哪個型別；屬性不檢查
     /// - Note: Kotlin 介面的方法由 `SharedBridge/` 的型別實作也算，這時由共用模組呼叫
     @Test
-    func entryFunctions_每個函式_都有測試呼叫() throws {
+    func exportedFunctions_每個函式_都有測試呼叫() throws {
         // Given
         let summary = try interfaceSummary()
         let testSources = try bridgeTestSources()
 
         // When
-        let functions = entryFunctions(in: summary)
+        let functions = exportedFunctions(in: summary)
         let untestedFunctions = untestedFunctions(
             functions,
-            interfaceMethods: interfaceMethods(in: summary),
+            kotlinInterfaceMethods: kotlinInterfaceMethods(in: summary),
             in: testSources
         )
 
@@ -100,7 +100,7 @@ struct SharedBridgeInterfaceTests {
 
     /// 驗證方法以 `.` 開頭列出，套件命名空間裡重複的靜態版本與產生器自己的方法不列入
     @Test
-    func entryFunctions_合成摘要_列出進入點與方法() {
+    func exportedFunctions_合成摘要_列出進入點與方法() {
         // Given
         let summary = """
             ## BuyLedgerShared
@@ -132,7 +132,7 @@ struct SharedBridgeInterfaceTests {
             """
 
         // When
-        let functions = entryFunctions(in: summary)
+        let functions = exportedFunctions(in: summary)
 
         // Then
         #expect(functions == ["makeStore", ".close", ".cancel", ".default", ".open"])
@@ -200,8 +200,8 @@ struct SharedBridgeInterfaceTests {
 
         // When
         let untestedFunctions = untestedFunctions(
-            entryFunctions(in: summary),
-            interfaceMethods: interfaceMethods(in: summary),
+            exportedFunctions(in: summary),
+            kotlinInterfaceMethods: kotlinInterfaceMethods(in: summary),
             in: testSources
         )
 
@@ -259,7 +259,7 @@ private extension SharedBridgeInterfaceTests {
     ///
     /// - Parameter summary: 介面摘要
     /// - Returns: 函式名稱，依摘要的順序；方法以 `.` 開頭
-    func entryFunctions(in summary: String) -> [String] {
+    func exportedFunctions(in summary: String) -> [String] {
         let generatedMethods: Set = [".copy", ".sealedType"]
         let declaration = /^( *)(?:open|public)(?: final)? func `?(\w+)`?\(/
             .anchorsMatchLineEndings()
@@ -277,7 +277,7 @@ private extension SharedBridgeInterfaceTests {
     ///
     /// - Parameter summary: 介面摘要
     /// - Returns: 以 `.` 開頭的方法名稱
-    func interfaceMethods(in summary: String) -> Set<String> {
+    func kotlinInterfaceMethods(in summary: String) -> Set<String> {
         let requirement = /^ +func `?(\w+)`?\(/.anchorsMatchLineEndings()
         return Set(summary.matches(of: requirement).map { ".\($0.output.1)" })
     }
@@ -286,12 +286,12 @@ private extension SharedBridgeInterfaceTests {
     ///
     /// - Parameters:
     ///   - functions: 要檢查的函式名稱；方法以 `.` 開頭
-    ///   - interfaceMethods: 測試的型別有實作就不必呼叫的方法
+    ///   - kotlinInterfaceMethods: 測試的型別有實作就不必呼叫的方法
     ///   - sources: 測試註解與字串換成空格後的原始碼
     /// - Returns: 沒有呼叫的函式名稱，維持原本的順序
     func untestedFunctions(
         _ functions: [String],
-        interfaceMethods: Set<String> = [],
+        kotlinInterfaceMethods: Set<String> = [],
         in sources: [BlankedSwiftSource]
     ) -> [String] {
         let mentions = sources
@@ -303,7 +303,8 @@ private extension SharedBridgeInterfaceTests {
         let implementedMethods = mentions
             .filter { $0.output.1 != nil }
             .map { ".\($0.output.3)" }
-        let testedNames = Set(calledNames).union(interfaceMethods.intersection(implementedMethods))
+        let testedNames = Set(calledNames)
+            .union(kotlinInterfaceMethods.intersection(implementedMethods))
         return functions.filter { !testedNames.contains($0) }
     }
 

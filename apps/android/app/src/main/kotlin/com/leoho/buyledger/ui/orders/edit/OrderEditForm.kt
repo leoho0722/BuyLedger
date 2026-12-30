@@ -91,7 +91,7 @@ internal fun OrderEditFormContent(
             if (isReferenceLoadFailed) {
                 BLFormSection {
                     BLFormMessage(
-                        text = stringResource(R.string.orders_lookup_message_master_data_loaded),
+                        text = stringResource(R.string.orders_lookup_message_options_load_failed),
                         actionLabel = stringResource(R.string.common_action_button_retry),
                         onAction = { onIntent(OrderEditIntent.RetryRequested) },
                     )

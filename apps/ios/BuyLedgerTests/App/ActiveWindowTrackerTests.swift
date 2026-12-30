@@ -24,10 +24,10 @@ struct ActiveWindowTrackerTests {
     func isActive_兩個視窗都在前景_最後使用的才算() {
         // Given
         let tracker = ActiveWindowTracker()
-        tracker.window(ObjectIdentifier(firstWindow), changedTo: .active)
+        tracker.updateScenePhase(of: ObjectIdentifier(firstWindow), to: .active)
 
         // When
-        tracker.window(ObjectIdentifier(secondWindow), changedTo: .active)
+        tracker.updateScenePhase(of: ObjectIdentifier(secondWindow), to: .active)
 
         // Then
         #expect(!tracker.isActive(ObjectIdentifier(firstWindow)))
@@ -39,11 +39,11 @@ struct ActiveWindowTrackerTests {
     func window_切回前一個視窗_由它接手() {
         // Given
         let tracker = ActiveWindowTracker()
-        tracker.window(ObjectIdentifier(firstWindow), changedTo: .active)
-        tracker.window(ObjectIdentifier(secondWindow), changedTo: .active)
+        tracker.updateScenePhase(of: ObjectIdentifier(firstWindow), to: .active)
+        tracker.updateScenePhase(of: ObjectIdentifier(secondWindow), to: .active)
 
         // When
-        tracker.window(ObjectIdentifier(firstWindow), changedTo: .active)
+        tracker.updateScenePhase(of: ObjectIdentifier(firstWindow), to: .active)
         let isFirstActive = tracker.isActive(ObjectIdentifier(firstWindow))
         tracker.remove(ObjectIdentifier(firstWindow))
 
@@ -58,10 +58,10 @@ struct ActiveWindowTrackerTests {
     func window_短暫非使用中_順序不變() {
         // Given
         let tracker = ActiveWindowTracker()
-        tracker.window(ObjectIdentifier(firstWindow), changedTo: .active)
+        tracker.updateScenePhase(of: ObjectIdentifier(firstWindow), to: .active)
 
         // When
-        tracker.window(ObjectIdentifier(firstWindow), changedTo: .inactive)
+        tracker.updateScenePhase(of: ObjectIdentifier(firstWindow), to: .inactive)
 
         // Then
         #expect(tracker.isActive(ObjectIdentifier(firstWindow)))
@@ -72,11 +72,11 @@ struct ActiveWindowTrackerTests {
     func window_進入背景_由另一個視窗接手() {
         // Given
         let tracker = ActiveWindowTracker()
-        tracker.window(ObjectIdentifier(firstWindow), changedTo: .active)
-        tracker.window(ObjectIdentifier(secondWindow), changedTo: .active)
+        tracker.updateScenePhase(of: ObjectIdentifier(firstWindow), to: .active)
+        tracker.updateScenePhase(of: ObjectIdentifier(secondWindow), to: .active)
 
         // When
-        tracker.window(ObjectIdentifier(secondWindow), changedTo: .background)
+        tracker.updateScenePhase(of: ObjectIdentifier(secondWindow), to: .background)
 
         // Then
         #expect(tracker.isActive(ObjectIdentifier(firstWindow)))
@@ -89,7 +89,7 @@ struct ActiveWindowTrackerTests {
         let tracker = ActiveWindowTracker()
 
         // When
-        tracker.window(ObjectIdentifier(firstWindow), changedTo: .inactive)
+        tracker.updateScenePhase(of: ObjectIdentifier(firstWindow), to: .inactive)
 
         // Then
         #expect(!tracker.isActive(ObjectIdentifier(firstWindow)))

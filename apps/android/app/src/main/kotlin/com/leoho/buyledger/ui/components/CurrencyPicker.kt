@@ -40,7 +40,7 @@ fun CurrencyPicker(
         displayName = { currencyName(it, locale) },
         selection = OptionSelection.Single(selectedCode, onSelect),
         emptyState = OptionEmptyState(
-            title = stringResource(R.string.orders_edit_label_currencies_available),
+            title = stringResource(R.string.orders_edit_label_no_currencies),
             message = stringResource(R.string.orders_edit_message_internet_connection_required),
         ),
         onDismissRequest = onDismissRequest,

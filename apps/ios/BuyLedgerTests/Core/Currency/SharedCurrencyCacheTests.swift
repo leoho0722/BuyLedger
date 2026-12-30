@@ -51,28 +51,28 @@ struct SharedCurrencyCacheTests {
             testDescription: "這裡是空的",
             source: ["TWD", "USD"],
             current: [],
-            currentAge: 0,
+            secondsOlderThanSource: 0,
             expected: ["TWD", "USD"]
         ),
         CacheCopy(
             testDescription: "這裡比較舊",
             source: ["TWD", "USD"],
             current: ["JPY"],
-            currentAge: 60,
+            secondsOlderThanSource: 60,
             expected: ["TWD", "USD"]
         ),
         CacheCopy(
             testDescription: "這裡比較新",
             source: ["TWD", "USD"],
             current: ["JPY"],
-            currentAge: -60,
+            secondsOlderThanSource: -60,
             expected: ["JPY"]
         ),
         CacheCopy(
             testDescription: "另一份是空的",
             source: [],
             current: ["JPY"],
-            currentAge: 60,
+            secondsOlderThanSource: 60,
             expected: ["JPY"]
         ),
     ])
@@ -87,7 +87,7 @@ struct SharedCurrencyCacheTests {
             if !copy.current.isEmpty {
                 try await cache.replaceAll(
                     copy.current,
-                    updatedAt: Self.updatedAt.addingTimeInterval(-copy.currentAge)
+                    updatedAt: Self.updatedAt.addingTimeInterval(-copy.secondsOlderThanSource)
                 )
             }
 
@@ -148,7 +148,7 @@ extension SharedCurrencyCacheTests {
         let current: [String]
 
         /// 共用資料庫的快取比另一份舊幾秒，負的代表比較新
-        let currentAge: TimeInterval
+        let secondsOlderThanSource: TimeInterval
 
         /// 複製之後共用資料庫的幣別
         let expected: [String]

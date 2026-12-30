@@ -391,7 +391,7 @@ class OrderDetailStoreTest {
         send(OrderDetailIntent.DeleteTapped) { copy(isConfirmingDeletion = true) }
 
         // When
-        send(OrderDetailIntent.DeletionConfirmed) { copy(isConfirmingDeletion = false, isSaving = true) }
+        send(OrderDetailIntent.DeleteConfirmed) { copy(isConfirmingDeletion = false, isSaving = true) }
 
         // Then
         receive(OrderDeleted) { copy(isSaving = false, isClosing = true) }
@@ -407,8 +407,8 @@ class OrderDetailStoreTest {
         send(OrderDetailIntent.DeleteTapped) { copy(isConfirmingDeletion = true) }
 
         // When
-        send(OrderDetailIntent.DeletionDismissed) { copy(isConfirmingDeletion = false) }
-        send(OrderDetailIntent.DeletionConfirmed)
+        send(OrderDetailIntent.DeleteCancelled) { copy(isConfirmingDeletion = false) }
+        send(OrderDetailIntent.DeleteConfirmed)
 
         // Then
         assertEquals(emptyList(), edits.calls)
@@ -424,10 +424,10 @@ class OrderDetailStoreTest {
         send(OrderDetailIntent.DeleteTapped) { copy(isConfirmingDeletion = true) }
 
         // When
-        send(OrderDetailIntent.DeletionConfirmed) { copy(isConfirmingDeletion = false, isSaving = true) }
+        send(OrderDetailIntent.DeleteConfirmed) { copy(isConfirmingDeletion = false, isSaving = true) }
 
         // Then
-        receive(DeletionFailed) { copy(isSaving = false, notice = OrderDetailNotice.DELETE_FAILED) }
+        receive(DeleteFailed) { copy(isSaving = false, notice = OrderDetailNotice.DELETE_FAILED) }
         send(OrderDetailIntent.DeleteTapped) { copy(isConfirmingDeletion = true) }
     }
 
@@ -439,11 +439,11 @@ class OrderDetailStoreTest {
         val gate = CompletableDeferred<Unit>()
         edits.beforeReturn = { gate.await() }
         send(OrderDetailIntent.DeleteTapped) { copy(isConfirmingDeletion = true) }
-        send(OrderDetailIntent.DeletionConfirmed) { copy(isConfirmingDeletion = false, isSaving = true) }
+        send(OrderDetailIntent.DeleteConfirmed) { copy(isConfirmingDeletion = false, isSaving = true) }
 
         // When
         send(OrderDetailIntent.DeleteTapped)
-        send(OrderDetailIntent.DeletionConfirmed)
+        send(OrderDetailIntent.DeleteConfirmed)
         gate.complete(Unit)
 
         // Then

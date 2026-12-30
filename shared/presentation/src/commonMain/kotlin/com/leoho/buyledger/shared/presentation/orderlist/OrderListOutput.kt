@@ -37,7 +37,7 @@ public sealed interface OrderListOutput {
      *
      * @property orderIds 這次才被排除的訂單編號
      */
-    public data class DatePeriodExcluded(val orderIds: List<String>) : OrderListOutput
+    public data class OrdersExcludedByDatePeriod(val orderIds: List<String>) : OrderListOutput
 
     /**
      * 訂單已經不存在，父層關閉它的詳情與編輯表單

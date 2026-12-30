@@ -109,9 +109,9 @@ private extension DashboardOngoingCampaignsSection {
             progressItem(
                 title: "campaigns.list.label.arrived",
                 trailingText: campaign.arrivedCount.formatted(
-                    .progressCount(total: campaign.activeCount)
+                    .progressCount(total: campaign.expectedArrivalCount)
                 ),
-                value: campaign.deliveryRatio,
+                value: campaign.arrivalRatio,
                 usesSuccessTone: false
             )
 

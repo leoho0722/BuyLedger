@@ -85,14 +85,14 @@ struct LocalizationCatalogTests {
     ///
     /// - Throws: 讀取字串目錄失敗時丟出錯誤
     @Test
-    func hasUntranslatedEnglishValue_中文來源_不得與英文值相同() throws {
+    func isChineseKeyWithUntranslatedEnglish_中文來源_不得與英文值相同() throws {
         // Given
         let strings = try Self.catalogStrings(atRelativePath: Self.localizableCatalogPath)
         try #require(!strings.isEmpty)
 
         // When
         let untranslatedChineseKeys = strings
-            .filter { Self.hasUntranslatedEnglishValue(key: $0.key, value: $0.value) }
+            .filter { Self.isChineseKeyWithUntranslatedEnglish(key: $0.key, entry: $0.value) }
             .keys
             .sorted()
 
@@ -654,7 +654,7 @@ extension LocalizationCatalogTests {
                 expectedEnglishValue: "Revenue"
             ),
             Self(
-                key: "orders.general.message.orderSavedTry",
+                key: "orders.general.message.orderSaveFailed",
                 expectedExtractionState: nil,
                 expectedChineseValue: "訂單儲存失敗，請稍後再試。",
                 expectedEnglishValue: "The order could not be saved. Try again later."
@@ -767,14 +767,14 @@ private extension LocalizationCatalogTests {
     ///
     /// - Parameters:
     ///   - key: 字串目錄的 key
-    ///   - value: 該 key 的條目內容
+    ///   - entry: 該 key 的條目內容
     /// - Returns: 英文值仍與中文來源相同且不在允許清單時為 `true`
-    static func hasUntranslatedEnglishValue(key: String, value: Any) -> Bool {
-        let allowedSameSourceAndEnglishValues: Set<String> = ["VIP"]
+    static func isChineseKeyWithUntranslatedEnglish(key: String, entry: Any) -> Bool {
+        let keysAllowedToMatchEnglish: Set<String> = ["VIP"]
         guard key.range(of: #"[\x{3400}-\x{9FFF}]"#, options: .regularExpression) != nil,
-              let entry = value as? [String: Any],
-              entry["shouldTranslate"] as? Bool != false,
-              let localizations = entry["localizations"] as? [String: Any],
+              let record = entry as? [String: Any],
+              record["shouldTranslate"] as? Bool != false,
+              let localizations = record["localizations"] as? [String: Any],
               let traditionalChinese = localizations["zh-Hant"] as? [String: Any],
               let traditionalChineseUnit = traditionalChinese["stringUnit"] as? [String: Any],
               let traditionalChineseValue = traditionalChineseUnit["value"] as? String,
@@ -782,7 +782,7 @@ private extension LocalizationCatalogTests {
               let englishUnit = english["stringUnit"] as? [String: Any],
               let englishValue = englishUnit["value"] as? String,
               traditionalChineseValue == englishValue,
-              !allowedSameSourceAndEnglishValues.contains(key) else {
+              !keysAllowedToMatchEnglish.contains(key) else {
             return false
         }
         return true

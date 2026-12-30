@@ -212,13 +212,13 @@ class FakeCurrencyCatalog(
  * 不顯示系統畫面的本機驗證
  *
  * @property kind 裝置支援的生物辨識種類
- * @property isSupported 裝置有沒有設定螢幕鎖定，可以在途中改變
+ * @property canAuthenticate 裝置有沒有設定螢幕鎖定，可以在途中改變
  * @property result 驗證的結果，可以在途中改變
  * @property gate 每次驗證回覆之前等待的關卡
  */
 class FakeBiometricAuthenticator(
     private val kind: BiometryKind = BiometryKind.FINGERPRINT,
-    @Volatile var isSupported: Boolean = true,
+    @Volatile var canAuthenticate: Boolean = true,
     @Volatile var result: AuthenticationResult = AuthenticationResult.SUCCESS,
     private val gate: TestGate = TestGate(),
 ) : BiometricAuthenticator {
@@ -233,9 +233,9 @@ class FakeBiometricAuthenticator(
     /**
      * 裝置能不能驗證
      *
-     * @return 目前的 [isSupported]
+     * @return 目前的 [canAuthenticate]
      */
-    override fun isAvailable(): Boolean = isSupported
+    override fun isAvailable(): Boolean = canAuthenticate
 
     /**
      * 裝置支援的生物辨識種類

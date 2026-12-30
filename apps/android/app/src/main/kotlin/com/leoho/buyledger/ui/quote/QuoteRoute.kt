@@ -7,7 +7,7 @@ import com.leoho.buyledger.shared.presentation.quote.QuoteIntent
 import com.leoho.buyledger.shared.presentation.quote.QuoteOutput
 import com.leoho.buyledger.shared.presentation.quote.QuoteState
 import com.leoho.buyledger.ui.navigation.OnScreenAppeared
-import com.leoho.buyledger.ui.navigation.collectScreenState
+import com.leoho.buyledger.ui.navigation.collectStateAndOutputs
 import com.leoho.buyledger.ui.navigation.storeViewModel
 
 /**
@@ -19,7 +19,7 @@ import com.leoho.buyledger.ui.navigation.storeViewModel
 @Composable
 fun QuoteRoute(makeStore: () -> Store<QuoteState, QuoteIntent, QuoteOutput>, onBack: () -> Unit) {
     val model = storeViewModel(makeStore, handleOutput = {})
-    val state by model.collectScreenState()
+    val state by model.collectStateAndOutputs()
     OnScreenAppeared { model.store.send(QuoteIntent.ScreenAppeared) }
     QuoteScreen(content = state.content, onIntent = model.store::send, onBack = onBack)
 }

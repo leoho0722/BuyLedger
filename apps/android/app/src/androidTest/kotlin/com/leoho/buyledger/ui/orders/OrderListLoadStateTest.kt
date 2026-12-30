@@ -46,10 +46,10 @@ class OrderListLoadStateTest {
     fun retry_每次讀取都失敗_回到載入中後仍顯示失敗與重試鍵() {
         // Given
         val screen = launch(SeedProfile.EMPTY)
-        val failure = screen.string(R.string.orders_general_message_orders_loaded_try)
+        val failure = screen.string(R.string.orders_general_message_orders_load_failed)
         screen.openOrders()
         screen.waitForText(failure)
-        assertFalse(screen.isShown(screen.string(R.string.orders_list_label_matching_orders)))
+        assertFalse(screen.isShown(screen.string(R.string.orders_list_label_no_matching_orders)))
         gate.hold()
 
         // When
@@ -62,7 +62,7 @@ class OrderListLoadStateTest {
         screen.waitForText(failure)
         // 之後再有讀取時會停在關卡
         gate.hold()
-        assertTrue(screen.staysHidden(screen.string(R.string.orders_list_label_matching_orders)))
+        assertTrue(screen.staysHidden(screen.string(R.string.orders_list_label_no_matching_orders)))
         assertTrue(screen.isShown(screen.string(R.string.common_action_button_retry)))
         assertEquals(0, gate.waitingCount, "失敗之後又自己讀了一次")
     }
@@ -76,14 +76,14 @@ class OrderListLoadStateTest {
         screen.openOrders()
         screen.waitForText(R.string.orders_list_label_load_orders)
         gate.release()
-        screen.waitForText(R.string.orders_general_message_orders_loaded_try)
+        screen.waitForText(R.string.orders_general_message_orders_load_failed)
 
         // When
         screen.click(screen.string(R.string.common_action_button_retry))
 
         // Then
         screen.waitForOrderCount(3)
-        assertFalse(screen.isShown(screen.string(R.string.orders_general_message_orders_loaded_try)))
+        assertFalse(screen.isShown(screen.string(R.string.orders_general_message_orders_load_failed)))
     }
 
     // spectra-scenario: honest-state-feedback / Switching tabs after a load failure does not start a reload loop
@@ -96,7 +96,7 @@ class OrderListLoadStateTest {
         screen.waitForText(R.string.dashboard_overview_title_overview)
         screen.waitForDescription(screen.string(R.string.common_action_label_loading))
         gate.release()
-        screen.waitForText(R.string.orders_general_message_orders_loaded_try)
+        screen.waitForText(R.string.orders_general_message_orders_load_failed)
 
         // When／Then
         assertStaysFailed(screen, AppTab.ORDERS)
@@ -110,7 +110,7 @@ class OrderListLoadStateTest {
     fun selectTab_讀取途中離開分析_清單由載入中變成失敗() {
         // Given
         val screen = launch(SeedProfile.EMPTY)
-        val failure = screen.string(R.string.orders_general_message_orders_loaded_try)
+        val failure = screen.string(R.string.orders_general_message_orders_load_failed)
         screen.openOrders()
         screen.waitForText(failure)
         gate.hold()
@@ -141,7 +141,7 @@ class OrderListLoadStateTest {
     private fun assertStaysFailed(screen: ScreenDriver, tab: AppTab) {
         val name = screen.string(tab.titleId)
         val loading = screen.string(R.string.common_action_label_loading)
-        val failure = screen.string(R.string.orders_general_message_orders_loaded_try)
+        val failure = screen.string(R.string.orders_general_message_orders_load_failed)
         gate.hold()
         screen.openTab(tab)
         screen.waitForDescription(loading)
