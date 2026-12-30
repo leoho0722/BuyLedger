@@ -55,11 +55,11 @@ struct MigrationStateStoreReadTests {
     @Test
     func access_沒有狀態檔_尚未建立() throws {
         // Given
-        let directory = try MigrationStateStoreTestSupport.makeDirectory()
-        defer { MigrationStateStoreTestSupport.removeDirectory(directory) }
+        let directory = try MigrationStateTestDirectory()
+        defer { directory.remove() }
 
         // When
-        let store = MigrationStateStoreTestSupport.makeStore(in: directory)
+        let store = directory.makeStore()
 
         // Then
         #expect(store.access == .notEstablished)
@@ -72,14 +72,12 @@ struct MigrationStateStoreReadTests {
     @Test(arguments: MigrationStateStoreReadTests.unreadableContents)
     func access_讀不懂的內容_尚未建立(content: String) throws {
         // Given
-        let directory = try MigrationStateStoreTestSupport.makeDirectory()
-        defer { MigrationStateStoreTestSupport.removeDirectory(directory) }
-        try Data(content.utf8).write(
-            to: MigrationStateStoreTestSupport.stateFileURL(in: directory)
-        )
+        let directory = try MigrationStateTestDirectory()
+        defer { directory.remove() }
+        try Data(content.utf8).write(to: directory.stateFileURL)
 
         // When
-        let store = MigrationStateStoreTestSupport.makeStore(in: directory)
+        let store = directory.makeStore()
 
         // Then
         #expect(store.access == .notEstablished)
@@ -91,8 +89,8 @@ struct MigrationStateStoreReadTests {
     @Test
     func access_欄位齊全的狀態檔_讀出每個欄位() throws {
         // Given
-        let directory = try MigrationStateStoreTestSupport.makeDirectory()
-        defer { MigrationStateStoreTestSupport.removeDirectory(directory) }
+        let directory = try MigrationStateTestDirectory()
+        defer { directory.remove() }
         let content = """
             {"schemaVersion": 1, "primaryStore": "swiftData", "writerBuild": "100",
             "everSharedPrimary": true, "pendingMoveAside": "moved", "switchedAt": 1000,
@@ -100,12 +98,10 @@ struct MigrationStateStoreReadTests {
             "legacyDataThrough": 2500, "unfinishedImportCount": 2,
             "lastSwitchAttemptSourceChecksum": "abc"}
             """
-        try Data(content.utf8).write(
-            to: MigrationStateStoreTestSupport.stateFileURL(in: directory)
-        )
+        try Data(content.utf8).write(to: directory.stateFileURL)
 
         // When
-        let store = MigrationStateStoreTestSupport.makeStore(in: directory)
+        let store = directory.makeStore()
 
         // Then
         let expected = MigrationState(
@@ -137,18 +133,16 @@ struct MigrationStateStoreReadTests {
     ])
     func access_退役的時間不完整_當成沒有退役(fields: String) throws {
         // Given
-        let directory = try MigrationStateStoreTestSupport.makeDirectory()
-        defer { MigrationStateStoreTestSupport.removeDirectory(directory) }
+        let directory = try MigrationStateTestDirectory()
+        defer { directory.remove() }
         let content = """
             {"schemaVersion": 1, "primaryStore": "shared", "writerBuild": "100",
             "everSharedPrimary": true, "switchedAt": 1000, \(fields)}
             """
-        try Data(content.utf8).write(
-            to: MigrationStateStoreTestSupport.stateFileURL(in: directory)
-        )
+        try Data(content.utf8).write(to: directory.stateFileURL)
 
         // When
-        let store = MigrationStateStoreTestSupport.makeStore(in: directory)
+        let store = directory.makeStore()
 
         // Then
         let expected = MigrationState(
@@ -166,17 +160,15 @@ struct MigrationStateStoreReadTests {
     @Test
     func access_缺少writerBuild_視為空字串() throws {
         // Given
-        let directory = try MigrationStateStoreTestSupport.makeDirectory()
-        defer { MigrationStateStoreTestSupport.removeDirectory(directory) }
+        let directory = try MigrationStateTestDirectory()
+        defer { directory.remove() }
         let content = """
             {"schemaVersion": 1, "primaryStore": "swiftData", "everSharedPrimary": false}
             """
-        try Data(content.utf8).write(
-            to: MigrationStateStoreTestSupport.stateFileURL(in: directory)
-        )
+        try Data(content.utf8).write(to: directory.stateFileURL)
 
         // When
-        let store = MigrationStateStoreTestSupport.makeStore(in: directory)
+        let store = directory.makeStore()
 
         // Then
         let expected = MigrationState(
@@ -193,9 +185,9 @@ struct MigrationStateStoreReadTests {
     @Test
     func access_未寫回資料卻記為SwiftData為主_以共用資料庫為主() throws {
         // Given
-        let directory = try MigrationStateStoreTestSupport.makeDirectory()
-        defer { MigrationStateStoreTestSupport.removeDirectory(directory) }
-        let fileURL = MigrationStateStoreTestSupport.stateFileURL(in: directory)
+        let directory = try MigrationStateTestDirectory()
+        defer { directory.remove() }
+        let fileURL = directory.stateFileURL
         let original = Data(
             """
             {"schemaVersion": 1, "primaryStore": "swiftData", "writerBuild": "100",
@@ -205,7 +197,7 @@ struct MigrationStateStoreReadTests {
         try original.write(to: fileURL)
 
         // When
-        let store = MigrationStateStoreTestSupport.makeStore(in: directory)
+        let store = directory.makeStore()
 
         // Then
         let expected = MigrationState(
@@ -223,18 +215,16 @@ struct MigrationStateStoreReadTests {
     @Test
     func access_共用資料庫為主卻記為沒有未寫回資料_視為有未寫回資料() throws {
         // Given
-        let directory = try MigrationStateStoreTestSupport.makeDirectory()
-        defer { MigrationStateStoreTestSupport.removeDirectory(directory) }
+        let directory = try MigrationStateTestDirectory()
+        defer { directory.remove() }
         let content = """
             {"schemaVersion": 1, "primaryStore": "shared", "writerBuild": "100",
             "everSharedPrimary": false}
             """
-        try Data(content.utf8).write(
-            to: MigrationStateStoreTestSupport.stateFileURL(in: directory)
-        )
+        try Data(content.utf8).write(to: directory.stateFileURL)
 
         // When
-        let store = MigrationStateStoreTestSupport.makeStore(in: directory)
+        let store = directory.makeStore()
 
         // Then
         let expected = MigrationState(
@@ -251,14 +241,14 @@ struct MigrationStateStoreReadTests {
     @Test
     func access_較新的格式版本_回報版本() throws {
         // Given
-        let directory = try MigrationStateStoreTestSupport.makeDirectory()
-        defer { MigrationStateStoreTestSupport.removeDirectory(directory) }
+        let directory = try MigrationStateTestDirectory()
+        defer { directory.remove() }
         try Data(#"{"schemaVersion": 2, "primaryStore": "other"}"#.utf8).write(
-            to: MigrationStateStoreTestSupport.stateFileURL(in: directory)
+            to: directory.stateFileURL
         )
 
         // When
-        let store = MigrationStateStoreTestSupport.makeStore(in: directory)
+        let store = directory.makeStore()
 
         // Then
         #expect(store.access == .newerSchema(version: 2))
@@ -270,12 +260,12 @@ struct MigrationStateStoreReadTests {
     @Test
     func access_狀態檔讀不到_回報讀不到() throws {
         // Given
-        let directory = try MigrationStateStoreTestSupport.makeDirectory()
-        defer { MigrationStateStoreTestSupport.removeDirectory(directory) }
-        try MigrationStateStoreTestSupport.makeStateFileUnreadable(in: directory)
+        let directory = try MigrationStateTestDirectory()
+        defer { directory.remove() }
+        try directory.makeStateFileUnreadable()
 
         // When
-        let store = MigrationStateStoreTestSupport.makeStore(in: directory)
+        let store = directory.makeStore()
 
         // Then
         #expect(store.access == .unreadable)
@@ -287,11 +277,11 @@ struct MigrationStateStoreReadTests {
     @Test
     func reloadIfUnreadable_狀態檔可以讀取之後_讀出內容() throws {
         // Given
-        let directory = try MigrationStateStoreTestSupport.makeDirectory()
-        defer { MigrationStateStoreTestSupport.removeDirectory(directory) }
-        let fileURL = MigrationStateStoreTestSupport.stateFileURL(in: directory)
-        try MigrationStateStoreTestSupport.makeStateFileUnreadable(in: directory)
-        let store = MigrationStateStoreTestSupport.makeStore(in: directory)
+        let directory = try MigrationStateTestDirectory()
+        defer { directory.remove() }
+        let fileURL = directory.stateFileURL
+        try directory.makeStateFileUnreadable()
+        let store = directory.makeStore()
         try FileManager.default.removeItem(at: fileURL)
         try Data(MigrationStateStoreTestSupport.swiftDataStateJSON.utf8).write(to: fileURL)
 
@@ -313,10 +303,10 @@ struct MigrationStateStoreReadTests {
     @Test
     func reloadIfUnreadable_仍然讀不到_丟出readFailed() throws {
         // Given
-        let directory = try MigrationStateStoreTestSupport.makeDirectory()
-        defer { MigrationStateStoreTestSupport.removeDirectory(directory) }
-        try MigrationStateStoreTestSupport.makeStateFileUnreadable(in: directory)
-        let store = MigrationStateStoreTestSupport.makeStore(in: directory)
+        let directory = try MigrationStateTestDirectory()
+        defer { directory.remove() }
+        try directory.makeStateFileUnreadable()
+        let store = directory.makeStore()
 
         // When
         let error = #expect(throws: MigrationStateError.self) {

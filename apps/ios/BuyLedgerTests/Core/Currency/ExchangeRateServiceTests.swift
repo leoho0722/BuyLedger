@@ -151,7 +151,7 @@ private extension ExchangeRateServiceTests {
         let httpClient = MockHTTPClient()
         httpClient.dataResult = .success(
             try BackendClientTestSupport.makeHTTPResponse(
-                body: BackendClientTestSupport.contractSample(sample)
+                body: BackendContractSampleReader().read(sample)
             )
         )
         return httpClient

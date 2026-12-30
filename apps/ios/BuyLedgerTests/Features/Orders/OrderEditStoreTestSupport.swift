@@ -6,15 +6,12 @@
 //
 
 import BuyLedgerShared
-import BuyLedgerSharedData
 import BuyLedgerSharedPresentation
 import Foundation
 
 @testable import BuyLedger
 
-/// 使用訂單表單共用 Store 的測試共用的資料準備與等待
-///
-/// - Note: 等不到結果時不會返回，使用的 suite 要設時間上限
+/// 使用訂單表單共用 Store 的測試共用的訂單內容與欄位填寫
 enum OrderEditStoreTestSupport {
 
 }
@@ -22,32 +19,6 @@ enum OrderEditStoreTestSupport {
 // MARK: - Internal Method
 
 extension OrderEditStoreTestSupport {
-
-    /// 建立同一個共用資料庫的訂單讀寫
-    ///
-    /// - Parameter environment: 共用物件
-    /// - Returns: 訂單的讀寫
-    static func makeOrderAccess(
-        _ environment: KotlinReference<SharedEnvironment>
-    ) -> SharedOrderTestAccess {
-        SharedOrderTestAccess(environment: environment, makeUUID: { UUID() })
-    }
-
-    /// 以真的共用 Store 開啟表單，等到可以編輯
-    ///
-    /// - Parameters:
-    ///   - seed: 開啟表單的方式
-    ///   - environment: 共用物件
-    /// - Returns: 可以編輯的表單
-    @MainActor
-    static func openForm(
-        _ seed: any SharedPresentation.orderedit.OrderEditSeed,
-        in environment: KotlinReference<SharedEnvironment>
-    ) async -> OrderEditStoreFactory.Handle {
-        let handle = OrderEditStoreFactory.live(environment: environment).make(seed)
-        await handle.host.waitUntil { $0.phase == .editing }
-        return handle
-    }
 
     /// 填好新訂單的必填欄位：客戶、訂單來源與類別
     ///
@@ -57,44 +28,6 @@ extension OrderEditStoreTestSupport {
         host.send(SharedPresentation.orderedit.OrderEditIntent.CustomerNameChanged(name: "陳美惠"))
         host.send(SharedPresentation.orderedit.OrderEditIntent.OrderSourceSelected(name: "IG"))
         host.send(SharedPresentation.orderedit.OrderEditIntent.CategorySelected(name: "美妝"))
-    }
-
-    /// 在共用模組的暫存目錄寫好一張照片，和挑選照片的結果相同
-    ///
-    /// - Parameters:
-    ///   - id: 照片在表單裡的識別碼
-    ///   - content: 照片的內容
-    ///   - environment: 共用物件
-    /// - Returns: 寫好的暫存檔
-    /// - Throws: 寫不進暫存目錄時丟出檔案系統的錯誤
-    static func makeStagedPhoto(
-        id: String,
-        content: Data,
-        in environment: KotlinReference<SharedEnvironment>
-    ) throws -> StagedPhoto {
-        let fileName = StagedPhotoFileName(id: id, sha256: content.sha256)
-        let url = photoStagingDirectory(of: environment).appending(path: fileName.text)
-        try content.write(to: url)
-        return StagedPhoto(id: id, path: url.path)
-    }
-
-    /// 取得共用模組放照片暫存檔的目錄
-    ///
-    /// - Parameter environment: 共用物件
-    /// - Returns: 暫存目錄，資料庫開啟後就存在
-    static func photoStagingDirectory(of environment: KotlinReference<SharedEnvironment>) -> URL {
-        URL(
-            filePath: environment.object.photoStagingDirectory(),
-            directoryHint: .isDirectory
-        )
-    }
-
-    /// 取得共用模組放已存檔照片的目錄
-    ///
-    /// - Parameter environment: 共用物件
-    /// - Returns: 照片目錄，暫存目錄直接放在它底下
-    static func photosDirectory(of environment: KotlinReference<SharedEnvironment>) -> URL {
-        photoStagingDirectory(of: environment).deletingLastPathComponent()
     }
 
     /// 建立已填好必填欄位、備註空白的訂單 `A0001`

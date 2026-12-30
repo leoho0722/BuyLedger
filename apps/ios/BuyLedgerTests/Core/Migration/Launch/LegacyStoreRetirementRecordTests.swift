@@ -171,8 +171,7 @@ struct LegacyStoreRetirementRecordTests {
         let isFailing = LockedValue(true)
         var assembly = device.makeAssembly(at: MigrationTestDevice.nextDayTime)
         assembly.makeStateStore = { directory, writerBuild in
-            MigrationStateStoreTestSupport.makeStoreFailingStateWrite(
-                in: directory,
+            MigrationStateTestDirectory(url: directory).makeStoreFailingStateWrite(
                 writerBuild: writerBuild,
                 isFailing: { isFailing.value }
             )
@@ -218,9 +217,7 @@ struct LegacyStoreRetirementRecordTests {
         try device.rejectSharedMeta("legacyStoreRetiredAt")
         try await device.launchNextDay().terminate()
         try device.acceptSharedMeta("legacyStoreRetiredAt")
-        try FileManager.default.removeItem(
-            at: MigrationStateStoreTestSupport.stateFileURL(in: device.locations.rootDirectory)
-        )
+        try FileManager.default.removeItem(at: device.stateDirectory.stateFileURL)
 
         // When
         let launch = await device.launch(at: relaunchTime)
@@ -371,7 +368,7 @@ private extension LegacyStoreRetirementRecordTests {
         in directory: URL,
         writerBuild: String
     ) -> MigrationStateStore {
-        let sequenceFileURL = MigrationStateStoreTestSupport.sequenceFileURL(in: directory)
+        let sequenceFileURL = MigrationStateTestDirectory(url: directory).sequenceFileURL
         return MigrationStateStore(
             directory: directory,
             writerBuild: writerBuild,

@@ -31,9 +31,9 @@ struct MigrationStateStoreEstablishTests {
     @Test
     func establish_切換後沒有狀態檔_以共用資料庫為主() throws {
         // Given
-        let directory = try MigrationStateStoreTestSupport.makeDirectory()
-        defer { MigrationStateStoreTestSupport.removeDirectory(directory) }
-        let store = MigrationStateStoreTestSupport.makeStore(in: directory)
+        let directory = try MigrationStateTestDirectory()
+        defer { directory.remove() }
+        let store = directory.makeStore()
 
         // When
         try store.establish(
@@ -61,9 +61,9 @@ struct MigrationStateStoreEstablishTests {
     @Test
     func establish_寫回後沒有狀態檔_以SwiftData為主() throws {
         // Given
-        let directory = try MigrationStateStoreTestSupport.makeDirectory()
-        defer { MigrationStateStoreTestSupport.removeDirectory(directory) }
-        let store = MigrationStateStoreTestSupport.makeStore(in: directory)
+        let directory = try MigrationStateTestDirectory()
+        defer { directory.remove() }
+        let store = directory.makeStore()
 
         // When
         try store.establish(
@@ -92,9 +92,9 @@ struct MigrationStateStoreEstablishTests {
     @Test(arguments: MigrationStateStoreEstablishTests.timeCases)
     func establish_讀得到移轉紀錄_依時間先後推斷主要來源(timeCase: TimeCase) throws {
         // Given
-        let directory = try MigrationStateStoreTestSupport.makeDirectory()
-        defer { MigrationStateStoreTestSupport.removeDirectory(directory) }
-        let store = MigrationStateStoreTestSupport.makeStore(in: directory)
+        let directory = try MigrationStateTestDirectory()
+        defer { directory.remove() }
+        let store = directory.makeStore()
 
         // When
         try store.establish(
@@ -121,9 +121,9 @@ struct MigrationStateStoreEstablishTests {
     @Test
     func establish_共用資料庫打不開_以共用資料庫為主() throws {
         // Given
-        let directory = try MigrationStateStoreTestSupport.makeDirectory()
-        defer { MigrationStateStoreTestSupport.removeDirectory(directory) }
-        let store = MigrationStateStoreTestSupport.makeStore(in: directory)
+        let directory = try MigrationStateTestDirectory()
+        defer { directory.remove() }
+        let store = directory.makeStore()
 
         // When
         try store.establish(from: .unreadable)
@@ -146,10 +146,10 @@ struct MigrationStateStoreEstablishTests {
     @Test(arguments: MigrationStateStoreEstablishTests.timeCases)
     func establish_推斷時打不開之後讀得到_依時間重新推斷(timeCase: TimeCase) throws {
         // Given
-        let directory = try MigrationStateStoreTestSupport.makeDirectory()
-        defer { MigrationStateStoreTestSupport.removeDirectory(directory) }
-        try MigrationStateStoreTestSupport.makeStore(in: directory).establish(from: .unreadable)
-        let store = MigrationStateStore(directory: directory, writerBuild: "201")
+        let directory = try MigrationStateTestDirectory()
+        defer { directory.remove() }
+        try directory.makeStore().establish(from: .unreadable)
+        let store = MigrationStateStore(directory: directory.url, writerBuild: "201")
         let isInferenceNeeded = store.isInferenceNeeded
 
         // When
@@ -172,7 +172,7 @@ struct MigrationStateStoreEstablishTests {
         #expect(isInferenceNeeded)
         #expect(!store.isInferenceNeeded)
         #expect(store.access == .established(expected))
-        #expect(MigrationStateStoreTestSupport.makeStore(in: directory).access == store.access)
+        #expect(directory.makeStore().access == store.access)
     }
 
     /// 驗證記著切換時間的狀態檔不會因為共用資料庫的紀錄而改變
@@ -181,12 +181,12 @@ struct MigrationStateStoreEstablishTests {
     @Test
     func establish_記著切換時間_不重新推斷() throws {
         // Given
-        let directory = try MigrationStateStoreTestSupport.makeDirectory()
-        defer { MigrationStateStoreTestSupport.removeDirectory(directory) }
-        let fileURL = MigrationStateStoreTestSupport.stateFileURL(in: directory)
+        let directory = try MigrationStateTestDirectory()
+        defer { directory.remove() }
+        let fileURL = directory.stateFileURL
         let original = Data(MigrationStateStoreTestSupport.sharedStateJSON.utf8)
         try original.write(to: fileURL)
-        let store = MigrationStateStoreTestSupport.makeStore(in: directory)
+        let store = directory.makeStore()
 
         // When
         try store.establish(from: .readable(switchedAt: nil, landedAt: nil, retirement: nil))
@@ -202,9 +202,9 @@ struct MigrationStateStoreEstablishTests {
     @Test
     func establish_共用資料庫記著退役_寫進狀態檔() throws {
         // Given
-        let directory = try MigrationStateStoreTestSupport.makeDirectory()
-        defer { MigrationStateStoreTestSupport.removeDirectory(directory) }
-        let store = MigrationStateStoreTestSupport.makeStore(in: directory)
+        let directory = try MigrationStateTestDirectory()
+        defer { directory.remove() }
+        let store = directory.makeStore()
         let retirement = LegacyStoreRetirement(
             stoppedAt: EpochMilliseconds(2_000),
             dataThrough: EpochMilliseconds(1_500)
@@ -228,7 +228,7 @@ struct MigrationStateStoreEstablishTests {
             retirement: retirement
         )
         #expect(store.access == .established(expected))
-        #expect(MigrationStateStoreTestSupport.makeStore(in: directory).access == store.access)
+        #expect(directory.makeStore().access == store.access)
     }
 
     // spectra-scenario: legacy-store-import / A new device
@@ -238,9 +238,9 @@ struct MigrationStateStoreEstablishTests {
     @Test
     func establish_全新裝置_以SwiftData為主() throws {
         // Given
-        let directory = try MigrationStateStoreTestSupport.makeDirectory()
-        defer { MigrationStateStoreTestSupport.removeDirectory(directory) }
-        let store = MigrationStateStoreTestSupport.makeStore(in: directory)
+        let directory = try MigrationStateTestDirectory()
+        defer { directory.remove() }
+        let store = directory.makeStore()
 
         // When
         try store.establish(from: .missing)
@@ -260,15 +260,15 @@ struct MigrationStateStoreEstablishTests {
     @Test
     func establish_推斷完成_寫入狀態檔() throws {
         // Given
-        let directory = try MigrationStateStoreTestSupport.makeDirectory()
-        defer { MigrationStateStoreTestSupport.removeDirectory(directory) }
-        let store = MigrationStateStoreTestSupport.makeStore(in: directory)
+        let directory = try MigrationStateTestDirectory()
+        defer { directory.remove() }
+        let store = directory.makeStore()
 
         // When
         try store.establish(from: .unreadable)
 
         // Then
-        let reloaded = MigrationStateStoreTestSupport.makeStore(in: directory)
+        let reloaded = directory.makeStore()
         #expect(reloaded.access == store.access)
     }
 
@@ -278,17 +278,15 @@ struct MigrationStateStoreEstablishTests {
     @Test
     func establish_沒有值的欄位_不寫進狀態檔() throws {
         // Given
-        let directory = try MigrationStateStoreTestSupport.makeDirectory()
-        defer { MigrationStateStoreTestSupport.removeDirectory(directory) }
-        let store = MigrationStateStoreTestSupport.makeStore(in: directory)
+        let directory = try MigrationStateTestDirectory()
+        defer { directory.remove() }
+        let store = directory.makeStore()
 
         // When
         try store.establish(from: .missing)
 
         // Then
-        let object = try MigrationStateStoreTestSupport.readObject(
-            at: MigrationStateStoreTestSupport.stateFileURL(in: directory)
-        )
+        let object = try TestFileItem(url: directory.stateFileURL).readObject()
         let expectedKeys = ["everSharedPrimary", "primaryStore", "schemaVersion", "writerBuild"]
         #expect(object.keys.sorted() == expectedKeys)
     }
@@ -299,12 +297,12 @@ struct MigrationStateStoreEstablishTests {
     @Test
     func establish_已有狀態檔_不改寫檔案() throws {
         // Given
-        let directory = try MigrationStateStoreTestSupport.makeDirectory()
-        defer { MigrationStateStoreTestSupport.removeDirectory(directory) }
-        let fileURL = MigrationStateStoreTestSupport.stateFileURL(in: directory)
+        let directory = try MigrationStateTestDirectory()
+        defer { directory.remove() }
+        let fileURL = directory.stateFileURL
         let original = Data(MigrationStateStoreTestSupport.swiftDataStateJSON.utf8)
         try original.write(to: fileURL)
-        let store = MigrationStateStoreTestSupport.makeStore(in: directory)
+        let store = directory.makeStore()
 
         // When
         try store.establish(from: .unreadable)
@@ -319,9 +317,9 @@ struct MigrationStateStoreEstablishTests {
     @Test
     func establish_寫檔失敗_維持尚未建立() throws {
         // Given
-        let directory = try MigrationStateStoreTestSupport.makeDirectory()
-        defer { MigrationStateStoreTestSupport.removeDirectory(directory) }
-        let store = MigrationStateStoreTestSupport.makeStoreWithFailingWriter(in: directory)
+        let directory = try MigrationStateTestDirectory()
+        defer { directory.remove() }
+        let store = directory.makeStoreWithFailingWriter()
 
         // When
         let error = #expect(throws: MigrationStateError.self) {
@@ -343,10 +341,10 @@ struct MigrationStateStoreEstablishTests {
     @Test
     func establish_狀態檔讀不到_丟出notEstablished() throws {
         // Given
-        let directory = try MigrationStateStoreTestSupport.makeDirectory()
-        defer { MigrationStateStoreTestSupport.removeDirectory(directory) }
-        try MigrationStateStoreTestSupport.makeStateFileUnreadable(in: directory)
-        let store = MigrationStateStoreTestSupport.makeStore(in: directory)
+        let directory = try MigrationStateTestDirectory()
+        defer { directory.remove() }
+        try directory.makeStateFileUnreadable()
+        let store = directory.makeStore()
 
         // When
         let error = #expect(throws: MigrationStateError.self) {

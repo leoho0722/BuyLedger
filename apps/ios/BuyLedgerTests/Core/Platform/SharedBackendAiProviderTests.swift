@@ -33,7 +33,7 @@ struct SharedBackendAiProviderTests {
             makeClient: { client },
             makeKeyPair: { keyPair }
         )
-        let sample = try BackendClientTestSupport.contractSample("ai-credentials-request.json")
+        let sample = try BackendContractSampleReader().read("ai-credentials-request.json")
 
         // When
         _ = try await provider.issueCredential(providerId: "anthropic")
@@ -247,7 +247,7 @@ private extension SharedBackendAiProviderTests {
     func makeClient(respondingWith file: String) throws -> BackendClient {
         let response = BackendResponse(
             statusCode: 200,
-            body: try BackendClientTestSupport.contractSample(file)
+            body: try BackendContractSampleReader().read(file)
         )
         return BackendClient(fetchResponse: { _ throws(APIError) in response })
     }

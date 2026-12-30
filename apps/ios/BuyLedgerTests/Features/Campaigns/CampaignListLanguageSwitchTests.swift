@@ -29,7 +29,7 @@ struct CampaignListLanguageSwitchTests {
         english.language = .english
         let englishSupport = AppCoordinatorTestSupport(session: english)
         let englishHost = CampaignListStoreFactory.Handle(fixed: .makeSample(content: .failed)).host
-        let englishWindow = try await ViewLayoutMeasurementSupport.show(
+        let englishWindow = try await ViewLayoutMeasurer().show(
             Harness(session: englishSupport.dependencies.session, host: englishHost) {}
         )
         defer { close(englishWindow) }
@@ -37,7 +37,7 @@ struct CampaignListLanguageSwitchTests {
         let applied = AsyncStream<Void>.makeStream()
         let support = AppCoordinatorTestSupport()
         let host = CampaignListStoreFactory.Handle(fixed: .makeSample(content: .failed)).host
-        let window = try await ViewLayoutMeasurementSupport.show(
+        let window = try await ViewLayoutMeasurer().show(
             Harness(session: support.dependencies.session, host: host) {
                 applied.continuation.yield()
             }
@@ -142,7 +142,7 @@ private extension CampaignListLanguageSwitchTests {
     /// - Returns: 畫出的 PNG 資料
     /// - Throws: 沒有可用的視窗場景或畫面畫不出來時丟出錯誤
     func englishFailureImage(message: LocalizedStringResource) async throws -> Data {
-        let window = try await ViewLayoutMeasurementSupport.show(
+        let window = try await ViewLayoutMeasurer().show(
             BLLoadFailureView(message: message, onRetry: {})
                 .environment(\.locale, AppLanguage.english.locale)
                 .fixedSize(horizontal: true, vertical: false)
@@ -176,7 +176,7 @@ private extension CampaignListLanguageSwitchTests {
     /// - Parameter window: 顯示中的視窗
     /// - Returns: 最上層畫面的標題；找不到導覽控制器時為 `nil`
     func navigationTitle(in window: UIWindow) -> String? {
-        ViewLayoutMeasurementSupport.navigationController(in: window)?
+        ViewLayoutMeasurer().navigationController(in: window)?
             .topViewController?.navigationItem.title
     }
 

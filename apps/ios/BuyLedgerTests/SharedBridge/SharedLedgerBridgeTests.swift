@@ -23,7 +23,7 @@ struct SharedLedgerBridgeTests {
     /// - Throws: 呼叫共用物件失敗時丟出錯誤
     @Test
     func orderLedger_已有一筆訂單_讀回相同的內容() async throws {
-        try await SharedLedgerTestSupport.withLedger { environment in
+        try await SharedTestLedger().withEnvironment { environment in
             // Given
             let ledger = KotlinReference(environment.object.orderLedger())
             let order = SharedData.RawOrder.fixture(id: "A1")
@@ -46,7 +46,7 @@ struct SharedLedgerBridgeTests {
     /// - Throws: 呼叫共用物件失敗時丟出錯誤
     @Test
     func campaignLedger_已有開團與提醒_讀回相同的內容() async throws {
-        try await SharedLedgerTestSupport.withLedger { environment in
+        try await SharedTestLedger().withEnvironment { environment in
             // Given
             let ledger = KotlinReference(environment.object.campaignLedger())
             let writer = SharedContentTestWriter(environment: environment)
@@ -93,7 +93,7 @@ struct SharedLedgerBridgeTests {
     /// - Throws: 呼叫共用物件失敗時丟出錯誤
     @Test
     func lookupLedger_已有主檔_讀回目錄與使用筆數() async throws {
-        try await SharedLedgerTestSupport.withLedger { environment in
+        try await SharedTestLedger().withEnvironment { environment in
             // Given
             let ledger = KotlinReference(environment.object.lookupLedger())
             let writer = SharedContentTestWriter(environment: environment)
@@ -140,7 +140,7 @@ struct SharedLedgerBridgeTests {
     /// - Throws: 呼叫共用物件或存取檔案失敗時丟出錯誤
     @Test
     func ledgerInspector_照片檔不見_指出訂單() async throws {
-        try await SharedLedgerTestSupport.withLedger { environment in
+        try await SharedTestLedger().withEnvironment { environment in
             // Given
             let photoReader = KotlinReference(
                 makeLedgerPhotoReader(environment: environment.object)
@@ -186,7 +186,7 @@ struct SharedLedgerBridgeTests {
     /// - Throws: 寫入種子或呼叫共用物件失敗時丟出錯誤
     @Test
     func primarySwitchJournal_匯入完成_遷移狀態讀得到每一項() async throws {
-        try await SharedLedgerTestSupport.withLedger { environment in
+        try await SharedTestLedger().withEnvironment { environment in
             // Given
             let journal = KotlinReference(environment.object.primarySwitchJournal())
             let ledger = KotlinReference(environment.object.migrationLedger())
@@ -239,7 +239,7 @@ struct SharedLedgerBridgeTests {
     /// - Throws: 呼叫共用物件失敗時丟出錯誤
     @Test
     func primarySwitchJournal_匯入沒有完成_不記錄切換() async throws {
-        try await SharedLedgerTestSupport.withLedger { environment in
+        try await SharedTestLedger().withEnvironment { environment in
             // Given
             let journal = KotlinReference(environment.object.primarySwitchJournal())
             let retirement = SharedMigration.LegacyStoreRetirement(
@@ -269,7 +269,7 @@ struct SharedLedgerBridgeTests {
     /// - Throws: 呼叫共用物件失敗時丟出錯誤
     @Test
     func currencyCache_取代快取_讀回代碼與更新時間() async throws {
-        try await SharedLedgerTestSupport.withLedger { environment in
+        try await SharedTestLedger().withEnvironment { environment in
             // Given
             let cache = KotlinReference(environment.object.currencyCache())
 

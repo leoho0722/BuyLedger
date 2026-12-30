@@ -48,7 +48,7 @@ struct BuyLedgerDatabaseQuarantineTests {
         // Given
         let directory = try makeTemporaryDirectory()
         defer {
-            BuyLedgerDatabaseTestSupport.removeTemporaryDirectory(at: directory)
+            TestFileItem(url: directory).remove()
         }
         try writeStoreFiles(in: directory)
         let database = makeDatabase(in: directory)
@@ -74,7 +74,7 @@ struct BuyLedgerDatabaseQuarantineTests {
         // Given
         let directory = try makeTemporaryDirectory()
         defer {
-            BuyLedgerDatabaseTestSupport.removeTemporaryDirectory(at: directory)
+            TestFileItem(url: directory).remove()
         }
         let existingDirectory = directory.appendingPathComponent("Recovered-1", isDirectory: true)
         try FileManager.default.createDirectory(
@@ -100,7 +100,7 @@ struct BuyLedgerDatabaseQuarantineTests {
         // Given
         let directory = try makeTemporaryDirectory()
         defer {
-            BuyLedgerDatabaseTestSupport.removeTemporaryDirectory(at: directory)
+            TestFileItem(url: directory).remove()
         }
         let database = makeDatabase(in: directory)
 
@@ -122,7 +122,7 @@ struct BuyLedgerDatabaseQuarantineTests {
         // Given
         let directory = try makeTemporaryDirectory()
         defer {
-            BuyLedgerDatabaseTestSupport.removeTemporaryDirectory(at: directory)
+            TestFileItem(url: directory).remove()
         }
         try writeStoreFiles(in: directory)
         let database = makeDatabase(in: directory)
@@ -178,7 +178,7 @@ struct BuyLedgerDatabaseQuarantineTests {
         // Given
         let directory = try makeTemporaryDirectory()
         defer {
-            BuyLedgerDatabaseTestSupport.removeTemporaryDirectory(at: directory)
+            TestFileItem(url: directory).remove()
         }
         try writeStoreFiles(in: directory)
         let database = makeDatabase(in: directory)

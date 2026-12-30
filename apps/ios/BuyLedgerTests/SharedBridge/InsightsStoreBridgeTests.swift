@@ -22,7 +22,7 @@ struct InsightsStoreBridgeTests {
 
     // MARK: - Properties
 
-    /// 測試當作現在的時間，和 `SharedLedgerTestSupport.withLedger` 的預設時鐘相同，台北時間 2023-11-15 週三
+    /// 測試當作現在的時間，和 `SharedTestLedger` 的預設時鐘相同，台北時間 2023-11-15 週三
     private let now = Date(timeIntervalSince1970: 1_700_000_000)
 
     /// 驗證建立後是載入中，讀到訂單與開團後顯示過去 12 個月的統計、開團排行與熱力圖
@@ -30,9 +30,9 @@ struct InsightsStoreBridgeTests {
     /// - Throws: 建立資料庫、寫入資料或讀取串流失敗時丟出錯誤
     @Test("讀到訂單與開團後顯示過去 12 個月的統計")
     func makeInsightsStore_寫入訂單與開團_顯示過去十二個月的統計() async throws {
-        try await SharedLedgerTestSupport.withLedger { environment in
+        try await SharedTestLedger().withEnvironment { environment in
             // Given
-            try await InsightsStoreTestSupport.save(
+            try await InsightsTestLedger(environment: environment).save(
                 orders: [
                     LedgerOrder.fixture(
                         id: "1",
@@ -43,8 +43,7 @@ struct InsightsStoreBridgeTests {
                         campaignNames: ["春季團"]
                     ),
                 ],
-                campaigns: [.fixture(id: "campaign-1", name: "春季團")],
-                in: environment
+                campaigns: [.fixture(id: "campaign-1", name: "春季團")]
             )
 
             // When
@@ -55,7 +54,7 @@ struct InsightsStoreBridgeTests {
                 reader: .failingOnUnreadable
             )
             let analytics = try #require(
-                try await InsightsStoreTestSupport.settledAnalytics(of: facade)
+                try await InsightsStoreReader(facade: facade).settledAnalytics()
             )
 
             // Then
@@ -97,13 +96,13 @@ struct InsightsStoreBridgeTests {
     /// - Throws: 建立資料庫或讀取串流失敗時丟出錯誤
     @Test("沒有訂單時顯示空狀態")
     func makeInsightsStore_沒有訂單_顯示空狀態() async throws {
-        try await SharedLedgerTestSupport.withLedger { environment in
+        try await SharedTestLedger().withEnvironment { environment in
             // Given
             let facade = environment.object.makeInsightsStore()
             defer { facade.close() }
 
             // When
-            let content = try await InsightsStoreTestSupport.settledContent(of: facade)
+            let content = try await InsightsStoreReader(facade: facade).settledContent()
 
             // Then
             #expect(content == InsightsViewState.Content.empty)
@@ -115,15 +114,14 @@ struct InsightsStoreBridgeTests {
     /// - Throws: 建立資料庫、寫入資料或讀取串流失敗時丟出錯誤
     @Test("選擇過去 30 天後走勢換成逐日資料")
     func send_選擇過去30天_走勢換成逐日資料() async throws {
-        try await SharedLedgerTestSupport.withLedger { environment in
+        try await SharedTestLedger().withEnvironment { environment in
             // Given
-            try await InsightsStoreTestSupport.save(
-                orders: [LedgerOrder.fixture(id: "1", date: now, chargedAmount: 1_000)],
-                in: environment
+            try await InsightsTestLedger(environment: environment).save(
+                orders: [LedgerOrder.fixture(id: "1", date: now, chargedAmount: 1_000)]
             )
             let facade = environment.object.makeInsightsStore()
             defer { facade.close() }
-            _ = try await InsightsStoreTestSupport.settledContent(of: facade)
+            _ = try await InsightsStoreReader(facade: facade).settledContent()
 
             // When
             facade.send(
@@ -136,10 +134,7 @@ struct InsightsStoreBridgeTests {
                 reader: .failingOnUnreadable
             ).selectedRange
             let analytics = try #require(
-                try await InsightsStoreTestSupport.settledAnalytics(
-                    of: facade,
-                    range: .thirtyDays
-                )
+                try await InsightsStoreReader(facade: facade).settledAnalytics(range: .thirtyDays)
             )
 
             // Then
@@ -154,21 +149,19 @@ struct InsightsStoreBridgeTests {
     /// - Throws: 建立資料庫、寫入資料或讀取串流失敗時丟出錯誤
     @Test("顯示中新增訂單時直接換成新的統計")
     func state_顯示中新增訂單_直接換成新的統計() async throws {
-        try await SharedLedgerTestSupport.withLedger { environment in
+        try await SharedTestLedger().withEnvironment { environment in
             // Given
-            try await InsightsStoreTestSupport.save(
-                orders: [LedgerOrder.fixture(id: "1", date: now, chargedAmount: 1_000)],
-                in: environment
+            try await InsightsTestLedger(environment: environment).save(
+                orders: [LedgerOrder.fixture(id: "1", date: now, chargedAmount: 1_000)]
             )
             let facade = environment.object.makeInsightsStore()
             defer { facade.close() }
-            _ = try await InsightsStoreTestSupport.settledContent(of: facade)
+            _ = try await InsightsStoreReader(facade: facade).settledContent()
             var contents: [InsightsViewState.Content] = []
 
             // When
-            try await InsightsStoreTestSupport.save(
-                orders: [LedgerOrder.fixture(id: "2", date: now, chargedAmount: 500)],
-                in: environment
+            try await InsightsTestLedger(environment: environment).save(
+                orders: [LedgerOrder.fixture(id: "2", date: now, chargedAmount: 500)]
             )
             for try await state in facade.state.asAsyncSequence() {
                 let content = InsightsViewState(state, reader: .failingOnUnreadable).content
@@ -188,7 +181,7 @@ struct InsightsStoreBridgeTests {
     /// - Throws: 建立資料庫或讀取串流失敗時丟出錯誤
     @Test("點類別後取得一次導覽輸出，畫面出現沒有輸出")
     func send_畫面出現後點類別_只取得一次導覽輸出() async throws {
-        try await SharedLedgerTestSupport.withLedger { environment in
+        try await SharedTestLedger().withEnvironment { environment in
             // Given
             let facade = environment.object.makeInsightsStore()
             defer { facade.close() }
@@ -220,7 +213,7 @@ struct InsightsStoreBridgeTests {
     /// - Throws: 建立資料庫失敗時丟出錯誤
     @Test("重試沒有輸出，點開團與點類別依序交出輸出")
     func send_重試與點選_依序交出輸出() async throws {
-        try await SharedLedgerTestSupport.withLedger { environment in
+        try await SharedTestLedger().withEnvironment { environment in
             // Given
             let facade = environment.object.makeInsightsStore()
             defer { facade.close() }
@@ -250,10 +243,10 @@ struct InsightsStoreBridgeTests {
     /// - Throws: 建立資料庫或讀取串流失敗時丟出錯誤
     @Test("關閉後沒有輸出而且送出意圖沒有作用")
     func close_關閉後_沒有輸出而且送出意圖沒有作用() async throws {
-        try await SharedLedgerTestSupport.withLedger { environment in
+        try await SharedTestLedger().withEnvironment { environment in
             // Given
             let facade = environment.object.makeInsightsStore()
-            _ = try await InsightsStoreTestSupport.settledContent(of: facade)
+            _ = try await InsightsStoreReader(facade: facade).settledContent()
             facade.send(
                 intent: SharedPresentation.insights.InsightsIntent.CampaignTapped(name: "春季團")
             )

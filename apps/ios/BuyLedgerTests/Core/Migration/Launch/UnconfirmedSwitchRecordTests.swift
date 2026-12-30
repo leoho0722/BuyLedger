@@ -157,7 +157,7 @@ private extension UnconfirmedSwitchRecordTests {
         isWritten: Bool
     ) -> MigrationStateStore {
         let failure = Mutex(SwitchRecordFailure.pending)
-        let stateFileURL = MigrationStateStoreTestSupport.stateFileURL(in: directory)
+        let stateFileURL = MigrationStateTestDirectory(url: directory).stateFileURL
         return MigrationStateStore(
             directory: directory,
             writerBuild: writerBuild,

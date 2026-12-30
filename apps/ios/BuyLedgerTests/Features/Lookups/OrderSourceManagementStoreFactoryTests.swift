@@ -25,7 +25,7 @@ struct OrderSourceManagementStoreFactoryTests {
     /// - Throws: 建立或關閉資料庫失敗時丟出錯誤
     @Test("正式工廠建立的 handle 可以開啟新增表單")
     func make_共用資料庫_可以開啟新增表單() async throws {
-        try await SharedLedgerTestSupport.withLedger { environment in
+        try await SharedTestLedger().withEnvironment { environment in
             // Given
             let handle = OrderSourceManagementStoreFactory.live(environment: environment).make()
             let initial = handle.host.viewState
@@ -46,7 +46,7 @@ struct OrderSourceManagementStoreFactoryTests {
     /// - Throws: 建立或關閉資料庫失敗時丟出錯誤
     @Test("輸入名稱時焦點不動，確認捨棄後關閉並收起鍵盤")
     func send_輸入名稱後捨棄_關閉表單並收起鍵盤() async throws {
-        try await SharedLedgerTestSupport.withLedger { environment in
+        try await SharedTestLedger().withEnvironment { environment in
             // Given
             let handle = OrderSourceManagementStoreFactory.live(environment: environment).make()
             handle.host.send(OrderSourceManagementIntent.AddTapped.shared)
@@ -75,7 +75,7 @@ struct OrderSourceManagementStoreFactoryTests {
     /// - Throws: 建立資料庫、寫入主檔或關閉資料庫失敗時丟出錯誤
     @Test("費用數值輸入時焦點不動，移除該列後收起鍵盤")
     func send_輸入費用後移除該列_收起鍵盤且名稱保留() async throws {
-        try await SharedLedgerTestSupport.withLedger { environment in
+        try await SharedTestLedger().withEnvironment { environment in
             // Given
             let access = SharedLookupTestAccess(environment: environment)
             try await access.putOrderSource(.fixture(name: "蝦皮"))

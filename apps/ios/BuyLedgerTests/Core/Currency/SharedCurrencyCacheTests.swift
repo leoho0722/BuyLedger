@@ -19,7 +19,7 @@ struct SharedCurrencyCacheTests {
     /// - Throws: 建立或使用共用資料庫失敗時丟出錯誤
     @Test
     func replaceAll_已有快取_讀回新的內容() async throws {
-        try await SharedLedgerTestSupport.withLedger { environment in
+        try await SharedTestLedger().withEnvironment { environment in
             // Given
             let updatedAt = Date(timeIntervalSince1970: 1_700_000_000)
             let cache = SharedCurrencyCache(environment: environment)
@@ -71,7 +71,7 @@ struct SharedCurrencyCacheTests {
         ),
     ])
     func copy_兩份快取_保留比較新的一份(copy: CacheCopy) async throws {
-        try await SharedLedgerTestSupport.withLedger { environment in
+        try await SharedTestLedger().withEnvironment { environment in
             // Given
             let updatedAt = Date(timeIntervalSince1970: 1_700_000_000)
             let source = SwiftDataCurrencyCache(

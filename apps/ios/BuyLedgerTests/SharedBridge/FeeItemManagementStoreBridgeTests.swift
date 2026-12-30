@@ -42,7 +42,7 @@ struct FeeItemManagementStoreBridgeTests {
     /// - Throws: 建立資料庫或讀取串流失敗時丟出錯誤
     @Test("新增比例費用後表單關閉，清單與資料庫都是小數")
     func makeFeeItemManagementStore_新增比例費用_寫入後關閉表單() async throws {
-        try await SharedLedgerTestSupport.withLedger { environment in
+        try await SharedTestLedger().withEnvironment { environment in
             // Given
             let facade = environment.object.makeFeeItemManagementStore()
             facade.send(intent: FeeItemManagementIntent.AddTapped.shared)
@@ -89,7 +89,7 @@ struct FeeItemManagementStoreBridgeTests {
     /// - Throws: 建立資料庫、寫入主檔或讀取串流失敗時丟出錯誤
     @Test("編輯表單逐欄帶入既有設定，比例以百分比顯示")
     func send_編輯既有費用項目_表單逐欄帶入設定() async throws {
-        try await SharedLedgerTestSupport.withLedger { environment in
+        try await SharedTestLedger().withEnvironment { environment in
             // Given
             try await SharedLookupTestAccess(environment: environment).putFeeItem(
                 .fixture(
@@ -138,7 +138,7 @@ struct FeeItemManagementStoreBridgeTests {
     /// - Throws: 建立資料庫失敗時丟出錯誤
     @Test("比例超過百分之百時表單留著並顯示原因")
     func send_比例超過百分之百_留在表單顯示原因() async throws {
-        try await SharedLedgerTestSupport.withLedger { environment in
+        try await SharedTestLedger().withEnvironment { environment in
             // Given
             let facade = environment.object.makeFeeItemManagementStore()
             facade.send(intent: FeeItemManagementIntent.AddTapped.shared)
@@ -171,7 +171,7 @@ struct FeeItemManagementStoreBridgeTests {
     /// - Throws: 建立資料庫、寫入主檔或讀取串流失敗時丟出錯誤
     @Test("別處修改後存檔時標示原因，載入最新內容後可以再編輯")
     func send_別處已修改_標示原因並載入最新內容() async throws {
-        try await SharedLedgerTestSupport.withLedger { environment in
+        try await SharedTestLedger().withEnvironment { environment in
             // Given
             let access = SharedLookupTestAccess(environment: environment)
             try await access.putFeeItem(
@@ -208,7 +208,7 @@ struct FeeItemManagementStoreBridgeTests {
     /// - Throws: 建立資料庫或讀取串流失敗時丟出錯誤
     @Test("沒有輸出，關閉後送出意圖沒有作用")
     func close_關閉後_沒有輸出而且送出意圖沒有作用() async throws {
-        try await SharedLedgerTestSupport.withLedger { environment in
+        try await SharedTestLedger().withEnvironment { environment in
             // Given
             let facade = environment.object.makeFeeItemManagementStore()
             var outputCount: Int64?

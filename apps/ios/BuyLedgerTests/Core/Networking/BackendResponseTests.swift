@@ -35,7 +35,7 @@ struct BackendResponseTests {
         let codes = try files.map {
             BackendResponse(
                 statusCode: 503,
-                body: try BackendClientTestSupport.contractSample($0)
+                body: try BackendContractSampleReader().read($0)
             ).errorCode
         }
 

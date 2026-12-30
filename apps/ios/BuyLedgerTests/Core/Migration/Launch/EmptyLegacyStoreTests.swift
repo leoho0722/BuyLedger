@@ -300,13 +300,13 @@ struct EmptyLegacyStoreTests {
         let device = try await makeDeviceWithoutLegacyRecords()
         let launch = await device.launch(device.makeAssembly())
         let root = device.locations.rootDirectory
-        try MigrationStateStoreTestSupport.setPermissions(0o555, at: root)
+        try TestFileItem(url: root).setPermissions(0o555)
 
         // When
         _ = await launch.perform(makeRequest(.restoreFromSharedLedger))
 
         // Then
-        try MigrationStateStoreTestSupport.setPermissions(0o755, at: root)
+        try TestFileItem(url: root).setPermissions(0o755)
         #expect(launch.status.gate == .blocked(failedBlock))
         #expect(device.state?.primaryStore == .swiftData)
         #expect(try device.legacyPhotos().isEmpty)
@@ -353,10 +353,9 @@ struct EmptyLegacyStoreTests {
         #expect(movedNames.count == 1)
         let movedDirectory = device.locations.rootDirectory
             .appending(path: try #require(movedNames.first))
-        let movedOrderIDs = try SQLiteTestDatabase.firstColumnValues(
-            of: "SELECT id FROM LedgerOrder ORDER BY id",
-            at: movedDirectory.appending(path: device.sharedDatabaseURL.lastPathComponent)
-        )
+        let movedOrderIDs = try SQLiteTestDatabase(
+            url: movedDirectory.appending(path: device.sharedDatabaseURL.lastPathComponent)
+        ).firstColumnValues(of: "SELECT id FROM LedgerOrder ORDER BY id")
         let movedPhotoURL = movedDirectory
             .appending(path: device.locations.photosDirectory.lastPathComponent)
             .appending(path: photo.sha256)
@@ -434,10 +433,10 @@ struct EmptyLegacyStoreTests {
         let retiredNames = try device.movedAsideDirectoryNames()
         #expect(retiredNames.count == retiredCount + 1)
         let retiredName = try #require(retiredNames.max())
-        let retiredOrderIDs = try SQLiteTestDatabase.firstColumnValues(
-            of: "SELECT id FROM LedgerOrder ORDER BY id",
-            at: device.locations.rootDirectory.appending(path: "\(retiredName)/BuyLedger-shared.db")
-        )
+        let retiredOrderIDs = try SQLiteTestDatabase(
+            url: device.locations.rootDirectory
+                .appending(path: "\(retiredName)/BuyLedger-shared.db")
+        ).firstColumnValues(of: "SELECT id FROM LedgerOrder ORDER BY id")
         #expect(retiredOrderIDs == orderIDs)
         try await launch.terminate()
         try device.remove()

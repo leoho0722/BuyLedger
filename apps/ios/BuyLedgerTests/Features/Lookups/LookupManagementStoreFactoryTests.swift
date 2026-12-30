@@ -22,7 +22,7 @@ struct LookupManagementStoreFactoryTests {
     /// - Throws: 建立資料庫、寫入主檔或關閉資料庫失敗時丟出錯誤
     @Test("依主檔種類建立的 handle 只列出自己的項目")
     func make_兩種主檔_各自列出自己的項目() async throws {
-        try await SharedLedgerTestSupport.withLedger { environment in
+        try await SharedTestLedger().withEnvironment { environment in
             // Given
             let access = SharedLookupTestAccess(environment: environment)
             try await access.putCategory("服飾")
@@ -47,7 +47,7 @@ struct LookupManagementStoreFactoryTests {
     /// - Throws: 建立或關閉資料庫失敗時丟出錯誤
     @Test("建立時還沒讀到主檔，送出新增後畫面值立即是開啟的表單")
     func send_點擊新增_立即開啟表單() async throws {
-        try await SharedLedgerTestSupport.withLedger { environment in
+        try await SharedTestLedger().withEnvironment { environment in
             // Given
             let handle = LookupManagementStoreFactory.live(environment: environment).make(.category)
             let initial = handle.host.viewState

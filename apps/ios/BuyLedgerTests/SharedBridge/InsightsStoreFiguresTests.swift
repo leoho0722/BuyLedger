@@ -21,7 +21,7 @@ struct InsightsStoreFiguresTests {
 
     // MARK: - Properties
 
-    /// 測試當作現在的時間，和 `SharedLedgerTestSupport.withLedger` 的預設時鐘相同，2023 年 11 月
+    /// 測試當作現在的時間，和 `SharedTestLedger` 的預設時鐘相同，2023 年 11 月
     private let now = Date(timeIntervalSince1970: 1_700_000_000)
 
     /// 落在上一個 12 個月期間的時間，2022 年 8 月
@@ -33,14 +33,13 @@ struct InsightsStoreFiguresTests {
     /// - Throws: 建立資料庫、寫入資料或讀取串流失敗時丟出錯誤
     @Test("獲利由 300 降為 100 的比值捨入到小數十位")
     func profitChange_比值除不盡_捨入到小數十位() async throws {
-        try await SharedLedgerTestSupport.withLedger { environment in
+        try await SharedTestLedger().withEnvironment { environment in
             // Given
-            try await InsightsStoreTestSupport.save(
+            try await InsightsTestLedger(environment: environment).save(
                 orders: [
                     LedgerOrder.fixture(id: "previous", date: previousPeriod, chargedAmount: 300),
                     LedgerOrder.fixture(id: "current", date: now, chargedAmount: 100),
-                ],
-                in: environment
+                ]
             )
 
             // When
@@ -59,14 +58,14 @@ struct InsightsStoreFiguresTests {
     /// - Note: 第二筆訂單的來源國當地運費為零
     @Test("各成本區塊相加等於總成本")
     func costSegments_同名費用跨訂單加總_區塊相加等於總成本() async throws {
-        try await SharedLedgerTestSupport.withLedger { environment in
+        try await SharedTestLedger().withEnvironment { environment in
             // Given
             let packaging = OrderFeeEntry.fixture(
                 name: "包材費",
                 calculation: .fixedAmount,
                 value: 30
             )
-            try await InsightsStoreTestSupport.save(
+            try await InsightsTestLedger(environment: environment).save(
                 orders: [
                     LedgerOrder.fixture(
                         id: "1",
@@ -83,8 +82,7 @@ struct InsightsStoreFiguresTests {
                         chargedAmount: 1_000,
                         feeEntries: [packaging]
                     ),
-                ],
-                in: environment
+                ]
             )
 
             // When
@@ -109,15 +107,14 @@ struct InsightsStoreFiguresTests {
     /// - Throws: 建立資料庫、寫入資料或讀取串流失敗時丟出錯誤
     @Test("獲利相同的類別依名稱中的數字排列")
     func categories_獲利相同_依名稱排列() async throws {
-        try await SharedLedgerTestSupport.withLedger { environment in
+        try await SharedTestLedger().withEnvironment { environment in
             // Given
-            try await InsightsStoreTestSupport.save(
+            try await InsightsTestLedger(environment: environment).save(
                 orders: [
                     makeOrder(id: "1", category: "Item 10", profit: 500),
                     makeOrder(id: "2", category: "Item 2", profit: 500),
                     makeOrder(id: "3", category: "snacks", profit: 800),
-                ],
-                in: environment
+                ]
             )
 
             // When
@@ -136,13 +133,12 @@ struct InsightsStoreFiguresTests {
     /// - Note: 選擇相同的期間不會重新計算，所以兩種期間輪流選擇
     @Test("獲利相同的類別重算二十次的順序都相同")
     func categories_多個類別獲利相同_重算後順序不變() async throws {
-        try await SharedLedgerTestSupport.withLedger { environment in
+        try await SharedTestLedger().withEnvironment { environment in
             // Given
-            try await InsightsStoreTestSupport.save(
+            try await InsightsTestLedger(environment: environment).save(
                 orders: [7, 12, 3, 10, 1, 9, 5, 11, 2, 8, 6, 4].map {
                     makeOrder(id: "\($0)", category: "Item \($0)", profit: 500)
-                },
-                in: environment
+                }
             )
             let expectedNames = [
                 "Item 1",
@@ -171,7 +167,7 @@ struct InsightsStoreFiguresTests {
                     )
                 )
                 let analytics = try #require(
-                    try await InsightsStoreTestSupport.settledAnalytics(of: facade, range: range)
+                    try await InsightsStoreReader(facade: facade).settledAnalytics(range: range)
                 )
                 results.append(analytics.categories.map(\.name))
             }
@@ -188,9 +184,9 @@ struct InsightsStoreFiguresTests {
     /// - Throws: 建立資料庫、寫入資料或讀取串流失敗時丟出錯誤
     @Test("開團依毛利由高到低排列，沒有訂單的開團不列入")
     func campaignRanks_依毛利遞減且排除無訂單開團_名次由一起算() async throws {
-        try await SharedLedgerTestSupport.withLedger { environment in
+        try await SharedTestLedger().withEnvironment { environment in
             // Given
-            try await InsightsStoreTestSupport.save(
+            try await InsightsTestLedger(environment: environment).save(
                 orders: [
                     makeOrder(id: "1", campaign: "Camp-A", profit: 3_000),
                     makeOrder(id: "2", campaign: "Camp-B", profit: 1_200),
@@ -198,8 +194,7 @@ struct InsightsStoreFiguresTests {
                 ],
                 campaigns: ["Camp-A", "Camp-B", "Camp-C", "Camp-D"].map {
                     Campaign.fixture(id: $0, name: $0)
-                },
-                in: environment
+                }
             )
 
             // When
@@ -219,9 +214,9 @@ struct InsightsStoreFiguresTests {
     /// - Throws: 建立資料庫、寫入資料或讀取串流失敗時丟出錯誤
     @Test("毛利相同的開團依名稱中的數字排列")
     func campaignRanks_毛利相同_依名稱排列() async throws {
-        try await SharedLedgerTestSupport.withLedger { environment in
+        try await SharedTestLedger().withEnvironment { environment in
             // Given
-            try await InsightsStoreTestSupport.save(
+            try await InsightsTestLedger(environment: environment).save(
                 orders: [
                     makeOrder(id: "1", campaign: "Item 10", profit: 500),
                     makeOrder(id: "2", campaign: "Item 2", profit: 500),
@@ -231,8 +226,7 @@ struct InsightsStoreFiguresTests {
                     Campaign.fixture(id: "1", name: "Item 10"),
                     Campaign.fixture(id: "2", name: "Item 2"),
                     Campaign.fixture(id: "3", name: "Tea"),
-                ],
-                in: environment
+                ]
             )
 
             // When
@@ -251,12 +245,11 @@ struct InsightsStoreFiguresTests {
     /// - Throws: 建立資料庫、寫入資料或讀取串流失敗時丟出錯誤
     @Test("毛利與名稱都相同的開團依編號排列")
     func campaignRanks_毛利與名稱都相同_依編號排列() async throws {
-        try await SharedLedgerTestSupport.withLedger { environment in
+        try await SharedTestLedger().withEnvironment { environment in
             // Given
-            try await InsightsStoreTestSupport.save(
+            try await InsightsTestLedger(environment: environment).save(
                 orders: [makeOrder(id: "1", campaign: "Tea", profit: 500)],
-                campaigns: ["b", "a2", "A", "a10"].map { Campaign.fixture(id: $0, name: "Tea") },
-                in: environment
+                campaigns: ["b", "a2", "A", "a10"].map { Campaign.fixture(id: $0, name: "Tea") }
             )
 
             // When
@@ -274,17 +267,16 @@ struct InsightsStoreFiguresTests {
     /// - Note: 分解形式以 U+304B 開頭，排在 U+304C 之前；比對訂單時兩種形式視為同名，所以都計入同一筆訂單
     @Test("名稱只差 Unicode 形式的開團依純量值排列")
     func campaignRanks_名稱只差Unicode形式_依純量值排列() async throws {
-        try await SharedLedgerTestSupport.withLedger { environment in
+        try await SharedTestLedger().withEnvironment { environment in
             // Given
             let composed = "\u{304C}"
             let decomposed = "\u{304B}\u{3099}"
-            try await InsightsStoreTestSupport.save(
+            try await InsightsTestLedger(environment: environment).save(
                 orders: [makeOrder(id: "1", campaign: composed, profit: 500)],
                 campaigns: [
                     Campaign.fixture(id: "1", name: composed),
                     Campaign.fixture(id: "2", name: decomposed),
-                ],
-                in: environment
+                ]
             )
 
             // When
@@ -312,7 +304,7 @@ private extension InsightsStoreFiguresTests {
     ) async throws -> InsightsAnalytics? {
         let facade = environment.object.makeInsightsStore()
         defer { facade.close() }
-        return try await InsightsStoreTestSupport.settledAnalytics(of: facade)
+        return try await InsightsStoreReader(facade: facade).settledAnalytics()
     }
 
     /// 建立只屬於一個類別、沒有成本的訂單，獲利等於收款金額

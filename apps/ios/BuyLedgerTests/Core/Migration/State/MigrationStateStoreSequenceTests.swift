@@ -19,11 +19,11 @@ struct MigrationStateStoreSequenceTests {
     @Test
     func sequences_沒有序號檔_回傳nil() throws {
         // Given
-        let directory = try MigrationStateStoreTestSupport.makeDirectory()
-        defer { MigrationStateStoreTestSupport.removeDirectory(directory) }
+        let directory = try MigrationStateTestDirectory()
+        defer { directory.remove() }
 
         // When
-        let store = MigrationStateStoreTestSupport.makeStore(in: directory)
+        let store = directory.makeStore()
 
         // Then
         #expect(store.sequences == nil)
@@ -35,14 +35,12 @@ struct MigrationStateStoreSequenceTests {
     @Test
     func sequences_序號檔讀不懂_回傳nil() throws {
         // Given
-        let directory = try MigrationStateStoreTestSupport.makeDirectory()
-        defer { MigrationStateStoreTestSupport.removeDirectory(directory) }
-        try Data("not json".utf8).write(
-            to: MigrationStateStoreTestSupport.sequenceFileURL(in: directory)
-        )
+        let directory = try MigrationStateTestDirectory()
+        defer { directory.remove() }
+        try Data("not json".utf8).write(to: directory.sequenceFileURL)
 
         // When
-        let store = MigrationStateStoreTestSupport.makeStore(in: directory)
+        let store = directory.makeStore()
 
         // Then
         #expect(store.sequences == nil)
@@ -54,16 +52,16 @@ struct MigrationStateStoreSequenceTests {
     @Test
     func recordUnfinishedLaunch_沒有序號檔_兩個序號不相等() throws {
         // Given
-        let directory = try MigrationStateStoreTestSupport.makeDirectory()
-        defer { MigrationStateStoreTestSupport.removeDirectory(directory) }
-        let store = MigrationStateStoreTestSupport.makeStore(in: directory)
+        let directory = try MigrationStateTestDirectory()
+        defer { directory.remove() }
+        let store = directory.makeStore()
 
         // When
         try store.recordUnfinishedLaunch()
         try store.recordUnfinishedLaunch()
 
         // Then
-        let reloaded = MigrationStateStoreTestSupport.makeStore(in: directory)
+        let reloaded = directory.makeStore()
         #expect(
             reloaded.sequences
                 == MigrationSequences(
@@ -80,21 +78,19 @@ struct MigrationStateStoreSequenceTests {
     @Test
     func clearUnfinishedLaunches_有次數_歸零且序號不變() throws {
         // Given
-        let directory = try MigrationStateStoreTestSupport.makeDirectory()
-        defer { MigrationStateStoreTestSupport.removeDirectory(directory) }
+        let directory = try MigrationStateTestDirectory()
+        defer { directory.remove() }
         let content = """
             {"writeIntentSequence": 7, "secondaryAppliedSequence": 7, "unfinishedLaunchCount": 4}
             """
-        try Data(content.utf8).write(
-            to: MigrationStateStoreTestSupport.sequenceFileURL(in: directory)
-        )
-        let store = MigrationStateStoreTestSupport.makeStore(in: directory)
+        try Data(content.utf8).write(to: directory.sequenceFileURL)
+        let store = directory.makeStore()
 
         // When
         try store.clearUnfinishedLaunches()
 
         // Then
-        let reloaded = MigrationStateStoreTestSupport.makeStore(in: directory)
+        let reloaded = directory.makeStore()
         #expect(reloaded.sequences == MigrationSequences(writeIntent: 7, secondaryApplied: 7))
     }
 
@@ -104,21 +100,21 @@ struct MigrationStateStoreSequenceTests {
     @Test
     func recordKeepsLedgerOnRebuild_記下後取消_欄位隨之出現與移除() throws {
         // Given
-        let directory = try MigrationStateStoreTestSupport.makeDirectory()
-        defer { MigrationStateStoreTestSupport.removeDirectory(directory) }
-        let fileURL = MigrationStateStoreTestSupport.sequenceFileURL(in: directory)
+        let directory = try MigrationStateTestDirectory()
+        defer { directory.remove() }
+        let fileURL = directory.sequenceFileURL
         let content = #"{"writeIntentSequence": 7, "secondaryAppliedSequence": 7}"#
         try Data(content.utf8).write(to: fileURL)
-        let store = MigrationStateStoreTestSupport.makeStore(in: directory)
+        let store = directory.makeStore()
 
         // When
         try store.recordKeepsLedgerOnRebuild(true)
-        let keptObject = try MigrationStateStoreTestSupport.readObject(at: fileURL)
-        let keptSequences = MigrationStateStoreTestSupport.makeStore(in: directory).sequences
+        let keptObject = try TestFileItem(url: fileURL).readObject()
+        let keptSequences = directory.makeStore().sequences
         try store.recordKeepsLedgerOnRebuild(false)
 
         // Then
-        let object = try MigrationStateStoreTestSupport.readObject(at: fileURL)
+        let object = try TestFileItem(url: fileURL).readObject()
         #expect(keptObject["keepsLedgerOnRebuild"] as? Bool == true)
         #expect(
             keptSequences
@@ -137,10 +133,10 @@ struct MigrationStateStoreSequenceTests {
     @Test
     func clearUnfinishedLaunches_只剩預設值_刪除序號檔() throws {
         // Given
-        let directory = try MigrationStateStoreTestSupport.makeDirectory()
-        defer { MigrationStateStoreTestSupport.removeDirectory(directory) }
-        let fileURL = MigrationStateStoreTestSupport.sequenceFileURL(in: directory)
-        let store = MigrationStateStoreTestSupport.makeStore(in: directory)
+        let directory = try MigrationStateTestDirectory()
+        defer { directory.remove() }
+        let fileURL = directory.sequenceFileURL
+        let store = directory.makeStore()
         try store.recordUnfinishedLaunch()
         let hasFileWhileCounted = FileManager.default.fileExists(atPath: fileURL.path)
 
@@ -170,18 +166,17 @@ struct MigrationStateStoreSequenceTests {
         expected: MigrationSequences?
     ) throws {
         // Given
-        let directory = try MigrationStateStoreTestSupport.makeDirectory()
-        defer { MigrationStateStoreTestSupport.removeDirectory(directory) }
-        try MigrationStateStoreTestSupport.writeSequences(
+        let directory = try MigrationStateTestDirectory()
+        defer { directory.remove() }
+        try directory.writeSequences(
             MigrationSequences(
                 writeIntent: 7,
                 secondaryApplied: 6,
                 unresolvedMismatch: 5,
                 unfinishedLaunchCount: unfinishedLaunchCount
-            ),
-            in: directory
+            )
         )
-        let store = MigrationStateStoreTestSupport.makeStore(in: directory)
+        let store = directory.makeStore()
         let hasRecord = store.sequences?.hasWriteBackRecord
 
         // When
@@ -190,10 +185,10 @@ struct MigrationStateStoreSequenceTests {
         // Then
         #expect(hasRecord == true)
         #expect(store.sequences == expected)
-        #expect(MigrationStateStoreTestSupport.makeStore(in: directory).sequences == expected)
+        #expect(directory.makeStore().sequences == expected)
         #expect(
             FileManager.default.fileExists(
-                atPath: MigrationStateStoreTestSupport.sequenceFileURL(in: directory).path
+                atPath: directory.sequenceFileURL.path
             ) == (expected != nil)
         )
     }
@@ -204,12 +199,12 @@ struct MigrationStateStoreSequenceTests {
     @Test
     func removeWriteBackRecord_刪檔失敗_序號保持原值() throws {
         // Given
-        let directory = try MigrationStateStoreTestSupport.makeDirectory()
-        defer { MigrationStateStoreTestSupport.removeDirectory(directory) }
+        let directory = try MigrationStateTestDirectory()
+        defer { directory.remove() }
         let sequences = MigrationSequences(writeIntent: 7, secondaryApplied: 7)
-        try MigrationStateStoreTestSupport.writeSequences(sequences, in: directory)
+        try directory.writeSequences(sequences)
         let store = MigrationStateStore(
-            directory: directory,
+            directory: directory.url,
             writerBuild: "200",
             removeFile: { _ in
                 throw MigrationStateStoreTestSupport.WriteFailure()
@@ -228,7 +223,7 @@ struct MigrationStateStoreSequenceTests {
         }
 
         #expect(store.sequences == sequences)
-        #expect(MigrationStateStoreTestSupport.makeStore(in: directory).sequences == sequences)
+        #expect(directory.makeStore().sequences == sequences)
     }
 
     /// 驗證改寫序號檔時保留不認得的欄位
@@ -237,20 +232,20 @@ struct MigrationStateStoreSequenceTests {
     @Test
     func recordUnfinishedLaunch_含不認得的欄位_原樣保留() throws {
         // Given
-        let directory = try MigrationStateStoreTestSupport.makeDirectory()
-        defer { MigrationStateStoreTestSupport.removeDirectory(directory) }
-        let fileURL = MigrationStateStoreTestSupport.sequenceFileURL(in: directory)
+        let directory = try MigrationStateTestDirectory()
+        defer { directory.remove() }
+        let fileURL = directory.sequenceFileURL
         let content = """
             {"writeIntentSequence": 7, "secondaryAppliedSequence": 3, "future": "value"}
             """
         try Data(content.utf8).write(to: fileURL)
-        let store = MigrationStateStoreTestSupport.makeStore(in: directory)
+        let store = directory.makeStore()
 
         // When
         try store.recordUnfinishedLaunch()
 
         // Then
-        let object = try MigrationStateStoreTestSupport.readObject(at: fileURL)
+        let object = try TestFileItem(url: fileURL).readObject()
         #expect(object["future"] as? String == "value")
         #expect(object["writeIntentSequence"] as? Int == 7)
         #expect(object["secondaryAppliedSequence"] as? Int == 3)
@@ -262,11 +257,11 @@ struct MigrationStateStoreSequenceTests {
     @Test
     func recordUnfinishedLaunch_寫檔失敗_內容保持原值() throws {
         // Given
-        let directory = try MigrationStateStoreTestSupport.makeDirectory()
-        defer { MigrationStateStoreTestSupport.removeDirectory(directory) }
+        let directory = try MigrationStateTestDirectory()
+        defer { directory.remove() }
         let sequences = MigrationSequences(writeIntent: 7, secondaryApplied: 3)
-        try MigrationStateStoreTestSupport.writeSequences(sequences, in: directory)
-        let store = MigrationStateStoreTestSupport.makeStoreWithFailingWriter(in: directory)
+        try directory.writeSequences(sequences)
+        let store = directory.makeStoreWithFailingWriter()
 
         // When
         let error = #expect(throws: MigrationStateError.self) {
@@ -289,9 +284,9 @@ struct MigrationStateStoreSequenceTests {
     @Test
     func recordImportStart_與序號檔並行更新_兩邊都不遺失() async throws {
         // Given
-        let directory = try MigrationStateStoreTestSupport.makeDirectory()
-        defer { MigrationStateStoreTestSupport.removeDirectory(directory) }
-        let store = MigrationStateStoreTestSupport.makeStore(in: directory)
+        let directory = try MigrationStateTestDirectory()
+        defer { directory.remove() }
+        let store = directory.makeStore()
         try store.establish(from: .missing)
 
         // When
@@ -308,7 +303,7 @@ struct MigrationStateStoreSequenceTests {
         }
 
         // Then
-        let reloaded = MigrationStateStoreTestSupport.makeStore(in: directory)
+        let reloaded = directory.makeStore()
         let expectedState = MigrationState(
             primaryStore: .swiftData,
             writerBuild: "200",

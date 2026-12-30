@@ -56,7 +56,7 @@ struct SwiftDataCurrencyCacheTests {
         // Given
         let fixture = try makeDiskFixture()
         defer {
-            BuyLedgerDatabaseTestSupport.removeTemporaryDirectory(at: fixture.directoryURL)
+            fixture.remove()
         }
         let database = BuyLedgerDatabaseTestSupport.makeDatabase(with: fixture)
         let cache = SwiftDataCurrencyCache(database: database)
@@ -96,7 +96,7 @@ private extension SwiftDataCurrencyCacheTests {
     ///
     /// - Returns: 含暫存容器與目錄的 fixture
     /// - Throws: 暫存目錄或 `ModelContainer` 建立失敗時丟出底層 API 錯誤
-    func makeDiskFixture() throws -> ResidueProbeModels.DiskFixture {
+    func makeDiskFixture() throws -> ResidueProbeDiskStore {
         let directoryURL = FileManager.default.temporaryDirectory
             .appendingPathComponent(
                 "BuyLedgerCurrencyCacheProbe-\(UUID().uuidString)",
@@ -109,12 +109,12 @@ private extension SwiftDataCurrencyCacheTests {
             ResidueProbeModels.ResidueProbeChild.self,
         ])
         let configuration = ModelConfiguration(
-            url: ResidueProbeModels.storeURL(in: directoryURL),
+            url: directoryURL.appendingPathComponent("BuyLedger.store"),
             cloudKitDatabase: .none
         )
         let container = try TestContainerCreationLock.withLock {
             try ModelContainer(for: schema, configurations: [configuration])
         }
-        return ResidueProbeModels.DiskFixture(container: container, directoryURL: directoryURL)
+        return ResidueProbeDiskStore(container: container, directoryURL: directoryURL)
     }
 }

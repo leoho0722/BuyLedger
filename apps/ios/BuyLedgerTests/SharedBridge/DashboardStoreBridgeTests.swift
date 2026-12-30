@@ -22,7 +22,7 @@ struct DashboardStoreBridgeTests {
 
     // MARK: - Properties
 
-    /// 測試當作現在的時間，和 `SharedLedgerTestSupport.withLedger` 的預設時鐘相同，台北時間 2023-11-15 週三
+    /// 測試當作現在的時間，和 `SharedTestLedger` 的預設時鐘相同，台北時間 2023-11-15 週三
     private let now = Date(timeIntervalSince1970: 1_700_000_000)
 
     /// 驗證建立後是載入中，讀到訂單與開團後顯示本月的統計、進行中的開團與近期訂單
@@ -30,9 +30,9 @@ struct DashboardStoreBridgeTests {
     /// - Throws: 建立資料庫、寫入資料或讀取串流失敗時丟出錯誤
     @Test("讀到訂單與開團後顯示本月的統計")
     func makeDashboardStore_寫入訂單與開團_顯示本月的統計() async throws {
-        try await SharedLedgerTestSupport.withLedger { environment in
+        try await SharedTestLedger().withEnvironment { environment in
             // Given
-            try await InsightsStoreTestSupport.save(
+            try await InsightsTestLedger(environment: environment).save(
                 orders: [
                     LedgerOrder.fixture(
                         id: "1",
@@ -42,8 +42,7 @@ struct DashboardStoreBridgeTests {
                         campaignNames: ["春季團"]
                     ),
                 ],
-                campaigns: [.fixture(id: "campaign-1", name: "春季團")],
-                in: environment
+                campaigns: [.fixture(id: "campaign-1", name: "春季團")]
             )
 
             // When
@@ -74,7 +73,7 @@ struct DashboardStoreBridgeTests {
     /// - Throws: 建立資料庫或讀取串流失敗時丟出錯誤
     @Test("沒有訂單時顯示首次使用畫面")
     func makeDashboardStore_沒有訂單_顯示首次使用畫面() async throws {
-        try await SharedLedgerTestSupport.withLedger { environment in
+        try await SharedTestLedger().withEnvironment { environment in
             // Given
             let facade = environment.object.makeDashboardStore()
             defer { facade.close() }
@@ -92,7 +91,7 @@ struct DashboardStoreBridgeTests {
     /// - Throws: 建立資料庫失敗時丟出錯誤
     @Test("重試沒有輸出，點開團與全部訂單依序交出輸出")
     func send_重試與點選開團_依序交出輸出() async throws {
-        try await SharedLedgerTestSupport.withLedger { environment in
+        try await SharedTestLedger().withEnvironment { environment in
             // Given
             let facade = environment.object.makeDashboardStore()
             defer { facade.close() }
@@ -125,12 +124,11 @@ struct DashboardStoreBridgeTests {
     /// - Throws: 建立資料庫、寫入資料或讀取串流失敗時丟出錯誤
     @Test("分頁不在畫面上時新增訂單，回到畫面才換成新的統計")
     func send_分頁不在畫面上時新增訂單_回到畫面才更新統計() async throws {
-        try await SharedLedgerTestSupport.withLedger { environment in
+        try await SharedTestLedger().withEnvironment { environment in
             // Given
-            try await InsightsStoreTestSupport.save(
+            try await InsightsTestLedger(environment: environment).save(
                 orders: [makeOrder(id: "1")],
-                campaigns: [],
-                in: environment
+                campaigns: []
             )
             let facade = environment.object.makeDashboardStore()
             defer { facade.close() }
@@ -142,10 +140,9 @@ struct DashboardStoreBridgeTests {
             )
 
             // When
-            try await InsightsStoreTestSupport.save(
+            try await InsightsTestLedger(environment: environment).save(
                 orders: [makeOrder(id: "2")],
-                campaigns: [],
-                in: environment
+                campaigns: []
             )
             let hidden = try await firstState(of: facade) { $0.activeOrderCount == 2 }
             facade.send(

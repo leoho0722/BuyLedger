@@ -19,7 +19,7 @@ struct CurrencyMetadataServiceTests {
     /// - Throws: 建立共用資料庫、讀取契約的樣本或刷新失敗時丟出錯誤
     @Test
     func refreshIfStale_沒有快取_只向後端送出一個請求() async throws {
-        try await SharedLedgerTestSupport.withLedger { environment in
+        try await SharedTestLedger().withEnvironment { environment in
             // Given
             let httpClient = try makeHTTPClient(sample: "currencies.json")
             let service = CurrencyMetadataServiceTestSupport.makeService(
@@ -47,7 +47,7 @@ struct CurrencyMetadataServiceTests {
     /// - Throws: 建立共用資料庫、讀取契約的樣本或刷新失敗時丟出錯誤
     @Test(arguments: ["currencies.json", "future/currencies.json"])
     func refreshIfStale_契約樣本與未來版_存下相同的清單(sample: String) async throws {
-        try await SharedLedgerTestSupport.withLedger { environment in
+        try await SharedTestLedger().withEnvironment { environment in
             // Given
             let service = CurrencyMetadataServiceTestSupport.makeService(
                 environment: environment,
@@ -82,7 +82,7 @@ private extension CurrencyMetadataServiceTests {
         let httpClient = MockHTTPClient()
         httpClient.dataResult = .success(
             try BackendClientTestSupport.makeHTTPResponse(
-                body: BackendClientTestSupport.contractSample(sample)
+                body: BackendContractSampleReader().read(sample)
             )
         )
         return httpClient

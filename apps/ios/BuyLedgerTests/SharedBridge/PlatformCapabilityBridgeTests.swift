@@ -227,7 +227,7 @@ struct PlatformCapabilityBridgeTests {
     /// - Throws: 建立資料庫或刪除目錄失敗時丟出錯誤
     @Test("暫存照片使用共用模組的規格")
     func photoNormalizationSpec_寫入暫存照片_使用共用的規格() async throws {
-        try await SharedLedgerTestSupport.withLedger { environment in
+        try await SharedTestLedger().withEnvironment { environment in
             // When
             let spec = environment.object.photoNormalizationSpec()
             let writer = StagedPhotoWriter(environment: environment.object) { UUID(1) }

@@ -24,7 +24,7 @@ struct CampaignDetailStoreFactoryTests {
     /// - Throws: 建立資料庫、寫入資料或關閉資料庫失敗時丟出錯誤
     @Test("詳情沿用傳入的只看未收款，切換時交出新的設定")
     func make_只看未收款_切換後列出全部客戶() async throws {
-        try await SharedLedgerTestSupport.withLedger { environment in
+        try await SharedTestLedger().withEnvironment { environment in
             // Given
             try await seed(environment)
             let handle = CampaignDetailStoreFactory.live(environment: environment).make(
@@ -53,7 +53,7 @@ struct CampaignDetailStoreFactoryTests {
     /// - Throws: 建立資料庫、讀寫資料或關閉資料庫失敗時丟出錯誤
     @Test("切換收款寫入訂單，編輯交出表單的目的地")
     func send_切換收款與編輯_寫入收款狀態並交出目的地() async throws {
-        try await SharedLedgerTestSupport.withLedger { environment in
+        try await SharedTestLedger().withEnvironment { environment in
             // Given
             try await seed(environment)
             let handle = CampaignDetailStoreFactory.live(environment: environment)
@@ -87,7 +87,7 @@ struct CampaignDetailStoreFactoryTests {
     /// - Throws: 建立資料庫、讀寫資料或關閉資料庫失敗時丟出錯誤
     @Test("開團在別處刪除時交出關閉的要求")
     func make_開團在別處刪除_交出關閉的要求() async throws {
-        try await SharedLedgerTestSupport.withLedger { environment in
+        try await SharedTestLedger().withEnvironment { environment in
             // Given
             try await seed(environment)
             let handle = CampaignDetailStoreFactory.live(environment: environment)
@@ -111,7 +111,7 @@ struct CampaignDetailStoreFactoryTests {
     /// - Throws: 建立資料庫、讀寫資料或關閉資料庫失敗時丟出錯誤
     @Test("確認結團後詳情改為已結團")
     func send_確認結團_詳情改為已結團() async throws {
-        try await SharedLedgerTestSupport.withLedger { environment in
+        try await SharedTestLedger().withEnvironment { environment in
             // Given
             try await seed(environment)
             let handle = CampaignDetailStoreFactory.live(environment: environment)
@@ -141,7 +141,7 @@ struct CampaignDetailStoreFactoryTests {
     /// - Throws: 建立資料庫、寫入資料或關閉資料庫失敗時丟出錯誤，沒有結算時由 `#require` 丟出
     @Test("訂單全部取消或已合併時應到貨筆數與到貨比例是 0")
     func make_訂單全部取消或已合併_筆數與比例是零() async throws {
-        try await SharedLedgerTestSupport.withLedger { environment in
+        try await SharedTestLedger().withEnvironment { environment in
             // Given
             try await SharedCampaignTestAccess(environment: environment).putCampaign(
                 .fixture(id: "C1", name: "四月韓國團")

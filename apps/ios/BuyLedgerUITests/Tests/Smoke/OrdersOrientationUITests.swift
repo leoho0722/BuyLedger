@@ -34,10 +34,6 @@ final class OrdersOrientationUITests: BLUITestCase {
             "橫向訂單頁的前景欄位版面不符預期 (預期: \(expectedLayout), 實際: \(actualLayout))"
         )
         try requireCondition(orders.hasHittableOrderRow(), in: app, "橫向訂單清單沒有可點的訂單列")
-        try RootNavigationOrientationUITestSupport.attachScreenshot(
-            named: "橫向訂單頁",
-            of: app,
-            to: self
-        )
+        try LandscapeScreenshotRecorder(app: app, testCase: self).attachScreenshot(named: "橫向訂單頁")
     }
 }

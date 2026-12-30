@@ -104,9 +104,7 @@ struct BLReadableScrollContentLayoutTests {
         let expectedWidth = Self.literalCandidateTextWidth
 
         // When
-        let snapshot = try await ViewLayoutMeasurementSupport.measureLayout(
-            containerSize: containerSize
-        ) {
+        let snapshot = try await ViewLayoutMeasurer().measureLayout(containerSize: containerSize) {
             scrollSample(isReadable: true)
         }
         let verified = try #require(snapshot, "未能取得寬容器 ScrollView 的量測快照")
@@ -146,9 +144,7 @@ struct BLReadableScrollContentLayoutTests {
         let expectedWidth = Self.literalCandidateTextWidth
 
         // When
-        let snapshot = try await ViewLayoutMeasurementSupport.measureLayout(
-            containerSize: containerSize
-        ) {
+        let snapshot = try await ViewLayoutMeasurer().measureLayout(containerSize: containerSize) {
             scrollSample(isReadable: true)
         }
         let verified = try #require(snapshot, "未能取得矮容器 ScrollView 的量測快照")
@@ -188,9 +184,7 @@ struct BLReadableScrollContentLayoutTests {
         let expectedWidth = Self.literalCandidateTextWidth
 
         // When
-        let snapshot = try await ViewLayoutMeasurementSupport.measureLayout(
-            containerSize: containerSize
-        ) {
+        let snapshot = try await ViewLayoutMeasurer().measureLayout(containerSize: containerSize) {
             ScrollView {
                 VStack(spacing: 0) {
                     Color.clear
@@ -234,9 +228,7 @@ struct BLReadableScrollContentLayoutTests {
         let expectedWidth = Self.literalCandidateTextWidth
 
         // When
-        let snapshot = try await ViewLayoutMeasurementSupport.measureLayout(
-            containerSize: containerSize
-        ) {
+        let snapshot = try await ViewLayoutMeasurer().measureLayout(containerSize: containerSize) {
             scrollSample(isReadable: true)
                 .environment(\.horizontalSizeClass, .regular)
                 .environment(\.verticalSizeClass, .compact)
@@ -274,9 +266,7 @@ struct BLReadableScrollContentLayoutTests {
         let expectedWidth = Self.literalCandidateTextWidth
 
         // When
-        let snapshot = try await ViewLayoutMeasurementSupport.measureLayout(
-            containerSize: containerSize
-        ) {
+        let snapshot = try await ViewLayoutMeasurer().measureLayout(containerSize: containerSize) {
             scrollSample(isReadable: true)
         }
         let verified = try #require(snapshot, "未能取得一般高度 ScrollView 的量測快照")
@@ -311,14 +301,12 @@ struct BLReadableScrollContentLayoutTests {
         let containerSize = CGSize(width: 393, height: 852)
 
         // When
-        let baselineSnapshot = try await ViewLayoutMeasurementSupport.measureLayout(
+        let baselineSnapshot = try await ViewLayoutMeasurer().measureLayout(
             containerSize: containerSize
         ) {
             scrollSample(isReadable: false)
         }
-        let snapshot = try await ViewLayoutMeasurementSupport.measureLayout(
-            containerSize: containerSize
-        ) {
+        let snapshot = try await ViewLayoutMeasurer().measureLayout(containerSize: containerSize) {
             scrollSample(isReadable: true)
         }
         let baseline = try #require(baselineSnapshot, "未能取得未修飾窄容器 ScrollView 的量測快照")
@@ -358,7 +346,7 @@ struct BLReadableScrollContentLayoutTests {
         let expectedMinX: CGFloat = 202
 
         // When
-        let snapshot = try await ViewLayoutMeasurementSupport.measureLayout(
+        let snapshot = try await ViewLayoutMeasurer().measureLayout(
             containerSize: containerSize,
             additionalSafeAreaInsets: UIEdgeInsets(
                 top: 0,
@@ -417,12 +405,12 @@ struct BLReadableScrollContentLayoutTests {
         let expectedDifference: CGFloat = 40
 
         // When
-        let textSnapshot = try await ViewLayoutMeasurementSupport.measureLayout(
+        let textSnapshot = try await ViewLayoutMeasurer().measureLayout(
             containerSize: containerSize
         ) {
             listSample(type: .text)
         }
-        let formSnapshot = try await ViewLayoutMeasurementSupport.measureLayout(
+        let formSnapshot = try await ViewLayoutMeasurer().measureLayout(
             containerSize: containerSize
         ) {
             listSample(type: .form)
@@ -498,12 +486,12 @@ struct BLReadableScrollContentLayoutTests {
         let expectedDifference: CGFloat = 40
 
         // When
-        let textSnapshot = try await ViewLayoutMeasurementSupport.measureLayout(
+        let textSnapshot = try await ViewLayoutMeasurer().measureLayout(
             containerSize: containerSize
         ) {
             formSample(type: .text)
         }
-        let formSnapshot = try await ViewLayoutMeasurementSupport.measureLayout(
+        let formSnapshot = try await ViewLayoutMeasurer().measureLayout(
             containerSize: containerSize
         ) {
             formSample(type: .form)

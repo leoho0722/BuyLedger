@@ -184,7 +184,7 @@ private extension OrderListStoreBridgeTests {
             SharedOrderTestAccess
         ) async throws -> Void
     ) async throws {
-        try await SharedLedgerTestSupport.withLedger { environment in
+        try await SharedTestLedger().withEnvironment { environment in
             let access = SharedOrderTestAccess(
                 environment: environment,
                 makeUUID: { UUID() }

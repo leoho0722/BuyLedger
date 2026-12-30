@@ -36,20 +36,16 @@ final class InsightsOrientationUITests: BLUITestCase {
             in: app,
             "橫向分析頁的根導覽版面不符預期 (預期: \(expectedLayout), 實際: \(actualLayout))"
         )
-        try RootNavigationOrientationUITestSupport.attachScreenshot(
-            named: "橫向分析頁 類別排行",
-            of: app,
-            to: self
+        try LandscapeScreenshotRecorder(app: app, testCase: self).attachScreenshot(
+            named: "橫向分析頁 類別排行"
         )
 
         // When
         try insights.revealCostDonut()
 
         // Then
-        try RootNavigationOrientationUITestSupport.attachScreenshot(
-            named: "橫向分析頁 成本結構",
-            of: app,
-            to: self
+        try LandscapeScreenshotRecorder(app: app, testCase: self).attachScreenshot(
+            named: "橫向分析頁 成本結構"
         )
     }
 }

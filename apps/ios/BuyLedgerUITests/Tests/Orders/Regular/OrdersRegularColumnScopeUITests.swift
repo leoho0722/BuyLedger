@@ -31,10 +31,8 @@ final class OrdersRegularColumnScopeUITests: BLUITestCase {
         try orders.tapOrder(orderID: OrdersSeedFixture.mergeOrderID)
 
         // Then
-        try OrdersRegularColumnScopeUITestSupport.assertListControls(
+        try OrdersRegularColumnVerifier(app: app, testCase: self).assertListControls(
             orders,
-            in: app,
-            testCase: self,
             context: "直向"
         )
     }
@@ -56,10 +54,8 @@ final class OrdersRegularColumnScopeUITests: BLUITestCase {
         try rotateToLandscape(app)
 
         // Then
-        try OrdersRegularColumnScopeUITestSupport.assertListControls(
+        try OrdersRegularColumnVerifier(app: app, testCase: self).assertListControls(
             orders,
-            in: app,
-            testCase: self,
             context: "橫向"
         )
     }
@@ -147,10 +143,8 @@ final class OrdersRegularColumnScopeUITests: BLUITestCase {
         try orders.enterSelectionMode()
 
         // Then
-        let bounds = try OrdersRegularColumnScopeUITestSupport.listColumnBounds(
-            in: app,
+        let bounds = try OrdersRegularColumnVerifier(app: app, testCase: self).listColumnBounds(
             orders: orders,
-            testCase: self,
             context: "多選"
         )
         for (element, name) in [
@@ -158,12 +152,10 @@ final class OrdersRegularColumnScopeUITests: BLUITestCase {
             (orders.batchStatusMenuButton, "批次狀態"),
             (orders.selectionDoneButton, "完成"),
         ] {
-            try OrdersRegularColumnScopeUITestSupport.assertHorizontalBounds(
+            try OrdersRegularColumnVerifier(app: app, testCase: self).assertHorizontalBounds(
                 of: element,
                 between: bounds.lowerBound,
                 and: bounds.upperBound,
-                in: app,
-                testCase: self,
                 context: "多選控制項 \(name)"
             )
         }
@@ -224,18 +216,14 @@ final class OrdersRegularColumnScopeUITests: BLUITestCase {
 
         // Then
         let summary = try requireSingleSelectionSummary(orders, in: app)
-        let bounds = try OrdersRegularColumnScopeUITestSupport.listColumnBounds(
-            in: app,
+        let bounds = try OrdersRegularColumnVerifier(app: app, testCase: self).listColumnBounds(
             orders: orders,
-            testCase: self,
             context: "直向"
         )
-        try OrdersRegularColumnScopeUITestSupport.assertHorizontalBounds(
+        try OrdersRegularColumnVerifier(app: app, testCase: self).assertHorizontalBounds(
             of: summary,
             between: bounds.lowerBound,
             and: bounds.upperBound,
-            in: app,
-            testCase: self,
             context: "直向，已選筆數"
         )
     }
@@ -262,18 +250,14 @@ final class OrdersRegularColumnScopeUITests: BLUITestCase {
 
         // Then
         let summary = try requireSingleSelectionSummary(orders, in: app)
-        let bounds = try OrdersRegularColumnScopeUITestSupport.listColumnBounds(
-            in: app,
+        let bounds = try OrdersRegularColumnVerifier(app: app, testCase: self).listColumnBounds(
             orders: orders,
-            testCase: self,
             context: "橫向"
         )
-        try OrdersRegularColumnScopeUITestSupport.assertHorizontalBounds(
+        try OrdersRegularColumnVerifier(app: app, testCase: self).assertHorizontalBounds(
             of: summary,
             between: bounds.lowerBound,
             and: bounds.upperBound,
-            in: app,
-            testCase: self,
             context: "橫向，已選筆數"
         )
     }
@@ -426,11 +410,9 @@ private extension OrdersRegularColumnScopeUITests {
             (detail.statusMenuButton, "狀態選單"),
             (detail.moreButton, "更多選單"),
         ] {
-            try OrdersRegularColumnScopeUITestSupport.assertHorizontalBounds(
+            try OrdersRegularColumnVerifier(app: app, testCase: self).assertHorizontalBounds(
                 of: menu,
                 within: bar,
-                in: app,
-                testCase: self,
                 context: "詳情導覽列\(name)"
             )
             let menuFrame = try requireHittableFrame(of: menu, in: app, context: name)

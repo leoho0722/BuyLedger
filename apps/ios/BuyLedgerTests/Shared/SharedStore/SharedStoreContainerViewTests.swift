@@ -25,7 +25,7 @@ struct SharedStoreContainerViewTests {
         let mock = MockSharedStore(expectedObservers: 2)
         let handle = SharedStoreHandle(source: mock.source)
         let log = EventLog()
-        let window = try await ViewLayoutMeasurementSupport.show(
+        let window = try await ViewLayoutMeasurer().show(
             VStack {
                 SharedStoreContainerView(handle: handle, onOutput: { log.append($0) }) { host, _ in
                     Text(host.viewState.text)
@@ -59,7 +59,7 @@ struct SharedStoreContainerViewTests {
         let handle = SharedStoreHandle(source: mock.source)
         let log = EventLog()
         let box = SendBox()
-        let window = try await ViewLayoutMeasurementSupport.show(
+        let window = try await ViewLayoutMeasurer().show(
             SharedStoreContainerView(handle: handle, onOutput: { log.append($0) }) { _, send in
                 let _ = box.capture(send)
                 Color.clear

@@ -134,6 +134,11 @@ extension MigrationTestDevice {
         locations.sharedDatabaseDirectory.appending(path: "BuyLedger-shared.db")
     }
 
+    /// 放遷移狀態檔與序號檔的目錄
+    var stateDirectory: MigrationStateTestDirectory {
+        MigrationStateTestDirectory(url: locations.rootDirectory)
+    }
+
     /// 目前寫在檔案裡的遷移狀態
     var stateAccess: MigrationStateStore.Access {
         MigrationStateStore(directory: locations.rootDirectory, writerBuild: "reader").access
@@ -141,7 +146,7 @@ extension MigrationTestDevice {
 
     /// 狀態檔的原始內容，沒有檔案時為 `nil`
     var stateFileData: Data? {
-        let url = MigrationStateStoreTestSupport.stateFileURL(in: locations.rootDirectory)
+        let url = stateDirectory.stateFileURL
         return try? Data(contentsOf: url)  // 失敗代表沒有檔案
     }
 
@@ -399,9 +404,8 @@ extension MigrationTestDevice {
     /// - Parameter statement: SQL 指令
     /// - Throws: 開啟資料庫或執行失敗時丟出錯誤
     func executeOnSharedDatabase(_ statement: String) throws {
-        _ = try SQLiteTestDatabase.firstColumnValues(
+        _ = try SQLiteTestDatabase(url: sharedDatabaseURL).firstColumnValues(
             of: statement,
-            at: sharedDatabaseURL,
             flags: SQLITE_OPEN_READWRITE
         )
     }
@@ -498,8 +502,8 @@ extension MigrationTestDevice {
     /// - Parameter fields: 新的值，`nil` 時刪除這個欄位
     /// - Throws: 讀寫狀態檔失敗時丟出錯誤
     func setStateFields(_ fields: [MigrationState.CodingKeys: Any?]) throws {
-        let url = MigrationStateStoreTestSupport.stateFileURL(in: locations.rootDirectory)
-        var object = try MigrationStateStoreTestSupport.readObject(at: url)
+        let url = stateDirectory.stateFileURL
+        var object = try TestFileItem(url: url).readObject()
         for (key, value) in fields {
             object[key.stringValue] = value
         }
@@ -526,9 +530,8 @@ extension MigrationTestDevice {
     /// - Returns: 欄位的值，沒有時為 `nil`
     /// - Throws: 開啟資料庫或讀取失敗時丟出錯誤
     func sharedMeta(_ key: String) throws -> String? {
-        try SQLiteTestDatabase.firstColumnValues(
-            of: "SELECT value FROM MigrationMeta WHERE key = '\(key)'",
-            at: sharedDatabaseURL
+        try SQLiteTestDatabase(url: sharedDatabaseURL).firstColumnValues(
+            of: "SELECT value FROM MigrationMeta WHERE key = '\(key)'"
         ).first
     }
 
@@ -603,7 +606,7 @@ extension MigrationTestDevice {
             to: copyURL
         )
         defer {
-            MigrationStateStoreTestSupport.removeDirectory(copyURL)
+            TestFileItem(url: copyURL).remove()
         }
         let backup = try TestContainerCreationLock.withLock { () throws(PersistenceError) in
             try PersistenceContainer(storeURL: copyURL.appending(path: "BuyLedger.store"))
@@ -690,9 +693,8 @@ extension MigrationTestDevice {
     /// - Returns: 依字母順序排列的幣別代碼
     /// - Throws: 開啟資料庫或讀取失敗時丟出錯誤
     func sharedCurrencyCodes() throws -> [String] {
-        try SQLiteTestDatabase.firstColumnValues(
-            of: "SELECT code FROM CurrencyMetadata ORDER BY code",
-            at: sharedDatabaseURL
+        try SQLiteTestDatabase(url: sharedDatabaseURL).firstColumnValues(
+            of: "SELECT code FROM CurrencyMetadata ORDER BY code"
         )
     }
 }

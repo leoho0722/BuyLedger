@@ -1,8 +1,8 @@
 //
-//  LedgerSnapshotTestSupport.swift
+//  SharedLedgerSnapshotReader.swift
 //  BuyLedgerTests
 //
-//  Created by Leo Ho on 2026/12/24.
+//  Created by Leo Ho on 2026/12/30.
 //
 
 import BuyLedgerShared
@@ -12,22 +12,32 @@ import Foundation
 @testable import BuyLedger
 
 /// 測試讀出共用資料庫的快照與 checksum
-enum LedgerSnapshotTestSupport {
+struct SharedLedgerSnapshotReader {
 
+    // MARK: - Properties
+
+    /// 共用物件
+    private let environment: KotlinReference<SharedEnvironment>
+
+    // MARK: - Init
+
+    /// 指定讀寫的對象
+    ///
+    /// - Parameter environment: 共用物件
+    init(environment: KotlinReference<SharedEnvironment>) {
+        self.environment = environment
+    }
 }
 
 // MARK: - Internal Method
 
-extension LedgerSnapshotTestSupport {
+extension SharedLedgerSnapshotReader {
 
     /// 讀出共用資料庫的快照
     ///
-    /// - Parameter environment: 共用物件
     /// - Returns: 快照
     /// - Throws: 讀取失敗時丟出錯誤
-    static func takeSnapshot(
-        of environment: KotlinReference<SharedEnvironment>
-    ) async throws -> KotlinReference<SharedData.LedgerSnapshot> {
+    func takeSnapshot() async throws -> KotlinReference<SharedData.LedgerSnapshot> {
         let result = try await environment.object.ledgerInspector().takeSnapshot()
         guard case .loaded(let loaded) = result.sealedType() else {
             throw TestErrors.makeUnderlyingError(message: "讀不出共用資料庫的快照")
@@ -37,14 +47,11 @@ extension LedgerSnapshotTestSupport {
 
     /// 讀過每張照片的內容後計算共用資料庫的 checksum
     ///
-    /// - Parameters:
-    ///   - snapshot: 共用資料庫的快照
-    ///   - environment: 共用物件
+    /// - Parameter snapshot: 共用資料庫的快照
     /// - Returns: checksum，有照片遺失或毀損時為 `nil`
     /// - Throws: 沒有檢查完時丟出錯誤
-    static func sharedChecksum(
-        of snapshot: KotlinReference<SharedData.LedgerSnapshot>,
-        in environment: KotlinReference<SharedEnvironment>
+    func sharedChecksum(
+        of snapshot: KotlinReference<SharedData.LedgerSnapshot>
     ) async throws -> String? {
         let inspector = KotlinReference(environment.object.ledgerInspector())
         let result = try await inspector.object.checkPhotos(

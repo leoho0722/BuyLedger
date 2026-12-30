@@ -20,7 +20,7 @@ struct FxStoreFactoryTests {
     /// - Throws: 建立或關閉資料庫失敗時丟出錯誤
     @Test("正式工廠建立的 handle 一開始在讀取匯率")
     func make_共用資料庫_一開始在讀取匯率() async throws {
-        try await SharedLedgerTestSupport.withLedger { environment in
+        try await SharedTestLedger().withEnvironment { environment in
             // Given
             let factory = FxStoreFactory.live(environment: environment)
 
@@ -40,7 +40,7 @@ struct FxStoreFactoryTests {
     /// - Throws: 建立或關閉資料庫失敗時丟出錯誤
     @Test("輸入金額後立即更新而且焦點不動")
     func send_輸入金額_立即更新且焦點不動() async throws {
-        try await SharedLedgerTestSupport.withLedger { environment in
+        try await SharedTestLedger().withEnvironment { environment in
             // Given
             let handle = FxStoreFactory.live(environment: environment).make()
             handle.host.focusedField = .amount
@@ -60,7 +60,7 @@ struct FxStoreFactoryTests {
     /// - Throws: 建立或關閉資料庫失敗時丟出錯誤
     @Test("開啟幣別選擇器時收起鍵盤")
     func send_開啟幣別選擇器_收起鍵盤() async throws {
-        try await SharedLedgerTestSupport.withLedger { environment in
+        try await SharedTestLedger().withEnvironment { environment in
             // Given
             let handle = FxStoreFactory.live(environment: environment).make()
             handle.host.focusedField = .amount

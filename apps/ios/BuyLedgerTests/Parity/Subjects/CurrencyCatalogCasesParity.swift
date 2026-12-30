@@ -335,9 +335,10 @@ private extension CurrencyCatalogCasesParity {
     ///   - directory: 共用資料庫所在的暫存目錄
     /// - Throws: 開啟資料庫或執行指令失敗時丟出錯誤
     func execute(_ statement: String, in directory: TemporaryLedgerDirectory) throws {
-        _ = try SQLiteTestDatabase.firstColumnValues(
+        _ = try SQLiteTestDatabase(
+            url: directory.locations.sharedDatabaseDirectory.appending(path: "BuyLedger-shared.db")
+        ).firstColumnValues(
             of: statement,
-            at: directory.locations.sharedDatabaseDirectory.appending(path: "BuyLedger-shared.db"),
             flags: SQLITE_OPEN_READWRITE
         )
     }

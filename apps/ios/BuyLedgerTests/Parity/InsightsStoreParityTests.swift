@@ -36,15 +36,14 @@ struct InsightsStoreParityTests {
             let input = parityCase.input
             let expected = parityCase.expected
             let range = try #require(InsightsDateRange(rawValue: input.range), "\(caseName)")
-            try await SharedLedgerTestSupport.withLedger(
+            try await SharedTestLedger(
                 clockEpochMillis: input.nowEpochMillis.value,
                 timeZoneID: input.timeZone,
                 firstWeekday: input.firstWeekday
-            ) { environment in
-                try await InsightsStoreTestSupport.save(
+            ).withEnvironment { environment in
+                try await InsightsTestLedger(environment: environment).save(
                     orders: input.orders.map(\.ledgerOrder),
-                    campaigns: input.campaigns.map(\.campaign),
-                    in: environment
+                    campaigns: input.campaigns.map(\.campaign)
                 )
 
                 // When
@@ -266,7 +265,7 @@ private extension InsightsStoreParityTests {
                 range: range.sharedRange
             )
         )
-        return try await InsightsStoreTestSupport.settledContent(of: facade, range: range)
+        return try await InsightsStoreReader(facade: facade).settledContent(range: range)
     }
 
     /// 比對名稱、順序、金額與筆數；讀不懂的金額會少一筆，比對不相同

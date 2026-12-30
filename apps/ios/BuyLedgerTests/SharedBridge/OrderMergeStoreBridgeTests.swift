@@ -111,7 +111,7 @@ private extension OrderMergeStoreBridgeTests {
             SharedPresentation.ordermerge.OrderMergeStoreFacade
         ) async throws -> Void
     ) async throws {
-        try await SharedLedgerTestSupport.withLedger { environment in
+        try await SharedTestLedger().withEnvironment { environment in
             let access = SharedOrderTestAccess(
                 environment: environment,
                 makeUUID: { UUID() }

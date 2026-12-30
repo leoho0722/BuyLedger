@@ -43,7 +43,7 @@ struct FeeBackfillRecordsTests {
         try context.save()
 
         // Then
-        let content = try FeeBackfillRecordsTestSupport.readContent(from: context)
+        let content = try FeeBackfillTestLedger(context: context).readContent()
         #expect(
             content.feeEntriesByOrderID == [
                 "WITH-FEES": [customFeeEntry],
@@ -96,14 +96,14 @@ struct FeeBackfillRecordsTests {
         let context = ModelContext(container)
         try FeeBackfillRecords(context: context).fillMissing()
         try context.save()
-        let afterFirstRun = try FeeBackfillRecordsTestSupport.readContent(from: context)
+        let afterFirstRun = try FeeBackfillTestLedger(context: context).readContent()
 
         // When
         try FeeBackfillRecords(context: context).fillMissing()
         try context.save()
 
         // Then
-        let afterSecondRun = try FeeBackfillRecordsTestSupport.readContent(from: context)
+        let afterSecondRun = try FeeBackfillTestLedger(context: context).readContent()
         #expect(afterSecondRun == afterFirstRun)
         #expect(afterSecondRun.orderCount == 2)
         #expect(afterSecondRun.orderSourceCount == 2)
@@ -126,7 +126,7 @@ private extension FeeBackfillRecordsTests {
         let container = try FeeBackfillRecordsTestSupport.makeInMemoryContainer()
         let context = ModelContext(container)
 
-        FeeBackfillRecordsTestSupport.insertOrder(
+        FeeBackfillTestLedger(context: context).insertOrder(
             id: "WITH-FEES",
             date: FeeBackfillRecordsTestSupport.date(year: 2026, month: 5, day: 1),
             orderSource: "蝦皮",
@@ -143,18 +143,16 @@ private extension FeeBackfillRecordsTests {
                     value: 20,
                     origin: "other"
                 ),
-            ],
-            into: context
+            ]
         )
-        FeeBackfillRecordsTestSupport.insertOrder(
+        FeeBackfillTestLedger(context: context).insertOrder(
             id: "WITHOUT-FEES",
             date: FeeBackfillRecordsTestSupport.date(year: 2026, month: 6, day: 1),
             orderSource: "IG",
             paymentMethod: "銀行轉帳",
             cardFeeRate: Decimal.literal("0.01"),
             platformFeeRate: Decimal.literal("0.04"),
-            paymentFeeRate: Decimal.literal("0.03"),
-            into: context
+            paymentFeeRate: Decimal.literal("0.03")
         )
 
         let shopee = OrderSourceRecord(name: "蝦皮")

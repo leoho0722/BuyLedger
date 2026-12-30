@@ -48,7 +48,7 @@ final class AppLockUITests: BLUITestCase {
             "重新驗證沒有完成一次新的失敗驗證"
         )
         try requireCondition(lockScreen.isDisplayed, in: app, "重新驗證失敗後鎖定畫面不應消失")
-        try BLUITestConfigurationUITestSupport.assertNoSystemPrompt(in: app)
+        try SystemPromptVerifier(app: app).assertNoSystemPrompt()
     }
 
     // spectra-scenario: ui-test-launch-harness / Authentication never prompts and its outcome is selectable
@@ -69,7 +69,7 @@ final class AppLockUITests: BLUITestCase {
         // Then
         let dashboard = DashboardScreen(app: app)
         try requireCondition(dashboard.waitUntilReady(), in: app, "驗證成功替身下未能在鎖定後自動回到一般內容")
-        try BLUITestConfigurationUITestSupport.assertNoSystemPrompt(in: app)
+        try SystemPromptVerifier(app: app).assertNoSystemPrompt()
     }
 
     /// 驗證未帶鎖定旗標啟動時，不進入鎖定畫面，直接看到一般內容，既有行為不變

@@ -22,7 +22,7 @@ struct LedgerSeedBridgeTests {
     /// - Throws: 建立資料庫、寫入種子或讀取訂單失敗時丟出錯誤
     @Test("寫入種子之後讀得到訂單，再寫一次不改變內容")
     func seedLedger_寫入兩次_保留第一次的內容() async throws {
-        try await SharedLedgerTestSupport.withLedger { environment in
+        try await SharedTestLedger().withEnvironment { environment in
             // Given
             let access = SharedOrderTestAccess(
                 environment: environment,

@@ -154,7 +154,7 @@ struct LedgerDifferenceTests {
     /// - Throws: 建立或使用共用資料庫失敗時丟出錯誤
     @Test
     func side_兩邊內容相同_每個欄位的雜湊相同() async throws {
-        try await SharedLedgerTestSupport.withLedger { environment in
+        try await SharedTestLedger().withEnvironment { environment in
             // Given
             let orders = [
                 LedgerOrder.fixture(
@@ -264,7 +264,8 @@ struct LedgerDifferenceTests {
             let campaigns = SharedCampaignTestAccess(environment: environment)
             try await campaigns.putCampaign(campaign)
             try await campaigns.putReminderLink(reminderLink, forCampaign: "C1")
-            let snapshot = try await LedgerSnapshotTestSupport.takeSnapshot(of: environment)
+            let snapshot = try await SharedLedgerSnapshotReader(environment: environment)
+                .takeSnapshot()
             let report = try await environment.object.ledgerInspector().report(
                 snapshot: snapshot.object,
                 damagedPhotos: []
@@ -325,9 +326,10 @@ struct LedgerDifferenceTests {
     /// - Throws: 建立或使用共用資料庫失敗時丟出錯誤
     @Test
     func side_不認得的紀錄種類_丟出錯誤() async throws {
-        try await SharedLedgerTestSupport.withLedger { environment in
+        try await SharedTestLedger().withEnvironment { environment in
             // Given
-            let snapshot = try await LedgerSnapshotTestSupport.takeSnapshot(of: environment)
+            let snapshot = try await SharedLedgerSnapshotReader(environment: environment)
+                .takeSnapshot()
             let records = [SharedData.RawRecordHash(entity: "coupon", key: "K1", sha256: "a")]
 
             // When

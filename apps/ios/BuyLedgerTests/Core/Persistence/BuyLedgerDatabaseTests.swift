@@ -21,9 +21,9 @@ struct BuyLedgerDatabaseTests {
     @Test
     func read_連續讀取_每次建立新資料上下文並隔離未儲存模型() async throws {
         // Given
-        let fixture = try ResidueProbeModels.makeDiskFixture()
+        let fixture = try ResidueProbeDiskStore()
         defer {
-            BuyLedgerDatabaseTestSupport.removeTemporaryDirectory(at: fixture.directoryURL)
+            fixture.remove()
         }
         let database = BuyLedgerDatabaseTestSupport.makeDatabase(with: fixture)
 
@@ -85,7 +85,7 @@ struct BuyLedgerDatabaseTests {
 
         // Then
         let storedIDs = try await database.read { context throws(PersistenceError) in
-            try BuyLedgerDatabaseTestSupport.orderIDs(in: context)
+            try StoredOrderReader(context: context).orderIDs()
         }
         #expect(saveCount.value == 1)
         #expect(storedIDs == ["DATABASE-SAVE-ONCE"])
@@ -137,7 +137,7 @@ struct BuyLedgerDatabaseTests {
 
         // Then
         let storedIDs = try await database.read { context throws(PersistenceError) in
-            try BuyLedgerDatabaseTestSupport.orderIDs(in: context)
+            try StoredOrderReader(context: context).orderIDs()
         }
         #expect(outcomes.filter { $0 == .created }.count == 1)
         #expect(outcomes.filter { $0 == .collision }.count == 19)

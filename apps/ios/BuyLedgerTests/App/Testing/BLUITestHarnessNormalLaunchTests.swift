@@ -61,7 +61,7 @@ struct BLUITestHarnessNormalLaunchTests {
     /// - Throws: 建立或關閉共用資料庫失敗時丟出錯誤
     @Test("一般啟動使用正式的照片操作")
     func photoService_沒有UI測試參數_使用正式的操作() async throws {
-        try await SharedLedgerTestSupport.withLedger { environment in
+        try await SharedTestLedger().withEnvironment { environment in
             // Given
             let importResult = PhotoImportResult(photos: [], failedCount: 7)
             let service = PhotoService(

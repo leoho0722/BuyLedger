@@ -42,9 +42,7 @@ struct WriteBackStoppedTests {
 
         // Then
         let orders = try await nextLaunch.orders.fetchOrders()
-        let sequenceURL = MigrationStateStoreTestSupport.sequenceFileURL(
-            in: device.locations.rootDirectory
-        )
+        let sequenceURL = device.stateDirectory.sequenceFileURL
         #expect(device.state?.isLegacyStoreRetired == true)
         #expect(nextLaunch.gates == [.checking, .ready])
         #expect(Set(orders.map(\.id)) == ["A0001", "B0001"])

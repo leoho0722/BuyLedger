@@ -106,11 +106,8 @@ extension MigrationTestLaunch {
     /// - Returns: checksum，有照片遺失或毀損時為 `nil`
     /// - Throws: 讀取失敗時丟出錯誤
     func sharedChecksum() async throws -> String? {
-        let environment = operations.ledger.environment
-        return try await LedgerSnapshotTestSupport.sharedChecksum(
-            of: LedgerSnapshotTestSupport.takeSnapshot(of: environment),
-            in: environment
-        )
+        let reader = SharedLedgerSnapshotReader(environment: operations.ledger.environment)
+        return try await reader.sharedChecksum(of: reader.takeSnapshot())
     }
 
     /// 結束這次啟動，關閉共用資料庫的連線

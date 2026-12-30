@@ -35,7 +35,7 @@ struct SharedBackendAiProviderStorageTests {
         let client = BackendClient.issuing(
             credential,
             type: "access_token",
-            modelMenu: try BackendClientTestSupport.contractSample("ai-models.json")
+            modelMenu: try BackendContractSampleReader().read("ai-models.json")
         )
         let ownKeys = MockCredentialStore()
         let directory = try TemporaryLedgerDirectory()

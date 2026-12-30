@@ -178,7 +178,7 @@ struct SharedPrimaryRecoveryTests {
         let filePaths = try device.filePaths()
         let launch = await device.launchNextDay()
         let root = device.locations.rootDirectory
-        try MigrationStateStoreTestSupport.setPermissions(0o555, at: root)
+        try TestFileItem(url: root).setPermissions(0o555)
 
         // When
         _ = await launch.perform(
@@ -186,7 +186,7 @@ struct SharedPrimaryRecoveryTests {
         )
 
         // Then
-        try MigrationStateStoreTestSupport.setPermissions(0o755, at: root)
+        try TestFileItem(url: root).setPermissions(0o755)
         #expect(
             launch.status.gate == .blocked(
                 LaunchBlock(

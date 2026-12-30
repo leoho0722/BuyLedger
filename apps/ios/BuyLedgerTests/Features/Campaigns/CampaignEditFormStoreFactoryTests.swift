@@ -24,7 +24,7 @@ struct CampaignEditFormStoreFactoryTests {
     /// - Throws: 建立或關閉資料庫失敗時丟出錯誤
     @Test("輸入名稱時焦點不動，確認捨棄後交出關閉的要求")
     func send_輸入名稱後捨棄_先詢問再要求關閉() async throws {
-        try await SharedLedgerTestSupport.withLedger { environment in
+        try await SharedTestLedger().withEnvironment { environment in
             // Given
             let handle = CampaignEditFormStoreFactory.live(environment: environment)
                 .make(makeRequest())
@@ -59,7 +59,7 @@ struct CampaignEditFormStoreFactoryTests {
     /// - Throws: 建立或關閉資料庫失敗時丟出錯誤
     @Test("沒有修改時直接要求關閉")
     func send_沒有修改就關閉_直接要求關閉() async throws {
-        try await SharedLedgerTestSupport.withLedger { environment in
+        try await SharedTestLedger().withEnvironment { environment in
             // Given
             let handle = CampaignEditFormStoreFactory.live(environment: environment)
                 .make(makeRequest())
@@ -80,7 +80,7 @@ struct CampaignEditFormStoreFactoryTests {
     /// - Throws: 建立資料庫、讀取開團或關閉資料庫失敗時丟出錯誤
     @Test("新增開團儲存後交出已儲存的輸出")
     func send_儲存新的開團_寫入後交出已儲存() async throws {
-        try await SharedLedgerTestSupport.withLedger { environment in
+        try await SharedTestLedger().withEnvironment { environment in
             // Given
             let handle = CampaignEditFormStoreFactory.live(environment: environment)
                 .make(makeRequest())
@@ -110,7 +110,7 @@ struct CampaignEditFormStoreFactoryTests {
     /// - Throws: 建立資料庫、讀寫開團或關閉資料庫失敗時丟出錯誤
     @Test("別處修改後載入最新內容，再儲存時交出改名並建立提醒")
     func send_別處修改後重新載入_再儲存時交出改名並建立提醒() async throws {
-        try await SharedLedgerTestSupport.withLedger { environment in
+        try await SharedTestLedger().withEnvironment { environment in
             // Given
             let access = SharedCampaignTestAccess(environment: environment)
             try await access.putCampaign(.fixture(id: "C1", name: "三月日本團"))
@@ -174,7 +174,7 @@ struct CampaignEditFormStoreFactoryTests {
     /// - Throws: 建立資料庫、讀寫開團或關閉資料庫失敗時丟出錯誤
     @Test("名稱重複時不寫入，修改名稱後清除說明")
     func send_名稱重複_不寫入並說明() async throws {
-        try await SharedLedgerTestSupport.withLedger { environment in
+        try await SharedTestLedger().withEnvironment { environment in
             // Given
             let access = SharedCampaignTestAccess(environment: environment)
             try await access.putCampaign(.fixture(id: "C1", name: "四月韓國團"))

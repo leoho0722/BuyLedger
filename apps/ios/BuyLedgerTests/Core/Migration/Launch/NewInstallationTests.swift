@@ -98,9 +98,7 @@ struct NewInstallationTests {
         let firstLaunch = await device.launch()
         try await firstLaunch.orders.putOrder(.fixture(id: "B0001"))
         try await firstLaunch.terminate()
-        try FileManager.default.removeItem(
-            at: MigrationStateStoreTestSupport.stateFileURL(in: device.locations.rootDirectory)
-        )
+        try FileManager.default.removeItem(at: device.stateDirectory.stateFileURL)
 
         // When
         let launch = await device.launchNextDay()

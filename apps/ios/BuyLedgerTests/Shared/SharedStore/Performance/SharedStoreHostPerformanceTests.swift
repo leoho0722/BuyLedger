@@ -407,7 +407,7 @@ private extension SharedStoreHostPerformanceTests {
             SharedOrderTestAccess
         ) async throws -> Void
     ) async throws {
-        try await SharedLedgerTestSupport.withLedger { [self] environment in
+        try await SharedTestLedger().withEnvironment { [self] environment in
             // 客戶依序是 `customer 0` 到 `customer 39`，符合 `query` 的是 1 號與 10 到 19 號，共 11 位
             let listCustomerCount = 40
             // 只存在主檔、沒有訂單使用的付款方式；清單列出它時，主檔已經讀完
@@ -546,7 +546,7 @@ private extension SharedStoreHostPerformanceTests {
             SharedOrderTestAccess
         ) async throws -> Void
     ) async throws {
-        try await SharedLedgerTestSupport.withLedger { [self] environment in
+        try await SharedTestLedger().withEnvironment { [self] environment in
             let access = try await makeOrderAccess(environment, writing: orderCount) {
                 makeCustomerOrder(at: $0)
             }
@@ -632,7 +632,7 @@ private extension SharedStoreHostPerformanceTests {
     /// - Returns: 顯示客戶頁的視窗
     /// - Throws: 沒有可用的視窗場景時丟出錯誤
     func showCustomers(_ handle: CustomersStoreFactory.Handle) async throws -> UIWindow {
-        try await ViewLayoutMeasurementSupport.show(
+        try await ViewLayoutMeasurer().show(
             SharedStoreContainerView(handle: handle, onOutput: { _ in }) { host, send in
                 CustomersView(viewState: host.viewState, send: send)
             }
@@ -645,7 +645,7 @@ private extension SharedStoreHostPerformanceTests {
     /// - Returns: 顯示訂單清單的視窗
     /// - Throws: 沒有可用的視窗場景時丟出錯誤
     func showOrderList(_ handle: OrderListStoreFactory.Handle) async throws -> UIWindow {
-        try await ViewLayoutMeasurementSupport.show(
+        try await ViewLayoutMeasurer().show(
             NavigationStack {
                 SharedStoreContainerView(handle: handle, onOutput: { _ in }) { host, send in
                     OrdersCompactView(

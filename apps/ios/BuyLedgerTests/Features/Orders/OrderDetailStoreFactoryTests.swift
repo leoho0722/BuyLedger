@@ -26,7 +26,7 @@ struct OrderDetailStoreFactoryTests {
     /// - Throws: 建立資料庫、讀寫資料或關閉資料庫失敗時丟出錯誤
     @Test("編輯與合併都以輸出交給父層")
     func send_編輯與合併_交出目的地而且不寫入訂單() async throws {
-        try await SharedLedgerTestSupport.withLedger { environment in
+        try await SharedTestLedger().withEnvironment { environment in
             // Given
             let access = makeOrderAccess(environment)
             try await access.putOrder(makeOrder())
@@ -64,7 +64,7 @@ struct OrderDetailStoreFactoryTests {
     /// - Throws: 建立資料庫、讀寫資料或關閉資料庫失敗時丟出錯誤
     @Test("選擇新狀態後寫入資料庫並更新詳情")
     func send_選擇新狀態_寫入並更新詳情() async throws {
-        try await SharedLedgerTestSupport.withLedger { environment in
+        try await SharedTestLedger().withEnvironment { environment in
             // Given
             let access = makeOrderAccess(environment)
             try await access.putOrder(makeOrder())
@@ -90,7 +90,7 @@ struct OrderDetailStoreFactoryTests {
     /// - Throws: 建立資料庫、讀寫資料或關閉資料庫失敗時丟出錯誤
     @Test("選擇已合併時拒絕並告知使用者")
     func send_選擇已合併_告知使用者而且不寫入() async throws {
-        try await SharedLedgerTestSupport.withLedger { environment in
+        try await SharedTestLedger().withEnvironment { environment in
             // Given
             let access = makeOrderAccess(environment)
             try await access.putOrder(makeOrder())
@@ -116,7 +116,7 @@ struct OrderDetailStoreFactoryTests {
     /// - Throws: 建立資料庫、讀寫資料或關閉資料庫失敗時丟出錯誤
     @Test("確認刪除後移除訂單並要求關閉，放棄時不刪除")
     func send_確認刪除_移除訂單並要求關閉() async throws {
-        try await SharedLedgerTestSupport.withLedger { environment in
+        try await SharedTestLedger().withEnvironment { environment in
             // Given
             let access = makeOrderAccess(environment)
             try await access.putOrder(makeOrder())
@@ -149,7 +149,7 @@ struct OrderDetailStoreFactoryTests {
     /// - Throws: 建立資料庫、讀寫資料或關閉資料庫失敗時丟出錯誤
     @Test("訂單在別處刪除時交出關閉的要求")
     func make_訂單在別處刪除_交出關閉的要求() async throws {
-        try await SharedLedgerTestSupport.withLedger { environment in
+        try await SharedTestLedger().withEnvironment { environment in
             // Given
             let access = makeOrderAccess(environment)
             try await access.putOrder(makeOrder())

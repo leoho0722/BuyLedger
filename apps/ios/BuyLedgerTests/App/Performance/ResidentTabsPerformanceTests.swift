@@ -45,7 +45,7 @@ final class ResidentTabsPerformanceTests: XCTestCase {
     ///
     /// - Throws: 建立資料庫、寫入訂單、顯示畫面或寫出結果失敗時丟出錯誤
     func testLedgerChange_其他分頁不在畫面上_回來才重算而且多用的時間不超過門檻() async throws {
-        try await SharedLedgerTestSupport.withLedger { [self] environment in
+        try await SharedTestLedger().withEnvironment { [self] environment in
             // Given
             // 不在畫面上的分頁讓一次改變多用的處理器時間上限
             let hiddenTabsThreshold = Duration.milliseconds(100)
@@ -256,9 +256,7 @@ private extension ResidentTabsPerformanceTests {
         // 計入統計的次數，另外多做一次暖機
         let roundCount = 20
         let coordinator = AppCoordinator(dependencies: makeDependencies(factories: factories))
-        let window = try await ViewLayoutMeasurementSupport.show(
-            RootView(coordinator: coordinator)
-        )
+        let window = try await ViewLayoutMeasurer().show(RootView(coordinator: coordinator))
         for tab in [RootTab.dashboard, .campaigns, .insights, .orders] {
             coordinator.select(tab)
             try await clock.sleep(for: settlingTime)

@@ -35,24 +35,23 @@ struct OrderEditPhotoImportTests {
     /// - Throws: 建立資料庫、寫入照片、讀寫訂單或關閉資料庫失敗時丟出錯誤
     @Test("匯入的照片可以顯示，儲存後存進訂單")
     func importedIntent_匯入後儲存_照片存進訂單() async throws {
-        try await SharedLedgerTestSupport.withLedger { environment in
+        try await SharedTestLedger().withEnvironment { environment in
             // Given
-            let access = OrderEditStoreTestSupport.makeOrderAccess(environment)
+            let access = OrderEditTestLedger(environment: environment).makeOrderAccess()
             let contents = ["第一張", "第二張", "第三張"].map { Data($0.utf8) }
             try await access.putOrder(
                 OrderEditStoreTestSupport.makeOrder(photos: [contents[0]])
             )
             let staged = try zip(["B", "C"], contents.dropFirst()).map { id, content in
-                try OrderEditStoreTestSupport.makeStagedPhoto(
+                try OrderEditTestLedger(environment: environment).makeStagedPhoto(
                     id: id,
-                    content: content,
-                    in: environment
+                    content: content
                 )
             }
             let seed = OrderEditSeed.Existing(orderId: "A0001")
-            let handle = await OrderEditStoreTestSupport.openForm(seed, in: environment)
+            let handle = await OrderEditTestLedger(environment: environment).openForm(seed)
             let loader = OrderPhotoLoader(
-                photosDirectory: OrderEditStoreTestSupport.photosDirectory(of: environment)
+                photosDirectory: OrderEditTestLedger(environment: environment).photosDirectory
             )
 
             // When
@@ -87,12 +86,12 @@ struct OrderEditPhotoImportTests {
     /// - Throws: 建立資料庫、寫入訂單或關閉資料庫失敗時丟出錯誤
     @Test("照片匯入途中不能儲存")
     func photoImportStarted_匯入途中_完成後才能儲存() async throws {
-        try await SharedLedgerTestSupport.withLedger { environment in
+        try await SharedTestLedger().withEnvironment { environment in
             // Given
-            let access = OrderEditStoreTestSupport.makeOrderAccess(environment)
+            let access = OrderEditTestLedger(environment: environment).makeOrderAccess()
             try await access.putOrder(OrderEditStoreTestSupport.makeOrder())
             let seed = OrderEditSeed.Existing(orderId: "A0001")
-            let handle = await OrderEditStoreTestSupport.openForm(seed, in: environment)
+            let handle = await OrderEditTestLedger(environment: environment).openForm(seed)
             let canSaveBeforeImport = handle.host.viewState.canSave
 
             // When
@@ -117,7 +116,7 @@ struct OrderEditPhotoImportTests {
     /// - Throws: 建立或關閉資料庫失敗時丟出錯誤
     @Test("選取照片後先通知開始，再交出匯入結果")
     func startImport_選取兩張照片_先通知開始再交出結果() async throws {
-        try await SharedLedgerTestSupport.withLedger { environment in
+        try await SharedTestLedger().withEnvironment { environment in
             // Given
             let items = ["A", "B"].map { PhotosPickerItem(itemIdentifier: $0) }
             let receivedItems = LockedValue<[PhotosPickerItem]>([])
@@ -129,7 +128,7 @@ struct OrderEditPhotoImportTests {
                 discardStagedPhotos: { _ in }
             )
             let seed = OrderEditSeed.New(campaignName: nil)
-            let handle = await OrderEditStoreTestSupport.openForm(seed, in: environment)
+            let handle = await OrderEditTestLedger(environment: environment).openForm(seed)
 
             // When
             let task = photoService.startImport(of: items, to: handle.host)
@@ -153,7 +152,7 @@ struct OrderEditPhotoImportTests {
     /// - Throws: 建立或關閉資料庫失敗時丟出錯誤
     @Test("照片處理途中關閉表單，完成後刪除暫存檔")
     func startImport_處理途中關閉表單_完成後刪除暫存檔() async throws {
-        try await SharedLedgerTestSupport.withLedger { environment in
+        try await SharedTestLedger().withEnvironment { environment in
             // Given
             let importFinished = Signal()
             let discardedPaths = LockedValue<[String]>([])
@@ -168,7 +167,7 @@ struct OrderEditPhotoImportTests {
                 }
             )
             let seed = OrderEditSeed.New(campaignName: nil)
-            let handle = await OrderEditStoreTestSupport.openForm(seed, in: environment)
+            let handle = await OrderEditTestLedger(environment: environment).openForm(seed)
             let task = photoService.startImport(
                 of: [PhotosPickerItem(itemIdentifier: "A"), PhotosPickerItem(itemIdentifier: "B")],
                 to: handle.host
@@ -192,15 +191,15 @@ struct OrderEditPhotoImportTests {
     /// - Throws: 建立資料庫、寫入訂單、刪除照片檔或關閉資料庫失敗時丟出錯誤
     @Test("照片檔不見時表單仍列出全部照片")
     func openForm_第二張照片檔不見_列出兩張而且只讀得出第一張() async throws {
-        try await SharedLedgerTestSupport.withLedger { environment in
+        try await SharedTestLedger().withEnvironment { environment in
             // Given
             try await makeOrderMissingSecondPhoto(in: environment)
             let loader = OrderPhotoLoader(
-                photosDirectory: OrderEditStoreTestSupport.photosDirectory(of: environment)
+                photosDirectory: OrderEditTestLedger(environment: environment).photosDirectory
             )
 
             // When
-            let handle = await OrderEditStoreTestSupport.openForm(existingOrder, in: environment)
+            let handle = await OrderEditTestLedger(environment: environment).openForm(existingOrder)
             let references = handle.host.viewState.editor?.photos.photos.map(\.reference) ?? []
 
             // Then
@@ -219,16 +218,15 @@ struct OrderEditPhotoImportTests {
     /// - Throws: 建立資料庫、讀寫訂單、刪除照片檔或關閉資料庫失敗時丟出錯誤
     @Test("照片檔不見時仍可加入照片並儲存")
     func saveTapped_照片檔不見時加入照片_三張都保留() async throws {
-        try await SharedLedgerTestSupport.withLedger { environment in
+        try await SharedTestLedger().withEnvironment { environment in
             // Given
             try await makeOrderMissingSecondPhoto(in: environment)
             let added = Data("第三張".utf8)
-            let staged = try OrderEditStoreTestSupport.makeStagedPhoto(
+            let staged = try OrderEditTestLedger(environment: environment).makeStagedPhoto(
                 id: "C",
-                content: added,
-                in: environment
+                content: added
             )
-            let handle = await OrderEditStoreTestSupport.openForm(existingOrder, in: environment)
+            let handle = await OrderEditTestLedger(environment: environment).openForm(existingOrder)
 
             // When
             handle.host.send(PhotoImportResult(photos: [staged], failedCount: 0).importedIntent)
@@ -236,7 +234,9 @@ struct OrderEditPhotoImportTests {
             let outputs = await handle.host.waitForOutputs()
 
             // Then
-            let reopened = await OrderEditStoreTestSupport.openForm(existingOrder, in: environment)
+            let reopened = await OrderEditTestLedger(environment: environment).openForm(
+                existingOrder
+            )
             let savedHashes = reopened.host.viewState.editor?.photos.photos.map(\.reference.sha256)
             #expect(outputs == [.orderUpdated(orderID: "A0001")])
             #expect(savedHashes == (originalPhotos + [added]).map(\.sha256))
@@ -252,11 +252,11 @@ struct OrderEditPhotoImportTests {
     /// - Throws: 建立資料庫、讀寫訂單、刪除照片檔或關閉資料庫失敗時丟出錯誤
     @Test("刪除遺失的照片後不再有遺失的照片")
     func photoRemoved_遺失的照片_儲存後沒有遺失的照片() async throws {
-        try await SharedLedgerTestSupport.withLedger { environment in
+        try await SharedTestLedger().withEnvironment { environment in
             // Given
             try await makeOrderMissingSecondPhoto(in: environment)
             let missingHashesBeforeRemoval = try await missingPhotoHashes(in: environment)
-            let handle = await OrderEditStoreTestSupport.openForm(existingOrder, in: environment)
+            let handle = await OrderEditTestLedger(environment: environment).openForm(existingOrder)
 
             // When
             handle.host.send(Intent.PhotoRemoved(photoId: originalPhotos[1].sha256))
@@ -264,7 +264,7 @@ struct OrderEditPhotoImportTests {
             let outputs = await handle.host.waitForOutputs()
 
             // Then
-            let access = OrderEditStoreTestSupport.makeOrderAccess(environment)
+            let access = OrderEditTestLedger(environment: environment).makeOrderAccess()
             #expect(missingHashesBeforeRemoval == [originalPhotos[1].sha256])
             #expect(outputs == [.orderUpdated(orderID: "A0001")])
             #expect(try await access.fetchOrderPhotos("A0001") == [originalPhotos[0]])
@@ -279,17 +279,16 @@ struct OrderEditPhotoImportTests {
     /// - Throws: 建立資料庫、寫入照片或關閉資料庫失敗時丟出錯誤
     @Test("空白表單匯入五張照片全部加入")
     func importedIntent_空白表單匯入五張_全部加入() async throws {
-        try await SharedLedgerTestSupport.withLedger { environment in
+        try await SharedTestLedger().withEnvironment { environment in
             // Given
             let staged = try (1...5).map { index in
-                try OrderEditStoreTestSupport.makeStagedPhoto(
+                try OrderEditTestLedger(environment: environment).makeStagedPhoto(
                     id: "P\(index)",
-                    content: Data("照片 \(index)".utf8),
-                    in: environment
+                    content: Data("照片 \(index)".utf8)
                 )
             }
             let seed = OrderEditSeed.New(campaignName: nil)
-            let handle = await OrderEditStoreTestSupport.openForm(seed, in: environment)
+            let handle = await OrderEditTestLedger(environment: environment).openForm(seed)
 
             // When
             handle.host.send(PhotoImportResult(photos: staged, failedCount: 0).importedIntent)
@@ -309,18 +308,17 @@ struct OrderEditPhotoImportTests {
     /// - Throws: 建立資料庫、寫入照片或關閉資料庫失敗時丟出錯誤
     @Test("放不下、移除與捨棄的照片都刪除暫存檔")
     func importedIntent_超過上限後移除與捨棄_刪除暫存檔() async throws {
-        try await SharedLedgerTestSupport.withLedger { environment in
+        try await SharedTestLedger().withEnvironment { environment in
             // Given
             let staged = try (1...6).map { index in
-                try OrderEditStoreTestSupport.makeStagedPhoto(
+                try OrderEditTestLedger(environment: environment).makeStagedPhoto(
                     id: "P\(index)",
-                    content: Data("照片 \(index)".utf8),
-                    in: environment
+                    content: Data("照片 \(index)".utf8)
                 )
             }
             let paths = staged.map(\.path)
             let seed = OrderEditSeed.New(campaignName: nil)
-            let handle = await OrderEditStoreTestSupport.openForm(seed, in: environment)
+            let handle = await OrderEditTestLedger(environment: environment).openForm(seed)
 
             // When
             handle.host.send(PhotoImportResult(photos: staged, failedCount: 0).importedIntent)
@@ -350,13 +348,13 @@ struct OrderEditPhotoImportTests {
     /// - Throws: 建立資料庫、讀寫訂單或關閉資料庫失敗時丟出錯誤，照片不存在時由 `#require` 丟出
     @Test("移除已存檔的照片後儲存")
     func photoRemoved_已存檔的照片_儲存後只留下其他照片() async throws {
-        try await SharedLedgerTestSupport.withLedger { environment in
+        try await SharedTestLedger().withEnvironment { environment in
             // Given
-            let access = OrderEditStoreTestSupport.makeOrderAccess(environment)
+            let access = OrderEditTestLedger(environment: environment).makeOrderAccess()
             let contents = ["第一張", "第二張"].map { Data($0.utf8) }
             try await access.putOrder(OrderEditStoreTestSupport.makeOrder(photos: contents))
             let seed = OrderEditSeed.Existing(orderId: "A0001")
-            let handle = await OrderEditStoreTestSupport.openForm(seed, in: environment)
+            let handle = await OrderEditTestLedger(environment: environment).openForm(seed)
             let photo = try #require(handle.host.viewState.editor?.photos.photos.first)
 
             // When
@@ -396,10 +394,10 @@ private extension OrderEditPhotoImportTests {
     func makeOrderMissingSecondPhoto(
         in environment: KotlinReference<SharedEnvironment>
     ) async throws {
-        let access = OrderEditStoreTestSupport.makeOrderAccess(environment)
+        let access = OrderEditTestLedger(environment: environment).makeOrderAccess()
         try await access.putOrder(OrderEditStoreTestSupport.makeOrder(photos: originalPhotos))
         try FileManager.default.removeItem(
-            at: OrderEditStoreTestSupport.photosDirectory(of: environment)
+            at: OrderEditTestLedger(environment: environment).photosDirectory
                 .appending(path: originalPhotos[1].sha256)
         )
     }

@@ -268,7 +268,7 @@ final class BLUITestConfigurationUITests: BLUITestCase {
 
         // Then
         try requireCondition(detail.waitUntilReady(), in: app, "儲存開團提醒後詳情頁未回到可用狀態")
-        try BLUITestConfigurationUITestSupport.assertNoSystemPrompt(in: app)
+        try SystemPromptVerifier(app: app).assertNoSystemPrompt()
     }
 }
 

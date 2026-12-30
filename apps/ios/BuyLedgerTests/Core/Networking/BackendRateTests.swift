@@ -106,7 +106,7 @@ private extension BackendRateTests {
     func makeContractTexts() throws -> ContractTexts {
         try JSONDecoder().decode(
             ContractTexts.self,
-            from: BackendClientTestSupport.contractSample("rate-strings.json")
+            from: BackendContractSampleReader().read("rate-strings.json")
         )
     }
 

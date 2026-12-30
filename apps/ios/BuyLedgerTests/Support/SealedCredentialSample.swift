@@ -42,7 +42,7 @@ extension SealedCredentialSample {
     static func load() throws -> SealedCredentialSample {
         try JSONDecoder().decode(
             SealedCredentialSample.self,
-            from: BackendClientTestSupport.contractSample("sealed-key.json")
+            from: BackendContractSampleReader().read("sealed-key.json")
         )
     }
 
