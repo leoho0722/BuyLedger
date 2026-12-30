@@ -19,6 +19,9 @@ private const val TIMEOUT_MILLIS = 20_000L
 /** 再檢查一次行程之前等待的時間，以毫秒計 */
 private const val POLLING_MILLIS = 250L
 
+/** 每次捲動的距離佔清單高度的比例；小於一個畫面，才不會跳過元素 */
+private const val SCROLL_FRACTION = 0.5f
+
 /** 系統列出的工作裡屬於 App 的那一個，第一組是工作編號 */
 private val taskPattern = Regex("""taskId=(\d+): ${Regex.escape(PACKAGE_NAME)}/""")
 
@@ -241,11 +244,5 @@ internal class OptimizedApp {
             check(SystemClock.uptimeMillis() < deadline) { failure }
             SystemClock.sleep(POLLING_MILLIS)
         }
-    }
-
-    private companion object {
-
-        /** 每次捲動的距離佔清單高度的比例；小於一個畫面，才不會跳過元素 */
-        const val SCROLL_FRACTION = 0.5f
     }
 }

@@ -52,11 +52,11 @@ struct OrderReadComparisonTests {
     ])
     func readProbes_兩邊讀出的訂單_回報是否相同(comparison: ReadComparison) async throws {
         // Given
-        let legacy = OrderReadComparison.Reads(fetchOrders: { Self.makeOrders(["A2", "A1"]) })
+        let legacy = OrderReadComparison.Reads(fetchOrders: { makeOrders(["A2", "A1"]) })
         let shared = OrderReadComparison.Reads(
             fetchOrders: { () throws(PersistenceError) in
                 do throws(SharedLedgerError) {
-                    return Self.makeOrders(try comparison.sharedOrders.get())
+                    return makeOrders(try comparison.sharedOrders.get())
                 } catch {
                     throw .fetchFailed(underlying: error)
                 }
@@ -103,7 +103,7 @@ private extension OrderReadComparisonTests {
     ///
     /// - Parameter ids: 訂單編號
     /// - Returns: 依傳入順序排列的訂單
-    static func makeOrders(_ ids: [String]) -> [LedgerOrder] {
+    func makeOrders(_ ids: [String]) -> [LedgerOrder] {
         ids.map { OrderTestSupport.makeOrder(id: $0) }
     }
 }

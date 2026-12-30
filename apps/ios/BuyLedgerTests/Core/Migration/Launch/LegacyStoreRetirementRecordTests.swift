@@ -132,10 +132,7 @@ struct LegacyStoreRetirementRecordTests {
         let device = try await makeDevice(leftover)
         var assembly = device.makeAssembly(at: MigrationTestDevice.nextDayTime)
         assembly.makeStateStore = { directory, writerBuild in
-            MigrationStateStoreTestSupport.makeStoreKeepingWriteBackRecord(
-                in: directory,
-                writerBuild: writerBuild
-            )
+            makeStoreKeepingWriteBackRecord(in: directory, writerBuild: writerBuild)
         }
         let interrupted = await device.launch(assembly)
         let interruptedStatus = try await interrupted.sharedStatus()
@@ -362,5 +359,34 @@ private extension LegacyStoreRetirementRecordTests {
     func readSequences(of device: MigrationTestDevice) -> MigrationSequences? {
         MigrationStateStore(directory: device.locations.rootDirectory, writerBuild: "reader")
             .sequences
+    }
+
+    /// 建立清除寫回的序號時失敗、其他寫檔照常的儲存；留在檔案裡的內容和清除之前就終止相同
+    ///
+    /// - Parameters:
+    ///   - directory: 放狀態檔與序號檔的目錄
+    ///   - writerBuild: 目前 App 的組建版號
+    /// - Returns: 讀取過該目錄的儲存
+    func makeStoreKeepingWriteBackRecord(
+        in directory: URL,
+        writerBuild: String
+    ) -> MigrationStateStore {
+        let sequenceFileURL = MigrationStateStoreTestSupport.sequenceFileURL(in: directory)
+        return MigrationStateStore(
+            directory: directory,
+            writerBuild: writerBuild,
+            writeFile: { data, url in
+                if url == sequenceFileURL {
+                    let sequences = try JSONDecoder().decode(MigrationSequences.self, from: data)
+                    guard sequences.hasWriteBackRecord else {
+                        throw MigrationStateStoreTestSupport.WriteFailure()
+                    }
+                }
+                try data.write(to: url, options: .atomic)
+            },
+            removeFile: { _ in
+                throw MigrationStateStoreTestSupport.WriteFailure()
+            }
+        )
     }
 }

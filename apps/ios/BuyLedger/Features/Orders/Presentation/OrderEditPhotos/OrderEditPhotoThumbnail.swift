@@ -28,6 +28,9 @@ struct OrderEditPhotoThumbnail: View {
     /// 點擊刪除
     let onDelete: () -> Void
 
+    /// 縮圖與讀取中格子的寬高
+    private let photoSize = BLPhotoThumbnail.baseSize
+
     // MARK: - Body
 
     /// 讀取中顯示進度；讀不到時仍可以點開與刪除
@@ -58,7 +61,7 @@ private extension OrderEditPhotoThumbnail {
             .overlay {
                 ProgressView()
             }
-            .frame(width: Layout.size, height: Layout.size)
+            .frame(width: photoSize, height: photoSize)
             .accessibilityElement(children: .ignore)
             .accessibilityLabel("common.action.label.loading")
     }
@@ -73,21 +76,9 @@ private extension OrderEditPhotoThumbnail {
             deleteAccessibilityID: BLAccessibilityID.OrderEdit.photoDeleteButton(index: index),
             imageData: content,
             onTap: onTap,
-            size: Layout.size,
+            size: photoSize,
             onDelete: onDelete
         )
-    }
-}
-
-// MARK: - Nested Types
-
-private extension OrderEditPhotoThumbnail {
-
-    /// 縮圖的版面常數
-    enum Layout {
-
-        /// 縮圖的寬與高
-        static let size: CGFloat = 72
     }
 }
 

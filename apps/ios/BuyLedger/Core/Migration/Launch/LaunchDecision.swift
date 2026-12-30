@@ -313,12 +313,14 @@ private extension LaunchDecision {
             return .block(.switchNotCompleted(reason))
         }
         let canPassLimit = facts.allowances.canImportPastLimit
-        let failureCount = facts.ledgerAccess.status?.consecutiveImportFailures ?? 0
-        guard canPassLimit || failureCount < MigrationMode.maximumConsecutiveFailures else {
+        let status = facts.ledgerAccess.status
+        let hasReachedFailureLimit = status?.hasReachedImportFailureLimit ?? false
+        guard canPassLimit || !hasReachedFailureLimit else {
             return .block(.switchNotCompleted(.repeatedFailures))
         }
-        guard canPassLimit
-                || state.unfinishedImportCount < MigrationMode.maximumUnfinishedImports else {
+        // 使用者自己關閉 App 也會算一次沒有結束的匯入，因此上限比連續失敗寬鬆
+        let maximumUnfinishedImports = 5
+        guard canPassLimit || state.unfinishedImportCount < maximumUnfinishedImports else {
             return .block(.switchNotCompleted(.repeatedInterruptions))
         }
         guard case .readable = facts.ledgerAccess else {

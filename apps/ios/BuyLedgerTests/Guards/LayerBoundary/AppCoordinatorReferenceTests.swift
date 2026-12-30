@@ -10,21 +10,6 @@ import Testing
 /// `AppCoordinatorReferenceScanner` 的守門測試，守住只有根畫面與組裝根認得 `AppCoordinator`
 struct AppCoordinatorReferenceTests {
 
-    // MARK: - Properties
-
-    /// 可以引用 `AppCoordinator` 的檔案與各自的理由，須與掃描命中的檔案完全一致
-    private static let allowedFiles: [String: String] = [
-        "App/AppCoordinator.swift": "宣告型別本身",
-        "App/AppLaunchConfigurator.swift": "組裝根建立交給每個視窗的相依物件",
-        "App/BuyLedgerApp.swift": "App 進入點持有相依物件並交給根畫面",
-        "Features/App/Presentation/Root/RootWindowView.swift": "視窗的最外層建立並持有每個視窗的 Coordinator",
-        "Features/App/Presentation/Root/RootView.swift": "根畫面依 Coordinator 的狀態切換內容並放進環境",
-        "Features/App/Presentation/Root/RootNavigationLayout.swift":
-            "根導覽版面讀取選取的分頁與各分頁的 Coordinator",
-        "Features/App/Presentation/Root/LateFailureNoticeModifier.swift":
-            "畫面關閉後寫入失敗的通知讀取顯示條件",
-    ]
-
     @Test("型別宣告、建構、環境讀取與字串內插都算引用", arguments: [
         "@Environment(AppCoordinator.self) private var coordinator",
         "private let dependencies: AppCoordinator.Dependencies?",
@@ -65,7 +50,19 @@ struct AppCoordinatorReferenceTests {
     @Test("只有根畫面與組裝根引用 AppCoordinator")
     func scan_正式原始碼_引用檔案與允許清單完全一致() throws {
         // Given
-        let expectedFiles = Set(Self.allowedFiles.keys)
+        // 可以引用 `AppCoordinator` 的檔案與各自的理由，須與掃描命中的檔案完全一致
+        let allowedFiles: [String: String] = [
+            "App/AppCoordinator.swift": "宣告型別本身",
+            "App/AppLaunchConfigurator.swift": "組裝根建立交給每個視窗的相依物件",
+            "App/BuyLedgerApp.swift": "App 進入點持有相依物件並交給根畫面",
+            "Features/App/Presentation/Root/RootWindowView.swift": "視窗的最外層建立並持有每個視窗的 Coordinator",
+            "Features/App/Presentation/Root/RootView.swift": "根畫面依 Coordinator 的狀態切換內容並放進環境",
+            "Features/App/Presentation/Root/RootNavigationLayout.swift":
+                "根導覽版面讀取選取的分頁與各分頁的 Coordinator",
+            "Features/App/Presentation/Root/LateFailureNoticeModifier.swift":
+                "畫面關閉後寫入失敗的通知讀取顯示條件",
+        ]
+        let expectedFiles = Set(allowedFiles.keys)
         let scanner = AppCoordinatorReferenceScanner(
             sources: try GuardSourceSnapshots.strippedApp.get()
         )

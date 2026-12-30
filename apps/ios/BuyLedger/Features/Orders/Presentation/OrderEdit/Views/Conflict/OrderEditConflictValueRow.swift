@@ -184,6 +184,8 @@ private extension OrderEditConflictValueRow {
     /// - Returns: 依順序排列的縮圖；沒有照片時是「—」
     @ViewBuilder
     func photoList(_ photos: [OrderEditPhoto]) -> some View {
+        // 和表單的縮圖大小相同
+        let photoSize = BLPhotoThumbnail.baseSize
         if photos.isEmpty {
             placeholder
         } else {
@@ -191,7 +193,7 @@ private extension OrderEditConflictValueRow {
                 HStack(spacing: LKSpacing.spacing8) {
                     ForEach(photos) { photo in
                         OrderPhotoView(reference: photo.reference, loader: photoLoader)
-                            .frame(width: Layout.photoSize, height: Layout.photoSize)
+                            .frame(width: photoSize, height: photoSize)
                             .clipShape(LKShape.md)
                     }
                 }
@@ -212,18 +214,6 @@ private extension OrderEditConflictValueRow {
             : AnyLayout(
                 HStackLayout(alignment: .firstTextBaseline, spacing: LKSpacing.spacing8)
             )
-    }
-}
-
-// MARK: - Nested Types
-
-private extension OrderEditConflictValueRow {
-
-    /// 內容的版面常數
-    enum Layout {
-
-        /// 照片縮圖的寬與高，和表單的縮圖相同
-        static let photoSize: CGFloat = 72
     }
 }
 

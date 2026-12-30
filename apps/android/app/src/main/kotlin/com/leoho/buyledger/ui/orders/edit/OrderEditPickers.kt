@@ -335,7 +335,7 @@ private fun AddPaymentMethodSheet(form: LookupAddForm?, onIntent: (OrderEditInte
         item = form,
         title = { title },
         closeLabel = stringResource(R.string.common_action_cancel),
-        onDismissRequest = { onIntent(OrderEditIntent.AddOptionCancelled) },
+        onDismissRequest = { onIntent(OrderEditIntent.AddOptionCancelTapped) },
         isDismissBlocked = form != null && (form.isSaving || form.hasUnsavedChanges),
         isCloseEnabled = form?.isSaving != true,
         confirm = {

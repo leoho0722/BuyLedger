@@ -121,7 +121,12 @@ private extension TelemetrySDK {
             // 從未寫入過，或已經刪除
         } catch {
             let fileName = url.lastPathComponent
-            AppLogger.telemetry.error("刪不掉 \(fileName)：\(error)")
+            // 遙測的日誌只留在裝置上
+            let logger = Logger(
+                subsystem: Bundle.main.bundleIdentifier ?? "BuyLedger",
+                category: "Telemetry"
+            )
+            logger.error("刪不掉 \(fileName)：\(error)")
         }
     }
 }

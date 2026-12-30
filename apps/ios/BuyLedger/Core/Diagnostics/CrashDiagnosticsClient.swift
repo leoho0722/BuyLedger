@@ -35,10 +35,20 @@ extension CrashDiagnosticsClient {
     }
 }
 
-// MARK: - Properties
+// MARK: - Computed Properties
+
+#if DEBUG
 
 extension CrashDiagnosticsClient {
 
-    /// 測試與不需遙測的環境使用的空實作
-    static let noop = CrashDiagnosticsClient { _ in }
+    /// 不記錄任何訊息的替身，供 Preview 與 UI 測試使用；在正式 App 中誤用時偵錯版會立刻中止
+    static var previewValue: Self {
+        assert(
+            RuntimeEnvironment.allowsPreviewStub,
+            "CrashDiagnosticsClient.previewValue 只能在 Preview、UI Test 或單元測試中使用"
+        )
+        return Self(record: { _ in })
+    }
 }
+
+#endif

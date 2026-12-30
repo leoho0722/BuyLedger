@@ -15,38 +15,28 @@ import XCTest
 /// - Note: 門檻只適用最佳化建置，執行方式見 `apps/ios/README.md`
 final class SharedLedgerPerformanceTests: XCTestCase {
 
-    // MARK: - Properties
-
-    /// 計時用的時鐘，不受系統時間調整影響
-    private static let clock = ContinuousClock()
-
-    /// 切換到共用資料庫的耗時上限
-    private static let switchThreshold = Duration.seconds(30)
-
-    /// 訂單的數量
-    private static let orderCount = 1_000
-
-    /// 有照片的訂單數量，每筆 5 張
-    private static let photographedOrderCount = 192
-
     /// 驗證還沒匯入的裝置第一次啟動時，匯入、比對與切換在 30 秒內完成
     ///
     /// - Throws: 建立裝置或刪除目錄失敗時丟出錯誤
     func testSwitch_千筆訂單與照片_三十秒內完成() async throws {
         // Given
+        // 計時用的時鐘，不受系統時間調整影響
+        let clock = ContinuousClock()
+        // 切換到共用資料庫的耗時上限
+        let switchThreshold = Duration.seconds(30)
         let device = try makeDevice()
 
         // When
         let footprint = MemoryFootprintSampler()
-        let start = Self.clock.now
+        let start = clock.now
         let launch = await device.launch()
-        let elapsed = start.duration(to: Self.clock.now)
+        let elapsed = start.duration(to: clock.now)
 
         // Then
         let peak = await footprint.stop()
         XCTAssertEqual(launch.status.mode, .sharedPrimary)
         print("[Performance] 切換：\(elapsed)，記憶體增加 \(peak / 1_048_576) MB")
-        XCTAssertLessThanOrEqual(elapsed, Self.switchThreshold)
+        XCTAssertLessThanOrEqual(elapsed, switchThreshold)
         try await launch.terminate()
         try device.remove()
     }
@@ -61,8 +51,10 @@ private extension SharedLedgerPerformanceTests {
     /// - Returns: 還沒匯入過的裝置
     /// - Throws: 建立目錄、資料庫或寫入失敗時丟出錯誤
     func makeDevice() throws -> MigrationTestDevice {
-        try MigrationTestDevice(
-            inserting: (0..<Self.orderCount).map { OrderRecord(order: makeOrder(at: $0)) }
+        // 訂單的數量
+        let orderCount = 1_000
+        return try MigrationTestDevice(
+            inserting: (0..<orderCount).map { OrderRecord(order: makeOrder(at: $0)) }
         )
     }
 
@@ -71,7 +63,9 @@ private extension SharedLedgerPerformanceTests {
     /// - Parameter index: 訂單的順序
     /// - Returns: 訂單
     func makeOrder(at index: Int) -> LedgerOrder {
-        let photoCount = index < Self.photographedOrderCount ? 5 : 0
+        // 有照片的訂單數量，每筆 5 張
+        let photographedOrderCount = 192
+        let photoCount = index < photographedOrderCount ? 5 : 0
         return .fixture(
             id: String(format: "A%04d", index),
             customer: LedgerCustomer(name: "客戶 \(index % 120)", initials: "AM", tier: .regular),

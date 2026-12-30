@@ -13,9 +13,6 @@ struct ColdBackupRetention: Sendable {
 
     // MARK: - Properties
 
-    /// 切換並停止寫回 SwiftData 之後，冷備份保留的天數
-    static let retainedDayCount = 30
-
     /// 冷備份的讀寫；測試把資料只放在記憶體時為 `nil`，沒有備份可以清理
     let backup: MigrationColdBackup?
 
@@ -56,7 +53,9 @@ private extension ColdBackupRetention {
             return false
         }
         let startTime = max(switchedAt, state.retirement?.writeBackStoppedAt ?? switchedAt)
-        let retainedMilliseconds = Int64(Self.retainedDayCount) * 24 * 60 * 60 * 1_000
+        // 切換並停止寫回 SwiftData 之後，冷備份保留的天數
+        let retainedDayCount = 30
+        let retainedMilliseconds = Int64(retainedDayCount) * 24 * 60 * 60 * 1_000
         return EpochMilliseconds(now()).value - startTime.value >= retainedMilliseconds
     }
 }

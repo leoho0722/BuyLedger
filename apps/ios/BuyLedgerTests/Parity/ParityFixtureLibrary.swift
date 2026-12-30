@@ -13,7 +13,7 @@ struct ParityFixtureLibrary {
     // MARK: - Properties
 
     /// 目前的檔案格式版本
-    static let formatVersion = 1
+    private let formatVersion = 1
 
     /// 對照檔所在的目錄
     let directory: URL
@@ -94,11 +94,7 @@ private extension ParityFixtureLibrary {
                 )
             )
         }
-        let fixture = Fixture(
-            formatVersion: Self.formatVersion,
-            subject: subject.name,
-            cases: cases
-        )
+        let fixture = Fixture(formatVersion: formatVersion, subject: subject.name, cases: cases)
         let encoded = try String(decoding: encode(fixture, subject: subject), as: UTF8.self)
         // 結構字元都是 ASCII，逐個 UTF-16 單元改寫不會動到結構；補充平面的字元自然成為代理對
         var text = ""
@@ -170,7 +166,7 @@ private extension ParityFixtureLibrary {
         of committed: ParityFixture<ParityJSON, ParityJSON>,
         subject: some ParitySubjectProtocol
     ) throws(ParityFixtureError) {
-        guard committed.formatVersion == Self.formatVersion,
+        guard committed.formatVersion == formatVersion,
               committed.subject == subject.name else {
             throw .headerDiffers(
                 subject: subject.name,

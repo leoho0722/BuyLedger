@@ -249,7 +249,7 @@ private extension InsightsHeatmapCard {
 
     /// 熱力圖涵蓋的週數
     var weekCount: Int {
-        InsightsHeatmap.weekCount
+        heatmap.weekCount
     }
 
     /// 格狀圖的欄配置：固定寬度的星期欄，加上每週一個等寬欄

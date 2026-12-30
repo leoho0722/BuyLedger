@@ -19,32 +19,20 @@ import XCTest
 @MainActor
 final class QuoteTypingPerformanceTests: XCTestCase {
 
-    // MARK: - Properties
-
-    /// 計時用的時鐘，不受系統時間調整影響
-    private static let clock = ContinuousClock()
-
-    /// 相鄰兩次按鍵的間隔
-    private static let keystrokeInterval = Duration.milliseconds(100)
-
-    /// 每一輪逐字輸入的商品定價，刪除時反過來
-    private static let itemPrices: [Decimal] = [1, 12, 128, 1_280, 12_800]
-
-    /// 每一輪在定價輸入完後逐字輸入再刪除的目標毛利
-    private static let targetMargins: [Decimal] = [3, 30, 3, 0]
-
-    /// 輸入的輪數，第一輪是暖機，不計入統計
-    private static let roundCount = 6
-
-    /// 每按一鍵主執行緒執行時間的上限，約為模擬器平常值的 6 倍，用來發現明顯變慢
-    private static let busyThreshold = Duration.milliseconds(100)
-
     /// 驗證報價頁連續輸入金額與目標毛利時，每按一鍵主執行緒執行的時間不超過門檻
     ///
     /// - Throws: 建立資料庫、顯示畫面或寫出結果失敗時丟出錯誤
     func testSend_連續輸入金額與目標毛利_主執行緒執行時間不超過門檻() async throws {
         try await SharedLedgerTestSupport.withLedger { [self] environment in
             // Given
+            // 計時用的時鐘，不受系統時間調整影響
+            let clock = ContinuousClock()
+            // 相鄰兩次按鍵的間隔
+            let keystrokeInterval = Duration.milliseconds(100)
+            // 輸入的輪數，第一輪是暖機，不計入統計
+            let roundCount = 6
+            // 每按一鍵主執行緒執行時間的上限，約為模擬器平常值的 6 倍，用來發現明顯變慢
+            let busyThreshold = Duration.milliseconds(100)
             let handle = QuoteStoreFactory.live(environment: environment).make()
             // 新台幣不用等匯率，每次輸入都會重算建議售價與成本拆解
             handle.host.send(SharedPresentation.quote.QuoteIntent.CurrencySelected(code: "TWD"))
@@ -53,21 +41,21 @@ final class QuoteTypingPerformanceTests: XCTestCase {
                     QuoteView(host: handle.host, send: { handle.host.send($0) })
                 }
             )
-            try await Self.clock.sleep(for: Self.keystrokeInterval * 5)
+            try await clock.sleep(for: keystrokeInterval * 5)
             var busyTimes: [Duration] = []
 
             // When
-            for round in 0..<Self.roundCount {
+            for round in 0..<roundCount {
                 for (field, value) in keystrokes {
                     let previousPrice = handle.host.viewState.suggestedTWD
                     let busyStart = mainThreadTime
-                    let start = Self.clock.now
+                    let start = clock.now
                     handle.host.send(field.changeIntent(value: value))
                     XCTAssertEqual(handle.host.viewState.value(of: field), value)
                     // 建議售價沒有改變時，量到的不是重算的時間
                     XCTAssertNotNil(handle.host.viewState.suggestedTWD)
                     XCTAssertNotEqual(handle.host.viewState.suggestedTWD, previousPrice)
-                    try await Self.clock.sleep(until: start + Self.keystrokeInterval)
+                    try await clock.sleep(until: start + keystrokeInterval)
                     let busyTime = mainThreadTime - busyStart
                     // 第一輪是暖機
                     if round > 0 {
@@ -81,7 +69,7 @@ final class QuoteTypingPerformanceTests: XCTestCase {
             window.rootViewController = nil
             XCTAssertTrue(handle.close().isEmpty)
             try record(busyTimes)
-            XCTAssertLessThanOrEqual(percentile95(busyTimes), Self.busyThreshold)
+            XCTAssertLessThanOrEqual(percentile95(busyTimes), busyThreshold)
         }
     }
 }
@@ -116,9 +104,13 @@ private extension QuoteTypingPerformanceTests {
 
     /// 每一輪依序按的鍵：輸入定價、輸入並刪除目標毛利、刪除定價
     var keystrokes: [(field: QuoteViewState.FocusedField, value: Decimal)] {
-        Self.itemPrices.map { (.itemPrice, $0) }
-            + Self.targetMargins.map { (.targetMarginPercent, $0) }
-            + Self.itemPrices.dropLast().reversed().map { (.itemPrice, $0) }
+        // 每一輪逐字輸入的商品定價，刪除時反過來
+        let itemPrices: [Decimal] = [1, 12, 128, 1_280, 12_800]
+        // 每一輪在定價輸入完後逐字輸入再刪除的目標毛利
+        let targetMargins: [Decimal] = [3, 30, 3, 0]
+        return itemPrices.map { (.itemPrice, $0) }
+            + targetMargins.map { (.targetMarginPercent, $0) }
+            + itemPrices.dropLast().reversed().map { (.itemPrice, $0) }
             + [(.itemPrice, 0)]
     }
 

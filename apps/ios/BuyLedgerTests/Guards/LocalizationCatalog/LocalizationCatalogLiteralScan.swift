@@ -209,14 +209,6 @@ private extension LocalizationCatalogLiteralScan {
             return true
         }
 
-        // 排除規則 6：EventKit 標題不需本地化
-        // 從當行往前最多檢查 3 行
-        let windowStart = max(0, lineNumber - 3)
-        let precedingWindow = lines[windowStart...lineNumber]
-        if (precedingWindow.contains { $0.contains("reminderTitle") }) {
-            return true
-        }
-
         // 排除規則 7：系統品牌名、原文自稱與專有名詞依規格維持原文 (Verbatim)
         let verbatimLiterals: Set<String> = ["BuyLedger", "BL", "VIP", "正體中文", "English"]
         if verbatimLiterals.contains(literal.raw) {

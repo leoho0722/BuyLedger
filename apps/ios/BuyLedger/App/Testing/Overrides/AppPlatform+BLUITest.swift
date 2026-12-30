@@ -47,9 +47,9 @@ extension AppPlatform {
             ),
             settingsService: production.settingsService,
             // UI 測試模式不初始化 Firebase，不可呼叫正式的遙測
-            firebaseSetupClient: .noop,
+            firebaseSetupClient: .previewValue,
             telemetryService: .previewValue,
-            crashDiagnosticsClient: .noop,
+            crashDiagnosticsClient: .previewValue,
             biometricAuthService: Self.makeBiometricAuthService(
                 scenario: configuration.biometricScenario
             ),

@@ -75,7 +75,7 @@ struct SwiftExportPlatformTests {
     func crossLanguageSuspend_Swift拋出錯誤_Kotlin收到例外() async throws {
         // Given
         let platform = SuspendPlatform()
-        let key = SuspendPlatform.failingKey
+        let key = platform.failingKey
 
         // When
         let message = try await makePlatformProbe().loadFailureMessage(platform: platform, key: key)
@@ -90,7 +90,7 @@ struct SwiftExportPlatformTests {
     func crossLanguageSuspend_Swift自行拋出取消_Kotlin視為失敗() async throws {
         // Given
         let platform = SuspendPlatform()
-        let key = SuspendPlatform.selfCancellingKey
+        let key = platform.selfCancellingKey
 
         // When
         let message = try await makePlatformProbe().loadFailureMessage(platform: platform, key: key)
@@ -105,7 +105,7 @@ struct SwiftExportPlatformTests {
     func crossLanguageSuspend_Kotlin逾時取消_Swift的工作收到取消() async throws {
         // Given
         let platform = SuspendPlatform()
-        let key = SuspendPlatform.endlessKey
+        let key = platform.endlessKey
 
         // When
         let result = try await makePlatformProbe()
@@ -122,7 +122,7 @@ struct SwiftExportPlatformTests {
     func crossLanguageSuspend_Swift不理會取消_Kotlin等到結束並收到結果() async throws {
         // Given
         let platform = SuspendPlatform()
-        let key = SuspendPlatform.uncancellableKey
+        let key = platform.uncancellableKey
 
         // When
         let result = try await makePlatformProbe()
@@ -139,7 +139,7 @@ struct SwiftExportPlatformTests {
     func crossLanguageSuspend_不可取消的範圍_Swift的工作不會收到取消() async throws {
         // Given
         let platform = SuspendPlatform()
-        let key = SuspendPlatform.slowKey
+        let key = platform.slowKey
 
         // When
         let result = try await makePlatformProbe()
@@ -168,7 +168,7 @@ struct SwiftExportPlatformTests {
     func crossLanguageCallback_Kotlin逾時取消_Swift的工作收到取消() async throws {
         // Given
         let platform = CallbackPlatform()
-        let key = CallbackPlatform.endlessKey
+        let key = platform.endlessKey
 
         // When
         let result = try await makePlatformProbe()
@@ -199,7 +199,7 @@ struct SwiftExportPlatformTests {
     func swiftToKotlinStream_Kotlin停止收集_Swift的工作收到取消() async throws {
         // Given
         let platform = StreamPlatform()
-        let key = StreamPlatform.endlessKey
+        let key = platform.endlessKey
 
         // When
         let value = try await makePlatformProbe().collectFirst(platform: platform, key: key)
@@ -248,19 +248,19 @@ private extension SwiftExportPlatformTests {
     final class SuspendPlatform: KotlinBase, SharedInteropProbe.ProbeSuspendPlatform {
 
         /// 會拋出錯誤的鍵
-        static let failingKey = "failing"
+        let failingKey = "failing"
 
         /// 沒有被取消就拋出 `CancellationError` 的鍵
-        static let selfCancellingKey = "self-cancelling"
+        let selfCancellingKey = "self-cancelling"
 
         /// 需要 1 秒，途中被取消就會拋出錯誤的鍵
-        static let slowKey = "slow"
+        let slowKey = "slow"
 
         /// 等到被取消才結束的鍵
-        static let endlessKey = "endless"
+        let endlessKey = "endless"
 
         /// 收到取消之後仍繼續做完的鍵
-        static let uncancellableKey = "uncancellable"
+        let uncancellableKey = "uncancellable"
 
         /// 載入收到取消時的訊號
         let cancellation = Signal()
@@ -273,22 +273,22 @@ private extension SwiftExportPlatformTests {
         ///   `CancellationError`，`slowKey` 與 `endlessKey` 在取消時拋出
         func load(key: String) async throws -> String {
             switch key {
-            case Self.failingKey:
+            case failingKey:
                 throw PlatformFailure()
 
-            case Self.selfCancellingKey:
+            case selfCancellingKey:
                 throw CancellationError()
 
-            case Self.slowKey:
+            case slowKey:
                 // 分成多次短的等待，機器停住後恢復時，呼叫端的逾時仍會先發生
                 for _ in 0..<100 {
                     try await Task.sleep(for: .milliseconds(10))
                 }
 
-            case Self.endlessKey:
+            case endlessKey:
                 try await cancellation.sleepUntilCancelled()
 
-            case Self.uncancellableKey:
+            case uncancellableKey:
                 try? await cancellation.sleepUntilCancelled()
 
             default:
@@ -302,7 +302,7 @@ private extension SwiftExportPlatformTests {
     final class StreamPlatform: KotlinBase, SharedInteropProbe.ProbeStreamPlatform {
 
         /// 送出值之後等到被取消才結束的鍵
-        static let endlessKey = "endless"
+        let endlessKey = "endless"
 
         /// 送值的工作被取消時的訊號
         let cancellation = Signal()
@@ -318,7 +318,7 @@ private extension SwiftExportPlatformTests {
                 emitter.emit(value: "\(key)-\(index)")
                 await Task.yield()
             }
-            if key == Self.endlessKey {
+            if key == endlessKey {
                 try await cancellation.sleepUntilCancelled()
             }
         }
@@ -328,7 +328,7 @@ private extension SwiftExportPlatformTests {
     final class CallbackPlatform: KotlinBase, SharedInteropProbe.ProbeCallbackPlatform {
 
         /// 等到被取消才結束，不會回傳結果的鍵
-        static let endlessKey = "endless"
+        let endlessKey = "endless"
 
         /// 工作被取消時的訊號
         let cancellation = Signal()
@@ -344,8 +344,8 @@ private extension SwiftExportPlatformTests {
             callback: SharedInteropProbe.ProbeCallback
         ) -> any SharedInteropProbe.ProbeJob {
             let callback = KotlinReference(callback)
-            let task = Task { [cancellation] in
-                if key == Self.endlessKey {
+            let task = Task { [cancellation, endlessKey] in
+                if key == endlessKey {
                     try await cancellation.sleepUntilCancelled()
                 }
                 callback.object.complete(value: "內容-\(key)")

@@ -29,7 +29,7 @@ struct UnsetOperationTests {
         try await withKnownIssue {
             try await call.run(platform)
         } matching: { issue in
-            Self.names(call.operation, in: issue)
+            names(call.operation, in: issue)
         }
     }
 
@@ -56,7 +56,7 @@ struct UnsetOperationTests {
         try await withKnownIssue {
             _ = try await provider.refreshIfStale(maxAgeSeconds: 0)
         } matching: { issue in
-            Self.names("CurrencyMetadataService.refreshIfStale", in: issue)
+            names("CurrencyMetadataService.refreshIfStale", in: issue)
         }
     }
 
@@ -73,7 +73,7 @@ struct UnsetOperationTests {
         withKnownIssue {
             output = operation("現金", 3)
         } matching: { issue in
-            Self.names("Sample.save", in: issue)
+            names("Sample.save", in: issue)
                 && issue.comments.contains { $0.rawValue.contains(#"("現金", 3)"#) }
         }
 
@@ -105,16 +105,6 @@ extension UnsetOperationTests {
 // MARK: - Private Method
 
 private extension UnsetOperationTests {
-
-    /// 判斷問題說明是否指名這個操作，名稱只有開頭相同的操作不算
-    ///
-    /// - Parameters:
-    ///   - operation: 操作的名稱
-    ///   - issue: 測試記錄的問題
-    /// - Returns: 有指名時為 `true`
-    static func names(_ operation: String, in issue: Issue) -> Bool {
-        issue.comments.contains { $0.rawValue.contains("called \(operation) without setting it") }
-    }
 
     /// 系統功能替身的每一個操作
     static var platformCalls: [UnsetCall<AppPlatform>] {
@@ -249,5 +239,15 @@ private extension UnsetOperationTests {
                 _ = try await CurrencyMetadataService.unset.refreshIfStale(0)
             },
         ]
+    }
+
+    /// 判斷問題說明是否指名這個操作，名稱只有開頭相同的操作不算
+    ///
+    /// - Parameters:
+    ///   - operation: 操作的名稱
+    ///   - issue: 測試記錄的問題
+    /// - Returns: 有指名時為 `true`
+    func names(_ operation: String, in issue: Issue) -> Bool {
+        issue.comments.contains { $0.rawValue.contains("called \(operation) without setting it") }
     }
 }

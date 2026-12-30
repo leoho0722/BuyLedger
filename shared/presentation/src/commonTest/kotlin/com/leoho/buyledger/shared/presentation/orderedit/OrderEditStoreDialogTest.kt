@@ -358,7 +358,7 @@ class OrderEditStoreDialogTest {
         send(
             OrderEditIntent.AddOptionNameChanged("改名"),
             OrderEditIntent.AddOptionSubmitted,
-            OrderEditIntent.AddOptionCancelled,
+            OrderEditIntent.AddOptionCancelTapped,
             OrderEditIntent.SaveTapped,
             OrderEditIntent.CancelTapped,
         )
@@ -478,7 +478,7 @@ class OrderEditStoreDialogTest {
         // Then
         assertTrue(flags.isDismissalBlocked)
         assertFalse(flags.isDirty)
-        send(OrderEditIntent.AddOptionCancelled)
+        send(OrderEditIntent.AddOptionCancelTapped)
         assertFalse(flags.isDismissalBlocked)
     }
 
@@ -488,7 +488,7 @@ class OrderEditStoreDialogTest {
         // Given
         send(
             OrderEditIntent.AddOptionTapped(OrderEditOptionKind.CATEGORY),
-            OrderEditIntent.AddOptionCancelled,
+            OrderEditIntent.AddOptionCancelTapped,
         )
         assertNull(content.addOption)
         send(
@@ -500,13 +500,13 @@ class OrderEditStoreDialogTest {
         send(OrderEditIntent.AddOptionNameChanged("新類別"))
 
         // When
-        send(OrderEditIntent.AddOptionCancelled)
+        send(OrderEditIntent.AddOptionCancelTapped)
 
         // Then
         assertEquals(true, content.addOption?.form?.isDiscardConfirmationPresented)
         send(OrderEditIntent.AddOptionDiscardCancelled)
         assertEquals("新類別", content.addOption?.form?.name)
-        send(OrderEditIntent.AddOptionCancelled, OrderEditIntent.AddOptionDiscardConfirmed)
+        send(OrderEditIntent.AddOptionCancelTapped, OrderEditIntent.AddOptionDiscardConfirmed)
         assertNull(content.addOption)
     }
 

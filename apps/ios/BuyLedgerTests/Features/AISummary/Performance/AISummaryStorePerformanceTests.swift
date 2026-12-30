@@ -18,14 +18,6 @@ import XCTest
 @MainActor
 final class AISummaryStorePerformanceTests: XCTestCase {
 
-    // MARK: - Properties
-
-    /// 送出的片段數
-    private static let chunkCount = 500
-
-    /// 每個片段的內容
-    private static let chunk = "- **藍牙耳機** x3，單價 1,290 TWD\n"
-
     /// 驗證 500 個片段各對映一次，並記錄對映時間總和
     ///
     /// 等畫面值收到一個片段才送下一個；真實串流的片段較密集時對映會合併，次數只會更少
@@ -33,6 +25,10 @@ final class AISummaryStorePerformanceTests: XCTestCase {
     /// - Throws: 建立或關閉共用物件、寫出結果失敗時丟出錯誤
     func testObserve_連續500個片段_記錄對映時間總和() async throws {
         // Given
+        // 送出的片段數
+        let chunkCount = 500
+        // 每個片段的內容
+        let chunk = "- **藍牙耳機** x3，單價 1,290 TWD\n"
         let directory = try TemporaryLedgerDirectory()
         let chunks = AsyncThrowingStream<String, any Error>.makeStream()
         let service = AISummaryService(streamSummary: { _, _, _, _ in chunks.stream })
@@ -56,18 +52,18 @@ final class AISummaryStorePerformanceTests: XCTestCase {
         let initialCount = mapping.durations.count
 
         // When
-        for index in 1...Self.chunkCount {
-            chunks.continuation.yield(Self.chunk)
-            await mapping.waitForLength(Self.chunk.utf8.count * index)
+        for index in 1...chunkCount {
+            chunks.continuation.yield(chunk)
+            await mapping.waitForLength(chunk.utf8.count * index)
         }
 
         // Then
         let durations = Array(mapping.durations.dropFirst(initialCount))
         try record(durations)
-        XCTAssertEqual(durations.count, Self.chunkCount)
+        XCTAssertEqual(durations.count, chunkCount)
         XCTAssertEqual(
             handle.host.viewState.summaryText,
-            String(repeating: Self.chunk, count: Self.chunkCount)
+            String(repeating: chunk, count: chunkCount)
         )
         XCTAssertEqual(handle.close(), [])
         observation.cancel()

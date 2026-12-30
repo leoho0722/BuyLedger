@@ -216,7 +216,7 @@ struct AISummaryServiceTests {
         // Then
         let error = try #require(actualError as? APIError)
         #expect(chunks == ["第一段"])
-        #expect(Self.classification(of: error) == .apiError(code: "refused"))
+        #expect(classification(of: error) == .apiError(code: "refused"))
     }
 
     /// 驗證回應在沒有結束事件時就結束，已收到的內容保留，並以 `.decoding` 結束，不當成正常完成
@@ -257,7 +257,7 @@ struct AISummaryServiceTests {
         // Then
         let error = try #require(actualError as? APIError)
         #expect(chunks == ["第一段"])
-        #expect(Self.classification(of: error) == .decoding)
+        #expect(classification(of: error) == .decoding)
     }
 
     /// 驗證消費端在收到第一段後取消時，已收到的內容保留，串流正常結束而不丟出錯誤
@@ -344,7 +344,7 @@ struct AISummaryServiceTests {
 
         // Then
         let error = try #require(actualError as? APIError)
-        #expect(Self.classification(of: error) == scenario.expectedClassification)
+        #expect(classification(of: error) == scenario.expectedClassification)
     }
 }
 
@@ -425,7 +425,7 @@ private extension AISummaryServiceTests {
     ///
     /// - Parameter error: 要分類的 App 錯誤
     /// - Returns: 對應的測試分類
-    static func classification(of error: APIError) -> ErrorClassification {
+    func classification(of error: APIError) -> ErrorClassification {
         switch error {
         case .invalidKey:
             .invalidKey

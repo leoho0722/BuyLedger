@@ -95,15 +95,25 @@ private extension DashboardKPITiles {
     /// 進行中訂單數，沒有上月比較值，變化指標改顯示件數；兩處的筆數都不加千分位
     var activeOrdersTile: some View {
         DashboardKPITile(
-            delta: AppLanguage.resolve(
-                Self.activeOrderNote(count: activeOrderCount),
-                locale: locale
-            ),
+            delta: AppLanguage.resolve(activeOrderNote, locale: locale),
             kpi: .activeOrders,
             label: "dashboard.overview.label.activeOrders",
             tint: .blPurple,
             trend: .unavailable,
             value: String(activeOrderCount)
+        )
+    }
+}
+
+// MARK: - Computed Properties
+
+extension DashboardKPITiles {
+
+    /// 進行中訂單下方的件數說明「N 件進行中」；筆數不是金額，以字串帶入才不會加上千分位
+    var activeOrderNote: LocalizedStringResource {
+        LocalizedStringResource(
+            "dashboard.overview.label.activeCountInProgress",
+            defaultValue: "\(String(activeOrderCount))"
         )
     }
 }
@@ -119,17 +129,6 @@ extension DashboardKPITiles {
     static func columns(for dynamicTypeSize: DynamicTypeSize) -> [GridItem] {
         let count = dynamicTypeSize.isAccessibilitySize ? 1 : 2
         return Array(repeating: GridItem(.flexible(), spacing: LKSpacing.spacing8), count: count)
-    }
-
-    /// 進行中訂單下方的件數說明；筆數不是金額，以字串帶入才不會加上千分位
-    ///
-    /// - Parameter count: 進行中的訂單數
-    /// - Returns: 「N 件進行中」
-    static func activeOrderNote(count: Int) -> LocalizedStringResource {
-        LocalizedStringResource(
-            "dashboard.overview.label.activeCountInProgress",
-            defaultValue: "\(String(count))"
-        )
     }
 }
 

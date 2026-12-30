@@ -11,14 +11,6 @@ import Testing
 /// `LayerBoundaryScanner` 的單元測試，守住功能、核心與共用模組之間的分層邊界
 struct LayerBoundaryTests {
 
-    // MARK: - Properties
-
-    /// 正式原始碼各根目錄應包含的最低檔案數
-    private static let minimumProductionFileCount = 15
-
-    /// 功能層應提供的最低頂層宣告數
-    private static let minimumFeatureDeclarationNameCount = 30
-
     /// 驗證各正式原始碼目錄至少含 15 個檔案，避免其他分層守門因掃描不足而空轉通過
     ///
     /// - Parameter scenario: 掃描根目錄與失敗訊息所用的目錄名稱
@@ -30,6 +22,7 @@ struct LayerBoundaryTests {
     ])
     func swiftFiles_各正式原始碼目錄_取得足量檔案(scenario: ProductionDirectoryCase) throws {
         // Given
+        let minimumFileCount = 15
         let sources = try GuardSourceSnapshots.strippedApp.get()
 
         // When
@@ -37,7 +30,7 @@ struct LayerBoundaryTests {
 
         // Then
         #expect(
-            directory.files.count >= Self.minimumProductionFileCount,
+            directory.files.count >= minimumFileCount,
             "\(scenario.name)檔案掃描數量不足：\(directory.root.path)"
         )
     }
@@ -48,13 +41,14 @@ struct LayerBoundaryTests {
     @Test
     func featureTopLevelDeclarationNames_功能目錄_取得足量宣告() throws {
         // Given
+        let minimumDeclarationCount = 30
         let scanner = try makeProductionScanner()
 
         // When
         let names = try scanner.featureTopLevelDeclarationNames()
 
         // Then
-        #expect(names.count >= Self.minimumFeatureDeclarationNameCount, "功能層頂層宣告掃描數量不足")
+        #expect(names.count >= minimumDeclarationCount, "功能層頂層宣告掃描數量不足")
     }
 
     // spectra-scenario: app-layer-boundaries / A Core service does not name a feature type

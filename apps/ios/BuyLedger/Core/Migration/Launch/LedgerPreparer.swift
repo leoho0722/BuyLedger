@@ -13,9 +13,6 @@ struct LedgerPreparer: Sendable {
 
     // MARK: - Properties
 
-    /// 連續這麼多次啟動沒有做完準備後，不再開啟或移開共用資料庫
-    static let maximumUnfinishedLaunches = 3
-
     /// 遷移狀態檔
     let stateStore: MigrationStateStore
 
@@ -27,6 +24,9 @@ struct LedgerPreparer: Sendable {
 
     /// 取得目前時間，用在移開後的目錄名
     let now: @Sendable () -> Date
+
+    /// 移開保留的共用資料庫達到這個數量後不再自動移開
+    private let maximumMovedAsideCopies = 3
 }
 
 // MARK: - Computed Properties
@@ -35,7 +35,9 @@ extension LedgerPreparer {
 
     /// 之前連續太多次在準備途中終止，現在不可以開啟或移開共用資料庫
     var isSuspended: Bool {
-        (stateStore.sequences?.unfinishedLaunchCount ?? 0) >= Self.maximumUnfinishedLaunches
+        // 連續這麼多次啟動沒有做完準備後，不再開啟或移開共用資料庫
+        let maximumUnfinishedLaunches = 3
+        return (stateStore.sequences?.unfinishedLaunchCount ?? 0) >= maximumUnfinishedLaunches
     }
 
     /// 之前連續終止時的共用資料庫是否還在：檔案還在原本的位置，或把它移開的動作還沒做完
@@ -51,7 +53,7 @@ extension LedgerPreparer {
 
     /// 移開保留的共用資料庫有幾份；讀不到目錄時當成已經達到上限，避免一直移開
     var movedAsideCopyCount: Int {
-        locations.movedAsideDirectoryNames()?.count ?? MigrationMode.maximumMovedAsideCopies
+        locations.movedAsideDirectoryNames()?.count ?? maximumMovedAsideCopies
     }
 
     /// 狀態檔記錄的退役；沒有，或之後又改回以 SwiftData 為主時為 `nil`
@@ -64,7 +66,7 @@ extension LedgerPreparer {
 
     /// 保留的份數還沒到上限，不必等使用者要求就能再移開
     var canMoveAsideAutomatically: Bool {
-        movedAsideCopyCount < MigrationMode.maximumMovedAsideCopies
+        movedAsideCopyCount < maximumMovedAsideCopies
     }
 }
 

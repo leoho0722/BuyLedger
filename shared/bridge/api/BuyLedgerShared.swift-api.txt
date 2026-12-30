@@ -3104,8 +3104,8 @@ public final class _ExportedKotlinPackages_com_leoho_buyledger_shared_presentati
     public func copy(isBankTransfer: Swift.Bool) -> BuyLedgerSharedPresentation._ExportedKotlinPackages_com_leoho_buyledger_shared_presentation_orderedit_OrderEditIntent_AddOptionBankTransferChanged
     public func sealedType() -> ExportedKotlinPackages.com.leoho.buyledger.shared.presentation.orderedit.OrderEditIntent_SealedType
 }
-public final class _ExportedKotlinPackages_com_leoho_buyledger_shared_presentation_orderedit_OrderEditIntent_AddOptionCancelled: KotlinRuntime.KotlinBase, ExportedKotlinPackages.com.leoho.buyledger.shared.presentation.orderedit.OrderEditIntent, ExportedKotlinPackages.com.leoho.buyledger.shared.presentation.orderedit.__OrderEditIntent {
-    public static var shared: BuyLedgerSharedPresentation._ExportedKotlinPackages_com_leoho_buyledger_shared_presentation_orderedit_OrderEditIntent_AddOptionCancelled { get }
+public final class _ExportedKotlinPackages_com_leoho_buyledger_shared_presentation_orderedit_OrderEditIntent_AddOptionCancelTapped: KotlinRuntime.KotlinBase, ExportedKotlinPackages.com.leoho.buyledger.shared.presentation.orderedit.OrderEditIntent, ExportedKotlinPackages.com.leoho.buyledger.shared.presentation.orderedit.__OrderEditIntent {
+    public static var shared: BuyLedgerSharedPresentation._ExportedKotlinPackages_com_leoho_buyledger_shared_presentation_orderedit_OrderEditIntent_AddOptionCancelTapped { get }
     public func sealedType() -> ExportedKotlinPackages.com.leoho.buyledger.shared.presentation.orderedit.OrderEditIntent_SealedType
 }
 public final class _ExportedKotlinPackages_com_leoho_buyledger_shared_presentation_orderedit_OrderEditIntent_AddOptionCardlessChanged: KotlinRuntime.KotlinBase, ExportedKotlinPackages.com.leoho.buyledger.shared.presentation.orderedit.OrderEditIntent, ExportedKotlinPackages.com.leoho.buyledger.shared.presentation.orderedit.__OrderEditIntent {
@@ -4860,8 +4860,8 @@ public struct _ExportedKotlinPackages_com_leoho_buyledger_shared_presentation_or
 public struct _ExportedKotlinPackages_com_leoho_buyledger_shared_presentation_orderedit_OrderEditIntent_AddOptionBankTransferChanged_SealedType: KotlinRuntimeSupport.SealedType {
     public let value: BuyLedgerSharedPresentation._ExportedKotlinPackages_com_leoho_buyledger_shared_presentation_orderedit_OrderEditIntent_AddOptionBankTransferChanged
 }
-public struct _ExportedKotlinPackages_com_leoho_buyledger_shared_presentation_orderedit_OrderEditIntent_AddOptionCancelled_SealedType: KotlinRuntimeSupport.SealedType {
-    public let value: BuyLedgerSharedPresentation._ExportedKotlinPackages_com_leoho_buyledger_shared_presentation_orderedit_OrderEditIntent_AddOptionCancelled
+public struct _ExportedKotlinPackages_com_leoho_buyledger_shared_presentation_orderedit_OrderEditIntent_AddOptionCancelTapped_SealedType: KotlinRuntimeSupport.SealedType {
+    public let value: BuyLedgerSharedPresentation._ExportedKotlinPackages_com_leoho_buyledger_shared_presentation_orderedit_OrderEditIntent_AddOptionCancelTapped
 }
 public struct _ExportedKotlinPackages_com_leoho_buyledger_shared_presentation_orderedit_OrderEditIntent_AddOptionCardlessChanged_SealedType: KotlinRuntimeSupport.SealedType {
     public let value: BuyLedgerSharedPresentation._ExportedKotlinPackages_com_leoho_buyledger_shared_presentation_orderedit_OrderEditIntent_AddOptionCardlessChanged
@@ -6046,7 +6046,7 @@ extension ExportedKotlinPackages.com.leoho.buyledger.shared.presentation.ordered
 }
 extension ExportedKotlinPackages.com.leoho.buyledger.shared.presentation.orderedit.OrderEditIntent {
     public typealias AddOptionBankTransferChanged = BuyLedgerSharedPresentation._ExportedKotlinPackages_com_leoho_buyledger_shared_presentation_orderedit_OrderEditIntent_AddOptionBankTransferChanged
-    public typealias AddOptionCancelled = BuyLedgerSharedPresentation._ExportedKotlinPackages_com_leoho_buyledger_shared_presentation_orderedit_OrderEditIntent_AddOptionCancelled
+    public typealias AddOptionCancelTapped = BuyLedgerSharedPresentation._ExportedKotlinPackages_com_leoho_buyledger_shared_presentation_orderedit_OrderEditIntent_AddOptionCancelTapped
     public typealias AddOptionCardlessChanged = BuyLedgerSharedPresentation._ExportedKotlinPackages_com_leoho_buyledger_shared_presentation_orderedit_OrderEditIntent_AddOptionCardlessChanged
     public typealias AddOptionDiscardCancelled = BuyLedgerSharedPresentation._ExportedKotlinPackages_com_leoho_buyledger_shared_presentation_orderedit_OrderEditIntent_AddOptionDiscardCancelled
     public typealias AddOptionDiscardConfirmed = BuyLedgerSharedPresentation._ExportedKotlinPackages_com_leoho_buyledger_shared_presentation_orderedit_OrderEditIntent_AddOptionDiscardConfirmed
@@ -6090,7 +6090,7 @@ extension ExportedKotlinPackages.com.leoho.buyledger.shared.presentation.ordered
     public typealias SaveTapped = BuyLedgerSharedPresentation._ExportedKotlinPackages_com_leoho_buyledger_shared_presentation_orderedit_OrderEditIntent_SaveTapped
     public typealias StatusSelected = BuyLedgerSharedPresentation._ExportedKotlinPackages_com_leoho_buyledger_shared_presentation_orderedit_OrderEditIntent_StatusSelected
     public typealias _ExportedKotlinPackages_com_leoho_buyledger_shared_presentation_orderedit_OrderEditIntent_AddOptionBankTransferChanged_SealedType = BuyLedgerSharedPresentation._ExportedKotlinPackages_com_leoho_buyledger_shared_presentation_orderedit_OrderEditIntent_AddOptionBankTransferChanged_SealedType
-    public typealias _ExportedKotlinPackages_com_leoho_buyledger_shared_presentation_orderedit_OrderEditIntent_AddOptionCancelled_SealedType = BuyLedgerSharedPresentation._ExportedKotlinPackages_com_leoho_buyledger_shared_presentation_orderedit_OrderEditIntent_AddOptionCancelled_SealedType
+    public typealias _ExportedKotlinPackages_com_leoho_buyledger_shared_presentation_orderedit_OrderEditIntent_AddOptionCancelTapped_SealedType = BuyLedgerSharedPresentation._ExportedKotlinPackages_com_leoho_buyledger_shared_presentation_orderedit_OrderEditIntent_AddOptionCancelTapped_SealedType
     public typealias _ExportedKotlinPackages_com_leoho_buyledger_shared_presentation_orderedit_OrderEditIntent_AddOptionCardlessChanged_SealedType = BuyLedgerSharedPresentation._ExportedKotlinPackages_com_leoho_buyledger_shared_presentation_orderedit_OrderEditIntent_AddOptionCardlessChanged_SealedType
     public typealias _ExportedKotlinPackages_com_leoho_buyledger_shared_presentation_orderedit_OrderEditIntent_AddOptionDiscardCancelled_SealedType = BuyLedgerSharedPresentation._ExportedKotlinPackages_com_leoho_buyledger_shared_presentation_orderedit_OrderEditIntent_AddOptionDiscardCancelled_SealedType
     public typealias _ExportedKotlinPackages_com_leoho_buyledger_shared_presentation_orderedit_OrderEditIntent_AddOptionDiscardConfirmed_SealedType = BuyLedgerSharedPresentation._ExportedKotlinPackages_com_leoho_buyledger_shared_presentation_orderedit_OrderEditIntent_AddOptionDiscardConfirmed_SealedType
@@ -7884,7 +7884,7 @@ extension ExportedKotlinPackages.com.leoho.buyledger.shared.presentation.ordered
     }
     public enum OrderEditIntent_SealedType: KotlinRuntimeSupport.SealedType {
         case addOptionBankTransferChanged(BuyLedgerSharedPresentation._ExportedKotlinPackages_com_leoho_buyledger_shared_presentation_orderedit_OrderEditIntent_AddOptionBankTransferChanged_SealedType)
-        case addOptionCancelled(BuyLedgerSharedPresentation._ExportedKotlinPackages_com_leoho_buyledger_shared_presentation_orderedit_OrderEditIntent_AddOptionCancelled_SealedType)
+        case addOptionCancelTapped(BuyLedgerSharedPresentation._ExportedKotlinPackages_com_leoho_buyledger_shared_presentation_orderedit_OrderEditIntent_AddOptionCancelTapped_SealedType)
         case addOptionCardlessChanged(BuyLedgerSharedPresentation._ExportedKotlinPackages_com_leoho_buyledger_shared_presentation_orderedit_OrderEditIntent_AddOptionCardlessChanged_SealedType)
         case addOptionDiscardCancelled(BuyLedgerSharedPresentation._ExportedKotlinPackages_com_leoho_buyledger_shared_presentation_orderedit_OrderEditIntent_AddOptionDiscardCancelled_SealedType)
         case addOptionDiscardConfirmed(BuyLedgerSharedPresentation._ExportedKotlinPackages_com_leoho_buyledger_shared_presentation_orderedit_OrderEditIntent_AddOptionDiscardConfirmed_SealedType)
@@ -8301,16 +8301,6 @@ extension ExportedKotlinPackages.com.leoho.buyledger.shared.presentation.orderli
         case ordersExcludedByDatePeriod(BuyLedgerSharedPresentation._ExportedKotlinPackages_com_leoho_buyledger_shared_presentation_orderlist_OrderListOutput_OrdersExcludedByDatePeriod_SealedType)
         public var value: ExportedKotlinPackages.com.leoho.buyledger.shared.presentation.orderlist.OrderListOutput { get }
     }
-    public enum OrderListSectionKind: KotlinRuntimeSupport._KotlinBridgeable, Swift.CaseIterable, Swift.LosslessStringConvertible, Swift.RawRepresentable {
-        case TODAY
-        case YESTERDAY
-        case SAME_YEAR
-        case OTHER_YEAR
-        public var description: Swift.String { get }
-        public var rawValue: Swift.Int32 { get }
-        public init?(_ description: Swift.String)
-        public init?(rawValue: Swift.Int32)
-    }
     public protocol OrderListIntent: KotlinRuntime.KotlinBase, ExportedKotlinPackages.com.leoho.buyledger.shared.presentation.orderlist._OrderListIntent {
         func sealedType() -> ExportedKotlinPackages.com.leoho.buyledger.shared.presentation.orderlist.OrderListIntent_SealedType
     }
@@ -8380,11 +8370,11 @@ extension ExportedKotlinPackages.com.leoho.buyledger.shared.presentation.orderli
         public init(id: Swift.String, customerName: Swift.String, status: ExportedKotlinPackages.com.leoho.buyledger.shared.coremodel.OrderStatus, orderedAtEpochMillis: Swift.Int64, itemSummary: Swift.String?, categories: [Swift.String], revenue: Swift.String, profit: Swift.String, canMerge: Swift.Bool)
     }
     public final class OrderListSection: KotlinRuntime.KotlinBase {
+        public var dayKind: ExportedKotlinPackages.com.leoho.buyledger.shared.presentation.OrderDayKind { get }
         public var dayStartEpochMillis: Swift.Int64 { get }
-        public var kind: ExportedKotlinPackages.com.leoho.buyledger.shared.presentation.orderlist.OrderListSectionKind { get }
         public var rows: [ExportedKotlinPackages.com.leoho.buyledger.shared.presentation.orderlist.OrderListRow] { get }
-        public init(kind: ExportedKotlinPackages.com.leoho.buyledger.shared.presentation.orderlist.OrderListSectionKind, dayStartEpochMillis: Swift.Int64, rows: [ExportedKotlinPackages.com.leoho.buyledger.shared.presentation.orderlist.OrderListRow])
-        public func copy(kind: ExportedKotlinPackages.com.leoho.buyledger.shared.presentation.orderlist.OrderListSectionKind, dayStartEpochMillis: Swift.Int64, rows: [ExportedKotlinPackages.com.leoho.buyledger.shared.presentation.orderlist.OrderListRow]) -> ExportedKotlinPackages.com.leoho.buyledger.shared.presentation.orderlist.OrderListSection
+        public init(dayKind: ExportedKotlinPackages.com.leoho.buyledger.shared.presentation.OrderDayKind, dayStartEpochMillis: Swift.Int64, rows: [ExportedKotlinPackages.com.leoho.buyledger.shared.presentation.orderlist.OrderListRow])
+        public func copy(dayKind: ExportedKotlinPackages.com.leoho.buyledger.shared.presentation.OrderDayKind, dayStartEpochMillis: Swift.Int64, rows: [ExportedKotlinPackages.com.leoho.buyledger.shared.presentation.orderlist.OrderListRow]) -> ExportedKotlinPackages.com.leoho.buyledger.shared.presentation.orderlist.OrderListSection
     }
     public final class OrderListState: KotlinRuntime.KotlinBase {
         public var batchTargetStatuses: [ExportedKotlinPackages.com.leoho.buyledger.shared.presentation.OrderStatusOption] { get }
@@ -8427,16 +8417,6 @@ extension ExportedKotlinPackages.com.leoho.buyledger.shared.presentation.orderme
         case loaded(BuyLedgerSharedPresentation._ExportedKotlinPackages_com_leoho_buyledger_shared_presentation_ordermerge_OrderMergeContent_Loaded_SealedType)
         case loading(BuyLedgerSharedPresentation._ExportedKotlinPackages_com_leoho_buyledger_shared_presentation_ordermerge_OrderMergeContent_Loading_SealedType)
         public var value: ExportedKotlinPackages.com.leoho.buyledger.shared.presentation.ordermerge.OrderMergeContent { get }
-    }
-    public enum OrderMergeDayKind: KotlinRuntimeSupport._KotlinBridgeable, Swift.CaseIterable, Swift.LosslessStringConvertible, Swift.RawRepresentable {
-        case TODAY
-        case YESTERDAY
-        case SAME_YEAR
-        case OTHER_YEAR
-        public var description: Swift.String { get }
-        public var rawValue: Swift.Int32 { get }
-        public init?(_ description: Swift.String)
-        public init?(rawValue: Swift.Int32)
     }
     public enum OrderMergeIntent_SealedType: KotlinRuntimeSupport.SealedType {
         case backToCandidatesTapped(BuyLedgerSharedPresentation._ExportedKotlinPackages_com_leoho_buyledger_shared_presentation_ordermerge_OrderMergeIntent_BackToCandidatesTapped_SealedType)
@@ -8524,11 +8504,11 @@ extension ExportedKotlinPackages.com.leoho.buyledger.shared.presentation.orderme
     }
     public final class OrderMergeSection: KotlinRuntime.KotlinBase {
         public var candidates: [ExportedKotlinPackages.com.leoho.buyledger.shared.presentation.ordermerge.OrderMergeCandidate] { get }
-        public var dayKind: ExportedKotlinPackages.com.leoho.buyledger.shared.presentation.ordermerge.OrderMergeDayKind { get }
+        public var dayKind: ExportedKotlinPackages.com.leoho.buyledger.shared.presentation.OrderDayKind { get }
         public var dayStartEpochMillis: Swift.Int64 { get }
         public var filterNotice: ExportedKotlinPackages.com.leoho.buyledger.shared.presentation.ordermerge.OrderMergeFilterNotice? { get }
-        public init(dayKind: ExportedKotlinPackages.com.leoho.buyledger.shared.presentation.ordermerge.OrderMergeDayKind, dayStartEpochMillis: Swift.Int64, candidates: [ExportedKotlinPackages.com.leoho.buyledger.shared.presentation.ordermerge.OrderMergeCandidate], filterNotice: ExportedKotlinPackages.com.leoho.buyledger.shared.presentation.ordermerge.OrderMergeFilterNotice?)
-        public func copy(dayKind: ExportedKotlinPackages.com.leoho.buyledger.shared.presentation.ordermerge.OrderMergeDayKind, dayStartEpochMillis: Swift.Int64, candidates: [ExportedKotlinPackages.com.leoho.buyledger.shared.presentation.ordermerge.OrderMergeCandidate], filterNotice: ExportedKotlinPackages.com.leoho.buyledger.shared.presentation.ordermerge.OrderMergeFilterNotice?) -> ExportedKotlinPackages.com.leoho.buyledger.shared.presentation.ordermerge.OrderMergeSection
+        public init(dayKind: ExportedKotlinPackages.com.leoho.buyledger.shared.presentation.OrderDayKind, dayStartEpochMillis: Swift.Int64, candidates: [ExportedKotlinPackages.com.leoho.buyledger.shared.presentation.ordermerge.OrderMergeCandidate], filterNotice: ExportedKotlinPackages.com.leoho.buyledger.shared.presentation.ordermerge.OrderMergeFilterNotice?)
+        public func copy(dayKind: ExportedKotlinPackages.com.leoho.buyledger.shared.presentation.OrderDayKind, dayStartEpochMillis: Swift.Int64, candidates: [ExportedKotlinPackages.com.leoho.buyledger.shared.presentation.ordermerge.OrderMergeCandidate], filterNotice: ExportedKotlinPackages.com.leoho.buyledger.shared.presentation.ordermerge.OrderMergeFilterNotice?) -> ExportedKotlinPackages.com.leoho.buyledger.shared.presentation.ordermerge.OrderMergeSection
     }
     public final class OrderMergeState: KotlinRuntime.KotlinBase {
         public var content: any ExportedKotlinPackages.com.leoho.buyledger.shared.presentation.ordermerge.OrderMergeContent { get }
@@ -8800,6 +8780,16 @@ extension ExportedKotlinPackages.com.leoho.buyledger.shared.presentation {
         case ordersOfCustomer(BuyLedgerSharedPresentation._ExportedKotlinPackages_com_leoho_buyledger_shared_presentation_Destination_OrdersOfCustomer_SealedType)
         case settings(BuyLedgerSharedPresentation._ExportedKotlinPackages_com_leoho_buyledger_shared_presentation_Destination_Settings_SealedType)
         public var value: ExportedKotlinPackages.com.leoho.buyledger.shared.presentation.Destination { get }
+    }
+    public enum OrderDayKind: KotlinRuntimeSupport._KotlinBridgeable, Swift.CaseIterable, Swift.LosslessStringConvertible, Swift.RawRepresentable {
+        case TODAY
+        case YESTERDAY
+        case SAME_YEAR
+        case OTHER_YEAR
+        public var description: Swift.String { get }
+        public var rawValue: Swift.Int32 { get }
+        public init?(_ description: Swift.String)
+        public init?(rawValue: Swift.Int32)
     }
     public enum StoreFaultKind: KotlinRuntimeSupport._KotlinBridgeable, Swift.CaseIterable, Swift.LosslessStringConvertible, Swift.RawRepresentable {
         case OFF_MAIN_THREAD

@@ -8,11 +8,10 @@
 import BuyLedgerShared
 import BuyLedgerSharedData
 import Foundation
-import SwiftData
 
 @testable import BuyLedger
 
-/// 測試讀出兩個資料庫的快照與 checksum
+/// 測試讀出共用資料庫的快照與 checksum
 enum LedgerSnapshotTestSupport {
 
 }
@@ -60,25 +59,5 @@ extension LedgerSnapshotTestSupport {
             damagedPhotos: checked.value.damagedPhotos
         )
         return report.checksum
-    }
-
-    /// 計算 SwiftData 的 checksum，訂單包含照片
-    ///
-    /// - Parameter database: SwiftData 的帳本
-    /// - Returns: checksum
-    /// - Throws: 讀取失敗時丟出 `PersistenceError`
-    static func legacyChecksum(of database: BuyLedgerDatabase) async throws -> String {
-        try await database.read { context throws(PersistenceError) -> String in
-            var snapshot = try LegacyLedgerSnapshot(context: context)
-            let records = try PersistenceError.mapFetch {
-                try context.fetch(FetchDescriptor<OrderRecord>())
-            }
-            snapshot.orders = records.map { record in
-                var order = LegacyOrder(record)
-                order.photoHashes = record.photos.map(\.sha256)
-                return order
-            }
-            return LedgerDatasetChecksum(snapshot: snapshot).report().checksum
-        }
     }
 }

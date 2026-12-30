@@ -18,9 +18,6 @@ struct DesignSystemSharedReferenceScanner {
     /// 承載共用 Store 的型別名稱
     let hostTypeNames: Set<String>
 
-    /// 共用 Kotlin 模組名稱的比對，涵蓋 `import` 與完整限定名稱
-    private let sharedModulePattern = #"BuyLedgerShared\w*"#
-
     // MARK: - Init
 
     /// 以掃描範圍與宿主型別名稱建立
@@ -105,6 +102,8 @@ private extension DesignSystemSharedReferenceScanner {
     /// - Returns: 依出現順序排列的違規引用
     /// - Throws: 正規表示式建立失敗時丟出錯誤
     func violations(in source: StrippedSwiftSource, file: String) throws -> [Violation] {
+        // 共用 Kotlin 模組名稱的比對，涵蓋 `import` 與完整限定名稱
+        let sharedModulePattern = #"BuyLedgerShared\w*"#
         let names = [sharedModulePattern]
             + hostTypeNames.sorted().map(NSRegularExpression.escapedPattern(for:))
         let expression = try NSRegularExpression(

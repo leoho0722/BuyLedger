@@ -1,5 +1,5 @@
 //
-//  OrderCategoryGridTests.swift
+//  OrderCategoryGridLayoutTests.swift
 //  BuyLedgerTests
 //
 //  Created by Leo Ho on 2026/10/18.
@@ -10,8 +10,8 @@ import Testing
 
 @testable import BuyLedger
 
-/// `OrderCategoryGrid` 的單元測試，涵蓋欄數計算與類別切段
-struct OrderCategoryGridTests {
+/// `OrderCategoryGridLayout` 的單元測試，涵蓋欄數計算與類別切段
+struct OrderCategoryGridLayoutTests {
 
     // MARK: - Properties
 
@@ -104,19 +104,17 @@ struct OrderCategoryGridTests {
     /// 驗證欄數依寬度、最小格寬與間距算出，寬度不足一欄時仍為一欄，無障礙字級不論寬度固定為一欄
     ///
     /// - Parameter columnCase: 寬度與格寬測試案例
-    @Test(arguments: OrderCategoryGridTests.columnCases)
-    @MainActor
+    @Test(arguments: OrderCategoryGridLayoutTests.columnCases)
     func columnCount_寬度與最小格寬組合_回傳對應欄數(columnCase: ColumnCase) {
         // Given
-        let isAccessibility = columnCase.isAccessibilitySize
-
-        // When
-        let columns = OrderCategoryGrid.columnCount(
-            width: columnCase.width,
+        let layout = OrderCategoryGridLayout(
             minimumCellWidth: columnCase.minimumCellWidth,
             spacing: columnCase.spacing,
-            isAccessibilitySize: isAccessibility
+            isAccessibilitySize: columnCase.isAccessibilitySize
         )
+
+        // When
+        let columns = layout.columnCount(width: columnCase.width)
 
         // Then
         #expect(columns == columnCase.expectedColumns)
@@ -125,14 +123,18 @@ struct OrderCategoryGridTests {
     /// 驗證三欄時類別依數量切成多列，最後一列不足三格時以佔位格補齊
     ///
     /// - Parameter splitCase: 切段測試案例
-    @Test(arguments: OrderCategoryGridTests.rowSplitCases)
-    @MainActor
+    @Test(arguments: OrderCategoryGridLayoutTests.rowSplitCases)
     func rows_三欄切段_最後一列補齊佔位格(splitCase: RowSplitCase) {
         // Given
         let columnCount = 3
+        let layout = OrderCategoryGridLayout(
+            minimumCellWidth: 96,
+            spacing: 8,
+            isAccessibilitySize: false
+        )
 
         // When
-        let rows = OrderCategoryGrid.rows(
+        let rows = layout.rows(
             kind: .ongoing,
             categories: splitCase.categories,
             columnCount: columnCount
@@ -145,18 +147,18 @@ struct OrderCategoryGridTests {
 
     /// 驗證類別切段後依原順序展開，與輸入清單相同，不遺漏也不重複
     @Test
-    @MainActor
     func rows_切段後依原順序展開_不遺漏不重複() {
         // Given
         let categories = ["美妝", "3C", "零食", "書籍", "服飾", "食品", "文具"]
         let columnCount = 3
+        let layout = OrderCategoryGridLayout(
+            minimumCellWidth: 96,
+            spacing: 8,
+            isAccessibilitySize: false
+        )
 
         // When
-        let rows = OrderCategoryGrid.rows(
-            kind: .closed,
-            categories: categories,
-            columnCount: columnCount
-        )
+        let rows = layout.rows(kind: .closed, categories: categories, columnCount: columnCount)
 
         // Then
         #expect(rows.flatMap(\.categories) == categories)
@@ -164,18 +166,18 @@ struct OrderCategoryGridTests {
 
     /// 驗證類別分成多列時，各列的識別值由組別種類與從零起算的列序號組成
     @Test
-    @MainActor
     func rows_多段類別_列識別值為組別與段序號() {
         // Given
         let categories = ["美妝", "3C", "零食", "書籍"]
         let columnCount = 3
+        let layout = OrderCategoryGridLayout(
+            minimumCellWidth: 96,
+            spacing: 8,
+            isAccessibilitySize: false
+        )
 
         // When
-        let rows = OrderCategoryGrid.rows(
-            kind: .closed,
-            categories: categories,
-            columnCount: columnCount
-        )
+        let rows = layout.rows(kind: .closed, categories: categories, columnCount: columnCount)
 
         // Then
         #expect(
@@ -188,18 +190,18 @@ struct OrderCategoryGridTests {
 
     /// 驗證欄數為一時，每個類別各自獨立成列，且沒有佔位格
     @Test
-    @MainActor
     func rows_單欄_每個類別獨立一列() {
         // Given
         let categories = ["美妝", "3C"]
         let columnCount = 1
+        let layout = OrderCategoryGridLayout(
+            minimumCellWidth: 96,
+            spacing: 8,
+            isAccessibilitySize: false
+        )
 
         // When
-        let rows = OrderCategoryGrid.rows(
-            kind: .ongoing,
-            categories: categories,
-            columnCount: columnCount
-        )
+        let rows = layout.rows(kind: .ongoing, categories: categories, columnCount: columnCount)
 
         // Then
         #expect(rows.map { $0.categories.count } == [1, 1])
@@ -208,18 +210,18 @@ struct OrderCategoryGridTests {
 
     /// 驗證類別清單為空時，切段後不產生任何列
     @Test
-    @MainActor
     func rows_類別清單為空_回傳空陣列() {
         // Given
         let categories: [String] = []
         let columnCount = 3
+        let layout = OrderCategoryGridLayout(
+            minimumCellWidth: 96,
+            spacing: 8,
+            isAccessibilitySize: false
+        )
 
         // When
-        let rows = OrderCategoryGrid.rows(
-            kind: .ongoing,
-            categories: categories,
-            columnCount: columnCount
-        )
+        let rows = layout.rows(kind: .ongoing, categories: categories, columnCount: columnCount)
 
         // Then
         #expect(rows.isEmpty)
@@ -228,7 +230,7 @@ struct OrderCategoryGridTests {
 
 // MARK: - Nested Types
 
-extension OrderCategoryGridTests {
+extension OrderCategoryGridLayoutTests {
 
     /// `columnCount` 參數化測試的單一案例，含寬度、最小格寬、間距、是否無障礙字級與預期欄數
     struct ColumnCase: Sendable {

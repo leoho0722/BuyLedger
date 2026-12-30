@@ -74,14 +74,6 @@ extension LedgerOrderItem {
     }
 }
 
-// MARK: - Private Property
-
-private extension LedgerOrderItem {
-
-    /// 從保存的內容還原時使用的識別值
-    static let decodedID = UUID(uuid: UUID_NULL)
-}
-
 // MARK: - Codable
 
 extension LedgerOrderItem: Codable {
@@ -98,7 +90,7 @@ extension LedgerOrderItem: Codable {
         let quantity = try container.decode(Int.self, forKey: .quantity)
         let unitPrice = try container.decode(Decimal.self, forKey: .unitPrice)
         self.init(
-            id: Self.decodedID,
+            id: UUID(uuid: UUID_NULL),
             name: name,
             quantity: quantity,
             unitPrice: unitPrice

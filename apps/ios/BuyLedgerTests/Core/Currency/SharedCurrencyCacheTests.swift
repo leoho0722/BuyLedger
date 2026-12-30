@@ -14,11 +14,6 @@ import Testing
 /// `SharedCurrencyCache` 的單元測試，使用真的共用資料庫
 struct SharedCurrencyCacheTests {
 
-    // MARK: - Properties
-
-    /// 快取的更新時間
-    private static let updatedAt = Date(timeIntervalSince1970: 1_700_000_000)
-
     /// 驗證取代快取後讀回新的內容，沒有快取時是空的
     ///
     /// - Throws: 建立或使用共用資料庫失敗時丟出錯誤
@@ -26,19 +21,18 @@ struct SharedCurrencyCacheTests {
     func replaceAll_已有快取_讀回新的內容() async throws {
         try await SharedLedgerTestSupport.withLedger { environment in
             // Given
+            let updatedAt = Date(timeIntervalSince1970: 1_700_000_000)
             let cache = SharedCurrencyCache(environment: environment)
             let initialContent = try await cache.fetch()
             try await cache.replaceAll(["JPY", "TWD"], updatedAt: .distantPast)
 
             // When
-            try await cache.replaceAll(["TWD", "USD"], updatedAt: Self.updatedAt)
+            try await cache.replaceAll(["TWD", "USD"], updatedAt: updatedAt)
 
             // Then
             let content = try await cache.fetch()
             #expect(initialContent == CurrencyCacheContent(codes: [], updatedAt: nil))
-            #expect(
-                content == CurrencyCacheContent(codes: ["TWD", "USD"], updatedAt: Self.updatedAt)
-            )
+            #expect(content == CurrencyCacheContent(codes: ["TWD", "USD"], updatedAt: updatedAt))
         }
     }
 
@@ -79,15 +73,16 @@ struct SharedCurrencyCacheTests {
     func copy_兩份快取_保留比較新的一份(copy: CacheCopy) async throws {
         try await SharedLedgerTestSupport.withLedger { environment in
             // Given
+            let updatedAt = Date(timeIntervalSince1970: 1_700_000_000)
             let source = SwiftDataCurrencyCache(
                 database: BuyLedgerDatabaseTestSupport.makeInMemoryDatabase()
             )
-            try await source.replaceAll(copy.source, updatedAt: Self.updatedAt)
+            try await source.replaceAll(copy.source, updatedAt: updatedAt)
             let cache = SharedCurrencyCache(environment: environment)
             if !copy.current.isEmpty {
                 try await cache.replaceAll(
                     copy.current,
-                    updatedAt: Self.updatedAt.addingTimeInterval(-copy.secondsOlderThanSource)
+                    updatedAt: updatedAt.addingTimeInterval(-copy.secondsOlderThanSource)
                 )
             }
 
@@ -120,7 +115,10 @@ struct SharedCurrencyCacheTests {
                 try await cache.fetch()
             },
             await #expect(throws: PersistenceError.self) {
-                try await cache.replaceAll(["TWD"], updatedAt: Self.updatedAt)
+                try await cache.replaceAll(
+                    ["TWD"],
+                    updatedAt: Date(timeIntervalSince1970: 1_700_000_000)
+                )
             },
         ]
 

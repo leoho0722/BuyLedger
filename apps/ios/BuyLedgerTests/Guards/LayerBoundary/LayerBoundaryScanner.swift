@@ -15,9 +15,6 @@ struct LayerBoundaryScanner {
     /// 掃描範圍的原始碼，App 正式原始碼或測試自備的目錄
     let sources: SwiftSourceSnapshot<StrippedSwiftSource>
 
-    /// 頂層宣告前允許的屬性標記與存取修飾詞
-    private let modifierPrefix = #"^(?:@\w+(?:\([^)]*\))?\s+|(?:public|internal|package|private|fileprivate|open|final)\s+)*"#
-
     // MARK: - Init
 
     /// 以指定的掃描範圍建立
@@ -188,6 +185,9 @@ private extension LayerBoundaryScanner {
     /// - Throws: 任一正規表示式建立失敗時丟出錯誤
     var declarationPatterns: [NSRegularExpression] {
         get throws {
+            // 頂層宣告前允許的屬性標記與存取修飾詞
+            let modifierPrefix = #"^(?:@\w+(?:\([^)]*\))?\s+|"#
+                + #"(?:public|internal|package|private|fileprivate|open|final)\s+)*"#
             let declarations = [
                 // 型別宣告
                 #"(?:struct|class|enum|actor|protocol)\s+([A-Za-z_][A-Za-z0-9_]*)"#,

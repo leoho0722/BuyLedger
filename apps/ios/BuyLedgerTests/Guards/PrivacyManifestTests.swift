@@ -22,7 +22,7 @@ struct PrivacyManifestTests {
         let path = "BuyLedger/Resources/PrivacyInfo.xcprivacy"
 
         // When
-        let manifest = try Self.propertyList(at: path)
+        let manifest = try propertyList(at: path)
 
         // Then
         let accessedAPIs = try #require(manifest["NSPrivacyAccessedAPITypes"] as? [[String: Any]])
@@ -88,7 +88,7 @@ struct PrivacyManifestTests {
     @Test("建置出來的 App 帶有隱私宣告")
     func propertyList_建置出來的App_隱私宣告和原始檔相同() throws {
         // Given
-        let source = try Self.propertyList(at: "BuyLedger/Resources/PrivacyInfo.xcprivacy")
+        let source = try propertyList(at: "BuyLedger/Resources/PrivacyInfo.xcprivacy")
 
         // When
         let url = try #require(
@@ -116,13 +116,13 @@ struct PrivacyManifestTests {
     func propertyList_連結AppCheck_申報送出的資料(dataType: String) throws {
         // Given
         let project = try String(
-            contentsOf: Self.sourceURL(for: "BuyLedger.xcodeproj/project.xcproj"),
+            contentsOf: sourceURL(for: "BuyLedger.xcodeproj/project.xcproj"),
             encoding: .utf8
         )
         try #require(project.contains(#""product-name": "FirebaseAppCheck""#))
 
         // When
-        let manifest = try Self.propertyList(at: "BuyLedger/Resources/PrivacyInfo.xcprivacy")
+        let manifest = try propertyList(at: "BuyLedger/Resources/PrivacyInfo.xcprivacy")
 
         // Then
         let entries = try #require(manifest["NSPrivacyCollectedDataTypes"] as? [[String: Any]])
@@ -153,7 +153,7 @@ struct PrivacyManifestTests {
         let path = "BuyLedger/Resources/Info.plist"
 
         // When
-        let info = try Self.propertyList(at: path)
+        let info = try propertyList(at: path)
 
         // Then
         #expect(info[key] as? Bool == false)
@@ -169,7 +169,7 @@ struct PrivacyManifestTests {
         let path = "BuyLedger/Resources/Info.plist"
 
         // When
-        let info = try Self.propertyList(at: path)
+        let info = try propertyList(at: path)
 
         // Then
         #expect(info["GOOGLE_ANALYTICS_IDFV_COLLECTION_ENABLED"] as? Bool == false)
@@ -184,12 +184,12 @@ struct PrivacyManifestTests {
         // Given
         var configurationPaths = ["BuyLedger/Resources/GoogleService-Info.example.plist"]
         let realConfigurationPath = "BuyLedger/Resources/GoogleService-Info.plist"
-        if FileManager.default.fileExists(atPath: Self.sourceURL(for: realConfigurationPath).path) {
+        if FileManager.default.fileExists(atPath: sourceURL(for: realConfigurationPath).path) {
             configurationPaths.append(realConfigurationPath)
         }
 
         // When
-        let configurations = try configurationPaths.map { try Self.propertyList(at: $0) }
+        let configurations = try configurationPaths.map { try propertyList(at: $0) }
 
         // Then
         for servicesConfiguration in configurations {
@@ -207,7 +207,7 @@ private extension PrivacyManifestTests {
     /// - Parameter relativePath: 檔案相對路徑
     /// - Returns: plist 內容
     /// - Throws: plist 讀取或解析失敗時丟出錯誤
-    static func propertyList(at relativePath: String) throws -> [String: Any] {
+    func propertyList(at relativePath: String) throws -> [String: Any] {
         let url = sourceURL(for: relativePath)
         let data = try Data(contentsOf: url)
         return try #require(
@@ -219,7 +219,7 @@ private extension PrivacyManifestTests {
     ///
     /// - Parameter relativePath: 相對於 source tree 的檔案路徑
     /// - Returns: 對應的檔案 URL
-    static func sourceURL(for relativePath: String) -> URL {
+    func sourceURL(for relativePath: String) -> URL {
         TestPaths.iosRoot
             .appending(path: relativePath)
     }

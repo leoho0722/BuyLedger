@@ -59,7 +59,7 @@ private extension OrderCategoryGrid {
     /// - Parameter group: 分組的顯示資料
     /// - Returns: 含組標題與格子列的區段
     func groupSection(_ group: OrderCategoryGroups.Display) -> some View {
-        let rows = Self.rows(
+        let rows = gridLayout.rows(
             kind: group.kind,
             categories: group.visibleCategories,
             columnCount: resolvedColumnCount
@@ -224,85 +224,25 @@ extension OrderCategoryGrid {
     }
 }
 
-// MARK: - Internal Method
-
-extension OrderCategoryGrid {
-
-    /// 依寬度、最小格寬與間距計算欄數，無障礙字級固定單欄
-    ///
-    /// - Parameters:
-    ///   - width: 列容器的可用寬度
-    ///   - minimumCellWidth: 單格的最小寬度
-    ///   - spacing: 格子之間的間距
-    ///   - isAccessibilitySize: 是否為無障礙字級
-    /// - Returns: 欄數，至少為 1
-    static func columnCount(
-        width: CGFloat,
-        minimumCellWidth: CGFloat,
-        spacing: CGFloat,
-        isAccessibilitySize: Bool
-    ) -> Int {
-        guard !isAccessibilitySize else {
-            return 1
-        }
-        let step = minimumCellWidth + spacing
-        guard step > 0 else {
-            return 1
-        }
-        let fitting = ((width + spacing) / step).rounded(.down)
-        guard fitting.isFinite else {
-            return 1
-        }
-        return max(1, Int(fitting))
-    }
-
-    /// 將一組類別依欄數切段，最後一段補齊佔位格
-    ///
-    /// - Parameters:
-    ///   - kind: 組別種類
-    ///   - categories: 可見類別，依原順序排列
-    ///   - columnCount: 欄數
-    /// - Returns: 依序的段落，沒有類別時為空陣列
-    static func rows(
-        kind: OrderCategoryGroups.Kind,
-        categories: [String],
-        columnCount: Int
-    ) -> [Row] {
-        guard columnCount > 0 else {
-            return []
-        }
-        var rows: [Row] = []
-        var start = 0
-        while start < categories.count {
-            let end = min(start + columnCount, categories.count)
-            rows.append(
-                Row(
-                    id: RowID(kind: kind, index: rows.count),
-                    categories: Array(categories[start..<end]),
-                    placeholderCount: columnCount - (end - start)
-                )
-            )
-            start = end
-        }
-        return rows
-    }
-}
-
 // MARK: - Private Method
 
 private extension OrderCategoryGrid {
+
+    /// 依目前的字級建立欄數與切段的計算
+    var gridLayout: OrderCategoryGridLayout {
+        OrderCategoryGridLayout(
+            minimumCellWidth: minimumCellWidth,
+            spacing: LKSpacing.spacing8,
+            isAccessibilitySize: dynamicTypeSize.isAccessibilitySize
+        )
+    }
 
     /// 實際採用的欄數：量到寬度後依寬度計算，量到前無障礙字級為單欄、其餘用初始欄數
     var resolvedColumnCount: Int {
         guard let measuredWidth else {
             return dynamicTypeSize.isAccessibilitySize ? 1 : initialColumnCount
         }
-        return Self.columnCount(
-            width: measuredWidth,
-            minimumCellWidth: minimumCellWidth,
-            spacing: LKSpacing.spacing8,
-            isAccessibilitySize: dynamicTypeSize.isAccessibilitySize
-        )
+        return gridLayout.columnCount(width: measuredWidth)
     }
 
     /// 組名與已選數膠囊在一般字級時橫排，無障礙字級時上下堆疊

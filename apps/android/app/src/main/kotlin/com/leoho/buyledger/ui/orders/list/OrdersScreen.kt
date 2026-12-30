@@ -45,6 +45,7 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import com.leoho.buyledger.R
 import com.leoho.buyledger.shared.coremodel.OrderStatus
+import com.leoho.buyledger.shared.presentation.OrderDayKind
 import com.leoho.buyledger.shared.presentation.orderlist.OrderListDatePeriod
 import com.leoho.buyledger.shared.presentation.orderlist.OrderListFilterOptions
 import com.leoho.buyledger.shared.presentation.orderlist.OrderListFilterSheet
@@ -52,7 +53,6 @@ import com.leoho.buyledger.shared.presentation.orderlist.OrderListIntent
 import com.leoho.buyledger.shared.presentation.orderlist.OrderListLoadState
 import com.leoho.buyledger.shared.presentation.orderlist.OrderListRow
 import com.leoho.buyledger.shared.presentation.orderlist.OrderListSection
-import com.leoho.buyledger.shared.presentation.orderlist.OrderListSectionKind
 import com.leoho.buyledger.shared.presentation.orderlist.OrderListState
 import com.leoho.buyledger.ui.components.BLOrderRow
 import com.leoho.buyledger.ui.components.BLTestTags
@@ -67,12 +67,11 @@ import com.leoho.buyledger.ui.designsystem.BLRowDivider
 import com.leoho.buyledger.ui.designsystem.BLScreen
 import com.leoho.buyledger.ui.designsystem.cardRow
 import com.leoho.buyledger.ui.designsystem.usesStackedLayout
-import com.leoho.buyledger.ui.format.DateStyle
 import com.leoho.buyledger.ui.format.currentLocale
 import com.leoho.buyledger.ui.format.formatCount
-import com.leoho.buyledger.ui.format.formatDate
 import com.leoho.buyledger.ui.format.formatRevenueAndProfit
 import com.leoho.buyledger.ui.format.zoneIdOrNull
+import com.leoho.buyledger.ui.orders.orderDayTitle
 import io.github.leoho0722.leokit.LKTheme
 import io.github.leoho0722.leokit.components.LKButton
 import io.github.leoho0722.leokit.components.LKButtonVariant
@@ -366,7 +365,7 @@ private fun LazyListScope.orderSections(
     // 一般與多選的列版面不同，不互相重用
     val rowContentType = if (state.isSelecting) "selectableOrder" else "order"
     state.sections.forEachIndexed { sectionIndex, section ->
-        item(key = "section/${section.kind}/${section.dayStartEpochMillis}", contentType = "sectionTitle") {
+        item(key = "section/${section.dayKind}/${section.dayStartEpochMillis}", contentType = "sectionTitle") {
             SectionTitle(section, sectionZone, isFirst = sectionIndex == 0, rowModifier)
         }
         itemsIndexed(
@@ -415,14 +414,8 @@ private fun SectionTitle(
     isFirst: Boolean,
     modifier: Modifier,
 ) {
-    val day = section.dayStartEpochMillis
     Text(
-        text = when (section.kind) {
-            OrderListSectionKind.TODAY -> stringResource(R.string.common_date_today)
-            OrderListSectionKind.YESTERDAY -> stringResource(R.string.common_date_yesterday)
-            OrderListSectionKind.SAME_YEAR -> formatDate(day, DateStyle.DAY_TITLE, timeZone, currentLocale)
-            OrderListSectionKind.OTHER_YEAR -> formatDate(day, DateStyle.DAY_TITLE_WITH_YEAR, timeZone, currentLocale)
-        },
+        text = orderDayTitle(section.dayKind, section.dayStartEpochMillis, timeZone),
         modifier = modifier
             .padding(top = if (isFirst) LKSpacing.spacing0 else LKSpacing.spacing12, bottom = LKSpacing.spacing8)
             .semantics { heading() },
@@ -647,7 +640,7 @@ internal fun previewOrderListState(
     selectedPaymentMethod = null,
     loadState = loadState,
     rows = rows,
-    sections = listOf(OrderListSection(OrderListSectionKind.TODAY, dayStartEpochMillis = 0, rows))
+    sections = listOf(OrderListSection(OrderDayKind.TODAY, dayStartEpochMillis = 0, rows))
         .filter { it.rows.isNotEmpty() },
     timeZoneId = ZoneOffset.UTC.id,
     options = OrderListFilterOptions(

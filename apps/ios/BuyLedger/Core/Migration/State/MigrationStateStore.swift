@@ -17,7 +17,7 @@ final class MigrationStateStore: Sendable {
     // MARK: - Properties
 
     /// 這個版本能讀寫的狀態檔格式版本
-    private static let supportedSchemaVersion = 1
+    private let supportedSchemaVersion = 1
 
     /// 狀態檔的位置
     private let stateFileURL: URL
@@ -59,26 +59,24 @@ final class MigrationStateStore: Sendable {
         removeFile: @escaping RemoveFile = { try FileManager.default.removeItem(at: $0) },
         synchronize: @escaping Synchronize = { try $0.synchronizeToStorage() }
     ) {
-        let stateURL = directory.appending(path: "BuyLedger-migration-state.json")
-        let sequenceURL = directory.appending(path: "BuyLedger-migration-sequence.json")
-        let sequences = Self.readSequences(at: sequenceURL)
-        var contents = Contents(
-            access: .unreadable,
-            sequences: sequences.sequences,
-            sequenceData: sequences.data
-        )
-        do throws(MigrationStateError) {
-            (contents.access, contents.stateData) = try Self.readState(at: stateURL)
-        } catch {
-            // 維持 `.unreadable`，由 `reloadIfUnreadable` 再讀一次並回報原因
-        }
-        stateFileURL = stateURL
-        sequenceFileURL = sequenceURL
+        stateFileURL = directory.appending(path: "BuyLedger-migration-state.json")
+        sequenceFileURL = directory.appending(path: "BuyLedger-migration-sequence.json")
         self.writerBuild = writerBuild
         self.writeFile = writeFile
         self.removeFile = removeFile
         self.synchronize = synchronize
-        storage = Mutex(contents)
+        storage = Mutex(Contents(access: .unreadable))
+
+        let sequences = readSequences()
+        storage.withLock { contents in
+            contents.sequences = sequences.sequences
+            contents.sequenceData = sequences.data
+        }
+        do throws(MigrationStateError) {
+            try reloadIfUnreadable()
+        } catch {
+            // 維持 `.unreadable`，呼叫端之後用 `reloadIfUnreadable` 再讀一次並回報原因
+        }
     }
 }
 
@@ -184,7 +182,7 @@ extension MigrationStateStore {
                 return
             }
 
-            (contents.access, contents.stateData) = try Self.readState(at: stateFileURL)
+            (contents.access, contents.stateData) = try readState()
         }
     }
 
@@ -200,7 +198,7 @@ extension MigrationStateStore {
                 guard state.isPrimaryUnconfirmed, case .readable = markers else {
                     return
                 }
-                let inferredState = Self.makeInferredState(from: markers, writerBuild: writerBuild)
+                let inferredState = makeInferredState(from: markers)
                 state.primaryStore = inferredState.primaryStore
                 state.hasUnlandedSharedData = inferredState.hasUnlandedSharedData
                 state.switchedAt = inferredState.switchedAt
@@ -216,7 +214,7 @@ extension MigrationStateStore {
                 throw .notEstablished
 
             case .notEstablished:
-                let state = Self.makeInferredState(from: markers, writerBuild: writerBuild)
+                let state = makeInferredState(from: markers)
                 try save(state, updating: contents.stateData, in: &contents)
             }
         }
@@ -460,15 +458,12 @@ private extension MigrationStateStore {
 
     /// 讀取狀態檔
     ///
-    /// - Parameter url: 狀態檔的位置
     /// - Returns: 讀取結果，以及可以改寫時的原始內容
     /// - Throws: 檔案存在但讀不到時丟 `.readFailed`
-    static func readState(
-        at url: URL
-    ) throws(MigrationStateError) -> (access: Access, data: Data?) {
+    func readState() throws(MigrationStateError) -> (access: Access, data: Data?) {
         let data: Data
         do {
-            data = try Data(contentsOf: url)
+            data = try Data(contentsOf: stateFileURL)
         } catch let error as CocoaError where error.code == .fileReadNoSuchFile {
             return (.notEstablished, nil)
         } catch {
@@ -500,11 +495,10 @@ private extension MigrationStateStore {
 
     /// 讀取序號檔
     ///
-    /// - Parameter url: 序號檔的位置
     /// - Returns: 序號與原始內容，檔案不存在或讀不懂時兩者都是 `nil`
-    static func readSequences(at url: URL) -> (sequences: MigrationSequences?, data: Data?) {
+    func readSequences() -> (sequences: MigrationSequences?, data: Data?) {
         do {
-            let data = try Data(contentsOf: url)
+            let data = try Data(contentsOf: sequenceFileURL)
             return (try JSONDecoder().decode(MigrationSequences.self, from: data), data)
         } catch {
             return (nil, nil)
@@ -513,14 +507,9 @@ private extension MigrationStateStore {
 
     /// 依共用資料庫的紀錄推斷狀態
     ///
-    /// - Parameters:
-    ///   - markers: 從共用資料庫讀到的紀錄
-    ///   - writerBuild: 目前 App 的組建版號
+    /// - Parameter markers: 從共用資料庫讀到的紀錄
     /// - Returns: 推斷出的狀態
-    static func makeInferredState(
-        from markers: SharedDatabaseMarkers,
-        writerBuild: String
-    ) -> MigrationState {
+    func makeInferredState(from markers: SharedDatabaseMarkers) -> MigrationState {
         var state = MigrationState(
             primaryStore: markers.indicatesSharedPrimary ? .shared : .swiftData,
             writerBuild: writerBuild,
@@ -538,7 +527,7 @@ private extension MigrationStateStore {
     ///
     /// - Parameter state: 要寫入的狀態
     /// - Returns: 每個欄位的值，值為 `nil` 的欄位不寫入
-    static func makeFields(of state: MigrationState) -> [MigrationState.CodingKeys: Any?] {
+    func makeFields(of state: MigrationState) -> [MigrationState.CodingKeys: Any?] {
         [
             .schemaVersion: supportedSchemaVersion,
             .primaryStore: state.primaryStore.rawValue,
@@ -563,7 +552,7 @@ private extension MigrationStateStore {
     ///   - fields: 要寫入的欄位，值為 `nil` 的欄位會移除
     /// - Returns: 新的檔案內容
     /// - Throws: 原本的內容無法解析或新內容無法序列化時丟出錯誤
-    static func makeFileData<Key: CodingKey & Hashable>(
+    func makeFileData<Key: CodingKey & Hashable>(
         updating original: Data?,
         with fields: [Key: Any?]
     ) throws(any Error) -> Data {
@@ -627,7 +616,7 @@ private extension MigrationStateStore {
     ) throws(MigrationStateError) -> Data {
         let data: Data
         do {
-            data = try Self.makeFileData(updating: original, with: Self.makeFields(of: state))
+            data = try makeFileData(updating: original, with: makeFields(of: state))
             try writeFile(data, stateFileURL)
         } catch {
             throw .writeFailed(underlying: error as NSError)
@@ -662,7 +651,7 @@ private extension MigrationStateStore {
         let retainedURL = folderURL.appending(path: fileName)
         let data: Data
         do {
-            data = try Self.makeFileData(updating: nil, with: Self.makeFields(of: state))
+            data = try makeFileData(updating: nil, with: makeFields(of: state))
             try writeFile(data, retainedURL)
         } catch {
             throw .writeFailed(underlying: error as NSError)
@@ -670,7 +659,7 @@ private extension MigrationStateStore {
 
         do {
             try synchronize(retainedURL)
-            try Self.exchangeFiles(retainedURL, stateFileURL)
+            try exchangeFiles(retainedURL, stateFileURL)
         } catch {
             removeReplacement(at: retainedURL)
             throw .writeFailed(underlying: error as NSError)
@@ -681,7 +670,7 @@ private extension MigrationStateStore {
             return data
         } catch let synchronizationError {
             do {
-                try Self.exchangeFiles(stateFileURL, retainedURL)
+                try exchangeFiles(stateFileURL, retainedURL)
             } catch {
                 AppLogger.persistence.error("狀態檔沒有換回來：\(String(describing: error))")
                 throw .outcomeUnknown(underlying: synchronizationError as NSError)
@@ -697,7 +686,7 @@ private extension MigrationStateStore {
     ///   - firstURL: 一定存在的檔案
     ///   - secondURL: 要交換的檔案
     /// - Throws: 改名失敗時丟出底層檔案錯誤，兩個檔案都維持原狀
-    static func exchangeFiles(_ firstURL: URL, _ secondURL: URL) throws(any Error) {
+    func exchangeFiles(_ firstURL: URL, _ secondURL: URL) throws(any Error) {
         let result = renamex_np(
             firstURL.path(percentEncoded: false),
             secondURL.path(percentEncoded: false),
@@ -826,7 +815,7 @@ private extension MigrationStateStore {
                 .keepsLedgerOnRebuild: sequences.keepsLedgerOnRebuild ? true : nil,
             ]
             do {
-                let data = try Self.makeFileData(updating: contents.sequenceData, with: fields)
+                let data = try makeFileData(updating: contents.sequenceData, with: fields)
                 try writeFile(data, sequenceFileURL)
                 contents.sequences = sequences
                 contents.sequenceData = data

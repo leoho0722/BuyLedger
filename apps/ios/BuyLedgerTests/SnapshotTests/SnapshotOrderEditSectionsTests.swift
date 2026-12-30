@@ -754,7 +754,11 @@ private extension SnapshotOrderEditSectionsTests {
     /// - Returns: 順序相同的表單費用
     func makeFees(_ entries: [OrderFeeEntry]) -> [OrderEditFee] {
         entries.map {
-            OrderEditFee(name: $0.name, calculation: $0.calculation, value: $0.inputValue)
+            OrderEditFee(
+                name: $0.name,
+                calculation: $0.calculation,
+                value: $0.calculation == .rate ? $0.ratePercentage : $0.value
+            )
         }
     }
 

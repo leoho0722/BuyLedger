@@ -1,6 +1,7 @@
 package com.leoho.buyledger.shared.presentation.orderlist
 
 import com.leoho.buyledger.shared.coremodel.OrderStatus
+import com.leoho.buyledger.shared.presentation.OrderDayKind
 import kotlin.time.Instant
 
 /**
@@ -82,28 +83,12 @@ public data class OrderListRow internal constructor(
 /**
  * 同一天的列
  *
- * @property kind 這一天和今天的關係，畫面依它決定標題的寫法
+ * @property dayKind 這一天和今天的關係
  * @property dayStartEpochMillis 這一天開始的時間 (Unix 毫秒)
  * @property rows 依日期由新到舊排列，時間相同時依編號
  */
 public data class OrderListSection(
-    val kind: OrderListSectionKind,
+    val dayKind: OrderDayKind,
     val dayStartEpochMillis: Long,
     val rows: List<OrderListRow>,
 )
-
-/** 一個日期區段和今天的關係 */
-public enum class OrderListSectionKind {
-
-    /** 今天 */
-    TODAY,
-
-    /** 昨天 */
-    YESTERDAY,
-
-    /** 今年的其他日子 */
-    SAME_YEAR,
-
-    /** 其他年份 */
-    OTHER_YEAR,
-}

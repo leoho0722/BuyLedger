@@ -4,6 +4,7 @@ import com.leoho.buyledger.shared.capabilities.LedgerCalendarSettings
 import com.leoho.buyledger.shared.coremodel.CurrencyCode
 import com.leoho.buyledger.shared.coremodel.LedgerOrder
 import com.leoho.buyledger.shared.coremodel.OrderStatus
+import com.leoho.buyledger.shared.presentation.OrderDayKind
 import com.leoho.buyledger.shared.presentation.statistics.taipeiCalendar
 import com.leoho.buyledger.shared.presentation.statistics.taipeiTime
 import kotlin.test.Test
@@ -294,12 +295,12 @@ class OrderListDataTest {
         )
         assertEquals(
             listOf(
-                OrderListSectionKind.TODAY,
-                OrderListSectionKind.YESTERDAY,
-                OrderListSectionKind.SAME_YEAR,
-                OrderListSectionKind.OTHER_YEAR,
+                OrderDayKind.TODAY,
+                OrderDayKind.YESTERDAY,
+                OrderDayKind.SAME_YEAR,
+                OrderDayKind.OTHER_YEAR,
             ),
-            sections.map { it.kind },
+            sections.map { it.dayKind },
         )
         assertEquals(
             listOf(listOf("today-late", "today-early"), listOf("yesterday"), listOf("older"), listOf("previous-year")),
@@ -356,8 +357,8 @@ class OrderListDataTest {
         val after = before.receivingData(data).state
 
         // Then
-        assertEquals(listOf(OrderListSectionKind.TODAY), before.sections.map { it.kind })
-        assertEquals(listOf(OrderListSectionKind.YESTERDAY), after.sections.map { it.kind })
+        assertEquals(listOf(OrderDayKind.TODAY), before.sections.map { it.dayKind })
+        assertEquals(listOf(OrderDayKind.YESTERDAY), after.sections.map { it.dayKind })
         assertSame(before.rows.single(), after.rows.single())
         assertEquals(before.rowsGeneration, after.rowsGeneration)
     }

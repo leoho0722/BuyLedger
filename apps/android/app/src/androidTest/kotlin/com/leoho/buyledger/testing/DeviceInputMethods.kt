@@ -28,6 +28,7 @@ internal class DeviceInputMethods {
         originalSettings = emptyList()
     }
 
+    /** 輸入法的設定名稱，以及不需要實例就能做的復原 */
     companion object {
 
         /** 目前使用的輸入法 */

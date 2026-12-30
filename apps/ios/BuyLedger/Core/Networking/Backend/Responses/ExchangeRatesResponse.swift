@@ -57,12 +57,12 @@ extension ExchangeRatesResponse {
     /// - Throws: 回應的基準幣別和請求的不同，或公布時間超出合理範圍時丟出 `.decoding(underlying:)`
     func snapshot(requestedBase: CurrencyCode) throws(APIError) -> FxRateSnapshot {
         guard base == requestedBase.rawValue else {
-            throw Self.contentError(at: .base, reason: "回應的基準幣別和請求的不同")
+            throw contentError(at: .base, reason: "回應的基準幣別和請求的不同")
         }
         // 單位錯誤的時間換算成毫秒時可能超出 Int64，要在轉換之前擋下
         let date = Date(timeIntervalSince1970: TimeInterval(updatedAt))
         guard (Date.distantPast...Date.distantFuture).contains(date) else {
-            throw Self.contentError(at: .updatedAt, reason: "匯率的公布時間超出合理範圍")
+            throw contentError(at: .updatedAt, reason: "匯率的公布時間超出合理範圍")
         }
         return FxRateSnapshot(
             date: date,
@@ -85,7 +85,7 @@ private extension ExchangeRatesResponse {
     ///   - key: 內容不能使用的欄位
     ///   - reason: 不能使用的原因
     /// - Returns: 底層為 `DecodingError` 的 `.decoding(underlying:)`
-    static func contentError(at key: CodingKeys, reason: String) -> APIError {
+    func contentError(at key: CodingKeys, reason: String) -> APIError {
         .decoding(
             underlying: DecodingError.dataCorrupted(
                 DecodingError.Context(codingPath: [key], debugDescription: reason)

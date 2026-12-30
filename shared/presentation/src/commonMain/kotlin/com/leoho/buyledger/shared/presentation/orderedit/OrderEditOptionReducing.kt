@@ -27,7 +27,7 @@ internal fun OrderEditDependencies.reduceAddOption(model: OrderEditModel, intent
 
         OrderEditIntent.AddOptionSubmitted -> submitOption(model)
 
-        OrderEditIntent.AddOptionCancelled -> cancelOption(model)
+        OrderEditIntent.AddOptionCancelTapped -> cancelOption(model)
 
         OrderEditIntent.AddOptionLeft -> leaveOption(model)
 

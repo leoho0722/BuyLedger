@@ -66,17 +66,6 @@ extension OrderFeeEntry {
     var ratePercentage: Decimal {
         value * 100
     }
-
-    /// 數值欄顯示與輸入使用的數值：比例費用是百分比，固定金額是新台幣金額
-    var inputValue: Decimal {
-        switch calculation {
-        case .fixedAmount:
-            value
-
-        case .rate:
-            ratePercentage
-        }
-    }
 }
 
 // MARK: - Internal Method
@@ -142,20 +131,6 @@ extension OrderFeeEntry {
             value: keptAmount + mergedAmount,
             origin: origin
         )
-    }
-
-    /// 以數值欄輸入的值換掉數值，比例費用輸入百分比並捨入到兩位小數，固定金額輸入新台幣金額，兩者都不夾限
-    ///
-    /// - Parameter value: 數值欄輸入的值；比例費用傳百分比 (4.56 代表 4.56%)，固定金額傳新台幣金額
-    /// - Returns: 數值已換成輸入值的新費用，其餘設定與來源不變
-    func replacingInputValue(_ value: Decimal) -> OrderFeeEntry {
-        switch calculation {
-        case .fixedAmount:
-            replacingValue(with: value)
-
-        case .rate:
-            replacingValue(withPercentage: value)
-        }
     }
 
     /// 以輸入的百分比換掉比例費用的數值，百分比先捨入到小數兩位 (中點遠離零) 再除以 100；只給比例費用使用

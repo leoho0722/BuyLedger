@@ -217,10 +217,8 @@ private extension SwitchProcedure {
         if let reason = attempt.stopReason {
             return reason
         }
-        let failureCount = await ledger.status()?.consecutiveImportFailures ?? 0
-        return failureCount >= MigrationMode.maximumConsecutiveFailures
-            ? .repeatedFailures
-            : .switchAborted
+        let hasReachedLimit = await ledger.status()?.hasReachedImportFailureLimit ?? false
+        return hasReachedLimit ? .repeatedFailures : .switchAborted
     }
 
     /// 確認兩邊相同；資料不同時重建一次再比對

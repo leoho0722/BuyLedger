@@ -23,34 +23,19 @@ final class ResidentTabsPerformanceTests: XCTestCase {
     // MARK: - Properties
 
     /// 計時用的時鐘，不受系統時間調整影響
-    private static let clock = ContinuousClock()
+    private let clock = ContinuousClock()
 
     /// 訂單的數量
-    private static let orderCount = 2_000
+    private let orderCount = 2_000
 
     /// 開團與商品類別各自的數量，訂單輪流使用
-    private static let groupCount = 20
-
-    /// 相鄰兩筆訂單的間隔，2,000 筆涵蓋約一年
-    private static let orderInterval: TimeInterval = 15_000
+    private let groupCount = 20
 
     /// 最新一筆訂單的時間，和測試用共用資料庫的現在時間相同
-    private nonisolated static let newestOrderTime = Date(timeIntervalSince1970: 1_700_000_000)
-
-    /// 計入統計的次數，另外多做一次暖機
-    private static let roundCount = 20
+    private let newestOrderTime = Date(timeIntervalSince1970: 1_700_000_000)
 
     /// 每次改變訂單或切換分頁之後，等待畫面更新完的時間
-    private static let settlingTime = Duration.seconds(1)
-
-    /// 相鄰兩次按鍵的間隔
-    private static let keystrokeInterval = Duration.milliseconds(100)
-
-    /// 改變訂單之後立刻輸入的搜尋文字
-    private static let query = "cust"
-
-    /// 不在畫面上的分頁讓一次改變多用的處理器時間上限
-    private static let hiddenTabsThreshold = Duration.milliseconds(100)
+    private let settlingTime = Duration.seconds(1)
 
     // MARK: - Test Method
 
@@ -62,6 +47,8 @@ final class ResidentTabsPerformanceTests: XCTestCase {
     func testLedgerChange_其他分頁不在畫面上_回來才重算而且多用的時間不超過門檻() async throws {
         try await SharedLedgerTestSupport.withLedger { [self] environment in
             // Given
+            // 不在畫面上的分頁讓一次改變多用的處理器時間上限
+            let hiddenTabsThreshold = Duration.milliseconds(100)
             try await seedCampaignsAndOrders(in: environment)
             let orders = SharedOrderTestAccess(environment: environment, makeUUID: { UUID() })
             let live = AppStoreFactories.live(environment: environment)
@@ -82,7 +69,7 @@ final class ResidentTabsPerformanceTests: XCTestCase {
             XCTAssertTrue(allTabs.isUpdatedAfterReturning)
             XCTAssertLessThanOrEqual(
                 median(allTabs.processTimes) - median(ordersOnly.processTimes),
-                Self.hiddenTabsThreshold
+                hiddenTabsThreshold
             )
         }
     }
@@ -181,17 +168,17 @@ private extension ResidentTabsPerformanceTests {
     /// - Throws: 寫入失敗時丟出錯誤
     func seedCampaignsAndOrders(in environment: KotlinReference<SharedEnvironment>) async throws {
         let campaigns = SharedCampaignTestAccess(environment: environment)
-        for index in 0..<Self.groupCount {
+        for index in 0..<groupCount {
             try await campaigns.putCampaign(
                 .fixture(
                     id: "campaign-\(index)",
                     name: "開團 \(index)",
-                    openDate: Self.newestOrderTime.addingTimeInterval(-86_400 * Double(index))
+                    openDate: newestOrderTime.addingTimeInterval(-86_400 * Double(index))
                 )
             )
         }
         let orders = SharedOrderTestAccess(environment: environment, makeUUID: { UUID() })
-        for index in 0..<Self.orderCount {
+        for index in 0..<orderCount {
             try await orders.putOrder(makeOrder(at: index))
         }
     }
@@ -201,7 +188,9 @@ private extension ResidentTabsPerformanceTests {
     /// - Parameter index: 訂單的順序
     /// - Returns: 訂單
     func makeOrder(at index: Int) -> LedgerOrder {
-        .fixture(
+        // 相鄰兩筆訂單的間隔，2,000 筆涵蓋約一年
+        let orderInterval: TimeInterval = 15_000
+        return .fixture(
             id: String(format: "A%04d", index),
             customer: LedgerCustomer(
                 name: "customer \(index % 40)",
@@ -210,7 +199,7 @@ private extension ResidentTabsPerformanceTests {
             ),
             status: .delivered,
             currency: .jpy,
-            date: Self.newestOrderTime.addingTimeInterval(-Self.orderInterval * Double(index)),
+            date: newestOrderTime.addingTimeInterval(-orderInterval * Double(index)),
             items: (0..<3).map { itemIndex in
                 LedgerOrderItem(
                     id: UUID(),
@@ -223,9 +212,9 @@ private extension ResidentTabsPerformanceTests {
             internationalShipping: 320,
             chargedAmount: Decimal(9_800 + index * 7),
             orderSource: "",
-            categories: ["類別 \(index % Self.groupCount)"],
+            categories: ["類別 \(index % groupCount)"],
             paymentMethod: "",
-            campaignNames: ["開團 \(index % Self.groupCount)"]
+            campaignNames: ["開團 \(index % groupCount)"]
         )
     }
 
@@ -264,26 +253,28 @@ private extension ResidentTabsPerformanceTests {
         factories: AppStoreFactories,
         orders: SharedOrderTestAccess
     ) async throws -> Measurement {
+        // 計入統計的次數，另外多做一次暖機
+        let roundCount = 20
         let coordinator = AppCoordinator(dependencies: makeDependencies(factories: factories))
         let window = try await ViewLayoutMeasurementSupport.show(
             RootView(coordinator: coordinator)
         )
         for tab in [RootTab.dashboard, .campaigns, .insights, .orders] {
             coordinator.select(tab)
-            try await Self.clock.sleep(for: Self.settlingTime)
+            try await clock.sleep(for: settlingTime)
         }
         let list = try XCTUnwrap(coordinator.orders.list)
-        XCTAssertEqual(list.host.viewState.itemCount, Self.orderCount)
+        XCTAssertEqual(list.host.viewState.itemCount, orderCount)
         let orderID = try XCTUnwrap(list.host.viewState.items.first?.id)
         let statuses: [OrderStatus] = [.delivered, .cancelled]
         var measurement = Measurement()
 
-        for round in 0...Self.roundCount {
+        for round in 0...roundCount {
             let hiddenContent = hiddenTabContent(of: coordinator)
             let processStart = processTime
             let busyStart = mainThreadTime
             try await orders.updateStatus(orderID, to: statuses[1])
-            try await Self.clock.sleep(for: Self.settlingTime)
+            try await clock.sleep(for: settlingTime)
             let usedProcessTime = processTime - processStart
             let usedBusyTime = mainThreadTime - busyStart
             if hiddenTabContent(of: coordinator) != hiddenContent {
@@ -303,7 +294,7 @@ private extension ResidentTabsPerformanceTests {
         let staleOverview = coordinator.dashboard.root?.host.viewState.content
         try await orders.updateStatus(orderID, to: statuses[1])
         coordinator.select(.dashboard)
-        try await Self.clock.sleep(for: Self.settlingTime)
+        try await clock.sleep(for: settlingTime)
         measurement.isUpdatedAfterReturning =
             coordinator.dashboard.root?.host.viewState.content != staleOverview
         try await orders.updateStatus(orderID, to: statuses[0])
@@ -321,22 +312,26 @@ private extension ResidentTabsPerformanceTests {
     func typeQuery(
         in list: OrderListStoreFactory.Handle
     ) async throws -> (sends: [Duration], busyTimes: [Duration]) {
-        let lengths = Array(1...Self.query.count) + (0..<Self.query.count).reversed()
+        // 相鄰兩次按鍵的間隔
+        let keystrokeInterval = Duration.milliseconds(100)
+        // 改變訂單之後立刻輸入的搜尋文字
+        let query = "cust"
+        let lengths = Array(1...query.count) + (0..<query.count).reversed()
         var sends: [Duration] = []
         var busyTimes: [Duration] = []
         for length in lengths {
             let busyStart = mainThreadTime
-            let start = Self.clock.now
+            let start = clock.now
             list.host.send(
                 SharedPresentation.orderlist.OrderListIntent.SearchTextChanged(
-                    text: String(Self.query.prefix(length))
+                    text: String(query.prefix(length))
                 )
             )
-            sends.append(start.duration(to: Self.clock.now))
-            try await Self.clock.sleep(until: start + Self.keystrokeInterval)
+            sends.append(start.duration(to: clock.now))
+            try await clock.sleep(until: start + keystrokeInterval)
             busyTimes.append(mainThreadTime - busyStart)
         }
-        try await Self.clock.sleep(for: Self.settlingTime)
+        try await clock.sleep(for: settlingTime)
         return (sends, busyTimes)
     }
 
@@ -357,7 +352,7 @@ private extension ResidentTabsPerformanceTests {
             photoService: .previewValue,
             photoLoader: .fixed(),
             appVersion: "1.0",
-            clock: Self.clock
+            clock: clock
         )
     }
 
@@ -394,7 +389,7 @@ private extension ResidentTabsPerformanceTests {
     func record(_ label: String, _ measurement: Measurement) throws {
         let report = MeasurementReport(
             label: label,
-            orderCount: Self.orderCount,
+            orderCount: orderCount,
             processMedian: milliseconds(median(measurement.processTimes)),
             processP95: milliseconds(percentile95(measurement.processTimes)),
             busyMedian: milliseconds(median(measurement.busyTimes)),

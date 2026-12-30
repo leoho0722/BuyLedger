@@ -32,14 +32,14 @@ enum OrderDateSectionTitle: Equatable, Sendable {
 
 extension OrderDateSectionTitle {
 
-    /// 由共用模組的區段種類建立
+    /// 由共用模組判斷的日期關係建立
     ///
-    /// 列出每個種類、沒有 `default`，共用模組新增種類時編譯失敗
+    /// 列出每種關係、沒有 `default`，共用模組新增種類時編譯失敗
     ///
     /// - Parameters:
-    ///   - kind: 共用模組的區段種類
+    ///   - kind: 這一天和今天的關係
     ///   - dayStart: 當天的起始時刻
-    init(_ kind: SharedPresentation.orderlist.OrderListSectionKind, dayStart: Date) {
+    init(_ kind: SharedPresentation.OrderDayKind, dayStart: Date) {
         switch kind {
         case .TODAY:
             self = .today

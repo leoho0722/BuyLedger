@@ -132,7 +132,7 @@ internal class OrderEditReducer(private val seed: OrderEditSeed, private val dep
         is OrderEditIntent.AddOptionCardlessChanged,
         is OrderEditIntent.AddOptionBankTransferChanged,
         OrderEditIntent.AddOptionSubmitted,
-        OrderEditIntent.AddOptionCancelled,
+        OrderEditIntent.AddOptionCancelTapped,
         OrderEditIntent.AddOptionLeft,
         OrderEditIntent.AddOptionDiscardConfirmed,
         OrderEditIntent.AddOptionDiscardCancelled,
