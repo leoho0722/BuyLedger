@@ -51,10 +51,8 @@ final class MigrationColdBackupTests {
 
         // Then
         #expect(backup.lastPathComponent == "original-20231114T221320125Z")
-        let integrityResults = try SQLiteTestDatabase.firstColumnValues(
-            of: "PRAGMA integrity_check",
-            at: backup.appending(path: "BuyLedger.store")
-        )
+        let database = SQLiteTestDatabase(url: backup.appending(path: "BuyLedger.store"))
+        let integrityResults = try database.firstColumnValues(of: "PRAGMA integrity_check")
         #expect(integrityResults == ["ok"])
         let values = try backup.resourceValues(forKeys: [.isExcludedFromBackupKey])
         #expect(values.isExcludedFromBackup == false)
@@ -368,10 +366,8 @@ final class MigrationColdBackupTests {
 
         // Then
         #expect(backup.lastPathComponent == "original-20231114T221320125Z")
-        let integrityResults = try SQLiteTestDatabase.firstColumnValues(
-            of: "PRAGMA integrity_check",
-            at: backup.appending(path: "BuyLedger.store")
-        )
+        let database = SQLiteTestDatabase(url: backup.appending(path: "BuyLedger.store"))
+        let integrityResults = try database.firstColumnValues(of: "PRAGMA integrity_check")
         #expect(integrityResults == ["ok"])
         withExtendedLifetime(container) {}
     }

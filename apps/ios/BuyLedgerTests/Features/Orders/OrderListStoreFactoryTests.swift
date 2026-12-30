@@ -26,7 +26,7 @@ struct OrderListStoreFactoryTests {
     /// - Throws: 建立或關閉資料庫失敗時丟出錯誤
     @Test("正式工廠建立的 handle 一開始是載入中")
     func make_共用資料庫_初始狀態是載入中() async throws {
-        try await SharedLedgerTestSupport.withLedger { environment in
+        try await SharedTestLedger().withEnvironment { environment in
             // Given
             let factory = OrderListStoreFactory.live(environment: environment)
 
@@ -53,7 +53,7 @@ struct OrderListStoreFactoryTests {
             LedgerOrder.fixture(id: "O1", status: .confirmed),
             LedgerOrder.fixture(id: "O2", status: .merged),
         ]
-        try await OrderListStoreTestSupport.withLoadedList(orders: orders) { handle, _ in
+        try await OrderListTestLedger(orders: orders).withLoadedList { handle, _ in
             // When
             handle.host.send(OrderListIntent.NewOrderTapped.shared)
             handle.host.send(OrderListIntent.EditOrderTapped(orderId: "O1"))
@@ -82,7 +82,7 @@ struct OrderListStoreFactoryTests {
     func binding_輸入搜尋文字_立即讀回並通知父層() async throws {
         // Given
         let orders = [LedgerOrder.fixture(id: "KEEP"), LedgerOrder.fixture(id: "HIDE")]
-        try await OrderListStoreTestSupport.withLoadedList(orders: orders) { handle, _ in
+        try await OrderListTestLedger(orders: orders).withLoadedList { handle, _ in
             let searchText = handle.host.binding(
                 { $0.searchText },
                 send: { OrderListIntent.SearchTextChanged(text: $0) }
@@ -113,7 +113,7 @@ struct OrderListStoreFactoryTests {
             ),
             LedgerOrder.fixture(id: "O2"),
         ]
-        try await OrderListStoreTestSupport.withLoadedList(orders: orders) { handle, _ in
+        try await OrderListTestLedger(orders: orders).withLoadedList { handle, _ in
             // When
             handle.host.send(OrderListIntent.CustomerOrdersRequested(customerName: "陳美惠"))
 
@@ -132,7 +132,7 @@ struct OrderListStoreFactoryTests {
     func send_改一筆狀態_寫入並更新清單() async throws {
         // Given
         let order = LedgerOrder.fixture(id: "O1", status: .confirmed)
-        try await OrderListStoreTestSupport.withLoadedList(orders: [order]) { handle, access in
+        try await OrderListTestLedger(orders: [order]).withLoadedList { handle, access in
             // When
             handle.host.send(OrderListIntent.StatusChangeRequested(orderId: "O1", status: .ARRIVED))
             await handle.host.waitUntil { statuses(in: $0) == [.arrived] }
@@ -153,7 +153,7 @@ struct OrderListStoreFactoryTests {
     func send_批次改狀態_只改勾選的訂單() async throws {
         // Given
         let orders = ["A", "B", "C"].map { LedgerOrder.fixture(id: $0, status: .confirmed) }
-        try await OrderListStoreTestSupport.withLoadedList(orders: orders) { handle, access in
+        try await OrderListTestLedger(orders: orders).withLoadedList { handle, access in
             handle.host.send(OrderListIntent.SelectionModeToggled.shared)
             handle.host.send(OrderListIntent.OrderSelectionToggled(orderId: "A"))
             handle.host.send(OrderListIntent.OrderSelectionToggled(orderId: "C"))
@@ -178,7 +178,7 @@ struct OrderListStoreFactoryTests {
     func send_確認刪除_移除訂單並通知父層() async throws {
         // Given
         let orders = [LedgerOrder.fixture(id: "O1"), LedgerOrder.fixture(id: "O2")]
-        try await OrderListStoreTestSupport.withLoadedList(orders: orders) { handle, access in
+        try await OrderListTestLedger(orders: orders).withLoadedList { handle, access in
             // When
             handle.host.send(OrderListIntent.DeleteOrderTapped(orderId: "O1"))
             handle.host.send(OrderListIntent.DeleteConfirmed.shared)
@@ -198,7 +198,7 @@ struct OrderListStoreFactoryTests {
     @Test("從 AI 摘要的提示前往設定")
     func send_前往AI設定_交出輸出() async throws {
         // Given
-        try await OrderListStoreTestSupport.withLoadedList(orders: []) { handle, _ in
+        try await OrderListTestLedger(orders: []).withLoadedList { handle, _ in
             // When
             handle.host.send(OrderListIntent.AiSettingsTapped.shared)
 

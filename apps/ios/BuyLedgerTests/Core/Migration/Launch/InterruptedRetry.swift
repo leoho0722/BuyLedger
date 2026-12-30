@@ -53,11 +53,7 @@ extension InterruptedRetry {
 
         case .missingStateFile:
             try await device.switchToSharedLedger()
-            try FileManager.default.removeItem(
-                at: MigrationStateStoreTestSupport.stateFileURL(
-                    in: device.locations.rootDirectory
-                )
-            )
+            try FileManager.default.removeItem(at: device.stateDirectory.stateFileURL)
 
         case .legacyPrimary:
             try await device.importLegacyStore()

@@ -31,10 +31,8 @@ final class OrdersRegularColumnScopeUITests: BLUITestCase {
         try orders.tapOrder(orderID: OrdersSeedFixture.mergeOrderID)
 
         // Then
-        try OrdersRegularColumnScopeUITestSupport.assertListControls(
+        try OrdersRegularColumnVerifier(app: app, testCase: self).assertListControls(
             orders,
-            in: app,
-            testCase: self,
             context: "直向"
         )
     }
@@ -56,10 +54,8 @@ final class OrdersRegularColumnScopeUITests: BLUITestCase {
         try rotateToLandscape(app)
 
         // Then
-        try OrdersRegularColumnScopeUITestSupport.assertListControls(
+        try OrdersRegularColumnVerifier(app: app, testCase: self).assertListControls(
             orders,
-            in: app,
-            testCase: self,
             context: "橫向"
         )
     }
@@ -142,28 +138,22 @@ final class OrdersRegularColumnScopeUITests: BLUITestCase {
             OrdersRegularColumnScopeUITestSupport.layoutScopeReason
         )
         let detail = try orders.tapOrder(orderID: OrdersSeedFixture.mergeOrderID)
+        let verifier = OrdersRegularColumnVerifier(app: app, testCase: self)
 
         // When
         try orders.enterSelectionMode()
 
         // Then
-        let bounds = try OrdersRegularColumnScopeUITestSupport.listColumnBounds(
-            in: app,
-            orders: orders,
-            testCase: self,
-            context: "多選"
-        )
+        let bounds = try verifier.listColumnBounds(orders: orders, context: "多選")
         for (element, name) in [
             (orders.selectAllButton, "全選"),
             (orders.batchStatusMenuButton, "批次狀態"),
             (orders.selectionDoneButton, "完成"),
         ] {
-            try OrdersRegularColumnScopeUITestSupport.assertHorizontalBounds(
+            try verifier.assertHorizontalBounds(
                 of: element,
                 between: bounds.lowerBound,
                 and: bounds.upperBound,
-                in: app,
-                testCase: self,
                 context: "多選控制項 \(name)"
             )
         }
@@ -217,6 +207,7 @@ final class OrdersRegularColumnScopeUITests: BLUITestCase {
         )
         try orders.tapOrder(orderID: OrdersSeedFixture.mergeOrderID)
         try orders.enterSelectionMode()
+        let verifier = OrdersRegularColumnVerifier(app: app, testCase: self)
 
         // When
         try orders.orderRow(orderID: OrdersSeedFixture.mergeOrderID).firstMatch
@@ -224,18 +215,11 @@ final class OrdersRegularColumnScopeUITests: BLUITestCase {
 
         // Then
         let summary = try requireSingleSelectionSummary(orders, in: app)
-        let bounds = try OrdersRegularColumnScopeUITestSupport.listColumnBounds(
-            in: app,
-            orders: orders,
-            testCase: self,
-            context: "直向"
-        )
-        try OrdersRegularColumnScopeUITestSupport.assertHorizontalBounds(
+        let bounds = try verifier.listColumnBounds(orders: orders, context: "直向")
+        try verifier.assertHorizontalBounds(
             of: summary,
             between: bounds.lowerBound,
             and: bounds.upperBound,
-            in: app,
-            testCase: self,
             context: "直向，已選筆數"
         )
     }
@@ -256,24 +240,18 @@ final class OrdersRegularColumnScopeUITests: BLUITestCase {
         try orders.orderRow(orderID: OrdersSeedFixture.mergeOrderID).firstMatch
             .tapAfterWaiting(in: app)
         _ = try requireSingleSelectionSummary(orders, in: app)
+        let verifier = OrdersRegularColumnVerifier(app: app, testCase: self)
 
         // When
         try rotateToLandscape(app)
 
         // Then
         let summary = try requireSingleSelectionSummary(orders, in: app)
-        let bounds = try OrdersRegularColumnScopeUITestSupport.listColumnBounds(
-            in: app,
-            orders: orders,
-            testCase: self,
-            context: "橫向"
-        )
-        try OrdersRegularColumnScopeUITestSupport.assertHorizontalBounds(
+        let bounds = try verifier.listColumnBounds(orders: orders, context: "橫向")
+        try verifier.assertHorizontalBounds(
             of: summary,
             between: bounds.lowerBound,
             and: bounds.upperBound,
-            in: app,
-            testCase: self,
             context: "橫向，已選筆數"
         )
     }
@@ -422,17 +400,12 @@ private extension OrdersRegularColumnScopeUITests {
         )
         let bar = app.navigationBars.matching(identifier: customerName).firstMatch
         let barFrame = try requireHittableFrame(of: bar, in: app, context: "詳情導覽列「\(customerName)」")
+        let verifier = OrdersRegularColumnVerifier(app: app, testCase: self)
         for (menu, name) in [
             (detail.statusMenuButton, "狀態選單"),
             (detail.moreButton, "更多選單"),
         ] {
-            try OrdersRegularColumnScopeUITestSupport.assertHorizontalBounds(
-                of: menu,
-                within: bar,
-                in: app,
-                testCase: self,
-                context: "詳情導覽列\(name)"
-            )
+            try verifier.assertHorizontalBounds(of: menu, within: bar, context: "詳情導覽列\(name)")
             let menuFrame = try requireHittableFrame(of: menu, in: app, context: name)
             try requireCondition(
                 menuFrame.minX >= listFrame.maxX - 1,

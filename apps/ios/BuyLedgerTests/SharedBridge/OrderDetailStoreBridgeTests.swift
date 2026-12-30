@@ -42,7 +42,7 @@ struct OrderDetailStoreBridgeTests {
     /// - Throws: 建立資料庫、寫入訂單或讀取串流失敗時丟出錯誤
     @Test("改狀態後經串流收到新的詳情")
     func makeOrderDetailStore_改狀態_串流送出新的詳情() async throws {
-        try await SharedLedgerTestSupport.withLedger { environment in
+        try await SharedTestLedger().withEnvironment { environment in
             // Given
             try await seedOrders(["A0001", "A0002"], in: environment)
             let facade = environment.object.makeOrderDetailStore(orderId: "A0002")
@@ -70,7 +70,7 @@ struct OrderDetailStoreBridgeTests {
     /// - Throws: 建立資料庫、寫入訂單或讀取串流失敗時丟出錯誤
     @Test("由共用 Store 產生的成本拆解讀得出種類與金額")
     func makeOrderDetailStore_有運費與兩筆費用_讀出成本拆解的種類與金額() async throws {
-        try await SharedLedgerTestSupport.withLedger { environment in
+        try await SharedTestLedger().withEnvironment { environment in
             // Given
             let identifiers = UUIDSequence()
             let access = SharedOrderTestAccess(
@@ -116,7 +116,7 @@ struct OrderDetailStoreBridgeTests {
     /// - Throws: 建立資料庫、寫入訂單或讀取串流失敗時丟出錯誤
     @Test("輸出只取走一次，關閉後沒有輸出而且送出意圖沒有作用")
     func close_有還沒取走的輸出_關閉後沒有輸出() async throws {
-        try await SharedLedgerTestSupport.withLedger { environment in
+        try await SharedTestLedger().withEnvironment { environment in
             // Given
             try await seedOrders(["A0001"], in: environment)
             let facade = environment.object.makeOrderDetailStore(orderId: "A0001")

@@ -30,7 +30,7 @@ struct CampaignDetailStoreBridgeTests {
     /// - Throws: 建立資料庫、寫入資料或讀取串流失敗時丟出錯誤
     @Test("讀到開團後顯示提醒時間與歸屬訂單的結算")
     func makeCampaignDetailStore_有提醒與訂單_顯示提醒與結算() async throws {
-        try await SharedLedgerTestSupport.withLedger { environment in
+        try await SharedTestLedger().withEnvironment { environment in
             // Given
             let reminderTimestamp = Date(timeIntervalSince1970: 1_777_420_800)
             try await seed(environment)
@@ -64,7 +64,7 @@ struct CampaignDetailStoreBridgeTests {
     /// - Throws: 建立資料庫、寫入資料或讀取串流失敗時丟出錯誤
     @Test("訂單改為已收款後詳情直接換成新的結算")
     func state_訂單改為已收款_直接換成新的結算() async throws {
-        try await SharedLedgerTestSupport.withLedger { environment in
+        try await SharedTestLedger().withEnvironment { environment in
             // Given
             try await seed(environment)
             let facade = makeFacade(environment)
@@ -101,7 +101,7 @@ struct CampaignDetailStoreBridgeTests {
     /// - Throws: 建立資料庫、寫入資料或讀取串流失敗時丟出錯誤
     @Test("關閉後沒有輸出而且送出意圖沒有作用")
     func close_有還沒取走的輸出_關閉後沒有輸出() async throws {
-        try await SharedLedgerTestSupport.withLedger { environment in
+        try await SharedTestLedger().withEnvironment { environment in
             // Given
             try await seed(environment)
             let facade = makeFacade(environment)

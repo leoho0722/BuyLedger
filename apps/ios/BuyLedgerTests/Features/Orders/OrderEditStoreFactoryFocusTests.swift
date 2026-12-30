@@ -25,12 +25,12 @@ struct OrderEditStoreFactoryFocusTests {
     /// - Throws: 建立或關閉資料庫失敗時丟出錯誤
     @Test("新增訂單聚焦客戶名稱，從選擇器返回後不重新聚焦")
     func send_新增訂單後從選擇器返回_只在開啟時聚焦() async throws {
-        try await SharedLedgerTestSupport.withLedger { environment in
+        try await SharedTestLedger().withEnvironment { environment in
             // Given
             let seed = OrderEditSeed.New(campaignName: nil)
 
             // When
-            let handle = await OrderEditStoreTestSupport.openForm(seed, in: environment)
+            let handle = await OrderEditTestLedger(environment: environment).openForm(seed)
             let focusAfterOpening = handle.host.focusedField
             handle.host.send(Intent.PickerOpened(picker: .ORDER_SOURCE))
             let focusWhilePicking = handle.host.focusedField
@@ -52,14 +52,14 @@ struct OrderEditStoreFactoryFocusTests {
     /// - Throws: 建立資料庫、寫入訂單或關閉資料庫失敗時丟出錯誤
     @Test("編輯既有訂單不搶走焦點，輸入時焦點不動")
     func make_編輯既有訂單_不自動聚焦() async throws {
-        try await SharedLedgerTestSupport.withLedger { environment in
+        try await SharedTestLedger().withEnvironment { environment in
             // Given
-            try await OrderEditStoreTestSupport.makeOrderAccess(environment)
-                .putOrder(OrderEditStoreTestSupport.makeOrder())
+            let ledger = OrderEditTestLedger(environment: environment)
+            try await ledger.makeOrderAccess().putOrder(OrderEditStoreTestSupport.makeOrder())
             let seed = OrderEditSeed.Existing(orderId: "A0001")
 
             // When
-            let handle = await OrderEditStoreTestSupport.openForm(seed, in: environment)
+            let handle = await ledger.openForm(seed)
             let focusAfterOpening = handle.host.focusedField
             handle.host.focusedField = .notes
             handle.host.send(Intent.NotesChanged(notes: "新"))
@@ -78,10 +78,10 @@ struct OrderEditStoreFactoryFocusTests {
     /// - Throws: 建立或關閉資料庫失敗時丟出錯誤
     @Test("沒有修改就取消時收起鍵盤")
     func send_沒有修改就取消_清除焦點並交出關閉() async throws {
-        try await SharedLedgerTestSupport.withLedger { environment in
+        try await SharedTestLedger().withEnvironment { environment in
             // Given
             let seed = OrderEditSeed.New(campaignName: nil)
-            let handle = await OrderEditStoreTestSupport.openForm(seed, in: environment)
+            let handle = await OrderEditTestLedger(environment: environment).openForm(seed)
             let focusBeforeCancelling = handle.host.focusedField
 
             // When
@@ -100,10 +100,11 @@ struct OrderEditStoreFactoryFocusTests {
     /// - Throws: 建立資料庫、讀取訂單或關閉資料庫失敗時丟出錯誤，沒有新增訂單時由 `#require` 丟出
     @Test("按下儲存時收起鍵盤並寫入")
     func send_儲存_清除焦點並寫入() async throws {
-        try await SharedLedgerTestSupport.withLedger { environment in
+        try await SharedTestLedger().withEnvironment { environment in
             // Given
             let seed = OrderEditSeed.New(campaignName: nil)
-            let handle = await OrderEditStoreTestSupport.openForm(seed, in: environment)
+            let ledger = OrderEditTestLedger(environment: environment)
+            let handle = await ledger.openForm(seed)
             OrderEditStoreTestSupport.fillRequiredFields(of: handle.host)
             handle.host.focusedField = .customerName
 
@@ -113,8 +114,7 @@ struct OrderEditStoreFactoryFocusTests {
             let outputs = await handle.host.waitForOutputs()
 
             // Then
-            let orders = try await OrderEditStoreTestSupport.makeOrderAccess(environment)
-                .fetchOrders()
+            let orders = try await ledger.makeOrderAccess().fetchOrders()
             let order = try #require(orders.first)
             #expect(focusWhileSaving == nil)
             #expect(outputs == [.orderCreated(orderID: order.id)])
@@ -128,7 +128,7 @@ struct OrderEditStoreFactoryFocusTests {
     /// - Throws: 建立資料庫、寫入訂單或關閉資料庫失敗時丟出錯誤
     @Test("刪除正在輸入的費用時收起鍵盤")
     func send_刪除費用_只在輸入欄移除時清除焦點() async throws {
-        try await SharedLedgerTestSupport.withLedger { environment in
+        try await SharedTestLedger().withEnvironment { environment in
             // Given
             let order = LedgerOrder.fixture(
                 id: "A0001",
@@ -138,9 +138,10 @@ struct OrderEditStoreFactoryFocusTests {
                     .fixture(name: "包材費", calculation: .fixedAmount, value: 30),
                 ]
             )
-            try await OrderEditStoreTestSupport.makeOrderAccess(environment).putOrder(order)
+            let ledger = OrderEditTestLedger(environment: environment)
+            try await ledger.makeOrderAccess().putOrder(order)
             let seed = OrderEditSeed.Existing(orderId: "A0001")
-            let handle = await OrderEditStoreTestSupport.openForm(seed, in: environment)
+            let handle = await ledger.openForm(seed)
             handle.host.focusedField = .feeValue(name: "平台手續費")
 
             // When

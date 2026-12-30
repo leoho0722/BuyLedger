@@ -29,7 +29,7 @@ struct OrderPhotoViewerTests {
             uniqueKeysWithValues: zip(hashes, colors.map(makePhoto(color:)))
         )
         let navigation = PhotoNavigation()
-        let window = try await ViewLayoutMeasurementSupport.show(
+        let window = try await ViewLayoutMeasurer().show(
             PhotoNavigationHost(
                 navigation: navigation,
                 references: hashes.map(OrderPhotoReference.init(savedPhotoHash:)),
@@ -104,7 +104,7 @@ private extension OrderPhotoViewerTests {
     func waitForPush(in window: UIWindow) async throws {
         for _ in 0..<50 {
             try await ContinuousClock().sleep(for: .milliseconds(100))
-            let navigation = ViewLayoutMeasurementSupport.navigationController(in: window)
+            let navigation = ViewLayoutMeasurer().navigationController(in: window)
             if let navigation,
                 navigation.viewControllers.count == 2,
                 navigation.transitionCoordinator == nil {

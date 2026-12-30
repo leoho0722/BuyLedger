@@ -25,9 +25,9 @@ struct OrderEditStoreFactoryConflictTests {
     /// - Throws: 建立資料庫、讀寫訂單或關閉資料庫失敗時丟出錯誤
     @Test("以最新內容繼續時保留自己改過的欄位")
     func conflict_別處改了類別後繼續_保留備註並採用新類別() async throws {
-        try await SharedLedgerTestSupport.withLedger { environment in
+        try await SharedTestLedger().withEnvironment { environment in
             // Given
-            let access = OrderEditStoreTestSupport.makeOrderAccess(environment)
+            let access = OrderEditTestLedger(environment: environment).makeOrderAccess()
             let original = OrderEditStoreTestSupport.makeOrder()
             let current = OrderEditStoreTestSupport.makeOrder(categories: ["食品"])
             try await access.putOrder(original)
@@ -84,9 +84,9 @@ struct OrderEditStoreFactoryConflictTests {
     /// - Throws: 建立資料庫、讀寫訂單或關閉資料庫失敗時丟出錯誤
     @Test("兩邊改了同一個欄位時，繼續後保留自己輸入的值")
     func conflict_兩邊改了同一個欄位_繼續後保留輸入() async throws {
-        try await SharedLedgerTestSupport.withLedger { environment in
+        try await SharedTestLedger().withEnvironment { environment in
             // Given
-            let access = OrderEditStoreTestSupport.makeOrderAccess(environment)
+            let access = OrderEditTestLedger(environment: environment).makeOrderAccess()
             let original = OrderEditStoreTestSupport.makeOrder()
             let current = OrderEditStoreTestSupport.makeOrder(chargedAmount: 1_100)
             try await access.putOrder(original)
@@ -125,17 +125,14 @@ struct OrderEditStoreFactoryConflictTests {
     /// - Throws: 建立資料庫、寫入照片、讀寫訂單或關閉資料庫失敗時丟出錯誤
     @Test("捨棄修改時關閉表單並刪除新挑選的照片")
     func conflict_捨棄修改_關閉並刪除暫存照片() async throws {
-        try await SharedLedgerTestSupport.withLedger { environment in
+        try await SharedTestLedger().withEnvironment { environment in
             // Given
-            let access = OrderEditStoreTestSupport.makeOrderAccess(environment)
+            let ledger = OrderEditTestLedger(environment: environment)
+            let access = ledger.makeOrderAccess()
             let original = OrderEditStoreTestSupport.makeOrder()
             let current = OrderEditStoreTestSupport.makeOrder(notes: "別處的備註")
             try await access.putOrder(original)
-            let staged = try OrderEditStoreTestSupport.makeStagedPhoto(
-                id: "P1",
-                content: Data("新照片".utf8),
-                in: environment
-            )
+            let staged = try ledger.makeStagedPhoto(id: "P1", content: Data("新照片".utf8))
             let handle = await openExistingForm(in: environment)
             handle.host.send(PhotoImportResult(photos: [staged], failedCount: 0).importedIntent)
             try await access.putOrder(current)
@@ -166,22 +163,15 @@ struct OrderEditStoreFactoryConflictTests {
     /// - Throws: 建立資料庫、寫入照片、讀寫訂單或關閉資料庫失敗時丟出錯誤
     @Test("兩個視窗各換一張照片時，後存的列出照片不同")
     func conflict_兩個表單各換照片_後存的不寫入() async throws {
-        try await SharedLedgerTestSupport.withLedger { environment in
+        try await SharedTestLedger().withEnvironment { environment in
             // Given
-            let access = OrderEditStoreTestSupport.makeOrderAccess(environment)
+            let ledger = OrderEditTestLedger(environment: environment)
+            let access = ledger.makeOrderAccess()
             try await access.putOrder(OrderEditStoreTestSupport.makeOrder())
             let firstContent = Data("第一個視窗".utf8)
             let secondContent = Data("第二個視窗".utf8)
-            let firstPhoto = try OrderEditStoreTestSupport.makeStagedPhoto(
-                id: "P1",
-                content: firstContent,
-                in: environment
-            )
-            let secondPhoto = try OrderEditStoreTestSupport.makeStagedPhoto(
-                id: "P2",
-                content: secondContent,
-                in: environment
-            )
+            let firstPhoto = try ledger.makeStagedPhoto(id: "P1", content: firstContent)
+            let secondPhoto = try ledger.makeStagedPhoto(id: "P2", content: secondContent)
             let first = await openExistingForm(in: environment)
             let second = await openExistingForm(in: environment)
             first.host.send(PhotoImportResult(photos: [firstPhoto], failedCount: 0).importedIntent)
@@ -229,9 +219,9 @@ struct OrderEditStoreFactoryConflictTests {
     /// - Throws: 建立資料庫、讀寫訂單或關閉資料庫失敗時丟出錯誤
     @Test("訂單已刪除時不新增訂單，只能關閉")
     func save_訂單已在別處刪除_說明並只能關閉() async throws {
-        try await SharedLedgerTestSupport.withLedger { environment in
+        try await SharedTestLedger().withEnvironment { environment in
             // Given
-            let access = OrderEditStoreTestSupport.makeOrderAccess(environment)
+            let access = OrderEditTestLedger(environment: environment).makeOrderAccess()
             try await access.putOrder(OrderEditStoreTestSupport.makeOrder())
             let handle = await openExistingForm(in: environment)
             handle.host.send(Intent.NotesChanged(notes: "新的備註"))
@@ -259,9 +249,10 @@ struct OrderEditStoreFactoryConflictTests {
     /// - Throws: 建立資料庫、讀寫訂單或關閉資料庫失敗時丟出錯誤
     @Test("合併來源改過時不合併，只能關閉")
     func save_合併來源已改過_不合併並只能關閉() async throws {
-        try await SharedLedgerTestSupport.withLedger { environment in
+        try await SharedTestLedger().withEnvironment { environment in
             // Given
-            let access = OrderEditStoreTestSupport.makeOrderAccess(environment)
+            let ledger = OrderEditTestLedger(environment: environment)
+            let access = ledger.makeOrderAccess()
             let primary = OrderEditStoreTestSupport.makeOrder()
             let secondary = LedgerOrder.fixture(id: "A0002", customer: primary.customer)
             let changedSecondary = LedgerOrder.fixture(
@@ -275,7 +266,7 @@ struct OrderEditStoreFactoryConflictTests {
                 secondaryId: "A0002",
                 keptPhotoHashes: []
             )
-            let handle = await OrderEditStoreTestSupport.openForm(seed, in: environment)
+            let handle = await ledger.openForm(seed)
             try await access.putOrder(changedSecondary)
 
             // When
@@ -333,9 +324,8 @@ private extension OrderEditStoreFactoryConflictTests {
     func openExistingForm(
         in environment: KotlinReference<SharedEnvironment>
     ) async -> OrderEditStoreFactory.Handle {
-        await OrderEditStoreTestSupport.openForm(
-            OrderEditSeed.Existing(orderId: "A0001"),
-            in: environment
+        await OrderEditTestLedger(environment: environment).openForm(
+            OrderEditSeed.Existing(orderId: "A0001")
         )
     }
 }

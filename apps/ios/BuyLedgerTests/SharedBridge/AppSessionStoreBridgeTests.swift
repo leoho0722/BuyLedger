@@ -26,7 +26,7 @@ struct AppSessionStoreBridgeTests {
     /// - Throws: 建立共用物件或讀取串流失敗時丟出錯誤
     @Test("選擇處置後代碼與說明原樣交回 Swift，並收到之後的結果")
     func makeAppSessionStore_選擇處置_原樣交回並收到結果() async throws {
-        try await SharedLedgerTestSupport.withLedger { environment in
+        try await SharedTestLedger().withEnvironment { environment in
             // Given
             let preparer = ResolvablePreparer()
             let facade = environment.object.makeAppSessionStore(preparer: preparer)
@@ -56,7 +56,7 @@ struct AppSessionStoreBridgeTests {
     /// - Throws: 建立共用物件或讀取串流失敗時丟出錯誤
     @Test("關閉後結束 Swift 端的觀察，送出意圖沒有作用")
     func close_觀察中_結束觀察而且意圖沒有作用() async throws {
-        try await SharedLedgerTestSupport.withLedger { environment in
+        try await SharedTestLedger().withEnvironment { environment in
             // Given
             let preparer = ResolvablePreparer()
             let facade = environment.object.makeAppSessionStore(preparer: preparer)

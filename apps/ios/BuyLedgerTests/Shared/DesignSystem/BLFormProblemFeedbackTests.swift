@@ -25,7 +25,7 @@ struct BLFormProblemFeedbackTests {
     func blFormProblemFeedback_原因在畫面外_捲到說明(isReplacingForm: Bool) async throws {
         // Given
         let model = FormModel()
-        let window = try await ViewLayoutMeasurementSupport.show(LongForm(model: model))
+        let window = try await ViewLayoutMeasurer().show(LongForm(model: model))
         defer {
             window.isHidden = true
             window.rootViewController = nil
@@ -69,7 +69,7 @@ struct BLFormProblemFeedbackTests {
         let host = store.handle.host
         let view = CampaignEditView(host: host, send: { host.send($0) })
             .environment(\.dynamicTypeSize, .accessibility3)
-        let window = try await ViewLayoutMeasurementSupport.show(view)
+        let window = try await ViewLayoutMeasurer().show(view)
         defer {
             window.isHidden = true
             window.rootViewController = nil

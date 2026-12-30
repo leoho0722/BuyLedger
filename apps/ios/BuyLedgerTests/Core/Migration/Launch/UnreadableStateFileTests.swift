@@ -282,9 +282,7 @@ struct UnreadableStateFileTests {
     func perform_狀態檔讀不到而沒有任何資料庫_確認後從空白開始() async throws {
         // Given
         let device = try MigrationTestDevice()
-        try MigrationStateStoreTestSupport.makeStateFileUnreadable(
-            in: device.locations.rootDirectory
-        )
+        try device.stateDirectory.makeStateFileUnreadable()
         let reason = LaunchBlockReason.stateFileUnreadable(canRebuildFromLedger: false)
         let launch = await device.launchNextDay()
         let gate = launch.status.gate
@@ -316,13 +314,14 @@ struct UnreadableStateFileTests {
         let reason = LaunchBlockReason.stateFileUnreadable(canRebuildFromLedger: false)
         let launch = await device.launchNextDay()
         let root = device.locations.rootDirectory
-        try MigrationStateStoreTestSupport.setPermissions(0o555, at: root)
+        let item = TestFileItem(url: root)
+        try item.setPermissions(0o555)
 
         // When
         _ = await launch.perform(.resolveBlock(.continueWithLocalData, reason: reason))
 
         // Then
-        try MigrationStateStoreTestSupport.setPermissions(0o755, at: root)
+        try item.setPermissions(0o755)
         guard case .blocked(let block) = launch.status.gate else {
             Issue.record("狀態檔沒有保留卻繼續了")
             return
@@ -459,8 +458,7 @@ extension UnreadableStateFileTests {
         func makeStore(in directory: URL, writerBuild: String) -> MigrationStateStore {
             switch self {
             case .contentNotWritten:
-                MigrationStateStoreTestSupport.makeStoreFailingStateWrite(
-                    in: directory,
+                MigrationStateTestDirectory(url: directory).makeStoreFailingStateWrite(
                     writerBuild: writerBuild,
                     isFailing: { true }
                 )
@@ -516,11 +514,8 @@ private extension UnreadableStateFileTests {
     /// - Parameter device: 執行的裝置
     /// - Throws: 刪除或建立失敗時丟出錯誤
     func replaceStateFileWithUnreadableOne(on device: MigrationTestDevice) throws {
-        let root = device.locations.rootDirectory
-        try FileManager.default.removeItem(
-            at: MigrationStateStoreTestSupport.stateFileURL(in: root)
-        )
-        try MigrationStateStoreTestSupport.makeStateFileUnreadable(in: root)
+        try FileManager.default.removeItem(at: device.stateDirectory.stateFileURL)
+        try device.stateDirectory.makeStateFileUnreadable()
     }
 
     /// 列出根目錄裡的項目名稱
@@ -542,7 +537,7 @@ private extension UnreadableStateFileTests {
         in directory: URL,
         writerBuild: String
     ) -> MigrationStateStore {
-        let sequenceFileURL = MigrationStateStoreTestSupport.sequenceFileURL(in: directory)
+        let sequenceFileURL = MigrationStateTestDirectory(url: directory).sequenceFileURL
         return MigrationStateStore(
             directory: directory,
             writerBuild: writerBuild,

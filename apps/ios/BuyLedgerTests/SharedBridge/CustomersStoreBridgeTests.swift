@@ -28,7 +28,7 @@ struct CustomersStoreBridgeTests {
     /// - Throws: 建立資料庫、寫入訂單或讀取串流失敗時丟出錯誤
     @Test("讀到訂單後的狀態依客戶彙總並依累計消費排列")
     func makeCustomersStore_寫入三位客戶的訂單_依消費彙總排序() async throws {
-        try await SharedLedgerTestSupport.withLedger { environment in
+        try await SharedTestLedger().withEnvironment { environment in
             // Given
             try await createOrders(
                 [
@@ -78,7 +78,7 @@ struct CustomersStoreBridgeTests {
     /// - Throws: 建立資料庫、寫入訂單或讀取串流失敗時丟出錯誤
     @Test("取消的訂單寫進共用資料庫後不計入累計消費與筆數")
     func makeCustomersStore_含取消訂單_消費與筆數只算成立的訂單() async throws {
-        try await SharedLedgerTestSupport.withLedger { environment in
+        try await SharedTestLedger().withEnvironment { environment in
             // Given
             try await createOrders(
                 [
@@ -119,7 +119,7 @@ struct CustomersStoreBridgeTests {
     /// - Throws: 建立資料庫或讀取串流失敗時丟出錯誤
     @Test("同一個狀態每次讀出都是同一個物件")
     func currentState_同一個狀態_取得同一個物件() async throws {
-        try await SharedLedgerTestSupport.withLedger { environment in
+        try await SharedTestLedger().withEnvironment { environment in
             // Given
             let facade = environment.object.makeCustomersStore()
             for try await state in facade.state.asAsyncSequence() {
@@ -150,7 +150,7 @@ struct CustomersStoreBridgeTests {
     /// - Throws: 建立資料庫、寫入訂單或讀取串流失敗時丟出錯誤
     @Test("顯示中新增訂單時直接換成新的彙總")
     func state_顯示中新增訂單_直接換成新的彙總() async throws {
-        try await SharedLedgerTestSupport.withLedger { environment in
+        try await SharedTestLedger().withEnvironment { environment in
             // Given
             try await createOrders(
                 [
@@ -197,7 +197,7 @@ struct CustomersStoreBridgeTests {
     /// - Throws: 建立資料庫或讀取串流失敗時丟出錯誤
     @Test("點客戶後取得一次前往該客戶訂單的輸出")
     func send_點客戶_取得一次輸出() async throws {
-        try await SharedLedgerTestSupport.withLedger { environment in
+        try await SharedTestLedger().withEnvironment { environment in
             // Given
             let facade = environment.object.makeCustomersStore()
             var outputCount: Int64 = 0
@@ -228,7 +228,7 @@ struct CustomersStoreBridgeTests {
     /// - Throws: 建立資料庫或讀取串流失敗時丟出錯誤
     @Test("關閉後沒有輸出而且送出意圖沒有作用")
     func close_關閉後_沒有輸出而且送出意圖沒有作用() async throws {
-        try await SharedLedgerTestSupport.withLedger { environment in
+        try await SharedTestLedger().withEnvironment { environment in
             // Given
             let facade = environment.object.makeCustomersStore()
             for try await state in facade.state.asAsyncSequence() {

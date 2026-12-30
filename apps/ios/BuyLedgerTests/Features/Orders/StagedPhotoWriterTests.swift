@@ -149,7 +149,7 @@ struct StagedPhotoWriterTests {
     /// - Throws: 建立或關閉資料庫失敗時丟出錯誤
     @Test("規格與暫存目錄來自共用模組")
     func init_共用物件_使用共用模組的規格與目錄() async throws {
-        try await SharedLedgerTestSupport.withLedger { environment in
+        try await SharedTestLedger().withEnvironment { environment in
             // Given
             let directory = environment.object.photoStagingDirectory()
 

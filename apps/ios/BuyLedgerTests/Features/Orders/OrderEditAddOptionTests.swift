@@ -27,10 +27,10 @@ struct OrderEditAddOptionTests {
     /// - Throws: 建立或關閉資料庫失敗時丟出錯誤
     @Test("新增名稱主檔後選起新的選項並回到表單")
     func addOption_名稱主檔_寫入並選起後回到表單() async throws {
-        try await SharedLedgerTestSupport.withLedger { environment in
+        try await SharedTestLedger().withEnvironment { environment in
             // Given
             let seed = OrderEditSeed.New(campaignName: nil)
-            let handle = await OrderEditStoreTestSupport.openForm(seed, in: environment)
+            let handle = await OrderEditTestLedger(environment: environment).openForm(seed)
             let host = handle.host
 
             // When
@@ -76,12 +76,12 @@ struct OrderEditAddOptionTests {
     /// - Throws: 建立資料庫、寫入主檔或關閉資料庫失敗時丟出錯誤
     @Test("新增付款方式後選起，目前的訂單來源接受它")
     func addOption_無卡付款方式_選起並連到訂單來源() async throws {
-        try await SharedLedgerTestSupport.withLedger { environment in
+        try await SharedTestLedger().withEnvironment { environment in
             // Given
             let lookupAccess = SharedLookupTestAccess(environment: environment)
             try await lookupAccess.putOrderSource(.fixture(name: "IG"))
             let seed = OrderEditSeed.New(campaignName: nil)
-            let handle = await OrderEditStoreTestSupport.openForm(seed, in: environment)
+            let handle = await OrderEditTestLedger(environment: environment).openForm(seed)
             let host = handle.host
             host.send(Intent.OrderSourceSelected(name: "IG"))
             host.send(Intent.PickerOpened(picker: .PAYMENT_METHOD))
@@ -118,12 +118,12 @@ struct OrderEditAddOptionTests {
     /// - Throws: 建立資料庫、寫入主檔或關閉資料庫失敗時丟出錯誤
     @Test("新增匯款付款方式時寫入分類")
     func addOption_匯款付款方式_寫入分類() async throws {
-        try await SharedLedgerTestSupport.withLedger { environment in
+        try await SharedTestLedger().withEnvironment { environment in
             // Given
             let lookupAccess = SharedLookupTestAccess(environment: environment)
             try await lookupAccess.putOrderSource(.fixture(name: "IG"))
             let seed = OrderEditSeed.New(campaignName: nil)
-            let handle = await OrderEditStoreTestSupport.openForm(seed, in: environment)
+            let handle = await OrderEditTestLedger(environment: environment).openForm(seed)
             let host = handle.host
             host.send(Intent.OrderSourceSelected(name: "IG"))
             host.send(Intent.AddOptionTapped(kind: .PAYMENT_METHOD))
@@ -155,9 +155,9 @@ struct OrderEditAddOptionTests {
     /// - Throws: 建立資料庫、寫入主檔或關閉資料庫失敗時丟出錯誤
     @Test("新增失敗時留在新增頁並保留輸入", arguments: OrderEditOptionKind.allCases)
     func addOption_寫入失敗_保留輸入並說明原因(kind: OrderEditOptionKind) async throws {
-        try await SharedLedgerTestSupport.withLedger(
-            rejectingInsertsInto: tableName(of: kind)
-        ) { environment in
+        try await SharedTestLedger(
+            rejectedInsertTarget: tableName(of: kind)
+        ).withEnvironment { environment in
             // Given
             let handle = try await openForm(adding: kind, in: environment)
             let host = handle.host
@@ -200,9 +200,9 @@ struct OrderEditAddOptionTests {
     @Test("失敗後再送一次可以成功")
     func addOption_失敗後再送_寫入並選起() async throws {
         // 只擋下這個名稱，換一個名稱再送才寫得進去
-        try await SharedLedgerTestSupport.withLedger(
-            rejectingInsertsInto: "Category WHEN NEW.name = '美妝'"
-        ) { environment in
+        try await SharedTestLedger(
+            rejectedInsertTarget: "Category WHEN NEW.name = '美妝'"
+        ).withEnvironment { environment in
             // Given
             let handle = try await openForm(adding: .category, in: environment)
             let host = handle.host
@@ -230,7 +230,7 @@ struct OrderEditAddOptionTests {
     /// - Throws: 建立資料庫、寫入主檔或關閉資料庫失敗時丟出錯誤
     @Test("輸入中返回時不詢問，回到選擇器", arguments: OrderEditOptionKind.allCases)
     func leave_輸入中返回_直接回到選擇器(kind: OrderEditOptionKind) async throws {
-        try await SharedLedgerTestSupport.withLedger { environment in
+        try await SharedTestLedger().withEnvironment { environment in
             // Given
             let handle = try await openForm(adding: kind, in: environment)
             let host = handle.host
@@ -258,7 +258,7 @@ struct OrderEditAddOptionTests {
     /// - Throws: 建立資料庫、寫入主檔或關閉資料庫失敗時丟出錯誤
     @Test("寫入中返回、之後成功，只更新選項", arguments: OrderEditOptionKind.allCases)
     func leave_寫入中返回後成功_只更新選項(kind: OrderEditOptionKind) async throws {
-        try await SharedLedgerTestSupport.withLedger { environment in
+        try await SharedTestLedger().withEnvironment { environment in
             // Given
             let handle = try await openForm(adding: kind, in: environment)
             let host = handle.host
@@ -291,9 +291,9 @@ struct OrderEditAddOptionTests {
     /// - Throws: 建立資料庫、寫入主檔或關閉資料庫失敗時丟出錯誤
     @Test("寫入中返回、之後失敗，由表單說明", arguments: OrderEditOptionKind.allCases)
     func leave_寫入中返回後失敗_由表單說明(kind: OrderEditOptionKind) async throws {
-        try await SharedLedgerTestSupport.withLedger(
-            rejectingInsertsInto: tableName(of: kind)
-        ) { environment in
+        try await SharedTestLedger(
+            rejectedInsertTarget: tableName(of: kind)
+        ).withEnvironment { environment in
             // Given
             let handle = try await openForm(adding: kind, in: environment)
             let host = handle.host
@@ -382,12 +382,13 @@ private extension OrderEditAddOptionTests {
         in environment: KotlinReference<SharedEnvironment>
     ) async throws -> OrderEditStoreFactory.Handle {
         let seed = OrderEditSeed.New(campaignName: nil)
+        let ledger = OrderEditTestLedger(environment: environment)
         guard kind == .paymentMethod else {
-            return await OrderEditStoreTestSupport.openForm(seed, in: environment)
+            return await ledger.openForm(seed)
         }
         try await SharedLookupTestAccess(environment: environment)
             .putOrderSource(.fixture(name: "IG"))
-        let handle = await OrderEditStoreTestSupport.openForm(seed, in: environment)
+        let handle = await ledger.openForm(seed)
         handle.host.send(Intent.OrderSourceSelected(name: "IG"))
         return handle
     }

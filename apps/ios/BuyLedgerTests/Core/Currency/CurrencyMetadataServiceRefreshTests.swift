@@ -19,7 +19,7 @@ struct CurrencyMetadataServiceRefreshTests {
     /// - Throws: 建立或讀取快取失敗時丟出持久化錯誤；回應資料、刷新前快取或預期錯誤不符時丟出測試斷言錯誤
     @Test
     func refreshIfStale_空清單_回報錯誤並保留既有快取() async throws {
-        try await SharedLedgerTestSupport.withLedger { environment in
+        try await SharedTestLedger().withEnvironment { environment in
             // Given
             let cache = SharedCurrencyCache(environment: environment)
             try await cache.replaceAll(
@@ -68,7 +68,7 @@ struct CurrencyMetadataServiceRefreshTests {
     /// - Throws: 建立、讀取或寫入快取失敗時丟出持久化錯誤；連線或回應失敗時丟出 API 錯誤
     @Test
     func refreshIfStale_非空清單_取代既有快取並排序() async throws {
-        try await SharedLedgerTestSupport.withLedger { environment in
+        try await SharedTestLedger().withEnvironment { environment in
             // Given
             let cache = SharedCurrencyCache(environment: environment)
             try await cache.replaceAll(
@@ -101,7 +101,7 @@ struct CurrencyMetadataServiceRefreshTests {
     /// - Throws: 建立、讀取或寫入快取失敗時丟出錯誤
     @Test("沒有快取時寫進共用資料庫，期限內不再取得")
     func refreshIfStale_沒有快取_寫進共用資料庫且期限內不再取得() async throws {
-        try await SharedLedgerTestSupport.withLedger { environment in
+        try await SharedTestLedger().withEnvironment { environment in
             // Given
             let responseBody = Data(#"{"updatedAt":1700000000,"codes":["JPY","EUR"]}"#.utf8)
             let httpClient = MockHTTPClient()
@@ -136,7 +136,7 @@ struct CurrencyMetadataServiceRefreshTests {
     /// - Throws: 建立或讀取快取失敗時丟出持久化錯誤；前置快取或回報的傳輸錯誤不符時丟出測試斷言錯誤
     @Test
     func refreshIfStale_API傳輸失敗_保留錯誤與既有快取() async throws {
-        try await SharedLedgerTestSupport.withLedger { environment in
+        try await SharedTestLedger().withEnvironment { environment in
             // Given
             let cache = SharedCurrencyCache(environment: environment)
             try await cache.replaceAll(
@@ -210,7 +210,7 @@ struct CurrencyMetadataServiceRefreshTests {
         ),
     ])
     func refreshIfStale_快取年齡在七天門檻前後_依門檻決定是否刷新(scenario: CacheAgeCase) async throws {
-        try await SharedLedgerTestSupport.withLedger { environment in
+        try await SharedTestLedger().withEnvironment { environment in
             // Given
             let now = Date(timeIntervalSince1970: 1_700_000_000)
             let cachedAt = now.addingTimeInterval(-scenario.ageInSeconds)

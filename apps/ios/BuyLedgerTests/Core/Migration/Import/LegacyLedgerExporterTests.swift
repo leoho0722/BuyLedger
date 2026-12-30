@@ -514,7 +514,7 @@ private extension LegacyLedgerExporterTests {
     /// - Returns: 依編號排序的訂單編號
     /// - Throws: 讀取失敗時丟出錯誤
     func orderIDs(in container: ModelContainer) throws -> [String] {
-        try BuyLedgerDatabaseTestSupport.orderIDs(in: ModelContext(container)).sorted()
+        try StoredOrderReader(context: ModelContext(container)).orderIDs().sorted()
     }
 
     /// 讀出 SwiftData 一筆訂單的備註
@@ -541,11 +541,10 @@ private extension LegacyLedgerExporterTests {
         _ statement: String,
         in directory: TemporaryLedgerDirectory
     ) throws -> [String] {
-        try SQLiteTestDatabase.firstColumnValues(
-            of: statement,
-            at: directory.locations.sharedDatabaseDirectory
+        try SQLiteTestDatabase(
+            url: directory.locations.sharedDatabaseDirectory
                 .appending(path: "BuyLedger-shared.db")
-        )
+        ).firstColumnValues(of: statement)
     }
 
     /// 共用資料庫裡每一種紀錄的筆數

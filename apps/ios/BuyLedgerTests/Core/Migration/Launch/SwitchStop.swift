@@ -143,7 +143,7 @@ extension SwitchStop {
         func fetch() async throws(PersistenceError) -> CurrencyCacheContent {
             let content = try await cache.fetch()
             try PersistenceError.mapFetch {
-                try MigrationStateStoreTestSupport.setPermissions(0o555, at: directory)
+                try TestFileItem(url: directory).setPermissions(0o555)
             }
             return content
         }
@@ -228,10 +228,7 @@ private extension SwitchStop {
             try device.acceptSharedCurrencies()
 
         case .stateDirectory?:
-            try MigrationStateStoreTestSupport.setPermissions(
-                0o755,
-                at: device.locations.rootDirectory
-            )
+            try TestFileItem(url: device.locations.rootDirectory).setPermissions(0o755)
 
         case nil:
             break

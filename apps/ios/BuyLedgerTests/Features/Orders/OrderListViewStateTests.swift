@@ -40,7 +40,7 @@ struct OrderListViewStateTests {
             LedgerOrder.fixture(id: "LAST-YEAR", date: Date(timeIntervalSince1970: 1_767_139_200)),
             LedgerOrder.fixture(id: "TODAY-LATE", date: todayStart.addingTimeInterval(50_000)),
         ]
-        try await OrderListStoreTestSupport.withLoadedList(orders: orders) { handle, _ in
+        try await OrderListTestLedger(orders: orders).withLoadedList { handle, _ in
             // When
             let viewState = handle.host.viewState
 
@@ -102,7 +102,7 @@ struct OrderListViewStateTests {
             chargedAmount: .literal("1000.5"),
             categories: ["美妝", "服飾"]
         )
-        try await OrderListStoreTestSupport.withLoadedList(orders: [order]) { handle, _ in
+        try await OrderListTestLedger(orders: [order]).withLoadedList { handle, _ in
             // When
             let items = handle.host.viewState.items
 
@@ -140,7 +140,7 @@ struct OrderListViewStateTests {
             LedgerOrder.fixture(id: "B", status: .cancelled, date: todayStart),
             LedgerOrder.fixture(id: "C", status: .merged, date: todayStart),
         ]
-        try await OrderListStoreTestSupport.withLoadedList(orders: orders) { handle, _ in
+        try await OrderListTestLedger(orders: orders).withLoadedList { handle, _ in
             // When
             let items = handle.host.viewState.items
 
@@ -162,7 +162,7 @@ struct OrderListViewStateTests {
             LedgerOrder.fixture(id: "A", categories: ["美妝"], paymentMethod: "Cash"),
             LedgerOrder.fixture(id: "B", paymentMethod: "Bank"),
         ]
-        try await OrderListStoreTestSupport.withLoadedList(orders: orders) { handle, _ in
+        try await OrderListTestLedger(orders: orders).withLoadedList { handle, _ in
             // When
             let viewState = handle.host.viewState
 
@@ -207,7 +207,7 @@ struct OrderListViewStateTests {
     @Test("沒有訂單時清單是空的，也沒有類別入口")
     func init_沒有訂單_沒有區段與類別入口() async throws {
         // Given
-        try await OrderListStoreTestSupport.withLoadedList(orders: []) { handle, _ in
+        try await OrderListTestLedger(orders: []).withLoadedList { handle, _ in
             // When
             let viewState = handle.host.viewState
 
@@ -245,7 +245,7 @@ struct OrderListViewStateTests {
             ),
             LedgerOrder.fixture(id: "OTHER-CUSTOMER", status: .purchased, date: todayStart),
         ]
-        try await OrderListStoreTestSupport.withLoadedList(orders: orders) { handle, _ in
+        try await OrderListTestLedger(orders: orders).withLoadedList { handle, _ in
             // When
             handle.host.send(OrderListIntent.SearchTextChanged(text: "美惠"))
             handle.host.send(OrderListIntent.StatusFilterSelected(status: .PURCHASED))
@@ -273,7 +273,7 @@ struct OrderListViewStateTests {
             LedgerOrder.fixture(id: "KEEP", date: todayStart),
             LedgerOrder.fixture(id: "HIDE", date: yesterdayStart),
         ]
-        try await OrderListStoreTestSupport.withLoadedList(orders: orders) { handle, _ in
+        try await OrderListTestLedger(orders: orders).withLoadedList { handle, _ in
             let initial = handle.host.viewState
 
             // When
@@ -297,7 +297,7 @@ struct OrderListViewStateTests {
         // Given
         let order = LedgerOrder.fixture(id: "O1", date: todayStart, chargedAmount: 100)
         let edited = LedgerOrder.fixture(id: "O1", date: todayStart, chargedAmount: 250)
-        try await OrderListStoreTestSupport.withLoadedList(orders: [order]) { handle, access in
+        try await OrderListTestLedger(orders: [order]).withLoadedList { handle, access in
             // When
             try await access.putOrder(edited)
             await handle.host.waitUntil {
@@ -319,7 +319,7 @@ struct OrderListViewStateTests {
     func send_多選操作_顯示勾選的訂單() async throws {
         // Given
         let orders = ["A", "B", "C"].map { LedgerOrder.fixture(id: $0, date: todayStart) }
-        try await OrderListStoreTestSupport.withLoadedList(orders: orders) { handle, _ in
+        try await OrderListTestLedger(orders: orders).withLoadedList { handle, _ in
             // When
             handle.host.send(OrderListIntent.SelectionModeToggled.shared)
             handle.host.send(OrderListIntent.OrderSelectionToggled(orderId: "A"))
@@ -489,7 +489,7 @@ struct OrderListViewStateTests {
             customer: LedgerCustomer(name: "陳美惠", initials: "MH", tier: .regular),
             date: todayStart
         )
-        try await OrderListStoreTestSupport.withLoadedList(orders: [order]) { handle, _ in
+        try await OrderListTestLedger(orders: [order]).withLoadedList { handle, _ in
             // When
             handle.host.send(OrderListIntent.DeleteOrderTapped(orderId: "O1"))
             let confirmation = handle.host.viewState.deleteConfirmation
@@ -510,7 +510,7 @@ struct OrderListViewStateTests {
     func send_手動改成已合併_顯示通知後可以關閉() async throws {
         // Given
         let order = LedgerOrder.fixture(id: "O1", date: todayStart)
-        try await OrderListStoreTestSupport.withLoadedList(orders: [order]) { handle, _ in
+        try await OrderListTestLedger(orders: [order]).withLoadedList { handle, _ in
             // When
             handle.host.send(OrderListIntent.StatusChangeRequested(orderId: "O1", status: .MERGED))
             let notice = handle.host.viewState.notice
@@ -530,7 +530,7 @@ struct OrderListViewStateTests {
     func send_AI摘要沒有啟用_顯示提示() async throws {
         // Given
         let order = LedgerOrder.fixture(id: "O1", date: todayStart)
-        try await OrderListStoreTestSupport.withLoadedList(orders: [order]) { handle, _ in
+        try await OrderListTestLedger(orders: [order]).withLoadedList { handle, _ in
             // When
             handle.host.send(OrderListIntent.AiSummaryTapped.shared)
             await handle.host.waitUntil { $0.isAISummaryDisabledAlertPresented }
@@ -583,10 +583,10 @@ private extension OrderListViewStateTests {
                 campaignNames: ["三月日本團"]
             ),
         ]
-        try await OrderListStoreTestSupport.withLoadedList(
+        try await OrderListTestLedger(
             orders: orders,
             campaigns: campaigns
-        ) { handle, _ in
+        ).withLoadedList { handle, _ in
             try await body(handle)
         }
     }

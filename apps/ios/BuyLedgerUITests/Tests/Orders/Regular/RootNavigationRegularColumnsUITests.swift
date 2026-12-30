@@ -137,10 +137,8 @@ final class RootNavigationRegularColumnsUITests: BLUITestCase {
         try root.goToOrders()
 
         // Then
-        try OrdersRegularColumnScopeUITestSupport.assertListControls(
+        try OrdersRegularColumnVerifier(app: app, testCase: self).assertListControls(
             orders,
-            in: app,
-            testCase: self,
             context: "切回訂單後 (直向)"
         )
         try requireCondition(

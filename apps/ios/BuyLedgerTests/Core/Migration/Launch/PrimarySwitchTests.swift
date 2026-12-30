@@ -196,9 +196,7 @@ struct PrimarySwitchTests {
         let landedAt = EpochMilliseconds(MigrationTestDevice.nextDayTime)
         try await device.launch().terminate()
         let switchedAt = try #require(device.state?.switchedAt)
-        try FileManager.default.removeItem(
-            at: MigrationStateStoreTestSupport.stateFileURL(in: device.locations.rootDirectory)
-        )
+        try FileManager.default.removeItem(at: device.stateDirectory.stateFileURL)
 
         // When
         let launch = await device.launch()

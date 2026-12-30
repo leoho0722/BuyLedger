@@ -31,7 +31,7 @@ struct AppCoordinatorInsightsRangeTests {
         arguments: [RootTab.dashboard, .orders, .campaigns, .more]
     )
     func select_離開分析再回來_保留選取的期間(destination: RootTab) async throws {
-        try await SharedLedgerTestSupport.withLedger { environment in
+        try await SharedTestLedger().withEnvironment { environment in
             // Given
             let coordinator = makeCoordinator(
                 insights: InsightsStoreFactory.live(environment: environment)

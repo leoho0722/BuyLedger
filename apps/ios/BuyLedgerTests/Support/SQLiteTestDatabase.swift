@@ -10,7 +10,22 @@ import SQLite3
 import Testing
 
 /// 不經受測程式，直接用 SQLite 讀寫測試的資料庫檔案
-enum SQLiteTestDatabase {}
+struct SQLiteTestDatabase {
+
+    // MARK: - Properties
+
+    /// 資料庫檔案
+    private let url: URL
+
+    // MARK: - Init
+
+    /// 指定讀寫的對象
+    ///
+    /// - Parameter url: 資料庫檔案
+    init(url: URL) {
+        self.url = url
+    }
+}
 
 // MARK: - Internal Method
 
@@ -20,13 +35,11 @@ extension SQLiteTestDatabase {
     ///
     /// - Parameters:
     ///   - statement: 要執行的 SQL 指令
-    ///   - url: 資料庫檔案
     ///   - flags: 開啟的方式，預設唯讀
     /// - Returns: 每一列第一欄的文字，不是查詢時是空的
     /// - Throws: 開啟或執行失敗時由 `#require` 丟出
-    static func firstColumnValues(
+    func firstColumnValues(
         of statement: String,
-        at url: URL,
         flags: Int32 = SQLITE_OPEN_READONLY
     ) throws -> [String] {
         var database: OpaquePointer?

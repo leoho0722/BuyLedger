@@ -69,15 +69,14 @@ struct LaunchPreparationTests {
         // Given
         let device = try MigrationTestDevice(inserting: [MigrationTestDevice.makeOrderRecord()])
         try await device.importLegacyStore()
-        let stateFileURL = MigrationStateStoreTestSupport.stateFileURL(
-            in: device.locations.rootDirectory
-        )
-        try MigrationStateStoreTestSupport.setPermissions(0o000, at: stateFileURL)
+        let stateFileURL = device.stateDirectory.stateFileURL
+        let item = TestFileItem(url: stateFileURL)
+        try item.setPermissions(0o000)
         let launch = await device.launch(
             device.makeAssembly(at: MigrationTestDevice.nextDayTime)
         )
         let reason = launch.blockReason
-        try MigrationStateStoreTestSupport.setPermissions(0o644, at: stateFileURL)
+        try item.setPermissions(0o644)
 
         // When
         let mode = await launch.perform(
@@ -319,8 +318,7 @@ struct LaunchPreparationTests {
         let isFailing = LockedValue(false)
         var assembly = device.makeAssembly(at: MigrationTestDevice.nextDayTime)
         assembly.makeStateStore = { directory, writerBuild in
-            MigrationStateStoreTestSupport.makeStoreFailingStateWrite(
-                in: directory,
+            MigrationStateTestDirectory(url: directory).makeStoreFailingStateWrite(
                 writerBuild: writerBuild,
                 isFailing: { isFailing.value }
             )
@@ -540,9 +538,7 @@ struct LaunchPreparationTests {
         // Given
         let device = try MigrationTestDevice(inserting: [MigrationTestDevice.makeOrderRecord()])
         try await device.switchToSharedLedger()
-        try FileManager.default.removeItem(
-            at: MigrationStateStoreTestSupport.stateFileURL(in: device.locations.rootDirectory)
-        )
+        try FileManager.default.removeItem(at: device.stateDirectory.stateFileURL)
         try recordUnfinishedLaunches(3, on: device)
         let databaseData = try Data(contentsOf: device.sharedDatabaseURL)
         let launch = await device.launch(at: MigrationTestDevice.nextDayTime)
@@ -571,10 +567,11 @@ struct LaunchPreparationTests {
         let device = try MigrationTestDevice(inserting: [MigrationTestDevice.makeOrderRecord()])
         let root = device.locations.rootDirectory
         let legacyChecksum = try await device.legacyChecksum()
-        try MigrationStateStoreTestSupport.setPermissions(0o555, at: root)
+        let item = TestFileItem(url: root)
+        try item.setPermissions(0o555)
         let launch = await device.launch()
         let blockReason = launch.blockReason
-        try MigrationStateStoreTestSupport.setPermissions(0o755, at: root)
+        try item.setPermissions(0o755)
 
         // When
         _ = await launch.perform(.resolveBlock(.retry, reason: .stateFileUnwritable))
@@ -598,12 +595,10 @@ struct LaunchPreparationTests {
         // Given
         let device = try MigrationTestDevice(inserting: [MigrationTestDevice.makeOrderRecord()])
         try await device.importLegacyStore()
-        let sequenceFileURL = MigrationStateStoreTestSupport.sequenceFileURL(
-            in: device.locations.rootDirectory
-        )
+        let sequenceFileURL = device.stateDirectory.sequenceFileURL
         let countDuringCheck = LockedValue<Int?>(nil)
         let database = LegacyDatabaseSpy(device.makeDatabase(), afterRead: 1) {
-            let object = try? MigrationStateStoreTestSupport.readObject(at: sequenceFileURL)
+            let object = try? TestFileItem(url: sequenceFileURL).readObject()
             let count = object?["unfinishedLaunchCount"] as? Int
             countDuringCheck.setValue(count)
         }
@@ -629,14 +624,12 @@ struct LaunchPreparationTests {
         // Given
         let device = try MigrationTestDevice(inserting: [MigrationTestDevice.makeOrderRecord()])
         try await device.importLegacyStore()
-        let root = device.locations.rootDirectory
         let stateFileData = Data(#"{"schemaVersion": 2, "primaryStore": "remote"}"#.utf8)
-        try stateFileData.write(to: MigrationStateStoreTestSupport.stateFileURL(in: root))
-        try MigrationStateStoreTestSupport.writeSequences(
-            MigrationSequences(writeIntent: 3, secondaryApplied: 3),
-            in: root
+        try stateFileData.write(to: device.stateDirectory.stateFileURL)
+        try device.stateDirectory.writeSequences(
+            MigrationSequences(writeIntent: 3, secondaryApplied: 3)
         )
-        let sequenceFileURL = MigrationStateStoreTestSupport.sequenceFileURL(in: root)
+        let sequenceFileURL = device.stateDirectory.sequenceFileURL
         let sequenceFileData = try Data(contentsOf: sequenceFileURL)
         let filePaths = try device.filePaths()
         let assembly = device.makeAssembly()
@@ -719,7 +712,7 @@ private extension LaunchPreparationTests {
         isTerminating: @escaping @Sendable () -> Bool
     ) -> MigrationStateStore {
         let isTerminated = Mutex(false)
-        let sequenceFileURL = MigrationStateStoreTestSupport.sequenceFileURL(in: directory)
+        let sequenceFileURL = MigrationStateTestDirectory(url: directory).sequenceFileURL
         return MigrationStateStore(
             directory: directory,
             writerBuild: writerBuild,

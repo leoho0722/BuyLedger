@@ -25,7 +25,7 @@ struct LedgerContentWriterBridgeTests {
     /// - Throws: 建立資料庫、寫入或讀取失敗時丟出錯誤
     @Test("寫入之後讀得到，已經建立的 Store 收到變更", .timeLimit(.hangLimit))
     func makeLedgerContentWriter_寫入主檔_讀得到且Store收到變更() async throws {
-        try await SharedLedgerTestSupport.withLedger { @MainActor environment in
+        try await SharedTestLedger().withEnvironment { @MainActor environment in
             // Given
             let facade = environment.object.makeLookupManagementStore(kind: .CATEGORY)
             let writer = KotlinReference(makeLedgerContentWriter(environment: environment.object))
@@ -57,7 +57,7 @@ struct LedgerContentWriterBridgeTests {
     /// - Throws: 建立資料庫、呼叫共用物件或讀取失敗時丟出錯誤
     @Test("讀不懂的內容不寫入並回報原因")
     func makeLedgerContentWriter_讀不懂的金額_不寫入並回報原因() async throws {
-        try await SharedLedgerTestSupport.withLedger { environment in
+        try await SharedTestLedger().withEnvironment { environment in
             // Given
             let writer = KotlinReference(makeLedgerContentWriter(environment: environment.object))
 
@@ -84,7 +84,7 @@ struct LedgerContentWriterBridgeTests {
     /// - Throws: 建立資料庫、寫入、讀取或刪除檔案失敗時丟出錯誤
     @Test("照片依序讀回，照片檔不見時回報原因")
     func makeLedgerPhotoReader_有照片與照片檔不見_依序讀回或回報原因() async throws {
-        try await SharedLedgerTestSupport.withLedger { environment in
+        try await SharedTestLedger().withEnvironment { environment in
             // Given
             let reader = KotlinReference(makeLedgerPhotoReader(environment: environment.object))
             let writer = SharedContentTestWriter(environment: environment)

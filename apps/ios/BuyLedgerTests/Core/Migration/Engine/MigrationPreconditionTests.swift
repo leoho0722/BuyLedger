@@ -170,9 +170,7 @@ struct MigrationPreconditionTests {
         // Given
         let device = try MigrationTestDevice(inserting: [MigrationTestDevice.makeOrderRecord()])
         let stateData = Data(MigrationStateStoreTestSupport.sharedStateJSON.utf8)
-        try stateData.write(
-            to: MigrationStateStoreTestSupport.stateFileURL(in: device.locations.rootDirectory)
-        )
+        try stateData.write(to: device.stateDirectory.stateFileURL)
         let launch = await device.launch(device.makeAssembly())
 
         // When
@@ -201,9 +199,7 @@ struct MigrationPreconditionTests {
         // Given
         let device = try MigrationTestDevice(inserting: [MigrationTestDevice.makeOrderRecord()])
         let stateData = Data(#"{"schemaVersion": 2}"#.utf8)
-        try stateData.write(
-            to: MigrationStateStoreTestSupport.stateFileURL(in: device.locations.rootDirectory)
-        )
+        try stateData.write(to: device.stateDirectory.stateFileURL)
         let launch = await device.launch(device.makeAssembly())
 
         // When
@@ -231,15 +227,14 @@ struct MigrationPreconditionTests {
     func perform_狀態檔讀不到_恢復後重試才匯入() async throws {
         // Given
         let device = try MigrationTestDevice(inserting: [MigrationTestDevice.makeOrderRecord()])
-        let stateURL = MigrationStateStoreTestSupport.stateFileURL(
-            in: device.locations.rootDirectory
-        )
+        let stateURL = device.stateDirectory.stateFileURL
         let stateData = Data(MigrationStateStoreTestSupport.swiftDataStateJSON.utf8)
         try stateData.write(to: stateURL)
-        try MigrationStateStoreTestSupport.setPermissions(0o000, at: stateURL)
+        let item = TestFileItem(url: stateURL)
+        try item.setPermissions(0o000)
         let launch = await device.launch(device.makeAssembly())
         let blockReason = try #require(launch.blockReason)
-        try MigrationStateStoreTestSupport.setPermissions(0o644, at: stateURL)
+        try item.setPermissions(0o644)
         let dataAfterLaunch = try Data(contentsOf: stateURL)
         let summaryCount = device.allSummaries.count
 
@@ -265,13 +260,10 @@ struct MigrationPreconditionTests {
         // Given
         let device = try MigrationTestDevice(inserting: [MigrationTestDevice.makeOrderRecord()])
         let stateData = Data(MigrationStateStoreTestSupport.swiftDataStateJSON.utf8)
-        try stateData.write(
-            to: MigrationStateStoreTestSupport.stateFileURL(in: device.locations.rootDirectory)
-        )
+        try stateData.write(to: device.stateDirectory.stateFileURL)
         var assembly = device.makeAssembly()
         assembly.makeStateStore = { directory, writerBuild in
-            MigrationStateStoreTestSupport.makeStoreFailingStateWrite(
-                in: directory,
+            MigrationStateTestDirectory(url: directory).makeStoreFailingStateWrite(
                 writerBuild: writerBuild,
                 isFailing: { true }
             )

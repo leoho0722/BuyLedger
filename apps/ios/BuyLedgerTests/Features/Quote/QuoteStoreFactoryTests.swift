@@ -21,7 +21,7 @@ struct QuoteStoreFactoryTests {
     /// - Throws: 建立或關閉資料庫失敗時丟出錯誤
     @Test("正式工廠建立的 handle 一開始在讀取匯率")
     func make_共用資料庫_一開始在讀取匯率() async throws {
-        try await SharedLedgerTestSupport.withLedger { environment in
+        try await SharedTestLedger().withEnvironment { environment in
             // Given
             let factory = QuoteStoreFactory.live(environment: environment)
 
@@ -48,7 +48,7 @@ struct QuoteStoreFactoryTests {
         .targetMarginPercent,
     ])
     func send_輸入金額_立即更新且焦點不動(field: QuoteViewState.FocusedField) async throws {
-        try await SharedLedgerTestSupport.withLedger { environment in
+        try await SharedTestLedger().withEnvironment { environment in
             // Given
             let handle = QuoteStoreFactory.live(environment: environment).make()
             handle.host.focusedField = field
@@ -68,7 +68,7 @@ struct QuoteStoreFactoryTests {
     /// - Throws: 建立或關閉資料庫失敗時丟出錯誤
     @Test("換欄後前一欄寫入的值保留，焦點在下一欄")
     func send_換欄後才寫入前一欄_焦點留在下一欄() async throws {
-        try await SharedLedgerTestSupport.withLedger { environment in
+        try await SharedTestLedger().withEnvironment { environment in
             // Given
             let handle = QuoteStoreFactory.live(environment: environment).make()
             handle.host.focusedField = .itemPrice
@@ -89,7 +89,7 @@ struct QuoteStoreFactoryTests {
     /// - Throws: 建立或關閉資料庫失敗時丟出錯誤
     @Test("按下完成鍵後金額保留而且沒有焦點")
     func focusedField_按下完成鍵_金額保留且沒有焦點() async throws {
-        try await SharedLedgerTestSupport.withLedger { environment in
+        try await SharedTestLedger().withEnvironment { environment in
             // Given
             let handle = QuoteStoreFactory.live(environment: environment).make()
             handle.host.focusedField = .itemPrice
@@ -111,7 +111,7 @@ struct QuoteStoreFactoryTests {
     /// - Throws: 建立或關閉資料庫失敗時丟出錯誤
     @Test("開啟幣別選擇器時收起鍵盤而且金額保留")
     func send_開啟幣別選擇器_收起鍵盤且金額保留() async throws {
-        try await SharedLedgerTestSupport.withLedger { environment in
+        try await SharedTestLedger().withEnvironment { environment in
             // Given
             let handle = QuoteStoreFactory.live(environment: environment).make()
             handle.host.focusedField = .itemPrice

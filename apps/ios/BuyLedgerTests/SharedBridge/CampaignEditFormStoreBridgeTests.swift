@@ -25,7 +25,7 @@ struct CampaignEditFormStoreBridgeTests {
     /// - Throws: 建立資料庫、寫入開團或讀取串流失敗時丟出錯誤
     @Test("編輯既有開團時帶入資料庫的內容與提醒")
     func makeCampaignEditFormStore_編輯有提醒的開團_帶入內容與提醒() async throws {
-        try await SharedLedgerTestSupport.withLedger { environment in
+        try await SharedTestLedger().withEnvironment { environment in
             // Given
             let campaign = Campaign.fixture(
                 id: "C1",
@@ -78,7 +78,7 @@ struct CampaignEditFormStoreBridgeTests {
     /// - Throws: 建立資料庫、讀取開團或讀取串流失敗時丟出錯誤
     @Test("新增表單逐欄輸入後儲存，資料庫有同樣內容的開團")
     func send_逐欄輸入後儲存_寫入同樣內容() async throws {
-        try await SharedLedgerTestSupport.withLedger { environment in
+        try await SharedTestLedger().withEnvironment { environment in
             // Given
             let facade = environment.object.makeCampaignEditFormStore(
                 windowId: "window",
@@ -127,7 +127,7 @@ struct CampaignEditFormStoreBridgeTests {
     /// - Throws: 建立資料庫失敗時丟出錯誤
     @Test("關閉後沒有輸出而且送出意圖沒有作用")
     func close_有還沒取走的輸出_關閉後沒有輸出() async throws {
-        try await SharedLedgerTestSupport.withLedger { environment in
+        try await SharedTestLedger().withEnvironment { environment in
             // Given
             let facade = environment.object.makeCampaignEditFormStore(
                 windowId: "window",

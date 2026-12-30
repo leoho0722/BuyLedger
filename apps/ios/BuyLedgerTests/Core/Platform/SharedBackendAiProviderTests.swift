@@ -22,7 +22,8 @@ struct SharedBackendAiProviderTests {
     func issueCredential_樣本的金鑰對_請求內容和樣本相同() async throws {
         // Given
         let bodies = LockedValue<[Data]>([])
-        let keyPair = try SealedCredentialSample.load().makeKeyPair()
+        let reader = BackendContractSampleReader()
+        let keyPair = try reader.readSealedCredential().makeKeyPair()
         let client = BackendClient(
             fetchResponse: { route throws(APIError) in
                 bodies.withValue { $0.append(route.body ?? Data()) }
@@ -33,7 +34,7 @@ struct SharedBackendAiProviderTests {
             makeClient: { client },
             makeKeyPair: { keyPair }
         )
-        let sample = try BackendClientTestSupport.contractSample("ai-credentials-request.json")
+        let sample = try reader.read("ai-credentials-request.json")
 
         // When
         _ = try await provider.issueCredential(providerId: "anthropic")
@@ -89,7 +90,7 @@ struct SharedBackendAiProviderTests {
     )
     func issueCredential_憑證樣本與未來版_結果相同(name: String, expected: String) async throws {
         // Given
-        let keyPair = try SealedCredentialSample.load().makeKeyPair()
+        let keyPair = try BackendContractSampleReader().readSealedCredential().makeKeyPair()
         var results: [String] = []
 
         // When
@@ -247,7 +248,7 @@ private extension SharedBackendAiProviderTests {
     func makeClient(respondingWith file: String) throws -> BackendClient {
         let response = BackendResponse(
             statusCode: 200,
-            body: try BackendClientTestSupport.contractSample(file)
+            body: try BackendContractSampleReader().read(file)
         )
         return BackendClient(fetchResponse: { _ throws(APIError) in response })
     }

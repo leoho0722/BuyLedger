@@ -130,7 +130,7 @@ struct LegacyStoreUnavailableTests {
         // When
         let switchedGate = assembly.makeOperations().launch.initialGate
         try Data(#"{"schemaVersion": 2, "primaryStore": "remote"}"#.utf8).write(
-            to: MigrationStateStoreTestSupport.stateFileURL(in: device.locations.rootDirectory)
+            to: device.stateDirectory.stateFileURL
         )
         let newerGate = assembly.makeOperations().launch.initialGate
 

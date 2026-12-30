@@ -29,7 +29,7 @@ struct FeeBackfillRecordsDerivationTests {
         try context.save()
 
         // Then
-        let content = try FeeBackfillRecordsTestSupport.readContent(from: context)
+        let content = try FeeBackfillTestLedger(context: context).readContent()
         #expect(content.feeItems == feeItems(cardDefaultValue: 0))
     }
 
@@ -48,7 +48,7 @@ struct FeeBackfillRecordsDerivationTests {
         try context.save()
 
         // Then
-        let content = try FeeBackfillRecordsTestSupport.readContent(from: context)
+        let content = try FeeBackfillTestLedger(context: context).readContent()
         #expect(
             content.orderSources == [
                 "IG": FeeBackfillRecordsTestSupport.OrderSourceContent(
@@ -85,7 +85,7 @@ struct FeeBackfillRecordsDerivationTests {
         try context.save()
 
         // Then
-        let content = try FeeBackfillRecordsTestSupport.readContent(from: context)
+        let content = try FeeBackfillTestLedger(context: context).readContent()
         #expect(
             content.feeEntriesByOrderID == [
                 "A": [
@@ -118,7 +118,7 @@ struct FeeBackfillRecordsDerivationTests {
         try context.save()
 
         // Then
-        let content = try FeeBackfillRecordsTestSupport.readContent(from: context)
+        let content = try FeeBackfillTestLedger(context: context).readContent()
         #expect(content.orderSourceCount == 2)
         #expect(Set(content.orderSources.keys) == ["蝦皮", "IG"])
         #expect(content.paymentMethodCount == 2)
@@ -140,7 +140,7 @@ struct FeeBackfillRecordsDerivationTests {
         try context.save()
 
         // Then
-        let content = try FeeBackfillRecordsTestSupport.readContent(from: context)
+        let content = try FeeBackfillTestLedger(context: context).readContent()
         #expect(content.orderSourceCount == 2)
         #expect(Set(content.orderSources.keys) == ["蝦皮", "IG"])
         #expect(content.paymentMethodCount == 2)
@@ -162,7 +162,7 @@ struct FeeBackfillRecordsDerivationTests {
         try context.save()
 
         // Then
-        let content = try FeeBackfillRecordsTestSupport.readContent(from: context)
+        let content = try FeeBackfillTestLedger(context: context).readContent()
         #expect(
             content.orderSources == [
                 "蝦皮": FeeBackfillRecordsTestSupport.OrderSourceContent(
@@ -194,7 +194,7 @@ struct FeeBackfillRecordsDerivationTests {
         try context.save()
 
         // Then
-        let content = try FeeBackfillRecordsTestSupport.readContent(from: context)
+        let content = try FeeBackfillTestLedger(context: context).readContent()
         #expect(
             content.feeEntriesByOrderID == [
                 "D": [FeeBackfillRecordsTestSupport.cardFeeEntry("0.015")],
@@ -211,21 +211,20 @@ struct FeeBackfillRecordsDerivationTests {
         let container = try FeeBackfillRecordsTestSupport.makeInMemoryContainer()
         let context = ModelContext(container)
         insertLookups(orderSourceNames: ["蝦皮"], paymentMethodNames: ["信用卡"], into: context)
-        FeeBackfillRecordsTestSupport.insertOrder(
+        let ledger = FeeBackfillTestLedger(context: context)
+        ledger.insertOrder(
             id: "O1",
             date: FeeBackfillRecordsTestSupport.date(year: 2026, month: 5, day: 1),
             orderSource: "蝦皮",
             paymentMethod: "信用卡",
-            cardFeeRate: Decimal.literal("0.02"),
-            into: context
+            cardFeeRate: Decimal.literal("0.02")
         )
-        FeeBackfillRecordsTestSupport.insertOrder(
+        ledger.insertOrder(
             id: "O2",
             date: FeeBackfillRecordsTestSupport.date(year: 2026, month: 6, day: 1),
             orderSource: "蝦皮",
             paymentMethod: "信用卡",
-            cardFeeRate: 0,
-            into: context
+            cardFeeRate: 0
         )
         try context.save()
 
@@ -234,7 +233,7 @@ struct FeeBackfillRecordsDerivationTests {
         try context.save()
 
         // Then
-        let content = try FeeBackfillRecordsTestSupport.readContent(from: context)
+        let content = try ledger.readContent()
         #expect(content.feeItems == feeItems(cardDefaultValue: 0))
     }
 
@@ -247,23 +246,22 @@ struct FeeBackfillRecordsDerivationTests {
         let container = try FeeBackfillRecordsTestSupport.makeInMemoryContainer()
         let context = ModelContext(container)
         insertLookups(orderSourceNames: ["蝦皮"], paymentMethodNames: ["信用卡"], into: context)
-        FeeBackfillRecordsTestSupport.insertOrder(
+        let ledger = FeeBackfillTestLedger(context: context)
+        ledger.insertOrder(
             id: "O1",
             date: FeeBackfillRecordsTestSupport.date(year: 2026, month: 5, day: 1),
             orderSource: "蝦皮",
             paymentMethod: "信用卡",
             platformFeeRate: Decimal.literal("0.05"),
-            paymentFeeRate: Decimal.literal("0.02"),
-            into: context
+            paymentFeeRate: Decimal.literal("0.02")
         )
-        FeeBackfillRecordsTestSupport.insertOrder(
+        ledger.insertOrder(
             id: "O2",
             date: FeeBackfillRecordsTestSupport.date(year: 2026, month: 6, day: 1),
             orderSource: "蝦皮",
             paymentMethod: "信用卡",
             platformFeeRate: 0,
-            paymentFeeRate: Decimal.literal("0.02"),
-            into: context
+            paymentFeeRate: Decimal.literal("0.02")
         )
         try context.save()
 
@@ -272,7 +270,7 @@ struct FeeBackfillRecordsDerivationTests {
         try context.save()
 
         // Then
-        let content = try FeeBackfillRecordsTestSupport.readContent(from: context)
+        let content = try ledger.readContent()
         #expect(
             content.orderSources == [
                 "蝦皮": FeeBackfillRecordsTestSupport.OrderSourceContent(
@@ -297,23 +295,22 @@ struct FeeBackfillRecordsDerivationTests {
         let container = try FeeBackfillRecordsTestSupport.makeInMemoryContainer()
         let context = ModelContext(container)
         insertLookups(orderSourceNames: ["蝦皮"], paymentMethodNames: ["信用卡"], into: context)
-        FeeBackfillRecordsTestSupport.insertOrder(
+        let ledger = FeeBackfillTestLedger(context: context)
+        ledger.insertOrder(
             id: "O1",
             date: FeeBackfillRecordsTestSupport.date(year: 2026, month: 5, day: 1),
             orderSource: "蝦皮",
             paymentMethod: "信用卡",
             platformFeeRate: Decimal.literal("0.05"),
-            paymentFeeRate: Decimal.literal("0.02"),
-            into: context
+            paymentFeeRate: Decimal.literal("0.02")
         )
-        FeeBackfillRecordsTestSupport.insertOrder(
+        ledger.insertOrder(
             id: "O2",
             date: FeeBackfillRecordsTestSupport.date(year: 2026, month: 6, day: 1),
             orderSource: "蝦皮",
             paymentMethod: "信用卡",
             platformFeeRate: Decimal.literal("0.05"),
-            paymentFeeRate: 0,
-            into: context
+            paymentFeeRate: 0
         )
         try context.save()
 
@@ -322,7 +319,7 @@ struct FeeBackfillRecordsDerivationTests {
         try context.save()
 
         // Then
-        let content = try FeeBackfillRecordsTestSupport.readContent(from: context)
+        let content = try ledger.readContent()
         #expect(
             content.orderSources == [
                 "蝦皮": FeeBackfillRecordsTestSupport.OrderSourceContent(
@@ -344,15 +341,15 @@ struct FeeBackfillRecordsDerivationTests {
         let container = try FeeBackfillRecordsTestSupport.makeInMemoryContainer()
         let context = ModelContext(container)
         insertLookups(orderSourceNames: ["蝦皮"], paymentMethodNames: ["信用卡"], into: context)
-        FeeBackfillRecordsTestSupport.insertOrder(
+        let ledger = FeeBackfillTestLedger(context: context)
+        ledger.insertOrder(
             id: "O1",
             date: FeeBackfillRecordsTestSupport.date(year: 2026, month: 6, day: 1),
             orderSource: "蝦皮",
             paymentMethod: "信用卡",
             cardFeeRate: 0,
             platformFeeRate: Decimal.literal("0.03"),
-            paymentFeeRate: 0,
-            into: context
+            paymentFeeRate: 0
         )
         try context.save()
 
@@ -361,7 +358,7 @@ struct FeeBackfillRecordsDerivationTests {
         try context.save()
 
         // Then
-        let content = try FeeBackfillRecordsTestSupport.readContent(from: context)
+        let content = try ledger.readContent()
         #expect(
             content.feeEntriesByOrderID == [
                 "O1": [FeeBackfillRecordsTestSupport.platformFeeEntry("0.03")],
@@ -378,15 +375,15 @@ struct FeeBackfillRecordsDerivationTests {
         let container = try FeeBackfillRecordsTestSupport.makeInMemoryContainer()
         let context = ModelContext(container)
         insertLookups(orderSourceNames: [], paymentMethodNames: ["信用卡"], into: context)
-        FeeBackfillRecordsTestSupport.insertOrder(
+        let ledger = FeeBackfillTestLedger(context: context)
+        ledger.insertOrder(
             id: "E",
             date: FeeBackfillRecordsTestSupport.date(year: 2026, month: 6, day: 1),
             orderSource: "",
             paymentMethod: "信用卡",
             cardFeeRate: Decimal.literal("0.015"),
             platformFeeRate: Decimal.literal("0.05"),
-            paymentFeeRate: Decimal.literal("0.02"),
-            into: context
+            paymentFeeRate: Decimal.literal("0.02")
         )
         try context.save()
 
@@ -395,7 +392,7 @@ struct FeeBackfillRecordsDerivationTests {
         try context.save()
 
         // Then
-        let content = try FeeBackfillRecordsTestSupport.readContent(from: context)
+        let content = try ledger.readContent()
         #expect(content.orderSources == [:])
         #expect(
             content.feeEntriesByOrderID == [
@@ -417,14 +414,14 @@ struct FeeBackfillRecordsDerivationTests {
         let container = try FeeBackfillRecordsTestSupport.makeInMemoryContainer()
         let context = ModelContext(container)
         insertLookups(orderSourceNames: ["蝦皮"], paymentMethodNames: [], into: context)
-        FeeBackfillRecordsTestSupport.insertOrder(
+        let ledger = FeeBackfillTestLedger(context: context)
+        ledger.insertOrder(
             id: "F",
             date: FeeBackfillRecordsTestSupport.date(year: 2026, month: 6, day: 1),
             orderSource: "蝦皮",
             paymentMethod: "",
             platformFeeRate: Decimal.literal("0.05"),
-            paymentFeeRate: Decimal.literal("0.02"),
-            into: context
+            paymentFeeRate: Decimal.literal("0.02")
         )
         try context.save()
 
@@ -433,7 +430,7 @@ struct FeeBackfillRecordsDerivationTests {
         try context.save()
 
         // Then
-        let content = try FeeBackfillRecordsTestSupport.readContent(from: context)
+        let content = try ledger.readContent()
         #expect(
             content.orderSources == [
                 "蝦皮": FeeBackfillRecordsTestSupport.OrderSourceContent(
@@ -453,12 +450,12 @@ struct FeeBackfillRecordsDerivationTests {
         // Given
         let container = try FeeBackfillRecordsTestSupport.makeInMemoryContainer()
         let context = ModelContext(container)
-        FeeBackfillRecordsTestSupport.insertOrder(
+        let ledger = FeeBackfillTestLedger(context: context)
+        ledger.insertOrder(
             id: "G",
             date: FeeBackfillRecordsTestSupport.date(year: 2026, month: 6, day: 1),
             orderSource: "",
-            paymentMethod: "街口支付",
-            into: context
+            paymentMethod: "街口支付"
         )
         try context.save()
 
@@ -467,7 +464,7 @@ struct FeeBackfillRecordsDerivationTests {
         try context.save()
 
         // Then
-        let content = try FeeBackfillRecordsTestSupport.readContent(from: context)
+        let content = try ledger.readContent()
         #expect(content.orderSourceCount == 0)
         #expect(content.paymentMethodCount == 1)
         #expect(Set(content.paymentMethodFlags.keys) == ["街口支付"])
@@ -511,17 +508,17 @@ struct FeeBackfillRecordsDerivationTests {
         let container = try FeeBackfillRecordsTestSupport.makeInMemoryContainer()
         let context = ModelContext(container)
         insertLookups(orderSourceNames: ["蝦皮"], paymentMethodNames: ["信用卡"], into: context)
+        let ledger = FeeBackfillTestLedger(context: context)
         for orderID in insertionOrder {
             let rates = try #require(ratesByOrderID[orderID])
-            FeeBackfillRecordsTestSupport.insertOrder(
+            ledger.insertOrder(
                 id: orderID,
                 date: date,
                 orderSource: "蝦皮",
                 paymentMethod: "信用卡",
                 cardFeeRate: rates.card,
                 platformFeeRate: rates.platform,
-                paymentFeeRate: rates.payment,
-                into: context
+                paymentFeeRate: rates.payment
             )
         }
         try context.save()
@@ -531,7 +528,7 @@ struct FeeBackfillRecordsDerivationTests {
         try context.save()
 
         // Then
-        let content = try FeeBackfillRecordsTestSupport.readContent(from: context)
+        let content = try ledger.readContent()
         #expect(content.feeItems == feeItems(cardDefaultValue: Decimal.literal("0.02")))
         #expect(
             content.orderSources == [
@@ -557,23 +554,22 @@ struct FeeBackfillRecordsDerivationTests {
         let container = try FeeBackfillRecordsTestSupport.makeInMemoryContainer()
         let context = ModelContext(container)
         insertLookups(orderSourceNames: ["蝦皮"], paymentMethodNames: ["信用卡", "銀行轉帳"], into: context)
-        FeeBackfillRecordsTestSupport.insertOrder(
+        let ledger = FeeBackfillTestLedger(context: context)
+        ledger.insertOrder(
             id: "O1",
             date: FeeBackfillRecordsTestSupport.date(year: 2026, month: 5, day: 1),
             orderSource: "蝦皮",
             paymentMethod: "銀行轉帳",
             platformFeeRate: Decimal.literal("0.05"),
-            paymentFeeRate: Decimal.literal("0.01"),
-            into: context
+            paymentFeeRate: Decimal.literal("0.01")
         )
-        FeeBackfillRecordsTestSupport.insertOrder(
+        ledger.insertOrder(
             id: "O2",
             date: FeeBackfillRecordsTestSupport.date(year: 2026, month: 6, day: 1),
             orderSource: "蝦皮",
             paymentMethod: "信用卡",
             platformFeeRate: Decimal.literal("0.05"),
-            paymentFeeRate: Decimal.literal("0.02"),
-            into: context
+            paymentFeeRate: Decimal.literal("0.02")
         )
         try context.save()
 
@@ -582,7 +578,7 @@ struct FeeBackfillRecordsDerivationTests {
         try context.save()
 
         // Then
-        let content = try FeeBackfillRecordsTestSupport.readContent(from: context)
+        let content = try ledger.readContent()
         #expect(
             content.orderSources == [
                 "蝦皮": FeeBackfillRecordsTestSupport.OrderSourceContent(
@@ -611,23 +607,22 @@ struct FeeBackfillRecordsDerivationTests {
         let container = try FeeBackfillRecordsTestSupport.makeInMemoryContainer()
         let context = ModelContext(container)
         insertLookups(orderSourceNames: ["蝦皮"], paymentMethodNames: ["信用卡", "銀行轉帳"], into: context)
-        FeeBackfillRecordsTestSupport.insertOrder(
+        let ledger = FeeBackfillTestLedger(context: context)
+        ledger.insertOrder(
             id: "O1",
             date: FeeBackfillRecordsTestSupport.date(year: 2026, month: 6, day: 1),
             orderSource: "蝦皮",
             paymentMethod: "信用卡",
             platformFeeRate: Decimal.literal("0.05"),
-            paymentFeeRate: Decimal.literal("0.02"),
-            into: context
+            paymentFeeRate: Decimal.literal("0.02")
         )
-        FeeBackfillRecordsTestSupport.insertOrder(
+        ledger.insertOrder(
             id: "O2",
             date: FeeBackfillRecordsTestSupport.date(year: 2026, month: 6, day: 2),
             orderSource: "蝦皮",
             paymentMethod: "銀行轉帳",
             platformFeeRate: Decimal.literal("0.06"),
-            paymentFeeRate: Decimal.literal("0.03"),
-            into: context
+            paymentFeeRate: Decimal.literal("0.03")
         )
         try context.save()
 
@@ -636,7 +631,7 @@ struct FeeBackfillRecordsDerivationTests {
         try context.save()
 
         // Then
-        let content = try FeeBackfillRecordsTestSupport.readContent(from: context)
+        let content = try ledger.readContent()
         #expect(
             content.orderSources == [
                 "蝦皮": FeeBackfillRecordsTestSupport.OrderSourceContent(
@@ -672,7 +667,7 @@ struct FeeBackfillRecordsDerivationTests {
         try context.save()
 
         // Then
-        let content = try FeeBackfillRecordsTestSupport.readContent(from: context)
+        let content = try FeeBackfillTestLedger(context: context).readContent()
         #expect(content.feeItems == feeItems(cardDefaultValue: 0))
         #expect(content.orderCount == 0)
         #expect(content.feeEntriesByOrderID == [:])
@@ -707,32 +702,30 @@ private extension FeeBackfillRecordsDerivationTests {
             paymentMethodNames: ["信用卡", "銀行轉帳"],
             into: context
         )
-        FeeBackfillRecordsTestSupport.insertOrder(
+        let ledger = FeeBackfillTestLedger(context: context)
+        ledger.insertOrder(
             id: "A",
             date: FeeBackfillRecordsTestSupport.date(year: 2026, month: 5, day: 1),
             orderSource: "蝦皮",
             paymentMethod: "信用卡",
             cardFeeRate: Decimal.literal("0.015"),
             platformFeeRate: Decimal.literal("0.05"),
-            paymentFeeRate: Decimal.literal("0.02"),
-            into: context
+            paymentFeeRate: Decimal.literal("0.02")
         )
-        FeeBackfillRecordsTestSupport.insertOrder(
+        ledger.insertOrder(
             id: "B",
             date: FeeBackfillRecordsTestSupport.date(year: 2026, month: 6, day: 1),
             orderSource: "蝦皮",
             paymentMethod: "信用卡",
             cardFeeRate: Decimal.literal("0.015"),
             platformFeeRate: Decimal.literal("0.06"),
-            paymentFeeRate: Decimal.literal("0.025"),
-            into: context
+            paymentFeeRate: Decimal.literal("0.025")
         )
-        FeeBackfillRecordsTestSupport.insertOrder(
+        ledger.insertOrder(
             id: "C",
             date: FeeBackfillRecordsTestSupport.date(year: 2026, month: 6, day: 2),
             orderSource: "IG",
-            paymentMethod: "銀行轉帳",
-            into: context
+            paymentMethod: "銀行轉帳"
         )
         try context.save()
         return container
@@ -799,13 +792,12 @@ private extension FeeBackfillRecordsDerivationTests {
         let container = try FeeBackfillRecordsTestSupport.makeInMemoryContainer()
         let context = ModelContext(container)
         insertLookups(orderSourceNames: ["蝦皮"], paymentMethodNames: ["信用卡"], into: context)
-        FeeBackfillRecordsTestSupport.insertOrder(
+        FeeBackfillTestLedger(context: context).insertOrder(
             id: "D",
             date: FeeBackfillRecordsTestSupport.date(year: 2026, month: 7, day: 1),
             orderSource: "IG",
             paymentMethod: "街口支付",
-            cardFeeRate: Decimal.literal("0.015"),
-            into: context
+            cardFeeRate: Decimal.literal("0.015")
         )
         try context.save()
         return container

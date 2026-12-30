@@ -21,7 +21,7 @@ struct SharedImportBridgeTests {
     /// - Throws: 呼叫共用物件或存取檔案失敗時丟出錯誤
     @Test
     func legacyImportSession_交付每一種紀錄_和來源不同時不保留() async throws {
-        try await SharedLedgerTestSupport.withLedger { environment in
+        try await SharedTestLedger().withEnvironment { environment in
             // Given
             let session = KotlinReference(environment.object.makeLegacyImportSession())
             let stagingURL = URL(filePath: session.object.photoStagingDirectory)
@@ -113,7 +113,7 @@ struct SharedImportBridgeTests {
     /// - Throws: 呼叫共用物件失敗時丟出錯誤
     @Test
     func migrationLedger_更新遷移紀錄_狀態讀得到() async throws {
-        try await SharedLedgerTestSupport.withLedger { environment in
+        try await SharedTestLedger().withEnvironment { environment in
             // Given
             let ledger = KotlinReference(environment.object.migrationLedger())
             let session = KotlinReference(environment.object.makeLegacyImportSession())
@@ -144,7 +144,7 @@ struct SharedImportBridgeTests {
     /// - Throws: 呼叫共用物件失敗時丟出錯誤
     @Test("不開啟舊檔移開之後，新的資料庫只記下遷移紀錄遺失")
     func moveAsideWithoutOpening_已有問題紀錄_新的資料庫只記遺失() async throws {
-        try await SharedLedgerTestSupport.withLedger { environment in
+        try await SharedTestLedger().withEnvironment { environment in
             // Given
             let ledger = KotlinReference(environment.object.migrationLedger())
             let reset = KotlinReference(environment.object.ledgerReset())

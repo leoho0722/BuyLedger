@@ -1,5 +1,5 @@
 //
-//  ViewLayoutMeasurementSupport.swift
+//  ViewLayoutMeasurer.swift
 //  BuyLedgerTests
 //
 //  Created by Leo Ho on 2026/10/27.
@@ -9,9 +9,9 @@ import SwiftUI
 import Testing
 import UIKit
 
-/// 跨測試套件共用的真實渲染與安全區測量輔助器
+/// 在真實的視窗上顯示畫面，測量版面與安全區
 @MainActor
-enum ViewLayoutMeasurementSupport {
+struct ViewLayoutMeasurer {
 
     // MARK: - Properties
 
@@ -21,7 +21,7 @@ enum ViewLayoutMeasurementSupport {
 
 // MARK: - Nested Types
 
-extension ViewLayoutMeasurementSupport {
+extension ViewLayoutMeasurer {
 
     /// 視圖佈局與安全區測量結果快照
     struct Snapshot: Equatable, Sendable {
@@ -73,7 +73,7 @@ extension ViewLayoutMeasurementSupport {
         /// 完整的佈局與座標診斷字串，測試失敗時印出以便比對
         var diagnosticDescription: String {
             """
-            [ViewLayoutMeasurementSupport.Snapshot Diagnostic]
+            [ViewLayoutMeasurer.Snapshot Diagnostic]
             - hostBounds: \(hostBounds)
             - hostGlobalOrigin: \(hostGlobalOrigin)
             - uiKitSafeAreaInsets: (top: \(uiKitSafeAreaInsets.top), left: \(uiKitSafeAreaInsets.left), bottom: \(uiKitSafeAreaInsets.bottom), right: \(uiKitSafeAreaInsets.right))
@@ -182,7 +182,7 @@ extension ViewLayoutMeasurementSupport {
                         reportSample(rootProxy: rootProxy, innerFrame: $0)
                     }
             }
-            .coordinateSpace(name: ViewLayoutMeasurementSupport.coordinateSpaceName)
+            .coordinateSpace(name: ViewLayoutMeasurer.coordinateSpaceName)
             .environment(\.dynamicTypeSize, dynamicTypeSize)
         }
 
@@ -210,7 +210,7 @@ extension ViewLayoutMeasurementSupport {
 
 // MARK: - Internal Method
 
-extension ViewLayoutMeasurementSupport {
+extension ViewLayoutMeasurer {
 
     /// 在真實 `UIWindowScene` 宿主中測量視圖之佈局快照
     ///
@@ -221,14 +221,14 @@ extension ViewLayoutMeasurementSupport {
     ///   - makeView: 視圖建構閉包
     /// - Returns: 測量完成之 `Snapshot` 快照，逾時未取得時為 `nil`
     /// - Throws: 無連線視窗場景時 `#require` 丟出錯誤；等待期間被取消時丟出 `CancellationError`
-    static func measureLayout<Content: View>(
+    func measureLayout<Content: View>(
         containerSize: CGSize,
         additionalSafeAreaInsets: UIEdgeInsets = .zero,
         dynamicTypeSize: DynamicTypeSize = .large,
         @ViewBuilder makeView: @escaping () -> Content
     ) async throws -> Snapshot? {
         let windowScene = try #require(
-            try await Self.waitForConnectedWindowScene(),
+            try await waitForConnectedWindowScene(),
             "等待 20 次後仍無已連線的 UIWindowScene"
         )
         let recorder = SampleRecorder()
@@ -291,9 +291,9 @@ extension ViewLayoutMeasurementSupport {
     /// - Parameter view: 要顯示的視圖
     /// - Returns: 顯示中的視窗，呼叫端結束時要隱藏它並清掉 `rootViewController`
     /// - Throws: 無連線視窗場景時 `#require` 丟出錯誤；等待期間被取消時丟出 `CancellationError`
-    static func show<Content: View>(_ view: Content) async throws -> UIWindow {
+    func show<Content: View>(_ view: Content) async throws -> UIWindow {
         let windowScene = try #require(
-            try await Self.waitForConnectedWindowScene(),
+            try await waitForConnectedWindowScene(),
             "等待 20 次後仍無已連線的 UIWindowScene"
         )
         let window = UIWindow(windowScene: windowScene)
@@ -307,7 +307,7 @@ extension ViewLayoutMeasurementSupport {
     ///
     /// - Parameter window: 顯示中的視窗
     /// - Returns: 最先找到的導覽控制器；畫面沒有導覽堆疊時為 `nil`
-    static func navigationController(in window: UIWindow) -> UINavigationController? {
+    func navigationController(in window: UIWindow) -> UINavigationController? {
         var pending = [window.rootViewController].compactMap { $0 }
         while let controller = pending.popLast() {
             if let navigation = controller as? UINavigationController {
@@ -321,13 +321,13 @@ extension ViewLayoutMeasurementSupport {
 
 // MARK: - Private Method
 
-private extension ViewLayoutMeasurementSupport {
+private extension ViewLayoutMeasurer {
 
     /// 在主執行緒有限次等待已連線的 `UIWindowScene`
     ///
     /// - Returns: 最多等待 20 次取得的視窗場景，仍未連線時為 `nil`
     /// - Throws: 等待期間被取消時丟出 `CancellationError`
-    static func waitForConnectedWindowScene() async throws -> UIWindowScene? {
+    func waitForConnectedWindowScene() async throws -> UIWindowScene? {
         for _ in 0..<20 {
             let scenes = UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }
             if let scene = scenes.first {

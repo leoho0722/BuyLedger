@@ -64,9 +64,7 @@ struct SharedLedgerUnavailableTests {
         // 內容要先全部寫回主檔，只留一個檔案才能換掉再放回去
         try device.executeOnSharedDatabase("PRAGMA journal_mode = DELETE")
         let sharedFileData = try Data(contentsOf: device.sharedDatabaseURL)
-        try FileManager.default.removeItem(
-            at: MigrationStateStoreTestSupport.stateFileURL(in: device.locations.rootDirectory)
-        )
+        try FileManager.default.removeItem(at: device.stateDirectory.stateFileURL)
         try device.damageSharedDatabase()
         let blockedLaunch = await device.launchNextDay()
         let inferredStore = device.state?.primaryStore
@@ -102,9 +100,7 @@ struct SharedLedgerUnavailableTests {
         // Given
         let device = try MigrationTestDevice(inserting: [MigrationTestDevice.makeOrderRecord()])
         try await device.importLegacyStore()
-        try FileManager.default.removeItem(
-            at: MigrationStateStoreTestSupport.stateFileURL(in: device.locations.rootDirectory)
-        )
+        try FileManager.default.removeItem(at: device.stateDirectory.stateFileURL)
         try device.damageSharedDatabase()
         let checksum = try await device.legacyChecksum()
         let launch = await device.launchNextDay()

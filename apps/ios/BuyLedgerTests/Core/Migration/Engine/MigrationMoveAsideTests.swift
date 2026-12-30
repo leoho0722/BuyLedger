@@ -90,9 +90,7 @@ struct MigrationMoveAsideTests {
         try device.damageSharedDatabase()
         let damagedData = try Data(contentsOf: device.sharedDatabaseURL)
         // 只鎖住狀態檔，目錄仍然可以改名
-        let stateFilePath = MigrationStateStoreTestSupport.stateFileURL(
-            in: device.locations.rootDirectory
-        ).path
+        let stateFilePath = device.stateDirectory.stateFileURL.path
         try FileManager.default.setAttributes([.immutable: true], ofItemAtPath: stateFilePath)
 
         // When
@@ -239,9 +237,7 @@ struct MigrationMoveAsideTests {
         // Given
         let device = try MigrationTestDevice(inserting: [MigrationTestDevice.makeOrderRecord()])
         try await device.importLegacyStore()
-        try FileManager.default.removeItem(
-            at: MigrationStateStoreTestSupport.stateFileURL(in: device.locations.rootDirectory)
-        )
+        try FileManager.default.removeItem(at: device.stateDirectory.stateFileURL)
 
         // When
         let launch = await device.launch(device.makeAssembly())
@@ -270,17 +266,16 @@ struct MigrationMoveAsideTests {
         let device = try MigrationTestDevice(inserting: [MigrationTestDevice.makeOrderRecord()])
         try await device.importLegacyStore()
         let directory = device.locations.rootDirectory
-        try FileManager.default.removeItem(
-            at: MigrationStateStoreTestSupport.stateFileURL(in: directory)
-        )
+        try FileManager.default.removeItem(at: device.stateDirectory.stateFileURL)
+        let item = TestFileItem(url: directory)
         // 目錄不能新增檔案，共用資料庫在下一層，仍然可以寫入
-        try MigrationStateStoreTestSupport.setPermissions(0o555, at: directory)
+        try item.setPermissions(0o555)
 
         // When
         let launch = await device.launch(device.makeAssembly())
 
         // Then
-        try MigrationStateStoreTestSupport.setPermissions(0o755, at: directory)
+        try item.setPermissions(0o755)
         #expect(launch.blockReason == .stateFileUnwritable)
         #expect(launch.preparedMode == .needsAttention(.stateFileUnavailable))
         #expect(

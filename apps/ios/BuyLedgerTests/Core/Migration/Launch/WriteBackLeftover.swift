@@ -54,10 +54,7 @@ extension WriteBackLeftover {
         try device.setSharedMeta("shadowCheckCount", to: "3")
         try device.setSharedMeta("landingBackupName", to: unfinishedLandingBackupName)
         if let sequences {
-            try MigrationStateStoreTestSupport.writeSequences(
-                sequences,
-                in: device.locations.rootDirectory
-            )
+            try device.stateDirectory.writeSequences(sequences)
         }
     }
 }

@@ -47,7 +47,7 @@ struct BuyLedgerDatabaseWriteFailuresTests {
             isSaveFailure = false
         }
         let storedIDs = try await database.read { context throws(PersistenceError) in
-            try BuyLedgerDatabaseTestSupport.orderIDs(in: context)
+            try StoredOrderReader(context: context).orderIDs()
         }
         #expect(isSaveFailure)
         #expect(!storedIDs.contains("DATABASE-CLOSURE-FAIL"))
@@ -60,13 +60,13 @@ struct BuyLedgerDatabaseWriteFailuresTests {
     @Test
     func write_儲存失敗_不留下訂單與違規子項() async throws {
         // Given
-        let fixture = try ResidueProbeModels.makeDiskFixture(
+        let fixture = try ResidueProbeDiskStore(
             orders: [LedgerOrder.fixture(id: "DATABASE-SAVE-SEED")]
         )
         defer {
-            BuyLedgerDatabaseTestSupport.removeTemporaryDirectory(at: fixture.directoryURL)
+            fixture.remove()
         }
-        let database = BuyLedgerDatabaseTestSupport.makeDatabase(with: fixture)
+        let database = fixture.makeDatabase()
         let mock = MockBuyLedgerDatabase(database: database)
         mock.mode = .saveFailureAfterBody
         var actualError: PersistenceError?
@@ -91,7 +91,7 @@ struct BuyLedgerDatabaseWriteFailuresTests {
             isSaveFailure = false
         }
         let context = ModelContext(fixture.container)
-        let storedIDs = try BuyLedgerDatabaseTestSupport.orderIDs(in: context)
+        let storedIDs = try StoredOrderReader(context: context).orderIDs()
         let storedChildren = try context.fetch(
             FetchDescriptor<ResidueProbeModels.ResidueProbeChild>()
         )
@@ -110,11 +110,11 @@ struct BuyLedgerDatabaseWriteFailuresTests {
     @Test
     func write_前次交易失敗_後續不帶入未儲存模型() async throws {
         // Given
-        let fixture = try ResidueProbeModels.makeDiskFixture()
+        let fixture = try ResidueProbeDiskStore()
         defer {
-            BuyLedgerDatabaseTestSupport.removeTemporaryDirectory(at: fixture.directoryURL)
+            fixture.remove()
         }
-        let database = BuyLedgerDatabaseTestSupport.makeDatabase(with: fixture)
+        let database = fixture.makeDatabase()
         var actualError: PersistenceError?
 
         // When

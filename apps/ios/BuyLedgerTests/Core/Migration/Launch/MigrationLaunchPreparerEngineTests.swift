@@ -140,9 +140,8 @@ struct MigrationLaunchPreparerEngineTests {
         )
         try device.setStateFields([.switchedAt: switchedAt.value])
         try device.setSharedMeta("primarySwitchedAt", to: String(switchedAt.value))
-        try MigrationStateStoreTestSupport.writeSequences(
-            MigrationSequences(writeIntent: 3, secondaryApplied: 3),
-            in: device.locations.rootDirectory
+        try device.stateDirectory.writeSequences(
+            MigrationSequences(writeIntent: 3, secondaryApplied: 3)
         )
         let launch = makeLaunch(device.makeAssembly(at: MigrationTestDevice.nextDayTime))
 
@@ -170,9 +169,7 @@ struct MigrationLaunchPreparerEngineTests {
         let device = try MigrationTestDevice(inserting: [MigrationTestDevice.makeOrderRecord()])
         try await device.switchToSharedLedger()
         let state = try #require(device.state)
-        try FileManager.default.removeItem(
-            at: MigrationStateStoreTestSupport.stateFileURL(in: device.locations.rootDirectory)
-        )
+        try FileManager.default.removeItem(at: device.stateDirectory.stateFileURL)
         let launch = makeLaunch(device.makeAssembly(at: MigrationTestDevice.nextDayTime))
 
         // When
@@ -378,9 +375,7 @@ struct MigrationLaunchPreparerEngineTests {
         // Given
         let device = try MigrationTestDevice(inserting: [MigrationTestDevice.makeOrderRecord()])
         try await device.importLegacyStore()
-        let stateFileURL = MigrationStateStoreTestSupport.stateFileURL(
-            in: device.locations.rootDirectory
-        )
+        let stateFileURL = device.stateDirectory.stateFileURL
         try Data(#"{"schemaVersion": 2, "primaryStore": "swiftData"}"#.utf8).write(to: stateFileURL)
         let launch = makeLaunch(device.makeAssembly())
 

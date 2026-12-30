@@ -97,10 +97,7 @@ struct MigrationRebuildTests {
         // Given
         let device = try MigrationTestDevice(inserting: [MigrationTestDevice.makeOrderRecord()])
         try await device.importLegacyStore()
-        try MigrationStateStoreTestSupport.writeSequences(
-            MigrationSequences(keepsLedgerOnRebuild: true),
-            in: device.locations.rootDirectory
-        )
+        try device.stateDirectory.writeSequences(MigrationSequences(keepsLedgerOnRebuild: true))
 
         // When
         let launch = await device.launch()
@@ -268,9 +265,8 @@ struct MigrationRebuildTests {
         let blockedLaunch = await device.launch(availableCapacity: 0)
         let status = try await blockedLaunch.sharedStatus()
         try await blockedLaunch.terminate()
-        let notes = try SQLiteTestDatabase.firstColumnValues(
-            of: "SELECT notes FROM LedgerOrder",
-            at: device.sharedDatabaseURL
+        let notes = try SQLiteTestDatabase(url: device.sharedDatabaseURL).firstColumnValues(
+            of: "SELECT notes FROM LedgerOrder"
         )
         let launch = await device.launch()
 

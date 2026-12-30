@@ -29,9 +29,9 @@ paths:
 - **會拋錯的 typed throws 測試替身一律明確標註 `throws(E)`，即使區域 `let` 已指定 Service 函式型別**：不同 Swift 工具鏈的推斷結果可能不同，單一 `throw` 敘述也可能受影響；省略時 CI 可能將 closure 推成 `throws(any Error)`，讓 `.fetchFailed` 等錯誤 case 無法編譯。
 - **替身從 `.unset` 開始，只換掉用到的操作** (如 `CurrencyMetadataService.unset`、`AppPlatform.unset`)：沒有指定的操作被呼叫時以 `Issue.record` 讓測試失敗並指名操作，才看得出受測程式多呼叫了什麼；不寫安靜回傳空值的替身。
     - 新增 Service 或操作時，在 `Support/<名稱>+TestSupport.swift` 的 `unset` 以 `UnsetOperation` 補上。
-- **共用資料庫的內容以 `SharedOrderTestAccess`、`SharedCampaignTestAccess` 與 `SharedLookupTestAccess` 準備與讀回**，不為了測試在正式程式新增寫入入口；環境以 `SharedLedgerTestSupport.withLedger` 建立，結束時會關閉並刪除檔案。
+- **共用資料庫的內容以 `SharedOrderTestAccess`、`SharedCampaignTestAccess` 與 `SharedLookupTestAccess` 準備與讀回**，不為了測試在正式程式新增寫入入口；環境以 `SharedTestLedger().withEnvironment` 建立，結束時會關閉並刪除檔案。
 - **驗證「寫入失敗不落盤」用 `MockBuyLedgerDatabase` 的 `.saveFailureAfterBody` 搭磁碟 store，不用直接拋錯的替身**：拋錯替身不碰資料庫，「沒留下半套資料」恆真。
-    - `.saveFailureAfterBody` 要求容器 schema 含 `ResidueProbeModels` 的探測 model，磁碟 store 以 `ResidueProbeModels.makeDiskFixture` 建立 (參考 `BuyLedgerDatabaseWriteFailuresTests`)。
+    - `.saveFailureAfterBody` 要求容器 schema 含 `ResidueProbeModels` 的探測 model，磁碟 store 以 `ResidueProbeDiskStore` 建立 (參考 `BuyLedgerDatabaseWriteFailuresTests`)。
 - **現在時間、曆法、時區與語系以參數傳入固定值** (`TestEnvironment.fixedNow`、`TestEnvironment.fixedCalendar()`)，不讀取執行環境的值 (`DependencyConventionScanTests` 守門)；需要多個識別碼時用 `UUIDSequence`。
     - 例外：驗證「依傳入的時區或曆法格式化」的測試不用這組固定值：傳入的值要與執行環境不同，才分得出傳入值與裝置值 (如 `DaySectionTitleFormatStyleTests`、`FullTimestampFormatStyleTests` 的 `Pacific/Kiritimati` 與民國曆)。
 - **單元測試 host 不建立根畫面**：`BuyLedgerApp.init` 在 `RuntimeEnvironment.isUnitTesting` 時、`AppLaunchConfigurator.configure` 在 `LaunchMode` 不是 `.standard` 時直接略過；新增的啟動工作若寫在略過條件之外，會在每次測試時讀寫 host App 的正式資料。
@@ -70,11 +70,11 @@ paths:
 
 ## Snapshot 測試
 
-- **`ViewLayoutMeasurementSupport` 渲染 host 以 `additionalSafeAreaInsets` 注入安全區時，`List`／`Form` 會自行避開，與真實裝置及分欄欄位語意相反**：不以 rendered 測試驗證 `List`／`Form` 安全區置中；單元測試只驗純邊距計算，實際列位置以 live UI 幾何量測。
-- **`ViewLayoutMeasurementSupport.measureLayout` 會抵銷裝置左右的系統安全區，左右安全區只來自傳入的 `additionalSafeAreaInsets`**：CI 依 `ci.yml` 的「Resolve simulator by identifier」挑最新執行環境的 iPhone，機型可能帶左右系統安全區 (如 iPhone Duo)，不抵銷時同樣的容器在 CI 會變窄。
+- **`ViewLayoutMeasurer` 渲染 host 以 `additionalSafeAreaInsets` 注入安全區時，`List`／`Form` 會自行避開，與真實裝置及分欄欄位語意相反**：不以 rendered 測試驗證 `List`／`Form` 安全區置中；單元測試只驗純邊距計算，實際列位置以 live UI 幾何量測。
+- **`ViewLayoutMeasurer.measureLayout` 會抵銷裝置左右的系統安全區，左右安全區只來自傳入的 `additionalSafeAreaInsets`**：CI 依 `ci.yml` 的「Resolve simulator by identifier」挑最新執行環境的 iPhone，機型可能帶左右系統安全區 (如 iPhone Duo)，不抵銷時同樣的容器在 CI 會變窄。
     - CI 紅時，失敗名稱看 `Collect test result bundle for upload` 步驟印出的摘要或上傳的結果檔：測試步驟 JSON 的 `testFailures` 可能是空的。
     - 本機綠時，用 CI log 的 `simulatorId` 那台裝置和同一組 `-only-testing`／`-skip-testing` 重現。
-- **比對 `ViewLayoutMeasurementSupport.show` 顯示的視窗畫面時，只擷取左右安全區以內、導覽列以外的範圍**：`show` 不抵銷裝置的系統安全區，iPhone Duo 的工具列直排在側邊的安全區，玻璃效果剛顯示時與之後的像素不同；一起比對時「相同」的斷言會失敗，「不同」的斷言會恆真 (參考 `CampaignListLanguageSwitchTests`)。
+- **比對 `ViewLayoutMeasurer.show` 顯示的視窗畫面時，只擷取左右安全區以內、導覽列以外的範圍**：`show` 不抵銷裝置的系統安全區，iPhone Duo 的工具列直排在側邊的安全區，玻璃效果剛顯示時與之後的像素不同；一起比對時「相同」的斷言會失敗，「不同」的斷言會恆真 (參考 `CampaignListLanguageSwitchTests`)。
 - **畫面以固定的畫面值拍攝** (直接傳入 `viewState`，需要宿主時用 `<Feature>StoreFactory.Handle(fixed:)`)，不建立共用 Store，也不讀現在時間：月份、期間與金額都已經算在畫面值裡。
     - baseline 在 `BuyLedgerTests/SnapshotTests/__Snapshots__/<測試檔名>/`：目錄跟著呼叫 `assertSnapshot` 的測試檔名 (如 `SnapshotOrdersTests.swift` 對應 `SnapshotOrdersTests/`)；拆檔或搬移測試時基準圖要連同目錄一起搬、不重錄，沒跟著搬會被當成缺少基準圖。record 流程見 `apps/ios/README.md`。
     - 新增 `Snapshot<X>Tests` 時在 `.github/workflows/ci.yml` 補一條 `-skip-testing:BuyLedgerTests/Snapshot<X>Tests`：CI 逐一列名略過快照，漏加的類別會在 CI 執行。

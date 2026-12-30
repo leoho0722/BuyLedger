@@ -207,11 +207,9 @@ private extension BLUITestSeedSwitchTests {
     /// - Returns: 整體的 checksum 與逐筆的雜湊
     /// - Throws: 讀取失敗時丟出錯誤
     func readContent(of environment: KotlinReference<SharedEnvironment>) async throws -> Content {
-        let snapshot = try await LedgerSnapshotTestSupport.takeSnapshot(of: environment)
-        let checksum = try await LedgerSnapshotTestSupport.sharedChecksum(
-            of: snapshot,
-            in: environment
-        )
+        let reader = SharedLedgerSnapshotReader(environment: environment)
+        let snapshot = try await reader.takeSnapshot()
+        let checksum = try await reader.sharedChecksum(of: snapshot)
         let report = try await environment.object.ledgerInspector().report(
             snapshot: snapshot.object,
             damagedPhotos: []

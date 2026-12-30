@@ -26,7 +26,7 @@ struct PaymentMethodManagementStoreBridgeTests {
     /// - Throws: 建立資料庫或讀取串流失敗時丟出錯誤
     @Test("新增付款方式後表單關閉，清單帶出名稱與分類")
     func send_新增付款方式_寫入後關閉表單() async throws {
-        try await SharedLedgerTestSupport.withLedger { environment in
+        try await SharedTestLedger().withEnvironment { environment in
             // Given
             let facade = environment.object.makePaymentMethodManagementStore()
             facade.send(intent: PaymentMethodManagementIntent.AddTapped.shared)
@@ -55,7 +55,7 @@ struct PaymentMethodManagementStoreBridgeTests {
     /// - Throws: 建立資料庫、寫入主檔與訂單或讀取串流失敗時丟出錯誤
     @Test("改變分類先確認筆數，確認後付款方式與訂單一起寫入")
     func send_改變使用中的分類_確認後寫入付款方式與訂單() async throws {
-        try await SharedLedgerTestSupport.withLedger { environment in
+        try await SharedTestLedger().withEnvironment { environment in
             // Given
             let orders = SharedOrderTestAccess(
                 environment: environment,
@@ -119,7 +119,7 @@ struct PaymentMethodManagementStoreBridgeTests {
     /// - Throws: 建立資料庫、寫入主檔與訂單或讀取串流失敗時丟出錯誤
     @Test("取消更正後表單保留輸入，資料沒有改變")
     func send_取消更正_保留輸入且資料不變() async throws {
-        try await SharedLedgerTestSupport.withLedger { environment in
+        try await SharedTestLedger().withEnvironment { environment in
             // Given
             let orders = SharedOrderTestAccess(
                 environment: environment,
@@ -168,7 +168,7 @@ struct PaymentMethodManagementStoreBridgeTests {
     /// - Throws: 建立資料庫、寫入主檔或讀取串流失敗時丟出錯誤
     @Test("別處修改後存檔時標示原因，載入最新內容後可以再編輯")
     func send_別處已修改_標示原因並載入最新內容() async throws {
-        try await SharedLedgerTestSupport.withLedger { environment in
+        try await SharedTestLedger().withEnvironment { environment in
             // Given
             try await putPaymentMethod("轉帳", in: environment)
             let facade = environment.object.makePaymentMethodManagementStore()
@@ -208,7 +208,7 @@ struct PaymentMethodManagementStoreBridgeTests {
     /// - Throws: 建立資料庫或讀取串流失敗時丟出錯誤
     @Test("要編輯的付款方式已不在時顯示通知")
     func send_編輯已刪除的付款方式_顯示通知() async throws {
-        try await SharedLedgerTestSupport.withLedger { environment in
+        try await SharedTestLedger().withEnvironment { environment in
             // Given
             let facade = environment.object.makePaymentMethodManagementStore()
 
@@ -231,7 +231,7 @@ struct PaymentMethodManagementStoreBridgeTests {
     /// - Throws: 建立資料庫或讀取串流失敗時丟出錯誤
     @Test("沒有輸出，關閉後送出意圖沒有作用")
     func close_關閉後_沒有輸出而且送出意圖沒有作用() async throws {
-        try await SharedLedgerTestSupport.withLedger { environment in
+        try await SharedTestLedger().withEnvironment { environment in
             // Given
             let facade = environment.object.makePaymentMethodManagementStore()
             var outputCount: Int64?

@@ -10,7 +10,7 @@ import Testing
 
 @testable import BuyLedger
 
-/// 建立連到假主機的 `BackendClient` 與 HTTP 回應的替身，並讀取 App 與後端共用的回應樣本
+/// 建立連到假主機的 `BackendClient` 與 HTTP 回應的替身
 enum BackendClientTestSupport {}
 
 // MARK: - Internal Method
@@ -81,14 +81,5 @@ extension BackendClientTestSupport {
             )
         }
         return httpClient
-    }
-
-    /// 讀取 `shared/backend-contract` 的樣本
-    ///
-    /// - Parameter name: 樣本的檔名，未來版以 `future/` 開頭
-    /// - Returns: 樣本的內容
-    /// - Throws: 讀不到檔案時丟出錯誤
-    static func contractSample(_ name: String) throws -> Data {
-        try Data(contentsOf: TestPaths.backendContract.appending(path: name))
     }
 }

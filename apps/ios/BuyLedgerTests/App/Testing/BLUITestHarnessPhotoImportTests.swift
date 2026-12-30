@@ -30,7 +30,7 @@ struct BLUITestHarnessPhotoImportTests {
     /// - Throws: 建立或關閉共用資料庫、讀取暫存檔失敗時丟出錯誤
     @Test("UI 測試模式以內建圖片代替挑選的照片")
     func photoService_UI測試模式挑選兩張_加入兩張內建圖片() async throws {
-        try await SharedLedgerTestSupport.withLedger { environment in
+        try await SharedTestLedger().withEnvironment { environment in
             // Given
             let liveImportCount = LockedValue(0)
             let liveService = PhotoService(
@@ -50,7 +50,8 @@ struct BLUITestHarnessPhotoImportTests {
                 )
             )
             let seed = SharedPresentation.orderedit.OrderEditSeed.New(campaignName: nil)
-            let handle = await OrderEditStoreTestSupport.openForm(seed, in: environment)
+            let ledger = OrderEditTestLedger(environment: environment)
+            let handle = await ledger.openForm(seed)
             // 沒有內容的項目：讀取它們只會得到匯入失敗
             let items = ["A", "B"].map { PhotosPickerItem(itemIdentifier: $0) }
 
@@ -62,7 +63,7 @@ struct BLUITestHarnessPhotoImportTests {
             let photos = gallery?.photos ?? []
             let paths = photos.map(\.reference.path)
             let images = try paths.map { UIImage(data: try Data(contentsOf: URL(filePath: $0))) }
-            let stagingPath = OrderEditStoreTestSupport.photoStagingDirectory(of: environment).path
+            let stagingPath = ledger.photoStagingDirectory.path
             #expect(liveImportCount.value == 0)
             #expect(gallery?.failedImportCount == 0)
             #expect(photos.map(\.id) == [UUID(0).uuidString, UUID(1).uuidString])

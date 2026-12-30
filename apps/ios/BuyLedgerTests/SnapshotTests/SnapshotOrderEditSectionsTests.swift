@@ -269,7 +269,7 @@ struct SnapshotOrderEditSectionsTests {
 
         // When
         // 靠左上角放置，擷取範圍才不受裝置尺寸影響
-        let window = try await ViewLayoutMeasurementSupport.show(
+        let window = try await ViewLayoutMeasurer().show(
             thumbnail
                 .padding()
                 .environment(\.locale, AppLanguage.traditionalChinese.locale)

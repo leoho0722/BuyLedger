@@ -25,10 +25,10 @@ struct OrderEditBindingsTests {
     /// - Throws: 建立或關閉資料庫失敗時丟出錯誤，表單沒有內容時由 `#require` 丟出
     @Test("文字與選單寫入後立即讀回")
     func bindings_寫入文字與選單_立即讀回新值() async throws {
-        try await SharedLedgerTestSupport.withLedger { environment in
+        try await SharedTestLedger().withEnvironment { environment in
             // Given
             let seed = OrderEditSeed.New(campaignName: nil)
-            let handle = await OrderEditStoreTestSupport.openForm(seed, in: environment)
+            let handle = await OrderEditTestLedger(environment: environment).openForm(seed)
             let bindings = try makeBindings(of: handle.host)
             let campaignNameBefore = bindings.campaignName.wrappedValue
 
@@ -61,10 +61,10 @@ struct OrderEditBindingsTests {
     /// - Note: 現在時間固定在 1,700,000,000 秒，也就是 20 秒的位置
     @Test("選擇日期後補上目前的秒數")
     func date_選擇另一個日期_採用選到的分鐘() async throws {
-        try await SharedLedgerTestSupport.withLedger { environment in
+        try await SharedTestLedger().withEnvironment { environment in
             // Given
             let seed = OrderEditSeed.New(campaignName: nil)
-            let handle = await OrderEditStoreTestSupport.openForm(seed, in: environment)
+            let handle = await OrderEditTestLedger(environment: environment).openForm(seed)
             let bindings = try makeBindings(of: handle.host)
             let dateBefore = bindings.date.wrappedValue
 
@@ -84,10 +84,10 @@ struct OrderEditBindingsTests {
     /// - Throws: 建立或關閉資料庫失敗時丟出錯誤，表單或輸入欄不存在時由 `#require` 丟出
     @Test("每個金額欄寫到自己的欄位")
     func number_寫入每個金額欄_只改自己的欄位() async throws {
-        try await SharedLedgerTestSupport.withLedger { environment in
+        try await SharedTestLedger().withEnvironment { environment in
             // Given
             let seed = OrderEditSeed.New(campaignName: nil)
-            let handle = await OrderEditStoreTestSupport.openForm(seed, in: environment)
+            let handle = await OrderEditTestLedger(environment: environment).openForm(seed)
             let bindings = try makeBindings(of: handle.host)
             let amounts: [(OrderEditViewState.FocusedField, Decimal)] = [
                 (.chargedAmount, 1),
@@ -124,10 +124,10 @@ struct OrderEditBindingsTests {
     /// - Throws: 建立或關閉資料庫失敗時丟出錯誤，商品或輸入欄不存在時由 `#require` 丟出
     @Test("商品的名稱、數量與單價各自寫入")
     func item_新增後逐欄寫入_讀回新值() async throws {
-        try await SharedLedgerTestSupport.withLedger { environment in
+        try await SharedTestLedger().withEnvironment { environment in
             // Given
             let seed = OrderEditSeed.New(campaignName: nil)
-            let handle = await OrderEditStoreTestSupport.openForm(seed, in: environment)
+            let handle = await OrderEditTestLedger(environment: environment).openForm(seed)
             handle.host.send(Intent.ItemAddRequested.shared)
             await handle.host.waitUntil { $0.editor?.form.items.count == 1 }
             let added = try #require(handle.host.viewState.editor?.form.items.first)
@@ -168,7 +168,7 @@ struct OrderEditBindingsTests {
     /// - Throws: 建立資料庫、寫入訂單或關閉資料庫失敗時丟出錯誤，表單沒有內容時由 `#require` 丟出
     @Test("刪除中間的商品列只刪除該商品")
     func itemIDs_刪除中間的列_只刪除該商品() async throws {
-        try await SharedLedgerTestSupport.withLedger { environment in
+        try await SharedTestLedger().withEnvironment { environment in
             // Given
             let order = LedgerOrder.fixture(
                 id: "A0001",
@@ -176,9 +176,10 @@ struct OrderEditBindingsTests {
                     LedgerOrderItem(id: UUID(id), name: name, quantity: 1, unitPrice: 100)
                 }
             )
-            try await OrderEditStoreTestSupport.makeOrderAccess(environment).putOrder(order)
+            let ledger = OrderEditTestLedger(environment: environment)
+            try await ledger.makeOrderAccess().putOrder(order)
             let seed = OrderEditSeed.Existing(orderId: "A0001")
-            let handle = await OrderEditStoreTestSupport.openForm(seed, in: environment)
+            let handle = await ledger.openForm(seed)
             let form = try #require(handle.host.viewState.editor?.form)
 
             // When
@@ -197,7 +198,7 @@ struct OrderEditBindingsTests {
     /// - Throws: 建立資料庫、寫入訂單或關閉資料庫失敗時丟出錯誤，輸入欄不存在時由 `#require` 丟出
     @Test("比例費用以百分比讀寫，寫回同樣的值不算修改")
     func number_比例費用_寫回同樣的值不算修改() async throws {
-        try await SharedLedgerTestSupport.withLedger { environment in
+        try await SharedTestLedger().withEnvironment { environment in
             // Given
             let order = LedgerOrder.fixture(
                 id: "A0001",
@@ -207,9 +208,10 @@ struct OrderEditBindingsTests {
                     .fixture(name: "包材費", calculation: .fixedAmount, value: 30),
                 ]
             )
-            try await OrderEditStoreTestSupport.makeOrderAccess(environment).putOrder(order)
+            let ledger = OrderEditTestLedger(environment: environment)
+            try await ledger.makeOrderAccess().putOrder(order)
             let seed = OrderEditSeed.Existing(orderId: "A0001")
-            let handle = await OrderEditStoreTestSupport.openForm(seed, in: environment)
+            let handle = await ledger.openForm(seed)
             let bindings = try makeBindings(of: handle.host)
             let rate = try #require(bindings.number(for: .feeValue(name: "平台手續費")))
             let amount = try #require(bindings.number(for: .feeValue(name: "包材費")))
@@ -238,10 +240,10 @@ struct OrderEditBindingsTests {
     /// - Throws: 建立或關閉資料庫失敗時丟出錯誤，表單沒有內容時由 `#require` 丟出
     @Test("新增選項頁的名稱與分類寫入後立即讀回")
     func addOption_寫入名稱與分類_立即讀回() async throws {
-        try await SharedLedgerTestSupport.withLedger { environment in
+        try await SharedTestLedger().withEnvironment { environment in
             // Given
             let seed = OrderEditSeed.New(campaignName: nil)
-            let handle = await OrderEditStoreTestSupport.openForm(seed, in: environment)
+            let handle = await OrderEditTestLedger(environment: environment).openForm(seed)
             let bindings = try makeBindings(of: handle.host)
             let nameBefore = bindings.addOptionName.wrappedValue
             let flagsBefore = [

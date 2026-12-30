@@ -203,9 +203,7 @@ struct RetiredStoreRecoveryTests {
         try await importedLaunch.orders.putOrder(.fixture(id: "B0001"))
         try await importedLaunch.terminate()
         try device.acceptSharedMeta("primarySwitchedAt")
-        try FileManager.default.removeItem(
-            at: MigrationStateStoreTestSupport.stateFileURL(in: device.locations.rootDirectory)
-        )
+        try FileManager.default.removeItem(at: device.stateDirectory.stateFileURL)
         let launch = await device.launch(at: resolutionTime.addingTimeInterval(60))
         let blockReason = launch.blockReason
 
@@ -217,12 +215,11 @@ struct RetiredStoreRecoveryTests {
         // Then
         let movedNames = try device.movedAsideDirectoryNames()
         let movedName = try #require(movedNames.last)
-        let movedOrderIDs = try SQLiteTestDatabase.firstColumnValues(
-            of: "SELECT id FROM LedgerOrder ORDER BY id",
-            at: device.locations.rootDirectory
+        let movedOrderIDs = try SQLiteTestDatabase(
+            url: device.locations.rootDirectory
                 .appending(path: movedName)
                 .appending(path: device.sharedDatabaseURL.lastPathComponent)
-        )
+        ).firstColumnValues(of: "SELECT id FROM LedgerOrder ORDER BY id")
         #expect(blockReason == .legacyStoreRetired)
         #expect(launch.status.gate == .ready)
         #expect(movedNames.count == 2)
@@ -326,8 +323,9 @@ struct RetiredStoreRecoveryTests {
         let device = try await makeRetiredDevice()
         let checksum = try await device.legacyChecksum()
         let backupsDirectory = device.locations.backupsDirectory
+        let item = TestFileItem(url: backupsDirectory)
         if !isBackupWritable {
-            try MigrationStateStoreTestSupport.setPermissions(0o555, at: backupsDirectory)
+            try item.setPermissions(0o555)
         }
         let launch = await device.launch(at: resolutionTime, isLegacyStoreAvailable: false)
 
@@ -339,7 +337,7 @@ struct RetiredStoreRecoveryTests {
         _ = await launch.perform(.resolveBlock(.startEmpty, reason: .legacyStoreRetired))
 
         // Then
-        try MigrationStateStoreTestSupport.setPermissions(0o755, at: backupsDirectory)
+        try item.setPermissions(0o755)
         guard case .blocked(let block) = failedGate else {
             Issue.record("再匯入失敗之後沒有阻擋")
             return
