@@ -143,6 +143,6 @@ cd shared && ./gradlew :core-model:allTests :domain:allTests :data:allTests
 ## 修改公式或案例
 
 - **改了 Swift 公式，就在同一個 PR 重錄**，並在 PR 說明列出哪些期望值改變、為什麼。沒有預期的改變表示公式被無意改動。
-- **Swift 實作已移除的主題** (`campaign-summary`、`customer-rows`、`dashboard-stats`、`insights-stats`、`quote-pricing`、`repository-scenarios`)：公式的決定有紀錄時才改期望值，Kotlin 實作與 JSON 在同一個 PR 一起改；案例數登記在 `ParityFixtures`，增減案例時一起改。
+- **Swift 實作已移除的主題** (`campaign-summary`、`customer-rows`、`dashboard-stats`、`fee-entry-resolution`、`insights-stats`、`quote-pricing`、`repository-scenarios`)：公式的決定有紀錄時才改期望值，Kotlin 實作與 JSON 在同一個 PR 一起改；案例數登記在 `ParityFixtures`，增減案例時一起改。
 - **新增案例** (Swift 仍有實作的主題) 寫在 `apps/ios/BuyLedgerTests/Parity/Subjects/` 對應主題的 `cases`，再重錄。
 - **新增主題** (Swift 有實作時)：Swift 端新增一個 `ParitySubjectProtocol` 的實作，並在 `ParityFixtureTests` 加一個測試；Kotlin 端在 `ParityFixtures` 的對應表加上它，並在負責的模組寫 `<主題>Parity`。最後更新上面的表格。

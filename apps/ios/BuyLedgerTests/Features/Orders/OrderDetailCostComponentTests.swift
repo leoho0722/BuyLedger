@@ -17,7 +17,7 @@ struct OrderDetailCostComponentTests {
     // MARK: - Typealias
 
     /// 共用模組的訂單詳情命名空間
-    private typealias Shared = SharedPresentation.orderdetail
+    typealias Shared = SharedPresentation.orderdetail
 
     /// 驗證四種固定項目與費用項目各對映成一種，識別與金額原樣保留
     @Test("四種固定項目與費用項目逐一對映")

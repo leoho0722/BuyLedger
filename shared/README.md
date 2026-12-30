@@ -152,7 +152,7 @@ iOS 還沒有區分這兩種：`:migration` 的 `OpenLedgerResult.Unreadable` �
 
 公式與寫入結果放在 `fixtures/parity/` 與 `fixtures/dataset/`，平台能力的案例放在 `fixtures/platform/`。
 
-`:core-model` 與 `:domain` 的計算要和 Swift 逐位相同，以 [`fixtures/parity/`](fixtures/parity/README.md) 的對照檔驗證：Swift 錄下結果，Kotlin 在 Android host 與 iOS 模擬器各算一次並比對。Swift 版本已移除的主題 (目前是 `campaign-summary`、`customer-rows`、`quote-pricing`、`dashboard-stats`、`insights-stats` 與 `repository-scenarios`) 不再重錄，`checkParityFixtures` 檢查它們的案例數，少了案例會失敗；iOS 端另以 `CustomersStoreParityTests` 與 `InsightsStoreParityTests` 經共用 Store 讀出 `customer-rows` 與 `insights-stats` 的案例。`:data` 驗證每個寫入操作的結果 (`fixtures/parity/repository-scenarios.json`) 與帳本 checksum ([`fixtures/dataset/`](fixtures/dataset/README.md))。
+`:core-model` 與 `:domain` 的計算要和 Swift 逐位相同，以 [`fixtures/parity/`](fixtures/parity/README.md) 的對照檔驗證：Swift 錄下結果，Kotlin 在 Android host 與 iOS 模擬器各算一次並比對。Swift 版本已移除的主題 (目前是 `campaign-summary`、`customer-rows`、`quote-pricing`、`dashboard-stats`、`fee-entry-resolution`、`insights-stats` 與 `repository-scenarios`) 不再重錄，`checkParityFixtures` 檢查它們的案例數，少了案例會失敗；iOS 端另以 `CustomersStoreParityTests` 與 `InsightsStoreParityTests` 經共用 Store 讀出 `customer-rows` 與 `insights-stats` 的案例。`:data` 驗證每個寫入操作的結果 (`fixtures/parity/repository-scenarios.json`) 與帳本 checksum ([`fixtures/dataset/`](fixtures/dataset/README.md))。
 
 `fixtures/platform/` 是平台能力的案例，檔案形狀和 `parity/` 相同，由 `apps/ios/BuyLedgerTests/Parity/Platform/` 的測試產生與比對，不要手改 (例外是 `navigation-cases.json`，由人工維護，見 [`apps/android/README.md`](../apps/android/README.md#和-ios-共用的案例表))；重錄時同樣設定 `BL_RECORD_PARITY_FIXTURES=1`，`-only-testing` 改成下表的測試型別：
 

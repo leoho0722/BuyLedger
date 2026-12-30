@@ -118,7 +118,11 @@ public data class OrderDetailCostBreakdown(val totalCost: String, val components
  * @property kind 項目的種類，標題與顏色由平台依種類決定
  * @property amount 金額的正規化十進位字串
  */
-public data class OrderDetailCostComponent(val identifier: String, val kind: OrderDetailCostKind, val amount: String)
+public data class OrderDetailCostComponent(
+    val identifier: String,
+    val kind: OrderDetailCostKind,
+    val amount: String,
+)
 
 /** 成本項目的種類 */
 public sealed interface OrderDetailCostKind {

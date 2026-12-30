@@ -18,7 +18,7 @@
 公式要改成什麼由使用者決定。怎麼改依主題有沒有 Swift 版本而不同，對照見 [`fixtures/parity/README.md`](fixtures/parity/README.md)。
 
 - **還有 Swift 版本的主題，兩邊的結果要逐位相同，改公式時一起改**：在同一個 PR 改 Swift 與 Kotlin、由 Swift 重錄 `fixtures/parity/`，並讓 Kotlin 的對照測試通過。
-- **只有 Kotlin 版本的主題 (`campaign-summary`、`customer-rows`、`dashboard-stats`、`insights-stats`、`quote-pricing`) 不重錄**：在同一個 PR 改 Kotlin 與 JSON 的期望值，增減案例時一起改 `ParityFixtures` 的 `caseCount`。沒有 Swift 端比對，案例不見時只有這個數字會發現。
+- **只有 Kotlin 版本的主題 (`campaign-summary`、`customer-rows`、`dashboard-stats`、`fee-entry-resolution`、`insights-stats`、`quote-pricing`) 不重錄**：在同一個 PR 改 Kotlin 與 JSON 的期望值，增減案例時一起改 `ParityFixtures` 的 `caseCount`。沒有 Swift 端比對，案例不見時只有這個數字會發現。
 - **改營收歸屬、客戶列資格、成長率、開團收單或付款方式旗標之前，先讀根目錄 `.claude/rules/ios-data-layer.md` 的「跨檔不變式」**：哪些訂單計入、哪些口徑刻意不同只寫在那裡，修改 Kotlin 檔案時不會自動載入。
 - **新的公式主題要登記**：加進 `build-logic` 的 `ParityFixtures`，負責的模組套用 `buyledger.parity-fixtures` 並寫 `<主題>Parity`。沒有套用外掛時檢查與編譯都會通過，那份對照檔就沒有人驗證。
 - **除法與捨入只經 `LedgerDecimal`**，不用 `/`、`divide`，也不自己建立 `DecimalMode`：`BigDecimal` 會記住 `DecimalMode`，之後的加法與乘法也會跟著捨入。
