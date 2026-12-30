@@ -314,13 +314,14 @@ struct UnreadableStateFileTests {
         let reason = LaunchBlockReason.stateFileUnreadable(canRebuildFromLedger: false)
         let launch = await device.launchNextDay()
         let root = device.locations.rootDirectory
-        try TestFileItem(url: root).setPermissions(0o555)
+        let item = TestFileItem(url: root)
+        try item.setPermissions(0o555)
 
         // When
         _ = await launch.perform(.resolveBlock(.continueWithLocalData, reason: reason))
 
         // Then
-        try TestFileItem(url: root).setPermissions(0o755)
+        try item.setPermissions(0o755)
         guard case .blocked(let block) = launch.status.gate else {
             Issue.record("狀態檔沒有保留卻繼續了")
             return
@@ -513,7 +514,6 @@ private extension UnreadableStateFileTests {
     /// - Parameter device: 執行的裝置
     /// - Throws: 刪除或建立失敗時丟出錯誤
     func replaceStateFileWithUnreadableOne(on device: MigrationTestDevice) throws {
-        let root = device.locations.rootDirectory
         try FileManager.default.removeItem(at: device.stateDirectory.stateFileURL)
         try device.stateDirectory.makeStateFileUnreadable()
     }

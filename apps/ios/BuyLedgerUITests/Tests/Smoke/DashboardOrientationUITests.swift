@@ -41,7 +41,8 @@ final class DashboardOrientationUITests: BLUITestCase {
             in: app,
             "橫向首頁的根導覽版面不符預期 (預期: \(expectedLayout), 實際: \(actualLayout))"
         )
-        try LandscapeScreenshotRecorder(app: app, testCase: self).attachScreenshot(named: "橫向首頁")
+        let recorder = LandscapeScreenshotRecorder(app: app, testCase: self)
+        try recorder.attachScreenshot(named: "橫向首頁")
         let revenueValue = revenueTile.value as? String
         try requireCondition(revenueValue != nil, in: app, "橫向首頁沒有營收 KPI 卡")
         let tileFrame = try requireValidFrame(of: revenueTile, in: app, context: "橫向營收 KPI 卡")
@@ -55,8 +56,6 @@ final class DashboardOrientationUITests: BLUITestCase {
             in: app,
             "橫向首頁的營收 KPI 卡越出視窗水平範圍 (KPI 卡: \(tileFrame), 視窗: \(windowFrame))"
         )
-        try LandscapeScreenshotRecorder(app: app, testCase: self).attachScreenshot(
-            named: "橫向首頁 KPI 卡"
-        )
+        try recorder.attachScreenshot(named: "橫向首頁 KPI 卡")
     }
 }

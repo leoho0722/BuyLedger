@@ -37,22 +37,21 @@ struct OrderEditPhotoImportTests {
     func importedIntent_匯入後儲存_照片存進訂單() async throws {
         try await SharedTestLedger().withEnvironment { environment in
             // Given
-            let access = OrderEditTestLedger(environment: environment).makeOrderAccess()
+            let ledger = OrderEditTestLedger(environment: environment)
+            let access = ledger.makeOrderAccess()
             let contents = ["第一張", "第二張", "第三張"].map { Data($0.utf8) }
             try await access.putOrder(
                 OrderEditStoreTestSupport.makeOrder(photos: [contents[0]])
             )
             let staged = try zip(["B", "C"], contents.dropFirst()).map { id, content in
-                try OrderEditTestLedger(environment: environment).makeStagedPhoto(
+                try ledger.makeStagedPhoto(
                     id: id,
                     content: content
                 )
             }
             let seed = OrderEditSeed.Existing(orderId: "A0001")
-            let handle = await OrderEditTestLedger(environment: environment).openForm(seed)
-            let loader = OrderPhotoLoader(
-                photosDirectory: OrderEditTestLedger(environment: environment).photosDirectory
-            )
+            let handle = await ledger.openForm(seed)
+            let loader = OrderPhotoLoader(photosDirectory: ledger.photosDirectory)
 
             // When
             handle.host.send(PhotoImportResult(photos: staged, failedCount: 1).importedIntent)
@@ -88,10 +87,11 @@ struct OrderEditPhotoImportTests {
     func photoImportStarted_匯入途中_完成後才能儲存() async throws {
         try await SharedTestLedger().withEnvironment { environment in
             // Given
-            let access = OrderEditTestLedger(environment: environment).makeOrderAccess()
+            let ledger = OrderEditTestLedger(environment: environment)
+            let access = ledger.makeOrderAccess()
             try await access.putOrder(OrderEditStoreTestSupport.makeOrder())
             let seed = OrderEditSeed.Existing(orderId: "A0001")
-            let handle = await OrderEditTestLedger(environment: environment).openForm(seed)
+            let handle = await ledger.openForm(seed)
             let canSaveBeforeImport = handle.host.viewState.canSave
 
             // When
@@ -194,12 +194,11 @@ struct OrderEditPhotoImportTests {
         try await SharedTestLedger().withEnvironment { environment in
             // Given
             try await makeOrderMissingSecondPhoto(in: environment)
-            let loader = OrderPhotoLoader(
-                photosDirectory: OrderEditTestLedger(environment: environment).photosDirectory
-            )
+            let ledger = OrderEditTestLedger(environment: environment)
+            let loader = OrderPhotoLoader(photosDirectory: ledger.photosDirectory)
 
             // When
-            let handle = await OrderEditTestLedger(environment: environment).openForm(existingOrder)
+            let handle = await ledger.openForm(existingOrder)
             let references = handle.host.viewState.editor?.photos.photos.map(\.reference) ?? []
 
             // Then
@@ -222,11 +221,12 @@ struct OrderEditPhotoImportTests {
             // Given
             try await makeOrderMissingSecondPhoto(in: environment)
             let added = Data("第三張".utf8)
-            let staged = try OrderEditTestLedger(environment: environment).makeStagedPhoto(
+            let ledger = OrderEditTestLedger(environment: environment)
+            let staged = try ledger.makeStagedPhoto(
                 id: "C",
                 content: added
             )
-            let handle = await OrderEditTestLedger(environment: environment).openForm(existingOrder)
+            let handle = await ledger.openForm(existingOrder)
 
             // When
             handle.host.send(PhotoImportResult(photos: [staged], failedCount: 0).importedIntent)
@@ -234,9 +234,7 @@ struct OrderEditPhotoImportTests {
             let outputs = await handle.host.waitForOutputs()
 
             // Then
-            let reopened = await OrderEditTestLedger(environment: environment).openForm(
-                existingOrder
-            )
+            let reopened = await ledger.openForm(existingOrder)
             let savedHashes = reopened.host.viewState.editor?.photos.photos.map(\.reference.sha256)
             #expect(outputs == [.orderUpdated(orderID: "A0001")])
             #expect(savedHashes == (originalPhotos + [added]).map(\.sha256))
@@ -256,7 +254,8 @@ struct OrderEditPhotoImportTests {
             // Given
             try await makeOrderMissingSecondPhoto(in: environment)
             let missingHashesBeforeRemoval = try await missingPhotoHashes(in: environment)
-            let handle = await OrderEditTestLedger(environment: environment).openForm(existingOrder)
+            let ledger = OrderEditTestLedger(environment: environment)
+            let handle = await ledger.openForm(existingOrder)
 
             // When
             handle.host.send(Intent.PhotoRemoved(photoId: originalPhotos[1].sha256))
@@ -264,7 +263,7 @@ struct OrderEditPhotoImportTests {
             let outputs = await handle.host.waitForOutputs()
 
             // Then
-            let access = OrderEditTestLedger(environment: environment).makeOrderAccess()
+            let access = ledger.makeOrderAccess()
             #expect(missingHashesBeforeRemoval == [originalPhotos[1].sha256])
             #expect(outputs == [.orderUpdated(orderID: "A0001")])
             #expect(try await access.fetchOrderPhotos("A0001") == [originalPhotos[0]])
@@ -281,14 +280,15 @@ struct OrderEditPhotoImportTests {
     func importedIntent_空白表單匯入五張_全部加入() async throws {
         try await SharedTestLedger().withEnvironment { environment in
             // Given
+            let ledger = OrderEditTestLedger(environment: environment)
             let staged = try (1...5).map { index in
-                try OrderEditTestLedger(environment: environment).makeStagedPhoto(
+                try ledger.makeStagedPhoto(
                     id: "P\(index)",
                     content: Data("照片 \(index)".utf8)
                 )
             }
             let seed = OrderEditSeed.New(campaignName: nil)
-            let handle = await OrderEditTestLedger(environment: environment).openForm(seed)
+            let handle = await ledger.openForm(seed)
 
             // When
             handle.host.send(PhotoImportResult(photos: staged, failedCount: 0).importedIntent)
@@ -310,15 +310,16 @@ struct OrderEditPhotoImportTests {
     func importedIntent_超過上限後移除與捨棄_刪除暫存檔() async throws {
         try await SharedTestLedger().withEnvironment { environment in
             // Given
+            let ledger = OrderEditTestLedger(environment: environment)
             let staged = try (1...6).map { index in
-                try OrderEditTestLedger(environment: environment).makeStagedPhoto(
+                try ledger.makeStagedPhoto(
                     id: "P\(index)",
                     content: Data("照片 \(index)".utf8)
                 )
             }
             let paths = staged.map(\.path)
             let seed = OrderEditSeed.New(campaignName: nil)
-            let handle = await OrderEditTestLedger(environment: environment).openForm(seed)
+            let handle = await ledger.openForm(seed)
 
             // When
             handle.host.send(PhotoImportResult(photos: staged, failedCount: 0).importedIntent)
@@ -350,11 +351,12 @@ struct OrderEditPhotoImportTests {
     func photoRemoved_已存檔的照片_儲存後只留下其他照片() async throws {
         try await SharedTestLedger().withEnvironment { environment in
             // Given
-            let access = OrderEditTestLedger(environment: environment).makeOrderAccess()
+            let ledger = OrderEditTestLedger(environment: environment)
+            let access = ledger.makeOrderAccess()
             let contents = ["第一張", "第二張"].map { Data($0.utf8) }
             try await access.putOrder(OrderEditStoreTestSupport.makeOrder(photos: contents))
             let seed = OrderEditSeed.Existing(orderId: "A0001")
-            let handle = await OrderEditTestLedger(environment: environment).openForm(seed)
+            let handle = await ledger.openForm(seed)
             let photo = try #require(handle.host.viewState.editor?.photos.photos.first)
 
             // When
@@ -394,11 +396,11 @@ private extension OrderEditPhotoImportTests {
     func makeOrderMissingSecondPhoto(
         in environment: KotlinReference<SharedEnvironment>
     ) async throws {
-        let access = OrderEditTestLedger(environment: environment).makeOrderAccess()
+        let ledger = OrderEditTestLedger(environment: environment)
+        let access = ledger.makeOrderAccess()
         try await access.putOrder(OrderEditStoreTestSupport.makeOrder(photos: originalPhotos))
         try FileManager.default.removeItem(
-            at: OrderEditTestLedger(environment: environment).photosDirectory
-                .appending(path: originalPhotos[1].sha256)
+            at: ledger.photosDirectory.appending(path: originalPhotos[1].sha256)
         )
     }
 

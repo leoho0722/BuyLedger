@@ -28,4 +28,12 @@ extension BackendContractSampleReader {
     func read(_ name: String) throws -> Data {
         try Data(contentsOf: directory.appending(path: name))
     }
+
+    /// 讀取加密憑證的樣本
+    ///
+    /// - Returns: 樣本的內容
+    /// - Throws: 讀不到檔案或內容不符時丟出錯誤
+    func readSealedCredential() throws -> SealedCredentialSample {
+        try JSONDecoder().decode(SealedCredentialSample.self, from: read("sealed-key.json"))
+    }
 }

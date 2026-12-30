@@ -230,10 +230,11 @@ struct MigrationPreconditionTests {
         let stateURL = device.stateDirectory.stateFileURL
         let stateData = Data(MigrationStateStoreTestSupport.swiftDataStateJSON.utf8)
         try stateData.write(to: stateURL)
-        try TestFileItem(url: stateURL).setPermissions(0o000)
+        let item = TestFileItem(url: stateURL)
+        try item.setPermissions(0o000)
         let launch = await device.launch(device.makeAssembly())
         let blockReason = try #require(launch.blockReason)
-        try TestFileItem(url: stateURL).setPermissions(0o644)
+        try item.setPermissions(0o644)
         let dataAfterLaunch = try Data(contentsOf: stateURL)
         let summaryCount = device.allSummaries.count
 

@@ -121,7 +121,8 @@ struct InsightsStoreBridgeTests {
             )
             let facade = environment.object.makeInsightsStore()
             defer { facade.close() }
-            _ = try await InsightsStoreReader(facade: facade).settledContent()
+            let reader = InsightsStoreReader(facade: facade)
+            _ = try await reader.settledContent()
 
             // When
             facade.send(
@@ -134,7 +135,7 @@ struct InsightsStoreBridgeTests {
                 reader: .failingOnUnreadable
             ).selectedRange
             let analytics = try #require(
-                try await InsightsStoreReader(facade: facade).settledAnalytics(range: .thirtyDays)
+                try await reader.settledAnalytics(range: .thirtyDays)
             )
 
             // Then
@@ -151,7 +152,8 @@ struct InsightsStoreBridgeTests {
     func state_顯示中新增訂單_直接換成新的統計() async throws {
         try await SharedTestLedger().withEnvironment { environment in
             // Given
-            try await InsightsTestLedger(environment: environment).save(
+            let ledger = InsightsTestLedger(environment: environment)
+            try await ledger.save(
                 orders: [LedgerOrder.fixture(id: "1", date: now, chargedAmount: 1_000)]
             )
             let facade = environment.object.makeInsightsStore()
@@ -160,7 +162,7 @@ struct InsightsStoreBridgeTests {
             var contents: [InsightsViewState.Content] = []
 
             // When
-            try await InsightsTestLedger(environment: environment).save(
+            try await ledger.save(
                 orders: [LedgerOrder.fixture(id: "2", date: now, chargedAmount: 500)]
             )
             for try await state in facade.state.asAsyncSequence() {

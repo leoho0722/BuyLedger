@@ -54,12 +54,12 @@ struct OrderEditStoreFactoryFocusTests {
     func make_編輯既有訂單_不自動聚焦() async throws {
         try await SharedTestLedger().withEnvironment { environment in
             // Given
-            try await OrderEditTestLedger(environment: environment).makeOrderAccess()
-                .putOrder(OrderEditStoreTestSupport.makeOrder())
+            let ledger = OrderEditTestLedger(environment: environment)
+            try await ledger.makeOrderAccess().putOrder(OrderEditStoreTestSupport.makeOrder())
             let seed = OrderEditSeed.Existing(orderId: "A0001")
 
             // When
-            let handle = await OrderEditTestLedger(environment: environment).openForm(seed)
+            let handle = await ledger.openForm(seed)
             let focusAfterOpening = handle.host.focusedField
             handle.host.focusedField = .notes
             handle.host.send(Intent.NotesChanged(notes: "新"))
@@ -103,7 +103,8 @@ struct OrderEditStoreFactoryFocusTests {
         try await SharedTestLedger().withEnvironment { environment in
             // Given
             let seed = OrderEditSeed.New(campaignName: nil)
-            let handle = await OrderEditTestLedger(environment: environment).openForm(seed)
+            let ledger = OrderEditTestLedger(environment: environment)
+            let handle = await ledger.openForm(seed)
             OrderEditStoreTestSupport.fillRequiredFields(of: handle.host)
             handle.host.focusedField = .customerName
 
@@ -113,8 +114,7 @@ struct OrderEditStoreFactoryFocusTests {
             let outputs = await handle.host.waitForOutputs()
 
             // Then
-            let orders = try await OrderEditTestLedger(environment: environment).makeOrderAccess()
-                .fetchOrders()
+            let orders = try await ledger.makeOrderAccess().fetchOrders()
             let order = try #require(orders.first)
             #expect(focusWhileSaving == nil)
             #expect(outputs == [.orderCreated(orderID: order.id)])
@@ -138,11 +138,10 @@ struct OrderEditStoreFactoryFocusTests {
                     .fixture(name: "包材費", calculation: .fixedAmount, value: 30),
                 ]
             )
-            try await OrderEditTestLedger(environment: environment).makeOrderAccess(
-                
-            ).putOrder(order)
+            let ledger = OrderEditTestLedger(environment: environment)
+            try await ledger.makeOrderAccess().putOrder(order)
             let seed = OrderEditSeed.Existing(orderId: "A0001")
-            let handle = await OrderEditTestLedger(environment: environment).openForm(seed)
+            let handle = await ledger.openForm(seed)
             handle.host.focusedField = .feeValue(name: "平台手續費")
 
             // When

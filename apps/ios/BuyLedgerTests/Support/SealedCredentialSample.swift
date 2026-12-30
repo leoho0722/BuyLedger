@@ -35,17 +35,6 @@ struct SealedCredentialSample: Decodable, Sendable {
 
 extension SealedCredentialSample {
 
-    /// 讀取樣本
-    ///
-    /// - Returns: 樣本的內容
-    /// - Throws: 讀不到檔案或內容不符時丟出錯誤
-    static func load() throws -> SealedCredentialSample {
-        try JSONDecoder().decode(
-            SealedCredentialSample.self,
-            from: BackendContractSampleReader().read("sealed-key.json")
-        )
-    }
-
     /// 以樣本的私鑰建立金鑰對
     ///
     /// - Returns: 解得開樣本的金鑰對

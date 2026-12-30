@@ -126,7 +126,8 @@ struct DashboardStoreBridgeTests {
     func send_分頁不在畫面上時新增訂單_回到畫面才更新統計() async throws {
         try await SharedTestLedger().withEnvironment { environment in
             // Given
-            try await InsightsTestLedger(environment: environment).save(
+            let ledger = InsightsTestLedger(environment: environment)
+            try await ledger.save(
                 orders: [makeOrder(id: "1")],
                 campaigns: []
             )
@@ -140,7 +141,7 @@ struct DashboardStoreBridgeTests {
             )
 
             // When
-            try await InsightsTestLedger(environment: environment).save(
+            try await ledger.save(
                 orders: [makeOrder(id: "2")],
                 campaigns: []
             )

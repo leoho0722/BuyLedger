@@ -24,7 +24,7 @@ struct PersistenceRecoveryServiceTests {
         defer {
             fixture.remove()
         }
-        let database = BuyLedgerDatabaseTestSupport.makeDatabase(with: fixture)
+        let database = fixture.makeDatabase()
         let fileManager = FileManager.default
         let storeURL = fixture.storeURL
         try #require(fileManager.fileExists(atPath: storeURL.path))

@@ -342,6 +342,7 @@ struct MigrationStateStoreUpdateTests {
         let directory = try MigrationStateTestDirectory()
         defer { directory.remove() }
         try directory.makeStateFileUnreadable()
+        let item = TestFileItem(url: directory.url)
         let store = MigrationStateStore(
             directory: directory.url,
             writerBuild: "200",
@@ -350,7 +351,7 @@ struct MigrationStateStoreUpdateTests {
                     return
                 }
                 // 目錄不能寫入時，兩個檔案不能再交換名稱
-                try TestFileItem(url: directory.url).setPermissions(0o500)
+                try item.setPermissions(0o500)
                 throw MigrationStateStoreTestSupport.WriteFailure()
             }
         )
@@ -359,7 +360,7 @@ struct MigrationStateStoreUpdateTests {
         let error = #expect(throws: MigrationStateError.self) {
             try store.replaceUnusableState(movingAsideTo: "moved", retainingFileAs: "retained")
         }
-        try TestFileItem(url: directory.url).setPermissions(0o700)
+        try item.setPermissions(0o700)
 
         // Then
         guard case .outcomeUnknown? = error else {

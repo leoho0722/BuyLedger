@@ -24,16 +24,4 @@ extension BuyLedgerDatabaseTestSupport {
         }
         return BuyLedgerDatabase(modelContainer: container, resolveStoreDirectory: nil)
     }
-
-    /// 以 fixture 建立磁碟資料庫
-    ///
-    /// - Parameter fixture: 含容器與 store 目錄的測試 fixture
-    /// - Returns: 使用 fixture store 位置的資料庫
-    static func makeDatabase(with fixture: ResidueProbeDiskStore) -> BuyLedgerDatabase {
-        let storeDirectory = fixture.directoryURL
-        return BuyLedgerDatabase(
-            modelContainer: fixture.container,
-            resolveStoreDirectory: { storeDirectory }
-        )
-    }
 }

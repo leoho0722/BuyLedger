@@ -176,11 +176,10 @@ struct OrderEditBindingsTests {
                     LedgerOrderItem(id: UUID(id), name: name, quantity: 1, unitPrice: 100)
                 }
             )
-            try await OrderEditTestLedger(environment: environment).makeOrderAccess(
-                
-            ).putOrder(order)
+            let ledger = OrderEditTestLedger(environment: environment)
+            try await ledger.makeOrderAccess().putOrder(order)
             let seed = OrderEditSeed.Existing(orderId: "A0001")
-            let handle = await OrderEditTestLedger(environment: environment).openForm(seed)
+            let handle = await ledger.openForm(seed)
             let form = try #require(handle.host.viewState.editor?.form)
 
             // When
@@ -209,11 +208,10 @@ struct OrderEditBindingsTests {
                     .fixture(name: "包材費", calculation: .fixedAmount, value: 30),
                 ]
             )
-            try await OrderEditTestLedger(environment: environment).makeOrderAccess(
-                
-            ).putOrder(order)
+            let ledger = OrderEditTestLedger(environment: environment)
+            try await ledger.makeOrderAccess().putOrder(order)
             let seed = OrderEditSeed.Existing(orderId: "A0001")
-            let handle = await OrderEditTestLedger(environment: environment).openForm(seed)
+            let handle = await ledger.openForm(seed)
             let bindings = try makeBindings(of: handle.host)
             let rate = try #require(bindings.number(for: .feeValue(name: "平台手續費")))
             let amount = try #require(bindings.number(for: .feeValue(name: "包材費")))

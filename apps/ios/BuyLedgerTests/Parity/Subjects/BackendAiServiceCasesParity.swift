@@ -142,7 +142,7 @@ extension BackendAiServiceCasesParity: ParitySubjectProtocol {
                 respondingWith: input.response
             )
             let client = BackendClientTestSupport.makeClient(httpClient: httpClient)
-            let keyPair = try SealedCredentialSample.load().makeKeyPair()
+            let keyPair = try BackendContractSampleReader().readSealedCredential().makeKeyPair()
             let provider = SharedBackendAiProvider(
                 makeClient: { client },
                 makeKeyPair: { keyPair }

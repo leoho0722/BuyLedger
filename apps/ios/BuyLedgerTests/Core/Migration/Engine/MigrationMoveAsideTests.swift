@@ -266,17 +266,16 @@ struct MigrationMoveAsideTests {
         let device = try MigrationTestDevice(inserting: [MigrationTestDevice.makeOrderRecord()])
         try await device.importLegacyStore()
         let directory = device.locations.rootDirectory
-        try FileManager.default.removeItem(
-            at: MigrationStateTestDirectory(url: directory).stateFileURL
-        )
+        try FileManager.default.removeItem(at: device.stateDirectory.stateFileURL)
         // 目錄不能新增檔案，共用資料庫在下一層，仍然可以寫入
-        try TestFileItem(url: directory).setPermissions(0o555)
+        let item = TestFileItem(url: directory)
+        try item.setPermissions(0o555)
 
         // When
         let launch = await device.launch(device.makeAssembly())
 
         // Then
-        try TestFileItem(url: directory).setPermissions(0o755)
+        try item.setPermissions(0o755)
         #expect(launch.blockReason == .stateFileUnwritable)
         #expect(launch.preparedMode == .needsAttention(.stateFileUnavailable))
         #expect(

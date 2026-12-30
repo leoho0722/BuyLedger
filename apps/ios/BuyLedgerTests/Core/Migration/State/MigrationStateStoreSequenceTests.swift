@@ -109,12 +109,13 @@ struct MigrationStateStoreSequenceTests {
 
         // When
         try store.recordKeepsLedgerOnRebuild(true)
-        let keptObject = try TestFileItem(url: fileURL).readObject()
+        let item = TestFileItem(url: fileURL)
+        let keptObject = try item.readObject()
         let keptSequences = directory.makeStore().sequences
         try store.recordKeepsLedgerOnRebuild(false)
 
         // Then
-        let object = try TestFileItem(url: fileURL).readObject()
+        let object = try item.readObject()
         #expect(keptObject["keepsLedgerOnRebuild"] as? Bool == true)
         #expect(
             keptSequences

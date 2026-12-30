@@ -96,14 +96,15 @@ struct FeeBackfillRecordsTests {
         let context = ModelContext(container)
         try FeeBackfillRecords(context: context).fillMissing()
         try context.save()
-        let afterFirstRun = try FeeBackfillTestLedger(context: context).readContent()
+        let ledger = FeeBackfillTestLedger(context: context)
+        let afterFirstRun = try ledger.readContent()
 
         // When
         try FeeBackfillRecords(context: context).fillMissing()
         try context.save()
 
         // Then
-        let afterSecondRun = try FeeBackfillTestLedger(context: context).readContent()
+        let afterSecondRun = try ledger.readContent()
         #expect(afterSecondRun == afterFirstRun)
         #expect(afterSecondRun.orderCount == 2)
         #expect(afterSecondRun.orderSourceCount == 2)
@@ -126,7 +127,8 @@ private extension FeeBackfillRecordsTests {
         let container = try FeeBackfillRecordsTestSupport.makeInMemoryContainer()
         let context = ModelContext(container)
 
-        FeeBackfillTestLedger(context: context).insertOrder(
+        let ledger = FeeBackfillTestLedger(context: context)
+        ledger.insertOrder(
             id: "WITH-FEES",
             date: FeeBackfillRecordsTestSupport.date(year: 2026, month: 5, day: 1),
             orderSource: "蝦皮",
@@ -145,7 +147,7 @@ private extension FeeBackfillRecordsTests {
                 ),
             ]
         )
-        FeeBackfillTestLedger(context: context).insertOrder(
+        ledger.insertOrder(
             id: "WITHOUT-FEES",
             date: FeeBackfillRecordsTestSupport.date(year: 2026, month: 6, day: 1),
             orderSource: "IG",

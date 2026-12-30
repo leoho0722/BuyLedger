@@ -50,7 +50,8 @@ struct BLUITestHarnessPhotoImportTests {
                 )
             )
             let seed = SharedPresentation.orderedit.OrderEditSeed.New(campaignName: nil)
-            let handle = await OrderEditTestLedger(environment: environment).openForm(seed)
+            let ledger = OrderEditTestLedger(environment: environment)
+            let handle = await ledger.openForm(seed)
             // 沒有內容的項目：讀取它們只會得到匯入失敗
             let items = ["A", "B"].map { PhotosPickerItem(itemIdentifier: $0) }
 
@@ -62,8 +63,7 @@ struct BLUITestHarnessPhotoImportTests {
             let photos = gallery?.photos ?? []
             let paths = photos.map(\.reference.path)
             let images = try paths.map { UIImage(data: try Data(contentsOf: URL(filePath: $0))) }
-            let stagingPath = OrderEditTestLedger(environment: environment)
-                .photoStagingDirectory.path
+            let stagingPath = ledger.photoStagingDirectory.path
             #expect(liveImportCount.value == 0)
             #expect(gallery?.failedImportCount == 0)
             #expect(photos.map(\.id) == [UUID(0).uuidString, UUID(1).uuidString])

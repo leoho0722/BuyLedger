@@ -66,7 +66,7 @@ struct BuyLedgerDatabaseWriteFailuresTests {
         defer {
             fixture.remove()
         }
-        let database = BuyLedgerDatabaseTestSupport.makeDatabase(with: fixture)
+        let database = fixture.makeDatabase()
         let mock = MockBuyLedgerDatabase(database: database)
         mock.mode = .saveFailureAfterBody
         var actualError: PersistenceError?
@@ -114,7 +114,7 @@ struct BuyLedgerDatabaseWriteFailuresTests {
         defer {
             fixture.remove()
         }
-        let database = BuyLedgerDatabaseTestSupport.makeDatabase(with: fixture)
+        let database = fixture.makeDatabase()
         var actualError: PersistenceError?
 
         // When

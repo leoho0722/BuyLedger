@@ -301,12 +301,13 @@ struct BLReadableScrollContentLayoutTests {
         let containerSize = CGSize(width: 393, height: 852)
 
         // When
-        let baselineSnapshot = try await ViewLayoutMeasurer().measureLayout(
+        let measurer = ViewLayoutMeasurer()
+        let baselineSnapshot = try await measurer.measureLayout(
             containerSize: containerSize
         ) {
             scrollSample(isReadable: false)
         }
-        let snapshot = try await ViewLayoutMeasurer().measureLayout(containerSize: containerSize) {
+        let snapshot = try await measurer.measureLayout(containerSize: containerSize) {
             scrollSample(isReadable: true)
         }
         let baseline = try #require(baselineSnapshot, "未能取得未修飾窄容器 ScrollView 的量測快照")
@@ -405,12 +406,13 @@ struct BLReadableScrollContentLayoutTests {
         let expectedDifference: CGFloat = 40
 
         // When
-        let textSnapshot = try await ViewLayoutMeasurer().measureLayout(
+        let measurer = ViewLayoutMeasurer()
+        let textSnapshot = try await measurer.measureLayout(
             containerSize: containerSize
         ) {
             listSample(type: .text)
         }
-        let formSnapshot = try await ViewLayoutMeasurer().measureLayout(
+        let formSnapshot = try await measurer.measureLayout(
             containerSize: containerSize
         ) {
             listSample(type: .form)
@@ -486,12 +488,13 @@ struct BLReadableScrollContentLayoutTests {
         let expectedDifference: CGFloat = 40
 
         // When
-        let textSnapshot = try await ViewLayoutMeasurer().measureLayout(
+        let measurer = ViewLayoutMeasurer()
+        let textSnapshot = try await measurer.measureLayout(
             containerSize: containerSize
         ) {
             formSample(type: .text)
         }
-        let formSnapshot = try await ViewLayoutMeasurer().measureLayout(
+        let formSnapshot = try await measurer.measureLayout(
             containerSize: containerSize
         ) {
             formSample(type: .form)

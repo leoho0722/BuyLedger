@@ -21,7 +21,7 @@ struct AICredentialKeyPairTests {
     @Test
     func open_加密樣本_公鑰與憑證都和樣本相同() throws {
         // Given
-        let sample = try SealedCredentialSample.load()
+        let sample = try BackendContractSampleReader().readSealedCredential()
         let keyPair = try sample.makeKeyPair()
 
         // When
@@ -39,7 +39,7 @@ struct AICredentialKeyPairTests {
     @Test
     func open_私鑰或供應商不同_解析失敗() throws {
         // Given
-        let sample = try SealedCredentialSample.load()
+        let sample = try BackendContractSampleReader().readSealedCredential()
         let keyPair = try sample.makeKeyPair()
 
         // When
@@ -63,7 +63,7 @@ struct AICredentialKeyPairTests {
     @Test(arguments: [0, 1, 31, 32, 33, 47, 48, 60])
     func open_內容不完整_解析失敗(length: Int) throws {
         // Given
-        let sample = try SealedCredentialSample.load()
+        let sample = try BackendContractSampleReader().readSealedCredential()
         let keyPair = try sample.makeKeyPair()
 
         // When

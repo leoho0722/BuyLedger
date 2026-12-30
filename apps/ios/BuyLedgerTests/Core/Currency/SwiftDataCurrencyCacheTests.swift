@@ -58,7 +58,7 @@ struct SwiftDataCurrencyCacheTests {
         defer {
             fixture.remove()
         }
-        let database = BuyLedgerDatabaseTestSupport.makeDatabase(with: fixture)
+        let database = fixture.makeDatabase()
         let cache = SwiftDataCurrencyCache(database: database)
         try await cache.replaceAll(["TWD", "USD"], updatedAt: updatedAt)
         let mock = MockBuyLedgerDatabase(database: database)
@@ -109,7 +109,7 @@ private extension SwiftDataCurrencyCacheTests {
             ResidueProbeModels.ResidueProbeChild.self,
         ])
         let configuration = ModelConfiguration(
-            url: directoryURL.appendingPathComponent("BuyLedger.store"),
+            url: directoryURL.appendingPathComponent(ResidueProbeDiskStore.storeFileName),
             cloudKitDatabase: .none
         )
         let container = try TestContainerCreationLock.withLock {

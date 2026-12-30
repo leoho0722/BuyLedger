@@ -25,7 +25,7 @@ struct BuyLedgerDatabaseTests {
         defer {
             fixture.remove()
         }
-        let database = BuyLedgerDatabaseTestSupport.makeDatabase(with: fixture)
+        let database = fixture.makeDatabase()
 
         // When
         await database.read { context in

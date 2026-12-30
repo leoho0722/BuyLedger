@@ -382,7 +382,8 @@ struct BLReadableContentLayoutTests {
     func blReadableContent_長繁中文字_高度與未修飾640自然排版參照值相符且拒絕單行截斷() async throws {
         // Given
         // 獨立參照量測 (在 640 寬的向下自然延伸捲動區域中量測未修飾文字)
-        let oracleSnapshot = try await ViewLayoutMeasurer().measureLayout(
+        let measurer = ViewLayoutMeasurer()
+        let oracleSnapshot = try await measurer.measureLayout(
             containerSize: CGSize(width: Self.literalCandidateTextWidth, height: 2000)
         ) {
             ScrollView {
@@ -397,7 +398,7 @@ struct BLReadableContentLayoutTests {
         )
 
         // 反向對照：單行截斷 (證明參照值具備多行，非單行截斷)
-        let singleLineSnapshot = try await ViewLayoutMeasurer().measureLayout(
+        let singleLineSnapshot = try await measurer.measureLayout(
             containerSize: CGSize(width: Self.literalCandidateTextWidth, height: 2000)
         ) {
             ScrollView {
@@ -418,7 +419,7 @@ struct BLReadableContentLayoutTests {
 
         // When
         // 受測對象在 1024 寬容器中套用 `.blReadableContent(.text)`
-        let subjectSnapshot = try await ViewLayoutMeasurer().measureLayout(
+        let subjectSnapshot = try await measurer.measureLayout(
             containerSize: CGSize(width: 1024, height: 2000)
         ) {
             ScrollView {
@@ -449,7 +450,8 @@ struct BLReadableContentLayoutTests {
     func blReadableContent_長英文文字_高度與未修飾640自然排版參照值相符且拒絕單行截斷() async throws {
         // Given
         // 獨立參照量測
-        let oracleSnapshot = try await ViewLayoutMeasurer().measureLayout(
+        let measurer = ViewLayoutMeasurer()
+        let oracleSnapshot = try await measurer.measureLayout(
             containerSize: CGSize(width: Self.literalCandidateTextWidth, height: 2000)
         ) {
             ScrollView {
@@ -464,7 +466,7 @@ struct BLReadableContentLayoutTests {
         )
 
         // 反向對照：單行截斷
-        let singleLineSnapshot = try await ViewLayoutMeasurer().measureLayout(
+        let singleLineSnapshot = try await measurer.measureLayout(
             containerSize: CGSize(width: Self.literalCandidateTextWidth, height: 2000)
         ) {
             ScrollView {
@@ -485,7 +487,7 @@ struct BLReadableContentLayoutTests {
 
         // When
         // 受測對象在 1024 寬容器中套用 `.blReadableContent(.text)`
-        let subjectSnapshot = try await ViewLayoutMeasurer().measureLayout(
+        let subjectSnapshot = try await measurer.measureLayout(
             containerSize: CGSize(width: 1024, height: 2000)
         ) {
             ScrollView {

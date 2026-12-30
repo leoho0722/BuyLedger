@@ -5,8 +5,6 @@
 //  Created by Leo Ho on 2026/12/23.
 //
 
-import Foundation
-
 /// `MigrationStateStore` 測試共用的固定內容與模擬的錯誤
 enum MigrationStateStoreTestSupport {
 

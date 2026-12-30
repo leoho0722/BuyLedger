@@ -27,7 +27,8 @@ struct OrderEditStoreFactoryTests {
         try await SharedTestLedger().withEnvironment { environment in
             // Given
             let seed = OrderEditSeed.New(campaignName: "四月韓國團")
-            let handle = await OrderEditTestLedger(environment: environment).openForm(seed)
+            let ledger = OrderEditTestLedger(environment: environment)
+            let handle = await ledger.openForm(seed)
             let opened = handle.host.viewState
             OrderEditStoreTestSupport.fillRequiredFields(of: handle.host)
             let filled = handle.host.viewState
@@ -38,8 +39,7 @@ struct OrderEditStoreFactoryTests {
             let outputs = await handle.host.waitForOutputs()
 
             // Then
-            let orders = try await OrderEditTestLedger(environment: environment).makeOrderAccess()
-                .fetchOrders()
+            let orders = try await ledger.makeOrderAccess().fetchOrders()
             let order = try #require(orders.first)
             #expect(opened.isNewOrder)
             #expect(!opened.canSave)
@@ -64,10 +64,11 @@ struct OrderEditStoreFactoryTests {
     func send_編輯既有訂單後儲存_寫入並交出更新() async throws {
         try await SharedTestLedger().withEnvironment { environment in
             // Given
-            let access = OrderEditTestLedger(environment: environment).makeOrderAccess()
+            let ledger = OrderEditTestLedger(environment: environment)
+            let access = ledger.makeOrderAccess()
             try await access.putOrder(OrderEditStoreTestSupport.makeOrder())
             let seed = OrderEditSeed.Existing(orderId: "A0001")
-            let handle = await OrderEditTestLedger(environment: environment).openForm(seed)
+            let handle = await ledger.openForm(seed)
             let opened = handle.host.viewState
 
             // When
@@ -94,7 +95,8 @@ struct OrderEditStoreFactoryTests {
     func send_合併確認後儲存_寫入並交出合併() async throws {
         try await SharedTestLedger().withEnvironment { environment in
             // Given
-            let access = OrderEditTestLedger(environment: environment).makeOrderAccess()
+            let ledger = OrderEditTestLedger(environment: environment)
+            let access = ledger.makeOrderAccess()
             let primary = OrderEditStoreTestSupport.makeOrder(chargedAmount: 1_000)
             let secondary = LedgerOrder.fixture(
                 id: "A0002",
@@ -109,7 +111,7 @@ struct OrderEditStoreFactoryTests {
                 secondaryId: "A0002",
                 keptPhotoHashes: []
             )
-            let handle = await OrderEditTestLedger(environment: environment).openForm(seed)
+            let handle = await ledger.openForm(seed)
             let opened = handle.host.viewState
 
             // When

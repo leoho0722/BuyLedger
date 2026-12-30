@@ -382,12 +382,13 @@ private extension OrderEditAddOptionTests {
         in environment: KotlinReference<SharedEnvironment>
     ) async throws -> OrderEditStoreFactory.Handle {
         let seed = OrderEditSeed.New(campaignName: nil)
+        let ledger = OrderEditTestLedger(environment: environment)
         guard kind == .paymentMethod else {
-            return await OrderEditTestLedger(environment: environment).openForm(seed)
+            return await ledger.openForm(seed)
         }
         try await SharedLookupTestAccess(environment: environment)
             .putOrderSource(.fixture(name: "IG"))
-        let handle = await OrderEditTestLedger(environment: environment).openForm(seed)
+        let handle = await ledger.openForm(seed)
         handle.host.send(Intent.OrderSourceSelected(name: "IG"))
         return handle
     }

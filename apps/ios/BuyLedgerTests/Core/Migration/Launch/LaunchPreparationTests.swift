@@ -70,12 +70,13 @@ struct LaunchPreparationTests {
         let device = try MigrationTestDevice(inserting: [MigrationTestDevice.makeOrderRecord()])
         try await device.importLegacyStore()
         let stateFileURL = device.stateDirectory.stateFileURL
-        try TestFileItem(url: stateFileURL).setPermissions(0o000)
+        let item = TestFileItem(url: stateFileURL)
+        try item.setPermissions(0o000)
         let launch = await device.launch(
             device.makeAssembly(at: MigrationTestDevice.nextDayTime)
         )
         let reason = launch.blockReason
-        try TestFileItem(url: stateFileURL).setPermissions(0o644)
+        try item.setPermissions(0o644)
 
         // When
         let mode = await launch.perform(
@@ -566,10 +567,11 @@ struct LaunchPreparationTests {
         let device = try MigrationTestDevice(inserting: [MigrationTestDevice.makeOrderRecord()])
         let root = device.locations.rootDirectory
         let legacyChecksum = try await device.legacyChecksum()
-        try TestFileItem(url: root).setPermissions(0o555)
+        let item = TestFileItem(url: root)
+        try item.setPermissions(0o555)
         let launch = await device.launch()
         let blockReason = launch.blockReason
-        try TestFileItem(url: root).setPermissions(0o755)
+        try item.setPermissions(0o755)
 
         // When
         _ = await launch.perform(.resolveBlock(.retry, reason: .stateFileUnwritable))
@@ -622,7 +624,6 @@ struct LaunchPreparationTests {
         // Given
         let device = try MigrationTestDevice(inserting: [MigrationTestDevice.makeOrderRecord()])
         try await device.importLegacyStore()
-        let root = device.locations.rootDirectory
         let stateFileData = Data(#"{"schemaVersion": 2, "primaryStore": "remote"}"#.utf8)
         try stateFileData.write(to: device.stateDirectory.stateFileURL)
         try device.stateDirectory.writeSequences(

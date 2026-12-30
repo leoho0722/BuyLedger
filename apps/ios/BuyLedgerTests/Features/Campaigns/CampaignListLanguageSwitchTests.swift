@@ -29,7 +29,8 @@ struct CampaignListLanguageSwitchTests {
         english.language = .english
         let englishSupport = AppCoordinatorTestSupport(session: english)
         let englishHost = CampaignListStoreFactory.Handle(fixed: .makeSample(content: .failed)).host
-        let englishWindow = try await ViewLayoutMeasurer().show(
+        let measurer = ViewLayoutMeasurer()
+        let englishWindow = try await measurer.show(
             Harness(session: englishSupport.dependencies.session, host: englishHost) {}
         )
         defer { close(englishWindow) }
@@ -37,7 +38,7 @@ struct CampaignListLanguageSwitchTests {
         let applied = AsyncStream<Void>.makeStream()
         let support = AppCoordinatorTestSupport()
         let host = CampaignListStoreFactory.Handle(fixed: .makeSample(content: .failed)).host
-        let window = try await ViewLayoutMeasurer().show(
+        let window = try await measurer.show(
             Harness(session: support.dependencies.session, host: host) {
                 applied.continuation.yield()
             }

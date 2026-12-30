@@ -15,6 +15,9 @@ struct ResidueProbeDiskStore: Sendable {
 
     // MARK: - Properties
 
+    /// store 的檔名
+    static let storeFileName = "BuyLedger.store"
+
     /// 測試用的 SwiftData 容器
     let container: ModelContainer
 
@@ -44,7 +47,7 @@ struct ResidueProbeDiskStore: Sendable {
             .appendingPathComponent("BuyLedgerResidueProbe-\(UUID().uuidString)", isDirectory: true)
         try FileManager.default.createDirectory(at: directoryURL, withIntermediateDirectories: true)
         let configuration = ModelConfiguration(
-            url: directoryURL.appendingPathComponent("BuyLedger.store"),
+            url: directoryURL.appendingPathComponent(Self.storeFileName),
             cloudKitDatabase: .none
         )
         container = try TestContainerCreationLock.withLock {
@@ -75,13 +78,23 @@ extension ResidueProbeDiskStore {
 
     /// 暫存 store 的檔案位置
     var storeURL: URL {
-        directoryURL.appendingPathComponent("BuyLedger.store")
+        directoryURL.appendingPathComponent(Self.storeFileName)
     }
 }
 
 // MARK: - Internal Method
 
 extension ResidueProbeDiskStore {
+
+    /// 建立使用這個 store 的資料庫
+    ///
+    /// - Returns: 使用同一個容器與 store 目錄的資料庫
+    func makeDatabase() -> BuyLedgerDatabase {
+        BuyLedgerDatabase(
+            modelContainer: container,
+            resolveStoreDirectory: { [directoryURL] in directoryURL }
+        )
+    }
 
     /// 刪除暫存 store 所在目錄；刪不掉時記錄測試失敗
     func remove() {

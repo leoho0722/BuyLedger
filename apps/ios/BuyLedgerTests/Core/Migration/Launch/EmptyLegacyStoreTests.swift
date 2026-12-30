@@ -300,13 +300,14 @@ struct EmptyLegacyStoreTests {
         let device = try await makeDeviceWithoutLegacyRecords()
         let launch = await device.launch(device.makeAssembly())
         let root = device.locations.rootDirectory
-        try TestFileItem(url: root).setPermissions(0o555)
+        let item = TestFileItem(url: root)
+        try item.setPermissions(0o555)
 
         // When
         _ = await launch.perform(makeRequest(.restoreFromSharedLedger))
 
         // Then
-        try TestFileItem(url: root).setPermissions(0o755)
+        try item.setPermissions(0o755)
         #expect(launch.status.gate == .blocked(failedBlock))
         #expect(device.state?.primaryStore == .swiftData)
         #expect(try device.legacyPhotos().isEmpty)

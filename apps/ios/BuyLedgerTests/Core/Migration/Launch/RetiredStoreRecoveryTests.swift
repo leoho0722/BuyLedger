@@ -323,8 +323,9 @@ struct RetiredStoreRecoveryTests {
         let device = try await makeRetiredDevice()
         let checksum = try await device.legacyChecksum()
         let backupsDirectory = device.locations.backupsDirectory
+        let item = TestFileItem(url: backupsDirectory)
         if !isBackupWritable {
-            try TestFileItem(url: backupsDirectory).setPermissions(0o555)
+            try item.setPermissions(0o555)
         }
         let launch = await device.launch(at: resolutionTime, isLegacyStoreAvailable: false)
 
@@ -336,7 +337,7 @@ struct RetiredStoreRecoveryTests {
         _ = await launch.perform(.resolveBlock(.startEmpty, reason: .legacyStoreRetired))
 
         // Then
-        try TestFileItem(url: backupsDirectory).setPermissions(0o755)
+        try item.setPermissions(0o755)
         guard case .blocked(let block) = failedGate else {
             Issue.record("再匯入失敗之後沒有阻擋")
             return

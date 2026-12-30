@@ -8,7 +8,6 @@
 import BuyLedgerShared
 import BuyLedgerSharedCapabilities
 import BuyLedgerSharedPresentation
-import Foundation
 
 @testable import BuyLedger
 

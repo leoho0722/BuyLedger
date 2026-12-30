@@ -127,11 +127,12 @@ struct OrderEditStoreFactoryConflictTests {
     func conflict_捨棄修改_關閉並刪除暫存照片() async throws {
         try await SharedTestLedger().withEnvironment { environment in
             // Given
-            let access = OrderEditTestLedger(environment: environment).makeOrderAccess()
+            let ledger = OrderEditTestLedger(environment: environment)
+            let access = ledger.makeOrderAccess()
             let original = OrderEditStoreTestSupport.makeOrder()
             let current = OrderEditStoreTestSupport.makeOrder(notes: "別處的備註")
             try await access.putOrder(original)
-            let staged = try OrderEditTestLedger(environment: environment).makeStagedPhoto(
+            let staged = try ledger.makeStagedPhoto(
                 id: "P1",
                 content: Data("新照片".utf8)
             )
@@ -167,15 +168,16 @@ struct OrderEditStoreFactoryConflictTests {
     func conflict_兩個表單各換照片_後存的不寫入() async throws {
         try await SharedTestLedger().withEnvironment { environment in
             // Given
-            let access = OrderEditTestLedger(environment: environment).makeOrderAccess()
+            let ledger = OrderEditTestLedger(environment: environment)
+            let access = ledger.makeOrderAccess()
             try await access.putOrder(OrderEditStoreTestSupport.makeOrder())
             let firstContent = Data("第一個視窗".utf8)
             let secondContent = Data("第二個視窗".utf8)
-            let firstPhoto = try OrderEditTestLedger(environment: environment).makeStagedPhoto(
+            let firstPhoto = try ledger.makeStagedPhoto(
                 id: "P1",
                 content: firstContent
             )
-            let secondPhoto = try OrderEditTestLedger(environment: environment).makeStagedPhoto(
+            let secondPhoto = try ledger.makeStagedPhoto(
                 id: "P2",
                 content: secondContent
             )
@@ -258,7 +260,8 @@ struct OrderEditStoreFactoryConflictTests {
     func save_合併來源已改過_不合併並只能關閉() async throws {
         try await SharedTestLedger().withEnvironment { environment in
             // Given
-            let access = OrderEditTestLedger(environment: environment).makeOrderAccess()
+            let ledger = OrderEditTestLedger(environment: environment)
+            let access = ledger.makeOrderAccess()
             let primary = OrderEditStoreTestSupport.makeOrder()
             let secondary = LedgerOrder.fixture(id: "A0002", customer: primary.customer)
             let changedSecondary = LedgerOrder.fixture(
@@ -272,7 +275,7 @@ struct OrderEditStoreFactoryConflictTests {
                 secondaryId: "A0002",
                 keptPhotoHashes: []
             )
-            let handle = await OrderEditTestLedger(environment: environment).openForm(seed)
+            let handle = await ledger.openForm(seed)
             try await access.putOrder(changedSecondary)
 
             // When
