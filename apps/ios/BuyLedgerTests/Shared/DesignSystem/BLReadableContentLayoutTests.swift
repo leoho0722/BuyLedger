@@ -381,8 +381,8 @@ struct BLReadableContentLayoutTests {
     @MainActor
     func blReadableContent_長繁中文字_高度與未修飾640自然排版參照值相符且拒絕單行截斷() async throws {
         // Given
-        // 獨立參照量測 (在 640 寬的向下自然延伸捲動區域中量測未修飾文字)
         let measurer = ViewLayoutMeasurer()
+        // 獨立參照量測 (在 640 寬的向下自然延伸捲動區域中量測未修飾文字)
         let oracleSnapshot = try await measurer.measureLayout(
             containerSize: CGSize(width: Self.literalCandidateTextWidth, height: 2000)
         ) {
@@ -449,8 +449,8 @@ struct BLReadableContentLayoutTests {
     @MainActor
     func blReadableContent_長英文文字_高度與未修飾640自然排版參照值相符且拒絕單行截斷() async throws {
         // Given
-        // 獨立參照量測
         let measurer = ViewLayoutMeasurer()
+        // 獨立參照量測
         let oracleSnapshot = try await measurer.measureLayout(
             containerSize: CGSize(width: Self.literalCandidateTextWidth, height: 2000)
         ) {

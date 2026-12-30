@@ -134,9 +134,7 @@ struct InsightsStoreBridgeTests {
                 facade.currentState(),
                 reader: .failingOnUnreadable
             ).selectedRange
-            let analytics = try #require(
-                try await reader.settledAnalytics(range: .thirtyDays)
-            )
+            let analytics = try #require(try await reader.settledAnalytics(range: .thirtyDays))
 
             // Then
             #expect(selectedRange == .thirtyDays)

@@ -299,12 +299,10 @@ struct BLReadableScrollContentLayoutTests {
     func blReadableScrollContent_窄容器_沿用系統預設邊距() async throws {
         // Given
         let containerSize = CGSize(width: 393, height: 852)
+        let measurer = ViewLayoutMeasurer()
 
         // When
-        let measurer = ViewLayoutMeasurer()
-        let baselineSnapshot = try await measurer.measureLayout(
-            containerSize: containerSize
-        ) {
+        let baselineSnapshot = try await measurer.measureLayout(containerSize: containerSize) {
             scrollSample(isReadable: false)
         }
         let snapshot = try await measurer.measureLayout(containerSize: containerSize) {
@@ -404,17 +402,13 @@ struct BLReadableScrollContentLayoutTests {
         // Given
         let containerSize = CGSize(width: 1024, height: 768)
         let expectedDifference: CGFloat = 40
+        let measurer = ViewLayoutMeasurer()
 
         // When
-        let measurer = ViewLayoutMeasurer()
-        let textSnapshot = try await measurer.measureLayout(
-            containerSize: containerSize
-        ) {
+        let textSnapshot = try await measurer.measureLayout(containerSize: containerSize) {
             listSample(type: .text)
         }
-        let formSnapshot = try await measurer.measureLayout(
-            containerSize: containerSize
-        ) {
+        let formSnapshot = try await measurer.measureLayout(containerSize: containerSize) {
             listSample(type: .form)
         }
         let textVerified = try #require(textSnapshot, "未能取得套用 .text 的分組清單量測快照")
@@ -486,17 +480,13 @@ struct BLReadableScrollContentLayoutTests {
         // Given
         let containerSize = CGSize(width: 1024, height: 768)
         let expectedDifference: CGFloat = 40
+        let measurer = ViewLayoutMeasurer()
 
         // When
-        let measurer = ViewLayoutMeasurer()
-        let textSnapshot = try await measurer.measureLayout(
-            containerSize: containerSize
-        ) {
+        let textSnapshot = try await measurer.measureLayout(containerSize: containerSize) {
             formSample(type: .text)
         }
-        let formSnapshot = try await measurer.measureLayout(
-            containerSize: containerSize
-        ) {
+        let formSnapshot = try await measurer.measureLayout(containerSize: containerSize) {
             formSample(type: .form)
         }
         let textVerified = try #require(textSnapshot, "未能取得套用 .text 的表單量測快照")

@@ -267,8 +267,8 @@ struct MigrationMoveAsideTests {
         try await device.importLegacyStore()
         let directory = device.locations.rootDirectory
         try FileManager.default.removeItem(at: device.stateDirectory.stateFileURL)
-        // 目錄不能新增檔案，共用資料庫在下一層，仍然可以寫入
         let item = TestFileItem(url: directory)
+        // 目錄不能新增檔案，共用資料庫在下一層，仍然可以寫入
         try item.setPermissions(0o555)
 
         // When

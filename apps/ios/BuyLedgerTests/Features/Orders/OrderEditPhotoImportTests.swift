@@ -44,10 +44,7 @@ struct OrderEditPhotoImportTests {
                 OrderEditStoreTestSupport.makeOrder(photos: [contents[0]])
             )
             let staged = try zip(["B", "C"], contents.dropFirst()).map { id, content in
-                try ledger.makeStagedPhoto(
-                    id: id,
-                    content: content
-                )
+                try ledger.makeStagedPhoto(id: id, content: content)
             }
             let seed = OrderEditSeed.Existing(orderId: "A0001")
             let handle = await ledger.openForm(seed)
@@ -222,10 +219,7 @@ struct OrderEditPhotoImportTests {
             try await makeOrderMissingSecondPhoto(in: environment)
             let added = Data("第三張".utf8)
             let ledger = OrderEditTestLedger(environment: environment)
-            let staged = try ledger.makeStagedPhoto(
-                id: "C",
-                content: added
-            )
+            let staged = try ledger.makeStagedPhoto(id: "C", content: added)
             let handle = await ledger.openForm(existingOrder)
 
             // When
@@ -282,10 +276,7 @@ struct OrderEditPhotoImportTests {
             // Given
             let ledger = OrderEditTestLedger(environment: environment)
             let staged = try (1...5).map { index in
-                try ledger.makeStagedPhoto(
-                    id: "P\(index)",
-                    content: Data("照片 \(index)".utf8)
-                )
+                try ledger.makeStagedPhoto(id: "P\(index)", content: Data("照片 \(index)".utf8))
             }
             let seed = OrderEditSeed.New(campaignName: nil)
             let handle = await ledger.openForm(seed)
@@ -312,10 +303,7 @@ struct OrderEditPhotoImportTests {
             // Given
             let ledger = OrderEditTestLedger(environment: environment)
             let staged = try (1...6).map { index in
-                try ledger.makeStagedPhoto(
-                    id: "P\(index)",
-                    content: Data("照片 \(index)".utf8)
-                )
+                try ledger.makeStagedPhoto(id: "P\(index)", content: Data("照片 \(index)".utf8))
             }
             let paths = staged.map(\.path)
             let seed = OrderEditSeed.New(campaignName: nil)

@@ -106,10 +106,10 @@ struct MigrationStateStoreSequenceTests {
         let content = #"{"writeIntentSequence": 7, "secondaryAppliedSequence": 7}"#
         try Data(content.utf8).write(to: fileURL)
         let store = directory.makeStore()
+        let item = TestFileItem(url: fileURL)
 
         // When
         try store.recordKeepsLedgerOnRebuild(true)
-        let item = TestFileItem(url: fileURL)
         let keptObject = try item.readObject()
         let keptSequences = directory.makeStore().sequences
         try store.recordKeepsLedgerOnRebuild(false)

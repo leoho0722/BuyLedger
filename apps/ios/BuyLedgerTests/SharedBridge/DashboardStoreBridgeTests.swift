@@ -127,10 +127,7 @@ struct DashboardStoreBridgeTests {
         try await SharedTestLedger().withEnvironment { environment in
             // Given
             let ledger = InsightsTestLedger(environment: environment)
-            try await ledger.save(
-                orders: [makeOrder(id: "1")],
-                campaigns: []
-            )
+            try await ledger.save(orders: [makeOrder(id: "1")], campaigns: [])
             let facade = environment.object.makeDashboardStore()
             defer { facade.close() }
             _ = try await settledOverview(of: facade)
@@ -141,10 +138,7 @@ struct DashboardStoreBridgeTests {
             )
 
             // When
-            try await ledger.save(
-                orders: [makeOrder(id: "2")],
-                campaigns: []
-            )
+            try await ledger.save(orders: [makeOrder(id: "2")], campaigns: [])
             let hidden = try await firstState(of: facade) { $0.activeOrderCount == 2 }
             facade.send(
                 intent: SharedPresentation.dashboard.DashboardIntent.TabVisibilityChanged(

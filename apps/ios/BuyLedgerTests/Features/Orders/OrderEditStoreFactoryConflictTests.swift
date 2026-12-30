@@ -132,10 +132,7 @@ struct OrderEditStoreFactoryConflictTests {
             let original = OrderEditStoreTestSupport.makeOrder()
             let current = OrderEditStoreTestSupport.makeOrder(notes: "別處的備註")
             try await access.putOrder(original)
-            let staged = try ledger.makeStagedPhoto(
-                id: "P1",
-                content: Data("新照片".utf8)
-            )
+            let staged = try ledger.makeStagedPhoto(id: "P1", content: Data("新照片".utf8))
             let handle = await openExistingForm(in: environment)
             handle.host.send(PhotoImportResult(photos: [staged], failedCount: 0).importedIntent)
             try await access.putOrder(current)
@@ -173,14 +170,8 @@ struct OrderEditStoreFactoryConflictTests {
             try await access.putOrder(OrderEditStoreTestSupport.makeOrder())
             let firstContent = Data("第一個視窗".utf8)
             let secondContent = Data("第二個視窗".utf8)
-            let firstPhoto = try ledger.makeStagedPhoto(
-                id: "P1",
-                content: firstContent
-            )
-            let secondPhoto = try ledger.makeStagedPhoto(
-                id: "P2",
-                content: secondContent
-            )
+            let firstPhoto = try ledger.makeStagedPhoto(id: "P1", content: firstContent)
+            let secondPhoto = try ledger.makeStagedPhoto(id: "P2", content: secondContent)
             let first = await openExistingForm(in: environment)
             let second = await openExistingForm(in: environment)
             first.host.send(PhotoImportResult(photos: [firstPhoto], failedCount: 0).importedIntent)
