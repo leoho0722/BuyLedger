@@ -75,8 +75,8 @@ struct BLSparklineTests {
     }
 
     /// 驗證英文 locale 下，預設的資料點朗讀文字依 `locale` 解析為英文，不寫死正體中文
-    @MainActor
     @Test
+    @MainActor
     func defaultOrdinalDescription_英文環境_顯示英文順位() {
         // Given
         let sparkline = BLSparkline(data: [])
@@ -90,8 +90,8 @@ struct BLSparklineTests {
     }
 
     /// 驗證正體中文 locale 下，預設的資料點朗讀文字依 `locale` 解析為正體中文
-    @MainActor
     @Test
+    @MainActor
     func defaultOrdinalDescription_正體中文環境_顯示中文順位() {
         // Given
         let sparkline = BLSparkline(data: [])
