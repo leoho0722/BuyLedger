@@ -9,7 +9,7 @@ import Foundation
 import LKAIKit
 import OSLog
 
-/// AI 摘要的串流入口；`init()` 建立正式 App 使用的實作
+/// AI 摘要的串流入口；`init(sessionConfiguration:)` 建立正式實作
 struct AISummaryService: Sendable {
 
     // MARK: - Properties

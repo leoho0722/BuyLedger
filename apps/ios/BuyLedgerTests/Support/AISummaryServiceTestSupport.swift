@@ -123,7 +123,7 @@ private extension AISummaryServiceTestSupport {
 
     /// 建立使用 `MockChatURLProtocol` 的連線設定
     ///
-    /// - Returns: 除了替身 `URLProtocol`，其他設定和正式 App 相同的連線設定
+    /// - Returns: 和正式 App 一樣使用 `.ephemeral`，另外加上替身 `URLProtocol` 的連線設定
     static func makeSessionConfiguration() -> URLSessionConfiguration {
         let configuration = URLSessionConfiguration.ephemeral
         configuration.protocolClasses = [MockChatURLProtocol.self]

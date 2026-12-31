@@ -14,16 +14,12 @@ import Testing
 @MainActor
 struct BLPhotoViewerTests {
 
-    // MARK: - Properties
-
-    /// 沒有照片的檢視器
-    private let viewer = BLPhotoViewer(photos: [], initialIndex: 0)
-
     // spectra-scenario: motion-preference-adaptation / Zoom animation honors the preference
     /// 驗證減少動態效果開啟時，不使用縮放動畫
     @Test
     func zoomAnimation_減少動態效果_不使用縮放動畫() {
         // Given
+        let viewer = BLPhotoViewer(photos: [], initialIndex: 0)
         let isReduceMotionEnabled = true
 
         // When
@@ -39,6 +35,7 @@ struct BLPhotoViewerTests {
     @Test
     func zoomAnimation_關閉減少動態效果_保留快速縮放動畫() throws {
         // Given
+        let viewer = BLPhotoViewer(photos: [], initialIndex: 0)
         let isReduceMotionEnabled = false
 
         // When
