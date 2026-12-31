@@ -27,7 +27,7 @@ struct OrderSourceManagementStoreFactoryTests {
     func make_共用資料庫_可以開啟新增表單() async throws {
         try await SharedTestLedger().withEnvironment { environment in
             // Given
-            let handle = OrderSourceManagementStoreFactory.live(environment: environment).make()
+            let handle = OrderSourceManagementStoreFactory(environment: environment).make()
             let initial = handle.host.viewState
 
             // When
@@ -48,7 +48,7 @@ struct OrderSourceManagementStoreFactoryTests {
     func send_輸入名稱後捨棄_關閉表單並收起鍵盤() async throws {
         try await SharedTestLedger().withEnvironment { environment in
             // Given
-            let handle = OrderSourceManagementStoreFactory.live(environment: environment).make()
+            let handle = OrderSourceManagementStoreFactory(environment: environment).make()
             handle.host.send(OrderSourceManagementIntent.AddTapped.shared)
             handle.host.focusedField = .name
 
@@ -80,7 +80,7 @@ struct OrderSourceManagementStoreFactoryTests {
             let access = SharedLookupTestAccess(environment: environment)
             try await access.putOrderSource(.fixture(name: "蝦皮"))
             try await access.putFeeItem(.fixture(name: "平台手續費", calculation: .rate))
-            let handle = OrderSourceManagementStoreFactory.live(environment: environment).make()
+            let handle = OrderSourceManagementStoreFactory(environment: environment).make()
             handle.host.send(OrderSourceManagementIntent.EditTapped(name: "蝦皮"))
             await waitForForm(of: handle.host)
             handle.host.send(OrderSourceManagementIntent.NameChanged(name: "蝦皮商城"))

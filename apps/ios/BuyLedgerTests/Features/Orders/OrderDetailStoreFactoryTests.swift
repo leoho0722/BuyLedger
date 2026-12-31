@@ -31,7 +31,7 @@ struct OrderDetailStoreFactoryTests {
             let access = makeOrderAccess(environment)
             try await access.putOrder(makeOrder())
             let ordersBefore = try await access.fetchOrders()
-            let handle = OrderDetailStoreFactory.live(environment: environment).make("O1")
+            let handle = OrderDetailStoreFactory(environment: environment).make("O1")
             let initial = handle.host.viewState
             await handle.host.waitUntil { $0.loadedContent != nil }
 
@@ -68,7 +68,7 @@ struct OrderDetailStoreFactoryTests {
             // Given
             let access = makeOrderAccess(environment)
             try await access.putOrder(makeOrder())
-            let handle = OrderDetailStoreFactory.live(environment: environment).make("O1")
+            let handle = OrderDetailStoreFactory(environment: environment).make("O1")
             await handle.host.waitUntil { $0.loadedContent != nil }
 
             // When
@@ -94,7 +94,7 @@ struct OrderDetailStoreFactoryTests {
             // Given
             let access = makeOrderAccess(environment)
             try await access.putOrder(makeOrder())
-            let handle = OrderDetailStoreFactory.live(environment: environment).make("O1")
+            let handle = OrderDetailStoreFactory(environment: environment).make("O1")
             await handle.host.waitUntil { $0.loadedContent != nil }
 
             // When
@@ -120,7 +120,7 @@ struct OrderDetailStoreFactoryTests {
             // Given
             let access = makeOrderAccess(environment)
             try await access.putOrder(makeOrder())
-            let handle = OrderDetailStoreFactory.live(environment: environment).make("O1")
+            let handle = OrderDetailStoreFactory(environment: environment).make("O1")
             await handle.host.waitUntil { $0.loadedContent != nil }
 
             // When
@@ -153,7 +153,7 @@ struct OrderDetailStoreFactoryTests {
             // Given
             let access = makeOrderAccess(environment)
             try await access.putOrder(makeOrder())
-            let handle = OrderDetailStoreFactory.live(environment: environment).make("O1")
+            let handle = OrderDetailStoreFactory(environment: environment).make("O1")
             await handle.host.waitUntil { $0.loadedContent != nil }
 
             // When

@@ -20,6 +20,51 @@ struct AISummaryStoreFactory: Sendable {
     var make: Make
 }
 
+// MARK: - Init
+
+/// 寫在 extension 才能保留合成的 memberwise init
+extension AISummaryStoreFactory {
+
+    /// 以共用物件建立正式的工廠，每次建立都使用同一個共用資料庫
+    ///
+    /// - Parameter environment: App 的共用物件
+    init(environment: KotlinReference<SharedEnvironment>) {
+        self.init(make: { request in
+            SharedStoreHandle(
+                source: Source(
+                    environment.object.makeAiSummaryStore(
+                        prompt: request.prompt,
+                        providerId: request.providerID,
+                        chosenModel: request.chosenModel
+                    )
+                )
+            )
+        })
+    }
+}
+
+private extension AISummaryStoreFactory.Source {
+
+    /// 把外觀類別的成員接成宿主的入口
+    ///
+    /// - Parameter facade: AI 摘要的共用 Store
+    init(_ facade: SharedPresentation.aisummary.AiSummaryStoreFacade) {
+        self.init(
+            state: facade.state,
+            outputSequence: facade.outputSequence,
+            currentState: {
+                facade.currentState()
+            },
+            makeViewState: { AISummaryViewState($0) },
+            send: { facade.send(intent: $0) },
+            takeOutputs: {
+                facade.takeOutputs().map { AISummaryViewOutput($0) }
+            },
+            close: { facade.close() }
+        )
+    }
+}
+
 // MARK: - Nested Types
 
 extension AISummaryStoreFactory {
@@ -64,7 +109,7 @@ extension AISummaryStoreFactory {
     /// Preview 顯示固定的摘要，不建立 Store 也不呼叫 AI 服務
     static var previewValue: Self {
         assert(
-            RuntimeEnvironment.allowsPreviewStub,
+            RuntimeEnvironment().allowsPreviewStub,
             "AISummaryStoreFactory.previewValue 只能在 Preview、UI Test 或單元測試中使用"
         )
         return Self(make: { _ in Handle(fixed: .sample) })
@@ -72,54 +117,3 @@ extension AISummaryStoreFactory {
 }
 
 #endif
-
-// MARK: - Internal Method
-
-extension AISummaryStoreFactory {
-
-    /// 以共用物件建立正式的工廠
-    ///
-    /// - Parameter environment: App 的共用物件
-    /// - Returns: 每次建立都使用同一個共用資料庫的工廠
-    static func live(environment: KotlinReference<SharedEnvironment>) -> Self {
-        Self(make: { request in
-            SharedStoreHandle(
-                source: Self.source(
-                    of: environment.object.makeAiSummaryStore(
-                        prompt: request.prompt,
-                        providerId: request.providerID,
-                        chosenModel: request.chosenModel
-                    )
-                )
-            )
-        })
-    }
-}
-
-// MARK: - Private Method
-
-private extension AISummaryStoreFactory {
-
-    /// 把外觀類別的成員接成宿主的入口
-    ///
-    /// - Parameter facade: AI 摘要的共用 Store
-    /// - Returns: 宿主的入口
-    @MainActor
-    static func source(
-        of facade: SharedPresentation.aisummary.AiSummaryStoreFacade
-    ) -> Source {
-        Source(
-            state: facade.state,
-            outputSequence: facade.outputSequence,
-            currentState: {
-                facade.currentState()
-            },
-            makeViewState: { AISummaryViewState($0) },
-            send: { facade.send(intent: $0) },
-            takeOutputs: {
-                facade.takeOutputs().map { AISummaryViewOutput($0) }
-            },
-            close: { facade.close() }
-        )
-    }
-}

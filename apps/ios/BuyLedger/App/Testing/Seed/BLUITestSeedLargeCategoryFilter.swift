@@ -35,7 +35,7 @@ extension BLUITestSeedLargeCategoryFilter {
     /// `categoryFilterLarge` 的付款方式主檔，「付款方式 01」至「付款方式 30」，皆非無卡、非銀行轉帳
     var paymentMethods: [PaymentMethodInfo] {
         (1...30).map {
-            PaymentMethodInfo(name: String(format: "付款方式 %02d", $0), flags: .none)
+            PaymentMethodInfo(name: String(format: "付款方式 %02d", $0))
         }
     }
 }

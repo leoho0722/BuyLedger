@@ -19,6 +19,43 @@ struct FxStoreFactory: Sendable {
     var make: Make
 }
 
+// MARK: - Init
+
+/// 寫在 extension 才能保留合成的 memberwise init
+extension FxStoreFactory {
+
+    /// 以共用物件建立正式的工廠，每次建立都使用同一個共用資料庫
+    ///
+    /// - Parameter environment: App 的共用物件
+    init(environment: KotlinReference<SharedEnvironment>) {
+        self.init(make: {
+            SharedStoreHandle(source: Source(environment.object.makeFxStore()))
+        })
+    }
+}
+
+private extension FxStoreFactory.Source {
+
+    /// 把外觀類別的成員接成宿主的入口
+    ///
+    /// - Parameter facade: 匯率頁的共用 Store
+    init(_ facade: SharedPresentation.fx.FxStoreFacade) {
+        let reader = SharedFieldReader(screenName: "匯率頁")
+        self.init(
+            state: facade.state,
+            outputSequence: facade.outputSequence,
+            currentState: {
+                facade.currentState()
+            },
+            makeViewState: { FxViewState($0, reader: reader) },
+            send: { facade.send(intent: $0) },
+            // 共用模組的匯率頁沒有輸出
+            takeOutputs: { [] },
+            close: { facade.close() }
+        )
+    }
+}
+
 // MARK: - Nested Types
 
 extension FxStoreFactory {
@@ -57,7 +94,7 @@ extension FxStoreFactory {
     /// Preview 顯示固定的內容，不建立 Store 也不需要資料庫
     static var previewValue: Self {
         assert(
-            RuntimeEnvironment.allowsPreviewStub,
+            RuntimeEnvironment().allowsPreviewStub,
             "FxStoreFactory.previewValue 只能在 Preview、UI Test 或單元測試中使用"
         )
         return Self(make: { Handle(fixed: .sample) })
@@ -65,44 +102,3 @@ extension FxStoreFactory {
 }
 
 #endif
-
-// MARK: - Internal Method
-
-extension FxStoreFactory {
-
-    /// 以共用物件建立正式的工廠
-    ///
-    /// - Parameter environment: App 的共用物件
-    /// - Returns: 每次建立都使用同一個共用資料庫的工廠
-    static func live(environment: KotlinReference<SharedEnvironment>) -> Self {
-        Self(make: {
-            SharedStoreHandle(source: Self.source(of: environment.object.makeFxStore()))
-        })
-    }
-}
-
-// MARK: - Private Method
-
-private extension FxStoreFactory {
-
-    /// 把外觀類別的成員接成宿主的入口
-    ///
-    /// - Parameter facade: 匯率頁的共用 Store
-    /// - Returns: 宿主的入口
-    @MainActor
-    static func source(of facade: SharedPresentation.fx.FxStoreFacade) -> Source {
-        let reader = SharedFieldReader(screenName: "匯率頁")
-        return Source(
-            state: facade.state,
-            outputSequence: facade.outputSequence,
-            currentState: {
-                facade.currentState()
-            },
-            makeViewState: { FxViewState($0, reader: reader) },
-            send: { facade.send(intent: $0) },
-            // 共用模組的匯率頁沒有輸出
-            takeOutputs: { [] },
-            close: { facade.close() }
-        )
-    }
-}

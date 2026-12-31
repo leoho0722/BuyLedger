@@ -51,7 +51,7 @@ struct BLUITestHarnessNormalLaunchTests {
         #expect(platform.fixedTime == nil)
         #expect(platform.fixedTimeZone == nil)
         #expect(platform.openWebPage == nil)
-        #expect(platform.migrationFileLocations == .production)
+        #expect(platform.migrationFileLocations.rootDirectory == .applicationSupportDirectory)
         #expect(platform.userDefaultsStore is UserDefaultsStore)
     }
 

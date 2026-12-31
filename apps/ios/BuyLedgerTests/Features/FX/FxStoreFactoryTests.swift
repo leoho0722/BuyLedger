@@ -22,7 +22,7 @@ struct FxStoreFactoryTests {
     func make_共用資料庫_一開始在讀取匯率() async throws {
         try await SharedTestLedger().withEnvironment { environment in
             // Given
-            let factory = FxStoreFactory.live(environment: environment)
+            let factory = FxStoreFactory(environment: environment)
 
             // When
             let handle = factory.make()
@@ -42,7 +42,7 @@ struct FxStoreFactoryTests {
     func send_輸入金額_立即更新且焦點不動() async throws {
         try await SharedTestLedger().withEnvironment { environment in
             // Given
-            let handle = FxStoreFactory.live(environment: environment).make()
+            let handle = FxStoreFactory(environment: environment).make()
             handle.host.focusedField = .amount
 
             // When
@@ -62,7 +62,7 @@ struct FxStoreFactoryTests {
     func send_開啟幣別選擇器_收起鍵盤() async throws {
         try await SharedTestLedger().withEnvironment { environment in
             // Given
-            let handle = FxStoreFactory.live(environment: environment).make()
+            let handle = FxStoreFactory(environment: environment).make()
             handle.host.focusedField = .amount
 
             // When

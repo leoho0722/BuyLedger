@@ -22,6 +22,23 @@ struct CampaignsStoreFactories: Sendable {
     var campaignEditForm: CampaignEditFormStoreFactory
 }
 
+// MARK: - Init
+
+/// 寫在 extension 才能保留合成的 memberwise init
+extension CampaignsStoreFactories {
+
+    /// 以共用物件建立正式使用的一組，每個畫面都使用同一個共用資料庫
+    ///
+    /// - Parameter environment: App 的共用物件
+    init(environment: KotlinReference<SharedEnvironment>) {
+        self.init(
+            campaignList: CampaignListStoreFactory(environment: environment),
+            campaignDetail: CampaignDetailStoreFactory(environment: environment),
+            campaignEditForm: CampaignEditFormStoreFactory(environment: environment)
+        )
+    }
+}
+
 // MARK: - Computed Properties
 
 #if DEBUG
@@ -39,20 +56,3 @@ extension CampaignsStoreFactories {
 }
 
 #endif
-
-// MARK: - Internal Method
-
-extension CampaignsStoreFactories {
-
-    /// 以共用物件建立正式使用的一組
-    ///
-    /// - Parameter environment: App 的共用物件
-    /// - Returns: 每個畫面都使用同一個共用資料庫的工廠
-    static func live(environment: KotlinReference<SharedEnvironment>) -> Self {
-        Self(
-            campaignList: .live(environment: environment),
-            campaignDetail: .live(environment: environment),
-            campaignEditForm: .live(environment: environment)
-        )
-    }
-}

@@ -20,6 +20,48 @@ struct LookupManagementStoreFactory: Sendable {
     var make: Make
 }
 
+// MARK: - Init
+
+/// 寫在 extension 才能保留合成的 memberwise init
+extension LookupManagementStoreFactory {
+
+    /// 以共用物件建立正式的工廠，每次建立都使用同一個共用資料庫
+    ///
+    /// - Parameter environment: App 的共用物件
+    init(environment: KotlinReference<SharedEnvironment>) {
+        self.init(make: { kind in
+            SharedStoreHandle(
+                source: Source(
+                    environment.object.makeLookupManagementStore(
+                        kind: kind.sharedKind
+                    )
+                )
+            )
+        })
+    }
+}
+
+private extension LookupManagementStoreFactory.Source {
+
+    /// 把外觀類別的成員接成宿主的入口
+    ///
+    /// - Parameter facade: 主檔管理頁的共用 Store
+    init(_ facade: SharedPresentation.lookups.management.LookupManagementStoreFacade) {
+        self.init(
+            state: facade.state,
+            outputSequence: facade.outputSequence,
+            currentState: {
+                facade.currentState()
+            },
+            makeViewState: { LookupManagementViewState($0) },
+            send: { facade.send(intent: $0) },
+            // 共用模組的主檔管理頁沒有輸出
+            takeOutputs: { [] },
+            close: { facade.close() }
+        )
+    }
+}
+
 // MARK: - Nested Types
 
 extension LookupManagementStoreFactory {
@@ -60,7 +102,7 @@ extension LookupManagementStoreFactory {
     /// Preview 顯示固定的主檔清單，不建立 Store 也不需要資料庫
     static var previewValue: Self {
         assert(
-            RuntimeEnvironment.allowsPreviewStub,
+            RuntimeEnvironment().allowsPreviewStub,
             "LookupManagementStoreFactory.previewValue 只能在 Preview、UI Test 或單元測試中使用"
         )
         return Self(make: { _ in Handle(fixed: .sample) })
@@ -69,66 +111,16 @@ extension LookupManagementStoreFactory {
 
 #endif
 
-// MARK: - Internal Method
-
-extension LookupManagementStoreFactory {
-
-    /// 以共用物件建立正式的工廠
-    ///
-    /// - Parameter environment: App 的共用物件
-    /// - Returns: 每次建立都使用同一個共用資料庫的工廠
-    static func live(environment: KotlinReference<SharedEnvironment>) -> Self {
-        Self(make: { kind in
-            SharedStoreHandle(
-                source: Self.source(
-                    of: environment.object.makeLookupManagementStore(
-                        kind: Self.sharedKind(of: kind)
-                    )
-                )
-            )
-        })
-    }
-}
-
-// MARK: - Private Method
-
-private extension LookupManagementStoreFactory {
-
-    /// 把外觀類別的成員接成宿主的入口
-    ///
-    /// - Parameter facade: 主檔管理頁的共用 Store
-    /// - Returns: 宿主的入口
-    @MainActor
-    static func source(
-        of facade: SharedPresentation.lookups.management.LookupManagementStoreFacade
-    ) -> Source {
-        Source(
-            state: facade.state,
-            outputSequence: facade.outputSequence,
-            currentState: {
-                facade.currentState()
-            },
-            makeViewState: { LookupManagementViewState($0) },
-            send: { facade.send(intent: $0) },
-            // 共用模組的主檔管理頁沒有輸出
-            takeOutputs: { [] },
-            close: { facade.close() }
-        )
-    }
+private extension LookupManagedKind {
 
     /// 建立 Store 時使用的共用模組主檔種類
-    ///
-    /// - Parameter kind: 管理頁的主檔種類
-    /// - Returns: 共用模組的主檔種類
-    static func sharedKind(
-        of kind: LookupManagedKind
-    ) -> SharedPresentation.lookups.management.LookupManagementKind {
-        switch kind {
+    var sharedKind: SharedPresentation.lookups.management.LookupManagementKind {
+        switch self {
         case .category:
-            return .CATEGORY
+            .CATEGORY
 
         case .reconciliationStatus:
-            return .RECONCILIATION_STATUS
+            .RECONCILIATION_STATUS
         }
     }
 }

@@ -28,7 +28,7 @@ struct OrderListStoreFactoryTests {
     func make_共用資料庫_初始狀態是載入中() async throws {
         try await SharedTestLedger().withEnvironment { environment in
             // Given
-            let factory = OrderListStoreFactory.live(environment: environment)
+            let factory = OrderListStoreFactory(environment: environment)
 
             // When
             let handle = factory.make()

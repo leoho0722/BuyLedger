@@ -27,7 +27,7 @@ struct CampaignDetailStoreFactoryTests {
         try await SharedTestLedger().withEnvironment { environment in
             // Given
             try await seed(environment)
-            let handle = CampaignDetailStoreFactory.live(environment: environment).make(
+            let handle = CampaignDetailStoreFactory(environment: environment).make(
                 makeRequest(isShowingUnpaidOnly: true)
             )
             let initial = handle.host.viewState
@@ -56,7 +56,7 @@ struct CampaignDetailStoreFactoryTests {
         try await SharedTestLedger().withEnvironment { environment in
             // Given
             try await seed(environment)
-            let handle = CampaignDetailStoreFactory.live(environment: environment)
+            let handle = CampaignDetailStoreFactory(environment: environment)
                 .make(makeRequest())
             await handle.host.waitUntil { $0.content != .loading }
             let access = makeOrderAccess(environment)
@@ -90,7 +90,7 @@ struct CampaignDetailStoreFactoryTests {
         try await SharedTestLedger().withEnvironment { environment in
             // Given
             try await seed(environment)
-            let handle = CampaignDetailStoreFactory.live(environment: environment)
+            let handle = CampaignDetailStoreFactory(environment: environment)
                 .make(makeRequest())
             await handle.host.waitUntil { $0.content != .loading }
 
@@ -114,7 +114,7 @@ struct CampaignDetailStoreFactoryTests {
         try await SharedTestLedger().withEnvironment { environment in
             // Given
             try await seed(environment)
-            let handle = CampaignDetailStoreFactory.live(environment: environment)
+            let handle = CampaignDetailStoreFactory(environment: environment)
                 .make(makeRequest())
             await handle.host.waitUntil { $0.content != .loading }
 
@@ -155,7 +155,7 @@ struct CampaignDetailStoreFactoryTests {
             )
 
             // When
-            let handle = CampaignDetailStoreFactory.live(environment: environment)
+            let handle = CampaignDetailStoreFactory(environment: environment)
                 .make(makeRequest())
             await handle.host.waitUntil { $0.content != .loading }
 

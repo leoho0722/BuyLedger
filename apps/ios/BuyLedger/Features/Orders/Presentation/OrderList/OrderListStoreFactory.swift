@@ -19,6 +19,45 @@ struct OrderListStoreFactory: Sendable {
     var make: Make
 }
 
+// MARK: - Init
+
+/// 寫在 extension 才能保留合成的 memberwise init
+extension OrderListStoreFactory {
+
+    /// 以共用物件建立正式的工廠，每次建立都使用同一個共用資料庫
+    ///
+    /// - Parameter environment: App 的共用物件
+    init(environment: KotlinReference<SharedEnvironment>) {
+        self.init(make: {
+            SharedStoreHandle(source: Source(environment.object.makeOrderListStore()))
+        })
+    }
+}
+
+private extension OrderListStoreFactory.Source {
+
+    /// 把外觀類別的成員接成宿主的入口
+    ///
+    /// - Parameter facade: 訂單清單的共用 Store
+    init(_ facade: SharedPresentation.orderlist.OrderListStoreFacade) {
+        let reader = SharedFieldReader(screenName: "訂單清單")
+        let rows = OrderListViewState.RowCache()
+        self.init(
+            state: facade.state,
+            outputSequence: facade.outputSequence,
+            currentState: {
+                facade.currentState()
+            },
+            makeViewState: { OrderListViewState($0, reader: reader, rows: rows) },
+            send: { facade.send(intent: $0) },
+            takeOutputs: {
+                facade.takeOutputs().map { OrderListViewOutput($0) }
+            },
+            close: { facade.close() }
+        )
+    }
+}
+
 // MARK: - Nested Types
 
 extension OrderListStoreFactory {
@@ -57,7 +96,7 @@ extension OrderListStoreFactory {
     /// Preview 顯示固定的訂單清單，不建立 Store 也不需要資料庫
     static var previewValue: Self {
         assert(
-            RuntimeEnvironment.allowsPreviewStub,
+            RuntimeEnvironment().allowsPreviewStub,
             "OrderListStoreFactory.previewValue 只能在 Preview、UI Test 或單元測試中使用"
         )
         return Self(make: { Handle(fixed: .sample) })
@@ -65,46 +104,3 @@ extension OrderListStoreFactory {
 }
 
 #endif
-
-// MARK: - Internal Method
-
-extension OrderListStoreFactory {
-
-    /// 以共用物件建立正式的工廠
-    ///
-    /// - Parameter environment: App 的共用物件
-    /// - Returns: 每次建立都使用同一個共用資料庫的工廠
-    static func live(environment: KotlinReference<SharedEnvironment>) -> Self {
-        Self(make: {
-            SharedStoreHandle(source: Self.source(of: environment.object.makeOrderListStore()))
-        })
-    }
-}
-
-// MARK: - Private Method
-
-private extension OrderListStoreFactory {
-
-    /// 把外觀類別的成員接成宿主的入口
-    ///
-    /// - Parameter facade: 訂單清單的共用 Store
-    /// - Returns: 宿主的入口
-    @MainActor
-    static func source(of facade: SharedPresentation.orderlist.OrderListStoreFacade) -> Source {
-        let reader = SharedFieldReader(screenName: "訂單清單")
-        let rows = OrderListViewState.RowCache()
-        return Source(
-            state: facade.state,
-            outputSequence: facade.outputSequence,
-            currentState: {
-                facade.currentState()
-            },
-            makeViewState: { OrderListViewState($0, reader: reader, rows: rows) },
-            send: { facade.send(intent: $0) },
-            takeOutputs: {
-                facade.takeOutputs().map { OrderListViewOutput($0) }
-            },
-            close: { facade.close() }
-        )
-    }
-}

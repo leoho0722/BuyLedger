@@ -7,7 +7,6 @@
 
 #if DEBUG
 
-import CryptoKit
 import Foundation
 
 // MARK: - Init
@@ -25,144 +24,57 @@ extension BackendClient {
         credentialRequests: BLUITestCredentialRequestCounter
     ) {
         let firstModelsReadGate = BLUITestFirstReadGate()
+        let stubs = BLUITestStubs()
+        let transportError = APIError.transport(
+            underlying: NSError(
+                domain: "com.leoho.BuyLedger.ui-test",
+                code: 1,
+                userInfo: [NSLocalizedDescriptionKey: "UI 測試的後端替身沒有這項內容。"]
+            )
+        )
         self.init(
             fetchResponse: { route throws(APIError) in
                 switch route {
                 case .currencies:
-                    return Self.makeCurrenciesResponse()
+                    return BackendResponse(currencyCodes: stubs.twdBasedRates.keys)
 
                 case .aiModels:
                     if let loadFailure = configuration.loadFailure,
                        loadFailure.target == .aiModels,
                        !loadFailure.isFirstReadOnly || firstModelsReadGate.consumeFailure() {
-                        throw Self.makeTransportError()
+                        throw transportError
                     }
-                    return BackendResponse(statusCode: 200, body: Data(BLUITestStubs.aiModels.utf8))
+                    return BackendResponse(statusCode: 200, body: Data(stubs.aiModels.utf8))
 
                 case .aiCredentials(let body):
                     credentialRequests.increment()
-                    return try Self.makeCredentialResponse(
-                        to: body,
-                        credential: BLUITestStubs.aiCredential,
+                    return try BLUITestCredentialIssuer(
+                        credential: stubs.aiCredential,
                         type: "access_token"
                     )
+                    .makeResponse(to: body)
 
                 case .exchangeRates:
-                    throw Self.makeTransportError()
+                    throw transportError
                 }
             }
         )
     }
 }
 
-// MARK: - Nested Types
+private extension BackendResponse {
 
-private extension BackendClient {
-
-    /// 後端讀到的憑證請求
-    struct CredentialRequest: Decodable {
-
-        /// 供應商代碼
-        let provider: String
-
-        /// 加密憑證使用的公鑰
-        let publicKey: Data
-    }
-
-    /// 後端回覆的憑證，欄位名稱和契約相同
-    struct CredentialResponse: Encodable {
-
-        /// 供應商代碼
-        let provider: String
-
-        /// 憑證種類
-        let credentialType: String
-
-        /// 加密後的憑證，寫成 JSON 時是 Base64
-        let sealedKey: Data
-
-        /// 幾秒後不可以再使用
-        let expiresAfter: Int
-    }
-}
-
-// MARK: - Internal Method
-
-extension BackendClient {
-
-    /// 和後端一樣以請求的公鑰加密憑證，單元測試的替身也使用它
+    /// 建立後端格式的幣別清單
     ///
-    /// - Parameters:
-    ///   - body: 憑證請求的內容
-    ///   - credential: 要發放的假憑證
-    ///   - type: 憑證種類
-    /// - Returns: 可以使用 3,540 秒的憑證
-    /// - Throws: 讀不懂請求或無法加密時丟出 `.decoding(underlying:)`
-    /// - Note: 為什麼是 `static`：呼叫點在 `fetchResponse` 的 closure 內，沒有實例可用
-    static func makeCredentialResponse(
-        to body: Data,
-        credential: String,
-        type: String
-    ) throws(APIError) -> BackendResponse {
-        do {
-            let request = try JSONDecoder().decode(CredentialRequest.self, from: body)
-            let provider = request.provider
-            let context = "buyledger/v1/ai-credentials/\(provider)"
-            var sender = try HPKE.Sender(
-                recipientKey: Curve25519.KeyAgreement.PublicKey(
-                    rawRepresentation: request.publicKey
-                ),
-                ciphersuite: HPKE.Ciphersuite(
-                    kem: .Curve25519_HKDF_SHA256,
-                    kdf: .HKDF_SHA256,
-                    aead: .AES_GCM_256
-                ),
-                info: Data(context.utf8)
-            )
-            let ciphertext = try sender.seal(Data(credential.utf8))
-            let response = CredentialResponse(
-                provider: provider,
-                credentialType: type,
-                sealedKey: sender.encapsulatedKey + ciphertext,
-                expiresAfter: 3_540
-            )
-            return BackendResponse(statusCode: 200, body: try JSONEncoder().encode(response))
-        } catch {
-            throw .decoding(underlying: error as NSError)
-        }
-    }
-}
-
-// MARK: - Private Method
-
-private extension BackendClient {
-
-    /// 建立固定匯率表的全部幣別
-    ///
-    /// - Returns: 後端格式的幣別清單
-    /// - Note: 為什麼是 `static`：呼叫點在 `fetchResponse` 的 closure 內，沒有實例可用
-    static func makeCurrenciesResponse() -> BackendResponse {
-        let codes = BLUITestStubs.twdBasedRates.keys
+    /// - Parameter codes: 清單的幣別
+    init(currencyCodes codes: some Sequence<CurrencyCode>) {
+        let list = codes
             .map { "\"\($0.rawValue)\"" }
             .sorted()
             .joined(separator: ",")
-        return BackendResponse(
+        self.init(
             statusCode: 200,
-            body: Data("{\"updatedAt\":0,\"codes\":[\(codes)]}".utf8)
-        )
-    }
-
-    /// 建立連線失敗的錯誤
-    ///
-    /// - Returns: 傳輸失敗
-    /// - Note: 為什麼是 `static`：呼叫點在 `fetchResponse` 的 closure 內，沒有實例可用
-    static func makeTransportError() -> APIError {
-        .transport(
-            underlying: NSError(
-                domain: "com.leoho.BuyLedger.ui-test",
-                code: 1,
-                userInfo: [NSLocalizedDescriptionKey: "UI 測試的後端替身沒有這項內容。"]
-            )
+            body: Data("{\"updatedAt\":0,\"codes\":[\(list)]}".utf8)
         )
     }
 }

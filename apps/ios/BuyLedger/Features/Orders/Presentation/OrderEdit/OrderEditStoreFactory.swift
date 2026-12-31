@@ -20,6 +20,49 @@ struct OrderEditStoreFactory: Sendable {
     var make: Make
 }
 
+// MARK: - Init
+
+/// 寫在 extension 才能保留合成的 memberwise init
+extension OrderEditStoreFactory {
+
+    /// 以共用物件建立正式的工廠，每次建立都使用同一個共用資料庫
+    ///
+    /// - Parameter environment: App 的共用物件
+    init(environment: KotlinReference<SharedEnvironment>) {
+        self.init(make: { seed in
+            let handle = SharedStoreHandle(
+                source: Source(environment.object.makeOrderEditStore(seed: seed))
+            )
+            // 讀取完成得夠快時，第一份狀態就可以編輯，不會再有「讀取中變成可以編輯」的改變
+            handle.host.focusedField = handle.host.viewState.initialFocus
+            return handle
+        })
+    }
+}
+
+private extension OrderEditStoreFactory.Source {
+
+    /// 把外觀類別的成員接成宿主的入口
+    ///
+    /// - Parameter facade: 訂單編輯表單的共用 Store
+    init(_ facade: SharedPresentation.orderedit.OrderEditStoreFacade) {
+        let reader = SharedFieldReader(screenName: "訂單編輯表單")
+        self.init(
+            state: facade.state,
+            outputSequence: facade.outputSequence,
+            currentState: {
+                facade.currentState()
+            },
+            makeViewState: { OrderEditViewState($0, reader: reader) },
+            send: { facade.send(intent: $0) },
+            takeOutputs: {
+                facade.takeOutputs().map { OrderEditViewOutput($0) }
+            },
+            close: { facade.close() }
+        )
+    }
+}
+
 // MARK: - Nested Types
 
 extension OrderEditStoreFactory {
@@ -65,7 +108,7 @@ extension OrderEditStoreFactory {
     /// Preview 顯示固定的表單，不建立 Store 也不需要資料庫
     static var previewValue: Self {
         assert(
-            RuntimeEnvironment.allowsPreviewStub,
+            RuntimeEnvironment().allowsPreviewStub,
             "OrderEditStoreFactory.previewValue 只能在 Preview、UI Test 或單元測試中使用"
         )
         return Self(make: { _ in Handle(fixed: .sample) })
@@ -73,52 +116,3 @@ extension OrderEditStoreFactory {
 }
 
 #endif
-
-// MARK: - Internal Method
-
-extension OrderEditStoreFactory {
-
-    /// 以共用物件建立正式的工廠
-    ///
-    /// - Parameter environment: App 的共用物件
-    /// - Returns: 每次建立都使用同一個共用資料庫的工廠
-    static func live(environment: KotlinReference<SharedEnvironment>) -> Self {
-        Self(make: { seed in
-            let handle = SharedStoreHandle(
-                source: Self.source(of: environment.object.makeOrderEditStore(seed: seed))
-            )
-            // 讀取完成得夠快時，第一份狀態就可以編輯，不會再有「讀取中變成可以編輯」的改變
-            handle.host.focusedField = handle.host.viewState.initialFocus
-            return handle
-        })
-    }
-}
-
-// MARK: - Private Method
-
-private extension OrderEditStoreFactory {
-
-    /// 把外觀類別的成員接成宿主的入口
-    ///
-    /// - Parameter facade: 訂單編輯表單的共用 Store
-    /// - Returns: 宿主的入口
-    @MainActor
-    static func source(
-        of facade: SharedPresentation.orderedit.OrderEditStoreFacade
-    ) -> Source {
-        let reader = SharedFieldReader(screenName: "訂單編輯表單")
-        return Source(
-            state: facade.state,
-            outputSequence: facade.outputSequence,
-            currentState: {
-                facade.currentState()
-            },
-            makeViewState: { OrderEditViewState($0, reader: reader) },
-            send: { facade.send(intent: $0) },
-            takeOutputs: {
-                facade.takeOutputs().map { OrderEditViewOutput($0) }
-            },
-            close: { facade.close() }
-        )
-    }
-}

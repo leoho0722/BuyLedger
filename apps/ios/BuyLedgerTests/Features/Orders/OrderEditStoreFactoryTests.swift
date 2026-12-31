@@ -204,7 +204,7 @@ struct OrderEditStoreFactoryTests {
     func make_訂單不存在_只能關閉() async throws {
         try await SharedTestLedger().withEnvironment { environment in
             // Given
-            let handle = OrderEditStoreFactory.live(environment: environment).make(
+            let handle = OrderEditStoreFactory(environment: environment).make(
                 OrderEditSeed.Existing(orderId: "不存在")
             )
 

@@ -19,6 +19,43 @@ struct QuoteStoreFactory: Sendable {
     var make: Make
 }
 
+// MARK: - Init
+
+/// 寫在 extension 才能保留合成的 memberwise init
+extension QuoteStoreFactory {
+
+    /// 以共用物件建立正式的工廠，每次建立都使用同一個共用資料庫
+    ///
+    /// - Parameter environment: App 的共用物件
+    init(environment: KotlinReference<SharedEnvironment>) {
+        self.init(make: {
+            SharedStoreHandle(source: Source(environment.object.makeQuoteStore()))
+        })
+    }
+}
+
+private extension QuoteStoreFactory.Source {
+
+    /// 把外觀類別的成員接成宿主的入口
+    ///
+    /// - Parameter facade: 報價頁的共用 Store
+    init(_ facade: SharedPresentation.quote.QuoteStoreFacade) {
+        let reader = SharedFieldReader(screenName: "報價頁")
+        self.init(
+            state: facade.state,
+            outputSequence: facade.outputSequence,
+            currentState: {
+                facade.currentState()
+            },
+            makeViewState: { QuoteViewState($0, reader: reader) },
+            send: { facade.send(intent: $0) },
+            // 共用模組的報價頁沒有輸出
+            takeOutputs: { [] },
+            close: { facade.close() }
+        )
+    }
+}
+
 // MARK: - Nested Types
 
 extension QuoteStoreFactory {
@@ -57,7 +94,7 @@ extension QuoteStoreFactory {
     /// Preview 顯示固定的內容，不建立 Store 也不需要資料庫
     static var previewValue: Self {
         assert(
-            RuntimeEnvironment.allowsPreviewStub,
+            RuntimeEnvironment().allowsPreviewStub,
             "QuoteStoreFactory.previewValue 只能在 Preview、UI Test 或單元測試中使用"
         )
         return Self(make: { Handle(fixed: .sample) })
@@ -65,44 +102,3 @@ extension QuoteStoreFactory {
 }
 
 #endif
-
-// MARK: - Internal Method
-
-extension QuoteStoreFactory {
-
-    /// 以共用物件建立正式的工廠
-    ///
-    /// - Parameter environment: App 的共用物件
-    /// - Returns: 每次建立都使用同一個共用資料庫的工廠
-    static func live(environment: KotlinReference<SharedEnvironment>) -> Self {
-        Self(make: {
-            SharedStoreHandle(source: Self.source(of: environment.object.makeQuoteStore()))
-        })
-    }
-}
-
-// MARK: - Private Method
-
-private extension QuoteStoreFactory {
-
-    /// 把外觀類別的成員接成宿主的入口
-    ///
-    /// - Parameter facade: 報價頁的共用 Store
-    /// - Returns: 宿主的入口
-    @MainActor
-    static func source(of facade: SharedPresentation.quote.QuoteStoreFacade) -> Source {
-        let reader = SharedFieldReader(screenName: "報價頁")
-        return Source(
-            state: facade.state,
-            outputSequence: facade.outputSequence,
-            currentState: {
-                facade.currentState()
-            },
-            makeViewState: { QuoteViewState($0, reader: reader) },
-            send: { facade.send(intent: $0) },
-            // 共用模組的報價頁沒有輸出
-            takeOutputs: { [] },
-            close: { facade.close() }
-        )
-    }
-}

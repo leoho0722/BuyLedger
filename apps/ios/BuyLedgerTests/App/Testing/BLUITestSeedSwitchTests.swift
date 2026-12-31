@@ -118,7 +118,8 @@ struct BLUITestSeedSwitchTests {
         let importedChecksum = try #require(imported.checksum)
         #expect([directGate, importedGate] == [.ready, .ready])
         // 先列出不同的紀錄與欄位，checksum 不同時才看得出原因
-        #expect(try LedgerDifference.find(legacy: imported.side, shared: direct.side) == [])
+        let comparison = LedgerRecordComparison(legacy: imported.side, shared: direct.side)
+        #expect(try comparison.findDifferences() == [])
         #expect(direct.checksum == importedChecksum)
         #expect(directDevice.summaries.isEmpty)
         #expect(importedDevice.summaries.count == 1)

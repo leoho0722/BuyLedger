@@ -89,7 +89,7 @@ extension BLUITestSeedOrders {
     func makeFullOrders(referenceDate: Date) -> [LedgerOrder] {
         let dayOffsets = [4, 6, 8, 9, 10, 12, 15, 18]
 
-        return zip(LedgerOrder.sampleOrders, dayOffsets).map { order, offset in
+        return zip(SampleLedger().orders, dayOffsets).map { order, offset in
             orderValues.rebuild(
                 order,
                 date: orderValues.date(daysBefore: offset, from: referenceDate),

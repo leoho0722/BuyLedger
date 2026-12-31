@@ -20,6 +20,48 @@ struct SettingsStoreFactory: Sendable {
     var make: Make
 }
 
+// MARK: - Init
+
+/// 寫在 extension 才能保留合成的 memberwise init
+extension SettingsStoreFactory {
+
+    /// 以共用物件建立正式的工廠，每次建立都使用同一個共用資料庫
+    ///
+    /// - Parameter environment: App 的共用物件
+    init(environment: KotlinReference<SharedEnvironment>) {
+        self.init(make: { request in
+            let facade = environment.object.makeSettingsStore(
+                appVersion: request.appVersion,
+                legacyData: request.legacyData.sharedState
+            )
+            return SharedStoreHandle(source: Source(facade))
+        })
+    }
+}
+
+private extension SettingsStoreFactory.Source {
+
+    /// 把外觀類別的成員接成宿主的入口
+    ///
+    /// - Parameter facade: 設定頁的共用 Store
+    init(_ facade: SharedPresentation.settings.SettingsStoreFacade) {
+        let reader = SharedFieldReader(screenName: "設定頁")
+        self.init(
+            state: facade.state,
+            outputSequence: facade.outputSequence,
+            currentState: {
+                facade.currentState()
+            },
+            makeViewState: { SettingsViewState($0, reader: reader) },
+            send: { facade.send(intent: $0) },
+            takeOutputs: {
+                facade.takeOutputs().map { SettingsViewOutput($0) }
+            },
+            close: { facade.close() }
+        )
+    }
+}
+
 // MARK: - Nested Types
 
 extension SettingsStoreFactory {
@@ -68,7 +110,7 @@ extension SettingsStoreFactory {
     /// Preview 顯示固定的偏好，不建立 Store 也不讀寫 `UserDefaults`
     static var previewValue: Self {
         assert(
-            RuntimeEnvironment.allowsPreviewStub,
+            RuntimeEnvironment().allowsPreviewStub,
             "SettingsStoreFactory.previewValue 只能在 Preview、UI Test 或單元測試中使用"
         )
         return Self(make: { request in
@@ -81,51 +123,3 @@ extension SettingsStoreFactory {
 }
 
 #endif
-
-// MARK: - Internal Method
-
-extension SettingsStoreFactory {
-
-    /// 以共用物件建立正式的工廠
-    ///
-    /// - Parameter environment: App 的共用物件
-    /// - Returns: 每次建立都使用同一個共用資料庫的工廠
-    static func live(environment: KotlinReference<SharedEnvironment>) -> Self {
-        Self(make: { request in
-            let facade = environment.object.makeSettingsStore(
-                appVersion: request.appVersion,
-                legacyData: request.legacyData.sharedState
-            )
-            return SharedStoreHandle(source: Self.source(of: facade))
-        })
-    }
-}
-
-// MARK: - Private Method
-
-private extension SettingsStoreFactory {
-
-    /// 把外觀類別的成員接成宿主的入口
-    ///
-    /// - Parameter facade: 設定頁的共用 Store
-    /// - Returns: 宿主的入口
-    @MainActor
-    static func source(
-        of facade: SharedPresentation.settings.SettingsStoreFacade
-    ) -> Source {
-        let reader = SharedFieldReader(screenName: "設定頁")
-        return Source(
-            state: facade.state,
-            outputSequence: facade.outputSequence,
-            currentState: {
-                facade.currentState()
-            },
-            makeViewState: { SettingsViewState($0, reader: reader) },
-            send: { facade.send(intent: $0) },
-            takeOutputs: {
-                facade.takeOutputs().map { SettingsViewOutput($0) }
-            },
-            close: { facade.close() }
-        )
-    }
-}

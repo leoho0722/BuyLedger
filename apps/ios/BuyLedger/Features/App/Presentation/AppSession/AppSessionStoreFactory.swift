@@ -20,6 +20,54 @@ struct AppSessionStoreFactory: Sendable {
     var make: Make
 }
 
+// MARK: - Init
+
+/// 寫在 extension 才能保留合成的 memberwise init
+extension AppSessionStoreFactory {
+
+    /// 以共用物件建立正式的工廠，每次建立都使用同一個啟動準備
+    ///
+    /// - Parameters:
+    ///   - environment: App 的共用物件
+    ///   - preparer: 啟動準備的實作
+    init(
+        environment: KotlinReference<SharedEnvironment>,
+        preparer: any SharedCapabilities.AppLaunchPreparer
+    ) {
+        let preparer = KotlinReference(preparer)
+        self.init(make: {
+            SharedStoreHandle(
+                source: Source(environment.object.makeAppSessionStore(preparer: preparer.object))
+            )
+        })
+    }
+}
+
+private extension AppSessionStoreFactory.Source {
+
+    /// 把外觀類別的成員接成宿主的入口
+    ///
+    /// - Parameter facade: App 層級的共用 Store
+    init(_ facade: SharedPresentation.session.AppSessionStoreFacade) {
+        let reader = SharedFieldReader(screenName: "啟動與鎖定")
+        self.init(
+            state: facade.state,
+            outputSequence: facade.outputSequence,
+            currentState: {
+                facade.currentState()
+            },
+            makeViewState: { state in
+                AppSessionViewState(state, reader: reader)
+            },
+            send: { intent in
+                facade.send(intent: intent)
+            },
+            takeOutputs: { [] },
+            close: { facade.close() }
+        )
+    }
+}
+
 // MARK: - Nested Types
 
 extension AppSessionStoreFactory {
@@ -58,7 +106,7 @@ extension AppSessionStoreFactory {
     /// Preview 的主內容固定可以出現，不建立 Store 也不執行啟動準備
     static var previewValue: Self {
         assert(
-            RuntimeEnvironment.allowsPreviewStub,
+            RuntimeEnvironment().allowsPreviewStub,
             "AppSessionStoreFactory.previewValue 只能在 Preview、UI Test 或單元測試中使用"
         )
         return Self(make: { Handle(fixed: .sample) })
@@ -66,59 +114,3 @@ extension AppSessionStoreFactory {
 }
 
 #endif
-
-// MARK: - Internal Method
-
-extension AppSessionStoreFactory {
-
-    /// 以共用物件建立正式的工廠
-    ///
-    /// - Parameters:
-    ///   - environment: App 的共用物件
-    ///   - preparer: 啟動準備的實作
-    /// - Returns: 使用同一個啟動準備的工廠
-    static func live(
-        environment: KotlinReference<SharedEnvironment>,
-        preparer: any SharedCapabilities.AppLaunchPreparer
-    ) -> Self {
-        let preparer = KotlinReference(preparer)
-        return Self(make: {
-            SharedStoreHandle(
-                source: Self.source(
-                    of: environment.object.makeAppSessionStore(preparer: preparer.object)
-                )
-            )
-        })
-    }
-}
-
-// MARK: - Private Method
-
-private extension AppSessionStoreFactory {
-
-    /// 把外觀類別的成員接成宿主的入口
-    ///
-    /// - Parameter facade: App 層級的共用 Store
-    /// - Returns: 宿主的入口
-    @MainActor
-    static func source(
-        of facade: SharedPresentation.session.AppSessionStoreFacade
-    ) -> Source {
-        let reader = SharedFieldReader(screenName: "啟動與鎖定")
-        return Source(
-            state: facade.state,
-            outputSequence: facade.outputSequence,
-            currentState: {
-                facade.currentState()
-            },
-            makeViewState: { state in
-                AppSessionViewState(state, reader: reader)
-            },
-            send: { intent in
-                facade.send(intent: intent)
-            },
-            takeOutputs: { [] },
-            close: { facade.close() }
-        )
-    }
-}

@@ -26,7 +26,7 @@ struct CampaignEditFormStoreFactoryTests {
     func send_輸入名稱後捨棄_先詢問再要求關閉() async throws {
         try await SharedTestLedger().withEnvironment { environment in
             // Given
-            let handle = CampaignEditFormStoreFactory.live(environment: environment)
+            let handle = CampaignEditFormStoreFactory(environment: environment)
                 .make(makeRequest())
             let initial = handle.host.viewState
             handle.host.focusedField = .name
@@ -61,7 +61,7 @@ struct CampaignEditFormStoreFactoryTests {
     func send_沒有修改就關閉_直接要求關閉() async throws {
         try await SharedTestLedger().withEnvironment { environment in
             // Given
-            let handle = CampaignEditFormStoreFactory.live(environment: environment)
+            let handle = CampaignEditFormStoreFactory(environment: environment)
                 .make(makeRequest())
 
             // When
@@ -82,7 +82,7 @@ struct CampaignEditFormStoreFactoryTests {
     func send_儲存新的開團_寫入後交出已儲存() async throws {
         try await SharedTestLedger().withEnvironment { environment in
             // Given
-            let handle = CampaignEditFormStoreFactory.live(environment: environment)
+            let handle = CampaignEditFormStoreFactory(environment: environment)
                 .make(makeRequest())
             handle.host.send(Intent.NameChanged(name: "四月韓國團"))
             handle.host.focusedField = .name
@@ -114,7 +114,7 @@ struct CampaignEditFormStoreFactoryTests {
             // Given
             let access = SharedCampaignTestAccess(environment: environment)
             try await access.putCampaign(.fixture(id: "C1", name: "三月日本團"))
-            let handle = CampaignEditFormStoreFactory.live(environment: environment).make(
+            let handle = CampaignEditFormStoreFactory(environment: environment).make(
                 makeRequest(campaignID: "C1")
             )
             let initialPhase = handle.host.viewState.phase
@@ -134,7 +134,7 @@ struct CampaignEditFormStoreFactoryTests {
             handle.host.send(Intent.ReminderTimeChanged(epochMillis: 1_777_420_800_000))
             handle.host.send(Intent.SaveTapped.shared)
             let outputs = await handle.host.waitForOutputs()
-            let detail = CampaignDetailStoreFactory.live(environment: environment).make(
+            let detail = CampaignDetailStoreFactory(environment: environment).make(
                 CampaignDetailStoreFactory.Request(
                     windowID: "window",
                     campaignID: "C1",
@@ -178,7 +178,7 @@ struct CampaignEditFormStoreFactoryTests {
             // Given
             let access = SharedCampaignTestAccess(environment: environment)
             try await access.putCampaign(.fixture(id: "C1", name: "四月韓國團"))
-            let handle = CampaignEditFormStoreFactory.live(environment: environment)
+            let handle = CampaignEditFormStoreFactory(environment: environment)
                 .make(makeRequest())
             handle.host.send(Intent.NameChanged(name: "四月韓國團"))
 

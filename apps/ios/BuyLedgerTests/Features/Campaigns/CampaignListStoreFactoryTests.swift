@@ -26,7 +26,7 @@ struct CampaignListStoreFactoryTests {
     func make_空的共用資料庫_讀完後沒有開團() async throws {
         try await SharedTestLedger().withEnvironment { environment in
             // Given
-            let factory = CampaignListStoreFactory.live(environment: environment)
+            let factory = CampaignListStoreFactory(environment: environment)
 
             // When
             let handle = factory.make("window")
@@ -49,7 +49,7 @@ struct CampaignListStoreFactoryTests {
             // Given
             let access = SharedCampaignTestAccess(environment: environment)
             try await access.putCampaign(.fixture(id: "C1", name: "四月韓國團"))
-            let handle = CampaignListStoreFactory.live(environment: environment).make("window")
+            let handle = CampaignListStoreFactory(environment: environment).make("window")
             await handle.host.waitUntil { $0.content != .loading }
             var outputs: [CampaignListViewOutput] = []
 
@@ -82,7 +82,7 @@ struct CampaignListStoreFactoryTests {
             // Given
             let access = SharedCampaignTestAccess(environment: environment)
             try await access.putCampaign(.fixture(id: "C1", name: "四月韓國團"))
-            let handle = CampaignListStoreFactory.live(environment: environment).make("window")
+            let handle = CampaignListStoreFactory(environment: environment).make("window")
             await handle.host.waitUntil { $0.content != .loading }
 
             // When

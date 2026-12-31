@@ -33,8 +33,8 @@ struct AppLaunchConfiguratorLegacyStoreTests {
         let accessBeforeOpening = legacyStore.access
         let access = TestContainerCreationLock.withLock { legacyStore.open() }
         let names = try await legacyStore.read { context throws(PersistenceError) in
-            try PersistenceError.mapFetch {
-                try context.fetch(FetchDescriptor<PaymentMethodRecord>()).map(\.name)
+            try context.mapFetch {
+                try $0.fetch(FetchDescriptor<PaymentMethodRecord>()).map(\.name)
             }
         }
 
@@ -77,20 +77,6 @@ struct AppLaunchConfiguratorLegacyStoreTests {
         #expect(legacyStore.access == .unopenable)
         #expect(messages.value.count == 1)
         #expect(messages.value.first?.hasPrefix("SwiftData store could not open: ") == true)
-    }
-
-    /// 驗證正式的資料庫在 Application Support 目錄，更新 App 之後仍讀得到之前的版本留下的檔案
-    @Test("正式的資料庫在 Application Support 目錄")
-    func defaultStoreURL_正式的位置_在ApplicationSupport目錄() {
-        // When
-        let storeURL = PersistenceContainer.defaultStoreURL
-
-        // Then
-        #expect(storeURL.lastPathComponent == "BuyLedger.store")
-        #expect(
-            storeURL.deletingLastPathComponent().standardizedFileURL
-                == URL.applicationSupportDirectory.standardizedFileURL
-        )
     }
 }
 

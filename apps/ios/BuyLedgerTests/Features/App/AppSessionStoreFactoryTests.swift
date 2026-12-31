@@ -655,7 +655,7 @@ private extension AppSessionStoreFactoryTests {
             )
         )
         let engine = FakeMigrationService(status: MigrationStatus(gate: gate))
-        let factory = AppSessionStoreFactory.live(
+        let factory = AppSessionStoreFactory(
             environment: environment,
             preparer: MigrationLaunchPreparer(
                 migrationService: engine.service,
@@ -685,7 +685,7 @@ private extension AppSessionStoreFactoryTests {
         authenticate: @escaping BiometricAuthService.Authenticate
     ) -> IosPlatformBindings {
         let defaultsStore = MockUserDefaultsStore()
-        var snapshot = SettingsSnapshot.default
+        var snapshot = SettingsSnapshot()
         snapshot.isAppLockEnabled = isProtected
         snapshot.telemetryConsent = .denied
         SettingsService(userDefaultsStore: defaultsStore).save(snapshot)

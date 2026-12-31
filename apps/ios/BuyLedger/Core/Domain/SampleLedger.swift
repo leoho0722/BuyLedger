@@ -1,36 +1,41 @@
 //
-//  LedgerOrder+Samples.swift
+//  SampleLedger.swift
 //  BuyLedger
 //
-//  Created by Leo Ho on 2026/5/1.
+//  Created by Leo Ho on 2026/5/30.
 //
 
 import Foundation
 
+/// Preview 與測試使用的範例帳本，正式 App 不載入
+struct SampleLedger {
+
+}
+
 // MARK: - Computed Properties
 
-extension LedgerOrder {
+extension SampleLedger {
 
 #if DEBUG
 
     /// Preview 與測試使用的訂單範例
-    nonisolated static var sampleOrders: [LedgerOrder] {
+    var orders: [LedgerOrder] {
         [
             LedgerOrder(
                 id: "BL-2604-018",
                 customer: LedgerCustomer(name: "林書宇", initials: "SY", tier: .vip),
                 status: .shipping,
                 currency: .krw,
-                date: sampleDate(year: 2026, month: 4, day: 26),
+                date: makeDate(year: 2026, month: 4, day: 26),
                 items: [
-                    .sample(
-                        number: 1,
+                    LedgerOrderItem(
+                        sampleNumber: 1,
                         name: "Tamburins 香水 Chamo 50ml",
                         quantity: 1,
                         unitPrice: 95_000
                     ),
-                    .sample(
-                        number: 2,
+                    LedgerOrderItem(
+                        sampleNumber: 2,
                         name: "Gentle Monster Her 02",
                         quantity: 1,
                         unitPrice: 295_000
@@ -68,10 +73,10 @@ extension LedgerOrder {
                 customer: LedgerCustomer(name: "Mika 周", initials: "MZ", tier: .regular),
                 status: .purchased,
                 currency: .jpy,
-                date: sampleDate(year: 2026, month: 4, day: 24),
+                date: makeDate(year: 2026, month: 4, day: 24),
                 items: [
-                    .sample(
-                        number: 3,
+                    LedgerOrderItem(
+                        sampleNumber: 3,
                         name: "Snidel 春季針織外套 (M)",
                         quantity: 1,
                         unitPrice: 18_700
@@ -109,16 +114,16 @@ extension LedgerOrder {
                 customer: LedgerCustomer(name: "Ariel 陳", initials: "AC", tier: .regular),
                 status: .delivered,
                 currency: .krw,
-                date: sampleDate(year: 2026, month: 4, day: 22),
+                date: makeDate(year: 2026, month: 4, day: 22),
                 items: [
-                    .sample(
-                        number: 4,
+                    LedgerOrderItem(
+                        sampleNumber: 4,
                         name: "Aesop Rōzu Eau de Parfum 50ml",
                         quantity: 1,
                         unitPrice: 220_000
                     ),
-                    .sample(
-                        number: 5,
+                    LedgerOrderItem(
+                        sampleNumber: 5,
                         name: "Hera Black Cushion #21",
                         quantity: 2,
                         unitPrice: 68_000
@@ -164,10 +169,10 @@ extension LedgerOrder {
                 customer: LedgerCustomer(name: "Joyce 黃", initials: "JH", tier: .vip),
                 status: .quoting,
                 currency: CurrencyCode(rawValue: "EUR"),
-                date: sampleDate(year: 2026, month: 4, day: 21),
+                date: makeDate(year: 2026, month: 4, day: 21),
                 items: [
-                    .sample(
-                        number: 6,
+                    LedgerOrderItem(
+                        sampleNumber: 6,
                         name: "Polène Numéro Un Nano 米色",
                         quantity: 1,
                         unitPrice: 390
@@ -205,16 +210,16 @@ extension LedgerOrder {
                 customer: LedgerCustomer(name: "Vivi 王", initials: "VW", tier: .regular),
                 status: .confirmed,
                 currency: .jpy,
-                date: sampleDate(year: 2026, month: 4, day: 20),
+                date: makeDate(year: 2026, month: 4, day: 20),
                 items: [
-                    .sample(
-                        number: 7,
+                    LedgerOrderItem(
+                        sampleNumber: 7,
                         name: "Sulwhasoo 滋陰生 60ml",
                         quantity: 1,
                         unitPrice: 27_000
                     ),
-                    .sample(
-                        number: 8,
+                    LedgerOrderItem(
+                        sampleNumber: 8,
                         name: "Innisfree 綠茶精華 80ml",
                         quantity: 1,
                         unitPrice: 4_500
@@ -252,10 +257,10 @@ extension LedgerOrder {
                 customer: LedgerCustomer(name: "Iris 楊", initials: "IY", tier: .new),
                 status: .delivered,
                 currency: .usd,
-                date: sampleDate(year: 2026, month: 4, day: 18),
+                date: makeDate(year: 2026, month: 4, day: 18),
                 items: [
-                    .sample(
-                        number: 9,
+                    LedgerOrderItem(
+                        sampleNumber: 9,
                         name: "Le Labo Santal 33 50ml",
                         quantity: 1,
                         unitPrice: 218
@@ -301,10 +306,10 @@ extension LedgerOrder {
                 customer: LedgerCustomer(name: "林書宇", initials: "SY", tier: .vip),
                 status: .delivered,
                 currency: .krw,
-                date: sampleDate(year: 2026, month: 4, day: 15),
+                date: makeDate(year: 2026, month: 4, day: 15),
                 items: [
-                    .sample(
-                        number: 10,
+                    LedgerOrderItem(
+                        sampleNumber: 10,
                         name: "Adererror 標準 Logo Tee 黑",
                         quantity: 2,
                         unitPrice: 89_000
@@ -342,16 +347,16 @@ extension LedgerOrder {
                 customer: LedgerCustomer(name: "Mika 周", initials: "MZ", tier: .regular),
                 status: .shipping,
                 currency: .krw,
-                date: sampleDate(year: 2026, month: 4, day: 12),
+                date: makeDate(year: 2026, month: 4, day: 12),
                 items: [
-                    .sample(
-                        number: 11,
+                    LedgerOrderItem(
+                        sampleNumber: 11,
                         name: "Hince 絲絨唇釉 #07",
                         quantity: 1,
                         unitPrice: 22_000
                     ),
-                    .sample(
-                        number: 12,
+                    LedgerOrderItem(
+                        sampleNumber: 12,
                         name: "Matin Kim 寬版牛仔褲 (S)",
                         quantity: 1,
                         unitPrice: 79_000
@@ -388,7 +393,39 @@ extension LedgerOrder {
     }
 #else
     /// 沒有除錯資料時提供的空訂單範例
-    nonisolated static var sampleOrders: [LedgerOrder] {
+    var orders: [LedgerOrder] {
+        []
+    }
+#endif
+
+#if DEBUG
+
+    /// Preview 與測試使用的開團範例
+    var campaigns: [Campaign] {
+        [
+            Campaign(
+                id: "CMP-SAMPLE-KR-APR",
+                name: "四月韓國團",
+                openDate: makeDate(year: 2026, month: 4, day: 10),
+                closeDate: makeDate(year: 2026, month: 4, day: 30),
+                status: .ongoing,
+                settledDate: nil,
+                notes: "美妝與服飾為主，集運倉收滿即出。"
+            ),
+            Campaign(
+                id: "CMP-SAMPLE-JP-MAR",
+                name: "三月日本團",
+                openDate: makeDate(year: 2026, month: 3, day: 1),
+                closeDate: makeDate(year: 2026, month: 3, day: 15),
+                status: .closed,
+                settledDate: makeDate(year: 2026, month: 4, day: 5),
+                notes: ""
+            ),
+        ]
+    }
+#else
+    /// 沒有除錯資料時提供的空開團範例
+    var campaigns: [Campaign] {
         []
     }
 #endif
@@ -396,7 +433,7 @@ extension LedgerOrder {
 
 // MARK: - Private Method
 
-private extension LedgerOrder {
+private extension SampleLedger {
 
     /// 建立固定時區的範例日期
     ///
@@ -405,7 +442,7 @@ private extension LedgerOrder {
     ///   - month: 月份
     ///   - day: 日期
     /// - Returns: 可重現的範例日期
-    nonisolated static func sampleDate(year: Int, month: Int, day: Int) -> Date {
+    func makeDate(year: Int, month: Int, day: Int) -> Date {
         var components = DateComponents()
         components.calendar = Calendar(identifier: .gregorian)
         components.timeZone = TimeZone(secondsFromGMT: 0)
@@ -422,7 +459,7 @@ private extension LedgerOrder {
     ///   - significand: 有效數字
     ///   - exponent: 十次方次數
     /// - Returns: 可用於金額計算的十進位數值
-    nonisolated static func decimal(significand: Decimal, exponent: Int = 0) -> Decimal {
+    func decimal(significand: Decimal, exponent: Int = 0) -> Decimal {
         Decimal(sign: .plus, exponent: exponent, significand: significand)
     }
 }
@@ -432,19 +469,13 @@ private extension LedgerOrderItem {
     /// 建立識別碼固定的範例商品，每次取得的範例都相同
     ///
     /// - Parameters:
-    ///   - number: 範例商品的編號，決定識別碼
+    ///   - sampleNumber: 範例商品的編號，決定識別碼
     ///   - name: 商品名稱
     ///   - quantity: 商品數量
     ///   - unitPrice: 商品單價
-    /// - Returns: 範例商品
-    nonisolated static func sample(
-        number: UInt8,
-        name: String,
-        quantity: Int,
-        unitPrice: Decimal
-    ) -> LedgerOrderItem {
-        LedgerOrderItem(
-            id: UUID(uuid: (0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, number)),
+    init(sampleNumber: UInt8, name: String, quantity: Int, unitPrice: Decimal) {
+        self.init(
+            id: UUID(uuid: (0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, sampleNumber)),
             name: name,
             quantity: quantity,
             unitPrice: unitPrice

@@ -28,6 +28,25 @@ struct OrdersStoreFactories: Sendable {
     var aiSummary: AISummaryStoreFactory
 }
 
+// MARK: - Init
+
+/// 寫在 extension 才能保留合成的 memberwise init
+extension OrdersStoreFactories {
+
+    /// 以共用物件建立正式使用的一組，每個畫面都使用同一個共用資料庫
+    ///
+    /// - Parameter environment: App 的共用物件
+    init(environment: KotlinReference<SharedEnvironment>) {
+        self.init(
+            orderList: OrderListStoreFactory(environment: environment),
+            orderDetail: OrderDetailStoreFactory(environment: environment),
+            orderEdit: OrderEditStoreFactory(environment: environment),
+            orderMerge: OrderMergeStoreFactory(environment: environment),
+            aiSummary: AISummaryStoreFactory(environment: environment)
+        )
+    }
+}
+
 // MARK: - Computed Properties
 
 #if DEBUG
@@ -47,22 +66,3 @@ extension OrdersStoreFactories {
 }
 
 #endif
-
-// MARK: - Internal Method
-
-extension OrdersStoreFactories {
-
-    /// 以共用物件建立正式使用的一組
-    ///
-    /// - Parameter environment: App 的共用物件
-    /// - Returns: 每個畫面都使用同一個共用資料庫的工廠
-    static func live(environment: KotlinReference<SharedEnvironment>) -> Self {
-        Self(
-            orderList: .live(environment: environment),
-            orderDetail: .live(environment: environment),
-            orderEdit: .live(environment: environment),
-            orderMerge: .live(environment: environment),
-            aiSummary: .live(environment: environment)
-        )
-    }
-}

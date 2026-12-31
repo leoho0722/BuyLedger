@@ -34,7 +34,7 @@ struct AppCoordinatorInsightsRangeTests {
         try await SharedTestLedger().withEnvironment { environment in
             // Given
             let coordinator = makeCoordinator(
-                insights: InsightsStoreFactory.live(environment: environment)
+                insights: InsightsStoreFactory(environment: environment)
             )
             coordinator.select(.insights)
             let handle = try #require(coordinator.insights.root)

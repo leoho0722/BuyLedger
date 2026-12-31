@@ -115,8 +115,8 @@ struct AppPlatformBLUITestTests {
         let legacyStore = try #require(prepared)
         let access = legacyStore.open()
         let dates = try await legacyStore.read { context throws(PersistenceError) in
-            try PersistenceError.mapFetch {
-                try context.fetch(FetchDescriptor<OrderRecord>()).map(\.date).sorted(by: >)
+            try context.mapFetch {
+                try $0.fetch(FetchDescriptor<OrderRecord>()).map(\.date).sorted(by: >)
             }
         }
 
@@ -153,7 +153,10 @@ struct AppPlatformBLUITestTests {
         // Then
         #expect(legacyStore.access == .missing)
         #expect(legacyStore.fileURL == configuration.unusedLegacyStoreURL)
-        #expect(legacyStore.fileURL != PersistenceContainer.defaultStoreURL)
+        #expect(
+            legacyStore.fileURL
+                != URL.applicationSupportDirectory.appending(path: "BuyLedger.store")
+        )
     }
 
     /// 驗證識別碼每次啟動都從零開始依序加一

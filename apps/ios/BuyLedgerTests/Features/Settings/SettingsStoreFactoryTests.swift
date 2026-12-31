@@ -117,7 +117,7 @@ struct SettingsStoreFactoryTests {
         // Given
         let defaultsStore = MockUserDefaultsStore()
         let serviceDefaultsStore = MockUserDefaultsStore()
-        var expected = SettingsSnapshot.default
+        var expected = SettingsSnapshot()
         expected.defaultCurrency = .jpy
         makeService(serviceDefaultsStore).save(expected)
         try await withSettings(defaultsStore: defaultsStore) { environment in
@@ -143,7 +143,7 @@ struct SettingsStoreFactoryTests {
     func close_修改後立刻關閉_完成寫入() async throws {
         // Given
         let defaultsStore = MockUserDefaultsStore()
-        var expected = SettingsSnapshot.default
+        var expected = SettingsSnapshot()
         expected.monthlyProfitGoalTWD = 120_000
         try await withSettings(defaultsStore: defaultsStore) { environment in
             let handle = makeFactory(environment).make(makeRequest())
@@ -465,7 +465,7 @@ private extension SettingsStoreFactoryTests {
     func makeFactory(
         _ environment: KotlinReference<SharedEnvironment>
     ) -> SettingsStoreFactory {
-        SettingsStoreFactory.live(environment: environment)
+        SettingsStoreFactory(environment: environment)
     }
 
     /// 建立設定頁的要求

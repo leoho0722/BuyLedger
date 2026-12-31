@@ -30,7 +30,7 @@ struct OrderMergeStoreFactoryTests {
         try await SharedTestLedger().withEnvironment { environment in
             // Given
             try await seedCandidates(environment)
-            let handle = OrderMergeStoreFactory.live(environment: environment).make("O1")
+            let handle = OrderMergeStoreFactory(environment: environment).make("O1")
             let initial = handle.host.viewState
 
             // When
@@ -66,7 +66,7 @@ struct OrderMergeStoreFactoryTests {
         try await SharedTestLedger().withEnvironment { environment in
             // Given
             try await seedCandidates(environment)
-            let handle = OrderMergeStoreFactory.live(environment: environment).make("O1")
+            let handle = OrderMergeStoreFactory(environment: environment).make("O1")
             await handle.host.waitUntil { $0.content != .loading }
             let searchText = handle.host.binding(
                 { $0.searchText },
@@ -97,7 +97,7 @@ struct OrderMergeStoreFactoryTests {
             // Given
             let photos = makePhotos(count: 5)
             try await seedSources(environment, primary: photos[..<2], secondary: photos[2...])
-            let handle = OrderMergeStoreFactory.live(environment: environment).make("O1")
+            let handle = OrderMergeStoreFactory(environment: environment).make("O1")
             await handle.host.waitUntil { $0.content != .loading }
 
             // When
@@ -125,7 +125,7 @@ struct OrderMergeStoreFactoryTests {
             // Given
             let photos = makePhotos(count: 7)
             try await seedSources(environment, primary: photos[..<4], secondary: photos[4...])
-            let handle = OrderMergeStoreFactory.live(environment: environment).make("O1")
+            let handle = OrderMergeStoreFactory(environment: environment).make("O1")
             await handle.host.waitUntil { $0.content != .loading }
 
             // When
@@ -166,7 +166,7 @@ struct OrderMergeStoreFactoryTests {
             // Given
             let photos = makePhotos(count: 6)
             try await seedSources(environment, primary: photos[..<3], secondary: photos[3...])
-            let handle = OrderMergeStoreFactory.live(environment: environment).make("O1")
+            let handle = OrderMergeStoreFactory(environment: environment).make("O1")
             await handle.host.waitUntil { $0.content != .loading }
             handle.host.send(Intent.CandidateTapped(orderId: "O2"))
             await handle.host.waitUntil { $0.photoSelection != nil }

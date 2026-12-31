@@ -165,7 +165,7 @@ extension BLUITestSeedCampaigns {
         return [firstSource, secondSource, mergeResult]
     }
 
-    /// 把 `Campaign.sampleCampaigns` 改寫成相對日期，產生 `campaignsWithOrders` 的開團 (共 2 筆)
+    /// 把 `SampleLedger().campaigns` 改寫成相對日期，產生 `campaignsWithOrders` 的開團 (共 2 筆)
     ///
     /// - Parameter referenceDate: 推導日期的基準時間點
     /// - Returns: 開團種子
@@ -175,7 +175,7 @@ extension BLUITestSeedCampaigns {
             CampaignSchedule(open: 60, close: 45, settled: 25),
         ]
 
-        return zip(Campaign.sampleCampaigns, schedules).map { campaign, schedule in
+        return zip(SampleLedger().campaigns, schedules).map { campaign, schedule in
             Campaign(
                 id: campaign.id,
                 name: campaign.name,

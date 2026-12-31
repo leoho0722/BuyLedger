@@ -37,6 +37,28 @@ struct MoreStoreFactories: Sendable {
     var settings: SettingsStoreFactory
 }
 
+// MARK: - Init
+
+/// 寫在 extension 才能保留合成的 memberwise init
+extension MoreStoreFactories {
+
+    /// 以共用物件建立正式使用的一組，每個工具都使用同一個共用資料庫
+    ///
+    /// - Parameter environment: App 的共用物件
+    init(environment: KotlinReference<SharedEnvironment>) {
+        self.init(
+            fx: FxStoreFactory(environment: environment),
+            customers: CustomersStoreFactory(environment: environment),
+            quote: QuoteStoreFactory(environment: environment),
+            lookupManagement: LookupManagementStoreFactory(environment: environment),
+            orderSourceManagement: OrderSourceManagementStoreFactory(environment: environment),
+            paymentMethodManagement: PaymentMethodManagementStoreFactory(environment: environment),
+            feeItemManagement: FeeItemManagementStoreFactory(environment: environment),
+            settings: SettingsStoreFactory(environment: environment)
+        )
+    }
+}
+
 // MARK: - Computed Properties
 
 #if DEBUG
@@ -59,25 +81,3 @@ extension MoreStoreFactories {
 }
 
 #endif
-
-// MARK: - Internal Method
-
-extension MoreStoreFactories {
-
-    /// 以共用物件建立正式使用的一組
-    ///
-    /// - Parameter environment: App 的共用物件
-    /// - Returns: 每個工具都使用同一個共用資料庫的工廠
-    static func live(environment: KotlinReference<SharedEnvironment>) -> Self {
-        Self(
-            fx: .live(environment: environment),
-            customers: .live(environment: environment),
-            quote: .live(environment: environment),
-            lookupManagement: .live(environment: environment),
-            orderSourceManagement: .live(environment: environment),
-            paymentMethodManagement: .live(environment: environment),
-            feeItemManagement: .live(environment: environment),
-            settings: .live(environment: environment)
-        )
-    }
-}

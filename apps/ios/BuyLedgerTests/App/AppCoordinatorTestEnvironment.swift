@@ -48,7 +48,7 @@ struct AppCoordinatorTestEnvironment {
             factories: stores.factories,
             activeWindowTracker: ActiveWindowTracker(),
             photoService: .previewValue,
-            photoLoader: .fixed(),
+            photoLoader: OrderPhotoLoader(photosByHash: [:]),
             appVersion: "1.0",
             clock: clock
         )

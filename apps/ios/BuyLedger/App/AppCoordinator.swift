@@ -207,7 +207,7 @@ extension AppCoordinator {
                 factories: .previewValue,
                 activeWindowTracker: ActiveWindowTracker(),
                 photoService: .previewValue,
-                photoLoader: .fixed(),
+                photoLoader: OrderPhotoLoader(photosByHash: [:]),
                 appVersion: "1.0",
                 clock: AppPlatform.previewValue.clock
             )

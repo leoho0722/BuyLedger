@@ -106,8 +106,8 @@ struct AppLaunchConfiguratorFirebaseTests {
 
     /// 驗證單元測試的 host 判斷成單元測試，不會走一般啟動
     @Test("單元測試的執行方式判斷正確")
-    func current_單元測試執行_判斷成單元測試() {
-        #expect(LaunchMode.current == .unitTest)
+    func init_單元測試執行_判斷成單元測試() {
+        #expect(LaunchMode(environment: RuntimeEnvironment()) == .unitTest)
     }
 }
 

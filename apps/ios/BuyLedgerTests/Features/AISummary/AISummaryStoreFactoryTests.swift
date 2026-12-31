@@ -45,7 +45,7 @@ struct AISummaryStoreFactoryTests {
             }
         ) { environment in
             // When
-            let handle = AISummaryStoreFactory.live(environment: environment).make(request)
+            let handle = AISummaryStoreFactory(environment: environment).make(request)
             let observation = Task { await handle.host.observe {} }
             defer { observation.cancel() }
 
@@ -83,7 +83,7 @@ struct AISummaryStoreFactoryTests {
         ) { environment in
             // When
             for _ in 0..<2 {
-                let handle = AISummaryStoreFactory.live(environment: environment)
+                let handle = AISummaryStoreFactory(environment: environment)
                     .make(makeRequest())
                 let observation = Task { await handle.host.observe {} }
                 await waitForText("第一段", on: handle.host)
@@ -116,7 +116,7 @@ struct AISummaryStoreFactoryTests {
                 }
             }
         ) { environment in
-            let handle = AISummaryStoreFactory.live(environment: environment).make(makeRequest())
+            let handle = AISummaryStoreFactory(environment: environment).make(makeRequest())
             let observation = Task { await handle.host.observe {} }
             defer { observation.cancel() }
             await waitForText("第一段", on: handle.host)
@@ -138,7 +138,7 @@ struct AISummaryStoreFactoryTests {
     func send_點關閉_交出關閉要求() async throws {
         try await SharedTestLedger().withEnvironment { environment in
             // Given
-            let handle = AISummaryStoreFactory.live(environment: environment).make(makeRequest())
+            let handle = AISummaryStoreFactory(environment: environment).make(makeRequest())
             var outputs: [AISummaryViewOutput] = []
 
             // When
