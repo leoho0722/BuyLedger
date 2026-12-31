@@ -34,10 +34,10 @@ extension AppCheckTokenSource {
     ///   - clock: 計算等待上限的時鐘
     ///   - requestToken: 開始取得 token，完成時呼叫一次傳入的 closure；開始之後不能取消
     init(clock: any Clock<Duration>, requestToken: @escaping RequestToken) {
-        let waiter = TokenWaiter(clock: clock, requestToken: requestToken)
+        let race = TokenRequestRace(clock: clock, requestToken: requestToken)
         self.init(
             token: { kind throws(APIError) in
-                let outcome = await waiter.waitForToken(kind)
+                let outcome = await race.firstOutcome(for: kind)
                 let logger = Logger(
                     subsystem: Bundle.main.bundleIdentifier ?? "BuyLedger",
                     category: "Networking"
@@ -145,7 +145,7 @@ extension AppCheckTokenSource {
 
 private extension AppCheckTokenSource {
 
-    /// 等待 token 的結果
+    /// 要求 token 的結果
     enum Outcome: Sendable {
 
         /// App Check 在時間內答覆
@@ -191,8 +191,8 @@ private extension AppCheckTokenSource {
         }
     }
 
-    /// 要求一個 token，並等待答覆、等待上限與取消三者中最先發生的一個
-    struct TokenWaiter: Sendable {
+    /// 要求一個 token，由答覆、等待上限與取消三者中最先發生的一個決定結果
+    struct TokenRequestRace: Sendable {
 
         /// 計算等待上限的時鐘
         let clock: any Clock<Duration>
@@ -200,11 +200,11 @@ private extension AppCheckTokenSource {
         /// 開始取得 token
         let requestToken: RequestToken
 
-        /// 要求一個 token 並等待結果
+        /// 要求一個 token，並等到最先發生的結果
         ///
         /// - Parameter kind: 要取得哪一種 token
         /// - Returns: 最先發生的結果；之後才到的答覆不處理
-        func waitForToken(_ kind: AppCheckTokenKind) async -> Outcome {
+        func firstOutcome(for kind: AppCheckTokenKind) async -> Outcome {
             guard !Task.isCancelled else {
                 return .cancelled
             }
