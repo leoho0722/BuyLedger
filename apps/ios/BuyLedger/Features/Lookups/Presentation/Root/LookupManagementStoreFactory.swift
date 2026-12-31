@@ -33,9 +33,7 @@ extension LookupManagementStoreFactory {
             make: { kind in
                 SharedStoreHandle(
                     source: Source(
-                        environment.object.makeLookupManagementStore(
-                            kind: kind.sharedKind
-                        )
+                        environment.object.makeLookupManagementStore(kind: kind.sharedKind)
                     )
                 )
             }
@@ -107,7 +105,9 @@ extension LookupManagementStoreFactory {
             RuntimeEnvironment().allowsPreviewStub,
             "LookupManagementStoreFactory.previewValue 只能在 Preview、UI Test 或單元測試中使用"
         )
-        return Self(make: { _ in Handle(fixed: .sample) })
+        return Self(
+            make: { _ in Handle(fixed: .sample) }
+        )
     }
 }
 

@@ -110,7 +110,7 @@
 - **失敗的紀錄只寫種類與欄位名稱**，不寫例外的訊息，它可能帶有客戶名稱與金額。副作用鍵帶參數時，log 只寫型別名稱。
 - **每個 Store 都以 `testStore` 測試**：每個意圖造成的狀態變化、副作用回報的意圖、輸出與錯誤都要說明，漏掉時測試失敗。
 - **Store 在 `commonMain` 的 `make<Feature>Store` 建立**，依賴由 `:bridge` 的 `Koin.build<Feature>Store()` 取出，並在 `:bridge` 的 `StoreBindingsTest` 執行一次；Koin 以去掉泛型的類別當鍵，不登記 `Store` 與個別的查詢。
-- **iosMain 的 `<Feature>Store` 是給 Swift 的具體型別，只轉呼叫泛型的 `Store`**，不加邏輯；Android 直接使用泛型的 `Store`。
+- **iosMain 的 `<Feature>Store` 是給 Swift 的具體型別，只轉呼叫泛型的 `Store`**，不加邏輯；Android 直接使用泛型的 `Store`。文件其他地方寫的 `OrderEditStore`、`AppSessionStore` 等名稱，指該畫面在兩個平台共用的 Store。
 - **`LedgerOrder` 新增表單可以修改的欄位時，`OrderEditSaveRules.kt` 的 `LedgerOrder.applying(input)` 要一起補**：它以 `copy` 只換列出的欄位，漏列時照樣編得過，使用者修改的值不會存進去，也沒有錯誤。同時把欄位加進 `OrderEditSaveRulesTest` 的 `orderToSave_既有訂單改了每個欄位_全部寫入`。
 
 ## 平台能力 (`:capabilities`)

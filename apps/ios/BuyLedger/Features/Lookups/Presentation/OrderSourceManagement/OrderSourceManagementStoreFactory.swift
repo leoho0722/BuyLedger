@@ -101,7 +101,9 @@ extension OrderSourceManagementStoreFactory {
             RuntimeEnvironment().allowsPreviewStub,
             "OrderSourceManagementStoreFactory.previewValue 只能在 Preview、UI Test 或單元測試中使用"
         )
-        return Self(make: { Handle(fixed: .sample) })
+        return Self(
+            make: { Handle(fixed: .sample) }
+        )
     }
 }
 

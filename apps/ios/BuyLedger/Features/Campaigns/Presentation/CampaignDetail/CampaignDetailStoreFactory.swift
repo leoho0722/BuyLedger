@@ -53,10 +53,7 @@ private extension CampaignDetailStoreFactory.Source {
     /// - Parameters:
     ///   - store: 開團詳情的共用 Store
     ///   - campaignID: 詳情顯示的開團識別值
-    init(
-        _ store: SharedPresentation.campaigns.CampaignDetailStore,
-        campaignID: Campaign.ID
-    ) {
+    init(_ store: SharedPresentation.campaigns.CampaignDetailStore, campaignID: Campaign.ID) {
         let reader = SharedFieldReader(screenName: "開團詳情")
         self.init(
             state: store.state,
@@ -130,7 +127,9 @@ extension CampaignDetailStoreFactory {
             RuntimeEnvironment().allowsPreviewStub,
             "CampaignDetailStoreFactory.previewValue 只能在 Preview、UI Test 或單元測試中使用"
         )
-        return Self(make: { _ in Handle(fixed: .sample) })
+        return Self(
+            make: { _ in Handle(fixed: .sample) }
+        )
     }
 }
 

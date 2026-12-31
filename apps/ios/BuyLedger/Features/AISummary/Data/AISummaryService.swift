@@ -168,9 +168,7 @@ private extension LKAIChatStream {
     /// - Note: 收到結束事件即結束；結束原因不是完成時只記錄原因到診斷紀錄，不記錄內容
     /// - Note: 失敗先記錄錯誤的種類，再依 `LKAIError.apiError` 轉成 `APIError`；
     ///   呼叫被取消 (如 sheet 關閉) 視為正常結束
-    func relaySummary(
-        to continuation: AsyncThrowingStream<String, any Error>.Continuation
-    ) async {
+    func relaySummary(to continuation: AsyncThrowingStream<String, any Error>.Continuation) async {
         // 一般 `do` 推不出 `LKAIError`，`catch` 會拿到 `any Error`，所以明確標註 typed throws
         do throws(LKAIError) {
             for try await event in self {

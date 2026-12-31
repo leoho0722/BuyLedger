@@ -60,12 +60,8 @@ private extension AppSessionStoreFactory.Source {
             currentState: {
                 store.currentState()
             },
-            makeViewState: { state in
-                AppSessionViewState(state, reader: reader)
-            },
-            send: { intent in
-                store.send(intent: intent)
-            },
+            makeViewState: { AppSessionViewState($0, reader: reader) },
+            send: { store.send(intent: $0) },
             takeOutputs: { [] },
             close: { store.close() }
         )
@@ -113,7 +109,9 @@ extension AppSessionStoreFactory {
             RuntimeEnvironment().allowsPreviewStub,
             "AppSessionStoreFactory.previewValue 只能在 Preview、UI Test 或單元測試中使用"
         )
-        return Self(make: { Handle(fixed: .sample) })
+        return Self(
+            make: { Handle(fixed: .sample) }
+        )
     }
 }
 

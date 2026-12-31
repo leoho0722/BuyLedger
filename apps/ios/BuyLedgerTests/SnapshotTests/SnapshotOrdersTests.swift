@@ -388,9 +388,11 @@ private extension SnapshotOrdersTests {
     /// - Returns: 還沒開始讀取清單的 Coordinator
     func makeCoordinator(_ viewState: OrderListViewState) -> OrdersCoordinator {
         var factories = OrdersStoreFactories.previewValue
-        factories.orderList = OrderListStoreFactory(make: {
-            OrderListStoreFactory.Handle(fixed: viewState)
-        })
+        factories.orderList = OrderListStoreFactory(
+            make: {
+                OrderListStoreFactory.Handle(fixed: viewState)
+            }
+        )
         return OrdersCoordinator(
             factories: factories,
             photoService: .previewValue,
@@ -464,12 +466,16 @@ private extension SnapshotOrdersTests {
         let listViewState = OrderListViewState.makeSample(orders: [order])
         let detailViewState = OrderDetailViewState.makeSample(content: .loaded(detail))
         var factories = OrdersStoreFactories.previewValue
-        factories.orderList = OrderListStoreFactory(make: {
-            OrderListStoreFactory.Handle(fixed: listViewState)
-        })
-        factories.orderDetail = OrderDetailStoreFactory(make: { _ in
-            OrderDetailStoreFactory.Handle(fixed: detailViewState)
-        })
+        factories.orderList = OrderListStoreFactory(
+            make: {
+                OrderListStoreFactory.Handle(fixed: listViewState)
+            }
+        )
+        factories.orderDetail = OrderDetailStoreFactory(
+            make: { _ in
+                OrderDetailStoreFactory.Handle(fixed: detailViewState)
+            }
+        )
         return OrdersCoordinator(
             factories: factories,
             photoService: .previewValue,

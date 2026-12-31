@@ -150,43 +150,43 @@ extension MockAppStoreFactories {
             dashboard: DashboardStoreFactory(make: { self.dashboard.makeHandle(for: ()) }),
             orders: OrdersStoreFactories(
                 orderList: OrderListStoreFactory(make: { self.orderList.makeHandle(for: ()) }),
-                orderDetail: OrderDetailStoreFactory(make: {
-                    self.orderDetail.makeHandle(for: $0)
-                }),
-                orderEdit: OrderEditStoreFactory(make: {
-                    self.orderEdit.makeHandle(for: OrderFormSeed($0))
-                }),
+                orderDetail: OrderDetailStoreFactory(
+                    make: { self.orderDetail.makeHandle(for: $0) }
+                ),
+                orderEdit: OrderEditStoreFactory(
+                    make: { self.orderEdit.makeHandle(for: OrderFormSeed($0)) }
+                ),
                 orderMerge: OrderMergeStoreFactory(make: { self.orderMerge.makeHandle(for: $0) }),
                 aiSummary: AISummaryStoreFactory(make: { self.aiSummary.makeHandle(for: $0) })
             ),
             campaigns: CampaignsStoreFactories(
-                campaignList: CampaignListStoreFactory(make: {
-                    self.campaignList.makeHandle(for: $0)
-                }),
-                campaignDetail: CampaignDetailStoreFactory(make: {
-                    self.campaignDetail.makeHandle(for: $0)
-                }),
-                campaignEditForm: CampaignEditFormStoreFactory(make: {
-                    self.campaignEditForm.makeHandle(for: $0)
-                })
+                campaignList: CampaignListStoreFactory(
+                    make: { self.campaignList.makeHandle(for: $0) }
+                ),
+                campaignDetail: CampaignDetailStoreFactory(
+                    make: { self.campaignDetail.makeHandle(for: $0) }
+                ),
+                campaignEditForm: CampaignEditFormStoreFactory(
+                    make: { self.campaignEditForm.makeHandle(for: $0) }
+                )
             ),
             insights: InsightsStoreFactory(make: { self.insights.makeHandle(for: ()) }),
             more: MoreStoreFactories(
                 fx: FxStoreFactory(make: { self.fx.makeHandle(for: ()) }),
                 customers: CustomersStoreFactory(make: { self.customers.makeHandle(for: ()) }),
                 quote: QuoteStoreFactory(make: { self.quote.makeHandle(for: ()) }),
-                lookupManagement: LookupManagementStoreFactory(make: {
-                    self.lookupManagement.makeHandle(for: $0)
-                }),
-                orderSourceManagement: OrderSourceManagementStoreFactory(make: {
-                    self.orderSourceManagement.makeHandle(for: ())
-                }),
-                paymentMethodManagement: PaymentMethodManagementStoreFactory(make: {
-                    self.paymentMethodManagement.makeHandle(for: ())
-                }),
-                feeItemManagement: FeeItemManagementStoreFactory(make: {
-                    self.feeItemManagement.makeHandle(for: ())
-                }),
+                lookupManagement: LookupManagementStoreFactory(
+                    make: { self.lookupManagement.makeHandle(for: $0) }
+                ),
+                orderSourceManagement: OrderSourceManagementStoreFactory(
+                    make: { self.orderSourceManagement.makeHandle(for: ()) }
+                ),
+                paymentMethodManagement: PaymentMethodManagementStoreFactory(
+                    make: { self.paymentMethodManagement.makeHandle(for: ()) }
+                ),
+                feeItemManagement: FeeItemManagementStoreFactory(
+                    make: { self.feeItemManagement.makeHandle(for: ()) }
+                ),
                 settings: SettingsStoreFactory(make: { self.settings.makeHandle(for: $0) })
             )
         )

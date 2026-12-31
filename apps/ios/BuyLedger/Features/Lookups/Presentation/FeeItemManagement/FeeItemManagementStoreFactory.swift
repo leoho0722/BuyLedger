@@ -30,9 +30,7 @@ extension FeeItemManagementStoreFactory {
     init(environment: KotlinReference<SharedEnvironment>) {
         self.init(
             make: {
-                SharedStoreHandle(
-                    source: Source(environment.object.makeFeeItemManagementStore())
-                )
+                SharedStoreHandle(source: Source(environment.object.makeFeeItemManagementStore()))
             }
         )
     }
@@ -101,7 +99,9 @@ extension FeeItemManagementStoreFactory {
             RuntimeEnvironment().allowsPreviewStub,
             "FeeItemManagementStoreFactory.previewValue 只能在 Preview、UI Test 或單元測試中使用"
         )
-        return Self(make: { Handle(fixed: .sample) })
+        return Self(
+            make: { Handle(fixed: .sample) }
+        )
     }
 }
 

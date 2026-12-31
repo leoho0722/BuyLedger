@@ -115,12 +115,14 @@ extension SettingsStoreFactory {
             RuntimeEnvironment().allowsPreviewStub,
             "SettingsStoreFactory.previewValue 只能在 Preview、UI Test 或單元測試中使用"
         )
-        return Self(make: { request in
-            var viewState = SettingsViewState.sample
-            viewState.appVersion = request.appVersion
-            viewState.showsMigrationStatusEntry = request.legacyData != .absent
-            return Handle(fixed: viewState)
-        })
+        return Self(
+            make: { request in
+                var viewState = SettingsViewState.sample
+                viewState.appVersion = request.appVersion
+                viewState.showsMigrationStatusEntry = request.legacyData != .absent
+                return Handle(fixed: viewState)
+            }
+        )
     }
 }
 
