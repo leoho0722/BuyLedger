@@ -66,7 +66,7 @@ private extension ParityFixtureLibrary {
                 continue
             }
             let input = try json(of: parityCase.input, subject: subject)
-            violations += ParityInputRules
+            violations += ParityInputRules()
                 .violations(in: input, allowsAnyText: subject.allowsAnyText)
                 .map { "\(parityCase.name)：\($0)" }
         }

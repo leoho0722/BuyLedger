@@ -80,7 +80,7 @@ struct QuoteViewStateTests {
         // Then
         #expect(
             viewState == QuoteViewState(
-                itemPrice: .literal("2500.5"),
+                itemPrice: Decimal(literal: "2500.5"),
                 foreignDomesticShipping: 30,
                 domesticShippingTWD: 40,
                 internationalShippingTWD: 100,
@@ -94,7 +94,11 @@ struct QuoteViewStateTests {
                 paymentMethodOptions: ["信用卡"],
                 isPaymentMethodSelectable: true,
                 fees: [
-                    QuoteFeeItem(name: "平台手續費", calculation: .rate, value: .literal("4.56")),
+                    QuoteFeeItem(
+                        name: "平台手續費",
+                        calculation: .rate,
+                        value: Decimal(literal: "4.56")
+                    ),
                     QuoteFeeItem(name: "包材費", calculation: .fixedAmount, value: 30),
                 ],
                 feeItemOptions: ["代購費"],
@@ -176,7 +180,7 @@ struct QuoteViewStateTests {
             expected: "尚無可用匯率資料，暫時無法試算。"
         ),
         UnavailableScenario(
-            error: .transport(underlying: TestErrors.makeUnderlyingError(message: "連線失敗")),
+            error: .transport(underlying: TestErrors().makeUnderlyingError(message: "連線失敗")),
             key: "quote.calculator.message.networkErrorOccurred",
             expected: "網路連線異常，目前無法計算建議售價。"
         ),
@@ -186,7 +190,7 @@ struct QuoteViewStateTests {
             expected: "匯率 API 回應 HTTP 503，目前無法計算建議售價。"
         ),
         UnavailableScenario(
-            error: .decoding(underlying: TestErrors.makeUnderlyingError(message: "欄位缺漏")),
+            error: .decoding(underlying: TestErrors().makeUnderlyingError(message: "欄位缺漏")),
             key: "quote.calculator.message.exchangerateDataInvalid",
             expected: "匯率資料格式異常，目前無法計算建議售價。"
         ),
@@ -567,7 +571,7 @@ struct QuoteViewStateTests {
     ])
     func changeIntent_各個輸入欄_帶出欄位與正規化字串(scenario: ChangeIntentScenario) {
         // Given
-        let value = Decimal.literal("12.50")
+        let value = Decimal(literal: "12.50")
 
         // When
         let intent = scenario.field.changeIntent(value: value)
@@ -613,7 +617,10 @@ struct QuoteViewStateTests {
     func estimatedProfitMessage_各語言_顯示獲利金額與毛利率(scenario: LocalizedMessageCase) {
         // Given
         let viewState = QuoteViewState.makeSample()
-        let profit = QuotePriceResult.Profit(amountTWD: 1_234, marginPercent: .literal("25.5"))
+        let profit = QuotePriceResult.Profit(
+            amountTWD: 1_234,
+            marginPercent: Decimal(literal: "25.5")
+        )
 
         // When
         let message = viewState.estimatedProfitMessage(

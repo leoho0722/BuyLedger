@@ -17,7 +17,7 @@ struct LaunchDeciderTests {
     /// 驗證每一種狀況的下一步
     ///
     /// - Parameter situation: 啟動時的狀況與預期的結果
-    @Test(arguments: LaunchSituation.situations)
+    @Test(arguments: LaunchSituationCases().situations)
     func decide_每一種狀況_回傳對應的下一步(situation: LaunchSituation) {
         // When
         let decision = LaunchDecider(conditions: situation.conditions).decide()
@@ -29,7 +29,7 @@ struct LaunchDeciderTests {
     /// 驗證每一步都做不成時，任何開始的狀況都在有限的步驟內結束，而且沒有一步做兩次
     ///
     /// - Parameter situation: 啟動時的狀況
-    @Test(arguments: LaunchSituation.situations)
+    @Test(arguments: LaunchSituationCases().situations)
     func decide_每一步都做不成_每一步最多做一次就有結果(situation: LaunchSituation) {
         // Given
         var conditions = situation.conditions
@@ -70,7 +70,7 @@ struct LaunchDeciderTests {
     /// 驗證停在阻擋畫面的每一種出口：原因、可以選的動作，以及使用者重試時的下一步
     ///
     /// - Parameter exit: 一種出口
-    @Test("每一種出口的原因、動作與重試的下一步", arguments: LaunchSituation.exits)
+    @Test("每一種出口的原因、動作與重試的下一步", arguments: LaunchSituationCases().exits)
     func decide_每一種出口_阻擋後重試有下一步(exit: LaunchSituation.Exit) {
         // When
         let decision = LaunchDecider(conditions: exit.conditions).decide()
@@ -88,7 +88,7 @@ struct LaunchDeciderTests {
     @Test("已經切換、檢查過也不再需要 SwiftData 才進入主內容")
     func decide_任何狀況_共用資料庫可以使用而且SwiftData已經退役才進入主內容() {
         // Given
-        let bases = LaunchSituation.situations.map(\.conditions)
+        let bases = LaunchSituationCases().situations.map(\.conditions)
 
         // When
         let enteringConditions = bases.flatMap { base in
@@ -105,7 +105,9 @@ struct LaunchDeciderTests {
     @Test("切換或退役之後不開啟 SwiftData")
     func decide_已經切換或退役_不開啟也不匯入SwiftData() {
         // Given
-        let bases = LaunchSituation.situations.map(\.conditions).filter(isLegacyStoreUnneeded(_:))
+        let bases = LaunchSituationCases().situations
+            .map(\.conditions)
+            .filter(isLegacyStoreUnneeded(_:))
         let legacySteps: [LaunchStep] = [.openLegacyStore, .countLegacyOrders, .switchPrimary]
 
         // When

@@ -27,7 +27,7 @@ struct PersistenceErrorTests {
             userInfo: [NSLocalizedDescriptionKey: "fetch unavailable"]
         )
         let context = ModelContext(
-            TestContainerCreationLock.withLock {
+            TestContainerCreationLock().withLock {
                 PersistenceContainer.InMemory(context: .testing).makeContainer()
             }
         )

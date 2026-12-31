@@ -26,9 +26,9 @@ struct FeeBaseAmountsTests {
     @Test
     func init_商品成本加來源國運費_國外刷卡支付金額為兩者相加() {
         // Given
-        let itemCost = Decimal.literal("1000")
-        let foreignDomesticShipping = Decimal.literal("33")
-        let chargedAmount = Decimal.literal("1770")
+        let itemCost = Decimal(literal: "1000")
+        let foreignDomesticShipping = Decimal(literal: "33")
+        let chargedAmount = Decimal(literal: "1770")
 
         // When
         let bases = FeeBaseAmounts(
@@ -38,8 +38,8 @@ struct FeeBaseAmountsTests {
         )
 
         // Then
-        #expect(bases.foreignCardPayment == Decimal.literal("1033"))
-        #expect(bases.chargedAmount == Decimal.literal("1770"))
+        #expect(bases.foreignCardPayment == Decimal(literal: "1033"))
+        #expect(bases.chargedAmount == Decimal(literal: "1770"))
     }
 
     // spectra-scenario: order-fee-items / Amounts across calculations, bases and rounding modes
@@ -50,15 +50,15 @@ struct FeeBaseAmountsTests {
     func amount_依比例基準_回傳對應的基準金額(testCase: AmountCase) {
         // Given
         let bases = FeeBaseAmounts(
-            foreignCardPayment: Decimal.literal("1033"),
-            chargedAmount: Decimal.literal("1770")
+            foreignCardPayment: Decimal(literal: "1033"),
+            chargedAmount: Decimal(literal: "1770")
         )
 
         // When
         let amount = bases.amount(for: testCase.rateBase)
 
         // Then
-        #expect(amount == Decimal.literal(testCase.expectedAmount))
+        #expect(amount == Decimal(literal: testCase.expectedAmount))
     }
 }
 

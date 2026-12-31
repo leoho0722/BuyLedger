@@ -58,7 +58,7 @@ struct FeeItemManagementStoreFactoryTests {
             // Then
             #expect(focusWhileTypingName == .name)
             #expect(handle.host.viewState.form?.name == "包材費")
-            #expect(handle.host.viewState.form?.value == .literal("12.5"))
+            #expect(handle.host.viewState.form?.value == Decimal(literal: "12.5"))
             #expect(handle.host.focusedField == .value)
             #expect(handle.close().isEmpty)
         }

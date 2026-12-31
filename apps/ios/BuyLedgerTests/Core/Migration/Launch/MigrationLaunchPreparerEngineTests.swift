@@ -23,7 +23,7 @@ struct MigrationLaunchPreparerEngineTests {
     @Test("已經切換的裝置回報資料可用而且已匯入")
     func prepare_已經切換_資料可用且已匯入() async throws {
         // Given
-        let device = try MigrationTestDevice(inserting: [MigrationTestDevice.makeOrderRecord()])
+        let device = try MigrationTestDevice(inserting: [OrderRecord()])
         try await device.switchToSharedLedger()
         let launch = makeLaunch(device.makeAssembly(at: MigrationTestDevice.nextDayTime))
 
@@ -47,7 +47,7 @@ struct MigrationLaunchPreparerEngineTests {
     @Test("還沒匯入的裝置匯入並切換之後才回報資料可用")
     func prepare_還沒匯入_匯入並切換後資料可用() async throws {
         // Given
-        let device = try MigrationTestDevice(inserting: [MigrationTestDevice.makeOrderRecord()])
+        let device = try MigrationTestDevice(inserting: [OrderRecord()])
         let launch = makeLaunch(device.makeAssembly())
 
         // When
@@ -70,7 +70,7 @@ struct MigrationLaunchPreparerEngineTests {
     @Test("之前的版本切換過的裝置在顯示主內容之前記下退役")
     func prepare_之前的版本已經切換_資料可用之前記下退役() async throws {
         // Given
-        let device = try MigrationTestDevice(inserting: [MigrationTestDevice.makeOrderRecord()])
+        let device = try MigrationTestDevice(inserting: [OrderRecord()])
         try await device.switchToSharedLedger()
         try WriteBackLeftover().apply(to: device)
         let launch = makeLaunch(device.makeAssembly(at: MigrationTestDevice.nextDayTime))
@@ -100,7 +100,7 @@ struct MigrationLaunchPreparerEngineTests {
         // Given
         let lastMatchedAt = Date(timeIntervalSince1970: 1_803_722_400) // 2027-02-27
         let launchTime = Date(timeIntervalSince1970: 1_803_895_200) // 2027-03-01
-        let device = try MigrationTestDevice(inserting: [MigrationTestDevice.makeOrderRecord()])
+        let device = try MigrationTestDevice(inserting: [OrderRecord()])
         try await device.switchToSharedLedger()
         try WriteBackLeftover(
             sequences: MigrationSequences(writeIntent: 9, secondaryApplied: 8),
@@ -132,7 +132,7 @@ struct MigrationLaunchPreparerEngineTests {
     @Test("退役之後又重新切換過時重新記下退役")
     func prepare_退役之後又重新切換_重新記下退役() async throws {
         // Given
-        let device = try MigrationTestDevice(inserting: [MigrationTestDevice.makeOrderRecord()])
+        let device = try MigrationTestDevice(inserting: [OrderRecord()])
         try await device.switchToSharedLedger()
         let previous = try #require(device.state?.retirement)
         let switchedAt = EpochMilliseconds(
@@ -166,7 +166,7 @@ struct MigrationLaunchPreparerEngineTests {
     @Test("退役裝置的狀態檔遺失時由共用資料庫的紀錄重建")
     func prepare_狀態檔遺失_由共用資料庫重建退役() async throws {
         // Given
-        let device = try MigrationTestDevice(inserting: [MigrationTestDevice.makeOrderRecord()])
+        let device = try MigrationTestDevice(inserting: [OrderRecord()])
         try await device.switchToSharedLedger()
         let state = try #require(device.state)
         try FileManager.default.removeItem(at: device.stateDirectory.stateFileURL)
@@ -216,7 +216,7 @@ struct MigrationLaunchPreparerEngineTests {
     @Test("移開共用資料庫之後選擇從空白開始")
     func resolve_移開後從空白開始_資料可用() async throws {
         // Given
-        let device = try MigrationTestDevice(inserting: [MigrationTestDevice.makeOrderRecord()])
+        let device = try MigrationTestDevice(inserting: [OrderRecord()])
         try await device.switchToSharedLedger()
         try SharedLedgerDamage.fileTruncated.apply(to: device)
         let launch = makeLaunch(device.makeAssembly(at: MigrationTestDevice.nextDayTime))
@@ -254,7 +254,7 @@ struct MigrationLaunchPreparerEngineTests {
     @Test("切換中止時停在處置畫面，重試後完成切換")
     func resolve_切換中止後重試_完成切換() async throws {
         // Given
-        let device = try MigrationTestDevice(inserting: [MigrationTestDevice.makeOrderRecord()])
+        let device = try MigrationTestDevice(inserting: [OrderRecord()])
         let capacity = LockedValue<Int64>(1)
         let launch = makeLaunch(
             device.makeAssembly(
@@ -296,7 +296,7 @@ struct MigrationLaunchPreparerEngineTests {
     @Test("SwiftData 讀不出來時可以復原它，再要求重新啟動")
     func resolve_SwiftData讀不出來_復原後要求重新啟動() async throws {
         // Given
-        let device = try MigrationTestDevice(inserting: [MigrationTestDevice.makeOrderRecord()])
+        let device = try MigrationTestDevice(inserting: [OrderRecord()])
         try await device.importLegacyStore()
         let filePaths = try device.filePaths()
         let log = EventLog()
@@ -340,14 +340,14 @@ struct MigrationLaunchPreparerEngineTests {
     @Test("SwiftData 是主要來源卻打不開時只能復原它")
     func prepare_SwiftData是主要來源卻打不開_只能復原() async throws {
         // Given
-        let device = try MigrationTestDevice(inserting: [MigrationTestDevice.makeOrderRecord()])
+        let device = try MigrationTestDevice(inserting: [OrderRecord()])
         try await device.importLegacyStore()
         let stateFileData = device.stateFileData
         let filePaths = try device.filePaths()
         let launch = makeLaunch(
             device.makeAssembly(
                 isLegacyStoreAvailable: false,
-                database: BuyLedgerDatabaseTestSupport.makeInMemoryDatabase()
+                database: BuyLedgerDatabaseTestSupport().makeInMemoryDatabase()
             )
         )
         let observation = launch.prepare()
@@ -373,7 +373,7 @@ struct MigrationLaunchPreparerEngineTests {
     @Test("狀態檔較新時第一個畫面就阻擋")
     func currentReadiness_狀態檔較新_第一個畫面就阻擋() async throws {
         // Given
-        let device = try MigrationTestDevice(inserting: [MigrationTestDevice.makeOrderRecord()])
+        let device = try MigrationTestDevice(inserting: [OrderRecord()])
         try await device.importLegacyStore()
         let stateFileURL = device.stateDirectory.stateFileURL
         try Data(#"{"schemaVersion": 2, "primaryStore": "swiftData"}"#.utf8).write(to: stateFileURL)

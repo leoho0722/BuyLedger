@@ -11,7 +11,7 @@ import Foundation
 @testable import BuyLedger
 
 /// 使用訂單表單共用 Store 的測試共用的訂單內容與欄位填寫
-enum OrderEditStoreTestSupport {
+struct OrderEditStoreTestSupport {
 
 }
 
@@ -23,7 +23,7 @@ extension OrderEditStoreTestSupport {
     ///
     /// - Parameter host: 可以編輯的表單
     @MainActor
-    static func fillRequiredFields(of host: OrderEditStoreFactory.Host) {
+    func fillRequiredFields(of host: OrderEditStoreFactory.Host) {
         host.send(SharedPresentation.orderedit.OrderEditIntent.CustomerNameChanged(name: "陳美惠"))
         host.send(SharedPresentation.orderedit.OrderEditIntent.OrderSourceSelected(name: "IG"))
         host.send(SharedPresentation.orderedit.OrderEditIntent.CategorySelected(name: "美妝"))
@@ -38,7 +38,7 @@ extension OrderEditStoreTestSupport {
     ///   - notes: 備註
     ///   - photos: 照片的內容
     /// - Returns: 寫入資料庫的訂單
-    static func makeOrder(
+    func makeOrder(
         customerName: String = "陳美惠",
         categories: [String] = ["美妝"],
         chargedAmount: Decimal = 1_000,

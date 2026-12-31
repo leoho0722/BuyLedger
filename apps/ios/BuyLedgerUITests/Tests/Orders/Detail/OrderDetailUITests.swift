@@ -78,7 +78,7 @@ final class OrderDetailUITests: BLUITestCase {
         try app.assertAlertMessage(contains: "重算 1 筆", timeout: 15)
         try app.tapAlertButton(label: "確認更正")
         try requireCondition(app.waitForAlertDismissal(), in: app, "回溯重算確認 alert 未收回")
-        let hasClearedCardlessClassification = Polling.wait(timeout: 10) {
+        let hasClearedCardlessClassification = Polling().wait(timeout: 10) {
             management.itemRow(named: paymentMethodName).exists
                 && management.paymentMethodClassification(named: paymentMethodName) != "無卡"
         }

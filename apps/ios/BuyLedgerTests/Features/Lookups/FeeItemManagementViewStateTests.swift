@@ -70,7 +70,7 @@ struct FeeItemManagementViewStateTests {
                     FeeItemListRow(
                         name: "平台手續費",
                         calculation: .rate,
-                        defaultValue: .literal("0.05")
+                        defaultValue: Decimal(literal: "0.05")
                     ),
                 ],
                 hasLoaded: true,
@@ -258,8 +258,12 @@ struct FeeItemManagementViewStateTests {
     ///
     /// - Parameter scenario: 清單的一列與預期文字
     @Test("清單副標題依算法顯示百分比或金額", arguments: [
-        SubtitleScenario(calculation: .rate, value: .literal("0.05"), expected: "比例 5%"),
-        SubtitleScenario(calculation: .rate, value: .literal("0.0256"), expected: "比例 2.56%"),
+        SubtitleScenario(calculation: .rate, value: Decimal(literal: "0.05"), expected: "比例 5%"),
+        SubtitleScenario(
+            calculation: .rate,
+            value: Decimal(literal: "0.0256"),
+            expected: "比例 2.56%"
+        ),
         SubtitleScenario(calculation: .rate, value: nil, expected: "比例 —"),
         SubtitleScenario(calculation: .fixedAmount, value: 30, expected: "固定金額 $30"),
         SubtitleScenario(calculation: .fixedAmount, value: nil, expected: "固定金額 —"),

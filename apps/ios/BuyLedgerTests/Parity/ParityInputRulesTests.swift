@@ -22,7 +22,7 @@ struct ParityInputRulesTests {
         ])
 
         // When
-        let violations = ParityInputRules.violations(in: input)
+        let violations = ParityInputRules().violations(in: input)
 
         // Then
         #expect(violations.isEmpty)
@@ -41,7 +41,7 @@ struct ParityInputRulesTests {
         ])
 
         // When
-        let violations = ParityInputRules.violations(in: input)
+        let violations = ParityInputRules().violations(in: input)
 
         // Then
         #expect(violations == [
@@ -64,7 +64,7 @@ struct ParityInputRulesTests {
         ])
 
         // When
-        let violations = ParityInputRules.violations(in: input)
+        let violations = ParityInputRules().violations(in: input)
 
         // Then
         #expect(violations == [
@@ -85,7 +85,7 @@ struct ParityInputRulesTests {
         ])
 
         // When
-        let violations = ParityInputRules.violations(in: input)
+        let violations = ParityInputRules().violations(in: input)
 
         // Then
         #expect(violations.isEmpty)
@@ -100,7 +100,7 @@ struct ParityInputRulesTests {
         ])
 
         // When
-        let violations = ParityInputRules.violations(in: input)
+        let violations = ParityInputRules().violations(in: input)
 
         // Then
         #expect(violations == [
@@ -120,7 +120,7 @@ struct ParityInputRulesTests {
         ])
 
         // When
-        let violations = ParityInputRules.violations(in: input)
+        let violations = ParityInputRules().violations(in: input)
 
         // Then
         #expect(violations == [
@@ -141,7 +141,7 @@ struct ParityInputRulesTests {
         ])
 
         // When
-        let violations = ParityInputRules.violations(in: input, allowsAnyText: true)
+        let violations = ParityInputRules().violations(in: input, allowsAnyText: true)
 
         // Then
         #expect(violations == ["amount「1.50」不是正規化寫法"])

@@ -40,7 +40,7 @@ extension XCUIElement {
         let focusPredicate = NSPredicate(format: "hasKeyboardFocus == true")
         var previousFrame: CGRect?
         var matchingFrames = 0
-        let hasSettledKeyboard = Polling.wait(timeout: timeout) {
+        let hasSettledKeyboard = Polling().wait(timeout: timeout) {
             let snapshot = try? target.snapshot() // 失敗可忽略，因為欄位所在的列可能暫時被回收
             if let snapshot,
                focusPredicate.evaluate(with: snapshot),

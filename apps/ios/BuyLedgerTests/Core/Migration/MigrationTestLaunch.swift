@@ -34,10 +34,7 @@ struct MigrationTestLaunch: Sendable {
         let recordedStatuses = LockedValue([MigrationStatus()])
         self.operations = operations
         self.recordedStatuses = recordedStatuses
-        await operations.perform(
-            .prepareLedger,
-            update: Self.makeUpdate(recordingTo: recordedStatuses)
-        )
+        await operations.perform(.prepareLedger, update: recordedStatuses.makeUpdate())
         preparedMode = recordedStatuses.value.last?.mode ?? .notImported
     }
 }
@@ -89,7 +86,7 @@ extension MigrationTestLaunch {
     /// - Parameter request: 要執行的工作
     /// - Returns: 結束後的模式
     func perform(_ request: MigrationRequest) async -> MigrationMode {
-        await operations.perform(request, update: Self.makeUpdate(recordingTo: recordedStatuses))
+        await operations.perform(request, update: recordedStatuses.makeUpdate())
         return status.mode
     }
 
@@ -133,18 +130,18 @@ private extension MigrationTestLaunch {
             }
         }
     }
+}
+
+private extension LockedValue where Value == [MigrationStatus] {
 
     /// 建立把更新後的狀態接在後面的更新方式；工作一次只執行一件，不會有兩個更新同時進行
     ///
-    /// - Parameter recordedStatuses: 到目前為止每次更新後的狀態
     /// - Returns: 更新狀態的方式
-    static func makeUpdate(
-        recordingTo recordedStatuses: LockedValue<[MigrationStatus]>
-    ) -> MigrationEngine.Update {
+    func makeUpdate() -> MigrationEngine.Update {
         { change in
-            var status = recordedStatuses.value.last ?? MigrationStatus()
+            var status = self.value.last ?? MigrationStatus()
             change(&status)
-            recordedStatuses.withValue { [status] in
+            self.withValue { [status] in
                 $0.append(status)
             }
         }

@@ -30,7 +30,7 @@ struct LegacyLedgerExporterTests {
         let checksumBeforeImport = try checksum(of: container)
         let database = LegacyDatabaseSpy(makeDatabase(container))
         let directory = try TemporaryLedgerDirectory()
-        let environment = SharedLedgerTestSupport.makeEnvironment(in: directory)
+        let environment = SharedLedgerTestSupport().makeEnvironment(in: directory)
         let session = environment.makeLegacyImportSession()
 
         // When
@@ -76,7 +76,7 @@ struct LegacyLedgerExporterTests {
             }
         )
         let directory = try TemporaryLedgerDirectory()
-        let environment = SharedLedgerTestSupport.makeEnvironment(in: directory)
+        let environment = SharedLedgerTestSupport().makeEnvironment(in: directory)
 
         // When
         let result = await makeExporter(makeDatabase(container)).run(
@@ -116,7 +116,7 @@ struct LegacyLedgerExporterTests {
             }
         }
         let directory = try TemporaryLedgerDirectory()
-        let environment = SharedLedgerTestSupport.makeEnvironment(in: directory)
+        let environment = SharedLedgerTestSupport().makeEnvironment(in: directory)
 
         // When
         let result = await makeExporter(database).run(
@@ -159,7 +159,7 @@ struct LegacyLedgerExporterTests {
             }
         }
         let directory = try TemporaryLedgerDirectory()
-        let environment = SharedLedgerTestSupport.makeEnvironment(in: directory)
+        let environment = SharedLedgerTestSupport().makeEnvironment(in: directory)
 
         // When
         let result = await makeExporter(database).run(
@@ -187,7 +187,7 @@ struct LegacyLedgerExporterTests {
         let anomaly = try #require(makeAnomaly(code))
         let container = try makeContainer(inserting: anomaly.records)
         let directory = try TemporaryLedgerDirectory()
-        let environment = SharedLedgerTestSupport.makeEnvironment(in: directory)
+        let environment = SharedLedgerTestSupport().makeEnvironment(in: directory)
 
         // When
         let result = await makeExporter(makeDatabase(container)).run(
@@ -232,7 +232,7 @@ struct LegacyLedgerExporterTests {
         // Given
         let container = try makeContainer(inserting: names.map { CategoryRecord(name: $0) })
         let directory = try TemporaryLedgerDirectory()
-        let environment = SharedLedgerTestSupport.makeEnvironment(in: directory)
+        let environment = SharedLedgerTestSupport().makeEnvironment(in: directory)
 
         // When
         let result = await makeExporter(makeDatabase(container)).run(
@@ -258,7 +258,7 @@ struct LegacyLedgerExporterTests {
         let container = try makeContainer(inserting: [OrderRecord(order: .fixture(id: "A0001"))])
         let database = LegacyDatabaseSpy(makeDatabase(container), failingFromRead: 2)
         let directory = try TemporaryLedgerDirectory()
-        let environment = SharedLedgerTestSupport.makeEnvironment(in: directory)
+        let environment = SharedLedgerTestSupport().makeEnvironment(in: directory)
 
         // When
         let result = await makeExporter(database).run(
@@ -285,7 +285,7 @@ struct LegacyLedgerExporterTests {
         let directory = try TemporaryLedgerDirectory()
         // 目錄的位置已經有一個檔案，資料庫就建立不起來
         try Data().write(to: directory.locations.sharedDatabaseDirectory)
-        let environment = SharedLedgerTestSupport.makeEnvironment(in: directory)
+        let environment = SharedLedgerTestSupport().makeEnvironment(in: directory)
 
         // When
         let result = await makeExporter(database).run(
@@ -328,7 +328,7 @@ private extension LegacyLedgerExporterTests {
     /// - Returns: 已儲存全部紀錄的資料庫
     /// - Throws: 儲存失敗時丟出錯誤
     func makeContainer(inserting records: [any PersistentModel]) throws -> ModelContainer {
-        let container = TestContainerCreationLock.withLock {
+        let container = TestContainerCreationLock().withLock {
             PersistenceContainer.InMemory(context: .testing).makeContainer()
         }
         let context = ModelContext(container)

@@ -39,10 +39,10 @@ struct ParityOrderTests {
                     unitPrice: 80
                 ),
             ],
-            itemCost: .literal("812.5"),
+            itemCost: Decimal(literal: "812.5"),
             domesticShipping: 60,
             internationalShipping: 150,
-            foreignDomesticShipping: .literal("45.25"),
+            foreignDomesticShipping: Decimal(literal: "45.25"),
             chargedAmount: 1_290,
             cardlessDeductionAmount: 20,
             cardlessSupplementAmount: 10,
@@ -61,7 +61,7 @@ struct ParityOrderTests {
                     calculation: .rate,
                     rateBase: .foreignCardPayment,
                     rounding: .roundDown,
-                    value: .literal("0.0367"),
+                    value: Decimal(literal: "0.0367"),
                     origin: .paymentMethod
                 ),
             ]

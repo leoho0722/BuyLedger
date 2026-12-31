@@ -9,7 +9,7 @@ import XCTest
 
 /// Orders UI 測試共用的斷言
 @MainActor
-enum OrdersUITestSupport {}
+struct OrdersUITestSupport {}
 
 // MARK: - Internal Method
 
@@ -24,7 +24,7 @@ extension OrdersUITestSupport {
     ///   - file: 失敗時回報的檔案位置
     ///   - line: 失敗時回報的行號
     /// - Throws: 標題不含預期文字時丟出測試錯誤
-    static func assertTrigger(
+    func assertTrigger(
         label: String,
         contains fragment: String,
         in app: XCUIApplication,

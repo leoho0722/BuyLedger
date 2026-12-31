@@ -38,7 +38,7 @@ struct SnapshotOrderDetailTests {
                 fees: 440,
                 profit: 3_560,
                 isProfitNegative: false,
-                margin: .literal("0.356")
+                margin: Decimal(literal: "0.356")
             ),
             cardless: nil,
             costBreakdown: OrderDetailCostBreakdown(
@@ -88,11 +88,11 @@ struct SnapshotOrderDetailTests {
             campaignNames: [],
             financials: OrderDetailFinancials(
                 revenue: 4_980,
-                totalCost: .literal("4375.39525"),
-                fees: .literal("59.04525"),
-                profit: .literal("604.60475"),
+                totalCost: Decimal(literal: "4375.39525"),
+                fees: Decimal(literal: "59.04525"),
+                profit: Decimal(literal: "604.60475"),
                 isProfitNegative: false,
-                margin: .literal("0.1214065763")
+                margin: Decimal(literal: "0.1214065763")
             ),
             cardless: nil,
             costBreakdown: yenBreakdown,
@@ -183,9 +183,9 @@ struct SnapshotOrderDetailTests {
     func orderDetailSections_頁面內容寬361最大輔助字級_大額金額完整不裁切() {
         // Given
         let breakdown = makeJacketBreakdown(
-            totalCost: .literal("12531243.17"),
+            totalCost: Decimal(literal: "12531243.17"),
             itemCost: 12_345_678,
-            cardFee: .literal("185185.17")
+            cardFee: Decimal(literal: "185185.17")
         )
         let items = [makeJacketItem(subtotal: 12_345_678)]
 
@@ -204,9 +204,9 @@ private extension SnapshotOrderDetailTests {
     /// 訂單 BL-2604-017 的成本拆解
     var yenBreakdown: OrderDetailCostBreakdown {
         makeJacketBreakdown(
-            totalCost: .literal("4375.39525"),
-            itemCost: .literal("3936.35"),
-            cardFee: .literal("59.04525")
+            totalCost: Decimal(literal: "4375.39525"),
+            itemCost: Decimal(literal: "3936.35"),
+            cardFee: Decimal(literal: "59.04525")
         )
     }
 
@@ -231,16 +231,16 @@ private extension SnapshotOrderDetailTests {
                 fees: 440 * amountScale,
                 profit: 3_560 * amountScale,
                 isProfitNegative: false,
-                margin: .literal("0.356")
+                margin: Decimal(literal: "0.356")
             ),
             cardless: OrderDetailCardless(
                 deductionAmount: 500 * amountScale,
                 supplementAmount: 120 * amountScale
             ),
             costBreakdown: makeJacketBreakdown(
-                totalCost: .literal("4375.39525") * amountScale,
-                itemCost: .literal("3936.35") * amountScale,
-                cardFee: .literal("59.04525") * amountScale
+                totalCost: Decimal(literal: "4375.39525") * amountScale,
+                itemCost: Decimal(literal: "3936.35") * amountScale,
+                cardFee: Decimal(literal: "59.04525") * amountScale
             ),
             items: [
                 makeJacketItem(subtotal: 18_700 * amountScale),

@@ -12,7 +12,7 @@ import BuyLedgerSharedPresentation
 @testable import BuyLedger
 
 /// 建立測試使用的共用物件與平台功能
-enum SharedLedgerTestSupport {}
+struct SharedLedgerTestSupport {}
 
 // MARK: - Internal Method
 
@@ -27,7 +27,7 @@ extension SharedLedgerTestSupport {
     ///   - firstWeekday: 固定的每週第一天，1 是週日
     ///   - reporter: 收畫面 Store 錯誤回報的物件
     /// - Returns: 有自己容器的共用物件
-    static func makeEnvironment(
+    func makeEnvironment(
         in directory: TemporaryLedgerDirectory,
         clockEpochMillis: Int64? = nil,
         timeZoneID: String = "Asia/Taipei",
@@ -54,7 +54,7 @@ extension SharedLedgerTestSupport {
     ///   - aiSummary: AI 摘要相關的能力，預設不送出任何片段
     ///   - preferences: 偏好儲存，預設只放在記憶體
     /// - Returns: 以 `reporter` 與替身組成的平台功能
-    static func makeBindings(
+    func makeBindings(
         timeZoneID: String = "Asia/Taipei",
         firstWeekday: Int32 = 1,
         reporter: any SharedPresentation.StoreFaultReporter = RecordingStoreFaultReporter(),

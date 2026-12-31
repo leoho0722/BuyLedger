@@ -6,14 +6,14 @@
 //
 
 /// Feature 與 Service 邊界規則的違規與合規案例
-enum DependencyConventionBoundaryCases {}
+struct DependencyConventionBoundaryCases {}
 
 // MARK: - Computed Properties
 
 extension DependencyConventionBoundaryCases {
 
     /// Feature 與 Service 邊界規則應拒絕的案例，由 `DependencyConventionScanTests` 彙總
-    static var boundaryViolationCases: [DependencyScanViolationCase] {
+    var boundaryViolationCases: [DependencyScanViolationCase] {
         [
             DependencyScanViolationCase(
                 name: "Feature 直接使用 Database",
@@ -93,7 +93,7 @@ extension DependencyConventionBoundaryCases {
     }
 
     /// Feature 與 Service 邊界規則應接受的案例，由 `DependencyConventionScanTests` 彙總
-    static var boundaryPassingCases: [DependencyScanPassingCase] {
+    var boundaryPassingCases: [DependencyScanPassingCase] {
         [
             DependencyScanPassingCase(
                 name: "Feature Data 可使用 Database 與 context",

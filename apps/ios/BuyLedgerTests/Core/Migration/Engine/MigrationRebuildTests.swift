@@ -25,7 +25,7 @@ struct MigrationRebuildTests {
             inserting: [
                 CampaignRecord(campaign: .fixture(id: "C1", name: "四月團")),
                 OrderRecord(order: .fixture(id: "A1", campaignNames: ["四月團"], photos: [photo])),
-                MigrationTestDevice.makeOrderRecord(id: "A2"),
+                OrderRecord(id: "A2"),
             ]
         )
         try await device.importLegacyStore()
@@ -63,7 +63,7 @@ struct MigrationRebuildTests {
     @Test
     func perform_改回SwiftData之後兩邊不同_就地重建並切換() async throws {
         // Given
-        let device = try MigrationTestDevice(inserting: [MigrationTestDevice.makeOrderRecord()])
+        let device = try MigrationTestDevice(inserting: [OrderRecord()])
         try await device.switchToSharedLedger { orders in
             try await orders.putOrder(.fixture(id: "B1"))
         }
@@ -95,7 +95,7 @@ struct MigrationRebuildTests {
     @Test
     func perform_要保留共用資料庫而兩邊相同_不移開就切換() async throws {
         // Given
-        let device = try MigrationTestDevice(inserting: [MigrationTestDevice.makeOrderRecord()])
+        let device = try MigrationTestDevice(inserting: [OrderRecord()])
         try await device.importLegacyStore()
         try device.stateDirectory.writeSequences(MigrationSequences(keepsLedgerOnRebuild: true))
 
@@ -118,7 +118,7 @@ struct MigrationRebuildTests {
     @Test
     func perform_清空之前中斷_下次啟動重新匯入並切換() async throws {
         // Given
-        let device = try MigrationTestDevice(inserting: [MigrationTestDevice.makeOrderRecord()])
+        let device = try MigrationTestDevice(inserting: [OrderRecord()])
         try await interruptRebuild(on: device, isLedgerCleared: false)
         let completedAt = try device.sharedMeta("importCompletedAt")
         let isPending = try device.sharedMeta("shadowRebuildPending") != nil
@@ -145,7 +145,7 @@ struct MigrationRebuildTests {
     @Test
     func perform_清空之後中斷_下次啟動重新匯入並切換() async throws {
         // Given
-        let device = try MigrationTestDevice(inserting: [MigrationTestDevice.makeOrderRecord()])
+        let device = try MigrationTestDevice(inserting: [OrderRecord()])
         let legacyChecksum = try await device.legacyChecksum()
         try await interruptRebuild(on: device, isLedgerCleared: true)
 
@@ -174,7 +174,7 @@ struct MigrationRebuildTests {
     ) async throws {
         // Given
         let device = try MigrationTestDevice(
-            inserting: [MigrationTestDevice.makeOrderRecord(photos: [photo])]
+            inserting: [OrderRecord(photos: [photo])]
         )
         try await interruptRebuild(on: device, isLedgerCleared: false)
         let database = LegacyDatabaseSpy(
@@ -204,7 +204,7 @@ struct MigrationRebuildTests {
     func perform_共用資料庫少一個照片檔_重建後補上() async throws {
         // Given
         let device = try MigrationTestDevice(
-            inserting: [MigrationTestDevice.makeOrderRecord(photos: [photo])]
+            inserting: [OrderRecord(photos: [photo])]
         )
         try await device.importLegacyStore()
         try device.removeSharedPhotoFile(of: photo)
@@ -236,7 +236,7 @@ struct MigrationRebuildTests {
     @Test
     func perform_共用資料庫的金額讀不懂_記下原因後重建() async throws {
         // Given
-        let device = try MigrationTestDevice(inserting: [MigrationTestDevice.makeOrderRecord()])
+        let device = try MigrationTestDevice(inserting: [OrderRecord()])
         try await device.importLegacyStore()
         try device.executeOnSharedDatabase("UPDATE LedgerOrder SET itemCost = 'unknown'")
 
@@ -257,7 +257,7 @@ struct MigrationRebuildTests {
     @Test
     func perform_重建時空間不足_保留資料並等下次啟動() async throws {
         // Given
-        let device = try MigrationTestDevice(inserting: [MigrationTestDevice.makeOrderRecord()])
+        let device = try MigrationTestDevice(inserting: [OrderRecord()])
         try await device.importLegacyStore()
         try device.changeSharedOrders()
 
@@ -288,7 +288,7 @@ struct MigrationRebuildTests {
     @Test(arguments: [false, true])
     func perform_SwiftData沒有訂單_不清空共用資料庫(isImportCompleted: Bool) async throws {
         // Given
-        let device = try MigrationTestDevice(inserting: [MigrationTestDevice.makeOrderRecord()])
+        let device = try MigrationTestDevice(inserting: [OrderRecord()])
         if isImportCompleted {
             try await interruptRebuild(on: device, isLedgerCleared: false)
         } else {

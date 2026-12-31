@@ -24,7 +24,7 @@ struct MigrationMoveAsideTests {
     func perform_移開做到一半中斷_下次啟動做完並重新匯入(step: MoveAsideStep) async throws {
         // Given
         let device = try MigrationTestDevice(
-            inserting: [MigrationTestDevice.makeOrderRecord(photos: [Data([1])])]
+            inserting: [OrderRecord(photos: [Data([1])])]
         )
         let checksum = try await device.legacyChecksum()
         try await importWithRecordedIssue(on: device)
@@ -56,7 +56,7 @@ struct MigrationMoveAsideTests {
     @Test
     func perform_共用資料庫打不開_啟動時移開並重新匯入() async throws {
         // Given
-        let device = try MigrationTestDevice(inserting: [MigrationTestDevice.makeOrderRecord()])
+        let device = try MigrationTestDevice(inserting: [OrderRecord()])
         try await device.importLegacyStore()
         try device.damageSharedDatabase()
         let damagedData = try Data(contentsOf: device.sharedDatabaseURL)
@@ -85,7 +85,7 @@ struct MigrationMoveAsideTests {
     @Test
     func perform_狀態檔改不了_不移開共用資料庫() async throws {
         // Given
-        let device = try MigrationTestDevice(inserting: [MigrationTestDevice.makeOrderRecord()])
+        let device = try MigrationTestDevice(inserting: [OrderRecord()])
         try await device.importLegacyStore()
         try device.damageSharedDatabase()
         let damagedData = try Data(contentsOf: device.sharedDatabaseURL)
@@ -113,7 +113,7 @@ struct MigrationMoveAsideTests {
     @Test
     func perform_沒有狀態檔且共用資料庫打不開_不移開也不匯入() async throws {
         // Given
-        let device = try MigrationTestDevice(inserting: [MigrationTestDevice.makeOrderRecord()])
+        let device = try MigrationTestDevice(inserting: [OrderRecord()])
         try device.damageSharedDatabase()
         let damagedData = try Data(contentsOf: device.sharedDatabaseURL)
 
@@ -139,7 +139,7 @@ struct MigrationMoveAsideTests {
     @Test
     func perform_已保留三份_使用者重試才再移開() async throws {
         // Given
-        let device = try MigrationTestDevice(inserting: [MigrationTestDevice.makeOrderRecord()])
+        let device = try MigrationTestDevice(inserting: [OrderRecord()])
         try await device.importLegacyStore()
         let existingNames = try device.makeMovedAsideDirectories(count: 3)
         try device.damageSharedDatabase()
@@ -170,7 +170,7 @@ struct MigrationMoveAsideTests {
     @Test
     func perform_已保留三份而讀不出狀態_重試時移開並匯入() async throws {
         // Given
-        let device = try MigrationTestDevice(inserting: [MigrationTestDevice.makeOrderRecord()])
+        let device = try MigrationTestDevice(inserting: [OrderRecord()])
         try await device.importLegacyStore()
         let existingNames = try device.makeMovedAsideDirectories(count: 3)
         try device.makeSharedStatusUnreadable()
@@ -199,7 +199,7 @@ struct MigrationMoveAsideTests {
     @Test
     func perform_移開做不完_下次啟動再接著做() async throws {
         // Given
-        let device = try MigrationTestDevice(inserting: [MigrationTestDevice.makeOrderRecord()])
+        let device = try MigrationTestDevice(inserting: [OrderRecord()])
         try await importWithRecordedIssue(on: device)
         try await moveAside(on: device, until: .directoryRenamed)
         // 共用資料庫目錄的位置有一個檔案，新的資料庫就建立不起來
@@ -235,7 +235,7 @@ struct MigrationMoveAsideTests {
     @Test
     func perform_狀態檔遺失_重新寫出並記錄一次() async throws {
         // Given
-        let device = try MigrationTestDevice(inserting: [MigrationTestDevice.makeOrderRecord()])
+        let device = try MigrationTestDevice(inserting: [OrderRecord()])
         try await device.importLegacyStore()
         try FileManager.default.removeItem(at: device.stateDirectory.stateFileURL)
 
@@ -263,7 +263,7 @@ struct MigrationMoveAsideTests {
     @Test
     func perform_狀態檔遺失且寫不出來_阻擋並記錄狀態檔遺失() async throws {
         // Given
-        let device = try MigrationTestDevice(inserting: [MigrationTestDevice.makeOrderRecord()])
+        let device = try MigrationTestDevice(inserting: [OrderRecord()])
         try await device.importLegacyStore()
         let directory = device.locations.rootDirectory
         try FileManager.default.removeItem(at: device.stateDirectory.stateFileURL)

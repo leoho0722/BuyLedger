@@ -122,7 +122,7 @@ struct VisualTokenScanTests {
         let source = "Text(title)\n" + scenario.source
 
         // When
-        let violations = try VisualTokenScanner(sources: .empty)
+        let violations = try VisualTokenScanner(sources: SwiftSourceSnapshot())
             .findViolations(in: source, file: "Sample.swift")
 
         // Then
@@ -164,7 +164,7 @@ struct VisualTokenScanTests {
     )
     func findViolations_使用Token_沒有違規(source: String) throws {
         // Given
-        let scanner = VisualTokenScanner(sources: .empty)
+        let scanner = VisualTokenScanner(sources: SwiftSourceSnapshot())
 
         // When
         let violations = try scanner.findViolations(in: source, file: "Sample.swift")

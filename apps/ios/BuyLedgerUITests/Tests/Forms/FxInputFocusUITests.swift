@@ -22,12 +22,12 @@ final class FxInputFocusUITests: BLUITestCase {
 
         // When
         fx.amountField.typeText("5")
-        _ = Polling.wait(timeout: 3) {
+        _ = Polling().wait(timeout: 3) {
             fx.amountFieldValue() == "5"
         }
         let editingValue = fx.amountFieldValue()
         try fx.dismissAmountKeyboard()
-        _ = Polling.wait(timeout: 3) {
+        _ = Polling().wait(timeout: 3) {
             fx.amountFieldValue() == "5"
         }
         let finalValue = fx.amountFieldValue()
@@ -49,7 +49,7 @@ final class FxInputFocusUITests: BLUITestCase {
         try fx.focusAmountFromLeft()
         let focusedValue = fx.amountFieldValue()
         try fx.dismissAmountKeyboard()
-        _ = Polling.wait(timeout: 3) {
+        _ = Polling().wait(timeout: 3) {
             fx.amountFieldValue() == "150000"
         }
         let finalValue = fx.amountFieldValue()
@@ -72,7 +72,7 @@ final class FxInputFocusUITests: BLUITestCase {
         try fx.tapPresetAmount("50000")
 
         // Then
-        _ = Polling.wait(timeout: 3) {
+        _ = Polling().wait(timeout: 3) {
             fx.amountFieldValue() == "50000"
         }
         XCTAssertEqual(fx.amountFieldValue(), "50000", "點快捷金額後金額欄應顯示該金額")

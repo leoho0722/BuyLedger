@@ -623,7 +623,7 @@ extension MigrationLaunchPreparerTests {
                     reason: .sharedUnavailable(.fileMissing),
                     legacyStore: retiredStore
                 ),
-                options: [Option(code: "retry"), makeLockedOption("moveSharedLedgerAside")]
+                options: [Option(code: "retry"), Option(lockedCode: "moveSharedLedgerAside")]
             ),
             Self(
                 testDescription: "SwiftData 讀不出來，切換沒有完成",
@@ -631,7 +631,7 @@ extension MigrationLaunchPreparerTests {
                     reason: .switchNotCompleted(.legacyStoreUnavailable),
                     legacyStore: .pending(orderCount: nil)
                 ),
-                options: [Option(code: "retry"), makeLockedOption("recoverLegacyStore")],
+                options: [Option(code: "retry"), Option(lockedCode: "recoverLegacyStore")],
                 offersMigrationStatus: true
             ),
             Self(
@@ -644,14 +644,17 @@ extension MigrationLaunchPreparerTests {
                 ),
                 options: [
                     Option(code: "restoreFromSharedStore", needsUnlock: true),
-                    makeLockedOption("moveSharedLedgerAside"),
+                    Option(lockedCode: "moveSharedLedgerAside"),
                 ]
             ),
             // 只有復原畫面會顯示資料截止的日期，鎖定時要先隱藏內容
             Self(
                 testDescription: "SwiftData 已經退役，由使用者決定怎麼開始",
                 block: LaunchBlock(reason: .legacyStoreRetired, legacyStore: retiredStore),
-                options: [makeLockedOption("startEmpty"), makeLockedOption("importRetiredStore")],
+                options: [
+                    Option(lockedCode: "startEmpty"),
+                    Option(lockedCode: "importRetiredStore"),
+                ],
                 hidesContentWhileLocked: true
             ),
             Self(
@@ -671,7 +674,7 @@ extension MigrationLaunchPreparerTests {
             Self(
                 testDescription: "狀態檔讀不到，不知道哪一份是最新的",
                 block: LaunchBlock(reason: .stateFileUnreadable(canRebuildFromLedger: false)),
-                options: [Option(code: "retry"), makeLockedOption("continueWithLocalData")]
+                options: [Option(code: "retry"), Option(lockedCode: "continueWithLocalData")]
             ),
             Self(
                 testDescription: "已經切換，退役的紀錄寫不進去",
@@ -700,14 +703,6 @@ extension MigrationLaunchPreparerTests {
 
         /// 預期鎖定時是否先隱藏內容
         var hidesContentWhileLocked = false
-
-        /// 建立要再確認而且要先解鎖的選項
-        ///
-        /// - Parameter code: 處置代碼
-        /// - Returns: 處置畫面的選項
-        private static func makeLockedOption(_ code: String) -> Option {
-            Option(code: code, needsConfirmation: true, needsUnlock: true)
-        }
     }
 
     /// 搬移 SwiftData 檔案失敗的原因
@@ -782,6 +777,18 @@ extension MigrationLaunchPreparerTests {
 
         /// 說明的文字
         let explanation: String
+    }
+}
+
+// MARK: - Init
+
+private extension RecordingLaunchReadinessEmitter.Option {
+
+    /// 建立要再確認而且要先解鎖的選項
+    ///
+    /// - Parameter code: 處置代碼
+    init(lockedCode code: String) {
+        self.init(code: code, needsConfirmation: true, needsUnlock: true)
     }
 }
 

@@ -10,22 +10,9 @@ struct ParityHTTPResponse: Codable {
 
     // MARK: - Properties
 
-    /// HTTP 狀態碼
-    var statusCode: Int
+    /// HTTP 狀態碼，沒有指定時是 200
+    var statusCode: Int = 200
 
     /// 回應內容的原文
     var body: String
-}
-
-// MARK: - Internal Method
-
-extension ParityHTTPResponse {
-
-    /// 建立 HTTP 200 的回應
-    ///
-    /// - Parameter body: 回應內容的原文
-    /// - Returns: 狀態碼為 200 的回應
-    static func success(_ body: String) -> ParityHTTPResponse {
-        ParityHTTPResponse(statusCode: 200, body: body)
-    }
 }

@@ -20,7 +20,7 @@ struct OrderRowContentTests {
         id: "A1",
         customer: LedgerCustomer(name: "林小明", initials: "LM", tier: .vip),
         status: .shipping,
-        date: TestEnvironment.fixedNow,
+        date: TestEnvironment().fixedNow,
         items: [
             LedgerOrderItem(id: UUID(0), name: "香水", quantity: 1, unitPrice: 400),
             LedgerOrderItem(id: UUID(1), name: "針織外套", quantity: 2, unitPrice: 100),
@@ -43,7 +43,7 @@ struct OrderRowContentTests {
         #expect(
             content == OrderRowContent(
                 customerName: "林小明",
-                date: TestEnvironment.fixedNow,
+                date: TestEnvironment().fixedNow,
                 itemSummary: "香水 x1\n針織外套 x2",
                 categories: ["美妝", "服飾"],
                 trailing: .statusAndProfit(status: .shipping, revenue: 1_000, profit: 350)
@@ -63,7 +63,7 @@ struct OrderRowContentTests {
         #expect(
             content == OrderRowContent(
                 customerName: "林小明",
-                date: TestEnvironment.fixedNow,
+                date: TestEnvironment().fixedNow,
                 itemSummary: "香水 x1\n針織外套 x2",
                 categories: ["美妝", "服飾"],
                 trailing: .chargedAmount(1_000)

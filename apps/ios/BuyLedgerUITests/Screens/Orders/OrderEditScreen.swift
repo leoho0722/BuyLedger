@@ -502,7 +502,7 @@ extension OrderEditScreen {
             return
         }
         try field.dismissKeyboardByReturn(in: app, file: file, line: line)
-        let hasDismissed = Polling.wait(timeout: 5) {
+        let hasDismissed = Polling().wait(timeout: 5) {
             !app.keyboards.firstMatch.exists
                 && !app.isNumericPopoverPresented
                 && !field.hasKeyboardFocus

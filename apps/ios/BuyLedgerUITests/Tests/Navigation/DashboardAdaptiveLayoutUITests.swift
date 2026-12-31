@@ -125,7 +125,7 @@ private extension DashboardAdaptiveLayoutUITests {
             }
         }
         try requireCheckPassed(
-            KPIPresenceCheck.verify(required: required, observed: Set(values.keys)),
+            KPIPresenceCheck().verify(required: required, observed: Set(values.keys)),
             in: app
         )
         return values

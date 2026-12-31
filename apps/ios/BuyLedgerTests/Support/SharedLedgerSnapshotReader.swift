@@ -40,7 +40,7 @@ extension SharedLedgerSnapshotReader {
     func takeSnapshot() async throws -> KotlinReference<SharedData.LedgerSnapshot> {
         let result = try await environment.object.ledgerInspector().takeSnapshot()
         guard case .loaded(let loaded) = result.sealedType() else {
-            throw TestErrors.makeUnderlyingError(message: "讀不出共用資料庫的快照")
+            throw TestErrors().makeUnderlyingError(message: "讀不出共用資料庫的快照")
         }
         return KotlinReference(loaded.value.snapshot)
     }
@@ -59,7 +59,7 @@ extension SharedLedgerSnapshotReader {
             check: .CONTENT
         )
         guard case .checked(let checked) = result.sealedType() else {
-            throw TestErrors.makeUnderlyingError(message: "沒有檢查完共用資料庫的照片")
+            throw TestErrors().makeUnderlyingError(message: "沒有檢查完共用資料庫的照片")
         }
         let report = try await inspector.object.report(
             snapshot: snapshot.object,

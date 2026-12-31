@@ -241,7 +241,7 @@ struct RetiredStoreRecoveryTests {
     @Test
     func perform_停止寫回時已經落後而從空白開始_只記下一筆問題() async throws {
         // Given
-        let device = try MigrationTestDevice(inserting: [MigrationTestDevice.makeOrderRecord()])
+        let device = try MigrationTestDevice(inserting: [OrderRecord()])
         try await device.switchToSharedLedger()
         let leftover = WriteBackLeftover(
             sequences: MigrationSequences(writeIntent: 9, secondaryApplied: 8)
@@ -437,7 +437,7 @@ private extension RetiredStoreRecoveryTests {
     func makeRetiredDevice() async throws -> MigrationTestDevice {
         let device = try MigrationTestDevice(
             inserting: orderIDs.map { id in
-                MigrationTestDevice.makeOrderRecord(id: id, photos: id == "A0001" ? [photo] : [])
+                OrderRecord(id: id, photos: id == "A0001" ? [photo] : [])
             }
         )
         try device.insert(

@@ -23,7 +23,7 @@ struct OrderFeeEntryCombinationTests {
                 calculation: .rate,
                 rateBase: .chargedAmount,
                 rounding: .unrounded,
-                value: Decimal.literal("0.02"),
+                value: Decimal(literal: "0.02"),
                 origin: .paymentMethod
             ),
             merged: OrderFeeEntry(
@@ -31,7 +31,7 @@ struct OrderFeeEntryCombinationTests {
                 calculation: .rate,
                 rateBase: .chargedAmount,
                 rounding: .unrounded,
-                value: Decimal.literal("0.005"),
+                value: Decimal(literal: "0.005"),
                 origin: .other
             ),
             expected: OrderFeeEntry(
@@ -39,7 +39,7 @@ struct OrderFeeEntryCombinationTests {
                 calculation: .rate,
                 rateBase: .chargedAmount,
                 rounding: .unrounded,
-                value: Decimal.literal("0.025"),
+                value: Decimal(literal: "0.025"),
                 origin: .paymentMethod
             )
         ),
@@ -49,7 +49,7 @@ struct OrderFeeEntryCombinationTests {
                 calculation: .rate,
                 rateBase: .chargedAmount,
                 rounding: .unrounded,
-                value: Decimal.literal("0.02"),
+                value: Decimal(literal: "0.02"),
                 origin: .paymentMethod
             ),
             merged: OrderFeeEntry(
@@ -57,7 +57,7 @@ struct OrderFeeEntryCombinationTests {
                 calculation: .fixedAmount,
                 rateBase: .chargedAmount,
                 rounding: .unrounded,
-                value: Decimal.literal("10"),
+                value: Decimal(literal: "10"),
                 origin: .other
             ),
             expected: OrderFeeEntry(
@@ -65,7 +65,7 @@ struct OrderFeeEntryCombinationTests {
                 calculation: .fixedAmount,
                 rateBase: .chargedAmount,
                 rounding: .unrounded,
-                value: Decimal.literal("45.4"),
+                value: Decimal(literal: "45.4"),
                 origin: .paymentMethod
             )
         ),
@@ -75,7 +75,7 @@ struct OrderFeeEntryCombinationTests {
                 calculation: .rate,
                 rateBase: .chargedAmount,
                 rounding: .roundDown,
-                value: Decimal.literal("0.02"),
+                value: Decimal(literal: "0.02"),
                 origin: .paymentMethod
             ),
             merged: OrderFeeEntry(
@@ -83,7 +83,7 @@ struct OrderFeeEntryCombinationTests {
                 calculation: .rate,
                 rateBase: .chargedAmount,
                 rounding: .roundDown,
-                value: Decimal.literal("0.005"),
+                value: Decimal(literal: "0.005"),
                 origin: .other
             ),
             expected: OrderFeeEntry(
@@ -91,7 +91,7 @@ struct OrderFeeEntryCombinationTests {
                 calculation: .fixedAmount,
                 rateBase: .chargedAmount,
                 rounding: .unrounded,
-                value: Decimal.literal("43"),
+                value: Decimal(literal: "43"),
                 origin: .paymentMethod
             )
         ),
@@ -105,7 +105,7 @@ struct OrderFeeEntryCombinationTests {
                 calculation: .rate,
                 rateBase: .chargedAmount,
                 rounding: .unrounded,
-                value: Decimal.literal("0.02"),
+                value: Decimal(literal: "0.02"),
                 origin: .paymentMethod
             ),
             merged: OrderFeeEntry(
@@ -113,7 +113,7 @@ struct OrderFeeEntryCombinationTests {
                 calculation: .rate,
                 rateBase: .chargedAmount,
                 rounding: .roundDown,
-                value: Decimal.literal("0.005"),
+                value: Decimal(literal: "0.005"),
                 origin: .other
             ),
             expected: OrderFeeEntry(
@@ -121,7 +121,7 @@ struct OrderFeeEntryCombinationTests {
                 calculation: .fixedAmount,
                 rateBase: .chargedAmount,
                 rounding: .unrounded,
-                value: Decimal.literal("43.4"),
+                value: Decimal(literal: "43.4"),
                 origin: .paymentMethod
             )
         ),
@@ -131,7 +131,7 @@ struct OrderFeeEntryCombinationTests {
                 calculation: .rate,
                 rateBase: .chargedAmount,
                 rounding: .roundDown,
-                value: Decimal.literal("0.02"),
+                value: Decimal(literal: "0.02"),
                 origin: .paymentMethod
             ),
             merged: OrderFeeEntry(
@@ -139,7 +139,7 @@ struct OrderFeeEntryCombinationTests {
                 calculation: .rate,
                 rateBase: .chargedAmount,
                 rounding: .unrounded,
-                value: Decimal.literal("0.005"),
+                value: Decimal(literal: "0.005"),
                 origin: .other
             ),
             expected: OrderFeeEntry(
@@ -147,7 +147,7 @@ struct OrderFeeEntryCombinationTests {
                 calculation: .fixedAmount,
                 rateBase: .chargedAmount,
                 rounding: .unrounded,
-                value: Decimal.literal("43.85"),
+                value: Decimal(literal: "43.85"),
                 origin: .paymentMethod
             )
         ),
@@ -155,8 +155,8 @@ struct OrderFeeEntryCombinationTests {
 
     /// 國外刷卡支付金額 1033 與收款金額 1770；範例的比例費用以收款金額為基準，國外刷卡支付金額不使用
     private let bases = FeeBaseAmounts(
-        foreignCardPayment: Decimal.literal("1033"),
-        chargedAmount: Decimal.literal("1770")
+        foreignCardPayment: Decimal(literal: "1033"),
+        chargedAmount: Decimal(literal: "1770")
     )
 
     /// 驗證固定金額合成時，數值為兩個金額相加，名稱、基準與來源沿用保留的費用，尾數處理為不處理
@@ -168,14 +168,14 @@ struct OrderFeeEntryCombinationTests {
             calculation: .rate,
             rateBase: .chargedAmount,
             rounding: .roundDown,
-            value: Decimal.literal("0.02"),
+            value: Decimal(literal: "0.02"),
             origin: .paymentMethod
         )
 
         // When
         let result = kept.combinedAsFixedAmount(
-            keptAmount: Decimal.literal("35.4"),
-            mergedAmount: Decimal.literal("10")
+            keptAmount: Decimal(literal: "35.4"),
+            mergedAmount: Decimal(literal: "10")
         )
 
         // Then
@@ -185,7 +185,7 @@ struct OrderFeeEntryCombinationTests {
                 calculation: .fixedAmount,
                 rateBase: .chargedAmount,
                 rounding: .unrounded,
-                value: Decimal.literal("45.4"),
+                value: Decimal(literal: "45.4"),
                 origin: .paymentMethod
             )
         )
@@ -217,7 +217,7 @@ struct OrderFeeEntryCombinationTests {
             calculation: .rate,
             rateBase: .chargedAmount,
             rounding: .unrounded,
-            value: Decimal.literal("0.02"),
+            value: Decimal(literal: "0.02"),
             origin: .paymentMethod
         )
         let merged = OrderFeeEntry(
@@ -225,7 +225,7 @@ struct OrderFeeEntryCombinationTests {
             calculation: .rate,
             rateBase: .foreignCardPayment,
             rounding: .unrounded,
-            value: Decimal.literal("0.01"),
+            value: Decimal(literal: "0.01"),
             origin: .other
         )
 
@@ -239,7 +239,7 @@ struct OrderFeeEntryCombinationTests {
                 calculation: .fixedAmount,
                 rateBase: .chargedAmount,
                 rounding: .unrounded,
-                value: Decimal.literal("45.73"),
+                value: Decimal(literal: "45.73"),
                 origin: .paymentMethod
             )
         )

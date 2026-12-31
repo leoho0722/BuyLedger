@@ -109,7 +109,7 @@ struct SettingsViewStateTests {
                 ),
                 defaultCurrency: .usd,
                 availableCurrencies: [CurrencyCode(rawValue: "AUD"), .twd, .usd],
-                monthlyProfitGoalTWD: .literal("12345.67"),
+                monthlyProfitGoalTWD: Decimal(literal: "12345.67"),
                 isAppLockEnabled: true,
                 isTelemetryAllowed: true,
                 biometryKind: .faceID,

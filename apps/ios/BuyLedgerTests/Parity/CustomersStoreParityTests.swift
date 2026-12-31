@@ -119,7 +119,7 @@ private extension CustomersStoreParityTests {
     /// - Returns: 對照檔的內容
     /// - Throws: 檔案讀不到或內容和型別不符時丟出錯誤
     func loadFixture() throws -> ParityFixture<Input, Expected> {
-        let url = TestPaths.iosRoot
+        let url = TestPaths().iosRoot
             .appending(path: "../../shared/fixtures/parity/customer-rows.json")
             .standardized
         return try JSONDecoder().decode(

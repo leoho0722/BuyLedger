@@ -553,7 +553,7 @@ extension LookupManagementScreen {
     ///   - timeout: 等待文字出現的秒數
     /// - Returns: 原因文字是否在逾時前整個等於預期
     func waitForFormProblem(_ message: String, timeout: TimeInterval = 10) -> Bool {
-        Polling.wait(timeout: timeout) {
+        Polling().wait(timeout: timeout) {
             formProblemMessage.exists && formProblemMessage.label == message
         }
     }
@@ -565,7 +565,7 @@ extension LookupManagementScreen {
     ///   - timeout: 等待列數符合的秒數
     /// - Returns: 列數是否在逾時前符合預期
     func waitForRowCount(_ count: Int, timeout: TimeInterval = 10) -> Bool {
-        Polling.wait(timeout: timeout) {
+        Polling().wait(timeout: timeout) {
             rowCount == count
         }
     }

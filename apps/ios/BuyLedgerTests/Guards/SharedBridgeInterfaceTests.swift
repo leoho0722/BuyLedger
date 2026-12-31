@@ -220,7 +220,7 @@ private extension SharedBridgeInterfaceTests {
     /// - Throws: 檔案讀取失敗時丟出錯誤
     func interfaceSummary() throws -> String {
         let path = "../../shared/bridge/api/BuyLedgerShared.swift-api.txt"
-        return try String(contentsOf: TestPaths.iosRoot.appending(path: path), encoding: .utf8)
+        return try String(contentsOf: TestPaths().iosRoot.appending(path: path), encoding: .utf8)
     }
 
     /// 讀取呼叫 `BuyLedgerShared` 的測試

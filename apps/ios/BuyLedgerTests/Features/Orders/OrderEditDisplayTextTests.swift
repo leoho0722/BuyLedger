@@ -149,7 +149,7 @@ struct OrderEditDisplayTextTests {
     /// - Parameter testCase: 計算方式、數值與預期文字
     @Test("費用依計算方式顯示百分比或新台幣", arguments: [
         FeeValueCase(calculation: .rate, value: 5, expected: "5%"),
-        FeeValueCase(calculation: .rate, value: .literal("4.56"), expected: "4.56%"),
+        FeeValueCase(calculation: .rate, value: Decimal(literal: "4.56"), expected: "4.56%"),
         FeeValueCase(calculation: .fixedAmount, value: 1_200, expected: "$1,200"),
         FeeValueCase(calculation: .rate, value: nil, expected: "—"),
         FeeValueCase(calculation: .fixedAmount, value: nil, expected: "—"),

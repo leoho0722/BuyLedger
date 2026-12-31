@@ -83,7 +83,7 @@ final class AppLockLoadFailureUITests: BLUITestCase {
         // 從看到載入中起算 3 秒後才回前景 (對齊規格範例)，進入背景前已經過的時間要扣除
         let backgroundDuration: TimeInterval = 3
         let remainingDuration = backgroundDuration - Date.now.timeIntervalSince(loadingSeenAt)
-        Polling.pause(for: remainingDuration) // App 需在背景停留滿 3 秒，剩餘時間不大於零時不等待
+        Polling().pause(for: remainingDuration) // App 需在背景停留滿 3 秒，剩餘時間不大於零時不等待
         app.activate()
 
         // Then
@@ -114,7 +114,7 @@ private extension AppLockLoadFailureUITests {
     ///   - timeout: 等待進入背景的秒數
     /// - Returns: App 是否在逾時前進入 `runningBackground` 或 `runningBackgroundSuspended`
     func waitUntilInBackground(_ app: XCUIApplication, timeout: TimeInterval) -> Bool {
-        Polling.wait(timeout: timeout) {
+        Polling().wait(timeout: timeout) {
             app.state == .runningBackground || app.state == .runningBackgroundSuspended
         }
     }

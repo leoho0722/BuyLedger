@@ -62,7 +62,7 @@ struct ResidueProbeDiskStore: Sendable {
             ResidueProbeModels.ResidueProbeParent.self,
             ResidueProbeModels.ResidueProbeChild.self,
         ])
-        container = try TestContainerCreationLock.withLock {
+        container = try TestContainerCreationLock().withLock {
             try ModelContainer(for: schema, configurations: [configuration])
         }
         let context = ModelContext(container)

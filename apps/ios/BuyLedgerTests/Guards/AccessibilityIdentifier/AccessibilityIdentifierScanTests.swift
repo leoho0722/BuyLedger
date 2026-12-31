@@ -19,7 +19,7 @@ struct AccessibilityIdentifierScanTests {
     ///
     /// - Note: Swift Testing 每個測試各建一個實例，寫成 `static let` 才能讓正式掃描的測試共用同一次掃描
     private static let productionResult = Result {
-        try AccessibilityIdentifierScanTests.scanProduction()
+        try AccessibilityIdentifierScanner().scan()
     }.mapError {
         ProductionScanError.scanFailed(underlying: $0)
     }
@@ -35,7 +35,7 @@ struct AccessibilityIdentifierScanTests {
     ///
     /// - Parameter scenario: 一筆含合成原始碼與預期規則集合的違規案例
     /// - Note: 同時違反兩條規則的案例在名稱說明原因，預期集合寫兩條
-    @Test(arguments: AccessibilityIdentifierScanCases.violationCases)
+    @Test(arguments: AccessibilityIdentifierScanCases().violationCases)
     func scan_違規案例_回報的規則集合與案例宣告相同(scenario: AccessibilityIdentifierScanCases.ViolationCase) {
         // Given
 
@@ -61,7 +61,7 @@ struct AccessibilityIdentifierScanTests {
     @Test(arguments: AccessibilityIdentifierScanner.Rule.allCases)
     func violationCases_每條規則_至少有一筆只破壞該規則的案例(rule: AccessibilityIdentifierScanner.Rule) {
         // Given
-        let scenarios = AccessibilityIdentifierScanCases.violationCases
+        let scenarios = AccessibilityIdentifierScanCases().violationCases
 
         // When
         let soleScenarios = scenarios.filter { $0.expectedRules == [rule] }
@@ -73,7 +73,7 @@ struct AccessibilityIdentifierScanTests {
     /// 驗證合規案例沒有任何違規
     ///
     /// - Parameter scenario: 一筆合規案例，含 spec 示例表中判為 passes 的列與易誤判的寫法
-    @Test(arguments: AccessibilityIdentifierScanCases.compliantCases)
+    @Test(arguments: AccessibilityIdentifierScanCases().compliantCases)
     func scan_合規案例_沒有違規(scenario: AccessibilityIdentifierScanCases.CompliantCase) {
         // Given
 
@@ -97,7 +97,7 @@ struct AccessibilityIdentifierScanTests {
     ///
     /// - Parameter scenario: 一筆合規案例，含預期掃到的固定值與前綴清單
     /// - Note: 清單依輸入檔案順序再依宣告順序排列
-    @Test(arguments: AccessibilityIdentifierScanCases.compliantCases)
+    @Test(arguments: AccessibilityIdentifierScanCases().compliantCases)
     func scan_合規案例_掃到的固定值與前綴等於案例宣告(scenario: AccessibilityIdentifierScanCases.CompliantCase) {
         // Given
 
@@ -127,7 +127,7 @@ struct AccessibilityIdentifierScanTests {
     @Test
     func report_跨檔多筆違規_格式行號與排序固定() {
         // Given
-        let namespaceFiles = AccessibilityIdentifierScanCases.descriptionNamespaceFiles
+        let namespaceFiles = AccessibilityIdentifierScanCases().descriptionNamespaceFiles
 
         // When
         let result = AccessibilityIdentifierScanner(
@@ -152,7 +152,7 @@ struct AccessibilityIdentifierScanTests {
     @Test
     func report_根層組字串函式跨檔重載_完整描述同時點名兩處宣告() {
         // Given
-        let namespaceFiles = AccessibilityIdentifierScanCases.overloadedComposerNamespaceFiles
+        let namespaceFiles = AccessibilityIdentifierScanCases().overloadedComposerNamespaceFiles
 
         // When
         let result = AccessibilityIdentifierScanner(
@@ -175,7 +175,7 @@ struct AccessibilityIdentifierScanTests {
     /// 驗證各規則的違規描述都以 `<相對路徑>:<行號> <型別>.<名稱> "<值>" ` 開頭
     ///
     /// - Parameter scenario: 一筆只有一筆違規的案例，含預期的描述開頭
-    @Test(arguments: AccessibilityIdentifierScanCases.descriptionPrefixCases)
+    @Test(arguments: AccessibilityIdentifierScanCases().descriptionPrefixCases)
     func description_各規則違規_以位置型別名稱與值開頭(
         scenario: AccessibilityIdentifierScanCases.DescriptionPrefixCase
     ) {
@@ -377,7 +377,7 @@ struct AccessibilityIdentifierScanTests {
         ]
 
         // When
-        let separators = Self.productionSeparators()
+        let separators = AccessibilityIdentifierScanner.Separators()
 
         // Then
         #expect(composed == [".", ":", ".index.0"])
@@ -407,65 +407,58 @@ private extension AccessibilityIdentifierScanTests {
     }
 }
 
+// MARK: - Init
+
+private extension AccessibilityIdentifierScanner {
+
+    /// 建立掃描正式原始碼的掃描器：命名空間目錄 `BuyLedgerAccessibilityIDs/`，以及範圍外的 `BuyLedger/` 與 `BuyLedgerUITests/`
+    ///
+    /// 命名空間檔案的路徑相對於 `BuyLedgerAccessibilityIDs/`，範圍外檔案的路徑相對於 `apps/ios`
+    ///
+    /// - Throws: 列舉目錄或讀取檔案失敗時丟出
+    init() throws {
+        let namespace = try GuardSourceSnapshots.blankedAccessibilityIDs.get()
+        let app = try GuardSourceSnapshots.blankedApp.get()
+        let uiTests = try GuardSourceSnapshots.blankedUITests.get()
+        self.init(
+            namespaceFiles: namespace.identifierSourceFiles(pathPrefix: ""),
+            outsideFiles: app.identifierSourceFiles(pathPrefix: "BuyLedger/")
+                + uiTests.identifierSourceFiles(pathPrefix: "BuyLedgerUITests/"),
+            outsideRoots: ["BuyLedger", "BuyLedgerUITests"],
+            systemIdentifierPath: "BuyLedgerUITests/Support/SystemAccessibilityID.swift",
+            separators: Separators()
+        )
+    }
+}
+
+private extension AccessibilityIdentifierScanner.Separators {
+
+    /// 以正式的組字串函式取得分隔符號，與 UI 測試以空字串取前綴同源
+    init() {
+        let indexed = BLAccessibilityID.indexed("", index: 0)
+        self.init(
+            option: BLAccessibilityID.option("", key: ""),
+            row: BLAccessibilityID.row("", key: ""),
+            indexed: String(indexed.dropLast())
+        )
+    }
+}
+
 // MARK: - Private Method
 
-private extension AccessibilityIdentifierScanTests {
-
-    /// 掃描正式原始碼：命名空間目錄 `BuyLedgerAccessibilityIDs/`，以及範圍外的 `BuyLedger/` 與 `BuyLedgerUITests/`
-    ///
-    /// - Returns: 掃描結果，命名空間檔案的路徑相對於 `BuyLedgerAccessibilityIDs/`，範圍外檔案的路徑相對於 `apps/ios`
-    /// - Throws: 列舉目錄或讀取檔案失敗時丟出
-    static func scanProduction() throws -> AccessibilityIdentifierScanner.ScanResult {
-        let namespaceFiles = try sourceFiles(
-            in: GuardSourceSnapshots.blankedAccessibilityIDs,
-            pathPrefix: ""
-        )
-        let outsideRoots = ["BuyLedger", "BuyLedgerUITests"]
-        let outsideFiles = try sourceFiles(
-            in: GuardSourceSnapshots.blankedApp,
-            pathPrefix: "BuyLedger/"
-        ) + sourceFiles(
-            in: GuardSourceSnapshots.blankedUITests,
-            pathPrefix: "BuyLedgerUITests/"
-        )
-        return AccessibilityIdentifierScanner(
-            namespaceFiles: namespaceFiles,
-            outsideFiles: outsideFiles,
-            outsideRoots: outsideRoots,
-            systemIdentifierPath: "BuyLedgerUITests/Support/SystemAccessibilityID.swift",
-            separators: productionSeparators()
-        ).scan()
-    }
+private extension SwiftSourceSnapshot<BlankedSwiftSource> {
 
     /// 把共用的掃描結果轉成掃描器的原始檔
     ///
-    /// - Parameters:
-    ///   - snapshot: 一個目錄的共用掃描結果
-    ///   - pathPrefix: 加在相對路徑前的目錄名稱
+    /// - Parameter pathPrefix: 加在相對路徑前的目錄名稱
     /// - Returns: 依路徑排序的原始檔
-    /// - Throws: 列舉目錄或讀取檔案失敗時丟出
-    static func sourceFiles(
-        in snapshot: Result<SwiftSourceSnapshot<BlankedSwiftSource>, any Error>,
-        pathPrefix: String
-    ) throws -> [AccessibilityIdentifierScanner.SourceFile] {
-        try snapshot.get().files.map { file in
+    func identifierSourceFiles(pathPrefix: String) -> [AccessibilityIdentifierScanner.SourceFile] {
+        files.map { file in
             AccessibilityIdentifierScanner.SourceFile(
                 relativePath: pathPrefix + file.relativePath,
                 text: file.contents,
                 blankedText: file.processed.text
             )
         }
-    }
-
-    /// 以正式的組字串函式取得分隔符號，與 UI 測試以空字串取前綴同源
-    ///
-    /// - Returns: `option`、`row`、`indexed` 在變動段之前插入的分隔符號
-    static func productionSeparators() -> AccessibilityIdentifierScanner.Separators {
-        let indexed = BLAccessibilityID.indexed("", index: 0)
-        return AccessibilityIdentifierScanner.Separators(
-            option: BLAccessibilityID.option("", key: ""),
-            row: BLAccessibilityID.row("", key: ""),
-            indexed: String(indexed.dropLast())
-        )
     }
 }

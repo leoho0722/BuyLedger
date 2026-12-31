@@ -101,7 +101,7 @@ extension XCTestCase {
         guard window.waitForExistence(timeout: timeout) else {
             return false
         }
-        return Polling.wait(timeout: timeout, interval: 0.25) {
+        return Polling().wait(timeout: timeout, interval: 0.25) {
             isOriented(window.frame.size)
         }
     }

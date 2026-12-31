@@ -109,7 +109,7 @@ struct AppPlatformBLUITestTests {
         )
 
         // When
-        let prepared = TestContainerCreationLock.withLock {
+        let prepared = TestContainerCreationLock().withLock {
             BLUITestHarness(configuration: configuration).prepareLegacyStoreIfNeeded()
         }
         let legacyStore = try #require(prepared)
@@ -349,7 +349,7 @@ struct AppPlatformBLUITestTests {
             Issue.record("憑證沒有取得，或選單沒有失敗")
             return
         }
-        #expect(NetworkFailureTestSupport.label(of: failed.value.failure) == "transport")
+        #expect(NetworkFailureTestSupport().label(of: failed.value.failure) == "transport")
     }
 
     /// 驗證要求只有第一次取得選單失敗時，第二次就取得選單

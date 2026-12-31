@@ -73,7 +73,7 @@ extension AppCoordinatorTestEnvironment {
         var expected = dependencies.session.viewState
         change(&expected)
         sessionStore.update { $0 = expected }
-        await ObservationTestSupport.wait {
+        await ObservationTestSupport().wait {
             dependencies.session.viewState == expected
         }
     }

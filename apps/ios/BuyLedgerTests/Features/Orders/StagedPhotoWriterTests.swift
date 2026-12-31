@@ -73,7 +73,7 @@ struct StagedPhotoWriterTests {
                 Data("文字".utf8)
 
             case "載入失敗":
-                throw TestErrors.makeUnderlyingError(message: "載入失敗")
+                throw TestErrors().makeUnderlyingError(message: "載入失敗")
 
             default:
                 nil

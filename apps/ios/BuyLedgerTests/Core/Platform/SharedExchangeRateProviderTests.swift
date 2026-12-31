@@ -28,7 +28,10 @@ struct SharedExchangeRateProviderTests {
                 return FxRateSnapshot(
                     date: Date(timeIntervalSince1970: 1_700_000_000.5),
                     base: base,
-                    rates: [.jpy: .literal("4.7500"), .usd: .literal("0.031250000001")],
+                    rates: [
+                        .jpy: Decimal(literal: "4.7500"),
+                        .usd: Decimal(literal: "0.031250000001")
+                    ],
                     source: "Example Rates"
                 )
             })
@@ -57,7 +60,7 @@ struct SharedExchangeRateProviderTests {
     ///
     /// - Parameter testCase: 底層錯誤與預期的類別
     /// - Throws: 讀取匯率失敗時丟出錯誤
-    @Test("每一種 APIError 交回對應的失敗類別", arguments: NetworkFailureTestSupport.makeCases())
+    @Test("每一種 APIError 交回對應的失敗類別", arguments: NetworkFailureTestSupport().makeCases())
     func fetchLatest_服務失敗_交回對應的類別(testCase: NetworkFailureTestSupport.Case) async throws {
         // Given
         let provider = SharedExchangeRateProvider {
@@ -74,7 +77,7 @@ struct SharedExchangeRateProviderTests {
             Issue.record("服務失敗卻回傳匯率表")
             return
         }
-        #expect(NetworkFailureTestSupport.label(of: failed.value.failure) == testCase.label)
+        #expect(NetworkFailureTestSupport().label(of: failed.value.failure) == testCase.label)
     }
 
     /// 驗證呼叫端取消時立刻返回取消錯誤，底層因取消丟出的傳輸錯誤不當成失敗結果
@@ -88,7 +91,7 @@ struct SharedExchangeRateProviderTests {
                     started.send()
                     try? await Signal().sleepUntilCancelled()  // 只等取消，結束原因不需要
                     throw APIError.transport(
-                        underlying: TestErrors.makeUnderlyingError(message: "cancelled")
+                        underlying: TestErrors().makeUnderlyingError(message: "cancelled")
                     )
                 })
             }

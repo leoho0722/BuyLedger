@@ -74,14 +74,14 @@ struct BLUITestSeedCategoryFilterTests {
     @Test
     func seed_分類篩選情境_付款方式至少兩種() throws {
         // Given
-        let container = TestContainerCreationLock.withLock {
+        let container = TestContainerCreationLock().withLock {
             PersistenceContainer.InMemory(context: .testing).makeContainer()
         }
         let seedContext = ModelContext(container)
         let seedData = BLUITestSeedData(context: seedContext)
 
         // When
-        seedData.seed(.categoryFilter, referenceDate: TestEnvironment.fixedNow)
+        seedData.seed(.categoryFilter, referenceDate: TestEnvironment().fixedNow)
         try seedContext.save()
 
         // Then
@@ -100,11 +100,11 @@ struct BLUITestSeedCategoryFilterTests {
     func seed_本月信用卡的美妝與書籍_只有四筆訂單符合() throws {
         // Given
         let seeded = try seedAndReadBack(.categoryFilter)
-        let calendar = TestEnvironment.fixedCalendar()
+        let calendar = TestEnvironment().fixedCalendar()
 
         // When
         let matchingOrders = seeded.orders.filter { order in
-            calendar.isDate(order.date, equalTo: TestEnvironment.fixedNow, toGranularity: .month)
+            calendar.isDate(order.date, equalTo: TestEnvironment().fixedNow, toGranularity: .month)
                 && order.paymentMethod == "信用卡"
                 && !Set(order.categories).isDisjoint(with: ["美妝", "書籍"])
         }
@@ -154,14 +154,14 @@ struct BLUITestSeedCategoryFilterTests {
     @Test
     func seed_大量分類情境_類別與付款方式數量符合規格() throws {
         // Given
-        let container = TestContainerCreationLock.withLock {
+        let container = TestContainerCreationLock().withLock {
             PersistenceContainer.InMemory(context: .testing).makeContainer()
         }
         let seedContext = ModelContext(container)
         let seedData = BLUITestSeedData(context: seedContext)
 
         // When
-        seedData.seed(.categoryFilterLarge, referenceDate: TestEnvironment.fixedNow)
+        seedData.seed(.categoryFilterLarge, referenceDate: TestEnvironment().fixedNow)
         try seedContext.save()
 
         // Then
@@ -229,7 +229,7 @@ private extension BLUITestSeedCategoryFilterTests {
                 guard campaign.status == .ongoing else {
                     return false
                 }
-                return campaign.closeDate.map { $0 > TestEnvironment.fixedNow } ?? true
+                return campaign.closeDate.map { $0 > TestEnvironment().fixedNow } ?? true
             }
             let ongoingNames = Set(ongoingCampaigns.map(\.name))
             let ongoingOrders = orders.filter { !ongoingNames.isDisjoint(with: $0.campaignNames) }
@@ -254,12 +254,12 @@ private extension BLUITestSeedCategoryFilterTests {
     /// - Throws: 寫入或讀回 store 失敗時重新丟出 SwiftData 的錯誤
     /// - Note: 訂單與開團依識別值排序，讓讀回結果的順序與寫入時一致
     func seedAndReadBack(_ profile: BLUITestSeedProfile) throws -> SeededDataset {
-        let container = TestContainerCreationLock.withLock {
+        let container = TestContainerCreationLock().withLock {
             PersistenceContainer.InMemory(context: .testing).makeContainer()
         }
         let seedContext = ModelContext(container)
         let seedData = BLUITestSeedData(context: seedContext)
-        seedData.seed(profile, referenceDate: TestEnvironment.fixedNow)
+        seedData.seed(profile, referenceDate: TestEnvironment().fixedNow)
         try seedContext.save()
 
         let context = ModelContext(container)

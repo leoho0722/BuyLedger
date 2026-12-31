@@ -247,7 +247,7 @@ private extension XCUIApplication {
         var previous: String?
         var stableSignature: String?
         var matchingSamples = 0
-        let isStable = Polling.wait(timeout: timeout, interval: 0.15) {
+        let isStable = Polling().wait(timeout: timeout, interval: 0.15) {
             guard let current = revealPositionSignature(in: container, sampling: elements) else {
                 previous = nil
                 matchingSamples = 0

@@ -31,7 +31,7 @@ struct LegacyStoreAuditScriptTests {
     ] as [(variable: String, expected: [String])])
     func rawValues_盤點腳本的列舉清單_和Swift列舉相同(variable: String, expected: [String]) throws {
         // Given
-        let scriptURL = TestPaths.iosRoot.appending(path: "scripts/legacy-store-audit.sh")
+        let scriptURL = TestPaths().iosRoot.appending(path: "scripts/legacy-store-audit.sh")
         let script = try String(contentsOf: scriptURL, encoding: .utf8)
         let prefix = "readonly \(variable)=\""
 

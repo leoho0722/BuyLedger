@@ -188,7 +188,7 @@ struct NewInstallationTests {
         let photos = ["A0001": [Data([1, 2, 3]), Data([4, 5, 6])], "A0002": [Data([7, 8, 9])]]
         let device = try MigrationTestDevice(
             inserting: photos.map { id, photos in
-                MigrationTestDevice.makeOrderRecord(id: id, photos: photos)
+                OrderRecord(id: id, photos: photos)
             }
         )
 

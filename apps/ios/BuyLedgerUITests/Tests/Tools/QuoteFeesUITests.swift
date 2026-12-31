@@ -74,7 +74,7 @@ final class QuoteFeesUITests: BLUITestCase {
         try quote.typeTargetMargin("93")
 
         // Then
-        _ = Polling.wait(timeout: 3) {
+        _ = Polling().wait(timeout: 3) {
             quote.suggestedPriceValue(timeout: 0) == "—"
         }
         XCTAssertEqual(quote.suggestedPriceValue(), "—", "毛利達到上限時不應顯示建議售價")
@@ -88,7 +88,7 @@ final class QuoteFeesUITests: BLUITestCase {
         try quote.typeTargetMargin("50")
 
         // Then
-        _ = Polling.wait(timeout: 3) {
+        _ = Polling().wait(timeout: 3) {
             quote.suggestedPriceValue(timeout: 0) == "$530"
         }
         XCTAssertTrue(quote.waitForMarginLimitMessageDisappearance(), "降回上限以下後說明應收起")

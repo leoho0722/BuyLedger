@@ -375,7 +375,7 @@ struct SnapshotOrderEditSectionsTests {
             customer: LedgerCustomer(name: "長編號測試", initials: "LI", tier: .regular),
             status: .quoting,
             currency: .twd,
-            date: TestEnvironment.fixedNow,
+            date: TestEnvironment().fixedNow,
             items: [LedgerOrderItem(id: UUID(1), name: "示範商品", quantity: 1, unitPrice: 1_000)],
             itemCost: 600,
             domesticShipping: 0,
@@ -524,7 +524,7 @@ struct SnapshotOrderEditSectionsTests {
             send: { _ in }
         )
             .environment(\.locale, AppLanguage.traditionalChinese.locale)
-            .environment(\.timeZone, TestEnvironment.fixedCalendar().timeZone)
+            .environment(\.timeZone, TestEnvironment().fixedCalendar().timeZone)
             .environment(\.colorScheme, variant.colorScheme)
             .environment(\.dynamicTypeSize, variant.dynamicTypeSize)
             .frame(width: 393, height: variant.height(regular: 1_100, largest: 4_800))
@@ -816,8 +816,8 @@ private extension SnapshotOrderEditSectionsTests {
             OrderEditConflictField(
                 id: "date",
                 title: "orders.edit.label.orderDate",
-                current: .date(TestEnvironment.fixedNow),
-                entered: .date(TestEnvironment.fixedNow.addingTimeInterval(-86_400))
+                current: .date(TestEnvironment().fixedNow),
+                entered: .date(TestEnvironment().fixedNow.addingTimeInterval(-86_400))
             ),
         ]
     }

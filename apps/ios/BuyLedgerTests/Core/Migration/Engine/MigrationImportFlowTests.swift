@@ -28,8 +28,8 @@ struct MigrationImportFlowTests {
         let device = try MigrationTestDevice(
             inserting: [
                 CategoryRecord(name: "Snacks"),
-                MigrationTestDevice.makeOrderRecord(photos: [Data([1, 2, 3])]),
-                MigrationTestDevice.makeOrderRecord(id: "A0002", currency: .jpy),
+                OrderRecord(photos: [Data([1, 2, 3])]),
+                OrderRecord(id: "A0002", currency: .jpy),
             ]
         )
 
@@ -75,7 +75,7 @@ struct MigrationImportFlowTests {
     func perform_資料只在記憶體_略過備份並匯入() async throws {
         // Given
         let device = try MigrationTestDevice(
-            inserting: [MigrationTestDevice.makeOrderRecord()],
+            inserting: [OrderRecord()],
             isStoredInMemoryOnly: true
         )
 
@@ -99,7 +99,7 @@ struct MigrationImportFlowTests {
         // Given
         let photo = Data([1, 2, 3])
         let device = try MigrationTestDevice(
-            inserting: [MigrationTestDevice.makeOrderRecord(photos: [photo])]
+            inserting: [OrderRecord(photos: [photo])]
         )
         try await interruptImport(on: device, afterStoring: [photo, Data([9])])
         let photoURLs = try makePhotosOld(on: device)
@@ -129,7 +129,7 @@ struct MigrationImportFlowTests {
         // Given
         let photo = Data([1, 2, 3])
         let device = try MigrationTestDevice(
-            inserting: [MigrationTestDevice.makeOrderRecord(photos: [photo])]
+            inserting: [OrderRecord(photos: [photo])]
         )
         try await interruptImport(on: device, afterStoring: [photo, Data([9])])
         try await device.switchToSharedLedger(at: MigrationTestDevice.launchTime)
@@ -227,7 +227,7 @@ struct MigrationImportFlowTests {
     @Test
     func perform_連續五次匯入中斷_使用者重試才再匯入() async throws {
         // Given
-        let device = try MigrationTestDevice(inserting: [MigrationTestDevice.makeOrderRecord()])
+        let device = try MigrationTestDevice(inserting: [OrderRecord()])
         let store = MigrationStateStore(
             directory: device.locations.rootDirectory,
             writerBuild: MigrationTestDevice.appVersion
@@ -262,7 +262,7 @@ struct MigrationImportFlowTests {
     @Test
     func perform_匯入進行中_狀態檔已計入一次() async throws {
         // Given
-        let device = try MigrationTestDevice(inserting: [MigrationTestDevice.makeOrderRecord()])
+        let device = try MigrationTestDevice(inserting: [OrderRecord()])
         let accessDuringImport = LockedValue<MigrationStateStore.Access?>(nil)
         let database = LegacyDatabaseSpy(device.makeDatabase(), afterRead: 1) {
             accessDuringImport.setValue(device.stateAccess)
@@ -310,7 +310,7 @@ struct MigrationImportFlowTests {
     @Test
     func perform_有寫到一半的冷備份_重新備份並刪掉() async throws {
         // Given
-        let device = try MigrationTestDevice(inserting: [MigrationTestDevice.makeOrderRecord()])
+        let device = try MigrationTestDevice(inserting: [OrderRecord()])
         let unfinishedURL = device.locations.backupsDirectory.appending(path: ".partial-1")
         try FileManager.default.createDirectory(
             at: unfinishedURL,

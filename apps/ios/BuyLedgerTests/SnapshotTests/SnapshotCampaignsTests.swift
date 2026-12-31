@@ -24,7 +24,7 @@ struct SnapshotCampaignsTests {
         name: "今日現貨團",
         status: .ongoing,
         isSettled: false,
-        openDate: SnapshotTestData.campaignDate(daysAgo: 0),
+        openDate: SnapshotTestData().campaignDate(daysAgo: 0),
         figures: CampaignListFigures(
             orderCount: 2,
             receivables: 2_000,
@@ -42,7 +42,7 @@ struct SnapshotCampaignsTests {
         name: "昨日預購團",
         status: .closed,
         isSettled: false,
-        openDate: SnapshotTestData.campaignDate(daysAgo: 1),
+        openDate: SnapshotTestData().campaignDate(daysAgo: 1),
         figures: CampaignListFigures(
             orderCount: 3,
             receivables: 4_800,
@@ -60,7 +60,7 @@ struct SnapshotCampaignsTests {
         name: "四月韓國團",
         status: .closed,
         isSettled: true,
-        openDate: SnapshotTestData.campaignDate(daysAgo: 20),
+        openDate: SnapshotTestData().campaignDate(daysAgo: 20),
         figures: CampaignListFigures(
             orderCount: 2,
             receivables: 6_400,
@@ -259,7 +259,7 @@ private extension SnapshotCampaignsTests {
     /// - Parameter days: 距離固定現在時間的天數
     /// - Returns: 對應日期的起點
     func dayStart(daysAgo days: Int) -> Date {
-        TestEnvironment.fixedNow.addingTimeInterval(TimeInterval(-days * 86_400))
+        TestEnvironment().fixedNow.addingTimeInterval(TimeInterval(-days * 86_400))
     }
 
     /// 建立沒有訂單的開團
@@ -279,7 +279,7 @@ private extension SnapshotCampaignsTests {
             name: name,
             status: status,
             isSettled: false,
-            openDate: SnapshotTestData.campaignDate(daysAgo: days),
+            openDate: SnapshotTestData().campaignDate(daysAgo: days),
             figures: CampaignListFigures(
                 orderCount: 0,
                 receivables: 0,
@@ -306,8 +306,8 @@ private extension SnapshotCampaignsTests {
             content: .sections(
                 sections,
                 dateContext: CampaignDateContext(
-                    now: TestEnvironment.fixedNow,
-                    calendar: TestEnvironment.fixedCalendar()
+                    now: TestEnvironment().fixedNow,
+                    calendar: TestEnvironment().fixedCalendar()
                 )
             ),
             grouping: grouping
@@ -396,7 +396,7 @@ private extension SnapshotCampaignsTests {
             name: "四月預購團",
             status: .ongoing,
             isSettled: false,
-            openDate: SnapshotTestData.campaignDate(daysAgo: 1),
+            openDate: SnapshotTestData().campaignDate(daysAgo: 1),
             figures: CampaignListFigures(
                 orderCount: 2,
                 receivables: 3_600,
@@ -412,7 +412,7 @@ private extension SnapshotCampaignsTests {
             name: "三月日本團",
             status: .closed,
             isSettled: true,
-            openDate: SnapshotTestData.campaignDate(daysAgo: 49),
+            openDate: SnapshotTestData().campaignDate(daysAgo: 49),
             figures: CampaignListFigures(
                 orderCount: 1,
                 receivables: 4_200,
@@ -428,7 +428,7 @@ private extension SnapshotCampaignsTests {
             name: "一月年貨團",
             status: .closed,
             isSettled: true,
-            openDate: SnapshotTestData.campaignDate(daysAgo: 100),
+            openDate: SnapshotTestData().campaignDate(daysAgo: 100),
             figures: CampaignListFigures(
                 orderCount: 2,
                 receivables: 4_000,

@@ -30,7 +30,7 @@ final class MergeFlowInputFocusUITests: BLUITestCase {
         field.typeText("小")
 
         // Then
-        _ = Polling.wait(timeout: 3) {
+        _ = Polling().wait(timeout: 3) {
             field.value as? String == "林書宇小"
         }
         XCTAssertEqual(field.value as? String, "林書宇小", "合併候選搜尋應從尾端接續輸入")

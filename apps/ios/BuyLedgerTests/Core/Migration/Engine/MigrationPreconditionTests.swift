@@ -20,7 +20,7 @@ struct MigrationPreconditionTests {
     @Test
     func perform_SwiftData沒有正常開啟_不匯入也不建立共用資料庫() async throws {
         // Given
-        let device = try MigrationTestDevice(inserting: [MigrationTestDevice.makeOrderRecord()])
+        let device = try MigrationTestDevice(inserting: [OrderRecord()])
         let database = LegacyDatabaseSpy(device.makeDatabase())
         let launch = await device.launch(
             device.makeAssembly(isLegacyStoreAvailable: false, database: database)
@@ -51,7 +51,7 @@ struct MigrationPreconditionTests {
     @Test(arguments: [1_000, nil] as [Int64?])
     func perform_空間不足_不備份也不建立共用資料庫(availableCapacity: Int64?) async throws {
         // Given
-        let device = try MigrationTestDevice(inserting: [MigrationTestDevice.makeOrderRecord()])
+        let device = try MigrationTestDevice(inserting: [OrderRecord()])
 
         // When
         let launch = await device.launch(
@@ -78,7 +78,7 @@ struct MigrationPreconditionTests {
     @Test
     func perform_寫到一半的冷備份佔著空間_先刪掉再匯入() async throws {
         // Given
-        let device = try MigrationTestDevice(inserting: [MigrationTestDevice.makeOrderRecord()])
+        let device = try MigrationTestDevice(inserting: [OrderRecord()])
         let unfinishedURL = device.locations.backupsDirectory.appending(path: ".partial-1")
         try FileManager.default.createDirectory(
             at: unfinishedURL,
@@ -109,7 +109,7 @@ struct MigrationPreconditionTests {
     @Test
     func perform_冷備份寫不出來_不建立共用資料庫() async throws {
         // Given
-        let device = try MigrationTestDevice(inserting: [MigrationTestDevice.makeOrderRecord()])
+        let device = try MigrationTestDevice(inserting: [OrderRecord()])
         // 備份目錄的位置已經有一個檔案，備份就建立不起來
         try Data().write(to: device.locations.backupsDirectory)
 
@@ -136,9 +136,9 @@ struct MigrationPreconditionTests {
     @Test
     func perform_匯入完成後SwiftData又有新訂單_下次啟動不再匯入() async throws {
         // Given
-        let device = try MigrationTestDevice(inserting: [MigrationTestDevice.makeOrderRecord()])
+        let device = try MigrationTestDevice(inserting: [OrderRecord()])
         try await device.switchToSharedLedger()
-        try device.insert([MigrationTestDevice.makeOrderRecord(id: "A0002")])
+        try device.insert([OrderRecord(id: "A0002")])
         let database = LegacyDatabaseSpy(device.makeDatabase())
 
         // When
@@ -168,7 +168,7 @@ struct MigrationPreconditionTests {
     )
     func perform_以共用資料庫為主_不匯入也不改寫狀態檔(request: MigrationRequest) async throws {
         // Given
-        let device = try MigrationTestDevice(inserting: [MigrationTestDevice.makeOrderRecord()])
+        let device = try MigrationTestDevice(inserting: [OrderRecord()])
         let stateData = Data(MigrationStateStoreTestSupport.sharedStateJSON.utf8)
         try stateData.write(to: device.stateDirectory.stateFileURL)
         let launch = await device.launch(device.makeAssembly())
@@ -197,7 +197,7 @@ struct MigrationPreconditionTests {
     @Test
     func perform_狀態檔由較新版本寫入_不匯入也不改寫狀態檔() async throws {
         // Given
-        let device = try MigrationTestDevice(inserting: [MigrationTestDevice.makeOrderRecord()])
+        let device = try MigrationTestDevice(inserting: [OrderRecord()])
         let stateData = Data(#"{"schemaVersion": 2}"#.utf8)
         try stateData.write(to: device.stateDirectory.stateFileURL)
         let launch = await device.launch(device.makeAssembly())
@@ -226,7 +226,7 @@ struct MigrationPreconditionTests {
     @Test
     func perform_狀態檔讀不到_恢復後重試才匯入() async throws {
         // Given
-        let device = try MigrationTestDevice(inserting: [MigrationTestDevice.makeOrderRecord()])
+        let device = try MigrationTestDevice(inserting: [OrderRecord()])
         let stateURL = device.stateDirectory.stateFileURL
         let stateData = Data(MigrationStateStoreTestSupport.swiftDataStateJSON.utf8)
         try stateData.write(to: stateURL)
@@ -258,7 +258,7 @@ struct MigrationPreconditionTests {
     @Test
     func perform_狀態檔寫不進去_不開始匯入() async throws {
         // Given
-        let device = try MigrationTestDevice(inserting: [MigrationTestDevice.makeOrderRecord()])
+        let device = try MigrationTestDevice(inserting: [OrderRecord()])
         let stateData = Data(MigrationStateStoreTestSupport.swiftDataStateJSON.utf8)
         try stateData.write(to: device.stateDirectory.stateFileURL)
         var assembly = device.makeAssembly()
@@ -296,7 +296,7 @@ struct MigrationPreconditionTests {
     @Test
     func perform_共用資料庫建立不起來_需要處理() async throws {
         // Given
-        let device = try MigrationTestDevice(inserting: [MigrationTestDevice.makeOrderRecord()])
+        let device = try MigrationTestDevice(inserting: [OrderRecord()])
         // 共用資料庫目錄的位置已經有一個檔案
         try Data().write(to: device.locations.sharedDatabaseDirectory)
 

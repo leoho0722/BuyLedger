@@ -22,7 +22,7 @@ struct BackendAiServiceCasesParity {
     let appliesInputRules = false
 
     /// 契約樣本裡以樣本的公鑰加密的假憑證
-    private static let sealedKey =
+    private let sealedKey =
         "AIJBbgVMaZvTB05H0p0MH7UoRadbMgNfoX1u1B/2LEjaudqG7w+T1Wj7h/LbWzU5ylEy0lESl9TsOsY5fiEt061nYFlpvbedCSvz3fc="
 }
 
@@ -138,10 +138,10 @@ extension BackendAiServiceCasesParity: ParitySubjectProtocol {
     /// - Throws: 回應或樣本無法建立時拋出 `ParityFixtureError.invalidInput`
     func evaluate(_ input: Input) async throws(ParityFixtureError) -> Expected {
         do {
-            let httpClient = try BackendClientTestSupport.makeHTTPClient(
+            let httpClient = try BackendClientTestSupport().makeHTTPClient(
                 respondingWith: input.response
             )
-            let client = BackendClientTestSupport.makeClient(httpClient: httpClient)
+            let client = BackendClientTestSupport().makeClient(httpClient: httpClient)
             let keyPair = try BackendContractSampleReader().readSealedCredential().makeKeyPair()
             let provider = SharedBackendAiProvider(
                 makeClient: { client },
@@ -237,12 +237,12 @@ private extension BackendAiServiceCasesParity {
                 "status 200 with an error body",
                 response: serviceError(statusCode: 200, code: "unsupported_provider")
             ),
-            issue("status 200 that is not JSON", response: .success("credential")),
+            issue("status 200 that is not JSON", response: ParityHTTPResponse(body: "credential")),
             issue(
                 "type is missing",
-                response: .success(
-                    #"""
-                    {"provider":"anthropic","sealedKey":"\#(Self.sealedKey)","expiresAfter":3540}
+                response: ParityHTTPResponse(
+                    body: #"""
+                    {"provider":"anthropic","sealedKey":"\#(sealedKey)","expiresAfter":3540}
                     """#
                 )
             ),
@@ -254,7 +254,7 @@ private extension BackendAiServiceCasesParity {
             issue(
                 "sealed content was changed",
                 response: credential(
-                    sealedKey: Self.sealedKey.replacing("H0p0MH7", with: "H0p0MB7")
+                    sealedKey: sealedKey.replacing("H0p0MH7", with: "H0p0MB7")
                 )
             ),
             issue(
@@ -345,18 +345,19 @@ private extension BackendAiServiceCasesParity {
     ///
     /// - Parameters:
     ///   - type: 憑證種類
-    ///   - sealedKey: 加密後的憑證
+    ///   - sealedKey: 加密後的憑證，沒有指定時使用固定的憑證
     ///   - expiresAfter: 幾秒後不可以再使用
     ///   - addedField: 接在最後的欄位，包含前面的逗號
     /// - Returns: HTTP 200 的回應
     func credential(
         type: String = "access_token",
-        sealedKey: String = Self.sealedKey,
+        sealedKey: String? = nil,
         expiresAfter: Int = 3540,
         addedField: String = ""
     ) -> ParityHTTPResponse {
-        .success(
-            #"""
+        let sealedKey = sealedKey ?? self.sealedKey
+        return ParityHTTPResponse(
+            body: #"""
             {"provider":"anthropic","credentialType":"\#(type)","sealedKey":"\#(sealedKey)",\#
             "expiresAfter":\#(expiresAfter)\#(addedField)}
             """#
@@ -368,7 +369,7 @@ private extension BackendAiServiceCasesParity {
     /// - Parameter providers: 每個供應商的 JSON 原文
     /// - Returns: HTTP 200 的回應
     func providers(_ providers: [String]) -> ParityHTTPResponse {
-        .success(#"{"providers":[\#(providers.joined(separator: ","))]}"#)
+        ParityHTTPResponse(body: #"{"providers":[\#(providers.joined(separator: ","))]}"#)
     }
 
     /// 建立後端回報錯誤的回應

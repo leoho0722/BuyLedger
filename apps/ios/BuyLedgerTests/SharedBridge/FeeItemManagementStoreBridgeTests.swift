@@ -74,12 +74,12 @@ struct FeeItemManagementStoreBridgeTests {
                     FeeItemListRow(
                         name: "平台手續費",
                         calculation: .rate,
-                        defaultValue: .literal("0.05")
+                        defaultValue: Decimal(literal: "0.05")
                     ),
                 ]
             )
             #expect(catalog.catalog.feeItems.map(\.name) == ["平台手續費"])
-            #expect(catalog.catalog.feeItems.map(\.defaultValue) == [.literal("0.05")])
+            #expect(catalog.catalog.feeItems.map(\.defaultValue) == [Decimal(literal: "0.05")])
             #expect(faults.events == [])
         }
     }
@@ -97,7 +97,7 @@ struct FeeItemManagementStoreBridgeTests {
                     calculation: .rate,
                     rateBase: .foreignCardPayment,
                     rounding: .roundUp,
-                    defaultValue: .literal("0.02"),
+                    defaultValue: Decimal(literal: "0.02"),
                     appliesToNewOrders: true
                 )
             )

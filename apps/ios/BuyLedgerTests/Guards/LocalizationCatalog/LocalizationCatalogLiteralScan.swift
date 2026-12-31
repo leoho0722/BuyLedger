@@ -72,10 +72,7 @@ extension LocalizationCatalogLiteralScan {
             let tokenExcludedStarts = try tokenAnchoredExclusionStarts(in: sanitizedSource)
 
             for literal in literalMatches where visibleStarts.contains(literal.start) {
-                let lineNumber = String.SourceLineRange.lineNumber(
-                    containingUTF16Offset: literal.start,
-                    in: lineRanges
-                )
+                let lineNumber = lineRanges.lineNumber(containingUTF16Offset: literal.start)
                 let isLiteralExcluded = isExcluded(
                     literal: literal,
                     lineNumber: lineNumber,
@@ -194,7 +191,7 @@ private extension LocalizationCatalogLiteralScan {
         tokenExcludedStarts: Set<Int>
     ) -> Bool {
         // 排除規則 2：註解不是使用者介面
-        guard !String.isCommentOnly(lineNumber: lineNumber, in: lines) else {
+        guard !lines.isCommentOnly(at: lineNumber) else {
             return true
         }
 

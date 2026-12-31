@@ -114,7 +114,7 @@ struct SnapshotToolsTests {
                 QuoteFeeItem(
                     name: "金流手續費",
                     calculation: .rate,
-                    value: Decimal.literal("2.75")
+                    value: Decimal(literal: "2.75")
                 ),
             ],
             estimate: .shareUnavailable
@@ -244,7 +244,7 @@ struct SnapshotToolsTests {
             ? makeLoadedRates(
                 amount: 12_345_678,
                 currencyCode: "USD",
-                rate: .literal("32.45"),
+                rate: Decimal(literal: "32.45"),
                 source: "Example Exchange Rates International"
             )
             : makeLoadedRates()
@@ -296,7 +296,7 @@ private extension SnapshotToolsTests {
     func makeLoadedRates(
         amount: Decimal = 150_000,
         currencyCode: String = "KRW",
-        rate: Decimal = .literal("0.0228"),
+        rate: Decimal = Decimal(literal: "0.0228"),
         source: String? = "Example Rates"
     ) -> FxViewState {
         FxViewState(
@@ -310,9 +310,9 @@ private extension SnapshotToolsTests {
             rateDate: Date(timeIntervalSince1970: 0),
             rateSource: source,
             listedRates: [
-                FxRateRow(currencyCode: "KRW", rate: .literal("0.0228")),
-                FxRateRow(currencyCode: "JPY", rate: Decimal.literal("0.2105")),
-                FxRateRow(currencyCode: "USD", rate: Decimal.literal("32.45")),
+                FxRateRow(currencyCode: "KRW", rate: Decimal(literal: "0.0228")),
+                FxRateRow(currencyCode: "JPY", rate: Decimal(literal: "0.2105")),
+                FxRateRow(currencyCode: "USD", rate: Decimal(literal: "32.45")),
                 FxRateRow(currencyCode: "CNY", rate: nil),
             ],
             availableCurrencyCodes: [currencyCode],
@@ -336,7 +336,7 @@ private extension SnapshotToolsTests {
                     suggestedTWD: 3_440,
                     profit: QuotePriceResult.Profit(
                         amountTWD: 866,
-                        marginPercent: Decimal.literal("25.174418604651162790697674418604651163")
+                        marginPercent: Decimal(literal: "25.174418604651162790697674418604651163")
                     ),
                     breakdownItems: makeBreakdownItems(
                         itemCost: 2_280,
@@ -364,7 +364,7 @@ private extension SnapshotToolsTests {
         feeScale: Decimal = 1,
         suggestedPrice: Decimal = 1_770
     ) -> QuoteViewState {
-        let paymentFee = suggestedPrice * .literal("0.0275")
+        let paymentFee = suggestedPrice * Decimal(literal: "0.0275")
         let totalCost = itemPrice + 190 * feeScale + paymentFee
         return .makeSample(
             itemPrice: itemPrice,
@@ -380,7 +380,7 @@ private extension SnapshotToolsTests {
                 QuoteFeeItem(
                     name: "金流手續費",
                     calculation: .rate,
-                    value: Decimal.literal("2.75")
+                    value: Decimal(literal: "2.75")
                 ),
             ],
             estimate: .available(

@@ -238,7 +238,7 @@ private extension InsightsStoreParityTests {
     /// - Returns: 對照檔的內容
     /// - Throws: 檔案讀不到或內容和型別不符時丟出錯誤
     func loadFixture() throws -> ParityFixture<Input, Expected> {
-        let url = TestPaths.iosRoot
+        let url = TestPaths().iosRoot
             .appending(path: "../../shared/fixtures/parity/insights-stats.json")
             .standardized
         return try JSONDecoder().decode(

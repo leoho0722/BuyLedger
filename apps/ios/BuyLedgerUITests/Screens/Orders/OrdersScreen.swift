@@ -215,7 +215,7 @@ extension OrdersScreen {
     /// - Parameter timeout: 等待訂單列可互動的秒數；零表示立即判斷
     /// - Returns: 是否至少有一筆可互動的訂單列
     func hasHittableOrderRow(timeout: TimeInterval = 10) -> Bool {
-        Polling.wait(timeout: timeout) {
+        Polling().wait(timeout: timeout) {
             orderRows.allElementsBoundByIndex.contains {
                 $0.isHittableOnScreen
             }
@@ -234,7 +234,7 @@ extension OrdersScreen {
         if !isForegroundReady {
             try AppNavigator(app: app).tapRootTab(.orders, file: file, line: line)
         }
-        let isReady = Polling.wait(timeout: 10) { isForegroundReady }
+        let isReady = Polling().wait(timeout: 10) { isForegroundReady }
         guard isReady else {
             try app.stopWithDiagnostics("訂單分頁的前景內容未就緒", file: file, line: line)
         }
@@ -253,7 +253,7 @@ extension OrdersScreen {
         var previous: String??
         var latestSample: String?
         var stableSamples = 0
-        _ = Polling.wait(timeout: 5, interval: 0.25) { // 逾時仍保留最後取樣，由呼叫端的預期值斷言判定
+        _ = Polling().wait(timeout: 5, interval: 0.25) { // 逾時仍保留最後取樣，由呼叫端的預期值斷言判定
             // 詳情根的值；只見清單或詳情空狀態時為空字串，都不存在時為缺值
             let current: String?
             let detailRoot = detailRootElements.firstMatch
@@ -481,7 +481,7 @@ extension OrdersScreen {
         let field = try app.hittableSearchField(file: file, line: line)
         // 起始值與任何位置都不相等，至少取樣兩次才判定穩定
         var minY = CGFloat.nan
-        let isStable = Polling.wait(timeout: 5) {
+        let isStable = Polling().wait(timeout: 5) {
             let current = field.frame.minY
             defer {
                 minY = current
@@ -538,7 +538,7 @@ extension OrdersScreen {
         try row.tapAfterWaiting(in: app, file: file, line: line)
         let screen = OrderDetailScreen(app: app)
         try screen.requireReady(file: file, line: line)
-        let isExpectedOrder = Polling.wait(timeout: 5) { screen.displayedOrderID() == orderID }
+        let isExpectedOrder = Polling().wait(timeout: 5) { screen.displayedOrderID() == orderID }
         guard isExpectedOrder else {
             try app.stopWithDiagnostics("訂單詳情未顯示指定訂單 \(orderID)", file: file, line: line)
         }

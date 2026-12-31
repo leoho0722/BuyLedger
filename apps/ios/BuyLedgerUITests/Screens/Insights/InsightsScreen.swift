@@ -107,7 +107,7 @@ extension InsightsScreen {
             }
             let byIndex = segments.element(boundBy: index)
             try byIndex.tapAfterWaiting(in: app, file: file, line: line)
-            guard Polling.wait(timeout: 3, until: { byIndex.isSelected }) else {
+            guard Polling().wait(timeout: 3, until: { byIndex.isSelected }) else {
                 let message = "點選第 \(index + 1) 個分析期間分段後未變成選取態"
                 try app.stopWithDiagnostics(message, file: file, line: line)
             }

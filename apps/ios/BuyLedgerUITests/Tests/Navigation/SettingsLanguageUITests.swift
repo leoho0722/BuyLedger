@@ -75,7 +75,7 @@ final class SettingsLanguageUITests: BLUITestCase {
         // Then
         XCTAssertTrue(app.waitForNavigationBarTitle("設定"), "改選正體中文後設定頁標題未改為中文")
         XCTAssertTrue(
-            Polling.wait(timeout: 5) { app.staticTextCount("預設幣別") > 0 },
+            Polling().wait(timeout: 5) { app.staticTextCount("預設幣別") > 0 },
             "改選正體中文後設定頁的區段標題未改為中文"
         )
         XCTAssertTrue(settings.isDisplayed, "改選語言後應停留在設定頁")

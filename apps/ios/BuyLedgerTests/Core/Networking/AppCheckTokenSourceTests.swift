@@ -89,7 +89,7 @@ struct AppCheckTokenSourceTests {
     func token_AppCheck回報錯誤_依原因分類(code: AppCheckTestSupport.ErrorCode) async throws {
         // Given
         let source = AppCheckTokenSource(clock: ManualClock()) { _, completion in
-            completion(.failure(AppCheckTestSupport.makeError(code: code)))
+            completion(.failure(AppCheckTestSupport().makeError(code: code)))
         }
 
         // When

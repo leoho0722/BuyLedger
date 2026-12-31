@@ -11,7 +11,7 @@
 ///
 /// - Note: 位數有上限，加減乘的結果就遠小於 `Decimal` 的 38 位有效數字，兩個平台才會逐位相同
 /// - Note: 備註要涵蓋去頭尾空白的字元，所以另外容許全形空白 (U+3000)；名稱只用英數與半形空格
-enum ParityInputRules {
+struct ParityInputRules {
 
 }
 
@@ -25,7 +25,7 @@ extension ParityInputRules {
     ///   - input: 案例輸入
     ///   - allowsAnyText: 是否只檢查數字，不限制文字的內容
     /// - Returns: 每一項違反的說明，沒有違反時為空陣列
-    static func violations(in input: ParityJSON, allowsAnyText: Bool = false) -> [String] {
+    func violations(in input: ParityJSON, allowsAnyText: Bool = false) -> [String] {
         let maxFractionDigits = 5
         let maxIntegerDigits = 12
         // 內容不是名稱的欄位，只要求是 ASCII
@@ -78,7 +78,7 @@ private extension ParityInputRules {
     ///   - node: 要走訪的節點
     ///   - key: 節點所屬的欄位名；陣列元素沿用陣列的欄位名
     /// - Returns: 欄位名與字串
-    static func stringLeaves(in node: ParityJSON, key: String) -> [(key: String, text: String)] {
+    func stringLeaves(in node: ParityJSON, key: String) -> [(key: String, text: String)] {
         switch node {
         case .string(let text):
             [(key: key, text: text)]

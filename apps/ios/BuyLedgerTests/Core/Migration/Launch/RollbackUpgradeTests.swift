@@ -23,12 +23,12 @@ struct RollbackUpgradeTests {
         let importedPhoto = Data([1, 2, 3])
         let newerPhoto = Data([4, 5, 6])
         let device = try MigrationTestDevice(
-            inserting: [MigrationTestDevice.makeOrderRecord(photos: [importedPhoto])]
+            inserting: [OrderRecord(photos: [importedPhoto])]
         )
         try await device.switchToSharedLedger()
         let previousRetirement = try #require(device.state?.retirement)
         try device.rollBackToLegacyStore()
-        try device.insert([MigrationTestDevice.makeOrderRecord(id: "B0001", photos: [newerPhoto])])
+        try device.insert([OrderRecord(id: "B0001", photos: [newerPhoto])])
         let upgradeTime = MigrationTestDevice.nextDayTime.addingTimeInterval(3_600)
 
         // When
@@ -62,7 +62,7 @@ struct RollbackUpgradeTests {
     @Test(arguments: [true, false])
     func perform_退役後裝回會寫回的版本再升級_重新記下退役(isBehind: Bool) async throws {
         // Given
-        let device = try MigrationTestDevice(inserting: [MigrationTestDevice.makeOrderRecord()])
+        let device = try MigrationTestDevice(inserting: [OrderRecord()])
         try await device.switchToSharedLedger()
         let previousRetirement = try #require(device.state?.retirement)
         // 超過第一次退役之後保留冷備份的天數
@@ -135,7 +135,7 @@ private extension RollbackUpgradeTests {
         try await launch.orders.putOrder(.fixture(id: "B0001"))
         try await launch.terminate()
         if !isBehind {
-            try device.insert([MigrationTestDevice.makeOrderRecord(id: "B0001")])
+            try device.insert([OrderRecord(id: "B0001")])
         }
         let sequences = MigrationSequences(writeIntent: 9, secondaryApplied: isBehind ? 8 : 9)
         try WriteBackLeftover(sequences: sequences, lastMatchedAt: time, keepsRetirement: true)

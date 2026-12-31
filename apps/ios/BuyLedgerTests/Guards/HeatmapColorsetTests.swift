@@ -80,7 +80,7 @@ private extension HeatmapColorsetTests {
     /// - Returns: 每種外觀的條件組合，預設外觀是空集合
     /// - Throws: 讀取或解析失敗時丟出錯誤
     func definedAppearances(of name: String) throws -> Set<Set<String>> {
-        let file = TestPaths.iosRoot
+        let file = TestPaths().iosRoot
             .appending(path: "BuyLedger/Resources/Assets.xcassets/\(name).colorset/Contents.json")
         let colorset = try JSONDecoder().decode(Colorset.self, from: Data(contentsOf: file))
         return Set(colorset.colors.map { Set(($0.appearances ?? []).map(\.value)) })

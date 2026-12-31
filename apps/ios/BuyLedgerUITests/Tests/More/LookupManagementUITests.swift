@@ -540,7 +540,7 @@ final class LookupManagementUITests: BLUITestCase {
         try editor.tapSave()
 
         // Then
-        _ = Polling.wait(timeout: 10) {
+        _ = Polling().wait(timeout: 10) {
             lookupManagement.paymentMethodClassification(named: paymentMethodName) == "銀行匯款"
         }
         XCTAssertEqual(

@@ -23,7 +23,7 @@ struct LegacyCampaignReaderTests {
     @Test
     func fetchCampaigns_狀態無法解碼_保留四個診斷欄位() async throws {
         // Given
-        let database = BuyLedgerDatabaseTestSupport.makeInMemoryDatabase()
+        let database = BuyLedgerDatabaseTestSupport().makeInMemoryDatabase()
         try await database.write { context throws(PersistenceError) in
             let record = CampaignRecord(
                 campaign: Campaign.fixture(
@@ -71,7 +71,7 @@ struct LegacyCampaignReaderTests {
     @Test
     func fetchCampaigns_合法狀態原始值_還原相同領域值() async throws {
         // Given
-        let database = BuyLedgerDatabaseTestSupport.makeInMemoryDatabase()
+        let database = BuyLedgerDatabaseTestSupport().makeInMemoryDatabase()
         try await database.write { context throws(PersistenceError) in
             let ongoingCampaign = CampaignRecord(
                 campaign: Campaign.fixture(
@@ -113,7 +113,7 @@ struct LegacyCampaignReaderTests {
     func fetchCampaigns_全新資料庫_回傳空陣列() async throws {
         // Given
         let reader = LegacyCampaignReader(
-            database: BuyLedgerDatabaseTestSupport.makeInMemoryDatabase()
+            database: BuyLedgerDatabaseTestSupport().makeInMemoryDatabase()
         )
 
         // When
@@ -131,7 +131,7 @@ struct LegacyCampaignReaderTests {
     @Test
     func fetchCampaigns_日期不同與相同_依日期再依編號排列() async throws {
         // Given
-        let database = BuyLedgerDatabaseTestSupport.makeInMemoryDatabase()
+        let database = BuyLedgerDatabaseTestSupport().makeInMemoryDatabase()
         let sameDateCampaigns = ["campaign-2", "b", "campaign-10", "A"].map { id in
             Campaign.fixture(
                 id: id,
@@ -161,7 +161,7 @@ struct LegacyCampaignReaderTests {
     @Test
     func fetchReminderLinks_兩筆開團都有提醒_以開團編號讀出() async throws {
         // Given
-        let database = BuyLedgerDatabaseTestSupport.makeInMemoryDatabase()
+        let database = BuyLedgerDatabaseTestSupport().makeInMemoryDatabase()
         let writer = LegacyStoreTestWriter(database: database)
         let links = [
             "C1": CampaignReminderLink(

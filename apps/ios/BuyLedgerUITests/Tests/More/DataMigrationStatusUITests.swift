@@ -103,7 +103,7 @@ final class DataMigrationStatusUITests: BLUITestCase {
         XCTAssertFalse(isSidebarMarkerVisible)
         XCTAssertFalse(isDashboardDisplayed)
         XCTAssertTrue(
-            Polling.wait(timeout: 10) { status.statusText == reason },
+            Polling().wait(timeout: 10) { status.statusText == reason },
             "狀態頁的原因為 \(status.statusText ?? "無")"
         )
     }

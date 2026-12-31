@@ -67,7 +67,7 @@ struct FxStoreBridgeTests {
             #expect(loaded.rateSource == "Example Rates")
             #expect(loaded.loadFailureMessage == nil)
             #expect(loaded.convertedTWD == nil)
-            #expect(converted.convertedTWD == .literal("1234.5"))
+            #expect(converted.convertedTWD == Decimal(literal: "1234.5"))
             #expect(converted.rate == 1)
             #expect(faults.events == [])
         }

@@ -144,14 +144,14 @@ struct OrderEditStoreBridgeTests {
             let order = try #require(orders.first)
             #expect(edited.isNewOrder)
             #expect(edited.canSave)
-            #expect(edited.editor?.form.chargedAmount == .literal("1234.5"))
+            #expect(edited.editor?.form.chargedAmount == Decimal(literal: "1234.5"))
             #expect(outputs == [.orderCreated(orderID: order.id)])
             #expect(orders.count == 1)
             #expect(order.customer.name == "陳美惠")
             #expect(order.orderSource == "IG")
             #expect(order.categories == ["美妝"])
             #expect(order.status == .confirmed)
-            #expect(order.chargedAmount == .literal("1234.5"))
+            #expect(order.chargedAmount == Decimal(literal: "1234.5"))
             #expect(order.notes == "備註")
             #expect(faults.events.isEmpty)
         }
@@ -206,7 +206,7 @@ struct OrderEditStoreBridgeTests {
             // Then
             #expect(amounts.map(\.text) == ["12.", "12.5"])
             #expect(amounts.map(\.value) == ["12", "12.5"])
-            #expect(viewState.editor?.form.chargedAmount == .literal("12.5"))
+            #expect(viewState.editor?.form.chargedAmount == Decimal(literal: "12.5"))
         }
     }
 
@@ -291,9 +291,9 @@ private extension OrderEditStoreBridgeTests {
             currency: .krw,
             date: Date(timeIntervalSince1970: 1_776_211_200),
             items: [LedgerOrderItem(id: UUID(1), name: "香水", quantity: 2, unitPrice: 95_000)],
-            itemCost: .literal("8892.55"),
+            itemCost: Decimal(literal: "8892.55"),
             domesticShipping: 80,
-            internationalShipping: .literal("320.5"),
+            internationalShipping: Decimal(literal: "320.5"),
             foreignDomesticShipping: 10,
             chargedAmount: 11_800,
             orderSource: "IG",
@@ -306,7 +306,7 @@ private extension OrderEditStoreBridgeTests {
                 .fixture(
                     name: "平台手續費",
                     rounding: .roundUp,
-                    value: .literal("0.03"),
+                    value: Decimal(literal: "0.03"),
                     origin: .orderSource
                 ),
                 .fixture(name: "包材費", calculation: .fixedAmount, value: 30),
@@ -335,9 +335,9 @@ private extension OrderEditStoreBridgeTests {
             reconciliationStatus: "",
             campaignNames: ["四月韓國團"],
             paymentReceiptStatus: .received,
-            itemCost: .literal("8892.55"),
+            itemCost: Decimal(literal: "8892.55"),
             domesticShipping: 80,
-            internationalShipping: .literal("320.5"),
+            internationalShipping: Decimal(literal: "320.5"),
             foreignDomesticShipping: 10,
             chargedAmount: 11_800,
             cardlessDeductionAmount: 0,

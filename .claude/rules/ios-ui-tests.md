@@ -52,7 +52,7 @@ identifier 的定位原則、常數的定義形式與命名、App 端掛載位�
     - `LaunchPerformanceTests` 不經 `BLUITestCase.launch(_:)` 啟動：它量測正式冷啟動路徑，帶 `-BLUITest` 會改量 harness 路徑，這是唯一的啟動例外；它以 `-settings.telemetryConsent denied` 指定偏好，才不會停在同意頁。
 - **預期失敗的區塊**：區塊前設 `continueAfterFailure = true`，在 `XCTExpectFailure(strict: true)` 內以 `do`／`catch` 接住停止訊號，`issueMatcher` 比對診斷訊息，區塊後設回 `false`。`catch` 只接住這個區塊的停止訊號，接住後接著執行 Then。
 - **測試的 Given 與 When 以 `try requireCondition`／`try requireValue` 建立前置，不用 `XCTAssert*`**：Then 只放斷言，`XCTAssert*` 與需要截圖及可及性樹時的 `failWithDiagnostics(in:_:)` 都放在 Then。Then 內不夾帶動作，動作移到 When 或 Given 的收尾。
-- **`Polling.wait` 的條件 closure 不丟錯**：要丟錯的量測在 closure 外側記下錯誤，輪詢結束後再丟出。
+- **`Polling().wait` 的條件 closure 不丟錯**：要丟錯的量測在 closure 外側記下錯誤，輪詢結束後再丟出。
 
 ## 進入畫面與 helper 放置
 

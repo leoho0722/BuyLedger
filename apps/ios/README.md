@@ -172,7 +172,7 @@ apps/ios/
 │   ├── StoredContent/            # 在 Keychain、UserDefaults 與 App 容器搜尋文字的工具與它的測試，用來確認憑證沒有寫到裝置上
 │   ├── Mocks/                    # Database、HTTPClient、偏好與設定來源、共用 Store 與各畫面 Store 工廠的 Mock、MockURLProtocol 與 MockChatURLProtocol (AI 摘要的請求替身，以憑證分辨請求)
 │   ├── Fixtures/                 # 測試用固定資料
-│   └── Support/                  # TestEnvironment (固定的時間與曆法)、各依賴未設定時呼叫就失敗的 `.unset` 替身、TestErrors、TestPaths、以主題命名的共用命名空間 (如 SnapshotTestData)、共用的 <Base>TestSupport，以及持有依賴、會讀寫資料的測試支援 struct (如 SharedTestLedger)
+│   └── Support/                  # TestEnvironment (固定的時間與曆法)、各依賴未設定時呼叫就失敗的 `.unset` 替身、TestErrors、TestPaths、以主題命名的共用資料 (如 SnapshotTestData)、共用的 <Base>TestSupport，以及持有依賴、會讀寫資料的測試支援 (如 SharedTestLedger)
 ├── BuyLedgerUITests/             # XCUITest
 │   ├── Support/                  # 共用 helper 平放：自有型別一型一檔，系統型別擴充為 <Type>+<Feature>.swift (操作、等待、斷言、版面、開團流程與種子固定值)
 │   ├── Screens/                  # Page Object，依區域分 App、Orders、Campaigns、Dashboard、Insights、Customers、More、Tools，跨區共用的放 Shared

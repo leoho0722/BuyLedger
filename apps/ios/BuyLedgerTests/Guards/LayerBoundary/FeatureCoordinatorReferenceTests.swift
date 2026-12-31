@@ -39,7 +39,7 @@ struct FeatureCoordinatorReferenceTests {
             line: 1,
             typeName: "CampaignsCoordinator"
         )
-        let scanner = FeatureCoordinatorReferenceScanner(sources: .empty)
+        let scanner = FeatureCoordinatorReferenceScanner(sources: SwiftSourceSnapshot())
 
         // When
         let result = scanner.scanResult(of: sources)
@@ -63,7 +63,7 @@ struct FeatureCoordinatorReferenceTests {
     func scanResult_沒有引用其他Feature的Coordinator_沒有違規(source: String) {
         // Given
         let sources = declarations.merging([ordersViewPath: source]) { $1 }
-        let scanner = FeatureCoordinatorReferenceScanner(sources: .empty)
+        let scanner = FeatureCoordinatorReferenceScanner(sources: SwiftSourceSnapshot())
 
         // When
         let result = scanner.scanResult(of: sources)
@@ -85,7 +85,7 @@ struct FeatureCoordinatorReferenceTests {
                 let sheet: CampaignsCoordinator.Sheet
                 """,
         ]) { $1 }
-        let scanner = FeatureCoordinatorReferenceScanner(sources: .empty)
+        let scanner = FeatureCoordinatorReferenceScanner(sources: SwiftSourceSnapshot())
 
         // When
         let result = scanner.scanResult(of: sources)

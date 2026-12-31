@@ -33,7 +33,7 @@ struct BackendHostConfigurationTests {
     @Test
     func info_專案的設定_只有已知的項目() throws {
         // Given
-        let url = TestPaths.iosRoot.appending(path: "BuyLedger/Resources/Info.plist")
+        let url = TestPaths().iosRoot.appending(path: "BuyLedger/Resources/Info.plist")
 
         // When
         let info = try PropertyListSerialization.propertyList(
@@ -104,7 +104,7 @@ private extension BackendHostConfigurationTests {
     /// - Throws: 檔案讀取失敗時丟出錯誤
     func readTemplate() throws -> String {
         try String(
-            contentsOf: TestPaths.iosRoot
+            contentsOf: TestPaths().iosRoot
                 .appending(path: "BuyLedger/Resources/Config.example.xcconfig"),
             encoding: .utf8
         )

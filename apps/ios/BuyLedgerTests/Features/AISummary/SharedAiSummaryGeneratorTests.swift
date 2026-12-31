@@ -65,7 +65,7 @@ struct SharedAiSummaryGeneratorTests {
     ///
     /// - Parameter testCase: 底層錯誤與預期的類別
     /// - Throws: 產生摘要失敗時丟出錯誤
-    @Test("每一種 APIError 交回對應的失敗類別", arguments: NetworkFailureTestSupport.makeCases())
+    @Test("每一種 APIError 交回對應的失敗類別", arguments: NetworkFailureTestSupport().makeCases())
     func generate_串流失敗_交回對應的類別(testCase: NetworkFailureTestSupport.Case) async throws {
         // Given
         let generator = makeGenerator { _, _, _, _ in
@@ -93,7 +93,7 @@ struct SharedAiSummaryGeneratorTests {
         let generator = makeGenerator { _, _, _, _ in
             AsyncThrowingStream { continuation in
                 continuation.finish(
-                    throwing: TestErrors.makeUnderlyingError(message: "未分類")
+                    throwing: TestErrors().makeUnderlyingError(message: "未分類")
                 )
             }
         }
@@ -241,7 +241,7 @@ private extension SharedAiSummaryGeneratorTests {
             return "completed"
 
         case .failed(let failed):
-            return "failed:\(NetworkFailureTestSupport.label(of: failed.value.failure))"
+            return "failed:\(NetworkFailureTestSupport().label(of: failed.value.failure))"
         }
     }
 }

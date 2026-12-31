@@ -21,7 +21,7 @@ struct MigrationAssemblyTests {
     func makeRuntime_第一次啟動_切換後發布模式並提供筆數() async throws {
         // Given
         let device = try MigrationTestDevice(
-            inserting: [CategoryRecord(name: "Snacks"), MigrationTestDevice.makeOrderRecord()]
+            inserting: [CategoryRecord(name: "Snacks"), OrderRecord()]
         )
         let assembly = device.makeAssembly()
         let service = assembly.makeRuntime().service
@@ -66,7 +66,7 @@ struct MigrationAssemblyTests {
     @MainActor
     func makeRuntime_從主執行緒開始準備_在背景讀取() async throws {
         // Given
-        let device = try MigrationTestDevice(inserting: [MigrationTestDevice.makeOrderRecord()])
+        let device = try MigrationTestDevice(inserting: [OrderRecord()])
         let isMainThread = LockedValue<Bool?>(nil)
         let database = LegacyDatabaseSpy(device.makeDatabase(), afterRead: 1) {
             isMainThread.setValue(pthread_main_np() != 0)
@@ -90,8 +90,8 @@ struct MigrationAssemblyTests {
     func readAvailableCapacity_預設的讀取方式_讀得到剩餘空間() async throws {
         // Given
         let directory = try TemporaryLedgerDirectory()
-        let environment = SharedLedgerTestSupport.makeEnvironment(in: directory)
-        let container = TestContainerCreationLock.withLock {
+        let environment = SharedLedgerTestSupport().makeEnvironment(in: directory)
+        let container = TestContainerCreationLock().withLock {
             PersistenceContainer.InMemory(context: .testing).makeContainer()
         }
         let assembly = MigrationAssembly(

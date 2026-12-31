@@ -248,7 +248,7 @@ private extension XCTestCase {
         var previousListFrame: CGRect?
         var previousDetailFrame: CGRect?
         var stableMode: ListDetailLayout?
-        let isStable = Polling.wait(timeout: timeout, interval: 0.1) {
+        let isStable = Polling().wait(timeout: timeout, interval: 0.1) {
             let listFrame = list(app)
             let detailFrame = detail(app)
             let currentMode: ListDetailLayout?

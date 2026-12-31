@@ -149,7 +149,7 @@ private extension DashboardOverviewTests {
     ///   - profitTrend: 各月的淨獲利
     /// - Returns: 總覽統計
     func makeOverview(
-        calculatedAt: Date = TestEnvironment.fixedNow,
+        calculatedAt: Date = TestEnvironment().fixedNow,
         timeZone: TimeZone? = .gmt,
         profitTrend: [Double] = []
     ) -> DashboardOverview {

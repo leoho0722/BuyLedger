@@ -60,7 +60,7 @@ struct OrderDetailCostComponentTests {
                 OrderDetailCostComponent(
                     id: "e",
                     kind: .fee(name: "刷卡手續費", index: 1),
-                    amount: .literal("1.33")
+                    amount: Decimal(literal: "1.33")
                 ),
             ]
         )

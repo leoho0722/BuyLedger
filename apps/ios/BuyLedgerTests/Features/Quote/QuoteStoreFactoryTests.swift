@@ -54,10 +54,10 @@ struct QuoteStoreFactoryTests {
             handle.host.focusedField = field
 
             // When
-            handle.host.send(field.changeIntent(value: .literal("12.5")))
+            handle.host.send(field.changeIntent(value: Decimal(literal: "12.5")))
 
             // Then
-            #expect(handle.host.viewState.value(of: field) == .literal("12.5"))
+            #expect(handle.host.viewState.value(of: field) == Decimal(literal: "12.5"))
             #expect(handle.host.focusedField == field)
             #expect(handle.close().isEmpty)
         }

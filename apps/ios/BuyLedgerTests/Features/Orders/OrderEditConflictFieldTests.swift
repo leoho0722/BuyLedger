@@ -78,7 +78,7 @@ struct OrderEditConflictFieldTests {
             values == [
                 .text("備註"),
                 .currencyCode("JPY"),
-                .amount(.literal("1234.5")),
+                .amount(Decimal(literal: "1234.5")),
                 .names(["美妝", "服飾"]),
                 .date(Date(timeIntervalSince1970: 1_700_000_000.5)),
                 .status(.shipping),

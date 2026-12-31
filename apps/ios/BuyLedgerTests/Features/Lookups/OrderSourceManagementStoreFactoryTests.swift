@@ -99,7 +99,7 @@ struct OrderSourceManagementStoreFactoryTests {
             handle.host.send(OrderSourceManagementIntent.FeeRemoved(feeItemName: "平台手續費"))
 
             // Then
-            #expect(typed?.feeValue(of: "平台手續費") == .literal("12.5"))
+            #expect(typed?.feeValue(of: "平台手續費") == Decimal(literal: "12.5"))
             #expect(focusWhileTyping == .orderSourceFee(feeItemName: "平台手續費"))
             #expect(handle.host.viewState.form?.editing?.fees == [])
             #expect(handle.host.viewState.form?.editing?.name == "蝦皮商城")

@@ -30,9 +30,9 @@ struct MigrationStatusModelTests {
         // When
         let observation = Task { await model.observe() }
         engine.update(gate: .ready, mode: .importing)
-        await ObservationTestSupport.wait { model.viewState == importing }
+        await ObservationTestSupport().wait { model.viewState == importing }
         engine.update(gate: .ready, mode: .sharedPrimary)
-        await ObservationTestSupport.wait { model.viewState == switched }
+        await ObservationTestSupport().wait { model.viewState == switched }
         observation.cancel()
         await observation.value
 
@@ -62,13 +62,13 @@ struct MigrationStatusModelTests {
         // When
         let initialReason = model.viewState.blockReason
         let observation = Task { await model.observe() }
-        await ObservationTestSupport.wait { model.viewState.report != nil }
+        await ObservationTestSupport().wait { model.viewState.report != nil }
         let receivedReason = model.viewState.blockReason
         engine.update(
             gate: .blocked(LaunchBlock(reason: laterReason)),
             mode: .needsAttention(.repeatedFailures)
         )
-        await ObservationTestSupport.wait { model.viewState.blockReason == laterReason }
+        await ObservationTestSupport().wait { model.viewState.blockReason == laterReason }
         observation.cancel()
         await observation.value
 
@@ -91,14 +91,14 @@ struct MigrationStatusModelTests {
             Task { await model.observe() }
         }
         for model in models {
-            await ObservationTestSupport.wait { model.viewState.mode == .importing }
+            await ObservationTestSupport().wait { model.viewState.mode == .importing }
         }
 
         // When
         observations[1].cancel()
         await observations[1].value
         engine.update(gate: .ready, mode: .sharedPrimary)
-        await ObservationTestSupport.wait { models[0].viewState.mode == .sharedPrimary }
+        await ObservationTestSupport().wait { models[0].viewState.mode == .sharedPrimary }
 
         // Then
         #expect(models[1].viewState.mode == .importing)
@@ -167,7 +167,7 @@ struct MigrationStatusModelTests {
     @Test("連按兩次重新檢查只匯入一次")
     func recheck_連按兩次_只匯入一次() async throws {
         // Given
-        let device = try MigrationTestDevice(inserting: [MigrationTestDevice.makeOrderRecord()])
+        let device = try MigrationTestDevice(inserting: [OrderRecord()])
         let availableCapacity = LockedValue<Int64?>(0)
         let assembly = device.makeAssembly(readAvailableCapacity: { availableCapacity.value })
         let service = assembly.makeRuntime().service

@@ -121,7 +121,7 @@ struct DesignSystemSourceScanTests {
     ) {
         // Given
         let source = scenario.source
-        let scanner = DesignSystemSourceScanner(sources: .empty)
+        let scanner = DesignSystemSourceScanner(sources: SwiftSourceSnapshot())
 
         // When
         let lineNumbers = scanner.violatingLineNumbers(
@@ -142,7 +142,7 @@ struct DesignSystemSourceScanTests {
     func sizeClassViolations_規格範例表各列_分類結果符合預期(scenario: DesignSystemSourceScanner.SourceScanCase) {
         // Given
         let source = scenario.source
-        let scanner = DesignSystemSourceScanner(sources: .empty)
+        let scanner = DesignSystemSourceScanner(sources: SwiftSourceSnapshot())
 
         // When
         let lineNumbers = scanner.sizeClassViolations(in: source)

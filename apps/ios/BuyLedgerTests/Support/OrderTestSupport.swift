@@ -10,7 +10,7 @@ import Foundation
 @testable import BuyLedger
 
 /// 提供訂單測試共用的資料
-enum OrderTestSupport {
+struct OrderTestSupport {
 
 }
 
@@ -28,7 +28,7 @@ extension OrderTestSupport {
     ///   - paymentMethod: 付款方式
     ///   - campaignNames: 所屬開團名稱
     /// - Returns: 套用參數後的訂單，其餘欄位為固定值
-    static func makeOrder(
+    func makeOrder(
         id: String,
         date: Date = Date(timeIntervalSince1970: 0),
         photos: [Data] = [],

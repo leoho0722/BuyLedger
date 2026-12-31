@@ -19,9 +19,9 @@ struct FxRateSnapshotTests {
         // Given
         let expectedRates: [CurrencyCode: Decimal] = [
             .twd: Decimal(1),
-            .krw: Decimal(1) / Decimal.literal("0.0228"),
-            .jpy: Decimal(1) / Decimal.literal("0.2105"),
-            .usd: Decimal(1) / Decimal.literal("32.45"),
+            .krw: Decimal(1) / Decimal(literal: "0.0228"),
+            .jpy: Decimal(1) / Decimal(literal: "0.2105"),
+            .usd: Decimal(1) / Decimal(literal: "32.45"),
         ]
 
         // When

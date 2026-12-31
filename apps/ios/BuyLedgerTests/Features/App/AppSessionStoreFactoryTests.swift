@@ -459,7 +459,7 @@ struct AppSessionStoreFactoryTests {
     func send_復原失敗後重試_說明原因直到重試() async throws {
         // Given
         let error = PersistenceRecoveryError.directoryCreationFailed(
-            underlying: TestErrors.makeUnderlyingError(message: "disk full")
+            underlying: TestErrors().makeUnderlyingError(message: "disk full")
         )
         let failingStore: MigrationLaunchPreparer.QuarantineStore = {
             () throws(PersistenceRecoveryError) in

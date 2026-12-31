@@ -31,7 +31,7 @@ struct AppLaunchConfiguratorLegacyStoreTests {
 
         // When
         let accessBeforeOpening = legacyStore.access
-        let access = TestContainerCreationLock.withLock { legacyStore.open() }
+        let access = TestContainerCreationLock().withLock { legacyStore.open() }
         let names = try await legacyStore.read { context throws(PersistenceError) in
             try context.mapFetch {
                 try $0.fetch(FetchDescriptor<PaymentMethodRecord>()).map(\.name)
@@ -68,7 +68,7 @@ struct AppLaunchConfiguratorLegacyStoreTests {
             .makeLegacyStore(at: blockedParent.appending(path: "BuyLedger.store"))
 
         // When
-        let accesses = TestContainerCreationLock.withLock {
+        let accesses = TestContainerCreationLock().withLock {
             [legacyStore.open(), legacyStore.open()]
         }
 
@@ -102,7 +102,7 @@ private extension AppLaunchConfiguratorLegacyStoreTests {
     ///   - storeURL: 資料庫檔案的位置
     /// - Throws: 資料庫建立或寫入失敗時丟出錯誤
     func insertPaymentMethod(named name: String, at storeURL: URL) throws {
-        let container = try TestContainerCreationLock.withLock { () throws(PersistenceError) in
+        let container = try TestContainerCreationLock().withLock { () throws(PersistenceError) in
             try PersistenceContainer(storeURL: storeURL).makePersistentForTesting()
         }
         let context = ModelContext(container)

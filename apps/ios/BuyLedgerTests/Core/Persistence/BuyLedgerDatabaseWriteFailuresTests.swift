@@ -20,7 +20,7 @@ struct BuyLedgerDatabaseWriteFailuresTests {
     @Test
     func write_操作主體失敗_不保存已插入訂單() async throws {
         // Given
-        let database = BuyLedgerDatabaseTestSupport.makeInMemoryDatabase()
+        let database = BuyLedgerDatabaseTestSupport().makeInMemoryDatabase()
         let mock = MockBuyLedgerDatabase(database: database)
         mock.mode = .writeFailureAfterBody(
             error: PersistenceError.saveFailed(underlying: NSError(domain: "TestDomain", code: 42))

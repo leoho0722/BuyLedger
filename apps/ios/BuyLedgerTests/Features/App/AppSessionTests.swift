@@ -46,7 +46,7 @@ struct AppSessionTests {
 
         // When
         storeFactory.update { $0.phase = .preparing }
-        await ObservationTestSupport.wait { session.viewState.phase == .preparing }
+        await ObservationTestSupport().wait { session.viewState.phase == .preparing }
         let requestsBeforeReady = engine.requests
         storeFactory.update {
             $0.phase = .ready
@@ -71,9 +71,9 @@ struct AppSessionTests {
 
         // When
         storeFactory.update { $0.showsLockScreen = true }
-        await ObservationTestSupport.wait { session.viewState.showsLockScreen }
+        await ObservationTestSupport().wait { session.viewState.showsLockScreen }
         storeFactory.update { $0.showsLockScreen = false }
-        await ObservationTestSupport.wait { !session.viewState.showsLockScreen }
+        await ObservationTestSupport().wait { !session.viewState.showsLockScreen }
 
         // Then
         #expect(engine.requests == [.cleanUpAfterLaunch])

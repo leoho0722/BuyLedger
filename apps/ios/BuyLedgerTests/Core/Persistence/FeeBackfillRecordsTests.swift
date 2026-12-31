@@ -48,29 +48,29 @@ struct FeeBackfillRecordsTests {
             content.feeEntriesByOrderID == [
                 "WITH-FEES": [customFeeEntry],
                 "WITHOUT-FEES": [
-                    FeeBackfillRecordsTestSupport.cardFeeEntry("0.01"),
-                    FeeBackfillRecordsTestSupport.platformFeeEntry("0.04"),
-                    FeeBackfillRecordsTestSupport.paymentFeeEntry("0.03"),
+                    FeeBackfillRecordsTestSupport().cardFeeEntry("0.01"),
+                    FeeBackfillRecordsTestSupport().platformFeeEntry("0.04"),
+                    FeeBackfillRecordsTestSupport().paymentFeeEntry("0.03"),
                 ],
             ]
         )
         #expect(
             content.orderSources == [
                 "蝦皮": FeeBackfillRecordsTestSupport.OrderSourceContent(
-                    fees: [FeeBackfillRecordsTestSupport.platformFeeValue("0.07")],
+                    fees: [FeeBackfillRecordsTestSupport().platformFeeValue("0.07")],
                     acceptedPaymentMethods: [
                         PersistedAcceptedPaymentMethod(
                             paymentMethodName: "銀行轉帳",
-                            fees: [FeeBackfillRecordsTestSupport.paymentFeeValue("0.01")]
+                            fees: [FeeBackfillRecordsTestSupport().paymentFeeValue("0.01")]
                         ),
                     ]
                 ),
                 "IG": FeeBackfillRecordsTestSupport.OrderSourceContent(
-                    fees: [FeeBackfillRecordsTestSupport.platformFeeValue("0.04")],
+                    fees: [FeeBackfillRecordsTestSupport().platformFeeValue("0.04")],
                     acceptedPaymentMethods: [
                         PersistedAcceptedPaymentMethod(
                             paymentMethodName: "銀行轉帳",
-                            fees: [FeeBackfillRecordsTestSupport.paymentFeeValue("0.03")]
+                            fees: [FeeBackfillRecordsTestSupport().paymentFeeValue("0.03")]
                         ),
                     ]
                 ),
@@ -124,18 +124,18 @@ private extension FeeBackfillRecordsTests {
     /// - Note: 訂單 WITH-FEES 已有費用清單，蝦皮已有設定，刷卡手續費與信用卡已在主檔；
     ///   訂單 WITHOUT-FEES 沒有費用清單，IG 的設定是空的，平台與金流手續費、銀行轉帳都還不在主檔
     func makePartlyFilledContainer() throws -> ModelContainer {
-        let container = try FeeBackfillRecordsTestSupport.makeInMemoryContainer()
+        let container = try FeeBackfillRecordsTestSupport().makeInMemoryContainer()
         let context = ModelContext(container)
 
         let ledger = FeeBackfillTestLedger(context: context)
         ledger.insertOrder(
             id: "WITH-FEES",
-            date: FeeBackfillRecordsTestSupport.date(year: 2026, month: 5, day: 1),
+            date: FeeBackfillRecordsTestSupport().date(year: 2026, month: 5, day: 1),
             orderSource: "蝦皮",
             paymentMethod: "信用卡",
-            cardFeeRate: Decimal.literal("0.015"),
-            platformFeeRate: Decimal.literal("0.05"),
-            paymentFeeRate: Decimal.literal("0.02"),
+            cardFeeRate: Decimal(literal: "0.015"),
+            platformFeeRate: Decimal(literal: "0.05"),
+            paymentFeeRate: Decimal(literal: "0.02"),
             feeEntries: [
                 PersistedFeeEntry(
                     name: "運費補貼",
@@ -149,20 +149,20 @@ private extension FeeBackfillRecordsTests {
         )
         ledger.insertOrder(
             id: "WITHOUT-FEES",
-            date: FeeBackfillRecordsTestSupport.date(year: 2026, month: 6, day: 1),
+            date: FeeBackfillRecordsTestSupport().date(year: 2026, month: 6, day: 1),
             orderSource: "IG",
             paymentMethod: "銀行轉帳",
-            cardFeeRate: Decimal.literal("0.01"),
-            platformFeeRate: Decimal.literal("0.04"),
-            paymentFeeRate: Decimal.literal("0.03")
+            cardFeeRate: Decimal(literal: "0.01"),
+            platformFeeRate: Decimal(literal: "0.04"),
+            paymentFeeRate: Decimal(literal: "0.03")
         )
 
         let shopee = OrderSourceRecord(name: "蝦皮")
-        shopee.fees = [FeeBackfillRecordsTestSupport.platformFeeValue("0.07")]
+        shopee.fees = [FeeBackfillRecordsTestSupport().platformFeeValue("0.07")]
         shopee.acceptedPaymentMethods = [
             PersistedAcceptedPaymentMethod(
                 paymentMethodName: "銀行轉帳",
-                fees: [FeeBackfillRecordsTestSupport.paymentFeeValue("0.01")]
+                fees: [FeeBackfillRecordsTestSupport().paymentFeeValue("0.01")]
             ),
         ]
         context.insert(shopee)

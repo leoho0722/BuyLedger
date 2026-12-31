@@ -110,7 +110,7 @@ final class OrdersRegularAccessibilitySizeUITests: BLUITestCase {
 
         // Then
         try requireCondition(
-            Polling.wait(timeout: 2) {
+            Polling().wait(timeout: 2) {
                 orders.paymentMethodTriggerLabel().contains("付款方式：信用卡")
             },
             in: app,
@@ -148,7 +148,7 @@ final class OrdersRegularAccessibilitySizeUITests: BLUITestCase {
 
         // Then
         try requireCondition(
-            Polling.wait(timeout: 3) {
+            Polling().wait(timeout: 3) {
                 orders.paymentMethodTriggerLabel().contains("付款方式：全部")
             },
             in: app,
@@ -234,7 +234,7 @@ private extension OrdersRegularAccessibilitySizeUITests {
     func selectCreditCardFilter(on orders: OrdersScreen, in app: XCUIApplication) throws {
         try orders.selectPaymentMethodInRegularLayout("信用卡")
         try requireCondition(
-            Polling.wait(timeout: 3) {
+            Polling().wait(timeout: 3) {
                 orders.paymentMethodTriggerLabel().contains("付款方式：信用卡")
             },
             in: app,

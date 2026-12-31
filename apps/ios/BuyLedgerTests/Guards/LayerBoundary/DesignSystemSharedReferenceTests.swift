@@ -27,7 +27,7 @@ struct DesignSystemSharedReferenceTests {
             reference: reference
         )
         let scanner = DesignSystemSharedReferenceScanner(
-            sources: .empty,
+            sources: SwiftSourceSnapshot(),
             hostTypeNames: hostTypeNames
         )
 
@@ -50,7 +50,7 @@ struct DesignSystemSharedReferenceTests {
         // Given
         let hostTypeNames: Set<String> = ["SharedStoreContainerView", "SharedStoreHost"]
         let scanner = DesignSystemSharedReferenceScanner(
-            sources: .empty,
+            sources: SwiftSourceSnapshot(),
             hostTypeNames: hostTypeNames
         )
 

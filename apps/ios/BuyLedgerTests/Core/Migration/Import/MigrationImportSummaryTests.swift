@@ -23,7 +23,7 @@ struct MigrationImportSummaryTests {
         let device = try MigrationTestDevice(
             inserting: [
                 CategoryRecord(name: "Snacks"),
-                MigrationTestDevice.makeOrderRecord(
+                OrderRecord(
                     customerName: "Wang Xiaoming",
                     notes: "fragile"
                 ),
@@ -64,8 +64,8 @@ struct MigrationImportSummaryTests {
         // Given
         let device = try MigrationTestDevice(
             inserting: [
-                MigrationTestDevice.makeOrderRecord(customerName: "Wang Xiaoming"),
-                MigrationTestDevice.makeOrderRecord(customerName: "Wang Xiaoming"),
+                OrderRecord(customerName: "Wang Xiaoming"),
+                OrderRecord(customerName: "Wang Xiaoming"),
             ]
         )
 

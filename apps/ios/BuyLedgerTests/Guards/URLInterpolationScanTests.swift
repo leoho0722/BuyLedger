@@ -35,7 +35,7 @@ private extension URLInterpolationScanTests {
 
     /// App target 的掃描目錄
     var productionRoot: URL {
-        TestPaths.iosRoot.appending(path: "BuyLedger")
+        TestPaths().iosRoot.appending(path: "BuyLedger")
     }
 
     /// 遞迴讀取目錄下的 .swift 檔，移除整行註解後以完整檔案內容計算命中次數

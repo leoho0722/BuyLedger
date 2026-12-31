@@ -52,17 +52,17 @@ struct FxViewStateTests {
         // Then
         #expect(
             viewState == FxViewState(
-                amount: .literal("150000.5"),
+                amount: Decimal(literal: "150000.5"),
                 fromCurrencyCode: "KRW",
-                rate: .literal("0.0228"),
-                convertedTWD: .literal("3420.0114"),
+                rate: Decimal(literal: "0.0228"),
+                convertedTWD: Decimal(literal: "3420.0114"),
                 isConversionOutOfRange: false,
                 isLoading: false,
                 loadFailureMessage: nil,
                 rateDate: Date(timeIntervalSince1970: 1_777_000_000),
                 rateSource: "Another Provider",
                 listedRates: [
-                    FxRateRow(currencyCode: "KRW", rate: .literal("0.0228")),
+                    FxRateRow(currencyCode: "KRW", rate: Decimal(literal: "0.0228")),
                     FxRateRow(currencyCode: "CNY", rate: nil),
                 ],
                 availableCurrencyCodes: ["TWD", "KRW", "CNY"],
@@ -105,7 +105,7 @@ struct FxViewStateTests {
 
         // Then
         #expect(viewState.isConversionOutOfRange)
-        #expect(viewState.rate == .literal("4.75"))
+        #expect(viewState.rate == Decimal(literal: "4.75"))
         #expect(viewState.convertedTWD == nil)
     }
 
@@ -117,7 +117,7 @@ struct FxViewStateTests {
     /// - Throws: 沒有失敗說明時由 `#require` 丟出
     @Test("每一種讀取失敗顯示對應的說明", arguments: [
         FailureScenario(
-            error: .transport(underlying: TestErrors.makeUnderlyingError(message: "連線失敗")),
+            error: .transport(underlying: TestErrors().makeUnderlyingError(message: "連線失敗")),
             key: "fx.rates.message.networkErrorOccurred",
             expected: "網路連線異常；無法顯示即時匯率，請稍後再試。"
         ),
@@ -127,7 +127,7 @@ struct FxViewStateTests {
             expected: "匯率 API 回應 HTTP 503；無法顯示即時匯率。"
         ),
         FailureScenario(
-            error: .decoding(underlying: TestErrors.makeUnderlyingError(message: "欄位缺漏")),
+            error: .decoding(underlying: TestErrors().makeUnderlyingError(message: "欄位缺漏")),
             key: "fx.rates.message.exchangerateDataInvalid",
             expected: "匯率資料格式異常；無法顯示即時匯率。"
         ),

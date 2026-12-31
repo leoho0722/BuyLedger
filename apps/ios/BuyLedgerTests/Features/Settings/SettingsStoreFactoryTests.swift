@@ -61,7 +61,7 @@ struct SettingsStoreFactoryTests {
             SettingsSnapshot(
                 language: .english,
                 defaultCurrency: .jpy,
-                monthlyProfitGoalTWD: .literal("12345.67"),
+                monthlyProfitGoalTWD: Decimal(literal: "12345.67"),
                 isAISummaryEnabled: true,
                 aiSummaryProvider: .anthropic,
                 aiSummaryModel: "claude-haiku-5-5",

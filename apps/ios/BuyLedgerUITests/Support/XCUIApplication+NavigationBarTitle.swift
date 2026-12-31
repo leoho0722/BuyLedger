@@ -49,7 +49,7 @@ extension XCUIApplication {
     ///   - timeout: 等待導覽列出現的秒數
     /// - Returns: 導覽列是否在逾時前出現
     func waitForNavigationBarTitle(_ title: String, timeout: TimeInterval = 10) -> Bool {
-        Polling.wait(timeout: timeout) {
+        Polling().wait(timeout: timeout) {
             navigationBar(containingTitle: title).exists
         }
     }

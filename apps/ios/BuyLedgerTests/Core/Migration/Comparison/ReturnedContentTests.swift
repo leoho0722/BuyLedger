@@ -117,10 +117,10 @@ struct ReturnedContentTests {
         Comparison(
             testDescription: "同一筆訂單的付款方式不同",
             legacy: ReturnedContent(orders: [
-                OrderTestSupport.makeOrder(id: "A1", paymentMethod: "轉帳"),
+                OrderTestSupport().makeOrder(id: "A1", paymentMethod: "轉帳"),
             ]),
             shared: ReturnedContent(orders: [
-                OrderTestSupport.makeOrder(id: "A1", paymentMethod: "現金"),
+                OrderTestSupport().makeOrder(id: "A1", paymentMethod: "現金"),
             ]),
             expected: ReturnedContentDifference(
                 legacyCode: "succeeded",

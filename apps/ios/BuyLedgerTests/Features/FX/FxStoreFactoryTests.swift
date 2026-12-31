@@ -7,6 +7,7 @@
 
 import BuyLedgerShared
 import BuyLedgerSharedPresentation
+import Foundation
 import Testing
 
 @testable import BuyLedger
@@ -49,7 +50,7 @@ struct FxStoreFactoryTests {
             handle.host.send(SharedPresentation.fx.FxIntent.AmountChanged(amount: "12.5"))
 
             // Then
-            #expect(handle.host.viewState.amount == .literal("12.5"))
+            #expect(handle.host.viewState.amount == Decimal(literal: "12.5"))
             #expect(handle.host.focusedField == .amount)
             #expect(handle.close().isEmpty)
         }

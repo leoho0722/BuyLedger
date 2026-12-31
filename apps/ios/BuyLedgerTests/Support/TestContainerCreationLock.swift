@@ -8,11 +8,11 @@
 import Synchronization
 
 /// 將測試中的 SwiftData 容器建立動作依序執行
-enum TestContainerCreationLock {
+struct TestContainerCreationLock {
 
     // MARK: - Properties
 
-    /// 所有測試共用的容器建立鎖
+    /// 所有測試共用的容器建立鎖；每個實例都要取得同一個鎖，所以不能是 instance 屬性
     private static let lock = Mutex(())
 }
 
@@ -26,10 +26,10 @@ extension TestContainerCreationLock {
     /// - Returns: 建立操作的結果
     /// - Throws: 原樣丟出 `operation` 的 `Failure`
     /// - Note: 不使用 `LockedValue`，因為它要求回傳值符合 `Sendable`
-    static func withLock<Value, Failure: Error>(
+    func withLock<Value, Failure: Error>(
         _ operation: () throws(Failure) -> Value
     ) throws(Failure) -> Value {
-        try lock.withLock { _ throws(Failure) in
+        try Self.lock.withLock { _ throws(Failure) in
             try operation()
         }
     }

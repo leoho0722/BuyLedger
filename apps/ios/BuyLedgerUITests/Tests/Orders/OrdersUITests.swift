@@ -132,7 +132,7 @@ final class OrdersUITests: BLUITestCase {
         let field = try app.hittableSearchField()
         try app.clearSearchText()
         try requireCondition(
-            Polling.wait(timeout: 3) { field.value as? String != "林書宇" },
+            Polling().wait(timeout: 3) { field.value as? String != "林書宇" },
             in: app,
             "點清除鈕後搜尋欄仍有文字"
         )
@@ -198,7 +198,7 @@ private extension OrdersUITests {
         file: StaticString = #filePath,
         line: UInt = #line
     ) throws(UITestError) {
-        let isRestored = Polling.wait(timeout: 5) {
+        let isRestored = Polling().wait(timeout: 5) {
             guard let field = app.firstHittableSearchField else {
                 return false
             }

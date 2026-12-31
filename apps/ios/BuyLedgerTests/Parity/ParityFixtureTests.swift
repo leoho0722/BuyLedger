@@ -17,7 +17,7 @@ struct ParityFixtureTests {
 
     /// repo 內的對照檔目錄
     private let library = ParityFixtureLibrary(
-        directory: TestPaths.iosRoot.appending(path: "../../shared/fixtures/parity").standardized,
+        directory: TestPaths().iosRoot.appending(path: "../../shared/fixtures/parity").standardized,
         isRecording: ProcessInfo.processInfo.environment["BL_RECORD_PARITY_FIXTURES"] == "1"
     )
 

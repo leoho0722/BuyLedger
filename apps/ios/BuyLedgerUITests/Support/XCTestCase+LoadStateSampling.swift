@@ -46,7 +46,7 @@ extension XCTestCase {
 
         let requiredIdentifiers = [firstIdentifier] + presentIdentifiers
         for sampleIndex in 1...15 { // 15 次取樣的等待時間合計約 3 秒
-            Polling.pause(for: 0.2) // 相鄰取樣隔 0.2 秒，避免只驗到瞬間畫面
+            Polling().pause(for: 0.2) // 相鄰取樣隔 0.2 秒，避免只驗到瞬間畫面
 
             if let missing = requiredIdentifiers.first(where: {
                 !app.descendants(matching: .any)[$0].exists

@@ -106,7 +106,7 @@ extension XCUIApplication {
     /// - Parameter timeout: 等待呈現的秒數
     /// - Returns: 是否在逾時前呈現
     func waitForNumericKeyboardPresentation(timeout: TimeInterval) -> Bool {
-        Polling.wait(timeout: timeout) {
+        Polling().wait(timeout: timeout) {
             numericKeyboardPresentation != .absent
         }
     }
@@ -116,7 +116,7 @@ extension XCUIApplication {
     /// - Parameter timeout: 等待收起的秒數
     /// - Returns: 是否在逾時前全部收起
     func waitForNumericKeyboardDismissal(timeout: TimeInterval) -> Bool {
-        Polling.wait(timeout: timeout) {
+        Polling().wait(timeout: timeout) {
             numericKeyboardPresentation == .absent
         }
     }
@@ -126,7 +126,7 @@ extension XCUIApplication {
     /// - Parameter timeout: 等待的秒數
     /// - Returns: 是否在逾時前換成完整鍵盤
     func waitForFullKeyboard(timeout: TimeInterval) -> Bool {
-        Polling.wait(timeout: timeout) {
+        Polling().wait(timeout: timeout) {
             numericKeyboardPresentation == .fullKeyboard
         }
     }
@@ -138,7 +138,7 @@ extension XCUIApplication {
     /// - Note: 呈現方式會在輸入前後轉換，單次讀取可能正在轉換中
     func waitForStableFullKeyboard(timeout: TimeInterval) -> Bool {
         var streak = 0
-        return Polling.wait(timeout: timeout) {
+        return Polling().wait(timeout: timeout) {
             streak = numericKeyboardPresentation == .fullKeyboard ? streak + 1 : 0
             return streak >= 3
         }
@@ -152,7 +152,7 @@ extension XCUIApplication {
     /// - Returns: 按鍵是否在逾時前出現
     func waitForKeyboardKey(_ label: String, timeout: TimeInterval) -> Bool {
         let key = keyboards.keys[label].firstMatch
-        return Polling.wait(timeout: timeout) {
+        return Polling().wait(timeout: timeout) {
             key.exists
         }
     }

@@ -6,14 +6,14 @@
 //
 
 /// 系統值規則的違規與合規案例
-enum DependencyConventionSystemValueCases {}
+struct DependencyConventionSystemValueCases {}
 
 // MARK: - Computed Properties
 
 extension DependencyConventionSystemValueCases {
 
     /// 系統值規則應拒絕的案例，由 `DependencyConventionScanTests` 彙總
-    static var systemValueViolationCases: [DependencyScanViolationCase] {
+    var systemValueViolationCases: [DependencyScanViolationCase] {
         [
             DependencyScanViolationCase(
                 name: "App 建立目前時間",
@@ -441,7 +441,7 @@ extension DependencyConventionSystemValueCases {
     }
 
     /// 系統值規則應接受的案例，由 `DependencyConventionScanTests` 彙總
-    static var systemValuePassingCases: [DependencyScanPassingCase] {
+    var systemValuePassingCases: [DependencyScanPassingCase] {
         [
             DependencyScanPassingCase(
                 name: "組裝根讀取系統值",

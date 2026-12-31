@@ -13,7 +13,7 @@ struct AccessibilityIdentifierSourceModel: Sendable {
     // MARK: - Properties
 
     /// 開啟新宣告的關鍵字與標記
-    static let startKeywords: Set<String> = [
+    let startKeywords: Set<String> = [
         "static", "let", "var", "func", "enum", "struct", "class", "actor", "protocol",
         "case", "subscript", "init", "deinit", "typealias", "extension", "import",
         "public", "private", "internal", "fileprivate", "final", "override", "mutating",
@@ -42,7 +42,7 @@ struct AccessibilityIdentifierSourceModel: Sendable {
         let isAligned = characters.count == masked.count
         self.original = characters
         self.isAligned = isAligned
-        self.tokens = isAligned ? Self.tokenize(masked) : []
+        self.tokens = isAligned ? [Token](masked) : []
     }
 }
 
@@ -95,6 +95,50 @@ extension AccessibilityIdentifierSourceModel {
 
         /// 其他內容：插值、raw string、多行字串、多個字面值，或插值之後的字串續行
         case other
+    }
+}
+
+// MARK: - Init
+
+private extension [AccessibilityIdentifierSourceModel.Token] {
+
+    /// 把遮罩後的字元切成記號，空白與被遮罩的內容都略過
+    ///
+    /// - Parameter characters: 遮罩後的字元
+    init(_ characters: [Character]) {
+        self.init()
+        var index = 0
+        while index < characters.count {
+            let start = index
+            let character = characters[index]
+            let kind: AccessibilityIdentifierSourceModel.Token.Kind
+            if character.isWhitespace {
+                index += 1
+                continue
+            } else if character.isLetter || character == "_" {
+                kind = .identifier
+                index = characters.endOfWord(startingAt: index)
+            } else if character.isNumber {
+                kind = .number
+                index = characters.endOfWord(startingAt: index)
+            } else if character == "#",
+                      index + 1 < characters.count,
+                      characters[index + 1].isLetter {
+                kind = .directive
+                index = characters.endOfWord(startingAt: index + 1)
+            } else {
+                kind = .punctuation
+                index += 1
+            }
+            append(
+                AccessibilityIdentifierSourceModel.Token(
+                    kind: kind,
+                    text: String(characters[start..<index]),
+                    start: start,
+                    end: index
+                )
+            )
+        }
     }
 }
 
@@ -217,7 +261,7 @@ extension AccessibilityIdentifierSourceModel {
         var isPreviousModifier = false
         for index in range {
             let token = tokens[index]
-            let isStart = Self.startKeywords.contains(token.text) && !isPreviousModifier
+            let isStart = startKeywords.contains(token.text) && !isPreviousModifier
             if depth == 0, starts.isEmpty || isStart {
                 starts.append(index)
             }
@@ -267,69 +311,6 @@ extension AccessibilityIdentifierSourceModel {
 // MARK: - Private Method
 
 private extension AccessibilityIdentifierSourceModel {
-
-    /// 把遮罩後的字元切成記號，空白與被遮罩的內容都略過
-    ///
-    /// - Parameter characters: 遮罩後的字元
-    /// - Returns: 依出現順序排列的記號
-    static func tokenize(_ characters: [Character]) -> [Token] {
-        var tokens: [Token] = []
-        var index = 0
-        while index < characters.count {
-            let start = index
-            let character = characters[index]
-            let kind: Token.Kind
-            if character.isWhitespace {
-                index += 1
-                continue
-            } else if character.isLetter || character == "_" {
-                kind = .identifier
-                index = end(ofWordStartingAt: index, in: characters)
-            } else if character.isNumber {
-                kind = .number
-                index = end(ofWordStartingAt: index, in: characters)
-            } else if character == "#",
-                      index + 1 < characters.count,
-                      characters[index + 1].isLetter {
-                kind = .directive
-                index = end(ofWordStartingAt: index + 1, in: characters)
-            } else {
-                kind = .punctuation
-                index += 1
-            }
-            tokens.append(
-                Token(
-                    kind: kind,
-                    text: String(characters[start..<index]),
-                    start: start,
-                    end: index
-                )
-            )
-        }
-        return tokens
-    }
-
-    /// 找出連續字母、數字與底線的結束位置
-    ///
-    /// - Parameters:
-    ///   - start: 起始位置
-    ///   - characters: 字元陣列
-    /// - Returns: 連續字母、數字與底線之後的第一個位置
-    static func end(ofWordStartingAt start: Int, in characters: [Character]) -> Int {
-        var index = start
-        while index < characters.count, isWordCharacter(characters[index]) {
-            index += 1
-        }
-        return index
-    }
-
-    /// 是否為識別字與數字內可出現的字元
-    ///
-    /// - Parameter character: 要判斷的字元
-    /// - Returns: 字母、數字或底線時為 `true`
-    static func isWordCharacter(_ character: Character) -> Bool {
-        character.isLetter || character.isNumber || character == "_"
-    }
 
     /// 依記號推進括號深度
     ///
@@ -451,5 +432,16 @@ private extension AccessibilityIdentifierSourceModel {
             index += 1
         }
         return nil
+    }
+}
+
+private extension [Character] {
+
+    /// 找出連續字母、數字與底線的結束位置
+    ///
+    /// - Parameter start: 起始位置
+    /// - Returns: 連續字母、數字與底線之後的第一個位置
+    func endOfWord(startingAt start: Int) -> Int {
+        self[start...].firstIndex { !$0.isLetter && !$0.isNumber && $0 != "_" } ?? count
     }
 }

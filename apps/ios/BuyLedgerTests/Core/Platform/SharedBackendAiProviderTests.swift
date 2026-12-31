@@ -55,7 +55,7 @@ struct SharedBackendAiProviderTests {
     func issueCredential_連續兩次_公鑰不同且都解得開() async throws {
         // Given
         let publicKeys = LockedValue<[Data]>([])
-        let client = BackendClient.issuing("fake-credential", recording: publicKeys)
+        let client = BackendClient(issuing: "fake-credential", recording: publicKeys)
         let provider = SharedBackendAiProvider(makeClient: { client })
 
         // When
@@ -144,7 +144,7 @@ struct SharedBackendAiProviderTests {
     ///
     /// - Parameter testCase: 底層錯誤與預期的類別
     /// - Throws: 能力呼叫失敗時丟出錯誤
-    @Test("每一種 APIError 交回對應的失敗類別", arguments: NetworkFailureTestSupport.makeCases())
+    @Test("每一種 APIError 交回對應的失敗類別", arguments: NetworkFailureTestSupport().makeCases())
     func issueCredentialAndFetchModelMenu_請求失敗_交回對應的類別(
         testCase: NetworkFailureTestSupport.Case
     ) async throws {
@@ -162,7 +162,7 @@ struct SharedBackendAiProviderTests {
             Issue.record("請求失敗卻回傳選單")
             return
         }
-        #expect(NetworkFailureTestSupport.label(of: failed.value.failure) == testCase.label)
+        #expect(NetworkFailureTestSupport().label(of: failed.value.failure) == testCase.label)
     }
 
     /// 驗證呼叫端取消時丟出取消錯誤，底層因取消丟出的傳輸錯誤不當成失敗結果
@@ -176,7 +176,7 @@ struct SharedBackendAiProviderTests {
             fetchResponse: { _ throws(APIError) in
                 started.send()
                 try? await Signal().sleepUntilCancelled()  // 只等取消，結束原因不需要
-                throw .transport(underlying: TestErrors.makeUnderlyingError(message: "cancelled"))
+                throw .transport(underlying: TestErrors().makeUnderlyingError(message: "cancelled"))
             }
         )
         let provider = KotlinReference(SharedBackendAiProvider(makeClient: { client }))
@@ -267,7 +267,7 @@ private extension SharedBackendAiProviderTests {
             return "notOffered"
 
         case .failed(let failed):
-            return "failed:\(NetworkFailureTestSupport.label(of: failed.value.failure))"
+            return "failed:\(NetworkFailureTestSupport().label(of: failed.value.failure))"
         }
     }
 

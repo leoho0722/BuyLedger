@@ -36,24 +36,24 @@ private extension ServiceOwnershipScanDatabaseCasesTests {
 
     /// 資料庫服務數量規則的片段案例，涵蓋以工廠、`init`、跨行參數與擴充檔取得資料庫的寫法，以及不應計數的服務與目錄
     static var databaseCases: [ServiceOwnershipModels.DatabaseCase] {
-        let campaign = ServiceOwnershipFixtures.serviceSource(
+        let campaign = ServiceOwnershipFixtures().serviceSource(
             path: "Features/Campaigns/Data/CampaignService.swift",
             typeName: "CampaignService",
             implementation: """
             static func swiftData(database: any BuyLedgerDatabaseProtocol) -> Self { Self() }
             """
         )
-        let initializer = ServiceOwnershipFixtures.serviceSource(
+        let initializer = ServiceOwnershipFixtures().serviceSource(
             path: "Features/Campaigns/Data/ExtraCampaignService.swift",
             typeName: "ExtraCampaignService",
             implementation: "init(database: any BuyLedgerDatabaseProtocol) { self.init() }"
         )
-        let concrete = ServiceOwnershipFixtures.serviceSource(
+        let concrete = ServiceOwnershipFixtures().serviceSource(
             path: "Features/Campaigns/Data/ExtraCampaignService.swift",
             typeName: "ExtraCampaignService",
             implementation: "init(database: BuyLedgerDatabase) { self.init() }"
         )
-        let multiline = ServiceOwnershipFixtures.serviceSource(
+        let multiline = ServiceOwnershipFixtures().serviceSource(
             path: "Features/Campaigns/Data/ExtraCampaignService.swift",
             typeName: "ExtraCampaignService",
             implementation: """
@@ -65,7 +65,7 @@ private extension ServiceOwnershipScanDatabaseCasesTests {
             }
             """
         )
-        let bare = ServiceOwnershipFixtures.serviceSource(
+        let bare = ServiceOwnershipFixtures().serviceSource(
             path: "Features/Campaigns/Data/ExtraCampaignService.swift",
             typeName: "ExtraCampaignService"
         )
@@ -77,11 +77,11 @@ private extension ServiceOwnershipScanDatabaseCasesTests {
             }
             """
         )
-        let system = ServiceOwnershipFixtures.serviceSource(
+        let system = ServiceOwnershipFixtures().serviceSource(
             path: "Features/Campaigns/Data/CalendarReminder/CalendarReminderService.swift",
             typeName: "CalendarReminderService"
         )
-        let nonCode = ServiceOwnershipFixtures.serviceSource(
+        let nonCode = ServiceOwnershipFixtures().serviceSource(
             path: "Features/Campaigns/Data/CalendarReminder/CalendarReminderService.swift",
             typeName: "CalendarReminderService",
             implementation: """

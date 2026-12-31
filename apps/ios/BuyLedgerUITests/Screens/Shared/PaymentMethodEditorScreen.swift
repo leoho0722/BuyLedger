@@ -168,7 +168,7 @@ private extension PaymentMethodEditorScreen {
             try app.stopWithDiagnostics("\(label)旗標開關目前沒有可讀取的值", file: file, line: line)
         }
         try flag.switches.firstMatch.tapAfterWaiting(in: app, file: file, line: line)
-        guard Polling.wait(timeout: 5, until: { (flag.value as? String) != previousValue }) else {
+        guard Polling().wait(timeout: 5, until: { (flag.value as? String) != previousValue }) else {
             try app.stopWithDiagnostics("點擊後\(label)旗標開關值未翻轉", file: file, line: line)
         }
     }

@@ -101,8 +101,8 @@ private extension SnapshotOrderFilterSheetTests {
             send: { _ in }
         )
             .environment(\.locale, AppLanguage.traditionalChinese.locale)
-            .environment(\.calendar, TestEnvironment.fixedCalendar())
-            .environment(\.timeZone, TestEnvironment.fixedCalendar().timeZone)
+            .environment(\.calendar, TestEnvironment().fixedCalendar())
+            .environment(\.timeZone, TestEnvironment().fixedCalendar().timeZone)
             .environment(\.horizontalSizeClass, .compact)
             .environment(\.verticalSizeClass, .regular)
     }

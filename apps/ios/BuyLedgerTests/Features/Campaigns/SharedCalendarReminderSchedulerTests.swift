@@ -125,7 +125,7 @@ struct SharedCalendarReminderSchedulerTests {
             CreationFailure(error: .noWritableCalendar, expectedLabel: "noWritableCalendar"),
             CreationFailure(error: .eventIdentifierMissing, expectedLabel: "failed"),
             CreationFailure(
-                error: .system(underlying: TestErrors.makeUnderlyingError(message: "儲存失敗")),
+                error: .system(underlying: TestErrors().makeUnderlyingError(message: "儲存失敗")),
                 expectedLabel: "failed"
             ),
         ]
@@ -185,7 +185,7 @@ struct SharedCalendarReminderSchedulerTests {
         let scheduler = makeScheduler(removeReminder: { identifier throws(CalendarReminderError) in
             removed.withValue { $0.append(identifier) }
             if isFailing {
-                throw .system(underlying: TestErrors.makeUnderlyingError(message: "移除失敗"))
+                throw .system(underlying: TestErrors().makeUnderlyingError(message: "移除失敗"))
             }
         })
 

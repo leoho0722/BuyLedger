@@ -263,7 +263,7 @@ struct LedgerQueryFaultTests {
     @Test("訂單查詢失敗時仍完成切換與寫入")
     func injectLedgerQueryFault_每次都失敗_切換與寫入仍然完成() async throws {
         // Given
-        let device = try MigrationTestDevice(inserting: [MigrationTestDevice.makeOrderRecord()])
+        let device = try MigrationTestDevice(inserting: [OrderRecord()])
         let configuration = BLUITestConfiguration(
             arguments: [
                 "-BLUITest",

@@ -19,7 +19,7 @@ struct BuyLedgerDatabasePreviewTests {
     @Test
     func previewValue_預覽資料庫首次讀取_包含全部範例訂單() async throws {
         // Given
-        let database = TestContainerCreationLock.withLock {
+        let database = TestContainerCreationLock().withLock {
             BuyLedgerDatabase.previewValue
         }
 

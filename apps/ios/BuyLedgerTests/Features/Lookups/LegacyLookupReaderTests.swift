@@ -20,17 +20,17 @@ struct LegacyLookupReaderTests {
     @Test
     func fetchCatalog_五種主檔都有資料_讀回全部內容() async throws {
         // Given
-        let database = BuyLedgerDatabaseTestSupport.makeInMemoryDatabase()
+        let database = BuyLedgerDatabaseTestSupport().makeInMemoryDatabase()
         let catalog = LookupCatalog(
             orderSourceInfos: [
                 .fixture(
                     name: "蝦皮",
-                    fees: [FeeItemValue(feeItemName: "平台手續費", value: .literal("0.05"))],
+                    fees: [FeeItemValue(feeItemName: "平台手續費", value: Decimal(literal: "0.05"))],
                     acceptedPaymentMethods: [
                         AcceptedPaymentMethod(
                             paymentMethodName: "信用卡",
                             fees: [
-                                FeeItemValue(feeItemName: "金流手續費", value: .literal("0.02")),
+                                FeeItemValue(feeItemName: "金流手續費", value: Decimal(literal: "0.02")),
                             ]
                         ),
                     ]
@@ -66,7 +66,7 @@ struct LegacyLookupReaderTests {
     @Test
     func fetchCatalog_名稱含數字_依自然語言順序排序() async throws {
         // Given
-        let database = BuyLedgerDatabaseTestSupport.makeInMemoryDatabase()
+        let database = BuyLedgerDatabaseTestSupport().makeInMemoryDatabase()
         let names = ["Record 10", "Record 2", "Record 1"]
         try await LegacyStoreTestWriter(database: database).addCatalog(
             LookupCatalog(
@@ -96,7 +96,7 @@ struct LegacyLookupReaderTests {
     @Test
     func fetchCatalog_費用項目讀不懂_只有費用項目失敗() async throws {
         // Given
-        let database = BuyLedgerDatabaseTestSupport.makeInMemoryDatabase()
+        let database = BuyLedgerDatabaseTestSupport().makeInMemoryDatabase()
         try await database.write { context throws(PersistenceError) in
             context.insert(CategoryRecord(name: "服飾"))
             context.insert(
@@ -125,11 +125,11 @@ struct LegacyLookupReaderTests {
     @Test
     func countOrders_三筆訂單中兩筆使用信用卡_回傳二筆() async throws {
         // Given
-        let database = BuyLedgerDatabaseTestSupport.makeInMemoryDatabase()
+        let database = BuyLedgerDatabaseTestSupport().makeInMemoryDatabase()
         try await LegacyStoreTestWriter(database: database).putOrders([
-            OrderTestSupport.makeOrder(id: "COUNT-A", paymentMethod: "信用卡"),
-            OrderTestSupport.makeOrder(id: "COUNT-B", paymentMethod: "信用卡"),
-            OrderTestSupport.makeOrder(id: "COUNT-C", paymentMethod: "現金"),
+            OrderTestSupport().makeOrder(id: "COUNT-A", paymentMethod: "信用卡"),
+            OrderTestSupport().makeOrder(id: "COUNT-B", paymentMethod: "信用卡"),
+            OrderTestSupport().makeOrder(id: "COUNT-C", paymentMethod: "現金"),
         ])
 
         // When

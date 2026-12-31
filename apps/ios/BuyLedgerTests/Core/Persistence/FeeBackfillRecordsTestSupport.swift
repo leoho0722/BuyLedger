@@ -12,7 +12,7 @@ import Testing
 @testable import BuyLedger
 
 /// 費用回填測試共用的預期值、讀回內容的形狀與 V18 記憶體容器；遷移測試共用其中的預期值與日期
-enum FeeBackfillRecordsTestSupport {
+struct FeeBackfillRecordsTestSupport {
 
 }
 
@@ -108,13 +108,13 @@ extension FeeBackfillRecordsTestSupport {
     ///
     /// - Parameter rate: 十進位字串表示的費率
     /// - Returns: 來源為 `other` 的費用快照
-    static func cardFeeEntry(_ rate: String) -> PersistedFeeEntry {
+    func cardFeeEntry(_ rate: String) -> PersistedFeeEntry {
         PersistedFeeEntry(
             name: "刷卡手續費",
             calculation: "rate",
             rateBase: "foreignCardPayment",
             rounding: "unrounded",
-            value: Decimal.literal(rate),
+            value: Decimal(literal: rate),
             origin: "other"
         )
     }
@@ -123,13 +123,13 @@ extension FeeBackfillRecordsTestSupport {
     ///
     /// - Parameter rate: 十進位字串表示的費率
     /// - Returns: 來源為 `orderSource` 的費用快照
-    static func platformFeeEntry(_ rate: String) -> PersistedFeeEntry {
+    func platformFeeEntry(_ rate: String) -> PersistedFeeEntry {
         PersistedFeeEntry(
             name: "平台手續費",
             calculation: "rate",
             rateBase: "chargedAmount",
             rounding: "roundUp",
-            value: Decimal.literal(rate),
+            value: Decimal(literal: rate),
             origin: "orderSource"
         )
     }
@@ -138,13 +138,13 @@ extension FeeBackfillRecordsTestSupport {
     ///
     /// - Parameter rate: 十進位字串表示的費率
     /// - Returns: 來源為 `paymentMethod` 的費用快照
-    static func paymentFeeEntry(_ rate: String) -> PersistedFeeEntry {
+    func paymentFeeEntry(_ rate: String) -> PersistedFeeEntry {
         PersistedFeeEntry(
             name: "金流手續費",
             calculation: "rate",
             rateBase: "chargedAmount",
             rounding: "unrounded",
-            value: Decimal.literal(rate),
+            value: Decimal(literal: rate),
             origin: "paymentMethod"
         )
     }
@@ -153,16 +153,16 @@ extension FeeBackfillRecordsTestSupport {
     ///
     /// - Parameter rate: 十進位字串表示的費率
     /// - Returns: 平台手續費的費用項目值
-    static func platformFeeValue(_ rate: String) -> PersistedFeeItemValue {
-        PersistedFeeItemValue(feeItemName: "平台手續費", value: Decimal.literal(rate))
+    func platformFeeValue(_ rate: String) -> PersistedFeeItemValue {
+        PersistedFeeItemValue(feeItemName: "平台手續費", value: Decimal(literal: rate))
     }
 
     /// 建立接受的付款方式設定上金流手續費的預期值
     ///
     /// - Parameter rate: 十進位字串表示的費率
     /// - Returns: 金流手續費的費用項目值
-    static func paymentFeeValue(_ rate: String) -> PersistedFeeItemValue {
-        PersistedFeeItemValue(feeItemName: "金流手續費", value: Decimal.literal(rate))
+    func paymentFeeValue(_ rate: String) -> PersistedFeeItemValue {
+        PersistedFeeItemValue(feeItemName: "金流手續費", value: Decimal(literal: rate))
     }
 
     /// 以格里曆與 GMT 建立固定的日期，不依賴系統時區與現在時間
@@ -172,7 +172,7 @@ extension FeeBackfillRecordsTestSupport {
     ///   - month: 月
     ///   - day: 日
     /// - Returns: 該日 GMT 零時的 `Date`；無法建立時記錄測試問題並回傳 1970 年 1 月 1 日
-    static func date(year: Int, month: Int, day: Int) -> Date {
+    func date(year: Int, month: Int, day: Int) -> Date {
         var calendar = Calendar(identifier: .gregorian)
         calendar.timeZone = .gmt
         let components = DateComponents(year: year, month: month, day: day)
@@ -187,7 +187,7 @@ extension FeeBackfillRecordsTestSupport {
     ///
     /// - Returns: 使用 V18 schema 的記憶體容器，訂單與付款方式是 V18 的影子型別
     /// - Throws: 容器建立失敗時丟出 SwiftData 的錯誤
-    static func makeInMemoryContainer() throws -> ModelContainer {
+    func makeInMemoryContainer() throws -> ModelContainer {
         let schema = Schema(versionedSchema: BuyLedgerSchemaV18.self)
         let configuration = ModelConfiguration(
             schema: schema,
@@ -195,7 +195,7 @@ extension FeeBackfillRecordsTestSupport {
             groupContainer: .none,
             cloudKitDatabase: .none
         )
-        return try TestContainerCreationLock.withLock {
+        return try TestContainerCreationLock().withLock {
             try ModelContainer(for: schema, configurations: configuration)
         }
     }

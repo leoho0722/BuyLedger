@@ -55,7 +55,7 @@ struct OrderEditStoreFactoryFocusTests {
         try await SharedTestLedger().withEnvironment { environment in
             // Given
             let ledger = OrderEditTestLedger(environment: environment)
-            try await ledger.makeOrderAccess().putOrder(OrderEditStoreTestSupport.makeOrder())
+            try await ledger.makeOrderAccess().putOrder(OrderEditStoreTestSupport().makeOrder())
             let seed = OrderEditSeed.Existing(orderId: "A0001")
 
             // When
@@ -105,7 +105,7 @@ struct OrderEditStoreFactoryFocusTests {
             let seed = OrderEditSeed.New(campaignName: nil)
             let ledger = OrderEditTestLedger(environment: environment)
             let handle = await ledger.openForm(seed)
-            OrderEditStoreTestSupport.fillRequiredFields(of: handle.host)
+            OrderEditStoreTestSupport().fillRequiredFields(of: handle.host)
             handle.host.focusedField = .customerName
 
             // When
@@ -134,7 +134,7 @@ struct OrderEditStoreFactoryFocusTests {
                 id: "A0001",
                 categories: ["美妝"],
                 feeEntries: [
-                    .fixture(name: "平台手續費", value: .literal("0.05"), origin: .orderSource),
+                    .fixture(name: "平台手續費", value: Decimal(literal: "0.05"), origin: .orderSource),
                     .fixture(name: "包材費", calculation: .fixedAmount, value: 30),
                 ]
             )

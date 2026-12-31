@@ -26,7 +26,7 @@ final class QuoteInputFocusUITests: BLUITestCase {
         quote.principalField.typeText("1000")
 
         // Then
-        _ = Polling.wait(timeout: 3) {
+        _ = Polling().wait(timeout: 3) {
             quote.principalFieldValue() == "1000" && quote.suggestedPriceValue() == "$30"
         }
         XCTAssertEqual(quote.principalFieldValue(), "1000", "重新聚焦後應以新本金取代原值")
@@ -44,7 +44,7 @@ final class QuoteInputFocusUITests: BLUITestCase {
         try quote.focusFieldFromLeft(quote.localShippingField)
         quote.localShippingField.typeText("30")
         try quote.dismissKeyboard(for: quote.localShippingField)
-        _ = Polling.wait(timeout: 3) {
+        _ = Polling().wait(timeout: 3) {
             quote.localShippingFieldValue() == "30"
         }
         try requireCondition(
@@ -55,7 +55,7 @@ final class QuoteInputFocusUITests: BLUITestCase {
 
         try quote.focusFieldFromLeft(quote.principalField)
         quote.principalField.typeText("2500")
-        _ = Polling.wait(timeout: 3) {
+        _ = Polling().wait(timeout: 3) {
             quote.principalFieldValue() == "2500"
         }
         try requireCondition(
@@ -70,7 +70,7 @@ final class QuoteInputFocusUITests: BLUITestCase {
         quote.localShippingField.typeText("5")
 
         // Then
-        _ = Polling.wait(timeout: 3) {
+        _ = Polling().wait(timeout: 3) {
             quote.localShippingFieldValue() == "5" && quote.principalFieldValue() == "2500"
         }
         XCTAssertEqual(quote.localShippingFieldValue(), "5", "直接換欄後應以新運費取代原值")
@@ -97,7 +97,7 @@ final class QuoteInputFocusUITests: BLUITestCase {
         try quote.focusFieldFromLeft(quote.principalField)
         let focusedValue = quote.principalFieldValue()
         try quote.dismissKeyboard(for: quote.principalField)
-        _ = Polling.wait(timeout: 3) {
+        _ = Polling().wait(timeout: 3) {
             quote.principalFieldValue() == "2500"
         }
         let finalValue = quote.principalFieldValue()
@@ -126,7 +126,7 @@ final class QuoteInputFocusUITests: BLUITestCase {
         quote.principalField.typeText("1000")
 
         // Then
-        _ = Polling.wait(timeout: 3) {
+        _ = Polling().wait(timeout: 3) {
             quote.suggestedPriceValue() == "$30"
         }
         XCTAssertTrue(quote.isPrincipalFieldFocused(), "建議售價更新時本金應仍持有鍵盤焦點")
@@ -156,12 +156,12 @@ final class QuoteInputFocusUITests: BLUITestCase {
         // When
         try quote.focusFieldFromLeft(feeField)
         feeField.typeText("5")
-        _ = Polling.wait(timeout: 3) {
+        _ = Polling().wait(timeout: 3) {
             quote.feeValueFieldValue(named: feeName, timeout: 0) == "5"
         }
         let editingValue = quote.feeValueFieldValue(named: feeName, timeout: 0)
         try quote.dismissKeyboard(for: feeField)
-        _ = Polling.wait(timeout: 3) {
+        _ = Polling().wait(timeout: 3) {
             quote.feeValueFieldValue(named: feeName, timeout: 0) == "5.00"
         }
         let finalValue = quote.feeValueFieldValue(named: feeName, timeout: 0)
@@ -187,7 +187,7 @@ final class QuoteInputFocusUITests: BLUITestCase {
         try quote.dismissKeyboard(for: quote.principalField)
 
         // Then
-        _ = Polling.wait(timeout: 3) {
+        _ = Polling().wait(timeout: 3) {
             quote.principalFieldValue() == "22.8"
         }
         XCTAssertEqual(quote.principalFieldValue(), "22.8", "本金結束編輯後應保留輸入的小數")
@@ -213,7 +213,7 @@ private extension QuoteInputFocusUITests {
         try quote.focusFieldFromLeft(quote.principalField, file: file, line: line)
         quote.principalField.typeText("2500")
         try quote.dismissKeyboard(for: quote.principalField, file: file, line: line)
-        _ = Polling.wait(timeout: 3) {
+        _ = Polling().wait(timeout: 3) {
             quote.principalFieldValue() == "2500"
         }
         let value = quote.principalFieldValue()

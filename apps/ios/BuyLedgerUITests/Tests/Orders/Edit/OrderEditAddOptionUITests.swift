@@ -85,7 +85,7 @@ final class OrderEditAddOptionUITests: BLUITestCase {
         try app.tapAlertButton(label: "捨棄變更")
         try requireCondition(edit.rootElement.waitForDisappearance(), in: app, "捨棄訂單後編輯表單未關閉")
         let management = try LookupManagementScreen(app: app).open(.paymentMethods)
-        _ = Polling.wait(timeout: 10) { // 逾時由下方預期值斷言判定
+        _ = Polling().wait(timeout: 10) { // 逾時由下方預期值斷言判定
             management.paymentMethodClassification(named: newPaymentMethod) == "無卡"
         }
 

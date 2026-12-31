@@ -25,7 +25,7 @@ final class RootNavigationTabRestorationUITests: BLUITestCase {
         try RootNavigationScreen(app: app).goToInsights()
         // 先退到背景，讓系統有機會保存畫面狀態
         XCUIDevice.shared.press(.home)
-        let didEnterBackground = Polling.wait(timeout: 5) {
+        let didEnterBackground = Polling().wait(timeout: 5) {
             app.state == .runningBackground || app.state == .runningBackgroundSuspended
         }
         try requireCondition(didEnterBackground, in: app, "按下 Home 後 App 未進入背景")
@@ -38,7 +38,7 @@ final class RootNavigationTabRestorationUITests: BLUITestCase {
 
         // Then
         let navigator = AppNavigator(app: relaunchedApp)
-        let isOverviewSelected = Polling.wait(timeout: 10) {
+        let isOverviewSelected = Polling().wait(timeout: 10) {
             navigator.isTabSelected(.dashboard)
         }
         XCTAssertTrue(isOverviewSelected, "重新啟動後應停在總覽分頁")

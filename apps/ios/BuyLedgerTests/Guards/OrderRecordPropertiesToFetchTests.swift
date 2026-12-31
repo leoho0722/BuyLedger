@@ -20,7 +20,7 @@ struct OrderRecordPropertiesToFetchTests {
     @Test
     func excludingPhotos_清單與呼叫端共用_包含除照片外全部欄位() throws {
         // Given
-        let root = TestPaths.iosRoot.appending(path: "BuyLedger")
+        let root = TestPaths().iosRoot.appending(path: "BuyLedger")
         let sources = try [
             "Core/Persistence/Records/OrderRecord.swift",
             "Core/Migration/Snapshot/LegacyLedgerSnapshot.swift",

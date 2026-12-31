@@ -18,7 +18,7 @@ struct CurrencyMetadataServicePreviewTests {
     @Test
     func previewValue_讀取幣別_回傳排序後的預設幣別() async throws {
         // Given
-        let service = TestContainerCreationLock.withLock {
+        let service = TestContainerCreationLock().withLock {
             CurrencyMetadataService.previewValue
         }
 
@@ -37,7 +37,7 @@ struct CurrencyMetadataServicePreviewTests {
     func previewValue_檢查快取_不重新抓取也不發出請求() async throws {
         // Given
         let ttl = 7.0 * 24 * 60 * 60
-        let service = TestContainerCreationLock.withLock {
+        let service = TestContainerCreationLock().withLock {
             CurrencyMetadataService.previewValue
         }
 

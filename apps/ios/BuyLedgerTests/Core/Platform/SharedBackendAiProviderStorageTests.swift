@@ -32,8 +32,8 @@ struct SharedBackendAiProviderStorageTests {
             defaults.removePersistentDomain(forName: suiteName)
         }
         defaults.removePersistentDomain(forName: suiteName)
-        let client = BackendClient.issuing(
-            credential,
+        let client = BackendClient(
+            issuing: credential,
             type: "access_token",
             modelMenu: try BackendContractSampleReader().read("ai-models.json")
         )
@@ -42,11 +42,11 @@ struct SharedBackendAiProviderStorageTests {
         let environment = KotlinReference(
             makeSharedEnvironment(
                 configuration: directory.configuration(),
-                bindings: SharedLedgerTestSupport.makeBindings(
+                bindings: SharedLedgerTestSupport().makeBindings(
                     backendAi: SharedBackendAiProvider(makeClient: { client }),
                     aiSummary: IosAiSummaryBindings(
                         generator: SharedAiSummaryGenerator {
-                            AISummaryServiceTestSupport.makeService()
+                            AISummaryServiceTestSupport().makeService()
                         },
                         userCredentials: SharedSecureCredentialStorage(
                             makeStore: { ownKeys }
@@ -62,8 +62,8 @@ struct SharedBackendAiProviderStorageTests {
         MockChatURLProtocol.setStub(
             credential: credential,
             statusCode: 200,
-            body: AISummaryServiceTestSupport.makeSSEBody(
-                AISummaryServiceTestSupport.makeAnswerEvents(texts: ["本週共 3 筆"])
+            body: AISummaryServiceTestSupport().makeSSEBody(
+                AISummaryServiceTestSupport().makeAnswerEvents(texts: ["本週共 3 筆"])
             )
         )
 

@@ -12,12 +12,12 @@ import Foundation
 /// 建立 App Check 的錯誤與固定答覆，測試不向 Firebase 要求 token
 ///
 /// - Note: 錯誤的 `domain` 與代碼直接寫出，SDK 改了它們時測試會失敗
-enum AppCheckTestSupport {
+struct AppCheckTestSupport {
 
     // MARK: - Properties
 
     /// 測試使用的假 token，搜尋錯誤與 log 時用它確認沒有外流
-    static let token = "fake-app-check-token"
+    let token = "fake-app-check-token"
 }
 
 // MARK: - Nested Types
@@ -52,7 +52,7 @@ extension AppCheckTestSupport {
     ///
     /// - Parameter code: 錯誤代碼
     /// - Returns: 和 SDK 相同 `domain` 的錯誤
-    static func makeError(code: ErrorCode) -> NSError {
+    func makeError(code: ErrorCode) -> NSError {
         NSError(domain: "com.firebase.appCheck", code: code.rawValue)
     }
 
@@ -60,12 +60,12 @@ extension AppCheckTestSupport {
     ///
     /// - Parameter requests: 依序記錄要求的 token 種類
     /// - Returns: 不會失敗的 token 來源
-    static func makeTokenSource(
+    func makeTokenSource(
         recording requests: LockedValue<[AppCheckTokenKind]> = LockedValue([])
     ) -> AppCheckTokenSource {
         AppCheckTokenSource(clock: ManualClock()) { request, completion in
             requests.withValue { $0.append(request) }
-            completion(.success(Self.token))
+            completion(.success(token))
         }
     }
 }

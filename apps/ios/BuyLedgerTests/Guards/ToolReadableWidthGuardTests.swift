@@ -52,7 +52,7 @@ struct ToolReadableWidthGuardTests {
         var missing: [String] = []
         for expectation in expectations {
             let source = try String(
-                contentsOf: TestPaths.iosRoot.appending(path: expectation.path),
+                contentsOf: TestPaths().iosRoot.appending(path: expectation.path),
                 encoding: .utf8
             )
             let reason = modifierMismatch(
@@ -89,7 +89,7 @@ struct ToolReadableWidthGuardTests {
         ]
         var files: [URL] = []
         for directory in toolFeatureDirectories {
-            let root = TestPaths.iosRoot.appending(path: directory)
+            let root = TestPaths().iosRoot.appending(path: directory)
             let found = try SwiftSourceDirectory(root: root).swiftFiles()
             files += found
         }
@@ -97,7 +97,7 @@ struct ToolReadableWidthGuardTests {
 
         // When
         var hits: [String] = []
-        let directory = SwiftSourceDirectory(root: TestPaths.iosRoot)
+        let directory = SwiftSourceDirectory(root: TestPaths().iosRoot)
         for file in files {
             let source = try String(contentsOf: file, encoding: .utf8)
             let code = String(masked(source))

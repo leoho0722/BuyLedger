@@ -46,7 +46,7 @@ struct InsightsStoreFiguresTests {
             let analytics = try #require(try await loadedAnalytics(in: environment))
 
             // Then
-            #expect(analytics.profitChange == .ratio(Decimal.literal("-0.6666666667")))
+            #expect(analytics.profitChange == .ratio(Decimal(literal: "-0.6666666667")))
             #expect(analytics.profitTrend == .down)
         }
     }

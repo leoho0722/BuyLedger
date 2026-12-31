@@ -103,28 +103,11 @@ extension String {
         /// 此行的行號，從 0 起算
         let lineNumber: Int
 
-        /// 找出包含指定 UTF-16 offset 的行號
-        ///
-        /// - Parameters:
-        ///   - offset: 要查詢的 UTF-16 offset
-        ///   - ranges: 原始碼的行範圍
-        /// - Returns: 包含該位置的行號；不在任何行內時 (如多行字串起點落在換行上) 回傳起點不晚於該位置的最後一行，都沒有時為 0
-        static func lineNumber(
-            containingUTF16Offset offset: Int,
-            in ranges: [SourceLineRange]
-        ) -> Int {
-            if let exact = ranges.first(where: { $0.contains(offset) }) {
-                return exact.lineNumber
-            }
-            // 多行字串起點可能落在換行，回到三引號所在行
-            return ranges.last { $0.range.location <= offset }?.lineNumber ?? 0
-        }
-
         /// 判斷 UTF-16 offset 是否落在此行範圍內
         ///
         /// - Parameter utf16Offset: 要檢查的 UTF-16 offset
         /// - Returns: offset 是否位於此行範圍
-        private func contains(_ utf16Offset: Int) -> Bool {
+        func contains(_ utf16Offset: Int) -> Bool {
             NSLocationInRange(utf16Offset, range)
         }
     }
@@ -136,10 +119,10 @@ extension String {
 
     /// 原始碼中所有頂層字串字面值的起訖位置，略過行註解與區塊註解
     var literalMatches: [SourceLiteral] {
-        let quote = SourceTextScanner.quote
-        let slash = SourceTextScanner.slash
-        let star = SourceTextScanner.star
         let scanner = SourceTextScanner(self)
+        let quote = scanner.quote
+        let slash = scanner.slash
+        let star = scanner.star
         let units = scanner.units
         var results: [SourceLiteral] = []
         var index = 0
@@ -186,20 +169,6 @@ extension String {
 // MARK: - Internal Method
 
 extension String {
-
-    /// 判斷指定行去除前導空白後是否以註解標記開頭
-    ///
-    /// - Parameters:
-    ///   - lineNumber: 要檢查的行號
-    ///   - lines: 原始碼行
-    /// - Returns: 指定行是否為註解行；行號超出範圍時視為註解行
-    static func isCommentOnly(lineNumber: Int, in lines: [String]) -> Bool {
-        guard lines.indices.contains(lineNumber) else {
-            return true
-        }
-        let trimmed = lines[lineNumber].trimmingCharacters(in: .whitespaces)
-        return trimmed.hasPrefix("//") || trimmed.hasPrefix("*") || trimmed.hasPrefix("/*")
-    }
 
     /// 以空白取代 `#Preview` 區塊，保留原始行數與 UTF-16 位置供掃描使用
     ///
@@ -263,7 +232,7 @@ extension String {
         // 每個 scope 記錄結束門檻，依 `braceDepth` 判斷是否結束
         var activeScopeMinimumDepths: [Int] = []
         let literalsByLine = Dictionary(grouping: literalMatches) {
-            SourceLineRange.lineNumber(containingUTF16Offset: $0.start, in: lineRanges)
+            lineRanges.lineNumber(containingUTF16Offset: $0.start)
         }
 
         for (lineNumber, line) in lines.enumerated() {
@@ -277,7 +246,7 @@ extension String {
             }
 
             if (isDisplayScopeLine || !activeScopeMinimumDepths.isEmpty),
-               !Self.isCommentOnly(lineNumber: lineNumber, in: lines) {
+               !lines.isCommentOnly(at: lineNumber) {
                 for literal in literalsByLine[lineNumber] ?? [] {
                     starts.insert(literal.start)
                 }
@@ -288,6 +257,36 @@ extension String {
         }
 
         return starts
+    }
+}
+
+extension [String.SourceLineRange] {
+
+    /// 找出包含指定 UTF-16 offset 的行號
+    ///
+    /// - Parameter offset: 要查詢的 UTF-16 offset
+    /// - Returns: 包含該位置的行號；不在任何行內時 (如多行字串起點落在換行上) 回傳起點不晚於該位置的最後一行，都沒有時為 0
+    func lineNumber(containingUTF16Offset offset: Int) -> Int {
+        if let exact = first(where: { $0.contains(offset) }) {
+            return exact.lineNumber
+        }
+        // 多行字串起點可能落在換行，回到三引號所在行
+        return last { $0.range.location <= offset }?.lineNumber ?? 0
+    }
+}
+
+extension [String] {
+
+    /// 判斷指定行去除前導空白後是否以註解標記開頭
+    ///
+    /// - Parameter lineNumber: 要檢查的行號
+    /// - Returns: 指定行是否為註解行；行號超出範圍時視為註解行
+    func isCommentOnly(at lineNumber: Int) -> Bool {
+        guard indices.contains(lineNumber) else {
+            return true
+        }
+        let trimmed = self[lineNumber].trimmingCharacters(in: .whitespaces)
+        return trimmed.hasPrefix("//") || trimmed.hasPrefix("*") || trimmed.hasPrefix("/*")
     }
 }
 

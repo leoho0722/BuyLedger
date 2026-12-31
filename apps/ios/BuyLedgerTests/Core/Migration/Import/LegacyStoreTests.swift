@@ -119,7 +119,7 @@ private extension LegacyStoreTests {
             openingCount.withValue {
                 $0 += 1
             }
-            let container = TestContainerCreationLock.withLock {
+            let container = TestContainerCreationLock().withLock {
                 PersistenceContainer.InMemory(context: .testing).makeContainer()
             }
             return LegacyStore.Opening(

@@ -42,7 +42,7 @@ extension SharedTestLedger {
     ) async throws {
         let directory = try TemporaryLedgerDirectory()
         let environment = KotlinReference(
-            SharedLedgerTestSupport.makeEnvironment(
+            SharedLedgerTestSupport().makeEnvironment(
                 in: directory,
                 clockEpochMillis: clockEpochMillis,
                 timeZoneID: timeZoneID,

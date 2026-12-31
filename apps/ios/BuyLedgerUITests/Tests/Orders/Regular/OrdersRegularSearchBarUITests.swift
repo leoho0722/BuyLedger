@@ -281,7 +281,7 @@ private extension OrdersRegularSearchBarUITests {
     ) throws(UITestError) -> SearchBarPositions {
         var latestLayout: SearchBarPositions?
         var measurementError: UITestError?
-        _ = Polling.wait(timeout: 5, interval: 0.25) {
+        _ = Polling().wait(timeout: 5, interval: 0.25) {
             if measurementError != nil {
                 return true
             }

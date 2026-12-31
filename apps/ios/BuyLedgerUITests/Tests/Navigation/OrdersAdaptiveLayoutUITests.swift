@@ -135,7 +135,7 @@ final class OrdersAdaptiveLayoutUITests: BLUITestCase {
             "排除搜尋後 Orders path 標記不存在"
         )
         try requireCheckPassed(
-            IdentifierCheck.verify(expected: "", observed: emptySelection),
+            IdentifierCheck().verify(expected: "", observed: emptySelection),
             in: app
         )
         try assertUnselectedPromptVisible(orders, in: app)
@@ -150,7 +150,7 @@ final class OrdersAdaptiveLayoutUITests: BLUITestCase {
             "搜尋恢復後 Orders path 標記不存在"
         )
         try requireCheckPassed(
-            IdentifierCheck.verify(expected: "", observed: restoredSelection),
+            IdentifierCheck().verify(expected: "", observed: restoredSelection),
             in: app
         )
         try requireCondition(orders.hasOrder(orderID: "BL-2604-017"), in: app, "搜尋結果未恢復")
@@ -204,7 +204,7 @@ final class OrdersAdaptiveLayoutUITests: BLUITestCase {
             reservedRegions.append(statusBarFrame)
         }
         try requireCheckPassed(
-            BoundsCheck.verify(
+            BoundsCheck().verify(
                 frame: chipFrame,
                 container: window,
                 reservedRegions: reservedRegions
@@ -289,7 +289,7 @@ private extension OrdersAdaptiveLayoutUITests {
         line: UInt = #line
     ) throws(UITestError) {
         let detail = OrderDetailScreen(app: app)
-        let isExpectedOrder = Polling.wait(timeout: 10) { detail.displayedOrderID() == orderID }
+        let isExpectedOrder = Polling().wait(timeout: 10) { detail.displayedOrderID() == orderID }
         guard isExpectedOrder else {
             try app.stopWithDiagnostics("訂單詳情逾時仍未呈現編號 \(orderID)", file: file, line: line)
         }
@@ -311,7 +311,10 @@ private extension OrdersAdaptiveLayoutUITests {
         app: XCUIApplication
     ) throws(UITestError) {
         let actual = try requireValue(orders.selectedOrderID(), in: app, "Orders 導覽路徑標記不存在")
-        try requireCheckPassed(IdentifierCheck.verify(expected: orderID, observed: actual), in: app)
+        try requireCheckPassed(
+            IdentifierCheck().verify(expected: orderID, observed: actual),
+            in: app
+        )
     }
 
     /// 確認訂單未選取，且版面對應的未選取呈現可見
@@ -329,7 +332,7 @@ private extension OrdersAdaptiveLayoutUITests {
             in: app,
             "Orders path 選取標記不存在"
         )
-        try requireCheckPassed(IdentifierCheck.verify(expected: "", observed: selection), in: app)
+        try requireCheckPassed(IdentifierCheck().verify(expected: "", observed: selection), in: app)
         if try ordersLayout(in: app) == .regular {
             try assertUnselectedPromptVisible(orders, in: app)
         } else {
@@ -374,7 +377,11 @@ private extension OrdersAdaptiveLayoutUITests {
             "找不到並排訂單詳情內容錨點"
         )
         try requireCheckPassed(
-            BoundsCheck.verify(frame: detailFrame, container: window, reservedRegions: [listFrame]),
+            BoundsCheck().verify(
+                frame: detailFrame,
+                container: window,
+                reservedRegions: [listFrame]
+            ),
             in: app
         )
     }

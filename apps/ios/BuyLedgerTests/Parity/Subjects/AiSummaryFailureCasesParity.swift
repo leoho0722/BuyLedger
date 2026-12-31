@@ -79,7 +79,7 @@ extension AiSummaryFailureCasesParity: ParitySubjectProtocol {
                 )
             )
         }
-        let generator = SharedAiSummaryGenerator { AISummaryServiceTestSupport.makeService() }
+        let generator = SharedAiSummaryGenerator { AISummaryServiceTestSupport().makeService() }
         let emitter = RecordingAiSummaryEmitter()
         let request = SharedCapabilities.AiSummaryRequest(
             prompt: "example prompt",
@@ -109,13 +109,13 @@ private extension AiSummaryFailureCasesParity {
             makeCase(
                 "stream: complete answer",
                 response: stream(
-                    AISummaryServiceTestSupport.makeAnswerEvents(texts: ["First ", "second"])
+                    AISummaryServiceTestSupport().makeAnswerEvents(texts: ["First ", "second"])
                 )
             ),
             makeCase(
                 "stream: answer that reached the output limit",
                 response: stream(
-                    AISummaryServiceTestSupport.makeAnswerEvents(
+                    AISummaryServiceTestSupport().makeAnswerEvents(
                         texts: ["First"],
                         stopReason: "max_tokens"
                     )
@@ -124,7 +124,7 @@ private extension AiSummaryFailureCasesParity {
             makeCase(
                 "stream: refusal after the first text",
                 response: stream(
-                    AISummaryServiceTestSupport.makeAnswerEvents(
+                    AISummaryServiceTestSupport().makeAnswerEvents(
                         texts: ["First"],
                         stopReason: "refusal"
                     )
@@ -132,16 +132,16 @@ private extension AiSummaryFailureCasesParity {
             ),
             makeCase(
                 "stream: ends before the answer is complete",
-                response: stream([.messageStart(), .textBlockStart(), .textDelta("First")])
+                response: stream([.messageStart, .textBlockStart, .textDelta("First")])
             ),
             makeCase(
                 "stream: event that is not JSON",
                 response: stream([
-                    .messageStart(),
-                    SSEEvent(name: "content_block_delta", data: "First"),
+                    .messageStart,
+                    .custom(name: "content_block_delta", data: "First"),
                 ])
             ),
-            makeCase("status 200 without events", response: .success("First")),
+            makeCase("status 200 without events", response: ParityHTTPResponse(body: "First")),
         ]
     }
 
@@ -277,10 +277,10 @@ private extension AiSummaryFailureCasesParity {
         makeCase(
             "stream: error event \(type) after the first text",
             response: stream([
-                .messageStart(),
-                .textBlockStart(),
+                .messageStart,
+                .textBlockStart,
                 .textDelta("First"),
-                SSEEvent(name: "error", data: errorBody(type: type)),
+                .custom(name: "error", data: errorBody(type: type)),
             ])
         )
     }
@@ -290,7 +290,8 @@ private extension AiSummaryFailureCasesParity {
     /// - Parameter events: 依序排列的 SSE 事件
     /// - Returns: 內容是這些事件的回應
     func stream(_ events: [SSEEvent]) -> ParityHTTPResponse {
-        .success(String(decoding: AISummaryServiceTestSupport.makeSSEBody(events), as: UTF8.self))
+        let body = AISummaryServiceTestSupport().makeSSEBody(events)
+        return ParityHTTPResponse(body: String(decoding: body, as: UTF8.self))
     }
 
     /// 建立供應商回報錯誤的回應

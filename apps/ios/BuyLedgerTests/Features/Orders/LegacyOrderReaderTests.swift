@@ -80,9 +80,9 @@ struct LegacyOrderReaderTests {
     @Test(arguments: ["legacy-status", ""])
     func fetchOrders_收款狀態無法解碼_保留診斷欄位並回報錯誤(rawValue: String) async throws {
         // Given
-        let database = BuyLedgerDatabaseTestSupport.makeInMemoryDatabase()
+        let database = BuyLedgerDatabaseTestSupport().makeInMemoryDatabase()
         try await database.write { context throws(PersistenceError) in
-            let record = OrderRecord(order: OrderTestSupport.makeOrder(id: "order-001"))
+            let record = OrderRecord(order: OrderTestSupport().makeOrder(id: "order-001"))
             record.paymentReceiptStatus = rawValue
             context.insert(record)
         }
@@ -121,9 +121,9 @@ struct LegacyOrderReaderTests {
     @Test(arguments: LegacyOrderReaderTests.invalidFeeEntryExamples)
     func fetchOrders_費用快照原始字串無法解碼_保留診斷欄位並回報錯誤(example: InvalidFeeEntryExample) async throws {
         // Given
-        let database = BuyLedgerDatabaseTestSupport.makeInMemoryDatabase()
+        let database = BuyLedgerDatabaseTestSupport().makeInMemoryDatabase()
         try await database.write { context throws(PersistenceError) in
-            let record = OrderRecord(order: OrderTestSupport.makeOrder(id: "order-001"))
+            let record = OrderRecord(order: OrderTestSupport().makeOrder(id: "order-001"))
             record.feeEntries = [example.entry]
             context.insert(record)
         }
@@ -162,12 +162,12 @@ struct LegacyOrderReaderTests {
     @Test
     func fetchOrders_合法收款狀態值_還原相同領域值() async throws {
         // Given
-        let database = BuyLedgerDatabaseTestSupport.makeInMemoryDatabase()
+        let database = BuyLedgerDatabaseTestSupport().makeInMemoryDatabase()
         try await database.write { context throws(PersistenceError) in
-            let pending = OrderRecord(order: OrderTestSupport.makeOrder(id: "ORDER-PENDING"))
+            let pending = OrderRecord(order: OrderTestSupport().makeOrder(id: "ORDER-PENDING"))
             pending.paymentReceiptStatus = "pending"
             let received = OrderRecord(
-                order: OrderTestSupport.makeOrder(id: "ORDER-RECEIVED")
+                order: OrderTestSupport().makeOrder(id: "ORDER-RECEIVED")
             )
             received.paymentReceiptStatus = "received"
             context.insert(pending)
@@ -193,7 +193,7 @@ struct LegacyOrderReaderTests {
     func fetchOrders_全新資料庫_回傳空清單() async throws {
         // Given
         let reader = LegacyOrderReader(
-            database: BuyLedgerDatabaseTestSupport.makeInMemoryDatabase()
+            database: BuyLedgerDatabaseTestSupport().makeInMemoryDatabase()
         )
 
         // When
@@ -210,16 +210,16 @@ struct LegacyOrderReaderTests {
     @Test
     func fetchOrders_多筆訂單_依日期由新到舊排序() async throws {
         // Given
-        let database = BuyLedgerDatabaseTestSupport.makeInMemoryDatabase()
-        let older = OrderTestSupport.makeOrder(
+        let database = BuyLedgerDatabaseTestSupport().makeInMemoryDatabase()
+        let older = OrderTestSupport().makeOrder(
             id: "ORDER-OLDER",
             date: Date(timeIntervalSince1970: 1)
         )
-        let newer = OrderTestSupport.makeOrder(
+        let newer = OrderTestSupport().makeOrder(
             id: "ORDER-NEWER",
             date: Date(timeIntervalSince1970: 2)
         )
-        let alphabeticallyLastNewest = OrderTestSupport.makeOrder(
+        let alphabeticallyLastNewest = OrderTestSupport().makeOrder(
             id: "ORDER-Z",
             date: Date(timeIntervalSince1970: 3)
         )
@@ -245,11 +245,11 @@ struct LegacyOrderReaderTests {
     @Test
     func fetchOrders_日期相同_依編號排列() async throws {
         // Given
-        let database = BuyLedgerDatabaseTestSupport.makeInMemoryDatabase()
+        let database = BuyLedgerDatabaseTestSupport().makeInMemoryDatabase()
         let sameDateOrders = ["b", "A", "a10", "a2"].map {
-            OrderTestSupport.makeOrder(id: $0, date: Date(timeIntervalSince1970: 1))
+            OrderTestSupport().makeOrder(id: $0, date: Date(timeIntervalSince1970: 1))
         }
-        let laterOrder = OrderTestSupport.makeOrder(
+        let laterOrder = OrderTestSupport().makeOrder(
             id: "z",
             date: Date(timeIntervalSince1970: 2)
         )
@@ -272,9 +272,9 @@ struct LegacyOrderReaderTests {
     @Test
     func fetchOrders_讀取清單_不載入照片位元組() async throws {
         // Given
-        let database = BuyLedgerDatabaseTestSupport.makeInMemoryDatabase()
+        let database = BuyLedgerDatabaseTestSupport().makeInMemoryDatabase()
         try await LegacyStoreTestWriter(database: database).putOrders([
-            OrderTestSupport.makeOrder(id: "ORDER-PHOTO", photos: [Data([0x01, 0x02])]),
+            OrderTestSupport().makeOrder(id: "ORDER-PHOTO", photos: [Data([0x01, 0x02])]),
         ])
         let reader = LegacyOrderReader(database: database)
 
@@ -298,7 +298,7 @@ struct LegacyOrderReaderTests {
     func fetchOrders_資料庫讀取失敗_保留持久化錯誤型別() async throws {
         // Given
         let mock = MockBuyLedgerDatabase(
-            database: BuyLedgerDatabaseTestSupport.makeInMemoryDatabase()
+            database: BuyLedgerDatabaseTestSupport().makeInMemoryDatabase()
         )
         let injectedError = NSError(
             domain: "com.leoho.BuyLedger.order-read-test",

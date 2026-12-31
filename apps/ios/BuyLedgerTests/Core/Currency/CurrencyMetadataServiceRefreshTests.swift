@@ -29,9 +29,9 @@ struct CurrencyMetadataServiceRefreshTests {
             let httpClient = MockHTTPClient()
             let responseBody = Data(#"{"updatedAt":1700000000,"codes":[]}"#.utf8)
             httpClient.dataResult = .success(
-                try BackendClientTestSupport.makeHTTPResponse(body: responseBody)
+                try BackendClientTestSupport().makeHTTPResponse(body: responseBody)
             )
-            let service = CurrencyMetadataServiceTestSupport.makeService(
+            let service = CurrencyMetadataServiceTestSupport().makeService(
                 environment: environment,
                 httpClient: httpClient,
                 now: Date(timeIntervalSince1970: 1_700_000_100)
@@ -78,9 +78,9 @@ struct CurrencyMetadataServiceRefreshTests {
             let responseBody = Data(#"{"updatedAt":1700000000,"codes":["JPY","EUR"]}"#.utf8)
             let httpClient = MockHTTPClient()
             httpClient.dataResult = .success(
-                try BackendClientTestSupport.makeHTTPResponse(body: responseBody)
+                try BackendClientTestSupport().makeHTTPResponse(body: responseBody)
             )
-            let service = CurrencyMetadataServiceTestSupport.makeService(
+            let service = CurrencyMetadataServiceTestSupport().makeService(
                 environment: environment,
                 httpClient: httpClient,
                 now: Date(timeIntervalSince1970: 1_700_000_100)
@@ -106,9 +106,9 @@ struct CurrencyMetadataServiceRefreshTests {
             let responseBody = Data(#"{"updatedAt":1700000000,"codes":["JPY","EUR"]}"#.utf8)
             let httpClient = MockHTTPClient()
             httpClient.dataResult = .success(
-                try BackendClientTestSupport.makeHTTPResponse(body: responseBody)
+                try BackendClientTestSupport().makeHTTPResponse(body: responseBody)
             )
-            let service = CurrencyMetadataServiceTestSupport.makeService(
+            let service = CurrencyMetadataServiceTestSupport().makeService(
                 environment: environment,
                 httpClient: httpClient,
                 now: Date(timeIntervalSince1970: 1_700_000_100)
@@ -150,7 +150,7 @@ struct CurrencyMetadataServiceRefreshTests {
             )
             let httpClient = MockHTTPClient()
             httpClient.dataResult = .failure(.transport(underlying: expectedUnderlying))
-            let service = CurrencyMetadataServiceTestSupport.makeService(
+            let service = CurrencyMetadataServiceTestSupport().makeService(
                 environment: environment,
                 httpClient: httpClient,
                 now: Date(timeIntervalSince1970: 1_700_000_100)
@@ -220,9 +220,9 @@ struct CurrencyMetadataServiceRefreshTests {
             let responseBody = Data(responseJSON.utf8)
             let httpClient = MockHTTPClient()
             httpClient.dataResult = .success(
-                try BackendClientTestSupport.makeHTTPResponse(body: responseBody)
+                try BackendClientTestSupport().makeHTTPResponse(body: responseBody)
             )
-            let service = CurrencyMetadataServiceTestSupport.makeService(
+            let service = CurrencyMetadataServiceTestSupport().makeService(
                 environment: environment,
                 httpClient: httpClient,
                 now: now

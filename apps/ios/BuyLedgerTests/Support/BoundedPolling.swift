@@ -9,7 +9,7 @@
 ///
 /// CI 的虛擬機偶爾整台停住很久。以時鐘計算期限時，恢復後立刻過期，受測的工作還沒有機會執行；
 /// 以次數計算時，停頓再久都只算一次
-enum BoundedPolling {}
+struct BoundedPolling {}
 
 // MARK: - Internal Method
 
@@ -20,7 +20,7 @@ extension BoundedPolling {
     /// - Parameter condition: 要等的條件
     /// - Returns: 結束時條件是否成立
     /// - Throws: 等待期間被取消時丟出 `CancellationError`
-    static func wait(until condition: () -> Bool) async throws -> Bool {
+    func wait(until condition: () -> Bool) async throws -> Bool {
         for _ in 0..<1_000 {
             if condition() {
                 return true

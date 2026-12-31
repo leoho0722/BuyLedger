@@ -144,7 +144,7 @@ extension ViewLayoutMeasurer {
         /// - Returns: 連續 5 次檢查都沒有新樣本時的樣本；沒有樣本，或檢查 1,000 次仍未收斂時為 `nil`
         /// - Throws: 等待過程中任務被取消時丟出 `CancellationError`
         func waitForStable() async throws -> Sample? {
-            guard try await BoundedPolling.wait(until: { latestSample != nil }) else {
+            guard try await BoundedPolling().wait(until: { latestSample != nil }) else {
                 return nil
             }
 

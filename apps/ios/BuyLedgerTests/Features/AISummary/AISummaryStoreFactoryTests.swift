@@ -200,7 +200,7 @@ private extension AISummaryStoreFactoryTests {
         let environment = KotlinReference(
             makeSharedEnvironment(
                 configuration: directory.configuration(),
-                bindings: SharedLedgerTestSupport.makeBindings(
+                bindings: SharedLedgerTestSupport().makeBindings(
                     aiSummary: IosAiSummaryBindings(
                         generator: SharedAiSummaryGenerator { service },
                         userCredentials: SharedSecureCredentialStorage(makeStore: { ownKeys })

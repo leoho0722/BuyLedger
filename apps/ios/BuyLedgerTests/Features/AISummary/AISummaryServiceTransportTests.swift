@@ -22,7 +22,7 @@ struct AISummaryServiceTransportTests {
         let token = "summary-redirect"
         let destination = try #require(URL(string: "https://other.example.com/v1/messages"))
         MockChatURLProtocol.setRedirectStub(credential: token, to: destination)
-        let service = AISummaryServiceTestSupport.makeService()
+        let service = AISummaryServiceTestSupport().makeService()
         var actualError: (any Error)?
 
         // When
@@ -54,7 +54,7 @@ struct AISummaryServiceTransportTests {
             credential: token,
             failure: .init(domain: NSURLErrorDomain, code: -1009)
         )
-        let service = AISummaryServiceTestSupport.makeService()
+        let service = AISummaryServiceTestSupport().makeService()
         var actualError: (any Error)?
 
         // When

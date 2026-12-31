@@ -243,19 +243,19 @@ struct LedgerOrderMergeTests {
         let primary = makeOrder(
             id: "P",
             chargedAmount: 1_000,
-            feeEntries: [OrderFeeEntry.fixture(name: "平台手續費", value: Decimal.literal("0.05"))]
+            feeEntries: [OrderFeeEntry.fixture(name: "平台手續費", value: Decimal(literal: "0.05"))]
         )
         let secondary = makeOrder(
             id: "S",
             chargedAmount: 500,
-            feeEntries: [OrderFeeEntry.fixture(name: "平台手續費", value: Decimal.literal("0.04"))]
+            feeEntries: [OrderFeeEntry.fixture(name: "平台手續費", value: Decimal(literal: "0.04"))]
         )
 
         // When
         let merged = primary.merged(with: secondary, now: mergeDate) { _ in false }
 
         // Then
-        #expect(merged.feeEntries.map(\.value) == [Decimal.literal("0.0467")])
+        #expect(merged.feeEntries.map(\.value) == [Decimal(literal: "0.0467")])
     }
 
     // spectra-scenario: order-merge / Fee entries merge by name
@@ -267,7 +267,7 @@ struct LedgerOrderMergeTests {
         let primary = makeOrder(
             id: "P",
             chargedAmount: 1_000,
-            feeEntries: [OrderFeeEntry.fixture(name: "超商代收", value: Decimal.literal("0.01"))]
+            feeEntries: [OrderFeeEntry.fixture(name: "超商代收", value: Decimal(literal: "0.01"))]
         )
         let secondary = makeOrder(id: "S", chargedAmount: 500)
 
@@ -275,7 +275,7 @@ struct LedgerOrderMergeTests {
         let merged = primary.merged(with: secondary, now: mergeDate) { _ in false }
 
         // Then
-        #expect(merged.feeEntries.map(\.value) == [Decimal.literal("0.0067")])
+        #expect(merged.feeEntries.map(\.value) == [Decimal(literal: "0.0067")])
     }
 
     // spectra-scenario: order-merge / A merged rate is rounded like a manually entered rate
@@ -287,12 +287,12 @@ struct LedgerOrderMergeTests {
         let primaryFee = OrderFeeEntry.fixture(
             name: "代收手續費",
             rounding: .roundDown,
-            value: Decimal.literal("0.05")
+            value: Decimal(literal: "0.05")
         )
         let secondaryFee = OrderFeeEntry.fixture(
             name: "代收手續費",
             rounding: .roundDown,
-            value: Decimal.literal("0.03")
+            value: Decimal(literal: "0.03")
         )
         let primary = makeOrder(id: "P", chargedAmount: 1_000, feeEntries: [primaryFee])
         let secondary = makeOrder(id: "S", chargedAmount: 2_000, feeEntries: [secondaryFee])
@@ -301,7 +301,7 @@ struct LedgerOrderMergeTests {
         let merged = primary.merged(with: secondary, now: mergeDate) { _ in false }
 
         // Then
-        #expect(merged.feeEntries.map(\.value) == [Decimal.literal("0.0367")])
+        #expect(merged.feeEntries.map(\.value) == [Decimal(literal: "0.0367")])
         #expect(merged.summary.feeLines.map(\.amount) == [110])
     }
 
@@ -311,7 +311,7 @@ struct LedgerOrderMergeTests {
     @Test
     func merged_同名比例費用費率相同_沿用原費率() {
         // Given
-        let fee = OrderFeeEntry.fixture(name: "海外手續費", value: Decimal.literal("0.03666"))
+        let fee = OrderFeeEntry.fixture(name: "海外手續費", value: Decimal(literal: "0.03666"))
         let primary = makeOrder(id: "P", chargedAmount: 12_000, feeEntries: [fee])
         let secondary = makeOrder(id: "S", chargedAmount: 8_000, feeEntries: [fee])
 
@@ -319,12 +319,12 @@ struct LedgerOrderMergeTests {
         let merged = primary.merged(with: secondary, now: mergeDate) { _ in false }
 
         // Then
-        #expect(merged.feeEntries.map(\.value) == [Decimal.literal("0.03666")])
-        #expect(merged.summary.fees == Decimal.literal("733.2"))
+        #expect(merged.feeEntries.map(\.value) == [Decimal(literal: "0.03666")])
+        #expect(merged.summary.fees == Decimal(literal: "733.2"))
         #expect(
             [primary, secondary].map(\.summary.fees) == [
-                Decimal.literal("439.92"),
-                Decimal.literal("293.28"),
+                Decimal(literal: "439.92"),
+                Decimal(literal: "293.28"),
             ]
         )
     }
@@ -338,8 +338,8 @@ struct LedgerOrderMergeTests {
     @Test(arguments: [(Decimal(1_000), Decimal(0)), (Decimal(0), Decimal(1_000))])
     func merged_只有一筆有基準金額_沿用該筆費率(primaryCharged: Decimal, secondaryCharged: Decimal) {
         // Given
-        let keptRate = Decimal.literal("0.03666")
-        let otherRate = Decimal.literal("0.02")
+        let keptRate = Decimal(literal: "0.03666")
+        let otherRate = Decimal(literal: "0.02")
         let primary = makeOrder(
             id: "P",
             chargedAmount: primaryCharged,
@@ -375,7 +375,7 @@ struct LedgerOrderMergeTests {
         let primary = makeOrder(
             id: "P",
             chargedAmount: 0,
-            feeEntries: [OrderFeeEntry.fixture(name: "海外手續費", value: Decimal.literal("0.03666"))]
+            feeEntries: [OrderFeeEntry.fixture(name: "海外手續費", value: Decimal(literal: "0.03666"))]
         )
         let secondary = makeOrder(id: "S", chargedAmount: 1_000)
 
@@ -394,19 +394,19 @@ struct LedgerOrderMergeTests {
         let primary = makeOrder(
             id: "P",
             chargedAmount: 10_000_001,
-            feeEntries: [OrderFeeEntry.fixture(name: "代收手續費", value: Decimal.literal("0.0366"))]
+            feeEntries: [OrderFeeEntry.fixture(name: "代收手續費", value: Decimal(literal: "0.0366"))]
         )
         let secondary = makeOrder(
             id: "S",
             chargedAmount: 9_999_999,
-            feeEntries: [OrderFeeEntry.fixture(name: "代收手續費", value: Decimal.literal("0.0367"))]
+            feeEntries: [OrderFeeEntry.fixture(name: "代收手續費", value: Decimal(literal: "0.0367"))]
         )
 
         // When
         let merged = primary.merged(with: secondary, now: mergeDate) { _ in false }
 
         // Then
-        #expect(merged.feeEntries.map(\.value) == [Decimal.literal("0.0366")])
+        #expect(merged.feeEntries.map(\.value) == [Decimal(literal: "0.0366")])
     }
 
     // spectra-scenario: order-merge / Fee entries merge by name
@@ -418,14 +418,14 @@ struct LedgerOrderMergeTests {
         let secondary = makeOrder(
             id: "S",
             chargedAmount: 500,
-            feeEntries: [OrderFeeEntry.fixture(name: "超商代收", value: Decimal.literal("0.04"))]
+            feeEntries: [OrderFeeEntry.fixture(name: "超商代收", value: Decimal(literal: "0.04"))]
         )
 
         // When
         let merged = primary.merged(with: secondary, now: mergeDate) { _ in false }
 
         // Then
-        #expect(merged.feeEntries.map(\.value) == [Decimal.literal("0.01")])
+        #expect(merged.feeEntries.map(\.value) == [Decimal(literal: "0.01")])
     }
 
     // spectra-scenario: order-merge / Fee entries merge by name
@@ -437,12 +437,12 @@ struct LedgerOrderMergeTests {
         let primaryFee = OrderFeeEntry.fixture(
             name: "刷卡手續費",
             rateBase: .foreignCardPayment,
-            value: Decimal.literal("0.015")
+            value: Decimal(literal: "0.015")
         )
         let secondaryFee = OrderFeeEntry.fixture(
             name: "刷卡手續費",
             rateBase: .foreignCardPayment,
-            value: Decimal.literal("0.02")
+            value: Decimal(literal: "0.02")
         )
         let primary = makeOrder(
             id: "P",
@@ -461,7 +461,7 @@ struct LedgerOrderMergeTests {
         let merged = primary.merged(with: secondary, now: mergeDate) { _ in false }
 
         // Then
-        #expect(merged.feeEntries.map(\.value) == [Decimal.literal("0.018")])
+        #expect(merged.feeEntries.map(\.value) == [Decimal(literal: "0.018")])
     }
 
     // spectra-scenario: order-merge / Fee entries merge by name
@@ -472,18 +472,18 @@ struct LedgerOrderMergeTests {
         // Given
         let primary = makeOrder(
             id: "P",
-            feeEntries: [OrderFeeEntry.fixture(name: "金流手續費", value: Decimal.literal("0.02"))]
+            feeEntries: [OrderFeeEntry.fixture(name: "金流手續費", value: Decimal(literal: "0.02"))]
         )
         let secondary = makeOrder(
             id: "S",
-            feeEntries: [OrderFeeEntry.fixture(name: "金流手續費", value: Decimal.literal("0.03"))]
+            feeEntries: [OrderFeeEntry.fixture(name: "金流手續費", value: Decimal(literal: "0.03"))]
         )
 
         // When
         let merged = primary.merged(with: secondary, now: mergeDate) { _ in false }
 
         // Then
-        #expect(merged.feeEntries.map(\.value) == [Decimal.literal("0.02")])
+        #expect(merged.feeEntries.map(\.value) == [Decimal(literal: "0.02")])
     }
 
     // spectra-scenario: order-merge / Fee entries merge by name
@@ -499,7 +499,7 @@ struct LedgerOrderMergeTests {
         let secondary = makeOrder(
             id: "S",
             chargedAmount: 500,
-            feeEntries: [OrderFeeEntry.fixture(name: "包材費", value: Decimal.literal("0.02"))]
+            feeEntries: [OrderFeeEntry.fixture(name: "包材費", value: Decimal(literal: "0.02"))]
         )
 
         // When
@@ -523,7 +523,7 @@ struct LedgerOrderMergeTests {
                 OrderFeeEntry.fixture(
                     name: "平台手續費",
                     rateBase: .chargedAmount,
-                    value: Decimal.literal("0.05")
+                    value: Decimal(literal: "0.05")
                 ),
             ]
         )
@@ -536,7 +536,7 @@ struct LedgerOrderMergeTests {
                 OrderFeeEntry.fixture(
                     name: "平台手續費",
                     rateBase: .foreignCardPayment,
-                    value: Decimal.literal("0.1")
+                    value: Decimal(literal: "0.1")
                 ),
             ]
         )
@@ -562,7 +562,7 @@ struct LedgerOrderMergeTests {
                 OrderFeeEntry.fixture(
                     name: "平台手續費",
                     rounding: .roundUp,
-                    value: Decimal.literal("0.0333")
+                    value: Decimal(literal: "0.0333")
                 ),
             ]
         )
@@ -573,7 +573,7 @@ struct LedgerOrderMergeTests {
                 OrderFeeEntry.fixture(
                     name: "平台手續費",
                     rounding: .unrounded,
-                    value: Decimal.literal("0.02")
+                    value: Decimal(literal: "0.02")
                 ),
             ]
         )

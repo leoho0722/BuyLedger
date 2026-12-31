@@ -152,7 +152,7 @@ extension RootNavigationScreen {
         file: StaticString = #filePath,
         line: UInt = #line
     ) throws(UITestError) {
-        let isReady = Polling.wait(timeout: timeout) {
+        let isReady = Polling().wait(timeout: timeout) {
             hasForegroundElements(identifiers)
                 || identifierPrefixes.contains {
                     hasHittableRow(withIdentifierPrefix: $0)
@@ -260,7 +260,7 @@ private extension RootNavigationScreen {
             )
         }
 
-        let isReady = Polling.wait(timeout: timeout) {
+        let isReady = Polling().wait(timeout: timeout) {
             isForegroundDestinationReady(for: tab)
         }
         guard isReady else {

@@ -282,9 +282,9 @@ private extension CampaignDetailViewStateTests {
                     receivedAmount: 11_800,
                     outstandingAmount: 4_980,
                     receivedRatio: 0.7,
-                    totalCost: .literal("13425.5"),
-                    profit: .literal("3354.5"),
-                    margin: .literal("0.2"),
+                    totalCost: Decimal(literal: "13425.5"),
+                    profit: Decimal(literal: "3354.5"),
+                    margin: Decimal(literal: "0.2"),
                     arrivedCount: 1,
                     expectedArrivalCount: 2,
                     arrivalRatio: 0.5

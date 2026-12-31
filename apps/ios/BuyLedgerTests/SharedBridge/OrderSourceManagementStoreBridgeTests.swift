@@ -121,7 +121,7 @@ struct OrderSourceManagementStoreBridgeTests {
             #expect(edited.form?.editing?.feeValue(of: "平台手續費") == 5)
             #expect(
                 edited.form?.editing?.paymentFeeValue(of: "金流手續費", under: "信用卡")
-                    == .literal("2.5")
+                    == Decimal(literal: "2.5")
             )
             #expect(edited.form?.editing?.canAddFee == false)
             #expect(edited.form?.editing?.canAddAcceptedPaymentMethod == false)
@@ -130,14 +130,14 @@ struct OrderSourceManagementStoreBridgeTests {
                 catalog.catalog.orderSourceInfos == [
                     .fixture(
                         name: "蝦皮",
-                        fees: [FeeItemValue(feeItemName: "平台手續費", value: .literal("0.05"))],
+                        fees: [FeeItemValue(feeItemName: "平台手續費", value: Decimal(literal: "0.05"))],
                         acceptedPaymentMethods: [
                             AcceptedPaymentMethod(
                                 paymentMethodName: "信用卡",
                                 fees: [
                                     FeeItemValue(
                                         feeItemName: "金流手續費",
-                                        value: .literal("0.025")
+                                        value: Decimal(literal: "0.025")
                                     ),
                                 ]
                             ),
@@ -163,18 +163,18 @@ struct OrderSourceManagementStoreBridgeTests {
             try await access.putOrderSource(
                 .fixture(
                     name: "蝦皮",
-                    fees: [FeeItemValue(feeItemName: "平台手續費", value: .literal("0.05"))],
+                    fees: [FeeItemValue(feeItemName: "平台手續費", value: Decimal(literal: "0.05"))],
                     acceptedPaymentMethods: [
                         AcceptedPaymentMethod(
                             paymentMethodName: "信用卡",
                             fees: [
-                                FeeItemValue(feeItemName: "金流手續費", value: .literal("0.02")),
+                                FeeItemValue(feeItemName: "金流手續費", value: Decimal(literal: "0.02")),
                             ]
                         ),
                         AcceptedPaymentMethod(
                             paymentMethodName: "銀行轉帳",
                             fees: [
-                                FeeItemValue(feeItemName: "金流手續費", value: .literal("0.01")),
+                                FeeItemValue(feeItemName: "金流手續費", value: Decimal(literal: "0.01")),
                             ]
                         ),
                     ]

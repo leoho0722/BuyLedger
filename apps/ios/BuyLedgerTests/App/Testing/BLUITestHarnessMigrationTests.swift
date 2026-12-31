@@ -83,7 +83,7 @@ struct BLUITestHarnessMigrationTests {
         let configuration = BLUITestConfiguration(arguments: arguments)
         let makeStateStore = BLUITestHarness(configuration: configuration).stateStoreFactory(
             replacing: { MigrationStateStore(directory: $0, writerBuild: $1) },
-            now: { TestEnvironment.fixedNow }
+            now: { TestEnvironment().fixedNow }
         )
 
         // When
@@ -93,7 +93,7 @@ struct BLUITestHarnessMigrationTests {
         )
 
         // Then
-        let switchTime = EpochMilliseconds(TestEnvironment.fixedNow)
+        let switchTime = EpochMilliseconds(TestEnvironment().fixedNow)
         let switchedState = MigrationState(
             primaryStore: .shared,
             writerBuild: MigrationTestDevice.appVersion,
@@ -184,7 +184,7 @@ struct BLUITestHarnessMigrationTests {
     @Test("要求切換中止的啟動因為空間不足而阻擋")
     func prepare_要求切換中止_因為空間不足而阻擋() async throws {
         // Given
-        let device = try MigrationTestDevice(inserting: [MigrationTestDevice.makeOrderRecord()])
+        let device = try MigrationTestDevice(inserting: [OrderRecord()])
         let configuration = BLUITestConfiguration(
             arguments: ["-BLUITest", "-BLUITestMigration", "notSwitched"]
         )

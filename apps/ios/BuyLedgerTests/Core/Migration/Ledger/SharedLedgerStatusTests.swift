@@ -19,7 +19,7 @@ struct SharedLedgerStatusTests {
     @Test
     func init_記錄過切換改回與退役_時間對應到各自的欄位() async throws {
         // Given
-        let device = try MigrationTestDevice(inserting: [MigrationTestDevice.makeOrderRecord()])
+        let device = try MigrationTestDevice(inserting: [OrderRecord()])
         try await device.importLegacyStore()
         let values = [
             "primarySwitchedAt": "2000",
@@ -55,7 +55,7 @@ struct SharedLedgerStatusTests {
     @Test(arguments: MarkerExample.all)
     func isFilled_各種完成標記_有任何一種就算填入資料(example: MarkerExample) async throws {
         // Given
-        let device = try MigrationTestDevice(inserting: [MigrationTestDevice.makeOrderRecord()])
+        let device = try MigrationTestDevice(inserting: [OrderRecord()])
         try await device.importLegacyStore()
         for (key, value) in example.changes {
             try device.setSharedMeta(key, to: value)
@@ -77,7 +77,7 @@ struct SharedLedgerStatusTests {
     @Test
     func init_之前的版本留下比對與寫回的紀錄_內容對應到各自的欄位() async throws {
         // Given
-        let device = try MigrationTestDevice(inserting: [MigrationTestDevice.makeOrderRecord()])
+        let device = try MigrationTestDevice(inserting: [OrderRecord()])
         try await device.importLegacyStore()
         let matchedAt = EpochMilliseconds(MigrationTestDevice.nextDayTime)
         try device.setSharedMeta("shadowLastCheckAt", to: String(matchedAt.value))
@@ -99,7 +99,7 @@ struct SharedLedgerStatusTests {
     @Test
     func init_只匯入過_沒有退役的紀錄() async throws {
         // Given
-        let device = try MigrationTestDevice(inserting: [MigrationTestDevice.makeOrderRecord()])
+        let device = try MigrationTestDevice(inserting: [OrderRecord()])
         try await device.importLegacyStore()
 
         // When
@@ -121,7 +121,7 @@ struct SharedLedgerStatusTests {
     @Test
     func init_記錄過匯入時的筆數_對應到各自的紀錄種類() async throws {
         // Given
-        let device = try MigrationTestDevice(inserting: [MigrationTestDevice.makeOrderRecord()])
+        let device = try MigrationTestDevice(inserting: [OrderRecord()])
         try await device.importLegacyStore()
         let expected = Dictionary(
             uniqueKeysWithValues: DatasetEntity.allCases.enumerated().map { ($1, $0 + 2) }

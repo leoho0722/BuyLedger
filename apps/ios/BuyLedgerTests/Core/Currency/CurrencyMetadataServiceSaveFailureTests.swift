@@ -26,7 +26,7 @@ struct CurrencyMetadataServiceSaveFailureTests {
     func refreshIfStale_快取寫入失敗_丟出持久化儲存錯誤並保留舊快取() async throws {
         // Given
         let directory = try TemporaryLedgerDirectory()
-        let environment = KotlinReference(SharedLedgerTestSupport.makeEnvironment(in: directory))
+        let environment = KotlinReference(SharedLedgerTestSupport().makeEnvironment(in: directory))
         _ = try await environment.object.makeLegacyImportSession().begin()
         let cache = SharedCurrencyCache(environment: environment)
         try await cache.replaceAll(
@@ -38,9 +38,9 @@ struct CurrencyMetadataServiceSaveFailureTests {
         let responseBody = Data(responseJSON.utf8)
         let httpClient = MockHTTPClient()
         httpClient.dataResult = .success(
-            try BackendClientTestSupport.makeHTTPResponse(body: responseBody)
+            try BackendClientTestSupport().makeHTTPResponse(body: responseBody)
         )
-        let service = CurrencyMetadataServiceTestSupport.makeService(
+        let service = CurrencyMetadataServiceTestSupport().makeService(
             environment: environment,
             httpClient: httpClient,
             now: Date(timeIntervalSince1970: 1_700_000_100)

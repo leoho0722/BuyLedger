@@ -6,14 +6,14 @@
 //
 
 /// `PersistenceContainer.shared` 與 App target SwiftData container 規則的違規與合規案例
-enum DependencyConventionContainerCases {}
+struct DependencyConventionContainerCases {}
 
 // MARK: - Computed Properties
 
 extension DependencyConventionContainerCases {
 
     /// `PersistenceContainer.shared` 規則拒絕的引用與宣告，由 `DependencyConventionScanTests` 彙總
-    static var sharedContainerViolationCases: [DependencyScanViolationCase] {
+    var sharedContainerViolationCases: [DependencyScanViolationCase] {
         [
             DependencyScanViolationCase(
                 name: "正式程式碼讀取共用容器",
@@ -49,7 +49,7 @@ extension DependencyConventionContainerCases {
     }
 
     /// `PersistenceContainer.shared` 規則允許的系統 API 與範圍外宣告，由 `DependencyConventionScanTests` 彙總
-    static var sharedContainerPassingCases: [DependencyScanPassingCase] {
+    var sharedContainerPassingCases: [DependencyScanPassingCase] {
         [
             DependencyScanPassingCase(
                 name: "UIApplication shared 是系統 API",
@@ -69,7 +69,7 @@ extension DependencyConventionContainerCases {
     }
 
     /// App target 的 SwiftData container 規則拒絕的掛載呼叫
-    static var appModelContainerViolationCases: [DependencyScanViolationCase] {
+    var appModelContainerViolationCases: [DependencyScanViolationCase] {
         [
             DependencyScanViolationCase(
                 name: "App View 附掛 SwiftData container",
@@ -85,7 +85,7 @@ extension DependencyConventionContainerCases {
     }
 
     /// App target 的 SwiftData container 規則應接受的案例，包含字串與註解內的規則文字
-    static var appModelContainerPassingCases: [DependencyScanPassingCase] {
+    var appModelContainerPassingCases: [DependencyScanPassingCase] {
         [
             DependencyScanPassingCase(
                 name: "字串與註解內提及 SwiftData container",

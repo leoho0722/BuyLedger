@@ -41,31 +41,31 @@ struct MigrationStatusViewStateTests {
         ),
         ContentCase(
             mode: .notImported,
-            ledger: makeLedger(isImportCompleted: false, issues: [issue]),
+            ledger: .readable(SharedLedgerStatus(isImportCompleted: false, issues: [issue])),
             orderCount: nil,
             issuesContent: .items([issue])
         ),
         ContentCase(
             mode: .sharedPrimary,
-            ledger: makeLedger(isImportCompleted: true),
+            ledger: .readable(SharedLedgerStatus(isImportCompleted: true)),
             orderCount: .init(entity: .order, legacyCount: 120, sharedCount: 120),
             issuesContent: .empty
         ),
         ContentCase(
             mode: .sharedPrimary,
-            ledger: makeLedger(isImportCompleted: true, importedOrderCount: nil),
+            ledger: .readable(SharedLedgerStatus(isImportCompleted: true, importedOrderCount: nil)),
             orderCount: .init(entity: .order, legacyCount: nil, sharedCount: nil),
             issuesContent: .empty
         ),
         ContentCase(
             mode: .needsAttention(.switchAborted),
-            ledger: makeLedger(isImportCompleted: true, issues: [issue]),
+            ledger: .readable(SharedLedgerStatus(isImportCompleted: true, issues: [issue])),
             orderCount: .init(entity: .order, legacyCount: 120, sharedCount: 120),
             issuesContent: .items([issue])
         ),
         ContentCase(
             mode: .needsAttention(.repeatedFailures),
-            ledger: makeLedger(isImportCompleted: false, issues: [issue]),
+            ledger: .readable(SharedLedgerStatus(isImportCompleted: false, issues: [issue])),
             orderCount: .init(entity: .order, legacyCount: 121, sharedCount: nil),
             issuesContent: .items([issue])
         ),
@@ -100,12 +100,12 @@ struct MigrationStatusViewStateTests {
         MessageCase(mode: .sharedPrimary, ledger: .unreadable, expectedKey: nil),
         MessageCase(
             mode: .sharedPrimary,
-            ledger: makeLedger(isImportCompleted: true),
+            ledger: .readable(SharedLedgerStatus(isImportCompleted: true)),
             expectedKey: "settings.migration.message.migrated"
         ),
         MessageCase(
             mode: .sharedPrimary,
-            ledger: makeLedger(isImportCompleted: false),
+            ledger: .readable(SharedLedgerStatus(isImportCompleted: false)),
             expectedKey: "settings.migration.message.startedEmpty"
         ),
         MessageCase(
@@ -190,8 +190,10 @@ struct MigrationStatusViewStateTests {
     @Test
     func isStartedEmpty_沒有匯入過的帳本_不說明匯入時的筆數() {
         // Given
-        let imported = makeState(ledger: Self.makeLedger(isImportCompleted: true))
-        let startedEmpty = makeState(ledger: Self.makeLedger(isImportCompleted: false))
+        let imported = makeState(ledger: .readable(SharedLedgerStatus(isImportCompleted: true)))
+        let startedEmpty = makeState(
+            ledger: .readable(SharedLedgerStatus(isImportCompleted: false))
+        )
         let unreadable = makeState(ledger: .unreadable)
 
         // When
@@ -244,7 +246,7 @@ struct MigrationStatusViewStateTests {
     @Test(.timeLimit(.hangLimit))
     func receive_切換並退役之後_列出切換與退役的時間() async throws {
         // Given
-        let device = try MigrationTestDevice(inserting: [MigrationTestDevice.makeOrderRecord()])
+        let device = try MigrationTestDevice(inserting: [OrderRecord()])
         let assembly = device.makeAssembly(at: MigrationTestDevice.switchTime)
 
         // When
@@ -271,7 +273,7 @@ struct MigrationStatusViewStateTests {
     @Test(.timeLimit(.hangLimit))
     func countsContent_切換之後再啟動_仍是匯入當時的筆數() async throws {
         // Given
-        let device = try MigrationTestDevice(inserting: [MigrationTestDevice.makeOrderRecord()])
+        let device = try MigrationTestDevice(inserting: [OrderRecord()])
         let firstLaunch = await device.launch()
         try await firstLaunch.orders.putOrder(.fixture(id: "B0001"))
         try await firstLaunch.terminate()
@@ -303,7 +305,7 @@ struct MigrationStatusViewStateTests {
     @Test(.timeLimit(.hangLimit))
     func receive_切換中止_顯示阻擋的原因且可以重新檢查() async throws {
         // Given
-        let device = try MigrationTestDevice(inserting: [MigrationTestDevice.makeOrderRecord()])
+        let device = try MigrationTestDevice(inserting: [OrderRecord()])
         try await device.importLegacyStore()
         try device.changeSharedOrdersAfterEachImport()
         let checksum = try await device.legacyChecksum()
@@ -442,37 +444,39 @@ extension MigrationStatusViewStateTests {
     }
 }
 
-// MARK: - Private Method
+// MARK: - Init
 
-private extension MigrationStatusViewStateTests {
+private extension SharedLedgerStatus {
 
-    /// 組出訂單目前有 122 筆的共用資料庫紀錄
+    /// 建立訂單目前有 122 筆的共用資料庫紀錄
     ///
     /// - Parameters:
     ///   - isImportCompleted: 匯入是否完成
     ///   - importedOrderCount: 匯入完成時的訂單筆數，讀不懂時為 `nil`；沒有完成時不使用
     ///   - issues: 記錄過的問題
-    /// - Returns: 讀得出狀態的讀取結果
-    static func makeLedger(
+    init(
         isImportCompleted: Bool,
         importedOrderCount: Int? = 120,
         issues: [MigrationIssue] = []
-    ) -> SharedLedgerAccess {
-        .readable(
-            SharedLedgerStatus(
-                importCompletedAt: isImportCompleted ? EpochMilliseconds(1_000) : nil,
-                lastImportOutcome: nil,
-                consecutiveImportFailures: 0,
-                switchedAt: nil,
-                landedAt: nil,
-                recordCounts: [.order: 122],
-                issues: issues,
-                importedRecordCounts: isImportCompleted
-                    ? importedOrderCount.map { [.order: $0] }
-                    : nil
-            )
+    ) {
+        self.init(
+            importCompletedAt: isImportCompleted ? EpochMilliseconds(1_000) : nil,
+            lastImportOutcome: nil,
+            consecutiveImportFailures: 0,
+            switchedAt: nil,
+            landedAt: nil,
+            recordCounts: [.order: 122],
+            issues: issues,
+            importedRecordCounts: isImportCompleted
+                ? importedOrderCount.map { [.order: $0] }
+                : nil
         )
     }
+}
+
+// MARK: - Private Method
+
+private extension MigrationStatusViewStateTests {
 
     /// 組出以共用資料庫為主時的內容
     ///

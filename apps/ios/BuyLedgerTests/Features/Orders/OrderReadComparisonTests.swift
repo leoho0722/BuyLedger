@@ -104,6 +104,6 @@ private extension OrderReadComparisonTests {
     /// - Parameter ids: 訂單編號
     /// - Returns: 依傳入順序排列的訂單
     func makeOrders(_ ids: [String]) -> [LedgerOrder] {
-        ids.map { OrderTestSupport.makeOrder(id: $0) }
+        ids.map { OrderTestSupport().makeOrder(id: $0) }
     }
 }

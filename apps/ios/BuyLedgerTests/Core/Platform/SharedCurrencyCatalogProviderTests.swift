@@ -45,7 +45,7 @@ struct SharedCurrencyCatalogProviderTests {
         let provider = makeProvider(records: records) {
             () throws(CurrencyMetadataServiceError) in
             throw .persistence(
-                .storage(.fetchFailed(underlying: TestErrors.makeUnderlyingError(message: "毀損")))
+                .storage(.fetchFailed(underlying: TestErrors().makeUnderlyingError(message: "毀損")))
             )
         }
 
@@ -84,7 +84,7 @@ struct SharedCurrencyCatalogProviderTests {
     ///
     /// - Parameter testCase: 底層錯誤與預期的類別
     /// - Throws: 刷新失敗時丟出錯誤
-    @Test("遠端失敗時帶出對應的網路失敗類別", arguments: NetworkFailureTestSupport.makeCases())
+    @Test("遠端失敗時帶出對應的網路失敗類別", arguments: NetworkFailureTestSupport().makeCases())
     func refreshIfStale_遠端失敗_交回網路失敗(testCase: NetworkFailureTestSupport.Case) async throws {
         // Given
         let provider = makeProvider(records: EventLog()) {
@@ -118,7 +118,7 @@ struct SharedCurrencyCatalogProviderTests {
             []
         } refreshIfStale: { _ throws(CurrencyMetadataServiceError) in
             throw .persistence(
-                .storage(.saveFailed(underlying: TestErrors.makeUnderlyingError(message: "寫入")))
+                .storage(.saveFailed(underlying: TestErrors().makeUnderlyingError(message: "寫入")))
             )
         }
 
@@ -240,7 +240,7 @@ private extension SharedCurrencyCatalogProviderTests {
             return "stillFresh"
 
         case .networkFailed(let failed):
-            return "network:\(NetworkFailureTestSupport.label(of: failed.value.failure))"
+            return "network:\(NetworkFailureTestSupport().label(of: failed.value.failure))"
 
         case .emptyResponse:
             return "emptyResponse"
