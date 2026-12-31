@@ -66,7 +66,7 @@ identifier 的定位原則、常數的定義形式與命名、App 端掛載位�
 - **導覽只放 Page Object**；`XCTestCase` extension 放需要 `XCTestCase` 的 `require*`、共用斷言、版面判定與轉向，`<TypeUnderTest>TestSupport.swift` 只放該資料夾專用、不查詢畫面的斷言與固定值；會查詢畫面或截圖的共用斷言，各畫面通用的寫在 `XCTestCase` extension，針對特定版面或對象的整組斷言寫成持有 `app` 的 struct (如 `OrdersRegularColumnVerifier`)；只比對傳入的值、失敗時才附診斷截圖的斷言不算查詢畫面。
 - **共用 helper 依使用範圍放置**：只有一個測試資料夾使用的 `<TypeUnderTest>TestSupport.swift` 放該資料夾，跨資料夾共用的放 `Support/` 或 Page Object；持有 `app` 的 struct 一律放 `Support/`，命名守門只允許 `Tests/` 下有 `*UITests.swift` 與 `*TestSupport.swift`。`<TypeUnderTest>TestSupport.swift` 的斷言與 Support 相同，失敗時經 `stopWithDiagnostics` 丟錯 (如 `Tests/Orders/Filters/OrdersUITestSupport.swift`)。
     - 放置規則以本條為準，不寫進 spec。
-- **helper 與固定值寫成 `struct` 與 instance 成員，只有固定幾個值的寫成 `enum`**，例如 `LaunchOptions.LoadFailure`；多個型別共用的種子編號與系統識別碼 (`LookupSeedFixture`、`SystemAccessibilityID`) 才是沒有 case 的 `enum` 加 `static let`。
+- **helper 與固定值寫成 `struct` 與 instance 成員，只有固定幾個值的寫成 `enum`**，例如 `LaunchOptions.LoadFailure`；`static` 的條件和正式程式碼相同，見 `apps/ios/CLAUDE.md`「ios-dev-kit 的適用範圍」，多個型別共用的種子編號與系統識別碼 (`LookupSeedFixture`、`SystemAccessibilityID`) 才是沒有 case 的 `enum` 加 `static let`。
 
 ## 命名與測試結構
 

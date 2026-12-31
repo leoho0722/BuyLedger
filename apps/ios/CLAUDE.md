@@ -186,8 +186,7 @@
 - **正式程式碼的 `static` 條件比 kit 嚴格**：建立實例的工廠寫成 `init`，沒有狀態的 helper 寫成 instance 成員或輸入型別的 extension，不因為是純函式就用 `static`。只有下列情況才用 `static`：
   - 語言或框架要求的成員，例如 `VersionedSchema` 與 `FormatStyle` 的點語法；樣式用不到點語法時不加存取子。
   - 多個型別共用的具名常數，以及以字面值強制解包的常數 (如 `AppLanguage` 的隱私權網址)。
-  - 現成的實例 (`previewValue`、`sample`、`makeSample(…)`)：改成 `init` 時，會和逐一成員的 `init` 分不出來。
-  - kit 的 `previewValue` 樣板寫 `RuntimeEnvironment.allowsPreviewStub`，這裡是 instance 成員，寫成 `RuntimeEnvironment().allowsPreviewStub`。
+  - 現成的實例 (`previewValue`、`sample`、`makeSample(…)`)：改成 `init` 時，會和逐一成員的 `init` 分不出來。kit 的 `previewValue` 樣板要把 `RuntimeEnvironment.allowsPreviewStub` 改成 `RuntimeEnvironment().allowsPreviewStub`，它在這裡是 instance 成員。
 - **架構、導覽、依賴注入與專案結構不依 kit，也不以 kit 判定違規**：kit 以純 Swift 的 App 為前提，由 Swift 的 ViewModel 與 Service 持有邏輯與資料；本專案的這些部分在 `shared/`，以本檔、`.claude/rules/` 與 `shared/CLAUDE.md` 為準。
   - 樣板內和這些規則不同的部分 (如 ViewModel、從環境取得 Service) 不使用。
 

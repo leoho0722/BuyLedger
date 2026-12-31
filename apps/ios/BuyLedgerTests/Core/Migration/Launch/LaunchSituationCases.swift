@@ -1028,11 +1028,6 @@ private extension LaunchSituationCases {
             ),
         ]
     }
-}
-
-// MARK: - Private Method
-
-private extension LaunchSituationCases {
 
     /// 建立開啟共用資料庫連續讓 App 終止之後看到的狀況
     ///
