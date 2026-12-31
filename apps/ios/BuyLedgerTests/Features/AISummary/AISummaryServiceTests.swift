@@ -105,11 +105,15 @@ struct AISummaryServiceTests {
         #expect(messages == [["role": "user", "content": "摘要提示"]])
     }
 
-    /// 驗證正式 App 的摘要連線沒有快取，摘要內容不會寫入磁碟
-    @Test("正式的摘要連線不使用快取")
-    func sessionConfiguration_正式的連線_沒有快取() {
+    /// 驗證傳入的連線設定有快取時，建立 Service 之後快取已關閉，摘要內容不會寫入磁碟
+    @Test("摘要連線不使用快取")
+    func init_連線設定有快取_關閉快取() {
+        // Given
+        let configuration = URLSessionConfiguration.ephemeral
+        configuration.urlCache = URLCache(memoryCapacity: 1_024, diskCapacity: 0)
+
         // When
-        let configuration = AISummaryService.Connection().sessionConfiguration
+        _ = AISummaryService(sessionConfiguration: configuration)
 
         // Then
         #expect(configuration.urlCache == nil)

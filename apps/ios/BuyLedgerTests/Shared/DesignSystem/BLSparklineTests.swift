@@ -74,31 +74,27 @@ struct BLSparklineTests {
         #expect(titles.series == "近一年")
     }
 
-    /// 驗證英文 locale 下，預設資料點朗讀文字依 `locale` 解析為英文，不寫死正體中文
+    /// 驗證語言是英文時，預設的資料點朗讀文字是英文，不寫死正體中文
     @Test
-    func defaultOrdinalDescription_英文環境_顯示英文順位() {
+    func chartPointDescription_英文_顯示英文順位() {
         // Given
         let ordinal = 2
 
         // When
-        let text = BLSparkline.DefaultOrdinalDescription(
-            locale: AppLanguage.english.locale
-        ).text(for: ordinal)
+        let text = AppLanguage.english.chartPointDescription(ordinal: ordinal)
 
         // Then
         #expect(text == "Point 2")
     }
 
-    /// 驗證正體中文 locale 下，預設資料點朗讀文字依 `locale` 解析為正體中文
+    /// 驗證語言是正體中文時，預設的資料點朗讀文字是正體中文
     @Test
-    func defaultOrdinalDescription_正體中文環境_顯示中文順位() {
+    func chartPointDescription_正體中文_顯示中文順位() {
         // Given
         let ordinal = 2
 
         // When
-        let text = BLSparkline.DefaultOrdinalDescription(
-            locale: AppLanguage.traditionalChinese.locale
-        ).text(for: ordinal)
+        let text = AppLanguage.traditionalChinese.chartPointDescription(ordinal: ordinal)
 
         // Then
         #expect(text == "第 2 筆")

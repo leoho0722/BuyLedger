@@ -111,7 +111,7 @@ private extension BLPhotoViewer {
                 .onTapGesture(count: 2) {
                     toggleZoom()
                 }
-                .animation(ZoomMotion(isReduced: reduceMotion).animation, value: zoomScale)
+                .animation(zoomAnimation(isMotionReduced: reduceMotion), value: zoomScale)
                 .accessibilityLabel("orders.edit.label.orderPhotos")
                 .accessibilityIdentifier(BLAccessibilityID.PhotoViewer.image(index: index))
         } else {
@@ -131,20 +131,16 @@ private extension BLPhotoViewer {
     }
 }
 
-// MARK: - Nested Types
+// MARK: - Internal Method
 
 extension BLPhotoViewer {
 
-    /// 依系統偏好決定的縮放動畫
-    struct ZoomMotion {
-
-        /// 是否已開啟「減少動態效果」
-        let isReduced: Bool
-
-        /// 減少動態效果時為 `nil`，否則為快速動畫
-        var animation: Animation? {
-            isReduced ? nil : .snappy(duration: 0.2)
-        }
+    /// 依系統偏好決定縮放動畫
+    ///
+    /// - Parameter isMotionReduced: 是否已開啟「減少動態效果」
+    /// - Returns: 減少動態效果時為 `nil`，否則為快速動畫
+    func zoomAnimation(isMotionReduced: Bool) -> Animation? {
+        isMotionReduced ? nil : .snappy(duration: 0.2)
     }
 }
 

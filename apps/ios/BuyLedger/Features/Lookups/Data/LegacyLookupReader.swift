@@ -126,7 +126,7 @@ private extension LegacyLookupReader {
             try $0.fetch(FetchDescriptor<Record>())
         }
         return records.sorted { lhs, rhs in
-            LookupNameOrdering().areInIncreasingOrder(lhs[keyPath: name], rhs[keyPath: name])
+            lhs[keyPath: name].precedesInNameOrder(rhs[keyPath: name])
         }
     }
 
