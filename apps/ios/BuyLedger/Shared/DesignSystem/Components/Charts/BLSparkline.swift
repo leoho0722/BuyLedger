@@ -211,16 +211,19 @@ extension BLSparkline {
 
 // MARK: - Internal Method
 
-extension AppLanguage {
+extension BLSparkline {
 
-    /// 圖表資料點的預設朗讀文字，如「第 2 筆」、「Point 2」
+    /// 預設的資料點朗讀文字，如「第 2 筆」、「Point 2」
     ///
-    /// - Parameter ordinal: 該資料點在序列中的順位 (1-based)
-    /// - Returns: 該資料點的朗讀文字
-    func chartPointDescription(ordinal: Int) -> String {
-        resolve(
-            LocalizedStringResource("common.general.label.pointLd", defaultValue: "\(ordinal)")
-        )
+    /// - Parameter locale: 目前的 `Locale`
+    /// - Returns: 由資料點的順位 (1-based) 取得朗讀文字的函式
+    /// - Note: 圖表描述沒有限定在主執行緒，所以這個函式也不限定
+    nonisolated func defaultOrdinalDescription(locale: Locale) -> (_ ordinal: Int) -> String {
+        { ordinal in
+            AppLanguage(locale: locale).resolve(
+                LocalizedStringResource("common.general.label.pointLd", defaultValue: "\(ordinal)")
+            )
+        }
     }
 }
 
@@ -243,7 +246,7 @@ private extension BLSparkline {
         if let pointOrdinalDescription {
             return pointOrdinalDescription
         }
-        return AppLanguage(locale: locale).chartPointDescription(ordinal:)
+        return defaultOrdinalDescription(locale: locale)
     }
 
     /// 供輔助技術讀取的趨勢摘要文字

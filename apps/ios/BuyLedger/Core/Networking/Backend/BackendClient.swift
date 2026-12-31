@@ -156,6 +156,7 @@ private extension BackendRoute {
         components.host = host
         components.path = path
         guard host?.wholeMatch(of: /[A-Za-z0-9\-]+(\.[A-Za-z0-9\-]+)*/) != nil,
+              components.host != nil,
               let url = components.url else {
             throw .transport(
                 underlying: NSError(

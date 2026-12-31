@@ -174,6 +174,7 @@ struct BackendClientTests {
         nil, "", " ", "backend example.invalid", "backend.example.invalid/path",
         "backend.example.invalid\n", "user@backend.example.invalid", "backend.example.invalid:443",
         "https://backend.example.invalid", "backend..example", "$(BACKEND_HOST)",
+        "xn--a",
     ])
     func fetchResponse_主機名稱不正確_不送出請求(host: String?) async throws {
         // Given
