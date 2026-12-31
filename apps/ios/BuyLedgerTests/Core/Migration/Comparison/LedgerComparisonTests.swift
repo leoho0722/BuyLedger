@@ -21,7 +21,7 @@ struct LedgerComparisonTests {
     func compare_共用資料庫的照片不同_記下訂單編號() async throws {
         // Given
         let device = try MigrationTestDevice(
-            inserting: [OrderRecord(photos: [Data([1])])]
+            inserting: [OrderRecord.fixture(photos: [Data([1])])]
         )
         try await device.importLegacyStore()
         let operations = device.makeAssembly().makeOperations()
@@ -59,7 +59,7 @@ struct LedgerComparisonTests {
     func compare_SwiftData沒有訂單而共用資料庫有_不算資料不同() async throws {
         // Given
         let device = try MigrationTestDevice(
-            inserting: [OrderRecord(), CategoryRecord(name: "Snacks")]
+            inserting: [OrderRecord.fixture(), CategoryRecord(name: "Snacks")]
         )
         try await device.importLegacyStore()
         try device.removeLegacyRecords(of: OrderRecord.self)

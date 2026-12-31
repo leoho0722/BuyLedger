@@ -68,6 +68,11 @@ struct SwiftSourceSnapshot<Processed: Sendable>: Sendable {
         self.root = root
         self.files = files
     }
+
+    /// 建立沒有任何檔案的結果，供只處理合成原始碼的案例建立掃描器
+    init() {
+        self.init(root: URL(filePath: "/"), files: [])
+    }
 }
 
 // MARK: - Nested Types
@@ -88,16 +93,6 @@ extension SwiftSourceSnapshot {
 
         /// 詞法處理結果
         let processed: Processed
-    }
-}
-
-// MARK: - Init
-
-extension SwiftSourceSnapshot {
-
-    /// 建立沒有任何檔案的結果，供只處理合成原始碼的案例建立掃描器
-    init() {
-        self.init(root: URL(filePath: "/"), files: [])
     }
 }
 

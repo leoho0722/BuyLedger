@@ -61,7 +61,7 @@ extension AISummaryServiceTestSupport {
             case .messageStop:
                 return "message_stop"
 
-            case let .custom(name, _):
+            case .custom(let name, _):
                 return name
             }
         }
@@ -75,19 +75,19 @@ extension AISummaryServiceTestSupport {
             case .textBlockStart:
                 return #"{"type":"content_block_start","index":0,"content_block":{"type":"text","text":""}}"#
 
-            case let .textDelta(text):
+            case .textDelta(let text):
                 return #"{"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":"\#(text)"}}"#
 
             case .blockStop:
                 return #"{"type":"content_block_stop","index":0}"#
 
-            case let .messageDelta(stopReason):
+            case .messageDelta(let stopReason):
                 return #"{"type":"message_delta","delta":{"stop_reason":"\#(stopReason)","stop_sequence":null}}"#
 
             case .messageStop:
                 return #"{"type":"message_stop"}"#
 
-            case let .custom(_, data):
+            case .custom(_, let data):
                 return data
             }
         }

@@ -22,6 +22,23 @@ struct ParityFixtureLibrary {
     let isRecording: Bool
 }
 
+// MARK: - Init
+
+extension ParityFixtureLibrary {
+
+    /// 使用 repo 內兩個平台共用的對照檔，設定環境變數 `BL_RECORD_PARITY_FIXTURES` 時先重寫再比對
+    ///
+    /// - Parameter name: `shared/fixtures` 內的目錄名稱
+    init(sharedDirectory name: String) {
+        self.init(
+            directory: TestPaths().iosRoot
+                .appending(path: "../../shared/fixtures/\(name)")
+                .standardized,
+            isRecording: ProcessInfo.processInfo.environment["BL_RECORD_PARITY_FIXTURES"] == "1"
+        )
+    }
+}
+
 // MARK: - Internal Method
 
 extension ParityFixtureLibrary {

@@ -24,7 +24,7 @@ final class OrdersRegularColumnScopeUITests: BLUITestCase {
         let orders = try OrdersScreen(app: app).open()
         try XCTSkipUnless(
             try ordersLayout(in: app) == .regular,
-            OrdersRegularColumnScopeUITestSupport.layoutScopeReason
+            OrdersRegularColumnScopeUITestSupport().layoutScopeReason
         )
 
         // When
@@ -46,7 +46,7 @@ final class OrdersRegularColumnScopeUITests: BLUITestCase {
         let orders = try OrdersScreen(app: app).open()
         try XCTSkipUnless(
             try ordersLayout(in: app) == .regular,
-            OrdersRegularColumnScopeUITestSupport.layoutScopeReason
+            OrdersRegularColumnScopeUITestSupport().layoutScopeReason
         )
         try orders.tapOrder(orderID: OrdersSeedFixture.mergeOrderID)
 
@@ -69,7 +69,7 @@ final class OrdersRegularColumnScopeUITests: BLUITestCase {
         let orders = try OrdersScreen(app: app).open()
         try XCTSkipUnless(
             try ordersLayout(in: app) == .regular,
-            OrdersRegularColumnScopeUITestSupport.layoutScopeReason
+            OrdersRegularColumnScopeUITestSupport().layoutScopeReason
         )
 
         // When
@@ -88,7 +88,7 @@ final class OrdersRegularColumnScopeUITests: BLUITestCase {
         let orders = try OrdersScreen(app: app).open()
         try XCTSkipUnless(
             try ordersLayout(in: app) == .regular,
-            OrdersRegularColumnScopeUITestSupport.layoutScopeReason
+            OrdersRegularColumnScopeUITestSupport().layoutScopeReason
         )
         try orders.tapOrder(orderID: OrdersSeedFixture.mergeOrderID)
 
@@ -110,7 +110,7 @@ final class OrdersRegularColumnScopeUITests: BLUITestCase {
         let orders = try OrdersScreen(app: app).open()
         try XCTSkipUnless(
             try ordersLayout(in: app) == .regular,
-            OrdersRegularColumnScopeUITestSupport.layoutScopeReason
+            OrdersRegularColumnScopeUITestSupport().layoutScopeReason
         )
 
         // When
@@ -135,7 +135,7 @@ final class OrdersRegularColumnScopeUITests: BLUITestCase {
         let orders = try OrdersScreen(app: app).open()
         try XCTSkipUnless(
             try ordersLayout(in: app) == .regular,
-            OrdersRegularColumnScopeUITestSupport.layoutScopeReason
+            OrdersRegularColumnScopeUITestSupport().layoutScopeReason
         )
         let detail = try orders.tapOrder(orderID: OrdersSeedFixture.mergeOrderID)
         let verifier = OrdersRegularColumnVerifier(app: app, testCase: self)
@@ -170,7 +170,7 @@ final class OrdersRegularColumnScopeUITests: BLUITestCase {
         let orders = try OrdersScreen(app: app).open()
         try XCTSkipUnless(
             try ordersLayout(in: app) == .regular,
-            OrdersRegularColumnScopeUITestSupport.layoutScopeReason
+            OrdersRegularColumnScopeUITestSupport().layoutScopeReason
         )
         let detail = try orders.tapOrder(orderID: OrdersSeedFixture.mergeOrderID)
         try orders.enterSelectionMode()
@@ -203,7 +203,7 @@ final class OrdersRegularColumnScopeUITests: BLUITestCase {
         let orders = try OrdersScreen(app: app).open()
         try XCTSkipUnless(
             try ordersLayout(in: app) == .regular,
-            OrdersRegularColumnScopeUITestSupport.layoutScopeReason
+            OrdersRegularColumnScopeUITestSupport().layoutScopeReason
         )
         try orders.tapOrder(orderID: OrdersSeedFixture.mergeOrderID)
         try orders.enterSelectionMode()
@@ -233,7 +233,7 @@ final class OrdersRegularColumnScopeUITests: BLUITestCase {
         let orders = try OrdersScreen(app: app).open()
         try XCTSkipUnless(
             try ordersLayout(in: app) == .regular,
-            OrdersRegularColumnScopeUITestSupport.layoutScopeReason
+            OrdersRegularColumnScopeUITestSupport().layoutScopeReason
         )
         try orders.tapOrder(orderID: OrdersSeedFixture.mergeOrderID)
         try orders.enterSelectionMode()
@@ -266,7 +266,7 @@ final class OrdersRegularColumnScopeUITests: BLUITestCase {
         let orders = try OrdersScreen(app: app).open()
         try XCTSkipUnless(
             try ordersLayout(in: app) == .regular,
-            OrdersRegularColumnScopeUITestSupport.layoutScopeReason
+            OrdersRegularColumnScopeUITestSupport().layoutScopeReason
         )
         let detail = try orders.tapOrder(orderID: OrdersSeedFixture.mergeOrderID)
         try assertDetailNavigationBar(in: app, detail: detail)

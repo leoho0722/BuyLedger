@@ -23,7 +23,7 @@ struct SharedLedgerUnavailableTests {
         // Given
         let device = try MigrationTestDevice(
             inserting: (1...300).map {
-                OrderRecord(id: "A" + String($0 + 1_000))
+                OrderRecord.fixture(id: "A" + String($0 + 1_000))
             }
         )
         try await device.importLegacyStore()
@@ -59,7 +59,7 @@ struct SharedLedgerUnavailableTests {
     @Test
     func perform_推斷之後讀得到共用資料庫_匯入SwiftData的訂單() async throws {
         // Given
-        let device = try MigrationTestDevice(inserting: [OrderRecord()])
+        let device = try MigrationTestDevice(inserting: [OrderRecord.fixture()])
         try await device.importLegacyStore()
         // 內容要先全部寫回主檔，只留一個檔案才能換掉再放回去
         try device.executeOnSharedDatabase("PRAGMA journal_mode = DELETE")
@@ -70,7 +70,7 @@ struct SharedLedgerUnavailableTests {
         let inferredStore = device.state?.primaryStore
         try await blockedLaunch.terminate()
         try sharedFileData.write(to: device.sharedDatabaseURL)
-        try device.insert([OrderRecord(id: "B0001")])
+        try device.insert([OrderRecord.fixture(id: "B0001")])
 
         // When
         let launch = await device.launch(
@@ -98,7 +98,7 @@ struct SharedLedgerUnavailableTests {
     @Test
     func perform_推斷不出主要來源時移開_匯入SwiftData的訂單() async throws {
         // Given
-        let device = try MigrationTestDevice(inserting: [OrderRecord()])
+        let device = try MigrationTestDevice(inserting: [OrderRecord.fixture()])
         try await device.importLegacyStore()
         try FileManager.default.removeItem(at: device.stateDirectory.stateFileURL)
         try device.damageSharedDatabase()
@@ -135,7 +135,7 @@ struct SharedLedgerUnavailableTests {
     @Test
     func perform_放回共用資料庫後重試_顯示主內容() async throws {
         // Given
-        let device = try MigrationTestDevice(inserting: [OrderRecord()])
+        let device = try MigrationTestDevice(inserting: [OrderRecord.fixture()])
         try await device.switchToSharedLedger { orders in
             try await orders.putOrder(.fixture(id: "A0002"))
         }

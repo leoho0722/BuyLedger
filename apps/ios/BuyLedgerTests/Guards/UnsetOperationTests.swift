@@ -111,12 +111,17 @@ extension UnsetOperationTests {
 
 // MARK: - Computed Properties
 
-private extension UnsetOperationTests.PlatformCalls {
+extension UnsetOperationTests.PlatformCalls {
 
     /// 系統功能替身的每一個操作
     var all: [Call] {
         systemValueCalls + storeCalls + deviceServiceCalls + networkServiceCalls
     }
+}
+
+// MARK: - Private Method
+
+private extension UnsetOperationTests.PlatformCalls {
 
     /// 系統值、時間變更、設定、Firebase、遙測與診斷的操作
     var systemValueCalls: [Call] {

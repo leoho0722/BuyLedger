@@ -54,7 +54,7 @@ struct LegacyStoreUnavailableTests {
     @Test(arguments: [true, false])
     func perform_還沒切換而SwiftData打不開_要求先復原(hasLaunchedBefore: Bool) async throws {
         // Given
-        let device = try MigrationTestDevice(inserting: [OrderRecord()])
+        let device = try MigrationTestDevice(inserting: [OrderRecord.fixture()])
         if hasLaunchedBefore {
             try await device.importLegacyStore()
         }
@@ -88,7 +88,7 @@ struct LegacyStoreUnavailableTests {
     @Test
     func perform_復原SwiftData並重新啟動_從空白開始並保留原本的檔案() async throws {
         // Given
-        let device = try MigrationTestDevice(inserting: [OrderRecord()])
+        let device = try MigrationTestDevice(inserting: [OrderRecord.fixture()])
         let blockedLaunch = await device.launch(isLegacyStoreAvailable: false)
         let blockedGate = blockedLaunch.status.gate
         try await blockedLaunch.terminate()
@@ -151,7 +151,7 @@ private extension LegacyStoreUnavailableTests {
     /// - Returns: 沒有啟動中的裝置
     /// - Throws: 建立裝置或關閉共用資料庫失敗時丟出錯誤
     func makeSwitchedDevice() async throws -> MigrationTestDevice {
-        let device = try MigrationTestDevice(inserting: [OrderRecord()])
+        let device = try MigrationTestDevice(inserting: [OrderRecord.fixture()])
         try await device.switchToSharedLedger()
         return device
     }

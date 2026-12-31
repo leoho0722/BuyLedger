@@ -41,7 +41,7 @@ extension VisualTokenScanner {
     /// - Returns: 依行號排序的違規位置
     /// - Throws: 規則的正規表示式無法解析時丟出錯誤
     func findViolations(in source: String, file: String) throws -> [VisualTokenViolation] {
-        try VisualTokenRule.all
+        try VisualTokenRule.allCases
             .flatMap { rule in
                 try source.matches(of: Regex(rule.pattern)).map { match in
                     let start = match.output[1].range?.lowerBound ?? match.range.lowerBound

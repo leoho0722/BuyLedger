@@ -24,7 +24,7 @@ struct LaunchPreparationTests {
     @Test("切換後連續終止，移開時不開啟舊檔，接著顯示復原畫面")
     func perform_切換後連續終止而移開_不開啟舊檔並顯示復原畫面() async throws {
         // Given
-        let device = try MigrationTestDevice(inserting: [OrderRecord()])
+        let device = try MigrationTestDevice(inserting: [OrderRecord.fixture()])
         try await device.switchToSharedLedger()
         try recordUnfinishedLaunches(3, on: device)
         let retirement = try #require(device.state?.retirement)
@@ -67,7 +67,7 @@ struct LaunchPreparationTests {
     @Test
     func perform_狀態檔恢復可以讀取_重試後顯示主內容() async throws {
         // Given
-        let device = try MigrationTestDevice(inserting: [OrderRecord()])
+        let device = try MigrationTestDevice(inserting: [OrderRecord.fixture()])
         try await device.importLegacyStore()
         let stateFileURL = device.stateDirectory.stateFileURL
         let item = TestFileItem(url: stateFileURL)
@@ -100,7 +100,7 @@ struct LaunchPreparationTests {
         // Given
         let device = try MigrationTestDevice(
             inserting: [
-                OrderRecord(),
+                OrderRecord.fixture(),
                 CategoryRecord(name: "Snacks"),
                 CategoryRecord(name: "Snacks"),
             ]
@@ -159,7 +159,7 @@ struct LaunchPreparationTests {
         // Given
         let device = try MigrationTestDevice(
             inserting: [
-                OrderRecord(),
+                OrderRecord.fixture(),
                 CategoryRecord(name: "Snacks"),
                 CategoryRecord(name: "Snacks"),
             ]
@@ -192,7 +192,7 @@ struct LaunchPreparationTests {
     @Test("連續終止後不重試，再啟動兩次都阻擋而且不開啟資料庫")
     func perform_切換前連續終止且不重試_兩次啟動都不開啟資料庫() async throws {
         // Given
-        let device = try MigrationTestDevice(inserting: [OrderRecord()])
+        let device = try MigrationTestDevice(inserting: [OrderRecord.fixture()])
         try await device.importLegacyStore()
         try recordUnfinishedLaunches(3, on: device)
         let databaseData = try Data(contentsOf: device.sharedDatabaseURL)
@@ -219,7 +219,7 @@ struct LaunchPreparationTests {
     @Test("連續終止後重試，不開啟舊檔移開再匯入切換")
     func perform_切換前連續終止_重試不開啟舊檔移開後切換() async throws {
         // Given
-        let device = try MigrationTestDevice(inserting: [OrderRecord()])
+        let device = try MigrationTestDevice(inserting: [OrderRecord.fixture()])
         try await device.importLegacyStore()
         try recordUnfinishedLaunches(3, on: device)
         let databaseData = try Data(contentsOf: device.sharedDatabaseURL)
@@ -268,7 +268,7 @@ struct LaunchPreparationTests {
         interruption: InterruptedRetry
     ) async throws {
         // Given
-        let device = try MigrationTestDevice(inserting: [OrderRecord()])
+        let device = try MigrationTestDevice(inserting: [OrderRecord.fixture()])
         try await interruption.prepare(device)
         try recordUnfinishedLaunches(3, on: device)
         let isRetryStarted = LockedValue(false)
@@ -311,7 +311,7 @@ struct LaunchPreparationTests {
     @Test("狀態檔寫不進去時重試不把次數歸零，下次啟動仍不開啟共用資料庫")
     func perform_重試時狀態檔寫不進去_下次啟動仍不開啟共用資料庫() async throws {
         // Given
-        let device = try MigrationTestDevice(inserting: [OrderRecord()])
+        let device = try MigrationTestDevice(inserting: [OrderRecord.fixture()])
         try await device.importLegacyStore()
         try recordUnfinishedLaunches(3, on: device)
         let databaseData = try Data(contentsOf: device.sharedDatabaseURL)
@@ -354,7 +354,7 @@ struct LaunchPreparationTests {
     @Test("沒有訂單時重試途中終止，下次啟動仍不開啟共用資料庫", .timeLimit(.hangLimit))
     func perform_沒有訂單時重試途中終止_下次啟動仍阻擋() async throws {
         // Given
-        let device = try MigrationTestDevice(inserting: [OrderRecord()])
+        let device = try MigrationTestDevice(inserting: [OrderRecord.fixture()])
         try await device.importLegacyStore()
         try device.removeLegacyRecords(of: OrderRecord.self)
         try recordUnfinishedLaunches(3, on: device)
@@ -396,7 +396,7 @@ struct LaunchPreparationTests {
     @Test("切換前連續終止而沒有訂單，移開時不開啟舊檔，從空白開始")
     func perform_切換前連續終止且沒有訂單而移開_不開啟舊檔並從空白開始() async throws {
         // Given
-        let device = try MigrationTestDevice(inserting: [OrderRecord()])
+        let device = try MigrationTestDevice(inserting: [OrderRecord.fixture()])
         try await device.importLegacyStore()
         try device.removeLegacyRecords(of: OrderRecord.self)
         try recordUnfinishedLaunches(3, on: device)
@@ -431,7 +431,7 @@ struct LaunchPreparationTests {
     @Test("不開啟舊檔的移開做到一半，重試以同一個名稱做完")
     func perform_不開啟舊檔移開做到一半_重試做完只留一份() async throws {
         // Given
-        let device = try MigrationTestDevice(inserting: [OrderRecord()])
+        let device = try MigrationTestDevice(inserting: [OrderRecord.fixture()])
         try await device.importLegacyStore()
         let target = device.locations.movedAsideDirectoryPrefix + "20261224T093015123Z"
         try beginMoveAside(to: target, on: device)
@@ -470,7 +470,7 @@ struct LaunchPreparationTests {
     @Test("移開做不完時阻擋，重試做完後匯入並切換")
     func perform_移開做不完_重試做完後切換() async throws {
         // Given
-        let device = try MigrationTestDevice(inserting: [OrderRecord()])
+        let device = try MigrationTestDevice(inserting: [OrderRecord.fixture()])
         try await device.importLegacyStore()
         let target = device.locations.movedAsideDirectoryPrefix + "20261224T093015123Z"
         try beginMoveAside(to: target, on: device)
@@ -502,7 +502,7 @@ struct LaunchPreparationTests {
     @Test("已經切換而連續終止時，重試開啟一次就進入主內容")
     func perform_切換後連續終止三次_重試進入主內容() async throws {
         // Given
-        let device = try MigrationTestDevice(inserting: [OrderRecord()])
+        let device = try MigrationTestDevice(inserting: [OrderRecord.fixture()])
         try await device.switchToSharedLedger()
         try recordUnfinishedLaunches(3, on: device)
         let launch = await device.launch(at: MigrationTestDevice.nextDayTime)
@@ -536,7 +536,7 @@ struct LaunchPreparationTests {
     @Test("沒有狀態檔而連續終止時，重試依共用資料庫的紀錄進入主內容")
     func perform_沒有狀態檔而連續終止_重試推斷後進入主內容() async throws {
         // Given
-        let device = try MigrationTestDevice(inserting: [OrderRecord()])
+        let device = try MigrationTestDevice(inserting: [OrderRecord.fixture()])
         try await device.switchToSharedLedger()
         try FileManager.default.removeItem(at: device.stateDirectory.stateFileURL)
         try recordUnfinishedLaunches(3, on: device)
@@ -564,7 +564,7 @@ struct LaunchPreparationTests {
     @Test("寫不出狀態檔時阻擋，可以寫入之後重試就切換")
     func perform_寫不出狀態檔_可以寫入之後重試就切換() async throws {
         // Given
-        let device = try MigrationTestDevice(inserting: [OrderRecord()])
+        let device = try MigrationTestDevice(inserting: [OrderRecord.fixture()])
         let root = device.locations.rootDirectory
         let legacyChecksum = try await device.legacyChecksum()
         let item = TestFileItem(url: root)
@@ -593,7 +593,7 @@ struct LaunchPreparationTests {
     @Test
     func perform_檢查途中_這次啟動已經計入次數() async throws {
         // Given
-        let device = try MigrationTestDevice(inserting: [OrderRecord()])
+        let device = try MigrationTestDevice(inserting: [OrderRecord.fixture()])
         try await device.importLegacyStore()
         let sequenceFileURL = device.stateDirectory.sequenceFileURL
         let countDuringCheck = LockedValue<Int?>(nil)
@@ -622,7 +622,7 @@ struct LaunchPreparationTests {
     @Test
     func perform_狀態檔由較新的版本寫入_阻擋且不寫檔() async throws {
         // Given
-        let device = try MigrationTestDevice(inserting: [OrderRecord()])
+        let device = try MigrationTestDevice(inserting: [OrderRecord.fixture()])
         try await device.importLegacyStore()
         let stateFileData = Data(#"{"schemaVersion": 2, "primaryStore": "remote"}"#.utf8)
         try stateFileData.write(to: device.stateDirectory.stateFileURL)

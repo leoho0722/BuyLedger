@@ -111,10 +111,11 @@ private extension DesignSystemSourceScaledMetricScanner {
         }
 
         let nsText = text as NSString
+        let argumentExpression = DesignSystemSourcePattern.labeledIdentifierArgument.expression
         var lineNumbers: Set<Int> = []
         for (component, parameterNames) in scaledParameters {
             for argumentRange in callArgumentRanges(of: component, in: nsText) {
-                let arguments = DesignSystemSourcePatterns.labeledIdentifierArgumentPattern.matches(
+                let arguments = argumentExpression.matches(
                     in: text,
                     range: argumentRange
                 )
@@ -141,7 +142,7 @@ private extension DesignSystemSourceScaledMetricScanner {
     /// - Returns: 符合條件的屬性名稱
     func scaledMetricNames(in text: String, isPrivateIncluded: Bool) -> Set<String> {
         let nsText = text as NSString
-        let declarations = DesignSystemSourcePatterns.scaledMetricDeclarationPattern.matches(
+        let declarations = DesignSystemSourcePattern.scaledMetricDeclaration.expression.matches(
             in: text,
             range: NSRange(location: 0, length: nsText.length)
         )

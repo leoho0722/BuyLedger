@@ -22,7 +22,7 @@ struct MigrationStateStoreUpdateTests {
         // Given
         let directory = try MigrationStateTestDirectory()
         defer { directory.remove() }
-        try Data(MigrationStateStoreTestSupport.swiftDataStateJSON.utf8).write(
+        try Data(MigrationStateStoreTestSupport().swiftDataStateJSON.utf8).write(
             to: directory.stateFileURL
         )
         let store = directory.makeStore()
@@ -54,7 +54,7 @@ struct MigrationStateStoreUpdateTests {
         // Given
         let directory = try MigrationStateTestDirectory()
         defer { directory.remove() }
-        try Data(MigrationStateStoreTestSupport.swiftDataStateJSON.utf8).write(
+        try Data(MigrationStateStoreTestSupport().swiftDataStateJSON.utf8).write(
             to: directory.stateFileURL
         )
         let writeCount = Mutex(0)
@@ -149,7 +149,7 @@ struct MigrationStateStoreUpdateTests {
         // Given
         let directory = try MigrationStateTestDirectory()
         defer { directory.remove() }
-        try Data(MigrationStateStoreTestSupport.sharedStateJSON.utf8).write(
+        try Data(MigrationStateStoreTestSupport().sharedStateJSON.utf8).write(
             to: directory.stateFileURL
         )
         let writeCount = Mutex(0)
@@ -188,7 +188,7 @@ struct MigrationStateStoreUpdateTests {
         let directory = try MigrationStateTestDirectory()
         defer { directory.remove() }
         let fileURL = directory.stateFileURL
-        let original = Data(MigrationStateStoreTestSupport.swiftDataStateJSON.utf8)
+        let original = Data(MigrationStateStoreTestSupport().swiftDataStateJSON.utf8)
         try original.write(to: fileURL)
         let synchronizedNames = Mutex<[String]>([])
         let store = MigrationStateStore(
@@ -259,7 +259,7 @@ struct MigrationStateStoreUpdateTests {
         let directory = try MigrationStateTestDirectory()
         defer { directory.remove() }
         let fileURL = directory.stateFileURL
-        let original = Data(MigrationStateStoreTestSupport.swiftDataStateJSON.utf8)
+        let original = Data(MigrationStateStoreTestSupport().swiftDataStateJSON.utf8)
         try original.write(to: fileURL)
         let store = directory.makeStoreWithFailingWriter()
         let originalAccess = store.access
@@ -288,7 +288,7 @@ struct MigrationStateStoreUpdateTests {
         let directory = try MigrationStateTestDirectory()
         defer { directory.remove() }
         let fileURL = directory.stateFileURL
-        let original = Data(MigrationStateStoreTestSupport.swiftDataStateJSON.utf8)
+        let original = Data(MigrationStateStoreTestSupport().swiftDataStateJSON.utf8)
         try original.write(to: fileURL)
         let store = makeStoreWithFailingSynchronization(in: directory.url)
         let originalAccess = store.access
@@ -413,7 +413,7 @@ struct MigrationStateStoreUpdateTests {
         let directory = try MigrationStateTestDirectory()
         defer { directory.remove() }
         let fileURL = directory.stateFileURL
-        try Data(MigrationStateStoreTestSupport.swiftDataStateJSON.utf8).write(to: fileURL)
+        try Data(MigrationStateStoreTestSupport().swiftDataStateJSON.utf8).write(to: fileURL)
         let store = makeStoreWithFailingRestoration(in: directory.url, writeLimit: 1)
 
         // When
@@ -452,7 +452,7 @@ struct MigrationStateStoreUpdateTests {
         let directory = try MigrationStateTestDirectory()
         defer { directory.remove() }
         let fileURL = directory.stateFileURL
-        let original = Data(MigrationStateStoreTestSupport.swiftDataStateJSON.utf8)
+        let original = Data(MigrationStateStoreTestSupport().swiftDataStateJSON.utf8)
         try original.write(to: fileURL)
         let store = makeStoreWithFailingRestoration(in: directory.url, writeLimit: 1)
         #expect(throws: MigrationStateError.self) {
@@ -519,7 +519,7 @@ struct MigrationStateStoreUpdateTests {
         let directory = try MigrationStateTestDirectory()
         defer { directory.remove() }
         let fileURL = directory.stateFileURL
-        try Data(MigrationStateStoreTestSupport.swiftDataStateJSON.utf8).write(to: fileURL)
+        try Data(MigrationStateStoreTestSupport().swiftDataStateJSON.utf8).write(to: fileURL)
         let store = directory.makeStore()
 
         // When
@@ -570,7 +570,7 @@ struct MigrationStateStoreUpdateTests {
         // Given
         let directory = try MigrationStateTestDirectory()
         defer { directory.remove() }
-        try Data(MigrationStateStoreTestSupport.swiftDataStateJSON.utf8).write(
+        try Data(MigrationStateStoreTestSupport().swiftDataStateJSON.utf8).write(
             to: directory.stateFileURL
         )
         let store = directory.makeStore()
@@ -599,7 +599,7 @@ struct MigrationStateStoreUpdateTests {
         let directory = try MigrationStateTestDirectory()
         defer { directory.remove() }
         let fileURL = directory.stateFileURL
-        try Data(MigrationStateStoreTestSupport.swiftDataStateJSON.utf8).write(to: fileURL)
+        try Data(MigrationStateStoreTestSupport().swiftDataStateJSON.utf8).write(to: fileURL)
         let store = directory.makeStore()
         try store.recordImportStart()
 
@@ -620,7 +620,7 @@ struct MigrationStateStoreUpdateTests {
         // Given
         let directory = try MigrationStateTestDirectory()
         defer { directory.remove() }
-        try Data(MigrationStateStoreTestSupport.sharedStateJSON.utf8).write(
+        try Data(MigrationStateStoreTestSupport().sharedStateJSON.utf8).write(
             to: directory.stateFileURL
         )
         let store = directory.makeStore()
@@ -747,7 +747,7 @@ struct MigrationStateStoreUpdateTests {
         let directory = try MigrationStateTestDirectory()
         defer { directory.remove() }
         let fileURL = directory.stateFileURL
-        let original = Data(MigrationStateStoreTestSupport.sharedStateJSON.utf8)
+        let original = Data(MigrationStateStoreTestSupport().sharedStateJSON.utf8)
         try original.write(to: fileURL)
         let store = directory.makeStore()
 
@@ -802,7 +802,7 @@ struct MigrationStateStoreUpdateTests {
         let directory = try MigrationStateTestDirectory()
         defer { directory.remove() }
         let fileURL = directory.stateFileURL
-        let original = Data(MigrationStateStoreTestSupport.sharedStateJSON.utf8)
+        let original = Data(MigrationStateStoreTestSupport().sharedStateJSON.utf8)
         try original.write(to: fileURL)
         let store = directory.makeStore()
 

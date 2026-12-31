@@ -16,12 +16,7 @@ struct LedgerDatasetChecksumTests {
     // MARK: - Properties
 
     /// repo 內的黃金向量目錄
-    private let library = ParityFixtureLibrary(
-        directory: TestPaths().iosRoot
-            .appending(path: "../../shared/fixtures/dataset")
-            .standardized,
-        isRecording: ProcessInfo.processInfo.environment["BL_RECORD_PARITY_FIXTURES"] == "1"
-    )
+    private let library = ParityFixtureLibrary(sharedDirectory: "dataset")
 
     // spectra-scenario: ledger-dataset-checksum / The Swift implementation
     // spectra-scenario: ledger-dataset-checksum / A vector containing non-ASCII text

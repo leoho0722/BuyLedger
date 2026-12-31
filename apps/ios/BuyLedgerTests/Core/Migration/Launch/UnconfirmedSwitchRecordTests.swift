@@ -22,7 +22,7 @@ struct UnconfirmedSwitchRecordTests {
     @Test(arguments: [true, false])
     func perform_切換的紀錄不能確認_重試後依檔案的內容繼續(isWritten: Bool) async throws {
         // Given
-        let device = try MigrationTestDevice(inserting: [OrderRecord()])
+        let device = try MigrationTestDevice(inserting: [OrderRecord.fixture()])
         try await device.importLegacyStore()
         let checksum = try await device.legacyChecksum()
         let launch = await device.launch(
@@ -66,7 +66,7 @@ struct UnconfirmedSwitchRecordTests {
     @Test(arguments: [true, false])
     func perform_還原的紀錄不能確認_重試後依檔案的內容繼續(isWritten: Bool) async throws {
         // Given
-        let device = try MigrationTestDevice(inserting: [OrderRecord()])
+        let device = try MigrationTestDevice(inserting: [OrderRecord.fixture()])
         try await device.importLegacyStore()
         try device.removeLegacyRecords(of: OrderRecord.self)
         let launch = await device.launch(

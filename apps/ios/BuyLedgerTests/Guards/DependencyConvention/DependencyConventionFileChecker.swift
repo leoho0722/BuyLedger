@@ -258,7 +258,7 @@ private extension DependencyConventionFileChecker {
         if file.sourceTree == .production, file.relativePath == compositionRootPath {
             return []
         }
-        let applicablePatterns = DependencySystemValuePattern.all.filter {
+        let applicablePatterns = DependencySystemValuePattern.allCases.filter {
             file.sourceTree == .production || $0.appliesToUnitTests
         }
         return applicablePatterns.flatMap { pattern in

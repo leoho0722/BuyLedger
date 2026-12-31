@@ -184,7 +184,7 @@ struct BLUITestHarnessMigrationTests {
     @Test("要求切換中止的啟動因為空間不足而阻擋")
     func prepare_要求切換中止_因為空間不足而阻擋() async throws {
         // Given
-        let device = try MigrationTestDevice(inserting: [OrderRecord()])
+        let device = try MigrationTestDevice(inserting: [OrderRecord.fixture()])
         let configuration = BLUITestConfiguration(
             arguments: ["-BLUITest", "-BLUITestMigration", "notSwitched"]
         )

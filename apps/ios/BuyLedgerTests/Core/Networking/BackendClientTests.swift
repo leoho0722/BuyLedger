@@ -89,7 +89,7 @@ struct BackendClientTests {
         #expect(
             request.allHTTPHeaderFields == [
                 "Content-Type": "application/json",
-                "X-Firebase-AppCheck": AppCheckTestSupport().token
+                "X-Firebase-AppCheck": AppCheckTestSupport().token,
             ]
         )
     }

@@ -30,7 +30,7 @@ struct SharedExchangeRateProviderTests {
                     base: base,
                     rates: [
                         .jpy: Decimal(literal: "4.7500"),
-                        .usd: Decimal(literal: "0.031250000001")
+                        .usd: Decimal(literal: "0.031250000001"),
                     ],
                     source: "Example Rates"
                 )

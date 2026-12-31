@@ -126,7 +126,7 @@ struct DesignSystemSourceScanTests {
         // When
         let lineNumbers = scanner.violatingLineNumbers(
             in: source,
-            matching: DesignSystemSourcePatterns.namedHueTokenPattern,
+            matching: .namedHueToken,
             shouldHonorExemptions: true
         )
 
@@ -198,7 +198,7 @@ struct DesignSystemSourceScanTests {
 
         // When
         let violations = scanner.findViolations(
-            matching: DesignSystemSourcePatterns.secondaryColorPattern
+            matching: .secondaryColor
         )
 
         // Then
@@ -220,7 +220,7 @@ struct DesignSystemSourceScanTests {
 
         // When
         let violations = scanner.findViolations(
-            matching: DesignSystemSourcePatterns.accentColorPattern
+            matching: .accentColor
         )
 
         // Then
@@ -242,7 +242,7 @@ struct DesignSystemSourceScanTests {
 
         // When
         let violations = scanner.findViolations(
-            matching: DesignSystemSourcePatterns.namedHueTokenPattern
+            matching: .namedHueToken
         )
 
         // Then
@@ -265,7 +265,7 @@ struct DesignSystemSourceScanTests {
 
         // When
         let violations = scanner.findViolations(
-            matching: DesignSystemSourcePatterns.systemColorAPIPattern,
+            matching: .systemColorAPI,
             excludingFilesNamed: ["Color+Semantic.swift"]
         )
 
@@ -288,7 +288,7 @@ struct DesignSystemSourceScanTests {
 
         // When
         let violations = scanner.findViolations(
-            matching: DesignSystemSourcePatterns.rawConstructionPattern,
+            matching: .rawConstruction,
             excludingFilesNamed: ["Color+Semantic.swift"]
         )
 
@@ -309,7 +309,7 @@ struct DesignSystemSourceScanTests {
 
         // When
         let violations = scanner.findViolations(
-            matching: DesignSystemSourcePatterns.colorSchemeDeclarationPattern,
+            matching: .colorSchemeDeclaration,
             excludingFilesNamed: ["BLCardShadow.swift"]
         )
 
@@ -331,7 +331,7 @@ struct DesignSystemSourceScanTests {
 
         // When
         let violations = scanner.findViolations(
-            matching: DesignSystemSourcePatterns.hexInitializerPattern
+            matching: .hexInitializer
         )
 
         // Then

@@ -20,7 +20,8 @@ struct SharedAiSummaryGeneratorCaseTests {
         let subject = AiSummaryFailureCasesParity()
 
         // When
-        let mismatch = await ParityFixtureLibrary.platformCases.mismatch(in: subject)
+        let mismatch = await ParityFixtureLibrary(sharedDirectory: "platform")
+            .mismatch(in: subject)
 
         // Then
         #expect(mismatch == nil)

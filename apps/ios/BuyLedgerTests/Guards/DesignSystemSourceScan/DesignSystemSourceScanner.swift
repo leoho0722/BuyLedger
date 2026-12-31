@@ -69,7 +69,7 @@ extension DesignSystemSourceScanner {
     /// - Returns: 唯一入口以外命中 `localizedString(forCurrencyCode:)` 的位置
     func currencyLookupViolations() -> [Violation] {
         findViolations(
-            matching: DesignSystemSourcePatterns.currencyLookupPattern,
+            matching: .currencyLookup,
             excludingRelativePaths: ["Shared/Localization/CurrencyDisplayName.swift"]
         )
     }
@@ -79,7 +79,7 @@ extension DesignSystemSourceScanner {
     /// - Returns: 唯一入口以外命中 `languageCode?.identifier` 的位置
     func languageDerivationViolations() -> [Violation] {
         findViolations(
-            matching: DesignSystemSourcePatterns.languageDerivationPattern,
+            matching: .languageDerivation,
             excludingRelativePaths: ["Shared/Localization/AppLanguage.swift"]
         )
     }
@@ -94,7 +94,7 @@ extension DesignSystemSourceScanner {
     func sizeClassViolations(in source: String) -> [Int] {
         violatingLineNumbers(
             in: source,
-            matching: DesignSystemSourcePatterns.sizeClassReferencePattern,
+            matching: .sizeClassReference,
             // 規則十一固定不略過行級豁免
             shouldHonorExemptions: false
         )
@@ -109,7 +109,7 @@ extension DesignSystemSourceScanner {
     ///   - shouldHonorExemptions: 是否略過帶有豁免標記的違規行
     /// - Returns: 按檔名與行號排序的設計系統違規清單
     func findViolations(
-        matching pattern: NSRegularExpression,
+        matching pattern: DesignSystemSourcePattern,
         excludingFilesNamed excludedFileNames: Set<String> = [],
         excludingRelativePaths excludedRelativePaths: Set<String> = [],
         shouldHonorExemptions: Bool = true
@@ -147,7 +147,7 @@ extension DesignSystemSourceScanner {
     /// - Returns: 違規行號，從第一行的 1 起算
     func violatingLineNumbers(
         in source: String,
-        matching pattern: NSRegularExpression,
+        matching pattern: DesignSystemSourcePattern,
         shouldHonorExemptions: Bool
     ) -> [Int] {
         violatingLineNumbers(
@@ -243,12 +243,13 @@ private extension DesignSystemSourceScanner {
     func violatingLineNumbers(
         rawLines: [String],
         strippedLines: [String],
-        matching pattern: NSRegularExpression,
+        matching pattern: DesignSystemSourcePattern,
         shouldHonorExemptions: Bool
     ) -> [Int] {
+        let expression = pattern.expression
         var lineNumbers: [Int] = []
         for (index, (rawLine, stripped)) in zip(rawLines, strippedLines).enumerated() {
-            guard lineViolates(pattern, in: stripped) else {
+            guard lineViolates(pattern, matching: expression, in: stripped) else {
                 continue
             }
             if shouldHonorExemptions && exemptionReason(onRawLine: rawLine) != nil {
@@ -263,18 +264,23 @@ private extension DesignSystemSourceScanner {
     ///
     /// - Parameters:
     ///   - pattern: 要比對的違規樣式
+    ///   - expression: 違規樣式的正規表示式，由呼叫端解析一次後逐行使用
     ///   - text: 已剝除註解與字串的一行程式碼
     /// - Returns: 該行是否違反規則
-    func lineViolates(_ pattern: NSRegularExpression, in text: String) -> Bool {
+    func lineViolates(
+        _ pattern: DesignSystemSourcePattern,
+        matching expression: NSRegularExpression,
+        in text: String
+    ) -> Bool {
         let range = NSRange(text.startIndex..<text.endIndex, in: text)
         var hasViolation = false
 
-        pattern.enumerateMatches(in: text, range: range) { result, _, stop in
+        expression.enumerateMatches(in: text, range: range) { result, _, stop in
             guard let result, let matchRange = Range(result.range, in: text) else {
                 return
             }
 
-            if pattern === DesignSystemSourcePatterns.namedHueTokenPattern,
+            if pattern == .namedHueToken,
                result.range(at: 1).location != NSNotFound {
                 guard isBareHueTokenInValuePosition(
                     in: text,

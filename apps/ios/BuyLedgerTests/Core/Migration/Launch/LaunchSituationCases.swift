@@ -54,6 +54,8 @@ extension LaunchSituationCases {
     }
 }
 
+// MARK: - Private Method
+
 private extension LaunchSituationCases {
 
     /// 狀態檔不能用

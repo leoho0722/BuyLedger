@@ -389,7 +389,7 @@ struct SchemaMigrationTests {
         #expect(
             store.orderSources["蝦皮"] == MigratedOrderSource(
                 fees: [
-                    PersistedFeeItemValue(feeItemName: "平台手續費", value: Decimal(literal: "0.06"))
+                    PersistedFeeItemValue(feeItemName: "平台手續費", value: Decimal(literal: "0.06")),
                 ],
                 acceptedPaymentMethods: [
                     PersistedAcceptedPaymentMethod(

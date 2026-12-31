@@ -29,7 +29,7 @@ final class OrdersRegularSearchBarUITests: BLUITestCase {
         let orders = try OrdersScreen(app: app).open()
         try XCTSkipUnless(
             try ordersLayout(in: app) == .regular,
-            OrdersRegularColumnScopeUITestSupport.layoutScopeReason
+            OrdersRegularColumnScopeUITestSupport().layoutScopeReason
         )
         try orders.tapOrder(orderID: OrdersSeedFixture.mergeOrderID)
         let before = try searchBarPositions(of: orders, in: app, context: "直向搜尋前")
@@ -67,7 +67,7 @@ final class OrdersRegularSearchBarUITests: BLUITestCase {
         let orders = try OrdersScreen(app: app).open()
         try XCTSkipUnless(
             try ordersLayout(in: app) == .regular,
-            OrdersRegularColumnScopeUITestSupport.layoutScopeReason
+            OrdersRegularColumnScopeUITestSupport().layoutScopeReason
         )
         try orders.tapOrder(orderID: OrdersSeedFixture.mergeOrderID)
         let before = try searchBarPositions(of: orders, in: app, context: "直向搜尋前")
@@ -106,7 +106,7 @@ final class OrdersRegularSearchBarUITests: BLUITestCase {
         let orders = try OrdersScreen(app: app).open()
         try XCTSkipUnless(
             try ordersLayout(in: app) == .regular,
-            OrdersRegularColumnScopeUITestSupport.layoutScopeReason
+            OrdersRegularColumnScopeUITestSupport().layoutScopeReason
         )
         try orders.tapOrder(orderID: OrdersSeedFixture.mergeOrderID)
         try rotateToLandscape(app)
@@ -145,7 +145,7 @@ final class OrdersRegularSearchBarUITests: BLUITestCase {
         let orders = try OrdersScreen(app: app).open()
         try XCTSkipUnless(
             try ordersLayout(in: app) == .regular,
-            OrdersRegularColumnScopeUITestSupport.layoutScopeReason
+            OrdersRegularColumnScopeUITestSupport().layoutScopeReason
         )
         try orders.tapOrder(orderID: OrdersSeedFixture.mergeOrderID)
         try rotateToLandscape(app)

@@ -21,7 +21,7 @@ struct MigrationAssemblyTests {
     func makeRuntime_第一次啟動_切換後發布模式並提供筆數() async throws {
         // Given
         let device = try MigrationTestDevice(
-            inserting: [CategoryRecord(name: "Snacks"), OrderRecord()]
+            inserting: [CategoryRecord(name: "Snacks"), OrderRecord.fixture()]
         )
         let assembly = device.makeAssembly()
         let service = assembly.makeRuntime().service
@@ -66,7 +66,7 @@ struct MigrationAssemblyTests {
     @MainActor
     func makeRuntime_從主執行緒開始準備_在背景讀取() async throws {
         // Given
-        let device = try MigrationTestDevice(inserting: [OrderRecord()])
+        let device = try MigrationTestDevice(inserting: [OrderRecord.fixture()])
         let isMainThread = LockedValue<Bool?>(nil)
         let database = LegacyDatabaseSpy(device.makeDatabase(), afterRead: 1) {
             isMainThread.setValue(pthread_main_np() != 0)

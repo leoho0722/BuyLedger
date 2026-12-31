@@ -167,7 +167,7 @@ struct MigrationStatusModelTests {
     @Test("連按兩次重新檢查只匯入一次")
     func recheck_連按兩次_只匯入一次() async throws {
         // Given
-        let device = try MigrationTestDevice(inserting: [OrderRecord()])
+        let device = try MigrationTestDevice(inserting: [OrderRecord.fixture()])
         let availableCapacity = LockedValue<Int64?>(0)
         let assembly = device.makeAssembly(readAvailableCapacity: { availableCapacity.value })
         let service = assembly.makeRuntime().service

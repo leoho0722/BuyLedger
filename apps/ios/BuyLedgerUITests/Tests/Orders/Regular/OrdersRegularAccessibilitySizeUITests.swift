@@ -27,7 +27,7 @@ final class OrdersRegularAccessibilitySizeUITests: BLUITestCase {
         _ = try OrdersScreen(app: app).open()
         try XCTSkipUnless(
             try ordersLayout(in: app) == .regular,
-            OrdersRegularColumnScopeUITestSupport.layoutScopeReason
+            OrdersRegularColumnScopeUITestSupport().layoutScopeReason
         )
 
         // Then
@@ -48,7 +48,7 @@ final class OrdersRegularAccessibilitySizeUITests: BLUITestCase {
         _ = try OrdersScreen(app: app).open()
         try XCTSkipUnless(
             try ordersLayout(in: app) == .regular,
-            OrdersRegularColumnScopeUITestSupport.layoutScopeReason
+            OrdersRegularColumnScopeUITestSupport().layoutScopeReason
         )
 
         // When
@@ -67,7 +67,7 @@ final class OrdersRegularAccessibilitySizeUITests: BLUITestCase {
         let orders = try OrdersScreen(app: app).open()
         try XCTSkipUnless(
             try ordersLayout(in: app) == .regular,
-            OrdersRegularColumnScopeUITestSupport.layoutScopeReason
+            OrdersRegularColumnScopeUITestSupport().layoutScopeReason
         )
 
         // When
@@ -101,7 +101,7 @@ final class OrdersRegularAccessibilitySizeUITests: BLUITestCase {
         let orders = try OrdersScreen(app: app).open()
         try XCTSkipUnless(
             try ordersLayout(in: app) == .regular,
-            OrdersRegularColumnScopeUITestSupport.layoutScopeReason
+            OrdersRegularColumnScopeUITestSupport().layoutScopeReason
         )
         try selectCreditCardFilter(on: orders, in: app)
 
@@ -133,7 +133,7 @@ final class OrdersRegularAccessibilitySizeUITests: BLUITestCase {
         let orders = try OrdersScreen(app: app).open()
         try XCTSkipUnless(
             try ordersLayout(in: app) == .regular,
-            OrdersRegularColumnScopeUITestSupport.layoutScopeReason
+            OrdersRegularColumnScopeUITestSupport().layoutScopeReason
         )
         try selectCreditCardFilter(on: orders, in: app)
         try orders.tapRegularHeaderGap()
@@ -170,7 +170,7 @@ final class OrdersRegularAccessibilitySizeUITests: BLUITestCase {
         let orders = try OrdersScreen(app: app).open()
         try XCTSkipUnless(
             try ordersLayout(in: app) == .regular,
-            OrdersRegularColumnScopeUITestSupport.layoutScopeReason
+            OrdersRegularColumnScopeUITestSupport().layoutScopeReason
         )
         try requireCondition(
             !orders.dateChip("thisMonth").isHittableOnScreen,

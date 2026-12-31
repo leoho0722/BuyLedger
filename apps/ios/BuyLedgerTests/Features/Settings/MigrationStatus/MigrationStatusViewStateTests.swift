@@ -246,7 +246,7 @@ struct MigrationStatusViewStateTests {
     @Test(.timeLimit(.hangLimit))
     func receive_切換並退役之後_列出切換與退役的時間() async throws {
         // Given
-        let device = try MigrationTestDevice(inserting: [OrderRecord()])
+        let device = try MigrationTestDevice(inserting: [OrderRecord.fixture()])
         let assembly = device.makeAssembly(at: MigrationTestDevice.switchTime)
 
         // When
@@ -273,7 +273,7 @@ struct MigrationStatusViewStateTests {
     @Test(.timeLimit(.hangLimit))
     func countsContent_切換之後再啟動_仍是匯入當時的筆數() async throws {
         // Given
-        let device = try MigrationTestDevice(inserting: [OrderRecord()])
+        let device = try MigrationTestDevice(inserting: [OrderRecord.fixture()])
         let firstLaunch = await device.launch()
         try await firstLaunch.orders.putOrder(.fixture(id: "B0001"))
         try await firstLaunch.terminate()
@@ -305,7 +305,7 @@ struct MigrationStatusViewStateTests {
     @Test(.timeLimit(.hangLimit))
     func receive_切換中止_顯示阻擋的原因且可以重新檢查() async throws {
         // Given
-        let device = try MigrationTestDevice(inserting: [OrderRecord()])
+        let device = try MigrationTestDevice(inserting: [OrderRecord.fixture()])
         try await device.importLegacyStore()
         try device.changeSharedOrdersAfterEachImport()
         let checksum = try await device.legacyChecksum()

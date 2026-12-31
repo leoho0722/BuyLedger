@@ -36,7 +36,7 @@ struct SwitchAbortTests {
         let secondLaunch = await device.launch()
         let countAfterSecondLaunch = device.summaries.count
         try await secondLaunch.terminate()
-        try device.insert([OrderRecord(id: "A0002")])
+        try device.insert([OrderRecord.fixture(id: "A0002")])
         let thirdLaunch = await device.launch()
 
         // Then
@@ -110,7 +110,7 @@ struct SwitchAbortTests {
     @Test("空間不足時阻擋，清出空間後重試就切換")
     func perform_空間不夠匯入_阻擋且重試後切換() async throws {
         // Given
-        let device = try MigrationTestDevice(inserting: [OrderRecord()])
+        let device = try MigrationTestDevice(inserting: [OrderRecord.fixture()])
         let capacity = LockedValue<Int64>(1)
         let launch = await device.launch(
             device.makeAssembly(
@@ -294,7 +294,7 @@ struct SwitchAbortTests {
     @Test("匯入連續中斷五次之後只有使用者重試才切換")
     func perform_連續中斷五次_重試才切換() async throws {
         // Given
-        let device = try MigrationTestDevice(inserting: [OrderRecord()])
+        let device = try MigrationTestDevice(inserting: [OrderRecord.fixture()])
         let store = MigrationStateStore(
             directory: device.locations.rootDirectory,
             writerBuild: MigrationTestDevice.appVersion
@@ -372,7 +372,7 @@ private extension SwitchAbortTests {
     /// - Returns: 兩邊相同、以 SwiftData 為主的裝置
     /// - Throws: 建立裝置或關閉資料庫失敗時丟出錯誤
     func makeImportedDevice() async throws -> MigrationTestDevice {
-        let device = try MigrationTestDevice(inserting: [OrderRecord()])
+        let device = try MigrationTestDevice(inserting: [OrderRecord.fixture()])
         try await device.importLegacyStore()
         return device
     }

@@ -9,7 +9,7 @@ import Foundation
 
 @testable import BuyLedger
 
-// MARK: - Init
+// MARK: - Internal Method
 
 extension OrderRecord {
 
@@ -21,14 +21,15 @@ extension OrderRecord {
     ///   - currency: 幣別
     ///   - notes: 備註
     ///   - photos: 照片
-    convenience init(
+    /// - Returns: 還沒有加入資料庫的訂單
+    static func fixture(
         id: String = "A0001",
         customerName: String = "Amy",
         currency: CurrencyCode = .twd,
         notes: String = "",
         photos: [Data] = []
-    ) {
-        self.init(
+    ) -> OrderRecord {
+        OrderRecord(
             order: .fixture(
                 id: id,
                 customer: LedgerCustomer(name: customerName, initials: "AM", tier: .regular),

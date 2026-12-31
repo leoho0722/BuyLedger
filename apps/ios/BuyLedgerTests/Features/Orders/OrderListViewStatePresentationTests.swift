@@ -109,6 +109,41 @@ extension OrderListViewStatePresentationTests {
     }
 }
 
+// MARK: - Init
+
+private extension OrderFilterSheetContent {
+
+    /// 建立沒有任何條件的面板
+    ///
+    /// - Parameter isDiscardConfirmationPresented: 是否正在詢問要不要捨棄修改；詢問時代表有修改還沒套用
+    init(isDiscardConfirmationPresented: Bool) {
+        self.init(
+            datePeriod: .all,
+            selectedCategories: [],
+            selectedPaymentMethod: nil,
+            searchText: "",
+            categoryGroups: [],
+            hasActiveFilters: false,
+            hasUnappliedChanges: isDiscardConfirmationPresented,
+            isDiscardConfirmationPresented: isDiscardConfirmationPresented
+        )
+    }
+}
+
+private extension OrderCategoryPickerContent {
+
+    /// 建立剛開啟、沒有任何類別的選擇器
+    init() {
+        self.init(
+            selectedCategories: [],
+            searchText: "",
+            categoryGroups: [],
+            hasUnappliedChanges: false,
+            isDiscardConfirmationPresented: false
+        )
+    }
+}
+
 // MARK: - Computed Properties
 
 extension OrderListViewStatePresentationTests.ModalScenario {
@@ -184,40 +219,5 @@ extension OrderListViewStatePresentationTests.FocusScenario {
                 expected: nil
             ),
         ]
-    }
-}
-
-// MARK: - Init
-
-private extension OrderFilterSheetContent {
-
-    /// 建立沒有任何條件的面板
-    ///
-    /// - Parameter isDiscardConfirmationPresented: 是否正在詢問要不要捨棄修改；詢問時代表有修改還沒套用
-    init(isDiscardConfirmationPresented: Bool) {
-        self.init(
-            datePeriod: .all,
-            selectedCategories: [],
-            selectedPaymentMethod: nil,
-            searchText: "",
-            categoryGroups: [],
-            hasActiveFilters: false,
-            hasUnappliedChanges: isDiscardConfirmationPresented,
-            isDiscardConfirmationPresented: isDiscardConfirmationPresented
-        )
-    }
-}
-
-private extension OrderCategoryPickerContent {
-
-    /// 建立剛開啟、沒有任何類別的選擇器
-    init() {
-        self.init(
-            selectedCategories: [],
-            searchText: "",
-            categoryGroups: [],
-            hasUnappliedChanges: false,
-            isDiscardConfirmationPresented: false
-        )
     }
 }

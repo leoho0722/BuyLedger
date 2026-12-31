@@ -283,7 +283,7 @@ struct MigrationStateStoreReadTests {
         try directory.makeStateFileUnreadable()
         let store = directory.makeStore()
         try FileManager.default.removeItem(at: fileURL)
-        try Data(MigrationStateStoreTestSupport.swiftDataStateJSON.utf8).write(to: fileURL)
+        try Data(MigrationStateStoreTestSupport().swiftDataStateJSON.utf8).write(to: fileURL)
 
         // When
         try store.reloadIfUnreadable()

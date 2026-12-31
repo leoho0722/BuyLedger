@@ -24,7 +24,7 @@ final class RootNavigationRegularColumnsUITests: BLUITestCase {
         try root.goToOrders()
         try XCTSkipUnless(
             try ordersLayout(in: app) == .regular,
-            OrdersRegularColumnScopeUITestSupport.layoutScopeReason
+            OrdersRegularColumnScopeUITestSupport().layoutScopeReason
         )
         let orders = OrdersScreen(app: app)
         let row = orders.orderRow(orderID: OrdersSeedFixture.mergeOrderID)
@@ -89,7 +89,7 @@ final class RootNavigationRegularColumnsUITests: BLUITestCase {
         try root.goToOrders()
         try XCTSkipUnless(
             try ordersLayout(in: app) == .regular,
-            OrdersRegularColumnScopeUITestSupport.layoutScopeReason
+            OrdersRegularColumnScopeUITestSupport().layoutScopeReason
         )
         let orders = OrdersScreen(app: app)
         let detail = try orders.tapOrder(orderID: OrdersSeedFixture.mergeOrderID)
@@ -127,7 +127,7 @@ final class RootNavigationRegularColumnsUITests: BLUITestCase {
         try root.goToOrders()
         try XCTSkipUnless(
             try ordersLayout(in: app) == .regular,
-            OrdersRegularColumnScopeUITestSupport.layoutScopeReason
+            OrdersRegularColumnScopeUITestSupport().layoutScopeReason
         )
         let orders = OrdersScreen(app: app)
         let detail = try orders.tapOrder(orderID: OrdersSeedFixture.mergeOrderID)

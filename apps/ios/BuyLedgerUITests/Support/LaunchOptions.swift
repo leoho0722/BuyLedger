@@ -193,53 +193,42 @@ extension LaunchOptions {
         case persistent
     }
 
-    /// 載入失敗情境，只能使用已宣告的值，每個值都對齊 App 端 `BLUITestLoadFailure`
-    struct LoadFailure: Sendable {
+    /// 載入失敗情境，`rawValue` 對齊 App 端 `BLUITestLoadFailure`
+    enum LoadFailure: String {
 
         /// 訂單載入每次都失敗
-        static let orders = LoadFailure(argument: "orders")
+        case orders
 
         /// 訂單只有第一次讀取先延遲再失敗，重試即成功
-        static let ordersFirstReadOnly = LoadFailure(
-            argument: "ordersFirstReadOnly",
-            isDelayed: true
-        )
+        case ordersFirstReadOnly
 
         /// 訂單每次讀取都先延遲再失敗，用來驗證讀取中離開畫面
-        static let ordersDelayed = LoadFailure(argument: "ordersDelayed", isDelayed: true)
+        case ordersDelayed
 
         /// 開團載入失敗
-        static let campaigns = LoadFailure(argument: "campaigns")
+        case campaigns
 
         /// 主檔載入失敗
-        static let lookups = LoadFailure(argument: "lookups")
+        case lookups
 
         /// 匯率每次讀取都先延遲再失敗，用來驗證讀取中切分頁
-        static let exchangeRatesDelayed = LoadFailure(
-            argument: "exchangeRatesDelayed",
-            isDelayed: true
-        )
+        case exchangeRatesDelayed
 
         /// 從未取得 AI 模型選單，每次讀取都失敗
-        static let aiModels = LoadFailure(argument: "aiModels")
+        case aiModels
 
         /// 只有第一次取得 AI 模型選單失敗，重試即成功
-        static let aiModelsFirstReadOnly = LoadFailure(argument: "aiModelsFirstReadOnly")
-
-        /// 傳給 `-BLUITestLoadFailure` 的值
-        let argument: String
+        case aiModelsFirstReadOnly
 
         /// 失敗之前是否先延遲
-        let isDelayed: Bool
+        var isDelayed: Bool {
+            switch self {
+            case .ordersFirstReadOnly, .ordersDelayed, .exchangeRatesDelayed:
+                return true
 
-        /// 以 App 端認得的值建立
-        ///
-        /// - Parameters:
-        ///   - argument: 傳給 `-BLUITestLoadFailure` 的值
-        ///   - isDelayed: 失敗之前是否先延遲
-        private init(argument: String, isDelayed: Bool = false) {
-            self.argument = argument
-            self.isDelayed = isDelayed
+            case .orders, .campaigns, .lookups, .aiModels, .aiModelsFirstReadOnly:
+                return false
+            }
         }
     }
 
@@ -277,7 +266,7 @@ extension LaunchOptions {
             arguments += ["-UIPreferredContentSizeCategoryName", contentSizeCategory.rawValue]
         }
         arguments += ["-BLUITestCalendarAccess", calendarAccess.rawValue]
-        arguments += ["-BLUITestLoadFailure", loadFailure?.argument ?? "none"]
+        arguments += ["-BLUITestLoadFailure", loadFailure?.rawValue ?? "none"]
         if loadFailure?.isDelayed == true {
             arguments += ["-BLUITestReadDelaySeconds", String(readDelaySeconds)]
         }

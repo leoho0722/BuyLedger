@@ -40,7 +40,7 @@ final class RootNavigationEnglishResidueUITests: BLUITestCase {
 
         // Then
         XCTAssertEqual(
-            ChineseResidueCheck(allowing: SeedUserContentFixture.all).verify(texts),
+            ChineseResidueCheck(allowing: SeedUserContentFixture().all).verify(texts),
             .passed
         )
         let unchanged = [
@@ -76,7 +76,7 @@ final class RootNavigationEnglishResidueUITests: BLUITestCase {
 
         // Then
         XCTAssertEqual(
-            ChineseResidueCheck(allowing: SeedUserContentFixture.languageEndonyms).verify(texts),
+            ChineseResidueCheck(allowing: SeedUserContentFixture().languageEndonyms).verify(texts),
             .passed
         )
     }

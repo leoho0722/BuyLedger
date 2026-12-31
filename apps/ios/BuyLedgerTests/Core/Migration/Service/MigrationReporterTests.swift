@@ -21,7 +21,7 @@ struct MigrationReporterTests {
     @Test
     func makeReport_共用資料庫打不開_回報打不開() async throws {
         // Given
-        let device = try MigrationTestDevice(inserting: [OrderRecord()])
+        let device = try MigrationTestDevice(inserting: [OrderRecord.fixture()])
         try await device.importLegacyStore()
         try device.damageSharedDatabase()
         let operations = device.makeAssembly().makeOperations()
@@ -45,7 +45,7 @@ struct MigrationReporterTests {
     @Test
     func makeReport_讀不出遷移狀態_回報讀不出來() async throws {
         // Given
-        let device = try MigrationTestDevice(inserting: [OrderRecord()])
+        let device = try MigrationTestDevice(inserting: [OrderRecord.fixture()])
         try await device.importLegacyStore()
         try device.makeSharedStatusUnreadable()
         let operations = device.makeAssembly().makeOperations()
@@ -65,7 +65,7 @@ struct MigrationReporterTests {
     @Test
     func makeReport_SwiftData沒有開啟_不開啟也不回報筆數() async throws {
         // Given
-        let device = try MigrationTestDevice(inserting: [OrderRecord()])
+        let device = try MigrationTestDevice(inserting: [OrderRecord.fixture()])
         let operations = device.makeAssembly().makeOperations()
 
         // When
@@ -85,7 +85,7 @@ struct MigrationReporterTests {
     @Test
     func makeReport_切換並退役之後_回報兩個時間與匯入時的筆數() async throws {
         // Given
-        let device = try MigrationTestDevice(inserting: [OrderRecord()])
+        let device = try MigrationTestDevice(inserting: [OrderRecord.fixture()])
         try await device.launch().terminate()
         let operations = device.makeAssembly(at: MigrationTestDevice.nextDayTime).makeOperations()
         try #require(await operations.ledger.open().status != nil)
@@ -150,7 +150,7 @@ struct MigrationReporterTests {
     @Test
     func makeReport_SwiftData打不開_不回報筆數() async throws {
         // Given
-        let device = try MigrationTestDevice(inserting: [OrderRecord()])
+        let device = try MigrationTestDevice(inserting: [OrderRecord.fixture()])
         let operations = device.makeAssembly(isLegacyStoreAvailable: false).makeOperations()
         operations.reporter.legacyStore.open()
 
