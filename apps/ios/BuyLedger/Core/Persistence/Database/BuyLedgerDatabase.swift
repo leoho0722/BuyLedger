@@ -76,7 +76,7 @@ actor BuyLedgerDatabase {
 
 extension BuyLedgerDatabase {
 
-    /// Preview 使用已載入範例訂單與預設幣別的記憶體資料庫，每次取用都建立新的一份
+    /// Preview 使用已載入範例訂單與範例幣別的記憶體資料庫，每次取用都建立新的一份
     static var previewValue: BuyLedgerDatabase {
         assert(
             RuntimeEnvironment().allowsPreviewStub,
