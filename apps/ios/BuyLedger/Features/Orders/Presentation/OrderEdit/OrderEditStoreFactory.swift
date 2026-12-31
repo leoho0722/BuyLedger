@@ -29,14 +29,16 @@ extension OrderEditStoreFactory {
     ///
     /// - Parameter environment: App 的共用物件
     init(environment: KotlinReference<SharedEnvironment>) {
-        self.init(make: { seed in
-            let handle = SharedStoreHandle(
-                source: Source(environment.object.makeOrderEditStore(seed: seed))
-            )
-            // 讀取完成得夠快時，第一份狀態就可以編輯，不會再有「讀取中變成可以編輯」的改變
-            handle.host.focusedField = handle.host.viewState.initialFocus
-            return handle
-        })
+        self.init(
+            make: { seed in
+                let handle = SharedStoreHandle(
+                    source: Source(environment.object.makeOrderEditStore(seed: seed))
+                )
+                // 讀取完成得夠快時，第一份狀態就可以編輯，不會再有「讀取中變成可以編輯」的改變
+                handle.host.focusedField = handle.host.viewState.initialFocus
+                return handle
+            }
+        )
     }
 }
 

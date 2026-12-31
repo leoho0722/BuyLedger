@@ -29,16 +29,18 @@ extension CampaignEditFormStoreFactory {
     ///
     /// - Parameter environment: App 的共用物件
     init(environment: KotlinReference<SharedEnvironment>) {
-        self.init(make: { request in
-            SharedStoreHandle(
-                source: Source(
-                    environment.object.makeCampaignEditFormStore(
-                        windowId: request.windowID,
-                        campaignId: request.campaignID
+        self.init(
+            make: { request in
+                SharedStoreHandle(
+                    source: Source(
+                        environment.object.makeCampaignEditFormStore(
+                            windowId: request.windowID,
+                            campaignId: request.campaignID
+                        )
                     )
                 )
-            )
-        })
+            }
+        )
     }
 }
 

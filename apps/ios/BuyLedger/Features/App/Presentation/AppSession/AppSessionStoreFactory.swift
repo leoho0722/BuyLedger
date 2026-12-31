@@ -35,11 +35,15 @@ extension AppSessionStoreFactory {
         preparer: any SharedCapabilities.AppLaunchPreparer
     ) {
         let preparer = KotlinReference(preparer)
-        self.init(make: {
-            SharedStoreHandle(
-                source: Source(environment.object.makeAppSessionStore(preparer: preparer.object))
-            )
-        })
+        self.init(
+            make: {
+                SharedStoreHandle(
+                    source: Source(
+                        environment.object.makeAppSessionStore(preparer: preparer.object)
+                    )
+                )
+            }
+        )
     }
 }
 

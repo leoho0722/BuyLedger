@@ -29,13 +29,15 @@ extension SettingsStoreFactory {
     ///
     /// - Parameter environment: App 的共用物件
     init(environment: KotlinReference<SharedEnvironment>) {
-        self.init(make: { request in
-            let facade = environment.object.makeSettingsStore(
-                appVersion: request.appVersion,
-                legacyData: request.legacyData.sharedState
-            )
-            return SharedStoreHandle(source: Source(facade))
-        })
+        self.init(
+            make: { request in
+                let facade = environment.object.makeSettingsStore(
+                    appVersion: request.appVersion,
+                    legacyData: request.legacyData.sharedState
+                )
+                return SharedStoreHandle(source: Source(facade))
+            }
+        )
     }
 }
 

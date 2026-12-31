@@ -29,11 +29,13 @@ extension OrderDetailStoreFactory {
     ///
     /// - Parameter environment: App 的共用物件
     init(environment: KotlinReference<SharedEnvironment>) {
-        self.init(make: { orderID in
-            SharedStoreHandle(
-                source: Source(environment.object.makeOrderDetailStore(orderId: orderID))
-            )
-        })
+        self.init(
+            make: { orderID in
+                SharedStoreHandle(
+                    source: Source(environment.object.makeOrderDetailStore(orderId: orderID))
+                )
+            }
+        )
     }
 }
 

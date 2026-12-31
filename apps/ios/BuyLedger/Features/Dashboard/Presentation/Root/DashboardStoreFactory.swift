@@ -28,9 +28,11 @@ extension DashboardStoreFactory {
     ///
     /// - Parameter environment: App 的共用物件
     init(environment: KotlinReference<SharedEnvironment>) {
-        self.init(make: {
-            SharedStoreHandle(source: Source(environment.object.makeDashboardStore()))
-        })
+        self.init(
+            make: {
+                SharedStoreHandle(source: Source(environment.object.makeDashboardStore()))
+            }
+        )
     }
 }
 

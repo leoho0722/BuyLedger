@@ -28,11 +28,13 @@ extension OrderSourceManagementStoreFactory {
     ///
     /// - Parameter environment: App 的共用物件
     init(environment: KotlinReference<SharedEnvironment>) {
-        self.init(make: {
-            SharedStoreHandle(
-                source: Source(environment.object.makeOrderSourceManagementStore())
-            )
-        })
+        self.init(
+            make: {
+                SharedStoreHandle(
+                    source: Source(environment.object.makeOrderSourceManagementStore())
+                )
+            }
+        )
     }
 }
 

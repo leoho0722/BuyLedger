@@ -29,11 +29,13 @@ extension CampaignListStoreFactory {
     ///
     /// - Parameter environment: App 的共用物件
     init(environment: KotlinReference<SharedEnvironment>) {
-        self.init(make: { windowID in
-            SharedStoreHandle(
-                source: Source(environment.object.makeCampaignListStore(windowId: windowID))
-            )
-        })
+        self.init(
+            make: { windowID in
+                SharedStoreHandle(
+                    source: Source(environment.object.makeCampaignListStore(windowId: windowID))
+                )
+            }
+        )
     }
 }
 

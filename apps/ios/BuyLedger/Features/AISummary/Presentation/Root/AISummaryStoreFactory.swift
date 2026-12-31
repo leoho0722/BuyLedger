@@ -29,17 +29,19 @@ extension AISummaryStoreFactory {
     ///
     /// - Parameter environment: App 的共用物件
     init(environment: KotlinReference<SharedEnvironment>) {
-        self.init(make: { request in
-            SharedStoreHandle(
-                source: Source(
-                    environment.object.makeAiSummaryStore(
-                        prompt: request.prompt,
-                        providerId: request.providerID,
-                        chosenModel: request.chosenModel
+        self.init(
+            make: { request in
+                SharedStoreHandle(
+                    source: Source(
+                        environment.object.makeAiSummaryStore(
+                            prompt: request.prompt,
+                            providerId: request.providerID,
+                            chosenModel: request.chosenModel
+                        )
                     )
                 )
-            )
-        })
+            }
+        )
     }
 }
 

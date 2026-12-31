@@ -29,15 +29,17 @@ extension LookupManagementStoreFactory {
     ///
     /// - Parameter environment: App 的共用物件
     init(environment: KotlinReference<SharedEnvironment>) {
-        self.init(make: { kind in
-            SharedStoreHandle(
-                source: Source(
-                    environment.object.makeLookupManagementStore(
-                        kind: kind.sharedKind
+        self.init(
+            make: { kind in
+                SharedStoreHandle(
+                    source: Source(
+                        environment.object.makeLookupManagementStore(
+                            kind: kind.sharedKind
+                        )
                     )
                 )
-            )
-        })
+            }
+        )
     }
 }
 
