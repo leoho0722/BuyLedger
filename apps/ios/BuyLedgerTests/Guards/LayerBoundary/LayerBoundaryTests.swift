@@ -255,7 +255,7 @@ struct LayerBoundaryTests {
         let missingAccessorNames = expectedAccessorNames.subtracting(accessorNames)
 
         // Then
-        #expect(!styleAccessorNames.isEmpty, "格式樣式目錄沒有可推導的檔名")
+        #expect(!styleAccessorNames.isEmpty, "格式樣式目錄沒有宣告便利存取子的樣式")
         #expect(
             missingAccessorNames.isEmpty,
             "格式樣式便利存取子掃描遺漏：\(missingAccessorNames.sorted().joined(separator: "、"))；樣式型別需以 FormatStyle 結尾"
@@ -279,10 +279,41 @@ struct LayerBoundaryTests {
         let missingAccessorNames = expectedAccessorNames.subtracting(accessorNames)
 
         // Then
-        #expect(!expectedAccessorNames.isEmpty, "功能層沒有可推導的格式樣式檔名")
+        #expect(!expectedAccessorNames.isEmpty, "功能層沒有宣告便利存取子的樣式")
         #expect(
             missingAccessorNames.isEmpty,
             "功能格式樣式便利存取子掃描遺漏：\(missingAccessorNames.sorted().joined(separator: "、"))；存取子需以型別名去掉 FormatStyle 的小駝峰命名"
+        )
+    }
+
+    /// 驗證 `FormatStyle` 的便利存取子只宣告在上面兩個測試會掃描的位置
+    ///
+    /// - Throws: 目錄列舉或原始檔讀取失敗時丟出錯誤
+    /// - Note: 存取子的使用處不寫型別名，宣告在其他位置時，分層的掃描認不出它來自哪一層
+    @Test
+    func formatStyleExtensions_正式原始碼_只宣告在格式樣式的位置() throws {
+        // Given
+        let files = try GuardSourceSnapshots.strippedApp.get().files
+
+        // When
+        let paths = files
+            .filter { file in
+                file.processed.lines.contains { $0.contains("extension FormatStyle") }
+            }
+            .map(\.relativePath)
+        let misplacedPaths = paths.filter { path in
+            let isCoreStyle = path.hasPrefix("Core/Formatters/")
+            let isSystemStyle = path == "Core/Extensions/FormatStyle+Extensions.swift"
+            let isFeatureStyle = path.hasPrefix("Features/")
+                && path.contains("/Presentation/Formatting/")
+            return !(isCoreStyle || isSystemStyle || isFeatureStyle)
+        }
+
+        // Then
+        #expect(!paths.isEmpty, "正式原始碼沒有 FormatStyle 的便利存取子")
+        #expect(
+            misplacedPaths.isEmpty,
+            "FormatStyle 的便利存取子放錯位置：\(misplacedPaths.joined(separator: "、"))"
         )
     }
 
