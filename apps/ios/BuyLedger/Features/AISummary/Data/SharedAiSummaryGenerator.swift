@@ -41,9 +41,9 @@ final class SharedAiSummaryGenerator: KotlinBase, SharedCapabilities.AiSummaryGe
         request: SharedCapabilities.AiSummaryRequest,
         emitter: any SharedCapabilities.AiSummaryEmitter
     ) async throws -> any SharedCapabilities.AiSummaryResult {
-        let providerId = request.providerId
-        guard let provider = AISummaryProvider(rawValue: providerId) else {
-            AppLogger.inference.error("AI 總結無法啟動：認不得的供應商 \(providerId, privacy: .public)")
+        let providerID = request.providerId
+        guard let provider = AISummaryProvider(rawValue: providerID) else {
+            AppLogger.inference.error("AI 總結無法啟動：認不得的供應商 \(providerID, privacy: .public)")
             return SharedCapabilities.AiSummaryResult.Failed(
                 failure: SharedCapabilities.NetworkFailure.Unclassified.shared
             )

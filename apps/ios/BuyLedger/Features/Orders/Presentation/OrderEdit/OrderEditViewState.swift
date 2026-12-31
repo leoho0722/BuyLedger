@@ -227,9 +227,9 @@ extension OrderEditViewState {
         editor?.flags.isDismissalBlocked ?? false
     }
 
-    /// 是否不可以按下關閉；儲存中，或離開新增選項頁之後還在寫入時不可以
-    var isCloseDisabled: Bool {
-        isSaving || editor?.flags.isAddingInBackground == true
+    /// 是否可以按下關閉；儲存中，或離開新增選項頁之後還在寫入時不可以
+    var canClose: Bool {
+        !isSaving && editor?.flags.isAddingInBackground != true
     }
 
     /// 是否可以按下儲存；有讀不懂的數值時不可以

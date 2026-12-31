@@ -61,6 +61,7 @@ extension TelemetrySDK {
 
     /// 建立正式 App 的實作，直接呼叫 Firebase
     init() {
+        let fileRemover = StoredFileRemover()
         self.init(
             setAnalyticsCollection: { Analytics.setAnalyticsCollectionEnabled($0) },
             setPerformanceCollection: { isEnabled in
@@ -72,8 +73,8 @@ extension TelemetrySDK {
             deleteUsageRecords: { Analytics.resetAnalyticsData() },
             isCrashCollectionEnabled: { Crashlytics.crashlytics().isCrashlyticsCollectionEnabled() },
             deleteUnsentCrashReports: { Crashlytics.crashlytics().deleteUnsentReports() },
-            removeStoredCrashSettings: { Self.removeIfPresent(Self.crashSettingsFileURL) },
-            removeQueuedRecords: { Self.removeIfPresent(Self.queuedRecordsDirectoryURL) },
+            removeStoredCrashSettings: { fileRemover.remove(Self.crashSettingsFileURL) },
+            removeQueuedRecords: { fileRemover.remove(Self.queuedRecordsDirectoryURL) },
             recordCrashError: { Crashlytics.crashlytics().record(error: $0) },
             logCrashMessage: { Crashlytics.crashlytics().log($0) }
         )
@@ -88,6 +89,29 @@ extension TelemetrySDK {
     ///
     /// - Parameter isEnabled: 是否收集
     typealias SetCollection = @Sendable (_ isEnabled: Bool) -> Void
+
+    /// 刪除 SDK 留在裝置上的檔案或目錄
+    private struct StoredFileRemover: Sendable {
+
+        /// 刪除一個檔案或目錄；刪不掉時只留下 log
+        ///
+        /// - Parameter url: 要刪除的位置，不存在時不用做任何事
+        func remove(_ url: URL) {
+            do {
+                try FileManager.default.removeItem(at: url)
+            } catch CocoaError.fileNoSuchFile {
+                // 從未寫入過，或已經刪除
+            } catch {
+                let fileName = url.lastPathComponent
+                // 遙測的日誌只留在裝置上
+                let logger = Logger(
+                    subsystem: Bundle.main.bundleIdentifier ?? "BuyLedger",
+                    category: "Telemetry"
+                )
+                logger.error("刪不掉 \(fileName)：\(error)")
+            }
+        }
+    }
 }
 
 // MARK: - Computed Properties
@@ -104,29 +128,5 @@ extension TelemetrySDK {
     /// Firebase 各產品共用的傳送佇列；位置由 SDK 決定，升級 SDK 後改變時測試會失敗
     static var queuedRecordsDirectoryURL: URL {
         URL.cachesDirectory.appending(path: "google-sdks-events", directoryHint: .isDirectory)
-    }
-}
-
-// MARK: - Private Method
-
-private extension TelemetrySDK {
-
-    /// 刪除 SDK 留在裝置上的檔案或目錄；刪不掉時只留下 log
-    ///
-    /// - Parameter url: 要刪除的位置，不存在時不用做任何事
-    static func removeIfPresent(_ url: URL) {
-        do {
-            try FileManager.default.removeItem(at: url)
-        } catch CocoaError.fileNoSuchFile {
-            // 從未寫入過，或已經刪除
-        } catch {
-            let fileName = url.lastPathComponent
-            // 遙測的日誌只留在裝置上
-            let logger = Logger(
-                subsystem: Bundle.main.bundleIdentifier ?? "BuyLedger",
-                category: "Telemetry"
-            )
-            logger.error("刪不掉 \(fileName)：\(error)")
-        }
     }
 }

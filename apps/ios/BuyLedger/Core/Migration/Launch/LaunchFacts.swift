@@ -28,8 +28,8 @@ struct LaunchFacts: Equatable, Sendable {
     /// 移開保留的份數還沒到上限，不必等使用者要求就能再移開
     var canMoveAsideAutomatically = true
 
-    /// 共用資料庫的檔案是否沒有毀損，還沒檢查時為 `nil`
-    var isLedgerIntact: Bool?
+    /// 共用資料庫檔案的檢查結果
+    var ledgerIntegrity = LedgerIntegrity.unchecked
 
     /// SwiftData 的訂單筆數
     var legacyOrders = LegacyOrderCount.notCounted
@@ -47,6 +47,19 @@ struct LaunchFacts: Equatable, Sendable {
 // MARK: - Nested Types
 
 extension LaunchFacts {
+
+    /// 檢查共用資料庫檔案的結果
+    enum LedgerIntegrity: Equatable, Sendable {
+
+        /// 還沒檢查
+        case unchecked
+
+        /// 沒有毀損
+        case intact
+
+        /// 已經毀損
+        case damaged
+    }
 
     /// 計算 SwiftData 訂單的結果
     enum LegacyOrderCount: Equatable, Sendable {

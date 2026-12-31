@@ -16,18 +16,6 @@ enum OrderFilterPreviewFixtures {
 
     /// 付款方式選單的選項
     static let paymentMethods = ["信用卡", "現金", "銀行轉帳", "貨到付款"]
-
-    /// 開團中的類別
-    private static let ongoingCategories = ["美妝", "3C", "零食"]
-
-    /// 已收單的類別，包含一個很長的名稱
-    private static let closedCategories = [
-        "精品",
-        "食品",
-        "保健",
-        "書籍",
-        "aespa Lemonade QQ 音樂限定禮包",
-    ]
 }
 
 // MARK: - Internal Method
@@ -98,8 +86,9 @@ private extension OrderFilterPreviewFixtures {
         searchText: String
     ) -> [OrderCategoryGroups.Display] {
         let groups: [(kind: OrderCategoryGroups.Kind, categories: [String])] = [
-            (.ongoing, ongoingCategories),
-            (.closed, closedCategories),
+            (.ongoing, ["美妝", "3C", "零食"]),
+            // 包含一個很長的名稱
+            (.closed, ["精品", "食品", "保健", "書籍", "aespa Lemonade QQ 音樂限定禮包"]),
         ]
         return groups.compactMap { kind, categories in
             let matches = categories

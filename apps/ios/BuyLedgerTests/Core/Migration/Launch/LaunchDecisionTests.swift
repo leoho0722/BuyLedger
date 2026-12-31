@@ -50,7 +50,7 @@ struct LaunchDecisionTests {
                 facts.legacyStore = .unopenable
 
             case .checkLedger:
-                facts.isLedgerIntact = false
+                facts.ledgerIntegrity = .damaged
 
             case .countLegacyOrders:
                 facts.legacyOrders = .unreadable
@@ -156,7 +156,7 @@ private extension LaunchDecisionTests {
               case .readable(let status) = facts.ledgerAccess else {
             return false
         }
-        return state.primaryStore == .shared && facts.isLedgerIntact == true && status.isFilled
+        return state.primaryStore == .shared && facts.ledgerIntegrity == .intact && status.isFilled
     }
 
     /// 裝置上的 SwiftData 是否已經退役，不會再自動匯入
@@ -198,7 +198,7 @@ private extension LaunchDecisionTests {
         var variants = expanding([base], \.legacyStore, with: legacyStores)
         variants = expanding(variants, \.isLedgerSuspended, with: [true, false])
         variants = expanding(variants, \.canMoveAsideAutomatically, with: [true, false])
-        variants = expanding(variants, \.isLedgerIntact, with: [nil, true, false])
+        variants = expanding(variants, \.ledgerIntegrity, with: [.unchecked, .intact, .damaged])
         variants = expanding(variants, \.legacyOrders, with: legacyOrders)
         variants = expanding(variants, \.attemptedSteps, with: steps)
         return expanding(

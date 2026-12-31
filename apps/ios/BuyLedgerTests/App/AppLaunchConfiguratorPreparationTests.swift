@@ -20,7 +20,8 @@ struct AppLaunchConfiguratorPreparationTests {
         let migrationService = FakeMigrationService()
         let started = Signal()
         let configured = Signal()
-        let service = AppLaunchConfigurator.deferPreparation(of: migrationService.service) {
+        let configurator = AppLaunchConfigurator(platform: .unset, mode: .standard)
+        let service = configurator.deferPreparation(of: migrationService.service) {
             started.send()
             await configured.wait()
         }
@@ -50,7 +51,8 @@ struct AppLaunchConfiguratorPreparationTests {
         // Given
         let migrationService = FakeMigrationService()
         let configured = Signal()
-        let service = AppLaunchConfigurator.deferPreparation(of: migrationService.service) {
+        let configurator = AppLaunchConfigurator(platform: .unset, mode: .standard)
+        let service = configurator.deferPreparation(of: migrationService.service) {
             await configured.wait()
         }
 

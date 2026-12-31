@@ -42,6 +42,7 @@ extension BackendClient {
         configurationStore: any AppConfigurationStoreProtocol,
         tokenSource: AppCheckTokenSource
     ) {
+        let sender = RequestSender(httpClient: httpClient)
         self.init(
             fetchResponse: { route throws(APIError) in
                 let url = try Self.makeURL(
@@ -50,24 +51,14 @@ extension BackendClient {
                 )
 
                 let firstToken = try await tokenSource.token(route.firstTokenKind)
-                let firstResponse = try await Self.send(
-                    route,
-                    to: url,
-                    token: firstToken,
-                    using: httpClient
-                )
+                let firstResponse = try await sender.send(route, to: url, token: firstToken)
                 guard firstResponse.statusCode == 401 else {
                     return firstResponse
                 }
 
                 // token 剛好過期或簽署的公鑰輪替時，換新就能通過
                 let renewedToken = try await tokenSource.token(route.retryTokenKind)
-                let secondResponse = try await Self.send(
-                    route,
-                    to: url,
-                    token: renewedToken,
-                    using: httpClient
-                )
+                let secondResponse = try await sender.send(route, to: url, token: renewedToken)
                 guard secondResponse.statusCode != 401 else {
                     throw .appVerificationFailed(underlying: nil)
                 }
@@ -85,6 +76,44 @@ extension BackendClient {
     typealias FetchResponse = @Sendable (
         _ route: BackendRoute
     ) async throws(APIError) -> BackendResponse
+
+    /// 以同一個 HTTP client 送出請求
+    private struct RequestSender: Sendable {
+
+        /// 送出請求的 HTTP client
+        let httpClient: any HTTPClientProtocol
+
+        /// 送出一次請求
+        ///
+        /// - Parameters:
+        ///   - route: 要呼叫的路由
+        ///   - url: 完整的網址
+        ///   - token: 放進標頭的 App Check token
+        /// - Returns: 任何狀態碼的答覆
+        /// - Throws: 傳輸失敗或呼叫端已經被取消時丟出 `.transport(underlying:)`
+        func send(
+            _ route: BackendRoute,
+            to url: URL,
+            token: String
+        ) async throws(APIError) -> BackendResponse {
+            // 畫面已經關閉時不再送出，取 token 期間的取消也在這裡擋下
+            guard !Task.isCancelled else {
+                throw .transport(underlying: CancellationError() as NSError)
+            }
+
+            var headers = ["X-Firebase-AppCheck": token]
+            if route.body != nil {
+                headers["Content-Type"] = "application/json"
+            }
+            let request = URLRequestBuilder(url: url, timeout: 15)
+                .method(route.method)
+                .headers(headers)
+                .body(route.body)
+                .build()
+            let (body, response) = try await httpClient.data(for: request)
+            return BackendResponse(statusCode: response.statusCode, body: body)
+        }
+    }
 }
 
 #if DEBUG
@@ -167,39 +196,6 @@ private extension BackendClient {
             throw Self.invalidRequestError()
         }
         return url
-    }
-
-    /// 送出一次請求
-    ///
-    /// - Parameters:
-    ///   - route: 要呼叫的路由
-    ///   - url: 完整的網址
-    ///   - token: 放進標頭的 App Check token
-    ///   - httpClient: 送出請求的 HTTP client
-    /// - Returns: 任何狀態碼的答覆
-    /// - Throws: 傳輸失敗或呼叫端已經被取消時丟出 `.transport(underlying:)`
-    static func send(
-        _ route: BackendRoute,
-        to url: URL,
-        token: String,
-        using httpClient: any HTTPClientProtocol
-    ) async throws(APIError) -> BackendResponse {
-        // 畫面已經關閉時不再送出，取 token 期間的取消也在這裡擋下
-        guard !Task.isCancelled else {
-            throw .transport(underlying: CancellationError() as NSError)
-        }
-
-        var headers = ["X-Firebase-AppCheck": token]
-        if route.body != nil {
-            headers["Content-Type"] = "application/json"
-        }
-        let request = URLRequestBuilder(url: url, timeout: 15)
-            .method(route.method)
-            .headers(headers)
-            .body(route.body)
-            .build()
-        let (body, response) = try await httpClient.data(for: request)
-        return BackendResponse(statusCode: response.statusCode, body: body)
     }
 
     /// 建立組不出請求時的錯誤

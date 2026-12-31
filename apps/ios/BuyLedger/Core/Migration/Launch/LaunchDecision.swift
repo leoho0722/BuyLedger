@@ -156,10 +156,10 @@ private extension LaunchDecision {
             return .block(.sharedUnavailable(.unreadable))
 
         case .readable(let status):
-            guard let isLedgerIntact = facts.isLedgerIntact else {
+            guard facts.ledgerIntegrity != .unchecked else {
                 return .perform(.checkLedger)
             }
-            guard isLedgerIntact else {
+            guard facts.ledgerIntegrity == .intact else {
                 return .block(.sharedUnavailable(.damaged))
             }
             guard status.orderCount == 0 else {
@@ -284,10 +284,10 @@ private extension LaunchDecision {
             return .perform(.countLegacyOrders)
 
         case .counted(0):
-            guard let isLedgerIntact = facts.isLedgerIntact else {
+            guard facts.ledgerIntegrity != .unchecked else {
                 return .perform(.checkLedger)
             }
-            guard isLedgerIntact else {
+            guard facts.ledgerIntegrity == .intact else {
                 // 它是唯一有訂單的一份，不自動移開；還原之後會直接以毀損的資料庫為主，所以也不提供還原
                 return .block(.switchNotCompleted(.sharedLedgerUnreadable))
             }
@@ -328,10 +328,10 @@ private extension LaunchDecision {
         }
 
         // 切換之後才發現毀損就只能由使用者選擇，切換之前還可以移開再重新匯入
-        guard let isLedgerIntact = facts.isLedgerIntact else {
+        guard facts.ledgerIntegrity != .unchecked else {
             return .perform(.checkLedger)
         }
-        guard isLedgerIntact else {
+        guard facts.ledgerIntegrity == .intact else {
             return nextForDamagedLedger(facts)
         }
         return .perform(.switchPrimary)
@@ -394,10 +394,10 @@ private extension LaunchDecision {
                 ? .block(.stateFileUnwritable)
                 : .perform(.establishState)
         }
-        guard let isLedgerIntact = facts.isLedgerIntact else {
+        guard facts.ledgerIntegrity != .unchecked else {
             return .perform(.checkLedger)
         }
-        guard isLedgerIntact else {
+        guard facts.ledgerIntegrity == .intact else {
             return .block(.sharedUnavailable(.damaged))
         }
         guard status.isFilled else {

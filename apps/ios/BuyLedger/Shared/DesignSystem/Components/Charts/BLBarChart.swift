@@ -14,6 +14,9 @@ struct BLBarChart: View {
 
     // MARK: - Properties
 
+    /// 標準字級下 X 軸標籤的最小間距
+    private static let minLabelSpacing: CGFloat = 28
+
     /// 目前的動態字級，判斷是否採用放大後的 X 軸標籤間距
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
@@ -25,7 +28,7 @@ struct BLBarChart: View {
 
     /// X 軸標籤的最小間距，隨 `.caption2` 字級縮放，與軸標字級同步
     @ScaledMetric(relativeTo: .caption2)
-    private var scaledLabelSpacing: CGFloat = Layout.minLabelSpacing
+    private var scaledLabelSpacing: CGFloat = Self.minLabelSpacing
 
     /// 圖表無障礙描述的 X 軸標題；`nil` 時依環境 `locale` 解析預設文字；`AXChartDescriptor` 不會翻譯，呼叫端傳入字串時應已本地化
     var axisXTitle: String? = nil
@@ -88,11 +91,7 @@ private extension BLBarChart {
     /// - Returns: 依繪製寬度組合出的 `Chart`
     @ViewBuilder
     func barChart(renderWidth: CGFloat) -> some View {
-        let axisLabels = Layout.stridedLabels(
-            data: data,
-            renderWidth: renderWidth,
-            minLabelSpacing: labelSpacing
-        )
+        let axisLabels = stridedLabels(renderWidth: renderWidth, minLabelSpacing: labelSpacing)
         let titles = resolvedTitles
 
         Chart(Array(data.enumerated()), id: \.offset) { _, item in
@@ -126,52 +125,6 @@ private extension BLBarChart {
 // MARK: - Nested Types
 
 extension BLBarChart {
-
-    /// 長條圖的版面常數與標籤抽稀演算法
-    enum Layout {
-
-        /// X 軸標籤的最小間距
-        static let minLabelSpacing: CGFloat = 28
-
-        /// 啟用捲動時的單一長條最小寬度
-        static let minBarWidth: CGFloat = 44
-
-        /// 計算繪製寬度下的 X 軸標籤，相鄰標籤至少保留最小間距
-        ///
-        /// - Parameters:
-        ///   - data: 長條圖資料
-        ///   - renderWidth: 圖表實際繪製寬度
-        ///   - minLabelSpacing: 相鄰標籤的最小間距 (單位：pt)
-        /// - Returns: 要繪製的標籤子集；資料為空時回傳空陣列，容量不足兩個時只回傳首尾
-        static func stridedLabels(
-            data: [BLBarChartValue],
-            renderWidth: CGFloat,
-            minLabelSpacing: CGFloat
-        ) -> [String] {
-            let total = data.count
-            guard total > 0 else {
-                return []
-            }
-
-            let capacity = max(1, Int(renderWidth / minLabelSpacing))
-            // 容量不足兩個標籤時只保留首尾，避免丟失起點
-            if capacity < 2, total > 1 {
-                return [data[0].label, data[total - 1].label]
-            }
-            let stride = max(1, Int((Double(total) / Double(capacity)).rounded(.up)))
-
-            var indices = Array(Swift.stride(from: 0, to: total, by: stride))
-            // 補上最後一筆作為右端錨點，太近時取代前一筆
-            if let last = indices.last, last != total - 1 {
-                if total - 1 - last < stride {
-                    indices[indices.count - 1] = total - 1
-                } else {
-                    indices.append(total - 1)
-                }
-            }
-            return indices.map { data[$0].label }
-        }
-    }
 
     /// 長條圖的輔助技術描述
     struct ChartAccessibilityDescriptor: AXChartDescriptorRepresentable {
@@ -293,6 +246,42 @@ extension BLBarChart {
     }
 }
 
+// MARK: - Internal Method
+
+extension BLBarChart {
+
+    /// 計算繪製寬度下的 X 軸標籤，相鄰標籤至少保留最小間距
+    ///
+    /// - Parameters:
+    ///   - renderWidth: 圖表實際繪製寬度
+    ///   - minLabelSpacing: 相鄰標籤的最小間距 (單位：pt)
+    /// - Returns: 要繪製的標籤子集；資料為空時回傳空陣列，容量不足兩個時只回傳首尾
+    func stridedLabels(renderWidth: CGFloat, minLabelSpacing: CGFloat) -> [String] {
+        let total = data.count
+        guard total > 0 else {
+            return []
+        }
+
+        let capacity = max(1, Int(renderWidth / minLabelSpacing))
+        // 容量不足兩個標籤時只保留首尾，避免丟失起點
+        if capacity < 2, total > 1 {
+            return [data[0].label, data[total - 1].label]
+        }
+        let stride = max(1, Int((Double(total) / Double(capacity)).rounded(.up)))
+
+        var indices = Array(Swift.stride(from: 0, to: total, by: stride))
+        // 補上最後一筆作為右端錨點，太近時取代前一筆
+        if let last = indices.last, last != total - 1 {
+            if total - 1 - last < stride {
+                indices[indices.count - 1] = total - 1
+            } else {
+                indices.append(total - 1)
+            }
+        }
+        return indices.map { data[$0].label }
+    }
+}
+
 // MARK: - Private Method
 
 private extension BLBarChart {
@@ -309,7 +298,7 @@ private extension BLBarChart {
 
     /// X 軸標籤的最小間距；無障礙字級時取放大後間距的兩倍，標準字級維持原本的間距
     var labelSpacing: CGFloat {
-        dynamicTypeSize.isAccessibilitySize ? scaledLabelSpacing * 2 : Layout.minLabelSpacing
+        dynamicTypeSize.isAccessibilitySize ? scaledLabelSpacing * 2 : Self.minLabelSpacing
     }
 
     /// 計算一個視窗內可容納的長條數 (用來決定捲動時的內容寬度)
@@ -322,7 +311,9 @@ private extension BLBarChart {
         guard isScrollEnabled, total > 0, viewportWidth > 0 else {
             return max(total, 1)
         }
-        let capacity = max(1, Int(viewportWidth / Layout.minBarWidth))
+        // 單一長條的最小寬度
+        let minBarWidth: CGFloat = 44
+        let capacity = max(1, Int(viewportWidth / minBarWidth))
         return min(total, capacity)
     }
 

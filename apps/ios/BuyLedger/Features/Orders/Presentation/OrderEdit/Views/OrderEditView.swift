@@ -215,7 +215,7 @@ private extension OrderEditView {
                 }
                 .accessibilityLabel(Text(closeButtonLabel))
                 .accessibilityIdentifier(BLAccessibilityID.OrderEdit.cancelButton)
-                .disabled(host.viewState.isCloseDisabled)
+                .disabled(!host.viewState.canClose)
             }
         }
 

@@ -32,10 +32,9 @@ extension BackendClient {
                     return Self.makeCurrenciesResponse()
 
                 case .aiModels:
-                    guard !Self.shouldFailModels(
-                        configuration.loadFailure,
-                        firstReadGate: firstModelsReadGate
-                    ) else {
+                    if let loadFailure = configuration.loadFailure,
+                       loadFailure.target == .aiModels,
+                       !loadFailure.isFirstReadOnly || firstModelsReadGate.consumeFailure() {
                         throw Self.makeTransportError()
                     }
                     return BackendResponse(statusCode: 200, body: Data(BLUITestStubs.aiModels.utf8))
@@ -151,23 +150,6 @@ private extension BackendClient {
             statusCode: 200,
             body: Data("{\"updatedAt\":0,\"codes\":[\(codes)]}".utf8)
         )
-    }
-
-    /// 判斷這次取得模型選單要不要失敗
-    ///
-    /// - Parameters:
-    ///   - loadFailure: 要模擬的載入失敗情境
-    ///   - firstReadGate: 只讓第一次讀取失敗的旗標
-    /// - Returns: 這次是否失敗
-    /// - Note: 為什麼是 `static`：呼叫點在 `fetchResponse` 的 closure 內，沒有實例可用
-    static func shouldFailModels(
-        _ loadFailure: BLUITestLoadFailure?,
-        firstReadGate: BLUITestFirstReadGate
-    ) -> Bool {
-        guard let loadFailure, loadFailure.target == .aiModels else {
-            return false
-        }
-        return !loadFailure.isFirstReadOnly || firstReadGate.consumeFailure()
     }
 
     /// 建立連線失敗的錯誤

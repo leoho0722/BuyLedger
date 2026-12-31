@@ -227,7 +227,7 @@ private extension LaunchPreparation {
             }
 
         case .checkLedger:
-            facts.isLedgerIntact = await ledger.isIntact()
+            facts.ledgerIntegrity = await ledger.isIntact() ? .intact : .damaged
 
         case .countLegacyOrders:
             facts.legacyOrders = await legacyOrderCount().map { .counted($0) } ?? .unreadable
@@ -263,7 +263,7 @@ private extension LaunchPreparation {
         if let access = await preparer.moveAside() {
             facts.ledgerAccess = access
             // 之前檢查的是移開的那一份
-            facts.isLedgerIntact = nil
+            facts.ledgerIntegrity = .unchecked
             facts.attemptedSteps.remove(.checkLedger)
         }
         if facts.switchOutcome == .aborted(.moveAsideUnfinished) {

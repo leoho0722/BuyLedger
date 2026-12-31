@@ -180,7 +180,7 @@ extension AppLaunchConfigurator {
 #if DEBUG
         service = harness.applyMigrationPolicy(to: service, environment: reference)
 #endif
-        service = Self.deferPreparation(of: service) { await configurationSignal.wait() }
+        service = deferPreparation(of: service) { await configurationSignal.wait() }
         currencyMetadata.provide(
             platform.makeCurrencyMetadataService(
                 makeCurrencyCache(environment: reference, legacyStore: legacyStore)
@@ -202,7 +202,7 @@ extension AppLaunchConfigurator {
     ///   - service: 資料遷移的服務
     ///   - waitForConfiguration: 等到啟動設定執行完
     /// - Returns: 可以提早要求準備的服務；等待期間取消時不會開始準備
-    static func deferPreparation(
+    func deferPreparation(
         of service: MigrationService,
         until waitForConfiguration: @escaping @Sendable () async -> Void
     ) -> MigrationService {

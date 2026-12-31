@@ -32,7 +32,7 @@ struct KeychainCredentialStoreTests {
     ///
     /// - Throws: 鑰匙圈回報錯誤
     @Test("儲存、更換與清除後讀到對應的內容")
-    func save與deleteCredential_依序執行_讀到對應的內容() async throws {
+    func saveAndDeleteCredential_依序執行_讀到對應的內容() async throws {
         // Given
         defer {
             removeItems()
@@ -152,7 +152,7 @@ struct KeychainCredentialStoreTests {
 
         // Then
         #expect(status == errSecSuccess)
-        #expect(error == CredentialStoreError(status: errSecDecode))
+        #expect(error == .keychainFailed(status: errSecDecode))
     }
 }
 

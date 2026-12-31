@@ -274,8 +274,8 @@ struct OrderEditAddOptionTests {
             // Then
             #expect(whileSaving.visiblePath(localRoute: nil) == [.picker(picker)])
             #expect(whileSaving.isDismissDisabled)
-            #expect(whileSaving.isCloseDisabled)
-            #expect(!host.viewState.isCloseDisabled)
+            #expect(!whileSaving.canClose)
+            #expect(host.viewState.canClose)
             #expect(options(of: kind, in: host.viewState).contains("美妝"))
             #expect(host.viewState.editor?.form == form)
             #expect(host.viewState.problem == nil)
