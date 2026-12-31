@@ -21,7 +21,7 @@ struct LeadingMinusFormatStyleTests {
         Scenario(localeIdentifier: "en_US", amount: 0, expected: "-NT$0"),
         Scenario(localeIdentifier: "zh_TW", amount: 0, expected: "-$0"),
     ])
-    func leadingMinus_正數與零金額_在基底樣式輸出前加減號(scenario: Scenario) {
+    func format_正數與零金額_在基底樣式輸出前加減號(scenario: Scenario) {
         // Given
         let locale = Locale(identifier: scenario.localeIdentifier)
 

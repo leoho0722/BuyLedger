@@ -127,7 +127,7 @@ private extension OrderRowView {
             VStack(alignment: trailingAlignment, spacing: LKSpacing.spacing4) {
                 LKBadge(
                     AppLanguage(locale: locale).resolve(status.title),
-                    tone: status.badgeTone,
+                    tone: LKBadgeTone(status),
                     showsDot: true
                 )
 

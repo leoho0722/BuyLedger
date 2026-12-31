@@ -32,7 +32,7 @@ paths:
 - **畫面不寫視覺數值的字面值** (`Features/` 的內距、間距、圓角、字級與由分量建立的顏色，`0` 與條件式的任一個值也算；條件裡用來比較的數字和依元件尺寸乘除的比例不算)，`VisualTokenScanTests` 守門。
 - **`LKAvatar` 的邊長固定，使用處不讓首字隨字級放大** (參考 `CustomerAvatar`)，否則首字會被截成「…」；姓名要另外以文字顯示並隨字級放大。
 - **左右並排的文字與金額在輔助使用的字級改為上下排列** (參考 `CustomerListRow.detailLayout`)：金額被擠到換行時數字會從中間斷開。套 LeoKit 的提交要有最大字級的參考圖：用支援的上限 AX3 (`.accessibility3`)，並放一個原本大小放不進一行的金額，才看得出縮小與斷行。
-- **LeoKit 的元件收已解析的 `String`，不收 `LocalizedStringResource`**：經 `AppLanguage.resolve(_:locale:)` 以注入的 `locale` 解析，直接用 `String(localized:)` 會忽略 App 內的語言設定。
+- **LeoKit 的元件收已解析的 `String`，不收 `LocalizedStringResource`**：以注入的 `locale` 經 `AppLanguage(locale:).resolve(_:)` 解析，直接用 `String(localized:)` 會忽略 App 內的語言設定。
 - **`LKBadge` 的色調有意義**：成功、警告、危險不拿來區分名次或順序；只強調其中一項 (如第一名) 時用 `.brand`，其餘用 `.neutral`。
 - **LeoKit 的顏色沒有「增加對比」的色值**：套用的文字與底色組合要加進 `ContrastComplianceTests`，確認一般色值本身就達 4.5:1。
 
@@ -73,7 +73,7 @@ paths:
     - LeoKit 與系統都沒有的顏色 (主卡漸層、熱力圖) 才定義成 asset catalog 的具名資源，熱力圖另含 High Contrast 變體，不在程式碼計算。
     - 具名色彩資源缺失時 SwiftUI 會靜默回退系統預設色：新增 Color Set 與引用它的程式碼同批合入，並加進 `components_所有具名色彩資源_皆解析到資源而非系統預設色`。
     - 旁有文字標籤的圖形 (如標記的圓點) 屬裝飾，豁免 3:1 且不朗讀；3:1 只約束單獨承載意義的圖形。
-- **訂單狀態色由 `OrderStatus.badgeTone` 統一映射到 `LKBadgeTone`**：依狀態的語意選色，畫面不自己選色。
+- **訂單狀態色由 `LKBadgeTone(_:)` (`LKBadgeTone+OrderStatus.swift`) 統一決定**：依狀態的語意選色，畫面不自己選色。
     - 呼叫端不內嵌狀態到顏色的映射。
 - **資料型別帶語意色調與方向，不持有 `Color`，由畫面換算色彩**：如 `InsightsCostSegment.tone`、走勢方向 `BLTrend` (`init(delta:)` 依差值正負判定)；成功、危險、次要文字色等換算留在畫面的 Private Method。
 - **`Shared/DesignSystem/` 不得引用 `Core/Domain/` 的領域型別** (`LayerBoundaryTests` 守門)：領域值由呼叫端轉成 primitive 或 Design System 自有型別。

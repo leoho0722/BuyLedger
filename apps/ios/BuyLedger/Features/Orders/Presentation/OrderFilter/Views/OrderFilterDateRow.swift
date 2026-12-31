@@ -37,7 +37,7 @@ private extension OrderFilterDateRow {
     /// 以原生單選語意標記目前暫存日期
     var datePicker: some View {
         Picker(selection: $datePeriod) {
-            ForEach(OrderDatePeriod.orderBrowsingCases) {
+            ForEach(OrderDatePeriod.allCases) {
                 Text($0.title)
                     .tag($0)
                     .accessibilityIdentifier(BLAccessibilityID.Orders.filterDatePeriod($0.id))

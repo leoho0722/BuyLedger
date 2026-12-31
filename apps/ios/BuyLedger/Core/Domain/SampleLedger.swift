@@ -18,6 +18,11 @@ extension SampleLedger {
 
 #if DEBUG
 
+    /// Preview 與測試使用的幣別清單範例；正式的清單由後端提供
+    var currencyCodes: [CurrencyCode] {
+        [.twd, .krw, .jpy, .usd, .cny]
+    }
+
     /// Preview 與測試使用的訂單範例
     var orders: [LedgerOrder] {
         [

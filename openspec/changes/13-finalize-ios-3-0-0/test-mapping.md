@@ -1152,7 +1152,7 @@
 
 | 被刪的測試 | 處理 | 接手的測試或理由 |
 | --- | --- | --- |
-| `propertiesToFetchExcludingPhotos_清單與呼叫端共用_包含除照片外全部欄位` | 改名 | 同名測試搬到 `OrderRecordPropertiesToFetchTests` |
+| `propertiesToFetchExcludingPhotos_清單與呼叫端共用_包含除照片外全部欄位` | 改名 | `OrderRecordPropertiesToFetchTests` 的 `excludingPhotos_清單與呼叫端共用_包含除照片外全部欄位` |
 
 ### `MirroredRepositoryScenarioTests`
 

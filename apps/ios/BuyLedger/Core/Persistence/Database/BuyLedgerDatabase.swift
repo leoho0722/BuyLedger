@@ -88,7 +88,7 @@ extension BuyLedgerDatabase {
             context.insert(OrderRecord(order: order))
         }
         // 幣別快取標成永不過期，Preview 的 `refreshIfStale` 不會發出網路請求
-        for code in CurrencyCode.defaults {
+        for code in SampleLedger().currencyCodes {
             context.insert(CurrencyMetadataRecord(code: code.rawValue, lastUpdated: .distantFuture))
         }
         do {

@@ -450,7 +450,7 @@ extension SettingsViewState {
             aiKeySource: .provided,
             aiKeyEditor: nil,
             defaultCurrency: snapshot.defaultCurrency,
-            availableCurrencies: CurrencyCode.defaults,
+            availableCurrencies: SampleLedger().currencyCodes,
             monthlyProfitGoalTWD: snapshot.monthlyProfitGoalTWD,
             isAppLockEnabled: snapshot.isAppLockEnabled,
             isTelemetryAllowed: snapshot.telemetryConsent.isAllowed,

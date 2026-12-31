@@ -43,7 +43,7 @@ extension AppPlatform {
             userDefaultsStore: production.userDefaultsStore,
             credentialStore: BLUITestCredentialStore(
                 credentials: configuration.hasOwnAIKey
-                    ? [AISummaryProvider.anthropic.rawValue: BLUITestStubs().ownAPIKey]
+                    ? [SettingsSnapshot().aiSummaryProvider.rawValue: BLUITestStubs().ownAPIKey]
                     : [:]
             ),
             settingsService: production.settingsService,
