@@ -63,7 +63,7 @@ class FirebaseInitializationTest {
 
     /** 驗證合併後的 manifest 沒有 Firebase 的 provider，系統建立行程時不會自動初始化 */
     @Test
-    fun manifest_沒有自動初始化Firebase的provider() {
+    fun manifest_合併之後_沒有自動初始化Firebase的provider() {
         // When
         val info = context.packageManager.getPackageInfo(context.packageName, PackageManager.GET_PROVIDERS)
 

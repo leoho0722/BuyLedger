@@ -96,7 +96,7 @@ class SourceRulesTest {
 
     /** 驗證建置設定沒有整批 opt in 只有特定檔案可以使用的 API */
     @Test
-    fun buildScripts_需要opt_in的API_沒有整批開放() {
+    fun buildScripts_需要optIn的API_沒有整批開放() {
         // Given
         val scripts = listOf(File("build.gradle.kts"), File("../build.gradle.kts"))
 
