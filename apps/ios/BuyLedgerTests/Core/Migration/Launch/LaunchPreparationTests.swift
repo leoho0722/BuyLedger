@@ -718,7 +718,7 @@ private extension LaunchPreparationTests {
             writerBuild: writerBuild,
             writeFile: { data, url in
                 guard !isTerminated.withLock({ $0 }) else {
-                    throw MigrationStateStoreTestSupport.WriteFailure()
+                    throw MigrationStateStoreTestSupport.WriteError.notWritten
                 }
                 try data.write(to: url, options: .atomic)
                 if isTerminating(), url == sequenceFileURL {
@@ -727,7 +727,7 @@ private extension LaunchPreparationTests {
             },
             removeFile: { url in
                 guard !isTerminated.withLock({ $0 }) else {
-                    throw MigrationStateStoreTestSupport.WriteFailure()
+                    throw MigrationStateStoreTestSupport.WriteError.notWritten
                 }
                 try FileManager.default.removeItem(at: url)
             }

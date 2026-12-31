@@ -1,5 +1,5 @@
 //
-//  LegacyStoreTestAccess.swift
+//  LegacyStoreTestWriter.swift
 //  BuyLedgerTests
 //
 //  Created by Leo Ho on 2026/12/25.
@@ -10,18 +10,18 @@ import SwiftData
 
 @testable import BuyLedger
 
-/// 測試準備與讀回 SwiftData 的帳本
-struct LegacyStoreTestAccess: Sendable {
+/// 測試準備 SwiftData 的帳本
+struct LegacyStoreTestWriter: Sendable {
 
     // MARK: - Properties
 
-    /// 要讀寫的資料庫
+    /// 要寫入的資料庫
     let database: any BuyLedgerDatabaseProtocol
 }
 
 // MARK: - Internal Method
 
-extension LegacyStoreTestAccess {
+extension LegacyStoreTestWriter {
 
     /// 放進多筆訂單，取代同一個編號原本的內容與全部照片
     ///
@@ -132,7 +132,7 @@ extension LegacyStoreTestAccess {
 
 // MARK: - Private Method
 
-private extension LegacyStoreTestAccess {
+private extension LegacyStoreTestWriter {
 
     /// 刪除符合條件的紀錄
     ///

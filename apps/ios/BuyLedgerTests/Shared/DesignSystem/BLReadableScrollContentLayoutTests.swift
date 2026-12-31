@@ -19,13 +19,13 @@ struct BLReadableScrollContentLayoutTests {
     // MARK: - Properties
 
     /// 文字內容最大閱讀寬度字面值 (單位：pt)
-    private static let literalCandidateTextWidth: CGFloat = 640
+    private let literalCandidateTextWidth: CGFloat = 640
 
     /// 表單內容最大閱讀寬度字面值 (單位：pt)
-    private static let literalCandidateFormWidth: CGFloat = 680
+    private let literalCandidateFormWidth: CGFloat = 680
 
     /// 浮點數佈局測量容許誤差 (單位：pt)
-    private static let tolerance: CGFloat = 1.0
+    private let tolerance: CGFloat = 1.0
 
     /// 驗證不對稱安全區的左右邊距各自合併閱讀邊距
     @Test
@@ -101,7 +101,7 @@ struct BLReadableScrollContentLayoutTests {
     func blReadableScrollContent_寬容器_限寬640並置中() async throws {
         // Given
         let containerSize = CGSize(width: 1024, height: 768)
-        let expectedWidth = Self.literalCandidateTextWidth
+        let expectedWidth = literalCandidateTextWidth
 
         // When
         let snapshot = try await ViewLayoutMeasurer().measureLayout(containerSize: containerSize) {
@@ -114,14 +114,14 @@ struct BLReadableScrollContentLayoutTests {
         let safeRect = verified.uiKitSafeRect
         let expectedMinX = safeRect.minX + (safeRect.width - expectedWidth) / 2
         #expect(
-            abs(measuredFrame.width - expectedWidth) <= Self.tolerance,
+            abs(measuredFrame.width - expectedWidth) <= tolerance,
             """
             寬容器 ScrollView 寬度應為 640 pt，實測：\(measuredFrame.width)
             \(verified.diagnosticDescription)
             """
         )
         #expect(
-            abs(measuredFrame.minX - expectedMinX) <= Self.tolerance,
+            abs(measuredFrame.minX - expectedMinX) <= tolerance,
             """
             寬容器 ScrollView minX 應為 \(expectedMinX) pt，實測：\(measuredFrame.minX)
             \(verified.diagnosticDescription)
@@ -141,7 +141,7 @@ struct BLReadableScrollContentLayoutTests {
     func blReadableScrollContent_寬容器矮高度_限寬640並置中() async throws {
         // Given
         let containerSize = CGSize(width: 956, height: 440)
-        let expectedWidth = Self.literalCandidateTextWidth
+        let expectedWidth = literalCandidateTextWidth
 
         // When
         let snapshot = try await ViewLayoutMeasurer().measureLayout(containerSize: containerSize) {
@@ -154,14 +154,14 @@ struct BLReadableScrollContentLayoutTests {
         let safeRect = verified.uiKitSafeRect
         let expectedMinX = safeRect.minX + (safeRect.width - expectedWidth) / 2
         #expect(
-            abs(measuredFrame.width - expectedWidth) <= Self.tolerance,
+            abs(measuredFrame.width - expectedWidth) <= tolerance,
             """
             矮容器 ScrollView 寬度應為 640 pt，實測：\(measuredFrame.width)
             \(verified.diagnosticDescription)
             """
         )
         #expect(
-            abs(measuredFrame.minX - expectedMinX) <= Self.tolerance,
+            abs(measuredFrame.minX - expectedMinX) <= tolerance,
             """
             矮容器 ScrollView minX 應為 \(expectedMinX) pt，實測：\(measuredFrame.minX)
             \(verified.diagnosticDescription)
@@ -181,7 +181,7 @@ struct BLReadableScrollContentLayoutTests {
     func blReadableScrollContent_寬容器矮高度內容可捲動_限寬640並置中() async throws {
         // Given
         let containerSize = CGSize(width: 956, height: 440)
-        let expectedWidth = Self.literalCandidateTextWidth
+        let expectedWidth = literalCandidateTextWidth
 
         // When
         let snapshot = try await ViewLayoutMeasurer().measureLayout(containerSize: containerSize) {
@@ -202,14 +202,14 @@ struct BLReadableScrollContentLayoutTests {
         let safeRect = verified.uiKitSafeRect
         let expectedMinX = safeRect.minX + (safeRect.width - expectedWidth) / 2
         #expect(
-            abs(measuredFrame.width - expectedWidth) <= Self.tolerance,
+            abs(measuredFrame.width - expectedWidth) <= tolerance,
             """
             可捲動矮容器 ScrollView 寬度應為 640 pt，實測：\(measuredFrame.width)
             \(verified.diagnosticDescription)
             """
         )
         #expect(
-            abs(measuredFrame.minX - expectedMinX) <= Self.tolerance,
+            abs(measuredFrame.minX - expectedMinX) <= tolerance,
             """
             可捲動矮容器 ScrollView minX 應為 \(expectedMinX) pt，實測：\(measuredFrame.minX)
             \(verified.diagnosticDescription)
@@ -225,7 +225,7 @@ struct BLReadableScrollContentLayoutTests {
     func blReadableScrollContent_寬容器矮高度垂直緊湊_限寬640並置中() async throws {
         // Given
         let containerSize = CGSize(width: 956, height: 440)
-        let expectedWidth = Self.literalCandidateTextWidth
+        let expectedWidth = literalCandidateTextWidth
 
         // When
         let snapshot = try await ViewLayoutMeasurer().measureLayout(containerSize: containerSize) {
@@ -240,14 +240,14 @@ struct BLReadableScrollContentLayoutTests {
         let safeRect = verified.uiKitSafeRect
         let expectedMinX = safeRect.minX + (safeRect.width - expectedWidth) / 2
         #expect(
-            abs(measuredFrame.width - expectedWidth) <= Self.tolerance,
+            abs(measuredFrame.width - expectedWidth) <= tolerance,
             """
             垂直緊湊矮容器 ScrollView 寬度應為 640 pt，實測：\(measuredFrame.width)
             \(verified.diagnosticDescription)
             """
         )
         #expect(
-            abs(measuredFrame.minX - expectedMinX) <= Self.tolerance,
+            abs(measuredFrame.minX - expectedMinX) <= tolerance,
             """
             垂直緊湊矮容器 ScrollView minX 應為 \(expectedMinX) pt，實測：\(measuredFrame.minX)
             \(verified.diagnosticDescription)
@@ -263,7 +263,7 @@ struct BLReadableScrollContentLayoutTests {
     func blReadableScrollContent_寬容器一般高度_限寬640並置中() async throws {
         // Given
         let containerSize = CGSize(width: 956, height: 768)
-        let expectedWidth = Self.literalCandidateTextWidth
+        let expectedWidth = literalCandidateTextWidth
 
         // When
         let snapshot = try await ViewLayoutMeasurer().measureLayout(containerSize: containerSize) {
@@ -276,14 +276,14 @@ struct BLReadableScrollContentLayoutTests {
         let safeRect = verified.uiKitSafeRect
         let expectedMinX = safeRect.minX + (safeRect.width - expectedWidth) / 2
         #expect(
-            abs(measuredFrame.width - expectedWidth) <= Self.tolerance,
+            abs(measuredFrame.width - expectedWidth) <= tolerance,
             """
             一般高度 ScrollView 寬度應為 640 pt，實測：\(measuredFrame.width)
             \(verified.diagnosticDescription)
             """
         )
         #expect(
-            abs(measuredFrame.minX - expectedMinX) <= Self.tolerance,
+            abs(measuredFrame.minX - expectedMinX) <= tolerance,
             """
             一般高度 ScrollView minX 應為 \(expectedMinX) pt，實測：\(measuredFrame.minX)
             \(verified.diagnosticDescription)
@@ -315,14 +315,14 @@ struct BLReadableScrollContentLayoutTests {
         let baselineFrame = baseline.innerContentFrameInHost
         let measuredFrame = verified.innerContentFrameInHost
         #expect(
-            abs(measuredFrame.minX - baselineFrame.minX) <= Self.tolerance,
+            abs(measuredFrame.minX - baselineFrame.minX) <= tolerance,
             """
             窄容器 ScrollView minX 應與未修飾時相同，預期：\(baselineFrame.minX) pt，實測：\(measuredFrame.minX)
             \(verified.diagnosticDescription)
             """
         )
         #expect(
-            abs(measuredFrame.width - baselineFrame.width) <= Self.tolerance,
+            abs(measuredFrame.width - baselineFrame.width) <= tolerance,
             """
             窄容器 ScrollView 寬度應與未修飾時相同，預期：\(baselineFrame.width) pt，實測：\(measuredFrame.width)
             \(verified.diagnosticDescription)
@@ -339,7 +339,7 @@ struct BLReadableScrollContentLayoutTests {
         // Given
         let containerSize = CGSize(width: 1024, height: 768)
         let leadingInset: CGFloat = 20
-        let expectedWidth = Self.literalCandidateTextWidth
+        let expectedWidth = literalCandidateTextWidth
         let expectedSafeWidth: CGFloat = 1004
         // 20 + (1004 - 640) / 2
         let expectedMinX: CGFloat = 202
@@ -364,28 +364,28 @@ struct BLReadableScrollContentLayoutTests {
         let leftGap = measuredFrame.minX - safeRect.minX
         let rightGap = safeRect.maxX - measuredFrame.maxX
         #expect(
-            abs(safeRect.width - expectedSafeWidth) <= Self.tolerance,
+            abs(safeRect.width - expectedSafeWidth) <= tolerance,
             """
             前提：UIKit 安全區寬度應為 1004 pt，實測：\(safeRect.width)
             \(verified.diagnosticDescription)
             """
         )
         #expect(
-            abs(measuredFrame.width - expectedWidth) <= Self.tolerance,
+            abs(measuredFrame.width - expectedWidth) <= tolerance,
             """
             非對稱安全區的 ScrollView 寬度應為 640 pt，實測：\(measuredFrame.width)
             \(verified.diagnosticDescription)
             """
         )
         #expect(
-            abs(measuredFrame.minX - expectedMinX) <= Self.tolerance,
+            abs(measuredFrame.minX - expectedMinX) <= tolerance,
             """
             非對稱安全區的 ScrollView minX 應為 202 pt，實測：\(measuredFrame.minX)
             \(verified.diagnosticDescription)
             """
         )
         #expect(
-            abs(leftGap - rightGap) <= Self.tolerance,
+            abs(leftGap - rightGap) <= tolerance,
             """
             ScrollView 左右間距應相等，左：\(leftGap) pt，右：\(rightGap) pt
             \(verified.diagnosticDescription)
@@ -423,10 +423,10 @@ struct BLReadableScrollContentLayoutTests {
         let textRightGap = textSafeRect.maxX - textFrame.maxX
         let formLeftGap = formFrame.minX - formSafeRect.minX
         let formRightGap = formSafeRect.maxX - formFrame.maxX
-        let textColumnMinX = (containerSize.width - Self.literalCandidateTextWidth) / 2
-        let textColumnMaxX = (containerSize.width + Self.literalCandidateTextWidth) / 2
-        let formColumnMinX = (containerSize.width - Self.literalCandidateFormWidth) / 2
-        let formColumnMaxX = (containerSize.width + Self.literalCandidateFormWidth) / 2
+        let textColumnMinX = (containerSize.width - literalCandidateTextWidth) / 2
+        let textColumnMaxX = (containerSize.width + literalCandidateTextWidth) / 2
+        let formColumnMinX = (containerSize.width - literalCandidateFormWidth) / 2
+        let formColumnMaxX = (containerSize.width + literalCandidateFormWidth) / 2
         #expect(
             textFrame.width > 0 && formFrame.width > 0,
             """
@@ -435,21 +435,21 @@ struct BLReadableScrollContentLayoutTests {
             """
         )
         #expect(
-            abs((formFrame.width - textFrame.width) - expectedDifference) <= Self.tolerance,
+            abs((formFrame.width - textFrame.width) - expectedDifference) <= tolerance,
             """
             表單與文字列寬差應為 40 pt，實測：\(formFrame.width - textFrame.width) pt
             \(formVerified.diagnosticDescription)
             """
         )
         #expect(
-            abs(textLeftGap - textRightGap) <= Self.tolerance,
+            abs(textLeftGap - textRightGap) <= tolerance,
             """
             文字上限的分組清單左右間距應相等，左：\(textLeftGap) pt，右：\(textRightGap) pt
             \(textVerified.diagnosticDescription)
             """
         )
         #expect(
-            abs(formLeftGap - formRightGap) <= Self.tolerance,
+            abs(formLeftGap - formRightGap) <= tolerance,
             """
             表單上限的分組清單左右間距應相等，左：\(formLeftGap) pt，右：\(formRightGap) pt
             \(formVerified.diagnosticDescription)
@@ -501,10 +501,10 @@ struct BLReadableScrollContentLayoutTests {
         let textRightGap = textSafeRect.maxX - textFrame.maxX
         let formLeftGap = formFrame.minX - formSafeRect.minX
         let formRightGap = formSafeRect.maxX - formFrame.maxX
-        let textColumnMinX = (containerSize.width - Self.literalCandidateTextWidth) / 2
-        let textColumnMaxX = (containerSize.width + Self.literalCandidateTextWidth) / 2
-        let formColumnMinX = (containerSize.width - Self.literalCandidateFormWidth) / 2
-        let formColumnMaxX = (containerSize.width + Self.literalCandidateFormWidth) / 2
+        let textColumnMinX = (containerSize.width - literalCandidateTextWidth) / 2
+        let textColumnMaxX = (containerSize.width + literalCandidateTextWidth) / 2
+        let formColumnMinX = (containerSize.width - literalCandidateFormWidth) / 2
+        let formColumnMaxX = (containerSize.width + literalCandidateFormWidth) / 2
         #expect(
             textFrame.width > 0 && formFrame.width > 0,
             """
@@ -513,21 +513,21 @@ struct BLReadableScrollContentLayoutTests {
             """
         )
         #expect(
-            abs((formFrame.width - textFrame.width) - expectedDifference) <= Self.tolerance,
+            abs((formFrame.width - textFrame.width) - expectedDifference) <= tolerance,
             """
             表單與文字列寬差應為 40 pt，實測：\(formFrame.width - textFrame.width) pt
             \(formVerified.diagnosticDescription)
             """
         )
         #expect(
-            abs(textLeftGap - textRightGap) <= Self.tolerance,
+            abs(textLeftGap - textRightGap) <= tolerance,
             """
             文字上限的表單列左右間距應相等，左：\(textLeftGap) pt，右：\(textRightGap) pt
             \(textVerified.diagnosticDescription)
             """
         )
         #expect(
-            abs(formLeftGap - formRightGap) <= Self.tolerance,
+            abs(formLeftGap - formRightGap) <= tolerance,
             """
             表單上限的表單列左右間距應相等，左：\(formLeftGap) pt，右：\(formRightGap) pt
             \(formVerified.diagnosticDescription)

@@ -84,7 +84,7 @@ struct SharedCurrencyCatalogProviderTests {
     ///
     /// - Parameter testCase: 底層錯誤與預期的類別
     /// - Throws: 刷新失敗時丟出錯誤
-    @Test("遠端失敗時帶出對應的網路失敗類別", arguments: NetworkFailureTestSupport.cases)
+    @Test("遠端失敗時帶出對應的網路失敗類別", arguments: NetworkFailureTestSupport.makeCases())
     func refreshIfStale_遠端失敗_交回網路失敗(testCase: NetworkFailureTestSupport.Case) async throws {
         // Given
         let provider = makeProvider(records: EventLog()) {

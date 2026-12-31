@@ -172,7 +172,7 @@ private extension UnconfirmedSwitchRecordTests {
 
                     case .notSynchronized where url == stateFileURL:
                         failure = .finished
-                        throw MigrationStateStoreTestSupport.WriteFailure()
+                        throw MigrationStateStoreTestSupport.WriteError.notWritten
 
                     case .pending, .written, .notSynchronized, .finished:
                         return false
@@ -188,7 +188,7 @@ private extension UnconfirmedSwitchRecordTests {
                         return
                     }
                     failure = .notSynchronized
-                    throw MigrationStateStoreTestSupport.WriteFailure()
+                    throw MigrationStateStoreTestSupport.WriteError.notWritten
                 }
             }
         )

@@ -15,7 +15,7 @@ import Testing
 struct AppCoordinatorTests {
 
     /// 所有視窗共用的物件替身
-    private let support = AppCoordinatorTestSupport()
+    private let support = AppCoordinatorTestEnvironment()
 
     // spectra-scenario: interface-consistency / First launch uses the default tab
     /// 驗證一開始在總覽，選擇其他分頁後換到該分頁

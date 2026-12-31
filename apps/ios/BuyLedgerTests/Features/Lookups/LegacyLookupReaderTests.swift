@@ -51,7 +51,7 @@ struct LegacyLookupReaderTests {
                 ),
             ]
         )
-        try await LegacyStoreTestAccess(database: database).addCatalog(catalog)
+        try await LegacyStoreTestWriter(database: database).addCatalog(catalog)
 
         // When
         let result = await LegacyLookupReader(database: database).fetchCatalog()
@@ -68,7 +68,7 @@ struct LegacyLookupReaderTests {
         // Given
         let database = BuyLedgerDatabaseTestSupport.makeInMemoryDatabase()
         let names = ["Record 10", "Record 2", "Record 1"]
-        try await LegacyStoreTestAccess(database: database).addCatalog(
+        try await LegacyStoreTestWriter(database: database).addCatalog(
             LookupCatalog(
                 orderSourceInfos: names.map { .fixture(name: $0) },
                 categories: names,
@@ -126,7 +126,7 @@ struct LegacyLookupReaderTests {
     func countOrders_三筆訂單中兩筆使用信用卡_回傳二筆() async throws {
         // Given
         let database = BuyLedgerDatabaseTestSupport.makeInMemoryDatabase()
-        try await LegacyStoreTestAccess(database: database).putOrders([
+        try await LegacyStoreTestWriter(database: database).putOrders([
             OrderTestSupport.makeOrder(id: "COUNT-A", paymentMethod: "信用卡"),
             OrderTestSupport.makeOrder(id: "COUNT-B", paymentMethod: "信用卡"),
             OrderTestSupport.makeOrder(id: "COUNT-C", paymentMethod: "現金"),

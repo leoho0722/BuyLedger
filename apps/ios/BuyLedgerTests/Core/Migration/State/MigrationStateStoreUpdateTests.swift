@@ -200,7 +200,7 @@ struct MigrationStateStoreUpdateTests {
                     return names.count == 1
                 }
                 if isFirst {
-                    throw MigrationStateStoreTestSupport.WriteFailure()
+                    throw MigrationStateStoreTestSupport.WriteError.notWritten
                 }
             }
         )
@@ -352,7 +352,7 @@ struct MigrationStateStoreUpdateTests {
                 }
                 // 目錄不能寫入時，兩個檔案不能再交換名稱
                 try item.setPermissions(0o500)
-                throw MigrationStateStoreTestSupport.WriteFailure()
+                throw MigrationStateStoreTestSupport.WriteError.notWritten
             }
         )
 
@@ -990,7 +990,7 @@ private extension MigrationStateStoreUpdateTests {
             directory: directory,
             writerBuild: "200",
             synchronize: { _ in
-                throw MigrationStateStoreTestSupport.WriteFailure()
+                throw MigrationStateStoreTestSupport.WriteError.notWritten
             }
         )
     }
@@ -1015,12 +1015,12 @@ private extension MigrationStateStoreUpdateTests {
                     return count <= writeLimit
                 }
                 guard isAllowed else {
-                    throw MigrationStateStoreTestSupport.WriteFailure()
+                    throw MigrationStateStoreTestSupport.WriteError.notWritten
                 }
                 try data.write(to: url, options: .atomic)
             },
             synchronize: { _ in
-                throw MigrationStateStoreTestSupport.WriteFailure()
+                throw MigrationStateStoreTestSupport.WriteError.notWritten
             }
         )
     }

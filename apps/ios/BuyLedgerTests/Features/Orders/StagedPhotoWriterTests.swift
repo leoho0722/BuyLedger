@@ -14,7 +14,6 @@ import UIKit
 @testable import BuyLedger
 
 /// `StagedPhotoWriter` 的單元測試，涵蓋正規化、檔名、部分失敗與只刪除暫存檔
-@MainActor
 struct StagedPhotoWriterTests {
 
     // spectra-scenario: order-photo-attachments / Oversized photo is downscaled

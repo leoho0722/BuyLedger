@@ -55,11 +55,13 @@ struct SharedOrderTestAccess: Sendable {
 
 extension SharedOrderTestAccess {
 
-    /// 取不到照片檔的位置
-    struct UnreadablePhotosError: Error {
+    /// 讀取照片時的錯誤
+    enum PhotoReadError: Error {
 
-        /// 讀取失敗的原因
-        let reason: String
+        /// 取不到照片檔的位置
+        ///
+        /// - Parameter reason: 讀取失敗的原因
+        case pathsUnavailable(reason: String)
     }
 }
 
@@ -79,14 +81,14 @@ extension SharedOrderTestAccess {
     ///
     /// - Parameter id: 訂單編號
     /// - Returns: 保持儲存順序的照片；訂單不存在時為空陣列
-    /// - Throws: 取不到照片檔的位置時丟出 `UnreadablePhotosError`，讀不出檔案時丟出檔案系統的錯誤
+    /// - Throws: 取不到照片檔的位置時丟出 `PhotoReadError.pathsUnavailable(reason:)`，讀不出檔案時丟出檔案系統的錯誤
     func fetchOrderPhotos(_ id: LedgerOrder.ID) async throws -> [Data] {
         switch try await photoReader.object.readPhotoPaths(orderId: id).sealedType() {
         case .loaded(let result):
             return try result.value.paths.map { try Data(contentsOf: URL(filePath: $0)) }
 
         case .failed(let result):
-            throw UnreadablePhotosError(reason: result.value.reason)
+            throw PhotoReadError.pathsUnavailable(reason: result.value.reason)
         }
     }
 

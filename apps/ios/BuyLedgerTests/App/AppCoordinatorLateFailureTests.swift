@@ -22,7 +22,7 @@ struct AppCoordinatorLateFailureTests {
     @Test("沒有其他呈現時等 1 秒顯示，關閉後不再顯示")
     func updateLateFailureNotice_沒有其他呈現_顯示一次() async {
         // Given
-        let support = AppCoordinatorTestSupport(session: makeSession(failureCount: 1))
+        let support = AppCoordinatorTestEnvironment(session: makeSession(failureCount: 1))
         let coordinator = openActiveWindow(of: support)
 
         // When
@@ -55,7 +55,7 @@ struct AppCoordinatorLateFailureTests {
     @Test("表單開著時兩次失敗，關閉後只通知一次")
     func updateLateFailureNotice_表單開著時兩次失敗_關閉後通知一次() async throws {
         // Given
-        let support = AppCoordinatorTestSupport()
+        let support = AppCoordinatorTestEnvironment()
         let coordinator = openActiveWindow(of: support)
         coordinator.navigate(to: .campaignForm(campaignID: nil))
         let form = try #require(support.stores.campaignEditForm.stores.first).handle
@@ -86,7 +86,7 @@ struct AppCoordinatorLateFailureTests {
     @Test("表單關閉動畫途中切換分頁時仍會通知")
     func updateLateFailureNotice_訂單表單關閉途中切換分頁_仍會顯示() async throws {
         // Given
-        let support = AppCoordinatorTestSupport(session: makeSession(failureCount: 1))
+        let support = AppCoordinatorTestEnvironment(session: makeSession(failureCount: 1))
         let coordinator = openActiveWindow(of: support)
         let newOrder = SharedPresentation.orderedit.OrderEditSeed.New(campaignName: nil)
         coordinator.navigate(to: .orderForm(OrderFormSeed(newOrder)))
@@ -109,7 +109,7 @@ struct AppCoordinatorLateFailureTests {
     @Test("開團表單關閉動畫途中切換分頁時仍會通知")
     func updateLateFailureNotice_開團表單關閉途中切換分頁_仍會顯示() async throws {
         // Given
-        let support = AppCoordinatorTestSupport(session: makeSession(failureCount: 1))
+        let support = AppCoordinatorTestEnvironment(session: makeSession(failureCount: 1))
         let coordinator = openActiveWindow(of: support)
         coordinator.navigate(to: .campaignForm(campaignID: nil))
         let form = try #require(support.stores.campaignEditForm.stores.first).handle
@@ -131,7 +131,7 @@ struct AppCoordinatorLateFailureTests {
     @Test("等待期間又開啟畫面時，關閉後才顯示")
     func updateLateFailureNotice_等待期間又開啟畫面_關閉後才顯示() async throws {
         // Given
-        let support = AppCoordinatorTestSupport(session: makeSession(failureCount: 1))
+        let support = AppCoordinatorTestEnvironment(session: makeSession(failureCount: 1))
         let coordinator = openActiveWindow(of: support)
         coordinator.updateLateFailureNotice()
         await support.clock.waitForSleeper()
@@ -158,7 +158,7 @@ struct AppCoordinatorLateFailureTests {
     @Test("等待到期時再檢查一次，有畫面呈現就不顯示")
     func updateLateFailureNotice_到期時有畫面呈現_不顯示() async {
         // Given
-        let support = AppCoordinatorTestSupport(session: makeSession(failureCount: 1))
+        let support = AppCoordinatorTestEnvironment(session: makeSession(failureCount: 1))
         let coordinator = openActiveWindow(of: support)
         coordinator.updateLateFailureNotice()
 
@@ -174,7 +174,7 @@ struct AppCoordinatorLateFailureTests {
     @Test("顯示期間又有寫入失敗時，關閉後再通知一次")
     func dismissLateFailureNotice_顯示期間又失敗_再通知一次() async {
         // Given
-        let support = AppCoordinatorTestSupport(session: makeSession(failureCount: 1))
+        let support = AppCoordinatorTestEnvironment(session: makeSession(failureCount: 1))
         let coordinator = openActiveWindow(of: support)
         coordinator.updateLateFailureNotice()
         await finishWaiting(coordinator, clock: support.clock)
@@ -196,7 +196,7 @@ struct AppCoordinatorLateFailureTests {
     @Test("鎖定而收回通知時收起，解鎖後再顯示")
     func updateLateFailureNotice_鎖定後解鎖_收起再顯示() async {
         // Given
-        let support = AppCoordinatorTestSupport(session: makeSession(failureCount: 1))
+        let support = AppCoordinatorTestEnvironment(session: makeSession(failureCount: 1))
         let coordinator = openActiveWindow(of: support)
         coordinator.updateLateFailureNotice()
         await finishWaiting(coordinator, clock: support.clock)
@@ -224,7 +224,7 @@ struct AppCoordinatorLateFailureTests {
     @Test("兩個視窗時只由正在使用的視窗通知")
     func updateLateFailureNotice_兩個視窗_只由使用中的視窗通知() async {
         // Given
-        let support = AppCoordinatorTestSupport(session: makeSession(failureCount: 1))
+        let support = AppCoordinatorTestEnvironment(session: makeSession(failureCount: 1))
         let first = openActiveWindow(of: support)
         let second = openActiveWindow(of: support)
 
@@ -266,7 +266,7 @@ private extension AppCoordinatorLateFailureTests {
     ///
     /// - Parameter support: 共用物件的替身
     /// - Returns: 這個視窗的 Coordinator
-    func openActiveWindow(of support: AppCoordinatorTestSupport) -> AppCoordinator {
+    func openActiveWindow(of support: AppCoordinatorTestEnvironment) -> AppCoordinator {
         let coordinator = support.openWindow()
         coordinator.windowPhaseChanged(to: .active)
         return coordinator

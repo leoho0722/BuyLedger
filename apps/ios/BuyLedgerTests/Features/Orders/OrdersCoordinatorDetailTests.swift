@@ -17,7 +17,7 @@ import Testing
 struct OrdersCoordinatorDetailTests {
 
     /// 資料可以使用的訂單分頁
-    private let support = OrdersCoordinatorTestSupport()
+    private let support = OrdersCoordinatorTestEnvironment()
 
     /// 驗證在清單選取訂單時開啟它的詳情
     @Test("選取訂單時開啟它的詳情")

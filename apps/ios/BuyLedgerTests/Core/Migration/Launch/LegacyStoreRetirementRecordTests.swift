@@ -376,13 +376,13 @@ private extension LegacyStoreRetirementRecordTests {
                 if url == sequenceFileURL {
                     let sequences = try JSONDecoder().decode(MigrationSequences.self, from: data)
                     guard sequences.hasWriteBackRecord else {
-                        throw MigrationStateStoreTestSupport.WriteFailure()
+                        throw MigrationStateStoreTestSupport.WriteError.notWritten
                     }
                 }
                 try data.write(to: url, options: .atomic)
             },
             removeFile: { _ in
-                throw MigrationStateStoreTestSupport.WriteFailure()
+                throw MigrationStateStoreTestSupport.WriteError.notWritten
             }
         )
     }

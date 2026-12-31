@@ -16,7 +16,7 @@ import Testing
 struct OrdersCoordinatorSheetTests {
 
     /// 資料可以使用的訂單分頁
-    private let support = OrdersCoordinatorTestSupport()
+    private let support = OrdersCoordinatorTestEnvironment()
 
     /// 驗證沒有其他 sheet 時立即呈現表單，Store 收到同樣的開啟方式
     @Test("沒有其他 sheet 時立即呈現表單")

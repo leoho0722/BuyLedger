@@ -9,7 +9,6 @@ import BuyLedgerShared
 import BuyLedgerSharedCapabilities
 import BuyLedgerSharedMigration
 import Foundation
-import SQLite3
 import Testing
 
 @testable import BuyLedger
@@ -335,11 +334,8 @@ private extension CurrencyCatalogCasesParity {
     ///   - directory: 共用資料庫所在的暫存目錄
     /// - Throws: 開啟資料庫或執行指令失敗時丟出錯誤
     func execute(_ statement: String, in directory: TemporaryLedgerDirectory) throws {
-        _ = try SQLiteTestDatabase(
+        try SQLiteTestDatabase(
             url: directory.locations.sharedDatabaseDirectory.appending(path: "BuyLedger-shared.db")
-        ).firstColumnValues(
-            of: statement,
-            flags: SQLITE_OPEN_READWRITE
-        )
+        ).execute(statement)
     }
 }

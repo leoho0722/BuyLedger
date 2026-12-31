@@ -32,11 +32,13 @@ struct SharedContentTestWriter: Sendable {
 
 extension SharedContentTestWriter {
 
-    /// 內容沒有寫入
-    struct RejectedError: Error {
+    /// 準備測試內容時的錯誤
+    enum WriteError: Error {
 
-        /// 沒有寫入的原因
-        let reason: String
+        /// 內容沒有寫入
+        ///
+        /// - Parameter reason: 沒有寫入的原因
+        case rejected(reason: String)
     }
 }
 
@@ -47,7 +49,7 @@ extension SharedContentTestWriter {
     /// 執行一次寫入
     ///
     /// - Parameter operation: 使用共用模組的寫入，交出寫入的結果
-    /// - Throws: 沒有寫入時丟出 `RejectedError`，否則丟出操作本身的錯誤
+    /// - Throws: 沒有寫入時丟出 `WriteError.rejected(reason:)`，否則丟出操作本身的錯誤
     func write(
         _ operation: (
             KotlinReference<SharedDebugSupport.LedgerContentWriter>
@@ -58,7 +60,7 @@ extension SharedContentTestWriter {
             return
 
         case .failed(let result):
-            throw RejectedError(reason: result.value.reason)
+            throw WriteError.rejected(reason: result.value.reason)
         }
     }
 }

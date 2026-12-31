@@ -326,7 +326,7 @@ extension OrderListViewStateDisplayTextTests.FilterSummaryScenario {
 
     /// 各種條件的摘要，包含名稱是空字串、和固定詞相同或帶有分隔符號
     static var all: [Self] {
-        singleConditions + combinedConditions + verbatimNames
+        makeSingleConditions() + makeCombinedConditions() + makeVerbatimNames()
     }
 }
 
@@ -391,8 +391,10 @@ extension OrderListViewStateDisplayTextTests.CategoryTitleScenario {
 
 private extension OrderListViewStateDisplayTextTests.FilterSummaryScenario {
 
-    /// 只套用一項條件或都沒有套用
-    static var singleConditions: [Self] {
+    /// 建立只套用一項條件或都沒有套用的情境
+    ///
+    /// - Returns: 兩種語言的情境
+    static func makeSingleConditions() -> [Self] {
         [
             make(language: .traditionalChinese, expected: "全部"),
             make(language: .english, expected: "All"),
@@ -405,8 +407,10 @@ private extension OrderListViewStateDisplayTextTests.FilterSummaryScenario {
         ]
     }
 
-    /// 套用多項條件，或選取兩個以上的類別
-    static var combinedConditions: [Self] {
+    /// 建立套用多項條件，或選取兩個以上的類別的情境
+    ///
+    /// - Returns: 兩種語言的情境
+    static func makeCombinedConditions() -> [Self] {
         [
             make(
                 language: .english,
@@ -462,8 +466,10 @@ private extension OrderListViewStateDisplayTextTests.FilterSummaryScenario {
         ]
     }
 
-    /// 主檔名稱原樣保留
-    static var verbatimNames: [Self] {
+    /// 建立主檔名稱原樣保留的情境
+    ///
+    /// - Returns: 名稱和介面文字相同、空白或含分隔符號的情境
+    static func makeVerbatimNames() -> [Self] {
         [
             make(
                 language: .english,

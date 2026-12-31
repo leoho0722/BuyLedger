@@ -13,27 +13,6 @@
 /// - Note: 備註要涵蓋去頭尾空白的字元，所以另外容許全形空白 (U+3000)；名稱只用英數與半形空格
 enum ParityInputRules {
 
-    // MARK: - Properties
-
-    /// 小數最多幾位
-    static let maxFractionDigits = 5
-
-    /// 整數最多幾位
-    static let maxIntegerDigits = 12
-
-    /// 內容不是名稱的欄位，只要求是 ASCII
-    static let nonNameKeys: Set<String> = [
-        "id",
-        "mergedSourceIDs",
-        "notes",
-        "photos",
-        "timeZone",
-    ]
-
-    /// 除了 ASCII，還容許全形空白 (U+3000) 的欄位，必須也在 `nonNameKeys` 內
-    static let ideographicSpaceKeys: Set<String> = [
-        "notes",
-    ]
 }
 
 // MARK: - Internal Method
@@ -47,6 +26,10 @@ extension ParityInputRules {
     ///   - allowsAnyText: 是否只檢查數字，不限制文字的內容
     /// - Returns: 每一項違反的說明，沒有違反時為空陣列
     static func violations(in input: ParityJSON, allowsAnyText: Bool = false) -> [String] {
+        let maxFractionDigits = 5
+        let maxIntegerDigits = 12
+        // 內容不是名稱的欄位，只要求是 ASCII
+        let nonNameKeys: Set<String> = ["id", "mergedSourceIDs", "notes", "photos", "timeZone"]
         var names: Set<String> = []
         var violations: [String] = []
         for leaf in stringLeaves(in: input, key: "") {
@@ -62,7 +45,7 @@ extension ParityInputRules {
             } else if allowsAnyText {
                 continue
             } else if nonNameKeys.contains(leaf.key) {
-                let allowsIdeographicSpace = ideographicSpaceKeys.contains(leaf.key)
+                let allowsIdeographicSpace = leaf.key == "notes"
                 let isAllowed = leaf.text.unicodeScalars.allSatisfy {
                     $0.isASCII || (allowsIdeographicSpace && $0 == "\u{3000}")
                 }

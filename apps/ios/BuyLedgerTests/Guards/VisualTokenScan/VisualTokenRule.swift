@@ -58,9 +58,11 @@ struct VisualTokenRule: Equatable, Sendable {
     /// 參數中寫死的數字：直接指定、預設值、條件式的任一個值，或和 token 相加減
     ///
     /// 和數字相乘、相除是依元件尺寸等比縮放，不算寫死；條件裡用來比較的數字也不算
-    private static let number: String = #"(?:[A-Z]\w*\??\s*=\s*)?"#
-        + "(?:" + expression(excluding: "") + #"(?=\?))?"#
-        + "(?:" + expression(excluding: "=<>!") + #"[?:+\-]\s*)?"#
+    ///
+    /// - Note: 中間兩段先略過同一個參數裡的運算式，換行只在下一行接著運算子時繼續
+    private static let number = #"(?:[A-Z]\w*\??\s*=\s*)?"#
+        + #"(?:(?:[^,()\[\]{}\n]|\n\s*(?=[?:+\-]))*(?=\?))?"#
+        + #"(?:(?:[^,()\[\]{}\n=<>!]|\n\s*(?=[?:+\-]))*[?:+\-]\s*)?"#
         + #"(?:CGFloat\(\s*)?-?\d(?![^,()\[\]{}\n?:]*[=<>!])"#
 
     /// 違規訊息顯示的規則名稱
@@ -77,18 +79,5 @@ extension VisualTokenRule: CustomStringConvertible {
     /// 參數化測試顯示的規則名稱
     var description: String {
         name
-    }
-}
-
-// MARK: - Private Method
-
-private extension VisualTokenRule {
-
-    /// 同一個參數裡的一段運算式，換行只在下一行接著運算子時繼續
-    ///
-    /// - Parameter characters: 另外不可以出現的字元
-    /// - Returns: 比對這段運算式的正規表示式
-    static func expression(excluding characters: String) -> String {
-        #"(?:[^,()\[\]{}\n"# + characters + #"]|\n\s*(?=[?:+\-]))*"#
     }
 }

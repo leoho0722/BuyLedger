@@ -200,19 +200,13 @@ extension XCUIApplication {
 
 private extension XCUIApplication {
 
-    /// 浮動數字面板的最大高度
-    ///
-    /// - Note: 浮動面板遠低於完整鍵盤
-    /// - Note: 完整鍵盤約 279 高，依 iPad 實機失敗附件實測
-    static var floatingPadMaximumHeight: CGFloat {
-        120
-    }
-
     /// 判斷鍵盤框線高度是否低於浮動數字面板的高度門檻
     ///
     /// - Parameter keyboardFrame: Keyboard 元素的框線
     /// - Returns: 是否為浮動數字面板
     func isFloatingPadFrame(_ keyboardFrame: CGRect) -> Bool {
-        keyboardFrame.height < Self.floatingPadMaximumHeight
+        // iPad 實機量到完整鍵盤約 279 高，浮動面板遠低於它
+        let floatingPadMaximumHeight: CGFloat = 120
+        return keyboardFrame.height < floatingPadMaximumHeight
     }
 }

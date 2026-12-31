@@ -21,7 +21,7 @@ struct AccessibilityIdentifierSourceModel: Sendable {
     ]
 
     /// 修飾詞，緊接在後的關鍵字與它屬於同一個宣告
-    private static let modifiers: Set<String> = [
+    private let modifiers: Set<String> = [
         "static", "public", "private", "internal", "fileprivate", "final", "override",
         "mutating", "nonisolated", "indirect",
     ]
@@ -222,8 +222,8 @@ extension AccessibilityIdentifierSourceModel {
             if depth == 0, starts.isEmpty || isStart {
                 starts.append(index)
             }
-            isPreviousModifier = depth == 0 && Self.modifiers.contains(token.text)
-            depth = Self.nextDepth(depth, after: token)
+            isPreviousModifier = depth == 0 && modifiers.contains(token.text)
+            depth = nextDepth(depth, after: token)
         }
         return starts.indices.map { offset in
             let end = offset + 1 < starts.count ? starts[offset + 1] : range.upperBound
@@ -338,7 +338,7 @@ private extension AccessibilityIdentifierSourceModel {
     ///   - depth: 目前的深度
     ///   - token: 剛處理的記號
     /// - Returns: 處理完該記號後的深度
-    static func nextDepth(_ depth: Int, after token: Token) -> Int {
+    func nextDepth(_ depth: Int, after token: Token) -> Int {
         guard token.kind == .punctuation else {
             return depth
         }

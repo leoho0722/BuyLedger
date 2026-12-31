@@ -16,7 +16,7 @@ import Testing
 struct AppCoordinatorInsightsRangeTests {
 
     /// 所有視窗共用的物件替身
-    private let support = AppCoordinatorTestSupport()
+    private let support = AppCoordinatorTestEnvironment()
 
     // spectra-scenario: campaign-analytics-surfaces / Range persists across navigating away and back
     // spectra-scenario: campaign-analytics-surfaces / Range persists across iPad sidebar switches

@@ -27,6 +27,10 @@ enum MigrationStateStoreTestSupport {
 
 extension MigrationStateStoreTestSupport {
 
-    /// 模擬寫檔失敗
-    struct WriteFailure: Error {}
+    /// 模擬的寫檔錯誤
+    enum WriteError: Error {
+
+        /// 檔案沒有寫入
+        case notWritten
+    }
 }

@@ -8,7 +8,6 @@
 import BuyLedgerShared
 import BuyLedgerSharedMigration
 import Foundation
-import SQLite3
 import Testing
 
 @testable import BuyLedger
@@ -85,14 +84,13 @@ private extension CurrencyMetadataServiceSaveFailureTests {
     /// - Parameter directory: 共用資料庫所在的暫存目錄
     /// - Throws: 開啟資料庫或寫入失敗時丟出錯誤
     func rejectCurrencies(in directory: TemporaryLedgerDirectory) throws {
-        _ = try SQLiteTestDatabase(
+        try SQLiteTestDatabase(
             url: directory.locations.sharedDatabaseDirectory.appending(path: "BuyLedger-shared.db")
-        ).firstColumnValues(
-            of: """
+        ).execute(
+            """
             CREATE TRIGGER rejectCurrencies BEFORE INSERT ON CurrencyMetadata
             BEGIN SELECT RAISE(ABORT, 'rejected'); END
-            """,
-            flags: SQLITE_OPEN_READWRITE
+            """
         )
     }
 }

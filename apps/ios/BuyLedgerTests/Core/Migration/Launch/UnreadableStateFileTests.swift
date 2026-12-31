@@ -496,7 +496,7 @@ extension UnreadableStateFileTests {
                 writerBuild: writerBuild,
                 synchronize: { url in
                     guard !isFailing(url) else {
-                        throw MigrationStateStoreTestSupport.WriteFailure()
+                        throw MigrationStateStoreTestSupport.WriteError.notWritten
                     }
                     try url.synchronizeToStorage()
                 }
@@ -543,7 +543,7 @@ private extension UnreadableStateFileTests {
             writerBuild: writerBuild,
             writeFile: { data, url in
                 guard url != sequenceFileURL else {
-                    throw MigrationStateStoreTestSupport.WriteFailure()
+                    throw MigrationStateStoreTestSupport.WriteError.notWritten
                 }
                 try data.write(to: url, options: .atomic)
             }

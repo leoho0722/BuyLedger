@@ -29,7 +29,7 @@ struct AppCoordinatorSessionTests {
     )
     func init_資料還不能使用_不建立Store(phase: AppSessionViewState.Phase) {
         // Given
-        let support = AppCoordinatorTestSupport(session: makeSession(phase: phase))
+        let support = AppCoordinatorTestEnvironment(session: makeSession(phase: phase))
 
         // When
         let coordinator = support.openWindow()
@@ -44,7 +44,7 @@ struct AppCoordinatorSessionTests {
     @Test("資料可以使用後各建立一個常駐 Store，狀態再改變不重建")
     func session_可以使用之後狀態再改變_各建立一個Store() async {
         // Given
-        let support = AppCoordinatorTestSupport(session: makeSession(phase: .preparing))
+        let support = AppCoordinatorTestEnvironment(session: makeSession(phase: .preparing))
         let coordinator = support.openWindow()
 
         // When
@@ -61,7 +61,7 @@ struct AppCoordinatorSessionTests {
     @Test("資料不能使用時關閉所有 Store，恢復後重新建立")
     func session_變成不能使用再恢復_關閉後重新建立() async {
         // Given
-        let support = AppCoordinatorTestSupport()
+        let support = AppCoordinatorTestEnvironment()
         let coordinator = support.openWindow()
         coordinator.orders.showDetail(of: "A1")
         coordinator.campaigns.showForm(for: nil)
@@ -88,7 +88,7 @@ struct AppCoordinatorSessionTests {
     @Test("資料不能使用時每個視窗都關閉 Store")
     func session_兩個視窗變成不能使用_各自關閉一次() async throws {
         // Given
-        let support = AppCoordinatorTestSupport()
+        let support = AppCoordinatorTestEnvironment()
         let first = support.openWindow()
         var second: AppCoordinator? = support.openWindow()
         first.more.open(.settings)
@@ -110,7 +110,7 @@ struct AppCoordinatorSessionTests {
     @Test("資料不能使用時不前往任何畫面")
     func navigate_資料不能使用_不前往任何畫面() async throws {
         // Given
-        let support = AppCoordinatorTestSupport()
+        let support = AppCoordinatorTestEnvironment()
         let coordinator = support.openWindow()
         let listStore = try #require(support.stores.orderList.stores.first)
         listStore.emit(.navigate(.campaignForm(campaignID: nil)), .navigate(.settings))
@@ -132,7 +132,7 @@ struct AppCoordinatorSessionTests {
     @Test("視窗關閉後關閉所有 Store，不開啟還沒取走的目的地")
     func deinit_清單有還沒取走的目的地_關閉所有Store而且不開啟畫面() async throws {
         // Given
-        let support = AppCoordinatorTestSupport()
+        let support = AppCoordinatorTestEnvironment()
         var coordinator: AppCoordinator? = support.openWindow()
         let seed = OrderFormSeed(
             SharedPresentation.orderedit.OrderEditSeed.New(campaignName: nil)
@@ -161,7 +161,7 @@ struct AppCoordinatorSessionTests {
     @Test("第二個視窗沿用啟動狀態，不重新準備也不要求驗證")
     func init_第二個視窗_沿用啟動狀態() {
         // Given
-        let support = AppCoordinatorTestSupport()
+        let support = AppCoordinatorTestEnvironment()
         let first = support.openWindow()
 
         // When
@@ -180,7 +180,7 @@ struct AppCoordinatorSessionTests {
     @Test("復原資料庫期間兩個視窗都不建立 Store")
     func session_兩個視窗時復原資料庫_都停在失敗畫面() async {
         // Given
-        let support = AppCoordinatorTestSupport(
+        let support = AppCoordinatorTestEnvironment(
             session: makeSession(
                 phase: .legacyStoreUnavailable(
                     PersistenceFailureViewState(isConfirmingRecovery: true)
@@ -211,7 +211,7 @@ struct AppCoordinatorSessionTests {
     @Test("解鎖一次後兩個視窗都回到一般介面")
     func session_兩個視窗鎖定後解鎖一次_都回到一般介面() async {
         // Given
-        let support = AppCoordinatorTestSupport()
+        let support = AppCoordinatorTestEnvironment()
         let windows = [support.openWindow(), support.openWindow()]
         windows[0].orders.showDetail(of: "A1")
         await support.updateSession { $0.showsLockScreen = true }
@@ -235,7 +235,7 @@ struct AppCoordinatorSessionTests {
         // Given
         var session = AppSessionViewState.sample
         session.showsLockScreen = true
-        let support = AppCoordinatorTestSupport(session: session)
+        let support = AppCoordinatorTestEnvironment(session: session)
 
         // When
         let coordinator = support.openWindow()
@@ -251,7 +251,7 @@ struct AppCoordinatorSessionTests {
     @Test("兩個視窗各有自己的表單，關閉一個不影響另一個")
     func receive_兩個視窗開著同一筆訂單的表單時關閉一個_另一個不受影響() throws {
         // Given
-        let support = AppCoordinatorTestSupport()
+        let support = AppCoordinatorTestEnvironment()
         let first = support.openWindow()
         let second = support.openWindow()
         let seed = OrderFormSeed(
@@ -274,7 +274,7 @@ struct AppCoordinatorSessionTests {
     @Test("每個視窗有自己的分頁與工具")
     func select_一個視窗切換分頁_不影響另一個視窗() {
         // Given
-        let support = AppCoordinatorTestSupport()
+        let support = AppCoordinatorTestEnvironment()
         let first = support.openWindow()
         let second = support.openWindow()
 
@@ -306,7 +306,7 @@ private extension AppCoordinatorSessionTests {
     ///
     /// - Parameter support: 共用物件的替身
     /// - Returns: 每個分頁依建立順序的關閉次數；還沒建立時為空清單
-    func residentStoreCloseCounts(of support: AppCoordinatorTestSupport) -> [[Int]] {
+    func residentStoreCloseCounts(of support: AppCoordinatorTestEnvironment) -> [[Int]] {
         [
             support.stores.dashboard.closeCounts,
             support.stores.orderList.closeCounts,

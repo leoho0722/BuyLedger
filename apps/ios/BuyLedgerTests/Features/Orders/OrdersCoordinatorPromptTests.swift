@@ -16,7 +16,7 @@ import Testing
 struct OrdersCoordinatorPromptTests {
 
     /// 資料可以使用的訂單分頁
-    private let support = OrdersCoordinatorTestSupport()
+    private let support = OrdersCoordinatorTestEnvironment()
 
     /// 驗證 sheet 開著與關閉動畫期間都不呈現通知，動畫結束後才出現
     @Test("通知等 sheet 的關閉動畫結束才出現")

@@ -182,7 +182,7 @@ final class RootNavigationContinuityUITests: BLUITestCase {
 
         // Then
         try requireCondition(ordersScreen.waitUntilReady(), in: app, "橫向轉直向後訂單清單根未就緒")
-        var lastMarkerSample: MarkerVisibilitySample = .unknown
+        var lastMarkerSample: MarkerVisibilitySample?
         var isSidebarMarkerVisibleAfterPortraitRotate = navigator.isSidebarMarkerVisible
         // 轉向後標記會短暫變化，連續兩次取樣相同才視為穩定，3 秒內未穩定時沿用轉向後的第一次讀值
         _ = Polling.wait(timeout: 3) {
@@ -1036,9 +1036,6 @@ private extension RootNavigationContinuityUITests {
 
     /// 側邊欄品牌標記的可見狀態採樣值
     enum MarkerVisibilitySample {
-
-        /// 尚未採樣
-        case unknown
 
         /// 標記隱藏
         case hidden

@@ -144,7 +144,7 @@ struct LegacyCampaignReaderTests {
             name: "五月團",
             openDate: Date(timeIntervalSince1970: 1_777_507_200)
         )
-        try await LegacyStoreTestAccess(database: database)
+        try await LegacyStoreTestWriter(database: database)
             .putCampaigns(sameDateCampaigns + [laterCampaign])
 
         // When
@@ -162,7 +162,7 @@ struct LegacyCampaignReaderTests {
     func fetchReminderLinks_兩筆開團都有提醒_以開團編號讀出() async throws {
         // Given
         let database = BuyLedgerDatabaseTestSupport.makeInMemoryDatabase()
-        let access = LegacyStoreTestAccess(database: database)
+        let access = LegacyStoreTestWriter(database: database)
         let links = [
             "C1": CampaignReminderLink(
                 eventIdentifier: "EVT-1",

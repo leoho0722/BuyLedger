@@ -1,5 +1,5 @@
 //
-//  AppCoordinatorTestSupport.swift
+//  AppCoordinatorTestEnvironment.swift
 //  BuyLedgerTests
 //
 //  Created by Leo Ho on 2026/12/25.
@@ -9,7 +9,7 @@
 
 /// 一個行程的共用物件替身，可以開多個視窗，每個視窗各一個 `AppCoordinator`
 @MainActor
-final class AppCoordinatorTestSupport {
+struct AppCoordinatorTestEnvironment {
 
     // MARK: - Properties
 
@@ -57,7 +57,7 @@ final class AppCoordinatorTestSupport {
 
 // MARK: - Internal Method
 
-extension AppCoordinatorTestSupport {
+extension AppCoordinatorTestEnvironment {
 
     /// 開一個視窗，資料可以使用時就有常駐分頁的 Store
     ///
@@ -74,7 +74,7 @@ extension AppCoordinatorTestSupport {
         change(&expected)
         sessionStore.update { $0 = expected }
         await ObservationTestSupport.wait {
-            self.dependencies.session.viewState == expected
+            dependencies.session.viewState == expected
         }
     }
 }

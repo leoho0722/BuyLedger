@@ -67,7 +67,7 @@ extension MigrationStateTestDirectory {
     /// - Returns: 讀取過該目錄的儲存
     func makeStoreWithFailingWriter() -> MigrationStateStore {
         MigrationStateStore(directory: url, writerBuild: "200") { _, _ in
-            throw MigrationStateStoreTestSupport.WriteFailure()
+            throw MigrationStateStoreTestSupport.WriteError.notWritten
         }
     }
 
@@ -87,7 +87,7 @@ extension MigrationStateTestDirectory {
             writerBuild: writerBuild,
             writeFile: { data, url in
                 guard url == sequenceFileURL || !isFailing() else {
-                    throw MigrationStateStoreTestSupport.WriteFailure()
+                    throw MigrationStateStoreTestSupport.WriteError.notWritten
                 }
                 try data.write(to: url, options: .atomic)
             }

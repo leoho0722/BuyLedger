@@ -201,7 +201,7 @@ extension ViewLayoutMeasurer {
                 rootGlobalOrigin: rootProxy.frame(in: .global).origin,
                 innerContentFrame: innerFrame
             )
-            Task { @MainActor in
+            Task {
                 onSample(sample)
             }
         }

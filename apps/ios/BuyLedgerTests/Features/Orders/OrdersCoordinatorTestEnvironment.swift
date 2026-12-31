@@ -1,5 +1,5 @@
 //
-//  OrdersCoordinatorTestSupport.swift
+//  OrdersCoordinatorTestEnvironment.swift
 //  BuyLedgerTests
 //
 //  Created by Leo Ho on 2026/12/25.
@@ -13,7 +13,7 @@ import BuyLedgerSharedPresentation
 ///
 /// 清單一開始列出全部範例訂單
 @MainActor
-final class OrdersCoordinatorTestSupport {
+struct OrdersCoordinatorTestEnvironment {
 
     // MARK: - Properties
 
@@ -44,7 +44,7 @@ final class OrdersCoordinatorTestSupport {
 
 // MARK: - Nested Types
 
-extension OrdersCoordinatorTestSupport {
+extension OrdersCoordinatorTestEnvironment {
 
     /// 清單的 Store 替身
     typealias ListStore = MockScreenStore<
@@ -59,7 +59,7 @@ extension OrdersCoordinatorTestSupport {
 
 // MARK: - Computed Properties
 
-extension OrdersCoordinatorTestSupport {
+extension OrdersCoordinatorTestEnvironment {
 
     /// 清單的 Store 替身
     var listStore: ListStore {
@@ -94,7 +94,7 @@ extension OrdersCoordinatorTestSupport {
 
 // MARK: - Internal Method
 
-extension OrdersCoordinatorTestSupport {
+extension OrdersCoordinatorTestEnvironment {
 
     /// 編輯既有的訂單
     ///

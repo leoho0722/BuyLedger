@@ -57,7 +57,7 @@ struct SharedExchangeRateProviderTests {
     ///
     /// - Parameter testCase: 底層錯誤與預期的類別
     /// - Throws: 讀取匯率失敗時丟出錯誤
-    @Test("每一種 APIError 交回對應的失敗類別", arguments: NetworkFailureTestSupport.cases)
+    @Test("每一種 APIError 交回對應的失敗類別", arguments: NetworkFailureTestSupport.makeCases())
     func fetchLatest_服務失敗_交回對應的類別(testCase: NetworkFailureTestSupport.Case) async throws {
         // Given
         let provider = SharedExchangeRateProvider {

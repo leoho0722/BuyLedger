@@ -59,26 +59,3 @@ extension ResidueProbeModels {
         }
     }
 }
-
-// MARK: - Internal Method
-
-extension ResidueProbeModels {
-
-    /// 建立 fixture 與獨立讀回資料庫各自使用的模型結構
-    ///
-    /// - Returns: 每次呼叫建立的新模型結構
-    static func makeSchema() -> Schema {
-        Schema([
-            OrderRecord.self,
-            CategoryRecord.self,
-            PaymentMethodRecord.self,
-            OrderSourceRecord.self,
-            ReconciliationStatusRecord.self,
-            FeeItemRecord.self,
-            CampaignRecord.self,
-            CampaignReminderRecord.self,
-            ResidueProbeParent.self,
-            ResidueProbeChild.self,
-        ])
-    }
-}

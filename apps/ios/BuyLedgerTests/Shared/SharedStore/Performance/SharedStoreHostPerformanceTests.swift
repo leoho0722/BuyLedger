@@ -513,7 +513,8 @@ private extension SharedStoreHostPerformanceTests {
         // 訂單一開始是 `.delivered`，兩個狀態輪流換，每次都真的有改變
         var statuses: [OrderStatus] = [.shipping, .delivered]
         makeLifetimeProbe().collectGarbage()
-        let baseline = MemoryFootprintSampler.currentFootprint
+        let footprintReader = MemoryFootprintReader()
+        let baseline = footprintReader.currentBytes
         let rebuildCount = 10
         var result = RebuildResult()
         for index in 0..<rebuildCount {
@@ -531,7 +532,7 @@ private extension SharedStoreHostPerformanceTests {
             try await clock.sleep(for: keystrokeInterval)
             result.peakBytes.append(await footprint.stop())
             makeLifetimeProbe().collectGarbage()
-            result.settledBytes.append(MemoryFootprintSampler.currentFootprint - baseline)
+            result.settledBytes.append(footprintReader.currentBytes - baseline)
         }
         return result
     }

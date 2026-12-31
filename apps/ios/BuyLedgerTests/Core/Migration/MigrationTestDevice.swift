@@ -7,7 +7,6 @@
 
 import BuyLedgerShared
 import Foundation
-import SQLite3
 import SwiftData
 import Testing
 
@@ -404,10 +403,7 @@ extension MigrationTestDevice {
     /// - Parameter statement: SQL 指令
     /// - Throws: 開啟資料庫或執行失敗時丟出錯誤
     func executeOnSharedDatabase(_ statement: String) throws {
-        _ = try SQLiteTestDatabase(url: sharedDatabaseURL).firstColumnValues(
-            of: statement,
-            flags: SQLITE_OPEN_READWRITE
-        )
+        try SQLiteTestDatabase(url: sharedDatabaseURL).execute(statement)
     }
 
     /// 讀過每張照片的內容後計算 SwiftData 的 checksum，訂單包含照片

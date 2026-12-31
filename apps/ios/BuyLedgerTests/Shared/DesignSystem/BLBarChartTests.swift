@@ -76,7 +76,7 @@ struct BLBarChartTests {
 
     /// 驗證英文 locale 下，多筆資料的無障礙摘要以英文敘述帶入點數，以及最高與最低的標籤與金額描述
     @Test
-    func summary_多筆資料_英文環境_回傳完整英文描述() {
+    func summary_英文環境多筆資料_回傳完整英文描述() {
         // Given
         let data = [
             BLBarChartValue(label: "Jan", value: 82, valueDescription: "NT$82"),
@@ -97,7 +97,7 @@ struct BLBarChartTests {
 
     /// 驗證正體中文 locale 下，多筆資料的無障礙摘要以中文敘述帶入點數，以及最高與最低的標籤與金額描述
     @Test
-    func summary_多筆資料_正體中文環境_回傳完整中文描述() {
+    func summary_正體中文環境多筆資料_回傳完整中文描述() {
         // Given
         let data = [
             BLBarChartValue(label: "1 月", value: 82, valueDescription: "NT$82"),
@@ -118,7 +118,7 @@ struct BLBarChartTests {
 
     /// 驗證沒有資料時，英文 locale 下的無障礙摘要回傳英文無資料文字
     @Test
-    func summary_沒有資料_英文環境_回傳無資料文字() {
+    func summary_英文環境沒有資料_回傳無資料文字() {
         // Given
         let data: [BLBarChartValue] = []
 
@@ -134,7 +134,7 @@ struct BLBarChartTests {
 
     /// 驗證沒有資料時，正體中文 locale 下的無障礙摘要回傳中文無資料文字
     @Test
-    func summary_沒有資料_正體中文環境_回傳無資料文字() {
+    func summary_正體中文環境沒有資料_回傳無資料文字() {
         // Given
         let data: [BLBarChartValue] = []
 

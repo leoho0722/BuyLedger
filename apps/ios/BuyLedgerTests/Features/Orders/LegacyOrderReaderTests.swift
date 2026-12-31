@@ -223,7 +223,7 @@ struct LegacyOrderReaderTests {
             id: "ORDER-Z",
             date: Date(timeIntervalSince1970: 3)
         )
-        try await LegacyStoreTestAccess(database: database).putOrders([
+        try await LegacyStoreTestWriter(database: database).putOrders([
             older,
             newer,
             alphabeticallyLastNewest,
@@ -253,7 +253,7 @@ struct LegacyOrderReaderTests {
             id: "z",
             date: Date(timeIntervalSince1970: 2)
         )
-        try await LegacyStoreTestAccess(database: database)
+        try await LegacyStoreTestWriter(database: database)
             .putOrders(sameDateOrders + [laterOrder])
         let reader = LegacyOrderReader(database: database)
 
@@ -273,7 +273,7 @@ struct LegacyOrderReaderTests {
     func fetchOrders_讀取清單_不載入照片位元組() async throws {
         // Given
         let database = BuyLedgerDatabaseTestSupport.makeInMemoryDatabase()
-        try await LegacyStoreTestAccess(database: database).putOrders([
+        try await LegacyStoreTestWriter(database: database).putOrders([
             OrderTestSupport.makeOrder(id: "ORDER-PHOTO", photos: [Data([0x01, 0x02])]),
         ])
         let reader = LegacyOrderReader(database: database)

@@ -144,7 +144,7 @@ struct SharedBackendAiProviderTests {
     ///
     /// - Parameter testCase: 底層錯誤與預期的類別
     /// - Throws: 能力呼叫失敗時丟出錯誤
-    @Test("每一種 APIError 交回對應的失敗類別", arguments: NetworkFailureTestSupport.cases)
+    @Test("每一種 APIError 交回對應的失敗類別", arguments: NetworkFailureTestSupport.makeCases())
     func issueCredentialAndFetchModelMenu_請求失敗_交回對應的類別(
         testCase: NetworkFailureTestSupport.Case
     ) async throws {
